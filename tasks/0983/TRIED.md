@@ -288,3 +288,41 @@ save repeated makes a copy of the colleague's version each time (`u3.py -k kept_
 - File numbers: a share that gives 0 falls back to size + 2 s (fine); one that gives another number at each look only matters
   when its time was rounded too, and then makes a needless copy, not a loss.
 - Names starting with a dot are not hidden in Explorer; a left `.fresing-<n>.part.blend` is visible for up to a day. Harmless.
+
+# Round 3 (29 Dec 2026, commit f86c0069e)
+
+New scripts: `v1.py`, `v2.py`, phases `own_open_full` and `own_x_full` in `real.py` (start with `real2.sh`, `<work>/job` a tmpfs of 2500k).
+
+| # | Tried | Result |
+| --- | --- | --- |
+| 1 | R2-1: New, Open, Quit > Save in the app's own question, full disk (New and Quit in the real app) | stays open, NOT SAVED |
+| 2 | R2-1b: reading back fails once (real app too), or for longer than 3 s | good save stays; the longer case stops and says it could not be checked |
+| 3 | R2-2: Anna's version, the file kept by Restore, kept open work, 12 backups later | kept |
+| 4 | R2-3: backup opened by hand, Quit > Save | not written into |
+| 5 | R2-4: Save Versions 0; Save As over another file | no wrong copy; B's old content back in place |
+| 6 | R2-5, real app | told |
+| 7 | R2-6: `place_new`, repeated failed save, "backups" with a small b, proposed name | right |
+| 8 | 12 odd project names x 4 places a backup can lie in: opened by hand, saved, proposed name | all refused, backup unchanged, the proposed name free |
+| 9 | After the refusal: Save As with the proposed name, then Save and a backup | right |
+| 10 | First save through the browser on a full disk with "New" waiting; then room, Save > New | stays; then goes on |
+| 11 | Uncompressed project on a full disk, Save > New | stays |
+| 12 | Anna saved, my save cut twice, then room | hers put back, one copy, then mine saved |
+| 13 | 7 Restores in a row with other open work | the newest 5 of the open works stay; not said that older ones go |
+| 14 | `clean` 8 days later | kept copies go |
+| 15 | Blender's OWN "Save changes?" (opening B by its path as Open Recent does; the window's X), full disk, real app; File > Open with its browser not tried | LOST (R3-1) |
+| 16 | A good save after a failed one | saved, but the line still says NOT SAVED (R3-2) |
+
+Not run again: two windows in the same second (`t11.py`).
+
+## Findings
+
+**R3-1. Blender's own "Save changes before closing?" > Save still loses the work on a full disk.** Reproduced in the real app.
+A open and changed, disk full, `wm.open_mainfile` with B (what the File menu's Open Recent does), Enter on Save: "NOT SAVED" is
+printed, B opens, A holds the old work, the changes are in no file. The window's X (`wm.quit_blender`, invoked): the app closes, the
+work is only in quit.blend. Blender sees FINISHED and goes on; `save_failed()` is asked only by the app's own question.
+Where: `blender/backups.py` `_broken_save` (called from `_on_save`). Idea, not tried: write the open work to the fallback folder in
+Documents at that moment, before Blender goes on, and name it in the message.
+Script: `real2.sh <work> own_open_full look`, `own_x_full look`.
+
+**R3-2. After a good save the line still says "NOT SAVED: …", also when the project is opened again.** Reproduced; nothing lost.
+`_on_save` never clears the text `_broken_save` put there. Script: `v2.py`.

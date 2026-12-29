@@ -571,6 +571,9 @@ def before_save(target: str) -> str:
         return ""
     _S["save_failed"] = False
     _S["before"] = _disk_now(target)
+    s = getattr(bpy.context.scene, "fresing", None)
+    if s is not None and s.last_message.startswith((NOT_SAVED, UNREAD)):
+        s.last_message = ""                      # (it is stored in the project: not in the file that is whole again)
     if core.is_own_backup(target):
         return (f"Not saved: {os.path.basename(target)} is a backup and would be cleaned up with your work in it – use "
                 "Save As… to keep it as a project")
@@ -1159,6 +1162,26 @@ def _on_change(_scene=None, _depsgraph=None):
         _S["changes"] += 1
 
 
+NOT_SAVED, UNREAD = "NOT SAVED: ", "The save could not be checked: "
+
+
+def _rescue(project: str) -> str:
+    """A copy of the open work in Documents, when its own place could not take it: Blender's own "Save changes before
+    closing?" goes on to the next project or closes the app, whatever the save did. Listed and offered as this project's
+    newest backup. Returns its path, "" when that cannot be written either."""
+    folder = core.fallback_folder(documents(), project)
+    try:
+        os.makedirs(folder, exist_ok=True)
+        core.sweep_parts(folder)
+
+        def name():
+            return core.free_name(folder, core.project_name(project), datetime.now())
+        return write_copy(name(), name)
+    except Exception as exc:  # noqa: BLE001
+        print("Fresing Render (backups): the work could not be kept in Documents either:", exc)
+        return ""
+
+
 def _broken_save(path: str) -> bool:
     """Task 0983: on a full disk Blender says "saved" for a project file that stops half way. Then the file as it was saved
     last (Blender's own ``.blend1``) goes back in its place, and the message says that nothing was saved. A file that only
@@ -1185,12 +1208,14 @@ def _broken_save(path: str) -> bool:
     _S["save_failed"] = True
     _S["changes"] += 1
     _not_saved("Not saved")
+    kept = _rescue(path)
+    kept = f"Your work is kept as {kept}. " if kept else ""
     if away:
-        text = (f"The save could not be checked: {name} cannot be read now ({away}). It may be whole – save again, or use "
-                "Save As…")
+        text = (f"{UNREAD}{name} cannot be read now ({away}). It may be whole. {kept}Save again, or use Save As…")
     else:
-        text = (f"NOT SAVED: {name} could not be written whole ({wrong}) – is the disk full? "
-                + ("The file is as it was before. " if put_back else "") + "Make room and save again, or use Save As…")
+        text = (f"{NOT_SAVED}{name} could not be written whole ({wrong}) – is the disk full? "
+                + ("The file is as it was before. " if put_back else "") + kept
+                + "Make room and save again, or use Save As…")
     _say(bpy.context.scene, text)
     _warn(text)
     return True

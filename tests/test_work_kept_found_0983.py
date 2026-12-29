@@ -1,4 +1,4 @@
-"""Task 0983: what an independent tester found after the author's own tests had passed (tasks/0983/TRIED.md, F1 – F19 and R2, his second round on the corrected code). Each
+"""Task 0983: what an independent tester found after the author's own tests had passed (tasks/0983/TRIED.md, F1 – F19 and R2 – R3, the later rounds on the corrected code). Each
 test here but ``test_my_own_saves_make_no_extra_copies`` failed on the code that was tried."""
 import os
 import sys
@@ -539,3 +539,27 @@ def test_a_name_taken_meanwhile_gets_the_next_one(place, monkeypatch):  # noqa: 
     got = backups.make(force=True)
     assert got and got != other[0] and mark_in(got) == "mine" and open(other[0], "rb").read() == b"another window's"
     assert os.path.dirname(got) == core.folder_next_to(a)
+
+
+def test_blenders_own_question_cannot_lose_the_work(place, monkeypatch):  # noqa: F811
+    """Round 3: Blender's own "Save changes before closing?" goes on after a save that failed: the work is then in Documents,
+    and offered when the project is opened again. The line about it goes with the next good save."""
+    a = save(place / "job" / "A.blend", "saved")
+    b = save(place / "job" / "B.blend", "other")
+    bpy.ops.wm.open_mainfile(filepath=a)
+    edit("since")
+    real = blend_file._damage
+    monkeypatch.setattr(blend_file, "_damage", lambda p: blend_file.CUT if p == a else real(p))
+    bpy.ops.wm.save_mainfile()
+    said = bpy.context.scene.fresing.last_message
+    monkeypatch.setattr(blend_file, "_damage", real)
+    bpy.ops.wm.open_mainfile(filepath=b)                              # (what Blender does next)
+    assert mark_in(a) == "saved" and backup_marks(a) == ["since"] and "Your work is kept as" in said
+    age(a, 60)
+    bpy.ops.wm.open_mainfile(filepath=a)
+    assert backups.offer()[1] is not None or backups.offer()[0] is not None
+    edit("again")
+    bpy.context.scene.fresing.last_message = said
+    bpy.ops.wm.save_mainfile()
+    bpy.ops.wm.open_mainfile(filepath=a)
+    assert "NOT SAVED" not in bpy.context.scene.fresing.last_message

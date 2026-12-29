@@ -978,7 +978,7 @@ mark and Ctrl+Z stay as they were. The bottom line of the Fresing tab says **Bac
   next **Save** first keeps their version as a backup marked **before Save** and says so. When it cannot be kept, nothing
   is saved and **Save As…** is offered.
 - **NOT SAVED … is the disk full?** – the project could not be written whole. The message says whether the
-  file is as it was before; make room and save again, or use **Save As…**. After **Save changes before closing?** the
+  file is as it was before, and where your work was kept instead: as a backup in Documents (**Restore a backup…** lists it); make room and save again, or use **Save As…**. After **Save changes before closing?** the
   app then stays open with your work. A backup that cannot be written whole is not kept, and the older ones stay.
 - **After a sudden stop** the question tells you how old the newest backup is ("from 14:35 (3 min old)").
 - Open a backup only through **Restore**: a backup keeps the project's own links to its files (cache, pictures), so
