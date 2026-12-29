@@ -27,7 +27,8 @@ def each(field, pairs, view=OPEN, **own):
 
 
 AF = dict(turn=160, aim=[.72, 2.2], zoom=1.25)
-EDGE = dict(turn=135, aim=[.85, 1.35], zoom=4.0)
+EDGE = dict(turn=125, aim=[.80, 1.15], zoom=3.4, eye=1.9)
+FRONT = dict(turn=40, aim=[.55, 5.2], zoom=2.4, eye=6.5)
 LEFT = dict(OPEN, turn=-142)
 
 
@@ -107,8 +108,8 @@ SHEETS = {
     "side_tipper": ("New: side tipper", "The same eight heaps.", "RAL 1003", "6x4", [
         ("Position · tipped by · height", "", [("Down", {}, OPEN), ("Tipped to the left", dict(pose="left"), OPEN), ("Tipped to the right", dict(pose="right"), OPEN), ("Tipped by 20°", dict(pose="right", tilt=20), OPEN), ("0.7 m high", dict(height=.7), OPEN), ("1.6 m high", dict(height=1.6), OPEN), ("Full of rubble", dict(cargo="rubble"), HIGH)])]),
     "grain_tipper": ("New: grain and wood chips", "The same eight heaps; tilt as on the tipper.", "RAL 6018", "6x4", [
-        ("Tailgate · look", "", [("With a chute", {}, REAR), ("Two doors", dict(tailgate="doors"), REAR), ("Hangs from above", dict(tailgate="top"), REAR), ("Folds down", dict(tailgate="bottom"), REAR), ("Painted", dict(look="paint"), OPEN)]),
-        ("Position · cover · height · front", "", [("Tipped up", dict(pose="up"), UP), ("Cloth that rolls", {}, HIGH), ("No cover, wood chips", dict(cover="none", cargo="wood_chips"), HIGH), ("1.2 m high", dict(height=1.2), OPEN), ("2.2 m high", dict(height=2.2), OPEN), ("Ladder and window at the front", dict(cover="none"), dict(turn=150, aim=[.40, 2.6], zoom=2.0, eye=6.5)), ("Neither", dict(cover="none", ladder="none", window="none"), dict(turn=150, aim=[.40, 2.6], zoom=2.0, eye=6.5))])]),
+        ("Tailgate · look", "", [("With a chute", {}, REAR), ("Two doors", dict(tailgate="doors"), REAR), ("Hangs from above", dict(tailgate="top", pose="up"), UP), ("Folds down", dict(tailgate="bottom", pose="up"), UP), ("Painted", dict(look="paint"), OPEN)]),
+        ("Position · cover · height · front", "", [("Tipped up", dict(pose="up"), UP), ("Cloth that rolls", {}, HIGH), ("No cover, wood chips", dict(cover="none", cargo="wood_chips"), HIGH), ("1.2 m high", dict(height=1.2), OPEN), ("2.2 m high", dict(height=2.2), OPEN), ("Ladder and window at the front", dict(cover="none", pose="up"), FRONT), ("Neither", dict(cover="none", ladder="none", window="none", pose="up"), FRONT)])]),
     "push_out": ("New: pushes its load out", "The same eight heaps, net and cloth as on the hook lift.", "RAL 3020", "6x4", [
         ("Position · how far the wall has gone · height", "", [("Closed", {}, OPEN), ("Just opened, 0 %", dict(pose="out", pushed=0, cargo="wood_chips"), OPEN), ("60 %", dict(pose="out", pushed=60, cargo="wood_chips"), REAR), ("100 %, empty", dict(pose="out"), REAR), ("1.2 m high", dict(height=1.2), OPEN), ("2.4 m high", dict(height=2.4), OPEN)])]),
 }

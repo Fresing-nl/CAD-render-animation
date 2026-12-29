@@ -71,13 +71,14 @@ def lay_bales(s, v, d0, d1, z):
     if v.bale == "small" and not s.near:
         a = (end - d0 - .02) / max(1, int((end - d0) / 1.2)) - .02
         m, n, h = max(1, int((end - d0) / 1.2)), 1, max(1, round(n * .9 / .36)) * .36
-    elif v.bale == "small":                                                                # the old small ones: 1.00 x 0.46 x 0.36 m, a wall of them
-        a, h, b = .46, .36, 1.0
+    elif v.bale == "small":                                                                # the old small ones: 1.21 x 0.46 x 0.36 m, a wall of them, every second layer half a bale on
+        a, h, b = .46, .36, 1.21
         m, up = max(1, int((end - d0) / (a + .01))), max(1, round(n * .9 / h))
         for k in range(up):
-            for i in range(m):
-                for q in ((-1.22, -.22), (-.20, .80)) if k % 2 == 0 else ((-.80, .20), (.22, 1.22)):
-                    small(s, mat, d0 + .02 + (a + .01) * i, q[0], z + h * k, a, b, h)
+            on = k % 2 * (a + .01) / 2
+            for i in range(m - k % 2):
+                for y0 in (-1.215, .005):
+                    small(s, mat, d0 + .02 + on + (a + .01) * i, y0, z + h * k, a, b, h)
         return up * h, square(d0, d0 + .03 + (a + .01) * m, z, up * h)
     for k in range(n):
         for i in range(m):

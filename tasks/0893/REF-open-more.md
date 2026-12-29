@@ -14,7 +14,7 @@ sheet was opened and compared).
 | hook lift | hook 1,570 mm above the ground, DIN 30722-2 ([standard](https://www.dinmedia.de/en/standard/din-30722-2/390776959)) | as before (0883h) |
 | skips | 5 – 10 m³, DIN 30720-1 ([standard](https://www.dinmedia.de/en/standard/din-30720-1/245620979)) | 5 – 10 m³ |
 
-**Estimated, nothing looked up:** bales (round 1.24 m, square 1.20 x 0.90 x 2.40 m, small 1.00 x 0.46 x 0.36 m), trees and pots, side tipper (sides 0.7 – 1.6 m, tips 50°), the
+**Estimated, nothing looked up:** bales (round 1.24 m, square 1.20 x 0.90 x 2.40 m, small 1.21 x 0.46 x 0.36 m), trees and pots, side tipper (sides 0.7 – 1.6 m, tips 50°), the
 sizes of bricks, blocks, plasterboard, concrete rings, scaffolding, mesh boxes and boards in packs, the logs' bend and bark.
 
 **Named, not made (rare, or something else already does it):** a cattle-feed blower, a body for live fish, a bee-hive carrier, a carrier for paper rolls (a closed body), a carrier for turf

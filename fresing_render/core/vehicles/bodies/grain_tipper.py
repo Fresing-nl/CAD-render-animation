@@ -58,7 +58,7 @@ def make(v):
             for d in np.arange(D0 + .4, L - .2, .8) if s.near else ():
                 s.box("COVER STRAP", "black", (d - .02, d + .02), (y + .013, y + .017), (z1 - .55, z1 - .10), 0, node="tip")
             s.tube("COVER CRANK", "steel", [(D0 - .03, y + .005, z1 - .02), (D0 - .06, y + .005, FLOOR + .35), (D0 - .16, y + .005, FLOOR + .33)], .012, 6, node="tip")
-    if v.ladder == "yes" and s.near and not up:
+    if v.ladder == "yes" and s.near:
         ladder(s, D0, -.95, FLOOR + .2, z1, -.34, "tip")
     if v.cargo != "empty":
         f = full(v)

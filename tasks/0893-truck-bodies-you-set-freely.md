@@ -129,3 +129,15 @@ The way of 0883b, points 1 and 6 (`tasks/0883/CAB-WAY.md`) and `tasks/0894/BODY-
 The shared kit is mended on `claude/determined-hypatia-0av7vm` (0910, lands after 0891b): merge it in when it is on `main`.
 
 - **`test_trucks_saved_before_look_the_same` then fails, on purpose of the mend:** it adds up the points, and corners now have a second one for the shine. The shapes are the same (0910 added up the triangles' corners instead: 168 bodies, no difference). Write the file again **after** merging the kit: `PYTHONPATH=. python tests/truck_body_prints.py tests/data/truck_bodies_quick.json`. Better: add up `p.V[p.T]`, which no such change moves.
+
+## Report 0893c (29 Dec 2026) – waits for the owner's OK
+
+**State:** built on `claude/quirky-hamilton-7kofhn`; page `tasks/0893_page/c/index.html` (22 points, 284 pictures, every option). After his OK: merge `main`, one `[full run]`, queue.
+- **Timber:** nine kinds (spruce, pine, birch, beech, oak, mixed, peeled poles, sawn beams, boards in packs), 2 – 7 m, thickness from – to, bent, 1 – 3 stacks, how full, fresh / dry / snow. Usual: spruce, 5 m, 20 – 35 cm, full. The bed is as long as
+  its logs need. For 0884f and 0891e: `bodies/_logs.py` (its first lines show the call).
+- **The other ten** have the settings of the table in `PLACES-API.md` (c). **Struck:** the skip loader's own arm length (it follows the skip's size), the swap legs' height (it follows the truck).
+- **Nine new bodies:** glass and slabs, steel coils in wells, gas bottles, straw and hay, trees and plants, portable toilets, side tipper, grain and wood chips, one that pushes its load out. Sizes: `tasks/0893/REF-open-more.md`.
+- **Hand-over 0898:** `carried_shape.walls` / maker `"walls"` are new in 0898a's files (added only); `Body.holds` gives the marks, nobody in the app reads them yet (0898d).
+- **Changed for all bodies:** a body's own choice that does not fit is refused with the reason; before, it could bring another body.
+- **Found and mended on the way:** a swap body's leg stood in a wheel of an 8x2; two lamps of one name on a swap body with a door in its wall.
+- **Left:** the old tipper's front ladder is not drawn while it is tipped up (as before; the new grain body keeps it). Not in the vehicle window's guide yet.
