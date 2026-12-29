@@ -86,7 +86,7 @@ def run(folder, stop, count, mode, change=None):
     _cycles.render = measured
     stem = folder / f"{stop}-{count}-{mode}"
     t = clock()
-    swap = count == 100000 and mode in ("blocks", "swap")
+    swap = count >= 25000 and mode in ("blocks", "swap")
     if mode in ("blocks", "again_blocks", "swap"):
         removed = combine(col, parts, swap=swap)
         if swap:

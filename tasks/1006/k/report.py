@@ -19,11 +19,16 @@ def read(folder):
     for path in sorted(folder.glob("*-plain.json")):
         stem = path.stem.removesuffix("-plain")
         base = json.loads(path.read_text())
-        for mode in ("blocks", "nodes", "collection"):
+        preferred = "swap" if path.with_name(stem + "-swap.json").exists() else "blocks"
+        for mode in (preferred, "nodes", "collection"):
             other = path.with_name(stem + "-" + mode + ".json")
             if not other.exists():
                 continue
             trial = json.loads(other.read_text())
+            assert base["n"] == trial["n"] and base["stop"] == trial["stop"]
+            for record in (base, trial):
+                assert len(record["times"]) == len(record["engine"]) == 6
+                assert all(0 < c <= t for t, c in zip(record["times"], record["engine"]))
             frames = base.get("frames", list(range(14, 20)))
             assert frames == trial.get("frames", list(range(14, 20)))
             changes = [delta(folder / f"{stem}-plain-{f}.png", folder / f"{stem}-{mode}-{f}.png") for f in frames]
