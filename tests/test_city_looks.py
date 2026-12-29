@@ -1,0 +1,119 @@
+"""The detailed metro cars and trams (task 0905d2): real sizes, every choice drawn inside its limits, lamps that blink on the right side, room for what stands on the roof."""
+from __future__ import annotations
+
+import glob
+import os
+
+import numpy as np
+import pytest
+
+pytest.importorskip("bpy")
+
+import city_measure as C                                                               # noqa: E402
+from fresing_render.core import vehicles as V                                          # noqa: E402
+from fresing_render.core.vehicles import looks, modular, train_frame as F              # noqa: E402
+
+BODIES = {"rail_metro_mid": "metro_car", "rail_tram_mid": "tram_car", "rail_tram_short": "tram_car", "rail_tram_old": "tram_car"}
+HEADS = {"rail_metro_end": "cab_metro", "rail_metro_tube": "cab_tube", "rail_tram_end": "cab_tram", "rail_tram_old": "cab_round"}
+
+
+def new(design, **kw):
+    sp = V.new(V.design(design).kind, design=design, seed=3)
+    return V.change(sp, **kw) if kw else sp
+
+
+def drawn(sp, *ids, level="near"):
+    ps = [p for p in F.FRAME.layout(sp).pieces() if p.module.id in ids]
+    assert ps, ids
+    return [(p, modular.model_of(p, level, False, F.BUDGET)) for p in ps]
+
+
+def right(m, role, level=1):
+    assert sum(len(q.T) for q in m.parts) <= F.BUDGET[role][level]
+    assert all(np.isfinite(q.V).all() and q.mat in looks.KEYS for q in m.parts), [q.mat for q in m.parts if q.mat not in looks.KEYS]
+
+
+@pytest.mark.parametrize("design", list(C.CARS))
+def test_a_car_has_the_real_one_s_sizes(design):
+    assert not [r[:4] for r in C.table(design) if not r[5]]
+
+
+@pytest.mark.parametrize("design", list(BODIES))
+def test_every_choice_of_a_body_is_drawn_inside_its_limits(design):
+    own = {f.id: f.ids() for f in V.fields(new(design)) if f.id in ("body_panes", "body_leaves", "body_skirt", "body_wheels", "body_inside", "body_people")}
+    assert len(own) >= 4 and all(len(i) >= 2 for i in own.values())
+    for name, ids in own.items():
+        for k in ids:
+            right(drawn(new(design, **{name: k}), BODIES[design])[0][1], "body")
+
+
+@pytest.mark.parametrize("design", list(HEADS))
+def test_every_choice_of_a_cab_is_drawn_inside_its_limits(design):
+    own = {f.id: f.ids() for f in V.fields(new(design)) if f.id in ("head_lamps", "head_mask", "head_way_out", "head_eyes", "head_sign")}
+    assert len(own) >= 2
+    for name, ids in own.items():
+        for k in ids:
+            right(drawn(new(design, **{name: k}), HEADS[design])[0][1], "head")
+
+
+@pytest.mark.parametrize("gear,motor", [(g, m) for g in ("metro", "metro_low", "tram", "old_tram") for m in ("no", "yes")])
+def test_a_bogie_is_drawn_inside_its_limits(gear, motor):
+    design = {"metro": "rail_metro_mid", "metro_low": "rail_metro_tube", "tram": "rail_tram_short", "old_tram": "rail_tram_old"}[gear]
+    for level, k in (("close", 0), ("near", 1), ("light", 2)):
+        right(drawn(new(design, gear_motor=motor), gear, level=level)[0][1], "bogie", k)
+
+
+def test_the_shoe_for_the_third_rail_is_there_when_it_is_chosen():
+    n = {k: sum(q.name == "SHOE" for q in drawn(new("rail_metro_mid", gear_shoes=k), "metro")[0][1].parts) for k in ("yes", "no")}
+    assert n == {"yes": 2, "no": 0}
+
+
+def test_an_indicator_blinks_on_the_side_it_is_on_at_both_ends():
+    """The rear head is the front one turned round: its left is the car's right."""
+    lay = F.FRAME.layout(new("rail_tram_old"))
+    n = 0
+    for p in lay.pieces():
+        if p.module.id in ("cab_round", "tram_car"):
+            for q in modular.placed(modular.model_of(p, "near", False, F.BUDGET), p).lamps:
+                if q.kind == "indicator":
+                    assert q.function == ("left" if q.at[1] > 0 else "right")
+                    n += 1
+    assert n == 6
+
+
+def test_what_stands_on_a_tram_s_roof_stands_in_its_trough():
+    from fresing_render.core.vehicles.trains import body_tram as B
+    lay = F.FRAME.layout(new("rail_tram_mid"))
+    unit = next(p for p in lay.pieces() if p.module.id == "air")
+    m = modular.placed(modular.model_of(unit, "near", False, F.BUDGET), unit)
+    P = B.Tram(next(p.v for p in lay.pieces() if p.module.role == "body"))
+    V_ = np.concatenate([q.V for q in m.parts])
+    assert np.abs(V_[:, 1]).max() < P.trough and V_[:, 2].max() < P.high + .05
+
+
+def test_the_doors_of_a_round_tunnel_s_car_reach_round_into_the_roof_and_no_door_stands_over_an_old_tram_s_wheels():
+    from fresing_render.core.vehicles.trains import body_metro as B, body_tram as R
+    v = next(p.v for p in F.FRAME.layout(new("rail_metro_tube")).pieces() if p.module.role == "body")
+    P = B.Metro(B.Say(v, toilet="no", decks="one", entry=None))
+    assert P.door_z[1] < P.high - .2 and P.S.half(P.door_z[1]) < P.S.w - .25
+    v = next(p.v for p in F.FRAME.layout(new("rail_tram_old")).pieces() if p.module.role == "body")
+    P = R.Tram(R.Say(v, skirt="full"))
+    assert len(P.doors) == 2 and all(abs(x - q) > h + v.gear_half for x, h in P.doors for q in P.wheels)
+
+
+def test_every_side_carries_a_number_and_a_logo():
+    for design in (*BODIES, "rail_metro_tube", "rail_tram_end"):
+        for wheels in ("covered", "open") if "tram" in design else (None,):
+            sp = new(design, **({"body_wheels": wheels} if wheels else {}))
+            for p in F.FRAME.layout(sp).pieces():
+                if p.module.role == "body":
+                    m = modular.model_of(p, "near", False, F.BUDGET)
+                    assert sum(q.name == "CAR NUMBER" for q in m.parts) == 2 and {q[0] for q in m.logo} == {1, -1}, design
+
+
+def test_no_maker_s_or_railway_s_name_stands_in_the_files():
+    here = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "fresing_render/core/vehicles/trains")
+    files = [f for n in ("_city", "body_metro", "body_tram", "cab_metro", "cab_tram", "gear_city", "starts_cars") for f in glob.glob(os.path.join(here, n + ".py"))]
+    assert len(files) == 7
+    text = "".join(open(f, encoding="utf-8").read().lower() for f in files)
+    assert not [w for w in ("siemens", "alstom", "stadler", "bombardier", "citadis", "urbos", "combino", "avenio", "flexity", "variobahn", "duewag", "tatra", "caf ", "gvb", "ret ", "london", "underground") if w in text]

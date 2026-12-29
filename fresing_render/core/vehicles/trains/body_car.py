@@ -54,6 +54,15 @@ class Plan:
     written beside the doors, ``proud`` = how far the doors stand out of their place, ``glass`` = a door's pane: over its foot, under its top, half its width by the leaf's
     (one leaf, two) – the city cars of task 0905d2 say it otherwise."""
     steps, classes, proud, glass = True, True, 0.0, (.78, .20, .30, .29)
+    way, shut = (.50, 1.98), True                # the opening in the wall at each end: half its width, its height; a door in it
+
+    def wall(self, c):
+        """The wall across at an end, from the car's outline."""
+        return c
+
+    @property
+    def ceiling(self):
+        return self.high - .30
 
     def __init__(self, v):
         self.v, self.L, self.two = v, v.length / 2, v.decks == "two"
@@ -345,14 +354,17 @@ def ends(s, A, P, v):
     ring = np.concatenate([np.stack([y, z], 1), np.stack([-y, z], 1)[::-1]])
     wall = cross(ring)
     zf = P.bed
-    way = m3box(-.50, zf - .02, .50, zf + 1.98, .10)
+    a, h = P.way
+    way, wall = m3box(-a, zf - .02, a, zf + h, .10), P.wall(wall)
     if v.near:
         wall = grown(wall, -.004, 8) - way
     for k in (1, -1):
         x0, x1 = (L - .035, L) if k > 0 else (-L, -L + .035)
         s.put(solid("END WALL", "chassis" if v.near else "dark", prism(wall, FRONT, x0, x1), 30))
         if v.near:                                                             # the lining's own wall behind it, and a door with a pane
-            s.put(solid("END LINING", "rail_wall", prism(grown(wall, -.06, 8) - m3box(-.42, zf, .42, zf + 1.95, .06), FRONT, k * L - k * .09 - .01, k * L - k * .09 + .01), 30))
+            s.put(solid("END LINING", "rail_wall", prism(grown(wall, -.06, 8) - m3box(-a + .08, zf, a - .08, zf + h - .03, .06), FRONT, k * L - k * .09 - .01, k * L - k * .09 + .01), 30))
+            if not P.shut:
+                continue
             pane = m3box(-.27, zf + .75, .27, zf + 1.75, .06)
             leaf = m3box(-.43, zf, .43, zf + 1.96, .05)
             s.put(solid("PASSAGE DOOR", "rail_shell", prism(leaf - pane, FRONT, k * L - k * .06 - .015, k * L - k * .06 + .015), 30), solid("PASSAGE GLASS", "glass", prism(pane, FRONT, k * L - k * .06 - .002, k * L - k * .06 + .002), 30))
@@ -375,7 +387,7 @@ def inside(s, A, P, v, sit=None, screens=None):
         lining = lining - union([box(-L, 0, P.mid - P.a + .45, S.at_z(P.bed) - .02), box(P.mid + P.a - .45, 0, L, S.at_z(P.bed) - .02)])
     lining = lining - union([grown(c, .018) for _o, cs, *_ in holes for c in cs]) - union([grown(P.door(x, h), -.02) for x, h in P.doors])
     A.sheet("INNER WALL", "rail_wall", lining, d=-WALL, back=True)
-    cz = P.high - .30
+    cz = P.ceiling
     y = S.half(cz) - .05
     s.put(plate("CEILING", "rail_wall", [(-y, cz), (y, cz), (y, cz + .012), (-y, cz + .012)], FRONT, -L + .09, L - .09))
     # ---- floors

@@ -17,6 +17,30 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [ROOT, os.path.join(ROOT, "tools")]
 
 
+def street(scene, half=100.0):
+    """Asphalt up to the rails with a groove beside each, stones between them, a kerb and a pavement on each side."""
+    import bpy
+    looks = {"asphalt": ((.060, .061, .064), (.095, .096, .098), .85, 60.0), "setts": ((.085, .080, .076), (.150, .142, .132), .8, 14.0), "kerb": ((.30, .30, .29), (.36, .36, .35), .8, 8.0), "paving": ((.19, .185, .18), (.25, .245, .24), .85, 5.0)}
+    for i, (name, y0, y1, z) in enumerate((("setts", -.645, .645, -.006), ("asphalt", .795, 3.30, -.006), ("asphalt", -3.30, -.795, -.006), ("kerb", 3.30, 3.45, .11), ("kerb", -3.45, -3.30, .11), ("paving", 3.45, 16.0, .105), ("paving", -16.0, -3.45, .105))):
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(0, (y0 + y1) / 2, z - .10))
+        ob = bpy.context.object
+        ob.name, ob.scale = f"street {i}", (2 * half, y1 - y0, .20)
+        c0, c1, rough, fine = looks[name]
+        m = bpy.data.materials.new("street " + name)
+        m.use_nodes = True
+        nt = m.node_tree
+        b = next(q for q in nt.nodes if q.bl_idname == "ShaderNodeBsdfPrincipled")
+        noise, ramp, co = nt.nodes.new("ShaderNodeTexNoise"), nt.nodes.new("ShaderNodeValToRGB"), nt.nodes.new("ShaderNodeNewGeometry")
+        noise.inputs["Scale"].default_value, noise.inputs["Detail"].default_value = fine, 6.0
+        nt.links.new(co.outputs["Position"], noise.inputs["Vector"])
+        nt.links.new(noise.outputs[0], ramp.inputs[0])
+        ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[1].position = .35, .65
+        ramp.color_ramp.elements[0].color, ramp.color_ramp.elements[1].color = (*c0, 1), (*c1, 1)
+        nt.links.new(ramp.outputs[0], b.inputs["Base Color"])
+        b.inputs["Roughness"].default_value = rough
+        ob.data.materials.append(m)
+
+
 def main():
     argv = [("=" + a[1:]) if a.startswith("-rail_") else a for a in sys.argv[1:]]
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -34,6 +58,8 @@ def main():
     p.add_argument("--dirt", type=float, default=0.0)
     p.add_argument("--turn", type=float, default=42.0)
     p.add_argument("--dusk", action="store_true")
+    p.add_argument("--lit", action="store_true", help="by day with the light inside on, as metro trains and trams drive")
+    p.add_argument("--street", action="store_true", help="the rails lie in a street")
     p.add_argument("--grey", action="store_true")
     a = p.parse_args(argv)
     import bpy  # noqa: F401  (first: the package needs its mathutils)
@@ -47,16 +73,18 @@ def main():
     cam, sun = S.stage(scene, a.dusk, a.grey)
     scene.objects["floor"].location.z = -.75
     T.track(scene, 100.0)
+    if a.street:
+        street(scene)
     x, L = 0.0, F.LAMPS
     for i, n in enumerate(a.cars):
         turned, n = n[0] == "=", n.lstrip("=")
         choices = {**json.loads(a.each), **own.get(i, {})}
         sp, _m = T.model(n, a.level, "body", **choices)
         long = F.FRAME.layout(sp).length
-        ob = T.put(scene, n, a.level, a.colour, "DRIVING" if a.dusk else "OFF", a.grey, "", **choices)
+        ob = T.put(scene, n, a.level, a.colour, "DRIVING" if a.dusk or a.lit else "OFF", a.grey, "", **choices)
         for e, c in L:                                             # white only at the very front, red only at the very end
             here = (e == "front") != turned
-            ob["fr_lamp_" + L[e, c]] = float(a.dusk and (i == 0 and here and c == "white" or i == len(a.cars) - 1 and not here and c == "red"))
+            ob["fr_lamp_" + L[e, c]] = float((a.dusk or a.lit) and (i == 0 and here and c == "white" or i == len(a.cars) - 1 and not here and c == "red"))
         ob.location.x = x - long / 2
         ob.rotation_euler.z = math.pi if turned else 0
         for q in scene.objects:                                    # what stands on its sides goes with it

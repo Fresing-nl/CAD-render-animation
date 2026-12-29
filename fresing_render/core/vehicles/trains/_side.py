@@ -27,6 +27,7 @@ class Section:
         r = [0, 9.0, edge * 1.05, *[4.0] * n, 0]
         P = rounded([*pts, (0, low)], [*r, 0], 700)[:-1]
         P = P[np.r_[True, np.linalg.norm(np.diff(P, axis=0), axis=1) > 1e-6]]
+        P[:, 0] *= w / P[:, 0].max()                                           # rounding its widest place took a centimetre
         d = np.linalg.norm(np.diff(P, axis=0), axis=1)
         s = np.r_[0, np.cumsum(d)]
         k = int(np.argmax(P[:, 0]))

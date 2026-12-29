@@ -52,6 +52,10 @@ class Sheet:
     up: float = .06                              # the cab's floor above the car's
     deep: float = 1.6                            # how far behind the foremost point the screen ends
     guard: bool = True                           # the bent plate that clears the rails
+    shape: object = None                         # the car's own section (wide, floor, high), when it is no coach's
+    extra: object = None                         # what else this one carries: ``extra(s, q, c, v, sh)``
+    number: float = 0.0                          # z of the unit's number, 0 = between the apron and the screen
+    round_top: bool = False                      # the top lamp under a round cover
     board: tuple = (.62, .085, .105)             # the display: half its width, half its height, its letters' height
 
 
@@ -155,7 +159,7 @@ class Nose(Tapered):
 
 
 def nose(sh: Sheet, c: Size, v, out) -> Nose:
-    S = section(v.wide, v.floor, v.high, min(v.low_edge, v.floor - .16), v.decks)
+    S = sh.shape(v.wide, v.floor, v.high) if sh.shape else section(v.wide, v.floor, v.high, min(v.low_edge, v.floor - .16), v.decks)
     N = sh.long + out
     zv = lambda t: [(c.z(z), q) for z, q in t]                                                                        # noqa: E731
     P = S.P
@@ -167,9 +171,9 @@ def nose(sh: Sheet, c: Size, v, out) -> Nose:
 
 
 @lru_cache(12)
-def _made(kind, wide, floor, high, reach, lamps, mask, closed, sign, pivot, half, level, out="no"):
+def _made(kind, wide, floor, high, reach, lamps, mask, closed, sign, pivot, half, level, out="no", eyes="mirrors"):
     m = SHELF.get("head", kind)
-    v = Values(m, {"wide": wide, "floor": floor, "high": high, "end": "front", "reach": reach, "lamps": lamps, "mask": mask, "cover": closed, "sign": sign, "pivot": pivot, "gear_half": half, "way_out": out}, level)
+    v = Values(m, {"wide": wide, "floor": floor, "high": high, "end": "front", "reach": reach, "lamps": lamps, "mask": mask, "cover": closed, "sign": sign, "pivot": pivot, "gear_half": half, "way_out": out, "eyes": eyes}, level)
     with detail(v):
         return _head(SHEETS[kind], v)
 
@@ -188,8 +192,10 @@ def head(v):
     pivot = (v.front_x if v.end == "front" else -v.rear_x) - v.length / 2                       # of the bogie nearest to it, from where the car begins
     long = SHEETS[v._module.id].long
     pivot = round(pivot, 2) if -v.gear_half - .3 < pivot < long + 1 else -99.0
-    m = _made(v._module.id, v.wide, v.floor, v.high, v.reach, v.lamps, v.mask, getattr(v, "cover", "open"), v.sign, pivot, v.gear_half, v.level, getattr(v, "way_out", "no"))
+    m = _made(v._module.id, v.wide, v.floor, v.high, v.reach, getattr(v, "lamps", "round"), getattr(v, "mask", "slim"), getattr(v, "cover", "open"), v.sign, pivot, v.gear_half, v.level, getattr(v, "way_out", "no"), getattr(v, "eyes", "mirrors"))
     other = {train_lamp("front", c): train_lamp(v.end, c) for c in ("white", "red")}
+    if v.end != "front":
+        other.update(left="right", right="left")                                     # turned round: its left is the car's right
     return replace(m, parts=[replace(p) for p in m.parts if v.end == "front" or p.name != "DRIVER"], lamps=[replace(q, function=other.get(q.function, q.function)) for q in m.lamps], boxes=list(m.boxes))
 
 
@@ -227,7 +233,7 @@ def _head(sh, v):
     side = lambda pts: cutter(np.array(pts), SIDE, -2, 2)                                                                # noqa: E731
     q.room("CAR", cutter(rect(-1.0, -.5, 0.0, 6, 0), SIDE, -2, 2))
     under = min(v.floor - .16, 1.05)
-    if under > sh.low + .1:                                                          # behind, the lower edge rises to the car's: the wheels are there
+    if under > sh.low + .1 and not sh.extra:                                                          # behind, the lower edge rises to the car's: the wheels are there
         e = max(.06, v.pivot + v.gear_half + .10) if v.pivot > -90 else .06
         q.room("WHEEL ROOM", side([(-1, 0), (e + .36, 0), (e + .30, sh.low), (e, under), (-1, under)]))
     dark = v.mask != "slim"
@@ -239,9 +245,10 @@ def _head(sh, v):
     deep = back + out
     if sh.top:
         zt, wt, ht = sh.top
-        top = rounded(c.yz([(-wt * .80, zt - ht), (wt * .80, zt - ht), (wt, zt + ht), (-wt, zt + ht)]), .045, near)
+        top = rounded(c.yz([(-wt * .80, zt - ht), (wt * .80, zt - ht), (wt, zt + ht), (-wt, zt + ht)]), .045, near) if not sh.round_top else \
+            [(wt * math.cos(t), c.z(zt) + wt * math.sin(t)) for t in np.linspace(0, 2 * math.pi, v.pick(41, 21, 11))[:-1]]
         q.cut("TOP LAMP COVER", q.f(top, deep), "clear", gap=.006, r=.003, depth=.018, lift=-.003)
-        q.sunk("TOP LAMP", top, "front", .12, "bezel", "bezel", way=(-1, 0, -.35), deep=deep, shrink=.80, cut=False)
+        q.sunk("TOP LAMP", top, "front", .12, "bezel", "bezel", way=(-1, 0, 0 if sh.round_top else -.35), deep=deep, shrink=.80, cut=False)
     if dark:
         cap = sym(rounded([(0, z(z0)), (a * c.k, z(z0)), (b * c.k, z(z1)), (0, z(z1))], [0, .03, 0, 0], near))
         q.cut("FRONT CAP", q.f(cap, deep), "gloss", gap=.006, r=.004, depth=.02)
@@ -273,6 +280,8 @@ def _head(sh, v):
     if v.near:
         front(s, q, c, v, sh, mouth)
         sides(s, q, c, v, sh)
+    if sh.extra:
+        sh.extra(s, q, c, v, sh)
     inside(s, q, c, v, sh, X)
     plough(s, v, sh, X, under)
     s.out += cab.out + cab.fixed
@@ -329,7 +338,8 @@ def lamps(s, q, c, v, sh):
         bar_lamp(s, q, v, "head", "white", up)
         bar_lamp(s, q, v, "tail", "red", lo)
     else:
-        round_lamp(s, q, v, "head", "white", white[0] * c.k, c.z(white[1]), white[2], .055)
+        if white:
+            round_lamp(s, q, v, "head", "white", white[0] * c.k, c.z(white[1]), white[2], .055)
         round_lamp(s, q, v, "tail", "red", red[0] * c.k, c.z(red[1]), red[2], .050)
     if more and v.near:                                                              # the second projector: only its glass
         P, _n = front_line(q.S, [(more[0] * c.k, c.z(more[1]))])
@@ -337,7 +347,7 @@ def lamps(s, q, c, v, sh):
             p.lamp = ""
             s.both(p)
     if sh.top:
-        round_lamp(s, q, v, "top", "white", 0.0, c.z(sh.top[0]), min(.060, sh.top[2] * .62 * c.e), .050, two=False)
+        round_lamp(s, q, v, "top", "white", 0.0, c.z(sh.top[0]), sh.top[1] * .80 if sh.round_top else min(.060, sh.top[2] * .62 * c.e), .050, two=False)
 
 
 # --------------------------------------------------------------------------------------------- what stands on the front and the sides
@@ -365,7 +375,7 @@ def front(s, q, c, v, sh, mouth):
     if v.way_out == "yes":
         way_out(s, q, c, v, sh)
     # ---- the unit's number beside the middle
-    zn = (max(h for _x, h in [*sh.apron, *sh.mouth]) + max(zs - .10, 1.45)) / 2
+    zn = sh.number or (max(h for _x, h in [*sh.apron, *sh.mouth]) + max(zs - .10, 1.45)) / 2
     P, N = front_line(q.S, [(0, z(zn))])
     skin = lambda Q: front_line(q.S, [(y, h) for _x, y, h in Q])                                                       # noqa: E731
     s.put(words.strip("number", .085, .70, P[0], N[0], name="FRONT NUMBER", lift=.002, on=skin, bends=v.pick(8, 4, 1)))
@@ -404,7 +414,7 @@ def sides(s, q, c, v, sh):
             if h > sh.low + .06:
                 P, _N = side_line(q.S, [((x0 + x1) / 2, h)])
                 s.both(rbox("CAB STEP", "dark", (.36, .012, .13), (float((x0 + x1) / 2), float(P[0][1]) - .004, h), .004, 1), rbox("CAB STEP", "stainless", (.34, .05, .012), (float((x0 + x1) / 2), float(P[0][1]) - .012, h - .055), .003, 0))
-    if v.close:                                                                      # the camera that looks back along the train
+    if v.close and not sh.extra:                                                     # the camera that looks back along the train
         P, _N = side_line(q.S, [(.05, z(min(3.12, sh.high - .72)))])
         at = P[0]
         s.both(revolve("SIDE CAMERA", "blackpaint", [(0, .045), (.028, .043), (.040, .030), (.044, .006), (.055, .004), (.055, -.02), (0, -.02)], 24, "y").moved(t=at + [.03, 0, 0]),
@@ -431,7 +441,7 @@ def inside(s, q, c, v, sh, X):
     zs = min(h for _y, h in sh.screen)
     x1 = float(q.B.nose_at(0, z(zs))) - .10
     wd = min(.98 * c.k, *[room(q.B, a, (b,), .09) for a, b in ((x1, z(zs) - .04), (x1 - .18, z(zs) + .03), (x1 - .5, z(zs)))])
-    desk = [(x1 - .95, fl + .55), (x1 - .60, fl), (x1 - .12, fl), (x1, z(zs) - .04), (x1 - .18, z(zs) + .03), (x1 - .45, z(zs) + .015), (x1 - .62, z(zs) - .13), (x1 - .92, z(zs) - .19)]
+    desk = [(x1 - .95, min(fl + .55, z(zs) - .26)), (x1 - .60, fl), (x1 - .12, fl), (x1, z(zs) - .04), (x1 - .18, z(zs) + .03), (x1 - .45, z(zs) + .015), (x1 - .62, z(zs) - .13), (x1 - .92, z(zs) - .19)]
     s.put(M.slab("DESK", "interior", desk, SIDE, -wd, wd, v.pick(.015, 0, 0), seg=1))
     if v.close:
         for y in (-.52, -.18, .18, .52) if wd > .70 else (-.32, 0, .32):

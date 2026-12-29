@@ -44,6 +44,9 @@ def gangway(v):
     s, low = Look(v, LIMITS["head"], 1), v.floor < .9
     d = max(.1, v.reach - .012)
     half, z0, z1 = min(.86, v.wide * .33) if v.wide > 2.75 else v.wide * .30, v.floor - .12, min(v.floor + 2.20, v.high - .22)
+    tram = v.floor < .6 or v.wide < 2.55 and v.high < 3.2                            # a tram: folds as wide as the body, open from end to end (task 0905d2)
+    if tram:
+        half, z0, z1 = v.wide / 2 - .10, v.floor - .14, min(v.floor + 2.44, v.high - .30)
     if v.wide > 2.6 and v.high > 3.6:                                                # wide open passages of today reach nearly from wall to wall
         half = min(1.16, v.wide / 2 - .26)
     o = ring(half, z0, z1, .16, v.pick(7, 4, 2))
@@ -58,7 +61,10 @@ def gangway(v):
     else:                                                                            # open to look through: folds outside and in, and the door in the car's end wall
         hole = lambda x, e: np.column_stack([np.full(len(o), x), (o - mid) * (1 - e / half) + mid])                       # noqa: E731
         s.put(sleeve("BELLOWS", "bellows", [*rings, *[hole(x, .10 + (.03 if k % 2 else 0)) for k, x in enumerate(xs[::-1])]], 24))
-        door(s, v, z0 + .12, min(z1 - .13, z0 + .12 + 2.0))
+        if tram:
+            s.box("PASSAGE FLOOR", "rail_floor", (-.02, d), (-half + .12, half - .12), (v.floor - .03, v.floor), 0, 0)
+        else:
+            door(s, v, z0 + .12, min(z1 - .13, z0 + .12 + 2.0))
     s.boxes.append(((d, 2 * half, z1 - z0), (d / 2, 0, (z0 + z1) / 2)))
     if not v.near:
         return s.ready()

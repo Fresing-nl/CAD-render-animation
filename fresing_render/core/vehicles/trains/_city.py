@@ -32,6 +32,10 @@ class City(Plan):
     def base(self, x):
         return self.floor_at(x)
 
+    def cuts(self):
+        """x where what the seats stand on changes its height."""
+        return ()
+
     def windows(self):
         self.panes, self.groups, self.upper = [], [], 0
         v, L = self.v, self.L
@@ -89,7 +93,11 @@ def seating(P, v, out):
     wall, wide = P.S.half(P.bed + .7) - WALL - .015, .45
     rng = np.random.default_rng(int(P.L * 200) + 11)
     full, seats, benches, folk, legs = FULL[v.people], [], {1: [], -1: []}, [], []
-    for i, (x0, x1, _f, _d) in enumerate(zones(P)):
+    rows = []
+    for x0, x1, _f, _d in zones(P):
+        stops = [x0, *[c for c in P.cuts() if x0 + .4 < c < x1 - .4], x1]
+        rows += list(zip(stops[:-1], stops[1:]))
+    for i, (x0, x1) in enumerate(rows):
         a, b = x0 + .06, x1 - .06
         z = P.base((a + b) / 2)
         if kind == "along" or (kind == "mixed" and i % 2) or b - a < 1.35:
@@ -102,7 +110,7 @@ def seating(P, v, out):
                 out.append(rbox("BENCH BOX", "rail_shell", (n * wide, .30, .10), ((a + b) / 2, sgn * (wall - .22), z + .32), .01, 0))
                 out.append(rbox("BENCH FOOT", "rail_shell", (n * wide - .1, .06, .30), ((a + b) / 2, sgn * (wall - .10), z + .16), 0, 0))
         else:
-            n = max(1, round((b - a) / 1.60))
+            n = max(1, round((b - a) / 1.55))
             w = (b - a) / n
             two = 2 if P.S.w > 1.28 else 1
             for k in range(n):
@@ -148,7 +156,7 @@ def seating(P, v, out):
 def screens(P, v, out):
     """At every door: a glass screen by the seats, a bent post before it; one post in the middle; two rails along the ceiling with straps."""
     wall = P.S.half(P.bed + .7) - WALL - .015
-    top = P.high - .31 if P.high < 3.2 else min(P.high - .33, P.bed + 2.20)
+    top = P.ceiling - .01
     n = v.pick(8, 5, 3)
     yellow = "tap_yellow"
     for x, h in P.doors:
