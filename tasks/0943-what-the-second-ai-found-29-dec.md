@@ -214,8 +214,8 @@ and a slow Linux machine (test suite 8, over its 15 minutes).
 
 **After train 0.2.717 (red for 0945 alone, "Fifth part"):** 0870d's step **Lift a cable over** came to `main` meanwhile and can make a
 film longer at Build too. It stands in `server_link.LONGER` now, its file in the test's list; a new test does each of the four such
-steps: a row of pictures then goes whole. Its full run (on 492d129d) was still
-going when this was written; it is queued only when that is green.
+steps: a row of pictures then goes whole. Its full run (52500145224) is
+green after two pieces that ran over their 15 minutes (truck and cable-window tests, not of this task) were run again alone.
 
 **Model:** Opus · Medium, right for this.
 
