@@ -107,3 +107,11 @@ The wider lesson, learning, practice, function and tour selection passed 140 of 
 One `[full run]` requested on `task/0988-lessons-cost-nothing`. The cloud checkout allows Git but blocks the GitHub API, so the Actions verdict is unverified. No local Windows or graphical Blender 5.2.3 run. The installed desktop Blender is 4.3.2. No queue or merge.
 
 Codex GPT-6. The brief assigned GPT-6.3 Astra · Medium. The exact picker label and runtime effort were unavailable. Medium was adequate for these fixes. No subagents.
+
+### 0988 follow-up after run 52588802017
+
+Making the same kit again replaces its unstarted films across build folders. Started and finished jobs stay. Reopening a previously handed-in copy leaves the new film alone. This required the shared hand-in code in `core/queue_store.py`.
+
+The automatic tour builds the hub only. Its Linux test driver now makes a small vessel demo in a separate home folder for the piece that checks it. A missing demo on a user's PC still counts as skipped. The card already passes the new hub's path. The UI test now confirms leaving the edited Materials sample and checks the exact file from the card. Regenerated the function and tour lists with both split tests' `--write` commands.
+
+Linux, headless Blender 5.2.3. The demo build followed by the hub build and tour.demo passed with 33 joints and 59 seconds. 37 focused tests passed, including both lists, kit films, queue storage and missing-demo handling. Local precheck passed. The graphical tests and Windows still need the full run. No merge or queue.

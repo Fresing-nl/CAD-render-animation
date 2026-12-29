@@ -496,16 +496,29 @@ def move_in(data: dict, rows: list[dict], project: str, name: str) -> int:
     return n
 
 
+def _demo_project(project: str) -> str:
+    """Compare successive builds as the original <kit>/<version>/<file> project."""
+    version_dir, filename = os.path.split(project)
+    build, version = os.path.split(version_dir)
+    root, name = os.path.split(build)
+    if re.fullmatch(r"Build-[0-9]+-.+", name):
+        project = os.path.join(root, version, filename)
+    return project_key(project)
+
+
 def hand_in(data: dict, rows: list[dict]) -> int:
     """A demo kit's films into the PC's queue (task 0769): each job once – a job id handed in before is never added again
     (opening the project twice adds nothing), and a kit's films of the same project still waiting from an earlier make
     give way to the new ones (the project was made again). ``rows`` carry ``handed`` (the kit) and ``project``.
     Returns how many came in."""
     ids = {r.get("id") for r in rows}
-    made = {(r.get("handed", ""), project_key(r.get("project", ""))) for r in rows}
+    # Opening an older copy must never displace a newer film.
+    made = {(r.get("handed", ""), _demo_project(r.get("project", ""))) for r in rows
+            if r.get("id") and r["id"] not in data["moved"] and find(data, r["id"]) is None}
     data["jobs"] = [j for j in data["jobs"]
                     if not (j.get("handed") and j.get("status") == "WAITING" and j["id"] not in ids
-                            and (j.get("handed"), project_key(j.get("project", ""))) in made)]
+                            and not j.get("dirs") and not j.get("progress")
+                            and (j.get("handed"), _demo_project(j.get("project", ""))) in made)]
     n = 0
     for row in rows:
         jid = row.get("id")
