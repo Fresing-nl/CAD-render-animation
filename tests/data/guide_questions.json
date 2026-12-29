@@ -480,5 +480,15 @@
  ["where is safe start", ["install"]],
  ["how do I uninstall Fresing Render", ["remove"]],
  ["how do I zoom without a middle mouse button", ["navigate"]],
- ["how do I make my first render", ["first-render"]]
+ ["how do I make my first render", ["first-render"]],
+ ["how do I show import settings again", ["import-options"]],
+ ["how do I bring back parts I left out of the import", ["import-options"]],
+ ["how do I fix a model lying on its side after import", ["up-axis-after-import"]],
+ ["how do I split a part into its bodies", ["split-bodies"]],
+ ["can I drop a STEP file on the view", ["drop-a-file"]],
+ ["how do I pick a part behind another part", ["pick-from-list"]],
+ ["how do I save a visibility set", ["visibility"]],
+ ["how do I move a model from another project", ["from-project"]],
+ ["how do I make copies in a circle", ["pattern"]],
+ ["how do I paste into another project", ["paste-across"]]
 ]
