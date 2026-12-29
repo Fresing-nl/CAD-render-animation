@@ -37,16 +37,8 @@ task 0999b · claude/affectionate-franklin-ifbdcm · 30d11f12733b75685fcf3886f4c
 task 0888d · claude/affectionate-franklin-0agikk · 8abc1dea2014fbf8d25bd4832b39c1e13f9b1696 · run 52618794759 · queued 29 Dec 23:54
 task 0990a · claude/nice-ritchie-6jqam1 · 9cee954959b5c24d96054fecee607c62ec2d9f18 · run 52627876007 · queued 29 Dec 23:55
 
-## On the train
-
-train 0.2.727 · train/0.2.727 · 48af6dcd656b0c9ff8fc7b873e85d2142d5d3c29 · tasks 0987a, 0984b, 0862c · started 29 Dec 23:31 · re-runs 1
-task 0987a · task/0987a-what-one-hands-out · d9fad9ca8a7bbaad019b948b624bbe91e92f1ab3 · run 52592519832 · queued 29 Dec 20:54
-task 0984b · task/0984b-milling-reading · aaae66764f803b28b1931fca10d252450b963c24 · run 52589429863 · queued 29 Dec 20:55
-task 0862c · claude/peaceful-keller-y7jjsh · 98bc3293d13526e27d80b1bc2eaadc1e0ad089b6 · run 52593185508 · queued 29 Dec 21:09
-
 ## Left the train
 
-- 29 Dec 00:49 train 0.2.708 landed on main: tasks 0893a (ed13a9b)
 - 29 Dec 00:55 task 0905b sent back: a conflict with main in fresing_render/blender/ui_vehicles.py – merge main into your branch, push, queue again
 - 29 Dec 02:59 train 0.2.709 landed on main: tasks 0852m, 0842c (3bc4fe7)
 - 29 Dec 04:19 train 0.2.710 landed on main: tasks 0929 (e8126dd)
@@ -76,3 +68,4 @@ task 0862c · claude/peaceful-keller-y7jjsh · 98bc3293d13526e27d80b1bc2eaadc1e0
 - 29 Dec 20:48 train 0.2.725 landed on main: tasks 0978d, 0920, 0978c (91f13c2)
 - 29 Dec 21:55 train 0.2.726 landed on main: tasks 0981, 0984a, 0973 (8ecd996)
 - 29 Dec 23:30 train 0.2.727 (tasks 0987a, 0984b, 0862c, 0899a, 0858e, 0890d) red in run 52613608700 (tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target), no single task named: the next train takes at most 3
+- 30 Dec 00:08 train 0.2.727 landed on main: tasks 0987a, 0984b, 0862c (e015dce)
