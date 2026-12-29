@@ -25,6 +25,7 @@ The lead read the lines of the ones marked •; the others are the second AI's w
 
 # 0952 – The queue renders what the view shows
 
+**Starts from** `claude/youthful-wright-2bzrhs` (0870d, green, on its way to `main`): when it is not on `main` yet, merge that branch into yours first; queue only when it is.
 **Files:** `blender/queue.py`, `core/queue_store.py`, `blender/states.py`, `blender/paths_ground.py` (not the clash check: 0948), `docs/guide/120-queue.md`, `090-motion/060-cables.md`; their tests.
 1. **0950a 3, the worst: Current view moves a cable.** A picture of the current view at a built frame clears the film and works the cable out again from the pose as it stands: its buried end moved by 1.5 m, and the picture shows something nobody saw. The queued picture is the view's, for everything Build made: cable, soil, water, chain, load that hangs. Look for others that `states.apply_shot` works out again.
 2. **0950a 1 •:** the folder's name comes from the file's name, so the first save (or Save As) after a start sends Render again to a new folder and all finished pictures are made again. The job knows its folder. A copy of a project saved under another name may still never write into the first one's folder.
