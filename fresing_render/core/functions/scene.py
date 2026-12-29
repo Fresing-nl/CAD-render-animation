@@ -64,6 +64,9 @@ fn(id="scene.vehicles_own", order=1476, title="Save as mine: your own vehicles, 
 fn(id="scene.vehicles_paint", order=1475, title="Vehicle paint: ready paints, a drum's or a tail's own colour, your logo or name", short="Vehicle paint",
    family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_paint", guide="vehicle-paint", tour=("road_vehicles",),
    pccheck=("scene.vehicles",), since="0.2.711", workspaces=("offshore", "product", "education", "lifting"))             # task 0894b
+fn(id="scene.vehicles_fire", order=1477, title="Fire and rescue trucks: fire engine, turntable ladder, rescue truck, tank engine, command vehicle", short="Fire trucks",
+   family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_page", guide="fire-trucks", tour=("road_vehicles",),
+   pccheck=("scene.vehicles",), since="next", workspaces=("offshore", "product", "education", "lifting"))             # task 0894d
 fn(id="scene.props_detail", order=1490, title="Props: detail by distance", family="scene", panel="FRESING_PT_props",
    prop="props_detail", guide="props-detail", tour=("props",), since="0.2.124",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))

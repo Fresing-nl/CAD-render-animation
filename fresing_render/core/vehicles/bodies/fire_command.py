@@ -58,6 +58,8 @@ def walls(b, v, g):
         if b.near:
             b.on("GUTTER", "alu", (.05, g.end - .02), (-.01, .012), (T - .072, T - .052), w, r=.003)
             b.on("RUB RAIL", "alu", (.02, g.end), (-.01, .012), (z0 - .004, z0 + .030), w, r=.004)
+        if b.near:                                                  # what one sees of the wall from inside
+            b.sheet("ROOM LINING", "light_grey", rect(.05, FLOOR, g.L - .95, T - .10, 0), "side", w - .062, w - .050, holes=holes)
         for a, e in ws:
             if b.near:
                 b.sheet("WINDOW FRAME", "frit", rounded(rect(a - .035, SILL - .035, e + .035, HEAD + .035, 0), .09, n), "side", w - .003, w + .004, holes=[rounded(rect(a + .012, SILL + .012, e - .012, HEAD - .012, 0), .06, n)])
@@ -144,7 +146,7 @@ def room(b, v, g):
         return
     w, z, T = W - .05, FLOOR, g.T - .10
     back = g.L - .95
-    b.box("ROOM FLOOR", "interior", (.04, back), (-w, w), (z - .03, z), 0)
+    b.box("ROOM FLOOR", "light_grey", (.04, back), (-w, w), (z - .03, z), 0)
     b.box("ROOM WALL", "light_grey", (back, back + .03), (-w, w), (z, T), 0)
     b.box("ROOM WALL", "light_grey", (.034, .046), (-w, w), (z, T), 0)
     b.box("ROOM LAMP", "white_lamp", (.4, back - .3), (-.06, .06), (T - .012, T), .003)
@@ -159,7 +161,7 @@ def room(b, v, g):
             c = d0 + (back - .55 - d0) * (k + .5) / n
             for q in (-.17, .17):
                 b.box("SCREEN", "black", (c + q - .155, c + q + .155), (w - .22, w - .195), (z + .84, z + 1.04), .006)
-                b.box("SCREEN FACE", "glass", (c + q - .147, c + q + .147), (w - .2215, w - .2195), (z + .848, z + 1.032), 0)
+                b.box("SCREEN FACE", "mark_blue", (c + q - .147, c + q + .147), (w - .2215, w - .2195), (z + .848, z + 1.032), 0)
                 b.box("SCREEN FOOT", "black", (c + q - .06, c + q + .06), (w - .24, w - .14), (z + .735, z + .85), .004)
             b.box("KEYBOARD", "black", (c - .20, c + .20), (w - .50, w - .36), (z + .735, z + .755), .004)
             b.box("TELEPHONE", "red_hose" if k == 0 else "black", (c + .30, c + .42), (w - .42, w - .24), (z + .735, z + .78), .01)

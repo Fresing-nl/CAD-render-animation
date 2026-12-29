@@ -447,6 +447,9 @@
  ["why is the sand wet", ["beach-waves"]],
  ["put a side door in a truck body", ["truck-doors"]],
  ["uninstall my project in the install folder", ["remove"]],
+ ["fire engine", ["fire-trucks"]],
+ ["turntable ladder", ["fire-trucks"]],
+ ["blue lights on a truck", ["fire-trucks"]],
  ["save my own truck", ["own-vehicles"]],
  ["my logo on a truck", ["add-vehicles", "own-vehicles"]]
 ]

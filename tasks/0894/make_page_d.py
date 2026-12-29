@@ -4,6 +4,7 @@
     ~/venv/bin/python tasks/0894/make_page_d.py
 """
 import argparse
+import re
 import subprocess
 import sys
 
@@ -21,8 +22,8 @@ SHOTS = {
     "e": {
         "front": (">ready=german @front", "Front corner"), "rear": (">ready=german @rear", "Rear corner"), "open": (">ready=german shutters=open flaps=down back=open @rear", "All shutters up, footboards down"),
         "side": (">ready=german @side", "Side"),
-        "left_close": ("shutters=left flaps=down @cam=-1.0,7.0,1.7,-1.6,.6,1.2,46", "Lockers on the left"), "right_close": ("shutters=right flaps=down @cam=-1.0,-7.0,1.7,-1.6,-.6,1.2,46", "Lockers on the right"),
-        "pump_close": ("back=open @cam=-9.4,.5,1.7,-4.0,.0,1.3,38", "The pump behind the rear shutter"), "crew_close": ("crew_door=open @cam=2.6,5.6,1.8,-.4,.6,1.3,42", "The crew cabin with its door open"),
+        "left_close": ("shutters=left flaps=down @cam=-2.8,7.4,1.6,-2.9,.6,1.3,37", "Lockers on the left"), "right_close": ("shutters=right flaps=down @cam=-2.8,-7.4,1.6,-2.9,-.6,1.3,37", "Lockers on the right"),
+        "pump_close": ("back=open @cam=-9.6,.5,1.6,-4.0,.0,.95,42", "The pump behind the rear shutter"), "crew_close": ("crew_door=open @cam=-5.4,5.8,1.9,-1.2,.6,1.45,40", "The crew cabin with its door open"),
         "roof_close": ("mast=up monitor_up=25 monitor_turn=-30 @cam=4.5,5.5,5.6,-2.4,0,2.9,44", "Roof: water cannon, ladder, suction hoses, box; mast up"),
         "len_a": ("length=4.6 crew=no axles=4x2 @side", "Two axles, 7.9 m, no crew cabin"), "len_b": ("axles=4x4 @side", "Two axles, 8.7 m: the usual one"), "len_c": ("length=6.2 axles=6x4 @side", "Three axles, 9.5 m"),
         "o_plain": ("shutter_look=paint monitor=no ladder=no suction=no box=no trolleys=none marks=none @rear", "Shutters painted, bare roof, no hose trolleys"),
@@ -37,9 +38,9 @@ SHOTS = {
     },
     "l": {
         "front": (">ready=german @front", "Front corner, on the road"), "rear": (">ready=german @rear", "Rear corner"), "side": (">ready=german @side", "Side"),
-        "work": (">ready=german pose=work raised=62 out=12 turned=25 @front", "At work, legs out"), "bent": ("pose=work raised=55 out=9 bend=60 turned=90 @side", "The last piece bent over a roof"),
-        "cage_close": ("monitor=yes @cam=6.4,3.4,3.7,2.4,.0,2.9,36", "Rescue cage with a water cannon, over the cab"), "turret_close": ("@cam=-8.6,4.2,3.4,-4.4,0,2.0,38", "Turntable, seat for the driver, cylinders"),
-        "legs_close": ("pose=legs @cam=-1.2,6.4,1.8,-2.2,1.2,.8,42", "Legs out, their feet on plates"), "locker_close": ("shutters=left @cam=-2.6,6.6,1.8,-2.8,.6,1.2,42", "Lockers in the podium"),
+        "work": (">ready=german pose=work raised=62 out=60 turned=25 @front", "At work, legs out"), "bent": ("pose=work raised=55 out=65 bend=60 turned=0 @side", "The last piece bent over a roof"),
+        "cage_close": ("monitor=yes @cam=6.4,3.4,3.7,2.4,.0,2.9,36", "Rescue cage with a water cannon, over the cab"), "turret_close": ("@cam=-9.6,4.4,3.4,-5.0,0,1.7,44", "Turntable, seat for the driver, cylinders"),
+        "legs_close": ("pose=legs @cam=-3.4,7.6,1.8,-4.4,1.0,.75,33", "Legs out, their feet on plates"), "locker_close": ("shutters=left @cam=-3.6,7.4,1.9,-4.2,.6,1.15,34", "Lockers in the podium"),
         "len_a": ("length=5.7 axles=4x2 @side", "Two axles, 8.9 m"), "len_b": ("@side", "Two axles, 9.5 m: the usual one"), "len_c": ("length=7.2 axles=4x2 @side", "Two axles, 10.4 m"),
         "o_five": ("cage=five line=white @front", "Cage for five, white line"), "o_red": ("line=red marks=slant hatch=blue @rear", "Red line, slanting stripes, blue hatched rear"),
         "o_bare": ("line=none marks=none hatch=none blue=no bar=no shutter_look=paint @rear", "No line, marks, blue lights or amber bar; shutters painted"),
@@ -50,8 +51,8 @@ SHOTS = {
     "r": {
         "front": (">ready=german edge=yes @front", "Front corner, crane folded behind the cab"), "rear": (">ready=german edge=yes @rear", "Rear corner"), "open": (">ready=german edge=yes shutters=open flaps=down back=open mast=up @cam=-13.5,8.5,3.6,-1.4,0,2.9,44", "Shutters up, footboards down, mast up"),
         "side": (">ready=german @side", "Side"),
-        "left_close": ("shutters=left flaps=down @cam=-1.2,7.0,1.7,-1.8,.6,1.2,46", "Lockers on the left"), "right_close": ("shutters=right @cam=-1.2,-7.0,1.7,-1.8,-.6,1.2,46", "Lockers on the right"),
-        "back_close": ("back=open @cam=-10.6,.6,1.9,-5.0,0,1.5,40", "The rack behind the rear shutter; folded step, shackles"), "roof_close": ("lids=open edge=yes @cam=3.5,6.0,6.2,-3.2,0,2.9,42", "Boxes on the roof, open"),
+        "left_close": ("shutters=left flaps=down @cam=-2.8,7.4,1.6,-3.1,.6,1.4,37", "Lockers on the left"), "right_close": ("shutters=right @cam=-2.8,-7.4,1.6,-3.1,-.6,1.4,37", "Lockers on the right"),
+        "back_close": ("back=open @cam=-11,.6,1.8,-5.0,0,1.2,48", "The rack behind the rear shutter; folded step, shackles"), "roof_close": ("lids=open edge=yes @cam=2.6,5.0,6.4,-3.6,0,2.9,46", "Boxes on the roof, open"),
         "len_a": ("length=4.2 axles=4x2 crane=none @side", "Two axles, 6.6 m, no crane"), "len_b": ("axles=4x4 @side", "Two axles, 8.2 m: the usual one"), "len_c": ("length=6.8 axles=6x4 @side", "Three axles, 10.0 m"),
         "o_one": ("boxes=one edge=yes mast=none @front", "One box, a ladder beside it, no mast"), "o_none": ("boxes=none steps=no climb=no edge=no @rear", "Two ladders, no steps or ladder at the rear"),
         "o_slant": ("marks=slant hatch=blue shutter_look=paint @rear", "Slanting stripes, painted shutters"), "o_bare": ("marks=none hatch=none blue=no bar=no scene=no @rear", "No marks, blue lights, amber bar or side lamps"),
@@ -61,8 +62,8 @@ SHOTS = {
     "t": {
         "front": (">ready=german bumper=yes @front", "Front corner"), "rear": (">ready=german @rear", "Rear corner"), "work": (">ready=german shutters=open back=open bumper=yes monitor_up=30 monitor_turn=-35 bumper_up=15 mast=up @front", "Both water cannons raised, shutters up"),
         "side": (">ready=german @side", "Side"),
-        "roof_close": ("monitor_up=35 monitor_turn=-25 @cam=4.0,5.0,5.4,-1.8,0,3.0,42", "The large water cannon, the tank's hatches"), "bumper_close": ("bumper=yes bumper_up=20 @cam=5.4,2.6,1.9,1.9,.2,1.2,36", "The small one on the bumper"),
-        "pump_close": ("back=open @cam=-9.4,.6,1.8,-4.4,0,1.4,40", "The pump, folded step, shackles"), "right_close": ("shutters=right @cam=-1.4,-7.0,1.7,-2.0,-.6,1.2,46", "Lockers on the right"),
+        "roof_close": ("monitor_up=35 monitor_turn=-25 @cam=3.4,4.6,5.2,-2.2,0,2.9,46", "The large water cannon, the tank's hatches"), "bumper_close": ("bumper=yes bumper_up=20 @cam=5.0,2.4,1.8,1.4,.1,1.15,38", "The small one on the bumper"),
+        "pump_close": ("back=open @cam=-10.2,.6,1.7,-4.6,0,1.1,46", "The pump, folded step, shackles"), "right_close": ("shutters=right @cam=-2.8,-7.4,1.6,-3.0,-.6,1.35,37", "Lockers on the right"),
         "len_a": ("length=4.4 water=w4 @side", "Two axles, 6.8 m, 4,000 l"), "len_b": ("@side", "Two axles, 7.9 m: the usual one"), "len_c": ("length=6.9 axles=6x4 water=w6 @side", "Three axles, 9.3 m, 6,000 l"),
         "o_bare": ("monitor=no ladder=no suction=no gauge=no climb=no steps=no @rear", "No water cannon, ladders, hoses, gauge or steps"), "o_mast": ("mast=low bumper=yes bumper_turn=30 marks=squares hatch=white @front", "Folded mast, squares, small cannon turned"),
         "o_slant": ("marks=slant hatch=blue shutter_look=paint @rear", "Slanting stripes, painted shutters"), "o_none": ("marks=none hatch=none blue=no bar=no scene=no flaps=down shutters=left @rear", "No marks, blue lights, amber bar or side lamps"),
@@ -72,10 +73,10 @@ SHOTS = {
     "c": {
         "front": (">ready=german @front", "Front corner"), "rear": (">ready=german @rear", "Rear corner"), "work": (">ready=german door=open awning=2.4 mast=up @cam=9.5,-12.5,3.2,-2.6,-.4,2.4,40", "At work: door, steps, awning, mast"),
         "side": (">ready=german @side", "Side"),
-        "door_close": ("door=open awning=2.0 @cam=2.0,-7.0,1.9,-1.4,-1.0,1.4,42", "Door and steps"), "room_close": ("door=open @cam=-.1,-3.6,2.1,-2.6,.8,1.6,58", "Looking in: desks with screens"),
-        "roof_close": ("mast=up dome=yes @cam=5.2,5.6,5.6,-2.6,0,3.0,44", "Roof: cooling unit, dish up, aerials, dome"), "flaps_close": ("flaps=down back=open @cam=-11.5,6.0,2.2,-3.2,.3,1.3,38", "Lockers below and at the rear"),
+        "door_close": ("door=open awning=2.0 @cam=1.6,-7.4,1.8,-1.7,-1.0,1.25,40", "Door and steps"), "room_close": ("door=open @cam=-1.45,-2.9,2.1,-1.8,1.2,1.45,36", "Looking in: desks with screens"),
+        "roof_close": ("mast=up dome=yes @cam=4.6,5.2,5.4,-2.8,0,2.9,44", "Roof: cooling unit, dish up, aerials, dome"), "flaps_close": ("flaps=down back=open @cam=-11.5,6.0,2.2,-3.6,.3,1.2,46", "Lockers below and at the rear"),
         "len_a": ("length=4.4 @side", "Two axles, 6.5 m"), "len_b": ("@side", "Two axles, 8.0 m: the usual one"), "len_c": ("length=7.4 axles=6x2 @side", "Three axles, 9.5 m"),
-        "o_table": ("desk=table door=open @cam=-.1,-3.6,2.1,-2.6,.8,1.6,58", "Two tables with benches"), "o_bare": ("awning_fit=no mast=none dish=no cooler=no aerials=no climb=no @rearright", "No awning, mast, dish, cooling unit, aerials, ladder"),
+        "o_table": ("desk=table door=open @cam=-1.45,-2.9,2.1,-1.8,1.2,1.45,36", "Two tables with benches"), "o_bare": ("awning_fit=no mast=none dish=no cooler=no aerials=no climb=no @rearright", "No awning, mast, dish, cooling unit, aerials, ladder"),
         "o_dome": ("dome=yes hatch=white @front", "Red and white dome (United Kingdom: the officer in charge is here)"), "o_none": ("hatch=none blue=no bar=no @rear", "No hatching, blue lights or amber bar"),
         "p_german": (">ready=german @front", "German: red, white line"), "p_german_white": (">ready=german_white @rear", "German: white, day-glow red line"), "p_dutch": (">ready=dutch @front", "Dutch: blue and white stripes"),
         "p_british": (">ready=british @rear", "British: yellow squares, dome"), "p_white_blue": (">ready=white_blue @front", "White and blue: disaster relief"), "p_plain": (">ready=plain @front", "All red"),
@@ -103,8 +104,17 @@ META = "Pictures of 3D models of five fire and rescue trucks in all their choice
 INTRO = "These kinds are new: there was no fire truck before. Names and badges are made up. The cab is not the final one (0883b)."
 
 
+def backwards(t):
+    """Cameras are written with x forward, as the app has it; ``truck_special_sheet.py`` counts x backwards."""
+    def turned(m):
+        q = [float(c) for c in m[1].split(",")]
+        return "@cam=" + ",".join(f"{c:g}" for c in (-q[0], q[1], q[2], -q[3], *q[4:]))
+    return re.sub(r"@cam=(\S+)", turned, t)
+
+
 def text(n):
     t = PICTURES[n][0]
+    t = t if t[0] == ">" else backwards(t)
     more = " cab=day " if "axles" not in t else " "
     return f"{KIND[n[0]][0]}{more if t[0] != '>' else ' '}{t.lstrip('>')}" + ("" if t[0] == ">" else " level=close" + ("" if "!grey" in t else " !colour")) + f" as={n}"
 

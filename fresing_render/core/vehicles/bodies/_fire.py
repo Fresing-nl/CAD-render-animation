@@ -599,7 +599,23 @@ class Fire(Works):
             y0, y1 = (.30, W - .14) if len(sides) == 2 else (-.55, W - .14)
             y = tuple(sorted((s * y0, s * y1)))
             z0, z1 = g.T - .02, g.T + h
-            self.box("ROOF LOCKER", "alu", (d0, d1), y, (z0, z1 - .035), .004)
+            if open_ and self.near:                                                             # hollow, with what lies in it
+                a, e, t, zi = y[0], y[1], .012, z1 - .035
+                for p, q in (((d0, d1), (a, a + t)), ((d0, d1), (e - t, e)), ((d0, d0 + t), (a, e)), ((d1 - t, d1), (a, e))):
+                    self.box("ROOF LOCKER", "alu", p, q, (z0, zi), 0)
+                self.box("ROOF LOCKER", "black", (d0, d1), (a, e), (z0, z0 + .03), 0)
+                n = max(2, int((d1 - d0 - .1) / .74))
+                for k in range(n):
+                    c = d0 + (d1 - d0) * (k + .5) / n
+                    if k % 2:
+                        self.crate(c - .28, c + .28, a + .06, e - .06, z0 + .03, zi - z0 - .10, "mark_blue" if k % 4 == 1 else "red_hose")
+                    else:                                                                    # shovels and brooms, their handles along the box
+                        for i in range(4):
+                            y1 = a + .10 + (e - a - .20) * i / 3
+                            self.pipe("TOOL HANDLE", "plywood", [(c - .34, y1, z0 + .16 + .03 * (i % 2)), (c + .34, y1, z0 + .16 + .03 * (i % 2))], .016, 6)
+                            self.box("TOOL HEAD", "steel" if i % 2 else "red_hose", (c + .22, c + .36), (y1 - .07, y1 + .07), (z0 + .13, z0 + .16), .004)
+            else:
+                self.box("ROOF LOCKER", "alu", (d0, d1), y, (z0, z1 - .035), .004)
             pivot = s * y0
             with self.move("roof_locker" + (".L" if s > 0 else ".R"), ((d0 + d1) / 2, pivot, z1 - .035), "x", 95.0 * s, 95.0 * s if open_ else 0.0):
                 self.box("ROOF LOCKER LID", "alu", (d0 - .012, d1 + .012), (y[0] - .012, y[1] + .012), (z1 - .034, z1), .006)

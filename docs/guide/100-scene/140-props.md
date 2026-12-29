@@ -148,6 +148,19 @@ number plates that exist nowhere.
 - **Your logo or name** – type a name, or press **Logos…** and click the logo of a brand kit. **Stands on** says where: the sides, the doors, the rear, the
   drum (it turns with it), the water tank, the mud flaps. Only places this vehicle has are shown.
 
+<a id="fire-trucks"></a>
+**Fire and rescue trucks.** Under **Body** stand five of them: **Fire engine**, **Turntable ladder**, **Rescue truck**, **Tank engine for rough ground** and
+**Command vehicle**. The truck under it changes by itself to one that suits (two or three axles).
+
+- **Shutters**, **Footboards**, **Rear shutter** open on what a real one carries: hoses, breathing sets, a generator, cones, tools, the pump with its panel.
+- **At work:** the ladder's legs come out, the ladder turns, rises and draws out, its last piece bends down; water cannons turn and rise; the light mast goes
+  up; the command vehicle has a door with steps and an awning. What cannot be is refused, and the line under the picture says why.
+- **Blue lights** – a bar on the cab, two beacons, lamps in the grille, along the roof and at the rear – exist on these trucks only. They light when you set the
+  **Working** lamps on, never by themselves.
+- **Ready paints** under **Paint**: German, Dutch and British ways of marking, and plain ones. The word on it (FEUERWEHR, BRANDWEER, FIRE, RESCUE) and the made-up
+  place name can be changed.
+- The crane of a rescue truck is the truck's own choice **Crane**.
+
 **The first time takes longer.** A truck's cab or a van's body that this PC has not made yet takes about 10 to 60 seconds, a long row of different vans
 a few minutes. The pictures of a van's choices also take a while the first time. The app does this beside your work: the bar at the bottom shows how far it is, **Esc** stops it. The next time the shape is there at once.
 
