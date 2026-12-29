@@ -184,7 +184,9 @@ Page: `tasks/0891_page/b/index.html`. `offered=False`: **nothing shows in the ap
 - **Too many triangles with some tools:** 0891h's broom, bags on moving forks and others brought the forklift up to 62,780 at Normal (60,000 allowed). Counterweight 12,800 → 10,900, cab 12,700 → 9,000, body and wheels a little less. Its back stays as smooth: 19 places of the 32 its test allows (at 9,900 it was 35: do not go lower).
 - **A material was lost in the merge** (the red of belts and stripes): only putting the machine in a scene showed it. Back in `looks/machine_red.py`; both looks' tests now ask for every material.
 - **Telehandler:** three hoses inside the boom ran through the inner section when it is in; lifted. The three loops outside bent to a radius of 5 – 48 mm; they now leave their block sideways, 122 mm at the tightest at any lift (`test_the_hoses_to_the_boom_bend_like_hoses`). The page he OK'd shows the old loops.
-- **Runs:** see the last line of this report. **Model:** Opus · High, right for this kind of work.
+- **Tested here before the run:** the machines' tests (frame, joints, loads, stand, tools, pieces, note), `test_vehicle_found`, `test_train_note`, the forklift's and the looks' 31 and the telehandler's 15; all passed after the mending.
+- **Runs:** one full run for the landing (52606716328): green at the first go, 179 jobs passed and 8 skipped (release jobs and the like), 81 minutes from start to end with the wait for machines. Test files on GitHub: `test_forklift_35` 224 s, `test_telehandler_site` 184 s, `test_machine_looks` 158 s, `test_smooth_check` 9 s (`tools/ci_times.json` has estimates: 230, 110, 110, 45; to be recorded with the next change there).
+- **Model:** Opus · High, right for this kind of work.
 - **For 0891c:** `forks.py`, `machine_arm.py`, `machine_space.py` carry the same lines as on its branch, but for the plain forks when they carry a load. `forklift_35.py`: keep `main`'s limits (its 9,900 for the counterweight brings bumps back).
 
 # 0891c – g – All the kinds
