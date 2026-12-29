@@ -43,10 +43,11 @@ def platform(b, node, z, deep, wide, x):
         b.pair([rbox("LIFT FLAG", "reflector", (.0046, .20, .045), (x - deep - .006, wide / 2 - .12, max(z - .085, -b.v.frame_z + .09) + q), 0, 0, node) for q in (-.045, .045)])
         for y in (-wide / 2 + .22, -wide / 2 + .42):                         # two foot switches
             b.add(revolve("LIFT SWITCH", "black", [(.045, 0), (.045, .010), (.034, .018), (0, .018)], 20, "z", node=node).moved(t=(x - .34, y, z - .004)))
+    low = max(z - THICK / 2 - .12, -b.v.frame_z + .006)
     for y in (.56, -.56):                                                    # its lugs, two sheets each, with the pin
         for q in (-.045, .035):
-            b.add(plate("LIFT LUG", "chassis", [(x - .20, z - THICK + .002), (x + .02, z - THICK + .002), (x + .085, z - THICK / 2 - .055), (x + .085, z - THICK / 2 - .11), (x + .02, z - THICK / 2 - .12), (x - .06, z - THICK - .035)] if close else
-                        [(x - .20, z - THICK + .002), (x + .02, z - THICK + .002), (x + .085, z - THICK / 2 - .09), (x + .02, z - THICK / 2 - .12)], SIDE, y + q, y + q + .010, .001 if close else 0, node))
+            b.add(plate("LIFT LUG", "chassis", [(x - .20, z - THICK + .002), (x + .02, z - THICK + .002), (x + .085, z - THICK / 2 - .055), (x + .085, low + .01), (x + .02, low), (x - .06, max(low, z - THICK - .035))] if close else
+                        [(x - .20, z - THICK + .002), (x + .02, z - THICK + .002), (x + .085, low + .02), (x + .02, low)], SIDE, y + q, y + q + .010, .001 if close else 0, node))
 
 
 def beam(b, name, mat, a, c, y, r0, r1, thick, node="body"):
@@ -105,11 +106,11 @@ def lift(v):
     else:
         tip = (x + .05, z - THICK / 2 - .02)
         for s in (1, -1):
-            beam(b, "LIFT ARM", "chassis", root, tip, s * y, .062, .046, .055)
+            beam(b, "LIFT ARM", "chassis", root, tip, s * y, .062, min(.046, tip[1] + v.frame_z - .008), .055)
             if v.near:                                                       # the ram that lifts it, the one that tips the platform
                 on = np.asarray(root) + (np.asarray(tip) - np.asarray(root)) * .66
                 ram(b, (root[0] + .03, root[1] - .105), (on[0], on[1] - .045), s * (y - .085), .034)
-                up = max(-.15, -v.frame_z + .06 - tip[1])
+                up = max(-.15, -v.frame_z + .050 - tip[1])
                 ram(b, (root[0], root[1] - .06), (tip[0], tip[1] + up), s * (y - .185), .038)
         low = max(z - .28, -v.frame_z + .02)
         if v.near:

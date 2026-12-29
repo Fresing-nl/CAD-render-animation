@@ -38,7 +38,7 @@ class Closed(Bench):
         super().__init__(v)
         self.L, self.w, self.h, self.top = v.length, w, w / 2, round(SUB + high, 4)
         self.sides, self.zone, self.shares = (1, -1), 1, {}
-        self.few = not v.close and getattr(v, "cargo", "none") != "none" and getattr(v, "open", "closed") != "closed"       # its load is seen too: fewer small things
+        self.busy, self.few = False, not v.close and getattr(v, "cargo", "none") != "none" and getattr(v, "open", "closed") != "closed"       # its load is seen too: fewer small things
 
     # -- adding
     def put(self, *parts, both=False, zone=None):
@@ -154,7 +154,7 @@ def base(b: Closed, floor="ply_floor", sill="alu", rail=True):
         o = [(h - .075, .045), (h - .016, .045), (h - .016, .062), (h - .002, .072), (h - .002, .150), (h - .010, .158), (h - .010, .212), (h - .030, .212), (h - .030, FLOOR), (h - .075, FLOOR)]
         if close:                                                            # a groove for the marker lamps' cable, an edge the water drips from
             o[1:5] = [(h - .020, .045), (h - .020, .056), (h - .016, .056), (h - .016, .040), (h - .010, .040), (h - .010, .064), (h - .002, .072), (h - .002, .122), (h - .006, .125), (h - .006, .131), (h - .002, .134), (h - .002, .150)]
-        b.run("SIDE SILL", sill, o, .06, L - .09, both=True)
+        b.run("SIDE SILL", sill, o, .06, L - .1045, both=True)                # (up to the rear post, not into it: two faces in one plane render black)
     markers(b, np.linspace(-.5, -L + .6, max(2, int(math.ceil((L - 1.1) / 2.9)) + 1)), h + .006, .100, 4, r=.005 if close else 0)
 
 
@@ -206,22 +206,24 @@ def roof(b: Closed, mat="body", trim="alu", over=0.0, wall=.045):
     h, t = b.h, b.top
     arc = [(h - .060 + .058 * math.sin(a), t - .060 + .058 * math.cos(a)) for a in np.linspace(.1, math.pi / 2, b.v.pick(8, 5, 3))]
     gutter = [(h - .002, t - .082), (h - .009, t - .087), (h - .009, t - .108), (h + .003, t - .110), (h + .003, t - .098), (h + .0065, t - .097), (h + .0065, t - .116), (h - .002, t - .121)] if b.near else [(h - .002, t - .125)]
-    b.run("ROOF RAIL", trim, [(h - .110, t - .012), *arc, *gutter, (h - .012, t - .132), (h - wall - .008, t - .132), (h - wall - .008, t - .045), (h - .110, t - .030)], .03 - over, b.L - .09, both=True)
+    b.run("ROOF RAIL", trim, [(h - .110, t - .012), *arc, *gutter, (h - .012, t - .132), (h - wall - .008, t - .132), (h - wall - .008, t - .045), (h - .110, t - .030)], .03 - over, b.L - .1045, both=True)
     y = np.linspace(-h + .10, h - .10, 9 if b.near else 3)
     z = t - .016 + .014 * (1 - (y / h) ** 2)
     b.run("ROOF SHEET", mat, [*zip(y, z), *zip(y[::-1], z[::-1] - .018)], .03 - over, b.L - .06)
     if b.v.close:
         for d in np.arange(.6, b.L - .3, .6):                                # hats, open upwards
-            b.across("ROOF BOW", "galv", [(d - .034, t - .036), (d - .018, t - .036), (d - .013, t - .084), (d + .013, t - .084), (d + .018, t - .036), (d + .034, t - .036), (d + .034, t - .033), (d + .015, t - .033), (d + .010, t - .080), (d - .010, t - .080), (d - .015, t - .033), (d - .034, t - .033)], -h + .06, h - .06)
+            b.across("ROOF BOW", "galv", [(d - .034, t - .036), (d - .018, t - .036), (d - .013, t - .084), (d + .013, t - .084), (d + .018, t - .036), (d + .034, t - .036), (d + .034, t - .033), (d + .015, t - .033), (d + .010, t - .080), (d - .010, t - .080), (d - .015, t - .033), (d - .034, t - .033)], -h + wall + .006, h - wall - .006)
         b.rivets([(d, h - .075 + .0005, t - .0125) for d in np.arange(.12 - over, b.L - .12, .15)], .006, look="z")
     elif b.near and b.v.level == "near":
         for d in np.arange(1.2, b.L - .6, 1.2):
-            b.box("ROOF BOW", "galv", (d - .02, d + .02), (-h + .06, h - .06), (t - .085, t - .035))
+            b.box("ROOF BOW", "galv", (d - .02, d + .02), (-h + wall + .006, h - wall - .006), (t - .085, t - .035))
 
 
 def cap(b: Closed, mat, d, z, zone=None):
-    """A cast corner at the rear, where three rails meet: ``d``, ``z`` = from … to."""
-    b.box("CORNER CAP", mat, d, (b.h - .078, b.h + .0025), z, .030 if b.v.close else .004, both=True, zone=zone, seg=3)
+    """A cast corner at the rear, where three rails meet: ``d``, ``z`` = from … to. It goes round as the post does."""
+    e, y, r = d[1], b.h + .0025, .022
+    o = [(d[0], b.h - .078), (d[0], y), *((e - r + r * math.sin(a), y - r + r * math.cos(a)) for a in np.linspace(0, math.pi / 2, b.v.pick(7, 3, 2))), (e, b.h - .078)]
+    b.put(plate("CORNER CAP", mat, [(-q, w) for q, w in o], TOP, *z, .005 if b.v.close else 0), both=True, zone=zone)
 
 
 def front(b: Closed, mat="body", trim="alu", z0=None, z1=None, r=.055, wall=.045):
@@ -390,9 +392,9 @@ def treads(b: Closed, kind, d, e, k):
         t = tuple(sorted((q, q + s * .010)))
         if kind == "deep":                                                   # cheeks that run in two rails under the floor
             f.upright("STEP SIDE", "chassis", [(t[0], a + .010), (t[1], a + .010), (t[1], c - .050), (t[0], c - .050)], -.525, .030)
+            f.box("STEP RAIL", "galv", (q - s * .020, q + s * .014), (h - .60, h - .068), (.028, .052), .003)
             if f.close:
                 f.upright("STEP SIDE", "chassis", [(q - s * .018, a + .060), (q + s * .012, a + .060), (q + s * .012, a + .070), (q - s * .018, a + .070)], -.30, .030)
-                f.box("STEP RAIL", "galv", (q - s * .020, q + s * .014), (h - .60, h - .09), (.028, .052), .003)
                 f.heads([(q + s * .014 + u, c - .050, z) for u in (0,) for z in (-.20, -.50)], .007, "steel", "bolt")
         elif k:                                                              # two arms that fold: a parallelogram
             zt = -.24 * k + .024
@@ -435,7 +437,7 @@ def rear_frame(b: Closed, mat="alu", post=.075, head=.17, sill=.17, buffer=True)
         H.buffer(f, h - .13, z0 - sill / 2 - .05, L + .020, .14, sill * .80)
     if close:
         for u in np.arange(.06, y1 - .02, .045):
-            f.box("SILL GRIP", mat, (u - .003, u + .003), (L - .085, L - .002), (z0 - .001, z0 + .0015), 0, 0)
+            f.box("SILL GRIP", mat, (u - .003, u + .003), (L - .085, L - .034), (z0 - .001, z0 + .0015), 0, 0)
         for u in (.30, y1 - .10):
             f.rod("FLOOR DRAIN", "rubber", [(u, L - .050, z0 - sill + .004), (u, L - .050, z0 - sill - .045), (u, L - .044, z0 - sill - .058)], (.011, .011, .014), 10)
         f.heads([(u, L, z) for u in (h - .040,) for z in np.arange(z0 - sill + .06, t - .14, .30)], .0065, "steel")

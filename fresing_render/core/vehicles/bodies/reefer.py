@@ -63,8 +63,9 @@ def unit(b, d1, z1, wide=UNIT[0], deep=UNIT[1], tall=UNIT[2]):
             b.box("COOLER CATCH", "steel", (q - .009, q - .004), (y - .001 - .034 * (y > .55), y + .035 * (y < .55)), (z0 + .071, z0 + .079), .002, both=True)
         b.box("COOLER PANEL", "gloss", (q - .0042, q), (.228, .328), (z0 + .056, z0 + .094), .001)
         for y in (h - .035, h - .55, -h + .035, -h + .55):                   # hinges of the lower doors
-            b.box("COOLER HINGE", "steel", (q + .004, q + .020), (y - .022, y + .022), (z0 + .146, z0 + .166), .004)
-        b.rivets([(d1 - .012, s * (h - .075), z) for s in (1, -1) for z in np.arange(z0 + .02, z1 - .1, .12)], .009, both=False, look="front", mat="steel")
+            b.box("COOLER HINGE", "steel", (a + .030, a + .085), (y - .022, y + .022), (z0 + .146, z0 + .166), .004)
+        b.box("COOLER FRAME", "chassis", (d1 - .010, d1), (h - .070, h - .008), (z0 - .03, z1 - .08), .002, both=True)
+        b.rivets([(d1 - .010, s * (h - .030), z) for s in (1, -1) for z in np.arange(z0 + .02, z1 - .1, .12)], .009, both=False, look="front", mat="steel")
     low = -.02                                                                # the pipes, lagged in black, and the cable: down the wall, clipped to it
     for y, r, m in ((h - .20, .019, "black"), (h - .25, .013, "black"), (h - .29, .007, "grey")):
         pts = [(d1 - .10, y, z0 + .01), (d1 - .06, y, z0 - .05), (d1 - .004 - r, y, z0 - .13), (d1 - .004 - r, y, low)]
@@ -86,7 +87,7 @@ def evaporator(b, d0, z1):
     if close:
         for q in (-.26, .26):                                                # its panels' joints, screws
             b.box("EVAPORATOR SEAM", "grey", (d0 + .10, d0 + .622), (q - .001, q + .001), (zb + .02, zt), 0, seg=0)
-        b.rivets([(d0 + .6215, s * q, z) for s in (1, -1) for q in (.39, .655, .79) for z in (z1 - .045, z1 - .175)], .005, both=False, look="x")
+        b.rivets([(d0 + .6205 - .125 * (z1 - .03 - z), s * q, z) for s in (1, -1) for q in (.39, .655, .79) for z in (z1 - .045, z1 - .175)], .005, both=False, look="x")
 
 
 def make(v):

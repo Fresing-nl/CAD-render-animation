@@ -18,7 +18,7 @@ BAR, PAN, KEEPER = .0135, (.315, .145), (.130, .054)      # a lock bar's radius;
 class Face:
     def __init__(self, b, node="body", rear=False, flip=None):
         self.b, self.node, self.rear, self.turn, self.close = b, node, rear, flip, b.v.close
-        self.few = getattr(b, "few", False)
+        self.few, self.busy = getattr(b, "few", False), getattr(b, "busy", False)      # many things: fewer pieces each; the same close by
 
     def on(self, node="body"):
         return Face(self.b, node, self.rear, self.turn)
@@ -28,7 +28,7 @@ class Face:
 
     def n(self, close, near, few=None):
         """How many pieces a rounding gets."""
-        return close if self.close else near if few is None or not self.few else few
+        return (max(2, close // 2) if self.busy else close) if self.close else near if few is None or not self.few else few
 
     def box(self, name, mat, u, w, z, r=.004, seg=1):
         u = self.u(u[0]), self.u(u[1])
@@ -39,11 +39,12 @@ class Face:
         """A plate on the wall, its outline (u, z)."""
         f = (lambda o: [(self.u(u), z) for u, z in o]) if self.rear else (lambda o: [(-self.u(u), z) for u, z in o])
         frame, a, c = (FRONT, -w1, -w0) if self.rear else (SIDE, w0, w1)
-        self.b.put(plate(name, mat, f(outline), frame, a, c, bevel if self.close else 0, self.node, tuple(f(h) for h in holes)), both=True)
+        self.b.put(plate(name, mat, f(outline), frame, a, c, bevel if self.close and not self.busy else 0, self.node, tuple(f(h) for h in holes)), both=True)
 
     def ring(self, name, mat, a, e, z0, z1, wide, w0, w1, r=.02, seg=None, bevel=0.0):
         """A frame round (a … e, z0 … z1), ``wide`` = how far it reaches inwards."""
-        seg = self.n(4, 2, 1) if seg is None else seg
+        seg = self.n(4, 2, 1) if seg is None else min(seg, 2) if self.busy else seg
+        r, seg = (0, 1) if self.few and not self.close else (r, seg)
         self.flat(name, mat, rect(a, z0, e, z1, r, seg), w0, w1, (rect(a + wide, z0 + wide, e - wide, z1 - wide, max(.002, r - wide), seg),), bevel)
 
     def along(self, name, mat, section, u0, u1):
@@ -230,10 +231,12 @@ def pan(leaf: Face, u, z, w, wide=PAN[0], tall=PAN[1], out=0.0, mat="stainless",
     e, z0, z1 = u + wide, z - tall / 2, z + tall / 2
     leaf.ring("DOOR BOWL", mat, u, e, z0, z1, .016, w - .001, w + .0028, .024, n, bevel=.001)
     k = .0145
-    leaf.ring("DOOR BOWL", mat, u + .012, e - .012, z0 + .012, z1 - .012, .004, w - deep, w + .001, .014, n)
+    if not leaf.few:
+        leaf.ring("DOOR BOWL", mat, u + .012, e - .012, z0 + .012, z1 - .012, .004, w - deep, w + .001, .014, n)
     leaf.flat("DOOR BOWL", mat, rect(u + k, z0 + k, e - k, z1 - k, .012, 1), w - deep - .002, w - deep)
     p = u + .052 if wide > .26 else u + .040                                  # the bar
-    leaf.rod("DOOR BOWL", "galv", [(p, w - .018, z0 + .012), (p, w - .018, z1 - .012)], .008, 10, 5)
+    if not leaf.few:
+        leaf.rod("DOOR BOWL", "galv", [(p, w - .018, z0 + .012), (p, w - .018, z1 - .012)], .008, 10, 5)
     leaf.box("DOOR CATCH", "galv", (p - .016, p + .018), (w - deep, w - .004), (z - .019, z + .019), .005, 2)
     long, h = e - .034 - p, z + .004
     tip = (p + long * math.cos(.9 * out), w - .012 + long * math.sin(.9 * out))
@@ -336,6 +339,8 @@ def lashing(fix: Face, places, z):
     for d, y in places:
         if not f.close:
             b.box("LASHING POINT", "galv", (d - .050, d + .050), (y - .048, y + .048), (z + .001, z + .006), 0, both=True, seg=0)
+            if f.few:
+                continue
             b.box("LASHING POINT", "dark", (d - .030, d + .030), (y - .030, y + .030), (z + .005, z + .0075), 0, both=True, seg=0)
             b.rod("LASHING RING", "steel", [(d - .026, y - .006, z + .011), (d, y + .024, z + .012), (d + .026, y - .006, z + .011)], .005, 4, both=True)
             continue

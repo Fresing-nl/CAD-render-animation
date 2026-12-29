@@ -133,7 +133,7 @@ class Things:
     def __init__(self, b, v):
         self.b, self.v = b, v
         self.items = [P.item_of(d, k) for k, d in enumerate(v.places or ())]
-        b.few = b.few or not v.close and len(self.items) > 5                          # many things: rounder edges only from close by
+        b.busy, b.few = v.close and len(self.items) > 7, b.few or not v.close and len(self.items) > 5                          # many things: rounder edges only from close by
 
     def on(self, wall):
         return [i for i in self.items if i.wall == wall]
@@ -450,6 +450,9 @@ def shutter(b, i, z0, z1, k, node):
     ends = (d + .012, e - .012)
     if zr > z1 - .06:
         f.rod("SHUTTER DRUM", "plate_white", [(ends[0], y - .125, zr), (ends[1], y - .125, zr)], fat, 20, 8)
+        if not close:
+            for q in (d - .002, e - .012):
+                f.box("SHUTTER DRUM", "galv", (q, q + .014), (y - .20, y - .042), (zr - .075, zr + .065), 0, 0)
         if close:
             f.rod("SHUTTER DRUM", "galv", [(d - .030, y - .125, zr), (e + .030, y - .125, zr)], .017, 12)
             for q in (d - .022, e + .016):
