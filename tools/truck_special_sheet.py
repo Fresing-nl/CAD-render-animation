@@ -42,7 +42,7 @@ def spec(text):
         k, x = w.split("=", 1)
         if k == "level":
             level = x
-        elif k in ("paint", "cabpaint", "as"):
+        elif k in ("paint", "cabpaint", "as", "ready"):
             continue
         elif k in ("cab", "axles", "height", "design", "permit", "crane", "guards", "hubs", "rim", "tyre", "twins"):
             truck[k] = x
@@ -66,6 +66,34 @@ def spec(text):
     return sp, level
 
 
+KEPT = {}
+
+
+def keep(but=()):
+    """Many pictures in one go: a cab, wheel or box that was made once is taken again (a third of a picture's time). ``but`` = modules that are drawn anew each time."""
+    import copy
+    from fresing_render.core.vehicles import modular
+    if getattr(modular.model_of, "keeps", False):
+        return
+    first = modular.model_of
+
+    def model_of(p, level, split, budget):
+        if p.module.id in but:
+            return first(p, level, split, budget)
+        k = (p.key, level, split)
+        if k not in KEPT:
+            if len(KEPT) > 80:
+                KEPT.pop(next(iter(KEPT)))
+            KEPT[k] = first(p, level, split, budget)
+        m = copy.copy(KEPT[k])
+        for what, x in vars(m).items():                                    # its lists and parts are new ones: a vehicle moves and renames them
+            if isinstance(x, (list, dict)):
+                setattr(m, what, [q.moved() if hasattr(q, "moved") else q for q in x] if isinstance(x, list) else dict(x))
+        return m
+    model_of.keeps = True
+    modular.model_of = model_of
+
+
 def picture(text, out, width=960, samples=24, elevation=None):
     import bpy
     import numpy as np
@@ -87,9 +115,16 @@ def picture(text, out, width=960, samples=24, elevation=None):
     rgb = lambda s: tuple(float(c) for c in s.split(","))                        # noqa: E731
     paint = rgb(said["paint"]) if "paint" in said else SUIT.get(body, ("", (.5, .1, .02)))[1]
     cab_paint = rgb(said["cabpaint"]) if "cabpaint" in said else paint
+    zones = {}
+    if "ready" in said:                                                   # a ready paint of the body: each part in its own colour (task 0894f)
+        from fresing_render.core.vehicles import paint as PA
+        r = next(r for r in F.module("body", body).ready if r.id == said["ready"])
+        got = {k: tuple(PA.linear(c)) for k, c in r.paint.items() if str(c).startswith("RAL")}
+        cab_paint, paint = got["c1"], got["c2"]
+        zones = {4: got.get("vessel", paint), 5: got.get("second", paint), 6: got.get("works", paint)}
     by = {}
     for p in m.parts if not row else ():
-        by.setdefault((p.mat, p.lamp if look == "dusk" and p.lamp else "", paint if p.zone else cab_paint), []).append(p)
+        by.setdefault((p.mat, p.lamp if look == "dusk" and p.lamp else "", zones.get(p.zone, paint) if p.zone else cab_paint), []).append(p)
     if row:
         everyone = []
         for k, i in enumerate(SUIT):
@@ -218,6 +253,10 @@ def main():
     if o.jobs > 1 and len(o.texts) > 1:
         got = [subprocess.Popen([sys.executable, __file__, "--out", o.out, "--width", str(o.width), "--samples", str(o.samples), *o.texts[k::o.jobs]]) for k in range(o.jobs)]
         return max(p.wait() for p in got)
+    if len(o.texts) > 1:
+        import bpy  # noqa: F401  (brings mathutils)
+        sys.path[:0] = [p for p in (ROOT,) if p not in sys.path]
+        keep()
     for t in o.texts:
         t0 = time.time()
         picture(t, os.path.join(o.out, name_of(t)), o.width, o.samples)

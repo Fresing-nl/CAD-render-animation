@@ -403,7 +403,8 @@ def cushion(v):
     now = getattr(v, "stand", None)
     now = (1.0 if v.pose == "down" else 0.0) if now is None else now
     g = -v.frame_z
-    z0, z1 = g + .30, g + .30 + H
+    z0 = g + .30
+    z1 = z0 + (H if v.kind == "whole" else H - .03)                      # (folded on itself it is twice that)
     mat = {"yellow": "yellow_hose", "orange": "orange_plate", "alu": "alu"}[v.boxes]
     fr = {"galv": "galv", "black": "black"}[v.frame]
     mats = ("lens_red", "plate_white") if v.marks == "red_white" else ("black", "yellow_hose")
@@ -485,7 +486,7 @@ def cushion(v):
                     b.beam("CUSHION CROSS", fr, (d, -w, z), (d, w, z), .055, .055, .004)
             cartridge(b, m + .12, end - .13, z0 + .08, z1 - .08, mat)
             cables(b, m, end, z1 - .02, w)
-            face(b, end, z0 - .06, z1, mats)
+            face(b, end, z0 - .02, z1, mats)
             tail_lamps(b, "", end, z1 - .10)
             for s in (1, -1):                                             # stripes that look back when it lies folded
                 b.stripes("front", tuple(sorted((s * .45, s * 1.05))), (z0 + .30, z0 + .58), m + .012, ("lens_red", "plate_white"), step=.12, lean=-s, out=-1)
