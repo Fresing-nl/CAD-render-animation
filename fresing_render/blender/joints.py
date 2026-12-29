@@ -2420,7 +2420,7 @@ def _scale_problem(scene, base, objs) -> str:
         # A rigid world axis under a stretched base can need shear in its local frame.
         # Reflections are fine: compare the lengths of the three columns.
         scale = [axis.length for axis in m.col]
-        if (min(scale) <= 0 or max(scale) - min(scale) > 1e-6 * max(scale)
+        if (min(scale) <= 0 or max(scale) - min(scale) > MOVE_EPS * max(scale)
                 or not m.is_orthogonal_axis_vectors):
             return (f"To keep '{ob.get(build.PROP_NAME, ob.name)}' in place, use the same non-zero scale "
                     "on all three axes before changing the joint.")
