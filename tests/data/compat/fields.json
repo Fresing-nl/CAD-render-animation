@@ -16283,6 +16283,18 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRTransporter.load_about": {
+   "default": 0.0,
+   "file": "blender/transporter_settings.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRTransporter.load_t": {
+   "default": 0.0,
+   "file": "blender/transporter_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRTransporter.loads": {
    "file": "blender/transporter_settings.py",
    "kind": "choice",

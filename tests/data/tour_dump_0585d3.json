@@ -561,7 +561,7 @@
    "models": [],
    "build": "build_transporters",
    "added": "0.2.703",
-   "changed": ""
+   "changed": "0.2.710"
   },
   {
    "id": "update",
@@ -4638,7 +4638,7 @@
    "group": "Motion",
    "set": "transporters",
    "title": "Two transporters under one tank",
-   "see": "Press Build & play. The front transporter lifts and leads, the rear one keeps its distance and follows on the same way; the tank lies on both and turns with them round the corner.",
+   "see": "Press Build & play. The front transporter lifts and leads, the rear one keeps its distance and follows on the same way; the tank lies on both and turns with them round the corner. At the end they drive 14 m back: now the rear one leads and the front one follows, and the tank stays level on both.",
    "where": "4 Motion > Heavy transporters",
    "since": "0.2.703",
    "changed": "",
@@ -10576,12 +10576,13 @@
    }
   },
   "transporters": {
-   "fp": "973c9732b969361f",
+   "fp": "ed889634f215d7e6",
    "added": "0.2.703",
-   "changed": "",
+   "changed": "0.2.710",
    "models": [],
    "helpers": [
-    "check_film"
+    "check_film",
+    "check_long"
    ],
    "stops": {
     "transporter_corner": {
@@ -10595,7 +10596,7 @@
      "changed": ""
     },
     "transporter_long": {
-     "fp": "c822c137afa9da31",
+     "fp": "3ab1a6c244170688",
      "since": "0.2.703",
      "changed": ""
     }

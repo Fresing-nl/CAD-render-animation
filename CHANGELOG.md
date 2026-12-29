@@ -5,6 +5,15 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.710 – 29 Dec 2026 – Two transporters under one long load (task 0929)
+
+- **4 Motion > Heavy transporters**: two under one load can now drive back: the rear one leads, the front one follows. They keep their distance ahead, back, sideways and round a point, and the load turns only when they turn.
+- Both beds now make one plane under the load, also on a ramp and on rough ground. When the stroke is not enough, a Build and the panel say which line hangs, where, and by how many millimetres.
+- A bed that leans while it takes a load no longer goes into it: the load turns with the bed, and a Build says at which end it is touched first.
+- Only what stands on the bed goes along, and what stands on that. The other things you picked stay where they are, and a Build names them.
+- New: **Weight**. The panel shows the tonnes on each line beside what a line may carry; without a typed weight it is an estimate from the shapes. A loaded transporter now drives slower.
+- A wheel pair that has driven back no longer finds the ground of another place, and it stands still for a moment before it goes back.
+
 ## 0.2.709 – 29 Dec 2026 – The beach is wet where the last waves were (0842c) · The lift starts on the ground and ends level (0852m)
 
 ### The beach is wet where the last waves were (task 0842c)
