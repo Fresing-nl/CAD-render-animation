@@ -937,6 +937,37 @@ def lifting_winch_sea(ctx):
     return msg
 
 
+@line("lifting.ship_checks", "Lifting plan: a ship crane's checks at sea", "next",
+      what="The same three small cranes in a rough sea, each lift checked along its path: the ship's six rows are there, the hook "
+           "with the winch Off moves too much (red), with Active it does not; Crane use on a chart for still water is not green, "
+           "a dynamic factor or a hook motion that is not entered is not checked; the time of one full check", order=268.5)
+def lifting_ship_checks(ctx):
+    from ...blender import animation, lifting, lifting_path as LP, winch_sea_example as X, workspaces
+    import bpy
+    bpy.ops.wm.read_homefile(use_empty=True)
+    scene = bpy.context.scene
+    workspaces.use_all(scene)
+    names = X.set_up(scene)
+    X.limits(scene)
+    a = scene.fresing.animations.add()
+    a.name, a.fps, a.tail = "Checks at sea", "25", 8.0
+    X.add_lift(scene, a, names)
+    animation.bake(scene, a)
+    try:
+        msg, took = X.check_summary(scene, a.name)
+    except ValueError as exc:
+        _check(False, str(exc))
+    ctx.metric("One full check, a film of 14 s", round(took, 2), "s")
+    c = lifting.crane_named(scene, names["ACTIVE"])
+    c.sea_allowed = c.sea_daf = 0.0
+    ld = next(x for x in lifting.plan(scene).loads if x.hung_on == c.name)
+    by = {r.id: r for r in LP.live_rows(scene, c, ld, force=True)}
+    for cid in ("C14", "C15"):
+        _check(by[cid].status == "not_checked", f"{by[cid].title} without its number is {by[cid].status}")
+    animation.clear_keys(scene)
+    return msg
+
+
 @line("lifting.multi_sea", "Lifting plan: two cranes on one load at sea", "0.2.704",
       what="A beam of 2.4 t on two small cranes in a rough sea, once both on the app's own vessel and once one on her and one on a "
            "quay: in both films each hook stays within 5 mm over the load while it hangs, Check says how the two sides move "

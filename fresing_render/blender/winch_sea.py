@@ -546,6 +546,32 @@ def is_on(motion) -> bool:
     return motion is not None and KEY in motion and _curve(motion) is not None
 
 
+def rope(scene, crane):
+    """seconds of the scene (None: as it stands now) -> what the winch has paid out then, in the hoist joint's own value (mm,
+    + along its slide) – or None when this crane's winch does nothing. For the checks (task 0858e): the joint's value leaves
+    it out."""
+    from ..core.vessel_motion import T0
+    j = hoist(scene, crane)
+    if j is None or not is_on(j.motion):
+        return None
+    m, fc = j.motion, _curve(j.motion)
+    k = 1000.0 * float(np.linalg.norm(np.array(j.frame.matrix_world, float)[:3, 2])) \
+        * max(abs(float(m.matrix_parent_inverse.to_scale().z)), 1e-9)
+
+    def at(seconds=None) -> float:
+        return k * float(m.delta_location[AXIS] if seconds is None else fc.evaluate(seconds + T0))
+    return at
+
+
+def with_rope(scene, crane, values: dict, seconds=None) -> dict:
+    """The joints' ``values`` with the rope the winch has paid out against the waves (now, or at a second of the scene)."""
+    at = rope(scene, crane)
+    if at is None:
+        return values
+    n = hoist(scene, crane).name[len(lifting.prefix(crane)):]
+    return {**values, n: values.get(n, 0.0) + at(seconds)}
+
+
 def turned_by(ob) -> bool:
     """``ob`` is the motion of a drum that turns with the rope a winch pays out against the waves now."""
     if joints.TABLE not in ob or ob.animation_data is None:

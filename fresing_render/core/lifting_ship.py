@@ -831,8 +831,10 @@ def work_out(deck: Deck, lift: Lift) -> Numbers:
                    made_of=_made_of(deck, lift))
 
 
-def rows(deck: Deck, lift: Lift, numbers: Numbers | None = None, limits: L.Limits = L.DEFAULT_LIMITS) -> list[L.Result]:
-    """The six rows C11 – C16 of a crane on a ship, in that order. ``numbers``: from ``work_out``, when it is there already."""
+def rows(deck: Deck, lift: Lift, numbers: Numbers | None = None, limits: L.Limits = L.DEFAULT_LIMITS,
+         grown: dict | None = None) -> list[L.Result]:
+    """The six rows C11 – C16 of a crane on a ship, in that order. ``numbers``: from ``work_out``, when it is there already;
+    ``grown``: ``worst_swing`` over the lift's ropes, when it is there already."""
     lift = _filled(lift)
     n = work_out(deck, lift) if numbers is None else numbers
     if not _same(n.made_of, _made_of(deck, lift)):
@@ -874,9 +876,11 @@ def rows(deck: Deck, lift: Lift, numbers: Numbers | None = None, limits: L.Limit
             span = span + (lift.rope,)
     lengths = [] if span is None or None in np.atleast_1d(span) else [
         _number("The rope's length", v, above=True) for v in (span if isinstance(span, tuple) else (span,))]
-    grown, late = None, []
-    if lengths and deck.periods:
-        grown = worst_swing(deck.place(lift.tip)[:, :2], deck.dt, deck.start, min(lengths), max(lengths))
+    late = []
+    if not (lengths and deck.periods):
+        grown = None
+    else:
+        grown = grown or worst_swing(deck.place(lift.tip)[:, :2], deck.dt, deck.start, min(lengths), max(lengths))
         need = swing_lead(max(lengths))
         if deck.lead < need - 1.0:
             late = [f"The swing needs {need:.0f} s before the stretch to build up, there are {deck.lead:.0f}."]

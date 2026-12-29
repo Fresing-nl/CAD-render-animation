@@ -26,6 +26,7 @@ def build_winch_sea(b: Build):
     an = _animation(b, ANIM, shot.name)
     X.add_lift(sc, an, names)
     an.tail = 12.0
+    X.limits(sc)
 
 
 def _check_winch_sea(scene):
@@ -43,3 +44,32 @@ stop("winch_sea", MOTION, "winch_sea", "A crane's winch at sea",
      "crane in 8 Lifting plan > Equipment and look at Winch at sea: one line says how far the hook still moves.",
      where="8 Lifting plan > Equipment > Winch at sea", animation=ANIM, play=True, since="0.2.694", check=_check_winch_sea,
      auto="clip", setup=None, models=ALL, order=817)
+
+
+def _checks_setup(scene):
+    """The Active crane picked and its lift checked along the path: the table stands in the panel."""
+    from .. import lifting, lifting_path as LP, winch_sea_example as X
+    X.limits(scene)
+    c = lifting.active_crane(scene)
+    ld = next(x for x in lifting.plan(scene).loads if x.hung_on == c.name)
+    LP.use_animation(scene, ANIM)
+    LP.check(scene, c, ld, build=scene.fresing.anim_baked != ANIM)
+
+
+def _check_ship_checks(scene):
+    from .. import winch_sea_example as X
+    try:
+        return X.check_summary(scene, ANIM)[0]
+    except ValueError as exc:
+        _check(False, str(exc))
+
+
+# task 0858e: the ship's six rows of the same lift
+stop("ship_checks", MOTION, "winch_sea", "A ship crane's checks",
+     "The same three cranes; the one with its winch on Active is picked and its lift is checked along the path. Under the rows "
+     "you know stand six for the ship, from Chart at sea to Load's swing, each at its worst moment in ten minutes of this sea. "
+     "Left at the hook is green: the hook moves ±0.13 m and ±0.4 m is entered. Chart at sea is red: this small crane has no "
+     "chart for waves of 4.4 m. Crane use is never green here, as its chart is for still water. Pick the crane with its winch "
+     "Off, press Check along the path again: Left at the hook turns red.",
+     where="8 Lifting plan > Lift path & checks", since="next", check=_check_ship_checks, setup=_checks_setup, models=ALL,
+     order=818)

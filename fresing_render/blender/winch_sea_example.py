@@ -5,6 +5,7 @@ box of 2 t over the side and the same lift – the winch Off, Passive and Active
 from __future__ import annotations
 
 import math
+import time
 
 import numpy as np
 
@@ -92,3 +93,57 @@ def summary(scene, first: int, last: int) -> str:
         if got[m] > most * got["OFF"]:
             raise ValueError(f"{m.capitalize()}: the hook still moves ±{got[m]:.2f} m of ±{got['OFF']:.2f} m")
     return "the hook moves " + ", ".join(f"{m.capitalize()} ±{v:.2f} m" for m, v in got.items())
+
+
+# task 0858e: what this lift's engineer entered – the hook may still move ±0.4 m, slings planned with a factor of 1.3, the
+# load may be lifted 12 degrees out of plumb (every number invented)
+HOOK_MAY, FACTOR, LEAN = 0.4, 1.3, 12.0
+ROWS = ("C11", "C12", "C13", "C14", "C15", "C16")
+
+
+def limits(scene) -> None:
+    """The limits at sea of the three cranes; the one with its winch on Active is picked."""
+    from . import lifting
+    for c in of(scene).values():
+        c.sea_allowed, c.sea_daf = HOOK_MAY, FACTOR
+        c.winch.off_lead = c.winch.side_lead = math.radians(LEAN)
+    lifting.plan(scene).crane_index = next(i for i, c in enumerate(lifting.plan(scene).cranes) if c.sea_mode == "ACTIVE")
+
+
+def checked(scene, anim_name: str) -> tuple:
+    """Check along the path for each of the three: ({mode: {check id: row}}, the seconds the longest took)."""
+    from . import lifting, lifting_path as LP
+    out, most = {}, 0.0
+    ls = {ld.hung_on: ld for ld in lifting.plan(scene).loads}
+    was = lifting.plan(scene).crane_index
+    names = {m: c.name for m, c in of(scene).items()}
+    for mode, name in names.items():
+        c = lifting.crane_named(scene, name)
+        lifting.plan(scene).crane_index = list(lifting.plan(scene).cranes).index(c)
+        LP.use_animation(scene, anim_name)
+        t0 = time.perf_counter()
+        got = LP.check(scene, c, ls[name], build=scene.fresing.anim_baked != anim_name)
+        most = max(most, time.perf_counter() - t0)
+        if isinstance(got, str):
+            raise ValueError(got)
+        out[mode] = {r.id: r for r in LP.rows(scene)}
+    lifting.plan(scene).crane_index = was
+    return out, most
+
+
+def check_summary(scene, anim_name: str) -> tuple:
+    """What the stop and the PC check want of the ship's rows: six for each crane, Off red and Active green at Left at the hook,
+    nothing green in the crane use of still water. (words, seconds of the longest check); ValueError in words."""
+    got, took = checked(scene, anim_name)
+    for mode, by in got.items():
+        gone = [c for c in ROWS if c not in by]
+        if gone:
+            raise ValueError(f"{mode.capitalize()}: the ship's rows {', '.join(gone)} are not there")
+        if by["C1"].status == "ok":
+            raise ValueError(f"{mode.capitalize()}: Crane use is green on a chart for still water")
+    left = {m: by["C14"] for m, by in got.items()}
+    if left["OFF"].status != "red" or left["ACTIVE"].status not in ("ok", "amber"):
+        raise ValueError(f"Left at the hook: Off {left['OFF'].status}, Active {left['ACTIVE'].status}")
+    if not left["ACTIVE"].measure < left["PASSIVE"].measure < left["OFF"].measure:
+        raise ValueError("Active does not hold the hook better than Passive, or Passive not better than Off")
+    return ("left at the hook at the worst moment: " + ", ".join(f"{m.capitalize()} {r.value}" for m, r in left.items()), took)
