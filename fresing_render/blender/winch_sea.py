@@ -32,11 +32,12 @@ from ..core import lifting_sea as core
 from ..core import lifting_ship as K
 from ..core import thin_keys
 from ..core import units_text as ut
-from . import build, joints, lifting
+from . import build, idprops, joints, lifting
 
 KEY = "fr_sea_winch"              # on the hoist's motion empty: what its curve was worked out for
 BUILT = "fr_sea_built"            # on it while built: the settings the film was made with
 SAID = "fr_sea_numbers"           # on it while built: the numbers of the panel's line
+STILL = "fr_sea_still"            # on it while built, when its load swings: the channel of a load that hangs still, frame 0 … (0928)
 PATH, AXIS = "delta_location", 2
 SHIP, THING = "SHIP:", "THING:"   # ``sea_on``: + a vessel's uid / + a part id or an object's name
 SEABED = "the seabed"
@@ -495,6 +496,8 @@ def _work(scene, crane, j, tip, hook, last: int, film: bool, mode: str | None = 
         below, left = None, left + own - u               # it over the deck)
     plumb = film and swings(scene, j)
     out["paid"] = core.pay_out(drawn, below, few(tip), few(hook), left[rows], plumb)
+    if plumb:                                            # (task 0928: what the plan reads – the film of a load that hangs still)
+        out["still"] = core.pay_out(drawn, below, few(tip), few(hook), left[rows], False)
     if film or mine is not None or (e < 1.0).any():
         H = along(hook)
         lowered = (core.rise(real, under if below is not None else None, *((P, H) if plumb else (H,))) - left)
@@ -554,16 +557,21 @@ def turned_by(ob) -> bool:
                for v in fc.driver.variables)
 
 
-def _write(scene, j, frames, paid, axis, key: str) -> int:
-    """The rope paid out as the hoist's own second channel. Returns how many keys it took."""
-    m = j.motion
+def _channel(j, frames, paid, axis) -> tuple:
+    """(the hoist's second channel for the rope ``paid`` out, how far its thinned keys may lie from it)."""
     size = np.linalg.norm(axis, axis=-1)
     down = np.where(np.asarray(axis)[..., 2] > 0.0, -1.0, 1.0)
     if np.ndim(size):                                     # one per frame 1 … n of a film
         i = np.clip(frames, 1, len(size)) - 1
         size, down = size[i], down[i]
-    v = np.asarray(paid, float) * down / size / max(abs(float(m.matrix_parent_inverse.to_scale().z)), 1e-9)
-    n = time_curve(scene, m, PATH, AXIS, frames, v, core.TOL / float(np.max(size)))
+    v = np.asarray(paid, float) * down / size / max(abs(float(j.motion.matrix_parent_inverse.to_scale().z)), 1e-9)
+    return v, core.TOL / float(np.max(size))
+
+
+def _write(scene, j, frames, paid, axis, key: str) -> int:
+    """The rope paid out as the hoist's own second channel. Returns how many keys it took."""
+    m = j.motion
+    n = time_curve(scene, m, PATH, AXIS, frames, *_channel(j, frames, paid, axis))
     m[KEY] = key
     m.update_tag()
     return n
@@ -597,19 +605,44 @@ def time_curve(scene, m, path: str, axis: int, frames, v, tol: float) -> int:
     return len(keep)
 
 
+def _keep_still(scene, j, frames, paid, axis) -> None:
+    """Task 0928: the film shows a load that swings, for which the winch gives another rope than for one that hangs still:
+    that one's channel is kept, thinned as Build would write it, for the plan's numbers (``still_off``)."""
+    v, tol = _channel(j, frames, paid, axis)
+    t = np.asarray(frames, float) * (scene.render.fps_base / max(scene.render.fps, 1))
+    keep = thin_keys.thin(t, v, tol)
+    idprops.store_array(j.motion, STILL, np.interp(t, t[keep], v[keep]))
+
+
+def still_off(scene, motion) -> np.ndarray | None:
+    """What takes a place in the world on this hoist from the rope the film shows to the rope of a load that hangs still
+    (4 x 4; task 0928); None: the same rope, or the winches stand still for a moment (``slack``)."""
+    if STILL not in motion or _STATE["slack"]:
+        return None
+    v = np.array(motion[STILL], dtype=float)
+    more = float(np.interp(scene.frame_current + scene.frame_subframe, np.arange(len(v)), v)) - float(motion.delta_location[AXIS])
+    up = np.array(motion.matrix_parent_inverse, dtype=float)
+    if motion.parent is not None:
+        from . import logic
+        up = np.array(logic.world(motion.parent), dtype=float) @ up
+    out = np.eye(4)
+    out[:3, 3] = up[:3, AXIS] * more
+    return out
+
+
 def _take_out(scene, motion) -> bool:
     """The hoist without a winch at sea: as before this module."""
     if motion is None:
         return False
     if KEY not in motion:                                  # (a mode that was on in the film but could not work)
-        for k in (BUILT, SAID):
+        for k in (BUILT, SAID, STILL):
             if k in motion:
                 del motion[k]
         return False
     if _curve(motion) is not None:
         motion.driver_remove(PATH, AXIS)
     motion.delta_location[AXIS] = 0.0
-    for k in (KEY, BUILT, SAID):
+    for k in (KEY, BUILT, SAID, STILL):
         if k in motion:
             del motion[k]
     if motion.animation_data is not None and not len(motion.animation_data.drivers) and motion.animation_data.action is None \
@@ -984,6 +1017,10 @@ def _bake(scene, todo: list, frames: int) -> list[str]:
         r["paid"] = r["paid"] * given
         key = _settings_key(scene, c, j)
         n = _write(scene, j, r["frames"], r["paid"], axis, "film")
+        if "still" in r:
+            _keep_still(scene, j, r["frames"], r["still"] * given, axis)
+        elif STILL in j.motion:
+            del j.motion[STILL]
         j.motion[BUILT] = key
         j.motion[SAID] = json.dumps(dataclasses.asdict(r["numbers"]))
         _NUMBERS[_names(scene, c)] = (key, r["numbers"], "")
