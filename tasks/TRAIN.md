@@ -9,14 +9,12 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0981 · task/0981-group-counts-once · da1f1d0530af139ac1132709dbc42e80b41e8bda · run 52586180516 · queued 29 Dec 20:42
+task 0984a · task/0984a-milling-program · afc39565312a845b4b0bc79100a371ff16c6661a · run 52587462982 · queued 29 Dec 20:42
+task 0973 · claude/brave-dirac-mvl17e · 74e436d3c8680a23ff89bfa084806d73520e3371 · run 52590089108 · queued 29 Dec 20:49
 
 ## Left the train
 
-- 28 Dec 18:32 train 0.2.702 landed on main: tasks 0803b (cc9587f)
-- 28 Dec 18:53 train 0.2.703 landed on main: tasks 0889c, 0831b (673547d)
-- 28 Dec 19:42 task 0836g sent back: a conflict with main in fresing_render/blender/vehicles.py, tests/test_tour.py – merge main into your branch, push, queue again
-- 28 Dec 20:12 train 0.2.704 landed on main: tasks 0858f (2a8b7cb)
-- 28 Dec 21:07 train 0.2.705 landed on main: tasks 0836g (67f3691)
 - 28 Dec 22:21 train 0.2.706 landed on main: tasks 0926 (f401886)
 - 28 Dec 23:18 train 0.2.707 landed on main: tasks 0859j (9a047ac)
 - 29 Dec 00:49 train 0.2.708 landed on main: tasks 0893a (ed13a9b)
@@ -42,3 +40,8 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 - 29 Dec 13:14 train 0.2.719 landed on main: tasks 0962 (600ed4a)
 - 29 Dec 17:35 train 0.2.720 landed on main: tasks 0967 (37cacb2)
 - 29 Dec 17:59 train 0.2.721 landed on main: tasks 0961, 0948, 0947 (fe19af2)
+- 29 Dec 18:54 train 0.2.722 landed on main: tasks 0952 (27ae44f)
+- 29 Dec 19:34 train 0.2.723 landed on main: tasks 0949a (329765a)
+- 29 Dec 20:03 train 0.2.724 landed on main: tasks 0972, 0974, 0980, 0978a, 0978b, 0928 (0a8cfa2)
+- 29 Dec 20:06 task 0966 sent back: a conflict with main in fresing_render/server/sender.py – merge main into your branch, push, queue again
+- 29 Dec 20:48 train 0.2.725 landed on main: tasks 0978d, 0920, 0978c (91f13c2)
