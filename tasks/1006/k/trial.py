@@ -86,8 +86,11 @@ def run(folder, stop, count, mode, change=None):
     _cycles.render = measured
     stem = folder / f"{stop}-{count}-{mode}"
     t = clock()
-    if mode == "blocks":
-        removed = combine(col, parts)
+    swap = count == 100000 and mode in ("blocks", "swap")
+    if mode in ("blocks", "again_blocks", "swap"):
+        removed = combine(col, parts, swap=swap)
+        if swap:
+            col = scene.collection.children["1006k blocks"]
         assert removed == count, removed
         assert len(col.objects) == count//100
         bpy.context.view_layer.update()
@@ -102,7 +105,7 @@ def run(folder, stop, count, mode, change=None):
                         if item.is_instance and item.object.name.startswith(("Grid", "Box source")))
         assert instances == count, instances
     else:
-        assert mode == "plain"
+        assert mode in ("plain", "again_plain")
     prep = clock() - t
     print("prep", prep, flush=True)
     times = []
@@ -116,15 +119,22 @@ def run(folder, stop, count, mode, change=None):
     rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
     assert len(engine) == 6 and len(times) == 6
     assert hashlib.sha256(path.read_bytes()).digest() == digest
-    result = dict(frames=list(frames), stop=stop, n=count, mode=mode, prep=prep, times=times, engine=engine, rss=rss)
+    result = dict(swap=swap, frames=list(frames), stop=stop, n=count, mode=mode, prep=prep, times=times, engine=engine, rss=rss)
     print(result, flush=True)
     stem.with_suffix(".json").write_text(json.dumps(result))
     _cycles.render = original
 
 
 if __name__ == "__main__":
-    start()
     folder = Path(sys.argv[1]).resolve()
+    if len(sys.argv) == 5:
+        import fcntl
+        key = ("blocks" if sys.argv[4] == "swap" else sys.argv[4]) if sys.argv[3] == "100000" else "-".join(sys.argv[2:])
+        lock = (folder / (key + ".lock")).open("a")
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if (folder / ("-".join(sys.argv[2:]) + ".json")).exists():
+            sys.exit(0)
+    start()
     if len(sys.argv) == 2:
         build(folder)
     else:

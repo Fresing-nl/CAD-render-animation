@@ -6,7 +6,7 @@ import fresing_render
 from fresing_render.blender import steps, tour
 from trial import STOPS, start, run
 
-MORE = ("film_things", "fade", "camera_moves", "play_view", "cams", "cylinder", "mechanism",
+MORE = ("film_things", "fade", "camera_moves", "play_view", "vessel_work", "cylinder", "mechanism",
         "screen_step", "ground_cut", "transporter_corner", "cable_lift")
 
 

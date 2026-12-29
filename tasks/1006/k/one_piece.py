@@ -19,9 +19,16 @@ def eligible(ob):
                     ("camera", "diffuse", "glossy", "transmission", "volume_scatter", "shadow")))
 
 
-def combine(collection, certified):
+def combine(collection, certified, *, swap=False):
     """Collapse plain translated boxes in runs of 100. Preserve disconnected faces."""
     parts = [o for o in certified if eligible(o)]
+    if swap:
+        # Only the complete private collection just inserted by grid().
+        if set(parts) != set(collection.objects) or len(parts) % 100 or not parts:
+            raise ValueError("Incomplete fixed collection")
+        target = bpy.data.collections.new("1006k blocks")
+    else:
+        target = collection
     geometry = {}
     remove = []
     for i in range(0, len(parts), 100):
@@ -40,7 +47,12 @@ def combine(collection, certified):
             faces.extend(tuple(offset + v for v in face) for face in polys)
         mesh = bpy.data.meshes.new("Block")
         mesh.from_pydata(vertices, [], faces)
-        collection.objects.link(bpy.data.objects.new("Block", mesh))
+        target.objects.link(bpy.data.objects.new("Block", mesh))
         remove.extend(group)
-    bpy.data.batch_remove(ids=remove)
+    if swap:
+        children = bpy.context.scene.collection.children
+        children.unlink(collection)
+        children.link(target)
+    else:
+        bpy.data.batch_remove(ids=remove)
     return len(remove)
