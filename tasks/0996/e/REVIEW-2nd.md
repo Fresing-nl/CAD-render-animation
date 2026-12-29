@@ -18,3 +18,21 @@ The saved PNG shows the outside wall and roof. I cannot see the mill or either p
 - 5.46 Sales, generate as above. 7.42 one bridge. Looks > New scheme from RAL numbers, House, 5015 for all three #13447C groups and 3020 for Covers & panels #999EA3. Save, Use at 7.44.
 - 7.51 and 7.54 Person twice, both initially at X 6.27 m. Move to X ±2, Y −0.55 m at floor height. Brochure A4 landscape 150 dpi. 7.81 Clear noon gave the same message as above. 59.09 first PNG, 877 × 620, Draft, 51.2 s CPU.
 - The crane extends the fitted width to 35.61 m. Keeping the crane was intentional in 0698. The new problem here is the **Brochure** success message. `fresing_render/blender/sales.py:73–80` fits the view without the wall warning described for Fit in 0698. See `cameras.py:66–84`.
+
+## Getting back inside
+
+- 102.08 s second Draft. Whole model > 3/4 hero, low, 50 mm, 15% room. Another exterior with a glimpse of blue through a window. Even at 24 mm on a repeat the low camera was at Y −22.9 m.
+- Diagnostic repeat, 10.02 s, `cameras.blocked_words` on that run's Clear noon position returned “The camera is inside or behind a wall of the workshop: the picture shows the wall, not the machine – lower the camera or bring it closer, inside the workshop”. Brochure never showed it. At 10.05 s select the original mill's top row, Selection > 3/4 hero, low, 35 mm. No blockage. At 18.11 s the 420 × 297 check showed a good blue mill with red inserts but people cropped at both edges.
+- Where I look now, camera positions reproduced numerically in metres. Quick trial, 9.58 s inside at (1, −6, 1) looking at (0, 1.5, 2.4), 18 mm. At 16.38 s all three mills and both workers, only an end of the orange bridge on the left. At 16.44 s (2.7, −3.3, 1) towards (0, 0.3, 0.35), 32 mm. At 22.76 s the nearer worker lost his feet.
+- Last run, 3.37 s empty, 4.34–4.50 import and place as above, 6.31 hall, 6.32 Use, 6.38–6.41 people, 6.66 Clear noon. Move Overhead crane bridge to half travel (15,746 mm), trolley at zero. At 6.68 s repeat the 18 mm view. At 62.77 s the wide picture showed the hook above the mill, both full figures and both neighbours. At 62.80 s (2.5, −4, 1) towards (0, 0.35, 0.15), 37 mm. At 125.74 s the blue and red came through well but the right worker still lost his feet.
+- Repeat through Clear noon (9.52 s), untick Show props and use Selection as above (9.56 s). At 37.20 s a clean close-up, 877 × 620. I would use this composition with the wide shot.
+
+Both interior A4 pictures read back at 1754 × 1240. Six CPU samples to check composition, no production Final timing, colour proof or physical print. The drafts fit an evening on this machine. I did not establish that for Best. GPT-6, effort setting unavailable. The extra camera checks were useful.
+
+## Five things that would help most
+
+1. Check for a wall before saying “Now Make > Picture” – `fresing_render/blender/sales.py` (small).
+2. Offer a brochure camera on the selected mill with people included – `fresing_render/blender/cameras.py` (medium).
+3. Offer an interior shot including the hook without fitting the full rails – `fresing_render/blender/maker_cranes.py` (medium).
+4. Explain which hall stays when a brochure button switches to Sky – `docs/guide/100-scene/020-brochure.md` (small).
+5. Give Sales a link to import and position neighbouring machines – `docs/guide/010-layout.md` (small).
