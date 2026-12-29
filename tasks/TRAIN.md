@@ -13,14 +13,8 @@ task 0961 · task/0961-no-overload-unsaid · 59c88f3f3ef021a480b4d00ce9ad3cb3b6b
 task 0948 · task/0948-lifted-cable-between-its-points · db0c841e773cb8f7ceb5ff7876da148a2833b0d5 · run 52495835289 · queued 29 Dec 17:22
 task 0947 · task/0947-guide-says-what-it-does · 34bb34da6761f6fd73d771dd4b49f342b724a52a · run 52496982735 · queued 29 Dec 17:25
 
-## On the train
-
-train 0.2.720 · train/0.2.720 · dd3cc3cc61769a35ad71f78194a62225a310ea09 · tasks 0967 · started 29 Dec 17:16
-task 0967 · task/0967-shuffle-keeps-what-moves · 2024bb8f5daa51c5ee61eb76e4723f056d19fed2 · run 52482167183 · queued 29 Dec 17:14
-
 ## Left the train
 
-- 28 Dec 17:53 train 0.2.700 landed on main: tasks 0656b (4357dc5)
 - 28 Dec 18:08 train 0.2.701 landed on main: tasks 0859i (02f3b13)
 - 28 Dec 18:32 train 0.2.702 landed on main: tasks 0803b (cc9587f)
 - 28 Dec 18:53 train 0.2.703 landed on main: tasks 0889c, 0831b (673547d)
@@ -50,3 +44,4 @@ task 0967 · task/0967-shuffle-keeps-what-moves · 2024bb8f5daa51c5ee61eb76e4723
 - 29 Dec 12:53 train 0.2.718 landed on main: tasks 0965, 0888b, 0968, 0960, 0956, 0945 (71b28ab)
 - 29 Dec 12:54 task 0952 sent back: a conflict with main in fresing_render/server/farm.py – merge main into your branch, push, queue again
 - 29 Dec 13:14 train 0.2.719 landed on main: tasks 0962 (600ed4a)
+- 29 Dec 17:35 train 0.2.720 landed on main: tasks 0967 (37cacb2)
