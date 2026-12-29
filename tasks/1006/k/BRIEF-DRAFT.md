@@ -27,3 +27,10 @@ job has only one frame left.
 ## Not in this task
 
 Editing, Build acceleration, saved groups and new project settings.
+
+## Proposed ownership
+
+First freeze the proof and planning API. Then split by owner into
+reference collection, block creation, picture comparisons and timing.
+Only the final integration owner touches the shared queue files. No
+piece may enable grouping by default on the strength of the grid alone.

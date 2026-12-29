@@ -19,3 +19,92 @@ establish which parts of an arbitrary import are safe.
 The experiment lives on `prep/1006k-one-piece`, based on 368b3aeb7.
 No saved fields or changes to the project format. Measurements and
 the rejection rules will follow here.
+
+## Which parts may go together
+
+Start with nothing eligible. Require a positive proof for the **whole**
+film, including subframes, all shots and every enabled render layer.
+A still first and last frame, an empty animation slot or a name prefix
+does not suffice. Reject the entire affected subtree or collection for
+a group operation. An unreadable reference, a new step kind or a handler
+with unknown scope vetoes the job.
+
+1. Accept only local, single-owner imported mesh leaves in the same
+   collection and layer state. No instances, parenting to bones, linked
+   data, overrides or outside users. Follow parent, constraint and driver
+   dependencies both ways, including their targets, custom properties,
+   data, materials, node groups and collections. Reject keys, actions,
+   NLA, drivers, transforms that can change, modifiers, shape keys,
+   particles, physics, generated parts, subdivided or displaced surfaces.
+2. Resolve names **and** UIDs, paths, groups, wildcards, child sets and
+   look changes before making blocks. Protect participants and targets of
+   all steps (including visibility, fades, CAD return, poses, sequences,
+   exploded views and cross sections), joints, cables, cutters, decals,
+   labels, trails, measurements, screen overlays, cameras, focus points,
+   simulation, ground, water, collision and clash checks. Include implicit
+   reads such as camera framing from bounds. Blender's user map cannot
+   find strings in app settings or a Python handler. A provider must
+   declare its complete read/write set or refuse.
+3. Reject hidden parts, holdouts, shadow catchers, indirect-only layers,
+   differing ray flags, light/shadow linking, masks, object/material
+   indices, Cryptomatte, per-object AOVs, outlines and object-dependent
+   compositing. Reject any shader whose invariance has no proof, even
+   inside nested groups, on other surfaces sampling the changed parts
+   or in the world. Start with no slots and flat shading. No UVs, custom
+   normals or attributes to drop. No welding, remeshing or fresh bevels.
+4. Keep frequent repeats shared. The experiment rejects a mesh with
+   100 or more users. Also count copies with the same source identity
+   and estimate extra bytes from duplicated triangles, corners and
+   attributes. Cap both triangles and bytes, reject if uncertain.
+   A hundred tiny boxes is a test batch size, not a memory budget.
+5. Partition only after these checks. Preserve each loop and face order.
+   Initially require translation alone and exact representability of
+   world vertices. Negative scale changes winding, nonuniform transforms
+   affect normals and baking coordinates far from zero can lose detail.
+   Even matching vertices do not prove equal ray intersections.
+
+## Where a later build would fit
+
+- Shared `fresing_render/queue_runner.py:194` reopens a file per job.
+  It can fall back to the **original file**. Only this worker may create
+  a single-use in-memory permit for a confirmed separate queue copy.
+  Never infer permission from background mode. The server card and PC
+  check also call `queue.run_job`. No save, undo, editing or reuse.
+- Shared `blender/queue.py::_film` does setup, fingerprint, resume and
+  broken-picture checks. Use the original scene through all of them.
+  Only consider a local film with work left, before the first missing
+  frame. Skip shares, mixed resumes, stills, estimates and single frames.
+  No gain during Build. Check stop between batches. After partial failure,
+  discard the process and start clean with the ordinary path. Never try
+  to undo in place or publish a frame from partial geometry.
+- Proposed new `blender/static_reads.py` returns the protected IDs and
+  refusal reasons for the job. `core/static_plan.py` takes immutable
+  facts, a memory ceiling in bytes and remaining frame count. Return
+  stable batches of IDs, excluded counts by reason and estimated bytes.
+  Empty plan on missing evidence. `blender/static_blocks.py` consumes
+  the permit and validated plan once, returns counts and timings. No
+  persistent cache, settings or `fields.json` entries of any kind.
+- Keep shared `animation.py`, `steps/`, `film_stamp.py`, `handlers.py`,
+  `props.py`, UI and saved files read-only. Adding provider hooks later
+  needs separate ownership. Do not mix frames made with different
+  rendering methods in one cache if exact parity ever fails.
+
+## First checks on the alternatives
+
+On the crane's lead motions at 2,000 added boxes, both alternatives
+produced 2,000 evaluated instances. Same six decoded pictures in all
+four cases. Seconds and peak resident MiB follow.
+
+| Representation | Setup | Through first PNG incl. setup | Later PNG | Inside Cycles, later | Peak MiB |
+|---|---:|---:|---:|---:|---:|
+| Separate | 0 | 2.48 | 0.306 | 0.021 | 992 |
+| 20 disconnected blocks | 0.09 | 2.61 | 0.037 | 0.014 | 947 |
+| One Geometry Nodes object, Instance on Points | 0.14 | 3.18 | 0.059 | 0.037 | 949 |
+| One empty instancing the original collection | 0.28 | 2.91 | 0.490 | 0.056 | 992 |
+
+The collection still owns all the objects. Geometry Nodes replaces
+placements by points but keeps a prototype mesh. It suits identical
+copies. Neither trial proves what happens with unrelated meshes.
+Instance setup includes checking the evaluated count. First picture
+is one observation per process. Later time is the median of five.
+Jobs overlapped on a four-CPU Linux machine. Small differences can be noise.
