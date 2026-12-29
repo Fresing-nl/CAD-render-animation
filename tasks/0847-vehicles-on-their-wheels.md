@@ -330,7 +330,8 @@ models; the row here is the final one, except that the drive itself was checked 
 own distance to the hook's steel was measured instead.
 
 **Found on the way:** Build said "Two steps move '…' at the same time" when a step ended and the next began exactly half way between two pictures (the end was rounded up, the start down). Any two
-steps on one joint could get it. Mended in `animation.frame_of`, with a test that failed before; the PC check's own line had shown it.
+steps on one joint could get it. Such a step now ends on the picture where the next one starts (`animation.frames_of`), with a test; the PC check's own line had shown it. A first mend, inside `frame_of`,
+moved single pictures of other films too: the full run's tests caught it (cable, soil, ready-made camera moves) and it is out again.
 
 **And the Review check** took the jump into "Ready for the road" at the very start for a move of the film and said the boom's hook goes into the cab. A pose the film starts in is no move now
 (`film_walk.walk`), with a test.

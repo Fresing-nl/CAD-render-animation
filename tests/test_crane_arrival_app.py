@@ -285,16 +285,20 @@ def test_a_crane_of_the_users_own_numbers_arrives(tmp_path):
 
 
 def test_a_step_never_ends_after_the_next_one_begins():
-    """33.42 s at 25 pictures a second is half way between two pictures: the end went up, the next start down."""
+    """33.42 s at 25 pictures a second is half way between two pictures: the end went up, the next start down. Only such an end moves."""
     import numpy as np
     a = bpy.context.scene.fresing.animations.add()
     single = lambda x: float(np.float32(x))         # noqa: E731  (as Blender stores a time)
-    off = 0
+    off = moved = 0
     for i in range(1, 6000):
-        start, long = single(i / 100.0), single(2.0)
-        off += animation.frame_of(a, start + long) > animation.frame_of(a, single(start + long))
-        off += animation.frame_of(a, start + long) > animation.frame_of(a, single(i / 100.0 + 2.0))
-    assert off == 0
+        start, long, then = single(i / 100.0), single(2.0), single(i / 100.0 + 2.0)
+        (f0, f1), (g0, _g1) = animation.frames_of(a, [(start, long), (then, 1.0)])
+        was = animation.frame_of(a, start + long)
+        assert f0 == animation.frame_of(a, start) and g0 == animation.frame_of(a, then) and f1 <= g0 and f1 in (was, was - 1)
+        off += was > g0
+        moved += f1 != was
+        assert animation.frames_of(a, [(start, long), (then + 0.5, 1.0)])[0][1] == was          # (nothing starts there: as ever)
+    assert off == moved > 0
 
 
 def test_the_pose_it_starts_in_is_no_way_its_joints_go():
