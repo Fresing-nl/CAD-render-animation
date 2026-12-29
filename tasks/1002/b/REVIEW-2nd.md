@@ -1,10 +1,10 @@
 # 1002b – The digging film (second AI, Codex GPT-6, 29 Dec 2026)
 
-**Faults.** A follow-up is needed. Keep **Check hoses** on, check both lifts and switch off track speed captions before spending a night on the queue. Review in progress. Paths below start in `fresing_render/`.
+**Faults.** A follow-up is needed. Keep **Check hoses** on, check both lifts and switch off track speed captions before spending a night on the queue. Review in progress. Code paths below start in `fresing_render/`.
 
 ## What went wrong
 
-1. **“Check hoses” can remove the only clash from a job with no hoses.** Second recipe, **6 Animation > Clash check**, default depth 0.5 mm. Check all 314 frames. One clash, Cable 2 against DIGGING ARM at frame 123, 20.48 mm. Checked frame 123 again on its own with the tick and got the same row. Untick it and repeat. Zero rows. `blender/props.py:5212–5216` names only Hoses and drag chains. `docs/guide/110-animation/140-clash.md:75–88` expressly excludes Cables and paths. Yet `blender/paths_ground.py:1692–1701` uses that tick for ground cables too. The guide can lead a user to turn off a check they need.
+1. **Unticking “Check hoses” hides the only clash in a job with no hoses.** Second recipe, **6 Animation > Clash check**, default depth 0.5 mm. Check all 314 frames. One clash, Cable 2 against DIGGING ARM at frame 123, 20.48 mm. Checked frame 123 again on its own with the tick and got the same row. Untick it and repeat. Zero rows. `blender/props.py:5212–5216` names only Hoses and drag chains. `docs/guide/110-animation/140-clash.md:75–88` expressly excludes Cables and paths. Yet `blender/paths_ground.py:1692–1701` uses that tick for ground cables too. The guide can lead a user to turn off a check they need.
 
    **Today** leave **Check hoses** on and press **Check for clashes** again. Read Build's cable-against-cable warnings separately.
 
@@ -16,7 +16,7 @@
 
    **Today** for the return shot use **More > Along > A line**, from (−28, 15) to (−28, 3) m, 12 m long, Ahead 0, **Seen from > Right**, **In front > Taken away**. This stays in place and the tool passes it in frames 300–308.
 
-4. **The film says both tracks are going forward with the tool digging as the box turns on the spot with the tool up.** In the second recipe tick **Track speeds in the caption**. At frame 203 the box is at (44, 0), turning from 0.53 to 0.96 radians in one frame, depth zero. The run's speeds at that row are −49.7 and +49.7 m/min. The caption for 8.083–9.083 s reads “Left track 3.0 m/min · right track 3.0 m/min · slot 0.2 m deep”. `blender/cable_run.py:1277–1286` samples the middle of each film second and uses that for the entire second. A brief turn can vanish from the explanation.
+4. **The captions say forward and digging during a turn with the tool up.** In the second recipe tick **Track speeds in the caption**. At frame 203 the box is at (44, 0), turning from 0.53 to 0.96 radians in one frame, depth zero. The run's speeds at that row are −49.7 and +49.7 m/min. The caption for 8.083–9.083 s reads “Left track 3.0 m/min · right track 3.0 m/min · slot 0.2 m deep”. `blender/cable_run.py:1277–1286` samples the middle of each film second and uses that for the entire second. A brief turn can vanish from the explanation.
 
    **Even at the sample itself, the two clocks disagree.** Frames 219–242 say +1.1 and +1.1. The sample, frame 231, is turning at (44, 40). At run second 1739.41 the speed table has already finished that turn (1738.66). The drive began it at 1738.50. Compare `core/cable_run.py:1877–1899` with `blender/cable_run.py:1014–1023,1281–1284`. Slowing the view does not solve it. In the film planner with only metres 80–88 over 10 s, sample 133 of that piece still gives +3 and +3 as heading changes from 2.5805 to 2.5981 radians in place.
 
@@ -28,17 +28,17 @@
 
 ## Rehearsal
 
-1. Empty project, Draft imports, Z up. Use the plain `test_run_box.step` as in the Cable run example, its two tracks, Tool depth slide, both wheels and one guide. Add the two ground cables (90 and 50 mm) with **Next cable…**. Import `test_cable_rack.step` and use the example's AT-40 at (3, −11, 0) m.
-2. **Beach…** Detailed, along 110, width 40, sea 60, land 50 m, slope 1 in 12, high tide, no bars, North Sea force 2. **Lift a cable over**, first two rack picks, **Next cable…**. For the timing check only, 0.5 s to each and 1 s over. Build correctly warns that this is too quick.
+1. Empty project, Draft imports, Z up. Use the plain `test_run_box.step` as in the Cable run example, its two tracks, Tool depth slide, both wheels and one guide. Slide limits 0 to 4.85 m, down. Add the two ground cables (90 and 50 mm) with **Next cable…**. Set **Lies behind** to 25 m. Import `test_cable_rack.step` and use the example's AT-40 at (3, −11, 0) m.
+2. **Beach…** Detailed, along 110, width 40, sea 60, land 50 m, slope 1 in 12, high tide, no bars, North Sea force 2. **Lift a cable over**, first two rack picks at X 3.5 m, Y −4.1 and −4.6 m, first wheel DISC 90, **Next cable…**. For the rehearsal, 0.5 s to each and 1 s over, two slings, no end hold. Build correctly warns that this is too quick.
 3. **Cable run** through (0,0), (16,0), (16,17.668), (−16,17.668), (−16,−5) m. **This part digs**, **Lift, turn, lower** at the three corners, pit off. Beach / water / beach starts at 0 / 25.8 / 77.5 m, depth set to 1.2 / 0.8 / 1.2 m. **Moves the water**, **Wet sand**. One piece over all 88.335 m, 4 s at 24 fps. **Add to animation** after the lift. Turn off **Its own camera**.
-4. Three camera cuts at 0, 7.10 and 10.108 s. Two part labels and track speed captions. **Look into the ground**, depth line to the first cable, 12 m opening, Beach, Bold for film. **Cut the ground** 0–100% over 7.892–9.277 s. **Build & play** gave 266 frames. The bend and guide warnings also deserve attention. This is a compressed test, not a recommended speed.
+4. Three 28 mm camera cuts at 0, 7.10 and 10.108 s. From (13,−17,9), (7,6,52), (−35,8,3) m towards (0,−2,3), (1,8,0), (−16,8,0) respectively. Two part labels and track speed captions. **Look into the ground**, depth line to the first cable, 12 m opening, Beach, Bold for film. **Cut the ground** 0–100% over 7.892–9.277 s. **Build & play** gave 266 frames. The bend and guide warnings also deserve attention. These speeds are for testing only.
 
 ### Second recipe, same project
 
-A 44 m straight start alone still gave a 44 cm complaint. With the longer route below and pad margin 23 m, slope 10 m it was down to 8 cm. Here is the combination that ran.
+Extending the straight start to 44 m still left a reported 44 cm error. With the longer route below and pad margin 23 m, slope 10 m it was down to 8 cm. Here is the combination that ran.
 
-- Drive (0,0), (44,0), (44,40), (−28,40), (−28,−5) m, the same three spot turns, 201 m in 6 s. **More > Pad margin** 30 m, **Pad slope** 8 m. Lower the box 45 mm. First cable **Up before** 10 m. **Read again** gives beach / water / beach at 0 / 62 / 170 m. Keep the three depths.
-- Overhead camera at (11,19,88) m, last camera at (−47,10,3) m starting at 11.55 s. Open the ground at 10.95 s over 0.72 s. Build gives 314 frames, lifts through frames 85 and 154, drive from 171. The two cables still finish the lifts 278 and 193 mm off the intended line and bend too tightly. Allow more time and check the result before showing it.
+- Drive (0,0), (44,0), (44,40), (−28,40), (−28,−5) m, the same three spot turns, 201 m in 6 s. **More > Pad margin** 30 m, **Pad slope** 8 m. Lower the box 45 mm. Under **Cables and paths** set **Up before** 10 m. **Read again** gives beach / water / beach at 0 / 62 / 170 m. Keep the three depths.
+- Overhead camera at (11,19,88) m, last camera at (−47,10,3) m starting at 11.55 s. Keep the camera angles. Open the ground at 10.95 s over 0.72 s. Build gives 314 frames, lifts through frames 85 and 154, drive from 171. The two cables still finish the lifts 278 and 193 mm off the intended line and bend too tightly. Allow more time and check the result before showing it.
 
 ## What I checked in that project
 
@@ -52,6 +52,7 @@ A 44 m straight start alone still gave a 44 cm complaint. With the longer route 
 - **Render image**, frame 304, Flyer A5 landscape, 300 dpi setting, Draft. Read the resulting 1240 × 874 PNGs. Both labels, waves and a wet shore are visible. **Seen from > Right** alone moved the distant opening. The fixed line above with “Slot” put the cut, scale and named layers beside the tool. At A5 this is about 150 dpi because Draft halves the dimensions.
 - **7 Render queue > Animation**, Draft MP4, saved before starting. **Stop after this frame**, **Render again**, **Start queue** with no edits. Checked saved PNGs by modification time and SHA-256 before and after. On the first recipe stopped at 133, finished 134, resumed at 135, retained 134/134. Decoded 266 H.264 frames at 24 fps, 11.083 s. The two missing lifts did not prevent a finished MP4.
 - The two whole queue runs use the scale switch from `tests/queue_small.py` on Very small, giving 48 × 28 and 96 × 54. This checks the queue and continuity. Labels can cover the picture at these test sizes.
+- **Return shot at the app's Very small size**, without test scaling. Same project with the fixed line, slot bottom and speed captions off. **From – to** 12.4583–12.8333 s. Decoded all nine frames (300–308) at 480 × 270. Checked 300, 304 and 308. Both part labels follow the box, the layers stay beside the tool and the slot figure is visible at 308.
 
 ## How long it took
 
@@ -68,7 +69,7 @@ Timed `animation.bake` inside `queue._setup_animation`. The total includes prepa
 
 Throw-away copy only, starting at `a497b68e7`, in the order in 1002b.
 
-**The rack and the run both set the length behind the guide.** Merge 0925 (`85d00c9c9`) then 0879b (`8ac139fb6`). In `fresing_render/blender/paths_ground.py` the conflict is at the call to `lay`, but 0879b lines 335–336 *above* the conflict also replace the caller's `behind` even when the run gives no value. `cable_lift.py:418` explicitly asks for zero for a lift ahead. Taking the run side as written would substitute the project's length. Taking only main's call drops the run's end frame. For this rehearsal I kept the lift's explicit value, then the run's value, then the typed length, and kept the run's end frame. This is a merge decision, not a fault observed in a released film.
+**The rack and the run both set the length behind the guide.** Merge 0925 (`85d00c9c9`) then 0879b (`8ac139fb6`). In `fresing_render/blender/paths_ground.py` the conflict is at the call to `lay`, but 0879b lines 335–336 *above* the conflict also replace the caller's `behind` even when the run gives no value. `cable_lift.py:418` explicitly asks for zero for a lift ahead. Taking the run side as written would substitute the project's length. Taking only main's call drops the run's end frame. For this rehearsal I kept the lift's explicit value, then the run's value, then the typed length, and kept the run's end frame. This was a local merge decision.
 
 The remaining conflicts in this local copy were settled as follows.
 
@@ -83,7 +84,7 @@ The remaining conflicts in this local copy were settled as follows.
 
 ## Fix rows
 
-| Title | Files under `fresing_render/` | Size |
+| Title | Files | Size |
 | --- | --- | --- |
 | Say that Check hoses includes ground cables and what Build checks separately | `blender/props.py`, `blender/ui_clash.py`, guide pages 060-cables and 140-clash | Small |
 | Say where the cable stops matching and distinguish a moved start from a bend or change of height | `core/lift_over.py`, `blender/cable_lift.py` | Small |
