@@ -85,7 +85,7 @@ def sign(s, v, text, at, tall, name="sign_letters", mat="lens_amber", weight=.15
     ps = M.letters(text, tall, mat, weight=weight, name="DISPLAY TEXT")
     m = (min(p.V[:, 0].min() for p in ps) + max(p.V[:, 0].max() for p in ps)) / 2
     K = np.stack([np.array([0, 1., 0]), np.array([0, 0, 1.]), np.array([1., 0, 0])], 1)
-    ps = R.dots(ps, tall) if mat == "lens_amber" else ps
+    ps = R.dots(ps, tall) if mat == "lens_amber" and v.close else ps
     ps = [tagged(p.moved(K, (at[0], at[1] - m, at[2] - tall / 2)), name, "face") for p in ps]
     for p in ps if q is not None else ():
         p.V = np.column_stack([front_line(q.S, p.V[:, 1:])[0][:, 0] - behind + p.V[:, 0] - at[0], p.V[:, 1:]])
@@ -164,7 +164,7 @@ def split(d):
                 sign(s, v, text if len(text) < 4 else "905", P[0] + N[0] * .026, .066, "door_letters")
         # ---- over it the display's letters
         a, z0, z1 = d["board"]
-        if v.close and R.SIGNS[v.sign][1]:
+        if v.near and R.SIGNS[v.sign][1]:
             P, _N = front_line(q.S, [(0, z((z0 + z1) / 2))])
             text = R.SIGNS[v.sign][1]
             sign(s, v, text.partition(" ")[2] if len(text) > 12 else text, P[0], .56 * (z(z1) - z(z0)), wide=1.76 * a, q=q)
@@ -237,7 +237,7 @@ def aside():
             P, N = front_line(q.S, [(.66 * c.k, z(3.30))])
             s.put(M.laid(rbox("FRONT SLOT", "dark", (.045, .10, .004), (0, 0, .001), .001, 0), M.against(P[0], N[0])))
         text = R.SIGNS[v.sign][1].split(" ")[0]
-        if v.close and text:
+        if v.near and text:
             P, _N = front_line(q.S, [(.835 * c.k, z(2.98))])
             sign(s, v, text if len(text) < 3 else "-", P[0], .24, "line_letters", "lens_white", q=q)
         P, N = front_line(q.S, [(.80 * c.k, z(2.14))])
@@ -391,7 +391,7 @@ def bent():
             for k in (1, -1):
                 s.put(rbox("LINE BOARD FOOT", "chassis", (.20, .02, .03), (x - .11, k * .20, z(2.600) + .16), .004, 0))
             s.put(rbox("LINE BOARD RIM", "plate_white", (.031, .500, .012), (x + .001, 0, z(2.600) + .008), .002, 0), rbox("LINE BOARD RIM", "plate_white", (.031, .500, .012), (x + .001, 0, z(2.600) + 2 * h - .028), .002, 0))
-        if v.close and text[0]:
+        if v.near and text[0]:
             flat(s, text[0] if len(text[0]) < 4 else "905", (x + .0155, 0, z(2.600) + h - .01), .185, "plate_white", .42)
             if len(text) > 1:
                 X = float(front_line(q.S, [(.36, z(zs + .16))])[0][0][0]) - .075

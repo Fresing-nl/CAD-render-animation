@@ -519,13 +519,13 @@ def inside(s, q, c, v, sh, X, own=False):
         while x > .3 and q.B.field(np.array([(x, y, h + a) for y in (ym - wb, ym + wb) for a in (-hb, hb)])).max() > -.045:          # its corners stay behind the pane
             x -= .01
         s.box("DISPLAY", "gloss", (x - .05, x), (ym - wb, ym + wb), (h - hb, h + hb), .01, 0)
-        if v.close and SIGNS[v.sign][1]:
+        if (v.close or sh.city and v.near) and SIGNS[v.sign][1]:
             text = SIGNS[v.sign][1]
             w = [M.letters(text, tall, "white", weight=.15)]
             tall *= min(1.0, (2 * wb - .06) / (max(p.V[:, 0].max() for p in w[0]) - min(p.V[:, 0].min() for p in w[0])))
             ps = M.letters(text, tall, "lens_amber", weight=.15, name="DISPLAY TEXT")
             m = (min(p.V[:, 0].min() for p in ps) + max(p.V[:, 0].max() for p in ps)) / 2
-            ps = dots(ps, tall) if sh.city else ps
+            ps = dots(ps, tall) if sh.city and v.close else ps
             R = np.stack([np.array([0, 1., 0]), np.array([0, 0, 1.]), np.array([1., 0, 0])], 1)
             ps = [tagged(p.moved(R, (x + .001, ym - m, h - tall / 2)), "sign_letters", "face") for p in ps]
             s.put(*ps)

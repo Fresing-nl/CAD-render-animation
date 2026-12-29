@@ -271,3 +271,10 @@ def test_every_grab_post_reaches_the_ceiling_or_a_rail(design):
     posts = [q for n, q in made if n == "GRAB POST"]
     assert posts and all(q[:, 2].max() > C.rail(P)[1] - .01 for q in posts)
     assert all(q[:, 2].min() < P.bed + .5 for q in posts)                  # and stands on something
+
+
+def test_the_line_can_be_read_at_normal_too():
+    for design, head in zip(("rail_metro_end", "rail_metro_tube", "rail_tram_end", "rail_tram_old"), ("cab_metro", "cab_tube", "cab_tram", "cab_round")):
+        (_p, m), *_ = drawn(new(design), head, level="near")
+        assert [p for p in m.parts if p.name in ("DISPLAY TEXT", "PLATE TEXT")], design
+        assert sum(len(p.T) for p in m.parts) <= 9000

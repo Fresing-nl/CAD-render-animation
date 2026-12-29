@@ -34,7 +34,7 @@ old|rail_tram_old --street --lit --paint '$CREAM' --cam '9,8,2.2 -5.5,0,1.6 34 .
 old_nose|rail_tram_old --each '{"roof":[["pantograph",{"arms":"four","up":"yes"}]]}' --street --lit --paint '$CREAM' --cam '5.0,3.2,1.7 -.8,.2,1.65 36 .62'
 old_side|rail_tram_old --street --lit --paint '$CREAM' --cam '-7,13,1.9 -7,0,1.6 24 .30'
 old_bogie|rail_tram_old --paint '$CREAM' --cam '-1.6,3.6,.9 -3.5,.9,.45 38 .6'
-old_dusk|rail_tram_old --street --paint '$CREAM' --dusk --cam '8,7.4,2.0 -5.0,0,1.6 34 .5'
+old_dusk|rail_tram_old --street --paint '$CREAM' --dusk --ev .9 --cam '8,7.4,2.0 -5.0,0,1.6 34 .5'
 metro_in|rail_metro_end --paint '$RED' --each '{"body_people":"none"}' --dusk --ev 1 --cam '-13.0,.1,2.70 -3,0,2.2 66 .66'
 metro_cab|rail_metro_end --paint '$RED' --lit --ev 2.3 --cam '-1.50,.62,2.98 -.55,-.12,1.95 16 .66'
 metro_roof|$M --lit --paint '$RED' --cam '2,6.5,8.0 -9.5,0,3.2 40 .6'
