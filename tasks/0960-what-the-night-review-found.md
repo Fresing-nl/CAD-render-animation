@@ -90,3 +90,18 @@ Elsewhere: 0959a 6, the third case (a picture that cannot be removed) → 0952 �
 ---
 
 ## Reports
+
+### 0961 – Transporters and two cranes
+
+GPT-6, second AI, from `1e541bcea`. All five new regression cases failed there before any fixes. Four commits on `task/0961-no-overload-unsaid`.
+
+- **0959b 3 and 8.** Reversing 10 m with 200 t on Front alone gave 31.2 t per line and no warning. Now Front gives 56.2 t against 48.8. The 16 m beam listed twice gave 502.4 t. Now it counts once at 251.2 t, 37.6 t per line. Build uses the beds that actually pick up each load, splits by its middle and keeps each bed's peak through set-down. The panel names the heaviest line. A second test caught a lighter-duty rear bed over its 40 t limit while Front carried more. Both limits are checked.
+- **0959b 4.** The steel box grew sixfold but stayed at 14.05 t per line and 857 frames. The panel and drive now use the current size. The box gives 53.3 t per line, an overload warning and a longer drive. Entering 40 t and resizing again kept 40 t.
+- **0959b 9.** Moving the beam 40 m sideways left both warning lists empty. Build and the panel now name the beam even when both beds leave empty.
+- **0959b 2.** At 1.67% and 98.33% both crane bars said 103% without red. Between samples the worse colour now stays on, with no extra lift calculation. At a sample the bar uses that sample alone.
+
+Before a future pickup, the panel estimates from the starting positions. Build uses the actual contacts. With several loads, one typed total is divided in proportion to the estimated weights.
+
+**Checks on Linux with Blender 5.2.3's Python module.** All 82 transporter tests and 36 crane and table tests passed. The 200 random loads matched the hand sums within 0.001 t per line. Both bars at 200 slider positions plus the two reported positions missed no red from the exact calculation. Blender reported two unfreed blocks (0.000313 MB) on exit from the transporter tests. The guide built and all 24 guide tests passed, including retries with the pinned search package and Chromium reading the page over loopback. Local checks of the test plan, counts, functions, compatibility, task list and change note passed.
+
+**Open for the lead.** One full run requested with this push. Check its verdict, including Windows and the real app. The standalone Blender 5.2.3 download here returned HTTP 403, so I could not check the panel on screen. No queue.

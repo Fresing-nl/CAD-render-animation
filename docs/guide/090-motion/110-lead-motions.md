@@ -129,7 +129,8 @@ slider in this menu under the lift's name. The slider runs each crane's own lead
 and moves the load where the cranes hang it. Moved a crane by hand afterwards (a slew, a pose)? The slider puts every
 joint of the lift's cranes back where the lift has it. Under the slider each crane has a
 bar: its share of the load (tonnes and %), how much of its tandem limit it uses (of its chart when no limit was
-entered), its rope off plumb in degrees; a red row is a check over its limit. A crane's hook load is its share of the
+entered) and its rope off plumb in degrees. Between two calculated positions the bar keeps the worse of their
+two colours. Red warns that a check is over its limit here or at a neighbouring position. A crane's hook load is its share of the
 load (the contingency counted once), its own legs' part of the slings and shackles, and its hook block. The moments the app found (Off the
 ground, each hand-over, set down) are the slider's stops, under the names you gave them. In the Client view the bars
 are shown, read-only. The load follows the slider in an animation, in the render queue and with scripts off too.
