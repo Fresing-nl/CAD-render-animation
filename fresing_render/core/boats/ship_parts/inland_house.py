@@ -50,6 +50,12 @@ def _on(parts, n0, node=WHEEL):
             p.node = node
 
 
+def _doors(C, L):
+    """A door aft on each side of the wheelhouse."""
+    for i, side in ((0, "s"), (4, "p")):
+        C.door(0, i, .55 / L + .06 if i == 0 else 1 - .55 / L - .06, .72, 1.86, .05, node=f"wheelhouse_door_{side}", title="Wheelhouse door")
+
+
 def _wheelhouse(v, parts, lamps, moves):
     """The wheelhouse with what is in it and on it: all of it moves."""
     x0, x1, wb, wf, z = _cab(v)
@@ -66,6 +72,9 @@ def _wheelhouse(v, parts, lamps, moves):
     if K.light():
         for i, n in ((0, 2), (1, 1), (2, 2), (3, 1), (4, 2), (5, 2)):
             C.row(1, i, n, .05, .95, .04, .04, r=.05, frit=.01, glass="clear")
+        D = Cabin(C.rings, .10, .06, mat="upper", roof="upper", open_to=z + .75)      # (its doors are not drawn, their joints are there: task 0969)
+        _doors(D, x1 - cut - x0)
+        C.moves.update(D.moves)
     else:
         C.row(1, 2, 2 if wf < 1.6 else 3, .03, .97, .03, .035, r=.06, frit=.015, glass="clear")
         for i in (1, 3):
@@ -75,7 +84,7 @@ def _wheelhouse(v, parts, lamps, moves):
         for i, side in ((0, "s"), (4, "p")):                              # a door aft on each side, two panes before it
             C.window(1, i, *((.42, .03, .69, .97) if i == 0 else (.31, .03, .58, .97)), r=.06, frit=.015, glass="clear")
             C.window(1, i, *((.72, .03, .97, .97) if i == 0 else (.03, .03, .28, .97)), r=.06, frit=.015, glass="clear")
-            C.door(0, i, .55 / L + .06 if i == 0 else 1 - .55 / L - .06, .72, 1.86, .05, node=f"wheelhouse_door_{side}", title="Wheelhouse door")
+        _doors(C, L)
     parts += C.parts()
     for n, q in C.moves.items():
         moves[n] = replace(q, on=WHEEL)
@@ -96,21 +105,23 @@ def _wheelhouse(v, parts, lamps, moves):
         parts += [PL.tube("ROOF RAIL", "steel", [(*a, roof + .08), (*a, roof + .24)], .014, 5) for a in q]
     zr, xm = roof + .09, x0 + .95 * _k(v)
     parts += [PL.tube("RADAR MAST", "upper", [(xm, s * .75, zr), (xm - .15, s * .38, zr + 1.25)], .05, 5 if K.light() else 10) for s in (-1, 1)] + [PL.rbox("RADAR SHELF", "upper", (.75, 1.5, .06), (xm - .1, 0, zr + 1.27), .01, 0)]
+    radars, search = ((xm - .1, 0, zr + 1.30), (xm + 1.7, -.9, zr)), (("p", (x1 - .1, .55 * wf, zr)), ("s", (x1 - .1, -.55 * wf, zr)))
+    for n, at, title in zip("ab", radars, ("Radar", "Second radar")):      # (their joints at every level, also where they are not drawn: keys on them stay, task 0969)
+        moves[f"radar_{n}"] = Move(at, (0, 0, 1), free=True, on=WHEEL, title=title)
+    for n, at in search:
+        moves[f"search_{n}"] = Move(at, (0, 0, 1), title="Search light", on=WHEEL)
     if not K.light():
-        got, mv = F.radar((xm - .1, 0, zr + 1.30), 2.1, "radar_a")
+        got, _mv = F.radar(radars[0], 2.1, "radar_a")
         parts += got
-        moves["radar_a"] = Move(mv["radar_a"].at, mv["radar_a"].axis, free=True, on=WHEEL, title="Radar")
-        got, mv = F.radar((xm + 1.7, -.9, zr), 1.5, "radar_b")
+        got, _mv = F.radar(radars[1], 1.5, "radar_b")
         parts += got
-        moves["radar_b"] = Move(mv["radar_b"].at, mv["radar_b"].axis, free=True, on=WHEEL, title="Second radar")
         for y, h in ((-1.25, 2.4), (-.55, 1.5), (.55, 1.5), (1.25, 2.9)):
             parts += F.whip((xm - .9, y, zr), h)
         parts += F.dome((xm + .5, 1.1, zr), .24, .30) + F.dome((xm - .9, 0, zr), .13, .16) + F.horn((x1 - .55, .45, zr + .12)) + F.horn((x1 - .55, .70, zr + .12))
         parts += [PL.rbox("AIR PLANT", "white", (.85, .62, .26), (xm + 1.4, .9, zr + .14), .06, 2), PL.rbox("CAMERA", "black", (.16, .08, .08), (x1 + .20, 0, zr + .08), .02, 1)]
-        for n, y in (("p", .55 * wf), ("s", -.55 * wf)):
-            lp, mv = F.search(parts, f"search.{n}", (x1 - .1, y, zr), .15, f"search_{n}")
+        for n, at in search:
+            lp, _mv = F.search(parts, f"search.{n}", at, .15, f"search_{n}")
             lamps.append(lp)
-            moves[f"search_{n}"] = Move(mv[f"search_{n}"].at, mv[f"search_{n}"].axis, title="Search light", on=WHEEL)
         parts += [PL.tube("WIPER", "black", [(x1 + .25 * lean + .05, y, z + sill + .10), (x1 + .60 * lean + .05, y + .35, z + sill + .72)], .012, 4) for y in (-.6 * wf, 0, .6 * wf)]
         yb = -(wb + .62)                                                  # the blue board: ships meet starboard to starboard when it is shown
         parts += [PL.rbox("BLUE BOARD FRAME", "white", (.05, 1.06, 1.06), (x0 + .55, yb, z + 1.55), .01, 0), PL.rbox("BLUE BOARD", "box_sky", (.055, .94, .94), (x0 + .55, yb, z + 1.55), .01, 0), PL.tube("BLUE BOARD ARM", "black", [(x0 + .55, -wb + .02, z + 1.55), (x0 + .55, yb + .5, z + 1.55)], .03, 7)]

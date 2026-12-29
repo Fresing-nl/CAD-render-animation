@@ -529,6 +529,6 @@ def _signs(f, v, whole, k, main, fore, cut):
     return out
 
 
-MODULE = Hull("heavy", "Heavy transport hull", _make, normal=1.3, weight=.0, fields=ONE.fields, form=lambda v: Heavy(_numbers(v)), fairleads=fairleads, ships=(130, 300), size=lambda v: (v.length, v.beam, v.depth),
+MODULE = Hull("heavy", "Heavy transport hull", _make, version=2, normal=1.3, weight=.0, fields=ONE.fields, form=lambda v: Heavy(_numbers(v)), fairleads=fairleads, ships=(130, 300), size=lambda v: (v.length, v.beam, v.depth),
               auto={**ONE.auto, "full": lambda f: .74, "middle": lambda f: .45})
 

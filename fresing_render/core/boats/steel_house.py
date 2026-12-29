@@ -166,7 +166,8 @@ class Walls:
         keep = ~(_inside(P, c[:, :2]) & (c[:, 2] > z0 + .04) & (c[:, 2] < z1 - .29))
         out.append(part("HOUSE", self.mat, V, T[keep], 32))
         # the rooms: walls some way behind the panes
-        Q = ccw(offset(self.P, -self.thick - self.back))
+        wide = min(np.linalg.norm(np.roll(self.P, -1, 0) - self.P, axis=1).min() * .4 - self.thick, self.back) if len(self.P) == 4 else self.back
+        Q = ccw(offset(self.P, -self.thick - max(.05, wide)))          # (in a narrow house they stand nearer: there was no room left at all)
         i = np.arange(len(Q))
         j = (i + 1) % len(Q)
         V = np.concatenate([np.column_stack([Q, np.full(len(Q), z)]) for z in (z0 + .1, z1 - .35)])

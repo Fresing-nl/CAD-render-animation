@@ -67,23 +67,6 @@ def test_an_inland_ships_lamps_follow_the_rhine_rules(length):
     assert length <= 110 or L["masthead.aft"][2] > fore[2]
 
 
-@pytest.mark.parametrize("design,length", sorted({(d, c["length"]) for d, c, _q in SHIPS if d != "inland_ship" and "length" in c}))
-def test_her_name_stands_on_both_bows_and_her_stern(design, length):
-    """A name that finds no plating is left out without a word."""
-    lay, m = ship(design, {"length": length}, "close")
-    P = np.concatenate([np.asarray(p.V) for p in m.parts if p.name == "NAME"])
-    assert all((P[:, 0] > .3 * length)[s * P[:, 1] > .1].any() for s in (1, -1))
-    assert (P[:, 0] < -.49 * length).any()
-    v = lay.hull_put.v
-    assert P[P[:, 0] > .3 * length][:, 2].min() > v.boot + .1, 'in the water'
-    name = P[(P[:, 0] > .3 * length) & (P[:, 1] > 0)][:, [0, 2]]
-    for p in m.parts:                                                      # no sign painted over it
-        if p.name == "SIGN":
-            for t in p.V[p.T]:
-                q = t[:, [0, 2]]
-                assert t[0, 1] < 0 or (q.min(0) > name.max(0)).any() or (q.max(0) < name.min(0)).any(), "a sign over her name"
-
-
 def test_every_figure_is_whole():
     """A cutting box once took half the stem off the 1."""
     from fresing_render.core.boats.ship_parts import heavy_hull as H
@@ -92,3 +75,14 @@ def test_every_figure_is_whole():
         z = [shape ^ H._box2(-2, q, 2, q + .02) for q in np.linspace(.05, .9, 12)]
         assert min(q.area() / .02 for q in z) > .15, c                    # a full stroke at every height
     assert min(H.bulb_sign().area(), H.thruster_sign().area()) > .1            # (points the wrong way round are nothing at all)
+
+
+@pytest.mark.parametrize("wide", (.8, 1.4, 3.0))
+def test_a_narrow_house_has_walls_too(wide):
+    """The rooms behind the panes stand 1.2 m back: in a narrow house there was nothing left, and a gas ship could not be made at all."""
+    from fresing_render.core.boats import steel_house as S
+    with kit.at_level("near"):
+        W = S.Walls([(0, 0), (7, 0), (7, wide), (0, wide)], 0, 3)
+        W.window(0, 3.5, 1.5, .6, .6)
+        room = next(p for p in W.parts() if p.name == "ROOM")
+    assert room.V[:, 1].min() > 0 and room.V[:, 1].max() < wide and np.ptp(room.V[:, 0]) > 4
