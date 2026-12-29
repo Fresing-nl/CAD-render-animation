@@ -137,7 +137,8 @@ The files and how they hang together: `tasks/layout/0894h.md`.
   things. Mended: a crash beside the mixer drum; the turret swung over a side whose legs were in; the folded arm lay in the open hopper lid; rail, rear jacks and mirrors were unknown to the solver; the
   pipe and the tied hose were not in the check; sentences like "37.4 m long, it is 37.4 m"; places close to the turret were refused. Its runs were repeated on the mended state: numbers below.
 - Drawn parts against each other: 18 size and folding pairs x 5 poses, nothing touches.
-- `tests/test_truck_pump.py` 97 passed, `tests/test_vehicle_pump.py` 4 passed.
+- Found late, in the clip and in the repeated runs, and mended: the feet did not go along when a leg was moved by its number (they stood beside the leg); at 60 m the hose could jump over a thin
+  wall between two steps of the way (it now looks in between wherever something is near). Both have a test that failed before.
 - Three rounds beside photos of real ones; the third by a subagent that did not build it.
 
 @@RERUN@@
