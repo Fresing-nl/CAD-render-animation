@@ -338,7 +338,7 @@
 "box 6.2 ribbed none double closed": [
 203,
 4876,
-69179.9,
+69180.0,
 13112.4,
 17745.6
 ],
@@ -394,7 +394,7 @@
 "box 6.2 ribbed right double closed": [
 247,
 6146,
-72419.9,
+72420.0,
 17841.1,
 21923.3
 ],
@@ -506,28 +506,28 @@
 "reefer 7.2 smooth none front closed pallets": [
 250,
 5296,
-77326.9,
+77324.4,
 13254.1,
 22591.7
 ],
 "reefer 4.2 smooth none front closed pallets": [
 236,
 5128,
-44460.4,
+44457.8,
 12734.7,
 22355.0
 ],
 "reefer 7.2 smooth none front rear pallets": [
 372,
 6448,
-76614.4,
+76611.9,
 18593.5,
 25948.9
 ],
 "reefer 4.2 smooth none front rear pallets": [
 304,
 5632,
-39602.1,
+39599.5,
 16888.2,
 24312.5
 ],
@@ -562,28 +562,28 @@
 "reefer 7.2 smooth right front closed pallets": [
 292,
 6602,
-90912.5,
+90910.0,
 18209.4,
 26624.4
 ],
 "reefer 4.2 smooth right front closed pallets": [
 278,
 6434,
-53071.4,
+53068.8,
 17689.9,
 26387.7
 ],
 "reefer 7.2 smooth right front rear pallets": [
 396,
 7244,
-84948.3,
+84945.8,
 21584.9,
 28306.7
 ],
 "reefer 4.2 smooth right front rear pallets": [
 328,
 6428,
-44889.6,
+44887.0,
 19879.6,
 26670.3
 ],
@@ -618,28 +618,28 @@
 "reefer 7.2 smooth both front closed pallets": [
 334,
 7908,
-104498.1,
+104495.6,
 23164.7,
 30657.2
 ],
 "reefer 4.2 smooth both front closed pallets": [
 320,
 7740,
-61682.4,
+61679.8,
 22645.2,
 30420.5
 ],
 "reefer 7.2 smooth both front rear pallets": [
 420,
 8040,
-93282.3,
+93279.7,
 24576.3,
 30664.5
 ],
 "reefer 4.2 smooth both front rear pallets": [
 352,
 7224,
-50177.0,
+50174.5,
 22871.0,
 29028.1
 ],
@@ -674,35 +674,35 @@
 "reefer 7.2 steel none front closed pallets": [
 254,
 5408,
-78539.9,
+78537.3,
 13687.7,
 22716.3
 ],
 "reefer 4.2 steel none front closed pallets": [
 240,
 5240,
-45169.3,
+45166.8,
 13168.3,
 22479.6
 ],
 "reefer 7.2 steel none front rear pallets": [
 376,
 6560,
-77827.4,
+77824.8,
 19027.1,
 26073.4
 ],
 "reefer 4.2 steel none front rear pallets": [
 308,
 5744,
-40311.1,
+40308.5,
 17321.8,
 24437.0
 ],
 "reefer 7.2 steel none under closed pallets": [
 223,
 4400,
-77450.0,
+77450.1,
 11458.4,
 16039.3
 ],
@@ -730,28 +730,28 @@
 "reefer 7.2 steel right front closed pallets": [
 298,
 6770,
-92713.3,
+92710.8,
 18859.8,
 26811.2
 ],
 "reefer 4.2 steel right front closed pallets": [
 284,
 6602,
-54156.5,
+54153.9,
 18340.4,
 26574.5
 ],
 "reefer 7.2 steel right front rear pallets": [
 402,
 7412,
-86749.1,
+86746.6,
 22235.3,
 28493.5
 ],
 "reefer 4.2 steel right front rear pallets": [
 334,
 6596,
-45974.7,
+45972.1,
 20530.0,
 26857.1
 ],
@@ -786,28 +786,28 @@
 "reefer 7.2 steel both front closed pallets": [
 342,
 8132,
-106886.7,
+106884.2,
 24031.9,
 30906.2
 ],
 "reefer 4.2 steel both front closed pallets": [
 328,
 7964,
-63143.6,
+63141.1,
 23512.5,
 30669.5
 ],
 "reefer 7.2 steel both front rear pallets": [
 428,
 8264,
-95670.9,
+95668.3,
 25443.5,
 30913.5
 ],
 "reefer 4.2 steel both front rear pallets": [
 360,
 7448,
-51638.3,
+51635.7,
 23738.2,
 29277.1
 ],

@@ -44,10 +44,10 @@ def unit(b, d1, z1, wide=UNIT[0], deep=UNIT[1], tall=UNIT[2]):
         for y in (-gy / 2, gy / 2):
             b.rod("FAN", "dark", [(a + .034, y, (g0 + g1) / 2), (a + .041, y, (g0 + g1) / 2)], (g1 - g0) / 2 - .012, 12)
     b.box("COOLER", "plate_white", (a + .02, d1 - .10), (-h + .03, h - .03), (z0, z0 + .150), .045, seg=b.v.pick(4, 1, 1))
-    for z in np.arange(g0 + .020, g1 - .010, .030 if close else .060):       # the slats: thin, leaning
-        b.across("COOLER SLAT", "black", [(a + .050, z + .004), (a + .026, z - .012), (a + .026, z - .0155), (a + .050, z + .001)] if close else [(a + .042, z), (a + .016, z - .016), (a + .016, z - .022), (a + .042, z - .010)], -gy, gy)
+    for z in np.arange(g0 + .020, g1 - .010, .030 if close else .060):       # the slats: thin, leaning, inside the shell's edge
+        b.across("COOLER SLAT", "black", [(a + .076, z + .004), (a + .052, z - .012), (a + .052, z - .0155), (a + .076, z + .001)] if close else [(a + .050, z), (a + .030, z - .016), (a + .030, z - .022), (a + .050, z - .010)], -gy, gy)
     for y in (-.02, 0, .02) if close else (0,):
-        b.box("COOLER SLAT", "black", (a + .022, a + .052), (y * 25 - .004, y * 25 + .004), (g0, g1), .001)
+        b.box("COOLER SLAT", "black", (a + (.050 if close else .028), a + .078), (y * 25 - .004, y * 25 + .004), (g0, g1), .001)
     for d in np.arange(a + .17, d1 - .12, .034 if close else .11):           # its cheeks
         if close:
             b.upright("COOLER SLAT", "black", [(d, h - .004), (d + .020, h - .004), (d + .026, h + .005), (d + .023, h + .005)], z0 + .27, z1 - .14, both=True)
@@ -62,8 +62,6 @@ def unit(b, d1, z1, wide=UNIT[0], deep=UNIT[1], tall=UNIT[2]):
         for y in (.52, .60):
             b.box("COOLER CATCH", "steel", (q - .009, q - .004), (y - .001 - .034 * (y > .55), y + .035 * (y < .55)), (z0 + .071, z0 + .079), .002, both=True)
         b.box("COOLER PANEL", "gloss", (q - .0042, q), (.228, .328), (z0 + .056, z0 + .094), .001)
-        for y in (h - .035, h - .55, -h + .035, -h + .55):                   # hinges of the lower doors
-            b.box("COOLER HINGE", "steel", (a + .030, a + .085), (y - .022, y + .022), (z0 + .146, z0 + .166), .004)
         b.box("COOLER FRAME", "chassis", (d1 - .010, d1), (h - .070, h - .008), (z0 - .03, z1 - .08), .002, both=True)
         b.rivets([(d1 - .010, s * (h - .030), z) for s in (1, -1) for z in np.arange(z0 + .02, z1 - .1, .12)], .009, both=False, look="front", mat="steel")
     low = -.02                                                                # the pipes, lagged in black, and the cable: down the wall, clipped to it

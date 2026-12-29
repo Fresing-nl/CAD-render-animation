@@ -46,8 +46,8 @@ def platform(b, node, z, deep, wide, x):
     low = max(z - THICK / 2 - .12, -b.v.frame_z + .006)
     for y in (.56, -.56):                                                    # its lugs, two sheets each, with the pin
         for q in (-.045, .035):
-            b.add(plate("LIFT LUG", "chassis", [(x - .20, z - THICK + .002), (x + .02, z - THICK + .002), (x + .085, z - THICK / 2 - .055), (x + .085, low + .01), (x + .02, low), (x - .06, max(low, z - THICK - .035))] if close else
-                        [(x - .20, z - THICK + .002), (x + .02, z - THICK + .002), (x + .085, low + .02), (x + .02, low)], SIDE, y + q, y + q + .010, .001 if close else 0, node))
+            b.add(plate("LIFT LUG", "chassis", [(x - .115, z - THICK + .002), (x + .02, z - THICK + .002), (x + .085, z - THICK / 2 - .055), (x + .085, low + .01), (x + .02, low), (x - .045, max(low, z - THICK - .040)), (x - .105, max(low, z - THICK - .026)), (x - .115, max(low, z - THICK - .018))] if close else
+                        [(x - .115, z - THICK + .002), (x + .02, z - THICK + .002), (x + .085, low + .02), (x + .02, low), (x - .11, max(low, z - THICK - .025))], SIDE, y + q, y + q + .010, .001 if close else 0, node))
 
 
 def beam(b, name, mat, a, c, y, r0, r1, thick, node="body"):

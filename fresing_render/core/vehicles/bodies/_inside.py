@@ -117,7 +117,7 @@ def inside(b, v, wall, front, holes, y1, z1):
             b.box("FLOOR JOINT", "dark", (d - .0015, d + .0015), (-y + .01, y - .01), (FLOOR - .001, FLOOR + .0006), 0, seg=0)
         P = [(-d + o, w, FLOOR - .0008) for d in np.arange(1.25, L - .3, 1.25) for o in (-.03, .03) for w in np.arange(-y + .10, y - .05, .30)]
         b.put(H.heads("SCREW HEADS", "steel", P, (0, 0, 1), .0055))
-        b.box("FLOOR SEAL", "grey", (front, e), (y - .012, y + .002), (FLOOR - .001, FLOOR + .010), .004, both=True)
+        b.box("FLOOR SEAL", "plate_white", (front, e), (y - .012, y + .002), (FLOOR - .001, FLOOR + .010), .004, both=True)
     if v.lights == "round":                                                  # they go on with the cab light
         for k, d in enumerate(np.linspace(.7, L - .7, max(2, round(L / 2.0)))):
             b.box("INSIDE LAMP", "plate_white", (d - .075, d + .075), (-.075, .075), (b.top - .110, b.top - .085), .008)
