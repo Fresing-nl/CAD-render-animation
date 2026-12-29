@@ -53,15 +53,15 @@ while the picture is made – they are never part of your project.
   place stay where they are when you Explode again or change Kind or Spread; parts you moved by hand keep your move
   when you Explode again, and **grow with Spread** like the others – at twice the Spread they go twice as far, so a
   piece you pulled out never ends up inside one that Explode pushed further.
-- **Shown** slides between the CAD places (0 %) and the exploded view (100 %).
+- Drag **Shown** to put the parts back together (0 %) or show the full exploded view (100 %).
 - **+** makes a new view, the copy button duplicates one, **−** deletes it (the parts go back). Double-click a name to
   rename it. Ctrl+Z undoes every change.
 - **From pose ▾** (the button with the figure under **−**, or beside **Explode** while there is no view yet) makes a
   new view from a saved pose that moved parts apart – for example one made with the old Explode in 4 Motion's Poses
   box. Each part the pose moved becomes a part you moved in the view; any other part you moved by hand stays where it
   is. The pose itself stays as it was.
-- The view stays shown when you close the window, so you can render a picture of it; **Shown** at 0 % or **Reset pose**
-  in 4 Motion puts the model together again. A project always saves the CAD places and your choices; a view that was
+- The view stays shown when you close the window, so you can render a picture of it. **Reset pose** in 4 Motion also
+  puts the model together again. A project always saves the CAD places and your choices; a view that was
   shown when you saved **shows again when you open the project**, in the same places – also after a joint was moved.
   Ctrl+Z never brings back a view you put away by applying a pose.
 - A sub-assembly imported as **one object** (import settings, one object per sub-assembly) moves as a whole; the window
