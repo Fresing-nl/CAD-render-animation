@@ -2,7 +2,7 @@
 
 **Follow-up needed.** At 25,000 parts even changing to a one-part project exceeds 200 ms. The big file's resident memory barely falls on that switch.
 
-Linux, AMD EPYC 9V74, four CPU quota, 16 GiB, Blender 5.2.3 bpy with Fresing registered, 08635f799. Five-run medians in ms on local storage. Like tests/test_panel_cache.py::_model, use one root, 100 parts per assembly and one shared cube mesh. Set fr_kind, fr_uid, fr_name and part group. This isolates object count from triangle count.
+Linux, AMD EPYC 9V74, four CPUs allowed, 16 GiB, Blender 5.2.3 bpy with Fresing registered, 08635f799. Five-run medians in ms on local storage. Like tests/test_panel_cache.py::_model, use one root, 100 parts per assembly and one shared cube mesh. Set fr_kind, fr_uid, fr_name and part group. This isolates object count from triangle count.
 
 | Parts | Save | Backup alone | Save + backup | Switch to one part | Open from one part | RSS after switch / open (MiB) |
 |---:|---:|---:|---:|---:|---:|---:|
@@ -13,36 +13,39 @@ Linux, AMD EPYC 9V74, four CPU quota, 16 GiB, Blender 5.2.3 bpy with Fresing reg
 
 Move a part, save_as_mainfile, backups.write_copy, open_mainfile on the small file, reopen the large file and repeat. Save + backup is the paired total. RSS is process memory, which may be reused. A leak is unproven.
 
-**Scaling.** From 25k to 100k (4×), opening took 5.7×, saving 6.3×, the backup 6.8× and switching 4.2×. These are observed ratios. Local load varied and some file runs overlapped history tests. The one-part file still held only three objects including its parents. 3,562 MiB resident after switching from 100k is 3.48 GiB.
+**Memory across the same history.** At 100k, median RSS after the final five Redos of each of the five passes was 5,091, 5,586, 6,710, 7,824 and 9,072 MiB. No new history steps were added. Even after switching to one part and collecting garbage the final spot check was 9,076 MiB. At 25k the five passes ended at 1,407, 1,409, 1,410, 1,415 and 1,415 MiB. Check allocator reuse and live allocations separately.
 
-**Trial at 25k.** In a throwaway file put the same cubes into 250 meshes of 100 cubes each (shared mesh data), leaving each assembly editable as one unit. Open fell to 97 ms, save to 32 ms, backup to 30 ms and switch to 29 ms. Only suitable for fixed groups. A separate save trial feeding the unchanged model list back to models_listing.models took 390 instead of 422 ms. Copying an already saved file to a second path took 2.8 ms. That only covers a backup of the exact saved state, never unsaved edits.
+
+**Scaling.** From 25k to 100k (4×), opening took 5.7×, saving 6.3×, the backup 6.8× and switching 4.2×. Every history operation crossed 200 ms at 25k. Moving one part took 5.1× as long to undo at 100k. All 800 restored values checked out. These are observed ratios. Local load varied and some file runs overlapped history tests. The one-part file still held only three objects including its parents. 3,562 MiB resident after switching from 100k is 3.48 GiB.
+
+**Trial at 25k.** In a throwaway file put the same cubes into 250 instances of a 100-cube mesh (shared mesh data), leaving each assembly editable as one unit. Open fell to 97 ms, save to 32 ms, backup to 30 ms and switch to 29 ms. Only suitable for fixed groups. A separate save trial feeding the unchanged model list back to models_listing.models took 390 instead of 422 ms. Copying an already saved file to a second path took 2.8 ms. That only covers a backup of the exact saved state, never unsaved edits.
 
 ## Undo and Redo
 
-Change one property per step in table order, with ed.undo_push after each. Undo all 20 one at a time, redo all 20 and repeat five times. Each step checks the value after the operator returns. Times exclude editing and pushing. Each cell is Undo / Redo in ms. A dash means still running.
+Change one property per step in table order, with ed.undo_push after each. Undo all 20 one at a time, redo all 20 and repeat five times. Each step checks the value after the operator returns. Times exclude editing and pushing. Each cell is Undo / Redo in ms.
 
 | Edit | 2,000 | 10,000 | 25,000 | 100,000 |
 |---|---:|---:|---:|---:|
-| Move | 220 / 215 | – | 3322 / 3386 | – |
-| Rotate | 198 / 225 | – | 3490 / 3516 | – |
-| Scale | 190 / 232 | – | 3364 / 3355 | – |
-| Hide in render | 201 / 233 | – | 3731 / 3864 | – |
-| Disable selection | 205 / 240 | – | 3800 / 3300 | – |
-| Wire display | 232 / 218 | – | 3488 / 3755 | – |
-| Display colour | 222 / 217 | – | 3741 / 3439 | – |
-| Show name | 216 / 203 | – | 3560 / 3148 | – |
-| Show wires | 194 / 217 | – | 3515 / 3225 | – |
-| In front | 204 / 211 | – | 3863 / 3702 | – |
-| Camera visibility | 229 / 201 | – | 3405 / 3414 | – |
-| Shadow visibility | 229 / 297 | – | 3351 / 3152 | – |
-| Lock X | 210 / 204 | – | 3080 / 3147 | – |
-| Delta position | 218 / 270 | – | 3471 / 3231 | – |
-| Group | 213 / 197 | – | 3513 / 3300 | – |
-| CAD label | 208 / 191 | – | 3047 / 3373 | – |
-| Last frame | 251 / 198 | – | 3339 / 3438 | – |
-| Frame rate | 239 / 212 | – | 3497 / 3438 | – |
-| Output width | 228 / 213 | – | 3564 / 3479 | – |
-| Transparent film | 210 / 221 | – | 3599 / 3760 | – |
+| Move | 220 / 215 | 1405 / 1316 | 3322 / 3386 | 16884 / 16636 |
+| Rotate | 198 / 225 | 1341 / 1223 | 3490 / 3516 | 16746 / 16590 |
+| Scale | 190 / 232 | 1323 / 1173 | 3364 / 3355 | 16924 / 17124 |
+| Hide in render | 201 / 233 | 1275 / 1231 | 3731 / 3864 | 17632 / 18196 |
+| Disable selection | 205 / 240 | 1436 / 1458 | 3800 / 3300 | 17392 / 17780 |
+| Wire display | 232 / 218 | 1307 / 1341 | 3488 / 3755 | 16294 / 16334 |
+| Display colour | 222 / 217 | 1317 / 1232 | 3741 / 3439 | 15530 / 16597 |
+| Show name | 216 / 203 | 1203 / 1266 | 3560 / 3148 | 15625 / 15712 |
+| Show wires | 194 / 217 | 1232 / 1222 | 3515 / 3225 | 15896 / 16340 |
+| In front | 204 / 211 | 1152 / 1515 | 3863 / 3702 | 15700 / 16626 |
+| Camera visibility | 229 / 201 | 1226 / 1349 | 3405 / 3414 | 15278 / 16260 |
+| Shadow visibility | 229 / 297 | 1333 / 1280 | 3351 / 3152 | 15978 / 16113 |
+| Lock X | 210 / 204 | 1393 / 1232 | 3080 / 3147 | 15917 / 16639 |
+| Delta position | 218 / 270 | 1194 / 1282 | 3471 / 3231 | 16130 / 17111 |
+| Group | 213 / 197 | 1244 / 1224 | 3513 / 3300 | 15569 / 16568 |
+| CAD label | 208 / 191 | 1288 / 1283 | 3047 / 3373 | 15611 / 16527 |
+| Last frame | 251 / 198 | 1184 / 1326 | 3339 / 3438 | 17288 / 19362 |
+| Frame rate | 239 / 212 | 1227 / 1281 | 3497 / 3438 | 16337 / 17284 |
+| Output width | 228 / 213 | 1127 / 1252 | 3564 / 3479 | 17482 / 16950 |
+| Transparent film | 210 / 221 | 1198 / 1116 | 3599 / 3760 | 17877 / 16889 |
 
 ## Where the time goes at 25,000
 
