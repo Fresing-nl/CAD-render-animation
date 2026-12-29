@@ -943,7 +943,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0950a | **Large review: a film from nothing, by the guide alone** (findings only) | second AI | GPT-6 | **done** (29 Dec): `tasks/0950/a/REVIEW-2nd.md` → 0951, 0952, 0953 | tasks/0950-reviews-that-use-the-whole-app.md |
 | 0950b | **Large review: speed on a very large project** (findings only) | second AI | GPT-6 | **done** (29 Dec): `tasks/0950/b/REVIEW-2nd.md` → 0951, 0955 | tasks/0950-reviews-that-use-the-whole-app.md |
 | 0950c | **Large review: what waits to land** (findings only) | second AI | GPT-6 | **done** (29 Dec): `tasks/0950/c/REVIEW-2nd.md`, with the landing order | tasks/0950-reviews-that-use-the-whole-app.md |
-| 0952 | **The queue renders what the view shows, and goes on after the first save** (0950a) | worker | Opus · High | running (29 Dec, branch `claude/nifty-gates-0b97sh`; from 0870d's branch, queue after it) | tasks/0951-what-the-film-from-nothing-found.md |
 | 0954 | **Large review: what landed on 28 and 29 December** (findings only) | second AI | GPT-6 | **done** (29 Dec): `tasks/0954/REVIEW-2nd.md`, parts a and b → 0957, 0958, points in 0930b and 0932; part c → 0959 | tasks/0951-what-the-film-from-nothing-found.md |
 | 0955 | **Build measures a machine's height once** (0950b) | worker | Opus · Medium | open – after 0920, 0925, 0879b are on `main` | tasks/0951-what-the-film-from-nothing-found.md |
 | 0956 | **A slow GitHub turns nothing red** – Windows pieces that wait for an installer nobody builds yet, a checkout that hangs, a push without a run | worker | Opus · Medium | **running** (no version; branch `claude/awesome-galileo-fha246`) | tasks/0956-a-slow-github-turns-nothing-red.md |
@@ -967,6 +966,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0952 | **The queue renders what the view shows, and goes on after the first save** (0950a); tasks/0951-what-the-film-from-nothing-found.md | train |
 | 0953 | **A scale model leaves out what it says it leaves out** – a cylinder, hose, chain or cable drawn as a sub-assembly goes with all its parts, so the arm's joint is free in the print; no flat triangles in the files, and the check sees them; hidden joints get no line and no row; tasks/0951-what-the-film-from-nothing-found.md | 0.2.716 |
 | 0946 | **Restore keeps your work; load charts keep their warning; the lifting guide** (large reviews of 28 Dec); tasks/0943-what-the-second-ai-found-29-dec.md | 0.2.715 |
 | 0930a | **Mixed lifting sets** – the canvas counts the padeyes on project and library spreaders, and suggested sling lengths reach millimetre precision even in whole kilometres. tasks/0930-mixed-sets-the-last-four.md | 0.2.715 |
