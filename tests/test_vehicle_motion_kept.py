@@ -3,6 +3,7 @@ import pytest
 from test_vehicle_sets import queue, scene, shapes  # noqa: F401 - fixtures
 
 from fresing_render.blender import lamps, vehicle_sets as T
+from fresing_render.core.vehicles import many as M
 
 SPLIT_FROM = "test_vehicle_sets"
 
@@ -39,3 +40,17 @@ def test_only_added_drivers_count_on_lamps(scene):  # noqa: F811
     assert not vehicle_loads.carrying([root])
     beacon.driver_add("location", 1).driver.expression = "frame - 1"
     assert vehicle_loads.carrying([root]) == {root}
+
+
+@pytest.mark.parametrize("sideways", [.01, .001])
+def test_shuffle_keeps_small_moves_across_a_far_queue(scene, sideways):  # noqa: F811
+    a = M.ask(way="QUEUE", seed=2, number=3, only=("trailer",), line=((40000., 0.), (41000., 0.)))
+    sid, _, _ = T.make(scene, a)
+    first, second, third = ordered(scene, sid)
+    first.location.y += sideways
+    second.location.z += .001
+    third.location.y += .04
+    T.shuffle(scene, sid)
+    after = ordered(scene, sid)
+    assert [r.location.y for r in after] == pytest.approx([sideways, 0, .04])
+    assert after[1].location.z == pytest.approx(.001)

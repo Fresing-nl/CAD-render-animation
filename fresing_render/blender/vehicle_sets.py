@@ -224,8 +224,9 @@ def _as_put(root, was, waits: str) -> bool:
         text = f"{SP.write(old)} {[round(p[i][3], 1) for i in range(3)]} {round(math.atan2(f[1], f[0]), 1)}"
         return was == zlib.crc32(text.encode()) and sp.get("state") == waits
     try:
-        far = 1.0 + max(map(abs, now["at"]))
-        return was["is"] == now["is"] and was["lit"] == now["lit"] and math.dist(was["at"], now["at"]) < MOVED + 5e-7 * far \
+        # Measure distance in units of each coordinate's tolerance. A large X only costs float precision in X.
+        distance = math.hypot(*((b - a) / (MOVED + 5e-7 * (1 + abs(b))) for a, b in zip(was["at"], now["at"], strict=True)))
+        return was["is"] == now["is"] and was["lit"] == now["lit"] and distance < 1 \
             and math.dist(was["turn"], now["turn"]) < math.sqrt(2) * TURNED
     except (KeyError, TypeError, ValueError):
         return False
