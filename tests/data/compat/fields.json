@@ -15107,6 +15107,60 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRSoilPart.slot": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRSoilPart.slot_heaps": {
+   "default": "BOTH",
+   "file": "blender/props.py",
+   "items": {
+    "AWAY": 3,
+    "BOTH": 0,
+    "LEFT": 1,
+    "RIGHT": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRSoilPart.slot_hold": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSoilPart.slot_own": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRSoilPart.slot_shuts": {
+   "default": 100.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSoilPart.slot_up": {
+   "default": 10.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSoilPart.slot_width": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSoilPart.slot_within": {
+   "default": 6.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRSoilPart.takes": {
    "default": 100.0,
    "file": "blender/props.py",
@@ -21051,6 +21105,12 @@
    ],
    "kind": "derived"
   },
+  "fr_in": {
+   "files": [
+    "blender/soil_draw.py"
+   ],
+   "kind": "derived"
+  },
   "fr_ink": {
    "files": [
     "blender/showroom_looks.py"
@@ -23773,6 +23833,7 @@
   "fr_slot": {
    "files": [
     "blender/chips.py",
+    "blender/soil_draw.py",
     "blender/soil_look.py"
    ],
    "kind": "derived"

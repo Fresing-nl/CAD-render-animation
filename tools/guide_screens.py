@@ -111,6 +111,7 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
       0154: Sideways, the Thrusters fold open; then Ahead with Speed and Trail: panel_5_vessel_trail).
   soil_panel    the panel 4 Motion > Live ground (panel_soil; as "panels", on the invented trencher, task 0861b).
   soil          the trencher's trench rendered (render_soil.jpg, task 0861b; as "render"); soil_look = its look in clay (0861c).
+  slot          the deep, narrow slot of the plain box on two tracks, its cable going in (render_deep_slot.jpg, task 0920; as "render").
   wading_panel  4 Motion > Drive along a path on the machine that goes into the sea, the fold In the sea open (panel_wading; as
       "panels", on test_wading.step, task 0874).
   ground_cut_panel  the panel 4 Motion > Look into the ground (panel_ground_cut; as "panels", on the invented cable
@@ -3204,6 +3205,29 @@ def render_ground_cut():
     log("saved", "render_ground_cut", f"{os.path.getsize(path) // 1024} KB")
 
 
+def render_slot():
+    """Task 0920: the plain box on two tracks digs 4 m deep in the beach, from behind and above: straight walls, heaps, the cable (processor)."""
+    import addon_utils
+    addon_utils.enable(pkg(), default_set=True)
+    X = mod("blender.slot_example")
+    assert bpy.ops.fresing.import_step(filepath=os.path.join(DATA, X.MODEL), quality="normal") == {"FINISHED"}
+    sc = bpy.context.scene
+    s = sc.fresing
+    got = X.set_up(sc, **X.DRY)
+    mod("blender.animation").bake(sc, got["animation"])
+    mod("blender.soil").prepare(sc)
+    cam = mod("blender.cameras").add_camera(sc, "ISO", 30.0, name="Into the slot")
+    X.camera(sc, got, cam)
+    sc.frame_set(sc.frame_end)
+    sc.camera = cam
+    s.out_format, s.out_resolution, s.use_gpu, s.out_folder = "presentation", "preview", False, SCRATCH
+    mod("blender.render").apply_output(sc, s)
+    assert bpy.ops.fresing.render(quality="draft") == {"FINISHED"}
+    path = os.path.join(OUT, "render_deep_slot.jpg")
+    subprocess.run(["convert", s.last_render, "-strip", "-resize", "1100x", "-quality", "84", path], check=True)
+    log("saved", os.path.basename(path), f"{os.path.getsize(path) // 1024} KB")
+
+
 def render_operator():
     """Task 0156: the operator at the test mill in its cabinet, built, rendered as it takes the tool out of the
     spindle and as it lays it on the trolley (processor)."""
@@ -3856,6 +3880,12 @@ elif MODE == "ground_cut":
 elif MODE in ("soil", "soil_look"):
     try:
         render_soil(MODE == "soil_look")
+    except Exception:
+        log("ERROR", traceback.format_exc())
+        sys.exit(1)
+elif MODE == "slot":
+    try:
+        render_slot()
     except Exception:
         log("ERROR", traceback.format_exc())
         sys.exit(1)
