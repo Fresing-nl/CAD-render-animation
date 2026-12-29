@@ -54,7 +54,7 @@ STEP_PROPS = {
     "ship_of": StringProperty(name="Ship", description="Which big ship this step moves"),
     "ship_does": EnumProperty(name="What", items=DOES, default="SINK", description="What she does in this step"),
     "ship_down": FloatProperty(name="Deeper", default=0.0, min=-20.0, max=60.0, unit="LENGTH", precision=2, step=10,
-                               description="How many metres deeper than afloat she lies at the end. 0: she floats as she was put down"),
+                               description="How much deeper than afloat she lies at the end. 0: she floats as she was put down"),
     "ship_trim": FloatProperty(name="Bow up", default=0.0, min=-10.0, max=10.0, precision=2, description="Degrees she leans lengthwise at the end: above 0 her bow is up"),
     "ship_heel": FloatProperty(name="Port side up", default=0.0, min=-15.0, max=15.0, precision=2, description="Degrees she leans sideways at the end: above 0 her left side is up"),
     "ship_part": StringProperty(name="Part", description="Which of her parts moves"),

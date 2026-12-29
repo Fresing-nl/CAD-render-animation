@@ -124,7 +124,7 @@ def _climbing(l, w, h, foot, head, many) -> list:
 
 
 def _casing_kind(i, label, likes, scale):
-    return Thing(i, label, _casing, normal=2.95, where="edge", pair=True, asks=("depth",), most=2, likes=likes, ships=(130, 300), weight=0, size=lambda v: (v.long + 1.3, v.wide + 1.5, v.high + 3.9), mass=lambda v: .12 * v.long * v.wide * v.high, high=lambda v: .45 * v.high, far="casing",
+    return Thing(i, label, _casing, version=2, normal=2.95, where="edge", pair=True, asks=("depth",), most=2, likes=likes, ships=(130, 300), weight=0, size=lambda v: (v.long + 1.3, v.wide + 1.5, v.high + 3.9), mass=lambda v: .12 * v.long * v.wide * v.high, high=lambda v: .45 * v.high, far="casing",
                  fields=(X, Number("long", "Length", 5, 16, .1, "m", True, G), Number("wide", "Breadth", 4, 9, .1, "m", True, G), Number("high", "Height", 8, 32, .1, "m", True, G), Field("sign", "Number on its head", (Option("none", "None"), Option("number", "Its number")), True, G), Number("number", "Its number", 1, 9, 1, "", True, G)),
                  auto={"long": lambda f: float(np.clip(.0442 * f["length"], 6.5, 14)) * scale, "wide": lambda f: float(np.clip(.0281 * f["length"], 5.6, 7)), "high": lambda f: float(np.clip(4.5 + .0617 * f["length"], 12, 27)), "number": lambda f: 1 if scale == 1.0 and i == "casing" else 2})
 

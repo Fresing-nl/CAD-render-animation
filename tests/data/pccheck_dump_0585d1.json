@@ -6990,6 +6990,22 @@
    "code": "1f3e001af3de3ad4"
   },
   {
+   "id": "motion.big_ships",
+   "title": "A big ship sinks, takes a load that floats in and brings it up",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A heavy transport ship goes 11 m deeper, four tugs tow a pontoon in over her deck, she rises, the pontoon lands on its timber and stays there; the water runs off her deck, and Stop puts everything back",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_big_ships",
+   "code": "035da42e79c1b530"
+  },
+  {
    "id": "heavy.scene",
    "title": "Big test machine is made",
    "since": "0.2.29",
@@ -8695,6 +8711,7 @@
   "model_update",
   "model_update_keeps",
   "model_update_safe",
+  "motion_big_ships",
   "motion_cable_lift",
   "motion_doublearm",
   "motion_drawn",
@@ -9339,6 +9356,7 @@
    "structure.parts_own",
    "scene.moving_water",
    "scene.vehicles",
+   "motion.big_ships",
    "scene.vehicles_own"
   ],
   "ci_layout.lines.H": [
@@ -9987,6 +10005,7 @@
     "structure.parts_own",
     "scene.moving_water",
     "scene.vehicles",
+    "motion.big_ships",
     "scene.vehicles_own"
    ],
    "heavy": [
@@ -10191,7 +10210,10 @@
     "tour.trailers_dock",
     "tour.transporter_long",
     "tour.trailers_fetch",
+    "tour.ship_float_on",
     "tour.vessel_work",
+    "tour.ship_roll_on",
+    "tour.ship_legs",
     "tour.float_let_go",
     "tour.float_bumps",
     "tour.moving_cable",
@@ -10818,6 +10840,7 @@
    "structure.parts_own",
    "scene.moving_water",
    "scene.vehicles",
+   "motion.big_ships",
    "scene.vehicles_own"
   ]
  }

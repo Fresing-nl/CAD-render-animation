@@ -545,6 +545,7 @@
 "learn.window",
 "looks.light_look",
 "machines.ball_ends",
+"machines.big_ships",
 "machines.cylinder",
 "machines.digging_chain",
 "machines.loops",
@@ -923,6 +924,7 @@
 "looks.rule_sets",
 "looks.rules",
 "machines.ball_ends",
+"machines.big_ships",
 "machines.chains",
 "machines.cylinder",
 "machines.digging_chain",
@@ -4960,6 +4962,36 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Transporters"
+},
+{
+"id": "machines.big_ships",
+"title": "Big ships: sink and take a load that floats in, let trucks drive aboard, stand up on their legs",
+"family": "machines",
+"panel": "FRESING_PT_big_ships",
+"fold": "",
+"button": "fresing.big_ship_add",
+"text": "",
+"prop": "",
+"guide": "big-ships",
+"tour": [
+"ship_float_on",
+"ship_roll_on",
+"ship_legs"
+],
+"pccheck": [
+"motion.big_ships"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+10800,
+"key the ship, the load, four tugs and their lines by hand, and make the water that runs off the deck"
+],
+"headline": false,
+"short": "Big ships"
 },
 {
 "id": "offshore.cables",

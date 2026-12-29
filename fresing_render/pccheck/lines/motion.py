@@ -1816,6 +1816,55 @@ def motion_transporters(ctx):
     return f"the section went {got['went']:.1f} m, level to {got['lean']:.2f}°, wheels roll to {got['slide']:.2f}°"
 
 
+@line("motion.big_ships", "A big ship sinks, takes a load that floats in and brings it up", "next",
+      what="A heavy transport ship goes 11 m deeper, four tugs tow a pontoon in over her deck, she rises, the pontoon lands on its timber and stays "
+           "there; the water runs off her deck, and Stop puts everything back", order=7195)
+def motion_big_ships(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import animation, cameras, render, ship_example, ship_moves, workspaces
+    bpy.ops.wm.read_homefile(use_empty=True)
+    workspaces.use_all(bpy.context.scene)
+    scene = bpy.context.scene
+    s = scene.fresing
+    t0 = time.time()
+    it, load = ship_example.float_on(bpy.context)
+    ctx.metric("put the ship down and add her steps", time.time() - t0, "s")
+    bpy.context.view_layer.update()
+    root, start = it.top, load.matrix_world.copy()
+    t0 = time.time()
+    info = ship_example.built(bpy.context)
+    ctx.metric("build the film", time.time() - t0, "s")
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    lim, got, times, low = ship_moves.limits(root), ship_moves.STATS[it.name], [], 0.0
+    for f in range(1, scene.frame_end + 1, 25):
+        t0 = time.perf_counter()
+        scene.frame_set(f)
+        times.append(time.perf_counter() - t0)
+        low = min(low, root.matrix_world.translation.z)
+    times.sort()
+    ctx.metric("frame change with ship, tugs and load", 1000.0 * times[len(times) // 2], "ms")
+    _check(-low > lim.deck + 5.0, f"she went {-low:.1f} m deeper, her deck lies {lim.deck:.1f} m over the water")
+    scene.frame_set(scene.frame_end)
+    bpy.context.view_layer.update()
+    rose = load.matrix_world.translation.z - start.translation.z
+    _check(bool(got["rides"][-1]) and abs(rose) < .02, f"the pontoon stands {rose * 100:.0f} cm off its place on the deck")
+    s.background, s.sea_state = "SEA", "CALM"
+    scene.frame_set(int(got["rides_from"]) + 60)
+    scene.camera = cameras.add_camera(scene, "ISO", 35.0, "Ship view", points=np.array([(-100, -40, -5), (60, 40, 30)], float))
+    _small_output(s)
+    s.use_gpu = False
+    path = os.path.join(ctx.work, "big_ship.png")
+    render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "big_ships", "A heavy transport ship comes up with a pontoon on her deck, the water runs off (processor, draft)")
+    animation.clear_keys(scene)
+    bpy.context.view_layer.update()
+    back = (load.matrix_world.translation - start.translation).length
+    _check(back < 1e-4 and abs(root.matrix_world.translation.z) < 1e-4, f"Stop leaves the pontoon {back * 1000:.2f} mm off")
+    return f"she went {-low:.1f} m deeper and came up with the pontoon standing on its timber"
+
+
 @line("motion.moving_cable", "A cable on a moving part: kept tight, hung on, let go, settles", "0.2.95",
       what="A trolley carries a block with a sheave aft over the stern, its hanger tilts and the block is lowered: the "
            "lift wire's winch keeps the wire tight (it pays out what the moving sheaves need), the cable end on the "

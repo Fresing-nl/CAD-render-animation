@@ -107,7 +107,7 @@ def _hatch_rooms(v):
     return tuple(out)
 
 
-HATCHES = Deck("hatches", "Hatches", _hatches, asks=("bed", "wide"), least=10, size=lambda v: (v.bed, min(v.wide, v.across + (.4 if v.cover == "lift" else min(3.2, .5 * v.across))), _top(v)), posts=_posts,
+HATCHES = Deck("hatches", "Hatches", _hatches, version=2, asks=("bed", "wide"), least=10, size=lambda v: (v.bed, min(v.wide, v.across + (.4 if v.cover == "lift" else min(3.2, .5 * v.across))), _top(v)), posts=_posts,
                rooms=_hatch_rooms,
                floor=lambda v: (_holds(v)[0][0], _holds(v)[-1][1], v.across / 2, _top(v)), mass=lambda v: .25 * v.bed * v.across * .8, fields=(
                    Number("holds", "Hatches", 1, 12, 1, "", True, G), Number("across", "Breadth", 3, 56, .1, "m", True, G), Number("high", "Height of the frames", .6, 5, .1, "m", True, G), Number("gap", "Between two", 1, 14, .1, "m", True, G),

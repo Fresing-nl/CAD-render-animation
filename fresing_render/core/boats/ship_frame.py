@@ -357,6 +357,18 @@ def new_names(names, taken: set) -> dict:
     return out
 
 
+TEXTS = ("DRAUGHT MARKS", "TOWER NUMBER")                               # painted figures on a thing that may stand mirrored
+
+
+def _readable(q):
+    """Painted figures of a mirrored thing, turned back about their own middle, so that one can read them (task 0890f)."""
+    lo, hi = q.V.min(0), q.V.max(0)
+    a = int(np.argmax((hi - lo)[:2]))
+    V, N = q.V.copy(), q.N.copy()
+    V[:, a], N[:, a] = lo[a] + hi[a] - V[:, a], -N[:, a]
+    return replace(q, V=V, N=N, T=q.T[:, ::-1])
+
+
 def placed(m: Model, p: Piece, taken: set, lamps: set) -> Model:
     """The shape where it stands, its moving parts and lamps with names of their own."""
     R, t, flip = np.diag([*p.turn, 1.0]), np.array(p.at, float), p.turn[0] * p.turn[1] < 0
@@ -364,6 +376,8 @@ def placed(m: Model, p: Piece, taken: set, lamps: set) -> Model:
     parts = []
     for q in m.parts:
         r = q.moved(R, t, node=node.get(q.node, q.node))
+        if flip and q.name in TEXTS:
+            r = _readable(r)
         a, _, b = r.lamp.rpartition(":")
         r.lamp = f"{lamp[a]}:{b}" if a else r.lamp
         parts.append(r)

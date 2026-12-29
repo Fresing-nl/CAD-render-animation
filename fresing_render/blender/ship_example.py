@@ -46,6 +46,15 @@ def pontoon(scene, at=(0.0, 0.0, 0.0), long: float = 60.0, wide: float = 24.0, h
     return top
 
 
+def film(scene, name: str):
+    """A new, empty animation: what is added next goes in there."""
+    from . import animation
+    a = scene.fresing.animations.add()
+    a.name = animation.unique_name(scene, name)
+    scene.fresing.animations_index = len(scene.fresing.animations) - 1
+    return a
+
+
 def float_on(context, design: str = "heavy_transport", at=(0.0, 0.0, 0.0), aboard: bool = True, tugs: int = 4, sea: bool = False):
     """A heavy transport ship and a pontoon, the float-on ready to build. -> (her item, the load)"""
     scene = context.scene

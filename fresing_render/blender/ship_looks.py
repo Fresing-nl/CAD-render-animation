@@ -60,6 +60,8 @@ def sea_wet(b, col, rough):
     left = b.step(b.m("SUBTRACT", much, b.m("MULTIPLY", b.m("SUBTRACT", runs, .30), 1.1)), .25, .55)
     share = b.m("MULTIPLY", on, b.m("MULTIPLY", below, left))
     foam = b.m("MULTIPLY", on, b.m("SUBTRACT", 1.0, b.step(b.m("ABSOLUTE", b.m("SUBTRACT", b.m("SUBTRACT", z, sea), b.m("MULTIPLY", b.m("SUBTRACT", runs, .4), .5))), .03, .16)))
+    upright = b.m("SUBTRACT", 1.0, b.step(b.m("ABSOLUTE", b.split(g.outputs["True Normal"])[2]), .35, .75))      # (a flat deck lies near the water all over at once)
+    foam = b.m("MULTIPLY", foam, upright)
     col = _mix(b, b.m("MULTIPLY", share, .62), col, b.v("SCALE", col, scale=.42))
     col = _mix(b, b.m("MULTIPLY", foam, .55), col, (.72, .77, .77))
     return col, b.m("ADD", b.m("MULTIPLY", rough, b.m("SUBTRACT", 1.0, share)), b.m("MULTIPLY", share, .13))

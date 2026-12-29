@@ -171,3 +171,18 @@ def test_the_way_in_is_free_of_house_and_towers():
             d = np.hypot(*(P[:, None] - P[None]).T) + 99 * np.eye(n)
             assert d.min() > 10
     assert M.SAID and not math.isnan(way.sum())
+
+
+def test_the_figures_on_both_towers_can_be_read():
+    """A tower on the other side is the mirror image of its twin; its draught figures were too (seen in the clip's pictures)."""
+    sp = B.new(F._TYPES["heavy_transport"].kind, design="heavy_transport")
+    towers = [q for q in F.make(sp, "near").parts if q.name == "DRAUGHT MARKS" and q.V[:, 0].mean() < -90 and np.ptp(q.V[:, 2]) > 10]
+    assert len(towers) == 2
+    seen = []
+    for q in towers:
+        for s in (-1, 1):                                               # each face as one reads it, standing before it
+            on = q.N[:, 1] * s > .5
+            assert on.sum() > 300
+            seen.append(np.c_[-s * (q.V[on, 0] - (q.V[:, 0].min() + q.V[:, 0].max()) / 2), q.V[on, 2]])
+    for P in seen[1:]:
+        assert np.hypot(*(P[:, None] - seen[0][None]).transpose(2, 0, 1)).min(1).max() < .02
