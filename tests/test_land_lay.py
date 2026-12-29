@@ -318,6 +318,24 @@ def test_the_bend_radius_is_read_right():
     assert corner.min() < 1.0
 
 
+def test_a_bend_drawn_coarse_then_fine_is_not_called_tighter_than_it_is():
+    """Task 0976a: points every 27 cm in the guide, every 3 cm behind it, on one bend of 1.5 m. A corner at such a place is still seen."""
+    a = np.r_[np.arange(0.0, 1.0, 0.267 / 1.5), 1.0 + np.arange(0.0, 0.3, 0.026 / 1.5)]
+    for q in (a, a[::-1]):
+        p = np.stack([1.5 * np.cos(q), 1.5 * np.sin(q), 0 * q], axis=1)
+        r = L.radii(p)[1:-1]
+        assert r.min() > 1.42 and r.max() < 1.55
+    straight = np.array([[-0.8, 0, 0], [-0.534, 0, 0], [-0.267, 0, 0], [0, 0, 0]])
+    turned = np.array([[math.cos(0.4), math.sin(0.4), 0]]) * np.arange(1, 6)[:, None] * 0.026
+    corner = np.concatenate([straight, turned])
+    want = 0.5 * 0.5 * (3 * 0.026 + 0.026) / math.tan(0.2)                      # (the long straight counts as three short pieces)
+    assert abs(L.radii(corner)[3] - want) < 1e-6 and abs(L.radii(corner[::-1])[-4] - want) < 1e-6
+    # an S: the coarse part bends the other way, so all of the turn there belongs to the short piece
+    other = corner.copy()
+    other[:2, 1] += (0.05, 0.0)
+    assert abs(L.radii(other)[3] - want) < 1e-6
+
+
 @pytest.mark.parametrize("name, corners", [
     ("down", [(0, 0, 0), (20, 0, 0), (32, 0, -8), (60, 0, -8)]), ("up", [(0, 0, -8), (20, 0, -8), (30, 0, -3), (60, 0, -3)]),
     ("a wall down", [(0, 0, 0), (20, 0, 0), (20, 0, -3), (60, 0, -3)]), ("a wall up", [(0, 0, -3), (20, 0, -3), (20, 0, 0), (60, 0, 0)])])
@@ -330,6 +348,28 @@ def test_a_stiff_cable_on_a_corner(name, corners):
     assert L.radii(out).min() > 1.95
     assert (out - raw)[:, 2].min() > -0.03                  # never into the bottom
     assert np.abs(out - raw)[:30].max() < 1e-3 and np.abs(out - raw)[-30:].max() < 1e-3
+
+
+def test_cables_settle_over_a_longer_way_where_their_line_bends_itself():
+    """Task 0976a: the foot stands 15 cm over the line just where that goes over a crest as tight as the cable may."""
+    a = np.linspace(0.0, 0.35, 15)
+    up = np.stack([1.4 * np.sin(a), 0 * a, 1.4 * np.cos(a) - 1.4], axis=1)
+    flat = np.stack([-np.arange(10.0, 0.0, -0.035), np.zeros(286), np.zeros(286)], axis=1)
+    line = L.Line(np.concatenate([up[::-1] * [-1, 1, 1] - [10.0, 0, 0], flat[1:], up[1:]]))
+    s = np.full(60, line.s[-1] - 0.2)
+    pull = np.zeros((60, 3))
+    pull[20:40, 2] = 0.15
+    settle = np.where(pull[:, 2] > 0, 1.8, 0.0)
+    g = np.flatnonzero(settle)
+
+    def tightest(far):
+        x = np.linspace(1.0, 0.0, 25)
+        return L.radii(line.at(s[0] - far * (1.0 - x)) + pull[25] * L._smooth(x)[:, None]).min()
+    got = L._gently(line, s[g], pull[g], settle[g], 1.35, g)
+    assert tightest(1.8) < 1.2 < tightest(got[10]) and got[10] > 2.4 and got.max() <= 4.0 * 1.8 + 1e-9
+    assert np.abs(np.diff(got)).max() < 0.8                                    # no jump from one picture to the next
+    easy = L._gently(line, np.full(20, 5.0), pull[g], np.full(20, 3.0), 1.35, g)
+    assert (easy == 3.0).all()                                                 # nothing to do on a straight line
 
 
 def test_the_tightest_bend_is_said_with_its_place():

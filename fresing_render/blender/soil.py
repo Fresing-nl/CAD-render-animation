@@ -63,6 +63,8 @@ DEEP_FROM = 0.6                    # m: … from this depth on
 DEEP_SAYS = "Digs deep and narrow: tick Digs a narrow slot"
 HISTORY = 100
 
+AFTER: list = []                   # [fn(scene, run) -> fn(k, sim) with .key, or None]: more that happens to the ground (task 0879b)
+CHANGED: list = []                 # [fn(scene)]: a choice of the live ground was changed (task 0879b)
 _RUNS: dict = {}                   # scene.session_uid -> Run (a name can be changed)
 _STATE = {"rendering": False, "guard": 0, "wrote": 0.0, "blank": [], "undone": 0.0, "said": 0.0, "whole": False}
 _OLD = object()                    # (a tile whose prints and wetness are drawn as they were a few pictures ago)
@@ -371,7 +373,8 @@ def _snap(v) -> tuple:
 
 
 def _slides_along(scene, ob):
-    """The direction (world) of the level slide that carries a part: the way it is dragged. None: there is none."""
+    """The direction (world) a part is dragged: along the level slide that carries it, else straight ahead of the machine on tracks
+    it belongs to. None: there is neither."""
     from . import joints, logic
     p = ob
     while p is not None:
@@ -382,7 +385,16 @@ def _slides_along(scene, ob):
                 if math.hypot(d[0], d[1]) > 0.7 * np.linalg.norm(d):
                     return d / np.linalg.norm(d)
         p = p.parent
-    return None
+    from . import track_ride
+    above, p = set(), ob
+    while p is not None:
+        above.add(p)
+        p = p.parent
+    rig = next((r for r in track_ride.rigs(scene) if track_ride.is_made(r) and r.top in above), None)
+    if rig is None:
+        return None
+    d = np.array(track_ride.place_now(scene, rig), float)[:3, 0]
+    return d / np.linalg.norm(d)
 
 
 def _rim(P: np.ndarray) -> np.ndarray:
@@ -397,7 +409,7 @@ def _rim(P: np.ndarray) -> np.ndarray:
 
 def _sideways(scene, sh: Shape, places=None, ground=None) -> tuple:
     """The slot's sideways direction in the part's own axes, to its left as it goes. ``places``: a film's (it says which way
-    the part goes in the ``ground``); without them the level slide that carries it, else the part's thin side."""
+    the part goes in the ``ground``); without them the way it is dragged (``_slides_along``), else the part's thin side."""
     from . import logic
     way = None
     if places is not None:
@@ -746,6 +758,10 @@ class Run:
                 self.looks(scene, self.film.path if self.film is not None else None)
                 self.drawn = {q: None for q in self.drawn}
             self.airs(scene)
+            if self.pool is not None and self.look is not None and self.pool.alive() and self.pool.sand != (
+                    sand := soil_look.on_sand(scene, self.look.t)):                 # (a cable run came or went: task 0879b)
+                self.pool.sand = sand
+                self.pool.materials(KINDS[s.kind], self.grounds(scene, self.look.t))
             sb = self.seabed()
             if self.bed is not None and self.pool is not None and self.bed.alive() and self.pool.alive():      # (a sea made anew)
                 self.bed.on_floor(sb)
@@ -885,22 +901,26 @@ class Run:
         comes out from under its track later than that). As soon as the view stands still, and in every render, all of it is exact."""
         return (q[0] + 2 * q[1] + self.turn) % 4 == 0
 
+    @staticmethod
+    def grounds(scene, t) -> list:
+        """The terrain's own materials (none without one)."""
+        from . import maker_terrain as MT
+        ob = next((o for o in MT.tiles(scene) if o.data is not None and len(o.data.materials)), None) if t is not None else None
+        return [m for m in ob.data.materials if m is not None] if ob is not None else []
+
     def drawing(self, scene, t) -> None:
         """The objects that draw this ground (found again after an undo or a load)."""
         f = self.sim.f
         size = C.TILE * f.cell
-        mats = ()
+        mats = self.grounds(scene, t)
         if t is not None:
-            from . import maker_terrain as MT
-            ob = next((o for o in MT.tiles(scene) if o.data is not None and len(o.data.materials)), None)
-            mats = [m for m in ob.data.materials if m is not None] if ob is not None else ()
             self.look = D.Look(scene, t, f.cell)
         else:
             self.look = None
         self.bits = soil_bits.Bits(scene, KINDS[settings(scene).kind])
         self.dust = soil_air.Dust(scene, KINDS[settings(scene).kind])
         self.pool = D.Pool(scene, f.cell, f.z0 + (LIFT if t is None else 0.0), KINDS[settings(scene).kind], mats,
-                           self.seabed())
+                           self.seabed(), soil_look.on_sand(scene, t))
         self.pool.look = t is not None
         self.pool.fits()
         for i in range(len(self.pool.obs)):
@@ -1251,7 +1271,8 @@ class Run:
     def sync_path(self, scene) -> None:
         """The film for the animation as it is built now (what is the same as before stays worked out)."""
         self.check_path = False
-        sig = _motion_sig(scene, self.shapes)
+        also = [q for q in (fn(scene, self) for fn in AFTER) if q is not None]
+        sig = _motion_sig(scene, self.shapes) + (repr(hash(tuple(q.key for q in also))) if also else "")
         if self.film is not None and sig == self.path_sig:
             return
         t0 = time.perf_counter()
@@ -1261,7 +1282,7 @@ class Run:
         self.aim(scene, path)
         self.first = int(scene.frame_start)
         fps = scene.render.fps / scene.render.fps_base
-        if self.film is not None and abs(self.film.fps - fps) < 1e-9:
+        if self.film is not None and abs(self.film.fps - fps) < 1e-9 and not also and self.film.after is None:
             k = self.film.change(path)
             self.done = min(self.done, k)
             self.heard = {q: a for q, a in self.heard.items() if q < k}
@@ -1271,6 +1292,7 @@ class Run:
             self.heard = {}
             self.listen()
             self.film = C.Film(self.sim, path, fps, every=1, limit_mb=MEMORY_MB)
+            self.film.after = also[0] if len(also) == 1 else (lambda k, sim: [q(k, sim) for q in also]) if also else None
             self.done = 0
             _tell_water(scene, self.first)
         self.worked = self.worked if self.done else 0.0
@@ -1846,6 +1868,8 @@ def redraw(regions=()) -> None:
 
 def changed(scene) -> None:
     """A choice was changed (or the parts, or what is shown)."""
+    for fn in list(CHANGED):
+        fn(scene)
     run = run_of(scene, new=False)
     if run is not None:
         run.stale = True

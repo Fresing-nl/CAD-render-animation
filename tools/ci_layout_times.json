@@ -204,6 +204,7 @@
   "wrap": 55.2,
   "wslisting": 8.5,
   "xviews": 66.9,
+  "cablerun": 65.0,
   "cablelift": 80.3
  },
  "pcc_linux": {
@@ -764,12 +765,12 @@
   "tour.look_words": 5.0,
   "tour.looks": 4.6,
   "tour.make": 0.0,
-  "tour.make_1": 168.1,
-  "tour.make_2": 42.1,
+  "tour.make_1": 305.7,
+  "tour.make_2": 316.3,
   "tour.make_3": 456.3,
   "tour.make_4": 214.4,
   "tour.make_5": 266.8,
-  "tour.make_6": 158.5,
+  "tour.make_6": 343.6,
   "tour.maker_crane": 20.4,
   "tour.maker_doors": 15.2,
   "tour.maker_generate": 4.4,
@@ -986,6 +987,11 @@
   "web3d.workshop": 57.3,
   "workspace.essentials": 1.7,
   "workspace.round3": 1.9,
+  "motion.slot": 43.4,
+  "motion.cable_run": 112.9,
+  "heavy.slot": 36.5,
+  "tour.deep_slot": 27.8,
+  "tour.cable_run": 103.0,
   "motion.cable_lift": 29.6,
   "tour.cable_lift": 43.0
  },
@@ -2837,6 +2843,10 @@
     66.9,
     58.6,
     59.8
+   ],
+   "cablerun": [
+    65.0,
+    60.1
    ],
    "cablelift": [
     80.3
@@ -5390,34 +5400,23 @@
     0.0
    ],
    "tour.make_1": [
-    78.3,
-    79.5,
-    144.0
+    305.7
    ],
    "tour.make_2": [
-    53.1,
-    53.9,
-    87.4
+    316.3
    ],
    "tour.make_3": [
-    197.2,
-    209.5,
+    231.8,
     456.3
    ],
    "tour.make_4": [
-    181.8,
-    202.4,
-    130.3
+    135.7
    ],
    "tour.make_5": [
-    219.5,
-    133.0,
-    253.0
+    189.0
    ],
    "tour.make_6": [
-    65.0,
-    37.2,
-    116.2
+    343.6
    ],
    "tour.maker_crane": [
     20.4,
@@ -6404,6 +6403,26 @@
     1.9,
     0.5,
     1.5
+   ],
+   "motion.slot": [
+    24.5,
+    43.4
+   ],
+   "motion.cable_run": [
+    81.1,
+    112.9
+   ],
+   "heavy.slot": [
+    22.0,
+    36.5
+   ],
+   "tour.deep_slot": [
+    23.7,
+    27.8
+   ],
+   "tour.cable_run": [
+    52.6,
+    103.0
    ],
    "motion.cable_lift": [
     29.6

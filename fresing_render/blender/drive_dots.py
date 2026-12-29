@@ -376,11 +376,12 @@ def _again():
 class Drives(V.Source):
     def shown(self, context) -> list:
         it = current(context)
-        if it is None:
+        from . import cable_run
+        if it is None or cable_run.owns(it):                       # (the cable run draws its own line)
             return []
         scene = context.scene
         every = DR.items(scene) if _panel_open() else (it,)
-        return [ln for ln in (line_of(scene, q, q == it) for q in every) if ln is not None]
+        return [ln for ln in (line_of(scene, q, q == it) for q in every if not cable_run.owns(q)) if ln is not None]
 
     def _item(self, context, line):
         it = DR.get(context.scene, line.key.partition(":")[2])

@@ -44,6 +44,8 @@ SLOW = 0.04                             # s: a live update that takes longer wai
 REST = 0.2                              # s: … this long
 DRAWN_IN = re.compile(r"(Cable .*): up to ([\d.]+) m (?:drawn in|given back)")
 OLD_GROUND = "lies on the ground as it was at the last Build: press Build & play again"
+ENDS: list = []                         # [fn(scene, lay, pictures) -> (picture the cables run out at or None, m behind or None)]: task 0879b
+BOTTOM: list = []                       # [fn(scene, lay, depth (F,)) -> how deep the cables lie, or None]: task 0879b, a slot deeper than the guide's foot
 SOIL = "fr_soil"                        # the tag of what the live ground draws
 GROUND_WAS = "fr_places_ground"         # on a lay: x, y, height of the terrain along the way at the last Build (derived)
 GROUND_KEPT = 3.0                       # s: the ground read while something is dragged is used again this long
@@ -362,6 +364,7 @@ def _solve(scene, lay, its, mats: dict, keep_ground: bool = False, *, behind=Non
         depth = np.full(len(M), float(lay.depth))
     else:                                                   # (a foot over the ground: they lie on the ground)
         depth = np.maximum(ground(mouth[:, 0], mouth[:, 1]) - mouth[:, 2], 0.0)
+        depth = next((d for d in (fn(scene, lay, depth) for fn in BOTTOM) if d is not None), depth)
     own_g = _rigid(g)[0, :3, :3]
     line = guide_line(scene, lay, its, own_g.T @ go, own_g.T @ R[0][:, 2])
     line = np.einsum("fij,kj->fki", g[:, :3, :3], line) + g[:, None, :3, 3]
@@ -369,9 +372,17 @@ def _solve(scene, lay, its, mats: dict, keep_ground: bool = False, *, behind=Non
     guide = L.Guide(own(mouth), float(lay.width), own(entry), float(lay.radius) or None, arrange=lay.arrange.lower(), order=_order(lay, its),
                     gap=float(lay.gap), line=line)
     _STATE["solves"] += 1
+    out, run_behind = next((q for q in (fn(scene, lay, len(M)) for fn in ENDS) if q != (None, None)), (None, None))
+    if behind is None:
+        behind = float(lay.behind) if run_behind is None else run_behind
     try:
-        laid = L.lay(M, cables, guide, ground, depth, forward=f, behind=float(lay.behind) if behind is None else behind,
-                     draw_from=lay.draw_from.lower())
+        if out is not None:                                 # each cable ends where it lies at that picture: how long is it then?
+            for c in cables:
+                c.ahead = None
+            long = L.lay(M, cables, guide, ground, depth, forward=f, behind=behind, draw_from=lay.draw_from.lower(), runs_out=out)
+            for c, q in zip(cables, long.cables):
+                c.ahead = max(float(q.lies[out] - q.lies[0] - q.middle_s[0, -1]), 0.1)
+        laid = L.lay(M, cables, guide, ground, depth, forward=f, behind=behind, draw_from=lay.draw_from.lower(), runs_out=out)
     except L.LayError as exc:
         raise L.LayError(_plain(str(exc), its)) from None
     laid.notes[:] = [_plain(n, its) for n in laid.notes]
@@ -765,6 +776,22 @@ def objects(scene) -> list:
     return list(out.values())
 
 
+_SAME = ((re.compile(r"^Cable '.*' bends to R ([\d.,]+)"), -1.0, "bend tighter than they may too"),
+         (re.compile(r"^Cable '.*' lies ([\d.,]+) .*first wheel"), 1.0, "are picked up from beside it too"))
+
+
+def grouped(notes: list) -> list:
+    """Build's warnings with what three cables or more have in common said once: the worst of them, and how many more (task 0879b)."""
+    out = list(notes)
+    for find, way, words in _SAME:
+        got = [(way * float(m[1].replace(",", ".")), n) for n in out if (m := find.match(n)) is not None]
+        if len(got) > 2:
+            worst = max(got, key=lambda q: q[0])[1]
+            rest = {n for _v, n in got} - {worst}
+            out = [n if n != worst else f"{n.rstrip('.')}. {len(got) - 1} more cables {words}: their rows say how much" for n in out if n not in rest]
+    return out
+
+
 def bake(scene, first: int, frames: int, mats: dict) -> list:
     """Build: every frame of every lay. ``mats``: the places the cables' pass read already."""
     from . import cable_lift
@@ -798,7 +825,7 @@ def bake(scene, first: int, frames: int, mats: dict) -> list:
                     it.moving = moving
         _STATE["last"].pop((scene.name, lay.name), None)
         notes += _work(scene, lay, its, got, first)
-    return notes
+    return grouped(notes)
 
 
 def after_clear(scene) -> None:
