@@ -9,6 +9,8 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0981 · task/0981-group-counts-once · da1f1d0530af139ac1132709dbc42e80b41e8bda · run 52586180516 · queued 29 Dec 20:42
+task 0984a · task/0984a-milling-program · afc39565312a845b4b0bc79100a371ff16c6661a · run 52587462982 · queued 29 Dec 20:42
 
 ## On the train
 
