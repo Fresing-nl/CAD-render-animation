@@ -309,6 +309,17 @@ starts, and the step "tooltip check, guide" of `.github/workflows/tests.yml` ins
 **Independent tester (yes):** ten lifts worked out by hand from the sheet alone; tries to get a green row that should not be: chart of another wave height, ship turned, list and trim, winch numbers missing, a crane moved to another ship, a project opened again.
 **Done when:** the study's Rough example comes back within 2 % in the app and on the sheet · land lifts unchanged · the time for one full check on the test crane is in the report · one green `[full run]`, `changes/0858e.md`, report, queued.
 
+### Design (0858e)
+
+- **`core/lifting_ship_path.py`** (new, NumPy only): `Pose` (frame, rope's top, foot, rope, hoisting, chart) and `Screen`: the numbers of `lifting_ship.work_out` for **all** poses of the path at once, over all 600 s. The ship's motion is linear in the place of the boom's tip, so one pass over the sea serves every pose. It only **picks** the worst pose of each row; what is shown always comes from `lifting_ship.work_out` + `rows` at that pose. Proof: every number of every pose against `work_out`, and the picked pose against a plain search over all poses.
+- `row_of`: a `lifting.Result` as the plan's `lifting_path.Row`; `floor`: a row that may not be green, with its sentence.
+- **`blender/lifting_ship_rows.py`** (new): which ship, her 600 s (`winch_sea._ride`, cached), the poses (`winch_sea._film_places`), the chart as crane use picks it but for the sea's waves, what the load stands on at both ends of the lift (`lifting_landing`). `live` (the pose shown, once it stands still), `Job` (the path, in slices), the new crane fields `sea_allowed`, `sea_daf`, `sea_stiffness`.
+- **`lifting_path.py`:** the six rows go behind Clearance, on land nothing is asked. `SEES` 3 for a check at sea; the key takes the winch's numbers, the limits and the wave height in.
+- **`lifting_sea.Clearance`:** the rope the winch pays out is added to the hoist's value at each second; `WINCH` goes.
+- **Check along the path** runs as a timer job (progress, Cancel, Esc) on a ship; a script or a test calls `check` and gets everything at once.
+- **Sheet:** a "Ship and winch" table (sea, waves, heading, 600 s, winch, numbers typed), the six rows, a list "What these rows leave out"; `lifting_drawing.Step.sectors` + layer `SECTORS`.
+- **Never green when:** the chart's wave height is below the sea's (crane use too), a number is missing, the winch holds against something else than what the load stands on, the crane floats by itself, or a sailing ship's film is shorter than 600 s.
+
 ---
 
 # 0858f – Two cranes of a ship; ship and quay (brief 28 Dec, lead)
