@@ -8,7 +8,16 @@
 1. **The lead starts a task only after the owner's yes to that task's number** in the lead chat. "Yes to 0899a and 0893d" starts two.
 2. **Everything on `main` is done by the lead, not by the run:** the row "running" before it starts, the queue afterwards. A run that nobody watches pushes only to its task's own branch. Never to `main`, never `--queue`, never another task's branch.
 3. **The run's task is what stands on `main`:** the row in `TASKS.md`, its brief, its lines in `tasks/answers/`. The message that starts it names only the number. A row that does not say "started by the lead" is not started: the run ends with one line.
-4. **Set-up:** repository attached with push, full history (`git fetch --unshallow origin`), `bash tools/web_setup.sh`, then `CLAUDE.md` as every worker. An open branch in the row: go on from it (merge `main` first); none: a new one, `claude/NNNN-short-name`.
+4. **Set-up:** the repository is there (shallow): full history first (`git fetch --unshallow origin`), then `bash tools/web_setup.sh`, then `CLAUDE.md` as every worker. **Its branch is always a new one of its own:** `claude/NNNN-run`, made from the branch the row names (then merge `main`), or from `main` when it names none. The older branch stays as it is.
 5. **It ends with one line, in its report and as the last line of its last commit's message:** `READY FOR THE LEAD: NNNN` · `WAITING FOR YOU: NNNN – <what he has to look at>` · `STOPPED: NNNN – <why>`. The lead looks for these lines at every status check.
 6. **Not for:** Windows-only code, the installer, the update, the project format, merge and release tools, anything private, a task whose brief asks the owner something first.
 7. Something refused or blocked is reported with its exact words, never gone round.
+
+## Tests
+
+| # | What | Result |
+| --- | --- | --- |
+| 1 | 29 Dec, 20:22: a tiny task that writes one file | **Worked, no click.** Started within a minute, repository there, own branch pushed 63 seconds after the start; Opus 5.6, 2 cores, Blender's download site can be reached; no `~/venv` and no Blender yet |
+| 2 | 29 Dec: 0899a finished by itself (merge, one mend, full run, report) | running |
+
+**Not known yet:** the effort a run gets (it cannot be set from the lead chat), and whether 2 cores are enough for a task with many renders. A task made by the owner at claude.ai/code/routines has a choice of model, effort and environment ("CAD-render-animation", 4 cores): the next step when test 2 shows a need for it.
