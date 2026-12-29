@@ -27,6 +27,7 @@
 
 **Who:** worker · **Model:** Opus · effort Medium · **Starts when 0935 is on `main`** (same files) · **Files:** `tools/make_test_print.py`, `test_print.step` (two copies), in `blender/print_model.py` only the example at its end, `tour_sets/print_model.py`, `pccheck/lines/scene.py`, `tools/ui_test_print_model.py`, their tests, guide, `tasks/0871/*.jpg` (away)
 **The stand-in:** a plain crawler crane: two tracks, a house that slews, a boom that goes up and bends, a hook on a thread; thin railings, a cabin and an engine inside as before, because the printing rules need them. A tilting track set: made bare in a test.
+**Along with it (lead, 29 Dec, from `tasks/0970/b/REVIEW-2nd.md`, 5 and 6):** what the window says before Make is what Make does. Each copy counts by its own size, and assemblies and joints that are left out stand under "At this size" before Make too. Files as well: `core/print_model.py`, `blender/ops_print_model.py`, `tests/test_print_left_out.py`. A test that fails before for both. **Used from 4 January.**
 
 # 0949b – The example of driving into the sea
 
