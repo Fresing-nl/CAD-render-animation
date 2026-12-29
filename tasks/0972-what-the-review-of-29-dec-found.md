@@ -63,3 +63,13 @@ Not again: what stands in `tasks/0933`, `0942`, `0950`, `0954`, `0959`, `0970`. 
 ---
 
 ## Reports
+
+### 0974 – Trains keep whole
+
+Codex (GPT-6). Assigned GPT-6.3 Astra · Medium. Medium suited the work. Branch `task/0974-trains-keep-whole`, from `4770ee625`.
+
+- On that main, 0968 already kept all 10 descendants when the 3.40 m cab refused, and Save as mine kept Zulu after Alpha arrived. A failure on the second logo still left half a change. A missing kit gave no warning. The bad glass cut, bad front triangles, wrong check digit and both text overflows repeated.
+- Build the meshes, including both logos, before swapping. Restore detail levels on refusal, check lamps and the moving bed first. A saved train names its kit. A missing kit is reported, an unnamed old logo stays off. The cab cuts to its own width. Counting recognises compact numbers and refuses overflow, including capitals that expand.
+- Blender 5.2.3 on Linux. 390 distinct tests passed across eight files, including 18 new tests. The first combined run registered the extension twice. The affected files passed separately. Precheck passed.
+- 146 designs in 29 kinds, 50 random changes each (seed “0974” plus design id). 5,821 accepted including 4,117 shape swaps, 1,479 refused by a bad lamp state or a forced connection failure. Checked objects, meshes, detail references, keyed body, load and constraint. All 161 widths from 1.80 to 3.40 m passed at all three levels. Both limits also passed with slim lamps on electric and diesel at all three levels.
+- One full run requested with this push. No interactive Windows or GPU check here. The lead checks and queues.
