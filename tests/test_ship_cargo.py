@@ -99,6 +99,12 @@ def test_her_name_stands_on_both_bows_and_her_stern(design, length):
     assert (P[:, 0] < -.49 * length).any()
     v = lay.hull_put.v
     assert P[P[:, 0] > .3 * length][:, 2].min() > v.boot + .1, 'in the water'
+    name = P[(P[:, 0] > .3 * length) & (P[:, 1] > 0)][:, [0, 2]]
+    for p in m.parts:                                                      # no sign painted over it
+        if p.name == "SIGN":
+            for t in p.V[p.T]:
+                q = t[:, [0, 2]]
+                assert t[0, 1] < 0 or (q.min(0) > name.max(0)).any() or (q.max(0) < name.min(0)).any(), "a sign over her name"
 
 
 def test_every_figure_is_whole():
@@ -108,3 +114,4 @@ def test_every_figure_is_whole():
         shape, _w = H.lettering(c, 1.0)
         z = [shape ^ H._box2(-2, q, 2, q + .02) for q in np.linspace(.05, .9, 12)]
         assert min(q.area() / .02 for q in z) > .15, c                    # a full stroke at every height
+    assert min(H.bulb_sign().area(), H.thruster_sign().area()) > .1            # (points the wrong way round are nothing at all)

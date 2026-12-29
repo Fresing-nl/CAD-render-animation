@@ -69,7 +69,9 @@ def thruster_sign(r=.65):
 
 def bulb_sign(k=1.0):
     """The stem with a bulb in front of it, as it is painted over one."""
-    return m3.CrossSection([[(x * k, z * k) for x, z in ((-.62, .5), (.20, .5), (.20, .34), (-.28, -.18), (.42, -.18), (.60, -.30), (.60, -.42), (.42, -.52), (-.62, -.52), (-.62, -.36), (.0, .34), (-.62, .34))]])
+    way = [(-.55, .45), (.18, .45), (-.12, -.04), (.22, -.02), (.44, -.09), (.55, -.22), (.44, -.36), (.22, -.45), (-.55, -.45)]
+    dots = [m3.CrossSection.circle(.055 * k, 10).translate((x * k, z * k)) for x, z in way]
+    return m3.CrossSection.batch_boolean([m3.CrossSection.batch_hull([a, b]) for a, b in zip(dots, dots[1:])], m3.OpType.Add)
 
 
 def metres(tree, line, z0, z1, side, h, draught, big=1.0):

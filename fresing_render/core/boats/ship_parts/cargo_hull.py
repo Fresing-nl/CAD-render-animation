@@ -232,7 +232,8 @@ def _signs(f, v, whole, k, main, fore) -> list:
         whole_on = lambda g, w, q: not fore or z + w + .5 * h * g < main.z - .2 or q * L + g * w1 / 2 < fore.length - .7      # noqa: E731, B023  (not over the edge where the raised bow ends)
         dry = lambda g, w, q: z - .5 * h * g + w > v.boot + .25          # noqa: E731, B023  (clear of the red and the water)
         ways.sort(key=lambda t: (not dry(*t), not whole_on(*t)))
-        out += H._name(v.name, [(h * g, F.on_side(tree, f.bow - q * L, z - g * h * .5 + w, s)) for g, w, q in ways], H.word)
+        name = H._name(v.name, [(h * g, F.on_side(tree, f.bow - q * L, z - g * h * .5 + w, s)) for g, w, q in ways], H.word)
+        out += name
         x_f = lambda z: float(f.front(z + T)) - (.026 * L + .30 * max(0.0, z))                                              # noqa: E731
         out += H.metres(tree, x_f, -T + 1, max(1.2, v.boot + 1.0), s, .26 * k, T)
         for x in (-.02 * L, -.455 * L):
@@ -241,13 +242,28 @@ def _signs(f, v, whole, k, main, fore) -> list:
         out += H.decal(F.on_side(tree, .5, lz, s), ring + H._box2(-.62, -.03, .62, .03), name="LOAD LINE")
         out += H.decal(F.on_side(tree, 2.2, lz, s), m3.CrossSection.batch_boolean([H._box2(-.03, -.55, .03, .45), *[H._box2(0, z - .03, .32, z + .03) for z in (-.3, -.1, .1)], H._box2(-.32, .3, 0, .36)], m3.OpType.Add), name="LOAD LINE")
         zs = max(v.boot + 1.6 * k, .35 * main.z)
-        if main.z < 6:                                                 # a small one: the marks stand under her name
-            zs = max(min(zs, z - .42 * k - .35), v.boot + .45 * k)
-        for q in (.080, .098)[:int(v.tunnels)]:
-            out += H.decal(F.on_side(tree, float(f.front(T)) - q * L, zs, s), H.thruster_sign(.42 * k), name="SIGN")
-        if v.bow == "bulb":
-            sign = H.bulb_sign(.8 * k)
-            out += H.decal(F.on_side(tree, float(f.front(T)) - .045 * L, zs, s), sign.mirror((1, 0)) if s > 0 else sign, name="SIGN")
+        P = np.concatenate([q.V for q in name]) if name else np.zeros((1, 3)) - 9e9
+        lo, hi = P.min(0), P.max(0)
+
+        boxes = [(lo[0], hi[0], lo[2], hi[2])]
+
+        def clear(x, wide, tall):
+            """A sign's place near ``x``, clear of her name and of the red: where it belongs, else under her name, else behind it; smaller rather than nowhere."""
+            for g in (1, .75, .55):                                     # noqa: B023
+                q, up = wide * g, tall * g
+                for x1, z1, most in ((x, zs, top), (x, lo[2] - up - .12, top), *[(lo[0] - n * (2 * q + .3) + q, z1, main.z - .1) for n in (1, 2) for z1 in (zs, v.boot + up + .1)]):
+                    if z1 - up > v.boot + .05 and z1 + up < most and not any(c - q - .08 < x1 < d + q + .08 and e - up - .08 < z1 < t + up + .08 for c, d, e, t in boxes):
+                        boxes.append((x1 - q, x1 + q, z1 - up, z1 + up))
+                        return x1, z1, g
+            return None
+        n, r, gap = int(v.tunnels), .42 * k, .018 * L
+        spot = clear(float(f.front(T)) - .080 * L - (n - 1) * gap / 2, r + (n - 1) * gap / 2, r) if n else None
+        for i in range(n if spot else 0):
+            out += H.decal(F.on_side(tree, spot[0] + (.5 * (n - 1) - i) * gap * spot[2], spot[1], s), H.thruster_sign(r * spot[2]), name="SIGN")
+        spot = clear(float(f.front(T)) - .045 * L, .5 * k, .42 * k) if v.bow == "bulb" else None
+        if spot:
+            sign = H.bulb_sign(.8 * k * spot[2])
+            out += H.decal(F.on_side(tree, spot[0], spot[1], s), sign.mirror((1, 0)) if s > 0 else sign, name="SIGN")
         for x in (-.30 * L, .19 * L):                                  # where a tug may push
             if f.side(x, .5 * main.z) > f.beam / 2 - .3 and main.z > 3:
                 z = max(v.boot + 1.2, .42 * main.z)

@@ -121,7 +121,7 @@ def cargo_shots(s, lay):
     br = hz + CH._bridge_at(h.v)[4]                                      # the bridge's floor
     top = max(br + 8, dz + 12)
     fa = fu.at[0] - fu.v.long / 2 if fu else ha
-    scale = ((b + 16, -(w + 24), 15.0), (b - 12, w + 4, 2.2), 30, "quay") if dz < 3 else ((b + 26, w + 34, QUAY + 1.7), (b - 30, w - 6, .42 * top), 28, "quay")         # (a low one is seen from the water, before the quay)
+    scale = ((b + 16, -(w + 24), 15.0), (b - 12, w + 4, 2.2), 30, "quay") if dz < 3 else ((b + 26, w + 34, QUAY + (1.7 if dz > 7 else 9.5)), (b - 30, w - 6, .42 * top), 28, "quay")         # (a low one is seen from the water, before the quay)
     return {
         "bow": ((b + .50 * L, .56 * L, QUAY + 2.0), (.14 * L, 0, .28 * top), 46, "day"), "bow_low": ((b + .30 * L, -.22 * L, 7), (.22 * L, 0, .32 * top), 36, "day"), "side": ((0, 2.2 * L, 12), (0, 0, .34 * top), 74, "day"),
         "stern": ((a - .36 * L, .46 * L, QUAY + 5), (-.14 * L, 0, .26 * top), 40, "day"), "above": ((b + .22 * L, -.62 * L, .62 * L), (-.01 * L, 0, .1 * top), 40, "day"),
