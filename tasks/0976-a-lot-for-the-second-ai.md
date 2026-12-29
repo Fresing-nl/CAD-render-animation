@@ -105,7 +105,7 @@ Look through every ship and boat on `main` for both. A hull has no hole at any l
 
 ### 0978b – Cable, ground and tracks · task/0978b-notice-cable
 
-On `4a4e78989`, 22 new tests in `tests/test_notice_cable.py` took 0.93 s in pytest (1.14 s wall, Linux, four CPUs). No app changes. All 756 area tests passed together. One [full run] requested.
+On `4a4e78989`, 22 new tests in `tests/test_notice_cable.py` took 0.93 s in pytest (1.14 s wall, Linux, four CPUs). No app changes. All 756 area tests passed together. One [full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52579289373) passed on `6f3cd08db` (18.3 min).
 
 | Core file | Breaks | Seen before | Seen after |
 | --- | ---: | ---: | ---: |
