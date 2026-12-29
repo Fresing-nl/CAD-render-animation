@@ -84,9 +84,10 @@ def _steel(scene, got) -> str:
 
 def _pipes(scene, got) -> str:
     from .. import parts
+    from ..parts_example import pipe_ok
     s = parts.settings(got["pipe"][0])
-    _check(s["dn"] == 100 and s["run"] != "straight", "the pipe has no bend or is not DN 100")
-    return "a DN 100 pipe with a bend and flanges, a gate valve"
+    _check(pipe_ok(s), f"expected DN 100 with a bend, 2000 x 1000 mm, got DN {s['dn']} {s['run']}, {s['a']} x {s['b']} mm")
+    return "a DN 100 pipe with a bend, 2000 x 1000 mm, and flanges, a gate valve"
 
 
 def _drives(scene, got) -> str:

@@ -142,6 +142,11 @@ def draw(a: dict, i: int, state: str, fits=None, only=None):
     return None
 
 
+def state_of(a: dict) -> str:
+    """Their lamps, by how they stand."""
+    return PARKED if a["way"] in ("BAYS", "QUAY") else WAITING if a["way"] == "QUEUE" or a["gap"] <= 4 else DRIVING
+
+
 def nothing(a: dict) -> str:
     """Why no vehicle can be drawn with these wishes ("" = it can)."""
     try:
@@ -206,7 +211,7 @@ def road(a: dict, lanes: list) -> tuple:
         s = line.length - spec.draw(a["seed"], name, "first") * min(a["gap"], line.length / 2)
         for n in range(MOST - len(out)):
             i = 10000 * k + n                                          # each lane counts for itself: a longer one leaves the others alone
-            sp = draw(a, i, WAITING if a["gap"] <= 4 else DRIVING, None, None if outer else light)
+            sp = draw(a, i, state_of(a), None, None if outer else light)
             size = spec.design_of(sp).size(sp)
             if s - size.length < 0:
                 break

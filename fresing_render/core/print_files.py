@@ -4,7 +4,8 @@
   ``m:colorgroup``: Bambu Studio reads a piece's colour from the object's ``pid`` / ``pindex`` and gives every
   different colour a filament of its own (its source, ``bbs_3mf.cpp``), PrusaSlicer and trimesh read the same file.
 * **STL** – one binary file per piece, in mm, lying as it is printed.
-* ``check`` – every triangle's edge is met by exactly one other the opposite way (= closed, faces outwards), the size
+* ``tidy`` – corners that a file's rounding makes one are one before it is written, and no triangle is left flat (task 0953).
+* ``check`` – no triangle has two corners in one place, every triangle's edge is met by exactly one other the opposite way (= closed, faces outwards), the size
   and the volume are the piece's own, and it lies inside the build space. Nothing is believed that was only written.
 * ``picture`` – a plain shaded picture in NumPy (no graphics card), for the sheet (``core/pdf``).
 """
@@ -20,6 +21,8 @@ import zipfile
 from xml.sax.saxutils import escape, quoteattr
 
 import numpy as np
+
+from .words import plural
 
 CORE = "http://schemas.microsoft.com/3dmanufacturing/core/2015/02"
 MATERIAL = "http://schemas.microsoft.com/3dmanufacturing/material/2015/02"
@@ -47,11 +50,76 @@ def sound(V, T) -> bool:
     W = (V - V.min(0)).astype(np.float32)
     _u, at = np.unique(W, axis=0, return_inverse=True)
     q = at.ravel()[np.asarray(T)]
-    if ((q[:, 0] == q[:, 1]) | (q[:, 1] == q[:, 2]) | (q[:, 2] == q[:, 0])).any():
+    if two_corners(q).any():
         return False
     e = np.concatenate([q[:, [0, 1]], q[:, [1, 2]], q[:, [2, 0]]]).astype(np.int64)
     k = e[:, 0] * (int(q.max()) + 1) + e[:, 1]
     return len(np.unique(k)) == len(k)
+
+
+FLAT = 1e-9                        # mm²: twice the area of a triangle whose corners lie on one line (0.1 µm steps give 1e-8)
+
+
+def two_corners(q) -> np.ndarray:
+    """Which triangles name one corner twice."""
+    return (q[:, 0] == q[:, 1]) | (q[:, 1] == q[:, 2]) | (q[:, 2] == q[:, 0])
+
+
+def _areas(V, q) -> np.ndarray:
+    return np.linalg.norm(np.cross(V[q[:, 1]] - V[q[:, 0]], V[q[:, 2]] - V[q[:, 0]]), axis=1)
+
+
+def _no_folds(q) -> np.ndarray:
+    """Without the pairs that lie on each other back to back: what is left of a sliver whose corners came together."""
+    if not len(q):
+        return q
+    s = np.sort(q, axis=1)
+    odd = ((q[:, 0] < q[:, 1]).astype(int) + (q[:, 1] < q[:, 2]) + (q[:, 2] < q[:, 0])) == 2       # which way round
+    _u, at, n = np.unique(s, axis=0, return_inverse=True, return_counts=True)
+    at = at.ravel()
+    if n.max() < 2:
+        return q
+    keep = np.ones(len(q), bool)
+    for g in np.nonzero(n > 1)[0]:
+        rows = np.nonzero(at == g)[0]
+        a, b = rows[odd[rows]], rows[~odd[rows]]
+        m = min(len(a), len(b))
+        keep[a[:m]] = keep[b[:m]] = False
+    return q[keep]
+
+
+def tidy(V, T) -> tuple:
+    """(V, T) as a file holds them: ``V`` is already rounded as that file rounds. Corners in one place become one, a triangle
+    with two equal corners goes (its neighbours then share the edge: closed stays closed), and one whose three corners lie on
+    a line gives its long edge up: the triangle beyond is cut in two there instead. The surface stays where it was."""
+    V, T = np.asarray(V), np.asarray(T, np.int64)
+    W, at = np.unique(V, axis=0, return_inverse=True)
+    W = W.astype(float)
+    q = at.ravel()[T]
+    q = _no_folds(q[~two_corners(q)])
+    for _ in range(20):
+        flat = np.nonzero(_areas(W, q) <= FLAT)[0] if len(q) else ()
+        if not len(flat):
+            break
+        edge = {}
+        for t, (a, b, c) in enumerate(q.tolist()):
+            edge[a, b], edge[b, c], edge[c, a] = (t, c), (t, a), (t, b)
+        used: set = set()
+        for t in flat.tolist():
+            tri = q[t].tolist()
+            long = max(range(3), key=lambda i: np.linalg.norm(W[tri[i]] - W[tri[(i + 1) % 3]]))
+            a, b, mid = tri[long], tri[(long + 1) % 3], tri[(long + 2) % 3]
+            n, far = edge.get((b, a), (None, None))
+            if n is None or t in used or n in used or far == mid or (mid, far) in edge or (far, mid) in edge:
+                continue
+            q[t], q[n] = (a, far, mid), (far, b, mid)
+            used |= {t, n}
+            edge[mid, far] = edge[far, mid] = (t, a)             # (this round only: the edge is taken)
+        if not used:
+            break
+        q = _no_folds(q[~two_corners(q)])
+    some, at = np.unique(q, return_inverse=True)
+    return W[some], at.reshape(-1, 3)
 
 
 def plain_name(s: str) -> str:
@@ -83,8 +151,9 @@ def write_3mf(path: str, pieces: list, title: str = "", dz: float = 0.0) -> None
         mid = np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]])
         w(f'  <object id="{i}" type="model" name={quoteattr(name)} pid="1" pindex="{colours.index(hex_colour(c))}">\n'
           "   <mesh>\n    <vertices>\n")
+        V, T = tidy(np.round(V - mid, DIGITS) + 0.0, T)         # (+ 0.0: no "-0.0000")
         w("".join('     <vertex x="%.*f" y="%.*f" z="%.*f"/>\n' % (DIGITS, x, DIGITS, y, DIGITS, z)
-                  for x, y, z in (V - mid).tolist()))
+                  for x, y, z in V.tolist()))
         w("    </vertices>\n    <triangles>\n")
         w("".join('     <triangle v1="%d" v2="%d" v3="%d"/>\n' % tuple(t) for t in np.asarray(T).tolist()))
         w("    </triangles>\n   </mesh>\n  </object>\n")
@@ -127,7 +196,7 @@ def read_3mf(path: str) -> list:
 
 
 def write_stl(path: str, V, T, name: str = "") -> None:
-    V, T = np.asarray(V, np.float32), np.asarray(T)
+    V, T = tidy(np.asarray(V, np.float32), T)
     P = V[T]
     n = np.cross((P[:, 1] - P[:, 0]).astype(float), (P[:, 2] - P[:, 0]).astype(float))
     n /= np.maximum(np.linalg.norm(n, axis=1), 1e-30)[:, None]
@@ -174,6 +243,10 @@ def check(V, T, size, vol: float, space=None, slack: float = 0.02) -> str:
     """'' when a piece that was read back is right, else what is wrong with it."""
     if not len(T):
         return "it is empty"
+    _u, at = np.unique(np.asarray(V), axis=0, return_inverse=True)
+    n = int(two_corners(at.ravel()[np.asarray(T)]).sum())
+    if n:
+        return f"{plural(n, 'triangle')} with two corners in one place"
     n = open_edges(T)
     if n:
         return f"{n} open edges"

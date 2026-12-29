@@ -52,6 +52,8 @@ class Part(Module):
     far: str = "house"                  # the paint of its box from far away
     high: Callable = lambda v: 0.0      # its middle of weight above its foot; 0 = half its height
     holes: Callable = lambda v: ()      # what it needs cut out of the hull, boxes as ``rooms``
+    fine: float = 1.0                   # the same at Close-up
+    normal: float = 1.0                 # how many times its kind's limit it may have at Normal, when it is large or full of things; the whole ship's limit stays
 
 
 @dataclass(frozen=True)
@@ -60,6 +62,8 @@ class Hull(Part):
     form: Callable = None
     family: str = "one"                 # one, two, tube, pontoons
     extent: Optional[Callable] = None   # extent(v) -> (from, to, half her breadth, height, depth) with what is fixed to her, when that stands out; ``rooms`` = what stands on her deck
+    fairleads: Callable = lambda v: ()  # fairleads(v) -> (mooring.Lead, …), port side: where a rope may leave her (``mooring.lines``)
+    clearway: Callable = lambda v: ()   # clearway(v) -> parts (never drawn): the space no rope may hang in, the way over a ramp
     asks: tuple = ("length", "beam", "depth", "draught", "name", "port", "holes", "rails", "busy", "house_from", "house_to")
     role = "hull"
 
@@ -305,13 +309,100 @@ def slim(parts, most: int) -> list:
     return parts
 
 
+def _seams(parts):
+    """Match the two subdivisions of a straight paint line cut by separate solids."""
+    mesh = kit.join(parts)
+    _, first, ids = np.unique(mesh.V.round(7), axis=0, return_index=True, return_inverse=True)
+    V = mesh.V[first]
+    T = ids.reshape(-1)[mesh.T]
+    edges = T[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2)
+    a, b = np.sort(edges, axis=1).T
+    _, first, count = np.unique(a * len(V) + b, return_index=True, return_counts=True)
+    free = first[count == 1]
+    ends = np.unique(edges[free])
+    # A long edge may face several shorter ones. Split only the boundary triangles.
+    cuts = {}
+    for i in free:
+        x, y = edges[i]
+        d = V[y] - V[x]
+        u = (V[ends] - V[x]) @ d / (d @ d)
+        hit = (u > 1e-8) & (u < 1 - 1e-8) & (np.linalg.norm(V[ends] - V[x] - u[:, None] * d, axis=1) < 1e-7)
+        if hit.any():
+            cuts.setdefault(i // 3, []).append((i % 3, V[ends[hit][u[hit].argsort()]]))
+    offset, result = 0, []
+    matched = V[ids.reshape(-1)]
+    start = 0
+    for p in parts:
+        p = replace(p, V=matched[start:start + len(p.V)])
+        start += len(p.V)
+        extra, normals, faces, gone = [], [], [], []
+        for index, lines in cuts.items():
+            k = index - offset
+            if not 0 <= k < len(p.T):
+                continue
+            gone.append(k)
+            corners = p.T[k]
+            centre = len(p.V) + len(extra)
+            extra.append(p.V[corners].mean(0))
+            normals.append(p.N[corners].mean(0))
+            ring = []
+            split = dict(lines)
+            for side, a in enumerate(corners):
+                ring.append(a)
+                for point in split.get(side, ()):
+                    ring.append(len(p.V) + len(extra))
+                    extra.append(point)
+                    normals.append(p.N[a])
+            faces.extend((centre, a, b) for a, b in zip(ring, ring[1:] + ring[:1]))
+        offset += len(p.T)
+        if extra:
+            N = np.array(normals)
+            N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
+            p = replace(p, V=np.vstack([p.V, extra]), T=np.vstack([np.delete(p.T, gone, axis=0), faces]), N=np.vstack([p.N, N]))
+        result.append(p)
+    return result
+
+
+def _plating(parts, limit):
+    """Collapse edges across all colours together, then restore the paint at each face centre."""
+    if kit.triangles(parts) <= limit:
+        return parts
+    mesh = kit.join(parts)
+    V, T = kit.weld(mesh.V, mesh.T, 1e-7)
+    V, T = kit.decimate(V, T, limit)
+    nearest = kit.BVHTree.FromPolygons(mesh.V.tolist(), mesh.T.tolist(), all_triangles=True).find_nearest
+    owner = np.repeat(np.arange(len(parts)), [len(p.T) for p in parts])
+    paint = owner[[nearest(c)[2] for c in V[T].mean(1)]]
+    return [kit.part(p.name, p.mat, V, T[paint == i], 35, p.node) for i, p in enumerate(parts) if i in paint]
+
+
+def _hull_parts(parts, most):
+    hull = [p for p in parts if p.name.startswith("HULL ")]
+    if not hull:
+        return slim(parts, most)
+    if any(p.mat in ("belly", "topside", "brow") for p in hull):
+        hull = _seams(hull)
+    details = [p for p in parts if not p.name.startswith("HULL ")]
+    room = max(int(.60 * most), most - kit.triangles(details))
+    hull = _plating(hull, room)
+    return hull + slim(details, max(1, most - kit.triangles(hull)))
+
+
+def may(p, level: str) -> int:
+    """The triangles one shape of this module may have, before its share of what the ship has to spare."""
+    k = LEVELS.index(level)
+    return int(BUDGET[p.kind][k] * getattr(p.module, {0: "fine", 1: "normal"}.get(k, ""), 1.0))
+
+
 def share(pieces: list, level: str, count=None) -> float:
     """How much more or less than its limit each shape may have: a ship of few parts has triangles to spare, one with everything on her must save.
     In steps, so that shapes stay shared. ``count(piece, more)`` -> how many triangles it has then."""
     k = LEVELS.index(level)
-    used = sum(BUDGET[p.kind][k] for p in {p.key: p for p in pieces}.values())
+    used = sum(may(p, level) for p in {p.key: p for p in pieces}.values())
     more = max(1, math.floor(2 * WHOLE[k] * .97 / max(used, 1))) / 2
-    if count is not None and sum(BUDGET[p.kind][k] for p in pieces) * more > WHOLE[k]:
+    if count is not None:
+        more = max(more, 1.0)                                          # most shapes stay under what they may have: what counts is what is drawn
+    if count is not None and sum(may(p, level) for p in pieces) * more > WHOLE[k]:
         for more in (q for q in (more, 1.0, .75, .5, .35, .25) if q <= more):
             if sum(count(p, more) for p in pieces) <= WHOLE[k]:
                 break
@@ -324,7 +415,8 @@ def model_of(p: Piece, level: str, more: float = 1.0) -> Model:
         level = "near"
     with kit.at_level(level):
         m = p.module.make(p.v.at(level, False))
-        m.parts = slim(m.parts, int(BUDGET[p.kind][LEVELS.index(level)] * more))
+        reduce_parts = _hull_parts if p.kind == "hull" else slim
+        m.parts = reduce_parts(m.parts, int(may(p, level) * more))
     return m
 
 
@@ -413,13 +505,13 @@ def joined(lay, level: str, units: bool = False) -> Model:
 def far(lay) -> Model:
     """Her from far away: the hull and a box for each thing, at most 400 triangles."""
     f = lay.form
-    parts = f.skin(f.solid((5, 13)), 40.0)
-    if kit.triangles(parts) > FAR_HULL:
-        parts = [kit.thinned(p, FAR_HULL / kit.triangles(parts), 40.0) if len(p.T) > 30 else p for p in parts]
-    for _ in range(4):
-        n = kit.triangles(parts)
-        if n > WHOLE[3] - 48:
-            parts = [kit.thinned(p, .9 * FAR_HULL / n, 80.0) if len(p.T) > 12 else p for p in parts]
+    solid = f.solid((5, 13))
+    parts = _plating(f.skin(solid, 40.0), FAR_HULL)
+    # Narrow gaps between catamaran hulls can stop the edge collapses early.
+    for fraction in (.0005, .001, .002, .004, .008):
+        if kit.triangles(parts) <= WHOLE[3] - 48:
+            break
+        parts = _plating(f.skin(solid.simplify(f.length * fraction), 40.0), FAR_HULL)
     room = max(0, (WHOLE[3] - kit.triangles(parts)) // 12)
     boxes = sorted(((b, q.module.far) for q in lay.puts for b in q.boxes if q.module.role not in ("hull", "drive")), key=lambda q: -(q[0][1] - q[0][0] + q[0][3] - q[0][2]) * (q[0][5] - q[0][4]))
     for b, mat in boxes[:room]:

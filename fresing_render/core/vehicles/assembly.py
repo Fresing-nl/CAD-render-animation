@@ -11,7 +11,7 @@ from dataclasses import asdict, dataclass, field, replace
 import numpy as np
 
 from ..lamps import Lamp
-from . import bake
+from . import bake, lettering
 from .far import LIMIT
 from .kit import Door, rbox
 from .modular import Posed, Turned, hung, inner_name, inner_on, on, placed_lamps, placed_logo, renamed, stood_lamps
@@ -58,6 +58,7 @@ def _lamps_of(data) -> list:
 
 def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: str = "", split: bool = False) -> Whole:
     shapes, rows, lamps, seen, doors, pivots, steer, logo, places, placed, every, along = {}, {"body": []}, {"body": []}, set(), {}, {"body": [0.0, 0.0, 0.0]}, (), [], [], [], [], {}
+    spots = []
     for p in pieces:
         s, own = _shape(shapes, p, budget, far_budget, folder, split)
         if own and p.turn[0] * p.turn[1] < 0 and any(q.function in ("left", "right") for q in own):
@@ -75,6 +76,8 @@ def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: st
         every += here
         logo += [[*q, s.key, list(p.at)] for q in placed_logo(m["logo"], p)]
         places += [[*_moved(q, p), s.key, list(p.at)] for q in m.get("places", ())]
+        for q in p.module.spots(p.v) if p.module.spots is not None else ():
+            spots.append(asdict(replace(q.moved(p.turn, p.at), node=p.prefix + q.node + p.tag if split and q.node != "body" else p.node if split else "body")))
         if isinstance(p, Turned):                                      # a wheel pair that steers: its parts are called after its node
             doors.update({inner_name(p, k): {**d, "pivot": list(on(p, d["pivot"])), "on": inner_on(p, k, d.get("on", ""))} for k, d in m["doors"].items()})
         else:
@@ -104,7 +107,10 @@ def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: st
     if any(p.kind == "part" for p in pieces):                          # a lamp and the nose around it are different shapes now
         far_out = {q.name: q.ahead for q in bake.clear_of(every, _nose(placed))}
         lamps = {n: [replace(q, ahead=far_out[q.name]) for q in some] for n, some in lamps.items()}
-    out = Whole(shapes, rows, lamps, meta={"size": asdict(size), "axles": [asdict(a) for a in axles], "doors": doors, "pivots": pivots, "steer": steer, "logo": logo, "places": places, **({"on": along} if along else {})})
+    on_sides = [(p, s) for p, s in placed if any(q[0] == "tile" for q in s.data["meta"].get("places", ()))]                    # (a bus: its sides are many pieces)
+    tiles = {k: [(*q[1:5], round(q[5], 4), *q[6:]) for (p, _s), q in zip(on_sides, (q for q in places if q[0] == "tile")) if p.turn[1] == k] for k in (1, -1)}
+    places = [q for q in places if q[0] != "tile"] + lettering.along_side(tiles)
+    out = Whole(shapes, rows, lamps, meta={"size": asdict(size), "axles": [asdict(a) for a in axles], "doors": doors, "pivots": pivots, "steer": steer, "logo": logo, "places": places, "spots": spots, **({"on": along} if along else {})})
     if not split:
         out.far = _far(placed, axles, lamps["body"], far_budget.get("most", LIMIT))
     return out
@@ -157,7 +163,7 @@ def _moved(place, p) -> list:
     """A place for letters (``lettering.free``) where the piece stands."""
     k = 1 if place[0] == "rear" else 0
     ends = sorted(a * p.turn[k] + p.at[k] for a in place[1:3])
-    return [place[0], *(round(float(v), 4) for v in (*ends, place[3] + p.at[2], place[4] + p.at[2], place[5] + p.at[0] if k else 0.0))]
+    return [place[0], *(round(float(v), 4) for v in (*ends, place[3] + p.at[2], place[4] + p.at[2], place[5] + p.at[0] if k else place[5]))]
 
 
 def lamps_in(shape: Shape, part: str) -> list:

@@ -112,7 +112,12 @@ Modern electric or diesel **goods locomotive**, then a **container wagon** with 
 - **Faults our own tests found:** the own logo stopped with an error; equal wagons in a train were written out one by one; pins that held nothing; number and mark half behind a bracket (now they look for a free place on every length of wagon; a test holds it).
 - **Open:** a train of equal wagons has equal containers (mixed ones: 0905c2). Letters on a container break up when seen along its folds, as on real ones. Trains are not in the vehicle window yet (drafts until 0905c, d): in the app one sees only the two new paint schemes, on trucks too.
 - **Runs:** the first full run (52390754225) was red in three tests, all from this task: two lists without the new texts, and a truck's wheel arch 4.5 mm into the turned wheel – a shared search for the front face had been changed for the long train and moved truck parts a little. Mended;
-  all 61 road vehicles compared with `main`: the same shapes to a thousandth of a millimetre. The second full run: 52398676474, green (67 min). **Model · effort:** Opus · High: right; the session became very long.
+  all 61 road vehicles compared with `main`: the same shapes to a thousandth of a millimetre. The second full run: 52398676474, green (67 min). Sent back once (29 Dec): 0893a's rows for doors and windows and the typed texts met in `ui_vehicles.py`; both stand
+  now. Third full run 52414855906, green on its third attempt: three jobs had only passed their time limit, no check failed (`tour.make_3` takes about 460 s, recorded 209.5; 0931 records it).
+- **Sent back a second time (29 Dec):** 0883m, 0894b and 0931 had landed in `vehicles.py`, `page.py`, `paint.py`. Settled: a train takes its emblem, word or logo first, every other vehicle the own logo in any paint; the two new
+  schemes have their colours' names on the truck page; the patterns' reach on a wide locomotive goes on in the new `colours_at`. Git could not see one thing: both sides had raised the material's version to the same number for different
+  nodes; it is 7 now, so a project of either side gets the joined material. Fourth full run 52476851023, green (27 min; one job hung in GitHub's own checkout and was run again).
+  **Model · effort:** Opus · High: right; the session became very long.
 
 # 0905c – Locomotives and wagons · 0905d – Passenger trains, metro, trams
 

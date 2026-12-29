@@ -532,7 +532,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "lifting_mixed",
-   "code": "bb8b626d54e09f0c"
+   "code": "c26d491da44a3f8a"
   },
   {
    "id": "lifting.gear_fold",
@@ -708,7 +708,23 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "lifting_path",
-   "code": "7449873edff27960"
+   "code": "a96fe326e804db8d"
+  },
+  {
+   "id": "lifting.standing",
+   "title": "Lifting plan: the lift starts and ends on the ground, Hang it level, Film length",
+   "since": "0.2.709",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The pump skid hung on the AT-40 with one leg 30 cm short: Hang it level finds leg lengths with which it hangs level; the proposed lift starts and ends with the skid standing and the chains slack, never in the ground between; Film length 60 s makes the film that long, 5 s gives the shortest and says so; a picture of the skid standing with slack chains",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_standing",
+   "code": "63720d31a9183729"
   },
   {
    "id": "lifting.zones",
@@ -1866,6 +1882,22 @@
    "code": "097551861349d46f"
   },
   {
+   "id": "motion.cable_lift",
+   "title": "A crane lifts three cables from a rack over a machine",
+   "since": "0.2.716",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "An invented rack with three cables, the invented machine and the AT-40 crane: the step set up as by clicks – cable, rack, hook, quadrant, then one click for each further cable –, Build; the slings stay on the hook, no cable jumps as it is let go, and Stop puts everything back",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_cable_lift",
+   "code": "e29a10d0825c318d"
+  },
+  {
    "id": "motion.vehicle_ride",
    "title": "A car over a rough deck, a truck that brakes: wheels on the ground, bodies on springs",
    "since": "0.2.664",
@@ -2273,13 +2305,13 @@
     "full"
    ],
    "requires": [],
-   "what": "The invented tracked machine at 1 : 150, only its crane shown: the window's words, then Make in a program of its own – every piece closed and read back, the crane slews, lifts and bends with room on its whole way, the hook on a thread, 3MF, STL and the picture sheet written",
+   "what": "A plain crawler crane at 1 : 150: the window's words, then Make in a program of its own – every piece closed and read back, it slews, lifts and bends with room on its whole way, the hook on a thread, 3MF, STL and the picture sheet written; a new set takes the place of the last one, and leaves it whole while a file of it is open",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "view_print_model",
-   "code": "49e0f0a615a644e5"
+   "code": "545750ea5644577b"
   },
   {
    "id": "motion.lead_motion",
@@ -5189,7 +5221,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "assets_update",
-   "code": "79f3b75a70d3d56b"
+   "code": "531b4356454418d4"
   },
   {
    "id": "app.windows",
@@ -5717,7 +5749,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "updates_check",
-   "code": "9f0f4a399f40e90b"
+   "code": "d1c3665b4be9feee"
   },
   {
    "id": "updates.window",
@@ -6670,6 +6702,22 @@
    "code": "2a1bc86e0f470d45"
   },
   {
+   "id": "scene.beach_waves",
+   "title": "Waves on a beach and the wet sand",
+   "since": "0.2.709",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A beach of sand, gravel and rock under a North Sea: the waves worked out, the ground wet where the last ones were and dry above, each ground in its own way; a brush stroke on dry land leaves the waves alone, one in the water works them out again; rendered small (processor, draft): judge dark, shining sand beside the foam, pale sand higher up, no hard line in the sand or in the water",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_beach_waves",
+   "code": "4370e8e50d7764fb"
+  },
+  {
    "id": "scene.car_parks",
    "title": "Car parks: bays on a deck of your own model, a car park, a multi-storey",
    "since": "0.2.686",
@@ -6924,6 +6972,22 @@
    "limit": 0.0,
    "fn": "scene_vehicles",
    "code": "fb9a9381cbac5f60"
+  },
+  {
+   "id": "scene.vehicles_own",
+   "title": "Own vehicles: one of every type saved as a file, read back and put down; the page's picture timed",
+   "since": "0.2.713",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A vehicle of every type is saved as Save as mine… does (in the check's own folder), read back the same, copied and renamed; one is put down from its file; the time until the page shows another colour, another grille and another body",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_vehicles_own",
+   "code": "1f3e001af3de3ad4"
   },
   {
    "id": "heavy.scene",
@@ -8388,6 +8452,7 @@
   "_per_frame",
   "_plain_looks",
   "_player_check",
+  "_print_set_changes",
   "_queue_job",
   "_rotary_why",
   "_short_animation",
@@ -8561,6 +8626,7 @@
   "lifting_setup",
   "lifting_ship_own_cranes",
   "lifting_sling_table",
+  "lifting_standing",
   "lifting_truck_cranes",
   "lifting_two_hooks",
   "lifting_user_tests",
@@ -8629,6 +8695,7 @@
   "model_update",
   "model_update_keeps",
   "model_update_safe",
+  "motion_cable_lift",
   "motion_doublearm",
   "motion_drawn",
   "motion_drive",
@@ -8728,6 +8795,7 @@
   "roads_edit_line",
   "roads_line",
   "rules_switch",
+  "scene_beach_waves",
   "scene_bg_workshop",
   "scene_blur",
   "scene_camera_names",
@@ -8761,6 +8829,7 @@
   "scene_under_water",
   "scene_vehicle_lamps",
   "scene_vehicles",
+  "scene_vehicles_own",
   "scene_vessel_motion",
   "scene_vessel_on_type",
   "scene_vessel_work",
@@ -8886,6 +8955,7 @@
    "lifting.winch_sea",
    "lifting.multi_sea",
    "lifting.path",
+   "lifting.standing",
    "lifting.zones",
    "lifting.plan",
    "lifting.user_tests",
@@ -8958,6 +9028,7 @@
    "motion.track_stones",
    "motion.vehicle_presets",
    "motion.vehicle_drive",
+   "motion.cable_lift",
    "motion.vehicle_ride",
    "motion.transporters",
    "motion.trailers",
@@ -9251,6 +9322,7 @@
    "scene.water",
    "maker.generate",
    "maker.beach",
+   "scene.beach_waves",
    "scene.car_parks",
    "app.client_pin",
    "lifting.sling_table",
@@ -9266,7 +9338,8 @@
    "structure.parts",
    "structure.parts_own",
    "scene.moving_water",
-   "scene.vehicles"
+   "scene.vehicles",
+   "scene.vehicles_own"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -9530,6 +9603,7 @@
     "lifting.winch_sea",
     "lifting.multi_sea",
     "lifting.path",
+    "lifting.standing",
     "lifting.zones",
     "lifting.plan",
     "lifting.user_tests",
@@ -9602,6 +9676,7 @@
     "motion.track_stones",
     "motion.vehicle_presets",
     "motion.vehicle_drive",
+    "motion.cable_lift",
     "motion.vehicle_ride",
     "motion.transporters",
     "motion.trailers",
@@ -9895,6 +9970,7 @@
     "scene.water",
     "maker.generate",
     "maker.beach",
+    "scene.beach_waves",
     "scene.car_parks",
     "app.client_pin",
     "lifting.sling_table",
@@ -9910,7 +9986,8 @@
     "structure.parts",
     "structure.parts_own",
     "scene.moving_water",
-    "scene.vehicles"
+    "scene.vehicles",
+    "scene.vehicles_own"
    ],
    "heavy": [
     "heavy.scene",
@@ -9998,6 +10075,7 @@
     "tour.under_water_looks",
     "tour.half_in_water",
     "tour.road_vehicles",
+    "tour.vehicle_own",
     "tour.maker_plan",
     "tour.maker_workshop",
     "tour.outdoor_terrain",
@@ -10012,6 +10090,7 @@
     "tour.water_edge",
     "tour.moving_water",
     "tour.outdoor_beach",
+    "tour.beach_waves",
     "tour.car_parks",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
@@ -10091,6 +10170,7 @@
     "tour.ground_cables",
     "tour.track_stones",
     "tour.vehicle_preset",
+    "tour.cable_lift",
     "tour.vehicle_ride_truck",
     "tour.into_the_sea",
     "tour.crane_road",
@@ -10151,6 +10231,7 @@
     "tour.winch_sea",
     "tour.multi_sea",
     "tour.lifting_path",
+    "tour.lifting_ground",
     "tour.lifting_zones",
     "tour.lifting_plan",
     "tour.crane_setup",
@@ -10353,6 +10434,7 @@
    "lifting.winch_sea",
    "lifting.multi_sea",
    "lifting.path",
+   "lifting.standing",
    "lifting.zones",
    "lifting.plan",
    "lifting.user_tests",
@@ -10425,6 +10507,7 @@
    "motion.track_stones",
    "motion.vehicle_presets",
    "motion.vehicle_drive",
+   "motion.cable_lift",
    "motion.vehicle_ride",
    "motion.transporters",
    "motion.trailers",
@@ -10718,6 +10801,7 @@
    "scene.water",
    "maker.generate",
    "maker.beach",
+   "scene.beach_waves",
    "scene.car_parks",
    "app.client_pin",
    "lifting.sling_table",
@@ -10733,7 +10817,8 @@
    "structure.parts",
    "structure.parts_own",
    "scene.moving_water",
-   "scene.vehicles"
+   "scene.vehicles",
+   "scene.vehicles_own"
   ]
  }
 }

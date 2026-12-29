@@ -21,6 +21,11 @@
    "changed": "0.2.685",
    "fp": "329d45ae07b4746d"
   },
+  "beach_waves": {
+   "added": "0.2.709",
+   "changed": "",
+   "fp": "55591c2293c82d48"
+  },
   "bg_workshop": {
    "added": "0.2.651",
    "changed": "",
@@ -30,6 +35,11 @@
    "added": "0.2.594",
    "changed": "",
    "fp": "81b82934b748def1"
+  },
+  "cablelift": {
+   "added": "0.2.716",
+   "changed": "",
+   "fp": "64fe9e093e020b3c"
   },
   "cables": {
    "added": "0.2.80",
@@ -243,8 +253,8 @@
   },
   "lifting": {
    "added": "0.2.156",
-   "changed": "0.2.689",
-   "fp": "aafabe8f04c6f0e7"
+   "changed": "0.2.709",
+   "fp": "fae1c7a7c860712d"
   },
   "lifting_make": {
    "added": "0.2.159",
@@ -443,8 +453,8 @@
   },
   "print_model": {
    "added": "0.2.666",
-   "changed": "",
-   "fp": "ba8bc10fd62297a1"
+   "changed": "0.2.723",
+   "fp": "c1a76cee509c445b"
   },
   "productvideo": {
    "added": "0.2.81",
@@ -473,8 +483,8 @@
   },
   "road_vehicles": {
    "added": "0.2.705",
-   "changed": "",
-   "fp": "8cbabb5c438ffcc3"
+   "changed": "0.2.713",
+   "fp": "a3f98d82fb996bac"
   },
   "rotary4": {
    "added": "0.2.52",
@@ -603,8 +613,8 @@
   },
   "transporters": {
    "added": "0.2.703",
-   "changed": "",
-   "fp": "973c9732b969361f"
+   "changed": "0.2.710",
+   "fp": "ed889634f215d7e6"
   },
   "under_water": {
    "added": "0.2.665",

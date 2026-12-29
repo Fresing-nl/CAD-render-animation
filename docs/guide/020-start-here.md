@@ -529,8 +529,9 @@ after the start the app asks the update address whether a newer pack is out (wit
    changes then.
 2. The box says *Fresing assets 1.1.0 is ready: it is put in place when you start Fresing Render again*. Until then the app
    keeps using the pack it has.
-3. Close Fresing Render and start it again: the new pack is in place (the box says so once). Files you put into the pack's
-   folder yourself go along. With another Fresing Render of this install still open it waits for a later start.
+3. Close Fresing Render and start it again: every file of the new pack is checked once more, then it is in place (the box
+   says so once). A pack that got damaged meanwhile is thrown away and the old one stays. Files you put into the pack's
+   folder yourself go along, also when a name is taken: yours becomes *name (own)*. With another Fresing Render of this install still open it waits for a later start.
 
 Your projects keep their looks – they hold their own copies. **Use the new Fresing looks** brings the newer looks into a
 project when you want them. A pack that needs a newer Fresing Render says so: update the app first. On a company PC whose
@@ -929,9 +930,11 @@ mark and Ctrl+Z stay as they were. The bottom line of the Fresing tab says **Bac
   a cable re-bake, an import or the animation is running (it tries again half a minute later), and when the disk has
   less than twice the project's size free (said once).
 - **Fresing > Restore a backup…** lists this project's backups (time, size, **newer than your saved project**).
-  **Restore** first keeps your work as it is now as a backup too, then the chosen backup replaces the project file and
-  opens – nothing is lost. The folder button opens the Backups folder with the file selected. A project that was never
-  saved opens as a new file in Documents\Fresing Render\Recovered projects. Its first **Save** (Ctrl+S) asks where
+  **Restore** first saves your current work as a backup marked **before Restore**. If it cannot save that copy,
+  it stops. Otherwise the chosen backup replaces the project file and opens. The folder button shows the backup
+  in its folder. For a project you never saved, look for **before Restore** in
+  **Documents\Fresing Render\Backups\Unsaved projects**. The chosen backup opens as a new file in
+  Documents\Fresing Render\Recovered projects. Its first **Save** (Ctrl+S) asks where
   to keep it, as for a new project; until then its pictures and videos go where a new project's go, never next to
   the recovered copy.
 - **A question when you open a project:** when its newest backup is newer than the saved file (Blender or the PC

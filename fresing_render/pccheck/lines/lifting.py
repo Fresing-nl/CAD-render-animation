@@ -570,6 +570,8 @@ def lifting_mixed(ctx):
         t_all = time.time() - t0
         _check(not put.blocked, "Put on the load was stopped by a red check")
         _check(put.rating.rating > 0, "Put on the load gave no rating")
+        _check(put.rating.rating >= TM.MIX_MASS * 1000.0 - 1e-6,
+               f"the set is rated for {put.rating.rating:.0f} kg, the spool weighs {TM.MIX_MASS * 1000.0:.0f} kg")
         return scene, TM._check_hung(scene, beam), t_all
 
     scene, msg, t_hook = hung(False)
@@ -1040,7 +1042,7 @@ def lifting_path(ctx):
             _check(r["use"] >= e["use"] - 1e-6,
                    f"{r['title']}: the search found {r['use']:.3f}, frame by frame {e['use']:.3f}")
     scene.frame_set(int(out["frames"][1]))
-    _check(abs(LP.load_bottom(ld) - pt[2]) < 0.02, "the skid does not end on the set-down point")
+    _check(abs(LP.load_bottom(ld, shown=True) - pt[2]) < 0.02, "the skid does not end on the set-down point")
     c1 = next(r for r in out["rows"] if r["id"] == "C1")
     _check(LP.go_to(scene, "C1") is not None and scene.frame_current == int(c1["t"]), "Go there did not go there")
     L.data_box = True
@@ -1052,6 +1054,63 @@ def lifting_path(ctx):
     worst = core.worst_status(r["status"] for r in out["rows"])
     return (f"{len(pr.steps)} steps, {len(out['rows'])} checks, {out['evaluations']} moments against "
             f"{out['every']['evaluations']} frames; worst {worst}")
+
+
+@line("lifting.standing", "Lifting plan: the lift starts and ends on the ground, Hang it level, Film length", "0.2.709",
+      what="The pump skid hung on the AT-40 with one leg 30 cm short: Hang it level finds leg lengths with which it hangs "
+           "level; the proposed lift starts and ends with the skid standing and the chains slack, never in the ground "
+           "between; Film length 60 s makes the film that long, 5 s gives the shortest and says so; a picture of the "
+           "skid standing with slack chains", order=275)
+def lifting_standing(ctx):
+    import bpy
+    import numpy as np
+    from ...blender import build, cameras, lifting, lifting_film, lifting_level, logic, render, lifting_path as LP, lifting_rig
+    scene = ctx.fresh(LOADS)
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", lifting.EXAMPLE_CRANE), (1.0, 7.6, 0.0), math.pi)
+    lifting.apply_pose(scene, c, "Set up")
+    part = next(o for o in logic.descendants(build.model_roots(scene)[0]) if o.get(build.PROP_NAME) == "PUMP SKID.ASM")
+    ld = lifting.new_load(scene, [part], "Pump skid")
+    ld.mass_mode, ld.mass_t, ld.source = "ENTERED", 6.0, "ESTIMATE"
+    lifting_rig.find_named(scene, ld)
+    ld.leg_length = 4.0
+    ld.points[0].length = 3.7
+    a = lifting.hook_to(scene, c, lifting.above_load(scene, ld, rigging=True, crane=c), ld)
+    _check(a.ok, f"Hook to here: {a.reason}")
+    lifting_rig.hang(scene, c, ld)
+    off = lifting_level.tilt_of(ld)
+    _check(off > 2.0, f"with one leg 30 cm short the skid hangs only {off:.1f} degrees off level")
+    lifting_level.level(scene, c, ld)
+    tilt = lifting_level.tilt_of(ld)
+    _check(tilt <= lifting_level.SAID, f"Hang it level left the skid {tilt:.1f} degrees off level")
+    scene.fresing.lift_film_s = 60.0
+    hook = lifting.hook_world(scene, c)
+    pr = LP.propose(scene, point=(hook[0] + 3.0, hook[1] - 4.0, 0.0))
+    _check(pr.ok, f"Propose: {pr.reason}")
+    anim = LP.path_anim(scene)
+    long = lifting_film.numbers(anim)[2]
+    _check(abs(long - 60.0) < 0.5, f"Film length 60 s gave {long:.1f} s")
+    LP.check(scene)
+    worst = 0.0
+    for f in np.linspace(scene.frame_start, scene.frame_end, 25):
+        scene.frame_set(int(f))
+        g = lifting_rig.ground_gap(scene, ld, pose=lifting_rig.rest_matrix(ld))
+        if g is not None:
+            worst = min(worst, g["gap"])
+            if int(f) in (scene.frame_start, scene.frame_end):
+                _check(abs(g["gap"]) < 0.01, f"at frame {int(f)} the skid is {g['gap'] * 1000:.0f} mm off the ground")
+    _check(worst > -0.02, f"the skid goes {-worst * 1000:.0f} mm into the ground")
+    scene.frame_set(scene.frame_start)
+    scene.camera = cameras.add_camera(scene, "FRONT", 35.0, "PC check lift from the ground", points=np.vstack(
+        [lifting_rig.load_points(ld), np.array([lifting.hook_world(scene, c)])]))
+    _small_output(scene.fresing, 640, 360)
+    scene.fresing.use_gpu = False
+    path = os.path.join(ctx.work, "lifting_standing.png")
+    render.render_still(scene, scene.fresing, "draft", filepath=path)
+    ctx.picture(path, "lifting_standing", "The pump skid stands on the ground at the first frame, its chains hang slack")
+    scene.fresing.lift_film_s = 5.0
+    words, short = lifting_film.state(scene)
+    _check(short and "shortest" in words, f"5 s is too short, but Film length says: {words}")
+    return f"{off:.1f} degrees off level, {tilt:.1f} after Hang it level; 60 s asked, {long:.1f} s; {words}"
 
 
 @line("lifting.zones", "Lifting plan: clearance, reach rings, exclusion zone, ground footprint, plan sheet", "0.2.275",

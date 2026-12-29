@@ -293,7 +293,11 @@ def test_names_lie_on_the_plating(part):
             e = np.linalg.norm(q.V[q.T] - q.V[q.T[:, (1, 2, 0)]], axis=2)
             assert e.max() < 2.2, (design, q.name, e.max())
             for v in q.V[:: max(1, len(q.V) // 40)] if tree else ():
-                assert tree.find_nearest(v)[3] < .05, (design, q.name, v)
+                off = tree.find_nearest(v)[3]
+                if off >= .05:                                         # (find_nearest is centimetres off on long thin triangles: ask straight at the plate)
+                    hits = [tree.ray_cast([v[0], v[1] + d, v[2]], [0, -d, 0])[0] for d in (-1, 1)]
+                    off = min([abs(h[1] - v[1]) for h in hits if h is not None], default=off)
+                assert off < .05, (design, q.name, v)
 
 
 def _laden(design):
