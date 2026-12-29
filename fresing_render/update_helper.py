@@ -333,13 +333,16 @@ def _child_flags() -> int:
     return CREATE_NO_WINDOW if sys.platform == "win32" else 0
 
 
-def _kill_tree(proc) -> None:
+def _kill_tree(plan: dict, proc) -> None:
     """End a program with every program it started: Blender's installer unpacks in a second program (its Python), which
     would go on and swap the files later."""
     try:
         if sys.platform == "win32":
-            subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], stdin=subprocess.DEVNULL,
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30, creationflags=_child_flags())
+            done = subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], stdin=subprocess.DEVNULL,
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30,
+                                  creationflags=_child_flags())
+            if done.returncode:
+                _log(plan, f"taskkill ended with code {done.returncode}: a part of the installer may still run")
         else:
             os.killpg(proc.pid, 9)
     except (OSError, subprocess.SubprocessError):
@@ -351,7 +354,7 @@ def _kill_tree(proc) -> None:
             pass
 
 
-def _run_limited(cmd: list[str], cwd: str, seconds: float) -> tuple[int | None, str]:
+def _run_limited(plan: dict, cmd: list[str], cwd: str, seconds: float) -> tuple[int | None, str]:
     """Run a program for at most ``seconds``: (exit code, its output); None = it was ended because it took longer. The
     output goes to a file, never a pipe: a pipe stays open as long as any program started by it lives, and then the
     limit is none."""
@@ -366,7 +369,7 @@ def _run_limited(cmd: list[str], cwd: str, seconds: float) -> tuple[int | None, 
         try:
             code = proc.wait(timeout=seconds)
         except subprocess.TimeoutExpired:
-            _kill_tree(proc)
+            _kill_tree(plan, proc)
             code = None
         text = ""
         if out is not None:
@@ -395,10 +398,11 @@ def drop_lock(plan: dict, older: float = LOCK_OLD_SECONDS) -> None:
 
 
 def not_switched_on(text: str, ext_dir: str) -> bool:
-    """Did Blender say that it could not switch on the extension in ``ext_dir``? It may still end with exit code 0
+    """Did Blender say that it could not switch on the new extension in ``ext_dir``? It may still end with exit code 0
     (another add-on's trouble does not count)."""
     folder = os.path.normcase(os.path.normpath(ext_dir)) + os.sep
-    for line in text.splitlines():
+    done = list(re.finditer(r"^\s*STATUS (Reinstalled|Installed) .*$", text, re.M))
+    for line in (text[done[-1].end():] if done else "").splitlines():       # before it: the old version's own trouble
         head, found, path = line.partition("Exception in module register():")
         if found and os.path.normcase(os.path.normpath(path.strip())).startswith(folder):
             return True
@@ -418,13 +422,15 @@ def run_install(plan: dict) -> tuple[bool, str]:
     _log(plan, "running: " + " ".join(f'"{c}"' if " " in c else c for c in cmd))
     seconds = float(plan.get("install_seconds") or INSTALL_SECONDS)
     try:
-        code, text = _run_limited(cmd, os.path.dirname(os.path.abspath(plan["zip"])), seconds)
+        code, text = _run_limited(plan, cmd, os.path.dirname(os.path.abspath(plan["zip"])), seconds)
     except (OSError, subprocess.SubprocessError) as exc:
         return False, f"Blender could not be started to install the update ({exc})"
     for line in text.splitlines():
         _log(plan, "   " + line)
     if code is None:
         plan["_no_retry"] = True                 # what took this long once takes as long again: the user waits
+        # what it was unpacking: room on the disk, and a part that still runs has nothing left to swap in
+        _remove_tree(plan["ext_dir"].rstrip("\\/") + "@")
         drop_lock(plan, 0.0)                     # (its holder was just ended)
         return False, f"Blender's installer had not finished after {max(1, round(seconds / 60))} min and was stopped"
     if not_switched_on(text, plan["ext_dir"]):
@@ -447,11 +453,16 @@ def _replace(tmp: str, path: str, tries: int = 8) -> None:
         except OSError:
             if attempt == tries - 1:
                 raise
-            try:                                  # Windows never replaces a file marked read-only
-                os.chmod(path, stat.S_IREAD | stat.S_IWRITE | (os.stat(path).st_mode & 0o777))
-            except OSError:
-                pass
+            _writable(path)
             time.sleep(min(0.3, 0.05 * (attempt + 1)))
+
+
+def _writable(path: str) -> None:
+    """Windows never replaces or deletes a file marked read-only: take the mark off."""
+    try:
+        os.chmod(path, stat.S_IREAD | stat.S_IWRITE | (os.stat(path).st_mode & 0o777))
+    except OSError:
+        pass
 
 
 def _drop(path: str) -> None:
@@ -476,6 +487,7 @@ def _write_files(folder: str, files: list) -> None:
         for name, new, old in files:
             path = os.path.join(folder, name)
             if new is None:
+                _writable(path)
                 os.remove(path)
             else:
                 _replace(path + ".new", path)
@@ -651,21 +663,54 @@ def mark_busy(plan: dict, busy: bool) -> bool:
         except OSError:
             pass
         return True
-    note = {"pid": os.getpid(), "to": plan.get("expected_version", ""), "started": time.time(), "exe": sys.executable}
-    for _attempt in range(3):
+    note = json.dumps({"pid": os.getpid(), "to": plan.get("expected_version", ""), "started": time.time(),
+                       "exe": sys.executable})
+    for _attempt in range(30):
         try:
             os.makedirs(os.path.dirname(path), exist_ok=True)
-            with open(path, "x", encoding="utf-8") as fh:              # only one of two can make it
-                json.dump(note, fh)
+            _create_new(path, note)
+            plan["_busy"] = True
             return True
         except FileExistsError:
             other = busy_helper(path)                                  # deletes one that is left over
             if other is not None and int(other.get("pid") or 0) != os.getpid():
                 return False
+            if other is None and _fresh_and_unreadable(path):          # held for a moment: look again
+                time.sleep(0.5)
+                continue
             _drop(path)
         except OSError:
             break
-    return True                                   # no note can be written: that never stopped an update
+    plan["_busy"] = True
+    return True         # no note can be written, or nobody could read it for 15 s: that never stopped an update
+
+
+def _create_new(path: str, text: str) -> None:
+    """Make the file ``path`` with its whole content in one step; FileExistsError when it is there. Nobody ever sees it
+    empty."""
+    tmp = f"{path}.{os.getpid()}.new"
+    try:
+        with open(tmp, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        if sys.platform == "win32":
+            os.rename(tmp, path)                  # refuses an existing file on Windows
+        else:
+            os.link(tmp, path)
+    finally:
+        _drop(tmp)
+
+
+def _fresh_and_unreadable(path: str) -> bool:
+    try:
+        if time.time() - os.path.getmtime(path) > 10.0:
+            return False
+        with open(path, encoding="utf-8") as fh:
+            json.load(fh)
+        return False
+    except FileNotFoundError:
+        return False
+    except (OSError, ValueError):
+        return True
 
 
 def busy_helper(path: str, now: float | None = None) -> dict | None:
@@ -1164,15 +1209,13 @@ def same_files(a: str, b: str, extra: bool = False) -> bool:
 
 
 def _fingerprint(folder: str) -> list:
-    """The files of ``folder`` with their sizes and times: has anybody (Install.bat) changed it since?"""
-    out = []
-    for name in sorted(_files(folder)):
-        try:
-            st = os.stat(os.path.join(folder, name))
-            out.append([name.replace("\\", "/"), st.st_size, int(st.st_mtime)])
-        except OSError:
-            out.append([name.replace("\\", "/"), -1, 0])
-    return out
+    """Size and time of the manifest in ``folder``: every installer (Install.bat too) writes that file anew, and what a
+    failed put-back left over may still disappear by itself."""
+    try:
+        st = os.stat(os.path.join(folder, "blender_manifest.toml"))
+        return [st.st_size, st.st_mtime_ns]
+    except OSError:
+        return []
 
 
 def _not_put_back_path(plan: dict) -> str:
@@ -1184,16 +1227,22 @@ def _note_not_put_back(plan: dict, backup: str) -> None:
     """The old version could not be put back: its copy in the backup folder is the only whole one. The next update must
     not write over it (``_finish_put_back``)."""
     try:
-        with open(_not_put_back_path(plan), "w", encoding="utf-8") as fh:
+        note = _not_put_back_path(plan)
+        with open(note + ".new", "w", encoding="utf-8") as fh:
             json.dump({"backup": backup, "layout": plan.get("_layout") or "",
                        "found": _fingerprint(plan["ext_dir"])}, fh)
+        _replace(note + ".new", note)
     except (OSError, ValueError) as exc:
         _log(plan, f"could not note that the copy in {backup} is the only whole version ({exc})")
+        try:                                      # no room for the words: an empty note says enough
+            open(_not_put_back_path(plan), "a").close()
+        except OSError:
+            pass
 
 
 def _finish_put_back(plan: dict) -> str:
     """An earlier update left a mixed version and the whole old one in the backup folder: put it back first. '' or why
-    not. When the installed files are not those any more (Install.bat ran), the copy is not needed."""
+    not. When another version was installed since (Install.bat), the copy is not needed."""
     note = _not_put_back_path(plan)
     if not note or not os.path.isfile(note):
         return ""
@@ -1204,7 +1253,9 @@ def _finish_put_back(plan: dict) -> str:
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         backup, layout, found = _backup_path(plan), "", None
     ext = plan["ext_dir"]
-    if installed_version(backup) and (not installed_version(ext) or found is not None and found == _fingerprint(ext)):
+    here, kept = installed_version(ext), installed_version(backup)
+    # a note without words (a full disk): the copy goes back over the same version only, never over a newer one
+    if kept and (not here or found == _fingerprint(ext) or found is None and here == kept):
         _log(plan, "the last update could not put the old version back: doing that first")
         plan["_layout"] = layout
         if not restore_backup(plan, backup):
@@ -1460,7 +1511,8 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 write_status(plan, False, text, version)
                 progress(plan, "failed", message=text, installed=version, **_whole_field(plan))
-        mark_busy(plan, False)
+        if plan.get("_busy"):                      # never another helper's note
+            mark_busy(plan, False)
         if not pid_alive(int(plan.get("wait_pid") or 0)):          # still open: no second one beside it
             _start_again(plan)
         return 1

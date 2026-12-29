@@ -271,7 +271,7 @@ def _like_blender(plan, starts: bool):
     import zipfile
     ext, tries = pathlib.Path(plan["ext_dir"]), []
 
-    def run(cmd, cwd, seconds):
+    def run(plan, cmd, cwd, seconds):
         over_old = H.installed_version(str(ext)) == "0.2.14"
         tries.append(over_old)
         shutil.rmtree(ext, ignore_errors=True)
@@ -297,10 +297,12 @@ def test_a_new_version_that_does_not_start_is_not_a_success(env, monkeypatch):
 
 def test_what_blender_says_about_switching_on(tmp_path):
     ext = str(tmp_path / "user_default" / "fresing_render")
-    line = "Exception in module register(): "
-    assert H.not_switched_on(f"x\n  {line}{ext}/__init__.py\n", ext)
-    assert not H.not_switched_on(f"{line}{tmp_path}/user_default/other_tool/__init__.py\n", ext)
-    assert not H.not_switched_on(f"{line}{ext}_more/__init__.py\n", ext) and not H.not_switched_on("", ext)
+    done, line = '  STATUS Reinstalled "fresing_render"\n', "Exception in module register(): "
+    assert H.not_switched_on(f"{done}  {line}{ext}/__init__.py\n", ext)
+    assert not H.not_switched_on(f"{done}{line}{tmp_path}/user_default/other_tool/__init__.py\n", ext)
+    assert not H.not_switched_on(f"{done}{line}{ext}_more/__init__.py\n", ext) and not H.not_switched_on("", ext)
+    # the old version's own trouble, before the install: the update that repairs it must go in
+    assert not H.not_switched_on(f"{line}{ext}/__init__.py\n{done}", ext)
 
 
 @pytest.mark.parametrize("text, ok", [('STATUS Reinstalled "fresing_render"\n', True), ("", False),
@@ -373,6 +375,29 @@ def test_a_second_helper_leaves_the_first_alone(env, tmp_path, monkeypatch):
     assert H.run(plan) and not busy.exists()                       # its note is left over now: no hindrance
 
 
+def test_a_helper_note_is_never_seen_half_written(env, tmp_path, monkeypatch):
+    """A note that cannot be read is not "nobody": it is looked at again until its words are there."""
+    plan, _marker, _old = env
+    busy = tmp_path / "cfg" / H.BUSY_FILE
+    first = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    naps = []
+
+    def nap(_seconds):
+        naps.append(1)
+        busy.write_text(json.dumps({"pid": first.pid, "to": "0.2.15", "started": time.time(), "exe": sys.executable}))
+    try:
+        busy.write_text("")
+        with monkeypatch.context() as m:
+            m.setattr(H.time, "sleep", nap)
+            assert H.mark_busy(plan, True) is False and naps == [1] and str(first.pid) in busy.read_text()
+        assert "_busy" not in plan                                 # so an error here never deletes the other's note
+    finally:
+        first.kill()
+        first.wait()
+    assert H.mark_busy(plan, True) and json.loads(busy.read_text())["pid"] == os.getpid()
+    assert [p.name for p in busy.parent.glob("installing*")] == [H.BUSY_FILE]
+
+
 def test_the_note_that_cannot_be_deleted_says_nobody_installs(env, tmp_path, monkeypatch):
     plan, _marker, _old = env
     busy, real = str(tmp_path / "cfg" / H.BUSY_FILE), os.remove
@@ -417,7 +442,21 @@ def test_the_next_update_first_puts_the_kept_copy_back(env, tmp_path, monkeypatc
     assert H.run(plan) and _status(plan)["installed"] == "0.2.15"
 
 
-def test_a_kept_copy_never_goes_over_what_install_bat_put_there(env, tmp_path, monkeypatch):
+@pytest.mark.parametrize("note", ["a file has gone since", "cut short by a full disk"])
+def test_the_kept_copy_is_used_all_the_same(env, tmp_path, monkeypatch, note):
+    plan, _marker, old = env
+    _failed_put_back(plan, monkeypatch)
+    if note == "a file has gone since":
+        os.remove(os.path.join(plan["ext_dir"], "new_only.py"))
+    else:
+        (tmp_path / "cfg" / H.BACKUP_DIR / H.NOT_PUT_BACK).write_text('{"backup": "')
+    monkeypatch.setenv("FAKE_BLENDER_FAIL", "1")
+    assert not H.run(dict(plan))
+    assert _content(plan["ext_dir"]) == old and "whole" not in _status(plan)
+
+
+@pytest.mark.parametrize("note", ["whole", ""])
+def test_a_kept_copy_never_goes_over_what_install_bat_put_there(env, tmp_path, monkeypatch, note):
     plan, _marker, _old = env
     _failed_put_back(plan, monkeypatch)
     ext = pathlib.Path(plan["ext_dir"])
@@ -425,6 +464,8 @@ def test_a_kept_copy_never_goes_over_what_install_bat_put_there(env, tmp_path, m
     ext.mkdir()
     (ext / "blender_manifest.toml").write_text('version = "0.2.20"\n', encoding="utf-8")
     fresh = _content(ext)
+    if not note:
+        (tmp_path / "cfg" / H.BACKUP_DIR / H.NOT_PUT_BACK).write_text("")
     monkeypatch.setenv("FAKE_BLENDER_FAIL", "1")
     assert not H.run(plan)
     assert _content(ext) == fresh and not (tmp_path / "cfg" / H.BACKUP_DIR / H.NOT_PUT_BACK).exists()

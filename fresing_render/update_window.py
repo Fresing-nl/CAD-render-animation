@@ -347,10 +347,8 @@ def view(p: dict | None, now: float, shown_at: float) -> dict:
         elif "installed" in p and not p.get("installed"):            # the install failed and nothing was put back
             out["sub"] = ("Start Fresing Render from the Desktop: it says what happened. If it does not open, run "
                           "Install.bat of the new version.")
-        elif p.get("installed") and p.get("from") and p["installed"] != p["from"]:   # task 0944: not put back
-            out["sub"] = f"This is Fresing Render {p['installed']} now. Run Install.bat to put it right."
         else:
-            out["sub"] = f"The old version {old} still works" + (
+            out["sub"] = f"The old version {p.get('installed') or old} still works" + (
                 " – it is open again." if p.get("open_again") else " – it opens again by itself.")
         out["failed"] = True
     else:
