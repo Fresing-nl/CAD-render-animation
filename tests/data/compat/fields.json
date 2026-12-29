@@ -24839,6 +24839,12 @@
    ],
    "kind": "derived"
   },
+  "fr_v_z": {
+   "files": [
+    "blender/vehicle_pieces.py"
+   ],
+   "kind": "derived"
+  },
   "fr_vact": {
    "files": [
     "blender/ui_vehicles.py"

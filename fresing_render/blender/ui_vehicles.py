@@ -76,7 +76,10 @@ def field_row(layout, sp: dict, f) -> None:
                     cell = layout.split(factor=.34, align=True)
                     cell.label(text="      " + g.label)
                     cell = cell.row(align=True)
-                if g.sort == "number":
+                if g.sort == "text":
+                    cell.prop(bpy.context.window_manager, O.prop_of(path), text="",
+                              placeholder="" if many else g.label)
+                elif g.sort == "number":
                     _number(cell, path, g.id not in own, g)
                 else:
                     _one(cell, path, g, own.get(g.id, g.ids()[0]))
@@ -88,6 +91,11 @@ def field_row(layout, sp: dict, f) -> None:
     row = split.row(align=True)
     if f.sort == "number":
         _number(row, f.id, sp.get(f.id) is None, f)
+    elif f.sort == "text":
+        row.prop(bpy.context.window_manager, O.prop_of(f.id), text="", placeholder="Nothing" if f.blank else "As it comes")
+        if f.blank:
+            op = row.operator("fresing.veh_set", text="Auto", depress=sp.get(f.id) is None)
+            op.path, op.act = f.id, "AUTO"
     elif f.sort == "one":
         _one(row, f.id, f, SP.value(sp, f.id), lambda o: SP.why_not(sp, f.id, o))
     else:

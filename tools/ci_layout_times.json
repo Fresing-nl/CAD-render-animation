@@ -1891,7 +1891,18 @@
   "tests/test_workshop_gen.py::test_every_number_gives_a_sound_workshop[shipyard]": 33.4,
   "tests/test_workshop_gen.py::test_every_number_gives_a_sound_workshop[warehouse]": 25.0,
   "tests/test_workshop_independent.py::test_changes_names_every_part_that_differs[full]": 28.4,
-  "tests/test_workshop_runway.py::test_the_envelope_holds_to_the_shapes": 29.6
+  "tests/test_workshop_runway.py::test_the_envelope_holds_to_the_shapes": 29.6,
+  "tests/test_bus_frame_d.py::test_a_whole_bus_keeps_the_rules[coach]": 55.4,
+  "tests/test_bus_frame_d.py::test_a_whole_bus_keeps_the_rules[articulated]": 34.1,
+  "tests/test_bus_frame_d.py::test_a_whole_bus_keeps_the_rules[city]": 26.3,
+  "tests/test_bus_frame_d.py::test_what_moves_has_its_own_node_and_the_rear_half_goes_along": 21.5,
+  "tests/test_bus_frame_b.py::test_random_buses_are_whole": 150.5,
+  "tests/test_bus_frame_c.py::test_every_part_keeps_its_limit": 84.4,
+  "tests/test_bus_frame_c.py::test_the_far_shape_is_as_large_as_the_bus[coach-ski_box]": 23.0,
+  "tests/test_bus_open.py::test_a_shut_bus_has_no_rooms_and_every_choice_opens_something[coach]": 23.6,
+  "tests/test_bus_pieces.py::test_it_drives_on_its_wheels": 30.1,
+  "tests/test_bus_pieces.py::test_the_rear_half_turns_with_its_wheels_doors_and_lamps": 25.2,
+  "tests/test_bus_pieces.py::test_twenty_equal_buses_and_a_longer_one_cost_almost_nothing": 25.0
  },
  "_history": {
   "real_app": {
@@ -9578,6 +9589,39 @@
     29.6,
     20.3,
     28.7
+   ],
+   "tests/test_bus_frame_d.py::test_a_whole_bus_keeps_the_rules[coach]": [
+    55.4
+   ],
+   "tests/test_bus_frame_d.py::test_a_whole_bus_keeps_the_rules[articulated]": [
+    34.1
+   ],
+   "tests/test_bus_frame_d.py::test_a_whole_bus_keeps_the_rules[city]": [
+    26.3
+   ],
+   "tests/test_bus_frame_d.py::test_what_moves_has_its_own_node_and_the_rear_half_goes_along": [
+    21.5
+   ],
+   "tests/test_bus_frame_b.py::test_random_buses_are_whole": [
+    150.5
+   ],
+   "tests/test_bus_frame_c.py::test_every_part_keeps_its_limit": [
+    84.4
+   ],
+   "tests/test_bus_frame_c.py::test_the_far_shape_is_as_large_as_the_bus[coach-ski_box]": [
+    23.0
+   ],
+   "tests/test_bus_open.py::test_a_shut_bus_has_no_rooms_and_every_choice_opens_something[coach]": [
+    23.6
+   ],
+   "tests/test_bus_pieces.py::test_it_drives_on_its_wheels": [
+    30.1
+   ],
+   "tests/test_bus_pieces.py::test_the_rear_half_turns_with_its_wheels_doors_and_lamps": [
+    25.2
+   ],
+   "tests/test_bus_pieces.py::test_twenty_equal_buses_and_a_longer_one_cost_almost_nothing": [
+    25.0
    ]
   }
  }

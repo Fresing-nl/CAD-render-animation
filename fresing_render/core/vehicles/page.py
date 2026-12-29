@@ -1,7 +1,7 @@
 """The page where a vehicle is chosen, without its window (tasks 0836g, 0883m; no Blender): what is chosen now, what is locked, what gave way.
 
 The page knows no type of vehicle by name. ``groups_of(page.sp)`` = the choices to draw, under the headings their kind gives them; each is drawn by
-its ``sort``: ``"one"`` of a list, a ``"number"``, or ``"several"`` things that may have choices of their own. A **path** names one choice: ``"body"``,
+its ``sort``: ``"one"`` of a list, a ``"number"``, ``"several"`` things that may have choices of their own, or a ``"text"`` he types. A **path** names one choice: ``"body"``,
 or ``"left.0.litres"`` = the litres of the first thing on the left. ``choose(path, value)`` sets it; ``value`` None = automatic / the usual ones. ``back`` goes through the last ten.
 """
 from __future__ import annotations
@@ -15,7 +15,7 @@ ALL = "*"                          # in ``touched``: the whole vehicle, not sing
 SCHEME_WORDS = {                    # what each colour of a scheme is on the vehicle (``paint.numbers``)
     "white": (), "one": ("Colour",), "contractor": ("Colour",), "cab": ("Cab", "Body"), "line": ("Colour", "Below", "Line"), "stripes": ("Colour", "Wide stripe", "Narrow stripe"),
     "company": ("Colour", "Below"), "broad": ("Colour", "Stripe", "Fine lines"), "fine": ("Colour", "Stripes"), "swoosh": ("Colour", "Below the swoosh", "Swoosh"),
-    "diagonal": ("Colour", "Wide band", "Narrow band"), "fade": ("Front", "Rear"), "letters": ("Colour",), "old": ("Colour", "Lower part", "Lines"), "municipal": ("Colour",),
+    "diagonal": ("Colour", "Wide band", "Narrow band"), "fade": ("Front", "Rear"), "halves": ("Front half", "Rear half", "Slanting line"), "works": ("Colour",), "letters": ("Colour",), "old": ("Colour", "Lower part", "Lines"), "municipal": ("Colour",),
     "rescue": ("Colour", "Squares"), "utility": ("Colour", "Band"), "heavy": ("Colour", "Below", "Line"), "rental": ("Colour", "Band"), "primer": ("Cab", "Primer"), "bare": ("Cab",)}
 SCHEME_COLOURS = {s: len(w) for s, w in SCHEME_WORDS.items()}
 USUAL_COLOUR = {("municipal", "c1"): "RAL 2011", ("rescue", "c1"): "RAL 1026", ("utility", "c1"): "RAL 9016", ("rental", "c1"): "RAL 9016", ("primer", "c2"): "RAL 7035", ("old", "c3"): "RAL 1015"}
@@ -59,6 +59,8 @@ def said_of(sp: dict, name: str) -> str:
         return label(f, v)
     if f.sort == "number":
         return "" if v is None else number(f, v)
+    if f.sort == "text":
+        return f"'{v}'" if v else "nothing" if f.blank else "as it comes"
     if f.sort != "several":                                       # (what stands on a wagon, 0911: only said here)
         return ", ".join(str(e.get("model") or "a vehicle") for e in v or ()) or "nothing"
     got = [o.label for _i, _own, o in entries(sp, name) if o is not None]
@@ -70,6 +72,8 @@ def scheme_label(sp: dict, s: str) -> str:
     t, _, more = paint.SCHEMES[s][0].partition(",")
     if sum(v[0].partition(",")[0] == t for v in paint.SCHEMES.values()) > 1:      # "New body, in primer" and "New body, bare aluminium"
         t = more.strip().capitalize()
+    if s == "cab" and spec.get(sp["kind"]).group == "rail":
+        return "Front in another colour"
     return t.replace("Cab", "Frame") if s == "cab" and spec.get(sp["kind"]).group == "trailer" else t
 
 
@@ -319,6 +323,8 @@ class Page:
             slides = name == "dirt" or f is not None and f.sort == "number" and value is not None
             if f is not None and slides:
                 value = f.on_step(float(value))
+            if f is not None and f.sort == "text":
+                value = f.tidy(value)
             why = spec.why_not(self.sp, name, value) if f is not None and f.sort == "one" and value in f.ids() else ""
             ok = self._set({name: value}, path if slides else "")
             if not ok and why:
@@ -328,6 +334,8 @@ class Page:
         i, sub = int(rest[0]), rest[1]
         o = f.option(got[i][0])
         g = next(g for g in o.fields if g.id == sub)
+        if g.sort == "text":
+            value = g.tidy(value)
         if value is None:
             got[i][1].pop(sub, None)
         else:
@@ -349,7 +357,7 @@ class Page:
         name, i, sub = path.split(".")
         _id, own, o = entries(self.sp, name)[int(i)]
         g = next(g for g in o.fields if g.id == sub)
-        return own.get(sub, None if g.sort == "number" else g.ids()[0] if g.sort == "one" else ()), g
+        return own.get(sub, None if g.sort in ("number", "text") else g.ids()[0] if g.sort == "one" else ()), g
 
     # ---- paint
     def paint(self, p: dict, step: str = "") -> None:
