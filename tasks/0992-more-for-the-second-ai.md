@@ -151,3 +151,62 @@ Made-up scenes of **2,000, 10,000, 25,000 and 100,000 parts** (the makers: `tool
 ---
 
 ## Reports
+
+### 0995c – e · Guide controls and search · 29 December 2026
+
+Branch `task/0995-guide-cde`. Codex (GPT-6). The exact picker label and effort are unavailable in this session.
+The work was guide text and search questions. I checked the controls against the app's panel, operator and setting
+definitions. A Windows click-through remains open, including a physical controller and how the motions look in playback.
+
+**0995c · Looks**
+
+- **Material groups:** named the Assets window and its Materials tab.
+- **Older projects:** gave the Fresing menu path for bringing in new looks and the preview before applying them.
+- **Assets:** corrected Source, Show, On this PC, Add my own and Download and use. Explained the local and online buttons.
+- **Assets:** kept the source, licence and travel details and removed an unmeasured speed claim.
+- **Material picker:** described the first click as a preview and gave the one-second window for the second click.
+- **Adjust:** named the Use for button by the words visible in the window.
+- **Paint faces:** gave the panel path and said that Only this copy applies to Other group and Whole part.
+- **X-ray:** added the default Strength.
+- **Slice:** gave the panel path, default Plane and the names Line spacing and Box size.
+
+**0995d · Joints, mechanisms, hoses and cables**
+
+- **Joints:** added the Joints panel step and put Leave 5 mm beside the Find the limits step it affects.
+- **More kinds:** used Pitch (mm) for a screw joint.
+- **Couplings:** located Follows a joint, said to check its Joint field and choose By a ratio, and pointed rolling wheels to the ratio table.
+- **Cylinders:** used Set-up: parts and pins, Ends again for ball ends and Build & play for the film.
+- **Platforms:** named Its front looks along and Its cylinders. Explained the unticked rows and which moves need six cylinders.
+- **Mechanisms:** named Set-up: links and pins.
+- **Closed rings:** explained how to pick a rod when several are offered and named Build & play.
+- **Swashplates:** used The helicopter's front looks along.
+- **Way covers:** added the first-cover shortcut when there is no slide joint and the actual Sections and Make it labels.
+- **Hoses:** gave the first step for drawing a missing hose. Put the running-rope link at the Add cable choice.
+- **Cables:** removed the unfinished version reference from the rough-centreline instructions. Named the Run motor shortcut, joint, speed, duration and Build & play. Made the shared-sheave and minimum-bend instructions easier to find.
+
+**0995e · Load swing, drives and poses**
+
+- **Load swings:** said how Calm or Lively reveals Hangs from on a hoist joint.
+- **Drums:** made the starting amount and the What turns control easier to find.
+- **Tracks:** put the pulley warning at Add track and removed the unrelated motor timing sentence there.
+- **Drive paths:** located Add to animation, the Drive step and Build & play. Explained how to change the drive's duration.
+- **Vehicles:** said how to identify a proposed wheel in the model.
+- **Drive it yourself:** located the playback controls, named the five-second undo and explained when the take removal button works.
+- **Live ground:** placed Smooth again before the film build and removed the repeated warning.
+- **Track sets:** showed where to add another machine.
+- **Controllers:** named XInput and explained what happens if a controller disconnects.
+- **Into the sea:** gave the wetness and drying defaults and named Build & play.
+- **Look into the ground:** explained how to change the opening and bring back the depth-line row.
+- **Test drive:** named the default ground and when the save prompt appears.
+- **Heavy transporters:** located the placement button and explained the cursor and train defaults.
+- **Trailers:** put Add to animation before Build & play.
+- **Poses:** gave the Save pose steps, located Use and Update pose, and linked Exploded views.
+
+**Checks**
+
+- Added 7 Looks questions, 55 questions for the 11 files in part d and 75 questions for the 15 files in part e.
+  Seven of the 137 questions missed their section in the first three results on the starting revision. All 137
+  reach their intended section after the edits.
+- The guide built locally. 55 local checks passed, including existing questions, Python and JavaScript search
+  parity, and a guide with twenty more sections. The local headless browser check has a Chromium startup issue.
+- One GitHub `[full run]` requested by the owner. The Tests run is on the task branch.

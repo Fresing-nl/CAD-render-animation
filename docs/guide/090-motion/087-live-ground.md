@@ -21,7 +21,7 @@ up beside it and slides back where it stands too steep. It works while you drag 
 <img class="wide" src="img/render_soil.jpg" alt="An invented trencher on skids pulls its share through sand: an open trench behind it, the soil heaped up on both sides, and an excavator beside it">
 
 Tick as many parts as you like: they all dig in the same ground. Part of a track or a chain counts as the whole track.
-**Ctrl+Z** puts the machine back, and the ground with it. **Smooth again** takes away everything you dug by hand (Ctrl+Z
+**Ctrl+Z** puts the machine back, and the ground with it. Before you build the film, **Smooth again** takes away everything you dug by hand (Ctrl+Z
 brings it back). What you dig by hand is there until you close the project; another **Detail** or **Hard ground below**
 starts smooth again. It is not in a render from the render queue: for that, make it an animation – a film's ground comes
 back every time.
@@ -84,8 +84,6 @@ The settings are good as they are. Change them when you want to:
 **Presses** and **Takes soil away** do not count for such a part and are grey.
 
 <img class="wide" src="img/render_deep_slot.jpg" alt="A plain box on two tracks digs a deep, narrow slot in a beach with a chain on a boom: straight walls, a low heap on both sides, and a cable that runs down into it">
-
-**It looks right, it is no calculation**: how deep a machine can dig and whether a wall holds is not worked out.
 
 <a id="live-ground-look"></a>
 **How it looks**

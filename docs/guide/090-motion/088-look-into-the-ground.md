@@ -13,8 +13,9 @@ The opening goes along with the machine and slides open in the film.
 1. Put the machine on its ground: a terrain from the Surroundings maker, a beach, the seabed, or the bed of **Live ground**.
 2. Click the part that digs, for example the chain. In 4 Motion > **Look into the ground** press the arrow beside **Digs**.
    When the part is ticked in Live ground already, the app knows it.
-3. Press **Cut the ground open**.
+3. Tick **Cut the ground open**. Drag the opening slider to see more or less of the cut.
 4. Click the cable and press the arrow beside **Depth line to**. The depth line now ends on the cable and shows its depth.
+   If that row is hidden, open **Change the marks** and tick **Depth line**.
 
 <img class="wide" src="img/render_ground_cut.jpg" alt="An invented trencher lays three cables in a slot: the ground beside it is cut open and shows its layers, a scale in metres and a line that says how deep the cable lies">
 

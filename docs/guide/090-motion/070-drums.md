@@ -38,7 +38,7 @@ while the carousel turns, and the loading arm swings along with the turn being p
 and the wound wire – also when you **Draw a cable route** from a wire that is a part of its own. The frame, the motor and
 the bearings stand still. When it is not sure of a part – a brake disc, a coupling, a housing on the axis – a window
 **What turns with the drum?** lists those parts with a tick for the app's guess and selects them in the 3D view: tick what
-turns, press **OK**. To change it later: choose the drum in the list and press **What turns…** under "Turns with joint…".
+turns, press **OK**. To change which parts turn, choose the drum in the list and press **What turns…** under "Turns with joint…".
 An animation built by an earlier version, where only the wire turned, says so once when you open the project: press **Add drum**, click the
 drum, and build the animation again.
 
@@ -68,7 +68,7 @@ The line under the list says how much is on it now, on which layer the cable lea
 
 **The settings**
 
-- **On it at start (m)**: how much cable is on the drum or carousel, in metres, when the cable's joint is at 0. The
+- **On it at start (m)**: the amount of cable on the drum or carousel at the start, in metres, when the cable's joint is at 0. The
   app reads it from the CAD cable; type another length to start with a fuller or emptier drum.
 - **Grooves** (drum): **Spiral groove** – one groove that winds along the drum, each wrap a little further than the
   last – or **Lebus** – parallel grooves where each wrap steps half a groove sideways twice per turn (the

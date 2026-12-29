@@ -68,7 +68,7 @@ mm: 66 links, closes exactly at +177 mm and +266 mm"). Stop the boom there for a
 
 **Add a track that is in the CAD file**
 
-1. In 4 Motion > **Tracks and belts**, press **Add track**. A wheel must be round all the way: a click through a pulley's hole that lands on the plate behind it is refused. A new Run motor step starts together with the other motor steps.
+1. In 4 Motion > **Tracks and belts**, press **Add track**. Click the pulley itself. A click through its hole can hit the plate behind it and be refused.
 2. Click the wheels round the loop in the 3D view, one by one: the sprockets, the idlers and the support rollers.
    Press **Enter**. The status bar at the bottom says what to click next.
 3. Click **one link** of the chain. The app finds all the others by name in the same subassembly. Before you click,

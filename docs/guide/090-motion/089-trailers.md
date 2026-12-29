@@ -14,7 +14,7 @@ turn and steer, the hoses bend along. The buttons are in 4 Motion > **Drive alon
 When the truck and the trailer are both selected, one press couples them. The app checks that they belong together: a king pin
 needs a fifth wheel, an eye needs a hook, and the heights must agree. When it cannot be, a sentence says why.
 
-Draw the truck's path as always ([Drive along a path](#drive-path)) and press **Build & play**. Moved by hand, the truck takes
+Draw the truck's path ([Drive along a path](#drive-path)), press **Add to animation**, then click **Build & play**. Moved by hand, the truck takes
 its trailer along too. A second trailer hangs on the first one when that has a coupling: click the first trailer, then
 **Couple a trailer…**.
 
