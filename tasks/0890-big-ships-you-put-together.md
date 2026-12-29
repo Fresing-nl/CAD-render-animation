@@ -212,7 +212,10 @@ Water over the deck looks right (0862's or the sea's own means; say what was use
 
 **Not tested:** the real app window with simulated clicks, Windows, a real imported STEP model as the load, a graphics card.
 
-**Runs:** RUNS
+**Clip:** the float-on, 30 s, 800 × 450, in the private clips repository: `0890f/clip.mp4` (`tools/ship_clip.py`; about 7 s a picture on 4 cores).
+
+**Runs:** five. Two were stopped by the next push. 52585854709 was red in 7 jobs: the tour's camera saw only 100 m, a stop's title was too long, the clash check had no two parts, the tour took too long (three van shapes made new; now one shape in three colours), a PC-check line stood in the wrong order; `test_library_keep.py` failed there too, which has nothing to do with this task and passes since. 52591670754 (the tester's faults mended) had three of the same and was stopped. **52600235917: every test green**, commit eb925070.
+**Before queueing:** one conflict with `main`, only in the written list `tests/data/tour_dump_0585d3.json` (two tasks each added a tour stop): merge `main` once, `python3 tools/merge_train.py --settle`, and push that merge with `[full run]` (a settled merge gets no catch-up run); green, then queue.
 **Model and effort:** Opus · High was right (solver for the way in, water, gangway).
 
 # 0890g – Random by use, on the page
