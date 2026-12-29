@@ -181,10 +181,12 @@ The second (52341077264) was red in three pieces: the PC check's
 line behind (seen again here, mended in `more_rows`; the new tests' times had only changed the order); `gearnodes` 158.7 ms against 150 ms for a drop at 190 nodes,
 code this task does not touch. The third (52350298366), with main 0.2.702: **green** on commit `4f4a4ec05`; "test suite 46" had hung in the checkout's git fetch and was run again alone. Model Opus · High, right for it (cables, slot, terrain and film at once); one subagent, the independent tester.
 
-The run of the second lot (52411254687, before the box; read while its last pieces were still going): one red test, `test_bus_note.py`, from a note on `main` that is mended there. Piece 67 hung in the checkout's git fetch;
+The run of the second lot (52411254687, before the box): two red tests, `test_ci_tools.py` (see Left open) and `test_bus_note.py`, the latter from a note on `main` that is mended there. Piece 67 hung in the checkout's git fetch;
 piece 9's 671 tests passed and its slow runner met the 15 minutes at the packaged self-test after them. No `[full run]` with the box yet: it comes once, on the one commit on top of `main`.
 
 **Left open:**
+- **The number of test jobs:** a full run may have 178 jobs; `main` (29 Dec) has exactly 178, this branch 180, so `test_ci_tools.py` is red here. `ci_layout.TARGET_MIN` 8.1 in place of 8.0 gives 176
+  (174 on `main`), the longest job stays 9.7 min. Done with the last merge of `main`, if another task has not done it by then: every task that adds a job meets it.
 - **Before it queues:** the owner's OK on the clip · 0920 on `main` · then `main` merged in, the branch made one commit on top of it (0949, point 3), one `[full run]`.
 - 0920 is not on `main` yet: its finished branch is inside this one. If this task lands first, 0920 lands with it.
 - At the turn two of the five cables bend to 1.71 and 1.75 m where 1.80 m is allowed; Build says it.
