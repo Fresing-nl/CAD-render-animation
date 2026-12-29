@@ -76,7 +76,7 @@ The branch of a task: its row in `TASKS.md` (`claude/…`); look at the branch, 
 
 # 0979 – What the game trial found in the app's vehicles (the second AI builds)
 
-**Branch:** `task/0979-vehicle-faults`. **Files:** `core/vehicles/machine_parts/places.py`, `cab_kit.py`, `cab_parts/`, `parts.py`, `trailer_frame.py`, of `blender/vehicles.py` only `turned` and its callers; tests. 0974 changes `blender/vehicles.py` at another place: when it is on `main` first, merge.
+**Branch:** `task/0979-vehicle-faults`. **Files:** `core/vehicles/machine_parts/places.py`, `cab_kit.py`, `cab_parts/`, `parts.py`, `trailer_frame.py`, of `blender/vehicles.py` only `turned` and its callers; tests · **wider since 29 Dec, 19:2x** (your stop was right): `core/vehicles/chassis/wheel.py`, `van_kit.py`, `van_body.py`, `truck_kit.py` and `assembly.py`, each only for the point below; another file needed the same way: say so in the report and go on. 0974 changes `blender/vehicles.py` at another place: when it is on `main` first, merge.
 The vehicles were driven in a game engine, which draws and turns them by the same numbers. Repeat each first; one that does not happen goes in the report.
 
 1. **The forklift's cab doors open into the cab** (`places.py`, `-s * 75.0`).
