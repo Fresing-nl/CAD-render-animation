@@ -90,6 +90,9 @@ MODULE = Body("shed", "Shed", make, kinds=("rail_wagon",), length=(9.0, 24.0, .0
 - **Something stands on it:** `gives=("bays",)` and `bays(v)` → `Bay(x0, x1, z, width, takes)`; `takes` = `container`, `flat`, `coil`, `vehicle`, `semi`, `model`; `pin` = x where a trailer's king pin usually stands; `high` = height free under a deck above; `strict` = nothing wider than `width`. The choices `loads` and `carries` appear.
 - `room(v)` = metres it needs at least from floor to top (a door). `roof(v)` = stretches where things can stand; `belly(v)` = height free under the floor; `low(v)` = metres in its middle that hang low; `doors(v)` = `(x, width, floor there)`; `waist(v)` = height of a two-colour line.
 
+- **Since 0905b:** `says=("number", "name", "mark")` = what it has a place for (also on a `Head`; `words.strip`, `Model.logo`: `TRAIN-WAY.md`) · `zone=1` = may be painted beside the cabs, 0 = in their colour · `stand(v)` = the height roof things stand on when the roof
+  is lower than `high` · a `Text(id, label, …)` field is a text the user types; in a load it is that thing's own.
+
 ## A head, a coupling
 
 ```python
