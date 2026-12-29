@@ -42,8 +42,8 @@ def sizes(design) -> dict:
     if len(ax) == 4:
         out["Bogie middles apart"] = (ax[3] + ax[2] - ax[0] - ax[1]) * 500
     if "CAR DOOR" in names:
-        from fresing_render.core.vehicles.trains import body_car as C
-        at = C.places(v)
+        from fresing_render.core.vehicles.trains import body_car, body_tram
+        at = (body_tram if "tram" in design else body_car).places(v)
         x, h = at[0], v.door_wide / 2
         d = b("CAR DOOR", y=left, x=(lay.body_x + x - h - .05, lay.body_x + x + h + .05))
         step = v.entry or v.floor

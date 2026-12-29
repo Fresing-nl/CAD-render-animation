@@ -1,5 +1,5 @@
 #!/bin/bash
-# The pictures of the page tasks/0905_page/d2 (task 0905d2), three at a time, 5 to 10 minutes on 4 cores: bash tasks/0905/city_pictures.sh [only names that match]
+# The pictures of the page tasks/0905_page/d2 (task 0905d2), three at a time, about 20 minutes on 4 cores: bash tasks/0905/city_pictures.sh [only names that match]
 cd "$(dirname "$0")/../.."
 OUT=$(mktemp -d); IMG=${TOIMG:-tasks/0905_page/d2/img}; PY=~/venv/bin/python
 RED='{"scheme":"line","c1":"RAL 9006","c2":"RAL 3020"}'
@@ -32,10 +32,24 @@ tram_roof|$T --street --paint '$TURQ' --cam '-6,7.0,7.2 -13.5,0,3.3 38 .55'
 tram_dusk|$T --street --paint '$TURQ' --dusk --cam '8,8,2.0 -7,0,1.6 36 .5'
 tram_bogie|rail_tram_short --each '{"body_wheels":"open"}' --paint '$TURQ' --cam '-.6,3.4,.9 -2.4,.9,.45 40 .6'
 old|rail_tram_old --street --lit --paint '$CREAM' --cam '9,8,2.2 -5.5,0,1.6 34 .5'
-old_nose|rail_tram_old --street --lit --paint '$CREAM' --cam '5.0,3.2,1.7 -.8,.2,1.65 36 .62'
+old_nose|rail_tram_old --each '{"roof":[["pantograph",{"arms":"four","up":"yes"}]]}' --street --lit --paint '$CREAM' --cam '5.0,3.2,1.7 -.8,.2,1.65 36 .62'
 old_side|rail_tram_old --street --lit --paint '$CREAM' --cam '-7,13,1.9 -7,0,1.6 24 .30'
 old_bogie|rail_tram_old --paint '$CREAM' --cam '-1.6,3.6,.9 -3.5,.9,.45 38 .6'
 old_dusk|rail_tram_old --street --paint '$CREAM' --dusk --cam '8,7.4,2.0 -5.0,0,1.6 34 .5'
+metro_in|rail_metro_end --paint '$RED' --each '{"body_people":"none"}' --dusk --ev 1 --cam '-13.0,.1,2.70 -3,0,2.2 66 .66'
+metro_cab|rail_metro_end --paint '$RED' --lit --ev 2.3 --cam '-1.50,.62,2.98 -.55,-.12,1.95 16 .66'
+metro_roof|$M --lit --paint '$RED' --cam '2,6.5,8.0 -9.5,0,3.2 40 .6'
+tube_in|rail_metro_tube --paint '$IVORY' --each '{"body_people":"none"}' --dusk --ev 1 --cam '-12.6,.1,2.25 -3,0,1.80 66 .66'
+tube_cab|rail_metro_tube --paint '$IVORY' --lit --ev 2.3 --cam '-1.30,.50,2.30 -.40,-.15,1.40 16 .66'
+tube_bogie|rail_metro_tube --paint '$IVORY' --cam '-1.6,3.9,.95 -3.3,1.0,.55 40 .6'
+tram_in|rail_tram_end rail_tram_mid --street --paint '$TURQ' --each '{"body_people":"none"}' --dusk --ev 1 --cam '-13.4,.28,1.95 -4,-.1,1.6 76 .66'
+tram_cab|rail_tram_end --street --paint '$TURQ' --lit --ev 2.3 --cam '-1.95,.70,2.35 -.75,-.1,1.35 17 .66'
+tram_pan|rail_tram_short --each '{"roof":[["pantograph",{"up":"yes"}],"resistor"]}' --street --lit --paint '$TURQ' --cam '-5.6,3.6,5.6 -2.3,0,4.0 38 .7'
+tram_labels|rail_tram_end rail_tram_mid --street --lit --paint '$TURQ' --cam '-6.4,3.5,1.5 -8.3,1.2,1.0 40 .6'
+old_in|rail_tram_old --street --paint '$CREAM' --each '{"body_people":"none"}' --dusk --ev 1 --cam '-11.5,.3,2.35 -2.5,.1,1.9 66 .66'
+old_cab|rail_tram_old --street --paint '$CREAM' --lit --ev 2.3 --cam '-1.65,.62,2.55 -.85,-.15,1.55 17 .66'
+old_pan|rail_tram_old --each '{"roof":[["pantograph",{"arms":"four","up":"yes"}]]}' --street --lit --paint '$CREAM' --cam '.8,6.2,5.4 -4.3,0,4.1 40 .8'
+old_pair|rail_tram_old rail_tram_old --street --lit --paint '$CREAM' --cam '-9.5,9,2.0 -15.0,0,1.5 34 .5'
 m_doors|rail_metro_mid --each '{"body_leaves":"outside"}' --lit --paint '$RED' --cam '$MSIDE'
 m_inside|rail_metro_mid --each '{"body_inside":"mixed","body_people":"many"}' --paint '$RED' --dusk --cam '-7.6,4.2,2.2 -9.4,0,2.0 30 .6'
 m_mask|rail_metro_end --each '{"head_mask":"slim","head_lamps":"round","head_sign":"ring","head_way_out":"yes"}' --lit --paint '$RED' --cam '$NOSE'

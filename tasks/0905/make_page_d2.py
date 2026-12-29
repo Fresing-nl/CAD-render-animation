@@ -51,38 +51,46 @@ def table(rows):
     return f'<div class="t"><table><tr><th>Size</th><th class=n>Real</th><th class=n>Ours</th><th class=n>Off by</th><th>From</th></tr>{out}</table></div>'
 
 
-def train(k, value, title, text, *grids):
-    return f"""<section class="d" id="d{k}"><label class="h"><input type="checkbox" value="{value}" id="ok{k}"><h2>{title}</h2></label><p>{text}</p>{''.join(grids)}
+def lines(meant, reached, out, then, new=""):
+    """The four lines of tasks/OWNER-PAGES.md, in a second round with what is new."""
+    rows = [("Meant to reach", meant), ("Reached", reached), *([("New since the last time", new)] if new else []), ("Not part of it", out), ("Next", then)]
+    return '<div class="t"><table>' + "".join(f"<tr><td><b>{a}</b></td><td>{esc(b)}</td></tr>" for a, b in rows) + "</table></div>"
+
+
+def train(k, value, title, four, *grids):
+    return f"""<section class="d" id="d{k}"><label class="h"><input type="checkbox" value="{value}" id="ok{k}"><h2>{title}</h2></label>{lines(*four)}{''.join(grids)}
 <label class="r">What should change?<input type="text" data-n="{value}" id="say{k}"></label></section>"""
 
 
-FIELDS = (("Windows", "single panes or one dark band; width free"), ("Doors", "how many, where, how wide; on the metro sliding into the wall or along the outside"), ("Inside", "seats along the walls, mixed, two and two, empty"), ("People", "a few, many, nobody"),
+TEXT = json.load(open(os.path.join(PAGE, "text.json"), encoding="utf-8"))                       # the four lines of every part, written by hand
+FIELDS = (("Windows", "single panes or one dark band; width free"), ("Doors", "how many, where, how wide; on the metro sliding into the wall or along the outside"), ("Inside", "seats along the walls, mixed, two and two, single seats one behind the other, empty"), ("People", "a few, many, nobody"),
           ("Under the floor (metro)", "boxes in sight, or skirts"), ("Wheels (tram)", "covered, or in sight"), ("Length, width, height, floor", "free; what does not fit is refused with a sentence"), ("Bodies in a tram", "end, hanging and short bodies in any number"),
-          ("Front", "metro, round tunnel, modern tram, old round one; on one end, both or none"), ("Lamps", "round or lines of light"), ("Round the screen", "a dark cap up to the roof, or only the screen dark"), ("Way out in the front (metro)", "with or without a door in the middle"),
-          ("Looks back with (tram)", "mirrors or cameras"), ("Sign over the screen", "Line 5, Line 11, ring line, school, dark; the metro has its own"), ("Shoe for the third rail", "with or without"), ("On the roof", "air conditioning, pantograph, cooler"), ("Bogies", "four sorts, driven or not"),
+          ("Front", "metro, round tunnel, modern tram, old round one; on one end, both or none"), ("Lamps", "round, points or lines of light"), ("Face of the old tram", "two lamps under a bent screen, or one lamp in the middle"), ("Coupling (tram)", "behind a flap, or a rod with a pin"), ("Round the screen", "a dark cap up to the roof, or only the screen dark"), ("Way out in the front (metro)", "with or without a door in the middle"),
+          ("Looks back with (tram)", "mirrors or cameras"), ("Sign over the screen", "Line 5, Line 11, ring line, school, dark; the metro has its own"), ("Shoe for the third rail", "with or without"), ("On the roof", "air conditioning (high or flat), electric cabinets, brake resistors, pantograph with one arm or four, cooler"), ("Bogies", "four sorts, driven or not"),
           ("Number and name", "typed; numbers count up along a train"), ("Mark on the side", "Fr, your own logo, a word, nothing"), ("Paint", "twelve schemes, every colour free, wear, dirt"))
 tri = "".join(f"<tr><td>{NAMES[d]}</td>" + "".join(f"<td class=n>{mm(n)}</td>" for n in ns) + "</tr>" for d, ns in got["triangles"].items())
 body = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>0905d2 – Metro and trams</title>
 <meta name="claude:search" content="Picture page of metro trains and trams drawn for Fresing Render: metro, metro for a round tunnel, low-floor tram, old tram. Tick what is good, type what should change, copy the answer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">{style}</head><body>
-<header class="band top"><div class="in"><h1>0905d2 – Metro and trams</h1><p>Four kinds are drawn, each with seats, people and light inside. Tick what is good, write what should change, then press "Copy my answer" at the bottom and paste it in the chat. All pictures: our own drawings, made with
+<header class="band top"><div class="in"><h1>0905d2 – Metro and trams</h1><p>Tick what is good, write what should change, then press "Copy my answer" at the bottom and paste it in the chat. All pictures: our own drawings, made with
 Blender on a test machine without a graphics card. Colours, numbers and names are invented.</p></div></header>
 <main class="band"><div class="in">
-{train(1, "metro", "Metro", "Four wide doors on a side, power from a third rail through a shoe on the bogie.", pic("metro", "Three cars") + pic("metro_side", "Middle car from the side"),
-       grid(2, ("metro_nose", "The front"), ("metro_door", "Doors and window"), ("metro_bogie", "Bogie with the shoe for the third rail"), ("metro_couple", "The coupling"), ("metro_dusk", "Dusk: light inside"), ("metro_window", "Through the window at dusk")))}
-{train(2, "round tunnel", "Metro for a round tunnel", "Small and low, its sides follow the tunnel; the doors reach round into the roof.", pic("tube", "Two cars"),
-       grid(2, ("tube_nose", "The front, with a way out in the middle"), ("tube_side", "From the side"), ("tube_dusk", "Dusk: light inside")))}
-{train(3, "tram", "Tram", "Low floor from end to end. Two bodies hang between three on bogies; what stands on the roof lies in a trough.", pic("tram", "Five bodies"),
-       grid(2, ("tram_nose", "The front, with the flap over the coupling"), ("tram_side", "From the side"), ("tram_bellows", "Bellows between two bodies"), ("tram_roof", "On the roof"), ("tram_bogie", "Bogie, wheels in sight"), ("tram_dusk", "Dusk: light inside")))}
-{train(4, "old tram", "Old tram", "One body, round at both ends, one large lamp, a bumper, small windows.", pic("old", "One car"),
-       grid(2, ("old_nose", "The front"), ("old_side", "From the side"), ("old_bogie", "Bogie with coil springs"), ("old_dusk", "Dusk: light inside")))}
+<section class="d" id="d0"><h2>Round 2: more details, after photos</h2>{lines(*TEXT["all"])}</section>
+{train(1, "metro", "Metro", TEXT["metro"], pic("metro", "Three cars") + pic("metro_side", "Middle car from the side"),
+       grid(2, ("metro_nose", "The front"), ("metro_roof", "The roof from above"), ("metro_cab", "The driver's desk"), ("metro_in", "Inside"), ("metro_door", "Doors and window"), ("metro_bogie", "Bogie with the shoe for the third rail"), ("metro_couple", "The coupling"), ("metro_dusk", "Dusk: light inside")))}
+{train(2, "round tunnel", "Metro for a round tunnel", TEXT["tube"], pic("tube", "Two cars"),
+       grid(2, ("tube_nose", "The front, with a way out in the middle"), ("tube_cab", "The driver's desk"), ("tube_in", "Inside"), ("tube_bogie", "The bogie"), ("tube_side", "From the side"), ("tube_dusk", "Dusk: light inside")))}
+{train(3, "tram", "Tram", TEXT["tram"], pic("tram", "Five bodies"),
+       grid(2, ("tram_nose", "The front, with the flap over the coupling"), ("tram_cab", "The driver's desk"), ("tram_in", "Inside"), ("tram_roof", "On the roof"), ("tram_pan", "Pantograph raised, with its cable"), ("tram_labels", "Hatches and small labels"), ("tram_side", "From the side"), ("tram_bellows", "Bellows between two bodies"), ("tram_bogie", "Bogie, wheels in sight"), ("tram_dusk", "Dusk: light inside")))}
+{train(4, "old tram", "Old tram", TEXT["old"], pic("old", "One car") + pic("old_pair", "Two coupled with a rod"),
+       grid(2, ("old_nose", "The front, pantograph raised"), ("old_cab", "The driver's desk"), ("old_in", "Inside"), ("old_pan", "The pantograph with four arms"), ("old_side", "From the side"), ("old_bogie", "The bogie"), ("old_dusk", "Dusk: light inside")))}
 <section class="d" id="d8"><h2>What you can choose</h2><div class="t"><table>{"".join(f"<tr><td><b>{a}</b></td><td>{b}</td></tr>" for a, b in FIELDS)}</table></div>
 <h3>Metro</h3>{grid(3, ("m_mask", "Round lamps, only the screen dark, another sign, a way out in the middle"), ("m_doors", "Doors that slide along the outside"), ("m_inside", "Mixed seats, many people"))}
 <h3>Tram</h3>{grid(3, ("t_mask", "Lines of light, only the screen dark, cameras"), ("t_wheels", "Wheels in sight, single panes"), ("t_inside", "Seats along the walls, many people"))}
 <h3>Paint</h3>{grid(4, ("p_one", "One colour"), ("p_swoosh", "Swoosh"), ("p_halves", "Two halves"), ("p_works", "Worn, with dirt"))}</section>
 <section class="d" id="d9"><h2>Lighter shapes, and the shape in one grey</h2>{grid(3, ("near", "Normal, used from about 15 m"), ("traffic", "Traffic, used from about 70 m"), ("grey", "Depth without colour"))}
 <div class="t"><table><tr><th>Triangles of one car</th><th class=n>Close-up</th><th class=n>Normal</th><th class=n>Traffic</th></tr>{tri}</table></div></section>
-<section class="d" id="d10"><h2>Measured</h2><p>All in millimetres. "Published" sizes come from descriptions of real trains of each kind; "by eye" means the range we expect, not measured in a picture: no photo could be opened in this session.</p>
+<section class="d" id="d10"><h2>Measured</h2><p>All in millimetres. "Published" sizes come from descriptions of real trains of each kind; "by eye" means the range we saw in photos, not measured in them.</p>
 <div class="g2">{"".join(f"<div><h3>{NAMES[d]}</h3>{table(rows)}</div>" for d, rows in got["sizes"].items())}</div></section>
 {{REST}}</div></main>
 <div id="bar"><div class="in"><div id="out" aria-live="polite"></div><input type="text" id="note" aria-label="Anything else" placeholder="Anything else"><button id="copy">Copy my answer</button></div></div>{script}</body></html>

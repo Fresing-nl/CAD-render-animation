@@ -131,3 +131,54 @@ def test_no_maker_s_or_railway_s_name_stands_in_the_files():
     assert len(files) == 7
     text = "".join(open(f, encoding="utf-8").read().lower() for f in files)
     assert not [w for w in ("siemens", "alstom", "stadler", "bombardier", "citadis", "urbos", "combino", "avenio", "flexity", "variobahn", "duewag", "tatra", "caf ", "gvb", "ret ", "london", "underground") if w in text]
+
+
+def parts(design, role="body", level="close", **each):
+    lay = F.FRAME.layout(new(design, **each))
+    return lay, {q.name: q for p in lay.pieces() if p.module.role == role for q in modular.placed(modular.model_of(p, level, False, F.BUDGET), p).parts}
+
+
+def test_a_rod_couples_two_old_trams_with_room_between_them():
+    """Their bumpers stood 80 mm apart once; the rod gives the metre a real pair has."""
+    lay, ends = parts("rail_tram_old", "end")
+    assert "TRAM COUPLING" in ends and max(np.abs(q.V[:, 0]).max() for q in ends.values()) <= lay.length / 2 + .02
+    _l, front = parts("rail_tram_old", "head")
+    assert max(np.abs(q.V[:, 0]).max() for q in front.values()) < lay.length / 2 - .30                               # everything of the front stays behind the rod's face
+
+
+def test_the_metro_s_dark_band_runs_from_door_to_door_and_leaves_the_doors_free():
+    _l, ps = parts("rail_metro_mid")
+    assert "WINDOW BAND" in ps and "WINDOW BAND" not in parts("rail_metro_mid", body_panes="single")[1]
+    assert "WINDOW BAND" not in parts("rail_metro_tube", body_panes="band")[1]
+
+
+def test_what_lies_on_a_metro_s_roof_stays_low_and_within_its_shoulders():
+    lay = F.FRAME.layout(new("rail_metro_mid"))
+    unit = next(p for p in lay.pieces() if p.module.id == "air_flat")
+    for level in ("close", "near", "light"):
+        V_ = np.concatenate([q.V for q in modular.model_of(unit, level, False, F.BUDGET).parts])
+        assert V_[:, 2].max() < .24 and np.abs(V_[:, 1]).max() < 1.15
+
+
+def test_a_raised_old_pantograph_has_four_arms_that_meet_and_a_cable_to_the_roof():
+    sp = new("rail_tram_old", roof=[["pantograph", {"arms": "four", "up": "yes"}]])
+    lay = F.FRAME.layout(sp)
+    p = next(p for p in lay.pieces() if p.module.id == "pantograph")
+    low = next(q for q in F.FRAME.layout(new("rail_tram_old")).pieces() if q.module.id == "pantograph")
+    top = lambda q: max(m.V[:, 2].max() for m in modular.model_of(q, "close", False, F.BUDGET).parts)                     # noqa: E731
+    assert top(p) > top(low) + 1.0
+    assert sum(len(m.T) for m in modular.model_of(p, "light", False, F.BUDGET).parts) <= 120
+
+
+def test_every_cab_has_a_desk_with_its_screens_and_a_stop_button():
+    for design in HEADS:
+        _l, ps = parts(design, "head")
+        assert any("DESK" in n for n in ps) and any("STOP" in n for n in ps), (design, sorted(ps))
+
+
+def test_a_tram_s_end_body_has_a_door_behind_the_cab():
+    from fresing_render.core.vehicles.trains import body_tram as B
+    v = next(p.v for p in F.FRAME.layout(new("rail_tram_end")).pieces() if p.module.role == "body")
+    P = B.Tram(B.Say(v, skirt="full"))
+    (x, h), = P.doors
+    assert all(abs(x - q) > h + v.gear_half for q in P.wheels) and x > P.wheels[0]
