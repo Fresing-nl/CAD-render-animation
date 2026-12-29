@@ -32,6 +32,7 @@
 - The 146 designs each went through a default, dirt change and seed 4 round trip. Across whole and moving parts, 3,058 distinct keys. No key mapped to different builder names or limits in that sample within one build.
 - In Blender, first design of each of the 29 kinds in `spec.kinds()`, plus the four new buses, sleeper, double-deck end, fast end, regional middle, town and site trucks. Box, furniture and refrigerated bodies on the three trucks. Set dirt to 0.31, switch Auto, Near, Light and Far, save all 39 together, open. All texts matched. Counting triangles on the evaluated instances on two loads gave identical counts. Near 12,986–59,731, Light 1,144–8,582, Far 48–292, Auto matched Near here.
 - Use `test_vehicle_combos.scene` and the path (0,0), (35,0), (65,9), (83,32), (85,70) at 6 m/s. All ten semi kinds went through Mine save/load, Change on a paired truck, Build, save and open. Both drawbars correctly refused a tractor. On a box truck they drove, as did a dolly. Also tried a link behind a tractor and a small trailer on a van with a ball. Across these 15 pairs, sampled every fourth frame, the largest horizontal pin gap was 5.84 mm for the turning drawbar and under 0.01 mm for the other 14. All 15 reopened coupled, matching texts and part matrices at five frames.
+- 33 baked road and machine files in total. The 15 pairs above, five buses, truck, van, forklift, telehandler, transporter, five machines, plus three repeat drives. The app picked Glide for the two tracked machines and the loader. I also ran those with Tracked and Truck respectively. Reopen each file, apply each of the four levels, save, open again and compare first, middle and last frames. All 132 kept the specs, link counts and sampled matrices. Moving parts cap Far at Light by design (`blender/vehicles.py:550–556`).
 - Nine trains through four 300 m bends over a rise in `test_rail_drive_breakers.bendy()`, including a locomotive with coach and sleeper, double-deck, both fast trains, metro and tram. Train text wrote back identically, axle sums matched mass. At eight times each, the biggest sideways or vertical wheel error against the rails was under 0.04 mm.
 - Lists after regeneration held 517 PC checks, 145 tour sets with 358 stops, 518 functions, 471 guide questions and 2,628 stored fields. The train's comparison flagged 11 curves in the two crane sets already noted by 0985. Rebuilding those sets on the untouched 0.2.727 base here reproduced all 11. All 882 curves agree between the local base and the eight using the repository's rounding rule. No new fault counted for that.
 
@@ -49,6 +50,12 @@ In a detached copy, combine main `495adace7` with train 0.2.727 `69d09a1b1`. Use
 | 0905d1 | `afdca9fc6` |
 | 0888d | `8abc1dea2` |
 | 0855a | `3a21e4663` |
+
+## Limits so far
+
+- Linux with bpy 5.2.3. The rail trips used the core solver and saved consist text. I opened the individual vehicles in Blender. There is no passenger train drive page in these tips. I tested vehicle operations directly. The separate mouse scripts need a matching standalone Blender and display, unavailable here.
+- Checked the changed file list and sampled sources and examples for private equipment. No private model file spotted. I did not verify every picture's origin.
+- Reviewer model exposed here as Codex (GPT-6). The brief specifies GPT-6.3 Astra · High. I cannot verify the picker name or actual effort setting. High was appropriate for the geometry and saved projects.
 
 ## Fix rows
 
