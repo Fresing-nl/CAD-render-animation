@@ -9,13 +9,13 @@ The lead read the lines of the ones marked •; the others are the second AI's w
 | --- | --- | --- | --- |
 | 0960 | Uninstall, repair and a new pack never lose a project | worker · Opus · High | now |
 | 0961 | Transporters and two cranes: no overload without a warning | **second AI builds**, the lead checks | now |
-| 0962 | A saved lift is checked by today's rules; the beam stands on the bed | worker · Opus · Medium | when 0930b is on `main` (same files); before 0858e |
+| 0962 | A saved lift is checked by today's rules; the beam stands on the bed | worker · Opus · Medium | now, from 0930b's finished branch; before 0858e |
 | 0963 | A machine in the sea: a moved deck, the wash, a wire's load | worker · Opus · Medium | now |
 | 0964 | A film that goes on never mixes old and new pictures | **second AI builds**, the lead checks | now |
-| 0965 | A 3D print never deletes a file of yours | worker · Opus · Medium | when 0953 is on `main` (`print_model.py`); before 0949a, **used from 4 January** |
+| 0965 | A 3D print never deletes a file of yours | worker · Opus · Medium | now, from 0953's finished branch; before 0949a, **used from 4 January** |
 | 0966 | Stop reaches the right render server | second AI builds, the lead checks | when 0945 is on `main` (same files) |
 | 0967 | Shuffle and Remove keep what moves | **second AI builds**, the lead checks | now |
-| 0968 | Vehicle page: save over the right one, logos that travel, a drum that keeps turning | worker · Opus · Medium | when 0905b is on `main` (same files) |
+| 0968 | Vehicle page: save over the right one, logos that travel, a drum that keeps turning | worker · Opus · Medium | now, from 0905b's finished branch |
 | 0969 | Ships keep their ramps' and cranes' movement; ramps reach the quay | worker · Opus · Medium | now; 0890f needs it |
 
 Elsewhere: 0959a 6, the third case (a picture that cannot be removed) → 0952 · 0959c 10 → 0932.
@@ -38,6 +38,7 @@ Elsewhere: 0959a 6, the third case (a picture that cannot be removed) → 0952 �
 
 # 0962 – A saved lift is checked by today's rules
 
+**Starts from** `claude/determined-ride-osupkt` (0930b, green, on its way to `main`): when it is not on `main` yet, merge that branch into yours first; queue only when it is.
 **Files:** `blender/lifting_rig.py`, `lifting_path.py`, `lifting_landing.py`, `lifting_plan.py`, `lifting_film.py`, `core/lifting_path.py`; their tests; guide.
 **0959b 1:** a hang worked out by an older rule is out of date ("Hang on the hook again"), as 0930b does for mixed sets: one mark for all kinds. **6:** the landing is looked at again when what it stands on moved; a gap is said. **7, 5, 10:** drawing, table and film name the same moment; the worst line pull is the largest; one film length.
 **Independent check: yes** (green that should be red).
@@ -59,6 +60,7 @@ Elsewhere: 0959a 6, the third case (a picture that cannot be removed) → 0952 �
 
 # 0965 – A 3D print never deletes a file of yours
 
+**Starts from** `claude/busy-faraday-u5vxl7` (0953, green, on its way to `main`): when it is not on `main` yet, merge that branch into yours first; queue only when it is.
 **Files:** `core/print_set.py`, `core/print_model.py` (only the last flush), `blender/print_model.py`; their tests.
 **0959a 1 •:** only files the app wrote go: a set of ours is known by its own mark, not by any list of files; a `.3mf.part` only when it is ours. **2 •:** a flush that fails is a failed set, the last one stays. **10:** a stopped exchange is put right before Make begins, not at the end.
 **Done when** also: 200 random folders with files of the user's, stops and full disks: none of his is gone, one whole set is always there.
@@ -77,7 +79,8 @@ Elsewhere: 0959a 6, the third case (a picture that cannot be removed) → 0952 �
 
 # 0968 – Vehicle page: the right file, logos that travel, a drum that keeps turning
 
-**Files:** `core/vehicles/page.py`, `own.py`, `bodies/mixer.py`, `blender/ops_truck_page.py`, `ui_truck_page.py`, `vehicles.py`, `vehicle_loads.py` (after 0967); tests; guide.
+**Starts from** `claude/great-noether-tznltb` (0905b, green, on its way to `main`): when it is not on `main` yet, merge that branch into yours first; queue only when it is.
+**Files:** `core/vehicles/page.py`, `own.py`, `bodies/mixer.py`, `blender/ops_truck_page.py`, `ui_truck_page.py`, `vehicles.py`, `vehicle_loads.py` (0967 is built and works there too: small additions); tests; guide.
 **0959c 4:** after Random, Save over is off or asks for the vehicle one sees. **3:** a change that draws new parts carries over keys, drivers and what hangs on them to the part of the same name; what cannot be carried is said before. **8:** the logo's picture goes along in the `.frvehicle` (small; its size said), else a line at save and at bring in. **9:** only places this tank has are offered. **11:** the line about a newer app is shown.
 
 # 0969 – Ships keep their movement; ramps reach the quay

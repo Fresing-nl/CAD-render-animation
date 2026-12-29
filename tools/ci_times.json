@@ -70,7 +70,7 @@
   "tests/test_queue_delayed.py": 9.3,
   "tests/test_gcode_rotary_core.py": 0.0,
   "tests/test_clash.py": 181.1,
-  "tests/test_tour_clash.py": 283.2,
+  "tests/test_tour_clash.py": 439.7,
   "tests/test_doublearm_core.py": 0.0,
   "tests/test_doublearm.py": 10.4,
   "tests/test_clash_core.py": 16.2,
@@ -1187,6 +1187,8 @@
   "tests/test_wading_app.py": 313.5,
   "tests/test_machine_loads.py": 15.4,
   "tests/test_side_pull_0833b.py": 20.4,
+  "tests/test_lift_over.py": 5.2,
+  "tests/test_cable_lift_app.py": 51.0,
   "tests/test_vehicle_sheet.py": 33.0,
   "tests/test_area_pieces.py": 25.5,
   "tests/test_land_lay.py": 40.0,
@@ -1307,7 +1309,7 @@
   "tests/test_train_looks.py": 44.0,
   "tests/test_train_texts.py": 44.6,
   "tests/test_slots_shapes.py": 1091.0,
-  "tests/test_van_frame_fits.py": 577.0,
+  "tests/test_van_frame_fits.py": 752.2,
   "tests/test_vehicle_found.py": 3.0,
   "tests/test_vehicle_paint.py": 16.0,
   "tests/test_vehicles_machines.py": 32.0,
@@ -1343,12 +1345,12 @@
   "tests/test_site_thor_loop_6.py": 226.6,
   "tests/test_site_thor_loop_7.py": 190,
   "tests/test_site_thor_loop_8.py": 316.3,
-  "tests/test_tour_clash_2.py": 305.2,
+  "tests/test_tour_clash_2.py": 311.9,
   "tests/test_tour_clash_3.py": 400.0,
-  "tests/test_tour_clash_4.py": 236.6,
-  "tests/test_tour_clash_5.py": 425.0,
-  "tests/test_tour_clash_6.py": 408.2,
-  "tests/test_tour_clash_7.py": 650.0,
+  "tests/test_tour_clash_4.py": 277.8,
+  "tests/test_tour_clash_5.py": 451.6,
+  "tests/test_tour_clash_6.py": 490.2,
+  "tests/test_tour_clash_7.py": 440.0,
   "tests/test_tour_go_1.py": 41.8,
   "tests/test_tour_go_2.py": 97.4,
   "tests/test_tour_go_3.py": 73.7,
@@ -1363,20 +1365,20 @@
   "tests/test_lifting_make_app_kb_b_long.py": 190.0,
   "tests/test_review_motions_sets_c.py": 242.3,
   "tests/test_lifting_pose_clash_kb_f.py": 190.0,
-  "tests/test_tour_clash_8.py": 237.2,
+  "tests/test_tour_clash_8.py": 541.0,
   "tests/test_site_thor_loop_9.py": 296.7,
   "tests/test_site_thor_loop_10.py": 277.2,
   "tests/test_module_props.py": 24.5,
   "tests/test_site_turbine_standin_project.py": 327.7,
   "tests/test_lifting_make_app_cc_b_long.py": 130,
-  "tests/test_lifting_mixed.py": 5.4,
+  "tests/test_lifting_mixed.py": 14.9,
   "tests/test_lifting_mixed_0926.py": 411.2,
   "tests/test_lifting_mixed_0926_app.py": 159.8,
-  "tests/test_lifting_mixed_0926_b.py": 344.3,
+  "tests/test_lifting_mixed_0926_b.py": 377.5,
   "tests/test_lifting_mixed_0926_c.py": 230.2,
-  "tests/test_lifting_mixed_0926_d.py": 177.8,
-  "tests/test_lifting_mixed_app.py": 82.2,
-  "tests/test_lifting_mixed_check.py": 35.8,
+  "tests/test_lifting_mixed_0926_d.py": 351.8,
+  "tests/test_lifting_mixed_app.py": 108.0,
+  "tests/test_lifting_mixed_check.py": 26.0,
   "tests/test_lifting_multi_sea.py": 1.9,
   "tests/test_lifting_multi_sea_app.py": 118.2,
   "tests/test_lifting_multi_sea_independent.py": 43.2,
@@ -6860,6 +6862,12 @@
    7.8,
    9.8
   ],
+  "tests/test_lift_over.py": [
+   5.2
+  ],
+  "tests/test_cable_lift_app.py": [
+   51.0
+  ],
   "tests/test_lifting_two_hooks_app.py": [
    39.7,
    55.6
@@ -7775,7 +7783,8 @@
   ],
   "tests/test_van_frame_fits.py": [
    577.0,
-   580.7
+   580.7,
+   752.2
   ],
   "tests/test_van_break.py": [
    420.0,
@@ -7866,35 +7875,43 @@
    0.0
   ],
   "tests/test_lifting_mixed.py": [
-   5.0,
+   5.4,
+   14.9,
    5.4
   ],
   "tests/test_lifting_mixed_0926.py": [
-   114.4,
+   411.2,
+   151.2,
    411.2
   ],
   "tests/test_lifting_mixed_0926_app.py": [
-   49.7,
+   159.8,
+   87.6,
    159.8
   ],
   "tests/test_lifting_mixed_0926_b.py": [
-   108.8,
+   344.3,
+   377.5,
    344.3
   ],
   "tests/test_lifting_mixed_0926_c.py": [
-   101.3,
+   230.2,
+   143.6,
    230.2
   ],
   "tests/test_lifting_mixed_0926_d.py": [
-   137.0,
+   177.8,
+   351.8,
    177.8
   ],
   "tests/test_lifting_mixed_app.py": [
-   74.9,
+   82.2,
+   108.0,
    82.2
   ],
   "tests/test_lifting_mixed_check.py": [
-   35.8,
+   21.5,
+   26.0,
    21.5
   ],
   "tests/test_lifting_multi_sea.py": [
@@ -8140,12 +8157,12 @@
    35.0
   ],
   "tests/test_vehicle_combos.py": [
-   164.2,
+   189.9,
    135.2,
    369.0
   ],
   "tests/test_vehicle_combos_break.py": [
-   199.1,
+   147.1,
    200.3,
    428.4
   ],
