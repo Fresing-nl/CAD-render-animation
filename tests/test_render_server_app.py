@@ -357,7 +357,7 @@ def test_stop_now_twice_while_the_server_is_away(fake, tmp_path):
     wait(sc, 30)
     assert sc.fresing.queue[0].status == "STOPPED"
     left = os.path.join(os.path.dirname(server_link.state_path()), "fresing_server_left.json")
-    assert json.load(open(left)) == [os.path.basename(run)]
+    assert [row["id"] for row in json.load(open(left))] == [os.path.basename(run)]
     farm.on()
     b = queue.add_job(sc, "ANIMATION", animation="Boom up").job_id           # another job: the next contact
     queue.start(bpy.context)

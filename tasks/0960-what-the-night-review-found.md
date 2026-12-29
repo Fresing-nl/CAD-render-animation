@@ -351,3 +351,26 @@ kit's name was saved), not run there.
 
 **Runs:** one `[full run]`, green the first time (52496318931: 44 min from start to end).
 **Model:** Opus · Medium was asked for; the session ran on Opus.
+
+### 0966 – Stop reaches the right render server
+
+**0959a 8, repeated on 744edcaa0.** Two local receivers with stand-in workers shared one settings file on the PC.
+After two frames I ended the sender and left a Stop for A. Testing B emptied the list. Switching users on A
+also lost the Stop, even when the change came before the second press. Both tests failed before and pass now.
+
+**Change.** The sender saves a hash of the host, port and user returned by the server before sending the run.
+Both ways of leaving a Stop use that record. Testing the connection and starting a render only send matching
+Stops. A missing run clears only its own entry. The app already calls the same sender code in both places,
+so server_link.py needed no change. The list is locked during edits and no longer drops the oldest Stop at 51.
+
+**Limits.** Use the same address to reconnect. A different name for the same machine counts as another server.
+A replacement key for the same user works. Stops saved by older versions have only a run number and stay
+unsent because there is no safe way to tell who owns them.
+
+**Checks.** Linux, Blender 5.2.3. All 211 render server tests passed locally, including 12 app tests.
+Both a connection test and the next render were checked, plus identical run IDs under two accounts and a
+replacement key. Two stand-in servers now answer /hello with a user as the receiver does.
+
+**Handoff.** One [full run] push. This environment allows Git over HTTPS only, so the lead needs to check
+GitHub Actions. GPT-6. The requested GPT-6.3 Astra · Medium looks appropriate for the task. The exact model
+variant and effort used here were unavailable.
