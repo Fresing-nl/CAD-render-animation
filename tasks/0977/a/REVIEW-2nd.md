@@ -1,20 +1,24 @@
 # Review of task 0977a – The way through (second AI, GPT-6, 29 Dec 2026)
 
-**Verdict — faults, follow-up needed.** The first queued picture shows a trench before it opens.
-Use **Render image** for that shot and save under the final name before starting the queue.
+**Verdict after 0952 — the queued first picture, the cable pose and PC queue retry now pass.**
+A short film check still calculates labels over the full length. The cable guide needs the slide selection.
 The revised arm kept its movement and printed with a working hinge in the file.
 
-## Faults
+## Recheck after 0952 landed during the lesson review
 
-1. **Current view opens the ground too soon.** Steps 1–5 below. At frame 1 the view and **Render image** show grass. **7 Render queue > Current view** shows the cut and chain. Of 20,736 pixels, 1,072 differ by over 40 in at least one RGB channel. At (8,90) from top left, grass (176,176,106) becomes earth (79,62,47). In the reopened file, applying the queue's saved scene and returning to frame 1 took the measured opening from 0 to 11 m. Under `fresing_render/blender/`, `queue.py:2843–2853` calls `states.py:930` which clears the film. Without it `ground_cut.py:550–554` uses the Open slider (100%). `tests/test_ground_cut_queue.py` compares the last **animation** picture, missing the first **still**. Include this case when checking 0952.
+On `4bc365a2a` (0.2.722) I repeated the three stills. Frame 1 matched the original direct render at every RGB pixel (192 × 108). At frame 100 the new queue path `states.show_film_frame` kept both cable ends at 27.047 and −24.200 m. The PC queue retry under First reused both completed frames. Each had the same inode in both folders, whereas the old run had four distinct inodes. The old folder stays by design. Both 0952 tests for a new name and cable in the ground passed. I did not repeat the separate background retry or the whole film. The full-length label call remains at `queue.py:3236`.
+
+## Original run on `61f97f6c1`
+
+1. **Fixed in 0952 — Current view opened the ground too soon.** Steps 1–5 below. At frame 1 the view and **Render image** show grass. **7 Render queue > Current view** shows the cut and chain. Of 20,736 pixels, 1,072 differ by over 40 in at least one RGB channel. At (8,90) from top left, grass (176,176,106) becomes earth (79,62,47). In the reopened file, applying the queue's saved scene and returning to frame 1 took the measured opening from 0 to 11 m. Under `fresing_render/blender/`, `queue.py:2843–2853` calls `states.py:930` which clears the film. Without it `ground_cut.py:550–554` uses the Open slider (100%). `tests/test_ground_cut_queue.py` compares the last **animation** picture, missing the first **still**.
 
 2. **An 11-frame check works out labels for all 500 frames.** After step 8 add step 10's cable model at Y +20 m on the existing terrain. Build, save, reopen, tick **From – to** 2.00–2.44 s and queue the animation. 11 pictures (51–61), then “Working out where the labels go” 26 times (start plus every 20 frames). Last PNG at 63.33 s, first encoder frame at 116.86 s. `queue.py:3211–3218` passes the whole length to `callouts.py:357–365`, which sets every frame before the queue discards 489. A short check gets slower as the full film grows.
 
 ## 0950a recheck, by original number
 
-- **1 still open.** Use step 10's slide alone over 0.4 s. Start unsaved. Save as First after picture 1, **Stop after this frame**, **Render again**. In both the background and PC queues, two completed pictures stayed under test_ground_cables. First got all 11, same job ID, byte-identical fingerprint and first PNG. See `queue.py:218–225,1715,2974–2981,3127`. This and 3 belong to 0952.
+- **1 failed then, PC retry now passes.** Use step 10's slide alone over 0.4 s. Start unsaved. Save as First after picture 1, **Stop after this frame**, **Render again**. In both the background and PC queues, two completed pictures stayed under test_ground_cables. First got all 11, same job ID, byte-identical fingerprint and first PNG. See `queue.py:218–225,1715,2974–2981,3127`. This and 3 belong to 0952.
 - **2, 4, 5 passed together.** After Update, four exclusions of three parts each (both tubes and rods). Luff was the only printed joint. No hidden slide instructions. Read back 3,612 triangles in three STLs, the same count in the plate and 4,798 in the gap test. Zero repeated corners in any triangle.
-- **3 still open.** Frame 100 in step 10. The cable ends' X coordinates changed from 27.047 and −24.200 m to 28.511 and −22.737 m after the queue's saved scene was applied. No warning.
+- **3 failed then, now passes.** Frame 100 in step 10. The cable ends' X coordinates changed from 27.047 and −24.200 m to 28.511 and −22.737 m after the queue's saved scene was applied. No warning.
 - **6 passed.** Selecting the cylinder model's ARM.ASM with all children gave “4 parts put in Blue arm”. Four manual assignments remained after sorting and Update.
 - **7 half done.** `docs/guide/110-animation/150-queue-time-test.md:4` now lists Very small. `090-motion/060-cables.md:403` still leaves the slide selection out. The model row gave “The whole model cannot be a moving part”. See step 10.
 
@@ -48,5 +52,6 @@ Operator seconds on four Linux CPU cores with other checks running. Excludes rea
 
 | Title | Files | Size |
 |---|---|---|
-| Keep the cut at the queued frame, including a shut cut | `blender/queue.py`, `states.py`, `ground_cut.py`, `tests/test_ground_cut_queue.py` | M |
+| Guard frame 1 of a shut cut against regression | `tests/test_ground_cut_queue.py` | S |
+| Name the slide selection in the guide | `docs/guide/090-motion/060-cables.md` | S |
 | Track labels only over the requested frames, preserving film time | `blender/queue.py`, `blender/callouts.py`, `tests/test_film_piece.py` | S |
