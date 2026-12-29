@@ -378,6 +378,25 @@ def sequence(spec: Spec, p: float) -> tuple:
             t += 1
 
 
+STANDS = 0.2                        # of a link: moves on by less than this past whole links from picture to picture = seems to stand still
+
+
+def strobes(travel, pitch: float) -> bool:
+    """Metres run at every picture: does it move on so nearly whole links a picture that it seems to stand still (task 0920)? The larger half of
+    the pictures it runs in decides."""
+    d = np.abs(np.diff(np.asarray(travel, float))) / pitch
+    d = d[d > 1e-4]
+    if not len(d):
+        return False
+    n = np.round(d)
+    return bool(((n >= 1.0) & (np.abs(d - n) < STANDS)).mean() > 0.5)
+
+
+def clear_speed(speed: float, pitch: float, fps: float) -> float:
+    """The speed (m/s) nearest below ``speed`` that is seen running: no more than 0.4 links a picture, a round number."""
+    return math.floor(min(speed, 0.4 * pitch * fps) * 20.0) / 20.0
+
+
 def _shoe(spec: Spec, m: "Made") -> Shape:
     p, h, w = m.pitch, m.half, 0.5 * spec.width
     s = Shape("shoe")
