@@ -21,8 +21,8 @@ worked out** with a percentage (5 to 15 seconds on a small PC, longer for a very
 - **Gravel** lets the water through at once. It stays dark, the tops of the stones dry first.
 - **Rock** stays wet and shines longest, with water left in its hollows.
 
-**When you change the coast.** A brush stroke in the water or on the beach starts the work again. Until it is done you see the old
-waves, and the view says so. A stroke on dry land further up changes nothing on the waves and says nothing. Another sea, another
+**Updating the beach waves.** When you reshape the coast with a brush stroke in the water or on the beach,
+the app works out the waves again. The view shows the old waves and a message while you wait. A stroke on dry land further up changes nothing on the waves and says nothing. Another sea, another
 wind or another water level starts it again too. A render waits until the waves are right.
 
 Good to know:

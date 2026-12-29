@@ -4,7 +4,8 @@
 The 3D view sees as far as the scene reaches (the sea, the wind park), so nothing far away is cut off.
 
 In **5 Scene & Render**, find **Background & surroundings**. Click a picture in the row to use it or **More…**
-to browse the library. Use the **Background** list below it to pick by name. The list has five groups:
+to browse the library. To find the **360° photo** option in **Background & surroundings**, open the **Background**
+list and look under **Photo**. The list has five groups:
 
 - **Studio**: **Solid colour**, **None (transparent)** (a PNG for slides) or **Sky** (daylight with
   sun).

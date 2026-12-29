@@ -139,7 +139,9 @@ a newer version. When there is one, **Update available** appears at the top of t
   ([The PC check](#pc-check)).
 
 <a id="navigate"></a>
-### Moving around in the view
+### Moving around in the view with or without a middle mouse button
+
+To zoom without a middle mouse button, drag the magnifier at the top right of the view.
 
 | To | Mouse | Without a middle mouse button |
 | --- | --- | --- |

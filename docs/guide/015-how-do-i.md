@@ -107,13 +107,15 @@ More: [Short clip for e-mail](#email-clip).
 More: [7 Render queue](#queue), [Paint schemes & templates](#schemes).
 
 <a id="how-draft-watermark"></a>
-#### How do I mark a picture or video as a draft?
+#### How do I mark and send a draft picture or video?
 
 1. In **6 Animation > Watermark**, pick **DRAFT** or **CONFIDENTIAL** (or your logo) and set **Size** and
    **See-through**.
 2. Switch **Watermark on the next renders** on.
-3. Render the picture or video as usual. The project does not change.
+3. Render the picture or video as usual. Open the finished file to check the mark, then send that file as your draft.
 4. Switch it off again and render once more for the clean final.
+
+Send the marked draft to your customer for review. People can still copy a watermarked file.
 
 More: [Watermark](#watermark).
 
@@ -276,7 +278,7 @@ Next: the lesson **Animate a camera** in [Learn](#learn). More: [6 Animation](#a
 2. Pick the **Length** (20, 30, 60 or 90 seconds), what to **Take apart** and how many **Motions to show**.
 3. Fill the **Brand kit & logo** if you want your title card, end card and logo.
 4. Click **Make a product video**. The new animation **Product video** is an ordinary animation: change any step.
-5. Click **Time test: Product video** to know the render time, then **Build & play** or add it to the queue.
+5. Click **Time test: Product video** to know the render time, then **Build & play** to watch it. To render, use **Make > Animation > Render animation** or add it to the [render queue](#queue).
 
 More: [Make a product video](#product-video), [Brand kit & logo](#brand-kit).
 

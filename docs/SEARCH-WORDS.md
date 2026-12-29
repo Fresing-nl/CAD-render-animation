@@ -129,7 +129,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | small boat, workboat, big ship, harbour, ocean type motion, waves from | #vessel-on-type |
 | person, human, worker, mannequin, scale figure | #props |
 | floor, factory, hall, workshop, ground | #surroundings |
-| zoom, pan, orbit, look around | #navigate |
+| zoom, pan, orbit, look around, zoom without a middle mouse button, magnifier | #navigate |
 | licence, license, gpl, copyright, open source | #about-licences |
 | favorites, favorite, bookmarks | #favourites |
 | program, toolpath, cam | #toolpath |
@@ -147,7 +147,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | lifting at sea with vessel motion, offshore lift, lift from a ship at sea, clearance on a moving ship | #lifting-at-sea |
 | e-mail, email, whatsapp, small video | #email-clip |
 | watermark, company logo | #watermark, #brand-kit |
-| hero shot, marketing picture, sales picture, catalogue picture | #brochure |
+| hero shot, marketing picture, sales picture, catalogue picture, clear noon lighting, clear noon brochure button | #brochure |
 | customer colours, colour code, colour numbers | #scheme-from-ral |
 | several weathers, all weathers, weather variants | #each-weather |
 | first job, beginner, quick job, newcomer | #job-cards |
@@ -267,3 +267,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | dig, digging, trench, trencher, excavate, excavator, bucket, sand, soil, earth, mud, clay, gravel, plough, plow, dredge, dredging, furrow, tracks in the sand, ruts | #live-ground |
 | wet sand, kind of soil, hard ground, rock below, trench fills up again, backfill, soil falls back | #live-ground-soil |
 | add to the animation, film without typing numbers, make a film with clicks, pose on the time line, Add here | #add-to-the-animation |
+| keep the cable tight when sheaves move, winch payout over moving sheaves | #moving-cable |
+| floor wear follows the machine, floor wear after placing a machine | #workshop-machine |
+| send a draft to a customer, draft nobody can reuse, mark a picture as a draft, mark a video as a draft | #how-draft-watermark |
+| 360° photo in Background & surroundings, 360° photo option | #surroundings |

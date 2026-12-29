@@ -1,5 +1,5 @@
 <a id="workshop-machine"></a>
-### Workshop: place the machine
+### Workshop: place the machine and move the floor wear
 
 <img src="img/maker_workshop_inside.jpg" alt="Inside the made-up hall: the test mill placed in the middle of the floor, high-bay lamps under the roof">
 
@@ -12,8 +12,8 @@ afterwards keeps the place. Ctrl+Z puts it back. A built animation is taken off;
 The building you put it in gets its floor at the machine's feet. When another machine stands in it already, the one you
 place is put down on that floor.
 
-The floor's worn truck lanes keep clear of the machine: when you put it down, the floor's wear follows – the aisle
-runs beside the machine where the room has space for it and ends before it where not, and no tyre marks run under it.
+The floor wear follows the machine when you put it down. Worn truck lanes run beside it where there is room
+and end before it where space is tight. Tyre marks stay clear of the machine.
 This happens once, at the click (not while the machine follows the mouse); a change of the workshop afterwards keeps
 it.
 

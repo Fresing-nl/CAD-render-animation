@@ -14,8 +14,8 @@ to add water on the land.
 2. Click its outline in the view, corner by corner (at least 3).
 3. Click the first point again, or press **Enter**. The pond appears, picked.
 
-**Backspace** takes the last point back, **Esc** or a right click drops the points (a second one ends the tool). **Ctrl+Z**
-takes a pond, river or lake away again.
+While drawing, press **Backspace** to take the last point back. **Esc** or a right click drops the points, and a
+second one ends the tool. To undo a pond you drew, press **Ctrl+Z**. This works for a river or lake too.
 
 <a id="water-river"></a>
 #### Drawing a river

@@ -124,8 +124,9 @@ in the view's header to bring both panels back.
 
 <img class="panel" src="img/panel_top_workspace.png" alt="The Workspace row with the list of workspaces">
 
-A crane project never needs milling; a mill demo never needs the sea. The **Workspace** row on the left of
-the view picks what the side panel shows:
+Open **Workspace** on the left of the view and pick the job you want to do. Use **Essentials** for a first
+picture or simple motion, **Quick render** for a picture or turntable, and **All functions** when you need
+tools from several workspaces. The side panel changes to show the tools for your choice.
 
 | Workspace | Shows | Hides |
 | --- | --- | --- |
@@ -141,10 +142,10 @@ the view picks what the side panel shows:
 | **Quick render** | import a STEP, sort into groups and looks, surroundings, light, camera, one picture or a turntable | everything else |
 | **Animator** | joints, cylinders, mechanisms, poses, animation steps, cameras and camera paths, light, saved scenes, weather and time (with its presets and the change at the playhead), turntable, Render this view, Save start scene, the weather extras (night lights, lightning, mist, hail, heat), the Vessel at work step, labels, video finishing, clash check, render queue and every paint scheme, the 3D page and its Film (the same tools as Video producer) | CNC, milling, cables, sea |
 | **Reviewer** | saved scenes, slice, X-ray, poses and exploded views, labels, visibility sets, Build & play, clash check | import, joints, looks, outputs |
-| **Welding** | Import, the structure (to pick the two parts of a weld and hide what is in the way), 3 Looks with **Welds** (placement, types, looks, finish, rust), finishes, rust, paint faces, sorting rules; surroundings, light look, light, camera, background blur, **Render a picture**, **Render this view**, saved scenes | Motion, animation, video, the render queue, CNC, cables |
-| **Machine builder** | Import, structure, move and place, copy, clean-up; joints, couplings, poses; cylinders, mechanisms, way covers, hoses and drag chains, tracks; the Set-up window; a first animation (Move joint, Run motor, Build & play), the **Clash check**, the title and end card and **Brand kit & logo** | The other looks (the groups' sorting rules, rule sets and Adjust a look stay), surroundings, the rest of video finishing, render queue, 3D page |
-| **Video producer** | Saved scenes, poses, surroundings, light, camera, the weather extras (night lights, lightning, mist, hail, heat); every animation step, the Vessel at work step, the 3D page and its Film, camera paths, fades, trails, assembly sequence, product video, labels, title and captions, picture cards, music, brand kit, watermark, the render queue, the Clash check | Import, structure, adding joints and cylinders |
-| **Houses** | **House from House Planner** (also by itself through the Toolbox folder), surroundings, weather and time of day, night, props for scale, light, camera, picture, Render this view, turntable, saved scenes, the 3D page | Machine motion, CNC, cables, video finishing |
+| **Welding** | import and structure, **Welds**, finishes, rust, paint faces, sorting rules, surroundings, light, camera, still pictures and saved scenes | motion, animation, video, render queue, CNC, cables |
+| **Machine builder** | import, structure, materials and sorting, joints, poses, mechanisms, hoses, tracks, **Set-up window…**, simple animation, clash check, title and end cards, brand kit | most other looks, surroundings, most video finishing, render queue, 3D page |
+| **Video producer** | saved scenes and poses, surroundings, light, camera and weather, animation steps, product video, 3D page and its Film, video finishing, render queue, clash check | import, structure, adding joints and cylinders |
+| **Houses** | **House from House Planner**, surroundings, props, weather and light, camera and saved scenes, pictures, turntable, 3D page | machine motion, CNC, cables, video finishing |
 | **Full access** | everything, plus Blender's own tabs, toolbar and menus | – |
 
 <a id="colleague-project"></a>
@@ -163,8 +164,7 @@ choice. A project keeps the workspace it was saved in. Essentials has no title c
 grey line in **6 Animation** says they are in **Animator**, and **Switch to Animator** takes you there.
 
 <a id="task-workspaces"></a>
-**Sales, Quick render, Animator and Reviewer** (and the four below) are made for one job each and show only that job's functions – hover
-over a name in the list to read what it is for. Need one more function? Tick its family under **Functions in this
+Hover over a workspace name in the list to read what it is for. Need one more function? Tick its family under **Functions in this
 project**, or pick another workspace.
 
 <a id="more-workspaces"></a>
