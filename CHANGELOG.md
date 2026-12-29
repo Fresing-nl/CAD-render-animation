@@ -5,6 +5,35 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.715 – 29 Dec 2026 – Mixed lifting sets respect the spreader's padeyes and find sling lengths in kilometres (0930a) · Six fixes for parts and films (0939) · Restore and crane load charts (0946)
+
+### Mixed lifting sets respect the spreader's padeyes and find sling lengths in kilometres (task 0930a)
+
+- **Lifting gear** now counts the bottom padeyes on a spreader kept in the project or in your own library. With both padeyes of an SB-10 in use, the canvas refuses a third leg.
+- With **Distances** set to whole kilometres, the suggested sling lengths can now show six decimal places when it takes a millimetre to level the load. The app checks the lengths as written before offering them.
+
+### Six fixes for parts and films (task 0939)
+
+- **Save as STEP** with **Where it stands** keeps the size you see. A mirrored part or one scaled differently along its axes stops the export before anything is written.
+- Replace a pose and the time line shows how long the next move takes **At real speed**. If it cannot fit, the old pose stays.
+- **Describe the looks** uses the exact spelling of a part name, including accents. If two names could fit, it asks which one you mean before painting.
+- Drag the music and its bar shows only what will play, up to the end of the video.
+- Two **Follow** steps for the same part each say whether it moves during that step.
+- Drop a saved scene on the time line at the quay or on deck and the app tells you when the film keeps its original water settings.
+
+### Restore and crane load charts (task 0946)
+
+- **Restore** keeps a copy of your latest edits even if you have never saved the project. If the copy fails, your work stays open.
+- For an **A-frame**, Equipment points you to **Load per tilt**. A chart by radius can no longer remove the SAMPLE warning.
+- **Enter your chart…** keeps the hook block setting and wind limit for each matching set-up. Check them before replacing charts if the settings differ or a set-up is new.
+- The lifting guide shows how to work out line pull with two winches, which files you can place and how to put a crane on deck. It lists all the equipment kinds added in format 1.1.
+
+## 0.2.714 – 29 Dec 2026 – Quicker joints and clicks on large models (task 0951)
+
+- **4 Motion** checks the parents of many selected parts in one pass when you make a joint or add parts to it. Picking another part and finding the centre of selected parts also take less work.
+- **3 Looks** counts each part once in **Put selected in**, even when you pick the assembly and its parts together. With no part active, **Condition** remembers the only model between redraws.
+- **Make the video** in the guide now lists **Very small (480 × 270)** as the smallest size.
+
 ## 0.2.713 – 29 Dec 2026 – The truck page: pictures of every choice, and vehicles of your own (task 0883m)
 
 - **Surroundings > Vehicles > Add vehicle…**: every choice shows as pictures of your own vehicle – bodies, grilles, bumpers, cranes, wheels, paint

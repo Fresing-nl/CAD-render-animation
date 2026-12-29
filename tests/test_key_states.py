@@ -757,5 +757,46 @@ def test_a_drop_costs_little(crane):
         assert word not in src, word
 
 
+def test_replacing_a_pose_changes_the_next_real_travel(crane):
+    from fresing_render.blender import ops_add_drag
+    sc, a = crane
+    sc.fresing.bars_view = "STATES"
+    joints.find(sc, "Boom").real_turn = 20
+    joints.find(sc, "Trolley").real_slide = 3
+    for name, t in (("Lifted", 3), ("Home", 8), ("Reached", 14)):
+        assert ks.drop(sc, a, ks.pose(name), t).ok
+    a.blocks[1].length_rule = "REAL"
+    animation.resolve_times(a)
+    d = ops_add_drag.held(sc, ("POSE", "Low reach", ""), 3.0)
+    assert d.ghost.ok and a.blocks[1].duration == pytest.approx(2.25)
+    ghost = {b.index: (b.start, b.end) for b in d.ghost.bars}
+    assert d.drop()[0]
+    assert ghost[1] == pytest.approx((3, 10.854), abs=0.001)
+    assert ghost[2] == pytest.approx((ghost[1][1], 14), abs=0.02)
+    assert not build(sc, a)
+    for i in (1, 2):
+        b = a.blocks[i]
+        assert (b.start, b.start + b.duration) == pytest.approx(ghost[i], abs=0.001)
+    assert a.blocks[1].length_rule == "REAL"
+    near(played(sc, ghost[1][1]), POSES["Home"])
+    near(played(sc, 14), POSES["Reached"])
+
+
+def test_no_room_for_real_travel_leaves_the_old_pose_in_place(crane):
+    sc, a = crane
+    joints.find(sc, "Boom").real_turn = 20
+    joints.find(sc, "Trolley").real_slide = 3
+    for name, t in (("Lifted", 3), ("Home", 8), ("Reached", 10)):
+        assert ks.drop(sc, a, ks.pose(name), t).ok
+    a.blocks[1].length_rule = "REAL"
+    animation.resolve_times(a)
+    before = bars(sc, a, "motion")
+    pose = ks.pose("Low reach")
+    why = ks.preview(sc, a, pose, 3).refused
+    assert "real speed" in why and ks.preview_all(sc, a, [pose], 3) == why
+    assert ks.drop(sc, a, pose, 3).refused == why
+    assert bars(sc, a, "motion") == before
+
+
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-q"]))

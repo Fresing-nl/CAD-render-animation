@@ -256,3 +256,40 @@ def test_refusals_and_stop(app, scene, tmp_path):
     while not t.poll():
         time.sleep(0.05)
     assert t.error and t.result is None and os.listdir(tmp_path) == ["w.step"]
+
+
+@pytest.mark.parametrize("scale", [2, 0.5])
+def test_where_it_stands_keeps_the_scale(app, scene, tmp_path, scale):
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
+    from OCP.TopLoc import TopLoc_Location
+    from fresing_render.blender import ops_parts_own as own, parts
+    root = parts.make(scene, "beam", {}, at=(1, 2, 3), name="Träger Ø 40")
+    root.scale = (scale,) * 3
+    app.context.view_layer.update()
+    here = tmp_path / "Süd"
+    here.mkdir()
+    assert run(here, own.job_of([root], True, "Süd"))[-1]["done"]
+    names, solids = read(here / R.OUT)
+    assert "Träger Ø 40" in names
+    # OpenCascade's box of a scaled location can include the unscaled body. Apply it to the solid first.
+    placed = [BRepBuilderAPI_Transform(s.Located(TopLoc_Location()), s.Location().Transformation(), True).Shape()
+              for _, s in solids]
+    assert all(closed(s) for s in placed)
+    np.testing.assert_allclose(step._box(placed), corners(root), atol=0.01)
+    back = imported(app, str(here / R.OUT), {root.name})
+    lo, hi = corners(back)
+    np.testing.assert_allclose(hi - lo, np.array([200, 200, 3000]) * scale, atol=0.01)
+
+
+@pytest.mark.parametrize("scale", [(2, 1, 2), (-2, 2, 2), (0, 0, 0)])
+def test_bad_scale_refused_before_writing(app, scene, tmp_path, scale):
+    from fresing_render.blender import ops_parts, parts
+    root = parts.make(scene, "beam", {})
+    root.scale = scale
+    ops_parts.select(app.context, root)
+    app.context.view_layer.update()
+    path = tmp_path / "beam.step"
+    path.write_bytes(b"last good file")
+    with pytest.raises(RuntimeError, match="No STEP file: .*scale"):
+        app.ops.fresing.part_step(filepath=str(path), in_place=True)
+    assert path.read_bytes() == b"last good file"
