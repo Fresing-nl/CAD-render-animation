@@ -2,7 +2,7 @@
 stands still, the others run along a covered slot to the axles (``axles``)."""
 from __future__ import annotations
 
-from . import Choice, Kind, Lift
+from . import Choice, Kind, Lift, axles_wrong
 from . import _kit as K
 
 
@@ -204,7 +204,8 @@ class InGround(Lift):
 def _refuse(sp):
     if sp.get("carrier") == "tracks" and sp["size"] in ("car1", "truck2", "truck3"):
         return "Tracks go with two rams side by side"
-    return ""
+    n = SIZES[sp["size"]]
+    return axles_wrong(sp, n["rams"] - 1, f"{n['label'].split(',')[0].capitalize()}, the first stands still; the rest go to") if n["slot"] else ""
 
 
 KIND = Kind("in_ground", "Rams in the floor", "lift", SIZES, InGround, "car2", (Choice("carrier", "Carries on", (("blocks", "rubber blocks or forks"), ("tracks", "tracks to drive on"))),),

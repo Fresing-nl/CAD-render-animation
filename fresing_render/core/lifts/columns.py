@@ -6,7 +6,7 @@ import math
 
 import numpy as np
 
-from . import Choice, Kind, Lift, Number
+from . import Choice, Kind, Lift, Number, axles_wrong
 from . import _kit as K
 
 
@@ -26,9 +26,10 @@ SIZES = {
 class Columns(Lift):
     def setup(self):
         n, sp = self.n, self.sp
-        self.share = n["count"] / 4
         self.low, self.high = .06, n["high"]
         self.ax = [float(x) for x in (sp.get("axles") or n["axles"])][:n["count"] // 2]
+        self.share = len(self.ax) / 2
+        self.load = 2 * len(self.ax) * n["each"]                              # what the columns that stand there carry
         self.out = float(sp.get("outside", 2.50)) / 2
         self.big = n["each"] > 6000
         self.m = .13 if self.big else .115                                    # half a mast's width
@@ -167,5 +168,10 @@ class Columns(Lift):
                 "way": {"heading": 0.0, "enter": ("forward", "backward"), "width": 2 * self.out + .5, "sill": 0.0}}
 
 
+def _refuse(sp):
+    n = SIZES[sp["size"]]["count"]
+    return axles_wrong(sp, n // 2, f"{n} columns stand at")
+
+
 KIND = Kind("columns", "Mobile columns", "lift", SIZES, Columns, "4x7.5", (Choice("power", "Power", (("cable", "from one column to the next"), ("battery", "batteries, no cables"))),),
-            (Number("outside", "Vehicle's width over its tyres", 2.50, 1.7, 2.60),), ("axles",), "RAL 5010")
+            (Number("outside", "Vehicle's width over its tyres", 2.50, 1.7, 2.60),), ("axles",), "RAL 5010", _refuse)

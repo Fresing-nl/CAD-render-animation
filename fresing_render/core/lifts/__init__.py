@@ -14,6 +14,7 @@ import math
 import os
 import re
 from dataclasses import dataclass, field
+from numbers import Real
 
 import numpy as np
 
@@ -203,6 +204,20 @@ def problems(sp: dict) -> list:
         why = k.refuse(sp)
         out += [why] if why else []
     return out
+
+
+def are_numbers(v, count: int) -> bool:
+    """A list of exactly so many numbers."""
+    return isinstance(v, (list, tuple)) and len(v) == count and all(isinstance(x, Real) and not isinstance(x, bool) and math.isfinite(x) for x in v)
+
+
+def axles_wrong(sp: dict, count: int, who: str) -> str:
+    """For a kind's ``refuse``: "" or the sentence why ``axles`` does not go with its posts. Not said = the lift's own places."""
+    a = sp.get("axles")
+    if a is None or are_numbers(a, count):
+        return ""
+    got = len(a) if isinstance(a, (list, tuple)) else 0
+    return f"{who} {count} {'axle' if count == 1 else 'axles'}, " + (f"not {got}" if got != count else "each a number of metres")
 
 
 def write(sp: dict) -> str:

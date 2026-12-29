@@ -210,6 +210,49 @@ def test_fits_says_why_not():
     assert L.highest(sp, 1.5) == L.lift(sp).high and L.highest(sp, 2.6) < 1.4
 
 
+@pytest.mark.parametrize("size, right", [("truck2", [1.85]), ("truck3", [3.0, 6.5])])
+def test_rams_need_an_axle_each(size, right):
+    """``truck3`` with one axle was accepted and then stopped with an IndexError while it was built (second AI, 0976/i)."""
+    L.build(L.new("in_ground", size=size, axles=right), "light")
+    for wrong in ([], right[:-1], right + [9.0], right[:-1] + ["x"], right[:-1] + [math.nan], 3.0):
+        with pytest.raises(ValueError, match=rf"{len(right)} axles?\b"):
+            L.new("in_ground", size=size, axles=wrong)
+        with pytest.raises(ValueError, match=rf"{len(right)} axles?\b"):
+            L.build({**L.new("in_ground", size=size), "axles": wrong}, "light")
+
+
+@pytest.mark.parametrize("size", list(L.get("columns").sizes))
+def test_columns_need_an_axle_for_each_pair(size):
+    """Eight columns with two axles were four columns that said they carry 60 t (second AI, 0976/i)."""
+    n = L.get("columns").sizes[size]
+    right = list(n["axles"])
+    assert L.lift(L.new("columns", size=size, axles=right)).takes()["load"] == n["load"]
+    for wrong in ([], right[:-1], right + [9.0]):
+        with pytest.raises(ValueError, match=rf"{len(right)} axles\b"):
+            L.new("columns", size=size, axles=wrong)
+    with pytest.raises(ValueError, match="axles"):                                              # another size takes its own places again: axles=None
+        L.change(L.new("columns", size="4x7.5", axles=[2, -2]), size="8x7.5")
+    assert "axles" not in L.change(L.new("columns", size="4x7.5", axles=[2, -2]), size="8x7.5", axles=None)
+
+
+def test_what_it_takes_is_what_its_posts_carry():
+    """The load is counted from the columns that stand there, never only read from the size."""
+    for size, n in L.get("columns").sizes.items():
+        it = L.get("columns").make({**L.new("columns", size=size), "axles": [1.9, -1.9]})
+        t = it.takes()
+        assert t["load"] == len(t["wheels"]) * n["each"] == 4 * n["each"] and it.share == 1
+
+
+def test_arms_and_points_that_do_not_go():
+    """The same fault at the two-post lift: its lists are refused when chosen, not when it is built."""
+    for wrong in ([(1.0, .7)], [(3, .7), (3, -.7), (-3, .7), (-3, -.7)], [(1, .7), (1, -.7), (-1, .7), 5], 7):
+        with pytest.raises(ValueError, match="points"):
+            L.new("two_post", size="5", points=wrong)
+    for wrong in ({"front": (40, 1)}, {"lf": 40}, {"lf": (40, "x")}, [40, 1]):
+        with pytest.raises(ValueError, match="arm"):
+            L.new("two_post", size="5", arms=wrong)
+
+
 def test_the_text_and_what_is_refused():
     for sp in ALL:
         assert L.read(L.write(sp)) == sp and L.problems(sp) == []

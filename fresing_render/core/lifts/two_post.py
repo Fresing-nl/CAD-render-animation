@@ -6,7 +6,7 @@ import math
 
 import numpy as np
 
-from . import Choice, Kind, Lift, Number
+from . import Choice, Kind, Lift, Number, are_numbers
 from . import _kit as K
 
 ARMS = ("lf", "rf", "lr", "rr")                     # left / right, front (+x) / rear
@@ -41,7 +41,7 @@ class TwoPost(Lift):
         self.arms = {}
         for i, (r, d) in (self.aim([(xf, y), (xf, -y), (xr, y), (xr, -y)]) or {}).items():
             self.arms[i] = (r, d)
-        if self.sp.get("points"):
+        if self.sp.get("points") is not None:
             got = self.aim(self.sp["points"])
             if got is None:
                 raise ValueError("Its arms do not reach these points")
@@ -378,7 +378,24 @@ class TwoPost(Lift):
 
 
 SWING = (-8.0, 96.0)
+
+
+def _refuse(sp):
+    if sp["link"] == "none" and float(sp["size"]) > 5:
+        return "Without a bar or plate it lifts 5 t at most"
+    points, arms = sp.get("points"), sp.get("arms")
+    if points is not None and not (isinstance(points, (list, tuple)) and len(points) == 4 and all(are_numbers(p, 2) for p in points)):
+        return "It needs four lifting points, each (x, y) in metres"
+    if arms is not None and not (isinstance(arms, dict) and all(i in ARMS and are_numbers(v, 2) for i, v in arms.items())):
+        return f"Its arms are {', '.join(ARMS)}, each (degrees, pulled out 0 – 1)"
+    if points is not None:
+        try:
+            TwoPost(sp)
+        except ValueError as why:
+            return str(why)
+    return ""
+
+
 KIND = Kind("two_post", "Two-post lift", "lift", SIZES, TwoPost, "3.5",
             (Choice("link", "The posts are tied by", (("above", "a bar above"), ("floor", "a plate on the floor"), ("none", "nothing: two motors"))),),
-            (Number("pads", "Pads screwed up", 0.0, 0.0, .07),), ("arms", "points"), "RAL 5010",
-            lambda sp: "Without a bar or plate it lifts 5 t at most" if sp["link"] == "none" and float(sp["size"]) > 5 else "")
+            (Number("pads", "Pads screwed up", 0.0, 0.0, .07),), ("arms", "points"), "RAL 5010", _refuse)
