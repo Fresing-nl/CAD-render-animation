@@ -156,7 +156,9 @@ No second independent tester this time: the second AI looks at the clip.
 (90 and 50 mm): `tools/make_test_run_box.py`, `test_run_box.step`, 175 parts. The set-up script, the tour stop, the PC-check line, the guide's panel picture and the mouse test run on it;
 the old maker and its STEP files are gone. Two grey discs on a post carry the cables over the box: the function needs a wheel per cable. The film with it: 305 m, 1,525 pictures = 61 s in
 8 pieces, Build 48 s; the turn on the spot, the bow, the pit and the ends are in it. Build says of the thick cable: 1.06 m at the turn in the 300 m film, 1.27 m in the
-short one, 1.35 m is allowed. The 1.06 m is Build's careful measure at one place where close and wide points meet; the drawn cable measures 1.7 m there. The clip still shows the example of before.
+short one, 1.35 m is allowed. The 1.06 m is Build's careful measure at one place where close and wide points meet; the drawn cable measures 1.7 m there. The clip (29 Dec, 52.6 s, 657 pictures, every second one of the film; looked through piece by piece) still shows the
+example of before; the same places of the film with the box were rendered as nine single pictures and look the same way: water, dune gap, road, turn, bow, ends, slot, pit.
+Green with the box on the web machine: `test_cable_run_app.py` 13, `test_cable_run_app_break.py` 17, tour stop 2, clash 1, PC-check line (61 s), mouse test 26/26, the split and guide tests.
 
 | What the tests checked with the old example | Where it is checked now |
 | --- | --- |
@@ -179,7 +181,11 @@ The second (52341077264) was red in three pieces: the PC check's
 line behind (seen again here, mended in `more_rows`; the new tests' times had only changed the order); `gearnodes` 158.7 ms against 150 ms for a drop at 190 nodes,
 code this task does not touch. The third (52350298366), with main 0.2.702: **green** on commit `4f4a4ec05`; "test suite 46" had hung in the checkout's git fetch and was run again alone. Model Opus · High, right for it (cables, slot, terrain and film at once); one subagent, the independent tester.
 
+The run of the second lot (52411254687, before the box; read while its last pieces were still going): one red test, `test_bus_note.py`, from a note on `main` that is mended there. Piece 67 hung in the checkout's git fetch;
+piece 9's 671 tests passed and its slow runner met the 15 minutes at the packaged self-test after them. No `[full run]` with the box yet: it comes once, on the one commit on top of `main`.
+
 **Left open:**
+- **Before it queues:** the owner's OK on the clip · 0920 on `main` · then `main` merged in, the branch made one commit on top of it (0949, point 3), one `[full run]`.
 - 0920 is not on `main` yet: its finished branch is inside this one. If this task lands first, 0920 lands with it.
 - At the turn two of the five cables bend to 1.71 and 1.75 m where 1.80 m is allowed; Build says it.
 - 0842c changes `soil_draw.py` like 0920 does (`VERSION` 5): when both are on `main`, `main` is merged in once more and needs one more `[full run]` before queueing.
