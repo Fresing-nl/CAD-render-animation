@@ -124,7 +124,7 @@ MODULES = (Head("nose", "Short nose", nose, kinds=("rail_loco",), long=lambda v:
            End("hook", "Plain hook", hook, joins=("hook",), height=(.8, 1.0, .9), reach=.4, bend=60, mass=.1, asks=("end", "end_z", "reach"), close=False))
 ```
 
-- Two ends couple when they share a word in `joins` and their heights differ by at most `apart`. In use: `screw` (buffers), `type10`, `metro`, `tram`, `knuckle`, `sa3`, `link`, `bar`, `joint`, `arm`.
+- Two ends couple when they share a word in `joins` and their heights differ by at most `apart`. In use: `screw` (buffers), `type10`, `metro`, `tram`, `knuckle`, `sa3`, `link`, `bar`, `joint`, `arm`, `layer` (the train that builds track: the laying machine to its feeder).
 - `support`: `own` (a bogie of its own near that end) · `shared` (it stands on the bogie under the coupling and takes the neighbour's end on it) · `rests` (on the neighbour) · `carries` (on its own bogies, and a neighbour rests on it). A joint is always one `rests` against one `shared` or `carries`.
 - **Lamps:** `s.lamp_at(name, "white" or "red", place)`. Never choose the function yourself: white and red of each end have their own, and `Row.lamps()` says which are on.
 
