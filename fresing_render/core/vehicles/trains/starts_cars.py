@@ -20,12 +20,12 @@ FLOOR = {"body": "tram_car", "gear": "tram"}
 MODULES = (
     # ---- behind a locomotive
     coach("coach", "Coach", {**HAULED, "length": 26.4, "pivots": 19.0}, 42.0, "the European standard one", weight=5, bend=150),
-    coach("coach_cab", "Coach with a cab at the end", {**HAULED, "length": 26.4, "pivots": 19.0, "head": "cab_flat"}, 44.0, weight=1, bend=150),
+    coach("coach_cab", "Coach with a cab at the end", {**HAULED, "length": 26.4, "pivots": 19.0, "head": "cab_flat", "head_sign": "city"}, 44.0, weight=1, bend=150),
     coach("sleeper", "Sleeping coach", {**HAULED, "length": 26.4, "pivots": 19.0, "body_inside": "beds", "body_panes": "small"}, 50.0, weight=1, bend=150),
     # ---- intercity sets
-    coach("intercity_end", "Intercity, end car", {**CITY, "length": 26.8, "pivots": 18.0, "shift": -.9, "head": "cab_slope", "front": "auto", "gear_motor": "yes", "body_inside": "first", "roof": ("pantograph", "air"), "power": 625}, 48.0, weight=0),
+    coach("intercity_end", "Intercity, end car", {**CITY, "length": 26.8, "pivots": 18.0, "shift": -.9, "head": "cab_slope", "head_sign": "city", "front": "auto", "gear_motor": "yes", "body_inside": "first", "roof": ("pantograph", "air"), "power": 625}, 48.0, weight=0),
     coach("intercity_mid", "Intercity, middle car", {**CITY, "length": 26.5, "pivots": 19.0, "roof": ("air",)}, 42.0, weight=0),
-    coach("double_end", "Double deck intercity, end car", {"body": "car_double", "length": 27.0, "pivots": 19.2, "body_across": 3.02, "body_top": 4.67, "head": "cab_tall", "front": "auto", "body_doors": "2", "gear_motor": "yes", "power": 1200, "speed": 160}, 62.0, weight=0),
+    coach("double_end", "Double deck intercity, end car", {"body": "car_double", "length": 27.0, "pivots": 19.2, "body_across": 3.02, "body_top": 4.67, "head": "cab_tall", "head_sign": "city", "front": "auto", "body_doors": "2", "gear_motor": "yes", "power": 1200, "speed": 160}, 62.0, weight=0),
     coach("double_mid", "Double deck intercity, middle car", {"body": "car_double", "length": 27.0, "pivots": 19.2, "body_across": 3.02, "body_top": 4.67, "body_doors": "2", "speed": 160}, 56.5, weight=0),
     # ---- high speed
     coach("fast_end", "High speed train, end car", {**FAST, "length": 25.835, "pivots": 17.375, "shift": -.6, "head": "cab_fast", "front": "auto", "gear_motor": "yes", "power": 2000, "speed": 330}, 53.0, weight=0),

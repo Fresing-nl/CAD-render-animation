@@ -417,8 +417,8 @@ def seating(P, v, out):
                 for sgn in (1, -1):
                     for r in I.rack(v, a, b, P.S.half(z) - WALL, z):
                         out.append(r if sgn > 0 else r.mirrored())
-    out += I.many(I.seat(v, wide, cloth, soft=kind == "first"), seats) + I.many(I.foot(v), foots)
-    out += I.many(I.table(v, .95 if kind in ("dining", "first") else .34), tables)
+    out += I.many(I.seat(v, wide, cloth, soft=kind == "first"), seats, 22000 if v.close else 0) + I.many(I.foot(v), foots, 6000)
+    out += I.many(I.table(v, .95 if kind in ("dining", "first") else .34), tables, 3500)
     if full:
         kinds = [[] for _ in range(v.pick(6, 3, 1))]
         for k, (x, y, z, way) in enumerate(seats):
@@ -436,19 +436,21 @@ def beds(P, v, out, x0, x1, f, full, rng):
     out.append(tube("CORRIDOR RAIL", "stainless", [(x0 + .1, wall - .03, f + .95), (x1 - .1, wall - .03, f + .95)], .014, v.pick(8, 4, 3)))
     for x in sorted({round(q, 3) for c in cells for q in c}):
         out.append(rbox("COMPARTMENT WALL", "rail_wood", (.03, wall + .52, 2.1), (x, (.52 - wall) / 2, f + 1.05), 0, 0))
+    soft = (lambda *a: rbox(*a)) if v.close else lambda *a: rbox(*a[:4], 0, 0)                     # from further off the bunks are plain boxes
     for k, (a, b) in enumerate(cells):
         w, c = b - a, (a + b) / 2
         # ---- its door to the corridor: light, with a mirror strip, a pull and a small number plate
-        out += [rbox("COMPARTMENT DOOR", "rail_shell", (.70, .012, 1.98), (b - .50, .541, f + 1.0), .004, 0), rbox("COMPARTMENT DOOR", "rail_wall", (.60, .012, 1.88), (b - .50, .546, f + 1.0), .004, 0),
-                rbox("COMPARTMENT PLATE", "black", (.10, .008, .10), (b - .97, .539, f + 1.55), .002, 0), rbox("COMPARTMENT PULL", "stainless", (.03, .03, .28), (b - .78, .565, f + 1.02), .008, 1)]
+        out += [soft("COMPARTMENT DOOR", "rail_shell", (.70, .012, 1.98), (b - .50, .541, f + 1.0), .004, 0), soft("COMPARTMENT DOOR", "rail_wall", (.60, .012, 1.88), (b - .50, .546, f + 1.0), .004, 0),
+                *([soft("COMPARTMENT PLATE", "black", (.10, .008, .10), (b - .97, .539, f + 1.55), .002, 0), soft("COMPARTMENT PULL", "stainless", (.03, .03, .28), (b - .78, .565, f + 1.02), .008, 1)] if v.close else [])]
         for z in (.45, 1.15, 1.80):
-            out += [rbox("BUNK", "rail_shell", (.72, 1.78, .05), (a + .39, -wall + .92, f + z), .01, 1), rbox("BUNK LINEN", "rail_linen", (.68, 1.74, .10), (a + .39, -wall + .92, f + z + .07), .03, 1),
-                    rbox("BUNK PILLOW", "rail_linen", (.50, .32, .11), (a + .39, -wall + .22, f + z + .16), .04, 1), rbox("BUNK COVER", "rail_seat", (.70, 1.05, .03), (a + .39, -wall + 1.24, f + z + .13), .01, 1)]
+            out += [soft("BUNK", "rail_shell", (.72, 1.78, .05), (a + .39, -wall + .92, f + z), .01, 1), soft("BUNK LINEN", "rail_linen", (.68, 1.74, .10), (a + .39, -wall + .92, f + z + .07), .03, 1),
+                    soft("BUNK PILLOW", "rail_linen", (.50, .32, .11), (a + .39, -wall + .22, f + z + .16), .04, 1), soft("BUNK COVER", "rail_seat", (.70, 1.05, .03), (a + .39, -wall + 1.24, f + z + .13), .01, 1)]
         out += [tube("BUNK LADDER", "stainless", [(a + .80, -wall + y, f), (a + .80, -wall + y, f + 1.85)], .012, v.pick(8, 4, 3)) for y in (1.45, 1.78)]
         for sgn, far in ((1, .20), (-1, .20)) if k % 4 != 2 else ((1, .20), (-1, .62)):                   # a curtain in folds at both sides; one here and there half drawn
             x = c + sgn * (w / 2 - .20)
-            for i in range(max(2, round(far / .07))):
-                out.append(tube("CURTAIN", "rail_seat", [(x - sgn * i * .065, -wall + .045, f + .72), (x - sgn * i * .065, -wall + .045, f + 2.0)], .036, v.pick(8, 5, 3)))
+            gap, r = (.065, .036) if v.close else (.10, .055)
+            for i in range(max(2, round(far / gap))):
+                out.append(tube("CURTAIN", "rail_seat", [(x - sgn * i * gap, -wall + .02 + r * .7, f + .72), (x - sgn * i * gap, -wall + .02 + r * .7, f + 2.0)], r, v.pick(8, 4, 3)))
         if full and rng.random() < .6:
             out += I.many(I.person(k * 5 + 2, v.close), [(c + .1, .80, f - .10, 1)])
 

@@ -165,9 +165,9 @@ def nose(sh: Sheet, c: Size, v, out) -> Nose:
 
 
 @lru_cache(12)
-def _made(kind, wide, floor, high, reach, lamps, mask, closed, pivot, half, level):
+def _made(kind, wide, floor, high, reach, lamps, mask, closed, sign, pivot, half, level):
     m = SHELF.get("head", kind)
-    v = Values(m, {"wide": wide, "floor": floor, "high": high, "end": "front", "reach": reach, "lamps": lamps, "mask": mask, "cover": closed, "pivot": pivot, "gear_half": half}, level)
+    v = Values(m, {"wide": wide, "floor": floor, "high": high, "end": "front", "reach": reach, "lamps": lamps, "mask": mask, "cover": closed, "sign": sign, "pivot": pivot, "gear_half": half}, level)
     with detail(v):
         return _head(SHEETS[kind], v)
 
@@ -176,7 +176,7 @@ def head(v):
     pivot = (v.front_x if v.end == "front" else -v.rear_x) - v.length / 2                       # of the bogie nearest to it, from where the car begins
     long = SHEETS[v._module.id].long
     pivot = round(pivot, 2) if -v.gear_half - .3 < pivot < long + 1 else -99.0
-    m = _made(v._module.id, v.wide, v.floor, v.high, v.reach, v.lamps, v.mask, v.cover, pivot, v.gear_half, v.level)
+    m = _made(v._module.id, v.wide, v.floor, v.high, v.reach, v.lamps, v.mask, v.cover, v.sign, pivot, v.gear_half, v.level)
     other = {train_lamp("front", c): train_lamp(v.end, c) for c in ("white", "red")}
     return replace(m, parts=[replace(p) for p in m.parts if v.end == "front" or p.name != "DRIVER"], lamps=[replace(q, function=other.get(q.function, q.function)) for q in m.lamps], boxes=list(m.boxes))
 
@@ -408,16 +408,18 @@ def inside(s, q, c, v, sh, X):
             s.put(rbox("DESK SCREEN", "gloss", (.025, .27, .19), (x1 - .50, y, z(zs) + .035), .008, 1))
         s.box("DESK LEVER", "tap_red", (x1 - .80, x1 - .76), (.30, .33), (z(zs) - .18, z(zs) - .06), .008, 1)
     x = sh.seat
-    s.put(*[p.moved(t=(x - .25, 0, fl)) for p in I.seat(v, .50, "seat", 1.25)])
+    s.put(*[p.moved(t=(x - .25, 0, fl)) for p in I.seat(v, .50, "seat", 1.25, fine=True)])
     if v.close:
         s.put(revolve("SEAT POST", "black", [(0, 0), (.16, 0), (.15, .03), (.05, .05), (.05, .38), (0, .38)], 14, "z").moved(t=(x, 0, fl)))
         s.put(*[p.moved(t=(x - .23, 0, fl), name="DRIVER") for p in I.person(3, True)])
     if sh.display:
         h = z(sh.display)
         x = float(q.B.nose_at(.45, h)) - .085
+        while x > .3 and q.B.field(np.array([(x, y, h + a) for y in (-.62 * c.k, .62 * c.k) for a in (-.085, .085)])).max() > -.045:          # its corners stay behind the pane
+            x -= .01
         s.box("DISPLAY", "gloss", (x - .05, x), (-.62 * c.k, .62 * c.k), (h - .085, h + .085), .01, 0)
-        if v.close:
-            ps = M.letters("REGIO 905", .105, "lens_amber", weight=.15, name="DISPLAY TEXT")
+        if v.close and SIGNS[v.sign][1]:
+            ps = M.letters(SIGNS[v.sign][1], .105, "lens_amber", weight=.15, name="DISPLAY TEXT")
             m = (min(p.V[:, 0].min() for p in ps) + max(p.V[:, 0].max() for p in ps)) / 2
             R = np.stack([np.array([0, 1., 0]), np.array([0, 0, 1.]), np.array([1., 0, 0])], 1)
             s.put(*[p.moved(R, (x + .001, -m, h - .052)) for p in ps])
@@ -446,8 +448,10 @@ def plough(s, v, sh, X, under):
         s.put(rbox("RAIL GUARD ARM", "chassis", (.05, .06, .28), (float(np.interp(y, B.wide * .4 * a, x)) - .10, y, .34), .005, 0))
 
 
+SIGNS = {"regio": ("Regio 905", "REGIO 905"), "city": ("Intercity 905", "INTERCITY 905"), "night": ("Night 905", "NIGHT 905"), "special": ("Special", "SPECIAL"), "off": ("Dark", "")}
 CHOICES = (Field("lamps", "Its lamps", (Option("round", "Round lamps"), Option("slim", "Lines of light"))), Field("mask", "Round the screen", (Option("cap", "A dark cap up to the roof"), Option("slim", "Only the screen dark"))),
-           Field("cover", "Round the coupling", (Option("open", "Open, ready to couple"), Option("shut", "Closed by a cover"))))
+           Field("cover", "Round the coupling", (Option("open", "Open, ready to couple"), Option("shut", "Closed by a cover"))),
+           Field("sign", "Sign over the screen", tuple(Option(k, q[0]) for k, q in SIGNS.items())))
 
 
 def one(id_, label, mass, weight=3, kinds=("rail_coach",), **kw):

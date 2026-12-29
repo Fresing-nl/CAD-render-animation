@@ -8,9 +8,13 @@ import numpy as np
 from ..kit import SIDE, Part, join, plate, rbox, revolve, rounded, tube
 
 
-def many(parts, places):
-    """The same pieces at every (x, y, z, way), way -1 = turned round; one part for each."""
+def many(parts, places, limit=0):
+    """The same pieces at every (x, y, z, way), way -1 = turned round; one part for each. ``limit`` = triangles for all of them together: one is made plainer
+    before it is repeated, not eighty of them afterwards (three times as fast)."""
+    from ._look import within
     out = []
+    if limit and places:
+        parts = within(list(parts), max(120, limit // len(places)))
     for p in parts:
         if not places:
             continue
@@ -22,15 +26,16 @@ def many(parts, places):
     return out
 
 
-def seat(v, wide=.46, cloth="rail_seat", high=1.20, soft=False):
-    """One seat looking to +x: its back's foot at x = 0. A shell, two cushions, a head rest, an arm rest, a foot."""
+def seat(v, wide=.46, cloth="rail_seat", high=1.20, soft=False, fine=False):
+    """One seat looking to +x: its back's foot at x = 0. A shell, two cushions, a head rest, an arm rest. ``fine``: the one in the cab; eighty in a car are drawn plainer."""
     w = wide / 2 - .012
     if not v.close:
         return [plate("SEAT", cloth, [(.02, .40), (.50, .42), (.50, .48), (.12, .47), (-.04, high), (-.11, high), (.0, .42)], SIDE, -w, w)]
-    back = rounded([(.10, .44), (.15, .62), (.045, high - .30), (.03, high - .24), (.015, high - .02), (-.055, high), (-.06, high - .3), (.03, .44)], [.02, .06, .1, .04, .03, .03, .2, .02], 3)
-    shell = rounded([(.0, .30), (.05, .30), (.045, .46), (-.055, high - .25), (-.07, high - .01), (-.095, high - .02), (-.085, high - .30), (-.0, .45)], [0, .02, .1, .1, 0, 0, .1, .05], 2)
-    cush = rounded([(.06, .36), (.49, .38), (.52, .43), (.49, .475), (.30, .465), (.10, .45)], [.02, .03, .04, .04, .1, .02], 3)
-    out = [plate("SEAT", cloth, back, SIDE, -w, w, .018), plate("SEAT", cloth, cush, SIDE, -w, w, .018), plate("SEAT SHELL", "rail_shell", shell, SIDE, -w - .006, w + .006, .006),
+    n = 3 if fine else 1
+    back = rounded([(.10, .44), (.15, .62), (.045, high - .30), (.03, high - .24), (.015, high - .02), (-.055, high), (-.06, high - .3), (.03, .44)], [.02, .06, .1, .04, .03, .03, .2, .02], n)
+    shell = rounded([(.0, .30), (.05, .30), (.045, .46), (-.055, high - .25), (-.07, high - .01), (-.095, high - .02), (-.085, high - .30), (-.0, .45)], [0, .02, .1, .1, 0, 0, .1, .05], n)
+    cush = rounded([(.06, .36), (.49, .38), (.52, .43), (.49, .475), (.30, .465), (.10, .45)], [.02, .03, .04, .04, .1, .02], n)
+    out = [plate("SEAT", cloth, back, SIDE, -w, w, .018), plate("SEAT", cloth, cush, SIDE, -w, w, .018), plate("SEAT SHELL", "rail_shell", shell, SIDE, -w - .006, w + .006, .006 if fine else 0),
            rbox("SEAT ARM", "rail_shell", (.34, .045, .035), (.24, w + .014, .665), .012, 1), rbox("SEAT POST", "rail_shell", (.05, .03, .26), (.10, w + .014, .53), .008, 0),
            plate("SEAT LINEN", "rail_linen" if soft else cloth, [(p + .012, q) for p, q in [(.028, high - .24), (.016, high - .06), (-.01, high - .05), (.0, high - .24)]], SIDE, -w * .72, w * .72, .008)]
     return out
