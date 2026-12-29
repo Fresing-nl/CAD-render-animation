@@ -1,0 +1,5 @@
+# 0976c – Trailers · second AI, GPT-6, 29 Dec 2026 · faults, checks continuing
+- **0884g** semi_long_beam, modular.model_of on saddles at Close, Near and Light gives two SADDLE POST FOOT parts with zero vertices and triangles (saddles.py:72, negative side has reversed bounds).
+- **0884k** vehicle_loads.py:245,347 · In test_vehicle_loads_app.fresh(), add trailer_car_flat, put the test truck model on its first offer, then try the small trailer. The 9.05 m model is refused on the 4 m bed, but the original tractor, trailer and ties are gone. Three vehicles become one. The operator returns CANCELLED.
+- **0884k** From loads.which(6,2.4,2.4,20.4,10) take semi_flat_long. V.change(spec,lift="first_two") gives no problems. One 10 t axle remains, still reporting 16.7 t. Moments about the pin give (6.06×6 + 20.4×4.52)/8.92 = 14.41 t. trailer_space.py:668,684–725 checks typed weight only and counts lifted axles.
+- **Fix** Validate before removing the old rig (vehicle_loads) M · calculate supported axle loads (trailer_space) M · sort plate bounds (saddles) S.
