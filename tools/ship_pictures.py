@@ -109,6 +109,33 @@ def inland_shots(s, lay):
     }
 
 
+def cargo_shots(s, lay):
+    """The same for a sea-going cargo ship: containers, bulk, oil, gas, general cargo."""
+    L, a, b, w = s.length, lay.form.stern, lay.form.bow, lay.beam / 2
+    h = lay.home
+    hx, hz = h.at[0], h.at[2]
+    hf, ha = hx + h.v.long / 2, hx - h.v.long / 2
+    fu = next((p for p in lay.puts if p.field == "funnel"), None)
+    dz, fz = lay.areas["main"].z, max(q.z for q in lay.areas.values())
+    from fresing_render.core.boats.ship_parts import cargo_house as CH
+    br = hz + CH._bridge_at(h.v)[4]                                      # the bridge's floor
+    top = max(br + 8, dz + 12)
+    fa = fu.at[0] - fu.v.long / 2 if fu else ha
+    return {
+        "bow": ((b + .50 * L, .56 * L, QUAY + 2.0), (.14 * L, 0, .28 * top), 46, "day"), "bow_low": ((b + .30 * L, -.22 * L, 7), (.22 * L, 0, .32 * top), 36, "day"), "side": ((0, 2.2 * L, 12), (0, 0, .34 * top), 74, "day"),
+        "stern": ((a - .36 * L, .46 * L, QUAY + 5), (-.14 * L, 0, .26 * top), 40, "day"), "above": ((b + .22 * L, -.62 * L, .62 * L), (-.01 * L, 0, .1 * top), 40, "day"),
+        "house": ((hf + 1.1 * top, -(w + 1.0 * top), br + 9), (hx, 0, dz + .50 * (br - dz)), 34, "day"), "house_aft": ((fa - 1.0 * top, w + .9 * top, br + 4), (hx - 6, 0, dz + .50 * (br - dz)), 34, "day"),
+        "bridge": ((hf + 15, -(.55 * w), br + 3.2), (hf - 4, .06 * w, br + 1.5), 34, "day"), "bridge_dusk": ((hf + 17, .60 * w, br + 2.6), (hf - 4, 0, br + 1.6), 34, "dusk"),
+        "funnel": ((fa - 14, -(w + 16), br + 6), ((fu.at[0] if fu else hx), 0, br - 3), 36, "day"), "foredeck": ((b + 5, w + 12, fz + 10), (b - .055 * L, 0, fz + 1), 28, "day"), "anchor": ((b + .11 * L, w + .10 * L, 6), (b - .035 * L, .5 * w, .5 * fz), 42, "day"),
+        "sterndeck": ((a - 15, -(w + 11), dz + 10), (a + 9, 0, dz + 1.4), 30, "day"), "boat": ((a - 13, w + 6, dz + 7.5), (a + .8, 0, dz + 4.0), 36, "day"),
+        "deck": ((hf + 1, -.35 * w, br + 4.0), (.34 * L, .10 * w, dz + 3), 30, "day"), "deck_low": ((hf + .10 * L, w - .9, dz + 1.75), (hf + .30 * L, w - 2.6, dz + 2.2), 26, "day"), "deck_near": ((hf + .12 * L, -(w + .8 * w), dz + 1.0 * w), (hf + .19 * L, .1 * w, dz + 1.5), 30, "day"),
+        "midships": ((.10 * L, -(w + 16), dz + 9), (.0, -.1 * w, dz + 1.5), 32, "day"), "load": ((.20 * L + 24, w + 30, dz + 14), (.10 * L, 0, dz + 7), 34, "day"),
+        "dry_bow": ((b + .28 * L, .30 * L, 1.7 - s.deep), (.34 * L, 0, .0), 38, "dry"), "dry_stern": ((a - .16 * L, .15 * L, 1.7 - s.deep), (a + .05 * L, 0, -.15 * s.deep), 38, "dry"),
+        "grey": ((b + .42 * L, .46 * L, .11 * L), (.12 * L, 0, .2 * top), 40, "grey"), "grey_house": ((hf + 1.1 * top, -(w + 1.0 * top), br + 9), (hx, 0, dz + .50 * (br - dz)), 34, "grey"), "dusk": ((a - .30 * L, -.40 * L, QUAY + 3), (-.12 * L, 0, .24 * top), 38, "dusk"),
+        "scale": ((b + 26, w + 34, QUAY + 1.7), (b - 30, w - 6, .42 * top), 28, "quay"), "ropes": ((b + 11, w + 12, QUAY + 5), (b - 9, .5 * w, .75 * fz), 34, "quay"), "ropes_aft": ((a - 13, w + 13, QUAY + 5), (a + 8, .5 * w, .8 * dz), 34, "quay"),
+    }
+
+
 # --------------------------------------------------------------------------------------------- the sea
 def _material(name):
     import bpy
@@ -424,7 +451,7 @@ def render(a):
     if lay.clashes:
         raise SystemExit(str(lay.clashes))
     s = lay.size()
-    todo = (car_shots if hasattr(lay.hull_put.v, "side_ramp") else inland_shots if lay.hull_module.id == "river" else shots)(s, lay)
+    todo = (car_shots if hasattr(lay.hull_put.v, "side_ramp") else inland_shots if lay.hull_module.id == "river" else cargo_shots if lay.hull_module.id == "cargo" else shots)(s, lay)
     if a.cam:
         q = json.loads(a.cam)
         todo["fit"] = (q["at"], q["aim"], q["lens"], a.look or "day", q.get("roll", 0))

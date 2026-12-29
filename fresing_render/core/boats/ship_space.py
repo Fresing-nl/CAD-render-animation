@@ -367,7 +367,8 @@ class Layout:
                     if x - l / 2 < q[0] < x + l / 2:
                         x = q[0] - l / 2 - .05
             else:
-                x = self.seat((-l / 2, l / 2), w / 2 + .3, self.lim["main"], "aft")
+                x = self.usual("funnel_back")                          # (a type may keep room for cargo behind it)
+                x = self.seat((-l / 2, l / 2), w / 2 + .3, self.lim["main"], "aft") if x is None else round(x + l / 2, 3)
                 x = self.form.stern + l if x is None else x
             fa = self.facts(tall=round(self.level(x - l / 2, x + l / 2), 3), up=round(m.size(self.home.v)[2], 2) if self.home else 0.0)
             fv = values(fu, self.own("funnel", fu, fa), fa)
