@@ -78,7 +78,7 @@ def test_an_older_hang_in_picked_slings_is_never_green(registered, make):
 
 # What these hangs come out as. A number here changed because a rule did? Then raise ``RULES`` in blender/lifting_rig.py, so
 # that a hang saved before is out of date, and write the new numbers down.
-HUNG = {'rules': 1,
+HUNG = {'rules': 2,
  'one_leg': [['Sling leg A WLL', 'ok', 0.57], ['Shackle A WLL', 'amber', 0.92]],
  'spreader_down_a_slope': [['Sling leg A WLL', 'ok', 0.87], ['Sling leg B WLL', 'ok', 0.87],
                            ['Spreader WLL', 'ok', 0.5], ['Sling leg A WLL', 'ok', 0.79],

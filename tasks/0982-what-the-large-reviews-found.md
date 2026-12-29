@@ -101,3 +101,17 @@ Reproduced all six on 200ee0c55. Both approaches reached Z11 at rapid, including
 Roughing covers the whole block. Manual 5 rpm and 2 mm/min now give S5 and F2, with F1 on entry. Parentheses in names read cleanly. The X99 destination survived Make, and A exported X1 after B wrote X2. New unsaved paths are private to each Make. A changed destination needs fresh confirmation, including the first Make. Build and export check the stored program signature.
 
 Linux, Blender 5.2.3. 56 toolpath and CNC checks passed, including 100 seeded random box pairs with varied sizes and directions, all four roughers and three finishing kinds. Read-back sweeps against solid boxes, disjoint bounds then Manifold intersections, found no rapid cut or part intrusion above 1e-8 mm³. Curved CAD test within its existing 0.01 mm limit. Guide built and precheck passed. No physical cuts or Windows test locally. Codex GPT-6, requested GPT-6.3 Astra · High. Exact picker settings unavailable. High suits the risk. No subagents.
+
+## Report 0982 – checks for the lift on the sheet
+
+Started from main d63cecd9d with 0858e (16ac832ad). Reproduced all seven before the fix. The table covers both missing-limit cases separately. It reads the panel rows, live checks, bar, film status, gear window and list where present, drawing moments, PDF inputs and the written HTML sheet.
+
+1. Heavy now gets its own 309% red at the pose shown. The saved 18% belongs to the other box. Changing crane, load or path greys the old rows and removes their numbers and jump targets.
+2. The hang remembers the resolved library items. A shackle changed from 8.5 to 1 t under the same name invalidates the old 29%. Hang again gives 143% red.
+3. The centre travels with the load. Moving it on the load expires the old 60% and 79%. Hang again gives 109% red. Both changes survived save and reopen.
+4. The 0.70 m slings cannot reach. The 1.6 t link still shows 125% red.
+5. The missing master link or shackle limit is named. The 45% and 29% green disappeared.
+6. Simulated older saved rows with 43% green. The panel now says older rules and shows grey. The film drops the old moments. Updated the 0962 rules fixture and 0930b test because stale amber and red also lose their colours.
+7. Landing motion keys on obstacles and parents count in the existing scene pass. The sinking bed invalidates the path even at frame 1. Checking again finds 0.60 m above the bed.
+
+Linux, Blender 5.2.3 as a Python module, AMD EPYC 9V74, four CPUs. AT-40 beside 600 parts, 80 distinct, ground drawing on, 6.98 → 4.68 ms per drag step, off 4.39 → 2.21 ms. Zero scene passes during motion in both. Single runs with differing cache warmth, no claim of a speed-up. 138 distinct local checks passed across the lifting, gear and drawing groups, including the reopen test rerun with matching code in both processes. Guide built. Precheck passed without the GitHub release lookup. One [full run] requested with the branch push. No Windows run locally or physical lift test. Codex GPT-6, requested GPT-6.3 Astra · High. Exact picker and effort unavailable. High suits the risk. No subagents.

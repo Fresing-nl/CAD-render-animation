@@ -283,9 +283,11 @@ truck bed – and takes it off the hook there; the message names the surface and
 the spreader are taken off. On a ship at sea ([Vessel motion](#vessel-motion)) crane, load, gear and crane mats move with
 the deck (the loads worked out are those of a still sea: [On a ship at sea](#lifting-at-sea)); a load set down on the deck keeps riding with it, one set down on something that does not move with the ship (a
 part kept Still, a quay, the seabed) stays there. **Remove** takes the rigging off: the parts stand where they stood before; the
-lift points and the gear stay. When you change the mass, the gear or the lift points of a hung load, the box says so:
-**Hang on the hook again**. It says the same for a load hung with an older version whose rules have changed since: its rows are never green until
-you do, and a path checked with older rules asks for **Check along the path** again.
+lift points and the gear stay. When you change the mass, centre of gravity, gear or lift points of a hung load, its old forces disappear. This
+also happens when you replace a library item under the same name and refresh. The gear list can already show a
+new overload at rest. To work out the forces on the hook, click
+**Hang on the hook** again. Do the same for a load hung under older rules. A path checked under older rules
+asks for **Check along the path** again.
 
 <a id="lifting-level"></a>
 **Hang it level.** A load that hangs off level – its centre of gravity is not in the middle of its lift points, or one leg
@@ -984,8 +986,10 @@ left carries 31.3 t: 213 kPa on its 1.2 × 1.2 m mat, 85 % of the 250 kPa entere
 - **Sling legs, shackles, spreader** (C2–C4) from the hang – the same all along, as the load hangs rigidly on the hook.
 - **Grey** = not checked, with the reason in its line (no allowable pressure entered, the load not hung …).
 
-When the path, the crane's set-up, the load or the ground change, the line above the table says **Changed since it
-was checked**: check again. **Now (the pose shown)** lists the same checks for the pose you see, live as you move a
+A piece without a working load limit (WLL) is named. A known overload stays red even if the slings cannot reach.
+When you select a different crane or load, change the lift or edit the keys of the bed it lands on, the old path
+rows turn grey. **In words** gives the reason. The plan sheet shows the current pose until you run
+**Check along the path** again. **Now (the pose shown)** lists the same checks for the pose you see, live as you move a
 joint or the load. When a number is missing, the title
 says **missing** and the line under **Check along the path** names it, for example *"Not entered: ground pressure."*
 The 3D view shows a small **use bar** beside the hook (the crane use, coloured by the worst check

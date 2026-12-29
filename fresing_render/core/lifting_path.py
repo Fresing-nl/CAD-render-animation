@@ -331,6 +331,7 @@ class Plan:
     hs: float | None = None              # task 0858b: the wave height the chart is picked for (m), None = not given
     hold: bool | None = None             # an A-frame's Hold the hook's height (None: as its file says)
     tilting: bool = True                 # an A-frame: judged by its loads while tilting
+    rig_reason: str = ""
 
 
 class Checks:
@@ -551,6 +552,10 @@ class Checks:
             for x in chk.get("parts") or [chk]:
                 by.setdefault(cid, []).append(dict(x, title=x.get("title") or chk.get("title", cid)))
         for cid, parts in by.items():
+            if p.rig_stale:
+                why = getattr(p, "rig_reason", "") or "the load or its gear changed since it was hung"
+                out.append(grey(cid, why + " – Hang on the hook again."))
+                continue
             chk = {"title": parts[0]["title"]}
             worst = max(parts, key=lambda x: (RANK.get(x.get("status"), 1),
                                               x.get("use") if x.get("use") is not None else -1.0))
@@ -560,8 +565,6 @@ class Checks:
             rating = worst.get("of") == "rating"        # task 0930b: the whole set against its own rating
             of = "rating" if rating else "WLL"
             row.limit = of
-            if p.rig_stale and row.status == lifting.OK:    # task 0930b: green only for what hangs there now
-                row.status = lifting.NOT_CHECKED
             what = worst.get("title") or chk.get("title", cid)
             why = leg_reason(worst, p.rig_legs)
             if worst.get("use") is not None and worst.get("side"):     # task 0833b: "Shackle A, pulled 42° sideways: …"
@@ -574,8 +577,9 @@ class Checks:
                              f"{_limit_words(row.status, p.limits.rigging)}.")
             else:
                 row.words = f"{what}: {(worst.get('message') or worst.get('words') or '').rstrip('.')}."
-            if p.rig_stale:
-                row.words += " The load or its gear changed since it was hung: Hang on the hook again."
+            missing = [x["message"] for x in parts if x is not worst and x.get("title") == "Not checked"]
+            if missing:
+                row.words += " Not checked: " + "; ".join(missing) + "."
             out.append(row)
         if not out:
             out.append(grey("C2", "the hang has no checks"))

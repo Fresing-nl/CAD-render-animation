@@ -363,19 +363,18 @@ def _required(clr, vals, L) -> float:
 # ---------------------------------------------------------------------------------------------------------------------
 # the moments drawn
 
-def moments(scene, crane) -> tuple:
+def moments(scene, crane, load=None) -> tuple:
     """([(title, frame | None)], values at a frame, words): the pick and the end of every step of the checked path,
     or the pose shown."""
     from . import animation
     from . import lifting_path as LP
     r = LP.result(scene)
     a = LP.path_anim(scene)
-    if r is None or LP.stale(scene) or a is None or scene.fresing.anim_baked != a.name:
+    reason = LP.stale_reason(scene, crane, load)
+    if r is None or reason or a is None or scene.fresing.anim_baked != a.name:
         vals = lifting.values(scene, crane)
         why = ("the path is not checked" if r is None else
-               LP.older_words(scene) if LP.older(scene) else
-               "the path's checks are out of date – Check along the path again" if LP.stale(scene)
-               else "the path's animation is not the one built")
+               "checks out of date – " + reason if reason else "the path's animation is not the one built")
         return [("The pose shown", None)], (lambda _f, v=vals: v), f"The pose shown ({why})."
     at, _keys, (f0, f1) = LP.reader(scene, crane)
     from . import lifting_landing
@@ -421,7 +420,7 @@ def _steps(scene, crane=None, load=None) -> tuple:
         raise ValueError("No crane yet: place one under Equipment.")
     rig = lifting.rig_of(crane)
     parts = Parts(scene, crane, load)
-    mom, at, words = moments(scene, crane)
+    mom, at, words = moments(scene, crane, load)
     try:
         clr = LZ.clearance_for(scene, crane, load)
     except Exception:  # noqa: BLE001 - no clearance: no obstacles drawn
@@ -557,7 +556,7 @@ def rigging_words(load, gear=None) -> str:
         got = json.loads(load.rig_result) if load.rig_result else {}
     except ValueError:
         got = {}
-    legs = got.get("legs") or []
+    legs = [] if RG.stale(load.id_data, load) else got.get("legs") or []
     words = "; ".join(parts)
     from ..core import units as U
     from ..core import units_text as UT
@@ -627,8 +626,10 @@ def leg_info(scene, crane, load) -> tuple:
     r = RG.result(load) or {}
     legs = [{k: lg.get(k) for k in ("name", "force", "angle", "length", "planned", "taut")}
             for lg in r.get("legs") or []]
-    note = "The load or its gear changed since it was hung: Hang on the hook again." if RG.stale(scene, load) else ""
-    return True, legs, note
+    reason = RG.changed_reason(scene, load)
+    if reason:
+        return True, [], reason + " – Hang on the hook again."
+    return True, legs, ""
 
 
 def info(scene, crane, load, words: str, steps: list | None = None) -> LS.Info:
@@ -644,7 +645,7 @@ def info(scene, crane, load, words: str, steps: list | None = None) -> LS.Info:
     ro = LR.readout(rig, vals, ck.charts, lifting.setup(scene, crane), load_kg=ck.plan.load_kg,
                     contingency=ck.plan.contingency, hook_block_kg=ck.plan.hook_block_kg, rigging_kg=ck.plan.rigging_kg)
     r = LP.result(scene)
-    fresh = r is not None and not LP.stale(scene)
+    fresh = r is not None and not LP.stale(scene, crane, load)
     u = units(scene)
     rows = sheet_rows(scene, crane, load, u, fresh)
     m, _how = lifting.load_mass(scene, load) if load is not None else (0.0, "")
@@ -679,6 +680,8 @@ def info(scene, crane, load, words: str, steps: list | None = None) -> LS.Info:
              "superstructure), its outriggers or tracks and the load's path, widened by the margin.",
              "The views: outlines of the parts as seen from above and from the side, one per joint; measured from the "
              "model (the crane's own kinematics at each step). " + LD.legend(u) + "."]
+    if legs_note:
+        notes.insert(1, "Rigging forces not shown – " + legs_note)
     if LZ.SEA.on(scene):
         notes.insert(1, ("At sea: the Clearance row counts the ship's motion along the path. " if fresh else
                          "At sea: the Clearance row is for the ship as she lies at the pose shown. ")
@@ -722,7 +725,7 @@ def sheet_rows(scene, crane, load, out, fresh: bool) -> list:
     from ..core import units_text as UT
     from . import lifting_path as LP
     from . import units_choice as UC
-    if fresh:
+    if fresh and not LP.stale(scene, crane, load):
         return stored_rows(scene, out)
     src = UC.screen_choice()
     with U.using(src):

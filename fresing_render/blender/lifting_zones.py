@@ -346,6 +346,18 @@ def _by_world(ob, root, filmed, known: dict) -> bool:
     return got
 
 
+def _motion_print(ob) -> bytes:
+    """Include the other end of a landing, even at frame one. Never sample a frame while drawing."""
+    from . import paths
+    ad = ob.animation_data
+    if ad is None or ad.action is None:
+        return b""
+    curves = [(fc.data_path, fc.array_index, fc.mute, fc.extrapolation,
+               [(tuple(k.co), k.interpolation, tuple(k.handle_left), tuple(k.handle_right)) for k in fc.keyframe_points])
+              for fc in paths._fcurves(ob)]
+    return repr(curves).encode() if curves else b""
+
+
 def _walk(scene, crane=None) -> tuple:
     """(digest of every obstacle's own place, shown state and mesh size; the objects' own obstacle kinds; at sea the same
     digest without the ship's motion – task 0833d: a result is not out of date because another frame is shown): ONE pass over
@@ -373,6 +385,7 @@ def _walk(scene, crane=None) -> tuple:
     sea = SEA.on(scene)
     still: dict = {}                     # row number -> (its place without the ship's motion, what its constraints follow)
     rests: dict = {}
+    animated = {}
     for ob in scene.objects:
         name, mesh = ob.name, ob.type == "MESH" or ob.type in AR.SHAPED or _is_placed(ob)
         k = ob.get(KIND_TAG)
@@ -385,6 +398,8 @@ def _walk(scene, crane=None) -> tuple:
                                          # the app's own drawn helpers (the rope on the drum) are no obstacles
         if mesh:
             while up is not None and up not in carry:
+                if up.animation_data is not None and up.name not in filmed:
+                    animated[up.name] = _motion_print(up)
                 carry.add(up)
                 up = up.parent
         by = mesh and (ob.parent is not None or len(ob.constraints)) and \
@@ -402,6 +417,8 @@ def _walk(scene, crane=None) -> tuple:
             if me not in prints:
                 prints[me] = AR.shape_print(ob)
             shape += prints[me]
+        if mesh and ob.animation_data is not None:
+            animated[name] = _motion_print(ob)
         rows.append((None if mesh else ob, name.encode() + b"\0",
                      _REST(ob.hide_viewport, not _visible(ob), len(ob.data.vertices) if real else -1) + shape))
     COUNT["walk"] += 1
@@ -411,6 +428,8 @@ def _walk(scene, crane=None) -> tuple:
         at = (np.round(places, 5) + 0.0).tobytes()                         # (+ 0.0: -0 is 0)
         data = b"".join(n + at[i * _PLACE:(i + 1) * _PLACE] + rest + (still[i][1] if i in still else b"")
                         for i, (empty, n, rest) in enumerate(rows) if empty is None or empty in carry)
+        if animated:
+            data += repr(sorted(animated.items())).encode()
         return hashlib.blake2b(data, digest_size=16).hexdigest()
     now = digest()
     if not still:
@@ -713,7 +732,7 @@ _LIVE_CLR: dict = {"key": None, "seen": 0.0, "row": None, "row_key": None, "time
 
 def live_row(scene, crane, load, key, force: bool = False):
     """The clearance row at the pose shown – worked out once the pose (``key``) has stood still ``LIVE_STILL`` s (a
-    drag costs nothing): until then the last row, marked as being worked out."""
+    drag costs nothing): until then grey, with the reason."""
     now = time.perf_counter()
     S = _LIVE_CLR
     if S["row_key"] == key and S["row"] is not None:
@@ -722,13 +741,7 @@ def live_row(scene, crane, load, key, force: bool = False):
         S.update(key=key, seen=now)
     if not force and now - S["seen"] < LIVE_STILL:
         _later()
-        last = S["row"]
-        if last is None:
-            return P.grey("CLR", "being worked out")
-        out = P.Row(**{k: getattr(last, k) for k in ("id", "title", "status", "use", "value", "limit", "words",
-                                                     "amber_at", "measure")})
-        out.words = last.words + " (the pose moved: working it out again)"
-        return out
+        return P.grey("CLR", "the pose or the lift changed – working it out again")
     try:
         from . import lifting_landing, winch_sea
         row = clearance_for(scene, crane, load).row(winch_sea.with_rope(scene, crane, lifting_landing.values(scene, crane)))
@@ -1161,7 +1174,8 @@ def _plan_sheet(scene, path, u) -> str:
     L = lifting.plan(scene)
     rig = lifting.rig_of(crane)
     r = LP.result(scene)
-    fresh = r is not None and not LP.stale(scene)
+    reason = LP.stale_reason(scene)
+    fresh = r is not None and not reason
     rows = lifting_plan.sheet_rows(scene, crane, load, u, fresh)
     if fresh:
         v = r.get("view") or {}
@@ -1169,7 +1183,7 @@ def _plan_sheet(scene, path, u) -> str:
         when = f"along '{r.get('anim')}', frames {r['frames'][0]:g}–{r['frames'][1]:g} ({r['evaluations']} moments)"
     else:
         view = view_data(scene, crane, load)
-        when = "the pose shown (the path is not checked" + (" – changed since" if r is not None else "") + ")"
+        when = "the pose shown (the path is not checked" + (" – " + reason if reason else "") + ")"
     vals = lifting.values(scene, crane)
     curve = Z.range_curve(rig, vals)
     ck = LP.checks(scene, crane, load, clearance=False)

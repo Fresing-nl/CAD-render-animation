@@ -878,9 +878,21 @@ def _two_shackled(load) -> bool:
     return _TWO_SHACKLED["hit"]
 
 
-RULES = 1                          # task 0962: the rules a hang is worked out and judged by, whatever the load hangs in. Raise it
+RULES = 2                          # task 0962: the rules a hang is worked out and judged by, whatever the load hangs in. Raise it
                                    # when a hang would come out otherwise (forces, ratings, a row judged harder): every
                                    # hang of an older version is then out of date and never green (no new word in ``_key``)
+
+
+def inputs(load) -> tuple:
+    """Inputs that can change without editing the set or the rigging fields. The marker rides with its carrier."""
+    from . import gear_rating
+    marker = load.marker
+    if marker is not None:
+        cog = (marker.matrix_parent_inverse @ marker.matrix_basis).translation
+        parent = marker.parent
+    else:
+        cog, parent = load.cog_local, load.carrier
+    return (gear_rating.limits(load), parent.name if parent else "", tuple(cog))
 
 
 def _key(scene, load) -> list:
@@ -911,6 +923,7 @@ def _key(scene, load) -> list:
     stamp = project_stamp(scene)
     if stamp:                          # task 0607: a changed project copy (Use the new one) marks the hang out of date
         key.append([list(x) for x in stamp])
+    key.append(["inputs", *inputs(load)])
     key.append(["rules", RULES])
     return key
 
@@ -1259,21 +1272,29 @@ def _set_row(load) -> dict | None:
     from ..core import lifting_set as LS
     try:
         inp = GRT.of(load)
-        if inp.assumed or not inp.kg:
-            return None                                    # (not worked out on the load: the slings' own rows stand)
+        if not inp.kg or inp.assumed == GRT.SEVERAL:
+            return _whole([{"title": "the whole set", "use": None, "status": core.NOT_CHECKED,
+                            "message": inp.assumed or "no load mass"}])
         r = inp.rate()
         uses = GRT.pieces(inp, r)
     except Exception as exc:  # noqa: BLE001 – a set that cannot be rated: said, never green
         return _whole([{"title": "the whole set", "use": None, "status": core.NOT_CHECKED,
                         "message": f"its rating could not be worked out ({exc})"}])
-    if not r.rating:
-        return _whole([{"title": "the whole set", "use": None, "status": core.RED, "message": r.words}])
-    use = inp.kg / r.rating
+    # Even when the legs cannot reach, the link above them carries at least the load.
+    # An assumed angle cannot clear the gear. Keep overloads and name every missing limit.
     parts = [{"title": title, "use": u, "status": _use_status(u),
-              "message": f"{ut.t(core.tonnes(kg), 2)} on {ut.t(core.tonnes(wll), 2)}"} for title, u, kg, wll in uses]
-    parts.append({"title": "the whole set", "use": use, "status": _use_status(use), "of": "rating",
-                  "message": f"{ut.t(core.tonnes(inp.kg), 2)} on its rating of {ut.t(core.tonnes(r.rating), 2)}"
-                             + (f" – {LS.weakest_words(r)}" if LS.weakest_words(r) else "")})
+              "message": f"{ut.t(core.tonnes(kg), 2)} on {ut.t(core.tonnes(wll), 2)}"} for title, u, kg, wll in uses
+             if not inp.assumed or _use_status(u) == core.RED]
+    if not r.rating:
+        parts.append({"title": "the whole set", "use": None, "status": core.RED, "message": r.words})
+    elif not inp.assumed:
+        use = inp.kg / r.rating
+        parts.append({"title": "the whole set", "use": use, "status": _use_status(use), "of": "rating",
+                      "message": f"{ut.t(core.tonnes(inp.kg), 2)} on its rating of {ut.t(core.tonnes(r.rating), 2)}"
+                                 + (f" – {LS.weakest_words(r)}" if LS.weakest_words(r) else "")})
+    for why in dict.fromkeys([inp.assumed, *r.not_checked]):
+        if why:
+            parts.append({"title": "Not checked", "use": None, "status": core.NOT_CHECKED, "message": why})
     return _whole(parts)
 
 
@@ -1366,9 +1387,29 @@ def result(load) -> dict | None:
         return None
 
 
-def stale(scene, load) -> bool:
+def changed_reason(scene, load) -> str:
     r = result(load)
-    return r is not None and r.get("key") != json.loads(json.dumps(_key(scene, load)))
+    if not r:
+        return "the hang is missing" if load.rig_state == "HUNG" else ""
+    was = r.get("key") or []
+    if ["rules", RULES] not in was:
+        return "hung by an older version"
+    now = json.loads(json.dumps(_key(scene, load)))
+    if was == now:
+        return ""
+
+    def stamp(key):
+        return next((x[1:] for x in key if isinstance(x, list) and len(x) == 4 and x[0] == "inputs"), None)
+    old, current = stamp(was), stamp(now)
+    if old and old[1:] != current[1:]:
+        return "the centre of gravity changed"
+    if old and old[0] != current[0]:
+        return "the gear or its limits changed"
+    return "the load, slings or lift points changed"
+
+
+def stale(scene, load) -> bool:
+    return bool(changed_reason(scene, load))
 
 
 def older(load) -> bool:
