@@ -927,8 +927,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0933b | **Large review of what landed since 23 December: Lifting and cranes** (findings only) | second AI | GPT-6 | **done – findings** (28 Dec, `tasks/0933/b/REVIEW-2nd.md`); fixes 0934 – 0941, 0930b, 0932 | tasks/0933-group-reviews.md |
 | 0933c | **Large review of what landed since 23 December: Vehicles and driving** (findings only) | second AI | GPT-6 | **done – findings** (28 Dec, `tasks/0933/c/REVIEW-2nd.md`); fixes 0934 – 0941, 0930b, 0932 | tasks/0933-group-reviews.md |
 | 0933d | **Large review of what landed since 23 December: Film, time line, the rest** (findings only) | second AI | GPT-6 | **done – findings** (28 Dec, `tasks/0933/d/REVIEW-2nd.md`); fixes 0934 – 0941, 0930b, 0932 | tasks/0933-group-reviews.md |
-| 0938 | **Coupling and changing vehicles loses nothing of the user's** (large reviews of 28 Dec) | worker | Opus · Medium | **running** (29 Dec) – `claude/zealous-curie-95gio9` | tasks/0934-what-the-large-reviews-found.md |
-| 0940 | **Vehicles: room, dock, drive time, bays, soft tyres** (large reviews of 28 Dec) | second AI | GPT-6.3 Astra · Medium | open – after 0938 and 0847d are on `main` | tasks/0934-what-the-large-reviews-found.md |
+| 0940 | **Vehicles: room, dock, drive time, bays, soft tyres** (large reviews of 28 Dec) | second AI | GPT-6.3 Astra · Medium | open – after 0847d is on `main` | tasks/0934-what-the-large-reviews-found.md |
 | 0941 | **The look into the ground reads the right depth** (large reviews of 28 Dec) | worker | Opus · Medium | open – after 0925 is on `main`, then first (the digging film shows these numbers) | tasks/0934-what-the-large-reviews-found.md |
 | 0942a | **Large review: the digging film's branches before they land** (findings only) | second AI | GPT-6 | done (28 Dec): `tasks/0942/a/REVIEW-2nd.md`; points for 0920 and 0925 in `tasks/answers/2026-12-29.md`, 0948 | tasks/0942-reviews-before-landing.md |
 | 0942b | **Large review: installer, update, render server** (findings only) | second AI | GPT-6 | done (28 Dec): `tasks/0942/b/REVIEW-2nd.md` → 0943, 0944, 0945 | tasks/0942-reviews-before-landing.md |
@@ -965,6 +964,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0938 | **Coupling and changing vehicles loses nothing** – a refused coupling leaves everything as it was, a built film too; keys and what points at a trailer go over; what hangs on a transporter's bed stays; Backspace over the coupling couples again; Another vehicle asks whenever something is not saved; 226 random vehicles: 0 gone, 0 moved; tasks/0934-what-the-large-reviews-found.md | train |
 | 0969 | **Ships keep their ramps' and cranes' movement; ramps reach the quay** (0959): what moves keeps its object, its keys and what hangs on it at every level; a ramp that is down lies on the quay, at most 10 degrees steep, or the ship says why not; tasks/0960-what-the-night-review-found.md | train |
 | 0953 | **A scale model leaves out what it says it leaves out** – a cylinder, hose, chain or cable drawn as a sub-assembly goes with all its parts, so the arm's joint is free in the print; no flat triangles in the files, and the check sees them; hidden joints get no line and no row; tasks/0951-what-the-film-from-nothing-found.md | 0.2.716 |
 | 0946 | **Restore keeps your work; load charts keep their warning; the lifting guide** (large reviews of 28 Dec); tasks/0943-what-the-second-ai-found-29-dec.md | 0.2.715 |

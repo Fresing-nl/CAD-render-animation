@@ -384,7 +384,7 @@ def top_of(scene, item):
 
 
 def part_of(root, part: str):
-    return next((o for o in lamps._family(root) if o.get(V.PART) == part), None) if root is not None else None
+    return next((o for o in vehicle_loads.split(root)[0] if o.get(V.PART) == part), None) if root is not None else None
 
 
 def of(scene, ob):
@@ -507,21 +507,29 @@ def become(scene, root, sp: dict, height=None) -> dict:
     V._check(sp)
     if height is None and sp.get("height") != old.get("height"):
         height = sp.get("height")
-    root[V.TEXT] = SP.write(sp)
-    if SP.shape_key(sp) != SP.shape_key(old):
-        bpy.data.batch_remove([o for o in lamps._family(root) if o != root])
-        _make_parts(scene, root)
-        lamps.add(scene, root, sp["state"], seed=SP.draw(sp["seed"], "flash", root.name))
-        for it in DR.items(scene):
-            if it.thing == root:
-                DR.look(scene, it)
-    elif sp["state"] != old["state"]:
-        lamps.set_state(root, sp["state"])
-    _painted(scene, root, sp)
-    V.tidy()
-    _tidy()
+    if SP.shape_key(sp) != SP.shape_key(old) and any(o.get(build.PROP_KIND) in build.JOINT_KINDS for o in vehicle_loads.split(root)[0]):
+        raise ValueError("a joint of yours sits on its bed: remove that joint first, the bed is made anew")
+    had, drawn = part_of(root, "body"), machine(root)[1].drawn
+    bed_at = had.matrix_basis.copy() if had is not None else None
+    with vehicle_loads.aside(root):                                    # task 0938: what the user put on the bed hangs on the new one, where it was
+        root[V.TEXT] = SP.write(sp)
+        if SP.shape_key(sp) != SP.shape_key(old):
+            bpy.data.batch_remove([o for o in lamps._family(root) if o != root])
+            _make_parts(scene, root)
+            lamps.add(scene, root, sp["state"], seed=SP.draw(sp["seed"], "flash", root.name))
+            for it in DR.items(scene):
+                if it.thing == root:
+                    DR.look(scene, it)
+        elif sp["state"] != old["state"]:
+            lamps.set_state(root, sp["state"])
+        _painted(scene, root, sp)
+        V.tidy()
+        _tidy()
+        bed = part_of(root, "body")
+        if bed is not None and bed_at is not None:                     # its deck where the old one was: what lies on it goes up and down with it from there
+            bed.matrix_basis = bed_at @ Matrix.Translation((0.0, 0.0, drawn - machine(root)[1].drawn))
     it = of(scene, root)
-    if it is not None:
+    if it is not None:                                                 # (what hangs on it hangs on it again: else the wheels would stand on that)
         t = machine(root)[1].t
         it["height"] = min(max(float(it.height if height is None else height), t.low), t.high)
         bpy.context.view_layer.update()
