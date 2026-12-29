@@ -225,12 +225,14 @@ def boat(l=8.2, node="body", mat="orange", number=1, people=60) -> list:
     return out
 
 
-def on_davits(l, x, y, s, zb, node, number=1) -> tuple:
-    """The boat with its davits, ``s`` = the side it goes over, its middle at (x, y), its gunwale about ``zb`` + .5 over the deck. (parts, where the boat's middle is)."""
+def on_davits(l, x, y, s, zb, node, number=1, out=False) -> tuple:
+    """The boat with its davits, ``s`` = the side it goes over, its middle at (x, y), its gunwale about ``zb`` + .5 over the deck. (parts, where the boat's middle is).
+    ``out`` = it hangs clear of the ship's side: nothing under it, so that it can go straight down."""
     k = l / 8.2
     at = E([x, y, zb + .5])
     parts = [p.moved(t=at, node=node) for p in boat(l, node, number=number)]
     A = [(-.405 * l, 1), (.385 * l, -1)]
+    back_ = max(0.0, .17 * (l - 8.4)) if out else 0.0
     if K.light():
         return parts + [PL.tube("DAVIT", "crane", [(x + a, y - s * 1.7, 0), (x + a, y - s * 1.7, 5.2), (x + a, y, 5.9)], .16, 4) for a, _i in A], at
     B = Body(l)
@@ -238,12 +240,13 @@ def on_davits(l, x, y, s, zb, node, number=1) -> tuple:
     for a, i in A:
         xa = x + a
         arm = [(-2.02, .10), (-1.52, .10), (-1.42, 1.9), (-1.36, 3.7), (-1.02, 5.1), (-.35, 5.92), (.36, 6.10), (.36, 6.42), (-.62, 6.30), (-1.36, 5.55), (-1.80, 4.1), (-1.92, 2.0)]
+        arm = [(p - back_ if p < -.9 else p, q) for p, q in arm]       # (a broad boat: the arm stands further back)
         c = m3.CrossSection([ccw(rounded([(s * p, q) for p, q in arm], .05, 2) if not PL.plain() else [(s * p, q) for p, q in arm])])
         web = c.extrude(.10).translate([0, 0, -.05])
         flange = (c - c.offset(-.055, m3.JoinType.Miter)).extrude(.30).translate([0, 0, -.15])                       # a welded I: a thin web, broad flanges round it
         V, T = arrays((web + flange).rotate([90, 0, 90]).translate([xa, y, 0]))
         parts.append(part("DAVIT", "crane", V, T, 25))
-        parts += [PL.slab("DAVIT FOOT", "crane", xa - .42, xa + .42, *sorted((y - s * 2.25, y - s * 1.25)), 0, .11, .02), PL.slab("BOAT CRADLE", "crane", xa - .10, xa + .10, *sorted((y - s * 1.55, y - s * .55)), 1.92, 2.14, .02)]
+        parts += [PL.slab("DAVIT FOOT", "crane", xa - .42, xa + .42, *sorted((y - s * (2.25 + back_), y - s * (1.5 + back_ if out else 1.25))), 0, .11, .02)] + ([] if out else [PL.slab("BOAT CRADLE", "crane", xa - .10, xa + .10, *sorted((y - s * 1.55, y - s * .55)), 1.92, 2.14, .02)])
         parts += [PL.cyl("DAVIT SHEAVE", "gear", (xa - .10, y + s * .10, head - .02), (xa + .10, y + s * .10, head - .02), .22, 20), PL.cyl("DAVIT PIN", "steel", (xa - .20, y + s * .10, head - .02), (xa + .20, y + s * .10, head - .02), .05, 10)]
         top = float(B.at(a, 0.0)[2]) + at[2] + .60 * k
         parts += [PL.tube("FALL", "steel", [(xa, y + q, head - .1), (xa, y + q * .6, top + .14)], .013, 5, node=node if False else "body") for q in (-.12, .12)]
@@ -259,9 +262,9 @@ def on_davits(l, x, y, s, zb, node, number=1) -> tuple:
     yw = y - s * 2.0
     parts += [PL.slab("DAVIT WINCH FOOT", "gear", x - .95, x + .95, yw - .42, yw + .42, 0, .14, .02), PL.rbox("DAVIT WINCH", "gear", (.46, .62, .80), (x, yw, .62), .05, 1)]
     parts += [PL.cyl("DAVIT DRUM", "steel", (x + i * .25, yw, .68), (x + i * .78, yw, .68), .20, 20) for i in (-1, 1)] + [PL.cyl("DAVIT DRUM", "gear", (x + i * .78, yw, .68), (x + i * .82, yw, .68), .31, 20) for i in (-1, 1)]
-    parts += [PL.cyl("DAVIT MOTOR", "band", (x, yw + s * .30, .80), (x, yw + s * .95, .80), .17, 16), PL.tube("DAVIT BRAKE", "red", [(x + .1, yw - .1, 1.0), (x + .55, yw - .1, 1.45)], .025, 6)]
+    parts += [PL.cyl("DAVIT MOTOR", "band", (x, yw + s * (-.30 if out else .30), .80), (x, yw + s * (-.95 if out else .95), .80), .17, 16), PL.tube("DAVIT BRAKE", "red", [(x + .1, yw - .1, 1.0), (x + .55, yw - .1, 1.45)], .025, 6)]
     if not PL.plain():                                                  # a stage to step on board from, its rail, the paper with how it works
-        ys = y - s * 1.36
+        ys = y - s * (.163 * l + .09 if out else 1.36)
         parts += [PL.slab("BOAT STAGE", "deck", x - 1.7, x + 1.9, *sorted((ys - s * .62, ys + s * .0)), 3.28, 3.34, .01), PL.tube("BOAT STAGE EDGE", "yellow", [(x - 1.7, ys, 3.31), (x + 1.9, ys, 3.31)], .035, 6)]
         parts += [PL.tube("BOAT STAGE LEG", "crane", [(x + q, ys - s * .5, 0), (x + q, ys - s * .5, 3.28)], .05, 8) for q in (-1.5, 1.7)] + F.ladder((x + 1.2, ys - s * .66, .05), (x + 1.2, ys - s * .66, 4.2), .45)
         parts += [PL.rbox("BOAT CARD", "white", (.6, .02, .42), (x - .9, ys - s * .53, 1.6), 0, 0)]

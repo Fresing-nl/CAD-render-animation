@@ -56,7 +56,7 @@ class Semi(Pontoons):
     def _more(self):
         n = self.n
         if self.air < 5:
-            yield f"Between the columns {max(0, self.air):.1f} m are left; it needs 5 m", ("columns", "run", "stout", "box")
+            yield (f"Between the columns {self.air:.1f} m are left; it needs 5 m" if self.air > 0 else "The columns stand into one another: they are too long for this deck box"), ("columns", "run", "stout", "box")
         if not n.high + 2 <= n.wet <= self.low:
             yield f"The paint for under water ends {n.wet:.1f} m above the bottom; on the columns it is {n.high + 2:.1f} to {self.low:.1f} m", ("wet", "high", "thick")
 
@@ -208,6 +208,17 @@ def _bays(f, M, parts, many):
     return M - m3.Manifold.batch_boolean(cut, m3.OpType.Add) if cut else M
 
 
+def _rungs(x, y, z0, z1, turn) -> list:
+    """The places of a ladder's pieces of three metres from z0 up to z1; the last one ends exactly there."""
+    return [(x, y, float(z), turn) for z in (*np.arange(z0, z1 - 3.0, 3.0), max(z0, z1 - 3.0))]
+
+
+def _wires(f, v) -> list:
+    """[y, …] of the anchor wires at each end: they run down the middle of the corner columns."""
+    k, m = float(np.clip((f.n.length / 200) ** .5, .7, 1.15)), int(v.anchors)
+    return [s * (f.yc + (j - (m - 1) / 2) * 5.4 * k) for s in (-1, 1) for j in range(m)]
+
+
 def _named(f) -> list:
     """[(x, metres free), …]: where her name stands on her sides, near both ends."""
     B = bays(f)
@@ -215,7 +226,7 @@ def _named(f) -> list:
     return [((a + b) / 2, b - a - 1.2) for a, b in ends]
 
 
-def _box_side(f, parts, many):
+def _box_side(f, v, parts, many):
     """What hangs on the box: a gallery along both sides, louvres, pipes, trays, boxes, lamps, ladders down from the deck."""
     if K.light():
         return
@@ -237,7 +248,9 @@ def _box_side(f, parts, many):
         parts.append(K.part("GALLERY BRACKET", "topside", V, E(T) if s < 0 else E(T)[:, ::-1], 20))
         for i, (x, wide, _what) in enumerate(B):                       # from the gallery up into the open places, by turns a stair and a ladder
             y = s * (w + .32)
-            many.append(("hoop", {}, [(x + wide / 2 + 1.0, s * (w + .0), g + .1, s * math.pi / 2)] + ([(x + wide / 2 + 1.0, s * w, g + 3.1, s * math.pi / 2)] if top - g > 6.4 else [])))
+            xl = x + wide / 2 + 1.0                                    # (none where something stands over it on the deck's edge)
+            if not any(b[0] - .6 < xl < b[1] + .6 and b[2] - .5 < s * w < b[3] + .5 and b[4] < top + 1 and b[5] > top for b in v.busy):
+                many.append(("hoop", {}, _rungs(xl, s * w, g + .02, top, s * math.pi / 2)))
             if i % 2:
                 many += K.door((x - wide / 2 - 1.5, s * (w + .02), g + .03), s * math.pi / 2)
             x2 = x + wide / 2 + 3.2
@@ -255,13 +268,17 @@ def _box_side(f, parts, many):
             if not any(abs(x - q[0]) < q[1] / 2 + .4 for q in (*B, *_named(f))):
                 parts.append(PL.tube("DOWN PIPE", "topside", [(x, s * (w - .02), top - .4), (x, s * (w + .10), top - .6), (x, s * (w + .10), g + .1)], .07, 7))
         parts.append(PL.slab("DECK EDGE BAR", "yellow", -b + 1.2, b - 1.2, *sorted((s * (w - .02), s * (w + .10))), top - .34, top - .16, .02))
-    for e in (-1, 1):                                                  # the two short walls: bar, boxes, louvres, ladders
+    wires = _wires(f, v)
+    for e in (-1, 1):                                                  # the two short walls: bar, louvres, pipes; where the anchor wires come out: a frame round a dark opening, a wheel in it
+        for y in wires:
+            q = e * b
+            parts += [PL.slab("WIRE PORT", "dark", *sorted((q - e * .02, q + e * .03)), y - .30, y + .30, top - 2.5, top - .75, 0), PL.cyl("WIRE WHEEL", "gear", (q + e * .02, y - .09, top - 1.7), (q + e * .02, y + .09, top - 1.7), .55, 20)]
+            parts += [PL.slab("WIRE PORT FRAME", "gear", *sorted((q - e * .02, q + e * .72)), y + d - .05, y + d + .05, top - 2.4, top - .85, 0) for d in (-.34, .34)] + [PL.slab("WIRE PORT FRAME", "gear", *sorted((q - e * .02, q + e * .72)), y - .39, y + .39, top - .85, top - .75, 0)]
         x = e * b
         parts.append(PL.slab("DECK EDGE BAR", "yellow", *sorted((x - e * .02, x + e * .10)), -w + 1.2, w - 1.2, top - .34, top - .16, .02))
-        for y in np.linspace(-.72 * w, .72 * w, 5):
-            if abs(y) > .2 * w or e > 0:
+        for i, y in enumerate(np.linspace(-.84 * w, .84 * w, max(6, round(w / 5.5)))):
+            if (abs(y) > .2 * w or e > 0) and all(abs(y - q) > 1.9 for q in wires):
                 parts += F.louvre((x + e * .02, y, z + .4), 2.4, 1.7, 0 if e > 0 else 180, 9, "topside")
-        many.append(("hoop", {}, [(x, s * .52 * w, g + 3 * i, 0.0 if e > 0 else math.pi) for s in (-1, 1) for i in range(int((top - g) / 3))]))
         for y in (-.62 * w, .60 * w, *((.1 * w,) if e > 0 else ())):     # (her name stands in the middle of the stern)
             parts.append(PL.tube("DOWN PIPE", "topside", [(x - e * .02, y, top - .4), (x + e * .10, y, top - .6), (x + e * .10, y, g - .6)], .07, 7))
 
@@ -335,7 +352,9 @@ def _columns(f, v, tree, parts, many):
                 parts += _figures(f, tree, x + e * (flat - .9), s, ink)
             # a ladder with landings, outboard
             xl = x - .62 * flat
-            many.append(("hoop", {}, [(xl, s * w, z0 + .3 + 3 * k, s * math.pi / 2) for k in range(int((z1 - z0 - .5) / 3))]))
+            many.append(("hoop", {}, _rungs(xl, s * w, z0 + .3, _levels(f)[0], s * math.pi / 2)))
+            g = _levels(f)[0]                                          # it comes up through a hatch in the gallery, whose lid leans against the wall
+            parts += [PL.slab("LADDER HATCH", "dark", xl - .42, xl + .42, *sorted((s * (w + .02), s * (w + .82))), z, z + .02, 0) for z in (g + .005, g - .13)] + [PL.slab("LADDER HATCH LID", "yellow", xl - .45, xl + .45, *sorted((s * w, s * (w + .05))), g + .04, g + .88, .01)]
             for z in np.arange(z0 + 9.3, z1 - 3, 9.0):
                 parts += S.deck_plate([(xl + .45, s * (w - .02)), (xl + 2.3, s * (w - .02)), (xl + 2.3, s * (w + 1.0)), (xl + .45, s * (w + 1.0))], z, .08, "gear", "yellow", .03)
                 many += K.guard([(xl + .5, s * (w + .95), z), (xl + 2.25, s * (w + .95), z)])
@@ -355,17 +374,16 @@ def _columns(f, v, tree, parts, many):
     if light or not int(v.anchors):
         return
     # the anchor wires: from the deck's corner down the short side of the corner column to a wheel near the bottom; the anchors hang on their racks
-    k = float(np.clip((f.n.length / 200) ** .5, .7, 1.15))
+    k, m = float(np.clip((f.n.length / 200) ** .5, .7, 1.15)), int(v.anchors)
     for i, e in ((0, -1), (last, 1)):
         x = f.xs[i] + e * f.runs[i] / 2
-        for s in (-1, 1):
-            for j in range(int(v.anchors)):
-                y = s * (f.yc + (j - (int(v.anchors) - 1) / 2) * 5.4 * k)
+        for w_ in (_wires(f, v)[:m], _wires(f, v)[m:]):
+            for y in w_:
                 zf = z0 + 2.6
                 xt = e * (n.box / 2 + .55)
                 out = x + e * .85
                 zb = max(z0 + 6.6, min(14.0, n.wet - 4) - T + 3.0)
-                parts += [PL.tube("ANCHOR WIRE", "steel", [(xt, y, f.n.depth - T + .5), (xt, y, z1 - .6), (out + e * .3, y, min(z1 - 9, zb + 6.0)), (out, y, zf + .7)], .075, 6)]
+                parts += [PL.tube("ANCHOR WIRE", "steel", [(xt - e * .55, y, f.n.depth - T - 1.15), (xt - e * .16, y, f.n.depth - T - 1.31), (xt, y, f.n.depth - T - 1.7), (xt, y, z1 - .6), (out + e * .3, y, min(z1 - 9, zb + 6.0)), (out, y, zf + .7)], .075, 6)]
                 parts += [PL.cyl("ANCHOR SHEAVE", "gear", (out - e * .55, y - .16, zf + .1), (out - e * .55, y + .16, zf + .1), .62, 20)] + [PL.slab("ANCHOR SHEAVE FRAME", "rusty", *sorted((x - e * .1, out + e * .15)), y + q - .06, y + q + .06, zf - .75, zf + .95, .02) for q in (-.32, .32)]
                 parts += [PL.cyl("WIRE GUIDE", "gear", (xt - e * .62, y - .22, z1 + .02), (xt - e * .62, y + .22, z1 + .02), .52, 18)]
                 # the rack: two bars out from the column, the anchor lies on them
@@ -420,16 +438,18 @@ def _make(v):
 
     def keys(c, nn, K_):
         K_[(np.abs(c[:, 2] - line) < 1e-4) & (np.abs(nn[:, 2]) > .999)] = "cut"
+        K_[(np.abs(c[:, 2] - low) < 1e-4) & (nn[:, 2] > .999)] = "cut"
         K_[(K_ == "deck") & (c[:, 2] < n.depth - T - .3)] = "hull"
         K_[K_ == "deck"] = "laydeck"
         K_[(K_ == "hull") & (c[:, 2] > low - .02)] = "box"
-        inside = (np.abs(c[:, 1]) < w - .02) & (np.abs(c[:, 0]) < n.box / 2 - .5) & (c[:, 2] > zb - .02) & (c[:, 2] < zb + hb + .02)
+        inside = (np.abs(c[:, 1]) < w - .02) & (np.abs(c[:, 0]) < n.box / 2 - .5) & (c[:, 2] > zb - .02) & (c[:, 2] < zb + hb + .02) & ~((nn[:, 1] * np.sign(c[:, 1]) > .3) & (np.abs(c[:, 1]) > w - .8))        # (the round corner is outside)
         K_[(K_ == "box") & inside & (nn[:, 2] > .9)] = "gear"
         K_[(K_ == "box") & inside] = "upper"
     wet = "belly"
     dry = {"hull": "topside", "house": "brow"}[v.paint]
     hi, lo = M.split_by_plane([0, 0, 1], line)
-    for m, tone in ((lo, wet), (hi, dry)):
+    top_, mid = hi.split_by_plane([0, 0, 1], low)                       # (a column's side may lie in one plane with the box's: each its own paint)
+    for m, tone in ((lo, wet), (mid, dry), (top_, dry)):
         for p in painted(f, m, 32.0, keys):
             if p.mat == "cut":
                 continue
@@ -440,7 +460,7 @@ def _make(v):
     for x in (main.x0 + .25, main.x1 - .25):
         many += [q for run in _free([(x, -main.half + .3, main.z), (x, main.half - .3, main.z)], v.busy) for q in K.guard(run)]
     tree = F.tree_of(*whole)
-    _box_side(f, parts, many)
+    _box_side(f, v, parts, many)
     _under(f, parts, v.holes)
     _columns(f, v, tree, parts, many)
     _names(f, v, tree, parts)
@@ -451,11 +471,11 @@ def _make(v):
         lamps.append(F.nav(parts, f"corner.{i}", "round_white", (x, y, main.z + 1.75), d=.2, h=.25))
         parts.append(PL.cyl("LAMP POLE", "yellow", (x, y, main.z), (x, y, main.z + 1.6), .05, 8))
     logo = [((0.0, s * (w + .02), low + .5 * n.thick), (0, s, 0), .12 * n.box, .34 * n.thick) for s in (1, -1)]
-    return PL.trimmed(Model(S._joined(parts), whole, lamps, {}, logo, (), K.gather([q for q in many if q[2]])))
+    return PL.trimmed(Model(PL.finer(S._joined(parts), {"LIFEBUOY": .5}), whole, lamps, {}, logo, (), K.gather([q for q in many if q[2]])))
 
 
 def _floats(v):
-    return Semi(Lines(v.length, v.beam, v.depth, v.draught, v.wide, v.high, int(v.columns), v.across, v.box, v.thick, v.braces, v.run, v.stout, v.shape, v.ends, v.flare, v.wet))
+    return Semi(Lines(v.length, v.beam, v.depth, v.draught, v.wide, v.high, int(v.columns), v.across, v.box, v.thick, v.braces, v.run, v.stout, v.shape, v.ends, v.flare, float(np.clip(v.wet, v.high + 2.0, max(v.high + 2.0, v.depth - v.thick)))))
 
 
 def _extent(v):
@@ -466,10 +486,10 @@ def _extent(v):
 
 MODULE = Hull("semi", "Pontoons, columns and a deck box", _make, normal=2.0, fine=1.5, weight=0, family="pontoons", form=_floats, ships=(60, 230), size=lambda v: (v.length, v.beam, v.depth), fields=(
     Field("columns", "Columns", tuple(Option(str(q), f"{q} columns") for q in (8, 6, 4)), True, G), Field("shape", "Shape of the columns", (Option("square", "Square with round corners"), Option("round", "Round")), True, G),
-    Number("across", "Columns, breadth", 4, 32, .1, "m", True, G), Number("run", "Columns, length along the ship", 4, 45, .1, "m", True, G), Number("stout", "Columns at the stern, times as long", .8, 2, .01, "", True, G),
+    Number("across", "Columns, breadth", 6, 32, .1, "m", True, G), Number("run", "Columns, length along the ship", 6, 45, .1, "m", True, G), Number("stout", "Columns at the stern, times as long", .8, 2, .01, "", True, G),
     Field("flare", "Columns at the top", (Option("wide", "Widen into the box"), Option("none", "Straight")), True, G),
-    Number("wide", "Pontoons, breadth", 5, 40, .1, "m", True, G), Number("high", "Pontoons, height", 4, 20, .1, "m", True, G), Field("ends", "Bows of the pontoons", (Option("ship", "Like a ship's"), Option("round", "Round")), True, G),
-    Number("box", "Deck box, length", 30, 215, .5, "m", True, G), Number("thick", "Deck box, height", 5, 20, .1, "m", True, G),
+    Number("wide", "Pontoons, breadth", 8, 40, .1, "m", True, G), Number("high", "Pontoons, height", 4, 20, .1, "m", True, G), Field("ends", "Bows of the pontoons", (Option("ship", "Like a ship's"), Option("round", "Round")), True, G),
+    Number("box", "Deck box, length", 60, 215, .5, "m", True, G), Number("thick", "Deck box, height", 5, 20, .1, "m", True, G),
     Field("braces", "Tubes between the sides", (Option("tubes", "At every pair of columns"), Option("ends", "At the ends only"), Option("slanting", "At every pair, and slanting up to the box"), Option("none", "None")), True, G),
     Number("wet", "Paint for under water, up to", 6, 45, .1, "m", True, G), Field("paint", "Columns painted", (Option("house", "Like the house"), Option("hull", "Like the hull")), True, G),
     Field("fenders", "Fenders on the columns", (Option("timber", "Timber"), Option("none", "None")), True, G), Number("anchors", "Anchors at each corner", 0, 3, 1, "", True, G)),

@@ -101,6 +101,7 @@ def _derrick(p, v, parts, lamps):
             for d in (-.7, .7):
                 lamps.append(F.flood(parts, f"derrick.wall.{s}.{d}", (p.x + d * lean(h), s * (lean(h) + .55), z0 + h - .3), (0, s * .55, -.83), .5, .35))
         parts += [PL.tube("DERRICK HOSE", "black", [(p.x - lean(2.4) - .25, y, z0 + 2.6), (p.x - lean(h) - .22, y * .9, z0 + h + .5), (p.x - lean(h) + .8, y * .9, z0 + h + 1.2)], r, 9) for y, r in ((1.2, .12), (1.6, .08), (1.85, .08), (-2.2, .10))]
+        parts += [PL.slab("HOSE COAMING", "yellow", p.x - q - .60, p.x - q - .02, y0, y1, z0 + zw - .02, z0 + zw + .14, 0) for y0, y1 in ((.95, 2.05), (-2.4, -1.95))]     # where they pass the walk: a coaming round them
     parts.append(O._beam("DERRICK WALL", (p.x - a0 - .20, 0, z0 + 2.4), (p.x - a0 + (a0 - a1) * h / H - .20, 0, z0 + h), (2 * a0 + .2, 2 * (a0 - (a0 - a1) * h / H) + .2), .06, "body", mat))
     # the head: a platform, sheaves, a beam to lift them, an aerial with lamps
     zt = z0 + H
@@ -145,7 +146,7 @@ def _derrick(p, v, parts, lamps):
     parts += [PL.rbox("TRAVELLING BLOCK", "yellow", (2.6, .9, 1.9), (p.x, 0, zb + 1.2), .10, 1), *[PL.cyl("TRAVELLING BLOCK", "gear", (p.x + d - .05, 0, zb + 1.7), (p.x + d + .05, 0, zb + 1.7), .62, 18) for d in np.linspace(-1.0, 1.0, 5)], PL.rbox("TOP DRIVE", "hull", (1.5, 1.5, 3.4), (p.x, 0, zb - 1.8), .08, 1), PL.rbox("TOP DRIVE", "yellow", (1.1, 2.3, .8), (p.x - .1, 0, zb - 1.1), .05, 1), PL.cyl("TOP DRIVE", "steel", (p.x, 0, zb - 4.2), (p.x, 0, zb - 3.4), .24, 14)]
     parts += [PL.tube("DRIVE RAIL", mat, [(p.x - 1.5, y, z0), (p.x - 1.5, y, zt - .5)], .14, 7) for y in (-.9, .9)] + [PL.slab("DRIVE CARRIAGE", mat, p.x - 1.6, p.x - .6, y - .2, y + .2, zb - 2.6, zb - .4, .02) for y in (-.9, .9)]
     parts.append(PL.cyl("DRILL PIPE", "steel", (p.x, 0, z0 + .2), (p.x, 0, zb - 4.1), .085, 10))
-    parts += [PL.tube("MUD HOSE", "rubber", [(p.x - a0 * .7, a0 * .55, z0 + 14), (p.x - 1.4, 2.0, z0 + 8.5 if zb > z0 + 15 else z0 + 6), (p.x - .7, .8, zb - 1.6)], .11, 8, spline=6), PL.tube("STAND PIPE", "red", [(p.x - a0 * .7, a0 * .55, z0), (p.x - a0 * .7, a0 * .55, z0 + 14.1)], .11, 10)]
+    parts += [PL.tube("MUD HOSE", "rubber", [(p.x - a0 * .7, 1.35, z0 + 14), (p.x - 1.7, 1.35, z0 + 8.5 if zb > z0 + 15 else z0 + 6), (p.x - .7, .8, zb - 1.6)], .11, 8, spline=6), PL.tube("STAND PIPE", "red", [(p.x - a0 * .7, 1.35, z0), (p.x - a0 * .7, 1.35, z0 + 14.1)], .11, 10)]
     for i, (x, y) in enumerate(((1, -1), (1, 1), (-1, -1), (-1, 1))):
         lamps.append(F.flood(parts, f"flood.derrick.{i}", tuple(at(.30, x, y) * [1, 1, 1] + [x * .35, y * .35, 0]), (x * .7, y * .5, -.75), .55, .4))
 
@@ -183,15 +184,15 @@ def _floor(p, v, parts, many):
             parts += [PL.tube("RISER WIRE", "steel", [(p.x + .82 * c, .82 * s, 4.3), (p.x + 3.3 * c, 3.3 * s, z - 1.0)], .035, 5), PL.cyl("TENSIONER", "hull", (p.x + 3.3 * c, 3.3 * s, z - 3.4), (p.x + 3.3 * c, 3.3 * s, z - .4), .24, 14)]
         parts += [PL.tube("CHOKE LINE", "red", [(p.x + .42, s * .30, low), (p.x + .42, s * .30, 1.2), (p.x + 1.6, s * 1.2, 4.6), (p.x + 4.2, s * 2.6, z - 1.0)], .07, 8, spline=4) for s in (-1, 1)]
     # the blow-out preventer on its trolley beside the opening
-    xb, yb = p.x - 7.0 if p.pool[0] < -7 else p.x - 6.0, y1 + 4.2
-    parts += [PL.slab("TROLLEY RAIL", "gear", xb + d - .1, xb + d + .1, y1 + .4, yb + 2.4, 0, .16, 0) for d in (-1.6, 1.6)]
-    parts += [PL.slab("BOP TROLLEY", "yellow", xb - 2.3, xb + 2.3, yb - 1.8, yb + 1.8, .15, .75, .05)]
+    xb, yb = p.x - .5 * (p.f - 1.0), y1 + 2.2
+    parts += [PL.slab("TROLLEY RAIL", "gear", xb + d - .1, xb + d + .1, y1 + .4, yb + 1.9, 0, .16, 0) for d in (-1.3, 1.3)]
+    parts += [PL.slab("BOP TROLLEY", "yellow", xb - 1.7, xb + 1.7, yb - 1.6, yb + 1.6, .15, .75, .05)]
     for i, (h, r, mat) in enumerate(((.9, .75, "red"), (.5, 1.05, "gear"), (.9, .8, "yellow"), (.5, 1.05, "gear"), (.9, .8, "yellow"), (1.0, .95, "red"))):
         z0 = .75 + (0, .9, 1.4, 2.3, 2.8, 3.7)[i]
         parts.append(PL.cyl("BOP", mat, (xb, yb, z0), (xb, yb, z0 + h), r, 22))
         if i in (2, 4):
-            parts.append(PL.rbox("BOP RAM", mat, (3.6, .9, .7), (xb, yb, z0 + .45), .06, 1))
-    parts += [PL.tube("BOP FRAME", "white", [(xb + i * 1.9, yb + j * 1.5, .7), (xb + i * 1.9, yb + j * 1.5, 5.4)], .11, 8) for i in (-1, 1) for j in (-1, 1)] + [PL.tube("BOP FRAME", "white", [(xb + i * 1.9, yb + j * 1.5, q) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))], .09, 7, closed=True) for q in (2.6, 5.4)] + [PL.cyl("BOP BOTTLE", "steel", (xb + d, yb - 1.45, 1.1), (xb + d, yb - 1.45, 2.4), .15, 12) for d in np.arange(-1.5, 1.6, .42)]
+            parts.append(PL.rbox("BOP RAM", mat, (2.7, .9, .7), (xb, yb, z0 + .45), .06, 1))
+    parts += [PL.tube("BOP FRAME", "white", [(xb + i * 1.45, yb + j * 1.4, .7), (xb + i * 1.45, yb + j * 1.4, 5.4)], .11, 8) for i in (-1, 1) for j in (-1, 1)] + [PL.tube("BOP FRAME", "white", [(xb + i * 1.45, yb + j * 1.4, q) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))], .09, 7, closed=True) for q in (2.6, 5.4)] + [PL.cyl("BOP BOTTLE", "steel", (xb + d, yb - 1.25, 1.1), (xb + d, yb - 1.25, 2.4), .15, 12) for d in np.arange(-1.05, 1.1, .42)]
     # on the floor: rails, the table, the iron man, the driller's cabin, the winch behind
     many += K.guard([(p.x + f - .1, -f + .1, z), (p.x - f + .1, -f + .1, z), (p.x - f + .1, f - .1, z), (p.x + f - .1, f - .1, z), (p.x + f - .1, 2.4, z)]) + K.guard([(p.x + f - .1, -2.4, z), (p.x + f - .1, -f + .1, z)])
     parts += [PL.cyl("TURN TABLE", "gear", (p.x, 0, z), (p.x, 0, z + .12), 1.1, 28), PL.cyl("TURN TABLE", "steel", (p.x, 0, z + .12), (p.x, 0, z + .22), .5, 20), PL.rbox("IRON MAN", "yellow", (1.2, 1.1, 2.2), (p.x + 2.3, 1.7, z + 1.15), .06, 1), PL.slab("IRON MAN", "yellow", p.x + .5, p.x + 2.0, 1.2, 1.6, z + 1.2, z + 1.6, .03)]

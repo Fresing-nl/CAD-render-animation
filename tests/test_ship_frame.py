@@ -340,7 +340,7 @@ def test_refusals_are_sentences():
 
 def test_a_lopsided_ship_is_refused():
     most = {f.id: f.hi for f in F.module("thing", "big_crane").fields if f.id in ("lift", "reach")}
-    said = B.problems({**_new("crane_platform", length=165), "cranes": [["big_crane", {"stand": "port", **most}]] * 3})
+    said = B.problems({**_new("crane_platform", length=130), "cranes": [["big_crane", {"stand": "port", **most}]] * 2})
     assert any(re.match(r"She would lean \d+ degrees to port", t) for t in said), said
 
 

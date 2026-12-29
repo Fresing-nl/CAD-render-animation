@@ -156,7 +156,8 @@ def _sling(x, y, z, a, b, r, mat="rope") -> list:
 def _rigging(v):
     """Along x, the ship's side towards +y."""
     if K.light():
-        return Model([PL.slab("STORES", "white", x - 3, x + 3, -3.4, -.9, 0, 2.6, 0) for x in (-14, -7)] + [PL.slab("STORES", "yellow", 9, 12, -1.5, 1.5, 0, 4.0, 0)])
+        d = 8.3 if v.much == "short" else 0.0
+        return Model([PL.slab("STORES", "white", x - 3 + d, x + 3 + d, -4.1, -1.7, 0, 5.3, 0) for x in (-15.4, -9.1)] + ([] if d else [PL.slab("STORES", "yellow", 5, 8, -2.6, -.2, 0, 4.0, 0)]))
     parts, many = [], []
     # workshops: containers side by side and on each other, stairs to the upper ones, a roof between
     for x, y, z, tone in ((-15.4, -2.9, .22, "white"), (-9.1, -2.9, .22, "white"), (-15.4, -2.9, 2.84, "white"), (-9.1, -2.9, 2.84, "orange"), (-15.4, 2.6, .22, "box")):
@@ -176,7 +177,7 @@ def _rigging(v):
     x, y = 6.4, -1.4
     parts += [PL.slab("BLOCK STAND", "gear", x - 1.7, x + 1.7, y + g - .15, y + g + .15, 0, 1.0, .03) for g in (-1.1, 1.1)] + [PL.slab("BLOCK STAND", "gear", x + g - .15, x + g + .15, y - 1.3, y + 1.3, .02, .30, .03) for g in (-1.3, 1.3)]
     parts += [PL.slab("CRANE HOOK BLOCK", "yellow", x - 1.35, x + 1.35, y + g - .08, y + g + .08, 1.0, 3.9, .08) for g in (-.95, .95)] + [PL.cyl("CRANE BLOCK SHEAVE", "gear", (x, y + g - .12, 2.7), (x, y + g + .12, 2.7), 1.15, 28) for g in (-.6, -.2, .2, .6)] + [PL.slab("CRANE HOOK BLOCK", "yellow", x - .9, x + .9, y - .87, y + .87, 1.02, 1.6, .05), PL.slab("HOOK BAND", "black", x - 1.36, x + 1.36, y - 1.04, y - 1.0, 2.0, 2.3, 0)]
-    parts += [PL.slab("SPREADER", "yellow", -4.6, 9.4, 3.6, 4.05, .30, .95, .03), *[PL.slab("SPREADER FOOT", "timber", q - .15, q + .15, 3.3, 4.35, 0, .30, .01) for q in (-3.8, 2.4, 8.6)], *[PL.slab("SPREADER EYE", "yellow", q - .3, q + .3, 3.78, 3.87, .9, 1.45, .02) for q in (-4.0, 2.4, 8.8)]]
+    parts += [PL.slab("SPREADER", "yellow", 2.4, 11.4, 3.6, 4.05, .30, .95, .03), *[PL.slab("SPREADER FOOT", "timber", q - .15, q + .15, 3.3, 4.35, 0, .30, .01) for q in (3.4, 6.9, 10.4)], *[PL.slab("SPREADER EYE", "yellow", q - .3, q + .3, 3.78, 3.87, .9, 1.45, .02) for q in (3.0, 6.9, 10.8)]]
     for i in range(3):
         c = E([2.2 + .0 * i, -3.2 + 1.25 * i, 0])
         t = np.linspace(-.35, math.pi + .35, 6 if PL.plain() else 12)
@@ -224,7 +225,11 @@ def _gangway(v):
     still += [PL.cyl("GANGWAY POST", "upper", (0, 0, 0), (0, 0, H - .4), 1.35, n), PL.cyl("GANGWAY FLANGE", "upper", (0, 0, 0), (0, 0, .12), 1.9, n), PL.cyl("GANGWAY RING", "gear", (0, 0, H - .4), (0, 0, H), 1.6, n)]
     if not light:
         still += [O._beam("GANGWAY RIB", (1.55 * math.cos(a), 1.55 * math.sin(a), .1), (1.42 * math.cos(a), 1.42 * math.sin(a), 1.1), .05, (.7, .06), "body", "upper", (-math.sin(a), math.cos(a), 0)) for a in np.arange(8) * math.pi / 4]
-        still += K.stair((-6.6, -s * 1.9, 0), (-2.0, -s * 1.9, H), 1.0) + S.deck_plate([(-2.0, -s * 1.9 - .6), (1.5, -s * 1.9 - .6), (1.5, -s * 1.9 + .55), (-2.0, -s * 1.9 + .55)], H, .10, "gear", "yellow", .03) + O.rails([(-2.0, -s * 2.45, H), (1.45, -s * 2.45, H), (1.45, -s * 1.4, H)], node="body") + [PL.tube("STAIR POST", "upper", [(x, -s * 2.4, 0), (x, -s * 2.4, H - .1)], .07, 8) for x in (-1.9, 1.4)]
+        # one steps onto the bed from a landing on the inboard side, wide enough for whatever the bed turns over it; its stair comes up along the inboard edge
+        P = [(-4.4, 1.2), (-4.4, -1.2), (-3.6, -2.9), (-2.2, -4.2), (2.2, -4.2), (3.6, -2.9), (4.4, -1.2), (4.4, 1.2)]
+        P = [(x, s * y) for x, y in P]
+        still += K.stair((2.5, -s * 4.75, 0), (-.7, -s * 4.75, H), .95) + S.deck_plate([(-1.9, -s * 5.3), (-.7, -s * 5.3), (-.7, -s * 4.15), (-1.9, -s * 4.15)][::s], H - .03, .10, "gear", "yellow", .03) + O.rails([(-.75, -s * 5.25, H - .03), (-1.85, -s * 5.25, H - .03), (-1.85, -s * 4.2, H - .03)], 1.0, "body") + S.deck_plate(P if s > 0 else P[::-1], H - .03, .10, "gear", "yellow", .03) + O.rails([(x * .985, y * .985, H - .03) for x, y in ((-4.4, s * 1.2), *P[1:4], (-1.9, -s * 4.2))], 1.0, "body") + O.rails([(x * .985, y * .985, H - .03) for x, y in ((-.7, -s * 4.2), *P[4:8])], 1.0, "body")
+        still += [O._beam("GANGWAY STAY", (x, y, H - .1), (.30 * x, .30 * y, H - 1.9), .10, .10, "body", "upper", (0, 0, 1.0)) for x, y in ((-3.9, -s * 1.0), (-2.2, -s * 3.6), (2.2, -s * 3.6), (3.9, -s * 1.0))]
     z = H + .25
     turn += [PL.slab("GANGWAY BED", "yellow", -3.6, 2.2, -1.75, 1.75, H, z, .04, TURN), PL.slab("GANGWAY HOUSE", "upper", -3.5, -1.5, -1.6, 1.6, z, z + 2.3, .05, TURN)]
     cab = (-1.2, .9, *sorted((s * 1.75, s * 3.45)))
@@ -286,10 +291,10 @@ def _gangway_rooms(v):
     e = p.end + 3.6
     arm = (-1.5, 1.5, 1.0, e, p.H, p.H + 6.2) if p.out else (1.0, e, -1.5, 1.5, p.H, p.H + 3.6)
     arm = arm if p.s > 0 or not p.out else (arm[0], arm[1], -arm[3], -arm[2], *arm[4:])
-    return ((-6.8, 2.0, -2.6, 2.6, 0, p.H), (-3.8, 3.8, -3.8, 3.8, p.H, p.H + 6.4), arm)
+    return ((-2.6, 2.6, *sorted((p.s * 2.6, -p.s * 5.35)), 0, p.H + 1.1), (-4.5, 4.5, *sorted((p.s * 1.3, -p.s * 4.4)), p.H - 2.0, p.H + 1.1), (-4.1, 4.1, -4.1, 4.1, p.H, p.H + 6.4), arm)
 
 
-GANGWAY = Thing("platform_gangway", "Bridge to a platform, slides out", _gangway, where="edge", likes=.05, most=2, over=True, ships=(60, 260), weight=0, fine=1.6, normal=2.0, far="yellow", size=lambda v: (13.6, 5.2, 11.8), rooms=_gangway_rooms, mass=lambda v: 60 + 1.6 * v.reach, high=lambda v: 6.0, asks=("afloat",),
+GANGWAY = Thing("platform_gangway", "Bridge to a platform, slides out", _gangway, where="edge", likes=.05, most=2, over=True, ships=(60, 260), weight=0, fine=1.6, normal=2.0, far="yellow", size=lambda v: (9.0, 5.2, 11.8), rooms=_gangway_rooms, mass=lambda v: 60 + 1.6 * v.reach, high=lambda v: 6.0, asks=("afloat",),
                 fields=(Field("side", "Side", (Option("port", "Port side"), Option("starboard", "Starboard side")), True, "On deck"), Number("x", "From the middle of the ship", -200, 200, .1, "m", True, "On deck"), Number("reach", "Length when it is out", 24, 50, .5, "m", True, "On deck"),
                         Field("out", "The bridge", (Option("auto", "Out when she is sunk to work"), Option("yes", "Out over the side"), Option("no", "Lies along the side")), True, "On deck")),
                 auto={"reach": lambda f: float(np.clip(round(.30 * f["length"]), 24, 38))})

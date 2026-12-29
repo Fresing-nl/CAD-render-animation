@@ -53,8 +53,8 @@ OPEN = ('BRACE', 'GUARD', 'WIRE', 'RAIL', 'NET', 'STAIR', 'SIDE', 'LEG')  # thin
 # what nobody sees from where Normal is used, and what may be coarse there: small things only. Plates, walls and decks are never touched.
 GONE = ("RAFT STRAP", "LIFEBUOY BAND", "DOOR RIM", "DOOR HANDLE", "DOOR HINGE", "CABINET LATCH", "ANCHOR PIPE LIP", "CHOCK ROLLER", "SIDE PLATFORM HINGE", "SCUPPER", "SCUPPER INSIDE", "GUTTER BAR", "BUFFER STAY",
         "WIPER", "LIFEBOAT LINE", "LADDER CAGE", "WINCH FOOT", "LIFEBOAT PATCH", "VALVE LEVER", "PIPE CLAMP", "HOSE REEL FOOT", "SENSOR POST", "LIFEBOAT HOOK", "EXHAUST RIM", "MAST RAIL", "BELL", "TREAD", "TURNBUCKLE", "LASHING EYE", "PILLAR FOOT",
-        "STAGE EYE", "FALL RING", "FALL SHEAVE", "LIFEBOAT LEDGE", "LIFEBOAT HOOK", "RAFT CRADLE", "CURTAIN", "WALL LAMP", "GRILLE FRAME", "LOUVRE FRAME", "GALLERY BRACKET", "LADDER RUNG", "WIRE GUIDE", "RAIL CLIP", "SIDE ROLLER", "LADDER RAIL", "GRILLE SLAT", "COMPASS", "BOOM REST RIB", "CRANE PEDESTAL RIB", "CRANE RING BOLT", "SCREEN CASE")
-COARSE = {"VENT": .35, "LAMP ROUND": .10, "LAMP SHELF": .3, "LAMP DECK": .15, "LAMP SEARCH": .15, "LAMP": .30, "RAFT": .35, "LIFEBUOY": .15, "LIFEBOAT HATCH": .3, "LIFEBOAT WINDOW": .3, "LIFEBOAT TAPE": .3, "LIFEBOAT FENDER": .4, "LIFEBOAT": .45, "ANCHOR CROWN": .3, "ANCHOR RACK": .4, "ANCHOR": .6, "HORN": .3, "ROPE COIL": .5, "CHAIN": .6, "RADAR": .5, "ANTENNA": .5, "DISH": .4, "DOME": .4, "WINCH": .5, "PROPELLER": .15, "HELIDECK LEG": .5, "NOZZLE": .2, "GAS BOTTLE": .5, "PUMP": .5, "POD": .3, "LEG": .4, "CRANE SHEAVE": .2, "CRANE BLOCK SHEAVE": .2, "CRANE HOOK": .15, "CRANE ROPE DRUM": .4, "CRANE DRUM": .4, "CRANE FAN": .4, "MAN BASKET": .4, "SLING": .4, "CRANE RING BOLT": .4, "DAVIT": .4, "FALL": .5, "SHACKLE": .4, "EXHAUST": .5, "SEAT": .4, "CEILING LAMP": .3, "STORE TANK": .6, "SHAFT FIN": .5, "AERIAL FOOT": .5}
+        "STAGE EYE", "FALL RING", "FALL SHEAVE", "LIFEBOAT LEDGE", "LIFEBOAT HOOK", "RAFT CRADLE", "CURTAIN", "WALL LAMP", "GRILLE FRAME", "LOUVRE FRAME", "GALLERY BRACKET", "LADDER RUNG", "WIRE GUIDE", "RAIL CLIP", "SIDE ROLLER", "LADDER RAIL", "GRILLE SLAT", "COMPASS", "BOOM REST RIB", "CRANE PEDESTAL RIB", "CRANE RING BOLT", "SCREEN CASE", "WIRE PORT FRAME", "BOAT STAGE BEAM", "BOAT STAGE STRUT", "GANGWAY STAY", "LANDING STAY", "HELIDECK NET", "HOSE COAMING", "PLATFORM EDGE")
+COARSE = {"VENT": .35, "LAMP ROUND_GREEN": .05, "LAMP ROUND": .10, "LAMP SHELF": .3, "LAMP DECK": .15, "LAMP SEARCH": .15, "LAMP": .30, "RAFT": .35, "LIFEBUOY": .10, "LIFEBOAT HATCH": .2, "LIFEBOAT WINDOW": .2, "LIFEBOAT TAPE": .3, "LIFEBOAT FENDER": .4, "LIFEBOAT": .32, "ANCHOR CROWN": .3, "ANCHOR RACK": .25, "ANCHOR": .6, "HORN": .3, "ROPE COIL": .5, "CHAIN": .6, "RADAR": .5, "ANTENNA": .5, "DISH": .4, "DOME": .4, "WINCH": .5, "PROPELLER": .15, "HELIDECK LEG": .5, "NOZZLE": .2, "GAS BOTTLE": .5, "PUMP": .5, "POD": .3, "LEG": .4, "CRANE SHEAVE": .2, "CRANE BLOCK SHEAVE": .2, "CRANE HOOK": .15, "CRANE ROPE DRUM": .4, "CRANE DRUM": .4, "CRANE FAN": .4, "MAN BASKET": .4, "SLING": .4, "CRANE RING BOLT": .4, "DAVIT": .4, "FALL": .5, "SHACKLE": .4, "EXHAUST": .5, "SEAT": .4, "CEILING LAMP": .3, "STORE TANK": .6, "SHAFT FIN": .5, "AERIAL FOOT": .5}
 
 
 def trimmed(m):
@@ -69,3 +69,10 @@ def trimmed(m):
         out.append(kit.thinned(p, f) if f < 1 and len(p.T) > 40 else p)
     m.parts = out
     return m
+
+
+def finer(parts, ratios) -> list:
+    """The parts at Close with the small gear named in ``ratios`` a little coarser: for what stands there dozens of times."""
+    if plain() or K.light():
+        return parts
+    return [kit.thinned(p, ratios[p.name]) if p.name in ratios and len(p.T) > 40 else p for p in parts]

@@ -439,9 +439,9 @@ def _gear(p) -> list:
     out += [_beam("CRANE BOOM HEAD", p.at(AUX, y, -p.deep(AUX) / 2 + .2 * k), aux + [0, y, .0], 1.9 * k, .3 * k, BOOM) for y in (-1.1 * k, 1.1 * k)] + [_beam("CRANE BOOM HEAD", p.at(.985, y), tip + [0, y, 0], 1.2 * k, .2 * k, BOOM) for y in (-.45 * k, .45 * k)]
     # the wires that hold the boom: from the frame's head to sheaves on the boom, then stays on to its end
     a, u = p.top + E([.1 * k, 0, .5 * k]), .765
-    n = 2 if K.light() else 6 if PL.plain() else 12
+    n = 2 if K.light() else 6 if PL.plain() else 10
     hold = p.at(u, 0, p.deep(u) / 2 + 1.5 * k)
-    for y in np.linspace(-.32 * p.R, .32 * p.R, n):
+    for y in sorted(i * q * p.R for i in (-1, 1) for q in np.linspace(.20, .33, n // 2)):                             # (in two bundles, so that one looks through between them)
         yb = y * 1.0
         out.append(PL.tube("CRANE STAY WIRE", "steel", [a + [0, y, 1.1 * k], hold + E([0, yb, 0]) + p.q * .8 * k], .085, 4, SLEW))
         if n > 6:

@@ -142,3 +142,90 @@ def test_ten_by_chance_are_whole(design):
     for seed in range(10):
         sp = B.random_spec(seed, {"kind": "platform", "design": design})
         assert B.problems(sp) == [], seed
+
+
+# ------------------------------------------------------------------------------------------------- what an independent look found (they all failed before)
+def _tree(parts):
+    V, T, n = [], [], 0
+    for p in parts:
+        V += p.V.tolist()
+        T += (p.T + n).tolist()
+        n += len(p.V)
+    return BVHTree.FromPolygons(V, T)
+
+
+@pytest.mark.parametrize("design,length", [(d, x) for d in HAS for x in F._TYPES[d].length[:2]])
+def test_one_can_stand_before_every_door_of_the_house(design, length):
+    h = _lay(design, length=length).home
+    with kit.at_level("close"):
+        m = h.module.make(h.v.at("close", False))
+    solid = _tree(m.parts)
+    doors = [p for name, _own, P in m.many if name == "door" for p in P]
+    assert len(doors) > 8
+    for x, y, z, turn in doors:
+        q = (x + .6 * np.cos(turn), y + .6 * np.sin(turn))
+        hit = solid.ray_cast((*q, z + .9), (0, 0, -1))[3]
+        assert z < .3 or hit is not None and hit < 1.3, (design, [round(v, 2) for v in (x, y, z)], hit)
+
+
+@pytest.mark.parametrize("design", HAS)
+def test_the_lifeboats_go_straight_down_to_the_sea(design):
+    """Under every boat there is nothing: not the deck, not its own stage, not the walk along her side."""
+    L = _lay(design, afloat="works")
+    with kit.at_level("close"):
+        ship = _tree(L.hull_put.module.make(L.hull_put.v.at("close", False)).parts)
+        for p in (q for q in L.puts if q.module.id == "boat_row"):
+            m = p.module.make(p.v.at("close", False))
+            own = _tree([q for q in m.parts if q.node == "body" and q.name != "GRIPE"])       # (the straps that hold it at sea are let go first)
+            hulls = [q.V for q in m.parts if q.node.startswith("lifeboat") and q.name == "LIFEBOAT"]
+            assert hulls
+            for V in hulls:
+                for v in V[V[:, 2] < V[:, 2].min() + .75 * np.ptp(V[:, 2])][::7]:
+                    assert own.ray_cast(tuple(v - [0, 0, .02]), (0, 0, -1))[3] is None, (design, v)
+                    at = v * [1, p.turn[1], 1] + p.at
+                    assert ship.ray_cast(tuple(at), (0, 0, -1), at[2] + L.draught)[3] is None, (design, at)
+
+
+@pytest.mark.parametrize("design", HAS)
+@pytest.mark.parametrize("afloat", ("sails", "works"))
+def test_the_bridge_sees_the_water_over_the_helicopter_deck(design, afloat):
+    """SOLAS V/22: from two ship's lengths, at most 500 m, before the bow on."""
+    for length in F._TYPES[design].length:
+        L = _lay(design, length=length, afloat=afloat)
+        h, d = L.home, next(p for p in L.puts if p.module.id == "bow_helideck")
+        eye = (h.at[0] + h.v.long / 2 - 1.0, h.at[2] + h.module.size(h.v)[2] - 1.6)
+        boxes = d.boxes
+        far = max(b[1] for b in boxes)
+        plate = d.at[2] + d.v.high
+        reach = (far - eye[0]) * eye[1] / max(.01, eye[1] - plate) + eye[0] - L.form.bow
+        assert eye[1] > plate and reach < min(500.0, 2 * L.length), (length, round(reach), eye, plate)
+
+
+def test_a_boom_never_rests_over_the_sea():
+    for design in HAS:
+        for length in np.linspace(*F._TYPES[design].length[:2], 9):
+            L = _lay(design, length=float(length))
+            for p in (q for q in L.puts if q.module.id == "post_crane"):
+                for b in p.boxes:
+                    if b[4] < p.at[2] + .1:
+                        assert L.form.stern <= b[0] and b[1] <= L.form.bow and max(-b[2], b[3]) <= L.beam / 2 + .1, (design, length, b)
+
+
+@pytest.mark.parametrize("design,own", [("living_platform", {"beam": 54.0}), ("drill_platform", {"beam": 56.0}), ("drill_platform", {"hull_box": 60.0})])
+def test_a_small_change_never_takes_the_house_or_the_drill_floor(design, own):
+    """It is refused with the reason, instead of done with a ship half of which is gone."""
+    with pytest.raises(ValueError, match="would have to go: "):
+        B.change(_new(design), **own)
+
+
+def test_the_blowout_preventer_stands_free_of_the_floor_s_legs():
+    for length in F._TYPES["drill_platform"].length:
+        p = next(q for q in _lay("drill_platform", length=length).puts if q.module.id == "drill")
+        with kit.at_level("close"):
+            parts = p.module.make(p.v.at("close", False)).parts
+
+        stack = np.concatenate([q.V for q in parts if q.name in ("BOP", "BOP RAM", "BOP TROLLEY", "BOP FRAME")])
+        lo, hi = stack.min(0), stack.max(0)
+        legs = np.concatenate([q.V for q in parts if q.name == "DRILL FLOOR LEG"])
+        inside = np.all((legs[:, :2] > lo[:2]) & (legs[:, :2] < hi[:2]), 1)
+        assert not inside.any(), (length, lo, hi)

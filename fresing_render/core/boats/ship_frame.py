@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from dataclasses import dataclass, field, replace
 from functools import lru_cache, partial
 from typing import Callable, Optional
@@ -149,6 +150,7 @@ class Type:
     sets: dict = field(default_factory=dict)
     sunk: tuple = ()                    # ((length, draught), …): how deep she lies when she fills her tanks to work; she then has the choice "How deep she lies"
     limits: dict = field(default_factory=dict)  # {"beam" / "depth" / "draught": (least, most)} where a type goes beyond what a ship has
+    keeps: tuple = ()                   # choices ("house", "deck") and things that make her what she is: a change of something else that would cost her one is refused
     slim: tuple = (4.0, 9.5)            # length : beam, least and most
     flat: tuple = (1.6, 6.5)            # beam : draught
     free: float = .08                   # freeboard as a share of her depth, at least
@@ -549,6 +551,7 @@ class ShipFrame(Frame):
         had = self.layout(sp)                                          # (before: the result's fields may be others)
         got, said = super().change(sp, choices)
         now = self.layout(got)
+        self._keeps(sp, choices, had, now, got, said)
         for i, *_ in LISTS:
             if sp.get(i) is not None or got.get(i) is not None:
                 continue
@@ -562,6 +565,26 @@ class ShipFrame(Frame):
                     why = f"it is for ships of {lo:g} to {hi:g} m" if not lo <= now.length <= hi else f"a ship of {now.length:g} m like this usually has none" if q not in usual else "there is no free place for " + ("them" if gone > 1 else "it") + " now"
                     said.append(f"{m.label}{': ' + ('all ' + str(gone) if gone == a.count(q) else f'{gone} of {a.count(q)}') if many else ''} went: {why}")
         return got, said
+
+    def _keeps(self, sp, choices, had, now, got, said):
+        """What makes her what she is does not go for a smaller choice: that one is refused, with the reason."""
+        for q in type_of(sp).keeps:
+            if q in choices or "length" in choices:
+                continue
+            f = self.field(sp, q)
+            if f is not None:
+                a, b = had.one(q), now.one(q)
+                lost = next((o.label for o in f.options if o.id == a), a) if a != b else ""
+            else:
+                name = next((i for i, *_ in LISTS if any(entry(e)[0] == q for e in had.listed(i))), "")
+                lost = module("thing", q).label if name and name not in choices and sum(entry(e)[0] == q for e in now.listed(name)) < sum(entry(e)[0] == q for e in had.listed(name)) else ""
+            if lost:
+                n, v = next(iter(choices.items()))
+                g = self.field(sp, n) or self.field(got, n)
+                v = next((o.label for o in getattr(g, "options", ()) or () if o.id == v), "") if isinstance(v, str) else f"{v:g} {getattr(g, 'unit', '')}".strip() if isinstance(v, (int, float)) else ""
+                why = next((re.sub(r"^.*? instead of .*?: ", "", t) for t in said if ": " in t), "")
+                what = f"{g.label}: {v}" if v else "This"
+                raise ValueError(f"{what} does not fit, for '{lost}' would have to go" + (f": {why}" if why else ""))
 
     def title(self, sp) -> str:
         return f"{type_of(sp).label}, {self.layout(sp).length:.0f} m"

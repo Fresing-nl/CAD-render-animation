@@ -266,6 +266,13 @@ class Layout:
         low = [b for b in B if b[4] < 1.0] or B
         return min(b[0] for b in low), max(b[1] for b in low)
 
+    def house_high(self) -> float:
+        """How high the house will be, before it has its place: what stands in front of it must leave the view free."""
+        if self.one("house") == "none":
+            return 0.0
+        m, fa = F.chosen(self.sp, "house"), self.facts(place=self.one("house_at"))
+        return round(m.size(values(m, self.own("house", m, fa), fa))[2], 2)
+
     def ends(self) -> None:
         """What stands at bow and stern."""
         got, own = self.many("ends")
@@ -281,7 +288,7 @@ class Layout:
             end = "aft" if m.where in ("aft", "stern") else "fore"
             area = self.areas.get(end) or self.areas["main"]
             lim = self.lim[area.id]
-            m, v = self.thing(i, mine, bed=round(lim[1] - lim[0], 2), wide=round(2 * self.edge((lim[0] + lim[1]) / 2 - .1, (lim[0] + lim[1]) / 2 + .1), 2), tall=round(area.z, 3), place=end)
+            m, v = self.thing(i, mine, bed=round(lim[1] - lim[0], 2), wide=round(2 * self.edge((lim[0] + lim[1]) / 2 - .1, (lim[0] + lim[1]) / 2 + .1), 2), tall=round(area.z, 3), place=end, up=self.house_high() if "up" in m.asks else 0.0)
             l, w, _h = m.size(v)
             r0, r1 = self.reach(m, v)
             if m.where in ("stern", "bow"):                            # over the end: x = her stern or stem at deck height
@@ -483,6 +490,14 @@ class Layout:
         self.lists["stands"] = out
         self.cranes("side")
 
+    def on_board(self, trial) -> bool:
+        """Whatever of it stands on deck stands on her: no boom rest beyond her bow, stern or side."""
+        for m, v, at, t in trial:
+            for a in moved(boxes_of(m, v), at, t):
+                if a[4] < at[2] + .1 and (a[0] < self.form.stern or a[1] > self.form.bow or max(-a[2], a[3]) > self.edge(max(a[0], self.form.stern), min(a[1], self.form.bow)) + .5):
+                    return False
+        return True
+
     def free_for(self, trial) -> bool:
         there = [b for p in self.puts for b in p.boxes] + self.blocks + self.gear
         return not any(meet(a, b) for m, v, at, t in trial for a in moved(boxes_of(m, v), at, t) for b in there)
@@ -558,7 +573,7 @@ class Layout:
                     if w > 2 * e:
                         continue
                     trial += [[(m, v if t[0] > 0 else back, (round(at, 3), side * (e - w / 2 - .05), self.level(at - l / 2, at + l / 2)), t)] for t in m.ways(side)]
-            done = next((t for t in trial if self.free_for(t)), None)
+            done = next((t for t in trial if self.free_for(t) and (where == "middle" or self.on_board(t))), None)
             if done is None:
                 if own:
                     self.clash(f"{m.label}: no free place on the deck {'in the middle' if where == 'middle' else 'to ' + stand} for its post and its boom", "cranes", "house", "house_at", "deck", "stands", "funnel_at",
@@ -600,14 +615,18 @@ class Layout:
             for s0, s1 in runs:
                 s0, s1 = float(s0), float(s1)
                 xm = (s0 + s1) / 2
-                over = min([b[4] for b in posts if b[0] < s1 and b[1] > s0 and b[4] >= z + up + 1.0] or [999.0]) - z - up        # what a boom at rest leaves free
-                fa = self.facts(bed=round(s1 - s0, 2), wide=round(2 * half, 2), tall=round(z + up, 3), eye=tuple(round(q, 2) for q in (eye[0] - xm, eye[1] - z - up, eye[2] - xm)) if eye else (), up=round(over, 2))
-                v = values(m, self.own("load", m, fa), fa)
-                l, w, hh = m.size(v)
-                if l <= 0 or l > s1 - s0 + .01 or w > 2 * half + .01 or hh > over:
-                    continue
-                self.put(m, v, (xm, y, z + up), field="load")
-                done = True
+                booms = [q for q in posts if q[0] < s1 and q[1] > s0 and q[4] >= z + up + 1.0]
+                beside = min([max(q[2] - y, y - q[3]) for q in booms] or [0.0]) - .1
+                for w2, low in ((half, booms), *(((beside, []),) if beside > 4 else ())):          # under the booms at rest, else between them
+                    over = min([q[4] for q in low] or [999.0]) - z - up
+                    fa = self.facts(bed=round(s1 - s0, 2), wide=round(2 * w2, 2), tall=round(z + up, 3), eye=tuple(round(q, 2) for q in (eye[0] - xm, eye[1] - z - up, eye[2] - xm)) if eye else (), up=round(over, 2))
+                    v = values(m, self.own("load", m, fa), fa)
+                    l, w, hh = m.size(v)
+                    if l <= 0 or l > s1 - s0 + .01 or w > 2 * w2 + .01 or hh > over:
+                        continue
+                    self.put(m, v, (xm, y, z + up), field="load")
+                    done = True
+                    break
         if not done:
             self.clash(f"{m.label}: no free deck for it", "load", "deck", "stands", *(f"load_{f.id}" for f in m.fields))
 
