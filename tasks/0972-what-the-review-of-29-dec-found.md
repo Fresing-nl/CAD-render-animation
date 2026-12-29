@@ -63,3 +63,61 @@ Not again: what stands in `tasks/0933`, `0942`, `0950`, `0954`, `0959`, `0970`. 
 ---
 
 ## Reports
+
+# 0973 – report (29 Dec 2026)
+
+**Result:** wherever an update is stopped, the next start ends with one whole version, and what the app says about it is true.
+All five findings of 0970b were confirmed in the code of that day's `main`; each has a test.
+
+**Before and after, the review's sweep** (`tests/test_update_stops_0973.py`: the helper's program is ended at every counted step, also
+half-way through a copy, a deletion and the installer; then the next attempt, with an installer that works and one that fails):
+on `main` **41 of 216** stops ended without a whole version, now **0**. Also swept: the app and Install.bat as the next start, and a
+second stop during the mending.
+
+**What changed**
+- **1, the note:** written before the installer starts, with size and SHA-256 of every file of the old and the new version. It goes only
+  when one of them stands whole. Read first by the next update, the app (1 s after its start), the app template (when the extension is
+  gone or does not start) and Install.bat. Half a version: the app closes once, the whole version goes back, it opens again with the
+  project. A damaged copy is never put over anything.
+- **2, whole:** by content.
+- **3, running work:** a print being made or put in its folder; its brother, the STEP file of library parts, too. Asked before the
+  download, after it and once more right before the app closes.
+- **4, online access:** asked before each redirect; the assets pack's check and download too.
+- **7, the network list:** both copies name the one case of another host (your own list says so, or your server redirects).
+
+**Independent check** (one subagent that did not write it; Opus): ten findings, all mended, among them:
+1. Only the helper was ended, Blender's installer lived on: the app deleted the safety copy too early. Now it waits.
+2. Blender's installer leaves its lock after a kill: every later install failed, Install.bat's too. Older than this task. Now it goes.
+3. The copy of the app template was never proved whole.
+4. A moved or copied install mended the other one, or nothing.
+5. "0.2.x still works" was said about half a version when another window was open.
+6. A print dropped by opening another project blocked Update now until a restart.
+
+**Tested**
+- Real Blender on Linux (4 cores): four stops with real installs (`tools/ci_update_stops.py`), one of them kills Blender's own installer;
+  in the real window the app mends itself with one file gone and with the extension gone (`ci_update_test.py`, +10 checks).
+- Windows (GitHub, part u): the same four stops with a file held open, then Install.bat over the last one: one whole version each time, 16 of 16 checks green in both last full runs.
+- PC check line "Safe updates" now also mends half a version on the owner's PC.
+
+**Time:** an update takes longer, because every file is read and written through to the disk: about 2 s on the 4-core Linux machine,
+about 10 – 20 s on GitHub's Windows machine (the safety copy takes 8 – 14 s, it was about 1 s). Not measured on the owner's PC.
+
+**Files beyond the brief's list:** the app template and the installer (both must read the note), `ops_print_model.py` (its cancel),
+`assets_install.py` (redirects), the PC-check line, the CI tools.
+
+**Runs:** three pushes that ran, two with `[full run]`.
+1. A push before the independent check: red, the PC-check line "Safe updates" (it made a safety copy without naming the download).
+2. `[full run]` 52581990657: red in two of 186 jobs. Mine: the stored copy of the PC-check lines (`test_pccheck_split.py --write`). Not
+   mine: real-app `readyjoints`, "Esc puts it back" – 28/28 on the web machine and green in the runs before and after; it looks after a
+   fixed 0.8 s. Not mended here (for the lead).
+3. `[full run]` 52590089108 on 74e436d3: green, 178 of 178 jobs that ran, 56 min.
+
+**Open**
+- Not tried on a real PC: a real power cut, a safety copy on another disk.
+- A stop while Blender unpacks changed libraries (`extensions/.local`) is not looked at; the libraries change only with a new version of
+  OpenCascade, manifold or pypdfium2.
+- Other long jobs do not count as running work yet (web 3D page, mesh export, lighter copy); `being_written` is the place.
+- The libraries' own downloads (Poly Haven, ambientCG, libraries by address) ask before a request, not before a redirect.
+- Files of the user's own in the extension's folder are not carried over by the in-app update (known, 0960).
+
+**Model:** Opus · High, right: the independent check found faults that 25 tests of the author had passed.

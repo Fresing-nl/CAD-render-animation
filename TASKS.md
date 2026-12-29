@@ -946,7 +946,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0970 | **Large review: what landed on 29 December** – a lifting a cable over, mixed sets · b update, scale model · c trains (findings only) | second AI | GPT-6.3 Astra · a High, b and c Medium | **done – findings** (29 Dec): faults in all three → 0972, 0973, 0974, 0949a | tasks/0970-what-came-on-29-december.md |
 | 0971 | **A film that goes on sees what is left** (0964's own list) | second AI | GPT-6.3 Astra · Medium | built (`task/0971-film-stamp-the-rest`), full run red (52501519936): its own test `test_resume[compositor]` ends Blender on the test machine; back to the second AI (`tasks/answers/2026-12-29.md`, "Sixth part") | tasks/0970-what-came-on-29-december.md |
 | 0972 | **Lift a cable over: nothing is lost, no green without the cable's weight** (0970a) | second AI | GPT-6.3 Astra · High | **running (second AI)** | tasks/0972-what-the-review-of-29-dec-found.md |
-| 0973 | **A stopped update never costs the good version** (0970b) | worker | Opus · High | **open – can start** | tasks/0972-what-the-review-of-29-dec-found.md |
 | 0974 | **Trains: a refused change leaves the locomotive whole, the right logo, true numbers** (0970c) | second AI | GPT-6.3 Astra · Medium | **running (second AI)** | tasks/0972-what-the-review-of-29-dec-found.md |
 | 0975 | **Large review: what else landed on 29 December** – a lifting sets, saved lifts · b files and the render server · c coupling, ships, sea, buses (findings only) | second AI | GPT-6.3 Astra · a and b High, c Medium | **open – can start** | tasks/0972-what-the-review-of-29-dec-found.md |
 
@@ -954,6 +953,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0973 | **A stopped update never costs the good version** (0970b): wherever an update is stopped, the next start (the app, the next update, Install.bat) ends with one whole version and says what is true; whole is judged by content; a print being made counts as running work; a redirect asks for online access too; an independent check found ten more points, mended; tasks/0972-what-the-review-of-29-dec-found.md | train |
 | 0961 | **Transporters and two cranes: no overload without a warning** (0959); tasks/0960-what-the-night-review-found.md | 0.2.721 |
 | 0948 | **A lifted cable's clash check misses nothing thin** (large reviews of 28 Dec); tasks/0943-what-the-second-ai-found-29-dec.md | 0.2.721 |
 | 0947 | **The guide says what the app does** (large reviews of 28 Dec); tasks/0943-what-the-second-ai-found-29-dec.md | 0.2.721 |
