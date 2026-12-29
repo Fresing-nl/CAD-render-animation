@@ -32,6 +32,10 @@ RED_TEXT = (0.78, 0.12, 0.12)       # a use over 100 % (the window's red)
 GREEN = (0.29, 0.45, 0.20)          # Fresing green for the title
 
 
+# task 0803b: a note of the sheet and a line of the panel, only when the crane's load swings in the film
+SWINGS = "The film shows the load swinging. All numbers on this plan are for a load that hangs still."
+
+
 @dataclass
 class Info:
     """What the sheet says about the lift (plain words, already in the project's units)."""
@@ -56,6 +60,7 @@ class Info:
     hung: bool | None = None                       # task 0691: the load hangs on this crane's hook (None: not known)
     legs: list = field(default_factory=list)       # task 0691: the hang's legs [{name, force N, angle °, length m,
                                                    # planned N, taut}] – a table of leg forces and angles
+    at_sea: str = ""                               # task 0833d: what is left out while the ship moves (under the gear list)
     legs_note: str = ""                            # task 0691: e.g. the hang is out of date
 
 
@@ -371,6 +376,8 @@ def _sheet_pdf(info: Info, steps: list, paper: str) -> bytes:
                           True))
         if info.hung is False and rated:
             notes.append((GEAR_NOT_HUNG, False))
+        if info.at_sea:
+            notes.append((info.at_sea, False))
         for note, bad in notes:
             if not note:
                 continue

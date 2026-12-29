@@ -22,19 +22,57 @@ a plain ``git merge`` settles it as well). ``tests`` = the test files that judge
 from __future__ import annotations
 
 import collections
+import contextlib
 import functools
 import gzip
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
+import tempfile
+import threading
+import time
 import zlib
 from dataclasses import dataclass, field
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HISTORY = 3                      # = ci_status.HISTORY (tests/test_shared_lists.py compares)
 STAMPS = ("since", "changed", "added")          # written at merge time (tools/stamps.py), no part of a list's content
+
+
+class TooLong(Exception):
+    """A merge ran into its ``time_limit`` (task 0902)."""
+
+
+FILE_S = float(os.environ.get("FR_MERGE_FILE_S") or 120)         # one file of one merge may take so long
+_ends: list = []                                                 # the limits that run now, the outermost first
+
+
+def _ring(*_):
+    now = time.monotonic()
+    raise TooLong(next((what for end, what in _ends if end <= now + 0.01), _ends[-1][1] if _ends else ""))
+
+
+@contextlib.contextmanager
+def time_limit(seconds: float, what: str):
+    """``TooLong(what)`` when the block takes longer. Limits may stand in one another. By the clock's signal, so only in
+    a program's main thread and not on Windows (there: no limit, as before) – the train's machine has both."""
+    if not hasattr(signal, "setitimer") or threading.current_thread() is not threading.main_thread():
+        yield
+        return
+    before = signal.signal(signal.SIGALRM, _ring)
+    _ends.append((time.monotonic() + seconds, what))
+    signal.setitimer(signal.ITIMER_REAL, max(0.001, min(end for end, _ in _ends) - time.monotonic()))
+    try:
+        yield
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        _ends.pop()
+        signal.signal(signal.SIGALRM, before)
+        if _ends:                                                # the outer one goes on (it rings at once when it is over)
+            signal.setitimer(signal.ITIMER_REAL, max(0.001, min(end for end, _ in _ends) - time.monotonic()))
 
 
 class Conflict(ValueError):
@@ -53,6 +91,8 @@ class Shared:
     ordered: str = ""            # records whose order counts (order= in the code): the start of their names
     open: object = None          # rows: (base, ours, theirs) texts -> the records of a real conflict ``records`` do not show
     same: object = None          # (field, one value, another; ``_GONE`` / ``NEW`` = none) -> alike? (None = exactly equal)
+    part: object = None          # written, slow: (problem lines, a file) -> (command that writes only what they are about
+                                 # into the file, record name -> is it about that?), None = the whole list (task 0912)
 
 
 # -------------------------------------------------------------------------------- what each file lists
@@ -140,6 +180,15 @@ def _same_step(k: str, a, b) -> bool:
         from steps_dump_0585g import same_key
         return same_key(a, b)
     return _eq(a, b)
+
+
+def step_part(lines: list[str], out: str) -> tuple | None:
+    """Only the sets of the test tour the lines name (task 0912: ~7 s for one set, ~60 s for all of them)."""
+    sets = {(m.group(1) or m.group(2)) if m else "" for m in (re.match(r"(\w+) / |steps of set (\w+) is ", ln) for ln in lines)}
+    if not sets or "" in sets:
+        return None
+    return (("tools/steps_dump_0585g.py", out, "--sets", ",".join(sorted(sets))),
+            lambda name: name.startswith(tuple(f"{s} / " for s in sets)) or name in {f"steps of set {s}" for s in sets})
 
 
 def field_records(text: str) -> dict:
@@ -387,7 +436,7 @@ LISTS = (
     Shared("tests/data/functions_dump.json", "written", function_records, ("tests/test_functions_split.py",),
            command=("tests/test_functions_split.py", "--write"), ordered="function "),
     Shared("tests/data/steps_0585g/dump.json.gz", "written", step_records, ("tests/test_step_kinds_0585g.py",),
-           command=("tools/steps_dump_0585g.py", "--write"), blender=True, same=_same_step),
+           command=("tools/steps_dump_0585g.py", "--write"), blender=True, same=_same_step, part=step_part),
     Shared("tests/data/guide_questions.json", "rows", question_records,
            ("tests/test_user_guide.py", "tests/test_guide_search.py", "tests/test_app_search.py"),
            merge=merge_questions),
@@ -597,7 +646,7 @@ def check_commits(cwd: str, base: str, ours: str, theirs: str, merged: str) -> d
     for x in LISTS:
         o, t, m = (blob(cwd, r, x.path) for r in (ours, theirs, merged))
         try:
-            b = base_text(cwd, base, x)
+            b = base_for(cwd, base, x, o, t)
         except UNREADABLE as exc:
             out[x.path] = [f"{x.path}: {exc}"]
             continue
@@ -629,7 +678,8 @@ def lost_by_hand(cwd: str, head: str, main: str) -> list[str]:
         base = bases(cwd, ours, theirs)
         for x in LISTS:
             try:
-                want = _by_hand(x, base_text(cwd, base, x), blob(cwd, ours, x.path), blob(cwd, theirs, x.path))
+                o, t = blob(cwd, ours, x.path), blob(cwd, theirs, x.path)
+                want = _by_hand(x, base_for(cwd, base, x, o, t), o, t)
                 now, then = (_losses(want, x, blob(cwd, c, x.path)) for c in (head, m))
             except UNREADABLE:
                 continue                                                 # its own tests say so
@@ -684,6 +734,17 @@ def settle_rows(path: str, base: str, ours: str, theirs: str) -> str | None:
         return None
 
 
+def no_base(path: str, base: str) -> str:
+    """Why a rows file has no base git's merge driver can go by ('' = it has one), in words."""
+    try:
+        BY_PATH[path].records(base or _empty(BY_PATH[path]))
+        why = "" if base.strip() else "new on both sides, or no common ancestor in this clone"
+    except UNREADABLE:
+        why = "several common ancestors, and git could not make one text of them"
+    return why and (why + " – git's conflict stands. After a shallow clone: git merge --abort, git fetch --unshallow origin, "
+                    "merge again; else python3 tools/merge_train.py --settle takes the real ancestors.")
+
+
 def _text(path: str, raw: bytes) -> str:
     return (gzip.decompress(raw) if path.endswith(".gz") else raw).decode("utf-8")
 
@@ -724,6 +785,24 @@ def base_text(cwd: str, base: str, x: Shared) -> str | None:
     return text
 
 
+def base_for(cwd: str, base: str, x: Shared, ours: str | None, theirs: str | None) -> str | None:
+    """``base_text`` for the merge of these two. Several ancestors that changed one row differently have no common text
+    (task 0902): then each is tried by itself, and when all give the SAME merge any one of them is the base; else a row
+    could come back or go unseen, so the conflict stands."""
+    try:
+        return base_text(cwd, base, x)
+    except Conflict:
+        if not x.merge or ours is None or theirs is None:
+            raise
+        each = [blob(cwd, c, x.path) for c in base.split()]
+        try:
+            if None in each or len({x.merge(b, ours, theirs) for b in each}) != 1:
+                raise Conflict
+        except Conflict:
+            raise Conflict("the common ancestors differ in a row that matters here") from None
+        return each[0]
+
+
 def _write(cwd: str, path: str, text: str) -> None:
     raw = text.encode("utf-8")
     with open(os.path.join(cwd, path), "wb") as fh:
@@ -758,13 +837,49 @@ def can_settle(cwd: str, base: str, ours: str, theirs: str, path: str) -> bool:
     if o is None or t is None:
         return False
     try:
-        b = base_text(cwd, base, x)
+        b = base_for(cwd, base, x, o, t)
         expected_records(*(_records(x, v) for v in (b, o, t)), strict=x.kind == "rows", same=x.same)
         if x.merge:
             x.merge(b or _empty(x), o, t)
     except UNREADABLE:
         return False
     return True
+
+
+def _side_by_side(cwd: str, asks: list, seconds: float = 300) -> list[tuple]:
+    """Run the commands [(Shared, its command)] at the same time in ``cwd`` -> [(Shared, exit code, what it said)]. Each in a
+    group of its own: over the time – or when a ``time_limit`` round this rings – it ends with everything it started."""
+    env = {k: v for k, v in os.environ.items() if k not in ("GH_TOKEN", "GITHUB_TOKEN")}         # no keys for them
+    env["PYTHONIOENCODING"] = "utf-8"
+
+    def end(p):
+        try:
+            os.killpg(p.pid, signal.SIGKILL)
+        except (OSError, AttributeError):
+            p.kill()
+        return p.communicate()[0] or ""
+    jobs, out = [], []
+    try:
+        for x, command in asks:
+            jobs.append((x, subprocess.Popen([python_for(x.blender), *command], cwd=cwd, env=env, stdout=subprocess.PIPE,
+                                             stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
+                                             start_new_session=True)))
+        for x, p in jobs:
+            try:
+                said = p.communicate(timeout=seconds)[0] or ""
+            except subprocess.TimeoutExpired:
+                said = end(p) + f"\n(stopped after {seconds / 60:.0f} min)"
+            out.append((x, p.returncode, said))
+    except BaseException:
+        for _, p in jobs:
+            if p.poll() is None:
+                end(p)
+        raise
+    return out
+
+
+def _not_written(x: Shared, said: str) -> str:
+    return f"{x.path} could not be written again ({' '.join(x.command)}): " + " | ".join(said.strip().splitlines()[-3:])
 
 
 @dataclass
@@ -775,6 +890,7 @@ class Expected:
     owner: dict = field(default_factory=dict)       # (path, record) -> the task that brought it
     settled: list = field(default_factory=list)     # plain lines for the report
     can_write: bool = True                          # False: no Blender here – those files conflict as git says
+    slow: set = field(default_factory=set)          # files whose merge ran into its time limit (task 0902)
     made: str = ""                                  # a merge commit a person made (``add(person=True)`` after it)
 
     def __post_init__(self):
@@ -792,55 +908,69 @@ class Expected:
         the other side's entry says). Returns the listed files that stay a real conflict (left as git left them).
         ``base``: ``bases()``. ``task`` / ``ours_task``: whose rows theirs / ours are. ``person``: a person settles or
         settled this merge – a file git has no conflict in (any more) is left as it is, only compared."""
-        left = []
+        left, self.slow = [], set()
         stopped = set(_git(self.cwd, "diff", "--name-only", "--diff-filter=U").stdout.split())
         for x in LISTS:
-            o, t = (blob(self.cwd, r, x.path) for r in (ours, theirs))
-            if o is None and t is None:
-                self.want.pop(x.path, None)
-                continue
             try:
-                b = base_text(self.cwd, base, x)
-                if o is None or t is None:
-                    if b is not None and (o if t is None else t) != b:
-                        raise Conflict("deleted on one side, changed on the other")
-                    if t is None:
-                        self.want.pop(x.path, None)
-                    continue
-                self._own(x, b, ((o, ours_task), (t, task)))
-                known = x.path in self.want
-                if o == t == b and not known or x.kind == "rows" and (o == t or t == b or o == b and not known):
-                    continue                            # git took the one side that changed it
-                text, clash = o, None
-                if x.merge:
-                    try:
-                        text = x.merge(b or _empty(x), o, t)
-                    except Conflict as exc:
-                        clash = exc
-                if person:
-                    want = _by_hand(x, b, o, t)
-                else:
-                    want = expected_records(_records(x, b), self.want.get(x.path) or _records(x, o), _records(x, t),
-                                            strict=x.kind == "rows", same=x.same)
-                if clash and (not person or x.path in stopped):
-                    self.want[x.path] = want
-                    raise clash
-            except UNREADABLE as exc:
-                if not person or x.path in stopped:
-                    self.settled.append(f"{x.path}: a real conflict – {exc}")
-                    left.append(x.path)
-                continue
-            self.want[x.path] = want
-            if x.path in stopped:
-                if x.blender and not self.can_write:
-                    self.settled.append(f"{x.path}: {NO_BLENDER}")
-                    left.append(x.path)
-                    continue
-            elif person or x.kind == "written" or not self._lost(x, want):
-                continue                                # git's own clean merge holds everything, or a person has it
-            _write(self.cwd, x.path, text)
-            _git(self.cwd, "add", "--", x.path)
+                with time_limit(FILE_S, x.path):
+                    stays = self._add(x, base, ours, theirs, task, ours_task, person, stopped)
+            except TooLong as exc:                      # task 0902: named, never waited for
+                if str(exc) != x.path:
+                    raise                               # the whole merge's limit
+                self.settled.append(f"{x.path}: a conflict – not merged within {FILE_S:.0f} s, stopped")
+                self.slow.add(x.path)
+                stays = True
+            if stays:
+                left.append(x.path)
         return left
+
+    def _add(self, x: Shared, base: str, ours: str, theirs: str, task: str, ours_task: str, person: bool, stopped: set) -> bool:
+        """``add`` for one listed file; True = it stays a conflict."""
+        o, t = (blob(self.cwd, r, x.path) for r in (ours, theirs))
+        if o is None and t is None:
+            self.want.pop(x.path, None)
+            return False
+        try:
+            b = base_for(self.cwd, base, x, o, t)
+            if o is None or t is None:
+                if b is not None and (o if t is None else t) != b:
+                    raise Conflict("deleted on one side, changed on the other")
+                if t is None:
+                    self.want.pop(x.path, None)
+                return False
+            self._own(x, b, ((o, ours_task), (t, task)))
+            known = x.path in self.want
+            if o == t == b and not known or x.kind == "rows" and (o == t or t == b or o == b and not known):
+                return False                            # git took the one side that changed it
+            text, clash = o, None
+            if x.merge:
+                try:
+                    text = x.merge(b or _empty(x), o, t)
+                except Conflict as exc:
+                    clash = exc
+            if person:
+                want = _by_hand(x, b, o, t)
+            else:
+                want = expected_records(_records(x, b), self.want.get(x.path) or _records(x, o), _records(x, t),
+                                        strict=x.kind == "rows", same=x.same)
+            if clash and (not person or x.path in stopped):
+                self.want[x.path] = want
+                raise clash
+        except UNREADABLE as exc:
+            if not person or x.path in stopped:
+                self.settled.append(f"{x.path}: a real conflict – {exc}")
+                return True
+            return False
+        self.want[x.path] = want
+        if x.path in stopped:
+            if x.blender and not self.can_write:
+                self.settled.append(f"{x.path}: {NO_BLENDER}")
+                return True
+        elif person or x.kind == "written" or not self._lost(x, want):
+            return False                                # git's own clean merge holds everything, or a person has it
+        _write(self.cwd, x.path, text)
+        _git(self.cwd, "add", "--", x.path)
+        return False
 
     def _own(self, x: Shared, base: str | None, sides: tuple) -> None:
         """Whose the new rows are – also of a file only one side changed: the next task may lose them."""
@@ -865,31 +995,57 @@ class Expected:
         """Run the commands of the written files a side changed (side by side: ~20 s each with Blender). [] or why
         one could not be written."""
         todo = [x for x in WRITTEN if x.path in self.want and (self.can_write or not x.blender)]
-        env = {k: v for k, v in os.environ.items() if k not in ("GH_TOKEN", "GITHUB_TOKEN")}     # no keys for them
-        env["PYTHONIOENCODING"] = "utf-8"
-        jobs, bad = [], []
-        for x in todo:
-            jobs.append((x, subprocess.Popen([python_for(x.blender), *x.command], cwd=self.cwd, env=env, stdout=subprocess.PIPE,
-                                             stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")))
-        for x, p in jobs:
-            try:
-                said = p.communicate(timeout=300)[0]
-            except subprocess.TimeoutExpired:
-                p.kill()
-                said = p.communicate()[0] + "\n(stopped after 5 min)"
-            if p.returncode:
-                bad.append(f"{x.path} could not be written again ({' '.join(x.command)}): "
-                           + " | ".join((said or "").strip().splitlines()[-3:]))
+        bad = []
+        for x, code, said in _side_by_side(self.cwd, [(x, x.command) for x in todo]):
+            if code:
+                bad.append(_not_written(x, said))
             else:
-                last = ((said or "").strip().splitlines() or [""])[-1] if x.same else ""      # the step dump: what it kept
+                last = (said.strip().splitlines() or [""])[-1] if x.same else ""      # the step dump: what it kept
                 self.settled.append(f"{x.path}: written again ({' '.join(x.command)})" + (f" – {last}" if last else ""))
         return bad
 
-    def _lost(self, x: Shared, want: dict) -> list[str]:
-        """What the listed file in the work tree lacks against ``want``."""
+    def alone(self, about: dict[str, list[str]]) -> dict[str, list[str]]:
+        """Task 0912: does the fault of a train's lists show in this work tree too (main, or main + one task)?
+        ``about`` = {listed file: the train's problem lines about it, without the path}. A written file is written again
+        even when nobody changed it here – a task whose code draws another box than its own dump says is the cause also
+        when only the others brought a new dump –, a slow one only for what the lines name (``part``).
+        -> {the same files: what is wrong here, [] = nothing}."""
+        out, asks, keep = {p: [] for p in about}, [], {}
+        with tempfile.TemporaryDirectory(prefix="fr-alone-") as tmp:
+            for path, lines in about.items():
+                x = BY_PATH[path]
+                if path not in self.want:
+                    try:
+                        with open(os.path.join(self.cwd, path), "rb") as fh:
+                            self.want[path] = x.records(_text(path, fh.read()))
+                    except FileNotFoundError:
+                        continue                                    # neither main nor the task has it
+                    except (OSError, EOFError, zlib.error, *UNREADABLE) as exc:
+                        out[path] = [f"cannot be read: {exc}"]
+                        continue
+                if x.kind == "written" and (self.can_write or not x.blender):
+                    file = os.path.join(tmp, f"{len(asks)}-{os.path.basename(path)}")
+                    part = x.part(lines, file) if x.part else None
+                    if part:
+                        keep[path] = (file, part[1])
+                    asks.append((x, part[0] if part else x.command))
+            for x, code, said in _side_by_side(self.cwd, asks):
+                if code:
+                    out[x.path] = [_not_written(x, said)[len(x.path) + 1:]]
+            for path in about:
+                if out[path] or path not in self.want:
+                    continue
+                file, mine = keep.get(path, ("", lambda name: True))
+                want = {n: row for n, row in self.want[path].items() if mine(n)}
+                out[path] = self._lost(BY_PATH[path], want, file, mine)
+        return out
+
+    def _lost(self, x: Shared, want: dict, file: str = "", mine=lambda name: True) -> list[str]:
+        """What the listed file in the work tree (or a part of it written to ``file``) lacks against ``want``."""
         try:
-            with open(os.path.join(self.cwd, x.path), "rb") as fh:
-                return compare(want, x.records(_text(x.path, fh.read())), x.same)
+            with open(file or os.path.join(self.cwd, x.path), "rb") as fh:
+                have = x.records(_text(x.path, fh.read()))
+            return compare(want, {n: row for n, row in have.items() if mine(n)}, x.same)
         except (OSError, EOFError, zlib.error, *UNREADABLE) as exc:
             return [f"cannot be read: {exc}"]
 

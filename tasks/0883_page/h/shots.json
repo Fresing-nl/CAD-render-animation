@@ -1,0 +1,684 @@
+[
+{
+"name": "flat_a",
+"sp": {
+"body": "flat"
+},
+"cab": "long_round",
+"colour": "RAL 5010"
+},
+{
+"name": "flat_b",
+"sp": {
+"body": "flat",
+"body_cargo": "drums"
+},
+"cab": "long_round",
+"colour": "RAL 5010",
+"turn": 125
+},
+{
+"name": "flat_c",
+"sp": {
+"body": "flat",
+"body_cargo": "pallets",
+"body_look": "alu",
+"body_head": "mesh"
+},
+"cab": "long_round",
+"colour": "RAL 5010",
+"turn": -140
+},
+{
+"name": "flat_grey_close",
+"sp": {
+"body": "flat"
+},
+"cab": "long_round",
+"colour": "RAL 5010",
+"grey": true
+},
+{
+"name": "flat_grey_near",
+"sp": {
+"body": "flat"
+},
+"cab": "long_round",
+"colour": "RAL 5010",
+"grey": true,
+"level": "near"
+},
+{
+"name": "drop_side_a",
+"sp": {
+"body": "drop_side"
+},
+"cab": "long_round",
+"colour": "RAL 3020"
+},
+{
+"name": "drop_side_b",
+"sp": {
+"body": "drop_side",
+"body_sides": "open"
+},
+"cab": "long_round",
+"colour": "RAL 3020",
+"turn": -142,
+"eye": 3.2
+},
+{
+"name": "drop_side_c",
+"sp": {
+"body": "drop_side",
+"body_look": "wood",
+"body_cargo": "sand"
+},
+"cab": "long_round",
+"colour": "RAL 3020",
+"eye": 3.4
+},
+{
+"name": "drop_side_d",
+"sp": {
+"body": "drop_side",
+"body_stakes": "tall",
+"body_cargo": "pipes"
+},
+"cab": "long_round",
+"colour": "RAL 3020",
+"turn": 40
+},
+{
+"name": "drop_side_l42",
+"sp": {
+"body": "drop_side",
+"body_length": 4.2
+},
+"cab": "long_round",
+"colour": "RAL 3020",
+"turn": 104,
+"shape": 0.36
+},
+{
+"name": "drop_side_l62",
+"sp": {
+"body": "drop_side",
+"body_length": 6.2
+},
+"cab": "long_round",
+"colour": "RAL 3020",
+"turn": 104,
+"shape": 0.36
+},
+{
+"name": "drop_side_l86",
+"sp": {
+"body": "drop_side",
+"body_length": 8.6
+},
+"cab": "long_round",
+"colour": "RAL 3020",
+"turn": 104,
+"shape": 0.36
+},
+{
+"name": "drop_side_grey_close",
+"sp": {
+"body": "drop_side"
+},
+"cab": "long_round",
+"colour": "RAL 3020",
+"grey": true
+},
+{
+"name": "drop_side_grey_near",
+"sp": {
+"body": "drop_side"
+},
+"cab": "long_round",
+"colour": "RAL 3020",
+"grey": true,
+"level": "near"
+},
+{
+"name": "tipper_a",
+"sp": {
+"body": "tipper"
+},
+"cab": "site",
+"colour": "RAL 2011"
+},
+{
+"name": "tipper_b",
+"sp": {
+"body": "tipper",
+"body_pose": "up",
+"body_cargo": "gravel"
+},
+"cab": "site",
+"colour": "RAL 2011",
+"turn": 118
+},
+{
+"name": "tipper_c",
+"sp": {
+"body": "tipper",
+"body_shape": "half_round",
+"body_look": "smooth"
+},
+"cab": "site",
+"colour": "RAL 2011",
+"turn": 140
+},
+{
+"name": "tipper_d",
+"sp": {
+"body": "tipper",
+"body_shape": "half_round",
+"body_pose": "up",
+"body_cargo": "sand"
+},
+"cab": "site",
+"colour": "RAL 2011"
+},
+{
+"name": "tipper_e",
+"sp": {
+"body": "tipper",
+"body_shape": "insulated",
+"body_cargo": "asphalt"
+},
+"cab": "site",
+"colour": "RAL 2011",
+"eye": 4.6
+},
+{
+"name": "tipper_f",
+"sp": {
+"body": "tipper",
+"body_look": "smooth",
+"body_cover": "tarp"
+},
+"cab": "site",
+"colour": "RAL 2011",
+"turn": 125,
+"eye": 3.6
+},
+{
+"name": "tipper_grey_close",
+"sp": {
+"body": "tipper"
+},
+"cab": "site",
+"colour": "RAL 2011",
+"grey": true
+},
+{
+"name": "tipper_grey_near",
+"sp": {
+"body": "tipper"
+},
+"cab": "site",
+"colour": "RAL 2011",
+"grey": true,
+"level": "near"
+},
+{
+"name": "tipper_three_a",
+"sp": {
+"body": "tipper_three"
+},
+"cab": "site",
+"colour": "RAL 1007"
+},
+{
+"name": "tipper_three_b",
+"sp": {
+"body": "tipper_three",
+"body_pose": "left",
+"body_cargo": "soil"
+},
+"cab": "site",
+"colour": "RAL 1007",
+"turn": -150
+},
+{
+"name": "tipper_three_c",
+"sp": {
+"body": "tipper_three",
+"body_pose": "rear",
+"body_look": "alu",
+"body_cargo": "sand"
+},
+"cab": "site",
+"colour": "RAL 1007",
+"turn": 130
+},
+{
+"name": "tipper_three_d",
+"sp": {
+"body": "tipper_three",
+"body_look": "alu",
+"body_cargo": "gravel"
+},
+"cab": "site",
+"colour": "RAL 1007",
+"turn": -140,
+"eye": 3.6
+},
+{
+"name": "tipper_three_grey_close",
+"sp": {
+"body": "tipper_three"
+},
+"cab": "site",
+"colour": "RAL 1007",
+"grey": true
+},
+{
+"name": "tipper_three_grey_near",
+"sp": {
+"body": "tipper_three"
+},
+"cab": "site",
+"colour": "RAL 1007",
+"grey": true,
+"level": "near"
+},
+{
+"name": "hook_lift_a",
+"sp": {
+"body": "hook_lift",
+"body_cargo": "rubble"
+},
+"cab": "site",
+"colour": "RAL 6018",
+"eye": 3.8
+},
+{
+"name": "hook_lift_b",
+"sp": {
+"body": "hook_lift",
+"body_pose": "setting"
+},
+"cab": "site",
+"colour": "RAL 6018",
+"turn": 105
+},
+{
+"name": "hook_lift_c",
+"sp": {
+"body": "hook_lift",
+"body_kind": "closed",
+"body_doors": "open"
+},
+"cab": "site",
+"colour": "RAL 6018",
+"turn": -145,
+"eye": 4.0
+},
+{
+"name": "hook_lift_d",
+"sp": {
+"body": "hook_lift",
+"body_kind": "none"
+},
+"cab": "site",
+"colour": "RAL 6018",
+"turn": 125,
+"eye": 3.4
+},
+{
+"name": "hook_lift_grey_close",
+"sp": {
+"body": "hook_lift",
+"body_cargo": "rubble"
+},
+"cab": "site",
+"colour": "RAL 6018",
+"grey": true
+},
+{
+"name": "hook_lift_grey_near",
+"sp": {
+"body": "hook_lift",
+"body_cargo": "rubble"
+},
+"cab": "site",
+"colour": "RAL 6018",
+"grey": true,
+"level": "near"
+},
+{
+"name": "skip_loader_a",
+"sp": {
+"body": "skip_loader"
+},
+"cab": "site",
+"colour": "RAL 1003"
+},
+{
+"name": "skip_loader_b",
+"sp": {
+"body": "skip_loader",
+"body_pose": "setting",
+"body_cargo": "rubble"
+},
+"cab": "site",
+"colour": "RAL 1003",
+"turn": 120
+},
+{
+"name": "skip_loader_c",
+"sp": {
+"body": "skip_loader",
+"body_kind": "lid"
+},
+"cab": "site",
+"colour": "RAL 1003",
+"turn": -125,
+"eye": 3.6
+},
+{
+"name": "skip_loader_d",
+"sp": {
+"body": "skip_loader",
+"body_kind": "stack"
+},
+"cab": "site",
+"colour": "RAL 1003",
+"turn": 45
+},
+{
+"name": "skip_loader_grey_close",
+"sp": {
+"body": "skip_loader"
+},
+"cab": "site",
+"colour": "RAL 1003",
+"grey": true
+},
+{
+"name": "skip_loader_grey_near",
+"sp": {
+"body": "skip_loader"
+},
+"cab": "site",
+"colour": "RAL 1003",
+"grey": true,
+"level": "near"
+},
+{
+"name": "container_a",
+"sp": {
+"body": "container"
+},
+"cab": "long_round",
+"colour": "RAL 5015"
+},
+{
+"name": "container_b",
+"sp": {
+"body": "container",
+"body_doors": "open"
+},
+"cab": "long_round",
+"colour": "RAL 5015",
+"turn": 155
+},
+{
+"name": "container_c",
+"sp": {
+"body": "container",
+"body_kind": "none"
+},
+"cab": "long_round",
+"colour": "RAL 5015",
+"turn": 130,
+"eye": 3.6
+},
+{
+"name": "container_grey_close",
+"sp": {
+"body": "container"
+},
+"cab": "long_round",
+"colour": "RAL 5015",
+"grey": true
+},
+{
+"name": "container_grey_near",
+"sp": {
+"body": "container"
+},
+"cab": "long_round",
+"colour": "RAL 5015",
+"grey": true,
+"level": "near"
+},
+{
+"name": "swap_a",
+"sp": {
+"body": "swap",
+"body_legs": "down"
+},
+"cab": "long_round",
+"colour": "RAL 9003",
+"turn": 120
+},
+{
+"name": "swap_b",
+"sp": {
+"body": "swap",
+"body_kind": "curtain"
+},
+"cab": "long_round",
+"colour": "RAL 9003",
+"turn": 140
+},
+{
+"name": "swap_c",
+"sp": {
+"body": "swap",
+"body_doors": "open",
+"body_kind": "curtain"
+},
+"cab": "long_round",
+"colour": "RAL 9003",
+"turn": 158
+},
+{
+"name": "swap_d",
+"sp": {
+"body": "swap",
+"body_kind": "none"
+},
+"cab": "long_round",
+"colour": "RAL 9003",
+"turn": 130,
+"eye": 3.6
+},
+{
+"name": "swap_grey_close",
+"sp": {
+"body": "swap",
+"body_legs": "down"
+},
+"cab": "long_round",
+"colour": "RAL 9003",
+"grey": true
+},
+{
+"name": "swap_grey_near",
+"sp": {
+"body": "swap",
+"body_legs": "down"
+},
+"cab": "long_round",
+"colour": "RAL 9003",
+"grey": true,
+"level": "near"
+},
+{
+"name": "timber_a",
+"sp": {
+"body": "timber"
+},
+"cab": "long_round",
+"colour": "RAL 6005"
+},
+{
+"name": "timber_b",
+"sp": {
+"body": "timber",
+"body_cargo": "empty",
+"body_look": "alu"
+},
+"cab": "long_round",
+"colour": "RAL 6005",
+"turn": 125,
+"eye": 3.2
+},
+{
+"name": "timber_c",
+"sp": {
+"body": "timber",
+"body_logs": "long"
+},
+"cab": "long_round",
+"colour": "RAL 6005",
+"turn": -140
+},
+{
+"name": "timber_grey_close",
+"sp": {
+"body": "timber"
+},
+"cab": "long_round",
+"colour": "RAL 6005",
+"grey": true
+},
+{
+"name": "timber_grey_near",
+"sp": {
+"body": "timber"
+},
+"cab": "long_round",
+"colour": "RAL 6005",
+"grey": true,
+"level": "near"
+},
+{
+"name": "beavertail_a",
+"sp": {
+"body": "beavertail"
+},
+"cab": "long_round",
+"colour": "RAL 2004"
+},
+{
+"name": "beavertail_b",
+"sp": {
+"body": "beavertail",
+"body_ramps": "down"
+},
+"cab": "long_round",
+"colour": "RAL 2004",
+"turn": 140,
+"eye": 3.8
+},
+{
+"name": "beavertail_c",
+"sp": {
+"body": "beavertail",
+"body_look": "steel",
+"body_ramps": "down"
+},
+"cab": "long_round",
+"colour": "RAL 2004",
+"turn": -125,
+"eye": 3.8
+},
+{
+"name": "beavertail_grey_close",
+"sp": {
+"body": "beavertail"
+},
+"cab": "long_round",
+"colour": "RAL 2004",
+"grey": true
+},
+{
+"name": "beavertail_grey_near",
+"sp": {
+"body": "beavertail"
+},
+"cab": "long_round",
+"colour": "RAL 2004",
+"grey": true,
+"level": "near"
+},
+{
+"name": "long_goods_a",
+"sp": {
+"body": "long_goods",
+"body_cargo": "beams"
+},
+"cab": "long_round",
+"colour": "RAL 7016"
+},
+{
+"name": "long_goods_b",
+"sp": {
+"body": "long_goods",
+"body_cargo": "pipes"
+},
+"cab": "long_round",
+"colour": "RAL 7016",
+"turn": 150,
+"eye": 2.8
+},
+{
+"name": "long_goods_c",
+"sp": {
+"body": "long_goods",
+"body_cargo": "bars",
+"body_look": "paint"
+},
+"cab": "long_round",
+"colour": "RAL 7016",
+"turn": 125
+},
+{
+"name": "long_goods_d",
+"sp": {
+"body": "long_goods"
+},
+"cab": "long_round",
+"colour": "RAL 7016",
+"turn": -140,
+"eye": 3.2
+},
+{
+"name": "long_goods_grey_close",
+"sp": {
+"body": "long_goods",
+"body_cargo": "beams"
+},
+"cab": "long_round",
+"colour": "RAL 7016",
+"grey": true
+},
+{
+"name": "long_goods_grey_near",
+"sp": {
+"body": "long_goods",
+"body_cargo": "beams"
+},
+"cab": "long_round",
+"colour": "RAL 7016",
+"grey": true,
+"level": "near"
+}
+]

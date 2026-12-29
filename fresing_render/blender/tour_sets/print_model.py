@@ -1,5 +1,5 @@
-"""Test tour set "print_model": a tracked machine with ten joints, made ready for a 3D printer (task 0871) – its build and
-its stop."""
+"""Test tour set "print_model": a plain crawler crane with four joints, made ready for a 3D printer (tasks 0871, 0949a) –
+its build and its stop."""
 
 from __future__ import annotations
 
@@ -7,12 +7,10 @@ import math
 
 from ..tour import Build, OUT, _animation, _camera, _check, _look, _shot, _update, stop, tour_set
 
-MOVES = (("Track set 1", (6, -6, 0)), ("Track set 2", (-6, 6, 0)), ("Track set 3", (-6, 6, 0)), ("Track set 4", (6, -6, 0)),
-         ("Digging boom", (30, 10, 0)), ("Cable guide", (-12, 0, 0)), ("Crane boom", (45, 45, 0)),
-         ("Crane slew", (0, 60, 0)), ("Crane knuckle", (0, -40, 0)))
+MOVES = (("Boom", (45, 45, 0)), ("Slew", (0, 60, 0)), ("Boom bend", (0, -40, 0)))
 
 
-@tour_set("print_model", "Model for 3D printing", "test_print.step", added="0.2.666", order=95)
+@tour_set("print_model", "Model for 3D printing", "test_print_crane.step", added="0.2.666", changed="0.2.723", order=95)
 def build_print_model(b: Build):
     from .. import print_model
     sc = b.scene
@@ -20,7 +18,7 @@ def build_print_model(b: Build):
     print_model.set_up_test_model(sc)
     _update()
     s = sc.fresing.printing
-    s.title, s.scale_pick, s.base, s.ground, s.trench = "Tracked machine", "100", True, True, 45.0
+    s.title, s.scale_pick, s.base = "Crawler crane", "100", True
     _camera(b, "FRONT", "Tour view")
     shot = _shot(b, "Tour: model for 3D printing")
     a = _animation(b, "Everything that moves in the print", shot.name)
@@ -38,7 +36,7 @@ def _check_print_model(scene):
 
     from .. import ops_print_model, print_model
     r = ops_print_model.reading(bpy.context, again=True)
-    _check(len(print_model.ticked(scene)) == 10, f"{len(print_model.ticked(scene))} joints move in the print, not 10")
+    _check(len(print_model.ticked(scene)) == 4, f"{len(print_model.ticked(scene))} joints move in the print, not 4")
     words = ops_print_model.before_words(scene, r)
     _check(not words["joints"], f"too small at 1 : 100: {words['joints']}")
     _check(any("RAILING" in t for t in words["thick"]), "it does not say that the railing gets thicker")
@@ -47,9 +45,8 @@ def _check_print_model(scene):
 
 
 stop("print_model", OUT, "print_model", "A 3D print that moves",
-     "Playing: the four track sets tilt, the digging boom goes up and down with its cable guide, and the crane lifts, "
-     "slews and bends – exactly what the printed model can do. Open File > Model for 3D printing…: at 1 : 100 it is about "
-     "325 × 84 × 84 mm, ten joints are ticked, and the window lists what gets thicker. Make writes the files for the "
-     "slicer and a picture sheet (about a minute).",
+     "Playing: a plain crawler crane lifts, slews and bends its boom – exactly what the printed model can do. Open File > "
+     "Model for 3D printing…: at 1 : 100 it is about 180 × 59 × 54 mm, four joints are ticked, and the window lists what "
+     "gets thicker. Make writes the files for the slicer and a picture sheet (about half a minute).",
      where="File > Model for 3D printing…", animation="Everything that moves in the print", play=True,
      check=_check_print_model, auto="clip", since="0.2.666", order=1545)
