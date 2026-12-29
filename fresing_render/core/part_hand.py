@@ -17,12 +17,15 @@ STARTERS = ("beam", "bolt", "pipe", "wheel", "gears")        # the panel's strip
 
 # ---- typing ------------------------------------------------------------------------------------------------------------
 
-def key(typed: str, char: str, lines: bool) -> str:
+def key(typed: str, char: str, lines: bool, examples=()) -> str:
     """What a typed character does: "turn" (R), "line" (L, for a kind that is drawn as a line), "text", "" (nothing). R and L
-    are commands only as long as nothing is typed: "315/80 R22.5" goes in as it is."""
+    are commands only as long as nothing is typed. Keep a possible first letter of an example until the hand
+    knows whether it stands alone ("RHS", "L 100", "right")."""
     if not char or not char.isprintable():
         return ""
     if not typed:
+        if char in "rRlL" and any(word.lower().startswith(char.lower()) for word in examples):
+            return "text"
         if char in "rR":
             return "turn"
         if lines and char in "lL":
@@ -42,10 +45,10 @@ def only_length(text: str):
     return ns[0].mm if rest in ("", ns[0].unit) else None
 
 
-def read(kind, text: str, s: dict) -> Typed:
+def read(kind, text: str, s: dict, **options) -> Typed:
     """``kind.read`` that never throws: a user types anything."""
     try:
-        return kind.read(text, s)
+        return kind.read(text, s, **options)
     except Exception:  # noqa: BLE001 - a kind's slip on odd text is no reason to lose the part in the hand
         return Typed(s, kind.hint())
 
