@@ -979,7 +979,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1006a | **New vehicle shapes beside old ones** (1002c 2, 7) | second AI | GPT-6.3 Astra · Medium | **open – can start** (29 Dec) | tasks/1006-what-the-night-of-29-dec-found.md |
 | 1006b | **Lanes, cabs, bogies: four small ones** (1002c 4 – 6) | second AI | GPT-6.3 Astra · Medium | **open – can start** (29 Dec) | tasks/1006-what-the-night-of-29-dec-found.md |
 | 1006c | **The digging film: the opening goes round the corner, the right reason is said** (1002b 1 – 3; needed by 2 Jan) | second AI | GPT-6.3 Astra · High | **running (second AI)** – `task/1006c-opening-round-the-corner` | tasks/1006-what-the-night-of-29-dec-found.md |
-| 1006d | **A print file with no flat triangle** (1002b 5; needed by 2 Jan) | second AI | GPT-6.3 Astra · Medium | **open – can start** (29 Dec) | tasks/1006-what-the-night-of-29-dec-found.md |
+| 1006d | **A print file with no flat triangle** (1002b 5; needed by 2 Jan) | second AI | GPT-6.3 Astra · Medium | **running (second AI)** (29 Dec) | tasks/1006-what-the-night-of-29-dec-found.md |
 | 1006e | **Nobody's save is thrown away, saving is quicker** (1002a 1, 0997a) | second AI | GPT-6.3 Astra · High | **open – can start** (29 Dec) | tasks/1006-what-the-night-of-29-dec-found.md |
 | 1006f | **Panels, search and clicks on a large model** (0997b, d) | second AI | GPT-6.3 Astra · High | **open – can start** (29 Dec) | tasks/1006-what-the-night-of-29-dec-found.md |
 | 1006g | **Build on a large model** (0997c, 0955) | second AI | GPT-6.3 Astra · High | **open – can start** (29 Dec) | tasks/1006-what-the-night-of-29-dec-found.md |
