@@ -1427,7 +1427,7 @@
    ],
    "build": "build_moving_water",
    "added": "0.2.674",
-   "changed": "0.2.685"
+   "changed": "0.2.727"
   }
  ],
  "stops": [
@@ -12856,7 +12856,7 @@
   "moving_water": {
    "fp": "2200c6a488a22678",
    "added": "0.2.674",
-   "changed": "0.2.685",
+   "changed": "0.2.727",
    "models": [
     "test_crane_a.step"
    ],

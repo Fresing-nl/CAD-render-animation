@@ -5,6 +5,30 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.727 – 29 Dec 2026 – Moving water looks like water (0862c) · Milling checks the spindle’s travel through tool changes (0984b) · Safer 3D pages, STL folders and assembly instructions (0987a)
+
+### Moving water looks like water (task 0862c)
+
+- Water that moves round your parts (5 Scene & Render > Moving water) has a white edge where it breaks, small ripples that are drawn out where it runs fast, and much finer spray that streaks with motion blur.
+- A wheel or leg that goes through soil, sand or mud stirs it up: brown water that clears downstream.
+- A part that stood in the water stays dark and shiny up to there and dries slowly. "Mud and wet parts" under More switches both off.
+- An open pipe pile now holds the river up like a solid one.
+- The water meets rocks, wheels and overhangs where they really are: a wheel no longer lets the river through its dish, and the foam lies right at the stone.
+- "Show what the water sees" under More draws the shapes the water flows round over the 3D view.
+
+### Milling checks the spindle’s travel through tool changes (task 0984b)
+
+- **4 Motion > CNC machine** checks arc peaks, the trip to the changer and the extra height of a longer tool. Small overruns stay visible. A partial travel check says what it missed.
+- Build reads changed subroutines, keeps tool table sizes when comments repeat and handles a zero lift at the first pocket. Full circles work without an end point. Helices respect the third axis speed and inch settings keep rotary feeds in degrees.
+- **Milling > Chips** counts the material swept by the cutter rim along a ramp.
+
+### Safer 3D pages, STL folders and assembly instructions (task 0987a)
+
+- **Hide part names** also keeps part labels, custom group names and Film text out of the web page.
+- The web export leaves an unverified zip alone and tells you which file to send.
+- **One file per part** puts the STLs in a fresh folder each time and names it in the message.
+- The parts list in assembly instructions wraps long part numbers and carries them onto the next sheet when needed.
+
 ## 0.2.726 – 29 Dec 2026 – Safe updates (0973) · Move selected to group counts each part once (0981) · Make toolpath checks the program before writing (0984a)
 
 ### Safe updates (task 0973)
