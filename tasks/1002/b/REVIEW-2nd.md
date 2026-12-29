@@ -48,6 +48,10 @@ A 44 m straight start alone still gave a 44 cm complaint. With the longer route 
 - For a dimension on the cut face, clear **Depth line to**, set **Words** to “Slot” and use the slot bottom. Checked nine frames from 276 to 314, all with the dimension line in the mesh. This measures the hole. Leave it out if the client needs depth to the cable. The earlier 0933a point is not counted again.
 - **Do not present this as a clean lay.** Build also warns about the bend at 239, cables crossing at 280 and the cable up to 25 cm above the bottom at 297. These are warnings on a deliberately hard route.
 - Repeated the 1 ∶ 150 export after these changes. Same travel and clearance. Read all seven STLs and all nine objects in the two 3MFs. No flat triangles this time either.
+- The water check had one moving patch and 17 parts. It produced water at 171, 220, 256, 292, 304 and 314. The greatest drop in live ground sampled along the route was 0 at 171 and 1.24 m at 304.
+- **Render image**, frame 304, Flyer A5 landscape, 300 dpi setting, Draft. Read the resulting 1240 × 874 PNGs. Both labels, waves and a wet shore are visible. **Seen from > Right** alone moved the distant opening. The fixed line above with “Slot” put the cut, scale and named layers beside the tool. At A5 this is about 150 dpi because Draft halves the dimensions.
+- **7 Render queue > Animation**, Draft MP4, saved before starting. **Stop after this frame**, **Render again**, **Start queue** with no edits. Checked saved PNGs by modification time and SHA-256 before and after. On the first recipe stopped at 133, finished 134, resumed at 135, retained 134/134. Decoded 266 H.264 frames at 24 fps, 11.083 s. The two missing lifts did not prevent a finished MP4.
+- The two whole queue runs use the scale switch from `tests/queue_small.py` on Very small, giving 48 × 28 and 96 × 54. This checks the queue and continuity. Labels can cover the picture at these test sizes.
 
 ## How long it took
 
