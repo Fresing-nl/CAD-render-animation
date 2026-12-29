@@ -12,7 +12,7 @@ from ._double import board, closed, rim, small_lamp
 from .city_ends import ahead, eyes, form, light, lying, on, rubber, shelf, skirt_mat, tail_lamps, under, under_floor, wipers
 from .coach_ends import minus
 
-FRONT_MOST, REAR_MOST = (50000, 8000, 590), (25000, 6500, 590)                                 # triangles (close, near, light): two decks and an articulated one share what a bus may have
+FRONT_MOST, REAR_MOST = (50000, 9000, 700), (25000, 8800, 700)                                 # triangles (close, near, light): two decks and an articulated one share what a bus may have
 DEEP = .50
 NOSE = [(.50, .296, .010, .02), (.30, .298, .04, .02), (.100, .308, .10, .02), (.030, .375, .13, .02), (.006, .50, .14), (0, .66, .14), (.003, .82, .14), (.012, 1.00, .14), (.022, 1.22, .14), (.032, 1.45, .14), (.066, 2.14, .13), (.074, 2.22, .13), (.098, 2.36, .13),
         (.118, 2.48, .13), (.206, 3.05, .12), (.284, 3.52, .10), (.311, 3.68, .10), (.331, 3.79, .13, .03), (.346, 3.89, .19, .035), (.384, 3.955, .26, .04), (.432, 3.985, .30, .04), (.49, 3.997, .30, .04), (.58, 4.00, .30, .04), (.72, 4.00, .30, .04)]

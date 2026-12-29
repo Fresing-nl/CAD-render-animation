@@ -21,7 +21,7 @@ def knots(level_roof):
     return DRAWN, DRAWN if level_roof > 4.15 else (0.0, 1.70, 2.20, 2.90, 3.70, 4.00)
 
 
-FRONT_MOST, REAR_MOST = (50000, 7000, 590), (25000, 5600, 590)                                 # triangles (close, near, light): two decks and an articulated one share what a bus may have
+FRONT_MOST, REAR_MOST = (50000, 7000, 700), (25000, 7600, 700)                                 # triangles (close, near, light): two decks and an articulated one share what a bus may have
 DEEP = .50
 NOSE = [(.30, .285, .05, .02), (.085, .292, .12, .02), (.030, .350, .14, .02), (.008, .47, .14), (0, .62, .14), (.002, .80, .14), (.012, 1.00, .14), (.034, 1.25, .14), (.092, 1.90, .14), (.134, 2.36, .14), (.158, 2.60, .14), (.206, 3.00, .15),
         (.250, 3.45, .15), (.278, 3.75, .15, .03), (.298, 3.92, .17, .035), (.318, 4.05, .21, .035), (.345, 4.165, .25, .04), (.384, 4.250, .28, .04), (.43, 4.292, .30, .04), (.52, 4.30, .30, .04), (.70, 4.30, .30, .04)]

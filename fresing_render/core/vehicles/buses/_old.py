@@ -17,9 +17,9 @@ def form(*a, **kw):
     return f
 
 
-def ring(e, s, outline, look="front", name="SCREEN SEAL", mat="black", section=RUBBER, n=150):
+def ring(e, s, outline, look="front", name="SCREEN SEAL", mat="black", section=RUBBER, n=240):
     """Rubber (or a bright strip) all along an outline."""
-    q = resample(np.pad(np.asarray(outline, float), ((0, 0), (0, 1))), n if e.close else n // 3 if e.near else 12, True)[:, :2]
+    q = resample(np.pad(np.asarray(outline, float), ((0, 0), (0, 1))), n if e.close else 56 if e.near else 12, True)[:, :2]
     if e.near:
         s.strip(name, mat, q, section if e.close else section[1:-1:3] + section[-2:-1] if len(section) > 4 else section, look, closed=True)
 

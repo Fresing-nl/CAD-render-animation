@@ -71,8 +71,9 @@ def stairs(v):
         if not b.near:
             b.block("STAIR", "trim", (L / n, .72, up / n), (x - L / n / 2, .84, v.floor_z + h - up / n / 2), 0, 0)
             continue
-        b.block("STAIR", "grey", (L / n + .03, .72, .035), (x - L / n / 2 + .015, .84, v.floor_z + h - .0175), 0, 0)
-        b.block("STEP EDGE", "reflex_amber", (.035, .70, .004), (x + .012, .84, v.floor_z + h + .001), 0, 0)
+        lip = .03 if k else 0.0                                        # (the first step stays inside the stairs' own place)
+        b.block("STAIR", "grey", (L / n + lip, .72, .035), (x - (L / n - lip) / 2, .84, v.floor_z + h - .0175), 0, 0)
+        b.block("STEP EDGE", "reflex_amber", (.035, .70, .004), (x + lip - .018, .84, v.floor_z + h + .001), 0, 0)
         b.block("STAIR RISER", "trim", (.016, .72, up / n - .035), (x - .008, .84, v.floor_z + h - .035 - (up / n - .035) / 2), 0, 0)
     if b.near:
         z = v.floor_z
