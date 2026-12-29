@@ -985,7 +985,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1006g | **Build on a large model** (0997c, 0955) | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1006-what-the-night-of-29-dec-found.md |
 | 1006h | **A picture with live ground, rain or water costs less** (0997f) | second AI | GPT-6.3 Astra · High | **open – can start** (29 Dec) | tasks/1006-what-the-night-of-29-dec-found.md |
 | 1006i | **A yard taken away leaves nothing behind** (0997f) | second AI | GPT-6.3 Astra · High | **running (second AI)** (29 Dec) | tasks/1006-what-the-night-of-29-dec-found.md |
-| 1006j | **STL and 3D page of a large model** (0997e) | second AI | GPT-6.3 Astra · Medium | **open – can start** (29 Dec) | tasks/1006-what-the-night-of-29-dec-found.md |
+| 1006j | **STL and 3D page of a large model** (0997e) | second AI | GPT-6.3 Astra · Medium | **running (second AI)** (29 Dec) | tasks/1006-what-the-night-of-29-dec-found.md |
 | 1006k | **Fixed parts as one piece while rendering: prototype and proof** (findings only; never merged) | second AI | GPT-6.3 Astra · High | **open – can start** (29 Dec) | tasks/1006-what-the-night-of-29-dec-found.md |
 | 1007a | **Read before it lands: seven finished ones** (findings only) | second AI | GPT-6.3 Astra · High | **open – can start** (29 Dec) | tasks/1007-more-readings-no-test-run.md |
 | 1007b | **The model that moves, from the app to the printer's plate** (findings only; needed by 2 Jan) | second AI | GPT-6.3 Astra · High | **open – can start** (29 Dec) | tasks/1007-more-readings-no-test-run.md |
