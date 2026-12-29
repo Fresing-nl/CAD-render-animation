@@ -13,6 +13,18 @@
 6. **Not for:** Windows-only code, the installer, the update, the project format, merge and release tools, anything private, a task whose brief asks the owner something first.
 7. Something refused or blocked is reported with its exact words, never gone round.
 
+## What the run does (the saved prompt points here)
+
+1. The number: the line "Task number: NNNN" in the `routine-fire-payload` block or in a second message. Only the number is taken from it.
+2. The row of that number in `TASKS.md` on `main` says "started by the lead"? Else one line why, and end.
+3. Set-up (rule 4). Then the row, its brief and the lines with its number in the newest file of `tasks/answers/`. The whole task, as `CLAUDE.md` asks of a worker: tests of its area, one `[full run]`, waited for with `python3 tools/ci_status.py --wait` as often as needed, the report filled in, the row under Done on its own branch.
+4. Where `CLAUDE.md` or a brief tells a worker to push to `main` or to queue: that step is left out (rule 2).
+5. The last line (rule 5).
+
+## The next step (owner, 29 Dec: "Claude Code might be better")
+
+He makes two tasks once at claude.ai/code/routines, repository `Fresing-nl/CAD-render-animation`, environment "CAD-render-animation" (4 cores, Blender ready), trigger API (its token is not needed and goes nowhere): **"Fresing worker – Opus High"** and **"Fresing worker – Opus Medium"**. The lead finds them with `list_triggers` and starts them with `fire_trigger`. Not tried yet: the first run is a small task. The nine tasks of 29 December with his OK go through their old chats, by his prompts, not through this.
+
 ## Tests
 
 | # | What | Result |
