@@ -257,3 +257,20 @@ def test_one_motion_of_the_hooks_everywhere(mode):
         short = MS.line(sc, it, short=True)[0]
         assert "half way" in every[0] and re.findall(r"± (\S+) m", short)
         assert "half way" in " ".join(S.texts(S.combined_pdf(d)))
+
+
+def test_0961_between_samples_no_bar_hides_red():
+    from fresing_render.blender import lifting_multi as ML, lifting_multi_table as T
+    sc, it = M.example(True, "OFF")
+    heavier(sc)
+    T.refresh_if_stale(sc, it)
+    lift = ML.core_lift(sc, it)
+    missed = []
+    for p in (1.67, 98.33, *np.linspace(.125, 99.875, 200)):
+        m = lift.moment(p, exact=True)
+        bars = T.readout(sc, it, p)
+        assert len(bars) == len(lift.cranes)
+        for k, _, use, _, status in bars:
+            if (T._status(m, k) == "red" or use > 1) and status != "red":
+                missed.append((p, k, use, status, T._use(m, k)))
+    assert not missed, missed

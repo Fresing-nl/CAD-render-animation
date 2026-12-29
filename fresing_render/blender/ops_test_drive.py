@@ -235,8 +235,8 @@ class _OnDrive:
 
 
 class FRESING_OT_test_drive_change(_OnDrive, bpy.types.Operator):
-    """Another vehicle on the same ground, in a new project: pick it and you sit at the wheel again. When you kept a drive here, you are
-    asked first whether to save it"""
+    """Another vehicle on the same ground, in a new project: pick it and you sit at the wheel again. You are asked first whether to
+    save this one"""
 
     bl_idname = "fresing.test_drive_change"
     bl_label = "Another vehicle"
@@ -261,7 +261,7 @@ class FRESING_OT_test_drive_change(_OnDrive, bpy.types.Operator):
             return {"CANCELLED"}
         if L.RUN["live"] is not None:
             L.RUN["live"].close()
-        _ask_or_start(f"{self.vehicle}|{TD.now(scene)[1]}", bool(len(DR.items(scene))) and bpy.data.is_dirty)
+        _ask_or_start(f"{self.vehicle}|{TD.now(scene)[1]}", bpy.data.is_dirty)
         return {"FINISHED"}
 
 

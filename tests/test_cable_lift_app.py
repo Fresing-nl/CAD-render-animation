@@ -303,3 +303,80 @@ def test_the_number_of_the_step_is_its_own():
     from fresing_render.blender import steps
     k = steps.get("CABLE_LIFT")
     assert k.number == 22 and ops_motion is not None and LO.MOST == 8 and joints is not None
+
+
+def test_clash_between_lift_points(files):
+    """0942a, finding 1: the same 100 mm cube across Cable 2, at a sample and half a step away."""
+    from mathutils.bvhtree import BVHTree
+    from fresing_render.blender import clash
+
+    scene, _, _ = opened(files, "film")
+    scene.frame_start = scene.frame_end = 464
+    scene.frame_set(464)
+    clash.settings(scene).check_hoses = True
+    cable = paths.find(scene, "Cable 2").part
+
+    def surface(ob):
+        obj = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        return BVHTree.FromPolygons([obj.matrix_world @ v.co for v in obj.data.vertices],
+                                    [p.vertices[:] for p in obj.data.polygons])
+
+    tube = surface(cable)
+    found = []
+    bpy.ops.mesh.primitive_cube_add(size=0.1)
+    box = bpy.context.object
+    box[build.PROP_KIND] = "part"
+    box[build.PROP_NAME] = "Test block"
+    for point in [(5.44933, -0.01595, 4.37665), (5.34247, -0.01282, 4.51767)]:
+        box.location = point
+        bpy.context.view_layer.update()
+        assert tube.overlap(surface(box))
+        check = clash.check(scene, depth=0.001, near=0.0, store=False)
+        found.append(sum(r.kind == "CLASH" and r.names == (cable.name, box.name) for r in check.rows))
+    assert found == [1, 1]
+
+
+def test_small_cube_along_lifted_and_laid_cable(files):
+    """At each of 200 places check a 2 mm bite, exact contact and 20 mm of air. Only the bite exceeds 1 mm."""
+    from fresing_render.blender import clash
+    from fresing_render.core.clash import Motion
+
+    scene, lift, _ = opened(files, "film")
+    lay = PG.lays(scene)[0]
+    cables = PG._usable(scene, lay)
+    places, first = PG._stored(scene, lay, cables)
+    middle = PG._solve(scene, lay, cables, places, True).cables[1].middle
+    cable = cables[1]
+    pack = PG.pack_of(scene, cable)
+    until = int(lift.rows[1].until)
+    frames = np.r_[until - 100:until, scene.frame_end - 99:scene.frame_end + 1]
+
+    # Supply the part poses directly to the cable check. The cube face is parallel to the drawn segment.
+    check = clash.Check(scene, depth=0.001, near=0.010)
+    check.times = frames
+    check.names = []
+    for _ in range(3):
+        bpy.ops.mesh.primitive_cube_add(size=0.05)
+        check.names.append(bpy.context.object.name)
+    check.hi = np.full((3, 3), 0.025)
+    check.lo = -check.hi
+    check.vis = np.ones((len(frames), 3), bool)
+    mats = np.tile(np.eye(4), (len(frames), 3, 1, 1))
+    rng = np.random.default_rng(948)
+    for i, frame in enumerate(frames):
+        f = frame - first
+        p = pack.at(f)[0] if frame < until else middle[f]
+        lengths = np.linalg.norm(np.diff(p, axis=0), axis=1)
+        j = rng.choice(np.flatnonzero(lengths > 0.08))
+        point = p[j] + rng.uniform(0.35, 0.65) * (p[j + 1] - p[j])
+        x = (p[j + 1] - p[j]) / lengths[j]
+        z = np.cross(x, [0, 1, 0])
+        z /= np.linalg.norm(z)
+        y = np.cross(z, x)
+        mats[i, :, :3, :3] = np.stack((x, y, z), axis=1)
+        offsets = 0.025 + cable.diameter / 2 + np.array([-0.002, 0.0, 0.020])
+        mats[i, :, :3, 3] = point + offsets[:, None] * y
+    check.mats = Motion.of(mats)
+    rows = [r for r in PG.clash_rows(check) if r.names[0] == cable.part.name]
+    seen = {(r.names[1], h.t): r.kind for r in rows for h in r.hits}
+    assert seen == {(name, f): kind for name, kind in zip(check.names, ("CLASH", "NEAR")) for f in frames}

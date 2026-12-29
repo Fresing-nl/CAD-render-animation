@@ -56,8 +56,8 @@ class FRESING_OT_queue_move(bpy.types.Operator):
 
 
 class FRESING_OT_queue_again(bpy.types.Operator):
-    """Renders a stopped or failed job once more: at once when nothing renders, else with the next Start queue. A film
-    goes on where it stopped, its finished pictures are kept. Start queue leaves such a job out until you press this"""
+    """Retries a stopped or failed job at the next start if the queue is running or you set Start later.
+    Otherwise only this job starts now"""
 
     bl_idname = "fresing.queue_again"
     fr_try_gate = "starts a render"

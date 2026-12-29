@@ -1581,6 +1581,47 @@ def web_rows(points, n: int) -> np.ndarray:
 
 # ------------------------------------------------------------------------------------------------- the clash check
 
+def _line_distance(body, line, grow, clash_at, near_at):
+    """Least signed distance to the part along the cable in part coordinates. Only refine segments near its box."""
+    a, b = line[:-1], line[1:]
+    keep = ((np.minimum(a, b) <= body.hi + grow) & (np.maximum(a, b) >= body.lo - grow)).all(axis=1)
+    if not keep.any():
+        return math.inf
+
+    mesh = body.mesh
+    nearest = mesh.ptree.find_nearest
+
+    def distance(p):
+        loc, normal, _, d = nearest(p)
+        return -d if mesh._inside(p, loc, normal, d) else d
+
+    # Work in the same centred space as MeshBody.distance. Adjacent segments share their endpoint queries.
+    points = (line - mesh.c).tolist()
+    ds = {i: distance(points[i]) for i in np.flatnonzero(np.r_[keep, False] | np.r_[False, keep])}
+    best = min(ds.values())
+    stack = [(points[i], points[i + 1], ds[i], ds[i + 1]) for i in np.flatnonzero(keep)]
+    while stack:
+        p, q, dp, dq = stack.pop()
+        length = math.dist(p, q)
+        # Refine the reported depth to 0.05 mm, but never round across a clash or near-miss threshold.
+        limit = best - 0.00005
+        if best >= near_at:
+            limit = near_at
+        elif best >= clash_at:
+            limit = max(limit, clash_at)
+        # Signed distance changes by at most the length travelled from either end. Outside, a closer
+        # surface point would project onto this segment, leaving at least sqrt(d² - limit²) at each end.
+        if length <= 1e-7 or dp + dq - length >= 2.0 * limit:
+            continue
+        if limit > 0 and math.sqrt(dp * dp - limit * limit) + math.sqrt(dq * dq - limit * limit) >= length:
+            continue
+        mid = tuple((x + y) * 0.5 for x, y in zip(p, q))
+        d = distance(mid)
+        best = min(best, d)
+        stack.extend(((p, mid, dp, d), (mid, q, d, dq)))
+    return best
+
+
 def clash_rows(check) -> list:
     """Every cable over its machine in the clash check: a row for each stretch of frames in which its middle runs through a part
     that is not one of its wheels nor its guide (6 Animation > Clash check > Check hoses)."""
@@ -1615,30 +1656,31 @@ def clash_rows(check) -> list:
             line = cable_lift.lifted_lines(scene, it, first, c.middle)       # (task 0870d: as it is lifted, until it is let go)
             if line is not c.middle:
                 skip |= cable_lift.rack_names(scene, it)
-            f_lo, f_hi = line.min(axis=1) - grow, line.max(axis=1) + grow
-            if not have.any():
+            frames = np.flatnonzero(have)
+            if not len(frames):
                 continue
-            near = np.flatnonzero(np.all(s_lo <= f_hi[have].max(axis=0), axis=1) & np.all(s_hi >= f_lo[have].min(axis=0), axis=1))
+            f_lo = np.array([line[f].min(axis=0) for f in frames]) - grow
+            f_hi = np.array([line[f].max(axis=0) for f in frames]) + grow
+            near = np.flatnonzero(np.all(s_lo <= f_hi.max(axis=0), axis=1) & np.all(s_hi >= f_lo.min(axis=0), axis=1))
             for p in near:
                 ob = scene.objects.get(check.names[p])
-                body = flex_avoid.body_of(ob) if ob is not None and ob.name not in skip else None
+                if ob is None or ob.name in skip:
+                    continue
+                # Check all frame boxes together before building the mesh or looking at individual segments.
+                mats = check.mats[kt[frames], int(p)]
+                b_lo, b_hi = CC.world_boxes(mats, check.lo[p:p + 1], check.hi[p:p + 1])
+                close = check.vis[kt[frames], p] & ((b_lo <= f_hi) & (b_hi >= f_lo)).all(axis=1)
+                if not close.any():
+                    continue
+                body = flex_avoid.body_of(ob)
                 if body is None:
                     continue
                 hits, close_ = [], []
-                for f in np.flatnonzero(have):
-                    k = int(kt[f])
-                    if not check.vis[k, p]:
-                        continue
-                    m_k = check.mats[k, int(p)]
-                    b_lo, b_hi = CC.world_boxes(m_k[None], check.lo[p:p + 1], check.hi[p:p + 1])
-                    if (b_lo[0] > f_hi[f]).any() or (b_hi[0] < f_lo[f]).any():
-                        continue
-                    inv = np.linalg.inv(flex_avoid._rigid(m_k))
+                clash_at = r - check.depth
+                near_at = r + check.near if check.near > 0 else clash_at
+                for f, inv in zip(frames[close], np.linalg.inv(flex_avoid._rigid(mats[close]))):
                     q = line[f] @ inv[:3, :3].T + inv[:3, 3]
-                    q = q[((q >= body.lo - grow) & (q <= body.hi + grow)).all(axis=1)]
-                    if not len(q):
-                        continue
-                    depth = r - float(body.distance(q)[0].min())
+                    depth = r - _line_distance(body, q, grow, clash_at, near_at)
                     if depth > check.depth:
                         hits.append(CC.Hit(float(first + f), depth, depth))
                     elif check.near > 0.0 and -depth < check.near:

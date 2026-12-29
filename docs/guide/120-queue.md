@@ -80,9 +80,10 @@ again** makes it again from the frames.
   rendered is lost); **Stop after this frame** finishes the frame first (the button then reads "Stopping after
   this frame…" and the panel's title "stopping…"). The queue ends there and the other jobs stay **waiting** for the
   next **Start queue**. A stopped or failed job stays so until you start it yourself: click the round arrow in its row,
-  or **Render again** in its box. It then renders at once, only that job; while another job renders it waits for the
-  next **Start queue**. **Start queue** leaves stopped and failed jobs out, and the panel says so: "2 stopped jobs are
-  left out". **Render again** continues a video where it stopped. If you changed
+  or **Render again** in its box. While another job renders, the job waits for the next **Start queue**. With
+  **Start later** set, it waits with the others until the set time. Otherwise only this job starts at once.
+  **Start now** starts **all** waiting jobs. **Start queue** leaves stopped and failed jobs out, and the panel
+  says so: "2 stopped jobs are left out". **Render again** continues a video where it stopped. If you changed
   anything the picture shows in between – a step, a look, a lamp, the camera, the water, a unit in a label, or the
   **content of a picture file** under the same name – the video starts again from the first frame, so a video never
   mixes old and new frames (the job's message says so). What no picture shows (music, the folder of your renders, another
@@ -205,15 +206,20 @@ the key on this PC; everything renders here again.
 **The server** and press **Start queue** as always. **Render animation**, **Time test** and **Render again** go there too.
 
 - **What goes there:** the projects of the waiting jobs and the files they use (textures, 360° photos, logo, music). A
-  line above **Start queue** says how much at most; what the server already has is not sent again.
+  line above **Start queue** says how much at most; what the server already has is not sent again. Of a numbered row of pictures
+  only those your films and pictures show are sent.
 - **What is deleted there:** a render as soon as everything is back on this PC, the project's files 7 days after their last
   use. Tick **Delete it there at once when it is done** to delete those at once too; the next render then sends everything again.
+  Files of your other projects stay. Could something not be deleted? The job's box says so, and the server tries again by itself.
 - **While it renders** the list, the bar and the buttons are the same as for a render on this PC. The job's box also says how much
   is sent and which card has made how many frames. Every finished frame comes to this PC at once, into the usual folder.
 - **Stop after this frame**: every card finishes its frame, and those frames still come back. **Stop now**: the frames being
   made are lost. In both cases the frames that are here stay, and **Render again** goes on from there. The server does not answer? Press
   **Stop now** a second time: this PC no longer waits, and the server stops the job at the next contact.
 - **You may close the app or switch this PC off:** the server goes on. The frames come when the app is open again.
+- **"Saved" means it is on this PC:** the app compares every picture with the server's before it says so. If the server cannot give a
+  picture, the job's box names it ("Not here: pictures 3, 5–7 of 1–12"). The server then keeps the render for 7 days, and
+  **Render again** makes only what is missing.
 - **The server is away** (switched off, no network): the job says since when it does not answer and keeps trying. It goes on by itself.
 - **When done > Sleep** or **Shut down** does not count here: this PC does not sleep or shut down by itself after a render on
   the server. The [graphics card's limits](#render-pace) of this PC do not count on the server either.
