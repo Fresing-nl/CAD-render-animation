@@ -29,6 +29,7 @@ STATS: dict = {}
 LAST: list = []              # [Meet] of the last film looked at
 NAMES = 3                    # so many pairs are named in one line, the rest counted
 OFF = 1e-5                   # m / no unit: a piece stands elsewhere than in the CAD file
+_KEPT: dict = {}             # what a film's pieces, places and moves were -> [Meet]
 _C: dict = {"key": None, "touches": None, "asked": False}
 
 
@@ -44,21 +45,29 @@ class Meet(NamedTuple):
 
 def forget() -> None:
     _C.update(key=None, touches=None)
+    _KEPT.clear()
 
 
 # ---------------------------------------------------------------------------
 # what moves, and what stands round it
 # ---------------------------------------------------------------------------
 
-def _proven(scene, view, mdl) -> bool:
-    """The kept take-apart was put right for exactly this: no piece moved or timed by hand, every piece where the CAD
-    file has it, and a way for every piece."""
-    from . import freeways, xviews
+def _clean(scene, view) -> bool:
+    """The kept take-apart was put right for this view as it is: no piece moved or timed by hand, a way for every
+    piece."""
+    from . import freeways
     if any((not r.order_only and not r.keep) or r.win_set for r in view.parts):
         return False
-    res, meta = freeways._C["result"], freeways._C["meta"]
-    if res is None or meta is None or not freeways.ready(scene, view) or res.stats.get("met"):
+    res = freeways._C["result"]
+    return res is not None and freeways.ready(scene, view) and not res.stats.get("met")
+
+
+def _proven(scene, view, mdl) -> bool:
+    """``_clean``, and every piece stands where the CAD file has it: nothing in the target can meet."""
+    from . import freeways, xviews
+    if not _clean(scene, view):
         return False
+    meta = freeways._C["meta"]
     target = mdl.target(scene, view)
     home = logic.world(target)
     for uid, M in meta.frame.items():
@@ -83,7 +92,7 @@ class Machine:
     """The model as it stands (``shown`` = the view's share of each piece's way now, taken off again) and what a view
     moves in it."""
 
-    def __init__(self, scene, view, plan: dict, now=None, proven: bool = False):
+    def __init__(self, scene, view, plan: dict, now=None):
         from . import freeways, xview_places, xviews
         mdl = self.mdl = xviews.model(scene)
         by = mdl.by_uid
@@ -131,10 +140,52 @@ class Machine:
         self.mid = lo[idx].mean(axis=0) if idx else np.zeros(3)
         self.model = P.Placed(lo[idx] - self.mid, hi[idx] - self.mid, self._piece)
         num: dict = {}
-        self.body = [num.setdefault(c, len(num)) for c in self.chain]
-        if proven:                                     # only what stands round the sub-assembly is still a question
-            self.body = [0 if q else b + 1 for q, b in zip(self.inside, self.body)]
+        self.bodies = [[num.setdefault(c, len(num)) for c in self.chain]]
+        self.group = self._as_cad(target) if target is not None else None
+        if _clean(scene, view):                        # what stands to each other as in the CAD file: known not to meet
+            self.bodies.append(self.group)
         self.cache: dict = {}
+
+    def _as_cad(self, target) -> list:
+        """A number per part: two of the target with the same one stand to each other as in the CAD file (a joint that
+        moved carried both of them, or neither)."""
+        from . import xviews
+        frames = {target.name: np.eye(4)}
+
+        def frame(ob):                                 # its CAD place in the target's frame
+            todo = []
+            while ob is not None and ob.name not in frames:
+                todo.append(ob)
+                ob = build.logical_parent(ob)
+            M = frames[ob.name] if ob is not None else np.eye(4)
+            for o in reversed(todo):
+                M = frames[o.name] = M @ np.array(xviews.cad_local(o))
+            return M
+        out, seen = [], []
+        for k, o in enumerate(self.objs):
+            if not self.inside[k]:
+                out.append(-1 - k)
+                continue
+            G = self.W[k] @ np.linalg.inv(frame(o))
+            hit = next((n for n, H in enumerate(seen) if np.all(np.abs(G - H) <= OFF * (1.0 + np.abs(H)))), None)
+            if hit is None:
+                hit = len(seen)
+                seen.append(G)
+            out.append(hit)
+        return out
+
+    def _pressed(self, a: int, b: int) -> bool:
+        """Do the two already stand in each other before the view plays, by a joint's pose (not as drawn in the CAD
+        file)? Then it is the pose, not the take-apart (the clash check's work)."""
+        if self.group is None or self.group[a] == self.group[b]:
+            return False
+        ma, mb = self.model.meshes[a], self.model.meshes[b]
+        return P.inside(ma, mb) or P.inside(mb, ma)
+
+    def key(self, moves, extra) -> int:
+        """What the answer depends on, as one number."""
+        return hash((self.mdl.sig(), (np.round(self.W, 6) + 0.0).tobytes(), tuple(self.chain), tuple(o.name for o in self.objs),
+                     tuple(tuple((tuple(np.round(v, 6).tolist()), w) for v, w in m) for m in moves), extra))
 
     def _piece(self, i: int) -> F.Piece:
         from . import freeways, xviews
@@ -149,14 +200,18 @@ class Machine:
             axis = (M[:3, :3] @ axis[0] + M[:3, 3] - self.mid, d / (np.linalg.norm(d) or 1.0))
         return F.Piece(ob.name, co @ M[:3, :3].T + M[:3, 3] - self.mid, tri, axis=axis, fastener=fast, name=name)
 
-    def touches(self, move, ease=None, span=(0.0, 1.0), steps=P.STEPS) -> list:
-        """[``Meet``], earliest first. ``move(uid)`` = that piece's part of the time line as [(share of its way,
-        window)]."""
+    def moves(self, move) -> list:
+        return [[(self.way[u] * s, w) for u in c for s, w in move(u)] for c in self.chain]
+
+    def touches(self, moves, ease=None, span=(0.0, 1.0), steps=P.STEPS) -> list:
+        """[``Meet``], earliest first. ``moves(move)``: ``move(uid)`` = that piece's part of the time line as [(share of
+        its way, window)]."""
         from . import xviews
-        moves = [[(self.way[u] * s, w) for u in c for s, w in move(u)] for c in self.chain]
         out = []
-        for t in P.touches(self.model, moves, ease, span, steps, self.body):
+        for t in P.touches(self.model, moves, ease, span, steps, self.bodies):
             a, b = (t.i, t.j) if self.inside[t.i] else (t.j, t.i)
+            if self._pressed(a, b):
+                continue
             out.append(Meet(self.model.pieces[a].name, self.model.pieces[b].name, t.t, not self.inside[b],
                             (xviews.uid_of(self.objs[a]), xviews.uid_of(self.objs[b]))))
         return out
@@ -198,10 +253,14 @@ def of_view(scene, view) -> list:
 
         def now(uid):
             return X.share_at(wins.get(uid), s)
-    m = Machine(scene, view, plan, now, _proven(scene, view, xviews.model(scene)))
-    out = m.touches(lambda uid: [(1.0, wins.get(uid))])
+    mdl = xviews.model(scene)
+    out, rays = [], 0
+    if _round(mdl, mdl.target(scene, view)) or not _proven(scene, view, mdl):
+        m = Machine(scene, view, plan, now)
+        out = m.touches(m.moves(lambda uid: [(1.0, wins.get(uid))]))
+        rays = m.model.tests
     _C["key"], _C["touches"] = _key(scene, view), out
-    STATS.update(seconds=time.perf_counter() - t0, pairs=len(out), rays=m.model.tests)
+    STATS.update(seconds=time.perf_counter() - t0, pairs=len(out), rays=rays)
     return out
 
 
@@ -279,11 +338,10 @@ class Film:
             def now(uid):
                 return X.share_at(self.wins.get(uid), self.a)
         mdl = xviews.model(scene)
-        proven = _proven(scene, view, mdl)
-        if proven and not _round(mdl, mdl.target(scene, view)):
-            STATS.update(film_rays=0, film_proven=True)
+        if not self.posed and not _round(mdl, mdl.target(scene, view)) and _proven(scene, view, mdl):
+            STATS.update(film_rays=0)
             return []
-        m = Machine(scene, view, self.plan, now, proven)
+        m = Machine(scene, view, self.plan, now)
         # tested the way the pieces leave, also when the step puts them together: a screw's thread is drawn into its
         # hole, and only a way out says which end leads
         back = self.z < self.a
@@ -298,8 +356,15 @@ class Film:
             p, q = sorted(moment(f) for f in self.frames.get(w, (self.f0, self.f1)))
             return [(s0, (self.f0 - 2.0, self.f0 - 1.0)), (s1 - s0, (p, q))]
         ease = (lambda s: 1.0 - self.go(1.0 - s)) if back else self.go
-        got = m.touches(move, ease, (float(self.f0), float(self.f1)), 2.0)
-        STATS.update(film_rays=m.model.tests, film_proven=proven)
+        moves = m.moves(move)
+        key = m.key(moves, (self.f0, self.f1, tuple(round(float(ease(k / 16.0)), 9) for k in range(17))))
+        got = _KEPT.get(key)
+        if got is None:                                # (the same film built again: nothing is tested twice)
+            got = m.touches(moves, ease, (float(self.f0), float(self.f1)), 2.0)
+            while len(_KEPT) >= 16:
+                _KEPT.pop(next(iter(_KEPT)))
+            _KEPT[key] = got
+        STATS.update(film_rays=m.model.tests)
         out = []
         for m_ in got:                                 # the first whole frame that shows it
             t = min(float(self.f1), np.ceil(m_.t - 1e-6))

@@ -42,6 +42,11 @@ def view(sc, target=None, kind="REALISTIC", name="Take apart"):
     return v
 
 
+def go_to(b, value):
+    """The step ``b`` ends at ``value`` (rad for a turn, m for a slide)."""
+    b.to_angle = b.to_dist = value
+
+
 def movie(sc, v, a=0.0, z=100.0, seconds=2.0, before=(), after=(), easing="LINEAR"):
     """Builds [joint steps, ] the view from ``a`` to ``z`` %[, joint steps] at 25 fps; ``before`` / ``after`` =
     [(joint name, value, seconds)]. Returns what Build returns; the view's step starts at ``res['xview_at']``."""
@@ -51,7 +56,8 @@ def movie(sc, v, a=0.0, z=100.0, seconds=2.0, before=(), after=(), easing="LINEA
 
     def joint(name, value, secs):
         b = an.blocks.add()
-        b.kind, b.joint, b.value, b.start, b.duration, b.easing = "JOINT", name, value, t, secs, "LINEAR"
+        b.kind, b.joint, b.start, b.duration, b.easing = "JOINT", name, t, secs, "LINEAR"
+        go_to(b, value)
         return t + secs
     for s in before:
         t = joint(*s)

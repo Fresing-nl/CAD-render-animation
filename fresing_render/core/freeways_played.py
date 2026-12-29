@@ -25,6 +25,7 @@ from . import freeways as F
 STILL = 1e-7                 # m: no move
 STEPS = 48                   # two moves with different parts of the time line: this many straight bits per unit of it
 PUSHES = 6                   # so many pieces are parked further out for one that passes them
+DEEP = 0.01                  # two pieces drawn into each other: a point this share of the smaller one's size deep
 KEEP = 0.25                  # the last resort: a piece that stops early still goes this share of its distance
 
 
@@ -107,13 +108,38 @@ def meet(model, i: int, j: int, mi, mj, ease=None, span=(0.0, 1.0), steps: float
     return None
 
 
-def touches(model, moves: list, ease=None, span=(0.0, 1.0), steps: float = STEPS, body=None, limit: int = 200) -> list:
+def inside(mesh_i, mesh_j) -> bool:
+    """Is piece ``i`` drawn well into piece ``j`` where they stand: points of it deep in the other (not a round face in a
+    bore of other facets)? Tested from both sides by the caller."""
+    pts = mesh_i.samples()
+    if not len(pts) or not len(mesh_j.A):
+        return False
+    pts = pts[np.all(pts > mesh_j.lo, axis=1) & np.all(pts < mesh_j.hi, axis=1)]
+    deep = max(DEEP * min(mesh_i.diag, mesh_j.diag), 5e-4)
+    for u in np.array(((0.31, 0.57, 0.76), (0.80, -0.55, 0.24), (-0.51, -0.61, 0.61))):
+        if not len(pts):
+            return False
+        pr = mesh_j.proj(u)
+        at = pts @ pr.u
+        n = np.zeros(len(pts), int)
+        room = np.full(len(pts), np.inf)
+        for side in (1.0, -1.0):
+            P, d = pr.faces(pts @ pr.E, side)
+            d = d - at[P]
+            np.add.at(n, P[d > 0.0], int(side))        # (faces ahead that look along the way: it comes out there)
+            np.minimum.at(room, P, np.abs(d))
+        pts = pts[(n > 0) & (room > deep)]
+    return bool(len(pts))
+
+
+def touches(model, moves: list, ease=None, span=(0.0, 1.0), steps: float = STEPS, bodies=(), limit: int = 200) -> list:
     """Every pair of pieces that meets while ``moves`` (one per piece, [] = it stands) are played over ``span`` of the
-    time line, earliest first. ``body``: pieces with the same number move as one (never tested)."""
+    time line, earliest first. ``bodies``: lists of a number per piece; two with the same number in one of them are
+    never tested (they move as one, or it is known)."""
     n = len(moves)
     lo, hi = model.lo.copy(), model.hi.copy()
     going = np.zeros(n, bool)
-    body = np.arange(n) if body is None else np.asarray(body)
+    bodies = [np.arange(n)] + [np.asarray(b) for b in bodies]
     for i, m in enumerate(moves):
         if not _ends(m):
             continue
@@ -122,7 +148,9 @@ def touches(model, moves: list, ease=None, span=(0.0, 1.0), steps: float = STEPS
         lo[i], hi[i] = model.lo[i] + at.min(axis=0), model.hi[i] + at.max(axis=0)
     out = []
     for i in np.flatnonzero(going).tolist():
-        near = np.all(lo[i] <= hi, axis=1) & np.all(hi[i] >= lo, axis=1) & (body != body[i])
+        near = np.all(lo[i] <= hi, axis=1) & np.all(hi[i] >= lo, axis=1)
+        for b in bodies:
+            near &= b != b[i]
         near[:i] &= ~going[:i]                         # (two that both go: once)
         for j in np.flatnonzero(near).tolist():
             t = meet(model, i, j, moves[i], moves[j], ease, span, steps)
