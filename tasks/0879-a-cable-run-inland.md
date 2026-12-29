@@ -190,6 +190,10 @@ about 95 m radius, with the tool in the ground all the way: 288 m, 8 pieces, 1,6
 turn on the spot gets a piece from above at its widest bend. The line with the turn stays as `cable_run_example.line(spot=True)` for the tests, and the short line of the tour and the PC check still has it.
 Whether "Lift, turn, lower" stays in the app, and how tightly a real one turns with its tool up, is the owner's to say.
 
+**Black patches on the grass (found in the clip of 29 Dec; on `main` since the live ground works on a terrain).** Whole strips of a terrain tile rendered black, other ones each time, only after pictures from
+later in the film. The live ground read each tile's normals in a way after which Blender 5.2.3 keeps pointing at memory it has given back (shown in a small file without the app). They are read another way now
+(`soil_draw.Look.tile`); `test_soil_app.py::test_reading_the_terrain_leaves_its_normals_alone` failed before.
+
 **Runs and model:** three `[full run]`s on 28 Dec. The first (52332172552) was red: a tour stop's title of 41 letters (32 fit), a red not in the colour list, "metre" in a
 tooltip, 4 Motion's contents in the guide 17 px taller than a screen, and 0920's speed check of the slot on a slow test PC (120 ms a picture against 78 ms without
 the slot, 40 ms more were allowed; now also twice the furrow's time). All five would have shown in a full local run of the changed areas. Not from this
