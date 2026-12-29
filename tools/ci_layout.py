@@ -60,8 +60,6 @@ TOUR = os.path.join(ROOT, "fresing_render", "blender", "tour.py")
 # (ci_precheck.layout_too_big); ~163 now, and the longest single piece, which sets the run's length, is the same.
 # Task 0908a (26 Dec 2026): 7 – `main` had grown to 179 jobs at 6.5, one over that rule; 163 now, the same planned length.
 # Task 0915 (26 Dec 2026): 8 – the finished vehicle tasks together bring ~55 test files (195 jobs at 7); ~162 now, the same planned length.
-# Task 0888b (29 Dec 2026): 8.5 – `main` stood at 178 jobs, exactly the most that rule allows, and 58 test files had no time or less than half of
-# their real one (one piece planned at 8.3 min took 15); 173 now, with those times written down, the same planned length.
 # Task 0870d (29 Dec 2026): 8.8 – `main` 0.2.713 and this task with every recorded time make 181 jobs at 8.4, over the rule; 170 now, planned length 9.9 min.
 TARGET_MIN = 8.8
 PCC_TARGET_MIN = 7.0               # pieces of the PC check and the tour in the real app: each is stopped after 10 minutes, and one planned at 7.6 was (task 0915)
