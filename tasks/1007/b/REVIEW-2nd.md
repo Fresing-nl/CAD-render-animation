@@ -10,9 +10,20 @@ Second AI · GPT-6 · 29 Dec 2026 · main at `1ec7ab47c` · public plain example
 
 2. **The same number buys half the room at the screw.** Follow `docs/guide/060-import.md:423–431` with Own gap 0.20 and M2. The 6 mm peg gets a 6.40 mm hole, but a 2 mm screw gets 2.20 mm through a normal hinge or turntable. That leaves 0.10 mm per side. Lose 0.15 mm of clearance and the peg still clears by 0.05 while the joint binds by 0.05. Even the test disc differs. Its side runs 1 mm in 1.7 mm, so the 0.20 mark gives roughly 0.244 mm normal clearance. See `fresing_render/core/print_plate.py:41–69` and `print_joints.py:619–630,744–755`. **Before the long print, fit the actual screw in a sample eye in the same orientation. Open only the free bore to suit it.**
 
+3. **Adding a chain costs the slide as well.** In `test_chains.step` show only BOOM PLATES, HEAD WHEEL and TIP.ASM including NOSE WHEEL. Give TIP.ASM a +X slide, limits 0 to 1.2 m. At 1 ∶ 60, 75 and 90 I get 20, 16 and 13.33 mm of travel. Now make a chain between the two wheels as in `blender/chain_make.py:1213`. At 75 the preview lists no lost joint. Make includes the entire run as one fixed mesh, then refuses Travel at **all three** scales. At 75 the plate contains one rigid part. `blender/print_model.py:113–144,242–265` checks flexible chains but passes this run through on body 0 while the end wheel is on body 1. **Leave the generated loop off before Make. For a working loop use a separate matched chain and wheel set with take-up, or demonstrate it on fixed centres.**
+
+4. **Following the suggested scale still gives two fixed wheels.** Show only SPARE.ASM from the same file. Give both discs rotations without limits about their Y axes through their centres. With The app picks at 1 ∶ 90 the sheet points to 75 for the drive and 60 for the idler. At 75 the drive has no room for cheeks. At 60 neither does. This estimate checks size alone, and Auto makes unlimited horizontal rotation a ±45° hinge (`core/print_model.py:224–227,622–632`, `print_joints.py:515,633–642`). **Choose Turntable explicitly. At 60 only the drive then turns fully, so buy the pair for a working demonstration.**
+
+## First motion checks
+
+I put the 3MF pieces back together with the inverse of each bed placement. Independent triangle distances (FCL) every 0.5° with endpoints, plus 13 side leans between −3° and +3° on each pivot. At 60, both pivots give **0.140 mm** at −9° and −3° lean. Closing by 0.15 reaches contact at eight of 481 poses per pivot. At 75 the minimum is 0.181. The two hinges at 75 read 0.20 on paper but give 0.171 and 0.163 on the files. `core/print_model.py:666–682,732–745` checks before the final reduction of triangles. Leave margin and run a fitted trial.
+
 ## Fix rows
 
 | Change | Files under fresing_render/core | Size |
 |---|---|---|
 | Keep spacing even on an empty bed and check the support margin | print_pieces.py, print_model.py | S |
+| Check made chains against both wheels before Make | ../blender/print_model.py, ../blender/chain_make.py | M |
+| Test a full wheel turn before recommending a scale | print_model.py, print_joints.py | M |
+| Repeat clearance checks on the delivered meshes with a tolerance | print_model.py, print_files.py | M |
 | Give the strip a real M2 eye and mark radial and diameter allowances separately | print_plate.py, print_joints.py, print_sheet.py | S |
