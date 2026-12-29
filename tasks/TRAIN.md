@@ -9,6 +9,17 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0987a · task/0987a-what-one-hands-out · d9fad9ca8a7bbaad019b948b624bbe91e92f1ab3 · run 52592519832 · queued 29 Dec 20:54
+task 0984b · task/0984b-milling-reading · aaae66764f803b28b1931fca10d252450b963c24 · run 52589429863 · queued 29 Dec 20:55
+task 0862c · claude/peaceful-keller-y7jjsh · 98bc3293d13526e27d80b1bc2eaadc1e0ad089b6 · run 52593185508 · queued 29 Dec 21:09
+task 0899a · claude/0899a-run · b542442ebc407741b4c52ae9642f981abc3ebb43 · run 52598005205 · no version · queued 29 Dec 21:24
+task 0858e · claude/stoic-turing-ym5rks · ba130981f2a97f9e65a76f0a5fda162d765c689b · run 52594632466 · queued 29 Dec 21:29
+task 0890d · claude/upbeat-darwin-3dnu2z · 0be0a9f31bfd0900f6777689c103aba3ea848166 · run 52600290183 · queued 29 Dec 21:34
+task 0884m · claude/quirky-volta-nyq4k4 · 7d3272dd03cd0dc22df7036f4acbac29e8e54679 · run 52595013110 · queued 29 Dec 21:34
+
+## On the train
+
+train 0.2.726 · train/0.2.726 · bba4c94e43fa7349de4fdf6e5e97ec16015573a4 · tasks 0981, 0984a, 0973 · started 29 Dec 20:50 · re-runs 1
 task 0981 · task/0981-group-counts-once · da1f1d0530af139ac1132709dbc42e80b41e8bda · run 52586180516 · queued 29 Dec 20:42
 task 0984a · task/0984a-milling-program · afc39565312a845b4b0bc79100a371ff16c6661a · run 52587462982 · queued 29 Dec 20:42
 task 0973 · claude/brave-dirac-mvl17e · 74e436d3c8680a23ff89bfa084806d73520e3371 · run 52590089108 · queued 29 Dec 20:49
