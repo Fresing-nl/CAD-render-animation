@@ -90,3 +90,22 @@ Elsewhere: 0959a 6, the third case (a picture that cannot be removed) → 0952 �
 ---
 
 ## Reports
+
+### 0969 – Ships keep their movement; ramps reach the quay (29 Dec 2026)
+
+**Both findings happened on `main` as described** (0959c 2 and 7), on the web machine (Linux, 4 cores, no graphics card).
+
+**1. What moves keeps its own thing at every level.** The four ramp parts and the three of the folding crane are drawn in plain shape at Light, as parts of their own; both ships stay under Light's 8,000 triangles. Brothers found on the way, mended too:
+- radars and some thrusters are thinned to nothing at Light on 14 of the 25 types: their object went, with its keys. It stays now, with nothing to see.
+- a thing with keys that hung on a part that goes (a crane taken off, the ship removed) jumped at the next frame. It keeps its place at every frame.
+
+**2. A ramp that is down lies on the quay.** Its angles are worked out from where its flaps touch: 2 cm over the quay, no leaf steeper than 10 degrees, beams and hinge clear of the quay's edge. On the usual ships the angles changed by at most 0.5 degrees. Where it cannot be, the ramp is folded up and the ship says for example: "From a car deck 9.6 m over the water the ramp over the quarter cannot lie on a quay 2.0 m high: it would be 12.8 degrees steep, 10 is the most. From there it reaches a quay of 3.5 to 8 m". When deck, quay and ramp are all chosen at once she is refused with that sentence. A car deck higher than her top deck allows is refused too.
+
+**Tested:** `test_ship_moves.py` (48 tests; every type that is there at Close-up, Normal and Light; 6 lengths × up to 11 deck heights × 6 quays, both ramps, measured on the drawn shape), `test_ship_levels.py` (50 random ships, keys on every joint, a keyed thing on each part, through all levels and back: all there, all within 1 mm at three frames). The tests of both findings fail on the code before. The older ship tests pass.
+
+**Outside the named files:** one number in `ship_parts/heavy_house.py` (its version), or the kept shapes without the crane's joints would be read again.
+
+**For the lead:** the side ramp reaches fewer quays than the big one: at 200 m with the usual deck 2.0 to 3.5 m, the big one 1.0 to 4.5 m. 0890c's branch was checked by reading its joints: no other ship there loses one.
+**Seen in pictures (Normal and Light side by side), there before this task and not mended here:** (a) at Light the car carrier's hull has large holes: her shape is drawn with about 8,100 triangles and thinned to 2,550. (b) `fit._box_beam` draws an upright beam as a flat sheet: the folding crane's column and most of its jib are flat at Normal and Close-up too. At Light both are boxes now; at Normal I left the look the owner has seen.
+**Not done:** a ship that goes from "up" to "down" while its ramp has keys still turns by the old keys, because "0" then means the other position.
+**Runs:** the first `[full run]` was replaced while its jobs still waited (the crane's flat column, seen in a picture); the second, 52484299142, was still going when this was written. **Model:** Opus, right for this task.
