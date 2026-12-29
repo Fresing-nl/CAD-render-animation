@@ -18,14 +18,8 @@ task 0928 · claude/intelligent-newton-fmgph6 · 1b307ef8091ef3c5be5749fb2d15dd9
 task 0966 · task/0966-stop-per-server · 46ab54c30dbde9dfb386d503d1d44bb8f2687743 · run 52571964623 · queued 29 Dec 19:32
 task 0978d · task/0978d-notice-files · 0235bd575d17fd9d8e70ba6f9c36a1a5c0fe47c1 · run 52574705856 · no version · queued 29 Dec 19:33
 
-## On the train
-
-train 0.2.723 · train/0.2.723 · 111ef1bdf77f055948b58f538d914cec0f5fea7b · tasks 0949a · started 29 Dec 19:06
-task 0949a · claude/loving-faraday-rfgw6j · 93934353c72bcc6430abda76ea6b3f20eb195271 · run 52576277087 · queued 29 Dec 19:03
-
 ## Left the train
 
-- 28 Dec 18:53 train 0.2.703 landed on main: tasks 0889c, 0831b (673547d)
 - 28 Dec 19:42 task 0836g sent back: a conflict with main in fresing_render/blender/vehicles.py, tests/test_tour.py – merge main into your branch, push, queue again
 - 28 Dec 20:12 train 0.2.704 landed on main: tasks 0858f (2a8b7cb)
 - 28 Dec 21:07 train 0.2.705 landed on main: tasks 0836g (67f3691)
@@ -55,3 +49,4 @@ task 0949a · claude/loving-faraday-rfgw6j · 93934353c72bcc6430abda76ea6b3f20eb
 - 29 Dec 17:35 train 0.2.720 landed on main: tasks 0967 (37cacb2)
 - 29 Dec 17:59 train 0.2.721 landed on main: tasks 0961, 0948, 0947 (fe19af2)
 - 29 Dec 18:54 train 0.2.722 landed on main: tasks 0952 (27ae44f)
+- 29 Dec 19:34 train 0.2.723 landed on main: tasks 0949a (329765a)
