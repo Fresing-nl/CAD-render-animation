@@ -84,6 +84,8 @@ def check(v, lay):
     if v.kind != "none" and v.legs == "down":
         for d in (v.length / 2 - 2.9265 + .42, v.length / 2 + 2.9265 - .42):
             x = lay.body_front - d
+            if any(abs(q[0] - x) < lay.tyre[0] + .12 for q in lay.xs):
+                yield "A swap body's leg would stand in a wheel of this truck", ("body_legs", "axles")
             for i, side, x0, x1 in lay.places():
                 if x1 - .12 < x < x0 + .12 and i == "traction":
                     yield "Where the swap body's legs stand the batteries hang on the frame", ("body_legs", side)
