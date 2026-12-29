@@ -111,3 +111,13 @@ Reproduced all six on 200ee0c55. Both approaches reached Z11 at rapid, including
 Roughing covers the whole block. Manual 5 rpm and 2 mm/min now give S5 and F2, with F1 on entry. Parentheses in names read cleanly. The X99 destination survived Make, and A exported X1 after B wrote X2. New unsaved paths are private to each Make. A changed destination needs fresh confirmation, including the first Make. Build and export check the stored program signature.
 
 Linux, Blender 5.2.3. 56 toolpath and CNC checks passed, including 100 seeded random box pairs with varied sizes and directions, all four roughers and three finishing kinds. Read-back sweeps against solid boxes, disjoint bounds then Manifold intersections, found no rapid cut or part intrusion above 1e-8 mm³. Curved CAD test within its existing 0.01 mm limit. Guide built and precheck passed. No physical cuts or Windows test locally. Codex GPT-6, requested GPT-6.3 Astra · High. Exact picker settings unavailable. High suits the risk. No subagents.
+
+## Report 0984b – reading, travel, tool change and chips
+
+All nine findings and both smaller points reproduced on 4251defe6. Checked code meanings against the LinuxCNC 2.9.4 manual, including §§2.5.2.5, 4.4.2.12, 11.2.2, 11.5.4–5, 11.5.28, 11.6.6 and 11.7.9. The tests name the references.
+
+- Full circles in three planes and both units, the helix limited by its third axis (100 s minimum) and pure rotation (90 s in inches too) now agree. Repeated comments keep table sizes. A changed subroutine gave the 51 mm warning on the next Build. Programs with external calls are read again, including failed calls.
+- Arc extrema gave 1.020 mm and 5 mm beyond travel. Build uses the changer legs and the same length adjustment as the joint keys. The evaluated changer reached X150, with a 50 mm warning. The longer tool reached Z70, 20 mm past travel. Skipped moves, changing-radius spirals and TCP motion between keys are flagged as incomplete. A 0.02 mm overrun stays visible. Zero lift still drops and picks up the tools.
+- Ramp chips went from 1,437.06 to 1,788.18 mm³ against 1,785.40 by geometry at 0.25 mm cells. A ball ramp also matched independent imprints. The cut-face test bounds the combined area of top slivers to one square micron and still checks their height.
+
+Linux, Blender 5.2.3. 305 area tests passed, including queued renders. All 18 public program examples checked played the same over 5,729 frame intervals at 24 fps, comparing XYZ and ABC at each frame. The owner's private demo program was unavailable. No Windows, physical controller or machine test. Local precheck passed. Codex GPT-6, requested GPT-6.3 Astra · High. Exact picker settings unavailable. High suits the risk. No subagents.
