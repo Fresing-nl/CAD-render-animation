@@ -6,4 +6,6 @@
 - 0908b bf32c92f5 + 0908e 0811e7b9e · spec.random_spec(1, {"design":"machine_walker"}), sum len(p.T) in design.make. b gives 384,519 Close-up and 67,949 Normal, e gives 62,316 Normal and 7,084 Traffic. Limits 350,000 / 60,000 / 6,000. test_walker_look.py:83 checks the default only.
 - 0908e · Default machine_walker, to_lift_fl −28, to_side_fl 50. No layout warning, machine_hits.hits measures 18 mm overlap between upper frame and left front leg (walker_legs.py:116). Same pose clear on 0908b.
 - Pairwise git merge-tree conflicts under vehicles/ include 0889b+e (__init__, assembly, far), 0891e+f (looks, machine_frame, bodies, machine_space), f+g (machine_frame, earth_cabs), 0908b+e (walkers, digger_arms_more, couplers).
-- 3,210 accepted single choices and endpoints round-tripped, 388 refused. Remaining checks in progress.
+- All nine tips including 0889e and 0891c/e/f/g · 120 random builds at three levels plus Far shells, 103 poses, 3,210 single edits round-tripped, 388 refused. Eight sample Blender files reopened and copies changed. Harbour reach 30.05 / 48.07 / 54.08 m. 30 forklift and telehandler tests and 28 attachment tests passed.
+- Unchecked every hinge, logo, page dimension, road rule, timing limit and Save as mine. One diagnostic run crashed during stack tracing, same heavy truck seed 15 passed on rerun. Requested Astra Medium, actual effort unavailable.
+- Fix Far wheels (bake, S), bent bounds and cushion loads (_carrier, M), mast clearance (forklift_diesel, M), keep b’s leg clearance and cap walker variants (walkers, machine_frame, M).
