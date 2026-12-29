@@ -384,3 +384,16 @@ def test_from_far_away_she_stays_within_400_triangles_and_keeps_her_size(design)
             assert kit.triangles(parts) <= F.WHOLE[3], (length, afloat, kit.triangles(parts))
             V = np.concatenate([p.V for p in parts if p.name.startswith("HULL")])
             assert np.ptp(V[:, 0]) == pytest.approx(L.length, rel=.03) and np.ptp(V[:, 1]) == pytest.approx(L.form.beam, rel=.05), (length, np.ptp(V, axis=0))
+
+
+@pytest.mark.parametrize("design", HAS)
+def test_no_ladder_stands_before_her_name(design):
+    from fresing_render.core.boats.ship_parts import semi_hull
+    lo, hi, usual = F._TYPES[design].length
+    for length in (lo, usual, hi):
+        L = _lay(design, length=float(length))
+        w = L.form.beam / 2
+        ladders = np.concatenate([p[(np.abs(np.abs(p[:, 1]) - w) < .6) & (p[:, 2] > L.form.low - L.draught)] for i, _o, p in _units(L) if i in ("ladder", "ladder_cage")])[:, 0]
+        assert len(ladders)
+        for x, room in semi_hull._named(L.form):
+            assert room > 5 and not (np.abs(ladders - x) < room / 2 + .4).any(), (length, x, room)

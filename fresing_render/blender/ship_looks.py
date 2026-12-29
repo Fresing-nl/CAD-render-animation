@@ -185,6 +185,10 @@ def fill(b, key: str, out) -> None:
             crust = b.step(b.m("ADD", b.m("MULTIPLY", big, .50), b.m("ADD", b.m("MULTIPLY", mid, .30), b.m("MULTIPLY", streak, .26))), .47, .62)
             pale = _mix(b, fine, (.115, .085, .055), (.33, .275, .20))
             col = _mix(b, b.m("MULTIPLY", crust, b.m("MULTIPLY", wear, 2.6, clamp=True)), col, _mix(b, .30, pale, col))
+            t = b.new("ShaderNodeVectorTransform", vector_type="NORMAL", convert_from="WORLD", convert_to="OBJECT")
+            b.put(t.inputs[0], b.new("ShaderNodeNewGeometry").outputs["True Normal"])
+            mud = b.m("MULTIPLY", b.step(b.split(t.outputs[0])[2], .55, .90), .88)          # on what lies flat under water it stays: weed and mud, dark and wet
+            col = _mix(b, mud, col, _mix(b, mid, (.030, .034, .020), (.105, .092, .058)))
             rough = b.m("ADD", rough, .15)
     link(_surface(b, col, b.m("ADD", rough, b.m("MULTIPLY", rust, .35)), 0.0, .10 if key == "shell" else .22, normal), out)
 

@@ -235,7 +235,7 @@ def _named(f) -> list:
     """[(x, metres free), …]: where her name stands on her sides, near both ends."""
     B = bays(f)
     ends = [(p[0] + p[1] / 2, q[0] - q[1] / 2) for p, q in ((B[-2], B[-1]), (B[0], B[1]))]
-    return [((a + b) / 2, b - a - 1.2) for a, b in ends]
+    return [((a + 1.7 + b - .6) / 2, b - a - 2.3) for a, b in ends]     # (clear of the ladder that stands a metre beside each open place)
 
 
 def _box_side(f, v, parts, many):
