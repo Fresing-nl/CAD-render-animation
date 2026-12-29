@@ -44,7 +44,14 @@ in the real app on the web machine. The box itself: looked at in the real app.
 **Measured** (4-core web machine, 500 trailers in a queue, shapes made before, two rounds of two shuffles each): before 8.3, 9.7, 8.2, 13.2 s; after 8.0, 9.9,
 8.9, 9.7 s. Finding out which of the 500 are his: 0.03 – 0.05 s.
 
-**Runs:** one `[full run]` (52398833398 on `59823763`), still going when this was written. No lane runs.
+**Runs:** three `[full run]`s, no lane runs. **Green: 52417232976 on `0181c50e0`** (its second attempt).
+1. 52398833398: two pieces over their time limit – the new test file was long and had no recorded time (now three files, times recorded), and `tour.make_3` took 456 s
+   against 209.5 s recorded (now 456.3, a piece of its own).
+2. 52411799908, stopped by the next push: `test_bus_note` (a wrong note on `main`, mended there); also red once: `test_local_run` (the sampler), `test_nasty_rails` (5.3 of
+   5.0 s) and real-app `lessoni` (39/40, "nothing of the lesson or the highlight is left"; cause not found). All three passed on the web machine and in run 3.
+3. 52417232976: 18 pieces stopped before a test (15 Windows pieces waited in vain for the installer, 3 hung or ran out of time); "Re-run failed jobs" turned them green.
+
+**Job limit:** a full run now plans 178 jobs, the most `layout_too_big` allows. 29 other test files have no recorded time; recording them all gives 179.
 
 **For the lead**
 - `vehicles.become` / `change` were left as they are (brief: only `remove`); their callers protect the load. A new caller has to do the same (`tasks/layout/0931.md`).
