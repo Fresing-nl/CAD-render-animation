@@ -173,7 +173,7 @@ def _rooms(v):
     for s in (0.0, *q["holds"]):
         w, g = (1.75 * k, 1) if s else (3.4 * k, BIG)
         out.append((xt - s - w, xt - s + w, -W / 2, W / 2 + lean, 6.0 * k, 12.6 * g * k))
-    out.append((xt - 2.2 * k, xt + 2.2 * k, W / 2 - .4, W / 2 + .5 * k, q["low"] - 2.8 * k, 1.0 * k))
+    out.append((xt - 2.2 * k, xt + 2.2 * k, W / 2 - 1.65, W / 2 + .5 * k, q["low"] - 2.8 * k, 1.0 * k))
     if v.state != "deck":
         a = math.radians(q["a"])
         x, y, z = q["at"]

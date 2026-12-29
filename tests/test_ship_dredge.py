@@ -8,7 +8,7 @@ from fresing_render.core import boats as B
 from fresing_render.core.boats import dredge_gear as G, ship_frame as F, ship_space
 from fresing_render.core.vehicles import kit
 
-LONG = {"hopper_dredger": (*range(70, 225, 5), 92.1, 225)}
+LONG = {"hopper_dredger": (*range(70, 225, 3), 92.1, 225)}
 HAVE = {"hopper_dredger": {"dredger", "dredge_house", "dredge_bow", "suction_pipe", "sand_hopper", "radar_mast", "screws"}}
 WORK = {"hopper_dredger": ({"load": "none", "stands": [["suction_pipe", {"side": "starboard", "state": "dig"}], ["suction_pipe", {"side": "port", "state": "out"}]]}, {"load": "sand", "load_kind": "mix", "load_full": 40}, {"load": "none"})}
 FREE = ("RAIL", "ROPE", "AERIAL")                                        # what hangs free over the deck
@@ -36,6 +36,7 @@ def test_she_is_whole_at_every_length(design):
             ids = {p.module.id for p in L.pieces()}
             assert not L.clashes, (n, own, [c.text for c in L.clashes])
             assert HAVE[design] <= ids, (n, own, HAVE[design] - ids)
+            assert n < 82 or "hopper_crane" in ids, (n, own, "no crane")          # (what finds no place is left out without a word)
 
 
 @pytest.mark.parametrize("design,length", [("hopper_dredger", 72), ("hopper_dredger", 128), ("hopper_dredger", 201)])

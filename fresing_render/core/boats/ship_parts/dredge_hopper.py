@@ -33,6 +33,13 @@ def hold(v) -> dict:
     return {"k": k, "x0": x0, "x1": x1, "a": v.across / 2, "H": H, "h": v.high, "girders": g, "step": L / n, "post": g[n // 2 if n < 7 else 1], "over": [x0 + L / n * .98, x1 - L / n * .98] if n > 3 else [x0 + L / n * .98]}
 
 
+def walk_at(v, q, p, n) -> float:
+    """Where the walk between two girders lies: along the middle, past the crane's post on its port side (a crane as large as such a ship usually has: ``CRANE``)."""
+    if v.crane != "yes" or q["post"] not in (p, n):
+        return 0.0
+    return 1.69 + .028 * (float(np.clip(.135 * v.length, 9, 28)) - 9)
+
+
 def inner(a, H) -> list:
     """The hopper's cross section: from its edge down its port wall, over the ridge along its middle, up the other wall [(y, z)]; ``a`` = half its breadth."""
     c, r = .50 * a, .16 * a
@@ -95,7 +102,7 @@ def _make(v):
         if light:
             continue
         parts += [K.plate("GIRDER KNEE", "laydeck", [(x - w - 1.1 * k, s * a), (x + w + 1.1 * k, s * a), (x + w * .9, s * (a - 1.3 * k)), (x - w * .9, s * (a - 1.3 * k))], top - .14, top - .04) for s in (-1, 1)]
-        for s in (-1, 1):
+        for s in () if big else (-1, 1):                               # (under the crane they are worked from inside the girder)
             parts += [] if PL.plain() else [D.cyl("VALVE ROD", "steel", (x, s * c, -H + .7 * k), (x, s * c, top + .1), .11 * k, 8)]
             parts += [D.cyl("VALVE RAM", "crane", (x, s * c, top), (x, s * c, top + 1.55 * k), .24 * k, 16), D.cyl("VALVE RAM", "crane", (x, s * c, top), (x, s * c, top + .14), .42 * k, 16), *(() if PL.plain() else (D.tube("VALVE HOSE", "rubber", [(x + .22 * k, s * c, top + 1.3 * k), (x + .6 * k, s * c, top + 1.0 * k), (x + .55 * k, s * (c + .5 * k), top + .05)], .035, 5, spline=2),))]
         many.append(("hopper_valve", {"size": round(1.05 * k, 1)}, [(x, s * c, -H, 0.0) for s in (-1, 1)]))
@@ -103,7 +110,7 @@ def _make(v):
         gap = a - (2.35 * k)
         for g in (-1, 1):
             near = [i + j for j in (-1, 0) if (g < 0) == (j < 0) and 0 <= i + j < len(q["girders"]) - 1]        # open where the walk along the middle comes on to it
-            ym = [1.9 * k if v.crane == "yes" and q["post"] in q["girders"][j:j + 2] else 0.0 for j in near]
+            ym = [walk_at(v, q, *q["girders"][j:j + 2]) for j in near]
             for p0, p1 in ((-gap, ym[0] - .55), (ym[0] + .55, gap)) if ym else ((-gap, gap),):
                 many += K.guard([(x + g * (w - .06), p0, top), (x + g * (w - .06), p1, top)]) if p1 - p0 > 2.0 else []
     if not light:
@@ -130,10 +137,7 @@ def _make(v):
         # a walk along the middle from girder to girder
         gs = q["girders"]
         for p, n in zip(gs, gs[1:]):
-            if v.crane == "yes" and q["post"] in (p, n):
-                y = 1.9 * k
-            else:
-                y = 0.0
+            y = walk_at(v, q, p, n)
             parts += [PL.slab("HOPPER WALK", "gear", p + gw * .9, n - gw * .9, y - .42, y + .42, top - .16, top - .10, 0), *[PL.slab("HOPPER WALK EDGE", "laydeck", p + gw * .9, n - gw * .9, y + s * .44 - .03, y + s * .44 + .03, top - .30, top - .02, 0) for s in (-1, 1)]]
             for s in (-1, 1):
                 many += K.guard([(p + gw, y + s * .42, top - .1), (n - gw, y + s * .42, top - .1)])
@@ -224,9 +228,11 @@ def _rooms(v):
     k, a, h, x0, x1 = q["k"], q["a"], q["h"], q["x0"], q["x1"]
     w = a + .86 * k + (1.3 if v.wide / 2 - a - .73 * k > 1.0 else 0)
     up = h + 1.25
-    out = [(x0 - 1.0 * k, x1 + 1.0 * k, *sorted((s * (a - .02), s * w)), 0, up) for s in (-1, 1)] + [(x0 - 1.0 * k, x0, -a, a, 0, up), (x1, x1 + 1.6 * k, -a, a, 0, h + 3.0 * k)]
-    out += [(x0, x1 + .4 * k, *sorted((s * (a - 2.35 * k), s * a)), h - 1.0 * k, h + 3.4 * k) for s in (-1, 1)]
+    out = [(x0 - 1.0 * k, x1 + 1.0 * k, *sorted((s * (a - .02), s * w)), 0, up) for s in (-1, 1)] + [(x0 - 1.0 * k, x0, -a, a, 0, up), (x1, x1 + 1.9 * k, -a, a, 0, h + 3.0 * k)]
+    out += [(x0, x1 + .4 * k, *sorted((s * (a - 2.62 * k), s * a)), h - 1.0 * k, h + 3.4 * k) for s in (-1, 1)]
     out += [(x - 1.9 * k, x + 1.9 * k, -2.4 * k, 2.4 * k, h - .3 * k, h + 3.4 * k) for x in q["over"]]
+    out += [(x - .5 * k, x + .7 * k, *sorted((t * (.5 * a - .45 * k), t * (.5 * a + .6 * k))), h, h + .12 + 1.6 * k) for x in q["girders"] if v.crane != "yes" or abs(x - q["post"]) > .01 for t in (-1, 1)]        # the rams of the valves
+    out += [(p + .85 * k, n - .85 * k, walk_at(v, q, p, n) - .5, walk_at(v, q, p, n) + .5, h - .3, h + .15) for p, n in zip(q["girders"], q["girders"][1:])]        # the walk
     xs = -v.bed / 2 + 1.4, x0 - 2.0 * k
     if xs[1] - xs[0] >= 5.0:
         e = min(v.wide / 2, 11.0) - .2
@@ -301,7 +307,7 @@ def tonnes_of_sand(v) -> float:
     return UNDER * float(np.trapezoid(w, zs)) * v.bed * (1.72 if v.kind == "sand" else 1.30)
 
 
-SAND = Load("sand", "Sand in the hopper", _sand, ships=(60, 240), once=True, asks=("bed", "wide", "tall", "draught", "length"), size=lambda v: (v.bed, v.wide, .3), rooms=lambda v: ((-v.bed / 2, v.bed / 2, -v.wide / 2, v.wide / 2, -.45 * depth_of(v), -.05),),
+SAND = Load("sand", "Sand in the hopper", _sand, ships=(60, 240), once=True, asks=("bed", "wide", "tall", "draught", "length"), size=lambda v: (v.bed, v.wide, .3), rooms=lambda v: ((-v.bed / 2, v.bed / 2, -v.wide / 2, v.wide / 2, -.45 * depth_of(v), FLOOR_DOWN - .30),),
             needs=(("hopper", "Sand needs a hopper: choose “Sand hopper” for the main deck"),), mass=tonnes_of_sand, high=lambda v: FLOOR_DOWN - .55 * depth_of(v), far="sand",
             fields=(Field("kind", "What is in it", (Option("sand", "Sand, the water run off"), Option("mix", "Still being filled: sand and water")), True, "Load"), Number("full", "How full", 15, 100, 1, "%", True, "Load")), auto={"full": lambda f: 100})
 
