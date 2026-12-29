@@ -171,6 +171,20 @@ Green with the box on the web machine: `test_cable_run_app.py` 13, `test_cable_r
 | sentences that several cables have in common are said once | `test_cable_run_app.py`, a test of the words alone |
 | no part goes through another | `test_tour_clash.py` "cable_run", stretches chosen again: start, tool up, the turn, the ends, the pit; the maker checks its own parts |
 
+**The third lot (29 Dec, `tasks/answers/2026-12-29.md`, "Third part")**, all three points, in the app itself:
+
+| Point | What the app does now | Measured |
+| --- | --- | --- |
+| 1 after the turn the cables go down through whole grass | the guide goes about 4 m behind what digs, so it came to ground nobody had dug; it cuts its own way there now (`run_ground.Lead`), without a gap up to the tool | short film: 99 % of the depth is open at the guide's foot |
+| 2 the slot's end wall runs through the guide | the slot stays open from the pit past the guide up to the tool | nothing stands higher than 2 cm over its bottom there |
+| 3 one picture the slot, the next a wide pit, the guide gone | one pit in both pieces: it opens behind the standing machine, its end towards the machine upright with the slot in it. The guide's foot stands there and comes up off the cables' ends, in light; then the view from above | the guide's foot is 0.1 m from the pit's end as it opens |
+
+New tests: the upright end holds and is drawn flat, the guide's own cut, the slot open round the guide (`test_cable_run_film.py`), the three numbers above in the tour stop.
+**Found on the way, a fault on `main` (0842c, released):** all land far behind a coast was drawn as beach ground, darker, and with lighter squares where the live ground lies. Cycles reads the
+alpha of an attribute that is not there as 1. Mended in `shore_sand.py`, with a test that failed before; a small picture of the grass: 0.55 before, 0.64 now, as without a coast.
+**Merged:** `main` (0.2.713) and 0920's newest push. In `core/soil_air.py` and `blender/soil_air.py` this branch has `main`'s way (0934), so 0920's own test
+`test_a_cloud_over_a_deep_slot_does_not_jump` is red here until 0920's settled files come with `main`. The function list's places are 2329.984 – .986.
+
 **Runs and model:** three `[full run]`s on 28 Dec. The first (52332172552) was red: a tour stop's title of 41 letters (32 fit), a red not in the colour list, "metre" in a
 tooltip, 4 Motion's contents in the guide 17 px taller than a screen, and 0920's speed check of the slot on a slow test PC (120 ms a picture against 78 ms without
 the slot, 40 ms more were allowed; now also twice the furrow's time). All five would have shown in a full local run of the changed areas. Not from this
