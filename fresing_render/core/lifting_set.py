@@ -369,7 +369,7 @@ def problems(graph, points: int | None = None, solving: bool = True, groups=None
                        for x in ins) + "): a set that splits and joins again is not solved yet.")
         elif len(ins) > 1:
             out += _hung_by_several(g, n, ins)
-        cap = _max_outs(g, n, groups)
+        cap = _max_outs(g, n, groups, lookup)
         if k == ROUND_PART:
             out += _round_part_problems(g, n, ins, outs, solving)
         elif cap is not None and len(outs) > cap:
@@ -683,11 +683,11 @@ def _round_part_problems(g: Graph, n: dict, ins: list, outs: list, solving: bool
     return out
 
 
-def _max_outs(g: Graph, n: dict, groups=None) -> int | None:
+def _max_outs(g: Graph, n: dict, groups=None, lookup=None) -> int | None:
     k = n.get("kind")
     cap = MAX_OUTS.get(k)
     if k == "spreader":
-        b = spreader_bottom(n)
+        b = spreader_bottom(n, lookup)
         return len(b) if b else None
     if k == "group":
         d = _group_data(n, groups)

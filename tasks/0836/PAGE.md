@@ -10,6 +10,7 @@ come), every field by its sort –
 | --- | --- |
 | `one` | up to 4 short options: buttons side by side; more: a menu. An option that does not fit is greyed, `spec.why_not` is its tooltip |
 | `number` | a slider with its unit + **Auto** (None = automatic, `spec.value` says what it is then) |
+| `text` | a box to type in + **Auto** (`spec.Text`: at most `most` letters, of `letters`; 0888b: a bus's sign and number). What cannot be written is refused with a sentence |
 | `several` | **Add…** + one row per thing with its own fields and an X |
 | `text` (0905b) | a box to type in; empty = automatic (a number) or nothing. Also inside a thing of `several` (a container's number). What is typed goes through `Page.choose`: too long is refused with a sentence |
 

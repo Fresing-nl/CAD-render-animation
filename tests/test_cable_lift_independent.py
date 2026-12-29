@@ -366,6 +366,33 @@ def test_the_last_picture_is_no_jump_when_the_path_is_shorter():
     assert far < 0.002, f"{1000 * far:.1f} mm more than 1.5 x the hook at picture {k}"
 
 
+@pytest.mark.parametrize("more", [18, 23, 27])
+def test_the_last_picture_is_no_jump_whatever_the_last_digit(more, monkeypatch):
+    """28 Dec 2026: the film above, the cable some millionths of a millimetre longer. One in seven stopped up to 18 mm short of
+    its place and was put there in one picture (so the test below went red on another processor).
+    29 Dec 2026: where it dips into the quadrant for a picture before that (some of these films do, by up to 17 mm, with 0870c's
+    code too, and another processor has other ones), the way into its place may press it no more than some millimetres deeper.
+    The limits are from 390 such films: 6 mm deeper and 1.4 mm too far at most."""
+    before, spread = [], cl.Film._spread
+
+    def spy(self, gap, worst):
+        before[:] = [x.copy() for x in self._done]
+        return spread(self, gap, worst)
+    monkeypatch.setattr(cl.Film, "_spread", spy)
+    s = Scene(r=0.06, length=22.0 + 1e-9 * more, bend=1.0)
+    f = s.film(pictures=60, min_radius=0.5)
+    early = f.points(54).copy()                                   # asked for before the end: the same picture later on
+    far, k = too_far(f)
+    assert far < 0.003, f"{1000 * far:.1f} mm more than 1.5 x the hook at picture {k}"
+    assert np.array_equal(early, f.points(54)) and stretched(f) < 0.001
+    assert not any("In the last picture" in w for w in f.words())
+    wheel = Groove(paths.Wheel(np.array([0.0, 0.0, 1.0]), Y, 2.0, 1), 0.06)
+    now = deep(f, wheel)[0]
+    assert now < 0.03, f"{1000 * now:.1f} mm in the quadrant"     # (a quarter of the cable: never a real way through it)
+    f._done[:len(before)] = before
+    assert now < max(deep(f, wheel)[0], 0.0) + 0.012
+
+
 def test_the_last_picture_is_no_jump_when_the_path_fits():
     """A 120 mm cable onto a path of its own length, 60 pictures."""
     s = Scene(r=0.06, length=22.0, bend=1.0)

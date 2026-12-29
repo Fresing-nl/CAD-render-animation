@@ -6,8 +6,8 @@ A **kind** (``Kind``: van, truck, …) lists its **fields** (cab, body, doors �
 ``write`` / ``read`` turn it into the text a project stores. Whoever shows choices asks ``options(sp, field)``: only what
 fits is in it. Everything the app does not know (a newer app's words) is kept as it is.
 
-**Three sorts of field** (task 0883a): ``Field`` = one of a list, ``Number`` = metres, litres, tonnes from … to (None = automatic: it follows
-the other choices), ``Several`` = any of a list, also more than once, each with choices of its own (None = the usual ones). Which fields a vehicle
+**Four sorts of field** (tasks 0883a, 0888b): ``Field`` = one of a list, ``Number`` = metres, litres, tonnes from … to (None = automatic: it follows
+the other choices), ``Several`` = any of a list, also more than once, each with choices of its own (None = the usual ones), ``Text`` = words he types (None = automatic). Which fields a vehicle
 has may depend on its choices: ask ``fields(sp)``, never ``kind.fields``. A design with a ``frame`` is put together from modules
 (``truck_frame.py``): that object then answers what fits.
 
@@ -93,30 +93,46 @@ class Number:
 
 @dataclass(frozen=True)
 class Text:
-    """Something the user types: a number, a name. None = automatic (a number: ``words.automatic``) or nothing. It never changes the shape: ``words.py``."""
+    """Something the user types: a number, a name, where a bus goes. None = automatic (``words.automatic`` on a train, ``value(sp, id)`` on a bus).
+    Two rules for what may be typed, each kind of vehicle names its own: ``signs`` = those the material can write, small letters and spaces are taken
+    too (trains, ``words.py``); ``letters`` = exactly these (a bus: each has a shape of its own). Neither = any."""
     id: str
     label: str
     most: int = 20
     group: str = ""
-    signs: str = ""                     # the signs it may have, small letters too; "" = any
-    shape: bool = False
+    signs: str = ""
+    shape: bool = False                 # True: another text is another shape (the lamps of a bus's sign)
     options: tuple = ()
+    letters: str = ""
+    blank: bool = False                 # "" is a choice of its own: nothing stands there; else an empty field = automatic
     sort = "text"
 
     def ids(self) -> tuple:
         return ()
 
     def takes(self, v) -> bool:
-        return v is None or isinstance(v, str) and len(v) <= self.most and v.isprintable() and (not self.signs or not set(v.upper()) - set(self.signs) - {" "})
+        return v is None or isinstance(v, str) and len(v.upper() if self.signs else v) <= self.most and v.isprintable() and not self._strange(v)
+
+    def _strange(self, v: str) -> str:
+        """The first one of it that cannot be written there."""
+        return next((c for c in v if self.letters and c not in self.letters or self.signs and c != " " and set(c.upper()) - set(self.signs)), "")
 
     def range(self) -> str:
         """What it may be, in words."""
         return f"at most {self.most} " + ("letters and digits, and - . / & + ' ( ) :" if self.signs else "letters")
 
-    @staticmethod
-    def tidy(v):
-        """As it is kept: no spaces round it; nothing typed = automatic."""
-        return " ".join(str(v).split()) or None if v is not None else None
+    def why(self, v) -> str:
+        """Why these words cannot stand there; "" = they can."""
+        if self.takes(v):
+            return ""
+        if self.signs and isinstance(v, str) and len(v) <= self.most < len(v.upper()):
+            return f"at most {self.most} signs in capitals"
+        c = self._strange(v) if isinstance(v, str) and len(v) <= self.most and v.isprintable() else ""
+        return f"the sign \"{c}\" cannot be written there; {self.range()}" if c else self.range() + ("" if not isinstance(v, str) or v.isprintable() else ", in one line")
+
+    def tidy(self, v):
+        """As it is kept: no spaces round it; nothing typed = automatic, or nothing where that is a choice (``blank``)."""
+        return None if v is None else " ".join(str(v).split()) or ("" if self.blank else None)
 
 
 @dataclass(frozen=True)
@@ -400,7 +416,7 @@ def options(sp: dict, name: str) -> list:
     if name == "design":
         return [Option(d.id, d.title, d.weight) for d in designs_of(sp.get("kind", "-")) if not why_not(sp, "design", d.id)]
     f = field_of(sp, name)
-    return [o for o in f.options if not why_not(sp, name, o.id)] if f and f.sort != "number" else []
+    return [o for o in f.options if not why_not(sp, name, o.id)] if f and f.sort not in ("number", "text") else []
 
 
 def legal(sp: dict) -> list:

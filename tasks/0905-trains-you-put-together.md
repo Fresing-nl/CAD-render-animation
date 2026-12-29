@@ -116,7 +116,7 @@ Modern electric or diesel **goods locomotive**, then a **container wagon** with 
   now. Third full run 52414855906, green on its third attempt: three jobs had only passed their time limit, no check failed (`tour.make_3` takes about 460 s, recorded 209.5; 0931 records it).
 - **Sent back a second time (29 Dec):** 0883m, 0894b and 0931 had landed in `vehicles.py`, `page.py`, `paint.py`. Settled: a train takes its emblem, word or logo first, every other vehicle the own logo in any paint; the two new
   schemes have their colours' names on the truck page; the patterns' reach on a wide locomotive goes on in the new `colours_at`. Git could not see one thing: both sides had raised the material's version to the same number for different
-  nodes; it is 7 now, so a project of either side gets the joined material.
+  nodes; it is 7 now, so a project of either side gets the joined material. Fourth full run 52476851023, green (27 min; one job hung in GitHub's own checkout and was run again).
   **Model · effort:** Opus · High: right; the session became very long.
 
 # 0905c – Locomotives and wagons · 0905d – Passenger trains, metro, trams

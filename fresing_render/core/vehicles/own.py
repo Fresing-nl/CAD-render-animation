@@ -1,16 +1,19 @@
 """The user's own vehicles (task 0883m; no Blender): a vehicle put together on the page, kept under a name as a small file.
 
 File: ``.frvehicle``, JSON, ``FORMAT``: the vehicle's choices as a project stores them (``spec.write``), its name and the app that wrote it – no mesh and no
-picture: both are made from the choices. A file holds any type of vehicle, a trailer behind it too. ``read`` refuses with an ``OwnError``, a sentence for the
+picture: both are made from the choices. Only the user's own logo cannot be: its picture lies in the file under ``"logos"`` (task 0968), {name of the brand kit:
+{"type": "png", "data": base64}}, ``{"words": true}`` = the name in letters, ``{"lost": true}`` = its picture could not come along; an app before 0968 leaves it unread. A file holds any type of vehicle, a trailer behind it too. ``read`` refuses with an ``OwnError``, a sentence for the
 user. (A set-up of wheels, ``core/vehicle_presets.py``, has the same ending and says ``"vehicle set-up"``: each reader names the other's.)
 
 ``READY``: vehicles that come with the app, for who does not want to start from nothing.
 """
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
+from dataclasses import dataclass, field
 
 from .. import part_file as PF
 from . import paint, spec
@@ -19,7 +22,10 @@ EXT = ".frvehicle"
 FORMAT = 1
 TAG = "vehicle"
 KIND = "own_vehicles"                                  # its folders: ``core/locations.KINDS``
-BIGGEST = 200_000                                      # bytes: a real one has 1 – 4 kB
+BIGGEST = 200_000                                      # bytes: a real one has 1 – 4 kB, and its logo (also what older apps still open)
+LOGO_MOST = 140_000                                    # bytes of all its logos' pictures together: a third more as text
+LOGO_WIDE = 8192                                       # pixels a logo may have along and up
+LOST, WORDS = "lost", "words"                          # in place of a logo's picture
 
 
 class OwnError(ValueError):
@@ -64,9 +70,102 @@ def name_of(path: str) -> str:
 
 # ---- the file -----------------------------------------------------------------------------------------------------------
 
-def text(sp: dict, name: str, app: str = "") -> str:
+def picture_type(data: bytes) -> str:
+    """"png" or "jpg" by what is in it; "" = no picture this app takes as a logo, or one far too large."""
+    size, ext = (0, 0), ""
+    if data[:8] == b"\x89PNG\r\n\x1a\n" and data[12:16] == b"IHDR":
+        size, ext = (int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")), "png"
+    elif data[:3] == b"\xff\xd8\xff":
+        i = 2
+        while i + 9 < len(data) and data[i] == 0xFF:
+            if data[i + 1] in range(0xC0, 0xD0) and data[i + 1] not in (0xC4, 0xC8, 0xCC):
+                size, ext = (int.from_bytes(data[i + 7:i + 9], "big"), int.from_bytes(data[i + 5:i + 7], "big")), "jpg"
+                break
+            i += 2 + int.from_bytes(data[i + 2:i + 4], "big")
+    return ext if 0 < min(size) and max(size) <= LOGO_WIDE else ""
+
+
+# The app supplies the same ordered names it uses to draw Own logo. No Blender dependency in the file reader.
+kit_names = None
+
+
+def _own_mark(sp):
+    return sp.get("mark") == "logo" or sp.get("mark") == "fr" and sp["paint"].get("scheme") == "company" and sp["paint"].get("kit")
+
+
+def kits_of(sp: dict) -> list:
+    """The names of the logos on it, on what hangs behind it too."""
+    out = []
+    while isinstance(sp, dict):
+        k = (sp.get("paint") or {}).get("kit")
+        out += [str(k)] if k and str(k) not in out else []
+        sp = sp.get("trailer")
+    return out
+
+
+def with_kits(sp: dict, names: dict) -> dict:
+    """The vehicle with its logos called otherwise: {name: new name}."""
+    out = dict(sp)
+    k = (sp.get("paint") or {}).get("kit")
+    if k and str(k) in names:
+        out["paint"] = {**sp["paint"], "kit": names[str(k)]}
+    if isinstance(sp.get("trailer"), dict):
+        out["trailer"] = with_kits(sp["trailer"], names)
+    return out
+
+
+def _logos_text(logos: dict) -> dict:
+    return {n: {"type": picture_type(v), "data": base64.b64encode(v).decode("ascii")} if isinstance(v, bytes) else {v: True} for n, v in logos.items()}
+
+
+def _logos(d) -> dict:
+    """{name: its picture, or ``LOST`` / ``WORDS``} of a file; a damaged one is lost, never the vehicle."""
+    out, left = {}, LOGO_MOST
+    for n, v in d.items() if isinstance(d, dict) else ():
+        if isinstance(v, dict) and v.get(WORDS):
+            out[n] = WORDS
+            continue
+        try:
+            data = base64.b64decode(v["data"], validate=True)
+        except (KeyError, TypeError, ValueError):
+            data = b""
+        out[n] = data if len(data) <= left and picture_type(data) else LOST
+        left -= len(data) if out[n] is not LOST else 0
+    return out
+
+
+@dataclass
+class File:
+    """What a file says."""
+    sp: dict
+    logos: dict = field(default_factory=dict)          # ``_logos``; a name that is missing: an older app wrote the file and says nothing of it
+    app: str = ""
+    newer: bool = False                                # a newer app than this one wrote it
+    unnamed: bool = False                              # Own logo in an older file without the kit's name
+
+    def said(self, has=lambda _name: False) -> list:
+        """What the user should know before he uses it. ``has(name)``: is there a logo of that name on this PC?"""
+        out = [f"It was saved by a newer Fresing Render ({self.app[:20]}): something on it may be missing or look different here"] if self.newer else []
+        if self.unnamed:
+            out.append("The file does not name the brand kit for Own logo. Choose the logo again")
+        for n in kits_of(self.sp):
+            got = self.logos.get(n)
+            if _own_mark(self.sp) and n == self.sp["paint"].get("kit") and kit_names is not None and n not in kit_names():
+                out.append(f"The brand kit '{n}' is missing on this PC. " + ("Its picture is in the file" if isinstance(got, bytes) else "Choose the logo again"))
+            elif not isinstance(got, bytes) and got != WORDS and not has(n):
+                out.append(f"The picture of its logo '{n}' did not come along: the name stands there in letters" if got == LOST else
+                           f"If '{n}' on it is a logo: its picture is not in this file, so the name stands there in letters. Have it saved again with today's app")
+        return out
+
+
+def text(sp: dict, name: str, app: str = "", logos: dict | None = None) -> str:
+    if sp.get("mark") == "logo" and not sp["paint"].get("kit"):
+        name_of_kit = next(iter(kit_names()), "") if kit_names else ""
+        if name_of_kit:
+            sp = {**sp, "paint": {**sp["paint"], "kit": name_of_kit}}
     keep = json.loads(spec.write({**sp, "state": spec.DEFAULTS["state"]}))
-    return json.dumps({"fresing": TAG, "format": FORMAT, "app": app, "name": name, "type": spec.get(sp["kind"]).group, "vehicle": keep},
+    return json.dumps({"fresing": TAG, "format": FORMAT, "app": app, "name": name, "type": spec.get(sp["kind"]).group, "vehicle": keep,
+                       **({"logos": _logos_text(logos)} if logos else {})},
                       ensure_ascii=False, indent=1, sort_keys=True, allow_nan=False) + "\n"
 
 
@@ -80,6 +179,11 @@ def _no_number(what):
 
 def read(data: str, app: str = "") -> dict:
     """The vehicle in a file's text. ``app``: this app's version, to say who is older."""
+    return read_file(data, app).sp
+
+
+def read_file(data: str, app: str = "") -> File:
+    """All a file's text says."""
     try:
         d = json.loads(data, parse_constant=_no_number)
     except (ValueError, RecursionError):
@@ -104,7 +208,10 @@ def read(data: str, app: str = "") -> dict:
     if bad:
         raise OwnError(f"This vehicle was saved by a newer Fresing Render ({str(d.get('app'))[:20]}): update the app to use it. {bad[0]}" if newer else
                        f"This vehicle cannot be made: {bad[0][:1].lower() + bad[0][1:]}")
-    return {**sp, "state": spec.DEFAULTS["state"]}
+    unnamed = sp.get("mark") == "logo" and not sp["paint"].get("kit")
+    if unnamed:
+        sp["mark"] = "none"                           # never resolve an unnamed saved logo to another PC's first kit
+    return File({**sp, "state": spec.DEFAULTS["state"]}, _logos(d.get("logos")), str(d.get("app") or ""), newer, unnamed)
 
 
 def _strange(sp: dict) -> list:
@@ -122,6 +229,11 @@ def _strange(sp: dict) -> list:
 
 def load(path: str, app: str = "") -> dict:
     """The vehicle in a file."""
+    return look(path, app).sp
+
+
+def look(path: str, app: str = "") -> File:
+    """All a file says."""
     name = name_of(path)
     try:
         if os.path.getsize(path) > BIGGEST:
@@ -132,7 +244,7 @@ def load(path: str, app: str = "") -> dict:
         raise OwnError(f"'{name}' cannot be opened: it is gone, or its folder cannot be reached") from None
     except UnicodeDecodeError:
         raise OwnError(f"'{name}' cannot be read: it is damaged, or no vehicle of Fresing Render") from None
-    return read(data, app)
+    return read_file(data, app)
 
 
 def _put(data: str, path: str) -> None:
@@ -147,12 +259,13 @@ def _put(data: str, path: str) -> None:
             os.remove(tmp)
 
 
-def write(sp: dict, path: str, app: str = "") -> None:
-    _put(text(sp, name_of(path), app), path)
+def write(sp: dict, path: str, app: str = "", logos: dict | None = None) -> None:
+    _put(text(sp, name_of(path), app, logos), path)
 
 
-def save(sp: dict, folder: str, name: str, app: str = "", replace: bool = False) -> str:
-    """Keeps it in the folder under that name -> its file. ``replace``: over the file of that name, else beside it as "<name> (2)"."""
+def save(sp: dict, folder: str, name: str, app: str = "", replace: bool = False, logos: dict | None = None) -> str:
+    """Keeps it in the folder under that name -> its file. ``replace``: over the file of that name, else beside it as "<name> (2)".
+    ``logos``: {name of a brand kit: its logo's picture as bytes, ``LOST`` or ``WORDS``}, at most ``LOGO_MOST`` bytes."""
     why = bad_name(name)
     if why:
         raise OwnError(why)
@@ -163,7 +276,7 @@ def save(sp: dict, folder: str, name: str, app: str = "", replace: bool = False)
         os.makedirs(folder, exist_ok=True)
         old = there(folder, name)
         path = old if old and replace else os.path.join(folder, free_name(folder, name) + EXT)
-        write(sp, path, app)
+        write(sp, path, app, logos)
     except OSError as exc:
         raise OwnError(f"The vehicle could not be saved in {folder}: {exc.strerror or exc}. Pick another folder") from exc
     return path
@@ -171,7 +284,8 @@ def save(sp: dict, folder: str, name: str, app: str = "", replace: bool = False)
 
 def copy(path: str, folder: str = "", app: str = "") -> str:
     """A second one beside it, or in another folder -> its file. A file that cannot be used is not copied."""
-    return save(load(path, app), folder or os.path.dirname(path), name_of(path), app)
+    f = look(path, app)
+    return save(f.sp, folder or os.path.dirname(path), name_of(path), f.app if f.newer else app, logos=f.logos)     # (still a newer app's: who gets it next is told too)
 
 
 def rename(path: str, name: str) -> str:

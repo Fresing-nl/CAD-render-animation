@@ -3,7 +3,6 @@ app puts a whole new set in the place of the last one (blender/print_model.py)."
 
 import math
 import os
-import sys
 import time
 
 import pytest
@@ -86,53 +85,52 @@ def test_a_cable_with_all_its_ends_on_one_moving_part_goes_with_it():
     assert set(P.left_out(scene, P.Bodies(scene))) == {"tube", "clamp"}      # what rides on it does not stay in the air
 
 
-def machine(path):
-    """The invented tracked machine (test_print) with the wheels, the guide and the share of test_ground_cables beside it."""
-    sys.path.insert(0, os.path.join(HERE, "..", "tools"))
-    import make_test_ground_cables as C
-    import make_test_print as M
-
-    from fresing_render.demo_model import geom as G
-    root, at = M.model(), G.T(0.0, 6500.0, 0.0)
-    for child in C.model().children:
-        if child.node.name in ("OVERHEAD.ASM", "GUIDE.ASM"):
-            root.add(child.node, at)
-    y = 6500.0
-    fore = G.fuse(G.box(C.SHAFT_X - 300, 1700, 3200, 600, 6500, 300),          # an arm from the chassis, the wheels' shaft in it
-                   *[G.box(C.SHAFT_X - 200, y + s * 1500 - 100, 2500, 400, 200, 1000) for s in (-1, 1)])
-    aft = G.fuse(G.box(-700, 1700, 3200, 600, 6500, 300), G.box(-700, y - 1000, 1400, 200, 2000, 2000))
-    root.add(G.Part("CABLE ARM", fore, C.ORANGE))
-    root.add(G.Part("GUIDE ARM", aft, C.ORANGE))
-    root.add(G.Part("SHAFT", G.rod((C.SHAFT_X, y - 1600, C.SHAFT_Z), (C.SHAFT_X, y + 1600, C.SHAFT_Z), 90.0), C.STEEL))
-    G.write_step(root, path)
-
-
-def test_the_whole_machine_goes_through_without_a_hand_in_between(tmp_path, monkeypatch):
-    """Four track sets that tilt, a digging boom, a crane, a guide and five cables at 1 : 100, by the button."""
-    path = str(tmp_path / "machine.step")
-    machine(path)
-    scene, root = opened(path)
-    P.set_up_test_model(scene)
-    slide(scene, root, (-2.6, 6.5, 1.0))
-    named = EX.named                                               # (the machine has another CABLE GUIDE, on its boom)
-    monkeypatch.setattr(EX, "named", lambda sc, name, y=None: named(sc, name, 6.5 if y is None else y))
-    monkeypatch.setattr(EX, "LANES", tuple((y + 6.5, t, k) for y, t, k in EX.LANES))
-    monkeypatch.setattr(EX, "TOP", (EX.TOP[0], EX.TOP[1] + 6.5, EX.TOP[2]))
-    monkeypatch.setattr(EX, "FOOT", (EX.FOOT[0], EX.FOOT[1] + 6.5, EX.FOOT[2]))
-    EX.add_cables(scene)
-    bpy.context.view_layer.update()
-    s = scene.fresing.printing
-    s.folder, s.title, s.scale_pick = str(tmp_path / "out"), "Machine é", "100"
+def made(scene, tmp_path, title):
+    """The button at 1 : 100: (what came out, the joints that work)."""
     from fresing_render.blender import ops_print_model as OP
+    s = scene.fresing.printing
+    s.folder, s.title, s.scale_pick = str(tmp_path / "out"), title, "100"
     assert bpy.ops.fresing.print_model() == {"FINISHED"}, scene.fresing.last_message
     got = OP.STATE["result"]
-    print(got["seconds"], len(got["pieces"]), [j["name"] for j in got["joints"]], [n for n in got["notes"] if n[0] in ("joint", "left")])
+    assert not got["wrong"] and all(os.path.isfile(os.path.join(OP.STATE["folder"], f)) for f in got["files"])
+    return got, {j["name"] for j in got["joints"]}
+
+
+def test_a_guide_with_five_cables_goes_through_without_a_hand_in_between(tmp_path):
+    scene, root = opened(os.path.join(HERE, "data", EX.MODEL))
+    slide(scene, root)
+    EX.add_cables(scene)
+    bpy.context.view_layer.update()
+    got, works = made(scene, tmp_path, "Carrier é")
     left = " | ".join(t for k, _n, t in got["notes"] if k == "left")
-    assert all(n in left for n in FIVE) and not got["wrong"]
-    works = {j["name"] for j in got["joints"]}
-    assert {f"Track set {n}" for n in range(1, 5)} | {"Digging boom", "Cable guide", "Crane slew", "Crane boom"} <= works
+    assert all(n in left for n in FIVE)
+    assert not works and [n for k, n, t in got["notes"] if k == "joint" and "fixed" in t] == [EX.GUIDE]    # (it touches nothing here)
     assert not {p["name"] for p in got["pieces"]} & set(FIVE)
-    assert all(os.path.isfile(os.path.join(OP.STATE["folder"], f)) for f in got["files"])
+
+
+@pytest.mark.parametrize("make", ("tilting_sets", "post_with_arms"))
+def test_bare_joints_go_through_without_a_hand_in_between(make, tmp_path):
+    """Track sets that tilt, an arm with an arm on its back: from their STEP file to the printed files, by the button."""
+    import print_jobs
+    root, table = getattr(print_jobs, make)()
+    path = str(tmp_path / "bare.step")
+    print_jobs.geom().write_step(root, path)
+    scene, top = opened(path)
+    P.set_up_test_model(scene, table)
+    if make == "post_with_arms":                                    # a cable from the post to the arm on the arm's back
+        me = bpy.data.meshes.new("c")
+        me.from_pydata([(0, 0, 0), (9, 0, 0), (0, 1, 0), (0, 0, 9)], [], [(0, 2, 1), (0, 1, 3), (1, 2, 3), (0, 3, 2)])
+        tube = bpy.data.objects.new("Loose cable", me)
+        scene.collection.objects.link(tube)
+        tube.parent, tube[build.PROP_KIND], tube[build.PROP_NAME] = top, "part", "Loose cable"
+        it = paths.add_cable(scene, "Loose cable")
+        with paths._quiet(it):
+            it.part, it.a_part, it.b_part = tube, EX.named(scene, "POST"), EX.named(scene, "BACK ARM")
+    bpy.context.view_layer.update()
+    got, works = made(scene, tmp_path, "Bare é")
+    assert works == {j[0] for j in table}
+    assert [n for k, n, _t in got["notes"] if k == "left"] == (["Loose cable"] if make == "post_with_arms" else [])
+    assert {j["style"] for j in got["joints"]} == ({"LOOSE"} if make == "tilting_sets" else {"HINGE"})
 
 
 def block(scene, tmp_path):
@@ -181,6 +179,19 @@ def test_the_app_puts_the_set_in_place_and_a_stop_leaves_the_last_one(tmp_path):
     assert print_set.read(t.out)["ratio"] == 200 and t.out == out and os.listdir(tmp_path) == [os.path.basename(out)]
 
 
+def test_a_change_that_was_cut_is_put_right_before_the_next_make_begins(tmp_path):
+    """0959a finding 10: the power went between the two renames, the next Make is cancelled at once."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    task, out = block(bpy.context.scene, tmp_path)
+    finish(task(100.0))
+    os.rename(out, print_set._aside(out))
+    t = task(200.0)
+    assert print_set.read(out)["ratio"] == 100                      # while the program still works
+    t.cancel()
+    assert t.where == "The last one is as it was"
+    assert print_set.read(out)["ratio"] == 100 and os.listdir(tmp_path) == [os.path.basename(out)]
+
+
 def test_a_project_saved_after_its_first_print_finds_its_set_again(tmp_path):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     task, out = block(bpy.context.scene, tmp_path)
@@ -203,6 +214,9 @@ def test_the_window_says_where_it_goes_before_it_starts(tmp_path):
     os.makedirs(out)
     with open(os.path.join(out, print_set.LIST), "w") as fh:
         fh.write('{"files": [], "ratio": 150, "project": ""}')
+    OP.STATE.pop("place")
+    assert OP.place_words(scene, 100.0) == ("Crane for 3D printing (2)", "“Crane for 3D printing” holds something else and stays")
+    print_set.seal(out, {"files": [], "ratio": 150, "project": ""})
     OP.STATE.pop("place")
     assert OP.place_words(scene, 100.0)[1].startswith("Another scale: replaces the 1 : 150")
     assert math.isclose(P.settings(scene, 1.0)["ratio"], 100.0)

@@ -167,12 +167,15 @@ def _carrier(ob):
 def still(ob) -> np.ndarray:
     """Where ``ob`` is (world, 4 x 4) with every load hanging straight, worked out: nothing in the project is touched, so
     a panel may ask while it draws. Task 0852m: and off the ground it stands on at the ends of a built lift."""
-    from . import lifting_landing, logic
+    from . import lifting_landing, logic, winch_sea
     W = np.array(logic.world(ob), dtype=float)
     fr = ob
     while fr is not None:
         if WAS in fr:                            # (a hook hangs on one that swings at most: ``_pick``)
             W = _off(fr) @ W
+        elif winch_sea.STILL in fr:              # (task 0928: on the rope a load that hangs still gets at sea)
+            D = winch_sea.still_off(bpy.context.scene, fr)
+            W = W if D is None else D @ W
         elif lifting_landing.BASIS in fr:
             W = lifting_landing.off(fr) @ W
         fr = _carrier(fr)
@@ -181,12 +184,16 @@ def still(ob) -> np.ndarray:
 
 class Still:
     """``still`` for many objects at one frame (the lifting plan's bodies and obstacles): ``Still(scene)(ob)``. Costs
-    nothing in a film without a swing."""
+    nothing in a film without a swing. ``ground`` False: a load that stands on the ground in the film stays there."""
 
-    def __init__(self, scene):
-        from . import lifting, lifting_landing
+    def __init__(self, scene, ground: bool = True):
+        from . import lifting, lifting_landing, winch_sea
         self.off = {j.frame.name: _off(j.frame) for j in scene.fresing.joints if j.frame is not None and WAS in j.frame}
-        for ld in lifting.plan(scene).loads:                                    # (task 0852m)
+        for j in scene.fresing.joints:                                          # (task 0928: the winch at sea)
+            D = winch_sea.still_off(scene, j.motion) if j.motion is not None else None
+            if D is not None:
+                self.off[j.motion.name] = D
+        for ld in lifting.plan(scene).loads if ground else ():                  # (task 0852m)
             if ld.hang is not None and lifting_landing.BASIS in ld.hang:
                 self.off[ld.hang.name] = lifting_landing.off(ld.hang)
         self.known: dict = {}
@@ -204,6 +211,19 @@ class Still:
         W = np.array(logic.world(ob), dtype=float)
         D = self._of(ob) if self.off else None
         return W if D is None else D @ W
+
+
+def shown_off(scene) -> tuple:
+    """The names of what the film moves under loads that swing: the hoists' frames, and their motions where a winch at sea
+    gives a swinging load another rope (task 0928)."""
+    from . import winch_sea
+    return tuple(o.name for j in scene.fresing.joints for o, key in ((j.frame, WAS), (j.motion, winch_sea.STILL))
+                 if o is not None and key in o)
+
+
+def only_swings(ob) -> bool:
+    """Do the keys of ``ob`` only let a load swing (the film itself does not move it; task 0928)?"""
+    return WAS in ob and all(c.data_path in PATHS for c in _curves(ob))
 
 
 def hooks(scene) -> list:

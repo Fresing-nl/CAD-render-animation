@@ -409,6 +409,10 @@ While it hangs on the mouse:
 | **Backspace** | takes back a letter, or the last point |
 | **Esc** or the right button | stops, nothing is left behind |
 
+Press **Enter** after a size before using **R** or **L**. If a part has an example starting with that letter, the app
+waits for more letters. Type `RHS 200 x 100 x 8`, `L 100 x 10 x 2000` or `right` in one go. For the shortcut alone,
+press **Enter** after the letter, click or wait a moment.
+
 It is one step back with **Ctrl+Z**. On a big machine (25,000 parts) putting one in takes some 3 to 6 seconds; the text by
 the mouse says how long before it starts.
 
@@ -426,7 +430,7 @@ In the Assets window the tab **Parts** shows the pictures of all kinds together,
 
 | Part | Type for example | Goes on |
 | --- | --- | --- |
-| Bolts for a hole pattern | `8 x M16 on 240, clamps 40` · `12 x M20 on 295` | a face |
+| Bolts for a hole pattern | `8 x M16 on 240, clamps 40` · `12 x M20 on 295` | a face, a hole pattern |
 | Countersunk screw | `M8 x 25` · `M12` | a face, a shaft or hole |
 | Eye bolt (swing bolt) | `M12 x 75` · `M20` | a face, a shaft or hole |
 | Hexagon bolt | `M12 x 50` · `M20` | a face, a shaft or hole |
@@ -491,7 +495,7 @@ In the Assets window the tab **Parts** shows the pictures of all kinds together,
 | Electric motor | `4 kW` · `132M flange` | a face |
 | Gear pair | `m4 24:48` · `m6 12:36 x 60` | a face, a shaft or hole |
 | Hydraulic cylinder | `80/45 x 500` · `50/28 x 300, 120 out, balls` | a face, a line |
-| In-line gearbox | `132, 25:1, motor 100` · `100, 10:1, shaft` | a face |
+| In-line gearbox | `132, 25:1, motor 100` · `100, 10:1, shaft` | a face, a motor shaft |
 | Jaw coupling | `28 x 38` · `LM7 42 x 48` | a face, a shaft or hole |
 | Rack and gear | `m4 24 x 1000` · `m6 20 x 2000` | a face, a shaft or hole |
 | Shaft with keys | `50 x 600` · `80 x 1500 one key` | a face, a shaft or hole, a line |
@@ -558,13 +562,15 @@ Three things to know when a part does not land where you meant it:
 Pick **Bolts for a hole pattern**, move **inside one hole** of the flange or foot and click: every hole that belongs to it gets a
 bolt, with a washer and a nut. The thread is the biggest that goes through the smallest hole, the length follows from how thick the
 part is. When there is no room behind the holes, the bolts screw into the part (no nuts). Type first to choose other things:
-*M20*, *socket*, *stud*, *nuts*. Selected afterwards, all of it is under **All sizes**. A click on a flat face instead of in a
+*M20*, *socket*, *stud*, *nuts*, *washers*. A thread you type stays chosen, even *M16*. If the smallest hole is too small,
+the message gives both sizes in mm. Type a smaller thread or click to put the bolts in anyway. Selected afterwards, all of it is under **All sizes**. A click on a flat face instead of in a
 hole puts the set there with the pattern you type: *8 x M16 on 240, clamps 40*.
 
 <a id="parts-drive"></a>
 #### A pipe line, a motor and a gearbox
 
-- **A pipe with a bend:** pick **Pipe with flanges**, press **L** and click three points (start, corner, end). Flanges and bolts are
+- **A pipe with a bend:** pick **Pipe with flanges**, type `DN 100`, press **Enter**, then **L**. Click the start, move along the first
+  leg, type `2000` and click the corner. Move in the new direction, type `1000` and click the end. Flanges and bolts are
   at both ends; **All sizes** takes them off. For more corners use **Pipe along a line**: up to 40 points, **Enter** ends it.
 - **A motor and its gearbox:** put the **Electric motor** down, then pick the **In-line gearbox** and click on the motor's shaft end.
   The gearbox takes the motor's flange, and the two turn together. Drag the motor's joint in [4 Motion > Joints](#move-joints).

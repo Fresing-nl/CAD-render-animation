@@ -36,6 +36,11 @@
    "changed": "",
    "fp": "81b82934b748def1"
   },
+  "cablelift": {
+   "added": "0.2.716",
+   "changed": "",
+   "fp": "64fe9e093e020b3c"
+  },
   "cables": {
    "added": "0.2.80",
    "changed": "0.2.475",
@@ -448,8 +453,8 @@
   },
   "print_model": {
    "added": "0.2.666",
-   "changed": "",
-   "fp": "ba8bc10fd62297a1"
+   "changed": "0.2.723",
+   "fp": "c1a76cee509c445b"
   },
   "productvideo": {
    "added": "0.2.81",
