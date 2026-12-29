@@ -192,7 +192,7 @@ Vehicles in a project stay as they were made. When a newer version of the app ha
 **Many at once…** puts a whole row of them down:
 
 - **Along a road** – on the lanes of the terrain's roads (Outdoor tab), driving the right way with their lamps on. You choose the distance between
-  them; heavy vehicles keep to the outer lane.
+  them. Heavy vehicles keep to the outer lane. On a motorway that’s the lane beside the hard shoulder in each direction, whether traffic drives on the left or the right.
 - **Queue at a gate** – choose how many, then click the gate and where the tail goes. On a road the queue follows its lane.
 - **In parking bays** – click both ends of a line; the bays lie beside it, square or slanting. Lamps off. What is wider than a bay stays out.
 - **On the quay** – along the back of the real quay (Background & surroundings > The real quay).

@@ -474,8 +474,8 @@ def fits(row: Row, track: Track) -> list:
             w, h = lay.outline(raised=False)
             if w > track.outline[0] + 1e-6:
                 out.append(Say(f"{c.name}: {w:.2f} m wide, this track has room for {track.outline[0]:.2f} m", (c.k,)))
-            elif track.radius is not None and lay.needs(track.radius) > track.outline[0] + 2 * track.wider + 1e-6:
-                out.append(Say(f"{c.name}: {w:.2f} m wide, but in this bend of {track.radius:.0f} m it swings out and needs {lay.needs(track.radius):.2f} m, there is room for {track.outline[0] + 2 * track.wider:.2f} m", (c.k,)))
+            elif track.radius is not None and (width := lay.required_width(track.radius)) > track.outline[0] + 2 * track.wider + 1e-6:
+                out.append(Say(f"{c.name}: {w:.2f} m wide, but in this bend of {track.radius:.0f} m it swings out and needs {width:.2f} m, there is room for {track.outline[0] + 2 * track.wider:.2f} m", (c.k,)))
             if h > track.outline[1] + 1e-6:
                 out.append(Say(f"{c.name}: {h:.2f} m high, this track has room for {track.outline[1]:.2f} m", (c.k,)))
         if track.wire is False and lay.power > 0 and only_wire(lay):
