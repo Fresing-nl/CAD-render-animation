@@ -1,0 +1,7 @@
+# 0976e On rails · faults · GPT-6 Codex, 29 Dec 2026
+- 0904d 2301a51a3 · In test_rail_points_scene.py:165 on simple(), call ride_keys twice at 24 fps with rail_drive.blades passes for w1 drive 0, straight at 5–10 s then diverging at 15–20 s, each starting straight. rail_points.py:333,352 clears the first trip. Blades move 6–10 s under train one, half over at frame 193.
+- 0905d1 7d02f0018 · consist.fits(Row(new('coach')), Track(radius=150, outline=(2.88,6))) returns []. A 2.83 m coach has 25 mm each side but train_space.py:599 swing(150) gives 306 mm inward. consist.py:464 uses straight width. Shared with other trains.
+- 0905d1 · design.make(spec.random_spec(0, {'design':'rail_coach'}), 'near', False) totals 61,278 triangles across parts, over train_frame.py:26’s 60,000. Individual module limits do not cap the sum.
+- 0907b ec443e9bf + 0907c ebaf58131 · Change rail_grinder or rail_track_layer to gauge '1668'. Both accept it without clashes. With 72 mm heads centres are ±870 mm. work_grinder.py:140,182 still grinds and sparks at ±753.5 mm. track_layer.py:217 calls rail_lay.rail without seat, laying 1435 mm instead.
+- Pairwise `git merge-tree --write-tree --name-only review/0907b review/0907c` conflicts in core/vehicles/trains/_works.py. Repeat 0905c2 + 0907b for blender/vehicles.py and 0907a + 0907b for core/functions/scene.py and pccheck/lines/scene.py.
+- Blender 5.2.3 Linux · 123 points and track tests and 192 wire and beside tests passed. Vehicle builds and crossing checks in progress.
