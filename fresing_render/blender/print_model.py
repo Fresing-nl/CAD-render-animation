@@ -81,14 +81,15 @@ class Bodies:
     def __init__(self, scene):
         self.joints = ticked(scene)
         self.of = {j.motion.name: n for n, j in enumerate(self.joints, 1)}
+        self._put: dict = {}
         self._kept: dict = {}
 
     def body(self, ob) -> int:
         way = []
         b = 0
         while ob is not None:
-            if ob.name in self._kept:
-                b = self._kept[ob.name]
+            if ob.name in self._put or ob.name in self._kept:
+                b = self._put.get(ob.name, self._kept.get(ob.name, 0))
                 break
             way.append(ob.name)
             n = self.of.get(ob.name)
@@ -101,8 +102,9 @@ class Bodies:
         return b
 
     def put(self, ob, b: int) -> None:
-        """This part goes with body ``b``, whatever stands above it."""
-        self._kept[ob.name] = b
+        """This part (or sub-assembly with all its parts) goes with body ``b``, whatever stands above it."""
+        self._put[ob.name] = b
+        self._kept.clear()                                       # (what is under it was perhaps asked before)
 
     def parent(self, j) -> int:
         return self.body(j.frame.parent if j.frame is not None else j.motion.parent)
@@ -110,7 +112,8 @@ class Bodies:
 
 def left_out(scene, bodies: Bodies) -> dict:
     """{object name: why} – what hangs between two bodies that move against each other. A hose or cable with all its ends on
-    ONE body is printed with that body, wherever it stands in the structure."""
+    ONE body is printed with that body, wherever it stands in the structure. An object here may be a sub-assembly: ask
+    ``left_with`` for a part."""
     s = scene.fresing
     out: dict = {}
 
@@ -138,6 +141,44 @@ def left_out(scene, bodies: Bodies) -> dict:
         between(on, [c.part], f"the cable {c.name} runs over parts that move: left out (use a thread)")
         between(on, [p.part for r in c.riders for p in r.parts], f"it rides on the cable {c.name}, which is left out")
     return out
+
+
+def left_with(ob, left: dict, bodies: Bodies):
+    """The object of ``left`` this part goes with: itself, or the nearest one it hangs under (a tube drawn as an assembly;
+    task 0953). What a ticked joint moves is a body of its own and stays. None = it is printed."""
+    while ob is not None:
+        if ob.name in left:
+            return ob
+        if ob.name in bodies.of:
+            return None
+        ob = ob.parent
+    return None
+
+
+class Seen:
+    """Which joints have something shown to move (task 0953): a hidden machine is no part of the print."""
+
+    def __init__(self, obs):
+        self.above: set = set()
+        for ob in obs:
+            while ob is not None and ob.name not in self.above:
+                self.above.add(ob.name)
+                ob = ob.parent
+
+    def moves(self, j) -> bool:
+        return j.motion is not None and j.motion.name in self.above
+
+    def bodies(self, bodies: Bodies, rows_: list) -> set:
+        """The numbers of the ticked joints that go in the print: something shown under them, or a cable that goes with them."""
+        out = {n for n, j in enumerate(bodies.joints, 1) if self.moves(j)}
+        todo = list(out | {r["body"] for r in rows_ if r["body"]})
+        while todo:
+            n = todo.pop()
+            out.add(n)
+            up = bodies.parent(bodies.joints[n - 1])
+            if up and up not in out:
+                todo.append(up)
+        return out
 
 
 # ---- the parts -----------------------------------------------------------------------------------------------------
@@ -199,16 +240,18 @@ def _path(ob) -> list:
 
 
 def parts(context, meshes: Meshes, bodies: Bodies, left: dict) -> tuple:
-    """(rows for the job, [[name, why]] left out)."""
+    """(rows for the job, [[name, why]] left out, ``Seen``)."""
     from .ops_export_mesh import look_numbers
     from .sequence import is_fastener
     out, gone = [], {}
     bolts: dict = {}
-    for ob in shown(context):
+    obs = shown(context)
+    for ob in obs:
         name = str(ob.get(build.PROP_NAME, ob.name))
-        if ob.name in left:
-            gone.setdefault((name, left[ob.name]), 0)
-            gone[(name, left[ob.name])] += 1
+        of = left_with(ob, left, bodies)
+        if of is not None:                                       # an assembly gets one line, with how many parts it has
+            key = (str(of.get(build.PROP_NAME, of.name)), left[of.name], of is not ob)
+            gone[key] = gone.get(key, 0) + 1
             continue
         i = meshes.add(ob)
         if name not in bolts:
@@ -219,7 +262,8 @@ def parts(context, meshes: Meshes, bodies: Bodies, left: dict) -> tuple:
                     "group": str(ob.get(build.PROP_GROUP) or (mat.name if mat is not None else "Model")),
                     "path": _path(ob), "colour": [round(float(c), 5) for c in look_numbers(mat)[0][:3]],
                     "bolt": bolts[name], "body": bodies.body(ob)})
-    return out, [[n, (f"{k} × " if k > 1 else "") + why] for (n, why), k in gone.items()]
+    return out, [[n, (f"{plural(k, 'part')}, " if inside else f"{k} × " if k > 1 else "") + why]
+                 for (n, why, inside), k in gone.items()], Seen(obs)
 
 
 def ratio(s, longest: float) -> float:
@@ -247,9 +291,12 @@ def settings(scene, longest: float) -> dict:
     return out
 
 
-def joint_rows(scene, bodies: Bodies) -> list:
+def joint_rows(scene, bodies: Bodies, wanted: set) -> list:
+    """The joints for the job; ``wanted`` = the ones that move something shown (``Seen.bodies``)."""
     out = []
     for n, j in enumerate(bodies.joints, 1):
+        if n not in wanted:
+            continue
         o, d = joints.axis_world(j)
         lo, hi = range_of(j)
         style = j.print_style
@@ -313,8 +360,11 @@ class Reading:
         scene = context.scene
         me = Meshes(context)
         bodies = Bodies(scene)
-        self.up = {j.name: (n, bodies.parent(j)) for n, j in enumerate(bodies.joints, 1)}   # names: a joint kept is a crash
-        rows_, self.left = parts(context, me, bodies, left_out(scene, bodies))
+        left = left_out(scene, bodies)
+        rows_, self.left, seen = parts(context, me, bodies, left)
+        wanted = seen.bodies(bodies, rows_)
+        self.up = {j.name: (n, bodies.parent(j)) for n, j in enumerate(bodies.joints, 1)      # names: a joint kept is a crash
+                   if n in wanted}
         self.count = len(rows_)
         self.box = [np.ptp(V, axis=0) if len(V) else np.zeros(3) for V, _t in me.data]
         self.thick = [core.mean_thickness(V, T) for V, T in me.data]
@@ -391,8 +441,8 @@ def collect(context) -> tuple:
     with logic.awake(scene):
         me = Meshes(context)
         bodies = Bodies(scene)
-        rows_, left = parts(context, me, bodies, left_out(scene, bodies))
-        js = joint_rows(scene, bodies)
+        rows_, left, seen = parts(context, me, bodies, left_out(scene, bodies))
+        js = joint_rows(scene, bodies, seen.bodies(bodies, rows_))
     if not rows_:
         raise ValueError("nothing is shown: show the parts first")
     lo, hi = np.full(3, np.inf), np.full(3, -np.inf)
@@ -406,7 +456,7 @@ def collect(context) -> tuple:
     job = {"parts": rows_, "joints": js, "settings": st, "left": left}
     held = _held(scene)
     for j in rows(scene):
-        if not j.print_moves and j.motion.name in held:
+        if not j.print_moves and j.motion.name in held and seen.moves(j):
             job["left"].append([j.name, f"part of the {held[j.motion.name]}, printed in the pose shown"])
     if s.base:
         job["texts"] = [letters(st["name"]), letters(f"1 : {st['ratio']:g}")]

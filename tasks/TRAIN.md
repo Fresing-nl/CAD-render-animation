@@ -9,20 +9,19 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-
-## On the train
-
-train 0.2.715 · train/0.2.715 · d612e8ff94329a878ede365c51c7dc685452ab9e · tasks 0939, 0930a, 0946 · started 29 Dec 08:56
-task 0939 · task/0939-six-small-ones · 229dc20da054c3049762c0d9b150d68e3f1a9fa7 · run 52415025290 · queued 29 Dec 08:35
-task 0930a · task/0930a-spreader-copies-and-km · ac93fcc4d8eac68f64196a7cccb050954894df9b · run 52415030742 · queued 29 Dec 08:36
-task 0946 · task/0946-restore-and-charts · fc1652bb088acb028d2ec1bddc68a2c4629b9572 · run 52415037032 · queued 29 Dec 08:36
+task 0930b · claude/determined-ride-osupkt · 52e2473f195d53d435bf086b0ea694fc594d2e1e · run 52478883607 · queued 29 Dec 10:13
+task 0969 · claude/inspiring-davinci-k04ybq · 6113a01e43c6715b1e11b24ca45befcded618874 · run 52484299142 · queued 29 Dec 10:46
+task 0938 · claude/zealous-curie-95gio9 · b593ac4c8f826eca9be6d1a843958da8527fe993 · run 52483175032 · queued 29 Dec 10:49
+task 0963 · claude/optimistic-meitner-ngq7ou · 997bce9d966331b2eb7b1c3f8fef7665eefa23f9 · run 52484321233 · queued 29 Dec 10:53
+task 0957 · task/0957-parts-say-what-they-are · 1bbfae3c0888b1cc49b40aad6b44aece8891bbd6 · run 52477627029 · queued 29 Dec 10:59
+task 0964 · task/0964-film-stamp-sees-more · 591ae9bbfee47425d12e614668592e187eac3716 · run 52481985644 · queued 29 Dec 11:00
+task 0965 · claude/gracious-newton-zqdf1z · b76e630eebf3cc7520968f89bae04edcf39c1eb9 · run 52495362339 · queued 29 Dec 11:42
+task 0888b · claude/nifty-wright-x9ghjh · 9d0dfe1cf03fb9ef4e3c32f2939876483f2ac4b3 · run 52494197800 · queued 29 Dec 11:42
+task 0968 · claude/sweet-gates-jimogn · 4724a72c9e6698c75908eb56dff94d634a814f37 · run 52496318931 · queued 29 Dec 11:44
+task 0960 · claude/funny-ramanujan-7isji0 · 197456d88377669d36f7cfa41684a241d571ccd8 · run 52496182840 · queued 29 Dec 11:51
 
 ## Left the train
 
-- 28 Dec 13:01 a step was started by hand: the train goes on
-- 28 Dec 13:01 task 0889c waits for the next train: a conflict with task(s) 0656a, 0884c in fresing_render/blender/drive.py, tests/test_tour.py, tools/colour_inventory.py, which are not on main yet
-- 28 Dec 13:01 task 0861c waits for the next train: a conflict with task(s) 0656a, 0884c in tools/guide_screens.py, which are not on main yet
-- 28 Dec 13:33 train 0.2.697 landed on main: tasks 0656a, 0884c (633d54e)
 - 28 Dec 13:35 task 0889c sent back: a conflict with main in fresing_render/blender/drive.py, tests/test_tour.py, tools/colour_inventory.py – merge main into your branch, push, queue again
 - 28 Dec 13:35 task 0861c sent back: a conflict with main in tools/guide_screens.py – merge main into your branch, push, queue again
 - 28 Dec 16:01 train 0.2.698 landed on main: tasks 0861c (1d06fa7)
@@ -49,3 +48,7 @@ task 0946 · task/0946-restore-and-charts · fc1652bb088acb028d2ec1bddc68a2c4629
 - 29 Dec 05:29 task 0944 sent back: a conflict with main in docs/COMPANY-USE.md, fresing_render/licenses/COMPANY-USE.md – merge main into your branch, push, queue again
 - 29 Dec 05:47 train 0.2.713 landed on main: tasks 0883m (4a96629)
 - 29 Dec 08:55 train 0.2.714 landed on main: tasks 0951 (93b79fe)
+- 29 Dec 09:59 train 0.2.715 landed on main: tasks 0939, 0930a, 0946 (cd1876a)
+- 29 Dec 10:38 train 0.2.716 landed on main: tasks 0944, 0870d, 0905b, 0953 (5afa91c)
+- 29 Dec 11:52 task 0945 sent back: tests/test_render_server_0945.py::test_the_steps_that_make_a_film_longer_are_known fails on main with this task alone, and passes on main without it «AssertionError: assert {'cable_lift....le_combos.py'} == {'drive.py', ...le_combos.py'}» (train 0.2.717, run 52493645103, search 52504366394) – merge main into your branch, fix, push, wait for green, queue again
+- 29 Dec 11:52 train 0.2.717: tasks 0930b wait again in front, together

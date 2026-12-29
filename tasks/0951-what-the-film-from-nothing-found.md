@@ -25,10 +25,12 @@ The lead read the lines of the ones marked •; the others are the second AI's w
 
 # 0952 – The queue renders what the view shows
 
+**Starts from** `claude/youthful-wright-2bzrhs` (0870d, green, on its way to `main`): when it is not on `main` yet, merge that branch into yours first; queue only when it is.
 **Files:** `blender/queue.py`, `core/queue_store.py`, `blender/states.py`, `blender/paths_ground.py` (not the clash check: 0948), `docs/guide/120-queue.md`, `090-motion/060-cables.md`; their tests.
 1. **0950a 3, the worst: Current view moves a cable.** A picture of the current view at a built frame clears the film and works the cable out again from the pose as it stands: its buried end moved by 1.5 m, and the picture shows something nobody saw. The queued picture is the view's, for everything Build made: cable, soil, water, chain, load that hangs. Look for others that `states.apply_shot` works out again.
 2. **0950a 1 •:** the folder's name comes from the file's name, so the first save (or Save As) after a start sends Render again to a new folder and all finished pictures are made again. The job knows its folder. A copy of a project saved under another name may still never write into the first one's folder.
 3. **0950a 7,** the first half: the guide says which parts to pick for the slide joint.
+4. **From `tasks/0959/a/REVIEW-2nd.md`, 6, the third case:** a picture that cannot be removed before Render again keeps the old exposure while the queue calls it new. It is tried again, else the job stops and names the file; the new comparison is saved only when the old pictures are gone.
 **Done when** also: 20 frames of a film with a cable in the ground, a chain, waves and a load that hangs: Render image and Current view the same picture (measured, each kind of thing); start, save, close, open, go on – no picture made twice, in the PC queue and on the server.
 
 # 0953 – A scale model leaves out what it says it leaves out
@@ -86,3 +88,37 @@ The full operator includes Blender updates. Times vary with machine load. The ch
 **Checks.** GPT-6, one worker. The work fit one session. Ran 220 focused tests covering joints, clicks, groups, guide source, panels, cache invalidation and Condition. All passed. Built and checked the guide. Local prechecks passed. The desktop Blender download returned HTTP 403. No desktop or Windows measurements here.
 
 **For the lead.** Move selected to group… also reported eight for four on ARM.ASM. Its operator is in `blender/ops_panels.py`, outside the listed files. It passes overlapping lists to `finder.put_in_group`. It can reuse `ops_main._selected_group_parts` in a follow-up. One branch push with `[full run]`. Git access here does not include Actions results. Check the verdict before queueing.
+
+### 0953 – A scale model leaves out what it says
+
+All three happened on `main` of 29 Dec. The 11 new tests (`tests/test_print_left_out.py`) all fail there.
+
+- **Cylinders.** A part is left out when it, or the sub-assembly it stands in, is a left-out cylinder, hose, chain link,
+  cable or thing on a cable. One line per sub-assembly: "CYL.BARREL: 3 parts, cylinder Lift 1 joins two parts that move …".
+  What a ticked joint of its own moves stays, as before. Brother found: a cable drawn as a sub-assembly with all its ends
+  on one body now goes with that body, with its parts.
+- **Flat triangles.** Both writers now join the corners their own rounding brings together. The 3MF rounds coarser (0.1 µm)
+  than the check for the STL looked at, so most were there. The check looks by place, also in the gap test (only
+  counted before).
+- **Hidden joints.** A joint with nothing shown under it is not in the job: no line, no row on the sheet, not in "too
+  small" in the window. A hidden boom that carries something shown stays. Brothers: hidden joints of a mechanism no longer get
+  a "left out" line, and a joint printed stiff is no longer also "made for 20 mm of travel". The tick list in the window
+  still shows every joint.
+
+**Measured** (Linux, 4 cores): `test_cylinder_a.step` at 1 : 100, −5° to 0°, telescope hidden, made with the button: the arm's joint
+is free, both cylinders left out by themselves and named, every file read back without a flat triangle. The tracked
+machine, all files read back, triangles with two equal corners / on one line, before → after:
+
+| Print | Before | After | Triangles |
+| --- | ---: | ---: | ---: |
+| Crane 1 : 100, by sub-assembly | 4 / 0 | 0 / 0 | 27,414 |
+| Whole machine 1 : 150 with ground plate | 2 / 2 | 0 / 0 | 65,924 |
+| Whole machine 1 : 100, by colour | 74 / 2 | 0 / 0 | 92,872 |
+
+**Open:** a hose from the chassis to a left-out cylinder is still printed (it moves with neither), so it ends in the air
+where the cylinder was. Not tried in a slicer or on a printer. No subagents. Opus · Medium was right.
+
+**Runs:** one `[full run]` (52477125937), green after one job was run again. "Linux - test suite 6" had stopped at its 15 minutes
+in `test_two_cranes_agree_0936_b.py`, nothing of this task; the second time it took 12.1 of 8.7 planned. **For the lead:** that
+piece is packed too full. `test_gear_rating_0833a_app.py` took 68–104 s a case against 23–29 s recorded in
+`tools/ci_layout_times.json`, and `test_made_cc_crane_in_the_app[3]` took 323 s.

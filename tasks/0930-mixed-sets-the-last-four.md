@@ -76,3 +76,20 @@ Check and the sheet say **why** a row is amber or red, and nothing that was work
 ---
 
 ## Report (filled in by the chat that did the task)
+
+### 0930a · points 3 and 4 · second AI, GPT-6 Codex
+
+- **Canvas.** Before the fix a full SB-10 refused a third chain, but its project and library copies accepted it.
+  The canvas and set checks now look up the same bottom padeyes. Tests cover a drop, paste, an overloaded set
+  and a spreader with a third padeye free.
+- **Lengths.** Whole kilometres gave “no length” on the review's two-point lift. The search now starts at the
+  chosen precision and ends at the first step of 1 mm or finer, including fractional inches. Typing 0.002025 km
+  and 0.002146 km back into the test brought the tilt from 18.10° to 0.10°.
+- **Linux.** 459 tests passed, including Blender 5.2.3 as a Python module. The local precheck passed.
+  Of 200 seeded sets, 175 needed advice. Across 13 distance settings, including inches and whole
+  kilometres, all 1,217 offers rehung within 1°. Checked 948 “no length” and 110 whole-link refusals too.
+  Compared the original hangs before and after the change on all 200 inputs. All 454 leg forces and 406 planned
+  support forces matched exactly on the 176 sets that hung. The other 24 gave no hang in either run.
+- **Guide.** The SB-10 and typing the checked length as shown are already covered in the lifting guide.
+  What's new is in `changes/0930a.md`. One `[full run]` requested on `task/0930a-spreader-copies-and-km`.
+  Lead to check and queue. No subagents.

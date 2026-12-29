@@ -930,9 +930,11 @@ mark and Ctrl+Z stay as they were. The bottom line of the Fresing tab says **Bac
   a cable re-bake, an import or the animation is running (it tries again half a minute later), and when the disk has
   less than twice the project's size free (said once).
 - **Fresing > Restore a backup…** lists this project's backups (time, size, **newer than your saved project**).
-  **Restore** first keeps your work as it is now as a backup too, then the chosen backup replaces the project file and
-  opens – nothing is lost. The folder button opens the Backups folder with the file selected. A project that was never
-  saved opens as a new file in Documents\Fresing Render\Recovered projects. Its first **Save** (Ctrl+S) asks where
+  **Restore** first saves your current work as a backup marked **before Restore**. If it cannot save that copy,
+  it stops. Otherwise the chosen backup replaces the project file and opens. The folder button shows the backup
+  in its folder. For a project you never saved, look for **before Restore** in
+  **Documents\Fresing Render\Backups\Unsaved projects**. The chosen backup opens as a new file in
+  Documents\Fresing Render\Recovered projects. Its first **Save** (Ctrl+S) asks where
   to keep it, as for a new project; until then its pictures and videos go where a new project's go, never next to
   the recovered copy.
 - **A question when you open a project:** when its newest backup is newer than the saved file (Blender or the PC

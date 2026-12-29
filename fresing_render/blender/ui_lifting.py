@@ -376,7 +376,10 @@ def _draw_library(layout, context, L):
             layout.template_icon(icon_value=icon, scale=6.0)
         if picked.sample:
             wrap(layout, context, core.SAMPLE_PAGE_MARK, icon="ERROR", alert=True)
-        if not picked.builtin:                        # task 0533 (user tests L1): the chart of your own crane
+        if picked.kind == "a_frame":
+            from ..core.lifting_library import FRAME_CHART
+            hint(layout, context, FRAME_CHART)
+        elif not picked.builtin:                      # task 0533 (user tests L1): the chart of your own crane
             col = layout.column(align=True)
             col.operator("fresing.lifting_chart_template", text="Save an empty chart (CSV for Excel)…",
                          icon="EXPORT").item = picked.path or ""
