@@ -153,22 +153,31 @@ _GROUND: dict = {"key": None, "row": None, "around": None, "base_key": None, "ba
 
 
 def _ground_base(scene, load):
-    """(rest points, ignored names) of the live row, kept while the load's parts, rigging and the scene's objects
-    stay the same: only the hang's place changes while a joint is dragged."""
+    """(rest points, ignored names, parts on other hooks that swing) of the live row, kept while the load's parts, rigging
+    and the scene's objects stay the same: only the hang's place changes while a joint is dragged."""
     from . import lifting_rig as RG
-    k = (scene.name, load.name, load.rig_state, len(load.parts), load.kind, len(scene.objects))
+    from . import swing
+    k = (scene.name, load.name, load.rig_state, len(load.parts), load.kind, len(scene.objects), swing.shown_off(scene),
+         logic._TREE["gen"], tuple((x.name, x.rig_state, x.hung_on) for x in lifting.plan(scene).loads))
     if _GROUND["base_key"] != k:
-        _GROUND.update(base_key=k, base=(RG.load_points(load, rest=True), RG.ignored(scene, load)))
+        ign = RG.ignored(scene, load)
+        _GROUND.update(base_key=k, base=(RG.load_points(load, rest=True), ign, RG.on_other_hooks(scene, ign)))
     return _GROUND["base"]
 
 
 def _ground_key(scene, load):
-    """Where the load hangs or stands (the live rows' key adds what is under it)."""
+    """Where the load hangs or stands, and where those on other cranes hang (task 0928: one may pass below it); the live
+    rows' key adds what else is under it."""
     if load is None or load.rig_state == "NONE":
         return None
     from . import lifting_rig as RG
+    from . import swing
     E = tuple(round(float(x), 4) for x in RG.still_matrix(load).ravel())
-    return (load.name, load.rig_state, E)
+    rest = [x.hang for x in lifting.plan(scene).loads if x.name != load.name and x.rig_state == "HUNG" and x.hang is not None]
+    if rest:
+        upright = swing.Still(scene, ground=False)
+        rest = [tuple(np.round(upright(o), 4).ravel().tolist()) for o in rest]
+    return (load.name, load.rig_state, E, tuple(rest))
 
 
 def ground_row(scene, load, force: bool = False, around=None):

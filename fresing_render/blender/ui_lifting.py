@@ -738,6 +738,8 @@ class FRESING_PT_lifting_hook(_Panel, bpy.types.Panel):
         ro = lifting.readout(context.scene, c, lifting.active_load(context.scene))
         if isinstance(ro, str):
             header_status(self.layout, "–")
+        elif ro.gross is None:
+            header_status(self.layout, "not checked", alert=ro.status == core.RED)
         elif ro.use is not None:
             header_status(self.layout, f"{ro.use * 100:.0f} %", icon=STATUS_ICON[ro.status],
                           alert=ro.status == core.RED)
@@ -778,7 +780,9 @@ class FRESING_PT_lifting_hook(_Panel, bpy.types.Panel):
         gap(layout)
         if ro.chart is not None or (ro.tilt and ro.chart_note and ro.capacity is not None):
             wrap(layout, context, ro.chart_note, icon="INFO")
-        if ro.capacity is not None:
+        if ro.gross is None:
+            wrap(layout, context, ro.words, icon=STATUS_ICON[ro.status], alert=ro.status == core.RED)
+        elif ro.capacity is not None:
             col = layout.column(align=True)
             col.label(text=f"Chart row {ut.dist(ro.row)} (next longer radius)" if not ro.tilt else
                       f"Load row {ut.angle(ro.row)} tilt")
@@ -795,13 +799,16 @@ class FRESING_PT_lifting_hook(_Panel, bpy.types.Panel):
             wrap(layout, context, ro.reason, icon="ERROR" if red else "INFO", alert=red)
         from . import lifting_hook_choice as HC
         lp = lifting.line_pull(scene, c, ro.gross)
-        row = layout.row()
-        row.alert = lp.status == core.RED
-        why = lp.details.get("why")                    # task 0833e: the hook without rope, a crane with its old rope
-        row.label(text=("Line pull: not checked" + (" (fixed hook)" if HC.in_use(c) else " (old rope)")) if why else
-                  f"Line pull {_t(lp.value)} ({plural(int(lp.inputs['falls']), 'fall')})"
-                  + (f": {lp.use * 100:.0f} %" if lp.use is not None else ""),
-                  icon=STATUS_ICON[lp.status])
+        why = lp.details.get("why")
+        if ro.gross is None:
+            wrap(layout, context, "Line pull not checked – " + why, icon=STATUS_ICON[lp.status])
+        else:
+            row = layout.row()
+            row.alert = lp.status == core.RED
+            row.label(text=("Line pull: not checked" + (" (fixed hook)" if HC.in_use(c) else " (old rope)")) if why else
+                      f"Line pull {_t(lp.value)} ({plural(int(lp.inputs['falls']), 'fall')})"
+                      + (f": {lp.use * 100:.0f} %" if lp.use is not None else ""),
+                      icon=STATUS_ICON[lp.status])
         if ro.sample:
             _sample_line(layout, context, [c.name])
         hint(layout, context, f"Limits: amber from {core.DEFAULT_LIMITS.crane * 100:.0f} % of the chart, red above "

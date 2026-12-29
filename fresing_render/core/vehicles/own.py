@@ -85,6 +85,14 @@ def picture_type(data: bytes) -> str:
     return ext if 0 < min(size) and max(size) <= LOGO_WIDE else ""
 
 
+# The app supplies the same ordered names it uses to draw Own logo. No Blender dependency in the file reader.
+kit_names = None
+
+
+def _own_mark(sp):
+    return sp.get("mark") == "logo" or sp.get("mark") == "fr" and sp["paint"].get("scheme") == "company" and sp["paint"].get("kit")
+
+
 def kits_of(sp: dict) -> list:
     """The names of the logos on it, on what hangs behind it too."""
     out = []
@@ -133,19 +141,28 @@ class File:
     logos: dict = field(default_factory=dict)          # ``_logos``; a name that is missing: an older app wrote the file and says nothing of it
     app: str = ""
     newer: bool = False                                # a newer app than this one wrote it
+    unnamed: bool = False                              # Own logo in an older file without the kit's name
 
     def said(self, has=lambda _name: False) -> list:
         """What the user should know before he uses it. ``has(name)``: is there a logo of that name on this PC?"""
         out = [f"It was saved by a newer Fresing Render ({self.app[:20]}): something on it may be missing or look different here"] if self.newer else []
+        if self.unnamed:
+            out.append("The file does not name the brand kit for Own logo. Choose the logo again")
         for n in kits_of(self.sp):
             got = self.logos.get(n)
-            if not isinstance(got, bytes) and got != WORDS and not has(n):
+            if _own_mark(self.sp) and n == self.sp["paint"].get("kit") and kit_names is not None and n not in kit_names():
+                out.append(f"The brand kit '{n}' is missing on this PC. " + ("Its picture is in the file" if isinstance(got, bytes) else "Choose the logo again"))
+            elif not isinstance(got, bytes) and got != WORDS and not has(n):
                 out.append(f"The picture of its logo '{n}' did not come along: the name stands there in letters" if got == LOST else
                            f"If '{n}' on it is a logo: its picture is not in this file, so the name stands there in letters. Have it saved again with today's app")
         return out
 
 
 def text(sp: dict, name: str, app: str = "", logos: dict | None = None) -> str:
+    if sp.get("mark") == "logo" and not sp["paint"].get("kit"):
+        name_of_kit = next(iter(kit_names()), "") if kit_names else ""
+        if name_of_kit:
+            sp = {**sp, "paint": {**sp["paint"], "kit": name_of_kit}}
     keep = json.loads(spec.write({**sp, "state": spec.DEFAULTS["state"]}))
     return json.dumps({"fresing": TAG, "format": FORMAT, "app": app, "name": name, "type": spec.get(sp["kind"]).group, "vehicle": keep,
                        **({"logos": _logos_text(logos)} if logos else {})},
@@ -191,7 +208,10 @@ def read_file(data: str, app: str = "") -> File:
     if bad:
         raise OwnError(f"This vehicle was saved by a newer Fresing Render ({str(d.get('app'))[:20]}): update the app to use it. {bad[0]}" if newer else
                        f"This vehicle cannot be made: {bad[0][:1].lower() + bad[0][1:]}")
-    return File({**sp, "state": spec.DEFAULTS["state"]}, _logos(d.get("logos")), str(d.get("app") or ""), newer)
+    unnamed = sp.get("mark") == "logo" and not sp["paint"].get("kit")
+    if unnamed:
+        sp["mark"] = "none"                           # never resolve an unnamed saved logo to another PC's first kit
+    return File({**sp, "state": spec.DEFAULTS["state"]}, _logos(d.get("logos")), str(d.get("app") or ""), newer, unnamed)
 
 
 def _strange(sp: dict) -> list:

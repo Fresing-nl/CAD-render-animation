@@ -185,3 +185,46 @@ from after every edit. All 14 are put right and stay as a real-app test of 19 ca
 7. At most 4 ms a picture more beside a big model; render time before and after, Cycles and EEVEE.
 
 **Done when:** pile, rock and wheel from 2 m, 8 m and above, before and after, and a clip of 6 s **for the owner's OK ("WAITING FOR YOU:")**, then `[full run]`, report, queued.
+
+---
+
+# 0862e – Hulls in rivers and harbours, lakes and the sea (brief 29 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – starts when 0862c is on `main` · **Branch:** the session's
+**Area:** `blender/moving_water.py`, `core/moving_water_things.py`, `core/moving_water_plan.py`, new `blender/moving_water_hulls.py`; `core/wading.py` only `SeaPatch` for a hull; tests, tour, PC check, guide. **Not:** `blender/wake*.py`, `vessel_work.py` and the sea's own foam (0838c, d, 0839d, 0864a wait there), wheels and wet tyres (0862d), falls (0850)
+
+**What the owner gets:** a ship, barge or boat that lies or sails in a river, canal, harbour or lake moves the water round her: a small bow wave, water that runs faster along her side, a wake that comes back from the quay.
+
+Read first: `tasks/0862/APP-API.md`, `WATER-API.md` (3, 5, 7), `tasks/0874/WADING-API.md`, `tasks/0839/SCENE-API.md`.
+
+1. **A vessel can be ticked.** "Moves the water" on any part of a vessel (`vessel_sail.ship_of`) takes the whole hull as one body, never her deck cargo or cranes; the panel names her. Her outline at the water line and her draught come from her shape, also while she rolls and pitches. Bow and stern thrusters and propellers that throw water: only the push on the water, and only where 0838's churn does not draw it already; say which of the two is seen.
+2. **Her way** is the built film's (`VS.trip`), as for every other part: a line sailed, a turn on the spot, ahead then astern through her own wake, moored. Before Build: moved by hand, live.
+3. **The window goes along.** A river trip of 500 m does not fit one patch at 10 cm. Decide by measuring: a window that travels with her, or several one after the other; the water it leaves behind dies out without a seam. Cells by the size of the hull (a 100 m ship needs no 10 cm); at most 60 ms a picture on the web machine, memory under 0862b's limit.
+4. **Walls:** quay, lock, dolphins, another hull beside her. Water does not run through a quay thinner than two cells (`WATER-API.md` 7: today a thin wall lets it seep): a wall that belongs to the app's own quay or terrain counts as closed ground. Waves come back from it. Between hull and quay (1 m of water) it stays calm and falls right as she moves off.
+5. **Lakes and ponds:** no current, own waves (0646) drawn on top; the water comes to rest and stays at rest. **The harbour in the app's sea:** `SeaPatch` for a hull that lies or goes slowly. **On the open sea nothing changes:** there a vessel keeps 0838's wake, and the panel says so in grey in place of the tick. The border between the two is one rule in one place (depth against draught, speed, a wall near), written in the note.
+6. **No double foam:** a hull with moving water gets no ring of hull foam from the sea (`surroundings`, as `wading.names` does it), and keeps it without.
+7. Shallow: under a keel with little room the water sinks and runs faster; the known sinking of the ship herself (squat) is not shown, and the guide says so. It is a picture, no calculation.
+
+**Measured and in the report:** bow wave of a hull at 1, 2 and 3 m/s against v²/2g as the upper limit · wave angle in deep and shallow water against the study's table · water lost or made in a closed harbour basin over 60 s · 0.0 mm at the edge, also while the window travels · a picture alone and beside 11,500 parts · Build twice and a jump give the same.
+**An independent tester** who did not write it: a hull as wide as the canal, one that runs aground, two that pass, a 400 m ship, a rowing boat, a hull without a deck, undo, a line changed after Build.
+**Done when:** test vessel and harbour made from plain shapes (a box hull and a plain barge: no vessel equipment, `CLAUDE.md` 6) as a tour stop and PC-check line · a clip of 12 s: a barge comes up a river, turns before the quay and moors, from above and from the quay, **for the owner's OK** (private clips repository, the four lines of `tasks/OWNER-PAGES.md`) · then `[full run]`, report, queued · `tasks/0862/APP-API.md` gets a section "Hulls".
+
+# 0862d – Wheels and tracks in water, wet tyres (brief 29 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – starts when 0862e is on `main` (same file `blender/moving_water.py`) · **Branch:** the session's
+**Area:** `blender/moving_water.py` (`_wheels`, `_turning`, `_tracks_whole`), `core/moving_water_things.py`, `core/moving_water_look.py` (`Skin`, `Wet`), `blender/wading_machine.py` and `core/wading.wet_paths` for rivers and ponds; tests, tour, PC check, guide. **Not:** hulls (0862e), the live ground's own files beyond `BEDS`, falls
+
+**What the owner gets:** a car, truck or machine on tracks that drives through a ford, a puddle or a river: a fan of spray at 10 cm, a bow wave as high as the hub at 30 cm, a wall of water pushed ahead at 60 cm; wet tyres and wet tracks on the road behind her.
+
+What is there: a wheel is a closed disc for the water (0862c, round 2), its wet band turns with it, a track set is one hull (0874), parts get wet and dry in the sea (0874, 0934).
+
+1. **A vehicle with one tick.** Ticking any part of a vehicle takes all its wheels (`vehicle_rig`, trailers too) or both tracks; the body only where it touches the water. The panel says "Truck, 6 wheels".
+2. **Spray off the tyre:** leaves where the tread leaves the water, forward and to the side at low speed, a fan at high speed, more at 10 cm than at 60 cm (there it is pushed, not thrown); drops from the tread for some metres after the water. Steered wheels throw where they point. Tracks: water carried up by the links and falling off at the top wheel.
+3. **Wet as in the sea, in rivers and ponds too:** 0874's way (`fr_wet_*`, "FR wet") for driving machines, so one look for both; 0862c's band stays for things that stand still. The mark belongs to the part and turns with the wheel.
+4. **Wet tracks on the ground:** prints of the tyre's or track's width, dark, fading as the tread dries (by the metres rolled), drying in a minute or so. On the terrain, a road and a plain floor. On the live ground dry sand becomes wet sand there (0861's kinds); a rut fills by itself (`BEDS`).
+5. **How deep it may go:** nothing is worked out, but the line "In the water: 0.45 m, hub at 0.52 m" stands in the panel, as "In the sea" does.
+6. At most 6 ms a picture more for a truck with six wheels; the prints cost nothing while nobody drives.
+
+**Measured:** bow wave of one wheel at 10, 30, 60 cm and 1.5, 3, 6 m/s against the study's numbers (`tasks/0796-…`, section 4) · a jump gives what playing gives, prints and drops too · beside 11,500 parts.
+**Done when:** a tour stop on the library's own van and a plain box on two tracks · PC-check line · a clip of 10 s, van through a ford at 30 cm, then the tracks through 60 cm, wheel height and from above, **for the owner's OK** (private clips repository, the four lines of `tasks/OWNER-PAGES.md`) · then `[full run]`, report, queued.
+
