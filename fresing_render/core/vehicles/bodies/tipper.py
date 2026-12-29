@@ -109,7 +109,9 @@ def tailgate(s, v, L, w, floor, z1, out=None, up=0.0, node="tip"):
         if kind == "top":
             s.turned(since, "y", (L - .07, z1 + .095), -up * .92)
         elif kind == "bottom":
-            s.turned(since, "y", (L + .02, floor - .09), 90.0 + (90 - up) * .55)
+            over = getattr(v, "frame_z", None) or .95
+            hang = np.degrees(np.arcsin(min(1.0, (over + floor - .09 - .34 * np.sin(np.radians(up)) - .12) / (z1 - floor + .16))))      # it stops above the road
+            s.turned(since, "y", (L + .02, floor - .09), min(90.0 + (90 - up) * .55, 90 - up + hang))
         elif kind == "doors":
             _apart(s, since, L, w)
     return since
@@ -272,4 +274,4 @@ MODULE = Body("tipper", "Tipper", make, weight=3, length=(3.6, 7.2, .05, 5.0), a
                       Field("ladder", "Ladder at the front", (Option("yes", "Yes", 1), Option("none", "None", 0)), group=MORE)), check=check, holds=inside,
               says=lambda v: {"fill": 100, "tilt": 50, "boards": 0.0, "height": _high(v)},
               high=_top, mass=lambda v: .9 + .35 * v.bed, least=lambda v: 6.0, standing=lambda v: v.pose == "up",
-              reach=reach)
+              reach=reach, width=lambda v: 2.55 if v.pose != "up" else 3.25 if v.tailgate == "doors" else 2.62)

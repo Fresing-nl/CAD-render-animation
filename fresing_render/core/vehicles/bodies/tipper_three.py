@@ -120,11 +120,11 @@ def inside(v):
     return holds(-v.length, -.10, half, FLOOR, z1, v, lids)
 
 
-MODULE = Body("tipper_three", "Three-way tipper", make, weight=3, length=(3.4, 6.4, .05, 5.0), asks=("bed",), usual=BARE, needs=OVER_THE_REAR, gives=("open", "tips"),
+MODULE = Body("tipper_three", "Three-way tipper", make, weight=3, length=(3.4, 6.4, .05, 5.0), asks=("bed", "frame_z"), usual=BARE, needs=OVER_THE_REAR, gives=("open", "tips"),
               fields=(Field("look", "Look", (Option("steel", "Steel", 3), Option("alu", "Aluminium sides", 2))), Number("height", "Side height", .60, 1.20, .10),
                       Field("pose", "Position", (Option("rest", "Down", 1), Option("rear", "Tipped to the rear", 0), Option("left", "Tipped to the left", 0), Option("right", "Tipped to the right", 0))),
                       cargo(*loose("sand", "gravel", "soil")), FILL,
                       Field("hang", "Sides open", (Option("below", "Fold down", 4), Option("above", "Hang from above", 1))), GATE,
                       Number("tilt", "Tipped by", 5, 50, 5, "°", group=MORE)), holds=inside, says=lambda v: {"fill": 100, "tilt": 48 if v.pose != "left" and v.pose != "right" else 40},
-              high=high, width=lambda v: 2.55 if v.pose in ("rest", "rear") else 4.1, mass=lambda v: 1.0 + .33 * v.bed, least=lambda v: 4.0, standing=lambda v: v.pose != "rest",
+              high=high, width=lambda v: 2.55 if v.pose == "rest" else (3.05 if v.tailgate == "doors" else 2.55) if v.pose == "rear" else max(4.2, 2.62 + 2 * (v.height or .8)), mass=lambda v: 1.0 + .33 * v.bed, least=lambda v: 4.0, standing=lambda v: v.pose != "rest",
               reach=reach)

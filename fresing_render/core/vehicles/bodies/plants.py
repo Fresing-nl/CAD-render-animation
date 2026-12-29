@@ -69,6 +69,7 @@ def leaves(s, places, size, mat, seed, name="LEAVES", of=1):
     if not V:
         return
     V = np.concatenate(V)
+    V[..., 1] = np.clip(V[..., 1], -HALF, HALF)
     i = np.arange(len(V)) * 4
     T = np.concatenate([np.stack([i, i + 1, i + 2], 1), np.stack([i, i + 2, i + 3], 1)])
     s.add(part(name, mat, V.reshape(-1, 3), T, 5))
@@ -138,7 +139,7 @@ def behind(v):
     if v.cargo != "trees":
         return 0.0
     long = min(v.tree_long or 5.0, v.length + 1.0 - .15 - .35)
-    return max(0.0, .15 + .33 + long * 1.10 - v.length)
+    return max(0.0, .15 + .33 + long * 1.10 + .15 - v.length)
 
 
 MODULE = Body("plants", "Trees and plants", make, weight=.4, length=(3.2, 8.2, .05, 5.8), asks=("bed",), usual=GUARDED, gives=("floor", "open"),

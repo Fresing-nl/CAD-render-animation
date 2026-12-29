@@ -8,7 +8,7 @@ from ._open import EMPTY, FILL, GUARDED, HALF, RINGS, Bed, bed, flat_floor, full
 TOP = .28
 ROUND = .62                                 # a round bale's radius; 1.22 m wide
 SQUARE = (1.20, .90)                        # width and height of a big square one, 2.40 m long
-MAT = {"straw": "straw", "hay": "hay", "wrapped": "bale_wrap"}
+MAT = {"straw": "straw_bale", "hay": "hay", "wrapped": "bale_wrap"}
 
 
 def high_of(v):
@@ -39,17 +39,16 @@ def make(v):
         ladder(s, L - .06, TOP, h, 1)
     top = 0
     if v.cargo != "empty":
-        top = lay_bales(s, v, .16, L - .12, TOP + .002)
-        for q in (-.70, .70) if s.near and top else ():                                   # two long straps from front to rear over the load
-            end = L - .02 if v.rear_ladder != "yes" else L + .02
-            s.tube("LOAD STRAP", "strap", [(.05, q, TOP + min(h, top) - .05), (.30, q, top + TOP + .015), (L * .5, q, top + TOP + .02), (L - .35, q, top + TOP + .015), (end, q, TOP + .5), (end, q, TOP - .05)] if full(v) > .9 else
-                   [(.05, q, TOP + min(h, top) - .05), (.30, q, top + TOP + .015), (.16 + (L - .3) * full(v) * .8, q, top + TOP + .02), (.16 + (L - .3) * full(v) + .3, q, TOP + .02)], .012, 6, flat=.35)
+        top, over = lay_bales(s, v, .16, L - .12, TOP + .002)
+        front = (.05, TOP + min(h, top) - .05)
+        for q in (-.70, .70) if s.near and top else ():                                   # two long straps over the load, from the front ladder to the floor behind it
+            s.tube("LOAD STRAP", "strap", [(d, q, z) for d, z in (front, *over)], .012, 6, flat=.35)
     boxes = [(0, L, HALF, .10, TOP), (0, .12, HALF, TOP, TOP + h)] + ([(.2, .2 + (L - .35) * full(v), 1.22, TOP, TOP + top)] if top else [])
     return s.finish(boxes)
 
 
 def lay_bales(s, v, d0, d1, z):
-    """-> how high they reach above the floor."""
+    """-> how high they reach above the floor, and the line of a strap over them: [(d, z)]."""
     mat, n = MAT[v.cargo], layers(v)
     end = d0 + max(1.3, (d1 - d0) * full(v))
     if v.bale == "round":
@@ -62,7 +61,10 @@ def lay_bales(s, v, d0, d1, z):
                 for y in (-.62, .62) if s.near else (0,):
                     W.roll(s, "ROUND BALE", mat, d0 + pad + r + step * (i + k / 2), y, z + up, r, 1.20 if s.near else 2.44)
                     top = up + 2 * r
-        return top
+        k = min(n, m) - 1                                                                  # over the top row, down the slope behind it
+        c0, c1, cb, q = d0 + pad + r + step * k / 2, d0 + pad + r + step * (m - 1 - k / 2), d0 + pad + r + step * (m - 1), r * .72
+        line = [(c0 - q, z + top - r + q), (c0, z + top + .015), (c1, z + top + .015), (c1 + q + .01, z + top - r + q + .01)]
+        return top, line + ([(cb + q + .01, z + r + q + .01)] if k else []) + [(cb + r + .015, z + r), (cb + r * .9, z)]
     a, h = SQUARE
     m = max(1, int((end - d0) / (a + .02)))
     pad = (d1 - d0 - m * (a + .02)) / 2 if full(v) > .95 else 0
@@ -76,12 +78,16 @@ def lay_bales(s, v, d0, d1, z):
             for i in range(m):
                 for q in ((-1.22, -.22), (-.20, .80)) if k % 2 == 0 else ((-.80, .20), (.22, 1.22)):
                     small(s, mat, d0 + .02 + (a + .01) * i, q[0], z + h * k, a, b, h)
-        return up * h
+        return up * h, square(d0, d0 + .03 + (a + .01) * m, z, up * h)
     for k in range(n):
         for i in range(m):
             for y0, y1 in ((-1.215, -.005), (.005, 1.215)) if s.near else ((-1.215, 1.215),):
                 W.bale(s, mat, d0 + pad + (a + .02) * i, d0 + pad + (a + .02) * i + a, y0, y1, z + h * k, z + h * (k + 1))
-    return n * h
+    return n * h, square(d0 + pad, d0 + pad + (a + .02) * m, z, n * h)
+
+
+def square(a, b, z, top):
+    return [(a, z + top + .012), ((a + b) / 2, z + top + .012), (b, z + top + .012), (b + .012, z + top - .03), (b + .012, z)]
 
 
 def small(s, mat, d, y, z, a, b, h):

@@ -12,7 +12,7 @@ import math
 import numpy as np
 
 from . import carried
-from .carried_shape import Shape, bed, drum_of, hopper, trough, turned
+from .carried_shape import Shape, bed, drum_of, hopper, trough, turned, walls
 
 MARK = "fr_holds"
 VERSION = 1
@@ -24,8 +24,8 @@ KINDS = {                                    # id: (what the user reads, what it
     "DRUM": ("Drum", "Fresh concrete"),      # it turns: one way it mixes, the other way it empties
     "TANK": ("Tank", "Water"),               # closed all round
 }
-MAKERS = {"bed": bed, "trough": trough, "hopper": hopper, "turned": turned}
-MAKER_FIELDS = {"bed": ("length", "width", "height", "front", "rear", "gate"), "trough": ("outline", "width", "up"),
+MAKERS = {"walls": walls, "bed": bed, "trough": trough, "hopper": hopper, "turned": turned}
+MAKER_FIELDS = {"walls": ("faces",), "bed": ("length", "width", "height", "front", "rear", "gate"), "trough": ("outline", "width", "up"),
                 "hopper": ("top", "bottom", "height", "box"), "turned": ("profile", "sides", "close")}
 
 
@@ -109,16 +109,16 @@ def container(text, verts=None, tris=None, kind=None, full=0.0, m3=None, digs=()
         out = q["out"] if float(np.dot(axis, q["axis"])) > 0 else -q["out"]     # (the axis was turned round towards the mouth)
         drum, gates = carried.Drum(tuple(axis), tuple(q["at"]), out, q["per_turn"]), None
     elif "inside" in d:
-        shape = _made(*d["inside"], name)
+        shape = _made(*d["inside"], name, lids if d["inside"][0] == "walls" else ())
         gates = gates or None
     else:
         shape = Shape(verts, tris, d["up"], lids, name=name)
     return carried.Container(shape, kind or d["usual"], full, m3, gates, digs, drum, leftovers, name)
 
 
-def _made(maker, numbers, name):
+def _made(maker, numbers, name, lids=()):
     try:
-        return MAKERS[maker](**{k: q for k, q in numbers.items() if k in MAKER_FIELDS[maker]}, name=name)
+        return MAKERS[maker](**{k: q for k, q in numbers.items() if k in MAKER_FIELDS[maker]}, name=name, **({"lids": lids} if len(lids) else {}))
     except carried.NoInside:
         raise
     except Exception as e:

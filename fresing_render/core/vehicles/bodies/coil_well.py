@@ -64,7 +64,7 @@ def make(v):
             for q in (1, -1):
                 s.box("COIL POST", "galv", (d - .04, d + .04), (q * .78 - .04, q * .78 + .04), (TOP + .001, TOP + .95), .010)
             s.box("COIL BEAM", "alu", (d - .035, d + .035), (-.739, .739), (TOP + .52, TOP + .64), .008)
-    boxes = [(0, L, h, .10, TOP), (0, .08, h, TOP, TOP + 1.5)] + ([(d - r, d + r, wide / 2, TOP, TOP + 2 * r - .2) for d in at] if v.cargo == "coils" else [])
+    boxes = [(0, L, h, .10, TOP), (0, .08, h, TOP, TOP + 1.5)] + ([(min(at) - r, max(at) + r, wide / 2, TOP, TOP + 2 * r - .2)] if v.cargo == "coils" and len(at) else [])
     return s.finish(boxes)
 
 

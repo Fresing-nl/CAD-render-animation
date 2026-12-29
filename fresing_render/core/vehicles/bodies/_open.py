@@ -362,11 +362,34 @@ def full(v) -> float:
     return 1.0 if v.fill is None else v.fill / 100
 
 
+USUAL = {"sand": "Wet sand", "gravel": "Gravel", "soil": "Wet sand", "rubble": "Rubble", "asphalt": "Asphalt", "wood_chips": "Wood chips", "grain": "Grain", "snow": "Snow"}
+
+
 def holds(x0, x1, half, z0, z1, v, lids=(), node="tip"):
-    """What a box-shaped bed says about its inside (``core.carried_marks``): from x0 (rear) to x1, open above."""
+    """What a box-shaped bed says about its inside (``core.carried_marks``): from x0 (rear) to x1, open above; no wall where a lid is."""
+    box = [[(x0, -half, z0), (x1, -half, z0), (x1, half, z0), (x0, half, z0)]]
+    for axis, at in ((0, x0), (0, x1), (1, -half), (1, half)):
+        a, b = ((-half, half) if axis == 0 else (x0, x1)), (z0, z1)
+        holes = []
+        for q in lids:
+            c = np.array(q["corners"])
+            if np.ptp(c[:, axis]) < 1e-6 and abs(c[0, axis] - at) < .08:
+                c = c[:, [1 - axis, 2]]
+                holes.append((*c.min(0), *c.max(0)))
+        us, ws = (sorted({lo, hi, *(min(max(h[k + m], lo), hi) for h in holes for m in (0, 2))}) for k, (lo, hi) in enumerate((a, b)))
+        for u0, u1 in zip(us, us[1:]):
+            for w0, w1 in zip(ws, ws[1:]):
+                if any(h[0] <= (u0 + u1) / 2 <= h[2] and h[1] <= (w0 + w1) / 2 <= h[3] for h in holes):
+                    continue
+                box.append([((at, u, w) if axis == 0 else (u, at, w)) for u, w in ((u0, w0), (u1, w0), (u1, w1), (u0, w1))])
+    return walled(box, v, lids, node)
+
+
+def walled(faces, v, lids=(), node="body"):
+    """The same for a bed of any flat walls."""
     from ... import carried_marks as cm
-    usual = {"sand": "Wet sand", "gravel": "Gravel", "soil": "Wet sand", "rubble": "Rubble", "asphalt": "Asphalt", "wood_chips": "Wood chips", "grain": "Grain", "snow": "Snow"}.get(v.cargo, "Gravel")
-    return ((node, cm.mark("BED", lids=lids, usual=usual, inside=("trough", {"outline": [(x0, z1), (x0, z0), (x1, z0), (x1, z1)], "width": 2 * half}))),)
+    faces = [[[round(float(q), 4) for q in p] for p in f] for f in faces]
+    return ((node, cm.mark("BED", lids=lids, usual=USUAL.get(v.cargo, "Gravel"), inside=("walls", {"faces": faces}))),)
 
 
 def rear_lid(x, half, z0, z1, by, opens="bottom", of=45):

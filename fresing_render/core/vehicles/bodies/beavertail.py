@@ -156,7 +156,7 @@ def check(v, lay):
 MODULE = Body("beavertail", "Beaver tail with ramps", make, weight=1.5, length=(5.6, 9.4, .05, 7.6), asks=("bed", "frame_z"), usual=GUARDED, needs=OVER_THE_REAR, gives=("floor", "open", "ramps"),
               fields=(Field("look", "Floor", (Option("wood", "Wood and steel", 3), Option("steel", "Painted steel", 1))), Number("width", "Width", 2.50, 3.00, .05),
                       Field("ramps", "Ramps", (Option("up", "Up", 1), Option("down", "Down", 0))), Field("ramp_kind", "Kind of ramps", (Option("two", "Two", 4), Option("one", "One across the whole width", 1))),
-                      Number("ramp_long", "Ramps' length", 1.80, 3.20, .10), Number("ramp_wide", "Width of each ramp", .50, 1.00, .05),
+                      Number("ramp_long", "Ramps' length", 1.80, 2.80, .10), Number("ramp_wide", "Width of each ramp", .50, 1.00, .05),
                       Number("ramp_open", "How far they are down", 0, 100, 5, "%"), Field("winch", "Winch", (Option("yes", "Yes", 3), Option("none", "None", 1)), group=MORE), RINGS),
               check=check, says=lambda v: {"ramp_long": RAMP, "ramp_wide": .72, "ramp_open": 100},
               high=high, width=lambda v: v.width or 2.55, mass=lambda v: 1.1 + .24 * v.bed, least=lambda v: 5.0,

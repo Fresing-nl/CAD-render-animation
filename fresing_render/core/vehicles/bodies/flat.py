@@ -57,5 +57,5 @@ MODULE = Body("flat", "Flat bed", make, weight=4, length=(3.0, 9.6, .05, 6.2), a
                       Number("head_height", "Front wall's height", .30, 2.20, .05, group=MORE), RINGS, TRACK, Number("side_stakes", "Stakes on each side", 0, 6, 1, "", group=MORE),
                       Number("side_stakes_high", "Height of the stakes", .40, 2.20, .10, group=MORE)),
               high=lambda v: TOP + .02 + max(head_high(v) or .02, HIGH[v.cargo], (v.side_stakes_high or 1.20) + .02 if v.side_stakes else 0),
-              width=lambda v: v.width or 2.55, mass=lambda v: .25 + .17 * v.bed, floor=lambda v: flat_floor(TOP, half=(v.width or 2.55) / 2)(v),
+              width=lambda v: max(v.width or 2.55, {"empty": 0, "rings": 2.52, "plasterboard": 2.52}.get(v.cargo, 2.42)), mass=lambda v: .25 + .17 * v.bed, floor=lambda v: flat_floor(TOP, half=(v.width or 2.55) / 2)(v),
               says=lambda v: {"fill": 100, "side_stakes": 0, "side_stakes_high": 1.2, "head_height": head_high(v) or 1.10})

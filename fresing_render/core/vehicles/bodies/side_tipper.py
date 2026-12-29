@@ -4,7 +4,7 @@ import numpy as np
 from ..kit import FRONT, Door, plate
 from ..truck_frame import Body, Field, Number, Option
 from . import _loads as G
-from ._open import BARE, FILL, HALF, OVER_THE_REAR, SUB, Bed, arms, cargo, full, holds, loose, ram, subframe
+from ._open import BARE, FILL, HALF, OVER_THE_REAR, SUB, Bed, arms, cargo, full, loose, ram, subframe, walled
 
 TILT = 50.0
 PIN = (.62, SUB + .10)                      # the hinge: y, z
@@ -98,15 +98,13 @@ def high(v):
 
 
 def inside(v):
-    """Its inside for loose material (0898): as much room as the trough has, drawn as a box of the same height (its long sides slope below)."""
-    h = high_of(v)
-    y = HALF - .068
-    half = (y * h * .45 + (y + FLAT) / 2 * h * .55) / h
-    return holds(-v.length + .058, -.108, half, FLOOR, FLOOR + h, v)
+    """Its inside for loose material (0898): the trough as it is; it empties over its rim, nothing opens."""
+    pts, x0, x1 = section(v, .008), -v.length + .058, -.108
+    return walled([[(x, y, z) for y, z in pts] for x in (x0, x1)] + [[(x0, *p), (x1, *p), (x1, *q), (x0, *q)] for p, q in zip(pts, pts[1:])], v, (), "tip")
 
 
 MODULE = Body("side_tipper", "Side tipper", make, weight=.5, length=(3.4, 6.4, .05, 4.8), asks=("bed",), usual=BARE, needs=OVER_THE_REAR, gives=("open", "tips"),
               fields=(Number("height", "Side height", .70, 1.60, .10), Field("pose", "Position", (Option("rest", "Down", 1), Option("left", "Tipped to the left", 0), Option("right", "Tipped to the right", 0))),
                       Number("tilt", "Tipped by", 5, 50, 5, "°"), cargo(*loose("gravel", "rubble", "soil")), FILL), holds=inside,
-              says=lambda v: {"height": 1.10, "tilt": 50, "fill": 100}, high=high, width=lambda v: 2.55 if v.pose == "rest" else round(2 * max(HALF, float(corners(v)[1])) + .06, 2), reach=lambda v: .12,
+              says=lambda v: {"height": 1.10, "tilt": 50, "fill": 100}, high=high, width=lambda v: 2.55 if v.pose == "rest" else round(2 * max(HALF, float(corners(v)[1])) + .06, 2), reach=lambda v: .22,
               mass=lambda v: 1.0 + .36 * v.bed, least=lambda v: 4.0, standing=lambda v: v.pose != "rest")

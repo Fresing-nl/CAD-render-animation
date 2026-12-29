@@ -14,8 +14,9 @@ def _draw(*key) -> np.random.Generator:
     return np.random.default_rng([int(k) for k in key])
 
 
-def heap(s: Bed, d0, d1, half, edge, top, mat, node="body", lumps=.05, peaks=1):
-    """Loose material: its surface, ``edge`` high along the walls and ``top`` in the middle. ``half`` = half its width."""
+def heap(s: Bed, d0, d1, half, edge, top, mat, node="body", lumps=.05, peaks=1, foot=None):
+    """Loose material: its surface, ``edge`` high along the walls and ``top`` in the middle. ``half`` = half its width. ``foot`` = (floor, steepness): no wall
+    behind it, it slopes down to the floor at its rear end."""
     nd, ny = (max(8, round((d1 - d0) / .09)), 26) if s.close else (max(6, round((d1 - d0) / .24)), 11) if s.near else (4, 5)
     g = _draw(7, round(100 * (d1 - d0)), peaks)
     u, w = np.linspace(0, 1, nd), np.linspace(-1, 1, ny)
@@ -30,6 +31,8 @@ def heap(s: Bed, d0, d1, half, edge, top, mat, node="body", lumps=.05, peaks=1):
         fa, fb = ia - i, ib - j
         fa, fb = fa * fa * (3 - 2 * fa), fb * fb * (3 - 2 * fb)
         Z += lumps * much * ((R[i, j] * (1 - fa) + R[i + 1, j] * fa) * (1 - fb) + (R[i, j + 1] * (1 - fa) + R[i + 1, j + 1] * fa) * fb) * (1 - np.abs(W) ** 8)
+    if foot:
+        Z = np.minimum(Z, foot[0] + .01 + (d1 - d0) * (1 - U) * foot[1] * (1 - .10 * np.abs(W)))
     P = np.stack([-(d0 + (d1 - d0) * U), half * W, Z], 2).reshape(-1, 3)
     a = (np.arange(nd - 1)[:, None] * ny + np.arange(ny - 1)[None]).ravel()
     T = np.concatenate([np.stack([a, a + ny, a + ny + 1], 1), np.stack([a, a + ny + 1, a + 1], 1)])

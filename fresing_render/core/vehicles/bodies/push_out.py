@@ -25,7 +25,7 @@ def way(v):
 
 def make(v):
     s, L, h, part = Bed(v), v.length, high_of(v), out(v)
-    y, z1 = HALF - .010, FLOOR + h
+    y, z1 = HALF - .112, FLOOR + h
     subframe(s, .04, L - .06)
     for d in np.arange(.20, L - .08, .42 if s.near else 1.5):
         s.box("CROSS BEARER", "chassis", (d - .035, d + .035), (-y + .06, y - .06), (SUB + .001, FLOOR - .013), .004)
@@ -75,7 +75,7 @@ def make(v):
         x0, x1 = d1 + way(v) * part + .01, L - .015
         z = FLOOR + h * .74 * f
         if x1 - x0 > .30:
-            G.heap(s, x0, x1, y - .066, z, z + h * .24 * min(1, .3 + f), v.cargo, peaks=2 if x1 - x0 > 4.6 else 1)
+            G.heap(s, x0, x1, y - .066, z, z + h * .24 * min(1, .3 + f), v.cargo, peaks=2 if x1 - x0 > 4.6 else 1, foot=(FLOOR, .9) if v.pose == "out" else None)
     if v.pose == "rest":
         draped(s, .05, L - .02, y - .01, z1 + .012, z1 + (.17 if v.cargo != "empty" and full(v) > .85 else .02), v.net)
     far = [plate("w", "body", [(-y, z1), (-y, FLOOR), (y, FLOOR), (y, z1)], FRONT, s.x(L), s.x(.02))]
@@ -83,17 +83,17 @@ def make(v):
 
 
 def inside(v):
-    z1, half = FLOOR + high_of(v), HALF - .070
+    z1, half = FLOOR + high_of(v), HALF - .172
     return holds(-v.length, -D0 - WALL - way(v) * out(v), half, FLOOR, z1, v, (rear_lid(-v.length, half, FLOOR, z1 - .10, "Tailgate", "bottom", 100),), "body")
 
 
 def high(v):
     z1 = FLOOR + high_of(v)
-    return z1 + (.64 if v.pose == "out" else .22)
+    return z1 + (.72 if v.pose == "out" else .22)
 
 
 MODULE = Body("push_out", "Pushes its load out", make, weight=.4, length=(4.2, 7.4, .05, 6.0), asks=("bed",), usual=BARE, needs=OVER_THE_REAR, gives=("open",),
               fields=(Number("height", "Side height", 1.20, 2.40, .10), Field("pose", "Position", (Option("rest", "Closed", 1), Option("out", "Pushing out", 0))), Number("pushed", "How far the wall has gone", 0, 100, 10, "%"),
                       cargo(*loose("wood_chips", "gravel", "asphalt")), FILL, COVERS), holds=inside,
               says=lambda v: {"height": 1.80, "pushed": 100, "fill": 100}, high=high, reach=lambda v: .10 if v.pose == "rest" else high_of(v) + .10, mass=lambda v: 1.4 + .42 * v.bed, least=lambda v: 5.0, standing=lambda v: v.pose == "out",
-              width=lambda v: 2.60 if v.pose == "out" else 2.55)
+              width=lambda v: 2.55)

@@ -21,7 +21,7 @@ def tilt(v):
 
 def make(v):
     s, L, h, up = Bed(v), v.length, high_of(v), v.pose == "up"
-    y, z1, pin = HALF - .005, FLOOR + h, (L - .32, TH)
+    y, z1, pin = HALF - .030, FLOOR + h, (L - .32, TH)
     subframe(s, .04, L - .06)
     hinge(s, L - .32, TH, .56)
     arms(s, L)
@@ -50,21 +50,21 @@ def make(v):
     ends = z1 + .03
     if v.cover == "tarp":
         if up:
-            s.tube("COVER ROLL", "tarp", [(D0 + .05, y - .02, z1 + .06), (L - .05, y - .02, z1 + .06)], .060, 14 if s.close else 7, node="tip")
+            s.tube("COVER ROLL", "tarp", [(D0 + .05, y - .045, z1 + .06), (L - .05, y - .045, z1 + .06)], .060, 14 if s.close else 7, node="tip")
         else:                                                                               # a rolled cloth, held by straps on the left
             tarp_roof(s, -D0, L - .01, ends, 2 * y + .01, .15, node="tip")
             for q in (1, -1):
                 s.box("COVER HEM", "tarp", (D0, L - .01), (q * y - .004 + (.008 if q > 0 else -.008), q * y + .004 + (.008 if q > 0 else -.008)), (z1 - .14, ends), 0, node="tip")
             for d in np.arange(D0 + .4, L - .2, .8) if s.near else ():
                 s.box("COVER STRAP", "black", (d - .02, d + .02), (y + .013, y + .017), (z1 - .55, z1 - .10), 0, node="tip")
-            s.tube("COVER CRANK", "steel", [(D0 - .03, y + .02, z1 - .02), (D0 - .06, y + .02, FLOOR + .35), (D0 - .16, y + .02, FLOOR + .33)], .012, 6, node="tip")
+            s.tube("COVER CRANK", "steel", [(D0 - .03, y + .005, z1 - .02), (D0 - .06, y + .005, FLOOR + .35), (D0 - .16, y + .005, FLOOR + .33)], .012, 6, node="tip")
     if v.ladder == "yes" and s.near and not up:
         ladder(s, D0, -.95, FLOOR + .2, z1, -.34, "tip")
     if v.cargo != "empty":
         f = full(v)
         a = D0 + (L - D0) * .42 if up else D0 + .05
         z = FLOOR + h * (.36 if up else .80) * f
-        G.heap(s, a, L - .02, y - .046, z, min(z + h * .20, z1 + (.02 if v.cover == "tarp" else .15)), v.cargo, "tip", lumps=.015 if v.cargo == "grain" else .03)
+        G.heap(s, a, L - .02, y - .046, z, min(z + h * .20, z1 + (.02 if v.cover == "tarp" else .15)), v.cargo, "tip", lumps=.015 if v.cargo == "grain" else .03, foot=(FLOOR, 1.6) if up and v.tailgate != "chute" else None)
     head = (.17, z1 - .55)
     s.m.doors["tip"] = Door((s.x(pin[0]), 0.0, pin[1]), "y", tilt(v))
     s.pin("RAM HEAD PIN", head[0], (-.30, .30), head[1], .032, node="tip")
@@ -90,14 +90,14 @@ def reach(v):
 
 
 def inside(v):
-    z1, half = FLOOR + high_of(v), HALF - .05
+    z1, half = FLOOR + high_of(v), HALF - .076
     chute = v.tailgate == "chute"
     return holds(-v.length, -D0 - .04, half, FLOOR, z1, v, (rear_lid(-v.length, .27 if chute else half, FLOOR, FLOOR + .46 if chute else z1, "Tailgate", {"bottom": "top", "doors": "side"}.get(v.tailgate, "bottom")),))
 
 
-MODULE = Body("grain_tipper", "Grain and wood chips", make, weight=.8, length=(3.8, 6.8, .05, 5.6), asks=("bed",), usual=BARE, needs=OVER_THE_REAR, gives=("open", "tips"),
-              fields=(Field("look", "Look", (Option("alu", "Aluminium", 3), Option("paint", "Painted", 2))), Number("height", "Side height", 1.20, 2.40, .10),
+MODULE = Body("grain_tipper", "Grain and wood chips", make, weight=.8, length=(3.8, 6.8, .05, 5.6), asks=("bed", "frame_z"), usual=BARE, needs=OVER_THE_REAR, gives=("open", "tips"),
+              fields=(Field("look", "Look", (Option("alu", "Aluminium", 3), Option("paint", "Painted", 2))), Number("height", "Side height", 1.20, 2.20, .10),
                       Field("tailgate", "Tailgate", (GATES["chute"], GATES["doors"], GATES["top"], GATES["bottom"])), Field("cover", "Cover", (Option("tarp", "Cloth that rolls", 3), Option("none", "None", 1))),
                       Field("pose", "Position", (Option("rest", "Down", 1), Option("up", "Tipped up", 0))), Number("tilt", "Tipped by", 5, 50, 5, "°", group=MORE), cargo(*loose("grain", "wood_chips")), FILL,
                       Field("ladder", "Ladder at the front", (Option("yes", "Yes", 1), Option("none", "None", 0)), group=MORE), Field("window", "Window in the front wall", (Option("yes", "Yes", 1), Option("none", "None", 0)), group=MORE)),
-              holds=inside, says=lambda v: {"height": 1.80, "tilt": 48, "fill": 100}, high=high, reach=reach, mass=lambda v: .8 + .30 * v.bed, least=lambda v: 4.5, standing=lambda v: v.pose == "up")
+              holds=inside, says=lambda v: {"height": 1.80, "tilt": 48, "fill": 100}, high=high, reach=reach, mass=lambda v: .8 + .30 * v.bed, least=lambda v: 4.5, standing=lambda v: v.pose == "up", width=lambda v: 3.25 if v.pose == "up" and v.tailgate == "doors" else 2.55)

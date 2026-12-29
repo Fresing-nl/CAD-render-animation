@@ -35,16 +35,20 @@ def make(v):
         if s.near:                                                                    # the hose on its hook
             for k in range(3):
                 a = np.linspace(0, 2 * np.pi, 17 if s.close else 9)
-                s.tube("SUCTION HOSE", "black", [(.80 + (.26 + .012 * k) * np.cos(q), 1.205 + .035 * k, TOP + .75 + (.26 + .012 * k) * np.sin(q)) for q in a], .022, 7 if s.close else 4)
+                s.tube("SUCTION HOSE", "black", [(.80 + (.26 + .012 * k) * np.cos(q), 1.180 + .035 * k, TOP + .75 + (.26 + .012 * k) * np.sin(q)) for q in a], .022, 7 if s.close else 4)
     if v.cargo != "empty":
         d0, n = rooms(v)
         for k in range(cabins(v)):
             d, q = d0 + (BOX + .03) * (k // 2), 1 if k % 2 == 0 else -1
             cabin(s, d, q, SKINS[v.toilet_look])
         if s.near and n:
-            for z in (TOP + .75, TOP + 1.75):                                          # a strap along each side holds them
-                e = d0 + (BOX + .03) * ((cabins(v) + 1) // 2)
-                s.box("LOAD STRAP", "strap", (d0 - .02, e), (1.187, 1.190), (z - .025, z + .025), 0, both=True) if cabins(v) > 1 else None
+            for z in (TOP + .75, TOP + 1.75):                                          # two straps hold them
+                m = cabins(v) // 2
+                e = d0 + (BOX + .03) * m - .03
+                if m:                                                                  # once round them all
+                    s.box("LOAD STRAP", "strap", (d0 - .003, e + .003), (1.166, 1.169), (z - .025, z + .025), 0, both=True)
+                    for d in (d0 - .003, e):
+                        s.box("LOAD STRAP", "strap", (d, d + .003), (-1.166, 1.166), (z - .025, z + .025), 0)
     boxes = [(0, L, HALF, .10, TOP), (0, .08, HALF, TOP, TOP + 1.0)] + ([(rooms(v)[0], rooms(v)[0] + (BOX + .03) * ((cabins(v) + 1) // 2), 1.18, TOP, TOP + TALL)] if v.cargo != "empty" and cabins(v) else [])
     return s.finish(boxes)
 
@@ -78,7 +82,7 @@ def check(v, lay):
         yield f"There is room for {most} toilets on {v.length:.2f} m, not {int(v.toilets)}", ("body_toilets", "body_length", "body_tank")
 
 
-MODULE = Body("toilets", "Portable toilets", make, weight=.3, length=(3.4, 8.2, .05, 5.0), asks=("bed",), usual=GUARDED, gives=("floor", "open"), check=check,
+MODULE = Body("toilets", "Portable toilets", make, weight=.3, length=(3.4, 8.2, .05, 5.2), asks=("bed",), usual=GUARDED, gives=("floor", "open"), check=check,
               fields=(Field("cargo", "On it", (EMPTY, Option("toilets", "Toilets", 3))), Number("toilets", "Number of toilets", 1, 14, 1, ""),
                       Field("toilet_look", "Colour of the toilets", (Option("blue", "Blue", 3), Option("green", "Green", 1), Option("grey", "Grey", 1), Option("body", "As the truck", 1))),
                       Field("tank", "Tank behind the cab", (Option("yes", "Yes", 3), Option("none", "None", 1))), RINGS),

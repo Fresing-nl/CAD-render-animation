@@ -86,7 +86,7 @@ def racks(s, d0, d1, z, only):
                     if c not in one:
                         one[c] = [revolve("GAS BOTTLE", "gas_grey", [(r, 0), (r, 1.28)], k, "z", 35),
                                   revolve("GAS BOTTLE", c, [(r, 1.281), (r * .82, 1.40), (.045, 1.47)] if s.close else [(r, 1.281), (.045, 1.47)], k, "z", 60),
-                                  revolve("BOTTLE CAP", "gas_white", [(.040, 1.46), (.040, 1.58), (.028, 1.61), (0, 1.61)] if s.close else [(.040, 1.46), (.036, 1.60), (0, 1.61)], max(5, k // 2), "z", 40)]
+                                  revolve("BOTTLE CAP", "gas_white", [(.040, 1.46), (.040, 1.58), (.028, 1.61), (0, 1.61)] if s.close else [(.042, 1.46), (0, 1.62)], max(5, k // 2), "z", 40)]
                     t = (s.x(d + .15 + .255 * i), y - .372 + .248 * j, z + .10)
                     for p in one[c]:
                         s.add(p.moved(t=t))

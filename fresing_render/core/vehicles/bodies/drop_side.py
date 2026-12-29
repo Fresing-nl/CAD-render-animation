@@ -4,7 +4,7 @@ import numpy as np
 from ..kit import Door
 from ..truck_frame import Body, Field, Number, Option, Several
 from . import _goods as W_, _loads as G
-from ._open import FILL, GUARDED, HALF, LOOSE, MORE, RINGS, TRACK, Bed, bed, cargo, flat_floor, full, headboard, hoops, loose, side_panel, stake
+from ._open import FILL, GUARDED, HALF, LOOSE, MORE, RINGS, TRACK, Bed, bed, cargo, flat_floor, full, headboard, holds, hoops, loose, rear_lid, side_panel, stake
 from .flat import HIGH, laid, reaches
 
 TOP = .28
@@ -106,7 +106,19 @@ def high(v):
     return TOP + .03 + max(front(v), h + .03, 1.63 if v.stakes == "tall" else 0, _load(v), _cover(v) - TOP + .03 if v.hoops != "none" else 0)
 
 
-MODULE = Body("drop_side", "Drop sides", make, weight=4, length=(3.0, 9.6, .05, 6.2), asks=("bed",), usual=GUARDED, reach=lambda v: .12 if "rear" in down(v) else 0.0, width=lambda v: 2 * HALF if not down(v) else 2.75, check=check, gives=("floor", "open"),
+def inside(v):
+    """Its inside for loose material (0898): both sides and the rear board fold down."""
+    from ... import carried_marks as cm
+    if v.cargo not in dict(LOOSE):
+        return ()
+    h, half = v.side_height or .60, HALF - .04
+    lids = [rear_lid(-v.length + .04, half, TOP, TOP + h, "Rear board", "top", 90)]
+    for q, name in ((1, "Left boards"), (-1, "Right boards")):
+        lids.append(cm.lid([(-.10, q * half, TOP), (-v.length + .04, q * half, TOP), (-v.length + .04, q * half, TOP + h), (-.10, q * half, TOP + h)], "top", name, 90))
+    return holds(-v.length + .04, -.10, half, TOP, TOP + h, v, lids, "body")
+
+
+MODULE = Body("drop_side", "Drop sides", make, weight=4, length=(3.0, 9.6, .05, 6.2), asks=("bed",), usual=GUARDED, reach=lambda v: .12 if "rear" in down(v) else 0.0, width=lambda v: 2 * HALF if not down(v) else 2.82, check=check, gives=("floor", "open"),
               fields=(Field("look", "Look", (Option("alu", "Aluminium", 4), Option("paint", "Painted", 2), Option("wood", "Wood", 1))),
                       Number("side_height", "Side height", .40, 1.00, .20),
                       Field("stakes", "Stakes", (Option("low", "As high as the sides", 4), Option("tall", "Tall, for long loads", 1), Option("none", "Taken out", 0))),
@@ -116,4 +128,4 @@ MODULE = Body("drop_side", "Drop sides", make, weight=4, length=(3.0, 9.6, .05, 
                       Field("hoops", "Cover", (Option("none", "None", 9), Option("cloth", "Cloth on hoops", 1), Option("bare", "Hoops, no cloth", 0))),
                       Number("panels", "Boards on each side", 1, 4, 1, "", group=MORE), Number("head_height", "Front wall's height", .30, 2.20, .05, group=MORE), RINGS, TRACK),
               says=lambda v: {"fill": 100, "panels": fields_of(v.bed), "head_height": front(v)},
-              high=high, mass=lambda v: .45 + .21 * v.bed, standing=lambda v: bool(down(v)), floor=flat_floor(TOP))
+              high=high, holds=inside, mass=lambda v: .45 + .21 * v.bed, standing=lambda v: bool(down(v)), floor=flat_floor(TOP))

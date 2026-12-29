@@ -45,6 +45,8 @@ def test_every_choice_draws_as_large_as_it_says(i):
     for own in states(i):
         if own == {"kind": "high"}:
             sp = low_town()                                               # only the lowest frame takes a high container
+        elif own == {"panels": 1}:
+            sp = truck(i, length=4.0, **own)                              # no board is longer than 4 m
         else:
             sp = truck(i, **({"permit": "yes"} if own.get("width", 0) and own["width"] > 2.55 else {}), **own)
         assert V.problems(sp) == [], own
@@ -120,6 +122,19 @@ def test_the_floor_says_where_a_load_stands():
             near = [q for q in m.parts if (q.V[:, 0].min() + x - .4 <= a <= q.V[:, 0].max() + x + .4) and q.V[:, 1].min() - .1 <= b <= q.V[:, 1].max() + .1 and abs(q.V[:, 2].max() + z - f.z) < .06]
             assert near, (i, a, b, f.z)
     assert F.FRAME.layout(truck("tipper")).floor() is None
+
+
+def test_a_truck_saved_before_looks_the_same():
+    """Task 0893c gave these bodies their settings: with none of them set, every shape is what it was. What a body says about its size may be more honest."""
+    import json
+    import os
+    import truck_open_prints as T
+    old = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "truck_bodies_open.json")))
+    now = T.prints()
+    assert set(now) == set(old) and len(old) > 250
+    for k, was in old.items():
+        assert now[k][:-3] == was[:-3], k
+        assert all(-.005 <= a - b <= .75 for a, b in zip(now[k][-3:-1], was[-3:-1])) and now[k][-1] >= was[-1] - .005, (k, now[k], was)
 
 
 def test_loads_lie_inside():

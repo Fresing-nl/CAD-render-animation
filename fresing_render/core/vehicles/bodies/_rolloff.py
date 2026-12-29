@@ -103,8 +103,8 @@ def boxed(s, v, C, h, workshop):
             s.box("WINDOW FRAME", "alu", (u - .42, u + .42), f(Y - .030, Y + .012), (F + 1.12, F + 1.72), .010)
             s.box("WINDOW GLASS", "glass", (u - .37, u + .37), f(Y + .012, Y + .0145), (F + 1.17, F + 1.67), 0)
             s.box("WINDOW BAR", "alu", (u - .012, u + .012), f(Y + .014, Y + .022), (F + 1.17, F + 1.67), 0)
-        s.box("WORK LAMP", "black", (b + .25, b + .42), (Y - .01, Y + .07), (z1 - .24, z1 - .12), .010)
-        s.box("STEP TREAD", "galv", (a + .12, b - .12), (Y - .02, Y + .20), (F - .13, F - .10), .004) if s.near else None
+        s.box("WORK LAMP", "black", (b + .25, b + .42), (Y - .05, Y + .01), (z1 - .24, z1 - .12), .010)
+        s.box("STEP TREAD", "galv", (a + .12, b - .12), (Y - .20, Y + .01), (F - .13, F - .10), .004) if s.near else None
     s.box("ROLL FRONT", "body", (0, .012), (-Y + .05, Y - .05), (F, z1 - .02), 0)
     for q in (.24, Y - .10):
         s.box("ROLL FRONT POST", "body", (-.075, -.001), (q - .045, q + .045), (.02, z1 - .05), .010, both=True)

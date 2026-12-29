@@ -206,7 +206,7 @@ def high(v):
         return ROLL + HOOK + .12
     if v.pose == "setting":
         at = lowered(v)[1]
-        return max(at(-.1, HOOK + .12)[1], at(-.1, _edge(v) + .07)[1])
+        return max(at(-.1, HOOK + .12)[1], at(-.1, _edge(v) + .07)[1]) + .08
     return ROLL + max(HOOK + .14, _top(v))
 
 

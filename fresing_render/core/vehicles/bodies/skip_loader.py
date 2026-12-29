@@ -6,7 +6,7 @@ import numpy as np
 from ..trailer_parts import revolve
 from ..truck_frame import Body, Field, Number, Option
 from . import _loads as G
-from ._open import BARE, COVERS, FILL, HALF, OVER_THE_REAR, SUB, Bed, cargo, draped, full, grounded, loose, mark, outriggers, ram, subframe
+from ._open import BARE, COVERS, FILL, HALF, OVER_THE_REAR, SUB, Bed, cargo, draped, full, grounded, loose, mark, outriggers, ram, subframe, walled
 
 DECK = SUB + .05
 SKIP = (3.50, 1.90, 1.50, .875)             # top length, bottom length, height, half width: 7 m3
@@ -158,7 +158,7 @@ def make(v):
 
 
 def high(v):
-    return DECK + .12 + (2.65 * math.cos(math.radians(34)) + .20 if v.pose == "rest" else 1.67 + .30 * max(0, (v.size or 7) - 7) / 3)
+    return DECK + .12 + (2.65 * math.cos(math.radians(34)) + .20 if v.pose == "rest" else 2.02 if (v.size or 7) < 7 else 1.67 + .30 * max(0, (v.size or 7) - 7) / 3)
 
 
 def inside(v):
@@ -167,10 +167,11 @@ def inside(v):
     if v.kind not in ("open", "flap") or v.pose != "rest":
         return ()
     a, b, h, y = sizes(v)
-    pts = [(round(-d, 4), round(z, 4)) for d, z in outline(.16 + a / 2, DECK + .06, a, b, h, v.kind == "flap")]
-    e = -.16 - a
-    lids = [cm.lid([(e, -y, DECK + .06), (e, y, DECK + .06), (e, y, DECK + .06 + h), (e, -y, DECK + .06 + h)], "top", "Flap", 90)] if v.kind == "flap" else []
-    return (("body", cm.mark("BED", lids=lids, usual={"rubble": "Rubble", "sand": "Wet sand"}.get(v.cargo, "Gravel"), inside=("trough", {"outline": pts, "width": 2 * y - .016}))),)
+    pts = [(-d, z) for d, z in outline(.16 + a / 2, DECK + .06, a, b, h, v.kind == "flap")]
+    y -= .008
+    faces = [[(x, q, z) for x, z in pts] for q in (-y, y)] + [[(p[0], -y, p[1]), (p[0], y, p[1]), (r[0], y, r[1]), (r[0], -y, r[1])] for p, r in zip(pts, pts[1:])]
+    lids = [cm.lid(faces.pop(), "top", "Flap", 90)] if v.kind == "flap" else []
+    return walled(faces, v, lids)
 
 
 MODULE = Body("skip_loader", "Skip loader", make, weight=2, length=(4.0, 5.4, .05, 4.4), asks=("bed", "frame_z"), usual=BARE, needs=OVER_THE_REAR, gives=("skip_loader",),
@@ -179,4 +180,4 @@ MODULE = Body("skip_loader", "Skip loader", make, weight=2, length=(4.0, 5.4, .0
                       Field("pose", "Position", (Option("rest", "On the truck", 1), Option("setting", "Setting it down", 0))),
                       cargo(*loose("rubble", "soil", "sand")), FILL, COVERS), holds=inside, says=lambda v: {"fill": 100, "size": 7},
               high=high, mass=lambda v: 2.6 + (0 if v.kind == "none" else .6), least=lambda v: 4.0, standing=lambda v: v.pose == "setting",
-              reach=lambda v: 4.1 + max(0, sizes(v)[0] - 3.5) if v.pose == "setting" and v.kind != "none" else .1)
+              reach=lambda v: 4.1 + max(0, sizes(v)[0] - 3.5) if v.pose == "setting" else .1)

@@ -641,6 +641,11 @@ def bed(length, width, height, front=None, rear=None, gate=True, **more):
     return Shape(v, t, lids=[back] if gate else (), **{"name": "The bed", **more})
 
 
+def walls(faces, lids=(), **more):
+    """A bed as its flat walls and floor, in any place: each a list of corners. Where a ``lid`` is there is no wall."""
+    return Shape(*_sheets(faces), lids=lids, **{"name": "The bed", **more})
+
+
 def trough(outline, width, lids=(), **more):
     """A bucket, skip or trough: an open line of (x, z) points, ``width`` in y, with its two flat ends."""
     p, w = [(float(x), float(z)) for x, z in outline], width / 2

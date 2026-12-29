@@ -361,6 +361,9 @@ class TruckFrame(Frame):
         if had and "body_places" not in choices and quick:
             choices = {**choices, "body_places": None}                 # a short choice again
         got, said = super().change(sp, choices)
+        if "body" not in choices and got.get("body") != sp.get("body") and any(n.startswith("body_") and x is not None for n, x in choices.items()):
+            c = next((c for c in self.faults(self.settle({**sp, **choices}, sp)) if "body" in c.fields), None)        # a body's own choice never brings another body
+            raise ValueError(c.text if c else "This does not fit on this truck")
         if had and got.get("body_places") is None and ("body_places" not in choices or quick) and not any("went with" in t or "does not go with" in t for t in said):
             said = [*said, f"What was set in the walls went: {', '.join(had)}"]
         return got, said
