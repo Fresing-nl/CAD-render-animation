@@ -187,7 +187,7 @@ def fill(b, key: str, out) -> None:
             col = _mix(b, b.m("MULTIPLY", crust, b.m("MULTIPLY", wear, 2.6, clamp=True)), col, _mix(b, .30, pale, col))
             t = b.new("ShaderNodeVectorTransform", vector_type="NORMAL", convert_from="WORLD", convert_to="OBJECT")
             b.put(t.inputs[0], b.new("ShaderNodeNewGeometry").outputs["True Normal"])
-            mud = b.m("MULTIPLY", b.step(b.split(t.outputs[0])[2], .55, .90), .88)          # on what lies flat under water it stays: weed and mud, dark and wet
+            mud = b.m("MULTIPLY", b.step(b.split(t.outputs[0])[2], .55, .90), b.m("MULTIPLY", wear, 6.0, clamp=True))          # on what lies flat under water it stays: weed and mud, dark and wet; none on a new one
             col = _mix(b, mud, col, _mix(b, mid, (.030, .034, .020), (.105, .092, .058)))
             rough = b.m("ADD", rough, .15)
     link(_surface(b, col, b.m("ADD", rough, b.m("MULTIPLY", rust, .35)), 0.0, .10 if key == "shell" else .22, normal), out)
