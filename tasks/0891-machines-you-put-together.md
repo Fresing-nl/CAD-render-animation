@@ -186,6 +186,7 @@ Page: `tasks/0891_page/b/index.html`. `offered=False`: **nothing shows in the ap
 - **Telehandler:** three hoses inside the boom ran through the inner section when it is in; lifted. The three loops outside bent to a radius of 5 – 48 mm; they now leave their block sideways, 122 mm at the tightest at any lift (`test_the_hoses_to_the_boom_bend_like_hoses`). The page he OK'd shows the old loops.
 - **Tested here before the run:** the machines' tests (frame, joints, loads, stand, tools, pieces, note), `test_vehicle_found`, `test_train_note`, the forklift's and the looks' 31 and the telehandler's 15; all passed after the mending.
 - **Runs:** one full run for the landing (52606716328): green at the first go, 179 jobs passed and 8 skipped (release jobs and the like), 81 minutes from start to end with the wait for machines. Test files on GitHub: `test_forklift_35` 224 s, `test_telehandler_site` 184 s, `test_machine_looks` 158 s, `test_smooth_check` 9 s (`tools/ci_times.json` has estimates: 230, 110, 110, 45; to be recorded with the next change there).
+- **Queued with `--as-merged`:** the branch's own row 0891b2 (the telehandler) was taken out of `TASKS.md` on purpose; both machines land under the one row 0891b, and `main` has no row 0891b2.
 - **Model:** Opus · High, right for this kind of work.
 - **For 0891c:** `forks.py`, `machine_arm.py`, `machine_space.py` carry the same lines as on its branch, but for the plain forks when they carry a load. `forklift_35.py`: keep `main`'s limits (its 9,900 for the counterweight brings bumps back).
 
