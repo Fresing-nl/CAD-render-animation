@@ -8,6 +8,7 @@ from .. import fit as F, plain as PL, ship_kit as K, steel_house as S
 from ...vehicles.kit import part
 from ..model import Model
 from ..ship_frame import Deck, Field, Number, Option
+from ..ship_goods import bottom, fill
 from .cargo_heaps import _noise
 
 E = np.array
@@ -180,6 +181,12 @@ def _with(v):
     return v
 
 
+def _cargo(v):
+    """What lies in her holds, covers shut or not: over their whole breadth, not only what one sees under the hatch, down to the real floor. Grain and coal fill them, ore makes her deep long before."""
+    d = -(v.depth - bottom(v.depth))
+    return tuple(c for a, b in _holds(v) for c in fill(v.inside, (b - a) + .7 * v.gap, .86 * v.wide, d, -.2, (a + b) / 2))
+
+
 def _top(v) -> float:
     return v.high + .20 + _thick(v)
 
@@ -225,9 +232,9 @@ def _holes(v):
 
 
 HATCHES = Deck("cargo_hatches", "Hatches that roll or fold", lambda v: _make(_with(v)), asks=("bed", "wide", "depth", "draught"), weight=0, least=14, normal=1.8, fine=1.4, whole=True, ships=(60, 340), size=lambda v: (v.bed, v.wide - .4, _top(v)), posts=_posts, rooms=_rooms, holes=_holes, far="band",
-               floor=lambda v: (_holds(v)[0][0], _holds(v)[-1][1], v.across / 2, _top(v)) if v.cover != "open" else None, mass=lambda v: .22 * v.bed * v.across, fields=(
+               floor=lambda v: (_holds(v)[0][0], _holds(v)[-1][1], v.across / 2, _top(v)) if v.cover != "open" else None, mass=lambda v: .22 * v.bed * v.across, cargo=_cargo, fields=(
                    Number("holds", "Hatches", 1, 11, 1, "", True, G), Number("across", "Breadth", 5, 40, .1, "m", True, G), Number("high", "Height of the frames", .8, 4, .1, "m", True, G), Number("gap", "Between two", 1.5, 16, .1, "m", True, G),
                    Field("way", "Covers", (Option("side", "In halves, roll to the sides"), Option("fold", "Panels that fold up")), True, G), Field("cover", "They are", (Option("shut", "Shut"), Option("open", "Open")), True, G),
-                   Field("inside", "In the open holds", (Option("empty", "Nothing"), Option("grain", "Grain"), Option("coal", "Coal"), Option("ore", "Ore")), True, G)),
+                   Field("inside", "In the holds", (Option("empty", "Nothing"), Option("grain", "Grain"), Option("coal", "Coal"), Option("ore", "Ore")), True, G)),
                auto={"holds": lambda f: max(1, round(f["bed"] / 30)), "across": lambda f: .47 * f["wide"], "high": lambda f: float(np.clip(.0085 * f["length"], 1.0, 2.2)), "gap": lambda f: float(np.clip(.045 * f["length"], 3, 10))})
 MODULES = (HATCHES,)

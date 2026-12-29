@@ -10,6 +10,7 @@ from ..cabin import ccw
 from ..hull import arrays
 from ..model import Model
 from ..ship_frame import Deck, Field, Number, Option
+from ..ship_goods import fill
 
 E = np.array
 G = "Deck"
@@ -265,7 +266,12 @@ def _tanker(v):
     return PL.trimmed(Model(S._joined(parts), many=K.gather(many)))
 
 
-TANKS = Deck("river_tanks", "Tank deck of an inland tanker", _tanker, normal=1.6, fine=1.2, weight=.0, asks=("bed", "wide", "beam", "depth"), least=12, whole=True, ships=(38, 140), size=lambda v: (v.bed, 2 * _box(v)[2] + .3, v.high + 3.3 * _k(v)),
+def _liquid(v):
+    a, b, _w = _trunk(v)
+    return fill(v.inside, b - a, .84 * v.wide, _floor(v) + .25, v.high - .2, (a + b) / 2)
+
+
+TANKS = Deck("river_tanks", "Tank deck of an inland tanker", _tanker, cargo=_liquid, normal=1.6, fine=1.2, weight=.0, asks=("bed", "wide", "beam", "depth"), least=12, whole=True, ships=(38, 140), size=lambda v: (v.bed, 2 * _box(v)[2] + .3, v.high + 3.3 * _k(v)),
              rooms=lambda v: ((_box(v)[0], _box(v)[1], -_box(v)[2] - .15, _box(v)[2] + .15, 0, v.high + 1.3), ((_box(v)[0] + _box(v)[1]) / 2 - 3, (_box(v)[0] + _box(v)[1]) / 2 + 9, -_box(v)[2], _box(v)[2], 0, v.high + 3.3 * _k(v))), floor=lambda v: None, mass=lambda v: .09 * v.bed * v.wide, far="deck",
-             fields=(Number("lines", "Pipes beside each other", 2, 8, 1, "", True, G), Number("high", "Height of the trunk", .3, 1.6, .05, "m", True, G)), auto={"lines": lambda f: 3 + round(f["beam"] / 5), "high": lambda f: .062 * f["beam"]})
+             fields=(Number("lines", "Pipes beside each other", 2, 8, 1, "", True, G), Number("high", "Height of the trunk", .3, 1.6, .05, "m", True, G), Field("inside", "In the tanks", (Option("oil", "Oil"), Option("petrol", "Petrol", .5), Option("empty", "Nothing", .3)), True, G)), auto={"lines": lambda f: 3 + round(f["beam"] / 5), "high": lambda f: .062 * f["beam"]})
 MODULES = (HOLD, TANKS)

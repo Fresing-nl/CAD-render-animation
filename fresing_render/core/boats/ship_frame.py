@@ -52,6 +52,7 @@ class Part(Module):
     rooms: Optional[Callable] = None    # rooms(v) -> ((x0, x1, y0, y1, z0, z1), …): what it takes, when that is not one box
     far: str = "house"                  # the paint of its box from far away
     high: Callable = lambda v: 0.0      # its middle of weight above its foot; 0 = half its height
+    cargo: Callable = lambda v: ()      # what lies in it or hangs from it, beside its own ``mass``: (ship_goods.Cargo, …)
     holes: Callable = lambda v: ()      # what it needs cut out of the hull, boxes as ``rooms``
     fine: float = 1.0                   # the same at Close-up
     normal: float = 1.0                 # how many times its kind's limit it may have at Normal, when it is large or full of things; the whole ship's limit stays

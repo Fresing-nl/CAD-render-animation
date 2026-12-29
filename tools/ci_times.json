@@ -1438,7 +1438,8 @@
   "tests/test_ship_moves.py": 364.8,
   "tests/test_ship_cargo.py": 320.0,
   "tests/test_ship_cargo_names.py": 170.0,
-  "tests/test_ship_levels.py": 400.0
+  "tests/test_ship_levels.py": 400.0,
+  "tests/test_ship_goods.py": 8.0
  },
  "jobs": {
   "Precheck (version, counts, groups; picks the mode)": 0.9,
@@ -8283,6 +8284,9 @@
   ],
   "tests/test_ship_levels.py": [
    400.0
+  ],
+  "tests/test_ship_goods.py": [
+   8.0
   ]
  }
 }

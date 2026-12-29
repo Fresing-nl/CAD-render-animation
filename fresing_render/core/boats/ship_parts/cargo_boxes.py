@@ -10,6 +10,7 @@ from .. import fit as F, plain as PL, ship_kit as K, steel_house as S
 from ...vehicles.kit import part
 from ..model import Model
 from ..ship_frame import Field, Load, Number, Option, Unit
+from ..ship_goods import BELOW, Cargo, bottom
 from .loads import _ceiling, _pick
 
 E = np.array
@@ -146,8 +147,22 @@ def _tonnes(v, pitch) -> float:
     return sum(9.5 if l > 7 else 8.0 for _x, _y, _z, l, *_ in plan(v, pitch).boxes)
 
 
+def _high(v, pitch) -> float:
+    """Their middle of weight over what they stand on."""
+    B = [((9.5 if l > 7 else 8.0), z + h / 2) for _x, _y, z, l, h, *_ in plan(v, pitch).boxes]
+    return sum(t * z for t, z in B) / max(1e-6, sum(t for t, _z in B))
+
+
+def _below(v, pitch):
+    """The containers in the holds under these: nobody sees them, but she would not stand upright without."""
+    foot = -(v.tall + v.draught)                                          # her bottom, from where the containers on deck stand
+    z, rows, tiers = foot + bottom(v.depth), int(.84 * v.beam / ROW), int((v.depth - bottom(v.depth) + .3) / 2.7)
+    P = plan(v, pitch)
+    return tuple(Cargo(BELOW * rows * tiers * (.55 + .45 * v.fill), (x, 0.0, z + 1.35 * tiers), z) for x in sorted({h[0] for h in P.heaps}))
+
+
 def _load(id, label, pitch, tiers, lash, ships, **kw):
-    return Load(id, label, lambda v: _stowed(v, pitch, lash), asks=("bed", "wide", "eye", "tall", "length", "up"), size=lambda v: _size(v, pitch), rooms=lambda v: _rooms(v, pitch), mass=lambda v: _tonnes(v, pitch), high=lambda v: .42 * _size(v, pitch)[2], far="band", ships=ships, weight=0,
+    return Load(id, label, lambda v: _stowed(v, pitch, lash), asks=("bed", "wide", "eye", "tall", "length", "up", "beam", "depth", "draught"), size=lambda v: _size(v, pitch), rooms=lambda v: _rooms(v, pitch), mass=lambda v: _tonnes(v, pitch), high=lambda v: _high(v, pitch) - (0 if lash else v.tall + v.draught - .55 * min(1.3, v.beam / 11.4)), cargo=(lambda v: _below(v, pitch)) if lash else (lambda v: ()), far="band", ships=ships, weight=0,
                 fields=(Number("tiers", "Containers on top of each other", 1, 13, 1, "", True, G), Number("fill", "How full", .3, 1, .05, "", True, G), Field("cold", "Refrigerated ones", (Option("few", "A few"), Option("many", "Many"), Option("none", "None")), True, G),
                         Number("deal", "Another way to stow them", 1, 99, 1, "", True, G)), auto={"tiers": tiers, "fill": lambda f: .85, "deal": lambda f: 1}, **kw)
 

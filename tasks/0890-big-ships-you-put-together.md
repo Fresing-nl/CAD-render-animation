@@ -185,7 +185,7 @@ The way of b with `SHIP-WAY.md`, the kinds of families 3, 4 and 5 (the lead spli
 Everything that differs can be chosen (`tasks/answers/2026-12-28.md`, start of the evening part, and section 0890b: what he missed on the first ship, right here at once). In the order given; when the session grows long, stop after a finished ship and name the rest. **Public repository:** invented ships only, no owner's or employer's ship, and **no
 cable-laying equipment** on any deck (CLAUDE.md section 6). Page for his OK, then "WAITING FOR YOU:".
 
-## Report 0890d (29 Dec 2026): the cargo ships – waits for the owner's answer
+## Report 0890d (29 Dec 2026): the cargo ships – his OK on 29 Dec
 
 Page: https://claude.ai/artifact/HDV7frFwLZ8gqU3u7CKjje (`tasks/0890_page/d/`)
 
@@ -209,6 +209,12 @@ Page: https://claude.ai/artifact/HDV7frFwLZ8gqU3u7CKjje (`tasks/0890_page/d/`)
 - **For the lead:** 0890c, e1 and e2 change the same shared files (`ship_frame.py`, `ship_space.py`, `heavy_hull.py`, `looks.py`, `tools/ship_pictures.py`); tried on 29 Dec, each conflicts with this branch: whoever lands later settles them by hand, so one after the other, not in one train. `test_ship_frame.py` is cut: texts and refusals stand in `_b`, what fits in `_c`. It and `test_ship_carrier.py` may still be over 5 minutes on GitHub.
 
 **Test files cut** (over 5 minutes each): `test_ship_frame_b.py` and `_c.py` from `test_ship_frame.py`, `test_ship_cargo_cranes.py`, `_ropes.py` and `_names.py` from the new `test_ship_cargo.py`.
+
+**After his OK (review `0976/d`):** what she carries counts, for all seven kinds. A module says `cargo=` (tonnes, where the middle lies; loose or liquid down to its real floor), the layout counts it; new `core/boats/ship_goods.py`, the way in `tasks/0890/SHIP-API.md`, "What it carries" (for 0890c, e1, e2, c: a load on a hook counts at the boom's head).
+- 200 m bulk carrier: empty 14,157 t before ballast, rolls in 9.8 s · grain 58,783 t, 11.6 s · ore 66,790 t, 8.3 s. Tanker, gas ship and inland tanker got "In the tanks" (oil or petrol, natural gas or propane, nothing); a container ship has containers in her holds too.
+- 259 ships compared before and after (every size of the tests, both ends of every type, 140 random ones): no length, breadth, draught, place or look changed.
+- An empty ship is drawn as deep as a full one: her draught is a number one chooses, what is missing is ballast water. An empty ship that floats high by itself would be for 0890g or 0890i.
+- Sand in the inland ship lies as high as the ballast water it takes the place of: her weight differs, her roll does not.
 
 **Tested** on the 4-core web machine: all `test_ship_*` files, green; 270 random cargo ships made at every level. New: the cargo ships at 36 sizes and loads (nothing in the same place twice, nothing through the bottom, ropes, cranes, names and signs, the Rhine lamps).
 **Runs:** 52515569630 red: joints missing at Light on the inland ship and the narrow gas ship (both ours, against 0969, new on `main`); two pieces stopped at 15 minutes because new test files count as 30 s in the plan (their times are recorded now, the crane test builds only ships with cranes); a speed check on a busy machine (`test_nasty_rails`, 5.12 against 5.0) and a Windows machine that never began – not ours. Second run 52528598067: green, 17.6 minutes.

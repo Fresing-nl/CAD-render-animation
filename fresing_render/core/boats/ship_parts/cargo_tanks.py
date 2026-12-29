@@ -11,6 +11,7 @@ from ...vehicles.kit import part, revolve
 from ..hull import arrays
 from ..model import Model
 from ..ship_frame import Deck, Field, Number, Option
+from ..ship_goods import ball, bottom, fill
 
 E = np.array
 G = "Deck"
@@ -204,8 +205,12 @@ def _hose_post(v) -> float:
     return -(max(3, int(v.hoses)) * 1.75 * k / 2 + 1.2 * k + 1.4)
 
 
-OIL = Deck("ship_tanks", "Tank deck: pipes, crossing, raised walk", _oil, asks=("bed", "wide"), weight=0, normal=1.8, fine=1.4, least=24, whole=True, ships=(70, 400), size=lambda v: (v.bed, v.wide - .6, 4.8 * _k(v) + 1.5), floor=lambda v: None, mass=lambda v: .07 * v.bed * v.wide, far="deck", rooms=_oil_rooms,
-           posts=lambda v: (_hose_post(v),), fields=(Number("lines", "Pipes", 3, 14, 1, "", True, G), Number("hoses", "Pipes in the crossing", 3, 9, 1, "", True, G), Number("tanks", "Tanks one behind the other", 3, 10, 1, "", True, G)),
+def _oil_cargo(v):
+    return fill(v.inside, v.bed, .86 * v.wide, -(v.depth - bottom(v.depth)), -.4)
+
+
+OIL = Deck("ship_tanks", "Tank deck: pipes, crossing, raised walk", _oil, asks=("bed", "wide", "depth"), cargo=_oil_cargo, weight=0, normal=1.8, fine=1.4, least=24, whole=True, ships=(70, 400), size=lambda v: (v.bed, v.wide - .6, 4.8 * _k(v) + 1.5), floor=lambda v: None, mass=lambda v: .07 * v.bed * v.wide, far="deck", rooms=_oil_rooms,
+           posts=lambda v: (_hose_post(v),), fields=(Number("lines", "Pipes", 3, 14, 1, "", True, G), Number("hoses", "Pipes in the crossing", 3, 9, 1, "", True, G), Number("tanks", "Tanks one behind the other", 3, 10, 1, "", True, G), Field("inside", "In the tanks", (Option("oil", "Oil"), Option("petrol", "Petrol", .5), Option("empty", "Nothing", .3)), True, G)),
            auto={"lines": lambda f: float(np.clip(round(2 + f["beam"] / 6.5), 4, 10)), "hoses": lambda f: float(np.clip(round(1.5 + f["beam"] / 9), 3, 7)), "tanks": lambda f: float(np.clip(round(f["bed"] / 21), 3, 8))})
 
 
@@ -458,7 +463,15 @@ def _gas_rooms(v):
     return (*out, *((x - l / 2 - .1, x + l / 2 + .1, *sorted((s * (w - 1.8), s * (w - 2.0 - d))), 0, h_ + 1.6) for x, s, l, d, h_, _i in _ball_houses(v)), (a + 2.2, b, -3.6 * k - .4, 3.6 * k + .4, 0, 1.08 * r + 3), (xm - 5.5 * k, xm + 5.5 * k, -w + .3, w - .3, 0, 5.2 * k), *(((c[0] + c[1]) / 2 - 1, (c[0] + c[1]) / 2 + .22 * r + 1.6, 0, .3 * r + 1.6, 0, _gas_high(v)) for c in _cells(v)))
 
 
-GAS = Deck("ship_gas", "Gas tanks: trunk or balls", _gas, asks=("bed", "wide"), weight=0, normal=1.8, fine=1.6, least=30, whole=True, ships=(85, 340), size=lambda v: (v.bed, v.wide - .6, _gas_high(v)), floor=lambda v: None, mass=lambda v: .20 * v.bed * v.across, high=lambda v: .25 * _gas_high(v), far="gas_white", rooms=_gas_rooms,
-           fields=(Field("kind", "Tanks", (Option("trunk", "Under a raised trunk"), Option("balls", "Balls under round covers")), True, G), Number("tanks", "How many", 2, 6, 1, "", True, G), Number("across", "Breadth", 6, 55, .1, "m", True, G)),
+def _gas_cargo(v):
+    if v.kind == "trunk":
+        a, b = _ends(v)
+        return fill(v.inside, b - a, .84 * v.wide, -(v.depth - bottom(v.depth) - .8), _trunk_high(v) - 1.0, (a + b) / 2)
+    r = _radius(v) - .8                                                  # (the tank in its thick coat)
+    return tuple(c for a, b in _cells(v) for c in ball(v.inside, (a + b) / 2, max(_ball(v)[0], r + bottom(v.depth) - v.depth), r))
+
+
+GAS = Deck("ship_gas", "Gas tanks: trunk or balls", _gas, asks=("bed", "wide", "depth"), cargo=_gas_cargo, weight=0, normal=1.8, fine=1.6, least=30, whole=True, ships=(85, 340), size=lambda v: (v.bed, v.wide - .6, _gas_high(v)), floor=lambda v: None, mass=lambda v: .20 * v.bed * v.across, high=lambda v: .25 * _gas_high(v), far="gas_white", rooms=_gas_rooms,
+           fields=(Field("kind", "Tanks", (Option("trunk", "Under a raised trunk"), Option("balls", "Balls under round covers")), True, G), Number("tanks", "How many", 2, 6, 1, "", True, G), Number("across", "Breadth", 6, 55, .1, "m", True, G), Field("inside", "In the tanks", (Option("lng", "Natural gas, cold"), Option("lpg", "Propane or butane", .5), Option("empty", "Nothing", .3)), True, G)),
            auto={"tanks": lambda f: float(np.clip(round(f["bed"] / (1.15 * f["wide"])), 2, 5)), "across": lambda f: min(.94 * f["wide"], f["wide"] - 5.0)})
 MODULES = (OIL, GAS)

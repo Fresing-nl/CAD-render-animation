@@ -5,10 +5,11 @@ from .. import ship_kit as K, plain as PL
 from ...vehicles.kit import part
 from ..model import Model
 from ..ship_frame import Field, Load, Number, Option
+from ..ship_goods import fill
 
 E = np.array
 G = "Load"
-KINDS = {"sand": ("heap_sand", .62, 1.55), "stone": ("heap_stone", .75, 1.6), "coal": ("heap_coal", .70, .85)}        # its paint, its slope, tonnes a cubic metre
+KINDS = {"sand": ("heap_sand", .62), "stone": ("heap_stone", .75), "coal": ("heap_coal", .70)}        # its paint, its slope
 
 
 def _noise(x, y, s):
@@ -25,7 +26,7 @@ def _tops(v):
 
 
 def _height(v, x, y):
-    _tone, slope, _t = KINDS[v.what]
+    _tone, slope = KINDS[v.what]
     z = np.full(np.broadcast(x, y).shape, -99.0)
     for a, b, q in _tops(v):
         r = np.sqrt((x - a) ** 2 + ((y - b) * 1.08) ** 2 + .5)
@@ -69,11 +70,11 @@ def _full(v) -> float:
     return float(_height(v, x, y).mean())
 
 
-def _tonnes(v) -> float:
-    """What it weighs. The heap is drawn on the floor one sees, which lies higher than the real one or not at all: never more than she carries at this draught."""
-    return min(KINDS[v.what][2] * v.bed * v.wide * _full(v), .60 * v.length * v.beam * v.draught)
+def _cargo(v):
+    """The heap is drawn on the floor one sees, which lies higher than the real one or not at all: it weighs from the real one up."""
+    return fill(v.what, v.bed, v.wide, .55 * min(1.3, v.beam / 11.4) - v.tall - v.draught, _full(v))
 
 
-HEAP = Load("river_heap", "Sand, stone or coal in the hold", _heap, asks=("bed", "wide", "beam", "length", "depth", "draught"), normal=1.4, fine=1.5, weight=0, ships=(30, 140), size=lambda v: (v.bed, v.wide, v.deep + .3), mass=_tonnes, high=lambda v: .5 * _full(v), far="box_sand",
+HEAP = Load("river_heap", "Sand, stone or coal in the hold", _heap, asks=("bed", "wide", "beam", "length", "depth", "draught", "tall"), normal=1.4, fine=1.5, weight=0, ships=(30, 140), size=lambda v: (v.bed, v.wide, v.deep + .3), mass=lambda v: 0.0, cargo=_cargo, far="box_sand",
             fields=(Field("what", "What", (Option("sand", "Sand"), Option("stone", "Broken stone", .7), Option("coal", "Coal", .5)), True, G), Number("deep", "Height of the heaps", 1, 9, .1, "m", True, G)), auto={"deep": lambda f: 1.38 * f["depth"]})
 MODULES = (HEAP,)
