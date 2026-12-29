@@ -97,6 +97,8 @@ def test_her_name_stands_on_both_bows_and_her_stern(design, length):
     P = np.concatenate([np.asarray(p.V) for p in m.parts if p.name == "NAME"])
     assert all((P[:, 0] > .3 * length)[s * P[:, 1] > .1].any() for s in (1, -1))
     assert (P[:, 0] < -.49 * length).any()
+    v = lay.hull_put.v
+    assert P[P[:, 0] > .3 * length][:, 2].min() > v.boot + .1, 'in the water'
 
 
 def test_every_figure_is_whole():

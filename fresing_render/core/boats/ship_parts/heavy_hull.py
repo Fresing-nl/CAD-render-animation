@@ -449,17 +449,22 @@ def lettering(text, h, bold=.165):
     return m3.CrossSection.batch_boolean(out, m3.OpType.Add) ^ _box2(-w - h, -t, w + h, h + t), w + 2 * t
 
 
+_OPEN = {"LV", "LT", "LY", "AV", "VA", "AT", "TA", "AY", "YA"}
+
+
 def word(text, h, bold=.165, gap=.15, r=.05):
     """The same with every letter as far from the next (none grow together, however broad) and its corners round, as a painter lays them out."""
-    out, x, n = m3.CrossSection(), 0.0, 8 if PL.plain() else 20
+    out, x, n, last = m3.CrossSection(), 0.0, 8 if PL.plain() else 20, ""
     for ch in text:
         c, _w = lettering(ch, h, bold)
         if c.is_empty():
-            x += .42 * h
+            x, last = x + .42 * h, ""
             continue
         c = c.offset(-r * h, m3.JoinType.Miter).offset(2 * r * h, m3.JoinType.Round, circular_segments=n).offset(-r * h, m3.JoinType.Round, circular_segments=n)
         a, _b, e, _d = c.bounds()
-        out, x = out + c.translate((x - a, 0)), x + e - a + gap * h
+        if last + ch in _OPEN:                                         # an L before a V: the white between them is as wide as a letter
+            x -= .13 * h
+        out, x, last = out + c.translate((x - a, 0)), x + e - a + gap * h, ch
     w = x - gap * h
     return out.translate((-w / 2, 0)), w
 

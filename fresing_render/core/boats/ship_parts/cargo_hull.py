@@ -230,7 +230,8 @@ def _signs(f, v, whole, k, main, fore) -> list:
         w1 = H.word(v.name, h)[1]
         ways = [(g, w, q) for g in (1, .8, .62, .5) for w in (0, -.4, -1.4, min(-2.8, main.z - .5 * h - .4 - z)) for q in (.115, .125, .135, .105, .095, .085, .075, .15, .165, .18, .20, .22) if q * L - g * w1 / 2 > .030 * L + 4.4 * k]
         whole_on = lambda g, w, q: not fore or z + w + .5 * h * g < main.z - .2 or q * L + g * w1 / 2 < fore.length - .7      # noqa: E731, B023  (not over the edge where the raised bow ends)
-        ways.sort(key=lambda t: not whole_on(*t))
+        dry = lambda g, w, q: z - .5 * h * g + w > v.boot + .25          # noqa: E731, B023  (clear of the red and the water)
+        ways.sort(key=lambda t: (not dry(*t), not whole_on(*t)))
         out += H._name(v.name, [(h * g, F.on_side(tree, f.bow - q * L, z - g * h * .5 + w, s)) for g, w, q in ways], H.word)
         x_f = lambda z: float(f.front(z + T)) - (.026 * L + .30 * max(0.0, z))                                              # noqa: E731
         out += H.metres(tree, x_f, -T + 1, max(1.2, v.boot + 1.0), s, .26 * k, T)

@@ -121,6 +121,7 @@ def cargo_shots(s, lay):
     br = hz + CH._bridge_at(h.v)[4]                                      # the bridge's floor
     top = max(br + 8, dz + 12)
     fa = fu.at[0] - fu.v.long / 2 if fu else ha
+    scale = ((b + 16, -(w + 24), 15.0), (b - 12, w + 4, 2.2), 30, "quay") if dz < 3 else ((b + 26, w + 34, QUAY + 1.7), (b - 30, w - 6, .42 * top), 28, "quay")         # (a low one is seen from the water, before the quay)
     return {
         "bow": ((b + .50 * L, .56 * L, QUAY + 2.0), (.14 * L, 0, .28 * top), 46, "day"), "bow_low": ((b + .30 * L, -.22 * L, 7), (.22 * L, 0, .32 * top), 36, "day"), "side": ((0, 2.2 * L, 12), (0, 0, .34 * top), 74, "day"),
         "stern": ((a - .36 * L, .46 * L, QUAY + 5), (-.14 * L, 0, .26 * top), 40, "day"), "above": ((b + .22 * L, -.62 * L, .62 * L), (-.01 * L, 0, .1 * top), 40, "day"),
@@ -132,7 +133,7 @@ def cargo_shots(s, lay):
         "midships": ((.10 * L, -(w + 16), dz + 9), (.0, -.1 * w, dz + 1.5), 32, "day"), "load": ((.20 * L + 24, w + 30, dz + 14), (.10 * L, 0, dz + 7), 34, "day"),
         "dry_bow": ((b + .28 * L, .30 * L, 1.7 - s.deep), (.34 * L, 0, .0), 38, "dry"), "dry_stern": ((a - .16 * L, .15 * L, 1.7 - s.deep), (a + .05 * L, 0, -.15 * s.deep), 38, "dry"),
         "grey": ((b + .42 * L, .46 * L, .11 * L), (.12 * L, 0, .2 * top), 40, "grey"), "grey_house": ((hf + 1.1 * top, -(w + 1.0 * top), br + 9), (hx, 0, dz + .50 * (br - dz)), 34, "grey"), "dusk": ((a - .30 * L, -.40 * L, QUAY + 3), (-.12 * L, 0, .24 * top), 38, "dusk"),
-        "scale": ((b + 26, w + 34, QUAY + 1.7), (b - 30, w - 6, .42 * top), 28, "quay"), "ropes": ((b + 11, w + 12, QUAY + 5), (b - 9, .5 * w, .75 * fz), 34, "quay"), "ropes_aft": ((a - 13, w + 13, QUAY + 5), (a + 8, .5 * w, .8 * dz), 34, "quay"),
+        "scale": scale, "ropes": ((b + 11, w + 12, QUAY + 5), (b - 9, .5 * w, .75 * fz), 34, "quay"), "ropes_aft": ((a - 13, w + 13, QUAY + 5), (a + 8, .5 * w, .8 * dz), 34, "quay"),
     }
 
 
@@ -388,7 +389,7 @@ def quay(scene, s, lay):
     import bpy
     from fresing_render.blender import props_scale, vehicles
     v = lay.hull_put.v
-    sd, QUAY = (-1, v.quay) if hasattr(v, "quay") else (1, 1.9 if lay.hull_module.id == "river" else globals()["QUAY"])
+    sd, QUAY = (-1, v.quay) if hasattr(v, "quay") else (1, 1.9 if lay.hull_module.id == "river" else min(globals()["QUAY"], max(1.6, lay.areas["main"].z + .4)))
     y = (lay.beam if sd < 0 else s.width) / 2 + 3.0
 
     def slab(sc, name, box, colour):
