@@ -93,3 +93,40 @@ Elsewhere: 0959a 6, the third case (a picture that cannot be removed) → 0952 �
 ---
 
 ## Reports
+
+### 0962 – A saved lift is checked by today's rules (29 Dec 2026)
+
+**Repeated first:** all five findings, on the code before the change (18 of my 26 first tests failed; the 8 "nothing moved" ones
+passed). The review's own three-sling lift of finding 1 was already stopped by 0930b; other hangs and saved path checks were not.
+
+**Changed**
+- **1:** one rules number in every hang's key, whatever it hangs in, and one in the saved rows of a path. Without today's number:
+  "Hung by an older version, with older rules: Hang on the hook again", and not green. A test holds the numbers of seven hangs and
+  fails when they change without the number being raised.
+- **6:** every Build and Check looks again at what the load stands on, at both ends. Lower, higher, turned, away, sinking by keys or a driver
+  of its own: a red row with the gap ("ends 0.40 m above the part BED") and Go there. A gap that is there at Propose is said at Propose.
+- **7:** table, drawing and film name the same moment: the Pick is the frame at which the load comes off the ground.
+- **5:** line pull without a maximum shows the largest pull of the lift. **10:** one film length for Propose, the panel and the film.
+- Guide (Lifting), What's new, one sentence in `ui_lifting.py` (not in the brief's file list: the words for an older hang).
+
+**Independent check** (one helper that did not write the code; 149 random lifts, about 35 directed ones): two lifts still green with the load
+in the air (a bed moved by its own keys; the machine that held the load taken away), two false reds, one sentence said twice. All five
+fixed; its 8 tests are in `tests/test_lifting_today_0962_independent.py`.
+
+**Measured** on the 4-core web machine: one look costs 0.05 s on a small scene. Not measured on a big model.
+
+**Left open (red or grey today, or older than this task)**
+- A part on the landing spot **taller than the load** is not named by the ground row; Clearance is red (0.00 m).
+- Some sentences name the wrong height when a bed was raised over the load or swapped for a taller one; the colour is right.
+- Older: **Set down** of a box over a bed narrower than the box goes through the bed to the ground (it looks only under the box's
+  corners), and the live row can then say a false "0.91 m above the ground".
+- The lift's last step switched off by hand in 6 Animation: a message says it does not end standing, there is no red row.
+- One random lift (a pipe in a basket slid in x and y): Clearance red, the ground row silent; not explained.
+- At sea the live row shows what the last Build or Check found; a deck changed after that shows at the next Check.
+
+**Tested:** the two new test files (46 tests) and the lifting files around them, locally; the full run on GitHub: one full run (52504157347), green after two re-runs of single
+jobs for reasons outside this change: `test_library_keep.py::test_mine_has_the_two_folders` failed once, passed on the re-run and
+locally; test suite 27 was stopped twice at its 15 minutes. **For the lead:** that group (demo vessel, nasty rails, lifting classes b,
+render kit, test reach) took 13.7 to 14.6 min in runs 52500043022 and 52499319181 too; it is planned at 9 – its recorded times are
+out of date, so it can stop a train.
+**Model:** Opus · Medium: right.
