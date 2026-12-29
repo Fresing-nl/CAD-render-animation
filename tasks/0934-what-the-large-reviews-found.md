@@ -63,7 +63,7 @@ From 0933b: **2** (97 % and 103 % on one page) · **3** (58 % stays after the wa
 - For 0928: `winch_sea._work` has two new arguments (`mine`, `given`).
 - `test_deck_cranes_independent.py::test_undo_and_redo_at_every_step` cannot run on a chat machine (the real Blender there has no `manifold3d`); it runs on GitHub.
 
-**Runs:** one `[full run]` (52412536531), still going when this was written: two pieces stopped at their 15 minutes, neither from this change (one hung fetching the code, one passed its 1061 tests too late); they are run again when the rest is finished. **Opus · Medium** was right.
+**Runs:** one `[full run]` (52412536531), green. Two pieces were stopped at their 15 minutes, neither from this change (one hung fetching the code, one passed its 1061 tests too late); both green when run again. **Opus · Medium** was right.
 
 # 0937 – What changed is seen
 
