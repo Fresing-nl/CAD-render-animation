@@ -1,12 +1,15 @@
 """The hull of a ship that carries sand (task 0890e2): full, with a bulb, a raised bow, a wale along each side, the opening for its hopper right through its deck and bottom. It is drawn for the
 water it lies in when it is full; empty it rises and shows its red paint (``ship_trim.Afloat``)."""
 import math
+from types import SimpleNamespace
 
 import manifold3d as m3
 import numpy as np
 
 from .. import fit as F, plain as PL, ship_kit as K
+from ...vehicles.kit import rounded
 from ..hull import arrays
+from ..mooring import Lead
 from ..model import Model
 from ..ship_form import painted
 from ..ship_frame import Hull, form
@@ -42,6 +45,50 @@ def _wales(f, v, k) -> list:
             for p, e in runs:
                 n = max(2, int((e - p) / (30 if K.light() else 9)))
                 out.append(PL.tube("WALE", "topside" if dz > 1 else "band", [(x, s * (f.side(x, z) + .02), z) for x in np.linspace(p, e, n)], r, 5 if K.light() else 8))
+    return out
+
+
+CHOCK = (.80, .46)                                                      # the opening of a chock on the edge of her deck: breadth, height
+
+
+def _inside(v) -> float:
+    """From the chock to its bollards: less on a small ship, where the way past the house is narrow."""
+    return 1.23 if v.beam > 21 else .85
+
+
+def _chocks(f, v, k) -> list:
+    """Where the ropes at her stern leave her: x of a cast chock on the edge of the main deck, each with its own pair of bollards inside it. Only where nothing else stands."""
+    a, out = f.areas()[0], []
+    x = a.x0 + 2.2
+    while x < a.x0 + (.17 if v.beam > 21 else .36) * f.length and len(out) < 4:
+        y = f.edge(x)
+        if any(b[0] - 1.2 < x < b[1] + 1.2 and b[4] < a.z + 1 and b[5] > a.z + .05 and (b[3] > y - _inside(v) - .48 or b[2] < _inside(v) + .48 - y) for b in v.busy):
+            x += .5
+            continue
+        out.append(x)
+        x += max(3.4, .034 * f.length)
+    return out
+
+
+def fairleads(v) -> list:
+    """``mooring.Lead``s, port side: the openings of the rail round her bow, the chocks at her stern."""
+    f, k = form(v), growth(v)
+    A = f.areas()
+    out = [Lead(tuple(o + d * (.31 if wide > 2 else 0)), tuple(d), tuple(n), .36 if wide > 2 else wide, high) for a in A if a.id == "fore" for o, d, n, wide, high in H._openings(f, a, k)]
+    return out + [Lead((x, f.edge(x) - .22, A[0].z + .52), (1.0, 0, 0), (0, 1.0, 0), *CHOCK, tuple((x + g, f.edge(x) - .22 - _inside(v), A[0].z, .66, .15) for g in (-.42, .42))) for x in _chocks(f, v, k)]
+
+
+def _chock_parts(f, v, k) -> list:
+    if K.light():
+        return []
+    z, w, h, out = f.areas()[0].z, CHOCK[0] / 2, CHOCK[1], []
+    for x in _chocks(f, v, k):
+        y = f.edge(x) - .22
+        body = H._box2(-w - .22, 0, w + .22, .98)
+        hole = m3.CrossSection([[tuple(q) for q in rounded([(-w, .52 - h / 2), (w, .52 - h / 2), (w, .52 + h / 2), (-w, .52 + h / 2)], .48 * h, 2 if PL.plain() else 6)]])
+        V, T = arrays((body - hole).extrude(.30).rotate([90, 0, 0]).translate([x, y + .15, z]))
+        out += F.both([K.part("DECK CHOCK", "topside", V, T, 40), *[PL.cyl("BOLLARD", "black", (x + g, y - _inside(v), z), (x + g, y - _inside(v), z + .66), .15, 16) for g in (-.42, .42)],
+                       *[PL.cyl("BOLLARD", "black", (x + g, y - _inside(v), z + .62), (x + g, y - _inside(v), z + .70), .19, 16) for g in (-.42, .42)], PL.slab("BOLLARD FOOT", "black", x - .72, x + .72, y - _inside(v) - .25, y - _inside(v) + .25, z, z + .05, 0)])
     return out
 
 
@@ -94,12 +141,14 @@ def _make(v):
             if p.mat != "cut":
                 p.mat = tone if p.mat == "hull" else p.mat
                 parts.append(p)
-    many += H._rails(f, v, x_shut)
+    open_ = [(x - 1.0, x + 1.0, s * (f.edge(x) - .25) - .3, s * (f.edge(x) - .25) + .3, main.z, main.z + 1.2) for x in _chocks(f, v, k) for s in (1, -1)]
+    many += H._rails(f, SimpleNamespace(rails=v.rails, busy=[*v.busy, *open_]), x_shut)
+    parts += _chock_parts(f, v, k)
     parts += H._gutter(f, v)
     parts += _wales(f, v, k) + _outlets(f, v, k)
     _bitts(f, v, many)
     T = f.draught
-    lamps = [F.nav(parts, "stern", "stern", (f.stern - .12, 0, main.z - .6), (-1, 0, 0), d=.22, h=.28)]
+    lamps = [F.nav(parts, "stern", "stern", (f.stern - .12, 0, main.z - .28), (-1, 0, 0), d=.22, h=.28)]
     if not K.light():
         pts = [(x, f.side(x, -T + .72 * f.r), -T + .72 * f.r) for x in np.linspace(-.30 * f.length, .22 * f.length, 16)]
         w = .42 * k
@@ -114,10 +163,13 @@ def _make(v):
 def _signs(f, v, whole, k, main, fore, line):
     out, tree, T = [], F.tree_of(*whole), f.draught
     top = (fore or main).z
-    h = 1.55 * k
+    h = min(1.55 * k, .60 * (top - main.z)) if fore else 1.55 * k
+    low = main.z + .45 * (top - main.z - h) if fore else top - 1.35 * h - .5
     for s in (1, -1):
         x0 = fore.x0 + .30 * fore.length if fore else .30 * f.length
-        out += H._name(v.name, [(h * g, F.on_side(tree, x0 + q * f.length, top - 1.35 * h * g - .5, s)) for g in (1, .8, .6) for q in (0, .02, -.02)])
+        for p in H._name(v.name, [(h * g, F.on_side(tree, x0 + q * f.length, low + .5 * h * (1 - g), s)) for g in (1, .8, .6) for q in (0, .02, -.02)]):
+            p.V = p.V + np.asarray(p.N) * .016                         # (her side is rounder here than under a letter's flat pieces)
+            out.append(p)
         x_f = lambda z: float(f.front(z + T)) - (.024 * f.length + .10 * max(0.0, z))                 # noqa: E731
         out += H.metres(tree, x_f, -T + 1, main.z - 1.0, s, .26 * k, T)
         for x in (-.02 * f.length, -.44 * f.length):
@@ -136,7 +188,7 @@ def _signs(f, v, whole, k, main, fore, line):
             c = F.on_side(tree, x * f.length, main.z - 1.7 * k, s)
             out += H.decal(c, H._box2(-.07, -.42 * k, .07, .42 * k) + m3.CrossSection([[(-.30 * k, -.42 * k), (0, -.80 * k), (.30 * k, -.42 * k)]]), name="TUG MARK") + F.letters("TUG", .30 * k, F.on_side(tree, x * f.length, main.z - 1.15 * k, s), name="TUG MARK")
     for g in (1.0, .8, .6, .45):
-        q = (main.z + line) / 2
+        q = min((main.z + line) / 2, main.z - 1.25 - .85 * k * g)      # (her stern lamp sits over it)
         a, b = F.letters(v.name, .85 * k * g, F.on_stern(tree, 0, q + .25), name="NAME"), F.letters(v.port, .5 * k * g, F.on_stern(tree, 0, q - .80 * k * g), name="NAME")
         if a and b:
             out += a + b
@@ -144,5 +196,5 @@ def _signs(f, v, whole, k, main, fore, line):
     return out
 
 
-MODULE = Hull("dredger", "Dredger's hull", _make, normal=.97, weight=.0, gives=("sand_hull",), fields=ONE.fields, form=lambda v: Afloat(_numbers(v), max(FULL * v.depth, v.draught)), ships=(60, 240), size=lambda v: (v.length, v.beam, v.depth),
+MODULE = Hull("dredger", "Dredger's hull", _make, fairleads=fairleads, normal=.97, weight=.0, gives=("sand_hull",), fields=ONE.fields, form=lambda v: Afloat(_numbers(v), max(FULL * v.depth, v.draught)), ships=(60, 240), size=lambda v: (v.length, v.beam, v.depth),
               auto={**ONE.auto, "full": lambda f: .82, "middle": lambda f: .45})
