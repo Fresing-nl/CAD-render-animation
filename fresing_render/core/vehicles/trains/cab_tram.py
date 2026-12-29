@@ -39,7 +39,7 @@ def eyes(s, q, c, v, x, z):
         if v.near:
             s.both(revolve("CAMERA LENS", "gloss", [(0, .006), (.014, .004), (.018, 0), (.018, -.02), (0, -.02)], v.pick(16, 9, 6), "x").moved(np.diag([-1.0, -1, 1]), e + [-.052, 0, 0]))
         return
-    e = a + [.24, .15, -.06]
+    e = a + [.24, .13, -.06]
     n = v.pick(10, 6, 4)
     for p, d in ((a, .10), (b, -.12)) if v.near else ((a, 0),):
         s.both(tube("MIRROR ARM", "blackpaint", [p, p + [.10, .10, 0], e + [-.02, 0, d]], .010, n, spline=v.pick(4, 0, 0)))

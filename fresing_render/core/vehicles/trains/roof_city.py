@@ -137,8 +137,16 @@ def scissors(v, base):
         lo, hi = (t, hi) if at(t)[2] < want else (lo, t)
     kx, kz, top = at(lo)
     H = np.array([MID, z0 + top])
-    # ---- the frame
     x0, x1, wy = MID - FOOT - .10, MID + FOOT + .10, .43
+    if not v.near:                                                                     # far away: the frame, a bar for each pair of arms, the head
+        s.box("PANTO FRAME", red, (x0, x1), (-wy, wy), (base, base + .05), 0, 0)
+        for k in (1, -1):
+            for a, b in (((MID + k * FOOT, z0), (MID + k * kx, z0 + kz)), ((MID + k * kx, z0 + kz), (MID + k * APEX, z0 + top))):
+                s.put(M.slab("LOWER ARM", red, [(a[0], a[1] - .02), (b[0], b[1] - .02), (b[0], b[1] + .02), (a[0], a[1] + .02)], SIDE, -.40, .40, 0))
+        s.box("PANTO HEAD", "blackpaint", (H[0] - .15, H[0] + .15), (-w, w), (H[1] + .02, H[1] + .06), 0, 0)
+        s.boxes.append(((x1 - x0, .9, .10), (MID, 0, base + .10)))
+        return s.ready()
+    # ---- the frame
     from .roof_loco import insulator
     for x in (x0 + .06, x1 - .06):
         for y in (wy, -wy):

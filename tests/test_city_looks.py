@@ -98,7 +98,7 @@ def test_the_doors_of_a_round_tunnel_s_car_reach_round_into_the_roof_and_no_door
     assert P.door_z[1] < P.high - .2 and P.S.half(P.door_z[1]) < P.S.w - .25
     v = next(p.v for p in F.FRAME.layout(new("rail_tram_old")).pieces() if p.module.role == "body")
     P = R.Tram(R.Say(v, skirt="full"))
-    assert len(P.doors) == 2 and all(abs(x - q) > h + v.gear_half for x, h in P.doors for q in P.wheels)
+    assert len(P.doors) == 3 and all(abs(x - q) > h + v.gear_half for x, h in P.doors for q in P.wheels)
 
 
 def test_every_side_carries_a_number_and_a_logo():

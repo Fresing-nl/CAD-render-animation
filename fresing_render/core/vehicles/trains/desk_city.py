@@ -47,6 +47,21 @@ def desk(s, v, x1, wd, zd, fl, y0=0.0, more=0.0):
         if v.close:
             m = (wd + w) / 2
             s.both(rbox("DESK LOCKER", "rail_linen", (.010, w - wd - .05, max(.1, zd - .38 - fl)), (x1 - .842, m, (fl + zd - .30) / 2), .004, 1), rbox("DESK LOCK", "zinc", (.012, .03, .03), (x1 - .848, m, zd - .42), .006, 1))
+            # ---- the instrument panel goes on over both shelves, turned a little to the driver: a radio, a display, buttons
+            for k in (1, -1):
+                a = k * .30
+                c_, s_ = np.cos(a), np.sin(a)
+                turn = np.array([[c_, -s_, 0], [s_, c_, 0], [0, 0, 1.0]])
+                R, _t = on(0, 0, float(np.arctan2(.27, .20)))
+                at = np.array([x1 - .475, k * m, zd + .005])
+                wide = min(w - wd, .46) - .05
+                s.put(M.slab("DESK WING", "rail_shell", rounded([(-.02, -.13), (.09, -.13), (.09, .10), (.055, .10)], .012, n), SIDE, -wide / 2 - .015, wide / 2 + .015, .006, seg=1).moved(turn, at + [.02, 0, 0]))
+                b = [] if wide < .22 else [p.moved(t=(-wide / 2 + .10, .01, .0)) for p in (display(.19, .16, 1) if k > 0 else dial(.070, 40))]
+                for i in range(int((wide - .20) / .045) if wide >= .22 else int(wide / .045)):
+                    for j in range(3):
+                        x = wide / 2 - .025 - .045 * i
+                        b.append(revolve("DESK BUTTON", LIT[(i * 2 + j) % 6], [(0, .014), (.012, .013), (.014, .003), (.018, .002), (.018, 0), (0, 0)], 12, "z").moved(t=(x, .055 - .052 * j, .0)))
+                s.put(*[p.moved(turn @ R, at + turn @ np.array([.036, 0, -.012])) for p in b])
             s.put(rbox("ROUTE BOOK", "wear_blue", (.21, .15, .016), (x1 - .62, m, zd - .135), .003, 0), rbox("CUP", "plate_white", (.07, .07, .09), (x1 - .56, -m, zd - .10), .03, 2))
     if not v.close:
         s.put(rbox("DESK SCREEN", "gloss", (.05, 2 * wd * .8, .19), (x1 - .43, 0, zd + .02), 0, 0))

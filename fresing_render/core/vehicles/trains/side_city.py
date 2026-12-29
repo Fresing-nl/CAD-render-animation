@@ -159,6 +159,12 @@ def tram(s, A, P, v):
     if not P.old:
         leaves(s, A, P, v, .50)
     if P.old:
+        for a, b, _z0, z1, *_r in P.panes:                                               # the upper third slides: a bright bar, two catches
+            if b - a > .6:
+                q = P.S.at_z(z1 - .26)
+                A.panel("SLIDE BAR", "zinc", box(a + .035, q - .013, b - .035, q + .013), d=.004, r=0, deep=.010)
+                for x in (a + .10, (a + b) / 2):
+                    A.panel("SLIDE CATCH", "blackpaint", box(x, q + .035, x + .012, q + .11), d=.004, r=0, deep=.006)
         for a, b in bays(P, .10):
             if b - a > 1.0 and not any(a < q < b for q in P.wheels):
                 hatch(s, A, P, a + .20, P.foot + .10, a + .72, P.foot + .36)

@@ -63,7 +63,7 @@ class Tram(City):
         self.wheels = [x for x in {round(v.front_x, 3), round(v.rear_x, 3)} if abs(x) < self.L - .2 and v.gear_half < 3]
         self.trough = self.S.w - .33
         self.doors = [(x, v.door_wide / 2) for x in places(v)]
-        self.door_z = (self.entry - .03, self.bed + (2.12 if not self.old else 1.88))
+        self.door_z = (self.entry - .03, self.bed + (2.09 if not self.old else 1.88))
         self.glass = (.34, .12, .40, .41) if not self.old else (.52 + self.bed - self.entry, .14, .34, .36)
         self.proud = .013
         self.windows()
@@ -297,8 +297,8 @@ def stripes(s, A, P, v):
 
 def turn_lamps(s, P, v):
     """Trams drive in the street: amber lamps that blink, on every body one on each side."""
-    x = P.L - .22
-    if any(abs(x - q) < h + .15 for q, h in P.doors):
+    x = next((x for x in np.arange(P.L - .22, 0, -.05) if all(abs(x - q) >= h + .15 for q, h in P.doors)), None)
+    if x is None:
         return
     z = P.bed + P.sill - (.24 if v.wheels != "open" or P.old else .11)
     y = float(P.S.yz(P.S.at_z(z))[0])

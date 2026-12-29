@@ -461,7 +461,7 @@ def inside(s, q, c, v, sh, X, own=False):
     desk = [(x1 - .95, min(fl + .55, z(zs) - .26)), (x1 - .60, fl), (x1 - .12, fl), (x1, z(zs) - .04), (x1 - .18, z(zs) + .03), (x1 - .45, z(zs) + .015), (x1 - .62, z(zs) - .13), (x1 - .92, z(zs) - .19)]
     if sh.city:
         from . import desk_city
-        desk_city.desk(s, v, x1, wd, z(zs) - .02, fl, more=room(q.B, x1 - .42, (z(zs) - .33, z(zs) - .05), .10))
+        desk_city.desk(s, v, x1, wd, z(zs) - .02, fl, more=room(q.B, x1 - .42, (z(zs) - .33, z(zs) + .08), .10))
         desk_city.wall(s, v, fl, z(up), up_z[3][0])
         if v.close:
             desk_city.far_wall(s, -.10, v.floor, min(z(up), v.high - .45), up_z[3][0] - .02, "rail_wood" if sh.round_top else "rail_wall")
