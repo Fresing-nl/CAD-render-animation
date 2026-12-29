@@ -67,6 +67,7 @@ def closed(e, v, name, back):
         W = p.V[on]
         a = turn(flat(W))
         d = -np.interp(a, *own.T) * (1 - smoothstep(np.clip(W[:, 0] / reach, 0, 1))) * smoothstep(np.clip((W[:, 2] - low) / .06, 0, 1))
-        d = np.minimum(d, np.maximum(np.interp(a, line, far) - np.hypot(*(flat(W) - c).T), 0)) if len(W) else d      # never past the roof's line
+        gap = np.interp(a, line, far) - np.hypot(*(flat(W) - c).T)
+        d = np.minimum(d, np.maximum(gap, 0)) * (1 - smoothstep(np.clip((gap - .10) / .12, 0, 1)))              # never past the roof's line, and nothing well inside it: a screen's upper corner came 2 cm in
         p.V = p.V.copy()
         p.V[on] = W + np.stack([0 * d, np.sign(W[:, 1]) * np.cos(a) * d, np.sin(a) * d], 1)
