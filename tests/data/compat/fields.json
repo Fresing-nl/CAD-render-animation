@@ -21323,6 +21323,12 @@
    ],
    "kind": "choice"
   },
+  "fr_lamp_window": {
+   "files": [
+    "blender/ship_looks.py"
+   ],
+   "kind": "choice"
+  },
   "fr_lamps": {
    "files": [
     "blender/lamps.py"
