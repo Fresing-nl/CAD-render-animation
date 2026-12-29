@@ -3,8 +3,8 @@
 
 <img src="img/maker_crane.jpg" alt="Inside the made-up hall: a yellow 10 t overhead crane on brackets along the walls, its hook over the test mill">
 
-**More**, step **6 Cranes** – **Add crane** puts an overhead crane in the room chosen below the button (the largest one
-at first): a runway along the room on its columns, or on brackets on its walls, as wide and as high as the room lets it
+On the **Workshop** tab choose **More** and open **6 Cranes**. Pick the **Room** below **Add crane** (the largest room
+is picked at first), then press **Add crane** to put an overhead crane there: a runway along the room on its columns, or on brackets on its walls, as wide and as high as the room lets it
 be. Its size follows the room – 5 t with one girder up to 12 m span, else 10 t with two. When the room's lamps hang in
 the crane's way they are raised above it. The **Overhead crane** tick on the Simple page does the same.
 

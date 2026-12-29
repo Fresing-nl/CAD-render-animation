@@ -3,13 +3,14 @@
 
 The 3D view sees as far as the scene reaches (the sea, the wind park), so nothing far away is cut off.
 
-**Background** says where the machine stands. The list has five groups:
+In **5 Scene & Render**, find **Background & surroundings**. Click a picture in the row to use it or **More…**
+to browse the library. Use the **Background** list below it to pick by name. The list has five groups:
 
 - **Studio**: **Solid colour**, **None (transparent)** (a PNG for slides) or **Sky** (daylight with
   sun).
 - **Photo**: **360° photo** – a photo all around the machine that is both background and light.
   With **Stand on its ground** ticked, the photo's floor lies flat under the machine and catches its
-  shadow, so the machine stands in the photo. **Photo taken at** is the height the photo was taken
+  shadow, so the machine stands in the photo. With that box ticked, **Photo taken at** is the height the photo was taken
   from (most: 1.5–2 m): change it until the machine has the right size against the photo's floor.
   The small icon next to **Photo** picks a photo from your Backgrounds folders ([Locations](#locations)); **How to get free 360°
   photos** opens a list of good free photos (harbours, workshops, halls) and how to add them. When the Fresing
