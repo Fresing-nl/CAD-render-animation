@@ -5,23 +5,38 @@
 the time per frame. Lowering the rain to a quarter saved 0.357 s but
 changed the picture. The hall's time fell between two dry controls.
 
-| 25,000 parts | Plain s | With s | Added s | Resident MiB with |
-|---|---:|---:|---:|---:|
-| Live ground | 0.612 | 3.033 | +2.421 | 2,068 |
-| Terrain with plants vs SKY | 0.464 | 1.367 | +0.903 | 2,569 |
-| Plants vs terrain | 0.567 | 1.367 | +0.800 | 2,569 |
-| One street vs terrain | 0.567 | 1.316 | +0.749 | 2,240 |
-| Rain 1.0 | 0.554 | 1.220 | +0.666 | 2,067 |
-| Three roads vs terrain | 0.567 | 1.061 | +0.494 | 2,238 |
-| 100 trucks | 0.446 | 0.911 | +0.465 | 2,220 |
-| 200 trucks | 0.446 | 0.898 | +0.452 | 2,236 |
-| Asphalt yard vs terrain | 0.567 | 0.987 | +0.421 | 2,214 |
-| 50 trucks | 0.446 | 0.793 | +0.347 | 2,199 |
-| Detailed sea | 0.436 | 0.780 | +0.344 | 2,034 |
-| One truck | 0.446 | 0.747 | +0.301 | 2,122 |
-| 10 trucks | 0.446 | 0.739 | +0.293 | 2,188 |
-| Terrain alone vs SKY | 0.464 | 0.567 | +0.102 | 2,012 |
-| Detailed factory hall | 0.591 | 0.564 | −0.026 | 2,136 |
+| Seconds per picture | 2k | 10k | 25k | 100k | Extra at 25k | RSS MiB at 25k |
+|---|---:|---:|---:|---:|---:|---:|
+| Digging off | 0.047 | 0.245 | 0.612 | … | — | 1,863 |
+| Live ground | 2.867 | 3.039 | 3.033 | … | +2.421 | 2,068 |
+| Wide sky | 0.033 | 0.211 | 0.464 | … | — | 1,844 |
+| Terrain | 0.075 | 0.267 | 0.567 | … | +0.102 | 2,012 |
+| Asphalt yard¹ | 0.111 | 0.456 | 0.987 | … | +0.421 | 2,214 |
+| Three roads¹ | 0.114 | 0.461 | 1.061 | … | +0.494 | 2,238 |
+| Terrain with plants | 0.146 | 0.545 | 1.367 | … | +0.903 | 2,569 |
+| Wide sky again | 0.040 | 0.178 | 0.436 | 2.642 | — | 1,853 |
+| Detailed sea | 0.103 | 0.331 | 0.780 | 4.517 | +0.344 | 2,034 |
+| Close sky | 0.041 | 0.227 | 0.591 | 3.832 | — | 2,039 |
+| Detailed factory hall | 0.046 | 0.222 | 0.564 | 4.016 | -0.026 | 2,136 |
+| Dry, same close view | 0.042 | 0.236 | 0.554 | 4.019 | — | 2,067 |
+| Full rain | 0.380 | 0.727 | 1.220 | 5.837 | +0.666 | 2,067 |
+| No vehicles | 0.038 | 0.190 | 0.446 | … | — | 1,855 |
+| One truck | 0.117 | 0.334 | 0.747 | … | +0.301 | 2,122 |
+| 10 trucks | 0.118 | 0.362 | 0.739 | … | +0.293 | 2,188 |
+| 50 trucks | 0.140 | 0.355 | 0.793 | … | +0.347 | 2,199 |
+| 100 trucks | 0.143 | 0.372 | 0.911 | … | +0.465 | 2,220 |
+| 200 trucks | 0.184 | 0.404 | 0.898 | … | +0.452 | 2,236 |
+
+¹ Yard and roads are additions to terrain. Plants alone added 0.800 s
+to terrain. Keeping just Street after the three roads took 1.316 s
+(+0.749 vs terrain, 2,240 MiB).
+
+From 25k to 100k, four times the parts cost 6.1 times as much
+in the wide sea control, 5.8 times with sea, 6.5 times in close sky,
+7.1 times in the hall, 7.3 times dry and 4.8 times in full rain.
+The plain views also grow faster than the part count.
+
+## Repeat the measurements
 
 Linux AMD EPYC 9V74, four CPU quota, 16 GiB, bpy 5.2.3 LTS, 34385a88d.
 One shared 70 mm cube mesh, one object per part, square grid at 100 mm
@@ -29,7 +44,7 @@ spacing, three heights, 100 children per assembly. Cycles CPU, four
 threads, 96 × 54, one sample, no denoising, persistent data.
 Warm frame 14 then median wall seconds of 15–19 including frame change,
 render, PNG write, check and rename. Differences use unrounded medians.
-Scene construction and first picture excluded. All totals exceed 0.2 s.
+Scene construction and first picture excluded. All 25k totals exceed 0.2 s.
 
 Use `world.apply` and a 25 mm camera looking at zero. Compare SEA with
 SKY at (24, −67, 52) m. Move to (6, −11, 5) for SKY, FACTORY and rain.
