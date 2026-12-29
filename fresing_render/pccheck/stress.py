@@ -2159,7 +2159,7 @@ def stress_clash(ctx):
 
 @stress_line("stress.save", "Stress model: save and open", 5, 15, requires=("stress.build",),
              what="The project with the model, its joints and animation saved as a .blend file, then opened again",
-             shows="Save and open times of a big project and how big its file gets",
+             shows="Save and open times, file size and memory before and after switching to a small project",
              not_shown="A slow network drive")
 def stress_save(ctx):
     import bpy
@@ -2169,6 +2169,10 @@ def stress_save(ctx):
     bpy.ops.wm.save_as_mainfile(filepath=path)
     ctx.metric("save", time.time() - t0, "s")
     ctx.metric("project file", round(os.path.getsize(path) / 1e6, 1), "MB")
+    # Measure resident memory outside both timers, before opening the big project again.
+    ctx.metric("memory before switch", round(current_memory_mb()), "MB")
+    _check("FINISHED" in bpy.ops.wm.read_homefile(use_empty=True), "could not open an empty project")
+    ctx.metric("memory on small project", round(current_memory_mb()), "MB")
     t0 = time.time()
     bpy.ops.wm.open_mainfile(filepath=path)
     ctx.metric("open", time.time() - t0, "s")

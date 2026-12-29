@@ -158,7 +158,9 @@ programs share is counted twice; empty when no helper program ran), **previous s
 on this PC) and
 **slower than before** = "yes" when a step took more than 15 % longer than last time. **numbers** holds the
 step's own measurements (for example triangles, frames, file size, and for a step with helper programs how much of the
-memory peak was theirs and how many ran at once). The first Stress run has nothing to compare
+memory peak was theirs and how many ran at once). In **Stress model: save and open**, compare **memory before switch**
+with **memory on small project**. The app saves the big project, opens an empty one for the second reading, then
+reopens the big one. Memory still in use may be reused later. The first Stress run has nothing to compare
 with yet. A *slow* or *failed* step is where the app needs work; the lead turns it into a task.
 **Turning the 3D view** is the one step judged by speed instead of time: *slow* below about 15 pictures a second
 (**turning** in its numbers; **renderer** names the graphics card that drew them). The **Solid view** step times F12
