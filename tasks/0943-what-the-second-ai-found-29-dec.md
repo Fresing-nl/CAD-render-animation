@@ -67,3 +67,16 @@ From 0942c: **7 – 14.** Words only, short, in the guide's own tone (`docs/guid
 ---
 
 ## Reports
+
+### 0947 – The guide says what the app does
+
+Repeated all eight findings on Linux with Blender 5.2.3. Changed eight guide files, the **Render again** and **Moves the water** tooltips, five search questions and What's new. Only the two tooltip strings differ in the Python files.
+
+- **7–8.** With a start set for 22:00, both jobs waited after **Render again** and no renderer started. **Start now** starts all waiting jobs. The 896 × 896 m terrain at 0.5 m gave 401,408 triangles without texture baking. The guide now calls 400,000 a target.
+- **9–10.** The sea moved round the machine with Detailed surroundings and terrain. One part kept its wet band at 80,000 triangles below the top of the band and lost it at 80,001. Foam is separate.
+- **11–12.** Both menus ended at pose 39. Search in the left panel found pose 40. Saved scenes was second and open in All functions. With 20,001 scene objects the app asked for **Build & play**.
+- **13–14.** At 28.6° and 20 °/s the panel said 1.68 s. At 25 frames/s it warned at 1.66 s and accepted 1.67 s. Milling ends with **Take it apart** at step 14. Both missing lessons are in the list.
+
+Eight temporary checks failed on the old words and passed on the new ones. The 55 guide tests passed (Chromium through Playwright for the browser check after the command-line browser stalled), as did 23 focused tests including the sea film. Built and checked the HTML, checked both tooltips in Blender and ran the strict tooltip check and precheck. After the fix on main, all three bus-note tests passed too.
+
+One `[full run]` requested with this report. No behaviour change or further fix proposed. GPT-6, one builder, no subagents. Low effort suits the wording. The checks took most of the time.
