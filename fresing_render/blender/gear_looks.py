@@ -42,9 +42,14 @@ def rope(ob, parts) -> None:
     own thickness (``cable_looks``; the look reads it from the object)."""
     d = next((GS.rope_size(m) for _lv, _s, m in parts if GS.CABLE in m.attrs), 0.0)
     if d > 0:
-        from . import cable_looks as CL
-        ob[CL.LOOK] = CL.look_values("ROPE", d, GS.LAY * d, -1.0)       # (a right-hand lay)
-        ob[CL.PAY] = CL.PAY_BIAS
+        rope_look(ob, d)
+
+
+def rope_look(ob, d: float) -> None:
+    """The strands of a wire rope ``d`` thick on the object ``ob``."""
+    from . import cable_looks as CL
+    ob[CL.LOOK] = CL.look_values("ROPE", d, GS.LAY * d, -1.0)       # (a right-hand lay)
+    ob[CL.PAY] = CL.PAY_BIAS
 
 
 def weld(body):

@@ -48,3 +48,12 @@ with normals per corner and a **look** per triangle. `lv`: `NEAR` (1) or `FAR` (
 
 **A leg between two pieces of steel:** `lifting_hook.leg(material, bar, bar, size, lv)`; in Blender `lifting_inhook.free_leg` when nothing
 says what it hangs on. A loop lies where it is pulled: `Bar.facing(pull)`, never over the bar's top.
+
+**Hand-over to 0825c** (lands after 0825b; the lead's line in `tasks/answers/2026-12-29.md`, `tasks/0976/i/REVIEW-2nd.md`):
+- **`blender/lifting_wrap.py`, `in_hook`** (and `lifting_inhook.draw`): the links in the hook take **both**: the materials
+  `[RG._mat("chain"), *(HK.shackle_mats() if held.plan.how == "hole" else HK.link_mats())[1:]]` (the tag and its ink have slots
+  of their own) **and** the frame `held.G`. `held.F` is the hook's own frame: under a heave unit the links would hang the unit's length too high.
+- **`core/lifting_hook.py`:** a straight rope has rings all along (`GS.BENDS`, `_bendy`): a slack leg is bent by shape keys (0852m).
+  A new leg shape needs them too, near and far. A plate's edge is `Bar.thin` (0926): a link's width goes by it, its length by `r`.
+- **An object that holds a rope** gets `gear_looks.rope(ob, parts)`, or `rope_look(ob, d)` where the pieces are no longer at hand.
+- **A leg drawn as one mesh** is joined with `GS.whole(parts)`, not `SH.join`: that one loses which triangles are rope, thimble, ferrule.

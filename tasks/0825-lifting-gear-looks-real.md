@@ -146,7 +146,7 @@ top legs over slings round a part and the gear pictures draw the same legs (`SHA
 for every loop (`Bar.facing`): 10.8 mm before, under 1 mm after (1 – 10 t, 1 – 4 even legs);
 uneven random lifts: 5 of 91 at 1.0 – 1.3 mm.
 
-**Strands: by the look.** As geometry a rope of 3 m would be about 22,000 – 26,000 triangles (worked out, not built); with the look 3,256.
+**Strands: by the look.** As geometry a rope of 3 m would be about 22,000 – 26,000 triangles (worked out, not built); with the look 3,616.
 
 **Sizes and sources:** `tasks/0825/SIZES.md` (DIN 6899 B, EN 13411-3, coupling links and claws of several shops; read in search results,
 the pages not opened). No source for the tag and the thimble's length: proportion.
@@ -163,7 +163,7 @@ the pages not opened). No source for the tag and the thimble's length: proportio
 | Hang again, 2 chains / 2 round slings | 0.14 / 0.15 s | 0.18 / 0.16 s |
 | One drag step of the slew, 4 chains / 4 wire ropes | 2.2 / 1.7 ms | 2.7 / 1.9 ms |
 | A leg near / far, triangles: chain | 19,680 / 224 | about 30,900 / 248 |
-| … wire rope | 1,216 / 308 | 3,256 / 316 |
+| … wire rope | 1,216 / 308 | 3,616 / 466 |
 | … round sling | 3,148 / 624 | 3,400 / 612 |
 | … web sling | 2,200 / 624 | 2,100 / 608 |
 | The links with the tag | 2,448 / 300 | 4,560 / 748 |
@@ -177,6 +177,12 @@ left over whole links now goes into the links (at most 3 %), no longer into a st
 2 – 4 legs at 4, 30, 45 and 58°: legs at most 1.0 mm in each other (4 legs of 31.5 t at 4°: the shackles meet, as before); sums of 12
 random lifts the same as on main; 20 random lifts without a fault. These checks are mine: the independent tester saw the link before.
 
+**After his OK (29 Dec, "Tenth part"): `main` merged in.** Kept from `main`: ropes that hang through while slack (0852m) – the new ropes have rings
+along the whole leg now, near and far (+360 / +150 triangles) –, a plate's edge in a link's width (0926), the frame `held.G` under a heave unit
+(0858g). New on `main` and brought along: the slings of **lift points beside slings round a part** (Put on) were plain tubes, now real legs;
+the rope of a **cable grip** (Lift a cable over) had lost its strands. Sums of 25 random lifts the same as on `main` of 29 December; 23 random
+lifts without a fault. The hand-over note for 0825c is the last part of `tasks/0825/GEAR-KIT.md`.
+
 **Independent tester** (a subagent that did not write the code, about 5,300 checks). Found and fixed: claws of neighbouring legs up to 19.5 mm in
 each other when a long box hangs turned (now they turn away; no room = no claws); the claw's eye 0.1 x chain in its link; thimbles
 1 – 2 mm in a link on uneven legs; broken points in legs far too short; a crash at diameter 0.
@@ -189,6 +195,7 @@ each other when a long box hangs turned (now they turn away; no room = no claws)
   worse: 9.3 mm, was 4.3).
 - Chain legs under 1.5 m on very thick steel at 60°: the lower coupling link stands in the chain (up to 18 mm).
 - `SH.chain_leg`'s points `top` and `bottom` moved to whole links (nothing reads them).
+- Web and round slings seen from far away stay straight while slack (already so on `main`; near they hang through).
 - For 0825d: the guide's text is in (Rigging > What the slings look like), its pictures and a tour stop are 0825d's.
 
 **Model:** Opus · High, right for this one. **Runs:** one lane run (green), three `[full run]`s: the first

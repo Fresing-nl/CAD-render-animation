@@ -296,3 +296,16 @@ def test_a_chain_leg_has_a_coupling_and_its_hook_on_the_pin():
         last = links[-1].moved(SH.rot((0, 0, 1), math.pi / 2))
         assert len(links) % 2 == 0
         assert MD.depth(SH.Mesh(last.verts, last.tris), SH.Mesh(hook.verts, hook.tris)) <= 1.0, d
+
+
+@pytest.mark.parametrize("kind", ("chain", "wire"))
+@pytest.mark.parametrize("lv", (LH.NEAR, LH.FAR))
+def test_a_slack_leg_can_hang_through(kind, lv):
+    """Task 0852m moves a leg's points by shape keys: a rope with points at its ends only stays straight. No stretch of the
+    leg is without points."""
+    from fresing_render.blender import lifting_inhook as HK
+    x, z = np.array([1.0, 0.0, 0.0]), np.array([0.0, 0.0, 1.0])
+    a, b = LH.Bar(np.array([0.0, 0.0, 4.0]), z, x, r=0.012), LH.Bar(np.zeros(3), -z, x, r=0.012)
+    parts = LH.leg(kind, a, b, HK.size_of(kind, 2000.0, 0.013), lv)
+    h = np.sort(np.concatenate([m.verts[:, 2] for _s, m in parts]))
+    assert np.diff(h).max() < 0.4, (kind, lv, float(np.diff(h).max()))
