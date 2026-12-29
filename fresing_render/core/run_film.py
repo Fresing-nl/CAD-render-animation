@@ -27,6 +27,7 @@ from .cable_run import RunError, _num, _stretches
 HOP = 1.0                         # m a picture between two pieces …
 TURN = math.radians(5.0)          # … or this much of a turn …
 DIP = 0.4                         # … or this many metres the tool goes up or down
+RUN_IN, FINE = 6.0, 4.0              # the last metres before a piece, and how many times finer its steps are there
 PACE = 2.0                        # m of the line that a second of film shows by itself,
 SPIN = math.radians(30.0)         # … how far it turns on the spot in one
 DOWN = 1.6                        # … and how many metres the tool goes down or up
@@ -269,10 +270,12 @@ def schedule(clock: Clock, heading, takes, fps: float) -> Schedule:
     def race(t1):
         nonlocal now
         a, b = np.interp([now, t1], clock.t, done)
-        n = int(math.ceil(b - a - 1e-6))
+        slow = min(RUN_IN, b - a)                    # the last of it in small steps: soil that falls back a metre at a time lies in heaps
+        n = int(math.ceil((b - a - slow) + slow * FINE - 1e-6))
         if t1 - now < 1e-6 or n < 1:
             return
-        at.extend(np.interp(np.linspace(a, b, n + 1)[1:-1] if at else np.linspace(a, b, n + 1)[:-1], done, clock.t))
+        u = np.interp(np.linspace(0.0, 1.0, n + 1), [0.0, (b - a - slow) / (b - a - slow + slow * FINE), 1.0], [a, b - slow, b])
+        at.extend(np.interp(u[1:-1] if at else u[:-1], done, clock.t))
         which.extend([-1] * (n - 1 if which else n))
 
     for i, take in enumerate(takes):

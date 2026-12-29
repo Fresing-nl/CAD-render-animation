@@ -86,6 +86,17 @@ def test_a_piece_that_starts_later_brings_the_way_before_it(planned):
         RF.checked([RF.Take(0, 20, 3), RF.Take(5, 10, 3)], 100)
 
 
+def test_the_way_to_a_piece_ends_in_small_steps(planned):
+    """A metre a picture right before a piece left the soil in heaps across the slot: a ladder in the piece's first two seconds (29 Dec 2026)."""
+    _r, track, clock = planned
+    sc = RF.schedule(clock, track.heading, [RF.Take(30, 38, 4.0)], 25.0)
+    a = sc.pieces[0][0] - 1
+    s = np.interp(sc.at, clock.t, clock.s)
+    near = (s[:a] > 30.0 - 0.8 * RF.RUN_IN)
+    assert near.sum() > 12 and np.diff(s[:a + 1])[near].max() < 0.35
+    assert np.diff(s[:a + 1])[s[:a] < 20.0].max() > 0.8                    # … and is quick before that
+
+
 def test_the_camera_goes_along_and_stays_over_the_ground(planned):
     _r, track, clock = planned
     takes = [RF.Take(0, 8, 4.0), RF.Take(50, 65, 6.0, "TOP")]

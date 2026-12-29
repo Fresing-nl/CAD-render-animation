@@ -186,9 +186,12 @@ alpha of an attribute that is not there as 1. Mended in `shore_sand.py`, with a 
 `test_a_cloud_over_a_deep_slot_does_not_jump` is red here until 0920's settled files come with `main`. The function list's places are 2329.984 – .986.
 
 **A wide bend in place of the turn on the spot (the owner on a picture, 29 Dec: "The real thing can't make this sharp of a turn").** The 300 m film goes from the dunes to the pit in one bend of
-about 95 m radius, with the tool in the ground all the way: 288 m, 8 pieces, 1,618 pictures, no gap in the slot, no cable that bends too tightly any more (Build says nothing about bends). A line without a
+about 95 m radius, with the tool in the ground all the way: 288 m, 8 pieces, 1,735 pictures (718 of them in the clip), no gap in the slot, no cable that bends too tightly any more (Build says nothing about bends). A line without a
 turn on the spot gets a piece from above at its widest bend. The line with the turn stays as `cable_run_example.line(spot=True)` for the tests, and the short line of the tour and the PC check still has it.
 Whether "Lift, turn, lower" stays in the app, and how tightly a real one turns with its tool up, is the owner's to say.
+
+**The last 6 m before a piece go in steps of 25 cm** (`run_film.RUN_IN`, `FINE`): at a metre a picture the soil fell back in heaps, and the next piece began with a ladder across the slot for two seconds.
+About 18 pictures more a piece that nobody sees; Build of the 300 m film took 49 to 70 s on the 4-core test machine, beside other work.
 
 **Black patches on the grass (found in the clip of 29 Dec; on `main` since the live ground works on a terrain).** Whole strips of a terrain tile rendered black, other ones each time, only after pictures from
 later in the film. The live ground read each tile's normals in a way after which Blender 5.2.3 keeps pointing at memory it has given back (shown in a small file without the app). They are read another way now
