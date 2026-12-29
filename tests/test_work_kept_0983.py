@@ -485,3 +485,13 @@ def test_restore_keeps_the_saved_file_and_the_work_since(place):
     assert bpy.data.is_dirty
     backups.restore(old)
     assert mark_in(a) == "first" and {"saved", "since", "first"} <= set(backup_marks(a))
+
+
+def test_restore_does_not_date_the_project_ahead(place):
+    """It stood 3 s ahead of its newest backup: work backed up in the next seconds looked older than the project."""
+    a = save(place / "job" / "A.blend", "first")
+    old = backups.make(force=True)
+    save(a, "saved")
+    backups.restore(old)
+    newest = max(b.mtime for b in backups.project_backups(a))
+    assert newest <= os.path.getmtime(a) <= time.time() + 0.01

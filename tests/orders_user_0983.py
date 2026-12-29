@@ -79,6 +79,7 @@ def start(home: str, pid: int) -> None:
     os.makedirs(os.path.join(os.path.dirname(HOME), "alive"), exist_ok=True)
     with open(os.path.join(os.path.dirname(HOME), "alive", str(pid)), "w"):
         pass
+    bpy.context.preferences.filepaths.temporary_directory = os.path.join(HOME, "temp")     # (Blender's quit.blend)
     backups._S["prev"] = None
     backups.register()
 

@@ -540,9 +540,10 @@ def _put_and_open(source: str, project: str, folder: str) -> tuple:
     finally:
         _away(tmp)
     # the restored project is the newest: its backups are not "newer" any more – also when the backups' times come
-    # from a file server's clock ahead of this PC's, or a disk that stores times in 2 s steps
+    # from a file server's clock ahead of this PC's (``NEWER_MARGIN`` covers a disk that stores times in 2 s steps). Not
+    # later than that: a backup made right after this one would look older than the project (task 0983, random order 40)
     newest = max((b.mtime for b in project_backups(project)), default=0.0)
-    t = max(time.time(), newest + core.NEWER_MARGIN + 1.0)
+    t = max(time.time(), newest)
     os.utime(project, (t, t))
     try:
         _open(project)

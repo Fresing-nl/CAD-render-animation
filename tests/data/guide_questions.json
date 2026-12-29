@@ -47,6 +47,8 @@
  ["settings", ["settings"]],
  ["keyboard shortcuts", ["keys", "keys-and-right-click"]],
  ["automatic backup", ["backups"]],
+ ["backup does not open", ["backups"]],
+ ["part could not be read", ["import-problems", "update-model"]],
  ["tutorial", ["learn", "learn-basics"]],
  ["favourites bar", ["favourites"]],
  ["install", ["install"]],

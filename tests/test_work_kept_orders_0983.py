@@ -250,6 +250,8 @@ def play(w: World):
             if free and want and not had["read_only"] and got["mark"] != want:
                 w.fail(f"{u.name}: {what} opened {got['mark']!r}, not {want!r}")
         done = "refused" not in got and not got.get("none")
+        if done and what in ("restore", "update") and was["dirty"] and was["mark"] in w.files().values():
+            wrote(w, u, was["mark"])        # the open work was kept as a backup first
         if what in ("edit", "new"):
             u.dirty, u.best = True, u.best if what == "edit" else ""
         elif done and (what in ("save", "save as") or what in ("backup", "autosave") and got["made"]):
