@@ -227,7 +227,24 @@ All three kinds are done; none is left for another session.
 - The great crane: yellow rails, ribs, trays, lamps, a ladder to the roof, hydraulic units and crew beside the drums. Supply hoses over the side, great reels, air-filled fenders. The rail goes on under a burner arm.
 - **0976/d:** `Thing.away` – boom and load of a turned crane weigh where they hang (list, trim, draught, stability). Written into `SHIP-API.md`; 0890d's way is compared when it is on `main`.
 
-**Triangles.** Crane vessel 201.6 m at Close-up: 409,565 (round 1: 378,647); the full table is measured after the pictures. The three have a limit of 500,000 of their own at Close-up (`Type.close`); Normal stays under 80,000. What stands about is not in these numbers: one mesh each, drawn many times.
+**Triangles.** Round 1 had 378,647 for the crane vessel of 201.6 m at Close-up.
+
+| | Close-up | Normal | Light | Far |
+| --- | --- | --- | --- | --- |
+| Crane vessel, 201.6 m | 409,717 | 75,706 | 6,559 | 396 |
+| Drilling platform, 112 m | 321,434 | 69,215 | 6,846 | 396 |
+| Living quarters, 106 m | 302,146 | 60,971 | 6,371 | 398 |
+| Crane vessel, at work | 410,177 | 75,980 | 6,555 | 400 |
+| Drilling platform, at work | 323,223 | 70,086 | 6,854 | 398 |
+| Living quarters, at work | 302,266 | 61,006 | 6,369 | 398 |
+| Crane vessel, 130 m | 338,935 | 63,804 | 6,467 | 392 |
+| Crane vessel, 225 m | 431,093 | 79,935 | 6,568 | 400 |
+| Drilling platform, 92 m | 298,247 | 64,435 | 6,875 | 396 |
+| Drilling platform, 135 m | 336,833 | 73,202 | 6,887 | 396 |
+| Living quarters, 92 m | 282,499 | 54,155 | 6,271 | 396 |
+| Living quarters, 125 m | 328,442 | 67,277 | 6,441 | 396 |
+
+ The three have a limit of 500,000 of their own at Close-up (`Type.close`); Normal stays under 80,000. What stands about is not in these numbers: one mesh each, drawn many times.
 Her own shapes take 21.6 MB and are made in 19 s on the busy 4-core machine; what stands about draws another 916,000 triangles from 108 shapes. Render time against round 1: still to be measured.
 
 **Found on the way**
