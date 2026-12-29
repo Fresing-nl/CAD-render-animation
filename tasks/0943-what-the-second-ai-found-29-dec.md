@@ -123,6 +123,10 @@ waiting for the build job (`tools/ci_wait_build.py` got HTTP 403 in all eight, w
 code fetch too. The second (52431425770) is green, the Windows in-app update with it, after one re-run of "test suite 19": all its
 tests had passed, but it reached the 15-minute limit in its clean-up.
 
+**After the train sent it back** (0943 landed first; only `docs/COMPANY-USE.md` and its copy conflicted): `main` 0.2.713 merged, a third
+full run (52475663760) green after one re-run of three pieces – r11 and r31 had hung in the code fetch, "test suite 26" had run out of time.
+Read against 0943's uninstaller: its rules take what an update can leave behind (`.fresing_render-back`, `-failed`, `.new`, `fresing_update/`).
+
 **Left open**
 - **The assets pack** (`blender/assets_install.py`, 0943, on `main` since 0.2.712): asks online access at the press and before the
   first byte, not all through the download (`allowed=` of `core.download` would do that). With an address that cannot be read it
@@ -133,6 +137,9 @@ tests had passed, but it reached the 15-minute limit in its clean-up.
 - **Windows:** the time limit's `taskkill`, read-only files and the read of a held file were only read, not tried there.
 - **For the lead, CI:** `ci_wait_build.py` does not say *why* GitHub refuses (403, probably its request limit when many runs go at
   once) and gives up the whole job for it; "test suite 19" ran 14.3 min of tests against 7.9 planned for the job.
+- **For the lead, soon:** "test suite 26" passed with 14.9 of its 15 minutes (planned 8.7), so it can stop anybody's run:
+  `test_two_cranes_agree_0936_b.py` has no time in `tools/ci_times.json`, and on the first, slow machine most of its files took 2 to 4
+  times theirs.
 - Small edits outside the listed files: `update_window.py`, `blender/prefs.py` (one label), `pccheck/lines/app.py` (one argument),
   `docs/UPDATES.md`, `docs/guide/050-start.md`.
 
