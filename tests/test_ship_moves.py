@@ -53,6 +53,9 @@ def test_at_light_the_moving_parts_are_drawn_in_plain_shape(design, own, names):
     for n in names:
         a, b = (np.concatenate([p.V for p in m.parts if p.node == n]) for m in (near, light))
         assert np.abs((a.min(0) + a.max(0)) / 2 - (b.min(0) + b.max(0)) / 2).max() < 1.3, n
+        for p in (q for q in light.parts if q.node == n and q.name.startswith("CRANE")):       # a box, not a flat sheet
+            P = p.V[p.T]
+            assert np.einsum("ij,ij->i", P[:, 0], np.cross(P[:, 1], P[:, 2])).sum() / 6 > .2, p.name
 
 
 def _places(scene, obs) -> dict:  # noqa: F811

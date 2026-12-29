@@ -90,8 +90,8 @@ def folding(at, h, long, jib=2.6, r=.85, rest=None, names=("crane_slew", "crane_
     end = tip + d2 * jib
     moves = {q1: Move(tuple(base), (0, 0, 1), "turn", -90, 180, title="Crane: slew"), q2: Move(tuple(base + pin), (0, -1, 0), "turn", 0, 70, on=q1, title="Crane: boom"),
              q3: Move(tuple(base + tip), (0, -1, 0), "turn", 0, 85, on=q2, title="Crane: jib")}
-    if K.light():                                                       # the same three joints, a box for each
-        got = [F._box_beam("CRANE COLUMN", C, (0, 0, -.2), (0, 0, Ht + .3), 1.25, 1.5, .95, 1.15, q1), PL.slab("CRANE CAB", C, -.5, .9, .7, 1.8, .2, 2.1, 0, q1), F._box_beam("CRANE BOOM", C, pin, tip, .75, 1.1, .5, .6, q2), F._box_beam("CRANE JIB", C, tip, end, .44, .54, .34, .36, q3)]
+    if K.light():                                                       # the same three joints, a box for each (``_box_beam`` draws an upright beam flat)
+        got = [PL.slab("CRANE COLUMN", C, -.62, .62, -.55, .55, -.2, Ht + .3, 0, q1), PL.slab("CRANE CAB", C, -.5, .9, .7, 1.8, .2, 2.1, 0, q1), F._box_beam("CRANE BOOM", C, pin, tip, .75, 1.1, .5, .6, q2), PL.slab("CRANE JIB", C, 0, jib, -.2, .2, -.22, .22, 0, q3).moved(np.stack([d2, [0, 1, 0], np.cross(d2, [0, 1, 0])], 1), tip, node=q3)]
         return [PL.cyl("CRANE PEDESTAL", "upper", at, at + [0, 0, h], r, 8), *(p.moved(t=base, node=p.node) for p in got)], moves
     n, fine = 12 if PL.plain() else 32, not PL.plain()
     parts = [PL.cyl("CRANE PEDESTAL", "upper", at, at + [0, 0, h - .12], r, n), PL.cyl("CRANE FLANGE", "upper", at + [0, 0, h - .13], at + [0, 0, h - .02], r + .24, n), PL.cyl("CRANE FLANGE", "upper", at, at + [0, 0, .09], r + .30, n)]
