@@ -171,7 +171,11 @@ Choose which types are among them and how they are painted: as on the road, all 
 four different bodies per design, so you wait for them only once; colours, number plates and dirt differ on each. For another body, change that van.
 
 Each set has its own box in the panel. **Shuffle** makes other vehicles on the same places, each time you press it; what you changed or moved yourself
-stays, and what you deleted stays away. **Settings…** changes the set.
+stays, and what you deleted stays away. A small change counts too: its lamps switched, a few millimetres aside, a slight turn. A vehicle that carries
+something of yours – a load, a machine, a lamp, a camera – stays as well. **Settings…** changes the set.
+
+**What you put on a vehicle is yours.** Change the vehicle and it stays on it, in the same place. Remove the vehicle or its whole set and it stays
+where it stood; one line tells you what was let loose.
 
 **Change the quay's plain vehicles** appears when the real quay has its simple vans and flat-beds: it makes them vehicles of this page, on the same
 places. Tick **Plain vehicles** to have the simple ones back.
