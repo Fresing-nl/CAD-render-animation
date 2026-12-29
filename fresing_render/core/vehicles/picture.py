@@ -70,6 +70,7 @@ def _put_together(d, sp: dict, folder: str, level: str = "light") -> dict:
     out, n = {k: [] for k in ("V", "T", "mat", "zone")}, 0
     meta: dict = {"places": [], "logo": [], "spots": []}
     for p in d.frame.drawn(sp, False).pieces():
+        p = p.for_instance()
         levels = ("light",) if p.kind == "cab" and level == "light" else ("near", "light")
         got = bake.cached_piece(p, near, 0 if p.kind == "cab" else far.get(p.kind, 0), folder, False, levels)
         a = got.get(level) or got.get("light")

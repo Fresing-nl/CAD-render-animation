@@ -211,6 +211,12 @@ class Piece:
     on: str = ""                        # what ``node`` goes along with (a wheel of that half)
     says: tuple = ()                    # the texts of this one thing, for the material (``words.piece``): no part of its shape
 
+    def for_instance(self):
+        """Bake reflected lettering through placed() before instancing it in the scene or on the page."""
+        if self.kind == "sign" and self.turn[0] * self.turn[1] < 0:
+            return replace(self, mirrored=True, turn=(self.turn[0], -self.turn[1]))
+        return self
+
     @property
     def key(self) -> str:
         zone = getattr(self.module, "zone", 0)

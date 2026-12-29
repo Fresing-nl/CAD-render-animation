@@ -765,7 +765,19 @@ def _moves(o, what: str) -> bool:
         return False
     if any(c.data_path.startswith(what) for c in (*lamps._curves(o), *ad.drivers)):
         return True
-    return any(s.action is not None for t in ad.nla_tracks for s in t.strips)
+    from bpy_extras import anim_utils
+
+    def moves(strips):
+        for strip in strips:
+            if strip.type == "META" and moves(strip.strips):
+                return True
+            if strip.action is not None:
+                bag = anim_utils.action_get_channelbag_for_slot(strip.action, strip.action_slot)
+                if bag and any(c.data_path.startswith(what) for c in bag.fcurves):
+                    return True
+        return False
+
+    return any(moves(t.strips) for t in ad.nla_tracks)
 
 
 def _show_all(rows, level):
@@ -875,15 +887,28 @@ def lost(jobs) -> list:
         parts = {o: o[PART] for o in own if PART in o}
         rows.append((root, sp, parts, {parts[o.parent] for o in others if o.parent in parts}))
     ties = [c.target for _o, c in vehicle_loads.held({o for r in rows for o in r[2]})] if rows else []
+    links = {}
+    if rows:
+        # Blender knows which IDs point here, including drivers on data blocks outside the scene.
+        targets = {o for _, _, parts, _ in rows for o in parts}
+        for target, owners in bpy.data.user_map(subset=targets).items():
+            for owner in owners:
+                if isinstance(owner, bpy.types.Camera) and owner.dof.focus_object == target:
+                    links.setdefault(target, set()).add(f"camera '{owner.name}' loses its focus object")
+                ad = getattr(owner, "animation_data", None)
+                if ad and any(t.id == target for c in ad.drivers for v in c.driver.variables for t in v.targets):
+                    links.setdefault(target, set()).add(f"a driver on '{owner.name}' loses its target")
     for root, sp, parts, hung in rows:
+        incoming = {n: sorted(links[o]) for o, n in parts.items() if o in links}
         hung = hung | {parts[t] for t in ties if t in parts}
         keyed = {n for o, n in parts.items() if _moves(o, "")}
-        if not hung | keyed:
+        affected = hung | keyed | incoming.keys()
+        if not affected:
             continue
-        gone = (hung | keyed) - _nodes(sp)
+        gone = affected - _nodes(sp)
         for n in sorted(gone):
             out.append(f"'{root.name}' will have no part '{n.replace('_', ' ')}': " + " and ".join(
-                [t for t, on in (("its movement goes", n in keyed), ("what is on it hangs on the vehicle from then on", n in hung)) if on]))
+                [t for t, on in (("its movement goes", n in keyed), ("what is on it hangs on the vehicle from then on", n in hung)) if on] + incoming.get(n, [])))
     return out
 
 
@@ -1024,7 +1049,7 @@ def _logo_shapes(sp, lib):
     elif not pt.get("kit"):
         return
     else:
-        img = _company_picture(str(pt["kit"]), paint.name_colour(sp))
+        img = _company_picture(pt["kit"], paint.name_colour(sp))
     if img is None:
         return
     aspect, size = img.size[0] / max(1, img.size[1]), min(2.0, max(.2, float(pt.get("logo_size", 1.0))))
@@ -1068,14 +1093,16 @@ def _on_spots(lib, img, aspect, size, rows, want, pivots):
 
 def logo_file(kit_name: str) -> str:
     """The picture file of a brand kit's logo – no such kit: of the logo in one of the user's own vehicles' files –, "" = there is none."""
-    from . import locations
+    from . import locations, ops_truck_page
+    sent = ops_truck_page.sent_logo(kit_name)
+    if sent:
+        return sent
     for folder in locations.paths("brand_kits"):
         kit = brand.load_kit(folder, kit_name)
         path = brand.logo_path(folder, kit) if kit is not None else ""
         if path and os.path.isfile(path):
             return path
-    from . import ops_truck_page
-    return ops_truck_page.sent_logo(kit_name)                          # (one that came along with a vehicle of a colleague's, 0968)
+    return ""
 
 
 def name_art(name: str, colour: str) -> tuple:

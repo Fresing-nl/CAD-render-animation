@@ -154,6 +154,11 @@ def test_a_plate_laid_on_its_way(sea):
     bpy.context.view_layer.update()
     on = WM.deep(scene, item)[0]
     assert on.room > bare.room + 0.2 and close(on, fresh(scene, item))
+    for height in (-.9, 0.):
+        me.vertices[1].co.z = me.vertices[3].co.z = height
+        me.update()
+        bpy.context.view_layer.update()
+        assert close(WM.deep(scene, item)[0], fresh(scene, item))
     slab.location.x = x + 200.0
     bpy.context.view_layer.update()
     assert close(WM.deep(scene, item)[0], bare)

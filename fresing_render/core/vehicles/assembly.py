@@ -60,6 +60,7 @@ def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: st
     shapes, rows, lamps, seen, doors, pivots, steer, logo, places, placed, every, along = {}, {"body": []}, {"body": []}, set(), {}, {"body": [0.0, 0.0, 0.0]}, (), [], [], [], [], {}
     spots = []
     for p in pieces:
+        p = p.for_instance()
         s, own = _shape(shapes, p, budget, far_budget, folder, split)
         if own and p.turn[0] * p.turn[1] < 0 and any(q.function in ("left", "right") for q in own):
             p = replace(p, mirrored=True, turn=(p.turn[0], -p.turn[1]))

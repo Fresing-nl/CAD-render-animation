@@ -282,7 +282,11 @@ def _put(scene, root, sp, level) -> None:
                 ob.data = mesh
             shift = rest - Vector(ob.get(REST, rest))
             if shift.length > 1e-6:
-                ob.matrix_basis = Matrix.Translation(shift) @ ob.matrix_basis
+                from . import vehicles
+                if vehicles._moves(ob, "location"):
+                    ob.delta_location += shift
+                else:
+                    ob.location += shift
             if (ob.parent is None or PART in ob.parent or ob.parent == root) and ob.parent != up:
                 ob.parent = up
                 ob.matrix_parent_inverse = Matrix.Identity(4)
