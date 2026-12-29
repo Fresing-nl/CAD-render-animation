@@ -7620,6 +7620,18 @@
    "of": "FRObjectRef",
    "type": "COLLECTION"
   },
+  "FRLiftCrane.sea_allowed": {
+   "default": 0.0,
+   "file": "blender/lifting_ship_rows.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRLiftCrane.sea_daf": {
+   "default": 0.0,
+   "file": "blender/lifting_ship_rows.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRLiftCrane.sea_mode": {
    "default": "OFF",
    "file": "blender/winch_sea.py",
@@ -7643,6 +7655,12 @@
    "file": "blender/winch_sea.py",
    "kind": "name",
    "type": "STRING"
+  },
+  "FRLiftCrane.sea_stiffness": {
+   "default": 0.0,
+   "file": "blender/lifting_ship_rows.py",
+   "kind": "choice",
+   "type": "FLOAT"
   },
   "FRLiftCrane.spread_from_pose": {
    "default": true,
@@ -21683,6 +21701,12 @@
    ],
    "kind": "name"
   },
+  "fr_lifting_sea_limits": {
+   "files": [
+    "blender/ui_lifting_deck.py"
+   ],
+   "kind": "name"
+  },
   "fr_lifting_signoff": {
    "files": [
     "blender/ui_lifting.py"
@@ -24170,6 +24194,7 @@
   },
   "fr_sun": {
    "files": [
+    "blender/film_stamp.py",
     "blender/underwater.py"
    ],
    "kind": "derived"
@@ -24852,6 +24877,7 @@
   },
   "fr_uw": {
    "files": [
+    "blender/film_stamp.py",
     "blender/underwater.py"
    ],
    "kind": "derived"
@@ -25555,6 +25581,7 @@
    "files": [
     "blender/chips.py",
     "blender/coolant.py",
+    "blender/film_stamp.py",
     "blender/ground_looks.py",
     "blender/maker_water.py"
    ],

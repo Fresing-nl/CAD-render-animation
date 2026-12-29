@@ -1072,7 +1072,7 @@ def _in_hook(held) -> dict:
     return {"how": held.plan.how, "drop": held.plan.drop}
 
 
-UNIT_ROW = ("Only a heavy link on land: how much it softens the motion is worked out with a ship – not checked.")
+UNIT_ROW = ("Counted as a heavy link: how the load moves under it, on land or on a ship, is not worked out – not checked.")
 
 
 def _unit_rows(held) -> list:

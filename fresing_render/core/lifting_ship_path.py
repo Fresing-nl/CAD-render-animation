@@ -558,7 +558,7 @@ def how(r: L.Result, n: K.Numbers, lift: K.Lift) -> str:
     gross = lift.load + lift.rigging + lift.hook_block
     if r.check == "C11":
         cap = r.limit
-        applied = "" if r.details.get("hs_column") is not None else f" × {max(n.factor, lift.daf or 1.0):.2f}"
+        applied = "" if r.details.get("hs_column") is not None or not cap else f" × {max(n.factor, lift.daf or 1.0):.2f}"
         return (f"{P._t(lift.load)} load + {P._t(lift.rigging)} rigging + {P._t(lift.hook_block)} hook block{applied}, radius {m(n.radius)}"
                 + (f", chart {P._t(cap)}" if cap is not None else ""))
     if r.check == "C12":
@@ -579,4 +579,5 @@ def how(r: L.Result, n: K.Numbers, lift: K.Lift) -> str:
             text += f"; lifted off or set down: × {n.pick_up:.2f} with {P._t(gross)} on {lift.stiffness / K.G / 1000.0:.0f} t/m"
         return text
     lo, hi = min(x for x in (lift.ropes or (lift.rope,))), max(x for x in (lift.ropes or (lift.rope,)))
-    return f"ropes of {m(lo)} to {m(hi)}: 2π · √(length / 9.81)" if lift.rope is not None else "the rope's length is not known"
+    ropes = f"rope of {m(hi)}" if hi - lo < 0.01 else f"ropes of {m(lo)} to {m(hi)}"
+    return f"{ropes}: 6.283 × the root of (length / 9.81)" if lift.rope is not None else "the rope's length is not known"
