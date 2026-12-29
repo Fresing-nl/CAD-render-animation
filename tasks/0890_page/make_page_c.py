@@ -61,13 +61,13 @@ def section(n, title, says, blocks, sizes, after=""):
 
 def sizes(start):
     got = [r for r in json.load(open(os.path.join(C, "measured.json"))) if r[0].startswith(start)]
-    return table([(k.split(": ")[1][:1].upper() + k.split(": ")[1][1:], f"{r:.1f} m", f"{o:.1f} m", f"{(o - r) / r * 100:+.1f} %") for k, r, o in got], ("Size", "Real", "Ours", "Difference"))
+    return table([(k.split(": ", 1)[1][:1].upper() + k.split(": ", 1)[1][1:], f"{r:.1f} m", f"{o:.1f} m", f"{(o - r) / r * 100:+.1f} %") for k, r, o in got], ("Size", "Real", "Ours", "Difference"))
 
 
 def main():
     n = json.load(open(os.path.join(C, "numbers.json")))
     review = open(os.path.join(C, "review.html")).read()
-    tri = table([(k, *(f"{q:,}" for q in v[:4])) for k, v in n["triangles"].items()] + [("Limit", *(f"{q:,}" for q in P.LIMITS))], ("Platform", "Close-up", "Normal", "Light", "Far"))
+    tri = table([(k, *(f"{q:,}" for q in v[:4])) for k, v in n["triangles"].items()] + [("Limit for these three", "500,000", *(f"{q:,}" for q in P.LIMITS[1:]))], ("Platform", "Close-up", "Normal", "Light", "Far"))
     fig = table([(k, f"{t:.1f} m", f"{w:,} t", f"{g:.1f} m", f"{a:.0f} m") for k, t, w, g, a in n["figures"]], ("Platform", "Draught", "Weight", "Stability (GM)", "Highest point over the water"))
     crane = section(1, "Crane vessel", "201.6 m long and 88 m wide, two cranes of 7,000 t.", (
         ("New since the last time: close by", ((("crane_c_deck.jpg", "The free deck, from 25 m"), None), (("crane_c_column.jpg", "A column: rust, timbers, an air-filled fender, ladders with cages"), ("crane_c_bay.jpg", "The open places in her side")), (("crane_c_house.jpg", "A great crane: machines, cabin, yellow rails"), ("crane_c_heli.jpg", "Helicopter deck, bridge and cranes")), (("crane_c_foot.jpg", "The foot of a great crane, with the rail along the edge"), ("crane_c_hoses.jpg", "Under the edge of the deck")))),

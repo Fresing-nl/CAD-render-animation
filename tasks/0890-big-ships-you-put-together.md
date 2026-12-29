@@ -245,15 +245,18 @@ All three kinds are done; none is left for another session.
 | Living quarters, 125 m | 328,442 | 67,277 | 6,441 | 396 |
 
  The three have a limit of 500,000 of their own at Close-up (`Type.close`); Normal stays under 80,000. What stands about is not in these numbers: one mesh each, drawn many times.
-Her own shapes take 21.6 MB and are made in 19 s on the busy 4-core machine; what stands about draws another 916,000 triangles from 108 shapes. Render time against round 1: still to be measured.
+Her own shapes take 21.6 MB and are made in 19 s on the busy 4-core machine; what stands about draws another 916,000 triangles from 108 shapes. The same picture (900 px, 12 samples, bow, shapes ready) on the 4-core web machine: 25 s and 1,827 MB with round 1, 27 s and 1,939 MB now. Not measured on a graphics card.
 
 **Found on the way**
 - `main`'s 0980 thins a hull seen from far by her length; the platforms' form had none and the far view stopped with an error. Mended, tested at seven lengths.
 - 0980 also wants plating closed where two paints meet: the platforms were cut at the underside of the deck box, which left the ends of the columns inside. No cut there any more.
+- Seen in the pictures: a ladder stood before her name (test added), a drain pipe before a vent grille.
 - A supply hose hung under a lifeboat: hoses keep clear of what goes out over the side.
 
-**Tested** on the 4-core web machine, after `main` 0.2.725: ship tests run once; the ones that failed were mended and run again. Still to be confirmed: the whole of `test_ship_frame.py` and `test_ship_platforms.py` in one go on the last code, and the branch's lane run at GitHub (52609195171).
+**Tested.** GitHub, all pieces (run 52609195171, commit f8473d6): green, one run. After it only small things changed (her name clear of the ladders, a drain pipe, mud on the pontoons' tops); on those: `test_ship_platforms.py` whole, 68 passed on the 4-core web machine. The `[full run]` comes after his OK.
 New tests in `tests/test_ship_platforms.py`: no ladder through a floor, cages, the rail beside a crane's foot and under a burner arm, nothing on deck stands in anything else, hoses clear of ladders, timbers and boats, the load of a turned crane, the far view at every length.
+
+**The page** (same address as round 1): 97 pictures, 29 new: 17 from close by, 12 clean, worn and in other colours (he asked on 29 Dec whether there are clean ones).
 
 **Not done.** Gears and motors of the great cranes; bundles of pipes up the drilling tower; machines on the drill floor; cabins added on top and anchor wheels on living quarters; the gangway reaches 28 m, the real one 38. No button in the app yet (0890f, g).
 
