@@ -1,7 +1,7 @@
 # 0920 – The deep, narrow slot in the app
 
 **Started by:** lead, 26 Dec 2026 · **Group:** "Tracked machine that digs and lays cable" (0868 – 0874, 0879) · **Before everything else; ready by 1 January 2027**
-**Who:** worker · **Model:** Opus · effort High (new drawn geometry) · **Status:** built, waits for the owner's OK on the new clip · **Branch:** `claude/sweet-wright-eyxpwf`
+**Who:** worker · **Model:** Opus · effort High (new drawn geometry) · **Status:** done (29 Dec 2026): the owner's OK on the clip, queued by the lead · **Branch:** `claude/sweet-wright-eyxpwf`
 **Starts from:** `main`, then merge `claude/dazzling-maxwell-xbndru` (0874, his OK) and `claude/task-0861c-cad-render-oxwfc4` (0861c), unless they are on `main` by then; queues when both are
 **Area:** `blender/soil.py`, `soil_draw.py`, `ops_soil.py`, `ui_soil.py`, `soil_example.py`, `tour_sets/soil.py`; `core/soil.py` only for a fault; tests, PC check, guide. **Not:** `ground_cut.py` (0869b, in round 2), `paths_ground.py` (0870d), the looks (0861c), the tracks (0922)
 
