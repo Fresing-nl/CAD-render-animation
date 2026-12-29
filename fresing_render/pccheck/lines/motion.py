@@ -1642,7 +1642,7 @@ def motion_ground_cables(ctx):
     return (f"{got['went']:.1f} m laid, at most {got['deep']:.2f} m deep, a laid cable moves {got['still'] * 1000:.1f} mm")
 
 
-@line("motion.cable_lift", "A crane lifts three cables from a rack over a machine", "next",
+@line("motion.cable_lift", "A crane lifts three cables from a rack over a machine", "0.2.716",
       what="An invented rack with three cables, the invented machine and the AT-40 crane: the step set up as by clicks – cable, rack, "
            "hook, quadrant, then one click for each further cable –, Build; the slings stay on the hook, no cable jumps as it is let go, and "
            "Stop puts everything back",
