@@ -21,6 +21,11 @@
    "changed": "0.2.685",
    "fp": "329d45ae07b4746d"
   },
+  "beach_waves": {
+   "added": "0.2.709",
+   "changed": "",
+   "fp": "55591c2293c82d48"
+  },
   "bg_workshop": {
    "added": "0.2.651",
    "changed": "",
@@ -243,8 +248,8 @@
   },
   "lifting": {
    "added": "0.2.156",
-   "changed": "0.2.689",
-   "fp": "aafabe8f04c6f0e7"
+   "changed": "0.2.709",
+   "fp": "fae1c7a7c860712d"
   },
   "lifting_make": {
    "added": "0.2.159",
@@ -603,8 +608,8 @@
   },
   "transporters": {
    "added": "0.2.703",
-   "changed": "",
-   "fp": "973c9732b969361f"
+   "changed": "0.2.710",
+   "fp": "ed889634f215d7e6"
   },
   "under_water": {
    "added": "0.2.665",

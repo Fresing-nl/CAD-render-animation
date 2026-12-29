@@ -591,7 +591,7 @@ class _Read:
     def __init__(self, scene, crane, load, moments, more: float = 0.0):
         """``moments``: the joint values the lift is looked at with (the pose shown first): what lies within their
         reach is read, ``more`` (m) further at sea."""
-        vals = moments[0]
+        vals = lifting.values(scene, crane)                     # (where the parts are read, also at a frame where the load stands)
         rig = lifting.rig_of(crane)
         self.motion = motion = motion_of(crane, rig)
         moving = moving_objects(scene, crane, load)
@@ -681,7 +681,8 @@ def clearance_for(scene, crane, load, more: float = 0.0) -> Z.Clearances:
     and ends; without a built path at the pose shown. ``more``: read what lies this much further too (m; a ship that sways)."""
     key = fingerprint(scene, crane, load)
     got = _CLEAR.get(crane.name)
-    vals = lifting.values(scene, crane)
+    from . import lifting_landing
+    vals = lifting_landing.values(scene, crane)
     way = _ends(scene, crane)
     ends = way[:2]
     moments = ends or [vals]
@@ -726,7 +727,8 @@ def live_row(scene, crane, load, key, force: bool = False):
         out.words = last.words + " (the pose moved: working it out again)"
         return out
     try:
-        row = clearance_for(scene, crane, load).row(lifting.values(scene, crane))
+        from . import lifting_landing
+        row = clearance_for(scene, crane, load).row(lifting_landing.values(scene, crane))
     except Exception as exc:  # noqa: BLE001
         row = P.grey("CLR", str(exc).rstrip(".").lower())
     S.update(row=row, row_key=key)

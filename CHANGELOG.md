@@ -5,6 +5,33 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.710 – 29 Dec 2026 – Two transporters under one long load (task 0929)
+
+- **4 Motion > Heavy transporters**: two under one load can now drive back: the rear one leads, the front one follows. They keep their distance ahead, back, sideways and round a point, and the load turns only when they turn.
+- Both beds now make one plane under the load, also on a ramp and on rough ground. When the stroke is not enough, a Build and the panel say which line hangs, where, and by how many millimetres.
+- A bed that leans while it takes a load no longer goes into it: the load turns with the bed, and a Build says at which end it is touched first.
+- Only what stands on the bed goes along, and what stands on that. The other things you picked stay where they are, and a Build names them.
+- New: **Weight**. The panel shows the tonnes on each line beside what a line may carry; without a typed weight it is an estimate from the shapes. A loaded transporter now drives slower.
+- A wheel pair that has driven back no longer finds the ground of another place, and it stands still for a moment before it goes back.
+
+## 0.2.709 – 29 Dec 2026 – The beach is wet where the last waves were (0842c) · The lift starts on the ground and ends level (0852m)
+
+### The beach is wet where the last waves were (task 0842c)
+
+- **Wet sand**: where the waves run up your ground the sand goes dark, shines while the water still stands on it and dries again. Gravel and rock do it in their own way: gravel drains at once, rock stays wet and shines longest.
+- The waves and the wet sand now go on past the sides of a **Beach…** without a line, and the water's edge has no more corners in it.
+- **A changed coast**: a brush stroke in the water or on the beach says "Waves on the shore are being worked out" and does it; a stroke on dry land says nothing.
+- The waves drawn at a coast now run on the ground that is there: with a machine whose middle is not the world's zero they ran on a beach a few metres beside it. A machine driven into the sea meets the waves you see.
+- You need a sea **type** (not Custom) and Detail on Detailed. New: test tour stop **A beach**, guide section "Waves on your beach, and the wet sand".
+
+### The lift starts on the ground and ends level (task 0852m)
+
+- **8 Lifting plan > Lift path & checks**: a proposed lift now starts with the load standing on the ground, a deck or a truck bed, its slings slack. The hook goes up, the slings go tight, the load comes off, then the crane hoists. At the end the load is set down and the slings are slack again.
+- **Hang it level** (Rigging, and Lift path & checks): one click works out the leg lengths with which the load hangs level, and hangs it again.
+- **Film length** (Lift path & checks): one number for the whole lift. The app spreads it over the steps and never drives the crane faster than it can; a length that is too short says the shortest that goes.
+- A lift you proposed before keeps its film until you press **Propose again**.
+- **Rigging**: three or more slings round a part with "Equal share" or "Share x 1.25" now show the same use as the Lifting gear window. Before, Rigging could show a lower one.
+
 ## 0.2.708 – 28 Dec 2026 – Truck bodies: doors, windows and hatches where you want them (task 0893a)
 
 - The box, refrigerated and furniture bodies now take up to 16 things in their walls and roof, each with its own place and size: hinged, double and sliding doors, roller shutters, hatches, flaps, windows, vents, lamps, ladders, awnings and steps.
