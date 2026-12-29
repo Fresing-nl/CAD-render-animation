@@ -85,8 +85,8 @@ def tub(s, v, L, w, z, h, knee, x1, xb, r):
             foot = knee - .02 if abs(x) > xb else lo
             if abs(x) > xb:
                 foot = float(np.interp(abs(x), [xb, x1], [lo, knee]))
-            s.both(M.slab("TUB RIB", C, [(x - .05, yo - .002), (x - .032, yo + .055 - .046), (x + .032, yo + .055 - .046), (x + .05, yo - .002)], TOP, foot, h - .06, 0),
-                   M.slab("TUB RIB", C, [(x - .055, w - .015), (x + .055, w - .015), (x + .055, w), (x - .055, w)], TOP, knee, h - .06, 0))
+            s.both(M.slab("TUB RIB", C, [(x - .05, yo - .002), (x - .032, yo + .055 - .046), (x + .032, yo + .055 - .046), (x + .05, yo - .002)], TOP, foot, h - .10, 0),
+                   M.slab("TUB RIB", C, [(x - .055, w - .015), (x + .055, w - .015), (x + .055, w), (x - .055, w)], TOP, knee, h - .10, 0))
         for zz in (knee, (knee + h) / 2 + .10):
             s.both(M.slab("TUB BELT", C, rect(-x1, zz - .035, x1, zz + .035, .01, 1), SIDE, yo - .001, yo + .010, r))
         for k in (1, -1):
@@ -94,7 +94,7 @@ def tub(s, v, L, w, z, h, knee, x1, xb, r):
                 s.box("TUB END RIB", C, tuple(sorted((k * x1, k * (x1 + .055)))), (y - .035, y + .035), (knee, h - .06), 0, 0)
                 s.put(tube("TUB STRUT", C, [(k * (x1 + .02), y, knee + .03), (k * (x1 + .02), y, z)], .035, v.pick(8, 5, 3)))
     for q in (1, -1):
-        s.box("TUB RIM", C, (-x1 - .05, x1 + .05), (q * yo - .05, q * yo + (.05 if q < 0 else .012)) if q > 0 else (q * yo - .012, q * yo + .05), (h - .10, h), .012, 1)
+        s.box("TUB RIM", C, (-x1 - .05, x1 + .05), (q * yo - .05, w + .004) if q > 0 else (-w - .004, q * yo + .05), (h - .10, h), .012, 1)
         s.box("TUB RIM", C, tuple(sorted((q * (x1 - .05), q * (x1 + .055)))), (-yo, yo), (h - .10, h), .012, 1)
     inside = "hopper_steel"
     s.put(M.slab("SADDLE", inside, [(-.70, lo), (.70, lo), (0, lo + .62)], FRONT, -xb, xb, 0))

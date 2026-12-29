@@ -73,6 +73,7 @@ class Body(Module):
     width: Callable = lambda v: 2.8
     floor: Callable = lambda v: 1.2     # the floor's height above the rail
     high: Callable = lambda v: 3.6      # the highest point above the rail, without what stands on it
+    above: Callable = lambda v: 0.0     # metres its own things on the roof stand higher than that (task 0907b: an exhaust, a crane)
     clear: Optional[Callable] = None    # the lowest part of it above the running gear; None = it has boxes over the wheels
     room: Callable = lambda v: 0.0      # metres it needs at least from its floor to its highest point (a door, a seat)
     low: Callable = lambda v: 0.0       # metres in its middle that hang lower than the wheels are high

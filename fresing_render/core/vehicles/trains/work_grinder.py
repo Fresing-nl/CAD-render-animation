@@ -158,9 +158,9 @@ def frame(s, v, i, x, half, f, unit, now):
 def ribbed_hose(v, P, r):
     """A suction hose: rings along a line."""
     d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
-    n = int(d[-1] / v.pick(.024, .05, .2)) * 2 + 1
+    n = int(d[-1] / v.pick(.024, .08, .2)) * 2 + 1
     Q = np.stack([np.interp(np.linspace(0, d[-1], n), d, P[:, k]) for k in range(3)], 1)
-    return tube("SUCTION HOSE", "hose", Q, np.where(np.arange(n) % 2, r, r * .86), v.pick(14, 9, 5), spline=0)
+    return tube("SUCTION HOSE", "hose", Q, np.where(np.arange(n) % 2, r, r * .86), v.pick(14, 7, 5), spline=0)
 
 
 def motor(v, unit, j):
@@ -210,6 +210,6 @@ MOVING = {f"{a}_{i}": f"{b}, {c}" for i, c in ((1, "front"), (2, "rear")) for a,
 ASKS = ("length", "wide", "floor", "high", "front_x", "rear_x")
 MODULES = (
     Body("grinder", "Rail grinder", grinder, version=1, weight=3, kinds=("rail_work",), length=(20.0, 32.0, .1, 26.1), over=4.4, says=("number", "mark"), mass=lambda v: 2.0 * v.length, moving=MOVING, zone=1,
-         usual={"gear": "works", "head": "crew", "tail": "crew", "head_front": "raked", "tail_front": "raked", "body_across": 2.90, "body_bed": 1.24, "body_top": 3.80}, waist=lambda v: v.bed + .76,
+         above=lambda v: 0.16, usual={"gear": "works", "head": "crew", "tail": "crew", "head_front": "raked", "tail_front": "raked", "body_across": 2.90, "body_bed": 1.24, "body_top": 3.80}, waist=lambda v: v.bed + .76,
          **{**sized(ASKS, across=(2.6, 3.1), bed=(1.15, 1.4), top=(3.5, 4.2), fields=FIELDS), "close": True}),
 )

@@ -171,13 +171,13 @@ def crane(s, v, x, h, unit, now):
 def basket(s, v, x, z, unit, n):
     """A basket of tubes: beside the forearm, its floor low when folded so that it clears the roof."""
     y0, y1, a = .34, 1.12, .55
-    zf, high = z - .10, .60
+    zf, high = z - .10, .54
     s.put(tube("BASKET PIN", "steel", [(x, .10, z), (x, y0 + .02, z)], .035, n))
     s.box("BASKET FLOOR", unit, (x - a, x + a), (y0, y1), (zf - .03, zf), .005, 1)
     P = [(x - a, y0, zf), (x + a, y0, zf), (x + a, y1, zf), (x - a, y1, zf), (x - a, y0, zf)]
     s.rails(P, high=high, mid=(.5,), mat=unit, posts=.55, r=.016, kick=.14)
     if v.near:
-        s.put(rbox("BASKET BOX", "blackpaint", (.20, .12, .16), (x + a - .15, y0 + .09, zf + high - .04), .01, 1), [tube("DESK LEVER", "tap_red", [(x + a - .20 + .05 * i, y0 + .09, zf + high + .04), (x + a - .20 + .05 * i, y0 + .09, zf + high + .11)], .007, 6) for i in range(3)])
+        s.put(rbox("BASKET BOX", "blackpaint", (.20, .12, .16), (x + a - .15, y0 + .09, zf + high - .07), .01, 1), [tube("DESK LEVER", "tap_red", [(x + a - .20 + .05 * i, y0 + .09, zf + high), (x + a - .20 + .05 * i, y0 + .09, zf + high + .05)], .007, 6) for i in range(3)])
 
 
 def bow(s, v, x, h, now):
@@ -218,6 +218,6 @@ MOVING = {"lift": "Platform, up", "platform": "Platform, aside", "rails": "Platf
 ASKS = ("length", "wide", "floor", "high", "front_x", "rear_x")
 MODULES = (
     Body("wire_car", "Overhead-line car", wire, version=1, weight=3, kinds=("rail_work",), length=(15.0, 25.0, .1, 18.4), over=3.7, says=("number", "mark"), mass=lambda v: 1.5 * v.length, moving=MOVING, zone=1,
-         usual={"gear": "works", "head": "crew", "tail": "crew", "head_entry": "none", "tail_entry": "none", "body_across": 2.90, "body_bed": 1.24, "body_top": 3.46}, waist=lambda v: v.bed + .76,
+         above=lambda v: 5.4 if v.pose == "work" else .80 if v.crane == "yes" or v.platform == "yes" else .45, usual={"gear": "works", "head": "crew", "tail": "crew", "head_entry": "none", "tail_entry": "none", "body_across": 2.90, "body_bed": 1.24, "body_top": 3.46}, waist=lambda v: v.bed + .76,
          **{**sized(ASKS, across=(2.6, 3.1), bed=(1.15, 1.4), top=(3.3, 3.9), fields=FIELDS), "close": True}),
 )

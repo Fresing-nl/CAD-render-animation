@@ -283,6 +283,6 @@ MOVING = {"plough": "Middle plough", "brush_box": "Brush, down", "brush": "Brush
 ASKS = ("length", "wide", "floor", "high", "front_x", "rear_x")
 MODULES = (
     Body("regulator", "Ballast regulator", regulator, version=1, weight=4, kinds=("rail_work",), length=(15.0, 20.0, .1, 17.2), over=4.1, says=("number", "mark"), mass=lambda v: 1.6 * v.length, moving=MOVING, zone=1,
-         usual={"gear": "works_axle", "head": "rail_end", "tail": "rail_end", "body_across": 2.95, "body_bed": 1.24, "body_top": 3.95}, waist=lambda v: v.bed + .6,
+         above=lambda v: 0.16, usual={"gear": "works_axle", "head": "rail_end", "tail": "rail_end", "body_across": 2.95, "body_bed": 1.24, "body_top": 3.95}, waist=lambda v: v.bed + .6,
          **{**sized(ASKS, across=(2.6, 3.1), bed=(1.15, 1.4), top=(3.6, 4.25), fields=FIELDS), "close": True}),
 )

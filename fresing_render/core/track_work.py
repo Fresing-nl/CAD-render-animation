@@ -200,7 +200,7 @@ def shares(body: str, now: dict) -> dict:
         out = {k: now[k] for k in ("plough", "brush_box", "brush") if k in now}
         return {**out, **{f"{a}_{k}": now[a] for a in ("arm", "blade") for k in "lr"}, **{f"wing_{k}{i}": now["wing"] for k in "lr" for i in (1, 2)}}
     if body == "rail_crane":
-        return {"turn": now["turn"], "boom": now["boom"], "boom_2": now["boom_2"], "boom_3": now["boom_3"], "hang": now["boom"], **{f"{a}_{e}{k}": now[a] for a in ("leg", "foot") for e in "fr" for k in "lr"}}
+        return {"turn": now["turn"], "boom": now["boom"], "boom_2": now["boom_2"], "boom_3": now["boom_3"], "hang": now["boom"], "hook": now["rope"] - CRANE.pose("travel")["rope"], **{f"{a}_{e}{k}": now[a] for a in ("leg", "foot") for e in "fr" for k in "lr"}}
     if body == "grinder":
         return {f"{a}_{i}": now[b] for a, b in (("grind", "frames"), ("stones", "stones")) for i in (1, 2)}
     if body == "wire_car":

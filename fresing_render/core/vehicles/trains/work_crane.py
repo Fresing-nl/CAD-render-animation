@@ -208,15 +208,15 @@ def boom(s, v, L, f, h, now, G):
                         s.striped(np.asarray(rect(xe - .25, z - .14, xe + .20, z + .14, 0)), SIDE, k * .2005, .07)
                     s.work_lamp("head", (xe - .45, .27, z - .22), (.3, 0, -1.0))
                 top = z - .26
-                rope = max(.34, now["rope"])
+                rope, short = now["rope"], W.CRANE.pose("travel")["rope"]
                 with s.move("hang", (xe + .14, 0, top), "y", -G.up, now["boom"]):
                     x = xe + .14
                     zz = top - rope                                   # the hook block's wheels
                     for y in (-.09, .09):
                         for e in (-.19, .19):
                             s.put(tube("HOIST ROPE", "steel", [(x + e, y, top), (x + e * .92, y, zz)], .011, v.pick(6, 4, 3)))
-                    with s.move("hook", (x, 0, zz), "z", 360.0):
-                        hook(s, v, x, zz, n, r)
+                    with s.move("hook", (x, 0, top - short), "slide", (0, 0, -1.0), rope - short):               # its share = the metres of rope let out
+                        hook(s, v, x, top - short, n, r)
 
 
 def hook(s, v, x, z, n, r):
@@ -237,11 +237,11 @@ FIELDS = (
     Field("weights", "Weights behind", (Option("4", "Four blocks", 5), Option("3", "Three", 2), Option("2", "Two", 2)), True), Field("band", "Band on the engine house", (Option("none", "None", 3), Option("dark", "Dark", 4), Option("white", "White", 2), Option("red", "Red", 1)), True),
     Field("rams", "Colour of the boom's ram", (Option("dark", "Black"), Option("red", "Red"), Option("grey", "Grey")), False), Field("rest", "Fork the boom lies in", (Option("yes", "Yes", 5), Option("no", "On the next wagon", 2)), True),
     Field("cab_up", "Cab further ahead", (Option("no", "No", 4), Option("yes", "Yes", 2)), True))
-MOVING = {"turn": "Upper part", "boom": "Boom", "boom_2": "Boom, second section", "boom_3": "Boom, third section", "hang": "Hook, upright", "hook": "Hook, turning",
+MOVING = {"turn": "Upper part", "boom": "Boom", "boom_2": "Boom, second section", "boom_3": "Boom, third section", "hang": "Hook, upright", "hook": "Hook, down (metres of rope)",
           **{f"{p}_{a}{b}": f"{q}, {c} {d}" for p, q in (("leg", "Supporting leg"), ("foot", "Its foot")) for a, c in (("f", "front"), ("r", "rear")) for b, d in (("l", "left"), ("r", "right"))}}
 ASKS = ("length", "wide", "floor", "high", "front_x", "rear_x")
 MODULES = (
     Body("rail_crane", "Rail crane", crane, version=1, weight=2, kinds=("rail_work",), length=(14.0, 18.0, .1, 15.0), over=3.3, says=("number", "mark"), mass=lambda v: 5.2 * v.length, moving=MOVING, zone=1,
-         usual={"gear": "works_four", "head": "rail_end", "tail": "rail_end", "head_rails": "no", "tail_rails": "no", "body_across": 2.95, "body_bed": 1.34, "body_top": 3.98}, waist=lambda v: v.bed + .9,
+         above=lambda v: 7.45 if v.pose == "work" else 0.05, usual={"gear": "works_four", "head": "rail_end", "tail": "rail_end", "head_rails": "no", "tail_rails": "no", "body_across": 2.95, "body_bed": 1.34, "body_top": 3.98}, waist=lambda v: v.bed + .9,
          **{**sized(ASKS, across=(2.7, 3.1), bed=(1.25, 1.5), top=(3.8, 4.28), fields=FIELDS), "close": True}),
 )

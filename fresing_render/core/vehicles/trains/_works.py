@@ -164,7 +164,7 @@ class Works(Look):
         for k in sides:
             self.put(M.slab("MESH BACK", "dark", rect(x0, z0, x1, z1, 0), SIDE, *sorted((k * (y - .03), k * (y - .02))), 0))
             if self.v.near:
-                p = pitch * self.v.pick(1, 2, 3)
+                p = pitch * self.v.pick(1, 3, 4)
                 w = .004 * self.v.pick(1, 2, 2)
                 flat = cross(rect(x0, z0, x1, z1, 0)) - M.m3.CrossSection.batch_boolean([cross(rect(a + w, b + w, a + p - w, b + p - w, 0)) for a in np.arange(x0, x1 - .001, p) for b in np.arange(z0, z1 - .001, p)], M.m3.OpType.Add)
                 self.put(solid("MESH", mat, prism(flat, SIDE, *sorted((k * (y - .004), k * (y + .000)))), 30))

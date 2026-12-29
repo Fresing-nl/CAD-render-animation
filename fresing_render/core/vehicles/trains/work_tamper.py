@@ -340,6 +340,6 @@ MOVING = {"frame": "Step frame", "lift": "Rollers on the rails", "tines": "Tines
 ASKS = ("length", "wide", "floor", "high", "front_x", "rear_x")
 MODULES = (
     Body("tamper", "Tamper", tamper, version=1, weight=5, kinds=("rail_work",), length=(24.0, 34.0, .1, 30.4), over=5.2, says=("number", "mark"), mass=lambda v: 2.3 * v.length + 6, moving=MOVING, zone=1,
-         usual={"gear": "works", "head": "crew", "tail": "crew", "body_across": 2.90, "body_bed": 1.24, "body_top": 3.86}, waist=lambda v: v.bed + .76,
+         above=lambda v: 0.26, usual={"gear": "works", "head": "crew", "tail": "crew", "body_across": 2.90, "body_bed": 1.24, "body_top": 3.86}, waist=lambda v: v.bed + .76,
          **{**sized(ASKS, across=(2.6, 3.1), bed=(1.15, 1.4), top=(3.5, 4.2), fields=FIELDS), "close": True}),
 )
