@@ -153,6 +153,20 @@ diesel or battery shunter · two-way loco for a yard · an old one. **c2 waits u
 - **Open:** roof nearly empty (no cable from the pantograph), sides cleaner than real ones, simple people, the plain automatic coupler (0905b's), wide buffers (0905c1). Metro and tram: 0905d2.
 - **Runs:** lane runs only so far. **Model · effort:** as in the row; right for the noses and sides, more than the lists and pictures needed.
 
+### Report 0905d2 (29 Dec 2026) – metro and trams; waits for his OK
+
+- **Built:** metro (end and middle car), metro for a round tunnel, low-floor tram (end, hanging and short body), old tram. Two bodies, four fronts, four bogies, a coupling with its contacts beside it, tram bellows, seats, people, light
+  inside, a lit sign, indicators, mirrors or cameras. What can be chosen: @ROWS@ rows on the page. [Page](@LINK@), its source in `tasks/0905_page/d2/`.
+- **By eye:** no photo could be opened (the photo site limits automatic downloads). Lengths, widths, heights, floors and wheels are published numbers; fronts, inside and small parts are drawn from knowledge. Links in `REF-looks.md`.
+- **Changed in 0905d1's files:** `cab_rail.py` (sheets may bring their own section and extras; the cab's back wall as wide as the car is there), `body_car.py` (hooks; what hangs under a low car fits its room), `_side.py` (a car is as wide
+  as asked: 10 to 24 mm more), `end_gangway.py`, `end_auto.py`, `gear_coach.py`; the tools `coach_sheet.py`, `train_sheet.py` (it showed old shapes after a change in another file).
+- **Measured** (table on the page): every size inside its published range or at most @OFF@ mm from its number. Triangles of one car: @TRI@; all inside the limits.
+- **Found by the tests and by looking, put right:** wires and boxes that hung below the rail, a cover that hid the open wheels, tips of the cab standing out of the car, a seam at the tram's roof.
+- **Tested:** @TESTS@ GitHub's `[full run]` comes after his OK.
+- **Independent look:** none yet; the page says so.
+- **Open:** roof cable from the pantograph, few small labels, simple people, the tram's coupling behind its flap is not drawn, doors open with 0905f.
+- **Runs:** lane runs only so far. **Model · effort:** as in the row; right for this.
+
 ## Report 0905e, the core (26 Dec 2026) – the part in the app is still open, it waits for 0904c on `main`
 
 **Made** (no Blender, nothing to see in the app yet): `core/rail_pose.py` (a train's place on the rails), `core/rail_drive.py` (a trip: way,
