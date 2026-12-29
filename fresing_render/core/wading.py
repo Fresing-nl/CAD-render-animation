@@ -38,10 +38,12 @@ CALMS = (0.012, 0.35)            # how strongly the patch goes back to the sea b
 
 class Waves:
     """The drawn water. ``sea`` = ``core/sea.Drawn``; ``level`` = its still height (world); ``shore`` = (``surf.Atlas``, the
-    sea's rows, the level is the atlas's own) or None; ``moving`` False = the waves stand still."""
+    sea's rows, the level is the atlas's own) or None; ``moving`` False = the waves stand still. ``place`` =
+    where the sea's own (0, 0) lies in the world: its rows and its atlas count from there (task 0842c)."""
 
-    def __init__(self, sea, level: float, shore=None, moving: bool = True):
+    def __init__(self, sea, level: float, shore=None, moving: bool = True, place=(0.0, 0.0)):
         self.sea, self.level, self.moving = sea, float(level), bool(moving)
+        self.place = (float(place[0]), float(place[1]))
         self.atlas, self.short = None, []
         if shore is not None:
             self.atlas, rows = shore
@@ -49,7 +51,8 @@ class Waves:
         self.F = U.Arrays(self.atlas) if self.atlas is not None else None
 
     def key(self) -> str:
-        m = hashlib.sha1(repr((self.level, self.moving, tuple(self.sea.rows), self.sea.depth, self.sea.current)).encode())
+        m = hashlib.sha1(repr((self.level, self.place, self.moving, tuple(self.sea.rows), self.sea.depth,
+                               self.sea.current)).encode())
         if self.atlas is not None:
             m.update(self.atlas.tiles.tobytes())
         return m.hexdigest()
@@ -76,7 +79,7 @@ class Waves:
 
     def at(self, x, y, t: float, bed):
         """(height over the still level, speed x, speed y) at world points; ``bed`` = the ground there (world)."""
-        x, y = np.asarray(x, float), np.asarray(y, float)
+        x, y = np.asarray(x, float) - self.place[0], np.asarray(y, float) - self.place[1]
         b = np.asarray(bed, float) - self.level
         t = float(t) if self.moving else 0.0
         fade = 0.0

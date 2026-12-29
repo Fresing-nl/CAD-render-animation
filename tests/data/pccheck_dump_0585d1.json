@@ -708,7 +708,23 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "lifting_path",
-   "code": "7449873edff27960"
+   "code": "a96fe326e804db8d"
+  },
+  {
+   "id": "lifting.standing",
+   "title": "Lifting plan: the lift starts and ends on the ground, Hang it level, Film length",
+   "since": "0.2.709",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The pump skid hung on the AT-40 with one leg 30 cm short: Hang it level finds leg lengths with which it hangs level; the proposed lift starts and ends with the skid standing and the chains slack, never in the ground between; Film length 60 s makes the film that long, 5 s gives the shortest and says so; a picture of the skid standing with slack chains",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_standing",
+   "code": "63720d31a9183729"
   },
   {
    "id": "lifting.zones",
@@ -6670,6 +6686,22 @@
    "code": "2a1bc86e0f470d45"
   },
   {
+   "id": "scene.beach_waves",
+   "title": "Waves on a beach and the wet sand",
+   "since": "0.2.709",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A beach of sand, gravel and rock under a North Sea: the waves worked out, the ground wet where the last ones were and dry above, each ground in its own way; a brush stroke on dry land leaves the waves alone, one in the water works them out again; rendered small (processor, draft): judge dark, shining sand beside the foam, pale sand higher up, no hard line in the sand or in the water",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_beach_waves",
+   "code": "4370e8e50d7764fb"
+  },
+  {
    "id": "scene.car_parks",
    "title": "Car parks: bays on a deck of your own model, a car park, a multi-storey",
    "since": "0.2.686",
@@ -8577,6 +8609,7 @@
   "lifting_setup",
   "lifting_ship_own_cranes",
   "lifting_sling_table",
+  "lifting_standing",
   "lifting_truck_cranes",
   "lifting_two_hooks",
   "lifting_user_tests",
@@ -8744,6 +8777,7 @@
   "roads_edit_line",
   "roads_line",
   "rules_switch",
+  "scene_beach_waves",
   "scene_bg_workshop",
   "scene_blur",
   "scene_camera_names",
@@ -8903,6 +8937,7 @@
    "lifting.winch_sea",
    "lifting.multi_sea",
    "lifting.path",
+   "lifting.standing",
    "lifting.zones",
    "lifting.plan",
    "lifting.user_tests",
@@ -9268,6 +9303,7 @@
    "scene.water",
    "maker.generate",
    "maker.beach",
+   "scene.beach_waves",
    "scene.car_parks",
    "app.client_pin",
    "lifting.sling_table",
@@ -9548,6 +9584,7 @@
     "lifting.winch_sea",
     "lifting.multi_sea",
     "lifting.path",
+    "lifting.standing",
     "lifting.zones",
     "lifting.plan",
     "lifting.user_tests",
@@ -9913,6 +9950,7 @@
     "scene.water",
     "maker.generate",
     "maker.beach",
+    "scene.beach_waves",
     "scene.car_parks",
     "app.client_pin",
     "lifting.sling_table",
@@ -10032,6 +10070,7 @@
     "tour.water_edge",
     "tour.moving_water",
     "tour.outdoor_beach",
+    "tour.beach_waves",
     "tour.car_parks",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
@@ -10171,6 +10210,7 @@
     "tour.winch_sea",
     "tour.multi_sea",
     "tour.lifting_path",
+    "tour.lifting_ground",
     "tour.lifting_zones",
     "tour.lifting_plan",
     "tour.crane_setup",
@@ -10373,6 +10413,7 @@
    "lifting.winch_sea",
    "lifting.multi_sea",
    "lifting.path",
+   "lifting.standing",
    "lifting.zones",
    "lifting.plan",
    "lifting.user_tests",
@@ -10738,6 +10779,7 @@
    "scene.water",
    "maker.generate",
    "maker.beach",
+   "scene.beach_waves",
    "scene.car_parks",
    "app.client_pin",
    "lifting.sling_table",

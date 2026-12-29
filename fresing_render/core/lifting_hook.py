@@ -972,6 +972,14 @@ def _web_leg(a: Bar, b: Bar, size: dict, lv: int) -> list:
     return [("textile", x) for x in out]
 
 
+BENDS = 16                    # pieces of a straight rope, so that it can hang through while it is slack (task 0852m)
+
+
+def _bendy(a, b) -> np.ndarray:
+    """Points from ``a`` to ``b`` for a rope that must be able to bend."""
+    return np.asarray(a, float) + np.linspace(0.0, 1.0, BENDS + 1)[:, None] * (np.asarray(b, float) - np.asarray(a, float))
+
+
 def _wire_leg(a: Bar, b: Bar, size: dict, lv: int) -> list:
     d = size["d"]
     u = _unit(a.top - b.top)
@@ -990,7 +998,7 @@ def _wire_leg(a: Bar, b: Bar, size: dict, lv: int) -> list:
         out.append(SH.tube(P, d / 2, n=10 if lv == NEAR else 5))
         out.append(SH.cyl(base - pull * 4.2 * d, base + pull * 0.6 * d, 1.12 * d, n=16 if lv == NEAR else 6))
         thr.append(base - pull * 2.0 * d)
-    out.append(SH.cyl(thr[0], thr[1], d / 2, n=12 if lv == NEAR else 5))
+    out.append(SH.tube(_bendy(thr[0], thr[1]), d / 2, n=12 if lv == NEAR else 5))
     return [("steel", SH.join(*out))]
 
 
@@ -1017,7 +1025,7 @@ def _chain_leg(a: Bar, b: Bar, size: dict, lv: int) -> list:
     E = [ra.mesh(lv), rb.mesh(lv)]
     A, B = ra.bottom, rb.bottom
     if lv == FAR:
-        return [("steel", SH.join(*E, SH.tube([A + u * d, B - u * d], 1.15 * d, n=6)))]
+        return [("steel", SH.join(*E, SH.tube(_bendy(A + u * d, B - u * d), 1.15 * d, n=6)))]
     z = _unit(B - A)
     # the first link stands square to the upper connecting link, the last one to the lower: the chain twists between
     turn = lambda v, ang: v * math.cos(ang) + np.cross(z, v) * math.sin(ang)      # noqa: E731

@@ -73,6 +73,8 @@
  ["lift plan pdf", ["lifting-plan"]],
  ["does the clearance count the ship and the quay", ["lifting-zones", "lifting-clearance-kinds"]],
  ["lifting at sea with vessel motion", ["lifting-at-sea"]],
+ ["make the load hang level", ["lifting-level"]],
+ ["how long is the film of the lift", ["lifting-film-length", "lifting-path"]],
  ["turn off the exclusion zone", ["lifting-ground-button", "lifting-zones"]],
  ["tandem lift plan sheet", ["lifting-multi-sheets"]],
  ["test tour", ["tour", "tour-test"]],
@@ -439,6 +441,8 @@
  ["put a truck beside the machine", ["add-vehicles"]],
  ["traffic on the road", ["many-vehicles"]],
  ["parking bays with vans", ["many-vehicles"]],
+ ["make waves break on the beach", ["beach-waves"]],
+ ["why is the sand wet", ["beach-waves"]],
  ["put a side door in a truck body", ["truck-doors"]],
  ["save my own truck", ["own-vehicles"]],
  ["my logo on a truck", ["add-vehicles", "own-vehicles"]]
