@@ -184,6 +184,34 @@ The way of b with `SHIP-WAY.md`, the kinds of families 3, 4 and 5 (the lead spli
 Everything that differs can be chosen (`tasks/answers/2026-12-28.md`, start of the evening part, and section 0890b: what he missed on the first ship, right here at once). In the order given; when the session grows long, stop after a finished ship and name the rest. **Public repository:** invented ships only, no owner's or employer's ship, and **no
 cable-laying equipment** on any deck (CLAUDE.md section 6). Page for his OK, then "WAITING FOR YOU:".
 
+## Report 0890c (29 Dec 2026): three platforms on pontoons – the pictures wait for his OK
+
+**Where it stands.** Built on `claude/keen-cerf-d10wkl` (from 0890b's branch `claude/zen-fermi-65v24t`). Page: `tasks/0890_page/c/index.html` (@LINK@). After his OK, and when 0890b is on `main`: `python3 tools/merge_train.py --queue --task 0890c`.
+All three kinds are done; none is left for another session.
+
+**Built.** `crane_platform` (130 – 225 m, shown at 201.6), `drill_platform` (92 – 135 m, shown at 112), `living_platform` (92 – 125 m, shown at 106); each high as she travels or sunk to work.
+- **Hull** of numbers: pontoons, six or eight columns with a flare, braces, a deck box with beams and pipes underneath, open places in its sides with a walk along them, ladders, fenders, draught marks, anchors on their racks with their wires. The drill hole goes right through her.
+- **On deck:** the great crane (frame, lattice boom, hooks, ropes in two bundles, the tower the boom rests on, a module of a platform in its hooks), a small crane on a post, crew's house over many floors with its bridge, helicopter deck, lifeboats in rows, gangway that turns, lifts and slides out, drill floor with tower, pipes and burner arms, stores, riggers' corner.
+- **Choices** are `Field`s with a standard: length, breadth, depth, draught, high or sunk, columns, braces, fenders, anchors, floors of the house, cranes and their booms, loads.
+- **Moves:** great cranes, small cranes, gangway, lifeboats.
+
+**Sizes** beside real ones: `tasks/0890_page/c/measured.json`. Length, beam and depth within 1 % for the crane vessel and the drilling platform. Off by more: draught of the crane vessel at work (27.0 m; the real one can go to 31.6), reach of the gangway (28 m; the real one 38; it can be chosen).
+
+**An independent check** (one subagent that had not built them, close views and odd choices): 37 points, no crash. Mended: lifeboats with a walk under them, a boom rest over the sea, house doors in the air, the helicopter deck in the bridge's view, the blowout preventer in a leg of the drill floor, the gangway's landing, anchor wires that ended in the air, ladders that ended nowhere, a white strip on the deck box's corners, and small choices that took the house or the drill floor away without a word.
+
+**Frame** (`SHIP-API.md`): `sunk`, `limits`, `keeps`, `heads`, `near`, `ways`, `hangs_by`; a crane's rest must stand on deck; a load may lie between booms at rest. `core/vessel_kinds.py`: beam up to 120 m, draught up to 40 m.
+
+**Triangles** (Close-up / Normal, limits 400,000 / 80,000): @TRI@. The largest crane vessel, 225 m: 398,299 / 79,513.
+
+**Open**
+- Some ladders of the great crane cut through their platforms; no rail for a few metres beside its foot; no safety cages on high ladders; the bridge looks dark by day.
+- Sentences: "there is no free place for it" also where the reason is that the house went.
+- No button in the app yet (0890f, g).
+
+**Tested** on the 4-core web machine: all `tests/test_ship_*.py`, `tests/test_vessel_kinds.py`; new: `tests/test_ship_platforms.py` (46 tests), platforms added to `tests/test_ship_cranes.py`. @TESTS@
+**Runs:** @RUNS@
+**Subagents:** the checker, once. **Opus · High** was right: a new hull, a great crane, a drill floor.
+
 # 0890f – What they do
 
 **Who:** worker · **Model:** Opus · effort High · **Status:** waits for b, and 0840b, 0889c on `main` · **Area:** new `core/ship_moves.py`, `blender/ship_moves.py`, steps in 6 Animation, tour, PC check, guide

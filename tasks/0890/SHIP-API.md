@@ -99,6 +99,7 @@ MODULE = House("note_house", "Plain house", _make, places=("aft", "fore"), ships
 | `top`, `beside` | `top` | on the house's roof (the larger `likes` stands further forward), at the house's sides |
 
 **A crane also says** (0890c): `near` = where along the deck it would like to stand (`"aft"`, `"fore"` or 0 – 1), `ways(side)` = the turns to try, the first that is free (standard: boom towards the stern, else towards the bow). A crane at a side that is turned round has its outboard side on its other hand: ask for the fact `heads` (1 = towards the bow, -1 = turned round) and swing to `side * heads`, or it swings inboard over the house.
+Whatever of a crane at the side stands on deck must stand on her: a boom rest beyond her bow or side means no free place (`Layout.on_board`). Where there is no deck for a rest, park the boom upright: `{"lifted": 62, "tower": "no"}`.
 **A hull with pontoons** gives `hangs_by` in its form (0890c): the metres a thruster hangs from. Its size is judged by that, not by the draught, so it stays when she sinks to work.
 
 ```python
@@ -202,6 +203,7 @@ DESIGN = start(Type(
 - `usual` = `{choice: value or f(length)}`; a module's own choice is `hull_bow`, `house_floors`, `deck_holds` … For boats `house_front` or `house_back` = x where the house begins, and `usual["hull"]` names the hull module.
 - `often` = what Random picks, how often; what is not named is not drawn. `sets` = whole lists with how often. `slim` = length : beam, `flat` = beam : draught, least and most. `free` = least freeboard as a share of her depth.
 - `sunk` = `((length, draught), …)` (0890c): how deep she lies when she fills her tanks to work. She then has the choice "How deep she lies" (`afloat` = `sails` / `works`); any module may ask for the fact `afloat` and stand differently at work (boom up, gangway out). `limits` = `{"beam": (least, most), "depth": …, "draught": …}` where a type goes beyond what a ship has.
+- `keeps` = `("hull", "house", "deck", "<a crane>")` (0890c): what makes her what she is. A smaller choice that would cost her one of these is refused with the reason, instead of done without a word; only the length, or that choice itself, may take it away.
 - `vessel` = the nearest of `core/vessel_kinds` (how she turns and stops). `offered=False` until the owner has seen her.
 - Kinds: `ctv small` (0837c1) · `heavy cargo carrier offshore platform` (`ships.py`). A design that is drawn whole, without the frame (`Design(…)`, `tasks/0837/BOAT-API.md` 4), still works beside these.
 
@@ -210,7 +212,7 @@ DESIGN = start(Type(
 | Class | Own zero, facts | It also says |
 | --- | --- | --- |
 | `Deck` | the middle of its free stretch, main deck; `bed`, `wide` = metres it may take | `least` metres · `floor(v)` = where a load stands on it, `None` = nowhere · `posts(v)` = x where a crane can stand between holds · `whole=True` = the whole breadth |
-| `Load` | the middle of the floor; `bed`, `wide`, `up`, `eye` | `once=True` = one, however many places there are |
+| `Load` | the middle of the floor; `bed`, `wide`, `up`, `eye`; offered under booms at rest, or else between them | `once=True` = one, however many places there are |
 | `Drive` | the ship's own coordinates; `spots` = `((x, y, z, radius, hull over it), …)` | `what` = `prop pod jet engine`, `count(v)` |
 | `Funnel` | the middle of its foot; `tall`, `up` | |
 

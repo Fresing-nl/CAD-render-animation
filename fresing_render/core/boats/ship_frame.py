@@ -528,7 +528,13 @@ class ShipFrame(Frame):
             v = [option] if f.sort == "several" and entry(option) is not None else option
             if not f.takes(v):
                 return refused(f, v)
-        return super().why_not(sp, name, option).replace("This vehicle", f"This {self.noun}")
+        why = super().why_not(sp, name, option).replace("This vehicle", f"This {self.noun}")
+        if not why and name != "design" and type_of(sp).keeps:         # (it would fit, but take her house with it: see ``_keeps``)
+            try:
+                self.change(sp, {name: [*self.layout(sp).listed(name), option] if any(name == i for i, *_ in LISTS) else option})
+            except ValueError as e:
+                why = str(e)
+        return why
 
     def change(self, sp, choices) -> tuple:
         """``Frame.change``, and what of her usual things found no place any more. What a field does not take is refused with what it takes."""
