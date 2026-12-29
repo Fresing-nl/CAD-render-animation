@@ -102,3 +102,19 @@ Look through every ship and boat on `main` for both. A hull has no hole at any l
 ---
 
 ## Reports
+
+### 0979 – blocked by the file list (61f97f6c1)
+
+The Light truck rim is made in `core/vehicles/chassis/wheel.py:216`, outside the brief.
+With bpy loaded, call kit.revolve("RIM", "rim", [(0,.13),(.157,.13),(.302,.1)], 10, angle=45).
+All 30 triangles have negative y cross products. Outside is +y. Reverse that profile at its source.
+The van also needs `van_kit.py:1352,1369` and `van_body.py:539` checked. A local +z rim point
+goes towards the seat for positive lean. The declared axis in van_kit points back and up.
+The old truck uses `truck_kit.py:408`. Changing shared steering geometry would affect other machines.
+Check `assembly.py:84–94` for duplicate names before the dictionary update and preserve old pose keys.
+Also reproduced the mixer error with parts._swung on a Door at the origin with how=(.96,0,.28),
+far=360 and share=.25. Every coordinate moved by 90 metres.
+
+Stopped under SECOND-AI's scope rule. Please widen the file list. No code, pictures or CI run.
+Forklift, assembled door collision and the full design sweep remain unchecked.
+Codex (GPT-6, exact variant and effort unavailable). The file list was the blocker.
