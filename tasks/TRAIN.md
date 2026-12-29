@@ -10,14 +10,8 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 ## Waiting
 
 
-## On the train
-
-train 0.2.719 · train/0.2.719 · 735bf47236e364f032d3de4ca33de277b7f31c04 · tasks 0962 · started 29 Dec 12:54
-task 0962 · claude/modest-curie-gwbxoz · 90bbc462f23bd7ae904b2354f242f12e875d8290 · run 52504157347 · queued 29 Dec 12:49
-
 ## Left the train
 
-- 28 Dec 16:37 train 0.2.699 landed on main: tasks 0857g (53c97e4)
 - 28 Dec 17:53 train 0.2.700 landed on main: tasks 0656b (4357dc5)
 - 28 Dec 18:08 train 0.2.701 landed on main: tasks 0859i (02f3b13)
 - 28 Dec 18:32 train 0.2.702 landed on main: tasks 0803b (cc9587f)
@@ -47,3 +41,4 @@ task 0962 · claude/modest-curie-gwbxoz · 90bbc462f23bd7ae904b2354f242f12e875d8
 - 29 Dec 12:33 train 0.2.717 landed on main: tasks 0930b, 0969, 0938, 0963, 0957, 0964 (68757d2)
 - 29 Dec 12:53 train 0.2.718 landed on main: tasks 0965, 0888b, 0968, 0960, 0956, 0945 (71b28ab)
 - 29 Dec 12:54 task 0952 sent back: a conflict with main in fresing_render/server/farm.py – merge main into your branch, push, queue again
+- 29 Dec 13:14 train 0.2.719 landed on main: tasks 0962 (600ed4a)
