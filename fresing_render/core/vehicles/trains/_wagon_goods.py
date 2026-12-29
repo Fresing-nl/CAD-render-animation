@@ -36,12 +36,14 @@ def stones(v, x0, x1, half, floor, level, seed=1, size=.05, mat="gravel"):
 def falling(v, x0, x1, y, wide, z0, z1, seed=1, size=.045, mat="gravel"):
     """Stones that run out: a dense curtain between ``z1`` and the ground ``z0``, wider below, a small heap where they land."""
     g = np.random.default_rng(seed)
-    n = int(v.pick(900, 260, 30) * (x1 - x0))
+    n = int(v.pick(480, 170, 20) * (x1 - x0))
     t = np.sqrt(g.uniform(0, 1, n))                                    # (they get faster: further apart below)
     p = np.stack([g.uniform(x0, x1, n), y + g.normal(0, wide * (.28 + .30 * t), n), z1 + (z0 - z1) * t], 1)
-    base = np.array([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], float)
-    F = np.array([[0, 2, 4], [2, 1, 4], [1, 3, 4], [3, 0, 4], [2, 0, 5], [1, 2, 5], [3, 1, 5], [0, 3, 5]])
-    V = (base[None] * g.uniform(.5, 1, (n, 6, 1)) + g.normal(0, .16, (n, 6, 3))) * (g.uniform(.5, 1.1, n) * size)[:, None, None] + p[:, None]
-    q = M.part("STONES FALLING", mat, V.reshape(-1, 3), (F[None] + 6 * np.arange(n)[:, None, None]).reshape(-1, 3), 10)
+    base = np.array([[x_, y_, z_] for x_ in (-1, 1) for y_ in (-1, 1) for z_ in (-1, 1)], float) * .62
+    F = np.array([[0, 1, 3], [0, 3, 2], [4, 6, 7], [4, 7, 5], [0, 4, 5], [0, 5, 1], [2, 3, 7], [2, 7, 6], [0, 2, 6], [0, 6, 4], [1, 5, 7], [1, 7, 3]])
+    R, _r = np.linalg.qr(g.normal(size=(n, 3, 3)))
+    R[:, :, 0] *= np.linalg.det(R)[:, None]
+    V = np.einsum("nij,nkj->nki", R, base[None] * g.uniform(.6, 1, (n, 1, 3)) + g.normal(0, .10, (n, 8, 3))) * (g.uniform(.6, 1.15, n) * size)[:, None, None] + p[:, None]
+    q = M.part("STONES FALLING", mat, V.reshape(-1, 3), (F[None] + 8 * np.arange(n)[:, None, None]).reshape(-1, 3), 10)
     q.even = True
     return [q, *stones(v, x0 - .15, x1 + .15, wide * 2.0, z0 - .22, z0 + .10, seed + 1)]

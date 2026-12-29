@@ -1287,7 +1287,8 @@
   "tests/test_web3d_ride_cables.py": 100.1,
   "tests/test_camera_move_step.py": 29.4,
   "tests/test_lifting_two_hooks_app.py": 55.6,
-  "tests/test_train_frame.py": 53.0,
+  "tests/test_track_work.py": 60.0,
+  "tests/test_train_frame.py": 165.0,
   "tests/test_slots_shapes.py": 1091.0,
   "tests/test_van_frame_fits.py": 577.0,
   "tests/test_vehicle_found.py": 3.0,
@@ -7676,8 +7677,7 @@
    0.0
   ],
   "tests/test_train_frame.py": [
-   53.0,
-   50.6
+   165.0
   ],
   "tests/test_vehicle_found.py": [
    3.0,

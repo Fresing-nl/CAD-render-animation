@@ -39,7 +39,7 @@ def ballast(v):
     gap = (2 * x1 - .04) / (RIBS + 1)                                # the owner's mark between two ribs, the number on the sole bar
     for k in (1, -1):
         s.put(words.strip("number", .115, 1.5, (k * (v.front_x - .35), k * (w - .227), z - .145), (0, k, 0), name="SIDE NUMBER", lift=.002))
-        s.logo.append((k, -k * 3 * gap, h - .48, gap - .22, .42, w - .009))
+        s.logo.append((k, -k * 2.5 * gap, ((knee + h) / 2 + .135 + h - .10) / 2, gap - .22, .34, w - .009))
     return s.ready()
 
 
