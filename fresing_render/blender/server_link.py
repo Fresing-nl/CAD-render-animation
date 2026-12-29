@@ -10,6 +10,7 @@ from __future__ import annotations
 import contextlib
 import glob
 import json
+import math
 import os
 import re
 import subprocess
@@ -288,19 +289,142 @@ def _many(owner) -> bool:
     return getattr(owner, "source", "") == "SEQUENCE" or bool(getattr(owner, "is_sequence", False))
 
 
+LONGER = {"GCODE", "DRIVE", "BED"}                # steps that can run past the length the film says before its Build
+FOR_EVER = 1_048_574                              # Blender's last frame
+
+
+def _spans() -> list[tuple[int, int]]:
+    """The frames this project can render, as (first, last) pieces: its films, and the frames its pictures are taken at. The
+    end is open where only Build knows it (a program that takes longer, keys set by hand)."""
+    from ..core import hand_keys
+    from . import animation, queue
+    out = []
+    for sc in bpy.data.scenes:
+        if sc.library is not None:
+            continue
+        here = sc.frame_current
+        out.append((here, here))
+        ends = [sc.frame_end]
+        if hasattr(sc, "fresing"):
+            anims = sc.fresing.animations
+            ends += [animation.frame_of(a, animation.length_seconds(a)) for a in anims]
+            if sc.get(animation.EDITS) or sc.get(hand_keys.KEY) or any(b.kind in LONGER for a in anims for b in a.blocks):
+                ends.append(FOR_EVER)
+            out += [(int(f), int(f)) for sh in sc.fresing.shots if (f := sh.get(queue.SHOT_FRAME)) is not None]
+        if sc.render.frame_map_old != sc.render.frame_map_new:
+            ends.append(FOR_EVER)
+        out.append((min(1, sc.frame_start), max(ends)))
+    last = max((math.ceil(act.frame_range[1]) for act in bpy.data.actions), default=1)     # (keys changed since the last Build)
+    return [*out, (1, max(1, min(last, FOR_EVER)))]
+
+
+def row_numbers(spans, start: int, length: int, offset: int, mode: str) -> set[int]:
+    """The numbers of the pictures a row shows in the frames ``spans``, as Blender 5.2.3 counts them (tests render it).
+    ``mode``: IMAGE (a picture stands still before and after; number 0 before the first), CLIP, EXTEND, REPEAT."""
+    out: set[int] = set()
+    if length <= 0:
+        return {0} if mode == "IMAGE" else out
+    for lo, hi in spans:
+        a, b = lo - start + 1, hi - start + 1
+        if mode == "REPEAT":
+            out.update(range(1, length + 1) if b - a + 1 >= length else ((x - 1) % length + 1 for x in range(a, b + 1)))
+        elif mode == "CLIP":
+            out.update(range(max(1, a), min(length, b) + 1))
+        else:
+            least = 0 if mode == "IMAGE" else 1
+            out.update(range(max(least, min(a, length)), max(least, min(b, length)) + 1))
+    return {n + offset for n in out}
+
+
+def _moves(*owners) -> bool:
+    """Which picture of a row is shown is animated here (keys, a driver, the NLA editor)."""
+    from . import queue
+    for o in owners:
+        ad = getattr(o, "animation_data", None)
+        if ad is None:
+            continue
+        curves = [*ad.drivers, *(fc for bag in (queue._fcurves(ad.action) if ad.action else ()) for fc in bag)]
+        if len(ad.nla_tracks) or any("frame" in fc.data_path.rsplit(".", 1)[-1] for fc in curves):
+            return True
+    return False
+
+
+def _shown(im, spans) -> set[int] | None:
+    """The numbers of a picture row that this project's renders show; None: not known, so all of them."""
+    out: set[int] = set()
+    for users in bpy.data.user_map(subset=[im]).values():
+        if not users:
+            return None                               # (kept without a use: nobody knows what for)
+        for idb in users:
+            if isinstance(idb, (bpy.types.Screen, bpy.types.WindowManager, bpy.types.WorkSpace, bpy.types.Camera)):
+                continue                              # an open image editor, a camera's background: never rendered
+            if isinstance(idb, bpy.types.Object) and idb.type == "EMPTY" and idb.data == im and not idb.modifiers:
+                continue
+            tree = idb if isinstance(idb, bpy.types.NodeTree) else getattr(idb, "node_tree", None)
+            if isinstance(idb, bpy.types.Texture):
+                found = [idb.image_user]
+            elif tree is not None:
+                nodes = [n for n in tree.nodes if getattr(n, "image", None) == im]
+                found = [getattr(n, "image_user", None) or n for n in nodes]
+                sockets = [k for n in tree.nodes for k in n.inputs if k.type == "IMAGE"]
+                if any(k.default_value == im for k in sockets) or any(
+                        getattr(it, "default_value", None) == im for it in tree.interface.items_tree):
+                    return None                       # Geometry Nodes work the picture's number out themselves
+            else:
+                return None
+            if not found or _moves(idb, tree) or not all(hasattr(u, "frame_duration") for u in found):
+                return None
+            for u in found:
+                out |= row_numbers(spans, u.frame_start, u.frame_duration, u.frame_offset,
+                                   "REPEAT" if u.use_cyclic else "IMAGE")
+    return out
+
+
+def _row_of(owner, first: int) -> set[int] | None:
+    """The numbers of the files ``owner``'s row needs (``first``: the number its path names); None = all."""
+    spans = _spans()
+    if isinstance(owner, bpy.types.Image):
+        return _shown(owner, spans)
+    if _moves(owner):
+        return None
+    if isinstance(owner, bpy.types.MovieClip):
+        return {first + f - owner.frame_start + owner.frame_offset for f in _each(spans)} if _closed(spans) else None
+    wide = [(a - 1, b + 1) for a, b in spans]         # (motion blur looks at the frame beside it)
+    if isinstance(owner, bpy.types.Volume):
+        if owner.sequence_mode == "PING_PONG":
+            return {n + owner.frame_offset for n in range(1, owner.frame_duration + 1)}
+        return row_numbers(wide, owner.frame_start, owner.frame_duration, owner.frame_offset, owner.sequence_mode)
+    if isinstance(owner, bpy.types.CacheFile):
+        if owner.override_frame:
+            return {int(owner.frame)}
+        return set(_each(wide)) if _closed(spans) else None
+    return None
+
+
+def _closed(spans) -> bool:
+    return all(b < FOR_EVER for _a, b in spans)
+
+
+def _each(spans):
+    return (f for a, b in spans for f in range(a, b + 1))
+
+
 def _files_of(full: str, owner) -> list[str]:
-    """The files ``full`` stands for: itself, all numbered ones like it, all tiles, the liquid's second file."""
-    name = os.path.basename(full)
+    """The files ``full`` stands for: itself, the numbered ones like it that a render shows (task 0945; and the one the
+    project names), all tiles, the liquid's second file."""
+    name, want = os.path.basename(full), None
     if tile := next((t for t in P.TILES if t in name), ""):
         a, b = name.split(tile, 1)
         num = r"\d{4}" if tile == "<UDIM>" else r"u\d+_v\d+"
         rule = re.compile(re.escape(a) + num + re.escape(b))
     elif _many(owner) and (m := re.fullmatch(r"(.*?)(\d+)(\D*)", os.path.splitext(name)[0], re.S)):
-        rule = re.compile(re.escape(m[1]) + r"\d+" + re.escape(m[3] + os.path.splitext(name)[1]))
+        rule = re.compile(re.escape(m[1]) + r"(\d+)" + re.escape(m[3] + os.path.splitext(name)[1]))
+        want = _row_of(owner, int(m[2]))
     else:
         return [p for p in (full, full + ".beds.npz") if os.path.isfile(p)] if os.path.isfile(full) else []
     try:
-        names = sorted(n for n in os.listdir(os.path.dirname(full)) if rule.fullmatch(n))
+        names = sorted(n for n in os.listdir(os.path.dirname(full))
+                       if (r := rule.fullmatch(n)) and (want is None or n == name or int(r[1]) in want))
     except OSError:
         return []
     return [os.path.join(os.path.dirname(full), n) for n in names]
@@ -352,7 +476,7 @@ def outside(blend: str) -> dict:
             rows.append({"said": said, "full": full, "files": files})
 
     def visit(path, owner):
-        key = (path, _many(owner))
+        key = (path, _many(owner) and owner.name_full)            # (two datablocks can show other pictures of one row)
         if key not in seen:
             seen.add(key)
             full = os.path.normpath(bpy.path.abspath(path))
@@ -374,12 +498,13 @@ def outside(blend: str) -> dict:
                 add(KIT + kit.name, path, [p for p in (path, brand.logo_path(folder, kit)) if p and os.path.isfile(p)])
                 if kit.font:
                     visit(kit.font, None)
-    most = {}                                     # one file used as a picture and as the first of a row: the row
+    most: dict = {}                               # one file as a picture and as the first of a row, or two rows: all of it
     for r in rows:
-        if len(r["files"]) > len(most.get(r["full"], ())) and not r["said"].startswith(KIT):
-            most[r["full"]] = r["files"]
+        if not r["said"].startswith(KIT):
+            most.setdefault(r["full"], {}).update(dict.fromkeys(r["files"]))
     for r in rows:
-        r["files"] = most.get(r["full"], r["files"])
+        r["files"] = sorted(most[r["full"]]) if len(most.get(r["full"], ())) > 1 else r["files"]
+    rows = list({(r["said"], r["full"]): r for r in rows}.values())
     cache, refuse = [], ""
     if any(lib.users_id for lib in bpy.data.libraries):
         refuse = ("This project uses parts linked from another Blender file: the server cannot render it. Render it on "
