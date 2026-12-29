@@ -152,6 +152,7 @@ class Body(Module):
     walls: Optional[Callable] = None    # walls(v, layout) -> {id: ``body_places.Wall``}: where doors, windows … can be set (its choice ``places``)
     stands: Callable = lambda v: []     # what stands on them when ``places`` is not said: from its short choices
     short: tuple = ()                   # those short choices ("side_door"): they hold only while ``places`` is not said
+    was: dict = field(default_factory=dict)         # choices it had once: {"logs": {"long": {"log_long": 5.0}}} – old texts are read as these
     says: Callable = lambda v: {}       # what its own automatic numbers come to: {"partition_at": 2.4}
     role = "body"
 
@@ -303,6 +304,16 @@ def make(sp: dict, level: str = "near", split: bool = False) -> kit.Model:
     return joined(lay.pieces(), lay.axle_list(), level, split, BUDGET)
 
 
+def _today(said: dict, sp: dict) -> dict:
+    """Old words of the body's in ``said`` as the ones it has now (``Body.was``); what is said in new words too stays as said."""
+    out = said
+    for n, words in body_of(sp).was.items():
+        if "body_" + n in said:
+            new = words.get(said["body_" + n], {}) if isinstance(said["body_" + n], str) else {}
+            out = {**{"body_" + k: x for k, x in new.items()}, **{k: x for k, x in out.items() if k != "body_" + n}}
+    return out
+
+
 class TruckFrame(Frame):
     most = (60000, 8000)                                    # normal, traffic: ``bake.model`` (the cabs of 0883b – d draw 6,400 for traffic, a real tipper 900)
     shelf = SHELF
@@ -315,6 +326,9 @@ class TruckFrame(Frame):
 
     def fields(self, sp) -> tuple:
         return fields(sp)
+
+    def read(self, sp) -> dict:
+        return super().read(_today(sp, sp))
 
     def work_out(self, sp):
         from .truck_space import Layout
@@ -331,6 +345,7 @@ class TruckFrame(Frame):
         return len(set(x.gives) ^ set(y.gives)) if name == "body" else 0.0
 
     def change(self, sp, choices) -> tuple:
+        choices = _today(choices, {**sp, **choices})
         short = ["body_" + i for i in body_of({**sp, **choices}).short]
         quick = [i for i in short if choices.get(i) is not None]
         now = choices.get("body_places")

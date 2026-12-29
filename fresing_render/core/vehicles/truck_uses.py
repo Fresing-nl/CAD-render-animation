@@ -159,7 +159,7 @@ USES = (
     Use("milk", "Milk from the farm", {"farm": 12, "motorway": 2, "industry": 1}, weight=2, schemes={"white": 5, "one": 4, "line": 3}, dirt=(.1, .5)),
     Use("timber", "Round timber", {"farm": 8, "motorway": 2, "port": 2}, weight=2, schemes={"one": 6, "contractor": 2, "line": 2, "white": 1}, dirt=(.3, .85), empty=.4, ways=(
         Way(6, {"truck_long_square": 5, "truck_long_round": 3, "truck_site": 2}, "timber", {"6x4": 7, "6x2": 2, "6x6": .5}, choose={"height": {"normal": 1}, "tread": {"site": 1}, "crane": {"loader": 6, "none": 1}, "crane_at": {"rear": 5, "behind_cab": 1}, "crane_size": {"m": 5, "l": 1},
-            "body_length": (5.4, 7.2), "body_look": {"steel": 2, "alu": 3}, "body_stake_height": (1.8, 2.3), "body_logs": {"short": 2, "long": 1}, "body_cargo": {"logs": 1}}, things={"roof": {**OPEN, "beacons": .5, "light_bar": .5}, "rear": {"drawbar": .7}}),)),
+            "body_length": (5.4, 7.2), "body_look": {"steel": 2, "alu": 3}, "body_stake_height": (1.8, 2.3), "body_log_long": (3.0, 5.0), "body_wood": {"spruce": 6, "pine": 3, "birch": 1, "beech": 1, "oak": .5, "mixed": .5}, "body_cargo": {"logs": 1}}, things={"roof": {**OPEN, "beacons": .5, "light_bar": .5}, "rear": {"drawbar": .7}}),)),
     Use("animals", "Farm animals", {"farm": 6, "motorway": 2, "town": .3}, weight=2, schemes={"white": 3, "one": 5, "line": 3}, dirt=(.15, .6), empty=.5, ways=(
         Way(6, {"truck_long_square": 4, "truck_long_round": 3, "truck_town": 2}, "livestock", {"4x2": 4, "6x2": 3, "6x2_steered": 2}, choose={**SMOOTH, "body_length": (6.0, 8.4), "body_height": (2.2, 2.8), "body_decks": (1, 3), "body_look": {"planks": 3, "windows": 2}},
             things={"rear": {"drawbar": .4}, "roof": {"horns": .2}}),)),
