@@ -1060,7 +1060,7 @@ def cab(kind: str, size: str = "", level: str = "near", **choices) -> CabModel:
         n, k = len(m.cab), len(m.cab) + len(m.fixed)
         tag = {id(p): 0 if i < n else 1 if i < k else 2 for i, p in enumerate(m.parts)}
         if level == "near":
-            got = fewer(m.parts, NEAR, tag)
+            got = fewer(m.parts, NEAR, tag, flare=.3 if kind == "town" else .6)
         else:
             got, m.off = far_off(m.parts, level, tag)
         m.cab, m.fixed, m.ties = ([p for p, t in got if t == q] for q in (0, 1, 2))
@@ -1196,7 +1196,7 @@ def far_off(parts, level, tag):
     return out, off
 
 
-def fewer(parts, limit, tag):
+def fewer(parts, limit, tag, flare=.6):
     """The same cab at Normal with at most ``limit`` triangles: the small things left out, the skin as it was drawn, every other shape as coarse as it may be by how far it
     is then really off – the same distance for all, more in the shade and behind the panes. (A share of its triangles leaves a big shape rough and a small one a splinter.)"""
     from .coarse import once, pick
@@ -1209,7 +1209,9 @@ def fewer(parts, limit, tag):
         if len(p.T) <= 12 or p.uv is not None or getattr(p, "even", False) or p.name.endswith((" MESH", " SLAT", "PANE", "WINDSCREEN", "DOOR GLASS", "QUARTER WINDOW")):
             todo.append((p, 1.0, None))
             continue
-        todo.append((p, 3.0 if p.name.startswith((*UNDER, *HIDDEN)) else .6 if p.name.startswith(ROUND) else 1.0, once(seen, p.V, _one(p.V)[p.T], np.zeros(len(p.T), int), .0008, .02, grow=1.45)))
+        # A long chord across the town cab arch can cut into the tyre at full steering travel.
+        weight = flare if p.name == "ARCH FLARE" else 3.0 if p.name.startswith((*UNDER, *HIDDEN)) else .6 if p.name.startswith(ROUND) else 1.0
+        todo.append((p, weight, once(seen, p.V, _one(p.V)[p.T], np.zeros(len(p.T), int), .0008, .02, grow=1.45)))
     off = .0008
     while sum(len(p.T) if k is None else len(pick(k, off * w, whole=True)[2]) for p, w, k in todo) > limit and off < .03:
         off *= 1.06
