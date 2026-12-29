@@ -89,9 +89,6 @@ The rule behind all twelve: **delete only what this app made, after the copy tha
 **a – assets, Uninstall, print set** · **Who:** worker · **Model:** Opus · effort High · **Files:** `core/assets_install.py`, `installer/`: Install and both Uninstall scripts, `core/print_set.py`, `core/print_model.py`; tests. Findings **1 first (the only copy of a project can go)**, 2, 6, 7, 4, 5, 8. **Not:** `core/updates.py`, `update_helper.py` (0973).
 **Done when** also: an independent helper who did not write it tries links, same sizes, names in capitals, a stop at every step · 300 random installs and 200 print folders, a list of all files before and after: only our own are gone.
 
-**b – the render server** (the second AI builds) · **Branch:** `task/0990b-server-every-picture`. **Files:** `server/sender.py`, `farm.py`, `share.py`, `receiver.py`, `blender/server_link.py`; tests. Findings 9, 10, 11, 3, 12. The server throws a run away only after the PC has said, picture by picture with checksums, that it has them; that holds over a restart of either side.
-**Done when** also: 100 films with a stop of either side at a random moment, a full disk and an unreadable picture: every picture right on the PC, or the run still on the server with the reason on the screen.
-
 ## Report – 0990a (29 Dec, branch `claude/nice-ritchie-6jqam1`)
 
 **Result:** all seven findings happened on `main` of 29 December and are fixed, each with a test that failed before. The app, the
@@ -132,3 +129,6 @@ keep-files cases in Windows PowerShell 5.1.
   first. Should saved set-ups stay instead?
 
 **Runs:** one `[full run]`, still running when this was written. **Model · effort:** Opus · High, right: the installer rules and the helper's findings needed it.
+
+**b – the render server** (the second AI builds) · **Branch:** `task/0990b-server-every-picture`. **Files:** `server/sender.py`, `farm.py`, `share.py`, `receiver.py`, `blender/server_link.py`; tests. Findings 9, 10, 11, 3, 12. The server throws a run away only after the PC has said, picture by picture with checksums, that it has them; that holds over a restart of either side.
+**Done when** also: 100 films with a stop of either side at a random moment, a full disk and an unreadable picture: every picture right on the PC, or the run still on the server with the reason on the screen.
