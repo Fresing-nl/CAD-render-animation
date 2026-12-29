@@ -77,13 +77,13 @@ def glass(b, v, g):
         mat = GLASS[q % 3] if n == 3 else (GLASS[0], GLASS[2])[q]
         full = (.95, .72, .84)[q % 3]
         a, e = a + .012, e - .012
-        i, j = b.v.pick(26, 9, 3), b.v.pick(32, 11, 4)
+        i, j = b.v.pick(34, 9, 3), b.v.pick(40, 11, 4)
         last = g.tip and q == n - 1
 
         def top(d, y, a=a, e=e, q=q, full=full, last=last):
             t = (d - a) / (e - a)
             heap = .24 * np.exp(-((t - .5) / .34) ** 2 - (y / .75) ** 2)
-            z = FL + 1.02 * full + heap + (noise(t * 3 + q, y * 2.4, 3 + q) - .5) * .20 + (noise(t * 13, y * 9, 9 + q, 2) - .5) * .05
+            z = FL + 1.02 * full + heap + (noise(t * 3 + q, y * 2.4, 3 + q) - .5) * .20 + (noise(t * 13, y * 9, 9 + q, 2) - .5) * .13
             return FL + .03 + (z - FL) * np.clip(.10 + .75 * t, 0, 1) if last else z                # it slides to the open gate
         D, Y = np.meshgrid(np.linspace(a, e, i), np.linspace(-W + .062, W - .062, j), indexing="ij")
         P = np.stack([-D, Y, top(D, Y)], 2)
@@ -94,7 +94,7 @@ def glass(b, v, g):
             continue
         rng = np.random.default_rng(20 + q)
         broken(b, "SPLINTER", mat, (a + .04, e - .04), (-W + .10, W - .10), top, (420 if seen else 120) if b.close else 70, .055 if b.close else .09, q + 3)
-        for k in range((26 if seen else 8) if b.close else 5):
+        for k in range((64 if seen else 14) if b.close else 5):
             d, y = rng.uniform(a + .20, e - .20), rng.uniform(-W + .25, W - .25)
             t = rng.uniform(0, 2 * math.pi)
             bottle(b, mat, (d, y, float(top(d, y)) + .03), (math.cos(t), math.sin(t), rng.uniform(-.3, .3)), 1.0, k % 4 == 3)

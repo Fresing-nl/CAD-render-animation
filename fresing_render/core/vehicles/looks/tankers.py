@@ -6,8 +6,9 @@ LOOKS = {
     "salt": ((.80, .81, .82), .85, 0, 0, .2),                         # road salt, dry
     "salt_wet": ((.66, .68, .69), .62, 0, 0, .3),
     "lime": ((.70, .69, .64), .8, 0, 0, .3),                          # what hard water leaves below a valve
-    "shard_white": ((.50, .58, .55), .16, 0, .35, .7), "shard_green": ((.035, .17, .055), .14, 0, .35, .7), "shard_brown": ((.17, .06, .012), .14, 0, .35, .7),   # broken glass
+    "shard_white": ((.50, .58, .55), .16, 0, .75, .4), "shard_green": ((.035, .17, .055), .14, 0, .75, .4), "shard_brown": ((.17, .06, .012), .14, 0, .75, .4),   # broken glass
     "peel": ((.16, .11, .035), .9, 0, 0, .1), "leaf_green": ((.10, .19, .035), .8, 0, 0, .1),                                                               # kitchen and garden waste
+    "bin_brown": ((.17, .085, .040), .5, 0, 0, .1),                  # the plastic of a bin for kitchen waste
     "bran": ((.58, .45, .26), .92, 0, 0, .1),                       # feed: its dust and its pellets
     "frost": ((.86, .90, .93), .75, 0, .1, .2),                     # frozen damp on a pipe that carries liquid nitrogen
 }
