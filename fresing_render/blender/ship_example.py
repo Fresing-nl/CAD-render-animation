@@ -114,9 +114,9 @@ def vans(context, item, many: int = 3) -> list:
     q = _box(scene, "Quay", (long, wide, 5.0), (float(c[0]), float(c[1]), top - 2.5), (.42, .41, .39, 1))
     q.rotation_euler.z = math.atan2(out[1], out[0])
     got = []
-    for i in range(many):
+    for i in range(many):                                               # (one shape in three colours: a van's shape takes half a minute the first time)
         p = foot[:2] + out * (14.0 + 7.5 * i)
-        got.append(V.add(scene, SP.random_spec(i + 3, {"group": "van"}), at=(float(p[0]), float(p[1]), top), heading=math.atan2(axis[1], axis[0])))
+        got.append(V.add(scene, {**SP.new("van", design="van_medium"), "paint": SP.random_spec(i + 3, {"group": "van"})["paint"]}, at=(float(p[0]), float(p[1]), top), heading=math.atan2(axis[1], axis[0])))
     for o in context.selected_objects:
         o.select_set(False)
     context.view_layer.update()
