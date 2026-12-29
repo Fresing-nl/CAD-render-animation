@@ -1,7 +1,7 @@
 """The page where a vehicle is chosen, without its window (tasks 0836g, 0883m; no Blender): what is chosen now, what is locked, what gave way.
 
 The page knows no type of vehicle by name. ``groups_of(page.sp)`` = the choices to draw, under the headings their kind gives them; each is drawn by
-its ``sort``: ``"one"`` of a list, a ``"number"``, or ``"several"`` things that may have choices of their own. A **path** names one choice: ``"body"``,
+its ``sort``: ``"one"`` of a list, a ``"number"``, ``"several"`` things that may have choices of their own, or a ``"text"`` he types. A **path** names one choice: ``"body"``,
 or ``"left.0.litres"`` = the litres of the first thing on the left. ``choose(path, value)`` sets it; ``value`` None = automatic / the usual ones. ``back`` goes through the last ten.
 """
 from __future__ import annotations
@@ -60,7 +60,7 @@ def said_of(sp: dict, name: str) -> str:
     if f.sort == "number":
         return "" if v is None else number(f, v)
     if f.sort == "text":
-        return f"'{v}'" if v else "as it comes"
+        return f"'{v}'" if v else "nothing" if f.blank else "as it comes"
     if f.sort != "several":                                       # (what stands on a wagon, 0911: only said here)
         return ", ".join(str(e.get("model") or "a vehicle") for e in v or ()) or "nothing"
     got = [o.label for _i, _own, o in entries(sp, name) if o is not None]

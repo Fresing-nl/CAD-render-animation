@@ -108,7 +108,7 @@ def _declare(path: str, f) -> None:
 
 
 def _declare_text(name: str, path: str, f) -> None:
-    sign = ("text", f.most, f.label)
+    sign = ("text", f.most, f.label, f.blank)
     if NUMBERS.get(name) == sign:
         return
 
@@ -121,11 +121,12 @@ def _declare_text(name: str, path: str, f) -> None:
         return v if isinstance(v, str) else ""
 
     def put(_self, v):
-        if page() is not None and f.tidy(v) != (get(None) or None):
+        if page() is not None and (f.tidy(v) or "") != get(None):
             page().choose(path, v)
             ready()
     setattr(bpy.types.WindowManager, name, StringProperty(
-        name=f.label, description=f"{f.label}: {f.range()}. It is written on the vehicle at once; an empty field leaves it as it comes", maxlen=80, get=get, set=put))
+        name=f.label, description=f"{f.label}: {f.range()}. It is written on the vehicle at once; an empty field " + (
+            "leaves its place empty, Auto brings back what stood there" if f.blank else "leaves it as it comes"), maxlen=80, get=get, set=put))
     NUMBERS[name] = sign
 
 
