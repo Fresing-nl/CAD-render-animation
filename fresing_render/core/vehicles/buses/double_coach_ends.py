@@ -14,8 +14,8 @@ from .coach_ends import minus
 
 FRONT_MOST, REAR_MOST = (50000, 8000, 590), (25000, 6500, 590)                                 # triangles (close, near, light): two decks and an articulated one share what a bus may have
 DEEP = .50
-NOSE = [(.50, .296, .010, .02), (.30, .298, .04, .02), (.100, .308, .10, .02), (.030, .375, .13, .02), (.006, .50, .14), (0, .66, .14), (.003, .82, .14), (.012, 1.00, .14), (.030, 1.22, .14), (.056, 1.45, .14), (.152, 2.36, .13),
-        (.166, 2.48, .13), (.226, 3.05, .12), (.284, 3.52, .10), (.302, 3.68, .10), (.320, 3.79, .13, .03), (.346, 3.89, .19, .035), (.384, 3.955, .26, .04), (.432, 3.985, .30, .04), (.49, 3.997, .30, .04), (.58, 4.00, .30, .04), (.72, 4.00, .30, .04)]
+NOSE = [(.50, .296, .010, .02), (.30, .298, .04, .02), (.100, .308, .10, .02), (.030, .375, .13, .02), (.006, .50, .14), (0, .66, .14), (.003, .82, .14), (.012, 1.00, .14), (.022, 1.22, .14), (.032, 1.45, .14), (.066, 2.14, .13), (.074, 2.22, .13), (.098, 2.36, .13),
+        (.118, 2.48, .13), (.206, 3.05, .12), (.284, 3.52, .10), (.311, 3.68, .10), (.331, 3.79, .13, .03), (.346, 3.89, .19, .035), (.384, 3.955, .26, .04), (.432, 3.985, .30, .04), (.49, 3.997, .30, .04), (.58, 4.00, .30, .04), (.72, 4.00, .30, .04)]
 LOWER = [(0, 0), (.40, .015), (.80, .060), (1.0, .096), (1.15, .134), (1.275, .172)]
 UPPER = [(0, 0), (.40, .013), (.80, .054), (1.0, .088), (1.15, .122), (1.275, .156)]
 HIGH = [(0, 0), (.40, .004), (.80, .020), (1.0, .030), (1.15, .040), (1.275, .050)]
@@ -196,9 +196,9 @@ def rear(v):
 ASKS = ("length", "half", "skirt", "roof_z", "fairing", "bumper", "upper_z")
 MOTOR = Opens("motor", {"motor_cover": "Motor cover"}, "motor_room", lambda v: [(-.350, .060, -.66, .66, .740, 1.710)])
 FLAP_ROOM = Opens("front", {"front_flap": "Front flap"}, "front_room", lambda v: [(.130, .400, -.600, .600, .650, .900)])
-SIGN_AT = ((0.2567, 0.0, 2.6793), (0.9948, 0.0, 0.1019), (-0.1019, 0.0, 0.9948)), 1.50, .0088        # where the lamps lie: the board behind the pane
-NUMBER_AT = (((0.4052, -0.9503, 1.0451), (0.9809, -0.1871, 0.0537), (-0.0546, 0.0, 0.9985)), .042)
+SIGN_AT = ((0.2948, 0.0, 2.6766), (0.9886, 0.0, 0.1507), (-0.1507, 0.0, 0.9886)), 1.50, .0088        # where the lamps lie: the board behind the pane
+NUMBER_AT = (((0.4063, -0.9503, 1.0451), (0.9819, -0.1872, 0.0281), (-0.0287, 0.0, 0.9996)), .042)
 REAR_NUMBER_AT = (((-.3512, -.6201, 2.3600), (-.9989, -.0381, .0279), (.0279, 0.0, .9996)), .085)
 
-MODULES = (Front("double_coach", "Two screens over each other", front, asks=(*ASKS, "open_front"), fits=("double",), not_for=("city",), deep=DEEP, weight=9, arm=(.235, 1.190, 2.330), sign=SIGN_AT, number=NUMBER_AT, opens=(FLAP_ROOM,), moving=FLAP_ROOM.nodes),
+MODULES = (Front("double_coach", "Two screens over each other", front, asks=(*ASKS, "open_front"), fits=("double",), not_for=("city",), deep=DEEP, weight=9, arm=(.172, 1.190, 2.330), sign=SIGN_AT, number=NUMBER_AT, opens=(FLAP_ROOM,), moving=FLAP_ROOM.nodes),
            Rear("double_coach", "With a window up high", rear, asks=(*ASKS, "open_motor"), fits=("double",), not_for=("city",), deep=BACK, gives=("rear_window",), weight=9, opens=(MOTOR,), moving=MOTOR.nodes, number=REAR_NUMBER_AT))

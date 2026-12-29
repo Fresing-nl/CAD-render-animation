@@ -37,10 +37,11 @@ USES = {
     "rental": {"rental": 62, "white": 38},
     "old": {"old": 74, "line": 14, "one": 12},
     "rail": {"one": 30, "cab": 14, "line": 14, "broad": 8, "halves": 8, "swoosh": 5, "fine": 4, "diagonal": 3, "fade": 2, "works": 8, "white": 4},
+    "old bus": {"one": 46, "line": 54},                                                               # 0888d: thirty years in one livery, no name of a real operator
     "new": {"primer": 50, "bare": 30, "white": 20},
     "van": {"white": 52, "one": 32, "letters": 3, "rental": 4, "broad": 2, "fine": 1, "swoosh": 2, "diagonal": 1, "line": 1, "utility": 1, "stripes": 1},
     "plain": {"white": 40, "one": 26, "line": 8, "cab": 14, "stripes": 6, "contractor": 6}}            # what is no lorry: buses, machines, rolling stock (as before 0883k)
-NAMED = {"motorway": .75, "town": .8, "site": .7, "municipal": .5, "rescue": .8, "utility": .8, "heavy": .9, "rental": 1.0, "old": .9, "new": 0.0, "rail": 0.0, "van": .45, "plain": 0.0}      # share with a name on it
+NAMED = {"motorway": .75, "town": .8, "site": .7, "municipal": .5, "rescue": .8, "utility": .8, "heavy": .9, "rental": 1.0, "old": .9, "old bus": 0.0, "new": 0.0, "rail": 0.0, "van": .45, "plain": 0.0}      # share with a name on it
 
 # How often a colour is seen, by group. White vans: 57 % in a British count of 2012, silver 11 %
 # (https://www.fleetnews.co.uk/news/2012/11/29/white-still-most-popular-van-colour/45587, as quoted in a search result); the
@@ -58,6 +59,9 @@ BODIES = {"RAL 9010": 60, "RAL 9016": 25, "RAL 9006": 6, "RAL 7035": 5, "RAL 501
 CONTRACTOR = {"RAL 1007": 30, "RAL 1023": 25, "RAL 2004": 20, "RAL 2011": 15, "RAL 1003": 10}
 SECOND = {"RAL 5010": 20, "RAL 3020": 18, "RAL 7016": 16, "RAL 6018": 9, "RAL 2004": 9, "RAL 5015": 9, "RAL 9006": 8, "RAL 9005": 6, "RAL 1021": 5}
 OLD = {"RAL 3004": 24, "RAL 6005": 24, "RAL 5011": 18, "RAL 3003": 12, "RAL 5001": 10, "RAL 8016": 6, "RAL 1014": 6}
+OLD_BUS = {"RAL 2004": 5, "RAL 9001": 5, "RAL 1014": 4, "RAL 1018": 3, "RAL 3020": 3, "RAL 5012": 2, "RAL 6011": 2}        # one colour, and with lines: ground, low part, line
+OLD_BUS_LINES = (("RAL 1014", "RAL 3004", "RAL 3003"), ("RAL 1014", "RAL 6005", "RAL 6011"), ("RAL 9001", "RAL 2004", "RAL 2002"), ("RAL 9001", "RAL 5010", "RAL 5015"), ("RAL 1018", "RAL 9001", "RAL 5010"),
+                 ("RAL 9002", "RAL 8017", "RAL 2003"), ("RAL 7035", "RAL 3003", "RAL 7016"))
 METALLIC = ("RAL 9006", "RAL 9007")
 SETS = (                    # colours of a livery with a pattern, that look chosen together: ground, first, second
     ("RAL 9016", "RAL 5010", "RAL 5015"), ("RAL 9016", "RAL 3020", "RAL 7016"), ("RAL 9016", "RAL 6029", "RAL 6018"), ("RAL 9016", "RAL 7016", "RAL 2004"), ("RAL 9016", "RAL 5002", "RAL 1021"),
@@ -136,11 +140,18 @@ def schemes(sp: dict) -> list:
     return [s for s in SCHEMES if behind or s not in ("cab", "primer", "bare")]
 
 
+def old_bus(sp: dict) -> bool:
+    """An older bus: it wears the colours of its time, and thirty years of brushes and salt (0888d)."""
+    return sp["kind"] == "bus" and str(sp.get("design", "")).startswith("bus_old")
+
+
 def use_of(sp: dict) -> str:
     """The row of ``USES`` that fits when nobody says what the vehicle is for."""
     k = SP.get(sp["kind"])
     if k.group == "rail":
         return "rail"
+    if k.group == "bus" and old_bus(sp):
+        return "old bus"
     if k.group not in ("truck", "trailer", "van"):
         return "plain"
     if "old" in str(sp.get("design", "")):
@@ -177,6 +188,11 @@ def random_paint(seed, sp: dict, held=None, colours=None, kit=None, use: str = "
         name, a, b = (tuple(kit) + ("", "", ""))[:3] if kit else ("", "RAL 9016", "RAL 5010")
         return {"scheme": scheme, "c1": a or "RAL 9016", "c2": b or "RAL 5010", "kit": name}
     out = {"scheme": scheme}
+    if use == "old bus":
+        out["wear"] = SP.pick(seed, "wear", [("worn", 8), ("faded", 1), ("dusty", 1)])
+        if not colours and scheme in ("one", "line"):
+            line = OLD_BUS_LINES[SP.pick(seed, "set", [(i, 1) for i in range(len(OLD_BUS_LINES))])]
+            return {**out, "c1": one("colour", OLD_BUS)} if scheme == "one" else {**out, **dict(zip(("c1", "c2", "c3"), line))}
     whites = () if colours else ("RAL 9010", "RAL 9016")
     if scheme == "contractor":
         out["c1"] = one("contractor", CONTRACTOR)
@@ -209,7 +225,7 @@ def random_paint(seed, sp: dict, held=None, colours=None, kit=None, use: str = "
         out["c1"], out["c2"] = one("colour", road), one("primer", {"RAL 7035": 5, "RAL 3009": 3, "RAL 7032": 2})
     elif scheme == "bare":
         out["c1"] = one("colour", road)
-    if colours or use in ("plain", "rail"):
+    if colours or use in ("plain", "rail", "old bus"):
         return out
     if roll("named") < (1.0 if scheme in ("letters", "rental", "old") else NAMED[use]):
         out["name"] = lettering.pick_name(seed, use, scheme)
