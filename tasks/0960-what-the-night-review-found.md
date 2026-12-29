@@ -65,6 +65,31 @@ Elsewhere: 0959a 6, the third case (a picture that cannot be removed) → 0952 �
 **0959a 1 •:** only files the app wrote go: a set of ours is known by its own mark, not by any list of files; a `.3mf.part` only when it is ours. **2 •:** a flush that fails is a failed set, the last one stays. **10:** a stopped exchange is put right before Make begins, not at the end.
 **Done when** also: 200 random folders with files of the user's, stops and full disks: none of his is gone, one whole set is always there.
 
+## Report 0965 (here and not at the end, so that no other task's report clashes with it)
+
+**All three findings happened on today's `main` and are mended.** Files: `core/print_set.py`, `core/print_model.py` (the journal and
+the last flush), `blender/print_model.py`, guide, tests.
+
+- **1 – ownership.** The list of a set now carries the app's mark and size and checksum of every file. A folder without the mark is
+  somebody else's. A file goes only when it is still byte for byte what the app wrote. All else moves to the new set: `mine.3mf`,
+  `mine.3mf.part`, empty folders, and a slicer project saved over the app's own plate file ("… (yours).3mf").
+- **2 – full disk at the last flush.** It is a failed set now, the last one stays. Only a drive that knows no flush is let through.
+- **10 – a stopped change** is put right before Make begins, so also before a Cancel. When the old folder is held, the line says
+  where the last set lies instead of "as it was".
+- **Brothers found while looking:** the clean-up of a set left half done deleted the whole folder, also a file of the user's in it
+  (now a journal says which names are the app's); with two old folders aside, the rest of an older set could take the place of the
+  last whole one, which was then cleared away; an old set of another project could be cleared away.
+- **One consequence:** a set made by 0.2.716 or older has no mark. It stays, and the next Make goes into "… (2)". The guide says so.
+
+**Tested** (4-core Linux web machine): 200 random folders with user files, stops before and after a step, full disks and refused
+moves – after every step each user file and one whole set are there (7 s). Weakened on purpose (no checksum, delete `.3mf.part`,
+no putting right) the random test fails; without the order of old folders its own test fails. The new tests for 1 and 2 fail
+on the old code, 10 was repeated there by hand. All 50 print tests and the PC-check line pass. The checksum of 300 MB takes 0.3 s.
+**Not tested:** a real power cut, a really full disk and a slicer holding files on Windows (simulated here).
+
+**Runs:** one `[full run]` (b76e630ee), still going when this was written.
+Model and effort: Opus · Medium was right. No subagents.
+
 # 0966 – Stop reaches the right render server (the second AI builds)
 
 **Branch:** `task/0966-stop-per-server`. **Files:** `server/sender.py`, `blender/server_link.py`; tests. **0959a 8:** a stop that waits belongs to its server and user; another server's "no such run" does not take it off the list.
