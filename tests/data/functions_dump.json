@@ -14675,11 +14675,12 @@
 ],
 "pccheck": [
 "backups.makes_one",
-"backups.after_a_crash"
+"backups.after_a_crash",
+"backups.opens_first"
 ],
 "lesson": "basics_app:6",
 "since": "0.2.187",
-"changed": "0.2.545",
+"changed": "next",
 "workspaces": [
 "cnc",
 "offshore",
