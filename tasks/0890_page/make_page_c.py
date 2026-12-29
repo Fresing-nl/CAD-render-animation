@@ -71,6 +71,7 @@ def main():
     fig = table([(k, f"{t:.1f} m", f"{w:,} t", f"{g:.1f} m", f"{a:.0f} m") for k, t, w, g, a in n["figures"]], ("Platform", "Draught", "Weight", "Stability (GM)", "Highest point over the water"))
     crane = section(1, "Crane vessel", "201.6 m long and 88 m wide, two cranes of 7,000 t.", (
         ("New since the last time: close by", ((("crane_c_deck.jpg", "The free deck, from 25 m"), None), (("crane_c_column.jpg", "A column: rust, timbers, an air-filled fender, ladders with cages"), ("crane_c_bay.jpg", "The open places in her side")), (("crane_c_house.jpg", "A great crane: machines, cabin, yellow rails"), ("crane_c_heli.jpg", "Helicopter deck, bridge and cranes")), (("crane_c_foot.jpg", "The foot of a great crane, with the rail along the edge"), ("crane_c_hoses.jpg", "Under the edge of the deck")))),
+        ("Clean, worn and other colours", ((("crane_l_clean.jpg", "New: wear at 0 %"), ("crane_l_worn.jpg", "Many years at sea: wear at 100 %")), (("crane_l_red.jpg", "Red and cream, wear as in the other pictures (35 %)"), ("crane_l_black.jpg", "Black and white")))),
         ("At sea, booms in their rests", ((("crane_bow.jpg", "Bow quarter", True), ("crane_stern.jpg", "Stern quarter", True)), (("crane_side.jpg", "Side"), ("crane_above.jpg", "From above")))),
         ("Sunk deep and at work", ((("crane_works.jpg", "Both booms up, a module of a platform hanging in the hooks"), None), (("crane_hook.jpg", "Hooks, ropes and the module"), ("crane_anchors.jpg", "Anchor wires at the stern column")))),
         ("Close by", ((("crane_crane.jpg", "One of the great cranes"), ("crane_crane_house.jpg", "Its machine house on the ring")), (("crane_crane_cabin.jpg", "The driver's cabin"), ("crane_gallery.jpg", "Gallery and open places in her side")),
@@ -81,6 +82,7 @@ def main():
         ("The smallest and the largest, and at Normal", ((("crane_small.jpg", "130 m"), ("crane_large.jpg", "225 m")), (("crane_near.jpg", "201.6 m, drawn at Normal"), ("crane_one.jpg", "With one crane"))))), sizes("Crane vessel"))
     drill = section(2, "Drilling platform", "112 m long and 78 m wide on four columns.", (
         ("New since the last time: close by", ((("drill_c_roof.jpg", "The roofs beside the drill floor"), None), (("drill_c_floor.jpg", "Pipe racks and the house"), ("drill_c_walk.jpg", "The walk round the tower")), (("drill_c_side.jpg", "Her side, with reels and hoses for supply ships"), ("drill_c_deck.jpg", "Along the edge of the deck")))),
+        ("Clean, worn and other colours", ((("drill_l_clean.jpg", "New: wear at 0 %"), ("drill_l_worn.jpg", "Many years at sea: wear at 100 %")), (("drill_l_sky.jpg", "Light blue and cream, wear as in the other pictures (35 %)"), ("drill_l_white.jpg", "All white")))),
         ("At sea", ((("drill_bow.jpg", "Bow quarter"), ("drill_stern.jpg", "Stern quarter")), (("drill_side.jpg", "Side"), ("drill_above.jpg", "From above")))),
         ("Sunk deep and at work", ((("drill_works.jpg", "The pipe hangs through her into the sea, the arms that burn off oil and gas are out"), None), (("drill_moonpool.jpg", "The hole goes right through her: seen from the water"), ("drill_burner.jpg", "Burner arm")))),
         ("Close by", ((("drill_derrick.jpg", "Tower"), ("drill_drill_floor.jpg", "Drill floor")), (("drill_pipes.jpg", "Pipe racks and slide"), ("drill_post_crane.jpg", "Deck crane")), (("drill_bridge.jpg", "Bridge"), ("drill_wheelhouse.jpg", "Inside of the bridge")),
@@ -90,13 +92,14 @@ def main():
         ("The smallest and the largest", ((("drill_small.jpg", "92 m"), ("drill_large.jpg", "135 m")),))), sizes("Drilling platform"))
     living = section(3, "Living quarters", "106 m long, cabins for hundreds of people, a gangway to the platform beside her.", (
         ("New since the last time: close by", ((("living_c_side.jpg", "Her side: open places, hoses, lifeboats"), None), (("living_c_gallery.jpg", "The galleries along the cabins"), ("living_c_roof.jpg", "On the roof")), (("living_c_deck.jpg", "On deck"), ("living_c_wing.jpg", "Air plant beside the upper floors")))),
+        ("Clean, worn and other colours", ((("living_l_clean.jpg", "New: wear at 0 %"), ("living_l_worn.jpg", "Many years at sea: wear at 100 %")), (("living_l_green.jpg", "Green and cream, wear as in the other pictures (35 %)"), ("living_l_orange.jpg", "Orange and white")))),
         ("At sea", ((("living_bow.jpg", "Bow quarter"), ("living_stern.jpg", "Stern quarter")), (("living_side.jpg", "Side"), ("living_above.jpg", "From above")))),
         ("Sunk deep and at work", ((("living_gangway.jpg", "The gangway slid out over the side"), ("living_gangway_in.jpg", "On the gangway")),)),
         ("Close by", ((("living_lifeboat.jpg", "Lifeboats in a row"), ("living_deck_low.jpg", "On deck")), (("living_stores.jpg", "Stores: containers, tanks, baskets"), ("living_helideck.jpg", "Helicopter deck")), (("living_bridge.jpg", "Bridge"), ("living_column.jpg", "Column with its boat landing")))),
         ("At dusk", ((("living_dusk_bow.jpg", "Cabins lit"), None),)),
         ("Beside a quay, out of the water, and all in grey", ((("living_scale.jpg", "With a person and a truck"), ("living_dry_stern.jpg", "Thrusters under the pontoons")), (("living_grey.jpg", "Only the shape"), ("living_grey_house.jpg", "The house")))),
         ("The smallest and the largest", ((("living_small.jpg", "92 m"), ("living_large.jpg", "125 m")),))), sizes("Living quarters"))
-    body = f"""<section class="d"><h2>New since the last time</h2><p>You asked for more details. I put photos of real ones beside mine and worked through the fifteen largest differences for each. New on all three:</p><ul>
+    body = f"""<section class="d"><h2>New since the last time</h2><p>You asked for more details. I put photos of real ones beside mine and worked through the fifteen largest differences for each. You asked if there are clean ones: yes, the wear goes from 0 (new) to 100 %, and there are eight sets of colours beside the company's or your own. New on all three:</p><ul>
 <li><b>Gear on deck:</b> winches, hydraulic units, gas bottles, baskets, containers, drums, steel, ropes, great reels with hoses; lamps, fire hydrants and pipes along the edge.</li>
 <li><b>People at work,</b> in orange with helmets.</li>
 <li><b>Years at sea in the paint:</b> rust running down, dirt, plates painted over, and a dried crust on what was under water.</li>
@@ -106,6 +109,7 @@ def main():
 <li><b>Any length:</b> crane vessel 130 to 225 m, drilling platform 92 to 135 m, living quarters 92 to 125 m; breadth, depth, floors, columns, height of the tower, length of boom and gangway follow, or you set them.</li>
 <li><b>High as she travels, or sunk deep to work.</b> Drill pipe, burner arms and gangway follow by themselves, or you set each one. You lift the booms of the great cranes yourself.</li>
 <li><b>What stands on deck:</b> one or two great cranes, what hangs in the hooks, deck cranes, lifeboats, stores, helicopter deck, and a jacket, stores or a part of a plant as load.</li>
+<li><b>Colours and wear:</b> eight sets of colours, the company's or your own; new and clean, worn, or anything between.</li>
 <li><b>What moves:</b> the great cranes and deck cranes turn and lift, the gangway turns, lifts and slides out. A test turns and lifts every crane and finds it free of everything else.</li></ul>
 <p>Longer ones get more columns, plates, windows and boats; nothing is stretched. How she floats is worked out from her shape and weight; this is no stability calculation.</p></section>
 <section class="d"><h2>How they float</h2>{fig}<p>Weight at each draught is what she and the water in her tanks weigh together.</p>
