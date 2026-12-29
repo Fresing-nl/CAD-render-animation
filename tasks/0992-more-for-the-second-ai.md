@@ -151,3 +151,26 @@ Made-up scenes of **2,000, 10,000, 25,000 and 100,000 parts** (the makers: `tool
 ---
 
 ## Reports
+
+### 0994e + f – The model, files, units and print
+
+On `task/0994ef-notice`, from `0256bb863`. One break at a time in a throwaway copy. Each row counts distinct edits. A failure or an exception counts as seen. The unchanged controls passed.
+
+| Part and calculation | Breaks | Seen before | Seen after |
+| --- | ---: | ---: | ---: |
+| e – measure | 152 | 106 | 152 |
+| e – section | 29 | 23 | 29 |
+| e – parts list | 9 | 8 | 9 |
+| **e total** | **190** | **137** | **190** |
+| f – units | 142 | 90 | 142 |
+| f – print plate | 32 | 0 | 32 |
+| f – output formats | 9 | 8 | 9 |
+| **f total** | **183** | **98** | **183** |
+
+- **e** – Changed arithmetic signs, the default margin and mass precision. Used the core cases in test_measure, the size check in test_export_mesh, the placement check in test_section and the core parts-list cases. New checks include a skew gap of √3, a 330° arc misread as a circle, a scaled snap and a cut on a model away from zero.
+- **f** – Changed conversion factors, operators, limits and warning paths. Used the core unit cases in test_units and test_units_0705, the lettering and logo case in test_print_model and the three Python rule and page-data checks in test_outputs_format. A closed plate could still have the wrong size. The new trench case checks both the outside dimensions and the volume remaining after the cut.
+- These counts cover the selected checks. No break left unseen, no fault found on the unchanged code. No app edits. On a four-core Linux machine, test_notice_model.py passed 6 cases in 0.13 s and test_notice_files_units.py passed 35 in 0.28 s. The two local area runs passed 33 and 152 cases.
+- Codex (GPT-6). The session did not expose a more specific model or effort setting. The brief's Medium estimate suited the work.
+- One [full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52612252855) on `439466867` passed in 86.3 minutes. Only the running row went to main.
+
+READY FOR THE LEAD: `task/0994ef-notice`
