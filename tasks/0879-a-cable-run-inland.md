@@ -197,6 +197,10 @@ About 18 pictures more a piece that nobody sees; Build of the 300 m film took 49
 later in the film. The live ground read each tile's normals in a way after which Blender 5.2.3 keeps pointing at memory it has given back (shown in a small file without the app). They are read another way now
 (`soil_draw.Look.tile`); `test_soil_app.py::test_reading_the_terrain_leaves_its_normals_alone` failed before.
 
+**The clip of 29 Dec, midday** (`0879b/clip.mp4` in the private clips repository, 57 s, 718 pictures): looked through; every picture also compared with its neighbours by a script: seven cuts between
+the eight pieces, no picture that flashes. After the last change, on the 4-core test machine: the tour stop, its clash check, the PC-check line (66 s), the mouse test 26 of 26 and the 39 tests of the
+cable run and the split lists passed.
+
 **Runs and model:** three `[full run]`s on 28 Dec. The first (52332172552) was red: a tour stop's title of 41 letters (32 fit), a red not in the colour list, "metre" in a
 tooltip, 4 Motion's contents in the guide 17 px taller than a screen, and 0920's speed check of the slot on a slow test PC (120 ms a picture against 78 ms without
 the slot, 40 ms more were allowed; now also twice the furrow's time). All five would have shown in a full local run of the changed areas. Not from this
@@ -215,7 +219,7 @@ piece 9's 671 tests passed and its slow runner met the 15 minutes at the package
   (174 on `main`), the longest job stays 9.7 min. Done with the last merge of `main`, if another task has not done it by then: every task that adds a job meets it.
 - **Before it queues:** the owner's OK on the clip · 0920 on `main` · then `main` merged in, the branch made one commit on top of it (0949, point 3), one `[full run]`.
 - 0920 is not on `main` yet: its finished branch is inside this one. If this task lands first, 0920 lands with it.
-- At the turn two of the five cables bend to 1.71 and 1.75 m where 1.80 m is allowed; Build says it.
+- The button "Lift, turn, lower" (a turn on the spot, tool up): asked of the owner, not answered yet.
 - 0842c changes `soil_draw.py` like 0920 does (`VERSION` 5): when both are on `main`, `main` is merged in once more and needs one more `[full run]` before queueing.
 - `docs/img/render_slot.jpg` (0920's guide picture, inside this branch) shows an invented machine that digs; `tasks/CLIP-REVIEW.md` keeps such pictures private. The lead decides.
 - Not tried: a hilly terrain, a pit where the line starts with the whole film built, Windows, the graphics card.
