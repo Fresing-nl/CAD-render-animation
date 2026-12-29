@@ -960,7 +960,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0987a | **What one hands out: 3D page, STL, instructions** (0977e) | second AI | GPT-6.3 Astra · Medium | **running (second AI)** | tasks/0982-what-the-large-reviews-found.md |
 | 0987b | **What is queued is rendered as it was queued** (0977f, a) | second AI | GPT-6.3 Astra · Medium | open – after 0971 on `main` | tasks/0982-what-the-large-reviews-found.md |
 | 0988 | **Lessons and demo never cost work** (0977h) | second AI | GPT-6.3 Astra · Medium | built, red by its own changes – `tasks/answers/2026-12-29.md`, "Twelfth part" – `task/0988-lessons-cost-nothing` | tasks/0982-what-the-large-reviews-found.md |
-| 0989 | **Places: three small ones** (0977g) | second AI | GPT-6.3 Astra · Medium | **open – can start** (after 0987a in one chat) | tasks/0982-what-the-large-reviews-found.md |
+| 0989 | **Places: three small ones** (0977g) | second AI | GPT-6.3 Astra · Medium | **running (second AI)** (after 0987a in one chat) | tasks/0982-what-the-large-reviews-found.md |
 | 0990a | **Assets, Uninstall and a print set never cost a file** (0975b) | worker | Opus · High | **running** (29 Dec) – `claude/nice-ritchie-6jqam1` | tasks/0982-what-the-large-reviews-found.md |
 | 0990b | **Render server: every picture arrives before anything is deleted** (0975b) | second AI | GPT-6.3 Astra · High | open – after 0966 on `main` | tasks/0982-what-the-large-reviews-found.md |
 | 0991 | **Tasks that start by themselves** (owner 29 Dec) – the lead starts them after his yes; the run pushes only to its own branch | lead | – | **being tried** (29 Dec) | tasks/SELF-START.md |
