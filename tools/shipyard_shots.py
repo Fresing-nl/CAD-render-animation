@@ -38,33 +38,33 @@ KINDS = (
      [("berths", "Two side berths, one taken", {"berths": "2"}, {"cradle": 30}, None, {"berths": (0,), "cam": (140, 28)}), ("steep", "Steeper: 1 in 10", {"slope": 10}, {})]),
     ("ship_lift", "Ship lift", "A platform between two rows of hoists. Up, she rolls ashore on her cradles and aside to a berth.", "service", {"cam": (140, 18)}, {"platform": "lo"},
      {"box": ((-22, -15, -2), (-4, -4, 4)), "cam": (140, 16), "on": False}, [(A, 2, -12, 0, 60)],
-     [("field", "Four berths ashore, two taken: she rolls aside to hers", {"field": "4"}, {"cradle": "hi", "aside": 28}, None, {"berths": (0, 1), "cam": (150, 26), "zoom": .8, "aim": (30, 0, 0)}), ("ashore", "Rolled ashore", {}, {"cradle": "hi"})]),
+     [("field", "Four berths ashore, two taken: she rolls aside to hers", {"field": "4"}, {"cradle": "hi", "aside": -28}, None, {"berths": (0, 1), "cam": (150, 26), "zoom": .8, "aim": (30, 0, 0)}), ("ashore", "Rolled ashore", {}, {"cradle": "hi"})]),
     ("floating_dock", "Floating dock", "Its tanks take in water and it sinks. She floats in, and the pumps lift both.", "roro", {"cam": (152, 18), "zoom": .92}, {"sink": "lo"},
-     {"box": ((-82, -18, -1), (-46, 18, 13)), "cam": (165, 17), "on": False}, [(A, -47, -7, 3, 60)],
+     {"box": ((-80, -6, 3), (-60, 16, 10)), "cam": (165, 17), "on": False}, [(A, -47, -7, 3, 60)],
      [("both", "A crane on each wall", {"crane": "both"}, {}), ("nocrane", "No crane, a smaller ship", {"crane": "none"}, {}, "ship 60")]),
     ("dry_dock", "Dry dock", "She floats in, the gate shuts, and the water is pumped out.", "bulker", {"cam": (152, 24), "box": ((-135, -26, -9), (118, 26, 18))}, {"water": "hi", "gate": "mid"},
-     {"box": ((-122, -22, -8), (-72, 22, 2)), "cam": (32, 22), "on": False}, [(A, -52, -17.5, 1, 60)],
+     {"box": ((-101, -7, -7.2), (-83, 9, -3)), "cam": (28, 11), "on": False}, [(A, -52, -17.5, 1, 60)],
      [("flap", "The gate hinged at its foot, half open", {"gate": "flap"}, {"water": "hi", "gate": .16}, "ship 60", {"on": False, "box": ((-48, -12, -5), (-22, 12, 3)), "cam": (150, 24)}), ("leaves", "A gate of two leaves, straight walls, one crane; half full", {"gate": "leaves", "walls": "plain", "crane": "one"}, {"water": -5.5}, "ship 60", {"on": False, "box": ((-46, -12, -7), (30, 12, 2)), "cam": (150, 28)})]),
     ("ways_end", "Launching ways, lengthwise", "She slides stern first down two greased ways. Heaps of chain slow her down.", "bulker", {"cam": (140, 13)}, {"launch": "float", "zoom": .98},
      {"box": ((-34, -14, -2), (4, 14, 9)), "cam": (40, 6)}, [(A, -4, -13, 0, 60)], [("poppet", "Under her stem: the steel cradle on its rocker", {}, {}, None, {"cam": (62, 5), "box": ((-34, -12, 0), (-14, 12, 8))}), ("small", "A ship of 60 m", {}, {}, "ship 60"), ("blocks", "With the building blocks between the ways", {"blocks": "on"}, {}, None, {"on": False, "box": ((-50, -9, -2), (0, 9, 3))})]),
     ("ways_side", "Launching ways, sideways", "She slides over the quay's edge on many short ways and drops in. The last metres of the ways tip over with her.", "inland", {"cam": (-140, 13)}, {"launch": "far"},
-     {"box": ((-20, -18, 0), (20, 1, 5)), "cam": (-120, 10), "on": False}, [], [("mid", "The ways tip and she drops", {}, {"launch": 16.5}), ("tip", "The same, close by", {}, {"launch": 16.5}, None, {"cam": (-135, 11), "on": False, "box": ((-12, -10, -3), (12, 5, 3))}), ("service", "A service ship of 85 m", {}, {}, "service")]),
+     {"box": ((-20, -18, 0), (20, 1, 5)), "cam": (-120, 10), "on": False}, [], [("mid", "The ways tip and she drops", {}, {"launch": 16.5}), ("tip", "The same, close by", {}, {"launch": 16.5}, None, {"cam": (-135, 11), "on": False, "box": ((-12, -10, -3), (12, 5, 3))}), ("coaster", "A coaster of 90 m", {}, {}, "cargo")]),
     ("airbags", "Airbags on a beach", "Rubber bags roll under her flat bottom. A winch lets her go.", "ship 60", {"cam": (140, 10)}, {"launch": "float", "zoom": .98},
      {"box": ((-24, -9, -2), (-4, 9, 3)), "cam": (60, 8)}, [(A, -10, -13, 0, 60)], [("big", "Bigger bags: 1.8 m", {"bag": "1.8"}, {})]),
     ("loadout", "Skids onto a barge", "Over steel tracks from the quay onto a barge. It sinks later, or sails with her.", "service", {"cam": (140, 15)}, {"skid": "hi"},
-     {"box": ((4, -5, 0), (20, 5, 4)), "cam": (150, 9)}, [(A, 3, -8, 0, 60)], [("push", "Push units on the tracks, half way", {"pull": "skids"}, {"skid": 34})]),
+     {"box": ((20, -7, 0), (32, 2, 4)), "cam": (150, 9)}, [(A, 3, -8, 0, 60)], [("push", "Push units on the tracks, half way", {"pull": "skids"}, {"skid": 34})]),
     ("building_dock", "Building dock with a portal crane", "She is built on the floor from big pieces. Then the dock fills, the gate opens and she floats out.", "container", {"cam": (152, 20), "zoom": .82}, {"water": "hi", "gate": 1.0},
      {"box": ((-152, -8, -10), (-142, 4, -4)), "cam": (171, 3)}, [], [("over", "The crane from ahead", {}, {}, None, {"cam": (20, 9), "box": ((40, -60, -8), (190, 60, 70))}), ("tanker", "A tanker of 183 m", {}, {}, "tanker")]),
     ("side_slip", "Slipway across", "Many cradles side by side, each on its own two rails, each with its own rope. Up on the level she moves on.", "cargo", {"cam": (-140, 18)}, {"cradle": "float"},
      {"box": ((-24, -10, -1), (6, 8, 5)), "cam": (-128, 12)}, [], [("empty", "The cradles and their winches", {}, {}, None, {"on": False, "box": ((-30, -8, 0), (30, 36, 6)), "cam": (-60, 20)})]),
-    ("spmt", "On transporters onto a floating dock", "Transporters drive her out of the hall onto a dock that then sinks under her.", "tanker", {"cam": (148, 18), "zoom": .62, "aim": (60, 0, 0)}, {"drive": "hi", "back": "hi", "pontoon": "float"},
-     {"box": ((28, -20, 0), (42, -6, 5)), "cam": (118, 6)}, [], [("half", "Half way over the quay", {}, {"drive": .55}), ("on", "On the dock, the transporters gone", {}, {"drive": "hi", "back": "hi"})]),
-    ("rail_bogies", "On rail bogies with jacks", "Low bogies lift her off her blocks and roll her onto the dock over four or more rails.", "carcarrier", {"cam": (148, 18), "zoom": .62, "aim": (60, 0, 0)}, {"drive": "hi", "back": "hi", "pontoon": "float"},
-     {"box": ((28, -22, 0), (42, -8, 5)), "cam": (118, 6)}, [], [("half", "Half way over the quay", {}, {"drive": .55}), ("small", "A coaster of 90 m", {}, {}, "cargo")]),
+    ("spmt", "On transporters onto a floating dock", "Transporters drive her out of the hall onto a dock that then sinks under her.", "tanker", {"cam": (148, 18), "zoom": .62, "aim": (60, 0, 0)}, {"drive": "hi", "back": "hi", "pontoon": "float", "aim": (-60, 0, 0), "zoom": .66},
+     {"box": ((28, -20, 0), (42, -6, 5)), "cam": (118, 6)}, [], [("half", "Half way over the quay", {}, {"drive": "mid"}, None, {"aim": (0, 0, 0), "zoom": .66}), ("on", "On the dock, the transporters gone", {}, {"drive": "hi", "back": "hi"}, None, {"aim": (-60, 0, 0), "zoom": .66})]),
+    ("rail_bogies", "On rail bogies with jacks", "Low bogies lift her off her blocks and roll her onto the dock over four or more rails.", "carcarrier", {"cam": (148, 18), "zoom": .62, "aim": (60, 0, 0)}, {"drive": "hi", "back": "hi", "pontoon": "float", "aim": (-60, 0, 0), "zoom": .66},
+     {"box": ((28, -22, 0), (42, -8, 5)), "cam": (118, 6)}, [], [("half", "Half way over the quay", {}, {"drive": "mid"}, None, {"aim": (0, 0, 0), "zoom": .66}), ("small", "A coaster of 90 m", {}, {}, "cargo")]),
 )
 # which side of which line the land goes on, beyond the yard's own ground
 LAND = {**dict.fromkeys(("boat_forklift", "slipway", "ship_lift", "ways_end", "airbags", "loadout", "spmt", "rail_bogies"), ("x", 1, .3)), "yard_crane": ("y", -1, -3.0), "floating_dock": ("y", -1, -24.0),
-        "ways_side": ("y", -1, -.3), "side_slip": ("y", 1, .5), "dry_dock": ("x", 1, -129.0), "building_dock": ("x", 1, -180.0)}
+        "ways_side": ("y", -1, -.3), "side_slip": ("y", -1, 0.0), "dry_dock": ("x", 1, -129.0), "building_dock": ("x", 1, -180.0)}
 SIZES = (("slipway", "ctv_long_foredeck", "24.6 m, 90 t"), ("slipway", "ship 60", "60 m, 1,900 t"), ("slipway", "cargo", "90 m, 1,600 t"),
          ("ship_lift", "ctv_long_foredeck", "24.6 m, 90 t"), ("ship_lift", "ship 60", "60 m, 1,900 t"), ("ship_lift", "bulker", "229 m, 16,700 t"))
 
@@ -85,7 +85,7 @@ def shots():
         s(kind, kind + "_2_empty", boat, base, on=False, people=people)
         if wet:
             wet = dict(wet)
-            near = {"zoom": wet.pop("zoom")} if "zoom" in wet else {}
+            near = {q: wet.pop(q) for q in ("zoom", "aim") if q in wet}
             s(kind, kind + "_3_water", boat, {**base, **near}, pose=wet)
         s(kind, kind + "_4_grey", boat, {**base, **close}, grey=True)
         s(kind, kind + "_5_close", boat, {**base, **close, "zoom": 1.0}, people=people)
@@ -133,7 +133,7 @@ PARTS = (
         ("Next", "After your OK: into the app with buttons (0900b)."))))
 WHOLE = (
     ("Meant to reach", "Everything that takes a boat or a ship out of the water or launches her, for any hull from 5 to 350 m, good enough to look at close by."),
-    ("Reached", "20 of 20 kinds, each with a boat on it, empty, afloat, close by and in grey."),
+    ("Reached", "20 of 20 kinds, each with a boat on it, empty, close by and in grey, and afloat or half way where it goes to the water."),
     ("Not part of it", "Buttons in the app and the launch as a film (0900b). The land round the yards is only there for these pictures."),
     ("Next", "Your OK, then the full test and the merge, then 0900b."))
 NEW = ("Your points of 29 December", (

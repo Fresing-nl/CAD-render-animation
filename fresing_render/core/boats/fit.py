@@ -592,7 +592,7 @@ def strokes(text, h):
             P = [(x + (int(a[0]) - thin) / 10 * h, int(a[1]) / 9 * h) for a in s.split()]
             if len(P) > 1:
                 out.append(P)
-        x += h * (.42 if ch in "I'.-1" else .55 if ch == " " else .86)
+        x += h * (.42 if ch in "I'.-" else .55 if ch in " 1" else .86)                          # a 1 as narrow as an I ran into the next figure
     return out, x - h * .22
 
 

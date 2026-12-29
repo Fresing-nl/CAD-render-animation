@@ -130,6 +130,8 @@ def _poppets(b, boat, at, A, E, yw, z0, w, k, node):
         # a saddle cut to her: strips of timber on a steel plate that follows her frame there
         ys = [y for y in np.linspace(-half, half, 17) if f(x, y) is not None]
         up = [(y, f(x, y) - .20) for y in ys]
+        foot = min(z for _y, z in up) if up else 0
+        up = [q for q in up if q[1] < foot + 5.0 + k]                                 # it holds her bottom; her sides need nothing
         if len(up) < 5:
             continue
         low = min(z for _y, z in up) - .9 - .6 * k
@@ -240,6 +242,8 @@ def ways_side(b, boat, s):
             b.add(D.text(str(i + 1), .55, (x, y0 - top - .9, .006), (0, 0, 1), (0, 1, 0), "yellow"), node="ground")
             b.small("cut plate", lambda: [S.box("HOLD PLATE", "rust", (.05, 1.7, .22), (0, 0, 0)), *S.hexes("HOLD BOLT", [(.03, d, 0) for d in (-.7, -.5, .5, .7)], (1, 0, 0), .025, .02)], (x + w * .75, float((F @ [0, y0 - boat.beam * .42, hg + .1, 1])[1]), float((F @ [0, y0 - boat.beam * .42, hg + .1, 1])[2])), 0, R=rotation((1, 0, 0), -deg))
     b.rest = Rest(tuple((F @ [*at, 1])[:3]), 0.0, N, roll=deg)
+    if K.length < .65 * boat.length:
+        b.notes.append(f"Only {K.length:.0f} m of her {boat.length:.0f} m has a level bottom: the rest hangs over without ways under it.")
     b.notes.append("She drops off the edge, heels over and throws a wave: keep the other side of the water clear.")
     b.facts.update(slope=f"1:{s['slope']:g}", ways=len(X), way=(round(Lw, 1), round(w, 2)), pressure=round(boat.weight / (len(X) * w * .9 * boat.beam * .8), 1), drop=round(z0 - fl, 1), water_wide=round(boat.wide * 4), high_side=round(rise, 1))
 

@@ -41,6 +41,8 @@ class Stage:
         for lib in libs:
             with bpy.data.libraries.load(lib) as (a, b):
                 b.collections = [c for c in a.collections if c.startswith("LIB ")]
+        for c in bpy.data.collections:                                                # the clean-up between pictures leaves them
+            c.use_fake_user = True
         sc = self.sc
         w = bpy.data.worlds.new("yard")
         sc.world = w
@@ -160,15 +162,27 @@ class Stage:
             box(a, c, -12, -.03, 0)
         rng = np.random.default_rng(7)
         size = float((hi - lo)[:2].max())
-        for i in range(16):                                                           # sheds, well away from the yard
+        for i in range(16 if size > 80 else 0):                                                           # sheds, well away from the yard
             u = -2.2 * size + i * size * .30 + rng.uniform(0, size * .1)
             d = (hi if way > 0 else lo)[line] + way * (size * rng.uniform(.5, 1.3) + 30)
             w, l_, h = rng.uniform(24, 50), rng.uniform(30, 80), rng.uniform(8, 19)
-            box(strip(d, d + way * w), (u, u + min(l_, size * .28)), -.03, h, 1 + i % 3)
+            a, c, k = strip(d, d + way * w), (u, u + min(l_, size * .28)), 1 + i % 3
+            box(a, c, -.03, h, k)
+            n, m_ = len(V), (a[0] + a[1]) / 2                                          # a roof with a ridge along it
+            for v in c:
+                for s, z in ((a[0] - .5, h), (a[1] + .5, h), (m_, h + w * .16)):
+                    q = [0, 0]
+                    q[line], q[o] = s, v
+                    V.append((*q, z))
+            F.extend(((n, n + 1, n + 2), (n + 5, n + 4, n + 3), (n, n + 2, n + 5, n + 3), (n + 1, n + 4, n + 5, n + 2)))
+            mat.extend((k, k, 4, 4))
+            for j in range(1, 4):                                                       # and doors
+                y = c[0] + (c[1] - c[0]) * j / 4
+                box(tuple(sorted((d - way * .06, d + way * .1))), (y - 2.6, y + 2.6), 0, h * .55, 5)
         me = bpy.data.meshes.new("land")
         me.from_pydata(V, [], F)
         me.materials.append(self.field())
-        for k in ("cladding", "precast", "primer"):
+        for k in ("cladding", "precast", "primer", "roof", "gel_navy"):
             me.materials.append(B.material(k))
         me.polygons.foreach_set("material_index", mat)
         me.update()
@@ -292,6 +306,7 @@ def main(argv=None) -> int:
     p.add_argument("--boats", default="")
     p.add_argument("--hulls", default="")
     p.add_argument("--page-only", action="store_true")
+    p.add_argument("--missing", action="store_true", help="only pictures that are not there yet")
     p.add_argument("--part", default="", help="1/2: every second picture, the first ones")
     a = p.parse_args(argv)
     import bpy
@@ -307,6 +322,8 @@ def main(argv=None) -> int:
             st = Stage(a.width, a.samples, [q for q in a.boats.split(",") if q], a.hulls)
             want = {q for q in a.only.split(",") if q}
             shots = [s for s in LIST.shots() if not want or s["kind"] in want or s["name"] in want]
+            if a.missing:
+                shots = [s for s in shots if not os.path.exists(os.path.join(img, s["name"] + ".jpg"))]
             if a.part:
                 i, n = (int(q) for q in a.part.split("/"))
                 shots = shots[i - 1::n]
