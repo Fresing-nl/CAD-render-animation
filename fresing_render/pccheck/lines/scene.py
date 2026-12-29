@@ -4572,6 +4572,22 @@ def scene_vehicles_own(ctx):
     return note
 
 
+@line("scene.vehicles_row", "Truck and trailer: put together, saved as one, put down coupled, the trailer changed", "next",
+      what="A truck gets a trailer on the vehicle page's rules, one paint over both; saved as one file and read back; put down coupled, with the time of the "
+           "first and the second one; another trailer behind it; rendered small (processor, draft): judge the gap between cab and trailer", order=2650.7)
+def scene_vehicles_row(ctx):
+    from ...blender import ops_vehicles as O, vehicle_trains as VT
+    scene = ctx.fresh(CRANE_A)
+    note = VT.trial(scene, ctx.work, (0.0, -40.0), lambda name, s: ctx.metric(f"vehicles.row_{name}", s, "s"))
+    _small_output(scene.fresing)
+    _update()
+    cam = O.test_camera(scene, "Truck and trailer")
+    cam.location.y, cam.data.lens = cam.location.y - 40.0, 62.0          # (they stand 40 m beside the test crane)
+    _update()
+    _cpu_still(ctx, scene, "vehicles_row", "Truck and trailer (processor, draft)", False)
+    return note
+
+
 @line("scene.car_parks", "Car parks: bays on a deck of your own model, a car park, a multi-storey", "0.2.686",
       what="Fresing > Surroundings maker…, Outdoor > 9 Car parks: Slots here… on the deck of an invented pontoon, a car park of 64 x 35 m, a "
            "multi-storey of three floors; a car finds its way into a bay of each (up the ramp too), the car park filled up; rendered small "

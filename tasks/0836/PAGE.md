@@ -22,6 +22,8 @@ ones there – `id`, `name`, `vehicle`). A new field gets its pictures by itself
 
 **Rules.** Buttons of the page change no project (no undo step; `_Page`). Place and Change do, one step each. The page keeps working for a vehicle whose design is no longer offered.
 `Page.locks` holds names of fields, `group`, `design`, `paint`, `dirt`; Random (`PG.another`) leaves them as they are.
+**A truck with its trailer (0884m):** `Page.whole` is all of it, `Page.at` which one is changed, `Page.sp` that one. Place, save and the large picture use `whole`; groups and pictures of options use `sp`.
+Ask `Page.why_not(field, option)`, not `spec.why_not`: it looks at the others of the row too.
 After every change of `PAGE["page"].sp` call `ready()`: it declares the sliders, asks for the picture, draws the windows again.
 
 **Many:** `many.ask(...)` = the wishes as JSON; a new way of standing = a function that returns `Put`s, a name in `many.WAYS`, a branch in `many.plan` and in `vehicle_sets._ways`.

@@ -96,3 +96,15 @@ def test_a_button_waits_for_its_shapes(made):
     finally:
         B.FOLDER[0] = None
         fresing_render.unregister()
+
+
+def test_the_version_with_turning_wheels_is_made_ahead_too(tmp_path):
+    """Task 0884m: coupling froze the app for 32 s the first time – that version was not among the jobs."""
+    sp = PG.sample(V.design("truck_long_round"))
+    whole, parts = ahead.missing([sp], str(tmp_path)), ahead.missing([sp], str(tmp_path), parts=True)
+    assert len(whole) == 2 and len(parts) == 1                                      # each level by itself; in parts both out of one calculation
+    f = V.design_of(sp).frame
+    cab = [p for p in f.drawn(sp, True).pieces() if p.kind == "cab"]
+    for p in cab:
+        open(ahead.bake.piece_path(p, str(tmp_path), True, ahead.LEVELS), "w").close()
+    assert not ahead.missing([sp], str(tmp_path), parts=True) and len(ahead.missing([sp], str(tmp_path))) == 2
