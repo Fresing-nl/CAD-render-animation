@@ -334,7 +334,7 @@ def make(v):
         b.out = [p for p in b.out if p.lamp or p.name in names or p.name.startswith("CABINET")] + cones
         b.out = [p for p in b.out if p.name != "SIGN" or p.mat == "red_hose"]
         if v.board != "none" and stand(v)[0] > .5:                        # its lamps count more than its stripes from far away
-            b.out = [p for p in b.out if p.lamp or p.name not in ("WARNING BOARD", "CABINET POST", "DISC")]
+            b.out = [p for p in b.out if p.lamp or p.name not in ("WARNING BOARD", "CABINET POST", "CABINET BACK", "TAIL BOARD", "EDGE BEAM", "DISC")]
     b.boxes = [((L, 2 * y, .55), (-L / 2, 0, DECK + .14)), *([((lock, 2 * y, 1.7), (-lock / 2 - .04, 0, DECK + .86))] if lock else [((.06, 2 * y, 1.2), (-.04, 0, DECK + .6))])]
     if v.board != "none" and stand(v)[0] > .5:
         b.boxes.append(((.08, 2.24, 2.2), (-(L - .23), 0, DECK + 2.1)))

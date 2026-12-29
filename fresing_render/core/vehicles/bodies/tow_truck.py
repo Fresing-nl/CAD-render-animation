@@ -16,7 +16,7 @@ STANCES = {  # boom up, boom out, rope, lift folded (90 = upright), lift out, ar
     "road": (0, 0, .10, 90, 0, 0),
     "lift": (0, 0, .10, -3, .55, 1),
     "tow": (0, 0, .10, 0, .50, 1),
-    "work": (30, .6, 1.5, 90, 0, 0),
+    "work": (17, 1.0, 1.7, 90, 0, 0),
 }
 
 
@@ -30,7 +30,7 @@ def shape(v):
     g = SimpleNamespace(L=L, front=.62, box=.74)
     g.pin = (1.02, .62)                                                   # the boom's hinge
     g.rest = 13.0                                                         # it lies a little up to the rear
-    g.boom = L - .62 - g.pin[0]                                           # hinge to head
+    g.boom = L - .34 - g.pin[0]                                           # hinge to head
     g.foot = (L - .12, -v.frame_z + .55)                                  # the lift's pin
     g.stroke = min(1.3, g.boom - .9)
     return g
@@ -57,6 +57,11 @@ def body(b, v, g):
                 for k in range(5):
                     b.pipe("LEVER", "steel", [(-.13 + .065 * k, 0, -.02), (-.13 + .065 * k, s * .028, .10)], .006, 8)
                     b.lathe("LEVER KNOB", "red_hose" if k == 0 else "black", [(0, .02), (.011, .016), (.013, .004), (.008, -.012), (0, -.012)], (-.13 + .065 * k, s * .028, .105), "z", 12)
+        if not open_ and shut == "flap":
+            b.stickers(.16, s * (y + .0095), SUB + .12, "y", s, "wbp")
+            for q in (range(6) if b.close else ()):
+                b.box("LOCKER VENT", "black", (c - .40, c - .16), tuple(sorted((s * (y + .004), s * (y + .0105)))), (SUB + .09 + .026 * q, SUB + .10 + .026 * q), 0)
+        b.box("LOCKER SILL", "stainless", (.02, c), tuple(sorted((s * (y - .02), s * (y + .012)))), (SUB - .012, SUB + .022), .003)
         b.pipe("GRAB HANDLE", "stainless", [(c - .06, s * (y - .06), top + .012), (c - .06, s * (y - .06), top + .30), (c - .34, s * (y - .06), top + .30), (c - .34, s * (y - .06), top + .012)], .014, 9, bend=.05)
     b.sheet("DECK", "alu", [(.0, -.72), (L - .30, -.72), (L - .30, .72), (.0, .72)], "top", SUB + .02, SUB + .028)
     b.chequer((.04, L - .33), (-.69, .69), SUB + .028, pitch=.075)
@@ -96,6 +101,12 @@ def dollies(b, v, g):
             for q in (-.165, .165):
                 b.lathe("DOLLY WHEEL", "rubber", [(.055, -.040), (.105, -.040), (.125, -.026), (.125, .026), (.105, .040), (.055, .040)], (d, y + q, top + .13), "y", 24)
                 b.lathe("DOLLY RIM", "galv", [(0, -.03), (.055, -.03), (.058, 0), (.055, .03), (0, .03)], (d, y + q, top + .13), "y", 16)
+        for d in (d0 + .16, d0 + .84):                                    # cradles its wheels stand in, a pin that keeps it there
+            for q in (-.165, .165):
+                b.sheet("DOLLY CRADLE", "galv", [(d - .115, top), (d + .115, top), (d + .115, top + .075), (d + .095, top + .075), (d + .060, top + .012), (d - .060, top + .012), (d - .095, top + .075), (d - .115, top + .075)], "side", y + q - .05, y + q + .05)
+        for d in (d0 + .34, d0 + .66) if b.near else ():
+            b.beam("DOLLY BRACKET", "black", (d, y, top), (d, y, top + .105), .05, .10, .004)
+        b.ratchet((d0 + .50, y - .13 * s, top + .165)) if b.close else None
         b.strap([(d0 + .50, y - s * .20, top), (d0 + .50, y - .13 * s, top + .155), (d0 + .50, y + .13 * s, top + .155), (d0 + .50, y + s * .20, top)], .035, "webbing")
 
 
@@ -117,12 +128,24 @@ def boom(b, v, g, e):
     q = at(.98, -.12)
     b.cylinder((f[0], 0, f[1]), (q[0], 0, q[1]), .050, .62, stroke=math.hypot(q0[0] - f[0], q0[1] - f[1]), stages=2 if e.lift else 1, mat="second")
     b.lugs("RAM FOOT", "second", f, [(f[0] - .10, dk + .012), (f[0] + .10, dk + .012)], .052, .11, .014)
+    for s in (1, -1):                                                     # the ropes: from the drums up over a roller at the boom's side, inside it to the head
+        k = at(1.55, -.045)
+        b.rope([(pd + .98 + .03, s * .215, dk + .21), (k[0] - .030, s * .215, k[1] - .030)], .006)
+        b.hose([(pd + .98 + .22, s * (.215 + .10), dk + .02), (pd + .70, s * .33, dk + .025), (pd + .30, s * .30, dk + .03), (pd - .45, s * .10, dk + .03)], .011) if b.near else None
+    b.box("BOOM VALVE", "alu", (pd - .60, pd - .46), (-.20, .20), (dk, dk + .13), .006)
+    if b.close:
+        b.bundle([(pd - .47, 0, dk + .06), (pd - .30, 0, dk + .05), (pd + .10, 0, dk + .05), (f[0] - .06, 0, f[1] + .10)], 3, .010)
     with b.move("boom", (pd, 0, pz), "y", 45.0, e.lift):
         with b.set_at((pd, 0, pz), turn("y", g.rest)):
             B = g.boom
             h = .115
             for s in (1, -1):
                 b.sheet("BOOM DOUBLER", "second", hull([(0, 0)], .085, [(.60, h), (.60, -h)]), "side", *sorted((s * (w - .001), s * (w + .010))), .002)
+            for s in (1, -1):
+                b.sheave((1.55, s * .215, -.045), .055, .030)
+                b.box("ROPE GUIDE", "second", (1.47, 1.63), tuple(sorted((s * w, s * .195))), (-.11, .02), .004)
+                b.pipe("GUIDE PIN", "steel", [(1.55, s * .19, -.045), (1.55, s * .245, -.045)], .016, 10)
+                b.stickers(.80, s * (w + .001), .05, "y", s, "wpl")
             b.lugs("RAM LUG", "second", (.98, -.12), [(.80, -h + .004), (1.16, -h + .004)], .046, .11, .012)
             o = [(box_line(2 * w, 2 * h, .018), -.06, B - .10), (box_line(2 * w - .05, 2 * h - .05, .012), .30, B)]
             b.telescope("boom", o, 0.0, 0.0, g.stroke, e.out, 1, ("second", "inner"), "BOOM", tip=lambda: sheaves(b, g, e, B, w - .025))
@@ -159,13 +182,22 @@ def wheel_lift(b, v, g, e):
     at = lambda x, h: (d + x * math.cos(t) - h * math.sin(t), z + x * math.sin(t) + h * math.cos(t))                      # noqa: E731
     q = at(.30, .105)
     f = (d - .30, .20)
-    b.cylinder((f[0], 0, f[1]), (q[0], 0, q[1]), .040, .60, stroke=.44, stages=2 if e.fold < 45 else 1, mat="works")
+    b.cylinder((f[0], 0, f[1]), (q[0], 0, q[1]), .040, .60, stroke=.44, stages=2 if e.fold < 45 else 1, mat="works", ports=False)
+    b.pipe("RAM PIN", "steel", [(f[0], -w - .055, f[1]), (f[0], w + .055, f[1])], .024, 14)       # through both plates of the carrier
+    for s in (1, -1) if b.near else ():
+        b.lathe("PIN COLLAR", "works", [(.024, 0), (.050, 0), (.050, .016), (.024, .016)], (f[0], s * (w + .032), f[1]), (0, s, 0), 18)
+        b.lathe("PIN SPACER", "steel", [(.026, 0), (.036, 0), (.036, w - .045), (.026, w - .045)], (f[0], s * .045, f[1]), (0, s, 0), 14)
+    if b.close:                                                           # its hoses come out of the truck between the plates
+        u = np.array([q[0] - f[0], q[1] - f[1]]) / math.hypot(q[0] - f[0], q[1] - f[1])
+        for k in (-1, 1):
+            c = (f[0] + u[0] * (.13 if k < 0 else .30), f[1] + u[1] * (.13 if k < 0 else .30))
+            b.hose([(c[0], k * .015, c[1]), (c[0] - .03, k * .060, c[1] - .02), (f[0] - .06, k * .085, f[1] - .02), (f[0] - .20, k * .085, .0), (f[0] - .30, k * .085, -.05)], .010)
     A = .78
     with b.move("wheel_lift", (d, 0, z), "y", 90.0, e.fold):
         for s in (1, -1):
             b.lathe("LIFT EYE", "works", [(.036, 0), (.075, 0), (.075, .030), (.036, .030)], (d, s * w, z), (0, -s, 0), 18)
         b.beam("LIFT ARM", "works", (d - .02, 0, z), (d + A, 0, z), 2 * w, .15, .010, wall=.012)
-        b.lugs("LIFT LUG", "works", (d + .30, z + .105), [(d + .20, z + .070), (d + .42, z + .070)], .038, .085, .012, pin=False)
+        b.lugs("LIFT LUG", "works", (d + .30, z + .105), [(d + .20, z + .070), (d + .42, z + .070)], .038, .085, .012)
         b.collar("works", [(w, .075), (-w, .075), (-w, -.075), (w, -.075)], d + A, z, wide=.06, thick=.012, pads=False, name="LIFT COLLAR") if b.near else None
         with b.move("lift_inner", (0, 0, 0), "slide", (-1.1, 0, 0), e.reach):
             b.beam("LIFT INNER", "steel_grey", (d + .06, 0, z), (d + A + .14, 0, z), 2 * w - .035, .115, .008)
@@ -173,6 +205,18 @@ def wheel_lift(b, v, g, e):
             b.lathe("LIFT SWIVEL", "steel", [(0, -.090), (.060, -.090), (.060, .090), (0, .090)], (c, 0, z), "z", 20)
             with b.move("lift_bar", (c, 0, z), "z", 60.0, 0.0):
                 b.beam("LIFT BAR", "works", (c, -.88, z), (c, .88, z), .105, .095, .010)
+                b.box("BAR WEAR PLATE", "worn_steel", (c - .040, c + .040), (-.58, .58), (z + .047, z + .051), .002)
+                b.box("BAR WEAR PLATE", "worn_steel", (c - .045, c + .045), (-.60, .60), (z - .052, z - .047), .002)
+                for s in (1, -1) if b.near else ():
+                    b.box("BAR SLEEVE", "works", (c - .064, c + .064), tuple(sorted((s * .16, s * .30))), (z - .058, z + .058), .006)
+                    b.box("BAR SLEEVE", "works", (c - .062, c + .062), tuple(sorted((s * .53, s * .60))), (z - .056, z + .056), .006)
+                    for q in np.arange(.34, .52, .055) if b.close else ():
+                        for f1 in (-.0535, .0535):
+                            b.lathe("BAR HOLE", "black", [(0, 0), (.014, 0), (.014, .0015), (0, .0015)], (c + f1, s * float(q), z), (-1 if f1 > 0 else 1, 0, 0), 12)
+                    b.pipe("LOCK PIN", "steel", [(c - .10, s * .23, z), (c + .085, s * .23, z)], .012, 10)
+                    b.pipe("PIN RING", "steel", [(c - .10, s * .23, z), (c - .13, s * .21, z - .02), (c - .13, s * .25, z - .05), (c - .10, s * .23, z)], .004, 6)
+                    b.ratchet((c - .075, s * .66, z + .02), (0, 1.0, 0)) if b.close else None
+                    b.pipe("CHAIN SLOT", "works", [(c - .06, s * .42, z - .02), (c - .12, s * .42, z - .02), (c - .12, s * .42, z + .06)], .012, 8)
                 for s in (1, -1):
                     y = s * .74
                     b.box("ARM HOLDER", "works", (c - .070, c + .070), (y - .13, y + .13), (z - .062, z + .062), .010)
@@ -230,7 +274,7 @@ def L_(g):
 
 
 def high(v):
-    return 1.62 + (.225 if v.lights == "yes" else .04)
+    return 1.62 + (.225 if v.lights == "yes" else .095)
 
 
 def check(v, lay):

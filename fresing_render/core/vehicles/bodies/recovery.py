@@ -39,7 +39,7 @@ def shape(v):
         a, c = ((a + c) / 2, c) if z * math.cos(t) - x * math.sin(t) > want else (a, (a + c) / 2)
     g.tip = (a + c) / 2
     g.head = 1.08
-    g.fork = (L - .98, -.50)                                              # the fork's pin under the tail
+    g.fork = (L - .62, -.57)                                              # the fork's pin under the tail: its bar lies behind the lamps, below the number plate
     return g
 
 
@@ -124,6 +124,8 @@ def bed(b, v, g, e):
                     b.box("RAIL STAKE", "alu", (d - .020, d + .020), tuple(sorted((s * (y - .034), s * (y - .012)))), (Z + .06, Z + .36), .003)
     b.side_markers(y + .001, Z - .008, .5, L - .8)
     b.tape(.18, L - .50, y + .0012, Z + .022, .040)
+    for s in (1, -1):
+        b.stickers(.42, s * (y + .0005), Z - .092, "y", s, "pl")
     if v.stripes == "yes":
         b.tape_rear(L + .0015, .0, .28, Z - .186, .018)
     head(b, v, g, mat)
@@ -186,6 +188,7 @@ def pull(b, v, g, e):
     q = g.L - .78
     b.rope([(d + .05, y0, Z + .20), (d + .26, y0, Z + .085), (d + .70, y0 * .7, Z + .012), (q, .0, Z + .010)], .006, bend=.10)
     b.chain([(q, 0, Z + .012), (q + .16, .02, Z + .010)], .007)
+    b.pipe("ROPE EYE", "galv", [(q + .17, -.045, Z), (q + .17, -.045, Z + .040), (q + .17, .075, Z + .040), (q + .17, .075, Z)], .009, 8, bend=.02)
     with b.set_at((q + .15, .02, Z + .022), turn("y", 88)):
         b.hook((0, 0, 0), .62)
 
@@ -313,7 +316,7 @@ def controls(b, v, g):
 def fork(b, v, g, e):
     """The fork for a second car: an arm on a pin under the tail, folded up flat for the road; it slides out, its cross bar swings and carries two wheel frames."""
     d, z = g.fork
-    rest = 7.0                                                            # it lies flat under the tail when it is not used, a little raised
+    rest = 2.5                                                            # it lies flat under the tail when it is not used, a little raised
     now = rest * (1 - e.fork) - 4.0 * e.fork
     for s in (1, -1):
         b.sheet("FORK CARRIER", "works", hull([(d, z)], .085, [(d - .34, -.05), (d + .10, -.05)]), "side", *sorted((s * .110, s * .128)), .002)
@@ -336,6 +339,7 @@ def fork(b, v, g, e):
             b.lathe("FORK SWIVEL", "steel", [(0, -.10), (.062, -.10), (.062, .10), (0, .10)], (c, 0, z), "z", 20)
             with b.move("fork_bar", (c, 0, z), "z", 45.0, 0.0):
                 b.beam("FORK BAR", "works", (c, -.96, z), (c, .96, z), .11, .10, .010)
+                b.stripes("front", (-.42, .42), (z - .035, z + .035), c + .0555, step=.09, lean=1, out=1) if v.stripes == "yes" else None
                 for s in (1, -1):
                     y = s * .78
                     b.box("FRAME SLEEVE", "works", (c - .075, c + .075), (y - .10, y + .10), (z - .066, z + .066), .010)
@@ -347,8 +351,10 @@ def fork(b, v, g, e):
                         for q in (-.19, .19):
                             b.beam("WHEEL FRAME", "works", (c + .06, y + q, lo), (c + .65, y + q, lo), .05, .05, .008)
                     else:
-                        for q in (-.05, .05):                              # folded against the bar
-                            b.beam("WHEEL FRAME", "works", (c + .085 + abs(q) * .4, y - .24, z + q), (c + .085 + abs(q) * .4, y + .24, z + q), .05, .045, .008)
+                        for q, z1 in ((-.27, -.040), (.27, .040)):         # the L arms turned in against the bar, each on its pin
+                            b.beam("WHEEL FRAME", "works", (c + .100, y - .30, z + z1), (c + .100, y + .20, z + z1), .052, .045, .008)
+                            b.pipe("FRAME PIN", "steel", [(c + .100, y + q * .55, z - .085), (c + .100, y + q * .55, z + .085)], .015, 10)
+                        b.ratchet((c + .02, y - s * .20, z + .055), (0, 1.0, 0))
 
 
 def second_car(b, v, g, e):
@@ -413,19 +419,98 @@ def tools(b, k, d0, d1, z0, z1, y0, y1):
     for q, z in enumerate(zs):
         if q:
             b.box("SHELF", "galv", (d0, d1), (y0 + .02, y1 - .02), (z - .025, z - .005), 0)
-        n = max(2, int((d1 - d0) / .28))
-        for j in range(n):
-            d = d0 + (j + .5) * (d1 - d0) / n
-            c = (j + k + q) % 4
-            if c == 0:
-                b.box("BLOCK", "wood", (d - .10, d + .10), (y1 - .40, y1 - .08), (z, z + .18), .008)
-            elif c == 1:
-                b.lathe("CHAIN", "galv", [(.03, 0), (.10, .01), (.11, .06), (.07, .11), (.03, .08)], (d, y1 - .24, z), "z", 14)
-            elif c == 2:
-                b.box("TOOL CASE", "red_hose", (d - .11, d + .11), (y1 - .36, y1 - .08), (z, z + .16), .02)
-            else:
-                b.lathe("STRAP ROLL", "yellow_hose", [(0, 0), (.09, 0), (.09, .09), (0, .09)], (d, y1 - .22, z), "z", 14)
+        top = zs[q + 1] - .03 if q + 1 < len(zs) else z1 - .04
+        (_small if top - z < .55 else (_chains, _forks, _cones, _slings)[(k + q) % 4])(b, d0 + .06, d1 - .06, z, min(top, z + .82), (y0, y1) if abs(y1) > abs(y0) else (y1, y0))
     b.box("LOCKER LAMP", "white_lamp", (d0 + .05, d1 - .05), (y1 - .06, y1 - .04), (z1 - .03, z1 - .015), 0)
+
+
+def _row(d0, d1, gap):
+    n = max(1, int((d1 - d0) / gap))
+    return [d0 + (k + .5) * (d1 - d0) / n for k in range(n)]
+
+
+def _small(b, d0, d1, z, top, y):
+    """A low locker: wooden blocks, a chain in a heap, a case, a rolled strap."""
+    back, front = y
+    m = back + (front - back) * .55
+    for k, d in enumerate(_row(d0, d1, .30), int(z * 5)):
+        if k % 4 == 0:
+            b.box("BLOCK", "wood", (d - .10, d + .10), (m - .15, m + .15), (z, z + .16), .008)
+        elif k % 4 == 1:
+            b.lathe("CHAIN", "galv", [(.03, 0), (.10, .01), (.11, .06), (.07, .11), (.03, .08)], (d, m, z), "z", 14)
+        elif k % 4 == 2:
+            b.box("TOOL CASE", "red_hose", (d - .11, d + .11), (m - .14, m + .14), (z, z + .16), .02)
+        else:
+            b.lathe("STRAP ROLL", "yellow_hose", [(0, 0), (.09, 0), (.09, .09), (0, .09)], (d, m, z), "z", 14)
+
+
+def _chains(b, d0, d1, z, top, y):
+    """Lashing chains over hooks on the back wall, shackles in a tray below."""
+    back, front = y
+    s = 1 if front > back else -1
+    for d in _row(d0, d1, .46):
+        c = back + s * .10
+        b.pipe("TOOL HOOK", "steel", [(d, back + s * .01, top - .10), (d, c + s * .04, top - .10), (d, c + s * .06, top - .06)], .010, 7)
+        low = max(z + .16, top - .52)
+        P = [(d - .05, c, low + .08), (d - .045, c, top - .13), (d, c + s * .015, top - .085), (d + .045, c, top - .13), (d + .05, c, low + .02)]
+        if b.close and hasattr(b, "chain"):
+            b.chain(P, .019, "worn_steel", "LASHING CHAIN")
+        else:
+            b.pipe("LASHING CHAIN", "worn_steel", P, .016, 5)
+    b.box("SHACKLE TRAY", "galv", (d0, d1), tuple(sorted((back + s * .16, front - s * .10))), (z, z + .060), .004)
+    for k, d in enumerate(_row(d0 + .03, d1 - .03, .34)):
+        a = np.radians(np.linspace(-30, 210, 8))
+        m = (back + s * .16 + front - s * .10) / 2
+        b.pipe("TOOL SHACKLE", "galv" if k % 2 else "yellow_hose", [(d + .050 * math.cos(t), m + .055 * math.sin(t), z + .078) for t in a], .015, 5)
+        b.pipe("SHACKLE BOLT", "steel", [(d - .075, m - .035, z + .078), (d + .075, m - .035, z + .078)], .012, 7)
+
+
+def _forks(b, d0, d1, z, top, y):
+    """Axle forks of three sizes, each stuck on a pin; a snatch block at the end."""
+    back, front = y
+    m = back + (front - back) * .55
+    for k, d in enumerate(_row(d0, d1, .34)):
+        r = (.060, .080, .100)[k % 3]
+        b.pipe("FORK PEG", "steel", [(d, m, z), (d, m, z + .10)], .026, 10)
+        h = z + .10 + r
+        b.beam("SPARE FORK", "worn_steel", (d, m, z + .06), (d, m, h - r * .3), .070, .070, .008)
+        a = np.radians(np.linspace(200, 340, 6))
+        o = [(d + (r + .030) * math.cos(t), h + r + (r + .030) * math.sin(t)) for t in a] + [(d + r + .030, h + r + .09), (d + r, h + r + .09)]
+        o += [(d + r * math.cos(t), h + r + r * math.sin(t)) for t in a[::-1]] + [(d - r, h + r + .09), (d - r - .030, h + r + .09)]
+        b.sheet("SPARE FORK CUP", "worn_steel", o, "side", m - .035, m + .035, .003)
+
+
+def _cones(b, d0, d1, z, top, y):
+    """Cones in a stack, wooden blocks in another, a red case."""
+    back, front = y
+    m = (back + front) / 2
+    w = d1 - d0
+    b.cone(d0 + .20, m, z, n=2) if top - z > .80 else None
+    s = 1 if front > back else -1
+    for k in range(min(4, int((top - z) / .09))):
+        c = d0 + .44 + .20
+        if c + .20 < d1:
+            b.box("WOOD BLOCK", "wood", (c - .19 + .012 * (k % 2), c + .19 - .010 * (k % 3)), tuple(sorted((m - s * .18, m + s * .17))), (z + .085 * k, z + .085 * k + .080), .006)
+    if w > .95:
+        c = d1 - .14
+        b.box("TOOL CASE", "red_hose", (c - .13, c + .13), tuple(sorted((m - s * .20, m + s * .16))), (z, z + .30), .025)
+        b.pipe("CASE GRIP", "black", [(c - .05, m, z + .30), (c - .05, m, z + .335), (c + .05, m, z + .335), (c + .05, m, z + .30)], .008, 6)
+
+
+def _slings(b, d0, d1, z, top, y):
+    """Round slings hanging in loops, each load its own colour; a coil of rope and two fire extinguishers' worth of room below."""
+    back, front = y
+    s = 1 if front > back else -1
+    for k, d in enumerate(_row(d0, d1, .22)):
+        c = back + s * .09
+        b.pipe("TOOL HOOK", "steel", [(d, back + s * .01, top - .10), (d, c + s * .05, top - .10), (d, c + s * .07, top - .06)], .010, 7)
+        low = max(z + .20, top - .50 - .07 * (k % 2))
+        P = [(d, c, top - .078), (d + .040, c, top - .11), (d + .055, c, top - .19), (d + .060, c, low + .07), (d + .040, c, low + .018), (d, c, low), (d - .040, c, low + .018), (d - .060, c, low + .07), (d - .055, c, top - .19), (d - .040, c, top - .11), (d, c, top - .078)]
+        b.pipe("ROUND SLING", ("mark_green", "yellow_hose", "red_hose", "lens_amber")[k % 4], P, .021, 5)
+    for d in _row(d0, d1, .55):
+        m = front - s * .20
+        for q in range(2):
+            b.lathe("ROPE COIL", "galv", [(.115, 0), (.150, .012), (.150, .030), (.115, .040), (.090, .022)], (d, m, z + .034 * q), "z", 16)
 
 
 def floors(v):

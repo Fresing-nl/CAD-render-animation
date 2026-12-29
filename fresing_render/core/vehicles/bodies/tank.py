@@ -122,10 +122,11 @@ def make(kind):
         else:
             b.lathe("WATER PUMP", "castiron", [(0, -.18), (.13, -.18), (.16, -.12), (.16, .06), (.09, .10), (.09, .20), (0, .20)], (L - .27, .0, .34), "y", 20)
             b.pipe("WATER PIPE", "galv", [(c + .10, 0, z0 + .30), (L - .27, 0, z0 + .30), (L - .27, 0, .40)], .055, 12, bend=.10)
-            b.pipe("SPRAY BAR", "galv", [(L - .27, .15, .34), (L - .27, .60, .34), (L - .16, .80, -.16), (L - .16, 1.18, -.16)], .035, 10, both=True, bend=.12)
+            b.pipe("SPRAY PIPE", "galv", [(L - .27, .15, .34), (L - .10, .40, .34)], .035, 10, both=True)
+            b.pipe("SPRAY BAR", "galv", [(L - .10, .40, .34), (L - .10, .62, .34), (L - .10, .80, -.16), (L - .10, 1.18, -.16)], .035, 10, both=True, bend=.12)
             if b.near:
                 for y in np.linspace(.85, 1.15, 4):
-                    b.lathe("SPRAY NOZZLE", "steel", [(0, -.07), (.030, -.07), (.018, 0), (0, 0)], (L - .16, y, -.17), "z", 8, both=True)
+                    b.lathe("SPRAY NOZZLE", "steel", [(0, -.07), (.030, -.07), (.018, 0), (0, 0)], (L - .10, y, -.17), "z", 8, both=True)
                 b.panel(L - .16, .72, .72, "-x")
                 b.box("PANEL STAY", "chassis", (L - .28, L - .24), (.68, .76), (.10, .55), 0)
                 b.reel((L - .34, -.02, .98), .46, .20, .34, .030, .85, "galv", "red_hose", "y", thick=.010, node="hose_reel")

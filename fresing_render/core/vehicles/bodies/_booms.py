@@ -453,7 +453,7 @@ class Rig(Works):
         n0 = len(self.out)
         super().chequer(d, y, z, mat, pitch, both)
         for p in self.out[n0:]:
-            p.V[:, 2] = z + (p.V[:, 2] - z) * .45
+            p.V[:, 2] = z + .0004 + (p.V[:, 2] - z) * .45                         # a hair above the plate: their undersides in its plane come out black
             p.N = p.N * (.45, .45, 1)
             p.N = p.N / np.linalg.norm(p.N, axis=1, keepdims=True)
 

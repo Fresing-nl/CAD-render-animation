@@ -87,7 +87,7 @@ def deck(b, v, g):
     wall = .042
     b.sheet("DECK", "alu", [(0, -y), (L, -y), (L, y), (0, y)], "top", DECK - .006, DECK)
     k = y - (.48 if v.deck == "chests" else .03)
-    b.chequer((.04, L - .04), (-k, k), DECK, pitch=.070 + .008 * max(0, L - 5.2))
+    b.chequer((.04, L - .04), (-k, k), DECK, pitch=.070 + .008 * max(0, L - 5.2) + (.018 if v.deck == "chests" else 0))
     for s in (1, -1):                                                     # the edge: a folded rail with a lip, cut out where the legs come through
         cuts = [(0, g.legs[0] - .11), (g.legs[0] + .11, g.legs[1] - .11), (g.legs[1] + .11, L)]
         for a, c in cuts:
@@ -119,7 +119,7 @@ def sides(b, v, g):
                     b.box("SIDE LATCH", "galv", (d - .012, d + .012), tuple(sorted((s * (y + .004), s * (y + .024)))), (DECK + .30, DECK + .39), .004)
     elif v.deck == "chests":
         for s in (1, -1):
-            n = max(1, round((c - a) / 1.05))
+            n = max(1, round((c - a) / 1.45))
             b.box("TOOL CHEST TOP", "alu", (a - .01, c + .01), tuple(sorted((s * (y - .45), s * (y + .006)))), (DECK + .52, DECK + .54), .004)
             b.lockers("TOOL CHEST", "alu", a, c, DECK + .006, DECK + .52, y, .44, n=n, side=s, node=f"chest_{'l' if s > 0 else 'r'}", hinge="top")
     else:
@@ -171,6 +171,26 @@ def desk(b, v, g):
     b.strap([(.88, -1.02, DECK + .002), (.88, -1.012, DECK + .155), (.88, -.99, DECK + .163), (.88, -.49, DECK + .163), (.88, -.468, DECK + .155), (.88, -.46, DECK + .002)], .04)
 
 
+def hydraulics(b, v, g):
+    """On the deck before the turret: the oil tank with its filter and level glass, the valve block of the legs, the hoses to the turret under a cover."""
+    d0, d1 = 1.28, 1.74
+    b.box("OIL TANK", "second", (d0, d1), (-.44, .44), (DECK + .05, DECK + .60), .035, 3)
+    if not b.near:
+        return
+    for q in (-.36, .36):
+        b.beam("TANK FOOT", "chassis", (d0 + .03, q, DECK + .025), (d1 - .03, q, DECK + .025), .05, .05, .004)
+    b.lathe("OIL FILTER", "black", [(0, 0), (.075, 0), (.080, .01), (.080, .06), (.055, .08), (.055, .13), (0, .13)], (d0 + .16, .22, DECK + .595), "z", 20)
+    b.lathe("FILLER CAP", "steel", [(0, 0), (.040, 0), (.040, .03), (.030, .045), (0, .045)], (d0 + .30, -.24, DECK + .595), "z", 16)
+    b.box("LEVEL GLASS", "lens_glass", (d1 - .002, d1 + .010), (-.33, -.30), (DECK + .20, DECK + .46), .003)
+    b.stickers(d1 + .001, .10, DECK + .44, "x", -1, "pw")
+    b.box("VALVE BLOCK", "alu", (d1 + .05, d1 + .13), (-.22, .22), (DECK + .03, DECK + .20), .006)
+    for k in range(5) if b.close else ():
+        y = -.18 + .09 * k
+        b.box("COIL", "black", (d1 + .06, d1 + .12), (y - .025, y + .025), (DECK + .20, DECK + .28), .006)
+        b.hose([(d1 + .05, y, DECK + .12), (d1 + .02, y, DECK + .12), (d1 + .015, y * .9, DECK + .03), (d1 - .10, y * .9, DECK + .02)], .010)
+    b.bundle([(d1 + .12, 0, DECK + .10), (d1 + .22, 0, DECK + .06), (g.d - .60, 0, DECK + .025), (g.d - .48, 0, DECK + .025)], 6, .012, ties=2)
+
+
 # ------------------------------------------------------------------------------------------------ the turret and the boom
 def turret(b, v, g, e):
     d, (hd, hz) = g.d, g.pin
@@ -197,11 +217,12 @@ def turret(b, v, g, e):
         at = lambda x, z: (hd - (x * math.cos(t) - z * math.sin(t)), hz + x * math.sin(t) + z * math.cos(t))                 # noqa: E731
         x0 = 1.72
         q = at(x0, g.zc - .085 - hz)
-        f = (d - .34, z0 + .13)
+        f = (d - .43, z0 + .20)                                              # its foot stands free before the cupboards, between two ears
         big = .078 + .16 * (g.h1 - .40)
         n0 = [math.hypot(hd - (x0) - f[0], g.zc - .085 - f[1])][0]
         b.cylinder((f[0], 0, f[1]), (q[0], 0, q[1]), big, .62, stroke=n0, mat="second")
-        b.lugs("RAM LUG", "second", f, [(d - .43, z0 + .02), (d - .22, z0 + .02)], .085, 2.1 * big, .022)
+        b.lugs("RAM LUG", "second", f, [(d - .55, z0 + .0), (d - .24, z0 + .0)], .095, 2.1 * big, .028)
+        b.box("LUG PLATE", "second", (d - .56, d - .22), (-w, w), (z0 - .004, z0 + .024), .004)
         covers(b, v, g, z0, w)
         # hoses from the turret into the boom's tail
         a, c = at(-.02, g.zc + .10 - hz), at(.75, g.zc - .035 - hz)
@@ -224,14 +245,16 @@ def covers(b, v, g, z0, w):
     d = g.d
     y0, y1 = w + .090, w + .33
     for s in (1, -1):
-        o = rounded([(d - .36, z0 + .01), (d + .30, z0 + .01), (d + .40, z0 + .34), (d + .30, z0 + .60), (d - .02, z0 + .60), (d - .36, z0 + .36)], .045, 4 if b.close else 1)
+        o = rounded([(d - .20, z0 + .01), (d + .30, z0 + .01), (d + .40, z0 + .34), (d + .30, z0 + .60), (d + .06, z0 + .60), (d - .20, z0 + .36)], .045, 4 if b.close else 1)
         b.sheet("TURRET COVER", "second", o, "side", *sorted((s * y0, s * y1)), .022 if b.near else 0)
         if not b.near:
             continue
-        b.sheet("COVER DOOR", "second", rounded([(d - .29, z0 + .06), (d + .24, z0 + .06), (d + .31, z0 + .32), (d + .24, z0 + .53), (d + .0, z0 + .53), (d - .29, z0 + .33)], .03, 3), "side", *sorted((s * (y1 - .001), s * (y1 + .006))), .003)
+        b.sheet("COVER DOOR", "second", rounded([(d - .14, z0 + .06), (d + .24, z0 + .06), (d + .31, z0 + .32), (d + .24, z0 + .53), (d + .08, z0 + .53), (d - .14, z0 + .33)], .03, 3), "side", *sorted((s * (y1 - .001), s * (y1 + .006))), .003)
         for k in range(6) if b.close else ():
-            b.beam("LOUVRE", "black", (d - .20 + k * .004, s * (y1 + .008), z0 + .12 + k * .026), (d + .02 + k * .004, s * (y1 + .008), z0 + .12 + k * .026), .006, .012, 0)
+            b.beam("LOUVRE", "black", (d - .10 + k * .004, s * (y1 + .008), z0 + .12 + k * .026), (d + .08 + k * .004, s * (y1 + .008), z0 + .12 + k * .026), .006, .012, 0)
         b.box("DOOR LOCK", "black", (d + .20, d + .24), tuple(sorted((s * (y1 + .005), s * (y1 + .014)))), (z0 + .30, z0 + .36), .006)
+        b.stickers(d + .02, s * (y1 + .0065), z0 + .40, "y", s, "wb")
+        b.stickers(d - .02, s * (y1 + .0065), z0 + .085, "y", s, "p")
     if v.lights == "yes":
         b.work_lamp(d + .47, w + .22, z0 + .50, "turret_lamp", (1, 0, -.35), size=.09)
     b.push_buttons(d + .36, -(w + .21), z0 + .47, "-x", 2, 3, "yellow_hose", .034)
@@ -375,22 +398,31 @@ def basket(b, v, g, d):
         b.sheet("TOE BOARD", "alu", ring(.0, .08), "top", z, z + .15, 0, holes=[ring(.004, .078)] if b.near else ())
         posts = [(a + .022, s * (y - .10)) for s in (1, -1)] + [(c - .022, s * (y - .10)) for s in (1, -1)] + [(c - .022, .33), (c - .022, -.33), (a + .022, .25), (a + .022, -.25)] + [(d + D / 2, s * (y - .022)) for s in (1, -1)]
         for p in posts:
-            b.pipe("BASKET POST", "alu", [(*p, z - .01), (*p, z + H)], .016, 8)
+            b.pipe("BASKET POST", "alu", [(*p, z - .01), (*p, z + H)], .016, 8 if b.close else 4)
         if v.basket == "wide":                                             # the side parts, one in the other, slide out
             for s in (1, -1):
                 with b.move("basket_side." + ("L" if s > 0 else "R"), (0, 0, 0), "slide", (0, s * .75, 0), 1.0 if v.pose not in ("road", "legs") else 0.0):
                     k = .055
                     b.box("BASKET FLOOR", "alu", (a + k, c - k), tuple(sorted((s * (y - .80), s * (y + .012)))), (z + .004, z + .012), 0)
                     for zz, r in ((z + H - .05, .018), (z + .70, .013), (z + .38, .013)):
-                        b.pipe("BASKET RAIL", "alu", [(a + k, s * (y - .80), zz), (a + k, s * (y + .012), zz), (c - k, s * (y + .012), zz), (c - k, s * (y - .80), zz)], r, 8, bend=.07)
+                        b.pipe("BASKET RAIL", "alu", [(a + k, s * (y - .80), zz), (a + k, s * (y + .012), zz), (c - k, s * (y + .012), zz), (c - k, s * (y - .80), zz)], r, 8 if b.close else 5, bend=.07 if b.close else 0)
                     for q in ((a + k, y - .10), (c - k, y - .10), (d + D / 2, y + .012), (a + k, y - .72), (c - k, y - .72)):
-                        b.pipe("BASKET POST", "alu", [(q[0], s * q[1], z + .01), (q[0], s * q[1], z + H - .05)], .014, 8)
+                        b.pipe("BASKET POST", "alu", [(q[0], s * q[1], z + .01), (q[0], s * q[1], z + H - .05)], .014, 8 if b.close else 4)
                     b.box("TOE BOARD", "alu", (a + k, c - k), tuple(sorted((s * (y + .010), s * (y + .014)))), (z + .01, z + .15), 0)
     if v.stripes == "yes" and not tub:
         for s in (1, -1):
-            b.stripes("side", (a + .10, c - .10), (z + .02, z + .13), s * (y + .001 + (.016 if v.basket == "wide" else 0)), step=.10, lean=s, out=s)
-        b.stripes("front", (-y + .10, y - .10), (z + .02, z + .13), c + .001, step=.10, lean=1, out=1)
+            b.stripes("side", (a + .10, c - .10), (z + .02, z + .13), s * (y + .001 + (.016 if v.basket == "wide" else 0)), step=.10 if b.close else .25, lean=s, out=s)
+        b.stripes("front", (-y + .10, y - .10), (z + .02, z + .13), c + .001, step=.10 if b.close else .25, lean=1, out=1)
     # the gate, its latch and sign; corner buffers
+    if b.near and not tub:                                                # a swing gate in the back rail: a frame, its hinges, a sheet at its foot, a step under it
+        x = c + .004
+        b.pipe("BASKET GATE", "alu", [(x, -.29, z + .17), (x, -.29, z + H - .02), (x, .29, z + H - .02), (x, .29, z + .17), (x, -.29, z + .17)], .017, 9, bend=.05)
+        b.pipe("BASKET GATE", "alu", [(x, -.29, z + .60), (x, .29, z + .60)], .013, 8)
+        b.box("GATE SHEET", "alu", (x - .004, x + .003), (-.275, .275), (z + .185, z + .585), 0)
+        b.stickers(x + .003, -.17, z + .44, "x", -1, "wbpl")
+        for q in (z + .24, z + H - .12):
+            b.pipe("GATE HINGE", "galv", [(x + .006, .315, q - .045), (x + .006, .315, q + .045)], .014, 10)
+        b.box("BASKET STEP", "alu", (c, c + .11), (-.26, .26), (z - .075, z - .050), .004)
     if b.near:
         for s in (1, -1):
             b.box("GATE LATCH", "black", (c - .045, c + .006), (s * .30 - .03, s * .30 + .03), (z + .70, z + .78), .008) if not tub else None
@@ -421,12 +453,15 @@ def rest(b, v, g):
     d, w = .20, g.sizes[0][0]
     top = g.zc - .02
     for s in (1, -1):
-        b.beam("BOOM REST", "second", (d, s * .46, DECK), (d, s * (w / 2 + .04), top - .14), .09, .09, .010)
-        b.box("REST FOOT", "second", (d - .09, d + .09), (s * .46 - .09, s * .46 + .09), (DECK, DECK + .012), .003)
-        b.bolts([(d + a, s * .46 + c, DECK + .012) for a in (-.07, .07) for c in (-.07, .07)], "z", .010)
-    b.beam("BOOM REST", "second", (d + .75, 0, DECK), (d + .03, 0, top - .22), .05, .05, .006)
+        b.beam("BOOM REST", "second", (d, s * .46, DECK), (d, s * (w / 2 + .03), top - .14), .13, .13, .012)
+        b.box("REST FOOT", "second", (d - .13, d + .13), (s * .46 - .13, s * .46 + .13), (DECK, DECK + .018), .003)
+        b.bolts([(d + a, s * .46 + c, DECK + .018) for a in (-.10, .10) for c in (-.10, .10)], "z", .012)
+        for q in (-1, 1) if b.near else ():
+            b.sheet("REST GUSSET", "second", [(s * (.46 + q * .060), DECK + .018), (s * (.46 + q * .125), DECK + .018), (s * (.45 + q * .060), DECK + .16)], "front", d - .008, d + .008)
+    b.beam("BOOM REST", "second", (d + .75, 0, DECK), (d + .05, 0, top - .22), .08, .08, .008)
+    b.box("REST FOOT", "second", (d + .64, d + .86), (-.10, .10), (DECK, DECK + .016), .003)
     if b.near:
-        b.beam("BOOM REST", "second", (d, -.40, DECK + .50), (d, .40, DECK + .50), .07, .07, .006)
+        b.beam("BOOM REST", "second", (d, -.40, DECK + .50), (d, .40, DECK + .50), .09, .09, .008)
     k = w / 2
     b.sheet("REST CRADLE", "second", [(-k - .10, top - .20), (k + .10, top - .20), (k + .10, top + .12), (k + .075, top + .12), (k * .46 + .05, top - .02), (-k * .46 - .05, top - .02), (-k - .075, top + .12), (-k - .10, top + .12)], "front", d - .05, d + .05, .004)
     b.sheet("REST PAD", "rubber", [(-k * .46 - .05, top - .021), (k * .46 + .05, top - .021), (k * .46 + .03, top + .018), (-k * .46 - .03, top + .018)], "front", d - .06, d + .06, .004)
@@ -443,6 +478,7 @@ def make(v):
     leg_box(b, v, g)
     rest(b, v, g)
     desk(b, v, g)
+    hydraulics(b, v, g)
     turret(b, v, g, e)
     if v.lights == "yes":
         b.beacon(.10, -1.02, DECK, "body_beacon", both=False)
