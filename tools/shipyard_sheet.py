@@ -107,6 +107,75 @@ class Stage:
                 b.put(s, v)
             b.put(out.inputs[0], mx.outputs[0])
 
+    def field(self):
+        """Rough grass with worn gravel in it."""
+        m = self.bpy.data.materials.get("field")
+        if m:
+            return m
+        m = self.bpy.data.materials.new("field")
+        m.use_nodes = True
+        t = m.node_tree
+        p = next(n for n in t.nodes if n.bl_idname == "ShaderNodeBsdfPrincipled")
+        p.inputs["Roughness"].default_value, p.inputs["Specular IOR Level"].default_value = 1.0, .1
+        geo, last = t.nodes.new("ShaderNodeNewGeometry"), None
+        for scale, lo, hi, a, b in ((.018, .30, .70, (.085, .090, .040, 1), (.150, .135, .085, 1)), (.30, .30, .75, None, (.055, .070, .024, 1)), (6.0, .45, .75, None, (.20, .18, .135, 1))):
+            n, r, x = t.nodes.new("ShaderNodeTexNoise"), t.nodes.new("ShaderNodeMapRange"), t.nodes.new("ShaderNodeMix")
+            n.inputs["Scale"].default_value, n.inputs["Detail"].default_value, x.data_type = scale, 7, "RGBA"
+            r.inputs[1].default_value, r.inputs[2].default_value, r.inputs[4].default_value = lo, hi, 1.0 if a else .5
+            t.links.new(geo.outputs["Position"], n.inputs["Vector"])
+            t.links.new(n.outputs[0], r.inputs[0])
+            t.links.new(r.outputs[0], x.inputs[0])
+            if last:
+                t.links.new(last, x.inputs[6])
+            else:
+                x.inputs[6].default_value = a
+            x.inputs[7].default_value = b
+            last = x.outputs[2]
+        t.links.new(last, p.inputs["Base Color"])
+        return m
+
+    def land(self, yard, side):
+        """Asphalt and grass round the yard's own ground, up to the line of the quay; sheds far off."""
+        import numpy as np
+        from fresing_render.blender import shipyard as B
+        bpy = self.bpy
+        own = [ob for ob in yard.objects if ob.get(B.TAG) == "ground" and ob.type == "MESH"]
+        P = np.array([ob.matrix_world @ v.co for ob in own for v in ob.data.vertices if abs((ob.matrix_world @ v.co).z) < .03])
+        lo, hi = P.min(0), P.max(0)
+        far, line = 1600.0, {"x": 0, "y": 1}[side[0]]
+        way, at = side[1], side[2]                                                    # the land lies to + or - of this line
+        o = 1 - line
+        ends = (at, way * far)
+        strip = lambda a, c: tuple(sorted(((a, c))))                                   # noqa: E731
+        parts = [(strip(*ends), (-far, lo[o] - .001)), (strip(*ends), (hi[o] + .001, far)), (strip((hi if way > 0 else lo)[line], way * far), (lo[o], hi[o]))]
+        V, F, mat = [], [], []
+        def box(a, c, z0, z1, m):                                                     # noqa: E306
+            q = [None, None]
+            q[line], q[o] = a, c
+            n = len(V)
+            V.extend((x, y, z) for z in (z0, z1) for x, y in ((q[0][0], q[1][0]), (q[0][1], q[1][0]), (q[0][1], q[1][1]), (q[0][0], q[1][1])))
+            F.extend(tuple(n + i for i in f) for f in ((3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)))
+            mat.extend([m] * 6)
+        for a, c in parts:
+            box(a, c, -12, -.03, 0)
+        rng = np.random.default_rng(7)
+        size = float((hi - lo)[:2].max())
+        for i in range(16):                                                           # sheds, well away from the yard
+            u = -2.2 * size + i * size * .30 + rng.uniform(0, size * .1)
+            d = (hi if way > 0 else lo)[line] + way * (size * rng.uniform(.5, 1.3) + 30)
+            w, l_, h = rng.uniform(24, 50), rng.uniform(30, 80), rng.uniform(8, 19)
+            box(strip(d, d + way * w), (u, u + min(l_, size * .28)), -.03, h, 1 + i % 3)
+        me = bpy.data.meshes.new("land")
+        me.from_pydata(V, [], F)
+        me.materials.append(self.field())
+        for k in ("cladding", "precast", "primer"):
+            me.materials.append(B.material(k))
+        me.polygons.foreach_set("material_index", mat)
+        me.update()
+        ob = bpy.data.objects.new("land", me)
+        ob[B.WATER], ob[B.GROWN] = -1e4, -1e4
+        yard.col.objects.link(ob)
+
     def shoot(self, shot, file):
         from mathutils import Matrix, Vector
         import numpy as np
@@ -167,6 +236,8 @@ class Stage:
             floor = bpy.data.objects.new("floor", me)
             floor[B.WATER] = -1e4
             yard.col.objects.link(floor)
+        if shot["kind"] in LIST.LAND:                                                # the country behind the yard: the yard itself is only its own piece
+            self.land(yard, LIST.LAND[shot["kind"]])
         P = []
         skip = {yard.water, yard.basin}
         for ob in yard.objects:

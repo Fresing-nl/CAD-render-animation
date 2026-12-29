@@ -65,7 +65,7 @@ def receiver(b, boat, how, high, rails=()):
     if b.ground:
         S.quay_wall(b, 0, -B / 2 - 45, B / 2 + 45, wet, step=8, deep=deep + 3)
     b.grown[N] = wet + .1
-    return xm, sunk + free, dict(deck=(float(L), round(B, 1)), between=inner, pontoon=deep, carries=math.ceil(boat.weight * 1.08 / 100) * 100, sinks=round(sunk + free, 1), depth=round(deep + sunk + 1.5, 1))
+    return xm, sunk + free, dict(deck=(float(L), round(B, 1)), between=inner, pontoon=deep, own_weight=round(own, 0), carries=math.ceil(boat.weight * 1.08 / 100) * 100, sinks=round(sunk + free, 1), depth=round(deep + sunk + 1.5, 1))
 
 
 def _tower(l, w, h, long):

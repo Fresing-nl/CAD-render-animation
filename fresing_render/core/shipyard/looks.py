@@ -4,7 +4,7 @@ Everything below the water's height gets darker, and green a little above it, by
 ``pattern``: "" plain · "slabs" cast concrete with joints and stains · "planks" · "plates" welded plates with rust runs · "strands" a wire rope."""
 
 PLAIN = {
-    "concrete": ((.31, .295, .265), .88, 0, .7, "slabs"), "precast": ((.37, .355, .325), .85, 0, .8, ""), "asphalt": ((.050, .050, .052), .93, 0, .3, ""),
+    "concrete": ((.245, .232, .208), .88, 0, .7, "slabs"), "precast": ((.37, .355, .325), .85, 0, .8, ""), "asphalt": ((.050, .050, .052), .93, 0, .3, ""),
     "sand": ((.50, .40, .27), .97, 0, 0, "sand"), "sheet_pile": ((.13, .085, .06), .8, .2, 1.0, "plates"),
     "galvanised": ((.52, .54, .55), .46, .85, .25, ""), "alu": ((.63, .64, .65), .38, 1, .1, ""), "steel": ((.42, .42, .42), .30, 1, .3, ""),
     "rail_top": ((.60, .59, .57), .20, 1, .0, ""), "rail_steel": ((.17, .095, .06), .72, .4, .8, ""), "rust": ((.21, .085, .035), .85, .2, 1.0, "plates"),

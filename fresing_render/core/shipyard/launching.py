@@ -183,7 +183,7 @@ def ways_side(b, boat, s):
     F[2, 3] = .15
     at = np.array([-boat.mid, y0, zk - boat.bottom])
     n = max(4, round(K.length / (3.6 + 1.6 * k)) + 1)
-    X = C.spread(K.x0 + .8 - boat.mid, K.x1 - .8 - boat.mid, 1, n)[:n]
+    X = np.linspace(K.x0 + .8 - boat.mid, K.x1 - .8 - boat.mid, n)
     top = 1.2 + boat.wide * 1.0
     rise = (top - y0) * math.sin(math.radians(deg))
     if b.ground:
@@ -374,7 +374,7 @@ def loadout(b, boat, s):
         b.add(S.box("LINK BEAM", "red", (gap + 1.0, tw * .55, ht * .92), (-gap / 2, y, ht * .46), .02), node="ground")
     # shoes with a jack and timber under her
     n = max(3, round(K.length / (3.0 + 1.8 * k)) + 1)
-    xs_ = C.spread(A + 1.2, E - 1.2, 1, n)[:n]
+    xs_ = np.linspace(A + 1.2, E - 1.2, n)
     N, cnt = "skids", 0
     top = ht + hs
     shoe = b.piece("skid shoe", lambda: [S.rbox("SKID SHOE", "yellow", (1.7 + .5 * k, tw * .86, hs * .5), (0, 0, ht + .02 + hs * .25), .04, 2), S.disc("SHOE JACK", "chrome", (0, 0, ht + hs * .72), tw * .26, hs * .46, "z", 28), S.box("SHOE HEAD", "yellow", (1.1, tw * .8, .10), (0, 0, top - .05), .02),
@@ -435,7 +435,7 @@ def loadout(b, boat, s):
     b.rest = Rest(tuple(at), 0.0, N)
     b.grown[B] = wet + .1
     b.notes.append("Keep the barge's deck level with the quay while she crosses: water out of its tanks as her weight comes on.")
-    b.facts.update(barge=(Lb, Bb, round(deep, 1)), tracks=len(lines), shoes=cnt, load_each=round(boat.weight / max(1, cnt)), pull=round(boat.weight * .05 * 9.81), way=round(go, 1))
+    b.facts.update(own_weight=round(Lb * Bb * .30, 0), barge=(Lb, Bb, round(deep, 1)), tracks=len(lines), shoes=cnt, load_each=round(boat.weight / max(1, cnt)), pull=round(boat.weight * .05 * 9.81), way=round(go, 1))
 
 
 KINDS = (

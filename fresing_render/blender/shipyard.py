@@ -68,6 +68,10 @@ def material(key: str):
         x, y, _z = b.split(world)
         far = [b.m("ABSOLUTE", b.m("SUBTRACT", b.m("FRACT", b.m("DIVIDE", q, 6.0)), .5)) for q in (x, y)]
         joint = b.m("MULTIPLY", b.m("GREATER_THAN", b.m("MAXIMUM", *far), .4985), flat)
+        cell = b.new("ShaderNodeTexWhiteNoise", noise_dimensions="2D")                      # no two fields were cast on the same day
+        b.put(cell.inputs["Vector"], b.v("FLOOR", b.v("ADD", b.v("DIVIDE", world, (6.0, 6.0, 6.0)), (.5, .5, .5))))
+        c = _mix(b, b.m("MULTIPLY", cell.outputs["Value"], .38), c, (.13, .125, .115))
+        c = _mix(b, b.m("MULTIPLY", b.step(_noise(b, world, .035, 5.0, .6), .42, .62), .5), c, (.12, .113, .10))    # whole parts of the yard are dirtier
         c = _mix(b, b.m("MULTIPLY", b.step(_noise(b, world, .23, 6.0, .65), .42, .66), .5), c, (.20, .19, .175))
         c = _mix(b, b.m("MULTIPLY", b.step(_noise(b, world, 1.7, 6.0, .75), .56, .72), .35), c, (.11, .105, .10))
         c = _mix(b, b.m("MULTIPLY", b.step(_noise(b, world, .9, 7.0, .6), .60, .70), .45), c, (.52, .50, .46))      # worn pale where people drive

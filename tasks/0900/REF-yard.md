@@ -47,4 +47,16 @@ when sunk. The real one for 9,500 t is 159 x 30.6 x 12.8 m with 23.8 m inside: t
 | Skids | shoes of 60 – 800 t; one hull on 96 shoes, 8 tracks, 32 push-pull units, 8 m an hour | S (Mammoet) | 2 – 3 tracks; 0.003 m/s (11 m an hour) |
 | Strand jacks | for loads over 2,000 t | S | one jack a track, six strands drawn |
 
+## 4. Large yards (round 2)
+
+| What | Real numbers | How sure | In the app |
+| --- | --- | --- | --- |
+| Portal crane over a building dock | 2,000 t, 210 m between its rails (Brazil) · 1,650 t, 165 m, 142 m high (Korea) · 1,000 t, 120 m, 68 m under the beam (Rosyth) · 1,000 t, 148 m, 114 m high (Odense) · 800 t, 118 m (Monfalcone) | S (konecranes.com, wikipedia, nauticexpo) | 300 – 1,500 t from her weight, spanning the dock and a strip beside it |
+| Building dock | the largest 405 x 90 m | O (part 2) | to 360 m and 90,000 t without cargo |
+| Slipway across | slope 1:8 – 1:16 | S (UNIDO) | 1:12 to start |
+| Launch sideways with tipping ways | standing ways about a third of her width apart; usually to about 100 m | S | the last 40 % of her width, 6.5 m at most; they tip 24° (E) |
+| Transporters | a floating dock of 260 m, 18,000 t, on 380 axle lines onto a barge | S (khl.com) | to 24,000 t; about 34 t on an axle line |
+| Rail bogies | transfers to 6,000 t in one yard | S (Bardex) | to 35,000 t; bogies of 150 – 400 t (E) |
+| Dock or pontoon that sinks | – | E | carries her weight and 8 % more besides its own weight, 1.6 m of wall left over the water |
+
 **Not opened:** bh-usa.com answers no program (403), and nothing of cdn.shopify.com was opened: the small lifts' numbers stay from search results.

@@ -36,26 +36,37 @@ KINDS = (
     ("slipway", "Ship slipway", "Cradles on rails under her keel, hauled up by winches in their house.", "ship 60", {"cam": (140, 18)}, {"cradle": "float", "zoom": .98},
      {"box": ((-24, -7, -2), (2, 7, 3)), "cam": (125, 10), "on": False}, [(A, 1, -9, 0, 60)],
      [("berths", "Two side berths, one taken", {"berths": "2"}, {"cradle": 30}, None, {"berths": (0,), "cam": (140, 28)}), ("steep", "Steeper: 1 in 10", {"slope": 10}, {})]),
-    ("ship_lift", "Ship lift", "A platform between two rows of hoists. Up, she rolls ashore on her cradles.", "ship 60", {"cam": (140, 18)}, {"platform": "lo"},
+    ("ship_lift", "Ship lift", "A platform between two rows of hoists. Up, she rolls ashore on her cradles and aside to a berth.", "service", {"cam": (140, 18)}, {"platform": "lo"},
      {"box": ((-22, -15, -2), (-4, -4, 4)), "cam": (140, 16), "on": False}, [(A, 2, -12, 0, 60)],
-     [("ashore", "Rolled ashore", {}, {"cradle": "hi"})]),
-    ("floating_dock", "Floating dock", "Its tanks take in water and it sinks. She floats in, and the pumps lift both.", "ship 110", {"cam": (152, 18), "zoom": .92}, {"sink": "lo"},
-     {"box": ((-54, -15, -1), (-26, 15, 11)), "cam": (165, 17), "on": False}, [(A, -47, -7, 3, 60)],
+     [("field", "Four berths ashore, two taken: she rolls aside to hers", {"field": "4"}, {"cradle": "hi", "aside": 28}, None, {"berths": (0, 1), "cam": (150, 26), "zoom": .8, "aim": (30, 0, 0)}), ("ashore", "Rolled ashore", {}, {"cradle": "hi"})]),
+    ("floating_dock", "Floating dock", "Its tanks take in water and it sinks. She floats in, and the pumps lift both.", "roro", {"cam": (152, 18), "zoom": .92}, {"sink": "lo"},
+     {"box": ((-82, -18, -1), (-46, 18, 13)), "cam": (165, 17), "on": False}, [(A, -47, -7, 3, 60)],
      [("both", "A crane on each wall", {"crane": "both"}, {}), ("nocrane", "No crane, a smaller ship", {"crane": "none"}, {}, "ship 60")]),
-    ("dry_dock", "Dry dock", "She floats in, the gate shuts, and the water is pumped out.", "ship 110", {"cam": (152, 24), "box": ((-72, -17, -9), (62, 17, 4))}, {"water": "hi", "gate": "mid"},
-     {"box": ((-70, -15, -9), (-40, 15, 0)), "cam": (32, 24), "on": False}, [(A, -52, -17.5, 1, 60)],
+    ("dry_dock", "Dry dock", "She floats in, the gate shuts, and the water is pumped out.", "bulker", {"cam": (152, 24), "box": ((-135, -26, -9), (118, 26, 18))}, {"water": "hi", "gate": "mid"},
+     {"box": ((-122, -22, -8), (-72, 22, 2)), "cam": (32, 22), "on": False}, [(A, -52, -17.5, 1, 60)],
      [("flap", "The gate hinged at its foot, half open", {"gate": "flap"}, {"water": "hi", "gate": .16}, "ship 60", {"on": False, "box": ((-48, -12, -5), (-22, 12, 3)), "cam": (150, 24)}), ("leaves", "A gate of two leaves, straight walls, one crane; half full", {"gate": "leaves", "walls": "plain", "crane": "one"}, {"water": -5.5}, "ship 60", {"on": False, "box": ((-46, -12, -7), (30, 12, 2)), "cam": (150, 28)})]),
-    ("ways_end", "Launching ways, lengthwise", "She slides stern first down two greased ways. Heaps of chain slow her down.", "ship 60", {"cam": (140, 13)}, {"launch": "float", "zoom": .98},
-     {"box": ((-26, -8, -2), (0, 8, 6)), "cam": (50, 7)}, [(A, -4, -13, 0, 60)], [("blocks", "With the building blocks between the ways", {"blocks": "on"}, {}, None, {"on": False, "box": ((-50, -9, -2), (0, 9, 3))})]),
-    ("ways_side", "Launching ways, sideways", "She slides over the quay's edge on many short ways and drops in.", "ship 60", {"cam": (-140, 13)}, {"launch": "far"},
-     {"box": ((-20, -18, 0), (20, 1, 5)), "cam": (-120, 10), "on": False}, [(A, 24, -3, 0, 60)], [("mid", "On her way", {}, {"launch": 13})]),
+    ("ways_end", "Launching ways, lengthwise", "She slides stern first down two greased ways. Heaps of chain slow her down.", "bulker", {"cam": (140, 13)}, {"launch": "float", "zoom": .98},
+     {"box": ((-34, -14, -2), (4, 14, 9)), "cam": (40, 6)}, [(A, -4, -13, 0, 60)], [("poppet", "Under her stem: the steel cradle on its rocker", {}, {}, None, {"cam": (62, 5), "box": ((-34, -12, 0), (-14, 12, 8))}), ("small", "A ship of 60 m", {}, {}, "ship 60"), ("blocks", "With the building blocks between the ways", {"blocks": "on"}, {}, None, {"on": False, "box": ((-50, -9, -2), (0, 9, 3))})]),
+    ("ways_side", "Launching ways, sideways", "She slides over the quay's edge on many short ways and drops in. The last metres of the ways tip over with her.", "inland", {"cam": (-140, 13)}, {"launch": "far"},
+     {"box": ((-20, -18, 0), (20, 1, 5)), "cam": (-120, 10), "on": False}, [], [("mid", "The ways tip and she drops", {}, {"launch": 16.5}), ("tip", "The same, close by", {}, {"launch": 16.5}, None, {"cam": (-135, 11), "on": False, "box": ((-12, -10, -3), (12, 5, 3))}), ("service", "A service ship of 85 m", {}, {}, "service")]),
     ("airbags", "Airbags on a beach", "Rubber bags roll under her flat bottom. A winch lets her go.", "ship 60", {"cam": (140, 10)}, {"launch": "float", "zoom": .98},
      {"box": ((-24, -9, -2), (-4, 9, 3)), "cam": (60, 8)}, [(A, -10, -13, 0, 60)], [("big", "Bigger bags: 1.8 m", {"bag": "1.8"}, {})]),
-    ("loadout", "Skids onto a barge", "Over steel tracks from the quay onto a barge. It sinks later, or sails with her.", "ship 60", {"cam": (140, 15)}, {"skid": "hi"},
+    ("loadout", "Skids onto a barge", "Over steel tracks from the quay onto a barge. It sinks later, or sails with her.", "service", {"cam": (140, 15)}, {"skid": "hi"},
      {"box": ((4, -5, 0), (20, 5, 4)), "cam": (150, 9)}, [(A, 3, -8, 0, 60)], [("push", "Push units on the tracks, half way", {"pull": "skids"}, {"skid": 34})]),
+    ("building_dock", "Building dock with a portal crane", "She is built on the floor from big pieces. Then the dock fills, the gate opens and she floats out.", "container", {"cam": (152, 20), "zoom": .82}, {"water": "hi", "gate": 1.0},
+     {"box": ((-152, -8, -10), (-142, 4, -4)), "cam": (171, 3)}, [], [("over", "The crane from ahead", {}, {}, None, {"cam": (20, 9), "box": ((40, -60, -8), (190, 60, 70))}), ("tanker", "A tanker of 183 m", {}, {}, "tanker")]),
+    ("side_slip", "Slipway across", "Many cradles side by side, each on its own two rails, each with its own rope. Up on the level she moves on.", "cargo", {"cam": (-140, 18)}, {"cradle": "float"},
+     {"box": ((-24, -10, -1), (6, 8, 5)), "cam": (-128, 12)}, [], [("empty", "The cradles and their winches", {}, {}, None, {"on": False, "box": ((-30, -8, 0), (30, 36, 6)), "cam": (-60, 20)})]),
+    ("spmt", "On transporters onto a floating dock", "Transporters drive her out of the hall onto a dock that then sinks under her.", "tanker", {"cam": (148, 18), "zoom": .62, "aim": (60, 0, 0)}, {"drive": "hi", "back": "hi", "pontoon": "float"},
+     {"box": ((28, -20, 0), (42, -6, 5)), "cam": (118, 6)}, [], [("half", "Half way over the quay", {}, {"drive": .55}), ("on", "On the dock, the transporters gone", {}, {"drive": "hi", "back": "hi"})]),
+    ("rail_bogies", "On rail bogies with jacks", "Low bogies lift her off her blocks and roll her onto the dock over four or more rails.", "carcarrier", {"cam": (148, 18), "zoom": .62, "aim": (60, 0, 0)}, {"drive": "hi", "back": "hi", "pontoon": "float"},
+     {"box": ((28, -22, 0), (42, -8, 5)), "cam": (118, 6)}, [], [("half", "Half way over the quay", {}, {"drive": .55}), ("small", "A coaster of 90 m", {}, {}, "cargo")]),
 )
-SIZES = (("slipway", "ctv_long_foredeck", "24.6 m, 90 t"), ("slipway", "ship 60", "60 m, 1,900 t"), ("slipway", "ship 110", "110 m, 8,800 t"),
-         ("ship_lift", "ctv_long_foredeck", "24.6 m, 90 t"), ("ship_lift", "ship 60", "60 m, 1,900 t"), ("ship_lift", "ship 110", "110 m, 8,800 t"))
+# which side of which line the land goes on, beyond the yard's own ground
+LAND = {**dict.fromkeys(("boat_forklift", "slipway", "ship_lift", "ways_end", "airbags", "loadout", "spmt", "rail_bogies"), ("x", 1, .3)), "yard_crane": ("y", -1, -3.0), "floating_dock": ("y", -1, -24.0),
+        "ways_side": ("y", -1, -.3), "side_slip": ("y", 1, .5), "dry_dock": ("x", 1, -129.0), "building_dock": ("x", 1, -180.0)}
+SIZES = (("slipway", "ctv_long_foredeck", "24.6 m, 90 t"), ("slipway", "ship 60", "60 m, 1,900 t"), ("slipway", "cargo", "90 m, 1,600 t"),
+         ("ship_lift", "ctv_long_foredeck", "24.6 m, 90 t"), ("ship_lift", "ship 60", "60 m, 1,900 t"), ("ship_lift", "bulker", "229 m, 16,700 t"))
 
 
 def shots():
@@ -63,10 +74,13 @@ def shots():
 
     def s(kind, name, boat, base, **k):
         d = {"kind": kind, "name": name, "boat": boat, **base, **k}
+        if "aim" in base and ("box" in d or "box" in k):
+            d["aim"] = (0, 0, 0)
         c = d.pop("cam")
         d["cam"] = (*c, d.pop("zoom", 1.0))
         out.append(d)
-    for kind, _t, _l, boat, base, wet, close, people, more in KINDS:
+    for kind, _t, _l, boat, base, wet, close, _people, more in KINDS:                    # the yards bring their own people now
+        people = []
         s(kind, kind + "_1", boat, base, people=people)
         s(kind, kind + "_2_empty", boat, base, on=False, people=people)
         if wet:
@@ -79,7 +93,7 @@ def shots():
             i, _w, choice, pose, who, extra = (*o, *({}, None, {})[len(o) - 3:])
             s(kind, f"{kind}_o_{i}", who or boat, {**base, **extra}, pose=pose, **{"with": choice})
     for i, (kind, boat, _w) in enumerate(SIZES):
-        s(kind, f"size_{kind}_{i % 3 + 1}", boat, {"cam": (140, 18)}, people=[(A, 1, -12 if i % 3 == 1 else -7 if not i % 3 else -17, 0, 60)])
+        s(kind, f"size_{kind}_{i % 3 + 1}", boat, {"cam": (140, 18)})
     return out
 
 
@@ -94,7 +108,38 @@ SAY = {
     "floating_dock": "{size[0]:g} x {size[1]:g} x {size[2]:g} m, {inside:g} m between the walls, lifts {lifts:,.0f} t, {keel_blocks} keel blocks.",
     "dry_dock": "Floor {floor[0]:g} x {floor[1]:g} m, {keel_blocks} keel blocks and {bilge_blocks} beside them, {water:,.0f} m³ to pump out.",
     "ways_end": "Slope {slope}, two ways of {way[0]:g} m, {chains} heaps of chain.", "ways_side": "Slope {slope}, {ways} ways.",
-    "airbags": "Slope {slope}, {bags} bags of {bag[0]:g} m, each carries about {load_each} t.", "loadout": "Barge {barge[0]:g} x {barge[1]:g} m, {tracks} tracks, {shoes} shoes."}
+    "airbags": "Slope {slope}, {bags} bags of {bag[0]:g} m, each carries about {load_each} t.", "building_dock": "Floor {floor[0]:g} x {floor[1]:g} m, {keel_blocks} keel blocks. The crane: {portal:,} t, {span:.0f} m between its legs, {under_girder:.0f} m under its beam.",
+    "side_slip": "Slope {slope}, {cradles} cradles on {rails} rails, {winches} winches, she rolls {travel:.0f} m.",
+    "spmt": "{transporters} rows of transporters with {lines} axle lines, {load_a_line:g} t on each; the dock {deck[0]:g} x {deck[1]:g} m.",
+    "rail_bogies": "{bogies} bogies of {bogie:g} t on {rails} rails, {load_each:.0f} t on each; the dock {deck[0]:g} x {deck[1]:g} m.",
+    "loadout": "Barge {barge[0]:g} x {barge[1]:g} m, {tracks} tracks, {shoes} shoes."}
+
+
+PARTS = (
+    ("Small boats", 1, 8, (
+        ("Meant to reach", "The eight ways a marina or a jetty takes a small boat out of the water, right when you stand 2 to 10 m away."),
+        ("Reached", "All eight have their small parts now, and people at work. The floating lift is bigger: before, its tanks were too small for the boat it promised to carry."),
+        ("Not part of it", "The lift on wheels with slings (0889e) and boat trailers (0884h). For four of the eight I found no good photo to hold them beside."),
+        ("Next", "After your OK: into the app with buttons (0900b)."))),
+    ("Slipways, docks and launching", 9, 16, (
+        ("Meant to reach", "Real yards for ships, with your point: more detail, and larger ships."),
+        ("Reached", "All eight have details and people. Lengthwise launching now takes 229 m, sideways launching has ways that tip over with her, and the ship lift has berths ashore."),
+        ("Not part of it", "No splash and no wave when she drops in: the launch itself is worked out in 0900b."),
+        ("Next", "After your OK: into the app with buttons (0900b)."))),
+    ("New: large ships", 17, 20, (
+        ("Meant to reach", "The ways yards use today for ships of 100 to 350 m."),
+        ("Reached", "Four new ones: a building dock with a portal crane, a slipway across, transporters onto a floating dock, and rail bogies with jacks. They are shown with ships of 90 to 330 m."),
+        ("Not part of it", "Ships that sink themselves to take a load (0890f). The sizes of the bogies are my estimate."),
+        ("Next", "After your OK: into the app with buttons (0900b)."))))
+WHOLE = (
+    ("Meant to reach", "Everything that takes a boat or a ship out of the water or launches her, for any hull from 5 to 350 m, good enough to look at close by."),
+    ("Reached", "20 of 20 kinds, each with a boat on it, empty, afloat, close by and in grey."),
+    ("Not part of it", "Buttons in the app and the launch as a film (0900b). The land round the yards is only there for these pictures."),
+    ("Next", "Your OK, then the full test and the merge, then 0900b."))
+NEW = ("Your points of 29 December", (
+    ("More details", "Done on all sixteen: rails with clips and joints, winches with brake and gearbox, blocks of oak and concrete, ladders, lamps, hoses, cables, signs, figures, rust, weed, and people at work."),
+    ("More large ship slipways and launching", "Done: four new kinds, and three of the old ones made longer and larger."),
+    ("Also mended", "On long ships the ways for a sideways launch stood bunched at one end. The floating lift carries what it says.")))
 
 
 def page(width, facts):
@@ -119,11 +164,14 @@ def page(width, facts):
         if kind in ("slipway", "ship_lift"):
             rows = "".join(img(f"size_{kind}_{i % 3 + 1}", f"{title}, {w}", f"{w}. {said(f'size_{kind}_{i % 3 + 1}', kind).split(': ', 1)[1]}") for i, (k, _b2, w) in enumerate(SIZES) if k == kind)
             each[-1] = each[-1].replace('<input type="text"', f"<h2>Three sizes of ship</h2><div class=\"six\">{rows}</div><input type=\"text\"", 1)
+    lines = lambda q: "".join(f"<li><b>{e(a)}:</b> {e(b)}</li>" for a, b in q)                       # noqa: E731
+    parts = "".join(f'<h2 class="part">{e(name)}</h2><ul>{lines(what)}</ul>' + "".join(each[a - 1:z]) for name, a, z, what in PARTS)
     title = "Boat lifts, slipways, docks and launching"
     script = V.SCRIPT.replace("__TASK__", json.dumps("0900a")).replace("' pick: '", "' good: '").replace("Copy my picks", "Copy my answer")
-    return (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>{e(title)}</title><meta name="claude:search" content="Pictures of 16 kinds of boat lifts, slipways, docks and ways to launch a ship, each with a boat, empty, in the water and in grey. Tick what is good, write what should change and copy the answer."><meta name="viewport" content="width=device-width,initial-scale=1"><style>{V.STYLE}:root[data-theme=light]{{color-scheme:light}}:root[data-theme=dark]{{color-scheme:dark}}</style></head>'
-            f'<body><header class="band top"><div class="in"><h1>{e(title)}</h1><p>16 ways to take a boat or ship out of the water, or to launch her. The app works out each one from her hull and weight. '
-            "The person is 1.75 m tall. Tick what is good, write what should change, then press Copy my answer and paste the line in the chat. Click a picture to see it large.</p></div></header>"
-            f'<section class="band"><div class="in"><h2>All 16</h2><div class="all">{"".join(all_)}</div></div></section><main class="band"><div class="in">{"".join(each)}</div></main>'
+    return (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>{e(title)}</title><meta name="claude:search" content="Pictures of 20 kinds of boat lifts, slipways, docks and ways to launch a ship, each with a boat, empty, in the water and in grey. Tick what is good, write what should change and copy the answer."><meta name="viewport" content="width=device-width,initial-scale=1"><style>{V.STYLE}:root[data-theme=light]{{color-scheme:light}}:root[data-theme=dark]{{color-scheme:dark}}</style></head>'
+            f'<body><header class="band top"><div class="in"><h1>{e(title)}</h1><p>20 ways to take a boat or ship out of the water, or to launch her. The app works out each one from her hull and weight. '
+            "The people are 1.75 m tall. Tick what is good, write what should change, then press Copy my answer and paste the line in the chat. Click a picture to see it large.</p></div></header>"
+            f'<section class="band"><div class="in"><ul>{lines(WHOLE)}</ul><h2>New since the last time</h2><p>{e(NEW[0])}:</p><ul>{lines(NEW[1])}</ul></div></section>'
+            f'<section class="band"><div class="in"><h2>All 20</h2><div class="all">{"".join(all_)}</div></div></section><main class="band"><div class="in">{parts}</div></main>'
             '<div id="bar"><div class="in"><div id="out" role="status"></div><input id="note" type="text" placeholder="Is something missing? (optional)" aria-label="Is something missing">'
             f'<button id="copy" type="button">Copy my answer</button></div></div><script>{script}</script></body></html>\n')

@@ -30,13 +30,17 @@ Two kinds of exceptions, both lie along x: the jetty kinds and the yard crane ha
 | `stands` | keel blocks, stands with pads, a cradle; bilge blocks under a ship | – | `sides high` |
 | `boat_ramp` | concrete slope, cradle, winch | `cradle` | `run` (rails / tyres) `slope` (°) |
 | `slipway` | cradles on rails, winch house, side berths | `cradle` | `slope` (1 in …) `berths load` |
-| `ship_lift` | platform between two rows of hoists, rails ashore | `platform cradle` | `pairs` |
+| `ship_lift` | platform between two rows of hoists, rails ashore | `platform cradle` (`aside`) | `pairs field` (berths ashore: 0 / 2 / 4) |
 | `floating_dock` | floor, side walls, pumps, cranes | `sink`, `crane`, `crane top`, `crane hook` (`crane 2 …`) | `crane` |
 | `dry_dock` | basin, gate, blocks, cranes, pump house | `gate water`, `crane …` | `gate` (floating / flap / leaves) `walls crane` |
-| `ways_end` | greased ways lengthwise, chains that slow her | `launch` | `slope blocks` |
-| `ways_side` | greased ways sideways | `launch` | `slope` |
+| `ways_end` | greased ways lengthwise, chains that slow her | `launch` | `slope poppet blocks` |
+| `ways_side` | greased ways sideways, the last metres tip | `launch` | `slope ways` (tilting / fixed) |
 | `airbags` | rubber bags on a beach, holding winch | `launch` | `slope` (°) `bag` |
 | `loadout` | skid tracks over the quay onto a barge | `barge skid` | `pull` (strands / skids) |
+| `building_dock` | the dry dock under a portal crane with two trolleys, pieces of ship beside it | `gate water`, `portal crane …` | as `dry_dock`, and its own |
+| `side_slip` | many cradles side by side, a slope and a level, winches | `cradle` | `slope rails` |
+| `spmt` | transporters from a hall onto a pontoon or a floating dock | `drive back pontoon` | `onto hall` |
+| `rail_bogies` | bogies with jacks on rails, the same way | `drive back pontoon` | `onto hall` |
 
 All take `quay` (ground above the water; None = worked out) and `ground` (`on` / `off`). `speed` of a control = metres (degrees, 1) a second as real ones go.
 
@@ -48,6 +52,8 @@ All take `quay` (ground above the water; None = worked out) and `ground` (`on` /
 - `rest.on` = the node she stands on. `boat_at` is a picture's rule (she comes level as the water takes her), **no launching calculation**: 0900b does the running, tipping, wave.
 - `level(values)` = the water round her: the sea's, in the dry dock the number `water`; `inside` = the nodes that stand in the dock's own water. `sea` = outline of the water and what it leaves out.
 - `grown` {node: height}: up to where weed grows. `berths` = 4 x 4 for other boats (rack, side berths). `facts` = what was worked out (hoists, blocks, pressure, water depth); `notes` = sentences for the user.
+- `people` [(pose, 4 x 4, node, outfit, look)] and `rides` (vehicles of `core/vehicles` by their choices): the scene's `Yard` makes them, "light" has none.
+- What floats carries what `facts` says besides its own weight (`own_weight`) at the height it is shown (0976/i; a test measures the tanks as drawn).
 - **What holds her** is in `carry.py`: `keel_blocks bilge_blocks stands bunks slings cradle_posts pad_post` take a boat, her place and a floor height – 0889e's slings and 0890f's blocks can use them on
   a `kit.Bench`. `under.Boat`: `.keel` (one, two of a catamaran, a yacht's fin), `.flat(x)`, `.pad(x, side)`, `.girth(x, top)`, `.low(x, y)`.
 

@@ -8,7 +8,7 @@ import pytest
 from fresing_render.core import shipyard as Y
 from fresing_render.core.shipyard import samples, spec
 
-IDS = "pile_lift floating_lift post_lift davits yard_crane boat_forklift stands boat_ramp slipway ship_lift floating_dock dry_dock ways_end ways_side airbags loadout".split()
+IDS = "pile_lift floating_lift post_lift davits yard_crane boat_forklift stands boat_ramp slipway ship_lift floating_dock dry_dock ways_end ways_side airbags loadout building_dock side_slip spmt rail_bogies".split()
 
 
 def box(x0, x1, y0, y1, z0, z1):
@@ -36,7 +36,7 @@ def every(boats):
     return [(k, n) for k in Y.kinds() for n, b in boats.items() if not Y.why_not(k.id, b)]
 
 
-def test_all_sixteen_kinds_are_found_and_each_has_a_boat(boats):
+def test_all_twenty_kinds_are_found_and_each_has_a_boat(boats):
     assert {k.id for k in Y.kinds()} == set(IDS)
     assert {k.id for k, _n in every(boats)} == set(IDS)
     for n, b in boats.items():
@@ -50,12 +50,12 @@ def test_dry_at_rest_afloat_at_one_end_and_not_too_heavy(boats, kind):
             continue
         m = Y.make(kind, boat)
         M, floats = m.boat_at()
-        assert not floats and m.triangles() <= 80000, (kind, n, m.triangles())
+        assert not floats and m.triangles() <= (110000 if "dock" in kind else 80000), (kind, n, m.triangles())
         assert m.triangles() > Y.make(kind, boat, "light").triangles()
         # at rest she is clear of the water, but for a stern over the end of a slope
         if kind not in ("ways_end", "airbags"):
             low = (boat.V @ M[:3, :3].T + M[:3, 3])[:, 2].min()
-            assert low > m.water - .05 or kind == "dry_dock", (kind, n, low, m.water)
+            assert low > m.water - .05 or kind in ("dry_dock", "building_dock"), (kind, n, low, m.water)
         v = m.afloat()
         assert bool(v) == (kind not in ("stands", "loadout")), (kind, n)
         if v:
@@ -157,3 +157,55 @@ def test_every_material_and_the_scene(boats):
     y.remove()
     assert len(bpy.data.objects) == before
     assert isinstance(m, spec.Model)
+
+
+def test_what_floats_carries_what_it_promises(boats):
+    """0976/i: the tanks as they are drawn, as deep as they lie at rest, hold up her weight and their own – in sea water, with nothing to spare counted."""
+    seen = set()
+    for n, boat in {**boats, "0976/i": Y.Boat.numbers(7, 2.3, .4, 1.7)}.items():
+        for kind, name in (("floating_lift", "AIR TANK"), ("floating_dock", "PONTOON"), ("spmt", "PONTOON"), ("rail_bogies", "PONTOON"), ("loadout", "BARGE")):
+            if Y.why_not(kind, boat):
+                continue
+            m = Y.make(kind, boat)
+            up = 0.0
+            for i, P in m.pieces.items():
+                for p in P:
+                    if p.name == name:
+                        lo, hi = p.V.min(0), p.V.max(0)
+                        up += (hi[0] - lo[0]) * (hi[1] - lo[1]) * max(0.0, min(hi[2], m.water) - lo[2]) * 1.025
+            f = m.facts
+            load = f.get("capacity") or f.get("lifts") or f.get("carries") or boat.weight
+            assert up >= load + f["own_weight"], (kind, n, round(up, 1), load, f["own_weight"])
+            assert load >= boat.weight, (kind, n)
+            seen.add(kind)
+    assert len(seen) == 5
+
+
+def test_supports_stand_along_the_whole_ship(boats):
+    """The ways of a launch sideways and a barge's shoes stood bunched at one end of a long ship."""
+    b = Y.Boat.numbers(110, 11.4, 3.2, 3600)
+    for kind, name in (("ways_side", "GROUND WAY"), ("loadout", "SKID SHOE"), ("side_slip", "CRADLE")):
+        m = Y.make(kind, b)
+        x = [M[0, 3] + p.V[:, 0].mean() for i, node, M in m.places for p in m.pieces[i] if name in p.name]
+        assert max(x) - min(x) > .6 * b.length, (kind, min(x), max(x))
+
+
+def test_people_work_there_and_stand_on_something(boats):
+    for k in Y.kinds():
+        b = next(b for n, b in boats.items() if not Y.why_not(k.id, b))
+        assert Y.make(k.id, b).people, k.id
+        assert not Y.make(k.id, b, "light").people, k.id
+
+
+def test_large_ships(boats):
+    """A hull of 330 m and one of 230 m, without cargo: what is made for them takes them and moves them."""
+    big, long_ = Y.Boat.numbers(330, 48, 6.2, 58000), Y.Boat.numbers(230, 32, 3.0, 16700)
+    assert not Y.why_not("building_dock", big) and not Y.why_not("ways_end", big) and not Y.why_not("dry_dock", big)
+    assert "30,000 t" in Y.why_not("ship_lift", big)
+    for kind in ("ways_end", "ship_lift", "rail_bogies", "spmt"):
+        m = Y.make(kind, long_)
+        assert m.afloat(), kind
+    m = Y.make("ways_side", Y.Boat.numbers(110, 11.4, 1.2, 1200))
+    assert any(q.node == "tilting ways" for q in m.motions)
+    assert not any(q.node == "tilting ways" for q in Y.make("ways_side", Y.Boat.numbers(110, 11.4, 1.2, 1200), ways="fixed").motions)
+    assert Y.make("ship_lift", long_, field="4").controls["aside"].hi > 32
