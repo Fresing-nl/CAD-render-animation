@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from ..paint import Ready
 from ..truck_frame import Body, Field, Option
 from ._special import SUB, bar
-from ._vessel import Vessel, out_of, section, top_at, two_coloured, wide_at, zones
+from ._vessel import out_of, section, top_at, two_coloured, wide_at, within, zones
 from ._works import Part, facing, math, np, rect, turn
 
 R, LOW, STEEP = 1.10, .52, math.tan(math.radians(50))                              # the tube, its belly over the frame, how fast a cone widens
@@ -196,8 +196,9 @@ def way_up(b, v, g):
             b.pipe("LADDER GRIP", "alu", [(d, q, g.walk - .03), (d, q, g.walk + .12), (d - .55, q, g.walk + .12), (d - .55, q, top_at(g.o, abs(q)) - .02)], .015, 8, bend=.10)
 
 
-def make(v):
-    b, g = Vessel(v), shape(v)
+@within
+def make(b, v):
+    g = shape(v)
     b.keep = ("SILO RING", "SILO CONE", "SADDLE", "LID", "LID NECK", "HAND RAIL", "RAIL POST", "APRON", "TIP RAM", "LADDER", "PRODUCT PIPE", "AIR PIPE", "SUCTION HOSE", "HOSE TRAY") if b.near else ()
     skin = "alu" if v.finish == "bright" else "body"
     b.subframe(.05, g.L - .12)
@@ -269,7 +270,7 @@ def cubes(v):
 
 def high(v):
     g = shape(v)
-    return max(g.walk + .10, g.z1 + .17)
+    return max(g.walk + .165, g.z1 + .17)
 
 
 def letters(v):

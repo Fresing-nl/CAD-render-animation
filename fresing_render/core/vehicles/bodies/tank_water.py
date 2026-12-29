@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from ..paint import Ready
 from ..truck_frame import Body, Field, Option
 from ._special import REAR, SUB, bar
-from ._vessel import Vessel, area, out_of, section, top_at, two_coloured, wide_at, zones
+from ._vessel import area, out_of, section, top_at, two_coloured, wide_at, within, zones
 from ._works import math, np, rect
 
 SIZES = {"round": (1.96, 1.92, 2.0), "oval": (2.44, 1.55, 2.45)}
@@ -167,8 +167,9 @@ def platform(b, v, g):
     b.cone(d1 - .24, .98, z, .70, 2)
 
 
-def make(v):
-    b, g = Vessel(v), shape(v)
+@within
+def make(b, v):
+    g = shape(v)
     b.keep = ("TANK HOOP", "SADDLE", "LID", "LID NECK", "SUCTION HOSE", "HOSE TRAY", "PUMP", "GUN BARREL", "GUN PIPE", "GUN NOZZLE", "HAND RAIL", "RAIL POST", "GRATING EDGE", "FAN PLATE") if b.near else ()
     b.subframe(.05, g.c)
     vessel(b, v, g)

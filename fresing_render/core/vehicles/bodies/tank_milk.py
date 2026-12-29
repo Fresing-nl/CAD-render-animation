@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from ..paint import Ready
 from ..truck_frame import Body, Field, Option
 from ._special import REAR, SUB
-from ._vessel import Vessel, area, section, top_at, wide_at, zones
+from ._vessel import area, section, top_at, wide_at, within, zones
 from ._works import math, np, rect, rounded, turn
 
 SIZES = {"oval": (2.46, 1.72, 2.7), "round": (2.02, 1.98, 2.0)}
@@ -242,8 +242,9 @@ def inside(b, v, g, d1, yc, y1, z0, z1):
         b.lathe("SAMPLE BOTTLE", "plate_white" if i % 2 else "mark_blue", [(0, .09), (.014, .088), (.014, .07), (.019, .06), (.019, 0), (0, 0)], (d1 - .096, q - w * .24 + i * w * .16, z0 + .10), "z", 8)
 
 
-def make(v):
-    b, g = Vessel(v), shape(v)
+@within
+def make(b, v):
+    g = shape(v)
     b.keep = ("LOCKER DOOR", "LOCKER ROOF", "LOCKER END", "SADDLE", "LID", "LID NECK", "HAND RAIL", "RAIL POST", "COILED HOSE", "TANK STRIP") if b.near else ()
     b.subframe(.05, g.c + .05, mat="galv")
     vessel(b, v, g)

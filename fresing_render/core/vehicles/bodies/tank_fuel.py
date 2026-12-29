@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from ..paint import Ready
 from ..truck_frame import Body, Field, Option
 from ._special import REAR, SUB
-from ._vessel import Vessel, area, out_of, section, top_at, two_coloured, wide_at, zones
+from ._vessel import area, out_of, section, top_at, two_coloured, wide_at, within, zones
 from ._works import math, np, rect, rounded
 
 SIZES = {"flat": ("case", 2.50, 1.46, 2.0), "oval": ("oval", 2.46, 1.66, 2.35)}
@@ -312,8 +312,9 @@ def rear_end(b, v, g):
         b.box("PIPE STAY", "chassis", (L - .15, L - .11), (-.44, -.40), (zb, .36), 0)
 
 
-def make(v):
-    b, g = Vessel(v), shape(v)
+@within
+def make(b, v):
+    g = shape(v)
     b.keep = ("PAN WALL", "PAN END", "APRON", "SADDLE", "FILL LID", "LID NECK", "HAND RAIL", "RAIL POST", "DANGER PLATE", "DANGER NUMBER") if b.near else ()
     b.subframe(.05, g.c + .05 if g.rear else g.L - .15)
     vessel(b, v, g)

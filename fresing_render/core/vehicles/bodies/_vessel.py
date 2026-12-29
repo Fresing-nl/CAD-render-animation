@@ -7,6 +7,7 @@ along its foot, hatches, pumps, meters, couplings, danger plates with their numb
 from __future__ import annotations
 
 import contextlib
+import re
 from functools import lru_cache
 
 import manifold3d as m3
@@ -120,9 +121,53 @@ def _figures(text):
 GOODS = {"diesel": ("30", "1202"), "petrol": ("33", "1203"), "propane": ("23", "1965"), "nitrogen": ("22", "1977")}
 
 
+def within(draw):
+    """A body's ``make`` that keeps to its triangles: ``draw(b, v)`` fills a ``Vessel``; one that comes out too heavy close by is drawn again with coarser rounds."""
+    def make(v):
+        for fine in (1.0, .80, .64, .50):
+            b = Vessel(v)
+            b.fine = fine
+            m = draw(b, v)
+            if not b.close or sum(len(p.T) for p in m.parts) <= MOST:
+                break
+        return m
+    return make
+
+
+MOST = 79500                                                                         # triangles close by
+
+
 class Vessel(Works):
+    fine = 1.0                                                                       # how many corners its rounds have
+
+    def done(self, zone=0):
+        """As in ``Works``; what is still too heavy from further off loses kinds of pieces, those that show least for their triangles first."""
+        thing = self.v._module.role == "thing"
+        most = ({"near": 1180, "light": 148} if thing else {"near": 8950, "light": 885}).get(self.v.level, 0)
+        m = Shop.done(self, zone) if thing else super().done(zone)
+        n = sum(len(p.T) for p in m.parts)
+        if most and n > most:
+            kinds = {}
+            for p in m.parts:
+                if not p.lamp and p.name not in ("SIDE MARKER", "END MARKER"):
+                    kinds.setdefault(re.sub(" (WEB|INSIDE|EDGE|STRIPE)$", "", p.name), []).append(p)
+            worth = {k: max(float(np.prod(np.sort(np.ptp(p.V, axis=0))[1:])) for p in ps) * len(ps) / sum(len(p.T) for p in ps) for k, ps in kinds.items()}
+            gone = set()
+            for k in sorted(worth, key=worth.get):
+                if n <= most:
+                    break
+                n -= sum(len(p.T) for p in kinds[k])
+                gone |= {id(p) for p in kinds[k]}
+            m.parts[:] = [p for p in m.parts if id(p) not in gone]
+        return m
+
+    def lathe(self, name, mat, prof, at, axis="x", n=24, both=False, angle=35):
+        super().lathe(name, mat, prof, at, axis, max(4, round(n * self.fine)) if self.close else n, both, angle)
+
     def pipe(self, name, mat, pts, r, n=10, both=False, bend=0.0, **kw):
         """As in ``Works``; ``r`` may be one radius for every point (a nozzle)."""
+        if self.close and self.fine < 1:
+            n = max(0, round((n + 6) * self.fine) - 6)
         if isinstance(r, (tuple, list)):
             Shop.pipe(self, name, mat, pts, np.array(r), n, both, 0.0, **kw)
         else:
@@ -214,9 +259,11 @@ class Vessel(Works):
 
     def ring(self, name, mat, d, o, high=.010, wide=.05, node="body", part=None):
         """A bead or a flat band round a tank; ``part`` = (from, to) heights only, on both sides."""
+        if not self.near:
+            return
         P, N = np.column_stack([np.full(len(o), -d), o]), np.column_stack([np.zeros(len(o)), out_of(o)])
         w = wide / 2
-        sec = [(-.003, -w), (high, -w * .3), (high, w * .3), (-.003, w)] if high < .006 else [(-.004, -w), (high, -w), (high, w), (-.004, w)]
+        sec = [(-.003, -w), (high, -w * .3), (high, w * .3), (-.003, w)] if high < .006 else [(-.004, -w), (high, 0), (-.004, w)] if not self.close else [(-.004, -w), (high, -w), (high, w), (-.004, w)]
         if part is None:
             self.add(bar(name, mat, P, sec, N, closed=True, angle=30, node=node))
             return
@@ -327,9 +374,9 @@ class Vessel(Works):
             self.box("GANGWAY", mat, d, (y[0] + k * step + .004, y[0] + (k + 1) * step - .004), (z - .004, z), 0)
         if self.close:                                                                    # rows of round holes with a raised rim
             V, T = [], []
-            for a in np.arange(d[0] + .06, d[1] - .04, .075):
+            for a in np.arange(d[0] + .06, d[1] - .04, .105 / self.fine):
                 for k in range(n):
-                    c, i = y[0] + (k + .5) * step + (.012 if round(a / .075) % 2 else -.012), len(V)
+                    c, i = y[0] + (k + .5) * step + (.012 if round(a / .105 * self.fine) % 2 else -.012), len(V)
                     ring = [(math.cos(t), math.sin(t)) for t in 2 * math.pi * np.arange(6) / 6]
                     V += [(-(a + .020 * u), c + .020 * s, z + .0004) for u, s in ring] + [(-(a + .012 * u), c + .012 * s, z + .005) for u, s in ring]
                     T += [f for q in range(6) for r in [(q + 1) % 6] for f in ((i + q, i + q + 6, i + r + 6), (i + q, i + r + 6, i + r))]
@@ -391,6 +438,13 @@ class Vessel(Works):
                 zz = z1 if hinge == "top" else z0
                 self.pipe("HATCH HINGE", "steel", [(t - .04, y + out, zz), (t + .04, y + out, zz)], .007, 6)
 
+    def leaf(self, name, mat, d0, d1, z0, z1, y, thick=.022, handle="low", rim=.035, r=.018):
+        """A locker's door as a flat panel with its edges turned in and one paddle lock."""
+        self.sheet(name, mat, rounded(rect(d0, z0, d1, z1, 0), r, 3 if self.close else 1), "side", y - thick, y, .003)
+        if handle:
+            d, z = ((d0 + d1) / 2, z0 + .055) if handle == "low" else (d1 - .075, (z0 + z1) / 2)
+            self.latch(d, y, z)
+
     def latch(self, d, y, z):
         """A flush paddle lock in its black bowl, on a face looking to +y."""
         if not self.near:
@@ -427,11 +481,11 @@ class Vessel(Works):
     def hose_length(self, d0, d1, y, z, r):
         """A loose suction hose with a wire spiral in it: ribs near by; an aluminium coupling at each end."""
         if self.close:
-            n, prof = int((d1 - d0) / .045), []
+            n, prof = int((d1 - d0) / .065 * self.fine), []
             for k in range(n):
                 x = d0 + (k + .5) * (d1 - d0) / n
-                prof += [(r - .006, -(x - .018)), (r - .002, -x)]
-            self.lathe("SUCTION HOSE", "rubber", [(0, -d0), *prof, (0, -d1)], (0, y, z), "x", 5, angle=60)
+                prof += [(r - .006, -(x - .028)), (r - .002, -x)]
+            self.lathe("SUCTION HOSE", "rubber", [(0, -d0), *prof, (0, -d1)], (0, y, z), "x", 4, angle=60)
         else:
             self.pipe("SUCTION HOSE", "rubber", [(d0, y, z), (d1, y, z)], r - .003, 9)
         for d, s in ((d0, 1), (d1, -1)) if self.near else ():
@@ -461,6 +515,82 @@ class Vessel(Works):
             if self.near and (up or self.close):
                 u = (q - p) / np.linalg.norm(q - p)
                 self.pipe("RAM RING", "steel", [e - u * .035, e], w * 1.10, 18)
+
+    def ribbed(self, name, pts, r, mat="rubber", pitch=.042, n=10, node=None):
+        """A thick suction hose through points: near by its spiral shows as ribs; from 5 m it is smooth."""
+        P = np.array([(-d, y, z) for d, y, z in pts], float)
+        if len(P) > 2:
+            Q = np.vstack([2 * P[0] - P[1], P, 2 * P[-1] - P[-2]])
+            t = np.linspace(0, 1, 13)[:-1, None]
+            P = np.vstack([*[.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - e) * t ** 2 + (3 * b - a - 3 * c + e) * t ** 3) for a, b, c, e in zip(Q, Q[1:], Q[2:], Q[3:])], P[-1:]])
+        s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
+        m = max(2, round(s[-1] / pitch * self.fine)) * 2 if self.close else max(2, round(s[-1] / (.14 if self.near else .45)))
+        t = np.linspace(0, s[-1], m + 1)
+        P = np.column_stack([np.interp(t, s, P[:, k]) for k in range(3)])
+        w = np.where(np.arange(m + 1) % 2, r, r * .925) if self.close else np.full(m + 1, r * .97)
+        p = tube_(name, mat, P, w, n if self.close else 8 if self.near else 4)
+        self.add(p if node is None else replace(p, node=node))
+
+    def frame_loop(self, name, mat, o, face, w0, w1, wide):
+        """A plate's outline ``o`` (four corners or more, convex) as a frame: its edge ``wide``, open inside."""
+        o = np.array(o, float)
+        c = o.mean(0)
+        k = 1 - wide / np.abs(o - c).min(1)[:, None].clip(wide * 1.01)
+        self.sheet(name, mat, o, face, w0, w1, holes=[c + (o - c) * k])
+
+    # ------------------------------------------------------------------ brushes
+    def tufts(self, name, mat, foot, tip, r=.006, spread=1.8):
+        """Bundles of wire or plastic: from every point of ``foot`` to the same one of ``tip`` (n, 3; places as everywhere)."""
+        A, B = np.asarray(foot, float) * [-1, 1, 1], np.asarray(tip, float) * [-1, 1, 1]
+        u = B - A
+        u /= np.linalg.norm(u, axis=1)[:, None]
+        e = np.cross(u, np.where(np.abs(u[:, 2:]) < .8, [[0, 0, 1.0]], [[1.0, 0, 0]]))
+        e /= np.linalg.norm(e, axis=1)[:, None]
+        w = np.cross(u, e)
+        k = 3
+        a = 2 * np.pi * np.arange(k) / k
+        o = np.cos(a)[None, :, None] * e[:, None] + np.sin(a)[None, :, None] * w[:, None]
+        V = np.concatenate([A[:, None] + o * r, B[:, None] + o * r * spread], 1).reshape(-1, 3)
+        N = np.concatenate([o, o], 1).reshape(-1, 3)
+        F = np.array([f for i in range(k) for j in [(i + 1) % k] for f in ((i, j, j + k), (i, j + k, i + k))] + [(k, k + 1, k + 2)])
+        T = (F[None] + 2 * k * np.arange(len(A))[:, None, None]).reshape(-1, 3)
+        self.add(Part(name, mat, V, T, N))
+
+    def disc_brush(self, at, r0=.20, r1=.36, high=.20, mat="steel", rows=3, node=None):
+        """A channel brush on its plate: rings of wire that flare out like a skirt."""
+        d, y, z = at
+        if not self.near:
+            self.lathe("BRUSH WIRE", mat, [(0, 0), (r1, 0), (r0, high), (0, high)], at, "z", 12)
+            return
+        F, P = [], []
+        rng = np.random.default_rng(3)
+        for q in range(rows if self.close else 1):
+            n = round((62 if self.close else 20) * (1 - .12 * q))
+            t = 2 * np.pi * (np.arange(n) + .5 * (q % 2)) / n
+            a, e = r0 - .035 * q, r1 - .055 * q + rng.normal(0, .008, n)
+            F.append(np.column_stack([d + a * np.cos(t), y + a * np.sin(t), np.full(n, z + high)]))
+            P.append(np.column_stack([d + e * np.cos(t + .06), y + e * np.sin(t + .06), z + np.abs(rng.normal(0, .006, n))]))
+        self.tufts("BRUSH WIRE", mat, np.concatenate(F), np.concatenate(P), .007 if self.close else .014, 1.9)
+
+    def roll_brush(self, p, q, r=.20, core=.09, mats=("dark", "mark_blue"), turns=5):
+        """A roller brush from p to q: its core, tufts in spirals."""
+        p, q = np.asarray(p, float), np.asarray(q, float)
+        self.pipe("ROLL BRUSH", mats[0], [p, q], core if self.near else r, 14)
+        if not self.near:
+            return
+        L = float(np.linalg.norm(q - p))
+        u = (q - p) / L
+        e = np.cross(u, [0, 0, 1.0])
+        e /= np.linalg.norm(e)
+        w = np.cross(u, e)
+        n, k = (26, 18) if self.close else (8, 9)
+        n = max(4, round(n * L))
+        for c, mat in enumerate(mats):
+            i, j = np.meshgrid(np.arange(n), np.arange(c, k, len(mats)), indexing="ij")
+            t = (2 * np.pi * (j / k + i / n * turns / k)).ravel()
+            o = np.cos(t)[:, None] * e + np.sin(t)[:, None] * w
+            b = p + u * (L * (i.ravel() + .5) / n)[:, None]
+            self.tufts("ROLL BRISTLES", mat, b + o * core * .9, b + o * r, .012 if self.close else .022, 1.7)
 
     # ------------------------------------------------------------------ couplings, pumps, instruments: each drawn along +x and laid along ``look`` ((x, y, z), x forward)
     def camlock(self, at, look=(0, 1, 0), r=.045, cap="alu", mat="alu", lever=True):

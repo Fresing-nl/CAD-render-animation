@@ -44,9 +44,9 @@ def spec(text):
             level = x
         elif k in ("paint", "cabpaint", "as"):
             continue
-        elif k in ("cab", "axles", "height", "design", "permit", "crane", "front", "guards", "hubs", "rim", "tyre", "twins"):
+        elif k in ("cab", "axles", "height", "design", "permit", "crane", "guards", "hubs", "rim", "tyre", "twins"):
             truck[k] = x
-        elif k in ("left", "right", "rear"):                               # a thing in its state: rear=crash_cushion:down
+        elif k in ("left", "right", "rear", "front"):                               # a thing in its state: rear=crash_cushion:down
             truck[k] = [[q.split(":")[0], {f"{THING.get(q.split(':')[0], 'pose')}": q.split(":")[1]}] if ":" in q else q for q in x.split(",")]
         else:
             own["body_" + k] = float(x) if re.fullmatch(r"-?[\d.]+", x) else x
