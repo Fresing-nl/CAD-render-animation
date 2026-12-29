@@ -202,14 +202,14 @@ All three kinds are done; none is left for another session.
 
 **Frame** (`SHIP-API.md`): `sunk`, `limits`, `keeps`, `heads`, `near`, `ways`, `hangs_by`; a crane's rest must stand on deck; a load may lie between booms at rest. `core/vessel_kinds.py`: beam up to 120 m, draught up to 40 m.
 
-**Triangles** (Close-up / Normal, limits 400,000 / 80,000): @TRI@. The largest crane vessel, 225 m: 398,299 / 79,513.
+**Triangles** (Close-up / Normal, limits 400,000 / 80,000): crane vessel 201.6 m 378,647 / 75,496, drilling platform 112 m 315,948 / 69,311, living quarters 106 m 293,386 / 59,213. The largest crane vessel, 225 m: 398,147 / 79,497.
 
 **Open**
 - Some ladders of the great crane cut through their platforms; no rail for a few metres beside its foot; no safety cages on high ladders; the bridge looks dark by day.
 - Sentences: "there is no free place for it" also where the reason is that the house went.
 - No button in the app yet (0890f, g).
 
-**Tested** on the 4-core web machine: all `tests/test_ship_*.py`, `tests/test_vessel_kinds.py`; new: `tests/test_ship_platforms.py` (46 tests), platforms added to `tests/test_ship_cranes.py`. @TESTS@
+**Tested** on the 4-core web machine: all `tests/test_ship_*.py`, `tests/test_vessel_kinds.py`; new: `tests/test_ship_platforms.py` (46 tests), platforms added to `tests/test_ship_cranes.py`. On the code with `main` 0.2.708 merged in: platforms 46 passed; frame, ship note, bus note and notes 112 passed. Cranes, ropes, heavy ships, carrier, scene and vessel kinds passed (285) before the last trims and the merge; the full run repeats them.
 **Runs:** @RUNS@
 **Subagents:** the checker, once. **Opus · High** was right: a new hull, a great crane, a drill floor.
 
