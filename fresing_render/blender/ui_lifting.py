@@ -685,6 +685,8 @@ def _draw_hang(layout, context, scene, ld):
         row.label(text=word)
         if ld.rig_state == "HUNG":
             row.operator("fresing.lifting_leg_go", text="", icon="VIEWZOOM").leg = lg.get("sling", lg["name"])
+    if ld.rig_state == "HUNG":                     # task 0852m
+        col.operator("fresing.lifting_level", icon="MOD_OFFSET")
     for p in r["problems"]:
         wrap(layout, context, p, icon="ERROR", alert=True)
     if r.get("off_level"):                         # task 0656a: allowed, said with the length that would level it
@@ -835,20 +837,31 @@ class FRESING_PT_lifting_path(_Panel, bpy.types.Panel):
             missing(layout, context, "No crane yet: place one under Equipment.")
             return
         ld = lifting.active_load(scene)
-        steps(layout, context, ["Pick: the load where it hangs now (Rigging > Hang on the hook)",
-                                "Set-down point: click where the load goes – the app proposes the steps (hoist "
-                                "clear, slew, luff / telescope, travel, lower) as an animation you can change in 6 "
-                                "Animation; or use one of your own animations",
+        steps(layout, context, ["Pick: the load where it hangs now (Rigging > Hang on the hook). The film starts with it "
+                                "on the ground, its slings slack",
+                                "Set-down point: click where the load goes – the app proposes the steps (take the load, "
+                                "hoist clear, slew, luff / telescope, travel, lower, set down) as an animation you can "
+                                "change in 6 Animation; or use one of your own animations",
                                 "Check along the path: every check at the keys and between them, each with its worst "
                                 "moment; Go there shows it"],
               key="fr_how_lifting_path", used=bool(L.path_anim))
         gap(layout)
         if ld is not None:
             hung = ld.rig_state == "HUNG" and ld.hung_on == c.name
-            layout.label(text=f"Pick: {ld.name} – " + ("on the hook" if hung else "not hung: the hook alone"),
-                         icon="PACKAGE")
+            from . import lifting_level as LV
+            row = layout.row(align=True)
+            tilt = LV.tilt_of(ld)
+            row.label(text=f"Pick: {ld.name} – " + ((f"hangs {ut.deg(tilt, 1)} off level" if tilt > LV.SAID else "on the hook")
+                                                     if hung else "not hung: the hook alone"), icon="PACKAGE")
+            layout.operator("fresing.lifting_level", icon="MOD_OFFSET").where = "path"
         col = split_props(layout)
         UF.prop(col, L, "path_clearance", text="Hoist clear")
+        from . import lifting_film as LF
+        col.prop(scene.fresing, "lift_film_s", text="Film length")
+        words, short = LF.state(scene)
+        row = col.row()
+        row.alert = short
+        row.label(text=words, icon="ERROR" if short else "BLANK1")
         big(layout, "fresing.lifting_set_down_point", "Set-down point…", icon="TRIA_DOWN_BAR")
         row = layout.row(align=True)
         row.operator("fresing.lifting_path_propose", text="Propose again", icon="FILE_REFRESH")

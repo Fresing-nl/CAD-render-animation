@@ -601,8 +601,10 @@ def csv_tables(text: str, mass_unit: str = "t") -> tuple[list, list]:
 # ---------------------------------------------------------------------------------------------------------------------
 # the lift's way: out, over, down
 
-def propose(rig: FrameRig, values: dict, target, clearance_mm: float = 2000.0, speeds: dict | None = None):
-    """The steps from the hook where it is to ``target`` for a frame: up clear, tilt, down (``lifting_path.Proposal``).
+def propose(rig: FrameRig, values: dict, target, clearance_mm: float = 2000.0, speeds: dict | None = None,
+            least_mm: float | None = None):
+    """The steps from the hook where it is to ``target`` for a frame: up clear, tilt, down (``lifting_path.Proposal``;
+    ``least_mm`` as there).
     ``speeds`` as in ``lifting_path.propose``; the winch's own, when known, holds for the rope it pays out while tilting."""
     from . import lifting_path as P
     cur = {k: float(v) for k, v in values.items()}
@@ -635,6 +637,8 @@ def propose(rig: FrameRig, values: dict, target, clearance_mm: float = 2000.0, s
     a0, a1 = cur.get(tilt, 0.0), end.values[tilt]
     if abs(a1 - a0) > 0.05:
         z = max(float(rig.hook(cur) @ up), float(T @ up)) + max(clearance_mm, 0.0)
+        if least_mm is not None:
+            z = max(z, float(least_mm))
         ks = [a0 + (a1 - a0) * k / P.SUB for k in range(P.SUB + 1)]
         # as high as the rope lets it on the whole way
         def room(v):

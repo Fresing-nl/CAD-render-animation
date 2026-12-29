@@ -45,7 +45,8 @@ PIN = "assets_pin.json"                       # next to Install.bat (a copy of i
 UPDATE_DIR = "fresing_assets_update"          # in Blender's config folder: the downloaded zip (never fresing_update/)
 NEW = ap.FOLDER + ".new"                      # a checked newer pack, put in place at the next start
 OLD = ap.FOLDER + ".old"                      # the pack before the swap, deleted once the new one is in place
-PART = ap.FOLDER + ".part"                    # unpacking (a folder that is never used as a pack)
+PART = ap.FOLDER + ".part"                    # unpacking, + "-<process>" (a folder that is never used as a pack)
+COPYING = ".fresing-part"                     # ending of an own file while it is copied (then renamed)
 READY = "fresing_ready.json"                  # written into NEW once every file is checked: {"version", "sha256"}
 OWN_DIR = "Own files from Fresing Assets"     # Documents\Fresing Render\<this>: own files the uninstaller keeps
 VERSION_RE = re.compile(r"^\d+\.\d+\.\d+$")
@@ -64,6 +65,8 @@ TEXT_NOT_INSTALLED = "This copy of Fresing Render was not installed with Install
 TEXT_ENV = "The Fresing assets pack is set by FRESING_ASSETS (tests, developers): nothing is offered"
 TEXT_STAGED = "Fresing assets {version} is ready: it is put in place when you start Fresing Render again"
 TEXT_SWAPPED = "Fresing assets {version} is in place (it was downloaded last time)"
+TEXT_DAMAGED = ("The downloaded Fresing assets {version} cannot be used ({why}) and was removed: nothing else changed. "
+                "Download it again")
 
 
 def _v(text) -> tuple:
@@ -233,10 +236,24 @@ def _safe_names(zf: zipfile.ZipFile) -> list:
 def _rmtree(path: str) -> bool:
     if not os.path.lexists(path):
         return True
+    if _is_link(path) and not os.path.islink(path):          # a junction (Windows): the junction, not what it leads to
+        try:
+            os.rmdir(path)
+        except OSError:
+            pass
+        return not os.path.lexists(path)
+    if not os.path.isdir(path) or os.path.islink(path):
+        try:
+            if not os.path.islink(path):
+                os.chmod(path, stat.S_IRWXU)
+            os.remove(path)
+        except OSError:
+            pass
+        return not os.path.lexists(path)
 
     def again(func, p, _exc):            # a read-only file (Windows): make it writable, try once more
         try:
-            os.chmod(p, stat.S_IWRITE)
+            os.chmod(p, stat.S_IRWXU)
             func(p)
         except OSError:
             pass
@@ -251,9 +268,20 @@ def stage(zip_path: str, install_dir: str, want: dict, app_version: str, progres
     """Unpack the downloaded zip into ``<install_dir>/Fresing Assets.new`` and check it: the zip's size and sha256 are
     those of the listing ``want``, its pack.json reads as a usable pack of ``want["version"]`` for this app, every file
     it lists is there with its size and sha256 (``assets_pack.verify``). Returns the folder; raises StageError with a
-    plain reason (nothing is left behind then). ``progress(done, total)`` while checking."""
+    plain reason (nothing is left behind then). ``progress(done, total)`` while checking; ``should_stop()`` is asked all
+    the way to the end. Two Fresing Render that load the same pack each unpack into a folder of their own; the second
+    finds the pack ready."""
     import hashlib
-    part, new = os.path.join(install_dir, PART), os.path.join(install_dir, NEW)
+    part, new = os.path.join(install_dir, f"{PART}-{os.getpid()}"), os.path.join(install_dir, NEW)
+
+    def go_on():
+        if should_stop and should_stop():
+            raise StageError("stopped")
+
+    def checking(done, total):
+        go_on()
+        if progress is not None:
+            progress(done, total)
     try:
         size = os.path.getsize(zip_path)
     except OSError as e:
@@ -263,6 +291,7 @@ def stage(zip_path: str, install_dir: str, want: dict, app_version: str, progres
     h = hashlib.sha256()
     with open(zip_path, "rb") as f:
         for chunk in iter(lambda: f.read(1 << 20), b""):
+            go_on()
             h.update(chunk)
     if h.hexdigest() != want["sha256"]:
         raise StageError("the download is damaged (its checksum does not match)")
@@ -273,8 +302,7 @@ def stage(zip_path: str, install_dir: str, want: dict, app_version: str, progres
             with zipfile.ZipFile(zip_path) as zf:
                 members = _safe_names(zf)
                 for info, rel, is_dir in members:
-                    if should_stop and should_stop():
-                        raise StageError("stopped")
+                    go_on()
                     dest = os.path.join(part, *rel.split("/"))
                     if is_dir:
                         os.makedirs(dest, exist_ok=True)
@@ -289,16 +317,24 @@ def stage(zip_path: str, install_dir: str, want: dict, app_version: str, progres
             raise StageError(f"the download holds no usable Fresing assets pack ({found.state}: {found.detail})")
         if found.pack.version != want["version"]:
             raise StageError(f"the download holds pack {found.pack.version}, the listing says {want['version']}")
-        checked = ap.verify(found.pack, progress)
+        checked = ap.verify(found.pack, checking)
         if not checked.ok:
             raise StageError("the download's pack is incomplete: " + "; ".join(checked.problems[:3]))
         with open(os.path.join(part, READY), "w", encoding="utf-8") as f:
             json.dump({"version": want["version"], "sha256": want["sha256"]}, f)
-        if not _rmtree(new):
+        go_on()
+        if staged(install_dir) == want["version"] and not damage(new, app_version):
+            _rmtree(part)                                     # another Fresing Render was faster: the same pack is ready
+            return new
+        _drop_new(new, os.path.join(install_dir, ap.FOLDER))
+        if os.path.lexists(new):
             raise StageError(f"an older {NEW} could not be removed")
         try:
             _replace(part, new)
         except OSError as e:
+            if staged(install_dir) == want["version"] and not damage(new, app_version):
+                _rmtree(part)
+                return new
             raise StageError(f"the checked pack could not be put beside the old one ({e})") from None
     except BaseException:
         _rmtree(part)
@@ -318,47 +354,154 @@ def staged(install_dir: str) -> str:
     return v if isinstance(v, str) and v == installed_version(new) else ""
 
 
+def damage(root: str, app_version: str) -> str:
+    """What is wrong with the pack in ``root`` ('' = usable, every file it lists there with its size and sha256)."""
+    found = ap.read(root, app_version)
+    if found.pack is None:
+        return found.detail or found.state
+    checked = ap.verify(found.pack)
+    return "" if checked.ok else "; ".join(checked.problems[:2]) or "incomplete"
+
+
 # ---------------------------------------------------------------------------------------------- own files
 
-def listed_files(root: str) -> set | None:
-    """The files pack.json lists, lower-case with forward slashes (None when pack.json cannot be read)."""
+def listed_files(root: str) -> dict | None:
+    """The files pack.json lists: {name, lower-case with forward slashes: its entry (bytes, sha256)} (None when
+    pack.json cannot be read)."""
     try:
         with open(os.path.join(root, ap.PACK_JSON), encoding="utf-8-sig") as f:
             files = json.load(f, parse_constant=ap._no_constant).get("files", {})
     except (OSError, ValueError, AttributeError, UnicodeDecodeError, RecursionError):
         return None
-    return {str(k).replace("\\", "/").lower() for k in files} if isinstance(files, dict) else None
+    return {str(k).replace("\\", "/").lower(): v for k, v in files.items()} if isinstance(files, dict) else None
+
+
+def _is_link(path: str) -> bool:
+    """A link or (Windows) a junction: never entered, only moved as it is."""
+    return os.path.islink(path) or getattr(os.path, "isjunction", lambda _p: False)(path)
+
+
+def _walk(root: str) -> tuple[list[str], list[str], list[str]]:
+    """(files, links to folders, folders that cannot be read) under ``root``: relative, forward slashes, sorted."""
+    files, links, unread = [], [], []
+
+    def rel(path):
+        return os.path.relpath(path, root).replace("\\", "/")
+    for base, dirs, names in os.walk(root, onerror=lambda e: unread.append(rel(e.filename or root))):
+        for d in list(dirs):
+            if _is_link(os.path.join(base, d)):
+                dirs.remove(d)
+                links.append(rel(os.path.join(base, d)))
+        files += [rel(os.path.join(base, n)) for n in names]
+    return sorted(files), sorted(links), sorted(unread)
 
 
 def own_files(root: str) -> list[str]:
-    """Files under ``root`` that the pack does not list – a user put them there (relative, forward slashes, sorted).
-    A pack.json that cannot be read counts nothing as own (the folder is the app's; the installer does the same)."""
-    listed = listed_files(root)
+    """Files under ``root`` that the pack does not list – a user put them there – or that are not as its list says
+    (another size or sha256: the user changed them); relative, forward slashes, sorted.
+    No list to read (pack.json missing or damaged): every file counts as the user's (task 0943) – ``carry_own_files``
+    leaves out what the new pack has too. The same rule in Install- and Uninstall-FresingRender.ps1 (Own-PackFiles)."""
+    listed = listed_files(root) or {}
+    return [f for f in _there(root) if f.lower() not in listed or _changed(os.path.join(root, *f.split("/")), listed[f.lower()])]
+
+
+def waiting_own_files(new: str, cur: str) -> list[str]:
+    """The own files of a pack that never was in use (``Fresing Assets.new``). A file of it that is damaged is not the
+    user's, so its names decide; no list to read: the files the pack in use has none of (Own-WaitingFiles in the scripts)."""
+    listed = listed_files(new)
     if listed is None:
-        return []
-    listed |= {ap.PACK_JSON.lower(), READY.lower()}
-    out = []
-    for dirpath, dirs, files in os.walk(root):
-        dirs[:] = [d for d in dirs if not os.path.islink(os.path.join(dirpath, d))]
-        for f in files:
-            rel = os.path.relpath(os.path.join(dirpath, f), root).replace("\\", "/")
-            if rel.lower() not in listed:
-                out.append(rel)
-    return sorted(out)
+        return [f for f in _there(new) if not os.path.lexists(os.path.join(cur, *f.split("/")))]
+    return [f for f in _there(new) if f.lower() not in listed]
 
 
-def carry_own_files(old: str, new: str) -> tuple[list[str], list[str]]:
-    """Copy the own files of ``old`` into ``new``; a name the new pack uses gets " (own)" before its ending (never
-    overwritten). Returns (copied, not copied)."""
-    done, failed = [], []
-    for rel in own_files(old):
-        dest = os.path.join(new, *rel.split("/"))
-        if os.path.exists(dest):
-            stem, ext = os.path.splitext(dest)
-            dest = f"{stem} (own){ext}"
+def _there(root: str) -> list[str]:
+    """The files of a pack folder without the two that are the app's own (and a copy that was cut off)."""
+    mine = {ap.PACK_JSON.lower(), READY.lower()}
+    return [f for f in _walk(root)[0] if f.lower() not in mine and not f.endswith(COPYING)]
+
+
+def _changed(path: str, entry) -> bool:
+    """The file is not as its entry in pack.json says (an entry without a sha256: not told)."""
+    import hashlib
+    if not isinstance(entry, dict) or not entry.get("sha256"):
+        return False
+    try:
+        if os.path.getsize(path) != entry.get("bytes"):
+            return True
+        h = hashlib.sha256()
+        with open(path, "rb") as f:
+            for chunk in iter(lambda: f.read(1 << 20), b""):
+                h.update(chunk)
+    except OSError:
+        return True
+    return h.hexdigest() != str(entry["sha256"]).lower()
+
+
+def _same(a: str, b: str) -> bool:
+    """The same file, byte for byte."""
+    import filecmp
+    try:
+        return os.path.isfile(a) and os.path.isfile(b) and os.path.getsize(a) == os.path.getsize(b) \
+            and filecmp.cmp(a, b, shallow=False)
+    except OSError:
+        return False
+
+
+def _place_for(src: str, want: str) -> tuple[str, bool]:
+    """(the path ``src`` goes to, it is there already): ``want``, or with " (own)", " (own 2)" … before its ending
+    when another file has the name – never one that is in use."""
+    stem, ext = os.path.splitext(want)
+    to, n = want, 0
+    while os.path.lexists(to):
+        if _same(src, to):
+            return to, True
+        n += 1
+        to = f"{stem} (own{'' if n == 1 else f' {n}'}){ext}"
+    return to, False
+
+
+def _copy_whole(src: str, dest: str, tries: int = 5) -> None:
+    """Whole beside its place first, then its name: a stop leaves no half file. Tried again for ~1.2 s when Windows
+    refuses (a virus scan holds a fresh file a moment)."""
+    import time
+    part = dest + COPYING
+    for i in range(tries):
         try:
             os.makedirs(os.path.dirname(dest), exist_ok=True)
-            shutil.copy2(os.path.join(old, *rel.split("/")), dest)
+            _rmtree(part)                                     # (one that was cut off; a read-only file's is read-only)
+            shutil.copy2(src, part)
+            if not _same(src, part):
+                raise OSError("not copied whole")
+            os.rename(part, dest)
+            return
+        except OSError as e:
+            if i == tries - 1 or not isinstance(e, PermissionError):
+                _rmtree(part)
+                raise
+            time.sleep(0.3)
+
+
+def carry_own_files(old: str, new: str, own: list | None = None) -> tuple[list[str], list[str]]:
+    """Copy the own files of ``old`` (or the files ``own`` of it) into ``new``; a name the new pack uses gets " (own)" before its ending (never
+    overwritten), a file that is there already is not copied again. A link to a folder moves as it is. Returns
+    (copied, not copied)."""
+    _files, links, unread = _walk(old)
+    done, failed = [], list(unread)
+    for rel in own_files(old) if own is None else own:
+        src = os.path.join(old, *rel.split("/"))
+        dest, there = _place_for(src, os.path.join(new, *rel.split("/")))
+        if there:
+            continue
+        try:
+            _copy_whole(src, dest)
+            done.append(rel)
+        except OSError:
+            failed.append(rel)
+    for rel in links:
+        dest = _place_for("", os.path.join(new, *rel.split("/")))[0]
+        try:
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            os.rename(os.path.join(old, *rel.split("/")), dest)
             done.append(rel)
         except OSError:
             failed.append(rel)
@@ -367,11 +510,29 @@ def carry_own_files(old: str, new: str) -> tuple[list[str], list[str]]:
 
 def _drop_old(old: str, cur: str) -> tuple[list[str], list[str]]:
     """Carry ``old``'s own files into ``cur``; remove ``old`` only when every one of them arrived (else it stays, and
-    the next start tries again)."""
+    the next start tries again). Its pack.json goes last: a removal that was stopped still tells them apart."""
     done, failed = carry_own_files(old, cur)
     if not failed:
-        _rmtree(old)                                          # refused now: the next start tries again
+        for name in _names(old):
+            if name.lower() != ap.PACK_JSON.lower():
+                _rmtree(os.path.join(old, name))
+        if not [n for n in _names(old) if n.lower() != ap.PACK_JSON.lower()]:
+            _rmtree(old)                                      # refused now: the next start tries again
     return done, failed
+
+
+def _drop_new(new: str, cur: str) -> None:
+    """Remove a staged pack that is not used. A file somebody put into it goes to the pack in use."""
+    if os.path.isdir(cur) and carry_own_files(new, cur, waiting_own_files(new, cur))[1]:
+        return
+    _rmtree(new)
+
+
+def _names(folder: str) -> list[str]:
+    try:
+        return os.listdir(folder)
+    except OSError:
+        return []
 
 
 def _replace(src: str, dst: str, tries: int = 10) -> None:
@@ -389,37 +550,57 @@ def _replace(src: str, dst: str, tries: int = 10) -> None:
 
 # ---------------------------------------------------------------------------------------------- the swap
 
-def swap(install_dir: str) -> dict:
+def pending(install_dir: str) -> bool:
+    """``swap`` has something to do: a staged pack, or one that was stopped half way."""
+    return any(n in (NEW, OLD) or n.startswith(PART) for n in _names(install_dir))
+
+
+def swap(install_dir: str, app_version: str) -> dict:
     """At the start of the app (before the pack is read): put a staged newer pack in place.
 
     ``{"state": …, "line": …}``: ``none`` (nothing staged), ``swapped`` (version), ``dropped`` (the staged one was not
-    newer: removed), ``later`` (a file is in use – another Fresing Render of this install, Explorer, a virus scan; the
-    next start tries again; the pack in use is untouched). The old pack is kept until the new one is in place."""
+    newer: removed), ``damaged`` (a file of the staged one is not as its list says: removed, the pack in use stays),
+    ``later`` (a file is in use – another Fresing Render of this install, Explorer, a virus scan; the next start tries
+    again; the pack in use is untouched). The staged pack is checked file by file first, and the old pack is kept until
+    the new one is in place. A swap that was stopped is finished or taken back first (task 0943)."""
     cur, new, old = (os.path.join(install_dir, n) for n in (ap.FOLDER, NEW, OLD))
-    _rmtree(os.path.join(install_dir, PART))                  # an unpack that was cut off
+    for n in _names(install_dir):
+        if n.startswith(PART):
+            _rmtree(os.path.join(install_dir, n))             # an unpack that was cut off
+    if os.path.isdir(old) and not os.path.lexists(cur):
+        try:
+            _replace(old, cur)                                # stopped between its two moves: the pack goes back
+        except OSError as e:
+            return {"state": "later", "line": f"in use ({e.strerror or e})"}
     if os.path.isdir(old) and os.path.isdir(cur):
-        _drop_old(old, cur)                                   # left from a swap whose clean-up was refused
+        _drop_old(old, cur)                                   # left from a swap whose clean-up was stopped or refused
+    if os.path.isfile(os.path.join(cur, READY)):
+        _rmtree(os.path.join(cur, READY))
     v = staged(install_dir)
     if not v:
-        if os.path.isdir(new) and not os.path.isfile(os.path.join(new, READY)):
-            _rmtree(new)                                      # not a complete, checked pack
+        if os.path.isdir(new):
+            _drop_new(new, cur)                               # not a complete, checked pack
         return {"state": "none", "line": ""}
     have = installed_version(cur)
     if not newer(v, have):
-        _rmtree(new)
+        _drop_new(new, cur)
         return {"state": "dropped", "version": v, "line": ""}
+    if os.path.isdir(cur) and os.path.lexists(old):
+        return {"state": "later", "version": v, "line": f"{OLD} is still there (in use, or files of yours)"}
+    why = damage(new, app_version)
+    if why:
+        _drop_new(new, cur)
+        return {"state": "damaged", "version": v, "line": TEXT_DAMAGED.format(version=v, why=why)}
     moved_old = False
     try:
         if os.path.isdir(cur):
-            if os.path.lexists(old):
-                return {"state": "later", "version": v, "line": f"{OLD} is still there (in use, or files of yours)"}
-            os.replace(cur, old)
+            _replace(cur, old, 3)
             moved_old = True
-        os.replace(new, cur)
+        _replace(new, cur)
     except OSError as e:
         if moved_old and not os.path.exists(cur):
             try:
-                os.replace(old, cur)                          # the pack in use goes back where it was
+                _replace(old, cur)                            # the pack in use goes back where it was
             except OSError:
                 pass
         return {"state": "later", "version": v, "line": f"in use ({e.strerror or e})"}
@@ -429,6 +610,8 @@ def swap(install_dir: str) -> dict:
         pass
     carried, failed = _drop_old(old, cur) if moved_old else ([], [])
     line = TEXT_SWAPPED.format(version=v)
+    if carried:
+        line += f" – {len(carried)} file{'s' if len(carried) != 1 else ''} of yours came along"
     if failed:
         line += f" – {len(failed)} file(s) of yours stay in {old}"
     return {"state": "swapped", "version": v, "carried": carried, "failed": failed, "line": line}

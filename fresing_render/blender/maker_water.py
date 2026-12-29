@@ -417,6 +417,7 @@ def refresh(scene, new: bool = True) -> int:
     """The water as the terrain is now: every body that changed written, the others kept; the tiles' wetness where it
     changed. ``new`` False (a read after a load or an undo): no new datablock is made – a body that has no object yet
     waits for the next change. Returns how many bodies were written."""
+    from . import shore_sand
     t0 = time.perf_counter()
     STATS.update(bodies=0, tiles=0, materials=0)
     t = MT.current(scene)
@@ -465,6 +466,7 @@ def refresh(scene, new: bool = True) -> int:
             if more is not None:
                 wet = np.maximum(wet, more).astype(np.float32)
         STATS["tiles"] = _write_wet(scene, t, wet)
+        shore_sand.write(scene, t)                               # task 0842c: the sea's own beach
     except (AttributeError, RuntimeError):         # "Writing to ID classes in this context is not allowed" (a read
         _WAITING.add(scene.name)                    # while the page draws): a timer writes it
         _later()
