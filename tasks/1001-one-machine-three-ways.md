@@ -27,7 +27,7 @@
 # 1001a – In Claude 3D Builds
 
 **Branch:** `task/1001a-rig-3d-builds`. Use the artifact type **3D Builds**, not a script or another CAD program. Export the STEP from it, and send it to the owner in the chat too. Also say: does the moving part work there (Try it), and what did its stress test say about one part you choose: is that of use to us?
-**The owner** reads his usage before and after (steps in the lead's message); put both numbers in the report when he gives them.
+**Usage:** the owner does not measure it (many other tasks run at the same time). At the end, when the skill `explain-usage` is in your list, use it and put this chat's own tokens in the report; else only the times. Never ask him for numbers.
 
 # 1001b – In ChatGPT
 
@@ -40,7 +40,7 @@
 2. Set up the moves of rule 2 with the app's own tools; how long it takes and what does not work. Ours has them already: say what they can do and what not.
 3. The same six pictures of all three: page view, 5 m, close-ups of cab, hammer, mast head, and mast leaning with the hammer down. Same ground, light, camera, pose; paint in the same colours by the app's looks.
 4. Count for each the ten differences named in 0992b: there, half, missing. Check the main sizes against the table.
-5. **Page for the owner** (`tasks/OWNER-PAGES.md`, its four lines first): the three as **A, B, C in mixed order, without saying which is which**, he picks the best per picture, then a fold shows the names, times, usage, numbers. Phone and PC.
+5. **Page for the owner** (`tasks/OWNER-PAGES.md`, its four lines first): the three as **A, B, C in mixed order, without saying which is which**, he picks the best per picture, then a fold shows the names, times, numbers (tokens only where a chat could read its own). Phone and PC.
 6. **Findings:** for each kind of model we make (vehicle with many choices, one ship, customer's tool, lifting gear, background thing): which way, what it costs, what has to be built in the app for it. What one variant more costs in each way. Not more than one page.
 
 **Fairness, to be said on the page:** ours had more rounds before and serves many machines of its kind; a and b knew the ten differences, ours was made without them.
