@@ -20,7 +20,9 @@ from .gear_goods import along
 FLOOR, TOP_ = 1.30, 2.35            # the girders between the cab and the belt's end: lower and upper edge
 IN, OUT = 1.355, 1.50               # a girder from its inner to its outer face: sleepers 2.60 m long pass between
 PLATED = -9.4                       # u: from the cab back to here the girder is plated and carries doors and names, behind it one sees its ribs
-CHUTE = ((-6.25, 2.36), (-3.42, .10))       # u, z: the sleepers slide down here
+CHUTE = ((-6.25, 2.36), (-3.80, .08))       # u, z: the sleepers slide down here …
+TABLE = (-3.36, -.02)                # … onto this level end, where the gripper fetches them
+WAITS = -3.53                       # u of the one that waits there
 GUIDES = (-4.55, -6.9, -9.3, -15.1, -17.4, -19.4)
 BOGIE = -12.35                      # u of the bogie that hangs lifted while it works
 KIND = Field("kind", "Sleepers", tuple(Option(i, t) for i, t in KIND_WORDS))
@@ -140,6 +142,7 @@ def belt(s, v, L, X, high):
         if BELT - .24 - h > .03:
             s.both(beam("BELT LEG", C, (x, 1.42, h), (x, 1.42, BELT - .19), "box", .07, .07, up=(1, 0, 0)))
     s.both(beam("SLEEPER GUIDE", YELLOW, (a + .1, 1.36, BELT + .10), (b - .2, 1.36, BELT + .10), "box", .10, .012))
+    s.both(beam("SLEEPER GUIDE", YELLOW, (a + .1, 1.36, BELT + .10), (a - .28, 1.44, BELT + .10), "box", .10, .012))    # its end opens like a funnel: the next wagon's belt has none, the gantry's claws need the room there
     for x in np.linspace(a + .3, b - .5, v.pick(10, 6, 2)):
         s.both(M.slab("GUIDE POST", C, [(1.355, BELT - .20), (1.415, BELT - .20), (1.385, BELT + .15), (1.367, BELT + .15)], FRONT, x - .03, x + .03, 0))
     # the belt's motor, at its front end
@@ -169,7 +172,7 @@ def chute(s, v, X):
     for y in (.45, -.45):                                           # two chains with dogs carry them down
         s.put(beam("CHUTE RAIL", "scuffed", P + [0, y, 0] - n * .055, Q + [0, y, 0] - n * .055, "box", .06, .09, up=n), beam("CHUTE CHAIN", "greased", P + [0, y, 0] - n * .012, Q + [0, y, 0] - n * .012, "box", .022, .045, up=n))
         for e in (P, Q):
-            s.put(turned("CHUTE SPROCKET", "castiron", [(0, -.03), (.10, -.03), (.10, .03), (0, .03)], v.pick(18, 10, 5)).moved(M._turn((0, 1, 0)), e + [0, y, 0] - n * .10))
+            s.put(turned("CHUTE SPROCKET", "castiron", [(0, -.03), (.10 if e is P else .08, -.03), (.10 if e is P else .08, .03), (0, .03)], v.pick(18, 10, 5)).moved(M._turn((0, 1, 0)), e + [0, y, 0] - n * .10))
         if v.close:
             for d in np.arange(.10, _long, .355):
                 q = P + t * d + [0, y, 0]
@@ -178,9 +181,16 @@ def chute(s, v, X):
         q = P + t * d - n * .16
         s.put(beam("CHUTE CROSS BEAM", C, q + [0, -.95, 0], q + [0, .95, 0], "box", .07, .07, up=n))
     s.put(tube("CHUTE SHAFT", "worn", [Q + [0, -1.02, 0] - n * .10, Q + [0, 1.02, 0] - n * .10], .025, v.pick(12, 6, 4)))
-    # it hangs from the girders: two links, a ram that lifts its lower end
-    m = P + t * (_long * .62)
-    s.both(ram("CHUTE RAM", (X(u1) - .55, 1.18, 2.10), m + [0, 1.02, 0] - n * .06, .040, .5), tube("CHUTE PIN", "zinc", [m + [0, .92, 0] - n * .06, m + [0, 1.10, 0] - n * .06], .024, v.pick(12, 6, 4)))
+    # its level end: two skids and two sides, a lip in front that stops the sleeper
+    line = lambda d: [(X(u1) - .10, z1 + .093 - d), (X(u1) + .06, TABLE[1] + .006 - d), (X(u1) + .10, TABLE[1] - d), (X(TABLE[0]), TABLE[1] - d)]                                  # noqa: E731
+    for y, w in ((.45, .045), (.95, .03)):
+        s.both(M.slab("CHUTE TABLE", "scuffed" if y < .5 else C, [*line(.004), *line(.034)[::-1]], SIDE, y - w, y + w, 0))
+    s.both(M.slab("CHUTE LIP", "worn_steel", rect(X(TABLE[0]) - .012, TABLE[1] - .034, X(TABLE[0]), TABLE[1] + .035, 0), SIDE, .38, .98, 0))
+    s.put(box_beam("CHUTE CROSS BEAM", C, (X(TABLE[0]) - .05, -.95, TABLE[1] - .042), (X(TABLE[0]) - .05, .95, TABLE[1] - .042), .016, .07, .004))
+    # two rams from a beam under its upper half lift its lower end: beside them the sleepers could not pass
+    m = P + t * (_long * .62) - n * .20
+    s.put(box_beam("CHUTE ANCHOR", C, (X(u0) - .05, -IN - .01, 1.42), (X(u0) - .05, IN + .01, 1.42), .16, .14))
+    s.both(ram("CHUTE RAM", (X(u0) + .06, .74, 1.42), m + [0, .74, 0], .045, .6, across=(0, 1, 0)), M.slab("CHUTE LUG", C, rounded([(m[0] - .09, m[2] + .12), (m[0] + .09, m[2] + .02), (m[0] + .04, m[2] - .06), (m[0] - .05, m[2] - .05)], .02, 2), SIDE, .80, .82, 0))
     s.both(M.slab("CHUTE BRACKET", C, [(X(u0) - .22, 2.02), (X(u0) + .16, 2.02), (X(u0) + .10, 2.34), (X(u0) - .22, 2.34)], SIDE, .98, 1.02, 0))
 
 
@@ -193,13 +203,13 @@ def load(s, v, X):
     a, long = slope()
     (u0, z0), _q = CHUTE
     rest = {"close": "mid", "near": "far", "light": "far"}[v.level]
-    down = [(X(u0) + math.cos(a) * d - .0, z0 + math.sin(a) * d, a, 0.0) for d in (.42, 1.13, 1.84, 2.55)]
-    if v.near:
-        s.put(ties(v.kind, down, lv))
+    down = [(X(u0) + math.cos(a) * d - .0, z0 + math.sin(a) * d, a, 0.0) for d in np.arange(.2775, long - .15, .355)] + [(X(WAITS), TABLE[1], 0.0, 0.0)]      # one between every two dogs, the last one waits for the gripper
+    if v.near:                                                      # the upper ones stand between the girders
+        s.put(ties(v.kind, down[-5:], lv), ties(v.kind, down[:-5], rest))
     first = X(CHUTE[0][0]) - .42
     room = int((first + v.length / 2 - .25) / PITCH)
     row = [(first - PITCH * k, BELT, 0.0, 0.0) for k in range(min(n, room))]
-    s.put(ties(v.kind, row, lv if v.close else rest))
+    s.put(ties(v.kind, row[:15], lv if v.close else rest), ties(v.kind, row[15:], rest))
 
 
 def guide(s, v, x, u, low, k=0):
@@ -214,9 +224,9 @@ def guide(s, v, x, u, low, k=0):
     s.both(rail_clamp(v, (x, y, z), 1, way, tilt))
     n = v.pick(20, 10, 5)
     # a foot under the girder, the arm (a box beam, thinner to its end), the inner tube with the clamp's eye
-    s.both(M.slab("GUIDE FOOT", C, rect(top[0] - .17, 1.345, top[0] + .17, 1.535, .015, 1), TOP, top[2] - .045, top[2] - .015, .003, seg=1))
-    for q in (.075, -.075):
-        s.both(M.slab("GUIDE EAR", C, rounded([(top[0] - .11, top[2] - .03), (top[0] + .11, top[2] - .03), (top[0] + .055, top[2] - .22), (top[0] - .055, top[2] - .22)], [0, 0, .05, .05], v.pick(5, 2, 1)), SIDE, top[1] + q - .012, top[1] + q + .012, 0))
+    s.both(M.slab("GUIDE FOOT", C, rect(top[0] - .22, 1.34, top[0] + .22, 1.545, .015, 1), TOP, top[2] - .045, top[2] - .015, .003, seg=1))
+    for q in (.084, -.084):
+        s.both(M.slab("GUIDE EAR", C, rounded([(top[0] - .16, top[2] - .03), (top[0] + .16, top[2] - .03), (top[0] + .08, top[2] - .25), (top[0] - .08, top[2] - .25)], [0, 0, .07, .07], v.pick(5, 2, 1)), SIDE, top[1] + q - .012, top[1] + q + .012, 0))
     a = top - [0, 0, .15]
     e = end + [0, 0, .06]
     t = (e - a) / np.linalg.norm(e - a)
@@ -225,16 +235,16 @@ def guide(s, v, x, u, low, k=0):
     side /= np.linalg.norm(side)
     up = np.cross(side, t)
     side_in = side * (1 if side[1] > 0 else -1)
-    s.both(box_beam("GUIDE ARM", C, a, a + t * long * .66, .15, .115, .014, up), box_beam("GUIDE TUBE", "scuffed", a + t * long * .5, e + t * .02, .100, .044, .010, up), M.pin(a - side * .11, a + side * .11, .030))
-    s.both(M.slab("GUIDE COLLAR", C, rect(-.10, -.082, .10, .082, .012, 1), M.FLAT, -.035, .035, .003, seg=1).moved(np.stack([up, side, np.cross(up, side)], 1), a + t * long * .66))
-    s.both(ram("GUIDE RAM", a + side * .0 + up * .13 + t * .12, e - t * .10 + up * .085, .030, long * .42, way=up, across=side))
+    s.both(box_beam("GUIDE ARM", C, a - t * .10, a + t * long * .66, .21, .13, .016, up), box_beam("GUIDE TUBE", "scuffed", a + t * long * .5, e + t * .02, .140, .046, .010, up), M.pin(a - side * .12, a + side * .12, .036))
+    s.both(M.slab("GUIDE COLLAR", C, rect(-.128, -.088, .128, .088, .012, 1), M.FLAT, -.045, .045, .003, seg=1).moved(np.stack([up, side, np.cross(up, side)], 1), a + t * long * .66))
+    s.both(ram("GUIDE RAM", a + side * .0 + up * .165 + t * .14, e - t * .10 + up * .115, .040, long * .42, way=up, across=side))
     b = np.array([x - .10, 1.385, low(x) + .01])
-    s.both(ram("GUIDE LIFT", b, a + t * long * .60 + up * .06 - side_in * .075, .034, .45, way=(1, 0, 0), across=(0, 1, 0)))
+    s.both(ram("GUIDE LIFT", b, a + t * long * .60 + up * .06 - side_in * .115, .042, .45, way=(1, 0, 0), across=(0, 1, 0)))
     s.both(M.slab("GUIDE LIFT EAR", C, rounded([(b[0] - .07, b[2] + .03), (b[0] + .07, b[2] + .03), (b[0] + .04, b[2] - .06), (b[0] - .04, b[2] - .06)], .02, 2), SIDE, 1.425, 1.445, 0), M.slab("GUIDE LIFT EAR", C, rounded([(b[0] - .07, b[2] + .03), (b[0] + .07, b[2] + .03), (b[0] + .04, b[2] - .06), (b[0] - .04, b[2] - .06)], .02, 2), SIDE, 1.325, 1.345, 0))
     if v.close:
-        p, q = M.port(a + up * .13 + t * .12, e - t * .10 + up * .085, .030, long * .42, .10, up), M.port(b, a + t * long * .60 + up * .06 - side_in * .075, .034, .45, .10, (1, 0, 0))
+        p, q = M.port(a + up * .165 + t * .14, e - t * .10 + up * .115, .040, long * .42, .10, up), M.port(b, a + t * long * .60 + up * .06 - side_in * .115, .042, .45, .10, (1, 0, 0))
         for at, way_ in ((p, up), (q, np.array([1.0, 0, 0]))):
-            s.both(M.hose([at, at + way_ * .10 + [0, 0, .06], [at[0] - .22, 1.30, low(x) + .02], [at[0] - .34, 1.33, low(x) + .14]], .010))
+            s.both(M.hose([at, at + way_ * .10 + [0, 0, .06], [at[0] - .22, 1.345, low(x) + .02], [at[0] - .34, 1.345, low(x) + .14]], .010))
 
 
 def dressing(s, v, L, X, low, high):
@@ -259,16 +269,34 @@ def dressing(s, v, L, X, low, high):
         s.put(M.slab("MARK PLATE", C, rect(X(-10.92) - .5, low(X(-10.9)) + .18, X(-10.92) + .5, low(X(-10.9)) + .66, .01, 1), SIDE, min(sgn * (OUT - .012), sgn * OUT), max(sgn * (OUT - .012), sgn * OUT), 0))
         s.put(hazard((L - .20, sgn * (OUT + .001), 1.40), (-sgn, 0, 0), (0, 0, 1), .36, .16), hazard((-L + .16, sgn * (IN + .147), 1.60), (-sgn, 0, 0), (0, 0, 1), .28, .30))
         if v.close:
-            for u in (-4.2, -8.55, -2.8):
+            for u in (-3.9, -8.55, -2.8):
                 s.put(sign("warn", .15, (X(u), sgn * (OUT + .003), 1.40), o))
-            s.put(say("KEEP CLEAR - SLEEPERS COMING DOWN", .035, (X(-6.0), sgn * (OUT + .001), 1.40), o))
-            s.put(sign("round", .13, (X(-6.0) + sgn * .60, sgn * (OUT + .001), 1.40), o))
+            s.put(say("KEEP CLEAR - SLEEPERS COMING DOWN", .062, (X(-6.0), sgn * (OUT + .001), 1.40), o))
+            s.put(sign("round", .13, (X(-6.0) + sgn * 1.50, sgn * (OUT + .001), 1.40), o))
     # a cable tray along the outside of the open half, its cables in it; a fire extinguisher; a hose reel
     if v.close:
         tray = [(x, 1.485, low(x) + .13) for x in np.linspace(X(-9.8), -L + .5, 9)]
         s.both(*[tube("CABLE", "hose", [np.array(p) + [0, .012, .022 * k] for p in tray], .010, 6) for k in range(3)])
         for x in np.linspace(X(-10.0), -L + .7, 12):
             s.both(M.slab("CABLE CLIP", "zinc", rect(x - .012, low(x) + .105, x + .012, low(x) + .20, .003, 1), SIDE, 1.475, 1.512, 0))
+    # along the plated side: folded edges, straps over its joints, pipes in clips, boxes with switches, a stop button, lifting eyes
+    p = X(PLATED)
+    s.both(beam("SIDE EDGE", C, (p, OUT + .010, FLOOR + .035), (L, OUT + .010, FLOOR + .035), "box", .05, .022), beam("SIDE EDGE", C, (p, OUT + .010, TOP_ - .03), (L, OUT + .010, TOP_ - .03), "box", .045, .022))
+    for u in (-6.62, -3.42):
+        s.both(M.slab("SIDE STRAP", C, rect(X(u) - .045, FLOOR + .06, X(u) + .045, TOP_ - .055, .006, 1), SIDE, OUT - .001, OUT + .008, v.pick(.002, 0, 0), seg=1))
+        s.close(*[M.bolt((X(u) + q, OUT + .008, h), (0, 1, 0), .011) for q in (-.025, .025) for h in np.linspace(FLOOR + .12, TOP_ - .12, 6)], both=True)
+    for i, h in enumerate((2.255, 2.225) if v.close else ()):
+        s.both(tube("SIDE PIPE", "zinc" if i else "hose", [(p + .15, OUT + .016, h), (X(-2.4), OUT + .016, h)], .010, 7))
+    if v.close:
+        s.both(*[M.slab("PIPE CLIP", "zinc", rect(x - .010, 2.205, x + .010, 2.275, .003, 1), SIDE, OUT, OUT + .030, 0) for x in np.arange(p + .3, X(-2.4), .72)])
+        for u, w, h0, h1 in ((-3.72, .20, 1.52, 1.86), (-6.36, .17, 1.70, 1.98)):
+            x = X(u)
+            s.both(M.slab("SWITCH BOX", "panel_grey", rect(x - w / 2, h0, x + w / 2, h1, .012, 2), SIDE, OUT, OUT + .075, .005, seg=2), tube("SWITCH CABLE", "hose", [(x, OUT + .035, h1), (x, OUT + .030, 2.215)], .009, 6))
+            s.both(*[turned("SWITCH BUTTON", m_, [(0, 0), (.014, 0), (.014, .010), (0, .012)], 10).moved(M._turn((0, 1, 0)), (x + q, OUT + .075, h)) for q, h, m_ in ((-.04, h1 - .08, "tap_red"), (.04, h1 - .08, "greypaint"), (-.04, h1 - .15, "black"), (.04, h1 - .15, "black"))])
+        for u in (-9.25, -2.32):                                     # stop buttons on yellow boxes, lifting eyes with red shackles
+            x = X(u)
+            s.both(M.slab("STOP BOX", YELLOW, rect(x - .045, 1.56, x + .045, 1.67, .01, 2), SIDE, OUT, OUT + .045, .004, seg=1), turned("STOP BUTTON", "tap_red", [(0, 0), (.016, 0), (.016, .015), (.027, .018), (.027, .028), (.018, .036), (0, .038)], 18).moved(M._turn((0, 1, 0)), (x, OUT + .045, 1.615)))
+            s.both(M.slab("LIFT EYE", C, rounded([(x - .07, 1.98), (x + .07, 1.98), (x + .045, 2.12), (x - .045, 2.12)], .03, 3), SIDE, OUT, OUT + .025, .003, seg=1), tube("SHACKLE", "tap_red", [(x - .030, OUT + .036, 2.075), (x - .034, OUT + .040, 2.01), (x, OUT + .044, 1.965), (x + .034, OUT + .040, 2.01), (x + .030, OUT + .036, 2.075)], .010, 8, spline=3), tube("SHACKLE", "zinc", [(x - .046, OUT + .036, 2.075), (x + .046, OUT + .036, 2.075)], .012, 8))
     for y in (1.0,):
         s.put(revolve("FIRE EXTINGUISHER", "tap_red", [(0, 0), (.075, 0), (.080, .02), (.080, .40), (.05, .47), (.022, .49), (.022, .53), (0, .53)], v.pick(20, 10, 5), "z").moved(t=(a - .88, y, TOP_ + .06)))
 
@@ -337,51 +365,67 @@ def lay_unit(v):
     s.boxes += [((1.2, 2.6, .9), (a, 0, .55))]
     n = v.pick(20, 10, 5)
     # ---- the blade: curved, with wings, on two arms
-    q = [(.02 - .16 * math.sin(t) ** 1.0, g + .02 + .30 * (1 - math.cos(t))) for t in np.linspace(0, 1.45, v.pick(9, 5, 3))]
+    q = [(-.10 - .16 * math.sin(t) ** 1.0, g + .02 + .30 * (1 - math.cos(t))) for t in np.linspace(0, 1.45, v.pick(9, 5, 3))]
     blade = [*q, *[(x - .018, z + .004) for x, z in q[::-1]]]
-    s.put(M.slab("LEVEL BLADE", C, blade, SIDE, -1.46, 1.46, 0), M.slab("BLADE EDGE", "worn_steel", rect(.012, g - .02, .034, g + .08, 0), SIDE, -1.46, 1.46, 0))
-    s.both(M.slab("BLADE WING", C, rounded([(.03, g), (.30, g + .02), (.26, g + .24), (-.05, g + .30)], .02, 2), SIDE, 1.44, 1.46, 0))
-    s.both(box_beam("BLADE ARM", C, (-.12, .78, g + .22), (-.30, .78, 1.02), .13, .10, up=(1, 0, 0)), ram("BLADE RAM", (-.02, .60, 1.22), (-.13, .60, g + .28), .035, .40), box_beam("BLADE ARM", C, (-.30, .55, 1.02), (-.30, 1.0, 1.02), .12, .12))
-    s.both(box_beam("BLADE HANGER", C, (-.30, .78, 1.0), (-.30, .78, FLOOR), .16, .12, up=(1, 0, 0)))
-    # ---- the frame: four guide tubes from the machine, a head that slides on them
-    for x in (a + .42, a - .42):
-        s.both(tube("GUIDE COLUMN", "chrome", [(x, .56, .30), (x, .56, 1.22)], .042, n), M.slab("COLUMN HEAD", C, rect(x - .11, .44, x + .11, .68, .015, 1), TOP, 1.20, FLOOR, v.pick(.004, 0, 0), seg=1))
-        s.both(tube("COLUMN BUSH", C, [(x, .56, .44), (x, .56, .72)], .070, n))
-    s.put(M.slab("GRIPPER FRAME", C, rounded([(a - .52, .46), (a + .52, .46), (a + .52, .60), (a + .30, .70), (a - .30, .70), (a - .52, .60)], .02, 2), SIDE, -.70, .70, v.pick(.006, 0, 0), seg=1))
-    s.both(ram("LIFT RAM", (a, .30, 1.24), (a, .30, .72), .050, .60, way=(1, 0, 0)))
-    # ---- the gripper: a beam over the sleeper with a sliding jaw at each end
+    s.put(M.slab("LEVEL BLADE", C, blade, SIDE, -1.46, 1.46, 0), M.slab("BLADE EDGE", "worn_steel", rect(-.108, g - .02, -.086, g + .08, 0), SIDE, -1.46, 1.46, 0))
+    s.both(M.slab("BLADE WING", C, rounded([(-.09, g), (.14, g + .02), (.10, g + .22), (-.17, g + .30)], .02, 2), SIDE, 1.44, 1.46, 0))
+    s.both(box_beam("BLADE ARM", C, (-.24, .78, g + .22), (-.36, .78, 1.02), .13, .10, up=(1, 0, 0)), ram("BLADE RAM", (-.10, .60, 1.22), (-.25, .60, g + .30), .035, .40), box_beam("BLADE ARM", C, (-.36, .55, 1.02), (-.36, 1.0, 1.02), .12, .12))
+    s.both(box_beam("BLADE HANGER", C, (-.36, .78, 1.0), (-.36, .78, FLOOR), .16, .12, up=(1, 0, 0)))
+    # ---- what it all runs on: a rail under each girder, a carriage that goes back to the chute's end and forward again
+    s.both(beam("CARRIAGE RAIL", "scuffed", (-.44, 1.22, 1.215), (-2.70, 1.22, 1.215), "I", .15, .11, plain=not v.near))
+    for x in (-.50, -1.22, -1.94, -2.62) if v.near else ():
+        s.both(M.slab("RAIL HANGER", C, rect(x - .05, 1.17, x + .05, 1.42, .008, 1), TOP, 1.288, FLOOR + .006, 0))
+    s.put(box_beam("CARRIAGE STOP", C, (-2.65, -1.18, 1.215), (-2.65, 1.18, 1.215), .12, .09))
+    s.both(box_beam("CARRIAGE SIDE", C, (a - .50, 1.085, 1.10), (a + .50, 1.085, 1.10), .20, .11), ram("CARRIAGE RAM", (-2.58, .22, 1.23), (a - .20, .22, 1.23), .045, 1.02, way=(0, 1, 0)))
+    for x in (a - .36, a + .36):
+        s.both(box_beam("CARRIAGE BEAM", C, (x, 0, 1.10), (x, 1.05, 1.10), .18, .20, .014), roller("CARRIAGE ROLLER", (x, 1.185, 1.206), (0, 1, 0), .046, .034, v.pick(16, 8, 5), caps=()))
+        s.both(tube("COLUMN BUSH", C, [(x, .62, .955), (x, .62, 1.02)], .092, n), tube("COLUMN BUSH", "castiron", [(x, .62, 1.18), (x, .62, 1.215)], .075, n))
+    s.put(M.slab("CARRIAGE HEAD", C, rounded([(a - .40, -.40), (a + .40, -.40), (a + .40, .40), (a - .40, .40)], .04, 2), TOP, 1.185, 1.215, v.pick(.004, 0, 0), seg=1))
+    # ---- the gripper: a frame on four bright columns, under it two strong boxes with a sliding jaw at each end
     z = g + v.lift + .235                                           # over the sleeper's back
-    s.put(box_beam("GRIPPER BEAM", C, (a, -1.02, z + .235), (a, 1.02, z + .235), .17, .20), M.slab("GRIPPER NECK", C, [(-.42, z + .30), (.42, z + .30), (.55, .48), (-.55, .48)], FRONT, a - .10, a + .10, v.pick(.005, 0, 0), seg=1))
+    s.both(ram("LIFT RAM", (a, .30, 1.26), (a, .30, z + .66), .058, .45, way=(1, 0, 0)))
+    for x in (a - .36, a + .36):
+        s.both(tube("GUIDE COLUMN", "chrome", [(x, .62, z + .60), (x, .62, 1.262)], .054, n))
+    s.both(box_beam("GRIPPER FRAME", C, (a - .47, .62, z + .56), (a + .47, .62, z + .56), .16, .20, .014))
+    s.put(box_beam("GRIPPER FRAME", C, (a, -.60, z + .56), (a, .60, z + .56), .15, .30, .014), M.slab("GRIPPER NECK", C, [(-.36, z + .33), (.36, z + .33), (.48, z + .49), (-.48, z + .49)], FRONT, a - .12, a + .12, v.pick(.006, 0, 0), seg=1))
+    s.put(box_beam("GRIPPER BEAM", C, (a, -.40, z + .235), (a, .40, z + .235), .20, .24, .012))
+    s.both(box_beam("GRIPPER BOX", C, (a, .38, z + .235), (a, .97, z + .235), .26, .30, .014))
     for k in (1, -1):
-        s.both(tube("JAW BAR", "chrome", [(a + k * .065, .92, z + .235), (a + k * .065, 1.36, z + .235)], .028, n))
-    jaw = rounded([(1.335, z + .33), (1.455, z + .33), (1.455, z + .10), (1.420, z - .13), (1.332, z - .17), (1.332, z - .02), (1.345, z + .10)], [.03, .03, .02, .03, .01, 0, 0], v.pick(4, 2, 1))
-    s.both(M.slab("JAW", C, jaw, FRONT, a - .10, a + .10, v.pick(.006, 0, 0), seg=1), M.slab("JAW PAD", "rubber", rect(1.318, z - .15, 1.334, z - .03, .004, 1), FRONT, a - .085, a + .085, 0))
-    s.both(ram("JAW RAM", (a, .40, z + .37), (a, 1.40, z + .37), .045, .55, way=(1, 0, .4), across=(1, 0, 0)), M.slab("JAW EAR", C, rounded([(1.35, z + .31), (1.45, z + .31), (1.45, z + .43), (1.35, z + .43)], .03, v.pick(4, 2, 1)), FRONT, a - .055, a - .030, 0), M.slab("JAW EAR", C, rounded([(1.35, z + .31), (1.45, z + .31), (1.45, z + .43), (1.35, z + .43)], .03, v.pick(4, 2, 1)), FRONT, a + .030, a + .055, 0))
+        s.both(tube("JAW BAR", "chrome", [(a + k * .085, .95, z + .235), (a + k * .085, 1.36, z + .235)], .036, n))
+    jaw = rounded([(1.340, z + .37), (1.475, z + .37), (1.475, z + .08), (1.440, z - .13), (1.332, z - .18), (1.332, z - .02), (1.348, z + .10)], [.03, .03, .02, .03, .01, 0, 0], v.pick(4, 2, 1))
+    s.both(M.slab("JAW", C, jaw, FRONT, a - .075, a + .075, v.pick(.006, 0, 0), seg=1), M.slab("JAW PAD", "rubber", rect(1.316, z - .16, 1.334, z - .03, .004, 1), FRONT, a - .10, a + .10, 0))
+    for k in (1, -1):
+        s.both(M.slab("JAW", C, M.grown(jaw, .010), FRONT, a + k * .118 - .016, a + k * .118 + .016, v.pick(.003, 0, 0), seg=1), M.pin((a + k * .085, 1.345, z + .235), (a + k * .085, 1.488, z + .235), .044))
+    s.both(ram("JAW RAM", (a, .44, z + .425), (a, 1.405, z + .425), .046, .20, way=(1, 0, 0), across=(1, 0, 0)))
+    for k in (1, -1):
+        s.both(M.slab("JAW EAR", C, rounded([(1.35, z + .34), (1.46, z + .34), (1.46, z + .47), (1.35, z + .47)], .03, v.pick(4, 2, 1)), FRONT, a + k * .066 - .012, a + k * .066 + .012, 0), M.slab("JAW EAR", C, rounded([(.40, z + .36), (.52, z + .36), (.49, z + .47), (.42, z + .47)], .03, v.pick(4, 2, 1)), FRONT, a + k * .066 - .012, a + k * .066 + .012, 0))
     for y in (.62, .20):                                            # pads that press it down
-        s.both(M.slab("PRESS PAD", "rubber", rect(a - .11, z - .02, a + .11, z + .01, .004, 1), SIDE, y - .10, y + .10, 0), tube("PRESS FOOT", C, [(a, y, z + .01), (a, y, z + .16)], .045, n))
+        s.both(M.slab("PRESS PAD", "rubber", rect(a - .12, z - .02, a + .12, z + .012, .004, 1), SIDE, y - .10, y + .10, 0), tube("PRESS FOOT", C, [(a, y, z + .012), (a, y, z + .14)], .055, n))
     if v.sleeper == "yes":
         s.put(ties(v.kind, [(a, g + v.lift, 0.0, 0.0)], v.pick("close", "near", "far")))
-    # ---- behind it the arms that hold the last one while the next comes down, the wheel that counts the metres
-    for x, z0 in ((a - .60, g + .30),):
-        s.both(box_beam("HOLD ARM", C, (a - .46, .98, .56), (x - .28, .98, z0 + .06), .10, .08), ram("HOLD RAM", (a - .50, .86, .92), (x - .18, .86, z0 + .13), .028, .28), roller("HOLD ROLLER", (x - .30, .98, z0), (0, 1, 0), .085, .11, v.pick(22, 12, 6), "rubber"))
     if not v.near:
         return s.ready()
     # ---- hoses in loops from the machine to everything that moves, chains, lamps, signs
     if v.close:
-        for k, (x0, y0, x1, y1, z1) in enumerate(((a + .20, .16, a + .06, .55, z + .45), (a + .14, .20, a + .06, 1.16, z + .45), (a - .20, .16, a - .06, .60, z + .42), (a - .14, .24, a - .52, .84, .86), (a + .28, .10, a + .02, .34, 1.12), (a - .28, .12, a + .02, .28, .82))):
-            s.both(M.hose([(x0, y0, 1.28), (x0 + .05, y0 + .16, 1.02 - .02 * k), ((x0 + x1) / 2 + .10, (y0 + y1) / 2 + .10, (1.0 + z1) / 2 + .02), (x1 + .05, y1 - .05, z1 + .13), (x1, y1, z1)], .0125))
-        for x, y in ((a + .13, 1.10), (a - .13, 1.10)):
-            s.both(chain([(x, y, z + .33), (x + .01, y + .05, z + .20), (x + .02, y + .11, z + .13), (x + .01, y + .18, z + .12), (x, y + .23, z + .17), (x, y + .27, z + .28)]))
-        s.both(M.clip((a + .2, .16, 1.262), (0, 0, -1), (1, 0, 0), 3, .0125))
+        for k, (x0, y0, x1, y1, z1, out) in enumerate(((a + .18, .40, a + .16, .56, z + .36, .20), (a + .24, .34, a + .16, .70, z + .36, .26), (a + .12, .46, a + .16, .84, z + .36, .30), (a - .18, .40, a - .16, .60, z + .36, -.20),
+                                                       (a - .24, .34, a - .16, .80, z + .36, -.27), (a + .30, .28, a + .055, .50, z + .47, .24), (a + .06, .52, a + .055, 1.02, z + .47, .30))):
+            s.both(M.hose([(x0, y0, 1.03), (x0 + out * .35, y0 + .04, .90 - .015 * k), (x1 + out, (y0 + y1) / 2 + .06, (.94 + z1) / 2), (x1 + out * .55, y1 + .02, z1 + .06), (x1, y1, z1)], .0165))
+            s.both(tube("HOSE UNION", "zinc", [(x1, y1, z1 - .01), (x1 + out * .06, y1, z1 + .035)], .021, 8))
+        for k in range(4):                                          # from the machine to the carriage: loops that give way when it runs
+            s.both(M.hose([(-.52, .42 + .05 * k, 1.29), (-.54, .42 + .05 * k, 1.12), (-.60 - .02 * k, .44 + .05 * k, .98), (a + .42, .46 + .05 * k, 1.00), (a + .40, .46 + .05 * k, 1.04)], .0165))
+        s.both(tube("VALVE CAN", "tap_red", [(a + .06, .24, z + .47), (a + .30, .24, z + .47)], .052, 18), M.slab("BOX LID", C, rect(a - .12, .52, a + .02, .92, .012, 2), TOP, z + .364, z + .374, .002, seg=1))
+        s.both(*[M.bolt((a + q, y, z + .374), (0, 0, 1), .011) for q in (-.10, 0) for y in (.55, .89)], *[M.bolt((a + q, .971, z + h), (0, 1, 0), .013) for q in (-.125, .125) for h in (.14, .33)])
+        for x in (a + .155,):                                       # a safety chain from the box to the jaw, a red shackle on it
+            s.both(chain([(x, .80, z + .30), (x + .02, .84, z + .22), (x + .03, .92, z + .16), (x + .03, 1.02, z + .15), (x + .02, 1.14, z + .19), (x + .01, 1.24, z + .27), (x - .01, 1.345, z + .34)], .060, .0065))
         for k in (1, -1):
-            s.both(M.bolt((a + k * .42, .47, 1.20), (0, 0, -1), .016), M.bolt((a + k * .42, .65, 1.20), (0, 0, -1), .016))
+            s.both(M.bolt((a + k * .47, .57, z + .60), (k, 0, 0), .016), M.bolt((a + k * .47, .67, z + .52), (k, 0, 0), .016), M.bolt((a + k * .34, .30, 1.215), (0, 0, 1), .018))
     m = kit_model()
     for k in (1, -1):
-        work_lamp(m, f"set.{'L' if k > 0 else 'R'}", (a - .56, k * 1.10, 1.16), (.45, 0, -1), (.13, .105, .055))
+        work_lamp(m, f"set.{'L' if k > 0 else 'R'}", (a + .56, k * .92, 1.04), (-.35, 0, -1), (.13, .105, .055))
     s.out += m.parts
     s.lamps += m.lamps
     for k in (1, -1):
-        s.put(hazard((a, k * 1.456, z + .215), (-k, 0, 0), (0, 0, 1), .20, .16, stripe=.045))
+        s.put(hazard((a, k * 1.1405, 1.10), (-k, 0, 0), (0, 0, 1), .92, .15, stripe=.06))
     return s.ready()
 
 

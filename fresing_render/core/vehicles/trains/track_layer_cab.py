@@ -20,6 +20,8 @@ AT = -2.1                           # u of x = 0
 CAB, PASS = 4.0, 5.25               # the cab reaches to here, the passage to here
 W, SILL, TOP_, ROOF = 1.50, 2.35, 3.66, 3.80
 DECK = 1.30
+FLOOR = 1.68                        # the cab's own floor, over the machine's beams
+GATE = (7.27, 7.80)                 # where one climbs up to the platform: in front of the arms
 
 
 @drawn
@@ -64,7 +66,7 @@ def house(s, v):
     seg = v.pick(8, 4, 2)
     windows = [[(2.02, 2.60), (3.62, 2.60), (3.62, 3.42), (2.02, 3.42)], [(.36, 2.52), (1.72, 2.60), (1.72, 3.42), (.36, 3.42)]]
     windows = [rounded(w, .09, v.pick(6, 3, 1)) for w in windows]
-    rear, screen, door = (rounded(w, .08, v.pick(6, 3, 1)) for w in ([(-1.16, 2.50), (1.16, 2.50), (1.16, 3.40), (-1.16, 3.40)], [(-.10, 2.52), (1.20, 2.52), (1.20, 3.42), (-.10, 3.42)], [(-.92, 2.55), (-.36, 2.55), (-.36, 3.36), (-.92, 3.36)]))
+    rear, screen, door = (rounded(w, .08, v.pick(6, 3, 1)) for w in ([(-1.16, 2.50), (1.16, 2.50), (1.16, 3.40), (-1.16, 3.40)], [(-.10, 2.52), (1.20, 2.52), (1.20, 3.42), (-.10, 3.42)], [(-.92, 2.42), (-.36, 2.42), (-.36, 3.36), (-.92, 3.36)]))
     wall = lambda a, b: rect(a, SILL, b, TOP_, 0)                                                                 # noqa: E731
     if v.near:
         for sg in (1, -1):
@@ -78,12 +80,14 @@ def house(s, v):
             a = np.radians(np.linspace(a0, a0 + 90, seg + 1))
             o = [(x + r * math.cos(q), y + r * math.sin(q)) for q in a] + [(x + (r - t) * math.cos(q), y + (r - t) * math.sin(q)) for q in a[::-1]]
             out.append(M.slab("CAB CORNER", C, o, TOP, SILL, TOP_, 0))
-        # the door in the front wall: its gap, hinges, handle, the lower half in the passage's height
-        gap = rounded([(-1.04, SILL - .02), (-.24, SILL - .02), (-.24, 3.50), (-1.04, 3.50)], .06, v.pick(5, 2, 1))
+        # the wall's lower half in the passage, the door in it from the cab's floor up, a step before it
+        out.append(M.slab("CAB FRONT", C, rect(-1.355, DECK + .02, 1.355, SILL, 0), FRONT, CAB - t, CAB, 0))
+        gap = rounded([(-1.04, FLOOR + .02), (-.24, FLOOR + .02), (-.24, 3.50), (-1.04, 3.50)], .06, v.pick(5, 2, 1))
         out.append(M.slab("DOOR GAP", "black", gap, FRONT, CAB + .0004, CAB + .0012, 0, holes=[M.grown(gap, -.012)]))
+        s.put(M.slab("DOOR STEP", "galv", rect(CAB + .01, -1.04, CAB + .30, -.24, .01, 1), TOP, DECK + .17, DECK + .20, 0), M.slab("DOOR STEP", C, rect(-1.04, DECK, -1.02, DECK + .17, 0), FRONT, CAB + .01, CAB + .29, 0), M.slab("DOOR STEP", C, rect(-.26, DECK, -.24, DECK + .17, 0), FRONT, CAB + .01, CAB + .29, 0))
         if v.close:
-            out += [p for z in (2.55, 3.30) for p in M.hinge((CAB + .002, -1.04, z), (0, 0, 1), (1, 0, 0), .10, .010, .035, C)]
-            out.append(tube("DOOR GRIP", "stainless", [(CAB, -.30, 2.42), (CAB + .05, -.30, 2.43), (CAB + .05, -.30, 2.62), (CAB, -.30, 2.63)], .009, 8, spline=3))
+            out += [p for z in (1.90, 2.62, 3.30) for p in M.hinge((CAB + .002, -1.04, z), (0, 0, 1), (1, 0, 0), .10, .010, .035, C)]
+            out.append(tube("DOOR GRIP", "stainless", [(CAB, -.30, 2.42), (CAB + .05, -.30, 2.43), (CAB + .05, -.30, 2.72), (CAB, -.30, 2.73)], .009, 8, spline=3))
     else:
         out.append(M.slab("CAB WALLS", C, rect(0, -W, CAB, W, 0), TOP, SILL, TOP_, 0))
         for sg in (1, -1):
@@ -133,20 +137,20 @@ def front(s, v):
     if not v.near:
         s.both(tube("HAND RAIL", YELLOW, [(PASS + .1, y, DECK + 1.05), (LONG - .1, y, DECK + 1.05)], .025, 4))
         return
-    s.both(railing(v, [(PASS + .10, y, DECK), (LONG - .10, y, DECK)], 1.05))
+    s.both(railing(v, [(CAB + 1.0, y, DECK), (GATE[0], y, DECK)], 1.05), tube("RAIL POST", YELLOW, [(GATE[1], y, DECK), (GATE[1], y, DECK + 1.05), (LONG - .10, y, DECK + 1.05)], .0205, v.pick(10, 6, 4)))
     s.put(railing(v, [(LONG - .10, y, DECK), (LONG - .10, -y, DECK)], 1.05))
     for x in np.linspace(PASS + .1, LONG - .1, v.pick(5, 3, 2)):
         s.put(beam("ROOF BOW", "panel_grey", (x, -y, z - .025), (x, y, z - .025), "box", .05, .03))
     s.both(beam("ROOF EDGE", "panel_grey", (PASS, y, z - .025), (LONG, y, z - .025), "box", .05, .03))
     # up to it at both sides, with a gate chain; a cupboard, the red cylinder beside the door
-    s.both(ladder(v, 4.62, 1.475, .30, DECK - .02, .46), tube("LADDER GRIP", YELLOW, [(4.36, 1.47, 1.95), (4.36, 1.50, 2.02), (4.36, 1.50, 2.72), (4.36, 1.46, 2.80)], .017, v.pick(9, 5, 4)),
-           tube("LADDER GRIP", YELLOW, [(CAB + .93, 1.44, 1.50), (CAB + .93, 1.50, 1.56), (CAB + .93, 1.50, 2.46), (CAB + .93, 1.44, 2.52)], .017, v.pick(9, 5, 4)))
-    s.close(*[tube("GATE CHAIN", "tap_red", [(4.38, 1.47, h), (4.52, 1.475, h - .07), (4.66, 1.475, h - .09), (4.80, 1.475, h - .07), (4.92, 1.47, h)], .008, 6, spline=3) for h in (1.86, 2.30)], both=True)
+    m = sum(GATE) / 2
+    s.both(ladder(v, m, 1.475, .30, DECK - .02, .44), *[tube("LADDER GRIP", YELLOW, [(q, 1.45, DECK - .10), (q, 1.50, DECK - .02), (q, 1.50, DECK + .92), (q, 1.44, DECK + 1.0)], .017, v.pick(9, 5, 4)) for q in GATE])
+    s.close(*[tube("GATE CHAIN", "tap_red", [(GATE[0] + .02, 1.44, h), (m - .12, 1.445, h - .07), (m, 1.445, h - .09), (m + .12, 1.445, h - .07), (GATE[1] - .02, 1.44, h)], .008, 6, spline=3) for h in (DECK + .55, DECK + 1.0)], both=True)
     s.box("TOOL CUPBOARD", "panel_grey", (CAB + .02, CAB + .36), (.30, 1.25), (DECK + .01, DECK + .98), .02, 2)
     s.put(revolve("FIRE EXTINGUISHER", "tap_red", [(0, 0), (.075, 0), (.080, .02), (.080, .42), (.05, .49), (.022, .51), (.022, .55), (0, .55)], v.pick(20, 10, 5), "z").moved(t=(PASS + .26, -1.27, DECK + .06)))
     # the desk with its levers, two seats that turn
-    s.put(M.slab("PLATFORM DESK", "greypaint", rounded([(7.12, DECK + .78), (7.52, DECK + .86), (7.60, DECK + 1.02), (7.52, DECK + 1.04), (7.10, DECK + .90)], .02, 2), SIDE, -1.10, 1.10, v.pick(.008, 0, 0), seg=1), M.slab("DESK FOOT", "greypaint", rect(7.25, DECK, 7.47, DECK + .84, .02, 1), SIDE, -.85, -.70, 0), M.slab("DESK FOOT", "greypaint", rect(7.25, DECK, 7.47, DECK + .84, .02, 1), SIDE, .70, .85, 0))
-    for q in (.58, -.58):
+    s.put(M.slab("PLATFORM DESK", "greypaint", rounded([(7.12, DECK + .78), (7.52, DECK + .86), (7.60, DECK + 1.02), (7.52, DECK + 1.04), (7.10, DECK + .90)], .02, 2), SIDE, -.92, .92, v.pick(.008, 0, 0), seg=1), M.slab("DESK FOOT", "greypaint", rect(7.25, DECK, 7.47, DECK + .84, .02, 1), SIDE, -.85, -.70, 0), M.slab("DESK FOOT", "greypaint", rect(7.25, DECK, 7.47, DECK + .84, .02, 1), SIDE, .70, .85, 0))
+    for q in (.50, -.50):
         s.put([p.moved(np.eye(3) * [1.0, 1.0, .88], (6.62, q, DECK + .22)) for p in seat("SEAT", .48, True)], tube("SEAT POST", "black", [(6.62, q, DECK), (6.62, q, DECK + .25)], .05, v.pick(14, 8, 4)))
         s.box("DESK SCREEN", "gloss", (7.42, 7.45), (q - .15, q + .15), (DECK + 1.04, DECK + 1.25), .01, 1)
         if v.close:
@@ -181,7 +185,7 @@ def arms(s, v):
 
 def inside(s, v):
     """What one sees through the windows: pale walls, a desk to the rear where the sleepers come down, one to the front, two seats."""
-    z = 1.68
+    z = FLOOR
     s.box("CAB FLOOR", "interior", (.08, CAB - .08), (-1.34, 1.34), (z - .03, z), 0, 0)
     s.box("CAB CEILING", "headliner", (.08, CAB - .08), (-1.38, 1.38), (TOP_ - .05, TOP_ - .03), 0, 0)
     s.both(M.slab("CAB LINING", "headliner", rect(.09, SILL, CAB - .09, 2.50, 0), SIDE, 1.40, 1.42, 0))

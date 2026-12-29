@@ -7,7 +7,7 @@ import math
 import numpy as np
 
 from .. import machine_kit as M
-from ..kit import FRONT, SIDE, TOP, rect, revolve, rounded, tube
+from ..kit import FRONT, SIDE, TOP, rbox, rect, revolve, rounded, tube
 from ..machines import beacon
 from ..parts import seat
 from ..train_frame import Field, Number, Option, Thing
@@ -138,7 +138,20 @@ def cab(s, v, X):
         ps = M.pane_in("CAB WINDOW", win if sg > 0 else [(-x, z) for x, z in win], None)
         s.put([p.moved(np.stack([[sg * 1.0, 0, 0], [0, 0, 1.0], [0, sg * 1.0, 0]], 1), (0, sg * w, 0)) for p in ps])
     t = .035
-    s.put(M.slab("GANTRY CAB BACK", C, rect(-w + .04, z0, w - .04, z1, 0), FRONT, b, b + t, 0), M.slab("GANTRY CAB TOP", C, rect(b, -w + .04, a - .08, w - .04, 0), TOP, z1 - t, z1, 0), M.slab("GANTRY CAB FLOOR", C, rect(b, -w + .04, a - .32, w - .04, 0), TOP, z0, z0 + t, 0))
+    # behind him the door, half of glass, and the ladder that folds down from it: in the way of the stacks it stays up
+    pane_ = rounded([(-.02, z0 + .55), (.62, z0 + .55), (.62, z1 - .20), (-.02, z1 - .20)], .05, k)
+    gap = rounded([(-.12, z0 + .05), (.72, z0 + .05), (.72, z1 - .09), (-.12, z1 - .09)], .05, k)
+    back = np.stack([[0, -1.0, 0], [0, 0, 1.0], [-1.0, 0, 0]], 1)
+    s.put(M.slab("DOOR GAP", "black", gap, FRONT, b - .0016, b - .0004, 0, holes=[M.grown(gap, -.012)]), [p.moved(back, (b, 0, 0)) for p in M.pane_in("CAB WINDOW", [(-y, z) for y, z in pane_], None)])
+    s.put(tube("DOOR GRIP", "stainless", [(b, .04, z0 + .30), (b - .05, .04, z0 + .30), (b - .05, .04, z0 + .50), (b, .04, z0 + .50)], .009, v.pick(8, 5, 4)))
+    for q in (-.45, -.85):
+        s.put(beam("FOLDING LADDER", YELLOW, (b - .05, q, z0 + .06), (b - .05, q, z1 - .14), "box", .045, .012, up=(1, 0, 0)), beam("FOLDING LADDER", YELLOW, (b - .11, q + .03, z0 + .10), (b - .11, q + .03, z1 - .20), "box", .045, .012, up=(1, 0, 0)))
+    s.put(*[beam("LADDER TREAD", "galv", (b - d, -.85 + e, z0 + h), (b - d, -.45 + e, z0 + h), "box", .022, .05) for d, e, h0 in ((.05, 0, .14), (.11, .03, .25)) for h in np.arange(h0, z1 - z0 - .22, .27)])
+    s.both(tube("CAB GRIP", YELLOW, [(a - .42, w, z0 + .50), (a - .42, w + .05, z0 + .52), (a - .42, w + .05, z0 + 1.02), (a - .42, w, z0 + 1.04)], .013, v.pick(8, 5, 4)))
+    if v.close:                                                     # a wiper, a mirror at each side, the cable that feeds it
+        s.put(tube("WIPER", "black", [(a + .012, .10, z1 - .13), (a + .030, .02, z1 - .32), (a + .030, -.16, z1 - .62)], .006, 6), beam("WIPER", "black", (a + .022, -.05, z1 - .28), (a + .022, -.27, z1 - .74), "box", .018, .012, up=(1, 0, 0)))
+        s.both(tube("MIRROR ARM", "black", [(a - .06, w, z1 - .30), (a + .10, w + .10, z1 - .30), (a + .10, w + .12, z1 - .42)], .009, 7), rbox("MIRROR", "black", (.03, .15, .24), (a + .10, w + .13, z1 - .50), .012, 2), M.hose([(b + .04, .55, z1 - .01), (b - .02, .55, z1 + .12), (b - .18, .60, z1 + .10), (b - .34, .72, z1 - .10)], .014, ends=False))
+    s.put(M.slab("GANTRY CAB BACK", C, rect(-w + .04, z0, w - .04, z1, 0), FRONT, b, b + t, 0, holes=[pane_]), M.slab("GANTRY CAB TOP", C, rect(b, -w + .04, a - .08, w - .04, 0), TOP, z1 - t, z1, 0), M.slab("GANTRY CAB FLOOR", C, rect(b, -w + .04, a - .32, w - .04, 0), TOP, z0, z0 + t, 0))
     # the front: an upright screen and a sloping one down to the floor, in a frame
     up = rounded([(-w + .10, z0 + .50), (w - .10, z0 + .50), (w - .10, z1 - .16), (-w + .10, z1 - .16)], .06, k)
     s.put(M.slab("GANTRY CAB FRONT", C, rect(-w + .04, z0 + .42, w - .04, z1 - .08, 0), FRONT, a - .035, a, 0, holes=[up]))
@@ -168,7 +181,7 @@ def arms(s, v, X):
     """Beside the cab an arm on each side: with tongs it takes a rail that lies on the wagons and hands it on."""
     r = v.pick(.006, 0, 0)
     root, elbow, wrist = np.array([X(2.86), 1.24, 1.74]), np.array([X(.66), 1.24, 2.52]), np.array([X(.10), 1.24, 1.97])
-    s.both(M.slab("ARM FOOT", C, rounded([(X(2.98), 1.58), (X(2.74), 1.58), (X(2.72), 1.98), (X(2.98), 2.02)], .04, 3), SIDE, 1.15, 1.17, 0), M.slab("ARM FOOT", C, rounded([(X(2.98), 1.58), (X(2.74), 1.58), (X(2.72), 1.98), (X(2.98), 2.02)], .04, 3), SIDE, 1.31, 1.33, 0), box_beam("ARM FOOT", C, (X(3.0), 1.24, 1.76), (X(3.0), 1.42, 1.76), .32, .06))
+    s.both(M.slab("ARM FOOT", C, rounded([(X(2.98), 1.58), (X(2.74), 1.58), (X(2.72), 1.98), (X(2.98), 2.02)], .04, 3), SIDE, 1.15, 1.17, 0), M.slab("ARM FOOT", C, rounded([(X(2.98), 1.58), (X(2.74), 1.58), (X(2.72), 1.98), (X(2.98), 2.02)], .04, 3), SIDE, 1.31, 1.33, 0), box_beam("ARM FOOT", C, (X(3.02), 1.24, 1.70), (X(3.02), 1.42, 1.70), .20, .10), turned("ARM POST", C, [(0, 1.56), (.085, 1.56), (.085, 1.585), (.070, 1.59), (.070, 1.98), (.085, 1.985), (.085, 2.01), (0, 2.01)], v.pick(20, 10, 5)).moved(t=(X(2.93), 1.24, 0)))      # round this post it swings in over the rails
     s.both(box_beam("ARM BOOM", C, root, elbow, .15, .11, .014), box_beam("ARM STICK", C, elbow, wrist, .12, .09, .012), M.pin(root - [0, .10, 0], root + [0, .10, 0], .032), M.pin(elbow - [0, .085, 0], elbow + [0, .085, 0], .028))
     t = (elbow - root) / np.linalg.norm(elbow - root)
     s.both(ram("ARM RAM", (X(2.82), 1.24, 1.97), root + t * 1.25 + np.array([0, 0, .11]), .036, .55), ram("STICK RAM", root + t * 1.40 + np.array([0, 0, .13]), elbow + np.array([.07, 0, .14]), .030, .45))

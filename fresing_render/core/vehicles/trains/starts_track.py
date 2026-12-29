@@ -1,6 +1,7 @@
 """The vehicles of the train that builds track, and the train (task 0907c). Invented, mixed from several real ones: ``tasks/0907/REF-looks.md``."""
 from __future__ import annotations
 
+from .. import words
 from ..train_frame import Field, Option, Start, Unit
 from ._works import KIND_WORDS
 
@@ -20,7 +21,8 @@ def train(v):
     layer = {**body, **({"below": [["lay_unit", {"kind": v.kind}], ["lifted_bogie", {}]]} if k else {})}
     first = {"roof": [["track_gantry", {"holds": v.gantry, **k}]] if v.gantry != "no" else []}
     stacks = {"loads": [["sleepers", {"kind": v.kind}]] * 2} if k else {}
-    return (("track_layer", layer, False), ("track_feeder", body, False), ("track_gantry", first, False), *(("track_sleepers", stacks, False),) * int(v.wagons))
+    rows = [("track_layer", layer, "905 9711 014"), ("track_feeder", body, "905 9712 014"), ("track_gantry", first, "905 4556 141"), *(("track_sleepers", stacks, f"905 4556 {142 + n}") for n in range(int(v.wagons)))]
+    return tuple((i, {**own, "number": words._checked(n + "-0")}, False) for i, own, n in rows)          # invented numbers, each vehicle its own
 
 
 MODULES = (

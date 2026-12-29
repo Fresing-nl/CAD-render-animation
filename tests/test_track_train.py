@@ -55,6 +55,7 @@ def test_every_solid_faces_out(start):
         if p.module.id not in MINE:
             continue
         for q in modular.model_of(p, "near", False, F.BUDGET).parts:
+            assert np.isfinite(q.V).all() and np.isfinite(q.N if hasattr(q, 'N') and q.N is not None else 0).all(), (p.module.id, q.name)
             a = q.V[q.T] - q.V.mean(0)
             _u, k = np.unique(np.round(q.V, 5), axis=0, return_inverse=True)
             f = k.reshape(-1)[q.T]
@@ -133,13 +134,53 @@ def test_a_sleeper_gets_from_the_belt_to_the_ground():
     assert np.abs(x[:, 1]).min() > 1.30 + .02
     (u0, z0), (u1, z1) = L.CHUTE
     X = lay.pivot["front"]
-    for q in ps:                                                                        # nothing stands in the chute's way
-        if q.name.startswith(("SLEEPER", "CHUTE", "HAND-OVER", "BELT", "GIRDER", "HOSE", "LETTERS")):
+    _l, more = drawn("track_layer", "lay_unit", "layer_crawler")
+    slope = lambda u: float(np.interp(u, (u0, u1 - .06, L.TABLE[0]), (z0, L.TABLE[1] + .13, L.TABLE[1])))           # noqa: E731
+    for q in ps + more:                                                                 # nothing stands in its way down: looked at all over every face, not only in its corners
+        if q.name.startswith(("SLEEPER", "CHUTE DOG", "CHUTE LIP", "HAND-OVER", "BELT", "LETTERS")):
             continue
-        for u in np.linspace(u0 + .4, u1 - .3, 12):
-            z = z0 + (z1 - z0) * (u - u0) / (u1 - u0)
-            hit = (np.abs(q.V[:, 0] - X - u) < .05) & (np.abs(q.V[:, 1]) < 1.28) & (q.V[:, 2] > z + .02) & (q.V[:, 2] < z + .22)
-            assert not hit.any(), (q.name, round(float(u), 2))
+        P = over_faces(q)
+        u = P[:, 0] - X
+        P, u = (w[(u > u0 + .35) & (u < L.TABLE[0]) & (np.abs(P[:, 1]) < 1.30)] for w in (P, u))
+        if len(P):
+            low = np.array([slope(w) for w in u])
+            hit = (P[:, 2] > low + .035) & (P[:, 2] < low + .24)
+            assert not hit.any(), (q.name, P[hit][0].round(2), round(float(u[hit][0]), 2))
+
+
+def over_faces(q, step=.05):
+    """Points spread over a part's triangles, none further than ``step`` from the next."""
+    A = q.V[q.T]
+    big = np.linalg.norm(A - np.roll(A, 1, 1), axis=2).max(1)
+    out = [A.reshape(-1, 3)]
+    for n in np.unique(np.ceil(big / step).astype(int)):
+        n = min(int(n), 60)
+        if n > 1:
+            g = np.array([(i / n, j / n) for i in range(n + 1) for j in range(n + 1 - i)])
+            T = A[np.ceil(big / step).astype(int).clip(max=60) == n]
+            out.append((T[:, None, 0] + g[None, :, :1] * (T[:, None, 1] - T[:, None, 0]) + g[None, :, 1:] * (T[:, None, 2] - T[:, None, 0])).reshape(-1, 3))
+    return np.concatenate(out)
+
+
+def test_the_gripper_reaches_the_sleeper_that_waits():
+    """The carriage under the machine goes back far enough, the columns are long enough, and on its way it stays above the sleepers that lie there."""
+    lay, ps = drawn("track_layer", "lay_unit")
+    X = lay.pivot["front"]
+    side, stop = points(ps, "CARRIAGE SIDE")[:, 0] - X, points(ps, "CARRIAGE STOP")[:, 0] - X
+    assert side.min() - (R.SET - L.WAITS) > stop.max() + .02
+    frame, bush = points(ps, "GRIPPER FRAME")[:, 2], points(ps, "COLUMN BUSH")[:, 2]
+    assert L.TABLE[1] - R.GROUND - .06 < bush.min() - frame.max() - .02
+
+
+def test_what_hangs_under_the_clip_wagon_hangs_on_it():
+    lay, own = drawn("track_feeder", "clip_place")
+    _l, wagon = drawn("track_feeder", "track_feeder")
+    rail = [q.V for q in own if q.name == "HANGER RAIL"]
+    beams = [q.V for q in wagon if q.name == "CROSS BEAM" and q.V[:, 2].min() > 1.5]
+    assert len(rail) == 4
+    for r in rail:
+        under = [b for b in beams if r[:, 0].min() < b[:, 0].mean() < r[:, 0].max() and abs(b[:, 2].min() - r[:, 2].max()) < .03]
+        assert len(under) >= 2
 
 
 # ------------------------------------------------------------------------------------------------- along the train
@@ -202,3 +243,8 @@ def test_the_front_platform_has_room_to_stand():
 
 def test_the_gantry_s_layer_is_the_stack_s():
     assert G.ROW == T.ROW and (T.ROW * W.PITCH) < G.LEGS[1] - G.LEGS[0] - .6
+
+
+def test_each_vehicle_of_the_train_has_its_own_number():
+    got = [c["v"]["number"] for c in C.unit("track_train", wagons="4")]
+    assert len(set(got)) == 7 and all(n.startswith("905 ") for n in got)

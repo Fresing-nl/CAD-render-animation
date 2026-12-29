@@ -58,7 +58,7 @@ Metres, x to the front, y to the left. **The vehicle's x = 0 is the middle betwe
 | load | 24,000 | 3,200 | 260 | 12 |
 | stand | 3,000 | 500 | 40 | 0 |
 | works | 45,000 | 8,000 | 900 | 24 |
-| gantry | 95,000 | 16,000 | 1,500 | 60 |
+| gantry | 105,000 | 18,000 | 1,500 | 60 |
 | machine | 150,000 | 28,000 | 1,700 | 60 |
 | machine_cab | 60,000 | 16,000 | 900 | 28 |
 

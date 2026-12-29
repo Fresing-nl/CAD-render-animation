@@ -29,7 +29,7 @@ YES = (Option("yes", "Yes"), Option("no", "No"))
 def gantry_rails(s, v, x0, x1, xs, deep=.13, posts=None):
     """Two slender beams with a running strip on top, on brackets at ``xs``; they reach half over the gap to the next wagon."""
     y, z = TRACK_Y, TRACK_Z
-    s.both(box_beam("GANTRY RAIL BEAM", C, (x0, y, z - .02 - deep / 2), (x1, y, z - .02 - deep / 2), deep, .095, .008), beam("GANTRY RAIL", "worn_steel", (x0, y, z - .010), (x1, y, z - .010), "box", .020, .058))
+    s.both(box_beam("GANTRY RAIL BEAM", C, (x0, y, z - .02 - deep / 2), (x1, y, z - .02 - deep / 2), deep, .076, .008), beam("GANTRY RAIL", "worn_steel", (x0, y, z - .010), (x1, y, z - .010), "box", .020, .058))
     if not v.near:
         return
     for x in xs:
@@ -184,7 +184,7 @@ def feeder(v):
         s.box("DECK", "scuffed", (q - 2.0, b - .42), (-1.1, 1.1), (BED - .08, BED), 0, 0)
         s.box("DECK", "scuffed", (a + .42, L), (-1.1, 1.1), (BED - .08, BED), 0, 0)
         s.box("BELT", "rubber", (-1.7, L - .1), (-.8, .8), (BELT - .1, BELT), 0, 0)
-        s.box("ENGINE HOUSE", C, (-L + .25, b - .62), (-1.2, 1.2), (BED, 2.68), 0, 0)
+        s.box("ENGINE HOUSE", C, (-L + .25, b - .62), (-.88, .88), (BED, 2.68), 0, 0)
         gantry_rails(s, v, -half, L, ())
         return s.ready()
     r = v.pick(.008, .004, 0)
@@ -279,8 +279,10 @@ def belt(s, v, L, hi):
 
 def engine_house(s, v, L, b):
     """The engine that drives it all: a closed house, doors with louvres, the cooler's grille at its end, exhaust and air filter on the roof."""
-    x0, x1, w, z0, z1 = -L + .28, b - .62, 1.20, BED + .02, 2.62
+    x0, x1, w, z0, z1 = -L + .28, b - 2.05, .88, BED + .02, 2.62
     r = v.pick(5, 2, 1)
+    open_bay(s, v, x1, b - .50, w, z0, z1)
+    s.both(M.slab("WALKWAY", "scuffed", rect(-L + .10, 1.08, b - .50, 1.372, 0), TOP, BED - .004, BED + .008, 0), beam("WALKWAY EDGE", C, (-L + .10, 1.367, BED + .02), (b - .50, 1.367, BED + .02), "box", .06, .008), tube("HOUSE GRIP", YELLOW, [(x0 + .06, w, 2.30), (x0 + .06, w + .07, 2.30), (x1 - .06, w + .07, 2.30), (x1 - .06, w, 2.30)], .016, v.pick(8, 5, 4)))
     s.put(M.slab("ENGINE HOUSE", C, rounded([(-w, z0), (w, z0), (w, z1 - .10), (w - .22, z1), (-w + .22, z1), (-w, z1 - .10)], [0, 0, .04, .05, .05, .04], r), FRONT, x0, x1, v.pick(.012, .006, 0), seg=v.pick(2, 1, 1)))
     s.put(M.slab("HOUSE ROOF", "panel_grey", rounded([(-w + .25, z1 - .004), (w - .25, z1 - .004), (w - .30, z1 + .05), (-w + .30, z1 + .05)], .01, 1), FRONT, x0 + .1, x1 - .1, v.pick(.006, 0, 0), seg=1))
     n = max(2, round((x1 - x0 - .2) / .95))
@@ -303,13 +305,33 @@ def engine_house(s, v, L, b):
             s.put(M.slab("DOOR LATCH", "blackpaint", rect(a + step - .12, 1.42, a + step - .07, 1.54, .012, 2), SIDE, *pair(.012, .020), .002, seg=1))
             for z in (1.50, 2.24):
                 s.put(M.hinge((a + .03, y + sgn * .012, z), (0, 0, 1), (0, sgn, 0), .09, .009, .03, C))
-    g = rounded([(-.85, z0 + .16), (.85, z0 + .16), (.85, z1 - .22), (-.85, z1 - .22)], .05, r)
+    g = rounded([(-.68, z0 + .16), (.68, z0 + .16), (.68, z1 - .22), (-.68, z1 - .22)], .05, r)
     s.put(M.slab("COOLER FRAME", "blackpaint", M.grown(g, .03), FRONT, x0 - .022, x0, v.pick(.005, 0, 0), holes=[g], seg=1), M.slab("COOLER", "dark", g, FRONT, x0 - .003, x0 - .001, 0))
     if v.close:
-        s.put(*[M.slab("GRILLE BLADE", "blackpaint", rect(-.85, z, .85, z + .008, 0), FRONT, x0 - .018, x0 - .004, 0) for z in np.arange(z0 + .19, z1 - .23, .036)])
+        s.put(*[M.slab("GRILLE BLADE", "blackpaint", rect(-.68, z, .68, z + .008, 0), FRONT, x0 - .018, x0 - .004, 0) for z in np.arange(z0 + .19, z1 - .23, .036)])
     x = x0 + .75
-    s.put(revolve("EXHAUST", "discrust", [(0, z1), (.085, z1), (.085, z1 + .15), (.055, z1 + .17), (.055, z1 + .23), (0, z1 + .23)], v.pick(20, 10, 5), "z").moved(t=(x, .55, 0)), M.slab("EXHAUST FLAP", "discrust", rounded([(x - .07, .48), (x + .07, .48), (x + .07, .62), (x - .07, .62)], .06, 3), TOP, z1 + .235, z1 + .243, 0),
-          revolve("AIR FILTER", "blackpaint", [(0, z1), (.06, z1), (.06, z1 + .06), (.14, z1 + .07), (.14, z1 + .20), (.12, z1 + .23), (0, z1 + .23)], v.pick(24, 12, 6), "z").moved(t=(x + .9, -.5, 0)))
+    s.put(revolve("EXHAUST", "discrust", [(0, z1), (.085, z1), (.085, z1 + .15), (.055, z1 + .17), (.055, z1 + .23), (0, z1 + .23)], v.pick(20, 10, 5), "z").moved(t=(x, .42, 0)), M.slab("EXHAUST FLAP", "discrust", rounded([(x - .07, .35), (x + .07, .35), (x + .07, .49), (x - .07, .49)], .06, 3), TOP, z1 + .235, z1 + .243, 0),
+          revolve("AIR FILTER", "blackpaint", [(0, z1), (.06, z1), (.06, z1 + .06), (.14, z1 + .07), (.14, z1 + .20), (.12, z1 + .23), (0, z1 + .23)], v.pick(24, 12, 6), "z").moved(t=(x + .8, -.40, 0)))
+
+
+def open_bay(s, v, x0, x1, w, z0, z1):
+    """Before the house, under a roof on posts: the oil tank, the pumps, valves in rows with their pipes, filters."""
+    n = v.pick(18, 9, 4)
+    s.both(*[box_beam("BAY POST", C, (x, w - .045, z0 - .02), (x, w - .045, z1 - .02), .08, .08, .008, up=(1, 0, 0)) for x in (x1 - .05,)], box_beam("BAY EDGE", C, (x0 - .02, w - .045, z1 - .05), (x1, w - .045, z1 - .05), .10, .08, .008))
+    s.put(box_beam("BAY EDGE", C, (x1 - .05, -w + .05, z1 - .05), (x1 - .05, w - .05, z1 - .05), .10, .08, .008), M.slab("BAY ROOF", "panel_grey", rounded([(-w - .02, z1), (w + .02, z1), (w - .20, z1 + .06), (-w + .20, z1 + .06)], .01, 1), FRONT, x0 + .02, x1 + .05, v.pick(.006, 0, 0), seg=1))
+    m = (x0 + x1) / 2
+    s.box("OIL TANK", "panel_grey", (m - .10, x1 - .16), (-.70, .70), (z0 + .26, 2.14), .05, v.pick(4, 2, 0))
+    s.put(*[M.slab("TANK FOOT", C, rect(x - .04, z0 - .02, x + .04, z0 + .28, 0), SIDE, -.60, .60, 0) for x in (m, x1 - .28)])
+    for sg in (1, -1):
+        s.put(turned("PUMP MOTOR", "castiron", [(0, 0), (.13, 0), (.13, .04), (.115, .05), (.115, .34), (.08, .36), (.08, .46), (.06, .48), (.06, .60), (0, .60)], n).moved(M._turn((1, 0, 0)), (x0 + .04, sg * .52, z0 + .24)), M.slab("PUMP FOOT", C, rect(x0 + .06, sg * .52 - .12, x0 + .40, sg * .52 + .12, .01, 1), TOP, z0 - .01, z0 + .12, 0))
+        s.box("VALVE BLOCK", "castiron", (x0 + .06, m - .22), sorted((sg * .60, sg * .74)), (1.86, 2.02), .008, 1)
+        if v.close:
+            for k in range(4):
+                x = x0 + .10 + .088 * k
+                s.box("VALVE", "greypaint" if k % 2 else "tap_red", (x, x + .060), sorted((sg * .74, sg * .83)), (1.89, 1.985), .006, 1)
+                s.put(M.hose([(x + .03, sg * .67, 1.855), (x + .03, sg * .69, 1.72), (x + .05 + .02 * k, sg * .62, 1.60), (x + .02, sg * .55, z0 + .42 + .03 * k)], .013, ends=False))
+            s.put(M.slab("SIGHT GLASS", "gloss", rect(m + .06, 1.72, m + .10, 2.00, .015, 2), SIDE, min(sg * .70, sg * .712), max(sg * .70, sg * .712), 0), revolve("OIL FILTER", "tap_red" if sg > 0 else "greypaint", [(0, 1.62), (.055, 1.62), (.055, 1.84), (.035, 1.86), (0, 1.86)], 18, "z").moved(t=(m + .30, sg * .765, 0)), sign("warn", .13, (x1 - .32, sg * .702, 1.95), (0, sg, 0)))
+    s.put(tube("OIL PIPE", "zinc", [(m - .12, .30, 1.50), (x0 + .55, .34, 1.50), (x0 + .55, .50, z0 + .30)], .030, v.pick(10, 6, 4)), revolve("TANK CAP", "black", [(0, 2.14), (.06, 2.14), (.06, 2.18), (.04, 2.19), (0, 2.19)], n, "z").moved(t=(m + .15, -.30, 0)))
 
 
 def lamps(s, v, L, a, b, lo):
@@ -317,7 +339,7 @@ def lamps(s, v, L, a, b, lo):
     for i, x in enumerate((a - .8, (a + b) / 2, b + .8)):
         for k in (1, -1):
             work_lamp(m, f"work_{i + 1}.{'L' if k > 0 else 'R'}", (x, k * .55, lo - .05), (0, k * .15, -1), (.15, .11, .06))
-    beacon(m, (b - .9, 1.0, 2.60))
+    beacon(m, (b - .9, .66, 2.66))
     s.out += m.parts
     s.lamps += m.lamps
 
@@ -340,23 +362,24 @@ def clip_place(v):
         s.both(M.slab("PRESS ARM", YELLOW, rounded([(y + k * .06, .74), (y + k * .17, .74), (y + k * .22, .40), (y + k * .17, -.06), (y + k * .085, -.115), (y + k * .075, -.075), (y + k * .12, .0), (y + k * .13, .38)], .02, v.pick(3, 1, 1)), FRONT, x - .055, x + .055, v.pick(.005, 0, 0), seg=1), tube("PRESS PIN", "zinc", [(x - .09, y + k * .165, .42), (x + .09, y + k * .165, .42)], .024, n))
         s.both(M.slab("PRESS SHOE", "worn_steel", rect(x - .07, y + k * .10 - .035, x + .07, y + k * .10 + .035, .006, 1), TOP, -.128, -.100, 0))
     s.both(ram("PRESS RAM", (-.92, y - .13, .72), (-.92, y + .13, .72), .038, .10, way=(0, 0, 1), across=(1, 0, 0)), M.slab("PRESS HEAD", C, rounded([(y - .20, .38), (y + .20, .38), (y + .15, .60), (y - .15, .60)], .02, 2), FRONT, -1.04, -.80, v.pick(.006, 0, 0), seg=1),
-           ram("CARRIAGE LIFT", (-.60, y, .52), (-.60, y, 1.62), .040, .55, way=(1, 0, 0)))
+           ram("CARRIAGE LIFT", (-.60, y, .52), (-.60, y, 1.66), .045, .55, way=(1, 0, 0)), box_beam("HANGER RAIL", C, (-.12, y, 1.715), (-3.02, y, 1.715), .11, .11))      # under the wagon's cross beams: all of it hangs there
     # ---- the hopper with clips and its slide on each side
-    s.both(M.slab("CLIP HOPPER", C, [(-1.18, .66), (-1.72, .66), (-1.90, 1.22), (-1.18, 1.22)], SIDE, .52, .98, v.pick(.008, 0, 0), seg=1), M.slab("CLIP HOPPER", "black", rect(-1.86, .54, -1.20, .96, 0), TOP, 1.18, 1.224, 0), M.slab("CLIP SLIDE", "scuffed", [(-1.18, .72), (-1.02, .40), (-1.00, .42), (-1.17, .76)], SIDE, .60, .90, 0))
+    # ---- between the rails the hoppers with clips, a slide from each: beside them one sees the rail from the seat
+    s.both(M.slab("CLIP HOPPER", C, [(-1.18, .60), (-1.72, .60), (-1.90, 1.12), (-1.18, 1.12)], SIDE, .10, .46, v.pick(.008, 0, 0), seg=1), M.slab("CLIP HOPPER", "black", rect(-1.86, .12, -1.20, .44, 0), TOP, 1.08, 1.124, 0), box_beam("CLIP SLIDE", "scuffed", (-1.24, .36, .72), (-1.06, .66, .50), .05, .16, .008), box_beam("HOPPER FOOT", C, (-1.42, .28, .60), (-1.42, .28, .40), .08, .10, up=(1, 0, 0)), M.slab("WARNING FRAME", C, rect(-1.80, .458, -1.22, .464, 0), TOP, .70, 1.10, 0))
     if v.close:
         rng = np.random.default_rng(3)
         for k in range(26):
-            x, q, t = rng.uniform(-1.78, -1.28), rng.uniform(.60, .90), rng.uniform(0, 6.28)
+            x, q, t = rng.uniform(-1.78, -1.28), rng.uniform(.17, .39), rng.uniform(0, 6.28)
             c, d = math.cos(t), math.sin(t)
             for g in (1, -1):
-                s.put(tube("LOOSE CLIP", "castiron", [(x - .05 * c, g * (q - .05 * d), 1.225), (x, g * q, 1.245 + rng.uniform(0, .02)), (x + .05 * c - .03 * d, g * (q + .05 * d + .03 * c), 1.228), (x + .02 * c - .05 * d, g * (q + .02 * d + .05 * c), 1.225)], .0075, 5))
+                s.put(tube("LOOSE CLIP", "castiron", [(x - .05 * c, g * (q - .05 * d), 1.125), (x, g * q, 1.145 + rng.uniform(0, .02)), (x + .05 * c - .03 * d, g * (q + .05 * d + .03 * c), 1.128), (x + .02 * c - .05 * d, g * (q + .02 * d + .05 * c), 1.125)], .0075, 5))
     # ---- two people behind it: a low seat on a hanging frame, a foot rest, levers
-    s.both(box_beam("SEAT HANGER", C, (-2.85, 1.02, .30), (-2.85, 1.02, 1.74), .09, .07, up=(1, 0, 0)), box_beam("SEAT HANGER", C, (-2.86, 1.02, .30), (-2.05, 1.02, .22), .08, .06), box_beam("SEAT HANGER", C, (-2.60, 1.06, .28), (-2.60, .40, .28), .06, .06))
+    s.both(box_beam("SEAT HANGER", C, (-2.85, 1.02, .30), (-2.85, 1.02, 1.70), .09, .08, up=(1, 0, 0)), box_beam("SEAT HANGER", C, (-2.85, .70, 1.715), (-2.85, 1.06, 1.715), .10, .10), box_beam("SEAT HANGER", C, (-2.86, 1.02, .30), (-2.05, 1.02, .22), .08, .06), box_beam("SEAT HANGER", C, (-2.60, 1.06, .28), (-2.60, .40, .28), .06, .06))
     s.both([p.moved(np.eye(3) * [.95, 1.0, .86], (-2.52, .62, .28)) for p in seat("SEAT", .46, v.near)], grating(v, -2.12, -1.86, .42, .98, .24))
     s.both(tube("HAND LEVER", "black", [(-2.12, .98, .36), (-2.06, .98, .80), (-2.10, .98, .92)], .012, v.pick(8, 5, 4)))
     if v.close:
-        s.both(M.hose([(-.92, .52, .77), (-.80, .42, .95), (-.90, .36, 1.45), (-1.0, .34, 1.74)], .012), M.hose([(-.60, .80, .62), (-.45, .86, .95), (-.55, .82, 1.40), (-.62, .80, 1.74)], .012))
-        s.both(sign("warn", .13, (-1.54, .981, .95), (0, 1, 0)))
+        s.both(M.hose([(-.92, .52, .77), (-.80, .42, .95), (-.90, .36, 1.45), (-1.0, .60, 1.70)], .012), M.hose([(-.60, .80, .62), (-.45, .86, .95), (-.55, .82, 1.40), (-.70, .80, 1.68)], .012))
+        s.both(sign("warn", .13, (-1.52, .4645, .92), (0, 1, 0)))
     if v.near:
         s.both(hazard((-.92, .955, .44), (-1, 0, 0), (0, 0, 1), 1.1, .10, stripe=.05))
     return s.ready()
