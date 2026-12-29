@@ -181,7 +181,7 @@ def ground_row(scene, load, force: bool = False, around=None):
         return landing_row(load, lifting_landing.look_live(scene, load, around))      # … or beside it (task 0962)
     if not force and _GROUND["key"] == key and (around is None or _GROUND["around"] == around):
         return _GROUND["row"]
-    if force or _GROUND["around"] != around:
+    if force or (around is not None and _GROUND["around"] != around):
         _GROUND["base_key"] = None
     from . import lifting_rig as RG
     row = None
@@ -201,7 +201,7 @@ def ground_row(scene, load, force: bool = False, around=None):
                         limit="on it",
                         words=f"{load.name} is set down {ut.m(g['gap'], 2)} above {where}: it stands on nothing – hang it "
                               "and Set down again.")
-    _GROUND.update(key=key, row=row, around=around)
+    _GROUND.update(key=key, row=row, around=around if around is not None else _GROUND["around"])
     return row
 
 
