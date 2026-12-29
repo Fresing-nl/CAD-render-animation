@@ -689,17 +689,22 @@ block when they are odd. The AT-100's hook block hangs in 14 falls over 7 head a
 **What the plate says, the rope carries.** Every crane of the library has as many falls, a winch and a rope as a real crane
 of its size: falls x line pull, less the friction of the sheaves, is at least the load on the hook block's plate, and the
 rope breaks at 4.5 times the line pull or more. The largest hang on **two ropes** from two winches side by side: AT-500,
-CC-750 and CC-1600, 2 x 26 falls each. On the boom's upper side the rope runs over guide rollers.
+CC-750 and CC-1600, each with 26 falls per rope (52 in all). On the boom's upper side the rope runs over guide rollers.
 
 A crane placed with an older version keeps the rope it has; its line pull then reads "not checked". Remove it and place it
 again to get the new falls. (Cranes from before the reeving keep their rope in one piece until you press **Reeve the rope**
 under Equipment.)
 
-**Line pull (C10)** = gross load / (falls x E). E is the reeving efficiency of API RP 9B (14th ed., 2015):
-E = (K^N − 1) / (K^S · N · (K − 1)) with N falls, S sheaves the rope runs over (here as many as the falls) and the
-sheave friction factor K. The library's cranes have K = 1.02 (2 % per sheave on roller bearings, DIN 15020-1); a crane file
-without one counts 1.04 (API RP 9B). Example: 10 t on 14 falls: E = 86.2 %, line pull 0.83 t – 9.7 % of the AT-100's winch
-(8.5 t). It leaves out the rope's own weight, acceleration and the drum's layers.
+**Line pull (C10)** = gross load / (total falls × E). Work out the reeving efficiency E for **one rope**.
+In the formula from API RP 9B (14th ed., 2015), E = (K^N − 1) / (K^S · N · (K − 1)), N is the number of falls
+of that rope and S the number of sheaves it runs over. Here S = N. The library's cranes use the sheave friction
+factor K = 1.0204 (98 % efficiency per sheave, DIN 15020-1). A crane file without a factor uses 1.04 (API RP 9B).
+
+- **One winch** (AT-100). With 10 t on 14 falls, E = 86.2 %. The line pull is 0.83 t, or 9.7 % of 8.5 t.
+- **Two winches** (AT-500). Use N = S = 26 for each rope, so E = 77.0 %. With 320 t gross, divide 320 t by
+  (52 × E). Each line pulls 7.99 t, or 63.9 % of its winch's 12.5 t.
+
+C10 leaves out the rope's own weight, acceleration and the drum's layers.
 
 <a id="lifting-load-swings"></a>
 ### The load swings in the film
@@ -750,7 +755,8 @@ starboard, 180° = to the bow, 270° = to port**.
 **Put one on the deck**
 
 1. Have a vessel: your own ship's model with the sea on (5 Scene & Render), or the background **Vessel deck**.
-2. 8 Lifting plan > Equipment > **Place…**, pick the crane and click the spot on the deck.
+2. In 8 Lifting plan > **Equipment**, pick the crane in the list. Click **Place [name]…** below the list,
+   then click the spot on the deck.
 3. **Stands on** says whose deck it is. Clicked the wrong place? **Move…** and click again; a click on the quay or the water
    takes it off the ship.
 

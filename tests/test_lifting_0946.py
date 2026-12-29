@@ -1,5 +1,6 @@
 """Task 0946 – the library must keep the warnings and settings of the charts the plan uses."""
 
+import shutil
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock
@@ -140,3 +141,44 @@ def test_chart_question_keeps_matching_settings_and_asks_for_new_ones(tmp_path):
     new, kept = library.charts_of(library.read_item(path))
     assert new.includes_hook_block and new.wind_max == 9.8 and new.capacity == [10000, 9000]
     assert not kept.includes_hook_block and kept.wind_max == 7.5 and kept.capacity == [8000, 7000]
+
+
+GUIDE = Path(__file__).resolve().parents[1] / "docs" / "guide"
+
+
+def test_guide_line_pull_uses_the_falls_per_rope_for_efficiency():
+    text = (GUIDE / "130-lifting.md").read_text(encoding="utf-8").split("**Line pull (C10)**")[1].split("<a id=")[0]
+    crane = library.read_item(str(Path(library.BUILTIN_DIR) / "AT-500")).data
+    block, rope = crane["hook_blocks"][0], crane["reeving"]
+    result = calc.hoist_line_pull(320000, block["falls"], 1000 * crane["limits"]["max_line_pull"],
+                                 k=rope["k"], ropes=rope["ropes"])
+    assert f'K = {rope["k"]}' in text
+    assert f'N = S = {block["falls"] // rope["ropes"]}' in text and f'{block["falls"]} × E' in text
+    assert f"{result.value / 1000:.2f} t" in text and f"{result.use * 100:.1f} %" in text
+
+
+def test_guide_names_the_files_place_accepts(tmp_path):
+    folder = Path(library.BUILTIN_DIR)
+    shutil.copyfile(folder / "AT-40" / "AT-40.json", tmp_path / "AT-40.json")
+    shutil.copyfile(folder.parent / "test_mesh_crane.glb", tmp_path / "AT-40.glb")
+    item = library.read_item(str(tmp_path))
+    assert item.ok and item.model.endswith(".glb")
+    with pytest.raises(RuntimeError, match="no STEP model"):
+        bpy.ops.fresing.lifting_place(path=item.path)
+    intro = (GUIDE / "160-lifting-equipment.md").read_text(encoding="utf-8").split("To share")[0]
+    assert "**Place**" in intro and " `.step`" in intro and "`.stp`" in intro
+
+
+def test_guide_picks_the_deck_crane_before_place():
+    lifting.plan(bpy.context.scene).pick = ""
+    assert bpy.ops.fresing.lifting_place() == {"CANCELLED"}
+    text = (GUIDE / "130-lifting.md").read_text(encoding="utf-8")
+    steps = text.split("**Put one on the deck**")[1].split("**Stands on**")[0]
+    assert steps.lower().index("pick") < steps.index("**Place")
+
+
+def test_guide_names_every_kind_written_as_format_1_1():
+    text = (GUIDE / "160-lifting-equipment.md").read_text(encoding="utf-8")
+    row = next(line for line in text.splitlines() if "`format_version`" in line)
+    for kind in library.KINDS:
+        assert (f"`{kind}`" in row) == (library.version_for({"kind": kind}) == "1.1"), kind
