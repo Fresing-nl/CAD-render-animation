@@ -220,8 +220,6 @@ def preflight(context, downloaded: bool = False) -> str:
     if busy is not None:                          # task 0944: two at once take each other's version away
         return (f"Fresing Render {busy.get('to', '')} is being installed right now: close this window, the app opens "
                 "again by itself")
-    if not downloaded and not may_ask():          # task 0944: switched off since the check (the zip is here: no matter)
-        return ONLINE_OFF
     try:
         from . import ops_import
         job = ops_import._ACTIVE_JOB
@@ -251,6 +249,8 @@ def preflight(context, downloaded: bool = False) -> str:
     if others:
         return (f"Another Fresing Render is still open ({len(others)} more Blender running: a second window, a "
                 "queued render or the PC check). Close it first, then press Update now")
+    if not downloaded and not may_ask():          # task 0944: switched off since the check (the zip is here: no matter)
+        return ONLINE_OFF
     return ""
 
 
