@@ -1,0 +1,9 @@
+# 0977e – What one hands out (second AI, GPT-6, 29 Dec 2026)
+**Verdict** — Faults need follow-up on 61f97f6c1. The brief's Medium setting fits this review. Actual effort unavailable.
+1. **Unrelated ZIP deleted.** Beside a new demo.html put demo.zip containing other.txt. Running the small-page branch with 1 MB removed the archive without checking ownership. The file picker checks the HTML. **Fix** | Protect sibling archives | blender/web3d.py:2705–2713, ops_web3d.py:54 | S
+2. **Private label in anonymous export.** On a cube enable one label PRIVATE-42, turn Labels off globally, keep Hide part names on. part_labels → Job._card returned PRIVATE-42, written to extras.fr_card despite the guide promising the material group. **Fix** | Apply privacy before labels | blender/web3d.py:1569–1577,1963,2017–2025 | S
+3. **Hidden geometry left in delivery folder.** Blender 4.3.2, per-part STL Job for A and Private, hide Private and rerun for A at set.stl. Reported one part at set.stl but set/ still held both STLs. **Fix** | Offer a fresh folder and report it | blender/ops_export_mesh.py:343–358, core/export_mesh.py:summary | S
+4. **Missing instruction names.** Build A4 bill with count 1 and 100 Xs followed by a different digit. First two PDF entries both read “1 x”. Only the first wrapped line survives. **Fix** | Wrap identifiers and paginate full rows | core/instructions_sheet.py:161–173 | M
+Checked 0 and 10,000 rows. Instructions made 1 and 371 pages. CSV kept long accented names and totalled 10,000 × 1.25 kg as 12.5 t. PDF encoded Łódź as ?ód? and ASCII DXF as ??d?. Email clip defaults to the saved project basename (video.py:46–51).
+Offline Chromium loaded the two-cube HTML in memory at 320 × 568, ready PHONE, width 320. Selected tests passed 45, skipped 3. Synthetic data only.
+Unchecked — Firefox downloads denied, file navigation blocked, Windows Excel, full Blender 5.2 export and encoded clip metadata. No exhaustive path or username check.
