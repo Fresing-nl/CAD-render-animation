@@ -46,9 +46,12 @@ def _wheelset(v):
                M._revolved("BRAKE DISC", "discrust", [(a0, back + .080), (a0, back + .122), (a1, back + .122), (a1, back + .080)], n, 34))
         for q, m in (((a0 + a1) / 2, 22),):
             s.close(M.around([M.slab("DISC BOLT", "wheelpaint", M.arc(0, 0, .0140, 0, 360, 9)[:-1], SIDE, back + .1235, back + .132, .0, both=False).moved(t=(q, 0, 0))], m), both=True)
-    s.put(tube("AXLE", "castiron", [(0, -back - .30, 0), (0, -back - .13, 0), (0, back + .13, 0), (0, back + .30, 0)], np.array([.070, .080, .080, .070]), v.pick(20, 12, 6)))
-    if v.driven:
-        s.put(revolve("GEAR WHEEL CASE", "chassis", [(0, .20), (r * .60, .20), (r * .64, .22), (r * .64, .34), (r * .60, .36), (0, .36)], v.pick(28, 14, 6), "y"))
+    if .28 < r < .32:                                           # a low-floor tram's: no axle between them, the aisle is there; each turns on a stub
+        s.both(tube("AXLE", "castiron", [(0, back - .020, 0), (0, back + .30, 0)], .070, v.pick(20, 12, 6)))
+    else:
+        s.put(tube("AXLE", "castiron", [(0, -back - .30, 0), (0, -back - .13, 0), (0, back + .13, 0), (0, back + .30, 0)], np.array([.070, .080, .080, .070]), v.pick(20, 12, 6)))
+        if v.driven:
+            s.put(revolve("GEAR WHEEL CASE", "chassis", [(0, .20), (r * .60, .20), (r * .64, .22), (r * .64, .34), (r * .60, .36), (0, .36)], v.pick(28, 14, 6), "y"))
     if v.close:                                                 # what shows it turn: a paint mark across rim and disc, the balance weight's dent
         s.both(M.slab("WHEEL MARK", "white", [(r - .058, -.012), (r - .014, -.012), (r - .014, .012), (r - .058, .012)], SIDE, back + .1345, back + .1356, 0))
     return s.ready()

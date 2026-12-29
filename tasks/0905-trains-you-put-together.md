@@ -173,6 +173,20 @@ diesel or battery shunter · two-way loco for a yard · an old one. **c2 waits u
 - **Open:** roof cable from the pantograph, few small labels, simple people, the tram's coupling behind its flap is not drawn, doors open with 0905f.
 - **Runs:** lane runs only so far. **Model · effort:** as in the row; right for this.
 
+### Report 0905d2, round 2 (29 Dec 2026) – more details, after photos; waits for his OK
+
+His words: "More details, and look at photos" (`tasks/answers/2026-12-29.md`, second rounds). Same [page](https://claude.ai/artifact/WfRBpxVHd5MVsHW69MuNP5).
+
+- **Photos:** metro 13, round tunnel 10, tram 19, old tram 15; links only, in `REF-looks.md`, no picture in the repository. A camera fitted to two photos of each kind, ours rendered under it.
+- **Three rounds beside them**, the third by a helper that did not build them: `DIFF-0905d2.md` (fifteen differences a kind from the first two rounds, then the helper's plain mistakes, all mended, and its largest differences, mended or left open).
+- **Redrawn:** all four fronts (`front_city.py`), sides with sills, hatches, hinges, vents and labels (`side_city.py`), what stands on the roof (`roof_city.py`: cabinet, resistor, flat cooler, cable from the pantograph, one with four
+  arms), inside (`inside_city.py`), the driver's desk (`desk_city.py`), bogies (dampers, sand pipes, hoses, stops), the old tram's rod (`tram_rod`). New choices: roof things, the rod, the old tram's face.
+- **Changed in shared files:** `cab_rail.py`, `body_car.py`, `_side.py`, `end_gangway.py`, `end_auto.py`, `roof_loco.py`, and `gear_loco.py` (wheels of .28 to .32 m have no axle between them). The coach and locomotive tests are green; the coaches keep their shape.
+- **Measured:** table on the page. Triangles inside the limits at all three levels.
+- **Open:** the end of the page and the last table of `DIFF-0905d2.md`.
+- **Tests on the 4-core web machine:** TESTS
+- **Runs:** lane runs only; the `[full run]` comes after his OK, then it lands after 0905d1. **Model · effort:** as in the row; one helper for the photos, one for the independent look. Right for this: the helper's look was worth it.
+
 ## Report 0905e, the core (26 Dec 2026) – the part in the app is still open, it waits for 0904c on `main`
 
 **Made** (no Blender, nothing to see in the app yet): `core/rail_pose.py` (a train's place on the rails), `core/rail_drive.py` (a trip: way,

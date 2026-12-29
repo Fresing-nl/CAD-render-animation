@@ -21,7 +21,7 @@ def test_every_kind_is_complete(k):
     assert k.function in L.FUNCTIONS
     assert k.source and re.match(r"(R48 \d|COLREG \d|R65 \d|app)", k.source), k.source
     assert k.group in ("road", "sea", "work")
-    assert k.retro or k.id in ("window", "inside", "sign") or k.beam or k.glow > 0.0
+    assert k.retro or k.id in ("window", "inside", "train_sign", "sign") or k.beam or k.glow > 0.0
     if k.beam:
         assert k.beam.candela > 0 and 0 < k.beam.half_w < 90 and 0 < k.beam.half_h < 90
         assert 0.0 <= k.beam.edge <= 1.0 and k.rank in (1, 2, 3)
@@ -216,3 +216,8 @@ def test_hand_masks():
     assert L.unmask(v) == numbers and all(x == int(x) and x < 2 ** 24 for x in v)
     with pytest.raises(ValueError):
         L.masks([72])
+
+
+def test_no_two_kinds_share_a_name():
+    ids = [k.id for k in core._K]
+    assert len(ids) == len(set(ids))                                  # (task 0905d2: a train's lit letters took the place of a bus's)

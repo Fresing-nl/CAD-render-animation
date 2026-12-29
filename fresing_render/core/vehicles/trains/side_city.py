@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 
 from ..kit import rbox, revolve, tube
-from ._side import box
+from ._side import box, union
 
 
 def clear(P, x0, x1):
@@ -78,6 +78,11 @@ def sill(s, A, P, z, mat="zinc", tall=.050, out=.022):
         c = c - box(x - h - .035, a - 1, x + h + .035, a + 1)
     A.panel("SIDE SILL", mat, c, d=out, r=.007 if A.v.close else 0, deep=out + .004)
     if A.v.close:
+        n = round(2 * P.L / 1.9)
+        xs = [x for x in np.linspace(-P.L, P.L, n + 1)[1:-1] if clear(P, x - .05, x + .05)]                            # it comes in lengths, screwed on
+        A.sheet("SILL JOINT", "dark", union([box(x - .004, a - tall * .36, x + .004, a + tall * .36) for x in xs]), d=out + .0008)
+        at = [x for x in np.linspace(-P.L, P.L, 4 * n + 1)[1:-1] if clear(P, x - .05, x + .05) and all(abs(x - q) > .03 for q in xs)]
+        A.sheet("SILL SCREW", "chassis", union([box(x - .007, a - .007, x + .007, a + .007, .0068, 3) for x in at]), d=out + .0010)
         for x, h in P.doors:
             for k in (1, -1):
                 y = float(P.S.yz(a)[0])

@@ -22,7 +22,7 @@ def shoes(s, v, y, X, r, out=1.42):
     if getattr(v, "shoes", "no") != "yes" or not v.near:
         return
     n, o = v.pick(3, 1, 0), y + .20
-    s.both(M.slab("SHOE BEAM", "rail_wood", rounded([(-X + .22, .235), (X - .22, .235), (X - .22, .355), (-X + .22, .355)], .02, n), SIDE, o - .035, o + .035, v.pick(.005, 0, 0), seg=1))
+    s.both(M.slab("SHOE BEAM", "castiron", rounded([(-X + .22, .235), (X - .22, .235), (X - .22, .355), (-X + .22, .355)], .02, n), SIDE, o - .035, o + .035, v.pick(.005, 0, 0), seg=1))
     for k in (1, -1):
         x = k * (X - .34)
         s.both(M.slab("SHOE BEAM HOLDER", B, rounded([(x - .05, .25), (x + .05, .25), (x + .05, r + .10), (x - .05, r + .10)], .01, 1), SIDE, y + .06, o - .03, .003, seg=1))
@@ -167,9 +167,11 @@ def low(tram, springs="rubber"):
                     x = k * X * .50
                     s.put(M.turned("MOTOR", "chassis", [(0, -.34), (.17, -.34), (.19, -.31), (.19, .31), (.17, .34), (0, .34)], v.pick(26, 12, 6)).moved(t=(x, 0, r)),
                           M.slab("GEAR CASE", "chassis", rounded([(k * X * .38, .24), (k * X, .17), (k * (X + .17), .28), (k * (X + .17), r + .10), (k * X, r + .17), (k * X * .42, r + .17)][::k], .06, n), SIDE, -.40, -.18, .008, seg=1))
-        for yy in (.30, -.30) if not driven(v) else ():                                   # else discs on the axles
+        d = .30 if not tram else y + .165                                                 # else discs on the axles; a low floor leaves no room there: outside the frame
+        for yy in (d, -d) if not driven(v) else ():
+            e = 1.0 if not tram else .5
             for x in (X, -X):
-                s.put(M._revolved("AXLE DISC", "discrust", [(.08, yy - .03), (r * .70, yy - .045), (r * .70, yy + .045), (.08, yy + .03)], v.pick(36, 18, 8), 34).moved(t=(x, 0, r)))
+                s.put(M._revolved("AXLE DISC", "discrust", [(.08, yy - .03 * e), (r * .70, yy - .045 * e), (r * .70, yy + .045 * e), (.08, yy + .03 * e)], v.pick(36, 18, 8), 34).moved(t=(x, 0, r)))
         s.both(tube("BRAKE PIPE", "galv", [(-X * .9, y + .066, r + .10), (-X * .5, y + .066, r + .02), (X * .5, y + .066, r + .02), (X * .9, y + .066, r + .10)], .007, v.pick(8, 5, 3)))
         if not tram:
             shoes(s, v, y - .02, X, r, 1.30)

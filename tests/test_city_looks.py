@@ -195,3 +195,47 @@ def test_an_old_tram_s_number_stands_clear_of_its_doors_and_its_window_bars_end_
     glass = [(q.V[:, 0].min(), q.V[:, 0].max()) for q in m.parts if q.name == "WINDOW RUBBER"]
     bars = [(q.V[:, 0].min(), q.V[:, 0].max()) for q in m.parts if q.name == "SLIDE BAR"]
     assert bars and all(any(a - .02 < c and d < b + .02 for a, b in glass) for c, d in bars)
+
+
+# --------------------------------------------------------------------------------------------- what an independent look found (round 2, the third time over)
+def boxes(m, *names):
+    return [(p.V.min(0), p.V.max(0)) for p in m.parts if p.name in names]
+
+
+def test_a_sign_s_letters_lean_with_the_front_and_none_sinks_into_its_box():
+    for design, head, lamp in (("rail_metro_end", "cab_metro", "line_letters"), ("rail_metro_tube", "cab_tube", "sign_letters")):
+        (_p, m), *_ = drawn(new(design), head, level="close")
+        V = np.concatenate([p.V for p in m.parts if p.name == "DISPLAY TEXT" and p.lamp.startswith(lamp)])
+        lo, hi = V[V[:, 2] < np.quantile(V[:, 2], .1), 0].mean(), V[V[:, 2] > np.quantile(V[:, 2], .9), 0].mean()
+        assert lo > hi + .02, design
+
+
+def test_small_round_things_look_forward():
+    (_p, m), *_ = drawn(new("rail_metro_tube"), "cab_tube", level="close")
+    for name in ("MARKER RING", "FRONT DOOR LOCK"):
+        got = boxes(m, name)
+        assert got and all((b - a)[0] < .8 * (b - a)[2] for a, b in got), name
+
+
+@pytest.mark.parametrize("design", ["rail_metro_mid", "rail_metro_tube"])
+def test_a_metro_s_number_and_labels_lie_free(design):
+    (_p, m), *_ = drawn(new(design), "metro_car", level="close")
+    left = lambda *n: [(a, b) for a, b in boxes(m, *n) if a[1] > 0]                      # noqa: E731
+    numbers, sills = left("CAR NUMBER"), left("SIDE SILL")
+    assert numbers and all(a[2] > max(b[2] for _a, b in sills) for a, _b in numbers)
+    things, labels = left("SIDE HATCH", "VENT RIM", "CAR DOOR"), [*left("SIDE PLATE", "SIDE WARNING"), *numbers]
+    for a, b in labels:
+        assert not [1 for c, d in things if d[0] - c[0] < 3 and a[0] < d[0] and b[0] > c[0] and a[2] < d[2] and b[2] > c[2]], (design, a, b)
+
+
+def test_nothing_of_a_low_tram_s_wheels_lies_in_the_aisle():
+    sp = new("rail_tram_short")
+    for ids in ("wheelset", "tram"):
+        for _p, m in drawn(sp, ids, level="close"):
+            assert not [p.name for p in m.parts if p.V[:, 1].min() < -.1 and p.V[:, 1].max() > .1 and p.V[:, 2].max() > (.31 if ids == "tram" else .0) and p.name not in ("BOGIE MIDDLE",)], ids
+
+
+def test_the_old_tram_s_ceiling_meets_its_walls():
+    (_p, m), *_ = drawn(new("rail_tram_old"), "tram_car", level="close")
+    wall, ceiling = max(b[2] for _a, b in boxes(m, "INNER WALL")), min(a[2] for a, _b in boxes(m, "CEILING"))
+    assert wall >= ceiling - .002 and len([1 for p in m.parts if p.name == "CEILING LIGHT"]) > 0

@@ -176,8 +176,8 @@ def _group(kind: str, function: str):
     mid, aim = b.attr("GEOMETRY", "fr_lamp_o", "Vector"), b.attr("GEOMETRY", "fr_lamp_d", "Vector")
     # -- the level of its function, by hand first
     lv = b.attr("INSTANCER", core.prop(function))
-    dusk = _dusk(b)
-    auto = b.m("GREATER_THAN", lv, -1.5)
+    dusk = _dusk(b) if kind not in core.ALL_DAY else 1.0
+    auto = b.m("GREATER_THAN", lv, -1.5) if kind not in core.ALL_DAY else 1.0
     dark = b.m("ADD", b.m("MULTIPLY", auto, dusk),
                b.m("MULTIPLY", b.m("SUBTRACT", 1.0, auto), b.m("SUBTRACT", 1.0, dusk)))
     fixed = b.m("LESS_THAN", -0.5, lv)
@@ -298,7 +298,7 @@ def material(kind: str, role: str, function: str = "", colour=None):
     if kind == "window":
         nt.links.new(_window(b, k, tint, lit, dim), out.inputs[0])
         return m
-    if kind in ("inside", "sign"):                                         # a long strip that lights the room round it by itself (task 0905d1): no real light to count
+    if kind in core.ALL_DAY:                                         # a long strip that lights the room round it by itself (task 0905d1): no real light to count
         m.cycles.emission_sampling = "FRONT"
         p = _principled(b, Base_Color=(0.82, 0.82, 0.80) if kind == "inside" else (0.62, 0.20, 0.03), Roughness=0.4, Emission_Color=tint, Emission_Strength=b.m("MULTIPLY", b.m("MULTIPLY", lit, dim), k.bright))
         nt.links.new(p.outputs[0], out.inputs[0])

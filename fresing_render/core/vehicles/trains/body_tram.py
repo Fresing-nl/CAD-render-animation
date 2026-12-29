@@ -111,9 +111,9 @@ class Tram(City):
         """The old one has round lamps in two rows, today's lines of light."""
         if not self.old or not self.v.near:
             return [strip]
-        n, m = max(2, round((x1 - x0) / 1.15)), self.v.pick(24, 12, 6)
-        out = [replace(revolve("CEILING LIGHT", "white_lamp", [(0, -.050), (.060, -.044), (.100, -.020), (.104, 0), (0, 0)], m, "z").moved(t=(x, y, z)), lamp=strip.lamp) for x in x0 + (np.arange(n) + .5) * (x1 - x0) / n]
-        return out + [revolve("LAMP RIM", "zinc", [(.103, 0), (.103, -.016), (.124, -.010), (.128, 0)], m, "z").moved(t=(x, y, z)) for x in x0 + (np.arange(n) + .5) * (x1 - x0) / n]
+        n, m = max(2, round((x1 - x0) / 1.15)), self.v.pick(24, 8, 6)
+        out = [replace(revolve("CEILING LIGHT", "white_lamp", [(0, -.050), (.060, -.044), (.100, -.020), (.104, 0)] if self.v.close else [(0, -.045), (.104, 0)], m, "z").moved(t=(x, y, z)), lamp=strip.lamp) for x in x0 + (np.arange(n) + .5) * (x1 - x0) / n]
+        return out if not self.v.close else out + [revolve("LAMP RIM", "zinc", [(.103, 0), (.103, -.016), (.124, -.010), (.128, 0)], m, "z").moved(t=(x, y, z)) for x in x0 + (np.arange(n) + .5) * (x1 - x0) / n]
 
     def base(self, x):
         return self.bed + (.30 if not self.old and any(abs(x - q) < self.v.gear_half for q in self.wheels) else 0)

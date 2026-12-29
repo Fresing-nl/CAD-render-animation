@@ -529,7 +529,7 @@ def inside(s, q, c, v, sh, X, own=False):
             R = np.stack([np.array([0, 1., 0]), np.array([0, 0, 1.]), np.array([1., 0, 0])], 1)
             ps = [tagged(p.moved(R, (x + .001, ym - m, h - tall / 2)), "sign_letters", "face") for p in ps]
             s.put(*ps)
-            s.lamps.append(lamp_over("sign_letters", "sign", ps, (1, 0, 0)))
+            s.lamps.append(lamp_over("sign_letters", "train_sign", ps, (1, 0, 0)))
 
 
 def room(B, x, zs, off):

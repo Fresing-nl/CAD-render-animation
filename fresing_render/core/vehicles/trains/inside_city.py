@@ -101,14 +101,14 @@ def armrests(P, benches, out, style):
         out += I.many([p.moved(R) for p in one], places[k])
 
 
-def pillars(P, out, bar="tap_yellow"):
+def pillars(P, out, bar="tap_yellow", posts=True):
     """Beside every door the lining comes out in a rounded pillar; a grab bar stands before it; over the door a cover with a lamp and a notice."""
     top = P.ceiling
     for i, (x, h) in enumerate(P.doors):
         f = P.floor_at(x)
         w0 = P.S.half(P.bed + .9) - WALL
         for k in (1, -1):
-            for side in (1, -1):
+            for side in (1, -1) if posts else ():
                 q = x + k * (h + .045)
                 if abs(q) > P.L - .12:
                     continue
@@ -223,6 +223,7 @@ def dress(P, v, out, benches, seats):
                     start = nxt[0]
     if st == "back":
         L = P.L
+        pillars(P, out, posts=False)
         if L > 2.0:
             beam_display(P, L - .55 if not P.doors else P.doors[0][0] + .0, -1, out)
         for i, (x, h) in enumerate(P.doors):

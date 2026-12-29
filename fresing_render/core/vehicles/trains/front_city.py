@@ -90,7 +90,7 @@ def sign(s, v, text, at, tall, name="sign_letters", mat="lens_amber", weight=.15
     for p in ps if q is not None else ():
         p.V = np.column_stack([front_line(q.S, p.V[:, 1:])[0][:, 0] - behind + p.V[:, 0] - at[0], p.V[:, 1:]])
     s.put(*ps)
-    s.lamps.append(lamp_over(name, "sign", ps, (1, 0, 0)))
+    s.lamps.append(lamp_over(name, "train_sign", ps, (1, 0, 0)))
 
 
 def flat(s, text, at, tall, mat, wide=9.0, weight=.17):
