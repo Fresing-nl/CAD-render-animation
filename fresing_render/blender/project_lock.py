@@ -16,6 +16,10 @@ Task 0419 (hunt 10 row 1): **a project someone else has open is never saved over
   ("Cannot open file …@ for writing"), the file stays as it was and the quit question stays open (Blender quits only
   after a save that worked). ``save_post_fail`` / ``save_post`` take the folder away again (``_unguard``), and so does
   the next load or heartbeat if Blender never told us.
+* Task 0983: a file already at ``<file>@`` (left by a save that stopped half way) does not let a refused save through any
+  more: it is moved aside as "<name> (unfinished save <time>).blend" and named; where neither it can be moved nor a
+  folder be made, the colleague's file is first copied beside itself. An empty ``<file>@`` folder left by an app that
+  stopped (no save worked any more) is taken away.
 * A stale lock (15 minutes, ``STALE_SECONDS``) or this user's own crashed window keeps today's rules (0394):
   ``other_user`` is None, nothing is refused. Automatic backups write elsewhere and are left alone.
 * ``in_use_text()`` = the line for the left panel's message row (task 0423), or None.
@@ -357,21 +361,109 @@ def _guard(target: str) -> bool:
         info = {"read_only": ro["who"]}            # task 0522: opened read-only – never saved over, whoever left
     if info is None:
         return False
-    tmp = target + "@"
-    if not os.path.exists(tmp):
-        try:
-            os.mkdir(tmp)
-        except OSError as exc:
-            print(f"Fresing Render: could not stop the save over {os.path.basename(target)}: {exc}")
-            return False
-        GUARDS.append(tmp)
-    elif not os.path.isdir(tmp):
-        return False                                 # Blender's own leftover: it writes over that
+    left = ""
+    try:
+        left = _stop_write(target + "@")
+    except OSError as exc:
+        print(f"Fresing Render: could not stop the save over {os.path.basename(target)}: {exc}")
+        _keep_theirs(target, info)
+        return False
     REFUSED[0] += 1
     note = save_note(info)
+    if left:
+        note += f". A save that stopped half way was left there: it is kept as {left}"
     _say(note)
     _offer_save_as(note)
     return True
+
+
+LEFT_ALONE = 60.0                       # seconds: an empty "<file>@" folder older than this is no other window's guard
+
+
+def _stop_write(tmp: str) -> str:
+    """Make Blender's write to ``tmp`` fail: an empty folder there. A file that is there already is moved aside first –
+    once it is still (a colleague's own save writes to this very name and is done in a moment). Returns the name it was
+    given ("" = nothing was there); ``OSError`` when it could not be done."""
+    left = ""
+    for _ in range(40):
+        try:
+            os.mkdir(tmp)
+            GUARDS.append(tmp)
+            return left
+        except FileExistsError:
+            if os.path.isdir(tmp):
+                return left
+        if _still(tmp):
+            left = _move_aside(tmp) or left
+    raise FileExistsError(f"{os.path.basename(tmp)} is in the way")
+
+
+def _still(path: str) -> bool:
+    """Is this file there and not being written? (Looked at twice, a quarter of a second apart.)"""
+    try:
+        a = os.stat(path)
+        if abs(time.time() - a.st_mtime) > LEFT_ALONE:
+            return True
+        time.sleep(0.25)
+        b = os.stat(path)
+    except OSError:
+        return False
+    return (a.st_size, a.st_mtime_ns) == (b.st_size, b.st_mtime_ns)
+
+
+def _move_aside(tmp: str) -> str:
+    """Give Blender's leftover ``<name>.blend@`` a name of its own beside the project. Returns that name ("" = it was
+    gone before)."""
+    base = tmp[:-1]
+    stem = base[:-6] if base.lower().endswith(".blend") else base
+    try:
+        at = time.strftime("%Y-%m-%d %H-%M", time.localtime(os.path.getmtime(tmp)))
+    except OSError:
+        return ""
+    n = 1
+    while True:
+        aside = f"{stem} (unfinished save {at}{f' {n}' if n > 1 else ''}).blend"
+        if not os.path.lexists(aside):
+            break
+        n += 1
+    try:
+        os.rename(tmp, aside)
+    except FileNotFoundError:
+        return ""
+    return os.path.basename(aside)
+
+
+def _keep_theirs(target: str, info: dict) -> None:
+    """The save cannot be stopped here (a share where no folder can be made): the file it writes over is copied beside
+    itself first, and the message says where."""
+    import datetime
+    from ..core import backups as core
+    if not os.path.isfile(target):
+        return
+    at = datetime.datetime.fromtimestamp(os.path.getmtime(target)).strftime("%Y-%m-%d %H-%M")
+    stem, n = os.path.splitext(target)[0], 1
+    while True:
+        kept = f"{stem} (before your save {at}{f' {n}' if n > 1 else ''}).blend"
+        if not os.path.lexists(kept):
+            break
+        n += 1
+    who = f"open by {info['read_only']}" if "read_only" in info else f"in use by {describe(info)}"
+    try:
+        core.copy_new(target, kept)
+        _say(f"This project is {who}, and your save could not be stopped: the file as it was is kept as "
+             f"{os.path.basename(kept)}")
+    except OSError as exc:
+        _say(f"This project is {who}, and your save could not be stopped nor the file kept ({exc})")
+
+
+def _clear_left(target: str) -> None:
+    """An empty "<file>@" folder that an app left when it stopped: no save of this project would work any more."""
+    tmp = (target or "") + "@"
+    try:
+        if target and tmp not in GUARDS and os.path.isdir(tmp) and time.time() - os.path.getmtime(tmp) > LEFT_ALONE:
+            os.rmdir(tmp)                            # only an empty one
+    except OSError:
+        pass
 
 
 def _unguard() -> None:
@@ -386,8 +478,10 @@ def _unguard() -> None:
 @persistent
 def _before_save(filepath=None, *_args):
     _unguard()
+    target = filepath if isinstance(filepath, str) and filepath else bpy.data.filepath
     try:
-        _guard(filepath if isinstance(filepath, str) and filepath else bpy.data.filepath)
+        _clear_left(target)
+        _guard(target)
     except Exception as exc:  # noqa: BLE001 - never break a save by accident
         print(f"Fresing Render: in-use check before saving: {exc}")
 
@@ -429,9 +523,20 @@ def _after_load(_dummy=None):
 
 @persistent
 def _before_load(_dummy=None):
+    _STATE["before_load"] = (_STATE.get("path"), _STATE.get("read_only"))
     if _STATE.get("path"):
         release(_STATE["path"])
     _STATE.update(path="", other=None, read_only=None)
+
+
+@persistent
+def _after_load_fail(_dummy=None, *_args):
+    """Task 0983: the file did not open, so the project that was open still is: it is "in use" again (a colleague could
+    open it and save over it), and one opened read-only stays read-only."""
+    path, read_only_was = _STATE.pop("before_load", None) or ("", None)
+    _STATE["read_only"] = read_only_was               # (read_only() asks whether it is still that file)
+    if path and bpy.data.filepath == path:
+        _take(path)
 
 
 @persistent
@@ -509,7 +614,8 @@ def _at_exit():
 
 def _handlers():
     h = bpy.app.handlers
-    return ((h.load_post, _after_load), (h.load_pre, _before_load), (h.save_post, _after_save),
+    return ((h.load_post, _after_load), (h.load_pre, _before_load), (h.load_post_fail, _after_load_fail),
+            (h.save_post, _after_save),
             (h.save_pre, _before_save), (h.save_post_fail, _after_save_fail))
 
 

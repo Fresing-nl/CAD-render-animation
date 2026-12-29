@@ -334,7 +334,7 @@ def s_question_unsaved():
 def s_turned_down():
     b, core = mod("blender.backups"), mod("core.backups")
     handled = core.load_state(b.state_path())["handled"]
-    check("Esc turns it down: not asked again", os.path.basename(STATE["unsaved"]) in handled, str(handled))
+    check("Esc turns it down: not asked again", core.file_key(STATE["unsaved"]) in handled, str(handled))
     found, _mt = b.offer()
     check("nothing more to ask", found is None)
     return 0.5
