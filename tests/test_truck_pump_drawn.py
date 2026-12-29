@@ -1,5 +1,6 @@
 """The concrete pump (task 0894h) as it is drawn: the arm, legs, lid and logo stand where the numbers of ``test_truck_pump.py`` say; its triangles."""
 import math
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -137,3 +138,12 @@ def test_a_leg_moved_by_its_numbers_stands_where_it_is_drawn(size, own):
         a, b = (np.concatenate([p.V for p in m.parts if p.node == n and p.name != "TIMBER"]) for m in (road, out))
         a = move(n, a)
         assert np.abs(a.min(0) - b.min(0)).max() < .01 and np.abs(a.max(0) - b.max(0)).max() < .01, (n, a.min(0) - b.min(0), a.max(0) - b.max(0))
+
+
+@pytest.mark.parametrize("own", [{}, {"legs": "curve"}, {"size": "24", "drum": "yes"}])
+def test_in_parts_nothing_of_a_leg_is_missing_from_far_off(own):
+    """On the road the beams and feet are hidden in the legs; moved out by their numbers they must be there at every distance."""
+    size = int(own.get("size", 42))
+    road, out = ({(p.name, p.node) for p in F.make(truck(size, pose=p, **{k: v for k, v in own.items() if k != "size"}), "light", True).parts
+                  if p.node.startswith("outrigger") and p.name != "TIMBER"} for p in ("road", "legs"))
+    assert road == out and any(n == "LEG BEAM" for n, _ in road) and any(n == "JACK LEG" for n, _ in road)
