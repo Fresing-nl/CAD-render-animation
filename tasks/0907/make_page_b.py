@@ -58,11 +58,11 @@ def fig(name, says):
 def section(i, label, what, real, pictures, choices):
     first, work, *rest = pictures
     film = f'<figure><video src="film/{FILM.get(i, i)}.mp4" poster="img/{i}_b.jpg" controls loop muted playsinline preload="metadata" aria-label="{label} at work"></video><figcaption>Film: how it works (5 seconds, loops)</figcaption></figure>'
-    grid = "g3" if len(rest) == 3 else "g2"
+    grid = "g3" if len(rest) == 2 else "g2"
     return (f'<section class="d" id="{i}"><label class="h"><input type="checkbox" value="{label.lower()}"><h2>{label}</h2></label><p>{what}</p><p>{real}</p>'
             f'<div class="g2">{fig(f"{i}_{first[0]}", first[1])}{film}</div>'
-            f'<div class="g3" style="margin-top:14px">{"".join(fig(f"{i}_{k}", s) for k, s in (work, *rest)[:3])}</div>' + (f'<div class="g3" style="margin-top:14px">{fig(f"{i}_{rest[2][0]}", rest[2][1])}</div>' if len(rest) > 2 else "")
-            + f'<h3>What you can choose</h3><ul class="c">{"".join(f"<li>{c}</li>" for c in choices)}</ul>'
+            f'<div class="{grid}" style="margin-top:14px">{"".join(fig(f"{i}_{k}", q) for k, q in (work, *rest))}</div>'
+            f'<h3>What you can choose</h3><ul class="c">{"".join(f"<li>{c}</li>" for c in choices)}</ul>'
             f'<label class="r">What should change<input type="text" data-n="{label.lower()}" id="say-{i}"></label></section>')
 
 
