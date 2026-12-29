@@ -39,7 +39,7 @@ task 0990a · claude/nice-ritchie-6jqam1 · 9cee954959b5c24d96054fecee607c62ec2d
 
 ## On the train
 
-train 0.2.727 · train/0.2.727 · 48af6dcd656b0c9ff8fc7b873e85d2142d5d3c29 · tasks 0987a, 0984b, 0862c · started 29 Dec 23:31
+train 0.2.727 · train/0.2.727 · 48af6dcd656b0c9ff8fc7b873e85d2142d5d3c29 · tasks 0987a, 0984b, 0862c · started 29 Dec 23:31 · re-runs 1
 task 0987a · task/0987a-what-one-hands-out · d9fad9ca8a7bbaad019b948b624bbe91e92f1ab3 · run 52592519832 · queued 29 Dec 20:54
 task 0984b · task/0984b-milling-reading · aaae66764f803b28b1931fca10d252450b963c24 · run 52589429863 · queued 29 Dec 20:55
 task 0862c · claude/peaceful-keller-y7jjsh · 98bc3293d13526e27d80b1bc2eaadc1e0ad089b6 · run 52593185508 · queued 29 Dec 21:09
