@@ -50,7 +50,11 @@ again** makes it again from the frames.
 
 - **Current view** adds a picture of the model exactly as the view shows it now, from the active camera.
   In a built animation that is the frame you are on: its pose, the parts hidden at that moment and the
-  camera where it is at that frame, and the sea, vessel motion, rain and snow of that frame. **All scenes** adds one
+  camera where it is at that frame, the sea, vessel motion, rain and snow of that frame, and everything that follows the
+  parts: a cable in the ground, chains, the ground dug so far, a load that swings. Leave the animation as it is until the
+  picture is made. If you change its steps and build it again, the parts still stand as you saw them, but what follows them
+  is worked out for that pose alone; the job's message then says "'…' was changed since this picture was added".
+  **All scenes** adds one
   per saved scene; a scene that is already waiting is left out (the message says how many).
   **Animation '…'** adds the animation selected in 6 Animation without starting it – for the night, with the others.
   **Render animation** in 6 (and in Make > Animation) starts its video at once.
@@ -84,6 +88,12 @@ again** makes it again from the frames.
   **content of a picture file** under the same name – the video starts again from the first frame, so a video never
   mixes old and new frames (the job's message says so). What no picture shows (music, the folder of your renders, another
   animation, a picture file moved elsewhere) keeps the frames.
+- **A new name goes on too.** You may save the project for the first time, or under another name (**Save As**), after the
+  video was started: **Render again** makes only the frames that are missing. The frames and the video then go into a folder
+  of the new name, beside the new project. The frames made before are there as well, and the old folder stays as it is.
+- **An old frame that is open elsewhere.** When a video starts again from the first frame, its old frames are removed
+  first. If one cannot be removed – it is open in another program, or write-protected – the job stops and names the file
+  ("the older picture frame_0002.png in the folder … could not be removed"). Close it there and click **Render again**.
 - **When it is ready.** After a [Time test](#queue-time-test) of a film, every waiting row of that film says how long
   it takes ("Final 1080p · 2nd · 17 min"), and under **Start queue** stands "Ready about 05:40" – all waiting jobs
   together, with the rests of the graphics card. Before you start it says "if started now". A job whose time nobody

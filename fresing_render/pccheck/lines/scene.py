@@ -275,29 +275,22 @@ def _print_set_changes(folder: str) -> None:
 
 
 @line("view.print_model", "File > Model for 3D printing: the crane made as a model that moves", "0.2.666",
-      what="The invented tracked machine at 1 : 150, only its crane shown: the window's words, then Make in a program of its "
-           "own – every piece closed and read back, the crane slews, lifts and bends with room on its whole way, the hook on a "
+      what="A plain crawler crane at 1 : 150: the window's words, then Make in a program of its "
+           "own – every piece closed and read back, it slews, lifts and bends with room on its whole way, the hook on a "
            "thread, 3MF, STL and the picture sheet written; a new set takes the place of the last one, and leaves it whole while a "
            "file of it is open", order=915)
 def view_print_model(ctx):
     import bpy
 
-    from ...blender import build, ops_print_model, print_model
-    scene = ctx.fresh(os.path.join(DATA, "test_print.step"))
-    crane = ("Crane slew", "Crane boom", "Crane knuckle", "Hook")
-    print_model.set_up_test_model(scene, only=crane)
-    for o in list(scene.objects):
-        up, names = o, []
-        while up is not None:
-            names.append(str(up.get(build.PROP_NAME, "")))
-            up = up.parent
-        if o.type == "MESH" and not {"CRANE.ASM", "CHASSIS FRAME", "DECK PLATE"} & set(names):
-            o.hide_set(True)
+    from ...blender import ops_print_model, print_model
+    scene = ctx.fresh(os.path.join(DATA, "test_print_crane.step"))
+    crane = print_model.set_up_test_model(scene)
     s = scene.fresing.printing
     s.folder = os.path.join(ctx.work, "print model é")
     s.title, s.scale_pick = "Test crane é", "150"
     words = ops_print_model.before_words(scene, ops_print_model.reading(bpy.context, again=True))
     _check(any("DECK PLATE" in t for t in words["thick"]), "the window does not say that the deck gets thicker")
+    _check(words["gone"] == ["20 × BOLT M24x80"], f"the window does not say that the bolts are left out: {words['gone']}")
     res = bpy.ops.fresing.print_model()
     _check(res == {"FINISHED"}, scene.fresing.last_message)
     got, folder = ops_print_model.STATE["result"], ops_print_model.STATE["folder"]
