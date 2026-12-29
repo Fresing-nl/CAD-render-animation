@@ -1,6 +1,6 @@
 # 0992b · Loaders, dumpers and site machines · 29 Dec 2026
 
-**Blocked at the photo check.** I tried the HTTPS links under “The real ones” on both pages. The proxy refused all 25 on f and all 15 on g (CONNECT 403). This says nothing about whether the links still work elsewhere. No photo differences or readiness decisions verified for any type. GPT-6, variant and effort unavailable. Access was the limit.
+**First pass, before Commons access.** I tried the HTTPS links under “The real ones” on both pages. The proxy refused all 25 on f and all 15 on g (CONNECT 403). This says nothing about whether the links still work elsewhere. No photo differences or readiness decisions verified for any type. GPT-6, variant and effort unavailable. Access was the limit.
 
 ## 0891f · Round 2 · 13c3ee625 · tasks/0891_page/f/img
 
@@ -50,9 +50,32 @@ Page observations and suggested checks follow. Far means silhouette, page means 
 | Generator, gen_open | Close. The end opening reads almost black. Show the radiator face behind the open door under side light. |
 | Compressor, air_open | Near. The raised shell hides its front mount. Check the hinge and stay from the drawbar side. |
 
-## Follow-up
+## Commons comparison
 
-| Work | Files | Size |
-|---|---|---|
-| Check beacon and show raised bucket linkage | 0891_page/g and f | Small |
-| Open 3–6 photos per type, rank ten differences and decide readiness | This review | Large |
+This pass supersedes the earlier access note. F = silhouette at distance, P = page view, N = about 5 m, C = close only. Ranked within each type. Links show examples of a particular version. Sizes by eye are relative. “Ready after these three” means the first three rows. Where the exact variant or a joint is unclear I limit the comparison to what the photos show.
+
+### Backhoe loader · backhoe_corner, rear, up · ready after these three
+
+1. P · Straight rear arm → widen elbow round pin. [photo](https://commons.wikimedia.org/wiki/File:Caterpillar_backhoe_loader_at_construction_site_in_Sunnyvale%2C_back_view.jpg)
+2. P · Small rear window → extend glass down behind wheel. [photo](https://commons.wikimedia.org/wiki/File:Terex_TLB_825_in_Saint_Petersburg.jpg)
+3. P · Bare boom crown → loop hoses over joint. [photo](https://commons.wikimedia.org/wiki/File:Caterpillar_backhoe_loader_at_construction_site_in_Sunnyvale%2C_back_view.jpg)
+4. P · Plain loader arms → rods running along top. [photo](https://commons.wikimedia.org/wiki/File:Case_580_Super_L_backhoe_loader_-_4.jpg)
+5. N · Thin straight leg → deep sliding casing outside cab. [photo](https://commons.wikimedia.org/wiki/File:Caterpillar_backhoe_loader_at_construction_site_in_Sunnyvale%2C_back_view.jpg)
+6. N · Flush nose → front guard above bonnet. [photo](https://commons.wikimedia.org/wiki/File:Terex_TLB_825_in_Saint_Petersburg.jpg)
+7. N · Small mirror → hang outboard below roof. [photo](https://commons.wikimedia.org/wiki/File:Terex_TLB_825_in_Saint_Petersburg.jpg)
+8. N · Dark bucket → pale rubbed cutting edge. [photo](https://commons.wikimedia.org/wiki/File:Caterpillar_backhoe_loader_at_construction_site_in_Sunnyvale%2C_back_view.jpg)
+9. C · Uniform arm → contrasting inset beside lift ram. [photo](https://commons.wikimedia.org/wiki/File:Terex_TLB_825_in_Saint_Petersburg.jpg)
+10. C · Even tyre colour → dirt packed between bars. [photo](https://commons.wikimedia.org/wiki/File:Caterpillar_backhoe_loader_at_construction_site_in_Sunnyvale%2C_back_view.jpg)
+
+### Articulated dumper · dumper_corner, rear, up · ready after these three
+
+1. P · Low front wall of skip → turn high lip towards cab. [photo](https://commons.wikimedia.org/wiki/File:Volvo_-_A306_%28Articulated_Dump_Truck%29_-_geograph.org.uk_-_6831621.jpg)
+2. P · Thin rear edge → double-depth reinforced crossbar. [photo](https://commons.wikimedia.org/wiki/File:Volvo_A25G_Articulated_Dump_Trucks_-_geograph.org.uk_-_6460658.jpg)
+3. P · Plain side sheet → inset panel beneath deep top rail. [photo](https://commons.wikimedia.org/wiki/File:Volvo_-_A306_%28Articulated_Dump_Truck%29_-_geograph.org.uk_-_6831621.jpg)
+4. P · Short mirrors → wide arms beyond bonnet. [photo](https://commons.wikimedia.org/wiki/File:Articulated_dump_truck%2C_Elibank_%5E_Traquair_Forest_-_geograph.org.uk_-_7457571.jpg)
+5. N · Square open end → chain-supported tailgate on gated version. [photo](https://commons.wikimedia.org/wiki/File:Volvo_A25G_Articulated_Dump_Trucks_-_geograph.org.uk_-_6460658.jpg)
+6. N · Bare side deck → rail outside cab. [photo](https://commons.wikimedia.org/wiki/File:Articulated_dump_truck%2C_Elibank_%5E_Traquair_Forest_-_geograph.org.uk_-_7457571.jpg)
+7. N · Light hinge → boxed end brackets. [photo](https://commons.wikimedia.org/wiki/File:Volvo_A25G_Articulated_Dump_Trucks_-_geograph.org.uk_-_6460658.jpg)
+8. N · Plain joint gap → bundle dark lines under front wall. [photo](https://commons.wikimedia.org/wiki/File:Volvo_-_A306_%28Articulated_Dump_Truck%29_-_geograph.org.uk_-_6831621.jpg)
+9. C · Flush lights → deep square bezels. [photo](https://commons.wikimedia.org/wiki/File:Articulated_dump_truck%2C_Elibank_%5E_Traquair_Forest_-_geograph.org.uk_-_7457571.jpg)
+10. C · Smooth paint → chip exposed gate edges. [photo](https://commons.wikimedia.org/wiki/File:Volvo_A25G_Articulated_Dump_Trucks_-_geograph.org.uk_-_6460658.jpg)
