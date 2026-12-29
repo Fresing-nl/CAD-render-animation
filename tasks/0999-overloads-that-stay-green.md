@@ -65,6 +65,10 @@ tests ran on the old code: 28 failed. Green too: the transporter, vehicle set an
 - A load of **only** copies placed by nodes, or of a curve or text, is not seen by the bed at all (`ground_drag._shapes`, not in this task): Build says that it stands on nothing and stays.
 - `transporter._with_it` (the metres to the farthest partner, for the drive's plan) still looks one link far, not along a chain of three.
 
-**Runs:** one `[full run]`, 52611822480 – still going when this was written; its result follows here.
+**Runs:** one `[full run]`, 52611822480 (commit 30d11f12): **green on its second attempt.** The first had 2 red jobs of 186, both outside this change; "Re-run failed jobs" once, no new push:
+- `test_auto_joints.py::test_stress_model_steady`: 11.1 s of the 10 s allowed. 8.3 s on the web machine with the code this branch started from. Task 0988's run 52607017021 was red on it the same day (10.1 s).
+- real app `readyjoints`, "Esc puts it back" (27/28: the hook stayed turned). 28/28 on the web machine with this change. Run 52581990657 (`claude/brave-dirac-mvl17e`) was red with the same number the same day.
+
+Neither cause was looked for; both may want a small task. GitHub's list still shows spare copies of the job "real app r50" as "queued": the copy that ran is job 162854430827, green.
 
 **Model:** Opus · High, right for 4 and the Mirror; 1 and 3 alone would have been Medium.
