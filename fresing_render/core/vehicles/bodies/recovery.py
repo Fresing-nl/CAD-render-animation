@@ -1,88 +1,222 @@
-"""Recovery: a sliding bed that comes down to the road, and the heavy recovery truck with its boom and underlift (task 0883i)."""
+"""Sliding bed recovery (task 0894f; first version 0883i): a bed of aluminium planks or steel that slides back on its tipping frame and comes down to the road, a winch on
+rails behind the head frame, levers on both sides, rollers that carry the tail, and a fork for a second car under it. ``shape(v)`` = where everything lies, ``stance(v)`` =
+how it stands: the drawing, the poses and a clip read both. The heavy ones: ``recovery_heavy.py``, the small tow truck: ``tow_truck.py``.
+"""
 from __future__ import annotations
 
+from types import SimpleNamespace
+
+from ..paint import Ready
 from ..truck_frame import Body, Field, Option
-from ._special import SUB, Shop, floor, math, np, rails_strong, rounded
+from ._booms import SUB, Rig, circle, hull, math, np, onto, rect, rounded, turn
+from ._special import floor, rails_strong
 
-Z = SUB + .20                                                            # the bed's floor
-CAR = [(0, .62), (.05, .78), (.22, .92), (.36, 1.36), (.62, 1.44), (.80, 1.20), (.96, 1.02), (1.0, .60)]
+Z = SUB + .27                                               # the bed's floor
+STANCES = {  # slide, tipped, roller legs, fork down, fork out
+    "road": (0, 0, 0, 0, 0),
+    "back": (1, 0, 1, 0, 0),
+    "down": (1, 1, 1, 0, 0),
+    "second": (0, 0, 0, 1, .75),
+}
 
 
-def bed(v):
-    b, L = Shop(v), v.length
-    W = 2.48
-    y, n = W / 2, 4 if v.close else 2
-    work = v.pose != "road"
-    slide = min(3.4, .55 * L) if work else 0.0
-    reach, drop = L - .06 + slide - (L - 1.35), v.frame_z + SUB + .04 + (Z - .13 - SUB - .04)          # from the hinge to the nose, down to the road
-    now = math.degrees(math.asin(min(.35, drop / reach))) if work else 0.0
-    b.subframe(.0, L - .7)
-    # ---- the frame that tips under the bed
-    piv = (L - 1.35, 0, SUB + .04)
-    with b.move("tip_frame", piv, "y", 17.0, -now):
-        b.box("TIP FRAME", "chassis", (.5, L - .95), (.30, .38), (SUB + .01, SUB + .10), .006, both=True)
-        for d in (.7, L * .5, L - 1.1):
-            b.box("TIP FRAME CROSS", "chassis", (d - .04, d + .04), (-.32, .32), (SUB + .02, SUB + .09), 0)
-        b.ram((.8, 0, SUB + .05), (L - 1.6, 0, SUB + .05), .045, .5)
-        with b.move("bed", (0, 0, 0), "slide", (-3.4, 0, 0), slide / 3.4):
-            b.box("BED FLOOR", "alu" if v.style == "alu" else "body", (.03, L - .12), (-y + .05, y - .05), (Z - .022, Z), 0)
-            for s in (1, -1):                                              # its edge: a hollow profile with a slot for the straps
-                b.sheet("BED EDGE", "alu" if v.style == "alu" else "body", [(s * (y - .11), Z - .13), (s * y, Z - .13), (s * y, Z - .075), (s * (y - .035), Z - .065), (s * (y - .035), Z - .040), (s * y, Z - .030), (s * y, Z + .055), (s * (y - .045), Z + .055), (s * (y - .05), Z), (s * (y - .11), Z)],
-                        "front", .0, L - .30)
-                b.box("BED LONGITUDINAL", "chassis", (.05, L - .35), (s * .42 - .035, s * .42 + .035), (SUB + .105, Z - .02), 0)
-            for d in np.arange(.25, L - .4, .42) if b.near else ():
-                b.box("BED BEARER", "chassis", (d - .02, d + .02), (-y + .09, y - .09), (Z - .085, Z - .022), 0)
-            step = .11 if b.close else .33
-            for q in np.arange(-y + .14, y - .12, step) if b.near else ():       # grooves: planks laid lengthwise with a rib on each joint
-                b.box("BED RIB", "alu" if v.style == "alu" else "body", (.04, L - .34), (q - .006, q + .006), (Z, Z + .006), 0)
-            for s in (1, -1):                                              # wheel lanes with holes for the lashing hooks
-                for d in np.arange(.55, L - .5, .22 if b.close else 9) if b.close else ():
-                    b.lathe("LASHING HOLE", "dark", [(0, .0075), (.032, .0075), (.032, .004), (0, .004)], (d, s * .78, Z), "z", 10)
-                    b.lathe("LASHING HOLE RIM", "galv", [(.032, .009), (.042, .009), (.042, .004), (.032, .004)], (d, s * .78, Z), "z", 10)
-            # the rear: a knife edge that lies on the road, the ramp plate
-            b.sheet("BED NOSE", "alu" if v.style == "alu" else "body", [(L - .36, Z), (L - .06, Z - .10), (L - .03, Z - .13), (L - .30, Z - .13), (L - .36, Z - .13)], "side", -y, y, .004)
-            b.pipe("NOSE ROLLER", "steel", [(L - .10, .55, Z - .15), (L - .10, 1.05, Z - .15)], .03, 12, both=True)
-            # the front: a frame with mesh, the winch behind it, lamps on top
-            H = 1.02
-            for q in (-y + .05, -.42, .42, y - .05):
-                b.beam("HEADBOARD POST", "alu" if v.style == "alu" else "body", (.05, q, Z), (.05, q, Z + H), .06, .06)
-            for z in (Z + .46, Z + H):
-                b.beam("HEADBOARD BAR", "alu" if v.style == "alu" else "body", (.05, -y + .02, z), (.05, y - .02, z), .06, .06)
-            if b.near:
-                for q in np.arange(-y + .16, y - .1, .10 if b.close else .20):
-                    b.pipe("HEADBOARD GRID", "galv", [(.05, q, Z + .48), (.05, q, Z + H - .02)], .006, 5)
-            winch(b, .30, 0, Z, .30)
-            b.pipe("WINCH ROPE", "galv", [(.38, .04, Z + .16), (L * (.55 if v.carries == "none" else .30), .0, Z + (.03 if v.carries == "none" else .40))], .007, 6)
-            b.beam("LIGHT BAR", "black", (.05, -.72, Z + H + .06), (.05, .72, Z + H + .06), .11, .05)
-            if v.carries == "car":
-                b.wrapped("COVERED CAR", "plate_white", .75, min(L - .45, 5.15), 0, Z, CAR, 1.82)
-                car_wheels(b, .75, min(L - .45, 5.15), 0, Z, 1.82)
-                for d in (1.60, 4.25):
-                    for s in (1, -1):
-                        b.box("WHEEL STRAP", "yellow_hose", (d - .30, d + .30), (s * .80 - .03, s * .80 + .03), (Z + .02, Z + .026), 0)
-            elif v.carries == "crate":
-                load_crate(b, .9, .9 + min(2.6, L - 2.0), Z)
+def stance(v):
+    k = ("slide", "tip", "legs", "fork", "reach")
+    return SimpleNamespace(**dict(zip(k, getattr(v, "stand", None) or STANCES.get(v.pose, STANCES["road"]))))
+
+
+def shape(v):
+    L = v.length
+    g = SimpleNamespace(L=L, y=1.235)
+    g.hinge = (L - 1.30, SUB + .045)
+    g.far = min(3.5, .57 * L)
+    g.nose = (L - .02, Z - .20)                                            # the lower edge that comes to lie on the road
+    x, z = g.nose[0] + g.far - g.hinge[0], g.nose[1] - g.hinge[1]
+    want = -v.frame_z - g.hinge[1] + .006
+    a, c = 0.0, 30.0                                                      # how far it tips: until that edge is down
+    for _ in range(40):
+        t = math.radians((a + c) / 2)
+        a, c = ((a + c) / 2, c) if z * math.cos(t) - x * math.sin(t) > want else (a, (a + c) / 2)
+    g.tip = (a + c) / 2
+    g.head = 1.08
+    g.fork = (L - .98, -.50)                                              # the fork's pin under the tail
+    return g
+
+
+# ------------------------------------------------------------------------------------------------ the bed
+def planks(b, v, g):
+    """The floor: planks laid lengthwise with ribs, three rows of long slots in the wheel lanes; or a steel plate with the same slots and chequer between."""
+    L, y = g.L, g.y
+    steel = v.style == "steel"
+    mat = "body" if steel else "alu"
+    d0, d1 = .02, L - .42
+    W = y - .055
+    lanes = (.62, .86, 1.06)
+    holes = []
+    if b.close:
+        for q in lanes:
+            for s in (1, -1):
+                for k, d in enumerate(np.arange(d0 + .32, d1 - .12, .25)):
+                    c = [(d + sx * .032 + .017 * math.cos(t), s * q + .017 * math.sin(t)) for sx, ts in ((1, (-90, -45, 0, 45, 90)), (-1, (90, 135, 180, 225, 270))) for t in np.radians(ts)]
+                    holes.append(c)
+    b.sheet("BED FLOOR", mat, [(d0, -W), (d1, -W), (d1, W), (d0, W)], "top", Z - .006, Z, holes=holes)
+    if not b.near:
+        return
+    b.box("BED UNDERSIDE", "black", (d0 + .02, d1 - .02), (-W + .02, W - .02), (Z - .050, Z - .044), 0)
+    if steel:
+        for a, c in ((-.52, .52),):
+            b.chequer((d0 + .05, d1 - .04), (a, c), Z, "body", .060)
+    n = 11 if b.close else 5
+    for q in np.linspace(-W, W, n + 1)[1:-1]:                              # the joint between two planks: a groove one sees as a dark line, ribs beside it
+        if not steel:
+            b.box("PLANK JOINT", "dark", (d0, d1), (q - .0025, q + .0025), (Z - .001, Z + .0006), 0)
+    for q in np.arange(-W + .03, W - .01, .036) if b.close and not steel else ():
+        if min(abs(abs(q) - k) for k in lanes) > .024 and min(abs(q - k) for k in np.linspace(-W, W, n + 1)) > .008:
+            b.box("PLANK RIB", mat, (d0, d1), (q - .0025, q + .0025), (Z, Z + .0022), 0)
+    # scratches and dirt where wheels and skids are pulled up
+    if v.used != "new" and b.close:
+        rng = np.random.default_rng(4)
+        for _ in range(26 if v.used == "worked" else 60):
+            d, q, w = rng.uniform(.8, d1 - .9), rng.choice([-1, 1]) * rng.uniform(.52, 1.0), rng.uniform(.25, 1.1)
+            b.box("SCRATCH", "dark" if steel else "steel", (d, min(d1, d + w)), (q - .0012, q + .0012), (Z + .0021, Z + .0028), 0)
+
+
+def bed(b, v, g, e):
+    L, y = g.L, g.y
+    steel = v.style == "steel"
+    mat = "body" if steel else "alu"
+    planks(b, v, g)
+    # the edge: a hollow profile with its kerb, a groove for hooks, round holes for stakes
+    o = [(y - .13, Z - .115), (y - .005, Z - .115), (y, Z - .110), (y, Z - .070), (y - .028, Z - .064), (y - .028, Z - .034), (y, Z - .028), (y, Z + .062), (y - .006, Z + .070), (y - .038, Z + .070), (y - .044, Z + .064), (y - .055, Z), (y - .13, Z - .002)]
     for s in (1, -1):
-        b.lathe("TIP HINGE", "steel", [(0, -.05), (.05, -.05), (.05, .05), (0, .05)], (piv[0], s * .46, piv[2]), "y", 14)
-        b.sheet("HINGE PLATE", "chassis", [(piv[0] - .18, -.10), (piv[0] + .18, -.10), (piv[0] + .07, SUB + .11), (piv[0] - .07, SUB + .11)], "side", s * .50 - .01, s * .50 + .01)
-    if work:
-        t = math.radians(-now)
-        q = np.array([-1.3 + piv[0], SUB + .04 - piv[2]])
-        b.ram((2.6, 0, .02), (piv[0] - (q[0] * math.cos(t) + q[1] * math.sin(t)), 0, piv[2] - q[0] * math.sin(t) + q[1] * math.cos(t)), .05, .5)
-    # ---- on the frame: controls, lockers low at the sides, the stabiliser at the rear
-    b.box("REAR BEAM", "chassis", (L - .42, L - .32), (-1.15, 1.15), (-.16, .02), .012)
+        b.sheet("BED EDGE", mat, [(s * a, c) for a, c in (o if s > 0 else o[::-1])], "front", .0, L - .36)
+        for d in np.arange(.30, L - .5, .60) if b.near else ():
+            b.box("STAKE POCKET", "black", (d - .028, d + .028), tuple(sorted((s * (y - .034), s * (y - .010)))), (Z + .0695, Z + .0712), 0)
+        for d in np.arange(.60, L - .6, .60) if b.close else ():           # rope eyes under the edge
+            b.pipe("LASHING EYE", "galv", [(d - .030, s * (y - .020), Z - .060), (d - .028, s * (y + .004), Z - .078), (d + .028, s * (y + .004), Z - .078), (d + .030, s * (y - .020), Z - .060)], .0055, 6)
+    # what carries it: two long beams that run on the tipping frame, bearers across
     for s in (1, -1):
-        b.panel(L - .37, s * 1.16, -.07, "y" if s > 0 else "-y", .24, .15)
-    b.side_markers(y + .002, Z - .10, .4, L - .7)if not work else None
-    b.tape(.2, L - .4, y + .002, Z + .02, .03) if not work else None
-    if not work:
-        b.beacon(.05, .52, Z + 1.02 + .085, "body_beacon", both=True)
-        b.boxes = [((L, W, .16), (-L / 2, 0, Z - .05)), ((.06, W, 1.0), (-.05, 0, Z + .5)), *([((4.3, 1.7, 1.1), (-2.95, 0, Z + .75))] if v.carries == "car" else [])]
-    _ = (n, rounded)
-    return b.done(1)
+        b.box("BED BEAM", "galv", (.10, L - .40), tuple(sorted((s * .40, s * .47))), (SUB + .112, SUB + .124), 0)
+        b.box("BED BEAM", "galv", (.10, L - .40), (s * .435 - .005, s * .435 + .005), (SUB + .12, Z - .06), 0)
+        b.box("BED BEAM", "galv", (.10, L - .40), tuple(sorted((s * .40, s * .47))), (Z - .068, Z - .056), 0)
+    for d in np.arange(.22, L - .45, .46) if b.near else ():
+        b.sheet("BED BEARER", "galv", [(-y + .13, Z - .055), (y - .13, Z - .055), (y - .13, Z - .10), (.47, Z - .125), (-.47, Z - .125), (-y + .13, Z - .10)], "front", d - .003, d + .003)
+        b.box("BED BEARER", "galv", (d - .024, d + .024), (-y + .13, y - .13), (Z - .057, Z - .051), 0)
+    # the tail: a wedge of plate down to the edge that lies on the road, with cross bars so that wheels grip, rollers under it
+    n0, n1 = (L - .43, Z), g.nose
+    b.sheet("BED NOSE", mat, [n0, (L - .02, Z - .172), (L, Z - .190), n1, (L - .30, Z - .20), (L - .43, Z - .10)], "side", -y + .002, y - .002, .004)
+    u = np.array([(L - .02) - n0[0], Z - .172 - n0[1]])
+    for k in range(8) if b.near else ():
+        q = np.array(n0) + u * (.10 + .11 * k)
+        for s in (1, -1):
+            b.beam("NOSE BAR", mat, (q[0], s * .34, q[1] + .002), (q[0], s * (y - .08), q[1] + .002), .014, .007, 0)
+    for s in (1, -1):
+        b.stripes("front", (s * .30, s * (y - .04)) if s > 0 else (s * (y - .04), s * .30), (Z - .196, Z - .176), L + .001, step=.10, lean=s, out=1) if v.stripes == "yes" else None
+        b.sheet("NOSE SIDE", mat, [(L - .36, Z + .070), (L - .36, Z - .115), (L - .05, Z - .190), (L - .02, Z - .172), (L - .36 + .10, Z + .035)], "side", *sorted((s * (y - .010), s * y)))
+        b.lathe("TAIL ROLLER", "steel", [(0, -.09), (.034, -.09), (.038, -.08), (.038, .08), (.034, .09), (0, .09)], (L - .22, s * .72, Z - .205 + .012), "y", 16)
+    # side rails that fold up or are taken off
+    if v.rails == "up":
+        for s in (1, -1):
+            for a, c in ((.14, L / 2 - .24), (L / 2 - .20, L - .50)):
+                for z, r in ((.20, .017), (.33, .017)):
+                    b.pipe("SIDE RAIL", "alu", [(a, s * (y - .024), Z + z), (c, s * (y - .024), Z + z)], r, 8)
+                for d in np.linspace(a + .04, c - .04, 3):
+                    b.box("RAIL STAKE", "alu", (d - .020, d + .020), tuple(sorted((s * (y - .034), s * (y - .012)))), (Z + .06, Z + .36), .003)
+    b.side_markers(y + .001, Z - .008, .5, L - .8)
+    b.tape(.18, L - .50, y + .0012, Z + .022, .040)
+    if v.stripes == "yes":
+        b.tape_rear(L + .0015, .0, .28, Z - .186, .018)
+    head(b, v, g, mat)
+    pull(b, v, g, e)
+    load(b, v, g)
+
+
+def head(b, v, g, mat):
+    """The head frame: bent tube with posts, a sheet with round holes to look through, the lamps on it; brooms and a wheel dolly hang on its rear."""
+    y, H = g.y - .03, g.head
+    m = "second"
+    d = .055
+    b.pipe("HEAD FRAME", m, [(d, -y, Z), (d, -y, Z + H), (d, y, Z + H), (d, y, Z)], .036, 10, bend=.16)
+    for q in (-.46, .46):
+        b.pipe("HEAD FRAME POST", m, [(d, q, Z), (d, q, Z + H)], .026, 8)
+    b.pipe("HEAD FRAME BAR", m, [(d, -y, Z + .44), (d, y, Z + .44)], .026, 8)
+    b.sheet("HEAD PLATE", mat, [(-y + .02, Z + .004), (y - .02, Z + .004), (y - .02, Z + .43), (-y + .02, Z + .43)], "front", d - .006, d + .006)
+    if b.near:
+        for a, c in ((-y + .05, -.49), (-.43, .43), (.49, y - .05)):
+            n = max(4, round((c - a) / (.085 if b.close else .17)))
+            for q in np.linspace(a, c, n + 1)[1:-1]:
+                b.pipe("HEAD GRID", "galv", [(d, q, Z + .46), (d, q, Z + H - .03)], .0045, 5)
+            for z in np.linspace(Z + .46, Z + H, 7 if b.close else 4)[1:-1]:
+                b.pipe("HEAD GRID", "galv", [(d + .006, a, z), (d + .006, c, z)], .0045, 5)
+        for s in (1, -1):
+            b.sheet("HEAD GUSSET", m, rounded([(d + .02, Z), (d + .30, Z), (d + .02, Z + .34)], .03, 2), "side", *sorted((s * (y - .004), s * (y + .004))))
+        # a broom and a shovel in clips
+        for q, z, n in ((.62, .10, "BROOM"), (.82, .10, "SHOVEL")):
+            b.pipe(n + " STICK", "wood", [(d + .065, q, Z + z), (d + .065, q, Z + z + 1.02)], .014, 8)
+            for c in (.46, .88):
+                b.box("TOOL CLIP", "black", (d + .02, d + .085), (q - .022, q + .022), (Z + c - .012, Z + c + .012), .004)
+            if n == "BROOM":
+                b.box("BROOM HEAD", "wood", (d + .04, d + .09), (q - .16, q + .16), (Z + .080, Z + .115), .008)
+                b.box("BROOM BRISTLES", "red_hose", (d + .036, d + .094), (q - .155, q + .155), (Z + .012, Z + .082), .012)
+            else:
+                b.sheet("SHOVEL BLADE", "steel", rounded([(q - .12, Z + .01), (q + .12, Z + .01), (q + .11, Z + .30), (q - .11, Z + .30)], .035, 3), "front", d + .060, d + .066, 0)
+    if v.lights == "yes":
+        b.beacon(d, y - .26, Z + H + .036, "body_beacon", both=True)
+        b.work_lamp(d + .05, .34, Z + H - .05, "bed_lamp", (1, 0, -.35), both=True, size=.10)
+
+
+def pull(b, v, g, e):
+    """The winch that runs sideways on two rails, its roller fairlead, the rope: along the floor to its hook at the tail, or to what stands on the bed."""
+    d, y0 = .46, -.10
+    for q in (d - .13, d + .13):
+        b.box("WINCH RAIL", "galv", (q - .03, q + .03), (-.70, .70), (Z, Z + .035), .004)
+    for s in (1, -1):
+        b.box("RAIL FOOT", "galv", (d - .20, d + .20), (s * .70 - .02, s * .70 + .02), (Z, Z + .040), .004)
+    b.winch(d, y0, Z + .034, .24, .062, .245, .010, "body", 1, 2)
+    if b.near:
+        for z in (.055, .115):
+            b.pipe("ROPE ROLLER", "steel", [(d + .26, y0 - .15, Z + z), (d + .26, y0 + .15, Z + z)], .016, 12)
+        for s in (1, -1):
+            b.box("ROLLER CHEEK", "body", (d + .23, d + .29), (y0 + s * .155 - .005, y0 + s * .155 + .005), (Z + .02, Z + .15), .004)
+        b.box("ROLLER BASE", "body", (d + .19, d + .29), (y0 - .16, y0 + .16), (Z + .012, Z + .026), .003)
+    end = {"car": 1.02, "crate": .98}.get(v.carries, 0)
+    if end:
+        b.rope([(d + .05, y0, Z + .20), (d + .26, y0, Z + .085), (end, 0, Z + .24)], .006)
+        return
+    q = g.L - .78
+    b.rope([(d + .05, y0, Z + .20), (d + .26, y0, Z + .085), (d + .70, y0 * .7, Z + .012), (q, .0, Z + .010)], .006, bend=.10)
+    b.chain([(q, 0, Z + .012), (q + .16, .02, Z + .010)], .007)
+    with b.set_at((q + .15, .02, Z + .022), turn("y", 88)):
+        b.hook((0, 0, 0), .62)
+
+
+def load(b, v, g):
+    L = g.L
+    if v.carries == "car":
+        d0 = .84 if L > 5.7 else .74
+        got = b.car(v.car, d0, Z + .003, "car_" + v.car_paint)
+        wheels(b, d0, got)
+    elif v.carries == "crate":
+        crate(b, 1.0, 1.0 + min(2.7, L - 2.0))
+
+
+def wheels(b, d0, got):
+    """The strap over each wheel: from slot to slot, a ratchet behind; a wedge before the front wheels."""
+    _long, a0, a1, r, w = got
+    y = w - .10
+    for d in (d0 + a0, d0 + a1) if b.near else ():
+        for s in (1, -1):
+            t = np.radians(np.linspace(30, 150, 9))
+            P = [(d - .50, s * y, Z + .004), *[(d - (r + .008) * math.cos(q), s * y, Z + r + (r + .008) * math.sin(q)) for q in t], (d + .50, s * y, Z + .004)]
+            b.strap(P, .048, "webbing")
+            b.ratchet((d + .42, s * y, Z + .105), (.55, 0, -.9))
+    for s in (1, -1) if b.near else ():
+        d = d0 + a0 - r * .80
+        b.sheet("WHEEL WEDGE", "yellow_hose", [(d - .20, Z + .003), (d, Z + .003), (d, Z + .12)], "side", *sorted((s * (y - .09), s * (y + .09))))
 
 
 def car_wheels(b, d0, d1, y, z, w):
+    """The wheels under a covered car (the car transporter's)."""
     if not b.near:
         return
     b.box("CAR UNDERSIDE", "black", (d0 + .15, d1 - .15), (y - w / 2 + .30, y + w / 2 - .30), (z + .17, z + .40), .02)
@@ -93,152 +227,175 @@ def car_wheels(b, d0, d1, y, z, w):
             b.lathe("CAR RIM", "rim", [(0, -.02), (.10, -.01), (.20, .0), (.21, -.02), (0, -.03)], (d, y + s * (w / 2 - .045), z + .32), "y", 18) if b.near else None
 
 
-def winch(b, d, y, z, wide, r=.10, mat="body", drum=None):
-    """A small winch: base, two cheeks, the drum with its rope, gearbox and motor in line."""
-    b.box("WINCH BASE", "chassis", (d - .20, d + .20), (y - wide / 2 - .16, y + wide / 2 + .30), (z, z + .02), 0)
-    for s in (-1, 1):
-        q = y + s * wide / 2
-        b.sheet("WINCH CHEEK", mat, rounded([(d - .17, z + .02), (d + .17, z + .02), (d + .13, z + .30), (d - .13, z + .30)], .05, 4), "side", q - .015, q + .015, .004)
-    b.lathe("WINCH ROPE DRUM", "galv", [(0, -wide / 2 + .018), (r * 1.1, -wide / 2 + .018), (r * 1.1, wide / 2 - .018), (0, wide / 2 - .018)], (d, y, z + .17), "y", 24)
-    if b.close:
-        for q in np.arange(y - wide / 2 + .026, y + wide / 2 - .02, .014):
-            b.lathe("ROPE TURN", "galv", [(r * 1.08, -.007), (r * 1.17, 0), (r * 1.08, .007)], (d, float(q), z + .17), "y", 14)
-    b.lathe("WINCH GEAR", "castiron", [(0, 0), (.13, 0), (.13, .04), (.11, .06), (.11, .12), (0, .12)], (d, y + wide / 2 + .016, z + .17), "y", 20)
-    b.lathe("WINCH MOTOR", "black", [(0, 0), (.055, 0), (.055, .14), (0, .14)], (d, y + wide / 2 + .13, z + .17), "y", 14)
-
-
-def load_crate(b, d0, d1, z):
-    """A wooden crate with its battens."""
-    w, h = 1.9, 1.35
-    b.box("CRATE", "wood", (d0 + .02, d1 - .02), (-w / 2 + .02, w / 2 - .02), (z + .10, z + h), 0)
-    for q in (-.7, 0, .7):
+def crate(b, d0, d1):
+    """A machine in its wooden crate: runners, boards with gaps, battens, corner irons, two straps with ratchets."""
+    w, h, z = 1.9, 1.32, Z
+    for q in (-.72, 0, .72):
         b.box("CRATE RUNNER", "wood", (d0, d1), (q - .05, q + .05), (z, z + .10), .004)
-    for d in np.linspace(d0 + .05, d1 - .05, 4):
-        b.box("CRATE BATTEN", "wood", (d - .05, d + .05), (-w / 2, w / 2), (z + .10, z + h + .02), .004)
-    for d in (d0 + .5, d1 - .5):
-        b.pipe("CRATE STRAP", "yellow_hose", [(d + .1, -1.18, z + .0), (d + .1, -w / 2 - .02, z + h + .02), (d + .1, w / 2 + .02, z + h + .02), (d + .1, 1.18, z)], .022, 6, flat=.12)
-
-
-def heavy(v):
-    b, L = Shop(v), v.length
-    W = 2.50
-    y = W / 2
-    work = v.pose == "work"
-    b.subframe(0, L - .6)
-    dk = SUB + .10
-    # ---- lockers the whole length, a deck of checker plate on them
-    zt = 1.12
-    front = .85
-    for s in (1, -1):
-        b.lockers("LOCKER", "body", .02, front, SUB + .0, 1.92, y, .62, 1, s, v.doors == "open", "tall_locker", hinge="front", inside=tools)
-        b.lockers("LOCKER", "body", front + .01, L - 1.55, SUB + .0, zt, y, .62, None, s, v.doors == "open", "locker", inside=tools)
-    b.box("LOCKER ROOF", "alu", (.0, front + .01), (-y - .008, y + .008), (1.92, 1.955), .012)
-    b.box("TOP DECK", "alu", (front + .01, L - 1.53), (y - .66, y + .012), (zt, zt + .012), 0, both=True)
-    b.box("MIDDLE DECK", "alu", (front, L - 1.0), (-y + .64, y - .64), (dk, dk + .012), 0)
-    b.box("MIDDLE WALL", "body", (front - .03, front - .01), (-.62, .62), (dk, 1.92), 0)
-    if b.close:
-        for d in np.arange(front + .06, L - 1.56, .07):
-            b.box("TREAD BAR", "alu", (d - .004, d + .004), (y - .62, y - .04), (zt + .012, zt + .016), 0, both=True)
-    # ---- the boom: a turret plate, the main box, two sections, sheaves at the tip
-    p = np.array([front + .42, 0, 1.18])
-    for s in (1, -1):
-        b.sheet("BOOM TOWER", "body", rounded([(p[0] - .40, dk), (p[0] + .62, dk), (p[0] + .22, p[2] + .16), (p[0] - .18, p[2] + .16)], .06, 4), "side", s * .30 - .014, s * .30 + .014, .004, holes=[rounded([(p[0] - .12, dk + .22), (p[0] + .30, dk + .22), (p[0] + .10, p[2] - .16), (p[0] - .06, p[2] - .16)], .06, 4)])
-        winch(b, p[0] + .10, s * .30 * 0 + s * .0, dk + .012, .30) if s > 0 else None
-    ang, out = (28.0, 1.5) if work else (4.0, 0.0)
-    BL = L - p[0] - 1.05
-    with b.move("boom", tuple(p), "y", 50.0, ang):
-        d0 = p[0] - .18
-        b.beam("BOOM", "body", (d0, 0, p[2] + .06), (d0 + BL, 0, p[2] + .06), .40, .44, .03, wall=.014)
+    b.box("CRATE", "wood", (d0 + .03, d1 - .03), (-w / 2 + .03, w / 2 - .03), (z + .10, z + h), 0)
+    n = 9 if b.close else 3
+    for k in range(n) if b.near else ():
+        c, e = z + .10 + (h - .10) * k / n, z + .10 + (h - .10) * (k + 1) / n - .010
         for s in (1, -1):
-            b.box("BOOM LIP", "body", (d0 + BL - .10, d0 + BL), (s * .205 - .012, s * .205 + .012), (p[2] - .19, p[2] + .31), .004)
-        with b.move("boom_2", (0, 0, 0), "slide", (-1.6, 0, 0), out / 1.6 + .10):
-            b.beam("BOOM INNER", "yellow_hose", (d0 + .5, 0, p[2] + .06), (d0 + BL + .05, 0, p[2] + .06), .34, .37, .025)
-            e = d0 + BL + .05
-            for s in (1, -1):
-                b.sheet("BOOM HEAD", "yellow_hose", rounded([(e - .10, p[2] - .14), (e + .20, p[2] - .20), (e + .30, p[2] + .10), (e + .10, p[2] + .32), (e - .10, p[2] + .24)], .06, 4), "side", s * .175 - .012, s * .175 + .012, .004)
-                b.lathe("SHEAVE", "castiron", [(0, -.030), (.15, -.030), (.16, -.026), (.135, 0), (.16, .026), (.15, .030), (0, .030)], (e + .12, s * .09, p[2] + .06), "y", 24)
-            b.pipe("SHEAVE PIN", "steel", [(e + .12, -.21, p[2] + .06), (e + .12, .21, p[2] + .06)], .035, 14)
-            hook_at = (e + .28, .09, p[2] + .06)
-            tip_ = hook_at
-        b.pipe("BOOM ROPE", "galv", [(p[0] + .10, .09, p[2] - .20), (d0 + BL - .2, .09, p[2] + .29), (d0 + BL + out + .15, .09, p[2] + .215)], .009, 6)
-    t = math.radians(ang)
+            b.box("CRATE BOARD", "wood", (d0 + .01, d1 - .01), tuple(sorted((s * (w / 2 - .032), s * (w / 2 - .010)))), (c, e), 0)
+        for q in ((d0 + .008, d0 + .032), (d1 - .032, d1 - .008)):
+            b.box("CRATE BOARD", "wood", q, (-w / 2 + .01, w / 2 - .01), (c, e), 0)
+    for d in np.linspace(d0 + .06, d1 - .06, 4):
+        for s in (1, -1):
+            b.box("CRATE BATTEN", "wood", (d - .05, d + .05), tuple(sorted((s * (w / 2 - .012), s * (w / 2 + .012)))), (z + .10, z + h + .012), .003)
+        b.box("CRATE BATTEN", "wood", (d - .05, d + .05), (-w / 2, w / 2), (z + h, z + h + .024), .003)
+    y = 1.20
+    for d in (d0 + .52, d1 - .52):
+        b.strap([(d + .07, -y, z + .068), (d + .07, -w / 2 - .016, z + h + .010), (d + .07, -w / 2 + .02, z + h + .028), (d + .07, w / 2 - .02, z + h + .028), (d + .07, w / 2 + .016, z + h + .010), (d + .07, y, z + .068)], .05)
+        b.ratchet((d + .07, w / 2 + .115, z + .55), (0, .20, -1.0))
 
-    def on(d, z):                                                           # a point of the boom where it stands now
-        q = np.array([-d + p[0], z - p[2]])
-        return p[0] - (q[0] * math.cos(t) + q[1] * math.sin(t)), p[2] - q[0] * math.sin(t) + q[1] * math.cos(t)
+
+# ------------------------------------------------------------------------------------------------ under it
+def tipper(b, v, g, e):
+    """The frame that tips: two box beams on slide pads, the long ram that pushes the bed, the hinge at its rear; and the two rams that tip it."""
+    L, (hd, hz) = g.L, g.hinge
+    lo, hi = SUB + .012, SUB + .106
+    with b.move("tip_frame", (hd, 0, hz), "y", 17.0, -g.tip * e.tip):
+        for s in (1, -1):
+            b.beam("TIP FRAME", "chassis", (.42, s * .435, (lo + hi) / 2), (L - .92, s * .435, (lo + hi) / 2), .085, hi - lo, .008, wall=.008)
+            for d in np.arange(.55, L - .95, .8) if b.near else ():
+                b.box("SLIDE PAD", "plate_white", (d - .08, d + .08), tuple(sorted((s * .396, s * .474))), (hi, hi + .006), 0)
+                b.box("SLIDE GUIDE", "chassis", (d - .07, d + .07), tuple(sorted((s * .478, s * .492))), (hi - .05, hi + .030), .003)
+        for d in (.48, L * .36, L * .62, L - 1.0):
+            b.box("TIP FRAME CROSS", "chassis", (d - .045, d + .045), (-.40, .40), (lo + .006, hi - .006), .006)
+        x = g.far * e.slide
+        b.cylinder((.62, .0, SUB + .060), (min(L - 1.05, .62 + L * .42) + x * .0 + min(x, L - 2.4 - L * .42) * 1.0, 0, SUB + .060), .042, .6, stroke=L * .42, mat="dark")
+        with b.move("bed", (0, 0, 0), "slide", (-g.far, 0, 0), e.slide):
+            bed(b, v, g, e)
+    # the hinge on the truck's frame
     for s in (1, -1):
-        d, z = on(p[0] + 1.35, p[2] - .16)
-        b.ram((p[0] + .62, s * .19, dk + .12), (d, s * .19, z), .07, .5 if work else .15)
-    b.pipe("BOOM PIN", "steel", [(p[0], -.35, p[2]), (p[0], .35, p[2])], .06, 18)
-    d, z = on(tip_[0] + out + .16, tip_[2] - .02)
-    drop = .9 if work else .34
-    for s in (1,):
-        b.pipe("HOOK ROPE", "galv", [(d, .09, z), (d, .09, z - drop)], .009, 6)
-        hook(b, (d, .09, z - drop))
-    # ---- the underlift: the folded L behind, its crossbar with forks
-    r = L - .62
-    g = -.72
-    if work:
-        b.beam("UNDERLIFT TOWER", "body", (r - .10, 0, .10), (r - .10, 0, g + .10), .34, .26, .02)
-        with b.move("underlift", (r - .10, 0, g + .12), "y", 95.0, 0.0):
-            b.beam("UNDERLIFT", "body", (r - .1, 0, g + .16), (r + 1.5, 0, g + .10), .26, .20, .015)
-            b.beam("UNDERLIFT INNER", "yellow_hose", (r + 1.2, 0, g + .11), (r + 2.4, 0, g + .07), .20, .15, .012)
-            cross_bar(b, r + 2.42, g + .07, 1)
-    else:
-        b.beam("UNDERLIFT TOWER", "body", (r - .10, 0, .10), (r - .10, 0, g + .30), .34, .26, .02)
-        with b.move("underlift", (r - .10, 0, g + .12), "y", -95.0, 0.0):
-            b.beam("UNDERLIFT", "body", (r + .10, 0, g + .22), (r + .30, 0, .82), .26, .20, .015)
-            b.beam("UNDERLIFT INNER", "yellow_hose", (r + .28, 0, .70), (r + .36, 0, 1.06), .20, .15, .012)
-            cross_bar(b, r + .38, 1.08, 0)
-        b.sheet("UNDERLIFT KNEE", "body", rounded([(r - .22, g + .10), (r + .20, g + .10), (r + .24, g + .34), (r - .22, g + .46)], .05, 4), "side", -.16, .16, .01)
+        b.lugs("TIP HINGE", "chassis", (hd, hz), [(hd - .20, -.16), (hd + .20, -.16)], .058, .10, .014, y=s * .435)
+        b.pipe("HINGE PIN", "steel", [(hd, s * .36, hz), (hd, s * .51, hz)], .028, 14)
+    if not b.near and not e.tip:
+        return
+    t = math.radians(g.tip * e.tip)
+    x, z = 1.55, .02                                                      # where the rams push the frame, forward of the hinge
+    q = (hd - (x * math.cos(t) - z * math.sin(t)), hz + x * math.sin(t) + z * math.cos(t))
     for s in (1, -1):
-        b.ram((r - .30, s * .26, .02), (r + (.02 if not work else .4), s * .22, g + (.42 if not work else .16)), .055, .35)
-        b.lathe("DOUBLE WINCH", "galv", [(0, -.14), (.13, -.14), (.13, .14), (0, .14)], (L - 1.25, s * .26, dk + .30), "y", 22)
-        b.sheet("WINCH CHEEK", "body", rounded([(L - 1.46, dk), (L - 1.04, dk), (L - 1.12, dk + .48), (L - 1.38, dk + .48)], .05, 4), "side", s * .42 - .012, s * .42 + .012)
-        # stabilisers
-        zz = -.985 if work else -.30
-        b.box("STABILISER", "body", (L - .21, L - .03), (s * .64 - .08, s * .64 + .08), (-.30, SUB + .35), .012)
-        b.box("STABILISER LEG", "steel", (L - .18, L - .06), (s * .64 - .055, s * .64 + .055), (zz + .06, -.28), .006)
-        b.box("STABILISER FOOT", "steel", (L - .24, L - .00), (s * .64 - .12, s * .64 + .12), (zz, zz + .05), .012)
-    b.sheet("WINCH CHEEK", "body", rounded([(L - 1.46, dk), (L - 1.04, dk), (L - 1.12, dk + .48), (L - 1.38, dk + .48)], .05, 4), "side", -.012, .012)
-    b.box("REAR BEAM", "body", (L - .84, L - .72), (-y, y), (.06, SUB + .16), .015)
+        b.cylinder((hd - 2.35, s * .30, .035), (q[0], s * .30, q[1] - .0), .040, .6, stroke=.80, mat="dark")
+
+
+def legs(b, v, g, e):
+    """The tail's rollers: two legs that let down until their roller stands on the road, so that the truck does not rise in front."""
+    d, zf = g.L - .42, -v.frame_z
+    b.box("TAIL BEAM", "works", (d - .07, d + .07), (-1.0, 1.0), (-.16, -.03), .012)
     for s in (1, -1):
-        b.stripes("front", (min(s * .50, s * 1.22), max(s * .50, s * 1.22)), (.08, SUB + .14), L - .72, step=.10, lean=-s, out=-1)
-        b.panel(L - 1.50, s * (y - .02), .46, "y" if s > 0 else "-y", .30, .44)
-        b.box("PANEL POST", "body", (L - 1.60, L - 1.40), (s * (y - .30), s * (y - .10)) if s > 0 else (s * (y - .10), s * (y - .30)), (SUB, .68), .012)
-    b.beam("LIGHT MAST", "alu", (front - .10, -1.0, 2.02), (front - .10, 1.0, 2.02), .10, .06)
-    b.beam("LIGHT MAST FOOT", "alu", (front - .10, .8, 1.94), (front - .10, .8, 2.0), .06, .06, both=True)
-    b.beacon(front - .10, .98, 2.05, "body_beacon", both=True)
-    b.work_lamp(front - .02, .55, 2.0 + .16, "deck_work", both=True)
-    b.side_markers(y + .024, SUB - .0 + .014, .5, L - 1.8)
-    b.tape(.1, L - 1.6, y + .023, zt + .005, .014)
-    b.tape_rear(L - .714, .3, .48, SUB)
-    b.boxes = [((L - 1.55, W, zt - SUB), (-(L - 1.55) / 2, 0, (zt + SUB) / 2)), ((front, W, 1.86), (-front / 2, 0, SUB + .93)), ((BL, .4, .44), (-(p[0] + BL / 2), 0, 1.4)) if not work else ((.4, .34, .9), (-(L - .7), 0, -.3))]
-    b.logo = [(s, -(front + L - 1.55) / 2, (SUB + zt) / 2, .4 * (L - 2.4), .4, y - .002) for s in (1, -1)]
-    return b.done(1)
+        y = s * .93
+        b.beam("ROLLER LEG", "works", (d, y, .02), (d, y, -.34), .12, .12, .010, wall=.008)
+        rest = .30
+        with b.move("roller_leg." + ("L" if s > 0 else "R"), (d, y, 0), "slide", (0, 0, -rest), e.legs):
+            z = zf + rest
+            b.beam("ROLLER POST", "galv", (d, y, -.10), (d, y, z + .10), .092, .092, .006)
+            for q in (1, -1):
+                b.sheet("ROLLER FORK", "works", hull([(d, z + .062)], .036, [(d - .05, z + .16), (d + .05, z + .16)]), "side", y + q * .085 - .006, y + q * .085 + .006)
+            b.box("ROLLER HEAD", "works", (d - .05, d + .05), (y - .09, y + .09), (z + .145, z + .165), .004)
+            b.lathe("ROAD ROLLER", "steel", [(0, -.076), (.056, -.076), (.062, -.068), (.062, .068), (.056, .076), (0, .076)], (d, y, z + .062), "y", 20)
 
 
-def cross_bar(b, d, z, flat):
-    """The bar across with its two sleeves and forks."""
-    b.beam("CROSS BAR", "yellow_hose", (d, -.92, z), (d, .92, z), .14, .13, .012)
+def controls(b, v, g):
+    """The levers on both sides under a small roof, their hoses; the panel for the lamps."""
+    d = g.L - .80
     for s in (1, -1):
-        b.box("FORK SLEEVE", "body", (d - .10, d + .10), (s * .70 - .10, s * .70 + .10), (z - .09, z + .09), .012)
-        if flat:
-            b.beam("FORK", "steel", (d + .08, s * .70, z), (d + .46, s * .70, z), .09, .05)
-            b.box("FORK END", "steel", (d + .40, d + .47), (s * .70 - .045, s * .70 + .045), (z, z + .14), .006)
-        else:
-            b.beam("FORK", "steel", (d, s * .70, z + .08), (d, s * .70, z + .34), .05, .09)
+        b.box("CONTROL BRACKET", "chassis", (d - .02, d + .02), tuple(sorted((s * .44, s * 1.02))), (-.18, -.14), .004)
+        with b.set_at((d, s * 1.14, -.245), turn("y", 0)):
+            b.levers(0, 0, 0, 6, "y" if s > 0 else "-y", .048, .105)
+        b.sheet("LEVER ROOF", "black", [(s * .98, .0), (s * 1.205, -.028), (s * 1.205, -.040), (s * .98, -.012)], "front", d - .21, d + .21)
+        b.box("LEVER TRAY", "black", (d - .20, d + .20), tuple(sorted((s * 1.00, s * 1.19))), (-.262, -.248), .003)
+        for q in (-.195, .195):
+            b.box("LEVER SIDE", "black", (d + q - .004, d + q + .004), tuple(sorted((s * .99, s * 1.19))), (-.255, -.02), 0)
 
 
-def hook(b, at):
-    """A swivel hook with its latch, hanging from ``at``."""
-    d, y, z = at
-    b.lathe("HOOK SHANK", "red_hose", [(0, 0), (.035, 0), (.05, -.05), (.05, -.10), (.028, -.12), (.028, -.17), (0, -.17)], at, "z", 14)
-    a = np.radians(np.linspace(80, -205, 14 if b.close else 9))
-    P = [(d + .085 * math.cos(q) * 1.0, y, z - .27 + .085 * math.sin(q)) for q in a]
-    r = np.interp(np.linspace(0, 1, len(P)), [0, .5, 1], [.024, .036, .012])
-    b.pipe("HOOK", "red_hose", P, r if b.near else .03, 12)
-    b.beam("HOOK LATCH", "galv", (d + .03, y, z - .19), (d - .075, y, z - .245), .02, .008) if b.near else None
+def fork(b, v, g, e):
+    """The fork for a second car: an arm on a pin under the tail, folded up flat for the road; it slides out, its cross bar swings and carries two wheel frames."""
+    d, z = g.fork
+    rest = 7.0                                                            # it lies flat under the tail when it is not used, a little raised
+    now = rest * (1 - e.fork) - 4.0 * e.fork
+    for s in (1, -1):
+        b.sheet("FORK CARRIER", "works", hull([(d, z)], .085, [(d - .34, -.05), (d + .10, -.05)]), "side", *sorted((s * .110, s * .128)), .002)
+        b.bolts([(d - .28 + .11 * k, s * .130, -.10) for k in range(4)], "y", .012)
+    b.pipe("FORK PIN", "steel", [(d, -.16, z), (d, .16, z)], .040, 16)
+    b.sheet("FORK CARRIER WEB", "works", [(d - .33, -.06), (d - .30, -.06), (d - .07, z + .06), (d - .10, z + .05)], "side", -.11, .11)
+    t = math.radians(now)
+    at = lambda x, h: (d + x * math.cos(t) - h * math.sin(t), z + x * math.sin(t) + h * math.cos(t))                          # noqa: E731
+    q = at(.16, -.105)
+    b.cylinder((d - .42, 0, z - .02), (q[0], 0, q[1]), .042, .6, stroke=.40, mat="works")
+    A = .62
+    with b.move("fork", (d, 0, z), "y", rest, now):
+        b.beam("FORK ARM", "works", (d - .06, 0, z), (d + A, 0, z), .20, .16, .014, wall=.012)
+        b.lugs("FORK LUG", "works", (d + .16, z - .105), [(d + .08, z - .078), (d + .26, z - .078)], .040, .09, .012, pin=False)
+        if b.near:
+            b.collar("works", [(.10, .08), (-.10, .08), (-.10, -.08), (.10, -.08)], d + A, z, wide=.06, thick=.012, way=1, pads=False, name="FORK COLLAR")
+        with b.move("fork_inner", (0, 0, 0), "slide", (-1.2, 0, 0), e.reach):
+            b.beam("FORK INNER", "galv", (d + .10, 0, z), (d + A + .10, 0, z), .165, .125, .010)
+            c = d + A + .16
+            b.lathe("FORK SWIVEL", "steel", [(0, -.10), (.062, -.10), (.062, .10), (0, .10)], (c, 0, z), "z", 20)
+            with b.move("fork_bar", (c, 0, z), "z", 45.0, 0.0):
+                b.beam("FORK BAR", "works", (c, -.96, z), (c, .96, z), .11, .10, .010)
+                for s in (1, -1):
+                    y = s * .78
+                    b.box("FRAME SLEEVE", "works", (c - .075, c + .075), (y - .10, y + .10), (z - .066, z + .066), .010)
+                    b.pipe("LOCK KNOB", "red_hose", [(c - .075, y, z + .03), (c - .13, y, z + .03)], .014, 10)
+                    if e.fork > .5:                                        # the wheel frames: four bars round a tyre
+                        lo = z - .035
+                        for a in (c + .13, c + .62):
+                            b.beam("WHEEL FRAME", "works", (a, y - .19, lo), (a, y + .19, lo), .055, .05, .008)
+                        for q in (-.19, .19):
+                            b.beam("WHEEL FRAME", "works", (c + .06, y + q, lo), (c + .65, y + q, lo), .05, .05, .008)
+                    else:
+                        for q in (-.05, .05):                              # folded against the bar
+                            b.beam("WHEEL FRAME", "works", (c + .085 + abs(q) * .4, y - .24, z + q), (c + .085 + abs(q) * .4, y + .24, z + q), .05, .045, .008)
+
+
+def make(v):
+    b, g, e = Rig(v), shape(v), stance(v)
+    b.keep = ("BED FLOOR", "BED EDGE", "BED NOSE", "BED BEAM", "HEAD FRAME", "HEAD PLATE", "HEAD FRAME POST", "HEAD FRAME BAR", "TIP FRAME", "RAM BARREL", "RAM ROD", "ROLLER LEG", "ROLLER POST", "FORK ARM", "FORK INNER", "FORK BAR", "WHEEL FRAME", "WINCH CHEEK", "ROPE",
+              "CAR PAINT", "CAR GLASS", "CAR PANEL", "CAR TYRE", "CAR RIM", "STRAP", "CRATE", "PLANK JOINT", "SIDE RAIL", "NOSE SIDE", "ROLLER FORK", "ROAD ROLLER") if v.near else ()
+    b.subframe(.0, g.L - .92)
+    tipper(b, v, g, e)
+    legs(b, v, g, e)
+    controls(b, v, g)
+    if v.fork == "yes":
+        fork(b, v, g, e)
+    if v.level == "light":
+        b.out = [p for p in b.out if p.lamp or p.name in ("BED FLOOR", "BED EDGE", "BED NOSE", "HEAD FRAME", "HEAD PLATE", "HEAD FRAME BAR", "CAR", "CRATE", "TIP FRAME", "ROLLER LEG", "ROLLER POST", "FORK ARM", "FORK INNER", "FORK BAR", "WINCH CHEEK", "SIDE RAIL",
+                                                              "BED BEAM", "RAM BARREL")]
+    if e.slide == 0:
+        b.boxes = [((g.L, 2 * g.y, .20), (-g.L / 2, 0, Z - .08)), ((.07, 2.4, g.head), (-.055, 0, Z + g.head / 2))]
+        if v.carries == "car":
+            b.boxes.append(((4.2, 1.7, 1.15), (-3.1, 0, Z + .75)))
+        elif v.carries == "crate":
+            w = min(2.7, g.L - 2.0)
+            b.boxes.append(((w, 1.9, 1.32), (-1.0 - w / 2, 0, Z + .66)))
+    m = b.done(1)
+    for p in m.parts:
+        if p.mat in ("second", "works"):
+            p.zone = {"second": 5, "works": 6}[p.mat]
+            p.mat = "body"
+        elif p.mat == "body":
+            p.zone = 4
+    return m
+
+
+def high(v):
+    return Z + max(1.08 + (.178 if v.lights == "yes" else .036), {"car": 1.70 if v.car == "suv" else 1.52, "crate": 1.37}.get(v.carries, 0))
+
+
+def letters(v):
+    """On the head frame's plate there is no room; a name stands on the side of what the truck carries underneath, or on the bed's edge when it is steel."""
+    return []
+
+
+def check(v, lay):
+    if v.pose == "second" and v.fork == "no":
+        return (("The second car needs its fork", ("body_fork", "body_pose")),)
+    if v.pose == "down" and v.carries != "none":
+        return (("The bed comes down empty: a car is winched up after that", ("body_carries", "body_pose")),)
+    return ()
 
 
 def tools(b, k, d0, d1, z0, z1, y0, y1):
@@ -262,16 +419,41 @@ def tools(b, k, d0, d1, z0, z1, y0, y1):
     b.box("LOCKER LAMP", "white_lamp", (d0 + .05, d1 - .05), (y1 - .06, y1 - .04), (z1 - .03, z1 - .015), 0)
 
 
-def floors_bed(v):
-    return [floor(Z, .55, v.length - .36, 2.24, rails_strong(.55, v.length, 2.5, .42), 2.5)]
+def floors(v):
+    return [floor(Z, .80, v.length - .44, 2.30, rails_strong(.80, v.length, 2.5, .42), 2.5)]
 
 
-FLOORS = {"slide_bed": floors_bed}
-LOCK = Field("doors", "Lockers", (Option("shut", "Shut", 9), Option("open", "Open", 0)))
-MODULES = (
-    Body("slide_bed", "Recovery, sliding bed", bed, weight=0, hangs=.50, length=(5.0, 7.0, .05, 6.0), high=lambda v: Z + (1.52 if v.carries == "car" else 1.40), width=lambda v: 2.50, usual={"rear": ("lamps",), "left": ("side_locker",), "right": ("side_locker",)}, gives=("closed", "recovery"), least=lambda v: 2.5,
-         fields=(Field("carries", "Load", (Option("car", "A covered car", 5), Option("crate", "A machine in its crate", 2), Option("none", "Empty", 4))), Field("style", "Bed", (Option("alu", "Aluminium", 6), Option("steel", "Steel, painted", 4))),
-                 Field("pose", "Bed stands", (Option("road", "On the truck", 9), Option("down", "Down to the road", 0)))), mass=lambda v: 1.0 + .22 * v.bed, asks=("bed", "frame_z")),
-    Body("heavy_recovery", "Recovery, boom and underlift", heavy, weight=0, hangs=.25, length=(5.6, 7.4, .05, 6.4), high=lambda v: 2.05 + .17, width=lambda v: 2.50, usual={"rear": ("lamps",)}, gives=("closed", "recovery"), least=lambda v: 3.0,
-         fields=(Field("pose", "Stands", (Option("road", "On the road", 9), Option("work", "At work", 0))), LOCK), mass=lambda v: 4.0 + .75 * v.bed, asks=("bed",)),
+FLOORS = {"slide_bed": floors}
+
+
+def _ready(key, label, cab, bed, second=None, works=None, frame=None, **more):
+    p = {"scheme": "cab", "c1": cab, "c2": bed, "vessel": bed, "second": second or bed, "works": works or bed}
+    return Ready(key, label, {**p, **({"frame": frame} if frame else {})}, more)
+
+
+READY = (
+    _ready("yellow", "Yellow, black frame", "RAL 1021", "RAL 1021", "RAL 9005", "RAL 9005", "RAL 9005"),
+    _ready("white_red", "White, red head frame and fork", "RAL 9016", "RAL 3020", "RAL 3020", "RAL 3020", "RAL 7021"),
+    _ready("blue_yellow", "Blue, yellow bed", "RAL 5010", "RAL 1021", "RAL 5010", "RAL 1021", "RAL 7021", style="steel"),
+    _ready("red", "All red, steel bed grey", "RAL 3020", "RAL 7042", "RAL 3020", "RAL 3020", "RAL 7021", style="steel"),
+    _ready("orange_white", "Orange, white bed", "RAL 2011", "RAL 9016", "RAL 9016", "RAL 2011", "RAL 7043", style="steel"),
+    _ready("black", "Black and aluminium", "RAL 9005", "RAL 9005", "RAL 9005", "RAL 9005", "RAL 9005"),
+    _ready("green", "Green, grey frame", "RAL 6018", "RAL 7016", "RAL 7016", "RAL 7016", "RAL 7016"),
+    _ready("silver", "Silver, dark grey", "RAL 9006", "RAL 7016", "RAL 7016", "RAL 7016", "RAL 7021"),
 )
+
+O = Option
+MODULE = Body("slide_bed", "Recovery, sliding bed", make, weight=0, version=2, hangs=1.02, length=(5.0, 8.0, .05, 6.2), high=high, width=lambda v: 2.50, usual={"rear": ("lamps",), "left": ("side_locker",), "right": ("side_locker",)}, gives=("closed", "recovery"), least=lambda v: 2.5,
+              fields=(Field("carries", "Load", (O("none", "Empty", 5), O("car", "A car", 5), O("crate", "A machine in its crate", 2))),
+                      Field("car", "Which car", (O("hatch", "Hatchback", 5), O("small", "Small car", 3), O("saloon", "Saloon", 3), O("estate", "Estate", 3), O("suv", "SUV", 3))),
+                      Field("car_paint", "Its colour", (O("red", "Red", 3), O("silver", "Silver", 4), O("white", "White", 4), O("blue", "Blue", 3), O("dark", "Black", 4))),
+                      Field("style", "Bed", (O("alu", "Aluminium planks", 6), O("steel", "Steel, painted", 4))),
+                      Field("pose", "Bed stands", (O("road", "On the truck", 9), O("back", "Slid back", 0), O("down", "Down to the road", 0), O("second", "Fork out for a second car", 0))),
+                      Field("fork", "Fork for a second car", (O("yes", "Yes", 6), O("no", "No", 4))),
+                      Field("rails", "Side rails", (O("no", "None", 6), O("up", "Up", 4))),
+                      Field("stripes", "Red and white stripes", (O("yes", "Yes", 8), O("no", "No", 2))),
+                      Field("lights", "Beacons and work lamps", (O("yes", "Yes", 9), O("no", "No", 1))),
+                      Field("used", "Marks of work", (O("worked", "Some", 6), O("new", "None: new", 2), O("dirty", "Much", 2)))),
+              check=check, mass=lambda v: 1.1 + .24 * v.bed + (.45 if v.fork == "yes" else 0), asks=("bed", "frame_z"), letters=letters, ready=READY, painted={"vessel": "Bed (steel)", "second": "Head frame", "works": "Fork and legs"})
+
+_USED = (circle, onto, rect)

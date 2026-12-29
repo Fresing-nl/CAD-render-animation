@@ -397,7 +397,7 @@ def basket(b, v, g, d):
             for q in (a + .02, c - .02):
                 b.pipe("BASKET BUFFER", "rubber", [(q, s * (y - .02), z - .045), (q, s * (y - .02), z + .09)], .036, 12)
         for q in (-.55, .55):
-            b.box("HARNESS EYE", "yellow_hose", (a + .03, a + .042), (q - .03, q + .03), (z + .52, z + .59), .006)
+            b.box("HARNESS EYE", "yellow_hose", (a + .012, a + .042), (q - .022, q + .022), (z + .715, z + .775), .006)
     # the desk: hood, face, joysticks, screen, stop button
     b.box("BASKET DESK", "black", (a + .035, a + .20), (-.27, .27), (z + .80, z + H - .035), .020, 2)
     b.sheet("DESK HOOD", "black", [(a + .02, z + H - .035), (a + .235, z + H - .055), (a + .235, z + H - .035), (a + .05, z + H + .115), (a + .02, z + H + .115)], "side", -.285, -.272)

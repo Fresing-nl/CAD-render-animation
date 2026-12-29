@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import contextlib
 
-from ..kit import FRONT, plate
-from ._special import SUB  # noqa: F401
+from ..kit import FRONT, part, plate, weld
+from ._special import SUB, Shop  # noqa: F401
 from ._works import DOWN, Works, circle, loft, math, np, onto, rect, rounded, tube, turn, up_lathe  # noqa: F401
 
 
@@ -34,6 +34,13 @@ def scaled(o, t):
 
 
 class Rig(Works):
+    def pipe(self, name, mat, pts, r, n=10, both=False, bend=0.0, **kw):
+        """As in ``Works``; a radius for every point too (a hook gets thinner towards its tip)."""
+        if np.ndim(r):
+            Shop.pipe(self, name, mat, pts, r, n, both, bend, **kw)
+        else:
+            super().pipe(name, mat, pts, r, n, both, bend, **kw)
+
     # ------------------------------------------------------------------ telescopes
     def section(self, name, mat, outline, d0, d1, z, y=0.0, wall=.008):
         """One section of a boom: folded plate, open at both ends."""
@@ -134,8 +141,8 @@ class Rig(Works):
         for t in np.linspace(.12, .88, ties) if ties else ():
             i = min(int(t * (len(P) - 1)), len(P) - 2)
             c = P[i] + (P[i + 1] - P[i]) * (t * (len(P) - 1) - i)
-            u = (P[i + 1] - P[i]) / np.linalg.norm(P[i + 1] - P[i])
-            self.pipe("HOSE CLIP", "black", [tuple(c - u * .012), tuple(c + u * .012)], n * step * .56, 10)
+            w = a * (n * step / 2 + .006)
+            self.beam("HOSE CLIP", "black", tuple(c - w), tuple(c + w), .024, 2.7 * r, .004)
 
     def duct(self, pts, r=.05, mat="black"):
         """A ribbed hose guard: thick, with rings all along it."""
@@ -226,7 +233,7 @@ class Rig(Works):
         if self.close:
             n = 64
             a = np.linspace(0, 2 * math.pi, 4 * n, endpoint=False)
-            k = np.where((np.arange(4 * n) % 4) < 2, r * 1.035, r * .99)
+            k = np.where((np.arange(4 * n) % 4) < 2, r * 1.022, r * .995)
             self.sheet("SLEW TEETH", mat, [(d + q * math.cos(t), y + q * math.sin(t)) for q, t in zip(k, a)], "top", z + high * .06, z + high * .46, holes=[circle(d, y, r * .97, 48)])
             self.bolts([(d + r * .89 * math.cos(t), y + r * .89 * math.sin(t), z + high) for t in np.linspace(0, 2 * math.pi, bolts, endpoint=False)], "z", .013)
 
@@ -325,6 +332,31 @@ class Rig(Works):
             w = [(long * .36 * math.copysign(abs(math.cos(t)) ** .8, math.cos(t)), 1.25 * r * math.sin(t), 0) for t in a]
             R = F @ turn("x", 90.0 * (k % 2) + 20)
             self.add(tube(name, mat, np.array(w) @ R.T + [-m[0], m[1], m[2]], r * .5, 5, closed=True))
+
+    # ------------------------------------------------------------------ what is carried or towed
+    def car(self, kind, d0, z, paint="car_white", y=0.0):
+        """A car of no make, its nose forward at ``d0``, on ``z``: ``core/car_park_cars``' shape until the vehicles' own cars are there (task 0836e3; then this one function
+        changes). -> (length, front axle, rear axle from its nose, wheel radius, half the track's outer width)."""
+        from ... import car_park_cars as C, car_park_shapes as S
+        long, wide, high, a0, a1, r, sill, belt, _posts = C.CARS[kind][:9]
+        cx = -(d0 + long / 2)
+        if not self.near:
+            w = wide / 2 - .04
+            self.sheet("CAR", paint, [(d0 + .02, z + .30), (d0, z + .62), (d0 + long * .26, z + .92), (d0 + long * .44, z + high), (d0 + long * .84, z + high - .04), (d0 + long, z + .95), (d0 + long - .02, z + .30)], "side", y - w, y + w)
+            return long, a0, a1, r, wide / 2
+        m = C.shape(kind, self.close)
+        mats = {"paint": paint, "panel": "black", "glass": "frit", "tyre": "rubber", "rim": "alu", "lamp": "glass", "plate": "plate_white", "red": "lens_red"}
+        got = {}
+        for P, k, smooth in zip(m.co, m.mat, m.smooth):
+            V, T = got.setdefault((S.KINDS[k], bool(smooth)), ([], []))
+            n = len(V)
+            V += [tuple(p) for p in P]
+            T += [(n, n + i, n + i + 1) for i in range(1, len(P) - 1)]
+        for (k, smooth), (V, T) in got.items():
+            V, T = weld(np.array(V, float) + [cx, y, z], np.array(T, int), 1e-4)
+            self.add(part("CAR " + k.upper(), mats.get(k, "dark"), V, T, 50 if smooth else 20))
+        _ = (sill, belt)
+        return long, a0, a1, r, wide / 2
 
     # ------------------------------------------------------------------ small things
     def ratchet(self, at, way=(1.0, 0, 0), mat="galv"):
