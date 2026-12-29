@@ -5,6 +5,55 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.711 – 29 Dec 2026 – Heavy transport ship and car carrier, drawn to be seen from close by (groundwork) (0890b) · Concrete mixer and refuse collector made again, with more to choose (0894b) · Shuffle keeps what is yours (0931) · A machine in water, mud and dust says and shows the truth (0934) · Two cranes at sea: the same number everywhere (0936)
+
+### Heavy transport ship and car carrier, drawn to be seen from close by (groundwork) (task 0890b)
+
+- Groundwork for the ships that are coming: the **heavy transport ship** and the **car carrier** are drawn with plates and weld lines, rails, ladders, doors, lamps and wear. A longer ship gets more plates and windows, nothing is stretched. Not in the menus yet; the pages follow.
+- The heavy transport ship has her house at the bow, or at the side with a deck open from end to end. Her deck can carry a platform's steel jacket, and her folding crane can be lifted and turned.
+- The car carrier's ramps, over the quarter and in her side, are folded up or lie on the quay. When one is down you look onto a lit deck with cars.
+- Both have a bridge with desks, screens and people behind the glass, a lifeboat on its davits or slide, and ropes to a quay that run through her openings.
+
+### Concrete mixer and refuse collector made again, with more to choose (task 0894b)
+
+- **5 Scene > Vehicles > Add vehicle…**: the **concrete mixer** and the **refuse collector** are made again from the makers' sizes: real drums from 6 to 12 m³
+  with hopper, folded hood, chutes, water tank and gearbox; a container with its tail, slide wall, blade and bin lifter. Drum, chute, tail, lifter, footboards
+  and doors stand on the road or at work.
+- Much more to choose: seven looks for the drum, chute short or long, water tank, ladder and lights; sides smooth or with ribs, three heights, two widths, two
+  tails, three bin lifters, two kinds of bins, footboards, cameras and dirt.
+- **Ready paints**: eight for each of the two, for cab, frame and body together. The drum, the hopper, the container, its frames and the tail have colours
+  of their own as well.
+- **Logo or name**: type a name or take a brand kit's logo, and choose where it stands: the sides, the doors, the rear, the drum (it turns with it), the
+  water tank, the mud flaps.
+
+### Shuffle keeps what is yours (task 0931)
+
+- **Vehicles, Shuffle:** a vehicle that carries something of yours – a load, a machine, a lamp, a camera – stays, with everything on it. Before, Shuffle
+  deleted the load with the vehicle.
+- **Small changes count:** lamps switched, a few millimetres aside or a slight turn make a vehicle yours; Shuffle and Settings… leave it alone.
+- **Change…, Another at random** and making a transporter ready to drive keep what stands on the vehicle, in the same place.
+- **Remove** on a vehicle or a whole set lets what stood on it loose: it stays where it was, and one line names it.
+
+### A machine in water, mud and dust says and shows the truth (task 0934)
+
+- **Through water**: the panel looks at every moment of the drive for a wave that reaches the deck; a short dip is no longer missed. "A wave reaches the deck after X m" also stays when the deck goes under later on.
+- **Through water**: the height of the deck is measured over its whole underside, also when the machine pitches; another ground gives another height at once.
+- **Digging on the live ground**: only the tracks you ticked as pressing sink in; the others stand on the ground as it is.
+- **Wet and dry**: the wet mark stays on the part where the water touched it, also when the part turns over in the air. Every link of a track keeps its own mark. A film you built before shows it after **Build**.
+- **Dust and clouds**: dust on land and a cloud deep in the water are both seen in one picture, also when they lie far apart or the camera is far away.
+- **Clouds under water** stay under the water, waves too; dust that drifts over the sea stays above it.
+
+### Two cranes at sea: the same number everywhere (task 0936)
+
+- **8 Lifting plan, plan sheet:** the row "The load at sea" prints the chart use at sea (103 %, for example), no longer the one of a still sea (97 %) beside it. A sentence says that the curves, events and drawings show a still sea.
+- **Two cranes that move against each other:** panel, Check and sheet say the same ± metres, always with the load half way.
+- **Check** names the wave column of the chart that was read (1.5 m), not the wave height you typed (1.2 m).
+- **The share bars** are worked out again when you change the wave height, the counterweight, the outriggers, the hook, the load's mass or its slings.
+- **Winch at sea:** with two cranes on one load the line says what this crane's own hook does, in the film while the load hangs.
+- **Vessel motion switched on after Build:** the film of a lift between a ship and a quay asks for Build & play again.
+- **A slew step** that starts "From where it is" names every no-go area on its way, from where the steps before it leave the crane.
+- **An A-frame** you place shows its capacity and use beside the mouse, no longer "no chart for this set-up".
+
 ## 0.2.710 – 29 Dec 2026 – Two transporters under one long load (task 0929)
 
 - **4 Motion > Heavy transporters**: two under one load can now drive back: the rear one leads, the front one follows. They keep their distance ahead, back, sideways and round a point, and the load turns only when they turn.
