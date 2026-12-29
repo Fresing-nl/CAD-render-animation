@@ -15,7 +15,7 @@ import parts_guide as PG  # noqa: E402
 
 import fresing_render  # noqa: E402
 from fresing_render.blender import tour  # noqa: E402, F401 - before a set file
-from fresing_render.blender import asset_sources, build, logic, parts as P, parts_put as PP, workspaces  # noqa: E402
+from fresing_render.blender import asset_sources, build, logic, ops_parts as O, parts as P, parts_put as PP, workspaces  # noqa: E402
 from fresing_render.blender.lessons import parts as L  # noqa: E402
 from fresing_render.blender.tour_sets import parts as tour_parts  # noqa: E402
 from fresing_render.core import asset_picker as AP, parts as core  # noqa: E402
@@ -60,7 +60,8 @@ def test_find_in_the_window_finds_every_kind():
             assert AP.matches(items[kind], word), (kind, word)
 
 
-def test_a_click_in_one_hole_puts_a_bolt_in_every_hole():
+@pytest.fixture()
+def crane():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     addon_utils.enable("cycles", default_set=True)
     scene = bpy.context.scene
@@ -70,6 +71,11 @@ def test_a_click_in_one_hole_puts_a_bolt_in_every_hole():
     assert len(screws) == 4
     logic.set_hidden_many(screws, True)
     bpy.context.view_layer.update()
+    return scene
+
+
+def test_a_click_in_one_hole_puts_a_bolt_in_every_hole(crane):
+    scene = crane
     k = core.get("bolt_set")
     eye, at = L.HOLE_RAY
     sp = PP.under(scene, bpy.context.evaluated_depsgraph_get(), Vector(eye), Vector(at) - Vector(eye), "bolt_set", k.settle({}).s, 0.0)
@@ -77,3 +83,25 @@ def test_a_click_in_one_hole_puts_a_bolt_in_every_hole():
     root = L.put(scene, "bolt_set", "", L.HOLE_RAY)
     s = P.settings(root)
     assert s["n"] == 4 and s["d"] == 24, s
+
+
+@pytest.mark.parametrize("text, thread, nuts", [("M16", 16, "tapped"), ("washers", 24, "washers"), ("socket", 24, "tapped"),
+                                                ("M30", 30, "tapped")])
+def test_typed_bolts_at_the_foot(crane, text, thread, nuts):
+    h = O.Hold(crane, "bolt_set")
+    for c in text:
+        h.type(c)
+    h.take()
+    eye, at = map(Vector, L.HOLE_RAY)
+    h.aim(crane, bpy.context.evaluated_depsgraph_get(), eye, (at - eye).normalized())
+    assert h.spot.s["d"] == thread and h.spot.s["nuts"] == nuts
+    assert h.click()
+    root, msg = O.put_down(bpy.context, h)
+    assert P.settings(root)["d"] == thread
+    fits = thread <= 24
+    assert L._bolted(crane) == fits
+    if not fits:
+        for words in (" ".join(h.rows()), msg, L._why_hole(crane)):
+            assert "30 mm" in words and "26 mm" in words
+    else:
+        assert not h.spot.note

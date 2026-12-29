@@ -152,10 +152,17 @@ def _bolts(scene):
         put(scene, "bolt_set", "", HOLE_RAY)
 
 
-def _bolted(scene) -> bool:
+def _foot_bolts(scene):
+    from ...core.parts.fasteners import hole_warning
     from .. import parts
-    return any(parts.settings(r)["n"] == 4 and getattr(parts.host(r), "get", lambda *_: "")("fr_name") == "PEDESTAL"
-               for r in of(scene, "bolt_set"))
+    for root in of(scene, "bolt_set"):
+        s, host = parts.settings(root), parts.host(root)
+        if host is not None and host.get("fr_name") == "PEDESTAL" and s["n"] == 4 and s["points"]:
+            yield hole_warning(s["d"], 26)             # the four holes in make_test_crane.py
+
+
+def _bolted(scene) -> bool:
+    return any(not warning for warning in _foot_bolts(scene))
 
 
 def _pipe(scene):
@@ -276,6 +283,9 @@ def _step(scene):
 
 def _why_hole(scene) -> str:
     if of(scene, "bolt_set") and not _bolted(scene):
+        warning = next(_foot_bolts(scene), "")
+        if warning:
+            return warning + ". Choose M24 or smaller"
         return ("click inside one of the four empty holes of the yellow foot, not beside it: the bolts then take every "
                 "hole. Undo, or Do it for me")
     return ""

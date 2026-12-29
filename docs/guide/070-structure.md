@@ -558,7 +558,8 @@ Three things to know when a part does not land where you meant it:
 Pick **Bolts for a hole pattern**, move **inside one hole** of the flange or foot and click: every hole that belongs to it gets a
 bolt, with a washer and a nut. The thread is the biggest that goes through the smallest hole, the length follows from how thick the
 part is. When there is no room behind the holes, the bolts screw into the part (no nuts). Type first to choose other things:
-*M20*, *socket*, *stud*, *nuts*. Selected afterwards, all of it is under **All sizes**. A click on a flat face instead of in a
+*M20*, *socket*, *stud*, *nuts*, *washers*. A thread you type stays chosen, even *M16*. If the smallest hole is too small,
+the message gives both sizes in mm. Type a smaller thread or click to put the bolts in anyway. Selected afterwards, all of it is under **All sizes**. A click on a flat face instead of in a
 hole puts the set there with the pattern you type: *8 x M16 on 240, clamps 40*.
 
 <a id="parts-drive"></a>

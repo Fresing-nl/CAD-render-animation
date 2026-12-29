@@ -225,6 +225,7 @@ class Hold:
         self.own = own                                                   # a kept part (``core/part_file.Kept``), or None
         self.name = own.name if own is not None else self.kind.label
         s = own.settings() if own is not None else s
+        self.chosen = set(s or {})                                      # choices the hole pattern must keep
         self.base = self.kind.settle(s or {}).s                          # as typed or as it starts; a spot changes a copy
         self.scene = scene.name
         self.turn = 0.0
@@ -246,7 +247,7 @@ class Hold:
     def aim(self, scene, dg, o, d, exact: bool = False) -> None:
         """The mouse's ray is (``o``, ``d``) now."""
         if not self.line:
-            self.spot = PP.under(scene, dg, o, d, self.kind.id, self.base, self.turn)
+            self.spot = PP.under(scene, dg, o, d, self.kind.id, self.base, self.turn, chosen=self.chosen)
             return
         self.next, self.next_on = self._point(scene, dg, o, d, exact)
         self._through()
@@ -353,7 +354,8 @@ class Hold:
         if L is not None:
             self.length, self.note = L * parts.MM, ""
             return True
-        t = H.read(self.kind, text, self.base)
+        options = {"chosen": self.chosen} if self.kind.id == "bolt_set" else {}
+        t = H.read(self.kind, text, self.base, **options)
         self.base, self.note, self.anyway = t.s, t.note, t.anyway
         return True
 
