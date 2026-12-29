@@ -454,7 +454,9 @@ the scale at which it works. A joint without **Limits** is made for 45° each wa
 Every joint is checked in numbers over its whole range with the finished pieces: the sheet shows the smallest room on its
 way. What is **not** in the print: joints that follow another joint and motors are off until you tick them; cylinders,
 hoses and cables between two parts that move against each other are left out, because a print cannot make them follow. That
-goes for a cable that runs through a moving guide as well. The list and the sheet name each of them.
+goes for a cable that runs through a moving guide as well. One that is drawn as a sub-assembly, such as a tube with its
+cap and gland, is left out with all its parts. The list and the sheet name each of them. A joint whose parts are all
+hidden is not in the print and not on the sheet.
 
 <a id="print-pieces"></a>
 #### Pieces, thin parts and what falls away
