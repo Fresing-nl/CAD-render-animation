@@ -52,6 +52,8 @@ def spec(text):
             truck[k] = [[q.split(":")[0], {f"{THING.get(q.split(':')[0], 'pose')}": q.split(":")[1]}] if ":" in q else q for q in x.split(",")]
         else:
             own["body_" + k] = float(x) if re.fullmatch(r"-?[\d.]+", x) else x
+    if truck.get("crane") == "none":
+        truck = {k: x for k, x in truck.items() if not k.startswith("crane_")}          # no crane has no place either
     ids = [d.id for d in V.designs_of("truck", offered=False)]
     design = truck.pop("design", "truck_site" if "truck_site" in ids else ids[0])
     sp = V.new("truck", design=design)
@@ -218,7 +220,7 @@ def main():
     o = a.parse_args()
     os.makedirs(o.out, exist_ok=True)
     if o.jobs > 1 and len(o.texts) > 1:
-        got = [subprocess.Popen([sys.executable, __file__, "--out", o.out, "--width", str(o.width), "--samples", str(o.samples), *o.texts[k::o.jobs]]) for k in range(o.jobs)]
+        got = [subprocess.Popen([sys.executable, __file__, "--out", o.out, "--width", str(o.width), "--samples", str(o.samples), *o.texts[k::o.jobs]]) for k in range(min(o.jobs, len(o.texts)))]
         return max(p.wait() for p in got)
     for t in o.texts:
         t0 = time.time()
