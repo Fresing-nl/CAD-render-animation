@@ -33,6 +33,15 @@
 **Who:** worker · **Model:** Opus · effort Medium · **Starts when 0934 and 0920 are on `main`** · **Files:** `tools/make_test_wading.py`, `test_wading.step` (two copies), `blender/wading_example.py`, `tour_sets/wading.py`, its lines in `pccheck/lines/motion.py` and `tools/guide_screens.py`, `docs/img/panel_wading.png`, `tests/test_wading_app.py`
 **The stand-in:** a plain box on two long tracks with an air pipe that stays above the water, and a simple share behind it.
 
+# 0949c – Two more examples leave the app: the look into the ground, cables into the ground
+
+**Who:** worker · **Model:** Opus · effort Medium · **Starts when 0941 and 0879b are on `main`** (same files; 0879b brings the stand-in) · **Not urgent**
+**Owner, 29 Dec:** the two-track trencher (0869b) and the wheeled carrier with five cables (0870b) may stay in the repository, but **not in the app itself**.
+**Files:** `blender/ground_cut_example.py`, `ground_cable_example.py`, `tour_sets/ground_cut.py`, `groundcables.py`, their lines in `pccheck/lines/motion.py` and `tools/guide_screens.py`, their pictures in `docs/img/`, guide, tests
+1. **Nothing the app ships has them:** no STEP file in `fresing_render/data/`, no example script, tour stop, PC-check line or guide picture. All of these go over to **0879b's stand-in** (a plain box on two long tracks, a simple digging arm, a bent guide, two cables), one model for both, set up twice.
+2. **`tests/data/` and `tools/make_test_*.py` may keep the two old models,** for tests only. The test that wants a copy of every model in `fresing_render/data/` gets a short list of models that are for tests only.
+3. A test on the built extension: neither the two files nor their part names are inside. The general part above holds, except point 3 (the history): these two were public and may stay so.
+
 ---
 
 ## Reports
