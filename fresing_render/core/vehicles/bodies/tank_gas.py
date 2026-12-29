@@ -210,10 +210,10 @@ def cold_works(b, v, g, c, L, z0, z1):
 def aside(b, v, g):
     """Along the frame: a sill with tape, locker, extinguishers."""
     d0, d1 = .15, g.c - .05
-    b.beam("SIDE SILL", "body", (d0, 1.16, -.05), (d1, 1.16, -.05), .05, .10, .010, both=True)
+    b.beam("SIDE SILL", "body", (d0, 1.16, -.01), (d1, 1.16, -.01), .05, .08, .010, both=True)
     for d in np.linspace(d0 + .3, d1 - .3, 4) if b.near else ():
-        b.beam("SILL ARM", "chassis", (d, .46, -.05), (d, 1.14, -.05), .05, .06, .004, both=True)
-    b.tape(d0 + .03, d1 - .03, 1.187, -.05, .05)
+        b.beam("SILL ARM", "chassis", (d, .46, -.01), (d, 1.14, -.01), .05, .06, .004, both=True)
+    b.tape(d0 + .03, d1 - .03, 1.187, -.01, .05)
     b.side_markers(1.19, -.05, .4, d1 - .3)
     if b.near:
         b.extinguisher(.30, .98, .04)

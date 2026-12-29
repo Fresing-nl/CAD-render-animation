@@ -48,6 +48,8 @@ def spec(text):
             continue
         elif k in ("cab", "axles", "height", "design", "permit", "crane", "guards", "hubs", "rim", "tyre", "twins"):
             truck[k] = x
+        elif k == "wheelbase":
+            truck[k] = float(x)
         elif k in ("left", "right", "rear", "front"):                               # a thing in its state: rear=crash_cushion:down
             truck[k] = [[q.split(":")[0], {f"{THING.get(q.split(':')[0], 'pose')}": q.split(":")[1]}] if ":" in q else q for q in x.split(",")]
         elif k.startswith("crane_"):
@@ -62,6 +64,8 @@ def spec(text):
         truck["cab"] = next((s for s in ("day", "short_day", *sizes) if s in sizes))
     sp, said = V.change_said(sp, body=body, **truck, **hang)
     if own:
+        ids = {f.id: f.ids() for f in V.fields(sp) if f.sort == "one"}                 # ("rooms=3" is a choice, not a number)
+        own = {k: next((i for i in ids.get(k, ()) if isinstance(x, float) and i == f"{x:g}"), x) for k, x in own.items()}
         sp, more = V.change_said(sp, **own)
         said = [*said, *more]
     for k, x in {"body": body, **own}.items():
@@ -222,11 +226,16 @@ def main():
     if o.jobs > 1 and len(o.texts) > 1:
         got = [subprocess.Popen([sys.executable, __file__, "--out", o.out, "--width", str(o.width), "--samples", str(o.samples), *o.texts[k::o.jobs]]) for k in range(o.jobs)]
         return max(p.wait() for p in got)
+    bad = 0
     for t in o.texts:
         t0 = time.time()
-        picture(t, os.path.join(o.out, name_of(t)), o.width, o.samples)
+        try:
+            picture(t, os.path.join(o.out, name_of(t)), o.width, o.samples)
+        except ValueError as e:                                                        # the truck refuses it: the others go on
+            bad += 1
+            print(f"  refused: {t}: {e}", flush=True)
         print(f"  {time.time() - t0:.0f} s", flush=True)
-    return 0
+    return int(bad > 0)
 
 
 if __name__ == "__main__":

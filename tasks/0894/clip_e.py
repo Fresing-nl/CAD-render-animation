@@ -34,7 +34,7 @@ SHOTS = {
     "food_tip": (3, f"food_waste pose=tipped carries=empty @cam=9.0,6.5,1.6,2.2,0,1.7,32 {LOOK}", "Food waste: tipping", None, {}),
     "feed": (4, f"feed pose=work @cam=17.0,13.0,3.0,5.6,-1.0,2.9,38 {LOOK}", "Animal feed: the auger swings over the silo", None, {}),
     "glass": (3, f"glass_bank pose=tipped carries=empty @cam=12.0,9.0,2.4,4.0,0,2.0,32 {LOOK}", "Glass banks: tipping", None, {}),
-    "gritter": (3, f"gritter @cam=7.4,2.4,-.5,4.5,0,-.35,50 {LOOK}", "Gritter: the disc turns", {"disc": [(0, 0), (3, 1080)]}, {}),
+    "gritter": (3, f"gritter @cam=7.7,1.1,-.18,4.6,0,-.42,95 {LOOK}", "Gritter: the disc turns", {"disc": [(0, 0), (3, 1080)]}, {}),
 }
 ease = lambda t: (1 - math.cos(math.pi * min(1, max(0, t)))) / 2                                   # noqa: E731
 
