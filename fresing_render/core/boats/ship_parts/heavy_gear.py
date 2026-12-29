@@ -285,7 +285,7 @@ def _fore_long(v):
 
 FOREDECK = Thing("heavy_foredeck", "Anchor winches and foremast", _foredeck, normal=2.8, where="fore", ships=(60, 420), weight=0, size=lambda v: (_fore_long(v), 20 * v.scale, v.high + .5), mass=lambda v: 40 * v.scale ** 3, far="crane",
                  rooms=lambda v: ((-4.9 * v.scale, 5.0 * v.scale, -8.1 * v.scale, 8.1 * v.scale, 0, 1.95 * v.scale), (-4.7 * v.scale, -1.6 * v.scale, 4.0 * v.scale, 9.8 * v.scale, 0, 4.9 * v.scale), (-.1, 2.0, -6.1 * v.scale, -5.2 * v.scale, 0, 3.9), (-3.0 * v.scale - 2.4, -3.0 * v.scale + 1.3, -1.8, 1.8, 0, v.high + .5)),
-                 fields=(Number("scale", "Size", .5, 1.6, .05, "", True, "Bow and stern"), Number("high", "Height of the mast", 5, 25, .1, "m", True, "Bow and stern")), auto={"scale": lambda f: float(np.clip((f["length"] / 217) ** .7, .6, 1.3)), "high": lambda f: float(np.clip(.055 * f["length"], 7, 15))})
+                 fields=(Number("scale", "Size", .4, 1.6, .05, "", True, "Bow and stern"), Number("high", "Height of the mast", 5, 25, .1, "m", True, "Bow and stern")), auto={"scale": lambda f: float(np.clip((f["length"] / 217) ** .7, .42, 1.3)), "high": lambda f: float(np.clip(.055 * f["length"], 7, 15))})
 
 
 # --------------------------------------------------------------------------------------------- the mast on the bridge

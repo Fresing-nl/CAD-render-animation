@@ -77,7 +77,7 @@ def _block(v, parts, many):
     P = [(-l, -b), (step, -b), (step, -w), (l, -w), (l, w), (step, w), (step, b), (-l, b)]
     W = S.Walls(P, 0, t - .27)                                          # its top ends under the bridge's deck: two faces in one plane come out black
     hung = _windows(W, v, 3)
-    aft = next(i for i in range(8) if W.edge(i)[2][0] < -.9 and W.edge(i)[3] > 5)
+    aft = next(i for i in range(8) if W.edge(i)[2][0] < -.9 and W.edge(i)[3] > min(5, 1.9 * b))
     for s, z in ((.16, 1.0), (.84, 1.0), (.62, FLOOR + .7), (.74, 2 * FLOOR + .7)):
         W.louvre(aft, s * 2 * b, z, 2.2, 1.7)
     parts += W.parts()
