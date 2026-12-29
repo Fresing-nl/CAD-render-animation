@@ -1,12 +1,12 @@
 <a id="start"></a>
-## Getting started: your first render in 10 minutes
+## Getting started: your first render
 
 <a id="install"></a>
 ### Install (once per PC)
 
 1. Unzip the installer folder (FresingRender-…-windows.zip) anywhere, for example in Downloads.
 2. Double-click **Install.bat**. If Windows says "Windows protected your PC", click **More info**, then
-   **Run anyway**. Unpacking takes a few minutes without a progress bar: let it finish. The installer also puts the
+   **Run anyway**. Leave the installer window open until it finishes. The installer also puts the
    [Fresing assets pack](#assets-pack) beside the app – Fresing's own looks, a download of its own (it says how many MB);
    on a PC without internet put `FresingAssets-<version>.zip` (from the pack's release page) next to Install.bat first.
    When the pack cannot be had the app is installed anyway, with its built-in looks, and offers the pack in Fresing
@@ -97,8 +97,8 @@ a newer version. When there is one, **Update available** appears at the top of t
      copy** of the work as it was (the window says "A backup copy is kept"). The next start does not ask to
      restore it – you chose not to keep it –, but it is in **Fresing > Restore a backup…** if you need it.
    - **Cancel** closes the window; nothing is downloaded or changed.
-3. The app downloads the new version (a minute or less), saves your project (or not, as you chose),
-   closes, installs the update and opens again. Nothing else to do. A small window **Fresing Render update**
+3. The app downloads the update and follows your save choice before it closes. It installs the update and opens
+   again. A small window **Fresing Render update**
    shows each step meanwhile, also while the app is closed ([The update window](#update-window)).
 4. At the top of the left panel it says **Updated to …**, with what's new. **Close** hides it.
 
@@ -157,11 +157,11 @@ How the wheel and the drag follow the pointer: [Zoom and turn where the pointer 
 
 <img class="panel" src="img/panel_1_import_start.png" alt="1 Import before the first import">
 
-1. In **1 Import**, leave Detail on **Normal** and Up axis on **Z up**. Click **Import STEP…**, pick
-   your .step file and click **Import STEP** in the file window. (Or drag the file from Explorer onto
-   the view.)
-2. A progress bar shows while the model is read; a big machine takes a minute or two. Then the model
-   appears in the view and the sections 2 to 7 appear under 1 Import.
+1. Click **1 Import** in the right-hand Fresing panel. Leave **Detail** on **Normal**. Leave **Up axis** on
+   **Z up** if your CAD model uses Z for height. Choose **Y up** if it uses Y.
+2. Click **Import STEP…**, choose your STEP file and click **Import STEP** in the file window. In **Import
+   settings**, click **Continue** to use the defaults. If you have told the app to skip that window, it starts
+   importing as soon as you choose the file. The model appears in the view when the progress bar finishes.
 3. Save the project: **File > Save As**, in the folder of the job. Renders then go to a folder
    "Renders" next to the project file.
 4. Look at the header of **3 Looks**. Most parts already have a material. Red "… unsorted"? That can
@@ -170,8 +170,8 @@ How the wheel and the drag follow the pointer: [Zoom and turn where the pointer 
    import has already added a camera ("Iso front-right").
 6. Under **Image size & render**: Format **Presentation 16:9**, Size **HD (1080p)**, Quality
    **Preview** for a quick first look. Click **Render image**.
-7. A render window opens and the picture builds up. When it is finished it is saved by itself;
-   **Open** and **Show in folder** appear under the button.
+7. A render window opens and the picture builds up. Wait for **Saved: …**. **Open** and **Show in folder**
+   appear under **Render image**. If it says **Not saved: …**, click **Save picture…** and choose a folder and name.
 
 For a better picture: Quality **Final**, another camera angle (**3/4 hero, low** under **Camera**, or
 turn the view and click **Where I look now**), and **Live preview** to judge the light first.

@@ -2,7 +2,8 @@
 ## How do I …? – quick answers for Sales, Engineers and Animators
 
 You know what you want to make, not which section to open. Find your question, follow the few steps, and use the link
-at the end to read the whole section. Every answer starts from a project that has a model in it
+at the end to read the whole section. If a button is missing, choose **All functions** in **Workspace** on the
+left of the view. Start from a project that has a model in it
 ([Your first render](#first-render) if you have not imported one yet). Press **Ctrl+K** (or **/**) to search the whole
 guide with your own words.
 
@@ -67,8 +68,9 @@ The video loops, so it can play on repeat on a screen or a website. More: [Turnt
 1. Show the machine as it should look (hide what the customer should not see in 2 Structure).
 2. In **5 Scene & Render > Web 3D model**, choose a **Texture size** (**1024** suits most screens) and leave **Hide part
    names** on, so your part numbers stay private.
-3. Click **Export…** and save the page.
-4. Send that one `.html` file: it opens by double-click in any web browser – drag to turn, scroll to zoom.
+3. Click **Export…**, choose a file name and save. **Open page** shows the result in your browser.
+4. Send the `.html` file, or the `.zip` if the app packed the page. Double-click the unpacked page to open it.
+   Drag to turn the model and scroll to zoom.
 
 More: [Web 3D model](#web3d).
 
@@ -105,7 +107,7 @@ More: [Short clip for e-mail](#email-clip).
 More: [7 Render queue](#queue), [Paint schemes & templates](#schemes).
 
 <a id="how-draft-watermark"></a>
-#### How do I send a draft that nobody can reuse?
+#### How do I mark a picture or video as a draft?
 
 1. In **6 Animation > Watermark**, pick **DRAFT** or **CONFIDENTIAL** (or your logo) and set **Size** and
    **See-through**.
@@ -118,10 +120,10 @@ More: [Watermark](#watermark).
 <a id="how-lock-for-customer"></a>
 #### How do I let a customer look at the project without changing anything?
 
-1. Save the project, then pick the workspace **Client view** in the **Workspace** row at the top of the Fresing tab.
-2. The project is locked: nothing can be moved or deleted, but the customer can turn the view, switch saved scenes,
-   render and measure.
-3. **Fresing > Unlock…** leaves the Client view again (it asks first).
+1. Pick **Client view** in **Workspace** on the left of the view.
+2. Press **File > Save** so the project opens in Client view next time. The customer can turn the view, switch
+   saved scenes, render and measure.
+3. To edit again, choose **Fresing > Unlock…**, then **Leave it**.
 
 More: [Client view](#client-view), [Workspaces](#workspaces).
 
@@ -238,7 +240,7 @@ More: [Measure in the 3D view](#measure).
 1. In **2 Structure**, click the part or subassembly (or type part of its name in **Find in the tree**).
 2. Click **Hide**, or the eye in its row. **Show only** hides everything else; **Show all** brings everything back.
 3. To keep a set of hidden parts, click **+** under **Visibility sets** and type a name; **Use** restores it.
-4. After **Build & play**, build the animation again so the video shows the parts as you left them.
+4. If the animation was already built, click **Build & play** again to use the new visibility.
 
 More: [2 Structure](#structure), [Visibility sets](#visibility).
 

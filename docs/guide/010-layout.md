@@ -5,7 +5,8 @@
 
 - The big area in the middle is the **view**: your model in 3D.
 - On its right edge is the **side panel** with the **Fresing** tab: the steps of the work. Hidden? Click the
-  **Fresing** button in the view's header, or move the mouse over the view and press <kbd>N</kbd>.
+  **Fresing** button in the view's header. In **Full access**, <kbd>N</kbd> also toggles the side panel when the
+  mouse is over the view.
 - On its left edge is the **left panel** ([below](#left-panel)): Live preview, Build & play, your Workspace, the
   Learning hub, Favourites and What's next.
 - The other areas (the lists top right, the timeline at the bottom) are Blender's own. You rarely need
@@ -14,8 +15,8 @@
 <img class="panel" src="img/sidebar_sections.png" alt="The top of the Fresing tab and the eight sections, folded">
 
 The side panel has eight sections, **1 Import** to **7 Render queue** in the order you work, and **8 Lifting
-plan** for lifting plans ([below](#lifting)). Above them are only **Make**, the section tabs and (for a CNC
-mill or a mechanism) **Set-up window…** – so the first step is always at the top.
+plan** for lifting plans ([below](#lifting)). Use the section tabs to jump straight to a step. **Make** appears once there is
+something to render, such as a model or surroundings. **Set-up window…** guides you through setting up a mill, mechanism or vehicle.
 
 Every section works the same way:
 
@@ -98,8 +99,8 @@ you). The app remembers each one for you: closed and opened again, in another pr
 as you left them.
 
 In **Full access** (Fresing > Show all of Blender) Blender's own tool buttons come back at the top of the left panel,
-the Fresing parts stay under them. Hidden left panel (Blender's View > Toolbar or <kbd>T</kbd>)? The **Fresing**
-button in the view's header brings both panels back.
+the Fresing parts stay under them. Hidden left panel (Blender's View > Toolbar or <kbd>T</kbd>)? Click **Fresing**
+in the view's header to bring both panels back.
 
 <a id="sections"></a>
 ### Sections: folded at the start, tabs, Ctrl+click
@@ -115,16 +116,16 @@ button in the view's header brings both panels back.
   way to a calm panel.
 - **The tabs All · 1 … 8** under Make show one section at a time, opened. **All** brings them
   all back.
-- Want the sections as you left them instead? **Fresing > Settings… > Side panel > Keep sections as I left
-  them**. There too: **Keep How it works open**.
+- To keep sections open after reopening a project, turn on **Keep sections as I left them** in
+  **Fresing > Settings… > Side panel**. There too: **Keep How it works open**.
 
 <a id="workspaces"></a>
 ### Workspaces: only the functions your work needs
 
 <img class="panel" src="img/panel_top_workspace.png" alt="The Workspace row with the list of workspaces">
 
-A crane project never needs milling; a mill demo never needs the sea. The **Workspace** row at the top of
-the Fresing tab picks what the side panel shows:
+A crane project never needs milling; a mill demo never needs the sea. The **Workspace** row on the left of
+the view picks what the side panel shows:
 
 | Workspace | Shows | Hides |
 | --- | --- | --- |
@@ -140,10 +141,10 @@ the Fresing tab picks what the side panel shows:
 | **Quick render** | import a STEP, sort into groups and looks, surroundings, light, camera, one picture or a turntable | everything else |
 | **Animator** | joints, cylinders, mechanisms, poses, animation steps, cameras and camera paths, light, saved scenes, weather and time (with its presets and the change at the playhead), turntable, Render this view, Save start scene, the weather extras (night lights, lightning, mist, hail, heat), the Vessel at work step, labels, video finishing, clash check, render queue and every paint scheme, the 3D page and its Film (the same tools as Video producer) | CNC, milling, cables, sea |
 | **Reviewer** | saved scenes, slice, X-ray, poses and exploded views, labels, visibility sets, Build & play, clash check | import, joints, looks, outputs |
-| **Welding** | import, structure, the parts' looks, Welds, surroundings, light, camera, picture, Render this view | motion, animation, video, queue |
-| **Machine builder** | import, structure, place, joints, cylinders, mechanisms, way covers, hoses and drag chains, tracks, Set-up window, clash check, title card and logo; of the looks the materials, sorting rules, rule sets and Adjust a look | the other looks, the rest of video finishing, 3D page |
-| **Video producer** | animation steps, camera paths, weather and time (with its presets and the change at the playhead), turntable, Render this view, the joint sliders, Save start scene, labels, picture cards, music, brand kit, watermark, captions, clash check, render queue | import, structure, making joints |
-| **Houses** | House from House Planner, surroundings, weather and time, light, camera, picture, turntable, 3D page | machine motion, CNC, cables |
+| **Welding** | Import, the structure (to pick the two parts of a weld and hide what is in the way), 3 Looks with **Welds** (placement, types, looks, finish, rust), finishes, rust, paint faces, sorting rules; surroundings, light look, light, camera, background blur, **Render a picture**, **Render this view**, saved scenes | Motion, animation, video, the render queue, CNC, cables |
+| **Machine builder** | Import, structure, move and place, copy, clean-up; joints, couplings, poses; cylinders, mechanisms, way covers, hoses and drag chains, tracks; the Set-up window; a first animation (Move joint, Run motor, Build & play), the **Clash check**, the title and end card and **Brand kit & logo** | The other looks (the groups' sorting rules, rule sets and Adjust a look stay), surroundings, the rest of video finishing, render queue, 3D page |
+| **Video producer** | Saved scenes, poses, surroundings, light, camera, the weather extras (night lights, lightning, mist, hail, heat); every animation step, the Vessel at work step, the 3D page and its Film, camera paths, fades, trails, assembly sequence, product video, labels, title and captions, picture cards, music, brand kit, watermark, the render queue, the Clash check | Import, structure, adding joints and cylinders |
+| **Houses** | **House from House Planner** (also by itself through the Toolbox folder), surroundings, weather and time of day, night, props for scale, light, camera, picture, Render this view, turntable, saved scenes, the 3D page | Machine motion, CNC, cables, video finishing |
 | **Full access** | everything, plus Blender's own tabs, toolbar and menus | – |
 
 <a id="colleague-project"></a>
@@ -167,20 +168,10 @@ over a name in the list to read what it is for. Need one more function? Tick its
 project**, or pick another workspace.
 
 <a id="more-workspaces"></a>
-**Welding, Machine builder, Video producer and Houses** (new in 0.2.242) are four more workspaces for one job, each
-with its own icon in the list:
-
-| Workspace | Shows | Does not show |
-| --- | --- | --- |
-| **Welding** | Import, the structure (to pick the two parts of a weld and hide what is in the way), 3 Looks with **Welds** (placement, types, looks, finish, rust), finishes, rust, paint faces, sorting rules; surroundings, light look, light, camera, background blur, **Render a picture**, **Render this view**, saved scenes | Motion, animation, video, the render queue, CNC, cables |
-| **Machine builder** | Import, structure, move and place, copy, clean-up; joints, couplings, poses; cylinders, mechanisms, way covers, hoses and drag chains, tracks; the Set-up window; a first animation (Move joint, Run motor, Build & play), the **Clash check**, the title and end card and **Brand kit & logo** | The other looks (the groups' sorting rules, rule sets and Adjust a look stay), surroundings, the rest of video finishing, render queue, 3D page |
-| **Video producer** | Saved scenes, poses, surroundings, light, camera, the weather extras (night lights, lightning, mist, hail, heat); every animation step, the Vessel at work step, the 3D page and its Film, camera paths, fades, trails, assembly sequence, product video, labels, title and captions, picture cards, music, brand kit, watermark, the render queue, the Clash check | Import, structure, adding joints and cylinders |
-| **Houses** | **House from House Planner** (also by itself through the Toolbox folder), surroundings, weather and time of day, night, props for scale, light, camera, picture, Render this view, turntable, saved scenes, the 3D page | Machine motion, CNC, cables, video finishing |
-
-The weld symbols and the weld list show in Welding too; 2D drawings come later. Switching to Welding opens 3 Looks at **Welds** at once.
+**Welding opens at Welds.** The weld symbols and weld list are available in this workspace too.
 
 <a id="workspace-stars"></a>
-**Favourites on top.** Every workspace in the list has a star. Click the star and that workspace moves to the top of
+**Star a workspace.** Every workspace in the list has a star. Click the star and that workspace moves to the top of
 the list, above a line, in the order you starred them; click it again to take the star away. The workspace for new
 projects ("· new projects") is always on top too. The stars are kept for you, also after a restart.
 
@@ -295,8 +286,8 @@ only shows: no view, row or setting of the project changes, and a save keeps the
 a model of more than 20,000 parts the slider moves outlines first and the parts follow when you let go. The
 **Exploded views** window closes when the Client view comes on; opened from a script or still open in another window,
 everything in it is greyed and a value typed in is put back. A saved scene (**Use**) or the turntable that shows an
-exploded view shows that scene's own view at its %, here too – without making it the window's active view. **Unlock…**
-(back to Full access) puts the model back as it stood before the Client view.
+exploded view shows that scene's own view at its %, here too – without making it the window's active view. **Unlock…** puts the model back as it stood
+before the Client view.
 
 Importing, the surroundings, camera views (also **New camera view**), saved scenes (also **Save scene**),
 the turntable, **Render image** and the queue (also **Every paint scheme**) still work. A new camera is
@@ -307,8 +298,8 @@ in another area, and Blender's Python console.
 **Leaving the Client view:** only **Fresing > Unlock…** (the last row of that menu; also at the bottom of the Workspace list and the File menu).
 It asks **"Leave the customer view?"**; **Leave it** switches the project back to **the workspace you came from** (this session; the dialog names it –
 for a project opened in the Client view, or when that workspace is gone, it is All functions), which undoes the lock
-completely. The Workspace list in the Client view shows only workspaces that keep the lock (the Client view and your
-own workspaces made from it) – no Full access, no other workspace. Pick **Workspace > Client view** to lock it again.
+completely. The Workspace list in the Client view shows the Client view and your own workspaces made from it. Pick
+**Workspace > Client view** to lock it again.
 Without a PIN there is no password: it stops accidents, not people.
 
 <a id="client-pin"></a>
@@ -354,8 +345,8 @@ small window with one or two questions:
 
 <img class="panel" src="img/panel_top_make.png" alt="Make: one row with the six outputs as icons, Render this view and Parts list (CSV) under it">
 
-**Make**, at the top of the Fresing panel, is one row: the word **Make** and six large icons – **Picture**,
-**Product video**, **Turntable**, **3D page** (the web 3D model), **Animation** and **Queue** (rest the mouse on an icon
+**Make**, at the top of the Fresing panel, shows the outputs your workspace offers. In **All functions** there
+are six icons beside **Make**: **Picture**, **Product video**, **Turntable**, **3D page** (the web 3D model), **Animation** and **Queue** (rest the mouse on an icon
 for its name). Click **Make** for the list with names; click it again for the row. The app keeps your choice. Under
 the row are **Render this view** ([below](#render-this-view)) and **Parts list (CSV)…** ([a parts list for
 Excel](#parts-list)).
@@ -372,7 +363,7 @@ cards, captions) open, above its Make button. A window left open is saved with t
 3D view (**Make**, top of the view): the main button there makes the output at once, the gear beside it opens its
 window.
 
-**Switching outputs in the window.** On the left of every output window is a strip with all six outputs; the one the
+**Switching outputs in the window.** On the left of every output window is a strip with the available outputs; the one the
 window shows is blue. Click another icon and the same window shows that output – no need to go back to the Fresing
 panel. The strip is one icon wide; drag its right edge wider and the names show beside the icons (the settings beside
 it get narrower; drag it back to make room again).
@@ -514,6 +505,5 @@ The step you are on is saved with the project: the window opens where you left o
 with the window open brings it back. **Close the Set-up window** (under Back / Next, on every step) closes it; on the
 last step **Done** always closes it. Steps that are not done yet show in 4 Motion > CNC machine as **Still to set up:**
 with a button per step (Axes, Tool, Program …); a button opens the Set-up window at that step. In the **Client view** the project is
-locked against changes, so the window's buttons are grey: its last line says so (**Workspace > Full access** unlocks
-them).
+locked against changes, so the window's buttons are grey. Use **Fresing > Unlock…** to leave the Client view.
 

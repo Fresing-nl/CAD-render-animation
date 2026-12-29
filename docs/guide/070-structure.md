@@ -126,8 +126,7 @@ When it cannot move, the status bar at the bottom says why at once and nothing s
 Good to know: **Go to pose** puts subassemblies back where that pose had them – save the pose again after a move
 (4 Motion > Poses & exploded views). To move something **for good** (it stays through poses and Build), use
 [Place](#place) instead. A part with a joint keeps moving with its joint.
-Clicking twice on the same spot selects the next part behind it (Blender's own): click once, or on empty space
-first.
+For a part behind the part you can see, use [Pick from list](#pick-from-list).
 
 <a id="place"></a>
 ### Move, turn and remove: Place
@@ -253,7 +252,8 @@ brings them back at any time.
 outside Full access **Ctrl+C** / **Ctrl+V** – make a second one of a model, a subassembly or parts, **with its joints
 and mechanisms**:
 
-1. Select what you want twice (click it, or its row in 2 Structure) and click **Copy** (or press **Ctrl+C**).
+1. Select the part, subassembly or top row of the model in **2 Structure**. Click **Copy** in **Place**, or press
+   **Ctrl+C** with the mouse over the view outside Full access.
 2. Click **Paste** (or **Ctrl+V**): the copy stands **beside the original** (along X, a tenth of its width
    between). Right-click a spot and **Paste here**:
    it stands there (the middle of its box over the spot, on it).
@@ -277,8 +277,8 @@ original – the window names them: add them on the copy where you need them.
 **Model updates:**
 
 - A copy of a **whole model** is a second one of the same model: when you update the original to a new revision of
-  its STEP file (1 Import > Update model), the copy is updated too – and the other way round. Each keeps its own
-  place, joint positions and work.
+  its STEP file (**1 Import > Update to new revision…**), the copy is updated too, and the other way round. Each keeps
+  its own place, joint positions and work.
 - A copy of a **subassembly or parts** becomes a model of its own (its own top row in 2 Structure) with its own parts.
   It stays as it is when the original is updated, and it cannot be updated itself: update the original, then copy it
   again.
@@ -342,7 +342,7 @@ distance next week.
    or in 2 Structure > **Patterns**. A small window opens and the view shows an **outline** for every copy.
 2. Choose what the copies are:
    - **Light copies** show the original: its looks, the pose it is in, what is hidden. Move the original's joints – by
-     hand or in an animation – and all light copies move too. Each is **one object**, so a hundred cost almost nothing.
+     hand or in an animation – and all light copies move too. Each adds one object.
      They cannot be posed or painted on their own.
    - **Working copies** have their own parts, joints and looks, as [Copy and Paste](#copy-paste) makes them.
 
@@ -388,8 +388,8 @@ lever, castor, pressure gauge, sensor and light fitting. A button box and a sign
 
 **Put one on your machine**
 
-1. **2 Structure > Parts library > Add a part…** opens the [Assets window](#assets-window) on its tab **Parts**. Find works in
-   English, Dutch and German ("bout", "Schraube", "bolt").
+1. Open **2 Structure > Parts library** and click **Add a part…**. The [Assets window](#assets-window) opens on
+   its tab **Parts**. **Find** works in English, Dutch and German ("bout", "Schraube", "bolt").
 2. Double-click a picture. The window closes and the part hangs on your mouse. (The pictures under the button are the ones you
    used last: one click takes them.)
 3. Move over the machine and **click where it goes**:
@@ -642,12 +642,11 @@ The parts library is not there in the Client view.
 <a id="paste-across"></a>
 ### Paste in another project
 
-**Copy** works across projects too: copy a model, subassembly or parts in one project, open another project, and
-**Paste** (or **Ctrl+V**) there.
+To paste a copied model, subassembly or part into another project, keep the app that copied it open until you paste.
 
 1. In the first project select what you want and click **Copy** (or press **Ctrl+C**).
-2. Open the other project (or switch to a **second Fresing Render window** on the same PC) and click **Paste** (or
-   press **Ctrl+V**).
+2. Open the other project in the same window, or switch to a **second Fresing Render window** on this PC.
+   Use **2 Structure > Place > Paste**, or press **Ctrl+V** over the view outside Full access.
 3. It comes with everything [Add model from project](#from-project) brings – its **joints, cylinders, mechanisms,
    way covers, hoses, cables with their drums and carousels, labels, logos, welds** and its **looks** – and stands at
    **its own coordinates** (where it stood in its own project). **Paste here** (right-click) puts it where you
@@ -716,8 +715,9 @@ Removes parts that are never seen (inside parts, tiny screws), so renders get fa
 
 Saves which parts are hidden, under a name such as "Without cover".
 
-1. Hide parts (the eye in the tree, or **Hide**).
-2. Click **+** and type a name.
-3. Later, **Use** hides and shows the parts exactly as saved. ↻ overwrites the selected set with what is
-   hidden now, − removes the set.
+1. Hide the parts you want out of sight with the eye in the tree, or select them and click **Hide**.
+2. Open **2 Structure > Visibility sets** and click **+**. In **Save visibility set**, type a **Name** and
+   click **Save**. Select the new row to see how many parts the set hides.
+3. Later, click **Use** on that row to restore the saved visibility. Select a row and click ↻ to replace its
+   saved visibility with what is hidden now, or − to remove the set.
 

@@ -23,11 +23,11 @@ your work.
    come in with the new facets, and painted faces, joints and looks stay.
 2. **Up axis**: **Z up** for most files. **Y up** when the model comes in lying on its back. You can still
    change it after the import, per model (below).
-3. Click **Import STEP…** and pick the file, or drag a .step file onto the view.
-4. **Import settings** opens: the file's colours, each **Paint** or **Material**, the welds, Detail and Up axis
-   (the choices above are its starting values), and what to leave out of a big model (part size, bolts,
-   sub-assemblies). Check them and click **Continue** (see [Import settings](#import-settings) and
-   [Import options](#import-options) below).
+3. Click **Import STEP…**, select your file and click **Import STEP** in the file window. You can also drag a
+   STEP file from Explorer onto the view.
+4. If **Ask for import settings at each import** is on, **Import settings** opens. Check **Detail**, **Up axis**
+   and the choices for colours, welds and parts to leave out. Click **Continue**. See [Import settings](#import-settings)
+   and [Import options](#import-options) below.
 5. Wait for the progress bar. Big files are read on all processor cores but one, so the PC stays
    usable. <kbd>Esc</kbd> with the mouse over the view cancels.
 
@@ -48,10 +48,9 @@ copy (**More > Clear import cache** throws those copies away if disk space is sh
 
 <img class="panel" src="img/window_import_settings.png" alt="Import settings: the colours of a file, each Paint or Material">
 
-After you pick (or drop) a STEP file, a small window shows how it will come in, **before** the file is read. Nothing
-is imported until you click **Continue**; **Cancel** (or <kbd>Esc</kbd> with the mouse over the window) imports
-nothing. <kbd>Enter</kbd> over the window is **Continue**. **Update to new revision…** and **Import again** open it
-too, filled with that model's own choices.
+Use this window to check the choices before bringing in the model. Press **Continue** or <kbd>Enter</kbd> to
+start the import, or **Cancel** to close the window. **Update to new revision…** and **Import again** start with
+the choices for that model. See [Import options](#import-options) to bring the window back if you skipped it.
 
 - **Finish**: **Keep CAD paint** (the default) brings parts and faces that are painted in the CAD file in painted in
   their colour, and bare parts as their material. **CAD material only** brings every part in as its CAD material and
@@ -64,8 +63,8 @@ too, filled with that model's own choices.
   colour – one of the paints (it keeps the CAD colour) or any material of the library, your own materials included.
   More than 8 colours: the list scrolls. While a big file is still being read the window says **Reading the file…**;
   **Continue** works already – every colour then gets its default.
-- **Welds**: on, weld beads in the file become welds you can paint and list (3 Looks > Welds); off, they are left out
-  – as welds and as parts. The line under it says how many parts are named as welds; beads without such a name are
+- **Weld beads become welds** is on by default. With it on, you can paint and list the beads in **3 Looks >
+  Welds**. Switch it off to leave the weld beads out of the import. The line under it says how many parts are named as welds; beads without such a name are
   found by their shape while importing.
 - **Detail** and **Up axis**: as described above; they stay the starting values for the next import.
 
@@ -117,7 +116,8 @@ is", so a file comes in as before unless you change one.
   less – or **Leave out**. The line under it says how many the file has.
 - **More options** (click to open):
   - **Sub-assemblies to include**: **Choose…** shows every sub-assembly of the file with a tick box, all ticked.
-    Untick one to leave it out with everything in it; the line above the list says how many parts that leaves out.
+    Wait for the list to load, then untick a subassembly to leave out all its parts. The line above the list gives
+    the number of parts left out.
     The arrows open and close a branch; type in the list's search field to find one by name. **Tick all** /
     **Untick all** under the list.
   - **For very large models** – two switches, both off unless you switch them on (or your saved settings have them):
@@ -143,16 +143,18 @@ is", so a file comes in as before unless you change one.
 - **Use these next time without asking** (bottom left): your choices become your defaults (not the colours – they
   belong to each file) and the window is skipped from then on: a picked or dropped file comes in with them, and the
   message says **Imported with your saved import settings – change them in Settings**. **Update to new revision…** and
-  **Import again** then use the model's own settings. To get the window back: **Fresing > Settings > General >
-  Ask for import settings at each import**, or **Forget them and ask again** under it.
+  **Import again** then use the model's own settings. To show Import settings again, open **Fresing > Settings… >
+  General** and tick **Ask for import settings at each import**. **Forget them and ask again** also clears your
+  saved defaults.
 
 **What is left out is not imported at all**: it is not read past the file's structure and not meshed, which is what
 makes the import faster. The **import report** in 1 Import lists it by reason – sub-assemblies you unticked, bolts,
 nuts and washers, parts smaller than the size, parts hidden inside other parts, weld bodies (Welds off), and parts
 with only lines or points (no faces – nothing to show, whatever the settings) – with the most common names. A sub-assembly
-that loses all its parts is not made. The choices are stored with the model: **Update to new revision…** or **Import
-again** open the window with them, and changing them there brings the parts back – they come in as **new** in the
-update report, not as missing (and parts the new choices leave out are listed as left out, not missing).
+that loses all its parts is not made. The model keeps these choices. To bring back parts you left out, turn on
+**Ask for import settings at each import** if needed, then use **Update to new revision…** to change the choices. Pick the same STEP file if
+you have no new revision. The returned parts appear as **New**. The report lists any newly omitted parts as
+**Left out**.
 
 **Supplier files: parts of several bodies, surfaces, loose patches.** A file from a supplier often has parts that
 are not one closed solid: a part of several bodies (a multibody part, or a whole small machine saved as ONE part), a
@@ -176,7 +178,7 @@ small machine saved as ONE part), split it:
 - **At the import:** tick **Split parts of several bodies into parts of their own** in the Import settings (it says
   how many parts have several bodies; off at first, remembered like the other choices).
 - **Later, on one part:** right-click it in the view > **Split into its bodies…**, or select it and click
-  **Split…** on its row in 2 Structure. The window lists what happens before you click OK.
+  **Split into its bodies…** below the tree in **2 Structure**. Read the list of changes, then click **Split**.
 
 The part becomes a **sub-assembly of the same name at the same place**, with one part per body: a body keeps its own
 name from the file where it has one, else it is called "NAME body 1", "NAME body 2" … (biggest first). Colours,
@@ -188,10 +190,11 @@ other part. A part of more than 1,000 bodies asks first: the 1,000 biggest becom
 What hangs on the part moves with it: its **joint, cylinder, cable, pose and animation steps** stay on the new
 sub-assembly; **labels, decals and painted faces** go to the body they sit on, and so does a group you picked for a CAD
 colour. What cannot be carried (a weld bead on the part; a part that is a milling bit, the workpiece or a CNC tool –
-pick one of its bodies again) is named in the window **before** you click OK, for every copy. When you copied the
-whole model, its copies change with it: the window and the message after OK name what is lost on each, with the model.
+pick one of its bodies again) is named in the window **before** you click **Split**, for every copy. When you copied the whole
+model, its copies change with it. The window and the message after splitting name the work lost on each copy.
 
-**One part again…** (same places) puts the bodies back together. Painted faces (also those painted on one copy only),
+Select a body or its parent in **2 Structure**, choose **One part again…**, read the list and click **One part**
+to put the bodies back together. Painted faces (also those painted on one copy only),
 logos and labels go back onto the part. The part gets a **material group** you gave its bodies only when all bodies have
 the same one; otherwise it gets the group it had as one part. What hangs on one body alone cannot stay, and the
 window names all of it first: a joint, a cylinder, a hose end, a camera that rides on it, a pose's move, the milling
@@ -211,16 +214,15 @@ are the same (the report says "… is now called …"). The split needs the mode
 the window says to import again.
 
 <a id="drop-a-file"></a>
-**Drop a file on the view.** Dragging a .step / .stp file (or a glTF, OBJ or FBX mesh model) from Explorer onto the
-3D view or the Outliner does exactly what **Import STEP…** does: the side panel opens on **1 Import** (also when
-another section's tab was chosen or the side panel was hidden), a STEP file's **Import settings** come first
-(starting with the **Detail** and **Up axis** chosen there), then the progress bar with <kbd>Esc</kbd> to cancel,
-the model's box and the same message; one <kbd>Ctrl</kbd>+<kbd>Z</kbd> takes the import back. Several files dropped at once: the **first** one is imported and
-the panel says so – drop the others one at a time once it is in.
+**Drop a STEP file on the view.** Drag a .step or .stp file from Explorer to the 3D view or the Outliner. The side
+panel opens on **1 Import**. If **Import settings** opens, click **Continue**. Watch the progress bar for the
+import to finish. <kbd>Esc</kbd> over the view cancels an import in progress. The model's box appears once it
+is in. One <kbd>Ctrl</kbd>+<kbd>Z</kbd> takes the import back. Drop files one at a time. If you drop several,
+the app imports the first and says so. You can also drop a glTF, OBJ or FBX mesh model.
 
 <a id="up-axis-after-import"></a>
-**Up axis after the import.** Each model's box has **Up axis: Z up / Y up**. Clicking the other one turns the whole
-model at its own origin, exactly as the import's Up axis would have. Everything you made on it keeps working: joints,
+**Fix a model lying on its side after import.** Open **1 Import** and find the model's box. Under **Up
+axis**, click **Y up** if the CAD file uses Y for height, or **Z up** if it uses Z. The model turns at its own origin. Everything you made on it keeps working: joints,
 cylinders, mechanisms, slices, poses, saved scenes, labels and cameras riding on its parts. When the project holds
 only this model, its other cameras turn with it, so saved views still look at it. A built animation is taken off
 (the message says **Build again**); built again it gives the same motion, turned. One <kbd>Ctrl</kbd>+<kbd>Z</kbd>
@@ -251,8 +253,9 @@ cache** for all.
 
 **The same file twice** (two cranes on one quay): import it again. Each copy is its own machine: hiding
 a part, visibility sets, poses, Show/Hide steps and model updates of one copy never touch the other.
-Sorting rules and materials treat both copies alike. Projects made before 0.2.44 with a file imported
-twice are sorted out when they are opened: the first copy keeps everything that was saved for it.
+Sorting rules and materials treat both copies alike. To make a second machine that follows the original
+when you update its STEP file, use [Copy and Paste](#copy-paste) on the whole model. Projects made before 0.2.44 with a file
+imported twice are sorted out when they are opened: the first copy keeps everything that was saved for it.
 
 **Placing a copy:** select the model's top row (its root) and move or turn it in the 3D view (<kbd>G</kbd>,
 <kbd>R</kbd>). The whole model stays where you put it: through Build & play, poses, saved scenes, the start
@@ -262,13 +265,10 @@ that goes back to its place at the next pose or Build, unless a pose or an anima
 <a id="update-model"></a>
 **Update to a new revision**
 
-1. Click **Update to new revision…** under the model's name and pick the new STEP file. Only the parts that changed
-   are meshed again: a part whose shape, face colours and Detail are the same keeps its mesh from the last import, so
-   an update with a few changed parts is much quicker than reading the model fresh. (The first update of a project
-   imported with an older version reads every part once.) A part that did not change stays the very same part in the
-   project – only its place is set from the new file –, so an update of a big model with a few changed parts takes
-   seconds, not minutes, and the report says how many parts were kept. Only new and changed parts are made again, and
-   only missing ones are deleted.
+1. In **1 Import**, click **Update to new revision…** below the model's name. Choose the new STEP file. If
+   **Import settings** opens, check the saved choices and click **Continue**. A part with the same shape, face
+   colours and Detail keeps its mesh and takes its position from the new file. The report says how many parts
+   were kept. The first update of a project imported with an older version can read every part again.
 2. Your work stays: materials, painted faces, logos and stickers, hidden parts, joints, cylinders,
    mechanisms, way covers, slices, poses, saved scenes, animations, labels and the camera's sharp spot. Joints,
    cylinders and mechanisms that link this model to another one in the project (a crane on a ship's
