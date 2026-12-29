@@ -5,7 +5,8 @@
 **Verdict — faults. Follow-up needed.** Changing one door on two trucks can replace the second truck’s whole layout. Random can drop a locked door.
 On a 1 t spool the gear list shows a master link at **125%** while the same sheet’s C4 check is **43% green**.
 All 80 part names match. Three examples trigger shortcuts, and the lesson accepts bolts too large for their holes and a pipe placed with one click.
-Checked on main at `870577f4a` with Blender 5.2.3 as a Python module on Linux. Source paths start in `fresing_render/`.
+**Part c stopped.** Neither 0852m nor 0842c was on `main` when I reached it.
+Checked parts a and b on main at `870577f4a` with Blender 5.2.3 as a Python module on Linux. Source paths start in `fresing_render/`.
 
 ## Faults
 
@@ -28,15 +29,15 @@ Checked on main at `870577f4a` with Blender 5.2.3 as a Python module on Linux. S
 ## Checks
 
 - **a · 0893a.** On the 3.80 m box four standard doors fitted. Requests for 5 through 16 stopped with the 1.14 m space message. All 16 small doors above survived at three distances. A hatch at 0.75 m overlapping a door at 0.55 m was refused. Adding a lift against the rear displaced a low rear hatch with a warning. A lift folded underneath left it alone.
-- Changed a queue member to a box with a right door open 65% and roof hatch open 90%. Shuffle kept it. Duplicated the root, replaced the copy’s fittings with a vent and undid that change. Both lists survived updating the separate test crane from its STEP cache and two save/open cycles. Checked settings, not the copy’s lighting.
-
-- **b · 0859j.** All 160 examples made nonempty meshes with finite vertices. Compared typed settings, labels and sizes, including HEB 200 × 3000, IPE 240 × 2500, 6205 and 6310 bearings, DN 200 flange and the 4 kW motor against the app’s tables. The HEB 210 fallback and override, motor and gearbox, gear pair, keeping and reloading the beam and STEP writing worked. All eight tour checks passed even with the short pipe in item 10.
+- Changed a queue member to a box with a right door open 65% and roof hatch open 90%. Shuffle kept it. Duplicated the root, replaced the copy’s fittings with a vent and undid that change. Both lists survived updating the separate test crane from its STEP cache and two save/open cycles. I checked the settings only.
+- **b · 0859j.** All 160 typing trials produced nonempty meshes with finite vertices, including the fallback in item 11. Compared typed settings, labels and sizes, including HEB 200 × 3000, IPE 240 × 2500, 6205 and 6310 bearings, DN 200 flange and the 4 kW motor against the app’s tables. The HEB 210 fallback and override, motor and gearbox, gear pair, keeping and reloading the beam and STEP writing worked. All eight tour checks passed even with the short pipe in item 10.
 - **b · 0656b.** Both spool copies matched. The default 1 t hook and SB-10 examples hung. The gear window and sheet agreed on 2.24 t and 1.60 t respectively. The beam example says its own top slings have no WLL.
 - **266 selected tests passed** across `test_body_places{,_break}`, `test_parts_guide`, the parts lesson in `test_lessons` and `test_lifting_mixed_app`.
 
 ## What I could not check
 
-- Headless tests used the app’s key and ray handlers. No Windows, GPU, physical mouse, printed output or independent verification against the full standards. I checked the sheet data before drawing. The three-mode lesson test uses Do it for me during Build it yourself.
+- **c · 0852m and 0842c.** At `origin/main` `5d80930a8`, `tasks/TRAIN.md:15–17` still listed both on the train. Its claim `5e491fe59` changed only `tasks/MERGING.md` and `tasks/TRAIN.md`. I stopped here without reviewing the hook or the moving shore.
+- Headless tests used the app’s key and ray handlers. No Windows, GPU, physical mouse, copied lights, printed output or independent verification against the full standards. I checked the sheet data before drawing. The three-mode lesson test uses Do it for me during Build it yourself.
 
 ## Fix rows
 
