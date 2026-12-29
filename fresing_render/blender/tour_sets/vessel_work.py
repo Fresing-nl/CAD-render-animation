@@ -117,8 +117,8 @@ def _check_web3d_wake(scene):
 stop("web3d_wake", OUT, "vessel_work", "The wake on the 3D page",
      "Go saves the workboat with its film as a web 3D model (a few seconds). Press Open page in 5 Scene & Render > Web 3D "
      "model: the boat sails ahead with the wake of your project behind it – white behind the stern, turquoise further back, "
-     "her waves fanning out from the bow, two thin white lines beside it. After 3 s she slows down, the white fades and the "
+     "her waves fanning out from the bow, loose white patches along a line on each side of it. After 3 s she slows down, the white fades and the "
      "trail stops growing. In the page's settings (the gear) Wake stands beside Sea: switch it off and on. In Surroundings on the page "
      "the tick Wake decides whether it goes into the file.",
-     where="5 Scene & Render > Web 3D model > Surroundings on the page", animation=VESSEL_ANIM, since="0.2.682",
+     where="5 Scene & Render > Web 3D model > Surroundings on the page", animation=VESSEL_ANIM, since="0.2.682", changed="next",
      check=_check_web3d_wake, setup=_wake_page, order=1486)

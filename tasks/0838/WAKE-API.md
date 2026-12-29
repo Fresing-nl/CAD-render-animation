@@ -111,7 +111,7 @@ Each a formula on (d, age, U, xs) – "before the texture", so lace, patches and
 | `foam` (+ `late`, the lace's threshold) | white | 0 … 1, e-fold 27 s at 10 kn and Foam fade 4 s |
 | `bubbles` | turquoise | 0 … 1, e-folds 22 s and 130 s |
 | `slick` | calm lane | 0 … 0.92, e-fold 400 s, fades to nothing between 10 and 15 min |
-| `arms` | the V's two foam lines | 0 … 0.22 (fast boats up to 0.77) |
+| `arms` | the V's two foam lines (drawn as loose patches along them: `blender/wake.arm_patches`, `ARM_LACE`) | 0 … 0.22 (fast boats up to 0.77) |
 | `kelvin` | her waves, m | = `core/vessel_work.kelvin` below Froude 0.45 |
 | `churn` | the propellers' streams, x `load` | 0 … 1 |
 | `trough`, `rooster` | hollow (−) and rooster tail (+), m; the tail's white | planing boats only |

@@ -20293,6 +20293,12 @@
    ],
    "kind": "derived"
   },
+  "fr_foam_v": {
+   "files": [
+    "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
   "fr_foam_w": {
    "files": [
     "blender/surroundings.py"

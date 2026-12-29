@@ -50,6 +50,11 @@ PROPS_COLLECTION = "FR Props"
 MAT_PREFIX = "FR_env "
 TAG = "fr_env"                     # on every object made here (value: its role)
 PROP_TAG = "fr_prop"               # on props (value: prop kind)
+HULL_FOAM_V = 2                    # of the hull foam's nodes; 2: ragged and narrow (task 0838c, the owner's pick)
+HULL_FOAM = {"narrow": 1.7,        # x: the strip's own reach, so a belt this much narrower than the strip
+             "lace": (0.55, 0.66), # noise scale 1/m, roughness: the holes in it
+             "full": 0.9,          # the foam is this dense where the holes are fewest …
+             "holes": (0.72, 0.30), "edge": (0.05, 0.07)}     # … the lace shows above a level from … to; how sharp
 MAT_VERSION = 5                    # 4: the new sea (task 0109); 5: vessel at work (task 0154)
 TRANSPARENT_STEPS = 128
 # tests (task 0554): how many times the model was read for the waterline; seas set in place / made
@@ -3403,7 +3408,7 @@ def _hull_foam_material(cut: bool = False) -> bpy.types.Material:
     with ``cut``, task 0081)."""
     name = MAT_PREFIX + "hull foam" + (" cut" if cut else "")
     mat = bpy.data.materials.get(name)
-    if mat is not None and mat.get("fr_env_version") == MAT_VERSION:
+    if mat is not None and mat.get("fr_env_version") == MAT_VERSION and mat.get("fr_foam_v") == HULL_FOAM_V:
         return mat
     if mat is None:
         mat = bpy.data.materials.new(name)
@@ -3424,9 +3429,9 @@ def _hull_foam_material(cut: bool = False) -> bpy.types.Material:
     b.put(edge.inputs["W"], b.math("MULTIPLY", tv.outputs[0], 0.35))
     reach = b.math("MULTIPLY_ADD", b.math("SUBTRACT", edge.outputs["Fac"], 0.5), 0.9, d)
     lace = b.new("ShaderNodeTexNoise", noise_dimensions="4D")
-    lace.inputs["Scale"].default_value = 1.1
+    lace.inputs["Scale"].default_value = HULL_FOAM["lace"][0]
     lace.inputs["Detail"].default_value = 6.0
-    lace.inputs["Roughness"].default_value = 0.7
+    lace.inputs["Roughness"].default_value = HULL_FOAM["lace"][1]
     b.put(lace.inputs["Vector"], co)
     b.put(lace.inputs["W"], b.math("MULTIPLY", tv.outputs[0], 0.6))
     k = b.new("ShaderNodeAttribute", attribute_type="OBJECT", attribute_name="fr_foam_k").outputs["Fac"]
@@ -3440,8 +3445,12 @@ def _hull_foam_material(cut: bool = False) -> bpy.types.Material:
     scale = b.math("DIVIDE", wb, b.math("MAXIMUM", b.math("MULTIPLY", w_now, more), 0.1))
     has = b.math("GREATER_THAN", wb, 0.0)                     # (a strip without the numbers: as before)
     reach = b.math("MULTIPLY", reach, b.math("MULTIPLY_ADD", has, b.math("SUBTRACT", scale, 1.0), 1.0))
-    band = b.ramp(reach, 0.3, 1.1, 1.0, 0.0, smooth=True)
-    alpha = b.math("MULTIPLY", b.math("MULTIPLY", band, b.ramp(lace.outputs["Fac"], 0.28, 0.6, 0.3, 1.0)), k)
+    # task 0838c: solid white with holes that open towards its edge (never a see-through grey), as foam lies on water
+    H = HULL_FOAM
+    have = b.math("MULTIPLY", b.ramp(b.math("MULTIPLY", reach, H["narrow"]), 0.0, 1.15, 1.0, 0.0), k)
+    level = b.ramp(have, 0.0, H["full"], *H["holes"])
+    alpha = b.math("MULTIPLY", b.ramp(lace.outputs["Fac"], b.math("SUBTRACT", level, H["edge"][0]),
+                                      b.math("ADD", level, H["edge"][1]), 0.0, 1.0), b.ramp(have, 0.0, 0.35, 0.0, 1.0))
     foam = _principled(t, sea_core.FOAM, 0.6)
     clear = t.node("ShaderNodeBsdfTransparent")
     mix = t.node("ShaderNodeMixShader", Fac=alpha)
@@ -3452,6 +3461,7 @@ def _hull_foam_material(cut: bool = False) -> bpy.types.Material:
     if cut:
         _add_box_cut(mat)
     mat["fr_env_version"] = MAT_VERSION
+    mat["fr_foam_v"] = HULL_FOAM_V
     mat["fr_env"] = "hull_foam"
     return mat
 

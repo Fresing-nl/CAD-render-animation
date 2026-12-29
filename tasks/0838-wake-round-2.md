@@ -253,7 +253,15 @@ Render, ms a sample at 400 x 225, mean of two runs each: film sailing 318 / 316 
 
 A first version rendered 1.17 x: the streams stood in a bump's height, which is worked out three times. Now they are its strength.
 
-**Pictures** (`tasks/0838/img/c_*.jpg`; today above, new below; sent to the owner at 2560 px; by day and overcast): `stern_half` (4.5 kn = half load), `stern_full` (12 kn), `holding_place` (0.5 m/s current from 50° off the bow, half thrust), `sideways` (from above, 80 % thrust, no current). **His answer (24 Dec): change the turquoise and the foam along the hull first**, direction not said. Variants to pick from: `tasks/0838/c_variants.patch` (tried through `FR_T` = A as built / B paler / C weaker and `FR_H` = empty as built / B ragged / C ragged, narrower; not in the code yet). Waiting for his pick.
+**Pictures** (`tasks/0838/img/c_*.jpg`; today above, new below; sent to the owner at 2560 px; by day and overcast): `stern_half` (4.5 kn = half load), `stern_full` (12 kn), `holding_place` (0.5 m/s current from 50° off the bow, half thrust), `sideways` (from above, 80 % thrust, no current). **His answer (24 Dec):** change the turquoise and the foam along the hull. **His pick (29 Dec), "We'll do your pick":** the paler turquoise and the ragged, narrow foam – built in for good (section "The pick").
+
+**The pick (29 Dec)** (`tasks/0838/img/c_pick.jpg`)
+- **Milky water:** pulled 55 % towards a grey-green, as bright as before (`wake.PALE`). The older wake and the 3D page take it too.
+- **Foam along the hull:** solid white with holes that open towards its edge, in a belt 1.7 x narrower than its strip (`surroundings.HULL_FOAM`). Half see-through pixels in the belt: 75 % before, 33 % now (`tests/test_wake_look_0838c.py`, red on `main`). For every vessel at sea; an older project gets it when its sea is next made.
+- **The two lines beside the wake:** loose patches about 7 m long, no stripe; the 3D page's shader draws them too.
+- **Held against photos** (looked at only, nothing copied; Wikimedia Commons): [wake on the Außenweser](https://commons.wikimedia.org/wiki/File:2017-06-06_Wartende_Schiffe_auf_Reede_Au%C3%9Fenweser_(612).jpg), [Conmar Gulf's wake](https://commons.wikimedia.org/wiki/File:2017-03-19_Hecksee_der_CONMAR_GULF_02.jpg), [Viking Grace's two streams](https://commons.wikimedia.org/wiki/File:2019-06-15_Viking_Grace_from_Stockholm_21.jpg): the water between the white is a pale grey-green, the foam ragged pieces with holes. **A hull lying in a current:** only a small [river ferry on its cable](https://commons.wikimedia.org/wiki/File:Uperis,_2018-08-26.jpg) was found, no ship at sea: hardly any foam at its hull. Neither B nor C is worse than the other choice there, so both stay.
+- **Measured again** against `main` of 29 Dec: frame change 49.1 → 49.7 ms (1.01 x), render 7.85 → 8.0 s (1.02 x).
+- `bake` in `vessel_work.py` has `main`'s arguments. 0864a adapts to it when it merges.
 
 **Both engines:** the real Blender under xvfb draws the same streams in Cycles and EEVEE (software drawing), ahead and sideways. **GitHub:** one lane run (51654311989), green at the first go, 14 min.
 

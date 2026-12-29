@@ -5,7 +5,7 @@
 
 **Learn it:** [The ship at sea](#learn-ship-at-sea) sails ahead with a wake.
 
-What the vessel does shows in the water: sailing ahead it leaves a white wake that turns milky turquoise and
+What the vessel does shows in the water: sailing ahead it leaves a white wake that turns a pale, milky grey-green and
 fades to a calm lane, and its waves fan out behind the bow, holding its place on its thrusters it throws white,
 boiling jets out beside the hull – and the
 propellers turn with it. It works on the **Open sea** and the **Vessel deck**, with **Foam** ticked (Background &
@@ -27,11 +27,12 @@ surroundings). Without a sea the panel shows one line and the button **Use the O
      2πV²/g apart (about 10 m at 8 knots) – white water rolling off the bow and along the sides,
      as wide as suits the size of the hull. The propellers
      push, the azimuths point aft: each leaves its own stream of white water right behind the stern, whiter and longer
-     the harder it pushes; further back they run together.
+     the harder it pushes; further back they run together. A narrow, ragged belt of foam lies along the
+     hull, and loose white patches drift past along a line on each side of the wake.
    - **Sideways** (DP: holding or shifting the vessel's place): **Push to** port or starboard with **Thrust** (1 = full
      power). The azimuths swing round, the tunnel thrusters run; white jets stream out on the other side, where the
      water goes, as long and as white as the thrust makes them. Each jet slows down, spreads, breaks up into
-     patches and fades to milky turquoise.
+     patches, turns milky and fades.
    - **Turning** on the spot: **Bow to** port or starboard. The thrusters forward push the bow one way, those aft the
      stern the other.
 
@@ -42,7 +43,7 @@ The line under it says what the water shows; the panel's header shows "Ahead 8 k
 <img class="panel" src="img/panel_5_vessel_trail.png" alt="Vessel at work: Ahead with Speed and Trail">
 
 **Trail** (under Speed) sets how long the wake is: how long the water shows where the vessel sailed. At 100%
-it is as real: white water for about half a minute, milky turquoise for one to three minutes, then a calm lane – smaller waves, no white caps – for
+it is as real: white water for about half a minute, a milky grey-green for one to three minutes, then a calm lane – smaller waves, no white caps – for
 about ten minutes, far behind her. Lower it to make the wake behind the ship shorter, 0% shows none,
 200% doubles it. It works at once, also after **Build & play**. In a video where the vessel slows down, stops or sails on, the water behind her stays as it was
 left: the trail no longer grows after a stop, and her waves lie down.
