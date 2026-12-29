@@ -40,7 +40,7 @@ Click a dot of its path. In 4 Motion > **Drive along a path**, **How it goes** s
 - **Bed height**, **Front up** and **Left up** set how it stands at the start. A **Bed** step in 6 Animation changes them during the film.
 - A Bed step's **Load** says what happens: **Takes the load** lifts what lies over the bed as soon as the bed touches it. **Leaves the load** lets it stand
   on what is under it. **Keeps it** only moves the bed.
-- Only what stands on the bed goes along, and what stands on that. A Build names the other things you picked; they stay where they are.
+- Only what stands on the bed goes along, and what stands on that. Build names what stays behind, even if the bed goes away empty.
 - Bring the bed up level. When it leans as it comes up, it touches the load at one end first and lifts it so; a Build says at which end.
 - Over a ramp or rough ground every arm finds its own height and the load stays level. A cylinder has 70 cm in all: when a line cannot reach the
   ground, a Build says so, for example "line 14 runs out of stroke at 23 m". Make the slope gentler, or allow a lean in **May lean** when the message names one that helps.

@@ -485,3 +485,20 @@ def test_0961_separate_piles_and_one_typed_total(scene):
     got = L.on_lines(scene, front)
     assert got["name"] == "Rear" and got["line"] == pytest.approx((180 + 24.8) / 4)
     assert any("Rear" in w and "51.2" in w for w in said)
+
+
+def test_0961_all_left_behind(scene):
+    front, rear, box, *_ = pair(scene)
+    W.add_loads(scene, rear, [box])
+    W.go(scene, front, [W.line((0, 0), (-10, 0), reverse=True)])
+    built(scene)
+    animation.clear_keys(scene)
+    box.location.y += 40
+    bpy.context.view_layer.update()
+    said = built(scene)
+    scene.frame_set(scene.frame_end)
+    assert abs(box.matrix_world.translation.x) < .01
+    assert middle(front)[0] == pytest.approx(-10, abs=.01)
+    assert len(said) == 1 and "'Beam'" in said[0] and "stays" in said[0], said
+    assert any("'Beam'" in w for w in T.SAID[front.name])
+    assert L.on_lines(scene, front)["load"] == 0

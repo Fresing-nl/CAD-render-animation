@@ -205,6 +205,7 @@ def carry(k, item, objs, beds, one, two, n: int, ground) -> None:
     label = f"'{item.name}'"
     if not acts or acts[0][5] == "LEAVE":
         _initial(things, B, ground)
+    named = set()
     for f0, f1, height, _a, _b, act, name in beds:
         i0, i1 = min(f0, n) - 1, min(f1, n) - 1
         rows = np.arange(i0, min(i1 + fps, n - 1) + 1)
@@ -222,17 +223,21 @@ def carry(k, item, objs, beds, one, two, n: int, ground) -> None:
                 continue
             g = B.clear(t, free, t.moved[free[0]])
             if g.min() < -INSIDE and g[0] > -.02:
+                named.add(t)
                 k.warnings.append(f"'{name}': the bed comes {-1000 * g.min():.0f} mm into {_names([t.name])}, which it does not carry: " +
                                   ("lower it without a lean" if act == "LEAVE" else "keep it lower, or let the step take the load"))
     group = [q["item"] for q in B.q]
     _BUILT[_key(scene, item)] = B.pickups
     got = _lines(scene, group, objs, B.pickups)
     k.warnings.extend(got["warnings"])
-    left = [t.name for t in things if not t.rode]
-    if left and len(left) < len(things):
+    # A bed collision already names the thing it does not carry.
+    left = [t.name for t in things if not t.rode and t not in named]
+    if left:
         one_ = len(left) == 1
-        k.warnings.append(f"{label}: {_names(left)} {'stands' if one_ else 'stand'} neither on the bed nor on what stands on it: {'it stays' if one_ else 'they stay'} "
-                          f"where {'it is' if one_ else 'they are'}")
+        note = (f"{_names(left)} {'stands' if one_ else 'stand'} neither on the bed nor on what stands on it: "
+                f"{'it stays where it is' if one_ else 'they stay where they are'}")
+        k.warnings.append(f"{label}: {note}")
+        T.SAID[item.name].append(note)
     for t in things:
         if np.abs(t.moved - np.eye(4)).max() > 1e-9:
             T._set_rows(k, t.ob, t.moved @ np.array(t.ob.matrix_world, float), label)
