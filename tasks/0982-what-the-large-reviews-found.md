@@ -91,3 +91,13 @@ The rule behind all twelve: **delete only what this app made, after the copy tha
 
 **b – the render server** (the second AI builds) · **Branch:** `task/0990b-server-every-picture`. **Files:** `server/sender.py`, `farm.py`, `share.py`, `receiver.py`, `blender/server_link.py`; tests. Findings 9, 10, 11, 3, 12. The server throws a run away only after the PC has said, picture by picture with checksums, that it has them; that holds over a restart of either side.
 **Done when** also: 100 films with a stop of either side at a random moment, a full disk and an unreadable picture: every picture right on the PC, or the run still on the server with the reason on the screen.
+
+## Report 0989
+
+Reproduced the first three of 0977g on 966c1120a. Nine regression cases failed before the fixes.
+
+- A 67,500,045-byte DXF replaced a readable 20 × 15 m workshop and the reader then refused it. Now the save refuses it and the old file stays byte for byte. Checked the same limits on JSON, picture and plan lines, and a plan exactly at the limit. The writer and reader also agree on valid plan names.
+- Used the warning option to keep existing road shapes. The adjacent pins gave 1.04265 m at point 2 with no warning. Now it says 1.04 m against 1.00 m requested, also after reload. The same 2 cm tolerance applies with or without a crossing.
+- The 1 m warehouse drew at 1.8 m. A changed height now counts as an estimate and gives both heights, including tanks and the upper limit. Normal rounding keeps the map source (10 ft and 3.048 m).
+
+Linux, Blender 5.2.3. 551 passed across roads, workshop presets, real place and the new cases. Guide rebuilt and checked. Precheck passed. One [full run] requested. GPT-6, actual picker variant and effort unavailable. The requested Medium fit.

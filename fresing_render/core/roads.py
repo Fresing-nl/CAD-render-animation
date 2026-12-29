@@ -1908,11 +1908,14 @@ def problems(t: T.Terrain, road: Road) -> list:
                    + ("the heights you pinned need it" if road.pins else
                       "the crossings and roundabouts on it lie at different heights" if road.nodes else
                       "its ends need it"))
-    for i, v in road.pins if road.nodes else ():
-        z = float(road.section(np.array([_pin_s(road, i)]), np.zeros(1))[0])
-        if abs(z - v) > 0.02:
-            out.append(f"The height pinned at point {i + 1} is not kept ({z:.2f} m, not {v:.2f} m): it lies too close to a "
-                       "crossing or roundabout – move the point further away")
+    if road.pins:
+        stations = np.array([_pin_s(road, i) for i, _ in road.pins])
+        actual = road.section(stations, np.zeros_like(stations))
+        for (i, v), z in zip(road.pins, actual):
+            if abs(z - v) > 0.02:
+                advice = ("Move the point away from the crossing or another pin" if road.nodes else
+                          "Move the pins further apart or change their heights")
+                out.append(f"The height pinned at point {i + 1} is not kept ({z:.2f} m, requested {v:.2f} m). {advice}")
     if road.reach >= REACH_MAX - 1e-6:
         out.append(f"A bank would reach further than {REACH_MAX:g} m: it ends in a steep step there")
     x0, y0, x1, y1 = t.rect
