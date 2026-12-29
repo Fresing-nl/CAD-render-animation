@@ -257,6 +257,8 @@ New tests in `tests/test_ship_platforms.py`: no ladder through a floor, cages, t
 
 **Not done.** Gears and motors of the great cranes; bundles of pipes up the drilling tower; machines on the drill floor; cabins added on top and anchor wheels on living quarters; the gangway reaches 28 m, the real one 38. No button in the app yet (0890f, g).
 
+**For the lead (0890f, g):** he asked on 29 Dec whether there are clean ones too. There are: `dirt` 0 – 1 (the page's pictures: .35, a new boat: .25) and eight paint schemes, the company's or own colours. The briefs of 0890f and g do not say that the panel shows wear and colours; it should.
+
 **Next, after his OK:** merge `main` with 0890d, one `[full run]`, report push, `python3 tools/merge_train.py --queue --task 0890c`.
 
 # 0890f – What they do
