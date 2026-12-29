@@ -14,7 +14,7 @@ wheels and the arms from their shapes.
 1. In 4 Motion > **Vehicles on their wheels**, press **Set up a vehicle…**. The [Set-up window](#setup-window) opens.
 2. **The vehicle:** click any part of it in the main window, then press **Use clicked**. The app takes the sub-assembly the part belongs to
    and says what it found, for example "4 wheels on 2 axles". Not the whole vehicle? Press **One level up**.
-3. **Wheels:** each ticked line is a wheel; the button at the end of the line shows it in the model. Untick what is no wheel (a spare
+3. **Wheels:** each ticked line is a wheel. To see which wheel it is, click the button at the end of the line. Untick what is no wheel (a spare
    wheel, a pulley). A wheel is missing? Click its parts – Ctrl+click for more – and press **Add clicked as a wheel**. Front and back mixed up?
    Press **The front is at the other end**.
 4. **Steering:** tick the axles that steer. Set the largest angle and how many turns of the steering wheel make one turn of the wheels

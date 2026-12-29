@@ -66,7 +66,7 @@ never spins about its own line, and a label on the barrel stays on top. More tha
 is no shortest way any more; the app warns.
 
 **Too long or too short** is always said, with the name and by how many millimetres: in the list and under it while you
-move the joints, after **Build animation** (the worst moment, with its frame: it looks at the starts, middles
+move the joints, after **Build & play** (the worst moment, with its frame: it looks at the starts, middles
 and ends of the steps) and in **Review**. The rod then stays on its first ball and
 points at the other one; it is never stretched. For a steering, the second wheel must turn by the linkage's own table, not
 one to one – see [Couplings](#couplings).
@@ -80,10 +80,10 @@ under Export… says when a model has one.
 
 A rod out further than its stroke allows shows a short red **Beyond stroke** on the Stroke row.
 
-**Set-up** (the fold): the barrel's, rod's and stages' parts, each with **Add selected** and **×** per part (the
+**Set-up: parts and pins** (the fold): the barrel's, rod's and stages' parts, each with **Add selected** and **×** per part (the
 stroke is read again from all of them; the barrel and the rod keep at least one); **Stages** for a telescopic
 cylinder (select its sections between the barrel and the rod, then press Add selected: each section slides out
-the same share of the travel); which part holds each pin (select the part, then **Barrel pin** or **Rod pin**); **Pins again**
+the same share of the travel); which part holds each pin (select the part, then **Barrel pin** or **Rod pin**); **Pins again** (or **Ends again** for ball ends)
 (click both ends again; clicking two balls turns a cylinder on pins into one with ball ends, and back); **Select parts**. The cylinder's pin markers show and hide with **Show joint
 arrows in the view**.
 

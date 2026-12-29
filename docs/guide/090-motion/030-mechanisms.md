@@ -23,7 +23,7 @@ exactly, without ever flipping over to the other way the links could be put toge
    pin to the roller; a slider slides along its own round face (a piston's outside, a guide bore). Arms
    made of two side plates that share all their pins count as one arm.
 
-The panel shows what it found (Set-up: links, pins, rollers, sliders) and the reason when something does
+The panel shows what it found under **Set-up: links and pins** and the reason when something does
 not fit (for example: an arm that is pinned to the base twice cannot move).
 
 **Move it**

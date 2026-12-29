@@ -12,7 +12,8 @@ pivots, and every track runs as far as the ground passes under it.
 **Set it up**
 
 1. First let the links run: add every track in 4 Motion > [Tracks and belts](#tracks). (Without them a set still tilts; its links stand still.)
-2. In 4 Motion > **Machines on track sets**, press **Set up a tracked machine…**. The [Set-up window](#setup-window) opens.
+2. In 4 Motion > **Machines on track sets**, press **Set up a tracked machine…** (the **+** beside the list
+   adds another machine if one is set up already). The [Set-up window](#setup-window) opens.
 3. **The frame:** click any part of the frame in the main window – not a track set – and press **Use clicked**. The app proposes the sets from
    the tracks. Front and rear mixed up? Press **Front is the other end** in step 2.
 4. **The sets:** each line is a set with its tracks. A set is missing? Click its parts (Ctrl+click for more) and press **Add clicked as a set**. The

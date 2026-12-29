@@ -55,8 +55,9 @@ A copy of a machine stands still: draw it a path of its own.
 <a id="drive-step"></a>
 **In the animation**
 
-Press **Add to animation**. The animation gets a **Drive** step; press **Build & play**. The step is as long as the drive
-takes, so it has no **Lasts** row: change the speeds or the stops instead. When you change the path, build again.
+Pick the path in **Drive along a path** and press **Add to animation**. A **Drive** step appears in **6 Animation**.
+Click **Build & play** at the top left. The step lasts as long as the drive takes. To change how long the drive lasts,
+change the speeds or the stops, then build again.
 
 Before its step the thing stands at the start of the path, after it at the end. **Stop animation** puts it back where it stood.
 When two steps move the same thing at the same time, Build says which two and which one takes over.

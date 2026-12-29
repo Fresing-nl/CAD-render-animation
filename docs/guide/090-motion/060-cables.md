@@ -85,13 +85,11 @@ sheave on a trolley that travels with its load. **Stop** (Clear keys) puts the r
 The app reads the middle line of the cable and its diameter, finds where the cable bends, the sheaves it goes
 round, the rollers it rests on (a pair of V rollers too) and the chutes it slides over. A stretch that is neither
 straight nor one round bend – a spline or a coil with a pitch, as an Inventor sweep can have – is read as a row of short
-bends that keep to it (before 0.2.271 such a cable was refused). A centreline with a little roughness – a spline
-exported with some noise, a cable part imported at **Draft** – is read again from a smoothed copy of its middle line
-(before 0.2.NEXT it was read some mm off, or refused); when even that does not read, the message says to import the
-part at **Normal**. It makes a joint
+bends that keep to it (before 0.2.271 such a cable was refused). If the middle line is rough, the app tries again with a smoothed copy. If it still cannot read the cable,
+the message asks you to import the part at **Normal**. It makes a joint
 "Cable <name>" whose value is the metres of cable paid out, and lets every roller and sheave follow it. A roller or
 sheave that already has a joint of your own keeps it. A wire wound on a drum or a sheave at one end only is read from
-that end, whichever end the CAD solid starts at: paying out moves it off the drum, and the sheaves turn that way. **Two cables over one sheave:** the sheave keeps one joint and
+that end, whichever end the CAD solid starts at: paying out moves it off the drum, and the sheaves turn that way. **When two cables share one sheave:** the sheave keeps one joint and
 turns with the cable added first; the second cable's row under **What it touches** says so ("It also carries cable …
 and turns with it"), and says in red when the two lie in one groove – give each cable its own groove or sheave.
 Removing the first cable hands the sheave to the second (it then turns with that one). **From CAD cable again** reads everything again, for when
@@ -104,10 +102,10 @@ within about 1 m of it, also when other parts of the model changed; only the cab
 
 **Make it run**
 
-1. In 6 Animation, add the step **Run motor** (or press **Add a Run motor step** in the cable panel).
-2. Pick the cable's joint, "Cable <name>". The speed is **Cable speed (m/min)**: laying a power cable is about 10
-   m/min. A negative speed hauls the cable in.
-3. Press **Build & play** and play. The cable runs, and the drum, sheaves and rollers turn with it.
+1. Pick the cable in **Cables and paths** and click **Add a Run motor step**, which fills in the cable's joint.
+   Or add **Run motor** in **6 Animation** and pick the joint shown by **Cable speed: joint …** in the cable panel.
+2. In **6 Animation**, set the step's **Cable speed (m/min)** and how long it should run. A negative speed hauls the cable in.
+3. Click **Build & play** at the top left. The cable runs, and the drum, sheaves and rollers turn with it.
 
 You can also use a **Move joint** step on the cable's joint: "pay out to 25 m". The value of the joint is the
 metres of cable paid out, so the same cable can be moved by hand in 4 Motion, like any slide joint.
@@ -252,7 +250,7 @@ at the cable's start: its arrow stands where the cable begins and reads "Cable �
 | **Wire rope** | bright, galvanised | 6 … 64 mm (the series makers list under EN 12385-4); judged by **D/d** (the sheave's or drum's diameter at the rope's middle over the rope's Ø): a sheave at least D/d 20, its drum at least 18 (ISO 4308-1 / FEM 1.001, group M5; now ISO 16625) |
 
 A size sets the **Diameter** and the **Min. bend (MBR)** (in **More**); change one by hand and the size reads
-**Custom**. **Min. bend (MBR)** is one field for every cable, in the unit shown beside it. A kind sets the **Look** that goes with it (the stripes, the served yarn, the strands, or a plain sheath
+**Custom**. Set the minimum bend radius of the cable in **Min. bend (MBR)**, in the unit shown beside it. A kind sets the **Look** that goes with it (the stripes, the served yarn, the strands, or a plain sheath
 of the colour). **Own look** (every cable from before this version) keeps the look you picked.
 
 <a id="cable-cad-rope"></a>
