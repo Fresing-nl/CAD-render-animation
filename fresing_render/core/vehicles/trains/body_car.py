@@ -60,6 +60,14 @@ class Plan:
         """The wall across at an end, from the car's outline."""
         return c
 
+    def slabs(self, x0, x1, half):
+        """The floor's pieces: from where to where, half as wide as."""
+        return [(x0, x1, half)]
+
+    def arches(self, more=0.0):
+        """Openings over the wheels, in the side."""
+        return []
+
     @property
     def ceiling(self):
         return self.high - .30
@@ -385,6 +393,8 @@ def inside(s, A, P, v, sit=None, screens=None):
     lining = box(-L + .09, S.at_z(P.entry if P.lowdeck else P.bed) - .02, L - .09, top + .10)
     if P.lowdeck:
         lining = lining - union([box(-L, 0, P.mid - P.a + .45, S.at_z(P.bed) - .02), box(P.mid + P.a - .45, 0, L, S.at_z(P.bed) - .02)])
+    for a in P.arches():
+        lining = lining - a
     lining = lining - union([grown(c, .018) for _o, cs, *_ in holes for c in cs]) - union([grown(P.door(x, h), -.02) for x, h in P.doors])
     A.sheet("INNER WALL", "rail_wall", lining, d=-WALL, back=True)
     cz = P.ceiling
@@ -403,7 +413,8 @@ def inside(s, A, P, v, sit=None, screens=None):
                 s.box("FLOOR RISER", "rail_shell", (x - .01, x + .01), (-inner, inner), (P.entry - .02, P.bed), 0, 0)
                 out.extend(I.steps(P.entry, P.bed, x, k, .32, v))
     else:
-        slab(-L + .09, L - .09, P.bed)
+        for x0, x1, half in P.slabs(-L + .09, L - .09, inner):
+            slab(x0, x1, P.bed, half)
     if P.two:
         lo, hi = (a0, a1) if P.lowdeck else (-L + .09, L - .09)
         s.box("UPPER FLOOR", "rail_floor", (lo, hi), (-S.half(P.upper) + WALL, S.half(P.upper) - WALL), (P.upper - .03, P.upper), 0, 0)

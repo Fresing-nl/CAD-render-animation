@@ -57,7 +57,7 @@ def low(tram, springs="rubber"):
         o = rounded(full, .06, n)
         s.both(M.slab("BOGIE SIDE", B, o, SIDE, y - .060, y + .060, v.pick(.012, .006, 0)))
         if v.close:
-            s.both(M.slab("BOGIE FLANGE", B, M.grown(o, .010), SIDE, y + .040, y + .060, .003, seg=1))
+            s.both(M.slab("BOGIE FLANGE", B, M.grown(o, .010), SIDE, y + .046, y + .068, .003, holes=[M.grown(o, -.020)], seg=1))
         # ---- at each axle: the box between two rubber springs in a V, its cover, a stop over it
         a = y + .075
         q.append(M.turned("AXLE COVER", "castiron", [(0, a + .045), (.045, a + .045), (.055, a + .038), (.060, a + .012), (.098, a + .010), (.108, a), (.112, a - .10), (0, a - .10)], v.pick(28, 14, 6)).moved(t=(X, 0, r)))

@@ -5,7 +5,7 @@ OUT=$(mktemp -d); IMG=${TOIMG:-tasks/0905_page/d2/img}; PY=~/venv/bin/python
 RED='{"scheme":"line","c1":"RAL 9006","c2":"RAL 3020"}'
 IVORY='{"scheme":"broad","c1":"RAL 6005","c2":"RAL 1015"}'
 TURQ='{"scheme":"line","c1":"RAL 9016","c2":"RAL 5018"}'
-CREAM='{"scheme":"halves","c1":"RAL 1015","c2":"RAL 6005"}'
+CREAM='{"scheme":"line","c1":"RAL 1015","c2":"RAL 6005"}'
 M='rail_metro_end rail_metro_mid -rail_metro_end'
 T='rail_tram_end rail_tram_mid rail_tram_short rail_tram_mid -rail_tram_end'
 NOSE='5.4,3.6,1.8 -1.2,.2,1.8 38 .62'

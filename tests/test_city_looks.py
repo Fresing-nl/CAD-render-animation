@@ -111,6 +111,20 @@ def test_every_side_carries_a_number_and_a_logo():
                     assert sum(q.name == "CAR NUMBER" for q in m.parts) == 2 and {q[0] for q in m.logo} == {1, -1}, design
 
 
+@pytest.mark.parametrize("design", list(HEADS))
+def test_nothing_of_a_front_stands_out_where_it_meets_the_car(design):
+    """A tip of the cab's back wall stood out of a round tunnel's car, and the end of a tram's roof trough out of its corners."""
+    from fresing_render.core.vehicles.trains import body_metro as B, body_tram as R
+    lay = F.FRAME.layout(new(design))
+    v = next(p.v for p in lay.pieces() if p.module.role == "body")
+    S = R.shape(v.wide, v.floor, v.high) if "tram" in design else B.Metro(B.Say(v, toilet="no", decks="one", entry=None)).S
+    m = drawn(new(design), HEADS[design], level="close")[0][1]
+    for q in m.parts:
+        P = q.V[(q.V[:, 0] > -.02) & (q.V[:, 0] < .08) & (q.V[:, 2] > v.high * .72) & (q.V[:, 2] < v.high)]
+        if len(P) and not q.name.startswith(("SIDE CAMERA", "CAMERA", "MIRROR")):
+            assert max(abs(y) - S.half(z) for y, z in P[:, 1:]) < .03, q.name
+
+
 def test_no_maker_s_or_railway_s_name_stands_in_the_files():
     here = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "fresing_render/core/vehicles/trains")
     files = [f for n in ("_city", "body_metro", "body_tram", "cab_metro", "cab_tram", "gear_city", "starts_cars") for f in glob.glob(os.path.join(here, n + ".py"))]

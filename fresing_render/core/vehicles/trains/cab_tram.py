@@ -66,8 +66,8 @@ def modern(s, q, c, v, sh):
     eyes(s, q, c, v, .72, 2.36)
     flap(s, q, c, v, .46, .40, .80)
     if v.near:                                                                         # behind, the roof's trough ends at a plate; the light glass wall behind the driver
-        t = c.w - .20
-        s.box("ROOF END", "roofgrey", (.0, .02), (-t, t), (v.high - DEEP - .02, v.high - .03), 0, 0)
+        t = c.w - .27
+        s.box("ROOF END", "roofgrey", (.0, .02), (-t, t), (v.high - DEEP - .02, v.high - .055), 0, 0)
 
 
 def bygone(s, q, c, v, sh):

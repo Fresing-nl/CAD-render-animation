@@ -429,7 +429,8 @@ def inside(s, q, c, v, sh, X):
     if not v.near:
         return
     fl, up = v.floor + sh.up, min(3.42, sh.high - .38)
-    s.box("CAB WALL", "rail_wall", (.02, .05), (-w + .10, w - .10), (fl, z(up)), 0, 0)
+    up_z = [(min(w - .10, room(q.B, .05, (h - .02, h), .08)), h) for h in np.linspace(fl, z(up), 7)]                    # as wide as the car is there: a round tunnel's is narrow above
+    s.put(M.slab("CAB WALL", "rail_wall", [*up_z, *[(-y, h) for y, h in up_z[::-1]]], M.FRONT, .02, .05, 0))
     x0 = np.linspace(.02, X - .3, 14)
     y0 = [room(q.B, x, (fl - .03, fl), .10) for x in x0]
     e = [(x, y) for x, y in zip(x0, y0) if y > .2]

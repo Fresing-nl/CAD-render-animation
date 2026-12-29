@@ -21,6 +21,7 @@ from ._side import Section, Side, box, grown
 
 DEEP = .38                                     # the trough in the roof
 FOOT, FOOT_OLD = .20, .36                      # the lower edge
+AISLE = .60                                     # half the low floor between the wheels
 
 
 def old(floor):
@@ -72,6 +73,17 @@ class Tram(City):
     def base(self, x):
         return self.bed + (.30 if not self.old and any(abs(x - q) < self.v.gear_half for q in self.wheels) else 0)
 
+    def slabs(self, x0, x1, half):
+        """A low floor is narrow between the wheels: they stand beside it, under boxes."""
+        if self.old:
+            return [(x0, x1, half)]
+        out, x = [], x0
+        for q in sorted(self.wheels):
+            a, b = max(x0, q - self.v.gear_half), min(x1, q + self.v.gear_half)
+            out += [(x, a, half)] * (a - x > .02) + [(a, b, AISLE)]
+            x = b
+        return out + [(x, x1, half)] * (x1 - x > .02)
+
     def cuts(self):
         return sorted(q + k * (self.v.gear_half + .04) for q in self.wheels for k in (1, -1)) if not self.old else ()
 
@@ -80,7 +92,7 @@ class Tram(City):
         v = self.v
         if v.wheels != "open":
             return []
-        r, top = v.gear_half + .02 + more, (.80 if self.old else .74) + more
+        r, top = v.gear_half + .02 + more, (.80 if self.old else .68) + more
         return [cross(rounded([(x - r, -1), (x + r, -1), (x + r, top), (x - r, top)], [0, 0, .16, .16], self.corner)) for x in self.wheels]
 
     def shell(self):
@@ -133,7 +145,10 @@ def inside(P, v, out):
         a, b = max(-P.L + .1, x - P.v.gear_half), min(P.L - .1, x + P.v.gear_half)
         for sgn, m in ((1, 2), (-1, 1)):
             q = wall - m * .45 + .06
-            out.append(rbox("WHEEL BOX", "rail_shell", (b - a, wall - q, .30), ((a + b) / 2, sgn * (wall + q) / 2, P.bed + .15), .02, 1 if h else 0))
+            y, z = min(q, AISLE), P.bed
+            out += [rbox("WHEEL BOX", "rail_shell", size, at, .008, 1 if h else 0) for size, at in (                # hollow: the wheels are in it
+                ((b - a, wall - y, .03), ((a + b) / 2, sgn * (wall + y) / 2, z + .285)), ((b - a, .02, .30), ((a + b) / 2, sgn * (y + .01), z + .15)),
+                ((.02, wall - y, .32), (a + .01, sgn * (wall + y) / 2, z + .14)), ((.02, wall - y, .32), (b - .01, sgn * (wall + y) / 2, z + .14)))]
 
 
 def under(s, P, v):
@@ -144,7 +159,12 @@ def under(s, P, v):
         if b - a > .08:
             s.box("UNDER FLOOR", "dark", (a, b), (-w + .09, w - .09), (z + .02, z + .05), 0, 0)
     for x in P.wheels:                                                          # over the bogie: the room's walls and its ceiling
-        a, b, top = max(-L + .03, x - v.gear_half), min(L - .03, x + v.gear_half), max(.74, v.floor - .06) if P.old else .72
+        a, b, top = max(-L + .03, x - v.gear_half), min(L - .03, x + v.gear_half), max(.74, v.floor - .06)
+        if not P.old:                                                           # the boxes inside close it; here only what is under the floor
+            for q in (a, b):
+                if abs(q) < L - .05:
+                    s.box("WHEEL ROOM", "dark", (q - .01, q + .01), (-w + .09, w - .09), (z + .03, v.floor - .04), 0, 0)
+            continue
         s.box("WHEEL ROOM", "dark", (a, b), (-w + .11, w - .11), (top + .02, top + .04), 0, 0)
         for q in (a, b):
             if abs(q) < L - .05:
@@ -255,7 +275,7 @@ def writing(s, A, P, v):
     spots = []
     for x, wide, z, tall in C.blank(P):
         if any(abs(x - q) < v.gear_half + .3 for q in P.wheels) and v.wheels == "open":              # over the wheels' opening
-            lo, hi = (.80 if P.old else .74) + .05, P.bed + P.sill - .14
+            lo, hi = (.80 if P.old else .68) + .05, P.bed + P.sill - .14
             z, tall = (lo + hi) / 2, .85 * (hi - lo)
         spots.append((x, wide, z, tall))
     spots = [q for q in spots if q[3] > .30] or [(0.0, 2 * L, (P.bed + P.head + S.gutter) / 2, .55 * (S.gutter - P.bed - P.head))]
