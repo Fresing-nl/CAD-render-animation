@@ -196,6 +196,25 @@ Ready moves made of ordinary steps that can be changed afterwards:
 
 Water over the deck looks right (0862's or the sea's own means; say what was used and what it costs). It is a picture, not a stability calculation: said once on the page. **Independent tester (yes).** **Clip for his OK:** the float-on.
 
+## Report 0890f (29 Dec 2026)
+
+**Built.** 4 Motion > **Big ships**: put a ship down or take one that is there, and press a ready move: float the load on / off, roll on, legs down, gangway out and back, cranes up, hatches open, dredge pipe over the side. Each adds ordinary steps of one new kind (**Big ship**) that can be changed, moved and deleted. How it is built, and which part names other ship tasks have to use: `tasks/0890/MOVES-API.md`.
+- **Float on:** any model can be the load. The app finds a way round her house and her towers, places the tugs where they touch nothing, puts timber under the load, and what stands on the load goes along. How deep it floats is a guess (a third of its height) that can be typed.
+- **Roll on:** car carriers. Vans, trucks and 0889's transporter; the transporter turns inside her where the ramp lies at an angle. Only what fits is taken, the rest is refused with the number that fits.
+- **Dredge pipe:** no ship on `main` has one yet. Tried with 0890e2's hopper dredger in a throw-away copy: both heads stop at the seabed (25.0 m typed, 25.0 m reached). It works by itself once 0890e2 is on `main`.
+- Hatch covers are real covers over a hold now. Mended on the way: draught figures on one stern tower were mirrored; gaps in the car carrier's ramp that a wheel fell into.
+
+**The water.** The project's own sea lies over the deck while it is under. As the deck comes up: a thin sheet that runs off as over a weir, falling water along her sides, wet steel that dries. Two meshes under 20,000 faces, two materials, keys only: no simulation, no cache. 0862's particle water was not used. Said once on the guide page: a picture, not a stability calculation.
+
+**Measured (4-core test machine, no graphics card).** The PC-check line's film, one ship, load and four tugs: put down 2.4 s, Build 0.2 s, 1.1 ms a picture.
+
+**Independent tester** (a subagent that did not write the code; 40 checks in `tests/test_ship_does_tester.py`): 12 held, 28 failed, 24 faults. The worst: a transporter drove out through the ship's side; tugs stood in her hull after a float-off; loads went through her house. All 40 pass now. Not changed: parts of a tug stay behind when only its empty is deleted by hand; the two hidden water objects stay in the project after Stop; a `roro` ship is closed behind her ramp, so cars are refused with the reason.
+
+**Not tested:** the real app window with simulated clicks, Windows, a real imported STEP model as the load, a graphics card.
+
+**Runs:** RUNS
+**Model and effort:** Opus · High was right (solver for the way in, water, gangway).
+
 # 0890g – Random by use, on the page
 
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for b and two of c – e · **Area:** use table for ships, the page (0836g's and 0883m's words; ships beside vehicles), Things around, starter set, tour, PC check, guide

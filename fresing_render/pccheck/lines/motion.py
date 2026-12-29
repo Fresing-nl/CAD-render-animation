@@ -1818,7 +1818,7 @@ def motion_transporters(ctx):
 
 @line("motion.big_ships", "A big ship sinks, takes a load that floats in and brings it up", "next",
       what="A heavy transport ship goes 11 m deeper, four tugs tow a pontoon in over her deck, she rises, the pontoon lands on its timber and stays "
-           "there; the water runs off her deck, and Stop puts everything back", order=7195)
+           "there; the water runs off her deck, and Stop puts everything back", order=720)
 def motion_big_ships(ctx):
     import bpy
     import numpy as np

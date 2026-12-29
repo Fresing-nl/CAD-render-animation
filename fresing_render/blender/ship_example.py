@@ -8,7 +8,7 @@ import math
 import bpy
 import numpy as np
 
-from . import boats as BB, ship_moves as S, ship_ways as W, transporter as T
+from . import boats as BB, build, ship_moves as S, ship_ways as W, transporter as T
 
 STEEL, DARK = (.46, .10, .035, 1.0), (.33, .34, .34, 1.0)
 
@@ -42,6 +42,8 @@ def pontoon(scene, at=(0.0, 0.0, 0.0), long: float = 60.0, wide: float = 24.0, h
             _box(scene, "Pontoon post", (1.2, 1.2, 9.0), (x, s * .36 * wide, high + 4.5), DARK, top)
         _box(scene, "Pontoon beam", (.8 * long, 1.4, 1.4), (0, s * .36 * wide, high + 9.7), DARK, top)
     _box(scene, "Pontoon cabin", (8, 6, 3), (-.30 * long, 0, high + 1.5), (.80, .80, .78, 1), top)
+    for ob in top.children:                                             # parts, as those of a model of the user's own: the clash check looks at them
+        ob[build.PROP_KIND], ob[build.PROP_NAME] = "part", ob.name
     bpy.context.view_layer.update()
     return top
 

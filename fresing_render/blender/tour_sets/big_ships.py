@@ -18,6 +18,7 @@ def build_big_ships(b: Build):
     from mathutils import Vector
 
     from .. import ship_example as X, ship_ways as W
+    X.open_sea(b.scene, 2.0)
     for what, (sid, name, y, look, at) in FILMS.items():
         a = X.film(b.scene, name)
         if what == "float":
@@ -34,6 +35,7 @@ def build_big_ships(b: Build):
         m = (look - at).to_track_quat("-Z", "Y").to_matrix().to_4x4()
         m.translation = at
         cam.matrix_world = m
+        cam.data.clip_end = 5000.0
         a.start_shot = _shot(b, f"@{sid}").name
         a.quality, a.out_resolution, a.out_format = "draft", "preview", "presentation"
 
@@ -84,7 +86,7 @@ def check_legs(scene):
 
 
 WHERE = places.where("FRESING_PT_big_ships")
-stop("ship_float_on", MOTION, "big_ships", "A ship takes a load that floats in",
+stop("ship_float_on", MOTION, "big_ships", "A ship takes a floating load",
      "Press Build & play. The ship sinks until water runs over her deck. Four tugs tow the pontoon in from the side. She rises, the pontoon lands on its "
      "timber, the water runs off her sides, and the tugs leave.",
      where=WHERE, animation=FILMS["float"][1], play=True, since="next", check=check_float, auto="clip", order=689)

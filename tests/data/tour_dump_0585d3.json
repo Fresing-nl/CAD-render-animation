@@ -4739,7 +4739,7 @@
    "id": "ship_float_on",
    "group": "Motion",
    "set": "big_ships",
-   "title": "A ship takes a load that floats in",
+   "title": "A ship takes a floating load",
    "see": "Press Build & play. The ship sinks until water runs over her deck. Four tugs tow the pontoon in from the side. She rises, the pontoon lands on its timber, the water runs off her sides, and the tugs leave.",
    "where": "4 Motion > Big ships",
    "since": "next",
@@ -10744,7 +10744,7 @@
    }
   },
   "big_ships": {
-   "fp": "9d58526a351ce420",
+   "fp": "be3e1eea4a57c9f7",
    "added": "next",
    "changed": "",
    "models": [],
@@ -10755,7 +10755,7 @@
    ],
    "stops": {
     "ship_float_on": {
-     "fp": "5c68ef7c8e238dac",
+     "fp": "25c76831d01afac7",
      "since": "next",
      "changed": ""
     },

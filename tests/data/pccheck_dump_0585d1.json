@@ -1962,6 +1962,22 @@
    "code": "abc24908d05ce7bf"
   },
   {
+   "id": "motion.big_ships",
+   "title": "A big ship sinks, takes a load that floats in and brings it up",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A heavy transport ship goes 11 m deeper, four tugs tow a pontoon in over her deck, she rises, the pontoon lands on its timber and stays there; the water runs off her deck, and Stop puts everything back",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_big_ships",
+   "code": "035da42e79c1b530"
+  },
+  {
    "id": "motion.track_drive",
    "title": "A belt that follows a motor",
    "since": "0.2.374",
@@ -6990,22 +7006,6 @@
    "code": "1f3e001af3de3ad4"
   },
   {
-   "id": "motion.big_ships",
-   "title": "A big ship sinks, takes a load that floats in and brings it up",
-   "since": "next",
-   "modes": [
-    "full"
-   ],
-   "requires": [],
-   "what": "A heavy transport ship goes 11 m deeper, four tugs tow a pontoon in over her deck, she rises, the pontoon lands on its timber and stays there; the water runs off her deck, and Stop puts everything back",
-   "expected": 0,
-   "shows": "",
-   "not_shown": "",
-   "limit": 0.0,
-   "fn": "motion_big_ships",
-   "code": "035da42e79c1b530"
-  },
-  {
    "id": "heavy.scene",
    "title": "Big test machine is made",
    "since": "0.2.29",
@@ -9050,6 +9050,7 @@
    "motion.transporters",
    "motion.trailers",
    "motion.vehicle_tyres",
+   "motion.big_ships",
    "motion.track_drive",
    "motion.hose_clash",
    "motion.gcode",
@@ -9356,7 +9357,6 @@
    "structure.parts_own",
    "scene.moving_water",
    "scene.vehicles",
-   "motion.big_ships",
    "scene.vehicles_own"
   ],
   "ci_layout.lines.H": [
@@ -9699,6 +9699,7 @@
     "motion.transporters",
     "motion.trailers",
     "motion.vehicle_tyres",
+    "motion.big_ships",
     "motion.track_drive",
     "motion.hose_clash",
     "motion.gcode",
@@ -10005,7 +10006,6 @@
     "structure.parts_own",
     "scene.moving_water",
     "scene.vehicles",
-    "motion.big_ships",
     "scene.vehicles_own"
    ],
    "heavy": [
@@ -10534,6 +10534,7 @@
    "motion.transporters",
    "motion.trailers",
    "motion.vehicle_tyres",
+   "motion.big_ships",
    "motion.track_drive",
    "motion.hose_clash",
    "motion.gcode",
@@ -10840,7 +10841,6 @@
    "structure.parts_own",
    "scene.moving_water",
    "scene.vehicles",
-   "motion.big_ships",
    "scene.vehicles_own"
   ]
  }
