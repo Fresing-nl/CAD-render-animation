@@ -255,8 +255,6 @@ def letters(v):
 def check(v, lay):
     if v.awning and v.awning_fit == "no":
         return (("There is no awning to draw out", ("body_awning", "body_awning_fit")),)
-    if v.awning and v.awning < .5:
-        return (("Drawn out, an awning reaches 0.5 m or more; 0 = rolled up", ("body_awning",)),)
     if lay is not None and v.wheels:
         g = shape(v)
         if g.wheel[0] < DOOR[1] + .12:

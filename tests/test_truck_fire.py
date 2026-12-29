@@ -197,3 +197,15 @@ def test_the_ladder_stands_on_something_from_five_metres(text):
     for p in m.parts:                                                              # every face looks to the side its normal says
         c = np.cross(p.V[p.T[:, 1]] - p.V[p.T[:, 0]], p.V[p.T[:, 2]] - p.V[p.T[:, 0]])
         assert (np.einsum("ij,ij->i", c, p.N[p.T[:, 0]]) > -1e-9).all(), p.name
+
+
+def test_the_awning_rolls_out_then_its_legs_come_down():
+    """Its legs lie folded under the bar at first, swing down and only then stand on the ground, never in it."""
+    low = {}
+    for out in (.1, .5, .9, 1.1, 1.3, 1.5, 2.4):
+        la, _v, m = model(f"fire_command awning={out}", "close")
+        legs = np.concatenate([p.V for p in m.parts if p.name == "AWNING LEG"])
+        low[out] = legs[:, 2].min() + la.frame_z
+        assert any(p.name == "AWNING FOOT" for p in m.parts) == (out >= 1.5), out
+    assert min(low.values()) > -.01 and low[1.5] < .04 and low[2.4] < .04
+    assert low[.1] > 2.4 and low[.5] > 2.4 and low[.9] > low[1.1] > low[1.3] > low[1.5]

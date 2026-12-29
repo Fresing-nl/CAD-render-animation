@@ -69,6 +69,9 @@ def open_sides(word):
     return word in ("left", "open"), word in ("right", "open")
 
 
+AWNING_LEGS = (.9, 1.5)     # drawn out so far, metres: its legs begin to swing down, they stand
+
+
 class Fire(Works):
     marks = "none"
     open = False                                                    # something stands open: what lies inside is worth its triangles
@@ -1067,7 +1070,8 @@ class Fire(Works):
             m.__exit__(None, None, None)
 
     def awning(self, d0, d1, y, z, out=0.0, node="awning", mat="light_grey"):
-        """An awning in its case along the roof's edge; ``out`` = metres it is drawn out, on two legs."""
+        """An awning in its case along the roof's edge; ``out`` = metres it is drawn out, on two legs; they lie folded under its bar
+        until it is far enough out."""
         s = 1 if y > 0 else -1
         q = lambda a, e: tuple(sorted((y + s * a, y + s * e)))                                 # noqa: E731
         self.box("AWNING CASE", "body", (d0, d1), q(-.06, .035), (z - .07, z + .07), .03, 3)
@@ -1079,10 +1083,15 @@ class Fire(Works):
             self.add(skin("AWNING", mat, G, N), skin("AWNING INSIDE", mat, G - N * .004, -N))
             e = y + s * (.03 + out)
             self.box("AWNING BAR", "alu", (d0 + .04, d1 - .04), tuple(sorted((e - .03, e + .03))), (z - drop - .035, z - drop + .035), .010)
-            for d in (d0 + .10, d1 - .10):
-                self.pipe("AWNING LEG", "alu", [(d, e, z - drop), (d, e, -(self.v.frame_z or 1.0) + .02)], .018, 6)
+            down = min(1.0, max(0.0, (out - AWNING_LEGS[0]) / (AWNING_LEGS[1] - AWNING_LEGS[0])))        # the legs lie along the bar, swing down and grow
+            top, ground = z - drop - (.05 if down < 1 else 0), -(self.v.frame_z or 1.0) + .02
+            long = (1 - down) * min(1.7, (d1 - d0) / 2 - .16) + down * (top - ground)
+            for d, k in ((d0 + .10, 1), (d1 - .10, -1)):
+                turned = math.pi / 2 * down
+                self.pipe("AWNING LEG", "alu", [(d, e, top), (d + k * long * math.cos(turned), e, top - long * math.sin(turned))], .018, 6)
                 self.pipe("AWNING ARM", "alu", [(d, y + s * .03, z - .04), (d, e, z - drop - .03)], .014, 6)
-                self.box("AWNING FOOT", "black", (d - .06, d + .06), tuple(sorted((e - .06, e + .06))), (-(self.v.frame_z or 1.0), -(self.v.frame_z or 1.0) + .02), .004)
+                if down == 1:
+                    self.box("AWNING FOOT", "black", (d - .06, d + .06), tuple(sorted((e - .06, e + .06))), (ground - .02, ground), .004)
 
     # ------------------------------------------------------------------ the end of it
     def thin(self):

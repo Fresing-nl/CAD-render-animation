@@ -129,7 +129,7 @@ def frames():
     if "tank" in wanted:
         cars["tank"] = [truck("tank", "fire_tank", "german_day", bumper="yes")]
     if "command" in wanted:
-        cars["command"] = [truck("command", "fire_command", "dutch", "truck_town", "4x2", door="open", mast="up", awning=round(.1 * k, 1)) for k in (0, *range(5, 25))]
+        cars["command"] = [truck("command", "fire_command", "dutch", "truck_town", "4x2", door="open", mast="up", awning=round(.1 * k, 1)) for k in range(25)]
     for ms in cars.values():
         for m in ms:
             m.show(False)
@@ -193,8 +193,7 @@ def frames():
             m.turn("bumper_monitor_turn", 38 * ease(t, .5, 1.3) - 70 * ease(t, 1.4, 2.5)), m.turn("bumper_monitor_raise", -28 * ease(t, .4, 1.4))
         else:
             q = ease(t, 1.1, 2.8)
-            k = 0 if q < .19 else 1 + round((2.4 * q - .5) / .1)
-            m = cars["command"][max(0, min(20, k))]
+            m = cars["command"][round(24 * q)]
             m.turn("room_door.R", -m.far("room_door.R") * (1 - ease(t, .1, .9)))
             m.slide("entry_steps.R", ease(t, .6, 1.3) - 1)
             for j in (1, 2, 3, 4):
