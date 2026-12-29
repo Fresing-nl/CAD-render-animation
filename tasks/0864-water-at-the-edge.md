@@ -34,7 +34,7 @@ Study 0646, W1: `proto.py`, `proto_rows.py`, FINDINGS rows 5 and 8. Prices there
 **Done when:** quay wall, pile and hull in calm, Beaufort 5 and 8, before and after, plus a clip of 6 s **for the owner's OK ("WAITING FOR YOU:")** · render times against the prices above · then `[full run]`, report, queued.
 
 
-## Report 0864a (25 Dec – **waiting for the owner's OK on the look**, then `[full run]` and the queue)
+## Report 0864a (29 Dec – `[full run]` green, **waiting for the owner's OK on the look**, then the queue)
 
 **Built:** `core/water_edge.py`, `blender/water_edge.py`, `blender/water_edge_example.py`; the tick **Wet edges and foam** in
 Background & surroundings (on when a sea is picked; a project from before keeps its picture); guide, tour set `sea_edge`, PC-check
@@ -75,6 +75,10 @@ other views of the table were not measured again).
 (and one node of it made the water's look be built anew at the tick), and one test group ran over 15 minutes: the foam's search
 for the nearest hull went over all 73,729 points of the sea at every frame. A sailing workboat, 4-core web machine: 177 ms a
 frame -> 79 ms (without the foam 71), with the same values where foam can lie; it now looks only within 15 m of the hulls.
+
+**Runs:** two full runs. The first was red for the two things above; the second (52416492360, `d3ac139b`) is green: at its first
+try 16 Windows jobs gave up after 15 minutes because the build job waited 16 for a free runner; only those were started again.
+**Model:** Opus · High, right for this task.
 
 **Left open:** posing with a slider shows wet and foam only at the next change of the surroundings or Build; surf near a drawn
 coast and the fine sea's small waves are not in the band's height; at most 40 moving parts have foam; a part without a material
