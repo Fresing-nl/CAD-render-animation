@@ -10,14 +10,8 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 ## Waiting
 
 
-## On the train
-
-train 0.2.722 · train/0.2.722 · ae0d9cf10d69987fc787ffca2ddab53b380db8d8 · tasks 0952 · started 29 Dec 18:36
-task 0952 · claude/nifty-gates-0b97sh · 5b7d5fafa844e9c72248036c11680cc40380d953 · run 52572063148 · queued 29 Dec 18:34
-
 ## Left the train
 
-- 28 Dec 18:32 train 0.2.702 landed on main: tasks 0803b (cc9587f)
 - 28 Dec 18:53 train 0.2.703 landed on main: tasks 0889c, 0831b (673547d)
 - 28 Dec 19:42 task 0836g sent back: a conflict with main in fresing_render/blender/vehicles.py, tests/test_tour.py – merge main into your branch, push, queue again
 - 28 Dec 20:12 train 0.2.704 landed on main: tasks 0858f (2a8b7cb)
@@ -47,3 +41,4 @@ task 0952 · claude/nifty-gates-0b97sh · 5b7d5fafa844e9c72248036c11680cc40380d9
 - 29 Dec 13:14 train 0.2.719 landed on main: tasks 0962 (600ed4a)
 - 29 Dec 17:35 train 0.2.720 landed on main: tasks 0967 (37cacb2)
 - 29 Dec 17:59 train 0.2.721 landed on main: tasks 0961, 0948, 0947 (fe19af2)
+- 29 Dec 18:54 train 0.2.722 landed on main: tasks 0952 (27ae44f)
