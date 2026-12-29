@@ -958,7 +958,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0965 | **A 3D print never deletes a file of yours** (0959) | worker | Opus · Medium | **open – can start, early** from `claude/busy-faraday-u5vxl7` (0953, green), queue after it; before 0949a, **used from 4 January** | tasks/0960-what-the-night-review-found.md |
 | 0966 | **Stop reaches the right render server** (0959) | second AI | GPT-6 | open – after 0945 is on `main` (same files) | tasks/0960-what-the-night-review-found.md |
 | 0967 | **Shuffle and Remove keep what moves** (0959) | second AI | GPT-6 | built, read by the lead: right; the run goes, then the lead queues – `task/0967-shuffle-keeps-what-moves` | tasks/0960-what-the-night-review-found.md |
-| 0968 | **Vehicle page: save over the right one, logos that travel, a drum that keeps turning** (0959) | worker | Opus · Medium | **open – can start** from `claude/great-noether-tznltb` (0905b, green), queue after it | tasks/0960-what-the-night-review-found.md |
+| 0968 | **Vehicle page: save over the right one, logos that travel, a drum that keeps turning** (0959) | worker | Opus · Medium | **running** (29 Dec, branch `claude/sweet-gates-jimogn`; from `claude/great-noether-tznltb` (0905b), queue after it) | tasks/0960-what-the-night-review-found.md |
 | 0969 | **Ships keep their ramps' and cranes' movement; ramps reach the quay** (0959) | worker | Opus · Medium | **running** (worker, 29 Dec); 0890f after it | tasks/0960-what-the-night-review-found.md |
 
 ## Done
