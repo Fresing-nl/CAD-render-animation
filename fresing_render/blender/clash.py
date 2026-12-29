@@ -32,6 +32,7 @@ from __future__ import annotations
 import hashlib
 import math
 import time
+import zlib
 
 import bpy
 import numpy as np
@@ -80,9 +81,39 @@ def _cheap_key(scene) -> tuple:
     return (scene.fresing.anim_baked, scene.frame_start, scene.frame_end, len(acts), sum(acts), scene.get("fr_shapes", ""))
 
 
+def shape_mark(me) -> str:
+    """Another text as soon as a mesh has another shape: every point and every face's corners (task 0937)."""
+    n, c = len(me.vertices), len(me.loops)
+    co = np.empty(3 * n, np.float32)
+    me.vertices.foreach_get("co", co)
+    vi = np.empty(c, np.int32)
+    me.loops.foreach_get("vertex_index", vi)
+    return f"{n}:{c}:{zlib.crc32(vi, zlib.crc32(co)):08x}"
+
+
+def shapes(scene, parts=None) -> dict:
+    """{part: the mark of its shape} of what the check compares; the same at every frame. A model update can put a longer
+    arm behind the same name with as many points (task 0937). Left at its number of points: what the app draws
+    again at every frame – a milled workpiece, a person."""
+    cut, known, out = workpieces(scene), {}, {}
+    for ob in objects(scene) if parts is None else parts:
+        me = ob.get(CLASH_MESH) or ob.data
+        if ob.name in cut:
+            out[ob.name] = ""
+        elif ob.get(build.PROP_KIND) != "part":
+            out[ob.name] = f"{ob.data.name}:{len(ob.data.vertices)}"
+        else:
+            mark = known.get(me.session_uid)
+            if mark is None:
+                mark = known[me.session_uid] = shape_mark(me)
+            out[ob.name] = mark
+    return out
+
+
 def build_signature(scene) -> str:
     """Changes whenever the built keys change (another Build of other steps, Clear keys): every key of the objects the
-    animation moves or hides, the frame range and the frame rate."""
+    animation moves or hides, the frame range and the frame rate – or the shape of a part (``shapes``; read again after
+    every Build, not at every draw)."""
     rt = runtime(scene)
     key = _cheap_key(scene)
     if rt.get("sig_key") == key and rt.get("sig"):
@@ -96,6 +127,7 @@ def build_signature(scene) -> str:
         h.update(ob.name.encode())
         for fc in machining._fcurves(ob):
             machining._hash_fcurve(h, fc)
+    h.update(repr(sorted(shapes(scene).items())).encode())
     sig = h.hexdigest()
     rt["sig_key"], rt["sig"] = key, sig
     return sig

@@ -236,6 +236,23 @@ def test_a_wire_that_does_not_reach_its_load_says_so(hoist):
     assert np.linalg.norm(np.asarray(paths.shape_now(sc, paths.find(sc, "Hoist")))[-1] - end) < 0.02
 
 
+def test_a_joints_turned_axis_asks_the_wires_warning_anew(hoist):
+    """Task 0937 (0933b 6): the load moved along the floor; its joint's axis is set upright. The wire still said OK."""
+    sc = hoist
+    draw(sc, end=post(sc))
+    joints.create(sc, "SLIDE", [sc.objects["PUMP UNIT"]], Vector((-0.25, 0, 0.9)), Vector((1, 0, 0)), name="Load up")
+    paths.set_keep_tight(sc, paths.find(sc, "Hoist"), True)
+    assert paths.status(sc, paths.find(sc, "Hoist"))[1] == "OK"
+    j = joints.find(sc, "Load up")
+    joints.set_axis(sc, j, Vector((-0.25, 0, 0.9)), Vector((0, 0, 1)))
+    bpy.context.view_layer.update()
+    text, level = paths.status(sc, paths.find(sc, "Hoist"))
+    assert level == "WARN" and "'Load up'" in text
+    joints.set_axis(sc, joints.find(sc, "Load up"), Vector((-0.25, 0, 0.9)), Vector((1, 0, 0)))
+    bpy.context.view_layer.update()
+    assert paths.status(sc, paths.find(sc, "Hoist"))[1] == "OK"
+
+
 def test_a_good_wire_and_an_end_named_without_a_click_stay_as_they_were(hoist):
     sc = hoist
     top = load_top(sc)                          # (before the wire hangs in the way of the click)
