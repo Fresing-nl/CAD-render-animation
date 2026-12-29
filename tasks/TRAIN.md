@@ -12,7 +12,7 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## On the train
 
-train 0.2.709 · train/0.2.709 · 4e0f2cdc669f189b13f844179aa5264be989cf09 · tasks 0852m, 0842c · started 29 Dec 00:55
+train 0.2.709 · train/0.2.709 · 4e0f2cdc669f189b13f844179aa5264be989cf09 · tasks 0852m, 0842c · started 29 Dec 00:55 · re-runs 1
 task 0852m · claude/determined-knuth-3u878d · 01ab766407551cfd474496dbb2da2e029d6add2a · run 52391896300 · queued 28 Dec 23:43
 task 0842c · claude/bold-davinci-h6goqs · 0fa2336f61e9899b22d7f1810fd39302c7f7343a · run 52391502583 · queued 29 Dec 00:07
 
