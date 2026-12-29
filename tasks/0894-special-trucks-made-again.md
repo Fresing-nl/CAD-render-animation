@@ -88,7 +88,12 @@ Each on three truck lengths, at rest and at work. Rounds by rule 2.
 - **A fault found on the way:** a logo asked for "on the sides" of a truck whose body gives a place by itself stood on the cab's door (`blender/vehicles._logo`); test in `tests/test_vehicle_ready.py`.
 - **Left open:** no conveyor belt on the mixer (a machine of its own size; own task if wanted) · one long mudguard over both rear axles belongs to the chassis (`guards`) · on 5 axles only the 12 m³ mixer fits, the refuse collector on none · the ribs' own stamped inner shape is simple.
 - **Shared files touched, for the lead:** `truck_frame.py` (`Body.over`, `clear`, `painted`, `ready`, `logo_at`, `letters`), `truck_space.py`, `modular.py` (`spots`), `chassis/axle_sets.py`, `chassis/at_rear.py` (lamps, underrun, drawbar need a body without a low tail), `paint.py`, `page.py`, `lettering.py`, `truck_uses.py`, `looks/works.py`, `blender/vehicles.py`, `vehicle_paint.py`, `ops_vehicles.py`, `ui_vehicles.py`, `tools/truck_special_sheet.py`; new `spots.py`, `tools/body_paint_sheet.py`. For 0894d – h: `tasks/0894/BODY-WAY.md` (on `main`).
-- **Runs:** one `[full run]` (935205f7b), going when this line was written; before it only local tests.
+- **Runs:** three `[full run]`s; before them only local tests. 1 (935205f7b): red, one test – the new saved field
+  `fr_v_name` was not in the list of saved fields (mine). 2 (bda4c493b): red, one test – `test_bus_note`, `main`'s own
+  (the note stood ahead of its code; mended on `main`). 3 (e34f45fb6, together with 0893a): five pieces red on the first
+  try, all outside this task, green when only those were run again: four Windows installs waited 15 minutes because GitHub
+  answered 403 to "is the build ready?" (it was), and `real app r8` ran out of its 10 minutes at line 26 of 26, all 25
+  before it OK. r8 takes 476–567 s in every task's runs, so it is close to its limit: worth cutting in two.
 
 # 0894c – The car transporter
 
