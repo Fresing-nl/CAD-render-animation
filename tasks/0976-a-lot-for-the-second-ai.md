@@ -102,3 +102,19 @@ Look through every ship and boat on `main` for both. A hull has no hole at any l
 ---
 
 ## Reports
+
+### 0980 – task/0980-ships-light-whole
+
+Before, the visible plating had unmatched edges on 8 of 25 Light hulls at 1.5 times the module budget and 23 of 25 Far hulls.
+The Light car carrier alone had 96 unmatched edges. Paint boundaries now share the same points and the hull is simplified as one.
+Light leaves off the carrier's small signs, names and draught marks. Far simplifies dense catamaran solids further to leave room for the house.
+The displacement model stays separate. Changed the boat mesh cache key so old shapes are rebuilt.
+Beam sections now lie across their centre line, including on the folding jib.
+[Light and crane comparison](0980/compare.png) · [Far comparison](0980/far.png). These are projections of the actual triangles with flat colours, with fittings omitted on the hulls.
+
+The new tests failed before on four beam directions, the Light carrier and the Far work boat.
+All 25 default designs passed the visible edge check at four levels. The check pairs directed edges across materials.
+It does not prove that every possible custom combination is free of self-intersections.
+Codex (GPT-6, exact variant and effort unavailable). The scope was manageable.
+Local precheck passed. 141 focused tests passed including crane movement, loaded ships and triangle budgets. One full run requested.
+GitHub full run [52574747126](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52574747126) passed on ca70aca. READY FOR THE LEAD: task/0980-ships-light-whole.
