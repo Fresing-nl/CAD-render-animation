@@ -48,8 +48,8 @@ The white surf band on the bottom of a slot dug below sea level on dry sand (087
 
 ## Report (filled in by the chat that did the task)
 
-**Built; the owner's OK on both clips (29 Dec); the three points of "Seventh part" are in; waits for 0920 on `main`.** Then: one commit on top of `main`, the one
-`[full run]`, queue. The clips lie in the private repository `Fresing-nl/fresing-render-clips`, folder `0925/`.
+**Built; the owner's OK on both clips (29 Dec); the three points of "Seventh part" are in; one commit on `main` 0.2.725 (0920 in it), its
+`[full run]` green but for one Windows job that is running again; when that is green: queue.** The clips lie in the private repository `Fresing-nl/fresing-render-clips`, folder `0925/`.
 
 **The three points of "Seventh part" (29 Dec)**
 
@@ -116,10 +116,12 @@ Open: by hand, without a film, the boom must be down when the cut is switched on
 Merged with `main` 0.2.699 (0861c, 0874, 0869b in it): conflicts only where two tasks added a line (PC check Heavy, the tour's count, the written lists).
 
 **Tests:** 6 new ones in `test_ground_cut_slot`; after the merge that file, `test_slot_app`, `test_soil_look`, `test_ground_cut` and the tour, PC-check and
-function lists green on the web machine. The 12 test-bench pictures and the timings above are from before the merge.
+function lists green on the web machine. On 0.2.725 again: the cut in the app 21, the slot 8, the labels 4, dust, cut, saved fields and function list 103. The 12 test-bench pictures and the timings above are from before the merge.
 
 **Runs on GitHub:** 52331214401 (8b5ef0b5): green in its second go, before the review. 52383828053 (dd085421): red on two unmarked fields (mended) and `heavy.slot`
-(0920's; it takes the best of three rounds now). 52409679373: cancelled while it waited, the example changes first. **Still to come: the one `[full run]` after 0949.**
+(0920's; it takes the best of three rounds now). 52409679373: cancelled while it waited, the example changes first. **The one `[full run]` after 0949: 52601816421** (a3930b78):
+everything green in its first go but "Windows - install i", stopped at its 15 minutes: the install steps before the self-test took 11.5 min on that machine (the whole job
+is planned at 6.3), the self-test had 2.7 min left; the uninstall errors in it follow from that. Only that job runs again; its result is still open.
 
 **For whoever merges here:** a clone with part of the history made a wrong merge of 0920 (old commits of `main` counted as new, ten false conflicts);
 `git fetch --unshallow` first.
