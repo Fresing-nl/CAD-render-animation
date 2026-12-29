@@ -1,9 +1,44 @@
 # 0997f – Cost per picture · second AI · 29 Dec 2026
 
-**Follow-up needed.** Beside 25,000 parts live ground added
+**Follow-up needed.** At 25,000 parts live ground added
 2.421 s, mostly in Cycles. Full rain more than doubled
 the time per frame. Lowering the rain to a quarter saved 0.357 s but
 changed the picture. The hall's time fell between two dry controls.
+
+## Removing a yard left the next pictures slow
+
+With 25k parts, draw an asphalt yard and then take it out. Rendering
+the original terrain rose from 0.664 to 1.187 s. Removing the workshop
+as well left it at 1.262 s. Same 25,273 objects and same decoded RGB
+as at the start. Of that 1.262 s, 1.252 s was in the render operator
+at `queue.py:3051`. The higher cost carried into later comparisons.
+
+**Use these fresh-process comparisons for the individual extras.**
+Each row starts in its own Blender. “After” is the same view with the
+extra removed. The terrain returned to the original RGB
+in the roads and plants tests too.
+
+| Seconds at 25k | Before | With | After | With minus before |
+|---|---:|---:|---:|---:|
+| Yard on terrain | 0.664 | 1.128 | 1.187 | +0.464 |
+| Three roads on terrain | 0.607 | 0.625 | 0.644 | +0.018 |
+| Plants on terrain | 0.564 | 0.730 | 0.694 | +0.166 |
+| Sea vs sky | 0.497 | 0.984 | 0.688 | +0.488 |
+
+Terrain with plants was 0.730 vs 0.506 for sky (+0.225 s). The road
+difference is smaller than the drift between controls. All four extras
+matched their original 25k RGB checksums. Small deltas are uncertain.
+
+Two further 25k runs reproduced it. In one, 0.613 s became 1.258 s
+after removal. Cycling persistent data off for one render, then on,
+brought that to 0.991 s. In the other, 0.515 s became 0.989 s.
+`maker_workshop.remove_objects:661` removes objects and unused mesh
+data. I still saw 30 new materials with zero users, the off-scene
+`FR ws lamp light` collection and object, and two new node groups.
+Removing only those 30 materials in the disposable scene gave 1.081 s.
+No gain. Check what still gets evaluated before changing cleanup.
+
+## How a session grew with the model
 
 | Seconds per picture | 2k | 10k | 25k | 100k | Extra at 25k | RSS MiB at 25k |
 |---|---:|---:|---:|---:|---:|---:|
@@ -27,9 +62,9 @@ changed the picture. The hall's time fell between two dry controls.
 | 100 trucks | 0.143 | 0.372 | 0.911 | 5.092 | +0.465 | 2,220 |
 | 200 trucks | 0.184 | 0.404 | 0.898 | 5.281 | +0.452 | 2,236 |
 
-¹ Yard and roads are additions to terrain. Plants alone added 0.800 s
-to terrain. Keeping just Street after the three roads took 1.316 s
-(+0.749 vs terrain, 2,240 MiB).
+¹ Yard and roads use terrain as the baseline. In this series the roads
+and plants came **after yard removal**. Their deltas include the slowdown
+above. Keeping just Street took 1.316 s (+0.749 vs terrain, 2,240 MiB).
 
 From 25k to 100k, four times the parts cost 6.1 times as much
 in the wide sea control, 5.8 times with sea, 6.5 times in close sky,
@@ -60,9 +95,10 @@ Use the wide view for another SKY control, then
 yard from (−17, −31) to (21, −20) with `maker_site.draw_yard`, remove
 it, run `maker_roads.set_up_test`, keep Street alone, remove that too,
 then `maker_scatter.set_up_test`. 10 broadleaf, 3 conifers, 10 bushes,
-6 boulders, 116 stones and the grass layer. One street timed slower
-than all three. Order or load may affect the later comparisons, so
-these are differences from the initial terrain run.
+6 boulders, 116 stones and the grass layer at 25k. For the independent
+runs start again and use just one extra, then remove it. Only at 25k
+also test one street, SIMPLE sea and hall, lighter rain and removing
+grass. Separate processes for the four series at each size.
 
 For live ground use the same animated `tests/data/test_soil.step`, 2 s
 at 25 fps, with and without `soil_example.add_parts`. Bake again and run
@@ -140,8 +176,18 @@ allocation was reused. No proof of a continuing leak.
 Tiny CPU pictures highlight scene evaluation costs. No GPU or production
 resolution test. Parked trucks share one design. Plant density, camera
 and motion matter. Native times do not identify a particular Blender
-kernel. Independent controls for scene order in progress.
+kernel. The precise cause of the slowdown after removing the yard is open.
 
 
 Codex (GPT-6). Brief requests GPT-6.3 Astra · High. Exact picker and effort
 unavailable here. High is appropriate for matching the controls.
+
+## Fix rows
+
+| Title | Files | Size |
+|---|---|---|
+| Track render data surviving yard and workshop removal | blender/maker_site.py, maker_workshop.py, queue.py | M |
+| Test static mesh batches in render copies with image checks | blender/queue.py, build.py | L |
+| Reuse unchanged soil tiles without coarsening the simulation | blender/soil.py, soil_draw.py | L |
+| Limit rain geometry for preview and skip idle trail cleanup | blender/weather_fx.py, xview_trails.py | M |
+| Check water state once per unchanged camera and sea | blender/underwater.py | S |
