@@ -189,6 +189,10 @@ soil that falls back; where a deep slot crosses a shallower one the wall leans o
 ~50 s without it) and `test_chips` (its render stood still once; green here and in the next runs). 52000701512: two machines hung while fetching the
 code. **52005903233 on f905f4ef5: green**, 174 jobs, 14.6 minutes, with the wall mended after the clip showed it.
 
+**Runs of the second and third lot:** 52401628539 (before 0842c; every job OK, only its verdict open when last looked at) and **52430793116 on fe434db71: green**, the branch as one
+commit on `main` 0.2.709, 186 jobs, 46 minutes (GitHub was short of machines). The second was needed because 0842c had to be in. `heavy.slot` on Windows: 39 ms with the slot,
+26 ms with a furrow: 13 ms more, allowed 40. The steady cloud costs about 4 ms of that (web machine, three runs each way: 24 against 20 ms).
+
 **Waits for:** the owner's OK on `0920/clip.mp4` in `Fresing-nl/fresing-render-clips` (10 s: from above at 10 m deep, then the ground cut open at 4 m; made on the web machine); then the merge train. Lands before 0925 and 0879b.
 
 **Model and effort:** Opus · High was right (drawn geometry, a film with five other modules). **Subagent:** one, the independent tester; its findings were mended here.
