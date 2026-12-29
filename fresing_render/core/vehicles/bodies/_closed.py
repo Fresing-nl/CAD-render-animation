@@ -129,8 +129,9 @@ def bearing(v) -> dict:
     return {"x": (-.10, round(-v.length + .12, 3)), "width": 2.44, "strong_x": tuple(round(-float(d), 3) for d in bearers(v.length)), "strong_y": (.425, -.425)}
 
 
-def base(b: Closed, floor="ply_floor", sill="alu", rail=True):
-    """Two beams on the truck's frame, cross bearers, the brackets that hold them on it, the floor, and the stepped rail along its edge."""
+def base(b: Closed, floor="ply_floor", sill="alu", rail=True, ribs=0.0):
+    """Two beams on the truck's frame, cross bearers, the brackets that hold them on it, the floor, and the stepped rail along its edge. ``ribs`` = the floor is extruded: ribs along it, as far
+    as this from the walls."""
     L, h, close = b.L, b.h, b.v.close
     b.zone = 0
     if close:                                                                # the beams are channels, open to the middle, on a strip of rubber
@@ -150,6 +151,9 @@ def base(b: Closed, floor="ply_floor", sill="alu", rail=True):
             mount(side, d, k == 0)
     b.zone = 1
     b.box("BODY FLOOR", floor, (.03, L - .04), (-h + .05, h - .05), (.150, FLOOR), 0, seg=0)
+    if ribs and close:
+        for y in np.arange(.016, h - ribs - .03, .040):
+            b.run("FLOOR RIB", floor, [(y - .006, FLOOR - .0002), (y - .005, FLOOR + .0035), (y + .005, FLOOR + .0035), (y + .006, FLOOR - .0002)], .10, L - .11, both=True)
     if rail:
         o = [(h - .075, .045), (h - .016, .045), (h - .016, .062), (h - .002, .072), (h - .002, .150), (h - .010, .158), (h - .010, .212), (h - .030, .212), (h - .030, FLOOR), (h - .075, FLOOR)]
         if close:                                                            # a groove for the marker lamps' cable, an edge the water drips from
@@ -198,11 +202,11 @@ def tape(b: Closed, y=None, z=.185, rear=None, wall=None):
 def tape_rear(b: Closed, d, y1, z0, z1):
     """The red one round the doors: ``y1`` = half the opening, ``z0`` the lower line's middle, ``z1`` the upper one's edge."""
     for k, (w, u, dy, dz) in enumerate(contour.rear(y1 - .05, z0, z1, middle=.05)):
-        b.pair(*strip(f"tape_rear{k or ''}.L", "red", (.002, dy, dz), (-d - .0005 * (dz > dy), w, u), (-1, 0, 0)))
+        b.pair(*strip(f"tape_rear{k or ''}.L", "red", (.002, dy, dz), (-d, w, u), (-1, 0, 0)))
 
 
-def roof(b: Closed, mat="body", trim="alu", over=0.0, wall=.045):
-    """The rounded rail along the top with its gutter, a sheet with a little camber, and the bows under it. ``over`` = how far it reaches over the cab."""
+def roof(b: Closed, mat="body", trim="alu", over=0.0, wall=.045, bows=True):
+    """The rounded rail along the top with its gutter, a sheet with a little camber, and the bows under it. ``over`` = how far it reaches over the cab; ``bows`` = no: an insulated roof, flat and white inside."""
     h, t = b.h, b.top
     arc = [(h - .060 + .058 * math.sin(a), t - .060 + .058 * math.cos(a)) for a in np.linspace(.1, math.pi / 2, b.v.pick(8, 5, 3))]
     gutter = [(h - .002, t - .082), (h - .009, t - .087), (h - .009, t - .108), (h + .003, t - .110), (h + .003, t - .098), (h + .0065, t - .097), (h + .0065, t - .116), (h - .002, t - .121)] if b.near else [(h - .002, t - .125)]
@@ -210,13 +214,15 @@ def roof(b: Closed, mat="body", trim="alu", over=0.0, wall=.045):
     y = np.linspace(-h + .10, h - .10, 9 if b.near else 3)
     z = t - .016 + .014 * (1 - (y / h) ** 2)
     b.run("ROOF SHEET", mat, [*zip(y, z), *zip(y[::-1], z[::-1] - .018)], .03 - over, b.L - .06)
-    if b.near and mat == "body":                                             # white under it, whatever the truck's colour
+    if bows and b.near and mat == "body":                                             # white under it, whatever the truck's colour
         b.run("ROOF LINING", "plate_white", [*zip(y, z - .0175), *zip(y[::-1], z[::-1] - .0195)], .05, b.L - .10)
+    if not bows and b.near:
+        b.box("ROOF LINING", "plate_white", (.05, b.L - .10), (-h + wall + .004, h - wall - .004), (t - .092, t - .086), 0, seg=0)
     if b.v.close:
-        for d in np.arange(.6, b.L - .3, .6):                                # hats, open upwards
+        for d in np.arange(.6, b.L - .3, .6) if bows else ():                                # hats, open upwards
             b.across("ROOF BOW", "galv", [(d - .034, t - .036), (d - .018, t - .036), (d - .013, t - .084), (d + .013, t - .084), (d + .018, t - .036), (d + .034, t - .036), (d + .034, t - .033), (d + .015, t - .033), (d + .010, t - .080), (d - .010, t - .080), (d - .015, t - .033), (d - .034, t - .033)], -h + wall + .006, h - wall - .006)
-        b.rivets([(d, h - .075 + .0005, t - .0125) for d in np.arange(.12 - over, b.L - .12, .15)], .006, look="z")
-    elif b.near and b.v.level == "near":
+        b.rivets([(d, h - .075, t - .0057) for d in np.arange(.12 - over, b.L - .12, .15)], .006, look="z")
+    elif bows and b.near and b.v.level == "near":
         for d in np.arange(1.2, b.L - .6, 1.2):
             b.box("ROOF BOW", "galv", (d - .02, d + .02), (-h + wall + .006, h - wall - .006), (t - .085, t - .035))
 
@@ -240,9 +246,9 @@ def front(b: Closed, mat="body", trim="alu", z0=None, z1=None, r=.055, wall=.045
         b.box("FRONT SILL", trim, (-.004, .03), (-h + r + .02, h - r - .02), (z0 - .03, z0 + .11), .010)
         b.box("FRONT RAIL", trim, (-.004, .05), (-h + r + .02, h - r - .02), (z1 - .115, z1 + .008), .014)
     if whole and b.near:                                                     # its casting: the post's own round, a little proud
-        k = r + .003
-        o = [(-.003, h - r - .075), *((r - k * math.cos(a), h - r + k * math.sin(a)) for a in np.linspace(0, math.pi / 2, b.v.pick(9, 4, 2))), (r + .075, h + .003), (r + .075, h - .05), (r, h - r)]
-        b.put(plate("CORNER CAP", trim, [(-d, y) for d, y in o], TOP, b.top - .100, b.top + .001, .004 if b.v.close else 0), both=True)
+        k = r + .006
+        o = [(-.006, h - r - .075), *((r - k * math.cos(a), h - r + k * math.sin(a)) for a in np.linspace(0, math.pi / 2, b.v.pick(9, 4, 2))), (r + .075, h + .006), (r + .075, h - .05), (r, h - r)]
+        b.put(plate("CORNER CAP", trim, [(-d, y) for d, y in o], TOP, b.top - .142, b.top + .001, .004 if b.v.close else 0), both=True)
     b.rivets([(r + .040, h, z) for z in np.arange(z0 + .1, z1 - .1, .15)], .006)
     b.rivets([(-.0005, s * (h - r - .040), z) for s in (1, -1) for z in np.arange(z0 + .16, z1 - .16, .15)], .006, both=False, look="front")
 
@@ -338,8 +344,10 @@ def leaf(b: Closed, d, e, z0, z1, node, front=False, grip=True, mat="body", y=No
     size, at = (H.PAN if wide > .62 else (.200, .120)), z0 + min(.62, tall * .5)
     hole = (H.pan_hole(d + .062, at, *size),) if grip else ()
     f.flat("SIDE DOOR", mat, rect(d + .012, z0 + .012, e - .012, z1 - .012, .016, n), y - thick, y + .006, hole, .0025)
-    if not f.few:
-        f.ring("SIDE DOOR SEAL", "rubber", d + .003, e - .003, z0 + .003, z1 - .003, .0105, y - thick + .004, y + .0035, .022, n)
+    if not f.few:                                                            # an aluminium edge, the rubber at its outer side
+        f.ring("SIDE DOOR SEAL", "rubber", d + .003, e - .003, z0 + .003, z1 - .003, .0105, y - (.010 if f.close else thick - .004), y + .0035, .022, n)
+        if f.close:
+            f.ring("DOOR EDGING", "alu", d + .0045, e - .0045, z0 + .0045, z1 - .0045, .0095, y - thick + .003, y - .010, .021, 3)
     f.flat("SIDE DOOR LINING", "plate_white", rect(d + .034, z0 + .034, e - .034, z1 - .034, .014, 1), y - thick - .004, y - thick + .001)
     if f.close:                                                              # the lip on its inside, a scuff plate, the emergency knob
         f.ring("SIDE DOOR SEAL", "rubber", d + .014, e - .014, z0 + .014, z1 - .014, .016, y - thick - .010, y - thick + .001, .016, 3, bevel=.003)
@@ -395,21 +403,22 @@ def treads(b: Closed, kind, d, e, k):
         if kind == "deep":                                                   # cheeks that run in two rails under the floor
             f.upright("STEP SIDE", "chassis", [(t[0], a + .010), (t[1], a + .010), (t[1], c - .050), (t[0], c - .050)], -.525, .030)
             f.box("STEP RAIL", "galv", (q - s * .020, q + s * .014), (h - .60, h - .068), (.028, .052), .003)
+            f.box("STEP SIDE", "chassis", (q - s * .012, q + s * .008) if s > 0 else (q + s * .008, q - s * .012), (a - .14, a + .02), (.030, .050), .002)     # the runner in its rail
             if f.close:
                 f.upright("STEP SIDE", "chassis", [(q - s * .018, a + .060), (q + s * .012, a + .060), (q + s * .012, a + .070), (q - s * .018, a + .070)], -.30, .030)
                 f.heads([(q + s * .014 + u, c - .050, z) for u in (0,) for z in (-.20, -.50)], .007, "steel", "bolt")
         elif k:                                                              # two arms that fold: a parallelogram
             zt = -.24 * k + .024
-            for o in (0, -.115) if f.close else (0,):
-                f.rod("STEP SIDE", "chassis", [(q + s * .006, h - .08 + o, .030), (q + s * .006, h - .16 + y + o, zt)], .011, 10, 5, flat=.6)
+            for o in (0, .034) if f.close else (0,):                         # (they hang outside the truck's side guard)
+                f.rod("STEP SIDE", "chassis", [(q + s * .006, h - .050 + o, .044), (q + s * .006, h - .16 + y + o, zt)], .011, 10, 5, flat=.6)
                 if f.close:
-                    for w, z in ((h - .08 + o, .030), (h - .16 + y + o, zt)):
+                    for w, z in ((h - .050 + o, .036), (h - .16 + y + o, zt)):
                         f.rod("STEP SIDE", "steel", [(q - s * .006, w, z), (q + s * .020, w, z)], .010, 8)
 
 
 # --------------------------------------------------------------------------------------------- the rear
-def rear_frame(b: Closed, mat="alu", post=.075, head=.17, sill=.17, buffer=True):
-    """Posts, head with the high marker lamps and a strip the rain runs off, sill with its rubber, drains and buffers, cast corners. -> (half the opening, its lower edge, its upper edge)."""
+def rear_frame(b: Closed, mat="alu", post=.075, head=.17, sill=.17, buffer=True, brow=None):
+    """Posts, head with the high marker lamps and a strip the rain runs off, sill with its rubber, drains and buffers, cast corners. ``brow`` = (how far before the front wall, how high) the front marker lamps sit on a part over the cab. -> (half the opening, its lower edge, its upper edge)."""
     L, h, t, close = b.L, b.h, b.top, b.v.close
     y1, z0, z1 = h - post, FLOOR + .012, t - head
     o = [(L - .105, h - .002), (L - .012, h - .002), (L, h - .014), (L, h - post), (L - .030, h - post), (L - .030, h - post + .016), (L - .105, h - post + .016)]
@@ -421,7 +430,7 @@ def rear_frame(b: Closed, mat="alu", post=.075, head=.17, sill=.17, buffer=True)
     if b.near:
         cap(b, mat, (L - .100, L + .0045), (t - .098, t + .002))
     for nm, kind, x, lens, a in (("outline_rear", "outline_rear", -L - .006, "lens_red", -1), ("outline_box", "outline_front", .004, "lens_white", 1)):
-        b.lamp("END MARKER", nm + ".L", kind, (.022, .11, .042) if a < 0 else (.022, .042, .09), (x, h - .13 if a < 0 else h - .10, t - .075), (a, 0, 0), .008 if close else 0, lens, both=True)
+        b.lamp("END MARKER", nm + ".L", kind, (.022, .11, .042) if a < 0 else (.022, .042, .09), (x, h - .13 if a < 0 else h - .10, t - .075) if a < 0 or not brow else (brow[0], h - .10, brow[1]), (a, 0, 0), .008 if close else 0, lens, both=True)
     f = H.Face(b, rear=True)
     if close:                                                                # the lamps' rubber feet
         f.box("LAMP FOOT", "rubber", (h - .193, h - .067), (L - .002, L + .004), (t - .102, t - .048), .002)
@@ -430,16 +439,17 @@ def rear_frame(b: Closed, mat="alu", post=.075, head=.17, sill=.17, buffer=True)
     face = L + .022                                                          # the sill: rubber along its edge, a folded grip on top, what drains the floor
     m = z0 - .060 - (sill - .076) / 2
     if buffer:
-        n, w = (4, .20) if close else (2, .42)
+        n = 4 if close else 2                                                # a nearly closed row of blocks
+        w = (y1 - .16) / n - .012
         for k in range(n):
             u = (k + .5) * (y1 - .16) / n
-            f.box("SILL STRIP", "rubber", (u - w / 2, u + w / 2), (face - .002, face + .016), (m - .024, m + .024), .006, 1)
+            f.box("SILL STRIP", "rubber", (u - w / 2, u + w / 2), (face - .002, face + .034), (m - .040, m + .040), .008, 1)
             if close:
-                f.heads([(u + q * w * .3, face + .016, m) for q in (-1, 1)], .007, "steel", "bolt")
+                f.heads([(u + q * w * .3, face + .034, m) for q in (-1, 1)], .008, "steel", "bolt")
         H.buffer(f, h - .13, z0 - sill / 2 - .05, L + .020, .14, sill * .80)
     if close:
         for u in np.arange(.06, y1 - .02, .045):
-            f.box("SILL GRIP", mat, (u - .003, u + .003), (L - .085, L - .034), (z0 - .001, z0 + .0015), 0, 0)
+            f.box("SILL GRIP", mat, (u - .003, u + .003), (L - .095, L - .050), (z0 - .001, z0 + .0015), 0, 0)
         for u in (.30, y1 - .10):
             f.rod("FLOOR DRAIN", "rubber", [(u, L - .050, z0 - sill + .004), (u, L - .050, z0 - sill - .045), (u, L - .044, z0 - sill - .058)], (.011, .011, .014), 10)
         f.heads([(u, L, z) for u in (h - .040,) for z in np.arange(z0 - sill + .06, t - .14, .30)], .0065, "steel")
@@ -460,8 +470,12 @@ def double_doors(b: Closed, frame, mat="body", leaf=.032, bars=2, hinges=4, meta
         lip = .013                                                           # the rubber one sees round each leaf
         b.box("BOX DOOR", mat, (f - leaf, f), (a + lip + .006, y1 - .004 - lip - .006), (z0 + lip + .006, z1 - lip - .006), 0, both=True, node=node, zone=2, seg=0)
         q.ring("DOOR EDGING", trim, a + lip, y1 - .004 - lip, z0 + lip, z1 - lip, .034, f - leaf - .002, e, .010, 2 if q.close else 0, bevel=.0015)
-        q.ring("DOOR SEAL", "rubber", a, y1 - .004, z0, z1, lip + .002, f - leaf, f + .0005, .012, 2 if q.close else 0)
-        if q.close:                                                          # its lips, one behind the other
+        q.ring("DOOR SEAL", "rubber", a, y1 - .004, z0, z1, lip + .002, f - (.013 if q.close else leaf), f + .0005, .012, 2 if q.close else 0)
+        if q.close:                                                          # the leaf's own edge, lips round it, the one below that lies on the sill
+            q.ring("DOOR EDGING", trim, a + .002, y1 - .006, z0 + .002, z1 - .002, lip + .002, f - leaf, f - .013, .012, 2)
+            for back in np.arange(.030, leaf - .010, .017):
+                q.ring("DOOR SEAL", "rubber", a - .0005, y1 - .0025, z0 - .0005, z1 + .0005, .006, f - back - .007, f - back, .012, 1)
+            b.box("DOOR SEAL", "rubber", (f - .016, f - .007), (a + .004, y1 - .008), (z0 - .0095, z0 + .003), .002, both=True, node=node)
             q.ring("DOOR SEAL", "rubber", a - .001, y1 - .002, z0 - .001, z1 + .001, .0045, f - .006, f + .0035, .012, 2, bevel=.001)
             q.ring("DOOR SEAL", "rubber", a + .0075, y1 - .0115, z0 + .0075, z1 - .0075, .003, f - .002, f + .003, .010, 2)
             q.heads([(u, e, z) for z in np.arange(z0 + .15, z1 - .1, .22) for u in (a + lip + .024, y1 - .004 - lip - .024)], .004, trim)
@@ -485,8 +499,12 @@ def double_doors(b: Closed, frame, mat="body", leaf=.032, bars=2, hinges=4, meta
     else:
         for z in np.linspace(z0 + .16, z1 - .16, hinges):
             H.strap_hinge(q, fix, y1, b.h, f + .0005, L, (P[1], P[0]), z, trim)
+            if q.close:                                                      # the plate its fixed half stands on, bolted to the post's side
+                w = H.Face(b)
+                w.flat("BOX HINGE", trim, rect(L - .098, z - .070, L - .020, z + .070, .008, 2), b.h - .003, b.h + .0055, bevel=.001)
+                w.heads([(L - .088 + .0 * s, b.h + .0055, z + s * .020) for s in (1, -1)], .0085, "steel", "bolt")
         for k, y in enumerate((.105, .505 * y1)[:bars] if bars > 1 else (.16,)):
-            H.lock_bar(q, fix, y, f + .0005, z0, z1, z0 + (.40, .57)[k], metal, L + .0045)
+            H.lock_bar(q, fix, y, f + .0005, z0, z1, z0 + (.40, .57)[k], "zinc" if metal == "galv" else metal, L + .0045)
         H.holder(H.Face(b), L - y1 - .035, .096, b.h - .002)                  # the hook on the side that holds the leaf
     b.hinge(node, (*P, 0), "z", far, share)
 
@@ -537,20 +555,23 @@ def roller_door(b: Closed, frame, is_open=False, mat="plate_white"):
             f.rod("ROLLER LOCK", "galv", [(0, w + .010, z0 + .062), (0, w + .032, z0 + .062)], .011, 12)
             f.flat("ROLLER LOCK", "galv", [(-.012, z0 + .052), (-.012, z0 + .072), (.150, z0 + .070), (.150, z0 + .054)], w + .024, w + .033, bevel=.002)
             f.box("ROLLER LOCK", "black", (.075, .165), (w + .018, w + .039), (z0 + .047, z0 + .077), .008, 2)
+            if close and not is_open:                                        # what the hook goes in, on the sill
+                f.flat("LOCK KEEPER", "cast", rect(-.045, z0 - .046, .045, z0 + .004, .006, 2), L + .003, L + .009, bevel=.001)
+                f.heads([(u, L + .009, z0 - .024) for u in (-.032, .032)], .0072, "steel", "bolt")
             if close:
                 f.heads([(u, w + .004, z) for u in (-.108, .108) for z in (z0 + .032, z0 + .090)], .006, "steel", "bolt")
         f.box("ROLLER HANDLE", "black", (.46, .64), (w - .001, w + .004), (z0 + .026, z0 + .094), .004)      # a step that is a handle too
         f.along("ROLLER HANDLE", "black", [(w, z0 + .070), (w + .034, z0 + .070), (w + .036, z0 + .086), (w + .030, z0 + .086), (w + .028, z0 + .077), (w, z0 + .078)], .475, .625)
         with b.only(1):                                                      # the strap one pulls it down with
-            f.flat("ROLLER STRAP", "black", [(.315, z0 + .050), (.345, z0 + .050), (.347, z0 - .08), (.349, z0 - .30), (.319, z0 - .30), (.317, z0 - .08)], w + .002, w + .006)
+            f.flat("ROLLER STRAP", "black", [(.315, z0 + .050), (.345, z0 + .050), (.347, z0 - .08), (.349, z0 - .30), (.319, z0 - .30), (.317, z0 - .08)] if is_open else [(.315, z0 + .050), (.345, z0 + .050), (.345, z0 + .014), (.315, z0 + .014)], w + .002, w + .006)
             f.box("ROLLER STRAP", "galv", (.308, .352), (w, w + .010), (z0 + .036, z0 + .060), .003)
-            if close:
+            if close and is_open:                                            # (shut, it is tucked in behind the curtain)
                 f.rod("ROLLER STRAP", "black", [(.334, w + .004, z0 - .29), (.334, w + .004, z0 - .335)], .012, 10)
 
 
 def rear(b: Closed, kind, is_open, frame_mat="alu", **kw):
     """The rear with the doors that are asked for: "double" or "roller"."""
-    fr = rear_frame(b, frame_mat, **{k: kw.pop(k) for k in ("post", "head", "sill", "buffer") if k in kw})
+    fr = rear_frame(b, frame_mat, **{k: kw.pop(k) for k in ("post", "head", "sill", "buffer", "brow") if k in kw})
     if kind == "roller":
         roller_door(b, fr, is_open)
     else:

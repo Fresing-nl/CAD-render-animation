@@ -163,7 +163,7 @@ def lock_bar(leaf: Face, fix: Face, u, face, z0, z1, hand, mat="galv", keep=0.0,
     for q in guides if not leaf.few else guides[1:2]:
         if abs(z0 + q * H - hand) > .09:
             bearing(leaf, u, face, w, z0 + q * H, .038, mat, 2)
-    for z, s in ((z0 - .024, 1), (z1 + .024, -1)):
+    for z in (z0 - .024, z1 + .024):
         cam(leaf, fix, u, w, z, keep, mat, way)
     handle(leaf, u, face, w, hand, mat, way)
 
@@ -181,21 +181,22 @@ def bearing(leaf: Face, u, face, w, z, tall, mat, holes):
 
 
 def cam(leaf: Face, fix: Face, u, w, z, keep, mat, way=1):
-    """The forked nose at the bar's end, and the keeper on the frame it grips."""
+    """The forked nose at the bar's end, and the keeper on the frame it grips: a darker casting."""
+    cast = "cast" if mat == "zinc" else mat
     s, t = way, .016 if leaf.close else .020
     p = u + s * .046                                                          # the keeper's bolt
     nose = [(u - s * .018, w - .004), (u - s * .012, w + .014), (u + s * .010, w + .017), (u + s * .052, w + .012), (u + s * .066, w + .002), (u + s * .064, w - .006), (p + s * .008, w - .003), (p, w + .003), (p - s * .010, w - .004), (u + s * .022, w - .016), (u - s * .008, w - .016)]
     if leaf.close:
         leaf.upright("LOCK CAM", mat, nose, z - t / 2, z + t / 2)
-        fix.flat("LOCK KEEPER", mat, rect(p - KEEPER[0] / 2, z - KEEPER[1] / 2, p + KEEPER[0] / 2, z + KEEPER[1] / 2, .010, 3), keep, keep + .005, bevel=.001)
+        fix.flat("LOCK KEEPER", cast, rect(p - KEEPER[0] / 2, z - KEEPER[1] / 2, p + KEEPER[0] / 2, z + KEEPER[1] / 2, .010, 3), keep, keep + .005, bevel=.001)
         for q in (-1, 1):                                                    # two ears and the bolt between them
-            fix.upright("LOCK KEEPER", mat, [(p - .026, keep + .004), (p - .017, w + .006), (p - .008, w + .012), (p + .008, w + .012), (p + .017, w + .006), (p + .026, keep + .004)], *sorted((z + q * .012, z + q * .019)))
+            fix.upright("LOCK KEEPER", cast, [(p - .026, keep + .004), (p - .017, w + .006), (p - .008, w + .012), (p + .008, w + .012), (p + .017, w + .006), (p + .026, keep + .004)], *sorted((z + q * .012, z + q * .019)))
         fix.rod("LOCK KEEPER", mat, [(p, w - .002, z - .019), (p, w - .002, z + .019)], .0065, 8)
         fix.heads([(p + q * .050, keep + .005, z) for q in (-1, 1)], .0085, "steel", "bolt")
     else:
         leaf.box("LOCK CAM", mat, (u - s * .016, u + s * .060), (w - .014, w + .014), (z - t / 2, z + t / 2))
-        fix.box("LOCK KEEPER", mat, (p - KEEPER[0] / 2, p + KEEPER[0] / 2), (keep, keep + .006), (z - KEEPER[1] / 2, z + KEEPER[1] / 2))
-        fix.box("LOCK KEEPER", mat, (p - .018, p + .018), (keep + .004, w + .008), (z - .022, z + .022))
+        fix.box("LOCK KEEPER", cast, (p - KEEPER[0] / 2, p + KEEPER[0] / 2), (keep, keep + .006), (z - KEEPER[1] / 2, z + KEEPER[1] / 2))
+        fix.box("LOCK KEEPER", cast, (p - .018, p + .018), (keep + .004, w + .008), (z - .022, z + .022))
 
 
 def handle(leaf: Face, u, face, w, z, mat, way=1):
@@ -230,7 +231,7 @@ def pan(leaf: Face, u, z, w, wide=PAN[0], tall=PAN[1], out=0.0, mat="stainless",
     n = leaf.n(5, 2, 1)
     e, z0, z1 = u + wide, z - tall / 2, z + tall / 2
     leaf.ring("DOOR BOWL", mat, u, e, z0, z1, .016, w - .001, w + .0028, .024, n, bevel=.001)
-    k = .0145
+    k = .006 if leaf.few else .0145                                          # (without its walls the pan's bottom reaches into the leaf)
     if not leaf.few:
         leaf.ring("DOOR BOWL", mat, u + .012, e - .012, z0 + .012, z1 - .012, .004, w - deep, w + .001, .014, n)
     leaf.flat("DOOR BOWL", mat, rect(u + k, z0 + k, e - k, z1 - k, .012, 1), w - deep - .002, w - deep)
@@ -314,7 +315,7 @@ def holder(fix: Face, u, z, w, reach=.060, name="DOOR HOLDER"):
 def grab(fix: Face, u, w, z0, z1, name="GRAB HANDLE", mat="stainless"):
     """A bar to pull oneself up by, on two feet."""
     o = .048
-    pts = [(u, w, z0), (u, w + o * .7, z0 + .006), (u, w + o, z0 + .030), (u, w + o, z1 - .030), (u, w + o * .7, z1 - .006), (u, w, z1)] if fix.close else [(u, w, z0), (u, w + o, z0 + .02), (u, w + o, z1 - .02), (u, w, z1)]
+    pts = [(u, w, z0), (u, w + o * .7, z0 + .006), (u, w + o, z0 + .030), (u, w + o, z1 - .030), (u, w + o * .7, z1 - .006), (u, w, z1)] if fix.close else [(u, w - .028, z0), (u, w + o, z0 + .02), (u, w + o, z1 - .02), (u, w - .028, z1)]
     fix.rod(name, mat, pts, .0115, 12, 5)
     if fix.close:
         for z, s in ((z0, -1), (z1, 1)):

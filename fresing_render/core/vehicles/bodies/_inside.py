@@ -84,9 +84,9 @@ def heavier(v) -> float:
     return (.12 if v.partition != "none" else 0) + {"none": 0, "half": .013, "full": .025}[v.deck] * v.bed * 2.4 + (v.kick or 0) * v.bed * .016
 
 
-def inside(b, v, wall, front, holes, y1, z1):
+def inside(b, v, wall, front, holes, y1, z1, cold=False):
     """``wall`` = how thick the side walls are with their lining, ``front`` the front one; ``holes`` = {side: its openings}; ``y1``, ``z1`` = half the rear
-    opening and its upper edge."""
+    opening and its upper edge. ``cold`` = a refrigerated body: a foot strip along its walls, drains instead of boards."""
     if not b.near:                                                           # (traffic: nobody sees it)
         return
     y, L = b.h - wall, b.L
@@ -99,6 +99,9 @@ def inside(b, v, wall, front, holes, y1, z1):
         with b.only(s):
             f = H.Face(b)
             lining(b, y, front, e, holes[name], z1)
+            if cold and f.close and not v.kick:
+                for a, c in spans(front + .01, e, holes[name], FLOOR, FLOOR + .22, .0):
+                    f.along("KICK PLATE", "alu", [(y + .001, FLOOR + .001), (y - .022, FLOOR + .001), (y - .022, FLOOR + .005), (y - .010, FLOOR + .010), (y - .005, FLOOR + .022), (y - .004, FLOOR + .215), (y + .001, FLOOR + .222)], a, c)
             if v.kick:
                 top = FLOOR + v.kick
                 for a, c in spans(front + .01, e, holes[name], FLOOR, top, .0):
@@ -113,10 +116,13 @@ def inside(b, v, wall, front, holes, y1, z1):
     n = int(v.rings or 0) // 2
     H.lashing(H.Face(b), [(d, y - .205) for d in (np.linspace(front + .35, L - .40, n) if n > 1 else [L / 2] * n)], FLOOR)
     if b.v.close:                                                            # the floor's boards: a joint every 1.25 m, rows of sunk screws
-        for d in np.arange(1.25, L - .3, 1.25):
+        for d in np.arange(1.25, L - .3, 1.25) if not cold else ():
             b.box("FLOOR JOINT", "dark", (d - .0015, d + .0015), (-y + .01, y - .01), (FLOOR - .001, FLOOR + .0006), 0, seg=0)
-        P = [(-d + o, w, FLOOR - .0008) for d in np.arange(1.25, L - .3, 1.25) for o in (-.03, .03) for w in np.arange(-y + .10, y - .05, .30)]
-        b.put(H.heads("SCREW HEADS", "steel", P, (0, 0, 1), .0055))
+        P = [] if cold else [(-d + o, w, FLOOR - .0008) for d in np.arange(1.25, L - .3, 1.25) for o in (-.03, .03) for w in np.arange(-y + .10, y - .05, .30)]
+        if P:
+            b.put(H.heads("SCREW HEADS", "steel", P, (0, 0, 1), .0055))
+        if cold:                                                             # drains at the corners
+            b.put(H.heads("FLOOR DRAIN", "dark", [(-d, s * (y - .10), FLOOR + .0005) for d in (front + .12, L - .22) for s in (1, -1)], (0, 0, 1), .021, "dot"))
         b.box("FLOOR SEAL", "plate_white", (front, e), (y - .012, y + .002), (FLOOR - .001, FLOOR + .010), .004, both=True)
     if v.lights == "round":                                                  # they go on with the cab light
         for k, d in enumerate(np.linspace(.7, L - .7, max(2, round(L / 2.0)))):
@@ -153,8 +159,8 @@ def rail(f, a, c, y, z):
     f.heads([(u, y - .0155, z) for u in us[::2]], .013, "dark", "dot", "LASHING SLOT", "in")
     f.heads([(u, y - .0155, z) for u in us[1::2]], .0095, "dark", "dot", "LASHING SLOT", "in", long=.030)
     for s in (1, -1):
-        f.along("LASHING RAIL", "galv", [(y - .001, z + s * .064), (y - .003, z + s * .064), (y - .0035, z + s * .046), (y - .0155, z + s * .040), (y - .001, z + s * .040)], a, c)
-    f.heads([(u, y - .003, z + s * .055) for u in np.arange(a + .06, c - .03, .25) for s in (1, -1)], .0055, "steel", out="in")
+        f.along("LASHING RAIL", "galv", [(y - .001, z + s * .064), (y - .0055, z + s * .064), (y - .006, z + s * .046), (y - .0155, z + s * .040), (y - .001, z + s * .040)], a, c)
+    f.heads([(u, y - .0055, z + s * .055) for u in np.arange(a + .06, c - .03, .25) for s in (1, -1)], .0055, "steel", out="in")
 
 
 def partition(b, d, y, has_door):

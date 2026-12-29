@@ -55,7 +55,7 @@ def make(v):
     if over:
         nose(b, z0)
         boxes.append(((-REACH, 0), (-b.h, b.h), (z0, b.top)))
-    fr = S.rear_of(b, v, things, behind, "alu" if v.frame == "usual" else v.frame, **({"hinges": 5} if v.rear == "double" else {}))
+    fr = S.rear_of(b, v, things, behind, "alu" if v.frame == "usual" else v.frame, **({"hinges": 5} if v.rear == "double" else {}), **({"brow": (REACH + .002, z0 + .15)} if over else {}))
     if S.shows(v):
         I.inside(b, v, .047, .051, holes, fr[0], fr[2])
         if v.cargo != "none":
@@ -86,7 +86,7 @@ def household(b, d0=0.0, under=9.0):
                                    ((2.00, "trim", "SOFA"),))[(k + (s > 0) * 2) % 4]):
                 if z + hi > FLOOR + under - .13:                              # (a second floor hangs there)
                     break
-                b.box(name, mat, (d, d + deep - .03), (s * .04, s * y0) if s > 0 else (-y0, -.04), (z, z + hi - .01), .04 if name == "SOFA" else .006)
+                b.box(name, mat, (d, d + deep - .03), (s * .04, s * y0) if s > 0 else (-y0, -.04), (z, z + hi - .002), .04 if name == "SOFA" else .006)
                 if b.near and name == "WARDROBE":
                     b.box("WARDROBE JOINT", "dark", (d - .003, d + deep - .026), (s * .605 - .003, s * .605 + .003), (z + .08, z + hi - .05), 0, seg=0)
                     for q in (-.05, .05):

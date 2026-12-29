@@ -145,7 +145,7 @@ def details():
         "c_hinge": (BOX, (6.2 + .55, 1.62, 1.15), (6.2, 1.17, .95), 34, {"colour": BLUE}), "c_corner": (BOX, (6.2 + .9, 1.95, .55), (6.2, 1.12, .02), 32, {"colour": BLUE}),
         "c_top": (BOX, (6.2 + 1.0, 1.9, 2.55), (6.12, 1.05, 2.48), 34, {"colour": BLUE}), "c_reefer_lock": (REEFER, (7.2 + .95, -.10, .85), (7.2, -.30, .75), 30, {}),
         "c_reefer_open": ({**REEFER, "body_open": "rear"}, (7.2 + .9, .55, 1.0), (7.0, 1.35, .45), 24, {}), "c_unit": (REEFER, (-2.0, -2.2, 3.0), (-.3, -.1, 2.33), 40, {"cab": False}),
-        "c_roller": (dict(body_rear="roller"), (6.2 + 1.0, -.55, .9), (6.2, -.1, .35), 26, {"colour": BLUE}), "c_under": (BOX, (2.0, 2.0, -.72), (3.3, .45, .05), 22, {"cab": False}),
+        "c_roller": (dict(body_rear="roller"), (6.2 + 1.0, -.55, .9), (6.2, -.1, .35), 26, {"colour": BLUE}), "c_under": (BOX, (6.2 + .1, .75, -.62), (4.6, .35, .06), 20, {"cab": False}),
         "c_front": (BOX, (-1.5, 2.6, 2.6), (.1, 1.1, 2.1), 32, {"cab": False, "colour": BLUE}), "c_door_grip": (door, (2.3, 1.25 + .7, 1.0), (2.60, 1.25, .84), 30, {"cab": False, "colour": BLUE}),
         "c_door_hinge": (door, (3.70, 1.25 + .5, 1.42), (3.34, 1.25, 1.27), 34, {"cab": False, "colour": BLUE}),
         "c_lift": (dict(rear=["lamps", "tail_lift"]), (6.2 + 2.6, 2.4, .2), (6.3, .3, .1), 30, {"colour": BLUE}),

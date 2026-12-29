@@ -133,7 +133,7 @@ class Things:
     def __init__(self, b, v):
         self.b, self.v = b, v
         self.items = [P.item_of(d, k) for k, d in enumerate(v.places or ())]
-        b.busy, b.few = v.close and len(self.items) > 7, b.few or not v.close and len(self.items) > 5                          # many things: rounder edges only from close by
+        b.busy, b.few = v.close and len(self.items) > 7, not v.close and (b.few or len(self.items) > 5 or v.cargo != "none" and shows(v))                          # many things: rounder edges only from close by
 
     def on(self, wall):
         return [i for i in self.items if i.wall == wall]
@@ -246,7 +246,7 @@ def rear_of(b, v, things, behind, frame_mat, tape_y=None, face=-.0105, **kw) -> 
     """The rear as it was chosen: doors, a roller door, or a closed wall with things in it; and the body's reflecting tape. ``face`` = where the sides' face
     lies against the body's own width."""
     if v.rear == "wall":
-        fr = rear_wall(b, things, frame_mat, **{k: kw[k] for k in ("post", "head", "sill") if k in kw})
+        fr = rear_wall(b, things, frame_mat, **{k: kw[k] for k in ("post", "head", "sill", "brow") if k in kw})
     else:
         if v.rear == "double" and things.last() > b.L - 1.35:                # (else its leaves lie along the sides: something stands there)
             kw["far"] = -100
@@ -471,7 +471,9 @@ def flat_leaf(b, i, z0, z1, node, mat="body"):
     n, thin = f.n(4, 2, 1), min(i.wide, i.high) < .4
     f.flat("SIDE FLAP", mat, rect(d + .010, z0 + .010, e - .010, z1 - .010, .015, n), y - .026, y + .005, bevel=.003)
     if not f.few:
-        f.ring("SIDE FLAP SEAL", "rubber", d + .003, e - .003, z0 + .003, z1 - .003, .0085, y - .024, y + .0025, .018, n)
+        f.ring("SIDE FLAP SEAL", "rubber", d + .003, e - .003, z0 + .003, z1 - .003, .0085, y - (.009 if f.close else .024), y + .0025, .018, n)
+        if f.close:
+            f.ring("SIDE FLAP RIM", "alu", d + .0045, e - .0045, z0 + .0045, z1 - .0045, .008, y - .026, y - .009, .017, 3)
     f.ring("SIDE FLAP RIM", "alu", d + .010, e - .010, z0 + .010, z1 - .010, .026 if thin else .036, y - .034, y - .025, .015, n, bevel=.0015)
     f.flat("SIDE FLAP LINING", "plate_white", rect(d + .030, z0 + .030, e - .030, z1 - .030, 0, 1), y - .029, y - .025)
     if f.close:
@@ -584,7 +586,7 @@ def window(b, i, z0, z1, k, node):
         if fix.close:
             f.rod("WINDOW STAY", "stainless", [(c, y + .015, z0 + .023), (c, y + .0185, z0 + .023)], .009, 12)
         if k > 0:
-            yy, zz = turned_about(True, y + .006, z0 + .05, 40 * k, py, pz)
+            yy, zz = turned_about(True, y + (.006 if fix.close else .013), z0 + (.05 if fix.close else .09), 40 * k, py, pz)
             foot = (c + s * .02, y - .022, z0 + .10)
             if fix.close:                                                    # a stay in two tubes with its knob
                 m = tuple((np.asarray(foot) * .45 + np.asarray((c, yy, zz)) * .55))

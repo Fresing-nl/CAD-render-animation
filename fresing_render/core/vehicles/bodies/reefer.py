@@ -81,7 +81,7 @@ def evaporator(b, d0, z1):
     for q in (-.52, 0, .52):
         H.fan(b, d0 + .622, q, z1 - .118, .088, 1)
     b.across("EVAPORATOR TRAY", "stainless", [(d0, zb - .003), (d0 + .50, zb + .017), (d0 + .605, zb + .067), (d0 + .612, zb + .060), (d0 + .50, zb + .004), (d0, zb - .018)], -y - .006, y + .006)
-    b.rod("EVAPORATOR DRAIN", "grey", [(d0 + .03, y - .06, zb - .01), (d0 + .03, y - .06, FLOOR + .01)], .012, 10)
+    b.rod("EVAPORATOR DRAIN", "plate_white", [(d0 + .03, y - .06, zb - .01), (d0 + .03, y - .06, FLOOR + .01)], .012, 10)
     if close:
         for q in (-.26, .26):                                                # its panels' joints, screws
             b.box("EVAPORATOR SEAM", "grey", (d0 + .10, d0 + .622), (q - .001, q + .001), (zb + .02, zt), 0, seg=0)
@@ -93,7 +93,7 @@ def make(v):
     behind, beside = v.open in ("rear", "all"), v.open in ("side", "all")
     metal = "stainless" if v.look == "steel" else "alu"
     things, holes, rim = S.Things(b, v), {}, "stainless" if v.frame == "usual" else v.frame
-    base(b, floor="alu", sill=metal)
+    base(b, floor="alu", sill=metal, ribs=.079)
     front(b, wall=.075, trim="body", r=.035)
     S.cut_front(b, things)
     for s, name in ((1, "left"), (-1, "right")):
@@ -106,7 +106,7 @@ def make(v):
                     b.rivets([(d, b.h - .009, z) for d in np.arange(a + .05, e - .03, .20) for z in (.232, .445)], .0055, mat="stainless")
                 for a, e in S.spans(.12, b.L - .10, hole, .47, .51):
                     b.box("BUMP RAIL", "stainless", (a, e), (b.h - .012, b.h + .004), (.47, .51), .006, both=True)
-    roof(b, trim="body", wall=.075)
+    roof(b, trim="body", wall=.075, bows=False)
     S.cut_roof(b, things)
     fr = S.rear_of(b, v, things, behind, rim, (b.h - .0085, .190), post=.085, head=.18, **({"leaf": .078, "metal": rim if rim != "alu" else "stainless", "hinges": 5} if v.rear == "double" else {}))
     if b.near:
@@ -118,7 +118,7 @@ def make(v):
     if b.near and S.shows(v):                                        # the evaporator under the roof
         evaporator(b, .08, b.top - .088)
     if S.shows(v):
-        I.inside(b, v, .079, .081, holes, fr[0], fr[2])
+        I.inside(b, v, .079, .081, holes, fr[0], fr[2], cold=True)
         I.load(b, v, .70, b.L - .2, 2.42)
     things.draw()
     m = b.finish(boxes, logo=-.0115)

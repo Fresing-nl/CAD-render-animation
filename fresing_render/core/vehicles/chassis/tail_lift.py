@@ -19,7 +19,7 @@ DEEP, THICK, AXIS, OFF = 1.75, .075, .50, .105            # the platform; how fa
 def platform(b, node, z, deep, wide, x):
     """Lying: hollow aluminium planks in a frame, thin at its far edge, a grip pattern, two flaps that stop a trolley, foot switches, the lugs it hangs on."""
     s = [(x, z - THICK), (x, z), (x - deep, z - .010), (x - deep, z - .024), (x - deep * .72, z - THICK)]
-    b.add(plate("LIFT PLATFORM", "alu", s, SIDE, -wide / 2, wide / 2, 0, node))
+    b.add(plate("LIFT PLATFORM", "alu", s, SIDE, -wide / 2 + .005 * b.near, wide / 2 - .005 * b.near, 0, node))          # (inside its edges: two faces in one plane render black)
     if not b.near:
         return
     close = b.v.close

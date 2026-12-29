@@ -89,3 +89,34 @@ def test_nothing_hangs_in_the_air(sort, level):
                                  {"body": "reefer", "body_look": "steel", "body_open": "rear"}, {"body": "furniture", "body_look": "band", "body_side_doors": "two"}))
 def test_nothing_of_a_body_hangs_in_the_air(own, level):
     assert loose(body(truck(**own), level).parts) == []
+
+
+@pytest.mark.parametrize("seed", range(4))
+def test_bodies_set_at_random_hold_together(seed):
+    """Any choices with any things: within the triangles, nothing loose (the first sweep of this kind found six faults no picture had shown)."""
+    import random
+    rnd, made = random.Random(seed), 0
+    while made < 5:
+        kind = rnd.choice(("box", "reefer", "furniture"))
+        sp = truck(body=kind)
+        for f in F.module("body", kind).fields:
+            if f.id != "places" and getattr(f, "options", None) and rnd.random() < .5:
+                sp = V.change(sp, **{"body_" + f.id: rnd.choice(f.options).id})
+        places = []
+        for _ in range(rnd.choice((1, 3, 6, 9))):
+            s = rnd.choice(P.SORTS)
+            more = [*places, [s.id, {"wall": rnd.choice(s.walls), "at": round(rnd.uniform(.3, 5), 2), **({"open": rnd.choice((0, 30, 100))} if s.opens else {})}]]
+            try:
+                new = V.change(sp, body_places=more)
+            except ValueError:
+                continue
+            if not V.problems(new):
+                sp, places = new, more
+        if V.problems(sp):
+            continue
+        made += 1
+        said = {k: v for k, v in sp.items() if k.startswith("body")}
+        for level, most in LEVELS:
+            parts = body(sp, level).parts
+            assert sum(len(p.T) for p in parts) <= most, (level, said)
+            assert level == "light" or loose(parts) == [], (level, said)
