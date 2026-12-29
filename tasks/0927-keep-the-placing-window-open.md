@@ -27,9 +27,9 @@ A tick **Keep open** on every window that things are placed from. With it on, th
 
 ## Done when
 
-- [ ] Ten vehicles, ten parts and ten props placed in the real app with one opening of the window each; ten undo steps each
-- [ ] Beside 25,000 objects the next thing hangs on the mouse within 0.3 s when its shape is already made (measured)
-- [ ] A short clip for the owner's OK, then "WAITING FOR YOU:"
+- [x] Ten vehicles, ten parts and ten props placed in the real app with one opening of the window each; ten undo steps each
+- [x] Beside 25,000 objects the next thing hangs on the mouse within 0.3 s when its shape is already made (measured)
+- [x] A short clip for the owner's OK, then "WAITING FOR YOU:"
 - [ ] One green `[full run]`, `changes/0927.md`, report, queued after his OK
 
 ---
@@ -89,5 +89,7 @@ for a second, on Esc, when the mouse leaves the view, or when more than 12 wait.
   not written again; my real-app test was made for a 1800 x 1300 screen and clicked beside the view on GitHub's taller one (it now has its own
   screen in `tools/ci_real_app.py`), and being cut off it left the tick on for the parts test after it. Not from a file of mine:
   `test_site_thor_loop_8.py` ran out of time (12.9 min on GitHub; 4.9 min here, passed).
-- **For the lead:** the real-app test `move` fails one check on the web machine ("Blender's move after Stop"), the same on `main` without this task.
+- **Second `[full run]`: green** (run 52402744710, commit 13a37b86). "Test suite 82" (tour sets of others) first stopped at its 15 min on a slow runner; that job
+  alone was run again, 13 min, green. The slow step, building the tour projects, takes 91 s here with this task and 109 s on `main`.
+- **For the lead:** suite 82 is close to its limit (planned 7.9 min, took 13). The real-app test `move` fails one check on the web machine ("Blender's move after Stop"), the same on `main` without this task.
 - Subagents: none.
