@@ -122,6 +122,10 @@ def draw_paint(layout, context) -> None:
     p, wm = O.page(), context.window_manager
     pt = p.sp.get("paint") or {}
     s = pt.get("scheme", "white")
+    if p.ready():                                                       # (task 0894b: colours that go together, chosen for this body)
+        row = layout.split(factor=.34, align=True)
+        row.label(text="Ready paints")
+        _menu(row, "", p.is_ready() or "Choose…", menu="FRESING_MT_veh_ready")
     grid = layout.grid_flow(row_major=True, columns=2, even_columns=True, align=True)
     for name in paint.schemes(p.sp):
         if name == "company":
@@ -138,6 +142,24 @@ def draw_paint(layout, context) -> None:
         r.prop(wm, f"fr_v_c{i + 1}", text="")
         r.prop(wm, f"fr_v_c{i + 1}_ral", text="")
         _menu(r, f"c{i + 1}", "", menu="FRESING_MT_veh_colours", icon="DOWNARROW_HLT")
+    for word, label in p.painted().items():                             # what has a colour of its own on this body: a drum
+        row = layout.split(factor=.34, align=True)
+        row.label(text=label)
+        r = row.row(align=True)
+        r.prop(wm, f"fr_v_{word}", text="")
+        r.prop(wm, f"fr_v_{word}_ral", text="")
+        _menu(r, word, "", menu="FRESING_MT_veh_colours", icon="DOWNARROW_HLT")
+    row = layout.split(factor=.34, align=True)
+    row.label(text="Logo or name")
+    r = row.row(align=True)
+    r.prop(wm, "fr_v_name", text="")
+    _menu(r, "", "", menu="FRESING_MT_veh_logos", icon="DOWNARROW_HLT")
+    row = layout.split(factor=.34, align=True)
+    row.enabled = bool(pt.get("kit"))
+    row.label(text="Stands on")
+    r, on = row.grid_flow(row_major=True, columns=3, even_columns=True, align=True), p.logo_at()
+    for k, words in p.places().items():
+        r.operator("fresing.veh_paint", text=words, depress=k in on).where = k
 
 
 def draw_page(op, context) -> None:

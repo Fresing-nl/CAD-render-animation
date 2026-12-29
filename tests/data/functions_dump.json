@@ -6570,6 +6570,35 @@
 "short": "Many vehicles"
 },
 {
+"id": "scene.vehicles_paint",
+"title": "Vehicle paint: ready paints, a drum's or a tail's own colour, your logo or name",
+"family": "scene",
+"panel": "FRESING_PT_road_vehicles",
+"fold": "",
+"button": "fresing.veh_paint",
+"text": "",
+"prop": "",
+"guide": "vehicle-paint",
+"tour": [
+"road_vehicles"
+],
+"pccheck": [
+"scene.vehicles"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Vehicle paint"
+},
+{
 "id": "animation.people",
 "title": "People walk, carry and meet",
 "family": "animation",

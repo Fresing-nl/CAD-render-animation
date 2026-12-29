@@ -24768,6 +24768,7 @@
   "fr_v_": {
    "files": [
     "blender/ops_vehicles.py",
+    "blender/ui_vehicles.py",
     "blender/vehicle_combos.py",
     "blender/vehicles.py"
    ],
@@ -24781,12 +24782,18 @@
   },
   "fr_v_c": {
    "files": [
-    "blender/ops_vehicles.py",
     "blender/ui_vehicles.py"
    ],
    "kind": "derived"
   },
   "fr_v_dirt": {
+   "files": [
+    "blender/ops_vehicles.py",
+    "blender/ui_vehicles.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_v_name": {
    "files": [
     "blender/ops_vehicles.py",
     "blender/ui_vehicles.py"
