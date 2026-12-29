@@ -1,13 +1,20 @@
 # 0997f – Cost per picture · second AI · 29 Dec 2026
 
-**Follow-up needed.** Beside 25,000 parts full rain more than doubled
+**Follow-up needed.** Beside 25,000 parts live ground added
+2.421 s, mostly in Cycles. Full rain more than doubled
 the time per frame. Lowering the rain to a quarter saved 0.357 s but
 changed the picture. The hall's time fell between two dry controls.
 
 | 25,000 parts | Plain s | With s | Added s | Resident MiB with |
 |---|---:|---:|---:|---:|
+| Live ground | 0.612 | 3.033 | +2.421 | 2,068 |
 | Rain 1.0 | 0.554 | 1.220 | +0.666 | 2,067 |
+| 100 trucks | 0.446 | 0.911 | +0.465 | 2,220 |
+| 200 trucks | 0.446 | 0.898 | +0.452 | 2,236 |
+| 50 trucks | 0.446 | 0.793 | +0.347 | 2,199 |
 | Detailed sea | 0.436 | 0.780 | +0.344 | 2,034 |
+| One truck | 0.446 | 0.747 | +0.301 | 2,122 |
+| 10 trucks | 0.446 | 0.739 | +0.293 | 2,188 |
 | Detailed factory hall | 0.591 | 0.564 | −0.026 | 2,136 |
 
 Linux AMD EPYC 9V74, four CPU quota, 16 GiB, bpy 5.2.3 LTS, 34385a88d.
@@ -24,8 +31,21 @@ Use `weather.write_channels` and `weather_fx.apply` as in
 `tests/test_weather_fx.py:154`. Compare rain with turning it off again.
 The two dry views had identical pixels but differed by 0.037 s.
 
+For live ground use the same animated `tests/data/test_soil.step`, 2 s
+at 25 fps, with and without `soil_example.add_parts`. Bake again and run
+`soil.prepare` before timing. Put the grid 20 m to the side and camera
+at (6, −14, 8). At frame 20, 41 tiles, 0.82 m deep and 0.719 m³ dug.
+
+For trucks, `vehicle_sets.put` with the same `truck_town` sample,
+AUTO detail, no separate lamps. Ten columns from (−72, −18), 16 m
+apart, rows 4 m apart towards −Y. Camera (10, −173, 135) aimed at
+(0, −31, 0). Forcing FAR on 200 took 0.884 s, only 0.013 s faster.
+Pixels matched at this distance. Counts alone predict the time poorly.
+
 Separate frame 20 profiles, seconds. `blender/queue.py:3039`,
 `_render_frame`, includes Blender calls at 3043 and 3051.
+Live ground took 3.042 of which 2.479 in Cycles vs 0.147 without.
+Three calls to `soil._on_frame:1867` took 0.029 together.
 Full rain took 1.415, including 0.615 in Cycles render and 0.103 in
 two `xview_trails.end:240` calls. SEA took 0.788 including 0.212 in
 Cycles and 0.040 in four calls of `underwater._on_update:928`. SIMPLE
