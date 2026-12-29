@@ -55,6 +55,56 @@ I reversed each bed placement on the 3MF triangles and used independent FCL dist
 - At **75 with 0.40**, upper / first / second / both tilts gave .400 / .396 / .378 / .361 mm. After losing .15 the worst is still .211. Free screw bores had .188–.190 radial clearance, leaving about .038 tight. The price is extra motion. First collision beyond the limits at neutral lean was 2.25° each way on the upper and up to 6.25° on a hinge (0.25° steps). At 90 with 0.40 each tilt gave .387. The slide at 75 with 0.40 cleared by .400 but lost its retaining lip.
 - Nuts or a sound tapped seat keep the moving parts on. The unthreaded Ø2 pin has 3.14 mm² across it, Ø1.75 filament 2.41. Neither cross-section proves the plastic around it will hold. The slide head is the small bearing surface.
 
+## What reaches the nozzle
+
+**Read-back.** Across 24 exports including the alternatives, 154 binary STLs had the expected length and agreed with the 3MF piece dimensions to within 0.0001 mm. All PDFs opened as text. Every file list had an empty error list. These checks miss the faults above.
+
+**Slice comparison.** Debian PrusaSlicer 2.9.2, headless `--export-gcode --dont-arrange`, bed corners (0,0) to (340,320), height 340. PLA 1.75 mm at 1.24 g/cm³, 0.4 nozzle, Arachne, 0.42 nominal lines, 0.20 first layer then 0.16, three walls, four bottom and top layers, 15% gyroid throughout for comparison, bed-only support at 45°, 0.20 contact distance, default skirt and speeds. The conflicts also occurred at 0.20 layers with supports everywhere on the 75 upper and tilt. The times below are **diagnostic estimates** from G-code comments, including failed exports. Never run these files.
+
+| Scale | Upper length · pieces / colours | Upper | Both tilts | Slide | Auto wheels | Slide with chain, rigid |
+|---|---|---|---|---|---|---|
+| 1 ∶ 60 | 300 mm · 20 / 7 | 15h52 · 132 g | 10h35 · 90 g | 28 min · 3.8 g | 14 min · 1.4 g | 78 min · 7.5 g |
+| 1 ∶ 75 | 240 mm · 21 / 8 | 10h56 · 94 g | 6h51 · 52 g | 21 min · 2.8 g | 8 min · 0.9 g | 51 min · 5.0 g |
+| 1 ∶ 90 | 200 mm · 18 / 7 | 6h41 · 51 g | 4h33 · 34 g | 17 min · 2.2 g | 4 min · 0.4 g | 29 min · 2.4 g |
+
+Each entry was one model bed. The 60 upper keeps the block as above. The 90 tilts here use 0.40. The chain column replaces the slide column. The separate strip without supports took **66 min and 5.79 g** in the slicer, against about half an hour in the guide.
+
+- **Closing gaps.** On layer one of the strip, radial distances to the external perimeter paths less their half widths gave about 0.145 / 0.285 / 0.426 / 0.566 / 0.704 mm across the five disc gaps. A 0.15 loss can already close the first. Print the coupon without a brim joining the discs. Try every hole and the actual screw too.
+- **Thin walls and first contact.** Section the 75 upper at Z 0.10 then 0.28 and every 0.16. All 75 exhaust sections vanish inset by 0.42 mm. Two full nominal widths cannot fit. The preset targets 0.8 (`core/print_model.py:60–64`). Check variable-width paths, omit fragile trim or raise the minimum wall. The 77.4 mm plate group stands 46.45 high on just 4.22 mm² at Z 0.10. The rigid 74.1 mm chain starts on 1.38 mm². The bar control stands a 60 mm rail on a 45° edge just 0.20 wide there. `core/print_pieces.py:884–901` can restrict orientation to the eye axis with no minimum footprint. Turn onto a broad face where possible. Reject isolated starts.
+- **Bridges.** The 75 upper has an 82.43 mm bridge line at Z 2.60. On the separate solid bed below I found a 79.89 mm line with about 77.43 mm clear of paths in the preceding 0.06–0.36 mm below, even allowing bridge support. At 90° bridge angle the longest bridge line on that bed fell to 23.30 mm. Check actual undersides and run a short span test. A slicer’s bridge label alone cannot tell how far plastic hangs in air.
+- **Support and curl.** Even bed-only support puts 128 / 113 / 100 extrusion segments in the open slide head channel at 60 / 75 / 90. I found none in the narrow central slot there. Clear the channel from the open face before assembly, block support inside bearings and check both ends with a pin. No inaccessible support proved. Keep the 103.5 mm arm, 114.7 mm beam and 52.8 × 14.3 × 0.85 trim flat, away from drafts. Add corner tabs if ends lift. Adhesion, sag and warping need a printer.
+
+## What I would buy and print
+
+Starting dimensions in mm. Measure the actual drill, hardware and test bores. Keep all screws and nuts captive during handling.
+
+| Job | Choice for a trial |
+|---|---|
+| Turn and two hinges at 75 | Own gap 0.40. One M2 × 8 into the turn’s Ø1.70 pilot, Ø2.40 free side. Two M2 × 16 with nuts for the hinges, Ø2.40 through. Adjust once so the arms hold. Avoid repeatedly cutting a plastic thread. |
+| Two tilts at 75 | Two M2 × 16 with nuts, Ø2.40 cheeks, flared tongue about Ø2.80 at its waist at 0.40. Leave them free. Secure the nut away from moving surfaces. |
+| Separate slide at 60 | Own gap 0.20. M2 × 8, Ø1.70 pilot. Try a low Ø4 head with a thin Ø4.2 outside, Ø2.2 inside washer. Stay within the 4.6 wide × 2.2 deep head channel. Ø4.2 gives 1.34 mm² nominal bearing, only 0.67 loose. Fit before gluing. If it pulls through or binds, use a small bought captive slide with 20 mm stroke. |
+| Rolling pair and running loop | Ø2 smooth steel axle with end clips or collars, start with Ø2.4 free holes and test for wobble. Buy matching wheels and chain together. For example, 3 mm pitch, two equal 10-tooth sprockets and 50 pitches give about 60 mm centres on a fixed test stand. Verify stock, bore, pitch and tension adjustment before ordering. |
+| Hanging piece and removable trim | Ø0.5 thread through Ø1.1 eyes, knot both ends. Use magnets only for optional trim, mechanically captive, away from bearings. A Ø3 × 2 disc could start in a Ø3.2 × 2.1 recess on a thick pad. No such pocket is supplied. |
+
+**Two-colour trial.** Reassign yellow (#F2B20D) to light and everything else to dark. For the 60 slide use light for Travel and dark for the fixed piece. Import as individual objects. Start rows at (25,25), leave 16 mm between boxes and keep all paths out of the reserved rear area. Use single-colour beds to avoid purge changes. Use the actual printer’s PLA profile, clean level bed, dry filament, 0.20 then 0.16 layers, 0.42 nominal lines, four walls, four top and bottom, 3 mm outer brim clear of slots, 15% gyroid. Use solid rectilinear for the arms, eyes, upper frame and hanging piece. Allow supports under bridges from the bed and inspect each channel before printing.
+
+I re-sliced these as **nine beds plus the strip**. Four upper beds (light and dark, each split into normal and solid), three tilt beds (light, light solid eyes, dark), two slide beds. The upper and tilts used gap 0.40, the slide 0.20. With 90° bridging on the light solid upper bed, all exited 0 without path conflicts. Extrusions including skirts were within X 12–310 and Y 13–150. Upper 12h21 / 113 g, tilts 7h08 / 56 g, slide 31 min / 4 g. **Including the strip, about 21h07 and 178 g.** Allow at least 250 g plus spare filament for retries. This covers separate examples, excluding purchased parts and any custom mounts. Use the machine’s own start code and keep-outs. Re-slice after changing orientation or support.
+
+## One printer, seven days
+
+1. **Day 1** — Get hardware locally, slice the strip, print it and one joint, check the actual pin and channel. Confirm the bought loop and wheels run by hand.
+2. **Day 2** — Print the slide and both tilts first. Dry-fit from the extended end. Test the stops and retainers before gluing any fixed pieces.
+3. **Day 3** — Print upper frame, solid arms and hanging parts. Inspect bridge undersides and holes. Replace weak details while the printer is free.
+4. **Day 4** — Finish the other colour, fit fasteners and thread, mount the separate loop, glue fixed parts only. Allow the adhesive’s full cure time.
+5. **Day 5** — On a table cycle each motion and hand-off 50 times. Check after 1, 10, 25 and 50 for whitening, cracks, backed-out nuts, binding, droop, slipping chain and loose small parts. Stop at the first fault. Only show motions that pass.
+6. **Days 6 and 7** — Both spare for reprints, curing and repeating the handling check.
+
+## Limits
+
+Local Linux only. No physical printer, Windows UI, material fatigue test or sourcing check. A fitted nut resists pull-out in principle. I cannot certify friction, glue strength, a captive fit under load or 50 cycles. I did not prove that every possible angled assembly path is blocked. The checks cover individual travels with the others as shown, not every combination. A single integrated model and a printable running chain were not produced by these examples. No private inputs, code changes or GitHub test run.
+
+The brief specifies GPT-6.3 Astra · High. The session identifies GPT-6 and does not expose a more precise picker label or effort. High effort is appropriate for the geometry and independent slicing.
+
 ## Ten fixes in order
 
 | # | Change | Files under fresing_render | Size |
