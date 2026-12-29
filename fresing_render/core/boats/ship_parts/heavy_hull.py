@@ -446,7 +446,7 @@ def lettering(text, h, bold=.165):
                 m *= min(1.0, 4.0 / np.linalg.norm(m))
                 c = [P[k + 1], P[k + 1] + s * n[k] * t, P[k + 1] + s * m * t, P[k + 1] + s * n[i] * t]
                 out.append(m3.CrossSection([[tuple(q) for q in (c if s < 0 else c[::-1])]]))
-    return m3.CrossSection.batch_boolean(out, m3.OpType.Add) ^ _box2(-w, -t, w, h + t), w + 2 * t
+    return m3.CrossSection.batch_boolean(out, m3.OpType.Add) ^ _box2(-w - h, -t, w + h, h + t), w + 2 * t
 
 
 def word(text, h, bold=.165, gap=.15, r=.05):

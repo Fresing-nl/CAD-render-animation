@@ -110,7 +110,7 @@ def _rooms(v):
     def box(x0, x1, y0, y1, a, b):
         P = [_turned((x, y, 0), v.turned) for x in (x0, x1) for y in (y0, y1)]
         return min(p[0] for p in P), max(p[0] for p in P), min(p[1] for p in P), max(p[1] for p in P), a, b
-    out.append(box(-1.95 * k - .8, 1.8 * k, -1.15 * k - 1.35, 1.35 * k, z1, z1 + 7.4 * k))
+    out.append(box(-1.95 * k - .9, 1.8 * k, -1.15 * k - 1.55, 1.35 * k + .5, z1, z1 + 7.4 * k))
     n = 1 if v.lifted < 1 and v.turned % 180 == 0 else 6
     for i in range(n):
         a, b = 1.45 * k + v.reach * math.cos(t) * i / n, 1.45 * k + v.reach * math.cos(t) * (i + 1) / n
@@ -135,6 +135,6 @@ def _hose_crane(v):
 
 
 HOSE = Thing("hose_crane", "Crane for hoses", _hose_crane, normal=1.6, fine=1.3, where="crane", most=2, ships=(60, 400), weight=0, over=True, size=lambda v: (2.4, 2.4, v.high + 4), far="crane", mass=lambda v: 14 + 1.2 * v.reach,
-             rooms=lambda v: ((-1.2, 1.2, -1.2, 1.2, 0, v.high), (-2.3, 1.2, -1.95, 1.95, v.high, v.high + 4.1), (1.0, v.reach + 1.2, -.75, .75, v.high + 2.2, v.high + 4.4), (v.reach - 1.4, v.reach + 1.3, -.7, .7, v.high - .2 - .22 * v.reach, v.high + 4.4)),
+             rooms=lambda v: ((-1.2, 1.2, -1.2, 1.2, 0, v.high), (-2.3, 1.2, -1.95, 1.95, v.high, v.high + 4.7), (1.0, v.reach + 1.2, -.75, .75, v.high + 1.8, v.high + 4.4), (v.reach - 1.4, v.reach + 1.3, -.7, .7, v.high - .2 - .22 * v.reach, v.high + 4.4)),
              fields=(_stand("middle"), X, Number("reach", "Reach", 6, 22, .5, "m", True, G), Number("high", "Height of its post", 2, 24, .1, "m", True, G)), auto={"reach": lambda f: float(np.clip(.44 * f["beam"], 7, 19)), "high": lambda f: float(np.clip(4.6 + .15 * f["beam"], 6, 11))})
 MODULES = (CRANE, HOSE)

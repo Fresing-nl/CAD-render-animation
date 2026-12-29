@@ -67,7 +67,12 @@ def _fore(v):
     return PL.trimmed(Model(S._joined(parts), lamps=lamps, moves=moves, many=K.gather(many)))
 
 
-FORE = Thing("river_foredeck", "Anchor winches and folding mast", _fore, where="fore", ships=(30, 140), normal=1.5, size=lambda v: (9.0 * v.scale, 5.9 * v.scale, _mast(v.scale) + .4), rooms=lambda v: ((-4.5 * v.scale, 2.1 * v.scale, -2.95 * v.scale, 2.95 * v.scale, 0, 1.8), (-2.0 * v.scale, -1.4 * v.scale, -.8 * v.scale, .8 * v.scale, 0, _mast(v.scale) + .4)),
+def _fore_rooms(v):
+    k = v.scale
+    return (-4.5 * k - .4, 2.1 * k, -2.95 * k - .08, 2.95 * k + .08, 0, 1.85), (-2.0 * k, -1.4 * k, -.8 * k, .8 * k, 0, _mast(k) + .8), (-4.5 * k - .3, -4.5 * k + 2.4, -3.85 * k, 3.85 * k, 0, .35)
+
+
+FORE = Thing("river_foredeck", "Anchor winches and folding mast", _fore, where="fore", ships=(30, 140), normal=1.5, size=lambda v: (9.0 * v.scale, 5.9 * v.scale, _mast(v.scale) + .4), rooms=_fore_rooms,
              fields=(SCALE,), auto={"scale": _auto}, mass=lambda v: 5 * v.scale ** 3, far="gear")
 
 
@@ -136,6 +141,6 @@ def _aft(v):
     return PL.trimmed(Model(S._joined(parts), moves=moves, many=K.gather(many)))
 
 
-AFT = Thing("river_sterndeck", "Stern anchor winch and work boat", _aft, where="aft", ships=(30, 140), normal=1.5, size=lambda v: (4.4 * v.scale, 6.3 * v.scale, 2.8 * v.scale), rooms=lambda v: ((-2.25 * v.scale, 1.6 * v.scale, -1.4 * v.scale, 2.5 * v.scale, 0, 2.8 * v.scale), (-1.6 * v.scale, .5 * v.scale, -3.1 * v.scale, 2.5 * v.scale, 0, 1.0)),
+AFT = Thing("river_sterndeck", "Stern anchor winch and work boat", _aft, where="aft", ships=(30, 140), normal=1.5, size=lambda v: (4.4 * v.scale, 6.3 * v.scale, 2.8 * v.scale), rooms=lambda v: ((-2.25 * v.scale, 1.6 * v.scale, -1.4 * v.scale, 2.5 * v.scale, 0, 2.8 * v.scale), (-1.6 * v.scale, 1.2 * v.scale + .4, -3.1 * v.scale, 2.5 * v.scale, 0, 1.0), (-2.3 * v.scale - .2, -1.6 * v.scale, -.2, .2, 0, 2.7)),
             fields=(SCALE,), auto={"scale": _auto}, mass=lambda v: 3 * v.scale ** 3, far="gear")
 MODULES = (FORE, AFT)

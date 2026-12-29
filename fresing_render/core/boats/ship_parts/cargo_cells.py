@@ -15,7 +15,7 @@ TIER = 2.62
 
 
 def _bays(v):
-    n = max(1, int((v.bed + 2.2) / BAY))
+    n = max(1, int((v.bed + 1.3) / BAY))
     return [(k + .5) * BAY - n * BAY / 2 for k in range(n)]
 
 

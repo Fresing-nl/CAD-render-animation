@@ -229,10 +229,12 @@ def _all_rooms(v):
     x0, x1, w, h = _rooms_at(v)
     c0, c1, wb, _wf, z = _cab(v)
     up = _lift(v)
-    out = [(x0 - .3, x1 + .1, -w - .16, w + .16, 0, h + 1.05), (c0 - .3, c1 + .55, -wb - 1.2, wb + .6, 0 if up < 1 else z + up - .3, z + up + UP + 2.4), (c0, c1 - .3, -wb * .9, wb * .9, 0, z + up)]
+    out = [(x0 - .3, x1 + .3, -w - .16, w + .16, 0, h + 1.45), (c0 - .3, c1 + .55, -wb - 1.2, wb + .6, 0 if up < 1 else z + up - .3, z + up + UP + 3.1), (c0, c1 - .3, -wb * .9, wb * .9, 0, z + up)]
     at = _roof(v)
     if at["car"]:
-        out.append((x0, x0 + 7.5, -w, w, 0, h + 4.7))
+        out.append((x0, x0 + 7.5, -w, w, 0, h + 5.7))
+    out.append((c0 + .3, c1 - .3, -.7, .7, -most(v) - 1.4, 0))               # what lifts the wheelhouse goes down into her
+    out.append((x0 + .2, x1 - .2, -w - .75, w + .75, 1.0, 2.1))               # windows that stand open
     return tuple(out)
 
 

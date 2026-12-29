@@ -112,6 +112,10 @@ def _rooms(v):
         out += [(-l, step + 2.0, -r + 1.3, r - 1.3, 0, 1.1), (-l, step + 2.0, -r - .45, r + .45, 1.05, H.FLOOR + 3.6), (-l - .5, l + .2, -r - .3, r + .3, H.FLOOR, H.FLOOR + 9.0)]
     out += [(-l - .05, l + 1.6, -r - .7, r + .7, t - 1.6 - .56 * (r - w), t + 2.6), (min(x0 - .8, -l - .3), x1 + 2.2, -hb - 1.9, hb + 1.9, t, T - .18), (x1 - 2.2, x1 + 2.2, -hb - 1.9, hb + 1.9, t, T + 1.9), (x0 - .8, x0 + .2, -hb - 1.9, hb + 1.9, t, T + 1.4),
             *((x0 - .8, x1 + 2.2, *sorted((s * (hb + 1.9), s * (hb - .3))), t, T + 1.4) for s in (-1, 1))]
+    if v.behind:                                                          # the ways over to the casing
+        out.append((-l - LINK, -l - 1.6, -.9, .9, 2.6, t - 2.75))
+    if v.boats == "sides" and r - b > 3:
+        out.append((step + 1.9, step + 2.9, -r + 1.3, r - 1.3, 0, 1.1))
     return tuple(out)
 
 
@@ -150,8 +154,9 @@ def _funnel(v):
         many += W.many
         if not K.light():
             parts += S.dress(W, n, 2.9, 17, thin=True)
-        parts += S.deck_plate([(-l - 1.3, -w - 1.7), (l + 1.0, -w - 1.7), (l + 1.0, w + 1.7), (-l - 1.3, w + 1.7)], c, .14)
-        many += K.guard([(-l - 1.2, -w - 1.6, c), (l + .9, -w - 1.6, c), (l + .9, w + 1.6, c), (-l - 1.2, w + 1.6, c), (-l - 1.2, -w - 1.6, c)])
+        g = l + (.55 if v.behind else 1.0)                              # (its front edge keeps clear of the ways over from the house)
+        parts += S.deck_plate([(-l - 1.3, -w - 1.7), (g, -w - 1.7), (g, w + 1.7), (-l - 1.3, w + 1.7)], c, .14)
+        many += K.guard([(-l - 1.2, -w - 1.6, c), (g - .1, -w - 1.6, c), (g - .1, w + 1.6, c), (-l - 1.2, w + 1.6, c), (-l - 1.2, -w - 1.6, c)])
         many += [("hoop", {}, [(-l - .62, -.55 * w, f0 + .2 + 3 * i, math.pi) for i in range(int((c - f0 - .3) / 3))])]
     top = c + h
     lean = .16 * h
@@ -174,7 +179,8 @@ def _funnel(v):
             r = min(.40, .20 * w + .08) * (1 if i % 3 else 1.25)
             x, y = -l + .9 + (2 * l - lean - 1.6) * i / max(1, n - 1), s * .45 * w
             a = np.linspace(0, .85 if v.pipes == "bent" else .22, 3 if K.light() else 7)
-            path = [(x, y, top - .1), (x, y, top + .6), *[(x - .9 * (1 - math.cos(q)), y, top + .6 + .9 * math.sin(q)) for q in a[1:]]]
+            up = top + (.6 if v.pipes == "bent" else 1.25)
+            path = [(x, y, top - .1), (x, y, up), *[(x - .9 * (1 - math.cos(q)), y, up + .9 * math.sin(q)) for q in a[1:]]]
             parts.append(PL.tube("EXHAUST", "black" if i % 2 else "steel", path, r, 6 if K.light() else 20, caps=False))
             parts.append(PL.tube("EXHAUST INSIDE", "dark", [E(path[-1]) + (E(path[-2]) - E(path[-1])) * .5, E(path[-1])], r * .93, 6 if K.light() else 16))
     if not K.light():
@@ -191,9 +197,10 @@ def _sign(kind, k, x, z, y) -> list:
     B = lambda *q: m3.CrossSection([ccw(E(q))])                       # noqa: E731
     if kind == "bars":
         got = [B((g * .42 * k - .21 * k, -.36 * k), (g * .42 * k + .01 * k, -.36 * k), (g * .42 * k + .27 * k, .36 * k), (g * .42 * k + .05 * k, .36 * k)) for g in (-1, 0, 1)]
-    elif kind == "ring":
-        c = m3.CrossSection.circle(.44 * k, 40)
-        got = [c - m3.CrossSection.circle(.31 * k, 40), m3.CrossSection.circle(.17 * k, 28)]
+    elif kind == "sun":                                                 # half a sun over the water's line, with three rays
+        q = np.linspace(0, math.pi, 25)
+        rays = [[(r * math.cos(t + d), r * math.sin(t + d) - .20 * k) for r, d in ((.42 * k, -.15), (.62 * k, -.10), (.62 * k, .10), (.42 * k, .15))] for t in (math.pi / 6, math.pi / 2, math.pi * 5 / 6)]
+        got = [B(*np.stack([.32 * k * np.cos(q), .32 * k * np.sin(q) - .20 * k], 1)), B((-.62 * k, -.40 * k), (.62 * k, -.40 * k), (.62 * k, -.28 * k), (-.62 * k, -.28 * k)), *(B(*r) for r in rays)]
     elif kind == "arrow":
         got = [B((g * k - .30 * k, -.40 * k), (g * k - .04 * k, -.40 * k), (g * k + .26 * k, 0), (g * k - .04 * k, .40 * k), (g * k - .30 * k, .40 * k), (g * k, 0)) for g in (-.26, .20)]
     elif kind == "waves":
@@ -265,9 +272,15 @@ def _foot_wide(f):
     return round(max(0.0, .80 * f["beam"] - 3.9 if f["beam"] < 20 else .60 * f["beam"]), 1) if f["behind"] else 0.0
 
 
+def _funnel_rooms(v):
+    w = max(v.wide + 3.6, v.foot + .4 if _foot_high(v) else 0) / 2
+    top = v.legs + v.high + 2.4
+    return ((-v.long / 2 - 1.4, v.long / 2 + (.6 if v.behind else 1.05), -w, w, 0, top),)
+
+
 FUNNEL = Funnel("cargo_funnel", "Funnel on the engine room's casing", _funnel, weight=0, normal=1.6, ships=(60, 420), fields=(
     Number("long", "Length", 2, 16, .1, "m", True, G), Number("wide", "Breadth", 1.5, 12, .1, "m", True, G), Number("high", "Height", 2, 18, .1, "m", True, G), Number("legs", "Casing under it, height", 0, 34, .1, "m", True, G), Number("foot", "Low house round its foot, breadth", 0, 44, .1, "m", True, G),
-    Field("sign", "Sign on it", (Option("bars", "Three bars"), Option("ring", "Ring"), Option("arrow", "Arrow heads"), Option("waves", "Waves"), Option("none", "None")), True, G), Field("pipes", "Its pipes", (Option("bent", "Bent aft"), Option("up", "Upright")), True, G)), asks=("behind",),
-    auto={"long": lambda f: float(np.clip(2.4 + .019 * f["length"], 3, 11)), "wide": lambda f: float(np.clip((.14 * f["beam"] + .6) * (1 - .12 * _small(f)), 1.8, 8)), "high": _high, "legs": _legs, "foot": _foot_wide}, size=lambda v: (v.long + 2.8, max(v.wide + 3.6, v.foot + .4 if _foot_high(v) else 0), v.legs + v.high + 1.6),
+    Field("sign", "Sign on it", (Option("bars", "Three bars"), Option("sun", "Half a sun"), Option("arrow", "Arrow heads"), Option("waves", "Waves"), Option("none", "None")), True, G), Field("pipes", "Its pipes", (Option("bent", "Bent aft"), Option("up", "Upright")), True, G)), asks=("behind",),
+    auto={"long": lambda f: float(np.clip(2.4 + .019 * f["length"], 3, 11)), "wide": lambda f: float(np.clip((.14 * f["beam"] + .6) * (1 - .12 * _small(f)), 1.8, 8)), "high": _high, "legs": _legs, "foot": _foot_wide}, size=lambda v: (v.long + 2.8, max(v.wide + 3.6, v.foot + .4 if _foot_high(v) else 0), v.legs + v.high + 2.4), rooms=_funnel_rooms,
     mass=lambda v: .05 * v.long * v.wide * (v.high + v.legs), far="funnel")
 MODULES = (HOUSE, FUNNEL)

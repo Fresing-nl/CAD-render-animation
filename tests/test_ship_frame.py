@@ -113,8 +113,8 @@ def test_a_longer_ship_gets_more_not_larger():
             many[i] += len(P)
             own.add((i, str(sorted(c.items()))))
         return many, {o for o in own if o[0] in ("rail", "door", "hoop")}
-    a, b = count(220), count(350)
-    assert b[0]["rail"] > a[0]["rail"] * 1.2 and b[0]["container"] > a[0]["container"] * 1.5 and b[0]["window"] > a[0]["window"]
+    a, b = count(170), count(295)
+    assert b[0]["rail"] > a[0]["rail"] * 1.2 and b[0]["cargo_box"] > a[0]["cargo_box"] * 1.5 and b[0]["rib"] > a[0]["rib"]
     assert a[1] == b[1]                                                 # the same rail and the same door
 
 
@@ -322,7 +322,7 @@ def test_a_laden_ship_keeps_its_triangles(part):
 
 def test_what_goes_is_said():
     said = B.change_said(_new("bulk_carrier"), length=90)[1]
-    assert said == ["Deck crane: all 3 went: a ship of 90 m like this usually has none"]
+    assert said == ["Crane between the hatches: all 4 went: a ship of 90 m like this usually has none"]
     assert B.change_said(_new("bulk_carrier"), dirt=.5)[1] == []
 
 

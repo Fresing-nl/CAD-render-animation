@@ -39,7 +39,8 @@ def _winch_scale(f):
     return round(float(np.clip((f["length"] / 217) ** .5 * 1.0, .55, 1.3)) * 20) / 20
 
 
-WINCHES = Thing("cargo_winches", "Mooring winches at the stern", _winches, where="aft", ships=(60, 420), normal=2.0, fine=1.6, size=lambda v: (4.6 * v.scale, 11.0 * v.scale, 2.0 * v.scale), fields=(Number("scale", "Size", .5, 1.4, .05, "", True, G),), auto={"scale": _winch_scale}, mass=lambda v: 14 * v.scale ** 3, far="winch")
+WINCHES = Thing("cargo_winches", "Mooring winches at the stern", _winches, where="aft", ships=(60, 420), normal=2.0, fine=1.6, size=lambda v: (4.6 * v.scale, 11.0 * v.scale, 2.0 * v.scale), fields=(Number("scale", "Size", .5, 1.4, .05, "", True, G),), auto={"scale": _winch_scale}, rooms=lambda v: ((-2.3 * v.scale, 2.3 * v.scale + .6, -5.6 * v.scale, 5.6 * v.scale, 0, 2.0 * v.scale + .4), (-.95 * v.scale - 1.2, .4, -4.7 * v.scale - 1.6, 4.7 * v.scale + 1.6, 0, .3)),
+                mass=lambda v: 14 * v.scale ** 3, far="winch")
 
 
 # --------------------------------------------------------------------------------------------- the foredeck
@@ -98,7 +99,7 @@ def _fore_scale(f):
 
 
 FOREDECK = Thing("cargo_foredeck", "Two anchor winches apart, foremast", _foredeck, normal=3.0, fine=1.6, where="fore", ships=(60, 420), weight=0, size=lambda v: (11.0 * v.scale, 2 * v.apart + 5.0 * v.scale, v.high + .5), mass=lambda v: 40 * v.scale ** 3, far="crane",
-                 rooms=lambda v: ((1.2 * v.scale, 4.8 * v.scale, -v.apart - 2.4 * v.scale, v.apart + 2.4 * v.scale, 0, 1.9 * v.scale), (-1.9 * v.scale, 1.2 * v.scale, -v.apart - 4.2 * v.scale, v.apart + 4.2 * v.scale, 0, 1.9 * v.scale), (-6.8 * v.scale, -1.9 * v.scale, -7.0 * v.scale, 7.0 * v.scale, 0, 1.9 * v.scale), (-2.4 * v.scale - 2.4, -2.4 * v.scale + 1.3, -1.8, 1.8, 0, v.high + .5)),
+                 rooms=lambda v: ((1.2 * v.scale, 4.8 * v.scale, -v.apart - 2.4 * v.scale, v.apart + 2.4 * v.scale, 0, 1.9 * v.scale + .3), (-1.9 * v.scale, 1.2 * v.scale, -v.apart - 4.2 * v.scale, v.apart + 4.2 * v.scale, 0, 1.9 * v.scale + .3), (-6.8 * v.scale - .4, -1.9 * v.scale, -7.0 * v.scale, 7.0 * v.scale, 0, 1.9 * v.scale + .3), (-2.4 * v.scale - 2.4, -2.4 * v.scale + 1.3, -1.8, 1.8, 0, v.high + .5)),
                  fields=(Number("scale", "Size", .4, 1.6, .05, "", True, G), Number("apart", "Anchor winches from the middle", .8, 8, .05, "m", True, G), Number("high", "Height of the mast", 5, 25, .1, "m", True, G)), auto={"scale": _fore_scale, "apart": _apart, "high": lambda f: float(np.clip(.055 * f["length"], 7, 15))})
 
 
@@ -175,7 +176,7 @@ def _slide(v):
 
 def _slide_rooms(v):
     z = v.lift
-    return ((-4.7, 0, -2.0, 2.0, z - .3, z + 6.6), (-1.6, 6.0, -2.0, 2.0, 0, z + 7.2))
+    return ((-4.7, 0, -2.0, 2.0, z - .3, z + 6.6), (-1.6, 6.0, -2.0, 2.0, 0, z + 7.5))
 
 
 SLIDE = Thing("cargo_boat", "Lifeboat on its slide", _slide, where="stern", over=True, normal=2.2, fine=1.6, ships=(60, 420), size=lambda v: (10.6, 4.0, v.lift + 7.0), rooms=_slide_rooms, fields=(Number("lift", "Height over the deck", .3, 12, .1, "m", True, G),), auto={"lift": lambda f: 1.2}, mass=lambda v: 12, far="orange")

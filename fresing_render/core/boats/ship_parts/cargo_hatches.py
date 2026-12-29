@@ -124,9 +124,9 @@ def _between(v, x, room, parts, many):
         return
     for s in (-1, 1):
         parts += [PL.rbox("HOLD HATCH", "band", (1.0, 1.0, .9), (x, s * .84 * w, .45), .04, 1), PL.rbox("HOLD HATCH LID", "band", (1.1, 1.1, .10), (x, s * .84 * w, .95), .03, 1), PL.tube("HOLD HATCH WHEEL", "red", [(x + .18 * math.cos(q), s * .84 * w + .18 * math.sin(q), 1.10) for q in np.linspace(0, 6.28, 10, endpoint=False)], .016, 5, closed=True)]
-        many.append(("fan", {"wide": 1.0, "high": 2.2}, [(x, s * .62 * w, 0, 0.0)]))
+        many.append(("fan", {"wide": 1.0, "high": round(min(2.2, _top(v) - .15), 1)}, [(x, s * .62 * w, 0, 0.0)]))
         if room > 3:
-            parts += S.cabinet((x, s * .46 * w, 0), (.8, .5, 1.5), 0, "upper")
+            parts += S.cabinet((x, s * .46 * w, 0), (.8, .5, min(1.5, _top(v) - .1)), 0, "upper")
 
 
 def _make(v):
@@ -164,8 +164,8 @@ def _make(v):
                 parts += F.letters(no, .72 * h, lambda a, c, s=s, x=(x0 + x1) / 2: ((x - s * a, s * (w + .10), .12 * h + c), (0, s, 0)), "mark", "HATCH NUMBER")
     for a, b in zip(H, H[1:]):
         _between(v, (a[1] + b[0]) / 2, b[0] - a[1], parts, many)
-    if not K.light():                                                    # along the way at the side: pipes, hydrants, a line one walks inside
-        l, y = v.bed / 2, v.wide / 2 - .75
+    if not K.light() and _pipe_y(v):                                     # along the way at the side: pipes, hydrants, a line one walks inside
+        l, y = v.bed / 2, _pipe_y(v)
         parts += [PL.tube("DECK PIPE", m, [(-l, s * (y - q), .28), (l, s * (y - q), .28)], r, 6) for s in (-1, 1) for m, q, r in (("red", 0, .08), ("upper", .24, .06))]
         parts += [PL.rbox("PIPE STAND", "gear", (.10, .55, .20), (x, s * (y - .12), .10), .01, 0) for x in np.arange(-l + 2, l, 6.0) for s in (-1, 1)]
         for x in [(a[1] + b[0]) / 2 for a, b in zip(H, H[1:])]:
@@ -182,6 +182,12 @@ def _with(v):
 
 def _top(v) -> float:
     return v.high + .20 + _thick(v)
+
+
+def _pipe_y(v) -> float:
+    """How far out the pipes along her deck run: inside the bollards, clear of the hatch; 0 = there is no room for them."""
+    y = max(v.across / 2 + .95, v.wide / 2 - 2.3)
+    return y if y < v.wide / 2 - .3 else 0.0
 
 
 def _rooms(v):
@@ -201,6 +207,15 @@ def _rooms(v):
         if v.way == "side":
             far = min(2 * w + .5, v.wide / 2 - .3)
             out += [(x - .15, x + .15, *sorted((s * w, s * far)), 0, v.high) for x in (a - .3, b + .3) for s in (-1, 1)]
+    H, l, y = _holds(v), v.bed / 2, _pipe_y(v)
+    for s in (-1, 1):                                                    # the pipes along her sides; between two hatches the way down, vents, a hydrant
+        if y:
+            out.append((-l, l, *sorted((s * (y - .5), s * (y + .2))), 0, .3))
+        for (_a, a), (b, _b) in zip(H, H[1:]):
+            x = (a + b) / 2
+            out.append((x - .6, x + .6, *sorted((s * (.46 * w - .55), s * (.84 * w + .6))), 0, min(2.3, _top(v))))
+            if y:
+                out.append((x - .2, x + 1.6, *sorted((s * (y - .8), s * (y + .2))), 0, 1.15))
     return tuple(out)
 
 

@@ -170,7 +170,7 @@ def _oil(v):
         for s in (-1, 1):
             parts.append(PL.slab("DECK FRAME", "deck", X[i] - .10, X[i] + .10, *sorted((s * (yw + 1.9), s * (w - 1.6))), 0, .28, 0))
     for s in (-1, 1):
-        y = s * (w - .9)
+        y = s * (w - 2.4)
         parts += [p for x0, x1 in ((a + 1, -span - .6), (span + .6, b - 1)) for p in (PL.tube("DECK PIPE", "red", [(x0, y, .32), (x1, y, .32)], .10, 8), PL.tube("DECK PIPE", "upper", [(x0, y - s * .32, .28), (x1, y - s * .32, .28)], .06, 8))]
         for i in range(m):
             x = X[i] + .8
@@ -190,7 +190,12 @@ def _oil_rooms(v):
     x = _hose_post(v)
     out = [(a, x - 1.25, min(ys) - .6, yw + .6, 0, zc + .9 * k + 1.4), (x + 1.25, b, min(ys) - .6, yw + .6, 0, zc + .9 * k + 1.4), (x - 1.25, x + 1.25, _lane(v), yw + .6, 0, zc + 2), (x - 1.25, x + 1.25, min(ys) - .6, -_lane(v), 0, zc + 1),
            (-span, span, -w + .5, w - .5, 0, zc + 1.2), (a + .5, a + 7, -.62 * w - 1.6, -.62 * w + 1.4, 0, 2.6)]
-    out += [(a, b, *sorted((s * .50 * w, s * .72 * w)), 0, 2.8) for s in (-1, 1)] + [(q - .6, q + .6, yw, yw + 3.6 * k + 1, 0, zc + 2.2) for q in (.5 * a, .5 * b)]
+    out += [(a, b, *sorted((s * .50 * w, s * .72 * w)), 0, 2.8) for s in (-1, 1)] + [(q - .6, q + .6, yw, yw + 3.6 * k + 1, 0, zc + 2.2) for q in (a + .8, .5 * a, .5 * b, b - .8)]
+    X = np.linspace(a, b, int(v.tanks) + 1)
+    out += [(q - .9, q + .9, yw, yw + 2.3, 0, zc + 3.4) for q in X[2:-1:2]]                                              # the foam guns
+    for s in (-1, 1):                                                    # pipes along her sides with their hydrants, the frames across the deck
+        y = s * (w - 2.4)
+        out += [(x0, x1, *sorted((y - s * .5, y + s * .2)), 0, .3) for x0, x1 in ((a, -span), (span, b))] + [(q + .3, q + 2.3, *sorted((y - s * 1.2, y + s * .2)), 0, 1.2) for q in X[:-1] if abs(q + .8) > span + 2] + [(q - .15, q + .15, *sorted((s * (yw + 1.9), s * (w - 1.6))), 0, .28) for q in X[1:-1]]
     return tuple(out)
 
 
@@ -444,7 +449,10 @@ def _gas_rooms(v):
     if v.kind == "trunk":
         y0 = _trunk_top(v)
         q = 8.5 * k
-        return ((a, b, -.5 * v.across, .5 * v.across, 0, h), (a, b, -y0, y0, h, h + 4.5), (xm - q, xm + q, -w + .3, w - .3, 0, h + 4.4 * k + 1))
+        x0 = a + .30 * (xm - a)
+        out = [(a, b, -.5 * v.across, .5 * v.across, 0, h), (a, b, -max(y0, 2.2), max(y0, 4.6 * k + 1.2), h, h + 4.5), (xm - q, xm + q, -w + .3, w - .3, 0, h + 4.4 * k + 1), (x0 - .3, x0 + 19 * k + .3, 0, y0, h, h + 4.2 * k + 3.3)]
+        out += [(c + (.30 + .34) * (d - c) - 1.1, c + (.30 + .34) * (d - c) + 1.3, -.40 * y0 - 1.3, -.40 * y0 + 1.3, h, h + 12.2 * k + .3) for c, d in _cells(v)]                      # the vent masts
+        return (*out, *((x, z, *sorted((s * (w - 1.0), s * (w - .4))), 0, .5) for s in (-1, 1) for x, z in ((a, xm - q), (xm + q, b))), *((a, b, *sorted((s * p, s * (p + q))), g, g + t) for s in (-1, 1) for p, q, g, t in ((.5 * v.across, .9, 0, 3), (y0, .4, h, .6))))
     r = _radius(v)
     out = [((c[0] + c[1]) / 2 - f * r - .3, (c[0] + c[1]) / 2 + f * r + .3, -g * r - .3, g * r + .3, 0, .13 * r + .97 * r * z) for c in _cells(v) for f, g, z in ((1, .45, .55), (.92, .92, .45), (.45, 1, .55), (.6, .6, 1.0))]
     return (*out, *((x - l / 2 - .1, x + l / 2 + .1, *sorted((s * (w - 1.8), s * (w - 2.0 - d))), 0, h_ + 1.6) for x, s, l, d, h_, _i in _ball_houses(v)), (a + 2.2, b, -3.6 * k - .4, 3.6 * k + .4, 0, 1.08 * r + 3), (xm - 5.5 * k, xm + 5.5 * k, -w + .3, w - .3, 0, 5.2 * k), *(((c[0] + c[1]) / 2 - 1, (c[0] + c[1]) / 2 + .22 * r + 1.6, 0, .3 * r + 1.6, 0, _gas_high(v)) for c in _cells(v)))

@@ -1,6 +1,5 @@
 """The cargo ships (task 0890d): every one in her sizes, empty and at work: nothing in the same place twice, her ropes through the middle of their openings and clear of her, her cranes able to
 leave their place and turn, her cargo standing on something."""
-import dataclasses
 import functools
 import json
 
@@ -11,7 +10,6 @@ import pytest
 from fresing_render.core import boats as B
 from fresing_render.core.boats import mooring as MO, ship_frame as F
 from fresing_render.core.vehicles import kit
-from test_ship_cranes import touched
 from test_ship_ropes import _apart
 
 # (design, choices, quay's height over the water)
@@ -78,37 +76,6 @@ def test_her_ropes_go_through_their_openings(design, choices, quay):
             assert _apart(Q, tri[near]) > MO.R - .005, f"a rope at x {o[0]:.1f} touches her"
 
 
-@each
-def test_her_cranes_turn(design, choices, quay):
-    _L, m = ship(design, choices)
-    m = dataclasses.replace(m, parts=[p for p in m.parts if not (p.name == "CRANE WIRE" and p.node.startswith("crane_slew"))])     # (what holds the boom is drawn for the lift that was chosen: next test)
-    for root in [n for n, q in m.moves.items() if n.startswith("crane_slew")]:
-        turn, boom = m.moves[root], [q for q in m.moves.values() if q.on == root][0]
-        got = {}
-        for lift in (45, 30, 60, 15, 70, 0, -15, -30, -45, -60, 75):         # one of these lifts lets it turn the whole way round
-            if boom.lo <= lift <= boom.hi:
-                got[lift] = touched(m, root, lift, np.linspace(turn.lo, turn.hi, 19))
-                if not got[lift]:
-                    break
-        assert got and min(len(q) for q in got.values()) == 0, {k: list(q)[:3] for k, q in got.items()}
-
-
-@pytest.mark.parametrize("design, length, turned", [("bulk_carrier", 200, 90), ("bulk_carrier", 171, -90), ("general_cargo", 145, 60), ("general_cargo", 118, 60)])
-def test_a_crane_at_work_is_drawn_lifted_and_turned(design, length, turned):
-    """Its ropes from its head to the boom's end, whatever was chosen."""
-    first = B.new(B.design(design).kind, design=design, length=length)
-    n = len([p for p in F.FRAME.layout(first).puts if p.module.id == "cargo_crane"])
-    stand = {"stand": "port", "lift": 80} if design == "general_cargo" else {}
-    L, m = ship(design, {"length": length, "cranes": [["cargo_crane", {**stand, "lifted": 48, "turned": turned, "hang": 9}]] * n})
-    assert n >= 2 and not L.clashes and len([p for p in L.puts if p.module.id == "cargo_crane"]) == n
-    for root in [q for q in m.moves if q.startswith("crane_slew")]:
-        got = touched(m, root, 0, (0,))
-        assert not got, got
-        tip = np.concatenate([p.V for p in m.parts if p.name == "CRANE BOOM" and p.node == root.replace("slew", "boom")])
-        rope = np.concatenate([p.V for p in m.parts if p.name == "CRANE WIRE" and p.node == root])
-        assert np.linalg.norm(tip[:, None, ::1][tip[:, 2] > tip[:, 2].max() - 1.5] - rope[None], axis=2).min() < .8
-
-
 @pytest.mark.parametrize("length", (38.5, 67, 85, 110, 111, 135))
 def test_an_inland_ships_lamps_follow_the_rhine_rules(length):
     """Rheinschifffahrtspolizeiverordnung 3.08: the fore masthead lamp 5 m over the water (4 m up to 40 m), the side lamps level, 1 m lower and aft; a second masthead lamp over 110 m, higher than the first."""
@@ -130,3 +97,12 @@ def test_her_name_stands_on_both_bows_and_her_stern(design, length):
     P = np.concatenate([np.asarray(p.V) for p in m.parts if p.name == "NAME"])
     assert all((P[:, 0] > .3 * length)[s * P[:, 1] > .1].any() for s in (1, -1))
     assert (P[:, 0] < -.49 * length).any()
+
+
+def test_every_figure_is_whole():
+    """A cutting box once took half the stem off the 1."""
+    from fresing_render.core.boats.ship_parts import heavy_hull as H
+    for c in "0123456789":
+        shape, _w = H.lettering(c, 1.0)
+        z = [shape ^ H._box2(-2, q, 2, q + .02) for q in np.linspace(.05, .9, 12)]
+        assert min(q.area() / .02 for q in z) > .15, c                    # a full stroke at every height

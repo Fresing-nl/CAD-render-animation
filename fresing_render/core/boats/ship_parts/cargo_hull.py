@@ -54,9 +54,10 @@ def _stern_places(f, k) -> list:
     """Port side: [(x, y, z of the deck, along towards the bow, out)] where a ring stands on the edge of the after deck: two at the square stern, two on her quarter."""
     m = f.areas()[0]
     x, b = f.stern + .02, f.edge(f.stern + f.corner) - f.corner        # (the flat of her stern, between its round corners)
-    out = [(x + .28, q * b, m.z, E([0, -1.0, 0]), E([-1.0, 0, 0])) for q in (.46, .88)]
+    out = [(x + .28, y, m.z, E([0, -1.0, 0]), E([-1.0, 0, 0])) for y in (min(max(.46 * b, 2.35), .88 * b - 1.15), .88 * b)]            # (the inner one beside the lifeboat's slide)
     for q in (.018, .036):
         x = f.stern + max(q * f.length, f.corner + 3.0 * k, 3.6 * k * (1 if q < .03 else 2)) + (max(0, f.corner - .6 * k) if q > .03 else 0)
+        x = min(x, out[-1][0] + max(4.2, .012 * f.length)) if q > .03 else x                                      # (aft of the first boxes)
         d = E([1.0, (f.edge(x + .4) - f.edge(x - .4)) / .8, 0])
         d /= np.linalg.norm(d)
         out.append((x, f.edge(x) - .28, m.z, d, E([-d[1], d[0], 0])))

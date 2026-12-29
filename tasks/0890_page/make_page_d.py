@@ -29,7 +29,7 @@ SHIPS = [
       ("Out of the water, and all in grey", [("dry_stern", "dry_stern", "Stern", {}), ("grey", "grey", "Only the shape", {})])],
      [("Inland ships on the Rhine: photos", C + "Category:Ships_on_the_Rhine"), ("The Rhine police rules", "https://www.ccr-zkr.org/police")]),
     ("feeder", "Container ship, 172 m", "container_ship", "The feeder: she carries boxes between the large ports and the small ones.",
-     "Length 120 to 300 m · full, part full or empty · how high the stacks are · lashing bridges and how high · breakwater · lifeboat on the stern or at the sides · large name on her side",
+     "Length 120 to 300 m · full, part full or empty · how high the stacks are · lashing bridges and how high · breakwater · lifeboat on the stern or at the sides · large name on her side · sign and pipes on the funnel",
      [("At sea by day", [("bow", "bow", "Bow quarter", {}), ("stern", "stern", "Stern quarter", {}), ("side", "side", "Side", {}), ("above", "above", "From above", {})]),
       ("At the quay", [("scale", "scale", "The person is 1.75 m tall, the truck an ordinary tractor unit", {}), ("ropes", "ropes", "Ropes at the bow, through the middle of their openings", {}), ("ropes_aft", "ropes_aft", "Ropes at the stern, through their rings", {}), ("empty", "bow", "Without boxes", {"load": "none"})]),
       ("Close by", [("bridge", "bridge", "The bridge", {}), ("bridge_dusk", "bridge_dusk", "The bridge at dusk, with people in it", {}), ("anchor", "anchor", "Anchor in its swelling of plate", {}), ("foredeck", "foredeck", "Foredeck and breakwater", {}),
@@ -44,31 +44,34 @@ SHIPS = [
       ("At dusk, and 400 m", [("dusk", "dusk", "At dusk", {}), ("long", "side", "400 m", {"length": 400})])],
      [("The largest, 400 m: photos", C + "Category:Ever_Ace_(ship,_2021)")]),
     ("coaster", "General cargo ship, 87 m", "general_cargo", "Small, for anything: grain, steel, machines, boxes. Longer ones get cranes.",
-     "Length 60 to 145 m · covers that fold up or roll aside, shut or open · holds empty, with grain, coal or ore · goods stowed on the covers · none or two cranes",
+     "Length 60 to 150 m · covers that fold up or roll aside, shut or open · holds empty, with grain, coal or ore · goods stowed on the covers · none or two cranes · lifeboat",
      [("At sea by day", [("bow", "bow", "Bow quarter", {}), ("stern", "stern", "Stern quarter", {}), ("side", "side", "Side", {}), ("above", "above", "From above", {})]),
       ("At work", [("grain", "above", "Covers folded up, grain in the holds", {"deck_cover": "open", "deck_inside": "grain"}), ("stowed", "above", "118 m, goods on the covers", {"length": 118, "load": "stowed"}), ("long", "bow", "145 m, with two cranes", {"length": 145}), ("small", "bow", "63 m", {"length": 63})]),
       ("Close by", [("house", "house", "House", {}), ("foredeck", "foredeck", "Foredeck", {}), ("scale", "scale", "Person and truck", {}), ("dusk", "dusk", "At dusk", {})]),
       ("Out of the water, and all in grey", [("dry_stern", "dry_stern", "Stern", {}), ("grey", "grey", "Only the shape", {})])],
      [("Drawing and sizes of one of 87 m", "https://medialibrary.damen.com/m/34f1bbac6b91b7f1/original/specification-combi-freighter-5000.pdf"), ("One of 145 m with cranes", "https://medialibrary.damen.com/m/123da99b47128168/original/product-sheet-combi-freighter-12000.pdf")]),
     ("tanker", "Tanker, 183 m", "tanker", "For oil products. Up to 333 m she becomes a crude tanker.",
-     "Length 80 to 340 m · number of pipes · hose crane · words on the house or none · loaded or empty",
+     "Length 80 to 335 m · number of pipes · hose crane · words on the house or none · loaded or empty",
      [("At sea by day", [("bow", "bow", "Bow quarter", {}), ("stern", "stern", "Stern quarter", {}), ("side", "side", "Side", {}), ("above", "above", "From above", {})]),
       ("Close by", [("midships", "midships", "Hose connections amidships, with drip trays and valves", {}), ("deck", "deck", "Over the deck from the bridge", {}), ("house", "house", "House", {}), ("scale", "scale", "Person and truck", {})]),
       ("At dusk, and other lengths", [("dusk", "dusk", "At dusk", {}), ("dry_stern", "dry_stern", "Out of the water", {}), ("small", "bow", "85 m", {"length": 85}), ("long", "side", "333 m", {"length": 333})])],
      [("A large crude tanker: photo", C + "File:Supertanker_AbQaiq.jpg")]),
     ("bulk", "Bulk carrier, 200 m", "bulk_carrier", "For grain, coal and ore. Five holds and four cranes; from about 230 m she has no cranes, as the real ones.",
-     "Length 120 to 340 m · number of holds · covers shut or rolled aside · empty, grain, coal, ore · cranes with hook or grab, or none · boom in its rest, or lifted and turned",
+     "Length 90 to 300 m · number of holds · covers shut or rolled aside · empty, grain, coal, ore · cranes with hook or grab, or none · boom down, or lifted and turned",
      [("At sea by day", [("bow", "bow", "Bow quarter", {}), ("stern", "stern", "Stern quarter", {}), ("side", "side", "Side", {}), ("above", "above", "From above", {})]),
-      ("At work", [("coal", "above", "Covers rolled aside, coal in the holds", {"deck_cover": "open", "deck_inside": "coal"}), ("deck_near", "deck_near", "A hold with grain", {"deck_cover": "open", "deck_inside": "grain"}), ("midships", "midships", "Cranes and covers", {}), ("scale", "scale", "Person and truck", {})]),
+      ("At work", [("coal", "above", "Covers rolled aside, coal in the holds", {"deck_cover": "open", "deck_inside": "coal"}), ("deck_near", "deck_near", "A hold with grain", {"deck_cover": "open", "deck_inside": "grain"}), ("midships", "midships", "Cranes and covers", {}), ("work", "midships", "Cranes at work: booms lifted and turned", {"cranes": [["cargo_crane", {"lifted": 48, "turned": 60, "hang": 12}]] * 4}), ("scale", "scale", "Person and truck", {})]),
       ("At dusk, and without cranes", [("dusk", "dusk", "At dusk", {}), ("dry_stern", "dry_stern", "Out of the water", {}), ("house", "house", "House", {}), ("long", "side", "292 m", {"length": 292})])],
      [("Bulk carriers: photos", C + "Category:Bulk_carriers_(ships)"), ("One from above", C + "File:Bulk_carrier_ship_view_from_top.jpg")]),
     ("gas", "Gas ship, 290 m", "gas_carrier", "Liquid gas at 160 degrees below zero: under one long cover, or in balls.",
-     "Length 90 to 340 m · one cover or balls · number of tanks · loaded or empty · large name",
+     "Length 95 to 300 m · one cover or balls · number of tanks · loaded or empty · large name",
      [("One long cover", [("bow", "bow", "Bow quarter", {}), ("stern", "stern", "Stern quarter", {}), ("side", "side", "Side", {}), ("above", "above", "From above", {}), ("deck_near", "deck_near", "Pipes, domes and the compressor house", {}), ("dusk", "dusk", "At dusk", {})]),
       ("In balls", [("balls", "bow", "Bow quarter", {"deck_kind": "balls"}), ("balls_side", "side", "Side", {"deck_kind": "balls"}), ("balls_above", "above", "From above", {"deck_kind": "balls"}), ("balls_near", "midships", "Between two covers", {"deck_kind": "balls"})]),
       ("The small one, and for scale", [("small", "bow", "95 m", {"length": 95}), ("scale", "scale", "Person and truck", {})])],
      [("Gas ships with one cover: photos", C + "Category:LNG_carriers"), ("With balls: photos", C + "Category:Arctic_Princess_(ship,_2006)")]),
 ]
+# what every picture of a ship has beside its own choices: each her own name, a little wear
+BASE = {"inland": {"name": "TESSAROND", "dirt": .35}, "feeder": {"name": "SUNDAVEER", "dirt": .35}, "large": {"name": "HALVORIEN", "dirt": .3}, "coaster": {"name": "BRELLMARIN", "length": 87, "dirt": .45},
+        "tanker": {"name": "KORVENDAL", "dirt": .4}, "bulk": {"name": "MERRITHOL", "length": 200, "dirt": .5}, "gas": {"name": "OLVANDRIS", "dirt": .25}}
 # sizes of real ships: tasks/0890/REF-ships.md, part 3 (length, beam, depth, draught; None = not known)
 REAL = [("Inland, 110 m", "inland_ship", 110, 11.4, 3.65, 3.3), ("Container, 172 m", "container_ship", 172, 30, None, 9.5), ("Container, 300 m", "container_ship_large", 299.9, 48.2, 24.8, 15.0), ("Container, 366 m", "container_ship_large", 366, 51.25, None, 15.2),
         ("Container, 400 m", "container_ship_large", 400, 61.5, 30, 16.5), ("General cargo, 87 m", "general_cargo", 86.6, 15.2, 7.25, 6.55), ("General cargo, 145 m", "general_cargo", 144.95, 19.3, 10.95, 7.9), ("Tanker, 183 m", "tanker", 183, 32, 19.1, 13.3),
@@ -82,7 +85,7 @@ def lines():
         runs = {}
         for _h, shots in groups:
             for name, shot, _c, choices, *level in shots:
-                runs.setdefault((json.dumps(choices), level[0] if level else "close"), []).append((name, shot))
+                runs.setdefault((json.dumps({**BASE[key], **choices}), level[0] if level else "close"), []).append((name, shot))
         for (choices, level), shots in runs.items():
             for i in range(0, len(shots), 4):
                 yield "|".join((design, key, ",".join(f"{n}={s}" for n, s in shots[i:i + 4]), choices, level))

@@ -47,9 +47,13 @@ def _holes(f, a, k) -> list:
     return out
 
 
+def _anchor_x(f, k, top) -> float:
+    return float(f.front(f.draught + .45 * top)) - max(3.5 * k, .032 * f.length)
+
+
 def _pocket(f, M, k, top, parts):
     """An anchor's place in each bow: a square recess in the plate with a round lip, the anchor home in it, its shank up the pipe."""
-    x = float(f.front(f.draught + .45 * top)) - max(3.5 * k, .032 * f.length)
+    x = _anchor_x(f, k, top)
     w, h = 1.36 * k, min(1.30 * k, .80 * top)
     z = top - .22 * k - h / 2
     y = f.side(x, z)
@@ -129,7 +133,10 @@ def _signs(f, v, whole, k) -> list:
     fore = f.areas()[-1]
     h0 = fore.z if fore.id == "fore" else m.z
     for s in (1, -1):
-        out += H._name(v.name, [(h, F.on_side(tree, f.bow - q * f.length, z, s)) for h in (.52 * k, .42 * k, .32 * k) for q in (.069, .075, .062, .09) for z in (h0 - .30 - h, .30)], H.word)
+        b = _anchor_x(f, k, h0) - .76 * k                               # between the anchor's pocket and the end of the raised bow, clear of both
+        a = fore.x0 if fore.id == "fore" else b - .08 * f.length
+        fits = [h for h in np.array([.52, .46, .40, .34, .28, .22]) * k if H.word(v.name, h)[1] < b - a - .7 * k]
+        out += H._name(v.name, [(h, F.on_side(tree, (a + b) / 2, z, s)) for h in fits for z in (h0 - .30 - h, .30)], H.word)
         out += H._name(_number(v.name), [(h, F.on_side(tree, x * f.length, .5 * (m.z - .20 * k) + .03 - h / 2, s)) for h in (.24 * k, .18 * k, .13 * k) for x in (-.36, -.34)], H.word)
         for x in (.36 * f.length, .02 * f.length, -.41 * f.length):          # a scale of decimetres; beside it the bar: no deeper than its foot
             z0, z1 = -T + max(.6, .2 * free), m.z - .20 * k
