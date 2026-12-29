@@ -694,13 +694,18 @@ def _draw_hang(layout, context, scene, ld):
     for n in r["notes"]:
         wrap(layout, context, n, icon="INFO")
     gap(layout)
+    old = RG.stale(scene, ld)                      # task 0930b: never a green tick for what no longer hangs there
     for chk in r["checks"]:
         rows = chk["parts"] or [chk]
+        if chk["title"] == RG.WHOLE_SET:           # (one line: its worst piece; the window and the sheet list them all)
+            worst = max(rows, key=lambda x: (core._RANK.get(x["status"], 1), x.get("use") or 0.0))
+            rows = [dict(worst, title=f"{RG.WHOLE_SET}, {worst['title']}")]
         for x in rows:
             row = layout.row()
             row.alert = x["status"] == core.RED
             use = f" {x['use'] * 100:.0f} %" if x.get("use") is not None else ""
-            row.label(text=f"{chk['check']} {x['title']}:{use}", icon=STATUS_ICON[x["status"]])
+            shown = core.NOT_CHECKED if old and x["status"] == core.OK else x["status"]
+            row.label(text=f"{chk['check']} {x['title']}:{use}", icon=STATUS_ICON[shown])
             if x.get("side"):                           # task 0833b: "pulled 42° sideways: carries 70 %"
                 row = layout.row()
                 row.alert = x["status"] == core.RED

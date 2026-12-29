@@ -449,14 +449,17 @@ shackle on the padeye, and a sling round the plain end.
 1. **Start from the card** *Padeye + sling round a part*: a crane hook, a master link, a web sling (2 t, 5 m, choked, with
    pads) ending in **Round a part**, and a 10 mm chain with a 3.25 t shackle ending in **lift point 1**. (Or add what is
    missing on the canvas yourself.) To hang both from a spreader instead, start from *Beam + 2 slings round a part*, take
-   one sling off (select it and its end, X) and hang the chain, the shackle and a lift point under that padeye.
+   one sling off (select it and its end, X) and hang the chain, the shackle and a lift point under that padeye. Make the
+   sling that stays long enough for your pipe: the card's 2 m do not go round a Ø610 mm pipe (Put on the load says how much
+   it needs) – type **4 m** in its Length. The plan sheet then lists the set by what it is, no longer by the card's name.
 2. **Click the padeye's hole** in the load's view, then **click the pipe** where the sling goes. A click on a round hole
    takes the next lift point; a click anywhere else takes the next sling. To say which one, select its node on the canvas
    first.
 3. **Put on the load** draws both. It shortens the chain, in whole links, until the load hangs level, and writes that
    length into Rigging. The sling keeps its own length.
 4. **Hang on the hook** hangs it. Rigging says "1 lift point + 1 sling" and checks both: a row for the lift points and one
-   for the slings.
+   for the slings. It also checks every other piece of the set (the link, the shackles, a hook) against its WLL, and the
+   load against the rating of **the whole set**. Check shows the worst of them and says why it is amber or red.
 
 **A load that hangs tilted is allowed.** A strap on a padeye cannot be shortened, nor can a chain that is already too
 short: more than 1° off level is amber, with the length that would level it (for example "hangs 6° off level – a sling
