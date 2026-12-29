@@ -957,6 +957,9 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0948 | **A lifted cable's clash check misses nothing thin** (large reviews of 28 Dec) | second AI | GPT-6 | open – after 0870d is on `main` | tasks/0943-what-the-second-ai-found-29-dec.md |
 | 0949a | **Examples are plain things: Model for 3D printing** (owner 29 Dec) | worker | Opus · Medium | open – after 0935 is on `main` (same files) | tasks/0949-examples-are-plain-things.md |
 | 0949b | **Examples are plain things: driving into the sea** (owner 29 Dec) | worker | Opus · Medium | open – after 0934 and 0920 are on `main` | tasks/0949-examples-are-plain-things.md |
+| 0950a | **Large review: a film from nothing, by the guide alone** (findings only) | second AI | GPT-6 | **open – can start**, first (needed by 31 Dec, evening) | tasks/0950-reviews-that-use-the-whole-app.md |
+| 0950b | **Large review: speed on a very large project** (findings only) | second AI | GPT-6 | **open – can start** | tasks/0950-reviews-that-use-the-whole-app.md |
+| 0950c | **Large review: what waits to land** (findings only) | second AI | GPT-6 | **open – can start** | tasks/0950-reviews-that-use-the-whole-app.md |
 
 ## Done
 
