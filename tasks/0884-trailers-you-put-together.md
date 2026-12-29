@@ -337,7 +337,7 @@ bed within 2 mm; the tipping ram's head stays within 20 mm of its pin over the w
 - When a machine is wider than the bed the app says so, but goes on.
 
 **Second round (28 Dec):** clip made again and stepped through: `0884j/clip.mp4` in the clips repository (70 s). `test_vehicle_moves` 44, neighbours (drive, trailers, combinations, lead motions, truck
-bodies) 295 + 350 green here. Full run 52402080690: one red piece, my own – the guide text stood in a file of its own as a sub-section (`test_guide_source`). It is part of `089-trailers.md` now; second full run after merging `main` once more: still running (29 Dec).
+bodies) 295 + 350 green here. Full run 52402080690: one red piece, my own – the guide text stood in a file of its own as a sub-section (`test_guide_source`). It is part of `089-trailers.md` now; second full run after merging `main` once more, 52412648865: green, every piece (29 Dec).
 **When it queues after his OK:** if `--queue` names the tour stop `moves_deliver`, add `--as-merged`: its "see" text was changed on purpose.
 
 **Tests:** a full run of the branch before his OK (51844166884): 172 jobs green, two red (`test_tour`, `test_idprops`), both repaired and green here since: 0884c's two faults above, and
