@@ -12,7 +12,7 @@
 
    **Today** untick **Track speeds in the caption** for a compressed film. Use a step label for the turn.
 
-3. **Make passes 17 flat triangles in each format.** From the same project select the box's top row, **Show only selected > File > Model for 3D printing…** at 1 ∶ 100, **By colour group**, defaults, **Make**. Eleven pieces, one bed, one moving slide, 48.50 mm of travel and 0.20 mm clearance. No errors. Read back the STLs and plate with `core/print_files.py:178,210`. Count zero cross products of the two edges of each triangle. Both have 17 in Welded frames & structures 2. STL triangle 1756 (from zero) has X 14.37833, 12.59833, 13.15833 mm, all three at Y 4.57214, Z 1.52900. Three **different** corners on one line. Both files passed `sound`. Unlike 0950a's repeated corners, these can survive `tidy` (100–123) and `check` (242–264) never tests area. A slicer may have to repair them.
+3. **Make passes 17 flat triangles in each format.** From the same project select the box's top row, **Show only selected > File > Model for 3D printing…** at 1 ∶ 100, **By colour group**, defaults, **Make**. Eleven pieces, one bed, one moving slide, 48.50 mm of travel and 0.20 mm clearance. No errors. Read back the STLs and plate with `core/print_files.py:178,210`. Count zero cross products of the two edges of each triangle. Both have 17 in Welded frames & structures 2. STL triangle 1756 (from zero) has X 14.37833, 12.59833, 13.15833 mm, all three at Y 4.57214, Z 1.52900. Three **different** corners on one line. Both files passed `sound`. Unlike 0950a's repeated corners, these can survive `tidy` (100–123) and `check` (242–264) never tests area. At the same scale **By sub-assembly** still leaves nine in BODY in each format. A slicer may have to repair them.
 
    **Today** choose **1 ∶ 150** and Make again if the smaller size suits. Seven pieces, one bed, 32.33 mm of travel, 0.20 mm clearance and zero flat triangles in all seven STLs, the plate and the gap test here.
 
@@ -30,6 +30,13 @@ A 44 m straight start alone still gave a 44 cm complaint. With the longer route 
 - Drive (0,0), (44,0), (44,40), (−28,40), (−28,−5) m, the same three spot turns, 201 m in 6 s. **More > Pad margin** 30 m, **Pad slope** 8 m. Lower the box 45 mm. First cable **Up before** 10 m. **Read again** gives beach / water / beach at 0 / 62 / 170 m. Keep the three depths.
 - Overhead camera at (11,19,88) m, last camera at (−47,10,3) m starting at 11.55 s. Open the ground at 10.95 s over 0.72 s. Build gives 314 frames, lifts through frames 85 and 154, drive from 171. The two cables still finish the lifts 278 and 193 mm off the intended line and bend too tightly. Allow more time and check the result before showing it.
 
+## What I checked in that project
+
+- Saved the Build and opened it again. At frame 85 the first cable reaches Z 6.00 m over its wheel, the second is still waiting. At 154 both are there. At 189 both centre lines have reached below ground by 1.16 and 1.18 m.
+- Water level −1.10 m. At frame 255 the bottom under the box is −3.33 m, tool depth 0.80 m. The two cables reach −4.01 and −4.03 m. At 304 the ground is back at zero and depth is 1.20 m. The cameras change from the rack to overhead to the return. The opening measures 0 at frame 256, 9.62 m at 276 and 12 m at 304. Both label anchors are in shot at 304.
+- **Do not present this as a clean lay.** Build also warns about the bend at 239, cables crossing at 280 and the cable up to 25 cm above the bottom at 297. These are warnings on a deliberately hard route.
+- Repeated the 1 ∶ 150 export after these changes. Same travel and clearance. Read all seven STLs and all nine objects in the two 3MFs. No flat triangles this time either.
+
 ## Where the branches meet
 
 Throw-away copy only, starting at `a497b68e7`, in the order in 1002b.
@@ -41,3 +48,16 @@ The remaining conflicts in this local copy were settled as follows.
 - 0925 and 0855a (`3a21e4663`) – kept the current task table at `TASKS.md` conflicts. For 0855a combined the guide questions and kept both the new stop and the renumbering in the tour dump.
 - 0879b – also took the tracked direction in `blender/soil.py`. Kept the landed slot version in `blender/tour_sets/slot.py`, `core/functions/motion.py`, `pccheck/heavy.py` and `pccheck/lines/motion.py`, with the new cable run line. Kept the newer slot and cloud work in the 0920 brief and layout and `tests/test_soil_look.py`. Combined the additions in `docs/SEARCH-WORDS.md` and under `tests/data/` in `compat/fields.json`, guide questions, functions, PC check and tour dumps and tour set seconds. Kept main's `tools/ci_layout_times.json` and `ci_times.json`.
 - 0862c (`e264218b3`) – kept the search words including Cable run. 0985 (`f354deb69`) – kept both reports in the 0982 brief and took 0985's `tests/data/steps_0585g/dump.json.gz`. 0825b (`5859fe575`) and 0971 (`4b97b7dc8`) merged cleanly. The written test lists were not regenerated or certified.
+
+## What I could not check
+
+- I followed the guide with the app's controls and underlying actions run from Python in Blender 5.2.3 on Linux. No mouse or Windows check. Only plain examples. No graphics card, physical printer, slicer or overnight production render.
+- 1002b asks for GPT-6.3 Astra · High. This session identifies itself as Codex based on GPT-6. The picker name and actual effort are not exposed. High fits this review given the measurements needed to catch plausible wrong answers.
+
+## Fix rows
+
+| Title | Files under `fresing_render/` | Size |
+| --- | --- | --- |
+| Say where the cable stops matching and distinguish a moved start from a bend or change of height | `core/lift_over.py`, `blender/cable_lift.py` | Small |
+| Use the built drive's time for the tracks and change or hide the figures through a turn or lift | `blender/cable_run.py`, `core/run_film.py` | Medium |
+| Check triangle area after writing each format and repair or flag the affected piece | `core/print_files.py` | Small |
