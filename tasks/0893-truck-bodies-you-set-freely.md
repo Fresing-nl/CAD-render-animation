@@ -167,7 +167,7 @@ A sweep of random bodies (about 460) found what no picture had shown: loose brac
 
 **After the merge of `main`:** two of this task's metals got names of their own (`bar_zinc`, `bar_cast`): `main` has a "zinc" for machines by now.
 
-**GitHub.** The first lane run was red: `test_slots_random` found the outer lock bar over the middle of the red tape. Moved 7 cm out, its pictures made again. The second lane run was green. After his OK: one `[full run]`, 52602732478 (running when this was written).
+**GitHub.** The first lane run was red: `test_slots_random` found the outer lock bar over the middle of the red tape. Moved 7 cm out, its pictures made again. The second lane run was green. After his OK: one `[full run]`, 52602732478: green the first time, 79 minutes, nothing run again. Three runs in all: two lane runs and this one.
 
 **Left open.**
 - **Dirt, scuffs and wear:** 0921's wear is not on `main` yet; the bodies are clean until 0921b brings it.
