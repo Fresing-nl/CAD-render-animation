@@ -746,6 +746,8 @@ def revolve(name, mat, prof, n=48, axis="y", angle=30.0, node="body", closed=Fal
     n = min(n, 10 if LEVEL[0] == "light" else 40 if P[:, 0].max() > .15 else 24)
     k = len(P)
     a = np.linspace(0, 2 * math.pi, n, endpoint=False)
+    if axis == "y" and n % 4 and LEVEL[0] == "light":                # a wheel of few corners stands on one of them, not over the road (task 0888d)
+        a -= math.pi / 2
     c, s = np.cos(a), np.sin(a)
     V = np.stack([np.outer(P[:, 0], c), np.repeat(P[:, 1:2], n, 1), np.outer(P[:, 0], s)], 2).reshape(-1, 3)
     T = []

@@ -82,12 +82,13 @@ def wheel(v):
 def _small(s, v, n):
     """Of a trailer behind a car: a tyre with a rounded shoulder, a dish with four holes, a hub with its dust cap."""
     b, r, q = v.tyre_w / 2, v.tyre_r, v.rim_r
-    s.add(revolve("TYRE", "rubber", [(q, -b * .80), (q + .02, -b * .95), ((q + r) / 2, -b), (r - .020, -b * .86), (r, -b * .62), (r, b * .62), (r - .020, b * .86), ((q + r) / 2, b), (q + .02, b * .95), (q, b * .80)], n, angle=40))
     look = "alu" if v.rim == "alu" else "rim"
-    s.add(revolve("RIM", look, [(q + .006, b * .84), (q - .006, b * .84), (q - .018, b * .5), (q - .020, -b * .8)], max(12, n * 2 // 3), angle=45))
-    if not v.near:
-        s.add(revolve("RIM", look, [(q, b * .45), (q * .5, b * .55), (0, b * .60)], 10, angle=50))
+    if not v.near:                                                     # in traffic: within its limit as it is made, for thinning took the corner it stands on (task 0888d)
+        s.add(revolve("TYRE", "rubber", [(q, -b * .95), (r, -b * .75), (r, b * .75), (q, b * .95)], 10, angle=50))
+        s.add(revolve("RIM", look, [(q, b * .90), (q, b * .45), (q * .5, b * .55), (0, b * .60)], 10, angle=50))
         return s.ready()
+    s.add(revolve("TYRE", "rubber", [(q, -b * .80), (q + .02, -b * .95), ((q + r) / 2, -b), (r - .020, -b * .86), (r, -b * .62), (r, b * .62), (r - .020, b * .86), ((q + r) / 2, b), (q + .02, b * .95), (q, b * .80)], n, angle=40))
+    s.add(revolve("RIM", look, [(q + .006, b * .84), (q - .006, b * .84), (q - .018, b * .5), (q - .020, -b * .8)], max(12, n * 2 // 3), angle=45))
     f = revolve("RIM", look, [(q - .016, b * .10), (q * .78, b * .30), (q * .52, b * .52), (.055, b * .52), (.055, b * .40), (q * .50, b * .40), (q * .76, b * .18), (q - .016, b * -.02)], 32, closed=True, angle=50)
     M = manifold(f)
     for k in range(8):
