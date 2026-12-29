@@ -59,7 +59,7 @@ own file; the real program killed 12 times; full disk; folder that cannot be mov
 invented machine (four track sets, digging boom, crane, guide) plus five cables through a second, sliding guide at 1 : 100 with one press:
 46 pieces in 41 s, ten joints work, five cables named, every file passes. New: `tests/test_print_set.py`, `tests/test_print_cables.py`;
 the PC check's print line changes the set once with a file held open, so GitHub's Windows run and the owner's PC try the real refusal.
-**GitHub:** one full run, 52407597774 (still going when this was written).
+**GitHub:** first full run 52407597774 red in one test only, `test_bus_note` (a wrong note on `main`, mended there); `main` merged, second full run @@RUN2@@.
 
 **Open**
 - Only the owner can try it with his slicer open on the files.
