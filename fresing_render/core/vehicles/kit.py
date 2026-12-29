@@ -171,7 +171,7 @@ class Part:
     N: np.ndarray
     node: str = "body"                       # what it moves with: body, wheel_fl, door_fl, steer …
     lamp: str = ""                           # "dipped:lens": the lamp it belongs to and its role there (core.lamps.ROLES)
-    zone: int = 0                            # paint: 0 = the cab, 1 = the body behind it, 2 = its rear (hatching), 3 = a crane
+    zone: int = 0                            # paint: 0 = the cab, 1 = the body behind it, 2 = its rear (hatching), 3 = a crane, 4 = a drum or tank in a colour of its own, 5 = its second colour, 6 = the working part
     uv: np.ndarray | None = None             # per point, only the number plate: 0 … 1 across and up
 
     def moved(self, R=None, t=(0, 0, 0), name=None, node=None):
@@ -860,7 +860,7 @@ def thinned(p: Part, ratio, angle=35):
 PAINT = ("EDGE", "PANEL", "CAB DOOR", "FRONT DOOR", "SLIDING DOOR", "REAR DOOR", "BONNET", "BUMPER", "FLAP")             # where a coarse triangle shows in the reflection
 
 
-def within(parts, limit, keep=("BODY", "CAB", "LETTERS", "INNER SHELL"), skin=("BUMPER", "PANEL", "GLASS", "SCREEN", "BONNET", "DOOR", "COWL", "TRIM", "STRIP", "TAIL", "COVER", "PLATE")):
+def within(parts, limit, keep=("BODY", "CAB", "LETTERS", "INNER SHELL", "BOX WALL", "BOX WALL INNER", "BOX LINING", "BOX SIDE RIBS", "BOX FRONT", "REAR WALL", "ROOF SHEET"), skin=("BUMPER", "PANEL", "GLASS", "SCREEN", "BONNET", "DOOR", "COWL", "TRIM", "STRIP", "TAIL", "COVER", "PLATE")):
     """Thin the parts with the most triangles until the whole is within ``limit`` (the same shape once, however often used)."""
     n = triangles(parts)
     if n <= limit:

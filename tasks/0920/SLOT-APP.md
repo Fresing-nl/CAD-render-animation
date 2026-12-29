@@ -47,7 +47,7 @@ row.slot_hold = soil.hold_for(scene, row, guide)      # m from the digging part'
 
 ## The example
 
-`blender/slot_example.py` on `test_slot.step` (`tools/make_test_slot.py`): `set_up(scene)` = the 60 m film with 4, 10 and 2 m deep, `set_up(scene,
+`blender/slot_example.py` on `test_slot_box.step` (`tools/make_test_slot_box.py`: a plain box on two long tracks, one cable over one arc): `set_up(scene)` = the 60 m film with 4, 10 and 2 m deep, `set_up(scene,
 **SHORT)` = 16 s down to 4 m; `result(scene, frame)` = the numbers (cables over the bottom, soil on them, width, depth). Two things a machine of
 your own needs too: its cable shoe turns so that it follows the bottom the nose cut (`shoe_at`), and in a bend it is steered so that the boom,
 not its middle, runs along the way (`way`: headings).

@@ -121,6 +121,57 @@ The last column counts every container, rail and window. Without the repeated th
 
 **After the first ship stop once: "WAITING FOR YOU:"** page: bow quarter from the quay, side, stern quarter, from above, close at the bridge, the anchor and the deck, out of the water, the grey picture, at sea by day and at dusk, a person and a truck beside her for scale, links to the real ones, a tick, a remark, a Copy bar; tables as HTML, checked at 390 px.
 
+## Report 0890b, first half (25 Dec 2026): the heavy transport ship – waits for the owner's answer
+
+**Where it stands.** Built on `claude/zen-fermi-65v24t` (from 0890a's branch). Page: `tasks/0890_page/b/index.html` (https://claude.ai/artifact/SxRDdDzff1xR9eeB1Ssb54). Still to do: the car carrier in two sizes, `changes/0890b.md`, merge `main`, `[full run]`, queue
+(0883a and 0890a have to be on `main` first). To go on in a new session: "continue task 0890b from its branch"; `SHIP-WAY.md` has the way and the tools.
+
+**Built.** Two starts: `heavy_transport` (140 – 290 m, house at the bow) and `heavy_transport_open` (220 – 300 m, open from end to end, house outside the side, four towers); a jacket as load on timber and steel beams with sea
+fastenings and lashings. Sizes within 4 % of the drawings (`b/measured.json`): length 217.0 / 216.75, beam 43.6 / 43.0, raised bow 39.1 / 38.9, bridge roof 32.4 / 32.6 m over the cargo deck.
+
+**Three rounds** against a photo through a fitted camera (kept outside the repository). The third was a subagent that did not build her; its ten: sea and wash; hazy light; house bare behind the wing; foredeck too empty; deck rust
+cloudy; anchor in a neat hole; hull too clean and shiny; painted marks too big; low side bare; windows and openings too bold. All ten were worked on, 3 – 10 in the ship, 1 – 2 in the picture tool. Still less than real: lifeboat and towers
+smooth and clean, less small gear than a real one.
+
+**A fault found on the page's own pictures:** at Normal the automatic thinning crumpled the bow and closed the cabin windows. Normal is now drawn plainly from the start (`core/boats/plain.py`), nothing is thinned; a test counts it.
+`ship_frame.py` (0890a's) got `Part.normal`, `may()` and a `share()` that counts what is drawn before it makes shapes smaller.
+
+**Triangles** (Close-up / Normal / Light / Far): 217 m 197,494 / 59,958 / 6,346 / 394; with the jacket 224,538 / 71,226 / 5,237 / 394; 173 m 188,840 / 57,159 / 4,688 / 394; 275 m open 185,434 / 53,182 / 6,477 / 400. Repeated units (rails, doors, bollards, window rims: 816 – 1,447 a ship) are not in these.
+**Tested** on the 4-core web machine: the five ship test files, 156 passed. The page at 390 and 1,200 px: no sideways scroll, no missing picture, the Copy line right.
+
+**Runs so far:** the first push was meant as a lane run and ran full (51846420051, on the commit before the Normal fix). **Subagents:** the reviewer, once. **Opus · High** was right.
+
+## Report 0890b, second half (28 Dec 2026): his points on the first ship, and the car carrier
+
+Page: https://claude.ai/artifact/SxRDdDzff1xR9eeB1Ssb54 (`tasks/0890_page/b/`). His OK of 28 Dec covers the look; no second stop.
+
+**His points on the heavy transport ship**
+- **Ropes** run through the middle of their openings (`core/boats/mooring.py`); a rope that would touch steel is not given. Test: twelve ships of 142 – 299 m, both sides, measured against every triangle of her.
+- **Deck crane** (his picture: it lay under the bridge's wing between its stays): new, its boom ends 1.5 m before the wing. `tests/test_ship_cranes.py` lifts it and turns it through its whole range; the same test fails on the old one. Two more things were in its way that nobody had seen: a stair and the crane's own ladder.
+- **Lifeboat** and **inside of the bridge**: new, for every ship (`ship_lifeboat.py`, `ship_bridge.py`).
+- **Own look round, worst first, all mended:** 1 house walls bare (rain strips, down pipes, lamps, vents, boxes, eyes for the painter's stage) · 2 towers bare (ribs, and a landing half way up the long ladder) · 3 tower doors without step, lamp, rail and fire point · 4 pipes on the towers without valves · 5 no lamps shining along the working deck · 6 anchors not as they are stowed (flukes folded now) · 7 no mooring openings in the closed bow rail and none along the cargo deck's edge · 8 thin black strips under the bridge and at corners (two faces in one plane) · 9 a stair and a ladder in the crane's way · 10 small parts folded together at Normal on the longest ship with the jacket.
+
+**The car carrier** (`car_carrier`, 100 – 270 m; shown at 200 and 148 m). Length, beam, depth and draught equal those of two real ones within 1 % (`b/measured_car.json`); the stern ramp is 33.8 m with its flaps (32.5 m on the real one). Its width, 10 m, is read from a photo.
+- Ramps over the quarter and in her side: folded, down on the quay, or none. Down, they lie on the quay at 10 degrees at most. Folded, the big one stands in a niche with frames and ladders; both are `Move`s, and a test turns the folded one down onto the lowered one.
+- Behind a lowered ramp the lit car deck: full, half full or empty. The cars are the car park's, through one unit (`car_top._parked_car`): the vehicles' own passenger cars (0836e3) are not on `main` yet.
+- **Choices** are `Field`s with a standard: ramps, wires, cars, lifeboat, mooring places, line between the two paints, large name, height of car deck and quay, fan housings, funnel side, windows.
+- **Three rounds** against two photos through fitted cameras (outside the repository), the last by a subagent that did not build her. It found, and it is mended: openings in the bow with a plate just behind them (so no rope could pass) · posts in both doorways · bow thruster through the bulb · ramp hung on a flat wall · plates too different from each other · letters that grew together · paint line on the knuckle · small anchor · wings flush with the side · a bare top deck without rails. My own test found cars that overlapped by 7 cm.
+- **Left as it is:** the top edge along her side is sharp (real ones are rounded by 2 – 3 m near the bow); the cars are simple from close by; no winches behind the mooring openings.
+
+**Triangles** (Close-up / Normal, limits 400,000 / 80,000): heavy 217 m empty 245,926 / 60,975, with the jacket 272,970 / 72,243, 173 m 232,306 / 56,451, 275 m 207,505 / 53,343; car carrier 200 m 175,190 / 49,905, ramps down and full of cars 179,621 / 52,609, 148 m 161,101 / 44,709. Light at most 6,478, Far at most 400.
+**Frame:** a module may say `fine=` (its limit at Close-up) beside `normal=`, and a hull `clearway` (no rope there). `SHIP-WAY.md` and `SHIP-API.md` say so.
+
+**Open**
+- Ropes to a quay exist as a function and in the pictures; the app has no choice "moored" yet (0890f or 0892g).
+- The wires do not follow a ramp that moves in a film: choose "Wires of the ramp: none" there. 0890f may drive them.
+- Own paint and logo (0883k): the hull hands over the places for the logo; the drawing comes with 0883k.
+- Paint schemes and parts by 0903a: nothing built beside them.
+
+**Tested** on the 4-core web machine: eight ship test files (`test_ship_*.py`), all green; new: `test_ship_carrier.py`, `test_ship_cranes.py`, `test_ship_ropes.py`.
+**Runs:** five full runs. 51846420051 started by itself on the first half (a shared file changed). 52396110736 red: the key `fr_lamp_window` was not in the list of saved fields (mine: the check had been started with the wrong Python and its message not read), one Windows job hung in the checkout, one piece ran over 15 minutes because `test_vehicle_combos_break.py` had no recorded time. ed923bd15: pushed before the CI tests were read, 186 planned jobs against 178 allowed, stopped by the next push. 52405863923: the times of 45 test files recorded and `TARGET_MIN` 8.4 (the same line as on 0870d's branch). Red because `main`'s bus note was ahead of its code (`tests/test_bus_note.py`, corrected on `main` in 708510e61), and suite 8 hung in the checkout. **52413581473** (3c6a3081b, 183 jobs, 124 min, a long queue): every test green; Windows p10 hung 26 min in the checkout before any test, that one job run again: green.
+**For the lead:** `test_ship_frame.py` (0890a) took 594 s on GitHub, over the 5 minutes a file may take: it wants cutting in two.
+**Subagents:** the reviewer of the car carrier, once. **Opus · High** was right: new hull lines, ramps and ropes.
+
 # 0890c – Semi-submersible platforms · 0890d – Cargo and inland ships · 0890e – Offshore and harbour work ships
 
 **Who:** one worker each · **Model:** Opus · effort High · **Status:** wait for his OK on b · **Area:** own files in `core/boats/designs/` and `ship_parts/`

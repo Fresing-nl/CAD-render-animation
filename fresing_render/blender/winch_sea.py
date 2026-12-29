@@ -441,11 +441,16 @@ def _own_level(ride, how: str):
     return ride.level() if how == "LEVEL" else ride
 
 
-def _work(scene, crane, j, tip, hook, last: int, film: bool, mode: str | None = None, gear=None) -> dict:
+def _work(scene, crane, j, tip, hook, last: int, film: bool, mode: str | None = None, gear=None, mine=None,
+          given=1.0) -> dict:
     """The winch of one crane (``gear``: (winch, unit) in place of its own – of several cranes that hold one load, task 0858f). ``tip``, ``hook``: (3,) held, or one per frame 1 … n of a film. ``last``: the film's last frame.
-    {"frames", "paid" (m, down +), "numbers", "left", "rise" (at the frames)}."""
+    ``mine``: (rope's top, hook) of this crane itself where ``tip`` and ``hook`` are the middle of several; ``given``: how much of
+    its rope the winch gives (``lifting_multi_sea.engaged``) – the numbers say what this crane's own hook does with that (task 0936).
+    {"frames", "paid" (m, down +; all of it), "numbers", "left", "rise", "works" (at the frames)}."""
     from . import vessel_sail as VS
     mode = mode or crane.sea_mode
+    if mode == "OFF" and mine is not None:
+        tip, hook, mine, gear = *mine, None, None
     rig, how = _stands(j)
     sh = _ship_of_rig(scene, rig)
     other = against(scene, crane, j)[0] if mode != "OFF" else None
@@ -478,7 +483,8 @@ def _work(scene, crane, j, tip, hook, last: int, film: bool, mode: str | None = 
     n = core.numbers(own if own is not None else u, left, limit, at0, film)
     n.bare = K.swing_through(u[at0:])
     STATS["worked"] += 1
-    out = {"frames": frames, "numbers": n, "left": left[rows], "rise": u[rows], "dt": dt, "sails": sails}
+    e = np.broadcast_to(np.asarray(given, float), (len(frames),))
+    out = {"frames": frames, "numbers": n, "left": left[rows], "rise": u[rows], "dt": dt, "sails": sails, "works": e > 0.0}
     if key == K.OFF:
         return out
     drawn, below = real.part(rows), under.part(rows) if under is not None else None
@@ -487,7 +493,25 @@ def _work(scene, crane, j, tip, hook, last: int, film: bool, mode: str | None = 
         below = _drawn(scene, other, frames, below) if other is not None else None
     if key == K.PASSIVE and under is not None:           # (a unit hangs from the boom, whatever is below: only the line counts
         below, left = None, left + own - u               # it over the deck)
-    out["paid"] = core.pay_out(drawn, below, few(tip), few(hook), left[rows], film and swings(scene, j))
+    plumb = film and swings(scene, j)
+    out["paid"] = core.pay_out(drawn, below, few(tip), few(hook), left[rows], plumb)
+    if film or mine is not None or (e < 1.0).any():
+        H = along(hook)
+        lowered = (core.rise(real, under if below is not None else None, *((P, H) if plumb else (H,))) - left)
+        Pm, Hm = (along(np.asarray(p, float)) for p in (mine or (tip, hook)))
+        up = core.rise(real, under, *((Pm, Hm) if plumb else (Hm,)))
+        part = np.interp(t, t[rows], e)
+        now = t >= -1e-9
+        if film:                                           # (what the film shows: frame 1 to its last)
+            now &= (t >= t[rows[1]] - 1e-9) & (t <= t[rows[-2]] + 1e-9)
+        works = now & (part > 0.0)
+        if works.any():
+            now = works
+        world = core.rise(real, None, Pm)
+        n.steady = n.hook
+        n.tip, n.bare = K.swing_through(world[now]), K.swing_through(up[now])
+        n.hook, n.taken = K.swing_through((up - part * lowered)[now]), K.taken_out(world[now], (up - part * lowered)[now])
+        n.works = float(np.mean(e[1:-1] > 0.0)) if film else float(e.max() > 0.0)
     return out
 
 
@@ -719,9 +743,11 @@ def sync(scene) -> bool:
                 _NUMBERS[_names(scene, c)] = (key, None, f"{c.name}'s hoist does not run up and down: its winch holds nothing")
                 continue
             many = MS.mates(scene, c)
+            own = (tip, hook) if many else None
             tip, hook, gear = _together(scene, c, tip, hook, many, lambda x: _pose(scene, x))
-            r = _work(scene, c, j, tip, hook, int(scene.frame_end), False, gear=gear)
-            _write(scene, j, r["frames"], r["paid"] * MS.engaged(scene, c), axis, key)
+            given = MS.engaged(scene, c)
+            r = _work(scene, c, j, tip, hook, int(scene.frame_end), False, gear=gear, mine=own, given=given)
+            _write(scene, j, r["frames"], r["paid"] * given, axis, key)
             _NUMBERS[_names(scene, c)] = (key, r["numbers"], "")
             _WANTED.discard(_names(scene, c))
             done = True
@@ -760,8 +786,10 @@ def _count(scene, crane, j, why: str | None) -> None:
         _NUMBERS[names] = (key, None, f"{crane.name}'s hoist does not run up and down: its winch holds nothing")
         return
     from . import lifting_multi_sea as MS
-    tip, hook, gear = _together(scene, crane, tip, hook, MS.mates(scene, crane), lambda x: _pose(scene, x))
-    r = _work(scene, crane, j, tip, hook, 1, False, gear=gear)
+    many = MS.mates(scene, crane)
+    mine = (tip, hook) if many else None
+    tip, hook, gear = _together(scene, crane, tip, hook, many, lambda x: _pose(scene, x))
+    r = _work(scene, crane, j, tip, hook, 1, False, gear=gear, mine=mine, given=MS.engaged(scene, crane))
     _NUMBERS[names] = (key, r["numbers"], "")
 
 
@@ -951,8 +979,9 @@ def _bake(scene, todo: list, frames: int) -> list[str]:
             j.motion[BUILT] = _settings_key(scene, c, j)
             continue
         top, at, gear = _together(scene, c, tip, hook, MS.mates(scene, c), lambda x: _FILM[x.name])
-        r = _work(scene, c, j, top, at, frames, True, gear=gear)
-        r["paid"] = r["paid"] * MS.engaged(scene, c, frames)
+        given = MS.engaged(scene, c, frames)
+        r = _work(scene, c, j, top, at, frames, True, gear=gear, mine=(tip, hook) if gear is not None else None, given=given)
+        r["paid"] = r["paid"] * given
         key = _settings_key(scene, c, j)
         n = _write(scene, j, r["frames"], r["paid"], axis, "film")
         j.motion[BUILT] = key

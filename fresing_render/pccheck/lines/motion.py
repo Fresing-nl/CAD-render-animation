@@ -3767,10 +3767,10 @@ def motion_ground_cut(ctx):
     return f"open {got['open']:.1f} m, slot {got['deep']:.2f} m deep, everything in it whole, the same after opening again"
 
 
-@line("motion.slot", "Live ground: a chain digs a deep, narrow slot, cables lie on its bottom", "next", (F,),
-      what="The invented slot digger drives over the app's beach: its digging chain, made by the app, goes down on a tilting boom and "
-           "cuts a slot 4 m deep; its walls stand upright, the three cables lie on its bottom; a jump shows what playing shows; "
-           "rendered small (processor, draft): judge the straight walls and the cables going in", order=937)
+@line("motion.slot", "Live ground: a chain digs a deep, narrow slot, a cable lies on its bottom", "next", (F,),
+      what="A plain box on two tracks drives over the app's beach: its digging chain, made by the app, goes down on a tilting boom and "
+           "cuts a slot 4 m deep; its walls stand upright, the cable lies on its bottom; a jump shows what playing shows; "
+           "rendered small (processor, draft): judge the straight walls and the cable going in", order=937)
 def motion_slot(ctx):
     import numpy as np
 
@@ -3807,7 +3807,7 @@ def motion_slot(ctx):
     ctx.picture(pic, "slot", "The deep, narrow slot (processor, draft)", model_check=False)
     animation.clear_keys(scene)
     return (f"slot {r['deep']:.1f} m deep and {r['wide']:.2f} m wide, the shoe {r['mouth'] * 100:.0f} cm over its bottom, "
-            f"{len(r['lies'])} places of the cables checked")
+            f"{len(r['lies'])} places of the cable checked")
 
 
 @line("motion.cable_run", "A cable run: two cables from the beach to an open pit", "next", (F,),

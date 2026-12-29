@@ -111,7 +111,7 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
       0154: Sideways, the Thrusters fold open; then Ahead with Speed and Trail: panel_5_vessel_trail).
   soil_panel    the panel 4 Motion > Live ground (panel_soil; as "panels", on the invented trencher, task 0861b).
   soil          the trencher's trench rendered (render_soil.jpg, task 0861b; as "render"); soil_look = its look in clay (0861c).
-  slot          the deep, narrow slot of the invented slot digger, its cables going in (render_slot.jpg, task 0920; as "render").
+  slot          the deep, narrow slot of the plain box on two tracks, its cable going in (render_deep_slot.jpg, task 0920; as "render").
   wading_panel  4 Motion > Drive along a path on the machine that goes into the sea, the fold In the sea open (panel_wading; as
       "panels", on test_wading.step, task 0874).
   run_panel     4 Motion > Cable run with the whole line of the box on tracks (panel_cable_run; as "panels", on test_run_box.step,
@@ -2772,8 +2772,7 @@ elif MODE in ("lifting_panel", "lifting_camera"):
             p[2] = hi[2]
             RG.add_point(sc, ld, part, p)
         ld.leg_length = max(2.5, 0.75 * float((hi - lo)[ax]))      # task 0348: the test crane is 5 x bigger (0259)
-        p = L.above_load(sc, ld)
-        p[2] += ld.leg_length - ld.clearance
+        p = L.above_load(sc, ld, rigging=True, crane=L.active_crane(sc))      # task 0852m: clear of what it stands on
         L.hook_to(sc, L.active_crane(sc), p, ld)
         with override():
             RG.hang(sc, L.active_crane(sc), ld)
@@ -3223,7 +3222,7 @@ def render_ground_cut():
 
 
 def render_slot():
-    """Task 0920: the slot digger 4 m deep in the beach, from behind and above: straight walls, heaps, cables (processor)."""
+    """Task 0920: the plain box on two tracks digs 4 m deep in the beach, from behind and above: straight walls, heaps, the cable (processor)."""
     import addon_utils
     addon_utils.enable(pkg(), default_set=True)
     X = mod("blender.slot_example")
@@ -3240,7 +3239,7 @@ def render_slot():
     s.out_format, s.out_resolution, s.use_gpu, s.out_folder = "presentation", "preview", False, SCRATCH
     mod("blender.render").apply_output(sc, s)
     assert bpy.ops.fresing.render(quality="draft") == {"FINISHED"}
-    path = os.path.join(OUT, "render_slot.jpg")
+    path = os.path.join(OUT, "render_deep_slot.jpg")
     subprocess.run(["convert", s.last_render, "-strip", "-resize", "1100x", "-quality", "84", path], check=True)
     log("saved", os.path.basename(path), f"{os.path.getsize(path) // 1024} KB")
 

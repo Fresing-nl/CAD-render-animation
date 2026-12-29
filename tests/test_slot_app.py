@@ -233,6 +233,40 @@ def test_a_guide_in_the_slot_is_refused_with_the_reason():
     assert bpy.ops.fresing.soil_tick() == {"FINISHED"}
 
 
+@pytest.mark.parametrize("mark", [3, 4])
+def test_a_project_with_the_older_trees_gets_upright_walls(tmp_path, mark):
+    """Task 0942a: the version before saved its trees without a slot's walls; a slot dug after opening it stood on them and leaned by a cell."""
+    ob = blade(0.0)
+    sc = bpy.context.scene
+    soil.row_of(sc, ob).slot = False
+    dig(ob, to=1.0, deep=0.2)
+    old = [g for g in bpy.data.node_groups if g.get(soil_draw.TAG) and "tile" in g[soil_draw.TAG]]
+    assert old
+    for g in old:                                                                # as that version made them: no way for a slot in it, its mark
+        for n in [n for n in g.nodes if n.bl_idname == "GeometryNodeAttributeStatistic"]:
+            g.nodes.remove(n)
+        g[soil_draw.TAG] = g[soil_draw.TAG].rsplit(" ", 1)[0] + f" {mark}"
+    path = str(tmp_path / "older.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    soil._RUNS.clear()
+    bpy.ops.wm.open_mainfile(filepath=path)
+    sc = bpy.context.scene
+    ob = sc.objects["BLADE"]
+    row = soil.row_of(sc, ob)
+    row.slot, row.slot_hold = True, 30.0
+    dig(ob, to=4.0, deep=3.0)
+    walls = 0
+    for _q, v, faces, at_wall in tiles():
+        at = 0
+        for f in faces:
+            k = list(f)
+            if at_wall[at] > 0.5 and v[k, 0].min() > 1.5 and v[k, 0].max() < 2.5:
+                walls += 1
+                assert np.abs(np.abs(v[k, 1]) - 0.3).max() < 1e-3
+            at += len(k)
+    assert walls > 20
+
+
 def digger(folder):
     """The trencher of test_soil.step whose share digs a slot, with its film."""
     soil._RUNS.clear()

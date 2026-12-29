@@ -846,6 +846,7 @@ def draw(scene, ld, res, parent=None, seats=None) -> list:
         ob[KEY] = json.dumps({"end": path.end, "hitch": path.hitch, **_held(ld, part, path.plane),
                               "angle": (path.choke or {}).get("angle"),
                               "hook": None if hook is None else [float(x) for x in hook],
+                              "line": _round_it(path),
                               **({"in": [path.name, _seat_data(at)]} if at else {})})
         ob.hide_select = True
         props_scale.ensure_modifier(ob, scene)
@@ -853,6 +854,13 @@ def draw(scene, ld, res, parent=None, seats=None) -> list:
         r.obj = ob
         out.append(ob)
     return out
+
+
+def _round_it(path) -> list:
+    """The middle line of what lies round the part (rest, m), without the legs up to the hook (task 0852m)."""
+    legs = [(s["first"], s["last"]) for s in path.stretches if s["what"] == "leg"]
+    keep = [i for i in range(len(path.points)) if not any(i == (b if a > 0 else a) for a, b in legs)]
+    return np.round(np.asarray(path.points, float)[keep], 4).tolist()
 
 
 def _seat_data(at: dict) -> dict:

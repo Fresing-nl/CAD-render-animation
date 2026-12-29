@@ -29,6 +29,7 @@ The ticks:
 standing on the ground. [Drag over the ground](#ground-drag) moves it anywhere else, also under water.
 
 **The water.** **Water level…** changes the tide later. The sand between the water and the high-water line stays wet and dark.
+With a sea type the waves break on it: [Waves on your beach](#beach-waves).
 
 <img src="img/maker_beach_gap.jpg" alt="Seen from the field behind the dunes: the test crane on the grass, the farm track, and through the wide gap in the dunes the beach and the sea">
 

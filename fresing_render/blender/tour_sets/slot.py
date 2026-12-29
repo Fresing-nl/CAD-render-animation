@@ -1,7 +1,7 @@
 """Test tour set "slot": a chain digs a deep, narrow slot (task 0920) – its build and its stop.
 
-The invented machine of tools/make_test_slot.py on the app's own beach (``slot_example.set_up``, shared with the PC check's
-motion.slot, which lays the three cables in it as well)."""
+The plain box on two tracks of tools/make_test_slot_box.py on the app's own beach (``slot_example.set_up``, shared with the PC check's
+motion.slot, which lays a cable in it as well)."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from ..tour import Build, MOTION, _camera, _check, _shot, _update, stop, tour_se
 ANIM = "A deep slot"
 
 
-@tour_set("slot", "Live ground - a deep, narrow slot", "test_slot.step", added="next", order=618.7)
+@tour_set("slot", "Live ground - a deep, narrow slot", "test_slot_box.step", added="next", order=618.7)
 def build_slot(b: Build):
     from .. import slot_example as X
     got = X.set_up(b.scene, cables=False, **X.DRY)      # (short and steep: cables cannot follow its first metres)
@@ -34,8 +34,8 @@ def say(got: dict) -> str:
         return ""
     if abs(got["mouth"]) > 0.08:
         return f"the cable shoe stands {got['mouth'] * 100:.0f} cm off the slot's bottom"
-    level = got["at"] > got["deep"] - 0.35
-    if level.sum() < 60:
+    level = got["at"] > got["deep"] - 0.5
+    if level.sum() < 20 * got["cables"]:
         return "no cables lie in the slot"
     off = float(np.percentile(np.abs(got["lies"][level]), 95))
     if off > 0.03:

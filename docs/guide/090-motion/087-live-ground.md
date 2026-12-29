@@ -83,7 +83,7 @@ The settings are good as they are. Change them when you want to:
 
 **Presses** and **Takes soil away** do not count for such a part and are grey.
 
-<img class="wide" src="img/render_slot.jpg" alt="An invented machine on four track sets digs a deep, narrow slot in a beach with a chain on a boom: straight walls, a low heap on both sides, and three cables that run down into it">
+<img class="wide" src="img/render_deep_slot.jpg" alt="A plain box on two tracks digs a deep, narrow slot in a beach with a chain on a boom: straight walls, a low heap on both sides, and a cable that runs down into it">
 
 **It looks right, it is no calculation**: how deep a machine can dig and whether a wall holds is not worked out.
 

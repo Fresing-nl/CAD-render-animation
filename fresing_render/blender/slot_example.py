@@ -1,6 +1,7 @@
-"""The example of a deep, narrow slot (task 0920): the invented machine of test_slot.step (tools/make_test_slot.py) drives from the
-dry beach through the water line, its boom goes down to 4 m, on to 10 m, back to 2 m and up, and three cables go into the slot behind
-it. Set up as a user would. Shared by the test tour, the PC check, the tests, the guide's pictures and the clip."""
+"""The example of a deep, narrow slot (task 0920): the plain box on two long tracks of test_slot_box.step
+(tools/make_test_slot_box.py) drives from the dry beach through the water line, its boom goes down to 4 m, on to 10 m, back to 2 m and
+up, and a cable goes into the slot behind it. Set up as a user would. Shared by the test tour, the PC check, the tests and the guide's
+picture."""
 
 from __future__ import annotations
 
@@ -11,12 +12,11 @@ import numpy as np
 
 from . import build
 
-MODEL = "test_slot.step"
+MODEL = "test_slot_box.step"
 ANIMATION = "A deep slot from the beach into the sea"
 HEAD, LONG, SLIDE = (-5.9, 3.4), 9.6, 3.8                        # as in the model's maker (m): the boom's head, how long, how far it slides out
 MOUTH = (-2.8, -0.595)                                           # the shoe's floor at its end, from the nose's axis
-LANES, THICK = (0.17, 0.0, -0.17), (0.10, 0.12, 0.10)
-FRONT, REAR, SEAT = (5.8, 6.6), (-6.7, 6.45), 1.9
+THICK, REAR, SEAT = 0.12, (-6.7, 6.45), 1.9                       # the cable, the centre and radius of the arc it lies on
 WIDTH = 0.65                                                     # m the slot is wide: the chain and the shoe's plates beside it
 PIVOT = 9.8                                                      # m the boom's slot lies behind the machine's middle
 SPEED = 1.0                                                      # m/s
@@ -79,37 +79,28 @@ def tilt(deep: float, out: float, tip: float) -> float:
     return math.asin((deep + HEAD[1] - tip) / (LONG + out))
 
 
-def add_cables(scene, behind: float = 6.0) -> list:
-    """Three cables from the ground before it, over the wheels, into the shoe."""
+def add_cable(scene, behind: float = 6.0) -> list:
+    """The cable from the ground before it, over the arc, into the shoe."""
     from mathutils import Vector
 
     from . import paths, paths_ground
-    root = build.model_roots(scene)[0]
+    m = build.model_roots(scene)[0].matrix_world
 
     def at(x, y, z):
-        return tuple(root.matrix_world @ Vector((x, y, z)))
+        return tuple(m @ Vector((x, y, z)))
     nose = HEAD[0] - LONG
-    out = []
-    for k, (y, thick) in enumerate(zip(LANES, THICK)):
-        wheels = sorted((o for o in scene.objects if o.get(build.PROP_NAME) == "CABLE WHEEL"),
-                        key=lambda o: abs((root.matrix_world.inverted() @ o.matrix_world.translation).y - y))[:2]
-        wheels.sort(key=lambda o: -(root.matrix_world.inverted() @ o.matrix_world.translation).x)
-        pick = [(o, at(x, y, z + SEAT)) for o, (x, z) in zip(wheels, (FRONT, REAR))]
-        if not k:
-            item, _n = paths_ground.add(scene, pick, named(scene, "CABLE SHOE"), at(nose + MOUTH[0] + 1.99, 0.265, HEAD[1] + MOUTH[1] + 1.9),
-                                        at(nose + MOUTH[0] - 0.1, 0.265, HEAD[1] + MOUTH[1] + 0.1), thick, "LAND", "Cable 1")
-        else:
-            item, _n = paths_ground.add_next(scene, paths_ground.lays(scene)[-1], pick, thick, "LAND", f"Cable {k + 1}")
-        out.append(paths.index_of(scene, item))
+    pick = [(named(scene, "CABLE ARC"), at(REAR[0], 0.0, REAR[1] + SEAT))]
+    item, _n = paths_ground.add(scene, pick, named(scene, "CABLE SHOE"), at(nose + MOUTH[0] + 1.99, 0.265, HEAD[1] + MOUTH[1] + 1.9),
+                                at(nose + MOUTH[0] - 0.1, 0.265, HEAD[1] + MOUTH[1] + 0.1), THICK, "LAND", "Cable 1")
     paths_ground.lays(scene)[-1].behind = behind
-    return [paths._cable(scene, i) for i in out]
+    return [item]
 
 
 def tick(scene, item, tracks_too: bool = True) -> object:
     """What moves the ground: the tracks press, the chain digs a slot that stays open over the shoe. The chain's row."""
     from . import ops_soil, soil
     if tracks_too:
-        ops_soil.tick(scene, [o for o in scene.objects if o.get(build.PROP_NAME) == "TRACK SET.ASM"], press=True)
+        ops_soil.tick(scene, [o for o in scene.objects if o.get(build.PROP_NAME) == "TRACK.ASM"], press=True)
     ops_soil.tick_chain(scene, item)
     row = soil.row_of(scene, item.run)
     row.slot_width = WIDTH
@@ -247,12 +238,12 @@ def set_up(scene, seconds: float = 60.0, cables: bool = True, water: bool = True
     place.move(scene, [root], Matrix.Rotation(0.5 * math.pi - lean, 4, "Z"))
     ground_drag.drag_to(scene, [root], *pts[0], ground_drag.G.UPRIGHT)
     bpy.context.view_layer.update()
-    rig = TR.pick_frame(scene, [named(scene, "HIGH DECK")])
-    rig.name = "Slot digger"
+    rig = TR.pick_frame(scene, [named(scene, "BOX")])
+    rig.name = "Box on tracks"
     rig = TR.set_up(scene, rig)
     s.soil.kind = "WET"
     row = tick(scene, item)
-    its = add_cables(scene) if cables else []
+    its = add_cable(scene) if cables else []
     d = drive.add(scene, rig.top, pts)
     r = drive.read(d)
     r.preset = "Excavator"
@@ -292,7 +283,7 @@ def result(scene, frame: int | None = None, ready: bool = True) -> dict:
     h, height = r.shift(), r.look.t.height
     nose = named(scene, "NOSE WHEEL")
     n = np.array(nose.matrix_world @ (sum((_vector(c) for c in nose.bound_box), _vector((0.0, 0.0, 0.0))) / 8.0))
-    ahead = np.array(named(scene, "HIGH DECK").matrix_world.to_3x3().col[0])[:2]
+    ahead = np.array(named(scene, "BOX").matrix_world.to_3x3().col[0])[:2]
     ahead /= np.linalg.norm(ahead)
     out = {"lies": [], "at": [], "cover": []}
 
@@ -315,6 +306,7 @@ def result(scene, frame: int | None = None, ready: bool = True) -> dict:
             out["lies"] += list(p[on, 2] - 0.5 * it.diameter - q.bottom[on])
             out["at"] += list(np.asarray(height(p[on, 0], p[on, 1]), float) - q.bottom[on])
             out["cover"] += list(q.top[on] - p[on, 2] - 0.5 * it.diameter)
+    out["cables"] = len(scene.fresing.cables) if lays else 0
     for k in ("lies", "at", "cover"):
         out[k] = np.array(out[k])
     back = np.arange(-1.0, 60.0, 0.1)
@@ -347,13 +339,13 @@ def camera(scene, got: dict, cam, frame: int | None = None, back: float = 8.5, s
     m = nose.matrix_world @ (sum((Vector(c) for c in nose.bound_box), Vector()) / 8.0)
     if before_build:
         m += Vector((*got["goes"], 0.0))
-    d = named(scene, "HIGH DECK").matrix_world.to_3x3().col[0].copy()
+    d = named(scene, "BOX").matrix_world.to_3x3().col[0].copy()
     d.z = 0.0
     d.normalize()
-    z = named(scene, "HIGH DECK").matrix_world.translation.z
+    z = named(scene, "BOX").matrix_world.translation.z
     if before_build:
         from . import maker_terrain
-        t, p = maker_terrain.current(scene), named(scene, "HIGH DECK").matrix_world.translation
+        t, p = maker_terrain.current(scene), named(scene, "BOX").matrix_world.translation
         z += float(t.height(p.x + got["goes"][0], p.y + got["goes"][1])) - float(t.height(p.x, p.y))
     look = Vector((m.x, m.y, z)) + d * 0.5
     eye = look - d * back + Vector((-d.y, d.x, 0.0)) * side + Vector((0.0, 0.0, up))

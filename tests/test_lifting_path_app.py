@@ -54,7 +54,9 @@ def test_propose_check_go_there_and_the_data_box():
     assert a is not None and LP.is_proposed(a)
     assert [b.kind for b in a.blocks] == ["JOINT"] * len(a.blocks)
     labels = [b.name for b in a.blocks]
-    assert labels[0] == "Lift · Hoist clear" and labels[-1] == "Lift · Lower" and "Lift · Slew" in labels
+    # task 0852m: it starts and ends standing
+    assert labels[:2] == ["Lift · Take the load", "Lift · Hoist clear"] and "Lift · Slew" in labels
+    assert labels[-2:] == ["Lift · Lower", "Lift · Set down"]
     out = LP.check(sc, reference=True)
     ids = [r["id"] for r in out["rows"]]
     assert ids[:4] == ["C1", "C10", "SETUP", "C5"] and "C3" in ids and "C4" in ids and "BACK" in ids
@@ -70,7 +72,7 @@ def test_propose_check_go_there_and_the_data_box():
           f"{out['every']['evaluations']} moments {out['every']['seconds'] * 1000:.0f} ms")
     # the load stands on the set-down point at the end
     sc.frame_set(int(out["frames"][1]))
-    assert abs(LP.load_bottom(ld) - pt[2]) < 0.01
+    assert abs(LP.load_bottom(ld, shown=True) - pt[2]) < 0.01
     cog = BL.cog_world(ld)
     assert np.linalg.norm(cog[:2] - pt[:2]) < 0.02
     # Go there: the frame of the worst crane use

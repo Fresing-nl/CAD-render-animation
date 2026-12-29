@@ -1,7 +1,7 @@
 # 0920 – The deep, narrow slot in the app
 
 **Started by:** lead, 26 Dec 2026 · **Group:** "Tracked machine that digs and lays cable" (0868 – 0874, 0879) · **Before everything else; ready by 1 January 2027**
-**Who:** worker · **Model:** Opus · effort High (new drawn geometry) · **Status:** built, full run green, waits for the owner's OK on the clip · **Branch:** `claude/sweet-wright-eyxpwf`
+**Who:** worker · **Model:** Opus · effort High (new drawn geometry) · **Status:** built, waits for the owner's OK on the new clip · **Branch:** `claude/sweet-wright-eyxpwf`
 **Starts from:** `main`, then merge `claude/dazzling-maxwell-xbndru` (0874, his OK) and `claude/task-0861c-cad-render-oxwfc4` (0861c), unless they are on `main` by then; queues when both are
 **Area:** `blender/soil.py`, `soil_draw.py`, `ops_soil.py`, `ui_soil.py`, `soil_example.py`, `tour_sets/soil.py`; `core/soil.py` only for a fault; tests, PC check, guide. **Not:** `ground_cut.py` (0869b, in round 2), `paths_ground.py` (0870d), the looks (0861c), the tracks (0922)
 
@@ -56,21 +56,79 @@ Merged first: 0874 and 0861c. No new solver: `core/soil.Slot` gets its button.
   tiles with a slot take the second way: points moved onto the wall, wall faces split along their short diagonal (no steps in a bend), flat
   normals there, `fr_slot` = 1. The slopes beside a wall are taken from its own side, so its edge is sharp.
 - **The line "Digs deep and narrow …"**: at the bottom with the other lines, from the film's places or where the part stands.
-- **Example** `blender/slot_example.py` on a new invented model (`tools/make_test_slot.py`): deck on tracks, a boom with a made chain, a cable
-  guide, three cables. The film of the brief, the tour, the PC check, the guide and the clip all use it.
+- **Example** `blender/slot_example.py` on `tools/make_test_slot_box.py`: a plain box on two long tracks, a boom with a made chain, a cable
+  shoe, one cable. The film of the brief, the tour, the PC check and the guide all use it.
 
 ---
 
 ## Report (filled in by the chat that did the task)
 
+### Third lot (29 Dec 2026: after 0942a, and the plain example of 0949)
+
+1. **0842c is merged in.** `soil_draw.py`: three bands (the slot) and seven blocks (0842c), `VERSION` 5. Test: a project whose trees carry the older mark (3 and 4), opened, dug
+   3 m deep: the wall stands upright; with `VERSION` 4 it fails.
+2. **The cloud under water jumped up in single pictures** (seen in the second clip): over a slot deeper than the cloud's block (4.5 m) the block's place came from its deepest
+   puff, a new one every picture, and cut the cloud's top off. It hangs from the cloud's top now, soft downwards. Test: three deeper puffs move nothing.
+   **And a third of it stood over the sea like mist** (0861c's own fault, hidden until now): it ends at the water's surface. Test: nothing over the surface; below it as before, a little thinner in the last decimetres.
+3. **The example is a plain box on two long tracks** with the boom, made chain, sliding tip and shoe at their old sizes, and **one cable over one arc**: `test_slot_box.step` (173 parts,
+   1.0 MB instead of 3.0), `render_deep_slot.jpg`. The old model, its maker, picture and names are gone. Its film gives the same numbers:
+
+   | 60 m film, one cable | over the slot's bottom, 5 / 50 / 95 % |
+   | --- | --- |
+   | 3.6 – 4.6 m deep | −1.5 / −0.6 / +0.8 cm |
+   | 7.5 – 9 m, going down | −2.9 / −0.8 / +1.4 cm |
+   | 9.3 – 11 m | −1.5 / +0.3 / +1.2 cm |
+   | first steep metres | 11 – 40 cm above it |
+
+   Slot 9.97 m deep, 0.67 – 0.79 m wide, shoe within 1 cm of the bottom, tracks sink 17 mm at most (two long stiff tracks on a beach that bends; four short sets: 2 mm).
+
+   | What the old example checked | Now |
+   | --- | --- |
+   | three cables of two thicknesses side by side through one shoe, 3 cm over the bottom, covered behind | the same test: `test_slot_film.py` lays two thinner ones beside the example's over bare arcs it makes itself (`more_cables`) |
+   | slot 4 m deep, as deep as the chain, width, tick's defaults | the same tests, same limits |
+   | the cable in the tour's and the PC check's words | asked per cable (20 places each, as 60 for three) and on more of the slot (its deepest 0.5 m, was 0.35 m) |
+   | tracks on the ground beside the slot (four sets on pivots) | the same test on two tracks fast in the frame; sets on pivots: `test_track_ride.py` on `test_tracksets.step`, as before |
+   | sea without a hole over the slot, a jump = playing, chain runs the right way, Build's lines | the same tests |
+
+   Mended on the way: `ops_track_ride.test_check` stopped on a machine without pivots.
+
+**For the lead / 0861c's lane:** the cloud's block is 13 m wide and lies at the camera's end of the puffs, not at the tool: after a long way through water a camera behind the
+machine sees a pale lump at the old place and none where it digs now. Not in the clip. Fix: let the block follow the newest puffs. Not changed here (other tasks' pictures).
+
+### Second lot (28 – 29 Dec 2026, after the second AI's look at the clip)
+
+1. **The digging chain stood still: it was not driven.** The example had steps for boom, length and shoe, none that runs the chain (0.0 m in every picture).
+   Its speed was not to blame: at 1.5 m/s it goes on 0.28 of a link a picture. Now a Run motor step runs it the whole film, **and the other way round**:
+   the app's default took the side that digs down; it has to carry the soil up, the teeth lean with it. Test on the drawn chain over ten pictures: 6.0 cm
+   a picture, up on the side that digs, down on the other, never near whole links. The old clip showed every second film picture; the new one shows
+   every one, so the speed is the true one.
+   **Build says it in one line, any user can meet it:** a made digging chain that digs but stands still ("press Add a Run motor step"), and a made track or
+   chain that moves on by almost whole links a picture, with a speed that is seen running.
+2. **`heavy.slot`: the slot costs less, the limit stays at 40 ms.** The difference was the dust cloud, not the slot. `soil_air.box` now blurs only the cells the puffs
+   reach, with one matrix a side: the same cloud (to 0.0000005 of its thickness; a test works it out the slow way), 3 – 6 times faster. The check takes the best of three rounds.
+
+   | web machine, middle of 60 pictures | before | now |
+   | --- | --- | --- |
+   | furrow 1 m deep, alone | 50 ms | 22 ms |
+   | slot 10 m deep, alone | 71 ms | 31 ms |
+   | the check itself: slot against furrow beside 3,000 parts | – | 44 against 34 ms: 10 ms more |
+
+   0925 has an early stop in the same file (`soil_air.nothing`): both fit together; in a merge keep its `_widths` / `nothing` and this `_boxes` / `_blur` / `box`.
+3. **The first shot says its depth:** "Slot 10.0 m deep", worked out for each picture from the ground beside the slot to the chain's lowest tooth (9.99 – 10.05 m).
+
+**Clip:** `Fresing-nl/fresing-render-clips`, `0920/clip.mp4` (both shots, same cameras, 5 s each, every film picture). Put there on 29 Dec, 03:14; the one of 01:04 had the jumping
+cloud. The second AI looked at that one (`0920/CLIP-2nd.md` there): nothing wrong in the first shot; its cloud point is mended, the others are 0925's. The branch is one commit on `main`: the first clip and the old model are in no
+commit of it. The clip still shows the old machine (0949 allows it).
+**For 0868b's lane:** a new digging chain runs down on the side that digs when its wheels are clicked head first; the app could choose the way by itself.
+
 **Built (26 Dec 2026).** 4 Motion > Live ground has the box **Digs a narrow slot** for the picked part (always as high): Width, Stays open,
 Shuts within, As the soil does / Falls shut, Comes up, Heaps; Presses and Takes soil away are grey for such a part. **The chain on it** ticks a
 chain the app made from a click on one of its wheels or plates. A part that digs deep and narrow without the tick gets one line. A cable
 guide ticked as a digging part inside the slot is refused, with the reason and the metres to type. Names and script use: `tasks/0920/SLOT-APP.md`; what
-was learned: `tasks/layout/0920.md`. New: test model `test_slot.step` (an invented machine, 270 parts), `slot_example.py` (its film), tour stop
+was learned: `tasks/layout/0920.md`. New: `slot_example.py` (its film), tour stop
 `deep_slot`, PC-check lines `motion.slot` and `heavy.slot`, function entry, guide section with picture, two guide questions, 21 tests of the app.
 
-**The film** (web machine; dry beach through the water line, 60 m with one bend, 4 m → 10 m → 2 m → up, three cables):
+**The film with the first example** (web machine; dry beach through the water line, 60 m with one bend, 4 m → 10 m → 2 m → up, three cables):
 
 | Slot | Cables over its bottom, 5 / 50 / 95 % | Soil on them when shut (middle) |
 | --- | --- | --- |
@@ -131,6 +189,10 @@ soil that falls back; where a deep slot crosses a shallower one the wall leans o
 ~50 s without it) and `test_chips` (its render stood still once; green here and in the next runs). 52000701512: two machines hung while fetching the
 code. **52005903233 on f905f4ef5: green**, 174 jobs, 14.6 minutes, with the wall mended after the clip showed it.
 
-**Waits for:** the owner's OK on the clip (10 s: from above at 10 m deep, then the ground cut open at 4 m; made on the web machine); then 0874 and 0861c on `main`, merge `main`, queue.
+**Runs of the second and third lot:** 52401628539 (before 0842c; every job OK, only its verdict open when last looked at) and **52430793116 on fe434db71: green**, the branch as one
+commit on `main` 0.2.709, 186 jobs, 46 minutes (GitHub was short of machines). The second was needed because 0842c had to be in. `heavy.slot` on Windows: 39 ms with the slot,
+26 ms with a furrow: 13 ms more, allowed 40. The steady cloud costs about 4 ms of that (web machine, three runs each way: 24 against 20 ms).
+
+**Waits for:** the owner's OK on `0920/clip.mp4` in `Fresing-nl/fresing-render-clips` (10 s: from above at 10 m deep, then the ground cut open at 4 m; made on the web machine); then the merge train. Lands before 0925 and 0879b.
 
 **Model and effort:** Opus · High was right (drawn geometry, a film with five other modules). **Subagent:** one, the independent tester; its findings were mended here.

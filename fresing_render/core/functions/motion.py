@@ -227,16 +227,16 @@ fn(id="motion.wading_cut", order=2329.98, task_ws=('animator', 'builder', 'video
    title="Cut the sea open round a machine: its tracks, its tool and the slot show under water", family="motion",
    panel="FRESING_PT_drive", button="fresing.wading_cut", guide="drive-into-sea-cut", tour=("into_the_sea",),
    pccheck=("motion.wading",), since="0.2.698")
-fn(id="motion.cable_run", order=2329.991, task_ws=('animator', 'builder', 'video'), short="Cable run", headline=True,
+fn(id="motion.cable_run", order=2329.984, task_ws=('animator', 'builder', 'video'), short="Cable run", headline=True,
    title="A cable run inland: one line from the sea to an open pit – the machine digs, lays its cables, turns and lifts where it must",
    family="motion", panel="FRESING_PT_cable_run", button="fresing.run_draw", guide="cable-run", tour=("cable_run",),
    pccheck=("motion.cable_run",), since="next",
    manual_estimate=("use", 7200, "draw the way, work out every bend, key the tool's depth, the turns and the pit, and join the pieces by hand"))
-fn(id="motion.cable_run_tight", order=2329.992, task_ws=('animator', 'builder', 'video'), short="Too tight",
+fn(id="motion.cable_run_tight", order=2329.985, task_ws=('animator', 'builder', 'video'), short="Too tight",
    title="Where a cable run is too tight for the tool: red in the view, rounded or lifted, turned and lowered with one click",
    family="motion", panel="FRESING_PT_cable_run", button="fresing.run_mend", text="Round it", guide="cable-run-tight", tour=("cable_run",),
    pccheck=("motion.cable_run",), since="next")
-fn(id="motion.cable_run_film", order=2329.993, task_ws=('animator', 'builder', 'video'), short="Run in pieces",
+fn(id="motion.cable_run_film", order=2329.986, task_ws=('animator', 'builder', 'video'), short="Run in pieces",
    title="The film of a cable run in short pieces, each with its own camera; time jumps between them", family="motion",
    panel="FRESING_PT_cable_run", button="fresing.run_queue", guide="cable-run-film", tour=("cable_run",),
    pccheck=("motion.cable_run",), since="next")

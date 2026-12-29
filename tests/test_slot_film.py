@@ -1,5 +1,6 @@
-"""Task 0920: the deep, narrow slot with everything round it – the invented slot digger of test_slot.step (tools/make_test_slot.py) from the
-beach into the sea: its chain on a boom that tilts, the cable shoe behind it, three cables, the water, the tracks beside the slot."""
+"""Task 0920: the deep, narrow slot with everything round it – the plain box on two tracks of test_slot_box.step (tools/make_test_slot_box.py)
+from the beach into the sea: its chain on a boom that tilts, the cable shoe behind it, the cable, two thinner ones beside it over bare arcs of
+this test, the water, the tracks beside the slot."""
 
 import os
 
@@ -18,6 +19,24 @@ from fresing_render.blender.tour_sets import slot as tour  # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
+def more_cables(sc):
+    """Two thinner cables beside the example's one, through the same shoe: over bare copies of its arc, 0.17 m to the left and right."""
+    from mathutils import Vector
+
+    from fresing_render.blender import paths_ground
+    arc = X.named(sc, "CABLE ARC")
+    m = X.build.model_roots(sc)[0].matrix_world
+    for k, y in enumerate((0.17, -0.17)):
+        ob = arc.copy()
+        ob.name, ob[X.build.PROP_UID] = f"bare arc {k + 1}", f"{arc[X.build.PROP_UID]} bare {k + 1}"
+        arc.users_collection[0].objects.link(ob)
+        ob.matrix_world = arc.matrix_world.copy()
+        ob.matrix_world.translation += m.to_3x3() @ Vector((0.0, y, 0.0))
+        bpy.context.view_layer.update()
+        top = tuple(m @ Vector((X.REAR[0], y, X.REAR[1] + X.SEAT)))
+        paths_ground.add_next(sc, paths_ground.lays(sc)[-1], [(ob, top)], 0.10, "LAND", f"Cable {k + 2}")
+
+
 @pytest.fixture(scope="module")
 def film(tmp_path_factory):
     """(scene, what ``set_up`` gives, the numbers of its last picture)"""
@@ -27,6 +46,7 @@ def film(tmp_path_factory):
     assert "FINISHED" in bpy.ops.fresing.import_step(filepath=os.path.join(HERE, "data", X.MODEL), quality="draft")
     sc = bpy.context.scene
     got = X.set_up(sc, **X.SHORT)
+    more_cables(sc)
     assert bpy.ops.fresing.anim_build() == {"FINISHED"}
     yield sc, got, X.result(sc)
     from fresing_render.blender import moving_water
@@ -48,7 +68,7 @@ def test_the_chain_was_ticked_with_the_defaults_of_a_slot(film):
 
 def test_the_slot_and_the_cables_in_it(film):
     sc, _got, r = film
-    assert not tour.say(r), tour.say(r)
+    assert r["cables"] == 3 and not tour.say(r), tour.say(r)
     assert abs(r["deep"] - r["chain"]) < 0.2                                             # as deep as the chain's lowest tooth
     level = r["at"] > 3.9
     assert np.percentile(np.abs(r["lies"][level]), 95) < 0.03                            # 3 cm (the brief)
@@ -88,7 +108,7 @@ def test_the_sea_has_no_hole_over_the_slot(film):
     tree = BVHTree.FromObject(sea, bpy.context.evaluated_depsgraph_get())
     nose = X.named(sc, "NOSE WHEEL")
     m = nose.matrix_world @ (sum((Vector(c) for c in nose.bound_box), Vector()) / 8.0)
-    d = X.named(sc, "HIGH DECK").matrix_world.to_3x3().col[0]
+    d = X.named(sc, "BOX").matrix_world.to_3x3().col[0]
     inv, level = sea.matrix_world.inverted(), surroundings.waterline(sc)
     run = soil.run_of(sc)
     n = 0
@@ -142,7 +162,7 @@ def test_the_chain_is_seen_running_the_right_way_round(film):
     m, _st = chain_make.solved(item)
     a, b = (np.array(c[:2], float) for c in chain_make.item_centres(item))                 # head wheel, nose wheel
     along = (b - a) / np.linalg.norm(b - a)
-    ahead = np.array(X.named(sc, "HIGH DECK").matrix_world.to_3x3().col[0]) @ chain_make.place_now(item)[:3, :3]
+    ahead = np.array(X.named(sc, "BOX").matrix_world.to_3x3().col[0]) @ chain_make.place_now(item)[:3, :3]
     front = ahead[:2] - along * (ahead[:2] @ along)
     front /= np.linalg.norm(front)
     far = np.linalg.norm(b - a)

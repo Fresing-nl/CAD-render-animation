@@ -582,8 +582,10 @@ def strokes(text, h):
     from ..ship_hull import _STROKES
     out, x = [], 0.0
     for ch in text:
-        for s in _STROKES.get(ch, "").split(","):
-            P = [(x + int(a[0]) / 10 * h, int(a[1]) / 9 * h) for a in s.split()]
+        g = _STROKES.get(ch, "")
+        thin = ch in "I'." and min((int(a[0]) for q in g.split(",") for a in q.split()), default=0) - .6        # a narrow letter stands in the middle of its room, not in the next one's
+        for s in g.split(","):
+            P = [(x + (int(a[0]) - thin) / 10 * h, int(a[1]) / 9 * h) for a in s.split()]
             if len(P) > 1:
                 out.append(P)
         x += h * (.42 if ch in "I'.-1" else .55 if ch == " " else .86)
