@@ -73,7 +73,9 @@ def arrow(b, v, d, z, up, show):
             b.box("CABLE BOX", "grey", (d - .085, d - .035), (.12, .34), (z + 1.30, z + 1.52), .008)
             for k, (y, zz, _lit) in enumerate(lamps_on(show)[:15:2]):
                 b.pipe("LAMP CABLE", "rubber", [(d - .04, .22, z + 1.52), (d - .012, .22 + (y - .22) * .4, z + 1.62), (d - .004, y, m + zz)], .005, 5, bend=.03)
-        for s in (1, -1):                                                 # its hinges
+        for s in (1, -1):                                                 # its hinges, the ears its rams pull at
+            b.lugs("RAM EAR", "alu", (d - .045, z + .40), [(d + .002, z + .32), (d + .002, z + .48)], .034, .072, .010, y=s * .55, pin=False)
+            b.box("EAR PLATE", "alu", (d - .008, d + .001), (s * .55 - .09, s * .55 + .09), (z + .28, z + .52), .003)
             b.lugs("BOARD HINGE", "alu", (d, z), [(d - .01, z + .16), (d + .02, z + .16)], .035, .05, .008, y=s * .70)
 
 
@@ -88,10 +90,13 @@ def mast(b, v, L):
         b.beam("BOARD STRUT", "second", (d - .62, s * .92, DECK), (d - .07, s * .92, z - .30), .06, .06, .006)
         b.box("MAST FOOT", "second", (d - .74, d + .06), (s * .92 - .07, s * .92 + .07), (DECK, DECK + .014), .003)
         b.bolts([(d - .68, s * .92 + q, DECK + .014) for q in (-.045, .045)] + [(d + .035, s * .92 + q, DECK + .014) for q in (-.045, .045)], "z", .010)
-        f, r = (d - .78, z - .38), .40
-        b.beam("RAM BRACKET", "second", (d - .10, s * .55, z - .055), (f[0], s * .55, f[1] - .02), .06, .05, .005)
+        f, r = (d - .55, z - .50), .40                                    # the ram stands with its foot on a post of the table and pulls at an ear on the board's back
+        b.beam("RAM POST", "second", (f[0], s * .55, DECK), (f[0], s * .55, f[1] - .06), .07, .07, .006)
+        b.beam("RAM POST", "second", (f[0], s * .55, f[1] - .09), (d - .05, s * .55, z - .07), .05, .05, .005)
+        b.box("MAST FOOT", "second", (f[0] - .08, f[0] + .08), (s * .55 - .08, s * .55 + .08), (DECK, DECK + .014), .003)
+        b.lugs("RAM EAR", "second", f, [(f[0] - .035, f[1] - .07), (f[0] + .035, f[1] - .07)], .036, .072, .012, y=s * .55, pin=False)
         a = math.radians(90 * up)
-        b.cylinder((f[0], s * .55, f[1]), (d - r * math.cos(a) - .045 * math.sin(a), s * .55, z + r * math.sin(a) - .045 * math.cos(a)), .032, .5, stroke=.42, stages=1, mat="steel_grey")
+        b.cylinder((f[0], s * .55, f[1]), (d - r * math.cos(a) - .045 * math.sin(a), s * .55, z + r * math.sin(a) - .045 * math.cos(a)), .032, .5, stroke=.42, stages=2 if up > .6 else 1, mat="steel_grey")
     b.beam("BOARD MAST", "second", (d - .04, -.96, z - .055), (d - .04, .96, z - .055), .08, .08, .008)
     if L > 4.0:                                                           # what it lies on
         e = d - 1.75
@@ -101,7 +106,7 @@ def mast(b, v, L):
         b.box("REST PAD", "rubber", (e - .03, e + .03), (-1.0, 1.0), (z - .05, z - .036), 0)
     arrow(b, v, d, z, up, show)
     if b.near:
-        b.hose([(d - .30, .60, DECK + .02), (d - .30, .56, z - .32), (d - .55, .55, z - .30)], .010)
+        b.hose([(d - .30, .60, DECK + .02), (d - .42, .57, z - .72), (d - .54, .52, z - .44)], .010)
 
 
 # ------------------------------------------------------------------------------------------------ the load
@@ -249,6 +254,16 @@ def make(v):
         shut = "roller" if v.shutters == "roller" else "flap"
         for s in (1, -1):
             b.lockers("CABINET", "body", .04, .04 + lock, DECK, DECK + TALL, y, 1.2, 1, s, v.doors == "open", "cabinet", hinge="front", inside=shelves, shut=shut)
+        for s in (1, -1) if b.near else ():
+            for z in (DECK + .22, DECK + .86, DECK + 1.50):
+                b.pipe("CABINET HINGE", "galv", [(.052, s * (y + .010), z - .05), (.052, s * (y + .010), z + .05)], .011, 9)
+            b.box("CABINET DRIP", "galv", (.03, .05 + lock), tuple(sorted((s * y, s * (y + .030)))), (DECK + TALL - .012, DECK + TALL), .003)
+            if v.doors != "open" and shut == "flap" and b.close:
+                for z in np.arange(DECK + .16, DECK + .36, .035):
+                    b.box("CABINET VENT", "black", (.30, .72), tuple(sorted((s * (y - .001), s * (y + .004)))), (z, z + .014), 0)
+                b.stickers(.24, s * (y + .0005), DECK + .66, "y", s, "wpb")
+            b.pipe("CABINET STEP", "galv", [(.22, s * (y - .06), SUB), (.22, s * (y - .06), -.34), (.80, s * (y - .06), -.34), (.80, s * (y - .06), SUB)], .016, 9, bend=.05)
+            b.box("STEP TREAD", "galv", (.24, .78), tuple(sorted((s * (y - .16), s * (y - .02)))), (-.36, -.335), .004)
         b.box("CABINET ROOF", "body", (.02, .06 + lock), (-y - .004, y + .004), (DECK + TALL, DECK + TALL + .04), .015)
         b.sheet("CABINET BACK", "body", rounded([(-y + .03, DECK + .01), (y - .03, DECK + .01), (y - .03, DECK + TALL), (-y + .03, DECK + TALL)], .02, 2), "front", lock + .04, lock + .052)
         if b.near:
@@ -318,6 +333,8 @@ def make(v):
         cones = [p for p in b.out if p.name == "CONE"][:8]
         b.out = [p for p in b.out if p.lamp or p.name in names or p.name.startswith("CABINET")] + cones
         b.out = [p for p in b.out if p.name != "SIGN" or p.mat == "red_hose"]
+        if v.board != "none" and stand(v)[0] > .5:                        # its lamps count more than its stripes from far away
+            b.out = [p for p in b.out if p.lamp or p.name not in ("WARNING BOARD", "CABINET POST", "DISC")]
     b.boxes = [((L, 2 * y, .55), (-L / 2, 0, DECK + .14)), *([((lock, 2 * y, 1.7), (-lock / 2 - .04, 0, DECK + .86))] if lock else [((.06, 2 * y, 1.2), (-.04, 0, DECK + .6))])]
     if v.board != "none" and stand(v)[0] > .5:
         b.boxes.append(((.08, 2.24, 2.2), (-(L - .23), 0, DECK + 2.1)))
@@ -365,6 +382,8 @@ def cartridge(b, d0, d1, z0, z1, mat):
     for d in np.linspace(d0, d1, 4)[1:-1]:
         b.box("CARTRIDGE SEAM", mat, (d - .012, d + .012), (-w - .004, w + .004), (z0 - .004, z1 + .004), .002)
     if b.close:
+        b.bolts([(float(d), w + .0005, float(z)) for d in np.linspace(d0 + .06, d1 - .06, 9) for z in (z0 + .035, z1 - .035)], "y", .008, both=True)
+        b.stickers(d0 + .16, w + .0005, (z0 + z1) / 2, "y", 1, "pwl")
         b.bolts([(float(d), float(y), z1 + .0005) for d in np.linspace(d0 + .06, d1 - .06, 8) for y in (-w + .035, w - .035)], "z", .008)
         for s in (1, -1):
             b.pipe("LIFTING EYE", "steel", [(d0 + .25, s * .5 - .04, z1), (d0 + .25, s * .5 - .04, z1 + .05), (d0 + .25, s * .5 + .04, z1 + .05), (d0 + .25, s * .5 + .04, z1)], .008, 8, bend=.02)
@@ -377,11 +396,17 @@ def cables(b, d0, d1, z, y):
             b.pipe("TRIGGER CABLE", "steel", [(d0 + .05, s * y, z), (d1 - .05, -s * y, z)], .006, 6)
 
 
-def castor(b, d, y, z, ground, mat):
-    b.beam("CASTOR POST", mat, (d, y, z), (d, y, ground + .20), .05, .05, .005)
-    b.sheet("CASTOR FORK", "steel", hull([(d + .03, ground + .075)], .025, [(d - .04, ground + .20), (d + .04, ground + .20)]), "side", y - .035, y - .029)
-    b.sheet("CASTOR FORK", "steel", hull([(d + .03, ground + .075)], .025, [(d - .04, ground + .20), (d + .04, ground + .20)]), "side", y + .029, y + .035)
-    b.lathe("CASTOR WHEEL", "rubber", [(.0, -.022), (.066, -.022), (.075, -.012), (.075, .012), (.066, .022), (0, .022)], (d + .03, y, ground + .076), "y", 20)
+def castor(b, d, y, z, ground, mat, down=True):
+    """A wheel it is pushed about on: down when it lies on the road, folded up under the rail for the drive."""
+    h = z - .045
+    b.sheet("CASTOR EAR", mat, hull([(d, h)], .045, [(d - .06, z + .01), (d + .06, z + .01)]), "side", y - .040, y - .028)
+    b.sheet("CASTOR EAR", mat, hull([(d, h)], .045, [(d - .06, z + .01), (d + .06, z + .01)]), "side", y + .028, y + .040)
+    with b.move("castor." + ("L" if y > 0 else "R"), (d, y, h), "y", 90.0, 0.0 if down else 90.0):
+        b.pipe("CASTOR PIN", "steel", [(d, y - .055, h), (d, y + .055, h)], .014, 10)
+        b.beam("CASTOR POST", mat, (d, y, h + .02), (d, y, ground + .19), .05, .05, .005)
+        for q in (-.032, .032):
+            b.sheet("CASTOR FORK", "steel", hull([(d + .03, ground + .075)], .025, [(d - .04, ground + .20), (d + .04, ground + .20)]), "side", y + q - .003, y + q + .003)
+        b.lathe("CASTOR WHEEL", "rubber", [(.0, -.022), (.066, -.022), (.075, -.012), (.075, .012), (.066, .022), (0, .022)], (d + .03, y, ground + .076), "y", 20)
 
 
 def face(b, d, z0, z1, mats):
@@ -421,15 +446,23 @@ def cushion(v):
         for s in (1, -1):                                                 # arms from the back frame to the pins
             b.beam("PIN ARM", fr, (.12, s * .80, z0 + .06), (p[0], s * .80, p[1]), .07, .09, .006)
             b.beam("PIN ARM", fr, (.12, s * .80, p[1]), (p[0], s * .80, p[1]), .07, .09, .006) if b.near else None
-            b.lathe("CUSHION PIN", "steel", [(0, 0), (.045, 0), (.045, .025), (0, .025)], (p[0], s * .86, p[1]), (0, s, 0), 16)
+            b.sheet("PIN PLATE", fr, hull([p], .075, [(p[0] - .16, p[1] - .06), (p[0] - .16, p[1] + .06)]), "side", *sorted((s * .765, s * .835)))
+            b.lathe("CUSHION PIN", "steel", [(0, 0), (.036, 0), (.036, .30), (.058, .30), (.058, .325), (0, .325)], (p[0], s * .70, p[1]), (0, s, 0), 18)
+            b.lugs("RAM EAR", fr, (.20, z0 + .02), [(.13, z0 - .02), (.13, z0 + .09)], .040, .085, .014, y=s * .62, pin=False)
         up = 90.0 * (1 - now)
         t = math.radians(up)
         for s in (1, -1):                                                 # the rams pull at a lever under the box
-            q = (.42, -.18)
+            q = (.42, -.36)
             h = (p[0] + q[0] * math.cos(t) - q[1] * math.sin(t), p[1] + q[0] * math.sin(t) + q[1] * math.cos(t))
-            b.cylinder((.17, s * .62, z0 + .02), (h[0], s * .62, h[1]), .038, .55, stroke=.74, mat="black")
+            b.cylinder((.20, s * .62, z0 + .02), (h[0], s * .62, h[1]), .038, .55, stroke=.74, mat="black")
         with b.move("cushion", (p[0], 0, p[1]), "y", 90.0, up):
             m = (p[0] + end) / 2
+            for s in (1, -1):                                             # the ears it turns on, the ears its rams push at
+                for y0 in (.735, .855):
+                    b.sheet("TURN EAR", fr, hull([p], .070, [(p[0] + .06, z0 + .03), (p[0] + .06, z1 - .05), (p[0] + .12, z0 + .03)]), "side", *sorted((s * y0, s * (y0 + .020))))
+                q = (p[0] + .42, p[1] - .36)
+                b.lugs("RAM EAR", fr, q, [(q[0] - .08, z0 + .012), (q[0] + .08, z0 + .012)], .040, .085, .014, y=s * .62, pin=False)
+            b.beam("CUSHION CROSS", fr, (p[0] + .42, -w, z0 + .035), (p[0] + .42, w, z0 + .035), .12, .045, .004)
             for s in (1, -1):
                 lattice(b, p[0] + .02, end - .05, z0, z1, s * w, fr, 6)
             for d in (p[0] + .05, m, end - .08):
@@ -441,7 +474,7 @@ def cushion(v):
             cables(b, m, end, z1 - .02, w)
             face(b, end, z0 - .06, z1 + .03, mats)
             for s in (1, -1):
-                castor(b, p[0] + .45, s * (w + .0), z0, g + .06, fr) if now > .5 else None
+                castor(b, p[0] + .45, s * w, z0, g + .06, fr, now > .5)
             tail_lamps(b, "", end, z1 - .10)
             with b.set_at((0, 0, 0)):                                     # what drivers behind see while it stands up: lamps and stripes on its underside
                 R = turn("y", -90.0)
@@ -468,22 +501,28 @@ def cushion(v):
         for s in (1, -1):
             b.beam("CUSHION BRACE", fr, (m - .02, s * .1, z0 + .08), (m - .02, s * (w - .05), z1 - .08), .012, .05, 0)
             b.beam("CUSHION BRACE", fr, (m - .034, s * (w - .05), z0 + .08), (m - .034, s * .1, z1 - .08), .012, .05, 0)
-            castor(b, m - .35, s * w, z0, g + .06, fr)
+            castor(b, m - .55, s * w, z0, g + .06, fr, now > .5)
             b.lugs("FOLD LUG", fr, (m, z1 + .035), [(m - .16, z1 - .01), (m - .03, z1 - .01)], .040, .09, .012, y=s * .85)
         up = 178.0 * (1 - now)
         for s in (1, -1):
             t = math.radians(up)
-            q = (.30, .06)
+            q = (.34, .0)
             h = (m + q[0] * math.cos(t) - q[1] * math.sin(t), z1 + .035 + q[0] * math.sin(t) + q[1] * math.cos(t))
-            if now > .5:
-                b.cylinder((m - .75, s * .55, z1 + .06), (h[0], s * .55, h[1]), .036, .7, stroke=.70, mat="black")
+            f = (m - .80, z1 + .035)
+            b.lugs("RAM EAR", fr, f, [(f[0] - .05, z1 - .055), (f[0] + .05, z1 - .055)], .030, .066, .010, y=s * .60, pin=False)
+            b.cylinder((f[0], s * .60, f[1]), (h[0], s * .60, h[1]), .029, .6, stroke=.46, stages=2 if now > .5 else 1, mat="black")
+            b.lugs("FOLD LINK", "steel", (m, z1 + .035), [(m - .10, z1 - .03), (m + .0, z1 - .03)], .036, .10, .010, y=s * .60)
+        b.beam("CUSHION CROSS", fr, (m - .80, -w, z1 - .035), (m - .80, w, z1 - .035), .11, .045, .004)
+        b.beam("CUSHION CROSS", fr, (m - .06, -w, z1 - .035), (m - .06, w, z1 - .035), .09, .045, .004)
         with b.move("cushion_2", (m, 0, z1 + .035), "y", 178.0, up):
             for s in (1, -1):
                 lattice(b, m + .02, end - .05, z0, z1, s * w, fr, 3)
+                b.lugs("RAM EAR", fr, (m + .34, z1 + .035), [(m + .29, z1 - .055), (m + .39, z1 - .055)], .030, .066, .010, y=s * .60, pin=False)
                 b.sheet("FOLD EAR", fr, hull([(m, z1 + .035)], .040, [(m + .03, z1 - .01), (m + .16, z1 - .01)]), "side", s * .85 - .03, s * .85 + .03)
             for d in (m + .05, end - .08):
                 for z in (z0 + .03, z1 - .03):
                     b.beam("CUSHION CROSS", fr, (d, -w, z), (d, w, z), .055, .055, .004)
+            b.beam("CUSHION CROSS", fr, (m + .34, -w, z1 - .035), (m + .34, w, z1 - .035), .11, .045, .004)
             cartridge(b, m + .12, end - .13, z0 + .08, z1 - .08, mat)
             cables(b, m, end, z1 - .02, w)
             face(b, end, z0 - .02, z1, mats)
@@ -494,7 +533,11 @@ def cushion(v):
     if b.near:                                                            # the pump with its tank, the hoses, the button that lets it down
         b.box("PUMP BOX", "black", (-.10, .05), (.60, .98), (-.10, .14), .015)
         b.lathe("PUMP TANK", "black", [(0, 0), (.06, 0), (.065, .01), (.065, .29), (.06, .30), (0, .30)], (-.03, .62, .21), "y", 18)
-        b.hose([(-.02, .70, -.08), (.02, .66, g + .50), (.17, .62, z0 + .10)], .008)
+        for s in (1, -1):                                                 # to each ram
+            f = (.24, s * .66, z0 + .10) if v.kind == "whole" else (1.30, s * .64, z1 + .07)
+            path = [(-.02, .70, -.08), (.02, .62, z1 + .02), (.10, .62, z1 - .02)] + ([(.10, -.62, z1 - .02)] if s < 0 else []) + ([(.16, s * .66, z0 + .35), f] if v.kind == "whole" else [(.40, s * .66, z1 + .02), f])
+            b.hose(path, .010)
+            b.hose([(q[0] + .03, q[1] - .025, q[2]) for q in path], .010)
         b.box("PUSH BUTTONS", "yellow_hose", (.05, .09), (-.98, -.90), (-.08, .10), .006)
     if v.level == "light":
         b.out = [p for p in b.out if p.lamp or p.name in ("CARTRIDGE", "IMPACT FACE")] + [p for p in b.out if p.name == "CUSHION RAIL"][::4]

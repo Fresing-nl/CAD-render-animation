@@ -21,7 +21,7 @@ def stance(v):
 
 def shape(v):
     L = v.length
-    return SimpleNamespace(L=L, a=.16, e=L - TAIL, bar=(L - .16, SUB + .16), road=-v.frame_z + .28)
+    return SimpleNamespace(L=L, a=.16, e=L - TAIL, bar=(L + .22, SUB + .16), road=-v.frame_z + .28)
 
 
 def tank(b, v, g):
@@ -67,6 +67,24 @@ def tank(b, v, g):
             b.box("PIPE CLIP", "galv", (d - .015, d + .015), tuple(sorted((s * 1.07, s * 1.17))), (SUB + .025, .26), .003)
 
 
+def hot(b, at, m, z, face, out=-1):
+    """The sign for hot stuff: a white triangle with a red edge and a thermometer."""
+    if not b.near:
+        return
+    tri = lambda k: rounded([(m - .15 * k, z - .087 * k), (m + .15 * k, z - .087 * k), (m, z + .173 * k)], .012 * k, 3)       # noqa: E731
+    if face == "side":
+        at, m = m, at
+        tri = lambda k: rounded([(m - .15 * k, z - .087 * k), (m + .15 * k, z - .087 * k), (m, z + .173 * k)], .012 * k, 3)   # noqa: E731
+        lay = lambda a, c: tuple(sorted((at + out * a, at + out * c)))                                                       # noqa: E731
+    else:
+        lay = lambda a, c: (at + a, at + c)                                                                                   # noqa: E731
+    b.sheet("HOT SIGN", "lens_red", tri(1), face, *lay(-.004, .002))
+    b.sheet("HOT SIGN", "plate_white", tri(.78), face, *lay(-.004, .0028))
+    if b.close:
+        b.sheet("HOT SIGN", "lens_red", [(m - .006, z - .02), (m + .006, z - .02), (m + .006, z + .075), (m - .006, z + .075)], face, *lay(-.004, .0036))
+        b.sheet("HOT SIGN", "lens_red", [(m + .016 * math.cos(q), z - .030 + .016 * math.sin(q)) for q in np.linspace(0, 2 * math.pi, 14, endpoint=False)], face, *lay(-.004, .0036))
+
+
 def rear(b, v, g, e):
     """Behind the tank: the black cabinet with burner tubes, two chimneys, the pump, the platform with its levers and seat, the lance on its hose."""
     c, L = g.e, g.L
@@ -79,6 +97,11 @@ def rear(b, v, g, e):
             b.bolts([(c + .082, y + .132 * math.cos(q), .50 + .132 * math.sin(q)) for q in np.linspace(0, 2 * math.pi, 8, endpoint=False)], "x", .009)
             b.box("BURNER", "red_hose", (c + .18, c + .32), (y - .06, y + .06), (.45, .57), .012)
             b.hose([(c + .30, y, .46), (c + .36, y * .8, .30), (c + .30, y * .4, .22), (c + .10, y * .3, .20)], .010)
+            b.lathe("BURNER FAN", "black", [(0, 0), (.085, 0), (.095, .015), (.095, .060), (.080, .075), (0, .075)], (c + .25, y + (.06 if y > 0 else -.135), .53), "y", 20)
+            for q in (0, 2.1, 4.2):                                       # a cage nobody burns a hand on
+                b.pipe("BURNER GUARD", "galv", [(c + .05, y + .20 * math.sin(q + .5), .52 + .20 * math.cos(q + .5)), (c + .36, y + .20 * math.sin(q + .5), .52 + .20 * math.cos(q + .5))], .008, 6)
+            for d in (c + .20, c + .36):
+                b.pipe("BURNER GUARD", "galv", [(d, y + .20 * math.sin(q), .52 + .20 * math.cos(q)) for q in np.linspace(.0, 2 * math.pi, 17)], .008, 6)
         x = y * 1.52
         b.pipe("CHIMNEY", "worn_steel", [(c + .10, x, 1.02), (c + .10, x, Z1 + .30)], .070, 20)
         b.lathe("CHIMNEY BASE", "tar_dry", [(.07, 0), (.12, 0), (.12, .05), (.07, .07)], (c + .10, x, 1.0), "z", 20)
@@ -103,10 +126,27 @@ def rear(b, v, g, e):
             b.lathe("LEVER KNOB", "red_hose" if k in (0, 5) else "black", [(0, .02), (.013, .016), (.015, .004), (.010, -.012), (0, -.012)], (x + .155, .68 + .072 * k, 1.04), "z", 12)
         b.dial((x + .092, .74, .86), (-1, 0, 0), .035, .3)
         b.dial((x + .092, .98, .86), (-1, 0, 0), .035, .8)
-    if v.seat == "yes":
-        b.pipe("SEAT FRAME", "black", [(x + .02, -.72, SUB), (x + .02, -.72, .52)], .030, 10)
-        b.box("SEAT", "black", (x - .16, x + .18), (-.92, -.52), (.52, .59), .03, 2)
-        b.box("SEAT BACK", "black", (x - .18, x - .12), (-.90, -.54), (.64, .94), .025, 2)
+    if v.seat == "yes":                                                   # he sits with his face to the levers
+        m = c + .44
+        b.box("SEAT FOOT", "black", (m - .09, m + .09), (.24, .42), (SUB, SUB + .012), .003)
+        b.pipe("SEAT FRAME", "black", [(m, .33, SUB), (m, .33, .52)], .030, 10)
+        b.box("SEAT", "black", (m - .17, m + .17), (.18, .52), (.52, .59), .03, 2)
+        b.box("SEAT BACK", "black", (m - .16, m + .16), (.12, .17), (.64, .94), .025, 2)
+        for q in (-.10, .10):
+            b.pipe("SEAT FRAME", "black", [(m + q, .30, .54), (m + q, .13, .54), (m + q, .115, .80)], .011, 7, bend=.05)
+    b.handrail([(L - .34, 1.14), (L - .34, -.40)], SUB, .95, "galv", .017, True, posts=.8)          # a rail behind him; one gets on at the right
+    # what is dangerous stands on it: orange plates to the rear and the sign for hot stuff on three sides
+    b.hazard(L - .325, .82, SUB + .72)
+    hot(b, L - .325, .36, SUB + .70, "front")
+    for s in (1, -1):
+        hot(b, g.a + 1.25, s * (W / 2 + .003), .90, "side", s)
+    if b.near:                                                            # plates and seams on the shield, tar that ran down from the pipes
+        b.bolts([(c + .035, y, z) for y in (-1.02, -.34, .34, 1.02) for z in (.30, .60, .90, 1.14)], "x", .010)
+        for y in (-.36, .36):
+            b.box("SHIELD SEAM", "tar_dry", (c + .034, c + .042), (y - .02, y + .02), (.26, 1.44), .003)
+        b.dirt("tar", c + .0425, (-1.0, 1.0), (.26, 1.10), .52, .10, 5.0, lambda u, w: .55 + .6 * u, .003, -1, 3)
+        b.dirt("tar", (c + .04, L - .32), (-1.1, 1.1), SUB + .0075, .50, .17, 1.0, None, .004, 1, 4)
+        b.stickers(c + .036, .42, 1.30, "x", -1, "wwb")
     # hand lance and its hose
     b.reel((c + .13, -1.0, .92), .36, .14, .12, .024, .8, flange="tar_dry", mat="rubber", axis="x")
     b.pipe("HAND LANCE", "worn_steel", [(c + .05, .98, .30), (c + .05, .98, 1.30), (c + .10, .98, 1.36)], .011, 8, bend=.03)
@@ -114,6 +154,9 @@ def rear(b, v, g, e):
 
 def nozzles(b, y0, y1, d, z):
     for y in np.arange(y0 + .05, y1 - .02, .10):
+        if b.close:
+            b.box("NOZZLE VALVE", "tar_dry", (d - .055, d - .035), (float(y) - .014, float(y) + .014), (z - .03, z + .045), .003)
+            b.pipe("VALVE LEVER", "steel", [(d - .055, float(y), z + .03), (d - .085, float(y), z + .06)], .004, 5)
         b.lathe("NOZZLE", "steel", [(0, 0), (.012, 0), (.020, .02), (.020, .055), (0, .055)], (d, float(y), z - .075), "z", 8)
 
 
@@ -122,17 +165,23 @@ def bar(b, v, g, e):
     d, z = g.bar
     z -= .02
     far = g.road - z
+    q, foot = d - .09, min(-.50, g.road + .10)                              # two posts between the plate and the lamps, behind the bar that keeps cars out
     for s in (1, -1):
-        b.beam("BAR GUIDE", "tar_dry", (d - .16, s * .62, -.32), (d - .16, s * .62, z + .24), .09, .07, .006)
-        b.beam("BAR GUIDE", "tar_dry", (g.L - .60, s * .62, SUB - .05), (d - .16, s * .62, SUB - .05), .08, .08, .006)
-        b.cylinder((d - .10, s * .36, z + .30), (d - .06, s * .36, z + .06 + far * e.down), .028, .6, stroke=.30, stages=2 if e.down else 1, mat="black")
-    b.beam("BAR GUIDE", "tar_dry", (d - .16, -.66, z + .26), (d - .16, .66, z + .26), .07, .08, .006)
+        b.beam("BAR GUIDE", "tar_dry", (q, s * .345, foot), (q, s * .345, z + .34), .055, .055, .005)
+        b.beam("BAR GUIDE", "tar_dry", (g.L - .60, s * .345, SUB - .05), (q, s * .345, SUB - .05), .08, .08, .006)
+        b.beam("BAR GUIDE", "tar_dry", (g.L - .36, s * .345, SUB), (q - .01, s * .345, z + .30), .05, .05, .005)
+        b.lugs("RAM EAR", "tar_dry", (q - .070, z + .34), [(q - .02, z + .29), (q - .02, z + .37)], .028, .060, .010, y=s * .345, pin=False)
+        b.cylinder((q - .070, s * .345, z + .34), (q - .070, s * .345, z + .02 + far * e.down), .024, .6, stroke=.29, stages=2 if e.down else 1, mat="black")
+    b.beam("BAR GUIDE", "tar_dry", (q, -.40, z + .345), (q, .40, z + .345), .07, .06, .006)
     with b.move("spray_bar", (0, 0, 0), "slide", (0, 0, far), e.down):
         h = CENTRE / 2
         b.pipe("SPRAY BAR", "tar", [(d, -h, z), (d, h, z)], .042, 16)
         b.beam("BAR BEAM", "tar_dry", (d - .02, -h, z + .085), (d - .02, h, z + .085), .10, .07, .006)
-        for y in (-.62, .62):
-            b.beam("BAR SLIDE", "tar_dry", (d - .10, y, z - .02), (d - .10, y, z + .34), .05, .10, .005)
+        for y in (-.345, .345):                                           # a sleeve round each post, arms to the bar, the ear of its ram
+            b.beam("BAR SLIDE", "steel", (q, y, z - .02), (q, y, z + .20), .080, .080, .006)
+            for zz in (z + .085, z + .17) if b.near else (z + .085,):
+                b.beam("BAR ARM", "tar_dry", (q, y, zz), (d - .02, y, z + .085), .05, .04, .004)
+            b.lugs("RAM EAR", "tar_dry", (q - .070, z + .02), [(q - .035, z - .02), (q - .035, z + .06)], .028, .060, .010, y=y, pin=False)
         for y in np.linspace(-h + .2, h - .2, 5) if b.near else ():
             b.sheet("BAR CLAMP", "steel", hull([(d, z)], .052, [(d - .05, z + .06), (d + .04, z + .06)]), "side", y - .012, y + .012)
         if b.near:
@@ -147,9 +196,15 @@ def bar(b, v, g, e):
                 b.lathe("BAR CAP", "steel", [(0, 0), (.050, 0), (.050, .03), (0, .03)], (d, s * y1, z), (0, s, 0), 16)
                 if b.near:
                     nozzles(b, *sorted((s * y0, s * y1)), d, z)
+            if b.near:                                                    # hoses that bend with the hinge
+                t = math.radians(96.0 * (1 - e.out))
+                turned = lambda y, zz: (h + .005 + (y - h - .005) * math.cos(t) - (zz - z - .06) * math.sin(t), z + .06 + (y - h - .005) * math.sin(t) + (zz - z - .06) * math.cos(t))                    # noqa: E731, B023
+                for k, off in enumerate((-.075, -.045)):
+                    a1, a2, a3 = turned(h + .06, z + .20), turned(h + .16, z + .17), turned(h + .22, z + .10)
+                    b.hose([(d + off, s * (h - .24), z + .10), (d + off, s * (h - .16), z + .18), (d + off, s * (h - .05), z + .22 + .05 * (1 - e.out)), *((d + off, s * a[0], a[1]) for a in (a1, a2, a3))], .014)
             b.sheet("WING HINGE", "steel", rounded([(d - .06, z - .02), (d + .05, z - .02), (d + .05, z + .13), (d - .06, z + .13)], .02, 2), "side", s * h - .016, s * h + .016)
     if b.near:
-        b.hose([(g.e + .28, -.12, .32), (g.e + .45, -.30, .20), (d - .12, -.22, z + .20 + far * e.down * .5), (d - .02, -.16, z + .04 + far * e.down)], .035)
+        b.hose([(g.e + .28, -.12, .32), (g.e + .50, -.16, .16), (g.L - .16, -.14, .10), (g.L + .10, -.12, z + .10 + far * e.down * .45), (d - .04, -.10, z + .16 + far * e.down), (d - .02, -.10, z + .04 + far * e.down)], .035)
 
 
 def make(v):

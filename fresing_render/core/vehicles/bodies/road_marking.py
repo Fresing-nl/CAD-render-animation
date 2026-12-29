@@ -53,29 +53,61 @@ def compressor(b, v):
 
 
 def kettle(b, v, k, d0, d1):
-    """A heated kettle: a big insulated box with round edges on feet, a lid in a hopper's mouth, the stirrer's motor, the burner and its chimney."""
-    z0, z1, w = DECK + .10, DECK + 1.62, 1.02
+    """A heated kettle: a clad box on a base frame with pockets for a fork lift, a drive box with its chain guard and motor on top, a mouth with a lid, the burner
+    with its tall flue, the outlet with its valve. What was filled in ran down the side."""
+    z0, z1, w = DECK + .19, DECK + 1.62, 1.02
     m = (d0 + d1) / 2
-    for d in (d0 + .15, d1 - .15):
-        b.box("KETTLE FOOT", "chassis", (d - .04, d + .04), (-w + .05, w - .05), (DECK, z0 + .01), .004)
-    b.box("KETTLE", "body", (d0, d1), (-w, w), (z0, z1), .085, 4 if b.close else 2)
-    for s in (1, -1):
-        if b.near:
-            b.box("KETTLE PLATE", "body", (d0 + .10, d1 - .10), tuple(sorted((s * w, s * (w + .008)))), (z0 + .12, z1 - .12), .006)
-            b.dial((d0 + .24, s * (w + .012), z1 - .30), (0, s, 0), .055, .6 + .1 * k)
-            b.warning(d1 - .24, s * (w + .009), z1 - .30, "side", out=s)
-        b.box("BURNER BOX", "grey", (m - .17, m + .17), tuple(sorted((s * (w - .02), s * (w + .10)))), (z0 + .05, z0 + .30), .015)
-    b.box("KETTLE MOUTH", "stainless", (m - .32, m + .32), (.12, .74), (z1 - .01, z1 + .10), .012)
+    paint = "mark_yellow" if v.paint == "yellow" else "mark_white"
+    for s in (1, -1):                                                     # the base frame
+        b.beam("KETTLE FRAME", "tar_dry", (d0 + .02, s * (w - .06), DECK + .10), (d1 - .02, s * (w - .06), DECK + .10), .09, .18, .006)
+        for d in (m - .36, m + .36) if b.near else ():
+            b.box("FORK POCKET", "black", (d - .11, d + .11), tuple(sorted((s * (w - .02), s * (w - .010)))), (DECK + .05, DECK + .15), .004)
+    for d in (d0 + .06, d1 - .06):
+        b.beam("KETTLE FRAME", "tar_dry", (d, -w + .02, DECK + .10), (d, w - .02, DECK + .10), .09, .18, .006)
+    b.box("KETTLE", "body", (d0, d1), (-w, w), (z0, z1), .022, 2 if b.close else 1)
+    n = max(2, round((d1 - d0) / .55))
+    P = np.linspace(d0 + .05, d1 - .05, n + 1)
+    for s in (1, -1) if b.near else ():
+        for q0, q1 in zip(P, P[1:]):                                      # its skin: sheets with a gap between, screws along their edges
+            b.box("SKIN PANEL", "body", (q0 + .004, q1 - .004), tuple(sorted((s * w, s * (w + .007)))), (z0 + .06, z1 - .06), .002)
+        b.box("SKIN TRIM", "galv", (d0 + .01, d1 - .01), tuple(sorted((s * (w - .002), s * (w + .013)))), (z0 - .004, z0 + .045), .003)
+        b.box("SKIN TRIM", "galv", (d0 + .01, d1 - .01), tuple(sorted((s * (w - .03), s * (w + .013)))), (z1 - .045, z1 + .006), .003)
+        for d in (d0, d1):
+            i = .035 if d == d0 else -.035
+            b.box("SKIN TRIM", "galv", (min(d, d + i) - .004, max(d, d + i) + .004), tuple(sorted((s * (w - .03), s * (w + .012)))), (z0, z1), .003)
+        b.dial((d0 + .24, s * (w + .011), z1 - .30), (0, s, 0), .055, .6 + .1 * k)
+        b.stickers(d1 - .40, s * (w + .0075), z1 - .24, "y", s, "wpb")
+    if b.close:
+        for q in P[1:-1]:
+            b.bolts([(q + i, w + .007, zz) for i in (-.02, .02) for zz in np.linspace(z0 + .10, z1 - .10, 6)], "y", .006, "steel", both=True)
+    # the burner on the right, its flue; the outlet with a big valve on the left
+    b.box("BURNER BOX", "grey", (m - .19, m + .19), (-w - .10, -w + .02), (z0 + .06, z0 + .34), .008)
+    for z in np.arange(z0 + .11, z0 + .29, .045) if b.close else ():
+        b.box("BURNER GRILLE", "black", (m - .15, m + .15), (-w - .102, -w - .098), (z, z + .020), 0)
+    b.pipe("OUTLET", "steel", [(m + .20, w - .04, z0 + .16), (m + .20, w + .10, z0 + .16), (m + .20, w + .10, z0 - .02)], .042, 14, bend=.05)
+    if b.near:
+        b.tap((m + .20, w + .02, z0 + .16), (0, 1, 0), .046, "red_hose")
+        b.dirt(paint, (m - .02, m + .42), w + .0075, (z0 + .02, z0 + .40), .78, .07, 3.5, lambda u, q: 1.1 - 2.6 * np.abs(q - .5), .004, 1, 21 + k)
+    # on top: the mouth with its lid, the drive box and the motor, the flue
+    b.box("KETTLE MOUTH", "stainless", (m - .32, m + .32), (.12, .74), (z1 - .01, z1 + .10), .008)
     with b.move(f"kettle_lid_{k}", (m, .12, z1 + .11), "x", 95.0, 95.0 if v.pose == "open" else 0.0):
         b.box("KETTLE LID", "stainless", (m - .34, m + .34), (.10, .76), (z1 + .10, z1 + .125), .008)
         b.pipe("LID HANDLE", "black", [(m - .10, .70, z1 + .12), (m - .10, .70, z1 + .17), (m + .10, .70, z1 + .17), (m + .10, .70, z1 + .12)], .009, 8, bend=.02)
-    b.lathe("STIRRER MOTOR", "black", [(0, 0), (.13, 0), (.13, .06), (.085, .08), (.085, .30), (.07, .32), (0, .32)], (m, -.30, z1 - .005), "z", 24)
-    b.pipe("CHIMNEY", "worn_steel", [(d1 - .20, -.78, z1 - .02), (d1 - .20, -.78, z1 + .24)], .062, 16)
-    b.lathe("CHIMNEY CAP", "worn_steel", [(.095, 0), (.10, .01), (0, .07)], (d1 - .20, -.78, z1 + .27), "z", 18)
-    if b.close:                                                           # what ran over: splashes round the mouth and down the side
-        for q, (y, z, h) in enumerate(((.30, z1 - .46, .30), (.46, z1 - .30, .16), (.62, z1 - .60, .42))):
-            x = m - .32 + y * .8
-            b.sheet("SPLASH", "mark_yellow" if v.paint == "yellow" else "mark_white", rounded([(x - .012 - .004 * q, z), (x + .014, z), (x + .022, z1 - .13), (x - .024, z1 - .13)], .01, 3), "side", w + .0085, w + .011)
+    b.box("DRIVE BOX", "body", (m - .20, m + .34), (-.44, -.06), (z1 + .02, z1 + .20), .014)
+    b.box("DRIVE FOOT", "tar_dry", (m - .24, m + .38), (-.48, -.02), (z1 - .002, z1 + .022), .004)
+    b.lathe("STIRRER MOTOR", "black", [(0, 0), (.10, 0), (.10, .04), (.075, .06), (.075, .24), (.06, .27), (0, .27)], (m + .22, -.25, z1 + .195), "z", 24)
+    b.lathe("STIRRER BEARING", "castiron", [(0, 0), (.09, 0), (.09, .03), (.05, .05), (.05, .09), (0, .09)], (m - .06, -.25, z1 + .195), "z", 20)
+    b.bundle([(m + .30, -.25, z1 + .36), (m + .44, -.30, z1 + .34), (m + .46, -.52, z1 + .06), (m + .46, -w + .10, z1 + .03), (m + .46, -w - .035, z1 - .06), (m + .46, -w - .035, DECK + .06)], 2, .012, ties=3)
+    b.pipe("CHIMNEY", "worn_steel", [(d1 - .20, -.78, z1 - .02), (d1 - .20, -.78, z1 + .46)], .062, 16)
+    b.lathe("CHIMNEY FOOT", "worn_steel", [(.062, 0), (.12, 0), (.12, .015), (.07, .05), (.062, .05)], (d1 - .20, -.78, z1), "z", 18)
+    b.lathe("CHIMNEY CAP", "worn_steel", [(0, 0), (.095, 0), (.10, .01), (0, .07)], (d1 - .20, -.78, z1 + .51), "z", 18)
+    for q in (0, 2.1, 4.2) if b.near else ():
+        b.pipe("CAP STAY", "worn_steel", [(d1 - .20 + .058 * math.cos(q), -.78 + .058 * math.sin(q), z1 + .43), (d1 - .20 + .080 * math.cos(q), -.78 + .080 * math.sin(q), z1 + .52)], .006, 5)
+    b.handrail([(d0 + .06, -w + .05), (d1 - .06, -w + .05)], z1, .36, "second", .014, False, posts=1.0) if b.near else None
+    if b.close:                                                           # what ran over: round the mouth, over the edge, down the side
+        b.dirt(paint, (m - .46, m + .46), (.08, w), z1 + .0005, .66, .10, 1.0, None, .005, 1, 31 + k)
+        b.dirt(paint, (m - .40, m + .42), w + .0145, (z1 - .05, z1), .75, .07, 1.0, None, .004, 1, 41 + k)
+        b.dirt(paint, (m - .42, m + .44), w + .0075, (z0 + .30, z1 - .045), .80, .055, 7.0, lambda u, q: (1.10 - 1.0 * u) * (1 - (2 * q - 1) ** 4), .004, 1, 51 + k)
     return z1
 
 
@@ -83,7 +115,7 @@ def vessel(b, v, k, d0, d1, y, r, high, mat="body"):
     """An upright pressure tank on three legs: dished ends, a clamped lid, a gauge, a safety valve."""
     m, z0 = (d0 + d1) / 2, DECK + .20
     z1 = z0 + high
-    n = 40 if b.close else 22 if b.near else 10
+    n = 40 if b.close else 22 if b.near else 8
     dome = [(r * math.cos(t), .28 * r * math.sin(t)) for t in np.linspace(0, math.pi / 2, 7 if b.near else 3)]
     b.lathe("PRESSURE TANK", mat, [*[(p, z0 - q) for p, q in dome[::-1]], *[(p, z1 + q) for p, q in dome]], (m, y, 0), "z", n)
     for q in (.6, 2.7, 4.8):
@@ -101,6 +133,52 @@ def vessel(b, v, k, d0, d1, y, r, high, mat="body"):
         b.dial((m, y + s * (r + .02), z1 - .22), (0, s, 0), .05, .5 + .1 * k)
         b.tap((m, y + s * (r + .02), z0 + .10), (0, s, 0), .026, "red_hose")
     return t
+
+
+def pump(b, v, got):
+    """Between the vessels: the paint pump with its motor and filter, the valve block, and the pipes from every vessel to it and on to the units at both sides."""
+    out = "stainless"
+    if v.kind == "kettles":                                               # heated pipes along the left edge, from each outlet back to the rear
+        a = got[0][1] if len(got) > 1 else got[0][1] + .1
+        x = a + .17
+        run = Y - .055
+        for d0, d1 in got:
+            m = (d0 + d1) / 2 + .20
+            b.lathe("PIPE FLANGE", "steel", [(0, 0), (.075, 0), (.075, .022), (0, .022)], (m, 1.12, DECK + .15), "z", 18)
+        b.pipe("PAINT PIPE", out, [(sum(got[0]) / 2 + .20, 1.12, DECK + .15), (sum(got[0]) / 2 + .20, 1.12, DECK + .065), (got[-1][1] + .02, 1.12, DECK + .065)], .034, 12, bend=.05)
+        for d in np.arange(got[0][0] + .5, got[-1][1], .55) if b.near else ():
+            b.box("PIPE CLIP", "galv", (d - .015, d + .015), (1.075, 1.165), (DECK, DECK + .102), .003)
+    else:
+        x = (got[0][1] + got[1][0]) / 2
+        b.pipe("PAINT PIPE", out, [(got[0][0] + .2, 0, DECK + .07), (got[-1][1] - .1, 0, DECK + .07)], .030, 12)
+        for d0, d1 in got:
+            m = (d0 + d1) / 2
+            for s in (1, -1):                                             # from the outlet under each tank
+                b.pipe("PAINT PIPE", out, [(m, s * .60, DECK + .12), (m, s * .60, DECK + .07), (m, 0, DECK + .07)], .026, 10, bend=.04)
+                if b.near:
+                    b.tap((m, s * .30, DECK + .07), (0, s, 0), .034, "red_hose")
+    if v.kind == "tanks":                                                 # a pump on a frame, filter jar, valve block between the first tanks
+        b.box("PUMP FRAME", "chassis", (x - .14, x + .14), (-.34, .34), (DECK, DECK + .05), .004)
+        b.lathe("PAINT PUMP", "castiron", [(0, 0), (.10, 0), (.12, .02), (.12, .15), (.09, .19), (0, .19)], (x, -.10, DECK + .20), "y", 22)
+        b.lathe("PUMP MOTOR", "black", [(0, 0), (.075, 0), (.075, .20), (0, .20)], (x, .09, DECK + .20), "y", 18)
+        b.lathe("FILTER", "stainless", [(0, 0), (.055, 0), (.055, .30), (.07, .30), (.07, .34), (0, .36)], (x, -.24, DECK + .05), "z", 18)
+        b.box("VALVE BLOCK", "alu", (x - .06, x + .06), (-.40, .40), (DECK + .62, DECK + .72), .006)
+        for q in (-.36, .36):
+            b.beam("PUMP FRAME", "chassis", (x, q, DECK), (x, q, DECK + .63), .04, .04, .003)
+        for k, q in enumerate(np.linspace(-.30, .30, 5)) if b.near else ():
+            b.tap((x, q, DECK + .74), (0, 0, 1), .026, ("red_hose", "mark_blue")[k % 2])
+            b.hose([(x, q, DECK + .62), (x + .02, q * .9, DECK + .45), (x + .01, q * .6, DECK + .10)], .011)
+    else:                                                                 # kettles: the pump under the left edge is heated too, the cans and bags stand between them
+        b.box("PAINT PUMP", "castiron", (x - .10, x + .10), (.86, 1.08), (DECK + .02, DECK + .30), .02)
+        b.lathe("PUMP MOTOR", "black", [(0, 0), (.075, 0), (.075, .20), (0, .20)], (x, .66, DECK + .18), "y", 18)
+        b.pipe("PAINT PIPE", out, [(x, 1.0, DECK + .28), (x, 1.0, DECK + .40), (x, 1.12, DECK + .40), (x, 1.12, DECK + .07)], .028, 10, bend=.05)
+        b.ladder(x, .30, DECK, DECK + 1.60, .34, "rear", "alu", 0.0) if got[-1][0] - got[0][1] > .30 and b.near else None
+    for s in (1, -1):                                                     # the rear end of the pipes: down through the deck's edge to the unit
+        x1 = v.length - PLATFORM - .14
+        b.box("OUTLET BLOCK", "alu", (x1 - .10, x1 + .10), tuple(sorted((s * 1.00, s * 1.20))), (DECK, DECK + .11), .006)
+        if b.near:
+            b.tap((x1 - .05, s * 1.10, DECK + .13), (0, 0, 1), .024, "red_hose")
+            b.tap((x1 + .05, s * 1.10, DECK + .13), (0, 0, 1), .024, "mark_blue")
 
 
 def platform(b, v):
@@ -134,10 +212,18 @@ def platform(b, v):
         b.handrail([(a + .05, s * (Y - .04)), (L - .04, s * (Y - .04))], z, 1.02, "second", .019, True, posts=1.2)
     b.handrail([(L - .04, -side * (Y - .04)), (L - .04, side * .02)], z, 1.02, "second", .019, True, posts=1.0)
     b.handrail([(L - .04, side * (Y - .04)), (L - .04, side * .52)], z, 1.02, "second", .019, True, posts=1.0)
-    for q in (.10, .46):                                                  # a ladder down at the rear where the rail is open
-        b.pipe("REAR LADDER", "second", [(L - .02, side * q, DECK + 1.0), (L + .0, side * q, DECK), (L - .02, side * q, -.40)], .017, 8)
-    for k in range(2):
-        b.box("LADDER STEP", "alu", (L - .12, L - .0), tuple(sorted((side * .10, side * .46))), (-.12 - .25 * k, -.09 - .25 * k), .004)
+    q0, q1 = side * .07, side * .47                                       # a ladder where the rail is open: folded up it shuts the gap, down it reaches half a metre above the road
+    long = DECK - max(-v.frame_z + .46, -.70)
+    h = (L + .115, DECK - .01)
+    b.beam("LADDER HINGE", "second", (L, q0, h[1]), (h[0], q0, h[1]), .03, .05, .003)
+    b.beam("LADDER HINGE", "second", (L, q1, h[1]), (h[0], q1, h[1]), .03, .05, .003)
+    with b.move("rear_ladder", (h[0], 0, h[1]), "y", 176.0, 0.0 if v.pose == "open" else 176.0):
+        for q in (q0, q1):
+            b.beam("REAR LADDER", "second", (h[0], q, h[1] + .02), (h[0], q, h[1] - long), .028, .050, .005)
+        for zz in np.linspace(h[1] - long + .04, h[1] - .20, 3):
+            b.box("LADDER STEP", "galv", (h[0] - .06, h[0] + .06), tuple(sorted((q0, q1))), (zz - .014, zz + .014), .004)
+            for x in np.arange(h[0] - .05, h[0] + .05, .028) if b.close else ():
+                b.box("STEP TEETH", "galv", (x, x + .008), tuple(sorted((q0 + side * .02, q1 - side * .02))), (zz + .014, zz + .021), 0)
     if v.roof == "yes":
         t = DECK + 2.02
         for s in (1, -1):
@@ -146,12 +232,24 @@ def platform(b, v):
         b.box("ROOF", "body", (a - .02, L), (-Y, Y), (t, t + .045), .018)
         for d in np.linspace(a + .2, L - .2, 4) if b.near else ():
             b.box("ROOF RIB", "body", (d - .02, d + .02), (-Y + .04, Y - .04), (t - .02, t), 0)
+    # an arrow of lamps that sends the traffic past, on the rear rail
+    if v.arrow == "yes":
+        zz = DECK + (1.62 if v.roof == "yes" else 1.40)
+        y0 = -side * .56
+        b.box("ARROW BOARD", "black", (L - .035, L - .005), (y0 - .60, y0 + .60), (zz - .23, zz + .23), .010)
+        b.box("ARROW EDGE", "yellow_hose", (L - .038, L - .012), (y0 - .625, y0 + .625), (zz - .255, zz + .255), .012)
+        for q in (-.45, .45):
+            b.beam("ARROW POST", "second", (L - .04, y0 + q, DECK + .9), (L - .04, y0 + q, zz + .1), .035, .035, .003)
+        n = 0
+        for y, h in [(.46 - .115 * k, 0) for k in range(9)] + [(.345, .10), (.345, -.10), (.23, .18), (.23, -.18)]:
+            n += 1
+            b.lamp("ARROW LAMP", f"rear_arrow_{n}", "beacon", (.012, .066, .066), (-(L + .001), y0 + y * (1 if v.seat == "left" else 1), zz + h), (-1, 0, 0), .02 if b.close else 0, "lens_amber")
     return DECK + (2.065 if v.roof == "yes" else 1.04)
 
 
 def make(v):
     b, L = Rig(v), v.length
-    b.keep = ("DECK", "DECK EDGE", "ENGINE BOX", "KETTLE", "KETTLE LID", "KETTLE MOUTH", "PRESSURE TANK", "TANK COVER", "SEAT", "SEAT BACK", "CONTROL BOX", "HAND RAIL", "ROOF", "ROOF POST", "CHIMNEY", "STEERING WHEEL", "ENGINE DOOR", "STIRRER MOTOR", "BURNER BOX", "REAR LADDER") if v.near else ()
+    b.keep = ("DECK", "DECK EDGE", "ENGINE BOX", "KETTLE", "KETTLE LID", "KETTLE MOUTH", "PRESSURE TANK", "TANK COVER", "SEAT", "SEAT BACK", "CONTROL BOX", "HAND RAIL", "ROOF", "ROOF POST", "CHIMNEY", "STEERING WHEEL", "ENGINE DOOR", "STIRRER MOTOR", "BURNER BOX", "REAR LADDER", "SKIN PANEL", "SKIN TRIM", "KETTLE FRAME", "DRIVE BOX", "PAINT PIPE", "ARROW BOARD") if v.near else ()
     b.subframe()
     deck(b, v)
     top = compressor(b, v)
@@ -164,15 +262,29 @@ def make(v):
             for y in (.60, -.60):
                 vessel(b, v, k + 1, d0, d1, y, r if k < len(got) - 1 or y > 0 else r * .72, 1.05 if k < len(got) - 1 or y > 0 else .85)
     platform(b, v)
+    pump(b, v, got)
     # glass beads in their tank by the platform, cones on hooks, the hoses in warm jackets along the deck
     x = L - PLATFORM + .16
     b.lathe("BEAD TANK", "grey", [(0, 0), (.05, 0), (.21, .22), (.21, .72), (.12, .80), (0, .81)], (x + .06, 0, DECK + .16), "z", 26)
     for q in (.5, 2.6, 4.7):
         b.pipe("BEAD TANK LEG", "chassis", [(x + .06 + .19 * math.cos(q), .19 * math.sin(q), DECK), (x + .06 + .19 * math.cos(q), .19 * math.sin(q), DECK + .5)], .014, 7)
-    for s in (1, -1):
-        for j, mat in enumerate(("black", "red_hose", "mark_blue")):
-            zz = DECK + .035 + .05 * j
-            b.pipe("HOSE", mat, [(ENGINE + .02, s * (Y - .10), zz), (L - PLATFORM - .3, s * (Y - .10), zz), (L - PLATFORM - .1, s * (Y - .16 - .03 * j), zz), (x, s * .3, DECK + .10 + .05 * j)], .020 if j else .030, 8, bend=.08)
+    x1 = L - PLATFORM - .14
+    for s in (1, -1):                                                     # air and washing hoses from the compressor along the right and left edge to the blocks at the rear
+        for j, (mat, r) in enumerate((("black", .017), ("red_hose", .012), ("mark_blue", .012))):
+            if s > 0 and v.kind == "kettles" and j == 0:
+                continue
+            y = 1.02 - .04 * j if s < 0 or v.kind == "tanks" else 1.035 - .035 * j
+            zz = DECK + .022
+            if v.kind == "kettles":                                       # past the kettles outside their frame
+                y = 1.19 - .035 * j
+            b.pipe("HOSE", mat, [(ENGINE - .02, s * (y - .16), DECK + .30), (ENGINE + .07, s * (y - .16), DECK + .28), (ENGINE + .12, s * y, zz + .02), (ENGINE + .30, s * y, zz), (x1 - .30, s * y, zz), (x1 - .09, s * 1.10, zz + .03)], r, 8, bend=.06)
+        if b.near:
+            b.box("HOSE OUTLET", "alu", (ENGINE - .01, ENGINE + .012), tuple(sorted((s * .80, s * 1.08))), (DECK + .24, DECK + .36), .004)
+        for d in np.arange(ENGINE + .4, x1 - .4, .7) if b.close else ():
+            b.box("HOSE CLIP", "galv", (d - .012, d + .012), tuple(sorted((s * (.92 if v.kind == "tanks" else 1.08), s * (1.04 if v.kind == "tanks" else 1.205)))), (DECK, DECK + .045), .003)
+        b.hose([(x + .06, s * .10, DECK + .13), (x + .06, s * .40, DECK + .06), (x1 + .04, s * .80, DECK + .05), (x1 + .02, s * 1.0, DECK + .06)], .018, "black")      # beads
+    paint = "mark_yellow" if v.paint == "yellow" else "mark_white"
+    b.dirt(paint, (got[0][0], L - .05), (-Y + .05, Y - .05), DECK + .0008, .40, .13, 1.0, None, .003, 1, 61)
     b.cone(L - .30, (.30 if v.seat == "right" else -.30), DECK, .50, 4)
     if v.stripes == "yes":
         for s in (1, -1):
@@ -187,7 +299,7 @@ def make(v):
     b.boxes = [((L, 2 * Y, .12), (-L / 2, 0, DECK - .06)), ((ENGINE, 2.2, 1.42), (-ENGINE / 2, 0, DECK + .71)), *[((d1 - d0, 2.04, 1.5), (-(d0 + d1) / 2, 0, DECK + .8)) for d0, d1 in got], ((.7, .6, 1.0), (-(L - .7), .7 if v.seat == "left" else -.7, DECK + .5))]
     if v.kind == "kettles":
         d0, d1 = got[0]
-        b.logo = [(s, -(d0 + d1) / 2, DECK + .95, .8 * (d1 - d0), .32, 1.031) for s in (1, -1)]
+        b.logo = [(s, -(d0 + d1) / 2, DECK + .95, .8 * (d1 - d0), .32, 1.028) for s in (1, -1)]
     if v.level == "light":
         names = ("DECK", "DECK EDGE", "ENGINE BOX", "KETTLE", "KETTLE MOUTH", "PRESSURE TANK", "SEAT", "SEAT BACK", "CONTROL BOX", "ROOF", "ROOF POST", "HAND RAIL", "CHIMNEY", "STIRRER MOTOR", "BEAD TANK", "KETTLE LID")
         b.out = [p for p in b.out if p.lamp or p.name in names]
@@ -237,9 +349,11 @@ def unit(v):
     for s in (-1, 1):                                                     # the discs on both sides of the line
         b.lathe("EDGE DISC", mat, [(0, -.004), (.13, -.004), (.13, .004), (0, .004)], (.38, y + .005 + s * .165, z + .150), "y", 28)
     b.box("SPRAY SHIELD", "rubber", (.28, .30), (y - .16, y + .17), (z + .06, z + .40), 0)
-    if b.close:
-        b.box("SPLASH", mat, (.31, .46), (y + .222, y + .2265), (z + .40, z + .445), .004)
-        b.box("SPLASH", mat, (.60, .74), (y + .222, y + .2265), (z + .395, z + .43), .004)
+    b.dirt(mat, (.13, .99), y + .2255, (z + .385, z + .455), .62, .08, 1.0, None, .003, 1, 71)
+    b.dirt(mat, (.13, .99), (y + .175, y + .225), z + .4555, .55, .08, 1.0, None, .003, 1, 72)
+    b.dirt(mat, .3005, (y - .15, y + .16), (z + .08, z + .39), .6, .07, 2.0, None, .004, -1, 73)
+    b.bundle([(.80, .52, -.03), (.84, .62, -.22), (.62, .72, z + .72), (.54, y - .10, z + .56), (.53, y, z + .50)], 4, .013, ties=2)       # from the truck's blocks to the guns
+    b.box("GUN BLOCK", "alu", (.46, .60), (y - .16, y + .18), (z + .44, z + .50), .006)
     b.lamp("UNIT LAMP", "unit_work", "work", (.05, .08, .06), (-.12, y + .10, z + .52), (-.4, 0, -1), .01 if b.close else 0, "lens_white")
     b.box("UNIT LAMP FOOT", "black", (.09, .13), (y + .07, y + .13), (z + .44, z + .50), .004)
     b.boxes = [((.95, .55, .55), (-.56, .96, z + .32))]
@@ -268,7 +382,7 @@ def sight(v):
 
 # ------------------------------------------------------------------------------------------------
 def high(v):
-    return max(DECK + 2.30 if v.roof == "yes" else 0, DECK + 2.02)
+    return max(DECK + 2.38 if v.roof == "yes" else 0, DECK + (2.20 if v.kind == "kettles" else 1.9))
 
 
 def _ready(key, label, cab, body, rails, frame="RAL 7021", **more):
@@ -294,8 +408,9 @@ MODULES = (
                  Field("paint", "It marks in", (O("white", "White", 7), O("yellow", "Yellow", 3))),
                  Field("seat", "The second man sits", (O("left", "Left", 5), O("right", "Right", 5))),
                  Field("roof", "Roof over the platform", (O("yes", "Yes", 6), O("no", "No", 4))),
+                 Field("arrow", "Arrow of lamps at the rear", (O("yes", "Yes", 6), O("no", "No", 4))),
                  Field("stripes", "Red and white boards", (O("yes", "Yes", 8), O("no", "No", 2)))),
-         mass=lambda v: 2.6 + .5 * v.bed, asks=("bed",), ready=READY, painted={"vessel": "Kettles, tanks and boxes", "second": "Rails"}),
+         mass=lambda v: 2.6 + .5 * v.bed, asks=("bed", "frame_z"), ready=READY, painted={"vessel": "Kettles, tanks and boxes", "second": "Rails"}),
     Thing("marking_guns", "Marking unit", unit, weight=0, where="side", asks=("frame_z",), room=lambda v: 1.12, mass=.18, gives=(), needs=MARKS,
           fields=(Field("pose", "Stands", (O("up", "Lifted", 9), O("down", "On the road, marking", 0))), Field("paint", "It marks in", (O("white", "White", 7), O("yellow", "Yellow", 3))))),
     Thing("sight_arm", "Sighting arm", sight, weight=0, where="front", mount="bumper", room=lambda v: .75 if v.pose == "up" else 1.45, area=lambda v: ((.55, .95, -.16, .06),) if v.side == "left" else ((-.95, -.55, -.16, .06),), mass=.03, needs=MARKS,

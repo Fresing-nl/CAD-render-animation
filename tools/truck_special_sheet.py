@@ -42,7 +42,7 @@ def spec(text):
         k, x = w.split("=", 1)
         if k == "level":
             level = x
-        elif k in ("paint", "cabpaint", "as", "ready"):
+        elif k in ("cabpaint", "as", "ready") or k == "paint" and "," in x:            # (a body may have a choice called paint: paint=yellow)
             continue
         elif k in ("cab", "axles", "height", "design", "permit", "crane", "guards", "hubs", "rim", "tyre", "twins"):
             truck[k] = x
@@ -113,7 +113,7 @@ def picture(text, out, width=960, samples=24, elevation=None):
     lay = F.FRAME.layout(sp)
     said = dict(w.split("=", 1) for w in text.split() if "=" in w and w[0] not in "@!")
     rgb = lambda s: tuple(float(c) for c in s.split(","))                        # noqa: E731
-    paint = rgb(said["paint"]) if "paint" in said else SUIT.get(body, ("", (.5, .1, .02)))[1]
+    paint = rgb(said["paint"]) if "," in said.get("paint", "") else SUIT.get(body, ("", (.5, .1, .02)))[1]
     cab_paint = rgb(said["cabpaint"]) if "cabpaint" in said else paint
     zones = {}
     if "ready" in said:                                                   # a ready paint of the body: each part in its own colour (task 0894f)

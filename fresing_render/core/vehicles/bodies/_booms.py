@@ -11,7 +11,7 @@ import contextlib
 from ..kit import FRONT, part, plate, weld
 from ..parts import lamp_box, number_plate
 from ._special import SUB, Shop  # noqa: F401
-from ._works import DOWN, Works, circle, loft, math, np, onto, rect, rounded, tube, turn, up_lathe  # noqa: F401
+from ._works import DOWN, noise, Part, Works, circle, loft, math, np, onto, rect, rounded, tube, turn, up_lathe  # noqa: F401
 
 
 def bend_line(w, h, low=.46, cut=.58):
@@ -447,6 +447,89 @@ class Rig(Works):
         if self.close:
             for k, d in enumerate(np.arange(d0, d1, .17)):
                 self.box(name, "grease", (d, d + .11 + .04 * (k % 3)), (y - wide / 2 + .008 * (k % 2), y + wide / 2), (z, z + .002), .001)
+
+    def chequer(self, d, y, z, mat="alu", pitch=.034, both=False):
+        """As in ``Works``, its lenses flatter: high ones on a wide pitch mirror the dark ground and read as holes."""
+        n0 = len(self.out)
+        super().chequer(d, y, z, mat, pitch, both)
+        for p in self.out[n0:]:
+            p.V[:, 2] = z + (p.V[:, 2] - z) * .45
+            p.N = p.N * (.45, .45, 1)
+            p.N = p.N / np.linalg.norm(p.N, axis=1, keepdims=True)
+
+    def thick_hose(self, pts, r=.045, mat="rubber", clamps=0, ends=True):
+        """A smooth thick hose through the points: round, clamps round it, a coupling at both ends."""
+        self.pipe("THICK HOSE", mat, pts, r, 16 if self.close else 7, spline=7 if self.close else 3)
+        P = np.asarray(pts, float)
+        if self.close:
+            from ..kit import tube as line
+            V = line("x", mat, [(-d, y, z) for d, y, z in pts], .001, 3, spline=10).V
+            V = V[: 3 * (len(V) // 3)].reshape(-1, 3, 3).mean(1)
+            for t in np.linspace(.12, .88, clamps) if clamps else ():
+                i = int(t * (len(V) - 2))
+                u = (V[i + 1] - V[i]) / max(1e-9, np.linalg.norm(V[i + 1] - V[i])) * .018
+                c = V[i]
+                self.pipe("HOSE CLAMP", "galv", [(-(c - u)[0], *(c - u)[1:]), (-(c + u)[0], *(c + u)[1:])], r * 1.10, 16)
+        if ends and self.near:
+            for a, c in ((P[0], P[1]), (P[-1], P[-2])):
+                u = (c - a) / np.linalg.norm(c - a)
+                self.pipe("HOSE COUPLING", "steel", [tuple(a - u * .01), tuple(a + u * .06)], r * 1.18, 14)
+
+    def dirt(self, mat, d, y, z, amount=.35, size=.12, run=1.0, where=None, thick=.002, out=1, seed=1, name=None):
+        """What sticks to a flat face at work – tar, paint, mud – as spots with round edges: one of ``d``, ``y``, ``z`` is a number (the face), the others go from – to;
+        ``out`` = the way it looks. ``run`` > 1: streaks that run down (to the rear on a floor). ``where(u, v)`` 0 … 1: u from the top down (from the front back), v across."""
+        if not self.close:
+            return
+        d, y, z = (tuple(q) if np.ndim(q) else q for q in (d, y, z))
+        if not np.ndim(z):
+            at, lu, lv, N = (lambda u, v: (-(d[0] + u * (d[1] - d[0])), y[0] + v * (y[1] - y[0]), z + 0 * u)), d[1] - d[0], y[1] - y[0], (0, 0, out)
+        elif not np.ndim(y):
+            at, lu, lv, N = (lambda u, v: (-(d[0] + v * (d[1] - d[0])), y + 0 * u, z[1] - u * (z[1] - z[0]))), z[1] - z[0], d[1] - d[0], (0, out, 0)
+        else:
+            at, lu, lv, N = (lambda u, v: (-d + 0 * u, y[0] + v * (y[1] - y[0]), z[1] - u * (z[1] - z[0]))), z[1] - z[0], y[1] - y[0], (-out, 0, 0)
+        m, n = int(np.clip(round(lu / (size * run / 4.5)), 6, 34)), int(np.clip(round(lv / (size / 4.5)), 6, 60))
+        u, v = np.meshgrid(np.linspace(0, 1, m), np.linspace(0, 1, n), indexing="ij")
+        w = np.ones_like(u) if where is None else np.clip(where(u, v), 0, 1)
+        f = noise(u * lu / size / run, v * lv / size, seed, 2) - 1 + amount * w
+        f = f - 2.0 * (np.maximum(np.abs(u - .5), np.abs(v - .5)) > .4999)     # never up to its edge in a straight line
+        i = np.arange(m * n).reshape(m, n)
+        T = np.concatenate([np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:]], -1).reshape(-1, 3), np.stack([i[:-1, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 3)])
+        P, f = np.stack(np.broadcast_arrays(*at(u, v)), -1).reshape(-1, 3) + np.array(N, float) * thick * .5, f.ravel()
+        cut = lambda a, c: P[a] + (P[c] - P[a]) * (f[a] / (f[a] - f[c]))[:, None]                                 # noqa: E731
+        got = [P[T[(f[T] > 0).all(1)]].reshape(-1, 3)]
+        for k in range(3):
+            a, c, e = T[:, k], T[:, (k + 1) % 3], T[:, (k + 2) % 3]
+            q = (f[a] > 0) & (f[c] <= 0) & (f[e] <= 0)
+            got.append(np.stack([P[a[q]], cut(a[q], c[q]), cut(a[q], e[q])], 1).reshape(-1, 3))
+            q = (f[a] <= 0) & (f[c] > 0) & (f[e] > 0)
+            x1, x2 = cut(c[q], a[q]), cut(e[q], a[q])
+            got += [np.stack([x1, P[c[q]], P[e[q]]], 1).reshape(-1, 3), np.stack([x1, P[e[q]], x2], 1).reshape(-1, 3)]
+        V = np.concatenate(got)
+        if len(V):
+            T = np.arange(len(V)).reshape(-1, 3)
+            side = np.einsum("ij,j->i", np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), np.array(N, float))
+            T[side < 0] = T[side < 0][:, ::-1]
+            self.add(Part(name or mat.upper().replace("_", " ") + " SPLASH", mat, V, T, np.tile(np.array(N, float), (len(V), 1))))
+
+    def stickers(self, d, y, z, look="y", out=1, what="pwb"):
+        """What a maker sticks on a machine, in a row: p = type plate, w = warning, b = blue "wear a helmet", l = lines of small print."""
+        if not self.close:
+            return
+        side = look == "y"
+        a, w = (d, y) if side else (y, d)
+        lay = lambda q0, q1: tuple(sorted((w + out * q0, w + out * q1)))                                   # noqa: E731
+        face = "side" if side else "front"
+        for k, c in enumerate(what):
+            m = a + k * .115
+            if c == "w":
+                self.warning(*((m, y, z) if side else (d, m, z)), "side" if side else "front", .042, out)
+            elif c == "b":
+                self.sheet("STICKER", "mark_blue", circle(m, z, .042, 24), face, *lay(-.001, .0010))
+                self.sheet("STICKER", "plate_white", circle(m, z + .006, .022, 16), face, *lay(-.001, .0016))
+            else:
+                self.sheet("STICKER", "alu" if c == "p" else "plate_white", rect(m - .046, z - .034, m + .046, z + .034, .004, 1), face, *lay(-.001, .0010))
+                for q in (.018, .004, -.010, -.024):
+                    self.sheet("STICKER", "black", rect(m - .036, z + q - .002, m + (.036 if q > 0 else .012), z + q + .002, 0), face, *lay(-.001, .0014))
 
     @contextlib.contextmanager
     def mirrored_too(self):
