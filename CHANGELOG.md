@@ -5,6 +5,19 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.725 – 29 Dec 2026 – A deep, narrow slot (task 0920)
+
+- New in **4 Motion > Live ground**: **Digs a narrow slot**, for a digging chain, a blade or a plain block. The walls stand straight and
+  upright, 0.3 to 3 m wide and up to 10 m deep, and behind the part the slot falls shut.
+- You choose the width, how long it stays open for a cable guide, how much falls shut and where the soil goes. The settings are good as they are.
+- **The chain on it** ticks a digging chain the app made with one click. The slot follows it while the boom tilts or slides out.
+- The panel tells you when a part digs so deep and narrow that it should have the tick.
+- Cables from **Cables from the ground into the ground** lie on the slot's bottom and are covered when it shuts, also under water.
+- **Build & play** says when a digging chain the app made digs but stands still because no step runs it, and when a track or chain runs so
+  fast that it seems to stand still in the film, with a speed at which you see it run.
+- The cloud a digging part stirs up out of a deep slot under water no longer changes in single pictures.
+- The dust and the stirred-up water of Live ground take about half the time per picture; they look the same.
+
 ## 0.2.724 – 29 Dec 2026 – The lifting plan says the same with and without swing (0928) · Lift a cable over keeps your picks (0972) · A refused change keeps the vehicle whole (0974) · Closed ship hulls and solid crane beams (0980)
 
 ### The lifting plan says the same with and without swing (task 0928)

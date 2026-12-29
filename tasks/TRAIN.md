@@ -9,17 +9,19 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0987a · task/0987a-what-one-hands-out · d9fad9ca8a7bbaad019b948b624bbe91e92f1ab3 · run 52592519832 · queued 29 Dec 20:54
+task 0984b · task/0984b-milling-reading · aaae66764f803b28b1931fca10d252450b963c24 · run 52589429863 · queued 29 Dec 20:55
+task 0862c · claude/peaceful-keller-y7jjsh · 98bc3293d13526e27d80b1bc2eaadc1e0ad089b6 · run 52593185508 · queued 29 Dec 21:09
 
 ## On the train
 
-train 0.2.725 · train/0.2.725 · b5b7caaaeacf09e729b03d66dba1165a498afbbb · tasks 0978d, 0920, 0978c · started 29 Dec 20:06
-task 0978d · task/0978d-notice-files · 0235bd575d17fd9d8e70ba6f9c36a1a5c0fe47c1 · run 52574705856 · no version · queued 29 Dec 19:33
-task 0920 · claude/sweet-wright-eyxpwf · 13038b3d0fb0d58df2641604e7c274c085c5ae46 · run 52494766806 · queued 29 Dec 19:35
-task 0978c · task/0978c-notice-joints · c4fc2bf374aa8ec5e64c98c9ea2abb61511f98e8 · run 52583536116 · no version · queued 29 Dec 19:37
+train 0.2.726 · train/0.2.726 · bba4c94e43fa7349de4fdf6e5e97ec16015573a4 · tasks 0981, 0984a, 0973 · started 29 Dec 20:50
+task 0981 · task/0981-group-counts-once · da1f1d0530af139ac1132709dbc42e80b41e8bda · run 52586180516 · queued 29 Dec 20:42
+task 0984a · task/0984a-milling-program · afc39565312a845b4b0bc79100a371ff16c6661a · run 52587462982 · queued 29 Dec 20:42
+task 0973 · claude/brave-dirac-mvl17e · 74e436d3c8680a23ff89bfa084806d73520e3371 · run 52590089108 · queued 29 Dec 20:49
 
 ## Left the train
 
-- 28 Dec 21:07 train 0.2.705 landed on main: tasks 0836g (67f3691)
 - 28 Dec 22:21 train 0.2.706 landed on main: tasks 0926 (f401886)
 - 28 Dec 23:18 train 0.2.707 landed on main: tasks 0859j (9a047ac)
 - 29 Dec 00:49 train 0.2.708 landed on main: tasks 0893a (ed13a9b)
@@ -49,3 +51,4 @@ task 0978c · task/0978c-notice-joints · c4fc2bf374aa8ec5e64c98c9ea2abb61511f98
 - 29 Dec 19:34 train 0.2.723 landed on main: tasks 0949a (329765a)
 - 29 Dec 20:03 train 0.2.724 landed on main: tasks 0972, 0974, 0980, 0978a, 0978b, 0928 (0a8cfa2)
 - 29 Dec 20:06 task 0966 sent back: a conflict with main in fresing_render/server/sender.py – merge main into your branch, push, queue again
+- 29 Dec 20:48 train 0.2.725 landed on main: tasks 0978d, 0920, 0978c (91f13c2)
