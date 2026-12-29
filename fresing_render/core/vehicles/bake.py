@@ -172,13 +172,15 @@ def bake_piece(p, budget: dict, far_limit: int, split: bool = False, levels=("ne
             if split:
                 meta["pivots"][node] = at.tolist()
     if far_limit and (best.skin is not None or best.boxes or best.far or p.kind.startswith("wheel")):
-        out["far"] = far(best, best.seen or best.parts, LIMIT - far_limit, p.v.tyre_r if p.kind.startswith("wheel") else 0.0)
+        out["far"] = far(best, [q for q in best.seen or best.parts if q.mat != "number"], LIMIT - far_limit, p.v.tyre_r if p.kind.startswith("wheel") else 0.0)
     out["meta"] = meta
     return out
 
 
 def _places(p, m) -> list:
-    """Where a name or a logo has room: found on the shape; what its maker says himself (``Body.letters``) comes first."""
+    """Where a name or a logo has room: found on the shape; what its maker says himself (``Body.letters``) comes first. A bus's sides are many pieces, each a ``"tile"``."""
+    if p.kind in ("side", "rear"):
+        return lettering.on_piece(m.parts, p.kind)
     own = [list(q) for q in p.module.letters(p.v)] if getattr(p.module, "letters", None) else []
     return own + [q for q in (lettering.free(m.parts, p.kind) if p.kind in ("cab", "body") else ()) if q[0] not in ({"side"} if any(o[0] == "drum" for o in own) else ()) ]
 

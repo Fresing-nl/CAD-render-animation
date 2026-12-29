@@ -9,25 +9,12 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-
-## On the train
-
-train 0.2.715 · train/0.2.715 · d612e8ff94329a878ede365c51c7dc685452ab9e · tasks 0939, 0930a, 0946 · started 29 Dec 08:56
-task 0939 · task/0939-six-small-ones · 229dc20da054c3049762c0d9b150d68e3f1a9fa7 · run 52415025290 · queued 29 Dec 08:35
-task 0930a · task/0930a-spreader-copies-and-km · ac93fcc4d8eac68f64196a7cccb050954894df9b · run 52415030742 · queued 29 Dec 08:36
-task 0946 · task/0946-restore-and-charts · fc1652bb088acb028d2ec1bddc68a2c4629b9572 · run 52415037032 · queued 29 Dec 08:36
+task 0961 · task/0961-no-overload-unsaid · 59c88f3f3ef021a480b4d00ce9ad3cb3b6b2b13a · run 52495776898 · queued 29 Dec 17:22
+task 0948 · task/0948-lifted-cable-between-its-points · db0c841e773cb8f7ceb5ff7876da148a2833b0d5 · run 52495835289 · queued 29 Dec 17:22
+task 0947 · task/0947-guide-says-what-it-does · 34bb34da6761f6fd73d771dd4b49f342b724a52a · run 52496982735 · queued 29 Dec 17:25
 
 ## Left the train
 
-- 28 Dec 13:01 a step was started by hand: the train goes on
-- 28 Dec 13:01 task 0889c waits for the next train: a conflict with task(s) 0656a, 0884c in fresing_render/blender/drive.py, tests/test_tour.py, tools/colour_inventory.py, which are not on main yet
-- 28 Dec 13:01 task 0861c waits for the next train: a conflict with task(s) 0656a, 0884c in tools/guide_screens.py, which are not on main yet
-- 28 Dec 13:33 train 0.2.697 landed on main: tasks 0656a, 0884c (633d54e)
-- 28 Dec 13:35 task 0889c sent back: a conflict with main in fresing_render/blender/drive.py, tests/test_tour.py, tools/colour_inventory.py – merge main into your branch, push, queue again
-- 28 Dec 13:35 task 0861c sent back: a conflict with main in tools/guide_screens.py – merge main into your branch, push, queue again
-- 28 Dec 16:01 train 0.2.698 landed on main: tasks 0861c (1d06fa7)
-- 28 Dec 16:37 train 0.2.699 landed on main: tasks 0857g (53c97e4)
-- 28 Dec 17:53 train 0.2.700 landed on main: tasks 0656b (4357dc5)
 - 28 Dec 18:08 train 0.2.701 landed on main: tasks 0859i (02f3b13)
 - 28 Dec 18:32 train 0.2.702 landed on main: tasks 0803b (cc9587f)
 - 28 Dec 18:53 train 0.2.703 landed on main: tasks 0889c, 0831b (673547d)
@@ -49,3 +36,12 @@ task 0946 · task/0946-restore-and-charts · fc1652bb088acb028d2ec1bddc68a2c4629
 - 29 Dec 05:29 task 0944 sent back: a conflict with main in docs/COMPANY-USE.md, fresing_render/licenses/COMPANY-USE.md – merge main into your branch, push, queue again
 - 29 Dec 05:47 train 0.2.713 landed on main: tasks 0883m (4a96629)
 - 29 Dec 08:55 train 0.2.714 landed on main: tasks 0951 (93b79fe)
+- 29 Dec 09:59 train 0.2.715 landed on main: tasks 0939, 0930a, 0946 (cd1876a)
+- 29 Dec 10:38 train 0.2.716 landed on main: tasks 0944, 0870d, 0905b, 0953 (5afa91c)
+- 29 Dec 11:52 task 0945 sent back: tests/test_render_server_0945.py::test_the_steps_that_make_a_film_longer_are_known fails on main with this task alone, and passes on main without it «AssertionError: assert {'cable_lift....le_combos.py'} == {'drive.py', ...le_combos.py'}» (train 0.2.717, run 52493645103, search 52504366394) – merge main into your branch, fix, push, wait for green, queue again
+- 29 Dec 11:52 train 0.2.717: tasks 0930b wait again in front, together
+- 29 Dec 12:33 train 0.2.717 landed on main: tasks 0930b, 0969, 0938, 0963, 0957, 0964 (68757d2)
+- 29 Dec 12:53 train 0.2.718 landed on main: tasks 0965, 0888b, 0968, 0960, 0956, 0945 (71b28ab)
+- 29 Dec 12:54 task 0952 sent back: a conflict with main in fresing_render/server/farm.py – merge main into your branch, push, queue again
+- 29 Dec 13:14 train 0.2.719 landed on main: tasks 0962 (600ed4a)
+- 29 Dec 17:35 train 0.2.720 landed on main: tasks 0967 (37cacb2)

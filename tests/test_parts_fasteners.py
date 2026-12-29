@@ -230,3 +230,12 @@ def test_a_levelling_foot_holds_the_machine_where_it_is_asked(d):
 
 def test_a_stud_goes_as_deep_as_the_standard_says():
     assert [F.screwed_in(d) for d in (6, 16, 20, 36)] == [7.5, 20, 25, 45] and F.screwed_in(64) == 80
+
+
+@pytest.mark.parametrize("d", [24, 27, 30])
+def test_explicit_thread_checked_against_the_smallest_hole(d):
+    holes = rings(4, 100, 33)
+    holes[1] = (*holes[1][:3], 26)
+    t, _ = F.for_holes((0, 0, 0), (0, 0, 1), holes, 60, d=d)
+    assert t.s["d"] == d
+    assert (f"{d} mm" in t.note and "26 mm" in t.note) == (d > 24)

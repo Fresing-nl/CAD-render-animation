@@ -1695,6 +1695,8 @@ def _carry_over(context, st) -> dict:
         moving_water.carry_over(scene, ob_old, ob_new)
         from . import ground_cut                 # task 0869b
         ground_cut.carry_over(scene, ob_old, ob_new)
+        from . import cable_lift                 # task 0870d: a rack, a crane, a cable on the rack
+        cable_lift.carry_over(scene, ob_old, ob_new)
         if ob_new is not new_root:
             from . import place                  # task 0292: a placed part stays placed in the new revision
             place.carry_over(ob_old, ob_new, st.kept.cad_was(ob_new) if st.kept is not None else None)

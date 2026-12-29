@@ -118,16 +118,17 @@ class FRESING_OT_backup_restore(bpy.types.Operator):
             message="Your work as it is now is kept as a backup first.", confirm_text="Restore")
 
     def execute(self, context):
+        unsaved = not backups.project_file()
         try:
-            target = backups.restore(self.path)
+            backups.restore(self.path)
         except Exception as exc:  # noqa: BLE001
             self.report({"ERROR"}, f"Could not restore the backup: {exc}")
             return {"CANCELLED"}
         when = datetime.fromtimestamp(os.path.getmtime(self.path)).strftime("%H:%M") if os.path.isfile(self.path) \
             else ""
         text = f"Restored the backup from {when}" if when else "Restored the backup"
-        if core.RECOVERED in target:
-            text += ": save it with File > Save As"
+        if unsaved:
+            text += f". Work kept in {core.unsaved_folder(backups.documents())}. Save with File > Save As"
         try:
             bpy.context.scene.fresing.last_message = text
         except Exception:  # noqa: BLE001
