@@ -263,7 +263,7 @@ A first version rendered 1.17 x: the streams stood in a bump's height, which is 
 - **Measured again** against `main` of 29 Dec: frame change 49.1 → 49.7 ms (1.01 x), render 7.85 → 8.0 s (1.02 x).
 - `bake` in `vessel_work.py` has `main`'s arguments. 0864a adapts to it when it merges.
 
-**Both engines:** the real Blender under xvfb draws the same streams in Cycles and EEVEE (software drawing), ahead and sideways. **GitHub:** one lane run (51654311989), green at the first go, 14 min.
+**Both engines:** the real Blender under xvfb draws the same streams in Cycles and EEVEE (software drawing), ahead and sideways. **GitHub:** one lane run (51654311989), green at the first go, 14 min. One `[full run]` (52603002780, 79 min, much of it waiting for machines) with one red piece: `test_auto_joints.py::test_stress_model_steady`, 10.2 s of the 10.0 s allowed, no wrong joint; this task touches no joint code. That one job run again was green. The limit leaves that test little room (for the lead).
 
 **Sources:** the jet slows down as V = V0 x 2.8 D / x (Blaauw & van de Kaa 1978, quoted in the [PIANC World Congress 2018 paper 163](https://coms.events/pianc-panama/data/full_papers/full_paper_163.pdf)); V0 = 1.6 n D √KT ([Froehlich, riprap sizing](https://www.researchgate.net/profile/David-Froehlich-3/publication/268594055_Screwed-up_Riprap_Sizing_Rock_Linings_to_Resist_Ship_Propeller-jets)). How wide it spreads and how fast the white fades are by eye.
 
