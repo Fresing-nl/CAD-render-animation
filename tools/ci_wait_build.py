@@ -81,11 +81,14 @@ def wait(look, timeout_s: float, name: str = BUILD_JOB, sleep=time.sleep, clock=
     t0 = clock()
     began = None
     last = None
+    good = "?"                                # the last answer that was one ('' = no such job in the run's list)
     while True:
         try:
             status, concl = state(look(), name)
         except Exception as exc:              # a hiccup of the API: look again
             status, concl = "?", str(exc)[:120]
+        if status != "?":
+            good = status
         if status == "in_progress" and began is None:
             began = clock()
         if (status, concl) != last:
@@ -101,7 +104,9 @@ def wait(look, timeout_s: float, name: str = BUILD_JOB, sleep=time.sleep, clock=
             say(f"::error title=Build::the build job did not finish within {timeout_s / 60:.0f} min of its start")
             return 1
         if began is None and clock() - t0 > queue_s:
-            say(f"::error title=Build::{NO_MACHINE} within {queue_s / 60:.0f} min")
+            why = (NO_MACHINE if status == good and good in ("queued", "waiting", "pending") else
+                   "no build job in this run's list" if status == "" else "the build job could not be read")
+            say(f"::error title=Build::{why} within {queue_s / 60:.0f} min")
             return 1
         sleep(STEP if began is not None or clock() - t0 < 5 * 60 else SLOW_STEP)
 

@@ -45,8 +45,8 @@ background let sessions end their turn while they held the version claim (0389 s
 Prints the mode of the run (full / docs / reuse, chosen by the precheck job, task 0036), each job with its
 time, the run's total, a flag for a job that took more than 1.5 x its planned minutes (task 0583a: the precheck's
 PLAN_MINUTES line; else its recorded time), and for a failed job
-the failing step, the error annotations and the last lines of its log. Exit code: 0 = all jobs passed, 1 = something failed, 2 = still running
-or no run found, 3 = this branch's task lost the version claim (task 0438). Uses the `gh` command (set up in the chats); only the GitHub API paths for runs,
+the failing step, the error annotations and the last lines of its log. Exit code: 0 = all jobs passed, 1 = something failed
+(--wait: or GitHub started no run in 5 minutes, task 0956), 2 = still running or no run found, 3 = this branch's task lost the version claim (task 0438). Uses the `gh` command (set up in the chats); only the GitHub API paths for runs,
 jobs, job logs and annotations are needed.
 """
 
@@ -1345,14 +1345,20 @@ def on_github(sha: str) -> bool:
     return True
 
 
+SKIP_WORDS = ("[skip ci]", "[ci skip]", "[no ci]", "[skip actions]", "[actions skip]")      # GitHub starts no run for these
+
+
 def no_run_note(sha: str, minutes: float) -> str:
     """Task 0956: what --wait says when GitHub has started no run (seen 29 Dec 2026, task 0883m, dbf2a72a)."""
     if not on_github(sha):
         return f"No run for {sha[:8]}: this commit is not on GitHub – push it, then wait again."
     subject = _git("log", "-1", "--format=%B", sha)
+    skip = next((w for w in SKIP_WORDS if w in subject), "")
+    if skip:
+        return f"No run for {sha[:8]}, and none will come: its commit message holds {skip}."
     word = next((f" {w}" for w in ("[full run]", "[release rehearsal]") if w in subject), "")
-    return (f"NO RUN: GitHub has started no run for {sha[:8]} in {minutes:.0f} min – it lost the push; calling again does not "
-            "help. (An older commit's run does not count for this one.) Push an empty commit, then wait for that one:\n"
+    return (f"NO RUN: GitHub has started no run for {sha[:8]} in {minutes:.0f} min; calling again does not help "
+            "(it lost the push, or the push brought only task-list files: those get none). (An older commit's run does not count for this one.) Push an empty commit, then wait for that one:\n"
             f'  git commit --allow-empty -m "Start the tests again{word}" && git push')
 
 
@@ -1374,7 +1380,7 @@ def wait(args) -> int:
         if run is None:
             if args.wait and not args.run and time.time() - asked >= NO_RUN_S:
                 print(no_run_note(commit_of(args), (time.time() - asked) / 60))
-                return 2
+                return 1
             if args.wait and time.time() < end:
                 time.sleep(15)
                 continue

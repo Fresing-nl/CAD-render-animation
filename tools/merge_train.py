@@ -499,7 +499,7 @@ def _any_tasks_mark(state: dict) -> bool:
     """Is the mark ``main red`` the one of a test that failed whatever tasks rode (task 0835j)? Said by the log line of
     its run – the line itself has no room for it: an older checkout's --queue writes it again as it knows it."""
     mark = state.get("main_red")
-    return bool(mark) and any(LOOKS in x and f"red in run {mark['run']} " in x for x in state["log"])
+    return bool(mark) and any((LOOKS in x or GITHUB_SAYS in x) and f"red in run {mark['run']} " in x for x in state["log"])
 
 
 def train_enqueue(state: dict, entry: dict) -> dict:
@@ -1169,10 +1169,18 @@ def stop_words(p: dict) -> str:
 
 GITHUB = "== GITHUB "
 GITHUB_RERUNS = 3
+GITHUB_TRAINS = 3                                 # so many trains in a row red by GitHub alone: no new one until a person says so
 GITHUB_SAYS = "GitHub, not the task"
 HUNG, NO_ZIP = "checkout hung", "waited in vain for the installer"
+NO_MACHINE_S = 600                                # a build job that waited this long for its machine really had none
 HUNG_S = 100                                      # a checkout cut off after less was not hanging (a run cancelled early)
 TIMED_OUT = re.compile(r"The action '([^'\n]*)' has timed out after (\d+) minutes")      # a step's own timeout-minutes
+
+
+def step_limit(log: str) -> str:
+    """The minutes of the step whose own time limit ended a job ('' = none; a checkout tried again does not count)."""
+    over = [m for m in TIMED_OUT.findall(log) if "checkout" not in m[0].lower()]
+    return over[-1][1] if over else ""
 
 
 def _took(step: dict) -> float:
@@ -1185,11 +1193,12 @@ def _took(step: dict) -> float:
 
 
 def checkout_hung(job: dict) -> bool:
-    """The job ended in its checkout: the third try failed too, or (a run before task 0956) the job's time ran out in it."""
+    """The job ended in a checkout that hung: the third try too, or (a run before task 0956) the job's time ran out in it.
+    One that fails within seconds is no slow GitHub (a file name Windows cannot write, a full disk): red like any other."""
     for st in job.get("steps") or []:
         name = (st.get("name") or "").lower()
         if "checkout" in name and not name.startswith("post") and (
-                st.get("conclusion") == "failure" or st.get("conclusion") == "cancelled" and _took(st) >= HUNG_S):
+                st.get("conclusion") in ("failure", "cancelled") and _took(st) >= HUNG_S):
             return True
     return False
 
@@ -1200,10 +1209,13 @@ def no_zip(job: dict, notes: list, jobs: list[dict]) -> bool:
     said = " ".join(a.get("message") or "" for a in notes if a.get("title") == "Build")
     if not said or not job["name"].startswith("Windows - install"):
         return False
-    if "got no machine from GitHub" in said:
-        return True
     build = next((j for j in jobs if j["name"].startswith("Build the Windows")), None)
-    return bool(build) and (checkout_hung(build) or "did not finish within" in said and build.get("conclusion") == "success")
+    if not build:                                     # renamed, or never planned: a fault of the workflow
+        return False
+    if "got no machine from GitHub" in said:          # held against what GitHub says of the build job itself
+        return build.get("status") == "queued" or _took(dict(started_at=build.get("created_at"),
+                                                            completed_at=build.get("started_at"))) >= NO_MACHINE_S
+    return (checkout_hung(build) or "did not finish within" in said and build.get("conclusion") == "success")
 
 
 def github_pieces(log: str) -> list[tuple[str, str]]:
@@ -1318,7 +1330,7 @@ def red_words(t: dict, run_id, names: str) -> str:
 
 def red_history(log: list[str]) -> tuple[list[dict], int]:
     """"Left the train" -> (the red trains, oldest first: {run, tasks, tests, more: tests beyond the named ones, stuck:
-    where its stopped pieces were, looks, at}, the place of the last line that says a train landed or the train goes on;
+    where its stopped pieces were, looks, github: red by GitHub alone, at}, the place of the last line that says a train landed or the train goes on;
     -1 = none)."""
     reds, passed = {}, -1
     for i, ln in enumerate(log):
@@ -1329,7 +1341,8 @@ def red_history(log: list[str]) -> tuple[list[dict], int]:
         if m:
             items = m.group("names").split(", ")
             r = reds.setdefault(m.group("run"), {"run": m.group("run"), "tasks": set(m.group("tasks").split(", ")),
-                                                 "tests": set(), "more": False, "stuck": set(), "looks": False, "at": i})
+                                                 "tests": set(), "more": False, "stuck": set(), "looks": False,
+                                                 "github": m.group("names").startswith(GITHUB_SAYS), "at": i})
             stops = [x for x in items if " stopped " in x]
             r["tests"] |= {x for x in items if x.startswith(("tests/", "realapp:")) and x not in stops}
             r["more"] |= any(x.endswith(MORE_TESTS) for x in items)
@@ -1384,9 +1397,10 @@ def judge(batch: list[str], failing: set[str], log: str, tests: dict, changed: d
     tests of a train of ONE that pass with that task alone: it waits again in front, once.
     -> {back, again, hold, looks: [tests], others: [tasks of the other trains], stop: bool}"""
     out = {"back": [], "again": list(batch), "hold": None, "looks": [], "others": [], "stop": False}
-    if only_github(log):                              # task 0956: nobody is to blame, whoever rides
-        return out
     reds, passed = red_history(history)
+    if only_github(log):                              # task 0956: nobody is to blame, whoever rides – but not for ever
+        before = [r for r in reds if r["github"] and r["at"] > passed and r["run"] != str(run_id)]
+        return dict(out, stop=len(before) + 1 >= GITHUB_TRAINS)
     reds = [r for r in reds if r["run"] != str(run_id)]
     stopped = stopped_pieces(log)
     only_stopped = bool(stopped) and not failing
@@ -1556,7 +1570,7 @@ class Env:
         "timed_out" – before it the train read nothing there and halved itself)."""
         jobs = [j for j in self.cs._jobs(self.cs.gh, run["id"], latest=True) if "verdict" not in j["name"]]
         out = []
-        github = set()
+        github, limits = set(), []
         for j in jobs:                                   # task 0956: GitHub's own trouble, not the task's
             if j.get("conclusion") not in ("failure", "cancelled", "timed_out"):
                 continue
@@ -1570,9 +1584,8 @@ class Env:
         for j in jobs:
             if j.get("conclusion") == "failure":
                 text = self._log_of(j)
-                over = [m for m in TIMED_OUT.findall(text) if "checkout" not in m[0].lower()]
-                if over and not failing_names(without_dump(text)):       # its work step's own limit: a stopped piece
-                    out.append(stop_line(j["name"], over[-1][1], stood_in(text), False))
+                if step_limit(text) and not failing_names(without_dump(text)):       # its work step's own limit: a stopped piece
+                    limits.append((j["name"], step_limit(text), stood_in(text)))
                     continue
                 if text.startswith(UNREAD):     # task 0823: the annotations name the test; gh's words stay in the step
                     text = noted(j["name"], self.notes_of(j)) or f"{UNREAD})"
@@ -1580,10 +1593,13 @@ class Env:
                 out.append(text if text.strip() else f"{UNREAD})")     # never nothing: it is red (``only_github``)
         stopped = [j for j in jobs if j.get("conclusion") in ("cancelled", "timed_out")]
         before = {}
-        for n in range(1, int(run.get("run_attempt") or 1)) if stopped else ():   # a run's own list has the last attempt
+        for n in range(1, int(run.get("run_attempt") or 1)) if stopped or limits else ():   # a run's own list has the last attempt
             for j in self.cs._jobs(self.cs.gh, f"{run['id']}/attempts/{n}", latest=False):
                 if j.get("conclusion") in ("cancelled", "timed_out"):
                     before.setdefault(j["name"], []).append(j)
+                elif j.get("conclusion") == "failure" and j["name"] in {x[0] for x in limits} and step_limit(self._log_of(j)):
+                    before.setdefault(j["name"], []).append(j)
+        out += [stop_line(name, minutes, where, name in before) for name, minutes, where in limits]
         for n, j in enumerate(stopped):
             text, notes = (self._log_of(j), self.notes_of(j)) if n < STOP_READ else ("", [])
             limit = re.search(r"maximum execution time of (\d+)m", " ".join(a.get("message") or "" for a in notes))
@@ -2556,7 +2572,9 @@ def _red(env, state, t, run, now, log) -> int:
         lines.append(f"{now} {red}, no single task named: the next train takes at most {res['hold']}"
                      + (" (with each task alone the test passes)" if found and found["alone"] else ""))
     elif not res["back"]:
-        lines.append(f"{now} {red}: no test failed – tasks {front} wait again in front")
+        lines.append(f"{now} {red}: no test failed – tasks {front} wait again in front"
+                     + (f" – NO NEW TRAIN, the {GITHUB_TRAINS}rd in a row: look at GitHub, then start a step by hand"
+                        if res["stop"] else ""))
 
     return _end_red(env, t, res["again"], res["hold"], {"run": str(run["id"]), "when": now} if res["stop"] else None, lines, log)
 

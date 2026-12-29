@@ -192,7 +192,7 @@ def no_run(monkeypatch, capsys):
 def test_a_push_without_a_run_is_said_after_five_minutes(no_run, monkeypatch):
     monkeypatch.setattr(S, "on_github", lambda sha: True)
     code, took, out = no_run()
-    assert code == 2 and 300 <= took <= 330
+    assert code == 1 and 300 <= took <= 330
     assert "no run for dbf2a72a in 5 min" in out and "--allow-empty" in out and "[full run]" in out and "STILL RUNNING" not in out
     code, took, out = no_run(wait_min=2)
     assert "STILL RUNNING" in out and "NO RUN" not in out
@@ -212,7 +212,8 @@ def step(name, concl, secs=20):
             "completed_at": f"2026-12-29T00:{secs // 60:02d}:{secs % 60:02d}Z"}
 
 
-BUILD = {"id": 1, "name": W.BUILD_JOB, "conclusion": "success", "steps": [step("Checkout", "success")]}
+BUILD = {"id": 1, "name": W.BUILD_JOB, "conclusion": "success", "created_at": "2026-12-29T00:00:00Z",
+         "started_at": "2026-12-29T01:10:00Z", "steps": [step("Checkout", "success")]}
 WIN = {"id": 2, "name": "Windows - install p7: PC check Full, 37 lines", "conclusion": "failure"}
 SUITE = {"id": 3, "name": "Linux - test suite 15", "conclusion": "cancelled", "steps": [step("Run actions/checkout@v7", "cancelled", 890)]}
 OLD, NEW = "the build job did not finish within 15 min", W.NO_MACHINE + " within 60 min"
@@ -276,6 +277,65 @@ def test_a_windows_piece_stopped_by_its_steps_own_limit_is_a_stopped_piece(monke
     assert [(p["job"], p["minutes"]) for p in mt.stopped_pieces(text)] == [(WIN["name"], "15")]
     text = logs(monkeypatch, [BUILD, WIN], text=log + "\nFAILED tests/test_cables.py::test_a - no")
     assert not mt.stopped_pieces(text) and mt.failing_names(text) == {"tests/test_cables.py"}
+
+
+def test_a_checkout_that_fails_in_seconds_is_a_fault_not_a_slow_github(monkeypatch):
+    j = dict(WIN, steps=[step("Checkout", "success", 9), step("Checkout, third try", "failure", 9)])
+    text = logs(monkeypatch, [BUILD, j], text="error: invalid path 'fresing_render/data/aux.txt'")
+    assert not mt.github_pieces(text) and "invalid path" in text
+    assert mt.github_pieces(logs(monkeypatch, [BUILD, dict(j, steps=[step("Checkout, third try", "failure", 180)])]))
+
+
+def test_no_machine_is_believed_only_when_the_build_job_shows_it(monkeypatch):
+    quick = dict(BUILD, started_at="2026-12-29T00:00:20Z")
+    assert not mt.github_pieces(logs(monkeypatch, [quick, WIN], text="x", said=[NEW]))
+    assert not mt.github_pieces(logs(monkeypatch, [dict(BUILD, name="Make the zip"), WIN], text="x", said=[NEW]))
+    assert f"\n    name: {W.BUILD_JOB}\n" in job("build")      # the name the wait looks for
+
+
+@pytest.mark.parametrize("answer, words", [(None, "could not be read"), ("", "no build job in this run's list")])
+def test_a_wait_that_saw_no_queued_job_does_not_say_no_machine(answer, words):
+    def at(m):
+        if answer is None:
+            raise OSError("403")
+        return answer, ""
+    code, _, last = waits(at)
+    assert code == 1 and words in last and W.NO_MACHINE not in last
+
+
+def test_the_third_train_in_a_row_red_by_github_alone_is_the_last():
+    text = f"{mt.GITHUB}Linux - test suite 15 | {mt.HUNG}"
+    log = []
+    for n, stop in ((1, False), (2, False), (3, True)):
+        got = mt.judge(["0001"], set(), text, {}, {}, log, run_id=n)
+        assert got["stop"] is stop and got["back"] == [] and got["again"] == ["0001"], n
+        log.append("29 Dec 02:00 " + mt.red_words({"version": f"0.2.{n}", "tasks": ["0001"]}, n, mt.shown(set(), text))
+                   + ": no test failed – tasks 0001 wait again in front")
+    log.append(f"29 Dec 03:00 a step was started by hand: {mt.GOES_ON}")
+    assert not mt.judge(["0001"], set(), text, {}, {}, log, run_id=4)["stop"]
+
+
+def test_a_steps_own_limit_twice_is_said(monkeypatch):
+    env = mt.Env()
+    monkeypatch.setattr(env.cs, "_jobs", lambda *a, **k: [BUILD, WIN])
+    monkeypatch.setattr(env.cs, "_log", lambda i: "##[error]The action 'Part p7: x' has timed out after 15 minutes.")
+    monkeypatch.setattr(env.cs, "gh", lambda path: [])
+    assert [p["before"] for p in mt.stopped_pieces(env.failed_logs({"id": 9, "run_attempt": 2}))] == [True]
+
+
+def test_a_commit_that_asks_for_no_run_is_said_as_that(no_run, monkeypatch):
+    monkeypatch.setattr(S, "on_github", lambda sha: True)
+    monkeypatch.setattr(S, "_git", lambda *a: "words only [skip ci]\n")
+    out = no_run()[2]
+    assert "none will come" in out and "--allow-empty" not in out
+
+
+def test_every_step_of_a_windows_piece_has_a_limit():
+    """The job's own limit holds an hour of waiting: no step may lean on it."""
+    body = job("windows")
+    steps = body[body.index("steps: &windows_steps"):].split("\n      - ")[1:]
+    loose = [s.split("\n")[0] for s in steps if "timeout-minutes:" not in s and not s.startswith("*checkout_")]
+    assert loose == ["name: Start the clock"]
 
 
 def test_red_prints_them(monkeypatch, capsys):

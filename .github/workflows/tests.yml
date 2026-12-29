@@ -664,6 +664,7 @@ jobs:
           python-version: "3.13"
 
       - name: Blender version and checksum (pinned in the installer)
+        timeout-minutes: 5
         id: pin
         run: |
           $ps1 = Get-Content -Raw installer/Install-FresingRender.ps1
@@ -676,7 +677,7 @@ jobs:
       - name: Blender zip from the cache
         id: cache-blender
         uses: actions/cache@v6
-        timeout-minutes: 10
+        timeout-minutes: 13
         with:
           path: ${{ runner.temp }}/blender-zip
           key: blender-${{ steps.pin.outputs.version }}-windows-x64-zip
@@ -698,6 +699,7 @@ jobs:
           if ($hash -ne $env:BLENDER_SHA256) { Remove-Item $zip; throw "checksum mismatch: $hash" }
 
       - name: Wait for the build job (tools/ci_wait_build.py)
+        timeout-minutes: 90
         id: wait
         env:
           GH_TOKEN: ${{ github.token }}
@@ -732,6 +734,7 @@ jobs:
       # Task 0358: the pack the installer gets – the one installer/assets_pin.json names (GitHub's cache, else the public
       # release, checked like Blender's zip), and until a real pack is pinned (task 0365) the made-up test pack + its pin
       - name: The assets pack for the install (pinned, or the test pack)
+        timeout-minutes: 5
         id: pack
         run: |
           if (Test-Path -LiteralPath installer/assets_pin.json) {
@@ -755,12 +758,13 @@ jobs:
         if: steps.pack.outputs.real == 'true'
         id: cache-pack
         uses: actions/cache@v6
-        timeout-minutes: 10
+        timeout-minutes: 13
         with:
           path: ${{ runner.temp }}/assets-pack
           key: assets-windows-${{ steps.pack.outputs.version }}-${{ steps.pack.outputs.sha256 }}
 
       - name: Download the pinned assets pack (only when not cached)
+        timeout-minutes: 15
         if: steps.pack.outputs.real == 'true' && steps.cache-pack.outputs.cache-hit != 'true'
         env:
           ZIP: ${{ steps.pack.outputs.zip }}
@@ -798,26 +802,31 @@ jobs:
             -WorkDir (Join-Path $env:RUNNER_TEMP "fr") -OutDir windows-results @more
 
       - name: Self-test verdict
+        timeout-minutes: 5
         if: ${{ !cancelled() && steps.wait.outcome == 'success' && matrix.part.part == 'i' }}
         run: python tools/ci_check_selftest.py "windows-results/Fresing Render self-test.txt" --title "Windows self-test" --strict
 
       - name: PC check verdict (the Full lines of this piece, started from its Tools-folder shortcut)
+        timeout-minutes: 5
         if: ${{ !cancelled() && steps.wait.outcome == 'success' && matrix.part.part == 'p' }}
         env:
           LINES: ${{ matrix.part.lines }}
         run: python tools/ci_check_pccheck.py "windows-results/pccheck_last_run.txt" --title "Windows PC check, piece ${{ matrix.part.name }}" --min-lines $env:LINES
 
       - name: PC check verdict (the Heavy lines of this piece, scaled down, from its Tools-folder shortcut)
+        timeout-minutes: 5
         if: ${{ !cancelled() && steps.wait.outcome == 'success' && matrix.part.part == 'b' }}
         env:
           LINES: ${{ matrix.part.lines }}
         run: python tools/ci_check_pccheck.py "windows-results/pccheck_heavy_last_run.txt" --title "Windows PC check (Heavy, scaled down), piece ${{ matrix.part.name }}" --min-lines $env:LINES
 
       - name: Uninstall (Installed apps entry)
+        timeout-minutes: 10
         if: ${{ !cancelled() && steps.wait.outcome == 'success' && matrix.part.part == 'i' }}
         run: ./tools/ci_windows_install.ps1 -Uninstall -WorkDir (Join-Path $env:RUNNER_TEMP "fr") -OutDir windows-results
 
       - uses: actions/upload-artifact@v7
+        timeout-minutes: 10
         if: always()                 # also after a timeout: the logs show where it stuck
         with:
           name: windows-install-${{ matrix.part.name }}
@@ -825,6 +834,7 @@ jobs:
           retention-days: 14
 
       - name: Minutes
+        timeout-minutes: 5
         if: always()
         run: |
           if (-not $env:JOB_T0) { return }

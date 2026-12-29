@@ -2035,7 +2035,7 @@ def test_wait_build_goes_by_the_build_job():
         raise OSError("api down")
     assert W.wait(broken, 60, sleep=lambda s: t.__setitem__(0, t[0] + s), clock=lambda: t[0], say=said.append,
                   queue_s=120) == 1
-    assert W.NO_MACHINE in said[-1]
+    assert "could not be read" in said[-1]
 
 
 def test_pieces_lists_failed_first_and_says_how_to_run_one_again():
