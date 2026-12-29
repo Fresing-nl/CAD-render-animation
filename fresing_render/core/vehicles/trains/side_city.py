@@ -38,6 +38,15 @@ def lock(s, P, x, z):
     s.both(revolve("SKIRT LOCK", "zinc", [(0, .007), (.012, .006), (.016, .0)], 12, "y").moved(t=(x, float(y), float(zz))))
 
 
+def free(P, x, half, step=.06):
+    """The place nearest to ``x`` where nothing of this width lies on a joint of the skirt."""
+    for k in range(12):
+        for q in (x + k * step, x - k * step):
+            if all(abs(q - j) > half + .03 for j in getattr(P, "seams", ())) and clear(P, q - half, q + half):
+                return q
+    return x
+
+
 def print_(A, P, x, z, wide=.16, rows=3, ink="dark"):
     """Small print: a few dark lines of uneven length, as one reads it from two metres."""
     for k in range(rows):
@@ -135,15 +144,16 @@ def metro(s, A, P, v, tube_=False):
                 hatch(s, A, P, a + .16, P.bed + .10, a + .60, P.bed + .34)
             if w > 1.2 and i % 2:
                 vent(s, A, P, b - .42, P.bed + .24, .44, .22, False)
-        plate(A, P, b - .13, P.bed + under[0] - P.bed - .13, "plate_white", .09, .06, "tap_red")
+        if b < P.L - .2:
+            plate(A, P, b - .13, under[0] - .13, "plate_white", .09, .06, "tap_red")
         print_(A, P, a + .14, P.bed + .045, .15, 2)
     # ---- near each end: small print, a warning, the hook's mark
     for k in (1, -1):
         x = k * (P.L - .30)
         if clear(P, x - .15, x + .15):
-            print_(A, P, x, P.bed + .58, .18, 4)
-            flash(A, P, x, P.bed + .76)
-            plate(A, P, x, P.bed + .36, "tap_yellow", .13, .05, "dark")
+            print_(A, P, x, P.bed + .57, .16, 3)
+            flash(A, P, x, P.bed + .665, .042)
+            plate(A, P, x, P.bed + .435, "tap_yellow", .13, .05, "dark")
     # ---- a red lamp that says a brake is on, an amber one that a door is open: in the middle, high
     for x, m in ((.10, "lens_amber"), (-.10, "lens_red")):
         q = P.S.at_z(P.S.gutter) - .11
@@ -162,7 +172,7 @@ def tram(s, A, P, v):
         for a, b, _z0, z1, *_r in P.panes:                                               # the upper third slides: a bright bar, two catches
             if b - a > .6:
                 q = P.S.at_z(z1 - .26)
-                A.panel("SLIDE BAR", "zinc", box(a + .135, q - .013, b - .135, q + .013), d=.004, r=0, deep=.010)
+                A.panel("SLIDE BAR", "zinc", box(a + P.post + .015, q - .013, b - P.post - .015, q + .013), d=.004, r=0, deep=.010)
                 for x in (a + .22, (a + b) / 2):
                     A.panel("SLIDE CATCH", "blackpaint", box(x, q + .035, x + .012, q + .11), d=.004, r=0, deep=.006)
         for a, b in bays(P, .10):
@@ -170,15 +180,16 @@ def tram(s, A, P, v):
                 hatch(s, A, P, a + .20, P.foot + .10, a + .72, P.foot + .36)
             print_(A, P, b - .16, P.bed + .30, .13, 3)
         for k in (1, -1):
-            plate(A, P, k * (P.L - .28), P.bed + .42, "tap_yellow", .11, .045, "dark")
+            if clear(P, k * (P.L - .28) - .06, k * (P.L - .28) + .06):
+                plate(A, P, k * (P.L - .28), P.bed + .42, "tap_yellow", .11, .045, "dark")
         return
     tilting(s, A, P, v)
     top = P.bed + P.sill
     for i, (a, b) in enumerate(bays(P, .08)):
         if b - a < .8:
             continue
-        print_(A, P, a + .20, top - .20, .14, 3)
-        flash(A, P, b - .16, top - .165, .036)
+        print_(A, P, free(P, a + .30, .08), top - .20, .14, 3)
+        flash(A, P, free(P, b - .16, .04), top - .165, .036)
         if v.wheels != "open" or not any(a - .1 < q < b + .1 for q in P.wheels):
             # hinges along the skirt's upper joint, one more hatch with a grip
             q = P.S.at_z(top - .10)

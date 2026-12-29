@@ -41,7 +41,7 @@ def doors(v):
 def section(wide, floor, high, low, decks="one"):
     """The section of a car and of the head before it. A double-decker leans in from the upper windows' lower edge."""
     if high < 3.2:                                                              # a car for a small round tunnel (task 0905d2): nearly round over the waist
-        S = Section(wide, high, low, floor, lean=.11, foot=.06, edge=.92, crown=.16, waist=floor + .50)
+        S = Section(wide, high, low, floor, lean=.11, foot=.06, edge=.92, crown=.07, waist=floor + .50, drop=.26)
         S.gutter = high - .19                                                   # the roof's own sheet begins over the doors, which reach round the bend
         return S
     if decks == "two":
@@ -236,7 +236,7 @@ def openings(P, v):
             clear = [box(a + (.055 if a > p + .01 else .07), S.at_z(z0) + .075, b - (.055 if b < q - .01 else .07), S.at_z(z1) - .075, .055, n) for a, b, *_ in ps]
             out.append((o, clear, "band", [w[0] for w in ps[1:]]))
         return out
-    m = .12 if v.panes == "single" else .16
+    m = getattr(P, "post", .12) if v.panes == "single" else .16               # half of what stands between two panes
     for i, (a, b, z0, z1, _f, _d, _g) in enumerate(P.panes):
         o = box(a + m, S.at_z(z0), b - m, S.at_z(z1), .10, n)
         out.append((o, [grown(o, -.030, 24) if v.close else sharp(o, -.030)], "white" if v.toilet == "yes" and i == frosted(P) else "single", []))
@@ -390,15 +390,18 @@ def inside(s, A, P, v, sit=None, screens=None):
     holes = openings(P, v)
     top = S.at_z(S.gutter)
     # ---- the lining with the same openings
-    lining = box(-L + .09, S.at_z(P.entry if P.lowdeck else P.bed) - .02, L - .09, top + .10)
+    cz, s1 = P.ceiling, top + .10
+    if not P.classes:                                                          # up to where it meets the ceiling: an old roof's edge is wide
+        q = np.linspace(top - .3, S.end, 200)
+        s1 = float(q[min(199, int(np.argmax(S.yz(q)[1] - WALL * S.way(q)[1] >= cz + .006)))])
+    lining = box(-L + .09, S.at_z(P.entry if P.lowdeck else P.bed) - .02, L - .09, s1)
     if P.lowdeck:
         lining = lining - union([box(-L, 0, P.mid - P.a + .45, S.at_z(P.bed) - .02), box(P.mid + P.a - .45, 0, L, S.at_z(P.bed) - .02)])
     for a in P.arches():
         lining = lining - a
     lining = lining - union([grown(c, .018) for _o, cs, *_ in holes for c in cs]) - union([grown(P.door(x, h), -.02) for x, h in P.doors])
     A.sheet("INNER WALL", "rail_wall", lining, d=-WALL, back=True)
-    cz = P.ceiling
-    y = S.half(cz) - .05
+    y = S.half(cz) - .05 if P.classes else float(S.yz(s1)[0] - WALL * S.way(s1)[0]) + .006
     s.put(plate("CEILING", "rail_wall", [(-y, cz), (y, cz), (y, cz + .012), (-y, cz + .012)], FRONT, -L + .09, L - .09))
     # ---- floors
     inner = v.wide / 2 - WALL + .01
@@ -424,7 +427,7 @@ def inside(s, A, P, v, sit=None, screens=None):
     for i, (z, x0, x1) in enumerate(rows):
         for k, yy in enumerate((.62, -.62)):
             p, q = lamp_box("CEILING LIGHT", f"inside_{i}{k}", "inside", (x1 - x0, .13, .03), ((x0 + x1) / 2, yy, z - .012), (0, 0, -1), .004, "white_lamp")
-            s.put(p)
+            s.put(*(P.ceiling_lamps(p, x0, x1, yy, z) if hasattr(P, "ceiling_lamps") else [p]))
             s.lamps.append(q)
     (sit or seating)(P, v, out)
     (screens or partitions)(P, v, out)
@@ -544,7 +547,11 @@ def roof(s, A, P, v):
             A.panel("ROOF RIB", "roofgrey", box(-L + .05, k - .010, L - .05, k + .010), d=.010, r=.003 if v.close else 0, deep=.010)
     if v.near and L > 4:                                                         # flat covers in the roof, screwed down
         for x in np.arange(-L + 2.2, L - 1.6, 4.4):
-            A.panel("ROOF COVER", "roofgrey", box(x - .55, S.end - .62, x + .55, S.end - .10, .05), d=.012, r=.004 if v.close else 0, deep=.012)
+            up = .012 if P.classes else .026                                             # a city car's stand out: a dark joint round them, screws at the edge
+            if not P.classes and v.close:
+                A.panel("ROOF COVER GAP", "dark", box(x - .57, S.end - .64, x + .57, S.end - .08, .06), d=.004, r=0)
+                A.panel("ROOF COVER LOCK", "zinc", union([box(x + a - .014, S.end - b - .014, x + a + .014, S.end - b + .014, .013) for a in (-.48, 0, .48) for b in (.17, .55)]), d=up + .004, r=0)
+            A.panel("ROOF COVER", "roofgrey", box(x - .55, S.end - .62, x + .55, S.end - .10, .05), d=up, r=.004 if v.close else 0, deep=up)
 
 
 def under(s, A, P, v):
@@ -659,9 +666,10 @@ def writing(s, A, P, v):
         return
     zn = min(P.S.at_z(P.foot) + .06, 1.4) if P.top_low - P.foot > .1 else P.top_low + .09
     ink = "white" if P.top_low - P.foot > .1 else "auto"
+    at, zn = getattr(P, "number", None) or (None, zn)
     for sgn in (1, -1):
         y = float(S.yz(S.at_z(zn))[0])
-        s.put(words.strip("number", .075, 1.6, (sgn * -P.a * .62 + P.mid, sgn * (y - (.003 if ink == "white" else -.001)), zn), (0, sgn, 0), ink, name="CAR NUMBER"))
+        s.put(words.strip("number", .075, 1.6 if at is None else .60, (sgn * -P.a * .62 + P.mid if at is None else at, sgn * (y - (.003 if ink == "white" else -.001)), zn), (0, sgn, 0), ink, name="CAR NUMBER"))
         if len(spots) > 1:
             x, wide, z, _t = spots[1]
             y = float(S.yz(S.at_z(z))[0])
@@ -682,12 +690,13 @@ def writing(s, A, P, v):
                 s.put(p.moved(R, (q + sgn * b, sgn * y, z + .018)))
     for x, h in P.doors:
         # ---- beside the door: a flap over the emergency handle, a small notice under it
-        q = x - h - .13
-        zs = S.at_z(P.door_z[0]) + 1.42
+        off, e, up = getattr(P, "flap", (.13, .060, 1.42))                          # how far from the door, half its width, its height
+        q = x - h - off
+        zs = S.at_z(P.door_z[0]) + up
         if q > -P.L + .15:
-            A.panel("DOOR FLAP GAP", "dark", box(q - .066, zs - .081, q + .066, zs + .081, .015), d=.0006, r=0)
-            A.panel("DOOR FLAP", "tap_red", box(q - .060, zs - .075, q + .060, zs + .075, .012), d=.003, r=.002, deep=.003)
-            A.panel("DOOR NOTICE", "tap_yellow", box(q - .045, zs - .185, q + .045, zs - .105, .006), d=.0012, r=.0006, deep=.001)
+            A.panel("DOOR FLAP GAP", "dark", box(q - e - .006, zs - .081, q + e + .006, zs + .081, .015), d=.0006, r=0)
+            A.panel("DOOR FLAP", "tap_red", box(q - e, zs - .075, q + e, zs + .075, .012), d=.003, r=.002, deep=.003)
+            A.panel("DOOR NOTICE", "tap_yellow", box(q - e * .75, zs - .185, q + e * .75, zs - .105, .006), d=.0012 if P.classes else .0030, r=.0006, deep=.001)
 
 
 def blank(P):

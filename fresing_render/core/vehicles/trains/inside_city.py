@@ -3,6 +3,7 @@ maps and adverts over the windows, ticket machines, lamps in rows, grilles. ``P`
 from __future__ import annotations
 
 import math
+from functools import partial
 
 import numpy as np
 
@@ -37,10 +38,14 @@ def seat(style, w, cloth="rail_seat"):
             plate("SEAT", cloth, rounded([(.075, .52), (-.010, .86), (-.022, .858), (.058, .515)], .005, 1), SIDE, -w + .03, w - .03, .006)]
 
 
-def slope(P, x0, x1, z0, z1, mat, name, off=.0, thick=.010):
-    """A panel on the lining from ``z0`` to ``z1``, on both sides."""
+def slope(P, x0, x1, z0, z1, mat, name, off=.0, thick=.010, on=None):
+    """A panel on the lining from ``z0`` to ``z1``, on both sides; ``on`` = (z from, z to) of the larger flat panel it lies on."""
     S, out = P.S, []
-    a, b = S.half(z0) - WALL - .010 - off, S.half(z1) - WALL - .010 - off
+    if on:
+        p, q = S.half(on[0]), S.half(on[1])
+        a, b = (p + (q - p) * (z - on[0]) / (on[1] - on[0]) - WALL - .010 - off for z in (z0, z1))
+    else:
+        a, b = S.half(z0) - WALL - .010 - off, S.half(z1) - WALL - .010 - off
     for k in (1, -1):
         q = [(k * a, z0), (k * b, z1), (k * (b - thick), z1), (k * (a - thick), z0)]
         out.append(plate(name, mat, q[::k], FRONT, x0, x1))
@@ -49,34 +54,34 @@ def slope(P, x0, x1, z0, z1, mat, name, off=.0, thick=.010):
 
 def advert(P, x0, x1, z0, z1, k):
     """A picture in a frame: its ground, a block of colour, lines of writing."""
-    w, h = x1 - x0, z1 - z0
+    w, h, on = x1 - x0, z1 - z0, partial(slope, on=(z0, z1))
     a, b = ADS[k % 5], ADS[(k * 2 + 1) % 5]
     b = b if a != b else "dark"
-    out = slope(P, x0, x1, z0, z1, "stainless", "ADVERT FRAME") + slope(P, x0 + .012, x1 - .012, z0 + .012, z1 - .012, a, "ADVERT", .003)
+    out = on(P, x0, x1, z0, z1, "stainless", "ADVERT FRAME") + on(P, x0 + .012, x1 - .012, z0 + .012, z1 - .012, a, "ADVERT", .003)
     m = x0 + w * (.30 if k % 2 else .62)
-    out += slope(P, m, m + w * .30, z0 + h * .22, z0 + h * .80, b, "ADVERT", .006)
+    out += on(P, m, m + w * .30, z0 + h * .22, z0 + h * .80, b, "ADVERT", .006)
     ink = "dark" if a in ("plate_white", "tap_yellow", "wear_light") else "plate_white"
     t = x0 + w * (.06 if k % 2 == 0 else .66)
     for i, f in enumerate((.26, .20, .23)):
-        out += slope(P, t, t + w * f, z0 + h * (.62 - .18 * i), z0 + h * (.62 - .18 * i) + h * (.13 if not i else .06), ink, "ADVERT", .006)
+        out += on(P, t, t + w * f, z0 + h * (.62 - .18 * i), z0 + h * (.62 - .18 * i) + h * (.13 if not i else .06), ink, "ADVERT", .006)
     return out
 
 
 def line_map(P, x0, x1, z0, z1):
     """The line with its stops: a white strip, a thick coloured line, dots, names as dark dashes."""
-    h, m = z1 - z0, z0 + .36 * (z1 - z0)
-    out = slope(P, x0, x1, z0, z1, "plate_white", "LINE MAP") + slope(P, x0 + .05, x1 - .05, m - h * .06, m + h * .06, "wear_red", "LINE MAP", .003)
+    h, m, on = z1 - z0, z0 + .36 * (z1 - z0), partial(slope, on=(z0, z1))
+    out = on(P, x0, x1, z0, z1, "plate_white", "LINE MAP") + on(P, x0 + .05, x1 - .05, m - h * .06, m + h * .06, "wear_red", "LINE MAP", .003)
     for i, x in enumerate(np.linspace(x0 + .08, x1 - .08, max(4, int((x1 - x0) / .16)))):
-        out += slope(P, x - .012, x + .012, m - h * .09, m + h * .09, "dark", "LINE MAP", .005) + slope(P, x - .006, x + .006, z0 + h * .56, z0 + h * (.74 + .16 * ((i * 7) % 3) / 2), "dark", "LINE MAP", .003)
+        out += on(P, x - .012, x + .012, m - h * .09, m + h * .09, "dark", "LINE MAP", .005) + on(P, x - .006, x + .006, z0 + h * .56, z0 + h * (.74 + .16 * ((i * 7) % 3) / 2), "dark", "LINE MAP", .003)
     return out
 
 
 def screen(P, x, z0, z1, wide=.62):
     """A display over the window: a dark frame, the line's sign, the next stop, a bar with the stops."""
-    a, b, h = x - wide / 2, x + wide / 2, z1 - z0
-    out = slope(P, a, b, z0, z1, "blackpaint", "INFO SCREEN", 0, .030) + slope(P, a + .015, b - .015, z0 + .015, z1 - .015, "wear_blue", "INFO SCREEN GLASS", .023)
+    a, b, h, on = x - wide / 2, x + wide / 2, z1 - z0, partial(slope, on=(z0, z1))
+    out = on(P, a, b, z0, z1, "blackpaint", "INFO SCREEN", 0, .030) + on(P, a + .015, b - .015, z0 + .015, z1 - .015, "wear_blue", "INFO SCREEN GLASS", .023)
     for u0, u1, v0, v1, m in ((.06, .18, .56, .84, "tap_yellow"), (.22, .66, .60, .80, "plate_white"), (.06, .52, .34, .44, "plate_white"), (.06, .94, .16, .20, "tap_yellow"), (.76, .94, .60, .80, "plate_white")):
-        out += slope(P, a + wide * u0, a + wide * u1, z0 + h * v0, z0 + h * v1, m, "INFO SCREEN GLASS", .026)
+        out += on(P, a + wide * u0, a + wide * u1, z0 + h * v0, z0 + h * v1, m, "INFO SCREEN GLASS", .026)
     return out
 
 
@@ -222,7 +227,7 @@ def dress(P, v, out, benches, seats):
             beam_display(P, L - .55 if not P.doors else P.doors[0][0] + .0, -1, out)
         for i, (x, h) in enumerate(P.doors):
             f = P.floor_at(x)
-            if i % 2 == 0:
+            if L - abs(x) > 1.1:
                 out += ticket(x, 0, f, 1)
             w0 = P.S.half(P.bed + 1.2) - WALL
             for side in (1, -1):

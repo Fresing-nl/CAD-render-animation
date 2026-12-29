@@ -31,6 +31,8 @@ class City(Plan):
     style = "shell"                                                            # its seats and fittings: ``inside_city``
     sill, head = .82, 1.78                                                     # the panes' lower and upper edge over the floor
 
+    flap = (.105, .042, 1.42)                                                  # the red one beside a door: between its joint and the window's
+
     def base(self, x):
         return self.floor_at(x)
 
@@ -155,7 +157,7 @@ def seating(P, v, out):
         got = [[] for _ in range(kinds)]
         for x, h in P.doors:
             for k in range({"few": 1, "many": 3}[v.people]):
-                got[int(rng.integers(kinds))].append((x + float(rng.uniform(-.8, .8)) * h, float(rng.uniform(-.55, .55)), P.floor_at(x), 1 if rng.random() < .5 else -1))
+                got[int(rng.integers(kinds))].append((max(-P.L + .62, min(P.L - .62, x + float(rng.uniform(-.8, .8)) * h)), float(rng.uniform(-.55, .55)), P.floor_at(x), 1 if rng.random() < .5 else -1))
         for k, at in enumerate(got):
             out += I.many(standing(k * 5 + 1, close, k % 2), at)
 
@@ -176,6 +178,8 @@ def screens(P, v, out):
                 y = side * (wall - .55)
                 out += [rbox("SCREEN WALL", "rail_wall", (.030, .50, .50), (q, side * (wall - .27), f + .50), .01, 1), rbox("SCREEN GLASS", "clear", (.008, .50, .80), (q, side * (wall - .27), f + 1.15), 0, 0),
                         tube("GRAB POST", yellow, [(q, y, f + .02), (q, y, f + 1.50), (q, y + side * .02, f + 1.75), (q, side * min(abs(y) + .10, P.S.half(top) - WALL), top)], .017, n, spline=v.pick(4, 0, 0))]
+        if P.L - abs(x) < 1.1 and P.style in ("back", "old"):                  # by the cab's door, by the passage: nothing in the way
+            continue
         out += Fit.split_post(x, f, top, yellow) if P.style == "shell" and v.close else [tube("GRAB POST", yellow, [(x, 0, f + .01), (x, 0, top + .02)], .019, n)]
         if v.close:
             out += [rbox("POST RING", "stainless", (.05, .05, .03), (x, 0, z), .008, 0) for z in (f + .015, top)]

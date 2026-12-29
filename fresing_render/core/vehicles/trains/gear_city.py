@@ -99,7 +99,8 @@ def low(tram, springs="rubber"):
     def make(v):
         s, r, X, top = Look(v, LIMITS["bogie"]), v.wheel_r, v.axles_x[0], v.gear_high
         g = (v.gauge - 1.435) / 2
-        y, rail, n, q = .955 + g, .7175 + g, v.pick(4, 2, 1), []
+        inner = springs == "coil"                                                       # the old one: its frame between the wheels, they stand free outside
+        y, rail, n, q = (.955 if not inner else .515) + g, .7175 + g, v.pick(4, 2, 1), []
         end = X + .24
         half = [(0, r - .13), (X * .55, r - .13), (X - .20, r - .02), (end, r - .02), (end, r + .11), (X - .12, r + .15), (X * .5, r + .06), (0, r + .06)]
         full = [*half[1:-1], *((-a, b) for a, b in half[1:-1][::-1])]
@@ -139,7 +140,7 @@ def low(tram, springs="rubber"):
             s.both(M.slab("MAGNET BRAKE", "blackpaint", rounded([(-m, .105), (m, .105), (m, .165), (m - .06, .215), (-m + .06, .215), (-m, .165)], .012, 2), SIDE, rail - .045, rail + .045, .004, seg=1),
                    M.slab("MAGNET SHOE", "worn", [(-m + .02, .075), (m - .02, .075), (m, .105), (-m, .105)], SIDE, rail - .032, rail + .032, 0))
             for x in (-m * .62, m * .62):
-                s.both(*[p.moved(t=(x, rail, 0)) for p in spring("MAGNET SPRING", (0, 0), .030, .006, .215, r + .02, 4.0)], rbox("MAGNET HANGER", B, (.08, y - rail, .03), (x, (y + rail) / 2, r + .03), .004, 0))
+                s.both(*[p.moved(t=(x, rail, 0)) for p in spring("MAGNET SPRING", (0, 0), .030, .006, .215, r + .02, 4.0)], rbox("MAGNET HANGER", B, (.08, abs(y - rail), .03), (x, (y + rail) / 2, r + .03), .004, 0))
         # ---- two low beams across, the springs under the car
         for k in (1, -1):
             x = k * min(.42, X * .45)

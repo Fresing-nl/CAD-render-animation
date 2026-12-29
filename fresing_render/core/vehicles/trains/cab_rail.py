@@ -342,6 +342,29 @@ def bar_lamp(s, q, v, name, colour, line, r=.011, behind=.045):
     s.lamps += ls
 
 
+def dots(ps, tall, name="DISPLAY TEXT"):
+    """Letters as a display shows them: small square points in rows, nine to a letter's height."""
+    from ..kit import part
+    Q, d = np.concatenate([p.V[p.T] for p in ps]), tall / 9.0
+    a, b = Q[:, 1, :2] - Q[:, 0, :2], Q[:, 2, :2] - Q[:, 0, :2]
+    k = a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]
+    Q, a, b, k = Q[k > 1e-9, 0, :2], a[k > 1e-9], b[k > 1e-9], k[k > 1e-9]
+    lo, hi = np.min([p.V.min(0) for p in ps], 0), np.max([p.V.max(0) for p in ps], 0)
+    G = np.stack(np.meshgrid(np.arange(lo[0] + d / 2, hi[0], d), np.arange(lo[1] + d / 2, hi[1], d), indexing="ij"), -1).reshape(-1, 2)
+    e = G[:, None] - Q[None]
+    u, w = (e[..., 0] * b[:, 1] - e[..., 1] * b[:, 0]) / k, (a[:, 0] * e[..., 1] - a[:, 1] * e[..., 0]) / k
+    G = G[((u >= 0) & (w >= 0) & (u + w <= 1)).any(1)]
+    n, h, z = len(G), .40 * d, hi[2]
+    V = np.stack([np.column_stack([G + [i * h, j * h], np.full(n, z)]) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))], 1).reshape(-1, 3)
+    T = (np.array([[0, 1, 2], [0, 2, 3]])[None] + 4 * np.arange(n)[:, None, None]).reshape(-1, 3)
+    return [part(name, ps[0].mat, V, T, 30)]
+
+
+def stand(p, where):
+    """A turned piece (about y) set upright on a surface: its axis comes to point out of it."""
+    return M.laid(p.moved(np.array([[1.0, 0, 0], [0, 0, -1.0], [0, 1.0, 0]])), where)
+
+
 def lamps(s, q, c, v, sh):
     white, red, more = sh.lamps
     o = c.yz(sh.lamp)
@@ -375,7 +398,7 @@ def front(s, q, c, v, sh, mouth):
         foot, nf = front_line(q.S, [(y0 * k, z(zs - .005))])
         a, na = front_line(q.S, [((y0 + sgn * reach * t) * k, z(zs + .035 + .34 * t)) for t in (.10, .5, 1.0)])
         b, nb = front_line(q.S, [((y0 + sgn * reach + .10 * sgn * t) * k, z(zs + .34 + .42 * t)) for t in np.linspace(-.72, .85, 9)])
-        s.put(M.laid(M.turned("WIPER BEARING", "blackpaint", [(0, .045), (.020, .042), (.026, .030), (.030, 0), (0, 0)], v.pick(20, 10, 6)), M.against(foot[0], nf[0])))
+        s.put(stand(M.turned("WIPER BEARING", "blackpaint", [(0, .045), (.020, .042), (.026, .030), (.030, 0), (0, 0)], v.pick(20, 10, 6)), M.against(foot[0], nf[0])))
         for d in (0, .035):
             A = np.array([foot[0] + nf[0] * .035 + [0, 0, d], a[0] + na[0] * .040 + [0, 0, d], a[1] + na[1] * .038 + [0, 0, d * .8], a[2] + na[2] * .030 + [0, 0, d * .5]])
             s.put(tube("WIPER ARM", "blackpaint", A, .0065, v.pick(8, 5, 4), spline=v.pick(4, 0, 0)))
@@ -422,12 +445,16 @@ def sides(s, q, c, v, sh):
             P, N = side_line(q.S, [(x, a), (x, a), (x, a + .05), (x, (a + b) / 2), (x, b - .05), (x, b), (x, b)])
             off = np.array([-.01, .02, .045, .048, .045, .02, -.01])
             s.both(tube("DOOR RAIL", "stainless", P + N * off[:, None], .0135, v.pick(10, 6, 4), spline=v.pick(3, 0, 0)))
-        for h in ((1.46, 1.80) if v.close else ()):                                  # two bowls to hold on to in the door
+        for h in ((sh.door_z[0] - .17,) if sh.city else (1.46, 1.80)) if v.close else ():                                  # two bowls to hold on to in the door
             P, N = side_line(q.S, [(x1 - .13, z(h))])
             s.both(rbox("DOOR BOWL", "black", (.095, .008, .16), tuple(P[0] - N[0] * .0045), .003, 1), tube("DOOR GRIP", "stainless", [(x1 - .13, P[0][1] - .004, z(h) - .055), (x1 - .13, P[0][1] + .012, z(h) - .03), (x1 - .13, P[0][1] + .012, z(h) + .03), (x1 - .13, P[0][1] - .004, z(h) + .055)], .006, 7, spline=3))
         for h, d in ((zd - .20, .10), (zd - .48, .10)):                              # steps cut under it
             if h > sh.low + .06:
-                P, _N = side_line(q.S, [((x0 + x1) / 2, h)])
+                P, N = side_line(q.S, [((x0 + x1) / 2, h)])
+                if sh.city:                                                          # a small tunnel's car leans in down there: the step's back leans with it
+                    s.both(M.laid(M.slab("CAB STEP", "dark", rounded([(-.18, -.065), (.18, -.065), (.18, .065), (-.18, .065)], .03, 3), TOP, -.004, .004, .002, seg=1), M.against(P[0], N[0])),
+                           rbox("CAB STEP", "stainless", (.34, .06, .012), (float((x0 + x1) / 2), float(P[0][1]) - .004, h - .040), .003, 0))
+                    continue
                 s.both(rbox("CAB STEP", "dark", (.36, .012, .13), (float((x0 + x1) / 2), float(P[0][1]) - .004, h), .004, 1), rbox("CAB STEP", "stainless", (.34, .05, .012), (float((x0 + x1) / 2), float(P[0][1]) - .012, h - .055), .003, 0))
     if v.close and not sh.extra:                                                     # the camera that looks back along the train
         P, _N = side_line(q.S, [(.05, z(min(3.12, sh.high - .72)))])
@@ -449,13 +476,19 @@ def inside(s, q, c, v, sh, X, own=False):
         return
     fl, up = v.floor + sh.up, min(3.42, sh.high - .38)
     up_z = [(min(w - .10, room(q.B, .05, (h - .02, h), .08)), h) for h in np.linspace(fl, z(up), 7)]                    # as wide as the car is there: a round tunnel's is narrow above
+    if sh.city:                                                                      # out to the lining, nothing dark to look into beside it
+        up_z = [(room(q.B, .05, (h - .02, h), .030), h) for _y, h in up_z]
     s.put(M.slab("CAB WALL", "rail_wall", [*up_z, *[(-y, h) for y, h in up_z[::-1]]], M.FRONT, .02, .05, 0))
-    x0 = np.linspace(.02, X - .3, 14)
-    y0 = [room(q.B, x, (fl - .03, fl), .10) for x in x0]
+    x0 = np.linspace(.02 if not sh.city else -.10, X - .3, 14)
+    y0 = [room(q.B, max(x, .02), (fl - .03, fl), .10 if not sh.city else .05) for x in x0]
     e = [(x, y) for x, y in zip(x0, y0) if y > .2]
     s.put(plate("CAB FLOOR", "rail_floor", [*e, *[(x, -y) for x, y in e[::-1]]], TOP, fl - .03, fl))
     e = [x for x in np.linspace(.1, sh.long * .6, 20) if room(q.B, x, (z(up), z(up + .02)), .07) > .5]
-    if e:
+    if sh.city and e:                                                                # as wide as the car is at every place: no gap at the walls
+        y0 = [(x, room(q.B, x, (z(up), z(up) + .02), .030)) for x in np.linspace(.02, max(e), 12)]
+        s.put(plate("CAB CEILING", "rail_wall", [*y0, *[(x, -y) for x, y in y0[::-1]]], TOP, z(up), z(up) + .02))
+        s.close(revolve("CAB LAMP", "white_lamp", [(0, -.030), (.080, -.026), (.105, -.008), (.108, 0), (0, 0)], 24, "z").moved(t=(max(e) * .45, 0, z(up))))
+    elif e:
         s.box("CAB CEILING", "rail_wall", (.04, max(e)), (-.5, .5), (z(up), z(up + .02)), 0, 0)
     if not (sh.city and v.close):
         s.box("CAB WALL DOOR", "rail_shell", (.048, .066), (-.34, .34), (fl, z(up - .20)), .01, 0)
@@ -492,6 +525,7 @@ def inside(s, q, c, v, sh, X, own=False):
             tall *= min(1.0, (2 * wb - .06) / (max(p.V[:, 0].max() for p in w[0]) - min(p.V[:, 0].min() for p in w[0])))
             ps = M.letters(text, tall, "lens_amber", weight=.15, name="DISPLAY TEXT")
             m = (min(p.V[:, 0].min() for p in ps) + max(p.V[:, 0].max() for p in ps)) / 2
+            ps = dots(ps, tall) if sh.city else ps
             R = np.stack([np.array([0, 1., 0]), np.array([0, 0, 1.]), np.array([1., 0, 0])], 1)
             ps = [tagged(p.moved(R, (x + .001, ym - m, h - tall / 2)), "sign_letters", "face") for p in ps]
             s.put(*ps)

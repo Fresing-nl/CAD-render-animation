@@ -71,6 +71,9 @@ def gangway(v):
     e = .045
     s.put(M.slab("PASSAGE FRAME", "chassis", ring(half + e, z0 - e, z1 + e, .19, v.pick(7, 4, 2)), FRONT, 0, .034, .004, holes=[ring(half - .10, z0 + .10, z1 - .10, .10, 5)], seg=1),
           M.slab("PASSAGE FRAME", "zinc", ring(half + .012, z0 - .012, z1 + .012, .17, v.pick(7, 4, 2)), FRONT, d - .022, d, .003, holes=[ring(half - .10, z0 + .10, z1 - .10, .10, 5)], seg=1))
+    if tram and v.close:                                                             # inside a light portal round the passage, a lamp in its top
+        s.put(M.slab("PASSAGE PORTAL", "rail_linen", ring(half - .085, z0 + .13, z1 - .085, .12, 7), FRONT, -.10, .012, .006, holes=[ring(half - .165, z0 - .30, z1 - .165, .10, 7)], seg=1))
+        s.box("PASSAGE LAMP", "white_lamp", (-.085, -.045), (-.42, .42), (z1 - .176, z1 - .164), .003, 0)
     if tram:                                                                         # low over the street there is no room: a tram's wires go from roof to roof
         z = max(z1 + .14, v.high - .27)
         if v.close:                                                                  # a damper from roof to roof, so that the bodies do not nod

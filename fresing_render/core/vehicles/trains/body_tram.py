@@ -5,6 +5,7 @@ raised edges where the machines stand; and the old one-piece tram with small win
 x = 0 its middle, z from the rail. The plain one of ``trains_plain/cars.py`` gives the choices and the names; the heads (``cab_tram``) use the same ``shape``."""
 from __future__ import annotations
 
+from dataclasses import replace
 from functools import lru_cache
 
 import numpy as np
@@ -68,6 +69,9 @@ class Tram(City):
         self.door_z = (self.entry - .03, self.bed + (2.09 if not self.old else 1.88))
         self.glass = (.34, .12, .40, .41) if not self.old else (.52 + self.bed - self.entry, .14, .34, .36)
         self.proud = .013
+        self.flap = (.13, .05, .40) if not self.old else (.13, .05, .80)           # under the band; at the old one under its lamp
+        self.post = .12 if not self.old else .070
+        self.seams = []                                                             # x where the skirt's sheets meet
         self.windows()
 
     sill = property(lambda self: .62 if not self.old else .76)
@@ -102,6 +106,14 @@ class Tram(City):
             else:
                 panes.append(box(c - e, s0 + .22, c + e, s1 - .12))
         return leaves, panes
+
+    def ceiling_lamps(self, strip, x0, x1, y, z):
+        """The old one has round lamps in two rows, today's lines of light."""
+        if not self.old or not self.v.near:
+            return [strip]
+        n, m = max(2, round((x1 - x0) / 1.15)), self.v.pick(24, 12, 6)
+        out = [replace(revolve("CEILING LIGHT", "white_lamp", [(0, -.050), (.060, -.044), (.100, -.020), (.104, 0), (0, 0)], m, "z").moved(t=(x, y, z)), lamp=strip.lamp) for x in x0 + (np.arange(n) + .5) * (x1 - x0) / n]
+        return out + [revolve("LAMP RIM", "zinc", [(.103, 0), (.103, -.016), (.124, -.010), (.128, 0)], m, "z").moved(t=(x, y, z)) for x in x0 + (np.arange(n) + .5) * (x1 - x0) / n]
 
     def base(self, x):
         return self.bed + (.30 if not self.old and any(abs(x - q) < self.v.gear_half for q in self.wheels) else 0)
@@ -203,6 +215,9 @@ def under(s, P, v):
         for q in (a, b):
             if abs(q) < L - .05:
                 s.box("WHEEL ROOM", "dark", (q - .01, q + .01), (-w + .09, w - .09), (z + .03, top + .03), 0, 0)
+        for k in (1, -1):                                                       # the frame's long bars beside the turning bogie, the beam it carries
+            s.box("SOLE BAR", "chassis", (a, b), (k * .86 - .045, k * .86 + .045), (.70, top + .02), 0, 0)
+        s.box("BOLSTER", "chassis", (x - .24, x + .24), (-.90, .90), (.655, top + .02), .01, 0)
     if v.near and P.old:
         for a, b in zip(stops[::2], stops[1::2]):
             if b - a > 1.6:
@@ -216,6 +231,8 @@ def trough(s, A, P, v):
     s.box("ROOF FLOOR", "roofgrey", (-L, L), (-t, t), (z - .02, z), 0, 0)
     for k in (1, -1):
         s.box("ROOF EDGE", "roofgrey", (-L, L), (k * t - .012, k * t + .012), (z - .02, top), 0, 0)
+    for k in (1, -1):                                                              # at its ends a low board across, open for the cables
+        s.box("ROOF END", "roofgrey", (k * L - .02 * (k > 0), k * L + .02 * (k < 0)), (-t, t), (z - .02, z + .10), 0, 0)
     if not v.near:
         return
     s.both(tube("ROOF EDGE TRIM", "zinc", [(-L, t, top), (L, t, top)], .012, v.pick(8, 5, 3)))
@@ -254,6 +271,7 @@ def covers(s, A, P, v):
         n = max(1, round((b - a) / 1.7))
         inner = sorted({round(q, 3) for q in [*[a + (b - a) * k / n for k in range(1, n)], *at] if a + .15 < q < b - .15})
         inner = [q for k, q in enumerate(inner) if q in [round(z, 3) for z in at] or all(abs(q - z) > .45 for z in at)]
+        P.seams += inner
         for q in inner:
             joints = joints + box(q - .004, lo + .086, q + .004, hi)
             for d in (-.09, .09) if v.close else ():
@@ -284,8 +302,8 @@ def stripes(s, A, P, v):
         return
     for z, h, m in ((P.bed + P.sill - .11, .022, "zinc"), (P.foot + .02, .03, "chassis")):
         c = box(-L, S.at_z(z) - h / 2, L, S.at_z(z) + h / 2)
-        for x, q in P.doors:
-            c = c - box(x - q - .03, -1, x + q + .03, 9)
+        for x, q in P.doors:                                                     # nor the short bit between a door and the body's end
+            c = c - box(x - q - .03 if x - q > -L + .4 else -L - 1, -1, x + q + .03 if x + q < L - .4 else L + 1, 9)
         for a in P.arches(.02):
             c = c - a
         A.panel("BODY MOULDING", m, c, d=.012, r=.006 if v.close else 0, deep=.014)

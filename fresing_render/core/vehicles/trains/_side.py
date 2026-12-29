@@ -16,14 +16,14 @@ ROUND = m3.JoinType.Round
 
 class Section:
     """Half the outline of a car across: ``y(z)`` from its lower edge up, leaning in below and above its widest place, rolled over into the roof."""
-    def __init__(self, wide, high, low, floor, lean=.055, foot=.035, edge=.42, crown=.09, waist=None):
+    def __init__(self, wide, high, low, floor, lean=.055, foot=.035, edge=.42, crown=.09, waist=None, drop=.16):
         w = wide / 2
         self.w, self.high, self.low, self.edge = w, high, low, edge
         zw = floor + .55 if waist is None else waist
         self.gutter = high - crown - edge * .42                                 # where the side ends and the roof's edge begins
         n = 14
         top = [(w - edge * .9 - (w - edge * .9) * k / n, high - crown * (1 - (k / n)) ** 2) for k in range(n + 1)]
-        pts = [(w - foot * min(1.0, max(0.0, (zw - low) / .9)), low), (w, zw), (w - lean, high - crown - .16), *top]
+        pts = [(w - foot * min(1.0, max(0.0, (zw - low) / .9)), low), (w, zw), (w - lean, high - crown - drop), *top]
         r = [0, 9.0, edge * 1.05, *[4.0] * n, 0]
         P = rounded([*pts, (0, low)], [*r, 0], 700)[:-1]
         P = P[np.r_[True, np.linalg.norm(np.diff(P, axis=0), axis=1) > 1e-6]]

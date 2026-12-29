@@ -19,7 +19,9 @@ class Metro(City):
         self.tube = v.high < 3.2
         self.style = "bench" if self.tube else "shell"
         self.door_z = (self.bed - .03, min(self.bed + 2.02, v.high - .245))
-        self.glass = (.62 if not self.tube else .70, .17, .33, .33)
+        self.glass = (.50, .13, .36, .36) if not self.tube else (.70, .17, .33, .33)
+        a, b = max(side_city.bays(self, .10), key=lambda q: (round(q[1] - q[0], 1), -q[0]), default=(-1, 1))
+        self.number = ((a + b) / 2, self.bed + (.36 if not self.tube else .30) - .0375)           # in the middle of its longest wall, over the sill
 
     sill = property(lambda self: .74)
     head = property(lambda self: min(1.92, self.v.high - .30 - self.v.floor - .22 * (self.v.high < 3.2)))
