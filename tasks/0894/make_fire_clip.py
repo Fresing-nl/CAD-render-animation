@@ -123,7 +123,7 @@ def frames():
     wanted = {name_at(f / FPS)[0] for f in todo}
     cars = {}
     if "engine" in wanted:
-        cars["engine"] = [truck("engine", "fire_engine", "german", shutters="open" if k else "shut", lift=float(max(10, k)), back="open" if k else "shut", flaps="down" if k else "up", mast="up") for k in (0, *range(10, 101, 5))]
+        cars["engine"] = [truck("engine", "fire_engine", "german", shutters="open" if k else "shut", lift=float(max(10, k)), back="open" if k else "shut", flaps="down" if k else "up", mast="up", monitor="yes") for k in (0, *range(10, 101, 5))]
     if "ladder" in wanted:
         cars["ladder"] = [truck("ladder", "fire_ladder", "german", "truck_town", "4x2")]
     if "tank" in wanted:
@@ -197,7 +197,7 @@ def frames():
             m = cars["command"][max(0, min(20, k))]
             m.turn("room_door.R", -m.far("room_door.R") * (1 - ease(t, .1, .9)))
             m.slide("entry_steps.R", ease(t, .6, 1.3) - 1)
-            for j in (1, 2, 3):
+            for j in (1, 2, 3, 4):
                 m.slide(f"tread_{j}.R", ease(t, 1.2, 1.7) - 1)
             for j in range(1, 5):
                 m.slide(f"mast_{j}", ease(t, 1.4, 3.3) - 1)
@@ -233,7 +233,7 @@ def frames():
             eye, to, lens = V3((-13.5, 9.5, 3.4)).lerp(V3((-9.0, 11.5, 4.2)), u), V3((-2.9, 0, 1.9)).lerp(V3((-2.9, 0, 2.7)), u), 36
         elif name == "ladder":
             k = ease(t, 1.6, 5.2)
-            eye, to, lens = V3((-12.5, -9.5, 2.6)).lerp(V3((-26.0, -24.0, 7.0)), k), V3((-4.0, 0, 1.6)).lerp(V3((-3.6, 4.0, 12.2)), k), 34
+            eye, to, lens = V3((-12.5, -9.5, 2.6)).lerp(V3((-29.0, -25.0, 5.0)), k), V3((-4.0, 0, 1.6)).lerp(V3((-4.4, 3.0, 11.2)), k), 34 - 8 * k
         elif name == "tank":
             eye, to, lens = V3((8.6, 5.4, 2.3)).lerp(V3((8.0, 7.2, 2.6)), u), V3((-.6, 0, 1.9)), 34
         else:
