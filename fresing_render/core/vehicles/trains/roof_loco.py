@@ -35,6 +35,9 @@ def insulator(at, h, r=.062, sheds=6, core=.034, mat="porcelain", cap="galv", ax
 
 @drawn
 def pantograph(v):
+    if v.arms == "four":
+        from .roof_city import scissors
+        return scissors(v, BASE)
     return _pantograph(v)
 
 
@@ -128,7 +131,11 @@ def _pantograph(v):
     s.put(tube("HEAD SHAFT", red, [P(head, -.42), P(head, .42)], .018, n))
     _head(s, v, w, head, n)
     # ---- the cable that carries the current past every joint, the damper, the lock that holds it down
-    s.put(tube("ROOF STRAP", "galv", [(x0 + .05, .30, BASE + .050), (x0 - .05, .30, BASE + .100), ((x0 - 2.0) / 2, .30, BASE + .110), (-2.0, .30, BASE + .058), (-2.06, .30, BASE + .058)], .014, v.pick(9, 6, 4), spline=v.pick(4, 2, 0)))
+    if v.wide < 2.72 and v.size == "small":                       # on a tram: a cable down through the roof, an arrester beside it
+        from .roof_city import lead
+        lead(s, v, x0, wy, BASE)
+    else:
+        s.put(tube("ROOF STRAP", "galv", [(x0 + .05, .30, BASE + .050), (x0 - .05, .30, BASE + .100), ((x0 - 2.0) / 2, .30, BASE + .110), (-2.0, .30, BASE + .058), (-2.06, .30, BASE + .058)], .014, v.pick(9, 6, 4), spline=v.pick(4, 2, 0)))
     if v.close:
         for y in (.055, -.055):
             s.put(tube("PANTO LEAD", "copper", [P(foot + [.02, .05], y), P(foot + [-.07, .10], y * 1.6), P(foot + [-.09, .0], y * 2.6), P(foot + [-.03, -.045], y * 3.2)], .009, 7, spline=4))
@@ -227,6 +234,6 @@ def _gear(v):
 LONG = Number("long", "Length", .4, 8.0, .1)
 MODULES = (
     Thing("pantograph", "Pantograph", pantograph, version=2, weight=5, kinds=WIRED, room=lambda v: 2.0, high=lambda v: .70 if v.up == "no" else v.reach_up, most=4, mass=.25, power=25000, gives=("wire",), usual={"reach_up": 1.95},
-          fields=(Field("size", "Size", (Option("small", "Small, within its place"), Option("large", "Large, the knee over the cab's roof"))), Field("up", "Raised", (Option("no", "Down"), Option("yes", "Up", 0))), Field("head_wide", "Head", (Option("1.95", "1950 mm"), Option("1.6", "1600 mm"))), Number("reach_up", "Raised: head above the roof", .6, 3.0, .01))),
+          asks=("wide",), fields=(Field("arms", "Its arms", (Option("one", "One arm"), Option("four", "Four arms, the old kind", 0))), Field("size", "Size", (Option("small", "Small, within its place"), Option("large", "Large, the knee over the cab's roof"))), Field("up", "Raised", (Option("no", "Down"), Option("yes", "Up", 0))), Field("head_wide", "Head", (Option("1.95", "1950 mm"), Option("1.6", "1600 mm"))), Number("reach_up", "Raised: head above the roof", .6, 3.0, .01))),
     Thing("gear_box", "Main switch and bus bar", gear_box, version=2, weight=3, kinds=WIRED, room=lambda v: v.long, grow="long", likes=2.0, fields=(LONG,), high=lambda v: .46, most=6, mass=.6),
 )

@@ -13,6 +13,7 @@ from ..parts import Lamp, both_sides, front_line, side_line, tagged
 from ..train_frame import Field, Head, Option
 from .body_tram import shape
 from .cab_rail import SHEETS, SIGNS, Sheet, head
+from .front_city import bent, wrapped
 
 
 def indicator(s, q, v, y, z, half, tall):
@@ -49,22 +50,9 @@ def eyes(s, q, c, v, x, z):
         s.both(M.slab("MIRROR GLASS", "mirror", [(e[1] + y * .86, e[2] - .02 + z * .93) for y, z in o], M.FRONT, e[0] - .037, e[0] - .0355, 0))
 
 
-def flap(s, q, c, v, half, z0, z1):
-    """The flap over the folded coupling: its joint, two locks, a grip."""
-    if not v.near:
-        return
-    o = rounded([(-half, z0), (half, z0), (half * .92, z1), (-half * .92, z1)], .07, v.pick(6, 3, 1))
-    P, N = q.ring(o, "front", v.pick(110, 50, 20))
-    s.put(bar("FLAP JOINT", "dark", P + N * .0010, [(0, -.0045), (.0006, 0), (0, .0045)], N, closed=True))
-    P, N = front_line(q.S, [(-half * .72, z1 - .07), (half * .72, z1 - .07)])
-    for p, n in zip(P, N):
-        s.put(M.laid(M.turned("FLAP LOCK", "zinc", [(0, .005), (.013, .004), (.017, 0), (0, 0)], v.pick(18, 9, 6)), M.against(p, n)))
-
-
 def modern(s, q, c, v, sh):
-    indicator(s, q, v, sh.lamp[2][0] * c.k + .045, sh.lamp[2][1] - .085, .030, .042)
+    indicator(s, q, v, sh.lamp[2][0] * c.k + .060, sh.lamp[2][1] - .075, .030, .040)
     eyes(s, q, c, v, .72, 2.36)
-    flap(s, q, c, v, .46, .40, .80)
     S = shape(v.wide, v.floor, v.high)                                                 # a rim as high as the car: it closes the roof's trough and the seam in the corners
     edge = [(float(S.half(z)), z) for z in np.linspace(v.high - .32, v.high - .004, v.pick(24, 9, 4))]
     s.put(M.slab("ROOF RIM", "body", [*edge, *[(-y, z) for y, z in edge[::-1]]], M.FRONT, -.002, .035, v.pick(.008, 0, 0), seg=2))
@@ -72,6 +60,9 @@ def modern(s, q, c, v, sh):
 
 def bygone(s, q, c, v, sh):
     """The old one: the post between the panes, the bumper, a red lamp's hood, a rail to hold on to below the screen, a rope's hook."""
+    eyes(s, q, c, v, .55, 2.30)
+    if v.lamps != "one":                                                               # the bent screen: ``front_city.bent`` has all of it
+        return
     zs, zt = min(h for _y, h in sh.screen), max(h for _y, h in sh.screen)
     P, N = front_line(q.S, [(0, c.z(z)) for z in np.linspace(zs - .02, zt + .02, v.pick(9, 5, 2))])
     s.put(bar("SCREEN POST", "body", P, [(-.01, -.032), (.010, -.026), (.014, 0), (.010, .026), (-.01, .032)], N))
@@ -86,17 +77,17 @@ def bygone(s, q, c, v, sh):
         rail = P + N * np.array([0, .045, .055, .055, .055, .055, .055, .045, 0])[:, None]
         s.put(tube("FRONT RAIL", "stainless", rail, .011, v.pick(9, 5, 4), spline=v.pick(3, 0, 0)))
     indicator(s, q, v, sh.lamp[1][0] * c.k + .115, .99, .040, .040)
-    eyes(s, q, c, v, .55, 2.30)
 
 
 TRAM = Sheet(
-    1.70, front=[(.20, .20), (.32, .09), (.50, .02), (.70, .0), (.95, .02), (1.20, .085), (1.6, .235), (2.0, .40), (2.4, .585), (2.75, .775), (3.05, .96), (3.30, 1.12), (3.45, 1.22), (3.55, 1.30)],
-    roof=[(-.3, 0), (.10, 0), (.30, .012), (.55, .075), (.85, .20), (1.2, .40), (1.7, .75)], draw=[(-.3, 1), (.30, 1), (.70, .985), (1.05, .940), (1.4, .860), (1.8, .75)],
-    bow=[(.2, .23), (1.0, .22), (2.0, .19), (3.5, .17)], corner=[(.2, .40), (1.0, .40), (2.0, .37), (3.5, .36)],
-    screen=[(0, 1.010), (.930, 1.090), (.925, 1.70), (.790, 2.610), (0, 2.680)], cap=(.790, .600, 2.705, 3.9, 1.50),
-    lamp=[(.560, .560), (.930, .600), (1.000, .850), (.690, .770)], lamps=((.845, .715, .058), (.690, .665, .036), (.768, .690, .034)), top=(),
-    glass=[(.12, 1.110), (.960, 1.080), (.700, 1.860), (.400, 2.420), (.12, 2.470)], door=(), apron=[(-.4, .285), (3, .285)], mouth=[],
-    wide=2.40, high=3.55, low=.20, seat=.55, display=2.500, board=(.56, .080, .100), wipers=1, deep=1.05, guard=False, shape=shape, extra=modern, number=.915, up=.10)
+    1.70, front=[(.20, .20), (.32, .09), (.50, .02), (.70, .0), (.95, .02), (1.20, .085), (1.6, .225), (2.0, .37), (2.4, .53), (2.75, .69), (3.05, .84), (3.25, .97), (3.40, 1.12), (3.50, 1.32), (3.55, 1.50)],
+    roof=[(-.3, 0), (.05, 0), (.30, .025), (.60, .110), (.90, .24), (1.2, .42), (1.7, .75)], draw=[(-.3, 1), (.30, 1), (.70, .985), (1.05, .945), (1.4, .870), (1.8, .75)],
+    bow=[(.2, .23), (1.0, .22), (2.0, .19), (3.5, .17)], corner=[(.2, .40), (1.0, .38), (2.0, .34), (3.5, .32)],
+    screen=[(0, 1.080), (.965, 1.130), (.985, 1.75), (.905, 3.020), (0, 3.150)], cap=(.900, .720, 3.170, 3.9, 1.60),
+    lamp=[(.540, .845), (.960, .865), (1.010, 1.010), (.640, .965)], lamps=((.850, .925, .044), (.680, .905, .030), None), top=(),
+    glass=[(.16, 1.200), (1.010, 1.160), (.800, 1.95), (.520, 2.620), (.16, 2.660)], door=(), apron=[(-.4, .285), (3, .285)], mouth=[],
+    wide=2.40, high=3.55, low=.20, seat=.55, display=2.930, board=(.62, .115, .150), wipers=1, deep=1.20, guard=False, shape=shape, extra=modern, number=.915, up=.10,
+    face=lambda v: wrapped([(-.20, .985), (1.75, 1.020), (1.75, 3.080), (.75, 3.040), (.30, 2.640), (-.20, 2.635)], (.590, .795)))
 ROUND = Sheet(
     1.40, front=[(.34, .12), (.50, .04), (.75, .0), (1.15, .0), (1.55, .035), (1.9, .10), (2.3, .20), (2.6, .305), (2.8, .42), (2.95, .56), (3.05, .74), (3.10, .92)],
     roof=[(-.3, 0), (.10, 0), (.35, .015), (.60, .055), (.85, .13), (1.1, .25), (1.4, .44)], draw=[(-.3, 1), (.0, 1), (.35, .975), (.70, .905), (1.0, .805), (1.4, .64)],
@@ -104,14 +95,15 @@ ROUND = Sheet(
     screen=[(0, 1.610), (.760, 1.640), (.735, 2.10), (.690, 2.560), (0, 2.590)], cap=(.70, .60, 2.62, 3.5, 1.2),
     lamp=[(.480, .895), (.660, .895), (.660, 1.085), (.480, 1.085)], lamps=(None, (.570, .990, .055), None), top=(1.130, .150, .150),
     glass=[(.12, 1.660), (.640, 1.650), (.600, 2.450), (.12, 2.480)], door=(), apron=[], mouth=[],
-    wide=2.50, high=3.10, low=.36, seat=.42, display=2.465, board=(.50, .070, .088), wipers=2, dark="chassis", deep=.80, guard=False, shape=shape, extra=bygone, number=1.385, round_top=True)
+    wide=2.50, high=3.10, low=.36, seat=.42, display=2.465, board=(.50, .070, .088), wipers=2, dark="chassis", deep=.80, guard=False, shape=shape, extra=bygone, number=1.385, round_top=True, face=lambda v: bent() if v.lamps != "one" else None)
 SHEETS.update(cab_tram=TRAM, cab_round=ROUND)
 
 SIGNS.update(tram=("Line 5", "5 HARBOUR"), tram2=("Line 11", "11 UNIVERSITY"))
 SIGN = Field("sign", "Sign over the screen", tuple(Option(k, SIGNS[k][0]) for k in ("tram", "tram2", "ring", "school", "off")))
 EYES = Field("eyes", "Looks back with", (Option("mirrors", "Mirrors"), Option("cameras", "Cameras")))
 LAMPS = Field("lamps", "Its lamps", (Option("round", "Round lamps"), Option("slim", "Lines of light")))
-MASK = Field("mask", "Round the screen", (Option("cap", "A dark cap up to the roof"), Option("slim", "Only the screen dark")))
+FACE = Field("lamps", "Its face", (Option("round", "Two lamps under a bent screen"), Option("one", "One lamp in the middle, two panes")))
+MASK = Field("mask", "Round the screen", (Option("slim", "Only the screen and its corners dark"), Option("cap", "A dark cap up to the roof")))
 
 
 def one(id_, label, mass, weight, fields, **kw):
@@ -119,4 +111,4 @@ def one(id_, label, mass, weight, fields, **kw):
                 asks=("wide", "floor", "high", "end", "reach", "front_x", "rear_x", "length", "gear_half"), says=("number",), fields=fields, close=True, **kw)
 
 
-MODULES = (one("cab_tram", "Cab, tram", .7, 5, (LAMPS, MASK, EYES, SIGN)), one("cab_round", "Round end, old tram", .6, 1, (EYES, SIGN)))
+MODULES = (one("cab_tram", "Cab, tram", .7, 5, (LAMPS, MASK, EYES, SIGN)), one("cab_round", "Round end, old tram", .6, 1, (FACE, EYES, SIGN)))

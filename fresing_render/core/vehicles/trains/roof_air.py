@@ -15,7 +15,7 @@ HIGH, HALF = .35, .98
 
 @drawn
 def air(v):
-    s, L, h, w = Look(v, LIMITS["thing"], 1), v.long, HIGH, HALF
+    s, L, h, w = Look(v, LIMITS["thing"], 1), v.long, HIGH, min(HALF, v.wide / 2 - .42)                      # a tram's stands in the trough of its roof
     if not v.near:
         s.put(M.slab("ROOF UNIT", "roofgrey", [(-w, -.10), (w, -.10), (w, h * .62), (w - .22, h), (-w + .22, h), (-w, h * .62)], FRONT, -L, 0, 0))
         s.box("ROOF FAN", "dark", (-L * .72, -L * .28), (-.30, .30), (h, h + .006), 0, 0)
@@ -59,4 +59,4 @@ def air(v):
     return s.ready()
 
 
-MODULES = (Thing("air", "Air conditioning", air, version=2, weight=5, kinds=SEATED, room=lambda v: v.long, grow="long", likes=3.0, fields=(LONG,), high=lambda v: HIGH, most=6, mass=.5),)
+MODULES = (Thing("air", "Air conditioning", air, version=2, asks=("wide",), weight=5, kinds=SEATED, room=lambda v: v.long, grow="long", likes=3.0, fields=(LONG,), high=lambda v: HIGH, most=6, mass=.5),)

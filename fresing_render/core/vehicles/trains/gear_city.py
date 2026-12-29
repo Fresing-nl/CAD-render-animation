@@ -33,9 +33,65 @@ def shoes(s, v, y, X, r, out=1.42):
     s.both(M.hose([(.05, o + .10, .28), (.14, o + .16, .30), (.24, o + .14, .33), (.32, o + .09, .31)], .013))
 
 
+def damper(s, x, y, z0, z1, r=.034, both=True):
+    """A shock absorber standing upright: its tube, the rod, an eye at each end."""
+    m = z0 + (z1 - z0) * .60
+    p = [tube("DAMPER", "greypaint", [(x, y, z0), (x, y, m)], r, 16), tube("DAMPER", "greypaint", [(x, y, m - .10), (x, y, m + .10)], r * 1.22, 16), tube("DAMPER ROD", "zinc", [(x, y, m), (x, y, z1)], r * .45, 9),
+         *[revolve("DAMPER EYE", "castiron", [(0, -.030), (r * .95, -.030), (r * .95, .030), (0, .030)], 14, "y").moved(t=(x, y, z)) for z in (z0, z1)]]
+    (s.both if both else s.put)(*p)
+
+
+def label(s, x, y, z, wide=.10, tall=.055, mat="plate_white"):
+    """A small plate on a side beam, with its lines."""
+    s.both(rbox("BOGIE PLATE", mat, (wide, .004, tall), (x, y, z), .001, 0), *[rbox("BOGIE PLATE TEXT", "dark", (wide * w, .002, tall * .10), (x - wide * (.40 - w / 2), y + .0025, z + tall * d), 0, 0) for w, d in ((.7, .24), (.5, .0), (.62, -.24))])
+
+
+def extras(s, v, y, X, r, top):
+    """What a metro's bogie carries besides: a damper by the spring, a box with the sensors' cables, a sand pipe, small plates, a yellow lever that shuts the brake off."""
+    if not v.close:
+        return
+    damper(s, .36, y + .135, r - .02, min(top + .02, r + .50))
+    s.both(rbox("SENSOR BOX", "greypaint", (.24, .09, .17), (-.40, y + .125, r + .20), .012, 2), rbox("SENSOR BOX LID", "greypaint", (.20, .012, .13), (-.40, y + .174, r + .20), .004, 1))
+    label(s, -.40, y + .183, r + .20, .09, .05)
+    label(s, X - .30, y + .078, r + .07, .11, .05)
+    for k in (1, -1):
+        s.both(M.hose([(-.40 + k * .06, y + .13, r + .10), (-.40 + k * .16, y + .15, r - .02), (k * X * .62 - .1, y + .11, r + .03), (k * (X - .06), y + .13, r + .06)], .011))
+    s.both(rbox("BRAKE LEVER", "tap_yellow", (.030, .016, .16), (.13, y + .115, r + .02), .006, 1), M.bolt((.13, y + .125, r + .08), (0, 1, 0), .014))
+    f = X + r + .05
+    if f < v.gear_half:
+        s.both(tube("SAND PIPE", "rubber", [(f - .04, y - .10, r + .16), (f - .02, .80, r - .05), (f - .05, .7175, .07)], .020, 10, spline=4))
+
+
 @drawn
 def metro(v):
-    return draw(v, lambda s, v, y, X, r, top: shoes(s, v, y, X, r))
+    def more(s, v, y, X, r, top):
+        shoes(s, v, y, X, r)
+        extras(s, v, y, X, r, top)
+    return draw(v, more)
+
+
+def city(s, v, q, tram, y, X, r, top, rail):
+    """On the low bogies: half guards over the wheels, a damper, cables to the brakes, small plates, stops of rubber; on the old one hubs with six sides and a red mark."""
+    if not v.near:
+        return
+    a = [np.radians(t) for t in np.linspace(35, 168, v.pick(15, 7, 3))]
+    if tram:                                                                             # a guard over the outer half of each wheel
+        g = [(X + (r + .035) * np.cos(t), r + (r + .035) * np.sin(t)) for t in a] + [(X + (r + .047) * np.cos(t), r + (r + .047) * np.sin(t)) for t in a[::-1]]
+        q.append(M.slab("WHEEL GUARD", "blackpaint", g, SIDE, rail - .085, rail + .085, 0))
+        if v.close:
+            q.append(revolve("RUBBER STOP", "rubber", [(0, .095), (.030, .090), (.052, .030), (.060, .0), (0, 0)], 18, "z").moved(t=(X - .26, y, r + .12)))
+    if not v.close:
+        return
+    damper(s, .27 if tram else .34, y + .10, r - .04, top)
+    label(s, X * .52, y + .070, r - .02, .10, .05)
+    label(s, -X * .60, y + .070, r - .02, .07, .05, "tap_yellow")
+    for k in (1, -1):
+        s.both(M.hose([(k * .10, y + .07, r + .05), (k * .22, y + .11, r + .10), (k * X * .62, y + .10, r + .015), (k * (X - .16), y + .10, r + .10), (k * (X - .06), y + .125, r + .04)], .010),
+               M.hose([(k * .06, y - .05, r + .04), (k * .20, rail + .10, r + .06), (k * .30, rail + .05, .20)], .011))
+    if not tram:                                                                         # the hub: six sides, bolts, a red mark
+        o = y + .118
+        q.append(M.slab("HUB", "castiron", [(X + .075 * np.cos(t), r + .075 * np.sin(t)) for t in np.linspace(0, 2 * np.pi, 7)[:-1]], SIDE, o, o + .045, .006, seg=1))
+        q.append(rbox("HUB MARK", "tap_red", (.012, .003, .05), (X, o + .047, r + .045), 0, 0))
 
 
 def low(tram, springs="rubber"):
@@ -76,6 +132,7 @@ def low(tram, springs="rubber"):
         if f + .03 < v.gear_half:
             q.append(M.slab("RAIL GUARD", B, rounded([(f - .015, .09), (f + .020, .09), (f + .020, r + .06), (X + .20, r + .10), (X + .20, r + .02), (f - .015, r)], .012, 2), SIDE, rail + .10, rail + .16, .003, seg=1))
             q.append(tube("SAND PIPE", "galv", [(f - .03, y - .02, r + .10), (f - .02, rail + .06, r - .05), (f - .05, rail, .07)], .016, v.pick(8, 5, 4), spline=v.pick(3, 0, 0)))
+        city(s, v, q, tram, y, X, r, top, rail)
         corners(s, q)
         m = X - r - .07
         if m > .2:

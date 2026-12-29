@@ -57,6 +57,8 @@ class Sheet:
     number: float = 0.0                          # z of the unit's number, 0 = between the apron and the screen
     round_top: bool = False                      # the top lamp under a round cover
     board: tuple = (.62, .085, .105)             # the display: half its width, half its height, its letters' height
+    face: object = None                          # another face than the one drawn here: ``face(v)`` -> (cut, dress, has its own display) or None (``front_city``)
+    aside: float = 0.0                           # how far left of the middle the display hangs
 
 
 REGIONAL = Sheet(
@@ -238,28 +240,31 @@ def _head(sh, v):
         q.room("WHEEL ROOM", side([(-1, 0), (e + .36, 0), (e + .30, sh.low), (e, under), (-1, under)]))
     dark = v.mask != "slim"
     # ---- the front: the screen in its mask, the cap over it with the top lamp
-    ys = c.yz(sh.screen)
-    screen = sym(rounded(ys, [0, .10, 0, .10, 0], near))
-    pane(q, "WINDSCREEN", screen, "front", .055, sh.deep + out)
+    face = sh.face(v) if sh.face else None
+    if face:
+        face[0](q, c, v, sh, out)
+    else:
+        pane(q, "WINDSCREEN", sym(rounded(c.yz(sh.screen), [0, .10, 0, .10, 0], near)), "front", .055, sh.deep + out)
     a, b, z0, z1, back = sh.cap
     deep = back + out
-    if sh.top:
+    if sh.top and not face:
         zt, wt, ht = sh.top
         top = rounded(c.yz([(-wt * .80, zt - ht), (wt * .80, zt - ht), (wt, zt + ht), (-wt, zt + ht)]), .045, near) if not sh.round_top else \
             [(wt * math.cos(t), c.z(zt) + wt * math.sin(t)) for t in np.linspace(0, 2 * math.pi, v.pick(41, 21, 11))[:-1]]
         q.cut("TOP LAMP COVER", q.f(top, deep), "clear", gap=.006, r=.003, depth=.018, lift=-.003)
         q.sunk("TOP LAMP", top, "front", .12, "bezel", "bezel", way=(-1, 0, 0 if sh.round_top else -.35), deep=deep, shrink=.80, cut=False)
-    if dark:
+    if dark and not face:
         cap = sym(rounded([(0, z(z0)), (a * c.k, z(z0)), (b * c.k, z(z1)), (0, z(z1))], [0, .03, 0, 0], near))
         q.cut("FRONT CAP", q.f(cap, deep), "gloss", gap=.006, r=.004, depth=.02)
     mouth = sym(rounded([(y * c.k, h) for y, h in sh.mouth], [0, .10, .12, 0], near)) if sh.mouth and auto and not shut else None
     if mouth is not None:
         q.sunk("COUPLER ROOM", mouth, "front", .50, "dark", "dark", r=.010, gap=.002, way=(-1, 0, 0))
-    lamp = rounded(c.yz(sh.lamp), [.05, .07, .09, .05], near)
-    q.cut("HEAD LAMP COVER", q.f2(lamp, 1.6), "clear", gap=.007, r=.004, depth=.020, lift=-.002)
-    q.sunk("HEAD LAMP", lamp, "pair", .13, "bezel", "bezel", way=(-1, -.30, 0), deep=1.6, shrink=.86, cut=False)
+    if not face:
+        lamp = rounded(c.yz(sh.lamp), [.05, .07, .09, .05], near)
+        q.cut("HEAD LAMP COVER", q.f2(lamp, 1.6), "clear", gap=.007, r=.004, depth=.020, lift=-.002)
+        q.sunk("HEAD LAMP", lamp, "pair", .13, "bezel", "bezel", way=(-1, -.30, 0), deep=1.6, shrink=.86, cut=False)
     # ---- the sides
-    if sh.glass:
+    if sh.glass and not {"SIDE WINDOW", "CORNER PANE"} & {p.name for p in cab.out}:
         g = rounded(c.xz(sh.glass), .085, near)
         q.pane("SIDE WINDOW", g, "side", .035, lift=-.006, rubber=.009)
     if sh.door:
@@ -276,13 +281,17 @@ def _head(sh, v):
     q.S.rest("CAB NOSE", "body", r=.003, depth=.02)
     if v.near:
         q.backing(.055, "dark")
-    lamps(s, q, c, v, sh)
+    if face:
+        face[1](s, q, c, v, sh, mouth)
+    else:
+        lamps(s, q, c, v, sh)
+        if v.near:
+            front(s, q, c, v, sh, mouth)
     if v.near:
-        front(s, q, c, v, sh, mouth)
         sides(s, q, c, v, sh)
     if sh.extra:
         sh.extra(s, q, c, v, sh)
-    inside(s, q, c, v, sh, X)
+    inside(s, q, c, v, sh, X, bool(face) and face[2])
     plough(s, v, sh, X, under)
     s.out += cab.out + cab.fixed
     s.lamps += cab.lamps
@@ -346,7 +355,7 @@ def lamps(s, q, c, v, sh):
         for p in bowl("HEAD LAMP", "", P[0] - [.060, 0, 0], more[2], .7 * more[2], 1, True):
             p.lamp = ""
             s.both(p)
-    if sh.top:
+    if sh.top and not sh.round_top or sh.top and v.lamps == "one":
         round_lamp(s, q, v, "top", "white", 0.0, c.z(sh.top[0]), sh.top[1] * .80 if sh.round_top else min(.060, sh.top[2] * .62 * c.e), .050, two=False)
 
 
@@ -423,7 +432,7 @@ def sides(s, q, c, v, sh):
     s.put(revolve("AERIAL", "blackpaint", [(0, .085), (.030, .080), (.055, .060), (.072, .028), (.080, .0), (.080, -.04), (0, -.04)], v.pick(24, 12, 8), "z").moved(t=(.16, 0, v.high - .006)))
 
 
-def inside(s, q, c, v, sh, X):
+def inside(s, q, c, v, sh, X, own=False):
     """What one sees through the screen: light walls, a dark desk with its screens and a hood, a seat, the display, a blind, a lit strip of the ceiling."""
     z, w = c.z, c.w
     if not v.near:
@@ -453,17 +462,20 @@ def inside(s, q, c, v, sh, X):
     if v.close:
         s.put(revolve("SEAT POST", "black", [(0, 0), (.16, 0), (.15, .03), (.05, .05), (.05, .52), (0, .52)], 14, "z").moved(t=(x, 0, fl)))
         s.put(*[p.moved(t=(x - .23, 0, fl + .14), name="DRIVER") for p in I.person(3, True)])
-    if sh.display:
+    if sh.display and not own:
         h, wb, hb, tall = z(sh.display), sh.board[0] * c.k, sh.board[1], sh.board[2]
-        x = float(q.B.nose_at(.45, h)) - .085
-        while x > .3 and q.B.field(np.array([(x, y, h + a) for y in (-wb, wb) for a in (-hb, hb)])).max() > -.045:          # its corners stay behind the pane
+        x, ym = float(q.B.nose_at(.45, h)) - .085, sh.aside * c.k
+        while x > .3 and q.B.field(np.array([(x, y, h + a) for y in (ym - wb, ym + wb) for a in (-hb, hb)])).max() > -.045:          # its corners stay behind the pane
             x -= .01
-        s.box("DISPLAY", "gloss", (x - .05, x), (-wb, wb), (h - hb, h + hb), .01, 0)
+        s.box("DISPLAY", "gloss", (x - .05, x), (ym - wb, ym + wb), (h - hb, h + hb), .01, 0)
         if v.close and SIGNS[v.sign][1]:
-            ps = M.letters(SIGNS[v.sign][1], tall, "lens_amber", weight=.15, name="DISPLAY TEXT")
+            text = SIGNS[v.sign][1]
+            w = [M.letters(text, tall, "white", weight=.15)]
+            tall *= min(1.0, (2 * wb - .06) / (max(p.V[:, 0].max() for p in w[0]) - min(p.V[:, 0].min() for p in w[0])))
+            ps = M.letters(text, tall, "lens_amber", weight=.15, name="DISPLAY TEXT")
             m = (min(p.V[:, 0].min() for p in ps) + max(p.V[:, 0].max() for p in ps)) / 2
             R = np.stack([np.array([0, 1., 0]), np.array([0, 0, 1.]), np.array([1., 0, 0])], 1)
-            ps = [tagged(p.moved(R, (x + .001, -m, h - tall / 2)), "sign_letters", "face") for p in ps]
+            ps = [tagged(p.moved(R, (x + .001, ym - m, h - tall / 2)), "sign_letters", "face") for p in ps]
             s.put(*ps)
             s.lamps.append(lamp_over("sign_letters", "sign", ps, (1, 0, 0)))
 

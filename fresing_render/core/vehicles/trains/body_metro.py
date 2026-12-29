@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from ..train_frame import Body, Field, Number, Option
 from ..trains_plain.cars import IN, METRO, carriage
-from . import body_car as C
+from . import body_car as C, side_city
 from ._city import City, Say, screens, seating
 from ._look import LIMITS, Look, drawn
 from ._side import Side, box
@@ -19,8 +19,8 @@ class Metro(City):
         self.door_z = (self.bed - .03, min(self.bed + 2.02, v.high - .245))
         self.glass = (.62 if not self.tube else .70, .17, .33, .33)
 
-    sill = property(lambda self: .78 if self.v.high >= 3.2 else .74)
-    head = property(lambda self: min(1.80, self.v.high - .30 - self.v.floor - .22 * (self.v.high < 3.2)))
+    sill = property(lambda self: .74)
+    head = property(lambda self: min(1.92, self.v.high - .30 - self.v.floor - .22 * (self.v.high < 3.2)))
 
 
 def rails(s, A, P, v):
@@ -55,6 +55,7 @@ def metro(v):
         C.roof(s, A, P, w)
     C.under(s, A, P, w)
     C.writing(s, A, P, w)
+    side_city.metro(s, A, P, v, P.tube)
     if v.close:
         signs(s, A, P)
     return s.ready()

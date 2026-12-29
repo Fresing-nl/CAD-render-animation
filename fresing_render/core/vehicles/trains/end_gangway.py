@@ -36,7 +36,7 @@ def door(s, v, z0, z1):
         s.put(M.slab("PASSAGE DOOR", "rail_shell", M.rect(min(k * .008, k * .47), z0, max(k * .008, k * .47), z1, .012, 2), FRONT, .006, .020, v.pick(.003, 0, 0), seg=1),
               M.slab("PASSAGE PANE", "pane", M.rect(min(k * .10, k * .38), z0 + .55, max(k * .10, k * .38), z1 - .14, .05, v.pick(5, 2, 1)), FRONT, .020, .022, 0))
         s.close(tube("PASSAGE HANDLE", "stainless", [(.020, k * .055, z0 + .85), (.055, k * .055, z0 + .88), (.055, k * .055, z0 + 1.22), (.020, k * .055, z0 + 1.25)], .010, 8, spline=3))
-    s.box("PASSAGE FLOOR", "alu", (.01, max(.05, v.reach - .02)), (-.62, .62), (z0 - .05, z0 - .035), 0, 0)
+    s.box("PASSAGE FLOOR", "zinc", (.01, max(.05, v.reach - .02)), (-.62, .62), (z0 - .05, z0 - .035), 0, 0)
 
 
 @drawn
@@ -70,9 +70,11 @@ def gangway(v):
         return s.ready()
     e = .045
     s.put(M.slab("PASSAGE FRAME", "chassis", ring(half + e, z0 - e, z1 + e, .19, v.pick(7, 4, 2)), FRONT, 0, .034, .004, holes=[ring(half - .10, z0 + .10, z1 - .10, .10, 5)], seg=1),
-          M.slab("PASSAGE FRAME", "alu", ring(half + .012, z0 - .012, z1 + .012, .17, v.pick(7, 4, 2)), FRONT, d - .022, d, .003, holes=[ring(half - .10, z0 + .10, z1 - .10, .10, 5)], seg=1))
+          M.slab("PASSAGE FRAME", "zinc", ring(half + .012, z0 - .012, z1 + .012, .17, v.pick(7, 4, 2)), FRONT, d - .022, d, .003, holes=[ring(half - .10, z0 + .10, z1 - .10, .10, 5)], seg=1))
     if tram:                                                                         # low over the street there is no room: a tram's wires go from roof to roof
         z = max(z1 + .14, v.high - .27)
+        if v.close:                                                                  # a damper from roof to roof, so that the bodies do not nod
+            s.put(tube("ROOF DAMPER", "greypaint", [(-.06, 0, z + .02), (d, 0, z + .02)], .042, 18), tube("ROOF DAMPER", "zinc", [(-.10, 0, z + .02), (-.05, 0, z + .02)], .024, 12))
         for y in (.30, .37, .44, -.36, -.43):
             s.put(M.hose([(-.10, y, z), (.02, y, z + .015), (d * .6, y, z - .035), (d, y, z - .045)], .016))
             s.close(M.slab("SOCKET", "blackpaint", M.rect(y - .030, z - .03, y + .030, z + .03, .008, 2), FRONT, -.13, -.07, .004, seg=1))

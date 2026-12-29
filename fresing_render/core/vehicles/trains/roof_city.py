@@ -1,0 +1,191 @@
+"""What stands in the trough of a tram's roof and on a metro's (task 0905d2, round 2), after a photograph of one from above: electric cabinets with bolted lids and cooling ribs, the resistors
+that take the brakes' heat in an open cage; the old pantograph with four arms. x = 0 a thing's front end, z = 0 the roof it stands on."""
+from __future__ import annotations
+
+import math
+
+import numpy as np
+
+from .. import machine_kit as M
+from ..kit import FRONT, SIDE, TOP, rbox, revolve, rounded, tube
+from ..train_frame import Thing
+from ..trains_plain.things import LONG
+from ._look import LIMITS, Look, drawn
+
+CITY = ("rail_metro", "rail_tram")
+HIGH = .36
+
+
+def half(v):
+    return min(.92, v.wide / 2 - .42)
+
+
+def lid(s, v, x0, x1, y0, y1, z, mat="roofgrey", bolts=True):
+    """A lid with a folded edge and its screws, two handles."""
+    s.put(M.slab("CABINET LID", mat, M.rect(x0 - .012, y0 - .012, x1 + .012, y1 + .012, .012, 2), TOP, z - .030, z + .006, v.pick(.005, 0, 0), seg=1))
+    if v.close and bolts:
+        for x in np.arange(x0 + .05, x1, .24):
+            for y in (y0 + .025, y1 - .025):
+                s.put(M.bolt((x, y, z + .006), (0, 0, 1), .010, washer=False))
+
+
+@drawn
+def cabinet(v):
+    s, L, w = Look(v, LIMITS["thing"], 1), v.long, half(v)
+    if not v.near:
+        s.box("ROOF CABINET", "roofgrey", (-L, 0), (-w, w), (-.02, HIGH * .85), 0, 0)
+        s.boxes.append(((L, 2 * w, HIGH), (-L / 2, 0, HIGH / 2)))
+        return s.ready()
+    n, k = v.pick(3, 1, 0), max(1, round(L / 1.15))
+    p = L / k
+    for y in (w - .10, -w + .10):                                                          # two rails they stand on
+        s.box("CABINET RAIL", "zinc", (-L, 0), (y - .03, y + .03), (-.02, .035), .004, 0)
+    for i in range(k):
+        x1, x0 = -i * p - .035, -(i + 1) * p + .035
+        m = (x0 + x1) / 2
+        if i % 3 == 0:                                                                     # wide, its sides leaning in, ribs along both
+            o = rounded([(-w, .03), (w, .03), (w, .19), (w - .16, HIGH - .02), (-w + .16, HIGH - .02), (-w, .19)], .015, n)
+            s.put(M.slab("ROOF CABINET", "roofgrey", o, FRONT, x0, x1, v.pick(.008, .004, 0), seg=1))
+            lid(s, v, x0 + .06, x1 - .06, -w + .22, w - .22, HIGH - .004)
+            for q in np.linspace(x0 + .07, x1 - .07, v.pick(12, 6, 2)):
+                s.both(M.slab("COOLING RIB", "roofgrey", [(w - .012, .055), (w + .030, .055), (w + .030, .185), (w - .012, .20)], FRONT, q - .006, q + .006, 0))
+            s.close(*[rbox("CABINET LATCH", "zinc", (.055, .018, .040), (m + d, w - .085, .285), .005, 1) for d in (-.22, .22)], both=True)
+        elif i % 3 == 1:                                                                   # two smaller ones side by side, cables from the one into the other
+            s.put(rbox("ROOF CABINET", "roofgrey", (x1 - x0, w * 1.02, .25), (m, -w + w * .51, .155), .016, v.pick(2, 1, 0)), rbox("ROOF CABINET", "zinc", ((x1 - x0) * .62, w * .66, .19), (x1 - (x1 - x0) * .31, w - w * .33, .125), .014, v.pick(2, 1, 0)))
+            lid(s, v, x0 + .03, x1 - .03, -w + .03, .0, .285)
+            lid(s, v, x1 - (x1 - x0) * .62 + .03, x1 - .03, w - w * .66 + .03, w - .03, .225, "zinc")
+            z, q = .235, x1 - (x1 - x0) * .31
+            if v.close:
+                for a, mat in ((1.0, "tap_yellow"), (.42, "dark")):
+                    s.put(M.slab("WARNING SIGN", mat, [(q - .055 * a, w * .67 - .045 * a), (q + .055 * a, w * .67 - .045 * a), (q, w * .67 + .055 * a)], TOP, z - .004, z + (.0015 if a == 1 else .003), 0))
+            for j in range(v.pick(5, 3, 0)):                                               # a bundle over the edge into the duct
+                y = w - .07 - .085 * j
+                xq = x1 - (x1 - x0) * .62
+                s.put(M.hose([(xq + .01, y, .13), (xq - .08, y + .01, .12), (xq - .16, y, .06), (max(x0, xq - .34), y - .02, .035)], .014 + .004 * (j % 2)))
+        else:                                                                              # a fan's housing with a slope and a round grille
+            s.put(M.slab("ROOF CABINET", "roofgrey", rounded([(x0, .03), (x1, .03), (x1, .12), (x1 - .20, HIGH - .03), (x0, HIGH - .03)], .012, n), SIDE, -w + .02, w - .02, v.pick(.008, .004, 0), seg=1))
+            for y in (w * .48, -w * .48):
+                c = (min(m - .05, x1 - .42), y, HIGH - .028)
+                r = min(.24, (x1 - x0) * .30)
+                s.put(revolve("FAN WELL", "dark", [(0, 0), (r, 0)], v.pick(28, 14, 6), "z").moved(t=c), revolve("FAN RING", "roofgrey", [(r - .01, -.01), (r - .01, .014), (r + .02, .010), (r + .028, -.01)], v.pick(28, 14, 6), "z").moved(t=c))
+                for t in np.linspace(.25, .92, v.pick(5, 3, 1)):
+                    s.put(tube("FAN GRILLE", "blackpaint", [(c[0] + r * t * math.cos(a), c[1] + r * t * math.sin(a), c[2] + .010) for a in np.linspace(0, 2 * math.pi, v.pick(21, 11, 7))[:-1]], .004, v.pick(4, 3, 3), closed=True))
+    s.boxes.append(((L, 2 * w, HIGH), (-L / 2, 0, HIGH / 2)))
+    return s.ready()
+
+
+@drawn
+def resistor(v):
+    """Bands of steel in rows, that glow when it brakes: an open cage on insulators, a roof of slats, a box with the cables at one end."""
+    s, L, w = Look(v, LIMITS["thing"], 1), v.long, half(v) - .08
+    if not v.near:
+        s.box("RESISTOR CAGE", "greypaint", (-L, 0), (-w, w), (.05, HIGH), 0, 0)
+        s.boxes.append(((L, 2 * w, HIGH), (-L / 2, 0, HIGH / 2)))
+        return s.ready()
+    from .roof_loco import insulator
+    z0, z1, a, b = .10, HIGH - .02, -L + .02, -.02
+    for x in (a + .09, b - .09):
+        for y in (w - .08, -w + .08):
+            s.put(insulator((x, y, 0), z0, .050, 3, .030))
+    for y in (w, -w):                                                                      # the frame: rails, posts
+        for z in (z0 + .012, z1 - .012):
+            s.box("RESISTOR FRAME", "zinc", (a, b), (y - .014, y + .014), (z - .014, z + .014), .002, 0)
+    k = max(2, round(L / .55))
+    for x in np.linspace(a + .014, b - .014, k + 1):
+        for y in (w, -w):
+            s.box("RESISTOR FRAME", "zinc", (x - .014, x + .014), (y - .014, y + .014), (z0, z1), .002, 0)
+        s.box("RESISTOR FRAME", "zinc", (x - .014, x + .014), (-w, w), (z0, z0 + .026), .002, 0)
+    s.box("RESISTOR TRAY", "dark", (a + .02, b - .02), (-w + .02, w - .02), (z0 + .004, z0 + .010), 0, 0)
+    end = b - .24                                                                          # the box with the cables
+    s.put(rbox("RESISTOR BOX", "greypaint", (.21, 2 * w - .05, z1 - z0 - .03), (b - .125, 0, (z0 + z1) / 2), .012, v.pick(2, 1, 0)))
+    if v.close:
+        for j in range(4):
+            s.put(M.hose([(b - .02, -.30 + .2 * j, z0 + .10), (b + .03, -.30 + .2 * j, z0 + .02), (b - .06, -.30 + .2 * j, .03)], .015))
+    m = v.pick(4, 3, 1)
+    for i in range(m):                                                                     # the bands, folded to and fro, on their rods
+        y = (i - (m - 1) / 2) * 2 * (w - .10) / m
+        c = v.pick(int((end - a) / .045), int((end - a) / .11), 3)
+        for x in np.linspace(a + .05, end - .03, max(3, c)):
+            s.box("RESISTOR BAND", "worn", (x - .0035, x + .0035), (y - (w - .10) / m * .82, y + (w - .10) / m * .82), (z0 + .035, z1 - .045), 0, 0)
+        for z in (z0 + .06, z1 - .07):
+            s.put(tube("RESISTOR ROD", "porcelain", [(a + .02, y, z), (end, y, z)], .011, v.pick(8, 5, 3)))
+    for y in np.linspace(-w + .05, w - .05, v.pick(13, 7, 3)):                             # the roof of slats
+        s.box("RESISTOR SLAT", "zinc", (a, b), (y - .012, y + .012), (z1 - .004, z1 + .004), 0, 0)
+    s.boxes.append(((L, 2 * w, HIGH), (-L / 2, 0, HIGH / 2)))
+    return s.ready()
+
+
+# --------------------------------------------------------------------------------------------- the old pantograph
+LOW, UP, FOOT, APEX = .86, 1.150, .40, .10          # the lower and the upper arm; half the distance of the shafts, of the pins under the head
+MID = -1.22
+
+
+def scissors(v, base):
+    """Four arms in two pairs that open like scissors: two shafts, tubes that lean outwards, thinner ones back in to the head, crossed rods between them, springs along the frame."""
+    s, n, red = Look(v, LIMITS["thing"], drop=("PANTO BOLT",)), v.pick(12, 7, 4), "tap_yellow"
+    w = float(v.head_wide) / 2 - .016
+    z0 = base + .105
+    want = max(.12, (base + .30 if v.up == "no" else min(v.reach_up, z0 + LOW + UP * .96)) - .065 - z0)
+
+    def at(t):
+        kx, kz = FOOT + LOW * math.cos(t), LOW * math.sin(t)
+        d = UP * UP - (kx - APEX) ** 2
+        return kx, kz, kz + math.sqrt(max(d, 0))
+    lo, hi = 0.0, math.pi / 2
+    for _ in range(40):
+        t = (lo + hi) / 2
+        lo, hi = (t, hi) if at(t)[2] < want else (lo, t)
+    kx, kz, top = at(lo)
+    H = np.array([MID, z0 + top])
+    # ---- the frame
+    x0, x1, wy = MID - FOOT - .10, MID + FOOT + .10, .43
+    from .roof_loco import insulator
+    for x in (x0 + .06, x1 - .06):
+        for y in (wy, -wy):
+            s.put(insulator((x, y, .012), base - .012), M.slab("INSULATOR FOOT", "roofgrey", M.arc(x, y, .085, 0, 360, v.pick(20, 10, 5) + 1)[:-1], TOP, 0, .014, .003))
+        s.box("PANTO FRAME", red, (x - .03, x + .03), (-wy, wy), (base, base + .055), .006, 0)
+    for y in (wy, -wy):
+        s.box("PANTO FRAME", red, (x0, x1), (y - .032, y + .032), (base, base + .060), .006, 0)
+    for k in (1, -1):
+        f, q, e = (MID + k * FOOT, z0), (MID + k * kx, z0 + kz), (MID + k * APEX, z0 + top)
+        s.put(tube("PANTO SHAFT", red, [(f[0], -.46, f[1]), (f[0], .46, f[1])], .030, n))
+        for y in (.40, -.40):
+            s.put(tube("LOWER ARM", red, [(f[0], y, f[1]), (q[0], y * .96, q[1])], np.array([.030, .022]), n), tube("UPPER ARM", red, [(q[0], y * .96, q[1]), (e[0], y * .80, e[1])], np.array([.017, .014]), v.pick(10, 6, 4)))
+            if v.near:
+                s.put(revolve("PANTO KNEE", "castiron", [(0, -.030), (.032, -.030), (.036, -.02), (.036, .02), (.032, .030), (0, .030)], v.pick(16, 8, 5), "y").moved(t=(q[0], y * .96, q[1])),
+                      rbox("SHAFT LUG", red, (.09, .05, .14), (f[0], y * 1.02, f[1] - .035), .010, 1))
+        if v.near:                                                                         # crossed rods, a rod from knee to knee
+            s.put(tube("CROSS ROD", red, [(q[0], .385, q[1]), (e[0], -.32, e[1])], .0085, v.pick(7, 5, 3)), tube("CROSS ROD", red, [(q[0], -.385, q[1]), (e[0], .32, e[1])], .0085, v.pick(7, 5, 3)), tube("KNEE ROD", red, [(q[0], -.385, q[1]), (q[0], .385, q[1])], .011, v.pick(7, 5, 3)))
+    if v.near:
+        for y in (.20, -.20):                                                              # the springs that lift it, along the frame
+            a, b = MID - FOOT + .05, MID + FOOT - .05
+            s.put(tube("LIFT SPRING", "zinc", [(a + .1, y, z0 + .01), (b - .1, y, z0 + .01)], .030, v.pick(12, 7, 4)), tube("SPRING ROD", "chassis", [(a, y, z0 + .01), (b, y, z0 + .01)], .011, 6))
+            if v.close:
+                for x in np.linspace(a + .11, b - .11, 18):
+                    s.put(tube("LIFT SPRING", "zinc", [(x, y + .032 * math.cos(q_), z0 + .01 + .032 * math.sin(q_)) for q_ in np.linspace(0, 2 * math.pi, 10)[:-1]], .005, 4, closed=True))
+        s.put(tube("DOWN ROPE", "hose", [(x1 - .05, .06, base + .06), (x1 + .10, .06, base + .02), (x1 + .22, .06, .015)], .008, 5, spline=3))
+    s.put(tube("HEAD SHAFT", red, [(H[0], -.36, H[1]), (H[0], .36, H[1])], .016, n), tube("HEAD SHAFT", red, [(H[0] - APEX, .0, H[1]), (H[0] + APEX, .0, H[1])], .014, 6))
+    for y in (.32, -.32):
+        s.put(tube("HEAD SHAFT", red, [(H[0] - APEX, y, H[1]), (H[0] + APEX, y, H[1])], .013, 6))
+    from .roof_loco import _head
+    _head(s, v, w, H, n)
+    lead(s, v, x0, wy, base)
+    s.boxes.append(((x1 - x0, .9, .10), (MID, 0, base + .10)))
+    s.boxes.append(((.10, 2 * w, .06), (MID, 0, float(H[1]) + .05)))
+    return s.ready()
+
+
+def lead(s, v, x0, wy, base):
+    """The cable that brings the current down: from the frame in a bow to a sealed gland in the roof; beside it the arrester against lightning."""
+    if not v.near:
+        return
+    from .roof_loco import insulator
+    y = .22
+    s.put(tube("ROOF CABLE", "hose", [(x0 + .02, y, base + .03), (x0 - .10, y, base + .06), (x0 - .17, y - .02, base - .08), (x0 - .15, y - .04, .09), (x0 - .15, y - .04, .02)], .019, v.pick(10, 7, 4), spline=v.pick(5, 3, 0)),
+          M.turned("CABLE SHOE", "copper", [(0, -.012), (.032, -.012), (.032, .012), (0, .012)], v.pick(14, 8, 5)).moved(t=(x0 + .02, y, base + .045)),
+          revolve("CABLE GLAND", "chassis", [(.0, .085), (.030, .085), (.036, .06), (.060, .055), (.070, .012), (.095, .010), (.095, 0), (0, 0)], v.pick(20, 10, 6), "z").moved(t=(x0 - .15, y - .04, 0)))
+    s.put(insulator((x0 - .10, -.24, 0), .30, .052, 7, .030, "greypaint"), tube("ARRESTER LEAD", "copper", [(x0 - .10, -.24, .305), (x0 - .06, -.27, .37), (x0 + .02, -.30, base + .055)], .008, v.pick(7, 5, 3), spline=v.pick(3, 0, 0)))
+
+
+MODULES = (Thing("cabinet", "Electric cabinets", cabinet, version=2, asks=("wide",), weight=3, kinds=CITY, room=lambda v: v.long, grow="long", likes=2.2, fields=(LONG,), high=lambda v: HIGH, most=4, mass=.5),
+           Thing("resistor", "Brake resistors in a cage", resistor, version=2, asks=("wide",), weight=3, kinds=CITY, room=lambda v: v.long, grow="long", likes=1.6, fields=(LONG,), high=lambda v: HIGH, most=3, mass=.25))

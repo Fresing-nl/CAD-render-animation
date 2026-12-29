@@ -10,16 +10,17 @@ from functools import lru_cache
 import numpy as np
 
 from .. import words
+from .. import machine_kit as M
 from ..kit import cross, rbox, revolve, rounded, tube
 from ..parts import lamp_box
 from ..train_frame import Body, Field, Number, Option
 from ..trains_plain.cars import TRAM, carriage
-from . import body_car as C
+from . import body_car as C, side_city
 from ._city import City, Say, screens, seating
 from ._look import LIMITS, Look, drawn
 from ._side import Section, Side, box, grown
 
-DEEP = .38                                     # the trough in the roof
+DEEP = .40                                     # the trough in the roof
 FOOT, FOOT_OLD = .20, .36                      # the lower edge
 AISLE = .60                                     # half the low floor between the wheels
 
@@ -33,7 +34,19 @@ def shape(wide, floor, high):
     """The section of a tram and of its heads."""
     if old(floor):
         return Section(wide, high, FOOT_OLD, floor, lean=.09, foot=.045, edge=.50, crown=.15, waist=1.35)
-    return Section(wide, high, FOOT, floor, lean=.11, foot=.055, edge=.20, crown=.045, waist=floor + .62)
+    return Section(wide, high, FOOT, floor, lean=.13, foot=.055, edge=.36, crown=.050, waist=floor + .62)
+
+
+def places(v):
+    """x of the doors: "at the ends" the first one stands right behind the driver, before the bogie."""
+    n, a = int(v.doors), v.length / 2 - .10 - v.door_wide / 2
+    if v.doors_at != "ends" or n < 2:
+        return C.places(v)
+    return tuple(a - 2 * a * k / (n - 1) for k in range(n))
+
+
+def doors(v):
+    return tuple((x, v.door_wide, v.entry or v.floor) for x in places(v))
 
 
 class Tram(City):
@@ -47,15 +60,15 @@ class Tram(City):
         self.foot = self.top_low = self.S.low
         self.a = self.L
         self.wheels = [x for x in {round(v.front_x, 3), round(v.rear_x, 3)} if abs(x) < self.L - .2 and v.gear_half < 3]
-        self.trough = self.S.w - .20
-        self.doors = [(x, v.door_wide / 2) for x in C.places(v)]
-        self.door_z = (self.entry - .03, self.bed + (2.03 if not self.old else 1.88))
+        self.trough = self.S.w - .33
+        self.doors = [(x, v.door_wide / 2) for x in places(v)]
+        self.door_z = (self.entry - .03, self.bed + (2.12 if not self.old else 1.88))
         self.glass = (.34, .12, .40, .41) if not self.old else (.52 + self.bed - self.entry, .14, .34, .36)
         self.proud = .013
         self.windows()
 
     sill = property(lambda self: .62 if not self.old else .80)
-    head = property(lambda self: min(2.13, self.high - .62 - self.bed) if not self.old else 1.58)
+    head = property(lambda self: min(2.27, self.high - .74 - self.bed) if not self.old else 1.58)
 
     @property
     def ceiling(self):
@@ -69,6 +82,19 @@ class Tram(City):
         for a, b in zip(ends[::2], ends[1::2]):
             if b - a >= .40:
                 self.row(a, b, self.bed, self.bed + self.sill, self.bed + self.head, 0)
+
+    def leaf(self, x, h):
+        """The old one's doors fold: four narrow leaves, in each an upper and a lower pane."""
+        if not self.old or 2 * h < C.TWO_LEAVES:
+            return super().leaf(x, h)
+        s0, s1 = (self.S.at_z(z) for z in self.door_z)
+        whole, leaves, panes, w = self.door(x, h), [], [], h / 2
+        for k in range(4):
+            p = x - h + k * w
+            leaves.append(whole ^ box(p + .003 * (k > 0), s0 - 1, p + w - .003 * (k < 3), s1 + 1))
+            c, m = p + w / 2, s0 + .47 * (s1 - s0)
+            panes.append(box(c - .068, s0 + .22, c + .068, m - .045, .05, self.corner) + box(c - .068, m + .045, c + .068, s1 - .12, .05, self.corner))
+        return leaves, panes
 
     def base(self, x):
         return self.bed + (.30 if not self.old and any(abs(x - q) < self.v.gear_half for q in self.wheels) else 0)
@@ -132,6 +158,7 @@ def tram(v):
         covers(s, A, P, v)
     turn_lamps(s, P, v)
     writing(s, A, P, v)
+    side_city.tram(s, A, P, v)
     return s.ready()
 
 
@@ -184,10 +211,18 @@ def trough(s, A, P, v):
         s.box("ROOF EDGE", "roofgrey", (-L, L), (k * t - .012, k * t + .012), (z - .02, top), 0, 0)
     if not v.near:
         return
-    s.both(tube("ROOF EDGE TRIM", "alu", [(-L, t, top), (L, t, top)], .012, v.pick(8, 5, 3)))
+    s.both(tube("ROOF EDGE TRIM", "zinc", [(-L, t, top), (L, t, top)], .012, v.pick(8, 5, 3)))
     for x in np.linspace(-L, L, max(2, round(2 * L / .8)) + 1)[1:-1]:
         s.box("ROOF RIB", "roofgrey", (x - .02, x + .02), (-t + .02, t - .02), (z, z + .012), 0, 0)
-    s.box("ROOF DUCT", "alu", (-L + .05, L - .05), (-t + .04, -t + .16), (z, z + .09), .008, 1)
+    s.box("ROOF DUCT", "zinc", (-L + .05, L - .05), (-t + .04, -t + .16), (z, z + .09), .008, 1)
+    for k in (1, -1):                                                              # the bundles of cable that come over the bellows, into the duct and to the other side
+        for j in range(v.pick(5, 3, 0)):
+            y, r = .30 + .07 * j, .021 - .004 * (j % 2)
+            s.put(M.hose([(k * (L - .10), y, z + .13), (k * (L - .28), y, z + .12 - .015 * j), (k * (L - .52), .18 + .10 * j, z + .055), (k * (L - .95), t - .10 - .045 * j, z + .030), (k * (L - 1.3), t - .08 - .045 * j, z + .028)], r))
+        s.put(rbox("CABLE HOLDER", "zinc", (.05, .46, .035), (k * (L - .16), .44, z + .085), .006, 1))
+        for y in (-.36, -.43):
+            s.put(M.hose([(k * (L - .10), y, z + .13), (k * (L - .30), y, z + .11), (k * (L - .60), -t + .14, z + .06)], .016))
+        s.put(rbox("DAMPER HOLDER", "chassis", (.16, .14, .16), (k * (L - .10), 0, z + .08), .012, 1))
     for x in (-L + .25, L - .25) if v.close else ():
         s.both(revolve("ROOF DRAIN", "dark", [(0, .004), (.035, .004), (.040, 0)], 16, "z").moved(t=(x, t - .10, z)))
 
@@ -240,7 +275,7 @@ def stripes(s, A, P, v):
     S, L = P.S, P.L
     if not v.near:
         return
-    for z, h, m in ((P.bed + P.sill - .11, .022, "alu"), (P.foot + .02, .03, "chassis")):
+    for z, h, m in ((P.bed + P.sill - .11, .022, "zinc"), (P.foot + .02, .03, "chassis")):
         c = box(-L, S.at_z(z) - h / 2, L, S.at_z(z) + h / 2)
         for x, q in P.doors:
             c = c - box(x - q - .03, -1, x + q + .03, 9)
@@ -309,7 +344,7 @@ LOOK = (
 
 
 def made(own):
-    return {**own, "asks": (*own["asks"], "gear_half"), "fields": (*own["fields"], *LOOK), "doors": C.doors, "close": True, "says": ("number", "name", "mark"), "version": 2,
+    return {**own, "asks": (*own["asks"], "gear_half"), "fields": (*own["fields"], *LOOK), "doors": doors, "close": True, "says": ("number", "name", "mark"), "version": 2,
             "stand": lambda v: v.top - (0 if old(v.bed) else DEEP)}
 
 
