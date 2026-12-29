@@ -189,10 +189,14 @@ def logs(s: Bed, d0, d1, half, z, high, r=.17):
 def pipes(s: Bed, d0, d1, half, z, high, r=.16, mat="pipe"):
     """Steel pipes, open at both ends."""
     n = 28 if s.close else 14 if s.near else 6
+    if r < .10:                                                                            # thin ones are many
+        n = 14 if s.close else 6 if s.near else 4
     L = d1 - d0
     for k, (y, h, q) in enumerate(packed(half, high, r, 4)):
         w = q * .93
-        if s.near:
+        if not s.near and r < .10 and k % 3:
+            continue
+        if s.near and (r >= .10 or s.close):
             prof = [(w, -L / 2), (q * .99, -L / 2), (q * .99, L / 2), (w, L / 2)]
             p = revolve("PIPE", mat, prof, n, "x", 40, closed=True)
         else:

@@ -374,6 +374,45 @@ def rear_lid(x, half, z0, z1, by, opens="bottom", of=45):
     return cm.lid([(x, -half, z0), (x, half, z0), (x, half, z1), (x, -half, z1)], opens, by, of)
 
 
+COVERS = Field("net", "Over the load", (Option("none", "Nothing", 9), Option("net", "Net", 1), Option("cloth", "Cloth", 1)))
+
+
+def draped(s: Bed, d0, d1, half, edge, top, kind, node="body"):
+    """A net or a cloth over a load: from rim to rim, ``edge`` high there and ``top`` in the middle, its hem over the rims."""
+    if kind == "none":
+        return
+    up = lambda u, w: edge + (max(top, edge + .02) - edge) * (1 - (2 * u - 1) ** 4) * (1 - abs(w) ** 1.7)      # noqa: E731
+    at = lambda u, w: (d0 + (d1 - d0) * u, half * w, up(u, w))                                                 # noqa: E731
+    if kind == "net":
+        n, m = (max(6, round((d1 - d0) / .30)), 8) if s.close else (max(4, round((d1 - d0) / .60)), 4) if s.near else (3, 2)
+        k = 9 if s.close else 5 if s.near else 3
+        for u in np.linspace(0, 1, n + 1):
+            s.tube("LOAD NET", "black", [at(u, w) for w in np.linspace(-1, 1, k)], .007 if s.close else .010, 4, node=node)
+        for w in np.linspace(-1, 1, m + 1):
+            s.tube("LOAD NET", "black", [at(u, w) for u in np.linspace(0, 1, k + 2)], .007 if s.close else .010, 4, node=node)
+        return
+    from ..kit import Part, vertex_normals
+    n, m = (26, 14) if s.close else (12, 7) if s.near else (4, 4)
+    W = np.r_[-1, np.linspace(-1, 1, m + 1), 1]
+    P = []
+    for i in range(n + 1):
+        for j, w in enumerate(W):
+            d, y, z = at(i / n, w)
+            ripple = .008 * math.sin(9.0 * d + 3 * w) if s.near else 0
+            hem = j in (0, m + 2)
+            P.append((-d, y + (.012 * np.sign(w) if hem else 0), z - .16 - ripple if hem else z + ripple))
+    P, q = np.array(P), m + 3
+    a = (np.arange(n)[:, None] * q + np.arange(q - 1)[None]).ravel()
+    T = np.concatenate([np.stack([a, a + q + 1, a + q], 1), np.stack([a, a + 1, a + q + 1], 1)])
+    c = q // 2
+    if np.cross(P[c + q + 1] - P[c], P[c + q] - P[c])[2] < 0:
+        T = T[:, ::-1]
+    under = P - (0, 0, .004)
+    both = np.concatenate([P, under])
+    T2 = np.concatenate([T, T[:, ::-1] + len(P)])
+    s.add(Part("LOAD COVER", "tarp", both, T2, np.concatenate([vertex_normals(P, T), vertex_normals(under, T[:, ::-1])]), node))
+
+
 def hoops(s: Bed, d0, d1, w, z0, z1, cloth=True):
     """Hoops of steel over a bed, from the sides' upper edge ``z0`` to ``z1``; a cloth over them, open at the rear."""
     h, r = w / 2 - .03, .28

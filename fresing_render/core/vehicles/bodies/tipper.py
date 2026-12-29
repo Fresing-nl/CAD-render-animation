@@ -14,6 +14,9 @@ Z0 = SUB + .05                              # the body's lowest line, on rubber 
 TH = .16                                    # the hinge above the frame
 
 
+GATE = Field("tailgate", "Tailgate", (Option("top", "Hangs from above", 6), Option("chute", "With a chute", 1), Option("bottom", "Folds down", .5), Option("doors", "Two doors", .5)))
+
+
 def tilt(v):
     return v.tilt or TILT
 
@@ -263,7 +266,7 @@ MODULE = Body("tipper", "Tipper", make, weight=3, length=(3.6, 7.2, .05, 5.0), a
                       Field("cover", "Cover", (Option("none", "None", 2), Option("tarp", "Cloth", 1))),
                       Field("pose", "Position", (Option("rest", "Down", 1), Option("up", "Tipped", 0))),
                       cargo(*loose("sand", "gravel", "asphalt")), FILL,
-                      Field("tailgate", "Tailgate", (Option("top", "Hangs from above", 6), Option("chute", "With a chute", 1), Option("bottom", "Folds down", .5), Option("doors", "Two doors", .5))),
+                      GATE,
                       Number("tilt", "Tipped by", 5, 50, 5, "°", group=MORE), Number("boards", "Boards on top of the sides", 0, .40, .10, group=MORE),
                       Field("ladder", "Ladder at the front", (Option("yes", "Yes", 1), Option("none", "None", 0)), group=MORE)), check=check, holds=inside,
               says=lambda v: {"fill": 100, "tilt": 50, "boards": 0.0, "height": _high(v)},

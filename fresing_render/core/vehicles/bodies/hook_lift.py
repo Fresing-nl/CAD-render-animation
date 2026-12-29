@@ -5,18 +5,65 @@ import numpy as np
 
 from ..trailer_parts import revolve
 from ..truck_frame import Body, Field, Number, Option
-from . import _loads as G
-from ._open import BARE, HALF, OVER_THE_REAR, Bed, cargo, grounded, leaves, mark, ram, rim_tube, subframe, tipped
+from . import _goods as W, _loads as G, _rolloff as R_
+from ._open import BARE, COVERS, FILL, HALF, LOOSE, OVER_THE_REAR, Bed, cargo, draped, full, grounded, holds, leaves, loose, mark, ram, rear_lid, rim_tube, subframe, tipped
 
 SUB = .14
 RUN = .53                                   # the runners' middle: 1.06 m apart
 HOOK = 1.57
 D0 = .42                                    # the container's front wall
 ROLL = SUB + .02                            # the runners' underside when it lies on the truck
+DOORED = ("open", "closed", "box", "workshop")
 DOORS = ("ROLL DOOR", "ROLL DOOR POST", "ROLL DOOR BEAM", "ROLL DOOR BAR", "ROLL DOOR HANDLE")
 
 
-def can(s, C, h, closed, load, deep=0.0):
+OVER = .80                                  # a container may stand so far out behind
+
+
+def clen(v):
+    """The container's length."""
+    return v.long or v.length - D0 + .02
+
+
+def stand(s, v, C, h):
+    """A container that is no open box, on the same runners."""
+    y = HALF - .025
+    s.box("RUNNER", "body", (.02, C - .10), (RUN - .035, RUN + .035), (0, .012), .003, both=True)
+    s.box("RUNNER", "body", (.02, C - .10), (RUN - .006, RUN + .006), (.012, .188), 0, both=True)
+    s.box("RUNNER", "body", (.02, C - .05), (RUN - .035, RUN + .035), (.176, .188), .003, both=True)
+    for d in np.arange(.25, C - .1, .50 if s.near else 1.8):
+        s.box("ROLL BEARER", "body", (d - .025, d + .025), (-y + .03, y - .03), (.115, .188), .004)
+    s.box("ROLL FLOOR", "body", (.0, C - .02), (-y + .02, y - .02), (.188, .20), 0)
+    rim_tube(s, "HOOK BALE", "steel", [(-.05, -.24, HOOK - .10), (-.10, -.16, HOOK), (-.10, .16, HOOK), (-.05, .24, HOOK - .10)], .025)
+    s.add(revolve("ROLL WHEEL", "steel", [(0, -.10), (.09, -.10), (.10, -.09), (.10, .09), (.09, .10), (0, .10)], 22).moved(t=(s.x(C - .16), RUN + .14, .08)), both=True)
+    s.box("ROLL WHEEL PLATE", "body", (C - .28, C - .04), (RUN + .035, RUN + .043), (.02, .19), .003, both=True)
+    if v.kind in ("flat", "crane"):
+        return R_.flat(s, v, C, v.kind == "crane")
+    if v.kind == "tank":
+        return R_.tanked(s, v, C, h)
+    z1 = R_.boxed(s, v, C, h, v.kind == "workshop")
+    rear_leaves(s, C, .20, y, z1, z1 - .20)
+
+
+def rear_leaves(s, C, f, y, z1, h):
+    """Two leaves at the rear."""
+    zone, s.zone = s.zone, 2
+    since = s.count
+    for a, b in ((.006, y - .06),):
+        s.box("ROLL DOOR", "body", (C + .000, C + .010), (a, b), (f - .02, z1 - .01), 0, both=True)
+        for q in (a + .035, b - .035):
+            s.box("ROLL DOOR POST", "body", (C + .011, C + .058), (q - .035, q + .035), (f - .03, z1), .009, both=True)
+        for z in np.linspace(f + .02, z1 - .05, max(2, round(h / .55) + 1)):
+            s.box("ROLL DOOR BEAM", "body", (C + .011, C + .050), (a + .071, b - .071), (z - .035, z + .035), .009, both=True)
+    s.tube("ROLL DOOR BAR", "galv", [(C + .080, .20, f - .04), (C + .080, .20, z1 + .02)], .018, 8, both=True)
+    s.box("ROLL DOOR HANDLE", "galv", (C + .090, C + .108), (.18, .62), (f + min(.55, h * .5) - .016, f + min(.55, h * .5) + .016), .005, both=True)
+    leaves(s, since, DOORS, C + .02, y - .03, "roll_door")
+    s.zone = zone
+    for z in (f + .12, z1 - .16) if s.near else ():
+        s.box("ROLL HINGE", "steel", (C - .03, C + .045), (y - .045, y + .018), (z - .05, z + .05), .010, both=True)
+
+
+def can(s, C, h, closed, load, much=1.0, net="none"):
     """The container, its front at d = 0, its underside at z = 0."""
     w, f = 2 * HALF - .05, .20
     y, z1 = w / 2, f + h
@@ -46,21 +93,7 @@ def can(s, C, h, closed, load, deep=0.0):
     if q:
         s.add(revolve("ROLL WHEEL", "steel", [(0, -.10), (.09, -.10), (.10, -.09), (.10, .09), (.09, .10), (0, .10)], 22).moved(t=(s.x(C - .16), q + .14, .08)), both=True)
         s.box("ROLL WHEEL PLATE", "body", (C - .28, C - .04), (q + .035, q + .043), (.02, f - .01), .003, both=True)
-    # two leaves at the rear
-    zone, s.zone = s.zone, 2
-    since = s.count
-    for a, b in ((.006, y - .06),):
-        s.box("ROLL DOOR", "body", (C + .000, C + .010), (a, b), (f - .02, z1 - .01), 0, both=True)
-        for q in (a + .035, b - .035):
-            s.box("ROLL DOOR POST", "body", (C + .011, C + .058), (q - .035, q + .035), (f - .03, z1), .009, both=True)
-        for z in np.linspace(f + .02, z1 - .05, max(2, round(h / .55) + 1)):
-            s.box("ROLL DOOR BEAM", "body", (C + .011, C + .050), (a + .071, b - .071), (z - .035, z + .035), .009, both=True)
-    s.tube("ROLL DOOR BAR", "galv", [(C + .080, .20, f - .04), (C + .080, .20, z1 + .02)], .018, 8, both=True)
-    s.box("ROLL DOOR HANDLE", "galv", (C + .090, C + .108), (.18, .62), (f + min(.55, h * .5) - .016, f + min(.55, h * .5) + .016), .005, both=True)
-    leaves(s, since, DOORS, C + .02, y - .03, "roll_door")
-    s.zone = zone
-    for z in (f + .12, z1 - .16) if s.near else ():
-        s.box("ROLL HINGE", "steel", (C - .03, C + .045), (y - .045, y + .018), (z - .05, z + .05), .010, both=True)
+    rear_leaves(s, C, f, y, z1, h)
     if s.near:                                                                           # a ladder on the left, near the front
         for z in np.arange(f + .22, z1 - .10, .28):
             s.tube("ROLL STEP", "body", [(.46, y - .03, z), (.46, y + .012, z), (.82, y + .012, z), (.82, y - .03, z)], .011, 6)
@@ -73,8 +106,17 @@ def can(s, C, h, closed, load, deep=0.0):
                 s.end_plate("ROLL LID", "body", [(q * .052, z1 + .052), (q * (y - .02), z1 + .006), (q * (y - .02), z1 + .030), (q * .052, z1 + .076)], (a, b))
                 if s.near:
                     s.tube("LID HANDLE", "steel", [((a + b) / 2 - .10, q * (y - .10), z1 + .03), ((a + b) / 2 - .10, q * (y - .06), z1 + .075), ((a + b) / 2 + .10, q * (y - .06), z1 + .075), ((a + b) / 2 + .10, q * (y - .10), z1 + .03)], .010, 6)
+    elif load in LOOSE:
+        G.heap(s, .02, C - .02, y - .055, f + h * .72 * much, f + (h * .72 + .38) * much, load, peaks=2 if C > 5 else 1)
     elif load != "empty":
-        G.heap(s, .02, C - .02, y - .055, f + h * .72, f + h * .72 + .38, load, peaks=2 if C > 5 else 1)
+        W.GOODS[load][2](s, .06, .06 + max(1.3, (C - .12) * much), 2 * y - .12, f + .001)
+    if not closed:
+        draped(s, .0, C, y - .01, z1 + .012, f + heaped(h, load, much) + .09, net)
+
+
+def heaped(h, load, much):
+    """How high a load reaches above the floor."""
+    return (h * .72 + .38) * much if load in LOOSE else W.GOODS[load][1] if load in W.GOODS else 0.0
 
 
 def arm(s, A, M, P, a):
@@ -93,7 +135,7 @@ def arm(s, A, M, P, a):
 def lowered(v):
     """While it is set down: its rear on the ground, its front in the hook, the runners over the rear roller. -> (angle, where a point (from the
     container's front, above its underside) is)."""
-    L, C, a = v.length, v.length - D0 + .02, math.radians(v.angle or 32.0)
+    L, C, a = v.length, clen(v), math.radians(v.angle or 32.0)
     c, q = math.cos(a), math.sin(a)
     T = (L - .06 + .098 * q, .06 + .098 * c)                                               # where the runners touch the roller
     f = C - min((T[1] - grounded(v)) / q, C - .9)
@@ -102,7 +144,7 @@ def lowered(v):
 
 def make(v):
     s, L = Bed(v), v.length
-    C, h = L - D0 + .02, v.height or 1.5
+    C, h = clen(v), v.height or 1.5
     down = v.pose == "setting" and v.kind != "none"
     subframe(s, .03, L - .02, SUB)
     mark(s, L, 1.10, .035)
@@ -133,7 +175,7 @@ def make(v):
         n0 = len(s.m.doors)
         load = v.cargo
         s.first, keep = -D0, s.first
-        can(s, C, h, v.kind == "closed", load)
+        can(s, C, h, v.kind == "closed", load, full(v), v.net) if v.kind in ("open", "closed") else stand(s, v, C, h)
         s.first = keep
         up = np.array([0, 0, ROLL])
         s.m.parts[since:] = [p.moved(t=up) for p in s.m.parts[since:]]
@@ -148,13 +190,14 @@ def make(v):
                 p.node = "body"
     boxes = [(0, L, .45, 0, SUB)]
     if v.kind != "none" and not down:
-        boxes.append((D0, L, HALF - .02, ROLL, ROLL + .20 + h))
+        boxes.append((D0, L if v.long is None else D0 + C, HALF - .02, ROLL, ROLL + (.20 + h if v.kind in ("open", "closed") else R_.top_of(v) if v.kind not in ("flat", "crane") else .22)))
     far = []
     if down:
         from ..trailer_parts import SIDE, plate
-        pts = [at(0, 0), at(C, 0), at(C, .2 + h), at(0, .2 + h)]
+        k = .2 + h if v.kind in ("open", "closed") else R_.top_of(v) if v.kind not in ("flat", "crane") else .22
+        pts = [at(0, 0), at(C, 0), at(C, k), at(0, k)]
         far = [plate("w", "body", [(s.x(d), z) for d, z in pts], SIDE, -HALF, HALF)]
-    return s.finish(boxes, {"roll_door_l": .43, "roll_door_r": .43} if v.doors == "open" and not down and v.kind != "none" else None, far)
+    return s.finish(boxes, {"roll_door_l": .43, "roll_door_r": .43} if v.doors == "open" and not down and v.kind in DOORED else None, far)
 
 
 def high(v):
@@ -163,15 +206,56 @@ def high(v):
         return ROLL + HOOK + .12
     if v.pose == "setting":
         at = lowered(v)[1]
-        return max(at(-.1, HOOK + .12)[1], at(-.1, .27 + h)[1])
-    return ROLL + max(HOOK + .14, .20 + h + .09, .20 + h * .72 + .42 if v.cargo != "empty" and v.kind == "open" else 0)
+        return max(at(-.1, HOOK + .12)[1], at(-.1, _edge(v) + .07)[1])
+    return ROLL + max(HOOK + .14, _top(v))
+
+
+def _top(v):
+    h = v.height or 1.5
+    if v.kind not in ("open", "closed"):
+        return R_.top_of(v)
+    if v.kind == "closed":
+        return .20 + h + .09
+    load = heaped(h, v.cargo, full(v))
+    return .20 + max(h + .09, load + .04, load + .11 if v.net != "none" else 0)
+
+
+def _edge(v):
+    return .2 + (v.height or 1.5) if v.kind in ("open", "closed") else R_.top_of(v)
+
+
+def _behind(v):
+    """How far it stands out behind the frame."""
+    if v.kind == "none":
+        return .12
+    if v.pose == "setting":
+        return max(p[0] for p in (lowered(v)[1](clen(v) + .11, q) for q in (0, _edge(v)))) - v.length
+    out = max(0.0, D0 + clen(v) - v.length - .02)
+    return max(.12, out + (1.2 if v.doors == "open" and v.kind in DOORED else .12 if v.long else 0))
+
+
+def check(v, lay):
+    if v.doors == "open" and v.kind in ("flat", "crane", "tank"):
+        yield "This container has no doors at its rear", ("body_doors", "body_kind")
+
+
+def inside(v):
+    """The container's inside for loose material (0898): its rear doors are the lid. It goes along with the container, front wall at D0."""
+    if v.kind != "open" or v.pose != "rest":
+        return ()
+    f, C = ROLL + .20, clen(v)
+    half = HALF - .075
+    return holds(-D0 - C, -D0, half, f, f + (v.height or 1.5), v, (rear_lid(-D0 - C, half, f, f + (v.height or 1.5), "Rear doors", "side", 115),), "body")
 
 
 MODULE = Body("hook_lift", "Hook lift", make, weight=2, length=(4.8, 7.0, .05, 6.2), asks=("bed", "frame_z"), usual=BARE, needs=OVER_THE_REAR, gives=("hook_lift",),
-              fields=(Field("kind", "Container", (Option("open", "Open", 4), Option("closed", "With lids", 1), Option("none", "None", 1))), Number("height", "Container's side height", .60, 2.20, .10),
+              fields=(Field("kind", "Container", (Option("open", "Open", 4), Option("closed", "With lids", 1), Option("none", "None", 1), Option("flat", "Flat", 1), Option("crane", "Flat with a crane", .3), Option("tank", "Tank", .3),
+                                                    Option("workshop", "Workshop", .3), Option("box", "Closed box", .4))),
+                      Number("long", "Container's length", 4.0, 7.0, .25), Number("height", "Container's side height", .60, 2.20, .10),
                       Field("pose", "Position", (Option("rest", "On the truck", 1), Option("setting", "Setting it down", 0))),
                       Number("angle", "Angle while setting down", 24.0, 42.0, 2.0, "°"),
                       Field("doors", "Rear doors", (Option("closed", "Closed", 1), Option("open", "Open", 0))),
-                      cargo(("rubble", "Rubble"), ("soil", "Soil"), ("gravel", "Gravel"))),
-              high=high, width=lambda v: 2.55 if v.doors == "closed" else 3.35, mass=lambda v: 2.2 + (.35 * v.bed if v.kind != "none" else 0), least=lambda v: 5.0, standing=lambda v: v.pose == "setting" or v.doors == "open",
-              reach=lambda v: max(p[0] for p in (lowered(v)[1](v.length - D0 + .13, q) for q in (0, .2 + (v.height or 1.5)))) - v.length if v.pose == "setting" and v.kind != "none" else 1.2 if v.doors == "open" else .12)
+                      cargo(*loose("rubble", "soil", "gravel"), *W.OPTIONS), FILL, COVERS), check=check, holds=inside,
+              grows=lambda v: round((v.long or 0) + D0 - .02 - OVER, 2) if v.long and v.kind != "none" else 0.0, says=lambda v: {"fill": 100, "long": round(clen(v), 2), "height": 1.5, "angle": 32},
+              high=high, width=lambda v: 2.55 if v.doors == "closed" or v.kind not in DOORED else 3.35, mass=lambda v: 2.2 + (.35 * v.bed if v.kind != "none" else 0), least=lambda v: 5.0, standing=lambda v: v.pose == "setting" or v.doors == "open",
+              reach=_behind)
