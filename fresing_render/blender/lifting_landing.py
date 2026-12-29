@@ -652,8 +652,12 @@ def _wrong(load, k: str, seen: dict, was: dict | None, it, under) -> tuple | Non
     as it did when the lift was proposed (``was``; None: proposed before this was kept)."""
     gap = seen["gap"]
     old = (was or {}).get("gap", 0.0)
-    if was is None and k == "take" and gap > STANDS and _held_among(it, under):
-        old = gap                                              # (it hangs in its machine in the project)
+    if k == "take" and gap > STANDS and (was is None or old > STANDS):
+        if _held_among(it, under):                             # (it hangs in its machine in the project)
+            return None
+        if was is not None:
+            return _above(seen), (f"{load.name} starts {_above(seen)}: what held it there in the project is gone or moved – "
+                                  "Propose again")
     moved = abs(gap - old) > STANDS
     again = "Propose again" if k == "take" else "click the Set-down point on it once more, then Propose again"
     verb = "starts" if k == "take" else "ends"
@@ -664,7 +668,7 @@ def _wrong(load, k: str, seen: dict, was: dict | None, it, under) -> tuple | Non
                               "it goes onto, then Propose again")
     if moved and abs(gap) > STANDS:
         return _above(seen), (f"{load.name} {verb} {_above(seen)}: what it stands on moved since the lift was proposed – {again}")
-    if moved or (seen["tips"] and not (was or {}).get("tips")) or seen["off"] - (was or {}).get("off", 0.0) > 2 * STANDS:
+    if (seen["tips"] and (moved or not (was or {}).get("tips"))) or seen["off"] - (was or {}).get("off", 0.0) > 2 * STANDS:
         how = "nothing carries it under its centre of gravity" if seen["tips"] else "it would stand otherwise"
         return "does not stand as shown", (f"{load.name} does not stay where it {verb}: {how} – what it stands on moved since "
                                            f"the lift was proposed – {again}")
@@ -675,6 +679,21 @@ def _others_move(anim) -> bool:
     """Has the animation steps of its own beside the lift's? Then what carries the load may be somewhere else at its end."""
     from .lifting_path import PREFIX
     return any(b.enabled and not b.name.startswith(PREFIX) for b in anim.blocks)
+
+
+def _column(scene, load, e: dict) -> dict:
+    """What lies under and beside the place the load stands at (not the crane's rope over it), as the scene is shown now: {name: its box}."""
+    stand = np.array(Matrix.LocRotScale(Vector(e["poses"][0][4:]), Quaternion(e["poses"][0][:4]), None))
+    it, under = _Load(scene, None, load, legs=False), _Under(scene, load)
+    if not len(it.P):
+        return {}
+    Q = LD.on(stand, it.P)
+    lo, hi = np.r_[Q[:, :2].min(axis=0) - 0.05, -math.inf], Q.max(axis=0) + 0.05
+    return {ob.name: np.concatenate(under.box(ob)) for ob in under.near(lo, hi, 2000)}
+
+
+def _same_place(a: dict, b: dict) -> bool:
+    return a.keys() == b.keys() and all(np.abs(a[n] - b[n]).max() < STANDS / 4 for n in a)
 
 
 def look_again(scene, crane, load, anim, frames: int | None = None, ends=None) -> list:
@@ -689,14 +708,22 @@ def look_again(scene, crane, load, anim, frames: int | None = None, ends=None) -
     last = int(scene.frame_end if frames is None else frames)
     out, here, sub = [], scene.frame_current, scene.frame_subframe
     a, b = span(scene, crane)
-    up = None if a is None and b is None else int(((a or 1.0) + (b or last)) / 2.0)       # the load is in the air, not in the way
+    up = max(1, int(((a or 1.0) + (b or last)) / 2.0))       # the load is in the air, not in the way (also before it is built)
     go = _others_move(anim)
     with swing._quiet():
         try:
             for k in ends:
-                f = (1 if k == "take" else last) if go else up
-                if f is not None and scene.frame_current != f:
+                f = 1 if k == "take" else last
+                if scene.frame_current != f:
                     scene.frame_set(f)
+                if not go and up != f:      # what is there moves by keys or drivers of its own: as it is then
+                    with lifting_sea.level(scene):
+                        then = _column(scene, load, d[k])
+                    scene.frame_set(up)
+                    with lifting_sea.level(scene):
+                        same = _same_place(then, _column(scene, load, d[k]))
+                    if not same:
+                        scene.frame_set(f)
                 with lifting_sea.level(scene):
                     out += _look_at(scene, crane, load, d, k, 1.0 if k == "take" else float(last))
         finally:

@@ -553,8 +553,9 @@ def check(scene, crane=None, load=None, build: bool = True, reference: bool = Fa
     if a is None:
         raise ValueError("No lift path yet: Propose the steps, or pick one of your animations.")
     lifting.check_joints(scene, crane)
-    gnd = ground_row(scene, load, force=True)       # task 0490: the load at the pick, before the path is built
     from . import lifting_landing
+    stood = lifting_landing.standing(load)
+    gnd = ground_row(scene, load, force=True)       # task 0490: the load at the pick, before the path is built
     t_build, wrong, landed = 0.0, [], None
     if build or scene.fresing.anim_baked != a.name:
         t0 = time.perf_counter()
@@ -595,6 +596,8 @@ def check(scene, crane=None, load=None, build: bool = True, reference: bool = Fa
         if row.t is not None and not (sea is not None and cid == "CLR"):         # (the ship moves on while the load stands)
             row.t = free(row.t)
     t_search = time.perf_counter() - t0
+    if stood and (landed or not wrong):              # (the film shown stood on the ground: both ends are looked at below)
+        gnd = None
     land = landing_row(load, landed)                 # task 0962: what the load stands on moved since it was proposed
     if land is not None:
         gnd = land if gnd is None else dataclasses.replace(gnd, words=f"{gnd.words} {land.words}")
