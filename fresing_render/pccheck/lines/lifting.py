@@ -570,6 +570,8 @@ def lifting_mixed(ctx):
         t_all = time.time() - t0
         _check(not put.blocked, "Put on the load was stopped by a red check")
         _check(put.rating.rating > 0, "Put on the load gave no rating")
+        _check(put.rating.rating >= TM.MIX_MASS * 1000.0 - 1e-6,
+               f"the set is rated for {put.rating.rating:.0f} kg, the spool weighs {TM.MIX_MASS * 1000.0:.0f} kg")
         return scene, TM._check_hung(scene, beam), t_all
 
     scene, msg, t_hook = hung(False)

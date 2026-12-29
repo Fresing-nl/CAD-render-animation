@@ -898,6 +898,8 @@ def _key(scene, load) -> list:
         key.append("lugs")             # task 0825a: a hang from before it ended in the box's face, not in a lug
     if _two_shackled(load):
         key.append("two shackled legs")    # task 0816: a hang from before it rated such a set too mildly – out of date
+    if load.get(SET_KEY):              # task 0930b: a hang from before it judged its slings only, not every piece of the set
+        key.append("whole set")
     pins = _pins(load)
     if pins:                           # task 0833b: a hang from before it took these shackles as pulled straight
         key.append(["pins", pins])
@@ -908,13 +910,16 @@ def _key(scene, load) -> list:
 
 
 def _pins(load) -> list:
-    """Task 0833b: [the lift point's name, its hole's axis in its part's own coordinates] of every point in a known hole."""
+    """Task 0833b: [the lift point's name, its hole's axis in its part's own coordinates] of every point in a known hole.
+    Task 0930b: the axis as its products x·x, x·y, x·z, y·y, y·z, z·z: the same for the axis turned round (the same hole), and
+    another for every other hole – (1, −1) is not (1, 1)."""
     out = []
     for p in load.points:
         a = HK.hole_axis(p)
         if a is not None:
             a = np.linalg.inv(np.asarray(logic.world(p.obj), float)[:3, :3]) @ a
-            out.append([p.name, [round(abs(float(x)), 3) for x in a / np.linalg.norm(a)]])
+            a = a / np.linalg.norm(a)
+            out.append([p.name, [round(float(a[i] * a[j]), 3) + 0.0 for i in range(3) for j in range(i, 3)]])
     return out
 
 
@@ -1158,6 +1163,8 @@ def _wrap_results(scene, h, used, load) -> dict:
         title = (f"sling {path.name}" + (f" round {row['part']}" if row["part"] else "")
                  + f" ({path.hitch}{' across two padeyes' if path.across else ''})")
         parts.append({"title": title, "status": status, "use": use, "message": msg})
+        if bad and status != (core.OK if use is None else _use_status(use)):     # task 0930b: not the % makes it so
+            parts[-1]["why"] = bad[0][1]
     worst = max((p["status"] for p in parts), key=lambda x: core._RANK.get(x, 1), default=core.NOT_CHECKED)
     use = max((p["use"] for p in parts if p["use"] is not None), default=None)
     checks = [{"check": "C4", "title": "Slings round a part", "status": worst, "use": use,
@@ -1208,6 +1215,14 @@ def _point_row(mx) -> dict:
             else:
                 message += f"; now {MX.SLACK}"
         parts.append({"title": f"sling on point {p.name}", "use": use, "status": status, "message": message})
+        why = [w.removeprefix(f"Point {p.name}: ") for w in own]        # task 0930b: said at Check and on the sheet
+        if steep:
+            why.append(f"the leg is {ut.deg(r['angle'], 0)} from vertical, above {ut.angle(core.MAX_LEG_ANGLE)} it is "
+                       "not rated")
+        if not r["taut"]:
+            why.append("it is slack and carries nothing")
+        if why:
+            parts[-1]["why"] = "; ".join(why)
         if p.shackle is None:
             continue
         share = float(r["share"])
@@ -1216,6 +1231,8 @@ def _point_row(mx) -> dict:
         x = {"title": f"shackle on point {p.name}", "use": use,
              "status": core.RED if red else core.NOT_CHECKED if use is None else _use_status(use),
              "message": r["reds"][0] if red else f"{ut.t(core.tonnes(r['planned'] / core.G), 2)}"}
+        if red:
+            x["why"] = r["reds"][0].removeprefix(f"Point {p.name}: ")
         if share < 1.0 - 1e-9:
             x["side"] = f"pulled {ut.deg(r['side_angle'], 0)} sideways: carries {share * 100:.0f} %"
         parts.append(x)
@@ -1224,6 +1241,43 @@ def _point_row(mx) -> dict:
             "use": max((x["use"] for x in parts if x["use"] is not None), default=None),
             "message": "; ".join(f"{x['title']}: {x['message']}" for x in parts) + ".",
             "words": core.STATUS_WORDS[worst], "parts": parts, "rule": MX.RULE}
+
+
+def _set_row(load) -> dict | None:
+    """Task 0930b: the C4 row of the whole Lifting gear set as the load hangs – every piece with a WLL (links, hooks,
+    shackles, slings, a spreader's top slings) at what it carries, and the load against the set's own rating: the numbers of
+    the Lifting gear window and the sheet's gear list (``gear_rating``), so Check is never greener than those."""
+    if set_of(load) is None:
+        return None
+    from . import gear_rating as GRT
+    from ..core import lifting_set as LS
+    try:
+        inp = GRT.of(load)
+        if inp.assumed or not inp.kg:
+            return None                                    # (not worked out on the load: the slings' own rows stand)
+        r = inp.rate()
+        uses = GRT.pieces(inp, r)
+    except Exception as exc:  # noqa: BLE001 – a set that cannot be rated: said, never green
+        return _whole([{"title": "the whole set", "use": None, "status": core.NOT_CHECKED,
+                        "message": f"its rating could not be worked out ({exc})"}])
+    if not r.rating:
+        return _whole([{"title": "the whole set", "use": None, "status": core.RED, "message": r.words}])
+    use = inp.kg / r.rating
+    parts = [{"title": title, "use": u, "status": _use_status(u),
+              "message": f"{ut.t(core.tonnes(kg), 2)} on {ut.t(core.tonnes(wll), 2)}"} for title, u, kg, wll in uses]
+    parts.append({"title": "the whole set", "use": use, "status": _use_status(use), "of": "rating",
+                  "message": f"{ut.t(core.tonnes(inp.kg), 2)} on its rating of {ut.t(core.tonnes(r.rating), 2)}"
+                             + (f" – {LS.weakest_words(r)}" if LS.weakest_words(r) else "")})
+    return _whole(parts)
+
+
+def _whole(parts: list) -> dict:
+    worst = max(parts, key=lambda x: (core._RANK.get(x["status"], 1), x["use"] or 0.0))
+    return {"check": "C4", "title": WHOLE_SET, "status": worst["status"], "use": worst["use"],
+            "message": f"{worst['title']}: {worst['message']}.", "words": core.STATUS_WORDS[worst["status"]], "parts": parts}
+
+
+WHOLE_SET = "Lifting gear set"
 
 
 def _use_status(use: float) -> str:
@@ -1626,7 +1680,12 @@ def _hang(scene, crane, load, h, used) -> object:
     load.rig_state = "HUNG"            # (before the drawing: a sling round a part is drawn in its part's rest frame)
     load.hung_on = crane.name
     _draw(scene, crane, load, h, used, hook_ob, emp)
-    load.rig_result = json.dumps(results(scene, h, used, load), default=float)
+    got = results(scene, h, used, load)
+    load.rig_result = json.dumps(got, default=float)
+    whole = _set_row(load)             # task 0930b: worked out from the hang just stored
+    if whole is not None:
+        got["checks"].append(whole)
+        load.rig_result = json.dumps(got, default=float)
     lifting._READ.clear()
     lifting._update()
     return h
