@@ -91,3 +91,15 @@ The rule behind all twelve: **delete only what this app made, after the copy tha
 
 **b – the render server** (the second AI builds) · **Branch:** `task/0990b-server-every-picture`. **Files:** `server/sender.py`, `farm.py`, `share.py`, `receiver.py`, `blender/server_link.py`; tests. Findings 9, 10, 11, 3, 12. The server throws a run away only after the PC has said, picture by picture with checksums, that it has them; that holds over a restart of either side.
 **Done when** also: 100 films with a stop of either side at a random moment, a full disk and an unreadable picture: every picture right on the PC, or the run still on the server with the reason on the screen.
+
+## Report 0987a
+
+Reproduced all four on 200ee0c55. Six cases failed first, including PRIVATE-42 with Labels off and on, and an unrelated zip both below and above the packing limit.
+
+- Hide part names skips part labels, custom groups and Film text and uses a plain page title. Tested the HTML and unpacked model, including all eight Film tick combinations. As in 0179, independent view names remain a separate choice. Check camera, slider and animation names and lettering in pictures before sharing.
+- Only a marked single-page zip matching the previous HTML byte for byte can be replaced or removed. Older unmarked zips stay. The message and Send choice point to the HTML in that case. Also needed core/customer.py for the mark, check and safe temporary file, and pccheck/lines/web3d.py to request a named export when testing Film text.
+- Each per-part STL set gets a fresh folder, named even for one file. Long identifiers wrap and paginate in the parts list. Step panels point to the list when short of space.
+
+Linux, Blender 5.2.3. 99 passed, one browser test skipped then passed with the same camera assertions in installed Chromium serving the page in memory. All 24 customer tests passed again after the last zip guard. Guide built and checked, precheck passed. One [full run] requested, Windows and GitHub verdict for the lead. GPT-6, actual picker variant and effort unavailable. The requested Medium fit.
+
+The stock PC check timed out starting Chromium. With a local Playwright launcher in its place the Film PC check passed (126 frames, worst 2.17 mm and 0.020°). No launcher changes committed.
