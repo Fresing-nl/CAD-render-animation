@@ -253,9 +253,10 @@ class Run:
 
     def ready(self) -> list[dict]:
         """The finished files, only ever growing: a film's frames once a card has looked at them (an older film's are
-        gone then), its fingerprint before them; everything else of a job once the job is done."""
+        gone then), its fingerprint before them; everything else of a job once the job is done. Only the folder the cards
+        render into (task 0952): one of an older name was sent along, and the PC has it."""
         with self.lock:
-            new, held, ids = [], {}, [j["id"] for j in self.m["jobs"]]
+            new, held, into, ids = [], {}, {}, [j["id"] for j in self.m["jobs"]]
 
             def hold(path):
                 bits = os.path.relpath(path, self.dir).replace(os.sep, "/").split("/")
@@ -275,6 +276,14 @@ class Run:
                                 or os.path.islink(os.path.join(d, name)) \
                                 or not os.path.exists(self.path("claims", f"{gate}{jid}.json")):
                             continue
+                        if gate == "frames_":
+                            if jid not in into:
+                                into[jid] = (read_json(self.path("claims", f"frames_{jid}.json"), {}) or {}).get("folder")
+                            if not into[jid]:         # which folder it is cannot be read now: said, and tried again
+                                hold(os.path.join(d, name))
+                                continue
+                            if rel.split("/")[2] != into[jid]:
+                                continue
                         try:
                             st = os.stat(os.path.join(d, name))
                         except FileNotFoundError:
