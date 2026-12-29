@@ -423,10 +423,10 @@ def rope(b, v, g, work):
     b.laid("ROPE", "wire_rope", P, g.r, strands=3, steps=2.6) if b.close else b.pipe("ROPE", "wire_rope", P[:: 1], g.r, 4) if b.near else None
     yg, zg = slack(g)
     way_in = [P[-1], (g.df, g.mid, g.zc + g.R + g.r), (g.dg, yg, zg), (g.ds + .02, yg, g.zd + g.wound + g.r)]
-    if b.close:                                                                                   # from the guide on round, as the turns on the drum are; then on over its top: the turn it lies in now, as far as that has come
+    if b.close:                                                                                   # from the guide on round, as the turns on the drum are; then on over its top: the turn it lies in now, as far as that has come; its end runs into the turn before
         part, R = turns_on_top(g) % 1, g.wound + g.r
         b.laid("SLACK ROPE", "wire_rope", way_in[:3], g.r)
-        way_in += [(g.ds - R * math.sin(2 * math.pi * q), yg + q * lay(g), g.zd + R * math.cos(2 * math.pi * q)) for q in np.linspace(0, part, 2 + int(part * 32))[1:]]
+        way_in += [(g.ds - R * math.sin(2 * math.pi * q), yg + (q + .5 * max(0.0, 1 - (part - q) / .12)) * lay(g), g.zd + R * math.cos(2 * math.pi * q)) for q in np.linspace(0, part, 2 + int(part * 32))[1:]]
         b.pipe("SLACK ROPE", "wire_rope", way_in[2:], g.r, 10)
     else:
         b.laid("SLACK ROPE", "wire_rope", way_in, g.r)

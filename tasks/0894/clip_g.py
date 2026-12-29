@@ -107,7 +107,7 @@ def one(shot, k, out, width):
         cam = next(w for w in text.split() if w.startswith("@cam="))
         a, e = ([float(c) for c in q.split(",")] for q in cam[5:].split(">"))
         text = text.replace(cam, "@cam=" + ",".join(f"{p + (q - p) * ease(t):.4f}" for p, q in zip(a, e)))
-    sheet.picture(text, str(out / f"{shot}_{k:03d}.jpg"), width, 24 if shot == "winch_guide" else 6)
+    sheet.picture(text, str(out / f"{shot}_{k:03d}.jpg"), width, 12 if shot == "winch_guide" else 6)
 
 
 def main():

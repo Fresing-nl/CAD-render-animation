@@ -122,7 +122,7 @@ def main():
                      f'<div class="six{how}">{"".join(map(pic, names))}</div><input type="text" id="r{n}" data-n="{n}" placeholder="A remark on {n} (optional)" aria-label="A remark on {n}"></section>')
     links = " · ".join(f'<a href="{e(u)}">{e(t)}</a>' for t, u in LINKS)
     css = STYLE + ".six.one{grid-template-columns:1fr}.top a{color:#9fd0ff}main h1{margin:34px 0 4px}@media(min-width:700px){.six.two{grid-template-columns:1fr 1fr}}"
-    clip = '<section><h2>What moves</h2><video controls muted playsinline preload="metadata" src="clip.mp4" style="width:100%;max-width:960px"></video><p>A quick draft in low resolution, 29 seconds.</p></section>' if (OUT / "clip.mp4").is_file() else ""
+    clip = '<section><h2>What moves</h2><video controls muted playsinline preload="metadata" src="clip.mp4" style="width:100%;max-width:960px"></video><p>A quick draft in low resolution, 38 seconds.</p></section>' if (OUT / "clip.mp4").is_file() else ""
     (OUT / "index.html").write_text(
         '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Winch, cable drums and workshop (0894g)</title><meta name="claude:search" content="Pictures of 3D models of three truck bodies: mobile cable winch, cable-drum truck, workshop truck. '
         'Before and after, close-ups, at work, lengths, grey views and all choices. One ticks what is good, writes remarks and copies the picks as one line."><meta name="viewport" content="width=device-width,initial-scale=1">'
