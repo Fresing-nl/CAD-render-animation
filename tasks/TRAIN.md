@@ -12,19 +12,8 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 task 0952 · claude/nifty-gates-0b97sh · 01f385f4b1ae78706f86ef8c758bb9f8150f9b3b · run 52500043022 · queued 29 Dec 12:24
 task 0962 · claude/modest-curie-gwbxoz · 90bbc462f23bd7ae904b2354f242f12e875d8290 · run 52504157347 · queued 29 Dec 12:49
 
-## On the train
-
-train 0.2.718 · train/0.2.718 · 7c765568feab5bcc24f07201a3536a338a230307 · tasks 0965, 0888b, 0968, 0960, 0956, 0945 · started 29 Dec 12:34
-task 0965 · claude/gracious-newton-zqdf1z · b76e630eebf3cc7520968f89bae04edcf39c1eb9 · run 52495362339 · queued 29 Dec 11:42
-task 0888b · claude/nifty-wright-x9ghjh · 9d0dfe1cf03fb9ef4e3c32f2939876483f2ac4b3 · run 52494197800 · queued 29 Dec 11:42
-task 0968 · claude/sweet-gates-jimogn · 4724a72c9e6698c75908eb56dff94d634a814f37 · run 52496318931 · queued 29 Dec 11:44
-task 0960 · claude/funny-ramanujan-7isji0 · 197456d88377669d36f7cfa41684a241d571ccd8 · run 52496182840 · queued 29 Dec 11:51
-task 0956 · claude/awesome-galileo-fha246 · 68c358baa8c1f9159cff5359dec4a7e4e9ffde62 · run 52499319181 · no version · queued 29 Dec 12:09
-task 0945 · claude/nifty-hawking-5b6z8e · 492d129dab9f77e41c94173b5edce36db5f3092d · run 52500145224 · queued 29 Dec 12:18
-
 ## Left the train
 
-- 28 Dec 13:35 task 0861c sent back: a conflict with main in tools/guide_screens.py – merge main into your branch, push, queue again
 - 28 Dec 16:01 train 0.2.698 landed on main: tasks 0861c (1d06fa7)
 - 28 Dec 16:37 train 0.2.699 landed on main: tasks 0857g (53c97e4)
 - 28 Dec 17:53 train 0.2.700 landed on main: tasks 0656b (4357dc5)
@@ -54,3 +43,4 @@ task 0945 · claude/nifty-hawking-5b6z8e · 492d129dab9f77e41c94173b5edce36db5f3
 - 29 Dec 11:52 task 0945 sent back: tests/test_render_server_0945.py::test_the_steps_that_make_a_film_longer_are_known fails on main with this task alone, and passes on main without it «AssertionError: assert {'cable_lift....le_combos.py'} == {'drive.py', ...le_combos.py'}» (train 0.2.717, run 52493645103, search 52504366394) – merge main into your branch, fix, push, wait for green, queue again
 - 29 Dec 11:52 train 0.2.717: tasks 0930b wait again in front, together
 - 29 Dec 12:33 train 0.2.717 landed on main: tasks 0930b, 0969, 0938, 0963, 0957, 0964 (68757d2)
+- 29 Dec 12:53 train 0.2.718 landed on main: tasks 0965, 0888b, 0968, 0960, 0956, 0945 (71b28ab)
