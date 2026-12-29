@@ -9,6 +9,7 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0952 · claude/nifty-gates-0b97sh · 5b7d5fafa844e9c72248036c11680cc40380d953 · run 52572063148 · queued 29 Dec 18:34
 
 ## Left the train
 
