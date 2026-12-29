@@ -967,6 +967,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0953 | **A scale model leaves out what it says it leaves out** (0950a) | worker | Opus · Medium | open – after 0935 is on `main`; before 0949a, **used from 4 January** | tasks/0951-what-the-film-from-nothing-found.md |
 | 0954 | **Large review: what landed on 28 and 29 December** (findings only) | second AI | GPT-6 | **open – can start** | tasks/0951-what-the-film-from-nothing-found.md |
 | 0955 | **Build measures a machine's height once** (0950b) | worker | Opus · Medium | open – after 0920, 0925, 0879b are on `main` | tasks/0951-what-the-film-from-nothing-found.md |
+| 0956 | **A slow GitHub turns nothing red** – Windows pieces that wait for an installer nobody builds yet, a checkout that hangs, a push without a run | worker | Opus · Medium | **open – can start, first** (no version) | tasks/0956-a-slow-github-turns-nothing-red.md |
 
 ## Done
 
