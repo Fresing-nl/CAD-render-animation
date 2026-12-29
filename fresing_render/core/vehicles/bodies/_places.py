@@ -18,7 +18,7 @@ from ..kit import FRONT, Door, plate, rbox, rect
 from ..spec import LEGAL
 from ..truck_frame import Option
 from . import _fittings as H
-from ._closed import FLOOR, SUB, frame, joints, leaf, pressed, rear, rear_frame, strip, tape, treads
+from ._closed import FLOOR, HARD, SUB, frame, joints, leaf, pressed, rear, rear_frame, strip, tape, treads
 
 BASE = FLOOR + P.SILL                     # where "0 above the floor" is
 INSET = .18                               # metres from the roof's edge to where its places are counted from
@@ -89,11 +89,11 @@ def frame_of(b, wall: str) -> tuple:
     if wall == "right":
         return np.diag([1.0, -1, 1]), np.zeros(3)
     if wall == "rear":
-        return np.array([[0., -1, 0], [1, 0, 0], [0, 0, 1]]), np.array([h - L, h, 0])
+        return np.array([[0., -1, 0], [1, 0, 0], [0, 0, 1]]), np.array([h - L, b.half, 0])
     if wall == "front":
-        return np.array([[0., 1, 0], [1, 0, 0], [0, 0, 1]]), np.array([-h, h, 0])
+        return np.array([[0., 1, 0], [1, 0, 0], [0, 0, 1]]), np.array([-h, b.half, 0])
     if wall == "roof":
-        return np.array([[1., 0, 0], [0, 0, -1], [0, 1, 0]]), np.array([0, h, b.top + FLAT - h])
+        return np.array([[1., 0, 0], [0, 0, -1], [0, 1, 0]]), np.array([0, b.half, b.top + FLAT - h])
     return np.eye(3), np.zeros(3)
 
 
@@ -151,6 +151,8 @@ class Things:
             with apart(self.b, i.wall, (i.at + i.end) / 2 if i.hinge == "front" else None):
                 z0 = (INSET if i.wall == "roof" else BASE) + i.up
                 DRAW[i.sort](self.b, i, z0, z0 + i.high, share(self.v, i), f"place{i.number + 1}")
+                if i.sort in ("double", "sliding"):
+                    lie_flat(self.b, self.b.h - FLAT, self.b.h + HARD - .0005)
         for wall in ("left", "right"):
             for i in self.on(wall):
                 if i.step:
@@ -233,7 +235,7 @@ def side_wall(b, style, holes, n=None, mat="body", trim="alu", thick=.030, d0=.0
 def rear_wall(b, things, frame_mat, mat="body", **kw) -> tuple:
     """The rear frame with a closed wall in it."""
     fr = y1, z0, z1 = rear_frame(b, frame_mat, **kw)
-    f, holes = b.L - FLAT, [rect(b.h - i.end, BASE + i.up, b.h - i.at, BASE + i.top, .012, 2) for i in things.on("rear") if P.sort_of(i.sort).hole]
+    f, holes = b.L - FLAT, [rect(b.half - i.end, BASE + i.up, b.half - i.at, BASE + i.top, .012, 2) for i in things.on("rear") if P.sort_of(i.sort).hole]
     zone, b.zone = b.zone, 2
     b.put(plate("REAR WALL", mat, rect(-y1 - .02, z0 - .02, y1 + .02, z1 + .02, 0, 1), FRONT, -f, -f + .032, 0, "body", tuple(holes)))
     b.zone = zone
@@ -280,7 +282,7 @@ def tape_wall(b, things, y1, z0, z1) -> None:
             a, e = (s * w - dy / 2, s * w + dy / 2) if flat else (u - dz / 2, u + dz / 2)
             stand = []
             for i in things.on("rear"):
-                ys, zs = (b.h - i.end, b.h - i.at), (BASE + i.up, BASE + i.top)
+                ys, zs = (b.half - i.end, b.half - i.at), (BASE + i.up, BASE + i.top)
                 stand.append((*ys, *zs) if flat else (*zs, *ys))
             c, half = (u, dz / 2) if flat else (s * w, dy / 2)
             for j, (p, q) in enumerate(spans(a, e, stand, c - half, c + half, .03)):
@@ -294,12 +296,12 @@ def tape_wall(b, things, y1, z0, z1) -> None:
 def cut_front(b, things) -> None:
     """The front wall with what stands in it: its sheet and lining cut."""
     holes = [i for i in things.on("front") if P.sort_of(i.sort).hole]
-    _cut(b, ("BOX FRONT", "BOX LINING"), [((1.2, i.wide, i.high), (0, b.h - (i.at + i.end) / 2, BASE + (i.up + i.top) / 2)) for i in holes], lambda p: p.V[:, 0].min() > -.2)
+    _cut(b, ("BOX FRONT", "BOX LINING"), [((1.2, i.wide, i.high), (0, b.half - (i.at + i.end) / 2, BASE + (i.up + i.top) / 2)) for i in holes], lambda p: p.V[:, 0].min() > -.2)
 
 
 def cut_roof(b, things) -> None:
     holes = [i for i in things.on("roof") if P.sort_of(i.sort).hole]
-    _cut(b, ("ROOF SHEET", "ROOF LINING", "ROOF BOW"), [((i.wide, i.high, 1.0), (-(i.at + i.end) / 2, b.h - INSET - (i.up + i.top) / 2, b.top)) for i in holes], lambda p: True)
+    _cut(b, ("ROOF SHEET", "ROOF LINING", "ROOF BOW"), [((i.wide, i.high, 1.0), (-(i.at + i.end) / 2, b.half - INSET - (i.up + i.top) / 2, b.top)) for i in holes], lambda p: True)
 
 
 def _cut(b, names, boxes, mine) -> None:
@@ -319,6 +321,21 @@ def _cut(b, names, boxes, mine) -> None:
             b.out[k] = q
 
 
+def lie_flat(b, y, most) -> None:
+    """What was drawn just now (in ``apart``) and stands out of the wall's face ``y`` further than ``most`` is made as much flatter as it takes: the truck is no wider for it."""
+    now = max((p.V[:, 1].max() for p in b.out), default=0.0)
+    if now <= most:
+        return
+    s = (most - y) / (now - y)
+    for k, p in enumerate(b.out):
+        out = p.V[:, 1] > y
+        if out.any():
+            V, N = p.V.copy(), p.N.copy()
+            V[out, 1] = y + (V[out, 1] - y) * s
+            N[:, 1] /= s
+            b.out[k] = replace(p, V=V, N=N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9))
+
+
 # --------------------------------------------------------------------------------------------- what stands in them
 def nr(b, n: int, few: int = 1) -> int:
     """How many pieces a rounding gets."""
@@ -336,7 +353,7 @@ def door(b, i, z0, z1, k, node):
     frame(b, d, e, z0, z1)
     leaf(b, d, e, z0, z1, node, out=k if i.swing < 120 else 0)               # (back against the wall its handle lies in its pan)
     if b.near and i.high >= 1.5:
-        H.grab(H.Face(b), d - .09, y + .001, z0 + .35, z0 + .90)
+        H.grab(H.Face(b), d - .09, y + .001, z0 + .35, z0 + .90, k)
     swings(b, node, d, e, False, i.swing, k)
 
 
@@ -628,7 +645,7 @@ def vent(b, i, z0, z1, k, node):
 
 def lamp(b, i, z0, z1, k, node):
     """An LED work lamp in its bracket: ribs behind, a glass with its row of lights, the cable into the wall."""
-    d, e, y = i.at, i.end, b.h - FLAT
+    d, e, y = i.at, i.end, b.h - FLAT - .0035
     zm, high = (z0 + z1) / 2, z1 - z0
     f = H.Face(b)
     back = y + (.016 if f.close else -.002)
@@ -704,7 +721,7 @@ def awning(b, i, z0, z1, k, node):
         for q in (d + .002, e - .010):
             f.along("AWNING RAIL", "grey", [(at - .007, z0 + .010 + lift), (at + .007, z0 + .008 + lift), (at + .014, z0 + .024 + lift), (at + .015, z1 - .030 + lift), (at + .009, z1 - .012 + lift), (at - .007, z1 - .010 + lift)], q, q + .008)
     else:
-        b.box("AWNING RAIL", "alu", (d + .01, e - .01), (at - .006, at + .012 + .02 * (k > 0)), (z0 + .012 - drop, z1 - .012 - drop - .02 * (k > 0)), .006)
+        b.box("AWNING RAIL", "alu", (d + .01, e - .01), (at - .008, at + .012 + .02 * (k > 0)), (z0 + .012 - drop, z1 - .012 - drop - .02 * (k > 0)), .006)
     if shut:
         return
     z = z0 + .065

@@ -19,7 +19,8 @@ from ..parts import lamp_box, opened
 from ..truck_frame import Field, Number, Option
 from . import _fittings as H
 
-SUB, FLOOR, W = .10, .18, 2.55            # the body's own frame on the truck's; the loading floor; how wide
+SUB, FLOOR, W = .10, .18, 2.55            # the body's own frame on the truck's; the loading floor; how wide over everything, folded for the road
+HARD = .0255                              # how far hinges and what is folded away stand out of the shell: the law counts them, so the shell is that much narrower
 OPEN = lambda *more: Field("open", "Stands", (Option("closed", "Closed", 12), Option("rear", "Open at the rear", 0), *more))              # noqa: E731
 CARGO = Field("cargo", "Inside", (Option("none", "Empty", 1), Option("pallets", "Pallets", 1)))
 REAR = {"rear": ("lamps", "underrun"), "left": ("side_guard",), "right": ("side_guard",)}
@@ -36,7 +37,7 @@ FAR_LESS = ("DOOR EDGING", "LOCK BAR", "BOX HINGE", "RUBBER BUFFER", "STEP SIDE"
 class Closed(Bench):
     def __init__(self, v, high, w=W):
         super().__init__(v)
-        self.L, self.w, self.h, self.top = v.length, w, w / 2, round(SUB + high, 4)
+        self.L, self.w, self.h, self.half, self.top = v.length, round(w - 2 * HARD, 4), w / 2 - HARD, w / 2, round(SUB + high, 4)
         self.sides, self.zone, self.shares = (1, -1), 1, {}
         self.busy, self.few = False, not v.close and getattr(v, "cargo", "none") != "none" and getattr(v, "open", "closed") != "closed"       # its load is seen too: fewer small things
 
@@ -373,7 +374,7 @@ def side_door(b: Closed, d, z1, mat="body", node="side_door_l", share=0.0, wide=
     frame(b, d, e, z0, z1)
     leaf(b, d, e, z0, z1, node, grip=handle, mat=mat)
     if b.near and handle:
-        H.grab(H.Face(b), d - .09, y + .001, z0 + .35, z0 + .90)
+        H.grab(H.Face(b), d - .09, y + .001, z0 + .35, z0 + .90, share)
     b.hinge(node, (e + .006, y + .014, 0), "z", 168, share)
     if steps:                                                                # out when the door is open, else pushed in under the floor
         treads(b, "deep", d + .10, e - .10, 1.0 if share else 0.0)
@@ -505,7 +506,7 @@ def double_doors(b: Closed, frame, mat="body", leaf=.032, bars=2, hinges=4, meta
                 w.heads([(L - .088 + .0 * s, b.h + .0055, z + s * .020) for s in (1, -1)], .0085, "steel", "bolt")
         for k, y in enumerate((.105, .56 * y1)[:bars] if bars > 1 else (.16,)):              # (not over the middle of the red tape)
             H.lock_bar(q, fix, y, f + .0005, z0, z1, z0 + (.40, .57)[k], "bar_zinc" if metal == "galv" else metal, L + .0045)
-        H.holder(H.Face(b), L - y1 - .035, .096, b.h - .002)                  # the hook on the side that holds the leaf
+        H.holder(H.Face(b), L - y1 - .035, .096, b.h - .002, share)                  # the hook on the side that holds the leaf
     b.hinge(node, (*P, 0), "z", far, share)
 
 
@@ -649,7 +650,7 @@ def pallets(b: Closed, d0, d1, high=1.75, kind="cartons", inside=2.40, rows=2):
         return
     for k in range(n):
         for s in range(rows):
-            d, y = d0 + .82 * k + .41, (inside / 4 + .005) * (1 if s else -1) if rows > 1 else 0
+            d, y = d0 + .82 * k + .41, (inside / 4 + .001) * (1 if s else -1) if rows > 1 else 0
             pallet(b, d, y)
             pick = (7 * k + 4 * s) % 5
             if kind == "crates":
@@ -673,18 +674,18 @@ def cartons(b, d, y, high, pick):
     z, n = FLOOR + .144, max(2, round(high / .30))
     t = high / n
     if not b.v.close:
-        b.box("CARTONS", "carton", (d - .39, d + .39), (y - .585, y + .585), (z, z + high), 0, seg=0)
+        b.box("CARTONS", "carton", (d - .39, d + .39), (y - .575, y + .575), (z, z + high), 0, seg=0)
         if b.near:
             for q in range(1, n):
-                b.box("CARTON JOINT", "dark", (d - .392, d + .392), (y - .587, y + .587), (z + q * t - .004, z + q * t + .004), 0, seg=0)
+                b.box("CARTON JOINT", "dark", (d - .392, d + .392), (y - .577, y + .577), (z + q * t - .004, z + q * t + .004), 0, seg=0)
         return
     for q in range(n):
         nx, ny = ((2, 3), (2, 2))[(q + pick) % 2]
         for i in range(nx):
             for j in range(ny):
-                a, w = .78 / nx, 1.17 / ny
-                b.box("CARTONS", "carton", (d - .39 + a * i + .003, d - .39 + a * (i + 1) - .003), (y - .585 + w * j + .003, y - .585 + w * (j + 1) - .003), (z + t * q + .002, z + t * (q + 1) - .002), 0, seg=0)
-                b.box("CARTON TAPE", "tape", (d - .39 + a * (i + .5) - .025, d - .39 + a * (i + .5) + .025), (y - .585 + w * j + .002, y - .585 + w * (j + 1) - .002), (z + t * q + .004, z + t * (q + 1) - .0015), 0, seg=0)
+                a, w = .78 / nx, 1.15 / ny
+                b.box("CARTONS", "carton", (d - .39 + a * i + .003, d - .39 + a * (i + 1) - .003), (y - .575 + w * j + .003, y - .575 + w * (j + 1) - .003), (z + t * q + .002, z + t * (q + 1) - .002), 0, seg=0)
+                b.box("CARTON TAPE", "tape", (d - .39 + a * (i + .5) - .025, d - .39 + a * (i + .5) + .025), (y - .575 + w * j + .002, y - .575 + w * (j + 1) - .002), (z + t * q + .004, z + t * (q + 1) - .0015), 0, seg=0)
 
 
 CRATES = ("lens_red", "mark_green", "yellow_hose", "grey", "tape")

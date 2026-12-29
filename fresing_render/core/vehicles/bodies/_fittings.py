@@ -303,19 +303,26 @@ def gas_spring(b, foot, head, out=(0, 0), r=.011):
             f.rod("GAS STRUT", "steel", [(q[0] - .016, q[1], q[2]), (q[0] + .012, q[1], q[2])], .0055, 8)
 
 
-def holder(fix: Face, u, z, w, reach=.060, name="DOOR HOLDER"):
-    """What catches an open leaf: a bent rod with a rubber foot on its plate."""
+def holder(fix: Face, u, z, w, out=1.0, reach=.060, name="DOOR HOLDER"):
+    """What catches an open leaf: a bent rod with a rubber foot on its plate. ``out`` 0: turned down, it lies along the side for the road."""
     fix.box(name, "galv", (u - .038, u + .038), (w - .004, w + .004), (z - .0225, z + .0225), .003)
-    fix.rod(name, "galv", [(u - .020, w + .002, z), (u - .020, w + reach * .7, z), (u + .030, w + reach * .8, z)] if fix.close else [(u - .020, w + .002, z), (u + .030, w + reach * .8, z)], .0065, 8, 4)
+    if out:
+        fix.rod(name, "galv", [(u - .020, w + .002, z), (u - .020, w + reach * .7, z), (u + .030, w + reach * .8, z)] if fix.close else [(u - .020, w + .002, z), (u + .030, w + reach * .8, z)], .0065, 8, 4)
+        foot = [(u + .026, w + reach * .79, z), (u + .052, w + reach * .82, z)]
+    else:
+        y = w + .0105
+        fix.rod(name, "galv", [(u - .020, y, z), (u - .020 - reach * .7, y, z), (u - .020 - reach * .8, y, z + .050)] if fix.close else [(u - .020, y, z), (u - .020 - reach * .8, y, z + .050)], .0065, 8, 4)
+        foot = [(u - .020 - reach * .79, y, z + .046), (u - .020 - reach * .82, y, z + .072)]
     if fix.close:
-        fix.rod(name, "rubber", [(u + .026, w + reach * .79, z), (u + .052, w + reach * .82, z)], .010, 10)
+        fix.rod(name, "rubber", foot, .010, 10)
         fix.heads([(u + q, w + .004, z + .012) for q in (-.030, .006)] + [(u + .030, w + .004, z - .012)], .005, "steel", "bolt")
 
 
-def grab(fix: Face, u, w, z0, z1, name="GRAB HANDLE", mat="stainless"):
-    """A bar to pull oneself up by, on two feet."""
-    o = .048
-    pts = [(u, w, z0), (u, w + o * .7, z0 + .006), (u, w + o, z0 + .030), (u, w + o, z1 - .030), (u, w + o * .7, z1 - .006), (u, w, z1)] if fix.close else [(u, w - .028, z0), (u, w + o, z0 + .02), (u, w + o, z1 - .02), (u, w - .028, z1)]
+def grab(fix: Face, u, w, z0, z1, out=1.0, name="GRAB HANDLE", mat="stainless"):
+    """A bar to pull oneself up by, on two feet. ``out`` 0: folded, it lies flat beside its feet for the road."""
+    o, at = .048, (lambda q: (u, w + q)) if out else (lambda q: (u - q, w + min(q, .016)))
+    q0 = 0 if fix.close else -.028
+    pts = [(*at(q), z) for q, z in ([(q0, z0), (o * .7, z0 + .006), (o, z0 + .030), (o, z1 - .030), (o * .7, z1 - .006), (q0, z1)] if fix.close else [(q0, z0), (o, z0 + .02), (o, z1 - .02), (q0, z1)])]
     fix.rod(name, mat, pts, .0115, 12, 5)
     if fix.close:
         for z, s in ((z0, -1), (z1, 1)):

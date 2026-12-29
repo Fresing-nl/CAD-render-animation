@@ -99,7 +99,7 @@ def make(v):
     for s, name in ((1, "left"), (-1, "right")):
         with b.only(s):
             hole = holes[name] = things.holes(name) if v.places is not None else (side_door(b, b.L * .42, min(b.top - .24, FLOOR + 2.02), share=1.0 if beside else 0.0),) if v.side_door in (name, "both") else ()
-            (wall if v.places is None else S.side_wall)(b, "plain", hole, thick=.062)
+            (wall if v.places is None else S.side_wall)(b, "plain", hole, thick=.052)
             if b.near and v.look == "steel":                                 # a bump rail and a scuff plate along the foot
                 for a, e in S.spans(.12, b.L - .10, hole, .216, .46):
                     b.across("SCUFF PLATE", "stainless", rect(a, .216, e, .46, .01, 1), b.h - .013, b.h - .009, both=True)
@@ -118,7 +118,7 @@ def make(v):
     if b.near and S.shows(v):                                        # the evaporator under the roof
         evaporator(b, .08, b.top - .088)
     if S.shows(v):
-        I.inside(b, v, .079, .081, holes, fr[0], fr[2], cold=True)
+        I.inside(b, v, .069, .081, holes, fr[0], fr[2], cold=True)
         I.load(b, v, .70, b.L - .2, 2.42)
     things.draw()
     m = b.finish(boxes, logo=-.0115)

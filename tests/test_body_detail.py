@@ -120,3 +120,31 @@ def test_bodies_set_at_random_hold_together(seed):
             parts = body(sp, level).parts
             assert sum(len(p.T) for p in parts) <= most, (level, said)
             assert level == "light" or loose(parts) == [], (level, said)
+
+
+def wide(sp, level) -> tuple:
+    """(what the truck says, what its body measures over everything)."""
+    return F.FRAME.layout(sp).size().width, 2 * max(float(np.abs(p.V[:, 1]).max()) for p in body(sp, level).parts)
+
+
+@pytest.mark.parametrize("kind", ("box", "reefer", "furniture", "curtain", "beverage", "livestock"))
+def test_the_width_that_is_said_is_what_is_there(kind):
+    """Shut, for the road: hinges, holders and handles count (Regulation (EU) 2021/535, annex XIII, leaves out lamps and little else)."""
+    for level, _most in LEVELS:
+        said, there = wide(truck(body=kind), level)
+        assert said - .03 < there < said + .001, (level, said, there)
+
+
+@pytest.mark.parametrize("sort", [s.id for s in P.SORTS if "left" in s.walls])
+def test_nothing_in_a_side_makes_the_truck_wider(sort):
+    for kind in ("box", "reefer", "furniture"):
+        sp = truck(body=kind, body_places=[[sort, {"wall": "left", "at": 2.4}], [sort, {"wall": "right", "at": 2.4}]])
+        for level, _most in LEVELS:
+            said, there = wide(sp, level)
+            assert there < said + .001, (kind, level, said, there)
+
+
+def test_what_is_folded_for_the_road_comes_out_with_the_doors():
+    far = lambda sp, name: max(float(np.abs(p.V[:, 1]).max()) for p in body(sp, "close").parts if p.name == name)      # noqa: E731
+    assert far(truck(body_open="rear"), "DOOR HOLDER") > far(truck(), "DOOR HOLDER") + .02
+    assert far(one("door", 1), "GRAB HANDLE") > far(one("door"), "GRAB HANDLE") + .02
