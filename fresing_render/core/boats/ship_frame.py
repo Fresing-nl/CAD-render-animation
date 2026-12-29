@@ -392,7 +392,7 @@ def _hull_parts(parts, most):
     hull = [p for p in parts if p.name.startswith("HULL ")]
     if not hull:
         return slim(parts, most)
-    if any(p.mat in ("belly", "topside", "brow") for p in hull):
+    if any(p.mat in ("belly", "topside", "brow", "leg", "leg_wet", "deckbox") for p in hull):
         hull = _seams(hull)
     details = [p for p in parts if not p.name.startswith("HULL ")]
     room = max(int(.60 * most), most - kit.triangles(details))

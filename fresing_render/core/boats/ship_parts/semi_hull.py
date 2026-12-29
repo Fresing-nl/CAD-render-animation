@@ -483,7 +483,6 @@ def _make(v):
 
     def keys(c, nn, K_):
         K_[(np.abs(c[:, 2] - line) < 1e-4) & (np.abs(nn[:, 2]) > .999)] = "cut"
-        K_[(np.abs(c[:, 2] - low) < 1e-4) & (nn[:, 2] > .999)] = "cut"
         K_[(K_ == "deck") & (c[:, 2] < n.depth - T - .3)] = "hull"
         K_[K_ == "deck"] = "laydeck"
         K_[(K_ == "hull") & (c[:, 2] > low - .02)] = "box"
@@ -493,8 +492,7 @@ def _make(v):
     wet = "leg_wet"
     dry = {"hull": "deckbox", "house": "leg"}[v.paint]
     hi, lo = M.split_by_plane([0, 0, 1], line)
-    top_, mid = hi.split_by_plane([0, 0, 1], low)                       # (a column's side may lie in one plane with the box's: each its own paint)
-    for m, tone in ((lo, wet), (mid, dry), (top_, dry)):
+    for m, tone in ((lo, wet), (hi, dry)):                              # (never cut at the box's underside: that leaves the columns' ends inside her; no side of a column lies in one plane with the box's: ``INSET``)
         for p in painted(f, m, 32.0, keys):
             if p.mat == "cut":
                 continue
