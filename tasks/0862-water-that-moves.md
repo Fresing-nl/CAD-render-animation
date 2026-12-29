@@ -281,10 +281,10 @@ The independent look was at the test pictures before the last mending, not at th
   the colour list; added). The others were not: `test_library_keep`, `test_map_to_pieces` (by the clock), a piece stopped at 15 minutes.
 - **For the lead:** `test_module_props::test_undo_and_redo` fails on a web machine whose bare Blender has no `manifold3d`
   (`core/vehicles/kit.py` takes it in at the start); not this task's.
-- **Runs:** one `[full run]` after the merge (52593185508), still going when this was written.
+- **Runs:** one `[full run]` after the merge (52593185508): green at the first try, 60 minutes.
 - **Model:** Opus · Medium. Right for the look; the flow faults of round 2 (hollows, shapes) were nearer to High.
 
-**State:** built and merged with `main`; waits for the full run, then queues for the merge train.
+**State:** done; full run green, queued for the merge train.
 
 In words, from river guides for canoeists: a smooth cushion before a rock, white seams from its shoulders, broken water behind. So is ours.
 
