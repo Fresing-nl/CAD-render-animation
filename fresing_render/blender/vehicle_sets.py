@@ -162,8 +162,10 @@ def on_axles(root) -> bool:
 
 def change_all(scene, jobs: list) -> tuple:
     """``jobs`` = [(root, spec)], one go. Returns (how many, words about those that would not)."""
+    from . import transporter
     ground, n, words = ground_of(scene), 0, []
-    with vehicle_loads.aside(*[r for r, _sp in jobs]):                   # what the user put on them hangs on them again afterwards
+    # what the user put on them hangs on them again afterwards (a transporter that drives does that itself: loose, its load would be ground to its wheels)
+    with vehicle_loads.aside(*[r for r, _sp in jobs if transporter.of(scene, r) is None]):
         n = _change_all(scene, jobs, ground, words)
     return n, words
 

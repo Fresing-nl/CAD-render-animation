@@ -1396,6 +1396,7 @@
   "tests/test_workshop_small.py": 22.4,
   "tests/test_workshop_stands.py": 23.0,
   "tests/test_vehicle_combos.py": 369.0,
+  "tests/test_vehicle_combos_keep.py": 206.0,
   "tests/test_vehicle_combos_break.py": 428.4,
   "tests/test_vehicle_ahead.py": 35.0,
   "tests/test_vehicle_sets.py": 255.5,
