@@ -229,6 +229,7 @@ class Layout:
                 self.clash(f"Behind the last axle of a tractor the frame is at most 1.45 m long, not {m2(ov)}", "overhang", "body")
         else:
             l0, l1, step, usual = self.body.length
+            l0 = min(l1, max(l0, self.body.grows(self._own_of_body())))
             over = self.body.over
             fixed = front - tail - middle + over                       # (a body that reaches ``over`` metres behind the frame)
 
@@ -589,6 +590,10 @@ class Layout:
             if "drawbar" in p.thing.gives:
                 out["drawbar"] = (round(self.end - .12, 4), 0.0, round(self.frame_z - .10, 4))
         return out
+
+    def _own_of_body(self):
+        """The body's own choices before its length is known."""
+        return values(self.body, self.own("body", self.body), self.facts())
 
     def body_values(self, length=None):
         L = self.bed if length is None else length

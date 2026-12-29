@@ -1,15 +1,21 @@
 """Tipper to the rear (task 0883h): a square, a half-round or an insulated body on a ram behind the cab."""
 import numpy as np
 
+from dataclasses import replace
+
 from ..kit import FRONT, Door, cross, plate, prism, solid
 from ..trailer_walls import half_pipe, tarp_roof
 from ..truck_frame import Body, Field, Number, Option
 from . import _loads as G
-from ._open import BARE, HALF, OVER_THE_REAR, SUB, Bed, arms, cargo, hinge, ladder, ram, subframe, tipped
+from ._open import BARE, FILL, HALF, MORE, OVER_THE_REAR, SUB, Bed, arms, cargo, full, hinge, holds, ladder, loose, ram, rear_lid, subframe, tipped
 
 D0, TILT = .34, 50.0                        # the ram stands before the front wall
 Z0 = SUB + .05                              # the body's lowest line, on rubber blocks
 TH = .16                                    # the hinge above the frame
+
+
+def tilt(v):
+    return v.tilt or TILT
 
 
 def _high(v):
@@ -73,8 +79,59 @@ def gate(s, L, w, floor, z1, outline=None, node="tip"):
     return since
 
 
+def tailgate(s, v, L, w, floor, z1, out=None, up=0.0, node="tip"):
+    """The tailgate as it was chosen, where it is when the body is tipped by ``up`` degrees."""
+    kind = v.tailgate
+    since = gate(s, L, w, floor, z1, out, node)
+    if kind == "chute":                                                              # a slide in the gate, a trough below it
+        zone, s.zone = s.zone, 2
+        c = floor + .06
+        s.box("CHUTE FRAME", "body", (L + .003, L + .075), (-.36, .36), (c - .10, c + .56), .010, node=node)
+        s.box("CHUTE SLIDE", "steel", (L + .076, L + .084), (-.27, .27), (c - .02 + (.30 if up else 0), c + .46 + (.30 if up else 0)), 0, node=node)
+        s.box("CHUTE GUIDE", "steel", (L + .070, L + .096), (.27, .31), (c - .04, c + .82), .004, both=True, node=node)
+        s.box("CHUTE LEVER", "steel", (L + .096, L + .116), (-.02, .02), (c + .40, c + .98), .005, node=node)
+        s.side_plate("CHUTE SIDE", "body", [(L + .06, c + .06), (L + .42, c - .26), (L + .42, c - .40), (L + .06, c - .10)], (.262, .270), node=node)
+        s.side_plate("CHUTE FLOOR", "body", [(L + .06, c - .10), (L + .42, c - .40), (L + .42, c - .408), (L + .06, c - .108)], (-.268, .268), both=False, node=node)
+        s.zone = zone
+    elif kind in ("bottom", "doors") and s.near:                                       # its hinges
+        for q in (.35, .95) if kind == "bottom" else ():
+            s.box("TAILGATE HINGE", "steel", (L - .03, L + .075), (q - .06, q + .06), (floor - .13, floor - .05), .010, both=True, node=node)
+        for z in np.linspace(floor + .15, z1 - .15, 3) if kind == "doors" else ():
+            s.box("TAILGATE HINGE", "steel", (L - .03, L + .075), (w / 2 - .035, w / 2 + .008), (z - .06, z + .06), .008, both=True, node=node)
+        if kind == "doors":
+            s.box("TAILGATE JOINT", "dark", (L + .001, L + .0635), (-.004, .004), (floor - .04, z1 + .04), 0, node=node)
+            s.tube("TAILGATE BAR", "steel", [(L + .078, .12, floor - .08), (L + .078, .12, z1 + .06)], .016, 8, both=True, node=node)
+    if up:
+        if kind == "top":
+            s.turned(since, "y", (L - .07, z1 + .095), -up * .92)
+        elif kind == "bottom":
+            s.turned(since, "y", (L + .02, floor - .09), 90.0 + (90 - up) * .55)
+        elif kind == "doors":
+            _apart(s, since, L, w)
+    return since
+
+
+def _apart(s, since, L, w):
+    """The tailgate cut in the middle: both leaves stand open along the sides."""
+    got, s.m.parts[since:] = s.m.parts[since:], []
+    for p in got:
+        if p.name in ("TAILGATE BRACKET", "TAILGATE ARM", "TAILGATE PIN", "TAILGATE HINGE"):
+            s.m.parts.append(p)
+            continue
+        for q in (1, -1):
+            V = p.V.copy()
+            if V[:, 1].min() * q >= -.02 or V[:, 1].max() * q <= .02:
+                if p.V[:, 1].mean() * q < 0 or p.name == "TAILGATE JOINT":
+                    continue
+            V[:, 1] = np.where(V[:, 1] * q < .01, .01 * q, V[:, 1])                      # (a plate or a beam across: its half)
+            a, c = np.radians(255.0) * q, np.array([s.x(L - .01), q * (w / 2 + .012), 0])
+            R = np.array([[np.cos(a), np.sin(a), 0], [-np.sin(a), np.cos(a), 0], [0, 0, 1]])
+            s.m.parts.append(replace(p, V=(V - c) @ R.T + c, N=p.N @ R.T))
+
+
 def make(v):
     s, L, h = Bed(v), v.length, _high(v)
+    TILT = tilt(v)
     w, up = 2 * HALF - .01, v.pose == "up"
     subframe(s, .04, L - .06)
     hinge(s, L - .32, TH, .56)
@@ -118,20 +175,27 @@ def make(v):
         s.box("TIPPER CANOPY", "body", (-ahead, D0 + .02), (-w / 2 + .06, w / 2 - .06), (top + .002, top + .014), .003, node="tip")
         for q in (.35, 1.05):
             s.side_plate("CANOPY RIB", "body", [(-ahead + .02, top + .001), (D0, top + .001), (D0, top - .07), (-ahead + .3, top - .03)], (q - .006, q + .006), node="tip")
-    since = gate(s, L, w - (0 if out is None else .14), floor, z1, None if out is None else [(a * .985, b) for a, b in out])
-    if up:
-        s.turned(since, "y", (L - .07, z1 + .095), -TILT * .92)
-    if v.cover == "tarp" and not up and v.cargo == "empty" or v.cover == "tarp" and v.cargo in ("sand", "gravel", "asphalt") and not up:
+    tailgate(s, v, L, w - (0 if out is None else .14), floor, z1, None if out is None else [(a * .985, b) for a, b in out], TILT if up else 0.0)
+    extra = v.boards or 0.0
+    if extra:                                                                        # planks in brackets on the sides' edge
+        y = w / 2 - .055
+        m = max(1, round(extra / .20)) if s.near else 1
+        for k in range(m):
+            s.box("TOP BOARD", "wood", (D0 + .02, L - .06), (y - .015, y + .015), (z1 + .004 + extra * k / m, z1 + extra * (k + 1) / m - .004), .004, both=True, node="tip")
+        for d in np.linspace(D0 + .25, L - .30, max(2, round((L - D0) / 1.1))):
+            s.box("TOP BOARD HOLDER", "steel", (d - .03, d + .03), (y + .015, y + .025), (z1 - .08, z1 + extra - .02), .003, both=True, node="tip")
+    if v.cover == "tarp" and not up and v.cargo == "empty" or v.cover == "tarp" and v.cargo != "empty" and not up:
         tarp_roof(s, -(D0 + .02), L - .02, z1 + .03, w - .04, .16, node="tip", mat="black")
     elif v.cover == "tarp":
         s.tube("COVER ROLL", "black", [(D0 + .1, w / 2 - .02, z1 + .06), (L - .1, w / 2 - .02, z1 + .06)], .055, 12, node="tip")
     if v.cargo != "empty":
         a, b = (D0 + (L - D0) * .42, L - .03) if up else (D0 + (.02 if out is None else .20), L - .02)
-        fill = floor + h * (.42 if up else .70 if v.cover == "none" else .66)
+        f, tall = full(v), h + extra
+        fill = floor + (h * .42 if up else tall * .70 if v.cover == "none" else h * .66) * f
         if out is not None:                                                          # as wide as the round body is at that height
             half = min([half] + [abs(y) for y, z in out if abs(z - fill) < .08]) - thick - .005 if fill < z1 - .1 else half
-        G.heap(s, a, b, half, fill, min(fill + h * .34, z1 + (.30 if v.cover == "none" else .02)), v.cargo, "tip")
-    if s.near and not up:
+        G.heap(s, a, b, half, fill, min(fill + h * .34 * min(1, .4 + f), z1 + extra + (.30 if v.cover == "none" else .02)), v.cargo, "tip")
+    if s.near and not up and v.ladder == "yes":
         ladder(s, D0 - .06, -.95, floor, z1, -.34, "tip")
     head = (.17, z1 - .10)
     s.m.doors["tip"] = Door((s.x(pin[0]), 0.0, pin[1]), "y", TILT)
@@ -151,8 +215,45 @@ def _top(v):
     h = _high(v)
     z1 = (Z0 + .20 if v.shape == "square" else Z0 + .05) + h
     if v.pose == "up":
-        return tipped((D0 - .06, z1 + .16), (v.length - .32, TH), TILT)[1]
-    return z1 + (.35 if v.cargo != "empty" else .20)
+        return max(tipped((D0 - .06, z1 + max(.16, .02 + (v.boards or 0))), (v.length - .32, TH), tilt(v))[1], z1 + .20)
+    return z1 + (v.boards or 0) + (.35 if v.cargo != "empty" else .20)
+
+
+def _top_down(v):
+    return (Z0 + .20 if v.shape == "square" else Z0 + .05) + _high(v)
+
+
+def reach(v):
+    if v.pose == "rest":
+        return .12 if v.tailgate != "chute" else .44
+    pin = (v.length - .32, TH)
+    out = max(0.0, tipped((v.length + .06, _top_down(v)), pin, tilt(v))[0] - v.length) + .35
+    if v.tailgate == "top":
+        return max(out, _swung(v))
+    return out + {"bottom": _high(v) + .1, "chute": .55, "doors": .30}[v.tailgate]
+
+
+def _swung(v):
+    """The hanging tailgate's lower edge."""
+    a = tilt(v)
+    if a > 40:
+        return 0.0
+    h = _high(v) + .3
+    return tipped((v.length + .06, _top_down(v)), (v.length - .32, TH), a)[0] - v.length + h * np.sin(np.radians(a * .1)) + .25
+
+
+def check(v, lay):
+    if v.shape != "square" and v.tailgate in ("bottom", "doors"):
+        yield "The tailgate of a round body hangs from above", ("body_tailgate", "body_shape")
+
+
+def inside(v):
+    """Its inside for loose material (0898), with the tailgate as its lid."""
+    floor, z1, w = _top_down(v) - _high(v), _top_down(v), 2 * HALF - .01
+    half = w / 2 - .06 if v.shape == "square" else (w - .12) / 2 - .09
+    by = {"top": "bottom", "bottom": "top", "doors": "side", "chute": "bottom"}[v.tailgate]
+    lid = rear_lid(-v.length, half if v.tailgate != "chute" else .27, floor, z1 if v.tailgate != "chute" else floor + .46, "Tailgate", by)
+    return holds(-v.length, -D0, half, floor, z1, v, (lid,))
 
 
 MODULE = Body("tipper", "Tipper", make, weight=3, length=(3.6, 7.2, .05, 5.0), asks=("bed", "frame_z", "cab_roof"), usual=BARE, needs=OVER_THE_REAR, gives=("open", "tips"),
@@ -161,10 +262,10 @@ MODULE = Body("tipper", "Tipper", make, weight=3, length=(3.6, 7.2, .05, 5.0), a
                       Field("look", "Square sides", (Option("ribs", "Posts", 2), Option("smooth", "Folded, few posts", 1))),
                       Field("cover", "Cover", (Option("none", "None", 2), Option("tarp", "Cloth", 1))),
                       Field("pose", "Position", (Option("rest", "Down", 1), Option("up", "Tipped", 0))),
-                      cargo(("sand", "Sand"), ("gravel", "Gravel"), ("asphalt", "Asphalt"))),
+                      cargo(*loose("sand", "gravel", "asphalt")), FILL,
+                      Field("tailgate", "Tailgate", (Option("top", "Hangs from above", 6), Option("chute", "With a chute", 1), Option("bottom", "Folds down", .5), Option("doors", "Two doors", .5))),
+                      Number("tilt", "Tipped by", 5, 50, 5, "°", group=MORE), Number("boards", "Boards on top of the sides", 0, .40, .10, group=MORE),
+                      Field("ladder", "Ladder at the front", (Option("yes", "Yes", 1), Option("none", "None", 0)), group=MORE)), check=check, holds=inside,
+              says=lambda v: {"fill": 100, "tilt": 50, "boards": 0.0, "height": _high(v)},
               high=_top, mass=lambda v: .9 + .35 * v.bed, least=lambda v: 6.0, standing=lambda v: v.pose == "up",
-              reach=lambda v: .12 if v.pose == "rest" else max(0.0, tipped((v.length + .06, _top_down(v)), (v.length - .32, TH), TILT)[0] - v.length) + .35)
-
-
-def _top_down(v):
-    return (Z0 + .20 if v.shape == "square" else Z0 + .05) + _high(v)
+              reach=reach)

@@ -180,7 +180,7 @@ def _log(b: _Heap, q: Log, x0, x1, n, k, rings, state, crook, close, snow):
     R = q.r * (small + (1 - small) * s) * .985
     free = q.room - R * (1 + rough)
     turn = g.random() * 2 * math.pi
-    way = -math.pi / 2 + (.5 + 2.4 * crook) * np.sin(2 * math.pi * (.55 + .5 * g.random()) * t + turn)      # it lies down where it is thin, and wanders
+    way = -math.pi / 2 + (.5 + 1.5 * crook) * np.sin(2 * math.pi * (.40 + .35 * g.random()) * t + turn)      # it lies down where it is thin, and wanders
     much = np.clip(free, 0, None) * (1 if crook > .05 else .9)
     cy, cz = q.y + much * np.cos(way), q.z + much * np.sin(way)
     c, u = _ring(n)
@@ -199,7 +199,7 @@ def _log(b: _Heap, q: Log, x0, x1, n, k, rings, state, crook, close, snow):
     if q.seen:
         F = np.concatenate([_strip(i * n, (i + 1) * n, n).reshape(2, n, 3).transpose(1, 0, 2) for i in range(k - 1)]).reshape(k - 1, n, 2, 3)
         look = np.zeros((k - 1, n), int)
-        if top:                                                                 # a pine is red above
+        if top and state != "dry":                                                                 # a pine is red above
             look[(s[:-1] + s[1:]) / 2 < .30 + .3 * g.random()] = 2
         if q.wood != "poles":                                                   # bark torn off by the grab
             for _ in range(int(g.integers(0, 3)) + (2 if state == "dry" else 0)):
@@ -270,7 +270,7 @@ def _knots(b, V, mid, n, k, g, wood, kind):
     """Branches cut off flat; a birch's dark lines."""
     cy, cz = mid
     marks = kind == "birch"
-    for _ in range(11 if marks else 3 if kind != "beech" else 1):
+    for _ in range(34 if marks else 3 if kind != "beech" else 1):
         i, j = int(g.integers(1, k - 1)), int(g.integers(n))
         f, h = g.random(), g.random()
         p = (V[i, j] * (1 - f) + V[i, (j + 1) % n] * f) * (1 - h) + (V[i - 1, j] * (1 - f) + V[i - 1, (j + 1) % n] * f) * h
@@ -278,7 +278,7 @@ def _knots(b, V, mid, n, k, g, wood, kind):
         o = (p - m) / np.linalg.norm(p - m)
         u, w = np.array([1.0, 0, 0]), np.cross(o, [1.0, 0, 0])
         if marks:
-            long, high = .03 + .07 * g.random(), .004 + .008 * g.random()
+            long, high = .025 + .085 * g.random() ** 2, .005 + .016 * g.random() ** 2
             c = p + o * .003
             P = np.array([c - w * long - o * long * long * 3, c - u * high, c + w * long - o * long * long * 3, c + u * high])
             b.add("birch_mark", P, np.array([[0, 1, 2], [0, 2, 3]])[:, ::-1] if np.cross(P[1] - P[0], P[2] - P[0]) @ o < 0 else np.array([[0, 1, 2], [0, 2, 3]]))

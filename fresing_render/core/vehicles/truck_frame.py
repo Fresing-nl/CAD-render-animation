@@ -151,6 +151,8 @@ class Body(Module):
     floor: Callable = lambda v: None    # where a load, or the user's own machine, stands on it -> Floor
     walls: Optional[Callable] = None    # walls(v, layout) -> {id: ``body_places.Wall``}: where doors, windows … can be set (its choice ``places``)
     stands: Callable = lambda v: []     # what stands on them when ``places`` is not said: from its short choices
+    grows: Callable = lambda v: 0.0     # the least length its own choices need (a 24 ft container); v = only its own choices
+    holds: Callable = lambda v: ()      # where loose material lies in it: ((node, a text of ``core.carried_marks.mark``), …), in its own coordinates (tasks/0898/MATERIAL-API.md)
     short: tuple = ()                   # those short choices ("side_door"): they hold only while ``places`` is not said
     was: dict = field(default_factory=dict)         # choices it had once: {"logs": {"long": {"log_long": 5.0}}} – old texts are read as these
     says: Callable = lambda v: {}       # what its own automatic numbers come to: {"partition_at": 2.4}

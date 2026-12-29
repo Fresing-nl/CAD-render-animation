@@ -13,7 +13,7 @@ import numpy as np
 from ..kit import FRONT, bar, circle, plate, rbox, revolve
 from ..kit import Door
 from ..parts import opened
-from ..spec import Field, Option
+from ..spec import Field, Number, Option
 from ..trailer_parts import Semi
 from ..truck_frame import Floor
 
@@ -127,8 +127,9 @@ def boards(s: Bed, name, mat, d0, d1, w, z0, z1, n=11, node="body", gap=.004):
         s.box(name, mat, (d0, d1), (a + gap / 2, b - gap / 2), (z0, z1), .004 if s.close else 0, node=node)
 
 
-def bed(s: Bed, d0, d1, w, top, rail="chassis", floor="plywood", tall=.17, rings=True, step=.52):
-    """A flat bed: subframe, bearers, planks and the edge beam round it. ``top`` = the floor's upper side."""
+def bed(s: Bed, d0, d1, w, top, rail="chassis", floor="plywood", tall=.17, rings=True, step=.52, track=False):
+    """A flat bed: subframe, bearers, planks and the edge beam round it. ``top`` = the floor's upper side, ``rings`` = how many per side (True = as many as
+    its length gives), ``track`` = a lashing rail along each edge."""
     subframe(s, d0 + .06, d1 - .06)
     h = w / 2
     t = top - .030
@@ -139,9 +140,13 @@ def bed(s: Bed, d0, d1, w, top, rail="chassis", floor="plywood", tall=.17, rings
     s.box("BED EDGE FOOT", rail, (d0 + .002, d1 - .002), (h - .012, h), (top - tall - .002, top - tall + .020), .004, both=True)
     s.box("BED END", rail, (d1 - .05, d1), (-h + .053, h - .053), (top - tall, top + .012), .010)
     s.box("BED END", rail, (d0, d0 + .05), (-h + .053, h - .053), (top - tall, top + .012), .010)
+    if track:                                                                       # a rail with holes along each edge: a hook every 10 cm
+        s.box("LASHING RAIL", "galv", (d0 + .10, d1 - .10), (h - .105, h - .057), (top + .001, top + .007), 0, both=True)
+        for d in np.arange(d0 + .16, d1 - .14, .10 if s.close else .30) if s.near else ():
+            s.box("LASHING RAIL HOLE", "dark", (d - .016, d + .016), (h - .097, h - .065), (top + .0071, top + .0078), 0, both=True)
     if rings and s.near:
-        n = max(2, round((d1 - d0) / .78))
-        for d in np.linspace(d0 + .35, d1 - .35, n):
+        for d in ring_places(d1 - d0, rings):
+            d += d0
             s.box("LASHING PLATE", "galv", (d - .045, d + .045), (h - .016, h - .002), (top - .125, top - .045), .004, both=True)
             s.tube("LASHING RING", "steel", [(d - .030, h - .001, top - .07), (d - .034, h + .003, top - .125), (d, h + .004, top - .145), (d + .034, h + .003, top - .125), (d + .030, h - .001, top - .07)], .006, 6 if s.close else 4, both=True)
             s.bolts([(d + a, h - .004, top - .057) for a in (-.032, .032)], r=.008, high=.006)
@@ -319,9 +324,15 @@ def lugs(length, half, z, step=.78):
     return tuple((round(-float(d), 3), k * half, z) for d in np.linspace(.35, length - .35, n) for k in (1, -1))
 
 
+def ring_places(length, rings=True):
+    """Where the lashing rings of a side are."""
+    n = max(2, round(length / .78)) if rings is True or rings is None else int(rings)
+    return [float(d) for d in np.linspace(.35, length - .35, n)] if n > 1 else [length / 2] * n
+
+
 def flat_floor(z, each=1.5, half=1.275):
     """The answer to "where does a load stand" for a plain bed."""
-    return lambda v: Floor(z, 0.0, -v.length, 2 * half - .1, strong(v.length), each, lugs(v.length, half, z - .09))
+    return lambda v: Floor(z, 0.0, -v.length, 2 * half - .1, strong(v.length), each, lugs(v.length, half, z - .09) if getattr(v, "_got", {}).get("rings_side") is None else tuple((round(-d, 3), k * half, z - .09) for d in ring_places(v.length, v.rings_side) for k in (1, -1)))
 
 
 ONE_PIECE = (("-crane_middle", "This body is one piece: a crane goes behind the cab or to the rear"),)
@@ -332,4 +343,50 @@ EMPTY = Option("empty", "Empty", 2)
 
 
 def cargo(*pairs):
-    return Field("cargo", "On it", (EMPTY, *(Option(a, b, 1) for a, b in pairs)))
+    return Field("cargo", "On it", (EMPTY, *(a if isinstance(a, Option) else Option(a[0], a[1], 1) for a in pairs)))
+
+
+MORE = "More of the body"
+RINGS = Number("rings_side", "Lashing rings on each side", 0, 16, 1, "", True, MORE)
+TRACK = Field("track", "Lashing rail along the edge", (Option("none", "None", 5), Option("rail", "On both sides", 0)), True, MORE)
+FILL = Number("fill", "How full", 10, 100, 5, "%")
+LOOSE = {"sand": "Sand", "gravel": "Gravel", "soil": "Soil", "rubble": "Rubble", "asphalt": "Asphalt", "wood_chips": "Wood chips", "grain": "Grain", "snow": "Snow"}
+
+
+def loose(*first):
+    """The heaps as options, these first (they were there before)."""
+    return tuple(Option(i, LOOSE[i], 1 if i in first else .2) for i in (*first, *(i for i in LOOSE if i not in first)))
+
+
+def full(v) -> float:
+    return 1.0 if v.fill is None else v.fill / 100
+
+
+def holds(x0, x1, half, z0, z1, v, lids=(), node="tip"):
+    """What a box-shaped bed says about its inside (``core.carried_marks``): from x0 (rear) to x1, open above."""
+    from ... import carried_marks as cm
+    usual = {"sand": "Wet sand", "gravel": "Gravel", "soil": "Wet sand", "rubble": "Rubble", "asphalt": "Asphalt", "wood_chips": "Wood chips", "grain": "Grain", "snow": "Snow"}.get(v.cargo, "Gravel")
+    return ((node, cm.mark("BED", lids=lids, usual=usual, inside=("trough", {"outline": [(x0, z1), (x0, z0), (x1, z0), (x1, z1)], "width": 2 * half}))),)
+
+
+def rear_lid(x, half, z0, z1, by, opens="bottom", of=45):
+    from ... import carried_marks as cm
+    return cm.lid([(x, -half, z0), (x, half, z0), (x, half, z1), (x, -half, z1)], opens, by, of)
+
+
+def hoops(s: Bed, d0, d1, w, z0, z1, cloth=True):
+    """Hoops of steel over a bed, from the sides' upper edge ``z0`` to ``z1``; a cloth over them, open at the rear."""
+    h, r = w / 2 - .03, .28
+    a = np.radians(np.linspace(0, 90, 6 if s.close else 4 if s.near else 2))
+    half = [(h - r + r * math.cos(q), z1 - r + .8 * r * math.sin(q)) for q in a]
+    line = [(h, z0), *half, (0, z1), *((-y, z) for y, z in half[::-1]), (-h, z0)]
+    for d in np.linspace(d0 + .06, d1 - .06, max(2, round((d1 - d0) / 1.15) + 1)):
+        s.tube("COVER HOOP", "galv", [(float(d), y, z) for y, z in line], .017, 8 if s.close else 5)
+    for y in (0, h - .10, -h + .10) if s.near else ():
+        s.tube("COVER RUNNER", "galv", [(d0 + .06, y, z1 - (.02 if not y else .09)), (d1 - .06, y, z1 - (.02 if not y else .09))], .012, 5)
+    if cloth:
+        o = lambda t: [(y * (1 + t / h), z + (t if z > z0 else 0)) for y, z in line]                      # noqa: E731
+        s.end_plate("HOOP COVER", "tarp", o(.026) + o(.020)[::-1], (d0 + .02, d1 - .02))
+        s.end_plate("HOOP COVER", "tarp", o(.020), (d0 + .02, d0 + .026))
+        for d in np.arange(d0 + .3, d1 - .2, .42) if s.near else ():
+            s.box("COVER EYE", "galv", (d - .012, d + .012), (h + .024, h + .032), (z0 + .05, z0 + .074), 0, both=True)
