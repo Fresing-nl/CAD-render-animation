@@ -114,7 +114,7 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
   slot          the deep, narrow slot of the invented slot digger, its cables going in (render_slot.jpg, task 0920; as "render").
   wading_panel  4 Motion > Drive along a path on the machine that goes into the sea, the fold In the sea open (panel_wading; as
       "panels", on test_wading.step, task 0874).
-  run_panel     4 Motion > Cable run with the whole line of the invented machine (panel_cable_run; as "panels", on test_cable_run.step,
+  run_panel     4 Motion > Cable run with the whole line of the box on tracks (panel_cable_run; as "panels", on test_run_box.step,
       task 0879b).
   ground_cut_panel  the panel 4 Motion > Look into the ground (panel_ground_cut; as "panels", on the invented cable
                 trencher, task 0869b).
@@ -1593,7 +1593,7 @@ elif MODE in ("moving_water_panel", "vehicle_presets_panel", "waycover", "air", 
                 "vehicle_panel": os.path.join(DATA, "test_truck.step"), "transporter_panel": CRANE,
                 "vehicle_presets_panel": os.path.join(DATA, "test_truck.step"),
                 "wading_panel": os.path.join(DATA, "test_wading.step"),
-                "run_panel": os.path.join(DATA, "test_cable_run.step"),
+                "run_panel": os.path.join(DATA, "test_run_box.step"),
                 "ground_cut_panel": os.path.join(DATA, "test_ground_cut.step"),
                 "float_panel": os.path.join(DATA, "test_float.step"),
                 "vessel_work_panel": os.path.join(DATA, "test_thrusters.step")}[MODE]

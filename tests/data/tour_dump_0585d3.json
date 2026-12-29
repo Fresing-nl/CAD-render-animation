@@ -528,7 +528,7 @@
    "id": "cable_run",
    "title": "A cable run inland",
    "models": [
-    "test_cable_run.step"
+    "test_run_box.step"
    ],
    "build": "build_cable_run",
    "added": "next",
@@ -4290,8 +4290,8 @@
    "id": "cable_run",
    "group": "Motion",
    "set": "cable_run",
-   "title": "Five cables from beach to pit",
-   "see": "Press Build & play and wait until the bars are full (about a minute). The machine digs a slot and lays five cables in it, through the gap in the dunes and into the grass. It lifts its tool, turns on the spot and goes on; the tracks leave churned ground there and the grass lies torn beside the slot. The cables lie in an open bow there. At the end they come out of the guide one after the other, and then they lie ready in an open pit. In 4 Motion > Cable run, Everything goes through stands beside a tick. Drag a dot of the line sideways until it turns red, then press Round it.",
+   "title": "Two cables from beach to pit",
+   "see": "Press Build & play and wait until the bars are full (about a minute). A plain box on tracks digs a slot and lays two cables in it, through the gap in the dunes and into the grass. It lifts its tool, turns on the spot and goes on; the tracks leave churned ground there and the grass lies torn beside the slot. The cables lie in an open bow there. At the end they come out of the guide one after the other, and then they lie ready in an open pit. In 4 Motion > Cable run, Everything goes through stands beside a tick. Drag a dot of the line sideways until it turns red, then press Round it.",
    "where": "4 Motion > Cable run",
    "since": "next",
    "changed": "",
@@ -10526,18 +10526,18 @@
    }
   },
   "cable_run": {
-   "fp": "579db63cf5e5c657",
+   "fp": "6b549cca1c246f09",
    "added": "next",
    "changed": "",
    "models": [
-    "test_cable_run.step"
+    "test_run_box.step"
    ],
    "helpers": [
     "_check_run"
    ],
    "stops": {
     "cable_run": {
-     "fp": "1197844d663e060e",
+     "fp": "36d2d90b741e600f",
      "since": "next",
      "changed": ""
     }

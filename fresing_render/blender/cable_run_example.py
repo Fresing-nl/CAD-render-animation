@@ -1,4 +1,4 @@
-"""The example of a whole cable run (task 0879b): the invented machine of test_cable_run.step (tools/make_test_cable_run.py) lays five cables over
+"""The example of a whole cable run (task 0879b): the plain box on two tracks of test_run_box.step (tools/make_test_run_box.py) lays two cables over
 300 m, from the sea over the beach and through a gap in the dunes to an open pit inland, with two bends and one turn on the spot – set up as a
 user would. Shared by the test tour, the PC check, the tests, the guide's pictures and the clip."""
 
@@ -11,14 +11,14 @@ import numpy as np
 
 from . import build
 
-MODEL = "test_cable_run.step"
+MODEL = "test_run_box.step"
 ANIMATION = "Cable run"
-THICK = (0.10, 0.12, 0.06, 0.12, 0.10)
-KIND = ("LAND", "LAND", "DATA", "LAND", "LAND")
-SHAFT, SEAT = (3.4, 4.9), 2.0
-TOP, FOOT = (-2.05, 6.5), (-5.2, 0.41)
-WIDE = 0.8
-DEPTH = {"WATER": 2.4, "BEACH": 2.4, "GAP": 2.4, "INLAND": 2.2}     # (2.5 m is as deep as its tool goes before the yoke meets the frame)
+THICK, LANES = (0.09, 0.05), (0.14, -0.14)
+KIND = ("LAND", "DATA")
+SHAFT, SEAT = (2.2, 4.3), 1.7
+TOP, FOOT = (-2.05, 5.7), (-5.2, 0.41)
+WIDE = 0.36
+DEPTH = {"WATER": 2.4, "BEACH": 2.4, "GAP": 2.4, "INLAND": 2.2}
 COAST = {"along": 200.0, "sea": 110.0, "bars": 0, "slope": 25.0, "width": 70.0, "tide": "HIGH", "land": 140.0, "gap": True, "entrance": False}
 
 
@@ -30,15 +30,15 @@ def named(scene, name: str):
 
 
 def machine(scene) -> dict:
-    """The machine on its four track sets, the tool on its slide, the five cables by their clicks."""
+    """The machine on its two tracks, the arm on its slide, the two cables by their clicks."""
     from mathutils import Vector
 
     from . import joints, ops_track_ride, paths, paths_ground
     from . import track_ride as TR
     root = build.model_roots(scene)[0]
     ops_track_ride.add_test_tracks(scene, root)
-    rig = TR.pick_frame(scene, [named(scene, "MAIN FRAME")])
-    rig.name = "Cable layer"
+    rig = TR.pick_frame(scene, [named(scene, "BODY")])
+    rig.name = "Box on tracks"
     rig = TR.set_up(scene, rig)
     m = root.matrix_world
     j = joints.create(scene, "SLIDE", [named(scene, "TOOL.ASM")], m @ Vector((-1.2, 0.0, 3.0)), (m.to_3x3() @ Vector((0, 0, -1))).normalized(),
@@ -46,17 +46,12 @@ def machine(scene) -> dict:
     j.use_limits, slide = True, j.name
     joints.set_limits(j, 0.0, 4.85)
     bpy.context.view_layer.update()
-    lanes = [1.04, 0.52, 0.0, -0.52, -1.04]
-    names = ("CABLE WHEEL", *(f"CABLE QUADRANT {int(round(1000 * t))}" for t in set(THICK)))
-    inv = m.inverted()
-    wheels = [o for o in scene.objects if o.get(build.PROP_NAME) in names]
     out = []
-    for k, (y, thick, kind) in enumerate(zip(lanes, THICK, KIND)):
-        w = min(wheels, key=lambda o: abs((inv @ o.matrix_world.translation).y - y))
-        pick = [(w, tuple(m @ Vector((SHAFT[0], y, SHAFT[1] + SEAT))))]
+    for k, (y, thick, kind) in enumerate(zip(LANES, THICK, KIND)):
+        pick = [(named(scene, f"DISC {int(round(1000 * thick))}"), tuple(m @ Vector((SHAFT[0], y, SHAFT[1] + SEAT))))]
         if not k:
             side = 0.5 * WIDE + 0.01
-            item, _n = paths_ground.add(scene, pick, named(scene, "CABLE GUIDE"), tuple(m @ Vector((TOP[0], side, TOP[1]))),
+            item, _n = paths_ground.add(scene, pick, named(scene, "BENT GUIDE"), tuple(m @ Vector((TOP[0], side, TOP[1]))),
                                         tuple(m @ Vector((FOOT[0], side, FOOT[1]))), thick, kind, "Cable 1")
         else:
             item, _n = paths_ground.add_next(scene, paths_ground.lays(scene)[-1], pick, thick, kind, f"Cable {k + 1}")
@@ -104,7 +99,7 @@ def set_up(scene, points=None, marks=None, depth=None, short: bool = False, **mo
     item = R.start(scene, top, P)
     s = scene.fresing
     s.soil.kind = "WET"
-    R.digs(scene, named(scene, "DIGGING BOOM"))
+    R.digs(scene, named(scene, "DIGGING ARM"))
     if M:
         q = R.read(scene)
         R.put(scene, q["points"], q["own"], M, q["back"], q["z"])

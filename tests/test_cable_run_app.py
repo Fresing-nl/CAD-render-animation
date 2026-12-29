@@ -69,11 +69,11 @@ def test_the_whole_line_goes_through_and_ends_in_a_pit(run):
     w = R.worked(scene)
     assert w.why == "" and 295.0 < w.run.length < 315.0
     assert not [f for f in w.run.findings if f.tight or f.fault]
-    assert len(w.machine.cables) == 5
+    assert len(w.machine.cables) == 2
     assert w.inland == "END" and w.pit is not None and w.pit.deep == pytest.approx(2.2, abs=0.1)
     names = [q.name for q in w.route.sections]
     assert R.UP in names and names[-1] == R.OFF
-    assert 8.0 < w.run.gaps[0].cable < 10.0                # so much lies open that the bow at the turn is as wide as they take, no more
+    assert 7.0 < w.run.gaps[0].cable < 8.5                 # so much lies open that the bow at the turn is as wide as they take, no more
     up = next(q for q in w.route.sections if q.name == R.UP)
     assert up.eases and up.start < 189.4 - 15.0            # the tool comes up as it drives, before the corner
     assert not [f for f in w.run.findings if f.kind == "undug" and f.s > 100.0]        # … and in again: the guide has its slot
@@ -92,7 +92,7 @@ def test_a_bend_that_is_too_tight_is_said_and_rounded_or_lifted(run):
         R.put(scene, P, q["own"], q["marks"], q["back"], q["z"])
         R.apply(scene, was=q)
         f = ops_cable_run.tight(scene)
-        assert f is not None and "GUIDE" in f.words and f.needs == pytest.approx(70.8, abs=0.5)
+        assert f is not None and "GUIDE" in f.words and f.needs == pytest.approx(64.1, abs=0.5)
         for _ in range(6):
             if ops_cable_run.tight(scene) is None:
                 break
@@ -107,7 +107,7 @@ def test_deeper_needs_wider_bends_or_is_refused_in_words(run):
     scene, _got = run
     r = R.settings(scene).sections[1]
     R.worked(scene)
-    assert "Smallest bend at this depth: 71 m" in R.smallest_words(scene, r)
+    assert "Smallest bend at this depth: 64 m" in R.smallest_words(scene, r)
     r.depth = 9.0                                          # the slide goes down 4.85 m
     w = R.worked(scene)
     assert w.run is None and "deep at most" in w.why and "Tool depth" in w.why
@@ -254,7 +254,7 @@ def test_the_panel_draws_and_no_row_comes_or_goes(run, monkeypatch):
     R.apply(scene, was=q)
     R.worked(scene)
     bad, head = _drawn(scene, monkeypatch)
-    assert any(x.startswith("At ") and "needs 71 m" in x for x in bad), bad
+    assert any(x.startswith("At ") and "needs 64 m" in x for x in bad), bad
     assert "too tight" in head[0]
     i, j = (x.index("Sections") for x in (good, bad))
     assert i == j, "a warning moved the rows"
@@ -265,7 +265,7 @@ def test_the_panel_draws_and_no_row_comes_or_goes(run, monkeypatch):
     assert head == ["none"] and "Draw the line…" in none
 
 
-def test_what_five_cables_have_in_common_is_said_once():
+def test_what_several_cables_have_in_common_is_said_once():
     from fresing_render.blender.paths_ground import grouped
     bend = "Cable 'Cable {}' bends to R {} m behind the machine at frame 5; it may take R 1.50 m (its smallest bend)"
     side = "Cable 'Cable {}' lies {} m beside the way of its first wheel at frame 9: it is picked up from there."

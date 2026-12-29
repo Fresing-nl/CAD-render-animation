@@ -80,7 +80,7 @@ def test_a_corner_of_90_degrees_keeps_the_cables_in_the_guide(run):
     from fresing_render.blender import paths_ground
     scene, _got = run
     q, rows = R.kept(scene)
-    lay, cable = R.lay_of(scene), X.cables_of(scene)[2]
+    lay, cable = R.lay_of(scene), X.cables_of(scene)[1]
     corner = float(R.worked(scene).run.point_s[2])
     bad = []
     for i in np.flatnonzero((rows[:, 4] > 20.0) & (rows[:, 4] < corner + 8.0))[::25]:

@@ -3810,11 +3810,11 @@ def motion_slot(ctx):
             f"{len(r['lies'])} places of the cables checked")
 
 
-@line("motion.cable_run", "A cable run: five cables from the beach to an open pit", "next", (F,),
-      what="The invented machine goes from the app's beach through the dunes into the grass: it digs a narrow slot, lays five cables, lifts its "
+@line("motion.cable_run", "A cable run: two cables from the beach to an open pit", "next", (F,),
+      what="A plain box on two tracks goes from the app's beach through the dunes into the grass: it digs a narrow slot, lays two cables, lifts its "
            "tool and turns on the spot, and opens a pit at the end. A bend that is too tight is found, said with its radius and rounded; "
            "the film is in pieces, the ground and the cables are there after a jump as after playing; rendered small (processor, draft): "
-           "judge the five cable ends in the open pit", order=938)
+           "judge the two cable ends in the open pit", order=938)
 def motion_cable_run(ctx):
     import bpy
     import numpy as np
@@ -3850,7 +3850,7 @@ def motion_cable_run(ctx):
     t0 = time.time()
     r = X.result(scene)
     ctx.metric("cable_run.ground", 1000 * (time.time() - t0) / scene.frame_end, "ms per picture")
-    _check(r["ends"] == 5, f"{r['ends']} cables end in the pit, expected 5")
+    _check(r["ends"] == 2, f"{r['ends']} cables end in the pit, expected 2")
     _check(r["pit"] > 1.8 and r["slot"] > 0.8, f"pit {r['pit']:.2f} m, slot {r['slot']:.2f} m deep")
     _check(r["air"] < 0.01 and r["sunk"] < 0.06, f"the cables' ends stand {r['air'] * 100:.0f} cm over the pit's floor, {r['sunk'] * 100:.0f} cm in it")
     _check(r["turf"] > 50 and r["marks"] > 0.03, f"{r['turf']} pieces of torn grass, marks {r['marks'] * 100:.0f} cm high")
@@ -3872,7 +3872,7 @@ def motion_cable_run(ctx):
     s.use_gpu = False
     pic = os.path.join(ctx.work, "cable_run.png")
     render.render_still(scene, s, "draft", filepath=pic)
-    ctx.picture(pic, "cable_run", "Five cables in the open pit (processor, draft)", model_check=False)
+    ctx.picture(pic, "cable_run", "Two cables in the open pit (processor, draft)", model_check=False)
     animation.clear_keys(scene)
     _check(R.kept(scene) is None, "Stop leaves the run's film")
     bpy.context.view_layer.update()

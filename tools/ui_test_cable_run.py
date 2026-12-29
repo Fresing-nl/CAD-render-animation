@@ -1,6 +1,6 @@
 """Real-app test, task 0879b: a cable run drawn and changed with the mouse.
 
-The invented cable layer (test_cable_run.step) with its cables on the app's own beach, seen from above:
+The plain box on tracks (test_run_box.step) with its two cables on the app's own beach, seen from above:
 
 * "Draw the line…" from the side panel: clicks, Backspace, Enter -> one line, its sections by themselves, the panel open;
 * a point dragged until the place is too tight: red, the reason beside the mouse, one Ctrl+Z puts it back; "Round it" mends it, undone too;
@@ -35,7 +35,7 @@ import ui_wait  # noqa: E402
 
 OUT = os.environ.get("UITEST_OUT", os.path.join(os.path.expanduser("~"), "fresing_ui_test_cable_run"))
 HERE = os.path.dirname(os.path.abspath(__file__))
-MODEL = os.path.join(HERE, "..", "tests", "data", "test_cable_run.step")
+MODEL = os.path.join(HERE, "..", "tests", "data", "test_run_box.step")
 os.makedirs(OUT, exist_ok=True)
 LOG = open(os.path.join(OUT, "ui_test_cable_run.log"), "w", encoding="utf-8")
 RESULTS = []

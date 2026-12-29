@@ -2547,19 +2547,19 @@
   },
   {
    "id": "motion.cable_run",
-   "title": "A cable run: five cables from the beach to an open pit",
+   "title": "A cable run: two cables from the beach to an open pit",
    "since": "next",
    "modes": [
     "full"
    ],
    "requires": [],
-   "what": "The invented machine goes from the app's beach through the dunes into the grass: it digs a narrow slot, lays five cables, lifts its tool and turns on the spot, and opens a pit at the end. A bend that is too tight is found, said with its radius and rounded; the film is in pieces, the ground and the cables are there after a jump as after playing; rendered small (processor, draft): judge the five cable ends in the open pit",
+   "what": "A plain box on two tracks goes from the app's beach through the dunes into the grass: it digs a narrow slot, lays two cables, lifts its tool and turns on the spot, and opens a pit at the end. A bend that is too tight is found, said with its radius and rounded; the film is in pieces, the ground and the cables are there after a jump as after playing; rendered small (processor, draft): judge the two cable ends in the open pit",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "motion_cable_run",
-   "code": "7fdefc81b7acafbb"
+   "code": "9456b92ad32df86b"
   },
   {
    "id": "animation.hand_keys",
