@@ -143,3 +143,41 @@ The 44 gaps included reporting the lesser rope angle or use, missing a leg over 
 Existing pytest files by stem (omit `test_`) were lifting and lifting_independent, lifting_hoist and its independent tests, lifting_reeve, sling_standard and sling_tables_0833c, offshore_units, swing_core, the two travel tests in workshop_stands, the acceleration warning in lifting_sea and the hand and motion cases in lifting_ship and lifting_ship_independent. Follow-up checks used side_pull_0833b, lifting_reeve, lifting_falls_0833e and the ship tests. Four unrelated guide checks lacked the guide in the scratch copy and passed in the full checkout.
 
 The brief assigns GPT-6.3 Astra · High. The session identifies itself as GPT-6 Codex without a verifiable picker label or effort. High was appropriate for separating physical limits from rounding effects.
+
+### 0978b – Cable, ground and tracks · task/0978b-notice-cable
+
+On `4a4e78989`, 22 new tests in `tests/test_notice_cable.py` took 0.93 s in pytest (1.14 s wall, Linux, four CPUs). No app changes. All 756 area tests passed together. One [full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52579289373) passed on `6f3cd08db` (18.3 min).
+
+| Core file | Breaks | Seen before | Seen after |
+| --- | ---: | ---: | ---: |
+| paths | 25 | 23 | 24 |
+| catenary | 29 | 29 | 29 |
+| cable_lift | 24 | 19 | 24 |
+| lift_over | 18 | 16 | 18 |
+| cable_run | 14 | 10 | 13 |
+| ground_cable | 6 | 3 | 6 |
+| ground_cut | 14 | 11 | 13 |
+| ground_catch | 7 | 4 | 7 |
+| soil | 16 | 13 | 16 |
+| land_lay | 16 | 15 | 16 |
+| track_chain | 15 | 11 | 14 |
+| track_ride | 19 | 14 | 19 |
+| tracks | 18 | 17 | 17 |
+| flex | 11 | 11 | 11 |
+| flex_chain | 20 | 20 | 20 |
+| flex_fit | 8 | 8 | 8 |
+| **Total** | **260** | **224** | **255** |
+
+In a disposable copy I recorded which tests reached each line, then changed one operation per fresh pytest process at import. I tried the quicker tests first and checked misses against more cases. These counts apply to the selected tests. The main files were the matching pytest modules, including paths_core, tracks_core, flex_core, flex_chain_core, catenary_bight, catenary_current and cable_lift_independent. The air and water checks also used sea_end_0693. I repeated the path and track setup with the test model makers present.
+
+The new checks catch 31 more changes. Examples include a free path accepted through overlapping wheels, a lift under 3 s without its warning, a turn limited by the middle of a guide, a missed cut between pictures, a soil sample half a cell out and unequal tracks bearing the wrong shares. Multiplying loop length by the sample count instead of dividing (track_chain:162) exhausted memory in a solver run. I did not count that as a test failure. The existing scale test passed on its own. The new check catches the impossible run length before the solver. No failing hand case on main.
+
+Five changes left no visible difference in the cases checked.
+
+- paths:281 – the tangent already has unit length by Pythagoras, up to rounding.
+- cable_run:320 – the product and quotient have the same sign for a nonzero divisor. At zero the two squared-distance branches agree, though division can emit a NumPy warning.
+- ground_cut:129 – only the sign of a dot product is used. Both scales are positive.
+- track_chain:142 – multiplying or dividing by the winding sign (±1) is identical.
+- tracks:436 – adding the plane origin instead of subtracting it changes only the component normal to the plane. Both projected coordinates are unchanged up to rounding.
+
+The brief assigns GPT-6.3 Astra · High. The session identifies itself as GPT-6 Codex without a verifiable picker label or effort. High was appropriate for the geometry and the five surviving changes.
