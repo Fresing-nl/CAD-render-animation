@@ -9,6 +9,13 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0969 · claude/inspiring-davinci-k04ybq · 6113a01e43c6715b1e11b24ca45befcded618874 · run 52484299142 · queued 29 Dec 10:46
+task 0938 · claude/zealous-curie-95gio9 · b593ac4c8f826eca9be6d1a843958da8527fe993 · run 52483175032 · queued 29 Dec 10:49
+task 0963 · claude/optimistic-meitner-ngq7ou · 997bce9d966331b2eb7b1c3f8fef7665eefa23f9 · run 52484321233 · queued 29 Dec 10:53
+
+## On the train
+
+train 0.2.717 · train/0.2.717 · f089812183ee50d751d741db0a781d9d9784e879 · tasks 0930b, 0945 · started 29 Dec 10:39
 task 0930b · claude/determined-ride-osupkt · 52e2473f195d53d435bf086b0ea694fc594d2e1e · run 52478883607 · queued 29 Dec 10:13
 task 0945 · claude/nifty-hawking-5b6z8e · 14b20e62d7b84cbffde6d07323dce02425867132 · run 52481412051 · queued 29 Dec 10:38
 
