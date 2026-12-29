@@ -2,12 +2,14 @@
 through a link. Findings 1, 2, 6 and 7 of tasks/0975/b/REVIEW-2nd.md, each repeated in every place that has the rule: the
 uninstaller, the installer and the app's own swap of the assets pack (4, 5 and 8 are in test_print_set.py)."""
 import hashlib
+import json
 import os
 import shutil
 import sys
 
 import pytest
-from test_installer_keeps_files import (BL, EXT, EXTENSION, _ext_list, _install, _pack, _pack_script, _put, _run, _sums, ps, uninstall)
+from test_installer_keeps_files import (BL, EXT, EXTENSION, _ext_list, _install, _pack, _pack_script, _put, _run, _sums, _unpack_list, ps,
+                                        uninstall)
 from test_keeps_files_findings import FA, OLD, _part_script, links, start
 
 from fresing_render.core import assets_install as ai
@@ -144,6 +146,7 @@ THEIRS = {k: f"mine {i}" for i, k in enumerate((
     "config/fresing_demo_kits/k/machine.frkit", "config/fresing_setups/a/hall.dat", "config/FRESING_NOTES.JSON", "config/Fresing_plan.dat",
     "cache/kernels/mine.3mf.part", "cache/hall.dat", "cache/print.json", "datafiles/fresing_render/cache/hall.dat",
     "datafiles/fresing_render/hall.json", "extensions/.user/user_default/fresing_render/cache/a/mine.3mf.part",
+    "extensions/.user/user_default/fresing_render/cache/shore/beach.exr", "extensions/.user/user_default/fresing_render/cache/a_12/me.png",
     "extensions/.user/user_default/fresing_render/hall.json", "extensions/.user/user_default/other/hall.json",
     "extensions/.local/lib/python3.13/site-packages/hall.dat", "extensions/.local/hall.py", "extensions/hall.dat",
     "extensions/user_default/other/hall.dat", "extensions/user_default/.blender_ext/hall.dat", "scripts/presets/render/hall.dat",
@@ -159,6 +162,12 @@ OURS = {"config/fresing_update/status.json": "{}", "config/fresing_update/update
         "config/fresing_demo_kits/k/kit.json": "{}", "config/fresing_demo_kits/k/k/stage.py": "x",
         "extensions/.user/user_default/fresing_render/cache/a_12/tree.json": "{}",
         "extensions/.user/user_default/fresing_render/cache/a_12/meshes.npz": "x", "extensions/.cache/compat.dat": "x",
+        "extensions/.user/user_default/fresing_render/cache/shore/628bb57a6d61227f_2_58ee59b8_ground.exr": "x",
+        "extensions/.user/user_default/fresing_render/cache/wake/wake_628bb57a6d61227f0a1b_last.exr": "x", "extensions/.user/user_default/fresing_render/cache/sea/unsaved/k1/t20_0004.exr": "x",
+        "extensions/.user/user_default/fresing_render/cache/gear_pictures/v12/shackle-bow_64.png": "x", "extensions/.user/user_default/fresing_render/cache/gear_pictures/v12/.used": "x",
+        "extensions/.user/user_default/fresing_render/cache/asset_pictures/v3/material__steel_256.png": "x", "extensions/.user/user_default/fresing_render/cache/vehicle_pictures/0a1b2c3d4e5f.png": "x",
+        "extensions/.user/user_default/fresing_render/cache/vehicle_pictures/o0a1b2c3d4e5.png": "x",
+        "extensions/.user/user_default/fresing_render/cache/crane_628bb57a6d61/textures/000_steel_checker.png": "x", "config/fresing_pccheck/pictures/full/crane road.png": "x",
         "extensions/user_default/.blender_ext/index.json": "{}", "scripts/presets/render/hd.py": "x",
         WHEEL + "manifold3d.pyi": "code", WHEEL + "manifold3d/LICENSE.txt": "text", WHEEL + "manifold3d/__pycache__/a.cpython-313.pyc": "x"}
 
@@ -325,3 +334,180 @@ def test_6_the_list_is_whole_before_the_first_file_is_there(tmp_path, monkeypatc
     rows = sorted(seen[0].splitlines(True))
     assert _row("b.blend", "bbbb") in rows and _row("looks/ü.blend", "u") in rows and len(rows) == 3
     assert os.listdir(inst) == []
+
+
+# ---- what the independent helper found (29 Dec) --------------------------------------------------------------------------
+
+def _born(script, when):
+    """The script with another clock for the moment a file came to its place: ``when`` = {part of a path: ticks}."""
+    t = script.read_text(encoding="utf-8-sig")
+    line = next(k for k in t.splitlines() if k.startswith("function Born-Of("))
+    rows = " ".join(f"if ($path -like '*{k}*') {{ return [long]::MaxValue - 1 }};" for k in when)
+    script.write_text(t.replace(line, f"function Born-Of([string]$path) {{ {rows} return [long]0 }}"), encoding="utf-8-sig")
+
+
+@ps
+@pytest.mark.parametrize("listed", ["names", "old"])
+def test_a_file_copied_into_the_extension_keeps_its_old_time_and_stays(tmp_path, uninstall, listed):
+    """An install without checksums in its list: Explorer gives a copied file the time it was saved, long before the install."""
+    inst = tmp_path / "FresingRender"
+    _install(inst, "names")
+    at = inst / PORT / EXT
+    if listed == "old":
+        os.remove(at / "installer_files/fresing_render.files.txt")
+    mine = {"core/x.py": "PY", "notes.json": "n1", "my truck.frvehicle": "n2", "yard.hpscene": "n3"}
+    _put(at, mine)
+    for k in mine:
+        os.utime(at / k, (1.6e9, 1.6e9))
+    _born(uninstall.script, mine)
+    said = uninstall(inst)
+    assert all((at / k).read_text() == v for k, v in mine.items()) and "notes.json" in said
+    assert not (at / "blender_manifest.toml").exists()
+
+
+@ps
+@pytest.mark.parametrize("how", ["", "/user_default", "/user_default/fresing_render"])
+def test_the_waiting_folder_is_a_link_back_to_the_extensions(tmp_path, how):
+    inst = tmp_path / "FresingRender"
+    _install(inst)
+    _put(inst / PORT, {EXT + "job.blend": "mine", EXT + "data/test.blend": "SHIPPED"})
+    wait, ext = f"{inst}/_own_files{how}", f"{inst / PORT}/extensions{how}"
+    os.makedirs(os.path.dirname(wait), exist_ok=True)
+    _lead(wait, ext)
+    said = _run(_layout_script(tmp_path), "-InstallDir", inst)
+    assert _is_kept("mine", inst) and _is_kept("SHIPPED", inst) and "was a link" in said and not os.path.lexists(inst / "_own_files")
+
+
+def _licence_script(tmp_path):
+    script = _part_script(tmp_path, "# Licence files next to the app", "# Update address for the app", "licences.ps1")
+    _put(script.parent, {"LICENSE": "x", "THIRD-PARTY-NOTICES.md": "new", "COMPANY-USE.md": "new", "licenses/third-party/zlib.txt": "new z",
+                         "licenses/third-party/SOURCES.txt": "File        Library\nzlib.txt     zlib\n"})
+    return script
+
+
+def _old_licences(inst):
+    _put(inst, {"licenses/COMPANY-USE.md": "old", "licenses/third-party/gone.txt": "old", "licenses/third-party/gone2.txt": "old",
+                "licenses/third-party/SOURCES.txt": "File        Library\ngone.txt      gone\ngone2.txt     two\nzlib.txt     zlib\n"})
+    os.remove(inst / "installed.txt")
+    _put(inst, {"installed.txt": "x"})
+
+
+@ps
+def test_a_licence_text_that_was_saved_over(tmp_path, uninstall):
+    inst = tmp_path / "FresingRender"
+    _install(inst)
+    _old_licences(inst)
+    _put(inst, {"licenses/COMPANY-USE.md": "my notes", "licenses/third-party/zlib.txt": "my text", "licenses/third-party/gone2.txt": "my two"})
+    said = _run(_licence_script(tmp_path), "-InstallDir", inst)
+    at = inst / "licenses"
+    assert (at / "COMPANY-USE.md").read_text() == "new" and (at / "third-party/zlib.txt").read_text() == "new z"
+    assert (at / "COMPANY-USE (own).md").read_text() == "my notes" and (at / "third-party/zlib (own).txt").read_text() == "my text"
+    assert (at / "third-party/gone2.txt").read_text() == "my two" and not (at / "third-party/gone.txt").exists()
+    assert not list(at.rglob("SOURCES (own)*")) and "zlib (own).txt" in said
+    os.remove(inst / "installed.txt")
+    _put(inst, {"installed.txt": "x"})
+    _put(at, {"LICENSE": "my licence notes"})
+    said = uninstall(inst)
+    assert sorted(b.decode() for b in _files(inst).values()) == ["my licence notes", "my notes", "my text", "my two"]
+
+
+@ps
+def test_the_licence_folder_is_a_link(tmp_path):
+    inst, mine = tmp_path / "FresingRender", tmp_path / "my papers"
+    _install(inst)
+    shutil.rmtree(inst / "licenses")
+    _put(mine, {"LICENSE": "mine", "third-party/zlib.txt": "mine too"})
+    _lead(inst / "licenses", mine)
+    _run(_licence_script(tmp_path), "-InstallDir", inst)
+    assert sorted(_files(mine).values()) == [b"mine", b"mine too"] and (inst / "licenses/third-party/zlib.txt").read_text() == "new z"
+
+
+@ps
+@links
+def test_the_installer_writes_through_no_link(tmp_path):
+    """Every file the installer writes itself is asked for a link first."""
+    from test_installer_keeps_files import INSTALL
+    for name in ("$PrefsScript", "$Launcher", "$ShortcutScript", "$IconFile", "$UninstallDst", "$UrlFile", "$Tools",
+                 '(Join-Path $InstallDir "installed.txt")'):
+        assert INSTALL.count(f"Own-Place {name}") == 1, name
+    inst = tmp_path / "FresingRender"
+    _put(tmp_path, {"paper.txt": "mine"})
+    inst.mkdir()
+    os.symlink(tmp_path / "paper.txt", inst / "selftest_launcher.py")
+    _run(_part_script(tmp_path, "$Launcher = Join-Path", "# The Fresing icon (task 0169)", "launcher.ps1"), "-InstallDir", inst)
+    assert (tmp_path / "paper.txt").read_text() == "mine" and "import importlib" in (inst / "selftest_launcher.py").read_text()
+
+
+@ps
+def test_the_toolbox_folder_keeps_what_nobody_named(tmp_path, uninstall):
+    inst, box = tmp_path / "FresingRender", tmp_path / "Toolbox"
+    _install(inst)
+    job = "inbox/20261229-101112-ab12cd/"
+    ours = {"toolbox.json": "{}", "alive.json": "{}", job + "a.hpscene": "house", job + "status.json": "{}",
+            "inbox/20261229-101113-ab12ce/status.json": "{}"}
+    mine = {"notes.txt": "n1", "outbox/render.png": "n2", job + "sketch.png": "n3", job + "b.hpscene": "longer than it says"}
+    _put(box / "tools/nl.fresing.render", {**ours, **mine})
+    _put(box / "tools/nl.fresing.render", {job + "job.json": json.dumps({"files": [{"name": "a.hpscene", "size": 5}, {"name": "b.hpscene", "size": 3}]})})
+    said = uninstall(inst, env={"TOOLBOX_HOME": str(box)})
+    assert sorted(b.decode() for b in _files(box).values()) == sorted(mine.values())
+    assert "4 file(s) that may be yours stay in" in said and not inst.exists()
+    shutil.rmtree(box)
+    _install(inst)
+    _put(box / "tools/nl.fresing.render", {**ours, job + "job.json": json.dumps({"files": [{"name": "a.hpscene", "size": 5}]})})
+    uninstall(inst, env={"TOOLBOX_HOME": str(box)})
+    assert os.listdir(box / "tools") == []
+
+
+@ps
+def test_only_the_shortcuts_of_this_install_go(tmp_path, uninstall):
+    inst = tmp_path / "FresingRender"
+    _install(inst)
+    ours, other = (f"L\0{at}{os.sep}{BL}\0".encode("utf-16-le") for at in (inst, tmp_path / "Second"))
+    _put(uninstall.home, {"Desktop/Fresing Render.lnk": other, "Programs/Fresing Render.lnk": b"x" + ours,
+                          "Programs/Fresing Render/Fresing Render - Self test.lnk": ours,
+                          "Programs/Fresing Render/Fresing Render my crane.lnk": ours})
+    said = uninstall(inst)
+    assert sorted(os.path.basename(p) for p in _files(uninstall.home)) == ["Fresing Render my crane.lnk", "Fresing Render.lnk"]
+    assert (uninstall.home / "Desktop/Fresing Render.lnk").exists() and "it does not start this install" in said
+
+
+@ps
+def test_another_add_on_and_another_blender_zip_stay(tmp_path, uninstall):
+    inst = tmp_path / "FresingRender"
+    _install(inst)
+    mine = {PORT + "extensions/user_default/my_tool/__init__.py": "code", PORT + "extensions/user_default/my_tool/blender_manifest.toml": "m",
+            "blender-4.5.0-windows-x64.zip": "zip", "set_prefs.py": "my script"}
+    _put(inst, {**mine, f"{BL}.zip.part": "half"})
+    uninstall(inst)
+    assert {k: (inst / k).read_text() for k in mine} == mine and not (inst / f"{BL}.zip.part").exists()
+
+
+@ps
+@pytest.mark.parametrize("name", [f"{BL}.files.txt", "_assets_unpack/fresing_unpacking.txt"])
+@pytest.mark.parametrize("times", ["0-0", "0-99"])
+def test_a_list_that_is_refused(tmp_path, uninstall, name, times):
+    """For a moment: the next look has it. Longer: everything stays, with installed.txt, for a second Uninstall."""
+    inst = tmp_path / "FresingRender"
+    _install(inst)
+    _put(inst, {"_assets_unpack/a.blend": "a", "_assets_unpack/looks/b.blend.fresing-part": "half",
+                "_assets_unpack/fresing_unpacking.txt": _unpack_list({"a.blend": "a", "looks/b.blend": "bb"})})
+    t = uninstall.script.read_text(encoding="utf-8-sig")
+    head = "function Read-List([string]$file) {"
+    until = int(times.split("-")[1])
+    assert t.count(head) == 1
+    held = f"if ($file.Replace('\\', '/').EndsWith('/{name}') -and $script:Refused -le {until}) {{ $script:Refused++; $script:Held = $true; return $null }}"
+    uninstall.script.write_text(t.replace(head, "$script:Refused = 0\n" + head + "\n    " + held), encoding="utf-8-sig")
+    if until:
+        said = uninstall(inst, code=1)
+        assert (inst / "installed.txt").exists() and (inst / name).exists() and f"{name} could not be read" in said
+    else:
+        uninstall(inst)
+        assert not inst.exists()
+
+
+def test_the_app_names_what_came_along_and_its_new_name(tmp_path, start):
+    for d in (FA, OLD):
+        _pack(tmp_path / d, {"b.blend": "b"})
+    _put(tmp_path / f"{FA}.old", {"b.blend": "my b", "job.blend": "mine"})
+    said = start(tmp_path)["line"]
+    assert "2 files of yours came along" in said and "b (own).blend" in said and "job.blend" in said

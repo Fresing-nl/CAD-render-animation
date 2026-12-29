@@ -96,7 +96,7 @@ function Retry([scriptblock]$Action, [string]$What) {
 [Threading.Thread]::CurrentThread.CurrentCulture = [Globalization.CultureInfo]::InvariantCulture    # (-match: a Turkish I is an I)
 $ProjectKinds = '\.(blend\d*|stp|step|stpz)$'
 $WorkKinds = '\.(blend\d*|stp|step|stpz|igs|iges|sat|x_t|ipt|iam|idw|ipj|f3d|sld\w+|dwg|dxf|stl|obj|fbx|glb|gltf|usd\w?|abc|ifc|skp|3mf|3ds|3dm|jt|prt|catpart|catproduct|dae|ply|vdb|mp4|mov|avi|mkv|webm|mp3|wav|m4a|ogg|flac|png|jpe?g|heic|tiff?|exr|hdr|bmp|webp|psd|ai|eps|svg|gif|pdf|docx?|xlsx?|pptx?|od[tsp]|rtf|txt|md|csv|nc|tap|gcode|zip|7z|rar|frsetup|lnk|url)$'
-$CodeKinds = '\.(py|pyi|pyc|pyd|dll|so|dylib|exe|toml|json|js|css|html|gz|npz|npy|whl|ps1|bat|typed|ico|frvehicle|hpscene)$'
+$CodeKinds = '\.(py|pyi|pyc|pyd|dll|so|dylib|exe|toml|json|js|css|html|gz|npz|npy|whl|ps1|bat|typed|ico)$'
 $Compiled = '(^|/)__pycache__/[^/]+\.pyc(\.\d+)?$'
 $UnpackList = "fresing_unpacking.txt"                        # in a folder that is being unpacked: the names the zip holds
 $UnpackPart = "_.fresing-part"                               # ... and the file it is busy with
@@ -216,22 +216,32 @@ function Is-AsListed([string]$entry, [string]$stamp, [string]$path, [string]$mad
     $len, $ticks = $stamp.Split([char[]]'|', 2)
     if ($size -ne $len) { return $false }
     if ($sha) { try { return ((Get-FileHash -Algorithm SHA256 -LiteralPath $path -ErrorAction Stop).Hash -eq $sha) } catch { return $false } }
-    if (-not $time) { return (Is-FromThen $stamp $made) }
+    if (-not $time) { return (Is-FromThen $stamp $made $path) }
     try {
         $was = [datetime]::ParseExact($time, 'yyyy-MM-dd HH:mm:ss', [Globalization.CultureInfo]::InvariantCulture)
         return ([math]::Abs(((New-Object DateTime -ArgumentList ([long]$ticks)) - $was).TotalHours) -le 26)
     } catch { return $false }
 }
 
-# Was the file with this stamp there within ten minutes of $made (ticks)? Later: somebody saved it since
-function Is-FromThen([string]$stamp, [string]$made) {
-    return ($made -and $stamp -match '^\d+\|(\d+)$' -and [long]$Matches[1] -le [long]$made + 6000000000)
+# When this file came to its place, in ticks (a file copied in Explorer keeps the time it was saved, not this one)
+function Born-Of([string]$path) { try { return [IO.File]::GetCreationTimeUtc($path).Ticks } catch { return [long]::MaxValue } }
+# Was the file with this stamp there, as it is, within ten minutes of $made (ticks)? Later: somebody saved or put it there since
+function Is-FromThen([string]$stamp, [string]$made, [string]$path) {
+    if (-not $made -or $stamp -notmatch '^\d+\|(\d+)$') { return $false }
+    $until = [long]$made + 6000000000
+    return ([long]$Matches[1] -le $until -and (Born-Of $path) -le $until)
+}
+# When $path was put there or saved last, in ticks; "": no file there
+function Made-Of([string]$path) {
+    $ticks = ([string](Stamp-Of $path)).Split([char[]]'|', 2)[1]
+    if (-not $ticks) { return "" }
+    return [string][math]::Max([long]$ticks, [long](Born-Of $path))
 }
 
 # $rel: a path in the folder $root a zip is unpacked in, $list: what the zip holds
 function Is-UnpackFile([string]$root, [string]$rel, $list, [string]$stamp) {
     if ($null -eq $list) { return $false }
-    if ($rel -eq $UnpackPart) { return $true }                                         # (the one it was busy with)
+    if ($rel -eq $UnpackPart -or ($rel -like "*.fresing-part" -and $list.ContainsKey($rel.Substring(0, $rel.Length - 13)))) { return $true }    # (the one it was busy with)
     return ($list.ContainsKey($rel) -and (Is-AsListed $list[$rel] $stamp (Full-Path $root $rel)))
 }
 
@@ -272,11 +282,12 @@ function Is-BlenderFile([string]$rel, $list, [string]$stamp) {
 
 # What is known of the extension in $dir: its list of files; "old" = a version from before that list, or one whose list is
 # damaged: then the names of the version next to this script; "held" = the list cannot be read now, "none" = nothing to go by.
-# Made: when it was put there (its manifest's time)
+# Made: when it was put there (its manifest's time; damaged, without a manifest: its list's)
 function Extension-Info([string]$dir) {
     $info = Extension-Kind $dir
     $info.Dir = $dir
-    $info.Made = ([string](Stamp-Of (Full-Path $dir "blender_manifest.toml"))).Split([char[]]'|', 2)[1]
+    $info.Made = Made-Of (Full-Path $dir "blender_manifest.toml")
+    if (-not $info.Made) { $info.Made = Made-Of (Full-Path $dir $ExtensionList) }
     return $info
 }
 function Extension-Kind([string]$dir) {
@@ -302,7 +313,7 @@ function Is-ExtensionFile([string]$rel, $info, [string]$stamp) {
     if ($info.Kind -eq "old") {
         # (its code goes, unless it was saved since; a picture, a paper or a model only when the newer version has one of that name,
         # a model of that size)
-        if (-not (Is-FromThen $stamp $info.Made)) { return $false }
+        if (-not (Is-FromThen $stamp $info.Made $path)) { return $false }
         if ($rel -match $CodeKinds -or $rel -eq "licenses/LICENSE") { return $true }
         if ($null -eq $info.List -or -not $info.List.ContainsKey($rel)) { return $false }
         return ($rel -notmatch $ProjectKinds -or $info.List[$rel].Split([char[]]"`t", 2)[0] -eq $stamp.Split([char[]]'|', 2)[0])
@@ -350,6 +361,23 @@ function Free-Name([string]$src, [string]$root, [string]$rel) {
         $at = $to
     }
     return $at
+}
+
+# When the last install was done (installed.txt is written last); "": not known
+function Made-Install([string]$installDir) {
+    $f = Full-Path $installDir "installed.txt"
+    try { if ([IO.File]::ReadAllText($f) -match '^Fresing Render \(partly') { return "" } } catch { return "" }
+    $made = Made-Of $f
+    if (-not $made) { return "" }
+    return [string]([long]$made - 6000000000)                             # (the last file of all: nothing of that install is younger)
+}
+# Is this licence text ($rel in "licenses") the app's? Nobody touched it since the last install was done, or it is, byte for byte,
+# the one in a "licenses" folder of the app's in $dirs. One that was saved over is the user's
+function Is-LicenceFile([string]$path, [string]$rel, [string]$stamp, [string]$made, $dirs) {
+    if (Is-Link $path) { return $false }
+    if (Is-FromThen $stamp $made $path) { return $true }
+    foreach ($d in $dirs) { if ($d -and (Same-File $path (Full-Path $d $rel))) { return $true } }
+    return $false
 }
 
 # The licence texts that "licenses/third-party/SOURCES.txt" names, with it
@@ -437,6 +465,13 @@ function Move-Folder([string]$from, [string]$to) {
     }
 }
 
+# Task 0990a: a place the installer writes to is never a link: what it leads to is somebody else's. Only the link goes
+function Own-Place([string]$path) {
+    if (-not (Is-Link $path)) { return }
+    if ([IO.File]::GetAttributes($path) -band [IO.FileAttributes]::Directory) { [IO.Directory]::Delete($path) } else { [IO.File]::Delete($path) }
+    Write-Host "   $path was a link: what it leads to stays as it is"
+}
+
 # Task 0960: a folder a zip is unpacked in ("_unpack", "_assets_unpack"). It says itself which names the zip holds, so only
 # those are cleared; when something else is in it, it stays and the next one gets a number ("_unpack2")
 function Unpack-Folders([string]$base) {
@@ -473,6 +508,11 @@ function Clear-Unpack([string]$base, $names) {
     foreach ($d in (Unpack-Folders $base)) {
         $w = Walk-Folder $d.FullName
         $list = Read-List (Join-Path $d.FullName $UnpackList)
+        if ($script:Held) { $list = Read-List (Join-Path $d.FullName $UnpackList) }
+        if ($script:Held) {
+            Write-Host "   $($d.FullName) stays: its list cannot be read now" -ForegroundColor Yellow
+            continue
+        }
         if ($null -eq $list) { $list = $names }
         $ours = @($w.Files | Where-Object { $_ -ne $UnpackList -and (Is-UnpackFile $d.FullName $_ $list $w.Stamp[$_]) })
         $held = @(Remove-Files $d.FullName $ours $w)
@@ -480,6 +520,12 @@ function Clear-Unpack([string]$base, $names) {
         Remove-EmptyFolders $d.FullName $w
         if (Is-There $d.FullName) { Write-Host "   $($d.FullName) stays: it holds files that are not from the download, or that cannot be read or removed now" -ForegroundColor Yellow }
     }
+}
+
+function First-Names($names) { return ((@($names | Select-Object -First 5) -join ", ") + $(if (@($names).Count -gt 5) { " and $(@($names).Count - 5) more" })) }
+# (a file that could not keep its name: say what it is called now)
+function Say-NewName([string]$rel, [string]$dst) {
+    if ([IO.Path]::GetFileName($dst) -ne $rel.Split([char[]]'/')[-1]) { Write-Host "   Your $rel is kept as $dst" }
 }
 
 $BlenderDir = Join-Path $InstallDir "blender-$BlenderVersion-windows-x64"
@@ -669,14 +715,17 @@ foreach ($old in (@($aside) + @($older))) {
     $mine = @($w.Files | Where-Object { $_ -notmatch '^portable/' -and (Is-BlenderFile $_ $list $w.Stamp[$_]) })
     if (($old.Name -replace '\.old\d*$', '') -eq (Split-Path -Leaf $BlenderDir)) {
         # this version's folder made way: files of the user's own go back to the place they had
+        $went = @()
         foreach ($rel in @($w.Files | Where-Object { $_ -notmatch '^portable/' -and -not (Is-BlenderFile $_ $list $w.Stamp[$_]) })) {
             $to = Full-Path $BlenderDir $rel
             if (Is-There $to) { continue }
             try {
                 [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($to))
                 [IO.File]::Move((Full-Path $old.FullName $rel), $to)
+                $went += $rel
             } catch { }
         }
+        if ($went.Count) { Write-Host "   $($went.Count) file(s) of your own are back in their place in ${BlenderDir}: $(First-Names $went)" }
     }
     # (what marks the folder as the app's goes last: a stop here is finished at the next run)
     $marks = '^(Fresing Render\.exe|fresing-render-exe\.json|Uninstall Fresing Render\.lnk)$'
@@ -710,11 +759,17 @@ function Move-Own([string]$from, [string]$to, [string]$rel, [switch]$Link) {
     $src = Full-Path $from $rel
     $dst = Free-Name $(if ($Link) { "" } else { $src }) $to $rel
     [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($dst))
+    Say-NewName $rel $dst
     if ($Link) { [IO.Directory]::Move($src, $dst); return }
     if (-not (Is-There $dst)) { [IO.File]::Move($src, $dst); return }
     $dst                                                                     # (there: the same file, byte for byte)
 }
+# (a link there may lead back to the extension's own folder: the "copy" would be the file itself)
+function Own-Waiting {
+    foreach ($d in "", "/user_default", "/user_default/fresing_render", "/fresing", "/fresing/fresing_render") { Own-Place (Full-Path $InstallDir "_own_files$d") }
+}
 function Put-OwnBack {
+    Own-Waiting
     if (-not (Is-There $OwnWait)) { return }
     $w = Walk-Folder $OwnWait
     $from = '^(user_default|fresing)/fresing_render/'                        # (what was taken out below; anything else in it stays)
@@ -729,6 +784,7 @@ function Put-OwnBack {
 }
 # (asked right before each step in which Blender replaces a folder: a start of Blender lies in between)
 function Take-OwnOut {
+  Own-Waiting
   foreach ($repo in "user_default", "fresing") {
     $dir = Join-Path $ExtRoot "$repo/fresing_render"
     if (-not (Test-Path -LiteralPath $dir) -or (Is-Link $dir)) { continue }
@@ -803,18 +859,30 @@ Get-ChildItem -LiteralPath $TemplateSrc | Copy-Item -Destination $TemplateDst -R
 # in the install folder. Blender's own "license" folder comes with the Blender zip as it is: check it is there.
 $LicenceDst = Join-Path $InstallDir "licenses"
 if (Test-Path -LiteralPath (Join-Path $Here "LICENSE")) {
-    # (the licence texts are written over; a file somebody put there stays, tasks 0943, 0960)
-    New-Item -ItemType Directory -Force -Path $LicenceDst | Out-Null
-    foreach ($f in "LICENSE", "THIRD-PARTY-NOTICES.md", "COMPANY-USE.md") {
-        if (Test-Path -LiteralPath (Join-Path $Here $f)) { Copy-Item -LiteralPath (Join-Path $Here $f) -Destination $LicenceDst -Force }
+    # (the app's licence texts are written over; a file somebody put there or saved over one of them stays: tasks 0943, 0960, 0990a)
+    $made = Made-Install $InstallDir
+    foreach ($d in $LicenceDst, (Join-Path $LicenceDst "third-party")) { Own-Place $d; New-Item -ItemType Directory -Force -Path $d | Out-Null }
+    $texts = @("LICENSE", "THIRD-PARTY-NOTICES.md", "COMPANY-USE.md" | ForEach-Object { @{ Rel = $_; Src = (Join-Path $Here $_) } }) +
+             @((Walk-Folder (Join-Path $Here "licenses/third-party")).Files | ForEach-Object { @{ Rel = "third-party/$_"; Src = (Full-Path (Join-Path $Here "licenses/third-party") $_) } })
+    # (a text the older version had and this one has not goes: by the older one's own list)
+    $now = Licence-Texts (Join-Path $Here "licenses/third-party")
+    $dst = Join-Path $LicenceDst "third-party"
+    $w = Walk-Folder $dst
+    if ($now.Count) {
+        Remove-Files $dst @((Licence-Texts $dst) | Where-Object { -not $now.Contains($_) -and $w.Stamp.ContainsKey($_) -and
+            (Is-LicenceFile (Full-Path $dst $_) "third-party/$_" $w.Stamp[$_] $made @()) }) $w | Out-Null
     }
-    if (Test-Path -LiteralPath (Join-Path $Here "licenses\third-party")) {
-        # (a text the older version had and this one has not goes: by the older one's own list)
-        $now = Licence-Texts (Join-Path $Here "licenses\third-party")
-        $dst = Join-Path $LicenceDst "third-party"
-        $w = Walk-Folder $dst
-        if ($now.Count) { Remove-Files $dst @((Licence-Texts $dst) | Where-Object { -not $now.Contains($_) -and $w.Stamp.ContainsKey($_) }) $w | Out-Null }
-        Copy-Item -LiteralPath (Join-Path $Here "licenses\third-party") -Destination $LicenceDst -Recurse -Force
+    foreach ($t in $texts) {
+        if (-not (Test-Path -LiteralPath $t.Src)) { continue }
+        $to = Full-Path $LicenceDst $t.Rel
+        Own-Place $to
+        [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($to))
+        if ((Is-There $to) -and -not (Same-File $t.Src $to) -and -not (Is-LicenceFile $to $t.Rel ([string](Stamp-Of $to)) $made @())) {
+            $keep = Free-Name "" $LicenceDst ($t.Rel -replace '^(.*?)(\.\w+)?$', '$1 (own)$2')
+            [IO.File]::Move($to, $keep)
+            Write-Host "   $to may be your own: it is kept as $keep"
+        }
+        Copy-Item -LiteralPath $t.Src -Destination $to -Force
     }
     Write-Host "   Licence files: $LicenceDst"
 } else {
@@ -835,6 +903,7 @@ if ($UpdateUrl -eq "default") {
     Remove-Item -LiteralPath $UrlFile -Force -ErrorAction SilentlyContinue
 } elseif ($UpdateUrl) {
     Step "Update address: $UpdateUrl"
+    Own-Place $UrlFile
     @{ url = $UpdateUrl } | ConvertTo-Json | Set-Content -LiteralPath $UrlFile -Encoding UTF8
 }
 $UpdateFrom = "GitHub (newest release)"
@@ -843,6 +912,7 @@ if (Test-Path -LiteralPath $UrlFile) {
 }
 
 $PrefsScript = Join-Path $InstallDir "set_prefs.py"
+Own-Place $PrefsScript
 @"
 import bpy
 p = bpy.context.preferences
@@ -893,12 +963,13 @@ function Carry-PackFiles([string]$Old, [string]$New) {
     $w = Walk-Folder $Old
     $link = Is-Link $Old
     $lost = @($w.Unread | ForEach-Object { if ($_) { $_ } else { "." } })
+    $came = @()
     foreach ($rel in @(Own-PackFiles $Old $w)) {
         try {
             $src = Full-Path $Old $rel
             $w.Stamp[$rel] = [string](Stamp-Of $src)
             $to = Free-Name $src $New $rel
-            if (-not (Is-There $to)) { $w.Stamp[$rel] = Copy-Whole $src $to }
+            if (-not (Is-There $to)) { $w.Stamp[$rel] = Copy-Whole $src $to; $came += $rel; Say-NewName $rel $to }
         } catch { $lost += $rel }
     }
     foreach ($rel in $w.Links) {
@@ -907,8 +978,11 @@ function Carry-PackFiles([string]$Old, [string]$New) {
             $to = Free-Name "" $New $rel
             [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($to))
             [IO.Directory]::Move((Full-Path $Old $rel), $to)                      # the link itself, not what it leads to
+            $came += $rel
+            Say-NewName $rel $to
         } catch { $lost += $rel }
     }
+    if ($came.Count) { Write-Host "   $($came.Count) file(s) or folder(s) of your own from $Old are in ${New}: $(First-Names $came)" }
     if ($lost.Count) {
         Write-Host "   $($lost.Count) file(s) or folder(s) of your own stay in $Old (they could not be read or copied, for example $($lost[0])): move them out by hand" -ForegroundColor Yellow
         return $false
@@ -924,7 +998,7 @@ function Carry-PackFiles([string]$Old, [string]$New) {
     if (-not $held.Count -and -not $more.Count) { Remove-Files $Old @($w.Files | Where-Object { $_ -eq "pack.json" }) $w | Out-Null }
     Remove-EmptyFolders $Old $w
     if (-not (Is-There $Old)) { return $true }
-    Write-Host "   $Old stays$(if ($more.Count) { " (it holds $($more[0]))" }): the next Install.bat looks at it again" -ForegroundColor Yellow
+    Write-Host "   $Old stays$(if ($more.Count) { " (it holds $($more[0]))" }): the $(if ($Old -like '*.new') { "app's next start" } else { "next Install.bat" }) looks at it again" -ForegroundColor Yellow
     return $false
 }
 
@@ -1059,6 +1133,7 @@ try {
 # ---- 4. Self-test launcher + shortcuts ------------------------------------------------
 $Desktop = [Environment]::GetFolderPath("Desktop")
 $Launcher = Join-Path $InstallDir "selftest_launcher.py"
+Own-Place $Launcher
 @"
 import importlib, addon_utils
 for mod in addon_utils.modules():
@@ -1073,6 +1148,7 @@ else:
 # The Fresing icon (task 0169): it ships inside the extension; a copy in the install folder does not move when an
 # update replaces the extension, so every shortcut points there (the app copies it again at start when it changed).
 $IconFile = Join-Path $InstallDir "fresing-render.ico"
+Own-Place $IconFile
 $ShippedIcon = Join-Path (Split-Path -Parent $Manifest) "brand\fresing-render.ico"
 if (Test-Path -LiteralPath $ShippedIcon) { Copy-Item -LiteralPath $ShippedIcon -Destination $IconFile -Force }
 $IconLoc = if (Test-Path -LiteralPath $IconFile) { "$IconFile,0" } else { "$BlenderExe,0" }
@@ -1095,6 +1171,7 @@ if (-not (Test-Path -LiteralPath $GuiExe)) { $GuiExe = $BlenderExe }
 $Programs = [Environment]::GetFolderPath("Programs")
 $OldMenu = Join-Path $Programs "Fresing Render"
 $Tools = Join-Path $InstallDir "Tools"
+Own-Place $Tools
 New-Item -ItemType Directory -Force -Path $Tools | Out-Null
 
 Step "Creating shortcuts"
@@ -1167,6 +1244,7 @@ if (Test-Path -LiteralPath $Guide) {
 # by starting it once) and points the app's shortcuts at it, so Task Manager says "Fresing Render". When the copy
 # cannot be used (Smart App Control on, or it did not start) they stay on blender-launcher.exe.
 $ShortcutScript = Join-Path $InstallDir "set_shortcuts.py"
+Own-Place $ShortcutScript
 @"
 import importlib, sys, addon_utils
 folder, desktop, programs, appdata = (sys.argv[sys.argv.index("--") + 1:] + ["", "", "", ""])[:4]
@@ -1237,6 +1315,7 @@ Step "Adding Fresing Render to Windows' Installed apps"
 try {
     $UninstallDst = Join-Path $Tools "Uninstall-FresingRender.ps1"
     $UninstallSrc = Join-Path $Here "Uninstall-FresingRender.ps1"
+    Own-Place $UninstallDst
     if (Test-Path -LiteralPath $UninstallSrc) { Copy-Item -LiteralPath $UninstallSrc -Destination $UninstallDst -Force }
     if (Test-Path -LiteralPath $UninstallDst) {
         $sizeKb = [int][math]::Max(1, [math]::Round(((Get-ChildItem -LiteralPath $InstallDir -Recurse -File -Force -ErrorAction SilentlyContinue |
@@ -1282,6 +1361,7 @@ try {
 }
 
 $AssetsMark = if ($AssetsLine) { "`r`n$AssetsLine" } else { "" }
+Own-Place (Join-Path $InstallDir "installed.txt")
 Set-Content -LiteralPath (Join-Path $InstallDir "installed.txt") -Value "Fresing Render $ver installed $(Get-Date -Format s)`r`nBlender $BlenderVersion`r`nUpdates from: $UpdateFrom$AssetsMark"
 
 Write-Host ""

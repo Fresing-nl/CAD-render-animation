@@ -618,3 +618,29 @@ def test_a_damaged_set_that_stays_is_named(tmp_path):
     _put_file(new, "STL/a.stl", b"n#xt")
     assert os.path.basename(new) in S.drop(new)
     assert open(os.path.join(new, "STL", "a.stl"), "rb").read() == b"n#xt"
+
+
+def test_what_stays_beside_the_set_is_named(tmp_path, monkeypatch):
+    """(the independent helper, 29 Dec) A file that cannot be moved now, a set a stopped app left, a file that got another name."""
+    out = str(tmp_path / "Model")
+    to, _w = S.put(_seal(out, {"STL/a.stl": b"one", "STL/b.stl": b"two"}, 1.0), out)
+    _put_file(to, "STL/a.stl", b"my edit")
+    _put_file(to, "notes.txt", b"mine")
+    left = _seal(out, {"STL/c.stl": b"never put"}, 3.0)
+    old = time.time() - 3 * S.STALE
+    for p in (left, os.path.join(left, "STL")):
+        os.utime(p, (old, old))
+    real = os.rename
+
+    def rename(a, b):
+        if os.path.basename(a) == "notes.txt":
+            raise PermissionError(13, "held")
+        return real(a, b)
+    monkeypatch.setattr(os, "rename", rename)
+    to, words = S.put(_seal(out, {"STL/a.stl": b"new"}, 2.0), out)
+    assert "“a (yours).stl”" in words and os.path.basename(left) in words
+    away = S._asides(out)
+    assert len(away) == 1 and os.path.basename(away[0]) in words
+    monkeypatch.undo()
+    to, words = S.put(_seal(out, {"STL/a.stl": b"newer"}, 2.0), out)
+    assert open(os.path.join(to, "notes.txt"), "rb").read() == b"mine" and "~old-" not in words

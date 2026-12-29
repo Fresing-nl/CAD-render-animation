@@ -166,6 +166,8 @@ def _install(folder, listed=True, pack=None):
                 fh.write(_ext_list({**EXTENSION, f"installer_files/{BL}.files.txt": _list_text(SHIPPED)}, sums=listed == "shipped"))
     for name, files in (pack or {}).items():
         _pack(os.path.join(str(folder), name), files)
+    os.remove(os.path.join(str(folder), "installed.txt"))        # (the last file of an install)
+    _put(folder, {"installed.txt": "x"})
 
 
 def _pack(root, files, version="1.0.0"):

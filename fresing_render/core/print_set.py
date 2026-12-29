@@ -299,9 +299,39 @@ def seal(folder: str, listing: dict) -> dict:
     return listing
 
 
+def leftovers(out: str, but: str = "", to: str = "") -> str:
+    """One line about folders of a stopped or refused change that still lie beside the set ``out`` (or ``to``; "" = none): an old set in
+    which something could not be moved, a set in the making left by a stopped app. The next Make looks at the first kind again."""
+    root = os.path.dirname(os.path.abspath(out))
+    got = [os.path.basename(p) for p in dict.fromkeys(_asides(out) + (_asides(to) if to else []))]
+    for n in _names(root):
+        p = os.path.join(root, n)
+        try:
+            if _NEW.match(n) and os.path.normcase(p) != os.path.normcase(os.path.abspath(but or root)) and _real_dir(p) and \
+                    time.time() - max(os.path.getmtime(q) for q in (p, os.path.join(p, "STL")) if os.path.exists(q)) > STALE:
+                got.append(n)
+        except (OSError, ValueError):
+            pass
+    if not got:
+        return ""
+    many = len(got) > 1
+    return (f"Beside it {'are' if many else 'is'} {', '.join(f'“{n}”' for n in got[:5])}{f' and {len(got) - 5} more' if len(got) > 5 else ''}, "
+            f"left by an earlier Make: what {'they hold' if many else 'it holds'} may be yours")
+
+
 def put(new: str, out: str, mine=(), sound: bool = True) -> tuple:
-    """The whole set ``new`` goes to its place: (its folder, one line that says which set is where). ``sound``: every file
-    passed its check. Raises OSError / ValueError with the old set as it was."""
+    """The whole set ``new`` goes to its place: (its folder, one line that says which set is where, which files of the user's
+    got another name and what stays beside it). ``sound``: every file passed its check. Raises OSError / ValueError with the
+    old set as it was."""
+    named: list = []
+    to, words = _put(new, out, mine, sound, named)
+    if named:
+        more = f" and {len(named) - 5} more" if len(named) > 5 else ""
+        words += f". Files you changed or put there are kept as {', '.join(f'“{n}”' for n in named[:5])}{more}"
+    return to, ". ".join(filter(None, [words, leftovers(out, to=to)]))
+
+
+def _put(new: str, out: str, mine, sound: bool, named: list) -> tuple:
     got = read(new)
     if got is None:
         raise ValueError("the new set has no list of its files")
@@ -338,10 +368,10 @@ def put(new: str, out: str, mine=(), sound: bool = True) -> tuple:
         name = os.path.basename(to)
         last, to = to, _beside(new, out)
         if last == away and to == out:         # held for a moment only: it has the old one's place after all
-            clear(away, to)
+            clear(away, to, named)
             return to, f"It is in the folder “{os.path.basename(to)}”, in place of the last one"
         return to, f"The last one stays as it was in “{name}”. The new one is in “{os.path.basename(to)}”"
-    clear(away, to)
+    clear(away, to, named)
     return to, f"It is in the folder “{os.path.basename(to)}”, in place of the last one"
 
 
@@ -359,8 +389,10 @@ def _real_dir(path: str) -> bool:
     return os.path.isdir(path) and not _linked(path)
 
 
-def clear(away: str, to: str) -> None:
-    """The old set goes, file by file and only what the app wrote; the rest is the user's and moves over to the new one."""
+def clear(away: str, to: str, named: list | None = None) -> None:
+    """The old set goes, file by file and only what the app wrote; the rest is the user's and moves over to the new one. The
+    new names of those that could not keep theirs are added to ``named``."""
+    named = [] if named is None else named
     got = read(away)
     if got is None:
         return
@@ -372,26 +404,26 @@ def clear(away: str, to: str) -> None:
                 os.remove(full)
         except OSError:                                        # held (open elsewhere): ours or not, the next Make looks again
             held.add(os.path.normcase(full))
-    _carry(away, to, held)
+    _carry(away, to, held, named)
     try:
         if set(os.listdir(away)) <= {LIST}:
             if _list_sum(away):
                 os.remove(os.path.join(away, LIST))
             else:                                              # (somebody wrote in it)
-                _carry(os.path.join(away, LIST), os.path.join(to, LIST), set())
+                _carry(os.path.join(away, LIST), os.path.join(to, LIST), set(), named)
             os.rmdir(away)
     except OSError:
         pass
 
 
-def _carry(src: str, dst: str, held: set) -> None:
+def _carry(src: str, dst: str, held: set, named: list | None = None) -> None:
     """The user's ``src`` goes to ``dst``: a folder into the folder of that name, anything else beside what is there."""
     if os.path.normcase(src) in held:
         return
     try:
         if _real_dir(src) and _real_dir(dst):
             for n in sorted(os.listdir(src)):
-                _carry(os.path.join(src, n), os.path.join(dst, n), held)
+                _carry(os.path.join(src, n), os.path.join(dst, n), held, named)
             if not os.listdir(src):
                 os.rmdir(src)
             return
@@ -401,6 +433,8 @@ def _carry(src: str, dst: str, held: set) -> None:
             dst = f"{stem} (yours{'' if k == 1 else f' {k}'}){ext}"
             k += 1
         os.rename(src, dst)
+        if k > 1 and named is not None:
+            named.append(os.path.basename(dst))
     except OSError:
         pass                                                   # held: the next Make moves it
 

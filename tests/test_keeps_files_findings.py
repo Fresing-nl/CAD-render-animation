@@ -466,6 +466,8 @@ def test_a_pack_the_app_was_preparing_and_older_licence_texts_go_with_uninstall(
                 f"{FA}.part-8/{ai.UNPACKING}": _unpack_list({"b.blend": "b"}),
                 "licenses/third-party/SOURCES.txt": "File        Library\ngone-MIT.txt      gone\nzlib.txt     zlib\n",
                 "licenses/third-party/gone-MIT.txt": "MIT"})
+    os.remove(inst / "installed.txt")
+    _put(inst, {"installed.txt": "x"})                                    # (an install writes it last)
     uninstall(inst)
     assert not inst.exists() and not _sums(uninstall.home)
 
