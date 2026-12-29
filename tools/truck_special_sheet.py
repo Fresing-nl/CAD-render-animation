@@ -27,7 +27,8 @@ SUIT = {  # body: the truck it stands on, the paint
     "refuse": ("cab=day axles=6x2", (.62, .64, .63)), "vacuum": ("cab=day axles=6x2", (.03, .13, .30)), "sweeper": ("cab=day axles=4x2", (.70, .28, .01)),
     "road_works": ("cab=day axles=4x2", (.75, .30, .01)), "gritter": ("cab=day axles=4x4", (.75, .27, .01)), "slide_bed": ("cab=day axles=4x2", (.70, .50, .02)),
     "heavy_recovery": ("cab=day axles=8x4", (.70, .45, .01)), "car_transporter": ("design=truck_town cab=day axles=4x2", (.05, .16, .36)), "cherry_picker": ("cab=day axles=4x2", (.68, .69, .68)),
-    "suction_dig": ("cab=day axles=6x4", (.80, .55, .02)), "workshop": ("cab=day axles=4x2", (.60, .06, .03)), "cable_drums": ("cab=day axles=6x4", (.02, .16, .09)), "winch": ("cab=day axles=4x4", (.62, .36, .02))}
+    "glass_bank": ("cab=day axles=6x2 crane=loader", (.02, .16, .36)), "food_waste": ("design=truck_town cab=day axles=4x2", (.62, .64, .63)), "feed": ("cab=day axles=6x2", (.70, .70, .68)),
+    "tank_gas": ("cab=day axles=4x2", (.70, .71, .71)), "suction_dig": ("cab=day axles=6x4", (.80, .55, .02)), "workshop": ("cab=day axles=4x2", (.60, .06, .03)), "cable_drums": ("cab=day axles=6x4", (.02, .16, .09)), "winch": ("cab=day axles=4x4", (.62, .36, .02))}
 
 THING = {"fuel_cabinet": "doors", "side_locker": "doors"}                  # which of its choices a word after ":" is
 
@@ -37,7 +38,7 @@ def spec(text):
     words = text.split()
     body, rest = words[0], [w for w in words[1:] if "=" in w and w[0] not in "@!"]
     truck = dict(w.split("=", 1) for w in SUIT.get(body, ("axles=6x2",))[0].split())
-    level, own = "near", {}
+    level, own, hang = "near", {}, {}
     for w in rest:
         k, x = w.split("=", 1)
         if k == "level":
@@ -48,6 +49,8 @@ def spec(text):
             truck[k] = x
         elif k in ("left", "right", "rear", "front"):                               # a thing in its state: rear=crash_cushion:down
             truck[k] = [[q.split(":")[0], {f"{THING.get(q.split(':')[0], 'pose')}": q.split(":")[1]}] if ":" in q else q for q in x.split(",")]
+        elif k.startswith("crane_"):
+            hang[k] = float(x) if re.fullmatch(r"-?[\d.]+", x) else x
         else:
             own["body_" + k] = float(x) if re.fullmatch(r"-?[\d.]+", x) else x
     ids = [d.id for d in V.designs_of("truck", offered=False)]
@@ -56,7 +59,7 @@ def spec(text):
     sizes = V.field_of(sp, "cab").ids()
     if truck.get("cab") not in sizes:
         truck["cab"] = next((s for s in ("day", "short_day", *sizes) if s in sizes))
-    sp, said = V.change_said(sp, body=body, **truck)
+    sp, said = V.change_said(sp, body=body, **truck, **hang)
     if own:
         sp, more = V.change_said(sp, **own)
         said = [*said, *more]
