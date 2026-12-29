@@ -612,6 +612,14 @@ free under the bridge. Core only: 20 roads + 2 trumpets: one change 0.2–0.4 s.
 
 **Checks:** core 45 + 26 tests, Blender side 8, real app 13 of 13 (`tools/ui_test_maker_motorway.py`), the older road, terrain and
 page tests. `test_maker_water` / `test_terrain_save_breakers` "real Blender" undo fail on this web machine on plain `main` too.
+On 29 Dec, with `main` (0.2.725) merged in: the road, terrain, site, list and guide tests again (about 1,900), real undo and redo of roads
+in the real Blender 14 of 14. **Seen on plain `main` too, not this task's:** `tests/terrain_undo_child.py` in the real Blender fails 6 checks
+about the ground's loose pieces (`pieces_made_for_a_render` …); and the web machine's real Blender lacks `manifold3d`, which the
+vehicles now need at the app's start, so three "real Blender" tests stop there (GitHub's test pieces have no real Blender and do not
+run them).
+**Runs on GitHub:** three `[full run]` before his OK (the first red: a house rule on arrays, and the Locations test that read another
+test's folders; the second replaced; the third green), one after it.
+**Model and effort:** Opus · High, right for the geometry. One subagent: the independent tester.
 
 **Left open:**
 - On ground with a point every 2 m the grass may reach ~12 mm over a road's edge; the tool makes the ground 1 m.
