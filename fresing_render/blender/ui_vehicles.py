@@ -58,19 +58,26 @@ def field_row(layout, sp: dict, f) -> None:
         _menu(row, f.id, "Add…", "ADD", icon="ADD")
         lock_button(row, f.id)
         for i, (_id, own, o) in enumerate(PG.entries(sp, f.id)):
+            many = o is not None and len(o.fields) > 3                    # a door in a wall: each of its choices gets a row of its own
             r = layout.split(factor=.34, align=True)
             r.label(text="   " + (o.label if o is not None else _id))
             r = r.row(align=True)
-            if o is None or not o.fields:
+            if o is None or not o.fields or many:
                 r.label(text="")
             for g in o.fields if o is not None else ():
                 path = f"{f.id}.{i}.{g.id}"
+                cell = r
+                if many:
+                    cell = layout.split(factor=.34, align=True)
+                    cell.label(text="      " + g.label)
+                    cell = cell.row(align=True)
                 if g.sort == "text":
-                    r.prop(bpy.context.window_manager, O.prop_of(path), text="", placeholder=g.label)
+                    cell.prop(bpy.context.window_manager, O.prop_of(path), text="",
+                              placeholder="" if many else g.label)
                 elif g.sort == "number":
-                    _number(r, path, g.id not in own, g)
+                    _number(cell, path, g.id not in own, g)
                 else:
-                    _one(r, path, g, own.get(g.id, g.ids()[0]))
+                    _one(cell, path, g, own.get(g.id, g.ids()[0]))
             op = r.operator("fresing.veh_set", text="", icon="X")
             op.path, op.act = f"{f.id}.{i}", "TAKE"
         return
