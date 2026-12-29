@@ -1183,6 +1183,34 @@ def share(merge: bool, claim: dict | None, busy: int, n_jobs: int, slots: int = 
     return 0 if n_jobs <= width else width
 
 
+def own_wait(run_id: str, api=gh_api, env=os.environ) -> float:
+    """Task 0956: how long this run's precheck waited for a machine, in seconds (its first step's time, JOB_T0, less the
+    start of this attempt of the run); 0.0 when it cannot be read. The one sign of a short GitHub that every run has –
+    the merge path does not count the jobs, and at the worst hour of 29 Dec 2026 the count got no answer at all."""
+    from datetime import datetime
+    try:
+        t0 = float(env.get("JOB_T0") or 0)
+        run = api(f"repos/{REPO}/actions/runs/{run_id}")
+        began = datetime.fromisoformat((run.get("run_started_at") or run["created_at"]).replace("Z", "+00:00"))
+        return max(0.0, t0 - began.timestamp()) if t0 else 0.0
+    except Exception:
+        return 0.0
+
+
+def windows_after_build(waited: float, census: dict, width: int, slots: int = SLOTS) -> str:
+    """Task 0956: '' = the Windows pieces start with the build and prepare meanwhile (task 0583a: a quiet run is ~1.5 min
+    shorter); else why they are asked for only after the build: GitHub is short of machines, the build would wait for one
+    itself and 16 Windows machines would stand idle until it has it. Checked on 25 runs of 28 – 29 Dec: right for every
+    build that waited over 2 minutes but one of the train's (own wait 13 s, its build 2.7 min)."""
+    if waited > WAIT_SEEN_S:
+        return f"this precheck itself waited {waited / 60:.0f} min for a machine"
+    if census.get("ceiling"):
+        return f"{census['waiting_long']} jobs have waited over a minute for a machine"
+    if census.get("waiting") and census["busy"] + width > slots:
+        return f"{census['waiting']} jobs wait for a machine and this run does not fit beside them"
+    return ""
+
+
 def beside_two(n_jobs: int) -> tuple[int, int]:
     """(jobs at once, jobs held back) of a full run of ``n_jobs`` that starts beside two others of the same size while a
     claim is held – the busiest moment the layout is made for."""
@@ -1440,6 +1468,7 @@ def main(argv=None) -> int:
         jobs_m = plan.get("jobs", [])
     if mode not in ("full", "lane", "catchup"):
         jobs_m = []
+    late = ""                                         # task 0956: why the Windows pieces start after the build
     if mode == "stale":
         pytest_m, real_m, demo_m, win_m, build = [], [], [], [], False
         cancelled = cancel_own_run(args.run)
@@ -1471,6 +1500,8 @@ def main(argv=None) -> int:
                                       "windows": len(win_m)})
             merge_why += (f": {width} jobs at once ({busy} slots busy in other runs, {slots} in all)" if width else
                           f": all {n_jobs} jobs at once" + ("" if merge else f" ({busy} slots busy in other runs)"))
+        if win_m and mode in ("full", "lane", "catchup"):
+            late = windows_after_build(own_wait(args.run, gh.part(AFTER_LIMIT)), census, width or n_jobs)
         if count:
             jobs_line = width_line(census, width, n_jobs)
         elif mode in ("full", "lane", "catchup"):
@@ -1505,6 +1536,8 @@ def main(argv=None) -> int:
         out += [f"- **Mode: {mode}** – {why}"]
         if merge_why:
             out += [f"- **Width:** {merge_why} (task 0400: the merge path first)"]
+        if late:
+            out += [f"- **Windows after the build:** {late} (task 0956)"]
         if jobs_line:
             out += [f"- **Jobs at once:** {jobs_line}"]
         out += [f"- **Time:** {clock.summary(gh.calls)}"]
@@ -1545,6 +1578,7 @@ def main(argv=None) -> int:
             fh.write(f"pytest={json.dumps(pytest_m)}\nrealapp={json.dumps(real_m)}\ndemo={json.dumps(demo_m)}\n")
             fh.write(f"windows={json.dumps(win_m)}\nbuild={'true' if build else 'false'}\n")
             fh.write(f"realpack={'true' if realpack else 'false'}\n")
+            fh.write(f"winlate={'true' if late else 'false'}\n")
             fh.write(f"par={json.dumps(par)}\n")
     return 1 if problems else 0
 

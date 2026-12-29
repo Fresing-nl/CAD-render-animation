@@ -342,17 +342,20 @@ def draw(scene, load, h: Held, pins, shackles, axes, names, coll, hook_ob, pin_p
 
 
 def draw_between(scene, load, a, b, sa, sb, ax_a, ax_b, size, material, colour, coll, hook_ob, pin_parent, leg_name,
-                 name_a, name_b, lug=None) -> list:
+                 name_a, name_b, lug=None, low_hook=None) -> list:
     """A leg between two lugs (a spreader's bottom padeye ``a``, the lift point ``b``; world), a shackle at each. ``lug``:
-    as in ``draw``, for ``b``."""
+    as in ``draw``, for ``b``. ``low_hook``: (name, (bar, towards) -> (bar, level -> mesh or None)) of a hook between the
+    leg and the shackle at ``b`` (task 0930b)."""
     from . import lifting_rig as RG
     F = np.eye(4)
     F[:3, 3] = a
     a0, b0 = np.zeros(3), np.asarray(b, float) - np.asarray(a, float)
     A, B = LH.shackle_at(a0, b0, sa, ax_a), LH.shackle_at(b0, a0, sb, ax_b)
-    parts = leg_parts(material, A.crown(), B.crown(), size)
+    low, hook = low_hook[1](B.crown(), A.crown().top) if low_hook is not None else (B.crown(), None)
+    parts = leg_parts(material, A.crown(), low, size)
     sm = shackle_mats()
-    return [piece(scene, leg_name, parts, leg_mats(material, colour), F, coll, hook_ob, load),
+    extra = [] if hook is None else [piece(scene, low_hook[0], both(hook), sm, F, coll, pin_parent, load)]
+    return extra + [piece(scene, leg_name, parts, leg_mats(material, colour), F, coll, hook_ob, load),
             piece(scene, name_a, both(A.mesh), sm, F, coll, hook_ob, load),
             piece(scene, name_b, both(B.mesh) + ([] if lug is None else gear_lug.parts(
                 B.size, gear_lug.place(B.pin_at, lug, B.axis, B.size))), sm, F, coll, pin_parent, load)]

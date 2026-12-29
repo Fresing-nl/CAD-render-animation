@@ -378,6 +378,8 @@ def moments(scene, crane) -> tuple:
                else "the path's animation is not the one built")
         return [("The pose shown", None)], (lambda _f, v=vals: v), f"The pose shown ({why})."
     at, _keys, (f0, f1) = LP.reader(scene, crane)
+    from . import lifting_landing
+    free = lifting_landing.clipped(scene, crane)    # task 0962: the frame at which the hook stands where it is drawn
     ends: dict = {}
     for b in a.blocks:
         if not b.enabled:
@@ -386,16 +388,18 @@ def moments(scene, crane) -> tuple:
         if label.startswith(LP.PREFIX):
             label = label[len(LP.PREFIX):]
         label = PIECE.sub("", label)                   # "Luff / telescope 3/6": one step, drawn where it ends
+        if LP.is_proposed(a) and label in (LP.P.TAKE, LP.P.PUT):
+            continue                                   # task 0852m: drawn already, as Pick and as the end of Lower
         e = animation.block_end(b)
         key = label if LP.is_proposed(a) else (label, round(e, 3))
         if key not in ends or e > ends[key][1]:
             ends[key] = (label, e)
-    out = [("Pick", float(f0))]
+    out = [("Pick", free(float(f0)))]
     for label, e in sorted(ends.values(), key=lambda x: x[1])[:MOST_STEPS]:
-        f = min(float(animation.frame_of(a, e)), float(f1))
+        f = free(min(float(animation.frame_of(a, e)), float(f1)))
         out.append((label[:1].upper() + label[1:], f))
     n = len(out) - 1
-    words = (f"Along '{a.name}', frames {f0:.0f}–{f1:.0f}: the pick (page 1) and the end of each of its {n} "
+    words = (f"Along '{a.name}', frames {f0:.0f}–{f1:.0f}: the pick{', as the load comes off the ground' if out[0][1] > f0 else ''} (page 1) and the end of each of its {n} "
              f"step{'s' if n != 1 else ''} (steps 1 to {n}; a long luff or telescope done in pieces counts as one step).")
     return out, at, words
 

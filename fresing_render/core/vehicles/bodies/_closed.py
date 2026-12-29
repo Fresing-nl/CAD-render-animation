@@ -504,7 +504,7 @@ def double_doors(b: Closed, frame, mat="body", leaf=.032, bars=2, hinges=4, meta
                 w.flat("BOX HINGE", trim, rect(L - .098, z - .070, L - .020, z + .070, .008, 2), b.h - .003, b.h + .0055, bevel=.001)
                 w.heads([(L - .088 + .0 * s, b.h + .0055, z + s * .020) for s in (1, -1)], .0085, "steel", "bolt")
         for k, y in enumerate((.105, .56 * y1)[:bars] if bars > 1 else (.16,)):              # (not over the middle of the red tape)
-            H.lock_bar(q, fix, y, f + .0005, z0, z1, z0 + (.40, .57)[k], "zinc" if metal == "galv" else metal, L + .0045)
+            H.lock_bar(q, fix, y, f + .0005, z0, z1, z0 + (.40, .57)[k], "bar_zinc" if metal == "galv" else metal, L + .0045)
         H.holder(H.Face(b), L - y1 - .035, .096, b.h - .002)                  # the hook on the side that holds the leaf
     b.hinge(node, (*P, 0), "z", far, share)
 
@@ -556,7 +556,7 @@ def roller_door(b: Closed, frame, is_open=False, mat="plate_white"):
             f.flat("ROLLER LOCK", "galv", [(-.012, z0 + .052), (-.012, z0 + .072), (.150, z0 + .070), (.150, z0 + .054)], w + .024, w + .033, bevel=.002)
             f.box("ROLLER LOCK", "black", (.075, .165), (w + .018, w + .039), (z0 + .047, z0 + .077), .008, 2)
             if close and not is_open:                                        # what the hook goes in, on the sill
-                f.flat("LOCK KEEPER", "cast", rect(-.045, z0 - .046, .045, z0 + .004, .006, 2), L + .003, L + .009, bevel=.001)
+                f.flat("LOCK KEEPER", "bar_cast", rect(-.045, z0 - .046, .045, z0 + .004, .006, 2), L + .003, L + .009, bevel=.001)
                 f.heads([(u, L + .009, z0 - .024) for u in (-.032, .032)], .0072, "steel", "bolt")
             if close:
                 f.heads([(u, w + .004, z) for u in (-.108, .108) for z in (z0 + .032, z0 + .090)], .006, "steel", "bolt")

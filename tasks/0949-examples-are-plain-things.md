@@ -27,12 +27,61 @@
 
 **Who:** worker · **Model:** Opus · effort Medium · **Starts when 0935 is on `main`** (same files) · **Files:** `tools/make_test_print.py`, `test_print.step` (two copies), in `blender/print_model.py` only the example at its end, `tour_sets/print_model.py`, `pccheck/lines/scene.py`, `tools/ui_test_print_model.py`, their tests, guide, `tasks/0871/*.jpg` (away)
 **The stand-in:** a plain crawler crane: two tracks, a house that slews, a boom that goes up and bends, a hook on a thread; thin railings, a cabin and an engine inside as before, because the printing rules need them. A tilting track set: made bare in a test.
+**Along with it (lead, 29 Dec, from `tasks/0970/b/REVIEW-2nd.md`, 5 and 6):** what the window says before Make is what Make does. Each copy counts by its own size, and assemblies and joints that are left out stand under "At this size" before Make too. Files as well: `core/print_model.py`, `blender/ops_print_model.py`, `tests/test_print_left_out.py`. A test that fails before for both. **Used from 4 January.**
 
 # 0949b – The example of driving into the sea
 
 **Who:** worker · **Model:** Opus · effort Medium · **Starts when 0934 and 0920 are on `main`** · **Files:** `tools/make_test_wading.py`, `test_wading.step` (two copies), `blender/wading_example.py`, `tour_sets/wading.py`, its lines in `pccheck/lines/motion.py` and `tools/guide_screens.py`, `docs/img/panel_wading.png`, `tests/test_wading_app.py`
 **The stand-in:** a plain box on two long tracks with an air pipe that stays above the water, and a simple share behind it.
 
+# 0949c – Two more examples leave the app: the look into the ground, cables into the ground
+
+**Who:** worker · **Model:** Opus · effort Medium · **Starts when 0941 and 0879b are on `main`** (same files; 0879b brings the stand-in) · **Not urgent**
+**Owner, 29 Dec:** the two-track trencher (0869b) and the wheeled carrier with five cables (0870b) may stay in the repository, but **not in the app itself**.
+**Files:** `blender/ground_cut_example.py`, `ground_cable_example.py`, `tour_sets/ground_cut.py`, `groundcables.py`, their lines in `pccheck/lines/motion.py` and `tools/guide_screens.py`, their pictures in `docs/img/`, guide, tests; and **0870d's example of Lift a cable over**, which uses the same carrier (`cable_lift_example.py`, `tour_sets/cablelift.py`, `view_cable_lift.jpg`)
+1. **Nothing the app ships has them:** no STEP file in `fresing_render/data/`, no example script, tour stop, PC-check line or guide picture. All of these go over to **0879b's stand-in** (a plain box on two long tracks, a simple digging arm, a bent guide, two cables), one model for both, set up twice.
+2. **`tests/data/` and `tools/make_test_*.py` may keep the two old models,** for tests only. The test that wants a copy of every model in `fresing_render/data/` gets a short list of models that are for tests only.
+3. A test on the built extension: neither the two files nor their part names are inside. The general part above holds, except point 3 (the history): these two were public and may stay so.
+
 ---
 
 ## Reports
+
+### 0949a – The example of Model for 3D printing (29 Dec 2026)
+
+The example is now a plain crawler crane: two tracks, a house that slews, a boom that goes up and bends, a hook on a thread
+(`tools/make_test_print_crane.py`, `test_print_crane.step`, 55 parts, 18 m). At 1 : 100 it is 180 × 59 × 54 mm. All four joints work
+at 1 : 100 and 1 : 150 with 0.196 – 0.200 mm of room (gap 0.2), and it stands by itself (25 and 16 mm to spare). The old maker, both STEP
+files, `tasks/0871/*.jpg` and the names are gone; `docs/img/print_machine.png` and `print_model.png` are made again.
+
+**The window says what Make does** (0970b, 5 and 6), each with a test that failed on `main`:
+- Every copy counts by its own size. The test's five pads, one of them hidden: before "4 × Pad" left out, now "2 × Pad", as Make does.
+- Cylinders, hoses, chains and cables that cannot follow, and joints of a mechanism or way cover that stay stiff, stand under "At
+  this size", word for word as in Make's list. One line says that parts nobody sees are looked for by Make only.
+- Found on the way: with **By length** a turned part at the end gave the window another scale than Make. Both measure the same now.
+
+**What the old tests checked, and where that is now**
+
+| Before, on the old machine | Now |
+| --- | --- |
+| The crane slews, lifts, bends; pieces closed; files read back; 32 bits | the same tests on the new crane (`test_print_model.py`) |
+| Every joint at 1 : 150 on a plate with ground and a trench, all ten at once | the crane, two bare track sets on pins, an arm with an arm on its back on a post (`print_jobs.py`), each by itself; the bare ones at 1 : 100 too. New: the ground is uneven on one side only, the trench is as deep as the arm goes, each joint is the right kind |
+| By the button: ten joints beside five cables | five cables and their guide by the button; the bare track sets and the arm by the button from their own STEP file, a loose cable between post and arm left out by name (`test_print_cables.py`) |
+| Railing, deck, cabin, bolts, a hidden engine | on the crane; the PC check and the real-app test now also ask for the line "20 × BOLT M24x80" |
+
+Not checked any more: ten joints in one model at once (four is the most now).
+
+**Tested here** (4-core web machine): all print tests, tour stop and its clash check, PC-check line (28 s), real app 23 of 23, guide tests.
+
+**Left open, for the lead** (both were there before, neither is mended)
+1. **Make can take minutes on a small model.** Two bare track sets under one beam, pieces by colour group: 95 s, of which 89 in one step
+   (`print_pieces._block` → `bridge` → `swell`): a union of three copies of 2,684 triangles becomes 5.5 million. Two of four
+   beam sizes tried did not finish in 60 s, one took 95 s, one 15 s. Five other ways to write that step did not help. The bare
+   rig in the tests uses the size that works. To see it: in `print_jobs.tilting_sets` make the beam `g.box(-1800, -4300, 3150, 3600, 8600, 850)`.
+2. **A narrow cross beam can be taken for the joint's pin** and left out: a 1.2 m wide beam along the pins' axis, 0.9 m above it, at
+   1 : 150 (`print_model.is_pin`). Both joints were then printed stiff.
+Also: the window tells a bar's thickness by half ("HOOK ROPE 0.14 mm" for a 28 mm rope at 1 : 100), so it may name a bar that Make does not thicken.
+
+**Model · effort:** Opus, set low in this session; enough for it. No subagents.
+
+**GitHub:** one full run, green the first time (52576277087: 186 jobs, 28 min).

@@ -182,7 +182,7 @@ def bearing(leaf: Face, u, face, w, z, tall, mat, holes):
 
 def cam(leaf: Face, fix: Face, u, w, z, keep, mat, way=1):
     """The forked nose at the bar's end, and the keeper on the frame it grips: a darker casting."""
-    cast = "cast" if mat == "zinc" else mat
+    cast = "bar_cast" if mat == "bar_zinc" else mat
     s, t = way, .016 if leaf.close else .020
     p = u + s * .046                                                          # the keeper's bolt
     nose = [(u - s * .018, w - .004), (u - s * .012, w + .014), (u + s * .010, w + .017), (u + s * .052, w + .012), (u + s * .066, w + .002), (u + s * .064, w - .006), (p + s * .008, w - .003), (p, w + .003), (p - s * .010, w - .004), (u + s * .022, w - .016), (u - s * .008, w - .016)]

@@ -12,7 +12,7 @@ import numpy as np
 
 from ..core import drive as D
 from ..core import heavy_drive as H
-from . import drive as DR, transporter as T
+from . import drive as DR, transporter as T, transporter_load as L
 
 ROOM = 0.10                         # m kept between the bed and the load while it drives under
 CLEAR = 0.15                        # m a load is lifted when it can
@@ -126,13 +126,27 @@ def _to(m, x, y, h, spot, axis, run: float) -> list:
 
 
 def _load_box(scene, item) -> tuple:
+    """(its shapes for rays, points round it) of what it carries: the first thing of the list with what stands on it or under it, and the others as far as
+    they lie over the same bed(s)."""
     objs = T.loads(scene, item)
     if not objs:
         raise ValueError("It has no load yet: select the thing and press Add selected")
-    solids = T._solids(scene, objs)
-    if not solids:
+    if not T._solids(scene, objs):
         raise ValueError(f"'{DR.shown_name(objs[0])}' shows nothing to carry: show it first")
-    return solids, T.outline(scene, objs)
+    L.weigh(scene, item)
+    if len(objs) > 1:
+        things = [t for t in (L.Thing(scene, ob) for ob in objs) if t.solids]
+        first, *more = L.piles(things)
+        lay, m = T.machine(T.top_of(scene, item))
+        ends = [DR.home_world(scene, o.top) @ np.array([*T.machine(o.top)[1].middle, 0, 1.0]) for o in (item, *_others(scene, item))]
+        long = lay.x1 - lay.x0 + max(math.hypot(*(p - ends[0])[:2]) for p in ends)
+        size = lambda who: max(np.ptp([v for i in who for v in (things[i].lo[:2], things[i].hi[:2])], axis=0))                      # noqa: E731
+        room = max(long, size(first))
+        for who in more:
+            if size([*first, *who]) <= room + .01:
+                first = [*first, *who]
+        objs = [things[i].ob for i in first]
+    return T._solids(scene, objs), T.outline(scene, objs)
 
 
 def _carries(scene, item) -> bool:
@@ -299,4 +313,5 @@ def add_loads(scene, item, objs) -> int:
     new = [o for o in objs if o not in have and o != item.top]
     for o in new:
         item.loads.add().thing = o
+    L.weigh(scene, item)
     return len(new)

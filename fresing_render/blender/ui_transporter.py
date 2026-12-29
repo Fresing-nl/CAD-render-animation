@@ -7,9 +7,94 @@ import bpy
 from ..core import heavy_drive as H
 from ..core.vehicles import spmt
 from ..core.words import plural
-from . import drive as DR, transporter as T, units_fields, vehicles as V
+from . import animation, drive as DR, panels, transporter as T, transporter_load as L, units_fields, vehicles as V
 from .ops_transporter import WAYS, piece_of
 from .ui import _Panel, big, gap, header_status, hint, list_rows, split_props, steps, where, wrap
+
+
+# Only the active bed's reading per scene. Keep plain values, never objects or list items across undo.
+_READINGS: dict = {}
+_PENDING: dict = {}
+_QUIET = .15
+
+
+def _settings(scene):
+    """List and field edits need not update Blender's object graph. A future pickup also changes the preview."""
+    s = scene.fresing
+    a = animation.active(scene) if not s.anim_baked else None
+    takes = tuple(b.bed_of for b in a.blocks if b.kind == "BED" and b.enabled and b.bed_load == "TAKE") if a else ()
+    return (s.transporters_index, s.anim_baked, takes,
+            tuple((it.name, it.with_, it.load_t, it.height, it.lean_long, it.lean_side, it.may_lean,
+                   it.top.session_uid if it.top else None,
+                   tuple(q.thing.session_uid if q.thing else None for q in it.loads)) for it in s.transporters))
+
+
+def _reading(scene):
+    uid = scene.session_uid
+    settings = _settings(scene)
+    kept = _READINGS.get(uid)
+    if kept is not None and kept[0] == settings:
+        return kept[1]
+    _PENDING.setdefault(uid, settings)
+    if not bpy.app.timers.is_registered(_refresh):
+        bpy.app.timers.register(_refresh, first_interval=_QUIET)
+    return None
+
+
+def _refresh():
+    """Wait for a pause in a drag. Resolve the current bed in its own window, even after a switch or removal."""
+    pending = _PENDING.copy()
+    _PENDING.clear()
+    for win in bpy.context.window_manager.windows:
+        scene = win.scene
+        uid = scene.session_uid
+        if uid not in pending:
+            continue
+        settings = _settings(scene)
+        if pending.pop(uid) != settings:
+            _PENDING[uid] = settings
+            continue
+        it = T.active(scene)
+        if T.top_of(scene, it) is not None:
+            with bpy.context.temp_override(window=win):
+                got = L.on_lines(scene, it)
+            _READINGS[uid] = settings, got
+            panels.redraw()
+    return _QUIET if _PENDING else None
+
+
+@bpy.app.handlers.persistent
+def _changed(scene, graph):
+    """A load can be a whole assembly. A child mesh or a parent move matters too. During playback
+    the beds and loads move every frame, but the reading is the peak over Build's pickups."""
+    uid = scene.session_uid
+    if uid not in _READINGS and uid not in _PENDING:
+        return
+    if graph.id_type_updated("MESH") or graph.id_type_updated("COLLECTION") or (
+            not scene.fresing.anim_baked and graph.id_type_updated("OBJECT")):
+        if uid in _PENDING:
+            _PENDING[uid] = None
+        if _READINGS.pop(uid, None) is not None:
+            panels.redraw()                     # only an open panel asks for another check
+
+
+@bpy.app.handlers.persistent
+def _reset(*_args):
+    _READINGS.clear()
+    _PENDING.clear()
+    if bpy.app.timers.is_registered(_refresh):
+        bpy.app.timers.unregister(_refresh)
+
+
+def watch_loads(on):
+    for name, fn in (("depsgraph_update_post", _changed), ("load_post", _reset), ("undo_post", _reset), ("redo_post", _reset)):
+        handlers = getattr(bpy.app.handlers, name)
+        if on and fn not in handlers:
+            handlers.append(fn)
+        elif not on and fn in handlers:
+            handlers.remove(fn)
+    if not on:
+        _reset()
 
 
 class FRESING_UL_transporters(bpy.types.UIList):
@@ -83,6 +168,16 @@ class FRESING_PT_transporters(_Panel, bpy.types.Panel):
             r.operator("fresing.transporter_unload", text="", icon="X").index = i
         if not len(it.loads):
             hint(box, context, "Nothing yet: select a thing in the view")
+        lead = T.get(scene, it.with_) or it
+        got = _reading(scene)
+        row = split_props(box)
+        row.prop(lead, "load_t", text="Weight (t)")
+        if got is None:
+            wrap(box, context, "Checking the load…", icon="TIME")
+        else:
+            over = bool(got["warnings"])
+            wrap(box, context, L.line_text(got) if got["load"] > 0 else f"No load yet. A line may carry {got['may']:.1f} t, its own weight included.",
+                 icon="ERROR" if over else "NONE", alert=over)
         if len(s.transporters) > 1:
             split_props(layout).prop_search(it, "with_", s, "transporters", text="Goes along with", icon="LINKED")
 
@@ -107,7 +202,10 @@ class FRESING_PT_transporters(_Panel, bpy.types.Panel):
         units_fields.prop(sub, it, "ship_gives", "Goes down")
 
         gap(layout)
-        hint(layout, context, f"{plural(lay.lines_long, 'line')}, bed from {m.t.low:.2f} to {m.t.high:.2f} m. Carries about {lay.most:.0f} t. {spmt.SAID}.")
+        info = f"{plural(lay.lines_long, 'line')}, bed from {m.t.low:.2f} to {m.t.high:.2f} m. Carries about {lay.most:.0f} t. {spmt.SAID}."
+        if got is not None:
+            info += f" It drives {3.6 * H.top_with(got['share']):.1f} km/h at most{' with this load' if got['load'] > 0 else ''}."
+        hint(layout, context, info)
         for t in T.SAID.get(it.name, [])[:3]:
             wrap(layout, context, t[0].upper() + t[1:], icon="ERROR", alert=True)
 

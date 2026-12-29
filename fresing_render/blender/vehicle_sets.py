@@ -2,7 +2,7 @@
 
 **One vehicle:** ``put(scene, sp, x, y, heading)`` – its wheels on the ground, leaning with it; ``turn_into`` – another one in its place. **Many:** ``make(scene, wishes)`` -> a set. A set is its wishes (``core/vehicles/many``) as
 text in the scene (``SETS``); each of its vehicles says which set and place it belongs to and how it was put there (``BY``), so ``shuffle`` leaves
-alone what was changed or moved by hand, and what was deleted stays away. **The plain vehicles of the quay** (task 0815): ``swap_quay``.
+alone what was changed or moved by hand or carries something of the user's (``by_hand``), and what was deleted stays away. **The plain vehicles of the quay** (task 0815): ``swap_quay``.
 """
 from __future__ import annotations
 
@@ -15,10 +15,10 @@ import numpy as np
 from bpy.props import BoolProperty
 from mathutils import Matrix, Vector
 
-from ..core import vehicles as core
+from ..core import lamps as core_lamps, vehicles as core
 from ..core.vehicles import many as M, spec as SP
 from ..core.vehicles.page import another                                    # noqa: F401 - used through here
-from . import build, lamps, vehicle_ahead, vehicles as B
+from . import build, lamps, vehicle_ahead, vehicle_loads, vehicles as B, vessel_motion
 
 SETS = "fr_vehicle_sets"            # on the scene: {id: {"ask": text, "gone": [places], "said": words}}
 BY = "fr_vehicle_by"                # on a vehicle of a set: [set, place, how it was put there]
@@ -26,6 +26,8 @@ CARS = "fr_quay_cars"               # on the surroundings' root: where the quay'
 SLOPE = 0.2                          # as steep as a road or a ramp gets
 STEP = .4                           # m: what a wheel climbs onto when a vehicle is put down
 KEEP = ("state", "plate")
+MOVED = .0005                       # m, and …
+TURNED = math.radians(.005)         # … this much is a move by hand (a file rounds far less: places are 32-bit numbers)
 
 
 # ---------------------------------------------------------------------------
@@ -160,8 +162,16 @@ def on_axles(root) -> bool:
 
 def change_all(scene, jobs: list) -> tuple:
     """``jobs`` = [(root, spec)], one go. Returns (how many, words about those that would not)."""
+    from . import transporter
     ground, n, words = ground_of(scene), 0, []
-    fixed = [r for r, sp in jobs if on_axles(r) and SP.shape_key(sp) != SP.shape_key(B.spec(r))]
+    # what the user put on them hangs on them again afterwards (a transporter that drives does that itself: loose, its load would be ground to its wheels)
+    with vehicle_loads.aside(*[r for r, _sp in jobs if transporter.of(scene, r) is None]):
+        n = _change_all(scene, jobs, ground, words)
+    return n, words
+
+
+def _change_all(scene, jobs: list, ground, words: list) -> int:
+    n, fixed = 0, [r for r, sp in jobs if on_axles(r) and SP.shape_key(sp) != SP.shape_key(B.spec(r))]
     if fixed:
         words.append(f"'{fixed[0].name}' is on its axles, with its joints: only its paint, dirt and lamps can be changed. For another "
                      "vehicle, remove it and add a new one")
@@ -175,7 +185,7 @@ def change_all(scene, jobs: list) -> tuple:
             words.append(f"{root.name}: {exc}")
     B.tidy()
     _lights(scene, [r for r, _sp in jobs])
-    return n, words
+    return n
 
 
 # ---------------------------------------------------------------------------
@@ -197,25 +207,70 @@ def _write_sets(scene, d: dict) -> None:
         del scene[SETS]
 
 
-def _mark(root) -> int:
-    """A number of how it is now: its choices (but for its lamps' state) and its place."""
-    sp = {k: v for k, v in (B.spec(root) or {}).items() if k != "state"}
-    p = root.matrix_world
-    return zlib.crc32(f"{SP.write(sp)} {[round(p[i][3], 1) for i in range(3)]} {round(heading_of(root), 1)}".encode())
+def _mark(root) -> dict:
+    """How it is now: a number of its choices (its lamps' state too), its place, a number of its lamps' switches."""
+    lit = sorted((k, [round(float(x), 4) for x in v] if hasattr(v, "__len__") and not isinstance(v, str) else v if isinstance(v, str) else round(float(v), 4))
+                 for k, v in root.items() if k.startswith(core_lamps.PREFIX))
+    p = root.matrix_basis
+    return {"is": zlib.crc32(str(root.get(B.TEXT, "")).encode()), "lit": zlib.crc32(json.dumps(lit).encode()),
+            "at": [round(p[i][3], 5) for i in range(3)], "turn": [round(p[i][k], 6) for i in range(3) for k in range(3)]}
+
+
+def _as_put(root, was, waits: str) -> bool:
+    """Is it as the set put it there (``was`` = its mark)? ``waits``: the lamps' state its set gives."""
+    now = _mark(root)
+    if isinstance(was, int):                                           # put there by 0.2.705 or 0.2.706: its place to 0.1 m, nothing of its lamps
+        sp, p = B.spec(root), root.matrix_basis
+        old = {k: v for k, v in sp.items() if k != "state"}
+        f = p.to_3x3().col[0]
+        text = f"{SP.write(old)} {[round(p[i][3], 1) for i in range(3)]} {round(math.atan2(f[1], f[0]), 1)}"
+        return was == zlib.crc32(text.encode()) and sp.get("state") == waits
+    try:
+        # Measure distance in units of each coordinate's tolerance. A large X only costs float precision in X.
+        distance = math.hypot(*((b - a) / (MOVED + 5e-7 * (1 + abs(b))) for a, b in zip(was["at"], now["at"], strict=True)))
+        return was["is"] == now["is"] and was["lit"] == now["lit"] and distance < 1 \
+            and math.dist(was["turn"], now["turn"]) < math.sqrt(2) * TURNED
+    except (KeyError, TypeError, ValueError):
+        return False
 
 
 def by(root) -> tuple:
     """(set, place, mark) of a vehicle, ("", -1, 0) when it is of none."""
     try:
         s, i, m = json.loads(root.get(BY) or "")
-        return str(s), int(i), int(m)
+        return str(s), int(i), m
     except (TypeError, ValueError):
         return "", -1, 0
 
 
+def hands_on(scene, roots) -> set:
+    """Those of these vehicles of sets that are the user's by now: changed, turned, moved or lit in another way since their set put them there, with
+    something of his on them, or hung on, animated or sent along a path by him. One look through the project for all of them."""
+    roots, out = list(roots), set()
+    there = sets(scene)
+    waits = {}
+    for r in roots:
+        sid, _i, was = by(r)
+        if sid not in waits:
+            a = M.read(there[sid]["ask"]) if sid in there else None
+            waits[sid] = M.state_of(a) if a else ""
+        if r.type != "MESH" or r.parent is not None \
+                or any(c.name not in vessel_motion.CONSTRAINTS for c in r.constraints) or not _as_put(r, was, waits[sid]):
+            out.add(r)
+    out |= {it.thing for it in scene.fresing.drives if it.thing is not None} & set(roots)
+    return out | vehicle_loads.carrying([r for r in roots if r not in out])
+
+
 def by_hand(root) -> bool:
-    """Was it changed, turned or moved since the set put it there?"""
-    return by(root)[2] != _mark(root)
+    """Is this vehicle of a set the user's by now (``hands_on``)?"""
+    return root in hands_on(bpy.context.scene, [root])
+
+
+def stood_again(scene, roots) -> None:
+    """These stand on changed ground again ("Stand on it again"): no change by hand. ``roots``: those that were as their set put them."""
+    for r in roots:
+        sid, i, _was = by(r)
+        r[BY] = json.dumps([sid, i, _mark(r)])
 
 
 def members(scene, sid: str) -> list:
@@ -324,7 +379,8 @@ def plan(scene, a: dict, sid: str = "") -> dict:
         raise ValueError(why)
     old = sets(scene).get(sid)
     mine = {o: by(o)[1] for o in B.vehicles(scene) if old is not None and by(o)[0] == sid}
-    kept = {i for o, i in mine.items() if by_hand(o)}
+    hands = hands_on(scene, mine)
+    kept = {i for o, i in mine.items() if o in hands}
     was = M.read(old["ask"]) if old else None
     gone = set()
     if was is not None and {**was, "seed": 0} == {**a, "seed": 0}:
@@ -400,12 +456,17 @@ def title(scene, sid: str, n: int | None = None) -> str:
 
 
 def remove_set(scene, sid: str) -> int:
+    from . import transporter
     got = members(scene, sid)
+    n, driving = len(got), {it.name: it.top for it in scene.fresing.transporters if it.top in got}
+    got = [r for r in got if r not in driving.values()]
+    for name in driving:                                                # (with its row in the list, its drives and its table)
+        transporter.remove(scene, scene.fresing.transporters[name])
     B.remove(scene, *got)
     d = sets(scene)
     d.pop(sid, None)
     _write_sets(scene, d)
-    return len(got)
+    return n
 
 
 def set_state(scene, roots, state: str) -> None:

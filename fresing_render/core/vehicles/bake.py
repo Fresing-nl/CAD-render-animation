@@ -16,7 +16,7 @@ import numpy as np
 from . import kit, lettering, looks, spec
 from .far import LIMIT, far
 
-CODE = 4
+CODE = 5
 NEAR, LIGHT = 60000, 6000
 FAR_LAMPS = ("dipped", "daytime", "indicator", "stop", "tail", "beacon")       # what still shows from far away
 
@@ -153,7 +153,7 @@ def bake_piece(p, budget: dict, far_limit: int, split: bool = False, levels=("ne
     best = made[levels[0]]
     lamps = clear_of_nose(best) if best.lamps else []
     out, meta = {}, {"lamps": [asdict(q) for q in lamps], "names": {}, "doors": {k: asdict(d) for k, d in best.doors.items()}, "logo": best.logo, "steer": best.steer, "pivots": {},
-                 "places": lettering.free(best.parts, p.kind) if p.kind in ("cab", "body") else []}
+                 "places": _places(p, best)}
     for name, m in made.items():
         for node in sorted({q.node for q in m.parts}) if split else ("",):
             at = pivot(best, node) if split and node != "body" else np.zeros(3)
@@ -172,9 +172,17 @@ def bake_piece(p, budget: dict, far_limit: int, split: bool = False, levels=("ne
             if split:
                 meta["pivots"][node] = at.tolist()
     if far_limit and (best.skin is not None or best.boxes or best.far or p.kind.startswith("wheel")):
-        out["far"] = far(best, best.seen or best.parts, LIMIT - far_limit, p.v.tyre_r if p.kind.startswith("wheel") else 0.0)
+        out["far"] = far(best, [q for q in best.seen or best.parts if q.mat != "number"], LIMIT - far_limit, p.v.tyre_r if p.kind.startswith("wheel") else 0.0)
     out["meta"] = meta
     return out
+
+
+def _places(p, m) -> list:
+    """Where a name or a logo has room: found on the shape; what its maker says himself (``Body.letters``) comes first. A bus's sides are many pieces, each a ``"tile"``."""
+    if p.kind in ("side", "rear"):
+        return lettering.on_piece(m.parts, p.kind)
+    own = [list(q) for q in p.module.letters(p.v)] if getattr(p.module, "letters", None) else []
+    return own + [q for q in (lettering.free(m.parts, p.kind) if p.kind in ("cab", "body") else ()) if q[0] not in ({"side"} if any(o[0] == "drum" for o in own) else ()) ]
 
 
 def cached_piece(p, budget: dict, far_limit: int, folder: str = "", split: bool = False, levels=("near", "light")) -> dict:

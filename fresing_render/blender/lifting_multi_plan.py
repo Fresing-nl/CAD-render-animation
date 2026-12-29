@@ -168,8 +168,7 @@ def _data(scene, it, views: bool) -> S.Data:
     from . import lifting_sea
     if lifting_sea.on(scene):                       # task 0833d
         d.words.insert(1, lifting_sea.said(scene))
-        lifting_multi_sea.work_lines(scene)
-        text = lifting_multi_sea.line(scene, it)[0]          # task 0858f: how the two sides move against each other
+        text = lifting_multi_sea._work_line(scene, it)[0]    # task 0858f: how the two sides move against each other
         if text:
             d.words.insert(1, text.rstrip(".") + ".")
     TIMING["gather_s"] = round(time.perf_counter() - t0, 3)

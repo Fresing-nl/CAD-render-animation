@@ -31,7 +31,12 @@ def kinds_of(sets) -> list:
 
 def goes_on(kind) -> str:
     words = {"face": "a face", "round": "a shaft or hole", "line": "a line"}
-    return ", ".join(words[p] for p in ("face", "round", "line") if p in kind.places)
+    places = [words[p] for p in ("face", "round", "line") if p in kind.places]
+    if kind.id == "bolt_set":
+        places.append("a hole pattern")
+    elif kind.id == "gearbox_line":
+        places.append("a motor shaft")
+    return ", ".join(places)
 
 
 def table() -> str:

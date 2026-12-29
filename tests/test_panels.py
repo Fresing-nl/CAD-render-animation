@@ -369,3 +369,31 @@ def test_tooltips_have_no_line_breaks():
             if "\n" in getattr(bpy.ops.fresing, idname).get_rna_type().description:
                 broken.append(idname)
     assert not broken, broken
+
+
+def test_group_counts_each_mesh_once_under_a_selected_assembly():
+    from types import SimpleNamespace
+    from fresing_render.blender import ops_main
+    scene = _load(os.path.join(HERE, "data", "test_cylinder_a.step"))
+    arm = next(o for o in scene.objects if o.get(build.PROP_NAME) == "ARM.ASM")
+    picked = logic.Tree(scene).members(arm)
+    parts = {o for o in picked if o.type == "MESH"}
+    assert len(parts) == 4
+    s = scene.fresing
+    logic.ensure_group(s, "Blue arm")
+    s.groups_index = s.groups.find("Blue arm")
+    context = SimpleNamespace(scene=scene, selected_objects=picked)
+    reports = []
+    op = SimpleNamespace(report=lambda level, text: reports.append(text))
+
+    def manual():
+        return {o for o in scene.objects if o.get("fr_group_manual") == "Blue arm"}
+
+    for _ in range(2):
+        assert ops_main.FRESING_OT_group_assign.execute(op, context) == {"FINISHED"}
+        assert manual() == parts
+        assert reports[-1] == "4 parts put in Blue arm"
+        assert ops_main.FRESING_OT_group_unassign.execute(op, context) == {"FINISHED"}
+        assert not manual()
+        assert reports[-1] == "4 parts follow the rules again"
+        picked.reverse()

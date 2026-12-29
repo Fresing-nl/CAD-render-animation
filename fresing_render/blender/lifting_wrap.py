@@ -636,6 +636,31 @@ def _in_hole(ld, p, rest, pin, axis, top):
     return LH.in_hole(pin, top, axis, float(p.point.hole), plate, _rim(ld, q, p, rest))
 
 
+HOOK = "FR hook "        # task 0930b: a sling's own hook at a lift point, as Hang on the hook names it
+
+
+def _hook_node(ld, p) -> dict | None:
+    """The set's hook between the lift point ``p`` and its sling (task 0930b), or None."""
+    g = LS.flatten(_graph(ld))
+    up = LS.path_up(g, p.node)[1:]
+    n = next((x for x in up[:up.index(p.leg)] if g.kind(x) == "hook"), None) if p.leg in up else None
+    return g.node(n) if n is not None else None
+
+
+def _on_hook(ld, p, low, towards) -> tuple:
+    """(what the sling of ``p`` hangs round, the hook's level -> mesh or None): its hook's eye where the set has a hook
+    between the sling and the point (task 0930b), else ``low`` – the steel over the hole or the shackle's bow – itself."""
+    from ..core import lifting_hook as LH
+    from . import lifting_rig as RG
+    n = _hook_node(ld, p)
+    if n is None:
+        return low, None
+    wll = float(LS.numbers(n, RG.lookup()).wll or 1000.0) / 1000.0
+    size = LH.sling_hook_size(wll, float(p.point.hole) if p.shackle is None else 0.0)
+    mesh, eye = LH.hook_on(low, towards, size, p.kind == "chain")
+    return eye, mesh
+
+
 def _pins(ld, res) -> list:
     """Per lift point of ``res.mixed``: (its ``PointLeg``, the pin as hung (world), the hole's axis, the way out of the
     face its lug is welded on or None, its shackle's sizes – without one, those its box's lug is made for)."""
@@ -688,28 +713,36 @@ def draw_points(scene, ld, res, coll, hook_ob, emp, held=None, bars=(), sp=None,
             if p.shackle is None:
                 F, low = _shift(top), np.asarray(pin, float) - top
                 up = LH.shackle_at(np.zeros(3), low, lugs[p.port], S[:3, 1])
-                hole = _in_hole(ld, p, rest(p), low, axis, up.crown().top)
+                hole, hook = _on_hook(ld, p, _in_hole(ld, p, rest(p), low, axis, up.crown().top), up.crown().top)
                 HK.piece(scene, name, HK.leg_parts(mat, up.crown(), hole, own),
                          HK.leg_mats(mat, colour), F, coll, hook_ob, ld)
+                if hook is not None:
+                    HK.piece(scene, f"{HOOK}{ld.name} {p.hang}", HK.both(hook), sm, F, coll, emp, ld)
                 HK.piece(scene, f"{RG.LUG_SHACKLE}{ld.name} {p.hang}", HK.both(up.mesh), sm, F, coll, hook_ob, ld)
                 _weld_on(scene, ld, p, low, axis, lug, size, F, coll, emp)
                 continue
             HK.draw_between(scene, ld, top, pin, lugs[p.port], size, S[:3, 1], axis, own, mat, colour, coll, hook_ob, emp,
-                            name, f"{RG.LUG_SHACKLE}{ld.name} {p.hang}", f"{RG.SHACKLE}{ld.name} {p.hang}", lug)
+                            name, f"{RG.LUG_SHACKLE}{ld.name} {p.hang}", f"{RG.SHACKLE}{ld.name} {p.hang}", lug,
+                            low_hook=(f"{HOOK}{ld.name} {p.hang}", lambda bar, to, p=p: _on_hook(ld, p, bar, to)))
             continue
         if i >= len(bars):
             continue
         R = held.F[:3, :3]
         if p.shackle is None:
             low = held.low(pin)
-            hole = _in_hole(ld, p, rest(p), low, R.T @ axis, bars[i].top)
+            hole, hook = _on_hook(ld, p, _in_hole(ld, p, rest(p), low, R.T @ axis, bars[i].top), bars[i].top)
             HK.piece(scene, name, HK.leg_parts(mat, bars[i], hole, own),
                      HK.leg_mats(mat, colour), held.G, coll, hook_ob, ld)
+            if hook is not None:
+                HK.piece(scene, f"{HOOK}{ld.name} {p.hang}", HK.both(hook), sm, held.G, coll, emp, ld)
             _weld_on(scene, ld, p, low, R.T @ axis, None if lug is None else R.T @ lug, size, held.G, coll, emp)
             continue
         sh = LH.shackle_at(held.low(pin), bars[i].top, size, R.T @ axis)
-        HK.piece(scene, name, HK.leg_parts(mat, bars[i], sh.crown(), own), HK.leg_mats(mat, colour), held.G, coll,
+        eye, hook = _on_hook(ld, p, sh.crown(), bars[i].top)
+        HK.piece(scene, name, HK.leg_parts(mat, bars[i], eye, own), HK.leg_mats(mat, colour), held.G, coll,
                  hook_ob, ld)
+        if hook is not None:
+            HK.piece(scene, f"{HOOK}{ld.name} {p.hang}", HK.both(hook), sm, held.G, coll, emp, ld)
         welded = [] if lug is None else gear_lug.parts(sh.size, gear_lug.place(sh.pin_at, R.T @ lug, sh.axis, sh.size))
         HK.piece(scene, f"{RG.SHACKLE}{ld.name} {p.hang}", HK.both(sh.mesh) + welded, sm, held.G, coll, emp, ld)
 
@@ -846,6 +879,7 @@ def draw(scene, ld, res, parent=None, seats=None) -> list:
         ob[KEY] = json.dumps({"end": path.end, "hitch": path.hitch, **_held(ld, part, path.plane),
                               "angle": (path.choke or {}).get("angle"),
                               "hook": None if hook is None else [float(x) for x in hook],
+                              "line": _round_it(path),
                               **({"in": [path.name, _seat_data(at)]} if at else {})})
         ob.hide_select = True
         props_scale.ensure_modifier(ob, scene)
@@ -853,6 +887,13 @@ def draw(scene, ld, res, parent=None, seats=None) -> list:
         r.obj = ob
         out.append(ob)
     return out
+
+
+def _round_it(path) -> list:
+    """The middle line of what lies round the part (rest, m), without the legs up to the hook (task 0852m)."""
+    legs = [(s["first"], s["last"]) for s in path.stretches if s["what"] == "leg"]
+    keep = [i for i in range(len(path.points)) if not any(i == (b if a > 0 else a) for a, b in legs)]
+    return np.round(np.asarray(path.points, float)[keep], 4).tolist()
 
 
 def _seat_data(at: dict) -> dict:
@@ -1012,9 +1053,14 @@ def point_pieces(scene, ld, res) -> list:
         k = g.kind(p.leg)
         a = np.asarray(p.crown, float)
         b = (R0 @ np.r_[np.asarray(mx.leg(p.name).top, float), 1.0])[:3]
-        if p.shackle is None:                             # task 0926: its end through the hole, as Hang on the hook
+        hooked = _hook_node(ld, p) is not None
+        if p.shackle is None or hooked:                   # task 0926: its end through the hole, as Hang on the hook
             mat, own, _colour = point_look(ld, p.leg)
-            low = _in_hole(ld, p, b, a, p.point.axis, b)
+            low = _in_hole(ld, p, b, a, p.point.axis, b) if p.shackle is None else \
+                LH.Bar(a, -p.snap.frame[:3, 2], p.snap.frame[:3, 0], r=(p.shackle.bar or 0.85 * p.shackle.pin) / 2)
+            low, hook = _on_hook(ld, p, low, b)           # task 0930b: its hook between them
+            if hook is not None:
+                out.append((f"Hook {p.name}", hook(LH.NEAR), "shackle"))
             u = LH._unit(b - low.top)
             up = LH.Bar(b, u, LH._unit(np.cross(u, low.ax if abs(float(u @ low.ax)) < 0.9 else p.point.axis)),
                         r=0.8 * d, R=3.6 * d)

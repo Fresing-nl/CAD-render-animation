@@ -785,7 +785,7 @@ def test_queue_fingerprint_is_stable_and_follows_the_weather():
     assert rows == list(queue._scene_settings(sc.fresing))
     a, b = step_anim(sc, hour=16.0, rain=0.3)
     animation.bake(sc, a)
-    setup = {"frames": 10, "quality": "draft"}
+    setup = {"anim": a, "frames": 10, "quality": "draft"}
     f1 = queue.fingerprint(sc, setup)
     assert f1 == queue.fingerprint(sc, setup)
     w.wind = 9.0

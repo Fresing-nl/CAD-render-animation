@@ -12,6 +12,7 @@ cable between two bodies that move against each other is left out – it could n
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
@@ -27,6 +28,7 @@ import numpy as np
 from mathutils import Vector
 
 from ..core import print_model as core
+from ..core import print_set
 from ..core.words import plural
 from . import build, joints
 
@@ -79,14 +81,15 @@ class Bodies:
     def __init__(self, scene):
         self.joints = ticked(scene)
         self.of = {j.motion.name: n for n, j in enumerate(self.joints, 1)}
+        self._put: dict = {}
         self._kept: dict = {}
 
     def body(self, ob) -> int:
         way = []
         b = 0
         while ob is not None:
-            if ob.name in self._kept:
-                b = self._kept[ob.name]
+            if ob.name in self._put or ob.name in self._kept:
+                b = self._put.get(ob.name, self._kept.get(ob.name, 0))
                 break
             way.append(ob.name)
             n = self.of.get(ob.name)
@@ -98,32 +101,84 @@ class Bodies:
             self._kept[n] = b
         return b
 
+    def put(self, ob, b: int) -> None:
+        """This part (or sub-assembly with all its parts) goes with body ``b``, whatever stands above it."""
+        self._put[ob.name] = b
+        self._kept.clear()                                       # (what is under it was perhaps asked before)
+
     def parent(self, j) -> int:
         return self.body(j.frame.parent if j.frame is not None else j.motion.parent)
 
 
 def left_out(scene, bodies: Bodies) -> dict:
-    """{object name: why} – what hangs between two bodies that move against each other."""
+    """{object name: why} – what hangs between two bodies that move against each other. A hose or cable with all its ends on
+    ONE body is printed with that body, wherever it stands in the structure. An object here may be a sub-assembly: ask
+    ``left_with`` for a part."""
     s = scene.fresing
     out: dict = {}
 
-    def between(what, name, a, b, obs):
-        if a is None or b is None or bodies.body(a) == bodies.body(b):
-            return
+    def between(on, obs, why, along=True):
+        on = {bodies.body(o) for o in on if o is not None}
         for ob in obs:
-            if ob is not None:
-                out[ob.name] = f"{what} {name} joins two parts that move: left out, the joint itself holds them"
+            if ob is None or not on:
+                continue
+            if len(on) > 1:
+                out[ob.name] = why
+            elif along:
+                bodies.put(ob, next(iter(on)))
+
+    def ends(what, name, a, b, obs, along=True):
+        if a is not None and b is not None:
+            between((a, b), obs, f"{what} {name} joins two parts that move: left out, the joint itself holds them", along)
     for c in s.cylinders:
-        obs = [r.obj for coll in (c.barrel, c.rod, c.stages) for r in coll]
-        between("cylinder", c.name, c.frame, c.pin, obs)
+        ends("cylinder", c.name, c.frame, c.pin, [r.obj for coll in (c.barrel, c.rod, c.stages) for r in coll],
+             False)                                             # (its rod may have a ticked joint of its own)
     for f in s.flex:
-        between("the chain" if f.kind == "CHAIN" else "the hose", f.name, f.a_part, f.b_part,
-                [f.part, *[r.obj for r in f.links]])
+        ends("the chain" if f.kind == "CHAIN" else "the hose", f.name, f.a_part, f.b_part, [f.part, *[r.obj for r in f.links]])
     for c in s.cables:
-        on = [k.carrier or k.part for k in c.contacts if (k.carrier or k.part) is not None]
-        if c.part is not None and len({bodies.body(o) for o in on}) > 1:
-            out[c.part.name] = f"the cable {c.name} runs over parts that move: left out (use a thread)"
+        # the wheels it runs over, what its two ends go with (task 0935: a guide, a boom), and the things that ride on it
+        on = [k.carrier or k.part for k in c.contacts] + [c.a_part, c.b_part]
+        between(on, [c.part], f"the cable {c.name} runs over parts that move: left out (use a thread)")
+        between(on, [p.part for r in c.riders for p in r.parts], f"it rides on the cable {c.name}, which is left out")
     return out
+
+
+def left_with(ob, left: dict, bodies: Bodies):
+    """The object of ``left`` this part goes with: itself, or the nearest one it hangs under (a tube drawn as an assembly;
+    task 0953). What a ticked joint moves is a body of its own and stays. None = it is printed."""
+    while ob is not None:
+        if ob.name in left:
+            return ob
+        if ob.name in bodies.of:
+            return None
+        ob = ob.parent
+    return None
+
+
+class Seen:
+    """Which joints have something shown to move (task 0953): a hidden machine is no part of the print."""
+
+    def __init__(self, obs):
+        self.above: set = set()
+        for ob in obs:
+            while ob is not None and ob.name not in self.above:
+                self.above.add(ob.name)
+                ob = ob.parent
+
+    def moves(self, j) -> bool:
+        return j.motion is not None and j.motion.name in self.above
+
+    def bodies(self, bodies: Bodies, rows_: list) -> set:
+        """The numbers of the ticked joints that go in the print: something shown under them, or a cable that goes with them."""
+        out = {n for n, j in enumerate(bodies.joints, 1) if self.moves(j)}
+        todo = list(out | {r["body"] for r in rows_ if r["body"]})
+        while todo:
+            n = todo.pop()
+            out.add(n)
+            up = bodies.parent(bodies.joints[n - 1])
+            if up and up not in out:
+                todo.append(up)
+        return out
 
 
 # ---- the parts -----------------------------------------------------------------------------------------------------
@@ -185,16 +240,18 @@ def _path(ob) -> list:
 
 
 def parts(context, meshes: Meshes, bodies: Bodies, left: dict) -> tuple:
-    """(rows for the job, [[name, why]] left out)."""
+    """(rows for the job, [[name, why]] left out, ``Seen``)."""
     from .ops_export_mesh import look_numbers
     from .sequence import is_fastener
     out, gone = [], {}
     bolts: dict = {}
-    for ob in shown(context):
+    obs = shown(context)
+    for ob in obs:
         name = str(ob.get(build.PROP_NAME, ob.name))
-        if ob.name in left:
-            gone.setdefault((name, left[ob.name]), 0)
-            gone[(name, left[ob.name])] += 1
+        of = left_with(ob, left, bodies)
+        if of is not None:                                       # an assembly gets one line, with how many parts it has
+            key = (str(of.get(build.PROP_NAME, of.name)), left[of.name], of is not ob)
+            gone[key] = gone.get(key, 0) + 1
             continue
         i = meshes.add(ob)
         if name not in bolts:
@@ -205,7 +262,8 @@ def parts(context, meshes: Meshes, bodies: Bodies, left: dict) -> tuple:
                     "group": str(ob.get(build.PROP_GROUP) or (mat.name if mat is not None else "Model")),
                     "path": _path(ob), "colour": [round(float(c), 5) for c in look_numbers(mat)[0][:3]],
                     "bolt": bolts[name], "body": bodies.body(ob)})
-    return out, [[n, (f"{k} × " if k > 1 else "") + why] for (n, why), k in gone.items()]
+    return out, [[n, (f"{plural(k, 'part')}, " if inside else f"{k} × " if k > 1 else "") + why]
+                 for (n, why, inside), k in gone.items()], Seen(obs)
 
 
 def ratio(s, longest: float) -> float:
@@ -233,9 +291,12 @@ def settings(scene, longest: float) -> dict:
     return out
 
 
-def joint_rows(scene, bodies: Bodies) -> list:
+def joint_rows(scene, bodies: Bodies, wanted: set) -> list:
+    """The joints for the job; ``wanted`` = the ones that move something shown (``Seen.bodies``)."""
     out = []
     for n, j in enumerate(bodies.joints, 1):
+        if n not in wanted:
+            continue
         o, d = joints.axis_world(j)
         lo, hi = range_of(j)
         style = j.print_style
@@ -292,59 +353,88 @@ def logo_mask(path: str):
 
 # ---- the look before -----------------------------------------------------------------------------------------------
 
+def spread(rows_: list, data: list) -> tuple:
+    """(lowest, highest) corner of the parts' own points in the world, m: a turned part's real reach, not its box's."""
+    lo, hi, seen = np.full(3, np.inf), np.full(3, -np.inf), {}
+    for r in rows_:
+        V, at = data[r["mesh"]][0], r["at"]
+        if not len(V):
+            continue
+        key = (r["mesh"], at[:3, :3].tobytes())
+        if key not in seen:
+            W = V @ at[:3, :3].T
+            seen[key] = W.min(0), W.max(0)
+        lo, hi = np.minimum(lo, seen[key][0] + at[:3, 3]), np.maximum(hi, seen[key][1] + at[:3, 3])
+    return lo, hi
+
+
+def stay_put(scene, seen: Seen) -> list:
+    """[[joint, why]] – the shown joints of a mechanism or a way cover nobody ticked: printed in the pose shown."""
+    held = _held(scene)
+    return [[j.name, f"part of the {held[j.motion.name]}, printed in the pose shown"] for j in rows(scene)
+            if not j.print_moves and j.motion.name in held and seen.moves(j)]
+
+
 class Reading:
-    """What the window says before anything is made."""
+    """What the window says before anything is made. It asks what Make asks (task 0949a): each copy by its own size."""
 
     def __init__(self, context):
         scene = context.scene
         me = Meshes(context)
         bodies = Bodies(scene)
-        self.up = {j.name: (n, bodies.parent(j)) for n, j in enumerate(bodies.joints, 1)}   # names: a joint kept is a crash
-        rows_, self.left = parts(context, me, bodies, left_out(scene, bodies))
+        left = left_out(scene, bodies)
+        rows_, self.left, seen = parts(context, me, bodies, left)
+        self.still = stay_put(scene, seen)
+        wanted = seen.bodies(bodies, rows_)
+        self.up = {j.name: (n, bodies.parent(j)) for n, j in enumerate(bodies.joints, 1)      # names: a joint kept is a crash
+                   if n in wanted}
         self.count = len(rows_)
-        self.box = [np.ptp(V, axis=0) if len(V) else np.zeros(3) for V, _t in me.data]
-        self.thick = [core.mean_thickness(V, T) for V, T in me.data]
-        lo, hi = np.full(3, np.inf), np.full(3, -np.inf)
-        self.kinds: dict = {}                                  # name -> (thinnest m, smallest box m, bolt, how many)
+        box = [np.ptp(V, axis=0) if len(V) else np.zeros(3) for V, _t in me.data]
+        self.copies: dict = {}                                 # (name, mesh, its own scale, bolt) -> [thickness m, sides m, how many]
         body: dict = {}
         for r in rows_:
-            V = me.data[r["mesh"]][0]
+            V, T = me.data[r["mesh"]]
             if not len(V):
                 continue
+            f = np.linalg.norm(r["at"][:3, :3], axis=0)
+            key = (r["name"], r["mesh"], tuple(np.round(f, 5)), r["bolt"])
+            if key not in self.copies:
+                self.copies[key] = [core.mean_thickness(V * f, T), core.sides(box[r["mesh"]], r["at"]), 0]
+            self.copies[key][2] += 1
             a, b = V.min(0), V.max(0)
             c = np.array([[x, y, z] for x in (a[0], b[0]) for y in (a[1], b[1]) for z in (a[2], b[2])])
-            c = c @ r["at"][:3, :3].T + r["at"][:3, 3]
-            lo, hi = np.minimum(lo, c.min(0)), np.maximum(hi, c.max(0))
-            body.setdefault(r["body"], []).append(c)
-            f = float(np.cbrt(abs(np.linalg.det(r["at"][:3, :3]))))
-            t, s = self.thick[r["mesh"]] * f, np.sort(self.box[r["mesh"]] * f)
-            old = self.kinds.get(r["name"])
-            if old is None or t < old[0]:
-                self.kinds[r["name"]] = (t, s, r["bolt"], (old[3] if old else 0) + 1)
-            else:
-                self.kinds[r["name"]] = (*old[:3], old[3] + 1)
-        self.size = hi - lo if self.count else np.zeros(3)
+            body.setdefault(r["body"], []).append(c @ r["at"][:3, :3].T + r["at"][:3, 3])
+        lo, hi = spread(rows_, me.data)
+        self.size = hi - lo if self.copies else np.zeros(3)
         self.sides: dict = {}                                  # body -> its box in each joint's frame is worked out below
         for b, cs in body.items():
             self.sides[b] = np.concatenate(cs)
+
+    @property
+    def names(self) -> set:
+        return {key[0] for key in self.copies}
 
     @property
     def longest(self) -> float:
         return float(max(self.size)) if self.count else 1.0
 
     def thin(self, scale: float, wall: float, small: float) -> list:
-        """[(name, mm on the print)] of what is made thicker."""
+        """[(name, mm on the print)] of what is made thicker: the thinnest copy that is not left out."""
         k = 1000.0 / scale
-        return sorted(((n, t * k) for n, (t, s, bolt, _c) in self.kinds.items()
-                       if 0 < t * k < wall and not self._gone(s, bolt, k, wall, small)), key=lambda e: e[1])
-
-    @staticmethod
-    def _gone(s, bolt, k, wall, small) -> bool:
-        return s[1] * k < small if bolt else s[2] * k < max(small, wall)
+        out: dict = {}
+        for (name, _m, _f, bolt), (t, size, _n) in self.copies.items():
+            if 0 < t * k < wall and not core.crumb(size, bolt, k, wall, small):
+                out[name] = min(out.get(name, t * k), t * k)
+        return sorted(out.items(), key=lambda e: e[1])
 
     def gone(self, scale: float, wall: float, small: float) -> list:
+        """[(name, how many copies)] of what is left out as too small."""
         k = 1000.0 / scale
-        return [(n, c) for n, (_t, s, bolt, c) in self.kinds.items() if self._gone(s, bolt, k, wall, small)]
+        out: dict = {}
+        for (name, _m, _f, bolt), (_t, size, n) in self.copies.items():
+            if core.crumb(size, bolt, k, wall, small):
+                out[name] = out.get(name, 0) + n
+        return sorted(out.items(), key=lambda e: -e[1])
 
     def joint_factor(self, j, scale: float, eye: float) -> float:
         """> 1: the joint is too small for its eye at this scale, by this factor (its smaller side's box)."""
@@ -377,23 +467,14 @@ def collect(context) -> tuple:
     with logic.awake(scene):
         me = Meshes(context)
         bodies = Bodies(scene)
-        rows_, left = parts(context, me, bodies, left_out(scene, bodies))
-        js = joint_rows(scene, bodies)
+        rows_, left, seen = parts(context, me, bodies, left_out(scene, bodies))
+        js = joint_rows(scene, bodies, seen.bodies(bodies, rows_))
     if not rows_:
         raise ValueError("nothing is shown: show the parts first")
-    lo, hi = np.full(3, np.inf), np.full(3, -np.inf)
-    for r in rows_:
-        V = me.data[r["mesh"]][0]
-        if len(V):
-            W = V @ r["at"][:3, :3].T + r["at"][:3, 3]
-            lo, hi = np.minimum(lo, W.min(0)), np.maximum(hi, W.max(0))
+    lo, hi = spread(rows_, me.data)
     st = settings(scene, float((hi - lo).max()))
     s = scene.fresing.printing
-    job = {"parts": rows_, "joints": js, "settings": st, "left": left}
-    held = _held(scene)
-    for j in rows(scene):
-        if not j.print_moves and j.motion.name in held:
-            job["left"].append([j.name, f"part of the {held[j.motion.name]}, printed in the pose shown"])
+    job = {"parts": rows_, "joints": js, "settings": st, "left": left + stay_put(scene, seen)}
     if s.base:
         job["texts"] = [letters(st["name"]), letters(f"1 : {st['ratio']:g}")]
         if s.logo.strip():
@@ -405,7 +486,7 @@ def collect(context) -> tuple:
 
 
 def folder(scene) -> str:
-    """Where the files go: "<name> 1-100 for printing" in the chosen folder."""
+    """Where the files go: "<name> for 3D printing" in the chosen folder (``print_set.target``: or the next free one)."""
     from ..core.export_mesh import safe_name
     from . import render
     s = scene.fresing.printing
@@ -413,15 +494,32 @@ def folder(scene) -> str:
     return os.path.join(root, safe_name(f"{title(scene)} for 3D printing"))
 
 
+def marks(create: bool = False) -> list:
+    """What this project's sets are known by in their folder (task 0935): its file, and the key it had until it was saved."""
+    from ..core import queue_store as qs
+    from . import queue
+    keys = [queue.project_ident(create)]
+    if bpy.data.filepath and queue._IDENT["uid"]:
+        keys.append(f"{qs.UNSAVED}{queue._IDENT['uid']}>")
+    return [hashlib.sha1(os.path.normcase(k).encode("utf-8", "replace")).hexdigest()[:12] for k in keys]
+
+
 class Task:
     """The making in a program of its own. ``poll()`` until ``done``; then ``result`` (the listing) or ``error``."""
 
+    new = ""                                                    # the set in the making, beside the last one (core/print_set)
+    where = ""                                                  # one line: which set is where
+
     def __init__(self, job: dict, meshes: list, out: str):
-        self.out = out
-        self._begin("fresing_print_")
-        core.save_job(self.tmp, job, meshes)
-        os.makedirs(out, exist_ok=True)
-        self._start([core.__file__, self.tmp, out])
+        self.out, self.marks = out, marks(True)
+        self.new = print_set.fresh(out, self.marks)
+        try:
+            self._begin("fresing_print_")
+            core.save_job(self.tmp, {**job, "project": self.marks[0]}, meshes)
+            self._start([core.__file__, self.tmp, self.new])
+        except BaseException:
+            print_set.drop(self.new)
+            raise
 
     def _begin(self, prefix: str) -> None:
         self.tmp = tempfile.mkdtemp(prefix=prefix)
@@ -495,11 +593,26 @@ class Task:
                 self.proc.wait(timeout=5)
             except subprocess.TimeoutExpired:
                 pass
+        self.result = None                                      # (it may have said "done" a moment ago: stopped is stopped)
         self._end()
 
     def _end(self) -> None:
+        if self.new and not self.done:
+            self._place()
         self.done = True
         shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def _place(self) -> None:
+        """The program is gone: its whole set changes places with the last one, or it is thrown away."""
+        if self.result is not None and not self.error:
+            try:
+                self.out, self.where = print_set.put(self.new, self.out, self.marks, not self.result["wrong"])
+                return
+            except (OSError, ValueError) as e:
+                from ..core.picture_file import words
+                self.result, self.error = None, f"its files could not be put in their folder ({words(e)})"
+        print_set.drop(self.new)
+        self.where = print_set.kept_words(self.out, self.marks)
 
 
 def summary(got: dict) -> str:
@@ -512,33 +625,26 @@ def summary(got: dict) -> str:
 
 
 __all__ = ["Bodies", "Meshes", "Reading", "Task", "collect", "eye_needed", "folder", "joint_rows", "left_out", "letters",
-           "logo_mask", "moves_by_itself", "ratio", "rows", "set_up_test_model", "settings", "summary", "ticked", "title",
+           "logo_mask", "marks", "moves_by_itself", "ratio", "rows", "set_up_test_model", "settings", "summary", "ticked", "title",
            "why_not"]
 
 
-# ---- the invented machine (tour, PC check, tests): tools/make_test_print.py --------------------------------------
+# ---- the example (tour, PC check, tests): a plain crawler crane, tools/make_test_print_crane.py ------------------
 
 TEST_JOINTS = (                                    # name, kind, what it moves, a point on the axis (mm), the axis, range
-    *((f"Track set {n}", "ROTATE", f"TRACK SET {n}.ASM", (x, y, 2650.0), (0.0, 1.0, 0.0), -9.0, 9.0)
-      for n, (x, y) in enumerate(((-6500.0, -3600.0), (6500.0, -3600.0), (-6500.0, 3600.0), (6500.0, 3600.0)), 1)),
-    ("Crane slew", "ROTATE", "SLEW COLUMN.ASM", (-1500.0, 0.0, 5600.0), (0.0, 0.0, 1.0), -150.0, 150.0),
-    ("Crane boom", "ROTATE", "MAIN BOOM.ASM", (-1500.0, 0.0, 8000.0), (0.0, 1.0, 0.0), 0.0, 65.0),
-    ("Crane knuckle", "ROTATE", "KNUCKLE BOOM.ASM", (-8500.0, 0.0, 8000.0), (0.0, 1.0, 0.0), -80.0, 10.0),
-    ("Hook", "SLIDE", "HOOK.ASM", (-13000.0, 0.0, 7700.0), (0.0, 0.0, -1.0), 0.0, 4000.0),
-    ("Digging boom", "ROTATE", "DIGGING BOOM.ASM", (9600.0, 0.0, 3300.0), (0.0, 1.0, 0.0), -10.0, 50.0),
-    ("Cable guide", "ROTATE", "CABLE GUIDE.ASM", (11600.0, 0.0, 4700.0), (0.0, 1.0, 0.0), -25.0, 3.0))
+    ("Slew", "ROTATE", "HOUSE.ASM", (0.0, 0.0, 2300.0), (0.0, 0.0, 1.0), -150.0, 150.0),
+    ("Boom", "ROTATE", "LOWER BOOM.ASM", (2200.0, 0.0, 4600.0), (0.0, -1.0, 0.0), 0.0, 65.0),
+    ("Boom bend", "ROTATE", "UPPER BOOM.ASM", (9200.0, 0.0, 4600.0), (0.0, -1.0, 0.0), -80.0, 10.0),
+    ("Hook", "SLIDE", "HOOK.ASM", (12700.0, 0.0, 4300.0), (0.0, 0.0, -1.0), 0.0, 4000.0))
 
 
-def set_up_test_model(scene, only=None) -> list:
-    """The tracked machine's joints with their limits, as a user would make them (``only``: just these). Their names."""
+def set_up_test_model(scene, table=TEST_JOINTS) -> list:
+    """The example crane's joints with their limits, as a user would make them (tests: another ``table``). Their names."""
     by = {str(o.get(build.PROP_NAME, "")): o for o in scene.objects if o.get(build.PROP_KIND) == "assembly"}
-    out = []
-    for name, kind, what, at, axis, lo, hi in TEST_JOINTS:
-        if only is not None and name not in only:
-            continue
+    for name, kind, what, at, axis, lo, hi in table:
         ob = by.get(what)
         if ob is None:
-            raise RuntimeError(f"the test machine has no {what}")
+            raise RuntimeError(f"the test model has no {what}")
         joints.create(scene, kind, [ob], Vector(at) / 1000.0, Vector(axis), name=name)
         j = joints.find(scene, name)
         if kind == "ROTATE":
@@ -548,28 +654,23 @@ def set_up_test_model(scene, only=None) -> list:
             j.role = "hoist"
         j.use_limits = True
         joints.apply_limits(j, joints._model_size(scene))
-        out.append(name)
-    return out
+    return [t[0] for t in table]
 
 
 def try_crane(context, scale: float = 150.0) -> str:
-    """The test machine's crane alone, really made (nothing is written): what the tour and the tests check. The scene's
-    choices stay as they are."""
+    """The example crane really made (nothing is written): what the tour and the tests check. The scene's choices stay as
+    they are."""
     job, meshes = collect(context)
-    want = ("Crane slew", "Crane boom", "Crane knuckle", "Hook")
-    js = {j["name"]: j for j in job["joints"]}
-    if any(n not in js for n in want):
+    want = {t[0] for t in TEST_JOINTS}
+    if {j["name"] for j in job["joints"]} != want:
         raise RuntimeError("the crane's four joints are not ticked")
-    bodies = {js[n]["child"] for n in want}
-    job["parts"] = [p for p in job["parts"] if p["body"] in bodies or p["name"] in ("PEDESTAL", "DECK PLATE", "CHASSIS FRAME")]
-    job["joints"] = [js[n] for n in want]
     job["settings"] |= {"ratio": scale, "base": False, "strip": False, "how": "ASSEMBLY"}
     got = core.work(job, meshes)
     gap = got["settings"]["gap"]
     for j in got["joints"]:
         if j["least"] is not None and j["least"] < 0.5 * gap:
             raise RuntimeError(f"{j['name']}: only {j['least']:.2f} mm of room on its way, asked {gap:g}")
-    if {j["name"] for j in got["joints"]} != set(want):
+    if {j["name"] for j in got["joints"]} != want:
         raise RuntimeError(f"only {', '.join(j['name'] for j in got['joints']) or 'nothing'} moves at 1 : {scale:g}")
     for p in got["pieces"]:
         if len(p.solid.decompose()) != 1 or p.solid.volume() <= 0:

@@ -319,8 +319,9 @@ def _keyed(ob, filmed) -> bool:
     return ob.name in filmed or (ob.animation_data is not None and ob.animation_data.action is not None)
 
 
-def _rides(ob, moved) -> bool:
-    while ob is not None and not _keyed(ob, moved):
+def _rides(ob, moved, swings: bool = True) -> bool:
+    """``swings`` False: a load that only swings in the film is not moved by it (task 0928)."""
+    while ob is not None and (not _keyed(ob, moved) or not swings and ob.name not in moved and swing.only_swings(ob)):
         ob = ob.parent
     return ob is not None
 
@@ -591,7 +592,7 @@ class _Read:
     def __init__(self, scene, crane, load, moments, more: float = 0.0):
         """``moments``: the joint values the lift is looked at with (the pose shown first): what lies within their
         reach is read, ``more`` (m) further at sea."""
-        vals = moments[0]
+        vals = lifting.values(scene, crane)                     # (where the parts are read, also at a frame where the load stands)
         rig = lifting.rig_of(crane)
         self.motion = motion = motion_of(crane, rig)
         moving = moving_objects(scene, crane, load)
@@ -626,7 +627,7 @@ class _Read:
         for ob in obs:
             kinds[ob.name] = obstacle_kind(ob, machines)
         moved = _filmed(scene)
-        if any(_rides(scene.objects.get(s), moved) for s in {p.source for p in self.around.pieces if not p.own}):
+        if any(_rides(scene.objects.get(s), moved, False) for s in {p.source for p in self.around.pieces if not p.own}):
             self.around.unseen.append(IN_FILM)
         self.kinds = [Z.kind_of(p.name, False, "") if p.own else kinds.get(p.source, "structure")
                       for p in self.around.pieces]
@@ -681,7 +682,8 @@ def clearance_for(scene, crane, load, more: float = 0.0) -> Z.Clearances:
     and ends; without a built path at the pose shown. ``more``: read what lies this much further too (m; a ship that sways)."""
     key = fingerprint(scene, crane, load)
     got = _CLEAR.get(crane.name)
-    vals = lifting.values(scene, crane)
+    from . import lifting_landing
+    vals = lifting_landing.values(scene, crane)
     way = _ends(scene, crane)
     ends = way[:2]
     moments = ends or [vals]
@@ -726,7 +728,8 @@ def live_row(scene, crane, load, key, force: bool = False):
         out.words = last.words + " (the pose moved: working it out again)"
         return out
     try:
-        row = clearance_for(scene, crane, load).row(lifting.values(scene, crane))
+        from . import lifting_landing
+        row = clearance_for(scene, crane, load).row(lifting_landing.values(scene, crane))
     except Exception as exc:  # noqa: BLE001
         row = P.grey("CLR", str(exc).rstrip(".").lower())
     S.update(row=row, row_key=key)
