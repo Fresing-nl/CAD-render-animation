@@ -572,10 +572,11 @@ def restore(backup_path: str) -> str:
         os.makedirs(folder, exist_ok=True)
     name = core.project_name(project) if project else unsaved_name()
     keep = core.free_name(folder, name, datetime.now(), core.BEFORE_RESTORE)
+    same = not bpy.data.is_dirty         # nothing changed since the last save or open: ``keep`` is the saved file too
     write_copy(keep)                     # no cleanup here: it could remove the chosen backup
     if project:
         on_disk, mine = _put_and_open(backup_path, project, folder)
-        if on_disk and mine:             # what this window saved itself: ``keep`` has it, with the work since
+        if on_disk and mine and same:    # (else both are kept: the file as last saved, and the work since)
             _away(on_disk)
         return project
     target = _open_recovered(backup_path)

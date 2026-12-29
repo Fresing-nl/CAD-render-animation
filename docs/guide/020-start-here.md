@@ -931,8 +931,11 @@ mark and Ctrl+Z stay as they were. The bottom line of the Fresing tab says **Bac
   less than twice the project's size free (said once).
 - **Fresing > Restore a backup…** lists this project's backups (time, size, **newer than your saved project**).
   **Restore** first saves your current work as a backup marked **before Restore**. If it cannot save that copy,
-  it stops. Otherwise the chosen backup replaces the project file and opens. The folder button shows the backup
-  in its folder. For a project you never saved, look for **before Restore** in
+  it stops. Then it opens the chosen backup as a check, out of sight (a few seconds, longer for a big project): a
+  backup that does not open is refused with a message and your project stays as it was. Otherwise the backup replaces
+  the project file and opens; the project file as it was last saved is kept as well, when it is not the same as your
+  current work. **Not while saving is off:** in a project opened read-only, one a colleague has open or one from a
+  newer Fresing Render, Restore says why and changes nothing. The folder button shows the backup in its folder. For a project you never saved, look for **before Restore** in
   **Documents\Fresing Render\Backups\Unsaved projects**. The chosen backup opens as a new file in
   Documents\Fresing Render\Recovered projects. Its first **Save** (Ctrl+S) asks where
   to keep it, as for a new project; until then its pictures and videos go where a new project's go, never next to
@@ -948,7 +951,9 @@ mark and Ctrl+Z stay as they were. The bottom line of the Fresing tab says **Bac
   once per start. When the welcome or What's new shows, the question waits until it is closed.
 - **Recover Last Session** on the start screen opens Blender's own copy of the last session when the app was closed
   the usual way; after a crash (no such copy) it opens the newest autosave or backup of that session instead and says
-  which, in one line. Work that was never saved opens as a new file: its first Save asks where. Blender's own
+  which, in one line. Work that was never saved opens as a new file: its first Save asks where. So does a copy that
+  does not say for certain which project it holds – it is never written into the project you had open last. Work that
+  is open and not saved is kept as a backup first. Blender's own
   **File > Recover > Auto Save** works too – the file it opens also asks where at its first Save.
 - **Settings:** Fresing > Settings… > **Backups**: the switch (on), **Every
   (minutes)** 1–30 (a value set earlier above 30 is read as 30), **Keep the last** 1–50 and **One a day for (days)** 0–60. The box shows how much room this

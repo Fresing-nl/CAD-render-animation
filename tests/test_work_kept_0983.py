@@ -473,3 +473,15 @@ def test_what_an_older_app_noted_as_dealt_with_still_counts(tmp_path):
     p = put(str(tmp_path / core.backup_name("A", when)), when)
     core.save_state(state, {"handled": [os.path.basename(p)]})          # 0.2.700 wrote the name alone
     assert core.newest_newer(core.listing(str(tmp_path), "A"), 0.0, core.load_state(state)["handled"]) is None
+
+
+def test_restore_keeps_the_saved_file_and_the_work_since(place):
+    """Saved, then changed, then an older backup put back: what was saved is not in the open work any more."""
+    a = save(place / "job" / "A.blend", "first")
+    old = backups.make(force=True)
+    save(a, "saved")
+    bpy.context.scene["mark"] = "since"
+    bpy.ops.ed.undo_push(message="Change")
+    assert bpy.data.is_dirty
+    backups.restore(old)
+    assert mark_in(a) == "first" and {"saved", "since", "first"} <= set(backup_marks(a))
