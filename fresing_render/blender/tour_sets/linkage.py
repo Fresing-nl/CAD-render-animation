@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import math
 
-from ..tour import (Build, MOTION, _animation, _camera, _check, _look, _ob, _realistic_answers, _shot, _surround,
+from ..tour import (Build, MOTION, _animation, _camera, _check, _look, _ob, _realistic_answers, _shot, _studio, _surround,
                     _update, _xv_make, stop, tour_set)
 
 LIFT_ROD_PIN = (0.75 * math.cos(math.radians(15.0)), -0.08, 0.1 + 0.75 * math.sin(math.radians(15.0)))
@@ -63,9 +63,11 @@ def build_linkage(b: Build):
     # task 1000a: the lift comes apart, goes together again and rises – its mechanism and cylinder stand still meanwhile
     view = _xv_make(sc, XV_LIFT, _ob(sc, "LIFT.ASM"))
     view.kind = "REALISTIC"
-    apart = np.array([(x, y, z) for x in (-3.4, 3.4) for y in (-1.6, 1.6) for z in (0.0, 1.9)])
+    _studio(b)                                 # (clean: the arms are parked where the hall has its boxes)
+    apart = np.array([(x, y, z) for x in (-3.2, 1.4) for y in (-0.9, 0.9) for z in (0.0, 1.9)])
     _camera(b, "ISO", "Tour lift apart", points=apart)
     shot = _shot(b, "Tour: lift apart")
+    _surround(b, "ASSEMBLY")                   # (the set itself stands in the hall again)
     a = _animation(b, LIFT_APART, shot.name)
     for start, frm, to in ((0.0, 0.0, 100.0), (5.0, 100.0, 0.0)):
         blk = a.blocks.add()
