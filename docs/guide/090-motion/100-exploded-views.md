@@ -77,6 +77,8 @@ way a fitter would: it looks for each piece's **free way out** – the direction
 piece that is still in place – and works out an **order that works**: the screws, bolts and nuts first (each head first
 along its own axis), then what they held, outer pieces before inner ones. What the machine stands on stays where it is.
 
+<img class="panel" src="img/xviews_realistic.png" alt="The Exploded views window on a realistic take-apart: Explode, the pieces and rounds, Nothing goes through anything on the way, Starts with: HOUSING, and the clicked pulley with its part of the slider">
+
 - **Each piece leaves in its own part of the Shown slider**: drag **Shown** from 0 % to 100 % and the pieces go one
   round after another – at 0 % everything is together, at 100 % everything that can leave has left.
 - <a id="starts-with"></a>**Starts with** says which piece stays while the others leave: put together again, the assembly **starts with it** – it
