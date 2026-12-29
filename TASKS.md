@@ -955,7 +955,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0954 | **Large review: what landed on 28 and 29 December** (findings only) | second AI | GPT-6 | **done** (29 Dec): `tasks/0954/REVIEW-2nd.md`, parts a and b → 0957, 0958, points in 0930b and 0932; part c → 0959 | tasks/0951-what-the-film-from-nothing-found.md |
 | 0955 | **Build measures a machine's height once** (0950b) | worker | Opus · Medium | open – after 0920, 0925, 0879b are on `main` | tasks/0951-what-the-film-from-nothing-found.md |
 | 0956 | **A slow GitHub turns nothing red** – Windows pieces that wait for an installer nobody builds yet, a checkout that hangs, a push without a run | worker | Opus · Medium | **running** (no version; branch `claude/awesome-galileo-fha246`) | tasks/0956-a-slow-github-turns-nothing-red.md |
-| 0957 | **The parts library: bolts that fit, sizes that are true, words you can type** (0954) | second AI | GPT-6 | **open – can start** (second AI builds, the lead checks) | tasks/0957-what-the-review-of-28-dec-found.md |
+| 0957 | **The parts library: bolts that fit, sizes that are true, words you can type** (0954) | second AI | GPT-6 | **running (second AI)** | tasks/0957-what-the-review-of-28-dec-found.md |
 | 0958 | **Truck bodies: no lamp in a hatch, no post through a lamp, 16 doors within the limit** (0954) | second AI | GPT-6 | open – after 0893d is on `main` (same files) | tasks/0957-what-the-review-of-28-dec-found.md |
 | 0959 | **Large review: what landed in the night of 29 December** (findings only) | second AI | GPT-6 | **open – can start** | tasks/0957-what-the-review-of-28-dec-found.md |
 
