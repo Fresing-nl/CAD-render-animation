@@ -224,9 +224,10 @@ def file_name(sp: dict, split: bool = False) -> str:
     return f"{sp['kind']}_{hashlib.sha256(key.encode()).hexdigest()[:16]}.npz"
 
 
-def save(path: str, got: dict) -> None:
+def save(path: str, got: dict, keys: tuple | None = None) -> None:
+    """``keys``: the list the numbers in "mat" count in (a ship's are ``boats.looks.KEYS``); None = the vehicles'."""
     flat = {f"{g}/{k}": v for g, a in got.items() if g != "meta" for k, v in a.items()}
-    flat["meta"] = np.frombuffer(json.dumps({**got["meta"], "looks": looks.KEYS}).encode(), np.uint8)
+    flat["meta"] = np.frombuffer(json.dumps({**got["meta"], "looks": keys or looks.KEYS}).encode(), np.uint8)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     fd, tmp = tempfile.mkstemp(suffix=".npz", dir=os.path.dirname(path))
     with os.fdopen(fd, "wb") as f:
@@ -234,8 +235,9 @@ def save(path: str, got: dict) -> None:
     os.replace(tmp, path)
 
 
-def load(path: str) -> dict | None:
+def load(path: str, keys: tuple | None = None) -> dict | None:
     """The arrays of a file, or None when it is not there or not whole."""
+    keys = keys or looks.KEYS
     try:
         with np.load(path, allow_pickle=False) as z:
             out = {"meta": json.loads(z["meta"].tobytes().decode())}
@@ -244,8 +246,8 @@ def load(path: str) -> dict | None:
                     g, _, n = k.partition("/")
                     out.setdefault(g, {})[n] = z[k]
         was = out["meta"].pop("looks")
-        if tuple(was) != looks.KEYS:                                 # another version of the app with more looks, or fewer: by their names
-            now = np.array([looks.KEYS.index(k) if k in looks.KEYS else -1 for k in was], "i2")
+        if tuple(was) != tuple(keys):                                # another version of the app with more looks, or fewer: by their names
+            now = np.array([keys.index(k) if k in keys else -1 for k in was], "i2")
             for a in (a for g, a in out.items() if g != "meta" and "mat" in a):
                 a["mat"] = now[a["mat"]]
                 if (a["mat"] < 0).any():
@@ -260,13 +262,13 @@ def cached(sp: dict, folder: str = "", split: bool = False) -> dict:
     return _kept(os.path.join(folder, file_name(sp, split)) if folder else "", lambda: bake(sp, split))
 
 
-def _kept(path: str, make) -> dict:
-    got = load(path) if path else None
+def _kept(path: str, make, keys: tuple | None = None) -> dict:
+    got = load(path, keys) if path else None
     if got is None:
         got = make()
         if path:
             try:
-                save(path, got)
+                save(path, got, keys)
             except OSError:
                 pass                                             # a full or read-only disk: it is made again next time
     return got

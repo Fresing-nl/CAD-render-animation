@@ -33,7 +33,7 @@ def triangles(m) -> int:
 
 
 # --------------------------------------------------------------------------------------------- one module's shape of a boat put together (task 0890a)
-CODE = 1                                # raise it when the tools change what every shape looks like
+CODE = 2                                # raise it when the tools change what every shape looks like
 
 
 def piece(p, level: str, more: float = 1.0, folder: str = "") -> dict:
@@ -43,7 +43,7 @@ def piece(p, level: str, more: float = 1.0, folder: str = "") -> dict:
     import os
     from ..vehicles.bake import _kept
     key = f"{CODE}|{p.key}|{p.turn}|{level}|{more}"
-    return _kept(os.path.join(folder, f"{p.module.id}_{hashlib.sha256(key.encode()).hexdigest()[:16]}.npz") if folder else "", lambda: _piece(p, level, more))
+    return _kept(os.path.join(folder, f"{p.module.id}_{hashlib.sha256(key.encode()).hexdigest()[:16]}.npz") if folder else "", lambda: _piece(p, level, more), looks.KEYS)
 
 
 def _piece(p, level, more) -> dict:

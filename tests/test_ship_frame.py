@@ -363,3 +363,16 @@ def test_no_cable_lay_equipment():
     words = ("cable", "carousel", "tensioner", "chute", "quadrant", "a-frame", "aframe", "pipe-lay", "pipelay", "plough")
     said = " ".join([f"{m.id} {m.label}" for r in ("hull", "house", "funnel", "deck", "thing", "drive", "load", "unit") for m in F.modules(r)] + [f"{t.id} {t.label} {t.about}" for t in F._TYPES.values()]).lower()
     assert not [w for w in words if w in said]
+
+
+def test_a_kept_shape_keeps_its_colours_when_the_vehicles_get_a_new_look(tmp_path, monkeypatch):
+    """The shapes on the disk of an app that is updated (task 0890c): the numbers count in the ships' list of looks, not in the vehicles'."""
+    from fresing_render.core.boats import bake
+    from fresing_render.core.vehicles import looks as vehicle_looks
+    p = _lay(_new("bulk_carrier")).pieces()[0]
+    made = bake.piece(p, "light", folder=str(tmp_path))
+    monkeypatch.setattr(vehicle_looks, "KEYS", ("milk_of_tomorrow", *vehicle_looks.KEYS))
+    monkeypatch.setattr(bake, "_piece", lambda *a: pytest.fail("made again"))
+    again = bake.piece(p, "light", folder=str(tmp_path))
+    nodes = [n for n in made if n != "meta"]
+    assert nodes and all((made[n]["mat"] == again[n]["mat"]).all() for n in nodes)
