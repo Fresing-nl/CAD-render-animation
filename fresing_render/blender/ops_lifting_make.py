@@ -11,7 +11,7 @@ from __future__ import annotations
 import os
 
 import bpy
-from bpy.props import StringProperty
+from bpy.props import BoolProperty, CollectionProperty, FloatProperty, IntProperty, StringProperty
 
 from ..core import lifting_library as LL
 from ..lifting_model import job as J
@@ -242,6 +242,13 @@ def chart_start_folder() -> str:
     return os.path.join(locations.documents(), "")
 
 
+def _needs_tilt(operator, item):
+    if item is None or item.kind != "a_frame":
+        return False
+    operator.report({"WARNING"}, LL.FRAME_CHART)
+    return True
+
+
 class FRESING_OT_lifting_chart_csv(bpy.types.Operator):
     """Reads the chart of your real crane from a CSV table (radius, capacity; a line per configuration: boom,
     counterweight, outriggers) into this crane of your library. The SAMPLE mark comes off once its charts are your own"""
@@ -262,6 +269,8 @@ class FRESING_OT_lifting_chart_csv(bpy.types.Operator):
 
     def invoke(self, context, event):
         it = lifting.item_at(self._path(context)) if self._path(context) else None
+        if _needs_tilt(self, it):
+            return {"CANCELLED"}
         if it is None or it.builtin:
             self.report({"WARNING"}, "Pick a crane of your own library first (a built-in always stays a sample)")
             return {"CANCELLED"}
@@ -275,15 +284,19 @@ class FRESING_OT_lifting_chart_csv(bpy.types.Operator):
     def execute(self, context):
         path = self._path(context)
         try:
+            if path and _needs_tilt(self, lifting.item_at(path)):
+                return {"CANCELLED"}
             msg = enter_chart(path, self.filepath)
+        except _AskSettings as exc:
+            if bpy.app.background:
+                self.report({"WARNING"}, str(exc))
+                return {"CANCELLED"}
+            bpy.ops.fresing.lifting_chart_settings("INVOKE_DEFAULT", item=path, filepath=self.filepath)
+            return {"FINISHED"}
         except (LL.LibraryError, OSError) as exc:
             self.report({"ERROR"}, str(exc))
             return {"CANCELLED"}
-        lifting.library(force=True)
-        STATE.update(message=msg, error=False)
-        self.report({"INFO"}, msg)
-        _redraw()
-        return {"FINISHED"}
+        return _chart_saved(self, msg)
 
 
 def draw_format(layout) -> None:
@@ -324,6 +337,8 @@ class FRESING_OT_lifting_chart_template(bpy.types.Operator):
 
     def invoke(self, context, event):
         it = self._item(context)
+        if _needs_tilt(self, it):
+            return {"CANCELLED"}
         name = (it.name if it is not None else "My crane") + " chart.csv"
         self.filepath = os.path.join(chart_start_folder(), "".join("_" if ch in '<>:"/\\|?*' else ch for ch in name))
         context.window_manager.fileselect_add(self)
@@ -334,6 +349,8 @@ class FRESING_OT_lifting_chart_template(bpy.types.Operator):
 
     def execute(self, context):
         it = self._item(context)
+        if _needs_tilt(self, it):
+            return {"CANCELLED"}
         path = self.filepath
         if not path.lower().endswith(".csv"):
             path += ".csv"
@@ -356,21 +373,120 @@ class FRESING_OT_lifting_chart_template(bpy.types.Operator):
         return {"FINISHED"}
 
 
-def enter_chart(item_path: str, csv_path: str) -> str:
-    """L2's chart entry for an item of the user's library: the CSV's charts replace the item's, the SAMPLE mark comes
-    off when they differ from the sample's (``clear_sample``), the file is written again. Returns the sentence."""
-    it = lifting.item_at(item_path)
+class _AskSettings(LL.LibraryError):
+    """The CSV cannot tell us whether the hook block counts or which wind limit applies."""
+
+
+def _read_chart(item_path, csv_path):
+    it = LL.read_item(item_path)
     if it.builtin:
         raise LL.LibraryError("A built-in item always stays SAMPLE DATA: make or copy one into your library first.")
-    mass, length = LL.units_of(it.data)
-    entry = LL.read_chart_csv(csv_path, mass, length)
-    if getattr(entry, "errors", None):
+    if it.kind == "a_frame":
+        raise LL.LibraryError(LL.FRAME_CHART)
+    entry = LL.read_chart_csv(csv_path, *LL.units_of(it.data))
+    if entry.errors:
         raise LL.LibraryError(" ".join(entry.errors[:3]))
-    data = LL.set_charts(dict(it.data), entry, replace=True)
+    return it, entry
+
+
+def enter_chart(item_path: str, csv_path: str, *, confirmed=None, rows=()) -> str:
+    """Replace the radius charts, keeping the matching set-ups' settings. Ask before writing new or mixed ones."""
+    it, entry = _read_chart(item_path, csv_path)
+    settings = LL.previous_chart_settings(it.data, entry)
+    if confirmed is not None:
+        if confirmed != (it.data, entry) or len(rows) != len(settings):
+            raise LL.LibraryError("The crane or chart changed. Enter your chart again.")
+        for chart, old, row in zip(entry.charts, settings, rows):
+            if old is None:
+                chart.includes_hook_block = row.hook
+                chart.wind_max = round(row.wind, 3) or None
+    elif None in settings or len(set(settings)) > 1:
+        raise _AskSettings("Check the hook block and wind limit for each set-up before replacing the charts.")
+    data = LL.set_charts(dict(it.data), entry)
     msg = LL.clear_sample(data)
     LL.write_item(data, os.path.dirname(os.path.dirname(it.path)))
     return f"{it.name}: chart entered. {msg}"
 
 
+def _chart_saved(operator, msg):
+    lifting.library(force=True)
+    STATE.update(message=msg, error=False)
+    operator.report({"INFO"}, msg)
+    _redraw()
+    return {"FINISHED"}
+
+
+class FRChartSettingsRow(bpy.types.PropertyGroup):
+    matched: BoolProperty(options={"HIDDEN"})
+    hook: BoolProperty(name="Chart includes the hook block",
+                       description="Tick if the maker already counts the hook block in this chart")
+    wind: FloatProperty(name="Wind limit, m/s", min=0, precision=3,
+                        description="Enter the highest wind speed the maker allows, or 0 if no limit is given")
+
+
+class FRESING_UL_chart_settings(bpy.types.UIList):
+    """One line per configuration, including those from a file with many boom lengths or wave heights"""
+
+    def draw_item(self, context, layout, data, item, icon, active_data, active_propname, index):
+        line = layout.row(align=True)
+        line.label(text=item.name)
+        fields = line.row(align=True)
+        fields.enabled = not item.matched
+        fields.prop(item, "hook", text="Block included")
+        fields.prop(item, "wind", text="Wind, m/s")
+
+
+class FRESING_OT_lifting_chart_settings(bpy.types.Operator):
+    """Check the hook block and wind limit for each set-up before replacing the crane's charts"""
+    bl_idname = "fresing.lifting_chart_settings"
+    bl_label = "Check chart settings"
+    bl_options = {"INTERNAL"}
+    fr_form = "popup"  # confirm the settings missing from the CSV before writing
+
+    item: StringProperty(options={"HIDDEN", "SKIP_SAVE"})
+    filepath: StringProperty(options={"HIDDEN", "SKIP_SAVE"})
+    rows: CollectionProperty(type=FRChartSettingsRow, options={"SKIP_SAVE"})
+    index: IntProperty(options={"HIDDEN", "SKIP_SAVE"})
+
+    @classmethod
+    def poll(cls, context):
+        return _ok(context)
+
+    def invoke(self, context, event):
+        try:
+            it, entry = _read_chart(self.item, self.filepath)
+            self._source = it.data, entry
+            previous = LL.previous_chart_settings(it.data, entry)
+        except (LL.LibraryError, OSError) as exc:
+            self.report({"ERROR"}, str(exc))
+            return {"CANCELLED"}
+        for chart, old in zip(entry.charts, previous):
+            row = self.rows.add()
+            row.name = LL._config_words(chart.config) or "No set-up named"
+            row.matched = old is not None
+            if old is not None:
+                row.hook, row.wind = old[0], old[1] or 0
+        return context.window_manager.invoke_props_dialog(self, width=620, confirm_text="Replace charts")
+
+    def draw(self, context):
+        layout = self.layout
+        layout.label(text="Check whether the chart includes the hook block. Leave wind at 0 if unknown.")
+        layout.label(text="Matching set-ups keep their settings.")
+        layout.template_list("FRESING_UL_chart_settings", "", self, "rows", self, "index", rows=min(len(self.rows), 8))
+        if self.rows:
+            layout.label(text=self.rows[self.index].name)
+
+    def execute(self, context):
+        if not hasattr(self, "_source"):
+            return {"CANCELLED"}
+        try:
+            msg = enter_chart(self.item, self.filepath, confirmed=self._source, rows=self.rows)
+        except (LL.LibraryError, OSError) as exc:
+            self.report({"ERROR"}, str(exc))
+            return {"CANCELLED"}
+        return _chart_saved(self, msg)
+
+
 CLASSES = (FRESING_OT_lifting_make, FRESING_OT_lifting_make_cancel, FRESING_OT_lifting_make_masses,
-           FRESING_OT_lifting_chart_csv, FRESING_OT_lifting_chart_template)
+           FRESING_OT_lifting_chart_csv, FRESING_OT_lifting_chart_template, FRChartSettingsRow,
+           FRESING_UL_chart_settings, FRESING_OT_lifting_chart_settings)

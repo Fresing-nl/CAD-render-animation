@@ -6,7 +6,7 @@ side panel, what the + sets on a new step. ``animation.py``, ``ui_motion.py``, `
 this registry instead of a chain of ``kind ==`` lines.
 
 **A new step kind is one new file** ``steps/<kind>.py`` with a line ``KINDS = (Kind(...),)`` and the next free number
-(the last is ``CAMERA_MOVE`` = 19; never a renumber or an insert: Blender stores the number, ``tests/data/compat/fields.json``
+(the last is ``CABLE_LIFT`` = 22; never a renumber or an insert: Blender stores the number, ``tests/data/compat/fields.json``
 freezes them). Its settings still go at the end of ``FRAnimBlock`` in ``props.py``.
 
 - Found by name, like ``blender/registry.py``: every ``steps/*.py`` not starting with ``_`` whose text has a line
@@ -30,6 +30,8 @@ freezes them). Its settings still go at the end of ``FRAnimBlock`` in ``props.py
   ``cleared(scene)``                     Stop / Build's own clear of a built animation: put back what ``after`` made
   ``retimed(scene, a)``                  the steps of animation ``a`` got other starts, were switched on / off, removed
                                          or moved (``animation.steps_changed``; every kind with the hook is told)
+  ``ways(w, b)``                         a kind that moves joints: how far each goes, as a ``real_speed.Way`` (or None);
+                                         ``w`` = the ``real_speed.Walk`` that knows where the joints stand (task 0856e)
 
 - ``camera`` (task 0854b) = what a step does with the camera, ``(b) -> mode``: a kind with it is a camera step (its keys
   are the Animation camera's, one track for all of them). Everything else asks ``steps.camera_mode(b)``, never the id.
@@ -92,6 +94,7 @@ class Kind:
     add_label: str = ""                 # the + menu's words, when other than ``label``
     motion: bool = False                # moves joints or parts (a Back to CAD step looks past the steps that do not)
     picks_joint: bool = False           # works on one picked joint (Move joint, Run motor)
+    own_speed: bool = False             # moves at a speed typed on the step (Run motor): "At real speed" says nothing to it
     target: bool = False                # works on a subassembly picked with Use selected
     length: str = LASTS                 # LASTS: its own Lasts row; PROGRAM: from the program; PARTS: from the parts
     new_duration: float = 2.0           # the + gives a new step this length (s)
@@ -101,6 +104,8 @@ class Kind:
     instant: Optional[Callable] = None
     prepare: Optional[Callable] = None
     bake: Optional[Callable] = None
+    walk: Optional[Callable] = None     # task 0835f: (k, b, f0, f1) as ``bake``, but only what it does to the joints and
+    #                                     nothing written outside ``k`` (``film_walk``); a kind that moves joints gives it
     draw: Optional[Callable] = None
     draw_motion: Optional[Callable] = None
     add: Optional[Callable] = None
@@ -109,6 +114,7 @@ class Kind:
     after: Optional[Callable] = None
     cleared: Optional[Callable] = None
     retimed: Optional[Callable] = None
+    ways: Optional[Callable] = None             # task 0856e: how it moves the joints (``real_speed.Way``)
     camera: Optional[Callable] = None           # task 0854b: (b) -> the camera mode of this step ("CUT" … "READY")
     time_line: Optional[OnTimeLine] = None      # task 0856a: how it sits on the time line, pose to pose
 

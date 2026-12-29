@@ -45,9 +45,12 @@ def _unit(v) -> np.ndarray:
 # ---------------------------------------------------------------------------------------------------------------------
 # the wire rope
 
+BENDS = 16                         # pieces of a leg's straight rope: a slack one hangs through (a shape key moves points)
+
+
 def rope(P, d: float, lv: int = NEAR) -> SH.Mesh:
     """A rope ``d`` along the points ``P`` with its look's attribute (``fr_cable``; the angle turns right-handed about the
-    way it runs). A straight piece needs its two ends only: the look follows the metres."""
+    way it runs). A straight piece needs its two ends only for its look: that follows the metres (``BENDS``: to hang through)."""
     P = np.asarray(P, float)
     P = P[np.r_[True, np.linalg.norm(np.diff(P, axis=0), axis=1) > 1e-6]]
     n, m = (12 if lv == NEAR else 5), len(P)
@@ -189,7 +192,9 @@ def wire(ends, d: float, lv: int = NEAR) -> list:
         way = np.vstack([m - n * PAIR * d - u * (long + STUB * d), loop, m + n * PAIR * d - u * long])
         ways.append(way if i == 0 else way[::-1])
         out.append(("pads", ferrule(d, long, lv).moved(F)))
-    return [("steel", rope(np.vstack(ways), d, lv))] + out
+    # rings along the straight piece, so that it can hang through while it is slack (task 0852m)
+    between = ways[0][-1] + np.linspace(0.0, 1.0, BENDS + 1)[1:-1, None] * (ways[1][0] - ways[0][-1])
+    return [("steel", rope(np.vstack([ways[0], between, ways[1]]), d, lv))] + out
 
 
 def wire_leg(d: float, length: float, lv: int = NEAR) -> tuple:

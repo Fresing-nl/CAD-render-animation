@@ -835,7 +835,7 @@ def setup() -> int:
               ("Blender starts", [BLENDER, "--version"]),
               ("a virtual screen (xvfb-run)", ["xvfb-run", "-a", "true"]),
               ("Node.js (the web pages' tests)", ["node", "--version"]),
-              ("xdotool (real mouse and key events)", ["xdotool", "version"])]
+              ("xdotool (real mouse and key events)", ["xvfb-run", "-a", "xdotool", "version"])]   # it wants a screen even for this
     for title, cmd in checks:
         try:
             r = subprocess.run(cmd, capture_output=True, text=True, timeout=180)

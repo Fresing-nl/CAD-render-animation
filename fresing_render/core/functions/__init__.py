@@ -63,7 +63,7 @@ FAMILY_WORKSPACES = {
     "animation": _WORK + ("lifting",),
     "video": _WORK,
     "queue": _WORK + ("client", "lifting"),
-    "web": ("cnc", "offshore", "product"),
+    "web": ("cnc", "offshore", "product", "lifting"),
     "house": (),
     "lifting": ("lifting",),                 # task 0201: only its own workspace (and All functions, Full access)
     "help": _WORK + ("client", "lifting"),
@@ -119,6 +119,7 @@ READING = {
     "troubleshooting", "self-test", "updates-not-arriving", "renders-folder", "panel-gone", "import-problems",
     "render-problems", "lifting-equipment", "lifting", "usage", "remove",
     "cutaway",            # task 0220: the old anchor of the Slice section (old links still land)
+    "lifting-at-sea",     # task 0833d: what the lift's path check does with the ship's motion (reading)
     "web3d-colours",      # task 0369: why the page's colours are the renders' (reading, no function of its own)
     "vessel-on-type", "vessel-work-current",   # task 0403: how the vessel / its wake follow an ocean type (reading)
     "learn-basics", "learn-workspaces", "learn-samples",   # task 0304: the Learn window's chapters (each lesson's
@@ -133,6 +134,8 @@ READING = {
     "own-gear-use",       # task 0607: own gear used in a plan (reading, part of lifting.own_gear)
     "learn-lay",          # task 0535: the Lay vessel sample's lesson (reading; its functions have their own sections)
     "learn-winch", "learn-film",   # task 0766: the Winch and A short film lessons (reading, as learn-lay)
+    "learn-parts",           # task 0859j: the Parts you can resize lesson (reading, as learn-lay)
+    "parts-kinds", "parts-holes", "parts-drive",   # task 0859j: all kinds, bolts in holes, a motor (structure.parts)
     "learn-drums", "learn-tensioner", "learn-into-sea", "learn-ship-at-sea",   # task 0771: the Cable lay lessons
     "learn-second-end", "learn-lay-film",                                        # task 0772
     # task 0537d: the "How do I …" chapter – every answer links to the reference sections (reading, no function of its own)

@@ -264,8 +264,8 @@ def s_stop():
     q.refresh(sc)
     check("the app sees the waiting renderer", q.is_running(sc))
     q.kill(sc)
-    check("Stop: every job stopped, in the PC's file too",
-          [j["status"] for j in stored()["jobs"]] == ["STOPPED", "STOPPED"], str([j["status"] for j in stored()["jobs"]]))
+    check("Stop before anything began: every job waits, in the PC's file too",
+          [j["status"] for j in stored()["jobs"]] == ["WAITING", "WAITING"], str([j["status"] for j in stored()["jobs"]]))
     return 0.5
 
 

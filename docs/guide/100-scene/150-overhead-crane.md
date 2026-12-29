@@ -14,7 +14,7 @@ What you can do with it today:
 
 - **It moves like an imported machine.** It has three joints in 4 Motion > Joints – *bridge* (along the runway),
   *trolley* (across the span) and *hoist* (hook down) – each with its end positions, so nothing runs past its stops.
-  The rope gets longer and shorter with the hook.
+  The rope gets longer and shorter with the hook, and leans with it when the load [swings](#load-swings).
 - **One slider for a lift.** On the top bar, **Lead motions > Lift and move** takes the hook up, across the hall and
   down again. Add it to an animation with a *Lead motion* step in 6 Animation.
 - **Colours by section.** The crane has four painted sections, each with its own colour: the **bridge** (girders,

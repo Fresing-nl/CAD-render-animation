@@ -3,7 +3,7 @@
 The choices are the project's (``scene.fresing.printing``, a joint's ``print_moves`` / ``print_style``); the window draws
 them and says before anything is made what a scale does (``blender/print_model.Reading``). Make runs
 ``fresing.print_model`` in the main window as a job: the parts are read (once), the work runs in a program of its own,
-Esc or Cancel ends that program. When it is done a second window lists the pieces, the joints and what was changed."""
+Esc or Cancel ends that program, and the last set of files stays as it was (``core/print_set``, task 0935). When it is done a second window lists the pieces, the joints and what was changed."""
 
 from __future__ import annotations
 
@@ -13,10 +13,12 @@ import bpy
 from bpy.props import EnumProperty
 
 from ..core import print_model as core
+from ..core import print_set
 from ..core.words import plural
 from . import files, form_window, longjob, print_model, ui
 
-STATE: dict = {"running": False, "share": 0.0, "text": "", "task": None, "reading": None, "result": None, "folder": ""}
+STATE: dict = {"running": False, "share": 0.0, "text": "", "task": None, "reading": None, "result": None, "folder": "",
+               "where": ""}
 SHOWN = 5                                                       # rows of a list before "… and n more"
 
 
@@ -31,6 +33,21 @@ def _redraw(context) -> None:
     for win in getattr(getattr(context, "window_manager", None), "windows", []) or []:
         for area in win.screen.areas:
             area.tag_redraw()
+
+
+def _and(words: str) -> str:
+    return f". {words}" if words else ""
+
+
+def place_words(scene, ratio: float) -> tuple:
+    """Two lines before anything is made: the folder, and what happens to the set that is there (looked at once a second)."""
+    import time
+    out, mine = print_model.folder(scene), print_model.marks()
+    key = (out, round(ratio, 2), tuple(mine))
+    old = STATE.get("place")
+    if old is None or old[0] != key or time.monotonic() - old[1] > 1.0:
+        old = STATE["place"] = (key, time.monotonic(), print_set.plan_words(out, ratio, mine))
+    return old[2]
 
 
 def reading(context, again: bool = False):
@@ -62,7 +79,8 @@ def size_words(scene, r) -> tuple:
 
 
 def before_words(scene, r) -> dict:
-    """What this scale does, before anything is made: {"thick": [...], "gone": [...], "joints": [...]}."""
+    """What this scale does, before anything is made: {"thick": [...], "gone": [...], "joints": [...], "still": [...],
+    "left": [...]} – the same words Make's list has for what it leaves out."""
     st = core.settings(print_model.settings(scene, r.longest))
     n = st["ratio"]
     thick = [f"{name}: {t:.2f} mm, made {st['wall']:g} mm" for name, t in r.thin(n, st["wall"], st["small"])]
@@ -73,7 +91,8 @@ def before_words(scene, r) -> dict:
         f = r.joint_factor(j, n, eye)
         if f > 1.0:
             small.append(f"{j.name}: too small for an eye of {eye:.1f} mm, works from about 1 : {core.round_scale(n / f)}")
-    return {"thick": thick, "gone": gone, "joints": small}
+    return {"thick": thick, "gone": gone, "joints": small, "still": [f"{n}: {why}" for n, why in r.still],
+            "left": [f"{n}: {why}" for n, why in r.left]}
 
 
 class FRESING_OT_print_model(bpy.types.Operator):
@@ -115,7 +134,7 @@ class FRESING_OT_print_model(bpy.types.Operator):
         except (ValueError, OSError) as e:
             self.report({"ERROR"}, f"The model could not be started: {e}")
             return {"CANCELLED"}
-        STATE.update(running=True, share=0.0, text="Starting", task=self._task, folder=out, result=None)
+        STATE.update(running=True, share=0.0, text="Starting", task=self._task, folder=out, result=None, where="")
         if bpy.app.background or context.window is None:
             while not self._task.poll():
                 self._wait()
@@ -142,11 +161,11 @@ class FRESING_OT_print_model(bpy.types.Operator):
         _status(context, None)
         _redraw(context)
         if t.error:
-            context.scene.fresing.last_message = f"The model for 3D printing was not made: {t.error}"
+            context.scene.fresing.last_message = f"The model for 3D printing was not made: {t.error}{_and(t.where)}"
             self.report({"ERROR"}, context.scene.fresing.last_message)
             return {"CANCELLED"}
-        STATE["result"] = t.result
-        msg = print_model.summary(t.result)
+        STATE.update(result=t.result, folder=t.out, where=t.where)
+        msg = print_model.summary(t.result) + _and(t.where)
         context.scene.fresing.last_message = msg
         self.report({"INFO"}, msg)
         if not bpy.app.background:
@@ -164,7 +183,7 @@ class FRESING_OT_print_model(bpy.types.Operator):
             self._timer = None
             _status(context, None)
             _redraw(context)
-            context.scene.fresing.last_message = "The model for 3D printing was cancelled"
+            context.scene.fresing.last_message = "The model for 3D printing was cancelled" + _and(t.where)
             self.report({"INFO"}, context.scene.fresing.last_message)
             return {"CANCELLED"}
         if event.type != "TIMER":
@@ -250,16 +269,27 @@ def draw_form(layout, context) -> None:
         more.prop(s, "inside")
         more.prop(s, "infill")
         more.prop(s, "folder")
+    # where it goes: always two lines, so nothing below moves (task 0935)
+    ui.gap(col)
+    name, what = place_words(scene, print_model.settings(scene, r.longest)["ratio"])
+    col.label(text=f"Goes into “{name}”", icon="FILE_FOLDER")
+    row = col.row()
+    row.active = False
+    row.label(text=what, icon="BLANK1")
     # 5: what this size does
     w = before_words(scene, r)
     ui.gap(col)
     col.label(text="At this size")
     info = col.column()
     if not any(w.values()):
-        ui.hint(info, context, "Nothing gets too thin, nothing is left out.")
+        ui.hint(info, context, "Nothing gets too thin or too small.")
     _list(info, context, "Too small to move – printed stiff", w["joints"], "ERROR")
+    _list(info, context, "Not ticked – printed stiff", w["still"])
+    _list(info, context, "Left out, between parts that move", w["left"])
     _list(info, context, f"{plural(len(w['thick']), 'kind')} of part made thicker", w["thick"])
     _list(info, context, "Left out, too small", w["gone"])
+    if s.inside:
+        ui.hint(info, context, "Parts nobody sees from outside are left out too: Make looks for them.")
 
 
 class FRESING_OT_print_look(bpy.types.Operator):
@@ -276,7 +306,7 @@ class FRESING_OT_print_look(bpy.types.Operator):
 
 
 class FRESING_OT_print_cancel(bpy.types.Operator):
-    """Stops making the model for 3D printing. Files that were written already stay"""
+    """Stops making the model for 3D printing. The files of the last time stay as they were"""
 
     bl_idname = "fresing.print_cancel"
     bl_label = "Cancel"
@@ -330,6 +360,8 @@ def draw_result(layout, context, got: dict | None, folder: str) -> None:
         return
     grams = sum(p["grams"] for p in got["pieces"])
     col.label(text=f"{plural(len(got['pieces']), 'piece')} on {plural(got['beds'], 'bed')}, about {grams:.0f} g", icon="CHECKMARK")
+    if STATE["where"]:
+        ui.hint(col, context, STATE["where"])
     if got["wrong"]:
         _list(col, context, "Did not pass the check: do not print these", [f"{n}: {w}" for n, _k, w in got["wrong"]], "ERROR")
     row = col.row(align=True)

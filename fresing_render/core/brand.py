@@ -47,6 +47,87 @@ def rgb_to_hex(rgb) -> str:
 
 
 # ---------------------------------------------------------------------------
+# the title and end card: a ground on which the logo and the text read (task 0852i)
+# ---------------------------------------------------------------------------
+
+CARD_LIGHT = "#FFFFFF"
+CARD_DARK = DEFAULT_COLOR_1
+LOGO_MIN_CONTRAST = 1.8             # a logo pixel closer to the ground than this is lost in it
+LOGO_MAX_LOST = 0.12                # more of the logo than this lost: it does not read
+TEXT_MIN_CONTRAST = 3.0             # WCAG's least for large text
+_BINS = 64
+
+
+@dataclass(frozen=True)
+class LogoLook:
+    """What the logo's own pixels say about the ground it needs."""
+    tones: tuple            # (relative luminance, share of the logo's solid pixels)
+    boxed: bool             # no see-through at all: the logo brings its own ground
+    edge: float             # relative luminance of its border (used when boxed)
+
+
+def luminance(rgb):
+    """Relative luminance (WCAG) of screen values 0..1; works on arrays (…, 3) too."""
+    import numpy as np
+    c = np.asarray(rgb, dtype=np.float64)
+    lin = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    return lin @ (0.2126, 0.7152, 0.0722)
+
+
+def contrast(a: float, b: float) -> float:
+    """WCAG contrast of two luminances (1 = the same, 21 = black on white)."""
+    return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+
+
+def logo_look(rgba) -> LogoLook | None:
+    """(H, W, 4) screen values 0..1 of a logo -> its tones, not counting see-through pixels (None: nothing solid)."""
+    import numpy as np
+    a = np.asarray(rgba, dtype=np.float32)
+    solid = a[..., 3] > 0.5
+    if not solid.any():
+        return None
+    lum = luminance(a[..., :3])
+    boxed = bool((a[..., 3] > 0.98).mean() > 0.995)
+    edge = np.concatenate([lum[0], lum[-1], lum[:, 0], lum[:, -1]])
+    counts, edges = np.histogram(lum[solid], bins=_BINS, range=(0.0, 1.0))
+    mid = (edges[:-1] + edges[1:]) / 2
+    n = counts.sum()
+    return LogoLook(tuple((float(m), float(c / n)) for m, c in zip(mid, counts) if c), boxed, float(np.median(edge)))
+
+
+def logo_lost(look: LogoLook, ground: float) -> float:
+    """The share of the logo that cannot be told from a ground of this luminance."""
+    if look.boxed:
+        return 0.0
+    return sum(share for tone, share in look.tones if contrast(tone, ground) < LOGO_MIN_CONTRAST)
+
+
+@dataclass(frozen=True)
+class Card:
+    ground: str             # '#RRGGBB' of the card
+    text: str               # '#RRGGBB' of its words
+    logo_bad: bool          # the logo will not read on it
+    text_bad: bool          # the words will not
+
+
+def pick_card(color1: str, color2: str, chosen1: bool, chosen2: bool, look: LogoLook | None) -> Card:
+    """The card's ground and text colour. A colour somebody chose stays; one nobody chose is picked, light or dark,
+    so that the logo (``look``, None: no logo) and the words read. When both are as good, dark."""
+    best = None
+    for ground in ([color1] if chosen1 else [CARD_DARK, CARD_LIGHT]):
+        g = luminance(hex_to_rgb(ground))
+        text = color2 if chosen2 else max((CARD_LIGHT, CARD_DARK), key=lambda t: contrast(luminance(hex_to_rgb(t)), g))
+        lost = logo_lost(look, g) if look else 0.0
+        words = contrast(luminance(hex_to_rgb(text, CARD_LIGHT)), g)
+        card = Card(ground, text, bool(lost > LOGO_MAX_LOST), bool(words < TEXT_MIN_CONTRAST))
+        # a logo in a box of its own: the ground nearest its border shows the least box
+        rank = (card.logo_bad, card.text_bad, contrast(look.edge, g) if look and look.boxed else lost)
+        if best is None or rank < best[0]:
+            best = (rank, card)
+    return best[1]
+
+
+# ---------------------------------------------------------------------------
 # brand kits
 # ---------------------------------------------------------------------------
 
@@ -57,18 +138,21 @@ class BrandKit:
     logo: str = ""                  # file name of the logo picture in the kit's folder ("" = no logo)
     color1: str = DEFAULT_COLOR_1
     color2: str = DEFAULT_COLOR_2
-    font: str = ""                  # path of a font file, "" = Blender's own
+    font: str = ""                  # path of a font file, "" = the app's own
     contact: str = ""               # e.g. "fresing.nl · info@fresing.nl"
+    auto1: bool = False             # task 0852i: nobody chose the card colour – the card picks its own
+    auto2: bool = False             # the same for the text colour
 
     def to_dict(self) -> dict:
         return {"name": self.name, "logo": self.logo, "color1": self.color1, "color2": self.color2,
-                "font": self.font, "contact": self.contact}
+                "font": self.font, "contact": self.contact, "auto1": self.auto1, "auto2": self.auto2}
 
     @classmethod
     def from_dict(cls, d: dict) -> "BrandKit":
         return cls(name=str(d.get("name", "")).strip() or "Brand kit", logo=str(d.get("logo", "")),
                    color1=str(d.get("color1", DEFAULT_COLOR_1)), color2=str(d.get("color2", DEFAULT_COLOR_2)),
-                   font=str(d.get("font", "")), contact=str(d.get("contact", "")))
+                   font=str(d.get("font", "")), contact=str(d.get("contact", "")),
+                   auto1=bool(d.get("auto1", False)), auto2=bool(d.get("auto2", False)))
 
 
 def safe_name(name: str) -> str:
@@ -183,6 +267,8 @@ class Finishing:
     color1: str = DEFAULT_COLOR_1
     color2: str = DEFAULT_COLOR_2
     font: str = ""
+    card1: str = ""                       # task 0852i: the title / end card's colours, "" = color1 / color2
+    card2: str = ""
     watermark: str = ""                   # "" = no watermark
     watermark_size: float = 0.12          # text height as a part of the picture height
     watermark_opacity: float = 0.25

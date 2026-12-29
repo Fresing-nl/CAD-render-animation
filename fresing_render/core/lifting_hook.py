@@ -654,6 +654,7 @@ class Bar:
     R: float = 1e9             # the bow it is bent to (inside), 1e9 = straight
     seat: tuple = ()           # (Seat, angle): a hook's own steel
     n: int = 1                 # how many loops lie beside each other on it
+    thin: float = 0.0          # a plate's edge (task 0926): its thickness, where 2 r is how much steel stands over the hole
 
     def facing(self, pull) -> np.ndarray:
         """The place on a round bar right opposite ``pull``: beside ``top`` when the loop pulls across the bar."""
@@ -1019,6 +1020,14 @@ def _web_leg(a: Bar, b: Bar, size: dict, lv: int) -> list:
     return [("textile", x) for x in out]
 
 
+BENDS = GS.BENDS               # pieces of a straight rope, so that it can hang through while it is slack (task 0852m)
+
+
+def _bendy(a, b) -> np.ndarray:
+    """Points from ``a`` to ``b`` for a rope that must be able to bend."""
+    return np.asarray(a, float) + np.linspace(0.0, 1.0, BENDS + 1)[:, None] * (np.asarray(b, float) - np.asarray(a, float))
+
+
 def _thimble(bar: Bar, d: float) -> float | None:
     """The thimble's inside radius of a rope ``d`` on this bar; None: a soft eye (a hook's own steel, a thick bar)."""
     return None if bar.section is not None else GS.eye_radius(bar.r, d, CLEAR)
@@ -1079,7 +1088,7 @@ def _wire_leg(a: Bar, b: Bar, size: dict, lv: int) -> list:
 
 def connector(bar: Bar, d: float) -> tuple:
     """The shortest connecting link between a bar and a chain of bar ``d``: (bar, inside length, inside width)."""
-    wd = max(1.5 * d, 2.0 * bar.r * 1.10 + 2 * CLEAR)
+    wd = max(1.5 * d, (bar.thin or 2.0 * bar.r) * 1.10 + 2 * CLEAR)
     return 1.2 * d, max(4.2 * d, 1.25 * wd, 2.0 * bar.r + 2.4 * d), wd
 
 
@@ -1142,7 +1151,7 @@ def _chain_leg(a: Bar, b: Bar, size: dict, lv: int) -> list:
             A = A + _unit(B - A) * k * d
             n -= k // 3
     if lv == FAR:
-        return [("steel", m) for m in (*E, SH.tube([A + u * d, B - u * d], 1.15 * d, n=6))]
+        return [("steel", m) for m in (*E, SH.tube(_bendy(A + u * d, B - u * d), 1.15 * d, n=6))]
     z = _unit(B - A)
     # the first link stands square to the upper coupling link, the last one to the lower: the chain twists between
     turn = lambda v, ang: v * math.cos(ang) + np.cross(z, v) * math.sin(ang)      # noqa: E731
@@ -1337,6 +1346,47 @@ def _beside(plan: Plan, ends, idx, at, R: float, ax, origin, room=(-1.5, 1.5)) -
     slots = _slots(want, [slot_width(plan, R, m)] * m, R,
                    lambda k, t: _probe(plan, replace(at(t), n=m), ends[idx[k]]), room)
     return {i: replace(at(th), n=m) for i, th in zip(idx, slots)}
+
+
+def in_hole(at, towards, axis, hole: float, plate: float, rim: float) -> Bar:
+    """Task 0926: what a leg hangs round that goes straight through a padeye's hole, no shackle: the steel over the hole
+    (``at``: the hole's middle, ``axis``: its way, ``hole``: Ø) on the side of ``towards``: a ``plate`` thick, ``rim``
+    m of it from the hole's edge out – a chain's link goes round both, an eye lies round the larger."""
+    at, ax = np.asarray(at, float), _unit(axis)
+    u = np.asarray(towards, float) - at
+    u = u - ax * float(u @ ax)
+    if np.linalg.norm(u) < 1e-9:                       # (the leg runs along the hole)
+        u = np.cross(ax, [0.0, 0.0, 1.0] if abs(ax[2]) < 0.9 else [1.0, 0.0, 0.0])
+    u = _unit(u)
+    return Bar(at + u * hole / 2, -u, np.cross(ax, u), r=max(plate, rim) / 2, R=max(hole / 2, 0.004), thin=plate)
+
+
+def sling_hook_size(wll_t: float, hole: float = 0.0) -> float:
+    """``lifting_shapes.hook``'s size (m) for a sling hook of that WLL; its bowl's steel (0.64 x the size) goes through a
+    ``hole`` (m, 0 = none)."""
+    s = 0.017 * math.sqrt(max(float(wll_t), 0.25))
+    return min(s, 0.9 * hole / 0.64) if hole > 0 else s
+
+
+def hook_on(bar: Bar, towards, size: float, clevis: bool) -> tuple:
+    """Task 0930b: a sling's own hook with its bowl round ``bar`` (the steel over a padeye's hole, a shackle's bow), its
+    neck towards ``towards``: (level -> Mesh, the ``Bar`` the sling's end hangs round – its eye, or a chain's ``clevis``
+    pin)."""
+    z = np.asarray(towards, float) - bar.top
+    along = bar.ax                                     # the steel in the bowl; the hook's own opens across it
+    z = _unit(z) if np.linalg.norm(z) > 1e-9 else -bar.out
+    x = np.cross(along, z)
+    x = _unit(x) if np.linalg.norm(x) > 1e-6 else _unit(np.cross([0.0, 0.0, 1.0] if abs(z[2]) < 0.9 else [0.0, 1.0, 0.0], z))
+    y = np.cross(z, x)
+    M = _mat(x, y, z, bar.top - z * 0.23 * size)       # (the bowl's lowest inside: ``gear_hardware.hook``)
+    eye = 3.25 * size
+
+    def mesh(lv: int) -> SH.Mesh:
+        return SH.hook(size, True, "clevis_self_locking" if clevis else "eye_latch", lv).moved(M)
+    r = (0.15 if clevis else 0.17) * size
+    inside = eye - r if clevis else eye + 0.34 * size
+    at = M[:3, 3] + z * inside
+    return mesh, Bar(at, -z, y if clevis else x, r=r, R=1e9 if clevis else 0.34 * size)
 
 
 def in_shackle(plan: Plan, sh: Shackle, ends) -> list:

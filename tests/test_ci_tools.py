@@ -1052,7 +1052,7 @@ def test_workflow_real_pack_job_tags_and_by_hand_check():
     assert '    branches: ["**"]\n    tags-ignore: ["assets-*"]\n    paths-ignore:' in on and "    tags:" not in on
     job = text[text.index("\n  real-pack:\n"):text.index("\n  verdict:\n")]
     assert "    needs: precheck\n    if: ${{ needs.precheck.outputs.realpack == 'true' }}\n" in job
-    assert "needs: [precheck, suite, demo, real-app, build, windows, real-pack]" in text
+    assert "needs: [precheck, suite, demo, real-app, build, windows, windows-late, real-pack]" in text
     assert "realpack: ${{ steps.pre.outputs.realpack }}" in text
     assert "rp_ok && ok=true ;;" in text
     assert "secrets." not in job and "fresing-assets-src" not in job          # no secret, nothing private
@@ -1484,8 +1484,12 @@ def test_claim_frees_a_merged_claim_and_tells_the_old_holder(tmp_path, monkeypat
     assert "freed" in capsys.readouterr().out
 
 
-def test_claude_md_has_the_claim_expiry_rule():
-    text = open(os.path.join(ROOT, "CLAUDE.md"), encoding="utf-8").read()
+def test_the_claim_expiry_rule_is_written_down():
+    """Task 0880a: the claim path stands in docs/dev/merge-train.md, CLAUDE.md sends the reader there."""
+    claude = open(os.path.join(ROOT, "CLAUDE.md"), encoding="utf-8").read()
+    assert "docs/dev/merge-train.md" in claude and "never take it over" not in claude
+    text = open(os.path.join(ROOT, "docs", "dev", "merge-train.md"), encoding="utf-8").read()
+    assert "A claim runs out by itself" in text
     assert "never take it over" not in text and "ci_status.py --check" in text and "--unclaim --force" in text
 
 
@@ -2029,8 +2033,9 @@ def test_wait_build_goes_by_the_build_job():
 
     def broken():
         raise OSError("api down")
-    assert W.wait(broken, 60, sleep=lambda s: t.__setitem__(0, t[0] + s), clock=lambda: t[0], say=said.append) == 1
-    assert "did not finish" in said[-1]
+    assert W.wait(broken, 60, sleep=lambda s: t.__setitem__(0, t[0] + s), clock=lambda: t[0], say=said.append,
+                  queue_s=120) == 1
+    assert "could not be read" in said[-1]
 
 
 def test_pieces_lists_failed_first_and_says_how_to_run_one_again():
@@ -2089,10 +2094,11 @@ def test_wait_build_reads_every_page_and_waits_less_than_the_windows_jobs_live()
     jobs = W.jobs_of("1", "o/r", "t", get=get)
     assert asked == [1, 2] and W.state(jobs) == ("queued", "")
     L = _layout()
-    wait = float(re.search(r"ci_wait_build\.py --timeout-min (\d+)", _workflow_text()).group(1))
-    assert wait == L.WIN_BUILD_WAIT
+    queue, wait = map(float, re.search(r"ci_wait_build\.py --queue-min (\d+) --timeout-min (\d+)", _workflow_text()).groups())
+    assert (queue, wait) == (L.WIN_QUEUE_WAIT, L.WIN_BUILD_WAIT) and queue == W.QUEUE_MIN
+    assert int(_field(_wf_job(_workflow_text(), "build")[0], "timeout-minutes").split()[0]) < wait     # its end is heard
     for w in L.plan()["windows"]:
-        assert w["timeout"] >= wait + L.SETUP["win"] + w["minutes"], w
+        assert w["timeout"] >= queue + wait + w["work"] and w["work"] >= L.SLOW_RUNNER * (L.SETUP["win"] + w["minutes"]), w
 
 
 def test_tour_stops_that_lean_on_each_other_never_share_a_piece(monkeypatch):
@@ -2792,3 +2798,27 @@ def test_0752_usage_report_tells_held_back_from_waiting():
     buf = io.StringIO()
     U.jobs_at_once_report([run("claude/x", wip), run("main", main)], buf)
     assert "| Held back by us then |" in buf.getvalue() and "| 15 Dec 21h | 40 | 0 | 0 | 21:30 |" in buf.getvalue()
+
+
+def test_0877a_the_pieces_of_a_cut_file_run_with_it():
+    """Task 0877a: a long test file is cut into several; each names its origin (``SPLIT_FROM``), so a lane run that
+    picks the file picks the pieces too – and every marker names a file that is there."""
+    G = _groups()
+    texts = {"tests/test_a.py": "", "tests/test_a_b.py": 'SPLIT_FROM = "test_a"  # x\n', "tests/test_c.py": ""}
+    assert G.with_pieces({"tests/test_a.py"}, texts) == {"tests/test_a.py", "tests/test_a_b.py"}
+    assert G.with_pieces({"tests/test_c.py"}, texts) == {"tests/test_c.py"}
+    assert G.with_pieces({"tests/test_a_b.py"}, texts) == {"tests/test_a_b.py"}
+    real = {f: G._read(ROOT, f) for f in G.test_files()}
+    named = {m.group(1) for m in (G.SPLIT_MARK.search(t) for t in real.values()) if m}
+    assert named and [n for n in sorted(named) if f"tests/{n}.py" not in real] == []
+    lane = G.lane_plan(["fresing_render/blender/ops_tour.py"])
+    assert {f"tests/test_tour_go_{i}.py" for i in range(1, 11)} <= _plan_files(lane)
+
+
+def test_0877a_a_file_cut_into_jobs_records_the_sum():
+    """Task 0877a: a file that ran in several jobs took the sum of their seconds, not the last job's."""
+    import ci_status
+    files: dict = {}
+    ci_status.add_file_times(files, {"tests/test_a.py": 100.0})
+    ci_status.add_file_times(files, {"tests/test_a.py": 50.25, "tests/test_b.py": 1.0})
+    assert files == {"tests/test_a.py": 150.2, "tests/test_b.py": 1.0}

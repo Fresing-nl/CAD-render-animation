@@ -56,8 +56,8 @@ class FRMakerSimple(bpy.types.PropertyGroup):
                                    "and one personnel door beside the first; a shed gets personnel doors")
     crane: BoolProperty(name="Overhead crane", default=False,
                         description="An overhead crane on a runway along the hall, made with the workshop. Its size "
-                                    "follows the hall: 5 t with one girder up to 12 m span, else 10 t with two – "
-                                    "change it in More, step 6 Cranes")
+                                    "follows the hall: 5 t with one girder up to 12 m span, else 10 t with two, "
+                                    "in a small workshop a light crane under the roof – change it in More, step 6 Cranes")
     # ---- task 0625b: Start from A preset (ops_maker_presets.py) and More's Replace / Add ----
     preset: StringProperty(name="Workshop", default="builtin:FACTORY",
                            description="The picked ready-made hall or saved workshop")
@@ -288,7 +288,13 @@ def _crane_in(ws: W.Workshop, raise_eaves: bool) -> str:
     from . import ops_maker_cranes as K
     from ..core import workshop_runway as R
     from ..core import units
+    before = W.to_data(ws)
     p, how = R.fit_new(ws, ws.rooms[0].id, lambda w, along: K.by_size(w, w.rooms[0].id, along), raise_eaves)
+    if p is None or not p.made:                      # task 0831b: a small workshop gets a light crane
+        got = _light_in(W.from_data(before))
+        if got is not None:
+            ws.__dict__.update(got[0].__dict__)
+            return _crane_words(got[1])
     line = _crane_words(p)
     if how == "cross":
         line += " Its runway runs across the hall, on the other two walls, to stay clear of the doors."
@@ -304,12 +310,32 @@ def _crane_in(ws: W.Workshop, raise_eaves: bool) -> str:
     return line
 
 
+def _light_in(ws: W.Workshop):
+    """(the workshop with a light crane in it, its ``Placed``) or None where none fits either."""
+    from ..core import workshop_runway as R
+    from ..core import workshop_small as SM
+    try:
+        e = SM.in_room(ws, ws.rooms[0].id)
+    except (W.WorkshopError, IndexError):
+        return None
+    ws.cranes = [*(ws.cranes if isinstance(ws.cranes, list) else ()), e]
+    p = next(q for q in R.plan(ws) if q.id == e["id"])
+    if any(x.code == "crane_lamps" for x in p.problems) and R.lamps_clear(ws, p):
+        p = next(q for q in R.plan(ws) if q.id == e["id"])
+    return ws, p
+
+
 def _crane_words(p) -> str:
     if p is None or not p.made:
         why = p.problems[0].sentence(MW._show) if p is not None and p.problems else ""
         return ("The crane cannot stand in this hall: " + why) if why else "The crane cannot stand in this hall."
     c = p.crane
     from ..core import units
+    if c.kind == "LIGHT":                            # task 0831b
+        from ..core import workshop_small as SM
+        hook = next((" " + x.sentence(MW._show) for x in p.problems if x.code == "crane_hook_low"), "")
+        return (f"With a {c.capacity_t:g} t light crane, span {units.show(c.span, 'distance')}.{hook}"
+                + (f" {SM.HANGS}" if c.supports != "COLUMNS" else ""))
     return (f"With a {c.capacity_t:g} t {'single' if c.girders == 1 else 'double'}-girder crane, span "
             f"{units.show(c.span, 'distance')}.")
 
@@ -389,6 +415,9 @@ def _hint(layout, context, text: str) -> None:
 
 def draw(layout, context) -> None:
     """The Simple page's body (``ui_maker`` draws the tabs and the Floor plan step above it)."""
+    from . import ui_maker_generate
+    if ui_maker_generate.simple(layout, context):     # task 0860b: Generate… took the page
+        return
     scene = context.scene
     f = form(context)
     box = layout.box()
