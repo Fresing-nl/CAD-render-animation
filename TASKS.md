@@ -949,7 +949,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0950a | **Large review: a film from nothing, by the guide alone** (findings only) | second AI | GPT-6 | **done** (29 Dec): `tasks/0950/a/REVIEW-2nd.md` → 0951, 0952, 0953 | tasks/0950-reviews-that-use-the-whole-app.md |
 | 0950b | **Large review: speed on a very large project** (findings only) | second AI | GPT-6 | **done** (29 Dec): `tasks/0950/b/REVIEW-2nd.md` → 0951, 0955 | tasks/0950-reviews-that-use-the-whole-app.md |
 | 0950c | **Large review: what waits to land** (findings only) | second AI | GPT-6 | **done** (29 Dec): `tasks/0950/c/REVIEW-2nd.md`, with the landing order | tasks/0950-reviews-that-use-the-whole-app.md |
-| 0951 | **Joints and clicks stay quick with many parts; right counts** (0950a, b) | second AI | GPT-6 | built, read by the lead (29 Dec): right; one piece of its run started again, then the lead queues – `task/0951-quick-joints-right-counts` | tasks/0951-what-the-film-from-nothing-found.md |
 | 0952 | **The queue renders what the view shows, and goes on after the first save** (0950a) | worker | Opus · High | open – after 0937 and 0870d are on `main`, **then early** | tasks/0951-what-the-film-from-nothing-found.md |
 | 0953 | **A scale model leaves out what it says it leaves out** (0950a) | worker | Opus · Medium | **open – can start, early** (0935 is on `main`); before 0949a, **used from 4 January** | tasks/0951-what-the-film-from-nothing-found.md |
 | 0954 | **Large review: what landed on 28 and 29 December** (findings only) | second AI | GPT-6 | **done** (29 Dec): `tasks/0954/REVIEW-2nd.md`, parts a and b → 0957, 0958, points in 0930b and 0932; part c → 0959 | tasks/0951-what-the-film-from-nothing-found.md |
@@ -963,6 +962,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0951 | **Joints and clicks stay quick with many parts; right counts** (0950a, b); tasks/0951-what-the-film-from-nothing-found.md | 0.2.714 |
 | 0937 | **What changed is seen: pictures rendered before, clash check, the server's Stop** (large reviews of 28 Dec): a stopped film starts again after any change its pictures show, also another content of a picture file; tasks/0934-what-the-large-reviews-found.md | 0.2.712 |
 | 0943 | **Uninstall, repair and a new assets pack keep your files** – uninstall leaves a project saved in the install folder and says so; a repair stopped at any moment loses no settings; own files of the assets pack always come along; a new pack is checked file by file before the old one goes; an independent check found ten more points, mended; tasks/0943-what-the-second-ai-found-29-dec.md | 0.2.712 |
 | 0934 | **A machine in water, mud and dust says and shows the truth** – no wave at a short dip is missed, the deck is measured over its whole underside, only ticked tracks sink, the wet mark stays on the part, dust and clouds under water are both drawn (before: none in the test film) and stay on their side of the water; tasks/0934-what-the-large-reviews-found.md | 0.2.711 |

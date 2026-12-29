@@ -5,6 +5,12 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.714 – 29 Dec 2026 – Quicker joints and clicks on large models (task 0951)
+
+- **4 Motion** checks the parents of many selected parts in one pass when you make a joint or add parts to it. Picking another part and finding the centre of selected parts also take less work.
+- **3 Looks** counts each part once in **Put selected in**, even when you pick the assembly and its parts together. With no part active, **Condition** remembers the only model between redraws.
+- **Make the video** in the guide now lists **Very small (480 × 270)** as the smallest size.
+
 ## 0.2.713 – 29 Dec 2026 – The truck page: pictures of every choice, and vehicles of your own (task 0883m)
 
 - **Surroundings > Vehicles > Add vehicle…**: every choice shows as pictures of your own vehicle – bodies, grilles, bumpers, cranes, wheels, paint
