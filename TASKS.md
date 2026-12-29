@@ -949,10 +949,8 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0977 | **Large reviews: the parts nobody read twice** – a the way through once more (needed by 2 Jan) · b work that can be lost · c joints · d milling · e what one hands out · f the picture · g places · h the lessons (findings only) | second AI | GPT-6.3 Astra · b, c, d High, the rest Medium | **done – findings** (29 Dec): b → 0983, d → 0984, c → 0985, e, f, a → 0987, h → 0988, g → 0989 | tasks/0976-a-lot-for-the-second-ai.md |
 | 0978 | **Tests that notice a wrong number** – a lifting · b cable, ground, tracks · c joints, drive, vehicles · d files (tests only) | second AI | GPT-6.3 Astra · a, b, d High, c Medium | a – d read by the lead, all green, **queued** 29 Dec | tasks/0976-a-lot-for-the-second-ai.md |
 | 0979 | **What the game trial found in the vehicles**: doors into the cab, steering wheels, two doors with one name, the mixer's axes, a rim inside out | second AI | GPT-6.3 Astra · Medium | running (second AI) – `task/0979-vehicle-faults` | tasks/0976-a-lot-for-the-second-ai.md |
-| 0981 | **"Move selected to group" counts each part once** (0951's report) | second AI | GPT-6.2 Sol · Medium | built, read by the lead, **queued** 29 Dec – `task/0981-group-counts-once` | tasks/0976-a-lot-for-the-second-ai.md |
 | 0982 | **Lifting: seven ways to a wrong green** (0975a) | second AI | GPT-6.3 Astra · High | open – after 0928 and 0858e on `main` | tasks/0982-what-the-large-reviews-found.md |
 | 0983 | **Work that can be lost: Restore, save lock, recover, update** (0977b, 0978d) | worker | Opus · High | **running** (29 Dec) – `claude/pensive-bohr-htymfd` | tasks/0982-what-the-large-reviews-found.md |
-| 0984a | **Milling: the program that is written** – no rapid into stock, no other project's program (0977d) | second AI | GPT-6.3 Astra · High | built, read by the lead, **queued** 29 Dec – `task/0984a-milling-program` | tasks/0982-what-the-large-reviews-found.md |
 | 0984b | **Milling: reading, travel, tool change, chips** (0977d) | second AI | GPT-6.3 Astra · High | built, full run going (29 Dec) – `task/0984b-milling-reading`; lands after a | tasks/0982-what-the-large-reviews-found.md |
 | 0985 | **Joints: a stroke or a turn that cannot be is said** (0977c) | second AI | GPT-6.3 Astra · High | **running (second AI)** | tasks/0982-what-the-large-reviews-found.md |
 | 0986 | **Coupling, change, water depth, ramp, bus letters, logos** (0975c) | second AI | GPT-6.3 Astra · Medium | open – after 0974 and 0884m on `main` | tasks/0982-what-the-large-reviews-found.md |
@@ -975,7 +973,9 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
-| 0973 | **A stopped update never costs the good version** (0970b): wherever an update is stopped, the next start (the app, the next update, Install.bat) ends with one whole version and says what is true; whole is judged by content; a print being made counts as running work; a redirect asks for online access too; an independent check found ten more points, mended; tasks/0972-what-the-review-of-29-dec-found.md | train |
+| 0981 | **"Move selected to group" counts each part once** (0951's report); tasks/0976-a-lot-for-the-second-ai.md | 0.2.726 |
+| 0984a | **Milling: the program that is written** – no rapid into stock, no other project's program (0977d); tasks/0982-what-the-large-reviews-found.md | 0.2.726 |
+| 0973 | **A stopped update never costs the good version** (0970b): wherever an update is stopped, the next start (the app, the next update, Install.bat) ends with one whole version and says what is true; whole is judged by content; a print being made counts as running work; a redirect asks for online access too; an independent check found ten more points, mended; tasks/0972-what-the-review-of-29-dec-found.md | 0.2.726 |
 | 0978d | (no row in the list) | 0.2.725 |
 | 0978c | (no row in the list) | 0.2.725 |
 | 0920 | **A deep, narrow slot in Live ground** – 4 Motion > Live ground > Digs a narrow slot: straight walls, 0.3 – 3 m wide, up to 10 m deep, open behind the tool for a cable guide, then it falls shut; cables lie on its bottom; the steady cloud under water; the owner's OK on the clip 29 Dec; tasks/0920-the-deep-slot-in-the-app.md | 0.2.725 |
