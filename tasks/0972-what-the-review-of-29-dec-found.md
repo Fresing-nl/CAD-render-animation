@@ -63,3 +63,16 @@ Not again: what stands in `tasks/0933`, `0942`, `0950`, `0954`, `0959`, `0970`. 
 ---
 
 ## Reports
+
+### 0972 – Lift a cable over
+
+Codex (GPT-6), 29 Dec 2026. The brief names GPT-6.3 Astra · High. I cannot verify the picker label or runtime effort. High fits the geometry and load checks. No subagents.
+
+All eight findings repeated on `4770ee625`. Nine regression cases failed there, including both refusals. The branch checks a detached list and a trial guide length before changing the step. Missing cables get a message. Enabled steps reserve both the rack cable and its destination. Moving a row retimes the drive. Removing the last row now takes the duration to zero. A second pick along the same bare rack lane is refused too.
+
+- At frame 185 the AT-40 used to show green at 450 kg. With 0 kg/m, both chart and line pull now say “cable's weight not in it”. With 10 kg/m in water, two slings gave 431.6 kg of hanging cable in air, 2.7 kg of slings and 450 kg of hook block, 884.3 kg gross. Checked one sling, two slings, grip and overload. A separate selected load and its gear still count.
+- Uses the existing weight in water and the app's conversion to air. The span runs to the nearest supports outside the lifting points or the free end. Gear mass is an estimate from the sample slings or the drawn steel grip and wire. No dynamic forces or gear rating check. After reopening, Build again for the support contacts. Until then the load stays unchecked. No new saved fields.
+- At 1.10 scale the drawn centres reached 5.230 and 5.200 m, up from 5.030 and 5.000 m. An unreadable groove asks for new picks. The test cube still clashes with a disabled copy. A failed handover leaves the rack in the clash check too.
+- Linux, Blender 5.2.3 as a Python module. 200 seeded random sequences of 4–8 actions, including 102 undos and 10 Builds. Rows and durations agreed, no lost rows or Python errors. The full ready example matched on all 2,121 frames by visible mesh names, world matrices and evaluated vertex coordinates. No pixel render.
+- 262 distinct tests passed across focused runs and reruns, including cable lifts, ground paths, lifting, line pull and guide. Guide built. Chromium blocks file URLs here, so the browser check ran on the same page over loopback. Checked panel text through Python. No window clicks or screenshots here (desktop Blender 4.3.2, 5.2.3 download check returned HTTP 403).
+- One `[full run]` requested. This environment allows Git over HTTPS for selected repositories and blocks the GitHub Actions API. The lead still needs to check the verdict and Windows job. No queue or merge.
