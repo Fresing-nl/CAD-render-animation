@@ -237,9 +237,10 @@ class Run:
 
     def ready(self) -> list[dict]:
         """The finished files, only ever growing: a film's frames once a card has looked at them (an older film's are
-        gone then), its fingerprint before them; everything else of a job once the job is done."""
+        gone then), its fingerprint before them; everything else of a job once the job is done. Only the folder the cards
+        render into (task 0952): one of an older name was sent along, and the PC has it."""
         with self.lock:
-            new = []
+            new, into = [], {}
             for top in ("out", "fin"):
                 for d, dirs, names in os.walk(self.path(top)):
                     dirs[:] = [x for x in dirs if x not in ("_video", "_labels")]
@@ -253,6 +254,11 @@ class Run:
                                 or os.path.islink(os.path.join(d, name)) \
                                 or not os.path.exists(self.path("claims", f"{gate}{jid}.json")):
                             continue
+                        if gate == "frames_":
+                            if jid not in into:
+                                into[jid] = (read_json(self.path("claims", f"frames_{jid}.json"), {}) or {}).get("folder")
+                            if into[jid] and rel.split("/")[2] != into[jid]:
+                                continue
                         try:
                             st = os.stat(os.path.join(d, name))
                         except OSError:

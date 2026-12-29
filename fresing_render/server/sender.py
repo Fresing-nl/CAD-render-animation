@@ -126,7 +126,8 @@ class Sender:
         with open(os.path.join(qdir, "queue.json"), encoding="utf-8") as fh:
             self.q = json.load(fh)
         self.jobs = {j["id"]: j for j in self.q["jobs"]}
-        self.note = read_json(os.path.join(qdir, RUN), {}) or {}         # {"id", "started", "got": {name: [sha, path]}}
+        self.folders: dict[str, list[str]] = {}          # task 0952: where a film's pictures are that this PC had before
+        self.note = read_json(os.path.join(qdir, RUN), {}) or {}         # {"id", "started", "got": {name: [sha, path]}, "folders"}
         import platform
         self.status = {"pid": os.getpid(), "host": platform.node(), "running": True, "started": time.time(),
                        "server": True, "jobs": {}}
@@ -239,6 +240,7 @@ class Sender:
             files.append({"to": to, "parts": known[path]})
             return to
         jobs, k = [], 0
+        self.folders = {}
         for jid in self.open_jobs():
             j = self.jobs[jid]
             if self.there("skip_" + jid):
@@ -281,8 +283,8 @@ class Sender:
                         add(row["full"], "cache/" + row["to"])
                 outside[to] = {"home": rows["home"], "said": said, "full": full}
             if j["kind"] == "ANIMATION":                 # frames this PC has already
-                for folder, prints in self.frames_here(j):
-                    base = os.path.basename(folder)
+                for base, (folder, prints) in self.frames_here(j).items():
+                    self.folders.setdefault(jid, []).append(folder)
                     for f in prints:
                         have = here.get(jid, {}).get(f"{base}/{f}")
                         path = os.path.join(folder, f)
@@ -294,15 +296,15 @@ class Sender:
                 "files": files, "jobs": jobs, "outside": outside}, where
 
     @staticmethod
-    def frames_here(job: dict):
-        try:
-            names = [n for n in os.listdir(job["out_dir"]) if n.endswith("_" + job["id"]) and P.is_safe(n, 255)]
-        except OSError:
-            return
-        for n in names:
-            folder = os.path.join(job["out_dir"], n)
-            if os.path.isfile(os.path.join(folder, P.FINGERPRINT)):
-                yield folder, [P.FINGERPRINT, *sorted(f for f in os.listdir(folder) if P.FRAME.fullmatch(f))]
+    def frames_here(job: dict) -> dict:
+        """{its name: (a folder of this film's pictures here, their names)}, wherever the job was started before (task 0952);
+        of two folders of one name the one with more pictures."""
+        out = {}
+        for folder, names in qs.film_folders(job):
+            base = os.path.basename(folder)
+            if P.is_safe(base, 255) and len(names) >= len(out.get(base, ("", ()))[1]):
+                out[base] = (folder, [P.FINGERPRINT, *names])
+        return out
 
     def send(self) -> bool:
         """Everything the server needs, and the start of the run. False: no job is left to render."""
@@ -317,7 +319,7 @@ class Sender:
         if not m["jobs"]:
             return False
         m["id"] = os.urandom(16).hex()
-        self.note = {"id": m["id"], "started": False, "got": {}}
+        self.note = {"id": m["id"], "started": False, "got": {}, "folders": self.folders}
         self.save_note()                                 # before the server knows it: never a run nobody knows
         sent = 0
         for _ in range(5):                               # (a part can get lost there between the two questions)
@@ -349,7 +351,7 @@ class Sender:
         self.note.update(started=True, seconds=round(time.time() - t0, 2), files=len(m["files"]),
                          bytes=sum(n for _p, _a, n in where.values()), new_bytes=sent, sent_bytes=self.server.sent)
         self.save_note()
-        print("sent:", json.dumps({k: v for k, v in self.note.items() if k not in ("id", "got")}), flush=True)
+        print("sent:", json.dumps({k: v for k, v in self.note.items() if k not in ("id", "got", "folders")}), flush=True)
         return True
 
     # -- and back -----------------------------------------------------------------------------------------------------
@@ -384,15 +386,18 @@ class Sender:
             return
         picture_file.make_folder(os.path.dirname(to))
         # (the same name after this program was ended in the middle: nothing half stays behind)
+        if frame and name != P.FINGERPRINT and not os.path.exists(to):
+            for folder in self.note.get("folders", {}).get(jid, ()):      # task 0952: made before, under another name
+                if self.same(os.path.join(folder, name), size, sha) and picture_file.same_file(os.path.join(folder, name), to):
+                    return
         part = os.path.join(os.path.dirname(to), f".fr{zlib.crc32((self.note['id'] + rel).encode()):08x}.coming")
         try:
             self.server.fetch(f"/runs/{self.note['id']}/file/{rel}", part, size, sha)
             if os.path.splitext(name)[1].lower() in (".png", ".jpg", ".jpeg"):
                 picture_file.check(part)
             if name == P.FINGERPRINT:                    # another film's frames, or nobody knows whose: as on this PC
-                for old in os.listdir(os.path.dirname(to)):
-                    if P.FRAME.fullmatch(old):
-                        picture_file.when_free(os.remove, os.path.join(os.path.dirname(to), old))
+                picture_file.take_away(os.path.join(os.path.dirname(to), old) for old in os.listdir(os.path.dirname(to))
+                                       if P.FRAME.fullmatch(old))
             if frame:
                 picture_file.when_free(os.replace, part, to)
             else:                                        # never over another picture; a film's own video: again
