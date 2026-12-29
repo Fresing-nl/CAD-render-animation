@@ -5,6 +5,20 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.719 – 29 Dec 2026 – A saved lift is checked by today's rules (task 0962)
+
+- **8 Lifting plan > Rigging**: a load hung with an older version, whatever it hangs in, asks once for **Hang on the hook** again
+  and is not green until then. Before, a saved lift could stay green at 76 % where today's rule says 104 %, red. A path checked
+  with an older version asks once for **Check along the path** again.
+- **What the load stands on is looked at again** at every Build and Check. When the bed, deck or ground went down, up or aside
+  after Propose, a red row says by how much ("ends 0.40 m above the part BED") and **Go there** shows it. Before, the beam stood in the
+  air without a word.
+- A set-down point with nothing under it is said at Propose and is red at Check.
+- **The plan sheet's Pick** names the frame at which the film shows the hook where it is drawn; so does the table.
+- **Line pull** without a maximum shows the largest pull of the lift, not the empty hook's.
+- **One film length**: Propose, the line under Film length and the film say the same.
+- Also seen: a bed that sinks by keys or a driver of its own while the lift runs, and a load whose holding machine was taken away.
+
 ## 0.2.718 – 29 Dec 2026 – The first real buses: an electric city bus and a touring coach (0888b) · The render server loses no picture and sends no other (0945) · Uninstall and repair never lose a project (0960) · A 3D print never deletes your files (0965) · Your vehicles keep their logo, their movement and their file (0968)
 
 ### The first real buses: an electric city bus and a touring coach (task 0888b)
