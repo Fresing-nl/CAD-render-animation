@@ -526,8 +526,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0629 | **Surroundings O3: roads** (0311 M3) | worker | Opus · High | split into **0629a – 0629e** (brief 14 Dec, `tasks/0629-roads.md`; owner's answers ★) | tasks/0629-roads.md |
 | 0629a | **Roads O3 P0: the road core** (pure Python, `core/path_c2.py` + `core/roads.py`, `ROADS-API.md`) – `tasks/0629-roads.md` | worker | Opus · High | done (15 Dec, no version) – six kinds, `drive="right"`, `Stamp.areas()`; a 1 km road: add 0.46 s, drag 0.50 s (web machine, 4 cores); 124 tests incl. 87 from the independent tester; `tasks/0629/ROADS-API.md` | tasks/0629-roads.md |
 | 0629b | **Roads O3 P1: roads in Blender** (ribbons, markings, kerbs, holes in the ground) – `tasks/0629-roads.md` | worker | Opus · High | done (15 Dec, 0.2.570) | tasks/0629-roads.md |
-| 0629e | **Roads O3 P4: the motorway with full interchanges** – slip roads, bridges, flyovers (owner 14 Dec: now; findings first) – `tasks/0629-roads.md` | worker | Opus · High | **running** (29 Dec, after his OK): `main` merged in, its line mended, tests, then the full run and the queue – `tasks/answers/2026-12-29.md`, "Tenth part" – `claude/zealous-lovelace-6tem3w` | tasks/0629-roads.md |
-| 0629f | **More interchanges, in sizes and heights as in real life** (owner 29 Dec) – sizes from rules, clear heights, nine more shapes, "What fits here"; pictures for his OK | worker | Opus · High | open – after 0629e is on `main`; brief 29 Dec | tasks/0629-roads.md |
+| 0629f | **More interchanges, in sizes and heights as in real life** (owner 29 Dec) – sizes from rules, clear heights, nine more shapes, "What fits here"; pictures for his OK | worker | Opus · High | open – can start (0629e is on `main`); brief 29 Dec | tasks/0629-roads.md |
 | 0630 | **Surroundings O4: buildings outdoors** = the workshop's shell on the terrain (0311 M4) | worker | Opus · Medium | split into **0630a – 0630b** (brief 14 Dec, `tasks/0630-buildings-outdoors.md`; owner's answers ★) | tasks/0630-buildings-outdoors.md |
 | 0631 | **Surroundings O5: water** – pond, lake, river, the shore from the drawn sea (0311 M5) | worker | Opus · High | split into **0631a – 0631e** (brief 14 Dec, `tasks/0631-water.md`; owner's answers ★) | tasks/0631-water.md |
 | 0631a | **Water O5 P0: the core** – pond, lake, river stamps, the flood, river levels, `shore()` (`WATER-API.md`) – `tasks/0631-water.md` | worker | Opus · High | done (15 Dec, no version – merged to main) | tasks/0631-water.md |
@@ -976,6 +975,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0629e | **Motorways, bridges and interchanges** – step 6 Roads: Add road › Motorway; a road drawn over it goes on a bridge, a crossing can be made one; Interchange puts a diamond, a trumpet or a cloverleaf down with its slip roads, dragged and drawn on from its ends; no road steeper than its kind allows, the ground's slope counted (owner's OK 29 Dec) – `tasks/0629-roads.md` | train |
 | 0978d | (no row in the list) | 0.2.725 |
 | 0978c | (no row in the list) | 0.2.725 |
 | 0920 | **A deep, narrow slot in Live ground** – 4 Motion > Live ground > Digs a narrow slot: straight walls, 0.3 – 3 m wide, up to 10 m deep, open behind the tool for a cable guide, then it falls shut; cables lie on its bottom; the steady cloud under water; the owner's OK on the clip 29 Dec; tasks/0920-the-deep-slot-in-the-app.md | 0.2.725 |
