@@ -162,8 +162,10 @@ def on_axles(root) -> bool:
 
 def change_all(scene, jobs: list) -> tuple:
     """``jobs`` = [(root, spec)], one go. Returns (how many, words about those that would not)."""
+    from . import transporter
     ground, n, words = ground_of(scene), 0, []
-    with vehicle_loads.aside(*[r for r, _sp in jobs]):                   # what the user put on them hangs on them again afterwards
+    # what the user put on them hangs on them again afterwards (a transporter that drives does that itself: loose, its load would be ground to its wheels)
+    with vehicle_loads.aside(*[r for r, _sp in jobs if transporter.of(scene, r) is None]):
         n = _change_all(scene, jobs, ground, words)
     return n, words
 
@@ -224,8 +226,9 @@ def _as_put(root, was, waits: str) -> bool:
         text = f"{SP.write(old)} {[round(p[i][3], 1) for i in range(3)]} {round(math.atan2(f[1], f[0]), 1)}"
         return was == zlib.crc32(text.encode()) and sp.get("state") == waits
     try:
-        far = 1.0 + max(map(abs, now["at"]))
-        return was["is"] == now["is"] and was["lit"] == now["lit"] and math.dist(was["at"], now["at"]) < MOVED + 5e-7 * far \
+        # Measure distance in units of each coordinate's tolerance. A large X only costs float precision in X.
+        distance = math.hypot(*((b - a) / (MOVED + 5e-7 * (1 + abs(b))) for a, b in zip(was["at"], now["at"], strict=True)))
+        return was["is"] == now["is"] and was["lit"] == now["lit"] and distance < 1 \
             and math.dist(was["turn"], now["turn"]) < math.sqrt(2) * TURNED
     except (KeyError, TypeError, ValueError):
         return False
@@ -242,7 +245,7 @@ def by(root) -> tuple:
 
 def hands_on(scene, roots) -> set:
     """Those of these vehicles of sets that are the user's by now: changed, turned, moved or lit in another way since their set put them there, with
-    something of his on them, or hung on, keyed or sent along a path by him. One look through the project for all of them."""
+    something of his on them, or hung on, animated or sent along a path by him. One look through the project for all of them."""
     roots, out = list(roots), set()
     there = sets(scene)
     waits = {}
@@ -251,8 +254,7 @@ def hands_on(scene, roots) -> set:
         if sid not in waits:
             a = M.read(there[sid]["ask"]) if sid in there else None
             waits[sid] = M.state_of(a) if a else ""
-        ad = r.animation_data
-        if r.type != "MESH" or r.parent is not None or ad is not None and (ad.action is not None or len(ad.nla_tracks)) \
+        if r.type != "MESH" or r.parent is not None \
                 or any(c.name not in vessel_motion.CONSTRAINTS for c in r.constraints) or not _as_put(r, was, waits[sid]):
             out.add(r)
     out |= {it.thing for it in scene.fresing.drives if it.thing is not None} & set(roots)

@@ -1,4 +1,4 @@
-"""Task 0943: uninstall, repair and a new assets pack never take the user's files - the installer's and the uninstaller's
+"""Tasks 0943 and 0960: uninstall, repair and a new assets pack never take the user's files - the installer's and the uninstaller's
 PowerShell run here for real (PowerShell 7, on GitHub's Linux machines already there) on a made-up small install. What only
 Windows PowerShell 5.1 on Windows shows is tried in the Windows job (tools/ci_windows_install.ps1)."""
 import hashlib
@@ -7,12 +7,14 @@ import os
 import re
 import shutil
 import subprocess
+import time
 import zipfile
 
 import pytest
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 PWSH = os.environ.get("FRESING_PWSH") or shutil.which("pwsh")
+OLD_PS = os.path.basename(PWSH or "").lower().startswith("powershell")
 BL = "blender-5.2.3-windows-x64"
 ps = pytest.mark.skipif(not PWSH, reason="no PowerShell (pwsh) on this machine")
 
@@ -45,25 +47,91 @@ def _sums(folder):
     return out
 
 
+# What can go wrong at any moment, put into the scripts under test (task 0960). FR_HOOK: "stop:<n>" ends the script hard before
+# its n-th step (reading a folder, a copy, a move, a deletion), "refuse:<n>" refuses that step once, "unread:<a>-<b>:<pattern>"
+# makes the a-th to b-th look into a folder whose path matches fail, "lock:0:<pattern>" refuses to read a list of names
+HOOK = """$global:FrStep = 0; $global:FrUnread = 0
+function Hit([string]$what, [string]$path) {
+    $global:FrStep++
+    if ($env:FR_COUNT) { [IO.File]::WriteAllText($env:FR_COUNT, [string]$global:FrStep) }
+    if (-not $env:FR_HOOK) { return }
+    $kind, $n, $where = $env:FR_HOOK.Split([char[]]':', 3)
+    if ($kind -eq "stop" -and $global:FrStep -eq [int]$n) { [Environment]::Exit(99) }
+    if ($kind -eq "refuse" -and $global:FrStep -eq [int]$n) { throw "refused by the test: $what $path" }
+    if ($kind -eq "lock" -and $what -eq "list" -and $path.Replace('\\', '/') -match $where) { throw "in use" }
+    if ($kind -eq "unread" -and $what -eq "read" -and $path.Replace('\\', '/') -match $where) {
+        $global:FrUnread++
+        $a, $b = $n.Split([char[]]'-', 2)
+        if ($global:FrUnread -ge [int]$a -and $global:FrUnread -le [int]$b) { throw "not readable now" }
+    }
+}
+"""
+
+
+def _hooked(t):
+    """The script with ``HOOK`` at every step that reads a folder or changes a file."""
+    at = t.index("# ==== whose file is it")
+    t = t[:at] + HOOK + t[at:]
+    read = "try { $items = (New-Object IO.DirectoryInfo"
+    assert t.count(read) == 1
+    t = t.replace(read, "try { Hit read (Full-Path $root $at); $items = (New-Object IO.DirectoryInfo")
+    t = re.sub(r"in \[IO\.File\]::ReadAllLines\((\$\w+)\)", r"in $(Hit list \1; [IO.File]::ReadAllLines(\1))", t)
+    return _steps(t)
+
+
+def _steps(t):
+    out = []
+    for line in t.split("\n"):
+        m = re.search(r"\[IO\.(File|Directory)\]::(Delete|Move|Copy)\((\$[\w:]+|\(Full-Path [^()]*\))", line)
+        if m and "function " not in line:
+            line = line[:m.start()] + f"Hit {m.group(2)} {m.group(3)}; " + line[m.start():]
+        out.append(line)
+    return "\n".join(out)
+
+
 def _run(script, *args, env=None, code=0, stdin=""):
     e = {**os.environ, "POWERSHELL_TELEMETRY_OPTOUT": "1", **(env or {})}
-    p = subprocess.run([PWSH, "-NoProfile", "-File", str(script), *map(str, args)], capture_output=True, text=True,
-                       timeout=120, env=e, input=stdin)
+    more = []
+    if OLD_PS:                                       # Windows PowerShell 5.1 (the Windows job): what Install.bat starts
+        more = ["-ExecutionPolicy", "Bypass"]
+        e = {k: v for k, v in e.items() if k.upper() != "PSMODULEPATH"}          # (PowerShell 7's modules are not its own)
+    p = subprocess.run([PWSH, "-NoProfile", *more, "-File", str(script), *map(str, args)], capture_output=True, text=True,
+                       errors="replace", timeout=120, env=e, input=stdin)
     assert p.returncode == code, p.stdout[-3000:] + p.stderr[-3000:]
     return p.stdout + p.stderr
 
 
 SHIPPED = {"blender.exe": "exe", "python313.dll": "dll", "5.2/scripts/startup/a.py": "py", "license/GPL.txt": "gpl",
            "5.2/datafiles/assets/brushes/b.blend": "blend", "5.2/python/lib/x.csv": "csv"}
+LONG_AGO = "2026-01-02 03:04:06"                      # when Blender's files were made, as its zip says
+
+
+def _list_text(files, sizes=True):
+    return "".join(f"{k}\t{len(v.encode())}\t{LONG_AGO}\r\n" if sizes else k + "\r\n" for k, v in files.items())
+
+
+def _aged(folder, files):
+    t = time.mktime(time.strptime(LONG_AGO, "%Y-%m-%d %H:%M:%S"))
+    for rel in files:
+        os.utime(os.path.join(str(folder), *rel.split("/")), (t, t))
+
+
+# the extension: its files and the list of them that every zip holds (tools/build_release.py write_file_list)
+EXT = "extensions/user_default/fresing_render/"
+EXTENSION = {"blender_manifest.toml": 'version = "1"', "data/test.blend": "shipped", "core/x.py": "py",
+             "licenses/third-party/zlib.txt": "x", "app_template_files/splash.png": "splash"}
 SETTINGS = {"config/userpref.blend": "prefs", "config/fresing_settings.json": '{"settings": {"a": 1}}',
-            "config/recent-files.txt": "a", "config/.fresing_locations-1.tmp": "{}", "extensions/user_default/fresing_render/blender_manifest.toml": 'version = "1"',
-            "extensions/user_default/fresing_render/data/test.blend": "shipped", "cache/kernels/k.bin": "k",
-            "config/fresing_pccheck/p.png": "png",
-            "scripts/startup/bl_app_templates_user/fresing_render/__init__.py": "tpl"}
+            "config/recent-files.txt": "a", "config/.fresing_locations-1.tmp": "{}", "cache/kernels/k.bin": "k",
+            "config/fresing_pccheck/pictures/quick/p.png": "png", "config/fresing_queue/runs/1/log.txt": "log",
+            **{EXT + k: v for k, v in EXTENSION.items()},
+            EXT + "installer_files/fresing_render.files.txt": "".join(f"{k}\t{len(v)}\n" for k, v in EXTENSION.items()),
+            "scripts/startup/bl_app_templates_user/fresing_render/__init__.py": "tpl",
+            "scripts/startup/bl_app_templates_user/fresing_render/splash.png": "splash"}
 
 
 def _install(folder, listed=True, pack=None):
-    """What an install looks like, small. ``listed``: with the list of Blender's files (an install from before has none)."""
+    """What an install looks like, small. ``listed``: with the list of Blender's files; "names" = with names only (0943)
+    and "shipped" = without, the app's own list is in the extension; False = no list anywhere."""
     _put(folder, {"installed.txt": "x", "set_prefs.py": "x", "set_shortcuts.py": "x", "selftest_launcher.py": "x",
                   "fresing-render.ico": "x", "Uninstall Fresing Render.lnk": "x", "Tools/Self test.lnk": "x",
                   "Tools/PC check (quick).lnk": "x", "Tools/Uninstall-FresingRender.ps1": "old", "licenses/LICENSE": "x",
@@ -71,9 +139,15 @@ def _install(folder, listed=True, pack=None):
                   f"{BL}/fresing-render-exe.json": "{}", f"{BL}/Uninstall Fresing Render.lnk": "x",
                   f"{BL}/5.2/scripts/startup/__pycache__/a.cpython-313.pyc": "x"})
     _put(os.path.join(str(folder), BL), SHIPPED)
+    _aged(os.path.join(str(folder), BL), SHIPPED)
     _put(os.path.join(str(folder), BL, "portable"), SETTINGS)
     if listed:
-        _put(folder, {f"{BL}.files.txt": "\r\n".join(SHIPPED) + "\r\n"})
+        if listed != "shipped":
+            _put(folder, {f"{BL}.files.txt": _list_text(SHIPPED, sizes=listed != "names")})
+        if listed != True:  # noqa: E712
+            _put(folder, {f"{BL}/portable/{EXT}installer_files/{BL}.files.txt": _list_text(SHIPPED)})
+            with open(os.path.join(str(folder), BL, "portable", EXT, "installer_files", "fresing_render.files.txt"), "a") as fh:
+                fh.write(f"installer_files/{BL}.files.txt\n")
     for name, files in (pack or {}).items():
         _pack(os.path.join(str(folder), name), files)
 
@@ -90,6 +164,13 @@ MINE = {"Work/demo.blend": "a project", "notes.txt": "my notes", "Tools/my crane
         f"{BL}/5.2/datafiles/mine.blend": "p7", f"{BL}/portable/hall.blend": "p8", f"{BL}/portable/config/ship.blend": "p9",
         f"{BL}/portable/config/fresing_job.blend": "p10", f"{BL}/portable/scripts/startup/mine.py": "p11",
         f"{BL}/portable/extensions/user_default/fresing_render/mine.blend": "p12", "Renders/a.png": "p13",
+        # task 0960: places the app writes to itself, and the brothers of its folders' names
+        f"{BL}/5.2/datafiles/assets/my.blend": "q1", f"{BL}/portable/config/fresing_demo/job.blend": "q2",
+        f"{BL}/portable/config/fresing_pccheck/job.blend": "q3", f"{BL}/portable/config/fresing_queue/runs/1/a.mp4": "q4",
+        f"{BL}/portable/datafiles/studiolights/job.blend": "q5", f"{BL}/portable/datafiles/studiolights/world/sky.exr": "q6",
+        f"{BL}/portable/scripts/startup/bl_app_templates_user/fresing_render/job.blend": "q7", f"{BL}/portable/cache/k.blend": "q8",
+        "Fresing Assets.partial.blend": "q9", "Fresing Assets.parts/job.blend": "q10", "Fresing Assets.part-2.blend": "q11",
+        "licenses/third-party/my notes.txt": "q12", "_unpacked/a.txt": "q13", "installed.txt.bak": "q14",
         "blender-9.9.9-windows-x64/portable/config/userpref.blend": "somebody's own Blender"}
 
 
@@ -99,22 +180,22 @@ def uninstall(tmp_path):
     home = tmp_path / "home é"
     for d in ("Documents", "Desktop", "Programs"):
         (home / d).mkdir(parents=True)
-    t = UNINSTALL
+    t = _hooked(UNINSTALL)
     for known, d in (("MyDocuments", "Documents"), ("Desktop", "Desktop"), ("Programs", "Programs")):
         t = t.replace(f'[Environment]::GetFolderPath("{known}")', f"'{home / d}'")
     script = tmp_path / "un.ps1"
-    script.write_text(t, encoding="utf-8")
+    script.write_text(t, encoding="utf-8-sig")
 
-    def run(folder, *args, **kw):
-        return _run(script, "-InstallDir", folder, *args, env={"TOOLBOX_HOME": str(tmp_path / "none")}, **kw)
-    run.home = home
+    def run(folder, *args, env=None, **kw):
+        return _run(script, "-InstallDir", folder, *args, env={"TOOLBOX_HOME": str(tmp_path / "none"), **(env or {})}, **kw)
+    run.home, run.script = home, script
     return run
 
 
 # ---- the uninstaller -----------------------------------------------------------------------------------------------
 
 @ps
-@pytest.mark.parametrize("listed", [True, False])
+@pytest.mark.parametrize("listed", [True, "names", "shipped"])
 def test_uninstall_leaves_every_file_that_is_not_the_apps(tmp_path, uninstall, listed):
     inst = tmp_path / "FresingRender"
     _install(inst, listed, {"Fresing Assets": {"a.blend": "a"}})
@@ -127,12 +208,15 @@ def test_uninstall_leaves_every_file_that_is_not_the_apps(tmp_path, uninstall, l
 
 
 @ps
-@pytest.mark.parametrize("listed", [True, False])
+@pytest.mark.parametrize("listed", [True, "names", "shipped"])
 def test_uninstall_without_files_of_the_users_leaves_nothing(tmp_path, uninstall, listed):
     inst = tmp_path / "FresingRender"
     _install(inst, listed, {"Fresing Assets": {"a.blend": "a", "m/b.png": "b"}})
-    _put(inst, {"Fresing Assets.new/x.blend": "x", "_unpack/" + BL + "/blender.exe": "x", "desktop.ini": "x",
-                "Fresing Assets.part-12/y.blend": "y", BL + "/portable/config/desktop.ini": "x"})
+    _pack(inst / "Fresing Assets.new", {"x.blend": "x"})
+    _put(inst, {"_unpack/" + BL + "/blender.exe": "exe", "desktop.ini": "x", BL + "/portable/config/desktop.ini": "x",
+                "Fresing Assets.part-12/y.blend": "y", "Fresing Assets.part-12/fresing_unpacking.txt": "y.blend\t1\nz.blend\t9\n",
+                "_unpack2/a/b.exe": "x", "_unpack2/_.fresing-part": "x", "_unpack2/fresing_unpacking.txt": "a/b.exe\t1\r\na/c.exe\t2\r\n"})
+    _aged(inst / "_unpack" / BL, ["blender.exe"])
     (inst / BL / "empty" / "er").mkdir(parents=True)
     said = uninstall(inst)
     assert not inst.exists() and "stay in" not in said
@@ -203,9 +287,11 @@ def test_uninstall_that_cannot_copy_the_own_files_removes_nothing_and_leaves_no_
     assert not list((uninstall.home / "Documents" / "Fresing Render").iterdir())
 
 
-def test_installed_txt_is_the_very_last_file_to_go():
-    last = re.search(r"\$LastFiles = '([^']+)'", UNINSTALL).group(1)
-    assert "installed" not in last and UNINSTALL.index("-match $LastFiles })) }") < UNINSTALL.index('-eq "installed.txt" })) }')
+def test_the_lists_go_after_what_they_list_and_installed_txt_is_the_very_last():
+    text = UNINSTALL[UNINSTALL.index("$LastFiles = @("):]
+    last = re.findall(r"'([^'\n]+)'", text[:text.index("\n$Mine")])
+    assert last[-1] == r"^installed\.txt$" and last[-2] == r"^blender-[^/]+\.files\.txt$" and not any("installed" in x for x in last[:-1])
+    assert "fresing_render\\.files" in last[1] and "blender_manifest" in last[0]
 
 
 # ---- the repair ----------------------------------------------------------------------------------------------------
@@ -218,12 +304,12 @@ def _repair_script(tmp_path):
     with zipfile.ZipFile(zp, "w") as zf:
         zf.writestr(f"{BL}/", "")
         for k, v in SHIPPED.items():
-            zf.writestr(f"{BL}/{k}", v)
+            zf.writestr(zipfile.ZipInfo(f"{BL}/{k}", (2026, 1, 2, 3, 4, 6)), v)
     sha = hashlib.sha256(zp.read_bytes()).hexdigest()
     t = INSTALL[:INSTALL.index("# ---- 2. Extension")]
     t = re.sub(r'(\$BlenderSha256\s*= )"[0-9a-f]{64}"', rf'\1"{sha}"', t)
     script = here / "in.ps1"
-    script.write_text(t, encoding="utf-8")
+    script.write_text(_hooked(t), encoding="utf-8-sig")
     return script
 
 
@@ -233,6 +319,11 @@ def _settings_at(inst):
 
 
 REPAIR_MINE = {k: v for k, v in MINE.items() if k.startswith(BL)}
+
+
+def _with_list(inst):
+    _put(inst, {f"{BL}.files.txt": _list_text(SHIPPED)})
+    return inst / f"{BL}.files.txt"
 
 
 @ps
@@ -270,10 +361,22 @@ def test_an_upgrade_of_blender_takes_the_settings_and_leaves_what_is_not_blender
     old = "blender-5.2.1-windows-x64"
     _install(inst, listed=False)
     os.replace(inst / BL, inst / old)
+    os.rename(_with_list(inst), inst / f"{old}.files.txt")
     _put(inst, {f"{old}/Work/demo.blend": "p", "blender-9.9.9-windows-x64/blender.exe": "somebody's own"})
     _run(script, "-InstallDir", inst)
     assert _settings_at(inst) and (inst / "blender-9.9.9-windows-x64" / "blender.exe").exists()
     assert list(_sums(inst / old)) == ["Work/demo.blend"]
+
+
+@ps
+def test_an_older_blender_without_any_list_of_its_files_stays_whole_and_is_named(tmp_path):
+    inst, script = tmp_path / "FresingRender", _repair_script(tmp_path)
+    old = "blender-5.2.1-windows-x64"
+    _install(inst, listed=False)
+    os.replace(inst / BL, inst / old)
+    was = {k: v for k, v in _sums(inst / old).items() if not k.startswith("portable/")}
+    said = _run(script, "-InstallDir", inst)
+    assert _settings_at(inst) and _sums(inst / old) == was and f"{old} stays whole" in said
 
 
 # ---- a new pack ------------------------------------------------------------------------------------------------------
@@ -292,7 +395,7 @@ def _pack_script(tmp_path):
         "version": "1.1.0", "file": zp.name, "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw), "url": ""}))
     a, b = INSTALL.index("# ---- 1. Blender ---"), INSTALL.index("# ---- 3b. The Fresing assets pack")
     script = here / "pack.ps1"
-    script.write_text(INSTALL[:a] + INSTALL[b:INSTALL.index("# ---- 4. Self-test launcher")], encoding="utf-8")
+    script.write_text(_hooked(INSTALL[:a] + INSTALL[b:INSTALL.index("# ---- 4. Self-test launcher")]), encoding="utf-8-sig")
     return script
 
 
@@ -320,10 +423,11 @@ def test_a_new_pack_carries_every_file_that_is_not_the_packs(tmp_path, stops, re
 
 @ps
 def test_an_older_blender_with_only_its_uninstall_shortcut_left_is_still_the_apps(tmp_path):
-    """The reviewer of 0943: no list, no Fresing Render.exe, the settings moved on - and the installer stopped there."""
+    """The reviewer of 0943: no Fresing Render.exe, the settings moved on - and the installer stopped there."""
     inst, script = tmp_path / "FresingRender", _repair_script(tmp_path)
     _install(inst, False)
     os.rename(inst / BL, inst / "blender-5.1.0-windows-x64")
+    os.rename(_with_list(inst), inst / "blender-5.1.0-windows-x64.files.txt")
     for n in ("Fresing Render.exe", "fresing-render-exe.json"):
         os.remove(inst / "blender-5.1.0-windows-x64" / n)
     _run(script, "-InstallDir", inst, env={"FRESING_INSTALL_STOP_AFTER": "2"}, code=99)
@@ -341,7 +445,7 @@ def test_a_new_pack_keeps_a_changed_file_and_what_was_put_into_the_waiting_pack(
     _put(inst / "Fresing Assets.new", {"mine.png": "mine", "damaged.txt": "y"})
     _run(script, "-InstallDir", inst)
     got = _sums(inst / "Fresing Assets")
-    assert set(got) == {"b.blend", "b (own).blend", "logo.png", "same.txt", "mine.png", "pack.json"}
+    assert set(got) == {"b.blend", "b (own).blend", "logo.png", "same.txt", "mine.png", "damaged.txt", "pack.json"}
     assert got["b (own).blend"] == hashlib.sha256(b"b, but mine").hexdigest() and os.listdir(inst) == ["Fresing Assets"]
 
 
@@ -349,6 +453,30 @@ def test_a_new_pack_keeps_a_changed_file_and_what_was_put_into_the_waiting_pack(
 
 def test_the_rule_is_the_same_text_in_both_scripts():
     assert _shared(INSTALL) == _shared(UNINSTALL)
+
+
+def test_the_app_ships_the_list_of_the_blender_it_installs():
+    """A new $BlenderVersion needs its list: python3 tools/make_blender_list.py <address of the zip>."""
+    v = re.search(r'\$BlenderVersion\s*= "([\d.]+)"', INSTALL).group(1)
+    rows = [r.split("\t") for r in _text(f"fresing_render/installer_files/blender-{v}-windows-x64.files.txt").splitlines() if r[0] != "#"]
+    names = {r[0] for r in rows}
+    assert len(rows) > 6000 and {"blender.exe", "blender-launcher.exe", "license/license.md"} <= names, len(rows)
+    assert all(len(r) == 3 and r[1].isdigit() and re.fullmatch(r"\d{4}(-\d\d){2} \d\d(:\d\d){2}", r[2]) for r in rows)
+    assert not [n for n in names if n.startswith("portable/")]
+
+
+def test_every_build_lists_the_extensions_own_files(tmp_path):
+    import sys
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import build_release
+    _put(tmp_path, {**EXTENSION, "installer_files/Uninstall-FresingRender.ps1": "ps"})
+    build_release.write_file_list(str(tmp_path))
+    text = (tmp_path / build_release.FILE_LIST).read_text(encoding="utf-8")
+    assert {tuple(r.split("\t")) for r in text.splitlines()[1:]} == {
+        **{k: str(len(v)) for k, v in EXTENSION.items()}, "installer_files/Uninstall-FresingRender.ps1": "2"}.items()
+    assert f'$ExtensionList = "{build_release.FILE_LIST}"' in INSTALL
+    build = _text("tools/build_release.py")
+    assert build.index("write_file_list(stage)  ") < build.index("os.makedirs(DIST, exist_ok=True)")
 
 
 def test_nothing_deletes_the_install_folder_or_a_blender_folder_whole():

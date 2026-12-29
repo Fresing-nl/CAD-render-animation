@@ -146,7 +146,8 @@ number plates that exist nowhere.
 - Colours of their own for parts of the body: the drum, its second colour, the hopper and chute; the container, its frames, the tail. The mixer's
   **Drum's paint** chooses the look: one colour, two colours, bands, rings, fields, a stripe that winds round, bare steel.
 - **Your logo or name** – type a name, or press **Logos…** and click the logo of a brand kit. **Stands on** says where: the sides, the doors, the rear, the
-  drum (it turns with it), the water tank, the mud flaps. Only places this vehicle has are shown.
+  drum (it turns with it), the water tank, the mud flaps. Only places this vehicle has are shown: a water tank that stands upright at the side has none. When a
+  change takes the last place away, the logo goes to the drum or the sides, and the line under the picture says so.
 
 **The first time takes longer.** A truck's cab or a van's body that this PC has not made yet takes about 10 to 60 seconds, a long row of different vans
 a few minutes. The pictures of a van's choices also take a while the first time. The app does this beside your work: the bar at the bottom shows how far it is, **Esc** stops it. The next time the shape is there at once.
@@ -169,7 +170,12 @@ the curtain differently. **Condition** goes from new to muddy.
 **Save as mine…** keeps the vehicle for every project: type a name and choose a place – yours, your department's or your company's. Its
 picture is made by itself. Your own ones are under **Mine** on the page, and first in the Assets window's tab **Vehicles**, where a click puts them on the
 mouse. The arrow beside a name copies, renames or deletes it, or shows its file: one small file (`.frvehicle`) that you can send to a colleague, who
-presses **Bring one in…**. **Save over** changes the saved one; vehicles that already stand in a project stay as they are. **Random: only mine** picks
+presses **Bring one in…**. **Your logo goes along in that file**; the line after saving says how large it is. At your colleague's it becomes a brand kit of
+that name, or "Sample (2)" when there is another logo called Sample. The app also says so when a logo could not come along, or when a newer Fresing Render
+saved the file. A vehicle you saved before this version has no logo in its file yet: take it, press **Save over**, then send it.
+
+**Save over** changes the saved one; vehicles that already stand in a project stay as they are. After **Random** there is another vehicle on the page, so it is
+greyed; **Back** brings yours again. **Random: only mine** picks
 from what you saved, **half mine** every second time. This works for every type of vehicle.
 
 **Change it later:** click the vehicle and press **Change…**. It keeps its place, its direction and its lamps; from here you can save it as yours too.
@@ -198,8 +204,9 @@ Each set has its own box in the panel. **Shuffle** makes other vehicles on the s
 stays, and what you deleted stays away. A small change counts too: its lamps switched, a few millimetres aside, a slight turn. A vehicle that carries
 something of yours – a load, a machine, a lamp, a camera – stays as well. **Settings…** changes the set.
 
-**What you put on a vehicle is yours.** Change the vehicle and it stays on it, in the same place. Remove the vehicle or its whole set and it stays
-where it stood; one line tells you what was let loose.
+**What you put on a vehicle is yours.** Change the vehicle and it stays on it, in the same place. A part you gave movement, such as a mixer's drum that turns, keeps
+it with another paint or shape. Has the new vehicle no such part, the app says so first and changes nothing; press **Change** again to go on.
+Remove the vehicle or its whole set and what you put on it stays where it stood; one line tells you what was let loose.
 
 **Change the quay's plain vehicles** appears when the real quay has its simple vans and flat-beds: it makes them vehicles of this page, on the same
 places. Tick **Plain vehicles** to have the simple ones back.

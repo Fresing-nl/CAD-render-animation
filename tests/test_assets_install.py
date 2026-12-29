@@ -375,7 +375,21 @@ def test_a_file_put_into_a_waiting_pack_that_is_thrown_away_goes_to_the_pack_in_
     res = ai.swap(str(inst), APP)
     assert res["state"] == ("none" if broken else "damaged") and (cur / "mine.png").read_text() == "mine"
     assert not (inst / ai.NEW).exists() and not ai.damage(str(cur), APP)
-    assert not [f for f in ai.own_files(str(cur)) if "(own)" in f]                   # a damaged file is not the user's
+    # task 0960: a file that is not as the list says may be the user's: it comes along beside the pack's own
+    assert len([f for f in ai.own_files(str(cur)) if "(own)" in f]) == (0 if broken else 1)
+
+
+def test_files_in_a_waiting_pack_go_along_when_a_newer_one_is_unpacked(zips, tmp_path):
+    inst = tmp_path / "FresingRender"
+    inst.mkdir()
+    for v, own in (("1.0.0", None), ("1.1.0", "mine.png")):              # no pack in use, twice an update that waits
+        if own:
+            (inst / ai.NEW / own).write_text("mine")
+        lst = listing(zips[v])
+        ai.stage(str(zips[v] / lst["file"]), str(inst), lst, APP)
+        assert sorted(os.listdir(inst)) == [ai.NEW] and not (inst / ai.NEW / ai.UNPACKING).exists()
+    assert (inst / ai.NEW / "mine.png").read_text() == "mine"
+    assert ai.swap(str(inst), APP)["state"] == "swapped" and (inst / ap.FOLDER / "mine.png").read_text() == "mine"
 
 
 def test_a_short_refusal_and_a_read_only_part_are_no_reason_to_stay(zips, tmp_path, monkeypatch):

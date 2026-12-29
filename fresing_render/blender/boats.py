@@ -264,22 +264,22 @@ def _put(scene, root, sp, level) -> None:
         _let_go(root, have.pop(n), old)
     place = {w.part: Vector(w.at) for w in want}
     for w in want:
-        ob = have.get(w.part)
-        if ob is not None and (ob.type == "MESH") != (w.mesh is not None):
+        ob, mesh = have.get(w.part), w.mesh or _nothing()                  # (a small part that is thinned away at this level keeps its object too)
+        if ob is not None and ob.type != "MESH":
             _let_go(root, ob, old)
             ob = None
         up = made.get(w.on, root) if w.on else root
         rest = place[w.part] - (place[w.on] if w.on in place else Vector())
         if ob is None:
-            ob = bpy.data.objects.new(f"{title} {w.part}", w.mesh)
+            ob = bpy.data.objects.new(f"{title} {w.part}", mesh)
             ob[PART] = w.part
             col.objects.link(ob)
             ob.parent = up
             ob.location = rest
         else:
             old.add(ob.data)
-            if ob.type == "MESH" and ob.data != w.mesh:
-                ob.data = w.mesh
+            if ob.data != mesh:
+                ob.data = mesh
             shift = rest - Vector(ob.get(REST, rest))
             if shift.length > 1e-6:
                 ob.matrix_basis = Matrix.Translation(shift) @ ob.matrix_basis
@@ -301,15 +301,28 @@ def _nothing():
     return bpy.data.meshes.get("FR boat nothing") or bpy.data.meshes.new("FR boat nothing")
 
 
+def _hang(ob, up) -> None:
+    """Hang a thing of the user's on ``up`` (None = on nothing) where it is now. Its own numbers stay as they are, so its keys mean the same as before."""
+    from . import vehicle_loads as VL
+    W = ob.matrix_world.copy()
+    M = ob.parent.matrix_world @ ob.matrix_parent_inverse if ob.parent_type == "OBJECT" and ob.parent is not None else None
+    if M is not None and up is not None:
+        ob.parent = up
+        ob.matrix_parent_inverse = up.matrix_world.inverted() @ M
+    elif M is not None and VL._keyed(ob):
+        VL._on_a_stand(ob, M)
+    else:
+        ob.parent = up
+        ob.matrix_world = W
+
+
 def _let_go(root, ob, old) -> None:
     """Take a part away; what the user hung on it stays where it is, on the boat."""
     for c in list(ob.children):
         if PART in c and TEXT not in c:
             c.parent = root
         elif not _helps(c):
-            W = c.matrix_world.copy()
-            c.parent = root
-            c.matrix_world = W
+            _hang(c, root)
     if ob.data is not None:
         old.add(ob.data)
     _clear([o for c in ob.children for o in lamps._family(c)])
@@ -387,8 +400,6 @@ def remove(scene, root) -> None:
     """Take her out of the project. What others hung on her – a machine on deck, a boat – stays where it is."""
     parts, lights, others = _own(root)
     for o in others:
-        W = o.matrix_world.copy()
-        o.parent = root.parent
-        o.matrix_world = W
+        _hang(o, root.parent)
     _clear([*lights, *parts, root])
     pieces.tidy()

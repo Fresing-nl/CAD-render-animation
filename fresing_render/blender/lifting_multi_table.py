@@ -306,20 +306,26 @@ def readout(scene, it, pct: float) -> list:
     """[(crane, share kg, use of its tandem limit (or chart), rope degrees, worst status)] at ``pct`` from the table
     (no hang worked out while the drop-down draws). [] when the table is not there yet (after a reopen: a job makes
     it)."""
+    from ..core import lifting as core
     got = _BARS.get(it.uid)
     if got is None:
         return []
     xs, bars = got[0], got[1]
-    if len(xs) < 2:
-        return [(k, *v) for k, v in bars[0].items()] if bars else []
-    i = int(np.clip(np.searchsorted(xs, pct), 1, len(xs) - 1))
-    a, b = xs[i - 1], xs[i]
-    u = 0.0 if b - a < 1e-12 else min(max((pct - a) / (b - a), 0.0), 1.0)
+    if not bars:
+        return []
+    i = min(int(np.searchsorted(xs, pct)), len(xs) - 1)
+    if i == 0 or pct >= xs[i]:
+        return [(k, *v) for k, v in bars[i].items()]
+    u = (pct - xs[i - 1]) / (xs[i] - xs[i - 1])
     out = []
     for k in bars[0]:
         sa, ua, ga, st_a = bars[i - 1][k]
         sb, ub, gb, st_b = bars[i][k]
-        out.append((k, sa + (sb - sa) * u, ua + (ub - ua) * u, ga + (gb - ga) * u, st_a if u < 0.5 else st_b))
+        # Other checks (e.g. rope angle) can also turn a bar red. Keep the worse
+        # neighbour between samples, even if the nearer one was not checked.
+        use = ua + (ub - ua) * u
+        status = core.RED if use > 1.0 else core.worst_status((st_a, st_b))
+        out.append((k, sa + (sb - sa) * u, use, ga + (gb - ga) * u, status))
     return out
 
 

@@ -46,7 +46,7 @@ def numbers(anim) -> tuple | None:
     st = _steps(anim)
     if not st or any(b.lift_base <= 0.0 for bs in st for b in bs):
         return None
-    tail = float(anim.tail)
+    tail = float(anim.tail)                                # (task 0962: the one film length, Propose says it too)
     return (sum(max(b.lift_base for b in bs) for bs in st) + tail, sum(max(b.lift_least for b in bs) for bs in st) + tail,
             sum(max(b.duration for b in bs) for bs in st) + tail)
 
