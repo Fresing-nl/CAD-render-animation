@@ -5,6 +5,22 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.723 – 29 Dec 2026 – Model for 3D printing: the window says what Make does (task 0949a)
+
+- **File > Model for 3D printing…**: every copy of a part counts by its own size. Before, one small copy made the window say
+  that all copies are left out.
+- The window now names cylinders, hoses, chains and cables that cannot follow, and joints that are printed stiff, **before**
+  you press Make.
+- The size in the window is the size Make works with, also when a turned part sticks out the furthest.
+- The example in the test tour is a plain crawler crane.
+
+## 0.2.722 – 29 Dec 2026 – The queue renders what the view shows (task 0952)
+
+- **Current view is the picture you see.** In a built animation the queue took the film apart and worked out from the pose alone what follows the parts. A cable in the ground then lay metres elsewhere, dug ground and a swinging load stood differently, and a car or truck on a path stood somewhere else. Now it renders that very frame of the film. The same for "Every weather".
+- **A video goes on after the first save.** If you save the project for the first time, or under another name, after a video was started, Render again makes only the missing frames – on this PC and on the render server. The finished ones come along into the folder of the new name; the old folder stays as it is.
+- **An old frame never stays among new ones.** When a video starts again and an old frame cannot be removed (open in another program), the job tries for two seconds, then stops and names the file.
+- The guide now says which parts to select for a machine that slides along over its cables in the ground.
+
 ## 0.2.721 – 29 Dec 2026 – When a render waits and where the sea moves (0947) · Thin parts in a cable’s path (0948) · Clearer overload warnings for heavy transporters and tandem lifts (0961)
 
 ### When a render waits and where the sea moves (task 0947)

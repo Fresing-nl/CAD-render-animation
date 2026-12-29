@@ -19987,6 +19987,12 @@
    ],
    "kind": "derived"
   },
+  "fr_film": {
+   "files": [
+    "blender/queue.py"
+   ],
+   "kind": "derived"
+  },
   "fr_film_check": {
    "files": [
     "blender/film_check.py"

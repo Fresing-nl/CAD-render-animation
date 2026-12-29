@@ -79,7 +79,8 @@ def size_words(scene, r) -> tuple:
 
 
 def before_words(scene, r) -> dict:
-    """What this scale does, before anything is made: {"thick": [...], "gone": [...], "joints": [...]}."""
+    """What this scale does, before anything is made: {"thick": [...], "gone": [...], "joints": [...], "still": [...],
+    "left": [...]} – the same words Make's list has for what it leaves out."""
     st = core.settings(print_model.settings(scene, r.longest))
     n = st["ratio"]
     thick = [f"{name}: {t:.2f} mm, made {st['wall']:g} mm" for name, t in r.thin(n, st["wall"], st["small"])]
@@ -90,7 +91,8 @@ def before_words(scene, r) -> dict:
         f = r.joint_factor(j, n, eye)
         if f > 1.0:
             small.append(f"{j.name}: too small for an eye of {eye:.1f} mm, works from about 1 : {core.round_scale(n / f)}")
-    return {"thick": thick, "gone": gone, "joints": small}
+    return {"thick": thick, "gone": gone, "joints": small, "still": [f"{n}: {why}" for n, why in r.still],
+            "left": [f"{n}: {why}" for n, why in r.left]}
 
 
 class FRESING_OT_print_model(bpy.types.Operator):
@@ -280,10 +282,14 @@ def draw_form(layout, context) -> None:
     col.label(text="At this size")
     info = col.column()
     if not any(w.values()):
-        ui.hint(info, context, "Nothing gets too thin, nothing is left out.")
+        ui.hint(info, context, "Nothing gets too thin or too small.")
     _list(info, context, "Too small to move – printed stiff", w["joints"], "ERROR")
+    _list(info, context, "Not ticked – printed stiff", w["still"])
+    _list(info, context, "Left out, between parts that move", w["left"])
     _list(info, context, f"{plural(len(w['thick']), 'kind')} of part made thicker", w["thick"])
     _list(info, context, "Left out, too small", w["gone"])
+    if s.inside:
+        ui.hint(info, context, "Parts nobody sees from outside are left out too: Make looks for them.")
 
 
 class FRESING_OT_print_look(bpy.types.Operator):
