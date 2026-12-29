@@ -97,12 +97,6 @@ jobs:
       - name: Start the clock
         run: echo "JOB_T0=$(date +%s)" >> "$GITHUB_ENV"
 
-      - name: TRY-OUT 0956 - a git that sleeps at its first fetch
-        run: |
-          mkdir -p "$RUNNER_TEMP/fake"; real=$(command -v git)
-          printf '#!/bin/bash\nif [ ! -e "%s/hung" ] && [[ " $* " == *" fetch "* ]]; then touch "%s/hung"; echo "fake git: asleep"; sleep 900; fi\nexec "%s" "$@"\n' "$RUNNER_TEMP" "$RUNNER_TEMP" "$real" > "$RUNNER_TEMP/fake/git"
-          chmod +x "$RUNNER_TEMP/fake/git"; echo "$RUNNER_TEMP/fake" >> "$GITHUB_PATH"
-
       - name: Checkout
         id: co1
         uses: actions/checkout@v7
@@ -190,12 +184,6 @@ jobs:
     steps:
       - name: Start the clock
         run: echo "JOB_T0=$(date +%s)" >> "$GITHUB_ENV"
-
-      - name: TRY-OUT 0956 - a git that sleeps at its first fetch
-        run: |
-          mkdir -p "$RUNNER_TEMP/fake"; real=$(command -v git)
-          printf '#!/bin/bash\nif [ ! -e "%s/hung" ] && [[ " $* " == *" fetch "* ]]; then touch "%s/hung"; echo "fake git: asleep"; sleep 900; fi\nexec "%s" "$@"\n' "$RUNNER_TEMP" "$RUNNER_TEMP" "$real" > "$RUNNER_TEMP/fake/git"
-          chmod +x "$RUNNER_TEMP/fake/git"; echo "$RUNNER_TEMP/fake" >> "$GITHUB_PATH"
 
       # task 0956: the checkout every job uses (YAML anchors, taken over with *checkout_... below)
       - &checkout_1
@@ -663,13 +651,6 @@ jobs:
     steps: &windows_steps
       - name: Start the clock
         run: '"JOB_T0=$([DateTimeOffset]::UtcNow.ToUnixTimeSeconds())" >> $env:GITHUB_ENV'
-
-      - name: TRY-OUT 0956 - a git that sleeps at its first fetch
-        run: |
-          $f = Join-Path $env:RUNNER_TEMP "fake"; New-Item -ItemType Directory -Force $f | Out-Null
-          $real = (Get-Command git.exe).Source; $m = Join-Path $env:RUNNER_TEMP "hung"
-          $c = "@echo off`r`nif exist `"$m`" goto go`r`necho %* | findstr /C:`" fetch `" >nul || goto go`r`necho x> `"$m`"`r`necho fake git: asleep`r`nping -n 900 127.0.0.1 >nul`r`n:go`r`n`"$real`" %*`r`n"
-          [IO.File]::WriteAllText((Join-Path $f "git.cmd"), $c); $f >> $env:GITHUB_PATH
 
       - *checkout_1
       - *checkout_stop

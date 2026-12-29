@@ -1475,9 +1475,6 @@ def main(argv=None) -> int:
         why += (" – this run is cancelled" if cancelled else " – could not cancel this run: every test job is skipped")
 
     realpack = real_pack_wanted(mode, plan)
-    # TRY-OUT 0956 (taken out again): a few pieces only
-    pytest_m, real_m, demo_m = [g for g in pytest_m if "tests/test_slow_github_0956.py" in g["files"]][:1], real_m[-1:], demo_m[:1]
-    win_m = [w for w in win_m if w["name"] in ("u", "i", "p1")]
 
     # task 0400: the merge path first – width of this run, and the warnings
     claim, par, merge_why, warns, notices, jobs_line = None, {}, "", [], [], ""
@@ -1530,7 +1527,6 @@ def main(argv=None) -> int:
                     warns.append(q)
             except Exception as exc:
                 notes.append(f"could not check the claim's branch ({exc})")
-    late = "the try-out of task 0956"
     par = par or {"pytest": max(1, len(pytest_m)), "demo": max(1, len(demo_m)), "realapp": max(1, len(real_m)),
                   "windows": max(1, len(win_m))}
 
