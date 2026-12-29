@@ -274,3 +274,17 @@ def test_the_trailers_groups_are_the_briefs():
     want = ["Kind", "Length and bed", "Axles and steering", "Front", "Things", "Load", "Condition"]
     for d in PG.designs("trailer"):
         assert [h for h, _f in PG.groups_of(PG.sample(d))] == want, d.id
+
+
+def test_the_own_logo_of_a_trailer_is_saved_with_its_kits_name(monkeypatch):
+    from fresing_render.core.vehicles import own as OW
+    monkeypatch.setattr(OW, "kit_names", lambda: ["Mine"])
+    p = PG.Page(PG.sample(S.design("truck_long_round")))
+    assert p.hang(1, PG.sample(S.design("semi_curtain_long")))
+    w = p.whole
+    w = {**w, "trailer": {**w["trailer"], "mark": "logo"}}
+    got = OW.read_file(OW.text(w, "Pair")).sp
+    assert got["trailer"]["paint"]["kit"] == "Mine" and "kit" not in got["paint"]
+    monkeypatch.setattr(OW, "kit_names", None)                          # an older file: no name in it
+    f = OW.read_file(OW.text(w, "Pair"))
+    assert f.unnamed and f.sp["trailer"]["mark"] == "none" and any("brand kit" in x for x in f.said())

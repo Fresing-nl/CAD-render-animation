@@ -733,6 +733,7 @@ place or set up now starts at **Calm**; the cranes in your older projects stay a
 - **The plan does not change.** Crane use, clearances, the height above the ground and the plan sheet are always for a load
   that hangs still, also while a film is shown in which it swings. The panel and the plan sheet then say: *The film shows
   the load swinging. All numbers on this plan are for a load that hangs still.*
+  That goes for loads on other cranes that pass below too, and for a winch that works against the waves.
 - **The last metre above the ground is guided by hand**: the load is set down without swinging.
 - **More than one crane on a load:** it hangs straight, whatever you picked. The Multi-crane lift window says so.
 - **On a loader crane's fixed hook** (see below) the load hangs straight too: there is no rope to swing on.

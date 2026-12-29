@@ -107,9 +107,17 @@ def cars_of(item) -> list:
 
 def _numbered(cars: list, k: int) -> list:
     most = max((c["set"] for c in cars), default=0)
-    if k:                                                               # several of the same: each has the next number (0905b)
-        cars = [{**c, "v": {**c["v"], "number": words.counted(_number(c["v"]), k)}} if SP.field_of(c["v"], "number") is not None else c for c in cars]
-    return [{**c, "set": c["set"] + k * most if c["set"] else 0} for c in cars]
+    out = []
+    for c in cars:
+        sp = c["v"]
+        f = SP.field_of(sp, "number") if k else None
+        if f is not None:
+            number = words.counted(_number(sp), k)
+            if not f.takes(number):
+                raise ValueError(f"{f.label}: {f.why(number)}. Shorten the first number before repeating it")
+            sp = {**sp, "number": number}
+        out.append({**c, "v": sp, "set": c["set"] + k * most if c["set"] else 0})
+    return out
 
 
 def add(t: dict, item, at: Optional[int] = None, turned: bool = False) -> dict:
