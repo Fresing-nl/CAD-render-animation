@@ -76,3 +76,13 @@ All eight findings repeated on `4770ee625`. Nine regression cases failed there, 
 - Linux, Blender 5.2.3 as a Python module. 200 seeded random sequences of 4–8 actions, including 102 undos and 10 Builds. Rows and durations agreed, no lost rows or Python errors. The full ready example matched on all 2,121 frames by visible mesh names, world matrices and evaluated vertex coordinates. No pixel render.
 - 262 distinct tests passed across focused runs and reruns, including cable lifts, ground paths, lifting, line pull and guide. Guide built. Chromium blocks file URLs here, so the browser check ran on the same page over loopback. Checked panel text through Python. No window clicks or screenshots here (desktop Blender 4.3.2, 5.2.3 download check returned HTTP 403).
 - One `[full run]` requested. This environment allows Git over HTTPS for selected repositories and blocks the GitHub Actions API. The lead still needs to check the verdict and Windows job. No queue or merge.
+
+### 0974 – Trains keep whole
+
+Codex (GPT-6). Assigned GPT-6.3 Astra · Medium. Medium suited the work. Branch `task/0974-trains-keep-whole`, from `4770ee625`.
+
+- On that main, 0968 already kept all 10 descendants when the 3.40 m cab refused, and Save as mine kept Zulu after Alpha arrived. A failure on the second logo still left half a change. A missing kit gave no warning. The bad glass cut, bad front triangles, wrong check digit and both text overflows repeated.
+- Build the meshes, including both logos, before swapping. Restore detail levels on refusal, check lamps and the moving bed first. A saved train names its kit. A missing kit is reported, an unnamed old logo stays off. The cab cuts to its own width. Counting recognises compact numbers and refuses overflow, including capitals that expand.
+- Blender 5.2.3 on Linux. 390 distinct tests passed across eight files, including 18 new tests. The first combined run registered the extension twice. The affected files passed separately. Precheck passed.
+- 146 designs in 29 kinds, 50 random changes each (seed “0974” plus design id). 5,821 accepted including 4,117 shape swaps, 1,479 refused by a bad lamp state or a forced connection failure. Checked objects, meshes, detail references, keyed body, load and constraint. All 161 widths from 1.80 to 3.40 m passed at all three levels. Both limits also passed with slim lamps on electric and diesel at all three levels.
+- One full run requested with this push. No interactive Windows or GPU check here. The lead checks and queues.
