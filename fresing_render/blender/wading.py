@@ -59,7 +59,7 @@ def key(scene) -> tuple:
     if ob is None:
         return ()
     sea, info = shore.SEA.get(scene.name) or {}, shore.INFO.get(scene.name) or {}
-    return (ob.session_uid, round(ob.matrix_world.translation.z, 4), scene.fresing.env_detail,
+    return (ob.session_uid, *(round(v, 4) for v in ob.matrix_world.translation), scene.fresing.env_detail,
             bool(scene.fresing.sea_moving), info.get("stamp", ""), hash(repr(sea.get("rows"))),
             ob.data.materials[0].name if len(ob.data.materials) and ob.data.materials[0] else "")
 
@@ -74,7 +74,7 @@ def waves(scene):
     own = None
     if info is not None and scene.fresing.env_detail == "DETAILED" and shore_maps.coast(scene):
         own = (info["atlas"], info["rows"])
-    return A.Waves(floaters._drawn(scene), level, own, bool(scene.fresing.sea_moving))
+    return A.Waves(floaters._drawn(scene), level, own, bool(scene.fresing.sea_moving), shore.place(scene))
 
 
 def ground(scene):
@@ -182,6 +182,8 @@ def write(scene, rt, carrier, here) -> bool:
         said = f"The sea: only the {WINDOWS} largest of {len(here)} places where it moves are drawn"
         if said not in rt.left:
             rt.left.append(said)
+    from . import shore
+    ox, oy = shore.place(scene)                          # the modifier reads places in the sea's own coordinates
     here = sorted(here, key=lambda a: -a.patch.nx * a.patch.ny)[:WINDOWS]
     if len(ob.data.materials) and ob.data.materials[0] is not None:
         wading_look.attach(ob.data.materials[0])
@@ -196,7 +198,7 @@ def write(scene, rt, carrier, here) -> bool:
         X[1, i:i + m, :2], X[1, i:i + m, 2] = one("c1"), pic["mix"]
         X[2, i:i + m] = np.concatenate([one("c2"), one("stir")], 1)
         X[3, i:i + m, :2], X[3, i:i + m, 2] = one("slope"), 0.0
-        nums.append((p.x0, p.y0, p.dx, p.nx, p.ny, i))
+        nums.append((p.x0 - ox, p.y0 - oy, p.dx, p.nx, p.ny, i))
         i += m
     if len(me.vertices) != ROWS * n:
         me.clear_geometry()

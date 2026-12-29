@@ -40,8 +40,8 @@ carry water start there.
 
 ## Wet and dry
 
-`blender/wading_machine.py`; choices in `scene.fresing.wading` (`wet`, `dries`, `sand`). Build writes per part, thinned: `fr_wet_high` (world z up
-to where it is wet) and `fr_wet_film` (1 wet … 0 dry); sand is `fr_wet_sand`. The shader group "FR wet" stands behind a material's look
+`blender/wading_machine.py`; choices in `scene.fresing.wading` (`wet`, `dries`, `sand`). Build writes per part, thinned: `fr_wet_way` (a direction in the part's own axes),
+`fr_wet_high` (wet where way · x <= high, x a place of the part: the mark belongs to the part, task 0934) and `fr_wet_film` (1 wet … 0 dry); sand is `fr_wet_sand`. The shader group "FR wet" stands behind a material's look
 (`materials.build_nodes` → `wading_look.wet_wire`); a part without the numbers looks as before. `core/wading.wet_paths(places, lo, hi, level, dt,
 dries)` is the rule without Blender. A setting changed on a built film is written at once (0.2 s: the film's places are kept in memory);
 another sea after Build: `other_sea`, the panel says to build again. Only the sea wets; rivers are 0862d's.

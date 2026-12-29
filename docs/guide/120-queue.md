@@ -80,8 +80,10 @@ again** makes it again from the frames.
   **Start later** set, it waits with the others until the set time. Otherwise only this job starts at once.
   **Start now** starts **all** waiting jobs. **Start queue** leaves stopped and failed jobs out, and the panel
   says so: "2 stopped jobs are left out". **Render again** continues a video where it stopped. If you changed
-  the animation or its settings in between, the video starts again from the first frame, so a video never
-  mixes old and new frames (the job's message says so).
+  anything the picture shows in between – a step, a look, a lamp, the camera, the water, a unit in a label, or the
+  **content of a picture file** under the same name – the video starts again from the first frame, so a video never
+  mixes old and new frames (the job's message says so). What no picture shows (music, the folder of your renders, another
+  animation, a picture file moved elsewhere) keeps the frames.
 - **When it is ready.** After a [Time test](#queue-time-test) of a film, every waiting row of that film says how long
   it takes ("Final 1080p · 2nd · 17 min"), and under **Start queue** stands "Ready about 05:40" – all waiting jobs
   together, with the rests of the graphics card. Before you start it says "if started now". A job whose time nobody
@@ -200,7 +202,8 @@ the key on this PC; everything renders here again.
 - **While it renders** the list, the bar and the buttons are the same as for a render on this PC. The job's box also says how much
   is sent and which card has made how many frames. Every finished frame comes to this PC at once, into the usual folder.
 - **Stop after this frame**: every card finishes its frame, and those frames still come back. **Stop now**: the frames being
-  made are lost. In both cases the frames that are here stay, and **Render again** goes on from there.
+  made are lost. In both cases the frames that are here stay, and **Render again** goes on from there. The server does not answer? Press
+  **Stop now** a second time: this PC no longer waits, and the server stops the job at the next contact.
 - **You may close the app or switch this PC off:** the server goes on. The frames come when the app is open again.
 - **The server is away** (switched off, no network): the job says since when it does not answer and keeps trying. It goes on by itself.
 - **When done > Sleep** or **Shut down** does not count here: this PC does not sleep or shut down by itself after a render on

@@ -550,7 +550,8 @@ def from_wrapped(ld, g, res, kg: float) -> Worked:
         steep = max((float(lg.angle) for lg in mine), default=0.0)
         carried = CW.carried_by(p.hitch, mine, p.across)
         w.angles[leg] = 0.0 if p.hitch == "basket" else steep
-        w.pull[leg] = CW.planned_by(carried, p.hitch, kg, len(res.paths), steep, plan is not None, mode) / kg
+        w.pull[leg] = CW.planned_by(carried, p.hitch, kg, len(res.paths), steep, plan is not None, mode,
+                                    CW.steepest_choke(res.hang.legs, owner)) / kg
         if mx is not None:                               # task 0656a: counted by supports, lift points too
             w.pull[leg] = mx.planned[p.name] / (G * kg)
     sp = _spreader(g, look) if plan is not None else None

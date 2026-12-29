@@ -386,6 +386,8 @@ def moments(scene, crane) -> tuple:
         if label.startswith(LP.PREFIX):
             label = label[len(LP.PREFIX):]
         label = PIECE.sub("", label)                   # "Luff / telescope 3/6": one step, drawn where it ends
+        if LP.is_proposed(a) and label in (LP.P.TAKE, LP.P.PUT):
+            continue                                   # task 0852m: drawn already, as Pick and as the end of Lower
         e = animation.block_end(b)
         key = label if LP.is_proposed(a) else (label, round(e, 3))
         if key not in ends or e > ends[key][1]:
