@@ -478,8 +478,8 @@
   },
   "road_vehicles": {
    "added": "0.2.705",
-   "changed": "",
-   "fp": "8cbabb5c438ffcc3"
+   "changed": "0.2.713",
+   "fp": "a3f98d82fb996bac"
   },
   "rotary4": {
    "added": "0.2.52",

@@ -2477,6 +2477,9 @@ def kill(scene) -> None:
     _kill_pid(pid)
     if alive_after:
         _kill_pid(apid)
+        server_link.leave(after.get("dir", ""))
+    if qdir:
+        server_link.leave(qdir)              # task 0937: the program that would tell the server is gone
     one = _rendering_id(qdir) or (_rendering_id(after.get("dir", "")) if alive_after else "")
     # (looked at now that it is gone: it may just have gone on to the next job)
     run = _run_of(scene)
@@ -3307,41 +3310,10 @@ def _rest_reason(pacer) -> str:
 
 
 def fingerprint(scene, setup: dict) -> str:
-    """What the frames of a built animation depend on: size, quality, length, every key of the animation (parts,
-    joints, hiding, camera), and the place, hiding and look of every object at frame 1. A job started again after a
-    stop keeps its frames only when this is unchanged (bug hunt row 8)."""
-    import hashlib
-    from . import animation
-    h = hashlib.sha256()
-
-    def add(*vals):
-        h.update(repr(vals).encode("utf-8", "replace"))
-
-    r = scene.render
-    add("v1", setup["frames"], setup["quality"], r.resolution_x, r.resolution_y, r.engine, r.fps,
-        r.film_transparent, setup.get("composite"), tuple(round(c, 4) for c in setup.get("color", ())))
-    add(sorted((k, str(_as_said(v))) for k, v in _scene_settings(scene.fresing)))
-    for act in sorted((a for a in bpy.data.actions if a.get(animation.TAG) and a.users), key=lambda a: a.name):
-        for slot_bag in _fcurves(act):
-            for fc in slot_bag:
-                co = [0.0] * (2 * len(fc.keyframe_points))
-                fc.keyframe_points.foreach_get("co", co)
-                add(act.name, fc.data_path, fc.array_index, [round(x, 5) for x in co],
-                    [k.interpolation for k in fc.keyframe_points])
-    scene.frame_set(1)
-    for ob in sorted(scene.objects, key=lambda o: o.name):
-        if ob.type not in ("MESH", "CAMERA", "LIGHT", "EMPTY", "CURVES", "POINTCLOUD", "VOLUME", "FONT", "CURVE"):
-            continue
-        mats = tuple(sl.material.name if sl.material else "" for sl in ob.material_slots)
-        add(ob.name, ob.type, ob.hide_render, ob.data.name if ob.data else "", mats,
-            [round(x, 5) for row in ob.matrix_world for x in row])
-    cam = scene.camera
-    if cam is not None and cam.type == "CAMERA":
-        d = cam.data
-        add(cam.name, d.type, round(d.lens, 4), round(d.ortho_scale, 4), d.dof.use_dof,
-            round(d.dof.focus_distance, 4), round(d.dof.aperture_fstop, 4),
-            d.dof.focus_object.name if d.dof.focus_object else "")
-    return h.hexdigest()
+    """What the frames of a built animation depend on (``film_stamp.py``, task 0937): a job started again after a stop
+    keeps its frames only when this is unchanged (bug hunt row 8). Leaves the scene at frame 1."""
+    from . import film_stamp
+    return film_stamp.of(scene, setup)
 
 
 def _scene_settings(s):
@@ -3402,7 +3374,9 @@ def keep_frames(folder: str, print_: str, f_end: int, progress=None) -> None:
     except OSError:
         old = ""
     frames = [f for f in os.listdir(folder) if _frame_number(f)]
-    if old != print_:
+    from . import film_stamp
+    other = not film_stamp.same(old, print_)
+    if other:
         drop = frames
         if drop and progress is not None:
             progress(0, f"The animation or its settings changed since the last run: rendering all "
@@ -3414,7 +3388,7 @@ def keep_frames(folder: str, print_: str, f_end: int, progress=None) -> None:
             os.remove(os.path.join(folder, f))
         except OSError:
             pass
-    if old != print_:
+    if other:
         with open(path, "w", encoding="utf-8") as fh:
             fh.write(print_ + "\n")
 

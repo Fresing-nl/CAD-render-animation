@@ -8,7 +8,7 @@ import bpy
 
 from ..core.vehicles import lettering, paint
 
-VERSION = 5                         # of these node groups: raise it (and ``vehicles.VERSION``) when they change
+VERSION = 7                         # of these node groups: raise it (and ``vehicles.VERSION``) when they change
 LETTERS = "FR vehicle letters"
 
 
@@ -86,19 +86,21 @@ def _letters(b, col, metal, x, y, z, nx, ny, zone):
     from .vehicles import _mix, _own
     k = _Calc(b)
     sy = b.m("SIGN", y)
-    side = k.mul(k.gt(k.mul(ny, sy), .55), k.lt(zone, 2.5))
+    side = k.mul(k.gt(k.mul(ny, sy), .55), k.either(k.lt(zone, 2.5), k.between(zone, 3.5, 5.5)))
     row, _shade, at = b.split(_own(b, "l5"))
     rear = k.mul(k.lt(nx, -.55), k.lt(x, k.sub(at, 99.7)), k.lt(zone, 2.5))
     L = lettering
     U, V, on, cab = 0.0, 0.0, 0.0, 0.0
-    number = k.sub(b.split(_own(b, "n2"))[0], 1.0)
+    number, lean, _ = b.split(_own(b, "n2"))
+    number = k.sub(number, 1.0)
     two = k.gt(number, 9.5)
     count = k.add(1.0, two)
     top = k.mul(k.sub(row, 1.0), float(L.NAME + L.LINE))                      # pixels from the picture's upper edge
     for name, where, kind in (("l0", side, "name"), ("l1", side, "line"), ("l2", side, "name"), ("l3", rear, "name"), ("l4", rear, "line"), ("n0", side, "digit"), ("n1", rear, "digit")):
         a0, z0, high = b.split(_own(b, name))
         s = b.m("DIVIDE", 1.0, k.either(high, .001))
-        t = k.add(k.mul(k.sub(z, z0), s), .5)
+        up = k.sub(z, k.mul(lean, k.sub(a0, x))) if name in ("l0", "l1") else z                  # (along a drum that leans)
+        t = k.add(k.mul(k.sub(up, z0), s), .5)
         across = k.mul(k.sub(a0, x), sy) if where is side else k.sub(a0, y)
         if kind == "digit":
             q = k.add(k.div(k.mul(across, s), L.DIGIT / L.NAME), k.mul(count, .5))              # in digits from the left
@@ -195,9 +197,10 @@ def paint_group():
     # the hatched rear: 45 degrees, down towards the outside
     rear = k.mul(k.gt(hatch, .5), k.gt(zone, 1.5), k.lt(z, 1.95))
     col = _mix(b, rear, col, hazard(hatch, k.div(k.add(k.abs(y), z), .40)))
-    crane = k.gt(zone, 2.5)
-    given, own = _tell(b, "cr")
-    col = _mix(b, crane, col, _mix(b, given, _own(b, "a"), own))
+    crane = k.between(zone, 2.5, 3.5)
+    for on, name, plain in ((crane, "cr", "a"), (k.between(zone, 3.5, 4.5), "cv", "b"), (k.between(zone, 4.5, 5.5), "cs", "a"), (k.gt(zone, 5.5), "ck", "b")):
+        given, own = _tell(b, name)
+        col = _mix(b, on, col, _mix(b, given, _own(b, plain), own))
     # the finish
     behind = k.mul(body, k.no(crane))
     grade = k.pick(behind, cab_as, body_as)

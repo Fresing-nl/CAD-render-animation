@@ -21,7 +21,8 @@
        in the Tools folder of the install folder, "Self test", "PC check (quick)" / "(full)" / "(heavy)" / "(stress)",
        "Safe start" and "User guide"; an older install's extra shortcuts are removed
 
-  Running it again repairs or upgrades an installation; projects and renders are not touched.
+  Running it again repairs or upgrades an installation; projects and renders are not touched, also those that somebody
+  saved inside the install folder, and the settings are never only in a folder that the next run clears (task 0943).
 
 .PARAMETER InstallDir
   Where to install. Default: %LOCALAPPDATA%\FresingRender
@@ -85,6 +86,184 @@ function Retry([scriptblock]$Action, [string]$What) {
     }
 }
 
+# ==== whose file is it (task 0943) ==== the same lines stand in Install- and Uninstall-FresingRender.ps1 (a test compares)
+# Only what the installer, Blender and the app put into the install folder is ever removed; every other file is the
+# user's. Paths inside a folder are written with forward slashes. A link or junction is never entered, a folder that
+# cannot be read is never taken for empty.
+$ProjectKinds = '\.(blend\d*|stp|step|stpz)$'
+$WorkKinds = '\.(blend\d*|stp|step|stpz|igs|iges|sat|x_t|ipt|iam|idw|ipj|f3d|sld\w+|dwg|dxf|stl|obj|fbx|glb|gltf|usd\w?|abc|mp4|mov|avi|mkv|webm|mp3|wav|png|jpe?g|tiff?|exr|hdr|bmp|webp|psd|svg|gif|pdf|docx?|xlsx?|pptx?|csv|nc|tap|gcode|zip|7z|rar|frsetup|lnk|url)$'
+
+function Full-Path([string]$root, [string]$rel) {
+    if (-not $rel) { return $root }
+    return [IO.Path]::Combine($root, $rel.Replace('/', [string][IO.Path]::DirectorySeparatorChar))
+}
+
+function Is-There([string]$path) { return ([IO.File]::Exists($path) -or [IO.Directory]::Exists($path)) }
+
+# Files, Folders, Links (to folders) and Unread (folders that cannot be read) under $root
+function Walk-Folder([string]$root) {
+    $w = @{}
+    foreach ($k in "Files", "Folders", "Links", "Unread") { $w[$k] = New-Object 'System.Collections.Generic.List[string]' }
+    $todo = New-Object 'System.Collections.Generic.Stack[string]'
+    if ([IO.Directory]::Exists($root)) { $todo.Push("") }
+    while ($todo.Count -gt 0) {
+        $at = $todo.Pop()
+        $items = $null
+        try { $items = (New-Object IO.DirectoryInfo -ArgumentList (Full-Path $root $at)).GetFileSystemInfos() } catch { }
+        if ($null -eq $items) { $w.Unread.Add($at); continue }
+        foreach ($i in $items) {
+            $rel = if ($at) { $at + "/" + $i.Name } else { $i.Name }
+            if ($i -isnot [IO.DirectoryInfo]) { $w.Files.Add($rel); continue }
+            $link = ($i.Attributes -band [IO.FileAttributes]::ReparsePoint) -and (@("Junction", "SymbolicLink") -contains [string]$i.LinkType)
+            if ($link) { $w.Links.Add($rel) } else { $w.Folders.Add($rel); $todo.Push($rel) }
+        }
+    }
+    return $w
+}
+
+# Deletes these files of $root; answers with those that could not go
+function Remove-Files([string]$root, $rels) {
+    foreach ($rel in $rels) {
+        $f = Full-Path $root $rel
+        try {
+            if ([IO.File]::GetAttributes($f) -band [IO.FileAttributes]::ReadOnly) { [IO.File]::SetAttributes($f, [IO.FileAttributes]::Normal) }
+            [IO.File]::Delete($f)
+        } catch { if ([IO.File]::Exists($f)) { $rel } }
+    }
+}
+
+# Removes the folders of $root that hold nothing any more, and $root itself when it is empty
+function Remove-EmptyFolders([string]$root) {
+    $folders = @((Walk-Folder $root).Folders | Sort-Object -Property Length -Descending) + @("")
+    foreach ($rel in $folders) {
+        $d = Full-Path $root $rel
+        try {
+            if ([IO.Directory]::GetFileSystemEntries($d).Length -eq 0) {
+                (New-Object IO.DirectoryInfo -ArgumentList $d).Attributes = [IO.FileAttributes]::Directory
+                [IO.Directory]::Delete($d)
+            }
+        } catch { }
+    }
+}
+
+# The files a Blender zip put into its folder: "<folder>.files.txt" beside it, written when it was unpacked. $null: an
+# install from before that list - then a file is told by its place and its kind
+function Blender-List([string]$installDir, [string]$name) {
+    $f = Full-Path $installDir (($name -replace '\.old\d*$', '') + ".files.txt")
+    if (-not [IO.File]::Exists($f)) { return $null }
+    $names = @{}
+    try { foreach ($line in [IO.File]::ReadAllLines($f)) { if ($line) { $names[$line] = $true } } } catch { return $null }
+    if ($names.Count -eq 0) { return $null }
+    return $names
+}
+
+# Is this Blender folder the app's own (never a Blender the user put beside it)?
+function Is-OurBlender([string]$installDir, [string]$name) {
+    if (Is-There (Full-Path $installDir (($name -replace '\.old\d*$', '') + ".files.txt"))) { return $true }
+    $dir = Full-Path $installDir $name
+    foreach ($f in "Fresing Render.exe", "fresing-render-exe.json", "Uninstall Fresing Render.lnk") { if ([IO.File]::Exists((Full-Path $dir $f))) { return $true } }
+    foreach ($r in "user_default", "fresing") {
+        if (Is-There (Full-Path $dir "portable/extensions/$r/fresing_render")) { return $true }
+    }
+    return $false
+}
+
+# $rel: a path in Blender's folder, not under portable/
+function Is-BlenderFile([string]$rel, $list) {
+    if ($rel -match '^(Fresing Render(\.new|\.old)?\.exe|Fresing Render console\.log|fresing-render-exe\.json|Uninstall Fresing Render\.lnk)$') { return $true }
+    if ($rel -match '(^|/)(__pycache__/[^/]+\.pyc(\.\d+)?|desktop\.ini|Thumbs\.db)$') { return $true }
+    if ($null -ne $list) { return $list.ContainsKey($rel) }
+    if ($rel -notmatch '/') { return ($rel -match '^((blender[^/]*|BlendThumb)\.(exe|dll|lib|pdb|cmd)|[^/]+\.dll|copyright\.txt|readme\.html|oculus\.json)$') }
+    if ($rel -notmatch '^(\d+\.\d+|license|blender\.crt|blender\.shared)/') { return $false }
+    if ($rel -match $ProjectKinds) { return ($rel -match '^\d+\.\d+/(datafiles/assets|scripts/startup/bl_app_templates_system)/') }
+    if ($rel -match $WorkKinds) { return ($rel -match '^(\d+\.\d+/(datafiles|python|scripts)|blender\.shared)/') }
+    return $true
+}
+
+function Same-File([string]$a, [string]$b) {
+    try {
+        if (-not ([IO.File]::Exists($a) -and [IO.File]::Exists($b))) { return $false }
+        if ((New-Object IO.FileInfo -ArgumentList $a).Length -ne (New-Object IO.FileInfo -ArgumentList $b).Length) { return $false }
+        return ((Get-FileHash -Algorithm SHA256 -LiteralPath $a -ErrorAction Stop).Hash -eq (Get-FileHash -Algorithm SHA256 -LiteralPath $b -ErrorAction Stop).Hash)
+    } catch { return $false }
+}
+
+# Copies a file under the name $to (made whole beside it first, compared, then renamed: a stop leaves no half file).
+# A virus scan may hold a fresh file for a moment: a few tries, but not on a full disk (112)
+function Copy-Whole([string]$from, [string]$to) {
+    $part = "$to.fresing-part"
+    for ($try = 1; ; $try++) {
+        try {
+            [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($to))
+            if ([IO.File]::Exists($part)) { [IO.File]::SetAttributes($part, [IO.FileAttributes]::Normal) }
+            [IO.File]::Copy($from, $part, $true)
+            if (-not (Same-File $from $part)) { throw "$from was not copied whole" }
+            [IO.File]::Move($part, $to)
+            return
+        } catch {
+            if ($try -ge 5 -or ($_.Exception.GetBaseException().HResult -band 0xFFFF) -eq 112) {
+                try { if ([IO.File]::Exists($part)) { [IO.File]::SetAttributes($part, [IO.FileAttributes]::Normal); [IO.File]::Delete($part) } } catch { }
+                throw
+            }
+            Start-Sleep -Milliseconds 300
+        }
+    }
+}
+
+# The files the assets pack in $root lists; $null when its pack.json is missing or cannot be read
+function Pack-List([string]$root) {
+    try {
+        $j = [IO.File]::ReadAllText((Full-Path $root "pack.json")) | ConvertFrom-Json -ErrorAction Stop
+        if ($null -eq $j -or $j.files -isnot [System.Management.Automation.PSCustomObject]) { return $null }
+        $listed = @{}
+        foreach ($p in $j.files.PSObject.Properties) { $listed[$p.Name.Replace('\', '/')] = $p.Value }
+        return $listed
+    } catch { return $null }
+}
+
+# Files a user put into the pack folder: not in its pack.json's list, or changed (another size or SHA-256 than the list
+# says). No list to read: every file counts as the user's (what the new pack has too is not copied again). The same rule
+# as the app (core/assets_install.py own_files).
+function Own-PackFiles([string]$root) {
+    $listed = Pack-List $root
+    foreach ($rel in (Walk-Folder $root).Files) {
+        if ($rel -match '^(pack\.json|fresing_ready\.json)$' -or $rel -like "*.fresing-part") { continue }
+        if ($null -eq $listed -or -not $listed.ContainsKey($rel)) { $rel; continue }
+        $is = $listed[$rel]
+        if (-not $is.sha256) { continue }
+        $f = Full-Path $root $rel
+        try {
+            if ((New-Object IO.FileInfo -ArgumentList $f).Length -ne [long]$is.bytes -or
+                (Get-FileHash -Algorithm SHA256 -LiteralPath $f -ErrorAction Stop).Hash -ne [string]$is.sha256) { $rel }
+        } catch { $rel }
+    }
+}
+
+# The same for a pack that waits to be put in place ("Fresing Assets.new"): a file of it that is damaged is not the user's,
+# so its names decide; no list to read: the files the pack in use ($cur) has none of
+function Own-WaitingFiles([string]$new, [string]$cur) {
+    $listed = Pack-List $new
+    foreach ($rel in (Walk-Folder $new).Files) {
+        if ($rel -match '^(pack\.json|fresing_ready\.json)$' -or $rel -like "*.fresing-part") { continue }
+        if ($null -ne $listed) { if (-not $listed.ContainsKey($rel)) { $rel } }
+        elseif (-not (Is-There (Full-Path $cur $rel))) { $rel }
+    }
+}
+# ==== end of whose file is it ====
+
+# Renames a folder on the same drive: it is whole at the old place or whole at the new one, never half. (Move-Item would
+# put it INTO a folder that has the new name already.) CI only (task 0943): FRESING_INSTALL_STOP_AFTER=<n> ends the
+# installer hard right after its n-th move, as a power cut would.
+$script:Moves = 0
+function Move-Folder([string]$from, [string]$to) {
+    [IO.Directory]::Move($from, $to)
+    $script:Moves++
+    if ($env:FRESING_INSTALL_STOP_AFTER -and $script:Moves -ge [int]$env:FRESING_INSTALL_STOP_AFTER) {
+        Write-Host "   (stopped after move $($script:Moves): $to)"
+        [Environment]::Exit(99)
+    }
+}
+
 $BlenderDir = Join-Path $InstallDir "blender-$BlenderVersion-windows-x64"
 $BlenderExe = Join-Path $BlenderDir "blender.exe"
 $Portable   = Join-Path $BlenderDir "portable"
@@ -115,6 +294,25 @@ if ($running) {
 
 # ---- 1. Blender -----------------------------------------------------------------
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
+
+# Task 0943: a Blender folder that has to make way (damaged) is renamed to "<name>.old" - with the settings in it - and
+# only emptied once the settings are in the new one. "_unpack" never holds settings, so it can be cleared at any time.
+$Staging = Join-Path $InstallDir "_unpack"
+function New-OldName {
+    $p = "$BlenderDir.old"
+    for ($n = 2; Is-There $p; $n++) { $p = "$BlenderDir.old$n" }
+    return $p
+}
+# an installer before 0943 that was stopped may have left the only settings in "_unpack": out of there first
+foreach ($d in @(Get-ChildItem -LiteralPath $Staging -Directory -Force -ErrorAction SilentlyContinue)) {
+    $left = Join-Path $d.FullName "portable"
+    if (Test-Path -LiteralPath $left) {
+        Step "Taking the settings out of an interrupted repair"
+        $safe = New-OldName
+        New-Item -ItemType Directory -Force -Path $safe | Out-Null
+        Retry { Move-Folder $left (Join-Path $safe "portable") } "Keeping the old settings"
+    }
+}
 
 if (Test-Path -LiteralPath $BlenderExe) {
     Step "Blender $BlenderVersion is already installed"
@@ -151,39 +349,77 @@ if (Test-Path -LiteralPath $BlenderExe) {
     Step "Unpacking Blender"
     # Unpack into a staging folder first: the Blender folder only appears once it is complete,
     # so an interrupted unpack is redone on the next run instead of looking "installed".
-    $Staging = Join-Path $InstallDir "_unpack"
     if (Test-Path -LiteralPath $Staging) { Retry { Remove-Item -LiteralPath $Staging -Recurse -Force } "Removing an old unpack folder" }
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     [System.IO.Compression.ZipFile]::ExtractToDirectory($zip, $Staging)
     $unpacked = Join-Path $Staging "blender-$BlenderVersion-windows-x64"
     if (-not (Test-Path -LiteralPath (Join-Path $unpacked "blender.exe"))) { throw "The Blender zip did not contain blender.exe" }
-    if (Test-Path -LiteralPath $BlenderDir) {
-        # damaged earlier install (e.g. blender.exe quarantined): keep its settings
-        $keep = Join-Path $BlenderDir "portable"
-        if (Test-Path -LiteralPath $keep) {
-            Retry { Move-Item -LiteralPath $keep -Destination (Join-Path $unpacked "portable") } "Keeping the old settings"
-        }
-        Retry { Remove-Item -LiteralPath $BlenderDir -Recurse -Force } "Removing the damaged Blender folder"
-    }
-    Retry { Move-Item -LiteralPath $unpacked -Destination $BlenderDir } "Moving Blender into place"
+    # which files are Blender's (task 0943: a repair and the uninstaller leave every other file alone)
+    $ListFile = "$BlenderDir.files.txt"
+    $top = "blender-$BlenderVersion-windows-x64/"
+    $z = [System.IO.Compression.ZipFile]::OpenRead($zip)
+    try {
+        $names = @($z.Entries | ForEach-Object { $_.FullName.Replace('\', '/') } |
+            Where-Object { $_.StartsWith($top) -and -not $_.EndsWith("/") } | ForEach-Object { $_.Substring($top.Length) })
+    } finally { $z.Dispose() }
+    [IO.File]::WriteAllLines("$ListFile.new", [string[]]$names)
+    Move-Item -LiteralPath "$ListFile.new" -Destination $ListFile -Force
+    # damaged earlier install (e.g. blender.exe quarantined): it makes way as it is, settings and all
+    if (Test-Path -LiteralPath $BlenderDir) { Retry { Move-Folder $BlenderDir (New-OldName) } "Putting the damaged Blender folder aside" }
+    Retry { Move-Folder $unpacked $BlenderDir } "Moving Blender into place"
     Remove-Item -LiteralPath $Staging -Recurse -Force -ErrorAction SilentlyContinue
     if (-not (Test-Path -LiteralPath $BlenderExe)) { throw "Blender was not unpacked to $BlenderDir" }
     if ($zip.StartsWith($InstallDir)) { Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue }
 }
 
+if (Test-Path -LiteralPath $Staging) { Remove-Item -LiteralPath $Staging -Recurse -Force -ErrorAction SilentlyContinue }
+
 # Portable mode: settings live next to blender.exe, separate from any other Blender.
-# When upgrading Blender, carry the settings (extension, preferences, library paths, cache) over
-# from the previous Blender folder and remove that folder.
-$older = Get-ChildItem -LiteralPath $InstallDir -Directory -Filter "blender-*-windows-x64" |
-    Where-Object { $_.Name -ne (Split-Path -Leaf $BlenderDir) }
-foreach ($old in $older) {
-    $oldPortable = Join-Path $old.FullName "portable"
-    if ((Test-Path -LiteralPath $oldPortable) -and -not (Test-Path -LiteralPath $Portable)) {
-        Step "Moving settings from $($old.Name)"
-        Move-Item -LiteralPath $oldPortable -Destination $Portable
+# The settings (extension, preferences, library paths, cache) come over from a folder that made way: a damaged one
+# ("...old") or the previous Blender's. Then what is Blender's own in it goes. Runs at every install, so it
+# also ends a repair that was stopped. A Blender folder that is not the app's own is never touched.
+$aside = @(Get-ChildItem -LiteralPath $InstallDir -Directory -Force |
+    Where-Object { $_.Name -match '^blender-[\d.]+-windows-x64\.old\d*$' })
+$older = @(Get-ChildItem -LiteralPath $InstallDir -Directory -Force |
+    Where-Object { $_.Name -match '^blender-[\d.]+-windows-x64$' -and $_.Name -ne (Split-Path -Leaf $BlenderDir) -and (Is-OurBlender $InstallDir $_.Name) })
+if (-not (Test-Path -LiteralPath $Portable)) {
+    # several: the one used last
+    $from = @(@($aside) + @($older) | Where-Object { $_ -and (Test-Path -LiteralPath (Join-Path $_.FullName "portable")) } | Sort-Object -Descending {
+        $prefs = Join-Path $_.FullName "portable\config\userpref.blend"
+        if (Test-Path -LiteralPath $prefs) { (Get-Item -LiteralPath $prefs -Force).LastWriteTimeUtc } else { [datetime]::MinValue }
+    }) | Select-Object -First 1
+    if ($from) {
+        Step "Moving settings from $($from.Name)"
+        Retry { Move-Folder (Join-Path $from.FullName "portable") $Portable } "Moving the settings"
     }
+}
+foreach ($old in (@($aside) + @($older))) {
+    if (-not $old) { continue }
     Step "Removing the previous Blender ($($old.Name))"
-    Remove-Item -LiteralPath $old.FullName -Recurse -Force -ErrorAction SilentlyContinue
+    $list = Blender-List $InstallDir $old.Name
+    $w = Walk-Folder $old.FullName
+    $mine = @($w.Files | Where-Object { $_ -notmatch '^portable/' -and (Is-BlenderFile $_ $list) })
+    if (($old.Name -replace '\.old\d*$', '') -eq (Split-Path -Leaf $BlenderDir)) {
+        # this version's folder made way: files of the user's own go back to the place they had
+        foreach ($rel in @($w.Files | Where-Object { $_ -notmatch '^portable/' -and -not (Is-BlenderFile $_ $list) })) {
+            $to = Full-Path $BlenderDir $rel
+            if (Is-There $to) { continue }
+            try {
+                [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($to))
+                [IO.File]::Move((Full-Path $old.FullName $rel), $to)
+            } catch { }
+        }
+    }
+    # (what marks the folder as the app's goes last: a stop here is finished at the next run)
+    $marks = '^(Fresing Render\.exe|fresing-render-exe\.json|Uninstall Fresing Render\.lnk)$'
+    $held = @(Remove-Files $old.FullName @($mine | Where-Object { $_ -notmatch $marks }))
+    if (-not $held.Count) { $held = @(Remove-Files $old.FullName @($mine | Where-Object { $_ -match $marks })) }
+    Remove-EmptyFolders $old.FullName
+    if (Test-Path -LiteralPath $old.FullName) {
+        Write-Host "   $($old.FullName) stays: it still holds $(if ($held.Count) { 'files in use' } else { 'files that are not Blender''s, or older settings' })" -ForegroundColor Yellow
+    } elseif ($old.Name -notmatch '\.old\d*$') {
+        Remove-Item -LiteralPath "$($old.FullName).files.txt" -Force -ErrorAction SilentlyContinue
+    }
 }
 New-Item -ItemType Directory -Force -Path $Portable | Out-Null
 
@@ -247,8 +483,9 @@ Get-ChildItem -LiteralPath $TemplateSrc | Copy-Item -Destination $TemplateDst -R
 # in the install folder. Blender's own "license" folder comes with the Blender zip as it is: check it is there.
 $LicenceDst = Join-Path $InstallDir "licenses"
 if (Test-Path -LiteralPath (Join-Path $Here "LICENSE")) {
-    if (Test-Path -LiteralPath $LicenceDst) { Retry { Remove-Item -LiteralPath $LicenceDst -Recurse -Force } "Replacing the licence files" }
+    # (only the licence texts are replaced; a file somebody put there stays, task 0943)
     New-Item -ItemType Directory -Force -Path $LicenceDst | Out-Null
+    Remove-Files $LicenceDst @((Walk-Folder $LicenceDst).Files | Where-Object { $_ -match '^third-party/[\w.+-]+\.(txt|md)$' }) | Out-Null
     foreach ($f in "LICENSE", "THIRD-PARTY-NOTICES.md", "COMPANY-USE.md") {
         if (Test-Path -LiteralPath (Join-Path $Here $f)) { Copy-Item -LiteralPath (Join-Path $Here $f) -Destination $LicenceDst -Force }
     }
@@ -320,21 +557,39 @@ function Pack-Version([string]$root) {
     return ""
 }
 
-# Files a user put into the pack folder: not in its pack.json's list (an unreadable pack.json: none, the folder is the
-# app's). The same rule as the app (core/assets_install.py own_files).
-function Own-PackFiles([string]$root) {
-    $listed = @{}
-    try {
-        $j = Get-Content -LiteralPath (Join-Path $root "pack.json") -Raw -Encoding UTF8 | ConvertFrom-Json
-        foreach ($p in $j.files.PSObject.Properties) { $listed[$p.Name.Replace('\', '/')] = $true }
-    } catch { return @() }
-    $listed["pack.json"] = $true
-    $listed["fresing_ready.json"] = $true
-    $base = (Get-Item -LiteralPath $root).FullName.TrimEnd('\') + '\'
-    return @(Get-ChildItem -LiteralPath $root -Recurse -File -Force -ErrorAction SilentlyContinue | ForEach-Object {
-        $rel = $_.FullName.Substring($base.Length).Replace('\', '/')
-        if (-not $listed.ContainsKey($rel)) { $rel }
-    })
+# The user's own files (and links) of the pack folder $Old into $New: a name $New uses gets " (own)", " (own 2)" ... before its
+# ending, never overwritten; the same file under one of these names is there already. Answers how many could not go.
+# $Waiting: $Old is a pack that never was in use.
+function Carry-PackFiles([string]$Old, [string]$New, [switch]$Waiting) {
+    $w = Walk-Folder $Old
+    $lost = $w.Unread.Count
+    $own = if ($Waiting) { @(Own-WaitingFiles $Old $New) } else { @(Own-PackFiles $Old) }
+    foreach ($rel in (@($own) + @($w.Links))) {
+        if (-not $rel) { continue }
+        try {
+            $src = Full-Path $Old $rel
+            $want = Full-Path $New $rel
+            $to = $want
+            for ($n = 1; (Is-There $to) -and -not (Same-File $src $to); $n++) {
+                $to = Join-Path ([IO.Path]::GetDirectoryName($want)) ([IO.Path]::GetFileNameWithoutExtension($want) +
+                    $(if ($n -eq 1) { " (own)" } else { " (own $n)" }) + [IO.Path]::GetExtension($want))
+            }
+            if (Is-There $to) { continue }
+            if ($w.Links.Contains($rel)) {
+                [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($to))
+                [IO.Directory]::Move($src, $to)                                  # the link itself, not what it leads to
+            } else { Copy-Whole $src $to }
+        } catch { $lost++ }
+    }
+    return $lost
+}
+
+# An older pack folder whose own files are carried over: gone, its pack.json last (a stop in between: still told apart)
+function Remove-PackFolder([string]$Root) {
+    $files = (Walk-Folder $Root).Files
+    $held = @(Remove-Files $Root @($files | Where-Object { $_ -ne "pack.json" }))
+    if (-not $held.Count) { Remove-Files $Root @($files | Where-Object { $_ -eq "pack.json" }) | Out-Null }
+    Remove-EmptyFolders $Root
 }
 
 # HTTP download into $Part; a $Part left by an earlier try is continued (HTTP Range). Three tries.
@@ -374,7 +629,20 @@ function Get-WithResume([string]$Url, [string]$Part, [long]$Size) {
 }
 
 Step "The Fresing assets pack"
+$OldPack = Join-Path $InstallDir "Fresing Assets.old"
+$Stage = Join-Path $InstallDir "_assets_unpack"             # only ever holds a zip being unpacked
+if (Test-Path -LiteralPath $Stage) { Remove-Item -LiteralPath $Stage -Recurse -Force -ErrorAction SilentlyContinue }     # (left by a stop)
 try {
+    # a swap that was stopped (this installer's or the app's): the pack goes back, or its own files go along (task 0943)
+    if (Test-Path -LiteralPath $OldPack) {
+        if (-not (Test-Path -LiteralPath $AssetsDir)) {
+            Retry { Move-Folder $OldPack $AssetsDir } "Putting the older pack back"
+        } else {
+            $lost = Carry-PackFiles $OldPack $AssetsDir
+            if (-not $lost) { Remove-PackFolder $OldPack }
+            else { Write-Host "   $lost file(s) of your own stay in $OldPack (they could not be copied): move them out by hand" -ForegroundColor Yellow }
+        }
+    }
     $PinFile = Join-Path $Here "assets_pin.json"
     if (-not (Test-Path -LiteralPath $PinFile)) {
         Write-Host "   (this version names no Fresing assets pack yet: the app uses its built-in looks)"
@@ -391,6 +659,8 @@ try {
         if ($have -and ([version]$have -ge [version]$pv)) {
             Write-Host "   Fresing assets $have is already installed in $AssetsDir"
             $AssetsLine = "Fresing assets $have"
+        } elseif (Test-Path -LiteralPath $OldPack) {
+            throw "$OldPack is still there (in use, or it holds files of your own: move them out), then run Install.bat again"
         } else {
             $zip = Join-Path $Here $pfile
             $fromHere = Test-Path -LiteralPath $zip
@@ -416,55 +686,35 @@ try {
                 throw "the download was damaged (size or checksum)"
             }
             Write-Host "   Checked: $len bytes, SHA-256 as pinned"
-            $Stage = Join-Path $InstallDir "_assets_unpack"
             if (Test-Path -LiteralPath $Stage) { Retry { Remove-Item -LiteralPath $Stage -Recurse -Force } "Removing an old unpack folder" }
             Add-Type -AssemblyName System.IO.Compression.FileSystem
             [System.IO.Compression.ZipFile]::ExtractToDirectory($zip, $Stage)
             $NewPack = Join-Path $Stage "Fresing Assets"
             if ((Pack-Version $NewPack) -ne $pv) { throw "$pfile holds no Fresing assets pack $pv" }
-            $OldPack = Join-Path $InstallDir "Fresing Assets.old"
-            if (Test-Path -LiteralPath $OldPack) {
-                if (@(Own-PackFiles $OldPack).Count) { throw "$OldPack still holds files of your own: move them out, then run Install.bat again" }
-                Retry { Remove-Item -LiteralPath $OldPack -Recurse -Force } "Removing an old pack folder"
-            }
-            if (Test-Path -LiteralPath $AssetsDir) { Retry { Move-Item -LiteralPath $AssetsDir -Destination $OldPack } "Putting the older pack aside" }
+            if (Test-Path -LiteralPath $AssetsDir) { Retry { Move-Folder $AssetsDir $OldPack } "Putting the older pack aside" }
             $placed = $false
             try {
-                Retry { Move-Item -LiteralPath $NewPack -Destination $AssetsDir } "Moving the Fresing assets pack into place"
+                Retry { Move-Folder $NewPack $AssetsDir } "Moving the Fresing assets pack into place"
                 $placed = $true
             } finally {
                 # the older pack goes back where it was when the new one could not be put in place
                 if (-not $placed -and (Test-Path -LiteralPath $OldPack) -and -not (Test-Path -LiteralPath $AssetsDir)) {
-                    Move-Item -LiteralPath $OldPack -Destination $AssetsDir -ErrorAction SilentlyContinue
+                    [IO.Directory]::Move($OldPack, $AssetsDir)
                 }
             }
             if (Test-Path -LiteralPath $OldPack) {
-                # files the user put in the older pack go along (a name the new pack uses: " (own)" before its ending);
-                # the older folder goes only when every one of them arrived
-                $lost = 0
-                foreach ($rel in (Own-PackFiles $OldPack)) {
-                    $to = Join-Path $AssetsDir ($rel.Replace('/', '\'))
-                    if (Test-Path -LiteralPath $to) {
-                        $to = Join-Path (Split-Path -Parent $to) ([IO.Path]::GetFileNameWithoutExtension($to) + " (own)" + [IO.Path]::GetExtension($to))
-                    }
-                    try {
-                        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $to) -ErrorAction Stop | Out-Null
-                        Copy-Item -LiteralPath (Join-Path $OldPack ($rel.Replace('/', '\'))) -Destination $to -Force -ErrorAction Stop
-                        if (-not (Test-Path -LiteralPath $to)) { $lost++ }
-                    } catch { $lost++ }
-                }
+                # files the user put in the older pack go along; the older folder goes only when every one of them arrived
+                $lost = Carry-PackFiles $OldPack $AssetsDir
                 if ($lost) {
                     Write-Host "   $lost file(s) of your own stay in $OldPack (they could not be copied): move them out by hand" -ForegroundColor Yellow
-                } else {
-                    Remove-Item -LiteralPath $OldPack -Recurse -Force -ErrorAction SilentlyContinue
-                }
+                } else { Remove-PackFolder $OldPack }
             }
             Remove-Item -LiteralPath $Stage -Recurse -Force -ErrorAction SilentlyContinue
             if (-not $fromHere) { Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue }
             # a downloaded pack the app keeps for its next start is not newer than this one any more
             $Staged = Join-Path $InstallDir "Fresing Assets.new"
             if ((Test-Path -LiteralPath $Staged) -and -not ((Pack-Version $Staged) -and ([version](Pack-Version $Staged) -gt [version]$pv))) {
-                Remove-Item -LiteralPath $Staged -Recurse -Force -ErrorAction SilentlyContinue
+                if (-not (Carry-PackFiles $Staged $AssetsDir -Waiting)) { Remove-Item -LiteralPath $Staged -Recurse -Force -ErrorAction SilentlyContinue }
             }
             Write-Host "   Fresing assets $pv installed in $AssetsDir"
             $AssetsLine = "Fresing assets $pv"

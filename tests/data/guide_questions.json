@@ -440,9 +440,13 @@
  ["drive a heavy load onto a barge", ["heavy-transporters"]],
  ["two transporters under one load in reverse", ["heavy-transporters"]],
  ["put a truck beside the machine", ["add-vehicles"]],
+ ["my company logo on a truck", ["vehicle-paint"]],
  ["traffic on the road", ["many-vehicles"]],
  ["parking bays with vans", ["many-vehicles"]],
  ["make waves break on the beach", ["beach-waves"]],
  ["why is the sand wet", ["beach-waves"]],
- ["put a side door in a truck body", ["truck-doors"]]
+ ["put a side door in a truck body", ["truck-doors"]],
+ ["uninstall my project in the install folder", ["remove"]],
+ ["save my own truck", ["own-vehicles"]],
+ ["my logo on a truck", ["add-vehicles", "own-vehicles"]]
 ]

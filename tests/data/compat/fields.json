@@ -21323,6 +21323,12 @@
    ],
    "kind": "choice"
   },
+  "fr_lamp_window": {
+   "files": [
+    "blender/ship_looks.py"
+   ],
+   "kind": "choice"
+  },
   "fr_lamps": {
    "files": [
     "blender/lamps.py"
@@ -22253,6 +22259,12 @@
    "files": [
     "blender/chain_make.py",
     "blender/materials.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_own_": {
+   "files": [
+    "blender/ops_vehicles.py"
    ],
    "kind": "derived"
   },
@@ -24761,7 +24773,9 @@
   },
   "fr_v_": {
    "files": [
+    "blender/ops_truck_page.py",
     "blender/ops_vehicles.py",
+    "blender/ui_truck_page.py",
     "blender/vehicle_combos.py",
     "blender/vehicles.py"
    ],
@@ -24773,17 +24787,31 @@
    ],
    "kind": "derived"
   },
-  "fr_v_c": {
-   "files": [
-    "blender/ops_vehicles.py",
-    "blender/ui_vehicles.py"
-   ],
-   "kind": "derived"
-  },
   "fr_v_dirt": {
    "files": [
     "blender/ops_vehicles.py",
-    "blender/ui_vehicles.py"
+    "blender/ui_truck_page.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_v_logo_size": {
+   "files": [
+    "blender/ops_truck_page.py",
+    "blender/ui_truck_page.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_v_name": {
+   "files": [
+    "blender/ops_vehicles.py",
+    "blender/ui_truck_page.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_v_number": {
+   "files": [
+    "blender/ops_truck_page.py",
+    "blender/ui_truck_page.py"
    ],
    "kind": "derived"
   },
@@ -24819,7 +24847,6 @@
   },
   "fr_vact": {
    "files": [
-    "blender/ops_vehicles.py",
     "blender/ui_vehicles.py"
    ],
    "kind": "derived"
@@ -24853,7 +24880,7 @@
   },
   "fr_vehicle_": {
    "files": [
-    "blender/ui_vehicles.py"
+    "blender/ui_truck_page.py"
    ],
    "kind": "name"
   },
@@ -24889,12 +24916,6 @@
    ],
    "kind": "derived"
   },
-  "fr_vehicle_paint": {
-   "files": [
-    "blender/ui_vehicles.py"
-   ],
-   "kind": "name"
-  },
   "fr_vehicle_part": {
    "files": [
     "blender/vehicles.py"
@@ -24906,6 +24927,12 @@
     "blender/vehicle_pieces.py"
    ],
    "kind": "derived"
+  },
+  "fr_vehicle_parts_paint": {
+   "files": [
+    "blender/ui_truck_page.py"
+   ],
+   "kind": "name"
   },
   "fr_vehicle_piece": {
    "files": [
@@ -24930,12 +24957,6 @@
     "blender/vehicles.py"
    ],
    "kind": "derived"
-  },
-  "fr_vehicle_use": {
-   "files": [
-    "blender/ui_vehicles.py"
-   ],
-   "kind": "name"
   },
   "fr_version": {
    "files": [
@@ -25040,7 +25061,9 @@
   },
   "fr_vpath": {
    "files": [
+    "blender/ops_truck_page.py",
     "blender/ops_vehicles.py",
+    "blender/ui_truck_page.py",
     "blender/ui_vehicles.py"
    ],
    "kind": "derived"
@@ -25445,6 +25468,12 @@
    "kind": "derived"
   },
   "fr_wet_sand": {
+   "files": [
+    "blender/wading_machine.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wet_way": {
    "files": [
     "blender/wading_machine.py"
    ],

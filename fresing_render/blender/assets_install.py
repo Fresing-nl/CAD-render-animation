@@ -26,6 +26,8 @@ from ..core import assets_pack as ap
 from ..core import updates as core_updates
 from . import assets
 
+TEXT_OFFLINE = "Online access is off: nothing is downloaded (Allow online access is under Updates)"
+OLD_DOWNLOAD = 3600.0                   # a download nobody wrote to for this long (s) was cut off: removed
 START_DELAY = 6.0                       # seconds after start-up (the app's own update check asks at 4 s)
 
 STATE: dict = {
@@ -34,7 +36,8 @@ STATE: dict = {
     "company": None,                    # {"folder", "update", "badge"} read at register (main thread)
 }
 DL: dict = {"active": False}           # the download (written by its thread, read by the main thread)
-TEST: dict = {"install_dir": None}     # tests and the PC check: another install folder (the PC's own is never touched)
+TEST: dict = {"install_dir": None,     # tests and the PC check: another install folder (the PC's own is never touched)
+              "online": None}          # … and True: a made-up pack from a folder of the test, whatever online access says
 _threads: dict = {}
 
 
@@ -59,6 +62,11 @@ def pack_dir() -> str:
 
 def download_dir() -> str:
     return os.path.join(bpy.utils.user_resource("CONFIG"), ai.UPDATE_DIR)
+
+
+def online() -> bool:
+    """Blender's online access, asked anew at every way to the network (task 0943)."""
+    return bool(bpy.app.online_access) if TEST["online"] is None else bool(TEST["online"])
 
 
 def installed() -> str:
@@ -116,17 +124,19 @@ def swap_at_start() -> dict:
     d = install_dir()
     if not d or (bpy.app.background and not TEST["install_dir"]):
         return {}
-    if not os.path.isdir(os.path.join(d, ai.NEW)):
+    if not ai.pending(d):
         return {}
     from . import updates
     if not TEST["install_dir"] and updates.other_blenders():
         res = {"state": "later", "line": "another Fresing Render of this install is open"}
     else:
-        res = ai.swap(d)
+        res = ai.swap(d, _version())
     STATE["swap"] = res
     if res.get("state") == "swapped":
         print("Fresing Render (assets):", res["line"])
         assets.forget()
+    elif res.get("state") == "damaged":
+        print("Fresing Render (assets):", res["line"])
     elif res.get("state") == "later":
         print("Fresing Render (assets): the downloaded pack is put in place at a later start –", res.get("line"))
     return res
@@ -166,14 +176,14 @@ def check_in_background(index_url: str = "") -> bool:
     th = _threads.get("check")
     if th is not None and th.is_alive():
         return False
-    if not bpy.app.online_access:
+    if not online():
         STATE["check"] = {"state": "off", "line": "Online access is off: no pack update check (Allow online access "
                                                   "is under Updates)"}
         return False
     box: dict = {}
 
     def work():
-        box["res"] = check(index_url)
+        box["res"] = check(index_url) if online() else {"state": "off", "line": TEXT_OFFLINE}
 
     STATE["check"] = {"state": "checking", "line": "Looking for a pack update …"}
     th = threading.Thread(target=work, name="fresing-assets-update-check", daemon=True)
@@ -210,13 +220,15 @@ def _worker(listing: dict, address: str, dest: str, where: str) -> None:
         DL["done"], DL["total"] = done, total
 
     try:
+        if not online():                                  # asked again right before the first byte
+            raise core_updates.DownloadError(TEXT_OFFLINE)
         core_updates.download(address, dest, size=listing["bytes"], sha256=listing["sha256"], version=_version(),
                               progress=progress, should_stop=lambda: DL.get("stop"))
         DL.update(phase="check", done=0, total=listing["bytes"])
         ai.stage(dest, where, listing, _version(), progress=progress, should_stop=lambda: DL.get("stop"))
         DL["staged"] = listing["version"]
     except core_updates.DownloadError as exc:
-        DL["error"] = "" if str(exc) == "stopped" else f"Download failed: {exc}"
+        DL["error"] = {"stopped": "", TEXT_OFFLINE: TEXT_OFFLINE}.get(str(exc), f"Download failed: {exc}")
     except ai.StageError as exc:
         DL["error"] = "" if str(exc) == "stopped" else f"The downloaded pack was not used: {exc}"
     except Exception as exc:  # noqa: BLE001
@@ -240,16 +252,21 @@ def start_download(blocking: bool = False) -> str:
     why = blocked()
     if why:
         return why
+    if not online():
+        return TEXT_OFFLINE
     listing = offer["listing"]
     folder = download_dir()
     os.makedirs(folder, exist_ok=True)
-    for old in os.listdir(folder):                    # earlier, unfinished downloads
+    for old in os.listdir(folder):                    # earlier, unfinished downloads – not the one another Fresing
+        path = os.path.join(folder, old)              # Render of this PC is writing right now
         if old.endswith((".zip", ".part")):
             try:
-                os.remove(os.path.join(folder, old))
+                if time.time() - os.path.getmtime(path) > OLD_DOWNLOAD:
+                    os.remove(path)
             except OSError:
                 pass
-    dest = os.path.join(folder, listing["file"])
+    stem, ext = os.path.splitext(listing["file"])
+    dest = os.path.join(folder, f"{stem}-{os.getpid()}{ext}")
     address = ai.zip_address(offer.get("index_url") or core_updates.DEFAULT_INDEX_URL, listing)
     DL.clear()
     DL.update(active=True, version=listing["version"], done=0, total=listing["bytes"], error="", staged="",
@@ -316,6 +333,8 @@ def draw(layout, context) -> None:
     sw = STATE["swap"]
     if sw.get("state") == "swapped":
         ui.wrap(box, context, sw["line"], icon="CHECKMARK")
+    elif sw.get("state") == "damaged":
+        ui.wrap(box, context, sw["line"], icon="ERROR", alert=True)
     if DL.get("active"):
         total = DL.get("total") or 0
         done = DL.get("done") or 0
@@ -339,7 +358,7 @@ def draw(layout, context) -> None:
                                                          "app_old": "INFO"}.get(state, "NONE"))
     elif sw.get("state") == "later":
         ui.hint(box, context, "A downloaded pack waits: it is put in place at a start with no other Fresing Render "
-                              "of this install open")
+                              f"of this install open ({sw.get('line') or 'in use'})")
     if state not in ("checking", "off", "staged"):
         box.operator("fresing.assets_update_check", text="Look for a pack update", icon="FILE_REFRESH")
 

@@ -6496,7 +6496,7 @@
 ],
 "lesson": "",
 "since": "0.2.705",
-"changed": "",
+"changed": "0.2.713",
 "workspaces": [
 "offshore",
 "product",
@@ -6568,6 +6568,64 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Many vehicles"
+},
+{
+"id": "scene.vehicles_paint",
+"title": "Vehicle paint: ready paints, a drum's or a tail's own colour, your logo or name",
+"family": "scene",
+"panel": "FRESING_PT_road_vehicles",
+"fold": "",
+"button": "fresing.veh_paint",
+"text": "",
+"prop": "",
+"guide": "vehicle-paint",
+"tour": [
+"road_vehicles"
+],
+"pccheck": [
+"scene.vehicles"
+],
+"lesson": "",
+"since": "0.2.711",
+"changed": "",
+"workspaces": [
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Vehicle paint"
+},
+{
+"id": "scene.vehicles_own",
+"title": "Save as mine: your own vehicles, for every project, your department or your company",
+"family": "scene",
+"panel": "FRESING_PT_road_vehicles",
+"fold": "",
+"button": "fresing.veh_save",
+"text": "",
+"prop": "",
+"guide": "own-vehicles",
+"tour": [
+"vehicle_own"
+],
+"pccheck": [
+"scene.vehicles_own"
+],
+"lesson": "",
+"since": "0.2.713",
+"changed": "",
+"workspaces": [
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Own vehicles"
 },
 {
 "id": "animation.people",
@@ -12261,7 +12319,7 @@
 ],
 "lesson": "",
 "since": "0.2.666",
-"changed": "",
+"changed": "0.2.712",
 "workspaces": [
 "cnc",
 "offshore",
