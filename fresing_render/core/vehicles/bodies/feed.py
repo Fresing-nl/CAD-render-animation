@@ -86,7 +86,7 @@ def roof(b, v, g):
             b.pipe("LID HINGE", "steel", [(a, y0 - .04, TOP + .05), (e, y0 - .04, TOP + .05)], .012, 8)
     b.gangway((g.a + .08, g.c - .06), (.52, .93), TOP + .055, "alu")
     b.folding_rail(g.a + .16, g.c - .14, .955, TOP + .06, v.rail == "up", 1.0, "alu", 84.0)
-    b.ladder(g.c + .045, .74, SUB - .10, TOP + .06, .36)
+    b.ladder(g.c + .045, .74, SUB - .02, TOP + .06, .36)
     if b.near:
         for q in (.55, .93):
             b.pipe("LADDER LOOP", "alu", [(g.c + .045, q, TOP + .05), (g.c + .045, q, TOP + .36), (g.c - .22, q, TOP + .36), (g.c - .22, q, TOP + .06)], .015, 8, bend=.07) if v.rail == "up" else None
@@ -166,7 +166,7 @@ def rear(b, v, g):
     b.beam("REAR ARM", "chassis", (g.c - .10, .43, -.05), (L - .06, .43, -.05), .08, .11, .005, both=True)
     for s in (1, -1):
         b.stripes("front", tuple(sorted((s * .72, s * (W - .02)))), (-.11, .01), L - .0098, lean=s, out=-1)
-    b.gangway((g.c + .02, L - .07), (-.40, W - .04), .012, "alu") if b.near else None
+    b.gangway((g.c + .02, L - .07), (-.40, W - .04), .070, "alu") if b.near else None
     if b.near:                                                                              # the scale's screen and the valves for every chamber
         b.box("CONTROL BOX", "stainless", (g.c + .01, g.c + .16), (-.36, .16), (1.05, 1.62), .015)
         b.screen((g.c + .162, -.10, 1.47), "x", .30, .20, "black")

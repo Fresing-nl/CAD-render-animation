@@ -234,7 +234,7 @@ def boom(b, v, g):
                 b.lathe("HOSE MOUTH", "alu", [(0, .10), (r * 1.02, .10), (r * 1.18, .08), (r * 1.18, .02), (r * .95, 0), (r * .95, -.18), (0, -.18)], (C[0] + q - .015, 0, drop), "z", 18)
                 if b.near:
                     b.pipe("HOSE LINE", "black", [(e - .20, -.07, zb - .08), (e + .02, -.10, zb - .25), (C[0] + q - .03, -.09, drop + .25)], .010, 6)
-        b.work_lamp(dp + .30, .20, zb - .02, "boom_work", (-1, 0, -.4)) if b.near else None
+        b.work_lamp(dp + .30, .20, zb - .02, "boom_work", (-1, 0, -.4))
 
 
 def reel(b, v, g):
@@ -290,8 +290,8 @@ def rear(b, v, g):
             b.pipe("LONG TOOL", m, [(L - .06, y + q, z + .02), (L - .06, y + q, 1.50 + q)], .014, 8)
         b.sheet("SHOVEL", "steel", rounded(rect(y - .05, z + .02, y + .15, z + .32, 0), .06, 3), "front", L - .050, L - .046)
         b.cone(L - .30, -.42, z, .50, 3)
-    b.beacon(L - .20, 1.14 if not g.sewer else -1.10, 1.42 if g.sewer else 1.30, "rear_beacon") if b.near and g.sewer else None
-    b.work_lamp(L - .12, -.92, 1.42, "rear_work") if b.near else None
+    b.beacon(L - .20, 1.14 if not g.sewer else -1.10, 1.42 if g.sewer else 1.30, "rear_beacon") if g.sewer else None
+    b.work_lamp(L - .12, -.92, 1.42, "rear_work")
 
 
 def ladder(b, v, g):

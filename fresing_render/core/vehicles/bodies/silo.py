@@ -84,8 +84,8 @@ def outlet_cones(b, v, g, skin):
         b.lathe("BUTTERFLY VALVE", "castiron", [(0, -.10), (.15, -.10), (.15, -.075), (.12, -.07), (.12, .02), (.15, .03), (.15, .10), (0, .10)], (d, 0, 0), "z", 22) if b.near else None
         if b.near:
             b.pipe("AIR RING", "alu", [(d + .24 * math.cos(t), .24 * math.sin(t), lo + .10) for t in np.linspace(0, 2 * math.pi, 17)], .017, 6)
-            b.pipe("VALVE SHAFT", "steel", [(d, .10, -.02), (d, 1.10, -.02)], .012, 6)                         # its lever is worked from the side
-            b.beam("VALVE LEVER", "red_hose", (d, 1.10, -.02), (d - .20, 1.115, .02), .010, .032, .003)
+            b.pipe("VALVE SHAFT", "steel", [(d, .10, .045), (d, 1.10, .045)], .012, 6)                         # its lever is worked from the side
+            b.beam("VALVE LEVER", "red_hose", (d, 1.10, .055), (d - .20, 1.115, .095), .010, .032, .003)
 
 
 def piping(b, v, g):
@@ -182,7 +182,7 @@ def way_up(b, v, g):
     if v.ladder == "front":
         r, y = g.R + .10, 1.19
         t = np.radians([20, 38, 56])
-        line = [(y, SUB - .12 if not g.tips else SUB + .12), (y, g.zm + .22), *[(r * math.cos(a), g.zm + r * math.sin(a)) for a in t]]
+        line = [(y, SUB - .04 if not g.tips else SUB + .12), (y, g.zm + .22), *[(r * math.cos(a), g.zm + r * math.sin(a)) for a in t]]
         d = g.a + (.62 if not g.tips else .30)
         b.side_ladder(d, line, "alu")
         for q in (d - .18, d + .18) if b.near else ():

@@ -92,7 +92,7 @@ def along(b, v, g):
             if s < 0:
                 b.flip(n0, had)
         for d in np.linspace(d0 + .2, d1 - .2, max(3, round((d1 - d0) / 1.1))) if b.near else ():
-            b.beam("LOCKER ARM", "chassis", (d, .46, SUB - .05), (d, y - .03, z0 - .02), .05, .035, .004, both=True)
+            b.beam("LOCKER ARM", "chassis", (d, .46, SUB - .045), (d, y - .03, max(z0 + .01, .05)), .05, .035, .004, both=True)
         b.tape(d0 + .03, d1 - .03, y + .0045, z0 + .030, .05)
         b.side_markers(y + .004, z1 - .08, d0 + .55, d1 - .55)
         return
@@ -107,17 +107,17 @@ def along(b, v, g):
         s = .80 - .085 * k
         b.pipe_run("MILK PIPE", "stainless", [(d, .30, Z0 + .06), (d, s, SUB + .01), (g.c + .10, s, SUB + .01)], .032, .11, (.5,)) if b.near else None
     if v.side == "hose":
-        dc = g.a + .95
-        R = .34
-        t = np.linspace(-math.pi * .5, math.pi * 5.5, 70 if b.close else 26)
-        k = t / (2 * math.pi)
-        yy = lambda zz: max(wide_at(g.o, min(max(zz, Z0 + .02), g.z1 - .02)), 1.0) + .05                                            # noqa: E731
-        pts = [(dc + (R - .045 * q) * math.cos(a), yy(.72 + R * 1.25 * math.sin(a)) + .020 * q, .72 + (R * 1.25 - .045 * q) * math.sin(a)) for a, q in zip(t, k)]
-        b.pipe("COILED HOSE", "food_hose", [*pts, (dc + .30, pts[-1][1] + .02, .16), (dc + .60, 1.12, .12)], .030, 9)
-        b.camlock((dc + .64, 1.12, .12), (-1, 0, 0), .036, "stainless", "stainless")
-        for zz in (.72 + R * 1.25 - .05,):
-            for e in (-.15, .15):
-                b.pipe("HOSE HOOK", "stainless", [(dc + e, yy(zz) - .09, zz - .06), (dc + e, yy(zz) + .17, zz - .06), (dc + e, yy(zz) + .19, zz + .04)], .011, 8, bend=.03)
+        dc = g.a + 1.05                                                                     # a long coil on two brackets at the foot, where the tank curves away
+        t = np.linspace(-math.pi * .5, math.pi * 5.5, 82 if b.close else 26)
+        pts = []
+        for a in t:
+            q = a / (2 * math.pi)
+            c, si = math.cos(a), math.sin(a)
+            pts.append((dc + (.58 - .035 * q) * math.copysign(abs(c) ** .6, c), 1.07 + .022 * q, .325 + (.135 - .012 * q) * math.copysign(abs(si) ** .8, si)))
+        b.pipe("COILED HOSE", "food_hose", [*pts, (dc + .30, 1.16, .205), (dc + .70, 1.16, .185)], .030, 9)
+        b.camlock((dc + .74, 1.16, .185), (-1, 0, 0), .036, "stainless", "stainless")
+        for e in (-.36, .36):
+            b.pipe("HOSE HOOK", "stainless", [(dc + e, .46, .145), (dc + e, 1.20, .145), (dc + e, 1.215, .27)], .014, 8, bend=.03)
 
 
 # --------------------------------------------------------------------------------------------- the cabinet

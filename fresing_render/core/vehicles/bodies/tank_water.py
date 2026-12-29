@@ -55,10 +55,14 @@ def on_top(b, v, g):
     if b.near:                                                                          # what fills it from a standpipe: up the side, over the edge, into the top
         q = g.hoops[1] + .22
         w = wide_at(g.o, g.zm) + .075
-        b.pipe_run("FILL PIPE", "galv", [(q, w, SUB + .20), (q, w, g.zm + .25), (q, .55, g.z1 + .10), (q, .20, g.z1 + .10), (q, .20, g.z1 - .06)], .038, .22, (.10,))
-        b.camlock((q, w, SUB + .17), (0, 0, -1), .046, "steel", "alu")
-        for zz in (g.zm - .25, g.zm + .16):
-            b.box("PIPE CLIP", "galv", (q - .05, q + .05), (wide_at(g.o, zz) - .02, w + .044), (zz - .015, zz + .015), .004)
+        if w > 1.20:                                                                    # no room beside a broad tank: up between cab and tank
+            b.pipe_run("FILL PIPE", "galv", [(.09, .62, SUB + .16), (.09, .62, g.z1 + .02), (g.a + .30, .62, g.z1 + .02), (g.a + .30, .62, g.z1 - .16)], .038, .16, (.10,))
+            b.camlock((.09, .62, SUB + .13), (0, 0, -1), .046, "steel", "alu")
+        else:
+            b.pipe_run("FILL PIPE", "galv", [(q, w, SUB + .20), (q, w, g.zm + .25), (q, .55, g.z1 + .10), (q, .20, g.z1 + .10), (q, .20, g.z1 - .06)], .038, .22, (.10,))
+            b.camlock((q, w, SUB + .17), (0, 0, -1), .046, "steel", "alu")
+            for zz in (g.zm - .25, g.zm + .16):
+                b.box("PIPE CLIP", "galv", (q - .05, q + .05), (wide_at(g.o, zz) - .02, w + .044), (zz - .015, zz + .015), .004)
     y0, y1 = .36, .70
     b.grating((g.a + .10, g.c + .02), (y0, y1), g.walk)
     if b.near:
@@ -224,7 +228,7 @@ def litres(v):
 def high(v):
     g = shape(v)
     top = max(g.walk + .10, g.z1 + .20)
-    return max(top, g.gun[2] + .47) if g.gun else top
+    return max(top, g.gun[2] + .52) if g.gun else top
 
 
 def letters(v):
@@ -248,7 +252,7 @@ READY = (
 )
 
 O = Option
-MODULE = Body("tank_water", "Tank for water", make, weight=0, version=2, hangs=.30, length=(3.6, 7.6, .05, 5.0), high=high, gives=("closed", "tank"), usual=REAR, letters=letters, ready=READY,
+MODULE = Body("tank_water", "Tank for water", make, weight=0, version=2, hangs=.30, length=(3.8, 7.6, .05, 5.0), high=high, gives=("closed", "tank"), usual=REAR, letters=letters, ready=READY,
               painted={"vessel": "Tank", "second": "Second colour", "works": "Platform and racks"},
               fields=(Field("style", "Shape", (O("round", "Round", 6), O("oval", "Oval", 5))),
                       Field("livery", "Tank's paint", (O("plain", "One colour", 6), O("band", "A band along it", 4), O("slash", "Two colours, slanting", 2))),

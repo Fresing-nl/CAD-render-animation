@@ -236,7 +236,7 @@ def rear(b, v, g):
         b.pipe("SPADE", "wood", [(g.c + .10, .54, .20), (g.c + .10, .54, 1.25)], .016, 8)
         b.sheet("SPADE BLADE", "steel", rounded(rect(.45, .0, .63, .28, 0), .05, 3), "front", g.c + .094, g.c + .100)
         b.push_buttons(g.c + .05, -W + .20, 1.30, "-x", 4, 2, "panel_grey") if not g.tip else None
-        b.work_lamp(g.c + .02, -.95, TOP - .12, "rear_work", (-1, 0, -.8)) if not g.tip else None
+    b.work_lamp(g.c + .02, -.95, TOP - .12, "rear_work", (-1, 0, -.8)) if not g.tip else None
     b.beacon(.70, W - .22, TOP + .12, "body_beacon", both=True)
 
 

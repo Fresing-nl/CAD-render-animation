@@ -209,8 +209,8 @@ def rear(b, v, g):
         b.box("STEP", "galv", (g.c + .10, g.c + .30), (.62, .98), (SUB + .015, SUB + .035), .004)
         for y in (.62, .98):
             b.pipe("RIM GRIP", "galv", [(g.c + .075, y, RIM - .05), (g.c + .075, y, RIM + .30), (g.c - .15, y, RIM + .30), (g.c - .15, y, RIM)], .015, 8, bend=.07) if v.top == "grid" else None
-        b.work_lamp(g.c + .10, -.60, RIM - .16, "spread_work", (-1, 0, -1.2))
         b.pipe("RIM LAMP CABLE", "black", [(g.c + .05, -.60, RIM - .16), (g.c + .05, -.60, FOOT + .3)], .007, 5)
+    b.work_lamp(g.c + .10, -.60, RIM - .16, "spread_work", (-1, 0, -1.2))
     b.beam("BEACON POST", "body", (g.c + .06, HALF - .12, RIM - .10), (g.c + .06, HALF - .12, RIM + .10), .04, .04, .004, both=True)
     b.beacon(g.c + .06, HALF - .12, RIM + .10, "body_beacon", both=True)
     y = HALF + .036

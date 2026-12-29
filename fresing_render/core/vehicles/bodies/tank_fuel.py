@@ -115,7 +115,7 @@ def on_top(b, v, g):
 
 # --------------------------------------------------------------------------------------------- along the foot
 def along(b, v, g):
-    z0, z1 = .0, g.edge
+    z0, z1 = .045, g.edge
     if v.apron == "panel":
         for tail, f0, f1 in cut(g.s0, g.s1, v, g):
             panel(b, g, f0, f1, z0, z1, tail)
@@ -135,9 +135,9 @@ def along(b, v, g):
         b.side_markers(1.238, z, g.s0 + .3, g.s1 - .3)
     if v.tubes == "yes":
         for s in (1, -1):
-            b.hose_tube(g.s0 + .10, g.s1 - .12, s * 1.095, .095, .078)
+            b.hose_tube(g.s0 + .10, g.s1 - .12, s * 1.095, .135, .078)
         for d in np.linspace(g.s0 + .5, g.s1 - .5, 4) if b.near else ():
-            b.beam("TUBE ARM", "chassis", (d, .46, .045), (d, 1.16, .008), .04, .012, 0, both=True)
+            b.beam("TUBE ARM", "chassis", (d, .46, .055), (d, 1.16, .050), .04, .012, 0, both=True)
     if v.boxes == "yes":
         for s in (1, -1):
             case(b, .16, s * 1.03, .52)
@@ -374,7 +374,7 @@ def litres(v):
 
 def high(v):
     g = shape(v)
-    return g.top + .07
+    return g.top + .10
 
 
 def letters(v):

@@ -131,7 +131,7 @@ def leaf_hose(b, v, g):
         b.lathe("HOSE MOUTH", "steel", [(0, -.02), (r * 1.04, -.02), (r * 1.10, 0), (r * 1.04, .02), (r * 1.04, .34), (r * 1.16, .36), (r * 1.16, .38), (0, .38)], (far - .02, -.33, .43), (.0, 1, -.06), 20)
         if b.near:
             for q in (-.05, .22):
-                b.pipe("MOUTH HANDLE", "black", [(far + .07, -.28 + q, .46), (far + .17, -.28 + q, .50), (far + .17, -.28 + q + .10, .50), (far + .07, -.28 + q + .10, .46)], .011, 8, bend=.03)
+                b.pipe("MOUTH HANDLE", "black", [(far + .07, -.28 + q, .46), (far + .15, -.28 + q, .50), (far + .15, -.28 + q + .10, .50), (far + .07, -.28 + q + .10, .46)], .011, 8, bend=.03)
             for k in (3, 4):
                 d, y, zz = pts[k]
                 b.lathe("HOSE BAND", "steel", [(r + .001, -.025), (r + .010, -.025), (r + .010, .025), (r + .001, .025)], (d, y, zz), (-1, -.25, -.12), 18)
@@ -246,7 +246,7 @@ def make_sweeper(b, v):
     under(b, v, g)
     rear(b, v, g)
     b.side_markers(W + .003, .24, .35, g.L - .75) if not g.up else b.side_markers(W + .003, .24, .35, F - .1)
-    b.work_lamp(.70, W - .04, LOW - .06, "gear_work", (-.1, .5, -1), both=True) if b.near else None
+    b.work_lamp(.70, W - .04, LOW - .06, "gear_work", (-.1, .5, -1), both=True)
     if not g.up:
         b.boxes = [((g.rear(1.0) - F, 2.3, TOP - LOW), (-(F + g.rear(1.0)) / 2, 0, (TOP + LOW) / 2)), ((F, 2.3, TOP - LOW), (-F / 2, 0, (TOP + LOW) / 2))]
         b.logo = [(s, -(F + 1.0 + g.rear(1.5)) / 2, 1.24, g.rear(1.5) - F - 1.15, .55, W + .002) for s in (1, -1)]
