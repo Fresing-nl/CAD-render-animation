@@ -8,7 +8,7 @@ import bpy
 
 from ..core.vehicles import lettering, paint
 
-VERSION = 5                         # of these node groups: raise it (and ``vehicles.VERSION``) when they change
+VERSION = 7                         # of these node groups: raise it (and ``vehicles.VERSION``) when they change
 LETTERS = "FR vehicle letters"
 
 
@@ -148,13 +148,13 @@ def paint_group():
     waist, cab_as, body_as = b.split(_own(b, "g"))
     front, per, pearl = b.split(_own(b, "x"))
     body = k.gt(zone, .4)
-    flat = k.lt(k.abs(y), k.add(1.29, k.mul(body, .11)))                      # (not over the mirrors)
+    f0, f1, wider = b.split(_own(b, "f"))
+    flat = k.lt(k.abs(y), k.add(k.add(1.29, wider), k.mul(body, .11)))                      # (not over the mirrors)
     first, second = _own(b, "c"), _own(b, "d")
     col = _mix(b, body, _own(b, "a"), _own(b, "b"))
     given, own = _tell(b, "ct")
     col = _mix(b, k.mul(cloth, given), col, own)
     t = k.mul(k.sub(front, x), per)                                           # 0 at the front, 1 at the rear of the whole train
-    f0, f1, _ = b.split(_own(b, "f"))
     f = b.m("DIVIDE", k.sub(t, f0), k.either(k.sub(f1, f0), .001), clamp=True)
     col = _mix(b, k.mul(k.gt(f1, 0.0), f, f, k.sub(3.0, k.mul(f, 2.0))), col, first)
     given, own = _tell(b, "cl")

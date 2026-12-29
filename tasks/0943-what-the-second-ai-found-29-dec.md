@@ -90,6 +90,61 @@ From 0942b:
 **Independent check: yes** (Windows-only paths, the user's installation).
 **Done when** also: every step of the helper made to fail once, one after the other: afterwards the app starts with the old or the new version, never plain Blender, and its window says which.
 
+### Report 0944 (29 Dec)
+
+**Result.** An update ends with the expected version or with the old one, its layout too, and the app says which. All points of the
+brief are built. The new tests (53 of 54 in `tests/test_update_end_0944.py`, 7 of 7 in `test_updates_blender.py`) fail on the code of
+before – some of them only because a function they call is new.
+
+**What changed**
+- **No safety copy, no update** (7): nothing is touched, the message says why (disk full: how much room), the app starts.
+- **Only the expected version counts** (8): anything else, a half-deleted folder too, gives way to the safety copy.
+- **A set address that cannot be read** (10) stops the check with one line; never GitHub instead.
+- **Online access** (11) is asked at the press, before every request and at every piece of a download. The company guide says what
+  "off at start" leaves on and names both registry places.
+- **Smaller points:** a second Blender is waited for · a layout that cannot be written is said · one download name per process.
+- **Every step made to fail once** (3 kinds of update × 3 kinds of error, each more than 25 steps): always one start of the app, always
+  a whole old or whole new version, and its words fit.
+
+**Independent check** (a Claude subagent that did not write it, two rounds, with real Blender 5.2.3). All my own tests had passed; it found:
+- a new version that cannot start was called "Updated": Blender's second try does not switch it on and says OK;
+- two updates at once took both versions away; · a stalled installer blocked every later update;
+- after a put-back that failed, the next update threw the only whole copy away, and "still works" was said about mixed files;
+- round two, in my repair: an old version that cannot start could not be updated any more; two gaps in the new notes.
+All mended with a test each; its real-Blender scenes repeated afterwards: right each time.
+
+**Measured** (4-core Linux test machine): real app updated in its window: "save" 37 of 37, "without saving" 37 of 37 checks ("save" was run before
+the check's repairs, "without saving" between its two rounds; the full run repeats them).
+
+**GitHub: two full runs.** The first (52416581157) was red: with online access off, "Update now" named that before a delayed queue
+start (old test, order put right), and the PC-check record needed writing again – both could have been found locally: `test_queue_safety.py`
+names `preflight`, `test_pccheck_split.py` guards every PC-check line. Its nine red Windows jobs never tested anything: one hung in the code fetch, eight gave up after 15 min
+waiting for the build job (`tools/ci_wait_build.py` got HTTP 403 in all eight, while the build was done); r35 hung in the
+code fetch too. The second (52431425770) is green, the Windows in-app update with it, after one re-run of "test suite 19": all its
+tests had passed, but it reached the 15-minute limit in its clean-up.
+
+**After the train sent it back** (0943 landed first; only `docs/COMPANY-USE.md` and its copy conflicted): `main` 0.2.713 merged, a third
+full run (52475663760) green after one re-run of three pieces – r11 and r31 had hung in the code fetch, "test suite 26" had run out of time.
+Read against 0943's uninstaller: its rules take what an update can leave behind (`.fresing_render-back`, `-failed`, `.new`, `fresing_update/`).
+
+**Left open**
+- **The assets pack** (`blender/assets_install.py`, 0943, on `main` since 0.2.712): asks online access at the press and before the
+  first byte, not all through the download (`allowed=` of `core.download` would do that). With an address that cannot be read it
+  asks nobody (tried after the merge).
+- An add-on or driver that kills Blender while it closes, before its words are written: the old version comes back at every update.
+  Rare; the message names Install.bat.
+- A config folder that is away as a whole (a share) still counts as "no address set". Rare, by reading only.
+- **Windows:** the time limit's `taskkill`, read-only files and the read of a held file were only read, not tried there.
+- **For the lead, CI:** `ci_wait_build.py` does not say *why* GitHub refuses (403, probably its request limit when many runs go at
+  once) and gives up the whole job for it; "test suite 19" ran 14.3 min of tests against 7.9 planned for the job.
+- **For the lead, soon:** "test suite 26" passed with 14.9 of its 15 minutes (planned 8.7), so it can stop anybody's run:
+  `test_two_cranes_agree_0936_b.py` has no time in `tools/ci_times.json`, and on the first, slow machine most of its files took 2 to 4
+  times theirs.
+- Small edits outside the listed files: `update_window.py`, `blender/prefs.py` (one label), `pccheck/lines/app.py` (one argument),
+  `docs/UPDATES.md`, `docs/guide/050-start.md`.
+
+**Model:** Opus · High was right: the hard part was what the author's own tests did not see.
+
 # 0945 – The render server loses no picture and sends no other
 
 **Files:** `server/farm.py`, `share.py`, `sender.py`, `receiver.py`, `store.py`, `blender/server_link.py`, `ops_server.py`, `docs/COMPANY-USE.md` and its copy (only the lines on the server), their tests.

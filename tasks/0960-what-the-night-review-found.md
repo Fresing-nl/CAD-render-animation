@@ -93,3 +93,90 @@ Elsewhere: 0959a 6, the third case (a picture that cannot be removed) → 0952 �
 ---
 
 ## Reports
+
+### 0969 – Ships keep their movement; ramps reach the quay (29 Dec 2026)
+
+**Both findings happened on `main` as described** (0959c 2 and 7), on the web machine (Linux, 4 cores, no graphics card).
+
+**1. What moves keeps its own thing at every level.** The four ramp parts and the three of the folding crane are drawn in plain shape at Light, as parts of their own; both ships stay under Light's 8,000 triangles. Brothers found on the way, mended too:
+- radars and some thrusters are thinned to nothing at Light on 14 of the 25 types: their object went, with its keys. It stays now, with nothing to see.
+- a thing with keys that hung on a part that goes (a crane taken off, the ship removed) jumped at the next frame. It keeps its place at every frame.
+
+**2. A ramp that is down lies on the quay.** Its angles are worked out from where its flaps touch: 2 cm over the quay, no leaf steeper than 10 degrees, beams and hinge clear of the quay's edge. On the usual ships the angles changed by at most 0.5 degrees. Where it cannot be, the ramp is folded up and the ship says for example: "From a car deck 9.6 m over the water the ramp over the quarter cannot lie on a quay 2.0 m high: it would be 12.8 degrees steep, 10 is the most. From there it reaches a quay of 3.5 to 8 m". When deck, quay and ramp are all chosen at once she is refused with that sentence. A car deck higher than her top deck allows is refused too.
+
+**Tested:** `test_ship_moves.py` (48 tests; every type that is there at Close-up, Normal and Light; 6 lengths × up to 11 deck heights × 6 quays, both ramps, measured on the drawn shape), `test_ship_levels.py` (50 random ships, keys on every joint, a keyed thing on each part, through all levels and back: all there, all within 1 mm at three frames). The tests of both findings fail on the code before. The older ship tests pass.
+
+**Outside the named files:** one number in `ship_parts/heavy_house.py` (its version), or the kept shapes without the crane's joints would be read again.
+
+**For the lead:** the side ramp reaches fewer quays than the big one: at 200 m with the usual deck 2.0 to 3.5 m, the big one 1.0 to 4.5 m. 0890c's branch was checked by reading its joints: no other ship there loses one.
+**Seen in pictures (Normal and Light side by side), there before this task and not mended here:** (a) at Light the car carrier's hull has large holes: her shape is drawn with about 8,100 triangles and thinned to 2,550. (b) `fit._box_beam` draws an upright beam as a flat sheet: the folding crane's column and most of its jib are flat at Normal and Close-up too. At Light both are boxes now; at Normal I left the look the owner has seen.
+**Not done:** a ship that goes from "up" to "down" while its ramp has keys still turns by the old keys, because "0" then means the other position.
+**Runs:** the first `[full run]` was replaced while its jobs still waited (the crane's flat column, seen in a picture); the second, 52484299142, is green at the first try. **Model:** Opus, right for this task.
+
+### 0963 – A machine in the sea (29 Dec 2026)
+
+**All three findings happened on `main` as described, and are mended.** Measured on the 4-core web machine, not on the owner's PC.
+
+| | Before | Now |
+| --- | --- | --- |
+| Deck 3.5 m down (0959a 3) | "3.3 m from the water to the deck" until the project was opened again | "0.2 m under water, a wave reaches the deck after 0 m", the same as after opening |
+| Low deck on the beach (0959a 5) | "Stays on dry ground" with 4 cm of wave over its underside | "Stays out of the still water · a wave reaches the deck after … m" |
+| Load put back beside its wire (0959a 4) | OK | says that the wire does not reach its load |
+
+- **The key of How deep:** the deck's underside (place and shape), where the machine stands, its front, its tracks, the still
+  water, the waves as drawn. Brother found: **a plate or ramp on its way** – come, moved or gone – was not in it either.
+- **Speed:** a full look took 440 ms, 410 of it the way over the ground. The way is now kept by itself, so a moved deck costs
+  about 25 ms (60 – 90 ms with the window open). A redraw with nothing changed: 23 ms, before 22 (nearly all of it finding the deck).
+- **The wash:** only ground lower than the wash can come is asked, and only where the sea reaches it: low ground behind a dune stays dry.
+- **A wire's note:** 5,000 parts on the load's joint: 0.17 ms a redraw while nothing moves (before 0.24), 38 ms once after a move
+  (before 0.9 ms, with the old answer).
+
+**Tests:** new `tests/test_wading_moved_0963.py` (7), 4 more in `test_wading.py`, 2 more in `test_draw_wire_0851e.py`. 100 random
+poses of deck and machine, with half a minute of waves each: the same as with everything kept thrown away; one pose really saved and
+opened again. 40 random places of the load the same way. In the real window by hand (Linux): the line follows, the waves a moment later.
+
+**Left open:** 0959a 7 (dry dust under a breaking wave), after 0920. The first half of the line looks at still water only: "Stays
+on dry ground" also when a wave runs over the tracks but not to the deck. A thing on the way whose shape is edited inside the same box
+is not noticed. Finding the deck looks through the whole scene for each part (21 ms at 488 objects): slow on a big model, as before.
+
+**Model:** Opus · Medium asked; right for this. No subagents. **Runs:** one `[full run]` (52484321233), green on the second try: "Linux - test suite 15" stood in a download from GitHub
+inside `test_site_projects.py` (the Thor project, not this task's) until its 15 minutes were over; only that job ran again.
+
+
+### 0964 – Picking up a stopped film
+
+**0959a 6, repeated on 6d402517f.** PC queue, public test crane, Boom up, six 32 × 32 draft PNGs, stopped after three.
+I moved a cube into an existing collection with rendering off, moved the points of its active shape key 4 m and
+overwrote a 3,172-byte red PNG with blue while keeping size and times fixed. In each separate test only frames 4–6
+matched a fresh render. Now all six match. The failed removal case belongs to 0952. No change to `queue.py`.
+
+**0959a 9, repeated on the same film.** Overlap from 10% to 20% remade three byte-identical PNGs. Now the queue
+makes only frames 4–6. Stage and Overlap count through the times written by **Order by stages**. The next cable’s
+kind, thickness and speed joint, and lead motion defaults for new steps and the menu also leave finished frames alone.
+
+**How it works.** The stamp follows collection links through every view layer, including children and a second visible
+link. It reads shape key points, including curve handles. Before reusing a file’s SHA-256 it checks file identity,
+the change time (Windows `FileBasicInfo.ChangeTime`), and the bytes of small files or 4 KiB at each end and the middle
+of a large one. Without a change time or file ID it reads the whole file. A file system reporting an unchanged,
+nonzero change time could still miss an edit outside those blocks if the write time is restored too.
+
+**Checks.** All four queue tests failed before the fix. 124 local tests passed across both film stamp files,
+the queue fixes and the two file mark checks. In 100 edits of the crane film (seed 964), 90 changed the stamp and
+the other 10 gave six byte-identical PNGs each. A Windows stand-in on Linux also caught a change outside
+the sampled blocks and exercised the full read when the query failed. Actual Windows file handling needs the lead’s check.
+
+**Time.** Four Linux cores, Blender 5.2.3, the crane with 500 external 3840 × 2160 JPEGs of 4.99 MB each, one node
+per file. Alternating the old and new queue comparisons, medians of five empty caches and 25 warm comparisons each.
+First 0.974 → 1.142 s (1.17×), warm 0.214 → 0.261 s (1.22×). Both within 1.5× here. The old code also ran slower
+here than in 0959a.
+
+**Other gaps found by reading the data types.** These still need separate render tests.
+- Geometry and objects – vertex group weights, the parent link when the starting world transform stays the same,
+  and point rearrangements that preserve the mean and spread of curves or generated shapes.
+- Images and materials – unsaved edits to pixels of a file-backed image and geometry node modifier inputs stored as
+  custom properties. Generated float images use summary values and large generated images can skip the pixels.
+- Animation – sampled F-curves, easing parameters, NLA strip blending, driver target transform spaces and camera
+  switches on timeline markers. Scene references in compositor nodes and sequencer strips count by name only.
+
+**Handoff.** GPT-6. Medium effort looks right for a fix of this size. One branch push with `[full run]`. GitHub Actions status is
+unavailable here. The lead checks the run and handles the task list and queue.

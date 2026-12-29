@@ -137,8 +137,6 @@ smooth and clean, less small gear than a real one.
 `ship_frame.py` (0890a's) got `Part.normal`, `may()` and a `share()` that counts what is drawn before it makes shapes smaller.
 
 **Triangles** (Close-up / Normal / Light / Far): 217 m 197,494 / 59,958 / 6,346 / 394; with the jacket 224,538 / 71,226 / 5,237 / 394; 173 m 188,840 / 57,159 / 4,688 / 394; 275 m open 185,434 / 53,182 / 6,477 / 400. Repeated units (rails, doors, bollards, window rims: 816 – 1,447 a ship) are not in these.
-**Test files cut** (over 5 minutes each): `test_ship_frame_b.py` and `_c.py` from `test_ship_frame.py`, `test_ship_cargo_cranes.py` and `_ropes.py` from the new `test_ship_cargo.py`.
-
 **Tested** on the 4-core web machine: the five ship test files, 156 passed. The page at 390 and 1,200 px: no sideways scroll, no missing picture, the Copy line right.
 
 **Runs so far:** the first push was meant as a lane run and ran full (51846420051, on the commit before the Normal fix). **Subagents:** the reviewer, once. **Opus · High** was right.
@@ -208,8 +206,11 @@ Page: https://claude.ai/artifact/HDV7frFwLZ8gqU3u7CKjje (`tasks/0890_page/d/`)
 - The booms of the bulk carrier rest on nothing one can see.
 - One size of lifeboat.
 - Ropes to a quay: as before, a function and in the pictures.
+- **For the lead:** 0890c, e1 and e2 change the same shared files (`ship_frame.py`, `ship_space.py`, `heavy_hull.py`, `looks.py`, `tools/ship_pictures.py`); tried on 29 Dec, each conflicts with this branch: whoever lands later settles them by hand, so one after the other, not in one train. `test_ship_frame.py` is cut: texts and refusals stand in `_b`, what fits in `_c`. It and `test_ship_carrier.py` may still be over 5 minutes on GitHub.
 
-**Tested** on the 4-core web machine: all twelve `test_ship_*` files that were there and the new ones, green. New: the cargo ships at 36 sizes and loads (nothing in the same place twice, nothing through the bottom, ropes, cranes, names and signs, the Rhine lamps).
+**Test files cut** (over 5 minutes each): `test_ship_frame_b.py` and `_c.py` from `test_ship_frame.py`, `test_ship_cargo_cranes.py` and `_ropes.py` from the new `test_ship_cargo.py`.
+
+**Tested** on the 4-core web machine: all 13 `test_ship_*` files, green. New: the cargo ships at 36 sizes and loads (nothing in the same place twice, nothing through the bottom, ropes, cranes, names and signs, the Rhine lamps).
 **Runs:** @@RUNS@@
 **Subagent:** the reviewer of the pictures, once. **Opus · High** was right: new hull lines, stowage, tanks.
 

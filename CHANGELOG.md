@@ -5,6 +5,99 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.717 – 29 Dec 2026 – Mixed lifting sets: no false green (0930b) · Coupling and changing vehicles loses nothing (0938) · Parts library sizes and shortcuts (0957) · A machine in the sea and a wire's load are looked at again when they move (0963) · Picking up a stopped film (0964) · Ships keep what moves (0969)
+
+### Mixed lifting sets: no false green (task 0930b)
+
+- **8 Lifting plan > Check and the plan sheet**: every piece of a Lifting gear set that has a WLL now counts – the master
+  link, shackles, hooks, slings, a spreader's top slings – and so does the set's own rating. Before, an overloaded link (125 %)
+  stood in the gear list while Check said 43 %, green. Check and the gear list now give the same worst number.
+- **A padeye's hole turned by 90°** after hanging marks the hang and the checked path out of date. Before, a shackle pulled
+  sideways could stay green at 54 % where it is red.
+- **A hang that is out of date is never green**: it reads "not checked" until you press **Hang on the hook** again. Loads hung on
+  a gear set, or on shackles in padeyes, with an earlier version ask for this once.
+- **The reason in the sentence**: a slack sling "carries nothing"; an eye of 21 mm "does not go through the hole (18 mm)".
+- **A hook between a sling and a lift point** is drawn when slings round a part and lift points share one set.
+- **Hold at end** changed: the checked path is out of date, and **Go there** never jumps past the film's end.
+- The plan sheet calls a set by its card's name only while it is made of the same pieces.
+
+### Coupling and changing vehicles loses nothing (task 0938)
+
+- **Couple a trailer:** its keys go along to the trailer on its wheels, and so does everything that looks at it, follows it or is tied to it: a camera's aim, a Track To, a path.
+- **A coupling that is refused** (a scaled trailer, a truck that pulls one already) leaves everything as it was, a built film too.
+- **Another number of lines or another type for a transporter:** what hangs on its bed stays there. When a joint of yours sits on the bed, the app says so and changes nothing.
+- **Drive it yourself:** Backspace over the moment of coupling and drive on: the truck couples again. End the drive instead, and no half-coupled trailer is left. A trailer that cannot be coupled no longer stops the drive: the view says why.
+- **Test drive > Another vehicle…** asks whether to save whenever something is not saved, also when you kept no drive.
+
+### Parts library sizes and shortcuts (task 0957)
+
+- **Bolts for a hole pattern** keeps the thread you type, including M16. If a bolt needs a larger hole, the preview shows both sizes in mm. You can still click to place the bolts.
+- Star and ball knobs measure their stated diameter. A clamping lever’s length runs to the outside of its tip.
+- **Parts you can resize** checks that the bolts fit and shows how to draw a DN 100 bend with legs of 2000 and 1000 mm.
+- Type `RHS 200 x 100 x 8`, `L 100 x 10 x 2000` or `right` without turning the part or starting a line. To use the letter alone as a shortcut, press Enter after it.
+
+### A machine in the sea and a wire's load are looked at again when they move (task 0963)
+
+- **4 Motion > Drive along a path > In the sea**: move the deck on its machine, or change its shape, and the line about the water
+  and the deck follows at once. Before, it kept the old metres until you opened the project again. The same when a ramp or a
+  plate on the machine's way moved.
+- **Waves that run up the beach count for the deck.** A low deck over sand just above the still water no longer reads "Stays on
+  dry ground" while a wave reaches it. Low ground behind a dune stays dry.
+- **4 Motion > Cables and paths**: a wire that does not reach its load says so as soon as the load, its hook or its joint was moved.
+
+### Picking up a stopped film (task 0964)
+
+- The render queue starts the film again if you move a part into a collection hidden from the render, change a shape key’s points or replace a picture even when its size and saved date stay the same.
+- Changing **Stage** or **Overlap** keeps the finished frames. After **Order by stages**, the queue checks the new timing.
+- A film stopped before this update starts again once.
+
+### Ships keep what moves (task 0969)
+
+- The large ships that are being built (not in the menus yet) keep their ramps, cranes, radars and propellers at every level of detail. Your keys and whatever you hung on them stay as they were.
+- A car carrier's ramp that is down really lies on the quay, and no leaf is steeper than 10 degrees. Where the car deck and the quay do not go together, the ramp stays folded and the ship says why, with the heights it can reach.
+
+## 0.2.716 – 29 Dec 2026 – A crane lifts cables from a rack over a machine (0870d) · Two more ways to paint a truck (0905b) · Updates that end well (0944) · A scale model leaves out what it says (0953)
+
+### A crane lifts cables from a rack over a machine (task 0870d)
+
+- **6 Animation > + > Lift a cable over:** a crane takes a cable from its rack, lifts it over the machine and lays it over its quadrant, then the next one, up to eight. When the hook lets go it is the machine's own cable: it goes into the ground when the machine drives off.
+- The first cable takes four clicks (cable, rack, hook, quadrant). **Next cable…** takes one click each. The app proposes the way, the heights and the times; you can change them.
+- The cable hangs from **two slings**, **one sling** or a **cable grip**, bends as a thick cable does and comes off the rack and over the rims by itself. On the rack it lies straight, its end closed with a cap, and slides off along the supports; in the air the loose end hangs and swings a little. Works with the app's own cranes and with yours from Lifting.
+- What cannot be is said in words: a crane that does not reach, a cable that bends too tight, two cables that cross, a machine that already moves, a cable that another step lifts.
+- It looks right; it is no calculation of forces.
+
+### Two more ways to paint a truck (task 0905b)
+
+- **Vehicles → Paint**: two new schemes. **Two halves, slanting line**: the front in one colour, the rear in another, with a slanting line between them. **Works: one colour, warning strip, worn**: a machine that has worked for years, with chipped paint and a black-and-yellow strip along its lower edge.
+- Behind the scenes: the first two train vehicles in full detail (an electric goods locomotive and a container wagon). You can choose them once trains are finished.
+
+### Updates that end well (task 0944)
+
+- **Update now** ends with the new version or with the one you had, never with something in between. Before it starts it
+  makes a safety copy; when there is no room for that on the disk, nothing is changed and the message says so. If another
+  version than the offered one comes out, the old one goes back, with its layout.
+- A new version that does not start on your PC is no longer reported as "Updated": the old one goes back and the message
+  says why.
+- An installer that hangs is stopped after 15 minutes and never blocks the next update.
+- Only one update runs at a time: a Fresing Render opened while one is being installed does not start a second.
+- When the new version's layout files cannot be written, the app says so instead of "Updated".
+- A second Fresing Render that is opened while the update waits for the first one is waited for too.
+- **Online access off** now also stops an update that was found before: **Update now** asks again when you press it, and
+  a download that is under way stops.
+- An update address set by your company that cannot be read stops the check with one line. The app never asks GitHub
+  instead.
+- The company guide says what "Check for updates at start-up" off leaves on, and names both places in the registry.
+
+### A scale model leaves out what it says (task 0953)
+
+- **File > Model for 3D printing…** now leaves out a cylinder, hose, drag chain or cable that is drawn as a sub-assembly
+  with all its parts. Before, only its name was left out: the tube and the rod were printed, fixed to the base, and the
+  arm could not move. The list has one line for each, with how many parts it has.
+- The files have no flat triangles any more, which some slicers want to repair, and the check of every written file now
+  looks for them, also in the gap test.
+- A joint whose parts are all hidden no longer gets a line in the list and on the picture sheet. A joint that is printed
+  stiff is no longer also said to be "made for 45° each way".
+
 ## 0.2.715 – 29 Dec 2026 – Mixed lifting sets respect the spreader's padeyes and find sling lengths in kilometres (0930a) · Six fixes for parts and films (0939) · Restore and crane load charts (0946)
 
 ### Mixed lifting sets respect the spreader's padeyes and find sling lengths in kilometres (task 0930a)
