@@ -488,6 +488,9 @@ def make(v):
     b.boxes = [((g.L, 2.43, .22), (-g.L / 2, 0, DECK - .11))]
     if e.lift == 0 and e.turn == 0:
         b.boxes += [((.9, 1.0, 1.5), (-g.d, 0, DECK + .8)), ((g.hd + TIP, .34, .62), (-(g.hd - TIP) / 2, 0, g.zb + .12)), ((.86, 1.7, 1.1), (-(g.L - .47), 0, g.bz + .55))]
+    if e.lift == 0 and e.turn == 0:                                        # the user's own logo: on the boom, above its hoses
+        x0, x1 = -(g.hd - 1.40), -.10
+        b.logo = [(s, (x0 + x1) / 2, g.zc + g.h1 * .71, .7 * (x1 - x0), g.h1 * .56, g.w1 / 2 - .002) for s in (1, -1)]
     m = b.done(1)
     inner = {}
     for p in m.parts:                                                      # each group in a colour of its own, when one is chosen

@@ -25,14 +25,14 @@ P = {
     "cp_work": ("pose=work @cam=30,22,4,3.5,0,11.5,24", "Boom out and up, on its legs"), "cp_far": ("pose=far @cam=31,13,4,2,9.8,5.2,28", "Reaching far to the side"), "cp_over": ("pose=over @cam=30,20,4,5,3,8.4,26", "Arm folded over, basket low"),
     "cp_l1": ("axles=4x2 length=4.4 @side", "4.4 m, 22 m working height"), "cp_l2": ("length=6.4 @side", "6.4 m, three axles"), "cp_l3": ("axles=8x4 length=8.4 @side", "8.4 m, four axles"),
     "cp_o_wide": ("basket=wide @cam=9.6,-3.2,2.4,5.4,0,1.2,36", "Basket that slides wider"), "cp_o_glass": ("basket=glass @cam=9.6,-3.2,2.4,5.4,0,1.2,36", "Basket of glass fibre"),
-    "cp_o_chests": ("deck=chests @cam=11.4,5.6,2.4,4.6,0,.9,34", "Deck with tool chests"), "cp_o_plain": ("deck=plain stripes=no lights=none @cam=11.4,5.6,2.4,4.6,0,.9,34", "Plain deck, no stripes, no lights"),
+    "cp_o_chests": ("deck=chests @cam=11.4,5.6,2.4,4.6,0,.9,34", "Deck with tool chests"), "cp_o_plain": ("deck=plain stripes=no lights=no @cam=11.4,5.6,2.4,4.6,0,.9,34", "Plain deck, no stripes, no lights"),
     # ---- sliding bed
     "sb_rear": ("@cam=11.5,5.6,2.4,4.6,0,.5,34", "Rear corner"), "sb_front": ("@front", "Front corner"), "sb_side": ("carries=car @side", "Side, with a car"),
     "sb_close": ("@cam=9.2,2.2,.9,6.2,0,.0,38", "Close: tail, fork, levers"), "sb_down": ("pose=down @cam=15,6.5,2.6,6.4,0,.2,30", "Bed down to the road, ready for the winch"),
     "sb_second": ("pose=second carries=car car_paint=red @cam=16,7.5,2.6,6.6,0,.2,28", "A second car on the fork"), "sb_back": ("pose=back @cam=13,6.4,2.4,5.6,0,.3,32", "Bed slid back"),
     "sb_l1": ("length=5.2 @side", "5.2 m"), "sb_l2": ("length=6.2 @side", "6.2 m"), "sb_l3": ("axles=6x2 length=7.8 @side", "7.8 m, three axles"),
     "sb_o_steel": ("style=steel @cam=11.5,5.6,2.4,4.6,0,.5,34", "Steel bed"), "sb_o_crate": ("carries=crate @cam=11.5,5.6,2.4,4.6,0,.5,34", "A machine's crate on it"),
-    "sb_o_nofork": ("fork=no rails=no @cam=11.5,5.6,2.4,4.6,0,.5,34", "No fork, no side rails"), "sb_o_used": ("used=worn @cam=11.5,5.6,2.4,4.6,0,.5,34", "Worn"),
+    "sb_o_nofork": ("fork=no rails=no @cam=11.5,5.6,2.4,4.6,0,.5,34", "No fork, no side rails"), "sb_o_used": ("used=dirty @cam=11.5,5.6,2.4,4.6,0,.5,34", "Worn"),
     # ---- heavy recovery
     "hr_rear": ("@cam=12.0,4.8,2.2,5.2,0,.6,34", "Fixed boom, rear corner"), "hr_front": ("@front", "Front corner"), "hr_side": ("@side", "Side"),
     "hr_close": ("@cam=10.4,-3.0,1.6,6.0,0,.3,36", "Close: underlift folded up, legs, lamps, levers"), "hr_tools": ("doors=open @cam=6.4,6.0,1.6,3.0,1.0,.5,34", "Lockers open"),
@@ -122,7 +122,7 @@ def ready(k):
     body = BASE[k].split()[0]
     m = F.module("body", body)
     rows = "".join(f"<tr><td>{html.escape(f.label)}</td><td>{html.escape(', '.join(o.label for o in getattr(f, "options", ())) or "from … to")}</td></tr>" for f in m.fields)
-    return ('<div class="wide"><table class="own"><tr><th>To choose</th><th>What there is</th></tr>' + f"<tr><td>Length</td><td>{m.length[0]:.1f} to {m.length[1]:.1f} m</td></tr>" + rows
+    return ('<div class="wide"><style>.own td{white-space:normal}.own td:first-child{min-width:8em}</style><table class="own"><tr><th>To choose</th><th>What there is</th></tr>' + f"<tr><td>Length</td><td>{m.length[0]:.1f} to {m.length[1]:.1f} m</td></tr>" + rows
             + f"<tr><td>Ready paints</td><td>{html.escape(', '.join(r.label for r in m.ready))}</td></tr></table></div>")
 
 

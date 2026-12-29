@@ -339,7 +339,7 @@ def make(v):
     if v.board != "none" and stand(v)[0] > .5:
         b.boxes.append(((.08, 2.24, 2.2), (-(L - .23), 0, DECK + 2.1)))
     if lock:
-        b.logo = [(s, -.04 - lock / 2, DECK + 1.25, .6, .4, y - .002) for s in (1, -1)]
+        b.logo = [(s, -.04 - lock / 2, DECK + 1.25, .84 * lock, .4, y - .002) for s in (1, -1)]
     m = b.done(1)
     for p in m.parts:
         if p.mat == "second":

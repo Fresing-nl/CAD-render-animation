@@ -40,7 +40,7 @@ SHOTS = {
            {"hot_box": [(.4, (0, 90, 0, 0, 0, 0)), (2.2, (1, 90, 0, 0, 0, 0)), (4.2, (1, 0, 0, 0, 0, 0)), (5.5, (1, 0, 0, 1, 0, 0))]}),
     "ts": (5, f"tar_sprayer axles=4x2 length=5.6 ready=alu_orange @cam=11,-5.4,2.0,5.0,0,.3,32 {LOOK}", "Tar sprayer: bar down, its ends out",
            {"tar_sprayer": [(.4, (0, 0)), (2.0, (1, 0)), (4.2, (1, 1))]}),
-    "rm": (5, f"road_marking axles=6x2 length=6.6 ready=white left=marking_guns front=sight_arm @cam=6.6,9.4,1.7,1.6,0,.1,30 {LOOK}", "Road marking: the spray unit down, the sighting arm out",
+    "rm": (5, f"road_marking axles=6x2 length=6.6 ready=white left=marking_guns front=sight_arm @cam=-5.6,7.4,1.8,1.0,0,.1,34 {LOOK}", "Road marking: the spray unit down, the sighting arm out",
            {"marking_guns": [(.5, (0,)), (2.2, (1,))], "sight_arm": [(2.4, (0,)), (4.2, (1,))]}),
 }
 
