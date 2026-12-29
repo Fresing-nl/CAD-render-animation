@@ -65,7 +65,7 @@ Each number opened (link) / from a search / estimate. **Push part by part.**
 - **To choose** (his rule of 28 Dec: what differs on real ones is a choice; the vehicle page draws them by itself): the colour of the arms, rail wheels with holes or closed, tyres or motors that drive (truck); the
   platform's width, railing, lockers or an open floor. Paint, lettering and logo by 0883k as on every truck. No swappable parts (0903a): its slots are places on a cab or a van's body, the gear is a thing of the frame.
 - **His answers of 28 Dec, section 0907a:** the search finds "truck that drives on rails" (a heading of its own in the guide and its words in `docs/SEARCH-WORDS.md`); the clip lies in the private clips repository (`0907a/clip.mp4`), it never was on this branch.
-- Clip `0907a/clip.mp4` in the private clips repository (45 s): on, along, the van, the platform at the wire, the crane with a bundle of sleepers, off. Made by `tools/road_rail_clip.py`.
+- Clip `0907a/clip.mp4` in the private clips repository (52 s): on, along, the van, the platform at the wire, the crane with a bundle of sleepers, the gear up, off. Made by `tools/road_rail_clip.py`.
 
 **Not there / open**
 - **No button for the move**: tracks cannot be drawn in the app yet. It comes with **0905e2**, which finds all it needs in the note.
@@ -85,8 +85,16 @@ Each number opened (link) / from a search / estimate. **Push part by part.**
 
 - The clip looked through picture by picture after the wheels were redrawn: no jump between two pictures, nothing through anything (24 moments a shot).
 
+**Second round of the clip (29 Dec, `tasks/answers/2026-12-29.md`; `tools/road_rail_clip.py` only):**
+1. The hook has the ring from the start. The slings keep their length, lie slack on the sleepers and tighten before the load lifts; slack again when it stands.
+2. Back onto the road: a new shot from the side, both pairs down, the rear up, then the front up. The drive off follows.
+3. The platform: the truck stands 8 m before the mast (its arm crossed the people), the camera goes up over the wire and looks along it.
+   Found on the way: a helmet came within about 0.2 m of the wire. Now a little up, swing out, then up: 1.34 m beside it when the helmets pass its height.
+4. The landing is seen from above the side board, closer.
+Checked at 24 moments a shot: nothing solid goes through anything but the ring and slings in their hook.
+
 **Runs on GitHub:** 52380287568 red on the search question (mended); a `[full run]` stopped by the next push, when his answers asked for more; **52395549711** the one that counts: every piece green but r58, a speed check of the lifting-gear
-window (160.6 ms, limit 150; not touched here) – that job run again: green, so the whole run is green.
+window (160.6 ms, limit 150; not touched here) – that job run again: green, so the whole run is green. The clip's second round (scene script only) started 52411631331 by itself, all tests again: its result is on the run's page.
 
 **Model · effort:** Opus · High, right for the way and the gear's numbers. No subagents.
 
