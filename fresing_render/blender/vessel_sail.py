@@ -527,9 +527,10 @@ def layout(scene, owners: dict) -> tuple[dict, dict]:
                 add(ob, con_of[modes[n]], who[n])
         elif n not in hung and n not in modes:
             modes[n] = "STILL"
-    for emp, root in free:
-        if root is not None:
-            mode, uid = VM._mode(root, moving, owners), _above(root, who)
+    for emp, held in free:
+        got = [(VM._mode(root, moving, owners), _above(root, who)) for root in held]
+        if got:                                    # task 0858f: between two vessels, or one and a quay, nothing moves it but
+            mode, uid = got[0] if len({(u, m if u else "") for m, u in got}) == 1 else ("", None)        # the lift's own curves
         else:
             mode, uid = str(emp.get(VM.ASHORE, "") or ""), _set_down_on(scene, emp, who)
         if uid is None:                            # it stands ashore: nothing moves it

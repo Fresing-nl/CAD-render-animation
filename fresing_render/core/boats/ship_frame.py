@@ -10,18 +10,19 @@ from __future__ import annotations
 import json
 import math
 from dataclasses import dataclass, field, replace
-from functools import lru_cache
+from functools import lru_cache, partial
 from typing import Callable, Optional
 
 import numpy as np
 
 from ..vehicles import kit
 from ..vehicles.modular import LEVELS, Frame, Module, Piece, Shelf, first, small, values
-from ..vehicles.spec import Field, Number, Option, Several, entry
+from ..vehicles.spec import Field, Number as _Number, Option, Several, entry
 from . import spec as SP
 from .model import Model, Move
 from .spec import Design
 
+Number = partial(_Number, fine=True)     # a ship takes any value and rounds a count herself (``whole``)
 GROUPS = ("Size", "Hull", "House", "Deck", "Cranes", "On deck", "Bow and stern", "On the house", "Drive", "Load")
 
 # triangles of one shape: close, near, light; more is thinned out. The whole ship: 400,000, 80,000, 8,000, and 400 far away. A ship of few parts gives each of them more (``share``).
@@ -51,6 +52,8 @@ class Part(Module):
     far: str = "house"                  # the paint of its box from far away
     high: Callable = lambda v: 0.0      # its middle of weight above its foot; 0 = half its height
     holes: Callable = lambda v: ()      # what it needs cut out of the hull, boxes as ``rooms``
+    fine: float = 1.0                   # the same at Close-up
+    normal: float = 1.0                 # how many times its kind's limit it may have at Normal, when it is large or full of things; the whole ship's limit stays
 
 
 @dataclass(frozen=True)
@@ -59,6 +62,8 @@ class Hull(Part):
     form: Callable = None
     family: str = "one"                 # one, two, tube, pontoons
     extent: Optional[Callable] = None   # extent(v) -> (from, to, half her breadth, height, depth) with what is fixed to her, when that stands out; ``rooms`` = what stands on her deck
+    fairleads: Callable = lambda v: ()  # fairleads(v) -> (mooring.Lead, …), port side: where a rope may leave her (``mooring.lines``)
+    clearway: Callable = lambda v: ()   # clearway(v) -> parts (never drawn): the space no rope may hang in, the way over a ramp
     asks: tuple = ("length", "beam", "depth", "draught", "name", "port", "holes", "rails", "busy", "house_from", "house_to")
     role = "hull"
 
@@ -304,13 +309,21 @@ def slim(parts, most: int) -> list:
     return parts
 
 
+def may(p, level: str) -> int:
+    """The triangles one shape of this module may have, before its share of what the ship has to spare."""
+    k = LEVELS.index(level)
+    return int(BUDGET[p.kind][k] * getattr(p.module, {0: "fine", 1: "normal"}.get(k, ""), 1.0))
+
+
 def share(pieces: list, level: str, count=None) -> float:
     """How much more or less than its limit each shape may have: a ship of few parts has triangles to spare, one with everything on her must save.
     In steps, so that shapes stay shared. ``count(piece, more)`` -> how many triangles it has then."""
     k = LEVELS.index(level)
-    used = sum(BUDGET[p.kind][k] for p in {p.key: p for p in pieces}.values())
+    used = sum(may(p, level) for p in {p.key: p for p in pieces}.values())
     more = max(1, math.floor(2 * WHOLE[k] * .97 / max(used, 1))) / 2
-    if count is not None and sum(BUDGET[p.kind][k] for p in pieces) * more > WHOLE[k]:
+    if count is not None:
+        more = max(more, 1.0)                                          # most shapes stay under what they may have: what counts is what is drawn
+    if count is not None and sum(may(p, level) for p in pieces) * more > WHOLE[k]:
         for more in (q for q in (more, 1.0, .75, .5, .35, .25) if q <= more):
             if sum(count(p, more) for p in pieces) <= WHOLE[k]:
                 break
@@ -323,7 +336,7 @@ def model_of(p: Piece, level: str, more: float = 1.0) -> Model:
         level = "near"
     with kit.at_level(level):
         m = p.module.make(p.v.at(level, False))
-        m.parts = slim(m.parts, int(BUDGET[p.kind][LEVELS.index(level)] * more))
+        m.parts = slim(m.parts, int(may(p, level) * more))
     return m
 
 

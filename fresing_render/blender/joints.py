@@ -1379,6 +1379,9 @@ def _write_one(scene, j) -> bool:
     if m.is_table:                                  # (task 0080)
         _table_driver(j.motion.driver_add(COUPLING_PATH), top.motion, m, 0.0)
         _table_driver(j.motion.driver_add(path, index), top.motion, m, BIAS)
+        if j.couple_table == "lifting:rope":        # task 0858d: a crane's drum also turns with what the winch pays out
+            from . import lifting_rope
+            lifting_rope.joint_written(scene, j)
         j.motion.update_tag()
         return True
     k, c = m.k, m.c
@@ -1824,6 +1827,14 @@ def _settle(ob, world: Matrix) -> None:
 
 @contextlib.contextmanager
 def cad_pose(scene, objs=None):
+    """The model in its CAD pose for a moment (``_cad_pose``), the rope a crane's winch pays out at sea taken in (0858d)."""
+    from . import winch_sea
+    with winch_sea.slack(scene), _cad_pose(scene, objs):
+        yield
+
+
+@contextlib.contextmanager
+def _cad_pose(scene, objs=None):
     """Temporarily put the model in its CAD pose; restore joint values and free moves after.
 
     ``objs`` (task 0488): the parts an edit touches (members, base, clicked part, the joint's motion). When their
@@ -2458,7 +2469,8 @@ def create(scene, kind: str, objs, origin, direction, name: str = "", base=None,
     """
     objs = [ob for ob in objs if ob is not None]
     # members inside other members move with them anyway
-    objs = [ob for ob in objs if not any(o is not ob and _is_cad_ancestor(o, ob) for o in objs)]
+    names = {ob.name for ob in objs}
+    objs = [ob for ob in objs if not _is_cad_ancestor(names, ob)]
     if base is None and stack and objs:
         below, reason = stack_info(scene, objs)
         if reason:
@@ -2561,9 +2573,11 @@ def _world_axis(ref, local: Matrix) -> Matrix:
 
 
 def _is_cad_ancestor(a, b) -> bool:
+    """Is a CAD parent of b the object a, or in the set of object names a?"""
+    names = a if isinstance(a, set) else None
     p = build.logical_parent(b)
     while p is not None:
-        if p is a:
+        if p is a or (names is not None and p.name in names):
             return True
         p = build.logical_parent(p)
     return False
@@ -2576,8 +2590,10 @@ def _remove_member(j, ob) -> None:
 
 
 def add_members(scene, j, objs) -> int:
-    objs = [ob for ob in objs if ob is not None and ob not in members(j)]
-    objs = [ob for ob in objs if not any(_is_cad_ancestor(o, ob) for o in members(j) + objs if o is not ob)]
+    names = {ob.name for ob in members(j)}
+    objs = [ob for ob in objs if ob is not None and ob.name not in names]
+    names.update(ob.name for ob in objs)
+    objs = [ob for ob in objs if not _is_cad_ancestor(names, ob)]
     reason = check_members(scene, objs, j.frame.parent if j.frame else None, j)
     if reason:
         raise RuntimeError(reason)
@@ -3039,7 +3055,7 @@ def spec_key(ob, root=None):
     return ob.get(build.PROP_UID)
 
 
-SPEC_TAGS = ("fr_atc", "fr_cable", "fr_track", "fr_place_frame", "fr_rig", "fr_rig_own", "fr_rig_seat",
+SPEC_TAGS = ("fr_atc", "fr_swash", "fr_cable", "fr_track", "fr_place_frame", "fr_rig", "fr_rig_own", "fr_rig_seat",
              "fr_tset", "fr_tset_old", "fr_tset_seat", "fr_plat")   # task 0292: Place moved the frame   # tags on a joint's motion empty that a model update keeps (task 0071: the double arm's)
 
 

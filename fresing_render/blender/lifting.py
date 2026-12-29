@@ -453,13 +453,14 @@ def own_objects(root) -> list:
     return logic.subtree(root)
 
 
-def import_model(context, step: str, quality: str = "normal", up: str = "Z", bounds: bool = True):
+def import_model(context, step: str, quality: str = "normal", up: str = "Z", bounds: bool = True, set_up: bool = True):
     """The STEP as a further model of the project (the importer's normal path), waiting for it: the model's root.
-    The first model of a project also gets the camera, render settings and world of a new import."""
+    The first model of a project also gets the camera, render settings and world of a new import; ``set_up`` False (task 0883j): never, the
+    scene is somebody's street already."""
     from ..importer.runner import ImportJob
     from .ops_import import cache_root, finish_import
     scene = context.scene
-    first = not build.model_roots(scene)
+    first = set_up and not build.model_roots(scene)
     job = ImportJob(step, quality, cache_root())
     if not job.cached:
         job.start()
@@ -543,6 +544,8 @@ def _rig(scene, root, item, name: str, rope: bool):
     keep_file_marks(c, item)
     c.pose = data["rig"].get("start_pose", "")
     L.crane_index = len(L.cranes) - 1
+    from . import swing
+    swing.start(swing.crane_hoist(scene, c))           # task 0803b: a new crane's load swings a little
     from . import lifting_hook_choice as HC            # task 0833e: a loader crane's fixed hook lies on its truck
     HC.show(scene, c)
     _update()
@@ -727,9 +730,10 @@ def location_of(crane) -> Vector:
     return Vector(_rest_matrix(crane.root).translation)
 
 
-def place(context, path: str, location=(0.0, 0.0, 0.0), heading: float = 0.0, name: str = "", on=None):
+def place(context, path: str, location=(0.0, 0.0, 0.0), heading: float = 0.0, name: str = "", set_up: bool = True, on=None):
     """Import, rig and place a library item (no window needed): the crane item. ``on`` (task 0858b): the object it is put down
-    on – the crane then belongs to that object's vessel."""
+    on – the crane then belongs to that object's vessel. ``set_up`` False: camera, world and render
+    settings stay as they are."""
     on = on.name if on is not None else ""       # (the import may make the surroundings again)
     item = item_at(path)
     if not item.ok:
@@ -746,7 +750,7 @@ def place(context, path: str, location=(0.0, 0.0, 0.0), heading: float = 0.0, na
     # at the origin, then put where it goes – so its joint arrows turn with it as before.
     from . import sheet
     scene = context.scene
-    root = import_model(context, item.model, up=str((item.data.get("rig") or {}).get("up_axis", "Z")), bounds=False)
+    root = import_model(context, item.model, up=str((item.data.get("rig") or {}).get("up_axis", "Z")), bounds=False, set_up=set_up)
     name_ = unique_name(scene, name or item.name)
     with aside(scene, root):
         _update()                              # the crane's new objects' places for the rig (only the crane's)
@@ -2000,11 +2004,14 @@ def register():
     lifting_path.register()
     from . import lifting_zones                 # task 0349: reach rings, exclusion zone, ground footprint
     lifting_zones.register()
+    from . import winch_sea                   # task 0858d: the winches of cranes at sea
+    winch_sea.register()
 
 
 def unregister():
-    from . import lift_readout, lifting_path, lifting_zones
+    from . import lift_readout, lifting_path, winch_sea, lifting_zones
     lift_readout.unregister()
+    winch_sea.unregister()
     lifting_zones.unregister()
     lifting_path.unregister()
     if _DRAW["handle"] is not None:

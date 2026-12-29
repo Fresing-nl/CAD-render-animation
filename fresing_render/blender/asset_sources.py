@@ -93,6 +93,9 @@ def fresing_entries(kind: str) -> list:
                                description=f"{k.set}. A part you can resize: {k.text(k.settle(k.start).s)}" +
                                            (f". Type for example {', '.join(k.tries[:3])}" if k.tries else ""),
                                tags=(k.set, *k.words, *k.tries)))
+    elif kind == "vehicle":                           # task 0883m: ready vehicles, put together from the app's own shapes
+        from . import ops_truck_page
+        out += ops_truck_page.ready_items(CODE_LICENCE)
     elif kind == "hdri":
         from . import world
         for value, label, pic in world.pack_photos():
@@ -174,6 +177,16 @@ def _read_local() -> dict:
                                        {"company": "Company", "mine": "Mine"}.get(level, loc.badge),
                                        side, name, size, pic))
         out[kind] = got
+    from . import ops_parts_own as OWN                # task 0859i: the parts the user kept, each with its settings read
+    out["part"] = []
+    for _key, _name, path, loc in locations.items(OWN.PF.KIND, (OWN.PF.EXT,), walk=True):
+        level = loc.level if loc.level in AP.LEVEL_SOURCES else "mine"
+        out["part"].append(OWN.item(path, level, loc.badge if level == "department" else {"company": "Company"}.get(level, "Mine")))
+    from . import ops_truck_page as VEH               # task 0883m: the vehicles the user saved
+    out["vehicle"] = []
+    for _key, _name, path, loc in locations.items(VEH.OW.KIND, (VEH.OW.EXT,), walk=True):
+        level = loc.level if loc.level in AP.LEVEL_SOURCES else "mine"
+        out["vehicle"].append(VEH.item(path, level, loc.badge if level == "department" else {"company": "Company"}.get(level, "Mine")))
     return out
 
 
@@ -211,7 +224,7 @@ def local_busy() -> bool:
 
 def _level_entries(level: str):
     def entries(kind: str) -> list:
-        if kind not in FOLDER_KIND:
+        if kind not in FOLDER_KIND and kind not in ("part", "vehicle"):
             return []
         refresh_local()
         return [it for it in _LOCAL["items"].get(kind, []) if it.source == level]

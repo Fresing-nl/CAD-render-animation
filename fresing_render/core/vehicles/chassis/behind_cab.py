@@ -161,9 +161,10 @@ def hydrogen(v):
 
 
 MODULES = (
-    Thing("deflectors", "Air deflectors", deflectors, weight=5, where="behind", asks=("gap", "cab_roof", "cab_width", "frame_z"), high=lambda v: v.cab_roof - v.frame_z - .35),
+    Thing("deflectors", "Air deflectors", deflectors, weight=5, where="behind", asks=("gap", "cab_roof", "cab_width", "frame_z"), high=lambda v: v.cab_roof - v.frame_z - .35,
+          needs=(("-side_fairings", "This cab brings its own side fairings, as long as there is room for them"),)),
     Thing("stack", "Upright exhaust", stack, weight=2, where="behind", asks=("cab_roof", "frame_z"), room=lambda v: .32, high=lambda v: v.cab_roof - v.frame_z, mass=.12),
-    Thing("intake", "Raised air intake", intake, weight=2, where="behind", asks=("cab_roof", "frame_z"), room=lambda v: .28),
+    Thing("intake", "Raised air intake", intake, weight=2, where="behind", asks=("cab_roof", "frame_z"), room=lambda v: .28, needs=(("-air_intake", "This cab has its raised air intake already"),)),
     Thing("rack", "Rack for chains and straps", rack, weight=1, where="behind", room=lambda v: .40, high=lambda v: 1.4, mass=.12),
     Thing("spare_up", "Spare wheel, upright", spare, weight=1, where="behind", asks=("tyre_r", "tyre_w", "rim_r"), room=lambda v: v.tyre_w + .08, high=lambda v: 2 * v.tyre_r + .05, mass=.10),
     Thing("hydrogen", "Hydrogen bottles", hydrogen, weight=0, where="behind", room=lambda v: .74, high=lambda v: .13 + (v.bottles or 4) * .445 + .14, mass=lambda v: .15 * (v.bottles or 4) + .2, gives=("traction",), fields=(Number("bottles", "Bottles", 2, 5, 1),)),

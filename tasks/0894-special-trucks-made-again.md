@@ -68,12 +68,32 @@ Start from `tasks/0883/REF-i.md` on `claude/tender-cori-ymozxx`. For each number
 
 # 0894b – The look, proven on two
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for 0883i's green run and p's part 1
+**Who:** worker · **Model:** Opus · effort High · **Status:** done
 **Starts from:** `claude/tender-cori-ymozxx` · **Area:** `bodies/mixer.py`, `refuse.py`, new `bodies/_works.py` (tools for e – g; `_special.py` stays as it is), `tasks/0894/BODY-WAY.md`, `tasks/0894_page/b/`
 
 **Concrete mixer** first: drum with weld seams, spiral seen through the mouth, running ring on its two rollers, gearbox and motor in front, hopper, chutes that turn and hang at the side, ladder and platform, water tank with gauge, control stand, dried concrete where it runs. **Then the refuse collector:** ribs as real pressings, tailgate with its cylinders, packer blade in the opening, bin lifter with arms and comb, steps, handles, cameras, control box, juice stains.
 Each on three truck lengths, at rest and at work. Rounds by rule 2.
 **After the mixer stop once: "WAITING FOR YOU:"** page: before and after, front and rear corner, side, close at the working part, at work, three lengths, the grey picture, all options, links; a tick, a remark, a Copy bar; tables as HTML, checked at 390 px. The refuse collector goes on after his answer.
+
+### Report 0894b
+
+**Both are made again: concrete mixer (his OK 28 Dec) and refuse collector (to be judged on the page).** Model · effort: Opus · High was right (new shapes). Page 1 (mixer): `tasks/0894_page/b`; page 2 (refuse collector and what he asked for on the mixer): `tasks/0894_page/b2`, https://claude.ai/artifact/BVidmjKq6fafogQVSxuQAJ (private to him), made by `tasks/0894/make_page_b2.py`.
+
+- **Mixer** (`bodies/mixer.py`, version 2): six real sizes, 6 – 12 m³; against the maker's sheet drum Ø equal, lean within 0.5°, top within 7 cm.
+- **Refuse collector** (`bodies/refuse.py`, version 2): container smooth or with ribs, three heights, two widths, 5.0 – 8.0 m; tail upright or slanting, leaning seam (18°), slide wall and blade on their cylinders, lifter with comb, flap and folding arms, bin stop, folding footboards, own lamps and number plate, box for the crew. Moves: tail, slide wall, blade, push plate, arms, comb, arms for a large bin, footboards, service door, the mixer's as before.
+- **Triangles** close / 5 m / far: refuse 78,888 / 8,492 / 944 (lifting bins 80,592 / 8,420 / 1,280: what opens or is loaded may cost a little more), mixer 76,858 / 8,502 / 834; far away the app thins once more to 900.
+- **More to choose, his words of 28 Dec:** drum looks (7, second colour cut into the plate), chute short / one / long, water tank, ladder, lights as choices; **eight ready paints** for each body (cab, frame, body parts together); parts in a colour of their own (`vessel`, `second`, `works`); **logo or typed name** on sides, doors, rear, drum (turns with it), water tank, flaps – only places the vehicle has are shown. All by 0883k's paint and the page of 0836g, no second way.
+- **Random** draws the mixer now (use "Ready-mixed concrete", table version 2). The refuse collector keeps `weight=0` and no ways until his OK: then `Use("refuse")` in `truck_uses.py` gets its `ways` (next version of the table) and `LIKED` in `tests/test_truck_bodies_special.py` its id.
+- **Three rounds each.** The last by a subagent that did not build it: refuse collector "nearly" for side and front, "not yet" for the rear and the lifter; its ten points are built (forks and pins on the rams, domed arm cover, tail cylinder's place, frame posts, braces, hooked teeth and flap, bin stop, cheeks and struts, thinner dirt) and its loose ends (hoses, two black triangles). **Not judged by it again.**
+- **A fault found on the way:** a logo asked for "on the sides" of a truck whose body gives a place by itself stood on the cab's door (`blender/vehicles._logo`); test in `tests/test_vehicle_ready.py`.
+- **Left open:** no conveyor belt on the mixer (a machine of its own size; own task if wanted) · one long mudguard over both rear axles belongs to the chassis (`guards`) · on 5 axles only the 12 m³ mixer fits, the refuse collector on none · the ribs' own stamped inner shape is simple.
+- **Shared files touched, for the lead:** `truck_frame.py` (`Body.over`, `clear`, `painted`, `ready`, `logo_at`, `letters`), `truck_space.py`, `modular.py` (`spots`), `chassis/axle_sets.py`, `chassis/at_rear.py` (lamps, underrun, drawbar need a body without a low tail), `paint.py`, `page.py`, `lettering.py`, `truck_uses.py`, `looks/works.py`, `blender/vehicles.py`, `vehicle_paint.py`, `ops_vehicles.py`, `ui_vehicles.py`, `tools/truck_special_sheet.py`; new `spots.py`, `tools/body_paint_sheet.py`. For 0894d – h: `tasks/0894/BODY-WAY.md` (on `main`).
+- **Runs:** three `[full run]`s; before them only local tests. 1 (935205f7b): red, one test – the new saved field
+  `fr_v_name` was not in the list of saved fields (mine). 2 (bda4c493b): red, one test – `test_bus_note`, `main`'s own
+  (the note stood ahead of its code; mended on `main`). 3 (e34f45fb6, together with 0893a): five pieces red on the first
+  try, all outside this task, green when only those were run again: four Windows installs waited 15 minutes because GitHub
+  answered 403 to "is the build ready?" (it was), and `real app r8` ran out of its 10 minutes at line 26 of 26, all 25
+  before it OK. r8 takes 476–567 s in every task's runs, so it is close to its limit: worth cutting in two.
 
 # 0894c – The car transporter
 
@@ -89,15 +109,30 @@ Each on three truck lengths, at rest and at work. Rounds by rule 2.
 
 # 0894d – g – All the others
 
-**Who:** one worker each · **Status:** wait for his OK on b and p's part · **Area:** own files in `bodies/`; `_works.py` only by additions at the end
-The way of b with `BODY-WAY.md`, each kind in its real steps, two looks where one sees both. The lead brings the lists up to date from p before their start sentences.
+**Who:** one worker each · **Status:** open – can start (`BODY-WAY.md` is on `main`; merge `claude/nice-galileo-5cy35a` first, queue after 0894b) · **Area:** own files in `bodies/`; `_works.py` only by additions at the end
+The way of b with `BODY-WAY.md`, each kind in its real steps, two looks where one sees both. **Lists brought up to date by the lead, 28 Dec,** from `REF-special.md` part 2 (sizes and what moves stand there). Read the evening part's start and section 0894b in `tasks/answers/2026-12-28.md`: everything that differs can be chosen, paint schemes and own logo by 0883k. **In the order of the list; when the
+session grows long, stop after a finished one and name the rest.** Page for his OK, then "WAITING FOR YOU:"; what moves also as a clip on the branch (`tasks/CLIP-REVIEW.md`: the second AI looks first).
 
 | Part | Kinds |
 | --- | --- |
-| **d** | fire engine with pump and roller shutters · turntable ladder · tank engine for rough ground · airport engine · rescue truck with crane · command vehicle. Shutters open on real contents; blue lights and marks by the rules; hoses, monitor on the roof |
-| **e** | fuel · milk · water · silo · vacuum and sewer · sweeper · gritter with plough · p's new ones that carry something loose or liquid |
-| **f** | concrete pump (3 – 6 sections, 24 – 60 m) · cherry picker (small on a van to 70 m) · sliding bed · heavy recovery · road works with board and cushion · tow truck for cars |
-| **g** | workshop and service · cable drums · mobile winch (both also for his own trade: rope, guides and brakes right) · p's other new ones |
+| **d** | fire engine with pump and roller shutters · turntable ladder · rescue truck with crane · tank engine for rough ground · command vehicle (small: windows, mast, awning). Shutters open on real contents; blue lights and marks by the rules; hoses, monitor on the roof. The airport engine later: a chassis of its own |
+| **e** | fuel · milk · water · silo · vacuum and sewer (high-pressure cleaning as a choice) · sweeper · gritter with plough · **new:** suction excavator (first of the new ones) · glass and bottle bank with crane · small food-waste body (7.5 t) · animal feed with chambers · gas in bulk |
+| **f** | cherry picker (small on a van to 70 m) · sliding bed · heavy recovery · tow truck with wheel lift · road works with board and cushion · **new:** pothole mender with hot box · tar sprayer · road marking. (The concrete pump: 0894h) |
+| **g** | mobile winch · cable drums (both also for his own trade: rope, guides and brakes right) · workshop and service, with tyre and lorry service as a filling · **new:** overhead line and mast truck · drilling rig for wells |
+
+# 0894h – The concrete pump with its long arm
+
+**Who:** worker · **Model:** Opus · effort High (a folding boom of 3 – 6 parts) · **Status:** open – can start (`BODY-WAY.md` is on `main`; merge `claude/nice-galileo-5cy35a` first, queue after 0894b) · **Started by:** owner, 28 Dec 2026: "And also want a long-arm concrete pump truck."
+**Area:** new `bodies/pump_*.py` (0883i's `pump` keeps its `id`), `_works.py` only by additions at the end, `tasks/0894_page/h/`
+**Read first:** `BODY-WAY.md`, `tasks/0894/REF-special.md` "Concrete pump" (sizes, folding, what moves), the section 0894b in `tasks/answers/2026-12-28.md` (what can be chosen, for every vehicle)
+
+1. **Reach as real steps:** 24, 28, 36, 42, 52, 60 m; 3 – 6 sections; two to six axles by the table. Folding: roll, Z, both. Folded it lies over the cab, inside height and length, and touches nothing.
+2. **The boom:** welded box sections that get thinner, bent link pair and cylinder at every joint, pipe Ø 125 along it with bends and clamps, hose bundles, end hose that hangs. Turret, legs in both ways of swinging out, feet on timber, hopper with grid and paddles, pump, control stand, racks.
+3. **It works by numbers:** turret, every joint, every leg and foot with limits and plain names (0884j's way). **"Reach there":** a point is given, the joints follow, nothing passes through the truck, itself or the ground; too far or without legs = a sentence. A pure solver, tested by itself.
+4. **Ready poses:** on the road · legs out · unfolding as the real one does (A up, then B, C, D) · over a wall · low under a roof · as far as it goes. The mixer backs to its hopper.
+5. To choose: reach, folding, narrow support, boom colour, paint schemes, own logo on boom and hopper, clean to crusted, own mixer drum on the small one.
+
+**Independent tester (yes, a solver):** 1,000 random points and poses for each size. **Page and a clip of 10 s for his OK** (on the branch, `tasks/0894h/clip.mp4`: the second AI looks first): it drives up, legs out, unfolds, reaches over a wall. Then "WAITING FOR YOU:".
 
 ## Smooth surfaces: what 0910 found here (26 Dec 2026)
 

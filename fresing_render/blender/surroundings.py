@@ -41,7 +41,7 @@ from . import floor_looks
 from . import ocean_floor
 from . import outdoor_looks
 from . import sea_view_cut as view_cut
-from . import underwater
+from . import underwater, wading, wading_look
 from . import showroom_looks
 
 COLLECTION = "FR Surroundings"
@@ -233,6 +233,7 @@ def _layout_args(scene, s, kind: str, root) -> dict:
         return out
     if kind == "QUAY":
         out["things"] = s.env_things / 100.0
+        out["cars"] = bool(s.quay_cars)           # task 0836g: False once they became vehicles of the app
     x, y, z = root.location
     t = _terrain(scene)
     if t is not None:
@@ -267,6 +268,8 @@ def _settings_key(s, kind: str) -> dict:
         key["detail"] = s.env_detail
         if kind == "QUAY":                       # task 0815: how much stands on it
             key["things"] = int(s.env_things)
+            if not s.quay_cars:                  # (never in the key of a quay that has them: an older project's stands)
+                key["cars"] = 0
         if kind in SHIP_KINDS:                   # task 0837b: her shape; her colours are set in place
             shape = _ship().shape_key(s)
             if shape:
@@ -919,6 +922,7 @@ def _build(scene, s, kind: str, key: str, models: str, replace: bool = False) ->
                 q = lay.quay
                 ob[outdoor_looks.QUAY] = (float(q.qx), float(q.edge), float(q.land))
                 ob[outdoor_looks.QUAY + "_b"] = (float(q.road_x), float(q.ditch_y), float(q.drain_y))
+                root["fr_quay_cars"] = json.dumps([[round(float(v), 3) for v in r[:3]] + [r[3]] for r in lay.cars])      # task 0836g
             if lay.pad is not None and role == "floor":     # task 0638: where the ground is gravel
                 ob[outdoor_looks.PAD] = (float(lay.pad[2]), float(lay.pad[3]), 0.0)
                 ob[outdoor_looks.PAD + "_at"] = (float(lay.pad[0]), float(lay.pad[1]), 0.0)
@@ -2957,6 +2961,7 @@ def _water_material(scene, state: str, foam: bool, moving: bool, wind=None, swel
         if cut:                                    # task 0081: see-through inside the cut-away box
             _add_box_cut(mat, from_below=True, nt=nt)
     underwater.detach(mat)                         # task 0841: its look from inside is put back by underwater.sync
+    wading_look.detach(mat)                        # task 0874: the foam round machines (put back with the next picture)
     mat["fr_replayed"] = _build_tree(mat, mat.node_tree, build)
     mat["fr_env_version"] = MAT_VERSION
     mat["fr_env"] = "water"
@@ -3037,6 +3042,7 @@ def _waterline_key(scene, s, kind: str, root, level: float) -> str:
     try:
         still = sorted([m.uid, m.mode] for m in vessel_motion.settings(scene).still)
         still += [["float", it.uid] for it in scene.fresing.floating.items if it.uid]         # task 0840b
+        still += [["wades", n] for n in sorted(wading.names(scene))]                          # task 0874
     except Exception:
         still = []
     return json.dumps({"kind": kind, "level": round(float(level), 4), "frame": int(scene.frame_current),
@@ -3110,7 +3116,7 @@ def _still_names(scene) -> set:
     everything under them in the CAD structure): they do not float."""
     from . import floaters, vessel_motion
     try:
-        marks = floaters.names(scene)                  # task 0840b: what floats by itself has its own ring of foam
+        marks = floaters.names(scene) | wading.names(scene)        # task 0874: what drives through the sea; task 0840b: what floats by itself has its own ring of foam
         if len(vessel_motion.settings(scene).still):
             marks |= {n for n, mode in vessel_motion.marked(scene).items() if mode == "STILL"}
     except Exception:

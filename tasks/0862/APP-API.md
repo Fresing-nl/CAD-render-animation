@@ -36,6 +36,10 @@ It changes only what changed; call `soon(scene)` after anything that may matter,
   of the river's material, so what 0850a adds to that material comes along; the numbers it reads from the **river's mesh** do not
   (`_topology` writes only `fr_flow`; they read 0 on the moving sheet = the river away from a fall). Whoever lands second writes
   them there, as `fr_flow`.
+- **One wet look per part:** what stands in the sea is wetted by `wading_machine` ("FR wet") only; the band is for things in rivers,
+  ponds and lakes, never for a track (one hull in the water) or a wheel. A part that comes out of the sea into a river shows no band until
+  the sea's film has dried (`wading_machine.wet_from_sea`, read from its keys).
+- **Mud in rivers:** `wading.Bed` lies under every water and gives no cloud (None): then `Stirs` does it, except in the sea.
 - **0862d (wet tyres):** the band turns with the wheel already and dries by `DRIES`; tracks on the ground are not there.
 
 ## 4. Wheels and cars (0862d)

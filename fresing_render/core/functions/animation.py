@@ -50,6 +50,9 @@ fn(id="animation.add_drag", order=2196, task_ws=('animator', 'builder', 'video')
    title="Drag a pose, a camera or a view from the list onto the time line", family="animation", panel="FRESING_PT_add_list",
    button="fresing.key_add", guide="drag-onto-the-time-line", tour=("add_drag",), pccheck=("anim.add_drag",),
    since="0.2.688")     # task 0856d
+fn(id="animation.more_rows", order=2199, task_ws=('animator', 'builder', 'video'), short="More rows",
+   title="A higher time line with a row for everything in the film", family="animation", panel="FRESING_PT_animation",
+   button="fresing.more_rows", guide="more-rows", tour=("add_drag",), pccheck=("anim.more_rows",), since="0.2.692")     # task 0856f
 fn(id="animation.add_scenes", order=2198, task_ws=('animator', 'builder', 'video'), short="Scenes to film",
    title="Saved scenes, visibility sets, labels, cards and music on the time line", family="animation",
    panel="FRESING_PT_add_list", button="fresing.key_add", guide="scenes-and-music-on-the-time-line", tour=("film_things",),
@@ -60,9 +63,13 @@ fn(id="animation.camera_path", order=2210, task_ws=('animator', 'video'), short=
    panel="FRESING_PT_animation", button="fresing.path_add_view", guide="camera-path", tour=("camera", "basics_flight"),
    pccheck=("camera.path",), lesson="basics_animate:4", since="0.2.62")
 fn(id="animation.camera_moves", order=2215, task_ws=("animator", "video", "sales"), short="Camera moves",
-   title="Ready-made camera moves that fit the machine: Orbit, Loop, Push in, Crane up …", family="animation",
-   panel="FRESING_PT_animation", button="fresing.camera_ready_made", guide="camera-moves", tour=("camera_moves",),
-   pccheck=("camera.moves",), since="0.2.664", changed="0.2.687")
+   title="Ready-made camera moves that fit the machine: Orbit, Loop, Push in, Fly-over, Follow, Focus pull; shake", family="animation",
+   panel="FRESING_PT_animation", button="fresing.camera_ready_made", guide="camera-moves", tour=("camera_moves", "camera_more_moves"),
+   pccheck=("camera.moves", "camera.more_moves"), since="0.2.664", changed="0.2.695")
+fn(id="animation.camera_shake", order=2217, task_ws=("animator", "video"), short="Camera shake",
+   title="Shake on any camera step: hand-held, walking, vehicle, on deck", family="animation",
+   panel="FRESING_PT_animation", prop="cam_shake", guide="camera-shake", tour=("camera_more_moves",),
+   pccheck=("camera.more_moves",), since="0.2.695")
 fn(id="animation.camera_curve", order=2220, short="Camera curve", title="Edit the camera path as a curve", family="animation",
    panel="FRESING_PT_animation", button="fresing.path_edit", guide="camera-curve", tour=("camera_curve",),
    pccheck=("camera.curve",), since="0.2.388", changed="0.2.668")

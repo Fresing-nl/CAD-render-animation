@@ -34,12 +34,13 @@ def _smooth(x):
 
 
 def shore(p) -> np.ndarray:
-    """Per corner of the patch's cells (ny + 1, nx + 1)."""
+    """Per corner of the patch's cells (ny + 1, nx + 1). The sea runs to and fro: it leaves over no side of its window."""
+    runs = getattr(p, "sea", None) is None
     flows = (-p.u0c[:, 0] * p.h0[:, 0], p.u0c[:, -1] * p.h0[:, -1], -p.v0c[0] * p.h0[0], p.v0c[-1] * p.h0[-1])     # out
     out = []
     for n, qs in ((p.nx, flows[:2]), (p.ny, flows[2:])):
         x = np.arange(n + 1) * p.dx
-        lo, hi = (min(DOWN if float(q.mean()) > 0.02 else WIDE, 0.25 * n * p.dx) for q in qs)
+        lo, hi = (min(DOWN if runs and float(q.mean()) > 0.02 else WIDE, 0.25 * n * p.dx) for q in qs)
         out.append(_smooth(np.minimum(x / lo, (x[-1] - x) / hi)))
     a, b = out
     return (b[:, None] * a[None]).astype(F)

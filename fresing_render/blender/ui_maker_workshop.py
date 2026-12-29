@@ -52,6 +52,7 @@ OPS = {
     "remove": ("fresing.ws_remove", "Remove the workshop", "TRASH"),
     "remove_item": ("fresing.ws_remove_item", "Remove", "X"),
     "crane_add": ("fresing.ws_crane_add", "Add crane", "ADD"),                           # task 0623b
+    "crane_place": ("fresing.ws_crane_place", "Add crane", "ADD"),                       # task 0626b
     "crane_second": ("fresing.ws_crane_second", "Add a second crane on this runway", "ADD"),
     "crane_remove": ("fresing.ws_crane_remove", "Remove", "X"),
     "crane_lead": ("fresing.ws_crane_lead", "Lift and move", "PLAY"),                     # task 0623c
@@ -590,6 +591,116 @@ def draw_building(col, context, scene, ws) -> None:
             ui.wrap(col, context, line, icon="DOT")
 
 
+def _overhead_rows(col, s, mk, ws, got):
+    """The rows only an overhead crane has: its girders, room and runway. Returns the layout the next rows go in."""
+    s.row(align=True).prop(mk, "crane_girders", expand=True)
+    s.prop(mk, "crane_hook_low")
+    ui.gap(col, size=0.3)
+    s = ui.split_props(col)
+    s.prop(mk, "crane_room")
+    _rail_row(s, mk)
+    row = s.row(align=True)
+    row.prop(mk, "crane_on")
+    rm = next((r for r in ws.rooms if r.id == got[1].get("room")), None)
+    sub = row.row(align=True)
+    sub.active = rm is not None and rm.columns == "grid"
+    sub.use_property_split = False
+    sub.ui_units_x = 5
+    sub.prop(mk, "crane_bay", text="Bay")
+    s.row(align=True).prop(mk, "crane_along", expand=True)
+    return s
+
+
+def _stand_rows(col, s, mk, kind: str, got):
+    """Task 0626b: the rows of a jib or gantry crane – its shape, then where it stands."""
+    jib = kind in ("JIB_PILLAR", "JIB_WALL")
+    if jib:
+        s.prop(mk, "crane_reach")
+        s.prop(mk, "crane_height")
+        row = s.row(align=True)
+        row.prop(mk, "crane_slew_from")
+        sub = row.row(align=True)
+        sub.use_property_split = False
+        sub.prop(mk, "crane_slew_to", text="to")
+    else:
+        s.row(align=True).prop(mk, "crane_girders", expand=True)
+        s.prop(mk, "crane_span")
+        if kind == "GANTRY":
+            s.prop(mk, "crane_track")
+            s.prop(mk, "crane_height")
+            row = s.row(align=True)
+            row.prop(mk, "crane_cant_low")
+            sub = row.row(align=True)
+            sub.use_property_split = False
+            sub.prop(mk, "crane_cant_high", text="and")
+            s.row(align=True).prop(mk, "crane_travel", expand=True)
+        else:
+            _rail_row(s, mk)
+    s.prop(mk, "crane_hook_low")
+    ui.gap(col, size=0.3)
+    s = ui.split_props(col)
+    if kind == "JIB_WALL" and got[1].get("wall"):
+        s.prop(mk, "crane_at")
+    elif kind == "SEMI_GANTRY":
+        r = s.row()
+        r.active = False
+        r.label(text="Drag its floor rail in the view to change the span", icon="BLANK1")
+    else:
+        row = s.row(align=True)
+        row.active = kind != "JIB_WALL"             # (one on a column: drag it to another)
+        row.prop(mk, "crane_x")
+        sub = row.row(align=True)
+        sub.use_property_split = False
+        sub.prop(mk, "crane_y", text="Y")
+        s.prop(mk, "crane_turn")
+    return s
+
+
+def _small_rows(col, s, K, mk, kind: str, scene):
+    """Task 0831b: the rows of a light crane, a single track or a gantry on castors – its shape, then where it is."""
+    hung = K.hung(scene)
+    if kind != "GANTRY_CASTORS":
+        s.row(align=True).prop(mk, "crane_supports", expand=True)
+    s.row(align=True).prop(mk, "crane_chain", expand=True)
+    if kind == "LIGHT":
+        s.row(align=True).prop(mk, "crane_girders", expand=True)
+    if hung:
+        s.prop(mk, "crane_fills")
+
+    def size(prop, key, **kw):                      # (grey: as the room lets it)
+        r = s.row(align=True)
+        r.active = not hung or K.typed(scene, key)
+        r.prop(mk, prop, **kw)
+    if kind != "MONORAIL":
+        size("crane_small_span", "span")
+    size("crane_small_track", "length", **({"text": "Rolls along"} if kind == "GANTRY_CASTORS" else {}))
+    if kind == "GANTRY_CASTORS":
+        s.prop(mk, "crane_aside")
+    size("crane_small_height", "height", **({"text": "Beam height"} if kind == "GANTRY_CASTORS" else {}))
+    s.prop(mk, "crane_hook_low")
+    ui.gap(col, size=0.3)
+    s = ui.split_props(col)
+    if hung:
+        s.prop(mk, "crane_room")
+        s.row(align=True).prop(mk, "crane_along", expand=True)
+        return s
+    row = s.row(align=True)
+    row.prop(mk, "crane_x")
+    sub = row.row(align=True)
+    sub.use_property_split = False
+    sub.prop(mk, "crane_y", text="Y")
+    s.prop(mk, "crane_turn")
+    return s
+
+
+def _rail_row(s, mk) -> None:
+    row = s.row(align=True)                         # the rail: as high as fits (greyed number), or typed
+    field = row.row(align=True)
+    field.active = not mk.crane_rail_auto
+    field.prop(mk, "crane_rail_z")
+    row.prop(mk, "crane_rail_auto", text="", icon="LINKED" if mk.crane_rail_auto else "UNLINKED")
+
+
 def draw_cranes(col, context, scene, ws) -> None:
     """Step 6 Cranes (task 0623b, DESIGN tasks/0623_prep §5): Add crane in a room, a row per crane, the picked crane's
     choices, its buttons and its line (always drawn: "Fits." or why it cannot stand)."""
@@ -598,12 +709,24 @@ def draw_cranes(col, context, scene, ws) -> None:
     if ws is None or not ws.rooms:
         ui.hint(col, context, "A crane runs in a room: draw the walls first (2 Walls). Then Add crane here.")
         return
+    from . import ops_maker_crane_place as P
+    kind = P.add_kind()
     row = col.row(align=True)
     sp = row.split(factor=0.5, align=True)
-    button(sp, "crane_add", style="primary")
+    if kind in P.BY_ROOM:
+        op = button(sp, "crane_add", style="primary")
+        if op is not None and kind != "BRIDGE":     # task 0831b: a light crane or single track in the room
+            op.kind = kind
+    else:                                           # task 0626b: put down with clicks in the view
+        op = button(sp, "crane_place", style="primary")
+        if op is not None:
+            op.kind = kind
     sub = sp.row(align=True)
     sub.scale_y = ui.BIG
-    sub.prop(mk, "crane_add_room", text="")
+    sub.prop(mk, "crane_add_kind", text="")
+    row = ui.split_props(col).row(align=True)       # the room: for a crane that fits itself in it (the others: where you click)
+    row.active = kind in P.BY_ROOM
+    row.prop(mk, "crane_add_room")
     got = K.picked(scene)
     cid = got[0] if got else ""
     ids = K.crane_ids(scene)
@@ -623,37 +746,30 @@ def draw_cranes(col, context, scene, ws) -> None:
             r.label(text=K.SAID["line"], icon="ERROR")
         else:
             ui.hint(col, context, "Pick a crane above to change it." if ids else
-                    "Add crane puts a runway along the room, as wide and as high as the room lets it be.")
+                    "Pick a kind, then Add crane: an overhead or light crane fits itself in the room, the others you "
+                    "put down with clicks in the view.")
         lamps_block(col, context, scene)
         return
     s = ui.split_props(col)
     s.prop(mk, "crane_name")
     s.prop(mk, "crane_capacity")
-    s.row(align=True).prop(mk, "crane_girders", expand=True)
-    s.prop(mk, "crane_hook_low")
-    ui.gap(col, size=0.3)
-    s = ui.split_props(col)
-    s.prop(mk, "crane_room")
-    row = s.row(align=True)                         # the rail: as high as fits (greyed number), or typed
-    field = row.row(align=True)
-    field.active = not mk.crane_rail_auto
-    field.prop(mk, "crane_rail_z")
-    row.prop(mk, "crane_rail_auto", text="", icon="LINKED" if mk.crane_rail_auto else "UNLINKED")
-    row = s.row(align=True)
-    row.prop(mk, "crane_on")
-    rm = next((r for r in ws.rooms if r.id == got[1].get("room")), None)
-    sub = row.row(align=True)
-    sub.active = rm is not None and rm.columns == "grid"
-    sub.use_property_split = False
-    sub.ui_units_x = 5
-    sub.prop(mk, "crane_bay", text="Bay")
-    s.row(align=True).prop(mk, "crane_along", expand=True)
-    row = s.row(align=True)
-    row.prop(mk, "crane_control", expand=True)
-    sub = row.row(align=True)
-    sub.active = mk.crane_control == "RADIO"
-    sub.prop(mk, "crane_remote", text="Remote")
-    s.row(align=True).prop(mk, "crane_walkway", expand=True)
+    kind = K.kind_of(scene)
+    small = kind in K.SM.KINDS
+    if kind == "BRIDGE":
+        s = _overhead_rows(col, s, mk, ws, got)
+    elif small:
+        s = _small_rows(col, s, K, mk, kind, scene)
+    else:
+        s = _stand_rows(col, s, mk, kind, got)
+    if not small:                                   # (a small crane's chain hoist has its pendant or hand chain)
+        row = s.row(align=True)
+        row.active = not K.chain_hoist(kind, got[2])    # (0831a's chain hoist on a small jib always has a pendant)
+        row.prop(mk, "crane_control", expand=True)
+        sub = row.row(align=True)
+        sub.active = mk.crane_control == "RADIO"
+        sub.prop(mk, "crane_remote", text="Remote")
+    if kind not in ("JIB_PILLAR", "JIB_WALL") and not small:
+        s.row(align=True).prop(mk, "crane_walkway", expand=True)
     row = s.row(align=True)                         # task 0803c
     row.active = K.hoist(scene) is not None
     row.prop(mk, "crane_swing", expand=True)
@@ -662,7 +778,7 @@ def draw_cranes(col, context, scene, ws) -> None:
                       ("colour_hook", "crane_paint_hook"), ("colour_runway", "crane_paint_runway")):
         r = col.row(align=True)
         sp = r.split(factor=0.3, align=True)
-        sp.label(text=C_SECTION_WORDS[key])
+        sp.label(text=SECTION_WORDS_OF.get(kind, {}).get(key, C_SECTION_WORDS[key]))
         rest = sp.row(align=True)
         sw = rest.row(align=True)
         sw.ui_units_x = 2
@@ -684,6 +800,8 @@ def draw_cranes(col, context, scene, ws) -> None:
     line = K.problem_line(scene, cid)
     r.alert = stops
     r.label(text=line, icon="ERROR" if stops else ("CHECKMARK" if line == "Fits." else "INFO"))
+    if K.hung(scene):                               # task 0831b: always said under a crane that hangs from the roof
+        ui.wrap(col, context, K.SM.HANGS, icon="INFO")
     crash = MC.crash_line(scene, cid)               # (these come and go: at the bottom of the box)
     if old:
         ui.wrap(col, context, MC.stale_words(scene, lm), icon="INFO")
@@ -711,6 +829,15 @@ def play_row(col, scene, cid: str) -> None:
 
 C_SECTION_WORDS = {"colour": "Bridge", "colour_trolley": "Trolley", "colour_hook": "Hook block",
                    "colour_runway": "Runway"}
+SECTION_WORDS_OF = {"JIB_PILLAR": {"colour": "Arm", "colour_runway": "Pillar"},                    # task 0626b
+                    "JIB_WALL": {"colour": "Arm", "colour_runway": "Brackets"},
+                    "GANTRY": {"colour": "Gantry", "colour_runway": "Rails"},
+                    "SEMI_GANTRY": {"colour": "Gantry", "colour_runway": "Beam"},
+                    "LIGHT": {"colour_trolley": "Hoist", "colour_hook": "Hook", "colour_runway": "Tracks"},      # 0831b
+                    "MONORAIL": {"colour": "Track", "colour_trolley": "Hoist", "colour_hook": "Hook",
+                                 "colour_runway": "Supports"},
+                    "GANTRY_CASTORS": {"colour": "Gantry", "colour_trolley": "Hoist", "colour_hook": "Hook",
+                                       "colour_runway": "Castors"}}
 
 def draw_mezz(col, context, scene, ws) -> None:
     from . import ui_maker_mezz
