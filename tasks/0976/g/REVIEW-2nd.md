@@ -1,5 +1,10 @@
-# 0976g – Vans, cars and buses · second AI, GPT-6, 29 Dec 2026 · faults, review in progress
+# 0976g – Vans, cars and buses · second AI, GPT-6, 29 Dec 2026 · faults, follow-up needed
+- **0836e2** Round 1 has all eight shapes, still missing “slots from the start”. All eight Design.frame values are None. pickup_work.py:120 fixes bed to box, V.change on pickup_work with bed="open" refuses. Recheck after picks.
+- **0836e3** car_frame.py:161–165 · test_cars.text("old",on_roof="bars"), layout.size().height 1.5365 m, highest Near vertex 1.5978 (aerial). Small 1.6061 vs 1.6606. Allow for aerials in physical clearance.
+- **0836e3 / 0887 / 0888 / 0903** Front left wheel off the road at Far in 130/130 samples (9.88–29.14 mm). far.py:97–98 uses an octagon starting at 22.5°. On bus_articulated, wheel.at[2] − tyre_r × cos(22.5°) = .4694 − .480 × .92388 = .02594 m. Light also leaves 12.89 mm.
 - **0888f** 742625760 · test_bus_moves.spec("articulated",door="plug") at origin, bend_2 at +35°, a 16 cm cube at (−8.804,−2.584,1). look_round gives no warning though a ray from door 3 hits it at 7.2 cm. Move it to (−10.0775,−1.455,1) and it warns at 9 cm beside the straight bus. vehicle_moves.py:446–464,548–557 uses one transform for both halves.
-- **0888f** The actual leaves, hangers and arms stayed with their half at −35°, 0° and +35°, both swing directions and plug, eleven opening positions each (largest relative matrix change 0.00000112).
-- **0903b** truck_site with sleeper, driver door, three guards and old rims, modular.model_of on toolbox at Close returns TOOL BOX PANEL with zero triangles (chassis/on_frame.py:186).
-- **Fix** Measure from each door’s half (vehicle_moves) M · make a solid panel (on_frame) S.
+- **0888f** Even straight, a 16 × 16 × 50 cm post centred at (−4.08,−1.625,.25) gets no warning. Kneel, open, deploy. The ramp crosses its centre at z=.254. Rays go out at 1 m high. Door 3 reports needing 1 m at 71 cm clear though only door 2 has a ramp (bus_space.py:770–773).
+- **0903b** truck_site at defaults, modular.model_of on toolbox at Close returns TOOL BOX PANEL with zero vertices and triangles (chassis/on_frame.py:186).
+- **Together** git merge-tree --write-tree found Python conflicts in 79/91 pairs including 0887f/g in van_frame and van_space, 0888c/f in doors, sides and bus_space. On f alone leaves, hangers and arms stayed with their half at 0°, ±35° through 11 positions each for swing in, swing out and plug.
+- **Coverage** 530 selected tests passed. 1,551 single edits saved, copied and changed. Save as mine on four 0888d buses. Random checks sampled parts at three levels plus Far wheels. Maker and privacy checks limited to source scans. No full project reopen, exhaustive builds, timing, collision, legal or image audit.
+- **Fix** Measure each doorway and sweep ramp (vehicle_moves) M · ground tyres (far, wheel meshes) S · check heights (car_frame) S · add slots (pickup and SUV designs) L · restore panel (on_frame) S.
