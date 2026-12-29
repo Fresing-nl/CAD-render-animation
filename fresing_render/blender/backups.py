@@ -357,6 +357,10 @@ def write_copy(path: str) -> None:
             raise RuntimeError(f"Blender could not save the backup to {path}")
     finally:
         _S["saving"] = False
+    try:
+        core.forget_handled(state_path(), path)
+    except OSError as exc:
+        print("Fresing Render (backups): could not note the new backup:", exc)
 
 
 def make(scene=None, force: bool = False, now: datetime | None = None, note: bool = True, label: str = "") -> str:

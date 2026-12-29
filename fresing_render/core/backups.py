@@ -597,6 +597,14 @@ def mark_handled(path: str, names) -> None:
     save_state(path, data)
 
 
+def forget_handled(path: str, backup_path: str) -> None:
+    """Task 0983: a new backup under a name that was dealt with before (cleaned up since) is not dealt with."""
+    data = load_state(path)
+    left = [x for x in data["handled"] if x not in (file_key(backup_path), os.path.basename(backup_path))]
+    if len(left) != len(data["handled"]):
+        save_state(path, dict(data, handled=left))
+
+
 def note_session(path: str, project: str | None = None, ended: bool | None = None) -> dict:
     """Task 0448 (0455 row 2): the state file remembers the session – the project open last (``project``: its path,
     '' = none) and whether the app ended cleanly (``ended``). Returns the session as it was BEFORE this call."""

@@ -495,3 +495,17 @@ def test_restore_does_not_date_the_project_ahead(place):
     backups.restore(old)
     newest = max(b.mtime for b in backups.project_backups(a))
     assert newest <= os.path.getmtime(a) <= time.time() + 0.01
+
+
+def test_a_new_backup_under_a_dealt_with_name_is_a_new_one(place):
+    """Dealt with, cleaned up, and its name taken again (the clock put back, many in one minute): asked about again."""
+    from datetime import datetime
+    a = save(place / "job" / "A.blend", "first")
+    when = datetime.now()
+    old = backups.make(force=True, now=when)
+    core.mark_handled(backups.state_path(), [old])
+    os.remove(old)
+    os.utime(a, (time.time() - 60,) * 2)
+    bpy.context.scene["mark"] = "since"
+    assert backups.make(force=True, now=when) == old
+    assert backups.offer()[0].path == old
