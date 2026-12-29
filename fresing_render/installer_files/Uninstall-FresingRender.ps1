@@ -651,11 +651,20 @@ foreach ($rel in $Look.Files) {
     $base = $Matches[1]
     try {
         foreach ($line in [IO.File]::ReadAllLines((Full-Path $InstallDir $rel))) {
+            # (a file Blender 5.2.3 moved out of the library's "<name>.data/platlib": it writes the old path there letter by letter,
+            # "x.dll,m,a,n,...", and the sum is lost. A name with the start of the file's own SHA-256 in it says it too)
+            if ($line -match '^([^",/\\]+-([0-9a-f]{32})\.dll)((,.)+)$') {
+                $name, $start, $was = $Matches[1], $Matches[2], $Matches[3]
+                $dll = Full-Path $InstallDir ($base + $name)
+                if ((($was -replace ',(.)', '$1') -replace '^[^/]+\.data/(platlib|purelib)/', '') -ne $name -or -not [IO.File]::Exists($dll)) { continue }
+                $sum = (Get-FileHash -Algorithm SHA256 -LiteralPath $dll -ErrorAction SilentlyContinue).Hash
+                if ($sum -and $sum.StartsWith($start, [StringComparison]::OrdinalIgnoreCase)) { $Wheels[$base + $name] = "$((New-Object IO.FileInfo -ArgumentList $dll).Length)`t`t$sum" }
+                continue
+            }
             if ($line -notmatch '^"?(.+?)"?,sha256=([\w-]{43}),(\d+)$') { continue }
             $sum = [BitConverter]::ToString([Convert]::FromBase64String($Matches[2].Replace('-', '+').Replace('_', '/') + "=")).Replace("-", "")
             $size, $name = $Matches[3], $Matches[1].Replace('\', '/')
-            # (a file in the library's "<name>.data/platlib" goes to the libraries' own folder when it is installed)
-            $Wheels[$base + ($name -replace '^[^/]+\.data/(platlib|purelib)/', '')] = "$size`t`t$sum"
+            $Wheels[$base + $name] = "$size`t`t$sum"
         }
     } catch { }
 }

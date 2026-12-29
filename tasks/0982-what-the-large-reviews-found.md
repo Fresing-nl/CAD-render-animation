@@ -128,9 +128,12 @@ keep-files cases in Windows PowerShell 5.1.
 - **Question for the owner:** Uninstall takes the app's settings, with the set-ups and presets saved in it; the window now says so
   first. Should saved set-ups stay instead?
 
-**Runs:** two `[full run]`s. The first was red in two pieces, both by this change: a real-app test no longer found the installer's
-preference step (a line moved), and Uninstall left one system file of a library on Windows, whose own list names it by another
-path. **Model · effort:** Opus · High, right: the installer rules and the helper's findings needed it.
+**Runs:** three `[full run]`s. The first was red in two pieces, both by this change: a real-app test no longer found the installer's
+preference step (a line moved), and Uninstall on Windows left one system file of a library (`msvcp140-….dll`). The second was red
+on that file again: the first repair took the library's own list for what stands on the PC. In fact Blender 5.2.3 spoils that row when
+it moves the file (the checksum is lost). Now the file goes by the checksum in its own name; found and tested with the four real Windows
+libraries, unpacked by Blender's own code. (Also red there: `test_mine_has_the_two_folders`, known to fail at random.)
+**Model · effort:** Opus · High, right: the installer rules and the helper's findings needed it.
 
 **b – the render server** (the second AI builds) · **Branch:** `task/0990b-server-every-picture`. **Files:** `server/sender.py`, `farm.py`, `share.py`, `receiver.py`, `blender/server_link.py`; tests. Findings 9, 10, 11, 3, 12. The server throws a run away only after the PC has said, picture by picture with checksums, that it has them; that holds over a restart of either side.
 **Done when** also: 100 films with a stop of either side at a random moment, a full disk and an unreadable picture: every picture right on the PC, or the run still on the server with the reason on the screen.

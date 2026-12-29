@@ -152,6 +152,7 @@ THEIRS = {k: f"mine {i}" for i, k in enumerate((
     "extensions/user_default/other/hall.dat", "extensions/user_default/.blender_ext/hall.dat", "scripts/presets/render/hall.dat",
     "scripts/startup/bl_app_templates_user/fresing_render/sub/hall.py", EXT + "hall.dat", EXT + "core/hall.py"))}
 WHEEL = "extensions/.local/lib/python3.13/site-packages/"
+DLL = f"msvcp140-{hashlib.sha256(b'dll').hexdigest()[:32]}.dll"        # (delvewheel: the start of its SHA-256 in its name)
 OURS = {"config/fresing_update/status.json": "{}", "config/fresing_update/update.log": "x", "config/fresing_update/plan.json": "{}",
         "config/fresing_update/p12-fresing_render-0.3.1.zip.part": "zip", "config/fresing_assets_update/FresingAssets-1.0.0.zip": "zip",
         "config/fresing_queue/queue.json": "{}", "config/fresing_queue/queue.json.bak": "{}", "config/fresing_queue/queue.json.lock": "",
@@ -169,14 +170,40 @@ OURS = {"config/fresing_update/status.json": "{}", "config/fresing_update/update
         "extensions/.user/user_default/fresing_render/cache/vehicle_pictures/o0a1b2c3d4e5.png": "x",
         "extensions/.user/user_default/fresing_render/cache/crane_628bb57a6d61/textures/000_steel_checker.png": "x", "config/fresing_pccheck/pictures/full/crane road.png": "x",
         "extensions/user_default/.blender_ext/index.json": "{}", "scripts/presets/render/hd.py": "x",
-        WHEEL + "msvcp140-a4c2.dll": "dll",                              # (its RECORD says manifold3d-3.data/platlib/msvcp140-a4c2.dll)
+        WHEEL + DLL: "dll",
         WHEEL + "manifold3d.pyi": "code", WHEEL + "manifold3d/LICENSE.txt": "text", WHEEL + "manifold3d/__pycache__/a.cpython-313.pyc": "x"}
 
 
-def _record(files):
+def _record(files, names=(DLL,)):
+    """A library's RECORD as Blender 5.2.3 leaves it: a file it moved out of "<name>.data/platlib" has lost its sum - the old
+    path stands there letter by letter (its wheel_manager's _wheel_record_csv_remap)."""
     import base64
-    return "".join(f"{'manifold3d-3.data/platlib/' if k.endswith('.dll') else ''}{k[len(WHEEL):]},sha256={base64.urlsafe_b64encode(hashlib.sha256(v.encode()).digest()).decode().rstrip('=')},{len(v)}\n"
-                   for k, v in files.items() if k.startswith(WHEEL) and "__pycache__" not in k) + "manifold3d-3.dist-info/RECORD,,\n"
+    rows = []
+    for k, v in files.items():
+        if k.startswith(WHEEL) and "__pycache__" not in k and k[len(WHEEL):] not in names:
+            rows.append(f"{k[len(WHEEL):]},sha256={base64.urlsafe_b64encode(hashlib.sha256(v.encode()).digest()).decode().rstrip('=')},{len(v)}")
+    rows += [",".join([n, *f"manifold3d-3.data/platlib/{n}"]) for n in names]
+    return "\n".join(rows) + "\nmanifold3d-3.dist-info/RECORD,,\n"
+
+
+def test_2_blender_still_loses_the_sum_of_a_library_file_it_moves():
+    """The form ``_record`` makes is Blender's own (mended there one day: the row has its sum, the uninstaller reads that too)."""
+    pytest.importorskip("bpy")
+    from _bpy_internal.extensions import wheel_manager as W
+    old = f"manifold3d-3.data/platlib/{DLL}"
+    row = W._wheel_record_csv_remap(f"{old},sha256={'A' * 43},3\n", {old: DLL}).decode()
+    assert row in (",".join([DLL, *old]) + "\n", f"{DLL},sha256={'A' * 43},3\n")
+
+
+@ps
+def test_2_a_file_with_the_name_of_a_librarys_moved_file_stays(tmp_path, uninstall):
+    """Listed by name only: with other content than its name says, or in no list, it is not the library's."""
+    inst = tmp_path / "FresingRender"
+    _install(inst)
+    other = f"mine-{hashlib.sha256(b'mine').hexdigest()[:32]}.dll"
+    _put(inst / PORT, {WHEEL + DLL: "saved over", WHEEL + other: "mine", WHEEL + "manifold3d-3.dist-info/RECORD": _record({})})
+    uninstall(inst)
+    assert {os.path.basename(p): b for p, b in _files(inst).items()} == {DLL: b"saved over", other: b"mine"}
 
 
 @ps
