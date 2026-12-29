@@ -890,9 +890,8 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0850a | **Falling water: waterfall and weir made of drops** (owner 22 Dec: way 1 of 0631e) – thicker ropes and holes, a foot that boils, quicker; pictures and a clip for his OK | worker | Opus · High | **his OK (29 Dec)**: merge `main`, mend its lines, one `[full run]`, queue – after 0862c – `tasks/answers/2026-12-29.md`, "Tenth part" – `claude/elegant-hypatia-8rd6o6` | tasks/0850-falling-water.md |
 | 0850b | **Falling water in the Water step** – Nothing · Rapid · Waterfall · Weir, tour, guide | worker | Opus · Medium | open – after 0850a | tasks/0850-falling-water.md |
 | 0850c | **Study: water that reacts to wheels, legs and piles** (owner 21 and 22 Dec) | worker | Opus · High | brief later (lead) – after 0850a, 0846a, 0847a | tasks/0850-falling-water.md |
-| 0855a | **Pictures that look real with no set-up: Colours, main light and sky exposure** | worker | Opus · Medium | **his OK (29 Dec)**: merge `main`, mend its lines, one `[full run]`, queue – `tasks/answers/2026-12-29.md`, "Tenth part" – `claude/blissful-faraday-p2qj9g` | tasks/0855-looks-with-no-set-up.md |
 | 0855b | **Pictures that look real with no set-up: Edges that catch the light** | worker | Opus · Medium | built, **waits for the owner's OK** (25 Dec: page "Pictures for your OK, 25 December") – `claude/zealous-franklin-uxtsb9` | tasks/0855-looks-with-no-set-up.md |
-| 0855c | **Pictures that look real with no set-up: A check of the grey CAD colours, run by the owner** | worker | Sonnet · Medium | open – after 0855a; brief later (lead) | tasks/0855-looks-with-no-set-up.md |
+| 0855c | **Pictures that look real with no set-up: A check of the grey CAD colours, run by the owner** | worker | Sonnet · Medium | open – can start; brief later (lead) | tasks/0855-looks-with-no-set-up.md |
 | 0858c | **Cranes on a ship's deck: Invented ship cranes** | worker | Opus · Medium | **running** (26 Dec; branch claude/gallant-albattani-d7305v); pictures for his OK | tasks/0858-cranes-on-ships.md |
 | 0858e | **Cranes on a ship's deck: The lift's checks and the plan** | worker | Opus · High | **running** (29 Dec; branch `claude/stoic-turing-ym5rks`) | tasks/0858-cranes-on-ships.md |
 | 0858h | **Cranes on a ship's deck: Foundation tools** | worker | Opus · High | open – after 0858e; brief later (lead) | tasks/0858-cranes-on-ships.md |
@@ -976,6 +975,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0855a | **Pictures that look real with no set-up: Colours, main light and sky exposure**; tasks/0855-looks-with-no-set-up.md | train |
 | 0978d | (no row in the list) | 0.2.725 |
 | 0978c | (no row in the list) | 0.2.725 |
 | 0920 | **A deep, narrow slot in Live ground** – 4 Motion > Live ground > Digs a narrow slot: straight walls, 0.3 – 3 m wide, up to 10 m deep, open behind the tool for a cable guide, then it falls shut; cables lie on its bottom; the steady cloud under water; the owner's OK on the clip 29 Dec; tasks/0920-the-deep-slot-in-the-app.md | 0.2.725 |

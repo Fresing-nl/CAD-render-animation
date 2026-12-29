@@ -8,7 +8,7 @@
 
 | Part | What | Model · effort | Waits for |
 | --- | --- | --- | --- |
-| **a** | Colours, main light and sky exposure | Opus · Medium | **now** |
+| **a** | Colours, main light and sky exposure | Opus · Medium | done |
 | **b** | Edges that catch the light | Opus · Medium | **now** |
 | **c** | A check of the grey CAD colours, run by the owner | Sonnet · Medium | a |
 
@@ -18,7 +18,7 @@ Parts without a section below are briefed by the lead when they can start; the s
 
 # 0855a – Colours, main light and sky exposure
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done · **Branch:** `claude/blissful-faraday-p2qj9g`
 **Area:** `blender/render.py`, `blender/world.py`, `core/studio.py`, `props.py` (defaults + one field), tests, guide
 
 1. **True paint colours (fix V):** the colour view becomes a stored choice of the project. New project: Khronos PBR Neutral. An older project keeps AgX and looks the same to the last bit; one tick "Use the new colours" changes it, and back.
@@ -45,7 +45,7 @@ graphics card), made by `tasks/0855/pictures.py`.
   the worker finds better with the new colours (at −1 the ship and the shadows are dark). His OK named neither, so the
   pick stays. To change it: `core/view_colours.GLARE`, one number, and the −1 in the light guide and the tests.
 - **After his OK (`tasks/answers/2026-12-29.md`, "Tenth part"):** `true_colours` and `exposure_auto` moved from `props.py` to
-  `SCENE_PROPS` in `blender/view_colours.py`; `queue.py` is `main`'s plus two lines; `main` (0.2.724) merged in.
+  `SCENE_PROPS` in `blender/view_colours.py`; `queue.py` is `main`'s plus two lines; `main` (0.2.725) merged in.
 - **A project of 0.2.700 looks the same:** three projects made and saved by the real 0.2.700 (crane in the studio, under a sunny
   sky, with Weather & time), opened in this version: every pixel the same (320 x 180, draft, web machine).
   By hand: `tasks/0855/old_project.py`.
@@ -67,7 +67,10 @@ graphics card), made by `tasks/0855/pictures.py`.
 - Fixed on the way: Weather & time no longer overrides an Exposure the user set.
 - Tests changed because their limits were measured in the old colours: fog, thick grille, plant switch, stand wall (they now
   set the old colours). In the new colours the far Italian cypress is 1.31 x as bright as the near one (limit 1.22): open.
-- The first GitHub run (51652396581) was red: lessons whose step "pick Product studio" counted as done, and the tests above.
+- **Full runs: 3.** 51652396581 red (lessons whose step "pick Product studio" counted as done, and the tests above);
+  51657002771 green; 52603921716 after `main` was merged in: two jobs stopped for reasons outside this task (a runner that
+  could not reach Ubuntu's package server; Edge not answering in the PC check's `heavy.web3d_turn`), only those re-run.
+- Model and effort (Opus · Medium) were right. No subagents.
 - The PC check will flag changed pictures once after this update: expected.
 
 ---
