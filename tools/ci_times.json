@@ -1430,7 +1430,11 @@
   "tests/test_lifting_mixed_0926_c.py": 230.2,
   "tests/test_lifting_mixed_0926_b.py": 377.5,
   "tests/test_lifting_mixed_0926_app.py": 159.8,
-  "tests/test_lifting_mixed_app.py": 108.0
+  "tests/test_lifting_mixed_app.py": 108.0,
+  "tests/test_slot_app.py": 23.2,
+  "tests/test_ground_cut_slot.py": 290.0,
+  "tests/test_slot_film.py": 85.2,
+  "tests/test_ground_cut_labels.py": 230.0
  },
  "jobs": {
   "Precheck (version, counts, groups; picks the mode)": 0.9,
@@ -8247,6 +8251,18 @@
    7.0,
    13.1,
    27.7
+  ],
+  "tests/test_slot_app.py": [
+   23.2
+  ],
+  "tests/test_ground_cut_slot.py": [
+   290.0
+  ],
+  "tests/test_slot_film.py": [
+   85.2
+  ],
+  "tests/test_ground_cut_labels.py": [
+   230.0
   ]
  }
 }
