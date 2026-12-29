@@ -26,7 +26,7 @@ def app():
     from fresing_render.blender import cable_run_example as X
     assert "FINISHED" in bpy.ops.fresing.import_step(filepath=os.path.join(HERE, "data", X.MODEL), quality="draft")
     scene = bpy.context.scene
-    got = X.set_up(scene)
+    got = X.set_up(scene, spot=True)
     yield scene, got
     from fresing_render.blender import soil
     soil._RUNS.clear()
@@ -77,6 +77,26 @@ def test_the_whole_line_goes_through_and_ends_in_a_pit(run):
     up = next(q for q in w.route.sections if q.name == R.UP)
     assert up.eases and up.start < 189.4 - 15.0            # the tool comes up as it drives, before the corner
     assert not [f for f in w.run.findings if f.kind == "undug" and f.s > 100.0]        # … and in again: the guide has its slot
+
+
+def test_the_example_goes_inland_in_one_wide_bend_with_the_tool_in_the_ground(run):
+    """The owner, 29 Dec 2026: a real one cannot turn sharply. No corner, no gap in the slot, nothing too tight; the bend has a piece from above."""
+    from fresing_render.blender import cable_run as R
+    from fresing_render.blender import cable_run_example as X
+    scene, _got = run
+    q = R.read(scene)
+    P, marks = X.line(scene)
+    R.settings(scene)["own_takes"] = False
+    R.put(scene, P, None, marks, q["back"], q["z"])
+    R.apply(scene, was=q)
+    w = R.worked(scene)
+    assert w.why == "" and not marks and not w.run.gaps and 280.0 < w.run.length < 300.0
+    assert not [f for f in w.run.findings if f.tight or f.fault]
+    inland = (w.run.s > 100.0) & (w.run.s < w.ends)
+    assert 1.0 / np.abs(np.asarray(w.run.bend)[inland]).max() > 70.0
+    assert w.run.depth[(w.run.s > 40.0) & (w.run.s < w.ends)].min() > 2.0
+    top = [t for t in R.takes(scene) if t.view == "TOP"]
+    assert len(top) == 1 and 150.0 < top[0].s0 < top[0].s1 < 230.0
 
 
 def test_a_bend_that_is_too_tight_is_said_and_rounded_or_lifted(run):

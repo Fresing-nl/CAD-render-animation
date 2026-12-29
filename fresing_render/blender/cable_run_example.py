@@ -1,6 +1,6 @@
 """The example of a whole cable run (task 0879b): the plain box on two tracks of test_run_box.step (tools/make_test_run_box.py) lays two cables over
-300 m, from the sea over the beach and through a gap in the dunes to an open pit inland, with two bends and one turn on the spot – set up as a
-user would. Shared by the test tour, the PC check, the tests, the guide's pictures and the clip."""
+300 m, from the sea over the beach and through a gap in the dunes to an open pit inland, in one wide bend with the tool in the ground all the way (the
+owner, 29 Dec 2026: a real one cannot turn sharply); ``spot``: with a turn on the spot instead – set up as a user would. Shared by the test tour, the PC check, the tests, the guide's pictures and the clip."""
 
 from __future__ import annotations
 
@@ -60,9 +60,20 @@ def machine(scene) -> dict:
     return {"rig": rig, "joint": slide, "cables": out}
 
 
-def line(scene, short: bool = False) -> tuple:
-    """(points, marks): out of the sea in a bend, up the beach, through the gap, a turn on the spot, a bend inland: about 300 m.
-    ``short``: only the last of it, about 132 m, from the gap in the dunes to the pit."""
+def _bend(x: float, y: float, turn: float = math.radians(42.0), radius: float = 95.0, ramp: float = 25.0) -> list:
+    """Points about 16 m apart of a bend to the left that begins at (x, y) heading for -y, comes in and goes out gently, and the straight after it."""
+    long, ds = turn * radius + ramp, 0.05
+    s = np.arange(0.0, long, ds)
+    h = np.cumsum(np.clip(np.minimum(np.minimum(s, long - s) / ramp, 1.0), 0.0, None) / radius) * ds
+    X, Y = x + np.cumsum(np.sin(h)) * ds, y - np.cumsum(np.cos(h)) * ds
+    at = np.linspace(0, len(s) - 1, max(int(round(long / 16.0)), 1) + 1).astype(int)
+    out = [(float(X[i]), float(Y[i])) for i in at]
+    return out + [(out[-1][0] + d * math.sin(h[-1]), out[-1][1] - d * math.cos(h[-1])) for d in (16.0, 32.0, 46.0)]
+
+
+def line(scene, short: bool = False, spot: bool = False) -> tuple:
+    """(points, marks): out of the sea in a bend, up the beach, through the gap, in one wide bend inland: about 290 m. ``spot``: with a turn on the
+    spot behind the dunes in place of it, about 300 m. ``short``: only the last of that, about 132 m, from the gap in the dunes to the pit."""
     from . import maker_coast
     c = maker_coast.current(scene)
     x, water = c.place("WATER_LINE")
@@ -72,6 +83,9 @@ def line(scene, short: bool = False) -> tuple:
         P = [(x, back + 60.0), (x, back + 23.0), (x, back - 14.0)]              # (its tool has room to go in as it drives)
         return [*P, (x + 11.0, back - 27.0), (x + 26.0, back - 41.0), (x + 43.0, back - 52.0)], (2,)
     P = [(x - 20.0, water + 60.0), (x - 13.0, water + 40.0), (x - 6.0, water + 18.0), (x - 1.0, water - 5.0), (x, water - 30.0), (x, foot - 10.0), (x, back + 20.0), (x, back - 24.0)]
+    if not spot:
+        y = back + 18.0
+        return [*P[:5], *[(x, y + d) for d in (64.0, 48.0, 32.0, 16.0) if y + d < foot - 8.0], *_bend(x, y)], ()
     P += [(x + 20.0, back - 48.0), (x + 43.0, back - 67.0), (x + 71.0, back - 80.0), (x + 94.0, back - 86.0)]
     return P, (7,)
 
@@ -88,13 +102,13 @@ def coast(scene, **more):
     return maker_coast.current(scene)
 
 
-def set_up(scene, points=None, marks=None, depth=None, short: bool = False, **more) -> dict:
-    """Beach, sea, machine, cables, the run and its film. Nothing is built. ``short``: ``line``'s short one."""
+def set_up(scene, points=None, marks=None, depth=None, short: bool = False, spot: bool = False, **more) -> dict:
+    """Beach, sea, machine, cables, the run and its film. Nothing is built. ``short``, ``spot``: ``line``'s."""
     from . import cable_run as R
     root = build.model_roots(scene)[0]
     got = machine(scene)
     coast(scene, **more)
-    P, M = line(scene, short) if points is None else (points, marks or ())
+    P, M = line(scene, short, spot) if points is None else (points, marks or ())
     top = got["rig"].top
     item = R.start(scene, top, P)
     s = scene.fresing

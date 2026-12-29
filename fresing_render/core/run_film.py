@@ -84,6 +84,13 @@ def takes_of(run, before: float = 4.0, most: float = 14.0) -> list:
     for k in run.route.marks:
         s = float(run.point_s[k])
         got.append([max(s - 5.0, 0.0), min(s + 5.0, L), "TOP", 2])
+    if not run.route.marks:                         # no turn on the spot: the widest sweep is seen from above
+        s, h = np.asarray(run.s, float), np.unwrap(np.asarray(run.heading, float))
+        i = np.searchsorted(s, s + 30.0).clip(0, len(s) - 1)
+        k = int(np.argmax(np.abs(h[i] - h)))
+        if abs(h[i[k]] - h[k]) > math.radians(10.0):
+            mid = 0.5 * (s[k] + s[i[k]])
+            got.append([max(mid - 12.0, 0.0), min(mid + 12.0, L), "TOP", 2])
     got.append([max(L - most, 0.0), L, "FAR", 0])
     got.sort(key=lambda q: (-q[3], q[0]))
     keep = []

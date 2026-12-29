@@ -185,6 +185,11 @@ alpha of an attribute that is not there as 1. Mended in `shore_sand.py`, with a 
 **Merged:** `main` (0.2.713) and 0920's newest push. In `core/soil_air.py` and `blender/soil_air.py` this branch has `main`'s way (0934), so 0920's own test
 `test_a_cloud_over_a_deep_slot_does_not_jump` is red here until 0920's settled files come with `main`. The function list's places are 2329.984 – .986.
 
+**A wide bend in place of the turn on the spot (the owner on a picture, 29 Dec: "The real thing can't make this sharp of a turn").** The 300 m film goes from the dunes to the pit in one bend of
+about 95 m radius, with the tool in the ground all the way: 288 m, 8 pieces, 1,618 pictures, no gap in the slot, no cable that bends too tightly any more (Build says nothing about bends). A line without a
+turn on the spot gets a piece from above at its widest bend. The line with the turn stays as `cable_run_example.line(spot=True)` for the tests, and the short line of the tour and the PC check still has it.
+Whether "Lift, turn, lower" stays in the app, and how tightly a real one turns with its tool up, is the owner's to say.
+
 **Runs and model:** three `[full run]`s on 28 Dec. The first (52332172552) was red: a tour stop's title of 41 letters (32 fit), a red not in the colour list, "metre" in a
 tooltip, 4 Motion's contents in the guide 17 px taller than a screen, and 0920's speed check of the slot on a slow test PC (120 ms a picture against 78 ms without
 the slot, 40 ms more were allowed; now also twice the furrow's time). All five would have shown in a full local run of the changed areas. Not from this
