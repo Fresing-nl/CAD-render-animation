@@ -75,14 +75,47 @@ apart, rows 4 m apart towards −Y. Camera (10, −173, 135) aimed at
 (0, −31, 0). Forcing FAR on 200 took 0.884 s, only 0.013 s faster.
 Pixels matched at this distance. Counts alone predict the time poorly.
 
-Separate frame 20 profiles, seconds. `blender/queue.py:3039`,
-`_render_frame`, includes Blender calls at 3043 and 3051.
-Live ground took 3.042 of which 2.479 in Cycles vs 0.147 without.
-Three calls to `soil._on_frame:1867` took 0.029 together.
-Full rain took 1.415, including 0.615 in Cycles render and 0.103 in
-two `xview_trails.end:240` calls. SEA took 0.788 including 0.212 in
-Cycles and 0.040 in four calls of `underwater._on_update:928`. SIMPLE
-sea and hall took 0.769 and 0.560 in the five-frame trials.
+## Where time went and what helped
+
+Separate cProfile sample at frame 20, in seconds. Queue self time is
+`blender/queue.py:3039 _render_frame`, including native work reached
+through `scene.frame_set` at 3043 and `bpy.ops.render.render` at 3051.
+Cycles is the separate `_cycles.render` call. Remaining time includes
+handlers. The last two columns compare five-frame medians.
+
+| 25k case | Profile | Queue self | Cycles | Grouped s | Saved s |
+|---|---:|---:|---:|---:|---:|
+| Live ground | 3.042 | 0.489 | 2.479 | 2.295 | 0.738 |
+| Terrain with plants | 1.493 | 1.043 | 0.388 | 0.113 | 1.254 |
+| Street | 1.236 | 0.916 | 0.265 | 0.052 | 1.264 |
+| Rain | 1.415 | 0.659 | 0.615 | 0.266 | 0.954 |
+| Three roads | 1.080 | 0.842 | 0.188 | 0.048 | 1.013 |
+| Yard | 0.991 | 0.725 | 0.218 | 0.053 | 0.934 |
+| 100 trucks | 0.923 | 0.524 | 0.343 | 0.106 | 0.805 |
+| 200 trucks | 0.861 | 0.485 | 0.328 | 0.131 | 0.767 |
+| Sea | 0.788 | 0.503 | 0.212 | 0.097 | 0.683 |
+| Hall | 0.552 | 0.353 | 0.159 | 0.018 | 0.547 |
+
+- **Static parts.** In disposable scenes join the boxes in each group
+  of 100 at their original coordinates. Same 300,000 triangles, 250
+  mesh objects. Leave the extras alone. This saved time across every
+  scene, including the plain wide view (0.436 to 0.013 s). Only consider
+  a render copy for parts that never move or hide separately. RGB hashes
+  differed for the cases above. Check materials, IDs, shadows and edges
+  before using it. These savings include the base model.
+- **Live ground.** Three calls to `soil._on_frame:1867` took 0.029 s
+  together. Cycles took 0.147 s without soil. Try reusing unchanged
+  tile geometry at `soil.Run.draw:1321` through render evaluation.
+  COARSE took 2.828 s, saving 0.205 s but giving 7 tiles and 0.946 m³
+  dug at frame 20. Keep the simulation resolution for final pictures.
+- **Rain.** Two `xview_trails.end:240` cleanups took 0.103 s in this
+  profile. Skip redundant scans only when there are no trail objects.
+  For preview try fewer drops at `weather_fx._rain:822` and fewer
+  splashes at 830. Rain 0.25 took 0.863 s.
+- **Detail switches.** Removing grass at this distance took 1.463 s,
+  0.096 s slower. Grass thins out by 45 m (`maker_scatter.py:81`).
+  Four `underwater._on_update:928` calls cost 0.040 s at sea. SIMPLE
+  sea and hall took 0.769 and 0.560 s, small differences.
 
 ## Memory
 
@@ -97,7 +130,18 @@ for each row and size. These include Blender's caches and allocator.
 | Live ground | 731 | 1,177 | 2,006 | 6,204 |
 | Terrain, yard, roads and plants | 1,101 | 1,579 | 2,503 | 7,039 |
 
-Repeat checks and suggested fixes in progress.
+A separate process began at 390 MiB. Build a 25k SKY view, render
+frames 14 and 20, reset and collect, five times in that same process.
+After reset, 1,781 / 1,860 / 1,871 / 1,874 / 1,883 MiB. Most of the
+allocation was reused. No proof of a continuing leak.
+
+## Limits
+
+Tiny CPU pictures highlight scene evaluation costs. No GPU or production
+resolution test. Parked trucks share one design. Plant density, camera
+and motion matter. Native times do not identify a particular Blender
+kernel. Independent controls for scene order in progress.
+
 
 Codex (GPT-6). Brief requests GPT-6.3 Astra · High. Exact picker and effort
 unavailable here. High is appropriate for matching the controls.
