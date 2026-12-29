@@ -1269,6 +1269,9 @@ def test_app_4_steps_are_the_pick_and_the_end_of_each_step(app, checked):
     sc = app["scene"]
     st, words = PL.steps(sc)
     a, exp = _expected_steps(sc, LP, animation)
+    # task 0852m: taking the load and setting it down are on the sheet already, as Pick and as the end of Lower
+    assert [lab for lab, _e in exp][0] == "Take the load" and [lab for lab, _e in exp][-1] == "Set down"
+    exp = exp[1:-1]
     assert len(exp) >= 2
     assert len(st) == 1 + len(exp), ([s.title for s in st], exp)
     assert st[0].title == "Pick" and st[0].frame == pytest.approx(sc.frame_start)

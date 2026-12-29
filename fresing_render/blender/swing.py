@@ -166,13 +166,15 @@ def _carrier(ob):
 
 def still(ob) -> np.ndarray:
     """Where ``ob`` is (world, 4 x 4) with every load hanging straight, worked out: nothing in the project is touched, so
-    a panel may ask while it draws."""
-    from . import logic
+    a panel may ask while it draws. Task 0852m: and off the ground it stands on at the ends of a built lift."""
+    from . import lifting_landing, logic
     W = np.array(logic.world(ob), dtype=float)
     fr = ob
     while fr is not None:
         if WAS in fr:                            # (a hook hangs on one that swings at most: ``_pick``)
             W = _off(fr) @ W
+        elif lifting_landing.BASIS in fr:
+            W = lifting_landing.off(fr) @ W
         fr = _carrier(fr)
     return W
 
@@ -182,7 +184,11 @@ class Still:
     nothing in a film without a swing."""
 
     def __init__(self, scene):
+        from . import lifting, lifting_landing
         self.off = {j.frame.name: _off(j.frame) for j in scene.fresing.joints if j.frame is not None and WAS in j.frame}
+        for ld in lifting.plan(scene).loads:                                    # (task 0852m)
+            if ld.hang is not None and lifting_landing.BASIS in ld.hang:
+                self.off[ld.hang.name] = lifting_landing.off(ld.hang)
         self.known: dict = {}
 
     def _of(self, ob):
@@ -515,7 +521,11 @@ def _work_out(scene, j, at: dict, hung: _Hung, water: set, ground: float) -> dic
             scene.frame_set(f + 1)
             if _stands(scene, hung, M[f], ignore, ground):
                 touch.append(f)
-    hold = core.guided(p, touch)
+    from . import lifting_landing
+    down = lifting_landing.held(j)                                      # (task 0852m: it stands there, or comes off)
+    hold = core.guided(p, sorted({*touch, *down[:1], *down[-1:], *(b for a, b in zip(down, down[1:]) if b - a > 1),
+                                  *(a for a, b in zip(down, down[1:]) if b - a > 1)}))
+    hold[np.array(down, dtype=int)] = 1.0
     st = core.STYLES[j.swing]
     u = core.shown(core.solve(pivot, length, scene.render.fps / scene.render.fps_base, st, hold), st)
     turn = core.turn(d, u, 1.0 - hold)                                  # world: the plain direction onto the swung one
