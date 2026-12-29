@@ -17,7 +17,7 @@ task 0956 · claude/awesome-galileo-fha246 · 68c358baa8c1f9159cff5359dec4a7e4e9
 
 ## On the train
 
-train 0.2.717 · train/0.2.717 · 3e42127d0286261680b9f2e9931a5fbab0fb15d7 · tasks 0930b, 0969, 0938, 0963, 0957, 0964 · started 29 Dec 11:54
+train 0.2.717 · train/0.2.717 · 3e42127d0286261680b9f2e9931a5fbab0fb15d7 · tasks 0930b, 0969, 0938, 0963, 0957, 0964 · started 29 Dec 11:54 · re-runs 1
 task 0930b · claude/determined-ride-osupkt · 52e2473f195d53d435bf086b0ea694fc594d2e1e · run 52478883607 · queued 29 Dec 10:13
 task 0969 · claude/inspiring-davinci-k04ybq · 6113a01e43c6715b1e11b24ca45befcded618874 · run 52484299142 · queued 29 Dec 10:46
 task 0938 · claude/zealous-curie-95gio9 · b593ac4c8f826eca9be6d1a843958da8527fe993 · run 52483175032 · queued 29 Dec 10:49
