@@ -158,6 +158,8 @@ A sweep of random bodies (about 460) found what no picture had shown: loose brac
 - `test_body_places_break.py`: `test_older_texts_give_the_same_body` compares places and size, no longer the number of triangles, and its size margin is 35 mm.
 - `core/vehicles/contour.py`: the red tape's corners close; that shows on every body and trailer with contour tape.
 
+**GitHub.** The first lane run was red: `test_slots_random` found the outer lock bar over the middle of the red tape. Moved 7 cm out, its pictures made again.
+
 **Left open.**
 - **Dirt, scuffs and wear:** 0921's wear is not on `main` yet; the bodies are clean until 0921b brings it.
 - **Close-up** cannot be chosen in the app before 0885b; until then it shows Normal.
