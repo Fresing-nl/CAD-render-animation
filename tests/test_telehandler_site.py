@@ -117,3 +117,17 @@ def test_its_surfaces_stay_smooth():
     found = C.check(C.parts_of("telehandler_site", "close"))[0]
     assert len(found) <= 160, [q.text() for q in found[:10]]
     assert sum(q.piece == "ENGINE COVER" for q in found) <= 6
+
+
+def test_the_hoses_to_the_boom_bend_like_hoses(monkeypatch):
+    """Loops of 25 mm hose: no kink where they give, whatever the boom does."""
+    loops, one = [], T._loop
+    monkeypatch.setattr(T, "_loop", lambda *a: loops.append(one(*a)) or loops[-1])
+    for lift in (0.0, .3, 1.0):
+        K.machine("telehandler_site", "near", lift=lift, only="boom")
+    assert len(loops) == 9
+    for r in loops:
+        d = np.diff(np.array(r), axis=0)
+        n = np.linalg.norm(d, axis=1)
+        turn = np.arccos(np.clip(np.einsum("ij,ij->i", d[1:], d[:-1]) / (n[1:] * n[:-1]), -1, 1))
+        assert ((n[1:] + n[:-1]) / 2 / np.maximum(turn, 1e-4)).min() > .10

@@ -645,7 +645,7 @@ def boom(m, pose):
                     holes=[rounded([(-.125, AXIS - .110), (.125, AXIS - .110), (.125, AXIS + .150), (-.125, AXIS + .150)], .05, 6)[::-1]]),
                slab("CHAIN PLATE", "blackpaint", rounded([(-.105, AXIS - .160), (.105, AXIS - .160), (.105, AXIS - .015), (-.105, AXIS - .015)], .015, 3), FRONT, .100, .120, .003, N)]
         ps += [q for y in (-.055, .055) for q in few([tube("CHAIN ANCHOR", "zinc", [(-.010, y, AXIS - .080), (.30, y, AXIS - .080)], .013, 12, N), tube("CHAIN ANCHOR", "zinc", [(.075, y, AXIS - .080), (.100, y, AXIS - .080)], .024, 6, N), tube("CHAIN ANCHOR", "zinc", [(.048, y, AXIS - .080), (.070, y, AXIS - .080)], .024, 6, N)])]
-        ps += [q for k, y in enumerate((-.045, 0, .045)) for q in hose([(1.6, y, AXIS + .130), (.55, y, AXIS + .128), (.16, y, AXIS + .085), (.06, y * 1.3, AXIS + .020), (.09, y * 1.5, AXIS - .040 - .012 * k)], .0125, N)]
+        ps += [q for k, y in enumerate((-.045, 0, .045)) for q in hose([(1.6, y, AXIS + .130), (.55, y, AXIS + .130), (.27, y, AXIS + .128), (.15, y, AXIS + .085), (.06, y * 1.3, AXIS + .020), (.09, y * 1.5, AXIS - .040 - .012 * k)], .0125, N)]
     if light():
         ps.append(tube("EXTEND RAM", "blackpaint", [(.55, 0, .062), (4.40, 0, .062)], .072, 6, N))
     else:
@@ -659,8 +659,8 @@ def boom(m, pose):
         zz = AXIS + h + .022
         for k, y in enumerate((.112, .138)):
             far = bent([(4.24, y, zz), (4.32, y, zz), (4.32, .080, .040), (4.32, .060, .050)], .03) if k == 0 else bent([(4.24, y, zz), (4.345, y, zz), (4.345, y, AXIS + h - .01)], .03)
-            ps.append(tube("PIPE", "zinc", list(bent([(.26 + .06 * k, .185, .046), (.26 + .06 * k, .150 - .02 * k, .046), (.80 + .06 * k, y, zz), (1.05, y, zz)], .05))[:-1] + [np.array(q) for q in far], .009, 10, N))
-        ps += [tube("PIPE", "zinc", bent([(.38, .185, .046), (.38, .105, .046), (.72, .100, .040), (.76, .066, .060)], .03), .009, 10, N)]
+            ps.append(tube("PIPE", "zinc", list(bent([(.29 + .06 * k, .185, .046), (.29 + .06 * k, .150 - .02 * k, .046), (.80 + .06 * k, y, zz), (1.05, y, zz)], .05))[:-1] + [np.array(q) for q in far], .009, 10, N))
+        ps += [tube("PIPE", "zinc", bent([(.41, .185, .046), (.41, .105, .046), (.72, .100, .040), (.76, .066, .060)], .03), .009, 10, N)]
         ps += [q for s in (1.3, 2.3, 3.2, 4.0) for q in clip((s, .125, AXIS + h), (0, 0, 1), (1, 0, 0), 2, .0095, N)]
     m.parts += placed(on_boom(ps, N), pose)
     # its rod: from the gland to the yoke on the second section, as long as that is out
@@ -679,12 +679,12 @@ def boom(m, pose):
     m.parts += both([side("RAM FOOT", "body", cut([(a0[0] - .10, a0[1] - .12), (a0[0] + .12, a0[1] - .12), (a0[0] + .08, a0[1] + .08), (a0[0] - .08, a0[1] + .08)], .05), .085, .235, .01)])
     # hoses over the tower into the boom: loops that give when it lifts
     if not light():
-        ps = [rbox("HOSE BLOCK", "zinc", (.185, .040, .046), (.32, w + .038, .046), .004, 1, N), rbox("HOSE BLOCK", "blackpaint", (.215, .012, .070), (.32, w + .024, .046), .003, 1, N)]
+        ps = [rbox("HOSE BLOCK", "zinc", (.185, .040, .046), (.35, w + .038, .046), .004, 1, N), rbox("HOSE BLOCK", "blackpaint", (.215, .012, .070), (.35, w + .024, .046), .003, 1, N)]
         m.parts += placed(on_boom(ps, N), pose)
         for k in range(3):
-            q = placed(on_boom([rbox("X", "zinc", (.002, .002, .002), (.26 + .06 * k, w + .045, .012), 0, 0, N), rbox("X", "zinc", (.002, .002, .002), (.30 + .06 * k, w + .075, -.088), 0, 0, N)], N), pose)
+            q = placed(on_boom([rbox("X", "zinc", (.002, .002, .002), (.29 + .06 * k, w + .062, .046), 0, 0, N), rbox("X", "zinc", (.002, .002, .002), (.29 + .06 * k, w + .092, .046), 0, 0, N)], N), pose)
             end, on_ = q[0].V.mean(0), q[1].V.mean(0)
-            m.parts += hose(_loop(np.array([-2.90 - .062 * k, .300 + .022 * k, 1.545]), np.array([.12, 0, 1.0]), end, on_ - end, 1.12), .0125, "hoses", spline=1)
+            m.parts += hose(_loop(np.array([-2.90 - .062 * k, .300 + .022 * k, 1.545]), np.array([.35, 0, 1.0]), end, on_ - end, 1.28), .0125, "hoses", spline=1)
         m.parts += few([rbox("HOSE BLOCK", "blackpaint", (.20, .090, .020), (-2.962, .322, 1.538), .004, 1)])
         # the lifting ram's: one at its foot, one along a pipe from its far end
         a, b, u = (a0[0], 0, a0[1]), tuple(bw), unit(bw[0] - a0[0], 0, bw[2] - a0[1])
