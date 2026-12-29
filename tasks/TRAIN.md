@@ -9,16 +9,10 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-
-## On the train
-
-train 0.2.709 · train/0.2.709 · 4e0f2cdc669f189b13f844179aa5264be989cf09 · tasks 0852m, 0842c · started 29 Dec 00:55
-task 0852m · claude/determined-knuth-3u878d · 01ab766407551cfd474496dbb2da2e029d6add2a · run 52391896300 · queued 28 Dec 23:43
-task 0842c · claude/bold-davinci-h6goqs · 0fa2336f61e9899b22d7f1810fd39302c7f7343a · run 52391502583 · queued 29 Dec 00:07
+task 0929 · claude/trusting-fermat-wrunxx · b7e42f2f7a7c9be62322a7cb7afaafb3fb9d75ba · run 52411281376 · queued 29 Dec 02:40
 
 ## Left the train
 
-- 28 Dec 00:31 task 0859i sent back: train 0.2.696 (tasks 0859i) red in run 52184754498 (realapp:pccheck:Exploded, realapp:pccheck:motion.exploded_views) – fix, push, wait for green, queue again
 - 28 Dec 00:32 task 0884c waits for the next train: a conflict with task(s) 0626b, 0857g in tools/colour_inventory.py, which are not on main yet
 - 28 Dec 00:32 task 0889c waits for the next train: a conflict with task(s) 0626b, 0857g in tools/colour_inventory.py, which are not on main yet
 - 28 Dec 01:03 train 0.2.696 (tasks 0626b, 0857g, 0656a) red in run 52189068281 (realapp:pccheck:Exploded, realapp:pccheck:motion.exploded_views, tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target): looks like main or the test, not the tasks (realapp:pccheck:Exploded, realapp:pccheck:motion.exploded_views failed with task(s) 0859i on board too) – tasks 0626b, 0857g, 0656a wait again in front, at most 1 on the next train
@@ -48,3 +42,4 @@ task 0842c · claude/bold-davinci-h6goqs · 0fa2336f61e9899b22d7f1810fd39302c7f7
 - 28 Dec 23:18 train 0.2.707 landed on main: tasks 0859j (9a047ac)
 - 29 Dec 00:49 train 0.2.708 landed on main: tasks 0893a (ed13a9b)
 - 29 Dec 00:55 task 0905b sent back: a conflict with main in fresing_render/blender/ui_vehicles.py – merge main into your branch, push, queue again
+- 29 Dec 02:59 train 0.2.709 landed on main: tasks 0852m, 0842c (3bc4fe7)

@@ -1016,8 +1016,18 @@ def hook_words(r: dict) -> str:
 
 
 def results(scene, h, used, load) -> dict:
+    from . import lifting_landing
     if used.get("wrap") is not None:                    # task 0604e: slings round a part
-        return _wrap_results(scene, h, used, load)
+        out = _wrap_results(scene, h, used, load)
+    else:
+        out = _point_results(scene, h, used, load)
+    rests = lifting_landing.leg_rests(h)                 # task 0852m: the legs where the load rests, for the film's ends
+    for row in out["legs"]:
+        row["rest"] = rests[row["name"]]
+    return out
+
+
+def _point_results(scene, h, used, load) -> dict:
     sling = sling_of(load)
     shackle = shackle_of(load)
     sp = used.get("spreader")
@@ -1128,7 +1138,8 @@ def _wrap_results(scene, h, used, load) -> dict:
         wll = float(r.wll) if r is not None else 0.0
         mine = [lg for lg in h.legs if owner.get(lg.name) is path]
         plan = CW.planned_by(carried, path.hitch, mass, len(res.paths), max((lg.angle for lg in mine), default=0.0),
-                             used.get("spreader") is not None, MODES[load.leg_mode])   # task 0812: two carry
+                             used.get("spreader") is not None, MODES[load.leg_mode],   # task 0812: two carry
+                             CW.steepest_choke(h.legs, owner))
         if mx is not None:                               # (counted by supports, lift points too)
             plan = mx.planned[path.name] / core.G
         use = plan / wll if wll > 0 else None
@@ -1409,6 +1420,14 @@ def ground_z(scene) -> float:
 
 def surface_at(scene, xy, z_from: float, ignore=frozenset(), ground: float | None = None) -> tuple[float, str]:
     """The highest surface under a point of the plan (looked for from ``z_from`` down): (its z, what it is)."""
+    got = hit_below(scene, xy, z_from, ignore)
+    if got is not None:
+        return got[0], _what(got[1])
+    return (ground_z(scene) if ground is None else ground), "the ground"
+
+
+def hit_below(scene, xy, z_from: float, ignore=frozenset()) -> tuple | None:
+    """(z, the object) of the first thing drawn below a point of the plan; None: nothing."""
     dg = bpy.context.evaluated_depsgraph_get()
     o, d = Vector((float(xy[0]), float(xy[1]), z_from)), Vector((0.0, 0.0, -1.0))
     for _ in range(64):
@@ -1419,8 +1438,8 @@ def surface_at(scene, xy, z_from: float, ignore=frozenset(), ground: float | Non
         if ob.name in ignore:
             o = loc + d * 1e-4
             continue
-        return float(loc.z), _what(ob)
-    return (ground_z(scene) if ground is None else ground), "the ground"
+        return float(loc.z), ob
+    return None
 
 
 def _what(ob) -> str:
@@ -1477,6 +1496,9 @@ def ground_problem(scene, load) -> str:
     """A sentence when the load as it stands is in the ground (or in a surface), or set down in the air; else ''."""
     if load is None or load.rig_state == "NONE":
         return ""
+    from . import lifting_landing
+    if lifting_landing.standing(load):                 # task 0852m: the film shows it on the ground
+        return ""
     g = ground_gap(scene, load)
     if g is None:
         return ""
@@ -1519,6 +1541,14 @@ def rigging_height(scene, crane, load) -> tuple[float, str]:
     return est, "the legs' length (the hang cannot be worked out yet)"
 
 
+def _off_the_ground(scene, load) -> None:
+    """Task 0852m: at a frame of a built film where the load stands, it is on its hook for what comes now."""
+    from . import lifting_landing
+    if load.hang is not None and lifting_landing.BASIS in load.hang:
+        lifting_landing.drop(scene, load)
+        lifting._update()
+
+
 @swing.hangs_straight
 def hang(scene, crane, load) -> object:
     """Hang the load on the crane's hook (again): solve, put the empty on the hook, the constraints on the parts, the
@@ -1529,6 +1559,7 @@ def hang(scene, crane, load) -> object:
     no = lifting_multi.refusal(scene, load)
     if no:
         raise ValueError(no)
+    _off_the_ground(scene, load)
     lost = None
     if has_wraps(load):                                 # task 0656a: only the set's own lift points hold it
         from . import lifting_wrap as LW
@@ -1609,9 +1640,12 @@ def set_down(scene, load, crane=None, place: bool = True) -> str:
     hook cannot go there. ``place`` False: where it is (its crane is being removed)."""
     if load.rig_state != "HUNG" or load.hang is None:
         raise ValueError("The load is not on the hook.")
+    from . import lifting_landing
+    at = lifting_landing.stands_at(scene, load) if place else None      # task 0852m: the film shows it standing: there it stays
+    _off_the_ground(scene, load)
     crane = crane or next((c for c in lifting.plan(scene).cranes if c.name == load.hung_on), None)
     words = ""
-    g = ground_gap(scene, load) if place else None
+    g = ground_gap(scene, load) if place and at is None else None
     if g is not None and abs(g["gap"]) > GROUND_TOL and crane is not None and crane.root is not None:
         hook = lifting.hook_world(scene, crane)
         msg = lifting.plan(scene).message
@@ -1632,7 +1666,7 @@ def set_down(scene, load, crane=None, place: bool = True) -> str:
         raise ValueError(f"{load.name} is {ut.m(abs(g['gap']), 2)} {'above' if g['gap'] > 0 else 'into'} "
                          f"{where_words(g)} and its crane is gone: it cannot be set down there.")
     emp = load.hang
-    W = emp.matrix_world.copy()
+    W = emp.matrix_world.copy() if at is None else Matrix(at.tolist())
     emp.parent = None
     emp.matrix_world = W
     for r in load.rig_objects:

@@ -261,3 +261,4 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | car, truck, lorry, van, trailer | #add-vehicles |
 | side door, truck door, truck window, serving hatch, awning, market truck, sliding door of a truck | #truck-doors |
 | traffic, cars on the road, traffic jam, parked cars, car park, parking bays | #many-vehicles |
+| why is the sand wet, wet sand, surf, breaking waves, breakers, swash, wash, waves on the shore, waves run up, branding, nat zand, golven op het strand | #beach-waves |
