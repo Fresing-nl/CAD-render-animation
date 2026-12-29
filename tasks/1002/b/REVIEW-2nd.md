@@ -4,15 +4,19 @@
 
 ## What went wrong
 
-1. **Both cables stay on the rack. Build blames a 21 m move that did not happen.** Follow the rehearsal below with the first corner at 16 m. Build says the machine stands 21.01 and 20.82 m elsewhere. The rack step is already first. At frames 1, 85, 154, 170 and 171 the same wheel centre stayed at (2.20, 0.14, 4.255) m. The drive starts at (0, 0) as placed, settling 45 mm vertically. The second cable's lift expects straight cable out to X 30.82 m. The cable in the drive turns at X 16. `core/lift_over.py:834–844` measures the **largest difference along the cable**, and `blender/cable_lift.py:1178–1207` calls that machine displacement and drops the lift. The two distances are unsafe guides to where to start the drive.
+1. **“Check hoses” can remove the only clash from a job with no hoses.** Second recipe, **6 Animation > Clash check**, default depth 0.5 mm. Check all 314 frames. One clash, Cable 2 against DIGGING ARM at frame 123, 20.48 mm. Checked frame 123 again on its own with the tick and got the same row. Untick it and repeat. Zero rows. `blender/props.py:5212–5216` names only Hoses and drag chains. `docs/guide/110-animation/140-clash.md:75–88` expressly excludes Cables and paths. Yet `blender/paths_ground.py:1692–1701` uses that tick for ground cables too. The guide can lead a user to turn off a check they need.
+
+   **Today** leave **Check hoses** on and press **Check for clashes** again. Read Build's cable-against-cable warnings separately.
+
+2. **Both cables stay on the rack. Build blames a 21 m move that did not happen.** Follow the rehearsal below with the first corner at 16 m. Build says the machine stands 21.01 and 20.82 m elsewhere. The rack step is already first. At frames 1, 85, 154, 170 and 171 the same wheel centre stayed at (2.20, 0.14, 4.255) m. The drive starts at (0, 0) as placed, settling 45 mm vertically. The second cable's lift expects straight cable out to X 30.82 m. The cable in the drive turns at X 16. `core/lift_over.py:834–844` measures the **largest difference along the cable**, and `blender/cable_lift.py:1178–1207` calls that machine displacement and drops the lift. The two distances are unsafe guides to where to start the drive.
 
    **Today** start on level ground with a straight run beyond both pickups and match the resting height to the drive. The second recipe below got both lifts moving, with warnings.
 
-2. **The film says both tracks are going forward with the tool digging as the box turns on the spot with the tool up.** In the second recipe tick **Track speeds in the caption**. At frame 203 the box is at (44, 0), turning from 0.53 to 0.96 radians in one frame, depth zero. The run's speeds at that row are −49.7 and +49.7 m/min. The caption for 8.083–9.083 s reads “Left track 3.0 m/min · right track 3.0 m/min · slot 0.2 m deep”. `blender/cable_run.py:1277–1286` samples the middle of each film second and uses that for the entire second. A brief turn can vanish from the explanation.
+3. **The film says both tracks are going forward with the tool digging as the box turns on the spot with the tool up.** In the second recipe tick **Track speeds in the caption**. At frame 203 the box is at (44, 0), turning from 0.53 to 0.96 radians in one frame, depth zero. The run's speeds at that row are −49.7 and +49.7 m/min. The caption for 8.083–9.083 s reads “Left track 3.0 m/min · right track 3.0 m/min · slot 0.2 m deep”. `blender/cable_run.py:1277–1286` samples the middle of each film second and uses that for the entire second. A brief turn can vanish from the explanation.
 
    **Today** untick **Track speeds in the caption** for a compressed film. Use a step label for the turn.
 
-3. **Make passes 17 flat triangles in each format.** From the same project select the box's top row, **Show only selected > File > Model for 3D printing…** at 1 ∶ 100, **By colour group**, defaults, **Make**. Eleven pieces, one bed, one moving slide, 48.50 mm of travel and 0.20 mm clearance. No errors. Read back the STLs and plate with `core/print_files.py:178,210`. Count zero cross products of the two edges of each triangle. Both have 17 in Welded frames & structures 2. STL triangle 1756 (from zero) has X 14.37833, 12.59833, 13.15833 mm, all three at Y 4.57214, Z 1.52900. Three **different** corners on one line. Both files passed `sound`. Unlike 0950a's repeated corners, these can survive `tidy` (100–123) and `check` (242–264) never tests area. At the same scale **By sub-assembly** still leaves nine in BODY in each format. A slicer may have to repair them.
+4. **Make passes 17 flat triangles in each format.** From the same project select the box's top row, **Show only selected > File > Model for 3D printing…** at 1 ∶ 100, **By colour group**, defaults, **Make**. Eleven pieces, one bed, one moving slide, 48.50 mm of travel and 0.20 mm clearance. No errors. Read back the STLs and plate with `core/print_files.py:178,210`. Count zero cross products of the two edges of each triangle. Both have 17 in Welded frames & structures 2. STL triangle 1756 (from zero) has X 14.37833, 12.59833, 13.15833 mm, all three at Y 4.57214, Z 1.52900. Three **different** corners on one line. Both files passed `sound`. Unlike 0950a's repeated corners, these can survive `tidy` (100–123) and `check` (242–264) never tests area. At the same scale **By sub-assembly** still leaves nine in BODY in each format. A slicer may have to repair them.
 
    **Today** choose **1 ∶ 150** and Make again if the smaller size suits. Seven pieces, one bed, 32.33 mm of travel, 0.20 mm clearance and zero flat triangles in all seven STLs, the plate and the gap test here.
 
@@ -34,6 +38,8 @@ A 44 m straight start alone still gave a 44 cm complaint. With the longer route 
 
 - Saved the Build and opened it again. At frame 85 the first cable reaches Z 6.00 m over its wheel, the second is still waiting. At 154 both are there. At 189 both centre lines have reached below ground by 1.16 and 1.18 m.
 - Water level −1.10 m. At frame 255 the bottom under the box is −3.33 m, tool depth 0.80 m. The two cables reach −4.01 and −4.03 m. At 304 the ground is back at zero and depth is 1.20 m. The cameras change from the rack to overhead to the return. The opening measures 0 at frame 256, 9.62 m at 276 and 12 m at 304. Both label anchors are in shot at 304.
+- **Check for clashes** took 324.65 s including 11,836 checks between pictures. Frame 123 is a cable against a part. Frame 280 is a cable against a cable, reported by Build.
+- For a depth figure I could keep on screen, clear **Depth line to**, set **Words** to “Slot” and use the slot bottom. Checked nine frames from 276 to 314, all with the dimension line. This measures the hole. Leave it out if the client needs depth to the cable. The earlier 0933a point is not counted again.
 - **Do not present this as a clean lay.** Build also warns about the bend at 239, cables crossing at 280 and the cable up to 25 cm above the bottom at 297. These are warnings on a deliberately hard route.
 - Repeated the 1 ∶ 150 export after these changes. Same travel and clearance. Read all seven STLs and all nine objects in the two 3MFs. No flat triangles this time either.
 
@@ -58,6 +64,7 @@ The remaining conflicts in this local copy were settled as follows.
 
 | Title | Files under `fresing_render/` | Size |
 | --- | --- | --- |
+| Say that Check hoses includes ground cables and what Build checks separately | `blender/props.py`, `blender/ui_clash.py`, guide pages 060-cables and 140-clash | Small |
 | Say where the cable stops matching and distinguish a moved start from a bend or change of height | `core/lift_over.py`, `blender/cable_lift.py` | Small |
 | Use the built drive's time for the tracks and change or hide the figures through a turn or lift | `blender/cable_run.py`, `core/run_film.py` | Medium |
 | Check triangle area after writing each format and repair or flag the affected piece | `core/print_files.py` | Small |
