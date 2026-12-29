@@ -43,7 +43,8 @@ def test_no_rope_touches_the_ship_but_in_its_opening(own, side):
         assert abs(r.path[-1][1]) > L.beam / 2 + 3 and abs(r.path[-1][2] - QUAY) < 1e-6
         straight = r.path[k + 1] + (r.path[-1] - r.path[k + 1]) * np.linspace(0, 1, len(r.path) - k - 1)[:, None]
         sag = (straight - r.path[k + 1:])[:, 2].max()
-        assert .15 < sag < 2.5, sag
+        long = np.linalg.norm(r.path[-1] - r.path[k + 1])                       # (a share of its length: a short rope hangs through less)
+        assert .02 * long < sag < min(2.5, .05 * long), (sag, long)
         Q = MO._along(r.path, .1)
         w = Q - o
         inside = (np.abs(w @ n) < .45) & (np.abs(w @ d) < max(r.lead.free, r.lead.wide / 2) + .25)

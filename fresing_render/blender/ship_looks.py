@@ -99,6 +99,14 @@ def fill(b, key: str, out) -> None:
         col = _mix(b, b.step(mid, .57, .66), _mix(b, _noise(b, rest, .7, 2.0), (.20, .21, .215), (.29, .30, .30)), _mix(b, mid, *RUST))
         link(_surface(b, col, .55, normal=_bump(b, _noise(b, rest, 30.0, 3.0), .3, .002)), out)
         return
+    if key == "workgear":                                               # a crane's paint, dirty from grease and sand, rust where ropes and pins rub
+        mid, fine = _noise(b, rest, .8, 6.0, .66), _noise(b, rest, 7.0, 4.0, .6)
+        runs = _noise(b, b.v("MULTIPLY", rest, (3.2, 3.2, .30)), 1.0, 4.0, .6)
+        col = _mix(b, b.m("MULTIPLY", b.step(runs, .48, .72), .40), _paint(b, looks.SHIP[key]), (.16, .105, .050))
+        rust = b.step(b.m("ADD", b.m("MULTIPLY", mid, .65), b.m("MULTIPLY", fine, .35)), .575, .635)
+        col = _mix(b, b.m("MULTIPLY", rust, .80), col, _mix(b, fine, *RUST))
+        link(_surface(b, col, b.m("ADD", .42, b.m("MULTIPLY", rust, .35)), normal=_bump(b, fine, .15, .002)), out)
+        return
     if key == "workpipe":                                               # black paint that sand and ground took off: bare steel on what sticks out, rust round it
         mid, fine = _noise(b, rest, 1.1, 6.0, .66), _noise(b, rest, 9.0, 4.0, .6)
         drag = _noise(b, b.v("MULTIPLY", rest, (.35, 5.0, 5.0)), 1.0, 5.0, .62)

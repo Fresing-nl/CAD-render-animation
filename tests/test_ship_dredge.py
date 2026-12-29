@@ -2,9 +2,10 @@
 import bpy  # noqa: F401  (mathutils)
 import numpy as np
 import pytest
+from mathutils.bvhtree import BVHTree
 
 from fresing_render.core import boats as B
-from fresing_render.core.boats import ship_frame as F, ship_space
+from fresing_render.core.boats import dredge_gear as G, ship_frame as F, ship_space
 from fresing_render.core.vehicles import kit
 
 LONG = {"hopper_dredger": (*range(70, 225, 5), 92.1, 225)}
@@ -79,3 +80,83 @@ def test_the_pipe_reaches_the_ground_where_it_digs():
         p = _pieces(L, "suction_pipe")[0]
         low = min(float(q.V[:, 2].min()) for q in _made(p).parts) + p.at[2]
         assert low < -L.draught - 5 and p.at[1] < 0, (n, low)
+
+
+# ------------------------------------------------------------------------------------------------- what moves goes free (found by the independent check of the first round)
+def _drawn(design, length, **own):
+    """[(module and its side, part, node, V, T)] of all that is drawn close by, and {node: its Move}."""
+    out, moves, taken, lamps = [], {}, set(), set()
+    for p in _lay(design, length=length, **own).pieces():
+        m = F.placed(F.model_of(p, "close"), p, taken, lamps)
+        moves.update(m.moves)
+        side = "" if abs(p.at[1]) < 1 else "p" if p.at[1] > 0 else "s"
+        out += [(p.module.id + side, q.name, q.node, np.asarray(q.V, float), np.asarray(q.T)) for q in m.parts]
+    return out, moves
+
+
+def _where(parts, moves, pose):
+    """The same parts with their joints at ``pose``."""
+    def matrix(node):
+        M = np.eye(4)
+        while node in moves:
+            m, v, A = moves[node], pose.get(node, 0.0), np.eye(4)
+            d = np.asarray(m.axis, float) / np.linalg.norm(m.axis)
+            if m.how == "slide":
+                A[:3, 3] = d * v
+            else:
+                A[:3, :3] = G.about(d, v)
+                A[:3, 3] = np.asarray(m.at) - A[:3, :3] @ np.asarray(m.at)
+            M, node = A @ M, m.on
+        return M
+    at = {n: matrix(n) for n in {p[2] for p in parts}}
+    return [(*p[:3], p[3] @ at[p[2]][:3, :3].T + at[p[2]][:3, 3], p[4]) for p in parts]
+
+
+def _meet(A, B):
+    """{(part of A, part of B)} whose surfaces cut each other."""
+    tree = lambda p: BVHTree.FromPolygons([tuple(q) for q in p[3]], [tuple(int(i) for i in t) for t in p[4]])      # noqa: E731
+    boxes, trees, out = [(b[3].min(0), b[3].max(0)) for b in B], {}, set()
+    for a in A:
+        lo, hi, ta = a[3].min(0), a[3].max(0), None
+        for i, b in enumerate(B):
+            if (boxes[i][0] > hi).any() or (boxes[i][1] < lo).any():
+                continue
+            ta = ta or tree(a)
+            trees[i] = trees.get(i) or tree(b)
+            if ta.overlap(trees[i]):
+                out.add((a[1], b[1]))
+    return out
+
+
+@pytest.mark.parametrize("length", [72, 92.1, 155, 201])
+def test_the_pipe_goes_over_the_side_without_touching(length):
+    """Lifted off its rests, out, down, sloping: only its own rails, never a frame, a rest, a hose or her side."""
+    parts, moves = _drawn("hopper_dredger", length, stands=[["suction_pipe", {"side": "starboard", "wires": "no"}]])
+    pipe = {"pipe_slide", "pipe_upper", "pipe_lower", "draghead"}
+    frames = [n for n in moves if n.startswith("pipe_frame")]
+    lift, out, down = moves["pipe_slide"].lo, moves["pipe_out"].hi, moves["pipe_slide"].hi
+    assert lift < 0
+    for o, z, slope in ((0, lift, 0), (.1, lift, 0), (.25, lift, 0), (.5, lift, 0), (.75, lift, 0), (1, lift, 0), (1, .4 * down, 0), (1, down, 0), (1, down, 25), (1, down, 55)):
+        pose = {"pipe_out": o * out, "pipe_slide": z, "pipe_upper": slope, **{n: o * (moves[n].hi - 4) for n in frames}}
+        Q = _where(parts, moves, pose)
+        got = _meet([q for q in Q if q[2] in pipe], [q for q in Q if q[2] not in pipe])
+        assert not [g for g in got if not g[1].startswith("SLIDE")], (length, o, z, slope, got)
+
+
+@pytest.mark.parametrize("length", [72, 92.1, 155, 201])
+def test_stairs_lead_through_openings(length):
+    """No stair of hers goes through a deck, a wall or a thing: only its ends touch what it leads to."""
+    parts, _m = _drawn("hopper_dredger", length)
+    for who in ("dredge_house", "sand_hopper", "dredge_bow"):
+        mine = [p for p in parts if p[0].startswith(who)]
+        got = _meet([p for p in mine if p[1] == "STEP"], [p for p in mine if p[1] not in ("STEP", "STAIR", "STAIR RAIL")])
+        assert not got, (length, who, got)
+
+
+@pytest.mark.parametrize("length", [72, 92.1, 201])
+def test_the_lifeboat_slides_free(length):
+    parts, moves = _drawn("hopper_dredger", length)
+    for d in (.3, 1.5, 3, 4, 5, 7, 10, 14, 20):
+        Q = _where(parts, moves, {"lifeboat": d})
+        got = {g for g in _meet([q for q in Q if q[2] == "lifeboat"], [q for q in Q if q[2] != "lifeboat"]) if not g[1].startswith("SLIDE")}
+        assert not got, (length, d, got)

@@ -21,6 +21,11 @@ E = np.array
 FULL = .775                                                             # her draught full of sand, as a share of her depth
 
 
+def full(length) -> float:
+    """A small one has less hopper for her size and never lies as deep."""
+    return float(np.interp(length, (70, 100), (.66, FULL)))
+
+
 def growth(v) -> float:
     return float(np.clip((v.length / 192) ** .5, .66, 1.12))
 
@@ -92,6 +97,36 @@ def _chock_parts(f, v, k) -> list:
     return out
 
 
+def _aft_wall(f, v) -> float:
+    """How far along her stern a closed bulwark stands instead of a rail (x of its end)."""
+    a = f.areas()[0]
+    x1 = a.x0 + .20 * f.length
+    edge = [b[0] for b in v.busy if b[4] < a.z + 1 and b[5] > a.z + .05 and max(abs(b[2]), abs(b[3])) > f.edge(min(b[0] + .1, a.x1)) - .5]
+    return min([x1, *[x - .5 for x in edge]])
+
+
+def _aft_bulwark(f, v, k) -> list:
+    """Plate with a flat bar on it and stays inside, open at every chock."""
+    a, out = f.areas()[0], []
+    x0, x1, h = a.x0 + .55, _aft_wall(f, v), 1.10
+    if K.light() or x1 - x0 < 4:
+        return out
+    cuts = [x0, *[q for x in _chocks(f, v, k) if x + .62 < x1 for q in (x - .62, x + .62)], x1]
+    for p, e in zip(cuts[::2], cuts[1::2]):
+        if e - p < .6:
+            continue
+        xs = np.linspace(p, e, max(2, int((e - p) / 3) + 1))
+        for name, y0, y1, z0, z1 in (("AFT BULWARK", .16, .08, 0, h), ("AFT BULWARK CAP", .27, .02, h, h + .07)):
+            P = E([(x, f.edge(x) - d, a.z + z) for x in xs for d, z in ((y0, z0), (y1, z0), (y1, z1), (y0, z1))])
+            n = len(xs)
+            T = [(0, 1, 2), (0, 2, 3), (4 * n - 4, 4 * n - 2, 4 * n - 3), (4 * n - 4, 4 * n - 1, 4 * n - 2)]
+            T += [t for i in range(n - 1) for j in range(4) for t in ((4 * i + j, 4 * i + 4 + j, 4 * i + 4 + (j + 1) % 4), (4 * i + j, 4 * i + 4 + (j + 1) % 4, 4 * i + (j + 1) % 4))]
+            out += F.both([F.outward(K.part(name, "topside", P, E(T), 30))])
+        if not PL.plain():
+            out += F.both([K.plate("BULWARK STAY", "topside", [(x - .02, f.edge(x) - .15), (x + .02, f.edge(x) - .15), (x + .02, f.edge(x) - .42), (x - .02, f.edge(x) - .42)], a.z, a.z + .8) for x in np.arange(p + .4, e - .2, 1.6)])
+    return out
+
+
 def _outlets(f, v, k) -> list:
     """Ends of pipes in her side, each with a lip and a streak-guard under it; small doors for hoses."""
     if K.light() or PL.plain():
@@ -102,7 +137,7 @@ def _outlets(f, v, k) -> list:
         for s in (1, -1):
             x_, z_ = x * f.length, line + z * k
             y = f.side(x_, z_)
-            if z_ > a.z - 1.0 or any(b[0] - 1 < x_ < b[1] + 1 and max(b[3] * s, b[2] * s) > .45 * f.beam for b in v.holes):
+            if z_ > a.z - 1.0 or any(b[0] - 2.2 < x_ < b[1] + 2.2 and max(b[3] * s, b[2] * s) > .45 * f.beam for b in v.holes):
                 continue
             q = r * k
             out += [PL.cyl("OUTLET", "topside", (x_, s * (y - .3), z_), (x_, s * (y + .10), z_ - .02), q * 1.2, 20), PL.cyl("OUTLET INSIDE", "dark", (x_, s * (y + .05), z_), (x_, s * (y + .105), z_ - .02), q, 20)]
@@ -121,7 +156,7 @@ def _make(v):
         M = M - m3.Manifold.cube([b[1] - b[0], b[3] - b[2], b[5] - b[4]]).translate([b[0], b[2], b[4]])
     if fore:
         ka = .82 * k
-        M, got = H._anchors(f, v, M, ka, at=(f.bow - .064 * f.length, main.z - 1.15 * k))
+        M, got = H._anchors(f, v, M, ka, at=(f.bow - .064 * f.length, max(main.z - 1.15 * k, fore.z - 2.75 * k)))
         parts += got
         got, more, x_shut = H._bulwark(f, fore, k)
         for p in got:
@@ -142,13 +177,17 @@ def _make(v):
                 p.mat = tone if p.mat == "hull" else p.mat
                 parts.append(p)
     open_ = [(x - 1.0, x + 1.0, s * (f.edge(x) - .25) - .3, s * (f.edge(x) - .25) + .3, main.z, main.z + 1.2) for x in _chocks(f, v, k) for s in (1, -1)]
+    if not K.light() and _aft_wall(f, v) - main.x0 > 4.55:
+        open_ += [(main.x0 + .5, _aft_wall(f, v), s * 1.5 if s > 0 else -99, 99 if s > 0 else -1.5, main.z, main.z + 1.2) for s in (1, -1)]
+        parts += _aft_bulwark(f, v, k)
     many += H._rails(f, SimpleNamespace(rails=v.rails, busy=[*v.busy, *open_]), x_shut)
     parts += _chock_parts(f, v, k)
     parts += H._gutter(f, v)
     parts += _wales(f, v, k) + _outlets(f, v, k)
     _bitts(f, v, many)
     T = f.draught
-    lamps = [F.nav(parts, "stern", "stern", (f.stern - .12, 0, main.z - .28), (-1, 0, 0), d=.22, h=.28)]
+    lamps = [F.nav(parts, "stern", "stern", (f.stern - .12, 0, main.z + .42), (-1, 0, 0), d=.22, h=.28)]      # (over her name, on a post of its own)
+    parts.append(PL.rbox("LAMP POST", "topside", (.20, .34, .80), (f.stern + .12, 0, main.z + .38), .02, 1))
     if not K.light():
         pts = [(x, f.side(x, -T + .72 * f.r), -T + .72 * f.r) for x in np.linspace(-.30 * f.length, .22 * f.length, 16)]
         w = .42 * k
@@ -168,7 +207,7 @@ def _signs(f, v, whole, k, main, fore, line):
     for s in (1, -1):
         x0 = fore.x0 + .30 * fore.length if fore else .30 * f.length
         for p in H._name(v.name, [(h * g, F.on_side(tree, x0 + q * f.length, low + .5 * h * (1 - g), s)) for g in (1, .8, .6) for q in (0, .02, -.02)]):
-            p.V = p.V + np.asarray(p.N) * .016                         # (her side is rounder here than under a letter's flat pieces)
+            p.V = p.V + np.asarray(p.N) * (.012 if v.length < 100 else .003)                   # (her side is rounder here than under a letter's flat pieces)
             out.append(p)
         x_f = lambda z: float(f.front(z + T)) - (.024 * f.length + .10 * max(0.0, z))                 # noqa: E731
         out += H.metres(tree, x_f, -T + 1, main.z - 1.0, s, .26 * k, T)
@@ -188,7 +227,7 @@ def _signs(f, v, whole, k, main, fore, line):
             c = F.on_side(tree, x * f.length, main.z - 1.7 * k, s)
             out += H.decal(c, H._box2(-.07, -.42 * k, .07, .42 * k) + m3.CrossSection([[(-.30 * k, -.42 * k), (0, -.80 * k), (.30 * k, -.42 * k)]]), name="TUG MARK") + F.letters("TUG", .30 * k, F.on_side(tree, x * f.length, main.z - 1.15 * k, s), name="TUG MARK")
     for g in (1.0, .8, .6, .45):
-        q = min((main.z + line) / 2, main.z - 1.25 - .85 * k * g)      # (her stern lamp sits over it)
+        q = (main.z + line) / 2
         a, b = F.letters(v.name, .85 * k * g, F.on_stern(tree, 0, q + .25), name="NAME"), F.letters(v.port, .5 * k * g, F.on_stern(tree, 0, q - .80 * k * g), name="NAME")
         if a and b:
             out += a + b
@@ -196,5 +235,5 @@ def _signs(f, v, whole, k, main, fore, line):
     return out
 
 
-MODULE = Hull("dredger", "Dredger's hull", _make, fairleads=fairleads, normal=.97, weight=.0, gives=("sand_hull",), fields=ONE.fields, form=lambda v: Afloat(_numbers(v), max(FULL * v.depth, v.draught)), ships=(60, 240), size=lambda v: (v.length, v.beam, v.depth),
+MODULE = Hull("dredger", "Dredger's hull", _make, fairleads=fairleads, normal=.97, weight=.0, gives=("sand_hull",), fields=ONE.fields, form=lambda v: Afloat(_numbers(v), max(full(v.length) * v.depth, v.draught)), ships=(60, 240), size=lambda v: (v.length, v.beam, v.depth),
               auto={**ONE.auto, "full": lambda f: .82, "middle": lambda f: .45})

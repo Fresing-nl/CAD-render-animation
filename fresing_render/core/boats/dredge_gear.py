@@ -10,12 +10,12 @@ import manifold3d as m3
 import numpy as np
 
 from . import fit as F, plain as PL, ship_kit as K
-from ..vehicles.kit import part
+from ..vehicles.kit import part, rounded
 from .cabin import ccw
 from .hull import arrays
 
 E = np.array
-C, W = "crane", "workpipe"                                               # what lifts is painted as a crane; a pipe that goes into the sand keeps little paint
+C, W = "workgear", "workpipe"                                            # what lifts is painted as a crane and worn; a pipe that goes into the sand keeps little paint
 
 
 # ------------------------------------------------------------------------------------------------- shapes
@@ -142,13 +142,16 @@ def swing_for(k, W_, out) -> float:
     return math.degrees(math.asin(min(.95, math.sin(a0) + out / r)) - a0)
 
 
-def frame(x, k, W_, node, swing, heavy=1.0) -> list:
+def frame(x, k, W_, node, swing, heavy=1.0, gate=None, way=-1) -> list:
     """One frame: two legs on pins at the ship's side that run inboard under the pipe, a column inboard of it, an arm that bends over it with two sheaves at its end; what stands on the
-    deck under it. ``swing`` = degrees it hangs out."""
+    deck under it. ``swing`` = degrees it hangs out. ``gate`` = metres it leaves free to each side of its middle: then it is a portal of two arms, with what slides down the ship's side
+    between them, its rope led up the leg on the side ``way``."""
     pin, knee, head = frame_line(k, W_)
     e, base = heavy, []
     in_ = W_[0] if isinstance(W_, tuple) else -W_ / 2
-    foot, neck = 2.55 * k * (1 + .25 * (e - 1)), .80 * k * e
+    neck = gate + .46 * k if gate else .80 * k * e
+    foot = 1.62 * neck if gate else 2.55 * k * (1 + .25 * (e - 1))
+    pairs = [(s * neck, .26 * k) for s in (-1, 1)] if gate else [(0.0, neck)]       # each arm: its middle, half its breadth
     P0 = (x, *pin)
     # on the deck: two pin bearings with their plates, a stop that takes the frame when it lies in
     for s in (-1, 1):
@@ -157,11 +160,14 @@ def frame(x, k, W_, node, swing, heavy=1.0) -> list:
         base.append(PL.slab("FRAME FOOT", C, xx - .75 * k, xx + .75 * k, pin[0] - 1.1 * k, pin[0] + .66 * k, 0, .07, .01))
         base.append(cyl("FRAME PIN", "steel", (xx - .62 * k, *pin), (xx + .62 * k, *pin), .20 * k, 18))
     if K.light():
-        arm = [beam("FRAME", C, (x + s * foot, *pin), (x + s * neck, *knee), .5 * k, .7 * k, node=node) for s in (-1, 1)] + [swept("FRAME", C, ribbon([knee, (knee[0] - .1 * k, 9.4 * k), head], 1.2 * k, .8 * k), x - neck, x + neck, node)]
+        arm = [beam("FRAME", C, (x + s * foot, *pin), (x + s * neck, *knee), .5 * k, .7 * k, node=node) for s in (-1, 1)] + [swept("FRAME", C, ribbon([knee, (knee[0] - .1 * k, 9.4 * k), head], 1.2 * k, .8 * k), x + c - h, x + c + h, node) for c, h in pairs]
         return base + turned_about(arm, P0, (-1, 0, 0), swing)
-    base += [beam("FRAME STOP", C, (x + s * 1.5 * k, in_ + .30 * k, 0), (x + s * 1.1 * k, in_ + .36 * k, 4.3 * k), .34 * k, .40 * k) for s in (-1, 1)]
-    base += [PL.slab("FRAME STOP", C, x - 1.35 * k, x + 1.35 * k, in_ + .16 * k, in_ + .56 * k, 4.2 * k, 4.6 * k, .03), PL.slab("FRAME BUFFER", "rubber", x - .8 * k, x + .8 * k, in_ + .55 * k, in_ + .72 * k, 4.24 * k, 4.56 * k, .03)]
-    base += [beam("FRAME STOP", C, (x + s * 1.3 * k, in_ + .33 * k, 2.4 * k), (x + s * 1.3 * k, in_ + 2.0 * k, .05), .20 * k, .22 * k) for s in (-1, 1)]
+    o = neck if gate else 1.5 * k
+    base += [beam("FRAME STOP", C, (x + s * o, in_ + .30 * k, 0), (x + s * (o - (0 if gate else .4 * k)), in_ + .36 * k, 4.1 * k), .34 * k, .40 * k) for s in (-1, 1)]
+    o = o if gate else 1.2 * k
+    base += [PL.slab("FRAME STOP", C, x - o - .15 * k, x + o + .15 * k, in_ + .16 * k, in_ + .56 * k, 3.98 * k, 4.36 * k, .03)] + [PL.slab("FRAME BUFFER", "rubber", x + c - h, x + c + h, in_ + .55 * k, in_ + .72 * k, 4.02 * k, 4.32 * k, .03) for c, h in pairs]
+    if not gate:
+        base += [beam("FRAME STOP", C, (x + s * 1.3 * k, in_ + .33 * k, 2.4 * k), (x + s * 1.3 * k, in_ + 2.0 * k, .05), .20 * k, .22 * k) for s in (-1, 1)]
     arm = []
     for s in (-1, 1):
         a, b = E([x + s * foot, *pin]), E([x + s * neck, *knee])
@@ -170,24 +176,41 @@ def frame(x, k, W_, node, swing, heavy=1.0) -> list:
         arm += [cyl("FRAME BOSS", C, (x + s * foot - .30 * k, *pin), (x + s * foot + .30 * k, *pin), .42 * k, 22, node)]
     # the column and the arm over the pipe: a box with its flanges standing out, holes in its web
     line = bow([(knee[0] + .10 * k, knee[1] - .55 * k), (knee[0] - .12 * k, 7.4 * k), (knee[0] + .28 * k, 9.7 * k), (knee[0] + 1.25 * k, 11.35 * k), (head[0] - .25 * k, 12.0 * k), (head[0] + .55 * k, 11.75 * k)], 2 if PL.plain() else 8)
-    web = m3.CrossSection([ccw(ribbon(line, 1.45 * k * e ** .5, .72 * k))])
+    w0, w1 = (1.10 if gate else 1.45) * k * e ** .5, .72 * k
+    web = m3.CrossSection([ccw(ribbon(line, w0, w1))])
     n = len(line)
-    holes = m3.CrossSection.batch_boolean([m3.CrossSection.circle(r * k, 10 if PL.plain() else 20).translate(tuple(line[int(q * n)])) for q, r in ((.16, .30), (.30, .30), (.44, .27), (.60, .22))], m3.OpType.Add)
-    for s in (-1, 1):
-        arm.append(swept("FRAME ARM", C, web - holes if not PL.plain() else web, x + s * (neck - .09 * k) - .05 * k, x + s * (neck - .09 * k) + .05 * k, node))
+    holes = m3.CrossSection.batch_boolean([m3.CrossSection.circle(r * k * (.8 if gate else 1), 10 if PL.plain() else 20).translate(tuple(line[int(q * n)])) for q, r in ((.16, .30), (.30, .30), (.44, .27), (.60, .22))], m3.OpType.Add)
     rim = web - web.offset(-.13 * k, m3.JoinType.Miter)
-    arm.append(swept("FRAME ARM", C, rim, x - neck, x + neck, node))
-    arm += [PL.slab("FRAME YOKE", C, x - neck - .50 * k, x + neck + .50 * k, knee[0] - .42 * k, knee[0] + .55 * k, knee[1] - .55 * k, knee[1] + .20 * k, .05, node)]
+    for c, h in pairs:
+        arm += [swept("FRAME ARM", C, web - holes if not PL.plain() else web, x + c + s * (h - .09 * k) - .05 * k, x + c + s * (h - .09 * k) + .05 * k, node) for s in (-1, 1)]
+        arm.append(swept("FRAME ARM", C, rim, x + c - h, x + c + h, node))
+        arm.append(PL.slab("FRAME YOKE", C, x + c - h - (.12 if gate else .50) * k, x + c + h + (.12 if gate else .50) * k, knee[0] - .42 * k, knee[0] + (.40 if gate else .55) * k, knee[1] - .55 * k, knee[1] + .20 * k, .05, node))
+    if gate:                                                           # what ties both arms: two beams inboard of the slide, one that carries the sheaves
+        arm += [PL.slab("FRAME TIE", C, x - neck, x + neck, y - .24 * k, y + .24 * k, z - .30 * k, z + .30 * k, .04, node) for y, z in ((knee[0] - .10 * k, 7.9 * k), (knee[0] + .20 * k, 9.7 * k))]
+        arm += [PL.slab("FRAME TIE", C, x - neck, x + neck, head[0] - .34 * k, head[0] + .34 * k, head[1] + .42 * k, head[1] + .98 * k, .05, node)]
+    # the rope: along the leg to the knee, then under the arm to its end
+    d = np.gradient(line, axis=0)
+    d /= np.linalg.norm(d, axis=1)[:, None]
+    far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]
+    thick = (w0 + (w1 - w0) * far / far[-1])[:, None] / 2 + .15 * k
+    under = [q for q in line + np.stack([d[:, 1], -d[:, 0]], 1) * thick if q[1] > knee[1] + .7 * k and q[0] < head[0] - .62 * k]
+    under = under[::max(1, len(under) // 6)]
     for g in (-.36 * k * e, .36 * k * e):                              # two sheaves at its end, one half way where the rope turns
         arm += wheel(x + g, head[0], head[1] - .05 * k, .50 * k, .07 * k, node)
         arm += [swept("SHEAVE CHEEK", C, [(head[0] - .30 * k, head[1] + .75 * k), (head[0] + .30 * k, head[1] + .75 * k), (head[0] + .16 * k, head[1] - .25 * k), (head[0] - .16 * k, head[1] - .25 * k)], x + g + q - .025 * k, x + g + q + .025 * k, node) for q in (-.17 * k, .17 * k) if not PL.plain()]
+        if gate:
+            continue
         arm += wheel(x + g, knee[0] + .35 * k, knee[1] + .55 * k, .34 * k, .06 * k, node)
-        arm.append(tube("FRAME ROPE", "steel", [(x + g, pin[0], pin[1] + .1), (x + g, knee[0] + .70 * k, knee[1] + .45 * k), (x + g, knee[0] + .70 * k, 9.2 * k), (x + g, head[0] - .45 * k, head[1] + .25 * k)], .032, 5, node))
+        arm.append(tube("FRAME ROPE", "steel", [(x + g, pin[0], pin[1] + .1), (x + g, knee[0] + .70 * k, knee[1] + .45 * k), *[(x + g, *q) for q in under], (x + g, head[0] - .50 * k, head[1])], .032, 5, node))
+    if gate:                                                           # one rope up the outside of a leg, over a wheel at the knee into the hollow arm
+        xo = x + way * (neck + .62 * k)
+        arm += wheel(xo, knee[0], knee[1] + .10 * k, .34 * k, .06 * k, node) + [cyl("SHEAVE PIN", "steel", (x + way * neck, knee[0], knee[1] + .10 * k), (xo + way * .12 * k, knee[0], knee[1] + .10 * k), .09 * k, 12, node)]
+        arm.append(tube("FRAME ROPE", "steel", [(x + way * (foot + .80 * k), pin[0], pin[1] + .1), (xo, knee[0] + .34 * k, knee[1] + .10 * k)], .032, 5, node))
     # what one climbs up it by, a lamp, hoses
-    y = knee[0] - .92 * k
-    arm += [] if PL.plain() else [p.moved(node=node) for p in F.ladder((x - neck - .22, knee[0] + .05 * k, knee[1] + .2 * k), (x - neck - .22, knee[0] + .05 * k, 10.6 * k), .40)]
-    arm += [tube("FRAME HOSE", "rubber", [(x + g, y + .25 * k, knee[1] - .3 * k), (x + g, y + .10 * k, 7.4 * k), (x + g, y + .50 * k, 9.8 * k), (x + g, y + 1.5 * k, 11.9 * k)], .035, 6, node, spline=4) for g in (() if PL.plain() else (-.2, -.1, 0, .1))]
-    arm += [PL.rbox("FRAME LAMP", "gear", (.34, .28, .26), (x + neck + .22, head[0] - .3 * k, head[1] + .35 * k), .03, 1, node), PL.slab("FRAME LAMP", "white", x + neck + .08, x + neck + .36, head[0] - .3 * k - .10, head[0] - .3 * k + .10, head[1] + .35 * k - .155, head[1] + .35 * k - .13, 0, node)]
+    y, xs = knee[0] - .92 * k, neck + pairs[-1][1] if gate else neck
+    arm += [] if PL.plain() else [p.moved(node=node) for p in F.ladder((x - way * (xs + .22), knee[0] + .05 * k, knee[1] + .3 * k), (x - way * (xs + .22), knee[0] + .05 * k, 10.6 * k), .40)]
+    arm += [tube("FRAME HOSE", "rubber", [(x + pairs[0][0] + g, y + .25 * k, knee[1] - .3 * k), (x + pairs[0][0] + g, y + .10 * k, 7.4 * k), (x + pairs[0][0] + g, y + .50 * k, 9.8 * k), (x + pairs[0][0] + g, y + 1.5 * k, 11.9 * k)], .035, 6, node, spline=4) for g in (() if PL.plain() else (-.1, 0, .1) if gate else (-.2, -.1, 0, .1))]
+    arm += [PL.rbox("FRAME LAMP", "gear", (.34, .28, .26), (x + xs + .22, head[0] - .3 * k, head[1] + .35 * k), .03, 1, node), PL.slab("FRAME LAMP", "white", x + xs + .08, x + xs + .36, head[0] - .3 * k - .10, head[0] - .3 * k + .10, head[1] + .35 * k - .155, head[1] + .35 * k - .13, 0, node)]
     return base + turned_about(arm, P0, (-1, 0, 0), swing)
 
 
@@ -273,9 +296,16 @@ def joint(s, k, node_a, node_b) -> list:
 
 def pump(s0, s1, k, node) -> list:
     """The pump in the pipe: a round pump house, its motor in a tube behind it, both in a cage of heavy plate that the pipe runs into at both ends."""
-    x0, x1, h = -s1, -s0, 1.22 * k
+    x0, x1, h = -s1, -s0, 1.36 * k
     m = (x0 + x1) / 2
-    out = [K.side("PUMP CAGE", W, [(x0, -.5 * k), (x0 + 1.1 * k, -h), (x1 - 1.1 * k, -h), (x1, -.5 * k), (x1, .5 * k), (x1 - 1.1 * k, h), (x0 + 1.1 * k, h), (x0, .5 * k)], s * 1.02 * k - .09 * k, s * 1.02 * k + .09 * k, node) for s in (-1, 1)]
+    plate = m3.CrossSection([ccw([(x0, -.5 * k), (x0 + 1.1 * k, -h), (x1 - 1.1 * k, -h), (x1, -.5 * k), (x1, .5 * k), (x1 - 1.1 * k, h), (x0 + 1.1 * k, h), (x0, .5 * k)])])
+    if not K.light():                                                  # an open cage: one sees the pump and its motor in it
+        bars = [x0 + .75 * k, *np.linspace(x0 + 1.9 * k, x1 - 3.3 * k, 2 if s1 - s0 < 7 * k else 3), x1 - .75 * k]
+        plate = plate - m3.CrossSection.batch_boolean([m3.CrossSection([[tuple(q) for q in rounded([(p + .16 * k, -h + .26 * k), (q - .16 * k, -h + .26 * k), (q - .16 * k, h - .26 * k), (p + .16 * k, h - .26 * k)], .28 * k, 1 if PL.plain() else 4)]]) for p, q in zip(bars, bars[1:])], m3.OpType.Add) ^ plate.offset(-.24 * k, m3.JoinType.Miter)
+    out = []
+    for s in (-1, 1):
+        V, T = arrays(plate.extrude(.18 * k).rotate([90, 0, 0]).translate([0, s * 1.02 * k + .09 * k, 0]))
+        out.append(part("PUMP CAGE", W, V, T, 30, node))
     if K.light():
         return out + [cyl("PUMP MOTOR", "gear", (x0 + .6 * k, 0, 0), (x1 - .6 * k, 0, 0), .95 * k, 10, node)]
     out += [PL.slab("PUMP CAGE", W, x - .12 * k, x + .12 * k, -1.02 * k, 1.02 * k, z - .10 * k, z + .10 * k, .02, node) for x in np.linspace(x0 + 1.2 * k, x1 - 1.2 * k, 5) for z in (-h + .08 * k, h - .08 * k)]
@@ -286,7 +316,7 @@ def pump(s0, s1, k, node) -> list:
     out += [cyl("SUCTION PIPE", W, (x0 - .2 * k, 0, -.55 * k * 0), (x0 + 1.2 * k, 0, 0), .55 * k, 28, node), cyl("SUCTION PIPE", W, (x1 - 1.0 * k, 0, 0), (x1 + .2 * k, 0, 0), .55 * k, 28, node)]
     out += [tube("PUMP HOSE", "rubber", [(m + g * k, .92 * k, h - .1 * k), (m + (g + .5) * k, 1.0 * k, .5 * k), (m + (g - .4) * k, .8 * k, .62 * k)], .05 * k, 6, node, spline=4) for g in (-.6, .1, .8)]
     z = h + .24 * k
-    out.append(tube("JET PIPE", W, [(x0 - .4 * k, 0, .89 * k), (x0 + .5 * k, 0, z), (x1 - .5 * k, 0, z), (x1 + .4 * k, 0, .89 * k)], .19 * k, 12, node))
+    out.append(tube("JET PIPE", W, [(x0 - .4 * k, 0, .89 * k), (x0 + .5 * k, 0, z), (x1 - .5 * k, 0, z), (x1 + .4 * k, 0, .89 * k)], .30 * k, 14, node))
     return out
 
 
@@ -352,6 +382,7 @@ def knee_bend(k, node) -> list:
     out = [cyl("TRUNNION", W, (0, -.56 * k, 0), (0, .62 * k, 0), .86 * k, 12 if K.light() else 36, node)]
     if not K.light():
         out += [cyl("TRUNNION LID", C, (0, .60 * k, 0), (0, .76 * k, 0), .70 * k, 30, node), cyl("TRUNNION LID", "steel", (0, .74 * k, 0), (0, .86 * k, 0), .22 * k, 16, node)]
+        out.append(tube("JET PIPE", W, bend([(-2.4 * k, 0, .89 * k), (-1.5 * k, 0, .89 * k), (-1.15 * k, 0, .30 * k)], .3 * k, 4), .19 * k, 14, node))
         out.append(beam("TRUNNION ARM", W, (-.2 * k, 0, 0), (-2.1 * k, 0, 0), 1.10 * k, 1.66 * k, (0, 1, 0), node, 1.05 * k, 1.05 * k))
     return out
 

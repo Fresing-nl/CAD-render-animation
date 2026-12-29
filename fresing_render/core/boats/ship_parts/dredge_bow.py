@@ -52,8 +52,8 @@ def _pipe(v, q, parts, many):
         if house[0] < x < house[1]:
             continue
         parts += [D.cyl("PIPE FLANGE", "workpipe", (x + g - .04, 0, h), (x + g + .04, 0, h), r * 1.28, n) for g in (-.05, .05)]
-    for x in (x0 + 2.4 * k, house[0] - 1.0 * k, house[1] + 1.4 * k, q["xw"] + 6.0 * k):
-        if x0 + 1.6 * k < x and not house[0] < x < house[1]:
+    for x in (x0 + 2.4 * k, house[0] - 1.0 * k, house[1] + 1.4 * k, q["xw"] + 6.4 * k):
+        if x0 + 1.6 * k < x and not house[0] < x < house[1] and not (x < q["xw"] + 5.8 * k and x > q["xw"] - 3.0 * k):
             parts += [D.beam("PIPE STAND", "crane", (x, s * .95 * k, 0), (x, s * .42 * k, h - .3 * r), .22 * k, .26 * k) for s in (-1, 1)] + [PL.slab("PIPE STAND", "crane", x - .11 * k, x + .11 * k, -.66 * k, .66 * k, h - 1.35 * r, h - .92 * r, .01), D.cyl("PIPE STRAP", "crane", (x - .1 * k, 0, h), (x + .1 * k, 0, h), r * 1.10, n)]
     xv = x1 - 8.4 * k
     if xv > q["front"] + 1.5 * k or xv > house[1] + 1.0 * k:            # the gate that shuts the pipe, its two rams; beside it water under pressure, to wash the pipe out
@@ -87,20 +87,20 @@ def _coupling(v, q, parts, many, lamps):
         if not K.light():
             parts += [PL.rbox("COUPLING CLAW", "crane", (.55 * k, .16 * k, .30 * k), c + E([.62 * k, r * 1.55 * math.cos(t), r * 1.55 * math.sin(t)]), .03, 1) for t in np.arange(6) * math.pi / 3 + .3]
     # the frame over it
-    top = z + 4.3 * k
+    top = z + max(4.3 * k, h - z + .75 * k + 1.9)
     for s in (-1, 1):
         parts += [D.beam("BOW FRAME", "crane", (.2 * k, s * w * .80, z), (1.9 * k, s * w * .42, top), .34 * k, .30 * k, (1, 0, 0)), D.beam("BOW FRAME", "crane", (x0 + .5 * k, s * w * .80, z), (1.7 * k, s * w * .42, top - .2 * k), .20 * k, .20 * k, (0, 1, 0))]
     parts.append(PL.slab("BOW FRAME", "crane", 1.55 * k, 2.15 * k, -w * .52, w * .52, top - .20 * k, top + .22 * k, .03))
     if K.light():
         return
     parts += D.wheel(1.95 * k, 0, top - .48 * k, .30 * k, .06 * k, along="y") + [PL.slab("BOW FRAME EYE", "crane", 1.75 * k, 2.15 * k, g * .16 * k - .03, g * .16 * k + .03, top - .75 * k, top, .02) for g in (-1, 1)]
-    drum = E([x0 + 1.0 * k, w * .52, z])
+    drum = E([x0 + 1.45 * k, w * .36, z])
     parts += [p.moved(t=drum) for p in D.hoist_winch(0, 0, .42 * k, 1)]
-    hook = E([2.25 * k, 0, h + 1.35 * k])
+    hook = E([2.25 * k, 0, h + max(1.35 * k, .75 * k + .62)])
     parts += [D.tube("BOW ROPE", "steel", [drum + E([0, 0, .8 * k]), (1.75 * k, 0, top - .30 * k)], .022, 5), D.tube("BOW ROPE", "steel", [(2.24 * k, 0, top - .48 * k), hook], .022, 5), PL.rbox("HOOK BLOCK", "yellow", (.30, .20, .42), hook, .04, 1), D.tube("HOOK", "steel", [hook + E([.12 * math.cos(t), 0, -.36 + .12 * math.sin(t)]) for t in np.linspace(math.pi / 2, -math.pi, 8)], .035, 6)]
     many += K.guard([(x0, -w + .06, z), (x1 - 1.0 * k, -w + .06, z)]) + K.guard([(x0, w - .06, z), (x1 - 1.0 * k, w - .06, z)])
     parts += [D.tube("PLATFORM RAIL", "rail", [(x1 - 1.0 * k, s * (w - .06), z + g), (x1 - .06, s * (w * .55), z + g), (x1 - .06, s * .98 * k, z + g)], .022, 5) for s in (-1, 1) for g in (.55, 1.1)] + [D.tube("PLATFORM RAIL", "rail", [(x, s * y, z), (x, s * y, z + 1.1)], .022, 5) for s in (-1, 1) for x, y in ((x1 - .06, w * .55), (x1 - .06, .98 * k))]
-    parts += K.stair((x0 - 1.5 * k, -w * .5, 0), (x0, -w * .5, z), .7)
+    parts += K.stair((x0 - .8 * z, -w * .80, 0), (x0, -w * .80, z), .6) if tower(v) else F.ladder((x0 - .10, w * .55, .05), (x0 - .10, w * .55, z + 1.0), .45)
     for s in (-1, 1):
         lamps.append(F.flood(parts, f"flood.bow.{s}", (2.2 * k, s * w * .36, top + .32 * k), (.8, 0, -.6), .4, .3))
 
@@ -120,6 +120,8 @@ def _winches(v, q, parts, many):
     for p in m.parts:
         if p.lamp or p.name.startswith(("FOREMAST", "MAST", "BELL", "LAMP", "FLOOD", "WINCH ROPE") if not K.light() else ("FOREMAST", "MAST", "LAMP")):
             continue
+        if p.name.startswith("STORE HATCH") or kg < .8 and p.name.startswith(("VENT", "HOSE REEL", "HOSE", "ROPE BOX", "CRATE", "ANCHOR CRADLE", "ANCHOR FLUKE", "ANCHOR SHANK")):         # (the pipe and its house stand there)
+            continue
         p.mat = "topside" if p.mat == "band" else p.mat
         parts.append(p.moved(t=(x, 0, 0), node=p.node))
     many += [(i, own, [(a + x, b, c, t) for a, b, c, t in P]) for i, own, P in m.many if i != "hoop"]
@@ -136,7 +138,7 @@ def _winches(v, q, parts, many):
         many.append(("rope_drum", {"size": round(k * 20) / 20}, [(a, s * b, c, .0) for a, b, c in reels]))
         parts += g if s > 0 else [p.mirrored() for p in g]
         parts += [PL.rbox("STORE HATCH", "laydeck", (1.8, 1.8, .7), (xa + 4.6 * k + .4, s * y, .35), .05, 1), PL.rbox("STORE HATCH LID", "crane", (1.9, 1.9, .10), (xa + 4.6 * k + .4, s * y, .75), .03, 1)]
-        parts += F.vent((xa - 2.6 * k, s * y, 0), 1.2, .18, 180) + [PL.rbox("LOCKER", "upper" if s > 0 else "yellow", (1.8, .8, 1.2), (xa - 4.6 * k, s * y, .6), .04, 1)]
+        parts += F.vent((xa - 4.6 * k, s * (y + .72), 0), 1.2, .18, 180) + [PL.rbox("LOCKER", "upper" if s > 0 else "yellow", (1.8, .8, 1.2), (xa - 4.6 * k, s * y, .6), .04, 1)]
 
 
 def _house(v, q, parts, many, lamps):
@@ -208,7 +210,7 @@ def _rooms(v):
     kg = gear_size(v, q)
     y = min(.5 * v.beam - 2.6 * k, w + 3.4 * k)
     beside = [] if y - w < 2.4 * k else [(q["back"] + .35 * q["long"] - 3.6 * k - 1.2, q["back"] + .35 * q["long"] + 3.4 * k + 1.6, *sorted((s * (y - 1.7 * k), s * (y + 2.0 * k))), 0, 1.6) for s in (-1, 1)]
-    return ((-3.5 * k, 5.6 * k, -2.5 * k, 2.5 * k, h - 2.2 * k, h + 3.6 * k), (-5.0 * k, -.9 * k, -2.5 * k, 2.5 * k, 0, h), (q["xw"] - 5.0 * kg, q["xw"] + 5.7 * kg, -8.2 * kg, 9.9 * kg, 0, max(3.8, 2.4 * kg + 1.5)), *beside, (q["end"] - .7 * k, 0, -1.65 * k, 1.1 * k, 0, h + 1.65 * k),
+    return ((-3.5 * k, 5.6 * k, -2.5 * k, 2.5 * k, h - 2.2 * k, h + max(3.6 * k, 1.4 * k + 1.9)), (-5.0 * k, -.9 * k, -2.5 * k, 2.5 * k, 0, h), (q["xw"] - 5.0 * kg, q["xw"] + 5.7 * kg, -8.2 * kg, 9.9 * kg, 0, max(3.8, 2.4 * kg + 1.5)), *beside, (q["end"] - .7 * k, 0, -1.65 * k, 1.1 * k, 0, h + 1.65 * k),
             (q["back"] - .8, q["front"] + .5, -w - .5, w + .5, 0, H + 1.4), (q["back"] - .8, q["front"], -max(1.8, .5 * w), max(1.8, .5 * w), H, H + v.high + .5 + (3.5 if tower(v) else 0)), *(((q["back"] - 5.2, q["back"] - .4, -w - 1.3, w + 1.6, 0, 1.6),) if q["back"] - q["end"] > 4.2 else ()))
 
 

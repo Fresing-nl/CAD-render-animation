@@ -13,6 +13,7 @@ from .cranes import X, _stand
 
 E = np.array
 G = "Deck"
+BAY = 12.5                                                              # from girder to girder, by her size: open enough to see what lies in it
 FREE = .55                                                             # full, the sand and water stand this much under the deck
 
 
@@ -25,11 +26,11 @@ def hold(v) -> dict:
     k = growth(v)
     L = min(v.long, v.bed - 4.4 * k)
     x1 = v.bed / 2 - 2.2 * k
-    n = max(3, round(L / (9.6 * k)))
+    n = max(3, round(L / (BAY * k)))
     x0 = x1 - L
     g = [x0 + (i + .5) * L / n for i in range(n)]
     H = v.tall + v.draught - max(1.1, .10 * (v.tall + v.draught))
-    return {"k": k, "x0": x0, "x1": x1, "a": v.across / 2, "H": H, "h": v.high, "girders": g, "step": L / n, "post": g[1], "over": [x0 + L / n * .98, x1 - L / n * .98] if n > 3 else [x0 + L / n * .98]}
+    return {"k": k, "x0": x0, "x1": x1, "a": v.across / 2, "H": H, "h": v.high, "girders": g, "step": L / n, "post": g[n // 2 if n < 7 else 1], "over": [x0 + L / n * .98, x1 - L / n * .98] if n > 3 else [x0 + L / n * .98]}
 
 
 def inner(a, H) -> list:
@@ -90,7 +91,7 @@ def _make(v):
     for i, x in enumerate(q["girders"]):
         big = abs(x - q["post"]) < .01 and v.crane == "yes"
         w = gw * (1.9 if big else 1.0)
-        parts.append(PL.slab("HOPPER GIRDER", "laydeck", x - w, x + w, -a - .05, a + .05, top - gd * (1.35 if big else 1), top, .04))
+        parts.append(PL.slab("HOPPER GIRDER", "laydeck", x - w, x + w, -a - .05, a + .05, top - (max(gd * 1.35, h + .16) if big else gd), top + .012, .04))        # (the crane's foot stands in it)
         if light:
             continue
         parts += [K.plate("GIRDER KNEE", "laydeck", [(x - w - 1.1 * k, s * a), (x + w + 1.1 * k, s * a), (x + w * .9, s * (a - 1.3 * k)), (x - w * .9, s * (a - 1.3 * k))], top - .14, top - .04) for s in (-1, 1)]
@@ -114,10 +115,18 @@ def _make(v):
     if not light:
         for s in (-1, 1):                                              # rails along the edge, a stair up at each end
             y = s * (a + t + .18 * k)
-            many += K.guard([(x0 - t, y, top), (x1 + t, y, top)])
-            for x, w in ((x0 + .6, -1), (x1 - .6, 1)):
-                parts += K.stair((x + w * 0, y + s * .55, 0), (x - w * 1.7, y + s * .55, top), .75) if v.wide / 2 - abs(y) > 1.0 else []
-        many += K.guard([(x0 - t - .15 * k, -a, top), (x0 - t - .15 * k, a, top)]) + K.guard([(x1 + t + .15 * k, -a, top), (x1 + t + .15 * k, a, top)])
+            run, gaps = max(1.7, .75 * top), []
+            for x, w in ((x0 + .4, -1), (x1 - .4, 1)):                  # they end on a landing, the rail is open there
+                if v.wide / 2 - abs(y) <= 1.0:
+                    continue
+                e = x - w * run
+                g = sorted((e, e - w * .85))
+                gaps.append(g)
+                parts += K.stair((x, y + s * .50, 0), (e, y + s * .50, top), .75) + [PL.slab("STAIR LANDING", "gear", *g, *sorted((y - s * .12 * k, y + s * .90)), top - .07, top, .01)] + [PL.slab("LANDING LEG", "laydeck", q - .05, q + .05, *sorted((y + s * .78, y + s * .88)), 0, top - .05, 0) for q in (g[0] + .08, g[1] - .08)]
+                parts += [D.tube("LANDING RAIL", "rail", [(e, y + s * .87, top + z_), (e - w * .83, y + s * .87, top + z_), (e - w * .83, y + s * .08, top + z_)], .022, 5) for z_ in (.55, 1.1)] + [D.tube("LANDING RAIL", "rail", [(e - w * d_, y + s * .87, top), (e - w * d_, y + s * .87, top + 1.1)], .022, 5) for d_ in (.02, .83)]
+            ends = [x0 - t, *[q for g in sorted(gaps) for q in g], x1 + t]
+            many += [q for p, n in zip(ends[::2], ends[1::2]) for q in K.guard([(p, y, top), (n, y, top)])]
+        many += K.guard([(x0 - t - .15 * k, -a, top), (x0 - t - .15 * k, a, top)]) + K.guard([(x1 + .16 * k, 1.3 * k - a, top), (x1 + .16 * k, a - 1.3 * k, top)])
         # a walk along the middle from girder to girder
         gs = q["girders"]
         for p, n in zip(gs, gs[1:]):
@@ -169,7 +178,7 @@ def _feed(v, q, many) -> list:
     out, n = [], 10 if K.light() else 26
     xe = x1 + 1.1 * k
     for s in (-1, 1):
-        far = x0 + .6 * q["step"]
+        far = x0 + .5 * q["step"] - .75 * k
         out.append(D.tube("FEED PIPE", "workpipe", D.bend([(xe, s * y, 0), (xe, s * y, z), (far, s * y, z)], 1.0 * k, 6), r, n))
         if K.light():
             continue
@@ -181,6 +190,8 @@ def _feed(v, q, many) -> list:
         for i, x in enumerate(np.linspace(x0, x1, len(q["girders"]) + 1)[1:-1]):
             # a branch with its valve, bent down into the hopper
             yb = s * (y - 1.55 * k)
+            if v.crane == "yes" and s > 0 and abs(x - q["post"]) < .7 * q["step"] or a < 5.0 * k and any(abs(x - o) < 2.4 * k for o in q["over"]):
+                continue                                               # the walk round the crane's post, an overflow stands there
             out += [D.tube("FEED BRANCH", "workpipe", D.bend([(x, s * y, z), (x, yb - s * .10 * k, z), (x, yb - s * .10 * k, h - .6 * k)], .62 * k, 3 if PL.plain() else 5), .36 * k, 18)]
             out += [D.cyl("FEED VALVE", "crane", (x, s * (y - .56 * k), z), (x, s * (y - .80 * k), z), .56 * k, 22), PL.slab("FEED VALVE", "crane", x - .16 * k, x + .16 * k, *sorted((s * (y - .58 * k), s * (y - .78 * k))), z, z + 1.15 * k, .03)]
             out += [] if PL.plain() else [D.cyl("FEED VALVE RAM", "gear", (x, s * (y - .68 * k), z + 1.1 * k), (x, s * (y - .68 * k), z + 1.9 * k), .13 * k, 12)]
@@ -203,7 +214,7 @@ def _overflow(x, q, many) -> list:
     t = h + 3.0 * k
     for s in (-1, 1):
         out += [D.beam("OVERFLOW FRAME", "crane", (x0, s * y, h - .1), (x0, s * y, t), .30 * k, .30 * k) for x0 in (0,)] + [D.cyl("OVERFLOW RAM", "crane", (0, s * r * .82, h + .7 * k), (0, s * r * .82, t), .15 * k, 14), D.cyl("OVERFLOW ROD", "chrome", (0, s * r * .82, z - .1), (0, s * r * .82, h + .8 * k), .08 * k, 10)]
-    out += [PL.slab("OVERFLOW FRAME", "crane", -.18 * k, .18 * k, -y - .15 * k, y + .15 * k, t - .1 * k, t + .28 * k, .02)] + [PL.slab("OVERFLOW FRAME", "crane", g - .13 * k, g + .13 * k, -q["a"], q["a"], h - .22 * k, h + .10, .02) for g in (-1.75 * k, 1.75 * k)]
+    out += [PL.slab("OVERFLOW FRAME", "crane", -.18 * k, .18 * k, -y - .15 * k, y + .15 * k, t - .1 * k, t + .28 * k, .02)] + [PL.slab("OVERFLOW FRAME", "crane", g - .13 * k, g + .13 * k, -q["a"], q["a"], h - .22 * k, h + .085, .02) for g in (-1.75 * k, 1.75 * k)]
     out += [PL.slab("OVERFLOW FRAME", "crane", -1.8 * k, 1.8 * k, s * y - .14 * k, s * y + .14 * k, h - .20 * k, h + .10, .02) for s in (-1, 1)]
     return [p.moved(t=(x, 0, 0)) for p in out]
 
@@ -260,7 +271,7 @@ def _sand(v):
     nx, ny = v.pick(220, 60, 14), v.pick(48, 13, 6)
     X_, Y = np.meshgrid(np.linspace(-l, l, nx), np.linspace(-1, 1, ny), indexing="ij")
     k = float(np.clip(a / 6.5, .6, 1.2))
-    n = max(3, round(2 * l / (9.6 * growth(v))))
+    n = max(3, round(2 * l / (BAY * growth(v))))
     step = 2 * l / n
     u = (X_ + l) / step
     ridge = np.exp(-((u - np.round(u)) * step / (2.0 * k)) ** 2) * ((np.round(u) > 0) & (np.round(u) < n))
@@ -298,7 +309,7 @@ HOPPER = Deck("sand_hopper", "Sand hopper", _make, normal=1.7, fine=1.6, weight=
               posts=lambda v: (hold(v)["post"],) if v.crane == "yes" else (), floor=lambda v: (hold(v)["x0"], hold(v)["x1"], v.across / 2, -FLOOR_DOWN), mass=lambda v: .42 * v.long * v.across, high=lambda v: -.3 * v.tall,
               fields=(Number("long", "Length of the hopper", 12, 160, .5, "m", True, G), Number("across", "Breadth of the hopper", 4, 40, .1, "m", True, G), Number("high", "Height of its edge", .8, 4, .1, "m", True, G),
                       Field("crane", "Crane on a girder", (Option("yes", "There is a place for one"), Option("no", "None")), True, G)),
-              auto={"long": lambda f: min(.52 * f["length"], f["bed"] - 3), "across": lambda f: min(.46 * f["beam"] if f["length"] > 110 else .58 * f["beam"], f["wide"] - 4.6), "high": lambda f: float(np.clip(.012 * f["length"], 1.0, 2.3))})
+              auto={"long": lambda f: min(.52 * f["length"], f["bed"] - 3), "across": lambda f: min(.46 * f["beam"] if f["length"] > 110 else .58 * f["beam"], f["wide"] - float(np.interp(f["length"], (92, 108), (3.2, 4.6)))), "high": lambda f: float(np.clip(.012 * f["length"], 1.0, 2.3))})
 
 VALVE = Unit("hopper_valve", "Bottom valve", _valve, fields=(Number("size", "Size", .3, 2, .05),), size=lambda v: (2.4 * v.size, 2.4 * v.size, .9 * v.size))
 
