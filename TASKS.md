@@ -957,7 +957,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0957 | **The parts library: bolts that fit, sizes that are true, words you can type** (0954) | second AI | GPT-6 | **running (second AI)** | tasks/0957-what-the-review-of-28-dec-found.md |
 | 0958 | **Truck bodies: no lamp in a hatch, no post through a lamp, 16 doors within the limit** (0954) | second AI | GPT-6 | open – after 0893d is on `main` (same files) | tasks/0957-what-the-review-of-28-dec-found.md |
 | 0959 | **Large review: what landed in the night of 29 December** (findings only) | second AI | GPT-6 | **done** (29 Dec): `tasks/0959/a` – `d/REVIEW-2nd.md` → 0960 – 0969, points in 0932 and 0952 | tasks/0957-what-the-review-of-28-dec-found.md |
-| 0960 | **Uninstall, repair and a new pack never lose a project** (0959) | worker | Opus · High | **open – can start** | tasks/0960-what-the-night-review-found.md |
+| 0960 | **Uninstall, repair and a new pack never lose a project** (0959) | worker | Opus · High | **running** (29 Dec, branch `claude/funny-ramanujan-7isji0`) | tasks/0960-what-the-night-review-found.md |
 | 0961 | **Transporters and two cranes: no overload without a warning** (0959) | second AI | GPT-6 | **open – can start** (second AI builds, the lead checks) | tasks/0960-what-the-night-review-found.md |
 | 0962 | **A saved lift is checked by today's rules; the beam stands on the bed** (0959) | worker | Opus · Medium | open – after 0930b is on `main` (same files) | tasks/0960-what-the-night-review-found.md |
 | 0963 | **A machine in the sea: a moved deck, the wash, a wire's load** (0959) | worker | Opus · Medium | **running** (branch `claude/optimistic-meitner-ngq7ou`) | tasks/0960-what-the-night-review-found.md |
