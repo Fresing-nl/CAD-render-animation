@@ -146,10 +146,6 @@ def check(say=print):
 def main(argv):
     if len(argv) < 2 or argv[1] == "check":
         return 1 if check() else 0
-    if "new" in argv[2:]:                                    # the next revision of the same machine, for the model update's test
-        global SLOT_W
-        SLOT_W += 60.0
-        C.TOP = (C.TOP[0], C.TOP[1] + 60.0)
     root = model()
     G.write_step(root, argv[1])
     print(f"written: {G.count_parts(root)} parts, {os.path.getsize(argv[1]) / 1024:.0f} KB")

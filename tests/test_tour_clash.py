@@ -34,7 +34,7 @@ SECONDS_OF = {"crane": 190}
 # each other as drawn is read there), the start and both tightest bends. The whole drives were checked by hand: 0 rows.
 PARTLY = {"Car drives an eight": ((1, 6), (152, 172), (430, 450)), "Truck drives an eight": ((1, 6), (278, 302), (740, 764)),
           # task 0879b: 41 s of film: the first pictures, the tool comes up, before and after the turn on the spot, the ends come out, the pit
-          "Cable run": ((1, 6), (334, 338), (425, 440), (580, 586), (900, 912), (1015, 1025)),
+          "Cable run": ((1, 6), (334, 338), (418, 433), (582, 588), (884, 896), (999, 1009)),
           # task 0857g: every part of a rotor head moves past every other in every picture: the start and both furthest tilts
           "Collective and cyclic": ((1, 3), (74, 77), (100, 102))}
 

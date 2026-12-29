@@ -97,7 +97,7 @@ drawn, so nobody edits it behind the run's back. Every change of the run writes 
 | `blender/cable_run.py` | settings (`SCENE_PROPS`), the machine read from the model, sections from the terrain, the checks, the Drive, Build hooks |
 | `blender/run_dots.py` | the line in the view: a `drive_view.Source`, too tight = red |
 | `blender/ops_cable_run.py`, `ui_cable_run.py` | buttons, panel 4 Motion > Cable run |
-| `blender/cable_run_example.py`, `tools/make_test_cable_run.py` | the invented machine and its 300 m |
+| `blender/cable_run_example.py`, `tools/make_test_run_box.py` | the example: a plain box on two tracks with two cables, and its 300 m |
 
 **Hooks in others' files, one line each:** `soil.Film.after` and `soil.AFTER` (marks, pit) · `drive.TRACKS` (the film's clock) · `drive_view.Line.tight`
 (red) · `video.CAPTIONS` (track speeds).
@@ -148,9 +148,26 @@ The guide's panel picture made again: identical.
 | 6 the ends come out, the guide in view | a piece of its own, 3 s, "Where the cables end" | it looks into **the slot**, dug open behind the guide: the machine still stands where the pit opens |
 
 The film is 1,541 pictures in 8 pieces now, Build 64 s. Also found and mended: a line with both ends in the sea and a pit depth typed in stopped with an error. The short line of the
-tour and the PC check is 132 m (was 90), so the tool has room to go in as it drives. 0920's chain does not run in this film: the invented cable layer digs with a plain boom.
+tour and the PC check is 132 m (was 90), so the tool has room to go in as it drives. 0920's chain does not run in this film: the example digs with a plain arm.
 Tests of the area green on the web machine, mouse test 26/26, PC-check line 100 s, tour stop, 0 clashes in the stretches looked at (start, tool up, turn, ends, pit; short film).
 No second independent tester this time: the second AI looks at the clip.
+
+**The example is a plain box now (29 Dec, `tasks/0949-examples-are-plain-things.md`).** A box on two long tracks, a simple digging arm, a bent guide, two cables
+(90 and 50 mm): `tools/make_test_run_box.py`, `test_run_box.step`, 175 parts. The set-up script, the tour stop, the PC-check line, the guide's panel picture and the mouse test run on it;
+the old maker and its STEP files are gone. Two grey discs on a post carry the cables over the box: the function needs a wheel per cable. The film with it: 305 m, 1,525 pictures = 61 s in
+8 pieces, Build 48 s; the turn on the spot, the bow, the pit and the ends are in it. Build says of the thick cable: 1.06 m at the turn in the 300 m film, 1.27 m in the
+short one, 1.35 m is allowed. The 1.06 m is Build's careful measure at one place where close and wide points meet; the drawn cable measures 1.7 m there. The clip still shows the example of before.
+
+| What the tests checked with the old example | Where it is checked now |
+| --- | --- |
+| the whole line goes through, sections from the ground, slot, pit, cable ends, turf, marks | `test_cable_run_app.py`, the same tests on the box; two cable ends in place of five |
+| a bend too tight for the tool: said, Round it, Lift turn lower; a deeper slot needs a wider bend or is refused | the same tests; the box needs 64 m at 2.2 m deep (71 m before) |
+| the open metres at a turn on the spot | the same test: 7 – 8.5 m of cable (8 – 10 m before) |
+| panel rows stay still, the line changed in the view, pieces and time jumps, tracks in the live ground, words when something is missing, removing it | the same tests, unchanged; undo in the mouse test |
+| a corner of 90°, straight lines in every direction, pieces that changed, a pit in the sea and the rest of the independent tester's | `test_cable_run_app_break.py`, all 17; the corner looks at the thin cable |
+| five cables of several thicknesses side by side in one guide | not by this example any more: `test_land_lay.py`, `test_land_lay_break.py` and `test_land_lay_turn.py`, which lay five |
+| sentences that several cables have in common are said once | `test_cable_run_app.py`, a test of the words alone |
+| no part goes through another | `test_tour_clash.py` "cable_run", stretches chosen again: start, tool up, the turn, the ends, the pit; the maker checks its own parts |
 
 **Runs and model:** three `[full run]`s on 28 Dec. The first (52332172552) was red: a tour stop's title of 41 letters (32 fit), a red not in the colour list, "metre" in a
 tooltip, 4 Motion's contents in the guide 17 px taller than a screen, and 0920's speed check of the slot on a slow test PC (120 ms a picture against 78 ms without

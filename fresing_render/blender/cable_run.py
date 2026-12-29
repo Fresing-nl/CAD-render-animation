@@ -1276,7 +1276,7 @@ def smallest_words(scene, r) -> str:
     return _TURNS[key]
 
 
-_AT_THE_TURN = re.compile(r"Cable '.*' (bends to R .* (behind the machine|(in|just behind) the guide)|lies .* beside the way of its first wheel) at frame "
+_AT_THE_TURN = re.compile(r"Cable '.*' (bends to R .* (behind the machine|just behind the guide)|lies .* beside the way of its first wheel) at frame "
                           r"|The guide's (mouth stands .* beside the cables' line|foot stands .* above where the cables lie) at frame ")
 
 
