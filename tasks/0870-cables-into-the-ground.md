@@ -312,7 +312,12 @@ passes up to 4 cm into a rack support for a moment (6 cm before). The caps, like
   52416581449 (`main` with the mended bus note merged in) red: all 16 Windows pieces waited more than 15 minutes for the build job, which had no runner; "test
   suite 77" ran into its 15 minutes (`test_van_frame_fits.py` longer than written down, `test_lifting_mixed_app.py` with no time at all: nine files' times
   written down, pieces of 8.5 min, 170 jobs); and one of this task's own tests, next line.
-  The last one, 52435532682 (`main` 0.2.709 merged in), is **green** at the first try.
+  The last one, 52435532682 (`main` 0.2.709 merged in), was green at the first try; the train sent the task back for a conflict in `tools/ci_layout.py`.
+- **29 Dec, `main` 0.2.713 merged in:** only that file and the tour's list clashed; guide questions and search words hold both sides. 181 jobs at 8.4 min a piece, over the limit of 178:
+  8.8 now, 170 jobs, planned length 9.9 min. The step is unchanged. Run 52476019190 is **green** at its second try: on slow machines five pieces had passed 15 minutes (planned 9), and
+  two tests of other parts failed once (`test_render_server_break.py`, the lesson test in "real app r16"). Only those seven ran again. "Test suite 45" took 14.9 of its 15 minutes even then.
+- **For the lead, from that run:** `test_two_users_and_two_pcs_of_one_user_with_the_same_job_number` (0937's render server) had a film reported as done with picture 2 of 12
+  missing on the second PC. It passed the second time; it may still be a real fault, I have not looked for its cause.
 - **A cable can dip into the wheel for one picture, on `main` too (for the lead):** a 120 mm cable laid in only 60 pictures, its length changed by millionths of a
   millimetre: 6 of 160 lifts go more than 6 mm into the wheel with 0870c's code (16.5 mm at most), 11 of 160 with this task's (13.6 mm at most; 14.8 in all 390 tried).
   Which ones depends on the processor. Over 10 mm the app says it. The glide into the last place adds up to 6 mm to it. This task's test had asked for
