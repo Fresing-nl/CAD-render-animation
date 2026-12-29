@@ -5558,7 +5558,7 @@
    "since": "next",
    "changed": "",
    "shot": "",
-   "animation": "",
+   "animation": "Tour: winch at sea",
    "at": 0.0,
    "play": false,
    "select": [],
@@ -12276,7 +12276,7 @@
    }
   },
   "winch_sea": {
-   "fp": "f6c7592993736a44",
+   "fp": "80720e060a22ea36",
    "added": "0.2.694",
    "changed": "",
    "models": [],
@@ -12292,7 +12292,7 @@
      "changed": ""
     },
     "ship_checks": {
-     "fp": "b19db335d2780078",
+     "fp": "d0982438c788cf0f",
      "since": "next",
      "changed": ""
     }

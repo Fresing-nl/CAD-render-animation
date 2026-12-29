@@ -75,8 +75,8 @@ fn(id="lifting.winch_sea", order=1817, short="Winch at sea", title="A crane's wi
    "Active or Constant tension, over the seabed or another deck", family="lifting", panel="FRESING_PT_lifting_equipment",
    button="fresing.lifting_sea_mode", guide="winch-at-sea", tour=("winch_sea",), pccheck=("lifting.winch_sea",),
    since="0.2.694", workspaces=_LIFT)
-fn(id="lifting.ship_checks", order=1817.5, short="Checks at sea", title="A ship crane's checks along the path: chart at sea, rope "
-   "lean, winch speed, left at the hook, weight for a moment, load's swing", family="lifting",
+fn(id="lifting.ship_checks", order=1819, short="Checks at sea", title="A ship crane's checks along the path: chart at sea, rope "
+   "lean, winch speed, left at the hook, peak weight, load's swing", family="lifting",
    panel="FRESING_PT_lifting_path", button="fresing.lifting_path_check", guide="ship-crane-checks", tour=("ship_checks",),
    pccheck=("lifting.ship_checks",), since="next", workspaces=_LIFT)
 fn(id="lifting.multi_sea", order=1818, short="Cranes at sea", title="A load on two cranes at sea: both on one vessel, or "
