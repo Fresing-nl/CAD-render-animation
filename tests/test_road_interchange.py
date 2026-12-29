@@ -76,6 +76,55 @@ def test_shapes_in_numbers(form, speed):
     assert max(b[2] - b[0], b[3] - b[1]) < 1900
 
 
+def steepest(iv) -> list:
+    """[(road, its steepest grade as it lies, what its kind allows)], the plane's own slope counted."""
+    out = []
+    for s in iv.layout().mains + iv.layout().slips:
+        z = iv.plane(s.xy[:, 0], s.xy[:, 1]) + s.h
+        most = {"dual": R.KINDS["motorway"].max_grade, "road": R.KINDS["road"].max_grade, "slip": 0.06}[s.kind]
+        out.append((s.name, float(np.abs(np.diff(z) / np.diff(s.s)).max()), most))
+    return out
+
+
+@pytest.mark.parametrize("form", I.SHAPES)
+@pytest.mark.parametrize("up", (D.UP, 9.0))
+def test_grades_count_the_grounds_own_slope(form, up):
+    """0976/h: a road climbs its own way and with the plane; the two together stay within its kind, whichever way the ground
+    slopes, and a slope every road carries is kept as it is. (Before: 7.0 % on the side road, 6.4 % on the loop.)"""
+    for drive in R.DRIVES:
+        for deg in range(0, 360, 30):
+            a = math.radians(deg)
+            iv = I.Interchange(form=form, up=up, drive=drive, turn=20.0, gx=0.02 * math.cos(a), gy=0.02 * math.sin(a))
+            iv.check()
+            for name, got, most in steepest(iv):
+                assert got <= most + 1e-9, (form, up, drive, deg, name, got)
+    a = math.radians(20.0)                                   # along the motorway the whole slope stays
+    iv = I.Interchange(form=form, turn=20.0, gx=0.02 * math.cos(a), gy=0.02 * math.sin(a))
+    iv.check()
+    assert math.hypot(iv.gx - 0.02 * math.cos(a), iv.gy - 0.02 * math.sin(a)) < 2e-6
+
+
+@pytest.mark.parametrize("form", I.SHAPES)
+def test_put_down_on_a_slope(form):
+    """On ground that falls 4 % across the motorway: laid as flat as its roads need, read back from the ground itself."""
+    b = I.needs(form)
+    t = T.Terrain.new(*(64.0 * math.ceil((b[k + 2] - b[k] + 200.0) / 64.0) for k in (0, 1)), 2.0)
+    _X, Y = np.meshgrid(*(t.rect[k] + t.step * np.arange(n) for k, n in ((0, t.h.shape[1]), (1, t.h.shape[0]))))
+    t.base[:] = 0.04 * Y
+    t.refresh_all()
+    iv = I.add(t, form, (-0.5 * (b[0] + b[2]), -0.5 * (b[1] + b[3])))
+    assert iv.gy > 0.005
+    for name, got, most in steepest(iv):
+        assert got <= most + 1e-9, (name, got)
+    for s in iv.layout().mains + iv.layout().slips:
+        q = np.arange(s.span[0] + 5.0, s.span[1] - 5.0, 10.0)
+        P = s.place(q, 0.0)
+        z = np.array([t.height(*p) for p in P])
+        near = [np.hypot(*(P - c).T) < I.RR + 40.0 for c in iv.layout().rings]
+        ok = ~s.on_deck(q) & ~np.logical_or.reduce(near + [np.zeros(len(q), bool)])
+        assert np.abs(z - iv.plane(P[:, 0], P[:, 1]) - s.of("h", q))[ok].max() < 0.1, s.name
+
+
 @pytest.mark.parametrize("form,drive", BOTH)
 def test_the_ground_carries_every_road(form, drive):
     """Under every pavement that is not on a bridge the ground lies on the road; under a bridge it stays 1.2 m under the

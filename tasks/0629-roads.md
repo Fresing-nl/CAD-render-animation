@@ -586,7 +586,7 @@ Blender side and the Roads step. (d) Real-app test, Heavy line, tour stop, guide
 - **Drawn:** one ribbon object per road / interchange as before, one object per deck set ("FR road deck …"), both tagged
   `fr_road`. No new saved meshes.
 
-## Report (0629e, 24 Dec 2026) – built, waits for the owner's OK on the pictures
+## Report (0629e, 24 – 29 Dec 2026) – the owner's OK on the pictures came on 29 Dec
 
 **What there is now** (Outdoor tab, step 6 Roads): Add road › **Motorway**; a road drawn over it goes on a **bridge**; a crossing of
 two roads can be made a bridge and back, and swapped; **Interchange** puts a **diamond**, a **trumpet** or a **cloverleaf** down
@@ -597,10 +597,20 @@ ends; left-hand traffic with the country. Taken away, the motorway is as it was.
 each a real fault – a cloverleaf could not go into a motorway, a motorway shorter than the interchange was lost, bridges in a ring
 hung the app 17 s, a slanted bridge on a slope was 0.6 m too low … All fixed; 55 more random sequences (12 changes each) stay sound.
 
+**After his OK (29 Dec), the second AI's line in `tasks/0976/h`:** a road's own climb and the slope of the ground came on top of each
+other: 7.0 % on the diamond's side road, 6.0 % on a second motorway, 6.4 % on the loop of a trumpet with a 9 m bridge. Now the
+interchange leans with the ground only as far as every road stays within its kind, measured along the road as it lies: motorway
+5 %, country road 6 %, slip road 6 % (`road_interchange.gentle`). Along the motorway it still leans the whole 2 %; across it about 1 %,
+the rest is taken by the banks. The shapes of the pictures are unchanged. Tests: every shape, 6.9 and 9 m, both driving sides, twelve
+directions of slope; and put down on ground that falls 4 %, read back from the ground (8 of 9 failed before). Also: the interchange's
+settings stand in their own module now (0880b), not in `props.py`.
+**Open for whoever lands second of 0629e and 0847d:** `R.lane_offset` in `core/roads.py` – keep both ways (a motorway's lane 1 lies
+8 m from its middle, not 3.3).
+
 **Measured on the 4-core web machine:** PC check line `scene.road_interchange`: putting one down 12.2 s, moving it 13.1 s, 5.7 m
 free under the bridge. Core only: 20 roads + 2 trumpets: one change 0.2–0.4 s. Not measured on the owner's PC.
 
-**Checks:** core 36 + 26 tests, Blender side 8, real app 13 of 13 (`tools/ui_test_maker_motorway.py`), the older road, terrain and
+**Checks:** core 45 + 26 tests, Blender side 8, real app 13 of 13 (`tools/ui_test_maker_motorway.py`), the older road, terrain and
 page tests. `test_maker_water` / `test_terrain_save_breakers` "real Blender" undo fail on this web machine on plain `main` too.
 
 **Left open:**

@@ -41,7 +41,7 @@ AUX = D.LE + D.SLIP                    # 12.6: the middle of a slip road beside 
 R_LOOP, EASE = 75.0, 45.0
 GRADE = 0.04                           # the start value of a slip road's steepness
 GRADE_MAX = 0.06
-TILT = 0.02                            # the plane's steepest slope
+TILT = 0.02                            # the plane's steepest slope (less where a road would get too steep: ``gentle``)
 YR, RR, RING = 82.0, 20.0, 7.0         # the diamond's roundabouts: m from the motorway's middle, their size
 LEVEL = 45.0                           # m each side of a bridge the upper road stays level
 PAST = 20.0                            # m of plain motorway past the last slip road
@@ -494,6 +494,8 @@ class Interchange(T.Stamp):
             raise T.TerrainError(f"The road over the motorway lies {D.HEAD + D.DECK:.1f} to 9 m above it")
         if max(abs(self.gx), abs(self.gy)) > 0.05:
             raise T.TerrainError("An interchange's slope is at most 5 %")
+        if self.gx or self.gy:                               # (worked out, never typed: laid flatter, not refused)
+            self.gx, self.gy = gentle(self, self.gx, self.gy)
         if not 0 <= self.reach <= R.REACH_MAX:
             raise T.TerrainError(f"An interchange's banks reach 0 to {R.REACH_MAX:g} m")
         if self.drive not in R.DRIVES:
@@ -814,6 +816,35 @@ def port_for(t: T.Terrain, iv: Interchange, road: R.Road, k: int, strict: bool, 
     return p.at, z, (*p.at, z, iv.gx, iv.gy, 0.0), (sg * p.out[0], sg * p.out[1], float(i))
 
 
+def grade_max(s: D.Strip) -> float:
+    """The steepest a road of the interchange may lie, of its kind."""
+    return GRADE_MAX if s.kind == "slip" else R.KINDS[R.MOTORWAY if s.kind == "dual" else "road"].max_grade
+
+
+def gentle(iv: Interchange, gx: float, gy: float) -> tuple:
+    """The slope (gx, gy) for its plane, or as near to it as every road carries: a road climbs its own way *and* with the
+    plane, and the two together stay within what its kind allows. (A flat plane always does.)"""
+    N, c = [], []
+    for s in iv.layout().mains + iv.layout().slips:
+        d = np.diff(s.s)
+        up, way, most = np.diff(s.h) / d, np.diff(s.xy, axis=0) / d[:, None], grade_max(s) - 1e-4
+        N += [way, -way]
+        c += [np.maximum(most - up, 0.0), np.maximum(most + up, 0.0)]
+    N, c = np.vstack(N), np.concatenate(c)
+    g = np.array([gx, gy], float)
+    for _ in range(50):                                      # back over the line of the road that is worst off
+        v = N @ g - c
+        i = int(np.argmax(v))
+        if v[i] <= 0:
+            break
+        g -= N[i] * v[i] / (N[i] @ N[i])
+    a = N @ g
+    over = a > c
+    if over.any():
+        g *= float((c[over] / a[over]).min())
+    return (float(gx), float(gy)) if np.array_equal(g, [gx, gy]) else tuple(float(v) for v in np.trunc(g * 1e6) / 1e6)
+
+
 def fit_plane(t: T.Terrain, iv: Interchange) -> dict:
     """The plane the interchange lies on, from the ground along its roads, and how far its banks must reach."""
     lay = iv.layout()
@@ -850,8 +881,9 @@ def fit_plane(t: T.Terrain, iv: Interchange) -> dict:
         s = math.hypot(gx, gy)
         if s > TILT:
             gx, gy = gx * TILT / s, gy * TILT / s
+        gx, gy = gentle(iv, round(float(gx), 6), round(float(gy), 6))
         z = float((g[low] - A[:, 1] * gx - A[:, 2] * gy).mean())
-        out = {"z": round(z, 4), "gx": round(float(gx), 6), "gy": round(float(gy), 6)}
+        out = {"z": round(z, 4), "gx": gx, "gy": gy}
     z = out["z"] + (P - np.array(iv.at)) @ np.array([out["gx"], out["gy"]]) + h
     need = D.BANK * np.abs(z - g)
     out["reach"] = round(float(min(R.REACH_MAX, max(D.BANK * iv.up + 2.0, need[need > far].max(initial=0.0) + 4.0))), 2)

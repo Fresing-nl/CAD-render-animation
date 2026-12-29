@@ -304,6 +304,8 @@ One stamp per junction, `J.Junction` (`@T.stamp_kind("junction")`, order 35: aft
   the motorway becomes two roads that end on it (`I.remove` makes them one again, with the old id). `I.planned` = the same
   without doing it (it does not refuse for want of ground: `Layout.box` / `I.needs(form, speed, turn, drive)` say how much).
   `I.move(t, id, **settings)`, `I.port_near(t, x, y)`.
+- **Grades** – `I.gentle(iv, gx, gy)` = the plane's slope, or as near to it as every road carries: a road's own climb and the plane's
+  together stay within its kind (`I.grade_max(strip)`). `check()` and `fit_plane` ask it; a new shape (0629f) needs nothing more.
 - **Its ends** – `iv.ports()` → `Port(at, out, motorway, name)`: a road whose first / last point is at a port and whose `joins`
   names the interchange is held there in place, height and direction (`Road.dirs`), and comes along when it moves.
 - **Its inside** – `iv.layout()`: `mains`, `slips`, `rings` (the diamond's roundabouts), `strips` = all of them as `D.Strip` (`line`, `of("h", s)`

@@ -34,7 +34,7 @@ import math
 
 import bpy
 import numpy as np
-from bpy.props import EnumProperty, StringProperty
+from bpy.props import BoolProperty, EnumProperty, FloatProperty, StringProperty
 
 from ..core import road_interchange as I
 from ..core import road_junctions as J
@@ -46,6 +46,7 @@ from . import maker_roads as MR
 from . import maker_terrain as MT
 from . import maker_window
 from . import ops_maker_water as OW
+from . import units_fields
 
 LET_GO = 3.0                     # m: a joined end pulled this far off the other road's corridor lets go of it
 NEAR = 0.5                       # m: a click this near the last point is the same point
@@ -519,6 +520,41 @@ def interchange_set(scene, setting: str, value) -> None:
     except T.TerrainError as exc:
         say(str(exc), bad=True)
     maker_window.redraw()
+
+
+def _iv(setting, default):
+    """A field of the picked interchange."""
+    return {"get": lambda self: interchange_get(self.id_data, setting, default),
+            "set": lambda self, value: interchange_set(self.id_data, setting, value)}
+
+
+# the picked motorway interchange (the same list as the roads: ``road_pick`` holds its name)
+MAKER_PROPS = {
+    "interchange_form": EnumProperty(
+        name="Shape", **_iv("form", 0),
+        description="How the roads meet. Another shape keeps its middle and direction; the roads on its ends stay on them "
+                    "where the shape has such an end",
+        items=[("DIAMOND", "Diamond", "An ordinary road over the motorway, with a roundabout on each side", 0),
+               ("TRUMPET", "Trumpet", "A motorway that ends on another one, with one loop", 1),
+               ("CLOVERLEAF", "Cloverleaf", "Two motorways that cross, with four loops", 2)]),
+    "interchange_speed": EnumProperty(
+        name="Made for", **_iv("speed", 1),
+        description="How fast the motorway is driven: faster needs longer exits and entries, and more ground",
+        items=[("S80", "80 km/h", "Short exits and entries", 0), ("S100", "100 km/h", "Longer ones", 1),
+               ("S120", "120 km/h", "The longest", 2)]),
+    "interchange_turn": FloatProperty(
+        name="Direction", min=0.0, max=360.0, precision=1, **_iv("turn", 0.0),
+        description="The motorway's direction in degrees, anticlockwise from the view's X. The roads on its ends come "
+                    "along"),
+    "interchange_follow": BoolProperty(
+        name="Follow the ground", **_iv("follow", True),
+        description="Ticked: its height and slope are fitted to the ground again when you change the ground there. It goes "
+                    "off when you type a height"),
+    "interchange_height": units_fields.shown_in(FloatProperty(
+        name="Height", min=-10000.0, max=10000.0, subtype="DISTANCE", unit="LENGTH", precision=2, **_iv("height", 0.0),
+        description="The height of the motorway in its middle; the road over it lies 6.9 m higher. Typing one pins it there"),
+        "distance"),
+}
 
 
 def delete_point(scene, rid: str, i: int) -> None:
