@@ -31,6 +31,25 @@ def evenly(P, step):
     return np.column_stack([np.interp(t, s, P[:, k]) for k in range(3)])
 
 
+def hanging(a, e, long, n=22):
+    """How a chain ``long`` metres hangs between two points nearer together than that: the curve a chain makes."""
+    a, e = np.asarray(a, float), np.asarray(e, float)
+    flat, v = np.array([e[0] - a[0], e[1] - a[1], 0.0]), e[2] - a[2]
+    h = max(.03, float(np.hypot(*flat[:2])))
+    want, lo, hi = math.sqrt(max(1e-9, long * long - v * v)) / h, 1e-6, 60.0
+    if want <= 1.0001:
+        return np.array([a, e])
+    for _k in range(60):                                                    # sinh(x) / x = want
+        x = (lo + hi) / 2
+        lo, hi = (x, hi) if math.sinh(x) / x < want else (lo, x)
+    c = h / (2 * x)
+    off = c * math.asinh(v / (2 * c * math.sinh(x)))                        # how far the lowest point lies from the middle
+    u0, u1 = math.sinh((-h / 2 + off) / c), math.sinh((h / 2 + off) / c)
+    s = np.arcsinh(np.linspace(u0, u1, n)) * c                              # even steps along the chain
+    t = (s - s[0]) / h
+    return a + t[:, None] * flat + np.column_stack([np.zeros((n, 2)), c * (np.cosh(s / c) - math.cosh(s[0] / c))])
+
+
 WORKS = "works paint"                                                       # while a body is made: what may get a colour of its own (zone 6)
 
 
@@ -85,14 +104,23 @@ class Yard(Works):
         self.add(loft(name, mat, rings, True, 28))
         return None
 
-    def chain(self, name, mat, p, q, link=.060, thick=.0065, sag=0.0):
-        """A chain hanging from p to q, link by link; from further off a thin line."""
+    def chain(self, name, mat, p, q, link=.060, thick=.0065, sag=0.0, long=None, above=None):
+        """A chain from p to q, link by link; from further off a thin line. ``long``: its own length, what is too much hangs down between its ends
+        (``above``: what it then comes to lie on, a point and which way is up from there)."""
         a, e = np.asarray(p, float), np.asarray(q, float)
         L = float(np.linalg.norm(e - a))
         line = way([a, (a + e) / 2 - (0, 0, sag), e], 8) if sag else np.array([a, e])
+        if long and long > L * 1.002:
+            line = hanging(a, e, long)
+            if above:
+                c, n = (np.asarray(w, float) for w in above)
+                line = line - np.minimum(0, (line - c) @ n)[:, None] * n
         if not self.close:
             return self.pipe(name, mat, line, thick * .9, 4) if self.near else None
-        P = evenly(line, link * .74) * (-1, 1, 1)
+        step = link * .74
+        if long:                                                            # always as many links, however it hangs
+            step = float(np.linalg.norm(np.diff(line, axis=0), axis=1).sum()) / max(1, round(long / step))
+        P = evenly(line, step) * (-1, 1, 1)
         w, h = link * .27, link / 2
         o = np.array([(h * .5, w), (h, 0), (h * .5, -w), (-h * .5, -w), (-h, 0), (-h * .5, w)])
         for k, (c, d) in enumerate(zip(P, P[1:])):

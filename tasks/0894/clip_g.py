@@ -19,10 +19,12 @@ LOOK = "guards=metal !colour level=close"
 # shot: (seconds, body and choices, what is written in the picture)
 SHOTS = {
     "drums_fetch": (6, f"cable_drums drum=2.2 machine=grey pose=lift @cam=11.8,7.4,1.2,4.5,0,1.0,27 {LOOK}", "The arms take a drum of 2.20 m from the ground"),
-    "drums_pay": (4, f"cable_drums pose=work carries=one sheath=red @cam=10.4,5.6,1.5,5.0,0,.85,32 {LOOK}", "Paying out: the drum turns"),
-    "winch_work": (6, f"winch pose=work @cam=9.3,3.9,1.3,3.6,0,-.10,36 {LOOK}", "Spade down, then the capstans pull and the rope is stored"),
-    "winch_guide": (4, f"winch pose=work @cam=3.6,-2.6,1.7,2.3,0,.6,34 {LOOK}", "The guide lays the rope turn beside turn (three times as fast)"),
+    "drums_pay": (6, f"cable_drums holds=stands pose=work carries=one sheath=red @cam=10.6,5.4,.9,4.7,0,.70,30 {LOOK}", "The cable runs off over its guide, then the brake stops the drum"),
+    "winch_spade": (3, f"winch pose=work @cam=8.6,2.9,.25,5.2,-.1,-.62,40 {LOOK}", "The spade goes into the ground and pushes the soil up"),
+    "winch_work": (4, f"winch pose=work @cam=9.3,3.9,1.3,3.6,0,-.10,36 {LOOK}", "The capstans pull, the rope is stored"),
+    "winch_guide": (6, f"winch pose=work @cam=1.95,-.95,1.62,1.70,.16,1.10,62 {LOOK}", "The guide lays the rope turn beside turn (ten times as fast as before)"),
     "workshop_open": (5, f"workshop style=flaps doors=open @cam=11.5,8.0,.9,2.1,0,.95,34 {LOOK}", "Flaps up, steps down"),
+    "workshop_tyres": (4, f"workshop style=flaps doors=open fitted=tyres @cam=7.6,8.2,.7,1.8,.6,.35,36>4.6,5.6,1.3,1.3,.5,1.0,36 {LOOK}", "The ladder hung on; fitted for tyres: changer, spare tyres, jack"),
     "workshop_lockers": (4, f"workshop style=lockers doors=open @cam=5.2,7.8,1.3,2.5,.4,1.1,32 {LOOK}", "Lockers and rear doors"),
 }
 
@@ -46,6 +48,20 @@ def turned(m, node, amount):
     m.parts = out
 
 
+def heaped(p, done):
+    """The soil before the blade: from the first touch of the teeth on, higher and wider with the depth."""
+    import numpy as np
+    if done <= .01:
+        return []
+    s = min(1.0, done) ** .6
+    V, N = p.V.copy(), p.N / (max(.2, s), 1, s)
+    x, z = V[:, 0].max(), V[:, 2].min()
+    V[:, 0], V[:, 2] = x + (V[:, 0] - x) * max(.2, s), z + (V[:, 2] - z) * s
+    q = p.moved()
+    q.V, q.N = V, N / np.linalg.norm(N, axis=1, keepdims=True)
+    return [q]
+
+
 def one(shot, k, out, width):
     import bpy  # noqa: F401
     import truck_special_sheet as sheet
@@ -58,29 +74,40 @@ def one(shot, k, out, width):
     def make(sp, level="close", *a, **kw):
         m = first(sp, level, *a, **kw)
         s = t * seconds
-        if shot == "drums_pay":
-            turned(m, "drum_1", -28 * s)
+        if shot == "drums_pay":                                                                      # 26 m a minute; braked from 3.6 s on, still after 0.8 s
+            run = min(s, 3.6) + (q := min(.8, max(0.0, s - 3.6))) - q * q / 1.6
+            turned(m, next(n for n in m.doors if n.startswith("drum_")), -28 * run)
+            turned(m, "tail_roller", -28 * 15 * run)
         elif shot.startswith("winch"):
-            pull = max(0.0, s - 2.2) if shot == "winch_work" else 3 * s
-            if shot == "winch_work":
-                turned(m, "anchor", ease(s / 2.0) - 1)
-                left = (1 - ease(s / 2.0)) * abs(m.doors["anchor"].far[2])                              # how far the spade still has to go: its teeth are 0.28 m in the ground at the end
-                grown = min(1.0, max(0.0, 1 - left / .28))
-                m.parts = [p.moved(t=(0, 0, -.16 * (1 - grown))) if p.name.startswith("HEAP") else p for p in m.parts if grown > 0 or not p.name.startswith("HEAP")]
+            if shot == "winch_spade":
+                left = (1 - ease((s - .2) / 2.2)) * abs(m.doors["anchor"].far[2])                    # how far the spade still has to go: its teeth are 0.38 m in the ground at the end
+                turned(m, "anchor", ease((s - .2) / 2.2) - 1)
+                m.parts = [q for p in m.parts for q in ([p] if not p.name.startswith("HEAP") else heaped(p, 1 - left / .38))]
             for n in [n for n in m.doors if n.startswith("capstan")]:
                 turned(m, n, 40 * pull)
             turned(m, "sheave_wheel", 60 * pull)
             turned(m, "rope_drum", 30 * pull)
         return m
+    pull = {"winch_spade": 0, "winch_work": 1, "winch_guide": 10}.get(shot, 0) * t * seconds            # 30 degrees a second at the drum = 9 m of rope a minute
     F.make = make
-    if shot.startswith("winch"):                                                                  # guide and rope go along: one rope's width for each turn of the drum
+    if shot.startswith("winch"):                                                                  # guide and rope go along: from one turn to the next for each turn of the drum
         stood = W.slack
-        W.slack = lambda g: (stood(g)[0] - (3 if shot == "winch_guide" else 1) * t * seconds * 30 / 360 * g.dia, stood(g)[1])
+
+        def slack(g):
+            wide = g.wide
+            step = (wide - .002) / max(1, int((wide - .004) / (g.dia * 1.02)))
+            first_y = g.ys[0] + wide / 2 - 6 * step if shot == "winch_guide" else g.ys[0] + wide / 2 - 9 * step       # six turns lie there already
+            return first_y - pull * 30 / 360 * step, stood(g)[1]
+        W.slack = slack
     if shot == "drums_fetch":
         C.turned = lambda v, g: -g.angle * (1 - ease((t * seconds - .5) / (seconds - 1.2)))
     if shot.startswith("workshop"):
-        S.opened = lambda v: max(.02, ease((t * seconds - .4) / (seconds - 1.2)))
-    sheet.picture(text, str(out / f"{shot}_{k:03d}.jpg"), width, 6)
+        S.opened = lambda v: 1 if shot == "workshop_tyres" else min(.9999, max(.0001, ease((t * seconds - .4) / (seconds - 1.2))))      # the ladder is hung on by hand: only after the cut
+    if ">" in text:                                                                               # the camera goes from one place to the other
+        cam = next(w for w in text.split() if w.startswith("@cam="))
+        a, e = ([float(c) for c in q.split(",")] for q in cam[5:].split(">"))
+        text = text.replace(cam, "@cam=" + ",".join(f"{p + (q - p) * ease(t):.4f}" for p, q in zip(a, e)))
+    sheet.picture(text, str(out / f"{shot}_{k:03d}.jpg"), width, 24 if shot == "winch_guide" else 6)
 
 
 def main():
@@ -119,7 +146,7 @@ def main():
         q = out / f"{s}.mp4"
         said = said.replace(":", r"\:").replace(",", r"\,")
         subprocess.check_call(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", str(out / f"{s}_%03d.jpg"), "-vf",
-                               f"drawtext=text='{said}':x=16:y=h-40:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.55:boxborderw=8", "-pix_fmt", "yuv420p", "-crf", "24", str(q)])
+                               f"drawtext=text='{said}':x=16:y=16:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.55:boxborderw=8", "-pix_fmt", "yuv420p", "-crf", "24", str(q)])
         parts.append(q)
     (out / "list.txt").write_text("".join(f"file '{q}'\n" for q in parts))
     subprocess.check_call(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(out / "list.txt"), "-c", "copy", "-movflags", "+faststart", str(clip)])

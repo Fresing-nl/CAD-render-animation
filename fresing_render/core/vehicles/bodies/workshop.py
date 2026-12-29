@@ -195,7 +195,8 @@ def pair_of(b, v, d0, d1, g, k, tail, open_, ladder=False):
         c87, s87, cs, ss = math.cos(math.radians(87 * open_)), math.sin(math.radians(87 * open_)), math.cos(math.radians(90 * open_)), math.sin(math.radians(90 * open_))
         for t in (a + .035, e - .035):
             b.gas_spring((t, y - .06, top - .52), (t, y + .46 * s87 - .035, top - .46 * c87 - .035 * s87))
-            b.chain("STEP CHAIN", "galv", (t, y - .05, g.mid + .10), (t, y - .040 * cs + (out - .06) * ss, low + .040 * ss + (out - .06) * cs), .084, .0068, .03)
+            p, q = (t, y - .05, g.mid + .10), (t, y - .040 * cs + (out - .06) * ss, low + .040 * ss + (out - .06) * cs)
+            b.chain("STEP CHAIN", "galv", p, q, .084, .0068, .03, math.dist(p, (t, y + out - .06, low + .040)), ((t, y - .052 * cs, low + .052 * ss), (0, -cs, ss)))       # as long as it is when the step is level
         if ladder and open_ == 1:                                                                              # hung over the step's edge
             q, w = min(e - .35, a + .55), .40
             foot = -v.frame_z + .02
@@ -231,7 +232,9 @@ def flaps(b, v, g, open_):
         out = g.mid - low
         for s in (1, -1):
             b.gas_spring((L - .07, s * (w - .03), top - .52), (L - .035 + .435 * math.sin(math.radians(87 * open_)), s * (w - .03), top - .035 * open_ - .52 * math.cos(math.radians(87 * open_))))
-            b.chain("STEP CHAIN", "galv", (L - .06, s * (w - .03), g.mid + .10), (L - .05 + (out - .02) * math.sin(math.radians(90 * open_)), s * (w - .03), low + .040 * open_ + (out - .07) * math.cos(math.radians(90 * open_))), .084, .0068, .03)
+            cs, ss = math.cos(math.radians(90 * open_)), math.sin(math.radians(90 * open_))
+            p, q = (L - .06, s * (w - .03), g.mid + .10), (L - .05 + (out - .02) * ss, s * (w - .03), low + .040 * open_ + (out - .07) * cs)
+            b.chain("STEP CHAIN", "galv", p, q, .084, .0068, .03, math.dist(p, (L - .07 + out, q[1], low + .040)), ((L - .010 - .052 * cs, q[1], low + .052 * ss), (-cs, 0, ss)))
     # what stands inside: along both sides with its back to the middle, and across the rear
     tail = .74
     rear = {"oil": reels, "machines": shelves, "tyres": shelves}[v.fitted]

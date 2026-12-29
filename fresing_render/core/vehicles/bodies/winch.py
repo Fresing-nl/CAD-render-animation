@@ -243,15 +243,18 @@ def store(b, v, g, m):
                 q = y + s * (w / 2 + .006)
                 lite = [circle(d + (g.core + .5 * (R - g.core)) * math.cos(t), z + (g.core + .5 * (R - g.core)) * math.sin(t), .31 * (R - g.core), 10) for t in np.linspace(0, 2 * math.pi, 7)[:-1]] if b.near else ()
                 b.sheet("DRUM FLANGE", m, circle(d, z, R, seg), "side", q - .006, q + .006, .002, holes=lite)
-                b.lathe("DRUM RIM", m, [(R - .006, -.018), (R + .006, -.018), (R + .006, .018), (R - .006, .018), (R - .006, -.018)], (d, q + s * .012, z), "y", seg // 2)
+                b.lathe("DRUM RIM", m, [(R - .010, -.021), (R + .006, -.021), (R + .006, .021), (R - .010, .021), (R - .010, -.021)], (d, q + s * .012, z), "y", seg // 2)
                 b.lathe("DRUM HUB", "steel", [(0, 0), (.085, 0), (.085, .035), (.055, .045), (0, .045)] if s > 0 else [(0, 0), (.085, 0), (.085, -.035), (.055, -.045), (0, -.045)], (d, q + s * .006, z), "y", 18)
                 b.bolts([(d + .068 * math.cos(t), q + s * .041, z + .068 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 7)[:-1]], r=.008) if s > 0 else None
             n = max(1, int((w - .004) / (dia * 1.02))) if b.close else 8 if b.near else 1
-            p, r = (w - .002) / n, g.wound
+            p = (w - .002) / n
+            new = n - int(turns_on_top(g)) if k == 0 and b.close else n                          # the layer being laid: turn beside turn from the left up to the guide
+            up = lambda q: g.wound + (g.dia if q >= new else 0)                                  # noqa: E731
             prof = [(g.core * .6, -w / 2)]
             for q in range(n):
-                prof += [(r - p * .3, -w / 2 + q * p), (r, -w / 2 + (q + .5) * p)]
-            prof += [(r - p * .3, w / 2), (g.core * .6, w / 2)]
+                a = -w / 2 + q * p
+                prof += [(up(q) - p * .40, a), (up(q) - p * .05, a + p * .26), (up(q) - p * .05, a + p * .74), (up(q) - p * .40, a + p)][:None if b.close else 2]      # round on top, a groove to the next
+            prof += [(g.core * .6, w / 2)]
             b.lathe("STORED ROPE", look, prof, (d, y, z), "y", 16, angle=62)
     y0, y1 = g.ys[0] - w / 2 - .10, g.ys[-1] + w / 2 + .10
     b.pipe("STORE SHAFT", "steel", [(d, y0 - .05, z), (d, y1 + .05, z)], .030, 14)
@@ -286,6 +289,16 @@ def store(b, v, g, m):
             b.pipe("GUIDE ROLLER", "steel", [(dg + .025, y - .050, zg + g.r * 0 + s * (g.r + .014)), (dg + .025, y + .050, zg + s * (g.r + .014))], .013, 12)
         for s in (-1, 1):
             b.box("GUIDE CHEEK", m, (dg - .045, dg + .045), (y + s * .055 - .005, y + s * .055 + .005), (zg - .02, zg + .09), .003)
+
+
+def lay(g):
+    """From one turn to the next on the drum."""
+    return (g.wide - .002) / max(1, int((g.wide - .004) / (g.dia * 1.02)))
+
+
+def turns_on_top(g):
+    """How many turns lie in the layer being laid, from the drum's left flange to the guide."""
+    return max(0.0, (g.ys[0] + g.wide / 2 - slack(g)[0]) / lay(g))
 
 
 def slack(g):
@@ -409,7 +422,14 @@ def rope(b, v, g, work):
     P = reeving(g, 9 if b.close else 5)
     b.laid("ROPE", "wire_rope", P, g.r, strands=3, steps=2.6) if b.close else b.pipe("ROPE", "wire_rope", P[:: 1], g.r, 4) if b.near else None
     yg, zg = slack(g)
-    b.laid("SLACK ROPE", "wire_rope", [P[-1], (g.df, g.mid, g.zc + g.R + g.r), (g.dg, yg, zg), (g.ds + .02, yg, g.zd + g.wound + g.r)], g.r)
+    way_in = [P[-1], (g.df, g.mid, g.zc + g.R + g.r), (g.dg, yg, zg), (g.ds + .02, yg, g.zd + g.wound + g.r)]
+    if b.close:                                                                                   # from the guide on round, as the turns on the drum are; then on over its top: the turn it lies in now, as far as that has come
+        part, R = turns_on_top(g) % 1, g.wound + g.r
+        b.laid("SLACK ROPE", "wire_rope", way_in[:3], g.r)
+        way_in += [(g.ds - R * math.sin(2 * math.pi * q), yg + q * lay(g), g.zd + R * math.cos(2 * math.pi * q)) for q in np.linspace(0, part, 2 + int(part * 32))[1:]]
+        b.pipe("SLACK ROPE", "wire_rope", way_in[2:], g.r, 10)
+    else:
+        b.laid("SLACK ROPE", "wire_rope", way_in, g.r)
     r, low = g.Rs + g.r, -v.frame_z + .04
     if work:                                                                                      # over the sheave, down to the cable it pulls
         end = g.L + 4.2

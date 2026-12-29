@@ -59,6 +59,24 @@ def test_the_store_drum_holds_the_metres(rope, stores):
     assert g.flange >= g.wound + .05
 
 
+@pytest.mark.parametrize("pull,rope,stores", [(30, 300, "one"), (100, 500, "one"), (200, 1000, "one"), (200, 500, "two")])
+def test_the_layer_being_laid_ends_at_the_guide(pull, rope, stores, monkeypatch):
+    """The second AI on the clip: one did not see the turns lie down beside each other."""
+    g = W.shape(got(W.MODULE, 6.4, pull=pull, rope=rope, stores=stores))
+    assert g.wound + g.dia < g.flange - .01                                     # the new layer stays below the flange's edge
+
+    def laid():
+        _v, m = draw(W, 6.4, "close", pull=pull, rope=rope, stores=stores)
+        V = points(m, "STORED ROPE", node="rope_drum")
+        r = np.hypot(V[:, 0] + g.ds, V[:, 2] - g.zd)
+        return V[r > g.wound + g.dia * .9][:, 1]
+    first, stood = laid(), W.slack
+    guide = stood(g)[0]
+    assert first.max() > g.ys[0] + g.wide / 2 - W.lay(g) and guide - 1e-6 <= first.min() < guide + 1.3 * W.lay(g)      # from the left flange to the guide, nowhere past it
+    monkeypatch.setattr(W, "slack", lambda g: (stood(g)[0] - 3 * W.lay(g), stood(g)[1]))
+    assert first.min() - laid().min() == pytest.approx(3 * W.lay(g), abs=1e-4)  # three turns of the drum further: three turns more
+
+
 @pytest.mark.parametrize("stores", ["one", "two"])
 def test_the_rope_comes_to_its_guide_without_a_sharp_bend(stores):
     """An independent look found up to 44 degrees between the capstan and the guide at its ends."""
@@ -176,6 +194,18 @@ def test_the_tools_lie_inside_when_it_is_shut():
         for p in draw(S, 7.0, level="close", style=style, fitted=fitted)[1].parts:
             if any(w in p.name for w in ("REEL", "GUN", "METER", "HOSE", "BIN", "DRAWER", "CAN", "TOOL")) and p.V[:, 2].min() > S.FLOOR:
                 assert np.abs(p.V[:, 1]).max() <= 1.235, (style, fitted, p.name)
+
+
+def test_the_steps_chains_keep_their_length(monkeypatch):
+    """The second AI on the clip: they grew longer while the step went down."""
+    links = []
+    for now in (.05, .3, .5, .7, .9, .999, 1):
+        monkeypatch.setattr(S, "opened", lambda v, now=now: now)
+        v, m = draw(S, 5.6, "close", style="flaps", doors="open")
+        chain = [p for p in m.parts if p.name == "STEP CHAIN"]
+        links.append(sum(len(p.T) for p in chain) / len(m.parts[m.parts.index(chain[0])].T))
+        assert points(m, "STEP CHAIN")[:, 2].min() > S.shape(v).lo - .01        # slack, it hangs behind the step or lies on it, never through it
+    assert max(links) - min(links) <= .02 * max(links), links                   # as many links all the way
 
 
 def test_the_light_mast_stands_up():
