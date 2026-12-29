@@ -430,3 +430,18 @@ def test_foam_lets_go_and_drifts_off(tmp_path):
     assert white[:, m < 0.5].mean() > 0.2                      # at the wall
     assert white[:, (m > 2.0) & (m < 4.0)].mean() > 0.02       # off it
     assert white[:, m > 7.0].max() == 0.0                      # not out at sea
+
+
+def test_only_the_water_round_the_skins_is_worked_out():
+    """At every frame of a film: the sea has 70,000 points, a hull is near a few (it took 107 ms a frame for all of them)."""
+    scene = _new()
+    X.sea(scene, 5.0, level=X.PILE)
+    for ob in [o for o in scene.objects if o.type == "MESH" and o.get(SU.TAG) is None]:
+        ob.hide_render = True
+    _box("caisson", (8, 8, 20), (20, 0, _sea(scene).matrix_world.translation.z - 4))
+    world.apply(scene, scene.fresing)
+    v, p = _edge(scene)
+    filled = np.abs(v).sum(1) > 0
+    off = np.maximum(np.abs(p[:, 0] - 20.0), np.abs(p[:, 1])) - 4.0
+    assert filled[off < E.NEAR].all() and not filled[off > 1.5 * E.NEAR + 1.0].any()
+    assert (v[off < E.NEAR * 0.7, 2] > 0.5).all() and not filled.all()

@@ -69,7 +69,12 @@ pixel for pixel (SEA, DECK, QUAY); the same film after a second start; 300 legs:
 2. *The clip* is 13 s (325 pictures), the same camera. The foam only hugged the hull: now patches let go, go out about 3 m and
    break up, each stretch at its own moment.
 Also: a saved scene and a template keep the tick only once it was chosen (`main` had begun to keep every `water_…` setting by
-itself). Render time, ship at the quay, Beaufort 5: 8.7 -> 11.6 s, 1.33 x as before round 2.
+itself). Render time, ship at the quay, Beaufort 5: 8.7 -> 11.6 s, 1.33 x as before round 2 (best of 2; the
+other views of the table were not measured again).
+**The first full run was red for two things of this task**, both repaired: two tests of the shore did not know the edge's foam
+(and one node of it made the water's look be built anew at the tick), and one test group ran over 15 minutes: the foam's search
+for the nearest hull went over all 73,729 points of the sea at every frame. A sailing workboat, 4-core web machine: 177 ms a
+frame -> 79 ms (without the foam 71), with the same values where foam can lie; it now looks only within 15 m of the hulls.
 
 **Left open:** posing with a slider shows wet and foam only at the next change of the surroundings or Build; surf near a drawn
 coast and the fine sea's small waves are not in the band's height; at most 40 moving parts have foam; a part without a material

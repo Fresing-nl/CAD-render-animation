@@ -32,7 +32,7 @@ from ..core import water_edge as W
 
 GROUP = NODE = "FR water edge"
 TAG = "fr_water_edge_wrap"             # on a wrapped material (materials.build_nodes wraps it again after a rebuild)
-VERSION = 3                            # raise it when a node changes
+VERSION = 4                            # raise it when a node changes
 ON, ROW, LIFT, HIGH = "fr_we", "fr_we_r", "fr_we_l", "fr_we_h"
 LIFTS = (LIFT, HIGH)                   # how far each spot of a part has come up: in the last seconds, the last minute
 ATTR = "fr_edge"
@@ -643,6 +643,15 @@ def _tree(skins: dict, moving: list) -> bpy.types.NodeTree:
     col = b.new("FunctionNodeCombineColor")
     for k, q in (("Red", way["X"]), ("Green", way["Y"]), ("Blue", there), ("Alpha", far)):
         b.put(col.inputs[k], q)
+    box = b.new("GeometryNodeBoundBox")              # the search costs the most (70,000 points a frame): only round the skins
+    b.put(box.inputs[0], join.outputs[0])
+    at, lo, hi = b.sep(pos), b.sep(box.outputs["Min"]), b.sep(box.outputs["Max"])
+    close = None
+    for ax in "XY":
+        for q in (b.math("GREATER_THAN", at[ax], b.math("SUBTRACT", lo[ax], 1.5 * NEAR)),
+                  b.math("LESS_THAN", at[ax], b.math("ADD", hi[ax], 1.5 * NEAR))):
+            close = q if close is None else b.math("MULTIPLY", close, q)
+    b.put(st.inputs["Selection"], close)
     b.put(st.inputs["Geometry"], gin.outputs[0])
     b.put(st.inputs["Name"], ATTR)
     b.put(st.inputs["Value"], col.outputs[0])
