@@ -9,6 +9,14 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0944 · claude/dreamy-keller-1xb3co · 2fc06ef0c5372bb38ff1aeb9572a43bfbd330091 · run 52475663760 · queued 29 Dec 09:26
+task 0870d · claude/youthful-wright-2bzrhs · 3689450d9e58b716c83d8cc9b9facfac4373021d · run 52476019190 · queued 29 Dec 09:28
+task 0905b · claude/great-noether-tznltb · 4fb2fdaffb6685a3d1894ae8636a2439a96e8aa1 · run 52476851023 · queued 29 Dec 09:37
+task 0953 · claude/busy-faraday-u5vxl7 · 624c147d5b4c724209fdb742fb6885967db77004 · run 52477125937 · queued 29 Dec 09:47
+
+## On the train
+
+train 0.2.715 · train/0.2.715 · d612e8ff94329a878ede365c51c7dc685452ab9e · tasks 0939, 0930a, 0946 · started 29 Dec 08:56 · re-runs 1
 task 0939 · task/0939-six-small-ones · 229dc20da054c3049762c0d9b150d68e3f1a9fa7 · run 52415025290 · queued 29 Dec 08:35
 task 0930a · task/0930a-spreader-copies-and-km · ac93fcc4d8eac68f64196a7cccb050954894df9b · run 52415030742 · queued 29 Dec 08:36
 task 0946 · task/0946-restore-and-charts · fc1652bb088acb028d2ec1bddc68a2c4629b9572 · run 52415037032 · queued 29 Dec 08:36

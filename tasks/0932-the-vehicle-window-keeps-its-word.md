@@ -12,6 +12,7 @@
 
 4. **From `tasks/0933/c/REVIEW-2nd.md`, smaller points:** a copy of a vehicle of a set (Shift+D) is a thing of its own for Shuffle, not a second one at the same place; a vehicle that was only scaled counts as changed by hand (0931 may have done this: look first).
 5. **From `tasks/0954/REVIEW-2nd.md`, 1 and 2 (0893a's doors and hatches, the same two faults):** changing one door on two trucks gives the second one the first one's whole list, its own fittings are gone; Random drops a locked door without a word. One door, hatch or lamp is changed by itself on each vehicle; a lock on Doors and windows holds, or Random says why not.
+6. **From `tasks/0959/c/REVIEW-2nd.md`, 10:** Only mine and Each its own, at random, with no saved vehicle that fits: nothing is changed and it says so; today two unsaved designs come.
 
 ## Done when
 
