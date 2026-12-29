@@ -56,7 +56,9 @@ to a file stopped the uninstaller for good; a start picture of one's own; a fold
 the app names what stays beside a pack. **Its attacks again on the mended code:** a stop and a refusal at every single step (122 install,
 162 uninstall, 46 app) in 8 orders of the three, 1,656 runs, and 198 runs with one kind of step refused all through: **0 files lost.**
 
-**Tests:** the four files 37 + 47 + 9 + 56 green here with PowerShell 7 on Linux; 375 of the neighbours. GitHub: the full run 52496182840 is going (its result comes here).
+**Tests:** the four files 37 + 47 + 9 + 56 green here with PowerShell 7 on Linux; 375 of the neighbours. GitHub: **one** `[full run]`, 52496182840,
+green – one real-app piece (r1) hung in the checkout's `git fetch` before any test and was run again; in Windows PowerShell 5.1 the five
+hardest cases passed (9.6 s), beside the install, the stopped repair and the uninstall.
 
 **Open, for the lead**
 1. **Update now** (`update_helper.py`, 0944's file, not in this section) still replaces the extension's folder whole: a project saved
