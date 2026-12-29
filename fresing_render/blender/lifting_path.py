@@ -94,7 +94,10 @@ def _plan_key(scene, crane, load, rest: bool = False) -> tuple:
     L = lifting.plan(scene)
     rk = None
     if load is not None:
+        from . import lifting_rig as RG
         rk = (load.rig_state, load.hung_on, load.rig_result)
+        if load.rig_state == "HUNG" and RG.stale(scene, load):     # task 0930b: a hole, the gear … changed since it was hung
+            rk += ("changed since",)
     from . import lifting_zones
     return (round(L.allowable_kpa, 6), tuple(round(x, 6) for x in L.mat_size), rk,
             lifting_zones.fingerprint(scene, crane, load, rest))
@@ -573,7 +576,7 @@ def check(scene, crane=None, load=None, build: bool = True, reference: bool = Fa
         SEA.after_film(found.worst["CLR"], sea.stretch(at_vals, found))
     t_search = time.perf_counter() - t0
     out = {"key": _key_now(scene, crane, load, a), "keys": keys_print(scene, crane), "anim": a.name,
-           "crane": crane.name, "sees": SEES,
+           "crane": crane.name, "sees": SEES, "tail": round(float(a.tail), 4),
            "load": load.name if load is not None else "", "frames": [f0, f1],
            "rows": [r.to_dict() for r in P.ordered(found.worst)] + ([gnd.to_dict()] if gnd is not None else []),
            "moments": [[round(t, 3), st] for t, st in found.moments],
@@ -663,6 +666,8 @@ def stale(scene) -> bool:
         return True
     if _key_now(scene, crane, load, a) != r.get("key"):
         return True
+    if r.get("tail") is not None and abs(float(r["tail"]) - float(a.tail)) > 1e-4:     # task 0930b: Hold at end, the film's length
+        return True
     if scene.fresing.anim_baked == a.name and r.get("keys") is not None:
         return keys_print(scene, crane) != r["keys"]
     return False
@@ -682,7 +687,7 @@ def go_to(scene, check_id: str) -> float | None:
         s = scene.fresing
         s.animations_index = list(s.animations).index(a)
         animation.bake(scene, a)
-    t = float(row["t"])
+    t = min(float(row["t"]), float(scene.frame_end))           # (a film made shorter since: its last frame, task 0930b)
     f = int(math.floor(t))
     scene.frame_set(f, subframe=t - f)
     forget()

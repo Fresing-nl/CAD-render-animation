@@ -1369,6 +1369,7 @@
   "tests/test_vehicle_keeps_chance_a.py": 106.0,
   "tests/test_vehicle_keeps_chance_b.py": 106.0,
   "tests/test_vehicle_combos.py": 369.0,
+  "tests/test_vehicle_combos_keep.py": 206.0,
   "tests/test_lifting_mixed_check.py": 26.0,
   "tests/test_lifting_multi_sea.py": 1.9,
   "tests/test_lifting_multi_sea_app.py": 118.2,

@@ -3,6 +3,18 @@
 **Owner, 28 Dec 2026:** it can do large reviews now, and help build. `AGENTS.md` stays the rule for everything the owner's prompt does not name. **Only a prompt of the owner that says "build task NNNN" makes it a builder, for that task alone.** Read `CLAUDE.md` sections 1, 2, 5 and 6 first, and
 `python3 tools/notes.py <file>` for each file you change.
 
+## Model and effort
+
+**Owner, 29 Dec 2026:** the lead names both above every prompt, as for Claude. Names as his model picker shows them; a newer model of the same family takes the place of the older one.
+
+| Kind of work | Model · effort |
+| --- | --- |
+| Build or review where a wrong result reads as right or loses work: lifting, loads, clash, new sums and geometry, files that are deleted or replaced | GPT-6.3 Astra · High |
+| Other fixes from a brief, other reviews, clips | GPT-6.3 Astra · Medium |
+| Guide text, tooltips, word lists | GPT-6.2 Sol · Medium |
+
+The same test failing twice for the same reason: one step higher. Extra High, Max and Ultra only when the lead's prompt says so. The report names the model and the effort exactly and says whether it was right; the lead changes the table from that.
+
 ## Large reviews (a group of tasks)
 
 - The group and what to look at stand in a task file (first: `tasks/0933-group-reviews.md`). Reviewer only: no code changed.
