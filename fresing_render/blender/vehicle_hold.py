@@ -11,7 +11,7 @@ import bpy
 import numpy as np
 from mathutils import Vector
 
-from ..core.vehicles import many as M, picture as P, spec as SP
+from ..core.vehicles import combination as C, many as M, picture as P, spec as SP
 from . import drive_view as V, hover, ops_vehicles as O, vehicle_ahead, vehicle_pictures as VP, vehicle_sets as S
 from .ops_parts import _Base, wait_cursor
 
@@ -46,6 +46,7 @@ class Hold:
 
     def __init__(self, scene, sp: dict):
         self.scene, self.sp, self.ground = scene.name, sp, S.ground_of(scene)
+        self.parts = C.apart(sp)                                         # a truck and what hangs behind it: straight, in the truck's own coordinates
         self.pts = S.feet(sp)
         self.turn, self.turned = O.PAGE.get("turn", 0.0), False
         self.at, self.frame, self.words, self.mouse, self.area = None, None, "", (0, 0), None
@@ -72,7 +73,6 @@ class Hold:
         if not self.hit(origin, direction):
             return
         x, y, z = self.at
-        size = SP.design_of(self.sp).size(self.sp)
         self.words = "Click puts it there · R turns it 15° · Esc stops"
         head = self.turn
         if not self.turned:
@@ -82,7 +82,8 @@ class Hold:
                 head = math.atan2(b[1] - a[1], b[0] - a[0])
                 x, y = near[2].at(near[1])
                 self.words = "On the lane · " + self.words
-        m = (size.front + size.rear) / 2                                 # its middle hangs on the mouse
+        ends = [(SP.design_of(q).size(q), dx) for q, dx in self.parts]
+        m = (max(z.front + dx for z, dx in ends) + min(z.rear + dx for z, dx in ends)) / 2      # its middle hangs on the mouse
         x, y = x - m * math.cos(head), y - m * math.sin(head)
         self.heading, self.place = head, (float(x), float(y))
         self.frame = S.stand(self.ground, self.pts, x, y, head, z)
@@ -96,15 +97,22 @@ class Hold:
     def what(self) -> tuple:
         """The click: what ``vehicle_sets.put`` is asked for."""
         O.PAGE["turn"] = self.heading
-        sp = {**self.sp, "seed": O._new_seed()}                          # another number plate, another flash
-        if SP.get(sp["kind"]).plates:
-            from ..core.vehicles import paint
-            sp["plate"] = paint.plate_text(sp["seed"])
-        return sp, *self.place, self.heading, self.at[2]
+        from ..core.vehicles import paint
+        row = [{**q, "seed": O._new_seed()} for q in C.row(self.sp)]     # another number plate, another flash
+        row = [{**q, "plate": paint.plate_text(q["seed"])} if SP.get(q["kind"]).plates else q for q in row]
+        return C.nest(row), *self.place, self.heading, self.at[2]
 
     def put(self, scene):
         """The click where nobody waits (tests)."""
-        return S.put(scene, *self.what())
+        return put_down(scene, self.what())
+
+
+def put_down(scene, what: tuple):
+    """What ``Hold.what`` says, in the scene: one vehicle, or a truck with its trailers, coupled."""
+    if len(C.row(what[0])) == 1:
+        return S.put(scene, *what)
+    from . import vehicle_trains
+    return vehicle_trains.put(scene, *what)
 
 
 class LineHold(Hold):
@@ -245,10 +253,11 @@ class FRESING_OT_veh_place(_Modal, bpy.types.Operator):
         if why or p is None:
             self.report({"INFO"}, why or "Choose a vehicle first: Add vehicle…")
             return {"CANCELLED"}
-        h = Hold(context.scene, dict(p.sp))
-        a = VP.S["shapes"].get(SP.shape_key(p.sp))
-        if a is not None:
-            h.shape = shaded(a, p.sp)
+        h = Hold(context.scene, dict(p.whole))
+        got = [(VP.S["shapes"].get(SP.shape_key(q) + "light"), q, dx) for q, dx in h.parts]
+        if all(a is not None for a, _q, _dx in got):
+            each = [(shaded(a, q), dx) for a, q, dx in got]
+            h.shape = tuple(np.concatenate(v) for v in zip(*((pos + np.array((dx, 0, 0), np.float32), col) for (pos, col), dx in each)))
         return self.begin(context, event, h)
 
     def execute(self, context):
@@ -263,7 +272,11 @@ class FRESING_OT_veh_place(_Modal, bpy.types.Operator):
 
         def put(op, ctx) -> set:
             with wait_cursor(ctx):
-                root = S.put(ctx.scene, *what)
+                try:
+                    root = put_down(ctx.scene, what)
+                except (RuntimeError, ValueError) as exc:                # (nothing is there then)
+                    op.report({"ERROR"}, str(exc))
+                    return {"CANCELLED"}
                 for o in list(ctx.selected_objects):
                     o.select_set(False)
                 root.select_set(True)
@@ -271,9 +284,10 @@ class FRESING_OT_veh_place(_Modal, bpy.types.Operator):
             if op is not self:                                           # its shape had to be made first: this operator is over
                 from .ops_panels import undo_step
                 undo_step("Place the vehicle")
-            op.report({"INFO"}, f"{root.name} stands there. Change… in {_where()} alters it")
+            n = len(C.row(what[0]))
+            op.report({"INFO"}, f"{root.name} stands there{', coupled to what it pulls' if n > 1 else ''}. Change… in {_where()} alters it")
             return {"FINISHED"}
-        return self.end(context, vehicle_ahead.when_ready(self, context, [what[0]], put))
+        return self.end(context, vehicle_ahead.when_ready(self, context, [q for q, _dx in C.apart(what[0])], put))
 
 
 class FRESING_OT_veh_line(_Modal, bpy.types.Operator):
@@ -339,8 +353,10 @@ def _mine(ctx):
     return h if h is not None and h.area == ctx.area else None
 
 
-def box_lines(sp: dict) -> np.ndarray:
-    """The edges of the room it takes, and an arrow where its front is."""
+def box_lines(sp: dict, parts=()) -> np.ndarray:
+    """The edges of the room it takes, of what hangs behind it too (``parts``: ``combination.apart``), and an arrow where its front is."""
+    if len(parts) > 1:
+        return np.concatenate([(b if not i else b[:24]) + np.array((dx, 0, 0), np.float32) for i, (q, dx) in enumerate(parts) for b in (box_lines(q),)])
     z = SP.design_of(sp).size(sp)
     w = z.width / 2
     c = [(x, y, h) for h in (.02, z.height) for x, y in ((z.rear, -w), (z.front, -w), (z.front, w), (z.rear, w))]
@@ -373,7 +389,7 @@ def _draw_view() -> None:
                     gpu.state.depth_test_set("NONE")
                 sh = gpu.shader.from_builtin("UNIFORM_COLOR")
                 sh.uniform_float("color", (*col["line"][:3], .9))
-                batch_for_shader(sh, "LINES", {"pos": box_lines(h.sp)}).draw(sh)
+                batch_for_shader(sh, "LINES", {"pos": box_lines(h.sp, h.parts)}).draw(sh)
             finally:
                 gpu.matrix.pop()
         if isinstance(h, LineHold):

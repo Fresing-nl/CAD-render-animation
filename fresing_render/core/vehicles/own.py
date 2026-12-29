@@ -145,8 +145,13 @@ class File:
         return out
 
 
+def _at_rest(sp: dict) -> dict:
+    """Its lamps as usual, those behind it too."""
+    return {**sp, "state": spec.DEFAULTS["state"], **({"trailer": _at_rest(sp["trailer"])} if isinstance(sp.get("trailer"), dict) else {})}
+
+
 def text(sp: dict, name: str, app: str = "", logos: dict | None = None) -> str:
-    keep = json.loads(spec.write({**sp, "state": spec.DEFAULTS["state"]}))
+    keep = json.loads(spec.write(_at_rest(sp)))
     return json.dumps({"fresing": TAG, "format": FORMAT, "app": app, "name": name, "type": spec.get(sp["kind"]).group, "vehicle": keep,
                        **({"logos": _logos_text(logos)} if logos else {})},
                       ensure_ascii=False, indent=1, sort_keys=True, allow_nan=False) + "\n"
@@ -191,7 +196,7 @@ def read_file(data: str, app: str = "") -> File:
     if bad:
         raise OwnError(f"This vehicle was saved by a newer Fresing Render ({str(d.get('app'))[:20]}): update the app to use it. {bad[0]}" if newer else
                        f"This vehicle cannot be made: {bad[0][:1].lower() + bad[0][1:]}")
-    return File({**sp, "state": spec.DEFAULTS["state"]}, _logos(d.get("logos")), str(d.get("app") or ""), newer)
+    return File(_at_rest(sp), _logos(d.get("logos")), str(d.get("app") or ""), newer)
 
 
 def _strange(sp: dict) -> list:

@@ -97,7 +97,7 @@ def field_row(layout, sp: dict, f) -> None:
             op = row.operator("fresing.veh_set", text="Auto", depress=sp.get(f.id) is None)
             op.path, op.act = f.id, "AUTO"
     elif f.sort == "one":
-        _one(row, f.id, f, SP.value(sp, f.id), lambda o: SP.why_not(sp, f.id, o))
+        _one(row, f.id, f, SP.value(sp, f.id), lambda o: O.page().why_not(f.id, o))
     else:
         row.label(text=PG.said_of(sp, f.id))
     lock_button(row, f.id)
@@ -109,8 +109,8 @@ def draw_types(layout) -> None:
     row.scale_y = 1.3
     for g, t in SP.GROUPS.items():
         c = row.row(align=True)
-        c.active = g in there or g == p.group
-        c.operator("fresing.veh_pick", text=t, depress=g == p.group).group = g
+        c.active = g in there or g == p.lead
+        c.operator("fresing.veh_pick", text=t, depress=g == p.lead).group = g
 
 
 def draw_page(op, context) -> None:

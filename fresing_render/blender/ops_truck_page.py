@@ -14,13 +14,13 @@ from bpy.props import EnumProperty, FloatProperty, FloatVectorProperty, IntPrope
 from bpy_extras.io_utils import ImportHelper
 
 from ..core import brand
-from ..core.vehicles import own as OW, page as PG, paint, spec as SP, truck_uses
+from ..core.vehicles import combination as C, own as OW, page as PG, paint, spec as SP, truck_uses
 from ..core.words import plural
 from . import locations, ops_vehicles as O, vehicle_pictures as VP
 
 CELLS = 15                               # pictures on the page at once
 LIST: dict = {"rows": [], "files": {}, "names": {}}      # rows: Own …; files: path -> ((time, size), its ``own.File`` or why not); names: folder -> (when, names)
-WHATS = ("own", "designs", "ready", "field", "body_paint", "paint", "name", "logo", "wear")
+WHATS = ("own", "designs", "ready", "trailers", "field", "body_paint", "paint", "name", "logo", "wear")
 
 
 class Own:
@@ -235,6 +235,8 @@ def changed() -> None:
 def shown() -> dict:
     """{"what": one of ``WHATS``, "arg": the choice's path, "act": SET / ADD, "at": the first picture}."""
     p, s = O.page(), O.PAGE.get("show")
+    if p is not None and s is not None and s["what"] == "trailers" and (p.one or not C.pulls(p.whole) or int(s["arg"] or 1) > len(p.row)):
+        s = None
     if s is None or p is not None and s["what"] == "field" and not _there(p.sp, s["arg"]):
         s = O.PAGE["show"] = {"what": "own" if p is not None and any(r.sp for r in rows(p.group)) else "designs", "arg": "", "act": "SET", "at": 0}
     return s
@@ -328,6 +330,7 @@ class FRESING_OT_veh_show(O._Page, bpy.types.Operator):
         return {"own": "The vehicles you saved with Save as mine…, and your department's and company's. Click one to start from it",
                 "designs": "A picture of every design of this type",
                 "ready": "Ready vehicles that come with the app. Click one to start from it",
+                "trailers": "Shows every trailer behind this truck: all designs, the ready ones and your own. Grey: it does not fit as everything is now",
                 "field": "Shows every option of this choice as a picture, on the left. Click one there to put it on",
                 "body_paint": "Shows this vehicle in every ready paint: cab, frame and body in colours that go together. Click one to take it",
                 "paint": "Shows this vehicle in every paint scheme. Click one to paint it so",
@@ -464,7 +467,7 @@ class FRESING_OT_veh_put(O._Page, bpy.types.Operator):
         r = next((r for r in LIST["rows"] if r.path == properties.path), None)
         if r is not None and r.why:
             return r.why
-        return " ".join(cls.__doc__.split()) + (f". {SP.title(r.sp)} ({r.badge})" if r is not None else "")
+        return " ".join(cls.__doc__.split()) + (f". {C.title(r.sp)} ({r.badge})" if r is not None else "")
 
     def execute(self, context):
         p = O.page()
@@ -514,6 +517,13 @@ def keep(sp: dict, name: str, folder: str = "", replace: bool = False) -> str:
     return path
 
 
+def by_itself(p) -> dict:
+    """The vehicle of the row that is changed, alone: in its own paint, a trailer on its legs."""
+    sp = C.alone({**p.sp, "paint": {k: v for k, v in p.sp["paint"].items() if k != "on"}})
+    f = SP.field_of(sp, "legs")
+    return SP.change(sp, legs="down") if f is not None and f.sort == "one" and "down" in f.ids() else sp
+
+
 class FRESING_OT_veh_save(O._Page, bpy.types.Operator):
     """Saves this vehicle under a name of your own, with every choice and its paint. From then on it stands first on this page and in the Assets
     window, in every project, and Random can use it"""
@@ -525,6 +535,9 @@ class FRESING_OT_veh_save(O._Page, bpy.types.Operator):
     where: EnumProperty(name="Keep in", items=locations.where_items(OW.KIND),
                         description="The folder it goes into: your own, or your department's or company's when you may write to it "
                                     "(Fresing Settings > Locations)")
+    what: EnumProperty(name="Save", items=[("ALL", "Truck and trailer", "The whole combination as one: one click puts it down, coupled"),
+                                           ("ONE", "Only the one I change", "Only the vehicle whose choices the page shows now, by itself")],
+                       default="ALL", description="The whole combination, or only one of its vehicles")
     taken: EnumProperty(name="If the name exists", default="BOTH",
                         items=[("BOTH", "Keep both", "The new one gets a number behind its name"),
                                ("REPLACE", "Replace", "The vehicle saved under this name before is gone. Vehicles placed from it stay as they are")],
@@ -533,16 +546,19 @@ class FRESING_OT_veh_save(O._Page, bpy.types.Operator):
     def invoke(self, context, _event):
         from . import form_window
         p = O.page()
-        self.name = OW.name_of(p.own) if p.own else OW.good_name(SP.title(p.sp).split(",")[0])
+        self.what = "ALL"
+        self.name = OW.name_of(p.own) if p.own else OW.good_name(" + ".join(SP.title(q).split(",")[0] for q in p.row))
         self.taken = "BOTH"
 
         with context.temp_override(**(_main(context) or {})):
-            return form_window.open(self, context, width=460, height=270, title="Save as mine", confirm="Save", icon="FILE_TICK")
+            return form_window.open(self, context, width=460, height=300, title="Save as mine", confirm="Save", icon="FILE_TICK")
 
     def draw(self, context):
         from .ui import wrap
-        layout = self.layout
+        layout, p = self.layout, O.page()
         layout.prop(self, "name")
+        if p is not None and len(p.row) > 1:
+            layout.row(align=True).prop(self, "what", expand=True)
         folder = locations.where_value(self.where)
         if len(locations.save_choices(OW.KIND)) > 1:
             layout.prop(self, "where")
@@ -559,11 +575,13 @@ class FRESING_OT_veh_save(O._Page, bpy.types.Operator):
     def execute(self, context):
         p = O.page()
         try:
-            path = keep(p.sp, self.name, locations.where_value(self.where), self.taken == "REPLACE")
+            only = self.what == "ONE" and len(p.row) > 1
+            path = keep(by_itself(p) if only else p.whole, self.name, locations.where_value(self.where), self.taken == "REPLACE")
         except OW.OwnError as exc:
             self.report({"ERROR"}, str(exc))
             return {"CANCELLED"}
-        p.own = path
+        if not only:                                                     # ("Save over" writes what is on the page)
+            p.own = path
         show("own")
         self.report({"INFO"}, f"Saved: '{OW.name_of(path)}' stands first on the page and in the Assets window{along(look(path).logos)}")
         return self.done()
@@ -603,7 +621,7 @@ class FRESING_OT_veh_over(_File, bpy.types.Operator):
 
     def execute(self, context):
         p = O.page()
-        return self.run(lambda: f"Saved over '{OW.name_of(p.own)}'{along(look(keep(p.sp, OW.name_of(p.own), os.path.dirname(p.own), True)).logos)}")
+        return self.run(lambda: f"Saved over '{OW.name_of(p.own)}'{along(look(keep(p.whole, OW.name_of(p.own), os.path.dirname(p.own), True)).logos)}")
 
 
 class FRESING_OT_veh_own_copy(_File, bpy.types.Operator):
@@ -702,8 +720,8 @@ class FRESING_OT_veh_own_bring(O._Base, bpy.types.Operator, ImportHelper):
 # ---------------------------------------------------------------------------
 
 def _size(sp: dict) -> tuple:
-    z = SP.design_of(sp).size(sp)
-    return z.length, z.width, z.height
+    """Of a combination: all of it, coupled and straight."""
+    return C.size(sp)
 
 
 def item(path: str, level: str, label: str):
@@ -716,14 +734,14 @@ def item(path: str, level: str, label: str):
         big = _size(sp)
     except (OW.OwnError, OSError) as exc:
         return AP.Item(**base, icon="ERROR", description=str(exc), note=str(exc))
-    return AP.Item(**base, icon="AUTO", description=f"{SP.title(sp)}. A vehicle you saved", tags=(SP.GROUPS[SP.get(sp["kind"]).group], SP.get(sp["kind"]).title),
+    return AP.Item(**base, icon="AUTO", description=f"{C.title(sp)}. A vehicle you saved", tags=(SP.GROUPS[SP.get(sp["kind"]).group], SP.get(sp["kind"]).title),
                    size_m=big, code="own:" + SP.write(sp))
 
 
 def ready_items(licence: str) -> list:
     from ..core import asset_picker as AP
     return [AP.Item(key=f"fresing:vehicle:{i}", kind="vehicle", name=n, source="pack", source_label="Fresing", licence=licence, may_travel="yes", icon="AUTO", code=SP.write(sp),
-                    description=f"{SP.title(sp)}. Change what you like once it stands there", tags=(SP.GROUPS[SP.get(sp["kind"]).group],), size_m=_size(sp))
+                    description=f"{C.title(sp)}. Change what you like once it stands there", tags=(SP.GROUPS[SP.get(sp["kind"]).group],), size_m=_size(sp))
             for i, n, sp in OW.ready()]
 
 
