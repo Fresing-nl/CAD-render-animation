@@ -5,6 +5,50 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.724 – 29 Dec 2026 – The lifting plan says the same with and without swing (0928) · Lift a cable over keeps your picks (0972) · A refused change keeps the vehicle whole (0974) · Closed ship hulls and solid crane beams (0980)
+
+### The lifting plan says the same with and without swing (task 0928)
+
+- **8 Lifting plan > Load above the ground** no longer changes when you pick another **Load swings**. At sea, with a winch
+  that works against the waves, a red row could disappear with Calm or Lively; now it stays.
+- **Two cranes in one film:** a load that swings on one crane no longer gives a red row to a load on the other. Every load
+  counts where it hangs still.
+- **Clearance at sea:** a crane that stands still while only its load swings is no longer named as a machine that moves.
+- A film built with an older version needs **Build & play** once more for this.
+
+### Lift a cable over keeps your picks (task 0972)
+
+- **6 Animation** keeps the list and guide settings if new picks fail. Each rack cable and quadrant goes to one lift. Moving a row updates the times, and a missing cable is named.
+- **Lifting** counts the hanging cable and gear in the chart and line pull. Enter each cable's weight in water in the lift step. With no weight, both checks say what is missing.
+- After scaling, the app reads the wheel grooves again or asks you to pick them again. A disabled lift can no longer hide a clash with its rack.
+
+### A refused change keeps the vehicle whole (task 0974)
+
+- A failed change leaves the vehicle, its movements and its load in place. The upright locomotive cab now fits widths from 1.80 to 3.40 m.
+- **Save as mine** remembers which brand kit supplied **Own logo**. If the kit is missing, the page says so. A logo saved in the file can still be shown.
+- Repeating a wagon with a twelve-digit number works out the next check digit even without a dash. The page warns when the capitals of a name or the next number would be too long.
+
+### Closed ship hulls and solid crane beams (task 0980)
+
+- The car carrier and other boats keep a continuous hull from a distance. At Light the car carrier leaves off small lettering and draught marks to keep the shape of the hull.
+- The folding crane's upright column and sloping jib now have their full thickness.
+
+## 0.2.723 – 29 Dec 2026 – Model for 3D printing: the window says what Make does (task 0949a)
+
+- **File > Model for 3D printing…**: every copy of a part counts by its own size. Before, one small copy made the window say
+  that all copies are left out.
+- The window now names cylinders, hoses, chains and cables that cannot follow, and joints that are printed stiff, **before**
+  you press Make.
+- The size in the window is the size Make works with, also when a turned part sticks out the furthest.
+- The example in the test tour is a plain crawler crane.
+
+## 0.2.722 – 29 Dec 2026 – The queue renders what the view shows (task 0952)
+
+- **Current view is the picture you see.** In a built animation the queue took the film apart and worked out from the pose alone what follows the parts. A cable in the ground then lay metres elsewhere, dug ground and a swinging load stood differently, and a car or truck on a path stood somewhere else. Now it renders that very frame of the film. The same for "Every weather".
+- **A video goes on after the first save.** If you save the project for the first time, or under another name, after a video was started, Render again makes only the missing frames – on this PC and on the render server. The finished ones come along into the folder of the new name; the old folder stays as it is.
+- **An old frame never stays among new ones.** When a video starts again and an old frame cannot be removed (open in another program), the job tries for two seconds, then stops and names the file.
+- The guide now says which parts to select for a machine that slides along over its cables in the ground.
+
 ## 0.2.721 – 29 Dec 2026 – When a render waits and where the sea moves (0947) · Thin parts in a cable’s path (0948) · Clearer overload warnings for heavy transporters and tandem lifts (0961)
 
 ### When a render waits and where the sea moves (task 0947)

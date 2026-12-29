@@ -94,11 +94,11 @@
    "id": "print_model",
    "title": "Model for 3D printing",
    "models": [
-    "test_print.step"
+    "test_print_crane.step"
    ],
    "build": "build_print_model",
    "added": "0.2.666",
-   "changed": ""
+   "changed": "0.2.723"
   },
   {
    "id": "mill",
@@ -8181,7 +8181,7 @@
    "group": "Output",
    "set": "print_model",
    "title": "A 3D print that moves",
-   "see": "Playing: the four track sets tilt, the digging boom goes up and down with its cable guide, and the crane lifts, slews and bends – exactly what the printed model can do. Open File > Model for 3D printing…: at 1 : 100 it is about 325 × 84 × 84 mm, ten joints are ticked, and the window lists what gets thicker. Make writes the files for the slicer and a picture sheet (about a minute).",
+   "see": "Playing: a plain crawler crane lifts, slews and bends its boom – exactly what the printed model can do. Open File > Model for 3D printing…: at 1 : 100 it is about 180 × 59 × 54 mm, four joints are ticked, and the window lists what gets thicker. Make writes the files for the slicer and a picture sheet (about half a minute).",
    "where": "File > Model for 3D printing…",
    "since": "0.2.666",
    "changed": "",
@@ -9588,18 +9588,18 @@
    }
   },
   "print_model": {
-   "fp": "ba8bc10fd62297a1",
+   "fp": "c1a76cee509c445b",
    "added": "0.2.666",
-   "changed": "",
+   "changed": "0.2.723",
    "models": [
-    "test_print.step"
+    "test_print_crane.step"
    ],
    "helpers": [
     "_check_print_model"
    ],
    "stops": {
     "print_model": {
-     "fp": "cde86580415b4ebe",
+     "fp": "9041499213e6645b",
      "since": "0.2.666",
      "changed": ""
     }
