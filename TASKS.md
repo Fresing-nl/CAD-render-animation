@@ -960,7 +960,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1000a | **A take-apart never goes through steel** (0996d) | worker | Opus · High | **open – can start** (29 Dec) | tasks/1000-what-the-evening-of-29-dec-found.md |
 | 1000b | **A parts list that counts everything**: light copies (0996c) | second AI | GPT-6.3 Astra · Medium | running (second AI) | tasks/1000-what-the-evening-of-29-dec-found.md |
 | 1000c | **What goes to a customer: e-mail clip, brochure picture** (0996e, h) | second AI | GPT-6.3 Astra · Medium | **open – can start** (29 Dec) | tasks/1000-what-the-evening-of-29-dec-found.md |
-| 1000d | **Size and room of a vehicle with its load** (0996f) | second AI | GPT-6.3 Astra · Medium | **open – can start** (29 Dec) | tasks/1000-what-the-evening-of-29-dec-found.md |
+| 1000d | **Size and room of a vehicle with its load** (0996f) | second AI | GPT-6.3 Astra · Medium | **running (second AI)** (29 Dec) | tasks/1000-what-the-evening-of-29-dec-found.md |
 | 1000e | **Transporter and Remove set, second lot** (0998c) | worker (0999b's chat) | Opus · High | open – after 0999b on `main` | tasks/1000-what-the-evening-of-29-dec-found.md |
 | 1000f | **CNC: the rotary table is no motor** (0996a) | second AI | GPT-6.3 Astra · Medium | open – after 0984b on `main` | tasks/1000-what-the-evening-of-29-dec-found.md |
 | 1000g | **Model update: moved and renamed keeps its work, and it is quick** (0996i, 0997d) | worker | Opus · High | open – after 0983 on `main` | tasks/1000-what-the-evening-of-29-dec-found.md |
