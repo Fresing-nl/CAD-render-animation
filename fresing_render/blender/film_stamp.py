@@ -315,6 +315,8 @@ class Stamp:
 
     def mesh(self, me) -> None:
         self.add(len(me.vertices), len(me.edges), len(me.loops), len(me.polygons))
+        if len(me.uv_layers) > 1:
+            self.add("render UV", [uv.name for uv in me.uv_layers if uv.active_render])
         if me.session_uid in self.weighted:
             for v in me.vertices:
                 if v.groups:
@@ -340,6 +342,16 @@ class Stamp:
                 self.add([self.plain(p) for p in k.data])
         self.keys(keys)
 
+    def geometry(self, values, exact=False) -> None:
+        # Keep small rebuilt shapes tolerant of rounding. Comparing large arrays
+        # exactly can cost a rerender, but never overlooks a changed point.
+        if exact or values.size >= 100_000:
+            if not exact:
+                self.add("exact", values.size)
+            self.h.update(values)
+        else:
+            self.add(self.place(values))
+
     def attributes(self, me, exact: bool) -> None:
         for at in me.attributes:
             if at.name.startswith((".select", ".hide", ".vs", ".es", ".pn", ".uv_select", ".sculpt")):
@@ -353,10 +365,7 @@ class Stamp:
                 continue
             a = np.empty(n * how[1], how[2])
             at.data.foreach_get(how[0], a)
-            if exact:
-                self.h.update(a.tobytes())
-            else:
-                self.add(self.place(a))
+            self.geometry(a, exact)
         if exact and len(me.polygons):
             a = np.empty(len(me.polygons), np.int32)
             me.polygons.foreach_get("loop_start", a)
@@ -373,7 +382,7 @@ class Stamp:
                 if len(rows):
                     a = np.empty(len(rows) * w, np.float32)
                     rows.foreach_get(name, a)
-                    self.add(self.place(a))
+                    self.geometry(a)
 
     def keys(self, idb) -> None:
         """Its keys, the film's and the user's own, and its drivers. Read from here, not from the list of actions: which one of

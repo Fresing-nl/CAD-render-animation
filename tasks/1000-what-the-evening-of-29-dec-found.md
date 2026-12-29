@@ -91,3 +91,35 @@ From 0996a. 1. Without a tool, a joint that turns about Z is a question, not "sp
 ---
 
 ## Reports
+
+### 1000h – A film that goes on
+
+Built on main 368b3aeb7 with 0971 at 4b97b7dc8. GPT-6 Codex, exact picker name and effort
+unavailable. The requested High suited the race and the restart checks. No subagents.
+
+- Repeated the six-frame board test. Changing only the render UV map left frames 1–3 different
+  from a fresh film. The stamp now includes that choice and the restarted PNGs match all six.
+- Switching A to B during the copy brought both frames across. A bad byte raised UnicodeDecodeError
+  in both folders. The queue stages each source separately and rereads its note before any frame
+  becomes usable. A change, missing note or unreadable text discards the batch. A stop during the
+  copy publishes nothing. A damaged current note makes the job start afresh.
+- Linux, four CPUs, bpy 5.2.3. The crane with a two-million-vertex workpiece with a circular cut
+  and a 200,000-point helical cable took 3.42 s and 28,764,238 bytes including the newline.
+  Now 0.18–0.33 s and 2,534 bytes. Large arrays go into the digest in full, in order. A single
+  point edit on either shape changes it. Small rebuilt arrays keep their tolerance. Last-bit
+  differences on large arrays can now cost a rerender.
+- The CUEW warning hid an actual error. The log keeps warnings, the reason skips them. Previously
+  there was no count or combined retry. Killed a local renderer after two frames, reopened the
+  project, saw “2 pictures are there, 3 to go” and started all three with the new option. ffprobe
+  read five frames in each 96 × 54 MP4. No physical power cut. The count uses final names in the
+  local run's range. Restart checks the pictures themselves.
+- The MP4 name used the project name. Save customer copy takes a separate name after rendering,
+  keeps both files on a collision and leaves the content alone. No change to the locked Client view.
+- Two extra files were needed. ui_motion.py draws the buttons and queue_runner.py passes the
+  progress record so the count uses the actual folder and range, even after edits. No project
+  format change. Checked both panel states with the registered operators and a recording layout.
+  The standalone 5.2.3 download returned HTTP 403, so no screenshot or interactive file picker check.
+- 50 queue and film cases passed across the focused runs, including the two 0971 geometry restarts.
+  The three undo checks passed after documenting why the combined button delegates checks to Start queue.
+  Guide built, search checks passed, no missing tooltips, precheck passed. Local Chromium stalled
+  on the guide browser check. One full run requested for this branch. The lead checks the verdict.

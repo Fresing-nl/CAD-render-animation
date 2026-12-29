@@ -34,8 +34,9 @@ it); only when that is damaged too is it kept aside as `queue.json.damaged`, and
 again empty.
 
 **Memory first.** Before **Start queue** or **Start now** the app works out the memory the background renderer needs
-(about five times the project's saved file, as measured): when the PC has less free, it asks first – **Start
-anyway**, or **Later** to close other programs or render tonight with the app closed.
+from the open app's current or peak use. For other projects it estimates from the file size plus room for
+the renderer. A small saved file can need much more memory when opened. If the estimate exceeds the free
+memory, the app asks first – **Start anyway**, or **Later** to close other programs or render tonight with the app closed.
 
 **Clashes first.** A film that was not checked for clashes since you last changed it is checked before the queue
 starts; the render goes on by itself when there are none ([Clashes before the render](#clash-before-render)).
@@ -82,15 +83,24 @@ again** makes it again from the frames.
   next **Start queue**. A stopped or failed job stays so until you start it yourself: click the round arrow in its row,
   or **Render again** in its box. While another job renders, the job waits for the next **Start queue**. With
   **Start later** set, it waits with the others until the set time. Otherwise only this job starts at once.
+  To continue after a power cut, select the failed film and click **Retry and start waiting jobs**.
+  This puts that film back in line and starts the waiting jobs in order. Other failed or stopped jobs stay out.
+  Once the local renderer has started making pictures, the box shows how many are there after a stop,
+  for example “2 pictures are there, 3 to go”. The queue checks them again when it starts.
   **Start now** starts **all** waiting jobs. **Start queue** leaves stopped and failed jobs out, and the panel
   says so: "2 stopped jobs are left out". **Render again** continues a video where it stopped. If you changed
-  anything the picture shows in between – a step, a look, a lamp, the camera, the water, a unit in a label, or the
+  anything the picture shows in between – a step, a look, the UV map used by a texture, a lamp, the camera, the water, a unit in a label, or the
   **content of a picture file** under the same name – the video starts again from the first frame, so a video never
   mixes old and new frames (the job's message says so). What no picture shows (music, the folder of your renders, another
   animation, a picture file moved elsewhere) keeps the frames.
 - **A new name goes on too.** You may save the project for the first time, or under another name (**Save As**), after the
   video was started: **Render again** makes only the frames that are missing. The frames and the video then go into a folder
   of the new name, beside the new project. The frames made before are there as well, and the old folder stays as it is.
+  If the old folder changes films while the pictures are copied or its record cannot be read, the queue
+  leaves those pictures out.
+- **A file name for the customer.** Select the finished MP4 in **7 Render queue**, click **Save customer copy**
+  and choose a folder and name, for example **Mail.mp4**. The project name stays out of the copy's file name.
+  If that name is taken, the copy gets a number. The video itself stays the same, including any title or logo.
 - **An old frame that is open elsewhere.** When a video starts again from the first frame, its old frames are removed
   first. If one cannot be removed – it is open in another program, or write-protected – the job stops and names the file
   ("the older picture frame_0002.png in the folder … could not be removed"). Close it there and click **Render again**.

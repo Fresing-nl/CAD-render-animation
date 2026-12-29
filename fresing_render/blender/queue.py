@@ -26,12 +26,14 @@ from __future__ import annotations
 
 import contextlib
 import errno
+import functools
 import importlib
 import json
 import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import uuid
 
@@ -2578,7 +2580,8 @@ def log_tail(qdir: str, lines: int = 6) -> str:
         return ""
 
 
-_NOISE = ("color_management", "using ocio", "read prefs", "read blend", "blender 5.", "blender quit")
+_NOISE = ("color_management", "using ocio", "read prefs", "read blend", "blender 5.", "blender quit",
+          "warning", "cuew initialization")
 _ERROR = ("error", "out of memory", "memoryerror", "traceback", "exception", "killed", "segmentation", "crash",
           "cannot", "could not", "failed")
 
@@ -2625,6 +2628,28 @@ def _queued_jobs(qdir: str) -> list[dict]:
             return json.load(fh).get("jobs", [])
     except (OSError, ValueError):
         return []
+
+
+@functools.lru_cache(maxsize=64)
+def _stopped_count(qdir, folder, first, last):
+    """Count once per run, never on every timer tick. The renderer publishes only checked PNGs."""
+    from ..core.words import plural
+    try:
+        n = sum(first <= (f := _frame_number(name)) <= last and name == f"frame_{f:04d}.png"
+                for name in os.listdir(folder))
+    except OSError:
+        return ""
+    return f"{plural(n, 'picture')} {'is' if n == 1 else 'are'} there, {last - first + 1 - n} to go"
+
+
+def _stopped_message(qdir, info, message):
+    film = info.get("film")
+    if (isinstance(film, list) and len(film) == 3 and isinstance(film[0], str)
+            and all(isinstance(v, int) for v in film[1:]) and 1 <= film[1] <= film[2]):
+        count = _stopped_count(qdir, *film)
+        if count:
+            return f"{count}. {message}"
+    return message
 
 
 def sync(scene) -> bool:
@@ -2675,11 +2700,14 @@ def sync(scene) -> bool:
             # in plain words, and its old progress goes (the header said "5% done" with nothing running)
             if j.status in ("DONE", "FAILED", "STOPPED"):
                 continue
-            j.status, j.progress, j.message = "FAILED", 0.0, died_words(qdir)
+            j.status, j.progress = "FAILED", 0.0
+            j.message = _stopped_message(qdir, info, died_words(qdir))
             continue
         j.status = status
         j.progress = float(info.get("progress", j.progress))
         j.message = info.get("message", j.message)
+        if status in ("STOPPED", "FAILED"):
+            j.message = _stopped_message(qdir, info, j.message)
         j.output = info.get("output", j.output)
     if not alive:
         proc = _PROCS.pop(pid, None)
@@ -2738,7 +2766,8 @@ def _ends_to_store(s) -> None:
     for j in s.queue:
         if j.status in ("DONE", "FAILED", "STOPPED"):
             st = qs.find(data, j.job_id)
-            if st is not None and (st.get("status"), st.get("output", "")) != (j.status, j.output):
+            if st is not None and ((st.get("status"), st.get("output", "")) != (j.status, j.output)
+                                   or j.kind == "ANIMATION" and j.status in qs.LEFT_OUT and st.get("message") != j.message):
                 ends[j.job_id] = {"status": j.status, "message": j.message, "output": j.output,
                                   "progress": float(j.progress)}
     if ends:
@@ -3171,6 +3200,10 @@ def _film(scene, job: dict, progress, should_stop) -> str:
             picture_file.take_away(broken)        # task 0849: rendered again
             if broken:
                 progress(0, f"{len(broken)} broken {'frame is' if len(broken) == 1 else 'frames are'} rendered again")
+    # Only final names in this folder now belong to this film. The runner saves
+    # the actual range with progress, even if the open project changes later.
+    if "_status" in job:
+        job["_status"]["film"] = [folder, p0, p1]
     todo = [f for f in range(p0, p1 + 1) if not os.path.exists(os.path.join(folder, f"frame_{f:04d}.png"))]
     made_bytes = 0
     room = _room_left(folder, size, len(todo), n)     # a warning, never a block (task 0849)
@@ -3383,18 +3416,22 @@ def _frame_number(name: str) -> int:
     if not (name.startswith("frame_") and name.endswith(".png")) or name.endswith((".tmp.png", ".part.png")):
         return 0
     digits = name[6:-4]
-    return int(digits) if digits.isdigit() else 0
+    return int(digits) if digits.isascii() and digits.isdigit() else 0
+
+
+def _film_note(folder: str) -> str:
+    try:
+        with open(os.path.join(folder, FINGERPRINT), encoding="utf-8") as fh:
+            return fh.read().strip()
+    except (OSError, UnicodeError):
+        return ""
 
 
 def keep_frames(folder: str, print_: str, f_end: int, progress=None) -> None:
     """Frames already in ``folder`` are kept only when they were made from the same animation and settings, and only
     up to its last frame; anything else is deleted before rendering (bug hunt row 8)."""
     path = os.path.join(folder, FINGERPRINT)
-    try:
-        with open(path, encoding="utf-8") as fh:
-            old = fh.read().strip()
-    except OSError:
-        old = ""
+    old = _film_note(folder)
     frames = [f for f in os.listdir(folder) if _frame_number(f)]
     from . import film_stamp
     other = not film_stamp.same(old, print_)
@@ -3421,21 +3458,36 @@ def bring_frames(job: dict, folder: str, print_: str, first: int, last: int, pro
     n = 0
     for path, names in qs.film_folders(job) if missing else ():
         try:
-            with open(os.path.join(path, FINGERPRINT), encoding="utf-8") as fh:
-                if os.path.samefile(path, folder) or not film_stamp.same(fh.read().strip(), print_):
-                    continue
+            if os.path.samefile(path, folder):
+                continue
         except OSError:
             continue
-        for name in names:
-            if name not in missing:
+        before = _film_note(path)
+        if not before or not film_stamp.same(before, print_):
+            continue
+        # A second renderer can replace the source film while we copy. Even a power cut
+        # must leave unverified pictures outside the destination's numbered frames.
+        with tempfile.TemporaryDirectory(dir=folder, prefix=".fr") as stage:
+            taken = []
+            for name in names:
+                if name not in missing:
+                    continue
+                if should_stop is not None and should_stop():
+                    raise Stopped()
+                if picture_file.same_file(os.path.join(path, name), os.path.join(stage, name)):
+                    taken.append(name)
+                    if progress is not None and len(taken) % 25 == 1:
+                        progress(0, f"Taking over the pictures made before from '{os.path.basename(path)}'")
+            if _film_note(path) != before:
                 continue
-            if should_stop is not None and should_stop():
-                raise Stopped()
-            if picture_file.same_file(os.path.join(path, name), os.path.join(folder, name)):
+            for name in taken:
+                target = os.path.join(folder, name)
+                if not os.path.exists(target):
+                    picture_file.when_free(os.replace, os.path.join(stage, name), target)
+                    n += 1
                 missing.discard(name)
-                n += 1
-                if progress is not None and n % 25 == 1:
-                    progress(0, f"Taking over the pictures made before from '{os.path.basename(path)}'")
+        if not missing:
+            break
     return n
 
 
