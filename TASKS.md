@@ -842,11 +842,10 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0905c1 | **Locomotives: heavy electric, diesel, shunter** built; still open: two-way yard loco, an old one | worker | Opus · High | **running – pictures ready, wait for his OK** (29 Dec, branch `claude/gifted-gates-abjfkh`, [page](https://claude.ai/artifact/NCfVSECL7UH7whEgZA2vNE); queue after 0905b) | tasks/0905-trains-you-put-together.md |
 | 0905c2 | **Goods wagons, all kinds** – pictures for his OK | worker | Opus · High | **built, waits for his OK on the pictures** (28 Dec, 17 kinds; in its chat) – `claude/epic-sagan-cjqipb` | tasks/0905-trains-you-put-together.md |
 | 0905d | **Passenger trains, metro, trams** (owner 25 Dec) | worker | Opus · High | split into **0905d1, 0905d2** (lead 28 Dec) | tasks/0905-trains-you-put-together.md |
-| 0905d1 | **Passenger trains** – pictures for his OK | worker | Opus · High | **running – pictures ready, waits for the owner's OK** (29 Dec, [page](https://claude.ai/artifact/E5YoxkLSBo9mxRH811o9Fk), branch `claude/hopeful-edison-hgd7n3`; from `claude/great-noether-tznltb`, merge its later pushes, queue after 0905b) | tasks/0905-trains-you-put-together.md |
 | 0905d2 | **Metro and trams** – pictures for his OK | worker | Opus · High | **running, round 2** (his answer 29 Dec: more details, look at photos), from its branch, the same page again – `tasks/answers/2026-12-29.md`, "Tenth part" – `claude/confident-fermat-21tvd9` | tasks/0905-trains-you-put-together.md |
 | 0905e2 | **Trains drive on the tracks in the app: in three clicks or by hand** – clip for his OK (owner 25 Dec; 0905e's part in the app, a row of its own, as 0905e's goes when the core lands; 0905f, 0907a and 0907d wait for this one) | worker | Opus · High | open – after 0904c and 0905e (the core) on `main`; works by `tasks/0905/DRIVE-API.md` | tasks/0905-trains-you-put-together.md |
 | 0905f | **Couple, shunt, load and unload, doors, pantograph** – clip for his OK (owner 25 Dec) | worker | Opus · Medium | open – after 0905b, e | tasks/0905-trains-you-put-together.md |
-| 0905g | **Trains at random by use, on the page, twelve ready ones** (owner 25 Dec) | worker | Opus · Medium | open – after 0905c or d | tasks/0905-trains-you-put-together.md |
+| 0905g | **Trains at random by use, on the page, twelve ready ones** (owner 25 Dec) | worker | Opus · Medium | open – can start (0905d1 is in) | tasks/0905-trains-you-put-together.md |
 | 0906b | **"Railways" in Real place** – pictures for his OK (owner 25 Dec) | worker | Opus · Medium | open – 0906a done; waits for 0863c, 0904b, c on `main` | tasks/0906-real-railways-from-the-map.md |
 | 0906c | **The Netherlands' railways at their true places, from ProRail's open data** – pictures for his OK (owner 25 Dec) | worker | Opus · High | built, **waits for the owner's OK** on the pictures in its session (28 Dec); then one `[full run]`; lands after 0863c – `claude/funny-archimedes-0xgkwd` | tasks/0906-real-railways-from-the-map.md |
 | 0906d | **Sleeper and rail kind from an aerial photo: a try-out** (findings only) (owner 25 Dec) | worker | Opus · Medium | later – after 0906c, only if 0904p finds a photo that may be used | tasks/0906-real-railways-from-the-map.md |
@@ -976,6 +975,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0905d1 | **Passenger trains** – regional, intercity, double deck, high speed, coaches behind a locomotive, night train; seats, people and light inside; a train that swings out too far for its track in a bend is said; the owner's OK on the page 29 Dec; tasks/0905-trains-you-put-together.md | train |
 | 0978d | (no row in the list) | 0.2.725 |
 | 0978c | (no row in the list) | 0.2.725 |
 | 0920 | **A deep, narrow slot in Live ground** – 4 Motion > Live ground > Digs a narrow slot: straight walls, 0.3 – 3 m wide, up to 10 m deep, open behind the tool for a cable guide, then it falls shut; cables lie on its bottom; the steady cloud under water; the owner's OK on the clip 29 Dec; tasks/0920-the-deep-slot-in-the-app.md | 0.2.725 |
