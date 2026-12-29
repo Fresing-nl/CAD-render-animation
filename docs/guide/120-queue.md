@@ -4,7 +4,9 @@
 <img class="panel" src="img/panel_7_queue.png" alt="7 Render queue">
 
 The queue renders pictures and videos with a second copy of the app in the background. Keep working,
-or close the app and let it run overnight: the PC stays awake while it renders.
+or close the app and let it run overnight. To queue a film for later, select it in **6 Animation**, then open
+**7 Render queue** and click the button with the animation’s name. It shows as waiting. Click **Start queue**
+to render the waiting jobs or pick **Start later**.
 
 <a id="queue-pc"></a>
 **One queue for the whole PC.** Jobs you add in any project wait in the same list: open another project and its
@@ -126,7 +128,7 @@ again** makes it again from the frames.
 - **−** removes the selected job, also a waiting one while the queue runs (the queue then leaves it out) and after
   **Stop now** (it does not come back).
   The brush removes all finished jobs.
-- **Open log** shows the time per frame and any errors. A picture whose saved scene was deleted, or a
+- **Open log (time per frame, errors)** shows where a job stopped and why. A picture whose saved scene was deleted, or a
   renderer that could not start, shows as **Failed** with the reason.
 - The queue belongs to the PC: open another project while it renders and the list still shows it rendering (also
   after closing and starting the app again). There is only ever one renderer, so two queues never share the graphics

@@ -256,8 +256,8 @@ and **Settings… > Assets** say "Online access is off" with a button:
   From – to piece of a video, Time tests (`Renders\_time_tests`), quick looks, the single frames of a video and
   the 3D page's `.glb`.
 - Not saved yet: everything goes to Pictures\Fresing Render, and the Web 3D panel says why (save the project to
-  get the customer folder). A **Folder** set for the project (Image size & render > Files & graphics card) or another
-  export place ([Exports](#export-places)) wins: everything goes there, as before.
+  get the customer folder). To choose another location, open **5 Scene & Render > Image size & render > Files & graphics card** and
+  pick **Save to**. If **Own folder** has a path, that folder takes priority. See [Exports](#export-places).
 - Videos: an MP4 file (finished: in the customer folder) and a folder with the single frames (in Renders).
 - A picture was rendered but you cannot find it: the picture's window says where it went, or why it was not saved
   ([Save picture…](#save-picture)). The app also writes a line per picture into `fresing_pictures.log` in its settings
@@ -314,9 +314,8 @@ the front when you then zoom in.
 - Click the small **Fresing** button at the right end of the 3D view's header (the bar above the view). It
   shows only while the side panel is hidden or another tab is open, and brings back the side panel on the
   **Fresing** tab.
-- Or move the mouse over the view and press <kbd>N</kbd> (also **View > Sidebar**), then click the
-  **Fresing** tab on the right edge.
-- In the 3D view's header, **View > Sidebar** also shows it again after you dragged the panel shut.
+- Or move the mouse over the view and press <kbd>N</kbd>, or choose **View > Sidebar** in the 3D view header.
+  If another tab is showing, click **Fresing** on the right edge.
 - A different tab at the top of the window (Modeling, Sculpting …)? Click **Layout**. A view made full
   screen with <kbd>Ctrl</kbd>+<kbd>Space</kbd>: press it again; the Fresing button works there too.
 - The app puts the Fresing tab right by itself every time a project opens (your own, the Learning hub,
@@ -361,4 +360,5 @@ app's layout: Blender's start screen, a cube, Blender's logo – the Fresing pan
 - **Live preview is black, but Render image works** – most often after the PC woke from sleep with the app
   still open: the graphics driver lost its link with the live view. Close the app and start it again
   (your automatic backups keep your work); Live preview then works again.
-- A job in the queue failed: click it to read its message, and **Open log**.
+- If a job failed, select it in **7 Render queue** for its message. Click **Open log (time per frame, errors)**
+  to see where it stopped.

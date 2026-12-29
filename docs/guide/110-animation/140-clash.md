@@ -7,8 +7,8 @@ A part that drives through another one ruins a video, and can hide a real design
 fold goes through the built animation and lists every two parts that run into each other. Loads made with
 **Box…** in 8 Lifting plan are checked with them.
 
-1. **Build & play** the animation first. Until then the panel shows one line and a **Build & play**
-   button; **Check for clashes** appears after the Build.
+1. Open **6 Animation > Clash check**. If the panel is hidden, switch to **Animator** in the Workspace row.
+   Press **Build & play** first. After the build the panel shows **Check for clashes**.
 2. **Check for clashes**. It shows how far it is; **Cancel** (or <kbd>Esc</kbd>) stops it. The panel's header
    then says **3 clashes**, **no clashes**, or **not checked** (the animation was built again since).
 3. The list: the two parts (their names as in the tree), the frames from–to, and how deep they go into each

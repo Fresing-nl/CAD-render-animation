@@ -11,7 +11,7 @@ every Brand kits folder – the company's too – each with its badge.
 The kit **Fresing** comes with the app (Fresing's logo and colours). It is always in the list of kits and cannot
 be changed or deleted: load it, give it another name and **Save kit** to make a copy of your own.
 
-1. Type a name in **Kit** (the company).
+1. Open **6 Animation > Brand kit & logo** and type the company name in **Kit**.
 2. **Logo**: pick the logo picture. It must be a **PNG or JPG** (a PNG with a see-through background looks
    best). A logo in another format, such as SVG, cannot be used: export it as PNG first.
 3. **Card colour** is the background of the title and end card, **Text colour** the colour of the words on
@@ -24,6 +24,7 @@ be changed or deleted: load it, give it another name and **Save kit** to make a 
    everything at once. This project keeps its own copy, so it still opens the same on a PC without the
    library. **Delete** removes the saved kit from the library only.
 
-**Logo on images** puts the logo in a corner of every still image you render (**Corner**, **Size**).
+Under **Logo on still images**, choose a **Corner** to put the logo on still renders. The **Size** field appears
+after you choose a corner.
 
 **Learn it:** [A lay as a client film](#learn-lay-film).
