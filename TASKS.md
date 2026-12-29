@@ -844,7 +844,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0905c1 | **Locomotives: heavy electric, diesel, shunter** built; still open: two-way yard loco, an old one | worker | Opus · High | **running – pictures ready, wait for his OK** (29 Dec, branch `claude/gifted-gates-abjfkh`, [page](https://claude.ai/artifact/NCfVSECL7UH7whEgZA2vNE); queue after 0905b) | tasks/0905-trains-you-put-together.md |
 | 0905c2 | **Goods wagons, all kinds** – pictures for his OK | worker | Opus · High | **open – can start** (0905b's container wagon is built, 28 Dec; from `claude/great-noether-tznltb`, merge its later pushes, queue after 0905b) | tasks/0905-trains-you-put-together.md |
 | 0905d | **Passenger trains, metro, trams** (owner 25 Dec) | worker | Opus · High | split into **0905d1, 0905d2** (lead 28 Dec) | tasks/0905-trains-you-put-together.md |
-| 0905d1 | **Passenger trains** – pictures for his OK | worker | Opus · High | **open – can start** (from `claude/great-noether-tznltb`, merge its later pushes, queue after 0905b) | tasks/0905-trains-you-put-together.md |
+| 0905d1 | **Passenger trains** – pictures for his OK | worker | Opus · High | **running – pictures ready, waits for the owner's OK** (29 Dec, [page](https://claude.ai/artifact/E5YoxkLSBo9mxRH811o9Fk), branch `claude/hopeful-edison-hgd7n3`; from `claude/great-noether-tznltb`, merge its later pushes, queue after 0905b) | tasks/0905-trains-you-put-together.md |
 | 0905d2 | **Metro and trams** – pictures for his OK | worker | Opus · High | **open – can start** (from `claude/great-noether-tznltb`, merge its later pushes, queue after 0905b) | tasks/0905-trains-you-put-together.md |
 | 0905e2 | **Trains drive on the tracks in the app: in three clicks or by hand** – clip for his OK (owner 25 Dec; 0905e's part in the app, a row of its own, as 0905e's goes when the core lands; 0905f, 0907a and 0907d wait for this one) | worker | Opus · High | open – after 0904c and 0905e (the core) on `main`; works by `tasks/0905/DRIVE-API.md` | tasks/0905-trains-you-put-together.md |
 | 0905f | **Couple, shunt, load and unload, doors, pantograph** – clip for his OK (owner 25 Dec) | worker | Opus · Medium | open – after 0905b, e | tasks/0905-trains-you-put-together.md |
@@ -957,6 +957,9 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0948 | **A lifted cable's clash check misses nothing thin** (large reviews of 28 Dec) | second AI | GPT-6 | open – after 0870d is on `main` | tasks/0943-what-the-second-ai-found-29-dec.md |
 | 0949a | **Examples are plain things: Model for 3D printing** (owner 29 Dec) | worker | Opus · Medium | open – after 0935 is on `main` (same files) | tasks/0949-examples-are-plain-things.md |
 | 0949b | **Examples are plain things: driving into the sea** (owner 29 Dec) | worker | Opus · Medium | open – after 0934 and 0920 are on `main` | tasks/0949-examples-are-plain-things.md |
+| 0950a | **Large review: a film from nothing, by the guide alone** (findings only) | second AI | GPT-6 | **open – can start**, first (needed by 31 Dec, evening) | tasks/0950-reviews-that-use-the-whole-app.md |
+| 0950b | **Large review: speed on a very large project** (findings only) | second AI | GPT-6 | **open – can start** | tasks/0950-reviews-that-use-the-whole-app.md |
+| 0950c | **Large review: what waits to land** (findings only) | second AI | GPT-6 | **open – can start** | tasks/0950-reviews-that-use-the-whole-app.md |
 
 ## Done
 
