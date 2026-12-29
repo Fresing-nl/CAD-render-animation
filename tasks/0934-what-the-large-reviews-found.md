@@ -47,6 +47,43 @@ From 0933b: **2** (97 % and 103 % on one page) · **3** (58 % stays after the wa
 3. **0933d 4:** Stop now, pressed twice while the server is away: it stops at the next contact, as the button says. **7:** two long names never become one on the server.
 **Done when** also: 60 kinds of change after a render of 3 of 6 pictures (material, picture file, lamp, cut, water, camera, unit, step …): each either renders again or does not matter for the picture. Comparing takes less than 1 s with 500 pictures of 4k in the project (measured).
 
+### Report 0937 (29 Dec 2026, Opus · Medium)
+
+**All five findings happened on `main`; all are mended.** Branch `claude/hopeful-carson-b3mycr`. Two full runs. The first was red for
+  a list and a test of mine (the colour list, a weather test) and for 16 Windows jobs that gave up waiting for the installer (0956). In
+  the second two Linux pieces were stopped after 15 minutes and re-run alone, green: a checkout that hung, and piece 26 (twice):
+  `test_tour_go_8.py` took 854 s and `test_tour_clash_8.py` 783 s against 161 s and 146 s in `tools/ci_times.json`. Three of its sets take
+  the same on `main` as here, so the recorded times are old: for 0956.
+- **Pictures rendered before (0933d 3, 0933a 7).** The queue compared a list of settings somebody had written down. Of 52 kinds
+  of change tried on the old code 35 went unseen: a picture file, a packed picture, lamps, units, and 25 of the 29 settings of the
+  cut and its marks. Now everything the scene shows is read as Blender keeps it, with the content of the files
+  (`blender/film_stamp.py`, `core/file_marks.py`); only what no picture shows is on a list. A setting made tomorrow counts by itself.
+- **Clash check (0933b 7).** A part counts by its shape. The panel too says "not checked since" after such a model update.
+- **Wire (0933b 6).** The warning depends on whether the load's joint goes up and down now.
+- **Stop now twice (0933d 4).** The run is noted and the server is told at the next contact, also after the app was closed.
+- **Long names (0933d 7).** A name that is cut gets a sum of the whole name. Tiles, rows of pictures and companion files keep
+  what they are found by.
+
+**Tested.** `test_film_stamp_0937.py`: 82 kinds of change that show, each starts the film again; 14 that do not, each with the
+last picture rendered and compared with the one before. The real queue and a real server on this machine: film stopped after 3 of 6
+pictures, a picture file with other content, same name and time: all six new, on both. The new tests for the arm, the wire
+and the pictures fail on the old code. Every tour project with a film (about 100): the comparison gives the same answer twice, after playing through and
+after saving at another picture (it found eight things the app draws from the picture shown last; those are left out).
+
+**Measured (4-core test machine).** 500 picture files of 5 MB (4k as JPEG): first time 0.9 s, after that 0.2 s. A scene of 25,000 parts
+(5,000 shapes): 1.0 – 1.3 s, once at the start of a job. The clash check's shapes for the same scene: 0.7 s, once after a Build.
+**Over the 1 s asked:** 500 pictures packed *inside* the project (2.5 GB): 1.7 s, because Blender hands them over only as a copy.
+
+**Open.**
+- A film half rendered with an older version starts again once (in What's new).
+- Changing a setting that is off (a colour that is not in use) also starts the film again: safe, never wrong, sometimes unneeded.
+- `underwater._numbers` takes the sun of the picture shown last, so the beams can differ with where a project was saved. Seen on the
+  way, not my file; left out of the comparison.
+- Not tested: one film rendered half on a Windows PC and half on the Linux server; a graphics card.
+- 0945 (same files) can start.
+
+Opus · Medium was right. No subagents.
+
 # 0938 – Coupling and changing vehicles loses nothing
 
 **Files:** `blender/vehicle_combos.py`, `ops_vehicle_combos.py`, `combo_live.py`, `ops_test_drive.py`, `transporter.py` (only `become`; after 0929).
