@@ -36,16 +36,17 @@ def _box(key, level):
 
 
 def _slices(p) -> list:
-    """The points of a part of a body, in pieces of 0.25 m along the truck when it stands slanted (a tipper that is up): one box round all of it
-    would fill the air under it."""
+    """The points of a part of a body, in short pieces along the truck (0.25 m) or across it (0.10 m) when it may stand slanted (a tipper that is
+    up, a ladder over the cab, a pipe that goes down beside the frame): one box round all of it would fill the air under it."""
     size = np.ptp(p.V, axis=0)
-    if size[0] < .5 or size[2] < 1.5:
+    way, step = (0, .25) if size[0] >= .5 else (1, .10)
+    if size[way] < .5 or size[2] < .3:
         return [p.V]
     A = p.V[p.T]
     E = np.concatenate([A[:, [0, 1]], A[:, [1, 2]], A[:, [2, 0]]])
-    t = np.linspace(0, 1, 1 + int(np.linalg.norm(E[:, 1] - E[:, 0], axis=1).max() / .05))[:, None, None]
+    t = np.linspace(0, 1, 1 + int(np.linalg.norm(E[:, 1] - E[:, 0], axis=1).max() / (step / 5)))[:, None, None]
     Q = (E[:, 0] * (1 - t) + E[:, 1] * t).reshape(-1, 3)
-    i = np.floor(Q[:, 0] / .25).astype(int)
+    i = np.floor(Q[:, way] / step).astype(int)
     return [Q[i == k] for k in np.unique(i)]
 
 
@@ -251,6 +252,18 @@ def in_one_place(sp) -> list:
         if p.kind != "wheel" and deep.min() > .04:
             out.append(("cab", p.module.id, deep.round(2).tolist()))
     return out
+
+
+@pytest.mark.parametrize("body, thing, part, down", [("fire_ladder", "cab", "LADDER RAIL", .30), ("tank_water", "air_tanks", "SPRAY BAR", .25)])
+def test_a_slanting_part_is_seen_where_it_is(body, thing, part, down):
+    """A ladder that slants over the cab and a pipe beside an air tank are clear of them; the same part a little lower is not (task 0894d)."""
+    sp = V.change(V.new("truck", design="truck_long_square"), body=body, axles="4x2" if body == "fire_ladder" else "6x4", **({} if body == "fire_ladder" else {"cab": "sleeper", "right": ["tank", "air_tanks", "battery"]}))
+    assert in_one_place(sp) == []
+    lay = layout(sp)
+    s, body_ = lay.seam, next(p for p in lay.pieces() if p.kind == "body")
+    other = np.array([[[s.back, -s.width / 2, 1.2], [s.front, s.width / 2, s.roof + lay.drop - .1]]]) if thing == "cab" else boxes(next(p for p in lay.pieces() if p.module is not None and p.module.id == thing))
+    own = np.concatenate([np.stack([q.min(0), q.max(0)])[None] for p in modular.model_of(body_, "light", False, F.BUDGET).parts if p.name == part for q in _slices(p)]) + body_.at
+    assert into(own, other).min() <= .04 < into(own - [0, 0, down], other).min()
 
 
 def test_no_two_things_stand_in_one_place():
