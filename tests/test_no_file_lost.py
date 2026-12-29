@@ -169,12 +169,13 @@ OURS = {"config/fresing_update/status.json": "{}", "config/fresing_update/update
         "extensions/.user/user_default/fresing_render/cache/vehicle_pictures/o0a1b2c3d4e5.png": "x",
         "extensions/.user/user_default/fresing_render/cache/crane_628bb57a6d61/textures/000_steel_checker.png": "x", "config/fresing_pccheck/pictures/full/crane road.png": "x",
         "extensions/user_default/.blender_ext/index.json": "{}", "scripts/presets/render/hd.py": "x",
+        WHEEL + "msvcp140-a4c2.dll": "dll",                              # (its RECORD says manifold3d-3.data/platlib/msvcp140-a4c2.dll)
         WHEEL + "manifold3d.pyi": "code", WHEEL + "manifold3d/LICENSE.txt": "text", WHEEL + "manifold3d/__pycache__/a.cpython-313.pyc": "x"}
 
 
 def _record(files):
     import base64
-    return "".join(f"{k[len(WHEEL):]},sha256={base64.urlsafe_b64encode(hashlib.sha256(v.encode()).digest()).decode().rstrip('=')},{len(v)}\n"
+    return "".join(f"{'manifold3d-3.data/platlib/' if k.endswith('.dll') else ''}{k[len(WHEEL):]},sha256={base64.urlsafe_b64encode(hashlib.sha256(v.encode()).digest()).decode().rstrip('=')},{len(v)}\n"
                    for k, v in files.items() if k.startswith(WHEEL) and "__pycache__" not in k) + "manifold3d-3.dist-info/RECORD,,\n"
 
 
@@ -427,7 +428,7 @@ def test_the_licence_folder_is_a_link(tmp_path):
 def test_the_installer_writes_through_no_link(tmp_path):
     """Every file the installer writes itself is asked for a link first."""
     from test_installer_keeps_files import INSTALL
-    for name in ("$PrefsScript", "$Launcher", "$ShortcutScript", "$IconFile", "$UninstallDst", "$UrlFile", "$Tools",
+    for name in ('(Join-Path $InstallDir "set_prefs.py")', "$Launcher", "$ShortcutScript", "$IconFile", "$UninstallDst", "$UrlFile", "$Tools",
                  '(Join-Path $InstallDir "installed.txt")'):
         assert INSTALL.count(f"Own-Place {name}") == 1, name
     inst = tmp_path / "FresingRender"

@@ -653,7 +653,9 @@ foreach ($rel in $Look.Files) {
         foreach ($line in [IO.File]::ReadAllLines((Full-Path $InstallDir $rel))) {
             if ($line -notmatch '^"?(.+?)"?,sha256=([\w-]{43}),(\d+)$') { continue }
             $sum = [BitConverter]::ToString([Convert]::FromBase64String($Matches[2].Replace('-', '+').Replace('_', '/') + "=")).Replace("-", "")
-            $Wheels[$base + $Matches[1].Replace('\', '/')] = "$($Matches[3])`t`t$sum"
+            $size, $name = $Matches[3], $Matches[1].Replace('\', '/')
+            # (a file in the library's "<name>.data/platlib" goes to the libraries' own folder when it is installed)
+            $Wheels[$base + ($name -replace '^[^/]+\.data/(platlib|purelib)/', '')] = "$size`t`t$sum"
         }
     } catch { }
 }

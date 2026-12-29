@@ -911,8 +911,8 @@ if (Test-Path -LiteralPath $UrlFile) {
     try { $UpdateFrom = (Get-Content -LiteralPath $UrlFile -Raw | ConvertFrom-Json).url } catch { $UpdateFrom = "?" }
 }
 
+Own-Place (Join-Path $InstallDir "set_prefs.py")
 $PrefsScript = Join-Path $InstallDir "set_prefs.py"
-Own-Place $PrefsScript
 @"
 import bpy
 p = bpy.context.preferences

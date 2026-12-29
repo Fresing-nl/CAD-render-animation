@@ -128,7 +128,9 @@ keep-files cases in Windows PowerShell 5.1.
 - **Question for the owner:** Uninstall takes the app's settings, with the set-ups and presets saved in it; the window now says so
   first. Should saved set-ups stay instead?
 
-**Runs:** one `[full run]`, still running when this was written. **Model · effort:** Opus · High, right: the installer rules and the helper's findings needed it.
+**Runs:** two `[full run]`s. The first was red in two pieces, both by this change: a real-app test no longer found the installer's
+preference step (a line moved), and Uninstall left one system file of a library on Windows, whose own list names it by another
+path. **Model · effort:** Opus · High, right: the installer rules and the helper's findings needed it.
 
 **b – the render server** (the second AI builds) · **Branch:** `task/0990b-server-every-picture`. **Files:** `server/sender.py`, `farm.py`, `share.py`, `receiver.py`, `blender/server_link.py`; tests. Findings 9, 10, 11, 3, 12. The server throws a run away only after the PC has said, picture by picture with checksums, that it has them; that holds over a restart of either side.
 **Done when** also: 100 films with a stop of either side at a random moment, a full disk and an unreadable picture: every picture right on the PC, or the run still on the server with the reason on the screen.
