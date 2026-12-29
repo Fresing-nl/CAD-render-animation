@@ -955,7 +955,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0980 | **Ships without holes from afar, a beam that is a beam** (0969's report) | second AI | GPT-6.3 Astra · Medium | **queued** (29 Dec, read by the lead) – `task/0980-ships-light-whole` | tasks/0976-a-lot-for-the-second-ai.md |
 | 0981 | **"Move selected to group" counts each part once** (0951's report) | second AI | GPT-6.2 Sol · Medium | **open – can start** (second AI builds, the lead checks) | tasks/0976-a-lot-for-the-second-ai.md |
 | 0982 | **Lifting: seven ways to a wrong green** (0975a) | second AI | GPT-6.3 Astra · High | open – after 0928 and 0858e on `main` | tasks/0982-what-the-large-reviews-found.md |
-| 0983 | **Work that can be lost: Restore, save lock, recover, update** (0977b, 0978d) | worker | Opus · High | **running** (29 Dec) – `claude/pensive-bohr-htymfd` | tasks/0982-what-the-large-reviews-found.md |
 | 0984a | **Milling: the program that is written** – no rapid into stock, no other project's program (0977d) | second AI | GPT-6.3 Astra · High | **open – can start** | tasks/0982-what-the-large-reviews-found.md |
 | 0984b | **Milling: reading, travel, tool change, chips** (0977d) | second AI | GPT-6.3 Astra · High | open – after a, same chat | tasks/0982-what-the-large-reviews-found.md |
 | 0985 | **Joints: a stroke or a turn that cannot be is said** (0977c) | second AI | GPT-6.3 Astra · High | **running (second AI)** | tasks/0982-what-the-large-reviews-found.md |
@@ -971,6 +970,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0983 | **Work that can be lost: Restore, save lock, recover, update** (0977b, 0978d); tasks/0982-what-the-large-reviews-found.md | train |
 | 0961 | **Transporters and two cranes: no overload without a warning** (0959); tasks/0960-what-the-night-review-found.md | 0.2.721 |
 | 0948 | **A lifted cable's clash check misses nothing thin** (large reviews of 28 Dec); tasks/0943-what-the-second-ai-found-29-dec.md | 0.2.721 |
 | 0947 | **The guide says what the app does** (large reviews of 28 Dec); tasks/0943-what-the-second-ai-found-29-dec.md | 0.2.721 |

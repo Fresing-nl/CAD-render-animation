@@ -40,6 +40,36 @@ The lead read the code lines of the ones marked •; the others are the second A
 
 **Done when** also: 200 random orders of edit, save, back up, restore, crash, recover, update, two users: after every step the newest work of each project is on disk and opens · **an independent helper who did not write it** tries to lose work for an hour and writes what it tried · files of 0.2.700 open as before.
 
+## Report 0983 (29 Dec 2026)
+
+**Result:** all nine findings of 0977b and the one of 0978d happen, and are mended. An independent helper who did not write the code then found 19 more in the first round and 9 in two later rounds; all that end with work in no file are mended too, except those under "Left open". Every one has a test that failed before.
+
+**What changed for the user**
+- **Restore** opens the chosen backup out of sight first (a second Blender) and puts it in the project's place only when it opens. Refused wherever Save is off, and for a backup of a newer app. The project's file and the open work are both kept as "before Restore".
+- **Recover Last Session** and the question at the start never write into a project the work does not certainly belong to: it opens as a new file. Open work is kept first and named. A damaged copy is passed over for the next one.
+- **Save:** a colleague's version saved meanwhile is kept as "before Save". A save that stops half way on a full disk is noticed (Blender says "saved"): NOT SAVED, the file as it was comes back, the work goes to Documents as a backup, and "Save changes before closing?" does not go on.
+- **Backups:** a free name is always free, order by the real time, the copy just made and what a Save or Restore put aside are not cleaned up at once, one never-saved project no longer pushes out another's. A backup opened by hand is not saved into.
+- **Update to new revision…:** a part that cannot be read is named and the old one stays; each copy's notes are in the report. **Add model from project…:** the notes of every scene.
+
+**Tested**
+- Random orders: `tests/test_work_kept_orders_0983.py`, two users in programs of their own on one folder, checked after every step: **all 200 passed on the final code (10 minutes, four side by side)**. Four of them run in every full run.
+- The helper (a subagent, three rounds, about 65 minutes in all, 124 things tried, also in the real app and on a really full small disk): `tasks/0983/TRIED.md`.
+- Files of 0.2.700 (project, backups, never-saved backup, autosave, list of dealt-with backups, made with that version's code): opened, listed, restored and recovered as before; 20 parts and the joint are there.
+- New test files: `test_work_kept_0983` (35), `test_work_kept_models_0983` (11), `test_open_check_0983` (5), `test_work_kept_found_0983` (41). Real app here: backups 33/33, project lock 23/23, start after a crash 16/16, from project 24/24, import again 23/23. New PC-check line "opens first" in Backups.
+- Measured on the 4-core test machine: the check of a written file 0.25 s for 74 MB; the check that a backup opens 0.7 s for a small project.
+- **Not tried:** Windows. By reading only: a save held back where the unfinished file cannot be moved (`project_lock._hold`), names taken by two windows (`place_new`).
+
+**Files outside the list, and why:** `importer/runner.py` (says which parts could not be read), `blender/ops_import.py` (its report), `blender/project_name.py` ("Save changes before closing?" went on after a save that failed), new `core/blend_file.py`, `blender/open_check.py`, `open_check_run.py`; `pccheck/lines/app.py`, `core/functions/help.py` for the new line. No running task has them.
+
+**Left open – for the lead**
+1. `blender/updates.py` (0973 has it): `save_project` goes on with "Save and update" when the save failed – ask `backups.save_failed()` after it; `keep_unsaved_work` returning "" should stop the close. The same call in `app_layout.py`. The work is in Documents meanwhile, unless that disk is full too.
+2. Clocks: with the backups on this PC and the project on a share whose clock differs, "newer than your saved project" can be wrong both ways. Nothing is deleted by it.
+3. A part both renamed and unreadable in the new file is removed, and named in the report; the guide says so.
+4. Two saves refused by two windows in the same moment: one could pass. Only seen when forced.
+5. Backups are not found again after the project's folder or the picked backup folder is renamed, or when the same project is opened by another path (drive letter or server name); they are still on the disk.
+
+**Runs:** one full run (52608010354), green at the first try · **Subagents:** one (the helper; it changed no app code). · **Model and effort:** Opus · High, right: the later rounds needed it.
+
 # 0984 – Milling: a program that can be trusted (the second AI builds)
 
 **Until both parts are in, the guide keeps saying that a program is checked in the control's own simulation first.** From 0977d.
