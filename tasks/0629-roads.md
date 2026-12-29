@@ -607,3 +607,23 @@ page tests. `test_maker_water` / `test_terrain_save_breakers` "real Blender" und
 - On ground with a point every 2 m the grass may reach ~12 mm over a road's edge; the tool makes the ground 1 m.
 - A road close beside an interchange or a bridge's bank, at another height, cuts into it: the page says so, it is not refused.
 - The two other shapes (half cloverleaf, cloverleaf with flyovers) are not built.
+
+---
+
+# 0629f – More interchanges, in sizes and heights as in real life (brief 29 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – starts when 0629e is on `main` · **Branch:** the session's
+**Owner, 29 Dec, on 0629e's pictures:** "More shapes should also be made, now or later. Maybe adaptive sizes and shapes, to be accurate to real-life height and shapes."
+**Area:** `core/road_interchange.py`, `road_decks.py`, `road_course.py`, the Interchange part of `blender/maker_roads.py` and `ui_maker_outdoor.py`; tests, tour, PC check, guide. **Not:** railway tracks (0904c), the map's bridges (0863d, e)
+**Read first:** 0629e's findings, section 6 (sizes and grades of the shapes) and its report, `tasks/0629/ROADS-API.md`
+
+1. **Sizes from rules, not one size:** design speed, number of lanes, angle at which the roads cross, room that is there and the ground's own slope give radii, tapers, lengths and grades. Each rule with its source (NOA or CD 122 as in 0629e; what could not be opened is said). A handle makes it larger or smaller; under the smallest that the rule allows it says so in a sentence.
+2. **Heights as they are:** clear height under a bridge by country (motorway, railway with overhead line, waterway), the deck's own thickness from its span, so the upper road lies where it would really lie. One road up, one road down (in a cutting), or half and half: chosen by the ground, changeable.
+3. **More shapes:** half cloverleaf (quarters beside or across), cloverleaf with two flyovers, turbine, four-level stack, three-way with direct slip roads (Y), diamond with traffic lights instead of roundabouts, roundabout above or under the motorway, a slip road to one side only, service area beside the motorway. Long decks on many piers: piers never stand on a road.
+4. **Fits what is there:** put on two roads that cross, it takes their angle, height and width; "What fits here" shows the shapes that do, smallest first, with their length, height and metres of bridge.
+5. Signs, barriers' ends, lamps, lane arrows and the paint of the noses as 0629e has them, on every shape.
+
+**Independent tester (yes):** crossing angles of 30 – 90°, slopes up to 6 %, left-hand traffic, two interchanges close together, change after change.
+**Measured:** grade and clear height along every slip road on sloping ground, read back from what is drawn · one change of the largest shape at most 1 s in the core on the web machine.
+**Done when:** each shape from above and from a driver's eye beside a real one of the same kind (links only) · a truck of the library drives through every slip road · pictures **for the owner's OK** · then `[full run]`, report, queued.
+

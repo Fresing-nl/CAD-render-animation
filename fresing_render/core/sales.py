@@ -11,9 +11,9 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
-from . import ral, weather
+from . import place_sun, ral, weather
 
 SKY_BACKGROUNDS = weather.SKY_BACKGROUNDS
 
@@ -113,14 +113,20 @@ def weather_world(world_json: str, preset: str) -> str:
     except ValueError:
         data = {}
     old = data.get("weather") if isinstance(data.get("weather"), dict) else {}
-    base_kw = {k: old[k] for k in weather.State.__dataclass_fields__ if k in old and k != "bow_az"}
+    base_kw = {k: old[k] for k in weather.State.__dataclass_fields__ if k in old and k not in ("bow_az", "real")}
     try:
         base = weather.State(**base_kw)
     except TypeError:
         base = weather.State()
-    st = weather.preset(preset, base)
+    real = place_sun.from_settings(old)                      # task 0863e: a real place and date
+    if real is not None:
+        st = weather.preset(preset, replace(base, real=real, hour=float(old.get("real_hour", base.hour))))
+        old = {**old, "real_hour": st.hour}
+        st = replace(st, hour=base.hour)
+    else:
+        st = weather.preset(preset, base)
     new = dict(old)
-    new.update({k: getattr(st, k) for k in weather.State.__dataclass_fields__ if k != "bow_az"})
+    new.update({k: getattr(st, k) for k in weather.State.__dataclass_fields__ if k not in ("bow_az", "real")})
     new["enabled"] = True
     new["preset"] = preset
     data["weather"] = new

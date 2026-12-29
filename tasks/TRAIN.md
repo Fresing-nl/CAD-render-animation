@@ -9,48 +9,43 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0834c · claude/magical-ritchie-rkn0od · 75152935357f74eac27bb0bf9e8f3a1ae68028d6 · run 51455383867 · queued 24 Dec 16:51
-task 0833e · claude/fervent-euler-91j62s · a2b66975fe1c215d021304fb0056893a95785e3a · run 51463759197 · queued 24 Dec 16:57
-task 0856e · claude/gracious-cerf-kczixn · f51b15730660681c733c6b82fd15d4744b72de3a · run 51619877942 · queued 24 Dec 17:26
-task 0847c · claude/funny-archimedes-n19ynl · fb83479af213ecd316419c649eb67afe3f4b9246 · run 51621028531 · queued 24 Dec 17:41
-task 0854b · claude/elegant-hopper-n9brl7 · 41d257f6714d241d517029f150accffeb9428d59 · run 51619968610 · queued 24 Dec 17:56
-task 0866a · claude/happy-hawking-ge0ool · d7c8657d51dc62b4fa12edf239f0206ffac73854 · run 51620701946 · queued 24 Dec 18:06
-task 0836b · claude/gracious-archimedes-jgjw35 · 3f313ef82fd8d0a145a184e430bae5a521333b5b · run 51621980046 · queued 24 Dec 18:11
-task 0880a · claude/festive-wright-2sq5mi · a69cc47fe387573c338ba49953db12ce61ef69f4 · run 51622112756 · no version · queued 24 Dec 18:16
-task 0825a · claude/intelligent-turing-nnzobo · a14927757387e78abaff862c8f1da9b5f140459f · run 51623875620 · queued 24 Dec 18:24
-task 0880c · claude/ecstatic-hopper-aqh112 · 13a61726fdf851ecae8092005f9ee5547407179e · run 51621054303 · no version · queued 24 Dec 18:25
-task 0873a · claude/blissful-galileo-iauq7y · b7c571c51777c1ce58533add8c98806225929ecc · run 51625193149 · queued 24 Dec 18:25
-task 0860g · claude/exciting-cerf-of74uv · d9a3ac17d9ea5d13834d7aaca106a200864e5cb8 · run 51623839101 · no version · queued 24 Dec 18:30
+
+## On the train
+
+train 0.2.725 · train/0.2.725 · b5b7caaaeacf09e729b03d66dba1165a498afbbb · tasks 0978d, 0920, 0978c · started 29 Dec 20:06
+task 0978d · task/0978d-notice-files · 0235bd575d17fd9d8e70ba6f9c36a1a5c0fe47c1 · run 52574705856 · no version · queued 29 Dec 19:33
+task 0920 · claude/sweet-wright-eyxpwf · 13038b3d0fb0d58df2641604e7c274c085c5ae46 · run 52494766806 · queued 29 Dec 19:35
+task 0978c · task/0978c-notice-joints · c4fc2bf374aa8ec5e64c98c9ea2abb61511f98e8 · run 52583536116 · no version · queued 29 Dec 19:37
 
 ## Left the train
 
-- 23 Dec 23:48 task 0866a waits for the next train: a conflict with task(s) 0857b, 0870a in fresing_render/core/web3d_env.py, tests/test_web3d_workshop.py, which are not on main yet
-- 23 Dec 23:48 task 0857f waits for the next train: a conflict with task(s) 0857b, 0870a, 0838b in fresing_render/blender/animation.py, fresing_render/blender/props.py, fresing_render/blender/review_motions.py, which are not on main yet
-- 24 Dec 00:21 train 0.2.659 landed on main: tasks 0857b, 0870a, 0838b (a5e2427)
-- 24 Dec 00:22 task 0846d sent back: a conflict with main in fresing_render/blender/props.py – merge main into your branch, push, queue again
-- 24 Dec 00:22 task 0866a sent back: a conflict with main in fresing_render/core/web3d_env.py, tests/test_web3d_workshop.py – merge main into your branch, push, queue again
-- 24 Dec 00:22 task 0857f sent back: a conflict with main in fresing_render/blender/animation.py, fresing_render/blender/props.py, fresing_render/blender/review_motions.py – merge main into your branch, push, queue again
-- 24 Dec 00:43 train 0.2.660 landed on main: tasks 0863b, 0856c, 0867 (6acb220)
-- 24 Dec 00:44 task 0854b sent back: the lists every task writes again: tests/data/steps_0585g/dump.json.gz: crane / Every function / step 2 (LEAD): list row lost the row "[\"L\", \"op.set\", \"path\", \"fresing.animations[9]\"]"; tests/data/steps_0585g/dump.json.gz: crane / Every function / step 2 (LEAD): list row has a row nobody's change explains: "[\"L\", \"op.set\", \"path\", \"fresing.animations[10]\"]"; tests/data/steps_0585g/dump.json.gz: crane / Finished video / step 1 (JOINT): list row lost the row "[\"L\", \"op.set\", \"path\", \"fresing.animations[11]\"]"; tests/data/steps_0585g/dump.json.gz: crane / Finished video / step 1 (JOINT): list row has a row nobody's change explains: "[\"L\", \"op.set\", \"path\", \"fresing.animations[12]\"]"; tests/data/steps_0585g/dump.json.gz: crane / Queue video / step 1 (JOINT): list row lost the row "[\"L\", \"op.set\", \"path\", \"fresing.animations[12]\"]" (and 23 more)
-- 24 Dec 00:49 task 0873a sent back: its branch moved on after it queued (CHANGELOG.md, CLAUDE.md, docs/SEARCH-WORDS.md) – wait for that run, then queue again
-- 24 Dec 01:16 train 0.2.661 (tasks 0869a, 0837b, 0873b, 0834c, 0868b, 0870c) red in run 51467574699 (tests/test_user_guide.py::test_our_search_beats_minisearch_on_every_question): looks like main or the test, not the tasks (tests/test_user_guide.py::test_our_search_beats_minisearch_on_every_question failed with task(s) 0643 on board too) – tasks 0869a, 0837b, 0873b, 0834c, 0868b, 0870c wait again in front
-- 24 Dec 01:51 train 0.2.661 (tasks 0869a, 0837b, 0873b, 0834c, 0868b, 0870c) red in run 51472597851 (tests/test_user_guide.py::test_our_search_beats_minisearch_on_every_question), no single task named: the next train takes at most 3
-- 24 Dec 02:24 train 0.2.661 landed on main: tasks 0869a, 0837b, 0873b (01bfe4b)
-- 24 Dec 02:25 task 0856e waits for the next train: a conflict with task(s) 0834c, 0868b, 0870c in CLAUDE.md, which are not on main yet
-- 24 Dec 02:50 train 0.2.662 (tasks 0834c, 0868b, 0870c, 0859f, 0852j) red in run 51482991762 (tests/test_app_search.py::test_every_question_finds_its_function_or_section_in_the_top_3, tests/test_chain_make.py::test_eight_tracks_and_a_chain_run_within_five_milliseconds_a_picture, tests/test_user_guide.py::test_our_search_beats_minisearch_on_every_question), no single task named: the next train takes at most 2
-- 24 Dec 03:21 train 0.2.662 (tasks 0834c, 0868b) red in run 51486782149 (tests/test_user_guide.py::test_our_search_beats_minisearch_on_every_question), no single task named: the next train takes at most 1
-- 24 Dec 03:56 task 0834c sent back: train 0.2.662 (tasks 0834c) red in run 51491316992 (realapp:startupdate) – fix, push, wait for green, queue again
-- 24 Dec 03:57 task 0863e sent back: a conflict with main in fresing_render/blender/states.py – merge main into your branch, push, queue again
-- 24 Dec 03:57 task 0856e waits for the next train: a conflict with task(s) 0868b, 0870c, 0859f, 0852j in CLAUDE.md, docs/img/panel_4_motion.png, fresing_render/blender/ui_motion.py, which are not on main yet
-- 24 Dec 04:23 train 0.2.662 (tasks 0868b, 0870c, 0859f, 0852j) red in run 51496971967 (tests/test_app_search.py::test_every_question_finds_its_function_or_section_in_the_top_3, tests/test_user_guide.py::test_our_search_beats_minisearch_on_every_question), no single task named: the next train takes at most 2
-- 24 Dec 04:47 train 0.2.662 (tasks 0868b, 0870c) red in run 51500630951 (tests/test_user_guide.py::test_our_search_beats_minisearch_on_every_question), no single task named: the next train takes at most 1
-- 24 Dec 05:15 task 0868b sent back: train 0.2.662 (tasks 0868b) red in run 51504004998 (tests/test_user_guide.py::test_our_search_beats_minisearch_on_every_question) – fix, push, wait for green, queue again
-- 24 Dec 05:17 task 0873a sent back: a conflict with main in CLAUDE.md – merge main into your branch, push, queue again
-- 24 Dec 05:17 task 0856e waits for the next train: a conflict with task(s) 0870c, 0859f, 0852j in CLAUDE.md, docs/img/panel_4_motion.png, fresing_render/blender/ui_motion.py, which are not on main yet
-- 24 Dec 05:46 train 0.2.662 (tasks 0870c, 0859f, 0852j, 0868a) red in run 51508394332 (tests/test_app_search.py::test_every_question_finds_its_function_or_section_in_the_top_3, tests/test_user_guide.py::test_our_search_beats_minisearch_on_every_question): looks like main or the test, not the tasks (tests/test_user_guide.py::test_our_search_beats_minisearch_on_every_question failed with task(s) 0834c, 0837b, 0868b, 0869a, 0873b on board too) – tasks 0870c, 0859f, 0852j, 0868a wait again in front, at most 2 on the next train
-- 24 Dec 06:05 train no version landed on main: tasks 0870c, 0859f (c4e7b83)
-- 24 Dec 06:06 task 0856e sent back: a conflict with main in CLAUDE.md – merge main into your branch, push, queue again
-- 24 Dec 06:06 task 0871 sent back: a conflict with main in CLAUDE.md – merge main into your branch, push, queue again
-- 24 Dec 06:30 train 0.2.662 landed on main: tasks 0852j, 0868a (4224354)
-- 24 Dec 17:33 train 0.2.663 (tasks 0868b, 0834c) red in run 51619280369 (realapp:locations, tools/ui_test_locations.py), no single task named: the next train takes at most 1
-- 24 Dec 18:34 task 0868b sent back: train 0.2.663 (tasks 0868b) red in run 51627219437 (realapp:locations, tools/ui_test_locations.py) – fix, push, wait for green, queue again
+- 28 Dec 21:07 train 0.2.705 landed on main: tasks 0836g (67f3691)
+- 28 Dec 22:21 train 0.2.706 landed on main: tasks 0926 (f401886)
+- 28 Dec 23:18 train 0.2.707 landed on main: tasks 0859j (9a047ac)
+- 29 Dec 00:49 train 0.2.708 landed on main: tasks 0893a (ed13a9b)
+- 29 Dec 00:55 task 0905b sent back: a conflict with main in fresing_render/blender/ui_vehicles.py – merge main into your branch, push, queue again
+- 29 Dec 02:59 train 0.2.709 landed on main: tasks 0852m, 0842c (3bc4fe7)
+- 29 Dec 04:19 train 0.2.710 landed on main: tasks 0929 (e8126dd)
+- 29 Dec 04:21 task 0905b waits for the next train: a conflict with task(s) 0936, 0931, 0890b, 0894b, 0934 in fresing_render/blender/vehicles.py, fresing_render/core/vehicles/page.py, which are not on main yet
+- 29 Dec 04:51 train 0.2.711 landed on main: tasks 0936, 0931, 0890b, 0894b, 0934 (472cfbc)
+- 29 Dec 04:53 task 0905b sent back: a conflict with main in fresing_render/blender/vehicles.py, fresing_render/core/vehicles/page.py – merge main into your branch, push, queue again
+- 29 Dec 04:53 task 0870d sent back: a conflict with main in tools/ci_layout.py – merge main into your branch, push, queue again
+- 29 Dec 04:53 task 0944 waits for the next train: a conflict with task(s) 0935, 0943 in docs/COMPANY-USE.md, fresing_render/licenses/COMPANY-USE.md, which are not on main yet
+- 29 Dec 05:27 train 0.2.712 landed on main: tasks 0935, 0943, 0937 (8f5c90b)
+- 29 Dec 05:29 task 0944 sent back: a conflict with main in docs/COMPANY-USE.md, fresing_render/licenses/COMPANY-USE.md – merge main into your branch, push, queue again
+- 29 Dec 05:47 train 0.2.713 landed on main: tasks 0883m (4a96629)
+- 29 Dec 08:55 train 0.2.714 landed on main: tasks 0951 (93b79fe)
+- 29 Dec 09:59 train 0.2.715 landed on main: tasks 0939, 0930a, 0946 (cd1876a)
+- 29 Dec 10:38 train 0.2.716 landed on main: tasks 0944, 0870d, 0905b, 0953 (5afa91c)
+- 29 Dec 11:52 task 0945 sent back: tests/test_render_server_0945.py::test_the_steps_that_make_a_film_longer_are_known fails on main with this task alone, and passes on main without it «AssertionError: assert {'cable_lift....le_combos.py'} == {'drive.py', ...le_combos.py'}» (train 0.2.717, run 52493645103, search 52504366394) – merge main into your branch, fix, push, wait for green, queue again
+- 29 Dec 11:52 train 0.2.717: tasks 0930b wait again in front, together
+- 29 Dec 12:33 train 0.2.717 landed on main: tasks 0930b, 0969, 0938, 0963, 0957, 0964 (68757d2)
+- 29 Dec 12:53 train 0.2.718 landed on main: tasks 0965, 0888b, 0968, 0960, 0956, 0945 (71b28ab)
+- 29 Dec 12:54 task 0952 sent back: a conflict with main in fresing_render/server/farm.py – merge main into your branch, push, queue again
+- 29 Dec 13:14 train 0.2.719 landed on main: tasks 0962 (600ed4a)
+- 29 Dec 17:35 train 0.2.720 landed on main: tasks 0967 (37cacb2)
+- 29 Dec 17:59 train 0.2.721 landed on main: tasks 0961, 0948, 0947 (fe19af2)
+- 29 Dec 18:54 train 0.2.722 landed on main: tasks 0952 (27ae44f)
+- 29 Dec 19:34 train 0.2.723 landed on main: tasks 0949a (329765a)
+- 29 Dec 20:03 train 0.2.724 landed on main: tasks 0972, 0974, 0980, 0978a, 0978b, 0928 (0a8cfa2)
+- 29 Dec 20:06 task 0966 sent back: a conflict with main in fresing_render/server/sender.py – merge main into your branch, push, queue again

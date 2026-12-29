@@ -48,7 +48,7 @@ def _clean():
 
 def _make(set_id, folder):
     ts = tour.SETS[set_id]
-    scene = tour._fresh(ts.models, str(folder))
+    scene = tour._fresh(ts.models, str(folder), ts.quality)
     ts.build(tour.Build(scene, str(folder), "0777"))
     bpy.context.view_layer.update()
     R.REMEMBER.clear()

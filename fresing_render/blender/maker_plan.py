@@ -119,6 +119,23 @@ def _model_centre(scene) -> tuple:
     return (0.0, 0.0)
 
 
+def floor(scene) -> float:
+    """The floor the plan lies on (task 0834c): the machine's building's, 0 without one."""
+    from . import machine_floor
+    try:
+        return machine_floor.plan_level(scene)
+    except Exception:  # noqa: BLE001 – a workshop that cannot be read: 0
+        return 0.0
+
+
+def on_the_floor(scene) -> None:
+    """The workshop's floor went to another height: the plan with it (nothing is written when it lies there)."""
+    ob = plan_object(scene)
+    z = floor(scene) + P.LIFT
+    if ob is not None and abs(ob.location.z - z) > 1e-6:
+        ob.location.z = z
+
+
 def apply_place(scene, place: P.Placement | None = None) -> None:
     """Put the empty where the stored placement (or ``place``, for the moment: Move / Turn while the mouse moves)
     says, and the twin with it (it is the empty's child)."""
@@ -131,7 +148,7 @@ def apply_place(scene, place: P.Placement | None = None) -> None:
         return
     p = state(scene)
     place = place if place is not None else placement(scene)
-    ob.location = (place.x, place.y, P.LIFT)
+    ob.location = (place.x, place.y, floor(scene) + P.LIFT)
     ob.rotation_mode = "XYZ"
     ob.rotation_euler = (0.0, 0.0, place.turn)
     s = place.unit_m or 1.0
@@ -937,7 +954,8 @@ def check_test(scene) -> str:
     _need(min(ang, 180.0 - ang) < 0.5, f"the hall stands {ang:.1f}° turned, not straight")
     ob = plan_object(scene)
     _need(ob is not None and ob.hide_render, "the plan itself would show in renders")
-    _need(abs(ob.location.z - P.LIFT) < 1e-6, f"the plan lies {ob.location.z * 1000:.1f} mm up, not {P.LIFT * 1000:.0f} mm")
+    up = ob.location.z - floor(scene)
+    _need(abs(up - P.LIFT) < 1e-6, f"the plan lies {up * 1000:.1f} mm over the floor, not {P.LIFT * 1000:.0f} mm")
     return f"{p.file_name}: long wall {wall:.2f} m, {len(floor_lines(scene))} lines on the floor"
 
 

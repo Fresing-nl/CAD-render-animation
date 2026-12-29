@@ -13,7 +13,7 @@
     "upper": 52.0,
     "counterweight": 100.0,
     "boom": 28.0,
-    "hook_block": 3.2
+    "hook_block": 4.5
   },
   "cog": {
     "lower": [
@@ -183,9 +183,9 @@
         },
         "rod_pin": {
           "point": [
-            26446.150314581842,
+            25677.68840858448,
             1400.0,
-            49076.30761968826
+            49486.202859428304
           ],
           "axis": [
             0.0,
@@ -218,9 +218,9 @@
         },
         "rod_pin": {
           "point": [
-            26446.150314581842,
+            25677.68840858448,
             -1400.0,
-            49076.30761968826
+            49486.202859428304
           ],
           "axis": [
             0.0,
@@ -1293,9 +1293,9 @@
   "hook_blocks": [
     {
       "name": "main",
-      "mass": 3.2,
-      "falls": 14,
-      "sheaves": 7,
+      "mass": 4.5,
+      "falls": 22,
+      "sheaves": 11,
       "wll": 300.0
     }
   ],
@@ -1308,7 +1308,7 @@
       0.0,
       56.08
     ],
-    "max_line_pull": 12.0,
+    "max_line_pull": 17.5,
     "boom_angle": [
       30.0,
       84.0
@@ -1332,11 +1332,13 @@
   },
   "reeving": {
     "units": "mm",
-    "rope_d": 26.0,
-    "head_r": 584.6,
-    "block_r": 496.9,
-    "head_pitch": 78.0,
-    "block_pitch": 78.0,
+    "rope_d": 30.0,
+    "ropes": 1,
+    "head_r": 292.3,
+    "block_r": 292.3,
+    "head_pitch": 66.0,
+    "block_pitch": 66.0,
+    "dead_end": 90.0,
     "block_above_hook": 1588.4,
     "drum": {
       "centre": [
@@ -1346,11 +1348,54 @@
       ],
       "r": 462.0,
       "w": 1890.0,
-      "joint": "Slew"
+      "joint": "Slew",
+      "leave": 138.14
     },
-    "k": 1.04,
+    "guides": [
+      {
+        "name": "boom foot",
+        "joint": "Luff",
+        "centre": [
+          3006.3,
+          0.0,
+          8643.7
+        ],
+        "r": 120.0,
+        "from": 146.16,
+        "to": 146.16,
+        "y": -330.0
+      },
+      {
+        "name": "hook head",
+        "joint": "Luff",
+        "centre": [
+          25552.5,
+          0.0,
+          49619.3
+        ],
+        "r": 120.0,
+        "from": 151.18,
+        "to": 96.68,
+        "y": -330.0
+      },
+      {
+        "name": "lead sheave",
+        "joint": "Luff",
+        "centre": [
+          28382.0,
+          0.0,
+          49777.3
+        ],
+        "r": 292.3,
+        "from": 96.68,
+        "to": 21.0,
+        "y": -330.0
+      }
+    ],
+    "onto": 45.0,
+    "k": 1.0204,
     "bearings": "roller",
-    "source": "sheave friction factor K = 1.04 (roller bearings), API RP 9B"
+    "source": "sheave efficiency 0.98 (rolling bearings), DIN 15020-1: K = 1 / 0.98"
   },
   "sample": true,
   "source": "invented sample – Fresing Render",

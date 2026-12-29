@@ -2,7 +2,7 @@
 parts where they stand on a still sea; the cable was solved with the vessel moving, in its part's coordinates. Without
 vessel motion on the page the laid cable dipped 0.78 m into the seabed or floated 0.85 m above it. Now its points on
 the seabed lie where the app lays them and its top stays on the vessel at rest; with vessel motion on the page the
-page's own motion puts it back, and the page has no switch to stop it (the cable would leave the seabed)."""
+page's own motion puts it back (since task 0866a also with the page's switch off)."""
 
 import os
 
@@ -140,12 +140,14 @@ def test_without_vessel_motion_the_cable_lies_on_the_seabed(made, tmp_path):
     assert np.abs(gap - app_gap).max() < 0.1, np.abs(gap - app_gap).max()
 
 
-def test_with_vessel_motion_the_page_keeps_it_on(made, tmp_path):
+def test_with_vessel_motion_the_page_has_it_where_the_app_has_it(made, tmp_path):
     scene, _out = made
     scene.frame_set(scene.frame_start)
     app, V = _app_cable(scene, scene.frame_start)
     page, st = _page_cable(scene, tmp_path / "moving.glb", vessel=True, animated=False)
-    assert st["vessel"] and st["vessel"]["keep"] is True       # the page leaves out the switch
+    # task 0866a: the visitor has the switch again – fr_ride.js takes each point along with what carries it
+    # (tests/test_web3d_ride_cables.py: the switch off), before, the cable would have left the seabed
+    assert st["vessel"] and not st["vessel"].get("keep") and st["ride"] is True
     # the page moves the cable's part by the vessel's motion at its first moment: where the app has it
     Vp = env.vessel_matrix(st["vessel"], scene.frame_start * scene.render.fps_base / scene.render.fps)
     moved = page @ Vp[:3, :3].T + Vp[:3, 3]

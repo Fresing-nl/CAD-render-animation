@@ -205,7 +205,7 @@ def after_import(scene, first: bool) -> str:
     from . import maker_workshop as MW
     if MW.has_workshop(scene):
         room = _room_of(scene, machines(scene))
-        from . import maker_site                      # task 0630b: its building stands at level 0
+        from . import maker_site                      # task 0630b: its building's floor goes under it
         try:
             said = maker_site.machine_placed(scene)
         except Exception:  # noqa: BLE001 – the import never stops for it
@@ -228,6 +228,11 @@ def pad_line(scene) -> tuple:
             return "No level pad yet – the first machine you import gets one", False
         return "No level pad yet – Fit the pad makes one under the machine", False
     if MT.pad_off(scene):
+        up = MT.pad_step(scene)                       # task 0834c: over or under it, not only beside it
+        if up:
+            from ..core import units
+            return (f"The machine stands {units.show(abs(up), 'distance')} {'over' if up > 0 else 'under'} its pad: "
+                    "fit it"), True
         return "The machine has moved off its pad", True
     if machine_count(scene) == 0:
         return "A level pad, no machine on it yet", False

@@ -33,7 +33,7 @@ from mathutils import Matrix
 
 from ..core import drive as D
 from ..core import drive_edit as E
-from ..core import drive_models, drive_plan
+from ..core import drive_models, drive_plan, drive_take
 from . import build
 
 LEAN, UPRIGHT, LEVEL = "LEAN", "UPRIGHT", "LEVEL"
@@ -44,6 +44,7 @@ FLOATS = 1.0                        # m: a thing this far over the ground hangs 
 KERB = 0.25                         # m: a step higher than this is said
 SPEED = 1.5                         # m/s: a new drive
 
+MADE_FROM: list = []                # fn(item) -> what else its plan hangs on (task 0889c: how the drives before it left the wheels)
 MODELS: dict = {}                   # kind -> fn(item, drive): a model with the item's own numbers (default: the core's)
 SURFACES: dict = {}                 # kind -> fn(scene, item): what it moves over (default: ``Underfoot``)
 BAKE_HOOKS: dict = {}               # kind -> [fn(k, b, item, ob, track, f0)]: called after the thing's own keys
@@ -52,7 +53,14 @@ SPEEDS: dict = {}                   # kind -> m/s of a new drive
 PLACES: list = []                   # [fn(item, track, surface, z) -> (places, notes) or None]: a thing that stands on the
                                     # ground in its own way (task 0868a: a machine on track sets)
 MEASURES: list = []                 # [fn(scene, item, ob) -> {"front", "ref", "foot"} in its own coordinates, or None]
+DRIVEN: list = []                   # fn() -> names of more things a built animation carries along (a load, a ship; task 0889c)
+NEW: dict = {}                      # kind -> fn(scene, thing, drive): a new path before it is kept (task 0889c)
+NOT_GROUND: list = []               # [fn(scene) -> objects that never are ground] (task 0889c: a transporter and its load)
 
+MOVES: list = []                    # [fn(scene) -> names]: what goes along with a thing that drives, so it is no ground (task 0884c)
+GONE: list = []                     # [fn(scene, item)]: this drive is about to be removed (task 0884c: the strip of the room it needs)
+BAKED: list = []                    # [fn(k)]: every drive of the film has its keys (task 0884c: the trailers, as time goes)
+CLEARED: list = []                  # [fn(scene)]: a built animation came off (task 0884c: trailers go back too)
 PICK: dict = {"drive": "", "id": None}     # the picked dot: ("point", piece, point) | ("speed" / "heading", piece, dot)
 _PLANS: dict = {}                   # name -> (what it was made from, Track)
 _READY: dict = {}                   # step name in the running Build -> (item, Track)
@@ -91,6 +99,11 @@ def _glide(item, drive):
 
 
 MODELS["glide"] = _glide
+
+
+def says_kind(scene, ob) -> str:
+    """The kind of a thing that says itself how it drives (task 0868a: a machine on track sets), or ""."""
+    return next((q["kind"] for q in (fn(scene, None, ob) for fn in MEASURES) if q and q.get("kind")), "")
 
 
 def model_of(item, drive=None):
@@ -292,6 +305,10 @@ def measure(scene, item, front=None, ground=None) -> None:
     item.measured = json.dumps(out)
 
 
+OUT = 0.25                          # m between two looks from the middle of a thing out to its feet
+UPHILL = 0.35                       # m the ground may rise between two of them
+
+
 def _climb(height: float) -> float:
     """How high a step it looks up: half its own height, 15 cm to 1 m – it drives round a table, not onto it."""
     return min(max(0.5 * height, 0.15), 1.0)
@@ -330,7 +347,11 @@ def _home_mode(it) -> str:
 
 
 def driven_names() -> set:
-    """The things a built animation moves along their paths now (their place is kept in ``home``)."""
+    """The things a built animation moves along their paths now (their place is kept in ``home``), and what they carry (``DRIVEN``)."""
+    return _drives_names().union(*(fn() for fn in DRIVEN))
+
+
+def _drives_names() -> set:
     return {it.thing.name for sc in bpy.data.scenes for it in getattr(getattr(sc, "fresing", None), "drives", ())
             if it.home and it.thing is not None}
 
@@ -367,8 +388,8 @@ def home_place(scene, item, ob) -> tuple:
 def moving(scene) -> set:
     """The names of everything that drives, with what hangs on it: none of it is ground."""
     from . import ground_drag as GD
-    obs = [ob for ob in (thing_of(scene, it) for it in items(scene)) if ob is not None]
-    return set(GD.members(scene, obs)) if obs else set()
+    obs = [ob for ob in (thing_of(scene, it) for it in items(scene)) if ob is not None] + [ob for fn in NOT_GROUND for ob in fn(scene)]
+    return (set(GD.members(scene, obs)) if obs else set()).union(*(fn(scene) for fn in MOVES))
 
 
 def _ground(scene, item=None):
@@ -377,6 +398,18 @@ def _ground(scene, item=None):
     if item is not None and item.thing is not None and item.thing.name not in names:
         names |= set(GD.members(scene, [item.thing]))
     return GD.Ground(scene, names)
+
+
+def feet_from(ground, xy, feet, z: float, climb: float) -> np.ndarray:
+    """The height under each of the points ``feet`` (k, 2) when it stands at ``xy`` on the height ``z``: walked out to them, so on a hill the feet
+    of a long thing find the hill as well (task 0916b)."""
+    xy, feet = np.asarray(xy, float), np.asarray(feet, float)
+    n = max(int(math.ceil(np.hypot(*(feet - xy).T).max() / OUT)), 1)
+    last = np.full(len(feet), float(z))
+    for e in np.arange(1, n + 1) / n:
+        got, who = ground.under(xy + (feet - xy) * e, np.maximum(z + climb, last + UPHILL))
+        last = np.where((who == -2) & (ground.floor > last + KERB), last, got)
+    return last
 
 
 class Underfoot(D.Surface):
@@ -392,22 +425,23 @@ class Underfoot(D.Surface):
         n, k = P.shape[:2]
         out = np.empty((n, k))
         z = self.z if z is None else z
+        own = feet_from(self.ground, P[0].mean(0), P[0], z, self.climb) if n and k > 1 else np.full(k, float(z))
         i = 0
         gap = np.hypot(*np.diff(P.mean(1), axis=0).T).mean() if n > 1 else 1.0
         least = max(1, int(LOOK / max(gap, 1e-6)))
         size = 64
         while i < n:
             j = min(n, i + max(size, least))
-            got, who = self.ground.under(P[i:j].reshape(-1, 2), z + self.climb)
-            if self.ground.floor > z + 0.6:                       # beside ground that lies lower: the floor is no step up
-                got = np.where(who == -2, z, got)
-            got = got.reshape(-1, k)
-            far = np.abs(got.mean(1) - z) > 0.5 * self.climb      # the look starts anew before the level can change
+            # (each foot looks from its own last height, never lower than from the middle's: up a hill the front stands higher)
+            got, who = self.ground.under(P[i:j].reshape(-1, 2), np.tile(np.maximum(z, own) + self.climb, j - i))
+            got, who = got.reshape(-1, k), who.reshape(-1, k)
+            got = np.where((who == -2) & (self.ground.floor > own + KERB), own, got)       # beside ground that lies lower: the floor is no step up
+            far = np.abs(got - own).max(1) > 0.5 * self.climb     # the look starts anew before the level can change
             stop = int(np.argmax(far)) if far.any() else j - i
             stop = min(max(stop, least), j - i)
             out[i:i + stop] = got[:stop]
             i += stop
-            z = float(out[i - 1].mean())
+            z, own = float(out[i - 1].mean()), out[i - 1]
             size = 16 if far.any() else min(size * 2, 512)
         self.z = z
         return out
@@ -474,7 +508,7 @@ def planner(scene, item, fps: float, drive=None, ground=None) -> drive_plan.Plan
 
 
 def _made_from(item, fps) -> tuple:
-    return (item.data, round(float(item.speed), 6), round(float(item.radius), 6), item.measured, float(fps))
+    return (item.data, round(float(item.speed), 6), round(float(item.radius), 6), item.measured, float(fps), *(fn(item) for fn in MADE_FROM))
 
 
 def track_of(scene, item, fps: float = 25.0):
@@ -637,7 +671,35 @@ def bake(k, b, f0, _f1) -> None:
     k.last_key = max(k.last_key, last)
     for fn in (*BAKE_HOOKS.get("*", ()), *BAKE_HOOKS.get(read(item).kind, ())):
         fn(k, b, item, ob, track, f0)
+    _bake_leads(k, item, label, track, f0)
+    from . import vehicle_blur
+    vehicle_blur.note(k, b, f0, last)                                  # task 0847e: motion blur while it drives
     STATS.update(keys=len(keys), frames=len(track))
+    if not any(x.enabled and x.as_pointer() in _READY for x in k.anim.blocks):         # that was the last one
+        for fn in BAKED:
+            fn(k)
+
+
+def _bake_leads(k, item, label: str, track, f0: int) -> None:
+    """The lead motions moved while it was driven (``Drive.extra["leads"]``): their joints' values at every frame."""
+    from ..core import lead_motions as core
+    from . import lead_motions as LM
+    for name, rows in drive_take.rows_of(read(item).extra).items():
+        lm = LM.find(k.scene, name)
+        if lm is None:
+            k.warnings.append(f"'{label}': the lead motion '{name}' that was moved on the way is gone")
+            continue
+        lib = LM.lib_of(k.scene)
+        c, seen = LM.to_core(lm), {}
+        vals = []
+        for p in np.round(drive_take.at(rows, track.t - track.t[0]), 4).tolist():
+            if p not in seen:
+                seen[p] = core.values(c, p, lib)
+            vals.append(seen[p])
+        for j in LM.usable(k.scene, lm, lib):
+            if j.name in vals[0]:
+                joint_keys(k, j, label, f0, [v[j.name] for v in vals])
+        k.lead_pos[name] = float(drive_take.at(rows, float(track.t[-1] - track.t[0])))
 
 
 def _as_keyed(ob, rest, delta) -> np.ndarray:
@@ -655,7 +717,9 @@ def _as_keyed(ob, rest, delta) -> np.ndarray:
 
 def after(scene, _anim, _blocks, warnings) -> None:
     """Something that drives while what it hangs on moves too: its path was worked out for a carrier that stands still."""
-    names = driven_names()
+    from . import vehicle_tyres
+    vehicle_tyres.after(scene, warnings)                               # task 0847e: now the parts' own keys are written
+    names = _drives_names()
     for name in sorted(names):
         ob = scene.objects.get(name)
         up = ob.parent if ob is not None else None
@@ -674,6 +738,13 @@ def _moves(ob) -> bool:
                if len(c.keyframe_points) > 1 and not c.data_path.startswith("hide"))
 
 
+def _other(k, name: str, f0: int) -> str:
+    """The label of the step that still moves a joint at frame ``f0`` (task 0847g), or ""."""
+    from . import animation
+    sid = next((i for i, (_a, z) in zip(reversed(k.jsid.get(name, [])), reversed(k.jwin.get(name, []))) if z > f0), "")
+    return next((animation.block_label(b) for b in k.anim.blocks if sid and animation._step_id(b) == sid), "")
+
+
 def joint_keys(k, joint, label: str, f0: int, values) -> bool:
     """For a kind's hook (wheels, steering): ``joint``'s value at every frame from ``f0``. When another step moves it at that
     time the later one takes over, and Build says which two."""
@@ -682,7 +753,7 @@ def joint_keys(k, joint, label: str, f0: int, values) -> bool:
     name, f1 = joint.name, f0 + len(values) - 1
     held = k.driven.setdefault(("joint", name), [])
     if k.busy_until.get(name, 0) > f0:
-        other = next((o for a, z, o in held if a < f1 and f0 < z), "")
+        other = next((o for a, z, o in held if a < f1 and f0 < z), "") or _other(k, name, f0)
         k.warnings.append(f"'{label}' and " + (f"'{other}'" if other else "another step")
                           + f" both move '{name}' at the same time; '{label}' takes over")
     held.append((f0, f1, label))
@@ -699,6 +770,9 @@ def joint_keys(k, joint, label: str, f0: int, values) -> bool:
 
 def cleared(scene) -> None:
     """Stop, or Build's own clear: everything that drove stands where it stood."""
+    from . import vehicle_blur, vehicle_tyres
+    vehicle_tyres.cleared(scene)
+    vehicle_blur.off(scene)
     for it in items(scene):
         m, mode = _home(it), _home_mode(it)
         if it.home and it.thing is not None:
@@ -708,6 +782,8 @@ def cleared(scene) -> None:
             it.thing.matrix_basis = m
         if it.home:
             it.home = ""
+    for fn in CLEARED:
+        fn(scene)
 
 
 def shown_name(ob) -> str:
@@ -749,9 +825,11 @@ def add(scene, ob, points, z: float | None = None, kind: str = "glide", preset: 
     why = check_thing(scene, ob)
     if why:
         raise RuntimeError(why)
-    if kind == "glide" and not preset:                       # task 0868a: a thing that says how it drives
-        kind = next((q["kind"] for q in (fn(scene, None, ob) for fn in MEASURES) if q and q.get("kind")), kind)
+    if kind == "glide" and not preset:
+        kind = says_kind(scene, ob) or kind
     drive = D.drawn(kind, points, preset, closed=closed)
+    if kind in NEW:
+        NEW[kind](scene, ob, drive)
     if z is not None:
         drive.extra["z"] = round(float(z), 4)
     if _keeper(scene, ob) is not None:
@@ -772,11 +850,87 @@ def add(scene, ob, points, z: float | None = None, kind: str = "glide", preset: 
     return it
 
 
-def look(scene, item, front=None) -> None:
+def add_driven(scene, ob, drive: D.Drive, own) -> object:
+    """A new drive for ``ob`` from its first take; ``own`` holds what was measured for it (``drive_live``). ValueError in words."""
+    it = items(scene).add()
+    try:
+        it.name, it.thing = free_name(scene, shown_name(ob)), ob
+        it.data = json.dumps(D.to_data(drive), separators=(",", ":"))
+        it.speed, it.radius, it.ride, it.front, it.measured = own.speed, own.radius, own.ride, own.front, own.measured
+        it.takes.add().name = drive_take.next_name(())
+        track_of(scene, it)
+    except (ValueError, RuntimeError):
+        items(scene).remove(len(items(scene)) - 1)
+        raise
+    scene.fresing.drives_index = len(items(scene)) - 1
+    PICK.update(drive="", id=None)
+    return it
+
+
+# ---- takes: the one that counts lies in ``item.data``, its row in ``item.takes`` is empty meanwhile
+
+def take_index(item) -> int:
+    return min(max(int(item.get("take", 0)), 0), max(len(item.takes) - 1, 0))
+
+
+def pick_take(scene, item, i: int) -> None:
+    """Another take is the drive now: its steps get its length."""
+    was = take_index(item)
+    if not 0 <= i < len(item.takes) or i == was:
+        return
+    data = item.takes[i].data
+    if not data:
+        return
+    item.takes[was].data, item.takes[i].data = item.data, ""
+    item["take"] = i
+    item.data = data
+    PICK.update(drive="", id=None)
+    changed(scene, item)
+
+
+def add_take(scene, item, drive: D.Drive, name: str = "") -> str:
+    """Keep ``drive`` as a take of its own and pick it. A path without takes yet stays as the first one."""
+    if not len(item.takes):
+        item.takes.add().name = "Drawn path" if read(item).made != "driven" else drive_take.next_name(())
+        item["take"] = 0
+    text = json.dumps(D.to_data(drive), separators=(",", ":"))
+    t = item.takes.add()
+    t.name, t.data = name or drive_take.next_name(q.name for q in item.takes), text
+    pick_take(scene, item, len(item.takes) - 1)
+    return item.takes[len(item.takes) - 1].name
+
+
+def remove_take(scene, item, i: int) -> None:
+    """One take less; the last one stays (then the drive itself is removed)."""
+    n = len(item.takes)
+    if n < 2 or not 0 <= i < n:
+        return
+    if i == take_index(item):
+        pick_take(scene, item, i - 1 if i else 1)
+    at = take_index(item)
+    item.takes.remove(i)
+    item["take"] = at - (i < at)
+
+
+def lead_renamed(scene, old: str, new: str) -> None:
+    """A lead motion got another name: the takes that moved it know it."""
+    for it in items(scene):
+        for own in (it, *it.takes):
+            if own.data and '"leads"' in own.data:
+                try:
+                    data = json.loads(own.data)
+                except ValueError:
+                    continue
+                extra = drive_take.renamed(data.get("extra"), old, new) if isinstance(data, dict) else None
+                if extra is not None:
+                    own.data = json.dumps({**data, "extra": extra}, separators=(",", ":"))
+
+
+def look(scene, item, front=None, ground=None) -> None:
     """A thing taken for a drive: measured, its turning circle and how it follows the ground set to what suits it."""
     from . import vessel_motion
     with vessel_motion.at_rest(scene):
-        measure(scene, item, front)
+        measure(scene, item, front, ground)
     m = measured(item)
     item.radius = max(round(0.75 * m["size"][0], 1), 0.3)
     item.ride = LEVEL if m["gap"] >= FLOATS else LEAN
@@ -823,6 +977,8 @@ def remove(scene, item) -> None:
     s = scene.fresing
     i = s.drives.find(item.name)
     _PLANS.pop(item.name, None)
+    for fn in GONE:
+        fn(scene, item)
     s.drives.remove(i)
     s.drives_index = max(0, min(s.drives_index, len(s.drives) - 1))
     PICK.update(drive="", id=None)
@@ -877,12 +1033,15 @@ def summary(scene, item) -> str:
 
 def unit_of(item) -> tuple:
     """(m/s of one, its name) of the speeds the panel shows: km/h or mph on land, knots at sea."""
-    from ..core import units
     try:
-        sea = model_of(item).speed_unit == "kn"
+        return unit_for(model_of(item))
     except ValueError:
-        sea = False
-    if sea:
+        return unit_for(None)
+
+
+def unit_for(model) -> tuple:
+    from ..core import units
+    if getattr(model, "speed_unit", "") == "kn":
         return 1852.0 / 3600.0, "knots"
     if units.current()._units["speed"].key in units.IMPERIAL_KEYS:
         return 1609.344 / 3600.0, "mph"

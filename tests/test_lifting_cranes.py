@@ -199,7 +199,7 @@ def test_crane_use_on_each_class(name):
     rs = cfg.radius
     for r in (rs[0] + 0.3, rs[len(rs) // 2] - 0.4, rs[-1] - 0.2):
         lk = lifting.lookup(cfg, r)
-        load_kg = 0.5 * lk.capacity
+        load_kg = 0.7 * lk.capacity - lifting.kg(block)      # (the block hangs on the same chart: CC-1600's weighs 44 t)
         res = lifting.crane_use(load_kg, r, cfg, rigging=lifting.kg(0.1), hook_block=lifting.kg(block))
         assert res.details["row_radius"] >= r and res.details["capacity"] == lk.capacity
         assert 0.5 < res.use < 1.0 and res.status in (lifting.OK, lifting.AMBER)

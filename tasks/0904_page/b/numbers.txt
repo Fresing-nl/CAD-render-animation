@@ -1,0 +1,7 @@
+Moving one part, in the 3D view's update | 71 – 72 ms | 77 ms | 73 ms
+Moving the camera, in the 3D view's update | 71 – 73 ms | 76 ms | 83 ms
+One small test picture (192 × 108) | 2.4 – 2.5 s | 2.7 s | 3.8 s
+Laying the track | – | 1.9 s | 3.9 s
+Making the stones, once a session | – | 4.2 s | 4.4 s
+Another look for the track | – | 0.05 s | 1.2 s
+Memory | 1.8 GB | 2.3 GB | 2.9 GB

@@ -517,7 +517,7 @@
           "point": [
             3510.0,
             0.0,
-            2930.0
+            3330.0
           ],
           "axis": [
             0.0,
@@ -3091,8 +3091,8 @@
     {
       "name": "main",
       "mass": 0.45,
-      "falls": 4,
-      "sheaves": 2,
+      "falls": 10,
+      "sheaves": 5,
       "wll": 40.0
     }
   ],
@@ -3129,10 +3129,12 @@
   "reeving": {
     "units": "mm",
     "rope_d": 16.0,
-    "head_r": 195.6,
-    "block_r": 166.3,
-    "head_pitch": 48.0,
-    "block_pitch": 48.0,
+    "ropes": 1,
+    "head_r": 155.9,
+    "block_r": 155.9,
+    "head_pitch": 35.2,
+    "block_pitch": 35.2,
+    "dead_end": 48.0,
     "block_above_hook": 680.8,
     "drum": {
       "centre": [
@@ -3142,11 +3144,67 @@
       ],
       "r": 296.0,
       "w": 620.0,
-      "joint": "Slew"
+      "joint": "Slew",
+      "leave": 170.15
     },
-    "k": 1.04,
+    "guides": [
+      {
+        "name": "boom foot",
+        "joint": "Luff",
+        "centre": [
+          -730.0,
+          0.0,
+          4435.0
+        ],
+        "r": 64.0,
+        "from": 129.15,
+        "to": 90.0,
+        "y": -70.4
+      },
+      {
+        "name": "boom mouth",
+        "joint": "Luff",
+        "centre": [
+          8419.0,
+          0.0,
+          4435.0
+        ],
+        "r": 64.0,
+        "from": 90.0,
+        "to": 86.87,
+        "y": -70.4
+      },
+      {
+        "name": "boom head",
+        "joint": "Telescope 4",
+        "centre": [
+          9978.2,
+          0.0,
+          4274.0
+        ],
+        "r": 64.0,
+        "from": 86.87,
+        "to": 8.0,
+        "y": -70.4
+      },
+      {
+        "name": "lead sheave",
+        "joint": "Telescope 4",
+        "centre": [
+          9990.0,
+          0.0,
+          3530.0
+        ],
+        "r": 155.9,
+        "from": 8.0,
+        "to": -37.0,
+        "y": -70.4
+      }
+    ],
+    "onto": 45.0,
+    "k": 1.0204,
     "bearings": "roller",
-    "source": "sheave friction factor K = 1.04 (roller bearings), API RP 9B"
+    "source": "sheave efficiency 0.98 (rolling bearings), DIN 15020-1: K = 1 / 0.98"
   },
   "sample": true,
   "source": "invented sample – Fresing Render",

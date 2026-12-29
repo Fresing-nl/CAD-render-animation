@@ -323,7 +323,7 @@ class Hold:
         if self.placed.words:
             out.append(self.placed.words[:1].upper() + self.placed.words[1:])
         if self.machine:
-            out.append("The machine goes along; the floor stays at " + _show(0.0))
+            out.append("The machine goes along; the floor stays at " + _show(self.b.level))
         if self.new:
             out.append("Click where it stands · R turns it 15° · Ctrl: no catching · Esc stops")
         else:
@@ -382,7 +382,8 @@ class Hold:
         p = self.placed
         t0 = time.perf_counter()
         try:
-            words = MS.move(self.scene, self.b.id, p.dx, p.dy, p.turn)
+            with MS.MF.film(self.scene) as film:
+                words = MS.move(self.scene, self.b.id, p.dx, p.dy, p.turn)
         except MS.ERRORS as exc:
             OS.say(self.scene, str(exc), bad=True)
             _say(str(exc), bad=True)
@@ -391,8 +392,8 @@ class Hold:
         TIMES["put"] = time.perf_counter() - t0
         OS._push(f"Move the {self.name}")
         now = MS.building(self.scene, self.b.id)
-        OS.say(self.scene, words or (f"{self.name}: floor at {_show(now.level)}" + (
-            f", {MS.FIT_WORDS[now.stamp_id]}" if now.stamp_id in MS.FIT_WORDS else "") if now is not None else ""),
+        OS.say(self.scene, film.add(words or (f"{self.name}: floor at {_show(now.level)}" + (
+            f", {MS.FIT_WORDS[now.stamp_id]}" if now.stamp_id in MS.FIT_WORDS else "") if now is not None else "")),
             bool(words))
         return "put"
 

@@ -50,6 +50,7 @@ class T:
     tyre_w: float = 0.0
     z_rail: float = 0.0            # the rails' lower edge
     pitch: float = field(default=0.0)          # from tyre to tyre of a twin wheel
+    free: tuple | None = None      # (x, y): a free place on the bed's floor (``truck_gear.on_bed``)
 
     def __post_init__(self):
         r = self.wheel_r

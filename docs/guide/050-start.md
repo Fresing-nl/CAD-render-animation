@@ -66,6 +66,13 @@ The Fresing assets pack goes with the app. Files you put into its folder yoursel
 without an answer – and from Settings > Installed apps when you do not press Y – they are kept in **Documents\Fresing
 Render\Own files from Fresing Assets**.
 
+**Files of your own in the install folder stay.** A project, a render or a folder you saved there (also in Blender's
+folder) is not removed: it stays where it is, and the window says how many files stayed and names them. Only what the
+app put there goes. Blender's settings go too, and with them the folders of other add-ons you installed in this Blender:
+only projects and 3D models in those stay. If the window says that a folder could not be read, it stayed whole: restart
+the PC and uninstall again. When the assets pack's list is damaged, every file in its folder is kept in Documents, because
+yours cannot be told from the pack's.
+
 README.txt in the installer folder has the details: company PCs, updates, removing the app.
 
 <a id="updates"></a>
@@ -108,14 +115,18 @@ a newer version. When there is one, **Update available** appears at the top of t
     second window, a queued render, the PC check): close it first.
 - **When an update fails** the app opens again with the old version and says **The update did not
   work**, with the reason. It works as before; press **Update now** again later. Even when Windows held
-  a file so the new version could not be put in place, the app puts the old version back first, so the
-  Fresing tab is always there. If the PC was switched off during an update, the next start finds that
+  a file so the new version could not be put in place, or another version than the offered one came out, the app
+  puts the old version back first, so the Fresing tab is always there. For that it keeps a safety copy during the
+  update: when there is no room for it on the disk, nothing is changed and the message says so – make room, then
+  press **Update now** again. If the PC was switched off during an update, the next start finds that
   out by itself and offers **Update now** again.
 - Your projects, renders, templates and settings stay as they are.
 - Versions before 0.2.16 cannot do this yet: run the newest installer once over them
   ([Install](#start)). A version that needs a newer Blender also comes as an installer; the app then
   says so and links to its release page.
-- If **Check now** says online access is off: click **Allow online access** in **Fresing > Settings… > Updates**
+- **Updated to … – not all of it**: the new version works, but its layout files could not be written. The app
+  tries again at every start; if the message comes back, run Install.bat of that version.
+- If **Check now** or **Update now** says online access is off: click **Allow online access** in **Fresing > Settings… > Updates**
   ([Allow online access](#allow-online)).
 - After an update's restart the questions come one at a time: first the one about work that was never saved
   (if there is any), then **What's new**. The "What's new" fold in the left panel starts folded.

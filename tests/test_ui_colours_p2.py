@@ -115,7 +115,7 @@ def test_set_down_marker(monkeypatch, fake):
 
 
 def _maker_window(monkeypatch, fake, ground):
-    ctx = types.SimpleNamespace(region=types.SimpleNamespace(type="WINDOW"), region_data=None,
+    ctx = types.SimpleNamespace(region=types.SimpleNamespace(type="WINDOW"), region_data=None, scene=None,
                                 preferences=types.SimpleNamespace(system=types.SimpleNamespace(ui_scale=1.0)))
     monkeypatch.setattr(maker_window.bpy, "context", ctx, raising=False)
     monkeypatch.setattr(maker_window, "is_view", lambda c: True)
@@ -169,7 +169,7 @@ def _workshop(monkeypatch, fake, ground):
     sq = [(0, 0), (1, 0), (1, 1), (0, 1)]
     monkeypatch.setattr(maker_workshop_draw, "DRAW", {
         "plan": [sq], "show_pick": False, "outline": [sq], "chain": None, "clicks": None, "opening": None,
-        "point": None})
+        "point": None, "level": None})
     _ground(monkeypatch, fake, ground)
     maker_workshop_draw.draw_view()
     return fake.batches, fake.palette

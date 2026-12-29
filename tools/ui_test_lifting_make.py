@@ -21,6 +21,7 @@ META = {
               'background, the crane in the library, Place now, Cancel leaves nothing (ui_test_lifting_make.py)'),
 }
 
+import copy
 import importlib
 import os
 import sys
@@ -162,9 +163,8 @@ def s_start():
     log("extension", pkg())
     press("ESC")                                      # the splash screen first (CLAUDE.md 8)
     L().set_understood(True)
-    loc = mod("blender.locations")
-    S["places"] = open(loc.path(), "rb").read() if os.path.isfile(loc.path()) else None      # put back at the end (task 0629e)
-    loc.set_mine_root(LIB_ROOT)  # task 0272: the own folders (was the library folder)
+    S["mine"] = copy.deepcopy(mod("blender.locations").state()["mine"])        # (put back at the end)
+    mod("blender.locations").set_mine_root(LIB_ROOT)  # task 0272: the own folders (was the library folder)
     return 2.0
 
 
@@ -377,6 +377,10 @@ def s_cancelled():
           f"{made_items()} vs {S['before']}")
     check("the panel says it was cancelled", "cancelled" in O().STATE.get("message", ""), O().STATE.get("message", ""))
     bpy.context.preferences.system.use_region_overlap = True        # put back (CLAUDE.md 8: preferences are saved)
+    loc = mod("blender.locations")                    # the user's own folders too: the next test of the job starts with them
+    loc.set_mine_root("")
+    loc.state()["mine"].update(S["mine"])
+    loc.save_state()
     return 0.5
 
 
@@ -385,9 +389,6 @@ def s_finish():
     failed = [r for r in RESULTS if not r[1]]
     log(f"RESULT {len(RESULTS) - len(failed)}/{len(RESULTS)} passed")
     LOG.close()
-    if S.get("places") is not None:                   # the next test in this settings folder finds the user's own folders again
-        with open(mod("blender.locations").path(), "wb") as fh:
-            fh.write(S["places"])
     bpy.ops.wm.quit_blender()
     return None
 

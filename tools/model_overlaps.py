@@ -96,6 +96,9 @@ def moving_pair(a: str, b: str) -> bool:
     everything they meet: never one body with it – the motion check judges them."""
     if any(m in a or m in b for m in MOVING):
         return True
+    # a loader crane's hook without rope takes the rope hook's place: the app shows the one or the other (task 0833e)
+    if a.startswith("FIXED HOOK") != b.startswith("FIXED HOOK"):
+        return True
     # a crawler's track links turn against each other round the wheels, each shoe rides on its own link; and the hook
     # block hangs on the hoist (its CAD place can be inside the boom: the animation lowers it)
     track = ("TRACK LINK", "TRACK SHOE")

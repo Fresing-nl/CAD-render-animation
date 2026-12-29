@@ -25,6 +25,7 @@ from .checks import (CRANE_A, DATA, H, MILL, _boom_joint, _check, _mill_scene, _
                      _queue_job, _update, line)
 
 SMALL_ENV = "FRESING_PCCHECK_HEAVY_SMALL"
+SMALL_EEVEE_SAMPLES = 8                          # the app's own renders use 64 (queue._setup_animation)
 
 
 def small() -> bool:
@@ -331,6 +332,7 @@ def heavy_import_into_project(ctx):
     from ..blender import build, lifting, lifting_plan as LP, lifting_zones as LZ, logic, workspaces
     step = _step(ctx)
     bpy.ops.wm.read_homefile(use_empty=True)
+    ctx.loaded = ("", "")                                   # the lines after this one import the machine anew
     scene = bpy.context.scene
     workspaces.use_all(scene)
     scene.fresing.out_folder = os.path.join(ctx.work, "renders")
@@ -658,11 +660,17 @@ def _eevee_test(ctx, scene, res: str, fmt: str, key: str, title: str):
     if not len(a.blocks):
         b = a.blocks.add()
         b.kind, b.joint, b.duration, b.use_from, b.to_angle = "JOINT", j.name, 2.0, False, math.radians(30)
+    from ..blender import queue
+    if small():                                  # task 0882: 64 EEVEE samples are a minute without a graphics card
+        os.environ[queue.EEVEE_SAMPLES_ENV] = str(SMALL_EEVEE_SAMPLES)     # read by the background renderer
     try:
         job = _queue_job(ctx, scene, "TEST", animation=a.name, minutes=30)
     except RuntimeError as exc:
         ctx.gpu_optional(exc)
         raise
+    finally:
+        if small():
+            os.environ.pop(queue.EEVEE_SAMPLES_ENV, None)
     ctx.metric(key.replace("_", " "), _per_frame(job.message), "s/frame")
     ctx.picture(job.output, key, title, model_check=False, gpu_optional=True, width=760,
                 settings=f"{res.upper()} EEVEE, a middle frame of the time test")
@@ -1350,6 +1358,8 @@ def heavy_demo(ctx):
     _check(len(s.joints) >= demo.MIN_JOINTS, f"the demo has {len(s.joints)} joints, not {demo.MIN_JOINTS}")
     hook = s.joints.get(demo.HOOK)                          # task 0247: the deck crane's hook on its hoist wire
     _check(hook is not None and hook.follows == demo.CRANE_TRAVEL, "the deck crane's hook does not follow its wire")
+    gap = demo.luff_gap(scene, -20.0)                       # task 0807e: her two luffing cylinders hold the boom
+    _check(len(s.cylinders) == 2 and 0.0 <= gap < 0.001, "the deck crane's luffing cylinders do not follow her boom")
     for n, _rpm in demo.turning_joints(demo.Demo(scene, folder, "pccheck", small=small())):   # task 0153
         j = s.joints.get(n)
         _check(j is not None and j.is_motor, f"the vessel's '{n}' is not there or does not turn without end")
@@ -1755,7 +1765,7 @@ def heavy_plants(ctx):
     import numpy as np
     from mathutils import Euler
 
-    from ..blender import maker_scatter as MS, maker_terrain as M
+    from ..blender import maker_scatter as MS, maker_scatter_view as V, maker_terrain as M
     z = sizes()
     side = 900.0 if small() else 2450.0
     scene = ctx.fresh(CRANE_A)
@@ -1789,6 +1799,7 @@ def heavy_plants(ctx):
         for k in range(5):                          # the camera turns a little: the trees cut again
             cam.rotation_euler.z = np.radians(4.0 * (k + 1))
             t0 = time.perf_counter()
+            V.settle_camera(scene, z["w"] // 2)     # (a big wood: the squares the 3D view draws, task 0819)
             dg.update()
             moves.append(time.perf_counter() - t0)
         cam.rotation_euler.z = 0.0
@@ -1805,6 +1816,80 @@ def heavy_plants(ctx):
         _memory(ctx)
         out.append(f"{n:,} trees: worked out {made:.1f} s, render {info['seconds']} s, a camera move {move:.0f} ms")
     return "; ".join(out)
+
+
+@line("heavy.big_woods", "Big woods: a million plants on 2.6 x 2.6 km, walked through and rendered", "0.2.667", (H,),
+      expected=150,
+      what="A terrain of 2.6 x 2.6 km overgrown with trees, conifers and bushes (about a million plants; scaled down 0.7 x 0.7 km "
+           "with about 70,000). How long the plants take, how long the 3D view's squares of far woods take to be made, the "
+           "work of a walk of 10 x 5 m through the wood, a brush stroke, the Solid view's picture (with a graphics card), and "
+           "a picture from high up with the wood to the horizon (graphics card, draft)",
+      shows="Whether far trees stay cheap on this PC: a picture and its memory hardly depend on how far the wood goes on, and "
+            "walking works out a few squares at a time",
+      not_shown="The 3D view's real frame rate on your screen (the check runs without a window)")
+def heavy_big_woods(ctx):
+    import bpy
+    import numpy as np
+    from mathutils import Euler
+
+    from ..blender import maker_scatter as MS, maker_scatter_view as V, maker_terrain as M
+    from ..core import scatter as S
+    z, w = sizes(), sizes()["w"] // 2
+    side = 700.0 if small() else 2600.0
+    scene = ctx.fresh(CRANE_A)
+    t = M.make(scene, side, side, 2.0)
+    x0, y0, x1, y1 = t.rect
+    cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+    t.hills(amp=30.0, scale=450.0, keep_flat=70.0, centre=(cx, cy))
+    M.update(scene)
+    t0 = time.time()
+    lids = [MS.add_layer(scene, k).id for k in ("broadleaf", "conifer", "bush")]
+    X, Y = t.grid(t._all())
+    for lid in lids:
+        t.channels[S.PREFIX + lid][:] = (np.hypot(X - cx, Y - cy) > 60.0).astype(np.float32)
+    t.touch()
+    M.update(scene)
+    n = sum(MS.count(scene, lid) for lid in lids)
+    ctx.metric("plants", n, "")
+    ctx.metric("worked out", time.time() - t0, "s")
+    _check(V.big(scene), f"{n:,} plants on {side:g} m are not taken for a big wood")
+    gz = float(t.height(np.array([cx]), np.array([cy - 80.0]))[0])
+    cam = scene.camera = bpy.data.objects.new("Big woods", bpy.data.cameras.new("Big woods"))
+    scene.collection.objects.link(cam)
+    cam.location, cam.rotation_euler, cam.data.clip_end = (cx, cy - 80.0, gz + 3.0), Euler((np.radians(88.0), 0, 0)), 20000.0
+    dg = bpy.context.evaluated_depsgraph_get()
+    t0 = time.perf_counter()
+    V.settle_camera(scene, w)
+    dg.update()
+    ctx.metric("squares made", time.perf_counter() - t0, "s")
+    squares = V.squares(scene)
+    _check(squares and sum(len(ob.data.vertices) for ob in squares.values()) == n, "the squares do not hold every plant")
+    walk = []
+    for k in range(10):
+        cam.location.y -= 5.0
+        t0 = time.perf_counter()
+        V.settle_camera(scene, w)
+        dg.update()
+        walk.append(1000.0 * (time.perf_counter() - t0))
+    walk = float(np.median(walk))
+    ctx.metric("a step of 5 m", walk, "ms")
+    t0 = time.perf_counter()
+    t.channel_dab(S.PREFIX + lids[-1], cx + 100.0, cy, 15.0, 1.0, True)
+    M.update(scene)
+    dg.update()
+    dab = 1000.0 * (time.perf_counter() - t0)
+    ctx.metric("a touch of the brush", dab, "ms")
+    if ctx.has_gpu:                 # (as in heavy.plants)
+        _first, again = first_draw(scene, w, z["h"] // 2, os.path.join(ctx.work, "big_woods_solid.png"))
+        scene.camera = cam
+        ctx.metric("Solid view picture", again, "s")
+    cam.location = (cx, y0 + 0.08 * side, gz + min(260.0, 0.25 * side))
+    cam.rotation_euler = Euler((np.radians(76.0), 0, 0))
+    info = _still(ctx, scene, "big_woods", f"A wood of {n:,} plants to the horizon (draft)", w, z["h"] // 2, "draft",
+                  gpu=ctx.has_gpu)
+    _memory(ctx)
+    return (f"{n:,} plants: a step of 5 m {walk:.0f} ms, a touch of the brush {dab:.0f} ms, render from high up "
+            f"{info['seconds']} s")
 
 
 @line("heavy.welds", "Welded frame: how fast the welds are found", "0.2.279", (H,), expected=90,
@@ -1989,6 +2074,44 @@ def heavy_move_building(ctx):
     _memory(ctx)
     return (f"{n} objects: a step of the drag {1000 * max(steps):.1f} ms, the building and its ground put down in "
             f"{max(downs):.2f} s (slowest of 5)")
+
+
+@line("heavy.generate", "Big machine: a generated workshop round it, Again ten times", "0.2.671", (H,),
+      requires=("heavy.import",), expected=60,
+      what="A machine shop generated round the 3,000-part machine, then Again ten times, Only the looks and Only the things",
+      shows="Whether trying one workshop after the other stays quick with a big model in the project (the aim: at most 2 s "
+            "each), and whether the machine stays where it stands",
+      not_shown="The window's own redraw (what the graphics card draws), the shaders it makes for a new look")
+def heavy_generate(ctx):
+    import bpy
+
+    from ..blender import maker_workshop, ops_maker_generate as O
+    scene = ctx.scene_of("heavy.import")
+    tab, mode = scene.fresing.maker.tab, scene.fresing.maker.mode
+    root = maker_workshop.machine_roots(scene)[0]
+    stood = root.matrix_world.translation.copy()
+
+    def timed(fn, *a):
+        t0 = time.perf_counter()
+        fn(*a)
+        bpy.context.view_layer.update()
+        return time.perf_counter() - t0
+    first = timed(O.set_up_test, scene)
+    times = [timed(O.again, scene) for _ in range(3 if small() else 10)]
+    looks, things = timed(O.again, scene, "looks"), timed(O.again, scene, "things")
+    if (root.matrix_world.translation - stood).length > 1e-6:
+        raise RuntimeError("the machine moved")
+    n = len(scene.objects)
+    maker_workshop.remove(scene)                 # the lines after this one see the machine as it was
+    O.forget()
+    scene.fresing.maker.tab, scene.fresing.maker.mode = tab, mode
+    ctx.metric("objects in the project", n, "")
+    ctx.metric("the first workshop", first, "s")
+    ctx.metric("Again (slowest)", max(times), "s")
+    ctx.metric("Again (middle one)", sorted(times)[len(times) // 2], "s")
+    _memory(ctx)
+    return (f"{n} objects: the first workshop in {first:.2f} s, Again in {min(times):.2f} to {max(times):.2f} s, only the "
+            f"looks {looks:.2f} s, only the things {things:.2f} s")
 
 
 @line("heavy.float", "Big machine: 100 things float on the sea beside it", "0.2.657", (H,),
@@ -2233,3 +2356,153 @@ def _still_crane(scene, ground: bool, redraws: int = 6, gap: float = 0.25) -> di
         LZ.drawing(scene)
         spent += time.perf_counter() - t0
     return {"ms": round(1000.0 * spent / redraws, 2), "walks": LZ.COUNT["walk"] - w0, "redraws": redraws}
+
+
+@line("heavy.soil", "Big machine: live ground dug beside it, by hand and in a film", "0.2.676", (H,),
+      requires=("heavy.import",), expected=60,
+      what="Task 0861b: the invented trencher and excavator imported beside the 3,000-part machine; the share dragged 40 steps "
+           "through a bed of sand; then their film worked out and played, with the ground and without it",
+      shows="Whether the live ground stays quick with a big model in the project: a drag step and a played picture with the "
+            "ground, against the same picture without it, and how long the film takes to be worked out (measured on the "
+            "4-core test machine beside 11,500 objects: 9 ms more a picture, a drag step 41 ms, 100 pictures in 4 s)",
+      not_shown="What the graphics card draws (the check runs without a window)")
+def heavy_soil(ctx):
+    import bpy
+    import numpy as np
+
+    from ..blender import animation, build, joints, live_made, remove, soil, soil_example
+    scene = ctx.scene_of("heavy.import")
+    res = bpy.ops.fresing.import_step(filepath=os.path.join(DATA, soil_example.MODEL), quality="draft")
+    _check(res == {"FINISHED"}, f"the import returned {res}: {scene.fresing.last_message}")
+    _update()
+    root = build.model_root_of(soil_example.named(scene, "SHARE"))
+    n0 = len(scene.fresing.animations)
+    try:
+        soil_example.add_joints(scene)
+        soil_example.add_parts(scene)
+        soil.refresh(scene)
+        steps = []
+        for k in range(1, 41):
+            joints.set_value(scene.fresing.joints["Share"], soil_example.DOWN * min(k, 10) / 10)
+            joints.set_value(scene.fresing.joints["Trencher"], 0.1 * max(k - 10, 0))
+            _update()
+            t0 = time.perf_counter()
+            with live_made.updating():
+                soil.sync(scene, soil.BUDGET)
+            steps.append(1000.0 * (time.perf_counter() - t0))
+        a = soil_example.add_animation(scene, 4.0)
+        animation.bake(scene, a)
+        t0 = time.perf_counter()
+        soil.prepare(scene)
+        made = time.perf_counter() - t0
+
+        def play():
+            out = []
+            for f in range(scene.frame_start, scene.frame_start + 60):
+                t0 = time.perf_counter()
+                scene.frame_set(f)
+                out.append(1000.0 * (time.perf_counter() - t0))
+            return float(np.median(out))
+        play()
+        on = play()
+        got = soil_example.result(scene)
+        scene.fresing.soil.show = False
+        soil.refresh(scene)
+        off = play()
+    finally:
+        animation.clear_keys(scene)
+        while len(scene.fresing.animations) > n0:
+            scene.fresing.animations.remove(len(scene.fresing.animations) - 1)
+        remove.remove(scene, [root])                # the lines after this one see the machine as it was
+        soil.refresh(scene)
+        _update()
+    ctx.metric("drag step, the ground's work", float(np.median(steps)), "ms")
+    ctx.metric("ground worked out", made, "s")
+    ctx.metric("picture with the ground", on, "ms")
+    ctx.metric("picture without it", off, "ms")
+    _check(got["lost"] < 1e-4, f"{got['lost']:.4f} m3 of soil was lost")
+    _check(on < off + 60.0, f"a picture takes {on:.0f} ms with the ground, {off:.0f} ms without: too slow")
+    _memory(ctx)
+    return (f"a drag step costs the ground {np.median(steps):.0f} ms; {got['pictures']} pictures worked out in {made:.1f} s; "
+            f"a picture {on:.0f} ms with it, {off:.0f} ms without")
+
+
+@line("heavy.winch_sea", "Big machine: a crane's winch works against a rough sea in a 60 s film beside it", "0.2.694", (H,),
+      requires=("heavy.import",), expected=60,
+      what="Task 0858d: the app's vessel under the 3,000-part machine in a rough sea, a small test crane on her deck; a film of "
+           "1,500 pictures built and played with the crane's winch Off and then Active, and the crane posed with the winch on",
+      shows="What the winch adds to Build, to a played picture and to a posed joint in a big project (measured on the 4-core test "
+            "machine: Build 0.4 s more, a played picture less than 1 ms more)",
+      not_shown="What the graphics card draws (the check runs without a window)")
+def heavy_winch_sea(ctx):
+    import bpy
+
+    from ..blender import animation, deck_example as DE, joints, lifting, winch_sea as LS, vessel_motion as VM
+    from ..blender import winch_sea_example as X, world
+    scene = ctx.scene_of("heavy.import")
+    s = scene.fresing
+    seconds = 12.0 if small() else 60.0
+    was, n0, crane, out = (s.background, s.sea_state, VM.settings(scene).enabled), len(s.animations), None, {}
+    try:
+        s.background, s.sea_state = "DECK", "ROUGH"
+        _update()
+        crane = lifting.place(bpy.context, DE.item("pedestal"), (-30.0, X.SIDE, 0.0), math.radians(90.0),
+                              on=bpy.data.objects.get(DE.FLOOR)).name
+        c = lifting.crane_named(scene, crane)
+        DE.set_to(scene, c, **X.POSE)
+        c.winch.speed, c.winch.accel, c.winch.delay_known, c.winch.delay = X.SPEED, X.ACCEL, True, X.DELAY
+        VM.settings(scene).enabled = True
+        VM.changed(scene)
+        _update()
+        a = s.animations.add()
+        a.name, a.fps, a.tail = "Winch at sea", "25", seconds - 6.0
+        X.add_lift(scene, a, {"ACTIVE": crane})
+        name = LS.hoist(scene, c).motion.name
+
+        def play():
+            took, z = [], []
+            for f in range(170, 230):            # (the lift is done: only the sea)
+                t0 = time.perf_counter()
+                scene.frame_set(f)
+                took.append(1000.0 * (time.perf_counter() - t0))
+                z.append(scene.objects[name].matrix_world.translation.z)
+            return float(np.median(took)), float(np.ptp(z))
+        for mode in ("OFF", "ACTIVE", "OFF", "ACTIVE"):          # (the second round counts: the first fills the caches)
+            LS.set_mode(scene, lifting.crane_named(scene, crane), mode)
+            t0 = time.perf_counter()
+            animation.bake(scene, a)
+            out[mode] = (time.perf_counter() - t0, *play())
+        keys = LS.LAST[0]["keys"] if LS.LAST else 0
+        animation.clear_keys(scene)
+        _update()
+        j = LS.hoist(scene, lifting.crane_named(scene, crane))
+        steps = []
+        for k in range(5):
+            t0 = time.perf_counter()
+            joints.set_value(j, 2.0 + 0.1 * k)
+            _update()
+            LS.sync(scene)
+            steps.append(1000.0 * (time.perf_counter() - t0))
+    finally:
+        animation.clear_keys(scene)
+        while len(s.animations) > n0:
+            s.animations.remove(len(s.animations) - 1)
+        if crane is not None:
+            lifting.remove(scene, lifting.crane_named(scene, crane))
+        VM.settings(scene).enabled = was[2]
+        s.background, s.sea_state = was[:2]
+        VM.changed(scene)
+        world.apply(scene, s)
+        _update()
+    more, frame = out["ACTIVE"][0] - out["OFF"][0], out["ACTIVE"][1] - out["OFF"][1]
+    ctx.metric("Build, winch Off", out["OFF"][0], "s")
+    ctx.metric("the winch adds to Build", more, "s")
+    ctx.metric("played picture, winch Off", out["OFF"][1], "ms")
+    ctx.metric("the winch adds to a picture", frame, "ms")
+    ctx.metric("a posed joint and the winch worked out again", float(np.median(steps)), "ms")
+    _check(out["ACTIVE"][2] < 0.5 * out["OFF"][2], f"the hook moves {out['ACTIVE'][2]:.2f} m with the winch, {out['OFF'][2]:.2f} m without")
+    _check(more < 10.0, f"the winch adds {more:.1f} s to Build: too slow")
+    _check(frame < 15.0, f"the winch adds {frame:.1f} ms to a picture: too slow")
+    _memory(ctx)
+    return (f"Build {out['OFF'][0]:.1f} s, {more:+.1f} s with the winch ({keys} keys); a picture {out['OFF'][1]:.0f} ms, "
+            f"{frame:+.1f} ms with it; a posed joint {np.median(steps):.0f} ms")

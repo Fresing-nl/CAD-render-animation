@@ -119,8 +119,10 @@ class FRESING_OT_plan_smaller(bpy.types.Operator):
 # --------------------------------------------------------------------------------------------------------------------
 # the mouse on the floor
 
-def floor_at(context, event, area):
-    """(floor point x, y, px → m) under the mouse in the maker's view, or None outside it."""
+def floor_at(context, event, area, level: float | None = None):
+    """(floor point x, y, px → m) under the mouse in the maker's view, or None outside it. Task 0834c: the floor of the
+    building under the mouse, also when it is not at 0 (else z = 0); ``level`` = the plane at this height only (a drag
+    that began on that floor, the plan's own)."""
     from bpy_extras.view3d_utils import region_2d_to_origin_3d, region_2d_to_vector_3d
     region = maker_window.view_region(area)
     if region is None:
@@ -134,16 +136,15 @@ def floor_at(context, event, area):
         return None                                       # over the page (a view with its regions overlapping)
     rv = area.spaces.active.region_3d
 
-    def hit(px, py):
+    from . import machine_floor
+
+    def hit(px, py, on):
         o = region_2d_to_origin_3d(region, rv, (px, py))
         d = region_2d_to_vector_3d(region, rv, (px, py))
-        if abs(d.z) < 1e-9:
-            return None
-        t = (P.LIFT - o.z) / d.z
-        return (o.x + t * d.x, o.y + t * d.y)
+        return machine_floor.on_ray(context.scene, o, d, on, P.LIFT)
 
-    a = hit(x, y)
-    b = hit(x + 1, y)
+    a = hit(x, y, level)
+    b = hit(x + 1, y, a[2]) if a is not None else None       # (the next pixel on the same floor)
     if a is None or b is None:
         return None
     return a[0], a[1], math.hypot(b[0] - a[0], b[1] - a[1])
@@ -167,9 +168,13 @@ class _ViewTool:
 
     def floor(self, context, event):
         try:
-            return floor_at(context, event, self._area)
+            return floor_at(context, event, self._area, self.level(context.scene))
         except ReferenceError:
             return None
+
+    def level(self, scene) -> float | None:
+        """The one floor the clicks land on (task 0834c): the plan's; None = the floor under the mouse."""
+        return maker_plan.floor(scene)
 
     def passes(self, event) -> bool:
         return event.type in NAVIGATE or event.type.startswith("NDOF")

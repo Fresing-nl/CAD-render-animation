@@ -1,8 +1,8 @@
 <a id="queue-time-test"></a>
 ### Make the video
 
-1. **Size** (from 960 × 540 to 4K), **Shape** (**16:9**, **1:1**, **4:5** upright for LinkedIn and Instagram
-   – 1080 × 1350 at 1080p –, or **9:16** upright for phones; the
+1. **Size** (from **Very small (480 × 270)** to **4K (3840 × 2160)**), **Shape** (**16:9**, **1:1**, **4:5**
+   upright for LinkedIn and Instagram – 1080 × 1350 at 1080p –, or **9:16** upright for phones; the
    **Finishing** fold has the framing for the last two),
    **File** (**MP4 video**, plus the single frames; or **PNG frames only**) and **Quality**.
    The line under them names the **camera** of the film. It is the one you look through: pick another in 5 Scene &
@@ -14,8 +14,9 @@
    **Slow here**, and a click on that picks Draft. Render the real video with **Preview** or **Final**.
 3. **Time test:** and the film's name renders the first frame and a typical one with these settings, then shows
    how long the whole video will take. The length and frames count the title and end card everywhere; the cards take no
-   render time, so the result also says how many frames are rendered. The test frame is kept, so you can check the look. While it renders the box
-   says "frame 1 of 2" with the time left, and **Stop the Time test** (or Esc over the side panel) ends it. If you
+   render time, so the result also says how many frames are rendered. The test frame is kept, so you can check the look. A rough
+   time comes first, from a tiny picture: "rough: about 17 min for the video. Exact time: frame 1 of 2", and the exact
+   one when both frames are done. **Stop the Time test** (or Esc over the side panel) ends it. If you
    change Quality, Size or the piece afterwards, the old result turns grey with "Changed – test again". When it says
    more than half an hour, **Too long?** offers **Quick look** and **From – to** right beside it.
 4. **Render animation** puts the video in 7 Render queue and renders only that video; other jobs waiting there stay

@@ -89,7 +89,8 @@ def floor_objects(scene) -> list:
     return [ob for name, ob in MW.objects(scene).items() if name.startswith("floor ") or name == "markings"]
 
 
-ROOT_BOX = "fr_wm_box"      # task 0725: on a machine's model root – its parts' box (x0, y0, x1, y1) in the root's frame
+ROOT_BOX = "fr_wm_box"      # task 0725: on a machine's model root – its parts' box (x0, y0, x1, y1) in the root's frame;
+#                             a root that is not upright (a file drawn on its side, task 0834c): + (z0, z1)
 WRITTEN: dict = {}          # task 0725: {scene name: the key of the workshop the picture shows} (``_on_undo``)
 
 
@@ -121,26 +122,53 @@ def _local_box(root):
     mins, maxs = (centre - half).min(axis=0), (centre + half).max(axis=0)
     if not (np.isfinite(mins).all() and np.isfinite(maxs).all()):
         return None
-    return (float(mins[0]), float(mins[1]), float(maxs[0]), float(maxs[1]))
+    flat = (float(mins[0]), float(mins[1]), float(maxs[0]), float(maxs[1]))
+    return flat if _upright(root) else flat + (float(mins[2]), float(maxs[2]))
+
+
+def _upright(root) -> bool:
+    """The root's own z points up: its box' heights change nothing about where it stands."""
+    M = root.matrix_world
+    return abs(M[2][0]) + abs(M[2][1]) < 1e-4 * max(abs(M[2][2]), 1e-9)
+
+
+def kept_box(root):
+    """The box kept on the root ((x0, y0, x1, y1), + (z0, z1) on one that is not upright), None: nothing kept that says
+    where it stands. Nothing is measured: a redraw may ask."""
+    box = root.get(ROOT_BOX)
+    if box is None or len(box) not in (4, 6) or (len(box) == 4 and not _upright(root)):
+        return None
+    return tuple(float(v) for v in box)
+
+
+def outline(root, box) -> list:
+    """The box' outline on the floor: four (x, y) corners in the world."""
+    from mathutils import Vector
+    x0, y0, x1, y1 = box[:4]
+    M = root.matrix_world
+    if _upright(root):
+        return [tuple((M @ Vector((x, y, 0.0)))[:2]) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
+    p = [M @ Vector((x, y, z)) for x in (x0, x1) for y in (y0, y1) for z in box[4:6]]
+    a, b, c, d = min(q.x for q in p), min(q.y for q in p), max(q.x for q in p), max(q.y for q in p)
+    return [(a, b), (c, b), (c, d), (a, d)]
 
 
 def footprints(scene, again: bool = False) -> list:
     """The outlines (four (x, y) corners each, world metres) of every machine on the floor (``maker_workshop.
     machine_roots``: the models, never a door or a crane). A root's box in its own frame is worked out once and kept
     on it (``ROOT_BOX``); ``again`` works it out anew (Place the machine's click)."""
-    from mathutils import Vector
     from . import maker_workshop as MW
     out = []
     for r in MW.machine_roots(scene):
-        box = None if again else r.get(ROOT_BOX)
-        if box is None or len(box) != 4:
+        box = None if again else kept_box(r)
+        if box is None:
             box = _local_box(r)
             if box is None:
                 continue
+            if len(r.get(ROOT_BOX) or box) != len(box):
+                del r[ROOT_BOX]                             # (never an array of another length in place: CLAUDE.md 8)
             r[ROOT_BOX] = box
-        x0, y0, x1, y1 = (float(v) for v in box)
-        M = r.matrix_world
-        out.append([tuple((M @ Vector((x, y, 0.0)))[:2]) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))])
+        out.append(outline(r, box))
     return out
 
 

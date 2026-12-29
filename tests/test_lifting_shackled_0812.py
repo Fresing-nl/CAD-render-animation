@@ -190,6 +190,8 @@ def test_slings_round_a_part_are_planned_as_the_set_counts_them():
     assert LW.planned_by(250.0, "choke", 1000.0, 4, spreader=True, mode="dnv") == pytest.approx(500.0)
     assert LW.planned_by(300.0, "choke", 1000.0, 4, 60.0) == pytest.approx(1000.0)
     assert LW.planned_by(250.0, "basket", 1000.0, 4, 30.0) == pytest.approx(500.0)
-    assert LW.planned_by(250.0, "basket", 1000.0, 4, 30.0, mode="equalised") == pytest.approx(250.0)
-    assert LW.planned_by(250.0, "basket", 1000.0, 4, 30.0, mode="dnv") == pytest.approx(312.5)
+    # task 0852m: never less than the set's marked rating leaves (2.1 x one sling), as the gear window has it
+    assert LW.planned_by(250.0, "basket", 1000.0, 4, 30.0, mode="equalised") == pytest.approx(1000.0 / 2.1)
+    assert LW.planned_by(250.0, "basket", 1000.0, 4, 30.0, mode="dnv") == pytest.approx(1000.0 / 2.1)
+    assert LW.planned_by(250.0, "choke", 1000.0, 4, 20.0, mode="equalised", steepest=50.0) == pytest.approx(1000.0 / 1.5)
     assert LW.planned_by(700.0, "basket", 1000.0, 3, spreader=True) == 700.0       # never below its own

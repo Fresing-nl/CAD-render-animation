@@ -99,7 +99,7 @@ def test_no_stale_percent_after_a_restart(tmp_path, store):
         assert "done" not in ui_motion._queue_status(sc)[0]
     assert "OCIO" not in row.message and "color_management" not in row.message and " | " not in row.message
     assert row.message == ("The renderer stopped before this job was done – the app or the PC was closed, or "
-                           "Blender stopped: start the queue again to render it")
+                           "Blender stopped: Render again renders it")
     assert qs.find(qs.read(store), jid)["status"] == "FAILED"
 
 
@@ -119,7 +119,7 @@ def test_a_failed_row_names_the_logs_real_error_only(tmp_path):
         fh.write("00:00.051 color_management | Using OCIO=/x\nRead blend: /x.blend\nError: Out of memory in CUDA\n"
                  "Blender quit\n")
     assert queue.last_error(qdir) == "Error: Out of memory in CUDA"
-    assert queue.died_words(qdir).endswith("(Error: Out of memory in CUDA): start the queue again to render it")
+    assert queue.died_words(qdir).endswith("(Error: Out of memory in CUDA): Render again renders it")
     assert queue.died_words(str(tmp_path / "none")).startswith("The renderer did not start")
 
 

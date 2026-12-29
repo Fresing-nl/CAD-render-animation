@@ -255,7 +255,7 @@ def _next_until(k):
     STEPS.append(clear)
 
 
-_next_until(11)                                      # step 12 (explode) pointed: the app's Build was just done
+_next_until(11)                                      # step 12 (Add to the animation) pointed: the app's Build was just done
 
 
 @step

@@ -27,7 +27,7 @@ import json
 import math
 import time
 import zipfile
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
@@ -202,7 +202,13 @@ def _place_yard(d, move, turn) -> None:
         d["plane"] = [c - hx * ox - hy * oy, hx, hy]
 
 
-PLACE_HOOKS: dict = {"mezzanines": _place_mezzanine, "markings": _place_marking,      # task 0625b (0624's lists)
+def _place_crane(d, move, turn) -> None:
+    """Task 0626b: a jib or gantry crane with a place of its own goes along."""
+    from . import workshop_stands as STANDS
+    STANDS.move(d, move, turn)
+
+
+PLACE_HOOKS: dict = {"cranes": _place_crane, "mezzanines": _place_mezzanine, "markings": _place_marking,      # task 0625b (0624's lists)
                      "yards": _place_yard}                                            # task 0834d
 
 
@@ -289,6 +295,7 @@ def merge(into: W.Workshop, ws: W.Workshop, tag: str = "", reach: float = 0.05) 
         if hit is None:
             out.nodes[nodes[k]] = (x, y)
     walls, shared, rooms, ats = {}, {}, {}, {}
+    was_walls = {w.id: replace(w) for w in add.walls}
     for w in add.walls:
         have = out.wall_between(nodes[w.a], nodes[w.b])
         if have is not None:                      # the same wall twice: one wall (the one there keeps its settings)
@@ -326,6 +333,11 @@ def merge(into: W.Workshop, ws: W.Workshop, tag: str = "", reach: float = 0.05) 
                 used.add(d["id"])
             if name == "cranes" and isinstance(d, dict) and isinstance(d.get("room"), str):
                 d["room"] = rooms.get(d["room"], d["room"])         # its runway stays in its own room
+                if isinstance(d.get("wall"), str) and d["wall"]:    # task 0626b: … and a jib on its own wall
+                    w = was_walls.get(d["wall"])
+                    if d["wall"] in shared and w is not None and W._is_num(d.get("at")):
+                        d["at"] = _at_on(W.Opening("", "", d["at"]), w, add.nodes, out.wall(shared[d["wall"]]), out.nodes)
+                    d["wall"] = walls.get(d["wall"]) or shared.get(d["wall"], d["wall"])
             have.append(d)
     out.sync_rooms()
     now = _door_sides(out)

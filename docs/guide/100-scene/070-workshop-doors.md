@@ -88,10 +88,14 @@ height**, **Turn** (with the link button it runs along the room), its place (**X
 edges, all edges or none: **Open**, **All**, **None**). Its stairs are listed under it: pick one to change its **Edge**, **Place** along the edge,
 **Width** and which way it **Runs** (out, or along the edge to the left or right from a landing); **Add stair** puts
 one more at a free edge, **Remove stair** takes the picked one out. The line under the buttons always says whether it
-fits, or what is wrong (too little head room, a stair into a wall).
+fits, or what is wrong. What stands in something else is named with both names: a deck or a stair through a wall,
+through a room that stands in the hall or through another mezzanine's deck, too little head room between two decks, and
+a deck across a door (with the height that stays free under it). It is built all the same – move one of them, or change
+a deck's height.
 
 The sizes follow the rules for fixed stairs and guard rails on machinery (EN ISO 14122): a comfortable step, a rail
-1.1 m high with a knee rail and a toe board.
+1.1 m high with a knee rail and a toe board. A straight or turning stair to a deck
+over 4 m up gets landings, so that no flight rises more than 3 m.
 
 <a id="workshop-markings"></a>
 #### Workshop: floor markings

@@ -70,7 +70,11 @@ Queued with `--as-merged`: the check names 26 rows, all this task's own changes 
 | **c1** | The frame for all, with **crew transfer vessels** and **small work boats / RIBs** | 4 + 3 | Opus · High | **now** |
 | **c2** | **Harbour tugs, multicats, pilot boats** | 4 + 3 + 2 | Opus · High | c1 on `main` |
 | **c3** | **Platform supply vessels, coasters** | 3 + 3 | Opus · High | c1 on `main` |
-| **c4** | **Flat barges, jack-ups**, and a car carrier for the distance | 3 + 2 + 1 | Opus · High | c1 on `main` |
+| **c4** | **Flat barges, jack-ups** (the car carrier went to 0890b on 25 Dec: a full ship, not only for the distance) | 3 + 2 | Opus · High | c1 on `main` |
+
+> **Closed on 25 Dec 2026 with round 1 of c1.** The owner: "I want the types it shows and even more", with the same treatment as trucks, trailers and vans. It goes on as **`tasks/0892-boats-you-put-together.md`** (boats up to about 100 m) and **`tasks/0890-big-ships-you-put-together.md`**; the frame of c1 lands with 0890a, which starts from `claude/busy-thompson-jz88r7`. c1's session has nothing more to do; c2 – c4 are not started.
+
+**Depth (owner, 25 Dec):** the rule in `tasks/0885-simple-and-detailed-vehicles.md` holds for boats and ships too, with the grey picture on every page. **Big ships are 0890.**
 
 **Rules for every part**
 1. From real ones, the way of `tasks/0826/FROM-PICTURES.md`: a general arrangement drawing first, the scale from one known size, checked on a second one. Several real ships of a class, ours a mix that nobody can name. No name, badge, line's colours or reference picture in the repository.
@@ -95,3 +99,27 @@ Queued with `--as-merged`: the check names 26 rows, all this task's own changes 
 
 **An independent tester:** weight against draught, every set-up of every design, clicked in the real app beside another ship, saved, copied, undone.
 **Done when:** the owner's picks finished, his OK on the pictures (day, dusk, in waves), one green `[full run]`, report, queued. c2 – c4 get their sections from the lead when this has landed.
+
+### Report 0837c1 – round 1, the choice sheet (24 Dec 2026)
+
+**State: waits for the owner's picks.** Page `tasks/0837_page/c1/index.html` (7 designs, 42 pictures); nothing is in the app yet.
+Round 2 starts from the branch `claude/busy-thompson-jz88r7`.
+
+- **Made:** `core/boats/` (the frame, the shared parts, one file per design), `blender/boats.py`, `tools/boat_sheet.py`,
+  `tasks/0837/BOAT-API.md` (on `main`: 0837c2 – c4 can read it).
+- **Checked against published drawings** (none kept here; scaled from the length, the other sizes read off): a 26.8 m
+  twin-axe-bow boat, a 27.6 m and a 26.0 m catamaran.
+
+  | | drawings | ours |
+  | --- | --- | --- |
+  | aft deck above the water | 2.0 – 2.5 m | 2.2 (25 m), 2.5 (axe bows) |
+  | foredeck above the water | 2.8 – 3.5 m | 2.6 (25 m), 3.1 (axe bows) |
+  | wheelhouse roof above the water | 7.2 – 8.0 m | 7.2 (25 m), 7.0 (axe bows) |
+
+  The 30 m, 19 m, RIB, landing craft and work boat: against published main sizes only (length, beam, draught), no side view.
+- **Weights from the hulls' own volume** against what the design says: 89.8 / 96, 23.6 / 24, 75.6 / 78, 147.5 / 150, 2.8 / 2.9,
+  13.6 / 14, 44.2 / 44 t.
+- **Near level** 25,000 – 68,000 triangles (limit 80,000). **Open:** the light level is over its 8,000 for the four crew
+  boats (11,400 – 21,200) and the work boat (12,500): cut in round 2.
+- **GitHub run 51652969736 (full):** red for one reason, three new saved keys missing in `fields.json`; marked now (its test file
+  passes here, 18 tests). Everything else in it was green. No tests of the boats' own yet: round 2, with the independent tester.

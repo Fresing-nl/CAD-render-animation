@@ -278,9 +278,18 @@ def _constraints(scene=None, floats: bool = False):
 
 
 @contextlib.contextmanager
-def at_rest(scene):
+def at_rest(scene, winches: bool = False):
     """Inside: the model, deck and props stand where they would on a still sea (the surroundings measure the model,
-    a model update rebuilds joints from world places). Nested uses are fine; sync() waits until the outermost ends."""
+    a model update rebuilds joints from world places), a crane's winch at sea stands still (task 0858d; ``winches``:
+    it goes on, for a reader that puts the ship's motion back itself). Nested uses are fine; sync() waits until the outermost
+    ends."""
+    from . import winch_sea
+    with contextlib.nullcontext() if winches else winch_sea.slack(scene), _held(scene):
+        yield
+
+
+@contextlib.contextmanager
+def _held(scene):
     _STATE["resting"] += 1
     muted = []
     try:
@@ -479,6 +488,9 @@ def marked(scene) -> dict:
         ob = by.get(m.uid)
         if ob is not None:
             out[ob.name] = m.mode
+    from . import platforms
+    for name in platforms.kept_still(scene):                # task 0857e: a platform on cylinders kept still at sea
+        out.setdefault(name, "STILL")
     return out
 
 
@@ -523,8 +535,8 @@ def _still_owners(scene, marks: dict) -> dict:
 
 
 def _in_lifts(scene) -> tuple[dict, list]:
-    """The lifts now (task 0817): ({object name: (object, the empty its hang's Child Of follows)}, [(empty, the root of a
-    crane it moves like | None, the load it holds | None)] of the empties that hang on nothing)."""
+    """The lifts now (task 0817): ({object name: (object, the empty its hang's Child Of follows)}, [(empty, the roots of the
+    cranes that hold it, none for a load set down)] of the empties that hang on nothing)."""
     from . import lifting, lifting_multi, lifting_rig
     pl = lifting.plan(scene)
     hung, free = {}, {}
@@ -535,16 +547,16 @@ def _in_lifts(scene) -> tuple[dict, list]:
                 continue
             hung[ob.name] = (ob, c.target)
             if c.target.parent is None:                       # set down: the empty stands by itself
-                free[c.target.name] = (c.target, None)
+                free[c.target.name] = (c.target, [])
     roots = {c.name: c.root for c in pl.cranes if c.root is not None}
     for it in pl.multi_lifts:
-        root = next((roots[r.crane] for r in it.cranes if r.crane in roots), None)
+        held = [roots[r.crane] for r in it.cranes if r.crane in roots]
         for objs in lifting_multi.body_objects(scene, it):
             for ob in objs:
                 c = ob.constraints.get(HANGS[1])
                 if c is not None and c.target is not None:
                     hung[ob.name] = (ob, c.target)
-                    free[c.target.name] = (c.target, root)
+                    free[c.target.name] = (c.target, held)
     return hung, list(free.values())
 
 
@@ -596,8 +608,12 @@ def _layout(scene, owners: dict) -> tuple[dict, dict]:
             if mode:
                 modes[ob.name] = mode
                 add(ob, con_of[mode])
-    for emp, root in free:
-        mode = _mode(root, moving, owners) if root is not None else str(emp.get(ASHORE, "") or "")
+    for emp, held in free:
+        got = [_mode(root, moving, owners) for root in held]
+        if len(set(got)) > 1:                       # task 0858f: on a crane of the ship and on one that is not: the lift's own
+            modes[emp.name] = "STILL"               # curves carry the load (``lifting_multi_sea``)
+            continue
+        mode = got[0] if got else str(emp.get(ASHORE, "") or "")
         moving.add(emp.name)
         add(emp, CON)
         if mode in con_of:
@@ -633,6 +649,10 @@ def moved(ob) -> Matrix:
             return M @ F
         for con in reversed(ob.constraints):
             if con.type == "CHILD_OF" and con.target is not None and not con.mute and con.name in ORDER:
+                if con.influence < 1.0:     # task 0857e: a platform that is held only so well
+                    from . import platforms
+                    U = moved(build.above(ob))
+                    return M @ platforms.partly(U, con.target.matrix_world @ U, con.influence, ob.matrix_world.translation)
                 M = M @ con.target.matrix_world
         ob = build.above(ob)
     return M
@@ -711,6 +731,8 @@ def _put_in_order(ob) -> bool:
 
 
 def _ensure_con(ob, name: str, target) -> bool:
+    from . import platforms
+    share = platforms.share_of(ob) if name == CON_STILL else 1.0            # task 0857e: how well it is kept still
     con = ob.constraints.get(name)
     changed = False
     if con is not None and con.type != "CHILD_OF":
@@ -732,6 +754,9 @@ def _ensure_con(ob, name: str, target) -> bool:
         changed = True
     if con.mute and not _STATE["resting"]:
         con.mute = False
+        changed = True
+    if abs(con.influence - share) > 1e-6:
+        con.influence = share
         changed = True
     return changed
 
@@ -880,6 +905,9 @@ def motion_key(scene, seabed: bool = True) -> str:
     text = str(v.get("fr_key", "")) if v is not None else ""
     if v is not None and len(settings(scene).ships):
         text = _fleet().motion_text(v)
+    if v is not None:
+        from . import platforms
+        text += platforms.still_key(scene)          # ('' without one: nothing is built again by an update)
     return json.dumps([text, speed])
 
 
@@ -923,6 +951,8 @@ def after_model_update(scene, mapping: dict) -> list[str]:
         else:
             m.uid = new
     notes += _fleet().after_model_update(scene, mapping)
+    from . import winch_sea
+    notes += winch_sea.after_model_update(scene, mapping)
     sync(scene)
     from . import floaters
     floaters.after_model_update(scene, mapping, notes)
@@ -935,7 +965,8 @@ def _signature(scene) -> tuple:
     from . import surroundings
     col = bpy.data.collections.get(surroundings.PROPS_COLLECTION)
     pl = s.lifting
-    return (s.model_count, len(col.objects) if col is not None else 0, len(s.vessel.still),
+    from . import platforms
+    return (s.model_count, platforms.still_key(scene), len(col.objects) if col is not None else 0, len(s.vessel.still),
             tuple((ld.name, ld.rig_state, len(ld.parts)) for ld in pl.loads), len(pl.cranes),
             tuple((it.uid, it.made) for it in pl.multi_lifts),
             tuple((j.name, len(j.members)) for j in s.joints) if len(s.vessel.still) else (),

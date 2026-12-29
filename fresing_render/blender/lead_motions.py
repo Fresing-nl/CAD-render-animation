@@ -67,9 +67,10 @@ def active(scene):
 
 def owner_of(item):
     """The lead motion a row belongs to (from the row's path: fresing.lead_motions[3].rows[0])."""
+    from . import item_path
     scene = item.id_data
     try:
-        path = item.path_from_id()
+        path = item_path.path_of(item)
     except (ValueError, AttributeError):
         return None
     if not path.startswith("fresing.lead_motions["):
@@ -138,7 +139,8 @@ def _joint_problem(scene, name: str) -> str:
         return "missing"
     if j.follows:
         return f"follows {j.follows}"
-    return ""
+    from . import loops
+    return "worked out by its ring" if loops.is_worked(j) else ""          # task 0857f
 
 
 def child_problem(scene, lm, r) -> str:
@@ -204,8 +206,9 @@ def left_out_owned(scene, lm, lib=None) -> list:
 
 
 def free_joints(scene) -> list:
-    """The joints a lead motion can list: every joint that does not follow another one."""
-    return [j for j in scene.fresing.joints if not j.follows and j.motion is not None]
+    """The joints a lead motion can list: every joint that does not follow another one and no closed ring works out."""
+    from . import loops
+    return [j for j in scene.fresing.joints if not j.follows and j.motion is not None and not loops.is_worked(j)]
 
 
 def current(scene, names=None) -> dict:
@@ -416,6 +419,15 @@ def _span(lm) -> dict:
     return out
 
 
+def stands(scene, lm, lib=None, js=None) -> bool:
+    """The model stands where this lead motion's slider says."""
+    lib = lib or lib_of(scene)
+    js = usable(scene, lm, lib) if js is None else js
+    want = values_at(lm, lm.position, lib)
+    span = _span(lm)
+    return all(abs(joints.get_value(j) - want.get(j.name, 0.0)) <= 1e-5 * max(1.0, span.get(j.name, 1.0)) for j in js)
+
+
 def status(scene, lm) -> str:
     """'' when the model stands where the slider says; else "moved by <lead motion>" or "moved by hand". A line of
     ``NOTES`` comes first (a row past its joint's limits would otherwise read "moved by hand")."""
@@ -428,14 +440,7 @@ def status(scene, lm) -> str:
             return note
     lib = lib_of(scene)
     js = usable(scene, lm, lib)
-    if not js:
-        return ""
-    want = values_at(lm, lm.position, lib)
-    span = _span(lm)
-    for j in js:
-        if abs(joints.get_value(j) - want.get(j.name, 0.0)) > 1e-5 * max(1.0, span.get(j.name, 1.0)):
-            break
-    else:
+    if not js or stands(scene, lm, lib, js):
         return ""
     s = scene.fresing
     pairs = [(n, core.joints_of(to_core(s.lead_motions[n]), lib)) for n in _last(scene) if n in s.lead_motions]
@@ -629,6 +634,9 @@ def add_row(scene, lm, joint_name: str):
         raise RuntimeError("Pick a joint from the list")
     if j.follows:
         raise RuntimeError(f"'{j.name}' follows '{j.follows}' and moves with it: add '{j.follows}' instead")
+    from . import loops
+    if loops.is_worked(j):                                   # task 0857f
+        raise RuntimeError(loops.why_not(scene, j))
     v0 = joints.get_value(j)
     if j.use_limits:
         lo, hi = joints.limits(j)
@@ -692,8 +700,9 @@ def stop_item_renamed(stop) -> None:
     old = stop.get("_old_name", "")
     new = stop.name
     stop["_old_name"] = new
+    from . import item_path
     try:
-        path = stop.path_from_id()
+        path = item_path.path_of(stop)
     except (ValueError, AttributeError):
         return
     if not path.startswith("fresing.lead_motions["):
@@ -863,7 +872,9 @@ def _moves(scene, x) -> set:
         return set(leaf_joints(scene, lm)) if lm is not None else set()
     if x.kind == "POSE":
         pose = s.poses.get(x.pose)
-        return {v.joint for v in pose.joints} if pose is not None else set()
+        from . import loops
+        return {v.joint for v in pose.joints if not ((j := s.joints.get(v.joint)) and loops.is_worked(j))} \
+            if pose is not None else set()                                      # (a closed ring's own joints: no step's)
     return set()
 
 
@@ -889,7 +900,7 @@ def set_by(scene, anim, b, joint: str) -> str:
     return who
 
 
-def _start_state(scene, anim) -> dict:
+def start_state(scene, anim) -> dict:
     """{joint: value} where Build starts: the pose it put back (a Build stands) or the joints now, then the start
     scene's pose."""
     from . import animation, states
@@ -914,7 +925,7 @@ def places_before(scene, anim, b) -> tuple[dict, dict]:
     The step row's note reads it, so it is there before Build."""
     from . import animation
     s = scene.fresing
-    st = _start_state(scene, anim)
+    st = start_state(scene, anim)
     pos: dict = {}
     for x in _before(anim, b):
         if x.kind == "JOINT":
@@ -1027,8 +1038,11 @@ def bake_step(scene, anim, b, f0: int, f1: int, jstate: dict, jkeys: dict, busy_
                                 "there when the step starts")
     keep = off if b.lead_use_from else {}       # From %: the step starts at the slider's own values (a jump)
     per_frame = {n: [] for n in names}
+    easing, go = b.easing, (lambda p: p)
+    if easing == "MACHINE":                     # (its ramp may be typed in seconds: the way done is worked out here)
+        easing, go = "LINEAR", animation.ease_of(b, span / animation.fps_of(anim))
     for f in range(f0, f0 + span + 1):
-        v = core.step_values_from(c, p0, p1, b.easing, (f - f0) / span, keep, lib)
+        v = core.step_values_from(c, p0, p1, easing, go((f - f0) / span), keep, lib)
         for n in names:
             per_frame[n].append((f, v[n]))
     from . import clamps
