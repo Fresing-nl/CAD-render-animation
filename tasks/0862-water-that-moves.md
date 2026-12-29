@@ -188,7 +188,7 @@ from after every edit. All 14 are put right and stay as a real-app test of 19 ca
 
 ## Report 0862c (25 Dec 2026)
 
-**Built; waits for the owner's OK on the clip.** Before and after: `tasks/0862/look_before_after.jpg` (left 0862b, right now).
+**Done; the owner's OK on round 2: 29 Dec 2026.** Before and after: `tasks/0862/look_before_after.jpg` (left 0862b, right now).
 
 - **Edge and foam:** white where water piles up at a part; foam and mud thin out over 2 m before the window's border.
 - **Ripples** on the moving water: drawn out where it is fast, crossing behind a part, the river's own waves lie down in its lee.
@@ -265,7 +265,26 @@ opened; so this compares with the known rules, not with a film.
 the thin sheet the wheel throws on the far bank still lies there 5 s later with a sharp edge; now and then a bright spot on the tyre.
 The independent look was at the test pictures before the last mending, not at this clip.
 
-**State:** waits for the owner's OK; then merge `main`, `[full run]`, report push, queue. 301 tests of the area green here.
+**What the filling of hollows costs:** about 1 ms a picture worked out (22.3 -> 23.3 ms, 230 x 100 cells).
+
+### The merge with `main` (29 Dec 2026, after the owner's OK on round 2)
+
+- **Kept both:** the sea is one of the waters, a track is one hull (0874), and the river keeps its foam, mud and wet band.
+- **One wet look per part, by the water it stands in:** the sea's ("FR wet") for what stands in the sea, the band for what stands in a
+  river, pond or lake; no band on a track (it is one hull in the water). Test: a pile in a river and a machine that drives into the sea in one
+  scene. A part that comes out of the sea and goes into a river shows no band there until the sea's film has dried.
+- **Two faults of the merge found and mended:** the river's mud was gone (0874 lays the live ground under every water, and that knows no mud);
+  in the sea the fade at the window's edge would have hung on the picture shown first.
+- **0850a** is not on `main`: its cut and this one in `maker_water.py` are its to join.
+- The guide's `moving_water_view.jpg` is new; the tour set and its check needed no change.
+- **Run of 26 Dec (51990369764):** one failure was this task's (`test_colour_inventory`: the new drawing "Show what the water sees" was not in
+  the colour list; added). The others were not: `test_library_keep`, `test_map_to_pieces` (by the clock), a piece stopped at 15 minutes.
+- **For the lead:** `test_module_props::test_undo_and_redo` fails on a web machine whose bare Blender has no `manifold3d`
+  (`core/vehicles/kit.py` takes it in at the start); not this task's.
+- **Runs:** one `[full run]` after the merge (52593185508), still going when this was written.
+- **Model:** Opus · Medium. Right for the look; the flow faults of round 2 (hollows, shapes) were nearer to High.
+
+**State:** built and merged with `main`; waits for the full run, then queues for the merge train.
 
 In words, from river guides for canoeists: a smooth cushion before a rock, white seams from its shoulders, broken water behind. So is ours.
 
