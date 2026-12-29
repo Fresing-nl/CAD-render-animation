@@ -116,5 +116,5 @@ kit's name was saved), not run there.
 - Vehicles saved before today have no logo in their file until they are saved once more (guide and What's new say so).
 - "Press it again" was tried through the button's function, not by clicks in the window. Not tried on Windows by hand.
 
-**Runs:** one `[full run]`, still going when this was written.
+**Runs:** one `[full run]`, green the first time (52496318931: 44 min from start to end).
 **Model:** Opus · Medium was asked for; the session ran on Opus.
