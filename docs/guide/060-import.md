@@ -411,8 +411,10 @@ all its files are written and checked. When you stop it, or the disk is full, th
 - **Another project** with the same name gets a folder of its own, "… (2)".
 - **A file of the last one is open** in your slicer: Windows may keep that folder as it is. The new model then goes into
   "… (2)", and the app says so. The same happens when a file of the new one did not pass its check.
-- **Your own files** in that folder, such as a project of your slicer, stay. Save them under a name of their own: files with
-  the app's names are replaced.
+- **Your own files** in that folder, such as a project of your slicer, stay: the app takes away only files it wrote itself.
+  When you saved over one of the app's files, yours stays too, with "(yours)" behind its name.
+- **A folder from an older version of the app** stays as it is, and the new model goes into "… (2)": the app cannot tell
+  there which files are yours.
 
 <a id="print-gap"></a>
 #### First print the gap test: which gap your printer needs
