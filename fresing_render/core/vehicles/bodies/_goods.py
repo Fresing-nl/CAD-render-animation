@@ -137,15 +137,18 @@ def timber(s, d0, d1, w, z):
         s.add([p.moved(t=(0, 0, z)) for p in parts])
 
 
-def roll(s, name, mat, d, y, z, r, wide, across=True, seed=0):
+def roll(s, name, mat, d, y, z, r, wide):
     """A round bale lying: its axle across the truck. Its straw stands out in rings at both ends."""
-    n = 36 if s.close else 16 if s.near else 8
+    n = 36 if s.close else 14 if s.near else 6
     h = wide / 2
-    turns = 7 if s.close else 3 if s.near else 0
+    turns = 7
+    if not s.close:
+        prof = [(0, -h), (r - .06, -h), (r, -h + .07), (r, h - .07), (r - .06, h), (0, h)] if s.near else [(0, -h), (r, -h), (r, h), (0, h)]
+        return s.add(revolve(name, mat, prof, n, angle=40).moved(t=(s.x(d), y, z + r)))
     end = [(r * (k + .5) / (turns + 1), h - .012 * (k % 2)) for k in range(turns + 1)]
     prof = [(0, -h)] + [(a, -b) for a, b in end] + [(r - .05, -h), (r - .008, -h + .06), (r, -h * .5), (r - .004, 0), (r, h * .5), (r - .008, h - .06), (r - .05, h)] + end[::-1] + [(0, h)]
     s.add(revolve(name, mat, prof, n, angle=40).moved(t=(s.x(d), y, z + r)))
-    if s.near:
+    if s.close:
         for q in np.linspace(-h + .12, h - .12, 5):                                          # its net: dark lines round it
             s.add(revolve("BALE NET", "film", [(r - .004, q - .006), (r + .003, q - .006), (r + .003, q + .006), (r - .004, q + .006)], n, closed=True).moved(t=(s.x(d), y, z + r)))
 

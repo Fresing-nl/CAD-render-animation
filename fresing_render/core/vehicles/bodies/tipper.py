@@ -14,7 +14,8 @@ Z0 = SUB + .05                              # the body's lowest line, on rubber 
 TH = .16                                    # the hinge above the frame
 
 
-GATE = Field("tailgate", "Tailgate", (Option("top", "Hangs from above", 6), Option("chute", "With a chute", 1), Option("bottom", "Folds down", .5), Option("doors", "Two doors", .5)))
+GATES = {o.id: o for o in (Option("top", "Hangs from above", 6), Option("chute", "With a chute", 1), Option("bottom", "Folds down", .5), Option("doors", "Two doors", .5))}
+GATE = Field("tailgate", "Tailgate", tuple(GATES.values()))
 
 
 def tilt(v):
