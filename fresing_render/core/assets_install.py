@@ -42,6 +42,7 @@ import zipfile
 from dataclasses import dataclass, field
 
 from . import assets_pack as ap
+from .picture_file import _NO_FLUSH
 from .repo import REPO as _REPO                         # task 0384
 
 LISTING = "assets.json"
@@ -54,7 +55,7 @@ PART = ap.FOLDER + ".part"                    # unpacking, + "-<process>" (a fol
 COPYING = ".fresing-part"                     # ending of an own file while it is copied (then renamed)
 PART_RE = re.compile(re.escape(PART) + r"(-\d+)?")      # only this name is an unpack folder of ours
 READY = "fresing_ready.json"                  # written into NEW once every file is checked: {"version", "sha256", "files": pack.json's}
-UNPACKING = "fresing_unpacking.txt"           # in PART while it is unpacked: the names the zip holds, a tab, the size
+UNPACKING = "fresing_unpacking.txt"           # in PART while it is unpacked: the zip's files – name, size, (time), sha256, by tabs
 OWN_DIR = "Own files from Fresing Assets"     # Documents\Fresing Render\<this>: own files the uninstaller keeps
 VERSION_RE = re.compile(r"^\d+\.\d+\.\d+$")
 SHA_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -335,26 +336,28 @@ def _clear(root: str, goes: dict, look: Look, last: tuple = ()) -> bool:
     return not os.path.lexists(root)
 
 
-def _sizes_in(path: str) -> dict | None:
-    """{name, lower-case: size} of an unpack folder's own list (None: no list, or it cannot be read)."""
+def _list_in(path: str) -> dict | None:
+    """{name, lower-case: its entry (bytes, sha256)} of an unpack folder's own list. None: no list, it cannot be read, or it
+    has no checksums (written before task 0990a) – a size alone does not say whose a file is."""
     try:
         with open(path, encoding="utf-8") as f:
             rows = [line.rstrip("\n").split("\t") for line in f if line.strip()]
     except (OSError, UnicodeDecodeError):
         return None
-    return {r[0].lower(): int(r[1]) for r in rows if len(r) > 1 and r[1].isdigit()} or None
+    return {r[0].lower(): {"bytes": int(r[1]), "sha256": r[3]} for r in rows if len(r) > 3 and r[1].isdigit()} or None
 
 
 def _clear_part(part: str, cur: str = "") -> bool:
-    """Clear an unpack folder: the files its own list says the zip holds; without that list the files that are as its
-    pack.json says. Something else in it goes to the pack in use ``cur``, or stays. True when the folder is gone."""
+    """Clear an unpack folder: the files that are, by their checksum, what its own list says the zip holds; without that list
+    the files that are as its pack.json says. Something else in it goes to the pack in use ``cur``, or stays. True when the
+    folder is gone."""
     if not os.path.lexists(part):
         return True
-    if not os.path.isdir(part) or _is_link(part):
+    if not os.path.isdir(part) or _is_link(part) or cur and _overlap(part, cur):
         return False
-    look, sizes = _look(part), _sizes_in(os.path.join(part, UNPACKING))
-    own = own_files(part, look) if sizes is None else [
-        f for f, s in look.files.items() if not _mine(f) and (s is None or sizes.get(f.lower()) != s[0])]
+    look, listed = _look(part), _list_in(os.path.join(part, UNPACKING))
+    own = own_files(part, look) if listed is None else [
+        f for f in look.files if not _mine(f) and not _as_listed(_full(part, f), listed.get(f.lower()))]
     goes = {f: s for f, s in look.files.items() if f not in set(own)}
     if own and cur and os.path.isdir(cur):
         goes.update(_carry(part, cur, own, [])[2])
@@ -398,9 +401,16 @@ def stage(zip_path: str, install_dir: str, want: dict, app_version: str, progres
         try:
             with zipfile.ZipFile(zip_path) as zf:
                 members = _safe_names(zf)
+                rows = []                                     # what tells the zip's files from the user's after a stop
+                for info, rel, is_dir in members:
+                    go_on()
+                    if not is_dir:
+                        with zf.open(info) as src:
+                            rows.append(f"{rel}\t{info.file_size}\t\t{hashlib.file_digest(src, 'sha256').hexdigest()}\n")
                 os.makedirs(part, exist_ok=True)
-                with open(os.path.join(part, UNPACKING), "w", encoding="utf-8") as f:
-                    f.write("".join(f"{rel}\t{info.file_size}\n" for info, rel, is_dir in members if not is_dir))
+                with open(os.path.join(part, UNPACKING), "w", encoding="utf-8", newline="\n") as f:
+                    f.write("".join(rows))
+                    _flush(f)                                 # (on the disk before the first file is)
                 for info, rel, is_dir in members:
                     go_on()
                     dest = os.path.join(part, *rel.split("/"))
@@ -538,17 +548,48 @@ def _same(a: str, b: str) -> bool:
         return False
 
 
-def _place_for(src: str, want: str) -> tuple[str, bool]:
-    """(the path ``src`` goes to, it is there already): ``want``, or with " (own)", " (own 2)" … before its ending
-    when another file has the name – never one that is in use."""
-    stem, ext = os.path.splitext(want)
-    to, n = want, 0
-    while os.path.lexists(to):
-        if _same(src, to):
-            return to, True
-        n += 1
-        to = f"{stem} (own{'' if n == 1 else f' {n}'}){ext}"
-    return to, False
+def _overlap(a: str, b: str) -> bool:
+    """The two folders are one, or one lies in the other, once every link is followed."""
+    a, b = (os.path.join(os.path.normcase(os.path.realpath(p)), "") for p in (a, b))
+    return a.startswith(b) or b.startswith(a)
+
+
+def _is_copy(src: str, to: str) -> bool:
+    """``to`` is a file of its own with the content of ``src`` – not a link, not another name of ``src`` itself."""
+    try:
+        return not _is_link(to) and not os.path.samefile(src, to) and _same(src, to)
+    except OSError:
+        return False
+
+
+def _place_for(src: str, root: str, rel: str) -> tuple[str, bool]:
+    """(the path in ``root`` that ``src`` goes to as ``rel``, a copy of it is there already): with " (own)", " (own 2)" …
+    in the name where something else has it – a file that is another one, and for a folder on the way anything that is no
+    folder, or a link (task 0990a: what lies behind a link may be ``src`` itself)."""
+    at, names = root, rel.split("/")
+    for i, name in enumerate(names):
+        folder = i < len(names) - 1
+        stem, ext = (name, "") if folder else os.path.splitext(name)
+        to, n = os.path.join(at, name), 0
+        while os.path.lexists(to):
+            if folder and os.path.isdir(to) and not _is_link(to):
+                break
+            if not folder and src and _is_copy(src, to):
+                return to, True
+            n += 1
+            to = os.path.join(at, f"{stem} (own{'' if n == 1 else f' {n}'}){ext}")
+        at = to
+    return at, False
+
+
+def _flush(f) -> None:
+    """What was written to ``f`` is on the disk (a power cut a moment later leaves it whole)."""
+    f.flush()
+    try:
+        os.fsync(f.fileno())
+    except OSError as e:
+        if e.errno not in _NO_FLUSH:                          # (a share that knows no flush)
+            raise
 
 
 def _copy_whole(src: str, dest: str, tries: int = 5) -> tuple:
@@ -562,6 +603,9 @@ def _copy_whole(src: str, dest: str, tries: int = 5) -> tuple:
             os.makedirs(os.path.dirname(dest), exist_ok=True)
             _remove(part)                                     # (one that was cut off; a read-only file's is read-only)
             shutil.copy2(src, part)
+            if os.access(part, os.W_OK):
+                with open(part, "rb+") as f:
+                    _flush(f)
             if was is None or not _same(src, part) or _stamp(src) != was:
                 raise PermissionError("not copied whole, or saved meanwhile")
             os.rename(part, dest)
@@ -579,7 +623,7 @@ def _carry(old: str, new: str, own: list, links: list) -> tuple[list[str], list[
     for rel in own:
         src = _full(old, rel)
         was = _stamp(src)
-        dest, there = _place_for(src, _full(new, rel))
+        dest, there = _place_for(src, new, rel)
         try:
             if not there:
                 was = _copy_whole(src, dest)
@@ -588,7 +632,7 @@ def _carry(old: str, new: str, own: list, links: list) -> tuple[list[str], list[
         except OSError:
             failed.append(rel)
     for rel in links:
-        dest = _place_for("", _full(new, rel))[0]
+        dest = _place_for("", new, rel)[0]
         try:
             os.makedirs(os.path.dirname(dest), exist_ok=True)
             os.rename(_full(old, rel), dest)
@@ -611,11 +655,14 @@ def _drop(old: str, cur: str) -> tuple[list[str], list[str]]:
     """Carry ``old``'s own files into ``cur`` and remove ``old``: the pack's files as they were at the one look, the user's as
     they were when they were copied. Nothing goes when a file could not be copied or a folder not be read (the next start
     tries again); without a pack ``cur`` the user's files stay where they are. pack.json goes last: a removal that was
-    stopped still tells them apart. A pack folder that is a link: its files are copied, only the link goes.
+    stopped still tells them apart. A pack folder that is a link: its files are copied, only the link goes. The two are one
+    folder, or one lies in the other (a link): no file goes.
     Returns (copied, what stays)."""
     if not os.path.isdir(old):
         return [], []
     link, look = _is_link(old), _look(old)
+    if os.path.isdir(cur) and _overlap(old, cur):
+        return [], [] if link and not _is_link(cur) and _remove(old) else ["."]
     own = own_files(old, look)
     goes = {f: s for f, s in look.files.items() if f not in set(own)}
     if os.path.isdir(cur):

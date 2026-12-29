@@ -360,8 +360,8 @@ def test_a_set_left_half_done_takes_nothing_of_the_user_with_it(made, tmp_path):
     out = str(tmp_path / "Model")
     new = S.fresh(out)
     for n in ("a.3mf", "STL/b.stl"):
-        S.note(new, n)
-        open(os.path.join(new, n), "w").write("half")
+        S.add(new, n, lambda p: open(p, "w").write("app's"))
+    open(os.path.join(new, S._own_name(new) + "0.3mf"), "w").write("half")
     open(os.path.join(new, "his.3mf"), "w").write("mine")
     older = time.time() - 2 * S.STALE
     for p in (new, os.path.join(new, "STL")):
@@ -386,16 +386,24 @@ def _random_folder(seed: int, root: str) -> set:
                 with real["open"](os.path.join(d, n), "rb") as fh:
                     yield os.path.join(d, n), fh.read()
 
-    def save(path):
-        data = b"user %d %d" % (seed, len(mine))
-        os.makedirs(os.path.dirname(path), exist_ok=True)
+    def write(path, data):
         with real["open"](path, "wb") as fh:
             fh.write(data)
+
+    def save(path, data=None):
+        data = data or b"user %d %d" % (seed, len(mine))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        write(path, data)
         mine.add(data)
+        for lib, had in libs.items():                           # (saved through his link)
+            if os.path.samefile(os.path.dirname(path), lib):
+                had[os.path.basename(path)] = data
 
     def look():
         there = dict(files())
-        assert mine <= set(there.values()), (seed, "a file of the user's is gone")
+        for lib, had in libs.items():
+            assert {n: real["open"](os.path.join(lib, n), "rb").read() for n in os.listdir(lib)} == had, (seed, "behind a link")
+        assert mine <= set(there.values()) | {b for had in libs.values() for b in had.values()}, (seed, "a file of the user's is gone")
         if sets:
             tops = {os.path.join(root, n) for n in os.listdir(root)}
             assert any(all(there.get(os.path.join(t, n)) == b for n, b in s.items()) for t in tops for s in sets), (seed, "no whole set")
@@ -415,8 +423,19 @@ def _random_folder(seed: int, root: str) -> set:
                 for s in sets:
                     if s.get(n) == old:                         # saved over one of ours: that set goes without it
                         del s[n]
-            save(path)
+            save(path, old[:-1] + b"%c" % (65 + len(mine)) if os.path.exists(path) and rng.random() < 0.5 else None)     # (as many bytes)
+        tops = [os.path.join(root, n) for n in os.listdir(root)]
+        stl = os.path.join(rng.choice(tops), "STL") if tops else ""
+        if os.path.isdir(stl) and not os.path.islink(stl) and rng.random() < 0.15 and os.name != "nt":
+            lib = os.path.join(root, "..", f"lib {seed} {len(libs)}")     # he moves the pieces elsewhere and leaves a link to them
+            real["rename"](stl, lib)
+            os.symlink(os.path.abspath(lib), stl, target_is_directory=True)
+            libs[lib] = {n: real["open"](os.path.join(lib, n), "rb").read() for n in os.listdir(lib)}
+            for s in sets:
+                s.clear()                                       # (no set is whole now but for the link)
+            sets[:] = []
 
+    libs: dict = {}
     real = {"open": builtins.open, **{n: getattr(os, n) for n in (*OPS, "fsync")}}
     if rng.random() < 0.3:                                      # a folder of his was there first, with a list of his own
         save(os.path.join(out, "slicer.3mf"))
@@ -454,9 +473,7 @@ def _random_folder(seed: int, root: str) -> set:
             try:
                 new = S.fresh(out)
                 for f, b in want.items():
-                    S.note(new, f)
-                    with real["open"](os.path.join(new, f), "wb") as fh:
-                        fh.write(b)
+                    S.add(new, f, lambda p, b=b: write(p, b))
                     if fault == "stop" and rng.random() < 0.05:
                         raise PowerCut
                 S.seal(new, {"files": list(want), "ratio": 1.0 + turn})
@@ -473,9 +490,7 @@ def _random_folder(seed: int, root: str) -> set:
     last = {f: b"last %d" % seed for f in ("STL/a.stl", "plate 1.3mf")}      # and one Make that nothing stops
     new = S.fresh(out)
     for f, b in last.items():
-        S.note(new, f)
-        with real["open"](os.path.join(new, f), "wb") as fh:
-            fh.write(b)
+        S.add(new, f, lambda p, b=b: write(p, b))
     S.seal(new, {"files": list(last), "ratio": 9.0})
     sets.append(last)
     to = S.put(new, out)[0]
@@ -493,3 +508,113 @@ def test_two_hundred_random_folders_lose_nothing(tmp_path, monkeypatch):
     for seed in range(200):
         seen |= _random_folder(seed, str(tmp_path / str(seed)))
     assert seen == {"stop", "stop after", "full", "held"}
+
+
+# ---- task 0990a: never through a link, never a file saved over, never a damaged set over a good one ------------------
+
+def _put_file(folder, rel, data):
+    path = os.path.join(folder, *rel.split("/"))
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as fh:
+        fh.write(data)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="links need a right of their own on Windows")
+def test_a_linked_folder_of_the_set_keeps_its_files(made, tmp_path):
+    """Finding 4: "STL" of the set is a link to a folder elsewhere that holds the same pieces."""
+    out, lib = str(tmp_path / "Model"), str(tmp_path / "library")
+    pm.write(made[100], out)
+    os.rename(os.path.join(out, "STL"), lib)
+    os.symlink(lib, os.path.join(out, "STL"), target_is_directory=True)
+    was = {n: open(os.path.join(lib, n), "rb").read() for n in os.listdir(lib)}
+    pm.write(made[200], out)
+    pm.write(made[100], out)
+    assert {n: open(os.path.join(lib, n), "rb").read() for n in os.listdir(lib)} == was and was
+
+
+@pytest.mark.skipif(os.name == "nt", reason="links need a right of their own on Windows")
+@pytest.mark.parametrize("full", (True, False))
+def test_a_set_folder_that_is_a_link_is_somebody_elses(made, tmp_path, full):
+    out, lib = str(tmp_path / "out" / "Model"), str(tmp_path / "library")
+    os.makedirs(os.path.dirname(out))
+    if full:
+        pm.write(made[100], lib)
+    else:
+        os.makedirs(lib)
+    os.symlink(lib, out, target_is_directory=True)
+    was = sorted(os.listdir(lib))
+    got = pm.write(made[200], out)
+    assert got["folder"] == out + " (2)" and os.path.islink(out) and sorted(os.listdir(lib)) == was
+
+
+def _older(new):
+    t = time.time() - 2 * S.STALE
+    for p in (new, os.path.join(new, "STL")):
+        os.utime(p, (t, t))
+
+
+def test_a_stopped_set_keeps_what_was_saved_over_its_files(made, tmp_path):
+    """Finding 5: the program stopped after the files were written; the user worked on in one of them."""
+    out = str(tmp_path / "Model")
+    new = S.fresh(out)
+    pm.write_set(made[100], new)
+    names = [f for f in S.read(new)["files"]]
+    os.remove(os.path.join(new, S.LIST))
+    new2 = S.fresh(out)
+    for f in names:
+        S.add(new2, f, lambda p, f=f: open(p, "wb").write(b"app " + f.encode()))
+    his = next(f for f in names if "plate" in f)
+    _put_file(new2, his, b"APP " + his.encode())                      # as many bytes
+    _older(new2)
+    S.fresh(out)
+    assert os.listdir(new2) == [his] and open(os.path.join(new2, his), "rb").read().startswith(b"APP")
+
+
+def test_a_stopped_set_with_a_journal_of_names_only_stays(tmp_path):
+    """The journal of a version before 0990a cannot say what the app wrote."""
+    out = str(tmp_path / "Model")
+    new = S.fresh(out)
+    _put_file(new, S.MAKING, b"STL/a.stl\nplate 1.3mf\n")
+    _put_file(new, "STL/a.stl", b"a")
+    _put_file(new, "plate 1.3mf", b"his")
+    _older(new)
+    S.fresh(out)
+    assert open(os.path.join(new, "plate 1.3mf"), "rb").read() == b"his"
+
+
+def _seal(out, files, ratio=1.0, project=""):
+    new = S.fresh(out)
+    for f, b in files.items():
+        S.add(new, f, lambda p, b=b: open(p, "wb").write(b))
+    S.seal(new, {"files": list(files), "ratio": ratio, "project": project})
+    return new
+
+
+def test_a_file_damaged_before_the_change_replaces_nothing(tmp_path):
+    """Finding 8: as many bytes, another content."""
+    out = str(tmp_path / "Model")
+    S.put(_seal(out, {"STL/a.stl": b"good"}), out)
+    new = _seal(out, {"STL/a.stl": b"next"}, 2.0)
+    _put_file(new, "STL/a.stl", b"n#xt")
+    with pytest.raises(ValueError):
+        S.put(new, out)
+    assert open(os.path.join(out, "STL", "a.stl"), "rb").read() == b"good" and S.read(out)["ratio"] == 1.0
+
+
+def test_a_power_cut_and_a_damaged_new_set_brings_the_last_one_back(tmp_path):
+    out = str(tmp_path / "Model")
+    S.put(_seal(out, {"STL/a.stl": b"good"}), out)
+    os.rename(out, S._aside(out))
+    os.rename(_seal(str(tmp_path / "x"), {"STL/a.stl": b"next"}, 2.0), out)
+    _put_file(out, "STL/a.stl", b"n#xt")
+    S.mend(out)
+    have = [open(p, "rb").read() for p in glob.glob(os.path.join(str(tmp_path), "**", "a.stl"), recursive=True)]
+    assert b"good" in have and not S._asides(out)
+
+
+def test_a_damaged_set_that_stays_is_named(tmp_path):
+    out = str(tmp_path / "Model")
+    new = _seal(out, {"STL/a.stl": b"next"}, 2.0)
+    _put_file(new, "STL/a.stl", b"n#xt")
+    assert os.path.basename(new) in S.drop(new)
+    assert open(os.path.join(new, "STL", "a.stl"), "rb").read() == b"n#xt"

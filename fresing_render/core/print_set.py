@@ -11,13 +11,16 @@ folder holds the old set or the new one, never some of each.
 * Only what the app wrote goes (task 0965): a set is ours by ``MARK`` in its list, never by having a list; a file is ours when it
   still is, byte for byte, what the list says (``sums``). Everything else in the folder – the user's slicer project, also one
   saved over a plate of ours – moves over to the new set.
-* A set in the making has a journal (``MAKING``: every name before it is written). While it is there the set is not whole, and
-  giving the set up takes only the names in it.
+* A set in the making has a journal (``MAKING``: every file's name, size and checksum before it gets its name – ``add``). While
+  it is there the set is not whole, and giving the set up takes only the files that still are what it says.
+* Nothing is taken through a link (task 0990a): a file behind one is somebody else's, whatever it holds, and so is a set's
+  folder that is a link itself. Before one set takes another's place every file of it is read back and compared.
 * ``mend`` – after a power cut between the two renames, or while the old set was cleared away: before a Make begins.
 """
 
 from __future__ import annotations
 
+import errno
 import hashlib
 import itertools
 import json
@@ -44,6 +47,8 @@ def read(folder: str) -> dict | None:
             got = json.load(fh)
     except (OSError, ValueError, RecursionError):
         return None
+    if _linked(folder) or _linked(os.path.join(folder, LIST)):
+        return None                                            # somebody else's: what is behind it is not ours to replace
     if (not isinstance(got, dict) or got.get("mark") != MARK or not isinstance(got.get("files"), list)
             or not isinstance(got.get("sums"), dict) or os.path.lexists(os.path.join(folder, MAKING))):
         return None
@@ -61,19 +66,41 @@ def _sum(path: str) -> list:
         return [os.fstat(fh.fileno()).st_size, hashlib.file_digest(fh, "sha256").hexdigest()]
 
 
-def _whole(folder: str) -> dict | None:
-    """The listing, when every file it names is there with its size."""
-    got = read(folder)
-    if got is None:
-        return None
+def _linked(path: str) -> bool:
+    return os.path.islink(path) or os.path.isjunction(path)
+
+
+def _ours(folder: str, rel: str, want) -> bool:
+    """The file ``rel`` is still, byte for byte, what the app wrote (``want`` = its ``_sum``), and no link leads to it.
+    OSError: it cannot be read now (held by another program)."""
+    at = folder
+    for part in re.split(r"[/\\]", rel):
+        at = os.path.join(at, part)
+        if _linked(at):
+            return False
+    return bool(want) and os.path.isfile(at) and _sum(at) == list(want)
+
+
+def _lost(folder: str, got: dict) -> str:
+    """The first file of the listing that is not there as it was written ("" = the set is whole)."""
     for f in got["files"]:
-        want = got["sums"].get(f)
-        if not want or _size(os.path.join(folder, f)) != want[0]:
-            return None
-    return got
+        try:
+            if not _ours(folder, f, got["sums"].get(f)):
+                return f
+        except OSError:
+            return f
+    return ""
+
+
+def _whole(folder: str) -> dict | None:
+    """The listing, when every file it names is there and still what was written."""
+    got = read(folder)
+    return None if got is None or _lost(folder, got) else got
 
 
 def _empty(folder: str) -> bool:
+    if _linked(folder):
+        return False
     try:
         return not os.listdir(folder)
     except OSError:
@@ -101,7 +128,8 @@ def _aside(out: str) -> str:
 def _asides(out: str) -> list:
     root, name = os.path.split(_aside(out))
     try:
-        return [os.path.join(root, n) for n in sorted(os.listdir(root)) if re.fullmatch(re.escape(name) + r"( \(\d+\))?", n)]
+        got = [os.path.join(root, n) for n in sorted(os.listdir(root)) if re.fullmatch(re.escape(name) + r"( \(\d+\))?", n)]
+        return [p for p in got if not _linked(p)]
     except OSError:
         return []
 
@@ -140,10 +168,36 @@ def fresh(out: str, mine=()) -> str:
     return new
 
 
-def note(folder: str, rel: str) -> None:
-    """``rel`` is going to be written by the app into the set in the making."""
+def _own_name(folder: str) -> str:
+    """How the names of the app's half files in this set begin: nobody else's do."""
+    return "~" + os.path.basename(os.path.abspath(folder)).rpartition("-")[2][-8:] + "-"
+
+
+def add(folder: str, rel: str, write) -> None:
+    """``write(path)`` makes the file ``rel`` of the set in the making: under a name of the app's own first; its size and
+    checksum are in the journal before it gets its name."""
+    rel = rel.replace(os.sep, "/")
+    half = os.path.join(folder, _own_name(folder) + uuid.uuid4().hex[:8] + os.path.splitext(rel)[1])
+    write(half)
     with open(os.path.join(folder, MAKING), "a", encoding="utf-8") as fh:
-        fh.write(rel.replace(os.sep, "/") + "\n")
+        fh.write("\t".join(map(str, [rel, *_sum(half)])) + "\n")
+    to = os.path.join(folder, *rel.split("/"))
+    if os.path.lexists(to):                                    # (the user's: saved there meanwhile)
+        _carry(to, to, set())
+    if os.path.lexists(to):
+        raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), to)
+    when_free(os.rename, half, to)
+
+
+def _journal(folder: str) -> dict | None:
+    """{name: [size, checksum]} of the app's files in a set in the making; None = no journal. A line with a name only (a
+    version before 0990a) says nothing about what the file holds now: it is left out, so the file stays."""
+    try:
+        with open(os.path.join(folder, MAKING), encoding="utf-8", errors="replace") as fh:
+            rows = [n.split("\t") for n in fh.read().split("\n")]
+    except OSError:
+        return None
+    return {r[0]: [int(r[1]), r[2]] for r in rows if len(r) == 3 and _inside(r[0]) and r[1].isdigit()}
 
 
 def _gone(fn, path: str) -> None:
@@ -153,28 +207,68 @@ def _gone(fn, path: str) -> None:
         pass
 
 
-def drop(new: str) -> None:
-    """A set in the making is given up: what the app wrote goes, and the folder when nothing else is in it."""
+def drop(new: str) -> str:
+    """A set in the making is given up: what the app wrote and nobody changed goes, and the folder when nothing else is in it.
+    One line about what stays ("" = nothing)."""
     if not _NEW.match(os.path.basename(new)):
         raise ValueError(f"not a set in the making: {new}")
-    making, got = os.path.join(new, MAKING), read(new)         # (a whole set has no journal, but its list)
-    try:                                                       # (LIST is in the journal too, once it is begun)
-        with open(making, encoding="utf-8", errors="replace") as fh:
-            names = [n for n in fh.read().split("\n") if _inside(n)]
-    except OSError:
-        names = [*got["files"], LIST] if got else []
-    ours = [os.path.join(new, n) for f in names for n in (f, f + ".part")]
+    if not _real_dir(new):
+        return ""
+    rows, got = _journal(new), read(new)                       # (a whole set has no journal, but its list)
+    ours = rows if rows is not None else {**got["sums"], LIST: _list_sum(new)} if got else {}
     for _i in range(10):                                       # (Windows: the stopped program's files, for a moment)
-        for p in ours:
-            _gone(os.remove, p)
-        left = any(map(os.path.lexists, ours))
-        if not left:
-            _gone(os.remove, making)                           # last: until then it says what is ours
-        _gone(os.rmdir, os.path.join(new, "STL"))
+        left = False
+        for n in _names(new):
+            if n.startswith(_own_name(new)) and not _linked(os.path.join(new, n)):
+                _gone(os.remove, os.path.join(new, n))
+                left = left or os.path.lexists(os.path.join(new, n))
+        for f, want in ours.items():
+            full = os.path.join(new, *f.split("/"))
+            if f == LIST and left:                             # last: until then it says what is ours
+                continue
+            try:
+                if os.path.lexists(full) and _ours(new, f, want):
+                    os.remove(full)
+            except OSError:
+                left = True
+        if not left and not os.path.lexists(os.path.join(new, LIST)):
+            _gone(os.remove, os.path.join(new, MAKING))
+        if not _linked(os.path.join(new, "STL")):
+            _gone(os.rmdir, os.path.join(new, "STL"))
         _gone(os.rmdir, new)
         if not left:
-            return
+            break
         time.sleep(0.1)
+    return f"Files that may be yours stay in the folder “{os.path.basename(new)}”" if os.path.lexists(new) else ""
+
+
+def _names(folder: str) -> list:
+    try:
+        return sorted(os.listdir(folder))
+    except OSError:
+        return []
+
+
+def _list_text(listing: dict) -> str:
+    """The list with a checksum of itself: one that somebody changed is his."""
+    listing = {k: v for k, v in listing.items() if k != "own"}
+    text = json.dumps(listing, indent=1, default=float)
+    return json.dumps({**listing, "own": hashlib.sha256(text.encode()).hexdigest()}, indent=1, default=float)
+
+
+def _list_sum(folder: str) -> list | None:
+    """The list's ``_sum`` when it is as the app wrote it (one from before 0990a has no checksum of itself)."""
+    path = os.path.join(folder, LIST)
+    try:
+        was = _sum(path)
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+        got = json.loads(text)
+        if text == (_list_text(got) if "own" in got else json.dumps(got, indent=1, default=float)):
+            return was
+    except (OSError, ValueError, TypeError, RecursionError):
+        pass
+    return None
 
 
 def settle(folder: str) -> None:
@@ -193,10 +287,13 @@ def settle(folder: str) -> None:
 def seal(folder: str, listing: dict) -> dict:
     """All files of the set are written: its list with the app's mark and every file's checksum, all of it on the disk. From
     here on the set is whole."""
-    listing = {**listing, "mark": MARK, "sums": {f: _sum(os.path.join(folder, f)) for f in listing["files"]}}
-    note(folder, LIST)
-    with open(os.path.join(folder, LIST), "w", encoding="utf-8") as fh:
-        json.dump(listing, fh, indent=1, default=float)
+    ours = _journal(folder) or {}
+    listing = {**listing, "mark": MARK, "sums": {f: ours[f] for f in listing["files"]}}
+
+    def write(path):
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(_list_text(listing))
+    add(folder, LIST, write)
     settle(folder)
     when_free(os.remove, os.path.join(folder, MAKING))
     return listing
@@ -208,9 +305,9 @@ def put(new: str, out: str, mine=(), sound: bool = True) -> tuple:
     got = read(new)
     if got is None:
         raise ValueError("the new set has no list of its files")
-    lost = [f for f in got["files"] if not _size(os.path.join(new, f))]
+    lost = _lost(new, got)
     if lost:
-        raise ValueError(f"{lost[0]} is not there")
+        raise ValueError(f"{lost} is not there as it was written")
     mend(out, mine)
     to, last = target(out, mine)
     if last is None:
@@ -248,13 +345,6 @@ def put(new: str, out: str, mine=(), sound: bool = True) -> tuple:
     return to, f"It is in the folder “{os.path.basename(to)}”, in place of the last one"
 
 
-def _size(path: str) -> int:
-    try:
-        return os.path.getsize(path)
-    except OSError:
-        return 0
-
-
 def _beside(new: str, out: str) -> str:
     """The new set gets the next free name; where even that is refused it stays where it was made, whole."""
     to = _free(out)
@@ -266,7 +356,7 @@ def _beside(new: str, out: str) -> str:
 
 
 def _real_dir(path: str) -> bool:
-    return os.path.isdir(path) and not os.path.islink(path) and not os.path.isjunction(path)
+    return os.path.isdir(path) and not _linked(path)
 
 
 def clear(away: str, to: str) -> None:
@@ -278,14 +368,17 @@ def clear(away: str, to: str) -> None:
     for f in got["files"]:
         full = os.path.normpath(os.path.join(away, f))
         try:
-            if os.path.lexists(full) and not os.path.islink(full) and _sum(full) == got["sums"].get(f):
+            if os.path.lexists(full) and _ours(away, f, got["sums"].get(f)):
                 os.remove(full)
         except OSError:                                        # held (open elsewhere): ours or not, the next Make looks again
             held.add(os.path.normcase(full))
     _carry(away, to, held)
     try:
         if set(os.listdir(away)) <= {LIST}:
-            os.remove(os.path.join(away, LIST))
+            if _list_sum(away):
+                os.remove(os.path.join(away, LIST))
+            else:                                              # (somebody wrote in it)
+                _carry(os.path.join(away, LIST), os.path.join(to, LIST), set())
             os.rmdir(away)
     except OSError:
         pass

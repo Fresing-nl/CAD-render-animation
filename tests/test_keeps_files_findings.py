@@ -9,7 +9,7 @@ import shutil
 import sys
 
 import pytest
-from test_installer_keeps_files import (BL, INSTALL, UNINSTALL, _aged, _hooked, _install, _list_text, _pack, _pack_script,
+from test_installer_keeps_files import (BL, INSTALL, UNINSTALL, _aged, _unpack_list, _hooked, _install, _list_text, _pack, _pack_script,
                                         _put, _repair_script, _run, _sums, ps, uninstall)
 
 from fresing_render.core import assets_install as ai
@@ -208,7 +208,7 @@ BROTHERS = {f"{FA}.partial.blend": "p1", f"{FA}.parts/job.blend": "p2", f"{FA}.p
 def test_5_the_app(tmp_path, start):
     _pack(tmp_path / FA, {"b.blend": "b"})
     _put(tmp_path, BROTHERS)
-    _put(tmp_path, {f"{FA}.part-77/b.blend": "b", f"{FA}.part-77/fresing_unpacking.txt": "b.blend\t1\n"})
+    _put(tmp_path, {f"{FA}.part-77/b.blend": "b", f"{FA}.part-77/fresing_unpacking.txt": _unpack_list({"b.blend": "b"})})
     start(tmp_path)
     got = _sums(tmp_path)
     assert {k: got.get(k) for k in BROTHERS} == {k: _sha(v) for k, v in BROTHERS.items()} and not (tmp_path / f"{FA}.part-77").exists()
@@ -217,7 +217,7 @@ def test_5_the_app(tmp_path, start):
 
 def test_5_the_app_a_file_in_an_unpack_folder(tmp_path, start):
     _pack(tmp_path / FA, {"b.blend": "b"})
-    _put(tmp_path, {f"{FA}.part-77/b.blend": "b", f"{FA}.part-77/fresing_unpacking.txt": "b.blend\t1\n", f"{FA}.part-77/mine.blend": "m",
+    _put(tmp_path, {f"{FA}.part-77/b.blend": "b", f"{FA}.part-77/fresing_unpacking.txt": _unpack_list({"b.blend": "b"}), f"{FA}.part-77/mine.blend": "m",
                     f"{FA}.part/other.blend": "o"})
     start(tmp_path)
     assert _is_kept("m", tmp_path) and _is_kept("o", tmp_path) and not (tmp_path / f"{FA}.part-77").exists()
@@ -328,7 +328,8 @@ def test_7_the_repairs_layout(tmp_path):
     at = f"{BL}/portable/scripts/startup/bl_app_templates_user/fresing_render/"
     _put(inst, {at + "job.blend": "mine", at + "__init__.py": "old", at + "sub/notes.txt": "n"})
     _run(script, "-InstallDir", inst)
-    assert _sums(inst) == {at + k: _sha(v) for k, v in {"job.blend": "mine", "sub/notes.txt": "n", "__init__.py": "new", "splash.png": "new"}.items()}
+    assert _sums(inst) == {at + k: _sha(v) for k, v in {"job.blend": "mine", "sub/notes.txt": "n", "__init__.py": "new",
+                                                                "splash.png": "new", "__init__ (own).py": "old"}.items()}
 
 
 FAKE_BLENDER = """#!/bin/sh
@@ -462,7 +463,7 @@ def test_a_pack_the_app_was_preparing_and_older_licence_texts_go_with_uninstall(
     _install(inst)
     _pack(inst / f"{FA}.part-9", {"a.blend": "a"})
     _put(inst, {f"{FA}.part-9/{ai.READY}": "{}", f"{FA}.part-8/{ai.READY}": "{}", f"{FA}.part-8/b.blend": "b",
-                f"{FA}.part-8/{ai.UNPACKING}": "b.blend\t1\n",
+                f"{FA}.part-8/{ai.UNPACKING}": _unpack_list({"b.blend": "b"}),
                 "licenses/third-party/SOURCES.txt": "File        Library\ngone-MIT.txt      gone\nzlib.txt     zlib\n",
                 "licenses/third-party/gone-MIT.txt": "MIT"})
     uninstall(inst)
@@ -470,7 +471,7 @@ def test_a_pack_the_app_was_preparing_and_older_licence_texts_go_with_uninstall(
 
 
 def test_the_app_names_what_stays_in_an_unpack_folder_and_beside_a_damaged_pack(tmp_path, start):
-    _put(tmp_path, {f"{FA}.part-77/fresing_unpacking.txt": "b.blend\t1\n", f"{FA}.part-77/mine.blend": "m"})
+    _put(tmp_path, {f"{FA}.part-77/fresing_unpacking.txt": _unpack_list({"b.blend": "b"}), f"{FA}.part-77/mine.blend": "m"})
     assert "mine.blend" in start(tmp_path)["line"] and _is_kept("m", tmp_path)
     shutil.rmtree(tmp_path / f"{FA}.part-77")
     _new_pack(tmp_path, {"b.blend": "b2"})

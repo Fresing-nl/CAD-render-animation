@@ -90,10 +90,13 @@ function Retry([scriptblock]$Action, [string]$What) {
 # One rule: what is deleted is a list that is made and checked once. Only what the installer, Blender and the app put into the
 # install folder comes on it; whatever is not on it stays. A folder that cannot be read is kept whole and named, a missing or
 # unreadable list of names means "keep", and a file goes only when its size and its time are still those the list was made with.
+# Task 0990a: a name or a size alone never says whose a file is - its checksum does, or the time it was put there. What is
+# copied is read back first, and a copy that is reached through a link is no copy: the link may lead to the file itself.
 # Paths inside a folder are written with forward slashes. A link or junction is never entered.
 [Threading.Thread]::CurrentThread.CurrentCulture = [Globalization.CultureInfo]::InvariantCulture    # (-match: a Turkish I is an I)
 $ProjectKinds = '\.(blend\d*|stp|step|stpz)$'
 $WorkKinds = '\.(blend\d*|stp|step|stpz|igs|iges|sat|x_t|ipt|iam|idw|ipj|f3d|sld\w+|dwg|dxf|stl|obj|fbx|glb|gltf|usd\w?|abc|ifc|skp|3mf|3ds|3dm|jt|prt|catpart|catproduct|dae|ply|vdb|mp4|mov|avi|mkv|webm|mp3|wav|m4a|ogg|flac|png|jpe?g|heic|tiff?|exr|hdr|bmp|webp|psd|ai|eps|svg|gif|pdf|docx?|xlsx?|pptx?|od[tsp]|rtf|txt|md|csv|nc|tap|gcode|zip|7z|rar|frsetup|lnk|url)$'
+$CodeKinds = '\.(py|pyi|pyc|pyd|dll|so|dylib|exe|toml|json|js|css|html|gz|npz|npy|whl|ps1|bat|typed|ico|frvehicle|hpscene)$'
 $Compiled = '(^|/)__pycache__/[^/]+\.pyc(\.\d+)?$'
 $UnpackList = "fresing_unpacking.txt"                        # in a folder that is being unpacked: the names the zip holds
 $UnpackPart = "_.fresing-part"                               # ... and the file it is busy with
@@ -171,7 +174,8 @@ function Remove-EmptyFolders([string]$root, $w) {
     }
 }
 
-# A list of names, one a line, with the size and the time in the zip behind a tab where they are known ("#": a remark).
+# A list of names, one a line, with the size, the time in the zip and the SHA-256 behind tabs where they are known ("#": a remark;
+# "#sha256", the sum and a name: the extension's list says it so, a script from before 0990a reads the sizes only).
 # $null: not there, not readable ($script:Held: it is there and could not be read) or empty
 function Read-List([string]$file) {
     $script:Held = $false
@@ -179,6 +183,7 @@ function Read-List([string]$file) {
     $names = New-Object 'System.Collections.Generic.Dictionary[string,string]' ([StringComparer]::OrdinalIgnoreCase)
     try {
         foreach ($line in [IO.File]::ReadAllLines($file)) {
+            if ($line -match '^#sha256\t([0-9a-f]{64})\t(.+)$' -and $names.ContainsKey($Matches[2])) { $names[$Matches[2]] += "`t`t" + $Matches[1] }
             if (-not $line -or $line[0] -eq '#') { continue }
             $name, $rest = $line.Split([char[]]"`t", 2)
             $names[$name] = [string]$rest
@@ -188,34 +193,46 @@ function Read-List([string]$file) {
     return $names
 }
 
-# The lines of such a list for the files of an open zip whose names begin with $top
-function List-OfZip($zip, [string]$top) {
+# The lines of such a list for the files of an open zip whose names begin with $top; -Sums: with their checksums
+function List-OfZip($zip, [string]$top, [switch]$Sums) {
     foreach ($e in $zip.Entries) {
         $n = $e.FullName.Replace('\', '/')
         if ($n.EndsWith("/") -or -not $n.StartsWith($top)) { continue }
-        "$($n.Substring($top.Length))`t$($e.Length)`t$($e.LastWriteTime.DateTime.ToString('yyyy-MM-dd HH:mm:ss', [Globalization.CultureInfo]::InvariantCulture))"
+        $line = "$($n.Substring($top.Length))`t$($e.Length)`t$($e.LastWriteTime.DateTime.ToString('yyyy-MM-dd HH:mm:ss', [Globalization.CultureInfo]::InvariantCulture))"
+        if ($Sums) {
+            $s = $e.Open()
+            try { $line += "`t" + (Get-FileHash -Algorithm SHA256 -InputStream $s).Hash.ToLower() } finally { $s.Dispose() }
+        }
+        $line
     }
 }
 
-# Is the file with this stamp the one the list names? A list of names only cannot tell. The time in a zip is a clock on a
-# wall: a day and a bit is left for time zones. What somebody saved over such a file is years younger than the zip.
-function Is-AsListed([string]$entry, [string]$stamp) {
-    if (-not $entry) { return $true }
-    $size, $time = $entry.Split([char[]]"`t", 2)
+# Is the file $path with this stamp the one the list names? By its checksum; else by its time: the time in a zip is a clock on a
+# wall, a day and a bit is left for time zones (what somebody saved over such a file is years younger than the zip). A list with
+# sizes only: when it is not younger than what came with it ($made: ticks). Nothing of these: that cannot be told, so no
+function Is-AsListed([string]$entry, [string]$stamp, [string]$path, [string]$made = "") {
+    if (-not $entry) { return $false }
+    $size, $time, $sha = $entry.Split([char[]]"`t", 3)
     $len, $ticks = $stamp.Split([char[]]'|', 2)
     if ($size -ne $len) { return $false }
-    if (-not $time) { return $true }
+    if ($sha) { try { return ((Get-FileHash -Algorithm SHA256 -LiteralPath $path -ErrorAction Stop).Hash -eq $sha) } catch { return $false } }
+    if (-not $time) { return (Is-FromThen $stamp $made) }
     try {
         $was = [datetime]::ParseExact($time, 'yyyy-MM-dd HH:mm:ss', [Globalization.CultureInfo]::InvariantCulture)
         return ([math]::Abs(((New-Object DateTime -ArgumentList ([long]$ticks)) - $was).TotalHours) -le 26)
     } catch { return $false }
 }
 
-# $rel: a path in a folder a zip is unpacked in, $list: what the zip holds
-function Is-UnpackFile([string]$rel, $list, [string]$stamp) {
+# Was the file with this stamp there within ten minutes of $made (ticks)? Later: somebody saved it since
+function Is-FromThen([string]$stamp, [string]$made) {
+    return ($made -and $stamp -match '^\d+\|(\d+)$' -and [long]$Matches[1] -le [long]$made + 6000000000)
+}
+
+# $rel: a path in the folder $root a zip is unpacked in, $list: what the zip holds
+function Is-UnpackFile([string]$root, [string]$rel, $list, [string]$stamp) {
     if ($null -eq $list) { return $false }
     if ($rel -eq $UnpackPart) { return $true }                                         # (the one it was busy with)
-    return ($list.ContainsKey($rel) -and $list[$rel] -and (Is-AsListed $list[$rel] $stamp))
+    return ($list.ContainsKey($rel) -and (Is-AsListed $list[$rel] $stamp (Full-Path $root $rel)))
 }
 
 # The files a Blender zip put into its folder: "<folder>.files.txt" beside it, written when it was unpacked; an install from
@@ -250,12 +267,19 @@ function Is-BlenderFile([string]$rel, $list, [string]$stamp) {
     if ($rel -match $Compiled -or $rel -match '(^|/)(desktop\.ini|Thumbs\.db)$') { return $true }
     if ($null -eq $list -or -not $list.ContainsKey($rel)) { return $false }
     if (-not $list[$rel]) { return ($rel -notmatch $WorkKinds) }     # (a list of names only, 0943: a picture or a .blend may be saved over)
-    return (Is-AsListed $list[$rel] $stamp)
+    return (Is-AsListed $list[$rel] $stamp "")
 }
 
 # What is known of the extension in $dir: its list of files; "old" = a version from before that list, or one whose list is
-# damaged: then the names of the version next to this script; "held" = the list cannot be read now, "none" = nothing to go by
+# damaged: then the names of the version next to this script; "held" = the list cannot be read now, "none" = nothing to go by.
+# Made: when it was put there (its manifest's time)
 function Extension-Info([string]$dir) {
+    $info = Extension-Kind $dir
+    $info.Dir = $dir
+    $info.Made = ([string](Stamp-Of (Full-Path $dir "blender_manifest.toml"))).Split([char[]]'|', 2)[1]
+    return $info
+}
+function Extension-Kind([string]$dir) {
     $file = Full-Path $dir $ExtensionList
     $list = Read-List $file
     if ($script:Held) { return @{ Kind = "held"; List = $null } }
@@ -273,18 +297,18 @@ function Extension-Info([string]$dir) {
 # $rel: a path in the extension's folder
 function Is-ExtensionFile([string]$rel, $info, [string]$stamp) {
     if ($rel -match $Compiled -or $rel -eq $ExtensionList -or $rel -eq "blender_manifest.toml") { return $true }
-    if ($info.Kind -eq "list") { return ($info.List.ContainsKey($rel) -and (Is-AsListed $info.List[$rel] $stamp)) }
+    $path = Full-Path $info.Dir $rel
+    if ($info.Kind -eq "list") { return ($info.List.ContainsKey($rel) -and (Is-AsListed $info.List[$rel] $stamp $path $info.Made)) }
     if ($info.Kind -eq "old") {
-        # (its code goes; a picture, a paper or a model only when the newer version has one of that name, a model of that size)
-        if ($rel -notmatch $WorkKinds) { return $true }
+        # (its code goes, unless it was saved since; a picture, a paper or a model only when the newer version has one of that name,
+        # a model of that size)
+        if (-not (Is-FromThen $stamp $info.Made)) { return $false }
+        if ($rel -match $CodeKinds -or $rel -eq "licenses/LICENSE") { return $true }
         if ($null -eq $info.List -or -not $info.List.ContainsKey($rel)) { return $false }
-        return ($rel -notmatch $ProjectKinds -or (Is-AsListed $info.List[$rel] $stamp))
+        return ($rel -notmatch $ProjectKinds -or $info.List[$rel].Split([char[]]"`t", 2)[0] -eq $stamp.Split([char[]]'|', 2)[0])
     }
     return $false
 }
-
-# $rel: a path in the app template's folder
-function Is-TemplateFile([string]$rel) { return ($rel -match '^(__init__\.py|splash\.png)(\.new)?$' -or $rel -match $Compiled) }
 
 # (a link to a file counts as the file it leads to, so not FileInfo's length)
 function Length-Of([string]$file) { $s = [IO.File]::OpenRead($file); try { return $s.Length } finally { $s.Dispose() } }
@@ -296,15 +320,36 @@ function Same-File([string]$a, [string]$b) {
     } catch { return $false }
 }
 
-# Where $src goes when $want may be taken: $want, or with " (own)", " (own 2)" ... before its ending - never over another file.
-# The same file is there already: its path
-function Free-Name([string]$src, [string]$want) {
-    $to = $want
-    for ($n = 1; (Is-There $to) -and -not ($src -and (Same-File $src $to)); $n++) {
-        $to = Join-Path ([IO.Path]::GetDirectoryName($want)) ([IO.Path]::GetFileNameWithoutExtension($want) +
-            $(if ($n -eq 1) { " (own)" } else { " (own $n)" }) + [IO.Path]::GetExtension($want))
+# The app's layout holds two files, the start picture and its code: $rel is one of them, or its half copy
+$LayoutFiles = '^(__init__\.py|splash\.png)(\.new)?$'
+# Is the layout's file $path the app's? It is, byte for byte, the one that came with an extension in one of $dirs (or with a zip:
+# its app_template folder). A picture or code of the user's own under that name is his
+function Is-LayoutFile([string]$path, $dirs) {
+    $name = [IO.Path]::GetFileName($path) -replace '\.new$', ''
+    foreach ($d in $dirs) { if ($d -and (Same-File $path (Join-Path $d $name))) { return $true } }
+    return $false
+}
+
+# Where $src goes in $root as $rel: under that name, or with " (own)", " (own 2)" ... before its ending - never over another
+# file, and never through a link: a folder on the way that is a link (or a file) gets " (own)" too. A copy of the same file is
+# there already: its path
+function Free-Name([string]$src, [string]$root, [string]$rel) {
+    $at = $root
+    $names = $rel.Split([char[]]'/')
+    for ($i = 0; $i -lt $names.Length; $i++) {
+        $folder = $i -lt $names.Length - 1
+        $stem = if ($folder) { $names[$i] } else { [IO.Path]::GetFileNameWithoutExtension($names[$i]) }
+        $to = [IO.Path]::Combine($at, $names[$i])
+        for ($n = 1; ; $n++) {
+            $link = Is-Link $to
+            if (-not $link -and -not (Is-There $to)) { break }
+            if (-not $link -and $folder -and [IO.Directory]::Exists($to)) { break }
+            if (-not $link -and -not $folder -and $src -and (Same-File $src $to)) { break }
+            $to = [IO.Path]::Combine($at, $stem + $(if ($n -eq 1) { " (own)" } else { " (own $n)" }) + $names[$i].Substring($stem.Length))
+        }
+        $at = $to
     }
-    return $to
+    return $at
 }
 
 # The licence texts that "licenses/third-party/SOURCES.txt" names, with it
@@ -326,6 +371,10 @@ function Copy-Whole([string]$from, [string]$to) {
             [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($to))
             if ([IO.File]::Exists($part)) { [IO.File]::SetAttributes($part, [IO.FileAttributes]::Normal) }
             [IO.File]::Copy($from, $part, $true)
+            if (-not ([IO.File]::GetAttributes($part) -band [IO.FileAttributes]::ReadOnly)) {      # (on the disk before the first one goes)
+                $s = [IO.File]::Open($part, "Open", "ReadWrite")
+                try { $s.Flush($true) } catch { if (($_.Exception.GetBaseException().HResult -band 0xFFFF) -eq 112) { throw } } finally { $s.Dispose() }
+            }
             if (-not (Same-File $from $part) -or $null -eq $stamp -or (Stamp-Of $from) -ne $stamp) { throw "$from was not copied whole" }
             [IO.File]::Move($part, $to)
             return $stamp
@@ -393,13 +442,13 @@ function Move-Folder([string]$from, [string]$to) {
 function Unpack-Folders([string]$base) {
     return @(Get-ChildItem -LiteralPath $InstallDir -Directory -Force | Where-Object { $_.Name -match "^$base\d*$" -and -not (Is-LinkItem $_) })
 }
-function New-Unpack([string]$base, [string]$zip) {
+function New-Unpack([string]$base, [string]$zip, [switch]$Sums) {
     $p = Join-Path $InstallDir $base
     for ($n = 2; Is-There $p; $n++) { $p = Join-Path $InstallDir "$base$n" }
     [void][IO.Directory]::CreateDirectory($p)
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $z = [System.IO.Compression.ZipFile]::OpenRead($zip)
-    try { [IO.File]::WriteAllLines((Join-Path $p $UnpackList), [string[]]@(List-OfZip $z "")) } finally { $z.Dispose() }
+    try { [IO.File]::WriteAllLines((Join-Path $p $UnpackList), [string[]]@(List-OfZip $z "" -Sums:$Sums)) } finally { $z.Dispose() }
     return $p
 }
 # File by file, each under its name only when it is whole: what is there under a name of the zip and is not as the zip says is
@@ -425,7 +474,7 @@ function Clear-Unpack([string]$base, $names) {
         $w = Walk-Folder $d.FullName
         $list = Read-List (Join-Path $d.FullName $UnpackList)
         if ($null -eq $list) { $list = $names }
-        $ours = @($w.Files | Where-Object { $_ -ne $UnpackList -and (Is-UnpackFile $_ $list $w.Stamp[$_]) })
+        $ours = @($w.Files | Where-Object { $_ -ne $UnpackList -and (Is-UnpackFile $d.FullName $_ $list $w.Stamp[$_]) })
         $held = @(Remove-Files $d.FullName $ours $w)
         if (-not $held.Count -and -not $w.Unread.Count) { $held = @(Remove-Files $d.FullName @($UnpackList | Where-Object { $w.Stamp.ContainsKey($_) }) $w) }
         Remove-EmptyFolders $d.FullName $w
@@ -436,6 +485,29 @@ function Clear-Unpack([string]$base, $names) {
 $BlenderDir = Join-Path $InstallDir "blender-$BlenderVersion-windows-x64"
 $BlenderExe = Join-Path $BlenderDir "blender.exe"
 $Portable   = Join-Path $BlenderDir "portable"
+
+# A start picture (or code) of the user's own in the app's layout is kept beside the new one. The app's are those of the installed
+# extension and of this version - asked while the older extension is still there; one that is damaged and has none to compare with
+# makes nothing the app's (task 0990a)
+$TemplateSrc = Join-Path $Here "app_template\fresing_render"     # the same files ship inside the extension
+$TemplateDst = Join-Path $Portable "scripts\startup\bl_app_templates_user\fresing_render"
+$LayoutSeen = @{}                                                # (those that were the app's at the first look, as they were then)
+function Keep-OwnLayout {
+    if (Is-Link $TemplateDst) {                                  # (never through a link: only the link goes)
+        [IO.Directory]::Delete($TemplateDst)
+        Write-Host "   $TemplateDst was a link: the folder it leads to stays as it is"
+    }
+    $from = @($TemplateSrc) + @("user_default", "fresing" | ForEach-Object { Join-Path $Portable "extensions/$_/fresing_render/app_template_files" })
+    foreach ($name in "splash.png", "__init__.py") {
+        $file = Join-Path $TemplateDst $name
+        $now = Stamp-Of $file
+        if ($null -eq $now -or $now -eq $LayoutSeen[$name]) { continue }
+        if (Is-LayoutFile $file $from) { $LayoutSeen[$name] = $now; continue }
+        $keep = Free-Name $file $TemplateDst ($name -replace '^(.*)(\.\w+)$', '$1 (own)$2')
+        if (Is-There $keep) { [IO.File]::Delete($file) } else { [IO.File]::Move($file, $keep) }          # (there: the same file)
+        Write-Host "   The $(if ($name -eq 'splash.png') { 'start picture' } else { 'layout''s __init__.py' }) may be your own: it is kept as $keep"
+    }
+}
 
 # Run Blender's command line. Blender writes warnings to stderr; in Windows PowerShell that
 # counts as an error under "Stop", so success is judged by the exit code instead.
@@ -636,10 +708,11 @@ if (-not $zipExt) { throw "fresing_render-<version>.zip not found next to the in
 $OwnWait = Join-Path $InstallDir "_own_files"
 function Move-Own([string]$from, [string]$to, [string]$rel, [switch]$Link) {
     $src = Full-Path $from $rel
-    $dst = Free-Name $(if ($Link) { "" } else { $src }) (Full-Path $to $rel)
+    $dst = Free-Name $(if ($Link) { "" } else { $src }) $to $rel
     [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($dst))
     if ($Link) { [IO.Directory]::Move($src, $dst); return }
-    if (-not (Is-There $dst)) { [IO.File]::Move($src, $dst) }                # (there: the same file, byte for byte)
+    if (-not (Is-There $dst)) { [IO.File]::Move($src, $dst); return }
+    $dst                                                                     # (there: the same file, byte for byte)
 }
 function Put-OwnBack {
     if (-not (Is-There $OwnWait)) { return }
@@ -647,8 +720,7 @@ function Put-OwnBack {
     $from = '^(user_default|fresing)/fresing_render/'                        # (what was taken out below; anything else in it stays)
     foreach ($rel in @($w.Files | Where-Object { $_ -match $from })) {
         try {
-            Move-Own $OwnWait $ExtRoot $rel
-            if (Same-File (Full-Path $OwnWait $rel) (Full-Path $ExtRoot $rel)) { Remove-Files $OwnWait @($rel) $w | Out-Null }
+            if (Move-Own $OwnWait $ExtRoot $rel) { Remove-Files $OwnWait @($rel) $w | Out-Null }
         } catch { }
     }
     foreach ($rel in @($w.Links | Where-Object { $_ -match $from })) { try { Move-Own $OwnWait $ExtRoot $rel -Link } catch { } }
@@ -668,21 +740,14 @@ function Take-OwnOut {
     if ($info.Kind -eq "held") { throw "$(Full-Path $dir $ExtensionList) cannot be read now, so your own files in that folder cannot be told apart. Restart the PC and run the installer again." }
     $wait = Join-Path $OwnWait "$repo/fresing_render"
     $own = @($w.Files | Where-Object { -not (Is-ExtensionFile $_ $info $w.Stamp[$_]) })
-    foreach ($rel in $own) { Move-Own $dir $wait $rel }
+    foreach ($rel in $own) { [void](Move-Own $dir $wait $rel) }
     foreach ($rel in $w.Links) { Move-Own $dir $wait $rel -Link }
     if (-not $own.Count -and -not $w.Links.Count) { break }
-    }
-    # a start picture of the user's own in the app's layout (not the one this version came with) is kept beside the new one
-    $splash = Join-Path $Portable "scripts/startup/bl_app_templates_user/fresing_render/splash.png"
-    $was = Join-Path $dir "app_template_files/splash.png"
-    if ($repo -eq "user_default" -and [IO.File]::Exists($was) -and [IO.File]::Exists($splash) -and -not (Same-File $was $splash)) {
-        $keep = Free-Name "" (Join-Path (Split-Path -Parent $splash) "splash (own).png")
-        [IO.File]::Move($splash, $keep)
-        Write-Host "   The start picture was not the app's: it is kept as $keep"
     }
   }
 }
 Put-OwnBack
+Keep-OwnLayout
 
 # Before 0.2.16 an install with -UpdateUrl used a Blender extension repository called "fresing".
 # The app now updates itself (Update now), always from the copy in "user_default": remove the old one.
@@ -722,14 +787,14 @@ Write-Host "   Fresing Render $ver installed"
 
 # ---- 3. App template + preferences -----------------------------------------------------
 Step "Installing the Fresing Render app layout"
-$TemplateSrc = Join-Path $Here "app_template\fresing_render"     # the same files ship inside the extension
-$TemplateDst = Join-Path $Portable "scripts\startup\bl_app_templates_user\fresing_render"
 if (-not (Test-Path -LiteralPath (Join-Path $TemplateSrc "__init__.py"))) {
     throw "The app_template folder is missing next to the installer: unzip the whole folder and run Install.bat again."
 }
-# (only the layout's own files are replaced; a file somebody put there stays, task 0960)
+# (only the layout's own files are replaced; a file somebody put there stays, task 0960; one of his under such a name was kept
+# above, and one he saved since then is kept here)
+Keep-OwnLayout
 $w = Walk-Folder $TemplateDst
-Remove-Files $TemplateDst @($w.Files | Where-Object { Is-TemplateFile $_ }) $w | Out-Null
+Remove-Files $TemplateDst @($w.Files | Where-Object { $_ -match $LayoutFiles -or $_ -match $Compiled }) $w | Out-Null
 New-Item -ItemType Directory -Force -Path $TemplateDst | Out-Null
 Get-ChildItem -LiteralPath $TemplateSrc | Copy-Item -Destination $TemplateDst -Recurse -Force
 
@@ -821,6 +886,10 @@ function Pack-Version([string]$root) {
 # file that could not be copied or a folder that cannot be read: nothing goes, the next run tries again.
 # A pack folder that is a link: its files are copied, only the link goes. Answers True when $Old is gone.
 function Carry-PackFiles([string]$Old, [string]$New) {
+    if (Is-Link $New) {
+        Write-Host "   $Old stays: $New is a link, and it may lead back to it. Put the folder itself in place of the link, then run Install.bat again" -ForegroundColor Yellow
+        return $false
+    }
     $w = Walk-Folder $Old
     $link = Is-Link $Old
     $lost = @($w.Unread | ForEach-Object { if ($_) { $_ } else { "." } })
@@ -828,14 +897,14 @@ function Carry-PackFiles([string]$Old, [string]$New) {
         try {
             $src = Full-Path $Old $rel
             $w.Stamp[$rel] = [string](Stamp-Of $src)
-            $to = Free-Name $src (Full-Path $New $rel)
+            $to = Free-Name $src $New $rel
             if (-not (Is-There $to)) { $w.Stamp[$rel] = Copy-Whole $src $to }
         } catch { $lost += $rel }
     }
     foreach ($rel in $w.Links) {
         if ($link) { $lost += $rel; continue }
         try {
-            $to = Free-Name "" (Full-Path $New $rel)
+            $to = Free-Name "" $New $rel
             [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($to))
             [IO.Directory]::Move((Full-Path $Old $rel), $to)                      # the link itself, not what it leads to
         } catch { $lost += $rel }
@@ -950,7 +1019,7 @@ try {
                 throw "the download was damaged (size or checksum)"
             }
             Write-Host "   Checked: $len bytes, SHA-256 as pinned"
-            $Stage = New-Unpack "_assets_unpack" $zip
+            $Stage = New-Unpack "_assets_unpack" $zip -Sums
             Expand-Into $zip $Stage
             $NewPack = Join-Path $Stage "Fresing Assets"
             if ((Pack-Version $NewPack) -ne $pv) { throw "$pfile holds no Fresing assets pack $pv" }
