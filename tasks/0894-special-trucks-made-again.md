@@ -172,3 +172,12 @@ tests: two of mine (a list to write again; a box round the bent pipe counted as 
 The shared kit is mended on `claude/determined-hypatia-0av7vm` (0910, lands after 0891b): **merge it in when it is on `main`**, change nothing in `kit.py` for it. The whole list: `tasks/0910/FOUND.md` there. `tests/test_smooth_kinds.py` then runs on GitHub: the first design of every kind may be 60 uneven at most.
 
 - **0894c (`stand_ins.car`; the same file as 0884h):** the last line builds each piece anew and loses the kit's mark. Make it `return lit([Part(p.name, p.mat, p.V.copy(), p.T.copy(), p.N.copy(), sheet=p.sheet) for p in got])` with `from .kit import lit`. Tried: 349 → 195 places on the cars.
+
+**The clip once more (29 Dec, the lead's answer to `0894h/CLIP-2nd.md`).**
+- *The hose:* it comes off its holder while the folded arm stands upright, so it hangs plumb from the first moment. From there it is worked out as a chain of 12 pieces with weight, a little stiffness and damping
+  (`make_pump_clip.hose_way`): it bends, lags up to 15 degrees behind the arm and swings out. No jump: at most 1.8 degrees from one picture to the next. The clip shows some minutes' work in seconds, so only a small part (8 %) of the arm's jerks is
+  handed on to the hose; that share is chosen by eye.
+- *Timber:* crossed boards 60 x 60 x 10 cm under all four feet, as the truck's own model has them; the feet stop on them.
+- *The nearest foot* stays in the picture from the moment it stands: at most 83 % of the way from the middle to the edge.
+- *The gaps,* measured on the arm's own shape with its pipe, every picture: pictures 119 - 142 **0.47 m to the cab, 5.03 m to the wall**. Over the whole way the smallest are 0.46 m to the cab and 0.52 m to the wall (the hose, picture 189). In no picture does the
+  arm or the hose touch anything (`make_pump_clip.py check`).
