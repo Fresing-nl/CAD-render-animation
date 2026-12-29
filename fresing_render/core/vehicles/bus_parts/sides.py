@@ -5,9 +5,10 @@ import numpy as np
 
 from . import decks, high, old_sides
 from ..bus_frame import Shape, Side, Window
-from ..bus_kit import LOW, SKIRT, Tile, box, circle, cover, cross, m3, rounded, swing
+from ..bus_kit import GLUED, LOW, SKIRT, Tile, box, circle, cover, cross, m3, rounded, swing
 from ..bus_open import Opens
 from ..kit import Door as Hinge
+from ..van_kit import through
 from ._kit import bar, flat, rbox
 
 E = .080                                # metres a window's black edge is wide at each end of its bay
@@ -100,7 +101,12 @@ def window(kind):
         edge = box(0, -L, v.z0, v.z1, .006, 2)
         if v.last:
             edge, clear = high.last_pane(b, v, clear)
-        b.glazed("SIDE GLASS", edge, clear, mat="tint_dark" if coach else "pane" if v.pane == "stairs" else "tint")
+        mat = "tint_dark" if coach else "pane" if v.pane == "stairs" else "tint"
+        if v.build and b.near and not v.close:                         # two decks have twice as many: without the turned edge, 1.5 mm that nobody sees from there
+            b.sheet("SIDE GLASS", mat, clear, gap=0, lip=False, bow=.003)
+            b.sheet("SIDE GLASS EDGE", "frit", edge, 0, [clear], GLUED, lip=False, bow=.003)
+        else:
+            b.glazed("SIDE GLASS", edge, clear, mat=mat)
         if not b.near:
             return b.done()
         b.behind(0, -L, v.z0 - .02, v.z1 + .02, [box(-.05, -L + .05, z0 + .006, z1 + .006, .035)])
@@ -110,7 +116,7 @@ def window(kind):
         b.add(flat("LINING", "interior", [(0, v.half - .02, z1 - .01), (-L, v.half - .02, z1 - .01), (-L, v.half - .08, z1 - .01), (0, v.half - .08, z1 - .01)]))
         frame = [(-.014, -.013), (.0025, -.011), (.0035, -.006), (.0035, .006), (.0025, .011), (-.014, .013)]
         if kind != "fixed" and L > 1.1 and v.pane != "stairs":                                # a small sash along the top: it tips in, or slides
-            low = z1 - .43
+            low = z1 - (.30 if v.build else .43)
             if v.build and not v.close:                                # (two decks have twice as many)
                 frame = [(-.014, -.012), (.0035, -.008), (.0035, .008), (-.014, .012)]
             b.ring("WINDOW FRAME", "black", box(-e - .022, -L + e + .022, low, z1 - .020, .035, 1 if v.build and not v.close else 4), frame, n=0)
@@ -235,8 +241,12 @@ def driver_side(v):
     top = driver_top(v)
     back = max(z + .15, min(1.32, z + .3))
     low = LOW if v.z1 < 3.2 and z > LOW + .3 else v.z0
+    if v.decks > 1 and v.build == "coach":                             # the black of the front runs on under the window into the glass behind it, in one soft line
+        z, back = 1.112, LOW_GLASS
     e = .022
     line = [(0, z - .012), (-.42, z - .004), (-L + .45, back - .012), (-L, back)] if b.near else [(0, z), (-L, back)]
+    if b.near and L < .95:                                             # (a short bay: the two level ends would overlap)
+        line = [tuple(q) for q in through([(0, z - .012), (-.22 * L, z + .10 * (back - z)), (-.62 * L, back - .22 * (back - z)), (-L, back)], .035 if v.close else .15)]
     b.behind(0, -L, max(low - .02, v.z0 + .12), v.z1 + .02, [[(-e, z + .10), (-e, top), (-L + e, top), (-L + e, back + .05)]])
     if low > v.z0:
         skirt(b, v, 0, -L)
@@ -268,6 +278,9 @@ def driver_side(v):
     b.add(flat("FLOOR", "grey", [(0, .60, v.floor_z), (0, v.half - .03, v.floor_z), (-L, v.half - .03, v.floor_z), (-L, .60, v.floor_z)]))
     swing(b, {"filler_lid": v.open_filler, "drivers_window": v.open_window})
     return b.done()
+
+
+LOW_GLASS = 1.270                       # where the lower windows of a double-deck coach begin
 
 
 def pane(v) -> tuple:

@@ -856,7 +856,7 @@ class Layout(TS.Layout):
                 if f.get("pane") == "sign":
                     write(text, ((round(-f["length"] / 2, 4), round(t.width / 2 - .0585, 4), round(c.z1 - .150, 4)), (0, 1, 0), (0, 0, 1)), round(min(.90, f["length"] - .26), 4), .0068, f"sign_side_{count.setdefault('side signs', 0) + 1}.L", at, c.side, c.body)
                     count['side signs'] += 1
-                if c.side not in named and c.body == 0 and f["length"] > .9:             # in the dark above the first window of each side
+                if c.side not in named and c.body == 0 and f["length"] > .9 and c.z1 - (f["glass"][1] if f.get("glass") else c.z1 - .2) > .09:             # in the dark above the first window of each side
                     named.add(c.side)
                     top = f["glass"][1] if f.get("glass") else c.z1 - .2
                     paint(((round(-f["length"] / 2, 4), t.width / 2, round((top + c.z1) / 2 + .01, 4)), (0, 1, 0), (0, 0, 1)), round(min(.10, (c.z1 - top) * .42), 3), at, c.side, c.body)
@@ -872,6 +872,8 @@ class Layout(TS.Layout):
                 self.in_sections(a, c, lambda x, d: put(shape["aisle"], {"length": d, "floor_z": self.floor_at(x - d / 2), "ceiling": round((L.upper - .06 if L.upper else L.edge) - .004 - self.floor_at(x - d / 2), 3)}, (x, 0, 0), 1, n, "inside"))
             if L.upper:
                 self.in_sections(b.x0, b.x1, lambda x, d: put(shape["deck"], {"length": d, "hole": tuple((round(min(q - x, 0.0), 4), round(max(q - STAIR - x, -d), 4)) for q in self.stairs if q - STAIR < x - .01 and q > x - d + .01)}, (x, 0, 0), s, n, "floor"))
+                if "style" not in shape["aisle"].asks:                  # the light up there, until the insides of task 0888e are in: they bring their own (height as over a floor of 1 m: no rails)
+                    self.in_sections(b.x0, b.x1, lambda x, d: put(shape["aisle"], {"length": d, "floor_z": 1.0, "ceiling": round(L.edge - .004 - 1.0, 3)}, (x, 0, 0), 1, n, "inside"))
         put(shape["driver"], {}, (self.driver_x, 0, 0), s, 0, "inside")
         for k, x in enumerate(self.stairs):
             put(shape["stairs"], {"length": STAIR}, (x if k else x - STAIR, 0, 0), s, 0, "inside", way=1 if k else -1)

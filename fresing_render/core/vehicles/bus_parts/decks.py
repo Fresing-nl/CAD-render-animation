@@ -22,15 +22,15 @@ def black(v):
         return None
     x, z0, z1 = -v.fore, v.z0, v.z1
     n = v.pick(8, 4, 1)
-    edge = through([(x + SWOOP, z0), (x + .62 * SWOOP, z0 + .30 * (z1 - z0)), (x + .22 * SWOOP, z0 + .68 * (z1 - z0)), (x, z1 - .02)], .04) if v.near else [(x + SWOOP, z0), (x, z1)]
-    whole = cross(rounded([(.5, z0), (.5, z1 + .3), (x, z1 + .3), *map(tuple, np.asarray(edge)[::-1])], [0] * (3 + len(edge)), 1)) ^ cross(box(0, -v.length, z0, z1, 0, 1))
+    r, h = min(.30, .55 * (z1 - z0)), z1 - z0
+    turn = v.near and v.fore < v.length                                # a wide soft corner where the paint meets the upper panes
+    t = np.linspace(0, np.pi / 2, 2 * n + 2)
+    rise = [(x + SWOOP, z0), (x + .55 * SWOOP, z0 + .34 * (h - r)), (x + .16 * SWOOP, z0 + .70 * (h - r)), (x, z1 - r if turn else z1 - .02)]
+    edge = [*map(tuple, through(rise, .04)), *([(x - r + r * np.cos(a), z1 - r + r * np.sin(a)) for a in t[1:]] if turn else [])] if v.near else [(x + SWOOP, z0), (x, z1)]
+    end = edge[-1][0]
+    whole = cross([(.5, z0), (.5, z1 + .3), (end, z1 + .3), *edge[::-1]]) ^ cross(box(0, -v.length, z0, z1, 0, 1))
     if whole.is_empty():
         return None
-    if v.near and v.fore < v.length:                                   # a wide soft corner where the paint meets the upper panes
-        r, m = .13, 2 * n + 2
-        a = np.linspace(0, np.pi / 2, m)
-        c = [(x - .004, z1), *[(x - r + r * np.cos(t), z1 - r + r * np.sin(t)) for t in a], (x - r, z1)]
-        whole = (whole + cross(c)) ^ cross(box(0, -v.length, z0, z1, 0, 1))
     return whole
 
 

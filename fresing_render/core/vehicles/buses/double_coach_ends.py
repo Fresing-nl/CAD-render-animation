@@ -1,4 +1,4 @@
-"""Front and rear of the double-deck coach (task 0888d), measured after photos in ``tasks/0888/REF-buses.md`` part 5; badge, lower face and lamps are our own.
+"""Front and rear of the double-deck coach (task 0888d), measured after photos in ``tasks/0888/REF-buses.md`` part 7; badge, lower face and lamps are our own.
 Two panes over each other, black from side to side; under them a painted face in two parts. Behind, a window for the upper deck and the motor's flap."""
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from ..bus_frame import Front, Rear
 from ..bus_kit import (FRONT, Cut, End, Pressed, bar, both, cutter, dress, fr_badge, grown, lamp_box, lamp_over, number_plate, part, rbox, rect, revolve, rounded, seen, tagged, through)
 from ..bus_open import Opens
 from ..kit import Door as Hinge
-from ._double import board, closed, small_lamp
+from ._double import board, closed, rim, small_lamp
 from .city_ends import ahead, eyes, form, light, lying, on, rubber, shelf, skirt_mat, tail_lamps, under, under_floor, wipers
 from .coach_ends import minus
 
@@ -47,10 +47,10 @@ def front(v):
     s.cut("UPPER SCREEN", s.by("front", ABOVE), "tint_dark", gap=0, lip=False)
     s.holes.append(s.by("front", grown(ABOVE, .012))())
     fore, face, field = seen([(.118, -1), (9, -1), (9, 9), (.118, 9)]), ahead(under(DIP)), ahead(under(BROW))
-    s.cut("WINDSCREEN EDGE", minus(both(fore, seen([(-1, .85), (9, .85), (9, SPLIT), (-1, SPLIT)])), face), "frit", gap=.007, r=.0015, depth=.010)
-    s.cut("UPPER SCREEN EDGE", both(both(fore, field), seen([(-1, SPLIT), (9, SPLIT), (9, 9), (-1, 9)])), "frit", gap=.007, r=.0015, depth=.010)
+    s.cut("WINDSCREEN EDGE", minus(both(fore, seen([(-1, .85), (9, .85), (9, SPLIT), (-1, SPLIT)])), face), "frit", gap=.007, **rim(e, .0015, .010))
+    s.cut("UPPER SCREEN EDGE", both(both(fore, field), seen([(-1, SPLIT), (9, SPLIT), (9, 9), (-1, 9)])), "frit", gap=.007, **rim(e, .0015, .010))
     for z0, z1 in ((.85, SPLIT), (SPLIT, 9)):
-        s.cut("CORNER GLASS", minus(both(field, seen([(-1, z0), (.118, z0), (.118, z1), (-1, z1)])), face), "gloss", gap=.007, r=.0025, depth=.012)
+        s.cut("CORNER GLASS", minus(both(field, seen([(-1, z0), (.118, z0), (.118, z1), (-1, z1)])), face), "gloss", gap=.007, **rim(e, .0025, .012))
     lamp = s.wrap(LAMP, LAMP_SIDE)
     s.cut("HEAD LAMP COVER", lamp, "clear", gap=.007, r=.002, depth=.010, lift=-.001)
     s.sunk("HEAD LAMP", lamp, .125, "bezel", "bezel", (-1, -.30, 0), .88, cut=False)
@@ -144,7 +144,7 @@ def rear(v):
     near, out = e.near, e.out
     s.cut("REAR GLASS", s.by("front", VIEW), "tint_dark", gap=0, lip=False)
     s.holes.append(s.by("front", grown(VIEW, .012))())
-    s.cut("REAR GLASS EDGE", s.by("front", WINDOW), "frit", gap=.010, r=.002, depth=.010)
+    s.cut("REAR GLASS EDGE", s.by("front", WINDOW), "frit", gap=.010, **rim(e, .002, .010))
     tail_lamps(e, s, s.wrap(TAIL, TAIL_SIDE), ROWS, (-.60, .600))
     vents, seat = s.by("front", VENT), s.by("front", SEAT)
     on("motor_cover", s.sunk("REAR GRILLE", vents, .045, "black", "dark", gap=.004, r=.006))

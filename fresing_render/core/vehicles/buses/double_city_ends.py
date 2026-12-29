@@ -1,4 +1,4 @@
-"""Front and rear of the double-deck city bus (task 0888d), measured after photos in ``tasks/0888/REF-buses.md`` part 5; badge, lower face, lamps and sign are our own.
+"""Front and rear of the double-deck city bus (task 0888d), measured after photos in ``tasks/0888/REF-buses.md`` part 7; badge, lower face, lamps and sign are our own.
 A painted frame round one tall black field: the driver's screen, the sign, the screen of the upper deck. Drawn 4.30 m high; ``lifted`` moves it to 4.00 m."""
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from ..bus_frame import Front, Rear
 from ..bus_kit import FRONT, Cut, End, Pressed, bar, both, circle, cutter, dress, fr_badge, grown, lamp_box, lamp_over, number_plate, part, rbox, rect, revolve, rounded, seen, sticker, tagged, through
 from ..bus_open import Opens
 from ..kit import Door as Hinge
-from ._double import board, closed, lifted, small_lamp
+from ._double import board, closed, lifted, rim, small_lamp
 from .city_ends import ahead, behind, eyes, form, light, lying, on, rubber, shelf, skirt_mat, tail_lamps, under, under_floor, wipers
 from .coach_ends import minus
 from ..parts import bowl, round_lamp
@@ -66,13 +66,14 @@ def front(v):
     black = ahead(field(k))
     a, b = z(SPLIT), z(BROW)
     for name, z0, z1 in (("WINDSCREEN EDGE", -1, a), ("SIGN GLASS EDGE", a, b), ("UPPER SCREEN EDGE", b, 9)):
-        s.cut(name, both(black, seen([(-.3, z0), (9, z0), (9, z1), (-.3, z1)])), "frit", gap=.006, r=.0015, depth=.010)
+        s.cut(name, both(black, seen([(-.3, z0), (9, z0), (9, z1), (-.3, z1)])), "frit", gap=.006, **rim(e, .0015, .010))
     lamp = s.wrap(LAMP, LAMP_SIDE)
     s.cut("HEAD LAMP COVER", lamp, "clear", gap=.007, r=.002, depth=.010, lift=-.001)
     s.sunk("HEAD LAMP", lamp, .125, "bezel", "bezel", (-1, -.30, 0), .88, cut=False)
     if near:
         room, hole = s.wrap(grown(LAMP, -.004), grown(LAMP_SIDE, -.004)), cutter(EYES, FRONT, 0, 1.3)(0)
         s.inset("HEAD LAMP TRIM", "bezel", Cut(lambda off=0.0: room.one(off) - hole, True), .026, .045)
+    e.fine = ("BUMPER", "BUMPER CORNER")
     s.sunk("BUMPER MOUTH", s.by("front", MOUTH), .070, "black", "dark", gap=.003, r=.010)
     s.sunk("FOG LAMP BOWL", Cut(cutter(FOG, FRONT, -.6, 2.0), True), .035, "black", "black", gap=.002, r=.006)
     low = ahead(under(BREAST))
@@ -124,7 +125,7 @@ def dressed(e, s, v, k):
     out.extend(on("front_flap", fr_badge(P[0] + N[0] * .008, N[0], .100, e.close)))
     if not near:
         return
-    wipers(e, s, (((.80, .985), .760, -.110, 1.185), ((-.50, .955), -.150, -.960, 1.225)))
+    wipers(e, s, (((.80, .985), .760, -.110, 1.185), ((-.080, .975), -.170, -.960, 1.200)))
     for n, what in enumerate(("chair", "pram")):
         P, N = s.line([(-.985 + .155 * n, z(2.18)), (-.985 + .155 * n, z(2.24))], "front")
         out.extend(sticker(what, P[0] + N[0] * .0015, N[0], .135, (P[1] - P[0]) / np.linalg.norm(P[1] - P[0])))
@@ -169,7 +170,7 @@ def rear(v):
     louvre = s.by("front", up(LOUVRE))
     s.sunk("REAR GRILLE", louvre, .040, "black", "dark", gap=.003, r=.004)
     a = np.array(lifted(PANEL, k))
-    s.cut("REAR GLASS EDGE", ahead(through(np.concatenate([a, (a * [-1, 1])[::-1][1:-1]]), .03, closed=True)), "frit", gap=.010, r=.002, depth=.010)
+    s.cut("REAR GLASS EDGE", ahead(through(np.concatenate([a, (a * [-1, 1])[::-1][1:-1]]), .03, closed=True)), "frit", gap=.010, **rim(e, .002, .010))
     tail_lamps(e, s, s.wrap(TAIL, TAIL_SIDE), ROWS, (-.60, .655))
     grille = s.by("front", GRILLE)
     on("motor_cover", s.sunk("REAR GRILLE", grille, .045, "black", "dark", gap=.004, r=.005))
@@ -180,6 +181,7 @@ def rear(v):
     mid = ahead([(-.90, -1), (.90, -1), (.90, .80), (-.90, .80)])
     if v.bumper == "strips":
         rubber(s, [(.835, .575), (1.05, .575), (1.235, .575)])
+    e.fine = ("REAR BUMPER", "REAR BUMPER CORNER")
     s.cut("REAR BUMPER", both(low, mid), skirt_mat(v), gap=.006, r=.005, depth=.026, lift=.006)
     s.cut("REAR BUMPER CORNER", low, skirt_mat(v), gap=.006, r=.005, depth=.026, lift=.006)
     s.cut("REAR PANEL", seen([(-1, .5), (9, .5), (9, z(2.36)), (-1, z(2.36))]), "body", gap=.006, r=.004, depth=.022)

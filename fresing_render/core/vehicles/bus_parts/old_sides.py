@@ -20,6 +20,11 @@ def old(v) -> bool:
     return v.build in OLD
 
 
+def band_mat(v):
+    """The posts between the windows: painted on the city bus, black on the coach, so its windows read as one band."""
+    return "frit" if v.build == "ribbed" else "body"
+
+
 def rivets(b, rows, node="body"):
     """Small round heads along lines [((x, z), (x, z)), …], one every 95 mm. Only from close by: 9 mm wide."""
     v = b.v
@@ -46,6 +51,7 @@ def moulding(b, x0, x1, z, high=.034, mat="alu"):
         b.strip("SIDE MOULDING", "black", [(x0, z), (x1, z)], [(.012, -.45 * h), (.016, -.38 * h), (.016, .38 * h), (.012, .45 * h)])
 
 
+BAND = 1.90                             # where the windows' band of a coach begins
 RIB_FROM = 1.34                         # the ribs of a coach begin here and go up to the windows
 
 
@@ -96,16 +102,17 @@ def panel(v, flap):
         inner(b, v)
         return b.done()
     if v.vent and L > .55:                                             # beside the engine: slats
-        o = box(-.09, -L + .09, v.z0 + .20, top - .12, .03)
+        high_ = min(.52, top - v.z0 - .32)                              # (its share of the sheet: as high as the slats of the time)
+        o = box(-.12, -L + .12, top - .12 - high_, top - .12, .03)
         b.behind(0, -L, v.z0 + .12, v.z1 + .02, [o])
         b.sheet("SIDE PANEL", "body", box(0, -L, v.z0, top, 0, 1), 0, [o], low=True)
         b.sheet("ENGINE GRILLE", "dark", o, -.045, gap=0, lip=False)
         if b.near:
-            b.ring("ENGINE GRILLE", "alu", o, [(-.043, -.012), (.004, -.012), (.006, -.004), (.004, .004), (-.043, .002)], n=0)
-            x0, x1 = -.095, -L + .095
-            n = v.pick(13, 8, 0)
+            b.ring("ENGINE GRILLE", "body", o, [(-.043, -.012), (.004, -.012), (.006, -.004), (.004, .004), (-.043, .002)], n=0)
+            x0, x1 = -.125, -L + .125
+            n = v.pick(11, 7, 0)
             for k in range(n):
-                z = v.z0 + .235 + (top - v.z0 - .39) * k / (n - 1)
+                z = top - .12 - high_ + .035 + (high_ - .07) * k / (n - 1)
                 b.strip("ENGINE GRILLE", "body", [(x0, z), (x1, z)], [(-.040, .020), (-.037, .023), (-.002, -.012), (-.005, -.016)])
     else:
         b.behind(0, -L, v.z0 + .12, v.z1 + .02)
@@ -132,7 +139,7 @@ def post(v):
     b, L = Tile(v), v.length
     if v.z0 > v.skirt + .001:                                          # between two windows
         b.behind(0, -L, v.z0, v.z1)
-        b.sheet("SIDE POST PANEL", "body", box(0, -L, v.z0, v.z1, 0, 1), gap=0, lip=False)
+        b.sheet("SIDE POST PANEL", band_mat(v), box(0, -L, v.z0, v.z1, 0, 1), gap=0, lip=False)
         gutter(b, v)
         b.inner("LINING", "interior", 0, -L, v.z0, v.z1)
         return b.done()
@@ -196,7 +203,7 @@ def window(v, kind):
     e = POST + .021
     o = box(-e, -L + e, z0, z1, .085, 7)
     b.behind(0, -L, v.z0 - .02, v.z1 + .02, [o])
-    b.sheet("SIDE FRAME PANEL", "body", box(0, -L, v.z0, v.z1, 0, 1), 0, [o], gap=.004)
+    b.sheet("SIDE FRAME PANEL", band_mat(v), box(0, -L, v.z0, v.z1, 0, 1), 0, [o], gap=.004)
     framed(b, v, -e, -L + e, z0, z1, kind)
     gutter(b, v)
     if not b.near:
@@ -238,14 +245,18 @@ def arch(b, v, hole, top):
 def driver_side(b, v, lid, z):
     """The driver's window: a frame of its own whose lower edge lies deeper, its front half slides."""
     L = v.length
-    top = v.z1 - .115 if v.z1 < 2.9 else z + 1.02
+    ribbed = v.build == "ribbed"
+    top = v.z1 - (.090 if ribbed else .115)
     e = POST + .010
     x0, x1 = -e, -L + e
     n = v.pick(6, 3, 1)
     o = rounded([(x1, z), (x0, z), (x0, top), (x1, top)], .075, n)
     f = [box(*lid, .03)] if lid else []
     b.behind(0, -L, v.z0 + .12, v.z1 + .02, [o])
-    b.sheet("SIDE PANEL", "body", box(0, -L, v.z0, v.z1, 0, 1), 0, [o, *f], low=True, bow=.0016)
+    b.sheet("SIDE PANEL", "body", box(0, -L, v.z0, BAND if ribbed else v.z1, 0, 1), 0, [o, *f], low=True, bow=.0016)
+    if ribbed:                                                         # the black band of the windows runs on to the front
+        b.sheet("SIDE FRAME PANEL", "frit", box(0, -L, BAND, v.z1, 0, 1), 0, [o], gap=.004)
+        gutter(b, v)
     m = (x0 + x1) / 2
     way = box(x0 + .01, m + .004, z - .01, top + .01, 0, 1)
     b.sheet("DRIVER WINDOW GLASS", "tint", o, -.004, [way], 0, lip=False, bow=.003)
@@ -259,7 +270,7 @@ def driver_side(b, v, lid, z):
         for x in (0, -L):
             b.add(rbox("PILLAR", "interior", (.05, .05, v.z1 - z), (x + (-.025 if x == 0 else .025), v.half - .054, (z + v.z1) / 2), 0, 0))
         b.inner("LINING", "interior", 0, -L, top - .01, v.z1, .080)
-    if v.build == "ribbed":
+    if ribbed:
         ribs(b, -.002, -L + .002, RIB_FROM + .055, min(z - .06, v.z1))
         moulding(b, 0, -L, RIB_FROM + .010, .030, "black")
     else:

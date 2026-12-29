@@ -2,7 +2,7 @@
 
     ~/venv/bin/python tools/bus_measure_d.py double_coach --keep /tmp/made --out tasks/0888_page/d/double_coach.json      (double_city, old_city, old_coach; "all" = the four side by side)
 
-The real numbers were read from photos worked out as cameras (``tasks/0888/REF-buses.md`` part 5; metres; x forward from the front axle, y as seen, z up). Ours come from the finished mesh.
+The real numbers were read from photos worked out as cameras (``tasks/0888/REF-buses.md`` part 7; metres; x forward from the front axle, y as seen, z up). Ours come from the finished mesh.
 Most of these photos are taken from the ground close by: 50 mm where the edge is seen well, more where the table says so."""
 from __future__ import annotations
 
@@ -29,9 +29,9 @@ LINES = {
                      "The black field round it": (both([(.930, .930), (1.240, 1.045), (1.240, 2.195)]), ("WINDSCREEN EDGE", "WINDSCREEN"))},
     "double_city": {"The lower screen, from the front": (both([(.384, 1.050), (.824, 1.151), (1.125, 1.241), (1.125, 2.370)]), ("WINDSCREEN",)),
                     "The upper screen with its black edge": (both([(1.130, 3.035), (1.130, 3.780), (.476, 3.900)]), ("UPPER SCREEN", "UPPER SCREEN EDGE"))},
-    "old_city": {"One pane of the screen, from the front": ([(1.156, 2.600), (1.098, 2.470), (1.013, 2.271), (.968, 1.899), (.961, 1.776), (.871, 1.670), (.591, 1.649), (.155, 1.649), (.040, 1.725), (0, 1.886), (.029, 2.103),
-                                                             (.119, 2.294), (.323, 2.455), (.422, 2.475), (.890, 2.517)], ("WINDSCREEN",))},
-    "old_coach": {"The screen inside its rubber, from the front": (both([(.091, 1.464), (1.098, 1.470), (1.158, 1.560), (1.140, 2.275), (1.068, 3.030), (.960, 3.087), (.035, 3.108)]), ("WINDSCREEN",))}}
+    "old_city": {"One pane of the screen, from the front": ([(.988, 2.538), (1.022, 2.312), (1.060, 2.035), (1.067, 1.803), (1.001, 1.672), (.676, 1.652), (.246, 1.646), (.115, 1.674), (.034, 1.772), (.018, 1.981), (.010, 2.183), (.010, 2.432),
+                                                             (.105, 2.535), (.577, 2.583)], ("WINDSCREEN",))},
+    "old_coach": {"The screen inside its rubber, from the front": (both([(.035, 1.426), (.750, 1.432), (1.163, 1.439), (1.215, 1.543), (1.202, 1.921), (1.158, 2.592), (1.113, 3.022), (1.063, 3.067), (.686, 3.101), (.024, 3.120)]), ("WINDSCREEN",))}}
 
 
 def numbers(kind, m, ray):
@@ -87,9 +87,10 @@ def numbers(kind, m, ray):
     elif kind == "old_city":
         w = front("WINDSCREEN")
         s, box = front("SIGN GLASS"), front("SIGN GLASS EDGE")
-        add("Screen: lower edge", 1.649, 1.670, at(w, .50)), add("Screen: upper edge .70 m out", 2.495, 2.530, at(w, .70, False)), add("Screen: width over both panes", 2.22, 2.31, 2 * float(np.abs(w[:, 0]).max()), trust=100)
-        add("Screen: height of a pane at its inner edge", .35, .45, at(w, .10, False) - at(w, .10), trust=200)
-        add("Sign's box: lower edge", 2.565, 2.620, float(box[:, 1].min()), trust=80)
+        add("Screen: lower edge", 1.646, 1.670, at(w, .50)), add("Screen: upper edge .58 m out", 2.575, 2.600, at(w, .58, False)), add("Screen: width over both panes", 2.11, 2.16, 2 * float(np.abs(w[:, 0]).max()))
+        add("Screen: height of a pane at its inner edge", .83, .88, at(w, .11, False) - at(w, .11))
+        add("Screen: lean below", 4, 7, lean(1.68, 1.88), "°", 2), add("Screen: lean above", 24, 28, lean(2.20, 2.50), "°", 2)
+        add("Sign's box: lower edge", 2.678, 2.731, float(box[:, 1].min()))
         band("Side windows", (1.798, 1.850), (2.778, 2.824), 1.5, 3.0), add("Moulding under them", 1.72, 1.76, float(pts("SIDE FRAME PANEL")[:, 2].min()))
         door((1.431, 1.439), (2.588, 2.70), (.33, .40), (2.73, 2.752))
         g, f = pts("FRONT GRILLE BACK"), [p for p in of("BUMPER") if p.V[:, 0].max() > 0][0].V
@@ -98,8 +99,8 @@ def numbers(kind, m, ray):
         size = (12.00, 6.00, 2.97, 3.07)
     else:
         w = front("WINDSCREEN")
-        add("Screen: lower edge", 1.432, 1.464, at(w), trust=30), add("Screen: upper edge", 3.087, 3.110, at(w, .30, False), trust=30)
-        add("Screen: width half way up", 2.276, 2.325, wide(w, 2.26), trust=50), add("Screen: width near the upper edge", 2.110, 2.162, wide(w, 2.95), trust=80)
+        add("Screen: lower edge", 1.426, 1.464, at(w), trust=30), add("Screen: upper edge", 3.087, 3.120, at(w, .30, False), trust=30)
+        add("Screen: width half way up", 2.340, 2.380, wide(w, 2.26), trust=50), add("Screen: width near the upper edge", 2.215, 2.245, wide(w, 2.95), trust=50), add("Screen: lean", 5, 8, lean(1.67, 2.88), "°", 2)
         band("Side windows", (1.968, 1.976), (2.956, 3.065), 1.8, 3.2, 30), door((1.009, 1.093), (1.931, 1.949), (.336, .365), (3.026, 3.048))
         g = pts("FRONT GRILLE BACK")
         add("Lamps and grille: lower edge", .795, .796, float(g[:, 2].min())), add("Lamps and grille: upper edge", 1.072, 1.082, float(g[:, 2].max()))

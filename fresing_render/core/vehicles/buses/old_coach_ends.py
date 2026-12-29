@@ -1,4 +1,4 @@
-"""Front and rear of the older coach (task 0888d), measured after photos in ``tasks/0888/REF-buses.md`` part 5; badge, grille and lamps are our own.
+"""Front and rear of the older coach (task 0888d), measured after photos in ``tasks/0888/REF-buses.md`` part 7; badge, grille and lamps are our own.
 One flat screen in two halves with a rubber bar between them, a square face with round lamps beside a black grille, a wide window behind."""
 from __future__ import annotations
 
@@ -9,17 +9,18 @@ from ..bus_kit import Cut, End, Pressed, both, dress, fr_badge, grown, lamp_box,
 from ..bus_open import Opens
 from ..kit import Door as Hinge
 from ._double import board, closed, small_lamp
-from ._old import bumper, form, ring, round_one, slats, square
+from ._old import beam, bumper, form, ring, slats, square
 from .city_ends import ahead, lying, on, shelf, under_floor, wipers
 
-FRONT_MOST, REAR_MOST = (50000, 8000, 590), (25000, 6500, 590)                                 # triangles (close, near, light): two decks and an articulated one share what a bus may have
+FRONT_MOST, REAR_MOST = (50000, 11000, 700), (25000, 8500, 700)                                 # triangles (close, near, light): two decks and an articulated one share what a bus may have
 DEEP = .50
-NOSE = [(.50, .335, .010, .02), (.16, .338, .03, .02), (.060, .365, .05, .02), (.030, .44, .07, .02), (.020, .62, .09), (.020, .95, .09), (.028, 1.25, .09), (.046, 1.42, .09), (.100, 2.000, .09), (.180, 2.900, .08), (.192, 3.030, .08), (.204, 3.130, .10, .02),
-        (.226, 3.220, .15, .025), (.264, 3.290, .22, .03), (.312, 3.325, .28, .035), (.38, 3.340, .30, .04), (.70, 3.340, .30, .04)]
-PLAN = [(0, 0), (.30, .006), (.60, .024), (.90, .058), (1.10, .094), (1.20, .120), (1.275, .165)]
-HIGH = [(0, 0), (.30, .005), (.60, .020), (.90, .046), (1.10, .072), (1.20, .090), (1.275, .120)]
-PANE = rounded([(.030, 1.440), (1.150, 1.440), (1.160, 1.800), (1.110, 3.100), (.030, 3.100)], [.02, .10, .5, .10, .02], 7)
-WHOLE = rounded([(-1.150, 1.440), (1.150, 1.440), (1.160, 1.800), (1.110, 3.100), (-1.110, 3.100), (-1.160, 1.800)], [.10, .10, .5, .10, .10, .5], 7)
+# back of the bumper's line, read along the bar in the middle; from above the face is flat in the middle and goes round 0.25 m at its ends
+NOSE = [(.50, .335, .010, .02), (.16, .338, .03, .02), (.060, .365, .05, .02), (.030, .44, .07, .02), (.020, .62, .09), (.018, .95, .09), (.018, 1.25, .09), (.024, 1.42, .09), (.091, 2.000, .09), (.194, 2.900, .08), (.209, 3.030, .08), (.222, 3.130, .10, .02),
+        (.244, 3.220, .15, .025), (.280, 3.290, .22, .03), (.324, 3.325, .28, .035), (.39, 3.340, .30, .04), (.70, 3.340, .30, .04)]
+PLAN = [(0, 0), (.30, .002), (.60, .008), (.80, .022), (.95, .060), (1.05, .105), (1.13, .160), (1.20, .225), (1.275, .310)]
+HIGH = [(0, 0), (.30, .002), (.60, .008), (.80, .022), (.95, .058), (1.05, .098), (1.13, .145), (1.20, .195), (1.275, .255)]
+PANE = rounded([(.030, 1.440), (1.200, 1.440), (1.208, 1.800), (1.115, 3.100), (.030, 3.100)], [.02, .10, .5, .10, .02], 7)
+WHOLE = rounded([(-1.200, 1.440), (1.200, 1.440), (1.208, 1.800), (1.115, 3.100), (-1.115, 3.100), (-1.208, 1.800)], [.10, .10, .5, .10, .10, .5], 7)
 HATCH = rect(-1.060, .625, 1.060, 1.245, .02, 3)
 
 
@@ -32,14 +33,14 @@ def front(v):
     near, out = e.near, e.out
     s.cut("WINDSCREEN", s.by("pair", PANE), "pane", gap=0, lip=False)
     s.holes.append(s.by("pair", grown(PANE, .010))())
-    s.cut("SCREEN POST", ahead(rect(-.032, 1.40, .032, 3.110, 0, 1)), "black", gap=0, lip=False)
+    s.cut("SCREEN POST", ahead(rect(-.032, 1.432, .032, 3.108, 0, 1)), "black", gap=0, lip=False)
     top = 1.245
     e.flap(s, "front_flap", "FRONT PANEL", both(ahead(HATCH), seen([(.10, .5), (9, .5), (9, 1.3), (.10, 1.3)])), Hinge((float(s.front_x(0, top)) - .004, 0.0, top), "y", 84.0), gap=.007, r=.004, depth=.022, lift=.002)
     s.cut("FRONT PANEL CORNER", seen([(-1, .30), (9, .30), (9, 1.245), (-1, 1.245)]), "body", gap=.006, r=.004, depth=.022)
     s.rest("ROOF FRONT PANEL")
     ring(e, s, WHOLE, n=180)
     if near:
-        s.strip("SCREEN RUBBER", "black", [(0, z) for z in np.linspace(1.46, 3.090, 9)], [(-.010, -.040), (.004, -.038), (.012, -.016), (.012, .016), (.004, .038), (-.010, .040)], "front")
+        s.strip("SCREEN POST", "black", [(0, z) for z in np.linspace(1.46, 3.090, 9)], [(-.010, -.040), (.004, -.038), (.012, -.016), (.012, .016), (.004, .038), (-.010, .040)], "front")
     dressed(e, s, v)
     e.lining(s, 1.30, v.skirt + .10)
     out.append(shelf(s, 1.400, "DASH", 1.15, .02))
@@ -56,7 +57,7 @@ def dressed(e, s, v):
     on("front_flap", out[n:])
     k = len(L)
     for nm, kind, y in (("dipped.L", "dipped", .814), ("main.L", "main", .658)):                                       # round ones in the black
-        round_one(e, s, L, lamps, nm, kind, y, .915, .066, "lens_glass", name="HEAD LAMP")
+        beam(e, s, L, lamps, nm, kind, y, .915, .134, 0, mat="chrome")
         L[-1].V = L[-1].V + s.line([(y, .915)], "front")[1][0] * .012
         if near:
             P, N = s.line([(y, .915)], "front")
@@ -73,7 +74,7 @@ def dressed(e, s, v):
             P, N = s.line([(y, 3.215)], "front")
             out.append(dress(s.S, "ROOF MARKER", "lens_amber", P[0] + N[0] * .008, N[0], (.085, .036, .026), .008))
         board(e, s, 2.940, 3.070, 1.00, .045)
-    bumper(e, s, v, .555, .180, .070, 41.0, (-1.05, 0.0), "bumper_black")
+    bumper(e, s, v, .555, .180, .070, 48.5, (-1.05, 0.0), "bumper_black")
     x = float(s.front_x(0, .555)) + .073
     out.append(rbox("PLATE PANEL", "bumper_black", (.02, .56, .135), (x, 0, .555), .004, 1))
     out.extend(number_plate(np.array([x + .013, 0, .555]), np.array([1.0, 0, 0])))
@@ -116,7 +117,7 @@ def rear(v):
     s.rest("ROOF REAR PANEL")
     ring(e, s, WINDOW)
     for z in (1.700, 1.768, 1.836, 1.904) if near else ():              # the ribs of the sides run on round the rear
-        s.strip("SIDE RIB", "body", [(y, z) for y in np.linspace(-1.235, 1.235, 25)], [(-.003, -.017), (.0045, -.011), (.0065, 0), (.0045, .011), (-.003, .017)], "front")
+        s.strip("SIDE RIB", "body", [(y, z) for y in np.linspace(-1.165, 1.165, 25)], [(-.003, -.017), (.0045, -.011), (.0065, 0), (.0045, .011), (-.003, .017)], "front")
     L, lamps = [], []
     for q, (nm, kind, mat, fn) in enumerate((("reverse.L", "reversing", "lens_white", ""), ("tail.L", "tail", "lens_red", ""), ("stop.L", "stop", "lens_red", ""), ("turn_rear.L", "indicator", "lens_amber", "left"))):
         square(e, s, L, lamps, nm, kind, .850, .800 + .112 * q, .200, .092, mat, "black", fn, .006, "REAR LAMP")
@@ -130,7 +131,7 @@ def rear(v):
     P, N = s.line([(0, 3.045)], "front")
     q = tagged(dress(s.S, "HIGH STOP LAMP", "lens_red", P[0] + N[0] * .004, N[0], (.34, .028, .014), .003), "stop_high", "face")
     out.append(q), e.lamps.append(lamp_over("stop_high", "stop", [q], (1, 0, 0)))
-    bumper(e, s, v, .550, .180, .065, 41.0, (-1.05, 0.0), "bumper_black")
+    bumper(e, s, v, .550, .180, .065, 49.0, (-1.05, 0.0), "bumper_black")
     n = len(out)
     x = float(s.front_x(0, .885)) - .022
     out.extend(number_plate(np.array([x, 0, .885]), np.array([1.0, 0, 0])))
@@ -158,9 +159,9 @@ def rear(v):
 ASKS = ("length", "half", "skirt", "roof_z", "fairing", "bumper")
 MOTOR = Opens("motor", {"motor_cover": "Motor cover"}, "motor_room", lambda v: [(-.300, .020, -.94, .94, .710, 1.550)])
 FLAP_ROOM = Opens("front", {"front_flap": "Front flap"}, "front_room", lambda v: [(.130, .400, -.600, .600, .660, 1.220)])
-SIGN_AT = ((0.2691, 0.0, 3.001), (0.9953, 0.0, 0.0965), (-0.0965, 0.0, 0.9953)), 1.00, .0060
-NUMBER_AT = (((0.3805, -0.9303, 1.5602), (0.985, -0.149, 0.087), (-0.088, 0.0, 0.9961)), .070)                         # white letters: at the foot of the panes
+SIGN_AT = ((0.2531, 0.0, 3.0003), (0.9933, 0.0, 0.1155), (-0.1155, 0.0, 0.9933)), 1.00, .0060
+NUMBER_AT = (((0.4101, -0.9306, 1.5602), (0.9453, -0.3086, 0.1058), (-0.111, 0.0, 0.9938)), .070)                         # white letters: at the foot of the panes
 REAR_NUMBER_AT = (((-0.2804, -0.8001, 2.1501), (-0.996, -0.0715, 0.0529), (0.0531, 0.0, 0.9986)), .070)
 
-MODULES = (Front("old_coach", "Two halves in rubber", front, asks=(*ASKS, "open_front"), fits=("old_coach",), deep=DEEP, weight=9, arm=(.200, 1.215, 3.000), sign=SIGN_AT, number=NUMBER_AT, opens=(FLAP_ROOM,), moving=FLAP_ROOM.nodes),
+MODULES = (Front("old_coach", "Two halves in rubber", front, asks=(*ASKS, "open_front"), fits=("old_coach",), deep=DEEP, weight=9, arm=(.075, 1.215, 3.000), sign=SIGN_AT, number=NUMBER_AT, opens=(FLAP_ROOM,), moving=FLAP_ROOM.nodes),
            Rear("old_coach", "Wide window in rubber", rear, asks=(*ASKS, "open_motor"), fits=("old_coach",), deep=BACK, gives=("rear_window",), weight=9, opens=(MOTOR,), moving=MOTOR.nodes, number=REAR_NUMBER_AT))
