@@ -400,7 +400,10 @@ quadrants, run through a guide and lie still again in the slot behind it. The ap
    3. the **top** of the guide, where the cables go in;
    4. the **foot** of the guide, where they come out near the ground.
 4. The next cable: set its kind and thickness, press **Next cable…** and click its wheel. One click each: it runs through the same guide.
-5. Let the machine drive: 4 Motion > [Drive along a path](#drive-path), or a [joint](#move-joints) that slides it. Then **Build & play**.
+5. Let the machine drive: 4 Motion > [Drive along a path](#drive-path), or a slide [joint](#move-joints). For the joint, select
+   all subassemblies that drive along, for example the carrier, the guide and the overhead frame (**Shift**+click the second and the
+   next, in the view or in 2 Structure), then click **Add slide joint**. Not the machine's top row in 2 Structure: the app then
+   says "The whole model cannot be a moving part". Then **Build & play**.
 
 **The settings**
 

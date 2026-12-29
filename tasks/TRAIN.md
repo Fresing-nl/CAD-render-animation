@@ -12,7 +12,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Left the train
 
-- 28 Dec 18:32 train 0.2.702 landed on main: tasks 0803b (cc9587f)
 - 28 Dec 18:53 train 0.2.703 landed on main: tasks 0889c, 0831b (673547d)
 - 28 Dec 19:42 task 0836g sent back: a conflict with main in fresing_render/blender/vehicles.py, tests/test_tour.py – merge main into your branch, push, queue again
 - 28 Dec 20:12 train 0.2.704 landed on main: tasks 0858f (2a8b7cb)
@@ -42,3 +41,4 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 - 29 Dec 13:14 train 0.2.719 landed on main: tasks 0962 (600ed4a)
 - 29 Dec 17:35 train 0.2.720 landed on main: tasks 0967 (37cacb2)
 - 29 Dec 17:59 train 0.2.721 landed on main: tasks 0961, 0948, 0947 (fe19af2)
+- 29 Dec 18:54 train 0.2.722 landed on main: tasks 0952 (27ae44f)

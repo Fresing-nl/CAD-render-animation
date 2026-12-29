@@ -71,6 +71,8 @@
  ["render queue", ["queue"]],
  ["render a stopped job again", ["queue-stop", "queue"]],
  ["does render again wait for the queue", ["queue-stop"]],
+ ["video goes on after save as", ["queue-stop", "queue"]],
+ ["old frame cannot be removed", ["queue-stop", "queue"]],
  ["sling", ["lifting-rigging"]],
  ["lift plan pdf", ["lifting-plan"]],
  ["does the clearance count the ship and the quay", ["lifting-zones", "lifting-clearance-kinds"]],

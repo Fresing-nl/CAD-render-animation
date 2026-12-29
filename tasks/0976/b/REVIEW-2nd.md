@@ -1,5 +1,10 @@
-# 0976b – Special trucks · second AI, GPT-6, 29 Dec 2026 · faults, checks continuing
+# 0976b – Special trucks · second AI, GPT-6, 29 Dec 2026 · faults, follow-up needed
+- **0893d** Near, default box / furniture / reefer, min to max vertex Y gives 2.652 / 2.652 / 2.702 m, 102 mm over Body.width including door holders (_fittings.py:306). Use actual clearance for tight gaps.
 - **0894c** dc0c423bb · In test_car_decks, take sp from layout(""), then F.FRAME.layout(V.change(sp, load=0)). Five cars still weigh 5.85 t but load is 0 and clashes is empty. truck_space.py:467–482 checks the minimum only on Auto. The steering sum loses the cargo.
 - **0894c** car_decks.py:476,819 · arrange(Carrier(8.4,.825,((6.,.394),),weight=1500), (CARS["small"].sized(weight=4000),)) gives ok, no words. places raises the 2,600 kg slot to 4,000. The separate site limit remains 1,500.
-- **Together** git merge-tree --write-tree on 0894d/e/f in pairs conflicts in test_truck_bodies_special.py and truck_special_sheet.py. Keep all three sets of cases.
-- **Fix** Enforce actual cargo and fixed payload limits · truck_space.py, car_decks.py and tests · M.
+- **0894d** Same check on fire_ladder gives 2.610 m with grab rails (_fire.py:613), reported 2.55. These are physical spans, legal exemptions unverified.
+- **0894e** refuse_more.py:591 · truck_special_sheet.spec("refuse_crane"), bake_piece on body with FAR 44 gives near/light only. assembly.py:207 skips it at Far. glass_bank keeps its body. On-road suction_dig feet span 2.63 m vs 2.55 (suction_dig.py:151,323).
+- **0894f** road_works.py:260,587 · shut cabinet drip edges span 2.56 m vs 2.50 declared. **0894g** winch.py:627, 5.4 m, work, 200 kN, 1000 m, canopy, two drums, truck drive, legs, no guard or rollers, orange gives 1,164 Traffic triangles vs 900. **0894h** test_truck_pump.truck(42,pose="low",hose="4") keeps 4 m selected but solves and draws 1.6 m without warning (concrete_pump.py:41,58,117).
+- **Together** git merge-tree --write-tree on 0894d/e/f in pairs conflicts in test_truck_bodies_special.py and truck_special_sheet.py. Far shells exceed truck_frame.FAR’s 44 triangles (far.shell on default Near bodies, car transporter 108, road marking 60, pump 48).
+- **Coverage** 58 body specs copied, saved and changed, 50 via Save as mine. 104 random builds at three levels plus Far shells, wheel tests and source scans. No new fault confirmed in 0893c. No full project reopen, exhaustive motion, legal or image audit.
+- **Fix** Count cargo and enforce slot limits (truck_space, car_decks) M · restore and budget bodies (refuse_more, far, winch) M · check spans (above bodies) M · honour hose length (concrete_pump) S.
