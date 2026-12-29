@@ -3,6 +3,7 @@
     ~/venv/bin/python tasks/0890_page/make_page_c.py"""
 import json
 import os
+import re
 
 import make_page_b as P
 from make_page_b import e, img, pair, table
@@ -15,7 +16,11 @@ REAL = (("Crane vessel", (("201.6 m, leaving Rotterdam", "https://commons.wikime
 
 
 def links(k):
-    return "<ul>" + "".join(f'<li><a href="{u}">{e(t)}</a></li>' for t, u in REAL[k][1]) + "</ul>"
+    """The first round's links, and the photos the fifteen differences come from (their list stands in REF-ships.md)."""
+    ref = open(os.path.join(P.HERE, "..", "0890", "REF-ships.md"), encoding="utf-8").read().split("### Photos used for round 2")[1].split("Not opened:")[0]
+    mine = re.findall(r"^\d+\. \[.*?\]\((https://\S+)\) – (.+)$", re.split(r"^\*\*.+\*\*$", ref, flags=re.M)[k + 1], re.M)
+    line = lambda q: "<ul>" + "".join(f'<li><a href="{e(u)}">{e(t[:1].upper() + t[1:])}</a></li>' for t, u in q) + "</ul>"      # noqa: E731
+    return f"{line(REAL[k][1])}<p>The photos the fifteen differences come from:</p>{line([(t, u) for u, t in mine])}"
 
 
 def rows(q):
@@ -32,7 +37,7 @@ LINES = {1: ("A crane vessel you can film from close by, 5 to 30 metres away.",
              "Your point, more details: thirteen of the fifteen largest differences from photos are done.",
              "The pipes and cables up the tower are few, and the drill floor has no machines that move. " + KNOWN, NEXT),
          3: ("Living quarters at sea, with a gangway to the platform beside her, that you can film from close by.",
-             "Your point, more details: thirteen of the fifteen largest differences from photos are done.",
+             "Your point, more details: thirteen of the fifteen largest differences from photos are done. Only two photos could be opened here; the owners' websites are closed to the machine I work on.",
              "Older ones have more floors of cabins added on top and wheels with anchor wire at every corner; ours has not. The gangway reaches 28 m, the real one I measured against 38 m. " + KNOWN, NEXT)}
 
 
