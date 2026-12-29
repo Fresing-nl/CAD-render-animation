@@ -5,7 +5,7 @@
 
 # 0899a – The lifts
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** running (25 Dec, `claude/vibrant-hypatia-fxhkdy`) · **Starts from:** `main`
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done 29 Dec, no version (`claude/0899a-run`, started by the lead; his OK: `tasks/answers/2026-12-29.md`) · **Starts from:** `main`
 **Area:** new `core/lifts/` (one file per kind, found by itself), `core/lifts/_kit.py`, tests, `tasks/0899/REF-lifts.md`, **`tasks/0899/LIFTS-API.md`** (early on `main`, `[skip ci]`), `tasks/0899_page/a/`. No app code yet; shapes by `core/vehicles/kit.py` as it is on `main`, not changed
 
 1. **Look first:** two or three real ones per kind with the maker's sheet: size, load, height, stroke, posts, arms, drive. Numbers marked opened / from a search / estimate; links, no pictures in the repository, no make's badge or name.
@@ -32,6 +32,17 @@ name. The tests found: rods that left their barrels, hoses through the floor, th
 
 **Limits:** more than four mobile columns are more machines and may have the limits × columns / 4. The app has no car, motorcycle or quad: the page draws plain stand-ins of its own (`tasks/0899_page/make.py`). The tool trolley and
 workbench are 0860d's. The upper floor of the lift between floors is the building's, not the lift's.
+
+**After his OK (29 Dec, a run started by the lead, branch `claude/0899a-run`):** `main` merged in without a conflict.
+- A wrong number of axles is refused with a sentence when it is chosen: "8 columns stand at 4 axles, not 2"; three rams with one axle stopped with an error before. `takes()` counts the load from the columns that stand there.
+- The same fault at the two-post lift: lifting points or arms that do not go are refused when chosen, no longer first when it is built.
+- For 0899b, in `LIFTS-API.md`: another size of a lift with its own axles = `L.change(sp, size=…, axles=None)`; the rams' `axles` are metres from the first ram.
+- Not changed: a ram asked for beyond its slot still stops at the slot's end without a word.
+
+**Tests:** 9 new ones in `tests/test_lifts.py`, all failed before the mend; 146 pass (71 s on the 2-core cloud machine). One full run, green at the first go: 178 jobs, none red (run 52598005205).
+**Model:** Opus 5.6; right for this. No message with the task's number reached the run: it took 0899a because that was the only row on `main` that said "started by the lead" and it had no run branch yet.
+
+READY FOR THE LEAD: 0899a
 
 # 0899b – In the app: a vehicle on the lift, a garage in one click
 

@@ -824,8 +824,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0898b | **Fill, carry, empty in the app, also in the user's own machine** – clip for his OK (owner 25 Dec) | worker | Opus · High | built, `[full run]` green (26 Dec), **waits for the owner's OK on the clip** https://claude.ai/artifact/GKiSZYhAghMExf5DUDGNaj – `claude/sleepy-carson-atg0kp` | tasks/0898-vehicles-that-work-with-material.md |
 | 0898c | **Jets and sprays of water: fire monitor, hose, spray bar, mist** – clip for his OK (owner 25 Dec) | worker | Opus · High | built, **waits for the owner's OK** on the clip (25 Dec) – `claude/happy-bardeen-5xfn4a` | tasks/0898-vehicles-that-work-with-material.md |
 | 0898d | **Vehicles at work: tip, pour, dig and load, spread, put out a fire** (owner 25 Dec) | worker | Opus · Medium | later – after 0898b, c, 0884j and the vehicles | tasks/0898-vehicles-that-work-with-material.md |
-| 0899a | **Vehicle lifts for garages, motorcycle to truck, and what stands beside them** – pictures for his OK (owner 25 Dec) | worker | Opus · Medium | **running – started by the lead** (0991, 29 Dec; his OK is there; no version) – `tasks/answers/2026-12-29.md`, "Tenth part" – from `claude/vibrant-hypatia-fxhkdy`, its own branch `claude/0899a-run` | tasks/0899-vehicle-lifts.md |
-| 0899b | **A vehicle on the lift in the app; garages in one click** (owner 25 Dec) | worker | Opus · Medium | open – after his OK on 0899a, 0860d, 0860e, 0895a's note | tasks/0899-vehicle-lifts.md |
+| 0899b | **A vehicle on the lift in the app; garages in one click** (owner 25 Dec) | worker | Opus · Medium | open – after 0860d, 0860e (0899a and 0895a's note are done) | tasks/0899-vehicle-lifts.md |
 | 0900a | **Boat lifts, slipways, ship lift, docks** – pictures for his OK (owner 25 Dec) | worker | Opus · Medium | **round 2 (his answer 29 Dec: more details)**, from its branch, the same page again – `tasks/answers/2026-12-29.md`, "Tenth part" – `claude/zen-planck-9rkuq3` | tasks/0900-boat-lifts-and-launching.md |
 | 0900b | **Launched and hauled out, lengthwise and sideways** – clip for his OK (owner 25 Dec) | worker | Opus · High | open – after his OK on 0900a; 0892g or 0890a, 0889e | tasks/0900-boat-lifts-and-launching.md |
 | 0901 | **Vehicles, the last round: paint, random, details and realism** (owner 25 Dec) | worker | Opus | later – after the vehicles have his OK | tasks/0901-vehicles-last-round.md |
@@ -970,6 +969,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0899a | **Vehicle lifts for garages, motorcycle to truck, and what stands beside them** – 10 kinds in 43 sizes and 13 garage things that move by one number, no Blender, nothing in the app yet (0899b); a wrong number of axles is refused with a sentence; tasks/0899-vehicle-lifts.md | no version |
 | 0972 | **Lift a cable over: nothing is lost, no green without the cable's weight** (0970a); tasks/0972-what-the-review-of-29-dec-found.md | 0.2.724 |
 | 0974 | **Trains: a refused change leaves the locomotive whole, the right logo, true numbers** (0970c); tasks/0972-what-the-review-of-29-dec-found.md | 0.2.724 |
 | 0980 | **Ships without holes from afar, a beam that is a beam** (0969's report); tasks/0976-a-lot-for-the-second-ai.md | 0.2.724 |
