@@ -5,6 +5,27 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.726 – 29 Dec 2026 – Safe updates (0973) · Move selected to group counts each part once (0981) · Make toolpath checks the program before writing (0984a)
+
+### Safe updates (task 0973)
+
+- **An update that is stopped half-way** (the PC switched off, the program ended in the Task Manager) never leaves you without a working version. At the next start Fresing Render finds out by itself: when files are missing or damaged, it closes once, puts the whole old version back and opens again. Then press **Update now** again. **Install.bat** and the next update do the same first.
+- **Install.bat** works again after an update was cut off in the middle: Blender's own installer left a lock behind that made every later install fail.
+- Whether a version is whole is now judged by the content of every file, not by its size and time.
+- **Update now** waits for a model for 3D printing or a STEP file of library parts that is still being written.
+- With **Allow Online Access** switched off during an update, a redirect of the update address is not followed any more either.
+- The page for your IT department (**COMPANY-USE**) names the one case in which an update can come from another server: when your own update list says so.
+
+### Move selected to group counts each part once (task 0981)
+
+- **3 Looks** now reports the correct number of parts when you move a selection that includes both a subassembly and parts inside it to a group.
+
+### Make toolpath checks the program before writing (task 0984a)
+
+- **4 Motion > Milling** keeps rapid moves above the block, checks the selected holder and roughs across the full block. Entered speeds and feeds stay as entered. Project names can include brackets.
+- Each unsaved project gets its own program. Make asks before replacing another file. Playback and Save as… use the project's copy if the file differs.
+- Always check the program in the control's own simulation before machining.
+
 ## 0.2.725 – 29 Dec 2026 – A deep, narrow slot (task 0920)
 
 - New in **4 Motion > Live ground**: **Digs a narrow slot**, for a digging chain, a blade or a plain block. The walls stand straight and

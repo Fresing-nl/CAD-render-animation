@@ -9,19 +9,26 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0987a · task/0987a-what-one-hands-out · d9fad9ca8a7bbaad019b948b624bbe91e92f1ab3 · run 52592519832 · queued 29 Dec 20:54
-task 0984b · task/0984b-milling-reading · aaae66764f803b28b1931fca10d252450b963c24 · run 52589429863 · queued 29 Dec 20:55
+task 0884m · claude/quirky-volta-nyq4k4 · 7d3272dd03cd0dc22df7036f4acbac29e8e54679 · run 52595013110 · queued 29 Dec 21:34
+task 0825b · claude/bold-pasteur-xwoeet · b1370d0c5e1623ec27b4d9069c4f3481d345efe1 · run 52601176588 · queued 29 Dec 22:03
+task 0966 · task/0966-stop-per-server · 7f43d834a40316f105104a587866299b838d0679 · run 52598071237 · queued 29 Dec 22:06
+task 0971 · task/0971-film-stamp-the-rest · 4b97b7dc83ce1f72bb02babd247b760291e8127c · run 52588228681 · queued 29 Dec 22:07
+task 0985 · task/0985-joints-say-it · f354deb690d633df67fad1a4ea230fd6086fca3d · run 52598290853 · queued 29 Dec 22:08
+task 0629e · claude/zealous-lovelace-6tem3w · f5028b93297521f0a1ddee117383c07aae42161b · run 52601869098 · queued 29 Dec 22:09
+task 0893d · claude/keen-gauss-cwfjim · 302deb437681528556aeebe1a6315abe1b46dd2d · run 52602732478 · queued 29 Dec 22:23
 
 ## On the train
 
-train 0.2.726 · train/0.2.726 · bba4c94e43fa7349de4fdf6e5e97ec16015573a4 · tasks 0981, 0984a, 0973 · started 29 Dec 20:50
-task 0981 · task/0981-group-counts-once · da1f1d0530af139ac1132709dbc42e80b41e8bda · run 52586180516 · queued 29 Dec 20:42
-task 0984a · task/0984a-milling-program · afc39565312a845b4b0bc79100a371ff16c6661a · run 52587462982 · queued 29 Dec 20:42
-task 0973 · claude/brave-dirac-mvl17e · 74e436d3c8680a23ff89bfa084806d73520e3371 · run 52590089108 · queued 29 Dec 20:49
+train 0.2.727 · train/0.2.727 · 69d09a1b1d4415b38b7b6a344e6228dc02e06999 · tasks 0987a, 0984b, 0862c, 0899a, 0858e, 0890d · started 29 Dec 22:03
+task 0987a · task/0987a-what-one-hands-out · d9fad9ca8a7bbaad019b948b624bbe91e92f1ab3 · run 52592519832 · queued 29 Dec 20:54
+task 0984b · task/0984b-milling-reading · aaae66764f803b28b1931fca10d252450b963c24 · run 52589429863 · queued 29 Dec 20:55
+task 0862c · claude/peaceful-keller-y7jjsh · 98bc3293d13526e27d80b1bc2eaadc1e0ad089b6 · run 52593185508 · queued 29 Dec 21:09
+task 0899a · claude/0899a-run · b542442ebc407741b4c52ae9642f981abc3ebb43 · run 52598005205 · no version · queued 29 Dec 21:24
+task 0858e · claude/stoic-turing-ym5rks · ba130981f2a97f9e65a76f0a5fda162d765c689b · run 52594632466 · queued 29 Dec 21:29
+task 0890d · claude/upbeat-darwin-3dnu2z · 0be0a9f31bfd0900f6777689c103aba3ea848166 · run 52600290183 · queued 29 Dec 21:34
 
 ## Left the train
 
-- 28 Dec 22:21 train 0.2.706 landed on main: tasks 0926 (f401886)
 - 28 Dec 23:18 train 0.2.707 landed on main: tasks 0859j (9a047ac)
 - 29 Dec 00:49 train 0.2.708 landed on main: tasks 0893a (ed13a9b)
 - 29 Dec 00:55 task 0905b sent back: a conflict with main in fresing_render/blender/ui_vehicles.py – merge main into your branch, push, queue again
@@ -51,3 +58,4 @@ task 0973 · claude/brave-dirac-mvl17e · 74e436d3c8680a23ff89bfa084806d73520e33
 - 29 Dec 20:03 train 0.2.724 landed on main: tasks 0972, 0974, 0980, 0978a, 0978b, 0928 (0a8cfa2)
 - 29 Dec 20:06 task 0966 sent back: a conflict with main in fresing_render/server/sender.py – merge main into your branch, push, queue again
 - 29 Dec 20:48 train 0.2.725 landed on main: tasks 0978d, 0920, 0978c (91f13c2)
+- 29 Dec 21:55 train 0.2.726 landed on main: tasks 0981, 0984a, 0973 (8ecd996)

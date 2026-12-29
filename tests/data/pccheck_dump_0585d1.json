@@ -5807,13 +5807,13 @@
     "full"
    ],
    "requires": [],
-   "what": "Update now finds other Fresing Render windows, can put the old version back, ignores a note left by a stopped update (nothing is installed)",
+   "what": "Update now finds other Fresing Render windows, can put the old version back, ignores a note left by a stopped update and puts half a version right again (nothing is installed)",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "updates_safe",
-   "code": "117bf2f17faf7434"
+   "code": "df8227e001e4f4a8"
   },
   {
    "id": "own.import",
