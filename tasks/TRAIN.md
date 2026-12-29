@@ -11,6 +11,7 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 task 0884m · claude/quirky-volta-nyq4k4 · 7d3272dd03cd0dc22df7036f4acbac29e8e54679 · run 52595013110 · queued 29 Dec 21:34
 task 0825b · claude/bold-pasteur-xwoeet · b1370d0c5e1623ec27b4d9069c4f3481d345efe1 · run 52601176588 · queued 29 Dec 22:03
+task 0966 · task/0966-stop-per-server · 7f43d834a40316f105104a587866299b838d0679 · run 52598071237 · queued 29 Dec 22:06
 
 ## On the train
 
