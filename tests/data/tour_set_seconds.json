@@ -110,13 +110,6 @@
  "stand": 3.0,
  "float": 9.0,
  "float_hits": 10.0,
- "print_model": 5.0,
- "under_water": 6.0,
- "moving_water": 6.0,
- "road_vehicles": 9.0,
- "parts": 3.0,
- "made_chains": 6.0,
- "vehicle_drive": 9.0,
  "groundcables": 9.0,
  "deck_cranes": 9.0,
  "winch_sea": 10.0,
@@ -124,5 +117,13 @@
  "ship_own_cranes": 12.0,
  "trailers": 14.0,
  "workshop_jibs": 5.0,
- "transporters": 9.0
+ "transporters": 9.0,
+ "cablelift": 25.0,
+ "print_model": 5.0,
+ "under_water": 6.0,
+ "moving_water": 6.0,
+ "road_vehicles": 9.0,
+ "parts": 3.0,
+ "made_chains": 6.0,
+ "vehicle_drive": 9.0
 }
