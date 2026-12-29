@@ -531,7 +531,7 @@
     "test_ground_cables.step"
    ],
    "build": "build_cablelift",
-   "added": "next",
+   "added": "0.2.716",
    "changed": ""
   },
   {
@@ -4293,7 +4293,7 @@
    "title": "A crane lifts three cables over",
    "see": "Press Build & play. The crane's hook goes to the rack, takes the first cable with two slings, lifts it over the machine and lays it over the farthest quadrant; then the second and the third. A cable that lies stays. After the last one the machine drives off under them and they go down its guide. In 6 Animation the step 'Lift 3 cables over' has the list, the heights and the times.",
    "where": "6 Animation",
-   "since": "next",
+   "since": "0.2.716",
    "changed": "",
    "shot": "",
    "animation": "Three cables over the machine",
@@ -10569,7 +10569,7 @@
   },
   "cablelift": {
    "fp": "64fe9e093e020b3c",
-   "added": "next",
+   "added": "0.2.716",
    "changed": "",
    "models": [
     "test_ground_cables.step"
@@ -10580,7 +10580,7 @@
    "stops": {
     "cable_lift": {
      "fp": "045caff8ac579dce",
-     "since": "next",
+     "since": "0.2.716",
      "changed": ""
     }
    }

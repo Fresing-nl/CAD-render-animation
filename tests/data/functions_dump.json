@@ -5066,7 +5066,7 @@
 "motion.cable_lift"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.716",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [
@@ -12347,7 +12347,7 @@
 ],
 "lesson": "",
 "since": "0.2.666",
-"changed": "next",
+"changed": "0.2.716",
 "workspaces": [
 "cnc",
 "offshore",

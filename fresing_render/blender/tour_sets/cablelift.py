@@ -10,7 +10,7 @@ from ...core import places
 from ..tour import ALL, Build, MOTION, _camera, _check, _shot, _update, stop, tour_set
 
 
-@tour_set("cablelift", "Cables lifted over a machine", "test_ground_cables.step", added="next", order=269)
+@tour_set("cablelift", "Cables lifted over a machine", "test_ground_cables.step", added="0.2.716", order=269)
 def build_cablelift(b: Build):
     import bpy
     from mathutils import Vector
@@ -47,5 +47,5 @@ stop("cable_lift", MOTION, "cablelift", "A crane lifts three cables over",
      "Press Build & play. The crane's hook goes to the rack, takes the first cable with two slings, lifts it over the machine and lays it "
      "over the farthest quadrant; then the second and the third. A cable that lies stays. After the last one the machine drives off under "
      "them and they go down its guide. In 6 Animation the step 'Lift 3 cables over' has the list, the heights and the times.",
-     where=places.where("FRESING_PT_animation"), animation="Three cables over the machine", play=True, since="next",
+     where=places.where("FRESING_PT_animation"), animation="Three cables over the machine", play=True, since="0.2.716",
      check=_check_cable_lift, auto="clip", models=ALL, order=678)

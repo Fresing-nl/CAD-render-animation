@@ -1884,7 +1884,7 @@
   {
    "id": "motion.cable_lift",
    "title": "A crane lifts three cables from a rack over a machine",
-   "since": "next",
+   "since": "0.2.716",
    "modes": [
     "full"
    ],
