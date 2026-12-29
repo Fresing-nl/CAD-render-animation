@@ -3,7 +3,7 @@
 **A new design or kind: nothing to do here.** The page asks `spec.kinds(group, offered=True)` and `PG.designs(group)`; a design with `offered=True` has its picture among the others, a type
 without one is greyed.
 
-**A new choice of a kind: nothing to do here either.** `ui_vehicles.draw_page` draws `vehicles.fields(sp)`: every `Field.group` is a fold with that heading (order: as the fields
+**A new choice of a kind: nothing to do here either.** `ui_truck_page.draw_groups` draws `vehicles.fields(sp)`: every `Field.group` is a fold with that heading (order: as the fields
 come), every field by its sort –
 
 | sort | drawn as |
@@ -15,9 +15,9 @@ come), every field by its sort –
 
 A new **sort** = a branch in `ui_vehicles.field_row`, its change in `page.Page` (a method that ends in `_set`) and a small operator like `FRESING_OT_veh_set`.
 
-**Groups of trucks (0883m):** put them between `draw_types` and `draw_designs` in `draw_page` as one more row of buttons; keep the choice in `Page`; `PG.designs(group)` is the only place that
-lists designs, so a filter goes there. **Save as mine…:** a button in the left column under Random; `Page.sp` is the whole vehicle as plain JSON (`spec.write`). A saved one goes in
-with `Page._set` or `ops_vehicles.PAGE["page"] = Page(sp)`, then `ops_vehicles.ready()`.
+**Since 0883m** the page is drawn by `ui_truck_page.py`, its buttons are in `ops_truck_page.py`: groups with **Random: only …** and a lock, pictures of every option on the left
+(`veh_show(what="field", arg=<field id>)`), paint schemes, names and logos, **Save as mine…** (`core/vehicles/own.py`), **Ready-made** (`data/ready_vehicles.json`: add a type's
+ones there – `id`, `name`, `vehicle`). A new field gets its pictures by itself. **Set by dragging (0893a)** has its greyed line at the end of `draw_groups`: put its buttons there.
 
 **Rules.** Buttons of the page change no project (no undo step; `_Page`). Place and Change do, one step each. The page keeps working for a vehicle whose design is no longer offered.
 `Page.locks` holds names of fields, `group`, `design`, `paint`, `dirt`; Random (`PG.another`) leaves them as they are.

@@ -12,6 +12,7 @@ cable between two bodies that move against each other is left out – it could n
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
@@ -27,6 +28,7 @@ import numpy as np
 from mathutils import Vector
 
 from ..core import print_model as core
+from ..core import print_set
 from ..core.words import plural
 from . import build, joints
 
@@ -98,31 +100,43 @@ class Bodies:
             self._kept[n] = b
         return b
 
+    def put(self, ob, b: int) -> None:
+        """This part goes with body ``b``, whatever stands above it."""
+        self._kept[ob.name] = b
+
     def parent(self, j) -> int:
         return self.body(j.frame.parent if j.frame is not None else j.motion.parent)
 
 
 def left_out(scene, bodies: Bodies) -> dict:
-    """{object name: why} – what hangs between two bodies that move against each other."""
+    """{object name: why} – what hangs between two bodies that move against each other. A hose or cable with all its ends on
+    ONE body is printed with that body, wherever it stands in the structure."""
     s = scene.fresing
     out: dict = {}
 
-    def between(what, name, a, b, obs):
-        if a is None or b is None or bodies.body(a) == bodies.body(b):
-            return
+    def between(on, obs, why, along=True):
+        on = {bodies.body(o) for o in on if o is not None}
         for ob in obs:
-            if ob is not None:
-                out[ob.name] = f"{what} {name} joins two parts that move: left out, the joint itself holds them"
+            if ob is None or not on:
+                continue
+            if len(on) > 1:
+                out[ob.name] = why
+            elif along:
+                bodies.put(ob, next(iter(on)))
+
+    def ends(what, name, a, b, obs, along=True):
+        if a is not None and b is not None:
+            between((a, b), obs, f"{what} {name} joins two parts that move: left out, the joint itself holds them", along)
     for c in s.cylinders:
-        obs = [r.obj for coll in (c.barrel, c.rod, c.stages) for r in coll]
-        between("cylinder", c.name, c.frame, c.pin, obs)
+        ends("cylinder", c.name, c.frame, c.pin, [r.obj for coll in (c.barrel, c.rod, c.stages) for r in coll],
+             False)                                             # (its rod may have a ticked joint of its own)
     for f in s.flex:
-        between("the chain" if f.kind == "CHAIN" else "the hose", f.name, f.a_part, f.b_part,
-                [f.part, *[r.obj for r in f.links]])
+        ends("the chain" if f.kind == "CHAIN" else "the hose", f.name, f.a_part, f.b_part, [f.part, *[r.obj for r in f.links]])
     for c in s.cables:
-        on = [k.carrier or k.part for k in c.contacts if (k.carrier or k.part) is not None]
-        if c.part is not None and len({bodies.body(o) for o in on}) > 1:
-            out[c.part.name] = f"the cable {c.name} runs over parts that move: left out (use a thread)"
+        # the wheels it runs over, what its two ends go with (task 0935: a guide, a boom), and the things that ride on it
+        on = [k.carrier or k.part for k in c.contacts] + [c.a_part, c.b_part]
+        between(on, [c.part], f"the cable {c.name} runs over parts that move: left out (use a thread)")
+        between(on, [p.part for r in c.riders for p in r.parts], f"it rides on the cable {c.name}, which is left out")
     return out
 
 
@@ -405,7 +419,7 @@ def collect(context) -> tuple:
 
 
 def folder(scene) -> str:
-    """Where the files go: "<name> 1-100 for printing" in the chosen folder."""
+    """Where the files go: "<name> for 3D printing" in the chosen folder (``print_set.target``: or the next free one)."""
     from ..core.export_mesh import safe_name
     from . import render
     s = scene.fresing.printing
@@ -413,15 +427,32 @@ def folder(scene) -> str:
     return os.path.join(root, safe_name(f"{title(scene)} for 3D printing"))
 
 
+def marks(create: bool = False) -> list:
+    """What this project's sets are known by in their folder (task 0935): its file, and the key it had until it was saved."""
+    from ..core import queue_store as qs
+    from . import queue
+    keys = [queue.project_ident(create)]
+    if bpy.data.filepath and queue._IDENT["uid"]:
+        keys.append(f"{qs.UNSAVED}{queue._IDENT['uid']}>")
+    return [hashlib.sha1(os.path.normcase(k).encode("utf-8", "replace")).hexdigest()[:12] for k in keys]
+
+
 class Task:
     """The making in a program of its own. ``poll()`` until ``done``; then ``result`` (the listing) or ``error``."""
 
+    new = ""                                                    # the set in the making, beside the last one (core/print_set)
+    where = ""                                                  # one line: which set is where
+
     def __init__(self, job: dict, meshes: list, out: str):
-        self.out = out
-        self._begin("fresing_print_")
-        core.save_job(self.tmp, job, meshes)
-        os.makedirs(out, exist_ok=True)
-        self._start([core.__file__, self.tmp, out])
+        self.out, self.marks = out, marks(True)
+        self.new = print_set.fresh(out)
+        try:
+            self._begin("fresing_print_")
+            core.save_job(self.tmp, {**job, "project": self.marks[0]}, meshes)
+            self._start([core.__file__, self.tmp, self.new])
+        except BaseException:
+            print_set.drop(self.new)
+            raise
 
     def _begin(self, prefix: str) -> None:
         self.tmp = tempfile.mkdtemp(prefix=prefix)
@@ -495,11 +526,28 @@ class Task:
                 self.proc.wait(timeout=5)
             except subprocess.TimeoutExpired:
                 pass
+        self.result = None                                      # (it may have said "done" a moment ago: stopped is stopped)
         self._end()
 
     def _end(self) -> None:
+        if self.new and not self.done:
+            self._place()
         self.done = True
         shutil.rmtree(self.tmp, ignore_errors=True)
+
+
+    def _place(self) -> None:
+        """The program is gone: its whole set changes places with the last one, or it is thrown away."""
+        if self.result is not None and not self.error:
+            try:
+                self.out, self.where = print_set.put(self.new, self.out, self.marks, not self.result["wrong"])
+                return
+            except (OSError, ValueError) as e:
+                from ..core.picture_file import words
+                self.result, self.error = None, f"its files could not be put in their folder ({words(e)})"
+        print_set.drop(self.new)
+        if print_set.target(self.out, self.marks)[1] is not None:
+            self.where = "The last one is as it was"
 
 
 def summary(got: dict) -> str:
@@ -512,7 +560,7 @@ def summary(got: dict) -> str:
 
 
 __all__ = ["Bodies", "Meshes", "Reading", "Task", "collect", "eye_needed", "folder", "joint_rows", "left_out", "letters",
-           "logo_mask", "moves_by_itself", "ratio", "rows", "set_up_test_model", "settings", "summary", "ticked", "title",
+           "logo_mask", "marks", "moves_by_itself", "ratio", "rows", "set_up_test_model", "settings", "summary", "ticked", "title",
            "why_not"]
 
 

@@ -104,14 +104,14 @@ def _anchor(f, v, k):
     return F.both([p.moved(R, (x, y0, z)) for p in P])
 
 
-def _tunnels(f, v, M):
-    """Bow thrusters: tubes right through her."""
+def _tunnels(f, v, M, first=None):
+    """Bow thrusters: tubes right through her. ``first`` = where the first may stand at most (behind a bulb)."""
     r = min(.17 * f.draught, 1.5)
     n, parts = int(v.tunnels), []
     if not n:
         return M, parts
     z = -.62 * f.draught
-    x, got = float(f.front(.38 * f.draught)) - 1.0, []
+    x, got = float(f.front(.38 * f.draught)) - 1.0 if first is None else first, []
     while len(got) < n and x > .1 * f.length:
         if f.side(x + r, z) > 1.2 * r and f.under(x, 0) < z - 1.25 * r and f.side(x, z) < .46 * f.beam:
             got.append(x)
