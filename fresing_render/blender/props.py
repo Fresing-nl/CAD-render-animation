@@ -1056,6 +1056,10 @@ def _joint_motor_changed(self, context):
         return
     _BUSY.add(key)
     try:
+        # A manual edit takes ownership, even if Motor is turned off and on again.
+        # The spindle's automatic tick uses joints.set_motor without this callback.
+        if "fr_auto_spindle_limits" in self:
+            del self["fr_auto_spindle_limits"]
         if self.is_motor and self.kind != "ROTATE":
             self.is_motor = False
         joints.set_motor(context.scene, self, self.is_motor)
