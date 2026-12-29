@@ -133,6 +133,8 @@ preference step (a line moved), and Uninstall on Windows left one system file of
 on that file again: the first repair took the library's own list for what stands on the PC. In fact Blender 5.2.3 spoils that row when
 it moves the file (the checksum is lost). Now the file goes by the checksum in its own name; found and tested with the four real Windows
 libraries, unpacked by Blender's own code. (Also red there: `test_mine_has_the_two_folders`, known to fail at random.)
+The third was green (23 min), with `main` merged in: task 0973 had landed, and Uninstall now knows the two names it added (`mend.json`,
+the safety copy `kept`).
 **Model · effort:** Opus · High, right: the installer rules and the helper's findings needed it.
 
 **b – the render server** (the second AI builds) · **Branch:** `task/0990b-server-every-picture`. **Files:** `server/sender.py`, `farm.py`, `share.py`, `receiver.py`, `blender/server_link.py`; tests. Findings 9, 10, 11, 3, 12. **Also** `tasks/0998/b/REVIEW-2nd.md` **1**: only the earlier pictures this job and this range need go to the server. The server throws a run away only after the PC has said, picture by picture with checksums, that it has them; that holds over a restart of either side.
