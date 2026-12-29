@@ -932,7 +932,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0942a | **Large review: the digging film's branches before they land** (findings only) | second AI | GPT-6 | done (28 Dec): `tasks/0942/a/REVIEW-2nd.md`; points for 0920 and 0925 in `tasks/answers/2026-12-29.md`, 0948 | tasks/0942-reviews-before-landing.md |
 | 0942b | **Large review: installer, update, render server** (findings only) | second AI | GPT-6 | done (28 Dec): `tasks/0942/b/REVIEW-2nd.md` → 0943, 0944, 0945 | tasks/0942-reviews-before-landing.md |
 | 0942c | **Large review: the guide against the app** (findings only) | second AI | GPT-6 | done (28 Dec): `tasks/0942/c/REVIEW-2nd.md` → 0946, 0947 | tasks/0942-reviews-before-landing.md |
-| 0949b | **Examples are plain things: driving into the sea** (owner 29 Dec) | worker | Opus · Medium | **running** (29 Dec) | tasks/0949-examples-are-plain-things.md |
 | 0949c | **Two more examples leave the app: the look into the ground, cables into the ground** (owner 29 Dec) | worker | Opus · Medium | open – after 0941 and 0879b are on `main`; not urgent | tasks/0949-examples-are-plain-things.md |
 | 0950a | **Large review: a film from nothing, by the guide alone** (findings only) | second AI | GPT-6 | **done** (29 Dec): `tasks/0950/a/REVIEW-2nd.md` → 0951, 0952, 0953 | tasks/0950-reviews-that-use-the-whole-app.md |
 | 0950b | **Large review: speed on a very large project** (findings only) | second AI | GPT-6 | **done** (29 Dec): `tasks/0950/b/REVIEW-2nd.md` → 0951, 0955 | tasks/0950-reviews-that-use-the-whole-app.md |
@@ -976,6 +975,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0949b | **Examples are plain things: driving into the sea** – a plain box on two long tracks with an air pipe and a simple share; track sets under water have a test of their own; two small open points for the lead; tasks/0949-examples-are-plain-things.md | train |
 | 0978d | (no row in the list) | 0.2.725 |
 | 0978c | (no row in the list) | 0.2.725 |
 | 0920 | **A deep, narrow slot in Live ground** – 4 Motion > Live ground > Digs a narrow slot: straight walls, 0.3 – 3 m wide, up to 10 m deep, open behind the tool for a cable guide, then it falls shut; cables lie on its bottom; the steady cloud under water; the owner's OK on the clip 29 Dec; tasks/0920-the-deep-slot-in-the-app.md | 0.2.725 |
