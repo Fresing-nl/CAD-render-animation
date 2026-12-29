@@ -242,7 +242,7 @@ def by(root) -> tuple:
 
 def hands_on(scene, roots) -> set:
     """Those of these vehicles of sets that are the user's by now: changed, turned, moved or lit in another way since their set put them there, with
-    something of his on them, or hung on, keyed or sent along a path by him. One look through the project for all of them."""
+    something of his on them, or hung on, animated or sent along a path by him. One look through the project for all of them."""
     roots, out = list(roots), set()
     there = sets(scene)
     waits = {}
@@ -251,8 +251,7 @@ def hands_on(scene, roots) -> set:
         if sid not in waits:
             a = M.read(there[sid]["ask"]) if sid in there else None
             waits[sid] = M.state_of(a) if a else ""
-        ad = r.animation_data
-        if r.type != "MESH" or r.parent is not None or ad is not None and (ad.action is not None or len(ad.nla_tracks)) \
+        if r.type != "MESH" or r.parent is not None \
                 or any(c.name not in vessel_motion.CONSTRAINTS for c in r.constraints) or not _as_put(r, was, waits[sid]):
             out.add(r)
     out |= {it.thing for it in scene.fresing.drives if it.thing is not None} & set(roots)
