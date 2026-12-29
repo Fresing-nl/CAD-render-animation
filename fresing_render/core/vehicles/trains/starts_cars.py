@@ -50,6 +50,6 @@ MODULES = (
     tram("tram_end", "Tram, end body on a bogie", {**FLOOR, "length": 5.4, "under": "middle", "shift": -.45, "head": "cab_tram", "front": "tram", "rear": "carries", "body_doors": "0", "gear_motor": "yes", "power": 240, "speed": 70, "roof": ("cabinet",)}, 9.0, weight=0),
     tram("tram_mid", "Tram, hanging body with doors", {**FLOOR, "length": 7.2, "body_doors": "2", "speed": 70, "roof": ("air", "cabinet")}, 5.6, "stands on its neighbours", weight=0),
     tram("tram_short", "Tram, short body on a bogie", {**FLOOR, "length": 4.8, "under": "middle", "front": "carries", "rear": "carries", "body_doors": "0", "speed": 70, "roof": ("pantograph", "resistor")}, 7.6, weight=0),
-    tram("tram_old", "Old tram, one body", {"body": "tram_car", "gear": "old_tram", "gear_motor": "yes", "length": 14.0, "pivots": 6.0, "body_across": 2.54, "body_bed": .85, "body_top": 3.1, "head": "cab_round", "tail": "cab_round", "front": "tram", "rear": "tram",
+    tram("tram_old", "Old tram, one body", {"body": "tram_car", "gear": "old_tram", "gear_motor": "yes", "body_inside": "rows", "length": 14.0, "pivots": 6.0, "body_across": 2.54, "body_bed": .85, "body_top": 3.1, "head": "cab_round", "tail": "cab_round", "front": "tram", "rear": "tram",
                                             "body_doors": "3", "body_doors_at": "ends", "body_door_wide": 1.1, "body_entry": .42, "body_panes": "single", "body_wheels": "open", "roof": (["pantograph", {"arms": "four"}],), "power": 160, "speed": 60}, 17.0, "round at both ends, steps inside the doors", weight=1, bend=17),
 )

@@ -58,6 +58,7 @@ class Sheet:
     round_top: bool = False                      # the top lamp under a round cover
     board: tuple = (.62, .085, .105)             # the display: half its width, half its height, its letters' height
     face: object = None                          # another face than the one drawn here: ``face(v)`` -> (cut, dress, has its own display) or None (``front_city``)
+    city: bool = False         # a metro's or a tram's: its desk is ``desk_city``'s
     aside: float = 0.0                           # how far left of the middle the display hangs
 
 
@@ -293,6 +294,9 @@ def _head(sh, v):
         sh.extra(s, q, c, v, sh)
     inside(s, q, c, v, sh, X, bool(face) and face[2])
     plough(s, v, sh, X, under)
+    if sh.city and v.close:                                                                  # the light lining of the cab, before the dark one that closes the joints
+        from ..kit import Part
+        cab.out += [Part("CAB LINING", "rail_wall", p.V - p.N * .014, p.T[:, ::-1], -p.N) for p in list(cab.out) if p.name == "JOINT BACK" and len(p.T) > 60]
     s.out += cab.out + cab.fixed
     s.lamps += cab.lamps
     m, zb = sh.long * .62, min(3.55, sh.high - .30)
@@ -447,13 +451,21 @@ def inside(s, q, c, v, sh, X, own=False):
     e = [x for x in np.linspace(.1, sh.long * .6, 20) if room(q.B, x, (z(up), z(up + .02)), .07) > .5]
     if e:
         s.box("CAB CEILING", "rail_wall", (.04, max(e)), (-.5, .5), (z(up), z(up + .02)), 0, 0)
-    s.box("CAB WALL DOOR", "rail_shell", (.048, .066), (-.34, .34), (fl, z(up - .20)), .01, 0)
+    if not (sh.city and v.close):
+        s.box("CAB WALL DOOR", "rail_shell", (.048, .066), (-.34, .34), (fl, z(up - .20)), .01, 0)
     zs = min(h for _y, h in sh.screen)
     x1 = float(q.B.nose_at(0, z(zs))) - .10
     wd = min(.98 * c.k, *[room(q.B, a, (b,), .09) for a, b in ((x1, z(zs) - .04), (x1 - .18, z(zs) + .03), (x1 - .5, z(zs)))])
     desk = [(x1 - .95, min(fl + .55, z(zs) - .26)), (x1 - .60, fl), (x1 - .12, fl), (x1, z(zs) - .04), (x1 - .18, z(zs) + .03), (x1 - .45, z(zs) + .015), (x1 - .62, z(zs) - .13), (x1 - .92, z(zs) - .19)]
-    s.put(M.slab("DESK", "interior", desk, SIDE, -wd, wd, v.pick(.015, 0, 0), seg=1))
-    if v.close:
+    if sh.city:
+        from . import desk_city
+        desk_city.desk(s, v, x1, wd, z(zs) - .02, fl, more=room(q.B, x1 - .42, (z(zs) - .33, z(zs) - .05), .10))
+        desk_city.wall(s, v, fl, z(up), up_z[3][0])
+        if v.close:
+            desk_city.far_wall(s, -.10, v.floor, min(z(up), v.high - .45), up_z[3][0] - .02, "rail_wood" if sh.round_top else "rail_wall")
+    else:
+        s.put(M.slab("DESK", "interior", desk, SIDE, -wd, wd, v.pick(.015, 0, 0), seg=1))
+    if v.close and not sh.city:
         for y in (-.52, -.18, .18, .52) if wd > .70 else (-.32, 0, .32):
             s.put(rbox("DESK SCREEN", "gloss", (.025, .27, .19), (x1 - .50, y, z(zs) + .035), .008, 1))
         s.box("DESK LEVER", "tap_red", (x1 - .80, x1 - .76), (.30, .33), (z(zs) - .18, z(zs) - .06), .008, 1)

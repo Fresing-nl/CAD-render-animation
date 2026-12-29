@@ -60,6 +60,7 @@ def main():
     p.add_argument("--dusk", action="store_true")
     p.add_argument("--lit", action="store_true", help="by day with the light inside on, as metro trains and trams drive")
     p.add_argument("--street", action="store_true", help="the rails lie in a street")
+    p.add_argument("--ev", type=float, default=0.0, help="brighter by so many stops: a camera inside a car")
     p.add_argument("--grey", action="store_true")
     a = p.parse_args(argv)
     import bpy  # noqa: F401  (first: the package needs its mathutils)
@@ -71,6 +72,7 @@ def main():
     own = {int(k): json.loads(v) for k, v in (q.split(":", 1) for q in a.set)}
     t, scene = time.time(), S.ready(a.samples)
     cam, sun = S.stage(scene, a.dusk, a.grey)
+    scene.view_settings.exposure += a.ev
     scene.objects["floor"].location.z = -.75
     T.track(scene, 100.0)
     if a.street:

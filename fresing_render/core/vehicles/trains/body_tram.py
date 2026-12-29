@@ -54,6 +54,7 @@ class Tram(City):
 
     def __init__(self, v):
         self.v, self.L, self.two, self.old = v, v.length / 2, False, old(v.floor)
+        self.style = "old" if self.old else "back"
         self.bed, self.entry, self.high = v.floor, min(v.entry or v.floor, v.floor), v.high
         self.lowdeck, self.mid = False, 0.0
         self.S = shape(v.wide, v.floor, v.high)
@@ -93,7 +94,10 @@ class Tram(City):
             p = x - h + k * w
             leaves.append(whole ^ box(p + .003 * (k > 0), s0 - 1, p + w - .003 * (k < 3), s1 + 1))
             c, m = p + w / 2, s0 + .47 * (s1 - s0)
-            panes.append(box(c - .068, s0 + .22, c + .068, m - .045, .05, self.corner) + box(c - .068, m + .045, c + .068, s1 - .12, .05, self.corner))
+            if self.v.close:
+                panes.append(box(c - .068, s0 + .22, c + .068, m - .045, .05, 2) + box(c - .068, m + .045, c + .068, s1 - .12, .05, 2))
+            else:
+                panes.append(box(c - .068, s0 + .22, c + .068, s1 - .12))
         return leaves, panes
 
     def base(self, x):
@@ -338,7 +342,7 @@ LOOK = (
     Field("panes", "Its windows", (Option("band", "One dark band of glass"), Option("single", "Separate windows"))),
     Number("pane_wide", "Windows' width", .55, 2.6, .05),
     Field("wheels", "Over the wheels", (Option("covered", "Covers"), Option("open", "Open: the wheels in sight"))),
-    Field("inside", "Inside", (Option("across", "Seats in fours"), Option("mixed", "Benches and seats in fours"), Option("along", "Benches along the walls"), Option("empty", "Empty"))),
+    Field("inside", "Inside", (Option("across", "Seats in fours"), Option("mixed", "Benches and seats in fours"), Option("along", "Benches along the walls"), Option("rows", "Single seats one behind the other", 0), Option("empty", "Empty"))),
     Field("people", "People in it", (Option("few", "A few"), Option("many", "Many"), Option("none", "Nobody"))),
 )
 

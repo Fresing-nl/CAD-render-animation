@@ -16,6 +16,7 @@ class Metro(City):
     def __init__(self, v):
         super().__init__(v)
         self.tube = v.high < 3.2
+        self.style = "bench" if self.tube else "shell"
         self.door_z = (self.bed - .03, min(self.bed + 2.02, v.high - .245))
         self.glass = (.62 if not self.tube else .70, .17, .33, .33)
 

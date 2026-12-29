@@ -20,7 +20,7 @@ METRO = Sheet(
     screen=[(0, 1.930), (1.130, 1.930), (1.130, 2.55), (1.030, 3.330), (0, 3.330)], cap=(1.045, .860, 3.390, 4.2, 1.10),
     lamp=[(.660, 1.455), (1.265, 1.455), (1.265, 1.655), (.660, 1.655)], lamps=((.790, 1.555, .070), (1.140, 1.555, .052), (.955, 1.555, .058)), top=(),
     glass=[(.800, 1.960), (1.130, 1.960), (1.075, 3.000), (.800, 3.000)], door=(.110, .700), apron=[(-.2, .96), (.42, .96), (.80, .905), (4, .905)], mouth=[(0, .420), (.640, .420), (.680, .900), (0, .900)],
-    wide=3.0, high=3.77, low=.40, seat=.62, display=3.21, door_z=(1.62, 2.98, 3.10), wipers=1, deep=.95, aside=ASIDE, face=lambda v: split(DOOR_METRO) if v.way_out == "yes" else aside())
+    city=True, wide=3.0, high=3.77, low=.40, seat=.62, display=3.21, door_z=(1.62, 2.98, 3.10), wipers=1, deep=.95, aside=ASIDE, face=lambda v: split(DOOR_METRO) if v.way_out == "yes" else aside())
 TUBE = Sheet(
     1.20, front=[(.28, .10), (.42, .04), (.62, .0), (1.0, .0), (1.35, .025), (1.7, .075), (2.1, .165), (2.4, .26), (2.65, .37), (2.80, .47), (2.883, .56)],
     roof=[(-.3, 0), (.45, 0), (.62, .012), (.80, .05), (1.0, .14), (1.3, .32)], draw=[(-.3, 1), (.40, 1), (.75, .985), (1.0, .955), (1.4, .89)],
@@ -28,7 +28,7 @@ TUBE = Sheet(
     screen=[(0, 1.455), (1.040, 1.490), (1.010, 1.900), (.760, 2.460), (0, 2.560)], cap=(.790, .780, 2.585, 3.1, .80),
     lamp=[(.500, 1.095), (1.075, 1.095), (1.075, 1.295), (.500, 1.295)], lamps=((.880, 1.195, .076), (.610, 1.195, .044), None), top=(),
     glass=[], door=(.110, .620), apron=[], mouth=[(0, .250), (.430, .250), (.430, .960), (0, .960)],
-    wide=2.68, high=2.883, low=.28, seat=.42, display=2.325, board=(.50, .062, .075), door_z=(1.30, 2.16, 2.36), wipers=2, deep=.70, face=lambda v: split(DOOR_TUBE) if v.way_out == "yes" else None)
+    city=True, wide=2.68, high=2.883, low=.28, seat=.42, display=2.325, board=(.50, .062, .075), door_z=(1.30, 2.16, 2.36), wipers=2, deep=.70, face=lambda v: split(DOOR_TUBE) if v.way_out == "yes" else None)
 SHEETS.update(cab_metro=METRO, cab_tube=TUBE)
 
 CHOICES = (Field("lamps", "Its lamps", (Option("slim", "Lines of light"), Option("round", "Round lamps"))), Field("mask", "Round the screen", (Option("cap", "A dark cap up to the roof"), Option("slim", "Only the screen dark"))),

@@ -8,6 +8,7 @@ import numpy as np
 
 from ..kit import SIDE, plate, rbox, rounded, tube
 from . import _inside as I
+from . import inside_city as Fit
 from .body_car import WALL, Plan, zones
 
 FULL = {"none": 0, "few": .20, "many": .66}
@@ -27,6 +28,7 @@ class City(Plan):
     """A car with many doors: one row of large panes, no classes, no steps of a coach. ``base(x)`` = the height seats stand on there (over a tram's wheels: a box)."""
     steps, classes = False, False
     glass = (.62, .16, .33, .33)
+    style = "shell"                                                            # its seats and fittings: ``inside_city``
     sill, head = .82, 1.78                                                     # the panes' lower and upper edge over the floor
 
     def base(self, x):
@@ -51,14 +53,12 @@ def turned(parts, k):
     return [p.moved(R) for p in parts]
 
 
-def chair(v, wide=.45, cloth="rail_seat"):
+def chair(v, wide=.45, cloth="rail_seat", style="shell"):
     """A city seat looking to +x, its back's foot at x = 0: a hard shell with a thin cushion on seat and back, a foot under it."""
     w = wide / 2 - .010
     if not v.close:
         return [plate("SEAT", cloth, [(.02, .38), (.46, .40), (.46, .46), (.10, .45), (-.03, .92), (-.08, .92), (.0, .40)], SIDE, -w, w)]
-    shell = rounded([(.02, .36), (.43, .37), (.47, .41), (.45, .445), (.16, .425), (.075, .46), (-.02, .90), (-.055, .945), (-.080, .93), (-.055, .80), (.0, .44)], [.03, .02, .03, .02, .06, .05, .05, .02, .02, .1, .05], 2)
-    return [plate("SEAT SHELL", "rail_shell", shell, SIDE, -w, w, .008), plate("SEAT", cloth, rounded([(.10, .43), (.42, .445), (.43, .465), (.40, .470), (.12, .452)], .008, 1), SIDE, -w + .03, w - .03, .006),
-            plate("SEAT", cloth, rounded([(.075, .52), (-.010, .86), (-.022, .858), (.058, .515)], .005, 1), SIDE, -w + .03, w - .03, .006)]
+    return Fit.seat(style, w, cloth)
 
 
 def standing(k, close, reach=.50):
@@ -100,6 +100,12 @@ def seating(P, v, out):
     for i, (x0, x1) in enumerate(rows):
         a, b = x0 + .06, x1 - .06
         z = P.base((a + b) / 2)
+        if kind == "rows":                                                     # one behind the other, one on each side
+            n = max(1, round((b - a) / .82))
+            for k in range(n):
+                x = a + (b - a - .5) * (k + .5) / n + .02
+                seats += [(x, sgn * (wall - .30), z, 1) for sgn in (1, -1)]
+            continue
         if kind == "along" or (kind == "mixed" and i % 2) or b - a < 1.35:
             n = int((b - a) / wide)
             for k in range(n):
@@ -107,7 +113,7 @@ def seating(P, v, out):
                 for sgn in (1, -1):
                     benches[sgn].append((x, sgn * (wall - .075), z, 1))
             for sgn in (1, -1):
-                out.append(rbox("BENCH BOX", "rail_shell", (n * wide, .30, .10), ((a + b) / 2, sgn * (wall - .22), z + .32), .01, 0))
+                out.append(rbox("BENCH BOX", "rail_shell", (n * wide, .30, .10), ((a + b) / 2, sgn * (wall - .22), z + .32), 0, 0))
                 out.append(rbox("BENCH FOOT", "rail_shell", (n * wide - .1, .06, .30), ((a + b) / 2, sgn * (wall - .10), z + .16), 0, 0))
         else:
             n = max(1, round((b - a) / 1.55))
@@ -121,14 +127,15 @@ def seating(P, v, out):
                     y = sgn * (wall - m * wide)
                     legs += [(p + .26, y + sgn * .20, z, 1), (q - .26, y + sgn * .20, z, 1)]
                     if v.near:                                                 # a grip on the aisle's corner of every second back
-                        out.append(tube("GRAB POST", "tap_yellow", [(p + .02, y, z + .86), (p + .02, y, P.bed + 1.98)] if k else [(p + .02, y, z + .2), (p + .02, y, z + .90)], .016, v.pick(8, 4, 3)))
-    one = chair(v, wide)
+                        out.append(tube("GRAB POST", Fit.POSTS[P.style], [(p + .02, y, z + .86), (p + .02, y, P.bed + 1.98)] if k else [(p + .02, y, z + .2), (p + .02, y, z + .90)], .016, v.pick(8, 4, 3)))
+    one = chair(v, wide, style=P.style)
     limit = 20000 if close else 0
     out += I.many(one, seats, limit)
     for sgn in (1, -1):
         out += I.many(turned(one, -sgn), benches[sgn], limit // 2)
     if close:
         out += I.many([rbox("SEAT FOOT", "rail_shell", (.05, .30, .36), (0, 0, .18), .01, 0)], legs)
+        Fit.dress(P, v, out, benches, seats)
     if full:
         kinds = v.pick(6, 3, 1)
         got = [[] for _ in range(kinds)]
@@ -158,7 +165,7 @@ def screens(P, v, out):
     wall = P.S.half(P.bed + .7) - WALL - .015
     top = P.ceiling - .01
     n = v.pick(8, 5, 3)
-    yellow = "tap_yellow"
+    yellow = Fit.POSTS[P.style]
     for x, h in P.doors:
         f = P.floor_at(x)
         for sgn in (1, -1):
@@ -169,7 +176,7 @@ def screens(P, v, out):
                 y = side * (wall - .55)
                 out += [rbox("SCREEN WALL", "rail_wall", (.030, .50, .50), (q, side * (wall - .27), f + .50), .01, 1), rbox("SCREEN GLASS", "clear", (.008, .50, .80), (q, side * (wall - .27), f + 1.15), 0, 0),
                         tube("GRAB POST", yellow, [(q, y, f + .02), (q, y, f + 1.50), (q, y + side * .02, f + 1.75), (q, side * min(abs(y) + .10, P.S.half(top) - WALL), top)], .017, n, spline=v.pick(4, 0, 0))]
-        out.append(tube("GRAB POST", yellow, [(x, 0, f + .01), (x, 0, top + .02)], .019, n))
+        out += Fit.split_post(x, f, top, yellow) if P.style == "shell" and v.close else [tube("GRAB POST", yellow, [(x, 0, f + .01), (x, 0, top + .02)], .019, n)]
         if v.close:
             out += [rbox("POST RING", "stainless", (.05, .05, .03), (x, 0, z), .008, 0) for z in (f + .015, top)]
     y, z = min(.52, P.S.half(top) - .30), min(P.bed + 1.96, top - .06)

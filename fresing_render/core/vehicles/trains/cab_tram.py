@@ -86,7 +86,7 @@ TRAM = Sheet(
     screen=[(0, 1.080), (.965, 1.130), (.985, 1.75), (.905, 3.020), (0, 3.150)], cap=(.900, .720, 3.170, 3.9, 1.60),
     lamp=[(.540, .845), (.960, .865), (1.010, 1.010), (.640, .965)], lamps=((.850, .925, .044), (.680, .905, .030), None), top=(),
     glass=[(.16, 1.200), (1.010, 1.160), (.800, 1.95), (.520, 2.620), (.16, 2.660)], door=(), apron=[(-.4, .285), (3, .285)], mouth=[],
-    wide=2.40, high=3.55, low=.20, seat=.55, display=2.930, board=(.62, .115, .150), wipers=1, deep=1.20, guard=False, shape=shape, extra=modern, number=.915, up=.10,
+    city=True, wide=2.40, high=3.55, low=.20, seat=.55, display=2.930, board=(.62, .115, .150), wipers=1, deep=1.20, guard=False, shape=shape, extra=modern, number=.915, up=.10,
     face=lambda v: wrapped([(-.20, .985), (1.75, 1.020), (1.75, 3.080), (.75, 3.040), (.30, 2.640), (-.20, 2.635)], (.590, .795)))
 ROUND = Sheet(
     1.40, front=[(.34, .12), (.50, .04), (.75, .0), (1.15, .0), (1.55, .035), (1.9, .10), (2.3, .20), (2.6, .305), (2.8, .42), (2.95, .56), (3.05, .74), (3.10, .92)],
@@ -95,7 +95,7 @@ ROUND = Sheet(
     screen=[(0, 1.610), (.760, 1.640), (.735, 2.10), (.690, 2.560), (0, 2.590)], cap=(.70, .60, 2.62, 3.5, 1.2),
     lamp=[(.480, .895), (.660, .895), (.660, 1.085), (.480, 1.085)], lamps=(None, (.570, .990, .055), None), top=(1.130, .150, .150),
     glass=[(.12, 1.660), (.640, 1.650), (.600, 2.450), (.12, 2.480)], door=(), apron=[], mouth=[],
-    wide=2.50, high=3.10, low=.36, seat=.42, display=2.465, board=(.50, .070, .088), wipers=2, dark="chassis", deep=.80, guard=False, shape=shape, extra=bygone, number=1.385, round_top=True, face=lambda v: bent() if v.lamps != "one" else None)
+    city=True, wide=2.50, high=3.10, low=.36, seat=.42, display=2.465, board=(.50, .070, .088), wipers=2, dark="chassis", deep=.80, guard=False, shape=shape, extra=bygone, number=1.385, round_top=True, face=lambda v: bent() if v.lamps != "one" else None)
 SHEETS.update(cab_tram=TRAM, cab_round=ROUND)
 
 SIGNS.update(tram=("Line 5", "5 HARBOUR"), tram2=("Line 11", "11 UNIVERSITY"))
