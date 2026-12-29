@@ -9,6 +9,7 @@ from __future__ import annotations
 import contextlib
 
 from ..kit import FRONT, part, plate, weld
+from ..parts import lamp_box, number_plate
 from ._special import SUB, Shop  # noqa: F401
 from ._works import DOWN, Works, circle, loft, math, np, onto, rect, rounded, tube, turn, up_lathe  # noqa: F401
 
@@ -357,6 +358,34 @@ class Rig(Works):
             self.add(part("CAR " + k.upper(), mats.get(k, "dark"), V, T, 50 if smooth else 20))
         _ = (sill, belt)
         return long, a0, a1, r, wide / 2
+
+    def towed(self, kind, d, lift, ground, paint="car_white"):
+        """A car whose front wheels are carried behind the truck: their middle at ``d``, ``lift`` above the road; it rolls on its rear ones. -> (wheel radius, half its width)."""
+        from ...car_park_cars import CARS
+        a0, a1 = CARS[kind][3:5]
+        t = math.asin(lift / (a1 - a0))
+        with self.set_at((d + (a1 - a0) * math.cos(t), 0, ground), turn("y", -math.degrees(t))):
+            got = self.car(kind, -a1, 0.0, paint)
+        return got[3], got[4]
+
+    # ------------------------------------------------------------------ the road lamps of a body that hangs over the frame's end
+    def road_lamps(self, d, z, y=.90, plate_y=0.0, plate_z=None, plate_d=None, step=.105, back=None):
+        """Stop, tail, turn and reversing lamp in a housing on each side (its middle at ``y``), reflectors, the fog lamp, the number plate with its lamp; faces at ``d``."""
+        c = [y + step * k for k in (-1.5, -.5, .5, 1.5)]
+        self.box("REAR LAMP HOUSING", "black", (d - .062, d), (c[0] - .062, c[-1] + .062), (z - .064, z + .064), .014, 2, both=True)
+        for q, nm, kind, mat, fn in ((c[0], "reverse.L", "reversing", "lens_white", ""), (c[1], "stop.L", "stop", "lens_red", ""), (c[2], "tail.L", "tail", "lens_red", ""), (c[3], "turn_rear.L", "indicator", "lens_amber", "left")):
+            self.lamp("REAR LAMP", nm, kind, (.012, .092, .098), (-(d + .005), q, z), (-1, 0, 0), .004 if self.close else 0, mat, both=True, function=fn)
+            for k in (-.03, -.01, .01, .03) if self.close else ():
+                self.box("REAR LAMP LINE", mat, (d + .010, d + .0132), (q - .036, q + .036), (z + k - .0025, z + k + .0025), .001, both=True)
+        p, q = lamp_box("REAR REFLECTOR", "reflex.L", "reflector_red", (.010, .10, .045), (-(d - .02), c[-1] - .02, z - .092), (-1, 0, 0), .004 if self.close else 0)
+        self.pair([p], [q])
+        self.lamp("REAR FOG LAMP", "rear_fog", "rear_fog", (.03, .10, .07), (-(d - .01), c[0] + .02, z - .104), (-1, 0, 0), .006 if self.close else 0, "lens_red")
+        pz, pd = z if plate_z is None else plate_z, d if plate_d is None else plate_d
+        self.add(*number_plate(np.array([-(pd + .012), plate_y, pz]), np.array([-1.0, 0, 0])))
+        self.lamp("PLATE LAMP", "plate", "plate", (.014, .10, .006), (-(pd + .05), plate_y, pz + .072), (0, 0, -1), .002 if self.close else 0, "white_lamp")
+        self.box("PLATE LAMP HOUSING", "black", (pd, pd + .065), (plate_y - .09, plate_y + .09), (pz + .075, pz + .095), .005)
+        if back is not None:                                               # what carries them: a bar across behind them
+            self.box("LAMP BAR", "black", (d - .11, d - .062), (-c[-1] - .02, c[-1] + .02), (z - .03, z + .03), .005)
 
     # ------------------------------------------------------------------ small things
     def ratchet(self, at, way=(1.0, 0, 0), mat="galv"):

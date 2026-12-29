@@ -351,6 +351,13 @@ def fork(b, v, g, e):
                             b.beam("WHEEL FRAME", "works", (c + .085 + abs(q) * .4, y - .24, z + q), (c + .085 + abs(q) * .4, y + .24, z + q), .05, .045, .008)
 
 
+def second_car(b, v, g, e):
+    """The car whose front wheels stand in the frames."""
+    t = math.radians(-4.0)
+    x = .62 + .16 + 1.2 * e.reach + .375
+    b.towed(v.car, g.fork[0] + x * math.cos(t), g.fork[1] + x * math.sin(t) - .10 + v.frame_z, -v.frame_z, "car_" + ("white" if v.car_paint != "white" else "blue"))
+
+
 def make(v):
     b, g, e = Rig(v), shape(v), stance(v)
     b.keep = ("BED FLOOR", "BED EDGE", "BED NOSE", "BED BEAM", "HEAD FRAME", "HEAD PLATE", "HEAD FRAME POST", "HEAD FRAME BAR", "TIP FRAME", "RAM BARREL", "RAM ROD", "ROLLER LEG", "ROLLER POST", "FORK ARM", "FORK INNER", "FORK BAR", "WHEEL FRAME", "WINCH CHEEK", "ROPE",
@@ -361,6 +368,8 @@ def make(v):
     controls(b, v, g)
     if v.fork == "yes":
         fork(b, v, g, e)
+        if e.fork == 1 and v.pose == "second":
+            second_car(b, v, g, e)
     if v.level == "light":
         b.out = [p for p in b.out if p.lamp or p.name in ("BED FLOOR", "BED EDGE", "BED NOSE", "HEAD FRAME", "HEAD PLATE", "HEAD FRAME BAR", "CAR", "CRATE", "TIP FRAME", "ROLLER LEG", "ROLLER POST", "FORK ARM", "FORK INNER", "FORK BAR", "WINCH CHEEK", "SIDE RAIL",
                                                               "BED BEAM", "RAM BARREL")]
@@ -448,7 +457,7 @@ MODULE = Body("slide_bed", "Recovery, sliding bed", make, weight=0, version=2, h
                       Field("car", "Which car", (O("hatch", "Hatchback", 5), O("small", "Small car", 3), O("saloon", "Saloon", 3), O("estate", "Estate", 3), O("suv", "SUV", 3))),
                       Field("car_paint", "Its colour", (O("red", "Red", 3), O("silver", "Silver", 4), O("white", "White", 4), O("blue", "Blue", 3), O("dark", "Black", 4))),
                       Field("style", "Bed", (O("alu", "Aluminium planks", 6), O("steel", "Steel, painted", 4))),
-                      Field("pose", "Bed stands", (O("road", "On the truck", 9), O("back", "Slid back", 0), O("down", "Down to the road", 0), O("second", "Fork out for a second car", 0))),
+                      Field("pose", "Bed stands", (O("road", "On the truck", 9), O("back", "Slid back", 0), O("down", "Down to the road", 0), O("second", "With a second car on the fork", 0))),
                       Field("fork", "Fork for a second car", (O("yes", "Yes", 6), O("no", "No", 4))),
                       Field("rails", "Side rails", (O("no", "None", 6), O("up", "Up", 4))),
                       Field("stripes", "Red and white stripes", (O("yes", "Yes", 8), O("no", "No", 2))),

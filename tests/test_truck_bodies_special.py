@@ -18,7 +18,7 @@ from fresing_render.core.vehicles.modular import Values, values  # noqa: E402
 BODIES = ("tank_fuel", "tank_milk", "tank_water", "silo", "mixer", "concrete_pump", "refuse", "vacuum", "sweeper", "road_works", "gritter", "slide_bed", "heavy_recovery",
           "car_transporter", "cherry_picker", "workshop", "cable_drums", "winch")
 THINGS = ("crash_cushion", "plough", "side_locker", "fuel_cabinet", "blower", "sweep_gear")
-WORK = {"work", "down", "tipped", "lift", "loading", "sweeping", "left", "right", "up", "open", "legs", "over", "far", "back", "second"}        # states a truck does not drive in
+WORK = {"work", "down", "tipped", "lift", "loading", "sweeping", "left", "right", "up", "open", "legs", "over", "far", "back", "second", "tow", "side"}        # states a truck does not drive in
 BOOM = {"cherry_picker", "heavy_recovery"}                     # with a boom: up to 120,000 from a hand's distance (tasks/0894)
 MOST = {"close": 80000, "near": 9000, "light": 900}
 FACTS = {"cab_roof": 2.615, "frame_z": .825, "tyre_r": .4, "gap": .1}
