@@ -62,14 +62,19 @@ def shape(sp: dict, folder: str = "", level: str = "light") -> dict:
 
 
 def _put_together(d, sp: dict, folder: str, level: str = "light") -> dict:
-    from .assembly import _moved
-    from .modular import placed_logo
+    from .assembly import _moved, counted
+    from .modular import fair, placed_logo
     near, far = d.frame.limits
     out, n = {k: [] for k in ("V", "T", "mat", "zone")}, 0
     meta: dict = {"places": [], "logo": [], "spots": []}
-    for p in d.frame.drawn(sp, False).pieces():
+
+    def made(p):
         levels = ("light",) if p.kind == "cab" and level == "light" else ("near", "light")
-        got = bake.cached_piece(p, near, 0 if p.kind == "cab" else far.get(p.kind, 0), folder, False, levels)
+        return bake.cached_piece(p, near, 0 if p.kind == "cab" else far.get(p.kind, 0), folder, False, levels)
+
+    pieces = d.frame.drawn(sp, False).pieces()
+    for p in fair(pieces, lambda p: counted(made(p)), near) if near.get("whole") else pieces:
+        got = made(p)
         a = got.get(level) or got.get("light")
         if a is None:
             continue

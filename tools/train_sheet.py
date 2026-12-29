@@ -69,7 +69,7 @@ def model(design, level="close", only="", **choices):
         import tempfile
         if p.module.make is None:
             return was(p, *a)
-        h = hashlib.sha1((_code() + repr(sorted(p.v.key())) + p.v.key() + repr(a[:2]) + p.module.id + str(p.mirrored)).encode()).hexdigest()
+        h = hashlib.sha1((_code() + repr(sorted(p.v.key())) + p.v.key() + repr(p.share) + repr(a[:2]) + p.module.id + str(p.mirrored)).encode()).hexdigest()
         f = os.path.join(tempfile.gettempdir(), "train_sheet", h)
         if not os.path.exists(f):
             os.makedirs(os.path.dirname(f), exist_ok=True)

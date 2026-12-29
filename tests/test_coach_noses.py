@@ -8,7 +8,7 @@ pytest.importorskip("bpy")
 
 from test_coach_looks import drawn, new                                                # noqa: E402
 from fresing_render.core import vehicles as V                                          # noqa: E402
-from fresing_render.core.vehicles import looks, modular, train_frame as F              # noqa: E402
+from fresing_render.core.vehicles import kit, looks, modular, spec as SP, train_frame as F  # noqa: E402
 
 SPLIT_FROM = "test_coach_looks"
 NOSES = {"cab": ("rail_regional_end", 2.10), "cab_tall": ("rail_double_end", 2.10), "cab_flat": ("rail_coach_cab", 1.20), "cab_slope": ("rail_intercity_end", 3.20), "cab_fast": ("rail_fast_end", 5.20)}
@@ -85,3 +85,58 @@ def test_the_coupler_is_inside_its_cover(nose):
     c, facts = R.Size(sheet, v.wide, v.high), R.Facts(v, sheet)
     out = R.covered(sheet, c, v)
     assert R.nose(sheet, c, facts, out).field(P).max() < 0 and out < v.reach + .5
+
+
+@pytest.mark.parametrize("nose", list(NOSES))
+def test_nothing_lies_across_the_glass_of_the_cab_door_at_normal(nose):
+    """Made plainer, the door's panel came to lie across half of its own window; one saw a wedge of glass."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    p = next(p for p in F.FRAME.layout(new(NOSES[nose][0])).pieces() if p.module.id == nose)
+    parts = modular.model_of(p, "near", False, F.BUDGET).parts
+    over = [BVHTree.FromPolygons(q.V.tolist(), q.T.tolist()) for q in parts if q.name in ("CAB DOOR", "CAB NOSE")]
+    n = bad = 0
+    for q in (q for q in parts if q.name == "DOOR GLASS"):
+        for a, b, c in q.V[q.T]:
+            P, out = (a + b + c) / 3, np.cross(b - a, c - a)
+            if np.linalg.norm(out) > 1e-6:
+                out *= np.sign(out[1]) * np.sign(P[1]) / np.linalg.norm(out)
+                n += 1
+                bad += any(t.ray_cast(Vector(P + out * .001), Vector(out), .05)[0] is not None for t in over)
+    assert n > 10 and bad == 0
+
+
+# -- the whole car inside its limit, whatever Random draws (tasks/0976/e): two cabs on four bogies came over it with every piece inside its own
+WHOLE = dict(zip(("close", "near", "light"), F.BUDGET["whole"]))
+
+
+def drawn_by_random(design, seed, level):
+    lay = F.FRAME.layout(SP.random_spec(seed, {"design": design}))
+    alone = sum(kit.triangles(modular.model_of(p, level, False, F.BUDGET).parts) for p in lay.pieces())
+    return alone, modular.joined(lay.pieces(), lay.axle_list(), level, False, F.BUDGET)
+
+
+@pytest.mark.parametrize("design, seed, level", [("rail_coach", 0, "near"), ("rail_double_end", 2, "near"), ("rail_fast_mid", 5, "near"), ("rail_double_end", 2, "close")])
+def test_a_car_from_random_is_inside_the_limit_of_the_whole(design, seed, level):
+    alone, m = drawn_by_random(design, seed, level)
+    assert alone > WHOLE[level], "no longer a case: look for another seed"
+    assert .9 * WHOLE[level] < kit.triangles(m.parts) <= WHOLE[level]
+
+
+def test_the_app_shows_the_same_and_a_vehicle_inside_the_limit_is_not_touched(tmp_path):
+    from fresing_render.core.vehicles import assembly
+    for sp, over in ((SP.random_spec(0, {"design": "rail_coach"}), True), (new("rail_coach"), False)):
+        lay = F.FRAME.layout(sp)
+        w = assembly.put_together(lay.pieces(), lay.axle_list(), lay.size(), *F.FRAME.limits, str(tmp_path), True)
+        n = sum(len(a["T"]) for row in w.rows.values() for r in row for tag, a in w.shapes[r.shape].data.items() if tag == (f"near:{r.part}" if r.part else "near"))
+        assert n <= WHOLE["near"] and (n > .9 * WHOLE["near"] or not over)
+        assert all((" share " in k) == over for k in w.shapes)
+
+
+def test_each_level_gives_way_by_itself():
+    lay = F.FRAME.layout(new("rail_coach"))
+    ps = lay.pieces()
+    assert modular.fair(ps, lambda p: {"near": 59999 / len(ps)}, F.BUDGET) is ps
+    got = modular.fair(ps, lambda p: {"near": 66000 / len(ps), "light": 10}, F.BUDGET)
+    assert {p.share for p in got} == {(1, .89, 1)} and not {p.key for p in got} & {p.key for p in ps}
+

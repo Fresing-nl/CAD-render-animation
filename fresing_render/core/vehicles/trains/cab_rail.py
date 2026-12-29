@@ -275,7 +275,9 @@ def _head(sh, v):
         glass = rounded([(x0 + .13, z(g0)), (x1 - .13, z(g0)), (x1 - .13, z(g1)), (x0 + .13, z(g1))], .06, near)
         q.pane("DOOR GLASS", glass, "side", .022, lift=-.010, rubber=.009)
         door = rounded([(x0, zd), (x1, zd), (x1, z(zt_)), (x0, z(zt_))], .07, near)
+        was, q.S.keep = q.S.keep, 1.0                                                # a frame round a window: made plainer, it came to lie across the glass
         q.cut("CAB DOOR", q.s2(door), "body", gap=.008, r=.004, depth=.025, lift=-.003)
+        q.S.keep = was
         q.seam("DOOR SEAL", door, "side", out=-.004, w=.007, deep=.024, n=90)
     if sh.apron:                                                                     # what is dark round the coupling and under the sides
         q.cut("FRONT APRON", side([*[(x, under + .004 if x < .45 and under > sh.low + .1 and len(sh.apron) > 2 else h) for x, h in sh.apron], (6, 0), (-1, 0)]), sh.dark, gap=.008, r=.005, depth=.02)

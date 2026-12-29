@@ -140,18 +140,24 @@ diesel or battery shunter · two-way loco for a yard · an old one. **c2 waits u
 
 **Independent tester (yes, a solver). Clip for his OK:** a goods train through a yard's turnouts, close at a bogie, then from above.
 
-### Report 0905d1 (29 Dec 2026) – passenger trains; waits for his OK
+### Report 0905d1 (29 Dec 2026) – passenger trains; his OK 29 Dec
 
 - **Built:** regional, intercity, double deck, high speed (motors under every car, or a power car), coaches behind a locomotive with a cab car, sleeping cars; also a diesel railcar and the light train. Two bodies, five
   noses, four bogies, bellows, roof unit, seats, people, light inside, a lit sign over the screen. What can be chosen: 19 rows on the page. [Page](https://claude.ai/artifact/E5YoxkLSBo9mxRH811o9Fk), its source in `tasks/0905_page/d1/`.
 - **Changed outside the train folder:** `core/vehicles/train_space.py` (four bogies at one end carry what stands on that end; 44.4 of 50.2 t before), lamp kinds `inside` and `sign`.
 - **Measured** (against published sizes, standards and photos, table on the page): the largest difference is 18 mm, in the width. Triangles of one car: close-up 163,000–224,000, Normal 35,000–43,000, Traffic 1,800–2,600; all inside the limits.
 - **Tested on the 4-core web machine:** 483 vehicle, lamp and list tests green in one go, the 21 of `test_lamps.py` green on their own. In one process with them they stop with "already registered": `test_train_texts.py` (0905b) switches
-  the extension on and leaves it on. GitHub's `[full run]` comes after his OK.
+  the extension on and leaves it on.
+- **After his OK, the two points of `tasks/0976/e`, each with a test:** (1) `consist.fits` counts how far a car swings out in a bend: the coach of 2.83 m in a bend of 150 m needs 3.44 m, a track with 2.88 m now says so.
+  Real tracks have a little more room in tight bends; no source that opens gave the rule, so `Track(wider=…)` is there for who knows it and is 0 otherwise. A track window (0905e2) that fills in a real outline should know this:
+  with 0 it is stricter than a real railway. (2) A vehicle whose pieces together are over 300,000 / 60,000 / 6,000 triangles gives a few hundredths of every piece (`modular.fair`). Normal, before → after: coach 61,278 → 54,317, double deck end car 60,072 → 54,914, high speed middle car 62,474 → 55,951; double deck at Close-up 305,656 → 283,648. What is inside
+  the limit keeps its shape. `rail_diesel_six` 4 (61,718) does not come over it on this branch: 17 seeds, 51,820 at most. The heavy one belongs to another branch (most likely 0905c1) and gets the same rule once this is on `main`.
+- **Found on the way:** at Normal the driver's door lay across part of its own window on all five noses. Mended, with a test. So the page's picture at Normal shows the older door; no new pictures were made.
+- **Random:** the new parts are drawn already; the ready cars stay out of the vehicle window until 0905g.
 - **Independent look:** one helper that did not build it compared an earlier set of pictures with photos. It found the coupler standing out of the closed high speed nose, half an emblem, a broken seam, an empty space beside the
   bogies and more; put right, the cover with a test for all five noses. The pictures were made again after that; nobody independent has looked at the new ones.
 - **Open:** roof nearly empty (no cable from the pantograph), sides cleaner than real ones, simple people, the plain automatic coupler (0905b's), wide buffers (0905c1). Metro and tram: 0905d2.
-- **Runs:** lane runs only so far. **Model · effort:** as in the row; right for the noses and sides, more than the lists and pictures needed.
+- **Runs:** one `[full run]`, 52604612232, started 29 Dec 20:14 UTC (result: below when it is in). **Model · effort:** as in the row; right for the noses and sides, more than the lists and pictures needed.
 
 ### Report 0905d2 (29 Dec 2026) – metro and trams; waits for his OK
 
