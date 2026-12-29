@@ -1,6 +1,6 @@
 # 1002c – The eight together (second AI, 29 Dec 2026)
 
-**Verdict so far** – Hold 0884m for the turning claim, 0629e for lane placement and 0905d1 for the cab check. All eight merge without a hand edit to code.
+**Verdict so far** – Hold 0884m for the turning claim, 0629e for lane placement, 0905d1 for the cab check and missing bogies, and 0888d for stale wheels. All eight merge without a hand edit to code.
 
 ## Faults
 
@@ -14,10 +14,17 @@
 3. **0905d1 accepts an incompatible locomotive cab.** In `fresing_render/core/vehicles/train_space.py:95,441–448,607–611`, the new `Layout.needs(radius=None)` replaces the method that checks module requirements. Building a layout now asks for a width and throws the answer away. In `core/vehicles/trains/cab_box.py:451` the upright cab still requires a long box.
    - With `core.vehicles.spec` as `S`, take `S.new("rail_loco", design="rail_diesel_hood")` and change `head` to `loco_cab`. The hood gives only `hood`. Both `S.why_not` and `S.problems` are clear, the change succeeds and `consist.Row(...).faults()` is empty. Same on `rail_shunter_three` and `rail_diesel_middle`. A builder can save a combination the old layout rejected. Passenger stock is still behind the scenes.
 
+4. **0905d1 drops the running gear at Far.** Add a default `rail_coach` in Blender with `vehicles.add` at zero and set Far. Read the lowest vertex of its Far mesh. All 144 vertices are at least **1.090 m** above the rail. The same coach in 0.2.727 had 180 vertices, lowest at 0.410 m. A wide shot loses both bogies.
+   - `core/vehicles/trains/gear_coach.py:36–44,84–86` adds the Far boxes only while making Light. `core/vehicles/bake.py:152–153,174–175` looks for them on Near. Wheelsets have no Far budget of their own (`train_frame.py:30`). This is visible on the whole coach, independent of the rail solver.
+
+5. **0888d reuses old wheels on newly added vehicles.** Save a 0.2.727 project with default `semi_reefer_town` and `trailer_centre_box`. Open in the combined app and add the same two again. Both new ones share their predecessor's mesh. Lowest Far vertex **+28.496 mm** for each. Start an empty project on the same build and add them again. Both give **−12.000 mm**. With `trailer_car_flat` it is +11.902 vs −12.000 mm.
+   - `core/vehicles/bake.py:19` advances the disk cache to 6 for the new tyres (`far.py:71–76,107`). All three designs still say `made=1`. The library in the project finds the old shape first (`blender/vehicles.py:413–425`, `core/vehicles/spec.py:658–668`). `blender/ops_vehicles.py:663–671` says they are current, so Newest shape cannot refresh them. Keep old instances as saved, give new ones their new wheels.
+
 ## Checks so far
 
-- The 146 designs each went through a default, dirt change and seed 4 round trip. Across whole and moving parts, 3,058 distinct keys. No key mapped to different builder names or limits in that sample.
+- The 146 designs each went through a default, dirt change and seed 4 round trip. Across whole and moving parts, 3,058 distinct keys. No key mapped to different builder names or limits in that sample within one build.
 - Nine trains through four 300 m bends over a rise in `test_rail_drive_breakers.bendy()`, including a locomotive with coach and sleeper, double-deck, both fast trains, metro and tram. Train text wrote back identically, axle sums matched mass. At eight times each, the biggest sideways or vertical wheel error against the rails was under 0.04 mm.
+- Lists after regeneration held 517 PC checks, 145 tour sets with 358 stops, 518 functions, 471 guide questions and 2,628 stored fields. The train's comparison flagged 11 curves in the two crane sets already noted by 0985. Rebuilding those sets on the untouched 0.2.727 base here reproduced all 11. All 882 curves agree between the local base and the eight using the repository's rounding rule. No new fault counted for that.
 
 ## What I put together
 
@@ -41,3 +48,5 @@ In a detached copy, combine main `495adace7` with train 0.2.727 `69d09a1b1`. Use
 | Show actual clearance separately from any legal allowance. Test the inner edge at 12.5 m | core/vehicles/combination.py, tests/test_vehicle_combination.py, docs/guide/100-scene/140-props.md | S |
 | Identify the shoulder lane for both road kinds. Place trucks on left- and right-hand motorways | blender/vehicle_sets.py, core/roads.py, tests/test_vehicle_sets.py | S |
 | Give the bend width and the module check separate names. Test both on the same layout | core/vehicles/train_space.py, core/vehicles/consist.py, tests/test_train_frame.py | S |
+| Keep bogies on Far coaches and check the whole silhouette | core/vehicles/trains/gear_coach.py, core/vehicles/train_frame.py, tests/test_coach_looks.py | S |
+| Version the in-project wheel geometry and check new placements beside old ones | core/vehicles/modular.py, core/vehicles/spec.py, blender/vehicle_pieces.py, tests/test_vehicle_sets.py | M |
