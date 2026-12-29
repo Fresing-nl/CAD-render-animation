@@ -931,7 +931,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0942a | **Large review: the digging film's branches before they land** (findings only) | second AI | GPT-6 | done (28 Dec): `tasks/0942/a/REVIEW-2nd.md`; points for 0920 and 0925 in `tasks/answers/2026-12-29.md`, 0948 | tasks/0942-reviews-before-landing.md |
 | 0942b | **Large review: installer, update, render server** (findings only) | second AI | GPT-6 | done (28 Dec): `tasks/0942/b/REVIEW-2nd.md` → 0943, 0944, 0945 | tasks/0942-reviews-before-landing.md |
 | 0942c | **Large review: the guide against the app** (findings only) | second AI | GPT-6 | done (28 Dec): `tasks/0942/c/REVIEW-2nd.md` → 0946, 0947 | tasks/0942-reviews-before-landing.md |
-| 0949a | **Examples are plain things: Model for 3D printing** (owner 29 Dec) | worker | Opus · Medium | **running** (29 Dec, `claude/loving-faraday-rfgw6j`); takes 0970b 5 and 6 along | tasks/0949-examples-are-plain-things.md |
 | 0949b | **Examples are plain things: driving into the sea** (owner 29 Dec) | worker | Opus · Medium | open – after 0934 and 0920 are on `main` | tasks/0949-examples-are-plain-things.md |
 | 0949c | **Two more examples leave the app: the look into the ground, cables into the ground** (owner 29 Dec) | worker | Opus · Medium | open – after 0941 and 0879b are on `main`; not urgent | tasks/0949-examples-are-plain-things.md |
 | 0950a | **Large review: a film from nothing, by the guide alone** (findings only) | second AI | GPT-6 | **done** (29 Dec): `tasks/0950/a/REVIEW-2nd.md` → 0951, 0952, 0953 | tasks/0950-reviews-that-use-the-whole-app.md |
@@ -960,6 +959,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0949a | **Examples are plain things: Model for 3D printing** – a plain crawler crane; the window says what Make does (0970b, 5 and 6); two faults of Make for the lead; tasks/0949-examples-are-plain-things.md | train |
 | 0961 | **Transporters and two cranes: no overload without a warning** (0959); tasks/0960-what-the-night-review-found.md | 0.2.721 |
 | 0948 | **A lifted cable's clash check misses nothing thin** (large reviews of 28 Dec); tasks/0943-what-the-second-ai-found-29-dec.md | 0.2.721 |
 | 0947 | **The guide says what the app does** (large reviews of 28 Dec); tasks/0943-what-the-second-ai-found-29-dec.md | 0.2.721 |
