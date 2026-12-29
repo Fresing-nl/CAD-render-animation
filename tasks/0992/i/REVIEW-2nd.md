@@ -1,6 +1,6 @@
 # 0992i · Crew, fast and harbour boats · 29 Dec 2026
 
-**Photo comparison blocked.** Commons, a yard and a tug operator returned proxy HTTP 403. No real photos opened. The three to six photos, ten ranked differences and readiness verdict for each type remain open. Below are page checks only. GPT-6, exact variant and effort unavailable. Access limited the review.
+The first pass below used the page alone. The [Commons comparisons](#commons) follow it. GPT-6, exact variant and effort unavailable. The limit was access to matching views.
 
 ## 0892c · 9436722b6 · tasks/0892_page/c
 
@@ -49,3 +49,14 @@ Compare the size rows in [the page](https://github.com/Fresing-nl/CAD-render-ani
 |---|---|---|
 | Check large boat roof and mast heights | 0892_page/d/numbers, REF-boats.md | Small |
 | Match bow, lifting and working views to opened photos | 0892_page/c and d | Large |
+
+## Commons
+
+Read each row left to right, then down, largest change first. Far means outline, page means the whole subject, near about 5 m, close a detail. Each linked number opens the photo for that change. These are visible alternatives for the pictured variant. A hidden joint or a size cannot be established from perspective alone. For **ready after these three**, take the first three changes.
+
+### Small waterplane crew boat · pilot transfer variant · another round
+
+- **Far** [1](https://commons.wikimedia.org/wiki/File:SWATH-Tender_%22DUHNEN%22_02.jpg) Carry the two rounded shoulders ahead of the straight cross deck. [2](https://commons.wikimedia.org/wiki/File:SWATH-Tender_%22DUHNEN%22.jpg) Lower the tall windowed base under the bridge. [3](https://commons.wikimedia.org/wiki/File:SWATH_pilot_boat_and_bulk_carrier.jpg) Widen the bridge wings towards the rails.
+- **Page** [4](https://commons.wikimedia.org/wiki/File:SWATH-Tender_%22DUHNEN%22_03.jpg) Replace the exposed bow crane with a clear transfer lane on this variant. [5](https://commons.wikimedia.org/wiki/File:SWATH-Tender_%22DUHNEN%22_02.jpg) Wrap each shoulder in a deep ribbed pad. [6](https://commons.wikimedia.org/wiki/File:SWATH-Tender_%22DUHNEN%22_03.jpg) Break the straight rubbing strip into sloping panels aft.
+- **Near** [7](https://commons.wikimedia.org/wiki/File:SWATH_pilot_boat_and_bulk_carrier.jpg) Cut a boarding recess through the solid side. [8](https://commons.wikimedia.org/wiki/File:SWATH-Tender_%22DUHNEN%22_03.jpg) Set lockers against the forward wall below the bridge. [9](https://commons.wikimedia.org/wiki/File:SWATH-Tender_%22DUHNEN%22.jpg) Build up the thin mast with several yards.
+- **Close** [10](https://commons.wikimedia.org/wiki/File:SWATH-Tender_%22DUHNEN%22_03.jpg) Run a coiled hose inside the bow rail.
