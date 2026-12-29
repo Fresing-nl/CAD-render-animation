@@ -358,6 +358,9 @@ app's layout: Blender's start screen, a cube, Blender's logo – the Fresing pan
   still there, with its work, and the report does not count it as kept. **Update to new revision…** with the same file
   tries once more.
 
+- The part was **renamed** in the new file as well: then the old one is gone (the report names both). **Ctrl+Z** takes the
+  update back.
+
 <a id="render-problems"></a>
 ### Render problems
 
