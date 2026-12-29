@@ -13,15 +13,15 @@ COVER and CABLE names. One Blender object per part, five groups.
 
 | Action | 2,000 | 10,000 | 25,000 | 100,000 |
 |---|---:|---:|---:|---:|
-| Normal read and import | 1.732 | 6.449 | pending | pending |
-| Import from cache | 1.187 | 4.684 | pending | pending |
+| Normal read and import | 1.732 | 6.449 | 16.629 | pending |
+| Import from cache | 1.187 | 4.684 | 15.817 | pending |
 | Move 1% | 2.208 | 12.153 | 18.500 | pending |
 | Move 30% | 2.090 | 12.786 | 19.118 | pending |
-| Resize 1% | 1.762 | 15.477 | pending | — |
-| Resize 30% | 2.117 | 40.532 | pending | — |
-| Apply default rules | 0.058 | 0.410 | pending | pending |
-| Select one group | 0.162 | 1.076 | pending | pending |
-| Change all five looks | 0.036 | 0.210 | pending | pending |
+| Resize 1% | 1.762 | 15.477 | 32.541 | — |
+| Resize 30% | 2.117 | 40.532 | 194.874 | — |
+| Apply default rules | 0.058 | 0.410 | 0.833 | pending |
+| Select one group | 0.162 | 1.076 | 2.874 | pending |
+| Change all five looks | 0.036 | 0.210 | 0.418 | pending |
 
 `read_step(workers=0)` and `ops_import.finish_import`, then just the latter
 in an empty scene. `reimport.update_model` from filled caches. Move the first
@@ -29,6 +29,20 @@ in an empty scene. `reimport.update_model` from filled caches. Move the first
 and position for moves, update report for shapes, no additions or losses.
 `logic.apply_rules`, `bpy.ops.fresing.group_select` (one fifth of the model),
 `logic.apply_scheme` with all saved colours set to 1940CC.
+
+All actions exceeded 0.2 s at 25,000. From 2,000 to 25,000 (12.5×),
+30% shape replacement grew 92× and 1% grew 18×. Selection grew 18×.
+The tenfold difference between moving and resizing 7,500 matters on revisions.
+
+## Memory
+
+Median resident MiB after the two imports, two shape updates, factory reset
+and Python collection (zero objects) was 783 / 1,309 / 2,180 for 2k / 10k /
+25k. Process high water by the end of those cycles was 977 / 1,413 / 2,368
+MiB (median of cumulative readings). This includes OCP in the same process.
+In a separate 2k cache import and 1% resize control, empty RSS after reset
+was 523 MiB, 439 after Linux malloc_trim, with no objects, meshes or images
+left. Some freed memory stays with the allocator. No proof of a growing leak.
 
 ## Where the time goes
 
