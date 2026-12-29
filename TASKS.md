@@ -950,7 +950,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0978 | **Tests that notice a wrong number** – a lifting · b cable, ground, tracks · c joints, drive, vehicles · d files (tests only) | second AI | GPT-6.3 Astra · a, b, d High, c Medium | a – d read by the lead, all green, **queued** 29 Dec | tasks/0976-a-lot-for-the-second-ai.md |
 | 0979 | **What the game trial found in the vehicles**: doors into the cab, steering wheels, two doors with one name, the mixer's axes, a rim inside out | second AI | GPT-6.3 Astra · Medium | built, read by the lead: good, green (52599075467), **queued** 29 Dec – `task/0979-vehicle-faults` | tasks/0976-a-lot-for-the-second-ai.md |
 | 0982 | **Lifting: seven ways to a wrong green** (0975a) | second AI | GPT-6.3 Astra · High | **open – can start** (29 Dec): starts from 0858e's green branch `claude/stoic-turing-ym5rks` | tasks/0982-what-the-large-reviews-found.md |
-| 0983 | **Work that can be lost: Restore, save lock, recover, update** (0977b, 0978d) | worker | Opus · High | **running** (29 Dec) – `claude/pensive-bohr-htymfd` | tasks/0982-what-the-large-reviews-found.md |
 | 0984b | **Milling: reading, travel, tool change, chips** (0977d) | second AI | GPT-6.3 Astra · High | built, read by the lead, **queued** 29 Dec – `task/0984b-milling-reading` | tasks/0982-what-the-large-reviews-found.md |
 | 0985 | **Joints: a stroke or a turn that cannot be is said** (0977c) | second AI | GPT-6.3 Astra · High | built, read by the lead, green (52598290853), **queued** 29 Dec – `task/0985-joints-say-it` | tasks/0982-what-the-large-reviews-found.md |
 | 0986 | **Coupling, change, water depth, ramp, bus letters, logos** (0975c) | second AI | GPT-6.3 Astra · Medium | **open – can start** (29 Dec): starts from 0884m's green branch `claude/quirky-volta-nyq4k4`; 1002c points 1 and 3 added | tasks/0982-what-the-large-reviews-found.md |
@@ -1011,6 +1010,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0983 | **Work that can be lost: Restore, save lock, recover, update** (0977b, 0978d); tasks/0982-what-the-large-reviews-found.md | train |
 | 0981 | **"Move selected to group" counts each part once** (0951's report); tasks/0976-a-lot-for-the-second-ai.md | 0.2.726 |
 | 0984a | **Milling: the program that is written** – no rapid into stock, no other project's program (0977d); tasks/0982-what-the-large-reviews-found.md | 0.2.726 |
 | 0973 | **A stopped update never costs the good version** (0970b): wherever an update is stopped, the next start (the app, the next update, Install.bat) ends with one whole version and says what is true; whole is judged by content; a print being made counts as running work; a redirect asks for online access too; an independent check found ten more points, mended; tasks/0972-what-the-review-of-29-dec-found.md | 0.2.726 |

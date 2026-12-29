@@ -279,6 +279,9 @@ class Prepared:
         self.meshes_meta = info["meshes"]
         self.src_name = os.path.splitext(os.path.basename(info.get("source", "Model")))[0]
         self.n_roots = sum(1 for n in nodes if n["parent"] < 0)
+        from ..importer.runner import unread_ids
+        ids = unread_ids(info)                       # task 0983: the nodes of parts the mesher could not read
+        self.unread = {i for i, n in enumerate(nodes) if n["kind"] == "part" and n["mesh"] in ids} if ids else set()
 
 
 def build(cache_dir: str, collection: bpy.types.Collection | None = None, progress=None,
