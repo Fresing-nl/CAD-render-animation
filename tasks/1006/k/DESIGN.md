@@ -161,3 +161,90 @@ copies. Neither trial proves what happens with unrelated meshes.
 Instance setup includes checking the evaluated count. First picture
 is one observation per process. Later time is the median of five.
 Jobs overlapped on a four-CPU Linux machine. Small differences can be noise.
+
+## How to read the measurements
+
+On Linux AMD EPYC 9V74, four CPUs allowed, 16 GiB, Blender 5.2.3
+as bpy with Fresing registered, Cycles CPU four threads. Concurrent
+runs shared those CPUs. Treat small time differences and rankings
+across projects with caution.
+
+- Build real public tour files with `tour.build_all`. Reopen a file in
+  a disposable process and run `queue._setup_animation` on its named
+  animation. Add 2,000, 10,000, 25,000 or 100,000 boxes **in addition**
+  to the native project. Use the 0997f 70 mm cube, 100 mm pitch,
+  square grid and three heights around the origin. No assembly parents,
+  a new mesh every 50 placements to stay below the test sharing veto.
+  The grid can occlude tour geometry. This is a stress scene.
+- Control leaves every placement. Trial concatenates 100 at a time
+  without welding, with the same 12 triangles per box. At 2k and
+  10k remove the old objects in one batch. At 25k and 100k swap out
+  the dedicated collection, leaving the original IDs in memory.
+  The first 100k ground process using removal was stopped at 600 s
+  from process start without completing grouping. Its replacement
+  finished the swap and graph update in 6.89 s. Do not compare setup
+  scaling across the method change.
+- **First** is elapsed seconds from the ready grid through the first
+  verified and renamed PNG, including grouping and the view layer update.
+  It excludes process startup, opening, Build, fingerprinting and grid
+  creation. It is not the Start button time reported in 0997e. **Later**
+  is the median of the next five `queue._render_frame` calls, including
+  frame change, handlers, picture checks and saving. **Peak** is Linux
+  process high-water RSS through the pictures, MiB. First and peak are
+  single observations per arm of the tour table. No MP4 or exit timing.
+- Frames 14–19, Draft, 96 × 54, persistent data, one sample, seed zero,
+  no animated seed or denoiser. Decode the finished PNGs to RGBA and
+  subtract as signed integers. **Max** is the largest absolute channel
+  change out of 255. **Changed** counts points across all six frames
+  (31,104 positions). A point changing on six frames counts six times.
+  A zero here cannot promise subpixel, linear, full-resolution or
+  whole-film parity. The source file digest matched after every pair.
+- **Cycles** is time inside `_cycles.render`, including engine work and
+  CPU tracing. **Other** subtracts that call per frame before taking
+  the median. It includes host-side scene evaluation, handlers, other
+  render preparation and file work. Independent medians need not add.
+  Fewer objects to evaluate should still help on an RTX 3090. The
+  tracing time will change, as can upload, acceleration structures,
+  VRAM and synchronisation. Neither column is a pure GPU prediction.
+
+## Coverage beyond the twelve large projects
+
+The large pairs exercise lead motions, product video, a cut, an
+assembly sequence, a driving truck, sea and deck motion, digging,
+weather, a clash, cables, CNC and a three-camera film. Their enabled
+blocks contain only eight distinct kinds. A separate set of small
+comparisons adds 100 boxes to each job and samples six frames from
+start to end. `coverage_check.py` compares the union of enabled kinds
+with `steps.ids()` and found all 23. This tests each kind in a film,
+not every transition or every kind at 100k.
+
+| Extra tour stop | What it adds | Max | Changed |
+|---|---|---:|---:|
+| film_things | Hide, show, pose and CAD return | 0 | 0 |
+| fade | Fade out and a return fade added for this test | 15 | 3 |
+| camera_moves | Camera move | 0 | 0 |
+| play_view | Exploded view | 0 | 0 |
+| vessel_work | Vessel step | 0 | 0 |
+| cylinder | Cylinder | 0 | 0 |
+| mechanism | Mechanism | 0 | 0 |
+| screen_step | Screen | 0 | 0 |
+| ground_cut | Ground step | 1 | 2 |
+| transporter_corner | Bed | 0 | 0 |
+| cable_lift | Cable lift | 0 | 0 |
+
+## Repeating the work
+
+On [the prep branch](https://github.com/Fresing-nl/CAD-render-animation/tree/prep/1006k-one-piece/tasks/1006/k)
+run `PYTHONPATH=. ~/venv/bin/python tasks/1006/k/repeat.py /path/to/new/output`
+from the repository root with a fresh location outside the repository.
+The replay runs serially. Raw per-frame measurements are in
+`measurements.json` there. `report.py` reads the PNGs and timings.
+`PYTHONPATH=. ~/venv/bin/python -m pytest -q tasks/1006/k/test_one_piece.py`
+checks all ordered world face corners, the object count reduction,
+protected inputs, the complete-collection rule and detection of a
+one-unit change to one alpha value. Four tests passed.
+
+**Session** Codex GPT-6. The assignment names GPT-6.3 Astra · High.
+The exact picker variant and effort are unavailable here. High is
+appropriate for a silent picture error. No private models, Windows
+session, GPU result or change to the shipping app.
