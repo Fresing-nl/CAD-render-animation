@@ -40,8 +40,10 @@ def shape(wide, floor, high):
 def places(v):
     """x of the doors: "at the ends" the first one stands right behind the driver, before the bogie."""
     n, a = int(v.doors), v.length / 2 - .10 - v.door_wide / 2
-    if v.doors_at != "ends" or n < 2:
+    if v.doors_at != "ends" or not n:
         return C.places(v)
+    if n == 1:
+        return (a,)
     return tuple(a - 2 * a * k / (n - 1) for k in range(n))
 
 
@@ -68,7 +70,7 @@ class Tram(City):
         self.proud = .013
         self.windows()
 
-    sill = property(lambda self: .62 if not self.old else .80)
+    sill = property(lambda self: .62 if not self.old else .76)
     head = property(lambda self: min(2.27, self.high - .74 - self.bed) if not self.old else 1.58)
 
     @property
@@ -90,14 +92,15 @@ class Tram(City):
             return super().leaf(x, h)
         s0, s1 = (self.S.at_z(z) for z in self.door_z)
         whole, leaves, panes, w = self.door(x, h), [], [], h / 2
+        e = w / 2 - .042
         for k in range(4):
             p = x - h + k * w
             leaves.append(whole ^ box(p + .003 * (k > 0), s0 - 1, p + w - .003 * (k < 3), s1 + 1))
             c, m = p + w / 2, s0 + .47 * (s1 - s0)
             if self.v.close:
-                panes.append(box(c - .068, s0 + .22, c + .068, m - .045, .05, 2) + box(c - .068, m + .045, c + .068, s1 - .12, .05, 2))
+                panes.append(box(c - e, s0 + .22, c + e, m - .045, .05, 2) + box(c - e, m + .045, c + e, s1 - .12, .05, 2))
             else:
-                panes.append(box(c - .068, s0 + .22, c + .068, s1 - .12))
+                panes.append(box(c - e, s0 + .22, c + e, s1 - .12))
         return leaves, panes
 
     def base(self, x):

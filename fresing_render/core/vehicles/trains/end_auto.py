@@ -83,8 +83,35 @@ MODULES = (
 @drawn
 def metro(v):
     s = Look(v, LIMITS["end"])
-    coupler(s, v, v.end_z, -v.reach, under=False)
+    z = v.end_z
+    coupler(s, v, z, -v.reach, under=False)
+    if v.near:                                                                     # on top the box with the electric contacts, its flap, plates; cables back into the car
+        s.put(M.slab("CONTACT BOX", "greypaint", rounded([(-.20, z + .19), (.20, z + .19), (.20, z + .30), (-.20, z + .30)], .012, 2), FRONT, -.26, -.03, v.pick(.006, 0, 0), seg=1),
+              M.slab("CONTACT FLAP", "zinc", rounded([(-.185, z + .20), (.185, z + .20), (.185, z + .29), (-.185, z + .29)], .008, 1), FRONT, -.03, -.018, 0))
+    if v.close:
+        s.put(M.slab("CONTACT PLATE", "plate_white", rect(-.10, z + .215, .10, z + .275, .004, 1), FRONT, -.018, -.0165, 0), M.slab("CONTACT PLATE", "tap_yellow", [(.12, z + .222), (.17, z + .222), (.145, z + .268)], FRONT, -.018, -.016, 0))
+        for y in (-.14, -.05, .05, .14):
+            s.put(M.hose([(-.25, y, z + .25), (-.31, y * 1.1, z + .24), (-v.reach + .01, y * 1.5, z + .13)], .013))
     return s.ready()
 
 
 MODULES += (End("metro", "Metro coupler", metro, version=2, weight=3, kinds=("rail_metro",), joins=("metro",), height=(.6, .9, .75), apart=.03, reach=.35, mass=.3, **A),)
+
+
+@drawn
+def rod(v):
+    """An old tram's: a bar on a pin under its floor, a flat head with a hole for the pin, the chain that holds it, the cable to the next car."""
+    s, z, X = Look(v, LIMITS["end"]), v.end_z, -v.reach
+    n = v.pick(14, 7, 4)
+    s.put(tube("TRAM COUPLING", "castiron", [(X - .30, 0, z), (-.10, 0, z)], .034, n))
+    s.box("TRAM COUPLING HEAD", "castiron", (-.14, 0), (-.085, .085), (z - .065, z + .065), .012 if v.close else 0, 1)
+    if v.near:
+        s.put(M.slab("COUPLING EAR", "castiron", M.arc(-.17, 0, .085, 0, 360, v.pick(25, 13, 7))[:-1], TOP, z - .035, z + .035, v.pick(.006, 0, 0), seg=1),
+              tube("COUPLING PIN", "zinc", [(-.17, 0, z - .11), (-.17, 0, z + .13)], .015, v.pick(12, 6, 4)), tube("COUPLING PIN", "zinc", [(-.17, -.045, z + .125), (-.17, .045, z + .125)], .008, v.pick(8, 5, 3)))
+    if v.close:
+        s.put(M.hose([(-.17, .045, z + .125), (-.22, .10, z - .02), (-.30, .08, z - .05), (X - .1, .05, z + .06)], .005), M.hose([(X - .1, -.24, z + .10), (X + .10, -.24, z - .06), (X + .02, -.30, z - .12), (X - .1, -.33, z + .02)], .014))
+        s.close(*[M.bolt((-.08, y, z + .065), (0, 0, 1), .014) for y in (-.05, .05)])
+    return s.ready()
+
+
+MODULES += (End("tram_rod", "Old tram coupler, a rod with a pin", rod, version=2, weight=0, kinds=("rail_tram",), joins=("tram_rod",), height=(.45, .6, .47), apart=.03, reach=.50, mass=.1, **A),)

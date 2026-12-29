@@ -37,7 +37,7 @@ def insulator(at, h, r=.062, sheds=6, core=.034, mat="porcelain", cap="galv", ax
 def pantograph(v):
     if v.arms == "four":
         from .roof_city import scissors
-        return scissors(v, BASE)
+        return scissors(v, .17)
     return _pantograph(v)
 
 

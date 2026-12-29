@@ -327,10 +327,10 @@ def bent():
             P, N = q.ring(rounded(c.yz([(.680, zs - .012), (1.197, zs - .012), (1.192, 2.05), (1.130, 2.475), (.680, zt + .012)]), [.03, .21, .4, .21, .03], v.pick(6, 3, 1)), "pair", v.pick(90, 40, 16))
             s.both(bar("SCREEN FRAME", "zinc", P + N * .003, [(-.006, -.010), (.004, -.009), (.006, 0), (.004, .009), (-.006, .010)], N, closed=True))
         # ---- two lamps in round housings; at the corners an amber lamp over a red one
-        y0, z0, r = .620, .990, .088
+        y0, z0, r = .640, .990, .092
         P, N = front_line(q.S, [(y0 * c.k, z(z0))])
-        at = P[0] + [.030, 0, 0]
-        s.both(revolve("LAMP POT", "body", [(r + .012, .012), (r + .026, .004), (r + .034, -.02), (r + .050, -.16), (r + .006, -.16)], n + 8, "x").moved(t=at))
+        at = P[0] + [.062, 0, 0]
+        s.both(revolve("LAMP POT", "body", [(r + .012, .012), (r + .026, .004), (r + .034, -.02), (r + .044, -.20), (r + .006, -.20)], n + 8, "x").moved(t=at))
         R.round_lamp(s, _At(at), v, "head", "white", y0 * c.k, z(z0), r, .012)
         y1, z1 = 1.030, .930
         P, N = front_line(q.S, [(y1 * c.k, z(z1))])
@@ -382,12 +382,10 @@ def bent():
                 X = float(front_line(q.S, [(.36, z(zs + .16))])[0][0][0]) - .075
                 s.put(rbox("ROUTE CARD", "plate_white", (.004, .46, .13), (X, 0, z(zs) + .115), .001, 0))
                 flat(s, " ".join(text[1:]), (X + .0025, 0, z(zs) + .115), .07, "wear_blue", .40)
-        # ---- the folded coupling in its opening: a bar with a head, a pin on a chain
+        # ---- the opening the coupling comes out of (the coupling is the end's own): two hoses with their heads
         if v.near:
             X = float(front_line(q.S, [(0, .60)])[0][0][0])
-            s.put(tube("TRAM COUPLING", "castiron", [(X - .42, 0, .47), (X - .05, 0, .47)], .032, v.pick(12, 7, 5)), M.slab("TRAM COUPLING HEAD", "castiron", rounded([(-.085, .405), (.085, .405), (.085, .535), (-.085, .535)], .02, 2), M.FRONT, X - .10, X + .045, .006, seg=1),
-                  tube("COUPLING PIN", "zinc", [(X + .01, 0, .37), (X + .01, 0, .575)], .013, v.pick(10, 6, 4)), rbox("COUPLING EAR", "castiron", (.05, .16, .022), (X + .055, 0, .47), .006, 1))
-            s.close(tube("PIN CHAIN", "zinc", [(X + .01, .01, .57), (X - .02, .09, .50), (X - .06, .15, .42), (X - .12, .16, .47)], .006, 5, spline=5), M.hose([(X - .30, .28, .56), (X - .05, .30, .50), (X + .02, .30, .40), (X - .10, .28, .36)], .016),
+            s.close(M.hose([(X - .30, .28, .56), (X - .05, .30, .50), (X + .02, .30, .40), (X - .10, .28, .36)], .016),
                     M.hose([(X - .30, -.28, .56), (X - .05, -.30, .50), (X + .02, -.30, .40), (X - .10, -.28, .36)], .016))
         P, N = front_line(q.S, [(0, .90)])
         if v.close:

@@ -435,7 +435,11 @@ def sides(s, q, c, v, sh):
         s.both(revolve("SIDE CAMERA", "blackpaint", [(0, .045), (.028, .043), (.040, .030), (.044, .006), (.055, .004), (.055, -.02), (0, -.02)], 24, "y").moved(t=at + [.03, 0, 0]),
                revolve("SIDE CAMERA LENS", "gloss", [(0, .051), (.012, .050), (.016, .042)], 14, "y").moved(t=at + [.03, 0, 0]))
     # ---- aerials on the roof
-    s.put(revolve("AERIAL", "blackpaint", [(0, .085), (.030, .080), (.055, .060), (.072, .028), (.080, .0), (.080, -.04), (0, -.04)], v.pick(24, 12, 8), "z").moved(t=(.16, 0, v.high - .006)))
+    if sh.city:                                                                               # two small flat ones
+        for y in (.16, -.16) if v.near and not sh.round_top else ():
+            s.put(revolve("AERIAL", "blackpaint", [(0, .022), (.040, .018), (.052, .004), (.052, -.03), (0, -.03)], v.pick(20, 10, 6), "z").moved(t=(.16, y, v.high - .012)))
+    else:
+        s.put(revolve("AERIAL", "blackpaint", [(0, .085), (.030, .080), (.055, .060), (.072, .028), (.080, .0), (.080, -.04), (0, -.04)], v.pick(24, 12, 8), "z").moved(t=(.16, 0, v.high - .006)))
 
 
 def inside(s, q, c, v, sh, X, own=False):

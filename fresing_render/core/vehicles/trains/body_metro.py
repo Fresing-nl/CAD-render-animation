@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from ..train_frame import Body, Field, Number, Option
 from ..trains_plain.cars import IN, METRO, carriage
+from .body_tram import band
 from . import body_car as C, side_city
 from ._city import City, Say, screens, seating
 from ._look import LIMITS, Look, drawn
@@ -50,6 +51,8 @@ def metro(v):
     C.outside(s, A, P, w)
     if v.leaves == "outside":
         rails(s, A, P, v)
+    if v.panes == "band" and not P.tube:
+        band(A, P, w)
     C.ends(s, A, P, w)
     if v.near:
         C.inside(s, A, P, w, seating, screens)

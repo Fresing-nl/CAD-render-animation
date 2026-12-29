@@ -115,6 +115,47 @@ def resistor(v):
     return s.ready()
 
 
+@drawn
+def flat(v):
+    """A metro's unit lies flat: a low lid with sloping sides from shoulder to shoulder, two fans sunk in it, a row of slots along each side, joints with their screws, lugs to lift it."""
+    s, L, h, w = Look(v, LIMITS["thing"], 1), v.long, .19, min(1.12, v.wide / 2 - .36)
+    o = [(-w, -.16), (w, -.16), (w, -.04), (w - .26, h - .02), (w - .42, h), (-w + .42, h), (-w + .26, h - .02), (-w, -.04)]
+    if not v.near:
+        s.put(M.slab("ROOF UNIT", "roofgrey", [o[0], o[1], o[2], o[4], o[5], o[7]], FRONT, -L, 0, 0))
+        s.boxes.append(((L, 2 * w - .5, h), (-L / 2, 0, h / 2)))
+        return s.ready()
+    n = v.pick(3, 1, 0)
+    r = rounded(o, [0, 0, .02, .10, .06, .06, .10, .02], n)
+    s.put(M.slab("ROOF UNIT", "roofgrey", r, FRONT, -L + .10, -.10, v.pick(.02, 0, 0), seg=2))
+    for x0, x1, a, b in ((-.10, 0, 0, 1), (-L, -L + .10, 1, 0)):                              # its ends slope down to the roof
+        low = [(y, min(z, -.03)) for y, z in r]
+        rings = [[(x0 if not a else x1, y, z) for y, z in r], [(x1 if not a else x0, y, z) for y, z in low]]
+        s.put(M.loft("ROOF UNIT", "roofgrey", rings if b else rings[::-1]))
+    for x in (-L * .30, -L * .70):
+        R = min(.36, L * .16)
+        s.put(revolve("FAN WELL", "dark", [(0, 0), (R, 0)], v.pick(32, 16, 8), "z").moved(t=(x, 0, h + .002)), revolve("FAN RING", "roofgrey", [(R - .012, 0), (R - .012, .016), (R + .02, .012), (R + .03, 0)], v.pick(32, 16, 8), "z").moved(t=(x, 0, h)))
+        for t in np.linspace(.2, .92, v.pick(6, 3, 1)):
+            s.put(tube("FAN GRILLE", "blackpaint", [(x + R * t * math.cos(a), R * t * math.sin(a), h + .012) for a in np.linspace(0, 2 * math.pi, v.pick(25, 13, 7))[:-1]], .0045, v.pick(4, 3, 3), closed=True))
+    e0, e1 = np.array([w, -.04]), np.array([w - .26, h - .02])                                 # slots in the sloping sides
+    d = (e1 - e0) / np.linalg.norm(e1 - e0)
+    m = np.array([d[1], -d[0]])
+    for x in np.linspace(-L + .5, -.5, max(2, round(L / .9))):
+        for t in np.linspace(.25, .80, v.pick(5, 3, 1)):
+            c = e0 + (e1 - e0) * t
+            q = [c - d * .010 + m * .001, c + d * .010 + m * .001, c + d * .010 + m * .004, c - d * .010 + m * .004]
+            s.both(M.slab("UNIT SLOT", "dark", q, FRONT, x - .30, x + .30, 0))
+    if v.close:
+        for x in np.linspace(-L + .1, -.1, max(2, round(L / 1.2)) + 1)[1:-1]:
+            s.put(M.slab("UNIT SEAM", "dark", M.grown(r, .0012), FRONT, x - .002, x + .002, 0))
+            for y in np.linspace(-w + .46, w - .46, 6):
+                s.put(M.bolt((x + .03, y, h), (0, 0, 1), .009, washer=False))
+        for x in (-.32, -L + .32):
+            for y in (.58, -.58):
+                s.put(tube("LIFTING EYE", "roofgrey", [(x - .03, y, h - .02), (x - .03, y, h + .015), (x, y, h + .035), (x + .03, y, h + .015), (x + .03, y, h - .02)], .008, 7, spline=3))
+    s.boxes.append(((L, 2 * w - .5, h), (-L / 2, 0, h / 2)))
+    return s.ready()
+
+
 # --------------------------------------------------------------------------------------------- the old pantograph
 LOW, UP, FOOT, APEX = .86, 1.150, .40, .10          # the lower and the upper arm; half the distance of the shafts, of the pins under the head
 MID = -1.22
@@ -195,5 +236,6 @@ def lead(s, v, x0, wy, base):
     s.put(insulator((x0 - .10, -.24, 0), .30, .052, 7, .030, "greypaint"), tube("ARRESTER LEAD", "copper", [(x0 - .10, -.24, .305), (x0 - .06, -.27, .37), (x0 + .02, -.30, base + .055)], .008, v.pick(7, 5, 3), spline=v.pick(3, 0, 0)))
 
 
-MODULES = (Thing("cabinet", "Electric cabinets", cabinet, version=2, asks=("wide",), weight=3, kinds=CITY, room=lambda v: v.long, grow="long", likes=2.2, fields=(LONG,), high=lambda v: HIGH, most=4, mass=.5),
+MODULES = (Thing("air_flat", "Air conditioning, flat", flat, version=2, asks=("wide",), weight=2, kinds=("rail_metro",), room=lambda v: v.long, grow="long", likes=3.6, fields=(LONG,), high=lambda v: .24, most=4, mass=.5),
+           Thing("cabinet", "Electric cabinets", cabinet, version=2, asks=("wide",), weight=3, kinds=CITY, room=lambda v: v.long, grow="long", likes=2.2, fields=(LONG,), high=lambda v: HIGH, most=4, mass=.5),
            Thing("resistor", "Brake resistors in a cage", resistor, version=2, asks=("wide",), weight=3, kinds=CITY, room=lambda v: v.long, grow="long", likes=1.6, fields=(LONG,), high=lambda v: HIGH, most=3, mass=.25))
