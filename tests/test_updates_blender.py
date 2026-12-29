@@ -633,3 +633,137 @@ def test_the_box_text_and_tooltips():
     rna = bpy.ops.fresing.update_install.get_rna_type()
     assert "asks first" in rna.description and rna.properties["save"].description
     assert bpy.ops.fresing.update_box_cancel.get_rna_type().description
+
+
+# ---- task 0944: the network only when it may, a layout that could not be written ------------------------
+
+def _off():
+    bpy.context.preferences.system.use_online_access = False
+
+
+def test_0944_update_now_asks_for_online_access_again(monkeypatch, tmp_path):
+    """The offer was found while online access was on; then it was switched off: the button downloads nothing."""
+    monkeypatch.setenv(core.URL_ENV, _repo(tmp_path))
+    monkeypatch.setattr(updates, "extension_repo", lambda: "user_default")
+    bpy.ops.wm.read_homefile(use_empty=True)
+    updates.check_now()
+    assert updates.preflight(bpy.context) == ""
+    _off()
+    opened = []
+    monkeypatch.setattr(core, "_open", lambda *a, **k: opened.append(a) or pytest.fail("the network was asked"))
+    assert updates.preflight(bpy.context) == updates.ONLINE_OFF
+    assert updates.preflight(bpy.context, downloaded=True) == ""                  # the zip is here: nothing to ask
+    with pytest.raises(RuntimeError, match="online access is off"):
+        bpy.ops.fresing.update_install()
+    assert not opened and not updates._dl["active"] and updates._check["state"] == "available"
+
+
+def test_0944_switched_off_between_the_button_and_the_first_byte(monkeypatch, tmp_path):
+    monkeypatch.setenv(core.URL_ENV, _repo(tmp_path))
+    monkeypatch.setattr(updates, "extension_repo", lambda: "user_default")
+    monkeypatch.setattr(updates, "quit_app", lambda context: pytest.fail("must not close"))
+    bpy.ops.wm.read_homefile(use_empty=True)
+    updates.check_now()
+    real = updates.start_window
+    monkeypatch.setattr(updates, "start_window", lambda *a, **k: (_off(), real(*a, **k))[1])      # just before it starts
+    monkeypatch.setattr(core, "_open", lambda *a, **k: pytest.fail("the network was asked"))
+    with pytest.raises(RuntimeError, match="online access is off"):
+        bpy.ops.fresing.update_install()
+    assert updates._check["state"] == "available"                                # the offer stays for later
+    # the start-up check: switched off before its thread asks
+    bpy.context.preferences.system.use_online_access = True
+    import threading
+    monkeypatch.setattr(threading.Thread, "start", lambda self: (_off(), self.run())[1])
+    updates._thread = None
+    assert updates.check_in_background() and updates._pending["result"]["state"] == "off"
+
+
+def test_0944_an_unreadable_address_stops_the_check_with_one_line(clean_state, monkeypatch, capsys):
+    monkeypatch.delenv(core.URL_ENV, raising=False)
+    (clean_state / core.URL_FILE).write_text('{"url": "', encoding="utf-8")
+    monkeypatch.setattr(core.urllib.request, "urlopen", lambda *a, **k: pytest.fail("the network was asked"))
+    assert updates.check_now() and updates._check["message"] == core.ADDRESS_UNREADABLE
+    assert updates.notice_kind() == ""
+    updates._thread = None
+    assert updates.check_in_background()
+    updates._thread.join(10)
+    updates._poll_check()
+    assert capsys.readouterr().out.count(core.ADDRESS_UNREADABLE) == 1
+    from fresing_render.blender import assets_install
+    monkeypatch.setitem(assets_install.TEST, "install_dir", str(clean_state))
+    assert core.ADDRESS_UNREADABLE in assets_install.check()["line"]              # the pack's check: no GitHub either
+
+
+def test_0944_a_helper_that_cannot_start_leaves_the_app_open(monkeypatch, tmp_path):
+    monkeypatch.setattr(updates, "finish_update", lambda context=None: (_ for _ in ()).throw(OSError("blocked")))
+    updates._dl.update(active=True, path="x", error="", version="9.9.9")
+    assert updates._poll_download() is None
+    assert not updates._dl["active"] and "could not start (blocked)" in updates._dl["error"]
+
+
+def test_0944_no_second_update_while_one_is_being_installed(clean_state, monkeypatch, tmp_path):
+    """The app was opened again while the helper still waited: Update now there would start a second helper and delete
+    the download the first one is about to install."""
+    import subprocess
+    import time as _time
+    monkeypatch.setenv(core.URL_ENV, _repo(tmp_path))
+    monkeypatch.setattr(updates, "extension_repo", lambda: "user_default")
+    bpy.ops.wm.read_homefile(use_empty=True)
+    updates.check_now()
+    busy = pathlib.Path(updates.update_dir()) / update_helper.BUSY_FILE
+    busy.parent.mkdir(parents=True, exist_ok=True)
+    first = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    try:
+        busy.write_text(json.dumps({"pid": first.pid, "to": "9.9.8", "exe": sys.executable, "started": _time.time()}))
+        theirs = busy.parent / "p1-fresing_render-9.9.8.zip"
+        theirs.write_bytes(b"zip")
+        assert "9.9.8 is being installed right now" in updates.preflight(bpy.context)
+        with pytest.raises(RuntimeError, match="being installed right now"):
+            bpy.ops.fresing.update_install()
+        assert theirs.exists() and busy.exists()
+    finally:
+        first.kill()
+        first.wait()
+    assert updates.preflight(bpy.context) == ""
+
+
+def test_0944_mixed_files_are_not_said_to_work(clean_state, monkeypatch):
+    texts = []
+    from fresing_render.blender import ui
+    real = ui.wrap
+    monkeypatch.setattr(ui, "wrap", lambda layout, context, text, **kw: (texts.append(text), real(layout, context, text, **kw))[1])
+    for whole, works in ((None, True), (False, False)):
+        texts.clear()
+        updates._status.clear()
+        updates._status.update({"ok": False, "to": "9.9.9", "message": "The old version could not be put back."})
+        if whole is not None:
+            updates._status["whole"] = whole
+        errors: list[str] = []
+        _draw_panel(errors)
+        assert not errors, errors
+        assert any("it works as before" in t for t in texts) is works, texts
+
+
+def test_0944_the_panel_says_when_the_layout_stayed_old(clean_state):
+    note = "Its layout files could not be written (the disk is full), so the app still has the old layout."
+    folder = clean_state / "fresing_update"
+    folder.mkdir()
+    (folder / "status.json").write_text(json.dumps({
+        "ok": True, "message": f"Updated to {__version__}. {note}", "note": note, "from": "0.2.1", "to": __version__,
+        "installed": __version__}), encoding="utf-8")
+    os.environ[updates.RESTART_ENV] = "[]"
+    try:
+        updates.read_status()
+    finally:
+        del os.environ[updates.RESTART_ENV]
+    seen = []
+
+    class Label(FakeLayout):
+        def label(self, *a, **k):
+            seen.append(k.get("text", ""))
+    fake = type("P", (), {"layout": Label([])})()
+    updates.FRESING_PT_update.draw_header(fake, bpy.context)
+    assert "not all of it" in seen[0]
+    errors = []
+    _draw_panel(errors)
+    assert not errors
