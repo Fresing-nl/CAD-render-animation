@@ -761,6 +761,23 @@ def state(use: float | None) -> str:
     return "" if use is None else "bad" if use >= 1.0 - 1e-9 else "warn" if use >= 0.8 - 1e-9 else "ok"
 
 
+def pieces(inp: Input, r: LS.Rating) -> list:
+    """[(its name, its use, kg it carries, its WLL kg)] of every piece of a rated set that has a WLL – the set's rows, the
+    hook it hangs from, and a piece one of 3 or more legs can load harder (``beside``'s) (task 0930b: the plan's C4 row)."""
+    kg, out = inp.kg, []
+    for x in r.rows:
+        if not x.wll or x.use is None:
+            continue
+        most = max(x.use * x.wll, inp.lean.get(x.node) or 0.0)
+        out.append((x.title.removeprefix("the "), most / x.wll, most, x.wll))
+    g = LS.as_graph(inp.graph)
+    for s in g.starts():
+        w = s.get("wll")
+        if isinstance(w, (int, float)) and w > 0:
+            out.append((g.title(s["id"]), (kg + r.own) / (float(w) * 1000.0), kg + r.own, float(w) * 1000.0))
+    return out
+
+
 def beside(inp: Input, r: LS.Rating) -> list:
     """[(words, 'bad' | 'warn')] of what stands beside the set's rating: the hook's own WLL, and one of 3 or more legs that
     carries more than the plan's rule takes because the CoG is not in the middle."""

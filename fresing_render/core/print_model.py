@@ -596,11 +596,6 @@ def work(job: dict, meshes: list, say=None) -> dict:
         notes.append(("mend", name, f"{name}: open or inside-out faces mended"))
     lap("bodies")
 
-    for j in job.get("joints", []):
-        if j.get("lo") is None and link_of(j, k).lo is not None:
-            notes.append(("joint", j["name"], f"{j['name']}: has no limits in the app – made for "
-                          + ("45° each way" if j["kind"] == "TURN" else "20 mm of travel")
-                          + ". Tick Limits on the joint for its own range"))
     links = through_empty([link_of(j, k) for j in job.get("joints", [])], {it.body for it in items})
     pins: list = []
     for q in links:
@@ -623,6 +618,11 @@ def work(job: dict, meshes: list, say=None) -> dict:
             text += f". It would work from about 1 : {round_scale(st['ratio'] / f)}"
         notes.append(("joint", q.name, text))
     fixed = {q.name for q, _w, _f in refused}
+    for j in job.get("joints", []):
+        if j["name"] not in fixed and j.get("lo") is None and link_of(j, k).lo is not None:
+            notes.append(("joint", j["name"], f"{j['name']}: has no limits in the app – made for "
+                          + ("45° each way" if j["kind"] == "TURN" else "20 mm of travel")
+                          + ". Tick Limits on the joint for its own range"))
     items += [it for it, of in pins if of in fixed]              # a joint that stays stiff keeps the machine's own pin
     of_pin: dict = {}
     for it, of in pins:
@@ -830,6 +830,17 @@ def write(res: dict, folder: str, say=None) -> dict:
     return {**got, "folder": to, "where": words}
 
 
+def _back_3mf(full: str, path: str, got: list, space) -> list:
+    """What is wrong with a written 3MF file, read back: [(piece, "3MF", words)]."""
+    back = files.read_3mf(full)
+    out = [(path, "3MF", "pieces are missing")] if len(back) != len(got) else []
+    for (nm, V, T, _c), (nm2, V2, T2, _c2) in zip(got, back):
+        bad = "its name changed" if nm != nm2 else files.check(V2, T2, V.max(0) - V.min(0), files.volume(V, T), space)
+        if bad:
+            out.append((nm, "3MF", bad))
+    return out
+
+
 def write_set(res: dict, folder: str, say=None) -> dict:
     """The files of ``work``'s result in the empty ``folder``; each read back and checked. The list comes last."""
     from . import print_plate, print_sheet
@@ -855,6 +866,7 @@ def write_set(res: dict, folder: str, say=None) -> dict:
         used.add(f.lower())
         path = os.path.join("STL", f + ".stl")
         a = V.min(0)
+        print_set.note(folder, path)
         files.write_stl(os.path.join(folder, path), V - a, T, p.name)
         bad = files.check(*files.read_stl(os.path.join(folder, path)), size, p.solid.volume(), st["space"])
         if not bad and len([c for c in p.solid.decompose() if c.volume() > 0.05]) > 1:
@@ -869,23 +881,20 @@ def write_set(res: dict, folder: str, say=None) -> dict:
                       "parts": len(p.parts), "order": i + 1})
     for b, got in sorted(by_bed.items()):
         path = f"{name} plate {b + 1}.3mf"
+        print_set.note(folder, path)
         files.write_3mf(os.path.join(folder, path), got, f"{st['name']} 1:{st['ratio']:g} plate {b + 1}")
-        back = files.read_3mf(os.path.join(folder, path))
-        if len(back) != len(got):
-            wrong.append((path, "3MF", "pieces are missing"))
-        for (nm, V, T, _c), (nm2, V2, T2, _c2) in zip(got, back):
-            bad = "its name changed" if nm != nm2 else files.check(V2, T2, V.max(0) - V.min(0), files.volume(V, T), st["space"])
-            if bad:
-                wrong.append((nm, "3MF", bad))
+        wrong += _back_3mf(os.path.join(folder, path), path, got, st["space"])
         out.append(path)
     if st["strip"]:
         got = [(nm, *as_mesh(m.translate((10, 10, 0))), (0.95, 0.6, 0.1)) for nm, m in print_plate.gap_strip()]
-        files.write_3mf(os.path.join(folder, "Gap test - print this first.3mf"), got, "Gap test")
-        out.append("Gap test - print this first.3mf")
-        if len(files.read_3mf(os.path.join(folder, out[-1]))) != len(got):
-            wrong.append((out[-1], "3MF", "pieces are missing"))
+        path = "Gap test - print this first.3mf"
+        print_set.note(folder, path)
+        files.write_3mf(os.path.join(folder, path), got, "Gap test")
+        out.append(path)
+        wrong += _back_3mf(os.path.join(folder, path), path, got, st["space"])
     say(0.97, "Drawing the picture sheet")
     path = f"{name} - how to build it.pdf"
+    print_set.note(folder, path)
     print_sheet.write(os.path.join(folder, path), res, table)
     out.append(path)
     with open(os.path.join(folder, path), "rb") as fh:
@@ -897,10 +906,7 @@ def write_set(res: dict, folder: str, say=None) -> dict:
                "bought": sorted(res["bought"].items()), "notes": [list(x) for x in res["notes"]], "wrong": wrong,
                "beds": res["beds"], "times": res["times"], "parts": res["parts"], "printed": res["printed"],
                "seconds": round(res["seconds"], 1), "project": res.get("project", "")}
-    with open(os.path.join(folder, LIST), "w", encoding="utf-8") as fh:
-        json.dump(listing, fh, indent=1, default=float)
-    print_set.settle(folder)
-    return listing
+    return print_set.seal(folder, listing)
 
 
 # ---- a program of its own ------------------------------------------------------------------------------------------

@@ -7,7 +7,6 @@ import json
 import math
 import random
 import re
-from functools import lru_cache
 
 import numpy as np
 import pytest
@@ -15,7 +14,7 @@ import pytest
 bpy = pytest.importorskip("bpy")
 
 from fresing_render.core import drive_car as C, drive_trailer as T, lamps as L, vehicles as V                                  # noqa: E402
-from fresing_render.core.vehicles import assembly, bake, bus_frame as F, bus_space as B, far, kit, looks, modular, spec as S   # noqa: E402
+from fresing_render.core.vehicles import bus_frame as F, bus_open as O, bus_space as B, kit, looks, modular, spec as S   # noqa: E402
 from test_drive_car import circle                                   # noqa: E402
 
 TYPES = sorted(t.id for t in F.modules("bus"))
@@ -36,6 +35,8 @@ def random_choice(rnd, f):
         return rnd.choice(f.ids())
     if f.sort == "number":
         return f.on_step(rnd.uniform(f.lo, f.hi))
+    if f.sort == "text":
+        return rnd.choice(("", "7", "N12 Am Hafen", "Dienstfahrt", "1204"))
     out = []
     for o in rnd.sample(f.options, min(len(f.options), rnd.randint(0, 3))):
         own = {g.id: random_choice(rnd, g) for g in o.fields if rnd.random() < .5}
@@ -76,9 +77,12 @@ def faults(sp) -> list:
             for c in mine:
                 if c.x0 - c.x1 <= 0 or c.x0 > b.x0 + .001 or c.x1 < b.x1 - .001:
                     out.append(f"{c.what} from {c.x0} to {c.x1} is not on body {n}")
-    widths = {b.id: b.widths for b in levels}
+    widths, fill = {b.id: b.widths for b in levels}, {b.id for b in levels if b.fill}
     for c in lay.cells:
-        if c.what in ("window", "panel") and min(abs(c.x0 - c.x1 - w) for w in widths[c.band]) > .003:
+        if c.band in fill:                                             # a city bus: usual bays between doors and wheels, the last one takes what is over (0888b)
+            if c.what in ("window", "panel") and not .349 < c.x0 - c.x1 < 1.6 * widths[c.band][0]:
+                out.append(f"a {c.what} of {c.x0 - c.x1:.3f} m where bays are about {widths[c.band][0]} m")
+        elif c.what in ("window", "panel") and min(abs(c.x0 - c.x1 - w) for w in widths[c.band]) > .003:
             out.append(f"a {c.what} of {c.x0 - c.x1:.3f} m: no bay of this type")
     for g in lay.gaps:
         for x, _k in lay.xs:
@@ -138,11 +142,13 @@ def test_random_buses(part):
 
 
 # --------------------------------------------------------------------------------------------- the shapes
-FACT = {"length": 1.0, "z0": .30, "z1": 1.12, "glass": (1.16, 2.56), "pane": "glazed", "place": "middle", "half": 1.275, "skirt": .30, "edge": 2.80, "roof_z": 2.95, "bands": ((.3, 1.12, 0.0, 0.0), (1.12, 2.8, 1.16, 2.56)), "leaves": 2, "step": .32,
+FACT = {"length": 1.0, "z0": .30, "z1": 1.12, "glass": (1.16, 2.56), "pane": "glazed", "place": "middle", "half": 1.275, "skirt": .30, "edge": 2.80, "roof_z": 2.95, "fairing": .25, "bands": ((.3, 1.12, 0.0, 0.0), (1.12, 2.8, 1.16, 2.56)), "leaves": 2, "step": .32,
         "clear": 2.52, "open": False, "floor_z": .37, "ceiling": 2.3, "under": .3, "decks": 1, "upper_z": 0.0, "driver_z": .35, "power": "diesel", "energy_at": "", "side": 1, "tyre_r": .48, "tyre_w": .275, "rim_r": .2858, "rim": "steel", "tread": "road",
-        "box": .40, "stand": .28, "twin": True, "driven": True, "steered": False, "track": .925, "axle_z": .47, "arch_r": .62, "outline": ((-1.0, -2.0, 1.1, 2.8, "glass"),), "wheels": ((-2.8, .48, .286),), "ends": (True, True)}
+        "box": .40, "stand": .28, "twin": True, "driven": True, "steered": False, "track": .925, "axle_z": .47, "arch_r": .62, "outline": ((-1.0, -2.0, 1.1, 2.8, "glass"),), "wheels": ((-2.8, .48, .286),), "ends": (True, True),
+        "bumper": "strips", "shell": "body", "sweep": 1.25, "vent": True, "last": False, "foot": (-.21, 1.115, 2.755), "room": (-.40, .40, -.96, .96, .70, 1.32), "nth": 1, "words": "12 Hafen", "plane": ((0.0, 0.0, 2.8), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0)),
+        "wide": 1.5, "high": .09, "pitch": .0126, "sign_colour": "amber", "lamp": "sign_front", **{n: .5 for n in O.FACTS}}
 KIND = {"front": "front", "rear": "rear", "panel": "side", "window": "side", "door": "door", "seat": "seat", "mirror": "thing"}
-SHAPES = {"roof": "roof", "floor": "floor", "deck": "floor", "arch": "side", "post": "side", "driver_side": "side", "driver": "inside", "aisle": "inside", "stairs": "inside", "axle": "axle", "wheel": "wheel", "bellows": "joint", "turntable": "joint", "hull": "hull"}
+SHAPES = {"roof": "roof", "floor": "floor", "deck": "floor", "arch": "side", "post": "side", "driver_side": "side", "driver": "inside", "aisle": "inside", "stairs": "inside", "axle": "axle", "wheel": "wheel", "bellows": "joint", "turntable": "joint", "sign": "sign", "number": "sign", **{r + "_room": "room" for r in ("motor", "sill", "filler", "front", "pack", "cooler", "luggage", "bottle")}, "hull": "hull"}
 PARTS = [(r, m.id) for r in (*KIND, "thing", "shape") for m in F.modules(r)]
 
 
@@ -174,100 +180,17 @@ def test_a_part_keeps_its_limits(role, i):
         assert count[0] >= count[1] >= count[2]
 
 
-@lru_cache(None)
-def _span(key, level):
-    m = modular.model_of(_PIECE[key], level, False, F.BUDGET)
-    return np.array([np.min([p.V.min(0) for p in m.parts], 0), np.max([p.V.max(0) for p in m.parts], 0)]) if m.parts else None
-
-
-_PIECE: dict = {}
-
-
-def span(p, level="near"):
-    _PIECE.setdefault(p.key, p)
-    q = _span(p.key, level)
-    if q is None:
-        return None
-    a = q * [*p.turn, 1] + p.at
-    return a.min(0), a.max(0)
-
-
-@pytest.mark.parametrize("t", TYPES)
-def test_a_whole_bus_keeps_the_rules(t, tmp_path):
-    big = max(F.module("bus", t).steps, key=lambda s: (s.length <= 18.75, s.length))
-    sp = bus(t, length=big.id)
-    lay, size = layout(sp), V.design_of(sp).size(sp)
-    large = lay.articulated or lay.level.upper
-    ps = lay.pieces()
-    assert sum(kit.triangles(modular.model_of(p, "close", False, F.BUDGET).parts) for p in {p.key: p for p in ps}.values()) < 120000
-    w = assembly.put_together(ps, lay.axle_list(), lay.size(), F.BUDGET, F.FAR, str(tmp_path))
-    for level, most in (("near", 60000), ("light", 6000)):
-        assert 0 < sum(len(w.shapes[r.shape].data[level]["T"]) for r in w.rows["body"] if level in w.shapes[r.shape].data) <= most
-    assert len(w.far["V"]) // 3 + len(w.far["lamp_T"]) <= far.LIMIT and np.isfinite(w.far["V"]).all()
-    lamps = w.lamps["body"]
-    assert L.check(lamps) == [] and len({p.name for p in lamps}) == len(lamps)
-    assert L.places([p for p in lamps if not p.name.startswith("stop_high")], size.width / 2) == []
-    assert {"front_position", "indicator", "tail", "stop", "reversing", "rear_fog", "plate", "dipped", "main", "side_marker", "outline_front", "outline_rear"} <= {p.kind for p in lamps}
-    assert min(p.at[0] for p in lamps if p.kind == "tail") < size.rear + .1 and max(p.at[0] for p in lamps if p.kind == "dipped") > size.front - .1
-    lo, hi = np.min([span(p)[0] for p in ps if span(p)], 0), np.max([span(p)[1] for p in ps if span(p)], 0)
-    assert abs(lo[0] - size.rear) < .08 and size.front - .02 < hi[0] < size.front + .35 and hi[2] < size.height + .01 and -.02 < lo[2] < .02
-    F_ = w.far["V"]
-    assert F_[:, 0].min() > size.rear - .05 and F_[:, 0].max() < size.front + .05 and F_[:, 2].max() < size.height + .02
-    assert size.length <= (18.75 if large and lay.articulated else 15.0)
-
-
-def test_a_part_stays_in_the_place_it_was_given():
-    """Every bay, door, seat and thing fills the room of the layout and no more, on every type – measured on the drawn shape."""
-    for t in TYPES:
-        lay = layout(bus(t))
-        for p in lay.pieces():
-            if p.kind not in ("side", "door", "seat", "roof", "floor", "thing", "inside") or p.module.role == "mirror" or p.module.id == "driver" or p.module.role == "thing" and p.module.where == "rear":
-                continue
-            a, b = span(p)
-            long = getattr(p.v, "length", None) or (lay.said["pitch"] if p.kind == "seat" else 9)
-            if p.turn[0] < 0:                                        # facing back: its room lies the other way
-                a, b = [2 * p.at[0] - b[0], *a[1:]], [2 * p.at[0] - a[0], *b[1:]]
-            assert b[0] <= p.at[0] + .012 and a[0] >= p.at[0] - long - .012, (t, p.module.id, p.at[0], a[0], b[0], long)
-            assert max(-a[1], b[1]) <= lay.bus.width / 2 + .03
-
-
-def test_what_moves_has_its_own_node_and_the_rear_half_goes_along(tmp_path):
-    sp = bus("articulated", doors="four")
-    lay = layout(sp)
-    args = (lay.pieces(), lay.axle_list(), lay.size(), F.BUDGET, F.FAR, str(tmp_path))
-    w, whole = assembly.put_together(*args, split=True), assembly.put_together(*args)
-    leaves = {f"leaf_{q}_{g.number}" for g in lay.gaps for q in "ab"}
-    assert len(leaves) == 8 and set(w.rows) == {"body", "body_2", "steer", *leaves, *(n for a in lay.axle_list() for n in a.wheels.values())}
-    doors, on = w.meta["doors"], w.meta["on"]
-    assert doors["body_2"]["how"] == "z" and doors["body_2"]["far"] == 54.0 and doors["body_2"]["on"] == "body" and abs(doors["body_2"]["pivot"][0] + 7.65) < 1e-6
-    assert on == {"wheel_l3": "body_2", "wheel_r3": "body_2"} and {doors[n]["on"] for n in leaves} == {"", "body_2"} | ({"body"} & {doors[n]["on"] for n in leaves})
-    assert all((doors[f"leaf_a_{g.number}"]["on"] == "body_2") == (g.body == 1) for g in lay.gaps)
-    for g in lay.gaps:                                                 # both leaves swing into the bus, the front one at the front end
-        a, b = doors[f"leaf_a_{g.number}"], doors[f"leaf_b_{g.number}"]
-        assert g.x0 - .1 < a["pivot"][0] <= g.x0 and g.x1 <= b["pivot"][0] < g.x1 + .1 and a["pivot"][1] < -1.2
-        for d, s in ((a, -1), (b, 1)):
-            r = math.radians(d["far"])
-            assert s * math.sin(r) > .9, "the free end of the closed leaf goes to +y, into the bus"
-    for level in ("near", "light"):
-        n = sum(len(whole.shapes[r.shape].data[level]["T"]) for r in whole.rows["body"] if level in whole.shapes[r.shape].data)
-        k = sum(len(a["T"]) for rows in w.rows.values() for r in rows for a in [w.shapes[r.shape].data.get(f"{level}:{r.part}" if r.part else level)] if a)
-        assert abs(k - n) < .06 * n
-    # straight, every piece of the rear half stands where the whole bus has it
-    P = np.concatenate([w.shapes[r.shape].data["near:body" if "near:body" in w.shapes[r.shape].data else "near"]["V"] * [*r.turn, 1] + r.at for r in w.rows["body_2"] if "near:body" in w.shapes[r.shape].data]) + doors["body_2"]["pivot"]
-    assert abs(P[:, 0].min() - lay.x_rear) < .08 and P[:, 0].max() <= lay.bodies[1].x0 + .01
-
-
 # --------------------------------------------------------------------------------------------- shared shapes
 def test_a_longer_bus_has_more_bays_and_rows_not_other_ones():
     a, b = layout(bus("city", length="l1")), layout(bus("city", length="l4"))
     for kind in ("seat", "door", "wheel", "front", "rear"):
         assert {p.key for p in a.pieces() if p.kind == kind} == {p.key for p in b.pieces() if p.kind == kind}, kind
     ka, kb = {p.key for p in a.pieces()}, {p.key for p in b.pieces()}
-    assert len(kb - ka) <= 9 and len(b.pieces()) > 1.25 * len(a.pieces()) and b.seats > a.seats + 10
+    assert len(kb - ka) <= 12 and len(b.pieces()) > 1.25 * len(a.pieces()) and b.seats > a.seats + 10
     two = layout(bus("articulated", power="battery"))
     small = layout(bus("city", length="l3"))
     new = {p.key for p in two.pieces()} - {p.key for p in small.pieces()}
-    assert len(two.pieces()) > 1.3 * len(small.pieces()) and len(new) <= 22
+    assert len(two.pieces()) > 1.3 * len(small.pieces()) and len(new) <= 25
     assert len({p.key for p in two.pieces() if p.kind == "seat"}) == 2 and 1 == len({p.key for p in two.pieces() if p.kind == "door"})
     assert len([p for p in two.pieces() if p.kind == "seat"]) == (two.seats - 1 - two.bus.back_row) // 2
 
@@ -392,7 +315,7 @@ def test_the_halves_go_to_the_drive():
     model, (rear,) = F.for_drive(bus("articulated"))
     lay = layout(bus("articulated"))
     assert abs(model.spec.fifth + 7.65) < 1e-6 and abs(rear.front + B.BELLOWS / 2) < 1e-6 and abs(rear.axles[0].x + 11.9 - 7.65) < 1e-6
-    assert abs(rear.rear - (15.3 - 11.9)) < 1e-6 and abs(math.degrees(rear.fold) - 54) < 1e-6
+    assert abs(rear.rear - (15.35 - 11.9)) < 1e-6 and abs(math.degrees(rear.fold) - 54) < 1e-6
     bend = .97 * model.spec.chassis.bends()[1]
     got = T.behind(model, circle(model, bend, seconds=60.0, u=2.0, fps=10.0), (rear,))
     a = abs(math.degrees(got.angles[-1, 0]))

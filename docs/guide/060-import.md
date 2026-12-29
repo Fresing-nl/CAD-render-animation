@@ -411,8 +411,10 @@ all its files are written and checked. When you stop it, or the disk is full, th
 - **Another project** with the same name gets a folder of its own, "… (2)".
 - **A file of the last one is open** in your slicer: Windows may keep that folder as it is. The new model then goes into
   "… (2)", and the app says so. The same happens when a file of the new one did not pass its check.
-- **Your own files** in that folder, such as a project of your slicer, stay. Save them under a name of their own: files with
-  the app's names are replaced.
+- **Your own files** in that folder, such as a project of your slicer, stay: the app takes away only files it wrote itself.
+  When you saved over one of the app's files, yours stays too, with "(yours)" behind its name.
+- **A folder from an older version of the app** stays as it is, and the new model goes into "… (2)": the app cannot tell
+  there which files are yours.
 
 <a id="print-gap"></a>
 #### First print the gap test: which gap your printer needs
@@ -454,7 +456,9 @@ the scale at which it works. A joint without **Limits** is made for 45° each wa
 Every joint is checked in numbers over its whole range with the finished pieces: the sheet shows the smallest room on its
 way. What is **not** in the print: joints that follow another joint and motors are off until you tick them; cylinders,
 hoses and cables between two parts that move against each other are left out, because a print cannot make them follow. That
-goes for a cable that runs through a moving guide as well. The list and the sheet name each of them.
+goes for a cable that runs through a moving guide as well. One that is drawn as a sub-assembly, such as a tube with its
+cap and gland, is left out with all its parts. The list and the sheet name each of them. A joint whose parts are all
+hidden is not in the print and not on the sheet.
 
 <a id="print-pieces"></a>
 #### Pieces, thin parts and what falls away

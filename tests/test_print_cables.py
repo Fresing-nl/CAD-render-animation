@@ -181,6 +181,19 @@ def test_the_app_puts_the_set_in_place_and_a_stop_leaves_the_last_one(tmp_path):
     assert print_set.read(t.out)["ratio"] == 200 and t.out == out and os.listdir(tmp_path) == [os.path.basename(out)]
 
 
+def test_a_change_that_was_cut_is_put_right_before_the_next_make_begins(tmp_path):
+    """0959a finding 10: the power went between the two renames, the next Make is cancelled at once."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    task, out = block(bpy.context.scene, tmp_path)
+    finish(task(100.0))
+    os.rename(out, print_set._aside(out))
+    t = task(200.0)
+    assert print_set.read(out)["ratio"] == 100                      # while the program still works
+    t.cancel()
+    assert t.where == "The last one is as it was"
+    assert print_set.read(out)["ratio"] == 100 and os.listdir(tmp_path) == [os.path.basename(out)]
+
+
 def test_a_project_saved_after_its_first_print_finds_its_set_again(tmp_path):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     task, out = block(bpy.context.scene, tmp_path)
@@ -203,6 +216,9 @@ def test_the_window_says_where_it_goes_before_it_starts(tmp_path):
     os.makedirs(out)
     with open(os.path.join(out, print_set.LIST), "w") as fh:
         fh.write('{"files": [], "ratio": 150, "project": ""}')
+    OP.STATE.pop("place")
+    assert OP.place_words(scene, 100.0) == ("Crane for 3D printing (2)", "“Crane for 3D printing” holds something else and stays")
+    print_set.seal(out, {"files": [], "ratio": 150, "project": ""})
     OP.STATE.pop("place")
     assert OP.place_words(scene, 100.0)[1].startswith("Another scale: replaces the 1 : 150")
     assert math.isclose(P.settings(scene, 1.0)["ratio"], 100.0)

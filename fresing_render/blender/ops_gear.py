@@ -7,6 +7,7 @@ from bpy.props import EnumProperty, FloatProperty, StringProperty
 
 from ..core import gear_layout as GL
 from ..core import gear_points as GP
+from ..core import lifting_gear_list as GLL
 from ..core import lifting_library as LL
 from ..core import lifting_set as LS
 from ..core import places
@@ -118,7 +119,7 @@ def _set_items(self, context):
 
 def _start(context, g, words: str, name: str = ""):
     if name:
-        g.extra["name"] = name                  # task 0547: the printed plan names the set (a card's or a saved set's name)
+        GLL.named(g, name)                      # task 0547: the printed plan names the set (a card's or a saved set's name)
     ld = _ld(context)
     if ld.rig_state != "NONE":
         from . import lifting_rig as RG

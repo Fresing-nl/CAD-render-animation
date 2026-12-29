@@ -249,9 +249,10 @@ def _soil_level(scene) -> float | None:
     return None if kind == "TERRAIN" else float(soil.settings(scene).level)
 
 
-def ground_of(scene, lay, its, entry, keep: bool = False):
+def ground_of(scene, lay, its, entry, keep: bool = False, out=None):
     """The heights of the ground as a function of world x, y (arrays), looked at from the top of the guide (``entry`` (F, 3)): what
-    lies higher is no ground. Nothing that rides on the machine counts, no other drive's thing, no drawn cable."""
+    lies higher is no ground. Nothing that rides on the machine counts, no other drive's thing, no drawn cable, and none of the objects
+    named in ``out`` (task 0870d: a rack, a crane)."""
     from . import drive
     from . import ground_drag as GD
     from ..core import track_ride as T
@@ -262,6 +263,7 @@ def ground_of(scene, lay, its, entry, keep: bool = False):
     skip = set(GD.members(scene, [o for o in (m, lay.guide) if o is not None]))
     skip |= drive.moving(scene) | {it.part.name for it in scene.fresing.cables if it.part is not None}
     skip |= {c.part.name for it in its for c in it.contacts if c.part is not None}
+    skip |= set(out or ())
     skip |= {o.name for o in scene.objects if SOIL in o}      # the dug soil: the cables lie on the ground as it was
     level = _soil_level(scene)
     ground = GD.Ground(scene, skip)
@@ -281,7 +283,8 @@ def ground_of(scene, lay, its, entry, keep: bool = False):
         xy = np.stack([x.ravel(), y.ravel()], axis=1)
         z = raster(xy[:, None, :], np.zeros(len(xy)))[:, 0].reshape(x.shape)
         return z if level is None else np.fmax(z, level)
-    _STATE["ground"][lay.name] = (time.monotonic(), scene.name, read)
+    if out is None:
+        _STATE["ground"][lay.name] = (time.monotonic(), scene.name, read)
     return read
 
 
@@ -466,8 +469,12 @@ def _work(scene, lay, its, mats, first, keep_ground: bool = False) -> list:
         return [f"Cables into the ground '{lay.name}': {why}"]
     out = _say(scene, lay, its, laid, first)
     _write_order(lay, its, laid)
+    from . import cable_lift
     for it, c in zip(its, laid.cables):
-        _write(scene, it, G.pack(c), first)
+        pack = G.pack(c)
+        if first is not None and len(c.middle) > 1:             # (task 0870d: a crane lifts it over first)
+            pack = cable_lift.drawn(scene, it, pack, first, out)
+        _write(scene, it, pack, first)
         _wraps(it, c)
         if first is not None and len(c.middle) > 1:
             _key_joint(scene, it, c, first)
@@ -720,6 +727,7 @@ def objects(scene) -> list:
 
 def bake(scene, first: int, frames: int, mats: dict) -> list:
     """Build: every frame of every lay. ``mats``: the places the cables' pass read already."""
+    from . import cable_lift
     _STATE["ground"].clear()
     notes = []
     for i in range(len(lays(scene))):
@@ -736,6 +744,8 @@ def bake(scene, first: int, frames: int, mats: dict) -> list:
             mats = {**mats, **flex.read_places(scene, list(obs.values()), first, n, keep_shown=False)}
         got = {k: np.asarray(mats[k], float)[:n] for k in obs}
         moving = n > 1 and any(float(np.abs(m - m[0]).max()) > paths.MOVE_TOL for m in got.values())
+        if not moving and frames > 1 and cable_lift.lifts(scene, its):      # (task 0870d: the machine only waits for its cables)
+            got, moving = {k: np.repeat(m[:1], frames, axis=0) for k, m in got.items()}, True
         if moving:
             _store(lay, obs, got, first)
             _store_ground(scene, lay, got[lay.guide.name])
@@ -1448,6 +1458,8 @@ def move_in_order(scene, lay, index: int, up: bool) -> bool:
 # ------------------------------------------------------------------------------------------------- what happens to a project
 
 def cable_renamed(scene, item, old: str, new: str) -> None:
+    from . import cable_lift
+    cable_lift.cable_renamed(scene, old, new)               # (task 0870d)
     lay = lay_of(scene, item)
     for r in (lay.order if lay is not None else ()):
         if r.cable == old:
@@ -1573,7 +1585,7 @@ def clash_rows(check) -> list:
     """Every cable over its machine in the clash check: a row for each stretch of frames in which its middle runs through a part
     that is not one of its wheels nor its guide (6 Animation > Clash check > Check hoses)."""
     from ..core import clash as CC
-    from . import clash, flex_avoid
+    from . import cable_lift, clash, flex_avoid
     scene = check.scene
     if not getattr(clash.settings(scene), "check_hoses", True) or not paths._baked(scene) or not len(lays(scene)) \
             or not len(check.names):
@@ -1600,7 +1612,9 @@ def clash_rows(check) -> list:
             want = first + np.arange(F, dtype=float)
             kt = np.clip(np.searchsorted(times, want), 0, len(times) - 1)
             have = np.abs(times[kt] - want) < 1e-6
-            line = c.middle
+            line = cable_lift.lifted_lines(scene, it, first, c.middle)       # (task 0870d: as it is lifted, until it is let go)
+            if line is not c.middle:
+                skip |= cable_lift.rack_names(scene, it)
             f_lo, f_hi = line.min(axis=1) - grow, line.max(axis=1) + grow
             if not have.any():
                 continue
