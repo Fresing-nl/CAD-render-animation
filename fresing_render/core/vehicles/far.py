@@ -25,6 +25,8 @@ def _tone(key):
         return (.02, .024, .028), 0.0, 1.0
     if key == "plate":
         return (.7, .7, .68), 0.0, .3
+    if key == "marking":
+        return (.6, .6, .6), 0.0, .3
     if key == "rubber":
         return (.02, .02, .02), 0.0, 0.0
     return looks.PLAIN[key][0], 0.0, .3 if key in ("gloss", "chrome") else 0.0

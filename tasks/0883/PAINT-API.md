@@ -8,12 +8,12 @@ under "What a shape does".**
 
 | key | what | example |
 |---|---|---|
-| `scheme` | one of `paint.SCHEMES` (21): white, one, line, cab, stripes, company, contractor, broad, fine, swoosh, diagonal, fade, letters, old, municipal, rescue, utility, heavy, rental, primer, bare | `"swoosh"` |
+| `scheme` | one of `paint.SCHEMES` (23): white, one, line, cab, stripes, company, contractor, broad, fine, swoosh, diagonal, fade, letters, old, municipal, rescue, utility, heavy, rental, primer, bare, halves, works (0905b; what a train is offered: `paint.RAIL`) | `"swoosh"` |
 | `c1` `c2` `c3` | the scheme's colours, RAL or `#RRGGBB` | `"RAL 5010"` |
 | `low` `frame` `wheels` `edges` `tarp` `crane` | that part in a colour of its own (`paint.PARTS`); left out = as it always was | `"RAL 3020"` |
 | `vessel` `second` `works` | parts of a body in a colour of their own (0894b): zones 4, 5, 6; which a body has and what they are called: `Body.painted` | `"RAL 6018"` |
 | `finish`, `body_finish` | `gloss`, `metallic`, `pearl` (cab only), `matt`; the body also `primer`, `bare` | `"metallic"` |
-| `wear` | `washed`, `dusty`, `muddy`, `salted`, `faded` (`paint.worn(wear, sp)` sets the dirt too) | `"salted"` |
+| `wear` | `washed`, `dusty`, `muddy`, `salted`, `faded`, `worn` (chipped, a machine that works; `paint.worn(wear, sp)` sets the dirt too) | `"salted"` |
 | `wear_cab` `wear_body` `wear_frame` | that part's share of it, 0 … 1 | `0.3` |
 | `name`, `number` | an invented company (`lettering.COMPANIES`), a fleet number 0 – 99 | `"Tamsloot"` |
 | `ink`, `shade` | the letters' colours; left out = one that can be read there | |
