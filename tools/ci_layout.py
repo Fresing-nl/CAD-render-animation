@@ -121,9 +121,13 @@ DEMO_MAKE = 1.5                    # the demo project made before its files (tes
 TIMEOUT_MIN = 15                   # a job's timeout (40 before 0583a, 20 before 0583d): a stuck job fails within this; a
                                    # piece planned longer gets
 SLOW_RUNNER = 1.5                  # 1.5 x its plan (a slow runner is ~1.4 x slower)
-WIN_BUILD_WAIT = 15                # min: a Windows job starts with the precheck and may wait this long for the build
-                                   # (a runner for it on a busy day + ~1.5 min); its timeout gets it on top
-                                   # (tools/ci_wait_build.py --timeout-min 15 in tests.yml: the wait's own message first)
+CHECKOUT_LOST = 4                  # min on top of every job's timeout: a checkout that hangs is stopped after 2 minutes and
+                                   # tried again, twice at most (task 0956) – that time is not the piece's
+WIN_QUEUE_WAIT = 60                # min: a Windows job starts with the precheck and waits this long for the build job to GET
+WIN_BUILD_WAIT = 26                # a machine (28 – 29 Dec 2026: up to 32 min), then this long for the build itself – longer
+                                   # than the build job's own timeout, so the build's end is what it hears. Both on top of
+                                   # its timeout (tools/ci_wait_build.py --queue-min 60 --timeout-min 26 in tests.yml); the
+                                   # piece's own work has a limit of its own ("work", its step's timeout-minutes)
 WIN_PARTS = ("u", "i", "p", "b")   # the Windows parts: update, install, PC check Full pieces, Heavy pieces
 ST_ITEM = "(packaged self-test)"   # its item while packing
 SELFTEST_SECS = 150.0              # the packaged self-test when not recorded
@@ -480,15 +484,16 @@ def plan(target: float = TARGET_MIN, times: dict | None = None, lt: dict | None 
         windows.sort(key=lambda w: -w["minutes"])                  # the longest part first, as every matrix
         for w in windows:
             w.setdefault("own", "")
-            w["timeout"] = timeout(SETUP["win"] + w["minutes"], WIN_BUILD_WAIT)
+            w["work"] = int(max(TIMEOUT_MIN, math.ceil((SETUP["win"] + w["minutes"]) * SLOW_RUNNER)))     # task 0956
+            w["timeout"] = timeout(SETUP["win"] + w["minutes"], WIN_QUEUE_WAIT + WIN_BUILD_WAIT)
             jobs.append({"kind": "win", "name": f"Windows - install {w['name']}: {w['what']}",
                          "minutes": SETUP["win"] + w["minutes"]})
     return {"target": target, "pytest": pytest, "demo": demo_g, "realapp": realapp, "windows": windows, "jobs": jobs}
 
 
 def timeout(minutes: float, extra: float = 0.0) -> int:
-    """timeout-minutes of a job planned at ``minutes`` (set-up included)."""
-    return int(max(TIMEOUT_MIN, math.ceil(minutes * SLOW_RUNNER + extra)))
+    """timeout-minutes of a job planned at ``minutes`` (set-up included), with room for two checkouts that hang."""
+    return int(max(TIMEOUT_MIN, math.ceil(minutes * SLOW_RUNNER)) + CHECKOUT_LOST + math.ceil(extra))
 
 
 def matrices(p: dict) -> dict:

@@ -161,6 +161,7 @@ def still_running_note() -> str:
             f"{WAIT_CALL_MIN:g} min). Do not end your turn while you hold the version claim (CLAUDE.md section 2).")
 
 
+NO_RUN_S = 5 * 60                                # task 0956: --wait says after this long that GitHub started no run
 TASK_LIST_GRACE = 90                             # s: --wait looks this long for a run before "task list only: no run"
 TIMES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ci_times.json")
 LAYOUT_TIMES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ci_layout_times.json")
@@ -264,6 +265,7 @@ def show(run, log_filter: str | None) -> int:
             if not log_filter:
                 lines = [ln for ln in _log(job["id"]).splitlines() if ln.strip()]
                 errors = [i for i, ln in enumerate(lines) if "##[error]" in ln]
+                errors = [i for i in errors if "has timed out after" not in lines[i]] or errors   # 0956: a checkout tried again
                 end = errors[0] + 1 if errors else len(lines)      # the lines that lead to the first error
                 tail = lines[max(0, end - 40):end]
                 print("         --- the log up to the first error ---")
@@ -1334,7 +1336,28 @@ def main() -> int:
     return wait(args)
 
 
+def on_github(sha: str) -> bool:
+    """Has GitHub this commit? (False only when it says no.)"""
+    try:
+        gh(f"repos/{REPO}/commits/{sha}")
+    except RuntimeError as exc:
+        return not any(w in str(exc) for w in ("404", "422", "Not Found", "No commit found"))
+    return True
+
+
+def no_run_note(sha: str, minutes: float) -> str:
+    """Task 0956: what --wait says when GitHub has started no run (seen 29 Dec 2026, task 0883m, dbf2a72a)."""
+    if not on_github(sha):
+        return f"No run for {sha[:8]}: this commit is not on GitHub – push it, then wait again."
+    subject = _git("log", "-1", "--format=%B", sha)
+    word = next((f" {w}" for w in ("[full run]", "[release rehearsal]") if w in subject), "")
+    return (f"NO RUN: GitHub has started no run for {sha[:8]} in {minutes:.0f} min – it lost the push; calling again does not "
+            "help. (An older commit's run does not count for this one.) Push an empty commit, then wait for that one:\n"
+            f'  git commit --allow-empty -m "Start the tests again{word}" && git push')
+
+
 def wait(args) -> int:
+    asked = time.time()
     end = time.time() + 60 * (args.wait_min if args.wait_min is not None else WAIT_CALL_MIN)
     grace = time.time() + TASK_LIST_GRACE
     while True:
@@ -1349,6 +1372,9 @@ def wait(args) -> int:
                   "tests skip. The run of the commit before it counts.")
             return 0
         if run is None:
+            if args.wait and not args.run and time.time() - asked >= NO_RUN_S:
+                print(no_run_note(commit_of(args), (time.time() - asked) / 60))
+                return 2
             if args.wait and time.time() < end:
                 time.sleep(15)
                 continue

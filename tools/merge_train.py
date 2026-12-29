@@ -1109,7 +1109,10 @@ def shown(failing: set[str], log: str) -> str:
     names += [x for x in _items(failing, log) if x not in tests][:max(0, SHOWN - len(tests))]
     stopped = [stop_words(p) for p in stopped_pieces(log)]
     more = [f"{len(stopped) - 3} more pieces stopped"] if len(stopped) > 3 else []
-    return ", ".join(names + stopped[:3] + more) or unnamed(log)
+    github = github_words(log)
+    if github and only_github(log):
+        return github
+    return ", ".join(names + stopped[:3] + more or [unnamed(log)]) + (f", {github}" if github else "")
 
 
 # ------------------------------------------------------- task 0835j: a piece GitHub stopped at its time limit
@@ -1157,6 +1160,70 @@ def stopped_pieces(log: str) -> list[dict]:
 def stop_words(p: dict) -> str:
     return (f"{p['job']} stopped" + (f" at its {p['minutes']} minutes" if p["minutes"] else " before its end")
             + (" twice" if p["before"] else "") + (" in " + " + ".join(p["tests"]) if p["tests"] else ""))
+
+
+# --------------------------------------------------------------- task 0956: GitHub's own trouble, never a task's
+# 28 – 29 Dec 2026: ~26 full runs at once. Checkouts hung, Windows pieces waited in vain for an installer whose build job
+# had no machine. ``Env.failed_logs`` puts one line per such piece in the text instead of its log: it names no test, it
+# blames nobody, and its piece is run again (up to GITHUB_RERUNS times when nothing else is red).
+
+GITHUB = "== GITHUB "
+GITHUB_RERUNS = 3
+GITHUB_SAYS = "GitHub, not the task"
+HUNG, NO_ZIP = "checkout hung", "waited in vain for the installer"
+HUNG_S = 100                                      # a checkout cut off after less was not hanging (a run cancelled early)
+TIMED_OUT = re.compile(r"The action '([^'\n]*)' has timed out after (\d+) minutes")      # a step's own timeout-minutes
+
+
+def _took(step: dict) -> float:
+    import datetime as dt
+    try:
+        a, b = (dt.datetime.fromisoformat(step[k].replace("Z", "+00:00")) for k in ("started_at", "completed_at"))
+        return (b - a).total_seconds()
+    except (KeyError, AttributeError, ValueError, TypeError):
+        return 0.0
+
+
+def checkout_hung(job: dict) -> bool:
+    """The job ended in its checkout: the third try failed too, or (a run before task 0956) the job's time ran out in it."""
+    for st in job.get("steps") or []:
+        name = (st.get("name") or "").lower()
+        if "checkout" in name and not name.startswith("post") and (
+                st.get("conclusion") == "failure" or st.get("conclusion") == "cancelled" and _took(st) >= HUNG_S):
+            return True
+    return False
+
+
+def no_zip(job: dict, notes: list, jobs: list[dict]) -> bool:
+    """A Windows piece that waited in vain for the installer, and not by the build's own fault: the build job got no
+    machine, hung in its checkout, or was green in the end (the old wait gave up before it had begun)."""
+    said = " ".join(a.get("message") or "" for a in notes if a.get("title") == "Build")
+    if not said or not job["name"].startswith("Windows - install"):
+        return False
+    if "got no machine from GitHub" in said:
+        return True
+    build = next((j for j in jobs if j["name"].startswith("Build the Windows")), None)
+    return bool(build) and (checkout_hung(build) or "did not finish within" in said and build.get("conclusion") == "success")
+
+
+def github_pieces(log: str) -> list[tuple[str, str]]:
+    """GitHub's own failures in ``Env.failed_logs``' text: [(job, HUNG | NO_ZIP)]."""
+    return [tuple((ln[len(GITHUB):].split(" | ") + [""])[:2]) for ln in log.splitlines() if ln.startswith(GITHUB)]
+
+
+def github_words(log: str) -> str:
+    """"GitHub, not the task: 6 pieces waited in vain for the installer", '' when there are none. (Without " stopped ",
+    which ``red_history`` reads, and without brackets.)"""
+    by: dict[str, list[str]] = {}
+    for job, why in github_pieces(log):
+        by.setdefault(why, []).append(job.split(":")[0].split(" (")[0])
+    return f"{GITHUB_SAYS}: " + " and ".join(
+        (f"{jobs[0]} {why}" if len(jobs) == 1 else f"{len(jobs)} pieces {why}") for why, jobs in by.items()) if by else ""
+
+
+def only_github(log: str) -> bool:
+    """Nothing else is red: no failing test, no piece stopped, no other job that failed."""
+    return bool(github_pieces(log)) and not any(ln.strip() and not ln.startswith(GITHUB) for ln in log.splitlines())
 
 
 def noted(job: str, notes: list) -> str:
@@ -1317,6 +1384,8 @@ def judge(batch: list[str], failing: set[str], log: str, tests: dict, changed: d
     tests of a train of ONE that pass with that task alone: it waits again in front, once.
     -> {back, again, hold, looks: [tests], others: [tasks of the other trains], stop: bool}"""
     out = {"back": [], "again": list(batch), "hold": None, "looks": [], "others": [], "stop": False}
+    if only_github(log):                              # task 0956: nobody is to blame, whoever rides
+        return out
     reds, passed = red_history(history)
     reds = [r for r in reds if r["run"] != str(run_id)]
     stopped = stopped_pieces(log)
@@ -1487,12 +1556,28 @@ class Env:
         "timed_out" – before it the train read nothing there and halved itself)."""
         jobs = [j for j in self.cs._jobs(self.cs.gh, run["id"], latest=True) if "verdict" not in j["name"]]
         out = []
+        github = set()
+        for j in jobs:                                   # task 0956: GitHub's own trouble, not the task's
+            if j.get("conclusion") not in ("failure", "cancelled", "timed_out"):
+                continue
+            why = HUNG if checkout_hung(j) else NO_ZIP if (
+                j["conclusion"] == "failure" and j["name"].startswith("Windows - install")
+                and no_zip(j, self.notes_of(j), jobs)) else ""
+            if why:
+                github.add(j["name"])
+                out.append(f"{GITHUB}{j['name']} | {why}")
+        jobs = [j for j in jobs if j["name"] not in github]
         for j in jobs:
             if j.get("conclusion") == "failure":
                 text = self._log_of(j)
+                over = [m for m in TIMED_OUT.findall(text) if "checkout" not in m[0].lower()]
+                if over and not failing_names(without_dump(text)):       # its work step's own limit: a stopped piece
+                    out.append(stop_line(j["name"], over[-1][1], stood_in(text), False))
+                    continue
                 if text.startswith(UNREAD):     # task 0823: the annotations name the test; gh's words stay in the step
                     text = noted(j["name"], self.notes_of(j)) or f"{UNREAD})"
-                out.append(without_dump(text))
+                text = without_dump(text)
+                out.append(text if text.strip() else f"{UNREAD})")     # never nothing: it is red (``only_github``)
         stopped = [j for j in jobs if j.get("conclusion") in ("cancelled", "timed_out")]
         before = {}
         for n in range(1, int(run.get("run_attempt") or 1)) if stopped else ():   # a run's own list has the last attempt
@@ -2039,6 +2124,10 @@ def _main_check(env, state: dict, main_sha: str, now: str, log) -> int | None:
         if env.rerun_failed(run):
             log(f"main's run {run['id']} is red – its failed jobs are re-run once; the train waits for it.")
             return 0
+    if st == "red" and attempt <= GITHUB_RERUNS and not state.get("main_red") and only_github(env.failed_logs(run)):
+        if env.rerun_failed(run):
+            log(f"main's run {run['id']} is red by GitHub's own trouble again – re-run once more; the train waits for it.")
+            return 0
     if st == "going" and attempt > 1:
         log(f"main's run {run['id']} is being re-run (attempt {attempt}) – the train waits for it.")
         return 0
@@ -2300,7 +2389,7 @@ def _ride(env, state, t, main_sha, now, log) -> int:
     if st == "none":
         age = env.minutes_since(t["when"])
         if age is not None and age > NO_RUN_MIN:
-            return _send_all_back(env, t, now, f"no test run started for {t['sha'][:7]} on {t['branch']} in "
+            return _send_all_back(env, t, now, f"{GITHUB_SAYS}: no test run started for {t['sha'][:7]} on {t['branch']} in "
                                   f"{NO_RUN_MIN} min", log)
         log(f"Train {t['version']}: no run yet for {t['sha'][:7]} on {t['branch']}.")
         return 0
@@ -2415,7 +2504,7 @@ def _red(env, state, t, run, now, log) -> int:
     attempt = int(run.get("run_attempt") or 1)
     # a piece GitHub stopped is run once more too, also when that was the re-run of another failure (task 0835j)
     fresh_stop = not failing and any(not p["before"] for p in stopped)
-    allowed = RERUNS if only_flaky(failing) or fresh_stop else 1
+    allowed = GITHUB_RERUNS if only_github(text) else RERUNS if only_flaky(failing) or fresh_stop else 1
     if attempt - 1 < allowed and t.get("reruns", 0) < allowed:
         if env.rerun_failed(run):
             def change(st):
@@ -2873,7 +2962,11 @@ def main(argv=None) -> int:
         text = env.failed_logs(env.cs.gh(f"repos/{env.cs.REPO}/actions/runs/{a.red}"))
         failing = {("realapp:" + _realapp_key(f[8:])) if f.startswith("realapp:") else f for f in failing_names(text)}
         print(f"run {a.red}: {shown(failing, text)}")
-        return 0 if failing or stopped_pieces(text) else 1
+        for job, why in github_pieces(text):
+            print(f"  {GITHUB_SAYS}: {job} – {why}")
+        if only_github(text):
+            print("  Nothing else is red: \"Re-run failed jobs\" on the run's page runs only these again.")
+        return 0 if failing or stopped_pieces(text) or github_pieces(text) else 1
     if a.settle:
         return settle(os.getcwd() if os.path.exists(os.path.join(os.getcwd(), ".git")) else ROOT)
     if a.recount:

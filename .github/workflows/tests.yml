@@ -76,7 +76,7 @@ jobs:
   precheck:
     name: Precheck (version, counts, the plan; picks the mode)
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 17              # 10 for its work + what two hanging checkouts lose (task 0956)
     permissions:
       contents: read
       actions: write                 # task 0383: reads runs; cancels its own run when it is stale
@@ -89,6 +89,7 @@ jobs:
       windows: ${{ steps.pre.outputs.windows }}
       build: ${{ steps.pre.outputs.build }}
       realpack: ${{ steps.pre.outputs.realpack }}
+      winlate: ${{ steps.pre.outputs.winlate }}  # task 0956: 'true' = GitHub is short of machines: Windows after the build
       par: ${{ steps.pre.outputs.par }}          # task 0400: jobs at once per matrix (work in progress shares the slots)
     env:
       GH_TOKEN: ${{ github.token }}
@@ -96,12 +97,61 @@ jobs:
       - name: Start the clock
         run: echo "JOB_T0=$(date +%s)" >> "$GITHUB_ENV"
 
-      - uses: actions/checkout@v7
+      - name: Checkout
+        id: co1
+        uses: actions/checkout@v7
+        timeout-minutes: 2             # task 0956: it takes 0.5 min; one that hangs (git fetch) is stopped and tried again
+        continue-on-error: true
+        with:
+          fetch-depth: 300             # the commit before, main, and (catch-up) where the branch parted from main
+
+      - name: The checkout did not end - stop its git
+        if: ${{ steps.co1.outcome != 'success' }}
+        shell: bash
+        run: |
+          echo "::warning title=Checkout::GitHub's checkout hung or failed - tried again (task 0956)"
+          if [ "$RUNNER_OS" = Windows ]; then
+            taskkill //F //IM git-remote-https.exe || true
+            taskkill //F //IM git.exe || true
+          else
+            pkill -9 -x git-remote-http || true      # Linux keeps 15 letters of a name
+            pkill -9 -x git || true
+          fi
+
+      - name: Checkout, second try
+        id: co2
+        if: ${{ steps.co1.outcome != 'success' }}
+        uses: actions/checkout@v7
+        timeout-minutes: 2
+        continue-on-error: true
+        with:
+          fetch-depth: 300             # the commit before, main, and (catch-up) where the branch parted from main
+
+      - name: The second checkout did not end - stop its git
+        if: ${{ steps.co1.outcome != 'success' && steps.co2.outcome != 'success' }}
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            taskkill //F //IM git-remote-https.exe || true
+            taskkill //F //IM git.exe || true
+          else
+            pkill -9 -x git-remote-http || true
+            pkill -9 -x git || true
+          fi
+
+      - name: Checkout, third try
+        if: ${{ steps.co1.outcome != 'success' && steps.co2.outcome != 'success' }}
+        uses: actions/checkout@v7
+        timeout-minutes: 3             # the last one: hangs or fails again = the job is red
         with:
           fetch-depth: 300             # the commit before, main, and (catch-up) where the branch parted from main
 
       - name: main for comparison
-        run: git fetch --no-tags --depth=300 origin main:refs/remotes/origin/main || true
+        run: |
+          for i in 1 2 3; do           # task 0956: one that hangs is stopped after a minute and tried again
+            if timeout -k 5 60 git fetch --no-tags --depth=300 origin main:refs/remotes/origin/main; then break; fi
+            rm -f .git/shallow.lock
+          done
 
       - uses: actions/setup-python@v7
         with:
@@ -135,7 +185,54 @@ jobs:
       - name: Start the clock
         run: echo "JOB_T0=$(date +%s)" >> "$GITHUB_ENV"
 
-      - uses: actions/checkout@v7
+      # task 0956: the checkout every job uses (YAML anchors, taken over with *checkout_... below)
+      - &checkout_1
+        name: Checkout
+        id: co1
+        uses: actions/checkout@v7
+        timeout-minutes: 2             # task 0956: it takes 0.5 min; one that hangs (git fetch) is stopped and tried again
+        continue-on-error: true
+
+      - &checkout_stop
+        name: The checkout did not end - stop its git
+        if: ${{ steps.co1.outcome != 'success' }}
+        shell: bash
+        run: |
+          echo "::warning title=Checkout::GitHub's checkout hung or failed - tried again (task 0956)"
+          if [ "$RUNNER_OS" = Windows ]; then
+            taskkill //F //IM git-remote-https.exe || true
+            taskkill //F //IM git.exe || true
+          else
+            pkill -9 -x git-remote-http || true      # Linux keeps 15 letters of a name
+            pkill -9 -x git || true
+          fi
+
+      - &checkout_2
+        name: Checkout, second try
+        id: co2
+        if: ${{ steps.co1.outcome != 'success' }}
+        uses: actions/checkout@v7
+        timeout-minutes: 2
+        continue-on-error: true
+
+      - &checkout_stop2
+        name: The second checkout did not end - stop its git
+        if: ${{ steps.co1.outcome != 'success' && steps.co2.outcome != 'success' }}
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            taskkill //F //IM git-remote-https.exe || true
+            taskkill //F //IM git.exe || true
+          else
+            pkill -9 -x git-remote-http || true
+            pkill -9 -x git || true
+          fi
+
+      - &checkout_3
+        name: Checkout, third try
+        if: ${{ steps.co1.outcome != 'success' && steps.co2.outcome != 'success' }}
+        uses: actions/checkout@v7
+        timeout-minutes: 3             # the last one: hangs or fails again = the job is red
 
       - uses: actions/setup-python@v7
         id: py
@@ -243,7 +340,11 @@ jobs:
       - name: Start the clock
         run: echo "JOB_T0=$(date +%s)" >> "$GITHUB_ENV"
 
-      - uses: actions/checkout@v7
+      - *checkout_1
+      - *checkout_stop
+      - *checkout_2
+      - *checkout_stop2
+      - *checkout_3
 
       - uses: actions/setup-python@v7
         id: py
@@ -308,7 +409,11 @@ jobs:
       - name: Start the clock
         run: echo "JOB_T0=$(date +%s)" >> "$GITHUB_ENV"
 
-      - uses: actions/checkout@v7
+      - *checkout_1
+      - *checkout_stop
+      - *checkout_2
+      - *checkout_stop2
+      - *checkout_3
 
       - uses: actions/setup-python@v7          # task 0583a: no pip cache (473 MB for one package: markdown)
         with:
@@ -405,11 +510,15 @@ jobs:
     if: ${{ needs.precheck.outputs.mode == 'full' && vars.FR_REACH != 'off' }}
     continue-on-error: true
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v7
+      - *checkout_1
+      - *checkout_stop
+      - *checkout_2
+      - *checkout_stop2
+      - *checkout_3
 
       - uses: actions/setup-python@v7
         id: py
@@ -448,12 +557,16 @@ jobs:
       || needs.precheck.outputs.mode == 'catchup'
       || (needs.precheck.outputs.mode == 'lane' && needs.precheck.outputs.build == 'true') }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 24              # < ci_layout.WIN_BUILD_WAIT: the Windows parts never give up before it ends
     steps:
       - name: Start the clock
         run: echo "JOB_T0=$(date +%s)" >> "$GITHUB_ENV"
 
-      - uses: actions/checkout@v7
+      - *checkout_1
+      - *checkout_stop
+      - *checkout_2
+      - *checkout_stop2
+      - *checkout_3
 
       - uses: actions/setup-python@v7
         with:
@@ -523,10 +636,10 @@ jobs:
     name: "Windows - install ${{ matrix.part.name }}: ${{ matrix.part.what }}"
     needs: precheck
     if: >-
-      ${{ needs.precheck.outputs.windows != '[]'
+      ${{ needs.precheck.outputs.windows != '[]' && needs.precheck.outputs.winlate != 'true'
       && contains(fromJSON('["full", "lane", "catchup"]'), needs.precheck.outputs.mode) }}
     runs-on: windows-2025
-    timeout-minutes: ${{ matrix.part.timeout }}      # task 0583a: 1.5 x the piece's plan + 15 for the build's wait
+    timeout-minutes: ${{ matrix.part.timeout }}      # the piece's own time (its step: .work) + the waits for the build
     strategy:
       fail-fast: false
       max-parallel: ${{ fromJSON(needs.precheck.outputs.par).windows }}   # task 0400
@@ -535,13 +648,18 @@ jobs:
     defaults:
       run:
         shell: pwsh
-    steps:
+    steps: &windows_steps
       - name: Start the clock
         run: '"JOB_T0=$([DateTimeOffset]::UtcNow.ToUnixTimeSeconds())" >> $env:GITHUB_ENV'
 
-      - uses: actions/checkout@v7
+      - *checkout_1
+      - *checkout_stop
+      - *checkout_2
+      - *checkout_stop2
+      - *checkout_3
 
       - uses: actions/setup-python@v7
+        timeout-minutes: 10
         with:
           python-version: "3.13"
 
@@ -558,12 +676,14 @@ jobs:
       - name: Blender zip from the cache
         id: cache-blender
         uses: actions/cache@v6
+        timeout-minutes: 10
         with:
           path: ${{ runner.temp }}/blender-zip
           key: blender-${{ steps.pin.outputs.version }}-windows-x64-zip
 
       - name: Download Blender (only when not cached)
         if: steps.cache-blender.outputs.cache-hit != 'true'
+        timeout-minutes: 15
         env:
           BLENDER_VERSION: ${{ steps.pin.outputs.version }}
           BLENDER_SHA256: ${{ steps.pin.outputs.sha }}
@@ -581,26 +701,30 @@ jobs:
         id: wait
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python tools/ci_wait_build.py --timeout-min 15   # < the job's timeout (ci_layout.WIN_BUILD_WAIT)
+        run: python tools/ci_wait_build.py --queue-min 60 --timeout-min 26   # ci_layout.WIN_QUEUE_WAIT, WIN_BUILD_WAIT
 
       - uses: actions/download-artifact@v8
+        timeout-minutes: 10
         with:
           name: windows-installer
           path: ${{ runner.temp }}/release
 
       - uses: actions/download-artifact@v8
+        timeout-minutes: 10
         if: ${{ matrix.part.part == 'u' }}
         with:
           name: windows-installer-old
           path: ${{ runner.temp }}/release-old
 
       - uses: actions/download-artifact@v8
+        timeout-minutes: 10
         if: ${{ matrix.part.part == 'u' }}
         with:
           name: update-listing
           path: ${{ runner.temp }}/update-listing
 
       - uses: actions/download-artifact@v8
+        timeout-minutes: 10
         with:
           name: assets-test-pack
           path: ${{ runner.temp }}/assets-test
@@ -631,6 +755,7 @@ jobs:
         if: steps.pack.outputs.real == 'true'
         id: cache-pack
         uses: actions/cache@v6
+        timeout-minutes: 10
         with:
           path: ${{ runner.temp }}/assets-pack
           key: assets-windows-${{ steps.pack.outputs.version }}-${{ steps.pack.outputs.sha256 }}
@@ -649,6 +774,7 @@ jobs:
           if ($hash -ne $env:SHA) { Remove-Item $env:ZIP; throw "checksum mismatch: $hash" }
 
       - name: "Part ${{ matrix.part.name }}: ${{ matrix.part.what }}"
+        timeout-minutes: ${{ matrix.part.work }}     # task 0956: the job's own limit holds the long wait too
         env:
           BLENDER_VERSION: ${{ steps.pin.outputs.version }}
           PART: ${{ matrix.part.part }}
@@ -706,6 +832,26 @@ jobs:
           $line = "⏱️ Windows ${{ matrix.part.name }}: {0:N1} min (planned ${{ matrix.part.minutes }})" -f $m
           $line; $line >> $env:GITHUB_STEP_SUMMARY
 
+  # Task 0956: the same parts when GitHub is short of machines (precheck: winlate) – a Windows machine is asked for only
+  # once the build is done, so none stands idle for a build that has no machine itself. One of the two jobs is skipped
+  windows-late:
+    name: "Windows - install ${{ matrix.part.name }}: ${{ matrix.part.what }}"
+    needs: [precheck, build]
+    if: >-
+      ${{ needs.precheck.outputs.windows != '[]' && needs.precheck.outputs.winlate == 'true'
+      && contains(fromJSON('["full", "lane", "catchup"]'), needs.precheck.outputs.mode) }}
+    runs-on: windows-2025
+    timeout-minutes: ${{ matrix.part.timeout }}
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(needs.precheck.outputs.par).windows }}
+      matrix:
+        part: ${{ fromJSON(needs.precheck.outputs.windows) }}
+    defaults:
+      run:
+        shell: pwsh
+    steps: *windows_steps
+
   # Task 0356: the REAL Fresing assets pack – the download installer/assets_pin.json names (the pin comes with task 0358),
   # fetched as Blender's zip is (GitHub's cache by version + sha256; on a miss curl from the public release + sha256sum -c),
   # then tools/assets_check.py and the with-pack tests (tests/real_pack/). Skipped while there is no pin; once there is
@@ -721,7 +867,11 @@ jobs:
       - name: Start the clock
         run: echo "JOB_T0=$(date +%s)" >> "$GITHUB_ENV"
 
-      - uses: actions/checkout@v7
+      - *checkout_1
+      - *checkout_stop
+      - *checkout_2
+      - *checkout_stop2
+      - *checkout_3
 
       - uses: actions/setup-python@v7
         id: py
@@ -787,7 +937,7 @@ jobs:
 
   verdict:
     name: "Tests - verdict${{ needs.precheck.outputs.mode == 'lane' && ' (lane run - not a release check)' || needs.precheck.outputs.mode == 'catchup' && ' (catch-up)' || '' }}"
-    needs: [precheck, suite, demo, real-app, build, windows, real-pack]
+    needs: [precheck, suite, demo, real-app, build, windows, windows-late, real-pack]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -797,6 +947,7 @@ jobs:
     steps:
       # task 0583a: every piece with its result and planned minutes (a failed piece can be re-run by itself)
       - uses: actions/checkout@v7
+        timeout-minutes: 2             # task 0956: only the list of pieces needs it
         if: ${{ contains(fromJSON('["full", "lane", "catchup"]'), needs.precheck.outputs.mode) }}
         continue-on-error: true      # a hiccup here never turns the verdict red
 
@@ -823,10 +974,18 @@ jobs:
           DEMO: ${{ needs.demo.result }}
           REAL: ${{ needs.real-app.result }}
           BUILD: ${{ needs.build.result }}
-          WIN: ${{ needs.windows.result }}
+          WIN_EARLY: ${{ needs.windows.result }}
+          WIN_LATE: ${{ needs.windows-late.result }}
+          LATE: ${{ needs.precheck.outputs.winlate }}
+          WIN_WANT: ${{ needs.precheck.outputs.windows != '[]' }}
           RPACK: ${{ needs.real-pack.result }}
           RPACK_WANT: ${{ needs.precheck.outputs.realpack }}
         run: |
+          # task 0956: the Windows parts are one of two jobs (winlate says which); the other must be skipped. Planned
+          # parts that did not run are never green
+          if [ "$LATE" = true ]; then WIN=$WIN_LATE; OTHER=$WIN_EARLY; else WIN=$WIN_EARLY; OTHER=$WIN_LATE; fi
+          if [ "$OTHER" != skipped ]; then WIN="both-$WIN-$OTHER"; fi
+          if [ "$WIN_WANT" = true ] && [ "$WIN" = skipped ]; then WIN=not-run; fi
           echo "mode=$MODE precheck=$PRE suite=$SUITE demo=$DEMO real-app=$REAL build=$BUILD windows=$WIN real-pack=$RPACK (wanted: $RPACK_WANT)"
           ok=false
           # lane / catch-up: every job the precheck planned is green; a job it did not plan is skipped (a failed job
@@ -878,7 +1037,11 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - uses: actions/checkout@v7
+      - *checkout_1
+      - *checkout_stop
+      - *checkout_2
+      - *checkout_stop2
+      - *checkout_3
 
       - uses: actions/setup-python@v7
         with:
@@ -944,7 +1107,7 @@ jobs:
     needs: [release]
     if: ${{ !cancelled() && needs.release.result == 'success' && needs.release.outputs.publish == 'true' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       contents: write                # a rehearsal's draft is shown only to a key that may write; nothing is written
     env:
@@ -952,7 +1115,11 @@ jobs:
       TAG: ${{ needs.release.outputs.tag }}
       PRERELEASE: ${{ needs.release.outputs.prerelease }}
     steps:
-      - uses: actions/checkout@v7
+      - *checkout_1
+      - *checkout_stop
+      - *checkout_2
+      - *checkout_stop2
+      - *checkout_3
 
       - name: Fetch them with the key
         run: |
@@ -989,7 +1156,11 @@ jobs:
       run:
         shell: pwsh
     steps:
-      - uses: actions/checkout@v7
+      - *checkout_1
+      - *checkout_stop
+      - *checkout_2
+      - *checkout_stop2
+      - *checkout_3
 
       - uses: actions/setup-python@v7
         with:
@@ -1047,7 +1218,7 @@ jobs:
       ${{ !cancelled() && needs.release.result == 'success' && needs.release-check.result == 'success'
       && needs.release.outputs.publish == 'true' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: write
     env:
@@ -1055,7 +1226,11 @@ jobs:
       GH_REPO: ${{ github.repository }}
       TAG: ${{ needs.release.outputs.tag }}
     steps:
-      - uses: actions/checkout@v7
+      - *checkout_1
+      - *checkout_stop
+      - *checkout_2
+      - *checkout_stop2
+      - *checkout_3
 
       # both checks ask GitHub with this job's key: no public access needed (task 0790)
       - name: Mark it "latest" - the release every installed app is offered
