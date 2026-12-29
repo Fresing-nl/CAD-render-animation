@@ -138,8 +138,8 @@ def rear(v):
     e = End(v)
     f = form(STERN, BACK, BLUNT, BLUNT, v)
     p = Pressed()
-    p.crease([(-1.10, 2.690), (-.70, 2.640), (0, 2.620), (.70, 2.640), (1.10, 2.690)], .010, .05, "front", ends=.22)
-    p.crease([(-1.10, 2.020), (-.70, 1.950), (0, 1.925), (.70, 1.950), (1.10, 2.020)], .010, .05, "front", ends=.22)
+    p.crease([(-1.10, 2.690), (-.70, 2.640), (0, 2.620), (.70, 2.640), (1.10, 2.690)], .009, .062, "front", ends=.22)
+    p.crease([(-1.10, 2.020), (-.70, 1.950), (0, 1.925), (.70, 1.950), (1.10, 2.020)], .009, .062, "front", ends=.22)
     s = e.sheet(f, p)
     near, out = e.near, e.out
     s.cut("REAR GLASS", s.by("front", VIEW), "tint_dark", gap=0, lip=False)

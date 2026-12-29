@@ -3,8 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from ..kit import Part
-from ..bus_kit import dress, lamp_over, part, rbox, shoulder, tagged
+from ..bus_kit import dress, lamp_over, part, rbox, shoulder, smoothstep, tagged
 
 
 def lifted(points, knots, k=1):
@@ -35,24 +34,28 @@ def closed(e, v, name, back):
     t, r = v.roof_z + v.fairing, 1.050
     q = float(shoulder(v.half, t, inner=r)[-1, 1]) - .002
     e.out.append(part(back, "body", np.array([(.004, r, v.roof_z - .03), (.004, -r, v.roof_z - .03), (.004, -r, q), (.004, 0, t - .006), (.004, r, q)]), np.array([[0, 2, 1], [0, 3, 2], [0, 4, 3]]), 20))
-    # The line at the joint is read off every piece that reaches it: the painted panel alone ends above the corner glass, which then moved 5 cm inwards.
-    # Only the skin counts (a lining behind it would push it out), and between two points the way to the roof's line is shared out, not the line itself: at the light level there are few.
-    V = np.concatenate([p.V for p in e.out if not p.name.endswith("BACK")])
-    V = V[(np.abs(V[:, 0]) < .006) & (V[:, 2] > t - .40)]
-    c = np.array([v.half - .50, t - .70])
+    # ``End.meet`` reads the joint off one piece in 24 directions; here the painted panel ends above the corner glass, which that moved 5 cm inwards. So: every piece that
+    # reaches the joint counts, only its skin (12 mm round the roof's line; a turned edge or a lining lies further in), and what is shared out is the way to that line.
+    c, low, reach = np.array([v.half - .50, t - .70]), t - .40, .24
     turn = lambda P: np.arctan2(P[:, 1] - c[1], P[:, 0] - c[0])                                               # noqa: E731
     L = shoulder(v.half, t, n=120, inner=0.0)
     L = L[np.argsort(turn(L))]
-    far = lambda a: np.interp(a, turn(L), np.hypot(*(L - c).T))                                               # noqa: E731
-    Q = np.stack([np.abs(V[:, 1]), V[:, 2]], 1)
-    a, off = turn(Q), np.hypot(*(Q - c).T) - far(turn(Q))
-    a, off = a[np.abs(off) < .05], off[np.abs(off) < .05]
-    if len(a) < 4:
+    L = np.stack([np.interp(np.linspace(0, 119, 2000), np.arange(120), q) for q in L.T], 1)                    # (fine: straight between two points, not round)
+    line, far = turn(L), np.hypot(*(L - c).T)
+    flat = lambda P: np.stack([np.abs(P[:, 1]), P[:, 2]], 1)                                                   # noqa: E731
+    skin = [p for p in e.out if not p.name.endswith("BACK") and p.V[:, 0].min() < reach]
+    V = np.concatenate([p.V[(np.abs(p.V[:, 0]) < .006) & (p.V[:, 2] > low)] for p in skin])
+    a = turn(flat(V))
+    off = np.hypot(*(flat(V) - c).T) - np.interp(a, line, far)
+    a, off = a[np.abs(off) < .012], off[np.abs(off) < .012]
+    if not len(a):
         return
     k = np.floor(a / .06)
     own = np.array([(a[b], off[b]) for n in np.unique(k) for b in [np.flatnonzero(k == n)[np.argmax(off[k == n])]]])
-    A = np.linspace(turn(L)[0], turn(L)[-1], 480)
-    r = far(A) + np.interp(A, *own.T)
-    e.out.append(Part("LINE BACK", "body", np.stack([0 * A, c[0] + r * np.cos(A), c[1] + r * np.sin(A)], 1), np.zeros((0, 3), int), np.zeros((480, 3))))
-    e.meet(v.half, t, "LINE BACK")
-    e.out.pop()
+    for p in skin:
+        on = (p.V[:, 0] < reach) & (p.V[:, 2] > low)
+        W = p.V[on]
+        a = turn(flat(W))
+        d = -np.interp(a, *own.T) * (1 - smoothstep(np.clip(W[:, 0] / reach, 0, 1))) * smoothstep(np.clip((W[:, 2] - low) / .06, 0, 1))
+        p.V = p.V.copy()
+        p.V[on] = W + np.stack([0 * d, np.sign(W[:, 1]) * np.cos(a) * d, np.sin(a) * d], 1)
