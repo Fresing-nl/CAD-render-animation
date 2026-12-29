@@ -57,3 +57,4 @@ does the real-app test of the panel (6 checks).
 
 **Runs:** two `[full run]`s. The first (52402059381) had two red pieces, neither from this task: `test_bus_note` (a note on `main` was ahead of its code: `tasks/0888/BUS-API.md`, 0888b; the four rows
 now say what the code on `main` says, and the test names the two files) and a PC-check piece that passed 26 of 26 but took 10 minutes on a slow runner. The second (52411281376): green, 185 jobs, 112 minutes, most of it waiting for runners.
+Queued with `--as-merged`: the check missed the row of 0930, which `main` itself had split into 0930a and 0930b; both are there.
