@@ -6960,7 +6960,7 @@
   {
    "id": "scene.vehicles_own",
    "title": "Own vehicles: one of every type saved as a file, read back and put down; the page's picture timed",
-   "since": "next",
+   "since": "0.2.713",
    "modes": [
     "full"
    ],

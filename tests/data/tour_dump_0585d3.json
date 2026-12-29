@@ -797,7 +797,7 @@
    "models": [],
    "build": "build_road_vehicles",
    "added": "0.2.705",
-   "changed": ""
+   "changed": "0.2.713"
   },
   {
    "id": "maker",
@@ -2282,7 +2282,7 @@
    "title": "Vehicles: save your own",
    "see": "Try it: click the vehicle that stands alone and press Change…. Under Paint press the button beside Scheme and pick a picture, then Save as mine…: give it a name. It stands under Mine on the page, and first in the Assets window's tab Vehicles, in every project. The arrow beside its name renames, copies or deletes it. The check saves one vehicle of every type in a temporary folder and reads it back.",
    "where": "5 Scene & Render > Vehicles > Change… > Save as mine…",
-   "since": "next",
+   "since": "0.2.713",
    "changed": "",
    "shot": "Vehicles: pick, change, many",
    "animation": "",
@@ -11195,7 +11195,7 @@
   "road_vehicles": {
    "fp": "a3f98d82fb996bac",
    "added": "0.2.705",
-   "changed": "",
+   "changed": "0.2.713",
    "models": [],
    "helpers": [
     "_check_vehicles"
@@ -11208,7 +11208,7 @@
     },
     "vehicle_own": {
      "fp": "55c1318f3b5b424b",
-     "since": "next",
+     "since": "0.2.713",
      "changed": ""
     }
    }

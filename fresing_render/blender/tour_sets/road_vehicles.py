@@ -6,7 +6,7 @@ from ...core import places
 from ..tour import Build, LOOK, _check, _shot, stop, tour_set
 
 
-@tour_set("road_vehicles", "Vehicles of the app", added="0.2.705", order=490.5)
+@tour_set("road_vehicles", "Vehicles of the app", added="0.2.705", changed="0.2.713", order=490.5)
 def build_road_vehicles(b: Build):
     """Task 0836g: a queue made in one go, one of it changed by hand, and one that was put down alone."""
     from .. import ops_vehicles
@@ -38,4 +38,4 @@ stop("vehicle_own", LOOK, "road_vehicles", "Vehicles: save your own",
      "Try it: click the vehicle that stands alone and press Change…. Under Paint press the button beside Scheme and pick a picture, then Save as mine…: give it a "
      "name. It stands under Mine on the page, and first in the Assets window's tab Vehicles, in every project. The arrow beside its name renames, "
      "copies or deletes it. The check saves one vehicle of every type in a temporary folder and reads it back.",
-     where=places.where("FRESING_PT_road_vehicles") + " > Change… > Save as mine…", since="next", shot="Vehicles: pick, change, many", check=_check_own, order=291.5)
+     where=places.where("FRESING_PT_road_vehicles") + " > Change… > Save as mine…", since="0.2.713", shot="Vehicles: pick, change, many", check=_check_own, order=291.5)

@@ -5,6 +5,18 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.713 – 29 Dec 2026 – The truck page: pictures of every choice, and vehicles of your own (task 0883m)
+
+- **Surroundings > Vehicles > Add vehicle…**: every choice shows as pictures of your own vehicle – bodies, grilles, bumpers, cranes, wheels, paint
+  schemes. What does not fit is grey and says why.
+- **Random** for the whole vehicle or for one group (only the paint, only the wheels …), with locks, **What is it for?** and **Where?**; **Back** takes up to ten steps back.
+- **Paint**: 21 schemes in your colours (RAL), a company name or **your logo** on the sides, the cab or the rear, and frame, wheels, crane or curtain in a
+  colour of their own. For trucks, trailers and vans.
+- **Save as mine…**: keep a vehicle for every project, for your department or your company. It stands under **Mine** on the page and first in the Assets window's
+  new tab **Vehicles**; copy, rename, delete it or send its file to a colleague. Works for every type of vehicle.
+- **Ready-made**: twelve trucks to start from.
+- Several vehicles selected: give all of them one group, for example the same paint, in one go.
+
 ## 0.2.712 – 29 Dec 2026 – A 3D print never spoils the last good one (0935) · What changed is seen (0937) · Uninstall and repair keep your files (0943)
 
 ### A 3D print never spoils the last good one (task 0935)
