@@ -9,19 +9,15 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-
-## On the train
-
-train 0.2.709 · train/0.2.709 · 4e0f2cdc669f189b13f844179aa5264be989cf09 · tasks 0852m, 0842c · started 29 Dec 00:55
-task 0852m · claude/determined-knuth-3u878d · 01ab766407551cfd474496dbb2da2e029d6add2a · run 52391896300 · queued 28 Dec 23:43
-task 0842c · claude/bold-davinci-h6goqs · 0fa2336f61e9899b22d7f1810fd39302c7f7343a · run 52391502583 · queued 29 Dec 00:07
+task 0905b · claude/great-noether-tznltb · 29285b9ccc6ff2b56b2cabad9f67441cc764e093 · run 52414855906 · queued 29 Dec 03:50
+task 0935 · claude/clever-ptolemy-vsnaic · 5ffa1ace7fb1f501efae2de77e3aa00aedb1295e · run 52416287760 · queued 29 Dec 03:53
+task 0943 · claude/nice-planck-jz55q7 · 8644fbc2ae29c09f3929f413feea34c4cdf668ae · run 52430853440 · queued 29 Dec 04:01
+task 0870d · claude/youthful-wright-2bzrhs · 08b82c3d37fcab14fe3e3bd53a5f2c8290af8dd0 · run 52435532682 · queued 29 Dec 04:09
+task 0944 · claude/dreamy-keller-1xb3co · 2ac817041f394858599917d8dae58be7be109c45 · run 52431425770 · queued 29 Dec 04:20
+task 0937 · claude/hopeful-carson-b3mycr · cab536239d3a1bc9b5cca92968dc89da1597cfe1 · run 52423900369 · queued 29 Dec 04:21
 
 ## Left the train
 
-- 28 Dec 00:31 task 0859i sent back: train 0.2.696 (tasks 0859i) red in run 52184754498 (realapp:pccheck:Exploded, realapp:pccheck:motion.exploded_views) – fix, push, wait for green, queue again
-- 28 Dec 00:32 task 0884c waits for the next train: a conflict with task(s) 0626b, 0857g in tools/colour_inventory.py, which are not on main yet
-- 28 Dec 00:32 task 0889c waits for the next train: a conflict with task(s) 0626b, 0857g in tools/colour_inventory.py, which are not on main yet
-- 28 Dec 01:03 train 0.2.696 (tasks 0626b, 0857g, 0656a) red in run 52189068281 (realapp:pccheck:Exploded, realapp:pccheck:motion.exploded_views, tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target): looks like main or the test, not the tasks (realapp:pccheck:Exploded, realapp:pccheck:motion.exploded_views failed with task(s) 0859i on board too) – tasks 0626b, 0857g, 0656a wait again in front, at most 1 on the next train
 - 28 Dec 01:23 train 0.2.696 landed on main: tasks 0626b (1c87ad5)
 - 28 Dec 01:24 task 0884c waits for the next train: a conflict with task(s) 0857g, 0656a in tools/colour_inventory.py, which are not on main yet
 - 28 Dec 01:24 task 0889c waits for the next train: a conflict with task(s) 0857g, 0656a in tools/colour_inventory.py, which are not on main yet
@@ -48,3 +44,7 @@ task 0842c · claude/bold-davinci-h6goqs · 0fa2336f61e9899b22d7f1810fd39302c7f7
 - 28 Dec 23:18 train 0.2.707 landed on main: tasks 0859j (9a047ac)
 - 29 Dec 00:49 train 0.2.708 landed on main: tasks 0893a (ed13a9b)
 - 29 Dec 00:55 task 0905b sent back: a conflict with main in fresing_render/blender/ui_vehicles.py – merge main into your branch, push, queue again
+- 29 Dec 02:59 train 0.2.709 landed on main: tasks 0852m, 0842c (3bc4fe7)
+- 29 Dec 04:19 train 0.2.710 landed on main: tasks 0929 (e8126dd)
+- 29 Dec 04:21 task 0905b waits for the next train: a conflict with task(s) 0936, 0931, 0890b, 0894b, 0934 in fresing_render/blender/vehicles.py, fresing_render/core/vehicles/page.py, which are not on main yet
+- 29 Dec 04:51 train 0.2.711 landed on main: tasks 0936, 0931, 0890b, 0894b, 0934 (472cfbc)

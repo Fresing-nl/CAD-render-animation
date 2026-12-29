@@ -137,6 +137,16 @@ number plates that exist nowhere.
 4. **Place it: click where it goes.** The vehicle hangs on the mouse and stands on the ground, leaning with a slope. **R** turns it 15° (Shift+R the
    other way); beside a road of the terrain it turns with the lane. Click puts it down, Esc stops.
 
+<a id="vehicle-paint"></a>
+**Paint, ready paints, your own logo.** Under **Paint** you pick how it is painted and the colours: from the list, or type a RAL number. A concrete mixer and a
+refuse collector have more there:
+
+- **Ready paints** – cab, frame and body in colours that go together, one click. Every colour can be changed after that.
+- Colours of their own for parts of the body: the drum, its second colour, the hopper and chute; the container, its frames, the tail. The mixer's
+  **Drum's paint** chooses the look: one colour, two colours, bands, rings, fields, a stripe that winds round, bare steel.
+- **Logo or name** – type a name, or take the logo of a brand kit with the arrow beside it. **Stands on** says where: the sides, the cab, the rear, the
+  drum (it turns with it), the water tank, the mud flaps. Only places this vehicle has are shown.
+
 **The first time takes longer.** A truck's cab or a van's body that this PC has not made yet takes about 10 to 60 seconds, a long row of different vans
 a few minutes. The app does this beside your work: the bar at the bottom shows how far it is, **Esc** stops it. The next time the shape is there at once.
 
@@ -171,7 +181,11 @@ Choose which types are among them and how they are painted: as on the road, all 
 four different bodies per design, so you wait for them only once; colours, number plates and dirt differ on each. For another body, change that van.
 
 Each set has its own box in the panel. **Shuffle** makes other vehicles on the same places, each time you press it; what you changed or moved yourself
-stays, and what you deleted stays away. **Settings…** changes the set.
+stays, and what you deleted stays away. A small change counts too: its lamps switched, a few millimetres aside, a slight turn. A vehicle that carries
+something of yours – a load, a machine, a lamp, a camera – stays as well. **Settings…** changes the set.
+
+**What you put on a vehicle is yours.** Change the vehicle and it stays on it, in the same place. Remove the vehicle or its whole set and it stays
+where it stood; one line tells you what was let loose.
 
 **Change the quay's plain vehicles** appears when the real quay has its simple vans and flat-beds: it makes them vehicles of this page, on the same
 places. Tick **Plain vehicles** to have the simple ones back.

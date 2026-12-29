@@ -9,10 +9,11 @@ from __future__ import annotations
 import math
 
 from .. import ral
-from . import paint, spec
+from . import paint, spec, spots
 
 ALL = "*"                          # in ``touched``: the whole vehicle, not single choices
 SCHEME_COLOURS = {"white": 0, "one": 1, "contractor": 1, "cab": 2, "line": 3, "stripes": 3, "company": 2}
+LOGO = ("kit", "logo_at", "logo_size")            # of the paint: the user's own logo, whatever the colours are
 NO_COLOUR = "'{}' is no colour the app knows: type a RAL number such as 5010, or #1A2B3C"
 
 
@@ -222,10 +223,63 @@ class Page:
         old = self.sp["paint"]
         new = paint.random_paint(self.sp.get("seed", 0), self.sp, held=(s,))
         n = SCHEME_COLOURS.get(s, 0)
-        self._set({"paint": {**new, **{k: old[k] for k in ("c1", "c2", "c3", "kit")[:n] if old.get(k) and s != "contractor"}}})
+        self._set({"paint": {**new, **{k: old[k] for k in ("c1", "c2", "c3", "kit")[:n] if old.get(k) and s != "contractor"}, **{k: old[k] for k in (*LOGO, *self.painted()) if old.get(k)}}})
+        if self.sp["paint"].get("kit"):                                    # (no other firm's name beside the user's own)
+            self.sp["paint"].pop("name", None)
 
     def colour(self, which: str, value: str) -> None:
         self._set({"paint": {**self.sp["paint"], which: value}})
+
+    # ---- what a body has of its own (task 0894b)
+    @property
+    def body(self):
+        """The body's module, or None."""
+        return paint.body_of(self.sp)
+
+    def painted(self) -> dict:
+        """{word: label} of what has a colour of its own on this body: {"vessel": "Drum"}."""
+        return dict(getattr(self.body, "painted", None) or {})
+
+    def ready(self) -> tuple:
+        """The body's ready paints."""
+        return tuple(getattr(self.body, "ready", ()) or ())
+
+    def take_ready(self, key: str) -> None:
+        """One of them; the user's own logo stays on."""
+        r = next((r for r in self.ready() if r.id == key), None)
+        if r is not None:
+            old = self.sp["paint"]
+            self._set({**{"body_" + k: v for k, v in r.choose.items()}, "paint": {**r.paint, **{k: old[k] for k in LOGO if old.get(k)}}})
+
+    def is_ready(self) -> str:
+        """The label of the ready paint it wears now, "" = its own."""
+        pt = {k: v for k, v in self.sp["paint"].items() if k not in LOGO}
+        return next((r.label for r in self.ready() if r.paint == pt and all(spec.value(self.sp, "body_" + k) == v for k, v in r.choose.items())), "")
+
+    def places(self) -> dict:
+        """{id: words}: where a logo can go on this vehicle."""
+        own = getattr(self.body, "logo_at", ()) or ()
+        side = {"drum": "Drum"} if "drum" in own else {"side": "Sides"}
+        truck = spec.design_of(self.sp).frame is not None and self.group == "truck"
+        open_rear = "low_tail" in (getattr(self.body, "gives", ()) or ()) or "drum" in own             # a hopper, a chute: no plate for it there
+        return {**side, **({"cab": "Doors"} if truck else {}), **({} if open_rear else {"rear": "Rear"}), **{k: spots.NAMES[k] for k in own if k != "drum"}, **({"flaps": spots.NAMES["flaps"]} if truck else {})}
+
+    def logo(self, name: str) -> None:
+        """The user's own logo (a brand kit's name) or a name he types; "" = none. The paint stays."""
+        pt = {k: v for k, v in self.sp["paint"].items() if k not in ("kit", "name")}
+        self._set({"paint": {**pt, **({"kit": name} if name else {})}})
+
+    def logo_on(self, where: str) -> None:
+        """Put the logo there, or take it away; the last one stays."""
+        got = self.logo_at()
+        got = [w for w in got if w != where] if where in got else [*got, where]
+        if got:
+            self._set({"paint": {**self.sp["paint"], "logo_at": got}})
+
+    def logo_at(self) -> list:
+        ok = self.places()
+        got = self.sp["paint"].get("logo_at") or ("side",)
+        return [w for w in dict.fromkeys("drum" if w == "side" and "drum" in ok else w for w in ((got,) if isinstance(got, str) else got)) if w in ok]
 
     def lock(self, name: str) -> None:
         self.locks ^= {name}

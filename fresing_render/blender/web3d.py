@@ -1616,9 +1616,10 @@ class Job:
     def _steps(self):
         from . import spool
         self._spool_solids = spool.web_begin(self.scene)    # task 0174: the full layers as one solid on the page
-        from . import ops_screen_video
-        stills = None
+        from . import lifting_landing, ops_screen_video
+        stills, slack = None, []
         try:
+            slack = lifting_landing.web_begin(self.scene)   # task 0852m: a lift's slings straight on the page
             stills = ops_screen_video.web_begin(self.scene)  # task 0579b3: each screen's still of the first frame
             yield from self._steps_inner()
         finally:
@@ -1627,6 +1628,7 @@ class Job:
                 self._drawn.close()
             if self._around is not None:
                 self._around.close()
+            lifting_landing.web_end(slack)
             spool.web_end(self.scene, self._spool_solids)
 
     def _steps_inner(self):

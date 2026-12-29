@@ -1,6 +1,6 @@
 # 0928 – "Load above the ground" says the same with and without swing
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – after 0852m and 0926 are on `main` (same file `lifting_rig.py`) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Branch:** the session's
 **Started by:** lead, 28 Dec 2026, from `tasks/0803b/REVIEW-2nd.md` (the second AI's review of 0803b; both faults with their steps; the lead read the lines: `still_matrix` takes only the swing off, `surface_at` casts against the film)
 **Area:** `blender/lifting_rig.py` (`still_matrix`, `surface_at`, the ground row), `blender/winch_sea.py` (the extra rope), `blender/swing.py`; tests, `changes/0928.md`. **Not:** how loads swing in the film
 

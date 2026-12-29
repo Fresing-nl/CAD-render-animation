@@ -25,6 +25,35 @@ The lead read the lines of the ones marked •; the others are the second AI's w
 4. **0861c 1:** no dust lost because another source lies much deeper. **2:** a cloud under water stays under the water, waves too.
 **Done when** also: a beach-to-sea drive with a tool dug 6 m deep beside dry dust, in the view and rendered, shows both clouds; time per picture before and after.
 
+## Report 0934
+
+**Every finding was seen on `main` before it was mended**, and each has a test that fails on the old code (17 of the 79 tests in the four files are red there; a few of them only because a function has a new form).
+
+| Finding | Before | Now |
+| --- | --- | --- |
+| 0933a 2 deck | the four corners lowest at the start: a pitched deck read wrong | the whole underside of the deck's box (9 points), at every place |
+| 0933a 3 ground | gravel and mud gave the same 3.258 m | the ground's live state is part of the key: worked out again |
+| 0874 1 wave | 5 minutes were looked at in 24 stops: "no wave"; in truth one after 51 m | every place up to the first hit; 0.02 s (was 0.5 s); the first contact stays when the deck goes under later |
+| 0933a 4 tracks | one track set ticked: all eight tracks sank 60 mm, six of them without a print | only ticked tracks sink, the others stand on the ground as it is |
+| 0874 2 wet mark | the edge followed "up": it wandered when a part turned over | the mark is kept in the part's own axes; each link of a track has its own |
+| 0861c 1 dust | the render's block was 4.5 m high: beside a source 6 m deep the dry dust was gone | larger cells before anything is cut off |
+| 0861c 2 cloud | was drawn above the water too | ends one cell under the water, waves too; dust stays over it |
+
+**Found beside them, same function (0861c 1 sideways):** where dust spread wider than the block, the block went as near the camera as it could, also where there was no dust: **the picture was empty**. The film of "Done when" showed it: 2,086 puffs, none drawn. Now the block lies round the dust nearest to the camera, and a camera far away gets larger cells. Three tests.
+
+**The film** (wading example, beach to sea, tool driven to 6.5 m, a box dragged through dry sand beside it; 4-core web machine): both clouds are in the block of the render (24 × 96 × 96) and of the view (16 × 48 × 48), before: neither. Time per picture (median of the last 40): **0.58 s before, 0.45 s after**; Build 13.6 / 14.6 s; Cycles picture 121 / 128 s. Rendered with thick dust, left without and right with the clouds, below with the sea hidden: `tasks/img/0934_clouds.jpg`.
+
+What the film does not show: the view was checked by its block's numbers, not by a screenshot. The film's cloud reaches 0.8 m under the water, because the soil the tool throws up starts near the bed, not at the tool's tip; a source really 6 m deep beside a dry one is checked by a test, not by the film.
+
+**Files outside the list:** `core/track_ride.py` (a track's own ground; finding 0933a 4 cannot be mended without it), `tasks/0874/WADING-API.md`, `tests/data/compat/fields.json` (new field `fr_wet_way`, worked out by Build, nothing the user chose).
+
+**Open**
+- A made chain (one object that repeats a link, no CAD links) has one wet mark for the whole chain, as before.
+- A film built before keeps its old numbers for the wet mark until Build is pressed again (said in What's new).
+- With the camera far away and dust spread wide, the cloud is drawn in larger cells; when a camera flies in, the cell size changes once.
+
+**Runs:** one full run on `048b1f182` (52415635853), green after its failed jobs were run once more: two hung while fetching the code, one Windows job waited too long for the build, one test piece hung (its three files take 45 s here and use none of the changed files). **Model:** Opus · Medium was right.
+
 # 0935 – A 3D print never spoils the last good one
 
 **Files:** `core/print_model.py`, `blender/print_model.py`, `ops_print_model.py`; guide.
@@ -75,6 +104,32 @@ Model: Opus, as the table says; right for this.
 **Files:** `core/lifting_multi_sheet.py`, `core/lifting_multi_sea.py`, `blender/lifting_multi_plan.py`, `lifting_multi_table.py`, `lifting_multi_sea.py`, `winch_sea.py`, `lifting_deck.py`, `steps/joint.py`, `core/lift_place.py`. **Not:** `lifting_rig.py`, `lifting_path.py` (0852m, 0928, 0930b).
 From 0933b: **2** (97 % and 103 % on one page) · **3** (58 % stays after the wave height changed) · **4** (a slew step misses a no-go area) · **5** (the winch line says ± 0.05 m, the hooks move ± 0.4 m) · **8** (vessel motion on after Build) · **10** (an A-frame that reaches says "no chart") · both smaller points.
 **Done when** also: 200 random lifts with two cranes (ship and quay, one ship, two ships, every winch mode): panel, Check, sheet and the film's own movement give the same number to its last decimal, or the row says "out of date". A wrong number that reads green is the worst that can happen here.
+
+## Report 0936 (29 Dec 2026)
+
+**All findings happened on `main` of 28 Dec and are mended**; each has a test that failed before (`tests/test_two_cranes_agree_0936.py`).
+
+| Finding | Was | Now |
+| --- | --- | --- |
+| 2 | 97 % beside "103 % of its chart" on one page | the row "The load at sea" prints its own share and use (2.98 t, 103 %); one sentence on each sheet says that the curves, events, drawings and other checks are as on a still sea |
+| 3 | 58 % stayed after another wave height | the bars know all that decides them: waves, counterweight, outriggers, hook, file, load mass, contingency, slings, CoG, joints the lift leaves alone. 58 % becomes 108 %, red |
+| 4 | a slew step missed a no-go area | it starts where the steps before leave the joint (also lead motions, poses; not steps switched off), else where Build starts; the warning stays when the limits' warning shows too |
+| 5 | line ±0.05 m, film ±0.4 m | the numbers of this crane's own hook with the rope the winch really gives; "while the load hangs" when it waited before that |
+| 8 | vessel motion on after Build: old film stayed "up to date" | asks for Build again |
+| 10 | an A-frame that reaches: "no chart" | its capacity and use |
+| smaller | wave column 1.2 m named, 1.5 m read | the column that was read |
+| smaller | two motions of the hooks on one sheet | one, always with the load half way; panel, Check and sheet read the same sum |
+
+**200 random lifts** (`tests/two_cranes_agree.py`, seeds 20 – 23): 80 ship and quay, 80 one ship, 40 two ships, every winch mode (83 with a winch line held against the film); load, waves, winch numbers and slider at random. Panel, Check, sheet, share bars and the film's hooks (read from Blender's own places) agree: 0 differ. After Build something was changed in each (sea, winch, vessel motion): each film that no longer fits says "out of date". Compared to the last digit shown; the film's hook within half of it and the 0.5 mm of its keys. An earlier round found 3 mm (the line counted one moment before and one after the film): mended, then all 200 again. Seven of these lifts run in every full run.
+
+**Files outside the section's list:** `core/lifting_sea.py` (the words of the winch's line and two numbers it needs); guide, notes (`tasks/layout/0936.md`).
+
+**Open**
+- **Check and the sheet in a built film** read a crane's joints that the lift does not move at the frame shown (`lifting_multi.py`, not in this section). With a film that also moves such a joint, press them at the first frame. The share bars no longer do this.
+- For 0928: `winch_sea._work` has two new arguments (`mine`, `given`).
+- `test_deck_cranes_independent.py::test_undo_and_redo_at_every_step` cannot run on a chat machine (the real Blender there has no `manifold3d`); it runs on GitHub.
+
+**Runs:** one `[full run]` (52412536531), green. Two pieces were stopped at their 15 minutes, neither from this change (one hung fetching the code, one passed its 1061 tests too late); both green when run again. **Opus · Medium** was right.
 
 # 0937 – What changed is seen
 

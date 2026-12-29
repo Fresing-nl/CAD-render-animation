@@ -4,8 +4,9 @@ Blender: ``core/wading.py``; the materials: ``wading_look.py``; its rows in the 
 **How deep** looks at shapes only: the ground under the way, the still water, the deck's underside, the waves of the chosen sea
 for some minutes. No stability, no strength – the panel says so. The depth is there at once, the waves a moment later.
 
-**Wet and dry**: Build reads where the machine's parts go (what a joint or a drive moves, once each), and writes two numbers per
-part that got wet, as keys: how high it is wet and how wet it still is. Nothing runs while the film plays. Stop takes them off."""
+**Wet and dry**: Build reads where the machine's parts go (what a joint or a drive moves, once each; a track's links as they run
+round), and writes per part that got wet, as keys: which side of it is wet, up to where, and how wet it still is. The mark is the
+part's own, so it turns with it. Nothing runs while the film plays. Stop takes them off."""
 
 from __future__ import annotations
 
@@ -18,10 +19,10 @@ import numpy as np
 from bpy.props import BoolProperty, FloatProperty, PointerProperty
 
 from ..core import wading as A
-from . import build, maker_terrain, wading, wading_look
+from . import build, maker_terrain, track_soil, wading, wading_look
 
 DECK = "fr_wade_deck"                    # on a machine's top: the part picked as its deck (its ``fr_uid``; none = found by itself)
-HIGH, FILM = "fr_wet_high", "fr_wet_film"        # on a part while built: keyed
+HIGH, FILM, WAY = "fr_wet_high", "fr_wet_film", "fr_wet_way"        # on a part while built: keyed
 SAND = "fr_wet_sand"                     # on a part of its tracks while built
 SEA_WAS = "fr_wade_sea"                  # on the scene while built: the sea it was worked out with
 LOOK_EVERY = 0.2                         # s: the water is asked at a part this often
@@ -142,12 +143,16 @@ def _underside(top, deck) -> np.ndarray:
     """Points of the deck's underside in the machine's coordinates (its four corners, the sides' middles, the middle)."""
     lo, hi = _raw_boxes([deck])
     M = np.linalg.inv(np.array(top.matrix_world, float)) @ np.array(deck.matrix_world, float)
-    P = _corners(lo[0], hi[0]) @ M[:3, :3].T + M[:3, 3]
-    up = np.array(top.matrix_world, float)[:3, :3].T @ np.array([0.0, 0.0, 1.0])
-    P = P[np.argsort(P @ up)[:4]]
-    m = P.mean(0)
-    P = P[np.argsort(np.arctan2(*((P - m) @ np.linalg.svd(P - m)[2][:2].T).T))]
-    return np.concatenate([P, 0.5 * (P + np.roll(P, 1, 0)), m[None]])
+    # the whole side of its box that looks down – not its lowest corners: pitched, those are both ends of one edge (task 0934)
+    up = np.array(deck.matrix_world, float)[2, :3]
+    a = int(np.argmax(np.abs(up) / np.maximum(np.linalg.norm(np.array(deck.matrix_world, float)[:3, :3], axis=0), 1e-12)))
+    b, c = (i for i in range(3) if i != a)
+    mid, half = 0.5 * (lo[0] + hi[0]), 0.5 * (hi[0] - lo[0])
+    P = np.repeat(mid[None], 9, 0)
+    P[:, a] = lo[0][a] if up[a] > 0 else hi[0][a]
+    P[:, b] += half[b] * np.array([-1, 1, 1, -1, 0, 1, 0, -1, 0])
+    P[:, c] += half[c] * np.array([-1, -1, 1, 1, -1, 0, 1, 0, 0])
+    return P @ M[:3, :3].T + M[:3, 3]
 
 
 # ---------------------------------------------------------------------------------------------------- how deep
@@ -164,7 +169,10 @@ def _sea(scene) -> tuple:
 def _key(scene, item, top) -> tuple:
     deck, _own = deck_of(scene, top)
     t = maker_terrain.current(scene)
+    from . import track_ride
+    rig = track_ride.rig_of_thing(scene, top)
     return (item.data, item.speed, item.measured, item.ride, wading.key(scene), t.version if t is not None else 0,
+            track_soil.key(scene), rig.made if rig is not None else "",                    # (what its tracks stand on, and how)
             deck.name if deck is not None else "", tuple(np.round(np.array(top.matrix_world, float)[:3, :3].ravel(), 4)))
 
 
@@ -325,6 +333,33 @@ def _movers(parts) -> dict:
     return {o: up(o) for o in parts}
 
 
+def _links(scene, parts, first: int, n: int) -> dict:
+    """{part: (its track's carrier, (n, 4, 4) its place in the carrier's coordinates)} of the parts a track carries round. Their
+    objects stay where the file has them, only what is drawn runs (``tracks``)."""
+    from . import chain_make, track_chain, tracks
+    names, out = {o.name: o for o in parts}, {}
+    for it in tracks.items(scene) if any(o.get(tracks.TAG) for o in parts) else ():
+        if chain_make.is_made(it) or not it.enabled or it.carrier is None or it.length <= 0 or tracks.loop_object(scene, it) is None:
+            continue
+        rows = [r for r in tracks._rows_of_data(it) if r["name"] in names]
+        run = track_chain.travel(scene, it, np.arange(first, first + n)) if rows else None
+        if run is None:
+            continue
+        A, X, Z = tracks.table_of(scene, it)
+        for r in rows:
+            f = np.mod(r["c0"] + run, it.length) / it.length * len(A)
+            i, t = np.floor(f).astype(int) % len(A), (f - np.floor(f))[:, None]
+            j = (i + 1) % len(A)
+            F = np.repeat(np.eye(4)[None], n, 0)
+            x, z = (Q[i] * (1 - t) + Q[j] * t for Q in (X, Z))
+            x /= np.linalg.norm(x, axis=1, keepdims=True)
+            y = np.cross(z, x)
+            y /= np.linalg.norm(y, axis=1, keepdims=True)
+            F[:, :3, 0], F[:, :3, 1], F[:, :3, 2], F[:, :3, 3] = x, y, np.cross(x, y), A[i] * (1 - t) + A[j] * t
+            out[names[r["name"]]] = (it.carrier, F @ np.array(r["local"], float).reshape(4, 4))
+    return out
+
+
 def wet_places(scene, parts, first: int, n: int) -> tuple:
     """(frames looked at, the parts' places (k, p, 4, 4), their own boxes lo, hi, the water's height at them (k, p), seconds
     between two looks) along the film: what ``core.wading.wet_paths`` needs."""
@@ -336,9 +371,11 @@ def wet_places(scene, parts, first: int, n: int) -> tuple:
     ks = np.unique(np.r_[np.arange(0, n, every), n - 1])
     own = _movers(parts)
     movers = {m.name: m for m in own.values()}
-    got = flex.read_places(scene, list(movers.values()), first, n)
+    links = _links(scene, parts, first, n)
+    got = flex.read_places(scene, list({**movers, **{c.name: c for c, _p in links.values()}}.values()), first, n)
     now = {k: np.linalg.inv(np.array(logic.world(m), float)) for k, m in movers.items()}
-    P = np.stack([got[own[o].name][ks] @ (now[own[o].name] @ np.array(logic.world(o), float)) for o in parts], 1)
+    P = np.stack([got[links[o][0].name][ks] @ links[o][1][ks] if o in links else
+                  got[own[o].name][ks] @ (now[own[o].name] @ np.array(logic.world(o), float)) for o in parts], 1)
     lo, hi = _raw_boxes(parts)
     tops = P[:, :, :3, 3] + np.einsum("npij,pj->npi", P[:, :, :3, :3], 0.5 * (lo + hi))
     water = np.full(P.shape[:2], np.nan)
@@ -389,9 +426,9 @@ def clear(scene) -> None:
         ad = o.animation_data
         if ad is not None and ad.action is not None:
             from . import machining as M
-            for fc in [c for c in M._fcurves(o) if c.data_path in (f'["{HIGH}"]', f'["{FILM}"]')]:
+            for fc in [c for c in M._fcurves(o) if c.data_path in [f'["{k}"]' for k in (HIGH, FILM, WAY)]]:
                 _bag(o).fcurves.remove(fc)
-        for k in (HIGH, FILM, SAND):
+        for k in (HIGH, FILM, WAY, SAND):
             if k in o:
                 del o[k]
 
@@ -435,7 +472,7 @@ def bake(scene, again: bool = False) -> list:
         return []
     first, n = int(scene.frame_start), int(scene.frame_end - scene.frame_start + 1)
     from ..core import thin_keys
-    from . import animation
+    from . import animation, tracks
     wading.waves(scene)                                  # (the sea's own numbers are there from here on: ``_sea_stamp``)
     wired = set()
     for top in machines(scene):
@@ -448,15 +485,20 @@ def bake(scene, again: bool = False) -> list:
             if key not in read:
                 read[key] = wet_places(scene, parts, first, n)
             frames, P, lo, hi, water, dt = read[key]
-            high, film = A.wet_paths(P, lo, hi, water, dt, s.dries * 20.0 / A.FILM)       # (dry = 5 % left = three times its pace)
+            high, way, film = A.wet_paths(P, lo, hi, water, dt, s.dries * 20.0 / A.FILM)       # (dry = 5 % left = three times its pace)
             for j, o in enumerate(parts):
                 if film[:, j].max() <= 0.0:
                     continue
-                o[HIGH], o[FILM] = float(high[0, j]), float(film[0, j])
-                bag = _bag(o)
-                for path, v, tol in ((HIGH, high[:, j], 0.01), (FILM, film[:, j], 0.02)):
+                o[HIGH], o[FILM], o[WAY] = float(high[0, j]), float(film[0, j]), [float(v) for v in way[0, j]]
+                if o.get(tracks.TAG):
+                    wading_look.remember_rest(o.data)          # (its links run round: the mark is asked where they were made)
+                bag, lean = _bag(o), 0.01 / max(float(np.abs(np.r_[lo[j], hi[j]]).max()), 0.05)
+                for path, i, v, tol in ((HIGH, 0, high[:, j], 0.01), (FILM, 0, film[:, j], 0.02),
+                                        *((WAY, i, way[:, j, i], lean) for i in range(3))):
+                    if path == WAY and np.ptp(v) < 1e-6:
+                        continue                                 # (it stays as it is: no keys)
                     keep = thin_keys.thin(frames, v, tol)
-                    animation._write(bag, f'["{path}"]', 0, [(float(frames[i]), float(v[i]), "LINEAR", "AUTO") for i in keep])
+                    animation._write(bag, f'["{path}"]', i, [(float(frames[i]), float(v[i]), "LINEAR", "AUTO") for i in keep])
                 wired |= {m for m in (sl.material for sl in o.material_slots) if m is not None}
     for m in wired:
         wading_look.wet_wire(m)

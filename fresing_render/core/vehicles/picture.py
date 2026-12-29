@@ -14,7 +14,7 @@ import numpy as np
 from .. import lifting_pictures as LP
 from . import bake, looks, paint, spec
 
-VERSION = 2                        # raise it when the drawing itself changes: the kept pictures are made again
+VERSION = 3                        # raise it when the drawing itself changes: the kept pictures are made again
 SIZE = 224
 VIEW = (38.0, -14.0)               # a three-quarter view of the front, from a little above
 GLASS, DARK = (.16, .20, .22), (.10, .10, .11)
@@ -80,6 +80,8 @@ def colours(a: dict, sp: dict) -> np.ndarray:
         band = np.modf((np.abs(P[:, 1]) + z) / .40)[0] < .5
         rear = (a["zone"] > 1.5) & (z < 1.95)
         col = np.where((rear & band)[:, None], _srgb((.8, .8, .78)), np.where((rear & ~band)[:, None], _srgb((.52, .012, .012)), col))
+    for zone, k, plain in ((3, "cr", "a"), (4, "cv", "b"), (5, "cs", "a"), (6, "ck", "b")):
+        col = np.where((a["zone"] == zone)[:, None], _srgb([c - 1 for c in n[k]] if n[k][0] > .5 else n[plain]), col)
     out[body] = col[body]
     return out
 
