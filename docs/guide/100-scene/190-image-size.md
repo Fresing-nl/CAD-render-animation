@@ -8,9 +8,10 @@
    Letter) or **Custom size**. When a new format or orientation makes the picture narrower and the whole model was in
    the camera's picture, the camera moves back along its view until the whole model fits again (the line at the
    bottom says "Camera '…' moved back …"). A camera that showed only part of the model on purpose stays where it is.
-2. **Size** for screen formats; **Resolution** (150 or 300 dpi) and **Bleed** for print; and
-   **Orientation**. The line under it shows the size in pixels – the size that is saved: at **Draft** it says
-   "1920 × 1080 px – Draft saves half: 960 × 540".
+2. For a screen format choose **Size** and **Orientation**. For print choose **Resolution** and **Orientation**.
+   If your printer asks for a strip to trim off the edges, tick **Bleed** and enter its width. With **Custom size**,
+   enter **Width** and **Height** in pixels. The line below **Quality** shows the saved size. A 1920 × 1080 image
+   at **Draft** saves at 960 × 540.
 3. **Quality**: **Draft** (quick check, half size), **Preview**, **Final** (clean) or **Best** (very
    clean, slow).
 4. **Live preview** (top left, on the [left panel](#left-panel)) shows real materials and light in the view; click
@@ -48,9 +49,10 @@ is full or the file is open in another program (Excel), the message says so and 
 copy to** (Fresing Settings > Exports): when a copy did not get there, the picture's line, the video's job and the Web 3D
 model's line say "the copy to … failed" with the reason; the file itself is saved.
 
-**Files & graphics card** (the fold): **File** PNG (sharp; transparency possible) or JPEG (small
-files); **Folder** (empty: "Renders" next to the saved project, or Pictures\Fresing Render while the
-project is not saved yet); **Graphics card** (on: render on the graphics card; off: on the processor);
+Open **Files & graphics card** for these settings. Choose PNG under **File** if you need transparency, or JPEG
+for smaller pictures. **Save to** picks an export place from **Fresing Settings > Exports**. **Own folder** takes
+priority when filled in. Turn **Graphics card** off to render on the processor instead.
+
 **Show in folder** opens the folder of your last picture or video with the file selected (nothing saved yet: the place
 where the first one will go). The line above it names the folders: finished files and working files go to
 [two folders](#renders-folder). A file is named after the project, the camera and the size, for example
