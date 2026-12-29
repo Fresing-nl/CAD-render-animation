@@ -339,6 +339,10 @@ moved single pictures of other films too: the full run's tests caught it (cable,
 **Not of this task:** `tasks/0888/BUS-API.md` had the triangle limits of a branch that is not on `main` yet, so `test_bus_note` was red for everybody. This branch has the same four rows as 0929's
 branch (the code's limits), so both merge without a conflict.
 
+**Full runs of round 2:** the first was overtaken by a newer push; the second red on two (the start pose above, `main`'s bus note); the third (52411972663) red on three tests, all from the first mend in
+`frame_of`, and on a PC check piece that ran out of its 10 minutes on a slow machine: "Learning hub (3 of 6)" took 460 s there, 317 – 441 s in two other branches' runs of that hour without this task. **For the
+lead:** that line is close to the limit for everybody. The fourth is the one to go by.
+
 **Subagents:** none. **Model:** Opus · High: right for the sling (a rope round a hook), more than the steps and texts needed.
 
 ---
