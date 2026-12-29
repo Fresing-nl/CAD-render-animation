@@ -252,6 +252,41 @@ Read off photos of a 199.9 x 36.5 m and a 181 x 30 m one [E unless marked]:
 
 No side or front drawing with columns was found on an open page: **column places and brace sizes are the weakest numbers here; fit them to the photos.**
 
+### Photos used for round 2 (29 Dec): opened and looked at, from 5 – 30 m where there are any
+
+**Crane vessels**
+
+1. [BBlaunch1](https://commons.wikimedia.org/wiki/File:BBlaunch1.jpg) – deck of a crane vessel at a launch
+2. [Eko 2-4R jacket on H-627](https://commons.wikimedia.org/wiki/File:Eko_2-4R_jacket_on_H-627.JPG) – steel jacket on a barge beside her
+3. [Helideck Thialf Vatsfjorden](https://commons.wikimedia.org/wiki/File:Helideck_Thialf_Vatsfjorden.JPG) – helicopter deck from above
+4. [Thialf (ship, 1985) IMO 8757740, Calandkanaal pic1](https://commons.wikimedia.org/wiki/File:Thialf_%28ship,_1985%29_IMO_8757740,_Calandkanaal_pic1.JPG) – whole, side, in harbour
+5. [Thialf - Monster in Norway](https://commons.wikimedia.org/wiki/File:Thialf_-_Monster_in_Norway.jpg) – at sea in a fjord
+6. [Sleipnir in Haugesund, Norway](https://commons.wikimedia.org/wiki/File:Sleipnir_in_Haugesund,_Norway.jpg) – largest, at the quay
+7. [SLEIPNIR & VB STINGRAY (50505121327)](https://commons.wikimedia.org/wiki/File:SLEIPNIR_%26_VB_STINGRAY_%2850505121327%29.jpg) – largest, columns and rust
+8. [SLEIPNIR (51089240196)](https://commons.wikimedia.org/wiki/File:SLEIPNIR_%2851089240196%29.jpg) – largest, cranes
+9. [Boom stopper installation zoom](https://commons.wikimedia.org/wiki/File:Boom_stopper_installation_zoom.JPG) – great crane from close by: walks, rails
+10. [Boom stopper installation](https://commons.wikimedia.org/wiki/File:Boom_stopper_installation.JPG) – the same, whole boom
+11. [AgustaWestland AW139 at Balder](https://commons.wikimedia.org/wiki/File:AgustaWestland_AW139_at_Balder.JPG) – helicopter deck of the small one, with the net
+12. [Schwimmkran Saipem 7000](https://commons.wikimedia.org/wiki/File:Schwimmkran_Saipem_7000.JPG) – two great cranes from below
+
+**Drilling platforms**
+
+1. [Oilrig](https://commons.wikimedia.org/wiki/File:Oilrig.jpg) – whole, columns and stains
+2. [Oil rig Malta-DSC 0369](https://commons.wikimedia.org/wiki/File:Oil_rig_Malta-DSC_0369.jpg) – side with deck gear
+3. [Pride South Seas- Part of Cape Town's Landscape - panoramio](https://commons.wikimedia.org/wiki/File:Pride_South_Seas-_Part_of_Cape_Town's_Landscape_-_panoramio.jpg) – in harbour, tower and house
+4. [Rigs in Cromary Firth](https://commons.wikimedia.org/wiki/File:Rigs_in_Cromary_Firth.JPG) – several in a firth
+5. [Oil Rig Maintenance in Darwin Harbour May 2006 (4420332059)](https://commons.wikimedia.org/wiki/File:Oil_Rig_Maintenance_in_Darwin_Harbour_May_2006_%284420332059%29.jpg) – at a quay for repair
+6. [Supply Vessel Wilbert Tide And Rig West Vencedor - panoramio](https://commons.wikimedia.org/wiki/File:Supply_Vessel_Wilbert_Tide_And_Rig_West_Vencedor_-_panoramio.jpg) – with a supply ship, columns with braces
+7. [24 Oil rig (5668858213)](https://commons.wikimedia.org/wiki/File:24_Oil_rig_%285668858213%29.jpg) – at sea, far
+8. [Geograph-2286996-Oil Industry support vessel & rig](https://commons.wikimedia.org/wiki/File:Geograph-2286996-Oil_Industry_support_vessel_%26_rig.jpg) – whole, rust on columns, slanting tubes
+
+**Living quarters**
+
+1. [Offshore Accommodation Rig Safe Concordia Curacao Jan 2018 8915](https://commons.wikimedia.org/wiki/File:Offshore_Accommodation_Rig_Safe_Concordia_Curacao_Jan_2018_8915.jpg) – whole side: hose reels, lifeboats, pale growth on the columns
+2. [Lifeboat on rig](https://commons.wikimedia.org/wiki/File:Lifeboat_on_rig.jpg) – lifeboat on its stage, handrails, ropes, from 5 m
+
+Not opened: the makers' and owners' pages are closed to the web machine. Pages that show living quarters: [Floatel Endurance](https://www.floatel.no/fleet/floatel-endurance) · [Floatel Superior, project page](https://www.offshore-technology.com/projects/floatel-superior/) · [Floatel Superior, the Norwegian authority](https://www.havtil.no/en/supervision/acknowledgements-of-compliance/granted/floatel-superior-floatel-international/) · [Safe Boreas, sheet](https://www.prosafe.com/wp-content/uploads/2019/09/Spec-Sheet-Safe-Boreas.pdf) · [five of one owner](https://www.offshore-mag.com/vessels/article/16790559/five-prosafe-rigs-on-contract-in-the-north-sea) · [Safe Caledonia](https://www.oedigital.com/news/523820-prosafe-s-safe-caledonia-flotel-to-mobilize-for-ithaca-s-captain-field-in-june) · [a design of 500 beds](https://nov.com/products/ocean500-semi-submersible).
+
 # Part 3 – family 4 (for 0890d)
 
 ## 4 – Cargo ships

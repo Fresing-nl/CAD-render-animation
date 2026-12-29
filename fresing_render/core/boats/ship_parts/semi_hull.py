@@ -281,6 +281,7 @@ def _box_side(f, v, parts, many):
                 parts.append(PL.tube("DOWN PIPE", "topside", [(x, s * (w - .02), top - .4), (x, s * (w + .10), top - .6), (x, s * (w + .10), g + .1)], .07, 7))
         parts.append(PL.slab("DECK EDGE BAR", "yellow", -b + 1.2, b - 1.2, *sorted((s * (w - .02), s * (w + .10))), top - .34, top - .16, .02))
         timbers = [(k - .32 * run, k + .5 * run) for k, run in zip(f.xs, f.runs)] if v.fenders == "timber" and n.shape == "square" else []
+        timbers += [(b[0] - .4, b[1] + .4) for b in v.busy if max(s * b[2], s * b[3]) > w + .2]      # nor under a boat or an arm that goes out over the side there
         for t in (-.42, .30) if s > 0 else (-.20, .42):                # hoses that hang ready for a supply ship: over the edge, past the gallery, a loop above the water, their ends tied up again
             x = t * n.box
             x = next((q for q in x + E([0, 2.5, -2.5, 5, -5, 7.5, -7.5, 10, -10, 13, -13]) if not any(a < q + 1.1 and b > q for a, b in timbers) and not any(abs(q - k[0]) < k[1] / 2 + 1.4 for k in (*B, *_named(f))) and not any(abs(q - k) < 1.6 for k in _climbs(f))), None)
