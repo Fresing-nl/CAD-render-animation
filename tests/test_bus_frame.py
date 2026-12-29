@@ -164,7 +164,7 @@ def test_there_is_one_of_everything():
 @pytest.mark.parametrize("role,i", PARTS, ids=lambda x: x)
 def test_a_part_keeps_its_limits(role, i):
     m = F.module(role, i)
-    if i == "hull":
+    if i == "hull" or role in ("front", "rear"):                      # (the ends take minutes: on the real buses, ``bus_shapes.over``, test_bus_frame_d.py and _f.py)
         return
     own = {f.id: f.hi if f.sort == "number" else modular.first(f) for f in m.fields}
     facts = {**FACT, **({"upper_z": 2.25, "edge": 3.8, "roof_z": 4.0} if i in ("deck", "stairs") else {}), **({"z0": 1.12, "z1": 2.8, "length": 1.45} if role == "window" else {"z1": 2.8, "length": 1.4} if role == "door" else {})}

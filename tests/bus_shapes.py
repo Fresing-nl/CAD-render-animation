@@ -7,10 +7,11 @@ from __future__ import annotations
 import copy
 from dataclasses import replace
 
+import numpy as np
 import pytest
 
-from fresing_render.core import vehicles as V
-from fresing_render.core.vehicles import bus_frame as F, modular
+from fresing_render.core import lamps as L, vehicles as V
+from fresing_render.core.vehicles import bus_frame as F, looks, modular
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -29,14 +30,21 @@ def drawn_once():
 
 
 def over(t) -> list:
-    """The parts of this bus with more triangles than their kind may have, at every level."""
+    """The parts of this bus that break a rule of all parts, at every level: too many triangles, a look or a lamp nobody knows, a broken point, more triangles
+    at a simpler level."""
     bad, seen = [], set()
     for p in F.FRAME.layout(V.new("bus", design="bus_" + t, length=F.module("bus", t).steps[0].id)).pieces():
         if p.kind == "hull" or p.key in seen:
             continue
         seen.add(p.key)
+        count = []
         for level, most in zip(modular.LEVELS, F.BUDGET[p.kind]):
             q = modular.model_of(p, level, False, F.BUDGET)
             n = sum(len(x.T) for x in q.parts) - 60 * len(q.lamps)
             bad += [(level, n - most, p.module.id)] if n > most else []
+            count.append(sum(len(x.T) for x in q.parts))
+            if not ({x.mat for x in q.parts} <= set(looks.KEYS) and all(np.isfinite(x.V).all() for x in q.parts) and L.check(q.lamps) == []):
+                bad.append((level, "look, point or lamp", p.module.id))
+        if sorted(count, reverse=True) != count:
+            bad.append(("levels", count, p.module.id))
     return bad

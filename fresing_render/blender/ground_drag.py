@@ -318,6 +318,8 @@ class Thing:
                         cache[k] = arr
                 co, tri = arr
                 p = co @ M[i][:3, :3].T + M[i][:3, 3]
+                if "fr_vehicle" in self.objs[0] and "fr_vehicle" not in ob:      # one put together from shapes: its tyres go up to 12 mm into the road (task 0888d)
+                    p[np.abs(p[:, 2]) < .05, 2] = 0.0
                 near = p[:, 2][tri].min(axis=1) <= limit if len(tri) else np.zeros(0, bool)
                 read[i] = p[tri[near]]
             low = min((float(t[:, :, 2].min()) for t in read.values() if len(t)), default=None)
