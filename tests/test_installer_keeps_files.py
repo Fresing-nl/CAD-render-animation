@@ -315,7 +315,7 @@ def test_a_new_pack_carries_every_file_that_is_not_the_packs(tmp_path, stops, re
         assert texts.count(hashlib.sha256(v.encode()).hexdigest()) == 1, (v, sorted(got), said)
     assert got["logo.png"] == hashlib.sha256(b"the pack's").hexdigest()
     assert ("gone.blend" in got) == (not readable) and "same (own).txt" not in got
-    assert not (inst / "Fresing Assets.old").exists() and not [k for k in got if k.endswith(".fresing-part")]
+    assert os.listdir(inst) == ["Fresing Assets"] and not [k for k in got if k.endswith(".fresing-part")]
 
 
 @ps

@@ -245,7 +245,7 @@ def _rmtree(path: str) -> bool:
     if not os.path.isdir(path) or os.path.islink(path):
         try:
             if not os.path.islink(path):
-                os.chmod(path, stat.S_IWRITE)
+                os.chmod(path, stat.S_IRWXU)
             os.remove(path)
         except OSError:
             pass
@@ -253,7 +253,7 @@ def _rmtree(path: str) -> bool:
 
     def again(func, p, _exc):            # a read-only file (Windows): make it writable, try once more
         try:
-            os.chmod(p, stat.S_IWRITE)
+            os.chmod(p, stat.S_IRWXU)
             func(p)
         except OSError:
             pass

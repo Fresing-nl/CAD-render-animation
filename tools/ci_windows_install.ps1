@@ -932,9 +932,14 @@ if ($Uninstall) {
             # Windows Defender: scan the copy (exit code 0 = nothing found, 2 = a threat)
             $mpcmd = Join-Path $env:ProgramFiles "Windows Defender\MpCmdRun.exe"
             if (Test-Path -LiteralPath $mpcmd) {
-                $scan = & $mpcmd -Scan -ScanType 3 -File $AppExe -DisableRemediation 2>&1 | ForEach-Object { "$_" }
-                $scanCode = $LASTEXITCODE
-                $scan | Select-Object -Last 6 | ForEach-Object { Write-Host "   (Defender) $_" }
+                for ($try = 1; $try -le 4; $try++) {
+                    $scan = & $mpcmd -Scan -ScanType 3 -File $AppExe -DisableRemediation 2>&1 | ForEach-Object { "$_" }
+                    $scanCode = $LASTEXITCODE
+                    $scan | Select-Object -Last 6 | ForEach-Object { Write-Host "   (Defender) $_" }
+                    # 0x800106ba: Defender's own service does not answer (it restarts, seen in task 0943) - no verdict, ask again
+                    if ($scanCode -eq 0 -or ($scan -join " ") -notmatch "0x800106ba") { break }
+                    Start-Sleep -Seconds 20
+                }
                 $rows["Fresing Render.exe: Windows Defender scan finds nothing (exit code $scanCode)"] = ($scanCode -eq 0)
             } else {
                 $Summary += "| Fresing Render.exe: Windows Defender scan | skipped: no Defender on this machine | |"

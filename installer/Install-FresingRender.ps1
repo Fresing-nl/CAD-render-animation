@@ -630,6 +630,8 @@ function Get-WithResume([string]$Url, [string]$Part, [long]$Size) {
 
 Step "The Fresing assets pack"
 $OldPack = Join-Path $InstallDir "Fresing Assets.old"
+$Stage = Join-Path $InstallDir "_assets_unpack"             # only ever holds a zip being unpacked
+if (Test-Path -LiteralPath $Stage) { Remove-Item -LiteralPath $Stage -Recurse -Force -ErrorAction SilentlyContinue }     # (left by a stop)
 try {
     # a swap that was stopped (this installer's or the app's): the pack goes back, or its own files go along (task 0943)
     if (Test-Path -LiteralPath $OldPack) {
@@ -684,7 +686,6 @@ try {
                 throw "the download was damaged (size or checksum)"
             }
             Write-Host "   Checked: $len bytes, SHA-256 as pinned"
-            $Stage = Join-Path $InstallDir "_assets_unpack"
             if (Test-Path -LiteralPath $Stage) { Retry { Remove-Item -LiteralPath $Stage -Recurse -Force } "Removing an old unpack folder" }
             Add-Type -AssemblyName System.IO.Compression.FileSystem
             [System.IO.Compression.ZipFile]::ExtractToDirectory($zip, $Stage)
