@@ -21390,6 +21390,12 @@
    ],
    "kind": "stamp"
   },
+  "fr_lesson_screws": {
+   "files": [
+    "blender/lessons/parts.py"
+   ],
+   "kind": "stamp"
+  },
   "fr_lesson_step": {
    "files": [
     "blender/lesson.py"
@@ -21553,6 +21559,7 @@
   },
   "fr_load_box": {
    "files": [
+    "blender/clash.py",
     "blender/gear_lug.py",
     "blender/lifting.py",
     "blender/tour_sets/multi_lift.py",
@@ -22032,6 +22039,7 @@
     "blender/lessons/film.py",
     "blender/lessons/lay.py",
     "blender/lessons/lay_film.py",
+    "blender/lessons/parts.py",
     "blender/lessons/winch.py",
     "blender/models_listing.py",
     "blender/review_motions.py",
@@ -24674,6 +24682,7 @@
   "fr_v_": {
    "files": [
     "blender/ops_vehicles.py",
+    "blender/ui_vehicles.py",
     "blender/vehicle_combos.py",
     "blender/vehicles.py"
    ],
@@ -24687,12 +24696,18 @@
   },
   "fr_v_c": {
    "files": [
-    "blender/ops_vehicles.py",
     "blender/ui_vehicles.py"
    ],
    "kind": "derived"
   },
   "fr_v_dirt": {
+   "files": [
+    "blender/ops_vehicles.py",
+    "blender/ui_vehicles.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_v_name": {
    "files": [
     "blender/ops_vehicles.py",
     "blender/ui_vehicles.py"
@@ -24803,7 +24818,6 @@
   },
   "fr_vehicle_part": {
    "files": [
-    "blender/ground_drag.py",
     "blender/vehicles.py"
    ],
    "kind": "derived"
