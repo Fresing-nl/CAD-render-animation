@@ -49,7 +49,11 @@ happened on `main`: the same tests on the old scripts gave 22 failed of 26. Now 
 - New: `tests/test_installer_keeps_files.py` (32), 17 more in `tests/test_assets_install.py`.
 - The check of a staged pack: reading 300 MB takes 0.25 s here from memory; on a cold disk it will be longer (not measured).
 
-**On GitHub's Windows machine (Windows PowerShell 5.1), in the full run:** (the run is still going; filled in when it is done)
+**On GitHub's Windows machine (Windows PowerShell 5.1), in the full run:** green (run 52430853440).
+- A repair stopped after each of its 6 moves, then finished, and the state an older installer's stop left: 12 files and
+  the settings there, by their SHA-256 (the pack's list was unreadable); 224 s.
+- Uninstall: 8 files in the install folder and a junction stay, nothing of the app's does; every file of the pack folder with
+  the unreadable list is in Documents, by its SHA-256.
 
 **Independent check** (a subagent that did not write it): no way found to lose settings or a project by a stop. Ten points,
 repaired unless named under "Left open": the app's console log stayed behind after every normal uninstall · an older Blender
@@ -66,9 +70,13 @@ without its marks stayed · the user's empty folders and `desktop.ini` went · c
 - A folder the user names exactly like the installer's own (`blender-5.2.3-windows-x64.old`) loses its Blender files at the
   next Install.bat; own files and settings in it stay.
 - Paths over 260 characters with Windows' long paths off: uninstall says "in use, restart" (the default folder is far below).
-- The Windows job i runs longer (time: when the run is done); `WIN_INSTALL` in `tools/ci_layout.py` was not touched (its limit still fits).
+- The Windows job i takes 11.5 min now (planned 6.3); `WIN_INSTALL` in `tools/ci_layout.py` was not touched (its limit still fits).
 
-**Runs:** one full run (still going). **Model:** Opus · High, right for this.
+**Runs:** two full runs. The first was red: the PC check's stored copy was not written again (mine) · a stopped swap left a file
+that only an administrator can read, on Linux only (mine, found because GitHub is no administrator) · a stopped pack install
+left `_assets_unpack` (mine, found by the Windows job, re-run alone) · 16 Windows jobs waited more than 15 min for the build
+(GitHub short of machines) · `test_nasty_rails` 5.09 against 5.0 (slow machine) · Defender's own service did not answer once
+(0x800106ba; the check asks again now). The second was green. **Model:** Opus · High, right for this.
 
 # 0944 – An update ends with the right version or the old one
 
