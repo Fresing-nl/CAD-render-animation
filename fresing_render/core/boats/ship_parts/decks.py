@@ -5,7 +5,7 @@ import numpy as np
 
 from .. import fit as F, ship_kit as K
 from ...vehicles.kit import rbox, revolve, tube
-from ..model import Model
+from ..model import Model, Move
 from ..ship_frame import Deck, Field, Number, Option
 
 G = "Deck"
@@ -44,33 +44,54 @@ def _posts(v):
     return tuple((b[0] + a[1]) / 2 for a, b in zip(H, H[1:]) if b[0] - a[1] > 1.5)
 
 
-def _hatches(v):
-    w, h, parts, many = v.across / 2, v.high, [], []
-    for x0, x1 in _holds(v):
-        parts.append(K.slab("COAMING", "gear", x0, x1, -w, w, 0, h, .03))
-        if v.cover == "side":                                          # two covers that roll to the sides
-            for s in (-1, 1):
-                a, b = sorted((s * .04, s * (w + .15)))
-                parts.append(K.slab("HATCH COVER", "gear", x0 - .12, x1 + .12, a, b, h, h + .9, .05))
-                if not K.light():
-                    n = max(2, int((x1 - x0) / 2.4))
-                    many.append(("rib", {"high": round(h, 1), "tone": "gear"}, [(x, s * w, 0, s * math.pi / 2) for x in np.linspace(x0 + .3, x1 - .3, n)]))
-                    parts += [K.slab("COVER RAIL", "gear", x, x + .18, *sorted((s * w, s * (w + min(1.6, .25 * w)))), h - .25, h - .05, 0) for x in (x0, x1 - .18)]
-        else:                                                          # panels lifted off, or folding
-            n = max(1, round((x1 - x0) / 7.0))
-            t = np.linspace(x0 - .1, x1 + .1, n + 1)
-            for a, b in zip(t, t[1:]):
-                parts.append(K.slab("HATCH COVER", "gear", a + .03, b - .03, -w - .12, w + .12, h, h + .55, .04))
-                if not K.light():
-                    parts += [K.slab("COVER RIB", "gear", a + .25, b - .25, y - .05, y + .05, h + .55, h + .62, 0) for y in np.linspace(-w * .8, w * .8, 4)]
+OPENS = 86.0                                                           # degrees a folding cover stands up
+
+
+def _covers(v, k, x0, x1, parts, moves) -> None:
+    """The covers of hatch ``k`` as parts that move (task 0890f): ``hatch_<k>_…``. Two roll to the sides as far as her deck is wide; panels fold up in
+    pairs at both ends of the hatch, each pair back to back."""
+    w, h = v.across / 2, v.high
+    if v.cover == "side":
+        for s, side in ((-1, "s"), (1, "p")):
+            n = f"hatch_{k + 1}_{side}"
+            a, b = sorted((s * .04, s * (w + .15)))
+            parts.append(K.slab("HATCH COVER", "gear", x0 - .12, x1 + .12, a, b, h, h + .9, .05).moved(node=n))
+            moves[n] = Move((x0, s * w, h), (0, s, 0), "slide", 0, round(max(min(w - .1, v.wide / 2 - w - .3), .3), 2), title=f"Hatch {k + 1}: {'port' if s > 0 else 'starboard'} cover")
+        return
+    n = max(1, round((x1 - x0) / 7.0))
+    t = np.linspace(x0 - .1, x1 + .1, n + 1)
+    first = 2 * math.ceil(n / 4) if n > 1 else 1
+    for end, run in (("a", range(first)), ("f", range(n - 1, first - 1, -1))):
+        on, way = "body", 1 if end == "a" else -1
+        for i, q in enumerate(run):
+            a, b = t[q], t[q + 1]
+            node = f"hatch_{k + 1}_{end}{i + 1}"
+            mine = [K.slab("HATCH COVER", "gear", a + .03, b - .03, -w - .12, w + .12, h, h + .55, .04)]
             if not K.light():
-                m = max(2, int((x1 - x0) / 2.4))
-                many.append(("rib", {"high": round(h, 1), "tone": "gear"}, [(x, s * w, 0, s * math.pi / 2) for x in np.linspace(x0 + .3, x1 - .3, m) for s in (-1, 1)]))
+                mine += [K.slab("COVER RIB", "gear", a + .25, b - .25, y - .05, y + .05, h + .55, h + .62, 0) for y in np.linspace(-w * .8, w * .8, 4)]
+            parts += [m.moved(node=node) for m in mine]
+            up = i % 2 == 0                                            # up from the frame, then back down behind it; the hinge on the side that closes
+            moves[node] = Move((a if way > 0 else b, 0, h if i == 0 or not up else h + .62), (0, -way if up else way, 0), "turn", 0, OPENS if i == 0 else 2 * OPENS, on=on, title=f"Hatch {k + 1}: panel {q + 1}")
+            on = node
+
+
+def _hatches(v):
+    w, h, parts, many, moves = v.across / 2, v.high, [], [], {}
+    for k, (x0, x1) in enumerate(_holds(v)):
+        parts += [K.slab("COAMING", "gear", x0, x1, *sorted((s * w, s * (w - .35))), 0, h, .03) for s in (-1, 1)]                          # a frame, with the dark of the hold in it
+        parts += [K.slab("COAMING", "gear", *q, -w + .3, w - .3, 0, h, .03) for q in ((x0, x0 + .35), (x1 - .35, x1))]
+        parts.append(K.slab("HOLD", "black", x0 + .3, x1 - .3, -w + .3, w - .3, .02, .07, 0))
+        _covers(v, k, x0, x1, parts, moves)
+        if not K.light():
+            m = max(2, int((x1 - x0) / 2.4))
+            many.append(("rib", {"high": round(h, 1), "tone": "gear"}, [(x, s * w, 0, s * math.pi / 2) for x in np.linspace(x0 + .3, x1 - .3, m) for s in (-1, 1)]))
+            if v.cover == "side":
+                parts += [K.slab("COVER RAIL", "gear", x, x + .18, *sorted((s * w, s * (w + min(1.6, .25 * w)))), h - .25, h - .05, 0) for x in (x0, x1 - .18) for s in (-1, 1)]
     if not K.light():
         P = [(x, s * (w - 1.2), 0, 0.0) for x in _posts(v) for s in (-1, 1)]
         if P:
             many.append(("fan", {"wide": 1.1, "high": 2.0}, P))
-    return Model(parts, many=K.gather(many))
+    return Model(parts, many=K.gather(many), moves=moves)
 
 
 def _top(v):
