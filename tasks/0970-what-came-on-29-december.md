@@ -60,3 +60,25 @@ JPEG (4.98 MB each), one texture node per file. Alternating 0964 and 0971, media
 Seed 971, ten kinds of edits, 100 out of 100 detected. All 100 unchanged comparisons stayed equal.
 Local precheck passed with the release list unavailable. One branch push requesting a full run. GitHub Actions
 status is unavailable here. The lead checks the run and handles the task list and queue.
+
+**0971 follow-up to run 52501519936, piece 96.** Merged main at 4770ee625 first. On Linux with
+Blender 5.2.3 (bpy, no screen), the original file passed alone (16 tests). I then called pytest ten times
+in a loop in one Python process. Four passes finished. On pass five, after the same 13 cases as on CI,
+the process died before saving frame 1 of the fresh compositor film. All six resumed frames were on disk.
+Here it was a segmentation fault in Cycles reset, through queue.py line 3027 and the test’s record at
+line 178. CI reported an abort at that queue call. The crash ended the loop.
+
+**Check outside pytest.** I called the app’s render_animation directly, without wrapping _render_frame.
+I saved the crane with its compositor pointing at the second scene and reopened it for each six-frame film.
+Ten films with the inserted box visible and 200 with it hidden completed. In another process I opened the
+original crane, added the compositor after opening as in the test, and stopped by counting PNGs on disk.
+All 50 stop, edit and resume, fresh cycles finished. The failure so far needs the longer mixed test run.
+These checks do not establish the native cause or rule out a crash in a long user session. I did not
+test the Windows app or GPU.
+
+**Change.** Only the compositor case now starts a separate Python process for each of the three queue
+runs. They share the saved project and output folder. A child failure fails the test. It checks which
+frames each run made, that the edit changed the pictures and that all six resumed PNGs match the fresh
+ones byte for byte. No app changes in this follow-up. All 16 tests passed under pytest-xdist with one
+worker. Local precheck passed apart from the unavailable release list. One new full run requested for
+the lead to check.

@@ -1,8 +1,15 @@
 """Stop the crane film, edit one render input and compare with a fresh film (0971)."""
 
 import random
+import subprocess
+import sys
+from contextlib import nullcontext
+from pathlib import Path
 
 import pytest
+
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 bpy = pytest.importorskip("bpy")
 import numpy as np  # noqa: E402
@@ -168,9 +175,12 @@ def example(sc, tmp, kind):
     return lambda v: setattr(strip, "blend_in", 4 * v)
 
 
-@pytest.mark.parametrize("kind", CASES)
-def test_resume(tmp_path, monkeypatch, kind):
-    project = finish(*crane(tmp_path), tmp_path)
+def render_film(project, tmp_path, kind, phase):
+    sc = project.open()
+    edit = example(sc, tmp_path, kind)
+    stop = phase == "stop"
+    if not stop:
+        edit(0.7)
     rendered = []
     real = queue._render_frame
 
@@ -179,31 +189,38 @@ def test_resume(tmp_path, monkeypatch, kind):
         rendered.append(f)
         return real_result
 
-    monkeypatch.setattr(queue, "_render_frame", record)
+    name = "resume" if stop else phase
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(queue, "_render_frame", record)
+        with pytest.raises(queue.Stopped) if stop else nullcontext():
+            queue.render_animation(sc, job(tmp_path, name), lambda *_: None, lambda: stop and len(rendered) == 3)
+    assert rendered == list(range(1, 4 if stop else 7)), (kind, phase, rendered)
 
-    def run(name, stop=False):
-        sc = project.open()
-        edit = example(sc, tmp_path, kind)
-        if not stop:
-            edit(0.7)
-        rendered.clear()
-        queue.render_animation(sc, job(tmp_path, name), lambda *_: None, lambda: stop and len(rendered) == 3)
+
+@pytest.mark.parametrize("kind", CASES)
+def test_resume(tmp_path, kind):
+    project = finish(*crane(tmp_path), tmp_path)
+
+    def run(phase):
+        if kind == "compositor":
+            # Blender aborted on CI after the preceding renders. Share only the saved film
+            # and output directory across the three queue runs, never Blender's state.
+            subprocess.run([sys.executable, __file__, project.path, project.film, phase], check=True)
+        else:
+            render_film(project, tmp_path, kind, phase)
 
     def pictures(name):
         return [p.read_bytes() for p in sorted(tmp_path.glob(f"*32x32_draft_{name}/frame_*.png"))]
 
-    with pytest.raises(queue.Stopped):
-        run("resume", True)
+    run("stop")
     before = pictures("resume")
     assert len(before) == 3
     run("resume")
-    made = rendered.copy()
     run("fresh")
     fresh = pictures("fresh")
     assert len(fresh) == 6
     assert before != fresh[:3], kind
-    assert pictures("resume") == fresh, made
-    assert made == list(range(1, 7))
+    assert pictures("resume") == fresh
 
 
 def test_100_changes(tmp_path):
@@ -220,3 +237,18 @@ def test_100_changes(tmp_path):
         v = rng.uniform(0.1, 0.99)
         edit(v)
         assert not film_stamp.same(first, queue.fingerprint(sc, setup)), (kind, v)
+
+
+if __name__ == "__main__":
+    import addon_utils
+    import fresing_render
+    from test_film_stamp_0937 import Project
+
+    path, film, phase = sys.argv[1:]
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    addon_utils.enable("cycles", default_set=True)
+    fresing_render.register()
+    try:
+        render_film(Project(path, film), Path(path).parent, "compositor", phase)
+    finally:
+        fresing_render.unregister()
