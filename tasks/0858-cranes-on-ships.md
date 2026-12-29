@@ -361,7 +361,7 @@ Two faults in the sums of 0858a, mended with tests: the pull of lifting off now 
 - The tester left out three cases of the brief. Tried afterwards by the author: a ship with a list was a false green too (now grey, with a test); a crane moved to another ship makes the check out of date (test); a longer film with only part of the poses looked at finds the same worst ones (test). The end stop of a passive unit was not checked by hand.
 - No Heavy line in the PC check: the work is capped by the number of poses.
 
-**How it was made:** one subagent (the independent tester). Opus · High was right: the tester's five false greens show how easily this goes wrong. GitHub runs: RUNS
+**How it was made:** one subagent (the independent tester). Opus · High was right: the tester's five false greens show how easily this goes wrong. GitHub runs: two trial runs with real failures, all mended (a list order, a rule for timers, the tour stop's film, a test that was stricter than float32), then the full run 52594632466 (its result: added when it is there). Merging `main` before it showed that 0928 had changed a function this task calls; git had not flagged it.
 
 ---
 
