@@ -284,7 +284,8 @@ the spreader are taken off. On a ship at sea ([Vessel motion](#vessel-motion)) c
 the deck (the loads worked out are those of a still sea: [On a ship at sea](#lifting-at-sea)); a load set down on the deck keeps riding with it, one set down on something that does not move with the ship (a
 part kept Still, a quay, the seabed) stays there. **Remove** takes the rigging off: the parts stand where they stood before; the
 lift points and the gear stay. When you change the mass, the gear or the lift points of a hung load, the box says so:
-**Hang on the hook again**.
+**Hang on the hook again**. It says the same for a load hung with an older version whose rules have changed since: its rows are never green until
+you do, and a path checked with older rules asks for **Check along the path** again.
 
 <a id="lifting-level"></a>
 **Hang it level.** A load that hangs off level – its centre of gravity is not in the middle of its lift points, or one leg
@@ -894,11 +895,15 @@ angle**, standing still and while tilting.
    deck, a truck bed – and its slings hang slack. The hook goes up, the slings go tight, the load comes off, and only then the
    crane hoists. At the end it is set down and the slings hang slack again (they stay on the load; on the 3D web page they are drawn straight all along). The first and last bit
    goes slowly, at 0.1 m/s. A load that hangs off level turns onto its lowest corner first and never goes into the ground.
-   The checks count from the moment the load is off the ground, when the crane carries all of it. On the plan sheet these two moments are the Pick and the end of Lower. A lift you proposed with an
+   The checks count from the moment the load is off the ground, when the crane carries all of it. On the plan sheet these two moments are the Pick and the end of Lower, each with the frame at which the film shows the hook there. A lift you proposed with an
    older version keeps its film until you press **Propose again**.
+   **What it stands on is looked at again** at every Build and every Check: when the bed, the deck or the ground went down, up or
+   aside since you proposed the lift, a red row says it – *"Thing ends 0.40 m above the part BED: what it stood on moved
+   since the lift was proposed"* – and the magnifier shows that end. Click the set-down point on it once more, then **Propose again**.
+   A set-down point with nothing under it (more than 0.3 m above what is there) is red too: the load would stand on air.
 
    <a id="lifting-film-length"></a>
-   **Film length**: how long the whole film of the lift lasts. The app makes every step longer or shorter to fit, but never
+   **Film length**: how long the whole film of the lift lasts, the still second at its end too; the message after Propose gives the same number. The app makes every step longer or shorter to fit, but never
    drives the crane faster than it can. Type a length that is too short and you get the shortest film that goes; the line under the
    field says how long that is. 0 = the app's own length. It replaces step times you changed yourself in 6 Animation.
 4. Or **Use an animation**: any animation of your own – Go to pose steps, joint steps, lead motions – is the path.

@@ -878,6 +878,11 @@ def _two_shackled(load) -> bool:
     return _TWO_SHACKLED["hit"]
 
 
+RULES = 1                          # task 0962: the rules a hang is worked out and judged by, whatever the load hangs in. Raise it
+                                   # when a hang would come out otherwise (forces, ratings, a row judged harder): every
+                                   # hang of an older version is then out of date and never green (no new word in ``_key``)
+
+
 def _key(scene, load) -> list:
     m, _ = lifting.load_mass(scene, load)
     key = [round(m, 3), round(float(load.contingency), 4), load.sling, load.shackle, load.spreader,
@@ -906,6 +911,7 @@ def _key(scene, load) -> list:
     stamp = project_stamp(scene)
     if stamp:                          # task 0607: a changed project copy (Use the new one) marks the hang out of date
         key.append([list(x) for x in stamp])
+    key.append(["rules", RULES])
     return key
 
 
@@ -1363,6 +1369,12 @@ def result(load) -> dict | None:
 def stale(scene, load) -> bool:
     r = result(load)
     return r is not None and r.get("key") != json.loads(json.dumps(_key(scene, load)))
+
+
+def older(load) -> bool:
+    """The hang was worked out by the rules of an older version (``RULES``)."""
+    r = result(load)
+    return r is not None and ["rules", RULES] not in (r.get("key") or [])
 
 
 # ---------------------------------------------------------------------------------------------------------------------

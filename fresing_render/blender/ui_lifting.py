@@ -667,8 +667,9 @@ def _draw_hang(layout, context, scene, ld):
         return
     gap(layout)
     if RG.stale(scene, ld):
-        wrap(layout, context, "The mass, the gear or the lift points changed since it was hung: Hang on the hook "
-                              "again.", icon="ERROR", alert=True)
+        wrap(layout, context, "Hung by an older version, with older rules: Hang on the hook again."
+             if RG.older(ld) else "The mass, the gear or the lift points changed since it was hung: Hang on the hook "
+                                  "again.", icon="ERROR", alert=True)
     box = layout.box()
     col = box.column(align=True)
     from . import lifting_path as LP
