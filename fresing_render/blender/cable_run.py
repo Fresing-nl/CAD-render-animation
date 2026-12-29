@@ -578,7 +578,7 @@ def _pit(s, m: C.Machine, depth: float, P, h: float, at_end: bool, soil: str):
     mx, mz = m.tool.mouth_at(depth) if mouth is not None else (min(float(b.outline[:, 0].min()) for b in blades), -depth)
     deep = float(s.pit_deep) or max(-mz, depth, 0.3)          # (they lie on the slot's bottom)
     # at the inland end the machine stands right at its upright end; at the start what was dug ahead of the cables' ends is inside it
-    x = max(mx - 0.4 - 0.15 * float(s.pit_long), dig - 0.5 * float(s.pit_long) - 0.5 * deep) if not at_end else _wall(m) - 0.5 * float(s.pit_long)
+    x = max(mx - 2.2 - 0.15 * float(s.pit_long), dig - 0.5 * float(s.pit_long) - 0.5 * deep) if not at_end else _wall(m) - 0.5 * float(s.pit_long)
     return G.Pit(float(P[0] + x * math.cos(h)), float(P[1] + x * math.sin(h)), h, float(s.pit_long), float(s.pit_wide), deep, soil, face=at_end), x
 
 

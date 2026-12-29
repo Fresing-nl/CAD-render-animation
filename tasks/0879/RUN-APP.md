@@ -19,6 +19,9 @@ query, rows = R.kept(scene)                     # after Build: rows = x, y, head
 What the machine needs: a track set (Find tracks…), a joint for its tool, a lay of cables (`paths_ground`) for the cables. Without cables it only digs.
 No object is stored in the run: a model update needs nothing of it. Build the film again after one.
 
-**Second lot (28 Dec).** `kept(scene)[0]` also has `"trench"` (the slot open behind the guide for the piece "ENDS": x, y, heading, length, width, first and last picture,
+**Second lot (28 Dec).** `kept(scene)[0]` also has `"trench"` (the slot open round the guide from the pit on: x, y, heading, length, width, first and last picture,
 depth) and `"banks"` (the soil over an open bow: its line, the picture). `VIEWS` ends with `ENDS`, "Where the cables end". `cable_run_example.result` adds `air` / `sunk`
 (m the cables' ends stand over / in the pit's floor).
+
+**Third lot (29 Dec).** The pit opens at `w.opens` = `w.ends`, behind the standing machine; `"face"`: its end ahead is upright. `"past"` = m the guide goes on after the cables' ends are out;
+`"lead"` = the guide's lower edge (`run_ground.Lead`). `result` adds `goes_in`, `between`, `foot`.

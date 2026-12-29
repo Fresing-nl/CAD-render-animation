@@ -34,6 +34,8 @@ def _check_run(scene):
         scene.frame_set(keep)
     _check(got["pit"] > 1.8, f"the pit is only {got['pit']:.2f} m deep")
     _check(got["ends"] == 2, f"{got['ends']} cables end in the pit, expected 2")
+    _check(got["goes_in"] > 0.8, f"where the tool goes in again only {100 * got['goes_in']:.0f} % of its depth is open at the guide")
+    _check(got["between"] < 0.1 and got["foot"] < 1.0, f"ground {got['between'] * 100:.0f} cm high between the guide and the pit, {got['foot']:.1f} m apart")
     _check(got["air"] < 0.01, f"the cables' ends stand {got['air'] * 100:.0f} cm over the pit's floor")
     _check(got["slot"] > 0.8, f"the slot behind the tool is only {got['slot']:.2f} m deep")
     _check(got["turf"] > 50, f"only {got['turf']} pieces of torn grass")

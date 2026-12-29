@@ -122,7 +122,9 @@ def cables_of(scene) -> list:
 def result(scene) -> dict:
     """What the built film gives (tour, PC check, tests): ``slot`` m deep where it digs last, ``lie`` = m the cables lie over the slot's bottom there at
     most, ``pit`` = its depth at the last picture, ``ends`` = how many cable ends lie in it, ``marks`` = the highest ridge the tracks left
-    where it turned, ``air`` / ``sunk`` = m the cables' ends stand over the pit's floor / lie in it at most, ``turf`` = pieces of torn grass, ``jump`` = the longest way between two pictures of one piece."""
+    where it turned, ``air`` / ``sunk`` = m the cables' ends stand over the pit's floor / lie in it at most, ``turf`` = pieces of torn grass, ``jump`` = the longest way between two pictures of one piece,
+    ``goes_in`` = the share of its depth that is open at the guide's foot as the tool goes in again, ``between`` = m the ground stands over the slot's
+    bottom between the pit and the tool as the pit opens, ``foot`` = m the guide's foot is behind the pit's upright end then."""
     from . import cable_run as R
     from . import maker_terrain, paths_ground, run_turf, soil
     q, rows = R.kept(scene)
@@ -151,6 +153,27 @@ def result(scene) -> dict:
     depth = w.machine.tool.mouth_at(float(row[5]))
     m = np.array([row[0] + (depth[0] + 0.4) * math.cos(row[2]), row[1] + (depth[0] + 0.4) * math.sin(row[2])])
     out["slot"], out["wants"] = -float(np.min(soil.dug(scene, m[:1], m[1:], f))), float(row[5])
+    # as the tool goes in again after the turn: how much of its depth the guide's foot has open under it
+    out["goes_in"] = 1.0
+    if turn is not None:
+        k = next((k for k in range(1, len(rows)) if rows[k, 4] > turn.s0 + 1.0 and rows[k, 5] > 0.3 and rows[k, 6] >= 0), None)
+        if k is not None:
+            scene.frame_set(q["f0"] + k)
+            soil.sync_for_render(scene)
+            u = float(w.machine.tool.mouth_at(float(rows[k, 5]))[0]) + 0.1
+            at = np.array([[rows[k, 0] + u * math.cos(rows[k, 2])], [rows[k, 1] + u * math.sin(rows[k, 2])]])
+            out["goes_in"] = -float(soil.dug(scene, at[0], at[1], q["f0"] + k)[0]) / float(rows[k, 5])
+    # the picture that opens the pit: what stands over the slot's bottom from the pit up to the part that digs (nothing may), how far the guide's
+    # foot is from the pit's end
+    f = q["f0"] - 1 + q["pieces"][[r.view for r in R.takes(scene)].index("ENDS")][0]
+    scene.frame_set(f)
+    soil.sync_for_render(scene)
+    row, wall = rows[f - q["f0"]], 0.5 * long
+    c, s = math.cos(along), math.sin(along)
+    dig = (row[0] - x) * c + (row[1] - y) * s + max(float(b.outline[:, 0].max()) for b in w.machine.tool.at(float(row[5]))[0] if b.cuts is not None)
+    u = np.arange(wall - 1.0, dig - 0.3, 0.1)
+    out["between"] = float(np.max(soil.dug(scene, x + u * c, y + u * s, f))) + deep
+    out["foot"] = (row[0] - x) * c + (row[1] - y) * s + float(w.machine.tool.mouth_at(float(row[5]))[0]) - wall
     ends, over = 0, 0.0
     for it in cables_of(scene):
         p = np.asarray(paths_ground.shape_now(scene, it)[0], float)

@@ -27,8 +27,8 @@ and a speed stay with their kind of ground.
 **Change the line in the view.** Drag a dot. Press on the line for a new one. X deletes the dot under the mouse, and a right-click shows what
 else it can do: turn on the spot here, a new section from here.
 
-**At the inland end** the slot opens into a pit with sloping sides. The cables come out there and lie ready for the land cable. The machine
-lifts its tool and drives clear of it. The pit is as deep as the slot, so the cables lie on its floor; type **Its depth** for a deeper one. Untick **Open pit inland** for a line that just ends. A line with both
+**At the inland end** the slot opens into a pit. Three of its sides slope; the one towards the machine is upright, with the slot in it. The
+cables' ends lie ready on its floor for the land cable. The machine lifts its guide off them and drives away. The pit is as deep as the slot, so the cables lie on its floor; type **Its depth** for a deeper one. Untick **Open pit inland** for a line that just ends. A line with both
 ends in the water has no pit.
 
 **Turning marks** are the ridges and the churned ground that tracks leave when they turn. **Torn grass** lies beside the slot where the ground
@@ -53,7 +53,7 @@ set less depth.
 #### The film in pieces
 
 A run of 300 m takes the real machine more than an hour. The film shows it in short pieces, each with its own camera: beside it, before it, from
-above at a turn, into the slot where the cables' ends come out, into the pit at the end. Between two pieces time jumps, and the slot and the cables of that way are there.
+above at a turn, into the pit where the guide comes up off the cables' ends, over the whole pit at the end. Between two pieces time jumps, and the slot and the cables of that way are there.
 
 Open **Pieces of the film** to change them: from where to where, how many seconds, which camera. **+** adds one, the round arrow makes
 them all again. **Its own camera** off gives the film back to your own camera. **Track speeds in the caption** writes in the video

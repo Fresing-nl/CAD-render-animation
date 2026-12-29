@@ -293,3 +293,65 @@ def test_torn_grass_lies_beside_the_slot_only_where_grass_was():
     again = RG.turf(left, right, s, 100 + s, lambda x, y: x > 30)
     assert np.array_equal(t.at, again.at)
     assert len(RG.turf(left, right, s, s, lambda x, y: x < -1)) == 0 and len(RG.turf(left, right, s, s, lambda x, y: x > 0, amount=0)) == 0
+
+
+def test_the_pits_end_ahead_is_an_upright_wall_that_holds():
+    """The machine stands right behind that end while the film looks into the pit: it is no slope, and it stays where it is."""
+    still = np.array([(0.0, 0.0, 0.0, 0.0)] * 30)
+    for along in (0.0, 0.3):
+        c, s = math.cos(along), math.sin(along)
+        f = film_of(still, pits=[RG.Pit(0.0, 0.0, along, long=8.0, wide=3.0, deep=2.2, k=5, face=True)], cell=0.05)
+
+        def z(u, v=0.0, f=f, c=c, s=s):
+            u = np.atleast_1d(np.asarray(u, float))
+            return f.sim.f.at(u * c - v * s, u * s + v * c)
+        for k in (5, 29):
+            f.work(k)
+            assert np.abs(z(np.arange(2.0, 3.9, 0.1)) + 2.2).max() < 0.05, (along, k)         # the floor up to its foot
+            assert np.abs(z(np.arange(4.1, 8.0, 0.1))).max() < 0.01, (along, k)               # nothing of the ground ahead of it goes
+        assert -1.7 < z(-5.0)[0] < -1.1                                                      # the other end slopes as before
+        # it is drawn as one flat wall, not along the cells' corners
+        i0, j0 = math.floor((4.0 * c) / 0.05) - 6, math.floor((4.0 * s) / 0.05) - 6
+        dx, dy = f.sim.f.walls(i0, j0, 12, 12)
+        x, y = np.meshgrid((np.arange(i0, i0 + 12) + 0.5) * 0.05, (np.arange(j0, j0 + 12) + 0.5) * 0.05)
+        moved = np.hypot(dx, dy) > 1e-6
+        assert moved.any() and np.abs(((x + dx) * c + (y + dy) * s)[moved] - 4.0).max() < 0.02, along
+
+
+def test_the_guide_opens_its_own_way_where_the_tool_goes_in_again():
+    """The guide goes 4 m behind what digs: where the tool goes in as it drives, the ground under it is whole. It is cut from there on, without a gap up
+    to the slot, as deep as the guide goes, and not once more where it was dug."""
+    n = 101
+    poses = np.array([(0.1 * k, 0.0, 0.0) for k in range(n)])
+    depth = np.minimum(0.02 * np.arange(n), 1.2)
+    lead = RG.Lead(poses, depth, 0.1 * np.arange(n), [(-4.0, 0.0), (-3.0, 0.2), (-1.0, 0.4)], dig=-0.5, half=0.4)
+
+    def film():
+        f = film_of(np.zeros((n, 4)), cell=0.05)
+        f.after = RG.After(None, [], lead=lead)
+        return f
+    f = film()
+    f.work(30)                                              # it stands at 3.0 m, 0.6 m deep; the guide's mouth at -1.0 m
+    at = f.sim.f.at(np.arange(-1.0, 1.8, 0.1), np.zeros(28))
+    assert at.max() < -0.15 and at[0] == pytest.approx(-0.6, abs=0.05)
+    assert np.abs(f.sim.f.at(np.arange(-1.0, 1.8, 0.1), np.full(28, 0.5))).max() < 0.01        # beside it the ground is whole, and its wall holds
+    assert abs(f.sim.f.at(np.array([-4.3]), np.array([0.0]))[0]) < 0.01                        # nothing where it was still up
+    assert lead.on[60] and not lead.on[n - 1]                                                # … and nothing more once the slot is dug that deep
+    f.work(n - 1)
+    x = np.arange(-3.5, 5.0, 0.1)
+    g = film()
+    g.work(n - 1)
+    assert np.array_equal(f.sim.f.at(x, 0 * x), g.sim.f.at(x, 0 * x)) and f.after.key == g.after.key
+    other = RG.After(None, [], lead=RG.Lead(poses, depth, 0.1 * np.arange(n), [(-4.0, 0.0), (-3.0, 0.2)], dig=-0.5, half=0.4))
+    assert other.key != f.after.key
+
+
+def test_the_slot_stays_open_round_the_guide_up_to_the_tool():
+    f = digging(80)
+    k = 60                                                 # it stands at 18 m; the guide would be 0.5 … 4 m behind it
+    f.after = RG.After(None, [RG.Pit(10.0, 0.0, 0.0, long=8.0, wide=3.0, deep=2.0, k=k, face=True)], RG.Trench(18.0, 0.0, 0.0, 4.0, 1.6, k, 99, 2.0))
+    for at in (k, 79):
+        f.work(at)
+        x = np.arange(9.0, 17.4, 0.1)
+        assert np.abs(f.sim.f.at(x, 0 * x) + 2.0).max() < 0.05, at          # one level from the pit into the slot, no end wall between
+        assert f.sim.f.at(np.array([15.0]), np.array([1.0]))[0] > -0.02
