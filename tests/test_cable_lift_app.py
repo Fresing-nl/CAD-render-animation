@@ -188,6 +188,7 @@ def test_the_machine_drives_too_early(files):
     scene.frame_set(int(item.rows[0].until) - 40)                                      # no sling holds nothing, and the rack keeps its cables
     assert not [o.name for o in CB.gear_of(scene) if CB.CABLE in o and not o.hide_render]
     assert not any(r.part.hide_render or r.part.hide_viewport for r in item.rows)
+    assert all(not CB.rack_names(scene, paths.find(scene, r.name)) for r in item.rows)
 
 
 def test_a_lifted_cable_goes_over_those_that_wait(files):
@@ -303,3 +304,283 @@ def test_the_number_of_the_step_is_its_own():
     from fresing_render.blender import steps
     k = steps.get("CABLE_LIFT")
     assert k.number == 22 and ops_motion is not None and LO.MOST == 8 and joints is not None
+
+
+def test_clash_between_lift_points(files):
+    """0942a, finding 1: the same 100 mm cube across Cable 2, at a sample and half a step away."""
+    from mathutils.bvhtree import BVHTree
+    from fresing_render.blender import clash
+
+    scene, _, _ = opened(files, "film")
+    scene.frame_start = scene.frame_end = 464
+    scene.frame_set(464)
+    clash.settings(scene).check_hoses = True
+    cable = paths.find(scene, "Cable 2").part
+
+    def surface(ob):
+        obj = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        return BVHTree.FromPolygons([obj.matrix_world @ v.co for v in obj.data.vertices],
+                                    [p.vertices[:] for p in obj.data.polygons])
+
+    tube = surface(cable)
+    found = []
+    bpy.ops.mesh.primitive_cube_add(size=0.1)
+    box = bpy.context.object
+    box[build.PROP_KIND] = "part"
+    box[build.PROP_NAME] = "Test block"
+    for point in [(5.44933, -0.01595, 4.37665), (5.34247, -0.01282, 4.51767)]:
+        box.location = point
+        bpy.context.view_layer.update()
+        assert tube.overlap(surface(box))
+        check = clash.check(scene, depth=0.001, near=0.0, store=False)
+        found.append(sum(r.kind == "CLASH" and r.names == (cable.name, box.name) for r in check.rows))
+    assert found == [1, 1]
+
+
+def test_small_cube_along_lifted_and_laid_cable(files):
+    """At each of 200 places check a 2 mm bite, exact contact and 20 mm of air. Only the bite exceeds 1 mm."""
+    from fresing_render.blender import clash
+    from fresing_render.core.clash import Motion
+
+    scene, lift, _ = opened(files, "film")
+    lay = PG.lays(scene)[0]
+    cables = PG._usable(scene, lay)
+    places, first = PG._stored(scene, lay, cables)
+    middle = PG._solve(scene, lay, cables, places, True).cables[1].middle
+    cable = cables[1]
+    pack = PG.pack_of(scene, cable)
+    until = int(lift.rows[1].until)
+    frames = np.r_[until - 100:until, scene.frame_end - 99:scene.frame_end + 1]
+
+    # Supply the part poses directly to the cable check. The cube face is parallel to the drawn segment.
+    check = clash.Check(scene, depth=0.001, near=0.010)
+    check.times = frames
+    check.names = []
+    for _ in range(3):
+        bpy.ops.mesh.primitive_cube_add(size=0.05)
+        check.names.append(bpy.context.object.name)
+    check.hi = np.full((3, 3), 0.025)
+    check.lo = -check.hi
+    check.vis = np.ones((len(frames), 3), bool)
+    mats = np.tile(np.eye(4), (len(frames), 3, 1, 1))
+    rng = np.random.default_rng(948)
+    for i, frame in enumerate(frames):
+        f = frame - first
+        p = pack.at(f)[0] if frame < until else middle[f]
+        lengths = np.linalg.norm(np.diff(p, axis=0), axis=1)
+        j = rng.choice(np.flatnonzero(lengths > 0.08))
+        point = p[j] + rng.uniform(0.35, 0.65) * (p[j + 1] - p[j])
+        x = (p[j + 1] - p[j]) / lengths[j]
+        z = np.cross(x, [0, 1, 0])
+        z /= np.linalg.norm(z)
+        y = np.cross(z, x)
+        mats[i, :, :3, :3] = np.stack((x, y, z), axis=1)
+        offsets = 0.025 + cable.diameter / 2 + np.array([-0.002, 0.0, 0.020])
+        mats[i, :, :3, 3] = point + offsets[:, None] * y
+    check.mats = Motion.of(mats)
+    rows = [r for r in PG.clash_rows(check) if r.names[0] == cable.part.name]
+    seen = {(r.names[1], h.t): r.kind for r in rows for h in r.hits}
+    assert seen == {(name, f): kind for name, kind in zip(check.names, ("CLASH", "NEAR")) for f in frames}
+
+
+def _pick(scene, item, source, dest, step=None):
+    wheel = EX.G.wheel(scene, EX.LANES[dest][0])
+    return CB.add(scene, EX.click(scene, item.rack, EX.LANES[source]), item.rack, CB.crane_of(scene, item),
+                  (wheel, tuple(np.array(wheel.matrix_world.translation) + (0, 0, 2))), step)
+
+
+@pytest.mark.parametrize("far", [False, True])
+def test_0972_refused_replacement(files, far):
+    scene, item, a = opened(files)
+    lay = PG.lays(scene)[0]
+    lay.behind = 4
+    name = item.name
+    if far:
+        lifting.place_at(CB.crane_of(scene, item), (60, -60, 0), 0)
+        bpy.context.view_layer.update()
+    with pytest.raises(CB.CableLiftError, match="does not get to" if far else "does not lie on"):
+        if far:
+            _pick(scene, item, 0, 0, (a, a.blocks[0]))
+        else:
+            CB.add(scene, EX.click(scene, item.rack, EX.LANES[0]), EX.G.named(scene, "POWER UNIT"), CB.crane_of(scene, item),
+                   (EX.G.wheel(scene, 0.52), (3.6, 0.52, 4.7)), (a, a.blocks[0]))
+    CB.tidy(scene)
+    assert (a.blocks[0].cable_lift, lay.behind, len(CB.sets(scene))) == (name, 4, 1)
+    assert [r.name for r in CB.get(scene, name).rows] == ["Cable 1", "Cable 2", "Cable 3"]
+
+
+def test_0972_missing_cable(files):
+    scene, item, a = opened(files)
+    CB.remove_row(scene, item, 2)
+    scene.fresing.cables_index = scene.fresing.cables.find("Cable 1")
+    bpy.ops.fresing.cable_remove()
+    with pytest.raises(CB.CableLiftError, match="Cable 1"):
+        CB.add_next(scene, item, (EX.part(scene, item.rack, "RACK FRAME"), (2.6, -5.1, 1)))
+    assert len(item.rows) == 2
+
+
+def test_0972_no_weight(files):
+    from fresing_render.core import lifting as core
+    scene, item, a = opened(files, "film")
+    crane = CB.crane_of(scene, item)
+    crane.counterweight, crane.spread_from_pose, crane.outriggers = 8, False, 6
+    for frame in (185, 215):
+        scene.frame_set(frame)
+        ro = lifting.readout(scene, crane)
+        lp = lifting.line_pull(scene, crane, ro.gross)
+        assert ro.status == lp.status == core.NOT_CHECKED, (frame, ro.words, ro.gross, ro.capacity, lp.status)
+        assert ro.gross is None and ro.use is None
+        assert lifting.line_pull(scene, crane, 450.0).status == core.OK  # a separate plan with its own gross
+        assert "cable's weight not in it" in ro.words and "cable's weight not in it" in lp.details["why"]
+
+
+def test_0972_scale(files):
+    scene, item, a = opened(files)
+    while len(item.rows) > 1:
+        CB.remove_row(scene, item, 1)
+    for b in list(a.blocks)[1:]:
+        b.enabled = False
+    root = build.model_root_of(PG.lays(scene)[0].guide)
+    root.scale *= 1.1
+    bpy.context.view_layer.update()
+    CB.add_next(scene, item, EX.click(scene, item.rack, EX.LANES[1]))
+    warnings = animation.bake(scene, a)["warnings"]
+    heights = []
+    for r in item.rows:
+        scene.frame_set(r.until)
+        heights.append(drawn_line(scene, paths.find(scene, r.name))[:, 2].max())
+    assert heights == pytest.approx([5.23, 5.20], abs=0.003), warnings
+
+
+def test_0972_disabled_rack(files):
+    from fresing_render.blender import clash
+    scene, item, a = opened(files)
+    bpy.ops.mesh.primitive_cube_add(size=0.5, location=(3.755, -3.292, 6.288))
+    box = bpy.context.object
+    box[build.PROP_KIND], box[build.PROP_NAME] = "part", "Block"
+    a.blocks_index = 0
+    bpy.ops.fresing.block_duplicate()
+    copy = a.blocks[a.blocks_index]
+    copy.enabled = False
+    CB.get(scene, copy.cable_lift).rack = box
+    animation.bake(scene, a)
+    scene.frame_start = scene.frame_end = 185
+    scene.frame_set(185)
+    clash.settings(scene).check_hoses = True
+    cable = paths.find(scene, "Cable 1")
+    skip = CB.rack_names(scene, cable)
+    assert CB.sets(scene)[0].rows[0].part.name in skip and box.name not in skip
+    check = clash.check(scene, depth=0.001, near=0.0, store=False)
+    assert any(r.kind == "CLASH" and r.names == (cable.part.name, box.name) for r in check.rows)
+
+
+def test_0972_same_source(files):
+    scene, item, a = opened(files)
+    while len(item.rows) > 1:
+        CB.remove_row(scene, item, 1)
+    for b in list(a.blocks)[1:]:
+        b.enabled = False
+    with pytest.raises(CB.CableLiftError, match="already"):
+        _pick(scene, item, 0, 2)
+
+
+def test_0972_reserved_destination(files):
+    scene, item, a = opened(files)
+    while len(item.rows) > 1:
+        CB.remove_row(scene, item, 1)
+    a.blocks_index = 0
+    bpy.ops.fresing.block_duplicate()
+    b = a.blocks[a.blocks_index]
+    _pick(scene, CB.get(scene, b.cable_lift), 1, 1, (a, b))
+    CB.tidy(scene)
+    item = CB.get(scene, a.blocks[0].cable_lift)
+    row, _ = CB.add_next(scene, item, EX.click(scene, item.rack, EX.LANES[2]))
+    assert row.name == "Cable 3"
+    assert not CB.problem(scene, CB.get(scene, b.cable_lift))
+
+
+def test_0972_order(files):
+    scene, item, a = opened(files)
+    a.blocks_index = item.rows_index = 0
+    assert bpy.ops.fresing.cable_lift_order(up=False) == {"FINISHED"}
+    assert a.blocks[0].duration == pytest.approx(CB.seconds(item), abs=0.001)
+    assert a.blocks[1].start == pytest.approx(CB.seconds(item), abs=0.01)
+
+
+@pytest.mark.parametrize("gear", ["ONE", "TWO", "GRIP"])
+def test_0972_hanging_load(files, gear):
+    from fresing_render.core import lifting as core
+    scene, item, a = opened(files)
+    while len(item.rows) > 1:
+        CB.remove_row(scene, item, 1)
+    item.gear = gear
+    crane = CB.crane_of(scene, item)
+    crane.counterweight, crane.spread_from_pose, crane.outriggers = 8, False, 6
+    cable = paths.find(scene, "Cable 1")
+    animation.bake(scene, a)
+    scene.frame_set(185)
+    unknown = lifting.readout(scene, crane)
+    assert unknown.status == core.NOT_CHECKED and unknown.use is None
+    assert lifting.line_pull(scene, crane, unknown.gross).status == core.NOT_CHECKED
+    cable.sea_weight = 10
+    ro = lifting.readout(scene, crane)
+    line = PG.pack_of(scene, cable).at(184)[0]
+    # At the top of the lift the cable runs from the ground to the free tip, clear of the rack and quadrant.
+    off = np.flatnonzero(line[:, 2] <= 0.06 + CB.RESTS)[-1]
+    length = CL.metres(line[off:])[-1]
+    dry = 10 + 1025 * np.pi * 0.06 ** 2
+    assert ro.load == pytest.approx(length * dry, rel=0.01)
+    assert ro.rigging == pytest.approx({"ONE": 1.35, "TWO": 2.7, "GRIP": 21.38}[gear], abs=0.01)
+    assert ro.gross == pytest.approx(450 + ro.load + ro.rigging)
+    assert ro.use == pytest.approx(ro.gross / 12800)
+    assert lifting.line_pull(scene, crane, ro.gross).inputs["gross"] == ro.gross
+    scene.frame_set(215)
+    later = lifting.readout(scene, crane)
+    assert later.capacity == 8620 and later.load > 0
+    scene.frame_set(185)
+    cable.sea_weight = 3000
+    heavy = lifting.readout(scene, crane)
+    assert heavy.status == core.RED and heavy.use > 1
+    assert lifting.line_pull(scene, crane, heavy.gross).status == core.RED
+    cable.sea_weight = 0
+    assert lifting.readout(scene, crane).status == core.NOT_CHECKED
+    scene.frame_set(1)
+    assert lifting.readout(scene, crane).gross == 450
+    scene.frame_set(item.rows[0].until)
+    assert lifting.readout(scene, crane).gross == 450
+
+
+def test_0972_unreadable_groove(files):
+    scene, item, a = opened(files)
+    root = build.model_root_of(PG.lays(scene)[0].guide)
+    root.scale.z *= 1.1
+    bpy.context.view_layer.update()
+    with pytest.raises(CB.CableLiftError, match="click its groove again"):
+        CB.work_out(scene, item, 25.0)
+    assert any("click its groove again" in w for w in animation.bake(scene, a)["warnings"])
+    assert not CB.gear_of(scene)
+
+
+def test_0972_empty_and_repick(files):
+    scene, item, a = opened(files)
+    while item.rows:
+        CB.remove_row(scene, item, 0)
+    assert a.blocks[0].duration == a.blocks[1].start == 0
+    PG.lays(scene)[0].behind = 4
+    new, _ = _pick(scene, item, 0, 0, (a, a.blocks[0]))
+    assert new.name == a.blocks[0].cable_lift and new.rows[0].name == "Cable 1"
+    assert PG.lays(scene)[0].behind == 0
+    CB.tidy(scene)
+    assert len(CB.sets(scene)) == 1
+    assert a.blocks[1].start == pytest.approx(CB.seconds(CB.sets(scene)[0]), abs=0.01)
+
+
+def test_0972_same_rack_place(files):
+    scene, item, a = opened(files)
+    while len(item.rows) > 1:
+        CB.remove_row(scene, item, 1)
+    item.rows[0].part = None
+    item.rows[0].spot = CB._to_rack(item.rack, (3.5, -4.1, 1.0))
+    with pytest.raises(CB.CableLiftError, match="already"):
+        CB.add(scene, (EX.part(scene, item.rack, "RACK FRAME"), (2.6, -4.1, 1.0)), item.rack, CB.crane_of(scene, item),
+               (EX.G.wheel(scene, -0.52), (3.6, -0.52, 4.7)))

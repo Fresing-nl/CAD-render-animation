@@ -236,3 +236,15 @@ Uses and places as rows: open sea, shipping lane, anchorage, wind farm, containe
 The shared kit is mended on `claude/determined-hypatia-0av7vm` (0910, lands after 0891b): **merge it in when it is on `main`**, change nothing in `kit.py` for it. The whole list: `tasks/0910/FOUND.md` there. `tests/test_smooth_kinds.py` then runs on GitHub: the first design of every kind may be 60 uneven at most.
 
 - **0890b (and c – e, which use its hull):** the shine of HULL HULL jumps up to 33° (146 places on six ships; where: the list); then RADAR SCANNER (14°), PROPELLER HUB (6°), DOME (9°). Pieces over 20 m² were looked at for shine only, not cut every 20 mm.
+
+---
+
+# 0890e3 – Work ships 2, the rest: cutter dredger, backhoe dredger, production ship (brief 29 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – starts when 0890e2 is on `main` · **Branch:** the session's
+0890e2's section above holds; sizes, sources and an idea for the shared hull stand in `tasks/layout/0890e2.md`. **One ship fills a session:** build one, page, stop for his look, then the next in a new session ("continue task 0890e3"). Order: cutter dredger, backhoe dredger on a pontoon with legs, production ship. The hopper dredger is the measure for how close one can go. Loads count where they are (0890d's way in `SHIP-API.md`). The four lines of `tasks/OWNER-PAGES.md` say "ONE of the three".
+
+# 0890i – More ships: cargo and inland (owner 29 Dec: "Later more kinds of ships, and different types of inland ships") – brief when it starts (lead)
+
+**Later, after 0890g.** Kinds to pick from, for a page of simple drawings first: **inland** – push boat with 2, 4 and 6 barges, coupled pair, inland tanker, tank ship for gas, container ship of 110 and 135 m, car carrier, self-unloader with belt, river cruise ship, ferry across the river, small canal ship (38 m), bunker boat, floating crane, police and survey boats (as far as 0892 has none) · **sea** – car carrier, roll-on ferry, cruise ship, reefer, cement carrier, livestock carrier, heavy-lift ship with cranes, coaster with one crane, self-unloading bulk carrier, liquid gas with balls or membrane, ice breaker, research ship, training ship.
+
