@@ -96,11 +96,24 @@ def table_colour(colour) -> str:
         return c.upper()
 
 
+def shape(g) -> str:
+    """What a set is made of: how many of each piece hang under what – its sizes and lengths do not count (task 0930b)."""
+    g = LS.flatten(LS.as_graph(g))
+    pairs = [f"{g.kind(g.parent(n['id'])) if g.parent(n['id']) else ''}>{n.get('kind', '')}" for n in g.nodes]
+    return ",".join(f"{p}*{pairs.count(p)}" for p in sorted(set(pairs)))
+
+
+def named(g, name: str) -> None:
+    """Start a set as ``name`` (a card's title, a saved set's): it keeps that name while it is made of the same pieces."""
+    g.extra["name"], g.extra["name_of"] = name, shape(g)
+
+
 def set_name(g) -> str:
-    """The set's name: the one it was started with (a card, a saved set), else what it is – '4-leg chain set'."""
+    """The set's name: the one it was started with (a card, a saved set) while it is still made of the same pieces, else
+    what it is – '4-leg chain set'."""
     g = LS.as_graph(g)
     own = clean(g.extra.get("name"))
-    if own:
+    if own and g.extra.get("name_of") in (None, shape(g)):
         return own
     kinds = [n.get("kind") for n in g.nodes]
     legs = [n for n in g.nodes if n.get("kind") in LS.LEGS]
@@ -109,7 +122,9 @@ def set_name(g) -> str:
     if "hoist" in kinds:
         return "Hoist set" + (f", {len(legs)} legs" if legs else "")
     if legs:
-        word = {"chain": "chain", "wire": "wire rope", "round_sling": "round sling"}.get(legs[0].get("kind"), "")
+        of = {n.get("kind") for n in legs}
+        word = {"chain": "chain", "wire": "wire rope", "round_sling": "round sling",
+                "web_sling": "web sling"}.get(legs[0].get("kind"), "") if len(of) == 1 else ""
         return f"{len(legs)}-leg {word} set".replace("  ", " ")
     return "Lifting gear set" if g.nodes else "no set"
 
@@ -137,7 +152,7 @@ def gear(graph, angles=30.0, load_kg: float | None = None, name: str | None = No
     g0 = LS.as_graph(graph)
     out = Gear(name=clean(name) or set_name(g0))
     g = LS.flatten(g0)
-    probs = LS.problems(g, solving=True) if g.nodes else []
+    probs = LS.problems(g, solving=True, lookup=lookup) if g.nodes else []
     r = None
     if g.nodes and not probs:
         try:

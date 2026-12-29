@@ -160,7 +160,7 @@ Page: `tasks/0891_page/b/index.html`. `offered=False`: **nothing shows in the ap
 **Model:** Opus · High – right for the shapes; most time went into comparing with the real one and into the check.
 
 
-## Report 0891b2: the 4 t / 17 m telehandler (26 Dec 2026) – **waits for the owner's OK**
+## Report 0891b2: the 4 t / 17 m telehandler (26 Dec 2026; the owner's OK 29 Dec: lands with the forklift, as 0891b)
 
 **Built:** `machine_looks/telehandler_site.py`, drawn after a real one (`tasks/0891/REF-telehandler.md`). Moves: boom up, four sections out, forks tilt, stabilisers down; cylinders and hoses follow. Page: `tasks/0891_page/b/index.html`.
 
@@ -173,10 +173,18 @@ Page: `tasks/0891_page/b/index.html`. `offered=False`: **nothing shows in the ap
 
 **Left open**
 - Nothing stops a pose that cannot be: with the boom fully down and fully out the forks go 1.04 m under the ground. Limits that depend on each other belong to 0891d.
-- Its own `[full run]` comes after the owner's OK.
 
 **Tested here (4-core web machine):** 40 tests – its own 14, the forklift's and the looks' 26 –, all passed.
 
+### Landing, 29 Dec 2026 (`tasks/answers/2026-12-29.md`, "Tenth part")
+
+- **The lift lugs (0976f), repeated and mended:** with the forks between 0 and 30 mm both lugs stood 15 – 17 mm in the outer rails and 18 – 20 mm in their tie. The outer rails now end 71 mm under the inner ones and the tie is notched there, so the lugs pass over them; the upper rollers went down with the rails. Test: `test_forklift_35.py::test_nothing_cuts_the_mast_in_the_first_of_its_lift` (five masts, 0 / 30 / 70 mm; three of the five failed before). The lowered mast is still 2.42 m high, measured at the inner rails now. The telehandler has no such place: nothing cuts at the first 2 % of its lift, reach and legs.
+- **`main` merged in:** 0915's files kept; from here only the finished look: `look` on a rig, a piece's own triangle limit, the forks as one more shape in 0891h's `forks.py` (the plain ones when they are spread or carry a load). `machine_kit.py`, `smooth_check.py` and `machine_sheet.py` on `main` were this branch's older ones (`8cba78504`); the newest are in.
+- **Found while merging:** from far away the raised mast was missing (0891h's forks no longer stood in for it): the inner rails and the two forks have their simple shape there now.
+- **Too many triangles with some tools:** 0891h's broom, bags on moving forks and others brought the forklift up to 62,780 at Normal (60,000 allowed). Counterweight 12,800 → 10,900, cab 12,700 → 9,000, body and wheels a little less. Its back stays as smooth: 19 places of the 32 its test allows (at 9,900 it was 35: do not go lower).
+- **A material was lost in the merge** (the red of belts and stripes): only putting the machine in a scene showed it. Back in `looks/machine_red.py`; both looks' tests now ask for every material.
+- **Telehandler:** three hoses inside the boom touched the inner section by 2 mm; lifted.
+- **For 0891c:** `forks.py`, `machine_arm.py`, `machine_space.py` carry the same lines as on its branch, but for the plain forks when they carry a load. `forklift_35.py`: keep `main`'s limits (its 9,900 for the counterweight brings bumps back).
 
 # 0891c – g – All the kinds
 
@@ -194,9 +202,33 @@ The way of b with `MACHINE-WAY.md`: each kind in its real size steps, two looks 
 
 # 0891h – What they carry in front, and the loads
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for a's note · **Area:** `core/vehicles/machine_tools/`, one file each
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done, waits for his OK on the pictures · **Area:** `core/vehicles/machine_tools/`, one file each
 
 Forks in lengths, turned, spread · fork extension · side shift and positioner · clamps for bales, paper rolls, drums · crane jib, hook, winch · work basket · buckets: digging, ditch, sorting, loader, with teeth and wear · hammer, grab, auger, plate compactor, shears, magnet · container frames 20 – 45 ft · broom, snow plough · pipe and pole grab. Quick couplers that look closed. **Loads that fit,** also the user's own part: "Put on the forks" sets it on, carriage against it, forks at the right width. Loads shared with 0884k.
+
+## Report 0891h (25 Dec 2026)
+
+**What there is.** What a forklift, telehandler, wheel loader or digger carries in front, and 22 ordinary loads. List and how to add one: `tasks/0891/TOOLS.md`.
+- **Forks** in lengths, with sleeves, side shift, positioner, turning · **clamps** for bales, paper rolls, drums · coil ram, bale spikes, pipe and pole grab · **jib, hook, winch** · **basket** · **buckets**: loader, digging, ditch (tilts), sorting; new, used, worn · **digger tools**: hammer, auger, plate compactor, shears, magnet, four grabs · **container frame** 20 – 45 ft · **broom, snow plough**: their frame slides down the last bit, so they stand on the ground · quick coupler and digger hitch, drawn closed.
+- What moves has a hinge, limits and a plain name; its cylinders and hoses follow.
+- **Put on the forks** (`blender/machine_loads.py`): the user's own model or a prop goes on: the forks into its pockets when it has them, else under it, against the carriage, forks at the right width. **No button yet** (0891j).
+- **Nothing shows in the app** (`offered=False`) before his OK.
+
+**Pictures for his OK:** `tasks/0891_page/h/index.html` – every tool from the front, close up, empty, loaded and at both ends, in colour and grey, with a tick, a remark and a Copy bar.
+
+**Tests** (web machine, 4 cores): `test_machine_tools.py` 242 (every tool on every machine: clear of the machine at both ends, every choice drawn and light enough, no two sheets in one plane, nothing hanging in the air, broom and plough on the ground), `test_machine_loads.py` 7, `test_machine_frame.py` 101. Also all size classes tool by tool, and 280 random machines for their cylinders. No independent tester (the brief asks for none).
+
+**Runs:** two `[full run]`s. The first (51844421172) was red in "Linux - test suite 16": two hose brackets 15 mm in the digger's rocker; "suite 5" was stopped at its 15 minutes in tests that are not of this task. The second (51852704691) is **green**: "suite 4 + packaged self-test" was stopped at its 15 minutes on a slow runner after its tests had passed; only that job was run again.
+
+**Found with 0891a's finished frame and mended:** it asks that nothing hangs loose, and that found a broom without a shaft, a hood without arms and valve blocks beside their frames; all tools now grip at its four places (`hooks_at`).
+
+**Open:**
+- **Lands after 0891a** (its code is in this branch), which waits for 0836d1 → 0883a. Then: merge `main`, `git apply tasks/0891/h-next.patch`, take the patch file out, one `[full run]`, `--queue --task 0891h`.
+- **`tasks/0891/h-next.patch`** = four small mendings found on the pictures after the one push (brackets that came through the plough's blade and the loader bucket's back, a clamp cylinder 1 mm thinner, one pose of the picture tool). The pictures show them; their own tests are green here, not yet on GitHub.
+- A digger folded far in, further than it is used, can put a bucket or magnet into its own tracks or boom (up to 4 cm); set by hand only, the frame does not refuse it.
+- A look at the chain wheels of a forklift's mast (3 – 6 cm beside their cross bar) is 0891c's.
+
+**Model:** Opus · Medium was right for the shapes; much of the time went into fitting to a frame that was still being built.
 
 # 0891i – Ready moves
 
@@ -209,3 +241,9 @@ Made of ordinary steps that can be changed: pick up a pallet, back off, drive, s
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for 0883l, 0883m on `main`, c and one of d – f · **Area:** rows in 0883l's use table, groups on 0883m's page, starter set, tour, PC check, guide
 
 Uses of p as rows: kind, size, drive, mast or boom, attachment, load, colours of a fleet, wear (a warehouse is clean, a scrap yard is not), how often and where. Locks, own set-ups saved as for trucks. **Prove it** as 0883l: 5,000 random ones pass a's checks; 48 pictures on one sheet, looked at one by one. Sixteen ready machines.
+
+## Smooth surfaces: what 0910 found here (26 Dec 2026)
+
+The shared kit is mended on `claude/determined-hypatia-0av7vm` (0910, lands after 0891b): **merge it in when it is on `main`**, change nothing in `kit.py` for it. The whole list: `tasks/0910/FOUND.md` there. `tests/test_smooth_kinds.py` then runs on GitHub: the first design of every kind may be 60 uneven at most.
+
+- **0891c – g:** what is left on the drafts: COUNTERWEIGHT (9°), RIM (8°), FRAME (11°), HOOD (12°), CAB ROOF (10°). **0891h:** COUNTERWEIGHT (8°), GRAB ARM (5°), FRAME (11°), RIM (8°), PEEL LEAF (8°).

@@ -8,7 +8,7 @@ import numpy as np
 from ..chassis._kit import Bench, arc, markers                                       # noqa: F401
 from ..kit import FRONT, SIDE, TOP, Model, bar, circle, cross, m3, plate, prism, rbox, rect, revolve, rounded, solid, tube          # noqa: F401
 from ..machine_arm import Line, Move, Node, Put, Ram, Rig, angle_xz, hose, linked, over                            # noqa: F401
-from ..machine_frame import Arm, Body, Coupler, Drive, Legs, Mount, Place, Run, Shape, Thing, Tool, Weight        # noqa: F401
+from ..machine_frame import Arm, Body, Coupler, Drive, Legs, Mount, Place, Run, Shape, Thing, Thumb, TiltHead, Tool, Under, Weight        # noqa: F401
 from ..machines import bent, block                                                    # noqa: F401
 from ..spec import Field, Number, Option                                              # noqa: F401
 

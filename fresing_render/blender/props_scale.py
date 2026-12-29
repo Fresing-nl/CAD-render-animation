@@ -142,6 +142,9 @@ def apply_detail(scene) -> None:
                                       or "fr_multi_gear" in ob.keys())
                 and ob.modifiers.get(MODIFIER) is not None):
             ensure_modifier(ob, scene)
+        elif ob.type == "MESH" and "fr_crane_draw" in ob.keys():     # (0831a: a chain hoist's chain)
+            from . import crane_chain
+            crane_chain.detail(ob, scene)
 
 
 def is_person(ob) -> bool:

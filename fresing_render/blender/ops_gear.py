@@ -7,6 +7,7 @@ from bpy.props import EnumProperty, FloatProperty, StringProperty
 
 from ..core import gear_layout as GL
 from ..core import gear_points as GP
+from ..core import lifting_gear_list as GLL
 from ..core import lifting_library as LL
 from ..core import lifting_set as LS
 from ..core import places
@@ -23,14 +24,18 @@ CARDS = (("1 leg", "1 leg", "group", {"legs": 1}), ("2 legs", "2 legs", "group",
          ("hoist", "Hoist + 2 legs", "hoist", None), ("frame on 2 legs", "Frame on 2 legs", "spreader", None),
          ("round part", "Sling round a part", LS.ROUND_PART, None),            # task 0604d: slings round a part
          ("2 round part", "2 slings round a part", LS.ROUND_PART, None),
-         (LS.BEAM_ROUND, "Beam + 2 slings round a part", "spreader", None))   # task 0655b: from a spreader's padeyes
+         (LS.BEAM_ROUND, "Beam + 2 slings round a part", "spreader", None),   # task 0655b: from a spreader's padeyes
+         (LS.PADEYE_ROUND, "Padeye + sling round a part", LS.ROUND_PART, None))   # task 0656b: both kinds in one set
 ROUND_CARDS = {"round part": 1, "2 round part": 2, LS.BEAM_ROUND: 2}   # card -> how many slings round a part
+# (the card with a lift point too, LS.PADEYE_ROUND, is not in ROUND_CARDS: its words ask for the hole and the part)
 
 
 def card_graph(card: str):
     """The set a card starts from: a template of ``lifting_set`` – the round-part cards are ``round_part_set`` (1 or 2
     round slings choked round the part; the part and spot are clicked on the load)."""
-    if card == LS.BEAM_ROUND:                             # task 0655b: SB-10, two web slings 1 t x 2 m choked, pads
+    if card == LS.PADEYE_ROUND:                           # task 0656b
+        g = LS.padeye_round_set()
+    elif card == LS.BEAM_ROUND:                           # task 0655b: SB-10, two web slings 1 t x 2 m choked, pads
         g = LS.beam_round_part_set()
     elif card in ROUND_CARDS:
         g = LS.round_part_set(ROUND_CARDS[card])
@@ -114,7 +119,7 @@ def _set_items(self, context):
 
 def _start(context, g, words: str, name: str = ""):
     if name:
-        g.extra["name"] = name                  # task 0547: the printed plan names the set (a card's or a saved set's name)
+        GLL.named(g, name)                      # task 0547: the printed plan names the set (a card's or a saved set's name)
     ld = _ld(context)
     if ld.rig_state != "NONE":
         from . import lifting_rig as RG
@@ -200,7 +205,9 @@ class FRESING_OT_gear_card(bpy.types.Operator):
             return {"CANCELLED"}
         title = next((t for n, t, _k, _p in CARDS if n == self.card), self.card)
         n = len(GP.numbered(g))
-        if self.card in ROUND_CARDS:
+        if self.card == LS.PADEYE_ROUND:
+            words = f"'{title}': now click the padeye's hole on the load, then the part the sling goes round"
+        elif self.card in ROUND_CARDS:
             words = (f"'{title}': now click the part on the load, on the right – one click for each sling "
                      "(select the sling's end first)")
         else:

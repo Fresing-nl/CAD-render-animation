@@ -998,8 +998,9 @@ def _write_tables(scene, sp, tab=None) -> list[str]:
 
 def _drop_tables(scene, sp, names=None) -> None:
     owner = f"spool:{sp.name}"
-    for j in list(scene.fresing.joints):
-        if j.couple_table == owner and (names is None or j.name in names):
+    for name in [x.name for x in scene.fresing.joints]:       # (a coupling may change the list)
+        j = joints.find(scene, name)
+        if j is not None and j.couple_table == owner and (names is None or name in names):
             joints.set_follows(scene, j, "")
 
 

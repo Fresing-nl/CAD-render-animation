@@ -205,3 +205,9 @@ def test_6_animation_is_a_folder_of_sections():
         assert first[0] == f'<a id="{key}"></a>' and first[1].startswith("### "), name
     biggest = max(os.path.getsize(os.path.join(folder, n)) for n in files)
     assert biggest < 20000, "a section of 6 Animation grew past 20 kB: cut it"
+
+
+def test_make_the_video_names_the_smallest_size_in_the_menu():
+    with open(G.keys_of(ROOT)["queue-time-test"], encoding="utf-8") as page:
+        size = next(line for line in page if "**Size**" in line)
+    assert "Very small (480 × 270)" in size

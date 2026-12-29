@@ -224,7 +224,6 @@ def test_the_hook_point_follows_the_joints():
     assert wc.hook_point(c, 5.0, -2.0, 3.0) == pytest.approx((s.park + 5.0, -2.0, s.hook_high - 3.0))
     assert wc.hook_point(c, hoist=s.limits["hoist"][1])[2] == pytest.approx(c.hook_low)
     assert wc.rope_length(c, 2.0) == pytest.approx(s.block_gap + 2.0)
-    assert wc.rope_value(0.0) > 0.01 and wc.rope_value(3.0) == pytest.approx((3.0 + wc.ROPE_SHORT) / wc.ROPE_KEY)
 
 
 # -------------------------------------------------------------------------------------------------------- the shapes

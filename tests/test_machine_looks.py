@@ -5,7 +5,7 @@ import bpy  # noqa: F401 – brings mathutils
 import numpy as np
 import pytest
 
-from fresing_render.core.vehicles import machine_kit as K
+from fresing_render.core.vehicles import looks, machine_kit as K
 
 FORK = "forklift_diesel"
 LIMITS = {"close": 200000, "near": 60000, "light": 6000}
@@ -31,12 +31,13 @@ def test_limits_and_sizes(level):
     assert K.triangles(m.parts) <= LIMITS[level]
     V = np.concatenate([p.V for p in m.parts])
     assert np.isfinite(V).all()
+    assert {p.mat for p in m.parts} <= set(looks.KEYS)                                       # one that is missing stops it only when it is put in a scene
     for p in m.parts:
         assert len(p.N) == len(p.V) and p.T.max() < len(p.V), p.name
         assert np.allclose(np.linalg.norm(p.N, axis=1), 1, atol=2e-3), p.name
     assert abs(V[:, 0].min() + 2.539) < .04 and abs(V[:, 0].max() - 1.712) < .02
     assert abs(V[:, 2].min()) < .02
-    assert abs(points(m, "MAST RAIL")[:, 2].max() - 2.425) < .01
+    assert abs(max(points(m, q)[:, 2].max() for q in ("MAST RAIL", "INNER RAIL")) - 2.425) < .01                  # (the outer rails end lower: the lift lugs pass over them)
 
 
 def test_what_moves_is_a_part_of_its_own():

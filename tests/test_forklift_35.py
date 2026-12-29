@@ -41,6 +41,13 @@ def test_it_keeps_its_look_with_every_other_piece(choices):
     assert kit.triangles(F.make({**BASE, **choices}, "near").parts) <= 60000 and kit.triangles(F.make({**BASE, **choices}, "light").parts) <= 6000
 
 
+@pytest.mark.parametrize("choices", [dict(), dict(top=2.2), dict(arm_height=4.0), dict(arm_free="full"), dict(arm_stages="3", arm_free="full")], ids=str)
+def test_nothing_cuts_the_mast_in_the_first_of_its_lift(choices):
+    """0976f: both lift lugs stood 16 mm in the outer rails and 20 mm in their tie from 0 to 30 mm of lift. The outer section ends under them."""
+    found = {z: got for z in (0.0, .03, .07) if (got := H.hits(lay(**choices, to_lift=z)))}
+    assert found == {}
+
+
 def test_other_sizes_and_weights_keep_the_plain_pieces():
     assert [lay(**c).plan.look for c in (dict(size="5"), dict(weight="plates"), dict(place="stand"))] == ["", "", ""]
 

@@ -785,7 +785,7 @@ class BoltSet(_Sold):
         note = "" if t.s["n"] == len(at) else f"{len(at)} bolts: their holes were picked in the model"
         return Typed({**t.s, "n": len(at), "circle": far, "points": at}, say(t.note, note))
 
-    def read(self, text, s):
+    def read(self, text, s, *, chosen=None):
         t, typed, more = str(text)[:200], {}, {}
         num_ = r"(\d[\d .,]*(?:mm|cm|m|in|\")?)"
         for key, rx in (("clamp", r"clamp\w*\s*" + num_), ("circle", r"(?:\bon|circle|pcd|ø)\s*(?:of\s*)?" + num_)):
@@ -807,6 +807,9 @@ class BoltSet(_Sold):
         if not typed and not more:
             return Typed(s, self.hint())
         r = self.with_(s, **{**more, **typed})
+        if chosen is not None:                         # even a typed M16 or "washers" overrides the automatic choice
+            chosen.update(more)
+            chosen.update(typed)
         return Typed(r.s, say(r.note, unused(ns, 1)), r.anyway)
 
     def text(self, s):
@@ -900,6 +903,14 @@ def _even(p) -> bool:
     return len(p) > 2 and float(np.abs(gaps - 2 * math.pi / len(p)).max()) < 0.02
 
 
+def hole_warning(d, dia) -> str:
+    """Check the same clearance as automatic sizing, also for a thread chosen by hand."""
+    need = HOLE.get(d, d)
+    if need <= dia + 0.05:
+        return ""
+    return f"The {num(dia)} mm hole is too small for the {num(d)} mm bolt (M{num(d)} needs {num(need)} mm)"
+
+
 def for_holes(at, normal, holes, clamp, **settings) -> tuple:
     """**A bolt in every hole**: (``Typed``, frame) of a ``bolt_set``. ``holes`` = [(x, y, z, diameter)], any point on each hole's middle
     line; ``at`` = a point of the face the heads stand on, ``normal`` out of that face; ``clamp`` = how thick what lies between is.
@@ -931,11 +942,9 @@ def for_holes(at, normal, holes, clamp, **settings) -> tuple:
     dia = h[:, 3]
     fits = [d for d in k.table("d", s) if HOLE[d] <= dia.min() + 0.05]
     note = "" if dia.max() - dia.min() < 0.1 else f"The holes are {num(dia.min())} to {num(dia.max())} mm wide: the smallest decides"
-    if not fits and "d" not in settings:
-        note = say(note, f"A hole of {num(dia.min())} mm is too small for the thinnest bolt there is here, M5")
     d = settings.get("d") or (max(fits) if fits else 5)
     t = k.with_(k.settle(s).s, d=d, clamp=clamp)
-    return Typed(t.s, say(note, t.note), t.anyway), m
+    return Typed(t.s, say(note, hole_warning(t.s["d"], dia.min()), t.note), t.anyway), m
 
 
 def _circle(q) -> tuple:

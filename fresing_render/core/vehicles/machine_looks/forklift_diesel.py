@@ -302,6 +302,7 @@ def cab(m, pose):
 # --------------------------------------------------------------------------------------------- the mast
 PIVOT = (.055, 0, .300)
 X0, X1 = .150, .318                                            # the outer rails, back to front
+LUG = .071                                                     # how far below the inner rails' top the outer ones end: the lifting cylinders' lugs pass there
 SHEAVE = (.275, .205, 2.330, .052)                             # the chain wheels: x, y, z with the mast low, radius
 
 
@@ -320,7 +321,8 @@ def mast(m, pose):
     ps, a, b = [], "mast", "mast_in"
     y1 = .395
     outer = rounded([(X0, y1), (X1, y1), (X1, .343), (X1 - .019, .343), (X1 - .025, .379), (X0 + .025, .379), (X0 + .019, .343), (X0, .343)], [.007, .007, .003, .003, .010, .010, .003, .003], 4)
-    left = [slab("MAST RAIL", "blackpaint", outer, TOP, .158, top, .002, a)]
+    end = top - LUG                                                  # the outer rails end under the lugs, or these stand in them with the forks down
+    left = [slab("MAST RAIL", "blackpaint", outer, TOP, .158, end, .002, a)]
     r0, r1 = X0 + .034, X1 + .040
     inner = rounded([(r0, .374), (r0 + .021, .374), (r0 + .025, .336), (X1 + .013, .336), (X1 + .017, .374), (r1, .374), (r1, .284), (X1 + .019, .284), (X1 + .013, .318), (r0 + .027, .318), (r0 + .021, .284), (r0, .284)], [.003, .003, .010, .010, .003, .005, .005, .003, .010, .010, .003, .003], 3)
     left.append(slab("INNER RAIL", "blackpaint", inner, TOP, .172 + h, top - .004 + h, .002, b))
@@ -328,7 +330,7 @@ def mast(m, pose):
     left += seen([rbox("RAIL TRACK", "greased", (.0008, .024, top - .30), (X1 + .0004, .358, .20 + (top - .30) / 2), 0, 0, a), rbox("RAIL TRACK", "greased", (.0008, .024, top - .30), (r1 + .0004, .300, .20 + (top - .30) / 2 + h), 0, 0, b)])
     # rollers: at the outer rails' top, at the inner rails' foot
     roller = [(.0, -.014), (.052, -.014), (.058, -.009), (.058, .009), (.052, .014), (.0, .014)]
-    for z, x, y, nd in ((top - .085, X1 - .062, .357, a), (.235 + h, X0 + .086, .357, b)):
+    for z, x, y, nd in ((end - .062, X1 - .062, .357, a), (.235 + h, X0 + .086, .357, b)):
         left += seen(turned("MAST ROLLER", "greased", roller, 30).moved(t=(x, y, z), node=nd))
     # lift cylinders
     cx, cy = .104, .340
@@ -358,12 +360,12 @@ def mast(m, pose):
         left += few([revolve("CHAIN NUT", "zinc", [(0, .013), (.0135, .013), (.0155, .011), (.0155, 0), (0, 0)], 6, "z", 20).moved(t=(x, sy, z + s * .108 + d), node=nd) for d in (0, -.015)])
     ps += both(left)
     # ---- what joins the rails
-    tie = (([(-y1, 2.262 + d), (-.300, 2.262 + d), (-.235, 2.322 + d), (.235, 2.322 + d), (.300, 2.262 + d), (y1, 2.262 + d), (y1, top - .004), (-y1, top - .004)], [.004, .03, .05, .05, .03, .004, .004, .004]), .020)
+    tie = (([(-y1, 2.262 + d), (-.300, 2.262 + d), (-.235, 2.322 + d), (.235, 2.322 + d), (.300, 2.262 + d), (y1, 2.262 + d), (y1, end), (.262, end), (.236, top - .004), (-.236, top - .004), (-.262, end), (-y1, end)], [.004, .03, .05, .05, .03, .004, .004, .012, .012, .012, .012, .004]), .020)
     low = (([(-y1, .160), (y1, .160), (y1, .330), (.300, .330), (.22, .270), (-.22, .270), (-.300, .330), (-y1, .330)], [.004, .004, .004, .03, .05, .05, .03, .004]), .022)
     mid = join(ext(soft([(-y1, 1.130), (-.30, 1.130), (-.25, 1.170), (.25, 1.170), (.30, 1.130), (y1, 1.130), (y1, 1.300), (.30, 1.300), (.25, 1.255), (-.25, 1.255), (-.30, 1.300), (-y1, 1.300)], [.004, .03, .04, .04, .03, .004, .004, .03, .04, .04, .03, .004]), FRONT, X0 - .020, X0 + .002, .003),
                ext(rect(-.235, 1.170, .235, 1.192, .004, 2), FRONT, X0 - .01, sx - rr + .028, .004), .008)
     if light():
-        ps += [rbox("MAST TIE", "blackpaint", (.022, .79, q), (X0 - .01, 0, z), 0, 0, a) for z, q in ((2.37 + d, .10), (.20, .17), (1.215, .09))]
+        ps += [rbox("MAST TIE", "blackpaint", (.022, .79, q), (X0 - .01, 0, z), 0, 0, a) for z, q in ((2.308 + d, .09), (.20, .17), (1.215, .09))]
     else:
         ps += [slab("MAST TIE", "blackpaint", rounded(*o, 5 if close() else 3), FRONT, X0 - deep, X0 + .002, .003, a) for o, deep in (tie, low)]
         ps.append(cast("MAST TIE", "blackpaint", mid, .007, a, 1.0))

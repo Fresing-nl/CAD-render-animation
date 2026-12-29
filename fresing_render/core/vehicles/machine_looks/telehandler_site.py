@@ -645,7 +645,7 @@ def boom(m, pose):
                     holes=[rounded([(-.125, AXIS - .110), (.125, AXIS - .110), (.125, AXIS + .150), (-.125, AXIS + .150)], .05, 6)[::-1]]),
                slab("CHAIN PLATE", "blackpaint", rounded([(-.105, AXIS - .160), (.105, AXIS - .160), (.105, AXIS - .015), (-.105, AXIS - .015)], .015, 3), FRONT, .100, .120, .003, N)]
         ps += [q for y in (-.055, .055) for q in few([tube("CHAIN ANCHOR", "zinc", [(-.010, y, AXIS - .080), (.30, y, AXIS - .080)], .013, 12, N), tube("CHAIN ANCHOR", "zinc", [(.075, y, AXIS - .080), (.100, y, AXIS - .080)], .024, 6, N), tube("CHAIN ANCHOR", "zinc", [(.048, y, AXIS - .080), (.070, y, AXIS - .080)], .024, 6, N)])]
-        ps += [q for k, y in enumerate((-.045, 0, .045)) for q in hose([(1.6, y, AXIS + .115), (.55, y, AXIS + .110), (.16, y, AXIS + .085), (.06, y * 1.3, AXIS + .020), (.09, y * 1.5, AXIS - .040 - .012 * k)], .0125, N)]
+        ps += [q for k, y in enumerate((-.045, 0, .045)) for q in hose([(1.6, y, AXIS + .130), (.55, y, AXIS + .128), (.16, y, AXIS + .085), (.06, y * 1.3, AXIS + .020), (.09, y * 1.5, AXIS - .040 - .012 * k)], .0125, N)]
     if light():
         ps.append(tube("EXTEND RAM", "blackpaint", [(.55, 0, .062), (4.40, 0, .062)], .072, 6, N))
     else:

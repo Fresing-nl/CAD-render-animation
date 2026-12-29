@@ -45,7 +45,14 @@ def _spool_mod():
 
 def _on(ob) -> bool:
     """A modifier of the object changes what is drawn (shown in renders)."""
-    return any(m.show_render for m in ob.modifiers)
+    from . import vehicle_tyres                 # task 0847e: a tyre goes along round, as the part it is
+    return any(m.show_render and not vehicle_tyres.ours(m) for m in ob.modifiers)
+
+
+def shaped(ob) -> bool:
+    """It has a modifier the page has to look at (a squashed tyre goes along as it was drawn)."""
+    from . import vehicle_tyres
+    return any(not vehicle_tyres.ours(m) for m in ob.modifiers)
 
 
 def spool_objects(scene) -> list:
@@ -140,9 +147,12 @@ def one_level(me, level: int):
 
 def is_drawn(ob) -> bool:
     mod, kind, _tag = _spool_mod()
-    if ob.type == "MESH" and not len(ob.modifiers):
-        from . import web3d_doors              # task 0736: a rope drawn by a shape key
-        return ob.data is not None and ob.data.shape_keys is not None and web3d_doors.is_rope(ob)
+    if ob.type == "MESH" and ob.data is not None and (ob.data.shape_keys is not None or "fr_wcrane_part" in ob):
+        from . import web3d_doors              # task 0736: an overhead crane's hoist rope
+        if web3d_doors.is_rope(ob):
+            return True
+    if ob.type == "MESH" and not shaped(ob):
+        return False
     return ob.type == "MESH" and _on(ob) and not (
         ob.get(build.PROP_KIND) == kind and ob.get("fr_spool_role") == "solid")
 
@@ -237,6 +247,7 @@ class Item:
         self.look = None
         self.pay0 = 0.0
         self.frames: list = []              # per frame: TUBE (points (R, 3), n0, s0, pay); RIGID move; SPOOL (lo, hi, n0)
+        self.most = 0                       # task 0870b: a TUBE whose rings differ from picture to picture: put on this many
         self.held = 0                       # frames whose drawing did not fit (count changed …): the one before kept
         self.reach = 1.0                    # how far the part reaches from its origin (thinning a turn)
         self.spool_path = None              # SPOOL: (points (n, 3), s (n,)) the whole wound path
@@ -253,8 +264,10 @@ class Drawn:
         self.levels: dict = {}              # task 0735: name -> the stiff copy drawn (one level of detail; a bevel)
         self.notes: list = []
         self.rides = None                   # task 0866a: ``web3d_ride.Rides`` – what each of them is carried by
+        from . import crane_chain
         try:
-            self._make(obs, animated)
+            with crane_chain.plain(obs):                         # task 0831a: a load chain is a tube on the page
+                self._make(obs, animated)
         except BaseException:
             self.close()                    # its mesh copies never stay in the project
             raise
@@ -345,7 +358,8 @@ class Drawn:
                 return it
         own = ob.data
         from . import web3d_doors
-        if web3d_doors.is_bent(ob) or web3d_doors.is_rope(ob):                  # task 0736: a curtain or panels, shut or open: the page bends them
+        from . import crane_chain
+        if web3d_doors.is_bent(ob) or web3d_doors.is_rope(ob) or crane_chain.is_feed(ob):                  # task 0736: a curtain or panels, shut or open: the page bends them
             it = Item(ob, SHAPE)
             it.mesh = self._copy(ob, dg)
             return it
@@ -366,6 +380,9 @@ class Drawn:
             c, first, rad, sides = rings
             it = Item(ob, TUBE)
             it.sides, it.radius, it.count = sides, rad, len(c)
+            from . import paths_ground
+            it.most = paths_ground.web_count(self.scene, ob)     # task 0870b: another number of rings in every picture
+            it.count = it.most or it.count
             it.look = look_of(ob)
             it.mesh = self._copy(ob, dg)
             it.pay0 = _pay(ev)
@@ -478,6 +495,16 @@ class Drawn:
 
     def _tube_now(self, it: Item, ev, me, dg=None):
         co = _vertices(me)
+        if it.most:
+            from . import paths_ground
+            n = len(co) // it.sides
+            r = co[:n * it.sides].reshape(n, it.sides, 3).astype(np.float64)
+            c = r.mean(axis=1)
+            nr = r[:, 0] - c
+            nr /= np.maximum(np.linalg.norm(nr, axis=1), 1e-300)[:, None]
+            k = paths_ground.web_rows(c * _scale(it.ob), it.most)
+            s = _attr(me, cable_looks.ATTR, "VEC").reshape(n, it.sides, 3)[:, 0, 2].copy()
+            return (c[k].astype(np.float32), nr[k[0]].copy(), s[k], _pay(ev), T.oct_encode(nr[k]))
         if len(co) != it.count * it.sides:
             return None
         more = ()

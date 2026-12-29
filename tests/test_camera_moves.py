@@ -23,6 +23,9 @@ PICTURES = {"16:9": 16 / 9, "1:1": 1.0, "9:16": 9 / 16}
 CRANE = M.Subject((0, 0, 0), (8, 3, 3.18))
 SHIP = M.Subject((0, -14.7, -0.3), (130, 14.4, 37.8), ground=M.ground_of(-0.3, 37.8, water=6.0))
 PART = M.Subject((6, 1, 1), (7, 2, 2), ground=0.0)
+# task 0854e's three show it another way on purpose (a Fly-over leaves the model behind it, a Focus pull shows two parts):
+# their own rules stand in tests/test_camera_moves_b.py
+WHOLE = [k for k in M.KINDS if k not in ("FLY_OVER", "FOLLOW", "FOCUS_PULL")]
 
 
 def thing(size, shape, at=(0.0, 0.0, 0.0)):
@@ -63,7 +66,7 @@ def every_choice(kind):
 # the rules every move keeps
 # ---------------------------------------------------------------------------
 
-@pytest.mark.parametrize("kind", list(M.KINDS))
+@pytest.mark.parametrize("kind", WHOLE)
 def test_in_the_picture_out_of_the_box_above_the_ground(kind):
     """Every move with every choice, three sizes, five shapes, three pictures, the model and a part of it."""
     k = M.KINDS[kind]
@@ -88,7 +91,7 @@ def test_in_the_picture_out_of_the_box_above_the_ground(kind):
     assert done >= 45
 
 
-@pytest.mark.parametrize("kind", list(M.KINDS))
+@pytest.mark.parametrize("kind", WHOLE)
 def test_fills_the_picture(kind):
     """In is not enough: somewhere on the way the model comes near the picture's edge."""
     for S, aspect in itertools.product((CRANE, SHIP), PICTURES.values()):
@@ -278,7 +281,8 @@ def test_the_ship_is_seen_from_above_the_water():
     pile = M.Subject((0, 0, -60), (8, 8, 20), ground=0.0)
     for kind in M.KINDS:
         m = M.make(M.Choices(kind=kind), pile)
-        assert m.sample(20.0).pos[:, 2].min() >= 0.3 - 1e-9 and m.reach().max() <= 1.0 + 1e-9, kind
+        assert m.sample(20.0).pos[:, 2].min() >= 0.3 - 1e-9, kind
+        assert kind not in WHOLE or m.reach().max() <= 1.0 + 1e-9, kind
 
 
 def test_pace():
@@ -366,7 +370,7 @@ def test_shake_is_a_small_turn(kind):
 
 
 def test_shaken_the_subject_stays_in_the_picture():
-    for kind, shake, aspect in itertools.product(M.KINDS, M.SHAKES, PICTURES.values()):
+    for kind, shake, aspect in itertools.product(WHOLE, M.SHAKES, PICTURES.values()):
         for seed in (1, 2):
             m = M.make(M.Choices(kind=kind, shake=shake, distance="CLOSE", seed=seed), CRANE, aspect=aspect)
             assert np.abs(pictured(m.sample(25.0), corners(CRANE), aspect)).max() <= 1.0, (kind, shake, aspect)
@@ -384,7 +388,7 @@ def test_part_corners_give_a_tighter_picture():
     pts = np.vstack([boom, foot])
     S = M.Subject(pts.min(axis=0), pts.max(axis=0), points=pts)
     box = M.Subject(S.lo, S.hi)
-    for kind in M.KINDS:
+    for kind in WHOLE:
         c = M.Choices(kind=kind, height="EYE")
         m, whole = M.make(c, S), M.make(c, box)
         assert np.abs(pictured(m.sample(25.0), pts, 16 / 9)).max() <= 1.0, kind

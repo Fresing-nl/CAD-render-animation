@@ -744,7 +744,8 @@ _PENDING = {"action": "", "filepath": ""}      # waiting for a save browser: wha
 WENT = []                                      # what was done (tests): "NEW" / "OPEN" / "QUIT"
 _ACTIONS = (("NEW", "New project", "Starts a new empty project"),
             ("OPEN", "Open", "Opens another project"),
-            ("QUIT", "Quit", "Closes Fresing Render"))
+            ("QUIT", "Quit", "Closes Fresing Render"),
+            ("DRIVE", "Test drive", "Starts a test drive in a new project"))      # task 0916a: filepath = "<vehicle>|<ground>"
 
 
 def go_on(action: str, filepath: str = "") -> set:
@@ -759,6 +760,9 @@ def go_on(action: str, filepath: str = "") -> set:
         if filepath:
             return bpy.ops.wm.open_mainfile("EXEC_DEFAULT", filepath=filepath)
         return bpy.ops.wm.open_mainfile("INVOKE_DEFAULT")
+    if action == "DRIVE":
+        from . import ops_test_drive
+        return ops_test_drive.start_later(filepath)
     return bpy.ops.wm.quit_blender("EXEC_DEFAULT")
 
 

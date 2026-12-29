@@ -10,7 +10,7 @@ stops the program. The steps:
    the pose shown and named with the scale at which it would work;
 4. ``print_pieces.build`` – the pieces, their pockets, cuts and dowels;
 5. the joints are turned through their whole range once more, now with the **finished pieces**; ``stands`` = does it
-   tip over with the crane out or the digging boom down;
+   tip over with its booms out or down;
 6. every piece laid down and put on the beds, written as 3MF + STL, read back and checked, and the picture sheet.
 
 Sizes: mm on the print; the job's places are metres of the real machine.
@@ -35,10 +35,11 @@ if __package__ in (None, ""):                                  # started as a pr
 from . import print_files as files                              # noqa: E402
 from . import print_joints as pj                                # noqa: E402
 from . import print_pieces as pp                                # noqa: E402
+from . import print_set                                         # noqa: E402
 from .print_solid import Rules, _mf, as_mesh, box_of, shape, union  # noqa: E402
 
 SCALES = (50, 100, 150, 200)
-JOB, MESHES, LIST = "job.json", "meshes.npz", "print.json"
+JOB, MESHES, LIST = "job.json", "meshes.npz", print_set.LIST
 
 
 # ---- printers ------------------------------------------------------------------------------------------------------
@@ -127,14 +128,21 @@ def size_words(size_m, ratio: float) -> str:
 
 # ---- 1: what goes in -----------------------------------------------------------------------------------------------
 
+def sides(box, at) -> np.ndarray:
+    """A copy's own three sides (m), smallest first: its mesh's box at the size this copy has."""
+    return np.sort(np.asarray(box, float) * np.linalg.norm(np.asarray(at, float)[:3, :3], axis=0))
+
+
+def crumb(size, bolt: bool, k: float, wall: float, small: float) -> bool:
+    """Is a copy of this ``size`` (``sides``, m) left out as too small? The window before Make asks the same (task 0949a)."""
+    return bool(size[1] * k < small if bolt else size[2] * k < max(small, wall))
+
+
 def wanted(parts: list, boxes: list, k: float, st: dict) -> tuple:
     """(rows of the parts that go in, [(name, how many)] of the ones too small). ``boxes``: a mesh's size (m)."""
     keep, out = [], {}
     for i, p in enumerate(parts):
-        M = np.asarray(p["at"], float)
-        s = np.sort(boxes[p["mesh"]] * np.linalg.norm(M[:3, :3], axis=0) * k)
-        crumb = s[1] < st["small"] if p.get("bolt") else s[2] < max(st["small"], st["wall"])
-        if crumb:
+        if crumb(sides(boxes[p["mesh"]], p["at"]), p.get("bolt"), k, st["wall"], st["small"]):
             out[p["name"]] = out.get(p["name"], 0) + 1
         else:
             keep.append(i)
@@ -595,11 +603,6 @@ def work(job: dict, meshes: list, say=None) -> dict:
         notes.append(("mend", name, f"{name}: open or inside-out faces mended"))
     lap("bodies")
 
-    for j in job.get("joints", []):
-        if j.get("lo") is None and link_of(j, k).lo is not None:
-            notes.append(("joint", j["name"], f"{j['name']}: has no limits in the app – made for "
-                          + ("45° each way" if j["kind"] == "TURN" else "20 mm of travel")
-                          + ". Tick Limits on the joint for its own range"))
     links = through_empty([link_of(j, k) for j in job.get("joints", [])], {it.body for it in items})
     pins: list = []
     for q in links:
@@ -622,6 +625,11 @@ def work(job: dict, meshes: list, say=None) -> dict:
             text += f". It would work from about 1 : {round_scale(st['ratio'] / f)}"
         notes.append(("joint", q.name, text))
     fixed = {q.name for q, _w, _f in refused}
+    for j in job.get("joints", []):
+        if j["name"] not in fixed and j.get("lo") is None and link_of(j, k).lo is not None:
+            notes.append(("joint", j["name"], f"{j['name']}: has no limits in the app – made for "
+                          + ("45° each way" if j["kind"] == "TURN" else "20 mm of travel")
+                          + ". Tick Limits on the joint for its own range"))
     items += [it for it, of in pins if of in fixed]              # a joint that stays stiff keeps the machine's own pin
     of_pin: dict = {}
     for it, of in pins:
@@ -642,7 +650,7 @@ def work(job: dict, meshes: list, say=None) -> dict:
     reach = max(0.15, 0.25 * st["wall"])
     how = pp.ONE if st["how"] == pp.SPACE else st["how"]
     moving = {m.link.child: m.link.name for m in made}
-    for it in items:                                            # "Track set 1 - Belts", "CHASSIS", "Crane boom"
+    for it in items:                                            # "Slew - Belts", "CRAWLER", "Boom"
         on = moving.get(it.body, "")
         if st["how"] == pp.GROUP:
             what = re.sub(r"\s*#[0-9A-Fa-f]{6}$", "", it.label)
@@ -746,7 +754,8 @@ def work(job: dict, meshes: list, say=None) -> dict:
     notes = list(dict.fromkeys(notes))
     return {"settings": st, "pieces": pieces, "made": made, "joints": table, "notes": notes, "bought": bought,
             "beds": beds, "stand": stand, "deep": deep, "times": times, "bodies": whole, "refused": refused,
-            "parts": len(parts), "printed": len(items), "seconds": time.perf_counter() - t0}
+            "parts": len(parts), "printed": len(items), "seconds": time.perf_counter() - t0,
+            "project": str(job.get("project") or "")}
 
 
 def _shared(m, add) -> float:
@@ -816,17 +825,35 @@ def _stand_words(stand, deep, st, notes, plate: bool, made=()) -> None:
 # ---- 6: the files --------------------------------------------------------------------------------------------------
 
 def write(res: dict, folder: str, say=None) -> dict:
-    """The files of ``work``'s result in ``folder``; each read back and checked. Returns the list for the app."""
+    """The files of ``work``'s result in ``folder``, in place of the set that is there – once the new one is whole
+    (``print_set``); stopped before that, the old one is untouched. Returns the list for the app, ``folder`` = where it is."""
+    new = print_set.fresh(folder)
+    try:
+        got = write_set(res, new, say)
+        to, words = print_set.put(new, folder, sound=not got["wrong"])
+    except BaseException:
+        print_set.drop(new)
+        raise
+    return {**got, "folder": to, "where": words}
+
+
+def _back_3mf(full: str, path: str, got: list, space) -> list:
+    """What is wrong with a written 3MF file, read back: [(piece, "3MF", words)]."""
+    back = files.read_3mf(full)
+    out = [(path, "3MF", "pieces are missing")] if len(back) != len(got) else []
+    for (nm, V, T, _c), (nm2, V2, T2, _c2) in zip(got, back):
+        bad = "its name changed" if nm != nm2 else files.check(V2, T2, V.max(0) - V.min(0), files.volume(V, T), space)
+        if bad:
+            out.append((nm, "3MF", bad))
+    return out
+
+
+def write_set(res: dict, folder: str, say=None) -> dict:
+    """The files of ``work``'s result in the empty ``folder``; each read back and checked. The list comes last."""
     from . import print_plate, print_sheet
     say = say or (lambda share, text="": None)
     st = res["settings"]
     os.makedirs(os.path.join(folder, "STL"), exist_ok=True)
-    before = []
-    try:
-        with open(os.path.join(folder, LIST), encoding="utf-8") as fh:
-            before = [str(f) for f in json.load(fh).get("files", [])]
-    except (OSError, ValueError, AttributeError):
-        pass
     name = files.plain_name(st["name"])
     out, wrong, table = [], [], []
     by_bed: dict = {}
@@ -846,6 +873,7 @@ def write(res: dict, folder: str, say=None) -> dict:
         used.add(f.lower())
         path = os.path.join("STL", f + ".stl")
         a = V.min(0)
+        print_set.note(folder, path)
         files.write_stl(os.path.join(folder, path), V - a, T, p.name)
         bad = files.check(*files.read_stl(os.path.join(folder, path)), size, p.solid.volume(), st["space"])
         if not bad and len([c for c in p.solid.decompose() if c.volume() > 0.05]) > 1:
@@ -860,39 +888,32 @@ def write(res: dict, folder: str, say=None) -> dict:
                       "parts": len(p.parts), "order": i + 1})
     for b, got in sorted(by_bed.items()):
         path = f"{name} plate {b + 1}.3mf"
+        print_set.note(folder, path)
         files.write_3mf(os.path.join(folder, path), got, f"{st['name']} 1:{st['ratio']:g} plate {b + 1}")
-        back = files.read_3mf(os.path.join(folder, path))
-        if len(back) != len(got):
-            wrong.append((path, "3MF", "pieces are missing"))
-        for (nm, V, T, _c), (nm2, V2, T2, _c2) in zip(got, back):
-            bad = "its name changed" if nm != nm2 else files.check(V2, T2, V.max(0) - V.min(0), files.volume(V, T), st["space"])
-            if bad:
-                wrong.append((nm, "3MF", bad))
+        wrong += _back_3mf(os.path.join(folder, path), path, got, st["space"])
         out.append(path)
     if st["strip"]:
         got = [(nm, *as_mesh(m.translate((10, 10, 0))), (0.95, 0.6, 0.1)) for nm, m in print_plate.gap_strip()]
-        files.write_3mf(os.path.join(folder, "Gap test - print this first.3mf"), got, "Gap test")
-        out.append("Gap test - print this first.3mf")
+        path = "Gap test - print this first.3mf"
+        print_set.note(folder, path)
+        files.write_3mf(os.path.join(folder, path), got, "Gap test")
+        out.append(path)
+        wrong += _back_3mf(os.path.join(folder, path), path, got, st["space"])
     say(0.97, "Drawing the picture sheet")
     path = f"{name} - how to build it.pdf"
+    print_set.note(folder, path)
     print_sheet.write(os.path.join(folder, path), res, table)
     out.append(path)
+    with open(os.path.join(folder, path), "rb") as fh:
+        data = fh.read()
+    if not data.startswith(b"%PDF") or b"%%EOF" not in data[-64:]:
+        wrong.append((path, "PDF", "it is not whole"))
     listing = {"files": [f.replace(os.sep, "/") for f in out], "name": st["name"], "ratio": st["ratio"], "pieces": table,
                "joints": [{k: v for k, v in j.items() if k != "bought"} for j in res["joints"]],
                "bought": sorted(res["bought"].items()), "notes": [list(x) for x in res["notes"]], "wrong": wrong,
                "beds": res["beds"], "times": res["times"], "parts": res["parts"], "printed": res["printed"],
-               "seconds": round(res["seconds"], 1)}
-    with open(os.path.join(folder, LIST), "w", encoding="utf-8") as fh:
-        json.dump(listing, fh, indent=1, default=float)
-    new = {f.lower() for f in listing["files"]}                  # (Windows: a name in other capitals is the same file)
-    for f in before:                                            # a piece of the last time that is no more
-        full = os.path.normpath(os.path.join(folder, f))
-        if f.lower() not in new and full.startswith(os.path.normpath(folder) + os.sep) and full.lower().endswith((".stl", ".3mf", ".pdf")):
-            try:
-                os.remove(full)
-            except OSError:
-                pass
-    return listing
+               "seconds": round(res["seconds"], 1), "project": res.get("project", "")}
+    return print_set.seal(folder, listing)
 
 
 # ---- a program of its own ------------------------------------------------------------------------------------------
@@ -925,7 +946,7 @@ def main(argv: list) -> int:
         job, meshes = load_job(argv[0])
         say = (lambda share, text="": tell({"share": round(float(share), 4), "text": text}))
         res = work(job, meshes, say)
-        got = write(res, argv[1], say)
+        got = write_set(res, argv[1], say)                       # an empty folder: the app puts it in its place
         tell({"done": got})
         return 0
     except ValueError as e:
@@ -933,6 +954,10 @@ def main(argv: list) -> int:
         return 2
     except MemoryError:
         tell({"error": "the computer's memory is full: choose a bigger scale number or fewer parts"})
+        return 2
+    except OSError as e:
+        from .picture_file import words
+        tell({"error": f"its files could not be written ({words(e)})"})
         return 2
     except Exception as e:                                      # noqa: BLE001 – told to the user in words, the rest to the log
         import traceback

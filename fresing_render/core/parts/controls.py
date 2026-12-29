@@ -420,7 +420,7 @@ class Knob(Kind):
             a = math.asin(min(1.0, neck / r))
             zc = cz - r * math.cos(a)
             segs = [line((0, 0), (neck, 0)), line((neck, 0), (neck, zc)),
-                    arc((0, cz), r, -90 + math.degrees(a), 90), line((0, cz + r), (0, 0))]
+                    arc((0, cz), r, -90 + math.degrees(a), 0), arc((0, cz), r, 0, 90), line((0, cz + r), (0, 0))]
             return {"": {"Knob": ("body", [Turn(segs)])}}
         thread, hub, hh, high = self._row(s)
         lobes = 4
@@ -429,7 +429,11 @@ class Knob(Kind):
             a = math.pi * i / lobes
             rr = d / 2 if i % 2 == 0 else d / 2 * 0.55
             star.append((rr * math.cos(a), rr * math.sin(a), d * (0.11 if i % 2 == 0 else 0.12)))
-        return {"": {"Head": ("body", [Plate(poly(*star), hh, high, holes=())]),
+        # The first rounded lobe points along +X. Scale the whole profile, fillets included, to its finished radius.
+        _, centre, radius, _, _ = poly(*star)[0]
+        scale = (d / 2) / (centre[0] + radius)
+        outline = poly(*[(x * scale, y * scale, r * scale) for x, y, r in star])
+        return {"": {"Head": ("body", [Plate(outline, hh, high)]),
                      "Hub": ("chrome", [tube(thread / 2, hub / 2, 0, hh + 1)])}}
 
     def arrows(self, s):
@@ -474,8 +478,9 @@ class Lever(Kind):
         turn = R("z", s["angle"])
         boss_part = [Turn(poly((0, 0), (boss / 2, 0), (boss / 2, h1 * 0.55), (hub / 2, h1 * 0.55), (hub / 2, h1),
                                (0, h1)), m=turn)]
-        arm = bar([(0, 0, h1 - hub / 4), (0.25 * L, 0, h1 - hub / 4), (L - hub / 4, 0, h3 - hub / 4)], hub / 4, bend=hub)
-        tip = [Turn(poly((0, 0), (hub / 3, 0), (hub / 3, hub / 2, hub / 4), (0, hub / 2)), m=turn @ T(L - hub / 4, 0, h3 - hub / 2))]
+        end = L - hub / 3                         # length runs to the outside of the round tip
+        arm = bar([(0, 0, h1 - hub / 4), (0.25 * L, 0, h1 - hub / 4), (end, 0, h3 - hub / 4)], hub / 4, bend=hub)
+        tip = [Turn(poly((0, 0), (hub / 3, 0), (hub / 3, hub / 2, hub / 4), (0, hub / 2)), m=turn @ T(end, 0, h3 - hub / 2))]
         return {"Lever": {"Boss": ("body", boss_part), "Arm": ("body", [Copies(arm, [turn])]), "End": ("body", tip)},
                 "": {"Thread": ("plate", [tube(0, thread / 2, -1.6 * thread, 0.0)])}}
 

@@ -6,7 +6,7 @@ import bpy  # noqa: F401 – brings mathutils
 import numpy as np
 import pytest
 
-from fresing_render.core.vehicles import machine_kit as K
+from fresing_render.core.vehicles import looks, machine_kit as K
 from fresing_render.core.vehicles.machine_looks import telehandler_site as T
 
 LIMITS = {"close": 200000, "near": 60000, "light": 6000}
@@ -25,6 +25,7 @@ def points(m, *names, node=None):
 def test_limits_and_sizes(level):
     m = made(level)
     assert K.triangles(m.parts) <= LIMITS[level]
+    assert {p.mat for p in m.parts} <= set(looks.KEYS)
     for p in m.parts:
         assert np.isfinite(p.V).all() and len(p.N) == len(p.V) and p.T.max() < len(p.V), p.name
         assert np.allclose(np.linalg.norm(p.N, axis=1), 1, atol=2e-3), p.name
