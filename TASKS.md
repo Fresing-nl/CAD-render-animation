@@ -939,7 +939,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0942b | **Large review: installer, update, render server** (findings only) | second AI | GPT-6 | done (28 Dec): `tasks/0942/b/REVIEW-2nd.md` → 0943, 0944, 0945 | tasks/0942-reviews-before-landing.md |
 | 0942c | **Large review: the guide against the app** (findings only) | second AI | GPT-6 | done (28 Dec): `tasks/0942/c/REVIEW-2nd.md` → 0946, 0947 | tasks/0942-reviews-before-landing.md |
 | 0944 | **An update ends with the right version or the old one, and asks the network only when it may** (large reviews of 28 Dec) | worker | Opus · High | **running** (28 Dec) – `claude/dreamy-keller-1xb3co` | tasks/0943-what-the-second-ai-found-29-dec.md |
-| 0945 | **The render server loses no picture and sends no other** (large reviews of 28 Dec) | worker | Opus · Medium | **running** (29 Dec) – `claude/nifty-hawking-5b6z8e` | tasks/0943-what-the-second-ai-found-29-dec.md |
 | 0946 | **Restore keeps your work; load charts keep their warning; the lifting guide** (large reviews of 28 Dec) | second AI | GPT-6 | **running (second AI)**; then the lead checks and queues | tasks/0943-what-the-second-ai-found-29-dec.md |
 | 0947 | **The guide says what the app does** (large reviews of 28 Dec) | second AI | GPT-6 | **one small round left** (`tasks/answers/2026-12-29.md`, third part) – `task/0947-guide-says-what-it-does` | tasks/0943-what-the-second-ai-found-29-dec.md |
 | 0948 | **A lifted cable's clash check misses nothing thin** (large reviews of 28 Dec) | second AI | GPT-6 | open – after 0870d is on `main` | tasks/0943-what-the-second-ai-found-29-dec.md |
@@ -963,7 +962,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0963 | **A machine in the sea: a moved deck, the wash, a wire's load** (0959) | worker | Opus · Medium | **running** (branch `claude/optimistic-meitner-ngq7ou`) | tasks/0960-what-the-night-review-found.md |
 | 0964 | **A film that goes on never mixes old and new pictures** (0959) | second AI | GPT-6 | **open – can start** (second AI builds, the lead checks) | tasks/0960-what-the-night-review-found.md |
 | 0965 | **A 3D print never deletes a file of yours** (0959) | worker | Opus · Medium | open – after 0953 is on `main`; before 0949a, **used from 4 January** | tasks/0960-what-the-night-review-found.md |
-| 0966 | **Stop reaches the right render server** (0959) | second AI | GPT-6 | open – after 0945 is on `main` (same files) | tasks/0960-what-the-night-review-found.md |
+| 0966 | **Stop reaches the right render server** (0959) | second AI | GPT-6 | open – can start | tasks/0960-what-the-night-review-found.md |
 | 0967 | **Shuffle and Remove keep what moves** (0959) | second AI | GPT-6 | **open – can start** (second AI builds, the lead checks) | tasks/0960-what-the-night-review-found.md |
 | 0968 | **Vehicle page: save over the right one, logos that travel, a drum that keeps turning** (0959) | worker | Opus · Medium | open – after 0905b is on `main` (same files) | tasks/0960-what-the-night-review-found.md |
 | 0969 | **Ships keep their ramps' and cranes' movement; ramps reach the quay** (0959) | worker | Opus · Medium | **running** (worker, 29 Dec); 0890f after it | tasks/0960-what-the-night-review-found.md |
@@ -972,6 +971,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0945 | **The render server loses no picture and sends no other** – "Saved" only when every file is on this PC (compared by checksum), a missing picture is named; what cannot be read or deleted now is tried again; of a row of pictures only those the project shows are sent; "Delete it there at once" leaves other projects alone; 100 films with a random fault each; tasks/0943-what-the-second-ai-found-29-dec.md | train |
 | 0951 | **Joints and clicks stay quick with many parts; right counts** (0950a, b); tasks/0951-what-the-film-from-nothing-found.md | 0.2.714 |
 | 0937 | **What changed is seen: pictures rendered before, clash check, the server's Stop** (large reviews of 28 Dec): a stopped film starts again after any change its pictures show, also another content of a picture file; tasks/0934-what-the-large-reviews-found.md | 0.2.712 |
 | 0943 | **Uninstall, repair and a new assets pack keep your files** – uninstall leaves a project saved in the install folder and says so; a repair stopped at any moment loses no settings; own files of the assets pack always come along; a new pack is checked file by file before the old one goes; an independent check found ten more points, mended; tasks/0943-what-the-second-ai-found-29-dec.md | 0.2.712 |
