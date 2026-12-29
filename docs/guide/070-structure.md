@@ -565,7 +565,8 @@ hole puts the set there with the pattern you type: *8 x M16 on 240, clamps 40*.
 <a id="parts-drive"></a>
 #### A pipe line, a motor and a gearbox
 
-- **A pipe with a bend:** pick **Pipe with flanges**, press **L** and click three points (start, corner, end). Flanges and bolts are
+- **A pipe with a bend:** pick **Pipe with flanges**, type `DN 100`, press **Enter**, then **L**. Click the start, move along the first
+  leg, type `2000` and click the corner. Move in the new direction, type `1000` and click the end. Flanges and bolts are
   at both ends; **All sizes** takes them off. For more corners use **Pipe along a line**: up to 40 points, **Enter** ends it.
 - **A motor and its gearbox:** put the **Electric motor** down, then pick the **In-line gearbox** and click on the motor's shaft end.
   The gearbox takes the motor's flange, and the two turn together. Drag the motor's joint in [4 Motion > Joints](#move-joints).

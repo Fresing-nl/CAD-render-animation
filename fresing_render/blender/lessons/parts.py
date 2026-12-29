@@ -171,7 +171,8 @@ def _pipe(scene):
 
 
 def _piped(scene) -> bool:
-    return any(s["dn"] == 100 and s["run"] != "straight" for s in _sets(scene, "pipe"))
+    from ..parts_example import pipe_ok
+    return any(pipe_ok(s) for s in _sets(scene, "pipe"))
 
 
 def _motor(scene):
@@ -325,10 +326,10 @@ PARTS = lesson(Lesson(
                   "a size first to choose another: M20, socket, nut.",
              parts=("PEDESTAL",), do=_bolts, done=_bolted, why=_why_hole, point=ADD),
         Step("structure.parts", "A pipe with a bend",
-             "Add a part… > Pipe with flanges, type DN 100, press L and click three points on the floor in front of the "
-             "crane: the pipe runs through them with a bend and a flange at each end.",
-             more="For more corners take Pipe along a line: up to 40 points, Enter ends it, Backspace takes the last one "
-                  "back.",
+             "Add a part… > Pipe with flanges. Type DN 100, press Enter, then L. Click the floor in front of the crane. "
+             "Move right, type 2000 and click. Move towards the crane, type 1000 and click.",
+             more="The two lengths in mm run to and from the bend. For more corners take Pipe along a line. "
+                  "Enter ends it, Backspace takes the last point back.",
              do=_pipe, done=_piped, point=ADD),
         Step("structure.parts", "A motor",
              "Add a part… > Electric motor, type 4 kW and click on the floor to the right of the pipe.",

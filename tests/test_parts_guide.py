@@ -105,3 +105,39 @@ def test_typed_bolts_at_the_foot(crane, text, thread, nuts):
             assert "30 mm" in words and "26 mm" in words
     else:
         assert not h.spot.note
+
+
+def test_pipe_step_teaches_enter_before_line_and_both_lengths():
+    words = next(step.say for step in L.PARTS.steps if step.done is L._piped)
+    assert words.index("DN 100") < words.index("Enter") < words.index("L")
+    assert words.index("2000") < words.index("1000")
+
+
+@pytest.mark.parametrize("a,b", [(800, 800), (2000, 800), (800, 1000)])
+def test_wrong_pipe_lengths_fail_lesson_and_tour(crane, a, b):
+    # Without Enter, L joins the text and one click gives the stock 800 x 800 bend.
+    root = L.put(crane, "pipe", "DN 100L", L.PIPE_RAYS[0])
+    assert (P.settings(root)["a"], P.settings(root)["b"]) == (800, 800)
+    if (a, b) != (800, 800):
+        L._change(crane, root, dict(P.settings(root), a=a, b=b))
+    assert not L._piped(crane)
+    with pytest.raises(RuntimeError, match="2000.*1000"):
+        tour_parts._pipes(crane, {"pipe": [root]})
+
+
+def test_three_clicks_make_the_lesson_pipe(crane):
+    h = O.Hold(crane, "pipe")
+    for c in "DN 100":
+        h.type(c)
+    assert h.take() and h.type("L") and h.line
+    for (eye, at), length in zip(L.PIPE_RAYS, ("", "2000", "1000")):
+        for c in length:
+            h.type(c)
+        h.take()
+        h.aim(crane, bpy.context.evaluated_depsgraph_get(), Vector(eye), (Vector(at) - Vector(eye)).normalized())
+        assert h.click() == (length == "1000")
+    root, _ = O.put_down(bpy.context, h)
+    s = P.settings(root)
+    assert (s["dn"], s["run"], s["a"], s["b"]) == (100, "bend", 2000, 1000)
+    assert L._piped(crane)
+    assert tour_parts._pipes(crane, {"pipe": [root]})
