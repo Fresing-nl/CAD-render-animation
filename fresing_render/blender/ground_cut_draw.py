@@ -28,10 +28,14 @@ from . import live_made
 COLL = "FR ground cut"
 TAG = "fr_ground_cut"              # on the collection: its scene's name; on objects: what they are
 MOD = "FR ground cut"              # the modifier on what is cut
-VERSION = 3
-NUMS = ("s0", "s1", "back", "front", "bench", "stations", "step", "first", "columns", "u0", "du", "tool", "reach")
+VERSION = 11
+NUMS = ("s0", "s1", "back", "front", "bench", "stations", "step", "first", "columns", "u0", "du", "tool", "reach", "away")
+# the opening's two ends when all the ground in front is taken away: which way is "inside", which way they run, where they start
+ENDS = ("in0", "in1", "way0", "way1", "at0", "at1")
 ROWS = 260                         # pieces along the bench and the floor
+BEHIND = 0.01                          # m: how far the walls of a level sheet (a seabed) stand behind the opening's edge
 OVER = 0.4                         # m: so far over the ground the cut goes
+HALVES = 15                        # times a big face is divided at most along the opening's edge
 LIP = 0.012                        # m: water is cut this far before the soil
 
 
@@ -147,6 +151,15 @@ class Read:
             self._n[name] = self.b.sample(self.geo, self.b.named("gc_num"), NUMS.index(name))
         return self._n[name]
 
+    def vec(self, name):
+        if name not in self._n:
+            self._n[name] = self.b.sample(self.geo, self.b.named("gc_ends", "FLOAT_VECTOR"), ENDS.index(name), "FLOAT_VECTOR")
+        return self._n[name]
+
+    def side(self, s):
+        """Which way the viewer is at metres ``s``, evened out (``core.ground_cut.fan``)."""
+        return self.b.vec("NORMALIZE", self.b.xyz(self.row("gc_side_x", s), self.row("gc_side_y", s), 0.0))
+
     def _near(self, pos):
         """(piece, start, direction, towards the viewer, metres at its start) of the nearest piece of the line."""
         b = self.b
@@ -249,7 +262,14 @@ def _now(b: B, gi):
     share, reached, _ = b.parts(window.outputs["Location"])
     share = b.math("ADD", share, 0.0, clamp=True)
     s_f, _u, _n = r.su(b.moved(gi["Follow Point"], follow.outputs["Transform"]))
-    s_t, u_t, _n = r.su(b.moved(gi["Tool Point"], tool.outputs["Transform"]))
+    # a boom that slides out: how much longer it is now, along its own way
+    inv = b.new("FunctionNodeInvertMatrix")
+    b.links.new(tool.outputs["Transform"], inv.inputs[0])
+    end = b.moved(b.info(gi["Slide"]).outputs["Location"], inv.outputs[0])
+    out = b.math("SUBTRACT", b.vec("DOT_PRODUCT", end, gi["Slide Way"]), gi["Slide Rest"])
+    out = b.vec("SCALE", gi["Slide Way"], scale=b.math("MAXIMUM", 0.0, b.math("MINIMUM", out, gi["Slide Far"])))
+    foot = b.moved(b.vec("ADD", gi["Tool Point"], b.vec("SCALE", out, scale=gi["Tool Share"])), tool.outputs["Transform"])
+    s_t, u_t, _n = r.su(foot)
     mid = b.pick(gi["Travels"], gi["Middle"], b.math("ADD", s_f, gi["Ahead"]))
     half = b.math("MULTIPLY", b.math("MULTIPLY", gi["Length"], 0.5), share)
     wide = b.math("MULTIPLY", share, 3.0, clamp=True)
@@ -259,7 +279,8 @@ def _now(b: B, gi):
     far = b.pick(gi["Film"], s_t, reached)
     shape = b.new("GeometryNodeTransform")
     shape.inputs["Mode"].default_value = "Matrix"
-    b.links.new(b.info(gi["Shape"]).outputs["Geometry"], shape.inputs["Geometry"])
+    long_ = b.vec("ADD", b.new("GeometryNodeInputPosition").outputs[0], b.vec("SCALE", out, scale=b.named("gc_share")))
+    b.links.new(b.place(b.info(gi["Shape"]).outputs["Geometry"], long_), shape.inputs["Geometry"])
     b.links.new(tool.outputs["Transform"], shape.inputs["Transform"])
     s = b.named("gc_at")
     x, y, _z = b.parts(r.at(r.along(s), s, u_t))
@@ -270,7 +291,7 @@ def _now(b: B, gi):
     b.put(ray.inputs["Ray Length"], 1e4)
     _x, _y, z = b.parts(ray.outputs["Hit Position"])
     top, low, ben = b.named("gc_top"), b.named("gc_low"), b.named("gc_bench")
-    _x, _y, z_t = b.parts(b.moved(gi["Tool Point"], tool.outputs["Transform"]))
+    _x, _y, z_t = b.parts(foot)
     own = b.math("MINIMUM", top, b.math("ADD", top, b.math("SUBTRACT", z_t, r.row("gc_top", s_t))))
     low, ben = b.pick(gi["By Hand"], low, own), b.pick(gi["By Hand"], ben, own)
     now = b.pick(ray.outputs["Is Hit"], top, b.math("MINIMUM", top, z))
@@ -288,26 +309,65 @@ def _now(b: B, gi):
         b.put(c.inputs[label], value)
     out = b.store(c.outputs["Geometry"], "gc_dug", c.outputs["a"])
     out = b.store(out, "gc_bench", c.outputs["b"])
+    # the opening's ends run straight on to the viewer. In a bend seen from its inside the ways there meet, a few metres out in a
+    # tight one: there they run side by side instead, the way the middle looks
+    look = r.side(mid)
+    x, y, _z = b.parts(look)
+    turned = b.xyz(y, b.math("MULTIPLY", x, -1.0), 0.0)
+    ahead = b.vec("SUBTRACT", r.at(r.along(b.math("ADD", mid, 0.25)), b.math("ADD", mid, 0.25), 0.0),
+                  r.at(r.along(b.math("SUBTRACT", mid, 0.25)), b.math("SUBTRACT", mid, 0.25), 0.0))
+    turned = b.vec("SCALE", turned, scale=b.math("SIGN", b.vec("DOT_PRODUCT", turned, ahead)))      # (= along the line)
+    ends = {}
+    for k, at in enumerate((s0, s1)):
+        way = r.side(at)
+        off = b.math("MINIMUM" if k == 0 else "MAXIMUM", b.vec("DOT_PRODUCT", way, turned), 0.0)
+        on = b.math("MAXIMUM", b.vec("DOT_PRODUCT", way, look), 0.05)
+        way = b.vec("NORMALIZE", b.vec("ADD", b.vec("SCALE", look, scale=on), b.vec("SCALE", turned, scale=off)))
+        ends[f"way{k}"], ends[f"at{k}"] = way, r.at(r.along(at), at, gi["Back"])
+        inside = b.vec("SUBTRACT", b.vec("SCALE", turned, scale=b.vec("DOT_PRODUCT", way, look)),
+                       b.vec("SCALE", look, scale=b.vec("DOT_PRODUCT", way, turned)))
+        ends[f"in{k}"] = b.vec("SCALE", inside, scale=1.0 if k == 0 else -1.0)
+    value = b.xyz(0.0, 0.0, 0.0)
+    for name in ENDS:
+        value = b.pick(b.math("COMPARE", b.new("GeometryNodeInputIndex").outputs[0], float(ENDS.index(name)), 0.1), value,
+                       ends[name], "VECTOR")
+    out = b.store(out, "gc_ends", value, "FLOAT_VECTOR")
     return b.store(out, "gc_num", c.outputs["c"])
 
 
 def now_group():
     return _group("FR ground cut now", (
         ("Follow", "Object"), ("Follow Point", "Vector"), ("Tool", "Object"), ("Tool Point", "Vector"), ("Has Tool", "Bool"),
+        ("Tool Share", "Float"), ("Slide", "Object"), ("Slide Way", "Vector"), ("Slide Rest", "Float"), ("Slide Far", "Float"),
         ("Shape", "Object"), ("Film", "Bool"), ("By Hand", "Bool"), ("Window", "Object"), ("Travels", "Bool"), ("Middle", "Float"),
         ("Ahead", "Float"), ("Length", "Float"), ("Back", "Float"), ("Front", "Float")), _now)
 
 
 # ---------------------------------------------------------------------------------------------------- what is cut
 
-def _inside(b: B, r: Read, s, u, lip):
-    """How far inside the cut a place is, from each of its four sides."""
+def _inside(b: B, r: Read, s, u, lip, at=None):
+    """How far inside the cut a place is, from each of its four sides. ``at``: the place itself; with all the ground in front taken
+    away its two ends run straight on to the viewer (``ENDS``) – by metres along the line they jump inside a bend."""
+    ends = []
+    for k in (0, 1):
+        by_line = b.math("SUBTRACT", s, r.num("s0")) if k == 0 else b.math("SUBTRACT", r.num("s1"), s)
+        if at is not None:
+            straight = b.vec("DOT_PRODUCT", b.vec("SUBTRACT", at, r.vec(f"at{k}")), r.vec(f"in{k}"))
+            by_line = b.pick(b.more(r.num("away"), 0.5), by_line, straight)
+        ends.append(b.math("SUBTRACT", by_line, lip) if lip else by_line)
     return (b.math("SUBTRACT", u, b.math("ADD", r.num("back"), lip)), b.math("SUBTRACT", b.math("SUBTRACT", r.num("front"), lip), u),
-            b.math("SUBTRACT", s, b.math("ADD", r.num("s0"), lip)), b.math("SUBTRACT", b.math("SUBTRACT", r.num("s1"), lip), s))
+            *ends)
 
 
 def _least(b: B, sides):
     return b.math("MINIMUM", b.math("MINIMUM", sides[0], sides[1]), b.math("MINIMUM", sides[2], sides[3]))
+
+
+def _out(b: B, r: Read, t, s, u):
+    """From the face ``u`` metres towards the viewer, with all the ground in front taken away: at the opening's ends (``t`` = 0, 1)
+    along them, between them a mixture. ``u`` counts straight off the line."""
+    way = b.vec("ADD", b.vec("SCALE", r.vec("way0"), scale=b.math("SUBTRACT", 1.0, t)), b.vec("SCALE", r.vec("way1"), scale=t))
+    return b.vec("SCALE", way, scale=b.math("DIVIDE", u, b.math("MAXIMUM", b.vec("DOT_PRODUCT", way, r.side(s)), 0.2)))
 
 
 def _solid(b: B, r: Read, geo_line, gi):
@@ -318,8 +378,16 @@ def _solid(b: B, r: Read, geo_line, gi):
     grid.inputs["Vertices X"].default_value, grid.inputs["Vertices Y"].default_value = 81, 2
     x, y, _z = b.parts(b.new("GeometryNodeInputPosition").outputs[0])
     s = b.math("ADD", r.num("s0"), b.math("MULTIPLY", b.math("ADD", x, 0.5), b.math("SUBTRACT", r.num("s1"), r.num("s0"))))
-    u = b.pick(b.more(y, 0.0), r.num("back"), r.num("front"))
-    flat = b.place(grid.outputs[0], r.at(r.along(s), s, u, -100.0))
+    # (its far edge along evened-out directions, and no farther than they stay apart inside a bend: ``core.ground_cut.fan``)
+    wide = b.math("SUBTRACT", b.math("MINIMUM", r.num("front"), r.row("gc_most", s)), r.num("back"))
+    wide = b.pick(b.more(y, 0.0), 0.0, b.math("MAXIMUM", wide, 0.01))
+    u = b.math("ADD", r.num("back"), wide)
+    way = b.xyz(r.row("gc_side_x", s), r.row("gc_side_y", s), 0.0)
+    start = r.at(r.along(s), s, r.num("back"), -100.0)
+    on = b.pick(b.more(y, 0.0), 0.0, b.math("SUBTRACT", r.num("front"), r.num("back")))
+    straight = _out(b, r, b.math("ADD", x, 0.5), s, on)
+    way = b.pick(b.more(r.num("away"), 0.5), b.vec("SCALE", way, scale=wide), straight, "VECTOR")
+    flat = b.place(grid.outputs[0], b.vec("ADD", start, way))
     ext = b.new("GeometryNodeExtrudeMesh")
     b.links.new(flat, ext.inputs["Mesh"])
     over = b.math("ADD", r.ground(s, u), b.math("ADD", OVER, b.math("MULTIPLY", b.math("ABSOLUTE", u), 0.05)))
@@ -333,7 +401,7 @@ def _solid(b: B, r: Read, geo_line, gi):
     return whole.outputs[0]
 
 
-def _split(b: B, r: Read, geo, world):
+def _split(b: B, r: Read, geo, world, back):
     """Faces split along the four sides of the opening, one after the other: a face that a side runs through is divided, and
     the new points in the middle of a crossed edge and in the middle of the face go onto the side itself, so every piece lies
     on one side of it. The new point: of its two (or all) corners, each
@@ -341,7 +409,7 @@ def _split(b: B, r: Read, geo, world):
     all of it comes from means, which is what dividing a mesh gives."""
     for k in range(4):
         s, u, _n = r.su(world())
-        d = _inside(b, r, s, u, 0.0)[k]
+        d = _inside(b, r, s, u, 0.0, world())[k]
         place = b.new("GeometryNodeInputPosition").outputs[0]
         c = b.new("GeometryNodeCaptureAttribute")
         for label, kind in (("on", "FLOAT"), ("qa", "FLOAT"), ("qb", "FLOAT"), ("pa", "VECTOR"), ("pb", "VECTOR")):
@@ -370,20 +438,59 @@ def _split(b: B, r: Read, geo, world):
         top = b.vec("ADD", b.vec("SCALE", o["pa"], scale=off), b.vec("SCALE", o["pb"], scale=o["on"]))
         low = b.math("ADD", b.math("MULTIPLY", o["qa"], off), b.math("MULTIPLY", o["qb"], o["on"]))
         moved = b.place(four.outputs[0], b.vec("SCALE", top, scale=b.math("DIVIDE", 1.0, low)), crossed(o["on"]))
+        # (in a bend the sides are bent too: a point between two corners 0.4 m apart lay 2 cm beside it, and got no wall)
+        s, u, near = r.su(world())
+        d = _inside(b, r, s, u, 0.0, world())[k]
+        way = near[2] if k < 2 else near[1]
+        if k > 1:
+            way = b.pick(b.more(r.num("away"), 0.5), b.vec("SCALE", way, scale=1.0 if k == 2 else -1.0), r.vec(f"in{k - 2}"), "VECTOR")
+        d = b.math("MULTIPLY", d, -1.0 if k != 1 else 1.0)
+        moved = b.place(moved, b.moved(b.vec("ADD", world(), b.vec("SCALE", way, scale=d)), back), crossed(o["on"]))
         size = b.new("GeometryNodeAttributeDomainSize")
         b.links.new(part.outputs["Selection"], size.inputs[0])
         geo = b.pick(b.more(size.outputs["Face Count"], 0.0), o["Geometry"], b.join(moved, part.outputs["Inverted"]), "GEOMETRY")
     return geo
 
 
+def _refined(b: B, r: Read, geo, world):
+    """A level sheet of a few big faces (a seabed is one, kilometres wide) with small ones along the opening's edge, so that it is
+    split there as fine ground is: a face the edge may run through is divided, again and again, until it is small. (A solid taken
+    off such a sheet left the whole sheet, or a corner of it, in every other picture of a film.) Where a small face
+    meets a big one no point is shared; the sheet is level there: nothing shows."""
+    into, out = b.new("GeometryNodeRepeatInput"), b.new("GeometryNodeRepeatOutput")
+    into.pair_with_output(out)
+    into.inputs["Iterations"].default_value = HALVES
+    b.links.new(geo, into.inputs["Geometry"])
+    here = into.outputs["Geometry"]
+    mid = b.on(world(), "FACE", "FLOAT_VECTOR")
+    size = b.math("MULTIPLY", b.on(b.vec("LENGTH", b.vec("SUBTRACT", world(), mid)), "CORNER"), 1.3)   # (to its own corners)
+    s, u, _n = r.su(mid)
+    side = b.math("ABSOLUTE", _least(b, _inside(b, r, s, u, 0.0, mid)))
+    small = b.math("MAXIMUM", 0.35, b.math("MULTIPLY", b.math("ABSOLUTE", u), 0.04))
+    part = b.new("GeometryNodeSeparateGeometry")
+    part.domain = "FACE"
+    b.links.new(here, part.inputs["Geometry"])
+    b.put(part.inputs["Selection"], b.math("MULTIPLY", b.less(side, b.math("MULTIPLY", size, 1.15)), b.more(size, small)))
+    four = b.new("GeometryNodeSubdivideMesh")
+    four.inputs["Level"].default_value = 1
+    b.links.new(part.outputs["Selection"], four.inputs["Mesh"])
+    b.links.new(b.join(four.outputs[0], part.outputs["Inverted"]), out.inputs["Geometry"])
+    return out.outputs["Geometry"]
+
+
 def _open(b: B, gi):
     geo = gi["Geometry"]
     line = b.info(gi["Line"]).outputs["Geometry"]
     r = Read(b, line)
-    me = b.info(b.new("GeometryNodeSelfObject").outputs[0]).outputs["Transform"]
+    own = b.info(b.new("GeometryNodeSelfObject").outputs[0])
+    me = own.outputs["Transform"]
     inv = b.new("FunctionNodeInvertMatrix")
     b.links.new(me, inv.inputs[0])
     back = inv.outputs[0]
+    # (a studio floor is one metre, drawn hundreds of times as big: what is "tiny" is told in the world's metres)
+    kx, ky, _z = b.parts(own.outputs["Scale"])
+    big_ = b.math("SQRT", b.math("ABSOLUTE", b.math("MULTIPLY", kx, ky)))
+    area = b.math("MULTIPLY", b.new("GeometryNodeInputMeshFaceArea").outputs[0], b.math("MULTIPLY", big_, big_))
 
     def world():
         return b.moved(b.new("GeometryNodeInputPosition").outputs[0], me)
@@ -396,9 +503,11 @@ def _open(b: B, gi):
     half = b.math("MULTIPLY", b.vec("LENGTH", size), 0.05)             # (and a little for a bend)
     along, beside = (b.math("ADD", half, b.vec("DOT_PRODUCT", b.vec("ABSOLUTE", b.vec("MULTIPLY", there[k], (1.0, 1.0, 0.0))), size))
                      for k in (1, 2))
-    q = _inside(b, r, ms, mu, 0.0)
-    near = b.math("MULTIPLY", b.more(b.math("ADD", b.math("MINIMUM", q[0], q[1]), beside), 0.0),
-                  b.more(b.math("ADD", b.math("MINIMUM", q[2], q[3]), along), 0.0))
+    q = _inside(b, r, ms, mu, 0.0, b.vec("SCALE", b.vec("ADD", lo, hi), scale=0.5))
+    near = b.more(b.math("ADD", b.math("MINIMUM", q[0], q[1]), beside), 0.0)
+    for k in (0, 1):
+        by = b.math("ADD", half, b.vec("DOT_PRODUCT", b.vec("ABSOLUTE", r.vec(f"in{k}")), b.vec("MULTIPLY", size, (1.0, 1.0, 0.0))))
+        near = b.math("MULTIPLY", near, b.more(b.math("ADD", q[2 + k], b.pick(b.more(r.num("away"), 0.5), along, by)), 0.0))
     near = b.math("MULTIPLY", near, b.more(b.math("SUBTRACT", r.num("s1"), r.num("s0")), 1e-4))
 
     # floors of big faces: cut by the solid; what is left has its edge where it belongs
@@ -416,10 +525,13 @@ def _open(b: B, gi):
     b.links.new(boolean.outputs[0], big.inputs["Geometry"])
     b.links.new(b.named("gc_box", "BOOLEAN"), big.inputs["Selection"])
     s, u, _n = r.su(world())
-    at_edge = b.less(b.math("ABSOLUTE", _least(b, _inside(b, r, s, u, 0.0))), 0.02)
+    # (the solid's ends stand along evened-out directions: a hair beside the pieces' own ones, the farther out the more)
+    at_edge = b.less(b.math("ABSOLUTE", _least(b, _inside(b, r, s, u, 0.0, world()))), b.math("MULTIPLY_ADD", b.math("ABSOLUTE", u), 0.012, 0.02))
     coarse = b.store(big.outputs[0], "gc_gone", at_edge)
     coarse = b.store(coarse, "gc_su", b.xyz(s, u, 0.0), "FLOAT_VECTOR")
 
+    whole = geo
+    geo = b.pick(gi["Level"], geo, _refined(b, r, geo, world), "GEOMETRY")
     # fine ground and water: the faces inside go, those the edge runs through are split on it. (Points pulled onto the
     # edge left a corner open where two pieces of ground with other cells meet, and a shard of the sea before the face.)
     s, u, _n = r.su(world())
@@ -428,9 +540,9 @@ def _open(b: B, gi):
         least.capture_items.new("FLOAT", label)
     b.links.new(geo, least.inputs["Geometry"])
     ends = b.new("GeometryNodeInputMeshEdgeVertices")
-    b.put(least.inputs["in"], _least(b, _inside(b, r, s, u, 0.0)))
-    b.put(least.inputs["gone"], b.more(_least(b, _inside(b, r, s, u, 0.0)), 1e-6))
-    b.put(least.inputs["wide"], b.on(b.vec("LENGTH", b.vec("SUBTRACT", ends.outputs["Position 1"], ends.outputs["Position 2"])), "EDGE"))
+    b.put(least.inputs["in"], _least(b, _inside(b, r, s, u, 0.0, world())))
+    b.put(least.inputs["gone"], b.more(_least(b, _inside(b, r, s, u, 0.0, world())), 1e-6))
+    b.put(least.inputs["wide"], b.math("MULTIPLY", big_, b.on(b.vec("LENGTH", b.vec("SUBTRACT", ends.outputs["Position 1"], ends.outputs["Position 2"])), "EDGE")))
     deep, wide = b.on(least.outputs["in"], "FACE"), b.on(least.outputs["wide"], "FACE")
     much = b.on(least.outputs["gone"], "FACE")                         # (a share of its corners: only a kept field gives that)
     skirt = b.less(b.math("ABSOLUTE", b.parts(b.on(b.new("GeometryNodeInputNormal").outputs["True Normal"], "FACE", "FLOAT_VECTOR"))[2]), 1e-4)
@@ -450,25 +562,25 @@ def _open(b: B, gi):
     size = b.new("GeometryNodeAttributeDomainSize")
     b.links.new(crossed.outputs["Selection"], size.inputs[0])
     some = b.more(size.outputs["Face Count"], 0.0)                     # (most tiles have none: they are left at once)
-    cut = _split(b, r, crossed.outputs["Selection"], world)
+    cut = _split(b, r, crossed.outputs["Selection"], world, back)
     bare = b.new("GeometryNodeDeleteGeometry")
     bare.domain = "FACE"
     b.links.new(cut, bare.inputs["Geometry"])
     s, u, _n = r.su(world())
-    side = _least(b, _inside(b, r, s, u, 0.0))
+    side = _least(b, _inside(b, r, s, u, 0.0, world()))
     # (its middle; and a sliver that lies on the edge itself – each of its three sides would draw a wall of its own)
-    sliver = b.math("MAXIMUM", b.less(b.on(b.math("ABSOLUTE", side), "FACE"), 2e-5), b.less(b.new("GeometryNodeInputMeshFaceArea").outputs[0], 1e-6))
+    sliver = b.math("MAXIMUM", b.less(b.on(b.math("ABSOLUTE", side), "FACE"), 2e-5), b.less(area, 1e-6))
     b.put(bare.inputs["Selection"], b.math("MAXIMUM", b.more(b.on(side, "FACE"), 0.0), sliver))
     # (water stands a hair before the ground's face; where it is under the ground – up the beach – a hair behind it)
     s, u, hold = r.su(world())
     _x, _y, high = b.parts(world())
     lip = b.math("MULTIPLY", gi["Lip"], b.pick(b.less(high, b.math("SUBTRACT", r.ground(s, u), 0.01)), 1.0, -2.0))
-    on = [b.math("MULTIPLY", lip, b.less(b.math("ABSOLUTE", d), 6e-3)) for d in _inside(b, r, s, u, 0.0)]
+    on = [b.math("MULTIPLY", lip, b.less(b.math("ABSOLUTE", d), 6e-3)) for d in _inside(b, r, s, u, 0.0, world())]
     ns, nu = b.math("ADD", s, b.math("SUBTRACT", on[2], on[3])), b.math("ADD", u, b.math("SUBTRACT", on[0], on[1]))
     hair = b.new("GeometryNodeCaptureAttribute")
     hair.capture_items.new("FLOAT", "edge")
     b.links.new(bare.outputs[0], hair.inputs["Geometry"])
-    b.put(hair.inputs["edge"], b.less(b.math("ABSOLUTE", _least(b, _inside(b, r, s, u, 0.0))), 6e-3))          # (a bend's edge: 3 mm)
+    b.put(hair.inputs["edge"], b.less(b.math("ABSOLUTE", _least(b, _inside(b, r, s, u, 0.0, world()))), 6e-3))          # (a bend's edge: 3 mm)
     at_edge = hair.outputs["edge"]
     gx, gy, _z = b.parts(b.moved(r.at(hold, ns, nu), back))
     _x, _y, own = b.parts(b.new("GeometryNodeInputPosition").outputs[0])
@@ -478,7 +590,7 @@ def _open(b: B, gi):
     fine = b.store(fine, "gc_su", b.xyz(s, u, 0.0), "FLOAT_VECTOR")
     sewn = b.new("GeometryNodeMergeByDistance")                        # (one surface again: no line in its shading)
     b.links.new(b.join(crossed.outputs["Inverted"], fine), sewn.inputs[0])
-    b.put(sewn.inputs["Distance"], 1e-5)
+    b.put(sewn.inputs["Distance"], b.math("DIVIDE", 1e-5, big_))
     b.put(sewn.inputs["Selection"], b.math("MULTIPLY", b.more(seam.outputs["share"], 1e-3), b.less(seam.outputs["share"], 0.999)))
     fine = b.pick(some, None, fine, "GEOMETRY")
     has_edge = b.pick(gi["Coarse"], fine, coarse, "GEOMETRY")      # (little: quick)
@@ -505,10 +617,20 @@ def _open(b: B, gi):
     x, y, _z = b.parts(world())
     down = b.moved(b.xyz(x, y, floor), back)
     wall = b.place(ext.outputs[0], down, ext.outputs["Top"])
+    # (a seabed lies under the whole beach: its own side walls would stand in the very same place as the beach's, and the two
+    # shade each other in black stripes. They stand a hair farther out: behind the beach's, or alone where there is none)
+    here = world()
+    s_w, u_w, side_w = r.su(here)
+    q = _inside(b, r, s_w, u_w, 0.0, here)
+    off = [b.math("MULTIPLY", b.less(b.math("ABSOLUTE", d), 0.02), -BEHIND) for d in q]
+    ends = [b.pick(b.more(r.num("away"), 0.5), b.vec("SCALE", side_w[1], scale=1.0 if k == 0 else -1.0), r.vec(f"in{k}"), "VECTOR") for k in (0, 1)]
+    push = b.vec("ADD", b.vec("SCALE", side_w[2], scale=b.math("SUBTRACT", off[0], off[1])),
+                 b.vec("ADD", b.vec("SCALE", ends[0], scale=off[2]), b.vec("SCALE", ends[1], scale=off[3])))
+    wall = b.pick(gi["Level"], wall, b.place(wall, b.moved(b.vec("ADD", here, push), back)), "GEOMETRY")
     gone_faces = b.new("GeometryNodeDeleteGeometry")                   # (the bare edges themselves)
     gone_faces.domain = "FACE"
     b.links.new(wall, gone_faces.inputs["Geometry"])
-    b.put(gone_faces.inputs["Selection"], b.less(b.new("GeometryNodeInputMeshFaceArea").outputs[0], 1e-9))
+    b.put(gone_faces.inputs["Selection"], b.less(area, 1e-9))
     wall = gone_faces.outputs[0]
     wall = b.store(wall, "gc_ref", r.ground(s, u))
     wall = b.store(wall, "gc_dug", r.row("gc_dug", s))
@@ -521,12 +643,12 @@ def _open(b: B, gi):
     b.links.new(way.outputs[0], mat.inputs["Geometry"])
     b.links.new(gi["Face"], mat.inputs["Material"])
     out = b.pick(gi["Walls"], out, b.join(out, mat.outputs[0]), "GEOMETRY")
-    return b.pick(near, geo, out, "GEOMETRY")
+    return b.pick(near, whole, out, "GEOMETRY")
 
 
 def open_group():
     return _group("FR ground cut", (("Line", "Object"), ("Face", "Material"), ("Walls", "Bool"), ("Water", "Bool"),
-                                    ("Coarse", "Bool"), ("Lip", "Float")), _open)
+                                    ("Coarse", "Bool"), ("Level", "Bool"), ("Lip", "Float")), _open)
 
 
 def _points(b: B, gi):
@@ -534,8 +656,9 @@ def _points(b: B, gi):
     geo = gi["Geometry"]
     r = Read(b, b.info(gi["Line"]).outputs["Geometry"])
     me = b.info(b.new("GeometryNodeSelfObject").outputs[0]).outputs["Transform"]
-    s, u, _n = r.su(b.moved(b.new("GeometryNodeInputPosition").outputs[0], me))
-    inside = b.more(_least(b, _inside(b, r, s, u, 0.0)), -0.15)
+    here = b.moved(b.new("GeometryNodeInputPosition").outputs[0], me)
+    s, u, _n = r.su(here)
+    inside = b.more(_least(b, _inside(b, r, s, u, 0.0, here)), -0.15)
     # what lies there apart: taken off "by point", the shape inside every instance is asked too, where it lies in ITSELF – with
     # the opening over the object's origin all crumbs were gone
     parts, join = b.new("GeometryNodeSeparateComponents"), b.new("GeometryNodeJoinGeometry")
@@ -567,7 +690,8 @@ def _body(b: B, gi):
     u = b.pick(b.more(row, 0.5), r.num("back"), b.pick(b.more(row, 3.5), edge, r.num("front")))
     z = b.pick(b.more(row, 1.5), ben, bot)
     near = r.along(s)
-    out = b.place(geo, r.at(near, s, u, z))
+    straight = b.vec("ADD", r.at(near, s, r.num("back"), z), _out(b, r, t, s, b.math("SUBTRACT", u, r.num("back"))))
+    out = b.place(geo, b.pick(b.more(r.num("away"), 0.5), r.at(near, s, u, z), straight, "VECTOR"))
     out = b.store(out, "gc_su", b.xyz(s, u, 0.0), "FLOAT_VECTOR")
     out = b.store(out, "gc_ref", r.ground(s, u))
     out = b.store(out, "gc_dug", 1e4)
@@ -796,7 +920,7 @@ def plain_material(name: str, colour, glow: float = 1.0):
 
 def line_mesh(me, line, at, rows: dict, us, ref, nums: dict) -> None:
     """The numbers of the cut as a mesh of points (``Read`` reads them): the line's pieces are its edges, then one point per
-    station (``rows``: gc_top, gc_low, gc_bot, gc_bench), the ground's grid ``ref`` (stations x ``us``) and the few single
+    station (``rows``: gc_top, gc_low, gc_bot, gc_bench, gc_side_x / _y, gc_most), the ground's grid ``ref`` (stations x ``us``) and the few single
     numbers ``nums`` by name."""
     n_line, n_at, n_u = len(line.points), len(at), len(us)
     first = max(n_line, len(NUMS))

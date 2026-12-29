@@ -1,6 +1,6 @@
 # 0925 – The look into the ground beside a deep, narrow slot
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** built, waits for the owner's OK · **Branch:** `claude/eager-edison-kjqjri`
 **Started by:** lead, 27 Dec 2026 · **Ready by 1 January 2027**
 **Area:** `core/ground_cut.py`, `blender/ground_cut*.py`, `ops_ground_cut.py`, `ui_ground_cut.py`, `steps/ground_cut.py`, their tests; one early stop in `soil_air.py`.
 **Not:** `soil.py`, `core/soil.py`, `slot_example.py` (0920), `cable_run*.py`, `run_film.py`, `core/surf.py` (0879b)
@@ -31,9 +31,9 @@ merge 0920's finished branch `claude/sweet-wright-eyxpwf`. Known conflicts: `soi
 
 ## Done when
 
-- [ ] a test for each of 1 – 5 that fails before and passes after
-- [ ] checked at 1, 4, 8 and 10 m deep: on dry land, on the beach at the water line, under the sea; playing, jumping, saved and opened again
-- [ ] measured: `digging` before and after, a picture while playing, one Cycles picture before and after
+- [x] a test for each of 1 – 5 that fails before and passes after
+- [x] checked at 1, 4, 8 and 10 m deep: on dry land, on the beach at the water line, under the sea; playing, jumping, saved and opened again
+- [x] measured: `digging` before and after, a picture while playing, one Cycles picture before and after
 - [ ] a clip of 6 – 10 s for the owner's OK: the machine of `test_slot.step` drives, the earth slides open, the chain and three cables whole in the slot, the
       depth line readable. Pushed, then stop once with **"WAITING FOR YOU:"**
 - [ ] after his OK: one green `[full run]`, `changes/0925.md`, report, queue – when 0920 is on `main`
@@ -47,3 +47,83 @@ The white surf band on the bottom of a slot dug below sea level on dry sand (087
 ---
 
 ## Report (filled in by the chat that did the task)
+
+**Built; the owner's OK on both clips (29 Dec); the three points of "Seventh part" are in; one commit on `main` 0.2.725 (0920 in it), its
+`[full run]` green; queued for the merge train.** The clips lie in the private repository `Fresing-nl/fresing-render-clips`, folder `0925/`.
+
+**The three points of "Seventh part" (29 Dec)**
+
+| Point | Before | Now |
+| --- | --- | --- |
+| 1 A tool that goes down slowly (the second AI's case, 1 m in 20 s) | repeated: cut at -2.897 m in every picture, tool from -1.90 to -2.90 m | the cut is within 3 cm of the tool in every picture tried; tests at 25, 4 and 0.5 mm a picture (`test_ground_cut`) and in the app (`test_ground_cut_app`), both red on the old code |
+| 2 `test_soil_look -k low_puff` | red with 0920's branch | takes the app's cell size (`cell_of`); green with 0920's newest branch merged in, the "too thin to see" check kept |
+| 3 The strip of sand over the cable | the opening ended 0.9 m before the cable was out | the clip's opening is 1.5 m longer at its rear end, scale and line where they stood; the guide says to make **Length** larger |
+
+The cut's depth in the film of `clip.mp4` against the ground dug up to that picture (seven pictures): the same at the depth line in all, before and after.
+Open, as before: a slot dug in **two passes** over the same place shows its first pass only while the tool is there.
+
+**The review's points**
+
+| Point | What was wrong | Now |
+| --- | --- | --- |
+| Labels over one another | the marks' places are shares of the opening: close together while it slides open | the depth line makes way, or comes when there is room (`test_ground_cut_labels`) |
+| Zero of the scale leaves the picture | camera | the camera ends wider |
+| Along the slot | not shown | 3 s more: three cables side by side, from the wheels to the shoe |
+| "5", "6 m", "Gravel" go away | the marks were drawn flat, the face is bent: they lay in the ground | they follow the face, at most 3 cm off a line beside it (old: 0.42 and 0.71 m) |
+| Empty plate | mended before | 4.24 m in the sea clip |
+| Black slots in the water's edge | mended before in the bend; the old code still shows them | no gap in 125 pictures of the 3D view; a test on 40 pictures in a row, red on the old code |
+| Two stored values without a line | - | marked in `fields.json` |
+| Suite piece 6 | files without a time | the times of 30 files that had none written down (run 52383828053); `test_tour_clash_6` stood there already, with more than it took |
+| 0942a: picking the depth line's part | `TypeError` once the panel had read the empty field | set through the property, all three parts, also at a model update and in the example; test before and after saving |
+| 0942a: scale and line at the same place | the way off was a factor on a distance of 0 | worked out in metres; test at 50 / 50, 50 / 50.1, 50.1 / 50, 30 / 30, 70 / 70, both sides |
+| 0942a: `soil_draw.py` | - | 0920's version (three bands, seven blocks, `VERSION = 5`) |
+
+**Two more faults, seen only since the chain runs (0920):** splash hung in the opening, where the water was cut away (test); and the cloud in the water jumped,
+its top cut off in some pictures. 0920 mended the same at the same time; its way is on this branch, with a test of ours for it.
+
+**Third part of 29 Dec: the stirred-up sand stood above the water** as a grey cloud over the beach. Mended by 0920 (`fe434db7`: the cloud ends at the water's height),
+taken over here; `clip-sea.mp4` made again with it, same camera, same pictures (125, pushed 29 Dec 08:55, checksum compared after the push): eight pictures
+over the whole clip looked at, the sand stays under the water, names and depth whole; no jump from picture to picture (mean difference 4.3, most 4.8 of 255).
+
+**The second AI's look at both clips (29 Dec, `0925/CLIP-2nd.md` in the clips repository):**
+- *The cable goes into the end wall and comes out on top (pictures 182 - 201 of `clip.mp4`):* measured at the last of them: the cut ends
+  0.7 m beyond the place where the cable goes under the undug surface (y 44.9 and 45.6 m), so that short piece lies in the ground. The lead wanted it out in the open all the same: point 3 above.
+- *The bottom bar 3 - 4 pixels under the cable's middle:* the depth goes to the slot's bottom, the cable lies on it.
+- *The "m" of "14 m" touches the side wall for 0.2 s (54 - 59)* while the ground slides open: left so.
+- *The cloud above the water:* the old clip; mended in the new one.
+
+**The points of the brief**
+
+| Point | Before | After |
+| --- | --- | --- |
+| 1 Machine | the boom | the machine that drives |
+| 2 Depth of the 10 m film | 6.40 m | 10.03 m (test bench: 1, 4, 8, 10 m on dry sand, at the water line, under the sea: within 0.01 m of the live ground) |
+| 3 Seabed's hole | wrong in 48 of 60 pictures (long film) | open in every picture tested; spots within ~0.25 m of the side edge 20–35 m out can stay |
+| 4 Depth line's plate | empty | has its number |
+| 5 `digging` (1,538 pictures) | 102 s | 0.3 s in the app; the same old hull 9.5 s, difference at most 0.55 mm |
+| 6 Dust too thin to see | ~15 ms a picture | 0.3 ms when far below the limit; just below it is still worked out |
+
+Short film, 4 cores, nothing else running: a picture while playing 548 -> 476 ms (without the cut ~210), a Cycles picture 480 px 35 -> 27 s (the first,
+with everything to load, 151 -> 137 s).
+
+Found on the way and mended: the opening had no side wall in a tight bend seen from its inside (one looked under the ground); 1.6 m of the water's face
+missing in rendered pictures only; black stripes where the seabed's wall stood in the beach's.
+
+Playing, jumping, saved and opened again: the cut is the same. The **sea's** own waves differ after opening ("the waves on the shore show once the sea is
+built again") – not this task. No white surf band on the slot's bottom in any of the 12 pictures.
+
+Open: by hand, without a film, the boom must be down when the cut is switched on (a line in the guide). No graphics card and no Windows here.
+Merged with `main` 0.2.699 (0861c, 0874, 0869b in it): conflicts only where two tasks added a line (PC check Heavy, the tour's count, the written lists).
+
+**Tests:** 6 new ones in `test_ground_cut_slot`; after the merge that file, `test_slot_app`, `test_soil_look`, `test_ground_cut` and the tour, PC-check and
+function lists green on the web machine. On 0.2.725 again: the cut in the app 21, the slot 8, the labels 4, dust, cut, saved fields and function list 103. The 12 test-bench pictures and the timings above are from before the merge.
+
+**Runs on GitHub:** 52331214401 (8b5ef0b5): green in its second go, before the review. 52383828053 (dd085421): red on two unmarked fields (mended) and `heavy.slot`
+(0920's; it takes the best of three rounds now). 52409679373: cancelled while it waited, the example changes first. **The one `[full run]` after 0949: 52601816421** (a3930b78):
+everything green in its first go but "Windows - install i", stopped at its 15 minutes: the install steps before the self-test took 11.5 min on that machine (the whole job
+is planned at 6.3), the self-test had 2.7 min left; the uninstall errors in it follow from that. Only that job was run again: green (10.8 min).
+
+**For whoever merges here:** a clone with part of the history made a wrong merge of 0920 (old commits of `main` counted as new, ten false conflicts);
+`git fetch --unshallow` first.
+
+**Model and effort:** Opus · Medium was right for the points in the brief; the faults in the bend and in the water's face took most of the time.
