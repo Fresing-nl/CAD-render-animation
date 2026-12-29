@@ -277,7 +277,8 @@ def s_restore_check():
     check("the project file opened again", bpy.data.filepath == STATE["project"], bpy.data.filepath)
     check("the restored project has the backup's Empty", any(o.type == "EMPTY" for o in bpy.data.objects))
     check("the restored project is the backup, not the work", bpy.context.scene.get("mark") != "work now")
-    check("the work before Restore was kept as a backup", len(files()) == len(STATE["before_restore"]) + 1,
+    kept = sorted(set(files()) - set(STATE["before_restore"]))     # task 0983: the file as last saved AND the work since
+    check("the work before Restore was kept as a backup", len(kept) == 2 and all("[before Restore]" in f for f in kept),
           str(files()))
     b = mod("blender.backups")
     core = mod("core.backups")
