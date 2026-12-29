@@ -946,7 +946,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0956 | **A slow GitHub turns nothing red** – Windows pieces that wait for an installer nobody builds yet, a checkout that hangs, a push without a run | worker | Opus · Medium | **running** (no version; branch `claude/awesome-galileo-fha246`) | tasks/0956-a-slow-github-turns-nothing-red.md |
 | 0958 | **Truck bodies: no lamp in a hatch, no post through a lamp, 16 doors within the limit** (0954) | second AI | GPT-6.3 Astra · Medium | open – after 0893d is on `main` (same files) | tasks/0957-what-the-review-of-28-dec-found.md |
 | 0959 | **Large review: what landed in the night of 29 December** (findings only) | second AI | GPT-6 | **done** (29 Dec): `tasks/0959/a` – `d/REVIEW-2nd.md` → 0960 – 0969, points in 0932 and 0952 | tasks/0957-what-the-review-of-28-dec-found.md |
-| 0960 | **Uninstall, repair and a new pack never lose a project** (0959) | worker | Opus · High | **running** (29 Dec, branch `claude/funny-ramanujan-7isji0`) | tasks/0960-what-the-night-review-found.md |
 | 0961 | **Transporters and two cranes: no overload without a warning** (0959) | second AI | GPT-6 | built, read by the lead: right; the run goes, then the lead queues – `task/0961-no-overload-unsaid` | tasks/0960-what-the-night-review-found.md |
 | 0962 | **A saved lift is checked by today's rules; the beam stands on the bed** (0959) | worker | Opus · Medium | **running** (29 Dec; claude/modest-curie-gwbxoz) | tasks/0960-what-the-night-review-found.md |
 | 0966 | **Stop reaches the right render server** (0959) | second AI | GPT-6.3 Astra · Medium | open – after 0945 is on `main` (same files) | tasks/0960-what-the-night-review-found.md |
@@ -958,6 +957,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0960 | **Uninstall, repair and a new pack never lose a project** (0959) – only what stands on a list of the app's own files goes, made at one look; what cannot be read stays and is named; 300 random installs with stops and refusals, and an independent check's twenty points; tasks/0960-what-the-night-review-found.md | train |
 | 0968 | **Vehicle page: the right file, logos that travel, a drum that keeps turning** – Save over is off after Random; your logo goes along in the vehicle's file and becomes a brand kit at a colleague's; the water tank is offered only when it has room; a part keeps its keys, drivers and load through another paint or shape, and what cannot stay is said first; tasks/0960-what-the-night-review-found.md | train |
 | 0957 | **The parts library: bolts that fit, sizes that are true, words you can type** (0954); tasks/0957-what-the-review-of-28-dec-found.md | 0.2.717 |
 | 0964 | **A film that goes on never mixes old and new pictures** (0959); tasks/0960-what-the-night-review-found.md | 0.2.717 |
