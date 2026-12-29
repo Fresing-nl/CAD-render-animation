@@ -6512,6 +6512,35 @@
 "short": "Vehicles"
 },
 {
+"id": "scene.truck_doors",
+"title": "Doors, windows and hatches where you want them in a truck's body",
+"family": "scene",
+"panel": "FRESING_PT_road_vehicles",
+"fold": "",
+"button": "fresing.veh_page",
+"text": "",
+"prop": "",
+"guide": "truck-doors",
+"tour": [
+"road_vehicles"
+],
+"pccheck": [
+"scene.vehicles"
+],
+"lesson": "",
+"since": "0.2.708",
+"changed": "",
+"workspaces": [
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Truck doors"
+},
+{
 "id": "scene.vehicles_many",
 "title": "Many vehicles at once: on a road, in a queue, in parking bays, on the quay",
 "family": "scene",
@@ -7409,6 +7438,34 @@
 ],
 "headline": false,
 "short": "Beach"
+},
+{
+"id": "scene.beach_waves",
+"title": "Waves on your beach: they break, run up and leave the ground wet",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "type",
+"guide": "beach-waves",
+"tour": [
+"beach_waves"
+],
+"pccheck": [
+"scene.beach_waves"
+],
+"lesson": "",
+"since": "0.2.709",
+"changed": "",
+"workspaces": [
+"offshore",
+"product",
+"education"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Waves on a beach"
 },
 {
 "id": "scene.terrain_brushes",
@@ -9622,13 +9679,65 @@
 ],
 "lesson": "",
 "since": "0.2.269",
-"changed": "0.2.692",
+"changed": "0.2.709",
 "workspaces": [
 "lifting"
 ],
 "manual_estimate": [],
 "headline": false,
 "short": "Lift path"
+},
+{
+"id": "lifting.level",
+"title": "Hang it level: the leg lengths with which the load hangs level, worked out and set with one click",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_rigging",
+"fold": "",
+"button": "fresing.lifting_level",
+"text": "",
+"prop": "",
+"guide": "lifting-level",
+"tour": [
+"lifting_ground"
+],
+"pccheck": [
+"lifting.standing"
+],
+"lesson": "",
+"since": "0.2.709",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Hang it level"
+},
+{
+"id": "lifting.film_length",
+"title": "Film length of a lift: one number, spread over the steps, never faster than the crane can",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_path",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "lift_film_s",
+"guide": "lifting-film-length",
+"tour": [
+"lifting_ground"
+],
+"pccheck": [
+"lifting.standing"
+],
+"lesson": "",
+"since": "0.2.709",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Film length"
 },
 {
 "id": "lifting.data_box",

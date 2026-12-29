@@ -286,6 +286,14 @@ part kept Still, a quay, the seabed) stays there. **Remove** takes the rigging o
 lift points and the gear stay. When you change the mass, the gear or the lift points of a hung load, the box says so:
 **Hang on the hook again**.
 
+<a id="lifting-level"></a>
+**Hang it level.** A load that hangs off level – its centre of gravity is not in the middle of its lift points, or one leg
+is shorter – says so with its tilt. **Hang it level** (under that line, and in [Lift path & checks](#lifting-path)) works out the
+length of each leg with which the load hangs level, sets them and hangs the load again. No leg gets longer than it was;
+a chain is shortened by whole links, so up to 1° may stay. You find the lengths at the lift points in Rigging, Ctrl+Z takes them back.
+A lift that was proposed already is proposed again. When no leg lengths do it, the message says so. You may also leave the load off
+level on purpose: it then comes off and touches down on its lowest corner first.
+
 <a id="lifting-gear-window"></a>
 ### The Lifting gear window
 
@@ -858,17 +866,29 @@ angle**, standing still and while tilting.
 **along the whole path**, not only where the crane stands now.
 
 1. **Pick**: the load where it hangs now (Rigging > **Hang on the hook**). Without a hung load the path is the hook's.
+   The line says when it hangs off level; [Hang it level](#lifting-level) stands under it.
 2. **Hoist clear**: how far the load goes up first – that far above the higher of the pick and the set-down point.
 3. **Set-down point…**: click where the load goes (the ground, a deck, a truck bed; the crane and the load itself are
    looked through). Beside the mouse stand the [radius, capacity and use](#lifting-place) of the point under it, and the
-   crane's reach is drawn on the ground. A **set-down marker** (a ring with a cross and a post) shows the point in the 3D view. The app proposes the steps: **hoist clear**, **slew**, **luff / telescope** (a knuckle-boom crane
+   crane's reach is drawn on the ground. A **set-down marker** (a ring with a cross and a post) shows the point in the 3D view. The app proposes the steps: **take the load** (below), **hoist clear**, **slew**, **luff / telescope** (a knuckle-boom crane
    folds its booms; the hook keeps its height), **travel** (a crawler, only when the point is out of reach from where
-   it stands) and **lower** – so the load stands on the point. They are ordinary **Move joint** steps of an
+   it stands), **lower** and **set down** – so the load stands on the point. They are ordinary **Move joint** steps of an
    animation "Lift <load>" in 6 Animation, one per joint, each with its own name ("Lift · Luff / telescope 2/6
    luff", "… 2/6 telescope", "… 2/6 hoist" for the joints of one piece): change a duration, a value or the order
    there, or drag their keys in the
    timeline (Build keeps your own keys). **Propose again** works it out once more after a change of the clearance,
    the crane's pose or the load; when the path was already checked it asks first, as the check is then thrown away.
+   **The film starts and ends with the load standing.** At the first frame the load stands on what is under it – the ground, a
+   deck, a truck bed – and its slings hang slack. The hook goes up, the slings go tight, the load comes off, and only then the
+   crane hoists. At the end it is set down and the slings hang slack again (they stay on the load; on the 3D web page they are drawn straight all along). The first and last bit
+   goes slowly, at 0.1 m/s. A load that hangs off level turns onto its lowest corner first and never goes into the ground.
+   The checks count from the moment the load is off the ground, when the crane carries all of it. On the plan sheet these two moments are the Pick and the end of Lower. A lift you proposed with an
+   older version keeps its film until you press **Propose again**.
+
+   <a id="lifting-film-length"></a>
+   **Film length**: how long the whole film of the lift lasts. The app makes every step longer or shorter to fit, but never
+   drives the crane faster than it can. Type a length that is too short and you get the shortest film that goes; the line under the
+   field says how long that is. 0 = the app's own length. It replaces step times you changed yourself in 6 Animation.
 4. Or **Use an animation**: any animation of your own – Go to pose steps, joint steps, lead motions – is the path.
 5. **Ground**: the **allowable ground pressure** under the mats or tracks (kPa – from the site's ground survey or a
    competent person; 0 = not entered, the pressure is then not checked) and the **mat** under each outrigger pad

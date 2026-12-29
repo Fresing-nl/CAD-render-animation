@@ -5,6 +5,32 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.709 – 29 Dec 2026 – The beach is wet where the last waves were (0842c) · The lift starts on the ground and ends level (0852m)
+
+### The beach is wet where the last waves were (task 0842c)
+
+- **Wet sand**: where the waves run up your ground the sand goes dark, shines while the water still stands on it and dries again. Gravel and rock do it in their own way: gravel drains at once, rock stays wet and shines longest.
+- The waves and the wet sand now go on past the sides of a **Beach…** without a line, and the water's edge has no more corners in it.
+- **A changed coast**: a brush stroke in the water or on the beach says "Waves on the shore are being worked out" and does it; a stroke on dry land says nothing.
+- The waves drawn at a coast now run on the ground that is there: with a machine whose middle is not the world's zero they ran on a beach a few metres beside it. A machine driven into the sea meets the waves you see.
+- You need a sea **type** (not Custom) and Detail on Detailed. New: test tour stop **A beach**, guide section "Waves on your beach, and the wet sand".
+
+### The lift starts on the ground and ends level (task 0852m)
+
+- **8 Lifting plan > Lift path & checks**: a proposed lift now starts with the load standing on the ground, a deck or a truck bed, its slings slack. The hook goes up, the slings go tight, the load comes off, then the crane hoists. At the end the load is set down and the slings are slack again.
+- **Hang it level** (Rigging, and Lift path & checks): one click works out the leg lengths with which the load hangs level, and hangs it again.
+- **Film length** (Lift path & checks): one number for the whole lift. The app spreads it over the steps and never drives the crane faster than it can; a length that is too short says the shortest that goes.
+- A lift you proposed before keeps its film until you press **Propose again**.
+- **Rigging**: three or more slings round a part with "Equal share" or "Share x 1.25" now show the same use as the Lifting gear window. Before, Rigging could show a lower one.
+
+## 0.2.708 – 28 Dec 2026 – Truck bodies: doors, windows and hatches where you want them (task 0893a)
+
+- The box, refrigerated and furniture bodies now take up to 16 things in their walls and roof, each with its own place and size: hinged, double and sliding doors, roller shutters, hatches, flaps, windows, vents, lamps, ladders, awnings and steps.
+- A thing finds a free place by itself, can be moved, spread evenly or set on the other side too. What cannot be is refused with a sentence. A step under a door comes by itself where no wheel is in the way.
+- Closed bodies also have a closed rear wall, a roof that lets light in, lashing rails and points, a kick plate, lamps inside, a partition wall and a second floor.
+- An open side door of a box now swings outwards. It turned into the body before.
+- You set it in the vehicle window: choose a truck, open Body, press Add… beside Doors and windows.
+
 ## 0.2.707 – 28 Dec 2026 – Parts library: lesson, guide and test tour (task 0859j)
 
 - New lesson **Parts you can resize** (**Fresing > Learn…**, under Sample projects; 13 steps): a beam by its size, made longer, a bolt in every hole, a pipe with a bend, a motor with a gearbox, gears that turn, a part of your own, STEP out.
