@@ -19,7 +19,7 @@ def shape(v):
 
 def make(v):
     b, g = Fire(v), shape(v)
-    b.keep = ("SHUTTER", "FLAP", "WHEEL ARCH", "CORNER POST", "CREW DOOR", "SIDE EDGE", "SLANTING STRIPES", "MARK", "HATCHED REAR", "REAR PANEL", "TROLLEY WHEEL", "TROLLEY TYRE") if v.near else ()
+    b.keep = ("SHUTTER", "FLAP", "WHEEL ARCH", "CORNER POST", "CREW DOOR", "SIDE EDGE", "SLANTING STRIPES", "MARK", "HATCHED REAR", "REAR PANEL", "LADDER", "LADDER RUNG", "TROLLEY WHEEL", "TROLLEY TYRE") if v.near else ()
     if b.close:
         b.subframe(.06, g.L - .20, mat="chassis")
     if g.C:
@@ -27,7 +27,8 @@ def make(v):
     left, right = open_sides(v.shutters)
     for on, side, fill in ((left, 1, LEFT), (right, -1, RIGHT)):
         b.side(g, on, on and v.flaps == "down", v.shutter_look, fill, v.marks, v.scene == "yes", side, how=(v.lift or 100) / 100)
-    b.rear(g, v.back == "open", v.hatch, v.climb == "yes", v.pump == "rear", v.blue == "yes", v.bar == "yes", how=(v.lift or 100) / 100, mat="body" if v.shutter_look == "paint" else "slats")
+    b.rear(g, v.back == "open", v.hatch, v.climb == "yes", v.pump == "rear", v.blue == "yes", v.bar == "yes", how=(v.lift or 100) / 100, mat="body" if v.shutter_look == "paint" else "slats",
+           plate_at=(.865, .76, g.L) if v.trolleys != "none" else None)
     b.fixed_markers(g)
     b.deck(g)
     on_roof(b, v, g)

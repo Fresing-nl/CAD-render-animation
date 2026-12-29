@@ -32,7 +32,7 @@ def windows(g):
 
 def make(v):
     b, g = Fire(v), shape(v)
-    b.keep = ("WALL", "WINDOW", "FLAP", "WHEEL ARCH", "CORNER POST", "ROOF EDGE", "REAR PANEL", "HATCHED REAR", "ROOM DOOR", "AWNING CASE", "SHUTTER") if v.near else ()
+    b.keep = ("WALL", "WINDOW", "FLAP", "WHEEL ARCH", "CORNER POST", "ROOF EDGE", "REAR PANEL", "LADDER", "LADDER RUNG", "HATCHED REAR", "ROOM DOOR", "AWNING CASE", "SHUTTER") if v.near else ()
     b.open = v.door == "open" or bool(v.awning)
     if b.close:
         b.subframe(.06, g.L - .20, mat="chassis")
@@ -69,6 +69,15 @@ def walls(b, v, g):
                     b.on("BLIND", "light_grey", (a - .02, e + .02), (-.075, -.055), (HEAD - .05, HEAD + .05), w, r=.01)
             else:
                 b.on("WINDOW", "frit", (a, e), (-.001, .003), (SILL, HEAD), w, r=0)
+        if b.near:                                                  # the generator breathes here; the socket for power from outside; joints between the plates
+            b.on("LOUVRE FRAME", "alu", (.09, .43), (-.004, .006), (z0 + .16, z0 + .50), w, r=.003)
+            for k in range(8 if b.close else 4):
+                p = .30 / (8 if b.close else 4)
+                b.on("LOUVRE", "black", (.115, .405), (.004, .009), (z0 + .185 + p * k, z0 + .185 + p * (k + .55)), w, r=0)
+            if s > 0:
+                b.on("POWER SOCKET", "mark_blue", (.20, .32), (-.004, .030), (z0 + .585, z0 + .70), w, r=.010, seg=2)
+            for d in (.465, g.end - .20):
+                b.on("PANEL JOINT", "black", (d, d + .004), (-.004, .0005), (z0 + .03, T - .08), w, r=0)
         if s < 0:
             door(b, v, g, z0, T, n)
         b.arch(g)
@@ -113,31 +122,33 @@ def door(b, v, g, z0, T, n):
         else:
             b.on("WINDOW", "frit", (a + .14, e - .14), (.003, .006), (SILL, HEAD), w, r=0)
     if b.near:
-        b.pipe("GRAB RAIL", "yellow_hose", [(e + .05, w - .01, .55), (e + .05, w + .05, .58), (e + .05, w + .05, 1.30), (e + .05, w - .01, 1.33)], .015, 8, bend=.03)
+        b.pipe("GRAB RAIL", "yellow_hose", [(e + .05, w - .01, .38), (e + .05, w + .05, .41), (e + .05, w + .05, 1.30), (e + .05, w - .01, 1.33)], .015, 8, bend=.03)
 
 
 def entry(b, v, g, steps, z0):
     """The steps to the door: in a drawer below it, drawn out when it stands open."""
     a, e = steps
     w, on = W, v.door == "open"
-    b.box("LOCKER WALL", "alu", (a, a + .012), (w - .62, w - .03), (g.low, z0), 0), b.box("LOCKER WALL", "alu", (e - .012, e), (w - .62, w - .03), (g.low, z0), 0)
+    b.box("LOCKER WALL", "alu", (a, a + .012), (w - .78, w - .03), (g.low, z0), 0), b.box("LOCKER WALL", "alu", (e - .012, e), (w - .78, w - .03), (g.low, z0), 0)
     ground = -(v.frame_z or .95)
-    n = 3
-    with b.move("entry_steps.R", ((a + e) / 2, w - .02, g.low + .1), "slide", (0.0, .78, 0.0), 1.0 if on else 0.0):
-        b.box("STEP DRAWER", "body", (a + .006, e - .006), (w - .03, w - .003), (g.low, g.low + .17), .006)
+    z = min(z0 - .03, FLOOR - .26)                                  # the first step: a stair's height below the room's floor
+    n = 4
+    with b.move("entry_steps.R", ((a + e) / 2, w - .02, z - .06), "slide", (0.0, .78, 0.0), 1.0 if on else 0.0):
+        b.box("STEP DRAWER", "body", (a + .006, e - .006), (w - .03, w - .003), (z - .16, z + .01), .006)
         for k in range(n):                                          # the treads lie in the drawer; let down they hang one below the other
-            y0 = w - .60 + .20 * k
-            z = g.low + .16
+            y0 = w - .76 + .175 * k
             drop = (z - ground - .20) * k / (n - 1)
             with b.move(f"tread_{k + 1}.R", ((a + e) / 2, y0, z), "slide", (0.0, 0.0, -max(.05, drop)), 1.0 if on else 0.0):
-                b.box("STEP", "alu", (a + .05, e - .05), (y0, y0 + .23), (z - .020, z), .004)
+                b.box("STEP", "alu", (a + .05, e - .05), (y0, y0 + .205), (z - .020, z), .004)
                 if b.near:
-                    b.chequer((a + .07, e - .07), (y0 + .01, y0 + .22), z, pitch=.055)
-                    b.box("STEP EDGE", "yellow_hose", (a + .05, e - .05), (y0 + .222, y0 + .234), (z - .022, z + .002), .003)
+                    b.chequer((a + .07, e - .07), (y0 + .01, y0 + .195), z, pitch=.055)
+                    b.box("STEP EDGE", "yellow_hose", (a + .05, e - .05), (y0 + .197, y0 + .209), (z - .022, z + .002), .003)
                 if b.near and on:
                     for d in (a + .055, e - .055):
-                        b.box("STEP CHEEK", "alu", (d - .008, d + .008), (y0 + .06, y0 + .17), (z - .02, z + .30), .002) if k else None
-    b.on("SIDE PANEL", "body", (a + .006, e - .006), (-.028, -.004), (g.low + .18, z0 - .008), w, r=.004)
+                        b.box("STEP CHEEK", "alu", (d - .008, d + .008), (y0 + .02, y0 + .13), (z - .02, z + .27), .002) if k else None
+    if z0 - z > .03:
+        b.on("SIDE PANEL", "body", (a + .006, e - .006), (-.028, -.004), (z + .018, z0 - .008), w, r=.004)
+    b.on("SIDE PANEL", "body", (a + .006, e - .006), (-.028, -.004), (g.low, z - .168), w, r=.004)
 
 
 def room(b, v, g):
@@ -205,8 +216,8 @@ def on_roof(b, v, g):
         with b.move("dish_turn", (d, -.42, z), "z", 360.0, 0.0):
             with b.move("dish_raise", (d, -.42, z + .11), "y", -80.0, -55.0 if v.mast == "up" else 0.0):
                 b.lathe("DISH", "plate_white", [(0, .010), (.20, .025), (.36, .070), (.42, .105), (.42, .095), (.36, .058), (.20, .013), (0, 0)], (d - .06, -.42, z + .10), "z", 30)
-                b.pipe("DISH ARM", "light_grey", [(d + .30, -.42, z + .15), (d - .02, -.42, z + .235)], .014, 6)
-                b.box("DISH HEAD", "light_grey", (d - .10, d - .01), (-.47, -.37), (z + .205, z + .265), .01)
+                b.pipe("DISH ARM", "light_grey", [(d + .34, -.42, z + .17), (d + .16, -.42, z + .30), (d - .04, -.42, z + .315)], .018, 8, bend=.05)
+                b.box("DISH HEAD", "light_grey", (d - .10, d - .01), (-.47, -.37), (z + .255, z + .335), .01)
     if v.aerials == "yes":
         for k, (d, y) in enumerate(((.30, .80), (.30, -.80), (g.L * .70, .80), (g.L * .70, -.85))):
             b.lathe("AERIAL FOOT", "black", [(0, 0), (.035, 0), (.028, .04), (0, .05)], (d, y, z), "z", 10)
@@ -229,11 +240,11 @@ def on_roof(b, v, g):
         b.lathe("COMMAND DOME", "black", [(0, .012), (r * .7, .010), (r, 0), (0, 0)], (d, y, z + .022 + h * .85), "z", 16 if b.close else 8)
         b.lamps.append(Lamp("command_dome", "beacon", (-d, y, z + .11), (1.0, 0.0, 0.0), 2 * r, h * .85))
     if v.awning_fit == "yes":
-        b.awning(.30, g.end - .55, -(W + .022), g.T - .13, float(v.awning or 0.0))
+        b.awning(.30, g.end - .55, -(W + .022), g.T - .065, float(v.awning or 0.0))
 
 
 def high(v):
-    return 2.106 + max(.03, .20 if v.cooler == "yes" else 0, .29 if v.climb == "yes" else 0, .27 if v.dish == "yes" else 0, .26 if v.aerials == "yes" else 0, .19 if v.mast == "low" else 0, .21 if v.dome == "yes" else 0)
+    return 2.106 + max(.03, .20 if v.cooler == "yes" else 0, .29 if v.climb == "yes" else 0, .35 if v.dish == "yes" else 0, .26 if v.aerials == "yes" else 0, .19 if v.mast == "low" else 0, .21 if v.dome == "yes" else 0)
 
 
 def letters(v):

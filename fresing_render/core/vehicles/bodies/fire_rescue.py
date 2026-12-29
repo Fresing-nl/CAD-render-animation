@@ -20,7 +20,7 @@ def shape(v):
 
 def make(v):
     b, g = Fire(v), shape(v)
-    b.keep = ("SHUTTER", "FLAP", "WHEEL ARCH", "CORNER POST", "SIDE EDGE", "MARK", "MARK FILM", "HATCHED REAR", "REAR PANEL", "FRONT PIECE", "ROOF LOCKER", "ROOF LOCKER LID") if v.near else ()
+    b.keep = ("SHUTTER", "FLAP", "WHEEL ARCH", "CORNER POST", "SIDE EDGE", "MARK", "MARK FILM", "HATCHED REAR", "REAR PANEL", "LADDER", "LADDER RUNG", "WINCH FRAME", "FRONT PIECE", "ROOF LOCKER", "ROOF LOCKER LID") if v.near else ()
     if b.close:
         b.subframe(.06, g.L - .20, mat="chassis")
     b.front_piece(g, FRONT)
@@ -30,7 +30,7 @@ def make(v):
         b.side(g, on, on and v.flaps == "down", v.shutter_look, fill, v.marks, v.scene == "yes", side, how=how)
     b.rear(g, v.back == "open", v.hatch, v.climb == "yes", False, v.blue == "yes", v.bar == "yes", how=how, mat="body" if v.shutter_look == "paint" else "slats")
     if v.steps == "yes":
-        b.folded_steps(g, sides=(1,) if v.climb == "yes" else (1, -1))
+        b.folded_steps(g, sides=(1,) if v.climb == "yes" else (1, -1), winch=True)
     b.fixed_markers(g)
     b.deck(g, rail=v.boxes == "none")
     if v.edge == "yes":
@@ -78,6 +78,6 @@ MODULE = Body("fire_rescue", "Rescue truck", make, weight=0, length=(4.2, 6.8, .
               fields=(*LOCKERS, Field("boxes", "Boxes on the roof", (O("two", "On both sides", 5), O("one", "On the left, a ladder beside", 3), O("none", "None, two ladders", 2))),
                       Field("lids", "Their lids", (O("shut", "Shut", 9), O("open", "Open", 0))),
                       Field("mast", "Light mast", (O("low", "Folded down", 6), O("up", "Up, lit", 0), O("none", "None", 3))),
-                      Field("climb", "Ladder at the rear", YES), Field("steps", "Folding steps and shackles at the rear", YES), Field("edge", "Blue lamps along the roof", (O("no", "No", 5), O("yes", "Yes", 4))), *SIGNS),
+                      Field("climb", "Ladder at the rear", YES), Field("steps", "Folding steps, winch and shackle at the rear", YES), Field("edge", "Blue lamps along the roof", (O("no", "No", 5), O("yes", "Yes", 4))), *SIGNS),
               usual={"left": (), "right": (), "roof": ("blue_bar",), "front": ("blue_grille",)}, check=check, mass=lambda v: 3.6 + .40 * v.bed, asks=(*ASKS, "bed"), letters=letters, ready=READY,
               beside=lambda v: ((0.0, 99.0),), standing=lambda v: v.mast == "up", painted={"second": "Marks on the shutters", "works": "Frames and wheel arches"})

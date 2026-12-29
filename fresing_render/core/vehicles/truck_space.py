@@ -115,6 +115,8 @@ class Layout:
         body = self.body.usual
         got = [entry(e) for src in (self.cab.usual, body(self.own("body", self.body)) if callable(body) else body) for e in src.get(i, ())]
         known = [e for e in got if f.option(e[0])]
+        if "emergency" in self.body.gives:                            # blue lights take the place of a cab's own amber ones
+            known = [e for e in known if e[0] not in ("beacons", "light_bar")]
         return [e for k, e in enumerate(known) if e[0] not in [x[0] for x in known[:k]]], False
 
     def clash(self, text: str, *fields, entry=None) -> None:

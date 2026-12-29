@@ -144,3 +144,45 @@ def test_its_ready_paints_can_all_be_put_on(i):
     assert len(rs) >= 6 and len({r.label for r in rs}) == len(rs)
     for r in rs:
         assert not F.FRAME.layout(V.change(sp, **{"body_" + k: x for k, x in r.choose.items()})).clashes, r.id
+
+
+@pytest.mark.parametrize("text, chain", [("fire_ladder pose=work raised=60 out=70 bend=20", ("cage", "bend", "reach_3", "reach_2", "reach_1", "raise", "turret", "")), ("fire_engine mast=up", ("mast_head", "mast_4", "mast_3", "mast_2", "mast_1", "")),
+                                         ("fire_command door=open", ("tread_1.R", "entry_steps.R", ""))])
+def test_what_rides_on_what(text, chain):
+    """Each piece names the one that carries it, so moving that one takes everything along."""
+    doors = model(text)[2].doors
+    for a, b in zip(chain, chain[1:]):
+        assert doors[a].on == b, a
+
+
+@pytest.mark.parametrize("i", KINDS)
+@pytest.mark.parametrize("design", ("truck_town", "truck_site"))
+def test_blue_and_not_amber_on_the_cab(design, i):
+    """Every cab has room for the blue lights, and its own amber ones stay off a fire engine."""
+    la = F.FRAME.layout(V.change(V.new("truck", design=design), body=i))
+    got = {p.thing.id for p in la.puts}
+    assert got & {"blue_bar", "blue_beacons"} and not got & {"beacons", "light_bar"}
+
+
+def test_the_turning_part_meets_nothing_on_the_deck():
+    """All round, what turns with the ladder stays clear of the boxes, the tall locker and the steps' rails."""
+    m = model("fire_ladder pose=legs", "close")[2]
+    turret = m.doors["turret"]
+    px = turret.pivot[0]
+    moved = [p for p in m.parts if p.node in ("turret", "raise")]
+    low = np.concatenate([p.V for p in moved if p.node == "turret"])
+    for name in ("DECK BOX", "DECK BOX LID", "DECK BOX LATCH", "GRAB RAIL"):
+        for q in (p for p in m.parts if p.name == name and p.node == "body"):
+            z = q.V[:, 2].max()
+            near = low[low[:, 2] < z + .02]
+            assert not len(near) or np.hypot(near[:, 0] - px, near[:, 1]).max() < np.hypot(q.V[:, 0] - px, q.V[:, 1]).min(), name
+
+
+@pytest.mark.parametrize("text", ("fire_engine shutters=open back=open flaps=down mast=up", "fire_rescue shutters=open back=open flaps=down edge=yes mast=up", "fire_tank shutters=open back=open flaps=down bumper=yes mast=up"))
+def test_from_five_metres_it_keeps_what_one_knows_it_by(text):
+    """Everything open and up, within the 9,000 triangles a body may have: the frame's own thinning (it tears stripes) has nothing left to do."""
+    m = model(text)[2]
+    names = {p.name for p in m.parts}
+    assert kit.triangles(m.parts) <= 9000
+    assert {"LADDER", "LADDER RUNG", "MAST TUBE", "MAST HEAD", "HATCHED REAR", "SHUTTER"} <= names
+    assert kit.triangles(model(text, "close")[2].parts) <= 80000

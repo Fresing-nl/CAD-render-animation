@@ -28,6 +28,7 @@ LOW, SILL, HEAD, TOP = -.50, .12, 1.80, 2.10                       # the flaps' 
 ASKS = ("gap", "cab_roof", "wheels", "tyre_r", "axle_z", "frame_z", "waist")
 FRAME = {"SIDE POST", "FLAP FRAME", "CREW ROOF", "WHEEL ARCH", "CORNER POST", "REAR SILL", "TROLLEY CARRIER", "ROOF EDGE", "TROLLEY HANDLE", "LEG BEAM"}               # in the colour of ``painted["works"]``
 UNSEEN = ("FLAP INSIDE", "LOCKER FLOOR", "LOCKER WALL", "COUPLING", "LADDER RUNG", "TROLLEY HANDLE", "MONITOR AXLE", "MAST POST", "MAST COLLAR", "LADDER REST", "HOSE REST", "SUBFRAME")   # never from far off
+HOLDS = ("MAST TUBE", "MAST HEAD", "MAST BAR", "MONITOR BARREL", "MONITOR NOZZLE", "MONITOR PIPE", "MONITOR FOOT", "TROLLEY HANDLE", "TROLLEY HOSE", "ROOF HOOP", "FLAP STAY")     # near: what something else hangs on, or what one knows the thing by
 MARK = ("MARK", "FLAP MARK")                                                      # … of ``painted["second"]``
 
 
@@ -73,12 +74,18 @@ class Fire(Works):
     open = False                                                    # something stands open: what lies inside is worth its triangles
 
     # ------------------------------------------------------------------ small tools
+    load = frozenset()                                             # the names of what lies in open lockers: it stays longer than what is screwed on outside
+
     @contextlib.contextmanager
     def move(self, node, pivot, axis, far, now=0.0):
         """As in ``Works``; the places where water leaves (``self.jets``) go along."""
-        n0 = len(self.jets)
+        n0, m0, had = len(self.jets), len(self.out), dict(self.doors)
         with super().move(node, pivot, axis, far, now):
             yield
+        for k in {q.node for q in self.out[m0:]} - {node}:                    # a mast's upper tube rides on the lower one: what slides carries what is in it as well
+            h = self.doors.get(k)
+            if h is not None and h is not had.get(k) and not h.on:
+                self.doors[k] = replace(h, on=node)
         p = np.array([-pivot[0], pivot[1], pivot[2]], float)
         R = np.eye(3) if axis == "slide" else turn(axis, now)
         s = np.asarray(far, float) * now if axis == "slide" else p - R @ p
@@ -155,11 +162,11 @@ class Fire(Works):
         if not self.near:
             self.on(name, mat, (u0, u1), (-.012, 0), (z0, z1), w, face, 0)
             return
-        n = max(1, round((z1 - z0) / (.0385 if self.close else .12)))
+        n = max(1, round((z1 - z0) / (.0385 if self.close else .075)))
         p, prof = (z1 - z0) / n, []
         for k in range(n):
             z = z0 + k * p
-            prof += [(z, -.0075), (z + .004, -.0012), (z + p * .5, .0012), (z + p - .004, -.0012)] if self.close else [(z, -.009), (z + .010, 0), (z + p - .010, 0)]
+            prof += [(z, -.0075), (z + .004, -.0012), (z + p * .5, .0012), (z + p - .004, -.0012)] if self.close else [(z, -.0055), (z + p * .5, 0)]
         G = np.array([[P(u, z, q) for u in (u0, u1)] for z, q in [*prof, (z1, -.0075)]])
         N = np.zeros_like(G)
         N[..., 1 if face == "side" else 0] = 1 if face == "side" else -1
@@ -339,7 +346,9 @@ class Fire(Works):
         if self.near:
             self.box("LOCKER LIGHT", "white_lamp", (d0 + .035, d0 + .050), (y1 - .03, y1 - .01), (z0 + .05, z1 - .16), .003)
         if what:
+            n0 = len(self.out)
             LOADS[what](self, d0 + .05, d1 - .05, y0 + .02, y1 - .02, z0, z1 - .14)
+            self.load = self.load | {p.name for p in self.out[n0:]}
 
     def shelf(self, d0, d1, y0, y1, z):
         self.box("SHELF", "alu", (d0 - .03, d1 + .03), (y0, y1), (z - .022, z), .002)
@@ -347,7 +356,17 @@ class Fire(Works):
             self.box("SHELF EDGE", "alu", (d0 - .03, d1 + .03), (y1 - .006, y1), (z - .022, z + .028), .002)
 
     def crate(self, d0, d1, y0, y1, z, h, mat="mark_blue"):
-        """A plastic crate: ribs, a rim, a hole to hold it by."""
+        """A plastic crate: ribs, a rim, a hole to hold it by; ``alu``: a box of sheet with a lid, a bowed handle, latches and a label."""
+        if mat == "alu":
+            self.box("TOOL BOX", "alu", (d0 + .008, d1 - .008), (y0, y1 - .012), (z, z + h * .74), .006)
+            self.box("TOOL BOX LID", "alu", (d0 + .003, d1 - .003), (y0, y1 - .008), (z + h * .76, z + h - .015), .006)
+            if self.near:
+                c, k = (d0 + d1) / 2, min(.06, (d1 - d0) * .22)
+                self.box("TOOL BOX HANDLE", "black", (c - k, c + k), (y1 - .012, y1 + .006), (z + h * .50, z + h * .50 + .022), .004)
+                for q in (d0 + .06, d1 - .06) if self.close else ():
+                    self.box("TOOL BOX LATCH", "steel", (q - .014, q + .014), (y1 - .012, y1 - .003), (z + h * .66, z + h * .86), .002)
+                self.box("BOX LABEL", "plate_white", (c - k, c + k), (y1 - .012, y1 - .010), (z + h * .18, z + h * .36), 0) if self.close else None
+            return
         m = (d0 + d1) / 2
         self.box("CRATE", mat, (d0 + .010, d1 - .010), (y0, y1 - .010), (z, z + h - .02), 0)
         if self.near:
@@ -469,10 +488,10 @@ class Fire(Works):
         v = self.v
         reach = max(.02, min(.45, (v.gap or .1) - .045))
         tz = min(T - .22, (v.cab_roof or 9) - .16)
+        joint = min(.055, reach)
         self.box("CREW BELLOWS", "black", (-reach, .04), (-w + .16, w - .16), (.10, tz), .03, 1)
-        if self.close:
-            for d in np.arange(-reach + .03, .02, .045):
-                self.box("CREW BELLOWS", "black", (d - .008, d + .008), (-w + .145, w - .145), (.085, tz + .015), .006)
+        if reach > .10:                                                                       # the cabin reaches forward to the cab, a narrow joint between them
+            self.box("CREW NECK", "body", (-reach + joint, .08), (-w + .075, w - .075), (.0, tz + .04), .05, 2)
         st = [(0, .10, .17, .10), (.035, .045, .10, .12), (.09, .014, .045, .13), (.17, 0, .012, .14), (.26, 0, 0, .14), (C - .012, 0, 0, .14)]
         st = st if self.near else [st[0], st[3], st[-1]]
         z0 = -.045
@@ -494,6 +513,12 @@ class Fire(Works):
                 hole = manifold(plate("H", "body", rounded(rect(-d1, q0, -d0, q1, 0), .035, 3 if self.close else 1), SIDE, min(s * (w - .20), s * (w + .05)), max(s * (w - .20), s * (w + .05))))
                 M = M - hole
         self.add(solid("CREW CABIN", "body", M, 35))
+        if door:                                                                              # its lining, light, as one sees it through the open door
+            ring_ = lambda k: [ring(d, w - y - t - k, T - z - t - k, z0 + .05 + k, max(.02, r - t)) for d, y, z, r in ((max(q[0], t) + (k if j == 0 else 0), *q[1:]) for j, q in enumerate((st[0], *st[2:-1])))] + [ring(C - .06 - k, w - t - k, T - t - k, z0 + .05 + k, .095)]          # noqa: E731
+            I = manifold(loft("I", "body", ring_(.001), True, 40)) - manifold(loft("J", "body", ring_(.007), True, 40))
+            for d0, d1, q0, q1 in cuts:
+                I = I - manifold(plate("H", "body", rect(-d1, q0, -d0, q1, 0), SIDE, w - .30, w + .05)) - manifold(plate("H", "body", rect(-d1, q0, -d0, q1, 0), SIDE, -w - .05, -w + .30))
+            self.add(solid("CREW LINING", "light_grey", I, 35))
         for s in (1, -1):                                                                     # one dark band from the front corner to the lockers
             holes = [rounded(rect(q0, glass[0] + .015, q1, glass[1] - .015, 0), .03, 3 if self.close else 1) for q0, q1 in ((.165, a - .090),)] + [rect(a - .004, glass[0] - .031, e + .004, glass[1] + .031, 0)]
             self.sheet("CREW GLASS BAND", "frit", rounded(rect(.105, glass[0] - .030, C - .012, glass[1] + .030, 0), .03, 3 if self.close else 1), "side", *sorted((s * (w - .003), s * (w + .0035))), holes=holes)
@@ -529,9 +554,13 @@ class Fire(Works):
         rows = [(C - .30, 1), (.24, -1)] if seats > 4 else [(C - .30, 1)]
         for d, s in rows:
             for y in (-.88, -.30, .30, .88):
-                self.box("CREW SEAT", "seat", tuple(sorted((d + s * .08, d - s * .40))), (y - .24, y + .24), (.38, .50), .04, 2)
-                self.box("CREW SEAT BACK", "seat", tuple(sorted((d + s * .06, d + s * .17))), (y - .24, y + .24), (.50, 1.18), .04, 2)
-                self.box("CREW HEADREST", "seat", tuple(sorted((d + s * .07, d + s * .15))), (y - .13, y + .13), (1.22, 1.42), .04, 2)
+                self.box("CREW SEAT", "seat", tuple(sorted((d + s * .08, d - s * .40))), (y - .24, y + .24), (.38, .50), .04 if self.close else 0, 2)
+                self.box("CREW SEAT BACK", "seat", tuple(sorted((d + s * .06, d + s * .17))), (y - .24, y + .24), (.50, 1.18), .04 if self.close else 0, 2)
+                self.box("CREW HEADREST", "seat", tuple(sorted((d + s * .07, d + s * .15))), (y - .13, y + .13), (1.22, 1.42), .04 if self.close else 0, 2)
+                if self.close:                                                                # a breathing set in the back, its straps
+                    self.box("SEAT STRAP", "yellow_hose", tuple(sorted((d + s * .050, d + s * .058))), (y - .13, y - .09), (.52, 1.12), 0)
+                    self.box("SEAT STRAP", "yellow_hose", tuple(sorted((d + s * .050, d + s * .058))), (y + .09, y + .13), (.52, 1.12), 0)
+                    self.pipe("AIR BOTTLE", "yellow_hose", [(d + s * .10, y, .62), (d + s * .10, y, 1.16)], .075, 10)
                 self.box("SEAT FOOT", "interior", tuple(sorted((d + s * .05, d - s * .33))), (y - .16, y + .16), (.03, .38), .01)
         for y in (-.6, .6):
             self.pipe("GRAB RAIL", "yellow_hose", [(.30, y, T - .12), (C - .20, y, T - .12)], .015, 6)
@@ -554,6 +583,10 @@ class Fire(Works):
                 self.chequer((f + .03, C - .03), (max(w - .30, y - .18), y - .01), z, pitch=.055)
                 self.box("STEP FRONT", "body", (f + .02, C - .02), (y - .022, y), (z - h - (.03 if y < w - .05 else 0), z - .022), .005)
             self.box("STEP FRONT", "body", (f + .02, C - .02), (w - .03, w - .008), (z0, z0 + .17), .005)
+            with self.move("crew_step" + (".L" if side > 0 else ".R"), ((f + C) / 2, w - .2, z0 - .02), "slide", (0.0, .24, -.06), 1.0 if down and side > 0 else 0.0):          # one more comes out from below when the door opens
+                self.box("FOLD STEP", "alu", (f + .10, C - .10), (w - .34, w - .05), (z0 - .035, z0 - .010), .004)
+                if self.near:
+                    self.box("STEP EDGE", "yellow_hose", (f + .10, C - .10), (w - .054, w - .046), (z0 - .036, z0 - .009), 0)
             if self.near:
                 self.box("STEP EDGE", "yellow_hose", (f + .05, C - .05), (w - .014, w - .006), (m - .040, m - .022), .003)
                 self.box("STEP EDGE", "yellow_hose", (f + .05, C - .05), (w - .104, w - .096), (z1 - .040, z1 - .022), .003)
@@ -632,7 +665,7 @@ class Fire(Works):
                     self.box("BOX LATCH", "steel", (d - .035, d + .035), tuple(sorted((q, q + s * .022))), (z1 - .13, z1 - .02), .004)
 
     # ------------------------------------------------------------------ the rear
-    def rear(self, g, open_=False, hatch="yellow", ladder=True, pump=True, blue=True, bar=True, mat="slats", how=1.0, half=.62, shut=True, low=-.44):
+    def rear(self, g, open_=False, hatch="yellow", ladder=True, pump=True, blue=True, bar=True, mat="slats", how=1.0, half=.62, shut=True, low=-.44, plate_at=None):
         """The rear: corner posts with their lamps, hatched panels, the shutter over the pump, the lamps above it, the step and what a tow bar holds."""
         L, w, T, H = g.L, W, g.T, g.head
         z0, z1 = low, T + .012
@@ -649,7 +682,10 @@ class Fire(Works):
             if self.near:
                 mats = {"yellow": ("lens_red", "bright_yellow"), "white": ("lens_red", "plate_white"), "blue": ("mark_blue", "plate_white")}.get(hatch)
                 for a, e, k in ((half + .02, y1 - .005, -1), (-y1 + .005, -half - .02, 1)) if mats else ():
-                    self.stripes("front", (a, e), (z0 + .14, H), d, mats, step=.105, lean=k, name="HATCHED REAR", thick=.0016, out=-1)
+                    if self.close:
+                        self.stripes("front", (a, e), (z0 + .14, H), d, mats, step=.105, lean=k, name="HATCHED REAR", thick=.0016, out=-1)
+                    else:
+                        self.flat_stripes((a, e), (z0 + .14, H), d + .004, mats, .105, k)
             self.shutter(-half, half, zb, H, d, mat, face="rear", up=how if open_ else 0.0)
             self.box("REAR PANEL", "body", (d - .02, L + .014), (-half, half), (z0 + .10, zb), .008)              # (before the frame's last beam)
         self.sheet("REAR HEAD", "body", rect(-y1, H + .02, y1, T - .004, 0), "front", d - .03, d + .004)
@@ -660,7 +696,7 @@ class Fire(Works):
             for k in range(3):
                 y = .085 + .16 * k
                 self.lamp("WARNING LAMP", f"body_beacon_{k + 1}.L", "beacon", (.012, .125, .062), (-(d + .038), y, zl), (-1, 0, 0), .004 if self.close else 0, "lens_amber", both=True)
-        self.work_lamp(d + .035, .74, zl + .005, "rear_work", (-1, 0, -.35), both=True, size=.10)
+        self.work_lamp(d + .035, .60, zl + .005, "rear_work", (-1, 0, -.35), both=True, size=.10)
         e = L + .001
         for nm, kind, z, mt, fn in (("high_stop.L", "stop", 1.42, "lens_red", ""), ("high_turn.L", "indicator", 1.29, "lens_amber", "left"),
                                     ("tail.L", "tail", .30, "lens_red", ""), ("turn_rear.L", "indicator", .17, "lens_amber", "left"), ("reverse.L", "reversing", .04, "lens_white", ""), ("stop.L", "stop", -.09, "lens_red", "")):
@@ -670,9 +706,10 @@ class Fire(Works):
         self.pair([p], [q])
         if blue:
             self.blue_corner(L, w - .001, T - .255, T - .075, "blue_rear.L")
-        self.add(*number_plate(np.array([-(L + .004), 0.0, z0 + .055]), np.array([-1.0, 0, 0])))
-        self.lamp("PLATE LAMP", "plate", "plate", (.014, .10, .006), (-(L + .045), 0, z0 + .128), (0, 0, -1), .002 if self.close else 0, "white_lamp")
-        self.box("PLATE LAMP HOUSING", "black", (L, L + .058), (-.09, .09), (z0 + .131, z0 + .150), .005)
+        yp, zp, dp = plate_at or (0.0, z0 + .055, L)                                             # (trolleys would hide it below: then it is on the hatched panel)
+        self.add(*number_plate(np.array([-(dp + .004), yp, zp]), np.array([-1.0, 0, 0])))
+        self.lamp("PLATE LAMP", "plate", "plate", (.014, .10, .006), (-(dp + .045), yp, zp + .073), (0, 0, -1), .002 if self.close else 0, "white_lamp")
+        self.box("PLATE LAMP HOUSING", "black", (dp, dp + .058), (yp - .09, yp + .09), (zp + .076, zp + .095), .005)
         # the step one stands on, the bar below that keeps a car out, the tow bar's jaw
         self.box("REAR SILL", "body", (L - .10, L), (-w + .10, w - .10), (z0, z0 + .115), .010, 2)
         self.box("REAR STEP", "alu", (L - .26, L - .005), (-w + .16, w - .16), (z0 + .115, z0 + .130), .004)
@@ -682,14 +719,42 @@ class Fire(Works):
         if self.near:
             for y in (-.62, .62):
                 self.lathe("TOW EYE", "red_hose", [(.022, -.012), (.045, -.012), (.045, .012), (.022, .012)], (L + .035, y, z0 + .03), "y", 10)
+        n0 = len(self.out)
         if pump and open_ and shut:
             self.pump(g, -half + .04, half - .04, SILL - .16, H, d)
         elif open_ and shut:
             self.rear_bay(g, half, SILL - .16, H, d)
+        self.load = self.load | {p.name for p in self.out[n0:]}
         if ladder:
             self.climb(g, -(half + y1) / 2 - .02, d)
 
-    def folded_steps(self, g, half=.62, sides=(1, -1)):
+    def flat_stripes(self, u, v, d, mats, step, lean, name="HATCHED REAR"):
+        """The hatching as one sheet without edges, looking to the rear."""
+        s, h = step * math.sqrt(2), v[1] - v[0]
+        got = ([], [], []), ([], [], [])
+        for k, q in enumerate(np.arange(math.floor((u[0] - h) / s) * s, u[1] + h + s, s)):
+            P = [(q, v[0]), (q + s, v[0]), (q + s + lean * h, v[1]), (q + lean * h, v[1])]
+            for side, at in ((1, u[0]), (-1, u[1])):                                             # cut off at both edges of the panel
+                out = []
+                for a, e in zip(P, P[1:] + P[:1]):
+                    ia, ie = side * (a[0] - at) >= 0, side * (e[0] - at) >= 0
+                    if ia:
+                        out.append(a)
+                    if ia != ie:
+                        f = (at - a[0]) / (e[0] - a[0])
+                        out.append((at, a[1] + f * (e[1] - a[1])))
+                P = out
+            if len(P) > 2:
+                V, T, n = *got[k % 2][:2], len(got[k % 2][0])
+                V += [(-d, y, z) for y, z in P]
+                T += [(n, n + i, n + i + 1) for i in range(1, len(P) - 1)]
+        for mat, (V, T, _n) in zip(mats, got):
+            if T:
+                V, T = np.array(V, float), np.array(T)
+                N = np.tile([-1.0, 0.0, 0.0], (len(V), 1))
+                self.add(Part(name, mat, *auto_smooth(V, facing(V, T, N), 5)))
+
+    def folded_steps(self, g, half=.62, sides=(1, -1), winch=False):
         """Footboards of steel mesh, folded up against the hatched panels, and the shackles below for a tow rope."""
         L, z0, z1 = g.L, -.16, .26
         y0, y1 = half + .03, W - .20
@@ -708,9 +773,17 @@ class Fire(Works):
                         self.pipe("MESH BAR", "alu", [(L + .017, (a + e) / 2 + lean * (q - c), q) for q in (q0, q1)], .005, 4)
                 for y in (a + .05, e - .05):
                     self.lathe("STEP HINGE", "steel", [(0, -.03), (.014, -.03), (.014, .03), (0, .03)], (L + .022, y, z0 - .008), "y", 8)
+        if winch:                                                                             # the rope's way out: four rollers in a frame, its hook
+            c, z, h, w = .47, g.low + .07, .055, .115
+            self.box("WINCH FRAME", "black", (L + .001, L + .020), (c - w - .03, c + w + .03), (z - h - .03, z + h + .03), .006)
+            for s in (1, -1) if self.near else ():
+                self.pipe("WINCH ROLLER", "steel", [(L + .045, c - w, z + s * h * .75), (L + .045, c + w, z + s * h * .75)], .020, 8)
+                self.pipe("WINCH ROLLER", "steel", [(L + .045, c + s * w, z - h), (L + .045, c + s * w, z + h)], .020, 8)
+            if self.near:
+                self.pipe("WINCH HOOK", "red_hose", [(L + .05, c, z), (L + .10, c, z - .02), (L + .11, c, z - .09), (L + .07, c, z - .12), (L + .055, c, z - .085)], .014, 8, bend=.03)
         if self.near:
             z = g.low
-            for y in (-.30, .30):
+            for y in (-.30,) if winch else (-.30, .30):
                 self.pipe("TOW SHACKLE", "steel", [(L + .012, y - .038, z + .06), (L + .045, y - .042, z - .02), (L + .045, y, z - .075), (L + .045, y + .042, z - .02), (L + .012, y + .038, z + .06)], .013, 8, bend=.03)
                 self.lathe("SHACKLE BOLT", "steel", [(0, -.058), (.016, -.058), (.016, .058), (0, .058)], (L + .012, y, z + .06), "y", 10)
 
@@ -735,6 +808,7 @@ class Fire(Works):
         self.box("CANNON BRACKET", "black", (d - .11, d + .19), (-.13, .13), (z - .03, z), .006)
         for s in (1, -1) if self.near else ():
             self.sheet("CANNON BRACKET", "black", [(d - .09, z - .03), (d + .19, z - .03), (d + .19, z - .20)], "side", s * .10 - .005, s * .10 + .005)
+        self.pipe("CANNON PIPE", "red_hose", [(d + .19, 0.0, z - .16), (d, 0.0, z - .16), (d, 0.0, z)], .045, 10, bend=.06)
         self.monitor(d, 0.0, z, turned, raised, "red_hose", "bumper_monitor", .62, "Bumper monitor")
 
     def climb(self, g, y, d):
@@ -755,7 +829,7 @@ class Fire(Works):
         self.drawers(-half + .03, half - .03, -.70, 0.0, z0, z0 + .75, 3)
         self.shelf(-half + .04, half - .04, -.70, 0.0, z0 + 1.10)
         for k in range(3):
-            self.crate(-half + .06 + .38 * k, -half + .40 + .38 * k, -.60, -.02, z0 + 1.10, .26, "mark_blue" if k != 1 else "red_hose")
+            self.crate(-half + .06 + .38 * k, -half + .40 + .38 * k, -.60, -.02, z0 + 1.10, .26 if k else .20, "alu" if k != 1 else "mark_blue")
         self.stretcher(-half + .05, half - .05, -.50, -.05, z0 + .80)
         R = turn("z", 90)
         self.out[n0:] = [p.moved(R, (-(d - .06), 0, 0)) for p in self.out[n0:]]
@@ -793,6 +867,7 @@ class Fire(Works):
                 y = s * (.27 + .16 * (k == 0))
                 self.pipe("PUMP PIPE", "castiron", [(p - .14, s * .12, z0 + .30), (p - .10, y, z), (p + .02, y, z)], .045, 8, bend=.08)
                 self.coupling((p + .02, y, z), (-1, 0, -.35), .048, "alu", "red_hose" if s > 0 else "mark_blue")
+                self.pipe("PUMP VALVE", "castiron", [(p - .02, y, z), (p - .02, y + s * .02, z + .088)], .024, 8)
                 self.handwheel((p - .02, y + s * .02, z + .085), (-.6, 0, .8), .042, "red_hose" if s > 0 else "mark_blue")
         # the first hose on its reel
         c = (p - .16, 0, zc + .30)
@@ -803,8 +878,22 @@ class Fire(Works):
             e = .84 / n
             prof += [(.205, -.42 + e * k), (.222, -.42 + e * (k + .5))]
         self.lathe("REEL HOSE", "red_hose", [*prof, (.205, .42), (.09, .42)], c, "y", 16, angle=60)
-        self.pipe("BRANCH PIPE", "black", [(p + .02, .30, zc + .06), (p + .02, .30, zc + .30)], (.028), 8)
-        self.pipe("BRANCH PIPE", "red_hose", [(p + .02, .30, zc + .30), (p + .02, .30, zc + .36)], .034, 8)
+        yb = y1 - .075                                                                       # the branch pipe in its clips on the wall beside the reel, the rollers the hose runs over
+        self.pipe("BRANCH PIPE", "black", [(p + .10, yb, zc + .02), (p + .10, yb, zc + .30)], .028, 8)
+        self.pipe("BRANCH PIPE", "red_hose", [(p + .10, yb, zc + .30), (p + .10, yb, zc + .37)], .034, 8)
+        for z in (zc + .07, zc + .24):
+            self.box("PIPE CLIP", "steel", (p + .062, p + .138), (yb - .005, y1 + .028), (z, z + .025), .003)
+        for z in (zc + .015, zc + .055):
+            self.pipe("HOSE ROLLER", "stainless", [(p + .09, y0 + .02, z), (p + .09, yb - .06, z)], .014, 8)
+        for y in (y0 + .01, yb - .06):
+            self.box("ROLLER STAY", "steel", (p - .01, p + .11), (y, y + .008), (zc - .01, zc + .08), 0)
+        for i in range(5):                                                                   # how much water is left
+            self.box("TANK LEVEL", "mark_blue" if i else "red_hose", (p, p + .006), (y0 + .035, y0 + .075), (z0 + .60 + .062 * i, z0 + .652 + .062 * i), 0)
+
+    def disc(self, name, mat, r, h, c, n):
+        """A plain round disc across the truck, ``n`` corners."""
+        a = np.linspace(0, 2 * math.pi, n + 1)[:-1]
+        self.sheet(name, mat, [(c[0] + r * math.cos(t), c[2] + r * math.sin(t)) for t in a], "side", c[1] - h, c[1] + h)
 
     def trolleys(self, g, n=2, fill="hose"):
         """Trolleys on their carrier behind the rear: two wheels, a drum of hose between them, the handle one pulls it by."""
@@ -820,6 +909,10 @@ class Fire(Works):
             c = (d + .24, y, z)
             for s in (1, -1):
                 q = (c[0], y + s * .305, z)
+                if self.near and not self.close:                                                 # round from 5 m too: many corners, few steps
+                    self.disc("TROLLEY TYRE", "rubber", R, .035, q, 18)
+                    self.disc("TROLLEY WHEEL", "red_hose", R * .76, .038, q, 14)
+                    continue
                 self.lathe("TROLLEY TYRE", "rubber", [(R * .74, -.035), (R * .97, -.035), (R, -.022), (R, .022), (R * .97, .035), (R * .74, .035)], q, "y", 18)
                 self.lathe("TROLLEY WHEEL", "red_hose", [(0, .026), (.045, .026), (.055, .012), (R * .60, .004), (R * .70, .022), (R * .76, .022), (R * .76, -.022), (R * .70, -.022), (R * .60, -.012), (0, -.012)], q, "y", 18)
             if fill == "hose" or k:
@@ -851,6 +944,7 @@ class Fire(Works):
         d0 = g.D if d0 is None else d0
         z = g.T - .02
         self.box("ROOF DECK", "alu", (d0, g.L - .03), (-W + .12, W - .12), (z - .03, z), 0)
+        self.chequer((d0 + .10, g.L - .22), (-W + .20, W - .20), z, pitch=.155) if self.close else None
         self.box("ROOF END", "body", (g.L - .16, g.L - .03), (-W + .14, W - .14), (z, g.T + .026), .010)
         if rail and self.near:
             y = W - .105
@@ -954,7 +1048,7 @@ class Fire(Works):
         q = lambda a, e: tuple(sorted((y + s * a, y + s * e)))                                 # noqa: E731
         self.box("AWNING CASE", "body", (d0, d1), q(-.06, .035), (z - .07, z + .07), .03, 3)
         if out > .05:
-            drop = .26 * out / 2.5
+            drop = .15 * out / 2.5
             n = 7 if self.close else 4
             G = np.array([[(-(d0 + .06 + (d1 - d0 - .12) * u), y + s * (.03 + out * t), z - drop * t - .05 * math.sin(math.pi * t) * math.sin(math.pi * u) ** .5) for t in np.linspace(0, 1, n)] for u in np.linspace(0, 1, n)])
             N = normals(G, (0, 0, -50.0))
@@ -969,7 +1063,7 @@ class Fire(Works):
     # ------------------------------------------------------------------ the end of it
     def thin(self):
         """From further off whole kinds of small pieces go, those with the most triangles for their size first; ``keep`` and what is a lamp stay."""
-        most = {"near": 11600 if self.open else 8850, "light": 880}.get(self.v.level)
+        most = {"close": 79000, "near": 8850, "light": 880}.get(self.v.level)
         if not most:
             return
         kinds = {}
@@ -983,7 +1077,7 @@ class Fire(Works):
         def size(p):
             q = np.sort(np.ptp(p.V, axis=0))
             return float(q[2] * q[1] + .02 * q[2])
-        worth = {k: sum(map(size, ps)) / max(1, sum(len(p.T) for p in ps)) for k, ps in kinds.items() if k not in self.keep and not any(p.lamp for p in ps)}
+        worth = {k: (6 if k in self.load else 1) * sum(map(size, ps)) / max(1, sum(len(p.T) for p in ps)) for k, ps in kinds.items() if k not in self.keep and not (self.near and k in HOLDS) and not any(p.lamp for p in ps)}
         for k in sorted(worth, key=worth.get):
             if n <= most:
                 break
@@ -1059,7 +1153,7 @@ def _hoses(b, d0, d1, y0, y1, z0, z1):
             if b.near:
                 b.hose_roll(d0 + w * (k + .5) / n, y1 - .28, z + .17, .165, .10, mat)
     b.crate(d0, d0 + w * .48, y0, y1, z0, h * .28, "red_hose")
-    b.crate(d0 + w * .52, d1, y0, y1, z0, h * .28, "mark_blue")
+    b.crate(d0 + w * .52, d1, y0, y1, z0, h * .28, "alu")
 
 
 def _power(b, d0, d1, y0, y1, z0, z1):
@@ -1073,7 +1167,7 @@ def _power(b, d0, d1, y0, y1, z0, z1):
         b.cable_reel(d0 + w * (k + .5) / n, y1 - .18, z0 + h * .42, .15, "orange_plate" if k % 2 else "black")
     b.shelf(d0, d1, y0, y1, z0 + h * .74)
     for k in range(3):
-        b.crate(d0 + w * k / 3 + .01, d0 + w * (k + 1) / 3 - .01, y0, y1, z0 + h * .74, h * .20, ("mark_blue", "light_grey", "mark_blue")[k])
+        b.crate(d0 + w * k / 3 + .01, d0 + w * (k + 1) / 3 - .01, y0, y1, z0 + h * .74, h * (.20, .15, .20)[k], ("alu", "alu", "mark_blue")[k])
 
 
 def _rescue(b, d0, d1, y0, y1, z0, z1):
@@ -1090,7 +1184,7 @@ def _rescue(b, d0, d1, y0, y1, z0, z1):
             b.box("TOOL CASE", "orange_plate" if k else "yellow_hose", (d0 + w * .76, d1 - .01), (y0 + .04, y1 - .04), (z0 + h * t + .002, z0 + h * t + h * .15), .02, 2)
     b.shelf(d0, d1, y0, y1, z0 + h * .80)
     for k in range(3):
-        b.crate(d0 + w * k / 3 + .01, d0 + w * (k + 1) / 3 - .01, y0, y1, z0 + h * .80, h * .17, ("red_hose", "mark_blue", "mark_blue")[k])
+        b.crate(d0 + w * k / 3 + .01, d0 + w * (k + 1) / 3 - .01, y0, y1, z0 + h * .80, h * (.17, .17, .13)[k], ("alu", "red_hose", "alu")[k])
 
 
 def _tools(b, d0, d1, y0, y1, z0, z1):
@@ -1111,7 +1205,7 @@ def _road(b, d0, d1, y0, y1, z0, z1):
     b.stretcher(d0, d1, y0 + .04, y1 - .02, z0 + h * .63)
     b.shelf(d0, d1, y0, y1, z0 + h * .74)
     for k in range(3):
-        b.crate(d0 + w * k / 3 + .01, d0 + w * (k + 1) / 3 - .01, y0, y1, z0 + h * .74, h * .20, ("light_grey", "red_hose", "mark_blue")[k])
+        b.crate(d0 + w * k / 3 + .01, d0 + w * (k + 1) / 3 - .01, y0, y1, z0 + h * .74, h * (.16, .20, .20)[k], ("alu", "alu", "mark_blue")[k])
 
 
 def _water(b, d0, d1, y0, y1, z0, z1):
@@ -1147,7 +1241,7 @@ def _drawers(b, d0, d1, y0, y1, z0, z1):
     b.shelf(d0, d1, y0, y1, z0 + h * .64)
     n = max(2, round(w / .40))
     for k in range(n):
-        b.crate(d0 + w * k / n + .01, d0 + w * (k + 1) / n - .01, y0, y1, z0 + h * .64, h * .26, "mark_blue" if k % 2 else "light_grey")
+        b.crate(d0 + w * k / n + .01, d0 + w * (k + 1) / n - .01, y0, y1, z0 + h * .64, h * (.26 if k % 2 else .19), "mark_blue" if k % 4 == 3 else "alu")
 
 
 def _wood(b, d0, d1, y0, y1, z0, z1):

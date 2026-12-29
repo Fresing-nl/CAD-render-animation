@@ -32,7 +32,7 @@ def bar(v):
 
 
 def domes(v):
-    b, y = Bench(v), .70
+    b, y = Bench(v), .66
     n = 28 if v.close else 16 if v.near else 6
     parts = [revolve("BLUE BEACON", "black", [(0, 0), (.080, 0), (.080, .035), (0, .035)][::-1], n, "z").moved(t=(0, y, 0)),
              tagged(revolve("BLUE BEACON", "lens_blue", [(0, .185), (.050, .180), (.070, .150), (.074, .035)], n, "z").moved(t=(0, y, 0)), "blue.L", "lens" if v.near else "face")]
@@ -56,6 +56,6 @@ O = Option
 MODULES = (
     Thing("blue_bar", "Blue light bar", bar, weight=0, where="roof", mount="roof_front", gives=("blue",), needs=ONLY, high=lambda v: .17, area=lambda v: ((-(v.half or .8), v.half or .8, -(v.deep or .1), v.deep or .1),), asks=("half", "deep"),
           fields=(Field("lid", "Between the lamps", (O("red", "Red", 6), O("white", "White", 2), O("black", "Black", 2))),)),
-    Thing("blue_beacons", "Blue beacons", domes, weight=0, where="roof", mount="roof_front", gives=("blue",), needs=ONLY, high=lambda v: .19, area=lambda v: ((-.78, -.62, -.08, .08), (.62, .78, -.08, .08))),
+    Thing("blue_beacons", "Blue beacons", domes, weight=0, where="roof", mount="roof_front", gives=("blue",), needs=ONLY, high=lambda v: .19, area=lambda v: ((-.74, -.58, -.08, .08), (.58, .74, -.08, .08))),
     Thing("blue_grille", "Blue lamps in the grille", flashers, weight=0, where="front", mount="grille", gives=("blue",), needs=ONLY, area=lambda v: ((-.44, -.24, -.05, .05), (.24, .44, -.05, .05)), room=lambda v: .045),
 )

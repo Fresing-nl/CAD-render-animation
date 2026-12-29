@@ -21,7 +21,7 @@ def shape(v):
 
 def make(v):
     b, g = Fire(v), shape(v)
-    b.keep = ("SHUTTER", "FLAP", "WHEEL ARCH", "CORNER POST", "SIDE EDGE", "MARK", "MARK FILM", "HATCHED REAR", "REAR PANEL", "FRONT PIECE", "MONITOR BARREL", "MONITOR PIPE") if v.near else ()
+    b.keep = ("SHUTTER", "FLAP", "WHEEL ARCH", "CORNER POST", "SIDE EDGE", "MARK", "MARK FILM", "HATCHED REAR", "REAR PANEL", "LADDER", "LADDER RUNG", "FRONT PIECE", "MONITOR BARREL", "MONITOR PIPE") if v.near else ()
     if b.close:
         b.subframe(.06, g.L - .20, mat="chassis")
     b.front_piece(g, FRONT)
@@ -41,6 +41,10 @@ def make(v):
     for k, d in enumerate((d0 + 1.75, d0 + 2.35)[:2 if d1 - d0 > 3.0 else 1]):
         b.lathe("TANK HATCH", "alu", [(0, 0), (.24, 0), (.24, .045), (.20, .075), (0, .085)], (d, 0, z), "z", 24)
         if b.near:
+            b.box("HATCH HINGE", "steel", (d + .20, d + .29), (-.07, .07), (z, z + .055), .006)
+            for t in (100, 180, 260) if b.close else ():
+                c, s = math.cos(math.radians(t)), math.sin(math.radians(t))
+                b.pipe("HATCH CLAMP", "steel", [(d + .27 * c, .27 * s, z), (d + .27 * c, .27 * s, z + .075), (d + .18 * c, .18 * s, z + .078)], .011, 6)
             b.pipe("HATCH GRIP", "steel", [(d - .09, 0, z + .08), (d - .07, 0, z + .13), (d + .07, 0, z + .13), (d + .09, 0, z + .08)], .010, 6, bend=.02)
     if v.gauge == "yes" and b.near:
         for s in (1, -1):
@@ -54,6 +58,8 @@ def make(v):
         b.suction(d1 - min(2.5, d1 - d0 - .5), d1, -.80, g.T)
     if v.monitor == "yes":
         b.box("MONITOR BASE PLATE", "alu", (d0 + .32, d0 + .98), (-.33, .33), (z, z + .05), .006)
+        if b.near:                                                                             # its water comes up beside it
+            b.pipe("CANNON PIPE", "red_hose", [(d0 + 1.12, .0, z - .02), (d0 + 1.12, .0, z + .11), (d0 + .78, 0.0, z + .11)], .055, 10, bend=.07)
         b.monitor(d0 + .65, 0.0, z + .05, v.monitor_turn or 0.0, v.monitor_up or 0.0, size=1.25)
     if v.mast != "none":
         b.mast(d0 + .02, -.55, g, 1.0 if v.mast == "up" else 0.0)

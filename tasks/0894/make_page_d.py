@@ -23,7 +23,7 @@ SHOTS = {
         "front": (">ready=german @front", "Front corner"), "rear": (">ready=german @rear", "Rear corner"), "open": (">ready=german shutters=open flaps=down back=open @rear", "All shutters up, footboards down"),
         "side": (">ready=german @side", "Side"),
         "left_close": ("shutters=left flaps=down @cam=-2.8,7.4,1.6,-2.9,.6,1.3,37", "Lockers on the left"), "right_close": ("shutters=right flaps=down @cam=-2.8,-7.4,1.6,-2.9,-.6,1.3,37", "Lockers on the right"),
-        "pump_close": ("back=open @cam=-9.6,.5,1.6,-4.0,.0,.95,42", "The pump behind the rear shutter"), "crew_close": ("crew_door=open @cam=-5.4,5.8,1.9,-1.2,.6,1.45,40", "The crew cabin with its door open"),
+        "pump_close": ("back=open @cam=-9.6,.5,1.6,-4.0,.0,.95,42", "The pump behind the rear shutter"), "crew_close": ("crew_door=open @cam=-1.35,5.4,2.1,-1.85,0,1.55,38", "The crew cabin with its door open"),
         "roof_close": ("mast=up monitor_up=25 monitor_turn=-30 @cam=4.5,5.5,5.6,-2.4,0,2.9,44", "Roof: water cannon, ladder, suction hoses, box; mast up"),
         "len_a": ("length=4.6 crew=no axles=4x2 @side", "Two axles, 7.9 m, no crew cabin"), "len_b": ("axles=4x4 @side", "Two axles, 8.7 m: the usual one"), "len_c": ("length=6.2 axles=6x4 @side", "Three axles, 9.5 m"),
         "o_plain": ("shutter_look=paint monitor=no ladder=no suction=no box=no trolleys=none marks=none @rear", "Shutters painted, bare roof, no hose trolleys"),
@@ -49,7 +49,7 @@ SHOTS = {
         "p_british": (">ready=british @rear", "British: yellow squares"), "p_red_white": (">ready=red_white @front", "Red and white"), "p_plain": (">ready=plain @front", "All red"),
     },
     "r": {
-        "front": (">ready=german edge=yes @front", "Front corner, crane folded behind the cab"), "rear": (">ready=german edge=yes @rear", "Rear corner"), "open": (">ready=german edge=yes shutters=open flaps=down back=open mast=up @cam=-13.5,8.5,3.6,-1.4,0,2.9,44", "Shutters up, footboards down, mast up"),
+        "front": (">ready=german edge=yes @front", "Front corner, crane folded behind the cab"), "rear": (">ready=german edge=yes @rear", "Rear corner"), "open": (">ready=german edge=yes shutters=open flaps=down back=open @cam=-13.5,8.5,3.6,-1.4,0,2.9,44", "Shutters up, footboards down, mast up"),
         "side": (">ready=german @side", "Side"),
         "left_close": ("shutters=left flaps=down @cam=-2.8,7.4,1.6,-3.1,.6,1.4,37", "Lockers on the left"), "right_close": ("shutters=right @cam=-2.8,-7.4,1.6,-3.1,-.6,1.4,37", "Lockers on the right"),
         "back_close": ("back=open @cam=-11,.6,1.8,-5.0,0,1.2,48", "The rack behind the rear shutter; folded step, shackles"), "roof_close": ("lids=open edge=yes @cam=2.6,5.0,6.4,-3.6,0,2.9,46", "Boxes on the roof, open"),
@@ -60,7 +60,7 @@ SHOTS = {
         "p_british": (">ready=british @rear", "British: yellow squares"), "p_blue": (">ready=blue @front", "Blue and white: disaster relief"), "p_plain": (">ready=plain @front", "All red"),
     },
     "t": {
-        "front": (">ready=german bumper=yes @front", "Front corner"), "rear": (">ready=german @rear", "Rear corner"), "work": (">ready=german shutters=open back=open bumper=yes monitor_up=30 monitor_turn=-35 bumper_up=15 mast=up @front", "Both water cannons raised, shutters up"),
+        "front": (">ready=german bumper=yes @front", "Front corner"), "rear": (">ready=german @rear", "Rear corner"), "work": (">ready=german shutters=open back=open bumper=yes monitor_up=30 monitor_turn=-35 bumper_up=15 @front", "Both water cannons raised, shutters up"),
         "side": (">ready=german @side", "Side"),
         "roof_close": ("monitor_up=35 monitor_turn=-25 @cam=3.4,4.6,5.2,-2.2,0,2.9,46", "The large water cannon, the tank's hatches"), "bumper_close": ("bumper=yes bumper_up=20 @cam=5.0,2.4,1.8,1.4,.1,1.15,38", "The small one on the bumper"),
         "pump_close": ("back=open @cam=-10.2,.6,1.7,-4.6,0,1.1,46", "The pump, folded step, shackles"), "right_close": ("shutters=right @cam=-2.8,-7.4,1.6,-3.0,-.6,1.35,37", "Lockers on the right"),
