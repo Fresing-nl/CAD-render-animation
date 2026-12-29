@@ -75,7 +75,7 @@ def carrying(roots) -> set:
 def _keyed(o) -> bool:
     """Is its place keyed or driven (numbers that count from what it hangs on)?"""
     ad = o.animation_data
-    return ad is not None and any(c.data_path.startswith(MOVES) for c in (*lamps._curves(o), *ad.drivers))
+    return ad is not None and (bool(ad.nla_tracks) or any(c.data_path.startswith(MOVES) for c in (*lamps._curves(o), *ad.drivers)))
 
 
 def _carry(o):
@@ -92,7 +92,7 @@ def _free(o, at: Matrix | None, world: Matrix) -> None:
 
 
 def _on_a_stand(o, at: Matrix) -> None:
-    """Something with keys on its place: an empty where the vehicle was carries it on, so that every key means the same as before."""
+    """Keep the former parent or hold transform separate from the channels that keys and drivers rewrite each frame."""
     stand = bpy.data.objects.new(f"{o.name} stand", None)
     stand.empty_display_size = .5
     for col in o.users_collection:
@@ -138,7 +138,10 @@ def _loosen(scene, others: list, tied: list) -> list:
     for o, c, at, world in ties:
         o.constraints.remove(c)
         if at is not None:
-            _free(o, at, world)
+            if _keyed(o):
+                _on_a_stand(o, at)
+            else:
+                _free(o, at, world)
         elif o.parent is None and not _keyed(o):
             o.matrix_basis = world
     if ties:

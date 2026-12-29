@@ -90,3 +90,17 @@ Elsewhere: 0959a 6, the third case (a picture that cannot be removed) → 0952 �
 ---
 
 ## Reports
+
+### 0967 – Shuffle and Remove keep what moves
+
+Repeated on `main` at `6d402517f` with Blender 5.2.3 LTS on Linux. Each regression test failed before the fix.
+
+- **0959c 1.** At frame 21 the second trailer reached Y = 20 m. After Shuffle at frame 1 all three were at zero on frame 21. The same loss occurred with a driver on the lamp glow. Shuffle now checks the vehicle and its own objects together. The app's light, beacon and beam drivers still allow a shuffle.
+- **0959c 6.** On the 40–41 km queue, Shuffle lost 10 mm sideways and kept 40 mm. Each coordinate now gets its own rounding allowance. Moves of 1 mm sideways and up both survived.
+- **0959c 5.** The held load on the mixer stayed at X = 3 m on Remove, then jumped to −2 and −4 m on frames 20 and 1. An empty now holds the offset for keyed or driven loads, as for a parent. The same frames gave 5 and 3 m, including with the keys in an animation strip.
+
+**Checks.** 100 random loads on moved and turned trailers, 50 each for Shuffle and Remove. Both groups included parents and Child Of holds, with keys, a driver or neither. All 500 world positions matched within 1 mm at frames 1, 5, 10, 15 and 20.
+
+54 local tests passed across `test_vehicle_motion_kept.py`, `test_vehicle_keeps.py`, both `test_vehicle_keeps_chance_*.py` files and `test_vehicle_sets.py` (57 warnings). Change note, test groups and counts passed the local prechecks. The guide already describes both promises.
+
+**Handoff.** GPT-6, one worker. The three fixes fit the brief. One branch push requests `[full run]`. This workspace permits Git over HTTPS but blocks the Actions API, so the lead still needs to check the verdict. No push to main or queue entry.
