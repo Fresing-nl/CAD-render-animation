@@ -946,7 +946,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0959 | **Large review: what landed in the night of 29 December** (findings only) | second AI | GPT-6 | **done** (29 Dec): `tasks/0959/a` – `d/REVIEW-2nd.md` → 0960 – 0969, points in 0932 and 0952 | tasks/0957-what-the-review-of-28-dec-found.md |
 | 0961 | **Transporters and two cranes: no overload without a warning** (0959) | second AI | GPT-6 | built, read by the lead: right; the run goes, then the lead queues – `task/0961-no-overload-unsaid` | tasks/0960-what-the-night-review-found.md |
 | 0966 | **Stop reaches the right render server** (0959) | second AI | GPT-6.3 Astra · Medium | open – can start | tasks/0960-what-the-night-review-found.md |
-| 0967 | **Shuffle and Remove keep what moves** (0959) | second AI | GPT-6 | built, read by the lead: right; the run goes, then the lead queues – `task/0967-shuffle-keeps-what-moves` | tasks/0960-what-the-night-review-found.md |
 | 0970 | **Large review: what landed on 29 December** – a lifting a cable over, mixed sets · b update, scale model · c trains (findings only) | second AI | GPT-6.3 Astra · a High, b and c Medium | **open – can start** | tasks/0970-what-came-on-29-december.md |
 | 0971 | **A film that goes on sees what is left** (0964's own list) | second AI | GPT-6.3 Astra · Medium | **open – can start** from `task/0964-film-stamp-sees-more` (second AI builds, the lead checks) | tasks/0970-what-came-on-29-december.md |
 
@@ -954,6 +953,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0967 | **Shuffle and Remove keep what moves** (0959); tasks/0960-what-the-night-review-found.md | 0.2.720 |
 | 0956 | **A slow GitHub turns nothing red** – the Windows pieces wait for the installer from the moment its build has a machine (tried: 19½ min of waiting, green), and start after the build when GitHub is busy; a checkout that hangs is stopped after 2 min and tried again, twice; `ci_status.py --wait` says when a push got no run, with the command that starts one; the train and `--red` name these as GitHub's, run only those pieces again, and stop after 3 trains; tasks/0956-a-slow-github-turns-nothing-red.md | 0.2.718 |
 | 0960 | **Uninstall, repair and a new pack never lose a project** (0959) – only what stands on a list of the app's own files goes, made at one look; what cannot be read stays and is named; 300 random installs with stops and refusals, and an independent check's twenty points; tasks/0960-what-the-night-review-found.md | 0.2.718 |
 | 0968 | **Vehicle page: the right file, logos that travel, a drum that keeps turning** – Save over is off after Random; your logo goes along in the vehicle's file and becomes a brand kit at a colleague's; the water tank is offered only when it has room; a part keeps its keys, drivers and load through another paint or shape, and what cannot stay is said first; tasks/0960-what-the-night-review-found.md | 0.2.718 |

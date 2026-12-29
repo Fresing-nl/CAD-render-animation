@@ -5,6 +5,11 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.720 – 29 Dec 2026 – Shuffle and Remove keep what moves (task 0967)
+
+- **Shuffle** keeps a vehicle if you added a driver to it or one of its parts. It also keeps a trailer you moved just 1 mm sideways or up, even far along a queue.
+- **Remove** keeps an animated load on the same path after you remove the vehicle it was fixed to. The load stays in place when you go to another frame and back.
+
 ## 0.2.719 – 29 Dec 2026 – A saved lift is checked by today's rules (task 0962)
 
 - **8 Lifting plan > Rigging**: a load hung with an older version, whatever it hangs in, asks once for **Hang on the hook** again
