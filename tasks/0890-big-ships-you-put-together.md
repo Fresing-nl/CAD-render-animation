@@ -212,7 +212,7 @@ All three kinds are done; none is left for another session.
 - No button in the app yet (0890f, g).
 
 **Tested** on the 4-core web machine: all `tests/test_ship_*.py`, `tests/test_vessel_kinds.py`; new: `tests/test_ship_platforms.py` (46 tests), platforms added to `tests/test_ship_cranes.py`. On the code with `main` 0.2.708 merged in: platforms 46 passed; frame, ship note, bus note and notes 112 passed. Cranes, ropes, heavy ships, carrier, scene and vessel kinds passed (285) before the last trims and the merge; the full run repeats them.
-**Runs:** the run of 00:48 hung in its first piece at GitHub; the first `[full run]` (52425017157) was replaced before its tests began, by the push that mends the fault above; the second: @RUNS@
+**Runs:** the run of 00:48 hung in its first piece at GitHub; the first `[full run]` (52425017157) was replaced before its tests began, by the push that mends the fault above; the second (52429125021, 57 min) all green.
 **Subagents:** the checker, once. **Opus · High** was right: a new hull, a great crane, a drill floor.
 
 # 0890f – What they do
