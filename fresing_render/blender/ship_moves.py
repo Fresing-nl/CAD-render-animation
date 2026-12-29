@@ -250,6 +250,22 @@ def down_to_quay(scene, root, w: M.Work) -> M.Work:
     return M.Work(w.id, w.title, w.kind, values, w.when)
 
 
+def down_to_bed(scene, item, root, w: M.Work) -> M.Work:
+    """A dredge pipe's work with its head on the seabed; without one it goes as deep as it is drawn."""
+    depth = _seabed(scene, item)
+    if depth is None:
+        return w
+    have, mv, P = parts(root), moves(root), {}
+    for n in w.values:
+        me = have[n].data
+        if me is not None and len(me.vertices):
+            q = np.empty(3 * len(me.vertices), "f4")
+            me.vertices.foreach_get("co", q)
+            q = q.reshape(-1, 3).astype(float) + mv[n][0]
+            P[n] = q[::max(1, len(q) // 3000)] if len(q) > 6000 else q
+    return M.Work(w.id, w.title, w.kind, M.to_bed(w.values, {n: mv[n] for n in w.values}, P, depth), w.when)
+
+
 def ramp_ends(root, w: M.Work) -> tuple:
     """((3,) the hinge, (3,) the middle of its far end) of a ramp at work, on her."""
     have, mv = parts(root), moves(root)
@@ -533,7 +549,8 @@ def _works(k, item, root, steps, n: int, said) -> dict:
             said.append(f"'{q['label']}': she has no part '{q['part']}' that moves so: pick another one" if w is None else
                         f"'{q['label']}': pick {'Goes up on her legs' if w.kind == 'legs' else 'The gangway reaches out'} for that")
             continue
-        w = known[w.id] = down_to_quay(k.scene, root, w) if w.kind == "ramp" and w.id not in first else w
+        if w.id not in first and w.kind in ("ramp", "pipe"):
+            w = known[w.id] = down_to_quay(k.scene, root, w) if w.kind == "ramp" else down_to_bed(k.scene, item, root, w)
         for node in w.values:
             value(node)
         if w.id not in share:

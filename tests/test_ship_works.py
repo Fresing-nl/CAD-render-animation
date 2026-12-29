@@ -133,6 +133,30 @@ def test_her_works_are_found_and_stay_within_what_her_parts_can(design, kinds):
             assert abs(v[0] - w.values[n][0]) < 1e-6 and abs(v[-1] - w.values[n][1]) < 1e-6
 
 
+def test_a_dredge_pipe_stops_at_the_seabed():
+    """A frame swings out, a slide goes down, the pipe turns down on it; two stiff joints and the head hang on it."""
+    turn, slide = dict(how="turn", axis=(0, -1, 0)), dict(how="slide")
+    mv = {"pipe_out": ((60, -14, 8), dict(slide, axis=(0, -1, 0), lo=0, hi=3.8), "body"), "pipe_slide": ((60, -14, 8), dict(slide, axis=(0, 0, -1), lo=0, hi=14), "pipe_out"),
+          "pipe_upper": ((60, -14, 8), dict(turn, lo=0, hi=55), "pipe_slide"), "draghead": ((-20, -14, 8), dict(turn, lo=-50, hi=15), "pipe_upper")}
+    values = {"pipe_out": (0, 3.8), "pipe_slide": (0, 14.0), "pipe_upper": (0, -34.0), "draghead": (0.0, 0.0)}
+    mv["pipe_upper"][1].update(lo=-55, hi=0)
+    P = {"pipe_upper": np.array([(60, -14, 8), (-20, -14, 8.0)]), "draghead": np.array([(-20, -14, 6), (-24, -14, 6.0)])}
+
+    def low(got):
+        A = np.eye(4)
+        for n in values:
+            A = A @ M.moved(mv[n][1], mv[n][0], got[n][1])[0]
+        return (P["draghead"] @ A[2, :3]).min() + A[2, 3]
+    if low(values) > 0:                                                 # (which way is down is the drawing's; here: turned the other way)
+        values["pipe_upper"], mv["pipe_upper"][1]["lo"], mv["pipe_upper"][1]["hi"] = (0, 34.0), 0, 55
+    assert low(values) < -40
+    for depth in (15.0, 25.0, 50.0):
+        assert abs(low(M.to_bed(values, mv, P, depth)) + depth) < .01
+    deep = M.to_bed(values, mv, P, 300.0)
+    assert abs(deep["pipe_upper"][1]) == 55 and low(deep) > -300        # out of reach: as far as it can
+    assert M.to_bed(values, mv, P, 2.0)["pipe_upper"][1] == 0           # already on the bed: it is not turned into it
+
+
 @pytest.mark.parametrize("cover", ["lift", "side"])
 def test_hatch_covers_open_without_going_through_one_another(cover):
     from fresing_render.core.boats.ship_parts import decks

@@ -380,6 +380,43 @@ def held_back(spots, start, long: float, wide: float, half: float, hull, gap: fl
     return out, bool(room)
 
 
+def to_bed(values: dict, moves: dict, points: dict, depth: float) -> dict:
+    """The parts' ``values`` {part: (stowed, at work)} with every pipe's head on a seabed ``depth`` under her water line: the joint that lets the pipe
+    down is turned as far as that takes, at most to its stop. ``moves`` = {part: (hinge, move, part it rides on)}, ``points`` = {part: (m, 3) on her}."""
+    def chain(n):
+        out = [n]
+        while moves[out[0]][2] in moves and moves[out[0]][2] in values:
+            out.insert(0, moves[out[0]][2])
+        return out
+    out = dict(values)
+    for n in values:
+        ride = chain(n)
+        if _get(moves[n][1], "how") != "turn" or len(ride) < 2 or abs(values[n][1]) < 1 or any(_get(moves[q][1], "how") == "turn" and abs(values[q][1]) >= 1 for q in ride[:-1]):
+            continue
+        rest = [chain(q) for q in values if n in chain(q) and q in points]
+        way = math.copysign(1.0, values[n][1])
+        stop = float(_get(moves[n][1], "hi" if way > 0 else "lo"))
+
+        def low(a):
+            z = np.inf
+            for c in rest:
+                A = np.eye(4)
+                for q in c:
+                    A = A @ moved(moves[q][1], moves[q][0], a if q == n else values[q][1])[0]
+                z = min(z, float((points[c[-1]] @ A[2, :3]).min() + A[2, 3]))
+            return z
+        a, b = 0.0, stop
+        if not rest or low(b) > -depth:
+            out[n] = (values[n][0], b if rest else values[n][1])
+            continue
+        if low(a) > -depth:
+            for _ in range(30):
+                m = (a + b) / 2
+                a, b = (m, b) if low(m) > -depth else (a, m)
+        out[n] = (values[n][0], a)
+    return out
+
+
 # ------------------------------------------------------------------------------------------------- her parts that work
 
 @dataclass
