@@ -215,6 +215,8 @@ cable run and the split lists passed.
    under all dry sand and showed white on a slot's floor below the sea's level (`shore.Shade.foam`; a project made before shows it until its sea is changed).
    **The numbers of the film as it is:** plain box 288 m, 1,777 pictures, 8 pieces; the 1,735 pictures further up are the machine of the clip.
    New tests: `test_cable_run_wide.py` (the whole wide film, about 2 minutes), two in `test_land_lay.py`, one in `test_shore_scene.py`.
+   Tests on the final code (29 Dec, 4-core test machine): the cable run, cables on the ground and laid lines 380 passed; mouse test 26/26; PC check line OK (84 s); no clash in the stretches of the short film
+   (the wide film has not been checked for clashes). Two cloud tests of 0920 are red on this branch and green on `main`: they come with the merge. New clip of the bend: private, `0879b/bend.mp4`.
 2. **A stopped film that goes on – not found again.** Stopped after picture 1 and gone on with, in six ways: the same program, a new one, an empty settings folder, two sizes, on a trial merge with `main` 61f97f6c1
    (which has 0964's check), and there with the sea's stored pictures deleted between. Picture 1 was kept every time and picture 2 has its brightness (118.6 / 134.4 / 140.0 against 118.6 / 134.4 / 140.0).
    No cause found, nothing changed in the queue. Not tried: the queue window by hand, Windows, a graphics card.

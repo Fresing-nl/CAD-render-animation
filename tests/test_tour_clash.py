@@ -33,8 +33,8 @@ SECONDS_OF = {"crane": 190}
 # task 0847g: long drives whose wheels turn hundreds of times past the same parts – their first picture (how deep parts are in
 # each other as drawn is read there), the start and both tightest bends. The whole drives were checked by hand: 0 rows.
 PARTLY = {"Car drives an eight": ((1, 6), (152, 172), (430, 450)), "Truck drives an eight": ((1, 6), (278, 302), (740, 764)),
-          # task 0879b: 41 s of film: the first pictures, the tool comes up, before and after the turn on the spot, the ends come out, the pit
-          "Cable run": ((1, 6), (370, 374), (454, 469), (618, 624), (947, 959), (1080, 1090)),
+          # task 0879b: 47 s of film: the first pictures, the tool comes up, the turn on the spot from start to end, the tool goes in, the ends come out, up, the pit
+          "Cable run": ((1, 6), (409, 414), (489, 500), (521, 527), (544, 549), (932, 941), (1001, 1005), (1085, 1091)),
           # task 0857g: every part of a rotor head moves past every other in every picture: the start and both furthest tilts
           "Collective and cyclic": ((1, 3), (74, 77), (100, 102))}
 
