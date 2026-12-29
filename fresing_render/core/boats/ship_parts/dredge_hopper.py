@@ -144,7 +144,7 @@ def _stores(v, q, many) -> list:
     # a rack with pipes on the port side, a spare visor and crates of teeth to starboard
     y0 = 3.6 * k
     if a - y0 > 1.6:
-        l = min(8.0, x1 - x0 - .6)
+        l = min(8.0, m - x0)
         for x in (m - l + .8, m - .4):
             out += [PL.slab("PIPE RACK", "crane", x - .08, x + .08, y0, a, 0, .22, .01)] + [PL.slab("PIPE RACK", "crane", x - .07, x + .07, y - .07, y + .07, 0, 1.25, .01) for y in (y0 + .07, a - .07)]
         r = .24

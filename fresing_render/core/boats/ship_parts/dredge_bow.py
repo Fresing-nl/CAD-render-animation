@@ -208,7 +208,7 @@ def _rooms(v):
     kg = gear_size(v, q)
     y = min(.5 * v.beam - 2.6 * k, w + 3.4 * k)
     beside = [] if y - w < 2.4 * k else [(q["back"] + .35 * q["long"] - 3.6 * k - 1.2, q["back"] + .35 * q["long"] + 3.4 * k + 1.6, *sorted((s * (y - 1.7 * k), s * (y + 2.0 * k))), 0, 1.6) for s in (-1, 1)]
-    return ((-3.5 * k, 5.6 * k, -2.5 * k, 2.5 * k, h - 2.2 * k, h + 3.6 * k), (-5.0 * k, -.9 * k, -2.5 * k, 2.5 * k, 0, h), (q["xw"] - 5.0 * kg, q["xw"] + 5.7 * kg, -8.2 * kg, 9.9 * kg, 0, 2.4 * kg + 1.5), *beside, (q["end"] - .7 * k, 0, -1.65 * k, 1.1 * k, 0, h + 1.65 * k),
+    return ((-3.5 * k, 5.6 * k, -2.5 * k, 2.5 * k, h - 2.2 * k, h + 3.6 * k), (-5.0 * k, -.9 * k, -2.5 * k, 2.5 * k, 0, h), (q["xw"] - 5.0 * kg, q["xw"] + 5.7 * kg, -8.2 * kg, 9.9 * kg, 0, max(3.8, 2.4 * kg + 1.5)), *beside, (q["end"] - .7 * k, 0, -1.65 * k, 1.1 * k, 0, h + 1.65 * k),
             (q["back"] - .8, q["front"] + .5, -w - .5, w + .5, 0, H + 1.4), (q["back"] - .8, q["front"], -max(1.8, .5 * w), max(1.8, .5 * w), H, H + v.high + .5 + (3.5 if tower(v) else 0)), *(((q["back"] - 5.2, q["back"] - .4, -w - 1.3, w + 1.6, 0, 1.6),) if q["back"] - q["end"] > 4.2 else ()))
 
 

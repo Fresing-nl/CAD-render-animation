@@ -162,7 +162,7 @@ def _rooms(v):
         n = 1 if v.state == "out" else 6
         for i in range(n):
             s0, s1 = (L + 5 * k) * i / n, (L + 5 * k) * (i + 1) / n
-            out.append((x - s1 * math.cos(a) - .4 * k, x - s0 * math.cos(a) + 1.8 * k, W / 2, y + 1.9 * k, z - s1 * math.sin(a) - 1.9 * k, z - s0 * math.sin(a) + 2.6 * k))
+            out.append((x - s1 * math.cos(a) - .4 * k, x - s0 * math.cos(a) + 1.8 * k, W / 2, y + 1.9 * k, z - s1 * math.sin(a) - 1.9 * k, z - s0 * math.sin(a) + (2.6 if i else 4.2) * k))
     return tuple(out)
 
 
