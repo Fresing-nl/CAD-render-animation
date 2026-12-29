@@ -186,8 +186,9 @@ def paint_group():
     def hazard(which, along):
         """Two colours in slanting bands: ``paint.HAZARD``."""
         red, dark = k.gt(which, 1.5), k.gt(which, 2.5)
-        light = _mix(b, red, paint.HAZARD[1][0], paint.HAZARD[2][0])
-        return _mix(b, k.lt(k.fract(along), .5), light, _mix(b, dark, paint.HAZARD[1][1], paint.HAZARD[3][1]))
+        blue = k.gt(which, 3.5)
+        light = _mix(b, k.mul(red, k.no(blue)), paint.HAZARD[1][0], paint.HAZARD[2][0])
+        return _mix(b, k.lt(k.fract(along), .5), light, _mix(b, blue, _mix(b, dark, paint.HAZARD[1][1], paint.HAZARD[3][1]), paint.HAZARD[4][1]))
     h0, high, which = b.split(_own(b, "h"))                                   # a strip along the sides, and on the bumper
     side = k.gt(k.abs(ny), .7)
     ahead = k.mul(k.gt(nx, .7), k.gt(which, 9.5), k.no(body), k.between(z, .48, .92))

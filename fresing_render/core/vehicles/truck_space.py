@@ -298,6 +298,9 @@ class Layout:
         if self.crane:
             a, b = self.crane_x + BESIDE, self.crane_x - self.crane.room(self.crane_v) - BESIDE
             free = [q for x0, x1 in free for q in ((x0, max(x1, min(x0, a))), (min(x0, max(x1, b)), x1)) if q[0] - q[1] > .05]
+        for d0, d1 in () if self.tractor else self.body.beside(self.own("body", self.body)):
+            a, b = self.body_front - d0 + BESIDE, self.body_front - d1 - BESIDE
+            free = [q for x0, x1 in free for q in ((x0, max(x1, min(x0, a))), (min(x0, max(x1, b)), x1)) if q[0] - q[1] > .05]
         return free
 
     def between_wheels(self) -> list:

@@ -154,6 +154,7 @@ WARM = (1.0, 0.82, 0.58)
 AMBER = (1.0, 0.23, 0.004)
 RED = (1.0, 0.010, 0.006)
 GREEN = (0.02, 1.0, 0.30)
+BLUE = (0.008, 0.075, 1.0)       # blue lights: the rule's blue (dominant wave length 460 – 470 nm)
 YELLOW = (1.0, 0.66, 0.06)      # yellow contour tape. The "yellow" of a towing light is the rule's amber
 SEA_RED = (1.0, 0.006, 0.030)
 
@@ -248,6 +249,8 @@ _K = (
          bright=5.0, facing=2.0, beam=Beam(5000, 50.0, 42.0, -22.0, 0.6, 0.06)),
     Kind("beacon", "Beacon", "beacon", AMBER, "R65 5.4, annexes 3 and 5", "work", blink="BEACON", rank=1, glow=0.8, bright=3.0,
          lens=(0.95, 0.36, 0.03), arc=(-180.0, 180.0), beam=Beam(1800, 16.0, 12.0, -4.0, 0.9, 0.04)),
+    Kind("beacon_blue", "Blue light", "beacon", BLUE, "R65 5.4, annex 5; only on emergency vehicles", "work", blink="BEACON", rank=1, glow=1.0, bright=5.0,
+         lens=(0.02, 0.12, 0.85), arc=(-180.0, 180.0), beam=Beam(1800, 16.0, 12.0, -4.0, 0.9, 0.04)),
     Kind("cab", "Cab light", "cab", WARM, "app", "work", rank=2, glow=0.0, bright=1.5, facing=0.5,
          beam=Beam(25, 80.0, 80.0, 0.0, 0.9, 0.08)),
     # -- sea: COLREG

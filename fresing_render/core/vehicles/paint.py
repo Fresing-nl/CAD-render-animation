@@ -19,7 +19,8 @@ SCHEMES = {                 # id: (words, how often at random when nothing is sa
     "stripes": ("Stripes, slanting", 3), "company": ("Company colours and logo", 0), "contractor": ("Contractor yellow or orange, hatched rear", 4),
     "broad": ("Broad stripe with fine lines", 4), "fine": ("Fine stripes", 3), "swoosh": ("Swoosh to the rear", 4), "diagonal": ("Diagonal bands", 3),
     "fade": ("One colour fades into another", 2), "letters": ("Large lettering and number", 5), "old": ("Old style: lines and shaded letters", 0),
-    "municipal": ("Municipal orange, red and white", 1), "rescue": ("Rescue: yellow with squares", 0), "utility": ("Utility: a band and warning strips", 1),
+    "municipal": ("Municipal orange, red and white", 1), "rescue": ("Rescue: yellow with squares", 0), "fire_line": ("Fire service: a bright line", 0),
+    "fire_slant": ("Fire service: slanting stripes", 0), "utility": ("Utility: a band and warning strips", 1),
     "heavy": ("Heavy haulage", 1), "rental": ("Rental white, name and number", 5), "primer": ("New body, in primer", 0), "bare": ("New body, bare aluminium", 0)}
 
 # How often each scheme is seen, by what the vehicle is for. Estimates, no counts: only white vans were counted (see ROAD). Most of every row is
@@ -68,7 +69,7 @@ BODY_ONLY = {"primer": "Primer", "bare": "Bare metal"}
 WEAR = {                    # id: (words, dirt, mud, salt, age): what one word stands for
     "washed": ("Washed", .04, 0.0, 0.0, 0.0), "dusty": ("Dusty", .50, 0.0, 0.0, 0.0), "muddy": ("Muddy from the site", .85, 1.0, 0.0, 0.0),
     "salted": ("Salted in winter", .70, 0.0, 1.0, 0.0), "faded": ("Faded and rusty", .45, .25, 0.0, 1.0)}
-HAZARD = {1: ((.80, .80, .78), (.52, .012, .012)), 2: ((.80, .52, .02), (.52, .012, .012)), 3: ((.80, .52, .02), (.012, .012, .013))}        # red-white, red-yellow, black-yellow
+HAZARD = {1: ((.80, .80, .78), (.52, .012, .012)), 2: ((.80, .52, .02), (.52, .012, .012)), 3: ((.80, .52, .02), (.012, .012, .013)), 4: ((.80, .80, .78), (.012, .065, .36))}        # red-white, red-yellow, black-yellow, blue-white
 
 GLYPH = {  # strokes on a 0 … 1 (wide) x 0 … 1 (high) field
     "A": ["0,0 .5,1 1,0", ".2,.38 .8,.38"], "B": ["0,0 0,1 .7,1 .95,.78 .7,.53 0,.53", ".7,.53 1,.28 .7,0 0,0"], "C": ["1,.85 .75,1 .25,1 0,.75 0,.25 .25,0 .75,0 1,.15"],
@@ -192,6 +193,10 @@ def random_paint(seed, sp: dict, held=None, colours=None, kit=None, use: str = "
         out["c2"] = one("rescue", {"RAL 5010": 4, "RAL 3020": 4, "RAL 6024": 2})
     elif scheme == "utility":
         out["c2"] = one("utility", {"RAL 5010": 4, "RAL 6029": 3, "RAL 2004": 2})
+    elif scheme in ("fire_line", "fire_slant"):
+        out["c1"] = one("fire", {"RAL 3000": 6, "RAL 3024": 2})
+        if scheme == "fire_line":
+            out["c2"] = one("fire line", {"RAL 9010": 3, "RAL 1026": 3})
     elif scheme == "rental":
         out["c2"] = one("rental", {"RAL 2004": 3, "RAL 6018": 3, "RAL 5015": 3, "RAL 3020": 3, "RAL 4006": 1})
     elif scheme == "primer":
@@ -273,7 +278,7 @@ def name_colour(sp: dict) -> str:
 def numbers(sp: dict, places=()) -> dict:
     """What the paint material reads from the vehicle, three numbers each (a word left out = 0 = as if there were none):
 
-    ``a`` cab · ``b`` body · ``c`` ``d`` the scheme's other two · ``p`` height of the two-colour line, its half width, hatched rear (1 – 3 of ``HAZARD``)
+    ``a`` cab · ``b`` body · ``c`` ``d`` the scheme's other two · ``p`` height of the two-colour line, its half width, hatched rear (1 – 4 of ``HAZARD``)
     · ``q`` slanting stripes: height at the front axle, slope, width · ``r`` dirt, metallic, fine lines' half width · ``cl cf cw ce ct cr`` lower cab,
     frame, wheels, edges, tarpaulin, crane (``said``) · ``g`` height of the lower cab, finish of cab and of body (0 gloss, 1 matt, 2 primer, 3 bare,
     4 metallic) · ``x`` front, 1 / length, pearl · ``s`` a curve over the train: z = s0 + s1 T + s2 T² with T = 0 at the front, 1 at the rear · ``w`` a band on it:
@@ -333,6 +338,10 @@ def numbers(sp: dict, places=()) -> dict:
         a = b = pt.get("c1") or "RAL 1026"
         p[2], out["k"], d = 2.0, (w + .06, .30, 2.0), a
         out["h"] = (0.0, 0.0, 10.0 + 2)
+    elif s == "fire_line":
+        out["n"], half, d = (w + .04, 1.0, 1.0), .035, c2
+    elif s == "fire_slant":
+        out["h"] = (w - .06, .28, 4.0)
     elif s == "utility":
         a = b = pt.get("c1") or "RAL 9016"
         out["s"], out["w"], out["h"], p[2] = (w + .28, 0.0, 0.0), (.34, 0.0, 0.0), (w + .08, .141, 2.0), 2.0

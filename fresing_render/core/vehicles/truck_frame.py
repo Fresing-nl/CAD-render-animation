@@ -148,6 +148,7 @@ class Body(Module):
     ready: tuple = ()                   # ready paints: ``paint.Ready``
     logo_at: tuple = ()                 # where ``spots`` has room for a logo: names of ``spots.NAMES``
     letters: Callable = None            # letters(v) -> places for a name or a logo that ``lettering.free`` cannot find itself (a drum), in its form
+    beside: Callable = lambda v: ()     # ((from, to) metres behind its front, …) where it hangs down beside the frame (a pump's front legs): nothing else goes there
     floor: Callable = lambda v: None    # where a load, or the user's own machine, stands on it -> Floor
     walls: Optional[Callable] = None    # walls(v, layout) -> {id: ``body_places.Wall``}: where doors, windows … can be set (its choice ``places``)
     stands: Callable = lambda v: []     # what stands on them when ``places`` is not said: from its short choices

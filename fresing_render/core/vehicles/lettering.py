@@ -49,6 +49,9 @@ COMPANIES = (
     ("Gebr. Wouderloo", "TRANSPORT  ·  EST. 1938", "old", "", ("old",)),
     ("A. Merrowby & Sons", "HAULAGE CONTRACTORS", "old", "", ("old",)),
     ("H. Tolvanger", "GENERAL CARRIER", "old", "", ("old",)),
+    ("FIRE", "OUDERMARE", "heavy", "", ("fire",)),                      # said by a ready paint, never thrown: 0894d
+    ("BRANDWEER", "OUDERMARE", "heavy", "", ("fire",)),
+    ("FEUERWEHR", "OUDERMARE", "heavy", "", ("fire",)),
 )
 HIGH = len(COMPANIES) * (NAME + LINE) + NAME
 

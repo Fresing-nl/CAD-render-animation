@@ -27,7 +27,9 @@ SUIT = {  # body: the truck it stands on, the paint
     "refuse": ("cab=day axles=6x2", (.62, .64, .63)), "vacuum": ("cab=day axles=6x2", (.03, .13, .30)), "sweeper": ("cab=day axles=4x2", (.70, .28, .01)),
     "road_works": ("cab=day axles=4x2", (.75, .30, .01)), "gritter": ("cab=day axles=4x4", (.75, .27, .01)), "slide_bed": ("cab=day axles=4x2", (.70, .50, .02)),
     "heavy_recovery": ("cab=day axles=8x4", (.70, .45, .01)), "car_transporter": ("design=truck_town cab=day axles=4x2", (.05, .16, .36)), "cherry_picker": ("cab=day axles=4x2", (.68, .69, .68)),
-    "workshop": ("cab=day axles=4x2", (.60, .06, .03)), "cable_drums": ("cab=day axles=6x4", (.02, .16, .09)), "winch": ("cab=day axles=4x4", (.62, .36, .02))}
+    "workshop": ("cab=day axles=4x2", (.60, .06, .03)), "cable_drums": ("cab=day axles=6x4", (.02, .16, .09)), "winch": ("cab=day axles=4x4", (.62, .36, .02)),
+    "fire_engine": ("cab=day axles=4x4", (.55, .012, .012)), "fire_ladder": ("cab=day axles=4x2", (.55, .012, .012)), "fire_rescue": ("cab=day axles=4x4", (.55, .012, .012)),
+    "fire_tank": ("cab=day axles=4x4", (.55, .012, .012)), "fire_command": ("design=truck_town cab=day axles=4x2", (.55, .012, .012))}
 
 THING = {"fuel_cabinet": "doors", "side_locker": "doors"}                  # which of its choices a word after ":" is
 

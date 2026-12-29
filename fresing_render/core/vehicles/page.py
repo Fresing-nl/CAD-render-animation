@@ -16,9 +16,9 @@ SCHEME_WORDS = {                    # what each colour of a scheme is on the veh
     "white": (), "one": ("Colour",), "contractor": ("Colour",), "cab": ("Cab", "Body"), "line": ("Colour", "Below", "Line"), "stripes": ("Colour", "Wide stripe", "Narrow stripe"),
     "company": ("Colour", "Below"), "broad": ("Colour", "Stripe", "Fine lines"), "fine": ("Colour", "Stripes"), "swoosh": ("Colour", "Below the swoosh", "Swoosh"),
     "diagonal": ("Colour", "Wide band", "Narrow band"), "fade": ("Front", "Rear"), "letters": ("Colour",), "old": ("Colour", "Lower part", "Lines"), "municipal": ("Colour",),
-    "rescue": ("Colour", "Squares"), "utility": ("Colour", "Band"), "heavy": ("Colour", "Below", "Line"), "rental": ("Colour", "Band"), "primer": ("Cab", "Primer"), "bare": ("Cab",)}
+    "rescue": ("Colour", "Squares"), "fire_line": ("Colour", "Line"), "fire_slant": ("Colour",), "utility": ("Colour", "Band"), "heavy": ("Colour", "Below", "Line"), "rental": ("Colour", "Band"), "primer": ("Cab", "Primer"), "bare": ("Cab",)}
 SCHEME_COLOURS = {s: len(w) for s, w in SCHEME_WORDS.items()}
-USUAL_COLOUR = {("municipal", "c1"): "RAL 2011", ("rescue", "c1"): "RAL 1026", ("utility", "c1"): "RAL 9016", ("rental", "c1"): "RAL 9016", ("primer", "c2"): "RAL 7035", ("old", "c3"): "RAL 1015"}
+USUAL_COLOUR = {("municipal", "c1"): "RAL 2011", ("rescue", "c1"): "RAL 1026", ("fire_line", "c1"): "RAL 3000", ("fire_line", "c2"): "RAL 9010", ("fire_slant", "c1"): "RAL 3000", ("utility", "c1"): "RAL 9016", ("rental", "c1"): "RAL 9016", ("primer", "c2"): "RAL 7035", ("old", "c3"): "RAL 1015"}
 LOGO = ("kit", "logo_at", "logo_size")            # of the paint: the user's own logo, whatever the colours are
 PAINT, DIRT = "Paint", "Condition"  # the page's own headings, beside those of the fields
 BACK = 10                           # so many steps back
