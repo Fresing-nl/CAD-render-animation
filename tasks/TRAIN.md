@@ -10,6 +10,7 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 ## Waiting
 
 task 0952 · claude/nifty-gates-0b97sh · 01f385f4b1ae78706f86ef8c758bb9f8150f9b3b · run 52500043022 · queued 29 Dec 12:24
+task 0962 · claude/modest-curie-gwbxoz · 90bbc462f23bd7ae904b2354f242f12e875d8290 · run 52504157347 · queued 29 Dec 12:49
 
 ## On the train
 
