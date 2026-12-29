@@ -239,3 +239,35 @@ def test_the_old_tram_s_ceiling_meets_its_walls():
     (_p, m), *_ = drawn(new("rail_tram_old"), "tram_car", level="close")
     wall, ceiling = max(b[2] for _a, b in boxes(m, "INNER WALL")), min(a[2] for a, _b in boxes(m, "CEILING"))
     assert wall >= ceiling - .002 and len([1 for p in m.parts if p.name == "CEILING LIGHT"]) > 0
+
+
+def test_one_looks_through_the_passage_between_two_tram_bodies():
+    """Nothing across the way at breast and head height, close to the middle."""
+    for level in ("close", "near"):
+        for p in F.FRAME.layout(new("rail_tram_mid")).pieces():
+            if p.module.id not in ("gangway", "tram_car"):
+                continue
+            for q in modular.model_of(p, level, False, F.BUDGET).parts:
+                a, b, c = (q.V[q.T[:, i]] + p.at for i in range(3))
+                ends = np.abs((a + b + c)[:, 0] / 3) > 3.0
+                for y, z in ((.3, 1.2), (.3, 1.9), (-.4, 1.6)):
+                    side = [(v[:, 1] - u[:, 1]) * (z - u[:, 2]) - (v[:, 2] - u[:, 2]) * (y - u[:, 1]) for u, v in ((a, b), (b, c), (c, a))]
+                    hit = ((np.array(side) > 1e-9).all(0) | (np.array(side) < -1e-9).all(0)) & ends
+                    assert not hit.any(), (level, p.module.id, q.name)
+
+
+@pytest.mark.parametrize("design", ["rail_tram_end", "rail_tram_mid", "rail_tram_short", "rail_tram_old"])
+def test_every_grab_post_reaches_the_ceiling_or_a_rail(design):
+    from fresing_render.core.vehicles.trains import _city as C, body_tram as B
+    p = next(p for p in F.FRAME.layout(new(design)).pieces() if p.module.role == "body")
+    from fresing_render.core.vehicles.kit import tube
+    made, real = [], C.tube
+    try:
+        C.tube = lambda name, mat, at, *a, **k: (made.append((name, np.asarray(at, float))), tube(name, mat, at, *a, **k))[1]
+        p.module.make.__wrapped__(p.v) if hasattr(p.module.make, "__wrapped__") else p.module.make(p.v)
+    finally:
+        C.tube = real
+    P = B.Tram(B.Say(p.v, skirt="full"))
+    posts = [q for n, q in made if n == "GRAB POST"]
+    assert posts and all(q[:, 2].max() > C.rail(P)[1] - .01 for q in posts)
+    assert all(q[:, 2].min() < P.bed + .5 for q in posts)                  # and stands on something

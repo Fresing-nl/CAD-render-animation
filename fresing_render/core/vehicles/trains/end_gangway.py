@@ -4,7 +4,7 @@ from __future__ import annotations
 import numpy as np
 
 from .. import machine_kit as M
-from ..kit import FRONT, part, tube
+from ..kit import FRONT, cross, part, prism, solid, tube
 from ..train_frame import Head
 from ._look import LIMITS, Look, drawn
 
@@ -72,7 +72,8 @@ def gangway(v):
     s.put(M.slab("PASSAGE FRAME", "chassis", ring(half + e, z0 - e, z1 + e, .19, v.pick(7, 4, 2)), FRONT, 0, .034, .004, holes=[ring(half - .10, z0 + .10, z1 - .10, .10, 5)], seg=1),
           M.slab("PASSAGE FRAME", "zinc", ring(half + .012, z0 - .012, z1 + .012, .17, v.pick(7, 4, 2)), FRONT, d - .022, d, .003, holes=[ring(half - .10, z0 + .10, z1 - .10, .10, 5)], seg=1))
     if tram and v.close:                                                             # inside a light portal round the passage, a lamp in its top
-        s.put(M.slab("PASSAGE PORTAL", "rail_linen", ring(half - .085, z0 + .13, z1 - .085, .12, 7), FRONT, -.10, .012, .006, holes=[ring(half - .165, z0 - .30, z1 - .165, .10, 7)], seg=1))
+        frame = cross(ring(half - .085, z0 + .13, z1 - .085, .12, 7)) - cross(ring(half - .165, z0 - .30, z1 - .165, .10, 7))         # (open at the foot: no ``holes``, they must lie inside)
+        s.put(solid("PASSAGE PORTAL", "rail_linen", prism(frame, FRONT, -.10, .012), 30))
         s.box("PASSAGE LAMP", "white_lamp", (-.085, -.045), (-.42, .42), (z1 - .176, z1 - .164), .003, 0)
     if tram:                                                                         # low over the street there is no room: a tram's wires go from roof to roof
         z = max(z1 + .14, v.high - .27)

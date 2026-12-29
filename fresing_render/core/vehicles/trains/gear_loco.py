@@ -48,6 +48,11 @@ def _wheelset(v):
             s.close(M.around([M.slab("DISC BOLT", "wheelpaint", M.arc(0, 0, .0140, 0, 360, 9)[:-1], SIDE, back + .1235, back + .132, .0, both=False).moved(t=(q, 0, 0))], m), both=True)
     if .28 < r < .32:                                           # a low-floor tram's: no axle between them, the aisle is there; each turns on a stub
         s.both(tube("AXLE", "castiron", [(0, back - .020, 0), (0, back + .30, 0)], .070, v.pick(20, 12, 6)))
+    elif .32 <= r < .34:                                        # an old tram's: its frame lies between the wheels, outside only the hub's cap shows
+        s.put(tube("AXLE", "castiron", [(0, -back - .13, 0), (0, back + .13, 0)], .070, v.pick(20, 12, 6)))
+        s.both(M._revolved("HUB CAP", "wheelpaint", [(.098, back + .10), (.098, back + .150), (.080, back + .162), (.030, back + .168), (0, back + .168)], v.pick(28, 14, 6)))
+        if v.driven:
+            s.put(revolve("GEAR WHEEL CASE", "chassis", [(0, .20), (r * .60, .20), (r * .64, .22), (r * .64, .34), (r * .60, .36), (0, .36)], v.pick(28, 14, 6), "y"))
     else:
         s.put(tube("AXLE", "castiron", [(0, -back - .30, 0), (0, -back - .13, 0), (0, back + .13, 0), (0, back + .30, 0)], np.array([.070, .080, .080, .070]), v.pick(20, 12, 6)))
         if v.driven:

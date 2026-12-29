@@ -219,5 +219,5 @@ def test_hand_masks():
 
 
 def test_no_two_kinds_share_a_name():
-    ids = [k.id for k in core._K]
+    ids = [k.id for k in L._K]
     assert len(ids) == len(set(ids))                                  # (task 0905d2: a train's lit letters took the place of a bus's)

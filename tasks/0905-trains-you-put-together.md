@@ -184,6 +184,7 @@ His words: "More details, and look at photos" (`tasks/answers/2026-12-29.md`, se
 - **Changed in shared files:** `cab_rail.py`, `body_car.py`, `_side.py`, `end_gangway.py`, `end_auto.py`, `roof_loco.py`, and `gear_loco.py` (wheels of .28 to .32 m have no axle between them). The coach and locomotive tests are green; the coaches keep their shape.
 - **Measured:** table on the page. Triangles inside the limits at all three levels.
 - **Open:** the end of the page and the last table of `DIFF-0905d2.md`.
+- **Found by the last look at the pictures:** a train's sign and its light inside were off by day, and the trains' lamp "sign" (0905d1) replaced the buses' lamp of the same name (0888b): now `train_sign`, both burn by day (`lamps.ALL_DAY`). The passage between two tram bodies was closed by its own frame; posts ended in the air. All with a test.
 - **Tests on the 4-core web machine:** TESTS
 - **Runs:** lane runs only; the `[full run]` comes after his OK, then it lands after 0905d1. **Model · effort:** as in the row; one helper for the photos, one for the independent look. Right for this: the helper's look was worth it.
 

@@ -63,6 +63,11 @@ def chair(v, wide=.45, cloth="rail_seat", style="shell"):
     return Fit.seat(style, w, cloth)
 
 
+def rail(P):
+    """(y, z) of the two rails with the straps, under the ceiling."""
+    return min(.52, P.S.half(P.ceiling) - .30), min(P.bed + 1.96, P.ceiling - .06)
+
+
 def standing(k, close, reach=.50):
     """Somebody standing, looking to +x, one hand up at a post or a strap when ``reach``."""
     top, low = ("wear_dark", "wear_blue", "wear_light", "wear_red")[k % 4], ("wear_dark", "wear_blue")[(k // 2) % 2]
@@ -128,8 +133,8 @@ def seating(P, v, out):
                 for sgn, m in ((1, 2), (-1, two)):
                     y = sgn * (wall - m * wide)
                     legs += [(p + .26, y + sgn * .20, z, 1), (q - .26, y + sgn * .20, z, 1)]
-                    if v.near:                                                 # a grip on the aisle's corner of every second back
-                        out.append(tube("GRAB POST", Fit.POSTS[P.style], [(p + .02, y, z + .86), (p + .02, y, P.bed + 1.98)] if k else [(p + .02, y, z + .2), (p + .02, y, z + .90)], .016, v.pick(8, 4, 3)))
+                    if v.near:                                                 # a post on the aisle's corner, behind the seat's back
+                        out.append(tube("GRAB POST", Fit.POSTS[P.style], [(p + .02, y, P.floor_at(p) + .01), (p + .02, y, P.ceiling + .01)], .016, v.pick(8, 4, 3)))
     one = chair(v, wide, style=P.style)
     limit = 20000 if close else 0
     out += I.many(one, seats, limit)
@@ -183,7 +188,7 @@ def screens(P, v, out):
         out += Fit.split_post(x, f, top, yellow) if P.style == "shell" and v.close else [tube("GRAB POST", yellow, [(x, 0, f + .01), (x, 0, top + .02)], .019, n)]
         if v.close:
             out += [rbox("POST RING", "stainless", (.05, .05, .03), (x, 0, z), .008, 0) for z in (f + .015, top)]
-    y, z = min(.52, P.S.half(top) - .30), min(P.bed + 1.96, top - .06)
+    y, z = rail(P)
     for sgn in (1, -1):
         out.append(tube("CEILING RAIL", yellow, [(-P.L + .3, sgn * y, z), (P.L - .3, sgn * y, z)], .016, n))
         if v.close:
