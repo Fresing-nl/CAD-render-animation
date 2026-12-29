@@ -62,6 +62,43 @@ What the film does not show: the view was checked by its block's numbers, not by
 3. Look round: two models with the same name in one folder; another scale into the same folder says so before it starts.
 **Done when** also: a machine with four track sets that tilt, a boom, a guide and five cables goes through at 1 : 100 without a hand in between.
 
+## Report 0935 (28 Dec 2026)
+
+*(Here and not at the end of the file: parts that all write at the end conflict, and the train keeps one side only.)*
+
+**Repeated first, on `main` 0.2.707:** both happen. Point 1: 1 : 100, then 1 : 200 stopped at 97 %: the list said 100 × 50 × 20 mm, the piece
+measured 50 × 25 × 10. Point 2: five cables through a guide that slides were all printed with the chassis, the model 61 m long instead
+of 10.3 m.
+
+**What changed**
+1. New files are written into a folder of their own beside the last set, read back (now also the gap test and the sheet) and
+   flushed to the disk; then the two folders change places by two renames (`core/print_set.py`). The app does that itself after the
+   program has ended, so Esc never falls in between. A power cut between the two renames is mended at the next Make.
+   - Folder or file open in another program (Windows): the last set stays, the new one goes into "… (2)", one line says so.
+     The same when a file of the new set failed its check.
+   - The user's own files in the folder (a slicer project) move over; a name the new set needs becomes "… (yours)".
+2. A cable counts what its two ends go with as well as its wheels: left out and named, with what rides on it. One with all its ends on
+   one moving part is now printed with that part (it was printed with the chassis); hoses too.
+3. The window has two lines above "At this size": the folder, and what is replaced there ("Another scale: replaces the 1 : 100 of …").
+   Another project with that name, or a folder with other files, is left alone: "… (2)". A set made before this version has no mark
+   of its project and counts as this project's.
+
+**Tested (4-core web machine):** cut before and after every single rename and delete of the change: always one whole set and the user's
+own file; the real program killed 12 times; full disk; folder that cannot be moved; two projects; real app 22/22. The
+invented machine (four track sets, digging boom, crane, guide) plus five cables through a second, sliding guide at 1 : 100 with one press:
+46 pieces in 41 s, ten joints work, five cables named, every file passes. New: `tests/test_print_set.py`, `tests/test_print_cables.py`;
+the PC check's print line changes the set once with a file held open, so GitHub's Windows run and the owner's PC try the real refusal.
+**GitHub:** first full run 52407597774 red in one test only, `test_bus_note` (a wrong note on `main`, mended there); `main` merged, second full run 52416287760 green on its second attempt: 16 Windows jobs had given up waiting for the build job, one Linux job hung in the checkout and one ran out of its 15 minutes on a slow machine; only those were run again, no new push. The Windows PC-check line `view.print_model` (the set swapped while a file in it is held open) is OK there, 12.4 s.
+
+**Open**
+- Only the owner can try it with his slicer open on the files.
+- In that machine the *sliding* guide is printed stiff and named ("there is no face where the two sides lie against each other"): the
+  invented model has none there. Its guide on a pivot works.
+- Cables that lie on the ground stay in the print when nothing of their guide is ticked, with their whole loose length (as before).
+- A project renamed or moved outside the app counts as another one: its next model gets "… (2)"; the window says so before.
+
+Model: Opus, as the table says; right for this.
+
 # 0936 – Two cranes, sea and slewing: the numbers agree
 
 **Files:** `core/lifting_multi_sheet.py`, `core/lifting_multi_sea.py`, `blender/lifting_multi_plan.py`, `lifting_multi_table.py`, `lifting_multi_sea.py`, `winch_sea.py`, `lifting_deck.py`, `steps/joint.py`, `core/lift_place.py`. **Not:** `lifting_rig.py`, `lifting_path.py` (0852m, 0928, 0930b).
@@ -101,6 +138,43 @@ From 0933b: **2** (97 % and 103 % on one page) · **3** (58 % stays after the wa
 2. **0933d 3 (0878a):** a picture file with other content makes the pictures rendered before old, on the PC and on the server. **0933a 7:** so does every setting of the cut and its marks. Look for others the comparison leaves out.
 3. **0933d 4:** Stop now, pressed twice while the server is away: it stops at the next contact, as the button says. **7:** two long names never become one on the server.
 **Done when** also: 60 kinds of change after a render of 3 of 6 pictures (material, picture file, lamp, cut, water, camera, unit, step …): each either renders again or does not matter for the picture. Comparing takes less than 1 s with 500 pictures of 4k in the project (measured).
+
+### Report 0937 (29 Dec 2026, Opus · Medium)
+
+**All five findings happened on `main`; all are mended.** Branch `claude/hopeful-carson-b3mycr`. Two full runs. The first was red for
+  a list and a test of mine (the colour list, a weather test) and for 16 Windows jobs that gave up waiting for the installer (0956). In
+  the second two Linux pieces were stopped after 15 minutes and re-run alone, green: a checkout that hung, and piece 26 (twice):
+  `test_tour_go_8.py` took 854 s and `test_tour_clash_8.py` 783 s against 161 s and 146 s in `tools/ci_times.json`. Three of its sets take
+  the same on `main` as here, so the recorded times are old: for 0956.
+- **Pictures rendered before (0933d 3, 0933a 7).** The queue compared a list of settings somebody had written down. Of 52 kinds
+  of change tried on the old code 35 went unseen: a picture file, a packed picture, lamps, units, and 25 of the 29 settings of the
+  cut and its marks. Now everything the scene shows is read as Blender keeps it, with the content of the files
+  (`blender/film_stamp.py`, `core/file_marks.py`); only what no picture shows is on a list. A setting made tomorrow counts by itself.
+- **Clash check (0933b 7).** A part counts by its shape. The panel too says "not checked since" after such a model update.
+- **Wire (0933b 6).** The warning depends on whether the load's joint goes up and down now.
+- **Stop now twice (0933d 4).** The run is noted and the server is told at the next contact, also after the app was closed.
+- **Long names (0933d 7).** A name that is cut gets a sum of the whole name. Tiles, rows of pictures and companion files keep
+  what they are found by.
+
+**Tested.** `test_film_stamp_0937.py`: 82 kinds of change that show, each starts the film again; 14 that do not, each with the
+last picture rendered and compared with the one before. The real queue and a real server on this machine: film stopped after 3 of 6
+pictures, a picture file with other content, same name and time: all six new, on both. The new tests for the arm, the wire
+and the pictures fail on the old code. Every tour project with a film (about 100): the comparison gives the same answer twice, after playing through and
+after saving at another picture (it found eight things the app draws from the picture shown last; those are left out).
+
+**Measured (4-core test machine).** 500 picture files of 5 MB (4k as JPEG): first time 0.9 s, after that 0.2 s. A scene of 25,000 parts
+(5,000 shapes): 1.0 – 1.3 s, once at the start of a job. The clash check's shapes for the same scene: 0.7 s, once after a Build.
+**Over the 1 s asked:** 500 pictures packed *inside* the project (2.5 GB): 1.7 s, because Blender hands them over only as a copy.
+
+**Open.**
+- A film half rendered with an older version starts again once (in What's new).
+- Changing a setting that is off (a colour that is not in use) also starts the film again: safe, never wrong, sometimes unneeded.
+- `underwater._numbers` takes the sun of the picture shown last, so the beams can differ with where a project was saved. Seen on the
+  way, not my file; left out of the comparison.
+- Not tested: one film rendered half on a Windows PC and half on the Linux server; a graphics card.
+- 0945 (same files) can start.
+
+Opus · Medium was right. No subagents.
 
 # 0938 – Coupling and changing vehicles loses nothing
 

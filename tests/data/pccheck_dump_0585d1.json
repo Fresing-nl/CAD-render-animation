@@ -2289,13 +2289,13 @@
     "full"
    ],
    "requires": [],
-   "what": "The invented tracked machine at 1 : 150, only its crane shown: the window's words, then Make in a program of its own – every piece closed and read back, the crane slews, lifts and bends with room on its whole way, the hook on a thread, 3MF, STL and the picture sheet written",
+   "what": "The invented tracked machine at 1 : 150, only its crane shown: the window's words, then Make in a program of its own – every piece closed and read back, the crane slews, lifts and bends with room on its whole way, the hook on a thread, 3MF, STL and the picture sheet written; a new set takes the place of the last one, and leaves it whole while a file of it is open",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "view_print_model",
-   "code": "49e0f0a615a644e5"
+   "code": "59c7a3aa07dc2c47"
   },
   {
    "id": "motion.lead_motion",
@@ -5205,7 +5205,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "assets_update",
-   "code": "79f3b75a70d3d56b"
+   "code": "531b4356454418d4"
   },
   {
    "id": "app.windows",
@@ -8436,6 +8436,7 @@
   "_per_frame",
   "_plain_looks",
   "_player_check",
+  "_print_set_changes",
   "_queue_job",
   "_rotary_why",
   "_short_animation",

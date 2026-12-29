@@ -5,6 +5,7 @@ The clash model (tools/make_test_clash.py): arm A ends 6.0 mm inside arm B. The 
 
 import json
 import math
+import os
 
 import pytest
 
@@ -318,3 +319,31 @@ def test_another_project_drops_the_question(scene, started):
     assert film_check.RUN["job"] is not None
     bpy.ops.wm.read_factory_settings(use_empty=True)
     assert film_check.RUN["job"] is None
+
+
+def test_a_longer_arm_from_a_new_model_is_checked_again(tmp_path):
+    """Task 0937 (0933b 7): the new model's arm has as many points under the same name. The check's "no clashes" stood, and
+    the film with a clash was rendered without a question."""
+    import subprocess
+    import sys
+
+    tools = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools")
+    for n, length in (("short", 450.0), ("long", 700.0)):                       # (short: it ends beside arm B)
+        code = f"import sys; sys.path.insert(0, {tools!r}); import make_test_clash as m; m.LEN_A = {length}; " \
+               f"m.build({str(tmp_path / (n + '.step'))!r})"
+        subprocess.run([sys.executable, "-c", code], check=True, capture_output=True)
+    sc = load(tmp_path, str(tmp_path / "short.step"))
+    a = arms(sc)
+    animation.bake(sc, a)
+    clash.check(sc)
+    assert film_check.note_check(sc, fresh=True)["n"] == 0 and film_check.record_of(sc, a.name) is not None
+    points = {o.name: len(o.data.vertices) for o in clash.objects(sc)}
+    assert bpy.ops.fresing.import_step(filepath=str(tmp_path / "long.step"), quality="draft",
+                                       update_root=next(o.name for o in sc.objects if o.get("fr_cache"))) == {"FINISHED"}
+    animation.bake(sc, a)
+    assert {o.name: len(o.data.vertices) for o in clash.objects(sc)} == points
+    assert film_check.record_of(sc, a.name, fresh=True) is None, "the old result still counts"
+    assert not clash.state(sc)["checked"], "the panel still says No clashes"
+    clash.check(sc)
+    assert film_check.note_check(sc, fresh=True)["n"] == 1
+    assert film_check.record_of(sc, a.name) is not None

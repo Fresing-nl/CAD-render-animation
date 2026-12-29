@@ -5,6 +5,39 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.712 – 29 Dec 2026 – A 3D print never spoils the last good one (0935) · What changed is seen (0937) · Uninstall and repair keep your files (0943)
+
+### A 3D print never spoils the last good one (task 0935)
+
+- **File > Model for 3D printing…**: the last model's files stay whole until the new ones are all written and checked. Stop it with Esc, or run out of disk space: the last model is untouched. Before, new pieces could lie beside the old picture sheet.
+- The window says before you start which folder the files go to, and what is replaced there, also when that was another scale.
+- Another project with the same name gets a folder of its own. So does a new model while a file of the last one is open in your slicer.
+- Your own files in that folder, such as a project of your slicer, stay.
+- A cable that runs through a moving guide or boom is left out of the print and named in the list. Before, it was printed stiff with its whole length.
+
+### What changed is seen (task 0937)
+
+- **Render again** on a stopped film sees every change that shows in the picture: a picture file with other content under the same name, a lamp, glass, the camera, a unit in a label, every setting and mark of **Cut the ground open**. Before, some of these left you a film with half old, half new pictures. The render server does the same.
+- What no picture shows – music, another animation, a picture file that moved to another folder – keeps the frames you have.
+- A film that was half rendered with an older version of the app starts again from the first frame once.
+- **Clash check**: a model update that makes a part longer or shorter is noticed also when the part has as many points as before. The old "No clashes" no longer counts.
+- **Cables**: the note that a wire does not reach its load is worked out again when you turn the axis of the load's joint.
+- **Stop now** pressed twice while the render server does not answer: the server stops the job at the next contact, as the button says.
+- Render server: two pictures with very long names no longer become one file on the server.
+
+### Uninstall and repair keep your files (task 0943)
+
+- **Uninstall** removes only what the installer and the app put into the install folder. A project, a render or a folder
+  you saved there stays where it is, and one line says how many files stayed.
+- **Repair (Install.bat again)**: when the PC switches off in the middle, your settings and your own files are still
+  there, and the next Install.bat finishes the repair. Before, a repair stopped at the wrong moment lost the settings.
+- **Fresing assets pack**: files of your own in its folder always come along to a new pack, also when the pack's list is
+  damaged or a name is already taken (they become "name (own)", "name (own 2)").
+- **A new pack is checked file by file** before the old one is replaced, at every start that does it. A damaged one is
+  thrown away and the old one stays. Cancel also works while the files are checked, and two open copies of the app no
+  longer disturb each other's download.
+- **Get the pack** asks again whether online access is on, when you press the button and before the first byte.
+
 ## 0.2.711 – 29 Dec 2026 – Heavy transport ship and car carrier, drawn to be seen from close by (groundwork) (0890b) · Concrete mixer and refuse collector made again, with more to choose (0894b) · Shuffle keeps what is yours (0931) · A machine in water, mud and dust says and shows the truth (0934) · Two cranes at sea: the same number everywhere (0936)
 
 ### Heavy transport ship and car carrier, drawn to be seen from close by (groundwork) (task 0890b)
