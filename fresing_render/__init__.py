@@ -189,6 +189,10 @@ def register():
     vehicle_combos.register()                # task 0884c: what hangs behind it comes along (the last hook of a drive)
     drive_view.register()                    # … paths in the 3D view: hover, press and drag, wheel, X, right click
     drive_dots.register()                    # … the drives' own lines and dots
+    from .blender import cable_run
+    from .blender import run_dots
+    run_dots.register()
+    cable_run.register()                     # task 0879b: a cable run's line is a drive, its pit and marks go into the live ground
     from .blender import ops_vehicles
     ops_vehicles.register()                  # task 0836g: the page's colours and dirt
     from .blender import ops_parts, parts_arrows
@@ -656,6 +660,10 @@ def unregister():
     place_sun.unregister()                   # task 0863e
     from .blender import drive_live
     drive_live.unregister()                  # task 0846d
+    from .blender import cable_run
+    from .blender import run_dots
+    run_dots.unregister()
+    cable_run.unregister()                   # task 0879b
     drive_dots.unregister()                  # task 0846c
     drive_view.unregister()
     from .blender import cable_lift

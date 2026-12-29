@@ -56,6 +56,13 @@ def _four(b) -> tuple:
     return at.outputs
 
 
+def _on(b, at, c):
+    """The fourth number, 0 where a tile has none of them (task 0879b): far from the sea nothing is written, and Cycles reads the alpha of what is
+    not there as 1 – the whole land was drawn as if it lay at the water. The swash's direction is 1 long wherever it is written."""
+    long = b.math("ADD", b.math("MULTIPLY", c.outputs[1], c.outputs[1]), b.math("MULTIPLY", c.outputs[2], c.outputs[2]))
+    return b.math("MULTIPLY", at["Alpha"], b.math("GREATER_THAN", long, 0.01))
+
+
 def _wet_nodes(nt) -> None:
     from . import shore
     from . import surroundings as S
@@ -73,8 +80,9 @@ def _wet_nodes(nt) -> None:
     def n(v):
         return shore.N(b, v)
     F = shore.Nodes(b, None, None)
-    here = b.ramp(at["Alpha"], 0.0, 1.0)
-    also = b.ramp(at["Alpha"], 1.0, 2.0)
+    on = _on(b, at, c)
+    here = b.ramp(on, 0.0, 1.0)
+    also = b.ramp(on, 1.0, 2.0)
     damp, film, _since = WS.wet(F, [n(c.outputs[i]) for i in range(3)] + [n(here)], n(b.math("SUBTRACT", pos["X"], x0.outputs[0])),
                                 n(b.math("SUBTRACT", pos["Y"], y0.outputs[0])),
                                 n(time.outputs[0]), n(omega.outputs[0]), n(gin["Drain"]), n(gin["Tops"]), n(gin["Order"]))
@@ -90,7 +98,7 @@ def _near_nodes(nt) -> None:
     at = _four(b)
     c = b.new("ShaderNodeSeparateColor")
     b.put(c.inputs[0], at["Color"])
-    b.put(gout.inputs["Near"], b.math("MULTIPLY", b.math("LESS_THAN", c.outputs[0], NEAR_AT), at["Alpha"]))
+    b.put(gout.inputs["Near"], b.math("MULTIPLY", b.math("LESS_THAN", c.outputs[0], NEAR_AT), _on(b, at, c)))
 
 
 def fill(scene, omega: float, moving: bool, at=(0.0, 0.0)) -> None:

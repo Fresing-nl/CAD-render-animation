@@ -750,3 +750,17 @@ def test_25_ms_a_picture_for_the_trencher(kind, yaw):
         best = min(best, float(np.median(took)))
         yard = min(yard, steady.yardstick())
     assert steady.scaled(best, yard) < 0.025
+
+
+@pytest.mark.parametrize("on", [0.08, 0.6, 0.85, 1.0, 1.3])
+def test_a_wheel_that_rolls_fast_presses_no_holes(on):
+    """At 1 m a picture a small wheel turns by a little more than half a turn: that looks like rolling back, and it was moved round the axis of
+    that – half a metre down between two pictures, a dark oval in its print at every other one (task 0879b)."""
+    r = 0.3
+    v, f = wheel(r, 0.3)
+    sim = soil.Sim(soil.Field("Dry sand", cell=0.05), [soil.Tool(v, f, press=True, cell=0.05)])
+    for k in range(int(8.0 / on)):
+        sim.step([at(on * k, 0.0, r - 0.03, pitch=on * k / r)], 0.04)
+    x = np.arange(1.0, on * (int(8.0 / on) - 1) - 1.0, 0.05)
+    z = sim.f.at(x, 0 * x)
+    assert -0.045 < z.min() and z.max() < -0.01, (on, z.min(), z.max())

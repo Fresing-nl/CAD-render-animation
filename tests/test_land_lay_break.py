@@ -216,3 +216,26 @@ def test_a_guide_too_narrow_is_said():
         L.lay(machine(x), cables(), guide(width=0.05), depth=1.0)
     lay = L.lay(machine(x), cables(FIVE), guide(width=0.30), depth=1.0)
     assert lay.layers > 1 and min(g[0] for g in lay.gaps(1)) > -1e-3
+
+
+@pytest.mark.parametrize("degrees", (60, 90, -110, 150))
+def test_a_sharp_turn_on_the_spot_keeps_the_cables_in_the_guide(degrees):
+    """Task 0879b: from about 75 degrees on, all of the line laid so far counted as "before" the turned machine: the cables were pulled 79 m
+    off and lay metres beside the guide."""
+    a = math.radians(degrees)
+    go = np.linspace(0.0, 18.0, 120)
+    x = np.r_[go, np.full(60, 18.0), 18.0 + go * math.cos(a)]
+    y = np.r_[go * 0, np.zeros(60), go * math.sin(a)]
+    M = machine(x, y, np.r_[go * 0, np.linspace(0.0, a, 60), go * 0 + a])
+    c = L.lay(M, cables(), guide(), depth=1.5).cables[0]
+    mouth = np.einsum("fij,j->fi", M[:, :3, :3], np.array([-4.0, 0.0, 0.0])) + M[:, :3, 3]
+    for f in range(10, len(M), 11):
+        p, _ = c.at(f)
+        d = np.diff(p[:, :2], axis=0)
+        u = np.clip(((mouth[f, :2] - p[:-1, :2]) * d).sum(1) / np.maximum((d * d).sum(1), 1e-12), 0.0, 1.0)
+        assert np.hypot(*(p[:-1, :2] + u[:, None] * d - mouth[f, :2]).T).min() < 0.6, f"picture {f}"
+    q = c.at(len(M) - 1)[0][:, :2]                                   # at the end it lies along the two ways (behind the first and ahead of the last
+    on = np.where(q[:, 0] < 18.0, np.abs(q[:, 1]), np.inf)           # picture they go on), no loop far beside them
+    out = q - [18.0, 0.0]
+    on = np.minimum(on, np.where(out @ [math.cos(a), math.sin(a)] > 0.0, np.abs(out @ [-math.sin(a), math.cos(a)]), np.inf))
+    assert np.minimum(on, np.hypot(*out.T)).max() < 8.0

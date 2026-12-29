@@ -23,7 +23,7 @@ import numpy as np
 
 from . import surf as U
 
-VERSION = 2              # raise it when the shader has to be made again
+VERSION = 3              # raise it when the shader has to be made again
 ATTR = "fr_sw"           # on the terrain's tiles: ``values``
 HIGH = 6.0               # half swashes: further from the set-up nothing changes any more
 REACH = 1.15             # half swashes: the ground is dark up to about here (an even wave reaches 1, a strong one 1.65) …

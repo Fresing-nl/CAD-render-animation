@@ -2578,6 +2578,22 @@
    "code": "d539ff3006434034"
   },
   {
+   "id": "motion.cable_run",
+   "title": "A cable run: two cables from the beach to an open pit",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A plain box on two tracks goes from the app's beach through the dunes into the grass: it digs a narrow slot, lays two cables, lifts its tool and turns on the spot, and opens a pit at the end. A bend that is too tight is found, said with its radius and rounded; the film is in pieces, the ground and the cables are there after a jump as after playing; rendered small (processor, draft): judge the two cable ends in the open pit",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_cable_run",
+   "code": "9456b92ad32df86b"
+  },
+  {
    "id": "animation.hand_keys",
    "title": "Your own key with I, kept by Build; Show its keys",
    "since": "0.2.385",
@@ -8730,6 +8746,7 @@
   "model_update_keeps",
   "model_update_safe",
   "motion_cable_lift",
+  "motion_cable_run",
   "motion_doublearm",
   "motion_drawn",
   "motion_drive",
@@ -9106,6 +9123,7 @@
    "motion.wading",
    "motion.ground_cut",
    "motion.slot",
+   "motion.cable_run",
    "animation.hand_keys",
    "animation.together",
    "animation.real_speed",
@@ -9759,6 +9777,7 @@
     "motion.wading",
     "motion.ground_cut",
     "motion.slot",
+    "motion.cable_run",
     "animation.hand_keys",
     "animation.together",
     "animation.real_speed",
@@ -10215,6 +10234,7 @@
     "tour.cable_lift",
     "tour.vehicle_ride_truck",
     "tour.into_the_sea",
+    "tour.cable_run",
     "tour.crane_road",
     "tour.vehicle_tyres",
     "tour.sea_cable",
@@ -10593,6 +10613,7 @@
    "motion.wading",
    "motion.ground_cut",
    "motion.slot",
+   "motion.cable_run",
    "animation.hand_keys",
    "animation.together",
    "animation.real_speed",
