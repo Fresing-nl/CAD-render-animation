@@ -5595,6 +5595,12 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRExplodedView.start": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
   "FRExplodedView.target": {
    "default": "",
    "file": "blender/props.py",
@@ -24483,6 +24489,7 @@
   },
   "fr_toolpath": {
    "files": [
+    "blender/gcode.py",
     "blender/toolpath.py"
    ],
    "kind": "derived"

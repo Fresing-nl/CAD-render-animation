@@ -141,10 +141,11 @@ def turn_of(kind: str, ob) -> Matrix:
     return _rot(lp) if lp is not None else Matrix.Identity(3)
 
 
-def items(mdl, kind: str, plan: dict, spins: dict, natural=None, only: str | None = None) -> list:
+def items(mdl, kind: str, plan: dict, spins: dict, natural=None, only: str | None = None, kinds=None) -> list:
     """The ``Item``s of a view's ``plan`` ({uid: (offset, why)}) and ``spins``: its pieces, the holders
     the view must not move and the carried parts that go along with a sub-assembly. ``natural(ob)`` = the matrix_basis
-    a holder or such a part has without a view (default: what it has now). ``only`` = what piece ``only`` changes."""
+    a holder or such a part has without a view (default: what it has now). ``only`` = what piece ``only`` changes.
+    ``kinds`` = {uid: kind} of the pieces an earlier view of another kind moved (``Left``)."""
     from . import xviews
     by = mdl.by_uid
     carried = mdl.carried()
@@ -157,7 +158,7 @@ def items(mdl, kind: str, plan: dict, spins: dict, natural=None, only: str | Non
 
         def way(uid):
             if uid not in ways:
-                ways[uid] = turn_of(kind, by[uid]) @ moving[uid]
+                ways[uid] = turn_of((kinds or {}).get(uid, kind), by[uid]) @ moving[uid]
             return ways[uid]
 
         def over(ob) -> list:
@@ -207,6 +208,36 @@ def items(mdl, kind: str, plan: dict, spins: dict, natural=None, only: str | Non
         out.append(it)
     out += todo.values()
     return out
+
+
+class Left:
+    """What the views played so far in a film leave behind: each piece's way, at the share it stands at. The next view, or
+    a Back to CAD of one sub-assembly, starts from it: a joint's holder goes back only by the ways of the pieces that go
+    back (task 1000a: a sub-assembly put back left its cylinder's rod where the view had put it)."""
+
+    def __init__(self, mdl):
+        self.mdl = mdl
+        self.at: dict = {}                 # piece -> (offset, why, spin, kind, share)
+        self.stand: dict = {}              # object name -> the delta a view gave it
+
+    def drop_moved(self, now, differs) -> None:
+        """Pieces another step has moved since (Go to pose, a sequence) are no view's any more. ``now(ob)`` = the delta."""
+        for uid in list(self.at):
+            ob = self.mdl.by_uid.get(uid)
+            if ob is None or (ob.name in self.stand and differs(now(ob), self.stand[ob.name], 1e-7)):
+                del self.at[uid]
+
+    def plan(self, without=()) -> dict:
+        return {u: e[:2] for u, e in self.at.items() if u not in without}
+
+    def spins(self) -> dict:
+        return {u: e[2] for u, e in self.at.items() if e[2] is not None}
+
+    def kinds(self) -> dict:
+        return {u: e[3] for u, e in self.at.items()}
+
+    def share(self, uid) -> float:
+        return self.at[uid][4] if uid in self.at else 0.0
 
 
 def moves(it: Item) -> bool:

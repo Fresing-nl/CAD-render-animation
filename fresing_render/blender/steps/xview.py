@@ -45,9 +45,16 @@ def bake(k, b, f0, f1) -> None:
     spins: dict = {}
     mdl = xviews.model(scene)
     plan = xviews.plan_of(scene, view, wins, spins)
-    its = [it for it in xview_places.items(mdl, view.kind, plan, spins, natural)
-           if not it.ob.get(build.PROP_ROOT) and xview_places.moves(it)]
-    frames = _frames([wins.get(u) for it in its for _v, u in it.steps], a, z, f0, max(f1, f0 + 1))
+    left = k.xviews_left = getattr(k, "xviews_left", None) or xview_places.Left(mdl)
+    left.drop_moved(place_now, differs)
+    stays = left.plan(without=plan)                    # (what an earlier view moved and this one does not: it stays there)
+    its = [it for it in xview_places.items(mdl, view.kind, {**stays, **plan}, {**left.spins(), **spins}, natural,
+                                           kinds={u: x for u, x in left.kinds().items() if u in stays})
+           if not it.ob.get(build.PROP_ROOT) and xview_places.moves(it) and any(u not in stays for _v, u in it.steps)]
+    frames = _frames([wins.get(u) for it in its for _v, u in it.steps if u not in stays], a, z, f0, max(f1, f0 + 1))
+
+    def share_of(uid, at) -> float:
+        return left.share(uid) if uid in stays else XV.share_at(wins.get(uid), at)
     film = None
     if view.kind == "REALISTIC" and its:
         film = xview_touch.Film(view, block_label(b), plan, wins, frames, a, z, f0, max(f1, f0 + 1),
@@ -61,9 +68,12 @@ def bake(k, b, f0, f1) -> None:
 
         def delta(share, it=it, rinv=rinv):
             return rinv @ it.at(share)
-        d0 = delta(lambda uid: XV.share_at(wins.get(uid), a))
-        d1 = delta(lambda uid: XV.share_at(wins.get(uid), z))
-        parts = list(dict.fromkeys(frames[wins.get(u)] for v, u in it.steps if v.length > xview_places.TINY))
+        d0 = delta(lambda uid: share_of(uid, a))
+        d1 = delta(lambda uid: share_of(uid, z))
+        parts = list(dict.fromkeys(frames[wins.get(u)] for v, u in it.steps
+                                   if v.length > xview_places.TINY and u not in stays))
+        if not parts:
+            continue
         now = place_now(ob)
         keys = okeys.get(ob.name) or okeys.setdefault(ob.name, [(1, now, "CONSTANT", "AUTO")])
         if differs(now, d0, 1e-7):
@@ -82,6 +92,8 @@ def bake(k, b, f0, f1) -> None:
             go = {p: animation.ease_of(b, (p[1] - p[0]) / fps) for p in parts}
 
             def share(uid, f):
+                if uid in stays:
+                    return left.share(uid)
                 w = wins.get(uid)
                 ga, gb = frames[w]
                 sa, sz = XV.share_at(w, a), XV.share_at(w, z)
@@ -90,8 +102,10 @@ def bake(k, b, f0, f1) -> None:
             for f in at:
                 _merge(keys, f, delta(lambda uid, f=f: share(uid, f)), "LINEAR", "AUTO")
         _merge(keys, fb, d1, "CONSTANT")
-        ostate[ob.name] = d1
+        ostate[ob.name] = left.stand[ob.name] = d1
         n += it.piece
+    for uid, (off, why) in plan.items():
+        left.at[uid] = (off, why, spins.get(uid), view.kind, XV.share_at(wins.get(uid), z))
     if film is not None:                               # task 1000a: tested along the way as it is played
         if film.posed:
             _FILMS.append(film)

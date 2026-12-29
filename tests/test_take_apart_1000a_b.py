@@ -190,3 +190,74 @@ def test_a_picked_piece_that_is_gone_gives_the_choice_back_to_the_app():
     v = view(sc, target)
     v.start = "no such part"
     assert base(sc, v) == "LIFT.BASE" and freeways.start_text(sc, v) == "Starts with: LIFT.BASE"
+
+
+# ---------------------------------------------------------------------------
+# after a view: Back to CAD of one sub-assembly, a second view
+# ---------------------------------------------------------------------------
+
+def _film(sc, *steps):
+    """One film of steps of 1 s: ("XVIEW", view, from, to) or ("CAD", sub-assembly or None)."""
+    from fresing_render.blender import animation
+    an = sc.fresing.animations.add()
+    an.name, an.tail, an.fps = f"Film {len(sc.fresing.animations)}", 0.0, "25"
+    for i, st in enumerate(steps):
+        b = an.blocks.add()
+        b.kind, b.start, b.duration, b.easing = st[0], float(i), 1.0, "LINEAR"
+        if st[0] == "XVIEW":
+            b.xview, b.xview_from, b.xview_to = st[1].name, st[2], st[3]
+        else:
+            b.cad_whole = st[1] is None
+            if st[1] is not None:
+                b.target_uid, b.target_name = st[1].get("fr_uid"), st[1].get("fr_name")
+    animation.bake(sc, an)
+    return [places(sc, 1 + 25 * i) for i in range(len(steps) + 1)]
+
+
+@pytest.mark.parametrize("name", ["lift_moving", "luffer"])
+def test_back_to_cad_of_the_sub_assembly_takes_the_cylinder_home_too(name):
+    """A cylinder's rod hangs on a carrier outside the sub-assembly: it stayed 1.5 m away."""
+    sc, target = T.MODELS[name](load)
+    v = view(sc, target)
+    cad, out, home = _film(sc, ("XVIEW", v, 0, 100), ("CAD", target))
+    assert far(out, cad) > 0.2 and far(home, cad) < 1e-4
+
+
+def test_a_second_view_leaves_what_the_first_one_moved():
+    """The whole lift apart, then its base by a view of its own, then the base home: nothing else moves."""
+    from fresing_render.blender import logic
+    sc, target = T.lift_moving(load)
+    first, base_asm = view(sc, target), T.ob(sc, "LIFT.BASE.ASM")
+    second = view(sc, base_asm, "X", "The base")
+    cad, a, b, c, d = _film(sc, ("XVIEW", first, 0, 100), ("XVIEW", second, 0, 100), ("CAD", base_asm), ("CAD", None))
+    inside = {o.name for o in logic.Tree(sc).descendants(base_asm)} | {base_asm.name}
+    others = [n for n in cad if n not in inside and sc.objects[n].get("fr_kind") == "part"]
+    assert others and far(a, b, others) < 1e-4 and far(b, c, others) < 1e-4
+    assert far(cad, d) < 1e-4
+
+
+@pytest.mark.parametrize("name,piece", [("spindle", "COVER"), ("luffer", "ARM.BRACKET"), ("lift_moving", "LIFT.PLATFORM.PIN")])
+def test_the_answer_is_the_same_whatever_the_slider_shows(name, piece):
+    """The check measures from the closed machine, not from the pieces as the window shows them just now."""
+    sc, target = T.MODELS[name](load)
+    v = view(sc, target)
+
+    def answers():
+        got = []
+        for shown in (None, 100.0, 40.0, 0.0):
+            if shown is not None:
+                xviews.explode(sc, v)
+                xviews.state().shown = shown
+            xview_touch.forget()
+            got.append(sorted((m.a, m.b, round(m.t, 2)) for m in xview_touch.of_view(sc, v)))
+        res = movie(sc, v, 0.0, 100.0)                           # and Build, pressed while the view is shown
+        xviews.reset(sc)
+        return got, {frozenset((m.a, m.b)) for m in xview_touch.LAST}, res
+    got, _film_pairs, res = answers()
+    assert got == [[]] * 4 and not through(res)
+    r = xviews.row_of(v, xviews.uid_of(T.ob(sc, piece)), make=True)
+    r.offset, r.spread_at = (0.3, 0.1, 0.0), v.spread
+    r.win_set, r.win_start, r.win_end = True, 0.0, 20.0
+    got, film_pairs, _res = answers()
+    assert got[0] and all(g == got[0] for g in got), [len(g) for g in got]
+    assert film_pairs == {frozenset(g[:2]) for g in got[0]}

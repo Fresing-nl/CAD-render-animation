@@ -79,7 +79,7 @@ along its own axis), then what they held, outer pieces before inner ones. What t
 
 - **Each piece leaves in its own part of the Shown slider**: drag **Shown** from 0 % to 100 % and the pieces go one
   round after another – at 0 % everything is together, at 100 % everything that can leave has left.
-- **Starts with** says which piece stays while the others leave: put together again, the assembly **starts with it** – it
+- <a id="starts-with"></a>**Starts with** says which piece stays while the others leave: put together again, the assembly **starts with it** – it
   is step 1 of the [assembly instructions](#assembly-instructions). The app fills in the widest piece that stands on the
   ground (or the frame above it, when the machine stands on small feet; the biggest piece when nothing stands flat).
   Click the button and pick another piece in the list – the clicked one is near the top – and the order is worked out

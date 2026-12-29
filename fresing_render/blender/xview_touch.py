@@ -89,17 +89,18 @@ def _round(mdl, target) -> bool:
 
 
 class Machine:
-    """The model as it stands (``shown`` = the view's share of each piece's way now, taken off again) and what a view
-    moves in it."""
+    """The model as it stands and what a view moves in it. What a view moved already is taken off again: ``now(uid)`` = the
+    share of its way a piece stands at (a film's frame), or ``off(object)`` = how far the window's view shows it away
+    (``_shown``)."""
 
-    def __init__(self, scene, view, plan: dict, now=None):
+    def __init__(self, scene, view, plan: dict, now=None, off=None):
         from . import freeways, xview_places, xviews
         mdl = self.mdl = xviews.model(scene)
         by = mdl.by_uid
         self.way = {}                                  # uid -> its whole way in the world
-        for uid, (off, _why) in plan.items():
-            if uid in by and Vector(off).length > xview_places.TINY:
-                self.way[uid] = np.array(xview_places.turn_of(view.kind, by[uid]) @ Vector(off))
+        for uid, (d, _why) in plan.items():
+            if uid in by and Vector(d).length > xview_places.TINY:
+                self.way[uid] = np.array(xview_places.turn_of(view.kind, by[uid]) @ Vector(d))
         chain: dict = {}                               # object name -> the pieces it goes along with
         for uid in self.way:
             stack = [by[uid]]
@@ -121,6 +122,8 @@ class Machine:
         for k, o in enumerate(objs):                   # where each stands without the view
             for uid in chain.get(o.name, ()) if now is not None else ():
                 W[k, :3, 3] -= self.way[uid] * now(uid)
+            if off is not None:
+                W[k, :3, 3] -= off(o)
         c = np.einsum("nij,nkj->nki", W[:, :3, :3], bb) + W[:, None, :3, 3]
         lo, hi = c.min(axis=1), c.max(axis=1)
         mine = np.array([o.name in chain for o in objs], bool)
@@ -235,9 +238,36 @@ def known(scene, view):
         return None
 
 
+def _shown(scene, mdl):
+    """object -> the world vector the view shown in the window (whichever, with the rows it was shown with) holds it away
+    from where it stands without, or None. A view moves by straight moves only, so they add up along the parents."""
+    from . import xviews
+    if not xviews.shown_now(scene):
+        return None
+    was = {}
+    for uid, basis in xviews._S["touched"].items():
+        ob = xviews._object(mdl, uid)
+        if ob is not None and xviews._ours(ob, uid):
+            was[ob.name] = basis
+    got: dict = {}
+
+    def off(ob) -> np.ndarray:
+        if ob is None:
+            return np.zeros(3)
+        if ob.name not in got:
+            d = off(ob.parent)
+            if ob.name in was:
+                m = ob.matrix_parent_inverse.to_3x3()
+                if ob.parent is not None:
+                    m = logic.world(ob.parent).to_3x3() @ m
+                d = d + np.array(m @ (ob.matrix_basis.translation - was[ob.name].translation))
+            got[ob.name] = d
+        return got[ob.name]
+    return off
+
+
 def of_view(scene, view) -> list:
     """The pairs of a Realistic ``view`` that meet over the slider (``Machine.touches``); another kind: []."""
-    from ..core import xviews as X
     from . import xviews
     if view is None or view.kind != "REALISTIC":
         return []
@@ -245,18 +275,13 @@ def of_view(scene, view) -> list:
     if got is not None:
         return got
     t0 = time.perf_counter()
+    bpy.context.view_layer.update()                    # (what was placed a moment ago stands there only now)
     wins: dict = {}
     plan = xviews.plan_of(scene, view, wins)
-    now = None
-    if xviews.shown_now(scene) and xviews._S.get("view") == view.name:
-        s = float(xviews._S.get("shown", 1.0))
-
-        def now(uid):
-            return X.share_at(wins.get(uid), s)
     mdl = xviews.model(scene)
     out, rays = [], 0
     if _round(mdl, mdl.target(scene, view)) or not _proven(scene, view, mdl):
-        m = Machine(scene, view, plan, now)
+        m = Machine(scene, view, plan, off=_shown(scene, mdl))
         out = m.touches(m.moves(lambda uid: [(1.0, wins.get(uid))]))
         rays = m.model.tests
     _C["key"], _C["touches"] = _key(scene, view), out
