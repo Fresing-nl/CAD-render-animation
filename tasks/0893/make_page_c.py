@@ -26,6 +26,7 @@ def each(field, pairs, view=OPEN, **own):
     return [(say, {**own, field: x}, view) for x, say in pairs]
 
 
+AF = dict(turn=160, aim=[.72, 2.2], zoom=1.25)
 EDGE = dict(turn=135, aim=[.85, 1.35], zoom=4.0)
 LEFT = dict(OPEN, turn=-142)
 
@@ -70,7 +71,7 @@ SHEETS = {
         ("Length · height", "The arm slides to the container's length.", [("4 m long", dict(long=4.0), SIDE), ("7 m long", dict(long=7.0), SIDE), ("0.6 m high", dict(height=.6), SIDE), ("2.2 m high", dict(height=2.2, long=5.0), SIDE)]),
         ("Position · doors · over the load", "", [("Setting it down", dict(pose="setting"), dict(turn=112, aim=[.75, 1.7], zoom=.95)), ("Setting it down, 24°", dict(pose="setting", angle=24.0), dict(turn=112, aim=[.75, 1.7], zoom=.95)), ("Rear doors open", dict(doors="open"), REAR), ("Net", dict(cargo="rubble", net="net"), HIGH), ("Cloth", dict(cargo="rubble", net="cloth"), HIGH)])]),
     "skip_loader": ("Skip loader", "Heaps, net and cloth as on the hook lift.", "RAL 1003", None, [
-        ("Skip", "", each("kind", (("open", "Open"), ("flap", "With a flap at the rear"), ("lid", "With lids"), ("stack", "Two, one in the other"), ("none", "None")))),
+        ("Skip", "", each("kind", (("open", "Open"), ("flap", "With a flap at the rear"), ("lid", "With lids"), ("stack", "Two, one in the other"), ("none", "None")), HIGH)),
         ("Skip's size", "5 to 10 m³; the arms slide out for a long one.", [("5 m³", dict(size=5), SIDE), ("7 m³ (as usual)", {}, SIDE), ("10 m³", dict(size=10), SIDE)]),
         ("Position", "", [("Setting it down", dict(pose="setting"), dict(turn=112, aim=[.8, 1.6], zoom=.9)), ("Setting down 10 m³", dict(pose="setting", size=10), dict(turn=112, aim=[.8, 1.6], zoom=.9))])]),
     "container": ("Container carrier", "", "RAL 5010", "6x2", [
@@ -89,11 +90,11 @@ SHEETS = {
         ("Posts · wood · look", "", [("2 pairs of posts", dict(post_pairs=2), SIDE), ("8 pairs of posts", dict(post_pairs=8), SIDE), ("1.8 m high", dict(post_height=1.8), SIDE), ("No wood under the load", dict(cargo="pipes", bunks="none"), NEAR), ("Steel floor", dict(look="steel"), OPEN), ("Painted", dict(look="paint"), OPEN), ("Front wall 2.2 m high", dict(head_height=2.2), OPEN)])]),
     "a_frame": ("New: glass and slabs", "", "RAL 5010", None, [
         ("On it", "", each("cargo", (("empty", "Empty"), ("glass", "Glass"), ("stone", "Stone slabs"), ("marble", "Light marble"), ("walls", "Concrete walls")))),
-        ("Loaded · how full · frame · look", "", [("Only on the right", dict(cargo="stone", sides_used="right"), REAR), ("Only on the left", dict(cargo="stone", sides_used="left"), REAR), ("30 %", dict(cargo="glass", fill=30), REAR), ("Frame 1.6 m high", dict(rack_high=1.6), OPEN), ("Frame 2.6 m high", dict(rack_high=2.6), OPEN), ("Painted", dict(look="paint"), OPEN)])]),
+        ("Loaded · how full · frame · look", "", [("Only on the right", dict(cargo="stone", sides_used="right"), AF), ("Only on the left", dict(cargo="stone", sides_used="left"), AF), ("30 %", dict(cargo="glass", fill=30), AF), ("Frame 1.6 m high", dict(rack_high=1.6), OPEN), ("Frame 2.6 m high", dict(rack_high=2.6), OPEN), ("Painted", dict(look="paint"), OPEN)])]),
     "coil_well": ("New: steel coils in wells", "The number, the size and the wells go together: a coil always lies in its own well.", "RAL 7024", None, [
         ("On it · coils", "", [("Empty, wells open", dict(cargo="empty"), HIGH), ("1 coil, 2 m", dict(cargo="coils", coils=1, coil_across=2.0), OPEN), ("4 coils, 0.9 m", dict(cargo="coils", coils=4, coil_across=.9), OPEN), ("0.6 m wide", dict(cargo="coils", coil_wide=.6), OPEN), ("In film", dict(cargo="coils", wrapped="yes"), OPEN), ("Posts taken out", dict(cargo="coils", posts_in="none"), OPEN)])]),
     "gas_bottles": ("New: gas bottles", "", "RAL 2004", None, [
-        ("Colour of their shoulders", "", each("gas", (("mixed", "Mixed"), ("grey", "Grey"), ("green", "Green"), ("red", "Red"), ("blue", "Blue"), ("brown", "Brown")), NEAR, cargo="bottles")),
+        ("Colour of their shoulders", "", each("gas", (("mixed", "Mixed"), ("grey", "Grey"), ("green", "Green"), ("red", "Red"), ("blue", "Blue"), ("brown", "Brown")), dict(turn=135, aim=[.80, 2.5], zoom=2.4), cargo="bottles")),
         ("Roof · sides · how full", "", [("Empty", dict(cargo="empty"), OPEN), ("Sheet", dict(cargo="bottles", roof="sheet"), OPEN), ("Only its frame", dict(cargo="bottles", roof="bars"), OPEN), ("Sides 0.6 m", dict(cargo="bottles", side_height=.6), OPEN), ("Sides 1.6 m", dict(cargo="bottles", side_height=1.6), OPEN), ("40 %", dict(cargo="bottles", fill=40), OPEN)])]),
     "bales": ("New: straw and hay", "", "RAL 6018", "6x4", [
         ("On it · bales", "", [("Empty", dict(cargo="empty"), OPEN), ("Straw, round", dict(cargo="straw"), OPEN), ("Hay, large and square", dict(cargo="hay", bale="square"), OPEN), ("Straw, small and square", dict(cargo="straw", bale="small"), OPEN), ("Wrapped in film", dict(cargo="wrapped"), OPEN)]),

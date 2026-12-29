@@ -161,3 +161,15 @@ def test_a_tippable_body_tells_its_shape_and_how_much_goes_in():
             assert not z or max(z) < 4
     small, large = (cm.container(p.module.holds(p.v)[0][1]).shape.level for p in (piece(truck("tipper", height=x)) for x in (.8, 1.6)))
     assert 1.8 < large / small < 2.2
+
+
+def test_every_lamp_has_a_name_of_its_own():
+    """A box with things in its walls on another frame brought a second 'tape_side.L': the app refused the truck."""
+    from fresing_render.core import lamps
+    things = [["door", {"wall": "right", "at": 4.6}], ["window", {"wall": "right", "at": 2.8}]]
+    for i, own in [(i, {}) for i in (*OLD, *NEW)] + [("swap", {"places": things}), ("box", {"places": things})]:
+        for level in LEVELS:
+            m = model(truck(i, **own), level)
+            assert lamps.check(m.lamps) == [], (i, own, level)
+            names = {q.name for q in m.lamps}
+            assert {q.lamp.rpartition(":")[0] for q in m.parts if q.lamp} <= names, (i, own, level)
