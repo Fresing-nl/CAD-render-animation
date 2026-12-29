@@ -36,7 +36,7 @@ def rails(s, A, P, v):
 @drawn
 def metro(v):
     w = Say(v, toilet="no", decks="one", panes="band" if v.panes == "band" else "single", entry=None)
-    s = Look(v, LIMITS["body"], 1, drop=("PERSON BOOK", "STRAP", "RAIL HANGER", "POST RING", "SEAT FOOT"))
+    s = Look(v, LIMITS["body"], 1, drop=("PERSON BOOK", "STRAP", "RAIL HANGER", "POST RING", "SEAT FOOT", "SOLE RIB", "DOOR BACK"))
     P = Metro(w)
     P.proud = .046 if v.leaves == "outside" else 0.0
     A = Side(P.S, v, s.put)

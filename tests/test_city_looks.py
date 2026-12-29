@@ -13,7 +13,7 @@ import city_measure as C                                                        
 from fresing_render.core import vehicles as V                                          # noqa: E402
 from fresing_render.core.vehicles import looks, modular, train_frame as F              # noqa: E402
 
-BODIES = {"rail_metro_mid": "metro_car", "rail_tram_mid": "tram_car", "rail_tram_short": "tram_car", "rail_tram_old": "tram_car"}
+BODIES = {"rail_metro_mid": "metro_car", "rail_metro_tube": "metro_car", "rail_tram_mid": "tram_car", "rail_tram_short": "tram_car", "rail_tram_old": "tram_car"}
 HEADS = {"rail_metro_end": "cab_metro", "rail_metro_tube": "cab_tube", "rail_tram_end": "cab_tram", "rail_tram_old": "cab_round"}
 
 
@@ -102,7 +102,7 @@ def test_the_doors_of_a_round_tunnel_s_car_reach_round_into_the_roof_and_no_door
 
 
 def test_every_side_carries_a_number_and_a_logo():
-    for design in (*BODIES, "rail_metro_tube", "rail_tram_end"):
+    for design in (*BODIES, "rail_tram_end"):
         for wheels in ("covered", "open") if "tram" in design else (None,):
             sp = new(design, **({"body_wheels": wheels} if wheels else {}))
             for p in F.FRAME.layout(sp).pieces():

@@ -607,15 +607,16 @@ def beside(s, v, P, zb):
 
 def locker(s, v, kind, x, half, top, w, k):
     """One thing under the floor, between hangers: a box with doors, one with louvres, two air tanks."""
+    low = min(1.0, max(.3, (top - .12) / .54))                                 # a car close over the rail has less room (task 0905d2)
     if kind == "tank" and v.near:
         for y in (w - .42, -w + .42):
-            r = .19
-            s.put(revolve("AIR TANK", "blackpaint", [(0, -half), (r * .6, -half + .02), (r * .93, -half + .07), (r, -half + .13), (r, half - .13), (r * .93, half - .07), (r * .6, half - .02), (0, half)], v.pick(28, 14, 7), "x").moved(t=(x, y, top - .26)))
+            r = .19 * low
+            s.put(revolve("AIR TANK", "blackpaint", [(0, -half), (r * .6, -half + .02), (r * .93, -half + .07), (r, -half + .13), (r, half - .13), (r * .93, half - .07), (r * .6, half - .02), (0, half)], v.pick(28, 14, 7), "x").moved(t=(x, y, top - .26 * low)))
             for q in (-half * .6, half * .6):
-                s.put(tube("TANK STRAP", "galv", [(x + q, y + (r + .004) * math.cos(t), top - .26 + (r + .004) * math.sin(t)) for t in np.linspace(0, 2 * math.pi, v.pick(20, 10, 5))[:-1]], .007, 5, closed=True),
+                s.put(tube("TANK STRAP", "galv", [(x + q, y + (r + .004) * math.cos(t), top - .26 * low + (r + .004) * math.sin(t)) for t in np.linspace(0, 2 * math.pi, v.pick(20, 10, 5))[:-1]], .007, 5, closed=True),
                       rbox("TANK HANGER", "chassis", (.05, .05, .16), (x + q, y, top - .05), 0, 0))
         return
-    h = (.52, .46, .40)[k % 3]
+    h = (.52, .46, .40)[k % 3] * low
     s.box("UNDERFLOOR BOX", "chassis", (x - half, x + half), (-w + .16, w - .16), (top - h, top), .02, 2)
     if not v.near:
         return
@@ -627,7 +628,7 @@ def locker(s, v, kind, x, half, top, w, k):
         c, e = x - half + (i + .5) * 2 * half / m, half / m - .03
         s.both(M.slab("BOX DOOR", "chassis", rect(c - e, top - h + .04, c + e, top - .04, .02, v.pick(3, 1, 0)), SIDE, y, y + .012, v.pick(.003, 0, 0), seg=1))
         if kind == "louvre":
-            for z in np.linspace(top - h + .10, top - .10, v.pick(9, 5, 2)):
+            for z in np.linspace(top - h + .10 * low, top - .10 * low, max(2, round(v.pick(9, 5, 2) * low))):
                 s.both(M.slab("BOX LOUVRE", "greypaint", [(y + .012, z + .012), (y + .024, z - .012), (y + .026, z - .009), (y + .014, z + .015)], FRONT, c - e + .05, c + e - .05, 0))
         elif v.close:
             for q in (c - e * .55, c + e * .55):

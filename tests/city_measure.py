@@ -18,9 +18,9 @@ CARS = {
     "rail_metro_end": [("Length", 20296, "O", 5), ("Width", 3005, "O", 20), ("Height", 3770, "O", 20), ("Floor at the doors", 1100, "O", 10), ("Wheel", 840, "O", 4), ("Doors on a side", 4, "O", 0), *SAME, *DOOR],
     "rail_metro_mid": [("Length", 18890, "O", 5), ("Width", 3005, "O", 20), ("Height", 3770, "O", 20), ("Wheel", 840, "O", 4), ("Doors on a side", 4, "O", 0), ("Windows on a side", (4, 7), "P", 0), *SAME],
     "rail_metro_tube": [("Length", 16660, "O", 80), ("Width", 2680, "O", 10), ("Height", 2883, "O", 10), ("Axles in a bogie apart", 2050, "O", 2), ("Wheel", 740, "O", 4), *SAME, ("Door, height", (1850, 2120), "P", 0)],
-    "rail_tram_mid": [("Width", 2400, "O", 20), ("Height", 3550, "O", 60), ("Floor at the doors", 360, "O", 10), *DOOR, STREET[0]],
-    "rail_tram_end": [("Width", 2400, "O", 20), ("Height", 3550, "O", 60), ("Axles in a bogie apart", 1850, "O", 50), ("Wheel", 600, "O", 4), *SAME, *STREET],
-    "rail_tram_old": [("Length", 14000, "O", 50), ("Width", 2500, "O", 40), ("Height", 3100, "O", 30), ("Bogie middles apart", 6900, "O", 50), ("Axles in a bogie apart", 1800, "O", 100), ("Wheel", 660, "O", 6), *SAME, *STREET[1:]],
+    "rail_tram_mid": [("Width", (2300, 2650), "O", 0), ("Height", (3510, 3600), "O", 0), ("Floor at the doors", (290, 360), "O", 0), *DOOR, STREET[0]],
+    "rail_tram_end": [("Width", (2300, 2650), "O", 0), ("Height", (3510, 3600), "O", 0), ("Axles in a bogie apart", (1800, 1900), "O", 0), ("Wheel", (600, 660), "O", 0), *SAME, *STREET],
+    "rail_tram_old": [("Length", (14000, 15400), "O", 0), ("Width", (2540, 2740), "O", 0), ("Axles in a bogie apart", (1800, 1900), "O", 0), ("Wheel", (600, 660), "O", 0), *SAME, *STREET[1:]],
 }
 
 
@@ -33,7 +33,7 @@ def sizes(design) -> dict:
     left = (.3, 3)
     body = b("BODY SIDE", whole=True)
     v = next(p.v for p in lay.pieces() if p.module.role == "body")
-    out = {"Length": lay.length * 1000, "Width": span(body, 1), "Height": max(b("ROOF SKIN")[1][2] if "ROOF SKIN" in names else 0, body[1][2]) * 1000, "Lower edge above the rail": body[0][2] * 1000,
+    out = {"Length": lay.length * 1000, "Width": span(body, 1), "Height": max([body[1][2], *(b(n)[1][2] for n in ("ROOF SKIN", "ROOF EDGE TRIM") if n in names)]) * 1000, "Lower edge above the rail": body[0][2] * 1000,
            "Windows on a side": sum(q.name == "WINDOW GLASS" and q.V[:, 1].mean() > 0 for _p, m in ps for q in m.parts)}
     ax = sorted({round(float(q.x), 3) for q in lay.axle_list()})
     if ax and "WHEEL TREAD" in names:

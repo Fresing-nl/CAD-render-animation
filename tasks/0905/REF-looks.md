@@ -74,3 +74,22 @@ Published sizes of all kinds with their sources: `REF-trains.md`, family 3. Only
 
 What the photos taught: the **dark cap** over the screen runs into the roof on nearly every new train; the lower edge is **stepped**, low between the bogies and high over them; doors are grey, not in the train's
 colour, and stand **in the low part**; one sees **through** a car, window to window, by day, and its lit ceiling from dusk on; the roof is full.
+
+## Metro and trams (task 0905d2)
+
+To hold beside them (links only; **none of these photos could be opened in our web session**, the photo site limits automatic downloads – so every shape below is by eye): [metro](https://commons.wikimedia.org/wiki/File:Amsterdam_Metro_M5,_2022.jpg) ·
+[shoe for the third rail](https://commons.wikimedia.org/wiki/File:Amsterdam_Metro_contact_shoe.jpg) · [metro for a round tunnel](https://commons.wikimedia.org/wiki/File:London_Underground_2009_Stock_front.jpg) ·
+[low-floor tram](https://commons.wikimedia.org/wiki/File:CAF_Urbos_GVB_Amsterdam_type_15G.jpg) · [another](https://commons.wikimedia.org/wiki/File:RSAG_Tramlink_6N2.JPG). Sizes: the Wikipedia pages of these kinds, and `REF-trains.md`, family 3.
+
+| What | mm | From |
+| --- | --- | --- |
+| Metro: end car · middle car · width · height | 20,296 · 18,890 · 3,005 · 3,770 | O |
+| Metro: floor · wheel new / worn · doors on a side | 1,100 · 840 / 760 · 4 | O |
+| Round tunnel: car · width · height | 16,585–16,883 · 2,680 · 2,883 | O |
+| Round tunnel: axles in a bogie · wheel | 2,050 · 740 | O |
+| Tram: width · height · floor at the doors | 2,300–2,650 · 3,510–3,600 · 290–360 | O |
+| Tram: axles in a bogie · wheel | 1,800–1,900 · 600 | O |
+| Old tram: length · width · wheel | 14,020–15,390 · 2,540–2,740 · 660 | O |
+| Back to back · rim width | 1,360 · 135 | S; many town networks differ, ours run on the app's normal track |
+| Doors, lamps and indicators: height above the floor or the street | the range on the page | S or E |
+| All fronts, the inside, small parts, the third rail's shoe | – | E: drawn by eye, no maker's front |

@@ -71,7 +71,12 @@ def gangway(v):
     e = .045
     s.put(M.slab("PASSAGE FRAME", "chassis", ring(half + e, z0 - e, z1 + e, .19, v.pick(7, 4, 2)), FRONT, 0, .034, .004, holes=[ring(half - .10, z0 + .10, z1 - .10, .10, 5)], seg=1),
           M.slab("PASSAGE FRAME", "alu", ring(half + .012, z0 - .012, z1 + .012, .17, v.pick(7, 4, 2)), FRONT, d - .022, d, .003, holes=[ring(half - .10, z0 + .10, z1 - .10, .10, 5)], seg=1))
-    for y, sag in ((.98, .20), (1.06, .26), (-1.02, .22)) if half < .95 else ((.55, .16), (.66, .22), (-.60, .18)):          # wires to the next car
+    if tram:                                                                         # low over the street there is no room: a tram's wires go from roof to roof
+        z = max(z1 + .14, v.high - .27)
+        for y in (.30, .37, .44, -.36, -.43):
+            s.put(M.hose([(-.10, y, z), (.02, y, z + .015), (d * .6, y, z - .035), (d, y, z - .045)], .016))
+            s.close(M.slab("SOCKET", "blackpaint", M.rect(y - .030, z - .03, y + .030, z + .03, .008, 2), FRONT, -.13, -.07, .004, seg=1))
+    for y, sag in () if tram else ((.98, .20), (1.06, .26), (-1.02, .22)) if half < .95 else ((.55, .16), (.66, .22), (-.60, .18)):          # wires to the next car
         z = z0 - .08 if half > .95 else z0 + .10
         s.put(M.hose([(-.01, y, z), (.08, y, z - .02), (d * .6, y, z - sag * .8), (d, y, z - sag)], .016))
         s.close(M.slab("SOCKET", "blackpaint", M.rect(y - .05, z - .05, y + .05, z + .05, .012, 2), FRONT, 0, .045, .004, seg=1))
