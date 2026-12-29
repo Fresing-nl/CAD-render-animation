@@ -9,6 +9,10 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+
+## On the train
+
+train 0.2.726 · train/0.2.726 · bba4c94e43fa7349de4fdf6e5e97ec16015573a4 · tasks 0981, 0984a, 0973 · started 29 Dec 20:50
 task 0981 · task/0981-group-counts-once · da1f1d0530af139ac1132709dbc42e80b41e8bda · run 52586180516 · queued 29 Dec 20:42
 task 0984a · task/0984a-milling-program · afc39565312a845b4b0bc79100a371ff16c6661a · run 52587462982 · queued 29 Dec 20:42
 task 0973 · claude/brave-dirac-mvl17e · 74e436d3c8680a23ff89bfa084806d73520e3371 · run 52590089108 · queued 29 Dec 20:49
