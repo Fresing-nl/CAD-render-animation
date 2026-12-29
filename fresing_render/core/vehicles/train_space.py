@@ -346,7 +346,7 @@ class Layout:
             for lx, gap, what, more in got:
                 if what == "loads":
                     k, m, v, t = more
-                    self.puts.append(Put("loads", k, m, v, x - lx / 2, b.z, t if t is not None else -m.full))
+                    self.puts.append(Put("loads", k, m, v, x - lx / 2, b.z, t if t is not None else -float(m.full(v) if callable(m.full) else m.full)))
                 else:
                     fixed.append(self._stand(*more, x - lx / 2, b))
                 x -= lx + gap
@@ -638,17 +638,19 @@ class Layout:
 
     def axle_list(self) -> list:
         y = self.gauge / 2 + RAIL
+        if not self.gear.wheels:
+            return []
         return [Axle(s.x + a, y, self.wheel_r, .135, {"L": n, "R": n}, driven=self.motor(s, k)) for s in self.bogies() for k, (a, n) in enumerate(zip(s.axles, s.sets))]
 
     def pieces(self) -> list:
         """Every shape in its place."""
         many = "s" if len(self.bogies()) > F.MANY else ""
         self.facts["stand_x"] = round(self.pins[0][0] - self.body_x, 3) if self.pins else 0.0
-        out = [Piece(self.body, self.val("body", self.body), (self.body_x, 0.0, 0.0), kind="body")]
+        out = [Piece(self.body, self.val("body", self.body), (self.body_x, 0.0, 0.0), kind=self.body.limit)]
         for n, e, s in (("head", "front", 1), ("tail", "rear", -1)):
             m = self.mod[n]
             if m.make is not None:
-                out.append(Piece(m, self.val(n, m, end=e, end_z=self.mod[e].height[2], reach=self.reach[e]), (self.body_x + s * self.body_l / 2, 0.0, 0.0), (s, s), kind="head"))
+                out.append(Piece(m, self.val(n, m, end=e, end_z=self.mod[e].height[2], reach=self.reach[e]), (self.body_x + s * self.body_l / 2, 0.0, 0.0), (s, s), kind=m.limit))
             m = self.mod[e]
             if m.make is not None:
                 out.append(Piece(m, values(m, {}, {**self.facts, "end": e, "end_z": m.height[2], "reach": m.reach}), (s * self.length / 2, 0.0, 0.0), (s, s), kind="end"))
@@ -660,11 +662,11 @@ class Layout:
                 out.append(Piece(beam, values(beam, {}, {**self.facts, "spread": round(max(under) - min(under), 3)}), (s.x, 0.0, 0.0), turn, s.name, "beam"))
                 continue
             out.append(Piece(self.gear, self.val("gear", self.gear), (s.x, 0.0, 0.0), turn, s.name, "bogie" + many))
-            for k, (a, n) in enumerate(zip(s.axles, s.sets)):
+            for k, (a, n) in enumerate(zip(s.axles, s.sets) if self.gear.wheels else ()):
                 out.append(Piece(wheels, values(wheels, {}, {**self.facts, "driven": bool(self.motor(s, k))}), (round(s.x + a, 4), 0.0, self.wheel_r), node=n, kind="set" + many))
         for p in self.puts:
             s = -1 if p.field == "rear_on" else 1
-            out.append(Piece(p.module, p.v, (p.x, 0.0, p.z), (s, s), kind="load" if p.field == "loads" else "thing",
+            out.append(Piece(p.module, p.v, (p.x, 0.0, p.z), (s, s), kind=p.module.limit,
                              says=words.piece({**p.v.says, "number": p.v.says.get("number") or words.container(self.sp, p.k)}) if p.v.says else ()))
         for x, z in self.pins:
             m = F.module("shape", "stand")

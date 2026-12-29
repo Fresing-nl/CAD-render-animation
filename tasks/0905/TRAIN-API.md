@@ -57,6 +57,12 @@ Metres, x to the front, y to the left. **The vehicle's x = 0 is the middle betwe
 | thing | 12,000 | 1,800 | 120 | 12 |
 | load | 24,000 | 3,200 | 260 | 12 |
 | stand | 3,000 | 500 | 40 | 0 |
+| works | 45,000 | 8,000 | 900 | 24 |
+| gantry | 95,000 | 16,000 | 1,500 | 60 |
+| machine | 150,000 | 28,000 | 1,700 | 60 |
+| machine_cab | 60,000 | 16,000 | 900 | 28 |
+
+The last four (0907c) are for a working machine: a module asks for them with `limit="works"` (`Body`, `Head`, `Thing`, `Load`; else the limit of its role).
 
 `set` = one wheelset. The whole vehicle 300,000 · 60,000 · 6,000 · 300. With more than four bogies the bogies and wheelsets take the plainer lines `bogies` and `sets` (`v.many`). `BUDGET` and `FAR` in `train_frame.py`. Shapes are shared: forty equal wagons cost one. The plain modules are `close=False`: whoever draws one in detail adds the Close-up.
 

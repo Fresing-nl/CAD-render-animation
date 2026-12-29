@@ -1,10 +1,10 @@
-"""What trains brought (task 0905b): a wheel's rim and disc, the roof's paint, porcelain, bare copper, a red tap and a yellow one."""
+"""What trains brought (task 0905b): a wheel's rim and disc, the roof's paint, porcelain, bare copper, a red tap and a yellow one; new tarred sleepers (0907c)."""
 
 LOOKS = {
     "tread": ((.50, .48, .45), .22, 1, 0, .2), "wheelrust": ((.115, .062, .038), .72, .2, 0, .6), "roofgrey": ((.085, .090, .096), .42, 0, .3, 1.1),
     "porcelain": ((.150, .046, .022), .14, 0, .8, .4), "copper": ((.44, .20, .11), .42, 1, 0, .5), "tap_red": ((.56, .018, .014), .34, 0, .3, .4),
     "tap_yellow": ((.78, .50, .012), .34, 0, .3, .4), "bogiegrey": ((.115, .118, .120), .46, 0, .2, 1.2),
-    "discrust": ((.135, .080, .052), .50, .45, 0, .8), "scuffed": ((.17, .172, .175), .46, .70, 0, 1.0),
+    "tarwood": ((.052, .038, .028), .80, 0, 0, .8), "discrust": ((.135, .080, .052), .50, .45, 0, .8), "scuffed": ((.17, .172, .175), .46, .70, 0, 1.0),
     # containers: thick paint, dull from the sea
     "box_rust": ((.190, .040, .024), .50, 0, .15, 1.2), "box_blue": ((.020, .085, .240), .48, 0, .15, 1.2), "box_grey": ((.420, .440, .440), .50, 0, .15, 1.2), "box_green": ((.018, .130, .070), .50, 0, .15, 1.2),
     "box_orange": ((.560, .130, .018), .48, 0, .15, 1.2), "box_white": ((.640, .640, .610), .46, 0, .15, 1.2), "box_sand": ((.430, .340, .200), .50, 0, .15, 1.2), "box_navy": ((.012, .026, .085), .46, 0, .15, 1.2),

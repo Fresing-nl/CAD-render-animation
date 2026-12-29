@@ -25,8 +25,10 @@ GAUGES = ((1.435, "Normal, 1435 mm"), (1.0, "Metre, 1000 mm"), (1.067, "Cape, 10
 
 # triangles: close, near, light. More is thinned out. The whole vehicle: 300,000, 60,000, 6,000, far 300 (tasks/0885-simple-and-detailed-vehicles.md)
 BUDGET = {"body": (90000, 16000, 1700), "head": (50000, 9000, 900), "bogie": (24000, 5000, 320), "set": (5000, 900, 110), "bogies": (9000, 1300, 100), "sets": (2000, 260, 40),
-          "beam": (5000, 900, 60), "end": (9000, 1300, 120), "thing": (12000, 1800, 120), "load": (24000, 3200, 260), "stand": (3000, 500, 40)}
-FAR = {"body": 60, "head": 28, "bogie": 12, "bogies": 12, "set": 0, "sets": 0, "beam": 0, "end": 0, "thing": 12, "load": 12, "stand": 0}
+          "beam": (5000, 900, 60), "end": (9000, 1300, 120), "thing": (12000, 1800, 120), "load": (24000, 3200, 260), "stand": (3000, 500, 40),
+          "works": (45000, 8000, 900), "gantry": (95000, 16000, 1500),                   # a machine within the vehicle, and one that runs along the train (0907c): ``Thing.limit``
+          "machine": (150000, 28000, 1700), "machine_cab": (60000, 16000, 900)}          # … and the one that lays the track: alone in its train
+FAR = {"body": 60, "head": 28, "bogie": 12, "bogies": 12, "set": 0, "sets": 0, "beam": 0, "end": 0, "thing": 12, "load": 12, "stand": 0, "works": 24, "gantry": 60, "machine": 60, "machine_cab": 28}
 MANY = 4                                # with more bogies than this they take the plainer limits ``bogies`` and ``sets``
 
 # what switches a lamp of a train. Its lamps are road lamps in shape and light; their function says at which end they are and what colour, so
@@ -85,6 +87,7 @@ class Body(Module):
     usual: dict = field(default_factory=dict)   # {"gear": "goods", "head": "wall", …}: with this body when the start does not say
     says: tuple = ()                    # what it has a place for: "number", "name" (strips: ``words.strip``), "mark" (the middle of its side: ``Model.logo``)
     zone: int = 1                       # its paint can have a colour beside the cabs' (they are zone 0)
+    limit: str = "body"                 # as ``Thing.limit``
     role = "body"
 
 
@@ -94,6 +97,7 @@ class Head(Module):
     kinds: tuple = ("rail_coach",)
     long: Callable = lambda v: 0.0      # metres it adds
     says: tuple = ()                    # as ``Body.says``
+    limit: str = "head"                 # as ``Thing.limit``
     role = "head"
 
 
@@ -110,6 +114,7 @@ class Gear(Module):
     speed: float = 120.0                # km/h
     bend: float = 75.0                  # the smallest radius it takes
     gauges: tuple = (1.435, 1.52, 1.668)
+    wheels: bool = True                 # False: it does not run on the rails (a crawler on the ballast): ``axles`` is where it touches the ground, no wheelset is drawn there
     role = "gear"
 
 
@@ -142,6 +147,7 @@ class Thing(Module):
     most: int = 1
     power: float = 0.0                  # volts it takes from a wire
     usual: dict = field(default_factory=dict)   # its own numbers when nothing was said: {"long": 1.2}
+    limit: str = "thing"                # whose limit of triangles it has (``BUDGET``)
     role = "thing"
 
 
@@ -150,10 +156,11 @@ class Load(Module):
     """Something that stands on a wagon. x = 0 its middle, z = 0 what it stands on."""
     size: Callable = lambda v: (6.058, 2.438, 2.591)
     on: str = "container"               # which bays take it
-    full: float = 14.0                  # tonnes when nothing was said
+    full: object = 14.0                 # tonnes when nothing was said, or full(v): a stack weighs what is in it
     most: float = 30.48
     gap: float = .08                    # metres to the next one
     usual: dict = field(default_factory=dict)   # its own numbers when nothing was said
+    limit: str = "load"                 # as ``Thing.limit``
     role = "load"
 
 
