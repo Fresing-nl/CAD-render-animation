@@ -9,6 +9,7 @@ Places are the core's coordinates (m), z up."""
 
 from __future__ import annotations
 
+import functools
 import math
 
 import numpy as np
@@ -236,32 +237,42 @@ SOFT = (1, 2, 3, 5, 8, 13, 21)        # cells: the blurs there are, three boxes 
 #                                       (never less than one: a fresh puff is no dot)
 
 
-def _blur(a, axis: int, w: int):
-    """Three boxes of ``w`` cells to each side ≈ a bell."""
-    for _ in range(3 if w else 0):
-        a = np.moveaxis(a, axis, 0)
-        pad = np.zeros((w + 1, *a.shape[1:]), a.dtype)
-        s = np.cumsum(np.concatenate([pad, a, pad[:w]]), 0)
-        a = np.moveaxis((s[2 * w + 1:] - s[:-2 * w - 1]) / F(2 * w + 1), 0, axis)
-    return a
+@functools.lru_cache(maxsize=256)
+def _boxes(n: int, w: int):
+    """Three boxes of ``w`` cells to each side ≈ a bell, over ``n`` cells with nothing beside them, as one matrix (its own transpose)."""
+    i = np.arange(n)
+    one = (np.abs(i[:, None] - i[None, :]) <= w) / (2.0 * w + 1.0)
+    return (one @ one @ one).astype(F)
 
 
-def box(P, cell: float, dust: float, cloud: float, look=None, most: int = MOST):
+def _blur(a, w: int):
+    """``a`` (nz, ny, nx) blurred along all three."""
+    a = np.matmul(np.matmul(_boxes(a.shape[1], w), a), _boxes(a.shape[2], w))
+    return (_boxes(a.shape[0], w) @ a.reshape(a.shape[0], -1)).reshape(a.shape)
+
+
+def box(P, cell: float, dust: float, cloud: float, look=None, most: int = MOST, water=None):
     """(block (nz, n, n) of 1/m, its first cell's middle (x, y, z)) – None when there is nothing to see. ``dust`` / ``cloud``: the thickest of
-    each (1/m). ``look``: (x, y) it lies round when the puffs reach farther than a block."""
+    each (1/m). ``look``: (x, y) it lies round when the puffs reach farther than a block. ``water``: its height; the cloud ends there (task
+    0920: spread wide, a third of it stood over the sea like mist)."""
     if P is None or not len(P):
         return None
     wide = np.sqrt(P[:, WIDE])
     room = 2.0 * wide
     lo, hi = (P[:, :3] - room[:, None]).min(0), (P[:, :3] + room[:, None]).max(0)
+    if water is not None and (P[:, WET] > 0.5).all():
+        hi[2] = max(min(hi[2], water), lo[2])
     n = int(max(math.ceil((hi[:2] - lo[:2]).max() / cell) + 2, STEP))
     n = min(-(-n // STEP) * STEP, most)
-    nz = int(min(-(-int(math.ceil((hi[2] - lo[2]) / cell) + 2) // FLAT) * FLAT, HIGH))
+    tall = -(-int(math.ceil((hi[2] - lo[2]) / cell) + 2) // FLAT) * FLAT
+    nz = int(min(tall, HIGH))
+    low = math.floor(lo[2] / cell) if tall <= HIGH else math.ceil(hi[2] / cell) + 1 - nz     # (task 0920: over a deep slot the block hangs from the
+    #                             cloud's top. From its deepest puff, a new one every picture, it went up and down and cut the top off)
     mid = (lo + hi)[:2] / 2
     if look is not None and (hi[:2] - lo[:2]).max() > (n - 2) * cell:
         reach = np.maximum((hi - lo)[:2] / 2 - (n - 2) * cell / 2, 0.0)
         mid = np.clip(np.asarray(look, float), mid - reach, mid + reach)
-    o = np.array([*np.floor(mid / cell - n / 2), math.floor(lo[2] / cell)])               # (whole cells: the block never swims)
+    o = np.array([*np.floor(mid / cell - n / 2), low])               # (whole cells: the block never swims)
     g = P[:, :3] / cell - o
     out = np.zeros((nz, n, n), F)
     for wet, thick in ((False, dust), (True, cloud)):
@@ -280,26 +291,36 @@ def box(P, cell: float, dust: float, cloud: float, look=None, most: int = MOST):
             on = some & (share > 0)
             if not on.any():
                 continue
-            part = np.zeros(nz * n * n, F)
             q = g[on]
             base = np.floor(q).astype(int)
             f = q - base
             m = P[on, M] * share[on] / F(cell ** 3)
+            # (task 0920: only the cells the blur can reach from these puffs; the rest of the block stays 0)
+            a = np.clip(base.min(0) - 3 * r, 0, (n, n, nz))
+            b = np.clip(base.max(0) + 2 + 3 * r, 0, (n, n, nz))
+            size = b - a
+            if (size <= 0).any():
+                continue
+            nx, ny, high = (int(v) for v in size)
+            part = np.zeros(high * ny * nx, F)
+            base -= a
             for c in range(8):
                 e = np.array([c & 1, c >> 1 & 1, c >> 2])
                 i = base + e
-                ok = ((i >= 0) & (i < (n, n, nz))).all(1)
+                ok = ((i >= 0) & (i < size)).all(1)
                 s = np.where(e, f, 1 - f).prod(1) * m
-                part += np.bincount((i[ok, 2] * n + i[ok, 1]) * n + i[ok, 0], s[ok], nz * n * n).astype(F)
-            part = part.reshape(nz, n, n)
-            for ax in range(3):
-                part = _blur(part, ax, r)
-            sumd += part
-        out += F(CAP * thick) * (1 - np.exp(-sumd * F(THICK[wet] / CAP)))
+                part += np.bincount((i[ok, 2] * ny + i[ok, 1]) * nx + i[ok, 0], s[ok], len(part)).astype(F)
+            sumd[a[2]:b[2], a[1]:b[1], a[0]:b[0]] += _blur(part.reshape(high, ny, nx), r)
+        part = F(CAP * thick) * (1 - np.exp(-sumd * F(THICK[wet] / CAP)))
+        if wet and water is not None:
+            part *= np.clip(water / cell - (o[2] + np.arange(nz)), 0.0, 1.0).astype(F)[:, None, None]
+        out += part
     if n == most:                                                                       # it runs out softly at the block's edge
         e = np.minimum(np.arange(n), np.arange(n)[::-1]) / F(6.0)
         e = np.minimum(e, 1.0)
         out *= e[None, :, None] * e[None, None, :]
+    if tall > HIGH:
+        out *= np.minimum(np.arange(nz) / F(8.0), 1.0)[:, None, None]                     # and downwards
     out[out < 0.004] = 0.0
     if not out.any():
         return None

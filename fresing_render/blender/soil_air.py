@@ -172,7 +172,7 @@ class Dust:
         cam = scene.camera.matrix_world.translation if scene.camera is not None else None
         P = air.at(k)
         got = A.box(P, cell, A.sees(s.dust), 3.0 / s.sight if s.sight > 0 else 0.0, None if cam is None else (cam.x, cam.y),
-                    A.MOST if whole else VIEW_MOST)
+                    A.MOST if whole else VIEW_MOST, air.water)
         self._show(True)
         if got is None:
             got = np.zeros((2, 2, 2), np.float32), np.zeros(3)

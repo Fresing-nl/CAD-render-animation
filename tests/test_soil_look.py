@@ -334,3 +334,85 @@ def test_a_growing_cloud_never_softens_all_at_once():
         before = big
     c = np.array(changes[2:])
     assert c.sum() > 50 and c.max() < 0.05 * c.sum(), np.round(c, 2)            # (it was a third of it all in one picture)
+
+
+def test_the_cheap_cloud_is_the_same_cloud():
+    """Task 0920: ``box`` blurs only the cells the puffs reach, with one matrix a side. Here the slow way: every puff's eight cells over the whole
+    block, three boxes a side."""
+    rng = np.random.default_rng(920)
+
+    def boxes(a, w):
+        for ax in range(3):
+            for _ in range(3):
+                a = np.apply_along_axis(lambda v: np.convolve(np.pad(v, w), np.full(2 * w + 1, 1.0 / (2 * w + 1)), "valid"), ax, a)
+        return a
+    for trial in range(4):
+        n = 25
+        P = np.zeros((n, 8), np.float32)
+        P[:, :2], P[:, 2] = rng.normal(0, 1.2, (n, 2)), rng.uniform(-3.0 * (trial % 2), 1.0, n)
+        P[:, SA.M], P[:, SA.WIDE], P[:, SA.WET] = rng.uniform(1e-4, 3e-3, n), rng.uniform(0.005, 0.8, n), rng.random(n) < 0.5 * (trial > 1)
+        cell = 0.2
+        got, o = SA.box(P, cell, 0.9, 1.1)
+        want = np.zeros(got.shape)
+        have = [r * (r + 1.0) for r in SA.SOFT]
+        for wet, thick in ((False, 0.9), (True, 1.1)):
+            total = np.zeros(got.shape)
+            for p in P[(P[:, SA.WET] > 0.5) == wet]:
+                w2 = min(max(float(p[SA.WIDE]) / cell ** 2, have[0]), have[-1])
+                k = max(i for i in range(len(have) - 1) if have[i] <= w2)
+                up = (w2 - have[k]) / (have[k + 1] - have[k])
+                g = (p[:3] - o) / cell
+                b = np.floor(g).astype(int)
+                one = np.zeros(got.shape)
+                for c in np.ndindex(2, 2, 2):
+                    i = b + c
+                    if (i >= 0).all() and (i < got.shape[::-1]).all():
+                        one[i[2], i[1], i[0]] += float(np.where(c, g - b, 1 - (g - b)).prod()) * float(p[SA.M]) / cell ** 3
+                for level, share in ((k, 1 - up), (k + 1, up)):
+                    if share > 0:
+                        total += share * boxes(one, SA.SOFT[level])
+            want += SA.CAP * thick * (1 - np.exp(-total * SA.THICK[wet] / SA.CAP))
+        seen = want > 0.005
+        seen[-1] = False
+        if len(got) == SA.HIGH:
+            seen[:8] = False                                                              # (it runs out softly downwards)
+        assert seen.sum() > 100 and np.abs(got - want)[seen].max() < 1e-4
+
+
+def test_a_cloud_over_a_deep_slot_does_not_jump():
+    """Task 0920: the block is ``HIGH`` cells high; which puff is the deepest one must not move it, and the cloud's top stays in it."""
+    rng = np.random.default_rng(3)
+    P = np.zeros((400, 8), np.float32)
+    P[:, :2], P[:, 2] = rng.normal(0, 0.6, (400, 2)), rng.uniform(-6.0, -0.1, 400)
+    P[:, SA.M], P[:, SA.WIDE], P[:, SA.WET] = 3e-4, 0.03, 1.0
+    P[0, 2] = -0.1
+    whole, at = SA.box(P, 0.14, 0.0, 1.5)
+    top = at[2] + 0.14 * (np.nonzero(whole.max((1, 2)))[0].max())
+    assert top > -0.2
+    for deepest in (-6.5, -7.3, -9.0):                                                    # one more, far down in the slot
+        Q = np.concatenate([P, P[:1]])
+        Q[-1, 2] = deepest
+        got, o = SA.box(Q, 0.14, 0.0, 1.5)
+        assert np.allclose(o, at) and np.abs(got - whole)[16:].max() < 1e-5
+
+
+@pytest.mark.parametrize("deep", (1.0, 7.0))
+def test_no_cloud_stands_over_the_water(deep):
+    """Task 0920: the cloud ends at the sea's surface, however wide it spread; below it stays, a little thinner just under the surface. Dust in the air stays."""
+    rng = np.random.default_rng(4)
+    P = np.zeros((400, 8), np.float32)
+    P[:, :2], P[:, 2] = rng.normal(0, 0.8, (400, 2)), rng.uniform(-2.1 - deep, -2.18, 400)
+    P[:, SA.M], P[:, SA.WIDE], P[:, SA.WET] = 4e-3, 0.6, 1.0
+    free, a = SA.box(P, 0.14, 0.0, 1.5)
+    assert free[a[2] + 0.14 * np.arange(len(free)) > -2.1].sum() > 0.05 * free.sum()       # (what it was)
+    got, o = SA.box(P, 0.14, 0.0, 1.5, None, SA.MOST, -2.1)
+    z, za = o[2] + 0.14 * np.arange(len(got)), a[2] + 0.14 * np.arange(len(free))
+    assert got[z > -2.1].max(initial=0.0) == 0.0 and got[(z > -2.4) & (z < -2.2)].max() > 0.05
+    same = [(k, int(np.argmin(np.abs(za - h)))) for k, h in enumerate(z) if h < -2.3 and k >= 8 and np.abs(za - h).min() < 1e-6]
+    same = [(k, q) for k, q in same if z[k] > -2.9]                                        # (a block lacks what spreads in from below it)
+    assert len(same) > 1
+    for k, q in same:
+        assert np.abs(got[k] - free[q]).max() < 0.1 * free.max()
+    dry = P.copy()
+    dry[:, SA.WET] = 0.0
+    assert np.array_equal(SA.box(dry, 0.14, 1.0, 1.5)[0], SA.box(dry, 0.14, 1.0, 1.5, None, SA.MOST, -2.1)[0])
