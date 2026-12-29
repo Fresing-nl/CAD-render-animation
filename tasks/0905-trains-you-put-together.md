@@ -157,7 +157,7 @@ diesel or battery shunter · two-way loco for a yard · an old one. **c2 waits u
 - **Independent look:** one helper that did not build it compared an earlier set of pictures with photos. It found the coupler standing out of the closed high speed nose, half an emblem, a broken seam, an empty space beside the
   bogies and more; put right, the cover with a test for all five noses. The pictures were made again after that; nobody independent has looked at the new ones.
 - **Open:** roof nearly empty (no cable from the pantograph), sides cleaner than real ones, simple people, the plain automatic coupler (0905b's), wide buffers (0905c1). Metro and tram: 0905d2.
-- **Runs:** one `[full run]`, 52604612232, started 29 Dec 20:14 UTC (result: below when it is in). **Model · effort:** as in the row; right for the noses and sides, more than the lists and pictures needed.
+- **Runs:** one `[full run]`, 52604612232, started 29 Dec 20:14 UTC, done 21:41 UTC: **green at the first try**, 178 jobs passed, 8 skipped, no job run again. **Model · effort:** as in the row; right for the noses and sides, more than the lists and pictures needed.
 
 ### Report 0905d2 (29 Dec 2026) – metro and trams; waits for his OK
 
