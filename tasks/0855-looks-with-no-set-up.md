@@ -69,7 +69,10 @@ graphics card), made by `tasks/0855/pictures.py`.
   set the old colours). In the new colours the far Italian cypress is 1.31 x as bright as the near one (limit 1.22): open.
 - **Full runs: 3.** 51652396581 red (lessons whose step "pick Product studio" counted as done, and the tests above);
   51657002771 green; 52603921716 after `main` was merged in: two jobs stopped for reasons outside this task (a runner that
-  could not reach Ubuntu's package server; Edge not answering in the PC check's `heavy.web3d_turn`), only those re-run.
+  could not reach Ubuntu's package server; Edge not answering in the PC check's `heavy.web3d_turn`), only those re-run: green.
+- **Queued with `--as-merged`**, four differences, all meant: `true_colours` and `exposure_auto` stand under another file in
+  `fields.json` (the move out of `props.py`), and two exposure curves of the steps dump ("Steps 0585g", "Afternoon to night,
+  Rotterdam") start 1 lower, at −0.95 (new projects start with less glare; they are new on `main`, so written again here).
 - Model and effort (Opus · Medium) were right. No subagents.
 - The PC check will flag changed pictures once after this update: expected.
 
