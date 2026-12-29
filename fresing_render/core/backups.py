@@ -57,7 +57,8 @@ BEFORE_MODEL_UPDATE = "before model update"
 BEFORE_LOOKS = "before new looks"
 BEFORE_APP_UPDATE = "before app update"
 AUTOMATIC = "automatic"
-LABELS = (SAVED, BEFORE_RESTORE, BEFORE_MODEL_UPDATE, BEFORE_LOOKS, BEFORE_APP_UPDATE)
+BEFORE_SAVE = "before Save"                # task 0983: the project's file, changed by somebody else since it was opened here
+LABELS = (SAVED, BEFORE_RESTORE, BEFORE_MODEL_UPDATE, BEFORE_LOOKS, BEFORE_APP_UPDATE, BEFORE_SAVE)
 
 _STAMP = re.compile(r"(\d{4})-(\d{2})-(\d{2}) (\d{2})-(\d{2})(?:-(\d{2}))?(?: \((\d{1,6})\))?"
                     r"(?: \[([^\]\\/]{1,40})\])?")
@@ -159,15 +160,17 @@ def copy_new(src: str, dst: str) -> str:
     name never stands on half a file), its size checked, its time kept. ``FileExistsError`` when ``dst`` is there."""
     if os.path.lexists(dst):
         raise FileExistsError(f"{os.path.basename(dst)} is already there")
-    part = f"{dst}.{os.getpid()}.part"
+    part = part_file(os.path.dirname(dst))
     try:
         shutil.copyfile(src, part)
         if os.path.getsize(part) != os.path.getsize(src):
             raise OSError(f"{os.path.basename(src)} could not be copied whole")
-        shutil.copystat(src, part)
-        if os.path.lexists(dst):
-            raise FileExistsError(f"{os.path.basename(dst)} is already there")
-        rename_soon(part, dst)
+        try:
+            shutil.copystat(src, part)
+            os.chmod(part, os.stat(part).st_mode | 0o200)        # (a read-only copy could never be cleaned up)
+        except OSError:                                          # a share that keeps no times: the name says it
+            pass
+        place_new(part, dst)
     finally:
         if os.path.lexists(part):
             try:
@@ -175,6 +178,66 @@ def copy_new(src: str, dst: str) -> str:
             except OSError:
                 pass
     return dst
+
+
+_PART = re.compile(r"\.fresing-(\d+)\.part\.blend")
+PART_DAYS = 1                            # an unfinished copy older than this is from an app that stopped
+
+
+def part_file(folder: str) -> str:
+    """The name this app writes a copy under until it is whole (short: a long project name still fits; one per app)."""
+    return os.path.join(folder, f".fresing-{os.getpid()}.part.blend")
+
+
+def sweep_parts(folder: str, now: float | None = None) -> list:
+    """Remove unfinished copies (``part_file``) an app left when it was stopped, once they are a day old."""
+    gone, now = [], time.time() if now is None else now
+    try:
+        entries = [e for e in os.scandir(folder) if _PART.fullmatch(e.name)]
+    except OSError:
+        return gone
+    for e in entries:
+        try:
+            if e.is_file(follow_symlinks=False) and now - e.stat().st_mtime > PART_DAYS * 86400:
+                os.remove(e.path)
+                gone.append(e.path)
+        except OSError:
+            pass
+    return gone
+
+
+def place_new(src: str, dst: str, seconds: float = 3.0) -> None:
+    """Give a finished file its name, never over a file that is there – also when two windows ask for one name at the same
+    moment (``FileExistsError``). A name Windows still holds for a moment is tried again for ``seconds``."""
+    tries = int(seconds / 0.1)
+    for i in range(tries + 1):
+        try:
+            if os.name == "nt":
+                os.rename(src, dst)                              # (refuses a name that is there)
+                return
+            try:
+                os.link(src, dst)
+            except FileExistsError:
+                raise
+            except OSError:                                      # a disk without hard links
+                if os.path.lexists(dst):
+                    raise FileExistsError(f"{os.path.basename(dst)} is already there") from None
+                os.rename(src, dst)
+                return
+            os.remove(src)
+            return
+        except PermissionError:
+            if i == tries:
+                raise
+            time.sleep(0.1)
+
+
+def when_of(t: float) -> datetime:
+    """A file's time as local time; now for a time no clock shows (some file servers give years before 1970)."""
+    try:
+        return datetime.fromtimestamp(t)
+    except (OSError, OverflowError, ValueError):
+        return datetime.now()
 
 
 def rename_soon(src: str, dst: str, seconds: float = 3.0) -> None:
@@ -437,9 +500,21 @@ def is_stand_in(project_path: str, documents: str, tempdir: str) -> bool:
     here = os.path.normcase(os.path.dirname(os.path.abspath(project_path)))
     if documents and here == os.path.normcase(os.path.abspath(recovered_folder(documents))):
         return True
-    if autosave_pid(name) is not None:
+    if autosave_pid(name) is not None or is_own_backup(project_path):
         return True
     return name.lower() == QUIT and bool(tempdir) and here == os.path.normcase(os.path.abspath(tempdir))
+
+
+def is_own_backup(path: str) -> bool:
+    """Task 0983: a backup opened straight from its folder (``Backups``, or a project's folder in the picked one). Work
+    saved into it would be cleaned up with it: its first Save asks where."""
+    name, folder = os.path.basename(path or ""), os.path.dirname(os.path.abspath(path or ""))
+    at = name.rfind(WORD)
+    if at < 0 or not name.lower().endswith(EXT) or not _STAMP.fullmatch(name[at + len(WORD):-len(EXT)]):
+        return False
+    up = [os.path.basename(folder), os.path.basename(os.path.dirname(folder)),
+          os.path.basename(os.path.dirname(os.path.dirname(folder)))]
+    return FOLDER in up or re.fullmatch(re.escape(name[:at]) + r" [0-9a-f]{8}", up[0]) is not None
 
 
 def hm(t: float) -> str:
@@ -490,13 +565,23 @@ def to_delete(backups, keep_last: int, days: int, today: date) -> list:
     return [b for b in backups if b.path not in kept]
 
 
-def clean(folder: str, name: str, keep_last: int, days: int, today: date, remove=os.remove, just_made: str = "") -> list:
+def clean(folder: str, name: str, keep_last: int, days: int, today: date, remove=os.remove, just_made: str = "",
+          own=None) -> list:
     """Delete the backups of ``name`` in ``folder`` the keep rule lets go. Returns the deleted paths. Only files whose
     name is a backup of this project are ever deleted (``listing``), never ``just_made`` (task 0983: also when the PC's
-    clock was put back and older files look newer)."""
+    clock was put back and older files look newer). ``own`` (never-saved work: every such project's backups lie in one
+    folder, often under one name): the backups of the work that is open. The rule then counts these alone; others go only
+    once they are older than the kept days (a week by default, a day at least)."""
     gone = []
     spare = file_key(just_made) if just_made else ""
-    for b in to_delete(listing(folder, name), keep_last, days, today):
+    found = listing(folder, name)
+    drop = to_delete(found, keep_last, days, today)
+    if own is not None:
+        own = {file_key(p) for p in own}
+        old = today - timedelta(days=max(1, days))
+        drop = (to_delete([b for b in found if file_key(b.path) in own], keep_last, days, today)
+                + [b for b in drop if file_key(b.path) not in own and b.when.date() < old])
+    for b in drop:
         if spare and file_key(b.path) == spare:
             continue
         if parse(os.path.basename(b.path), name) is None or os.path.dirname(b.path) != folder:
@@ -573,7 +658,7 @@ def save_state(path: str, data: dict) -> None:
     data = dict(data)
     data["handled"] = list(dict.fromkeys(data.get("handled", [])))[-500:]
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = path + ".tmp"
+    tmp = f"{path}.{os.getpid()}.tmp"         # (one per window)
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=1)
     os.replace(tmp, path)

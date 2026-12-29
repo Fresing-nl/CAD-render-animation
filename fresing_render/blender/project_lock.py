@@ -38,6 +38,7 @@ import getpass
 import json
 import os
 import platform
+import sys
 import time
 
 import bpy
@@ -366,6 +367,7 @@ def _guard(target: str) -> bool:
         left = _stop_write(target + "@")
     except OSError as exc:
         print(f"Fresing Render: could not stop the save over {os.path.basename(target)}: {exc}")
+        _hold(target)
         _keep_theirs(target, info)
         return False
     REFUSED[0] += 1
@@ -377,6 +379,22 @@ def _guard(target: str) -> bool:
     return True
 
 
+HELD: list = []                         # the project files ``_hold`` keeps open (closed by _unguard)
+STILL_SECONDS = 2.0                     # a "<file>@" that did not change for so long is no running save
+PATIENCE = 60.0                         # … and so long a running save is waited for
+
+
+def _hold(target: str) -> None:
+    """Windows does not replace a file that is open: while this holds it, Blender's save fails at its last step (elsewhere
+    this does nothing). Only where the save could not be stopped before it began."""
+    if sys.platform != "win32":
+        return
+    try:
+        HELD.append(open(target, "rb"))  # noqa: SIM115 - closed by _unguard
+    except OSError:
+        pass
+
+
 LEFT_ALONE = 60.0                       # seconds: an empty "<file>@" folder older than this is no other window's guard
 
 
@@ -384,8 +402,8 @@ def _stop_write(tmp: str) -> str:
     """Make Blender's write to ``tmp`` fail: an empty folder there. A file that is there already is moved aside first –
     once it is still (a colleague's own save writes to this very name and is done in a moment). Returns the name it was
     given ("" = nothing was there); ``OSError`` when it could not be done."""
-    left = ""
-    for _ in range(40):
+    left, until = "", time.time() + PATIENCE
+    while time.time() < until:
         try:
             os.mkdir(tmp)
             GUARDS.append(tmp)
@@ -399,16 +417,19 @@ def _stop_write(tmp: str) -> str:
 
 
 def _still(path: str) -> bool:
-    """Is this file there and not being written? (Looked at twice, a quarter of a second apart.)"""
+    """Is this file there and not being written? Watched for ``STILL_SECONDS`` (its own time says nothing: a file server's
+    clock may be off)."""
     try:
         a = os.stat(path)
-        if abs(time.time() - a.st_mtime) > LEFT_ALONE:
-            return True
-        time.sleep(0.25)
-        b = os.stat(path)
+        until = time.time() + STILL_SECONDS
+        while time.time() < until:
+            time.sleep(0.25)
+            b = os.stat(path)
+            if (a.st_size, a.st_mtime_ns) != (b.st_size, b.st_mtime_ns):
+                return False
     except OSError:
         return False
-    return (a.st_size, a.st_mtime_ns) == (b.st_size, b.st_mtime_ns)
+    return True
 
 
 def _move_aside(tmp: str) -> str:
@@ -466,7 +487,27 @@ def _clear_left(target: str) -> None:
         pass
 
 
+def _keep_changed(target: str) -> None:
+    """Task 0983: someone saved this project since it was opened here, and is gone again: their version is kept as a backup
+    before this save writes over it. Where it cannot be kept, the save is refused."""
+    from . import backups
+    try:
+        backups.keep_changed(target)
+    except Exception as exc:  # noqa: BLE001
+        note = (f"Not saved: {os.path.basename(target)} was changed by someone else since you opened it, and their version "
+                f"could not be kept ({exc}) – use Save As… to keep your changes")
+        try:
+            _stop_write(target + "@")
+        except OSError:
+            _hold(target)
+        REFUSED[0] += 1
+        _say(note)
+        _offer_save_as(note)
+
+
 def _unguard() -> None:
+    while HELD:
+        HELD.pop().close()
     while GUARDS:
         tmp = GUARDS.pop()
         try:
@@ -481,7 +522,8 @@ def _before_save(filepath=None, *_args):
     target = filepath if isinstance(filepath, str) and filepath else bpy.data.filepath
     try:
         _clear_left(target)
-        _guard(target)
+        if not _guard(target):
+            _keep_changed(target)
     except Exception as exc:  # noqa: BLE001 - never break a save by accident
         print(f"Fresing Render: in-use check before saving: {exc}")
 

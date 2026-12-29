@@ -19,6 +19,7 @@ SECONDS = 60.0                           # how long the second Blender may take,
 BYTES_A_SECOND = 2_000_000               # … more for a big file (a slow disk)
 RUN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "open_check_run.py")
 HERE, OPENS, NOT = "FR-CHECK-HERE", "FR-CHECK-OPENS", "FR-CHECK-NOT"       # (as in open_check_run.py)
+FORMAT = [None]                          # the project format the last file was saved in (``core/compat``), None = not known
 USED = [""]                              # which way the last answer came: "blender" or "blocks" (tests, the PC check)
 
 def _command(path: str) -> list:
@@ -43,12 +44,16 @@ def _ask_blender(path: str):
     lines = [x.strip() for x in done.stdout.decode("utf-8", "replace").splitlines()]
     if HERE not in lines:
         return None
+    for x in lines:
+        if x.startswith("FR-CHECK-FORMAT ") and x.split()[1].isdigit():
+            FORMAT[0] = int(x.split()[1])
     if OPENS in lines:
         return ""
     return "Blender cannot read it" if NOT in lines else "Blender stops when it opens it"
 
 
 def problem(path: str) -> str:
+    FORMAT[0] = None
     said = _ask_blender(path)
     USED[0] = "blocks" if said is None else "blender"
     known = blend_file.problem(path) if said is None or said else ""
