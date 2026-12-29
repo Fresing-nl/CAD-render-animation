@@ -45,11 +45,11 @@ Tell the app once how fast the machine's joints are, and the steps can take as l
 3. **Motion: Machine** moves as a real drive does: it speeds up evenly, keeps its speed and slows down evenly. **Ramp (s)**
    is how long each of the two takes: 15 % of the step until you type a time (type 0 to go back to that).
 
-Example: a boom that turns 28.6° at 20 °/s needs 1.43 s at a steady speed, and 1.69 s with its ramps.
+For a turn of 28.6° at 20 °/s the boom needs 1.43 s at a steady speed and 1.68 s with the usual 15 % ramps.
 
-The line under a step's label says **At real speed: 1.69 s (Boom)** – how long the machine needs and for which joint. Type a
-shorter time and it says, in amber, **Faster than real: Boom needs 1.69 s**. Nothing is refused: a film may be faster than the
-machine. Without a known speed the line is not there.
+The line under the step says **At real speed: 1.68 s (Boom)**. It turns amber only if the step is more than half a frame
+too short. At 25 frames a second, 1.67 s still passes. At 1.66 s you see **Faster than real: Boom needs 1.68 s**.
+You can still use that time. Without a known speed the line is not there.
 
 The other motions have a faster moment in the middle than a steady move: **Smooth** needs 2.25 s for the same boom. A
 **lifting plan** (Lifting > Propose) takes the crane's Real speeds too, where you gave them: its steps are then never faster

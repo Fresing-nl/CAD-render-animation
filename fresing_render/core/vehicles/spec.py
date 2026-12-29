@@ -111,7 +111,7 @@ class Text:
         return ()
 
     def takes(self, v) -> bool:
-        return v is None or isinstance(v, str) and len(v) <= self.most and v.isprintable() and not self._strange(v)
+        return v is None or isinstance(v, str) and len(v.upper() if self.signs else v) <= self.most and v.isprintable() and not self._strange(v)
 
     def _strange(self, v: str) -> str:
         """The first one of it that cannot be written there."""
@@ -125,6 +125,8 @@ class Text:
         """Why these words cannot stand there; "" = they can."""
         if self.takes(v):
             return ""
+        if self.signs and isinstance(v, str) and len(v) <= self.most < len(v.upper()):
+            return f"at most {self.most} signs in capitals"
         c = self._strange(v) if isinstance(v, str) and len(v) <= self.most and v.isprintable() else ""
         return f"the sign \"{c}\" cannot be written there; {self.range()}" if c else self.range() + ("" if not isinstance(v, str) or v.isprintable() else ", in one line")
 

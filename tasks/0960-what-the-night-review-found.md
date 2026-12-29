@@ -165,6 +165,44 @@ Model and effort: Opus · Medium was right. No subagents.
 
 ## Reports
 
+### 0961 – Transporters and two cranes
+
+GPT-6, second AI, from `1e541bcea`. All five new regression cases failed there before any fixes. Four original commits and one follow-up on `task/0961-no-overload-unsaid`.
+
+- **0959b 3 and 8.** Reversing 10 m with 200 t on Front alone gave 31.2 t per line and no warning. Now Front gives 56.2 t against 48.8. The 16 m beam listed twice gave 502.4 t. Now it counts once at 251.2 t, 37.6 t per line. Build uses the beds that actually pick up each load, splits by its middle and keeps each bed's peak through set-down. The panel names the heaviest line. A second test caught a lighter-duty rear bed over its 40 t limit while Front carried more. Both limits are checked.
+- **0959b 4.** The steel box grew sixfold but stayed at 14.05 t per line and 857 frames. The panel and drive now use the current size. The box gives 53.3 t per line, an overload warning and a longer drive. Entering 40 t and resizing again kept 40 t.
+- **0959b 9.** Moving the beam 40 m sideways left both warning lists empty. Build and the panel now name the beam even when both beds leave empty.
+- **0959b 2.** At 1.67% and 98.33% both crane bars said 103% without red. Between samples the worse colour now stays on, with no extra lift calculation. At a sample the bar uses that sample alone.
+
+Before a future pickup, the panel estimates from the starting positions. Build uses the actual contacts. With several loads, one typed total is divided in proportion to the estimated weights.
+
+**Checks on Linux with Blender 5.2.3's Python module.** All 82 transporter tests and 36 crane and table tests passed. The 200 random loads matched the hand sums within 0.001 t per line. Both bars at 200 slider positions plus the two reported positions missed no red from the exact calculation. Blender reported two unfreed blocks (0.000313 MB) on exit from the transporter tests. The guide built and all 24 guide tests passed, including retries with the pinned search package and Chromium reading the page over loopback. Local checks of the test plan, counts, functions, compatibility, task list and change note passed.
+
+**29 December, fourth part.** The panel reads the last check for the active transporter. After a load, bed, pickup or typed weight changes it shows “Checking the load…” in place of the old reading and omits the old speed. A Blender timer waits for a pause in a drag, checks once and redraws. Build and drive planning still check for themselves. The new panel test failed at the draw’s call to `on_lines` on `c6700d7e6`.
+
+**Ten draws together, target under 10 ms.** Linux cloud machine (AMD EPYC 9V74, quota of four CPUs), Blender 5.2.3 Python module. One four-line bed carried a steel sphere of 1,000,000 triangles (500 rings of 1,000 points plus the poles). Timed the open panel’s Python `draw` with a recording layout, after a warm-up, with other tests paused.
+
+- Median **2,400.6 ms before** (three batches) and **1.90 ms after** (ten batches, 1.33–3.97 ms). With the test layout’s extra operator checks, 3.11–4.91 ms after. With other tests running and the benchmark pinned to one CPU, one recording batch took 10.10 ms.
+- The timer runs separately. The first timer check in the idle run took 190 ms, the resize check 1.28 s and the move check 5 ms. Stretching the sphere to six times its height, bottom still on the bed, changed 14.4 to 55.5 t per line and showed the overload. Moving it 20 m sideways gave “No load yet”. No click in either case. The test ran the registered timer callback by hand because the Python module has no event loop.
+
+**Follow-up checks.** All nine 0961 transporter tests and the buttons and panels test passed on the final edit. Blender reported the same two unfreed blocks on exit. An earlier local run passed all 21 cases in `test_transporter.py` before I stopped it to use the final edit. The guide built and 30 guide and source checks passed. The browser and three search comparison checks were left to GitHub.
+
+**Open for the lead.** The first full run’s piece 35 was unrelated, as noted in the fourth part. One more `[full run]` requested for this change. This environment allows Git only on GitHub, so the verdict is unverified. The standalone Blender 5.2.3 download returned HTTP 403, so the on-screen check is still open. No queue.
+
+### 0967 – Shuffle and Remove keep what moves
+
+Repeated on `main` at `6d402517f` with Blender 5.2.3 LTS on Linux. Each regression test failed before the fix.
+
+- **0959c 1.** At frame 21 the second trailer reached Y = 20 m. After Shuffle at frame 1 all three were at zero on frame 21. The same loss occurred with a driver on the lamp glow. Shuffle now checks the vehicle and its own objects together. The app's light, beacon and beam drivers still allow a shuffle.
+- **0959c 6.** On the 40–41 km queue, Shuffle lost 10 mm sideways and kept 40 mm. Each coordinate now gets its own rounding allowance. Moves of 1 mm sideways and up both survived.
+- **0959c 5.** The held load on the mixer stayed at X = 3 m on Remove, then jumped to −2 and −4 m on frames 20 and 1. An empty now holds the offset for keyed or driven loads, as for a parent. The same frames gave 5 and 3 m, including with the keys in an animation strip.
+
+**Checks.** 100 random loads on moved and turned trailers, 50 each for Shuffle and Remove. Both groups included parents and Child Of holds, with keys, a driver or neither. All 500 world positions matched within 1 mm at frames 1, 5, 10, 15 and 20.
+
+54 local tests passed across `test_vehicle_motion_kept.py`, `test_vehicle_keeps.py`, both `test_vehicle_keeps_chance_*.py` files and `test_vehicle_sets.py` (57 warnings). Change note, test groups and counts passed the local prechecks. The guide already describes both promises.
+
+**Handoff.** GPT-6, one worker. The three fixes fit the brief. One branch push requests `[full run]`. This workspace permits Git over HTTPS but blocks the Actions API, so the lead still needs to check the verdict. No push to main or queue entry.
+
 ### 0962 – A saved lift is checked by today's rules (29 Dec 2026)
 
 **Repeated first:** all five findings, on the code before the change (18 of my 26 first tests failed; the 8 "nothing moved" ones

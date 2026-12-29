@@ -19969,6 +19969,12 @@
    ],
    "kind": "derived"
   },
+  "fr_film": {
+   "files": [
+    "blender/queue.py"
+   ],
+   "kind": "derived"
+  },
   "fr_film_check": {
    "files": [
     "blender/film_check.py"
@@ -23536,6 +23542,12 @@
    ],
    "kind": "derived"
   },
+  "fr_sea_still": {
+   "files": [
+    "blender/winch_sea.py"
+   ],
+   "kind": "derived"
+  },
   "fr_sea_under": {
    "files": [
     "blender/ui_sea.py",
@@ -24170,6 +24182,7 @@
   },
   "fr_sun": {
    "files": [
+    "blender/film_stamp.py",
     "blender/underwater.py"
    ],
    "kind": "derived"
@@ -24852,6 +24865,7 @@
   },
   "fr_uw": {
    "files": [
+    "blender/film_stamp.py",
     "blender/underwater.py"
    ],
    "kind": "derived"
@@ -25555,6 +25569,7 @@
    "files": [
     "blender/chips.py",
     "blender/coolant.py",
+    "blender/film_stamp.py",
     "blender/ground_looks.py",
     "blender/maker_water.py"
    ],

@@ -63,13 +63,17 @@ or a project that is already in that workspace.
 <a id="learn-samples"></a>
 ### Sample projects
 
-**Crane** (17 steps: a light look, Find joints…, a rotate joint and a joint on it, the review of the motions, a camera, a saved scene, an animation with a step,
-Build & play, a camera put on the time line, an exploded view, a picture in the render queue, a lead motion and the boom's real speed), **Milling a slot** (13 steps: three
-slide axes, the bit and the workpiece, raw steel, chips, a close-up, the cut as two steps, Build & play and a picture of
-the cut), **Weather and time of day**, **Parts you can resize**, **Lay vessel**, **Winch, sheaves and a moving end**, **A short film with
-three cameras** and the cable-lay lessons **Drums and carousels**, **Tensioners**, **Cable into the sea** and **The ship
-at sea** have a lesson now. The other samples have **View**; their
-lessons follow with later updates.
+These sample projects have lessons. The other samples have **View** only.
+
+- **Crane** (17 steps) – a light look, **Find joints…**, a rotate joint and a joint on it, the review of the motions,
+  a camera, a saved scene, an animation with a step, **Build & play**, a camera on the time line, an exploded view,
+  a picture in the render queue, a lead motion and the boom's real speed.
+- **Milling a slot** (14 steps) – three slide axes, the bit and the workpiece, raw steel, chips, a close-up, the cut
+  in two steps and **Build & play**. After **A picture of the cut** comes **Take it apart**.
+- **Weather and time of day**, **Parts you can resize**, **Lay vessel**, **Winch, sheaves and a moving end** and
+  **A short film with three cameras**.
+- **Drums and carousels**, **Tensioners**, **Cable into the sea**, **The ship at sea**,
+  [**The second end over the quadrant**](#learn-second-end) and [**A lay as a client film**](#learn-lay-film).
 
 <a id="learn-parts"></a>
 **Parts you can resize** – lesson (13 steps) on the test crane with the [parts library](#parts-library): a beam typed as a

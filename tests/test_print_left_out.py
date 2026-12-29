@@ -82,9 +82,87 @@ def test_both_cylinders_are_left_out_with_all_their_parts(luffer):
     assert len(job["left"]) == 4 and all("left out" in why for _n, why in job["left"])        # a line per tube and rod
     assert {n for n, _w in job["left"]} == {"CYL.BARREL", "CYL.ROD"}
     assert any("3 parts, cylinder Lift 1" in w for w in left) and any("cylinder Lift 2" in w for w in left)
-    assert not {n for n, *_r in P.Reading(bpy.context).kinds.items()} & inside               # the window reads the same
+    assert not {n for n in P.Reading(bpy.context).names} & inside               # the window reads the same
     joints.find(scene, "Luff").print_moves = False                                           # stiff: nothing to follow
     assert inside <= {p["name"] for p in P.collect(bpy.context)[0]["parts"]}
+
+
+def test_the_window_says_before_make_what_make_leaves_out(luffer):
+    """0970b, 6: both cylinders and a joint that stays put stood in Make's list only."""
+    from fresing_render.blender import ops_print_model as OP
+    scene, _pairs = luffer
+    scene.fresing.printing.scale_pick = "100"
+    r = OP.reading(bpy.context, again=True)
+    before = OP.before_words(scene, r)
+    after = [f"{n}: {why}" for n, why in P.collect(bpy.context)[0]["left"]]
+    assert len(before["left"]) == 4 and before["left"] == after and not before["still"]
+    assert drawn(scene) >= set(after)                              # they stand in the window, under "At this size"
+    j = joints.find(scene, "Luff")
+    m = scene.fresing.mechanisms.add()
+    m.name, m.joint_motion, j.print_moves = "Luffing gear", j.motion, False
+    r = OP.reading(bpy.context, again=True)
+    before = OP.before_words(scene, r)
+    after = [f"{n}: {why}" for n, why in P.collect(bpy.context)[0]["left"]]
+    assert before["still"] == after == ["Luff: part of the mechanism Luffing gear, printed in the pose shown"]
+    assert not before["left"] and drawn(scene) >= set(after)
+
+
+def drawn(scene) -> set:
+    """Every text the window draws, a wrapped one whole."""
+    from fresing_render.blender import ops_print_model as OP, ui, ui_settings
+    said = set()
+
+    Layout = ui_settings._Any
+    old = ui.wrap
+    ui.wrap = lambda _l, _c, text, *_a, **_k: said.add(text) or Layout()
+    try:
+        OP.draw_form(Layout(), bpy.context)
+    finally:
+        ui.wrap = old
+    return said
+
+
+def test_every_copy_counts_by_its_own_size():
+    """0970b, 5: one small copy counted for all of them. A copy bigger, smaller, squeezed, turned and hidden; Make's own list."""
+    from fresing_render.blender import ops_print_model as OP
+    from fresing_render.core import print_model as core
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    addon_utils.enable("cycles", default_set=True)
+    scene = bpy.context.scene
+    V = [(x, y, z) for x in (0, 1) for y in (0, 1) for z in (0, 1)]
+    F = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    me = bpy.data.meshes.new("Pad")
+    me.from_pydata(V, [], F)
+    top = bpy.data.objects.new("Outer", None)
+    scene.collection.objects.link(top)
+    top[build.PROP_KIND], top[build.PROP_NAME], top[build.PROP_ROOT] = "assembly", "Outer", True
+
+    def copy(name, x, scale, turn=0.0):
+        ob = bpy.data.objects.new(name, me)
+        scene.collection.objects.link(ob)
+        ob.parent, ob.location, ob.scale, ob.rotation_euler = top, (x, 0, 0), scale, (0, 0, turn)
+        ob[build.PROP_KIND], ob[build.PROP_NAME] = "part", name
+        return ob
+    copy("Pad", 0, (1, 1, 1))
+    copy("Pad", 2, (0.1, 0.1, 0.1))
+    copy("Pad", 4, (0.1, 0.1, 0.1)).hide_set(True)
+    copy("Pad", 6, (0.15, 0.05, 0.15), 0.6)                        # its longest side is 1.5 mm: gone
+    copy("Pad", 8, (3, 0.02, 0.02), math.pi / 4)                   # a thin bar: stays, made thicker
+    bpy.context.view_layer.update()
+    s = scene.fresing.printing
+    s.scale_pick, s.small = "100", 2.0
+    r = OP.reading(bpy.context, again=True)
+    job, meshes = P.collect(bpy.context)
+    st = core.settings(job["settings"])
+    _keep, small = core.wanted(job["parts"], [np.ptp(v, axis=0) for v, _t in meshes], 10.0, st)
+    words = OP.before_words(scene, r)
+    assert small == [("Pad", 2)] and words["gone"] == ["2 × Pad"]
+    assert words["thick"] == ["Pad: 0.10 mm, made 0.8 mm"]                  # (a bar is told by its half thickness)
+    s.scale_pick = "50"                                             # at 1 : 50 the small one is 2 mm: it stays
+    assert OP.before_words(scene, r)["gone"] == []
+    # the size it says is the size Make works with, also with a turned part at the end
+    s.size_by, s.length = "LENGTH", 300.0
+    assert P.settings(scene, r.longest)["ratio"] == P.collect(bpy.context)[0]["settings"]["ratio"]
 
 
 def test_a_part_with_a_ticked_joint_of_its_own_stays(luffer):

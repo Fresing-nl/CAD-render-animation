@@ -393,10 +393,10 @@ def of(scene, ob):
     return next((it for it in items(scene) if it.top == root), None) if root is not None else None
 
 
-def loads(scene, item) -> list:
+def loads(scene, item, others=()) -> list:
     """The things it carries that still stand in the scene."""
     out = []
-    for q in item.loads:
+    for q in (q for it in (item, *others) for q in it.loads):
         try:
             if q.thing is not None and scene.objects.get(q.thing.name) == q.thing and q.thing not in out:
                 out.append(q.thing)
@@ -867,7 +867,9 @@ def bake(k, f_end: int) -> None:
             for r in got:
                 if r is not None:
                     _write(k, r, f_end)
-            L.carry(k, one, list(dict.fromkeys(ob for o in (one, *(r["item"] for r in along)) for ob in loads(scene, o))), steps, q, along, f_end, ground)
+            L.carry(k, one, loads(scene, one, [r["item"] for r in along]), steps, q, along, f_end, ground)
+
+
 def _one(k, item, beds, n, fps, ground, cast) -> dict:
     """One transporter through the whole film, by itself."""
     scene, root = k.scene, item.top
@@ -1138,6 +1140,8 @@ def carried_names() -> set:
 
 def after_clear(scene) -> None:
     """Stop, or Build's own clear: everything stands where it stood, the arms on the ground there."""
+    from . import transporter_load
+    transporter_load.forget(scene)
     back = [o for o in scene.objects if HOME in o]
     for ob in back:
         try:
@@ -1166,7 +1170,8 @@ def stand_all(scene) -> None:
 def register():
     DR.MODELS[KIND] = _model
     DR.SPEEDS[KIND] = SPEED
-    from . import transporter_ways
+    from . import transporter_ways, ui_transporter
+    ui_transporter.watch_loads(True)
     DR.NEW[KIND] = transporter_ways.fits_on
     for hooks, fn in ((DR.MEASURES, _measure), (DR.PLACES, _places), (DR.NOT_GROUND, not_ground), (DR.DRIVEN, carried_names), (DR.MADE_FROM, _made_from)):
         if fn not in hooks:
@@ -1174,6 +1179,8 @@ def register():
 
 
 def unregister():
+    from . import ui_transporter
+    ui_transporter.watch_loads(False)
     DR.MODELS.pop(KIND, None)
     DR.SPEEDS.pop(KIND, None)
     DR.NEW.pop(KIND, None)

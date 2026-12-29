@@ -5,7 +5,7 @@ from __future__ import annotations
 import bpy
 import numpy as np
 
-from ..core.vehicles import paint, spec as SP
+from ..core.vehicles import own, paint, spec as SP
 
 WHITE, DARK = (.80, .80, .79), (.010, .011, .013)
 
@@ -35,8 +35,9 @@ def picture(sp: dict, place):
     if m == "word":
         return _word(sp["word"], c)
     if m == "logo":
-        img = _own_logo((sp.get("paint") or {}).get("kit"), c)
-        return img if img is not None else _emblem(c)
+        kit = (sp.get("paint") or {}).get("kit")
+        img = _own_logo(kit, c)
+        return img if kit or img is not None else _emblem(c)
     return _emblem(c) if m == "fr" else None
 
 
@@ -45,11 +46,31 @@ def _hex(c) -> str:
     return brand.linear_to_hex(c)
 
 
-def _own_logo(kit, c):
+def _kit_names():
     from ..core import brand
-    from . import locations, vehicles
-    name = kit or next((k.name for f in locations.paths("brand_kits") for k in brand.list_kits(f)), "")
-    return vehicles._company_picture(str(name), _hex(c)) if name else None
+    from . import locations
+    return (k.name for f in locations.paths("brand_kits") for k in brand.list_kits(f))
+
+
+own.kit_names = _kit_names
+
+
+def _own_logo(kit, c):
+    from . import vehicles
+    name = str(kit or next(_kit_names(), ""))
+    if not name:
+        return None
+    if kit and name not in _kit_names():
+        # Different names can share a file stem. Only a picture sent under this exact name can stand in for the kit.
+        from . import ops_truck_page
+        path = ops_truck_page.sent_logo(name)
+        if not path:
+            return None
+        img = bpy.data.images.load(path, check_existing=True)
+        if not img.packed_file:
+            img.pack()
+        return img
+    return vehicles._company_picture(name, _hex(c))
 
 
 def _image(name: str, layers) -> object:

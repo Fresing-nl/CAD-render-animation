@@ -241,6 +241,42 @@ def when_free(fn, *args):
             time.sleep(PAUSE)
 
 
+def take_away(paths) -> None:
+    """Older pictures that must not stay beside new ones (task 0952). One that is held is tried again for ~2 s; one that
+    cannot go stops it, and ``words`` then names the file."""
+    for path in paths:
+        try:
+            when_free(os.remove, path)
+        except FileNotFoundError:
+            pass
+        except OSError as exc:
+            folder, name = os.path.split(path)
+            raise Held(exc.errno or errno.EACCES, f"the older picture {name} in the folder {os.path.basename(folder)} could "
+                                                  f"not be removed ({words(exc)})", path) from exc
+
+
+def same_file(old: str, new: str) -> bool:
+    """``new``, not there yet, becomes the picture ``old`` (task 0952): a second name of the same file, which takes no room,
+    or a copy where the drive has no such names. False: ``old`` cannot be read. A full disk raises."""
+    try:
+        os.link(old, new)
+        return True
+    except OSError:
+        pass
+    part = _part_of(new)
+    try:
+        when_free(shutil.copyfile, old, part)
+        when_free(os.replace, part, new)
+        return True
+    except OSError as exc:
+        if words(exc) == FULL:
+            raise
+        return False
+    finally:
+        if os.path.exists(part):
+            _remove(part)
+
+
 def _part_of(final: str) -> str:
     return os.path.join(os.path.dirname(final), f".fr{uuid.uuid4().hex[:6]}")   # (short: a deep folder stays possible)
 
