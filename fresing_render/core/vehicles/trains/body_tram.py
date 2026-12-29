@@ -329,10 +329,15 @@ def writing(s, A, P, v):
     y, _z = S.yz(S.at_z(z))
     _ny, nz = S.way(S.at_z(z))
     n = min(1.1, L * .8)
+    at, other = L - .18 - n / 2, -L * .30
+    if P.old and P.doors:                                                          # over the windows, clear of the doors that reach as high
+        free = sorted(((b - a, (a + b) / 2) for a, b in side_city.bays(P, .10)), reverse=True)[:2]
+        if free and free[0][0] > .7:
+            n, at, other = min(n, free[0][0]), free[0][1], free[-1][1]
     for k in (1, -1):
-        s.put(words.strip("number", .085 if not P.old else .07, n, (k * (L - .18 - n / 2), k * (float(y) + .001), z), (0, k, float(nz)), name="CAR NUMBER"))
-        if L > 2.2:
-            s.put(words.strip("name", .12 if not P.old else .08, min(2.4, L), (-k * L * .30, k * (float(y) + .001), z), (0, k, float(nz)), name="CAR NAME"))
+        s.put(words.strip("number", .085 if not P.old else .07, n, (at if P.old else k * at, k * (float(y) + .001), z), (0, k, float(nz)), name="CAR NUMBER"))
+        if L > 2.2 and at != other:
+            s.put(words.strip("name", .12 if not P.old else .08, min(2.4, L), (other if P.old else k * other, k * (float(y) + .001), z), (0, k, float(nz)), name="CAR NAME"))
     if not v.close:
         return
     for x, h in P.doors:

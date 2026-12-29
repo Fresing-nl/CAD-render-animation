@@ -182,3 +182,16 @@ def test_a_tram_s_end_body_has_a_door_behind_the_cab():
     P = B.Tram(B.Say(v, skirt="full"))
     (x, h), = P.doors
     assert all(abs(x - q) > h + v.gear_half for q in P.wheels) and x > P.wheels[0]
+
+
+def test_an_old_tram_s_number_stands_clear_of_its_doors_and_its_window_bars_end_at_the_panes():
+    lay = F.FRAME.layout(new("rail_tram_old"))
+    p = next(p for p in lay.pieces() if p.module.role == "body")
+    from fresing_render.core.vehicles.trains import body_tram as B
+    P, m = B.Tram(B.Say(p.v, skirt="full")), modular.model_of(p, "close", False, F.BUDGET)
+    for q in m.parts:
+        if q.name == "CAR NUMBER":
+            assert all(q.V[:, 0].min() > x + h or q.V[:, 0].max() < x - h for x, h in P.doors)
+    glass = [(q.V[:, 0].min(), q.V[:, 0].max()) for q in m.parts if q.name == "WINDOW RUBBER"]
+    bars = [(q.V[:, 0].min(), q.V[:, 0].max()) for q in m.parts if q.name == "SLIDE BAR"]
+    assert bars and all(any(a - .02 < c and d < b + .02 for a, b in glass) for c, d in bars)
