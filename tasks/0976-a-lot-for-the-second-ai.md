@@ -117,3 +117,4 @@ All 25 default designs passed the visible edge check at four levels. The check p
 It does not prove that every possible custom combination is free of self-intersections.
 Codex (GPT-6, exact variant and effort unavailable). The scope was manageable.
 Local precheck passed. 141 focused tests passed including crane movement, loaded ships and triangle budgets. One full run requested.
+GitHub full run [52574747126](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52574747126) passed on ca70aca. READY FOR THE LEAD: task/0980-ships-light-whole.
