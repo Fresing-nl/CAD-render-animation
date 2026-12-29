@@ -1141,6 +1141,31 @@ def cable_ends(scene, lay, pictures: int):
     return min(max(i + q["f0"] - int(scene.frame_start), 1), pictures - 1), None
 
 
+def on_the_bottom(scene, lay, depth):
+    """``paths_ground.BOTTOM``: a guide that ends over the slot's bottom lets the cables down onto it – as deep as the tool dug where the foot
+    is now. None: no run of this machine."""
+    got = kept(scene)
+    if got is None or lay != lay_of(scene):
+        return None
+    q, rows = got
+    tool = (known(scene) or worked(scene)).machine.tool
+    if getattr(tool, "mouth", None) is None:
+        return None
+    row = rows[np.clip(np.arange(len(depth)) + int(scene.frame_start) - q["f0"], 0, len(rows) - 1)]
+    at = {d: tool.mouth_at(d) for d in np.unique(row[:, 5]).tolist()}
+    foot = np.array([at[d] for d in row[:, 5].tolist()])
+    digs = np.concatenate([b.outline for b in tool.at(float(rows[:, 5].max()))[0] if b.cuts is not None])
+    s, last = np.unique(rows[::-1, 4], return_index=True)              # (it stands still as the tool goes down: the last picture there counts)
+    m = np.arange(s[0], s[-1] + 0.1, 0.1)
+    slot, fall = np.interp(m, s, rows[::-1, 5][last]), 0.3 * m         # (where the tool went in or out the slot has a step: no cable lies
+    slot = np.minimum.accumulate(slot - fall) + fall                   # down that, they come to the bottom 0.3 m a metre past it)
+    slot = np.minimum.accumulate((slot + fall)[::-1])[::-1] - fall
+    dug = np.minimum(np.interp(row[:, 4] + foot[:, 0] - float(digs[np.argmin(digs[:, 1]), 0]), m, slot), row[:, 5])    # (a tool that comes up lifts them)
+    more = np.maximum(dug - depth, 0.0)                                # (over a crest the foot swings up as the machine tips)
+    x = np.clip(depth, 0.0, 1.0)                                       # (a foot that comes up out of the ground takes them with it)
+    return depth + more * x * x * (3.0 - 2.0 * x)
+
+
 # ------------------------------------------------------------------------------------------------- the camera
 
 def camera(scene, new: bool = True):
@@ -1497,7 +1522,7 @@ def _forget(_dummy=None) -> None:
 def _hooks() -> list:
     from . import drive, paths_ground, soil, soil_look, video
     return [(drive.TRACKS, track_for), (drive.CLEARED, cleared), (drive.BAKE_HOOKS.setdefault("*", []), after_drive), (soil.AFTER, ground_for), (soil.CHANGED, soil_changed),
-            (paths_ground.ENDS, cable_ends), (video.CAPTIONS, captions), (soil_look.ON_SAND, sand_look),
+            (paths_ground.ENDS, cable_ends), (paths_ground.BOTTOM, on_the_bottom), (video.CAPTIONS, captions), (soil_look.ON_SAND, sand_look),
             (drive.PLACES, _places)]
 
 

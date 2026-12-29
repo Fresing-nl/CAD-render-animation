@@ -45,6 +45,7 @@ REST = 0.2                              # s: … this long
 DRAWN_IN = re.compile(r"(Cable .*): up to ([\d.]+) m (?:drawn in|given back)")
 OLD_GROUND = "lies on the ground as it was at the last Build: press Build & play again"
 ENDS: list = []                         # [fn(scene, lay, pictures) -> (picture the cables run out at or None, m behind or None)]: task 0879b
+BOTTOM: list = []                       # [fn(scene, lay, depth (F,)) -> how deep the cables lie, or None]: task 0879b, a slot deeper than the guide's foot
 SOIL = "fr_soil"                        # the tag of what the live ground draws
 GROUND_WAS = "fr_places_ground"         # on a lay: x, y, height of the terrain along the way at the last Build (derived)
 GROUND_KEPT = 3.0                       # s: the ground read while something is dragged is used again this long
@@ -323,6 +324,7 @@ def _solve(scene, lay, its, mats: dict, keep_ground: bool = False):
         depth = np.full(len(M), float(lay.depth))
     else:                                                   # (a foot over the ground: they lie on the ground)
         depth = np.maximum(ground(mouth[:, 0], mouth[:, 1]) - mouth[:, 2], 0.0)
+        depth = next((d for d in (fn(scene, lay, depth) for fn in BOTTOM) if d is not None), depth)
     own_g = _rigid(g)[0, :3, :3]
     line = guide_line(scene, lay, its, own_g.T @ go, own_g.T @ R[0][:, 2])
     line = np.einsum("fij,kj->fki", g[:, :3, :3], line) + g[:, None, :3, 3]

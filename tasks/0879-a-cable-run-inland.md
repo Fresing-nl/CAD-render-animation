@@ -208,9 +208,16 @@ cable run and the split lists passed.
    tips: the plain box's guide is drawn 15 cm higher now. Measured on every second picture of all eight pieces: no point under the soil, 2 cm free at the least place (picture 390).
 3. **The bends.** Two causes. The 1.04 m (0976a) was no bend: a cable drawn every 27 cm in the guide goes on every 3 cm behind it, and the measure took half of the long piece's turn for a corner (`land_lay.radii`; the drawn cable has
    1.51 m there). Behind it stood a real one, 1.18 m just behind the guide while the machine tips over the crest at the dunes: the cables settle over a longer way there now (`land_lay._gently`). Build says nothing about
-   bends any more; allowed are 1.35 m. It still says that the guide's foot stands 0.47 m above the cables' line in picture 1, before the tool is down.
-   **The numbers of the film as it is:** plain box 288 m, 1,717 pictures, 8 pieces; the 1,735 pictures further up are the machine of the clip.
-   New tests: `test_cable_run_wide.py` (the whole wide film, about 2 minutes), two in `test_land_lay.py`.
+   bends any more, in the wide film and in the short example; allowed are 1.35 m, the tightest place left is 1.51 m, inside the guide.
+   **Cables on the bottom:** a run's cables lay as high as the guide's foot, so one that ends over the slot's bottom left them in the air, up to 0.7 m where the machine tips. They lie on what the tool dug now
+   (`cable_run.on_the_bottom`). Build says at picture 489 that the foot stands 0.71 m above them: that is the crest, and they come down over 5.1 m.
+   **Seen on the way:** the soil lay in a ladder at the start of a piece, since the slot stands open longer (the last 10 m before a piece go in small steps now, it was 6); the foam at the water's edge was drawn
+   under all dry sand and showed white on a slot's floor below the sea's level (`shore.Shade.foam`; a project made before shows it until its sea is changed).
+   **The numbers of the film as it is:** plain box 288 m, 1,777 pictures, 8 pieces; the 1,735 pictures further up are the machine of the clip.
+   New tests: `test_cable_run_wide.py` (the whole wide film, about 2 minutes), two in `test_land_lay.py`, one in `test_shore_scene.py`.
+2. **A stopped film that goes on – not found again.** Stopped after picture 1 and gone on with, in six ways: the same program, a new one, an empty settings folder, two sizes, on a trial merge with `main` 61f97f6c1
+   (which has 0964's check), and there with the sea's stored pictures deleted between. Picture 1 was kept every time and picture 2 has its brightness (118.6 / 134.4 / 140.0 against 118.6 / 134.4 / 140.0).
+   No cause found, nothing changed in the queue. Not tried: the queue window by hand, Windows, a graphics card.
 
 **Runs and model:** three `[full run]`s on 28 Dec. The first (52332172552) was red: a tour stop's title of 41 letters (32 fit), a red not in the colour list, "metre" in a
 tooltip, 4 Motion's contents in the guide 17 px taller than a screen, and 0920's speed check of the slot on a slow test PC (120 ms a picture against 78 ms without

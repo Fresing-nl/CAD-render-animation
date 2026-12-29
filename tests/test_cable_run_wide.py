@@ -73,3 +73,23 @@ def test_no_point_of_the_guide_is_under_the_soil_and_no_cable_bends_too_tight(wi
             W = np.concatenate([p @ np.array(o.matrix_world).T[:, :3] for p, o in zip(P, parts)])
             over[f] = float((np.asarray(t.height(W[:, 0], W[:, 1])) + soil.dug(scene, W[:, 0], W[:, 1], f) - W[:, 2]).max())
     assert max(over.values()) < 0.01, over                                         # (it was 1.6 m)
+
+
+def test_the_cables_lie_on_the_bottom_though_the_guide_ends_over_it(wide):
+    """They lay as high as the guide's foot: 15 cm in the air all along the slot, and in the pit."""
+    from fresing_render.blender import cable_run as R
+    from fresing_render.blender import cable_run_example as X
+    from fresing_render.blender import maker_terrain, paths_ground
+    scene, _got = wide                                                             # (built by the test before)
+    r = X.result(scene)
+    assert r["air"] < 0.01 and r["sunk"] < 0.06 and r["ends"] == 2
+    q, rows = R.kept(scene)
+    t = maker_terrain.current(scene)
+    scene.frame_set(q["pieces"][5][1])                                             # inland, 5 to 15 m behind the machine
+    x, y = rows[q["pieces"][5][1] - q["f0"], :2]
+    for it in X.cables_of(scene):
+        p = np.asarray(paths_ground.shape_now(scene, it)[0], float)
+        d = np.hypot(p[:, 0] - x, p[:, 1] - y)
+        p = p[(d > 10.0) & (d < 20.0) & (p[:, 2] < np.asarray(t.height(p[:, 0], p[:, 1])) - 0.5)]      # (before it they lie on the grass)
+        under = np.asarray(t.height(p[:, 0], p[:, 1])) - p[:, 2] + 0.5 * float(it.diameter)
+        assert len(p) > 5 and np.abs(under - 2.2).max() < 0.06, under

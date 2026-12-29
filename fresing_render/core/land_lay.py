@@ -641,7 +641,7 @@ def _gently(line, s, pull, settle, bend: float, pictures):
         p = line.at(s[at, None] - (settle[at] * many)[:, None] * (1.0 - x)) + pull[at, None] * _smooth(x)[:, None]
         return radii(np.concatenate([p, line.at(s[at, None] - (settle[at] * many)[:, None] - [[0.1, 0.2]])], axis=1)).min(axis=1)
     more = np.ones(len(s))
-    at = np.arange(len(s))
+    at = every = np.arange(len(s))
     best = tightest(more, at)
     for many in (1.4, 2.0, 2.8, 4.0):
         at = np.flatnonzero(best < 0.99 * bend)
@@ -650,14 +650,27 @@ def _gently(line, s, pull, settle, bend: float, pictures):
         got = tightest(np.full(len(at), many), at)
         up = got > best[at] * 1.005
         more[at[up]], best[at[up]] = many, got[up]
-    if more.max() > 1.0:
-        f = np.arange(pictures[0] - 24, pictures[-1] + 25)
+    if more.max() == 1.0:
+        return settle
+    f = np.arange(pictures[0] - 24, pictures[-1] + 25)
+
+    def eased(many):
         full = np.ones(len(f))
-        full[pictures - f[0]] = more
+        full[pictures - f[0]] = many
         full = np.lib.stride_tricks.sliding_window_view(np.pad(full, 12, mode="edge"), 25).max(axis=1)
-        full = np.convolve(np.pad(full, 6, mode="edge"), np.ones(13) / 13.0, "valid")
-        more = full[pictures - f[0]]
-    return settle * more
+        return np.convolve(np.pad(full, 6, mode="edge"), np.ones(13) / 13.0, "valid")[pictures - f[0]]
+    out = eased(more)
+    for _ in range(4):                                      # (a picture on the way from one length to the other may be tighter than both)
+        at = np.flatnonzero(tightest(out, every) < 0.99 * bend)
+        better = 0
+        for many in (1.4, 2.0, 2.8, 4.0):
+            k = at[(more[at] < many) & (out[at] < many)]
+            ok = k[tightest(np.full(len(k), many), k) >= 0.99 * bend] if len(k) else k
+            more[ok], at, better = many, np.setdiff1d(at, ok), better + len(ok)
+        if not better:
+            break
+        out = eased(more)
+    return settle * out
 
 
 def _base_at(points, i: float):
@@ -1231,7 +1244,8 @@ def lay(poses, cables, guide: Guide, ground=None, depth=None, *, forward=(1.0, 0
         size = np.linalg.norm(pull, axis=1)
         settle = np.where(size > 1e-4, np.maximum(settle, _reach(size, 2.5 * bend)), settle)     # (the slot bends there itself)
         if out_at < F:                                      # empty from there on: it lets them down
-            gone = _smooth((way.u[out_at:] - way.u[out_at]) / 0.8)
+            # (over 0.8 m, or what is left of its way: a guide that ends higher over the bottom left them in the air at the last picture)
+            gone = _smooth((way.u[out_at:] - way.u[out_at]) / min(0.8, max(0.9 * float(way.u[-1] - way.u[out_at]), 0.1)))
             pull[out_at:], settle[out_at:] = pull[out_at] * (1.0 - gone)[:, None], settle[out_at]
         for v, line in enumerate(lines[0]):
             g = np.flatnonzero((way.version == v) & (settle > 0.0) & ~np.isin(np.arange(F), list(bow)))
