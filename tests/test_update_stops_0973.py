@@ -9,6 +9,7 @@ import json
 import os
 import pathlib
 import shutil
+import signal
 import sys
 import time
 import zipfile
@@ -148,6 +149,7 @@ class Bench:
         pid = os.fork()
         if not pid:
             try:
+                signal.alarm(60)                          # never a test run that waits for good
                 stops = _Stops(at)
                 H.subprocess.Popen = _programs(self.plan, scene, [], stops)
                 stops.install(w)
@@ -437,3 +439,122 @@ def test_a_put_back_over_a_file_somebody_holds(bench, monkeypatch):
     monkeypatch.undo()
     st = json.loads(pathlib.Path(bench.plan["status_file"]).read_text(encoding="utf-8"))
     assert bench.whole() == "old" and st.get("whole") is not False and "put back" in st["message"], st
+
+
+# ---------------------------------------------------------------------------------------- the independent check's cases
+
+def _status_of(b):
+    return json.loads(pathlib.Path(b.plan["status_file"]).read_text(encoding="utf-8"))
+
+
+HERE = lambda b: ["--here", str(b.cfg), str(b.ext), str(b.tdir)]                 # noqa: E731
+
+
+def test_a_damaged_copy_of_the_layout_is_not_put_back(bench, monkeypatch):
+    for harm in ("zeros", "gone"):
+        _half_way(bench)
+        copy = bench.cfg / "backup" / H.LAYOUT_BACKUP / "__init__.py"
+        copy.write_bytes(b"\0" * 20) if harm == "zeros" else copy.unlink()
+        assert bench.run(monkeypatch, "good", HERE(bench))[0] == 0
+        assert bench.whole() == "old" and _content(bench.tdir) == OLD_LAYOUT
+
+
+def test_half_a_version_is_never_said_to_work(bench, monkeypatch):
+    for case in ("others open", "note unreadable"):
+        _half_way(bench)
+        bench.download()
+        argv = bench.file("good", "0.2.14")
+        with monkeypatch.context() as m:
+            if case == "others open":
+                m.setattr(H, "wait_for_others", lambda plan: False)
+            else:
+                m.setattr(H, "read_note", lambda path: (_ for _ in ()).throw(PermissionError(13, "held")))
+            assert bench.run(m, "good", argv)[0] == 1
+        view = W.view(W.read(bench.plan["progress_file"]), time.time(), time.time())
+        assert _status_of(bench)["whole"] is False and "still works" not in view["sub"], case
+        assert (bench.cfg / "backup" / "fresing_render").is_dir()
+
+
+def test_a_mend_that_never_began_may_be_tried_again_at_once(bench, monkeypatch):
+    _half_way(bench)
+    monkeypatch.setattr(H, "_popen", lambda plan, cmd: "")
+    assert H.start_mend(str(bench.cfg), 0)
+    with monkeypatch.context() as m:
+        m.setattr(H, "wait_for_others", lambda plan: False)
+        bench.run(m, "good", [str(bench.cfg / "mend.json")])
+    assert "Close it, then start Fresing Render again" in _status_of(bench)["message"]
+    assert H.start_mend(str(bench.cfg), 0)
+
+
+def test_a_moved_or_copied_install_mends_itself_not_the_other(bench, monkeypatch, tmp_path):
+    _half_way(bench)
+    new = tmp_path / "new place"
+    shutil.copytree(bench.ext.parent, new / "ext")
+    shutil.copytree(bench.cfg, new / "cfg")
+    other = _content(bench.ext)
+    calls = []
+    blender = new / "blender"
+    blender.write_text("x", encoding="utf-8")
+    with monkeypatch.context() as m:
+        m.setattr(H, "_popen", lambda plan, cmd: calls.append(cmd) or "")
+        assert H.start_mend(str(new / "cfg"), 0, "", "", ext_dir=str(new / "ext" / "fresing_render"), blender=str(blender))
+    _code, started = bench.run(monkeypatch, "good", [calls[0][-1]])
+    assert _content(new / "ext" / "fresing_render") == bench.old and started[0][0] == str(blender)
+    assert _content(bench.ext) == other and (new / "cfg" / "status.json").is_file()
+
+
+def test_an_empty_copy_of_the_helper_is_replaced(bench, monkeypatch):
+    _half_way(bench)
+    monkeypatch.setattr(H, "_popen", lambda plan, cmd: "")
+    helper = bench.cfg / "update_helper.py"
+    helper.write_bytes(b"")
+    assert H.start_mend(str(bench.cfg), 0)
+    assert helper.read_bytes() == pathlib.Path(H.__file__).read_bytes()
+
+
+def test_the_lock_and_the_rests_of_blenders_installer_go(bench, monkeypatch):
+    _half_way(bench)
+    lock = pathlib.Path(H._lock_path(str(bench.ext)))
+    lock.parent.mkdir()
+    lock.write_text("/tmp/blender_x/", encoding="utf-8")
+    for path in H._installer_left(str(bench.ext)):
+        os.makedirs(path)
+    waited = []
+    monkeypatch.setattr(H.time, "sleep", waited.append)
+    assert bench.run(monkeypatch, "good", HERE(bench))[0] == 0
+    assert sum(waited) >= 60 and bench.whole() == "old" and not lock.exists()            # a new one may still be somebody's
+    shutil.rmtree(lock.parent)
+    bench.nothing_left("mended")
+    text = (pathlib.Path(__file__).parent.parent / "installer" / "Install-FresingRender.ps1").read_text(encoding="ascii")
+    assert text.index("--here $UpdateDir") < text.index(".blender_ext\\index.lock") < text.index("extension repo-list")
+
+
+def test_words_when_the_new_version_stays_and_a_file_of_the_users_own(bench, monkeypatch):
+    _half_way(bench, "new version there")
+    _same_size_and_time(bench.cfg / "backup" / "fresing_render" / "old_only.py")
+    calls = []
+    monkeypatch.setattr(H, "_popen", lambda plan, cmd: calls.append(cmd) or "")
+    assert H.start_mend(str(bench.cfg), 0, "")
+    bench.run(monkeypatch, "good", [calls[0][-1]])
+    assert "0.2.15 is whole and stays" in _status_of(bench)["message"] and bench.whole() == "new"
+    # the old version is whole, somebody put a file of their own beside it: it stays
+    k, what = 0, "-"
+    while "old version half deleted" not in what:
+        k += 1
+        bench.fresh()
+        what = bench.stopped(k, "good", bench.file("good", "0.2.14"))
+    bench.fresh()
+    bench.stopped(k - 1, "good", bench.file("good", "0.2.14"))
+    (bench.ext / "my notes.txt").write_text("mine", encoding="utf-8")
+    assert bench.run(monkeypatch, "good", HERE(bench))[0] == 0
+    assert (bench.ext / "my notes.txt").is_file() and H.holds(str(bench.ext), H.listing(str(bench.tmp / "keep")), extra=True)
+
+
+def test_an_empty_note_and_half_of_a_newer_version(bench, monkeypatch):
+    _half_way(bench)
+    shutil.rmtree(bench.ext)
+    (bench.ext / "installer_files").mkdir(parents=True)
+    (bench.ext / "blender_manifest.toml").write_text('version = "0.2.15"\n', encoding="utf-8")
+    (bench.ext / "installer_files" / "fresing_render.files.txt").write_text("core/x.py\t5\n", encoding="utf-8")
+    pathlib.Path(H.note_path(str(bench.cfg))).write_text("", encoding="utf-8")
+    assert bench.run(monkeypatch, "good", HERE(bench))[0] == 0 and bench.whole() == "old"

@@ -1,4 +1,4 @@
-"""An in-app update stopped at the three hardest places, with the real Blender (task 0973). Called by
+"""An in-app update stopped at the four hardest places, with the real Blender (task 0973). Called by
 ``ci_windows_install.ps1`` (part u, a real Windows install) and by ``ci_update_test.py`` (Linux).
 
     python tools/ci_update_stops.py --blender <blender> --user <portable or user resources> --older <zip> --this <zip>
@@ -10,8 +10,9 @@ The installed version must be the one of ``--this``. One after the other, each s
  a. stopped while the installer has deleted half of the old version; then an update that works;
  b. stopped in the put-back, when nothing stands in the extension's place; then an update that fails because another
     program holds a file (Windows; elsewhere the installer's word is turned into "failed");
- c. stopped when the new version is in place but nobody has judged it. ``--leave-last``: left like that for Install.bat;
-    else mended as Install.bat does it.
+ c. stopped when the new version is in place but nobody has judged it; then mended as Install.bat does it;
+ d. everything killed – helper, Blender's installer and its second program – while that unpacks: its lock stays. Then
+    Blender's installer must work again after the mending; ``--leave-last``: left like that for Install.bat itself.
 Writes ``{"checks": [[name, ok, detail], …]}``."""
 
 from __future__ import annotations
@@ -23,9 +24,11 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 import time
 
 STOPPED = 77
+KILLED: list = []
 
 
 def load(path: str):
@@ -54,6 +57,17 @@ def child(point: str, helper: str, plan_file: str) -> int:
             for name in names[1::2]:
                 os.remove(name)
             return False, "the installer failed (made for the test)"
+        if point == "killed":
+            programs, popen = [], subprocess.Popen
+
+            def start(*args, **kw):
+                programs.append(popen(*args, **kw))
+                return programs[-1]
+            subprocess.Popen = start
+            threading.Thread(target=kill_all, args=(h, ext, programs), daemon=True).start()
+            install(plan)
+            time.sleep(60 if KILLED else 0)
+            os._exit(1)                                # it was done before it could be killed
         if point == "held":
             hold.append(open(os.path.join(ext, "core", "updates.py"), "rb"))
             ok, message = install(plan)
@@ -69,6 +83,16 @@ def child(point: str, helper: str, plan_file: str) -> int:
         ext_dir = json.load(fh)["ext_dir"]
     h.run_install, os.replace = stopped_install, stopped_replace
     return h.main([plan_file])
+
+
+def kill_all(h, ext: str, programs: list) -> None:
+    """As soon as Blender's installer unpacks (it has its lock): it with its second program, then this one."""
+    temp = h._installer_left(ext)[1]
+    while not (programs and os.path.exists(h._lock_path(ext)) and os.path.isdir(temp)):
+        time.sleep(0.02)
+    KILLED.append(True)
+    h._kill_tree({}, programs[-1])
+    os._exit(STOPPED)
 
 
 class Stops:
@@ -119,7 +143,7 @@ class Stops:
         t0 = time.time()
         code = subprocess.run(cmd, stdin=subprocess.DEVNULL, timeout=900).returncode
         print(f"== {point or 'to its end'} -> {to}: exit code {code} in {time.time() - t0:.1f} s", flush=True)
-        if code == STOPPED:
+        if code == STOPPED or point == "killed":
             return code, {}
         end = time.time() + 30
         while not os.path.exists(self.marker) and time.time() < end:
@@ -168,12 +192,19 @@ class Stops:
         self.after("after stop b, an update that fails (a file is held)", "older", False, *self.run("held", "this"))
         self.stop("stop c, the new version not judged yet", "installed", "this")
         self.check("stop c: the new version stood", self.standing() == "this", self.standing())
-        if leave_last:
-            return
         code = subprocess.run([sys.executable, "-I", "-X", "utf8", self.helper, "--here", self.folder, self.ext,
                                self.tdir]).returncode
         self.check("after stop c, as Install.bat mends it: the old version stands whole", code == 0 and
                    self.standing() == "older" and not os.path.exists(self.note), (code, self.standing()))
+        code, _st = self.run("killed", "this")
+        lock = self.h._lock_path(self.ext)
+        self.check("stop d, all killed while Blender's installer unpacks: the note and its lock are on the disk",
+                   code == STOPPED and bool(self.h.read_note(self.note)) and os.path.exists(lock), (code, os.path.exists(lock)))
+        if leave_last:
+            return
+        self.after("after stop d, an update that works", "this", True, *self.run("", "this"))
+        left = [p for p in self.h._installer_left(self.ext) if os.path.exists(p)]
+        self.check("after stop d: nothing of the stopped installer is left", not left and not os.path.exists(lock), left)
 
 
 def main() -> int:
@@ -183,13 +214,13 @@ def main() -> int:
     for name in ("blender", "user", "older", "this", "work", "out"):
         ap.add_argument("--" + name, required=True)
     ap.add_argument("--leave-last", action="store_true")
-    ap.add_argument("--installed", action="store_true", help="only look: Install.bat ran after stop c")
+    ap.add_argument("--installed", action="store_true", help="only look: Install.bat ran after stop d")
     a = ap.parse_args()
     stops = None
     try:
         stops = Stops(os.path.abspath(a.blender), os.path.abspath(a.user), a.older, a.this, a.work)
         if a.installed:
-            stops.check("after stop c and Install.bat: this version stands whole, no note", stops.standing() == "this"
+            stops.check("after stop d and Install.bat: this version stands whole, no note", stops.standing() == "this"
                         and not os.path.exists(stops.note), stops.standing())
         else:
             stops.all(a.leave_last)

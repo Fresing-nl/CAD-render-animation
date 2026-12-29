@@ -817,6 +817,8 @@ def stopped(clean_state, monkeypatch, tmp_path):
     copy = folder / "backup" / "fresing_render"
     shutil.copytree(ext, copy)
     monkeypatch.setattr(updates, "PKG_DIR", str(ext))
+    monkeypatch.setattr(updates, "extension_repo", lambda: "user_default")
+    monkeypatch.setattr(updates, "template_dir", lambda: "")
     monkeypatch.setattr(updates, "INSTALLED", __version__)
     rec = {"ext": ext, "copy": copy, "note": pathlib.Path(update_helper.note_path(str(folder))), "cmd": [], "closed": []}
     monkeypatch.setattr(update_helper, "_popen", lambda plan, cmd: rec["cmd"].append(cmd) or "")
@@ -863,9 +865,45 @@ def test_0973_half_a_version_closes_the_app_to_be_mended(stopped, monkeypatch):
     assert "Run Install.bat" in updates._status["message"]
 
 
-def test_0973_the_note_of_another_install_or_a_newer_version_is_left(stopped):
-    stopped["write"](ext_dir=str(stopped["ext"].parent / "elsewhere"))
-    assert updates.after_stopped_update() == "" and stopped["note"].exists()
+def test_0973_a_moved_install_is_mended_where_it_is_now(stopped):
+    """The note names the old place of the folder: the repair works on the version that asks for it."""
+    stopped["write"](ext_dir=str(stopped["ext"].parent / "elsewhere"), backup="/elsewhere/backup/fresing_render",
+                     status_file="/elsewhere/status.json")
+    (stopped["ext"] / "a.py").unlink()
+    assert updates.after_stopped_update() == "mending"
+    plan = json.loads(pathlib.Path(stopped["cmd"][0][-1]).read_text(encoding="utf-8"))
+    assert plan["ext_dir"] == str(stopped["ext"]) and plan["status_file"] == updates.status_path()
+
+
+def test_0973_nothing_is_deleted_while_blenders_installer_lives_on(stopped, monkeypatch):
+    """Independent check: only the helper was ended, the installer went on; the app found itself still whole and deleted
+    the only good copy, then the installer took the version away."""
+    monkeypatch.setattr(updates, "other_blenders", lambda: [4711])
+    assert updates.after_stopped_update() == "others" and updates._after_stop() == updates.AFTER_STOP_AGAIN
+    assert stopped["note"].exists() and stopped["copy"].is_dir() and not updates._status
+    (stopped["ext"] / "a.py").unlink()
+    assert updates.after_stopped_update() == "others" and not stopped["closed"]
+    assert "Close every other Fresing Render" in updates._status["message"]
+    monkeypatch.setattr(updates, "other_blenders", lambda: [])
+    lock = pathlib.Path(update_helper._lock_path(str(stopped["ext"])))           # its second program is called "python"
+    lock.parent.mkdir()
+    lock.write_text("x", encoding="utf-8")
+    assert updates.after_stopped_update() == "others"
+    lock.unlink()
+    assert updates.after_stopped_update() == "mending"
+
+
+def test_0973_a_print_that_is_dropped_by_another_project_is_no_running_work(updating, monkeypatch):
+    from fresing_render.blender import ops_print_model
+    task = type("T", (), {"done": False, "cancel": lambda self: setattr(self, "done", True)})()
+    monkeypatch.setitem(ops_print_model.STATE, "running", True)
+    monkeypatch.setitem(ops_print_model.STATE, "task", task)
+    assert updates.being_written()
+    ops_print_model.FRESING_OT_print_model.cancel(type("O", (), {"_task": task})(), bpy.context)
+    assert task.done and not updates.being_written()
+
+
+def test_0973_the_note_of_a_newer_version_is_left(stopped):
     stopped["write"](old={"b.py": [1, "x"]}, old_version="0.0.1")
     assert updates.after_stopped_update() == "other" and stopped["copy"].is_dir() and not updates._status
 
@@ -883,11 +921,18 @@ def test_0973_the_layout_mends_when_the_extension_does_not_start(clean_state, mo
     (folder / "backup").mkdir(parents=True)
     (folder / "backup" / "not_put_back.json").write_text("{}", encoding="utf-8")
     (folder / "update_helper.py").write_text(
-        "def start_mend(folder, pid, running, project):\n"
-        "    open(folder + '/called', 'w').write(repr((pid, running)))\n    return True\n", encoding="utf-8")
-    fake = type("B", (), {"app": type("A", (), {"background": False, "timers": type("T", (), {
+        "def busy_helper(path):\n    return None\n"
+        "def start_mend(folder, pid, running, project, **own):\n"
+        "    open(folder + '/called', 'w', encoding='utf-8').write(repr((project, sorted(own))))\n    return True\n",
+        encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["blender", "--app-template", "fresing_render", str(clean_state / "Crane é.blend"),
+                                      "--", "x.blend"])
+    fake = type("B", (), {"app": type("A", (), {"background": False, "binary_path": "/x/blender", "timers": type("T", (), {
         "register": staticmethod(lambda f, **k: None)})})(), "utils": bpy.utils, "data": bpy.data})()
     monkeypatch.setattr(mod, "bpy", fake)
     monkeypatch.setattr(au, "check", lambda name: (True, there == "switched on"))
     assert mod._mend_stopped_update("" if there == "missing" else "x.fresing_render") is (there != "switched on")
     assert (folder / "called").exists() is (there != "switched on")
+    if there != "switched on":                                    # the project of a double-click is opened again after it
+        assert "Crane é.blend" in (folder / "called").read_text(encoding="utf-8")
+        assert not mod._mend_stopped_update("")                    # once a session: the project loads right after

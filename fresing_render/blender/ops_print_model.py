@@ -170,6 +170,11 @@ class FRESING_OT_print_model(bpy.types.Operator):
             bpy.app.timers.register(_show_result, first_interval=0.3)
         return {"FINISHED"}
 
+    def cancel(self, _context):                                    # another project, the app closes (task 0973)
+        if self._task is not None:
+            self._task.cancel()
+        STATE.update(running=False, task=None)
+
     def modal(self, context, event):
         if longjob.swallow_undo(self, context, event, "model for 3D printing"):
             return {"RUNNING_MODAL"}

@@ -398,13 +398,45 @@ def drop_lock(plan: dict, older: float = LOCK_OLD_SECONDS) -> None:
     """Blender's installer locks the extension folder with a file. One that was ended half-way (the time limit, a power
     cut) leaves it, and Blender then refuses every later install ("lock is held by other session"). Only asked once no
     other Blender of the install runs; a lock younger than ``older`` seconds is left alone."""
-    path = os.path.join(os.path.dirname(os.path.abspath(plan["ext_dir"])), ".blender_ext", "index.lock")
+    path = _lock_path(plan["ext_dir"])
     try:
         if time.time() - os.path.getmtime(path) >= older:
             os.remove(path)
             _log(plan, "an old lock of Blender's installer was removed")
     except OSError:
         pass
+
+
+def _lock_path(ext_dir: str) -> str:
+    return os.path.join(os.path.dirname(os.path.abspath(ext_dir)), ".blender_ext", "index.lock")
+
+
+def installer_at_work(ext_dir: str) -> bool:
+    """May Blender's installer of a stopped update still be going on? Its second program, which unpacks, outlives it and is
+    called "python": only its lock tells (task 0973)."""
+    try:
+        return abs(time.time() - os.path.getmtime(_lock_path(ext_dir))) < LOCK_OLD_SECONDS
+    except OSError:
+        return False
+
+
+def _wait_for_installer(plan: dict) -> None:
+    """No other Blender runs: a fresh lock is that second program's, or left by a kill. Wait until it is gone or old, then
+    take it away: Blender's installer (Install.bat's too) refuses to work beside it."""
+    if installer_at_work(plan["ext_dir"]):
+        _log(plan, "Blender's installer may still be at work (its lock is new): waiting a minute at most")
+    for _ in range(int(LOCK_OLD_SECONDS) + 1):
+        if not installer_at_work(plan["ext_dir"]):
+            break
+        time.sleep(1.0)
+    drop_lock(plan, 0.0)
+
+
+def _installer_left(ext_dir: str) -> list[str]:
+    """What Blender's installer leaves beside the extension when it is ended: the old folder moved aside, the new one half
+    unpacked (some 100 MB each)."""
+    parent, base = os.path.split(os.path.abspath(ext_dir))
+    return [os.path.join(parent, base + "@"), os.path.join(parent, f".{base}.~temp~")]
 
 
 def not_switched_on(text: str, ext_dir: str) -> bool:
@@ -911,7 +943,8 @@ def run(plan: dict) -> bool:
     if why:                                                   # nothing was touched
         _log(plan, "FAILED: " + why)
         there = installed_version(plan["ext_dir"])
-        plan["_broken"] = plan.get("_broken") or not there    # (it was not whole before this update either)
+        # (it was not whole before this update either, or nobody could tell: an earlier update's note still stands)
+        plan["_broken"] = plan.get("_broken") or not there or _unsettled(plan)
         write_status(plan, False, why, there)
         progress(plan, "failed", message=why, changed=False, **_whole_field(plan))
         _start_again(plan)
@@ -954,6 +987,8 @@ def _new_layout(plan: dict) -> str:
         _log(plan, f"app template not updated ({failed[0]}): {tdir}")
         return (f"Its layout files could not be written ({failed[0]}), so the app may still have the old layout. It "
                 "tries again at every start; if the layout stays old, run Install.bat.")
+    if changed:
+        _write_through(tdir)
     _log(plan, "app template: " + (", ".join(changed) + " updated" if changed else "already current"))
     return ""
 
@@ -1360,30 +1395,38 @@ def _note_backup(plan: dict, old: dict, new: dict, new_version: str) -> None:
         "backup": plan["_backup"], "layout": plan["_layout"], "old": old, "new": new,
         "old_version": installed_version(plan["_backup"]), "new_version": new_version,
         "to": plan.get("expected_version", ""), "time": time.time(), "python": sys.executable,
+        "layout_files": plan.get("_layout_files") or {}, "helper": _sum(os.path.abspath(__file__)),
         **{k: plan.get(k) or "" for k in ("ext_dir", "template_dir", "repo", "blender", "status_file", "log_file",
                                           "progress_file")}, "restart": plan.get("restart") or []})
     plan["_noted"] = True
 
 
-def _mark_tried(path: str) -> bool:
+def _unsettled(plan: dict) -> bool:
+    """Is there a note, and no whole version by it?"""
+    note = _not_put_back_path(plan)
+    try:
+        data = read_note(note) if note else None
+    except OSError:
+        return True
+    return data is not None and standing(data, plan["ext_dir"], _where(note, str(data.get("backup") or ""))) == "mixed"
+
+
+def _mark_tried(path: str, when: float | None = None) -> bool:
     """Write into the note that a repair starts now (or has just failed): the app does not close itself for the next one
-    straight away. False: it could not be written."""
+    straight away. ``when`` = 0: it never came to it, so the next start may try at once. False: it could not be written."""
     try:
         data = read_note(path)
         if data is None:
             return False
-        _write_note(path, dict(data, tried=time.time()))
+        _write_note(path, dict(data, tried=time.time() if when is None else when))
         return True
     except (OSError, ValueError):
         return False
 
 
 def _where(note: str, path: str) -> str:
-    """A copy the note names; when the app's folder was moved since: beside the note."""
-    if path and not os.path.isdir(path):
-        near = os.path.join(os.path.dirname(note), re.split(r"[\\/]", path)[-1])
-        return near if os.path.isdir(near) else path
-    return path
+    """A copy the note names: it lies beside the note, wherever the app's folder was moved or copied to since."""
+    return os.path.join(os.path.dirname(note), re.split(r"[\\/]", path.rstrip("\\/"))[-1]) if path else ""
 
 
 def _by_its_own_list(ext_dir: str) -> bool | None:
@@ -1420,6 +1463,8 @@ def standing(data: dict, ext_dir: str, backup: str = "") -> str:
         return "old+" if holds(ext_dir, old, extra=True) else "mixed"
     # a note from before task 0973 (or without words: the copy goes back over the same version only, never over a newer one)
     kept, found = installed_version(backup), data.get("found")
+    if here and kept and found is None and _by_its_own_list(ext_dir) is False and _by_its_own_list(backup) is not False:
+        return "mixed"
     if kept and (not here or found == _fingerprint(ext_dir) or found is None and here == kept):
         return "old" if same_files(backup, ext_dir) else "mixed"
     return "other" if here else "mixed"
@@ -1453,16 +1498,19 @@ def settle(plan: dict) -> str:
     if data is None:
         return ""
     ext, old = plan["ext_dir"], data.get("old") or {}
+    _wait_for_installer(plan)
     backup = _where(note, str(data.get("backup") or _backup_path(plan)))
     layout = _where(note, str(data.get("layout") or ""))
     here, is_ = installed_version(ext), standing(data, ext, backup)
     _log(plan, f"an earlier update to {data.get('to') or '?'} was stopped; installed now: {here or 'nothing'} ({is_})")
-    plan["_layout"], plan["_stood"] = layout if os.path.isdir(layout) else "", is_
+    plan["_layout"], plan["_layout_files"] = layout if os.path.isdir(layout) else "", data.get("layout_files") or {}
+    plan["_did"] = "nothing had to be put back"
     # the new version counts once it is known to start: the app that asked for this is it
     fits = is_ == "new" and here == data.get("to")
     if fits and here == plan.get("old_version"):
         _new_layout(plan)
     elif is_ == "other":                          # Install.bat was here: that version stays, and so does the copy
+        plan["_did"] = f"version {here}, installed since, stays"
         kept = os.path.join(os.path.dirname(note), KEPT_DIR)
         try:
             if os.path.isdir(backup):
@@ -1472,16 +1520,20 @@ def settle(plan: dict) -> str:
             plan["_layout"] = ""
             return (f"The update was not installed: the safety copy of an earlier update cannot be moved ({reason(exc)}). "
                     "Nothing was changed. Restart the PC and try again.")
-    elif is_ == "old" or restore_backup(plan, backup, old):
+    elif is_ in ("old", "old+"):                  # ("old+": a file of the user's own may lie beside it)
         _restore_layout(plan)
-    elif is_ == "old+" or fits:
+    elif restore_backup(plan, backup, old):
+        plan["_did"] = f"the whole version {installed_version(ext)} was put back"
+        _restore_layout(plan)
+    elif fits:
+        plan["_did"] = f"version {here} is whole and stays"
         _log(plan, "the safety copy cannot be used, but the installed version is whole: it stays")
     else:
         plan["_broken"], plan["_layout"] = True, ""
         _mark_tried(note)
         return NOT_MENDED
     plan["_layout"] = ""
-    _forget(note, backup, layout)
+    _forget(note, backup, layout, *_installer_left(ext))
     now = installed_version(ext)
     if now and now != plan.get("old_version"):          # what the messages and the window call the old version
         plan["old_version"] = now
@@ -1502,16 +1554,28 @@ def _forget(note: str, *copies: str) -> None:
         time.sleep(0.1 * (attempt + 1))
 
 
-def forget(folder: str, data: dict) -> None:
-    """The app found itself whole (``standing``) after a stopped update."""
+def forget(folder: str, data: dict, ext_dir: str = "") -> None:
+    """The app found itself whole (``standing``) after a stopped update. Only when no other Blender of the install runs and
+    not ``installer_at_work``: an installer that lives on still changes the version."""
     note = note_path(folder)
-    _forget(note, *(_where(note, str(data.get(k) or "")) for k in ("backup", "layout")))
+    _forget(note, *(_where(note, str(data.get(k) or "")) for k in ("backup", "layout")),
+            *(_installer_left(ext_dir) if ext_dir else ()))
 
 
-def start_mend(folder: str, pid: int, running: str = "", project: str | None = None) -> bool:
+def copy_whole(src: str, dst: str) -> None:
+    """``src`` over ``dst`` in one step, and on the disk when this returns."""
+    shutil.copy2(src, dst + ".new")
+    with open(dst + ".new", "rb+") as fh:
+        os.fsync(fh.fileno())
+    _replace(dst + ".new", dst)
+
+
+def start_mend(folder: str, pid: int, running: str = "", project: str | None = None, *, ext_dir: str = "",
+               template_dir: str = "", blender: str = "") -> bool:
     """Start the repair of a stopped update in a program of its own, for an app (process ``pid``) that then closes: the
     helper waits for that, settles, and starts the app again. ``running``: the version that is running; '' = the
-    extension does not start. False: nothing to do, another helper is at work, or a repair was tried just now."""
+    extension does not start. ``ext_dir``, ``template_dir``, ``blender``: where the caller has them now – its folder may
+    have been moved since the note. False: nothing to do, another helper is at work, or a repair was tried just now."""
     note = note_path(folder)
     try:
         data = read_note(note)
@@ -1519,35 +1583,58 @@ def start_mend(folder: str, pid: int, running: str = "", project: str | None = N
         return False
     if not data or not data.get("ext_dir") or not data.get("restart"):
         return False
+    cmd = list(data["restart"])
+    moved = bool(ext_dir) and not same_place(ext_dir, data["ext_dir"])
+    if blender and (moved or not os.path.isfile(cmd[0])):
+        cmd[0] = blender
+        if moved and project is None and cmd[-1].lower().endswith(".blend") and not os.path.isfile(cmd[-1]):
+            cmd.pop()
     if busy_helper(os.path.join(folder, BUSY_FILE)) is not None:
         return False
     if abs(time.time() - float(data.get("tried") or 0.0)) < MEND_AGAIN_SECONDS or not _mark_tried(note):
         return False
-    cmd = list(data["restart"])
     if project is not None:                              # the project that is open now, not the one of that update
         if cmd[-1].lower().endswith(".blend"):
             cmd.pop()
         cmd += [project] if project else []
-    helper = os.path.join(folder, "update_helper.py")
-    if not os.path.isfile(helper):
-        shutil.copy2(os.path.abspath(__file__), helper)
-    plan = {**{k: data.get(k) or "" for k in ("ext_dir", "template_dir", "repo", "blender", "status_file", "log_file",
-                                              "progress_file")},
+    helper, own = os.path.join(folder, "update_helper.py"), os.path.abspath(__file__)
+    try:
+        good = _sum(helper) == (data.get("helper") or _sum(own))
+    except OSError:
+        good = False
+    if not good and not same_place(helper, own):         # empty after a power cut: the app closes for nothing
+        copy_whole(own, helper)
+    beside = {k: os.path.join(folder, re.split(r"[\\/]", data.get(k) or "")[-1]) if data.get(k) else ""
+              for k in ("status_file", "log_file", "progress_file")}
+    plan = {**beside, "repo": data.get("repo") or "", "ext_dir": ext_dir or data["ext_dir"],
+            "template_dir": template_dir or data.get("template_dir") or "", "blender": blender or data.get("blender") or "",
             "mend": True, "wait_pid": pid, "restart": cmd, "old_version": running, "expected_version": data.get("to") or ""}
     path = os.path.join(folder, "mend.json")
     with open(path, "w", encoding="utf-8") as fh:
         json.dump(plan, fh, indent=1)
     python = data.get("python") or ""
-    _popen({}, [python if os.path.isfile(python) else sys.executable, "-I", "-X", "utf8", helper, path])
+    if moved or not os.path.isfile(python):
+        python = _python_of(blender) or sys.executable
+    _popen({}, [python, "-I", "-X", "utf8", helper, path])
     return True
+
+
+def _python_of(blender: str) -> str:
+    """Blender's own Python, in the folder of the program ``blender``. '' = not found."""
+    import glob
+    name = "python.exe" if sys.platform == "win32" else "python3*"
+    found = sorted(glob.glob(os.path.join(glob.escape(os.path.dirname(blender)), "*", "python", "bin", name))) if blender else []
+    return found[0] if found else ""
 
 
 def mend(plan: dict) -> bool:
     """The repair (``start_mend``): wait for the app to close, ``settle``, say what was done, start the app again."""
     to = plan.get("expected_version") or "?"
     _log(plan, f"Fresing Render: mending after the update to {to} was stopped")
+    note = _not_put_back_path(plan)
     if not wait_for_exit(int(plan.get("wait_pid") or 0), float(plan.get("wait_seconds") or WAIT_SECONDS)):
         _log(plan, "the app did not close: nothing was changed")
+        _mark_tried(note, 0.0)
         return False
     time.sleep(1.0)
     if not mark_busy(plan, True):
@@ -1555,17 +1642,19 @@ def mend(plan: dict) -> bool:
         return False
     was = plan.get("old_version") or ""
     try:
-        why = settle(plan) if wait_for_others(plan) else (
-            "Another Fresing Render was still open, so the files of a stopped update could not be put right. Close it, then "
-            "start Fresing Render again.")
+        if wait_for_others(plan):
+            why = settle(plan)
+        else:
+            _mark_tried(note, 0.0)
+            why = ("Another Fresing Render was still open, so the files of a stopped update could not be put right. Close "
+                   "it, then start Fresing Render again.")
     finally:
         mark_busy(plan, False)
     version = installed_version(plan["ext_dir"])
     if why:
         plan["_broken"] = True
     ok = not why and version == to and version == was
-    did = {"old": "nothing had to be put back", "other": "nothing was put back"}.get(
-        plan.get("_stood"), f"the whole version {version} was put back")
+    did = plan.get("_did") or ""
     message = why.replace("The update was not installed: ", f"The update to {to} was stopped half-way: ") or (
         f"Updated to {version}." if ok else
         f"The update to {to} was stopped before it was done: {did}. Press Update now again.")
@@ -1649,9 +1738,12 @@ def make_backup(plan: dict) -> str:
             if tdir and os.path.isdir(tdir):
                 shutil.copytree(tdir, layout, ignore=shutil.ignore_patterns("__pycache__", "*.new"), dirs_exist_ok=True,
                                 ignore_dangling_symlinks=True)
-            if not holds(target, old):
+            lay = {n: s for n, s in listing(tdir).items() if not n.endswith(".new")} if os.path.isdir(layout) else {}
+            if not holds(target, old) or lay and not holds(layout, lay):
                 raise OSError("the copy is not the same as the original")
             _write_through(target)
+            _write_through(layout)
+            plan["_layout_files"] = lay
             plan.update(_backup=target, _layout=layout if os.path.isdir(layout) else "", _old=old, _new=new)
             _note_backup(plan, old, new, new_version)           # from here on a stop is mended by the next start
         except (OSError, shutil.Error) as exc:
@@ -1689,9 +1781,12 @@ def _drop_backup(plan: dict) -> None:
 
 def _restore_layout(plan: dict) -> str:
     """The old app template back where it was. '' or one sentence for the message when it could not be written."""
-    old, tdir = plan.get("_layout") or "", plan.get("template_dir") or ""
+    old, tdir, want = plan.get("_layout") or "", plan.get("template_dir") or "", plan.get("_layout_files") or {}
     if not old or not tdir:
         return ""
+    if want and not holds(old, want):
+        _log(plan, "the safety copy of the app template is damaged: the one inside the extension is taken")
+        return _new_layout(plan)
     try:
         os.makedirs(tdir, exist_ok=True)
         for n in os.listdir(tdir):
@@ -1702,6 +1797,7 @@ def _restore_layout(plan: dict) -> str:
         files = [f for f in files if f[1] != f[2]]
         _write_files(tdir, files)
         if files:
+            _write_through(tdir)
             shutil.rmtree(os.path.join(tdir, "__pycache__"), ignore_errors=True)
             _log(plan, "app template put back: " + ", ".join(f[0] for f in files))
         return ""
@@ -1798,6 +1894,7 @@ def restore_backup(plan: dict, backup: str, want: dict | None = None) -> bool:
         except (OSError, shutil.Error) as exc:
             _log(plan, f"could not put the old version back ({exc})")
             continue
+        _write_through(dst)                                    # on the disk before the note and the copy go
         _log(plan, f"old version {installed_version(dst)} put back")
         return True
     _log(plan, f"the old version could not be put back; a copy is in {backup}: run Install.bat")

@@ -88,8 +88,10 @@ SHA-256 of every file). It goes only when one of the two stands whole, by its co
 - **the next update** (`update_helper.settle`): a whole version stays, else the copy goes back; then it updates.
 - **the app** (`blender/updates.after_stopped_update`, 1 s after the start): whole – the note goes, one line says what
   happened. Half – the app closes and `update_helper.mend` puts the copy back and opens it again, once in 10 minutes at most.
+  While another Blender of the install runs (Blender's installer lives on when only the helper was ended), it waits.
 - **the app template**, when the extension is gone or does not start: the same.
-- **Install.bat**: `update_helper.py --here …` with Blender's Python, then it installs.
+- **Install.bat**: `update_helper.py --here …` with Blender's Python, then it removes the lock a killed installer of Blender
+  leaves (every later install would refuse to work) and installs.
 
 A copy that is damaged itself is never put over anything and never deleted. `tests/test_update_stops_0973.py` ends the
 helper at every step (also half-way through a copy, a deletion and the installer), then lets each of the four come next.
@@ -127,7 +129,7 @@ by running the installer.
 | check, panel in every state, Update now (download, save, helper plan, close), save or not (task 0316: Update without saving leaves the file, one backup not offered again, the restart with or without the file, Save as… and update after the save / on Cancel), template refresh, Help menu | `tests/test_updates_blender.py` |
 | real Blender, real window: old version (0.0.1 with the 0.2.10 app template) finds the update on a GitHub-like local server, Update now, closes, is updated, starts again; new template and Help menu checked; a second run (task 0316): a new project never saved, **Update without saving** – closes without a question, opens empty, one backup kept and not offered; it takes the files from a folder with every web address cut off (task 0790). By hand with a real old version: `--old-zip <zip> --case save [--from-folder]` | `tools/ci_update_test.py --gui` (real-app job, "update") |
 | Windows: old build installed with Install.bat, updates itself from the release's files in a folder with a space and an accent, addressed as a share (`\\localhost\C$\…`), the app without network (task 0790), then Install.bat over it, self-test | `tools/ci_windows_install.ps1 -OldReleaseZip … -UpdateRepo …` (Windows job) |
-| the update stopped at the three hardest places with real Blender installs: half of the old version deleted; in the put-back; the new version in place but not judged – then an update that works, one that fails because a file is held, and Install.bat (task 0973) | `tools/ci_update_stops.py` (Windows part u); the app and its template mend themselves: `ci_update_test.py --gui` (Linux) |
+| the update stopped at the four hardest places with real Blender installs: half of the old version deleted; in the put-back; the new version in place but not judged; helper and Blender's installer killed while it unpacks (its lock stays) – then an update that works, one that fails because a file is held, and Install.bat (task 0973) | `tools/ci_update_stops.py` (Windows part u); the app and its template mend themselves: `ci_update_test.py --gui` (Linux) |
 | Windows: old build updates itself from the published release's own files, fetched back with the key | release check job (`-UpdateRepo … -OnlyUpdate`) |
 | the real GitHub address from Linux: check and download of the newest release | `tools/ci_update_test.py --github --expect <version>` |
 

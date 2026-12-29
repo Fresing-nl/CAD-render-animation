@@ -559,8 +559,7 @@ def launch_helper(context, zip_path: str, version: str) -> dict:
     work = update_dir()
     os.makedirs(work, exist_ok=True)
     helper = os.path.join(work, "update_helper.py")
-    shutil.copy2(update_helper.__file__, helper + ".new")            # whole or not at all: a stopped update is mended
-    update_helper._replace(helper + ".new", helper)                  # with this copy (task 0973)
+    update_helper.copy_whole(update_helper.__file__, helper)         # a stopped update is mended with it (task 0973)
     try:                                                  # keep the log short: the last runs only
         if os.path.getsize(log_path()) > 500_000:
             os.replace(log_path(), log_path() + ".old")
@@ -858,14 +857,22 @@ def after_stopped_update() -> str:
     if not os.path.isfile(note) or update_helper.busy_helper(os.path.join(folder, update_helper.BUSY_FILE)) is not None:
         return ""
     data = update_helper.read_note(note)
-    if not data or not update_helper.same_place(str(data.get("ext_dir") or PKG_DIR), PKG_DIR):
-        return ""                                          # without words, or another install's: the next update looks
+    if not data or not extension_repo():
+        return ""                                          # without words, or the app from its source: the next update looks
     to = data.get("to") or ""
+    if other_blenders() or update_helper.installer_at_work(PKG_DIR):
+        # Blender's installer lives on when only the helper was ended: what stands now is not what will stand
+        if update_helper.standing(data, PKG_DIR, str(data.get("backup") or "")) == "mixed":
+            _status = {"ok": False, "whole": False, "to": to, "message": (
+                f"The update to {to} was stopped half-way and the app's files are not whole. Close every other Fresing "
+                "Render window: then this one puts the whole version back by itself.")}
+            _redraw()
+        return "others"
     found = update_helper.standing(data, PKG_DIR, str(data.get("backup") or ""))
     print(f"Fresing Render: the update to {to} was stopped; this version: {found}")
     if found in ("old", "old+") or found == "new" and INSTALLED == to:
-        update_helper.forget(folder, data)
-        if not _status:
+        update_helper.forget(folder, data, PKG_DIR)
+        if not _status or _status.get("whole") is False:
             _status = ({"ok": True, "message": f"Updated to {to}.", "from": data.get("old_version", ""), "to": to,
                         "changes": _installed_changes(data.get("old_version", ""))} if found == "new" else
                        {"ok": False, "message": f"The update to {to} was stopped before it was done.", "to": to})
@@ -875,7 +882,8 @@ def after_stopped_update() -> str:
         return found
     if project_dirty():
         text = "Save your project and close Fresing Render: at the next start it puts the whole version back by itself."
-    elif update_helper.start_mend(folder, os.getpid(), INSTALLED, bpy.data.filepath):
+    elif update_helper.start_mend(folder, os.getpid(), INSTALLED, bpy.data.filepath, ext_dir=PKG_DIR,
+                                  template_dir=template_dir(), blender=bpy.app.binary_path):
         print("Fresing Render: closing to put the whole version back; it opens again by itself")
         quit_app(bpy.context, ask=False)
         return "mending"
@@ -888,11 +896,13 @@ def after_stopped_update() -> str:
 
 
 AFTER_STOP_SECONDS = 1.0
+AFTER_STOP_AGAIN = 5.0                          # while another Blender of the install runs
 
 
 def _after_stop():
     try:
-        after_stopped_update()
+        if after_stopped_update() == "others":
+            return AFTER_STOP_AGAIN
     except Exception as exc:  # noqa: BLE001 - never disturb the start of the app
         print("Fresing Render: could not look after a stopped update:", exc)
     return None

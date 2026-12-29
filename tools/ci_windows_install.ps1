@@ -727,9 +727,9 @@ if ($Uninstall) {
             $Summary += "| Update: old app start -> new app checked | | $secs s |"
             Check-OneShortcut "after the old build updated itself in the app"
             Check-AppsEntry "after the old build updated itself in the app" $Expect
-            # task 0973: an update stopped at the three hardest places, then the next update or Install.bat (real Blender installs)
+            # task 0973: an update stopped at the four hardest places, then the next update or Install.bat (real Blender installs)
             if ($bat -and $zipExt -and $ver -eq $Expect) {
-                Note "An update that is stopped half-way, three times"
+                Note "An update that is stopped half-way, four times"
                 $py = Get-ChildItem -Path (Join-Path $exe.DirectoryName "*\python\bin\python.exe") | Select-Object -First 1
                 $stopArgs = @("-X", "utf8", (Join-Path $repoRoot "tools\ci_update_stops.py"), "--blender", $exe.FullName, "--user", $portable,
                               "--older", $oldZipExt.FullName, "--this", $zipExt.FullName, "--work", (Join-Path $WorkDir "stops"))
@@ -748,7 +748,7 @@ if ($Uninstall) {
                     }
                 }
                 if (Test-Path -LiteralPath $updLog) { Get-Content -LiteralPath $updLog -Encoding utf8 | Select-Object -Last 60 | Out-Host }
-                $Summary += "| Stopped updates: three stops, the next starts and Install.bat | | $([math]::Round(((Get-Date) - $t0).TotalSeconds)) s |"
+                $Summary += "| Stopped updates: four stops, the next starts and Install.bat | | $([math]::Round(((Get-Date) - $t0).TotalSeconds)) s |"
             }
             foreach ($v in "UPDATE_TEST_EXPECT", "UPDATE_TEST_OLD", "UPDATE_TEST_URL", "UPDATE_TEST_PROJECT", "FRESING_UPDATE_RESTART") {
                 Remove-Item "Env:$v" -ErrorAction SilentlyContinue
