@@ -785,7 +785,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0890e | **Work ships: wind installation, service with gangway, construction, dredgers, production** (owner 25 Dec) | worker | Opus · High | split into **0890e1, 0890e2** (lead 28 Dec) | tasks/0890-big-ships-you-put-together.md |
 | 0890e1 | **Work ships 1: wind installation on legs, service ship with gangway, construction ship** – pictures for his OK | worker | Opus · High | **built, waits for his OK** on the page (https://claude.ai/artifact/RZ5ZNXpnCb5D37CKj2EnNL, 28 Dec; from 0890b's branch `claude/zen-fermi-65v24t`, queue after it) – `claude/cool-faraday-3gc5ht` | tasks/0890-big-ships-you-put-together.md |
 | 0890e2 | **Work ships 2: dredgers, production ship** – pictures for his OK | worker | Opus · High | **running** (29 Dec; from `main`, 0890b has landed) – `claude/relaxed-lovelace-22gc93` | tasks/0890-big-ships-you-put-together.md |
-| 0890f | **What big ships do: sink and take a load, ramps and cars, legs, gangway** – clip for his OK (owner 25 Dec) | worker | Opus · High | open – after 0969 is on `main` (0890b, 0840b, 0889c are) | tasks/0890-big-ships-you-put-together.md |
+| 0890f | **What big ships do: sink and take a load, ramps and cars, legs, gangway** – clip for his OK (owner 25 Dec) | worker | Opus · High | **open – can start** (0890b, 0840b, 0889c, 0969 are on `main`) | tasks/0890-big-ships-you-put-together.md |
 | 0890g | **Ships at random by use, in the distance, on the page, twelve ready ones** (owner 25 Dec) | worker | Opus · Medium | open – after 0890b and two of 0890c – e | tasks/0890-big-ships-you-put-together.md |
 | 0891b | **The look, proven on two: diesel forklift with cab, then telehandler** – pictures for his OK (owner 25 Dec) | worker | Opus · High | forklift: built, `[full run]` green (26 Dec), **queues when 0891a is on `main`** (no version) · telehandler (0891b2 on the branch): built, **waits for the owner: the pictures** (`tasks/0891_page/b/index.html` on its branch) – `claude/blissful-goodall-75q6rt` | tasks/0891-machines-you-put-together.md |
 | 0891c | **All forklifts and warehouse trucks** – twenty kinds (owner 25 Dec) | worker | Opus · High | built, `[full run]` green (26 Dec, run 52022274245), **waits for the owner: the pictures** https://claude.ai/artifact/FA1y7VDqyCjzR8CGw3vtLv · **queues when 0891b is on `main`** (no version) – `claude/magical-davinci-veqamn` | tasks/0891-machines-you-put-together.md |
@@ -966,12 +966,12 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0966 | **Stop reaches the right render server** (0959) | second AI | GPT-6 | open – after 0945 is on `main` (same files) | tasks/0960-what-the-night-review-found.md |
 | 0967 | **Shuffle and Remove keep what moves** (0959) | second AI | GPT-6 | **open – can start** (second AI builds, the lead checks) | tasks/0960-what-the-night-review-found.md |
 | 0968 | **Vehicle page: save over the right one, logos that travel, a drum that keeps turning** (0959) | worker | Opus · Medium | open – after 0905b is on `main` (same files) | tasks/0960-what-the-night-review-found.md |
-| 0969 | **Ships keep their ramps' and cranes' movement; ramps reach the quay** (0959) | worker | Opus · Medium | **running** (worker, 29 Dec); 0890f after it | tasks/0960-what-the-night-review-found.md |
 
 ## Done
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0969 | **Ships keep their ramps' and cranes' movement; ramps reach the quay** (0959): what moves keeps its object, its keys and what hangs on it at every level; a ramp that is down lies on the quay, at most 10 degrees steep, or the ship says why not; tasks/0960-what-the-night-review-found.md | train |
 | 0951 | **Joints and clicks stay quick with many parts; right counts** (0950a, b); tasks/0951-what-the-film-from-nothing-found.md | 0.2.714 |
 | 0937 | **What changed is seen: pictures rendered before, clash check, the server's Stop** (large reviews of 28 Dec): a stopped film starts again after any change its pictures show, also another content of a picture file; tasks/0934-what-the-large-reviews-found.md | 0.2.712 |
 | 0943 | **Uninstall, repair and a new assets pack keep your files** – uninstall leaves a project saved in the install folder and says so; a repair stopped at any moment loses no settings; own files of the assets pack always come along; a new pack is checked file by file before the old one goes; an independent check found ten more points, mended; tasks/0943-what-the-second-ai-found-29-dec.md | 0.2.712 |
