@@ -280,6 +280,9 @@ project too early (the safety copy of a newer project was not made). 2 (51695266
 
 Merging `main` (0869b had taken the name `ground_marks` for something else): the potholes and ruts are `terrain_marks` now, and the page's step is **10**, after Car parks.
 
+**Runs of the second lot:** 1 (52396595001): red – the corner counted as a warning, "traffic on the road" at place 4 in the search, the clash test of the three drives
+over its time (their wheels turn since 0847g; the whole drives checked by hand: 0 clashes, GitHub now looks at the start, the bump or the deepest holes and the
+tightest bend), and one job that hung in `git fetch`. 2 (52409630980): one red test from a note on `main` (`test_bus_note`), mended there. 3: with that `main`.
 
 ---
 
