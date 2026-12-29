@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import textwrap
 import time
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Callable
 
@@ -491,8 +492,6 @@ def _point(scene) -> None:
     """Point at the current step: select what it acts on, the button and the parts glow (highlight.py)."""
     from . import highlight
     st = step()
-    _note_jobs(scene)                                   # what the step before added to the queue
-    _S["jobs_before"] = _own_ids(scene) if st is not None and st.function.startswith("queue.") else None
     _S["more"] = False
     _S["scrolls"] = 0
     _S["shown"] = False
@@ -539,12 +538,9 @@ def start(scene, lesson_id: str, mode: str = "SHOW", at: int | None = None) -> N
     les = LESSONS[lesson_id]
     if mode not in MODES:
         raise ValueError(f"mode {mode!r}: one of {', '.join(MODES)}")
-    _note_jobs(scene)                                   # (a lesson started over a running one)
-    _S["jobs_before"] = None
     if at is not None and at > 0:
-        had = _own_ids(scene)
-        run(scene, lesson_id, until=at, all_steps=True)
-        _note_jobs(scene, had)
+        with _lesson_jobs(scene):
+            run(scene, lesson_id, until=at, all_steps=True)
     _S.update(lesson=lesson_id, mode=mode, note="", history=[], failed="", from_step=None, why="", told="",
               framed=None, started=time.time(), finished=False)
     if at is not None:
@@ -575,10 +571,8 @@ def stop(forget: bool = False) -> None:
     was = _S["lesson"] is not None
     scene = getattr(bpy.context, "scene", None)
     if scene is not None:
-        _note_jobs(scene)
         _take_jobs_out(scene)
-    _S.update(lesson=None, phase="", card=None, failed="", note="", hold=False, jobs_before=None,
-              job_ids=None)
+    _S.update(lesson=None, phase="", card=None, failed="", note="", hold=False, job_ids=None)
     _remove_handlers()
     if was:
         try:
@@ -632,7 +626,8 @@ def do_step(scene) -> bool:
         return False
     stop_playing()                                      # a step after Build & play: the animation stops first
     try:
-        do(scene, st)                                   # (an explode under a playing animation was never seen)
+        with _lesson_jobs(scene):
+            do(scene, st)
     except Refused as e:                                # a plain reason (task 0766: a render queue still running)
         _S["failed"] = str(e)
         _redraw()
@@ -1272,9 +1267,8 @@ def _before_load(_dummy=None):
     The handler takes itself off a moment later (not while Blender walks its list)."""
     scene = getattr(bpy.context, "scene", None)         # the project being left
     if scene is not None:
-        _note_jobs(scene)
         _take_jobs_out(scene)
-    _S["jobs_before"] = _S["job_ids"] = None
+    _S["job_ids"] = None
     _S.update(lesson=None, phase="", card=None)
     for h, region in _S["handles"]:
         try:
@@ -1350,30 +1344,26 @@ def own_jobs(scene) -> list:
 KEY_JOBS = "fr_lesson_jobs"      # scene property: the ids of the jobs this project's lesson added, ";" between
 
 
-def _own_ids(scene) -> set:
-    return {j.job_id for j in own_jobs(scene)}
-
-
-def _note_jobs(scene, before=None) -> None:
-    """Remember the jobs added since ``before`` (default: since the queue step was pointed at)."""
-    before = _S.get("jobs_before") if before is None else before
-    if before is None:
-        return
+@contextmanager
+def _lesson_jobs(scene):
+    """Only jobs this app added during the action. Other users can add to the PC queue at any time."""
+    from . import queue
+    start = len(queue._ADDED)
     try:
-        new = _own_ids(scene) - before
-        if new:
-            ids = new | set(str(scene.get(KEY_JOBS, "")).split(";")) - {""}
-            scene[KEY_JOBS] = ";".join(sorted(ids))
-            _S["job_ids"] = ids
-    except Exception:  # noqa: BLE001 - a scene that cannot be read or written: nothing is taken out later
-        pass
+        yield
+    finally:
+        if len(queue._ADDED) > start:
+            new = set(queue._ADDED[start:])
+            ids = {j.job_id for j in own_jobs(scene) if j.job_id in new}
+            if ids:
+                ids.update(filter(None, str(scene.get(KEY_JOBS, "")).split(";")))
+                scene[KEY_JOBS] = ";".join(sorted(ids))
+                _S["job_ids"] = ids
 
 
 def jobs_at_exit() -> set:
     """The running lesson's jobs when the app closes (task 0852g; no bpy: ``queue.lesson_jobs_out``)."""
-    from . import queue
-    before = _S.get("jobs_before")
-    return set(_S.get("job_ids") or ()) | (set() if before is None else set(queue._ADDED) - before)
+    return set(_S.get("job_ids") or ())
 
 
 def _take_jobs_out(scene) -> int:

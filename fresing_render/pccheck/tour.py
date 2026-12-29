@@ -51,6 +51,11 @@ def run_stop(ctx, st):
     from .. import __version__
     from ..blender import tour
     from . import runner
+    if st.id == "demo":
+        from ..blender import demo
+        from .core import Skipped
+        if not demo.exists(demo.default_folder(), __version__):
+            raise Skipped("No demo project for this version yet. Use Help > Make demo project first.")
     tour.open_set(_folder(ctx), __version__, st.set)
     scene = bpy.context.scene
     warnings = tour.apply(st, scene)

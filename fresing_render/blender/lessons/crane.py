@@ -589,7 +589,7 @@ CRANE = lesson(Lesson(
         Step("queue.still", "Render it",
              f"Add a picture of the saved scene '{SCENE}' to the render queue; Start queue renders it.",
              more="The queue renders in the background: you can go on working. Start later renders tonight.",
-             do=_queue, done=lambda sc: len(own_jobs(sc)) > 0,
+             do=_queue, done=lambda sc: any(j.kind == "STILL" and j.shot == SCENE for j in own_jobs(sc)),
              point={"panel": "FRESING_PT_shots", "button": "fresing.queue_add", "text": "Queue this"}),
         Step("motion.lead_motions", "Lead motions: one slider per function",
              "Lead motions on the top bar > Make one… (or Edit lead motions… once there is one): a new one, the boom "

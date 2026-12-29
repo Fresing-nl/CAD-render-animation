@@ -26,7 +26,10 @@ View: a mechanism, a CNC gantry and two samples with wires on drums and moving p
 (`fresing_practice.json` in Blender's settings folder). The Offshore workspace's Learning hub lists the Cable lay
 lessons too.
 
-When you **stop** a lesson or open another project, the pictures and videos that the lesson's steps put in the render
+**How the app works** saves its practice project in **Documents\Fresing Render\Lessons**. If the name is taken,
+Show me and Do it for me add a number, so your earlier work stays.
+
+When you **stop** a lesson or open another project, the pictures and videos that Show me or Do it for me put in the render
 queue and that have not rendered yet are taken out of it again, so they do not render together with your own work. Your
 own renders stay.
 
@@ -79,8 +82,9 @@ These sample projects have lessons. The other samples have **View** only.
 **Parts you can resize** – lesson (13 steps) on the test crane with the [parts library](#parts-library): a beam typed as a
 size, made longer with its green arrow, a size that does not exist, a bolt in every hole of the pedestal, a pipe with a bend
 and flanges, a motor with a gearbox on its shaft, gears that get their joints with **Make it turn**, a part kept as your own
-and placed again, and all of it out as a STEP file. **Keep this part…** really keeps the part (under **My own**) and the STEP
-file is really written; delete them afterwards if you do not want them.
+and placed again, and all of it out as a STEP file. Show me and Do it for me use temporary folders for the kept part and the STEP file.
+When you use **Keep this part…** or **Save as STEP…** yourself, the part stays under **My own** and the file stays in
+the folder you picked. You can remove them afterwards.
 
 <a id="learn-lay"></a>
 **Lay vessel** (10 steps) lays one power cable from a workboat: import the lay line, a turning joint for the loading
@@ -120,7 +124,7 @@ so its bend check over the small sheave stays green.
 camera and a saved opening scene, two more cameras (front and side), an animation that starts from that scene, a
 6-second camera flight through the three cameras, the boom going up beside the flight (a step that starts *with* the
 one before), a cut to the front camera *after* it, the boom going down again beside the cut, Build & play, and the
-film in the render queue.
+film in the render queue. Name the animation **Film**, keep all four steps enabled, set the return to **3 s** and queue the video at **Draft**.
 
 <a id="learn-drums"></a>
 **Drums and carousels** – lesson (12 steps) on the spooling test model – a winch whose wire rope runs from a grooved drum over a
@@ -167,9 +171,10 @@ way; the app moves the vessel on by itself.
 **A lay as a client film** – lesson (12 steps) on the finished lay of **Lay vessel**: a lead motion that pays the cable out,
 an animation of it, a cut to the whole lay and a glide to the touch-down, the first tensioner opening, a caption, a label
 on the stern chute, the Fresing logo, Build & play, the Draft video in the render queue and the 3D page with its Film.
+Tick **Film: captions** and **Film: labels** before exporting. If you change them, export again so the page includes both.
 
 Show me and Build it yourself start a **new project** with the sample's plain model, as the import leaves it. Your open
-project is not changed – save it first. The new project is not saved until you save it.
+project is not changed – save it first. You choose when to save, except for the automatic save step in **How the app works**.
 
 <a id="learning-hub"></a>
 ### The Learning hub switch: View · Show me · Build it yourself
@@ -229,9 +234,9 @@ What the lesson adds to your own work by itself: in the mill, once your three ax
 Y, and once the block is the workpiece the finished part and the second bit are hidden (the bit would cut them too). The
 Raw steel step picks the block's group in the list first. The mill's cut is shown about 15 x faster than a real one; its
 card gives the real numbers: a Ø10 four-flute carbide end mill in steel at 3,820 rpm (120 m/min), **0.05 mm per tooth**
-(760 mm/min) and **5 mm depth per pass** – the 25 mm deep slot in 5 passes, about 37 s. Its last step puts a quick **Draft** picture in
+(760 mm/min) and **5 mm depth per pass** – the 25 mm deep slot in 5 passes, about 37 s. **A picture of the cut** puts a quick **Draft** picture in
 the render queue, and the card says so – only when you do that step in Show me or Build it yourself; View's finished
-sample has an empty queue.
+sample has an empty queue. Finish with **Take it apart**.
 
 Where the lesson is, is read from the project: the first step it does not show done yet. So **Back** and **Ctrl+Z**
 move the lesson back too, and a project you saved half-way and open again shows the **Lesson** panel with **Show me** and

@@ -40,6 +40,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from dataclasses import dataclass
 from typing import Callable
@@ -70,7 +71,26 @@ def default_folder() -> str:
     return os.path.join(tour.documents_dir(), "Fresing Render", "Demo")
 
 
+def build_folder(folder: str) -> str:
+    """A private destination for this run, including its log and result. Keep absolute model paths valid."""
+    os.makedirs(folder, exist_ok=True)
+    return tempfile.mkdtemp(prefix=f"Build-{time.time_ns()}-", dir=folder)
+
+
 def project_dir(folder: str, version: str) -> str:
+    """Latest completed build, falling back to the original single-version layout."""
+    try:
+        with os.scandir(folder) as entries:
+            builds = sorted((e.path for e in entries if e.name.startswith("Build-")
+                             and e.is_dir(follow_symlinks=False)), reverse=True)
+        for base in builds:
+            path = os.path.join(base, version)
+            if (os.path.isfile(os.path.join(path, "demo.json"))
+                    and not os.path.lexists(os.path.join(path, "making.json"))
+                    and any(name.endswith(f" {version}.blend") for name in os.listdir(path))):
+                return path
+    except OSError:
+        pass
     return os.path.join(folder, version)
 
 
@@ -102,8 +122,14 @@ def read_summary(folder: str, version: str) -> dict:
         return {}
 
 
+# In-process progress callbacks know the requested base, even on a retry
+# whose working directory differs from the last finished project's.
+_ACTIVE: dict[tuple[str, str], str] = {}
+
+
 def cancel_path(folder: str, version: str) -> str:
-    return os.path.join(project_dir(folder, version), "cancel")
+    directory = _ACTIVE.get((os.path.abspath(folder), version)) or project_dir(folder, version)
+    return os.path.join(directory, "cancel")
 
 
 def exists(folder: str, version: str, title: str = "") -> bool:
@@ -130,9 +156,8 @@ def _write_json(path: str, data: dict) -> None:
         pass
 
 
-def remove(folder: str, version: str) -> str:
-    """Delete the demo of this version (a half-made one too). '' when gone, else why not."""
-    d = project_dir(folder, version)
+def discard_build(d: str) -> str:
+    """Only for the fresh directory reserved by this build, never a looked-up project."""
     for _ in range(10):
         shutil.rmtree(d, ignore_errors=True)
         if not os.path.exists(d):
@@ -1046,7 +1071,7 @@ def _fresh(folder: str, version: str):
 
 
 def build_project(folder: str, version: str = "", small: bool = False, progress=None, only=(), kit=None) -> dict:
-    """Make the demo project of ``version`` in ``folder`` (an older one of that version is replaced). Returns
+    """Make the demo project of ``version`` in ``folder`` (keep all earlier builds). Returns
     {"path", "seconds" per stage, "timings", "notes"}. Raises Cancelled / RuntimeError; then nothing is left.
 
     ``kit`` (task 0228, a ``core/demo_kits.KitInfo`` of an added kit): the kit's demo instead of the app's own – only
@@ -1055,10 +1080,16 @@ def build_project(folder: str, version: str = "", small: bool = False, progress=
 
     from .. import __version__
     version = version or __version__
-    gone = remove(folder, version)
-    if gone:
-        raise RuntimeError(gone)
-    os.makedirs(project_dir(folder, version), exist_ok=True)
+    os.makedirs(folder, exist_ok=True)
+    base = folder
+    if project_dir(folder, version) != os.path.join(folder, version):
+        folder = build_folder(base)
+    try:
+        os.mkdir(os.path.join(folder, version))
+    except FileExistsError:
+        folder = build_folder(base)
+        os.mkdir(os.path.join(folder, version))
+    reserved = os.path.join(folder, version)
     state = {"stage": "", "text": "", "done": 0, "total": 0}
 
     def report(stage_title, text, done, total):
@@ -1077,6 +1108,8 @@ def build_project(folder: str, version: str = "", small: bool = False, progress=
     saved_template = p.default_template if p else ""
     if p:
         p.default_template = ""
+    key = (os.path.abspath(base), version)
+    _ACTIVE[key] = reserved
     try:
         with _kit_build(kit) as demo_class:
             scene = _fresh(folder, version)
@@ -1110,16 +1143,21 @@ def build_project(folder: str, version: str = "", small: bool = False, progress=
                 "animation": d.anim_name, "kit": kit.id if kit is not None else "", "frames": int(scene.frame_end - scene.frame_start + 1) if a else 0,
                 "seconds": round(max(b.start + b.duration for b in a.blocks), 1) if a and len(a.blocks) else 0.0,
                 "small": small})
-            bpy.ops.wm.save_as_mainfile(filepath=project_path(folder, version, title), check_existing=False)
+            if bpy.ops.wm.save_as_mainfile(filepath=out["path"], check_existing=False) != {"FINISHED"}:
+                raise RuntimeError("The demo project could not be saved")
     except BaseException:
         try:
             import bpy as _b
             _b.ops.wm.read_homefile(use_empty=True)        # let go of the files before deleting them
         except Exception:  # noqa: BLE001
             pass
-        remove(folder, version)
+        discard_build(reserved)
+        if folder != base:
+            with contextlib.suppress(OSError):
+                os.rmdir(folder)
         raise
     finally:
+        _ACTIVE.pop(key, None)
         if p:
             p.default_template = saved_template
     for f in (progress_path(folder, version), cancel_path(folder, version)):
@@ -1255,6 +1293,8 @@ def build_main(folder: str = "", small: bool = False, kit: str = "") -> int:
     from .. import __version__
     _line_buffered()
     folder = folder or (kit_folder(default_folder(), kit) if kit else default_folder())
+    if any(os.path.lexists(result_path(folder) + suffix) for suffix in ("", ".tmp")):
+        folder = build_folder(folder)
     os.makedirs(folder, exist_ok=True)
     t0 = time.time()
     info = None

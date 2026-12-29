@@ -91,3 +91,19 @@ The rule behind all twelve: **delete only what this app made, after the copy tha
 
 **b – the render server** (the second AI builds) · **Branch:** `task/0990b-server-every-picture`. **Files:** `server/sender.py`, `farm.py`, `share.py`, `receiver.py`, `blender/server_link.py`; tests. Findings 9, 10, 11, 3, 12. The server throws a run away only after the PC has said, picture by picture with checksums, that it has them; that holds over a restart of either side.
 **Done when** also: 100 films with a stop of either side at a random moment, a full disk and an unreadable picture: every picture right on the PC, or the run still on the server with the reason on the screen.
+
+## 0988 – Report
+
+Reproduced 0977h 1–10 on `200ee0c55`. The demo now builds in a fresh directory, including its log and result. Open finds the newest finished copy. Older builds use disk space until you remove them. Cancel during a retry reaches the active build. Lesson saves and automatic client exports avoid existing files, including the page's zip and working model. The hub asks before dropping edits and a failed Go leaves the stop alone. Stop, leaving and exit only take out renders added by lesson actions.
+
+The three cameras, Film name, flight, cut, return and queued Draft are checked. The client lesson reads captions and labels from the exported Film. The mill checks the actual cutter and stock. Place checks +1000 mm before the turn changes the origin, then +90°. Do it for me holds and releases again at 511. A missing demo is skipped in the PC check. Both panel links, the lesson count and the four guide pages were corrected.
+
+Two extra files were needed. `blender/tour_sets/film.py` starts the sample with the same cameras as its lesson. `tools/ui_test_demo_kits.py` follows the active build and checks that cancelling keeps the earlier demo. Neither was assigned to a running task.
+
+Linux, headless Blender 5.2.3. All 49 task tests passed. All 34 lessons ran with Do it for me. For the 215 cards we tried an unrelated action and another card's mark before the correct action, or a group without a model for the automatic imports. Ten neighboring files per lesson stayed byte for byte the same. The specific wrong choices above were tried separately. This does not cover every possible mistake or screen click.
+
+The wider lesson, learning, practice, function and tour selection passed 140 of 141 in the process started before the placement fix. Both placement tests passed in a fresh process. Demo, cancel and kit tests passed 68 of 69 before the retry fix. All four build, cancel and failure checks passed on rerun. Both demo copies reopened in Blender. Seven tour stops, Go and the mill check passed, as did the queue cleanup tests, six guide checks, guide build and local precheck.
+
+One `[full run]` requested on `task/0988-lessons-cost-nothing`. The cloud checkout allows Git but blocks the GitHub API, so the Actions verdict is unverified. No local Windows or graphical Blender 5.2.3 run. The installed desktop Blender is 4.3.2. No queue or merge.
+
+Codex GPT-6. The brief assigned GPT-6.3 Astra · Medium. The exact picker label and runtime effort were unavailable. Medium was adequate for these fixes. No subagents.

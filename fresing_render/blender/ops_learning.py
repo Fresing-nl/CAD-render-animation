@@ -41,6 +41,13 @@ class FRESING_OT_learn_show(bpy.types.Operator):
         return ("Opens the user guide at this function's section. The function goes on your learning list (from the "
                 "question: the question stays open, so you can come back and choose)")
 
+    def invoke(self, context, event):
+        if self.how == "TOUR" and bpy.data.is_dirty:
+            return context.window_manager.invoke_confirm(
+                self, event, title="Open the Learning hub?", confirm_text="Open",
+                message="Opening another sample loses unsaved changes. Cancel and save a copy to keep them.")
+        return self.execute(context)
+
     def execute(self, context):
         if self.fid not in F.FUNCTIONS:
             return {"CANCELLED"}
@@ -290,19 +297,12 @@ class FRESING_OT_learn_view(bpy.types.Operator):
             return bpy.ops.fresing.tour_take("EXEC_DEFAULT")
         ops_tour.TEST["on"] = False               # a learner's hub: no OK / Problem / marks (B3 row 8)
         first = next((st for st in tour.STOPS if st.set == self.set), None)
-        if first is not None:
-            ops_tour._PENDING["stop"] = first.id
         if os.path.normcase(os.path.abspath(bpy.data.filepath or "")) == os.path.normcase(path) and first:
-            ops_tour._PENDING.pop("stop", None)
             return bpy.ops.fresing.tour_go("EXEC_DEFAULT", stop=first.id)
-        bpy.ops.wm.open_mainfile(filepath=path)
-        return {"FINISHED"}
+        return ops_tour.open_sample(path, first, self.report)
 
     def invoke(self, context, event):
-        from . import tour
-        # View opens another project: ask first (B3 row 1, lost work) – but not inside the hub itself, whose projects
-        # are the app's own and only ever change by a click on a part (B4 row 27, the same rule as tour_open)
-        if bpy.data.is_dirty and not tour.is_tour(context.scene):
+        if bpy.data.is_dirty:
             return context.window_manager.invoke_confirm(
                 self, event, title="Open the sample project?", confirm_text="View",
                 message="This project has changes that are not saved: they are lost. Save it first to keep them.")
@@ -406,7 +406,7 @@ def draw_lessons(layout) -> None:
         row.label(text=line)
     if offshore_now():                                 # task 0771: the offshore workspace's hub points at its part
         row = layout.row()
-        row.label(text="Offshore & cable laying: the practice path's part Cable lay is yours – six lessons below",
+        row.label(text="Offshore & cable laying: the practice path's part Cable lay is yours – eight lessons below",
                   icon="MOD_CURVE")
     draw_practice(layout, chosen)                      # task 0766: the path to take, in order
     # task 0304: Basics first (how the app works), then the sample projects' lessons, then one per workspace

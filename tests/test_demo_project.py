@@ -293,13 +293,20 @@ def test_cancel_at_the_import_then_make_it_again(made, tmp_path, monkeypatch):
                     and folder.encode() in cmd:
                 out.append(int(name))
         return out
+    previous = None
     for _ in range(2):
         with pytest.raises(demo.Cancelled):
             demo.build_project(folder, VERSION, small=True, progress=press_cancel, only=("model", "looks"))
-        assert not os.path.exists(demo.project_dir(folder, VERSION))
+        if previous is None:
+            assert not os.path.exists(demo.project_dir(folder, VERSION))
+        else:
+            assert demo.project_path(folder, VERSION) == previous
+            assert os.path.isfile(previous) and not os.path.exists(demo.cancel_path(folder, VERSION))
         assert readers() == []
         out = demo.build_project(folder, VERSION, small=True, only=("model", "looks"))
         assert os.path.isfile(out["path"]) and demo.exists(folder, VERSION)
+        assert demo.project_path(folder, VERSION) == out["path"] != previous
+        previous = out["path"]
     bpy.ops.wm.open_mainfile(filepath=made["out"]["path"])
 
 

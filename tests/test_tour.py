@@ -336,6 +336,7 @@ def test_go_mark_note_and_copy_buttons(built, tmp_path):
     # Go to a stop of another project opens it (in the app the stop is then set up after loading)
     assert bpy.ops.fresing.tour_go(stop="cylinder") == {"FINISHED"}
     assert bpy.context.scene[tour.TAG] == "cylinder"
+    assert tour.load_results(folder, "9.9.9")["current"] == "cylinder"
     from fresing_render.blender import ops_tour
     ops_tour._PENDING.clear()
 
@@ -896,9 +897,7 @@ def test_the_backup_stop_asks_nothing(built):
 # task 0447: the Learning hub for learners
 # ---------------------------------------------------------------------------
 
-def test_view_asks_before_an_unsaved_project_goes_but_not_inside_the_hub(monkeypatch):
-    """B3 row 1 (lost work): View has the same question as Show me / Build it yourself; B4 row 27: the hub's own
-    project asks nothing for a selection."""
+def test_view_asks_before_leaving_any_dirty_project(monkeypatch):
     from types import SimpleNamespace
 
     from fresing_render.blender import ops_learning, tour
@@ -912,7 +911,8 @@ def test_view_asks_before_an_unsaved_project_goes_but_not_inside_the_hub(monkeyp
     assert ops_learning.FRESING_OT_learn_view.invoke(op, ctx, None) == {"RUNNING_MODAL"} and asked
     asked.clear()
     monkeypatch.setattr(tour, "is_tour", lambda sc: True)
-    assert ops_learning.FRESING_OT_learn_view.invoke(op, ctx, None) == {"FINISHED"} and not asked
+    assert ops_learning.FRESING_OT_learn_view.invoke(op, ctx, None) == {"RUNNING_MODAL"} and asked
+    asked.clear()
     monkeypatch.setattr(tour, "is_tour", lambda sc: False)
     fake.data.is_dirty = False
     assert ops_learning.FRESING_OT_learn_view.invoke(op, ctx, None) == {"FINISHED"} and not asked

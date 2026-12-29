@@ -257,6 +257,7 @@ def s_make():
     S["t0"] = time.time()
     with override():
         r = bpy.ops.fresing.demo_make("EXEC_DEFAULT", True, folder=DEMO, which="test-kit")
+    S["log"] = mod("blender.ops_demo")._BUILD.get("log", "")
     check("Make it with the kit starts the background build", r == {"RUNNING_MODAL"}, str(r))
     return 2.0
 
@@ -279,7 +280,7 @@ def s_made_check():
     detail = ""
     if not ok:
         try:
-            detail = open(os.path.join(folder, "Make demo log.txt"), encoding="utf-8", errors="replace").read()[-600:]
+            detail = open(S["log"], encoding="utf-8", errors="replace").read()[-600:]
         except OSError:
             detail = "no log"
     check("the kit's demo is made in the background", ok, f"{time.time() - S['t0']:.0f} s {detail}")
@@ -334,7 +335,7 @@ def s_opened_again():
 def s_cancel_make():
     """Task 0371: Make it → Cancel → Make it again, with the real buttons."""
     with override():
-        bpy.ops.wm.read_homefile("EXEC_DEFAULT", use_empty=True)      # the made demo is open: it is replaced
+        bpy.ops.wm.read_homefile("EXEC_DEFAULT", use_empty=True)
     S["t1"] = time.time()
     with override():
         r = bpy.ops.fresing.demo_make("EXEC_DEFAULT", True, folder=DEMO, which="test-kit")
@@ -345,7 +346,8 @@ def s_cancel_make():
 @step
 def s_cancel():
     demo, ops_demo = mod("blender.demo"), mod("blender.ops_demo")
-    folder = demo.kit_folder(DEMO, "test-kit")
+    folder = ops_demo._BUILD["folder"]
+    S["cancel_dir"] = demo.project_dir(folder, ops_demo._version())
     if not demo.read_progress(folder, ops_demo._version()).get("stage") and time.time() - S["t1"] < 120:
         return "wait"                                                   # cancelled while it builds, not before
     with override():
@@ -360,8 +362,9 @@ def s_cancelled():
     if ops_demo.running() or ops_demo._BUILD:
         return "wait"
     folder = demo.kit_folder(DEMO, "test-kit")
-    check("Cancel: nothing of the build runs and nothing is left behind",
-          not os.path.exists(demo.project_dir(folder, ops_demo._version())), folder)
+    check("Cancel removes only the unfinished build and keeps the previous demo",
+          not os.path.exists(S["cancel_dir"]) and os.path.isfile(S["path"])
+          and demo.project_path(folder, ops_demo._version(), "Test kit box") == S["path"], folder)
     with override():
         r = bpy.ops.fresing.demo_make("EXEC_DEFAULT", True, folder=DEMO, which="test-kit")
     check("… then Make it again starts at once", r == {"RUNNING_MODAL"}, str(r))

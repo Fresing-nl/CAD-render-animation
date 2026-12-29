@@ -136,6 +136,14 @@ def _need_library():
 
 def _bit(scene):
     _need_library()
+    # The exercise uses just the flat end mill. Remove an accidental second
+    # cutter from the list, leaving the part itself in the model.
+    m = _machining()
+    for i in reversed(range(len(m.settings(scene).bits))):
+        if m.settings(scene).bits[i].obj != _tour()._ob(scene, BIT):
+            m.remove_bit(scene, i)
+    if m.bits(scene):
+        return
     res = bpy.ops.fresing.mill_add_bit()
     if res != {"FINISHED"}:
         raise RuntimeError(f"Use as bit returned {res}")
@@ -143,7 +151,7 @@ def _bit(scene):
 
 def _workpiece(scene):
     _need_library()
-    if _machining().settings(scene).workpiece is None:
+    if _machining().settings(scene).workpiece != _tour()._ob(scene, STOCK):
         res = bpy.ops.fresing.mill_set_workpiece()
         if res != {"FINISHED"}:
             raise RuntimeError(f"Use as workpiece returned {res}")
@@ -163,7 +171,7 @@ def _in_the_way_hidden(scene) -> bool:
 def _workpiece_done(scene) -> bool:
     """The block is the workpiece and the finished part and the second bit are hidden (B6 row 3: the user's own Use as
     workpiece left FINISHED PART inside the block – stripes after the cut)."""
-    return _machining().settings(scene).workpiece is not None and _in_the_way_hidden(scene)
+    return _machining().settings(scene).workpiece == _tour()._ob(scene, STOCK) and _in_the_way_hidden(scene)
 
 
 def _hide_in_the_way(scene) -> None:
@@ -433,7 +441,8 @@ MILL = lesson(Lesson(
         Step("milling.cut", "The bit",
              "The end mill is selected. Use as bit (4 Motion > Milling): its shape is read from the part.",
              more="Click the bit itself, not its holder. The list shows what was read: flat end mill, 10 mm.",
-             parts=(BIT,), select=(BIT,), do=_bit, done=lambda sc: len(_machining().bits(sc)) > 0),
+             parts=(BIT,), select=(BIT,), do=_bit,
+             done=lambda sc: [ob for _, ob in _machining().bits(sc)] == [_tour()._ob(sc, BIT)]),
         Step("milling.workpiece", "The workpiece",
              "The steel block is selected. Use as workpiece: from now on material disappears where the bit moves "
              "through it.",

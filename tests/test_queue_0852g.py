@@ -343,12 +343,12 @@ def test_closing_the_app_in_a_lesson_takes_its_renders_out(tmp_path, store, monk
     sc = project(tmp_path)
     queue.add_job(sc, "STILL", quality="draft")              # his own, before the lesson
     mine = sc.fresing.queue[0].job_id
-    monkeypatch.setitem(lesson._S, "jobs_before", {mine})
     monkeypatch.setitem(lesson._S, "job_ids", None)
-    queue.add_job(sc, "STILL", quality="final")              # the lesson's queue step
+    with lesson._lesson_jobs(sc):
+        queue.add_job(sc, "STILL", quality="final")          # the lesson's queue step
     assert len(qs.read(store)["jobs"]) == 2
     assert sys.modules["fresing_render.blender.lesson"] is lesson
     queue.at_exit()
     assert [j["id"] for j in qs.read(store)["jobs"]] == [mine]
-    monkeypatch.setitem(lesson._S, "jobs_before", None)
+    monkeypatch.setitem(lesson._S, "job_ids", None)
     assert queue.lesson_jobs_out() == 0 and len(qs.read(store)["jobs"]) == 1, "no lesson: nothing goes"
