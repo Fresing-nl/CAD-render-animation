@@ -28,6 +28,14 @@ class Cargo(One):
         return xw - .006 * self.length, .54 * top, max(self.bow - xw - .1, .2) + .010 * self.length, .44 * top, min(.085 * self.n.beam, .34 * top)
 
 
+    def _ends(self, h):
+        """A full ship (oil, ore) narrows towards her stern on deck too; a container ship keeps her breadth for the boxes."""
+        xa, yr, lr, *rest = super()._ends(h)
+        g = float(np.clip((self.n.full - .70) / .10, 0, 1) * np.clip((self.length - 80) / 90, 0, 1))      # (a small one needs the breadth for her house)
+        up = np.clip((np.asarray(h, float) - self.draught) / max(self.high - self.draught, 1e-6), 0, 1)
+        return (xa, np.where(yr > .1, yr * (1 - .27 * g), yr), lr * (1 + .55 * g * up), *rest)
+
+
 def growth(v) -> float:
     """How large what grows with a ship is: 1 at 217 m."""
     return float(np.clip((v.length / 217) ** .5, .58, 1.30))
@@ -46,6 +54,19 @@ def _stern_places(f, k) -> list:
     return out
 
 
+def _begin(a) -> float:
+    """Where the closed rail round the bow begins, as a share of the raised deck: a short one is closed nearly all along, or its openings would run into each other."""
+    return float(np.clip(1 - 12.5 / a.length, .04, .40))
+
+
+def _bow_holes(f, a, k) -> list:
+    """``heavy_hull._openings`` with a hand of plate between any two of them."""
+    out = H._openings(f, a, k, _begin(a), 3)
+    gap = min(np.linalg.norm(q[0] - p[0]) for p, q in zip(out, out[1:]))
+    c = min(1.0, (gap - .45) / 1.78)
+    return [(o, d, n, w * c, h) for o, d, n, w, h in out]
+
+
 def _ring(k) -> tuple:
     """A ring's clear breadth, clear height, and how high its middle is over the deck."""
     return .62 * min(k, 1.1), .46 * min(k, 1.1), .52 * min(k, 1.1)
@@ -62,7 +83,7 @@ def fairleads(v) -> list:
     out = []
     for a in f.areas()[1:]:
         if a.id == "fore":
-            out += [Lead(tuple(o + d * (.31 if wide > 2 else 0)), tuple(d), tuple(n), .36 if wide > 2 else wide, high) for o, d, n, wide, high in H._openings(f, a, k)]
+            out += [Lead(tuple(o + d * (.31 if wide > 2 else 0)), tuple(d), tuple(n), .36 if wide > 2 else wide, high) for o, d, n, wide, high in _bow_holes(f, a, k)]
     w, h, up = _ring(k)
     g = _post(k)
     for x, y, z, d, n in _stern_places(f, k):
@@ -145,9 +166,10 @@ def _signs(f, v, whole, k, main, fore) -> list:
     top = fore.z if fore else main.z
     ring = m3.CrossSection.circle(.36, 36) - m3.CrossSection.circle(.30, 36)
     for s in (1, -1):
-        h = min(1.5 * k, .30 * top)
+        h = min(1.5 * k, (.30 if top > 6 else .22) * top)
         z = top - 1.25 * h - .35
-        out += H._name(v.name, [(h * g, F.on_side(tree, f.bow - q * L, z - g * h * .5 + w, s)) for g in (1, .8, .62, .5) for w in (0, -.4) for q in (.115, .125, .135, .15, .165, .18, .20)], H.word)
+        w1 = H.word(v.name, h)[1]
+        out += H._name(v.name, [(h * g, F.on_side(tree, f.bow - q * L, z - g * h * .5 + w, s)) for g in (1, .8, .62, .5) for w in (0, -.4) for q in (.115, .125, .135, .15, .165, .18, .20, .22) if q * L - g * w1 / 2 > .030 * L + 4.4 * k], H.word)
         x_f = lambda z: float(f.front(z + T)) - (.026 * L + .30 * max(0.0, z))                                              # noqa: E731
         out += H.metres(tree, x_f, -T + 1, max(1.2, v.boot + 1.0), s, .26 * k, T)
         for x in (-.02 * L, -.455 * L):
@@ -156,6 +178,8 @@ def _signs(f, v, whole, k, main, fore) -> list:
         out += H.decal(F.on_side(tree, .5, lz, s), ring + H._box2(-.62, -.03, .62, .03), name="LOAD LINE")
         out += H.decal(F.on_side(tree, 2.2, lz, s), m3.CrossSection.batch_boolean([H._box2(-.03, -.55, .03, .45), *[H._box2(0, z - .03, .32, z + .03) for z in (-.3, -.1, .1)], H._box2(-.32, .3, 0, .36)], m3.OpType.Add), name="LOAD LINE")
         zs = max(v.boot + 1.6 * k, .35 * main.z)
+        if main.z < 6:                                                 # a small one: the marks stand under her name
+            zs = max(min(zs, z - .42 * k - .35), v.boot + .45 * k)
         for q in (.080, .098)[:int(v.tunnels)]:
             out += H.decal(F.on_side(tree, float(f.front(T)) - q * L, zs, s), H.thruster_sign(.42 * k), name="SIGN")
         if v.bow == "bulb":
@@ -180,7 +204,8 @@ def _signs(f, v, whole, k, main, fore) -> list:
         a, b = F.letters(v.name, .95 * k * g, F.on_stern(tree, 0, q + .2), name="NAME"), F.letters(v.port, .55 * k * g, F.on_stern(tree, 0, q - .85 * k * g), name="NAME")
         if a and b:
             return out + a + b
-    return out
+    h = main.z                                                         # a low stern: two lines as high as it allows
+    return out + F.letters(v.name, .30 * h, F.on_stern(tree, 0, .50 * h), name="NAME") + F.letters(v.port, .20 * h, F.on_stern(tree, 0, .20 * h), name="NAME")
 
 
 def _side_work(f, v, k, main) -> list:
@@ -213,11 +238,11 @@ def _make(v):
     for b in v.holes:
         M = M - m3.Manifold.cube([b[1] - b[0], b[3] - b[2], b[5] - b[4]]).translate([b[0], b[2], b[4]])
     if fore:
-        ka = min(k, .30 * (fore.z - v.boot) / 2.1)
+        ka = min(k, .27 * (fore.z - v.boot) / 2.1)
         z = v.boot + .60 * (fore.z - v.boot)
         M, got = H._anchors(f, v, M, ka, at=(float(f.front(z + f.draught)) - max(.030 * f.length, 4.2 * ka), z))
         parts += got
-        got, more, x_shut = H._bulwark(f, fore, k)
+        got, more, x_shut = H._bulwark(f, fore, k, holes=_bow_holes(f, fore, k), begin=_begin(fore))
         parts += got
         many += more
         got, more = _fore_wall(f, fore, k)

@@ -112,13 +112,17 @@ def _wheelhouse(v, parts, lamps, moves):
             moves[f"search_{n}"] = Move(mv[f"search_{n}"].at, mv[f"search_{n}"].axis, title="Search light", on=WHEEL)
         parts += [PL.tube("WIPER", "black", [(x1 + .25 * lean + .05, y, z + sill + .10), (x1 + .60 * lean + .05, y + .35, z + sill + .72)], .012, 4) for y in (-.6 * wf, 0, .6 * wf)]
         yb = -(wb + .62)                                                  # the blue board: ships meet starboard to starboard when it is shown
-        parts += [PL.rbox("BLUE BOARD FRAME", "white", (.05, 1.06, 1.06), (x0 + .55, yb, z + 1.55), .01, 0), PL.rbox("BLUE BOARD", "box_sky", (.055, .94, .94), (x0 + .55, yb, z + 1.55), .01, 0), PL.tube("BLUE BOARD ARM", "steel", [(x0 + .55, -wb + .02, z + 1.55), (x0 + .55, yb + .5, z + 1.55)], .03, 7)]
+        parts += [PL.rbox("BLUE BOARD FRAME", "white", (.05, 1.06, 1.06), (x0 + .55, yb, z + 1.55), .01, 0), PL.rbox("BLUE BOARD", "box_sky", (.055, .94, .94), (x0 + .55, yb, z + 1.55), .01, 0), PL.tube("BLUE BOARD ARM", "black", [(x0 + .55, -wb + .02, z + 1.55), (x0 + .55, yb + .5, z + 1.55)], .03, 7)]
+        parts += [PL.cyl("BLUE BOARD LIGHT", "black", (x0 + .55 + q, yb, z + 2.24), (x0 + .55 + .14 * (1 if q > 0 else -1), yb, z + 2.24), .10, 14) for q in (-.02, .02)] + [PL.cyl("BLUE BOARD LIGHT GLASS", "white", (x0 + .55 + .141 * q, yb, z + 2.24), (x0 + .55 + .15 * q, yb, z + 2.24), .08, 14) for q in (-1, 1)] + [PL.cyl("BLUE BOARD LIGHT FOOT", "black", (x0 + .55, yb, z + 2.07), (x0 + .55, yb, z + 2.2), .02, 6)]
     # her lamps: side lights on the wheelhouse, a masthead lamp aft over it (a long ship shows two)
     s1 = x1 - cut + .2
     lamps += [F.nav(parts, "side.L", "side_red", (s1, wb + .34, z + UP - .02), d=.16, h=.2, board=True), F.nav(parts, "side.R", "side_green", (s1, -wb - .34, z + UP - .02), d=.16, h=.2, board=True)]
     parts += [PL.rbox("LAMP ARM", "upper", (.25, .55, .05), (s1, s * (wb + .20), z + UP - .16), .01, 0) for s in (-1, 1)]
-    lamps.append(F.nav(parts, "masthead.aft" if v.length > 100 else "masthead", "masthead", (xm + .22, 0, zr + 1.95), d=.16, h=.2))
-    parts.append(PL.cyl("RADAR MAST", "upper", (xm + .1, 0, zr + 1.2), (xm + .1, 0, zr + 1.82), .04, 8))
+    top = zr + 1.95
+    if v.length > 110:                                                    # Rhine rules, 3.08: only a ship over 110 m has a second one, higher than the first
+        top += .9
+        lamps.append(F.nav(parts, "masthead.aft", "masthead", (xm + .22, 0, top), d=.16, h=.2))
+    parts.append(PL.cyl("RADAR MAST", "upper", (xm + .1, 0, zr + 1.2), (xm + .1, 0, top - .13), .04, 8))
     lamps.append(F.flood(parts, "flood.fore", (x1 + lean + .22, 0, roof - .06), (1, 0, -.5), .3, .2))
     _on(parts, n0)
     moves[WHEEL] = Move((0, 0, z), (0, 0, 1), "slide", -_lift(v), most(v) - _lift(v), title="Wheelhouse up and down")

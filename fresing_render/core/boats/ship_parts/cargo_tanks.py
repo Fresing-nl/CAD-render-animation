@@ -193,7 +193,12 @@ OIL = Deck("ship_tanks", "Tank deck: pipes, crossing, raised walk", _oil, asks=(
 
 # --------------------------------------------------------------------------------------------- gas
 def _trunk_high(v) -> float:
-    return v.across * .075 + .6 if v.kind == "trunk" else 0.0
+    return v.across * .125 + .9 if v.kind == "trunk" else 0.0
+
+
+def _trunk_top(v) -> float:
+    """Half the breadth of its flat top."""
+    return .5 * v.across - .95 * _trunk_high(v)
 
 
 def _cells(v) -> list:
@@ -247,17 +252,32 @@ def _gas(v):
     C = _cells(v)
     zp = h + .75 * k
     if v.kind == "trunk":
-        y1, y0 = .5 * v.across, .5 * v.across - 1.55 * h                    # the trunk: slanting sides, sloping ends
-        P = [(x, y, 0) for x in (a, b) for y in (-y1, y1)] + [(x, y, h) for x in (a + .8 * h, b - .8 * h) for y in (-y0, y0)]
+        y1, y0 = .5 * v.across, _trunk_top(v)                    # the trunk: slanting sides, sloping ends
+        z1 = .28 * h                                                       # upright at its foot, then slanting
+        P = [(x, y, z) for x in (a, b) for y in (-y1, y1) for z in (0, z1)] + [(x, y, h) for x in (a + .8 * h, b - .8 * h) for y in (-y0, y0)]
         V, T = arrays(m3.Manifold.hull_points(P))
-        parts.append(part("TRUNK DECK", "deck", V, T, 25))
+        parts.append(part("TRUNK", "gas_white", V, T, 25))
+        parts.append(PL.slab("TRUNK DECK", "deck", a + .8 * h + .1, b - .8 * h - .1, -y0 + .1, y0 - .1, h, h + .02, 0))
+        if not K.light():                                                  # its sides: seams, a rim at the foot, stairs up, holes to look in
+            z1, n_ = .28 * h, max(6, round((b - a) / 5.0))
+            for x in np.linspace(a + 1, b - 1, n_ + 1):
+                parts += [PL.tube("TRUNK SEAM", "gas_white", [(x, s * (y1 + .02), .05), (x, s * (y1 + .02), z1), (min(max(x, a + .8 * h), b - .8 * h), s * (y0 + .02), h + .01)], .055, 4) for s in (-1, 1)]
+            parts += [PL.tube("TRUNK SEAM", "gas_white", [(a, s * (y1 + .02), z1), (b, s * (y1 + .02), z1)], .06, 5) for s in (-1, 1)]
+            for i, (c0, c1) in enumerate(C):
+                for s in (-1, 1):
+                    x = c0 + (.62 if s > 0 else .44) * (c1 - c0)
+                    if abs(x - xm) < 10 * k:
+                        x += math.copysign(10 * k, x - xm)
+                    f0, f1 = E([x, s * (y1 + .75), .1]), E([x, s * (y0 - .1), h + .35])
+                    parts += [PL.tube("STAIR CHEEK", "gear", [f0 + [q, 0, 0], f1 + [q, 0, 0]], .06, 5) for q in (-.45, .45)] + [PL.slab("STAIR STEP", "steel", x - .43, x + .43, *sorted((f0[1] + (f1[1] - f0[1]) * t - .13, f0[1] + (f1[1] - f0[1]) * t + .13)), f0[2] + (f1[2] - f0[2]) * t - .02, f0[2] + (f1[2] - f0[2]) * t + .02, 0) for t in np.linspace(.05, .97, max(5, round(h / .30)))]
+                    parts += [PL.tube("STAIR RAIL", "rail", [f0 + [q, 0, 0], f0 + [q, 0, 1.0], f1 + [q, 0, 1.0], f1 + [q, 0, 0]], .022, 6) for q in (-.47, .47)]
         many += K.guard([(a + .8 * h + .2, s * (y0 - .15), h) for s in (-1, 1)]) + [g for s in (-1, 1) for g in K.guard([(a + .8 * h + .2, s * (y0 - .15), h), (xm - 9 * k, s * (y0 - .15), h)]) + K.guard([(xm + 9 * k, s * (y0 - .15), h), (b - .8 * h - .2, s * (y0 - .15), h)])]
         ys = [(i - 2) * .85 * k for i in range(5)]
         zw, yw = h + 2.6 * k + .3, 4.6 * k
         parts += _lines(ys, a + .8 * h + 1.0, b - .8 * h - 1.0, zp, .26 * k)
         if not K.light():
             for x0, x1 in C[1:]:                                            # where one tank ends
-                parts.append(PL.slab("DECK SEAM", "gear", x0 - .06, x0 + .06, -y0 + .3, y0 - .3, h, h + .05, 0))
+                parts.append(PL.slab("DECK SEAM", "gear", x0 - .06, x0 + .06, -y0 + .3, y0 - .3, h, h + .06, 0))
         for x0, x1 in C:
             x = x0 + .30 * (x1 - x0)
             _dome(x, -.42 * y0, h, 1.55 * k, parts, k)
@@ -265,29 +285,29 @@ def _gas(v):
             _mast(x + .34 * (x1 - x0), -.40 * y0, h, 11.0 * k, parts)
             if not K.light():
                 parts += _foam(x - 3.2 * k, .62 * y0, h, 40) + S.cabinet((x + 2, .70 * y0, h), (.75, .38, 1.05), 90, "red")
-        wc, tray = min(y0 + 1.2 * h, w - .3), h + 1.95 * k
+        wc, tray = w - .3, h + 1.6 * k
     else:
         ys = []
         t = np.linspace(0, math.pi / 2, 5 if K.light() else 16)
-        z0 = .30 * r
-        zt = z0 + r
+        z0, q9 = .10 * r, .86                                             # (the cover is flatter than the ball under it)
+        zt = z0 + q9 * r
         zw, yw = zt + .9, 0.0
         for i, (x0, x1) in enumerate(C):
             x = (x0 + x1) / 2
             o = r * .985
-            parts.append(F.outward(revolve("TANK COVER", "gas_white", [(0, 0), (r + .25, 0), (r + .25, .35), (r, .45), (r, z0), *[(o * math.cos(q), z0 + r * math.sin(q)) for q in t[1:-1]], (0, zt)], 14 if K.light() else v.pick(72, 48, 14), "z", 35)).moved(t=(x, 0, 0)))
+            parts.append(F.outward(revolve("TANK COVER", "gas_white", [(0, 0), (r + .25, 0), (r + .25, .35), (r, .45), (r, z0), *[(o * math.cos(q), z0 + q9 * r * math.sin(q)) for q in t[1:-1]], (0, zt)], 14 if K.light() else v.pick(72, 48, 14), "z", 35)).moved(t=(x, 0, 0)))
             parts.append(PL.cyl("TANK HEAD", "gas_white", (x, 0, zt - .6), (x, 0, zt + .75), .11 * r + .4, 10 if K.light() else 28))
             if not K.light():
                 for q in t[3:-2:3]:                                        # its welded rings
-                    c, z = r * math.cos(q) + .02, z0 + r * math.sin(q)
+                    c, z = r * math.cos(q) + .02, z0 + q9 * r * math.sin(q)
                     parts.append(PL.tube("TANK SEAM", "gas_white", [(x + c * math.cos(g), c * math.sin(g), z) for g in np.linspace(0, 2 * math.pi, 48, endpoint=False)], .045, 4, closed=True))
                 g = np.linspace(.03, 1.40, 26)                              # a ladder up its side with rails
                 for s in (-1, 1):
-                    parts.append(PL.tube("TANK LADDER", "rail", [(x + s * .30, -(r + .16) * math.cos(q), z0 + (r + .16) * math.sin(q)) for q in g], .03, 5))
-                    parts.append(PL.tube("TANK LADDER RAIL", "rail", [(x + s * .42, -(r + 1.0) * math.cos(q), z0 + (r + 1.0) * math.sin(q)) for q in g], .022, 5))
-                parts += [PL.tube("TANK LADDER", "rail", [(x - .30, -(r + .16) * math.cos(q), z0 + (r + .16) * math.sin(q)), (x + .30, -(r + .16) * math.cos(q), z0 + (r + .16) * math.sin(q))], .018, 4) for q in np.linspace(.03, 1.40, int(4.6 * r))]
+                    parts.append(PL.tube("TANK LADDER", "rail", [(x + s * .30, -(r + .16) * math.cos(q), z0 + q9 * (r + .16) * math.sin(q)) for q in g], .03, 5))
+                    parts.append(PL.tube("TANK LADDER RAIL", "rail", [(x + s * .42, -(r + 1.0) * math.cos(q), z0 + q9 * (r + 1.0) * math.sin(q)) for q in g], .022, 5))
+                parts += [PL.tube("TANK LADDER", "rail", [(x - .30, -(r + .16) * math.cos(q), z0 + q9 * (r + .16) * math.sin(q)), (x + .30, -(r + .16) * math.cos(q), z0 + q9 * (r + .16) * math.sin(q))], .018, 4) for q in np.linspace(.03, 1.40, int(4.6 * r))]
                 many.append(("rib", {"high": 1.0, "tone": "house"}, [(x + (r + .02) * math.cos(q), (r + .02) * math.sin(q), .4, q) for q in np.arange(24) * math.pi / 12 if abs(math.sin(q) + 1) > .1]))
-            _mast(x + .22 * r, .30 * r, z0 + r * math.sqrt(1 - .22 ** 2 - .30 ** 2) - .3, 8.0 * k, parts)
+            _mast(x + .22 * r, .30 * r, z0 + q9 * r * math.sqrt(1 - .22 ** 2 - .30 ** 2) - .3, 8.0 * k, parts)
         # the bridge of pipes and the walk that runs over all of them
         x0, x1 = a + .4, b - .4
         parts += [PL.tube("GAS PIPE", "silver", [(x0, y, zw + .45), (x1, y, zw + .45)], q * k, 6 if K.light() else 14) for y, q in ((-1.3, .30), (-2.05, .34), (-2.75, .22), (-3.25, .22))]
@@ -324,14 +344,14 @@ def _gas(v):
         q = n * 1.0 * k + 1.2 * k
         if v.kind == "trunk":
             parts += [PL.slab("MANIFOLD FLOOR", "steel", xm - q, xm + q, *sorted((s * (wc - 4.4 * k), s * (wc - 7.2 * k))), tray - .08, tray, 0) for s in (-1, 1)]
-            parts += [PL.slab("MANIFOLD FLOOR POST", "gear", x - .10, x + .10, s * y - .10, s * y + .10, 0 if y > .5 * v.across - 1.55 * h else h - .05, tray - .08, 0) for s in (-1, 1) for x in np.linspace(xm - q + .3, xm + q - .3, 4) for y in (wc - 4.6 * k, wc - 7.0 * k)]
+            parts += [PL.slab("MANIFOLD FLOOR POST", "gear", x - .10, x + .10, s * y - .10, s * y + .10, 0 if y > _trunk_top(v) else h - .05, tray - .08, 0) for s in (-1, 1) for x in np.linspace(xm - q + .3, xm + q - .3, 4) for y in (wc - 4.6 * k, wc - 7.0 * k)]
             many += [g for s in (-1, 1) for g in K.guard([(xm - q, s * (wc - 7.2 * k), tray), (xm + q, s * (wc - 7.2 * k), tray)])]
     if v.kind == "trunk":
         # the machine house stands on the trunk, aft to port
-        x0 = a + .8 * h + 2.0
-        L, W, H = 13 * k, 7.5 * k, 3.4 * k + .6
-        y = (.5 * v.across - 1.55 * h) - .6 - W / 2
-        if y - W / 2 > yw + 1.0:
+        x0 = a + .30 * (xm - a)
+        L, W, H = 19 * k, min(9.0 * k, _trunk_top(v) - yw - 1.9), 4.2 * k + .6
+        y = (_trunk_top(v)) - .6 - W / 2
+        if W > 2.4:
             Q = S.Walls([(x0, y - W / 2), (x0 + L, y - W / 2), (x0 + L, y + W / 2), (x0, y + W / 2)], h, h + H)
             if not K.light():
                 for s_ in np.arange(1.5, L - 1, 3.2):
@@ -351,7 +371,7 @@ def _gas(v):
 
 
 def _gas_high(v) -> float:
-    return _trunk_high(v) + 12.2 * _k(v) if v.kind == "trunk" else 1.30 * _radius(v) + 9.2 * _k(v)
+    return _trunk_high(v) + 12.2 * _k(v) if v.kind == "trunk" else .96 * _radius(v) + 9.2 * _k(v)
 
 
 def _gas_rooms(v):
@@ -359,12 +379,12 @@ def _gas_rooms(v):
     a, b = _ends(v)
     xm = _mid(v)
     if v.kind == "trunk":
-        y0 = .5 * v.across - 1.55 * h
+        y0 = _trunk_top(v)
         q = 8.5 * k
         return ((a, b, -.5 * v.across, .5 * v.across, 0, h), (a, b, -y0, y0, h, h + 4.5), (xm - q, xm + q, -w + .3, w - .3, 0, h + 4.4 * k + 1))
     r = _radius(v)
-    out = [((c[0] + c[1]) / 2 - f * r - .3, (c[0] + c[1]) / 2 + f * r + .3, -g * r - .3, g * r + .3, 0, .3 * r + r * z) for c in _cells(v) for f, g, z in ((1, .45, .55), (.92, .92, .45), (.45, 1, .55), (.6, .6, 1.0))]
-    return (*out, (a, b, -3.6 * k - .4, 3.6 * k + .4, 0, 1.3 * r + 3), (xm - 5.5 * k, xm + 5.5 * k, -w + .3, w - .3, 0, 5.2 * k), *(((c[0] + c[1]) / 2 - 1, (c[0] + c[1]) / 2 + .22 * r + 1.6, 0, .3 * r + 1.6, 1.2 * r, _gas_high(v)) for c in _cells(v)))
+    out = [((c[0] + c[1]) / 2 - f * r - .3, (c[0] + c[1]) / 2 + f * r + .3, -g * r - .3, g * r + .3, 0, .1 * r + .88 * r * z) for c in _cells(v) for f, g, z in ((1, .45, .55), (.92, .92, .45), (.45, 1, .55), (.6, .6, 1.0))]
+    return (*out, (a, b, -3.6 * k - .4, 3.6 * k + .4, 0, .96 * r + 3), (xm - 5.5 * k, xm + 5.5 * k, -w + .3, w - .3, 0, 5.2 * k), *(((c[0] + c[1]) / 2 - 1, (c[0] + c[1]) / 2 + .22 * r + 1.6, 0, .3 * r + 1.6, 0, _gas_high(v)) for c in _cells(v)))
 
 
 GAS = Deck("ship_gas", "Gas tanks: trunk or balls", _gas, asks=("bed", "wide"), weight=0, normal=1.8, fine=1.6, least=30, whole=True, ships=(85, 340), size=lambda v: (v.bed, v.wide - .6, _gas_high(v)), floor=lambda v: None, mass=lambda v: .20 * v.bed * v.across, high=lambda v: .25 * _gas_high(v), far="gas_white", rooms=_gas_rooms,

@@ -78,7 +78,15 @@ def _fold(v, x0, x1, parts):
             a = e + d * (.10 + i * (t + .16))
             parts.append(PL.slab("HATCH COVER", "band", *sorted((a, a + d * t)), -w, w, h + .12, h + .12 + p, .04))
             if not K.light():
-                parts += [PL.slab("COVER RIB", "band", *sorted((a - d * .06, a)), y - .05, y + .05, h + .3, h + p - .1, 0) for y in np.linspace(-.85 * w, .85 * w, 7)] if i == 0 else []
+                for face, out in ((a, -d), (a + d * t, d)) if i in (0, 2 * m - 1) else ():    # what one sees of a standing pair: its beams, the eyes to lift it by, its seals
+                    if (i == 0) != (out == -d):
+                        continue
+                    parts += [PL.slab("COVER RIB", "band", *sorted((face, face + out * .09)), y - .04, y + .04, h + .3, h + p - .1, 0) for y in np.linspace(-.92 * w, .92 * w, 9)]
+                    parts += [PL.slab("COVER RIB", "band", *sorted((face, face + out * .07)), -.92 * w, .92 * w, h + .12 + q * p - .04, h + .12 + q * p + .04, 0) for q in (.12, .5, .9)]
+                    parts += [PL.cyl("COVER EYE", "steel", (face + out * .02, y, h + .12 + q * p), (face + out * .13, y, h + .12 + q * p), .10, 12) for y in (-.72 * w, .72 * w) for q in (.3, .74)]
+                    parts += [PL.slab("COVER SEAL", "black", *sorted((face, face + out * .03)), *sorted((s * .96 * w, s * .985 * w)), h + .2, h + p, 0) for s in (-1, 1)]
+                if i % 2:
+                    parts += [PL.cyl("COVER HINGE", "steel", (a - d * .08, y - .22, h + .12 + p), (a - d * .08, y + .22, h + .12 + p), .09, 10) for y in (-.86 * w, 0, .86 * w)]
                 parts += [PL.cyl("COVER WHEEL", "steel", (a + d * t / 2, s * (w + .02), h + .16), (a + d * t / 2, s * (w + .12), h + .16), .14, 14) for s in (-1, 1)]
 
 

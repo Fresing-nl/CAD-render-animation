@@ -72,7 +72,7 @@ def _make(v):
         if x0 + l > 3.5:                                               # on the free deck behind the bridge: air plant, a dome, vents
             parts += [PL.rbox("AIR PLANT", "upper", (1.8, 2.6, 1.3), (-l + 1.6, y * b, t + .75), .05, 2) for y in (-.5, .5)] + [PL.cyl("AIR FAN", "dark", (-l + 1.6, y * b + g, t + 1.40), (-l + 1.6, y * b + g, t + 1.425), .45, 18) for y in (-.5, .5) for g in (-.6, .6)]
         if v.words == "yes" and v.floors >= 4 and w > 7:               # what stands on every tanker's front
-            for text, z, h in (("NO SMOKING", 2.38, .80), ("SAFETY FIRST", 1.38, .62)):
+            for text, z, h in (("NO SMOKING", 2.80, .88), ("SAFETY FIRST", 1.82, .72)):
                 parts += F.letters(text, h, lambda a, c, z=z: ((l + .012, a, z * H.FLOOR + .10 + c), (1, 0, 0)), "red", "HOUSE WORDS")
     return PL.trimmed(Model(S._joined(parts), (), lamps, moves, [((l + .06, 0, .60 * t), (1, 0, 0), .9 * w, .30 * t)], (), K.gather([p for p in many if p[2]])))
 
@@ -152,7 +152,7 @@ def _funnel(v):
             zc, k = (z1 + z2) / 2, .26 * h
             for i, g in enumerate((-1, 0, 1)):
                 P = E([(g * .42 * k - .11 * k - .10 * k, -.36 * k), (g * .42 * k + .11 * k - .10 * k, -.36 * k), (g * .42 * k + .11 * k + .16 * k, .36 * k), (g * .42 * k - .11 * k + .16 * k, .36 * k)]) + [-.3 * lean, zc]
-                parts.append(K.side("FUNNEL SIGN", "white" if i != 1 else "funnel", P, *sorted((s * (w - .02), s * (w + .025)))))
+                parts.append(K.side("FUNNEL SIGN", "funnel", P, *sorted((s * (w - .02), s * (w + .025)))))
         many += [("hoop", {}, [(-l - .02 - .0, .35 * w, c + .2 + 3 * i, math.pi) for i in range(int(.8 * h / 3))])]
     return PL.trimmed(Model(S._joined(parts), logo=[((-.3 * lean, s * (w + .03), (z1 + z2) / 2), (0, s, 0), .9 * l, .24 * h) for s in (1, -1)], many=K.gather([q for q in many if q[2]])))
 

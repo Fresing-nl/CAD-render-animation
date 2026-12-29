@@ -95,12 +95,12 @@ def _plan(f, a, x0):
     return ccw(np.concatenate([np.stack([xs, ys], 1), np.stack([xs[::-1], -ys[::-1]], 1)]))
 
 
-def _openings(f, a, k) -> list:
+def _openings(f, a, k, begin=.40, least=4) -> list:
     """The openings in the closed rail round the bow, port side, from aft to the stem: [(middle on the plate, along it towards the stem, out of it, breadth, height)]."""
-    x0 = a.x0 + .40 * a.length
+    x0 = a.x0 + begin * a.length
     L = E([(x, f.edge(x)) for x in np.linspace(x0 + 2.5, a.x1 - .6, 160)])
     s = np.r_[0, np.cumsum(np.hypot(*np.diff(L, axis=0).T))]
-    n = max(4, int(s[-1] / 4.6))
+    n = max(least, int(s[-1] / 4.6))
     out = []
     for i in range(n):
         t = (i + .5) / n * s[-1]

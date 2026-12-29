@@ -18,6 +18,11 @@ def _auto(f):
     return round(float(np.clip(f["beam"] / 11.4, .50, 1.15)) * 20) / 20
 
 
+def _mast(k) -> float:
+    """How high her folding mast is. Rhine rules, 3.08: its lamp 5 m over the water (4 m on a ship up to 40 m) and 1 m over the side lamps."""
+    return min(5.2, 1.6 + 4.2 * k)
+
+
 def _coil(x, y, z=0.0, r=.42, turns=4) -> list:
     return [PL.tube("ROPE COIL", "rope", [(x + r * math.cos(a) * (1 - .03 * i), y + r * math.sin(a), z + .045 + .075 * i) for i in range(turns) for a in np.linspace(0, 2 * math.pi, 14, endpoint=False)], .038, 5)]
 
@@ -31,7 +36,7 @@ def _fore(v):
         parts += g if s > 0 else [p.mirrored() for p in g]
         yc = s * (.95 * k - .75 * q)
         parts += chain((.55 * q, yc, 1.30 * q), (1.35 * k, yc, .24 * k), .42 * k) + [PL.cyl("CHAIN PIPE", "black", (1.30 * k, yc, .27 * k), (1.62 * k, yc, .02), .17 * k, 8 if K.light() else 18), PL.slab("CHAIN STOPPER", "gear", .86 * k, 1.12 * k, yc - .17 * k, yc + .17 * k, 0, .30 * k, .02)]
-    h = 5.2 * k
+    h = _mast(k)
     m = -1.75 * k
     n0 = len(parts)                                                       # the mast: it folds aft about a pin over its foot
     parts += [PL.cyl("FOREMAST", "upper", (m, 0, .75), (m, 0, h), .075 * k, 7 if K.light() else 16, r2=.05 * k), PL.tube("MAST YARD", "upper", [(m, -.7 * k, .86 * h), (m, .7 * k, .86 * h)], .028, 7)]
@@ -62,7 +67,7 @@ def _fore(v):
     return PL.trimmed(Model(S._joined(parts), lamps=lamps, moves=moves, many=K.gather(many)))
 
 
-FORE = Thing("river_foredeck", "Anchor winches and folding mast", _fore, where="fore", ships=(30, 140), normal=1.5, size=lambda v: (9.0 * v.scale, 5.9 * v.scale, 5.2 * v.scale + .4), rooms=lambda v: ((-4.5 * v.scale, 2.1 * v.scale, -2.95 * v.scale, 2.95 * v.scale, 0, 1.8), (-2.0 * v.scale, -1.4 * v.scale, -.8 * v.scale, .8 * v.scale, 0, 5.2 * v.scale + .4)),
+FORE = Thing("river_foredeck", "Anchor winches and folding mast", _fore, where="fore", ships=(30, 140), normal=1.5, size=lambda v: (9.0 * v.scale, 5.9 * v.scale, _mast(v.scale) + .4), rooms=lambda v: ((-4.5 * v.scale, 2.1 * v.scale, -2.95 * v.scale, 2.95 * v.scale, 0, 1.8), (-2.0 * v.scale, -1.4 * v.scale, -.8 * v.scale, .8 * v.scale, 0, _mast(v.scale) + .4)),
              fields=(SCALE,), auto={"scale": _auto}, mass=lambda v: 5 * v.scale ** 3, far="gear")
 
 

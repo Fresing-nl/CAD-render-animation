@@ -107,3 +107,17 @@ def test_a_crane_at_work_is_drawn_lifted_and_turned(design, length, turned):
         tip = np.concatenate([p.V for p in m.parts if p.name == "CRANE BOOM" and p.node == root.replace("slew", "boom")])
         rope = np.concatenate([p.V for p in m.parts if p.name == "CRANE WIRE" and p.node == root])
         assert np.linalg.norm(tip[:, None, ::1][tip[:, 2] > tip[:, 2].max() - 1.5] - rope[None], axis=2).min() < .8
+
+
+@pytest.mark.parametrize("length", (38.5, 67, 85, 110, 111, 135))
+def test_an_inland_ships_lamps_follow_the_rhine_rules(length):
+    """Rheinschifffahrtspolizeiverordnung 3.08: the fore masthead lamp 5 m over the water (4 m up to 40 m), the side lamps level, 1 m lower and aft; a second masthead lamp over 110 m, higher than the first."""
+    lay = F.FRAME.layout(B.new("cargo", design="inland_ship", length=float(length)))
+    with kit.at_level("near"):
+        L = {p.name: p.at for p in F.joined(lay, "near").lamps}
+    fore, left, right = L["masthead.fore"], L["side.L"], L["side.R"]
+    assert fore[0] > 0 and fore[2] >= (4 if length <= 40 else 5)
+    assert left[2] == right[2] <= fore[2] - 1 and left[0] == right[0] < 0
+    assert L["stern"][0] < -.4 * length
+    assert ("masthead.aft" in L) == (length > 110) and "masthead" not in L
+    assert length <= 110 or L["masthead.aft"][2] > fore[2]
