@@ -47,7 +47,7 @@ def _wales(f, v, k) -> list:
 
 def _outlets(f, v, k) -> list:
     """Ends of pipes in her side, each with a lip and a streak-guard under it; small doors for hoses."""
-    if K.light():
+    if K.light() or PL.plain():
         return []
     a, out = f.areas()[0], []
     line = paint_line(f, v)
@@ -64,7 +64,7 @@ def _outlets(f, v, k) -> list:
 
 def _make(v):
     f, k = form(v), growth(v)
-    M = f.solid((v.pick(76, 28, 12), v.pick(190, 62, 30)))
+    M = f.solid((v.pick(76, 22, 12), v.pick(190, 50, 30)))
     M, parts = _tunnels(f, v, M)
     whole = arrays(M)
     many, x_shut = [], f.bow
@@ -144,5 +144,5 @@ def _signs(f, v, whole, k, main, fore, line):
     return out
 
 
-MODULE = Hull("dredger", "Dredger's hull", _make, normal=1.1, weight=.0, gives=("sand_hull",), fields=ONE.fields, form=lambda v: Afloat(_numbers(v), max(FULL * v.depth, v.draught)), ships=(60, 240), size=lambda v: (v.length, v.beam, v.depth),
+MODULE = Hull("dredger", "Dredger's hull", _make, normal=.97, weight=.0, gives=("sand_hull",), fields=ONE.fields, form=lambda v: Afloat(_numbers(v), max(FULL * v.depth, v.draught)), ships=(60, 240), size=lambda v: (v.length, v.beam, v.depth),
               auto={**ONE.auto, "full": lambda f: .82, "middle": lambda f: .45})

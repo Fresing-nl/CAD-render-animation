@@ -9,7 +9,7 @@ def _pipes(L):
 
 DESIGN = start(Type(
     "hopper_dredger", "Dredger that carries its sand", "offshore", (70, 225, 192), ((92.1, 19, 7.25, 3.9), (128, 22, 10, 4.9), (155, 31, 12.8, 6.2), (201, 28, 15, 7.4)),
-    usual={"hull": "dredger", "hull_bow": "bulb", "hull_full": .80, "hull_middle": .45, "hull_fore": lambda L: .235 * L, "hull_fore_high": lambda L: 1.9 if L < 125 else 2.6, "house": "dredge_house", "house_at": "aft", "funnel": "none", "deck": "sand_hopper", "load": "sand", "drive": "screws", "drive_count": 2,
+    usual={"hull": "dredger", "hull_bow": "bulb", "hull_full": .80, "hull_middle": .45, "hull_fore": lambda L: float(min(.235, .195 + max(0, L - 70) / 3300)) * L, "hull_fore_high": lambda L: 1.9 if L < 125 else 2.6, "house": "dredge_house", "house_at": "aft", "funnel": "none", "deck": "sand_hopper", "load": "sand", "drive": "screws", "drive_count": 2,
            "stands": _pipes, "cranes": [["hopper_crane", {}]], "ends": ["dredge_bow"], "top": ["radar_mast"]},
     often={"hull": {"dredger": 1}, "house": {"dredge_house": 1}, "house_at": {"aft": 1}, "deck": {"sand_hopper": 1}, "load": {"sand": 2, "none": 1}, "drive": {"screws": 1}, "funnel": {"none": 1}}, slim=(4.4, 7.6), flat=(1.9, 6.0), free=.11, vessel="CLV", knots=13, scheme="BLUE",
     version=2, about="One long hold for sand, pipes along her sides that suck it from the seabed."))

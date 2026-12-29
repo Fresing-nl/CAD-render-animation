@@ -13,7 +13,7 @@ from .cranes import X, _stand
 
 E = np.array
 G = "Deck"
-FREE = 1.25                                                             # full, the sand and water stand this much under the deck
+FREE = .55                                                             # full, the sand and water stand this much under the deck
 
 
 def growth(v) -> float:
@@ -95,13 +95,18 @@ def _make(v):
             continue
         parts += [K.plate("GIRDER KNEE", "laydeck", [(x - w - 1.1 * k, s * a), (x + w + 1.1 * k, s * a), (x + w * .9, s * (a - 1.3 * k)), (x - w * .9, s * (a - 1.3 * k))], top - .14, top - .04) for s in (-1, 1)]
         for s in (-1, 1):
-            parts.append(PL.cyl("VALVE ROD", "steel", (x, s * c, -H + .7 * k), (x, s * c, top + .1), .11 * k, 8))
-            parts += [PL.cyl("VALVE RAM", "crane", (x, s * c, top), (x, s * c, top + 1.55 * k), .24 * k, 16), PL.cyl("VALVE RAM", "crane", (x, s * c, top), (x, s * c, top + .14), .42 * k, 16), PL.tube("VALVE HOSE", "rubber", [(x + .22 * k, s * c, top + 1.3 * k), (x + .6 * k, s * c, top + 1.0 * k), (x + .55 * k, s * (c + .5 * k), top + .05)], .035, 5, spline=2)]
+            parts += [] if PL.plain() else [D.cyl("VALVE ROD", "steel", (x, s * c, -H + .7 * k), (x, s * c, top + .1), .11 * k, 8)]
+            parts += [D.cyl("VALVE RAM", "crane", (x, s * c, top), (x, s * c, top + 1.55 * k), .24 * k, 16), D.cyl("VALVE RAM", "crane", (x, s * c, top), (x, s * c, top + .14), .42 * k, 16), *(() if PL.plain() else (D.tube("VALVE HOSE", "rubber", [(x + .22 * k, s * c, top + 1.3 * k), (x + .6 * k, s * c, top + 1.0 * k), (x + .55 * k, s * (c + .5 * k), top + .05)], .035, 5, spline=2),))]
         many.append(("hopper_valve", {"size": round(1.05 * k, 1)}, [(x, s * c, -H, 0.0) for s in (-1, 1)]))
-        parts += [PL.tube("GIRDER PIPE", "gear", [(x - w * .82, -a, top + .12 + .0 * j), (x - w * .82, a, top + .12)], .055, 6) for j in (0,)]
+        parts += [D.tube("GIRDER PIPE", "gear", [(x - w * .82, -a, top + .12 + .0 * j), (x - w * .82, a, top + .12)], .055, 6) for j in (0,)]
         gap = a - (2.35 * k)
         for g in (-1, 1):
-            many += K.guard([(x + g * (w - .06), -gap, top), (x + g * (w - .06), gap, top)])
+            near = [i + j for j in (-1, 0) if (g < 0) == (j < 0) and 0 <= i + j < len(q["girders"]) - 1]        # open where the walk along the middle comes on to it
+            ym = [1.9 * k if v.crane == "yes" and q["post"] in q["girders"][j:j + 2] else 0.0 for j in near]
+            for p0, p1 in ((-gap, ym[0] - .55), (ym[0] + .55, gap)) if ym else ((-gap, gap),):
+                many += K.guard([(x + g * (w - .06), p0, top), (x + g * (w - .06), p1, top)]) if p1 - p0 > 2.0 else []
+    if not light:
+        parts += _stores(v, q, many)
     # ---- the pipes that bring it: along both edges, a mouth over every bay
     parts += _feed(v, q, many)
     for x in q["over"]:
@@ -126,6 +131,37 @@ def _make(v):
     return PL.trimmed(Model(S._joined(parts), many=K.gather(many)))
 
 
+def _stores(v, q, many) -> list:
+    """What stands on the deck behind the hopper: the way down to the pumps, a spare visor for the draghead, teeth in crates, a workshop, pipes on a rack, vents."""
+    k, a = q["k"], min(v.wide / 2, 11.0) - .3
+    x0, x1 = -v.bed / 2 + 1.4, q["x0"] - 2.0 * k
+    if x1 - x0 < 5.0:
+        return []
+    out, m = [], x1 - 1.6
+    out += [PL.rbox("PUMP HATCH", "laydeck", (3.4 * k, 3.4 * k, .9), (m - .6 * k, 0, .45), .05, 1), PL.rbox("PUMP HATCH LID", "crane", (3.6 * k, 3.6 * k, .14), (m - .6 * k, 0, .97), .03, 1)] + [D.cyl("HATCH CLEAT", "steel", (m - .6 * k + s * 1.86 * k, y, .72), (m - .6 * k + s * 1.86 * k, y, .98), .06, 8) for s in (-1, 1) for y in np.linspace(-1.4 * k, 1.4 * k, 4)]
+    for s in (-1, 1):
+        out += F.vent((m, s * 2.7 * k, 0), 1.5, .22, 180) + F.vent((m - 1.1, s * 2.7 * k, 0), 1.5, .22, 180)
+    # a rack with pipes on the port side, a spare visor and crates of teeth to starboard
+    y0 = 3.6 * k
+    if a - y0 > 1.6:
+        l = min(8.0, x1 - x0 - .6)
+        for x in (m - l + .8, m - .4):
+            out += [PL.slab("PIPE RACK", "crane", x - .08, x + .08, y0, a, 0, .22, .01)] + [PL.slab("PIPE RACK", "crane", x - .07, x + .07, y - .07, y + .07, 0, 1.25, .01) for y in (y0 + .07, a - .07)]
+        r = .24
+        for i in range(int((a - y0 - .3) / (2.1 * r))):
+            out.append(D.tube("SPARE PIPE", ("workpipe", "gear")[i % 2], [(m - l, y0 + .40 + 2.1 * r * i, .22 + r), (m, y0 + .40 + 2.1 * r * i, .22 + r)], r, 14))
+        out += [PL.rbox("TOOTH CRATE", ("timber", "crane")[i % 2], (1.15, 1.0, .75), (m - 1.4 * i - .2, -y0 - .7, .38), .02, 1) for i in range(min(4, int((x1 - x0) / 1.5)))]
+        if a - y0 > 3.2 and x1 - x0 > 7:
+            out += [p.moved(None, (m + .2, -(y0 + a) / 2 - .75, 1.62 * k)) for p in D.draghead(.86 * k, "body", 2.6) if "VISOR" in p.name or "TOOTH" in p.name]
+            out += [PL.rbox("CHOCK", "timber", (.3, 2.6 * k, .3), (m - x * k + .4, -(y0 + a) / 2 - .75, .15), .02, 1) for x in (3.1, 3.9)]
+    if x1 - x0 > 13:
+        for y, tone in ((-4.2, "upper"), (.2, "upper")):
+            out += [PL.rbox("WORKSHOP", tone, (6.0, 2.44, 2.6), (x0 + 3.2, y + 1.3, 1.42), .05, 1), PL.slab("WORKSHOP FOOT", "gear", x0 + .3, x0 + 6.1, y + .2, y + 2.4, 0, .13, .01)] + [PL.slab("WORKSHOP RIB", tone, x0 + .5 + i * .42, x0 + .62 + i * .42, y + 1.3 + s * 1.22 - .03, y + 1.3 + s * 1.22 + .03, .35, 2.5, 0) for i in range(0 if PL.plain() else 14) for s in (-1, 1)]
+            out += S.cabinet((x0 + 6.2, y + .55, .7), (.6, .22, .9), 0, "gear")
+            many += K.door((x0 + 6.21, y + 1.6, .10), 0.0)
+    return out
+
+
 def _feed(v, q, many) -> list:
     k, x0, x1, a, h = (q[n] for n in ("k", "x0", "x1", "a", "h"))
     r = .46 * k
@@ -134,22 +170,23 @@ def _feed(v, q, many) -> list:
     xe = x1 + 1.1 * k
     for s in (-1, 1):
         far = x0 + .6 * q["step"]
-        out.append(PL.tube("FEED PIPE", "workpipe", D.bend([(xe, s * y, 0), (xe, s * y, z), (far, s * y, z)], 1.0 * k, 6), r, n))
+        out.append(D.tube("FEED PIPE", "workpipe", D.bend([(xe, s * y, 0), (xe, s * y, z), (far, s * y, z)], 1.0 * k, 6), r, n))
         if K.light():
             continue
-        out.append(PL.cyl("FEED PIPE END", "crane", (far - .06, s * y, z), (far + .10, s * y, z), r * 1.35, n))
+        out.append(D.cyl("FEED PIPE END", "crane", (far - .06, s * y, z), (far + .10, s * y, z), r * 1.35, n))
         for x in np.arange(far + 3 * k, x1 - 1, 9.6 * k):
-            out += [PL.cyl("PIPE FLANGE", "workpipe", (x + g - .04, s * y, z), (x + g + .04, s * y, z), r * 1.28, n) for g in (-.05, .05)]
+            out += [D.cyl("PIPE FLANGE", "workpipe", (x + g - .04, s * y, z), (x + g + .04, s * y, z), r * 1.28, n) for g in ((0,) if PL.plain() else (-.05, .05))]
         for x in q["girders"]:                                          # a saddle on each girder
-            out += [D.beam("PIPE SADDLE", "crane", (x + g * .55 * k, s * y, h + .1), (x + g * .34 * k, s * y, z - .5 * r), .16 * k, .9 * k) for g in (-1, 1)] + [PL.cyl("PIPE STRAP", "crane", (x - .12 * k, s * y, z), (x + .12 * k, s * y, z), r * 1.10, n)]
+            out += [D.beam("PIPE SADDLE", "crane", (x + g * .55 * k, s * y, h + .1), (x + g * .34 * k, s * y, z - .5 * r), .16 * k, .9 * k) for g in (-1, 1)] + ([] if PL.plain() else [D.cyl("PIPE STRAP", "crane", (x - .12 * k, s * y, z), (x + .12 * k, s * y, z), r * 1.10, n)])
         for i, x in enumerate(np.linspace(x0, x1, len(q["girders"]) + 1)[1:-1]):
             # a branch with its valve, bent down into the hopper
             yb = s * (y - 1.55 * k)
-            out += [PL.tube("FEED BRANCH", "workpipe", D.bend([(x, s * y, z), (x, yb - s * .10 * k, z), (x, yb - s * .10 * k, h - .6 * k)], .62 * k), .36 * k, 18)]
-            out += [PL.cyl("FEED VALVE", "crane", (x, s * (y - .56 * k), z), (x, s * (y - .80 * k), z), .56 * k, 22), PL.slab("FEED VALVE", "crane", x - .16 * k, x + .16 * k, *sorted((s * (y - .58 * k), s * (y - .78 * k))), z, z + 1.15 * k, .03), PL.cyl("FEED VALVE RAM", "gear", (x, s * (y - .68 * k), z + 1.1 * k), (x, s * (y - .68 * k), z + 1.9 * k), .13 * k, 12)]
-            out.append(PL.cyl("FEED MOUTH", "crane", (x, yb - s * .10 * k, h - .60 * k), (x, yb - s * .10 * k, h - .42 * k), .46 * k, 20))
+            out += [D.tube("FEED BRANCH", "workpipe", D.bend([(x, s * y, z), (x, yb - s * .10 * k, z), (x, yb - s * .10 * k, h - .6 * k)], .62 * k, 3 if PL.plain() else 5), .36 * k, 18)]
+            out += [D.cyl("FEED VALVE", "crane", (x, s * (y - .56 * k), z), (x, s * (y - .80 * k), z), .56 * k, 22), PL.slab("FEED VALVE", "crane", x - .16 * k, x + .16 * k, *sorted((s * (y - .58 * k), s * (y - .78 * k))), z, z + 1.15 * k, .03)]
+            out += [] if PL.plain() else [D.cyl("FEED VALVE RAM", "gear", (x, s * (y - .68 * k), z + 1.1 * k), (x, s * (y - .68 * k), z + 1.9 * k), .13 * k, 12)]
+            out.append(D.cyl("FEED MOUTH", "crane", (x, yb - s * .10 * k, h - .60 * k), (x, yb - s * .10 * k, h - .42 * k), .46 * k, 20))
     if not K.light():                                                  # both joined over the forward end, with the pipe that goes on to the bow
-        out += [PL.tube("FEED PIPE", "workpipe", [(xe, -y, z - 1.0 * k), (xe, y, z - 1.0 * k)], r, n), PL.cyl("FEED VALVE", "crane", (xe, -.16 * k, z - 1.0 * k), (xe, .16 * k, z - 1.0 * k), r * 1.6, n), PL.slab("FEED VALVE", "crane", xe - .2 * k, xe + .2 * k, -.12 * k, .12 * k, z - 1.0 * k, z + .35 * k, .03)]
+        out += [D.tube("FEED PIPE", "workpipe", [(xe, -y, z - 1.0 * k), (xe, y, z - 1.0 * k)], r, n), D.cyl("FEED VALVE", "crane", (xe, -.16 * k, z - 1.0 * k), (xe, .16 * k, z - 1.0 * k), r * 1.6, n), PL.slab("FEED VALVE", "crane", xe - .2 * k, xe + .2 * k, -.12 * k, .12 * k, z - 1.0 * k, z + .35 * k, .03)]
     return out
 
 
@@ -165,7 +202,7 @@ def _overflow(x, q, many) -> list:
     y = r + .75 * k
     t = h + 3.0 * k
     for s in (-1, 1):
-        out += [D.beam("OVERFLOW FRAME", "crane", (x0, s * y, h - .1), (x0, s * y, t), .30 * k, .30 * k) for x0 in (0,)] + [PL.cyl("OVERFLOW RAM", "crane", (0, s * r * .82, h + .7 * k), (0, s * r * .82, t), .15 * k, 14), PL.cyl("OVERFLOW ROD", "chrome", (0, s * r * .82, z - .1), (0, s * r * .82, h + .8 * k), .08 * k, 10)]
+        out += [D.beam("OVERFLOW FRAME", "crane", (x0, s * y, h - .1), (x0, s * y, t), .30 * k, .30 * k) for x0 in (0,)] + [D.cyl("OVERFLOW RAM", "crane", (0, s * r * .82, h + .7 * k), (0, s * r * .82, t), .15 * k, 14), D.cyl("OVERFLOW ROD", "chrome", (0, s * r * .82, z - .1), (0, s * r * .82, h + .8 * k), .08 * k, 10)]
     out += [PL.slab("OVERFLOW FRAME", "crane", -.18 * k, .18 * k, -y - .15 * k, y + .15 * k, t - .1 * k, t + .28 * k, .02)] + [PL.slab("OVERFLOW FRAME", "crane", g - .13 * k, g + .13 * k, -q["a"], q["a"], h - .22 * k, h + .10, .02) for g in (-1.75 * k, 1.75 * k)]
     out += [PL.slab("OVERFLOW FRAME", "crane", -1.8 * k, 1.8 * k, s * y - .14 * k, s * y + .14 * k, h - .20 * k, h + .10, .02) for s in (-1, 1)]
     return [p.moved(t=(x, 0, 0)) for p in out]
@@ -179,6 +216,12 @@ def _rooms(v):
     out = [(x0 - 1.0 * k, x1 + 1.0 * k, *sorted((s * (a - .02), s * w)), 0, up) for s in (-1, 1)] + [(x0 - 1.0 * k, x0, -a, a, 0, up), (x1, x1 + 1.6 * k, -a, a, 0, h + 3.0 * k)]
     out += [(x0, x1 + .4 * k, *sorted((s * (a - 2.35 * k), s * a)), h - 1.0 * k, h + 3.4 * k) for s in (-1, 1)]
     out += [(x - 1.9 * k, x + 1.9 * k, -2.4 * k, 2.4 * k, h - .3 * k, h + 3.4 * k) for x in q["over"]]
+    xs = -v.bed / 2 + 1.4, x0 - 2.0 * k
+    if xs[1] - xs[0] >= 5.0:
+        e = min(v.wide / 2, 11.0) - .2
+        out.append((max(xs[0] - .3, xs[1] - 10.0), xs[1] + .6, -e - .2, e, 0, 2.2))
+        if xs[1] - xs[0] > 13:
+            out.append((xs[0] - .3, xs[0] + 6.6, -4.4, 3.0, 0, 2.9))
     return tuple(out)
 
 
@@ -214,7 +257,7 @@ def _sand(v):
     a = v.wide / 2
     b = broad(a, H, z0 - FLOOR_DOWN)
     l = v.bed / 2
-    nx, ny = v.pick(220, 80, 14), v.pick(48, 18, 6)
+    nx, ny = v.pick(220, 60, 14), v.pick(48, 13, 6)
     X_, Y = np.meshgrid(np.linspace(-l, l, nx), np.linspace(-1, 1, ny), indexing="ij")
     k = float(np.clip(a / 6.5, .6, 1.2))
     n = max(3, round(2 * l / (9.6 * growth(v))))
@@ -251,7 +294,7 @@ SAND = Load("sand", "Sand in the hopper", _sand, ships=(60, 240), once=True, ask
             needs=(("hopper", "Sand needs a hopper: choose “Sand hopper” for the main deck"),), mass=tonnes_of_sand, high=lambda v: FLOOR_DOWN - .55 * depth_of(v), far="sand",
             fields=(Field("kind", "What is in it", (Option("sand", "Sand, the water run off"), Option("mix", "Still being filled: sand and water")), True, "Load"), Number("full", "How full", 15, 100, 1, "%", True, "Load")), auto={"full": lambda f: 100})
 
-HOPPER = Deck("sand_hopper", "Sand hopper", _make, normal=1.6, fine=1.6, weight=.0, least=20, ships=(60, 240), asks=("bed", "wide", "tall", "draught", "length"), gives=("hopper",), size=lambda v: (v.bed, min(v.wide, v.across + 3.6), v.high + 3.4 * growth(v)), rooms=_rooms, holes=_holes, far="deck",
+HOPPER = Deck("sand_hopper", "Sand hopper", _make, normal=1.7, fine=1.6, weight=.0, least=20, ships=(60, 240), asks=("bed", "wide", "tall", "draught", "length"), gives=("hopper",), size=lambda v: (v.bed, min(v.wide, v.across + 3.6), v.high + 3.4 * growth(v)), rooms=_rooms, holes=_holes, far="deck",
               posts=lambda v: (hold(v)["post"],) if v.crane == "yes" else (), floor=lambda v: (hold(v)["x0"], hold(v)["x1"], v.across / 2, -FLOOR_DOWN), mass=lambda v: .42 * v.long * v.across, high=lambda v: -.3 * v.tall,
               fields=(Number("long", "Length of the hopper", 12, 160, .5, "m", True, G), Number("across", "Breadth of the hopper", 4, 40, .1, "m", True, G), Number("high", "Height of its edge", .8, 4, .1, "m", True, G),
                       Field("crane", "Crane on a girder", (Option("yes", "There is a place for one"), Option("no", "None")), True, G)),
@@ -261,16 +304,21 @@ VALVE = Unit("hopper_valve", "Bottom valve", _valve, fields=(Number("size", "Siz
 
 
 # ------------------------------------------------------------------------------------------------- the crane on a girder
+def thick(v) -> float:
+    return .85 + .028 * max(0.0, v.reach - 9)
+
+
 def _crane(v):
-    parts, moves = SC.folding((0, 0, 0), v.post, v.reach, jib=2.2 + .06 * v.reach, r=.85)
+    parts, moves = SC.folding((0, 0, 0), v.post, v.reach, jib=2.2 + .06 * v.reach, r=thick(v))
     return PL.trimmed(Model(parts, moves=moves))
 
 
 def _crane_rooms(v):
     h, l = v.post, v.reach
-    return ((-1.15, 1.15, -1.15, 1.15, 0, h), (-2.2, 1.7, -1.8, 1.8, h, h + 4.4), (1.2, l + 1.6, -.75, .75, h - .1 - .07 * l, h + 4.6))
+    q = thick(v) - .85
+    return ((-1.15 - q, 1.15 + q, -1.4 - q, 1.15 + q, 0, h), (-2.2 - 1.5 * q, 1.7 + 1.5 * q, -1.8 - q, 2.0 + q, h, h + 4.4), (.4, l + 1.6, -.8 - .5 * q, .8 + .5 * q, h - .8 - .07 * l, h + 4.8))
 
 
-CRANE = Thing("hopper_crane", "Crane over the hopper", _crane, normal=1.8, where="crane", most=2, ships=(60, 260), over=True, weight=.0, size=lambda v: (2.3, 2.3, v.post + 4.5), rooms=_crane_rooms, far="crane", mass=lambda v: 9 + 1.1 * v.reach + 1.4 * v.post, high=lambda v: v.post,
-              fields=(_stand("middle"), X, Number("reach", "Reach", 7, 26, .5, "m", True, "Cranes"), Number("post", "Height of its post", 3, 16, .1, "m", True, "Cranes")), auto={"reach": lambda f: float(np.clip(.115 * f["length"], 9, 22)), "post": lambda f: float(np.clip(.032 * f["length"] + 2.4, 4.5, 10))})
+CRANE = Thing("hopper_crane", "Crane over the hopper", _crane, normal=1.8, where="crane", most=2, ships=(60, 260), over=True, weight=.0, size=lambda v: (2 * thick(v) + .6, 2 * thick(v) + .6, v.post + 4.5), rooms=_crane_rooms, far="crane", mass=lambda v: 9 + 1.1 * v.reach + 1.4 * v.post, high=lambda v: v.post,
+              fields=(_stand("middle"), X, Number("reach", "Reach", 7, 32, .5, "m", True, "Cranes"), Number("post", "Height of its post", 3, 16, .1, "m", True, "Cranes")), auto={"reach": lambda f: float(np.clip(.135 * f["length"], 9, 28)), "post": lambda f: float(np.clip(.032 * f["length"] + 2.4, 4.5, 10))})
 MODULES = (HOPPER, SAND, VALVE, CRANE)

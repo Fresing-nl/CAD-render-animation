@@ -19,6 +19,19 @@ C, W = "crane", "workpipe"                                               # what 
 
 
 # ------------------------------------------------------------------------------------------------- shapes
+def few(n) -> int:
+    """How many sides a round thing has: seen from further away (the Normal model) about half."""
+    return n if not PL.plain() or n < 9 else max(8, int(n * .5) // 2 * 2)
+
+
+def cyl(name, mat, a, b, r, n=16, *own, **more):
+    return PL.cyl(name, mat, a, b, r, few(n), *own, **more)
+
+
+def tube(name, mat, P, r, n=8, *own, **more):
+    return PL.tube(name, mat, P, r, few(n), *own, **more)
+
+
 def beam(name, mat, a, b, w, h, side=(1.0, 0, 0), node="body", w1=None, h1=None):
     """A box section from a to b: ``w`` along ``side``, ``h`` across it; ``w1`` / ``h1`` at its far end."""
     a, b, s = E(a, float), E(b, float), E(side, float)
@@ -87,7 +100,7 @@ def bend(P, r, n=5) -> list:
 
 def ring(name, mat, x, y, z, r, half, node, n=24):
     """A flange across the x-axis."""
-    return PL.cyl(name, mat, (x - half, y, z), (x + half, y, z), r, n, node)
+    return cyl(name, mat, (x - half, y, z), (x + half, y, z), r, n, node)
 
 
 def about(axis, deg):
@@ -107,16 +120,16 @@ def wheel(x, y, z, r, half, node="body", along="x", mat="gear"):
     d = E({"x": (1.0, 0, 0), "y": (0, 1.0, 0)}[along])
     p = E([x, y, z], float)
     n = 10 if K.light() else 28
-    out = [PL.cyl("SHEAVE", mat, p - d * half, p + d * half, r, n, node)]
+    out = [cyl("SHEAVE", mat, p - d * half, p + d * half, r, n, node)]
     if not K.light():
-        out += [PL.cyl("SHEAVE", mat, p - d * half * 1.3, p - d * half * .5, r * 1.14, n, node), PL.cyl("SHEAVE", mat, p + d * half * .5, p + d * half * 1.3, r * 1.14, n, node), PL.cyl("SHEAVE PIN", "steel", p - d * half * 3, p + d * half * 3, r * .22, 12, node)]
+        out += [] if PL.plain() else [cyl("SHEAVE", mat, p - d * half * 1.3, p - d * half * .5, r * 1.14, n, node), cyl("SHEAVE", mat, p + d * half * .5, p + d * half * 1.3, r * 1.14, n, node), cyl("SHEAVE PIN", "steel", p - d * half * 3, p + d * half * 3, r * .22, 12, node)]
     return out
 
 
 # ------------------------------------------------------------------------------------------------- a frame that swings
 def frame_line(k, W_) -> tuple:
     """The frame's own points in (y, z): its pin low at the ship's side, its knee inboard, its head over the pipe."""
-    y0, y1 = -W_ / 2, W_ / 2
+    y0, y1 = W_ if isinstance(W_, tuple) else (-W_ / 2, W_ / 2)
     pin, knee = (y1 - .95 * k, .95 * k), (y0 + .95 * k, 5.1 * k)
     head = (y1 - 1.55 * k, 11.3 * k)
     return pin, knee, head
@@ -134,45 +147,46 @@ def frame(x, k, W_, node, swing, heavy=1.0) -> list:
     deck under it. ``swing`` = degrees it hangs out."""
     pin, knee, head = frame_line(k, W_)
     e, base = heavy, []
+    in_ = W_[0] if isinstance(W_, tuple) else -W_ / 2
     foot, neck = 2.55 * k * (1 + .25 * (e - 1)), .80 * k * e
     P0 = (x, *pin)
     # on the deck: two pin bearings with their plates, a stop that takes the frame when it lies in
     for s in (-1, 1):
         xx = x + s * foot
-        base += [swept("FRAME BEARING", C, [(pin[0] - .95 * k, 0), (pin[0] + .85 * k, 0), (pin[0] + .42 * k, pin[1] + .25 * k), (pin[0] - .42 * k, pin[1] + .25 * k)], xx + g - .06 * k, xx + g + .06 * k) for g in (-.42 * k, .42 * k)]
-        base.append(PL.slab("FRAME FOOT", C, xx - .75 * k, xx + .75 * k, pin[0] - 1.1 * k, pin[0] + .93 * k, 0, .07, .01))
-        base.append(PL.cyl("FRAME PIN", "steel", (xx - .62 * k, *pin), (xx + .62 * k, *pin), .20 * k, 18))
+        base += [swept("FRAME BEARING", C, [(pin[0] - .95 * k, 0), (pin[0] + .60 * k, 0), (pin[0] + .42 * k, pin[1] + .25 * k), (pin[0] - .42 * k, pin[1] + .25 * k)], xx + g - .06 * k, xx + g + .06 * k) for g in (-.42 * k, .42 * k)]
+        base.append(PL.slab("FRAME FOOT", C, xx - .75 * k, xx + .75 * k, pin[0] - 1.1 * k, pin[0] + .66 * k, 0, .07, .01))
+        base.append(cyl("FRAME PIN", "steel", (xx - .62 * k, *pin), (xx + .62 * k, *pin), .20 * k, 18))
     if K.light():
         arm = [beam("FRAME", C, (x + s * foot, *pin), (x + s * neck, *knee), .5 * k, .7 * k, node=node) for s in (-1, 1)] + [swept("FRAME", C, ribbon([knee, (knee[0] - .1 * k, 9.4 * k), head], 1.2 * k, .8 * k), x - neck, x + neck, node)]
         return base + turned_about(arm, P0, (-1, 0, 0), swing)
-    base += [beam("FRAME STOP", C, (x + s * 1.5 * k, -W_ / 2 + .30 * k, 0), (x + s * 1.1 * k, -W_ / 2 + .36 * k, 4.3 * k), .34 * k, .40 * k) for s in (-1, 1)]
-    base += [PL.slab("FRAME STOP", C, x - 1.35 * k, x + 1.35 * k, -W_ / 2 + .16 * k, -W_ / 2 + .56 * k, 4.2 * k, 4.6 * k, .03), PL.slab("FRAME BUFFER", "rubber", x - .8 * k, x + .8 * k, -W_ / 2 + .55 * k, -W_ / 2 + .72 * k, 4.24 * k, 4.56 * k, .03)]
-    base += [beam("FRAME STOP", C, (x + s * 1.3 * k, -W_ / 2 + .33 * k, 2.4 * k), (x + s * 1.3 * k, -W_ / 2 + 2.0 * k, .05), .20 * k, .22 * k) for s in (-1, 1)]
+    base += [beam("FRAME STOP", C, (x + s * 1.5 * k, in_ + .30 * k, 0), (x + s * 1.1 * k, in_ + .36 * k, 4.3 * k), .34 * k, .40 * k) for s in (-1, 1)]
+    base += [PL.slab("FRAME STOP", C, x - 1.35 * k, x + 1.35 * k, in_ + .16 * k, in_ + .56 * k, 4.2 * k, 4.6 * k, .03), PL.slab("FRAME BUFFER", "rubber", x - .8 * k, x + .8 * k, in_ + .55 * k, in_ + .72 * k, 4.24 * k, 4.56 * k, .03)]
+    base += [beam("FRAME STOP", C, (x + s * 1.3 * k, in_ + .33 * k, 2.4 * k), (x + s * 1.3 * k, in_ + 2.0 * k, .05), .20 * k, .22 * k) for s in (-1, 1)]
     arm = []
     for s in (-1, 1):
         a, b = E([x + s * foot, *pin]), E([x + s * neck, *knee])
         m = a + (b - a) * .55 + [0, 0, -.18 * k]
         arm += [beam("FRAME LEG", C, a, m, .52 * k, .62 * k, node=node, w1=.56 * k, h1=.98 * k), beam("FRAME LEG", C, m - (m - a) * .03, b + (b - m) * .10, .56 * k, .98 * k, node=node, w1=.50 * k, h1=1.10 * k)]
-        arm += [PL.cyl("FRAME BOSS", C, (x + s * foot - .30 * k, *pin), (x + s * foot + .30 * k, *pin), .42 * k, 22, node)]
+        arm += [cyl("FRAME BOSS", C, (x + s * foot - .30 * k, *pin), (x + s * foot + .30 * k, *pin), .42 * k, 22, node)]
     # the column and the arm over the pipe: a box with its flanges standing out, holes in its web
-    line = bow([(knee[0] + .10 * k, knee[1] - .55 * k), (knee[0] - .12 * k, 7.4 * k), (knee[0] + .28 * k, 9.7 * k), (knee[0] + 1.25 * k, 11.35 * k), (head[0] - .25 * k, 12.0 * k), (head[0] + .55 * k, 11.75 * k)], 5 if PL.plain() else 8)
+    line = bow([(knee[0] + .10 * k, knee[1] - .55 * k), (knee[0] - .12 * k, 7.4 * k), (knee[0] + .28 * k, 9.7 * k), (knee[0] + 1.25 * k, 11.35 * k), (head[0] - .25 * k, 12.0 * k), (head[0] + .55 * k, 11.75 * k)], 2 if PL.plain() else 8)
     web = m3.CrossSection([ccw(ribbon(line, 1.45 * k * e ** .5, .72 * k))])
     n = len(line)
     holes = m3.CrossSection.batch_boolean([m3.CrossSection.circle(r * k, 10 if PL.plain() else 20).translate(tuple(line[int(q * n)])) for q, r in ((.16, .30), (.30, .30), (.44, .27), (.60, .22))], m3.OpType.Add)
     for s in (-1, 1):
-        arm.append(swept("FRAME ARM", C, web - holes, x + s * (neck - .09 * k) - .05 * k, x + s * (neck - .09 * k) + .05 * k, node))
+        arm.append(swept("FRAME ARM", C, web - holes if not PL.plain() else web, x + s * (neck - .09 * k) - .05 * k, x + s * (neck - .09 * k) + .05 * k, node))
     rim = web - web.offset(-.13 * k, m3.JoinType.Miter)
     arm.append(swept("FRAME ARM", C, rim, x - neck, x + neck, node))
     arm += [PL.slab("FRAME YOKE", C, x - neck - .50 * k, x + neck + .50 * k, knee[0] - .42 * k, knee[0] + .55 * k, knee[1] - .55 * k, knee[1] + .20 * k, .05, node)]
     for g in (-.36 * k * e, .36 * k * e):                              # two sheaves at its end, one half way where the rope turns
         arm += wheel(x + g, head[0], head[1] - .05 * k, .50 * k, .07 * k, node)
-        arm += [swept("SHEAVE CHEEK", C, [(head[0] - .30 * k, head[1] + .75 * k), (head[0] + .30 * k, head[1] + .75 * k), (head[0] + .16 * k, head[1] - .25 * k), (head[0] - .16 * k, head[1] - .25 * k)], x + g + q - .025 * k, x + g + q + .025 * k, node) for q in (-.17 * k, .17 * k)]
+        arm += [swept("SHEAVE CHEEK", C, [(head[0] - .30 * k, head[1] + .75 * k), (head[0] + .30 * k, head[1] + .75 * k), (head[0] + .16 * k, head[1] - .25 * k), (head[0] - .16 * k, head[1] - .25 * k)], x + g + q - .025 * k, x + g + q + .025 * k, node) for q in (-.17 * k, .17 * k) if not PL.plain()]
         arm += wheel(x + g, knee[0] + .35 * k, knee[1] + .55 * k, .34 * k, .06 * k, node)
-        arm.append(PL.tube("FRAME ROPE", "steel", [(x + g, pin[0], pin[1] + .1), (x + g, knee[0] + .70 * k, knee[1] + .45 * k), (x + g, knee[0] + .70 * k, 9.2 * k), (x + g, head[0] - .45 * k, head[1] + .25 * k)], .032, 5, node))
+        arm.append(tube("FRAME ROPE", "steel", [(x + g, pin[0], pin[1] + .1), (x + g, knee[0] + .70 * k, knee[1] + .45 * k), (x + g, knee[0] + .70 * k, 9.2 * k), (x + g, head[0] - .45 * k, head[1] + .25 * k)], .032, 5, node))
     # what one climbs up it by, a lamp, hoses
     y = knee[0] - .92 * k
-    arm += [p.moved(node=node) for p in F.ladder((x - neck - .22, knee[0] + .05 * k, knee[1] + .2 * k), (x - neck - .22, knee[0] + .05 * k, 10.6 * k), .40)]
-    arm += [PL.tube("FRAME HOSE", "rubber", [(x + g, y + .25 * k, knee[1] - .3 * k), (x + g, y + .10 * k, 7.4 * k), (x + g, y + .50 * k, 9.8 * k), (x + g, y + 1.5 * k, 11.9 * k)], .035, 6, node, spline=4) for g in (-.2, -.1, 0, .1)]
+    arm += [] if PL.plain() else [p.moved(node=node) for p in F.ladder((x - neck - .22, knee[0] + .05 * k, knee[1] + .2 * k), (x - neck - .22, knee[0] + .05 * k, 10.6 * k), .40)]
+    arm += [tube("FRAME HOSE", "rubber", [(x + g, y + .25 * k, knee[1] - .3 * k), (x + g, y + .10 * k, 7.4 * k), (x + g, y + .50 * k, 9.8 * k), (x + g, y + 1.5 * k, 11.9 * k)], .035, 6, node, spline=4) for g in (() if PL.plain() else (-.2, -.1, 0, .1))]
     arm += [PL.rbox("FRAME LAMP", "gear", (.34, .28, .26), (x + neck + .22, head[0] - .3 * k, head[1] + .35 * k), .03, 1, node), PL.slab("FRAME LAMP", "white", x + neck + .08, x + neck + .36, head[0] - .3 * k - .10, head[0] - .3 * k + .10, head[1] + .35 * k - .155, head[1] + .35 * k - .13, 0, node)]
     return base + turned_about(arm, P0, (-1, 0, 0), swing)
 
@@ -189,15 +203,14 @@ def hoist_winch(x, y, k, way=-1) -> list:
     n = 10 if K.light() else 30
     r, half = .95 * k, .95 * k
     z = 1.12 * k
-    out = [PL.cyl("WINCH ROPE", "steel", (x, y - half, z), (x, y + half, z), .80 * r, n), *[PL.cyl("WINCH FLANGE", C, (x, y + s * half - .05 * k, z), (x, y + s * half + .05 * k, z), 1.12 * r, n) for s in (-1, 1)],
+    out = [cyl("WINCH ROPE", "steel", (x, y - half, z), (x, y + half, z), .80 * r, n), *[cyl("WINCH FLANGE", C, (x, y + s * half - .05 * k, z), (x, y + s * half + .05 * k, z), 1.12 * r, n) for s in (-1, 1)],
            PL.slab("WINCH BED", C, x - 1.5 * k, x + 1.5 * k, y - 1.35 * k, y + 1.35 * k, 0, .14 * k, .02)]
     if K.light():
         return out
     out += [K.side("WINCH FRAME", C, [(x - 1.2 * k, .1 * k), (x + 1.2 * k, .1 * k), (x + .36 * k, 1.45 * k), (x - .36 * k, 1.45 * k)], y + s * 1.18 * k - .06 * k, y + s * 1.18 * k + .06 * k) for s in (-1, 1)]
     m = z - .15 * k
-    out += [PL.cyl("WINCH SHAFT", "steel", (x, y - 1.36 * k, z), (x, y + 1.36 * k, z), .13 * k, 12), PL.rbox("WINCH GEAR", C, (1.0 * k, .42 * k, 1.2 * k), (x - way * .95 * k, y - 1.10 * k, .74 * k), .10 * k, 2),
-            PL.cyl("WINCH MOTOR", "gear", (x - way * 1.05 * k, y - .86 * k, m), (x - way * 1.05 * k, y + .35 * k, m), .34 * k, 22), PL.cyl("WINCH MOTOR", "gear", (x - way * 1.05 * k, y + .35 * k, m), (x - way * 1.05 * k, y + .50 * k, m), .27 * k, 18), PL.rbox("WINCH BOX", "gear", (.3 * k, .5 * k, .3 * k), (x - way * 1.05 * k, y - .2 * k, m + .42 * k), .03, 1)]
-    out += [PL.tube("WINCH ROPE", "steel", [(x + g * k, y + .80 * r * math.cos(t) * 0 + .0, 0), (x + g * k, y, .01)], .01, 3) for g in ()]
+    out += [cyl("WINCH SHAFT", "steel", (x, y - 1.36 * k, z), (x, y + 1.36 * k, z), .13 * k, 12), PL.rbox("WINCH GEAR", C, (1.0 * k, .42 * k, 1.2 * k), (x - way * .95 * k, y - 1.10 * k, .74 * k), .10 * k, 2),
+            cyl("WINCH MOTOR", "gear", (x - way * 1.05 * k, y - .86 * k, m), (x - way * 1.05 * k, y + .35 * k, m), .34 * k, 22), cyl("WINCH MOTOR", "gear", (x - way * 1.05 * k, y + .35 * k, m), (x - way * 1.05 * k, y + .50 * k, m), .27 * k, 18), PL.rbox("WINCH BOX", "gear", (.3 * k, .5 * k, .3 * k), (x - way * 1.05 * k, y - .2 * k, m + .42 * k), .03, 1)]
     return out
 
 
@@ -205,27 +218,28 @@ def hoist_winch(x, y, k, way=-1) -> list:
 def pipe_run(s0, s1, k, node, name="SUCTION PIPE", first=True) -> list:
     """A length of pipe along -x from s0 to s1, its flanges, the jet water pipe on its back with its clamps, a cable at its side."""
     r = .55 * k
-    out = [PL.cyl(name, W, (-s0, 0, 0), (-s1, 0, 0), r, 10 if K.light() else 32, node)]
+    out = [cyl(name, W, (-s0, 0, 0), (-s1, 0, 0), r, 10 if K.light() else 32, node)]
     if K.light():
         return out
     n = max(1, round((s1 - s0) / (9.5 * k)))
     for i, s in enumerate(np.linspace(s0, s1, n + 1)):
-        out += [ring("PIPE FLANGE", W, -s + g, 0, 0, r * 1.26, .035 * k, node, 28) for g in (-.05 * k, .05 * k)]
+        out += [ring("PIPE FLANGE", W, -s + g, 0, 0, r * 1.26, (.08 if PL.plain() else .035) * k, node, 28) for g in ((0,) if PL.plain() else (-.05 * k, .05 * k))]
         if not PL.plain():
-            out += [PL.cyl("PIPE BOLT", "steel", (-s - .13 * k, r * 1.16 * math.cos(a), r * 1.16 * math.sin(a)), (-s + .13 * k, r * 1.16 * math.cos(a), r * 1.16 * math.sin(a)), .035 * k, 6, node) for a in np.arange(12) * math.pi / 6]
+            out += [cyl("PIPE BOLT", "steel", (-s - .13 * k, r * 1.16 * math.cos(a), r * 1.16 * math.sin(a)), (-s + .13 * k, r * 1.16 * math.cos(a), r * 1.16 * math.sin(a)), .035 * k, 6, node) for a in np.arange(12) * math.pi / 6]
     z, j = r + .34 * k, .19 * k
-    out.append(PL.tube("JET PIPE", W, [(-s0 - .3 * k, 0, z), (-s1 + .3 * k, 0, z)], j, 14, node))
-    for s in np.arange(s0 + 1.6 * k, s1 - .8 * k, 3.1 * k):
+    out.append(tube("JET PIPE", W, [(-s0 - .3 * k, 0, z), (-s1 + .3 * k, 0, z)], j, 14, node))
+    for s in np.arange(s0 + 1.6 * k, s1 - .8 * k, (6.2 if PL.plain() else 3.1) * k):
         out.append(PL.slab("PIPE CLAMP PLATE", W, -s - .06 * k, -s + .06 * k, -.26 * k, .26 * k, r - .05 * k, z + .10 * k, .01, node))
-        out.append(ring("JET FLANGE", W, -s - .8 * k, 0, z, j * 1.35, .04 * k, node, 14))
-    out.append(PL.tube("PIPE CABLE", "rubber", [(-s0, .80 * r, .75 * r), (-s1, .80 * r, .75 * r)], .055 * k, 6, node))
+        if not PL.plain():
+            out.append(ring("JET FLANGE", W, -s - .8 * k, 0, z, j * 1.35, .04 * k, node, 14))
+    out.append(tube("PIPE CABLE", "rubber", [(-s0, .80 * r, .75 * r), (-s1, .80 * r, .75 * r)], .055 * k, 6, node))
     return out
 
 
 def eye(s, k, node) -> list:
     """Where a hoist holds the pipe: two rings round it with a pin over it, on two plates."""
     r, z = .55 * k, 1.42 * k
-    out = [PL.cyl("HOIST PIN", "steel", (-s, -.42 * k, z), (-s, .42 * k, z), .11 * k, 14, node)]
+    out = [cyl("HOIST PIN", "steel", (-s, -.42 * k, z), (-s, .42 * k, z), .11 * k, 14, node)]
     if K.light():
         return out
     out += [ring("PIPE RING", C, -s + g, 0, 0, r * 1.20, .10 * k, node, 28) for g in (-.62 * k, .62 * k)]
@@ -237,9 +251,9 @@ def joint(s, k, node_a, node_b) -> list:
     """The joint in the middle of the pipe: a rubber sleeve between two flanges, a cardan ring of steel round it that carries the load, the jet water led round it in a loop of hose."""
     r = .55 * k
     if K.light():
-        return [PL.cyl("PIPE JOINT", "rubber", (-s + 1.2 * k, 0, 0), (-s - 1.2 * k, 0, 0), r * 1.25, 10, node_a)]
-    q = np.linspace(-1, 1, 15)
-    out = [F.outward(F.revolve("PIPE JOINT", "rubber", [(0, -.95 * k), *[(r * (1.16 + .12 * math.cos(9.4 * t)) * (1 + .10 * math.cos(t * 1.5)), .95 * k * float(t)) for t in q], (0, .95 * k)], 32, "x", 60)).moved(t=(-s, 0, 0), node=node_a)]
+        return [cyl("PIPE JOINT", "rubber", (-s + 1.2 * k, 0, 0), (-s - 1.2 * k, 0, 0), r * 1.25, 10, node_a)]
+    q = np.linspace(-1, 1, 5 if PL.plain() else 15)
+    out = [F.outward(F.revolve("PIPE JOINT", "rubber", [(0, -.95 * k), *[(r * (1.16 + .12 * math.cos(9.4 * t)) * (1 + .10 * math.cos(t * 1.5)), .95 * k * float(t)) for t in q], (0, .95 * k)], few(32), "x", 60)).moved(t=(-s, 0, 0), node=node_a)]
     for g, node in ((1.35 * k, node_a), (-1.35 * k, node_b)):
         out += [ring("JOINT FLANGE", C, -s + g, 0, 0, r * 1.55, .10 * k, node, 32)]
         t = 1 if g > 0 else -1
@@ -250,10 +264,10 @@ def joint(s, k, node_a, node_b) -> list:
             out.append(PL.rbox("JOINT FORK", C, size, (-s + t * .68 * k, y, z), .03, 1, node))
             d = E([0, 0, 1.0]) if t > 0 else E([0, 1.0, 0])
             c = E([-s, y, z])
-            out.append(PL.cyl("JOINT PIN", "steel", c - d * .20 * k, c + d * .20 * k, .20 * k, 16, node))
+            out.append(cyl("JOINT PIN", "steel", c - d * .20 * k, c + d * .20 * k, .20 * k, 16, node))
     z = r + .34 * k
-    a = np.linspace(0, math.pi, 9)
-    out.append(PL.tube("JET HOSE", "rubber", [(-s + 2.9 * k, 0, z), (-s + 2.5 * k, 0, z), *[(-s + 1.9 * k * math.cos(t), 0, z + .25 * k + 1.15 * k * math.sin(t)) for t in a], (-s - 2.5 * k, 0, z), (-s - 2.9 * k, 0, z)], .24 * k, 14, node_a, spline=3))
+    a = np.linspace(0, math.pi, 5 if PL.plain() else 9)
+    out.append(tube("JET HOSE", "rubber", [(-s + 2.9 * k, 0, z), (-s + 2.5 * k, 0, z), *[(-s + 1.9 * k * math.cos(t), 0, z + .25 * k + 1.15 * k * math.sin(t)) for t in a], (-s - 2.5 * k, 0, z), (-s - 2.9 * k, 0, z)], .24 * k, 14, node_a, spline=3))
     return out
 
 
@@ -263,16 +277,16 @@ def pump(s0, s1, k, node) -> list:
     m = (x0 + x1) / 2
     out = [K.side("PUMP CAGE", W, [(x0, -.5 * k), (x0 + 1.1 * k, -h), (x1 - 1.1 * k, -h), (x1, -.5 * k), (x1, .5 * k), (x1 - 1.1 * k, h), (x0 + 1.1 * k, h), (x0, .5 * k)], s * 1.02 * k - .09 * k, s * 1.02 * k + .09 * k, node) for s in (-1, 1)]
     if K.light():
-        return out + [PL.cyl("PUMP MOTOR", "gear", (x0 + .6 * k, 0, 0), (x1 - .6 * k, 0, 0), .95 * k, 10, node)]
+        return out + [cyl("PUMP MOTOR", "gear", (x0 + .6 * k, 0, 0), (x1 - .6 * k, 0, 0), .95 * k, 10, node)]
     out += [PL.slab("PUMP CAGE", W, x - .12 * k, x + .12 * k, -1.02 * k, 1.02 * k, z - .10 * k, z + .10 * k, .02, node) for x in np.linspace(x0 + 1.2 * k, x1 - 1.2 * k, 5) for z in (-h + .08 * k, h - .08 * k)]
     xp = x1 - 1.9 * k
-    out += [PL.cyl("PUMP HOUSE", W, (xp, -.48 * k, 0), (xp, .48 * k, 0), 1.16 * k, 36, node), PL.cyl("PUMP LID", C, (xp, .40 * k, 0), (xp, .60 * k, 0), .78 * k, 30, node), PL.cyl("PUMP LID", "steel", (xp, .60 * k, 0), (xp, .74 * k, 0), .26 * k, 18, node)]
-    out += [PL.cyl("PUMP BOLT", "steel", (xp + .98 * k * math.cos(a), .44 * k, .98 * k * math.sin(a)), (xp + .98 * k * math.cos(a), .56 * k, .98 * k * math.sin(a)), .05 * k, 6, node) for a in np.arange(16) * math.pi / 8]
-    out += [PL.cyl("PUMP MOTOR", "gear", (x0 + 1.0 * k, 0, .08 * k), (xp - 1.0 * k, 0, .08 * k), .74 * k, 32, node)] + [ring("PUMP MOTOR RIB", "gear", x, 0, .08 * k, .84 * k, .05 * k, node, 32) for x in np.arange(x0 + 1.3 * k, xp - 1.1 * k, .42 * k)]
-    out += [PL.cyl("SUCTION PIPE", W, (x0 - .2 * k, 0, -.55 * k * 0), (x0 + 1.2 * k, 0, 0), .55 * k, 28, node), PL.cyl("SUCTION PIPE", W, (x1 - 1.0 * k, 0, 0), (x1 + .2 * k, 0, 0), .55 * k, 28, node)]
-    out += [PL.tube("PUMP HOSE", "rubber", [(m + g * k, .92 * k, h - .1 * k), (m + (g + .5) * k, 1.0 * k, .5 * k), (m + (g - .4) * k, .8 * k, .62 * k)], .05 * k, 6, node, spline=4) for g in (-.6, .1, .8)]
+    out += [cyl("PUMP HOUSE", W, (xp, -.48 * k, 0), (xp, .48 * k, 0), 1.16 * k, 36, node), cyl("PUMP LID", C, (xp, .40 * k, 0), (xp, .60 * k, 0), .78 * k, 30, node), cyl("PUMP LID", "steel", (xp, .60 * k, 0), (xp, .74 * k, 0), .26 * k, 18, node)]
+    out += [cyl("PUMP BOLT", "steel", (xp + .98 * k * math.cos(a), .44 * k, .98 * k * math.sin(a)), (xp + .98 * k * math.cos(a), .56 * k, .98 * k * math.sin(a)), .05 * k, 6, node) for a in np.arange(0 if PL.plain() else 16) * math.pi / 8]
+    out += [cyl("PUMP MOTOR", "gear", (x0 + 1.0 * k, 0, .08 * k), (xp - 1.0 * k, 0, .08 * k), .74 * k, 32, node)] + [ring("PUMP MOTOR RIB", "gear", x, 0, .08 * k, .84 * k, .05 * k, node, 32) for x in np.arange(x0 + 1.3 * k, xp - 1.1 * k, (1.2 if PL.plain() else .42) * k)]
+    out += [cyl("SUCTION PIPE", W, (x0 - .2 * k, 0, -.55 * k * 0), (x0 + 1.2 * k, 0, 0), .55 * k, 28, node), cyl("SUCTION PIPE", W, (x1 - 1.0 * k, 0, 0), (x1 + .2 * k, 0, 0), .55 * k, 28, node)]
+    out += [tube("PUMP HOSE", "rubber", [(m + g * k, .92 * k, h - .1 * k), (m + (g + .5) * k, 1.0 * k, .5 * k), (m + (g - .4) * k, .8 * k, .62 * k)], .05 * k, 6, node, spline=4) for g in (-.6, .1, .8)]
     z = h + .24 * k
-    out.append(PL.tube("JET PIPE", W, [(x0 - .4 * k, 0, .89 * k), (x0 + .5 * k, 0, z), (x1 - .5 * k, 0, z), (x1 + .4 * k, 0, .89 * k)], .19 * k, 12, node))
+    out.append(tube("JET PIPE", W, [(x0 - .4 * k, 0, .89 * k), (x0 + .5 * k, 0, z), (x1 - .5 * k, 0, z), (x1 + .4 * k, 0, .89 * k)], .19 * k, 12, node))
     return out
 
 
@@ -282,7 +296,7 @@ def draghead(k, node, wide=3.4) -> list:
     if K.light():
         return [PL.slab("DRAGHEAD", W, -4.6 * k, -1.0 * k, -b, b, -1.45 * k, .3 * k, 0, node), beam("DRAGHEAD NECK", W, (.2 * k, 0, 0), (-1.4 * k, 0, -.3 * k), 1.0 * k, 1.0 * k, (0, 1, 0), node, 2.2 * k, 1.3 * k)]
     # the neck: round where it meets the pipe, broad where it meets the box
-    n = 28
+    n = 16 if PL.plain() else 28
     a = np.arange(n) / n * 2 * math.pi
     lines = []
     for t in np.linspace(0, 1, 7):
@@ -305,15 +319,15 @@ def draghead(k, node, wide=3.4) -> list:
     # the visor on its pin, two rams, its teeth
     vs = [(-2.9 * k, .02 * k), (-3.9 * k, -.10 * k), (-4.75 * k, -.85 * k), (-4.60 * k, -1.44 * k), (-4.42 * k, -1.44 * k), (-4.50 * k, -.92 * k), (-3.8 * k, -.30 * k), (-2.9 * k, -.16 * k)]
     out += [K.side("VISOR", W, vs, -b * .93, b * .93, node)] + [K.side("VISOR SIDE", W, [(-2.95 * k, .04 * k), (-3.9 * k, -.08 * k), (-4.76 * k, -.85 * k), (-4.60 * k, -1.44 * k), (-3.5 * k, -1.36 * k)], s * b * .93 - .05 * k, s * b * .93 + .05 * k, node) for s in (-1, 1)]
-    out.append(PL.cyl("VISOR PIN", "steel", (-3.0 * k, -b * 1.12, -.08 * k), (-3.0 * k, b * 1.12, -.08 * k), .13 * k, 14, node))
+    out.append(cyl("VISOR PIN", "steel", (-3.0 * k, -b * 1.12, -.08 * k), (-3.0 * k, b * 1.12, -.08 * k), .13 * k, 14, node))
     for y in (-b * .45, b * .45):
         a_, c_ = E([-1.7 * k, y, .42 * k]), E([-4.0 * k, y, .02 * k])
         d = (c_ - a_) / np.linalg.norm(c_ - a_)
-        out += [PL.cyl("VISOR RAM", C, a_, a_ + d * 1.35 * k, .13 * k, 14, node), PL.cyl("VISOR ROD", "chrome", a_ + d * 1.3 * k, c_, .07 * k, 10, node), PL.slab("VISOR LUG", W, -1.85 * k, -1.55 * k, y - .10 * k, y + .10 * k, .02 * k, .50 * k, .02, node), PL.slab("VISOR LUG", W, -4.12 * k, -3.88 * k, y - .10 * k, y + .10 * k, -.25 * k, .12 * k, .02, node)]
+        out += [cyl("VISOR RAM", C, a_, a_ + d * 1.35 * k, .13 * k, 14, node), cyl("VISOR ROD", "chrome", a_ + d * 1.3 * k, c_, .07 * k, 10, node), PL.slab("VISOR LUG", W, -1.85 * k, -1.55 * k, y - .10 * k, y + .10 * k, .02 * k, .50 * k, .02, node), PL.slab("VISOR LUG", W, -4.12 * k, -3.88 * k, y - .10 * k, y + .10 * k, -.25 * k, .12 * k, .02, node)]
     for y in np.linspace(-b * .86, b * .86, 9 if PL.plain() else 13):
         out.append(K.side("TOOTH", "steel", [(-4.62 * k, -1.30 * k), (-4.36 * k, -1.36 * k), (-4.30 * k, -1.86 * k)], y - .07 * k, y + .07 * k, node))
-    out.append(PL.tube("JET PIPE", W, [(.1 * k, 0, .89 * k), (-1.5 * k, 0, .80 * k), (-1.75 * k, b * .3, .55 * k), (-1.75 * k, b * .62, .20 * k)], .15 * k, 10, node, spline=4))
-    out.append(PL.tube("JET PIPE", W, [(-1.5 * k, 0, .80 * k), (-1.75 * k, -b * .3, .55 * k), (-1.75 * k, -b * .62, .20 * k)], .15 * k, 10, node, spline=4))
+    out.append(tube("JET PIPE", W, [(.1 * k, 0, .89 * k), (-1.5 * k, 0, .80 * k), (-1.75 * k, b * .3, .55 * k), (-1.75 * k, b * .62, .20 * k)], .15 * k, 10, node, spline=4))
+    out.append(tube("JET PIPE", W, [(-1.5 * k, 0, .80 * k), (-1.75 * k, -b * .3, .55 * k), (-1.75 * k, -b * .62, .20 * k)], .15 * k, 10, node, spline=4))
     return out
 
 
@@ -323,21 +337,21 @@ def elbow(k, node) -> list:
     y0 = -1.50 * k
     out = [PL.slab("SLIDE", C, -1.75 * k, 1.75 * k, y0 - .30 * k, y0 + .06 * k, -2.0 * k, 2.4 * k, .05, node)]
     if K.light():
-        return out + [PL.cyl("SUCTION BEND", W, (0, y0, 0), (0, .5 * k, 0), .75 * k, 10, node)]
+        return out + [cyl("SUCTION BEND", W, (0, y0, 0), (0, .5 * k, 0), .75 * k, 10, node)]
     out += [PL.slab("SLIDE EDGE", "steel", s * 1.60 * k - .22 * k, s * 1.60 * k + .22 * k, y0 - .52 * k, y0 + .16 * k, -2.0 * k, 2.4 * k, .04, node) for s in (-1, 1)]
     out += [PL.slab("SLIDE RIB", C, -1.45 * k, 1.45 * k, y0 + .02 * k, y0 + .34 * k, z - .07 * k, z + .07 * k, .01, node) for z in (-1.8 * k, -1.2 * k, 1.3 * k, 2.2 * k)]
-    out += [PL.cyl("SUCTION BEND", W, (0, y0 - .1 * k, 0), (0, -.55 * k, 0), .78 * k, 34, node), PL.cyl("TURNING GLAND", C, (0, y0 + .30 * k, 0), (0, y0 + .52 * k, 0), 1.02 * k, 34, node), PL.cyl("TURNING GLAND", C, (0, -.72 * k, 0), (0, -.55 * k, 0), .96 * k, 34, node)]
-    out += [PL.cyl("GLAND BOLT", "steel", (.90 * k * math.cos(a), y0 + .24 * k, .90 * k * math.sin(a)), (.90 * k * math.cos(a), y0 + .60 * k, .90 * k * math.sin(a)), .045 * k, 6, node) for a in np.arange(16) * math.pi / 8]
+    out += [cyl("SUCTION BEND", W, (0, y0 - .1 * k, 0), (0, -.55 * k, 0), .78 * k, 34, node), cyl("TURNING GLAND", C, (0, y0 + .30 * k, 0), (0, y0 + .52 * k, 0), 1.02 * k, 34, node), cyl("TURNING GLAND", C, (0, -.72 * k, 0), (0, -.55 * k, 0), .96 * k, 34, node)]
+    out += [cyl("GLAND BOLT", "steel", (.90 * k * math.cos(a), y0 + .24 * k, .90 * k * math.sin(a)), (.90 * k * math.cos(a), y0 + .60 * k, .90 * k * math.sin(a)), .045 * k, 6, node) for a in np.arange(0 if PL.plain() else 16) * math.pi / 8]
     out += [PL.slab("SLIDE LUG", C, g - .10 * k, g + .10 * k, y0 - .25 * k, y0 + 1.75 * k, 1.75 * k, 2.35 * k, .03, node) for g in (-.62 * k, .62 * k)]
-    out += [PL.cyl("HOIST PIN", "steel", (-.75 * k, 0, 2.05 * k), (.75 * k, 0, 2.05 * k), .12 * k, 14, node)]
+    out += [cyl("HOIST PIN", "steel", (-.75 * k, 0, 2.05 * k), (.75 * k, 0, 2.05 * k), .12 * k, 14, node)]
     return out
 
 
 def knee_bend(k, node) -> list:
     """The first piece of the pipe that turns with it: a hollow box round the joint, narrowing into the pipe."""
-    out = [PL.cyl("TRUNNION", W, (0, -.56 * k, 0), (0, .62 * k, 0), .86 * k, 12 if K.light() else 36, node)]
+    out = [cyl("TRUNNION", W, (0, -.56 * k, 0), (0, .62 * k, 0), .86 * k, 12 if K.light() else 36, node)]
     if not K.light():
-        out += [PL.cyl("TRUNNION LID", C, (0, .60 * k, 0), (0, .76 * k, 0), .70 * k, 30, node), PL.cyl("TRUNNION LID", "steel", (0, .74 * k, 0), (0, .86 * k, 0), .22 * k, 16, node)]
+        out += [cyl("TRUNNION LID", C, (0, .60 * k, 0), (0, .76 * k, 0), .70 * k, 30, node), cyl("TRUNNION LID", "steel", (0, .74 * k, 0), (0, .86 * k, 0), .22 * k, 16, node)]
         out.append(beam("TRUNNION ARM", W, (-.2 * k, 0, 0), (-2.1 * k, 0, 0), 1.10 * k, 1.66 * k, (0, 1, 0), node, 1.05 * k, 1.05 * k))
     return out
 
@@ -350,7 +364,7 @@ def rope(a, b, k, node, gap=.36, block=True) -> list:
     x = x - d * (x @ d)
     x /= np.linalg.norm(x)
     top = b + d * 1.05 * k
-    out = [PL.tube("HOIST ROPE", "steel", [top + x * s * .30 * k, a + x * s * gap * k], .034, 5, node) for s in (-1, 1)]
+    out = [tube("HOIST ROPE", "steel", [top + x * s * .30 * k, a + x * s * gap * k], .034, 5, node) for s in (-1, 1)]
     if block and not K.light():
-        out += [beam("HOIST BLOCK", "yellow", b + d * .05 * k, top + d * .28 * k, .74 * k, .26 * k, x, node, .52 * k, .22 * k), *[PL.cyl("SHEAVE", "gear", top + x * s * .02 + np.cross(d, x) * -.10 * k, top + x * s * .02 + np.cross(d, x) * .10 * k, .34 * k, 22, node) for s in (1,)]]
+        out += [beam("HOIST BLOCK", "yellow", b + d * .05 * k, top + d * .28 * k, .74 * k, .26 * k, x, node, .52 * k, .22 * k), *[cyl("SHEAVE", "gear", top + x * s * .02 + np.cross(d, x) * -.10 * k, top + x * s * .02 + np.cross(d, x) * .10 * k, .34 * k, 22, node) for s in (1,)]]
     return out

@@ -111,7 +111,7 @@ def fill(b, key: str, out) -> None:
         return
     if key == "sand":                                                   # wet sand, darker where the water stands in it, small runs on its slopes
         big, fine = _noise(b, rest, .22, 5.0, .6), _noise(b, rest, 18.0, 5.0, .7)
-        runs = _noise(b, b.v("MULTIPLY", rest, (2.6, .5, 1.0)), 1.0, 4.0, .6)
+        runs = _noise(b, rest, 1.5, 6.0, .68)
         col = _mix(b, b.step(big, .34, .68), (.165, .112, .066), (.33, .245, .155))
         col = _mix(b, b.m("MULTIPLY", b.step(runs, .50, .66), .45), col, (.125, .085, .052))
         col = _mix(b, b.m("MULTIPLY", fine, .35), col, (.40, .31, .21))

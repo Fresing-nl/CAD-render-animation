@@ -22,9 +22,9 @@ FLOOR, BRIDGE = HH.FLOOR, HH.BRIDGE
 def plan(v) -> dict:
     """Where everything of it is: the aft deck, the casing, the block, the bridge."""
     l, w, n = v.long / 2, v.wide / 2, int(v.floors)
-    big = v.long > 19
-    aft = -l + (6.6 if big else 4.6)                                   # the block begins
-    x_c = aft + (6.2 if big else 4.2)                                  # the casing ends, the upper floors begin
+    big = v.long > 23
+    aft = -l + (7.9 if big else 6.6)                                   # the block begins
+    x_c = aft + (6.2 if big else 3.4)                                  # the casing ends, the upper floors begin
     t = (n - 1) * FLOOR + .06
     hb = min(w - .4, 8.2)
     x1 = l + .6
@@ -152,9 +152,9 @@ def _casing(v, q, parts, many):
         parts += [PL.tube("EXHAUST", "steel" if k > .6 else "black", path, r * k, 8 if K.light() else 22, caps=False), PL.tube("EXHAUST INSIDE", "dark", [E(path[-1]) + (E(path[-2]) - E(path[-1])) * .5, E(path[-1])], r * k * .92, 18), PL.tube("EXHAUST RIM", "steel", [c + (b - c) * .12, c], r * k * 1.07, 22, caps=False)]
     parts += [PL.slab("STACK DECK", "gear", x0 + .3 * L, x1 - .1, -cw + .1, cw - .1, h - .21, h - .15, 0)]
     for s in (-1, 1):                                                  # louvres, a ladder, ribs: a casing is all air intakes
-        for i, x in enumerate(np.linspace(x0 + 1.2, x1 - 1.1, 3 if L > 4 else 2)):
+        for i, x in enumerate(np.linspace(x0 + 1.2, x1 - 1.1, 3 if L > 4 else 2)[:1 if PL.plain() else 3]):
             for f in range(1, q["n"] - 1):
-                parts += F.louvre((x, s * (cw + .02), f * FLOOR + .8), 1.15 if L > 4 else .8, 1.5, 90 * s, 7, "funnel")
+                parts += F.louvre((x, s * (cw + .02), f * FLOOR + .8), 1.15 if L > 4 else .8, 1.5, 90 * s, 4 if PL.plain() else 7, "funnel")
         parts += [PL.tube("CASING RIB", "funnel", [(x0 + .02, s * cw, z), (x1, s * cw, z)], .05, 4) for z in np.arange(z0 + FLOOR, h - .28 * L - .4, FLOOR)]
     parts += F.louvre((x0 - .02, 0, z0 + 3.4), 1.7, 1.8, 180, 9, "funnel")
     many += [("hoop", {}, [(x0 - .02, .62 * cw, z0 + 3 * i, math.pi) for i in range(int((h - .28 * L - .4 - z0) / 3))]), ("door", {}, [(x0 - .02, -.5 * cw, z0, math.pi)])]
@@ -195,7 +195,7 @@ def _boat(v, q, parts, many, moves):
     """The boat that slides off over the stern, on its slide from the first deck; a frame that takes it back on board."""
     x0, y = -q["l"], 0.0
     u, w = E([-math.cos(SLOPE), 0, -math.sin(SLOPE)]), E([-math.sin(SLOPE), 0, math.cos(SLOPE)])
-    O = E([q["aft"] - 3.0, y, FLOOR + 2.1])
+    O = E([q["aft"] - 2.75, y, FLOOR + 2.1])
     if K.light():
         parts.append(D.beam("LIFEBOAT", "orange", O - u * 3.4 + w * 1.2, O + u * 3.4 + w * 1.2, 2.3, 2.2, (0, 1, 0), "lifeboat"))
     else:
@@ -230,7 +230,7 @@ def _boat(v, q, parts, many, moves):
 
 def _aft_deck(v, q, parts, many):
     """Two winches with their drums, bollards, fairleads at the stern."""
-    k = .62 if q["big"] else .5
+    k = min(.62 if q["big"] else .5, (q["w"] - 3.0) / 8.4)
     x = q["aft"] - 1.9 * k - .5
     for s in (1, -1):
         reels = []
@@ -245,14 +245,14 @@ def _rooms(v):
     q = plan(v)
     l, w, t, up, r, x1, xc, aft, cw = (q[a] for a in ("l", "w", "t", "up", "reach", "x1", "xc", "aft", "cw"))
     hb = q["hb"] + 1.95
-    return ((aft - 1.0, l + .45, -w - .35, w + .35, 0, FLOOR + 1.2), (-l, aft - 1.0, -w + .1, w - .1, 0, 1.9), (-l - 1.6, aft + 4.6, -2.5, 2.5, 1.9, 8.6), (aft - 1.9, aft, -w, w, 1.05, FLOOR + 1.2), (xc - 1.3, l, -w - .1, w + .1, FLOOR, t), (aft + .2, xc - 1.0, -cw - .3, cw + .3, FLOOR, q["ct"]),
-            (aft - 1.8, xc + .3, -cw, cw, q["ct"] - 1.2, q["ct"] + 5.6), (xc - 1.3, x1 + 1.25, -r - .55, r + .55, t - 1.5, t + 1.3), (q["x0"] - .8, x1 + 2.2, -hb, hb, t, total(v) - .10), *((q["x0"] - .8, x1 + 2.2, *sorted((s * hb, s * (hb - 1.6))), t, total(v) + 2.0) for s in (-1, 1)),
+    return ((aft - 1.0, l + .45, -w - .35, w + .35, 0, FLOOR + 1.2), (-l, aft - 1.0, -w + .1, w - .1, 0, 1.9), (-l, aft + 4.6, -2.6, 2.6, 0, 9.4), (aft - 1.9, aft, -w, w, 1.05, FLOOR + 1.2), (xc - 1.3, l, -w - .1, w + .1, FLOOR, t), (aft + .2, xc - 1.0, -cw - .3, cw + .3, FLOOR, q["ct"]),
+            (aft - 1.8, xc + .3, -cw, cw, q["ct"] - 1.2, q["ct"] + 5.6), (xc - 1.3, x1 + 1.25, -r - .55, r + .55, t - 1.5, t + 1.9), (q["x0"] - 1.25, x1 + 2.2, -hb, hb, t, total(v) - .03), *((q["x0"] - 1.25, x1 + 2.2, *sorted((s * hb, s * (hb - 1.6))), t, total(v) + 2.0) for s in (-1, 1)),
             (x1 - 2.2, x1 + 2.2, -hb, hb, t, total(v) + 2.0), (q["x0"] - .8, q["x0"] + .3, -hb, hb, t, total(v) + 1.4))
 
 
 MODULE = House("dredge_house", "House at the stern, bridge over the hopper", _make, normal=1.5, places=("aft",), ships=(60, 240), share=.8, weight=0, asks=("beam",), rooms=_rooms, size=lambda v: (v.long, v.wide, total(v)),
                roof=lambda v: (plan(v)["x0"] + .35, plan(v)["x1"] - 2.35, plan(v)["hb"] - .5, total(v) - .02), eye=lambda v: (plan(v)["x1"], plan(v)["t"] + 1.8), high=lambda v: .42 * total(v), mass=lambda v: .085 * v.long * v.wide * total(v) + 40,
                fields=(Number("floors", "Floors with the bridge", 3, 7, 1, "", True, G), Number("wide", "Breadth", 9, 40, .1, "m", True, G), Number("long", "Length", 13, 34, .1, "m", True, G), HH.PANES),
-               auto={"floors": lambda f: 4 if f["beam"] < 21 else 5 if f["beam"] < 25 else 6, "wide": lambda f: min(f["wide"], .82 * f["beam"]), "long": lambda f: float(np.clip(f["beam"] * .95, 15.5, 27))})
+               auto={"floors": lambda f: 4 if f["beam"] < 21 else 5 if f["beam"] < 25 else 6, "wide": lambda f: min(f["wide"], .82 * f["beam"]), "long": lambda f: float(np.clip(f["beam"] * .98, 18.4, 27))})
 MAST = replace(HG.MAST, id="radar_mast", label="Lattice mast with radars", ships=(60, 240), auto={"high": lambda f: float(np.clip(.050 * f["length"], 5.5, 11))})
 MODULES = (MODULE, MAST)
