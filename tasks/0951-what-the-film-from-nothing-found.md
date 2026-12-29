@@ -29,6 +29,7 @@ The lead read the lines of the ones marked •; the others are the second AI's w
 1. **0950a 3, the worst: Current view moves a cable.** A picture of the current view at a built frame clears the film and works the cable out again from the pose as it stands: its buried end moved by 1.5 m, and the picture shows something nobody saw. The queued picture is the view's, for everything Build made: cable, soil, water, chain, load that hangs. Look for others that `states.apply_shot` works out again.
 2. **0950a 1 •:** the folder's name comes from the file's name, so the first save (or Save As) after a start sends Render again to a new folder and all finished pictures are made again. The job knows its folder. A copy of a project saved under another name may still never write into the first one's folder.
 3. **0950a 7,** the first half: the guide says which parts to pick for the slide joint.
+4. **From `tasks/0959/a/REVIEW-2nd.md`, 6, the third case:** a picture that cannot be removed before Render again keeps the old exposure while the queue calls it new. It is tried again, else the job stops and names the file; the new comparison is saved only when the old pictures are gone.
 **Done when** also: 20 frames of a film with a cable in the ground, a chain, waves and a load that hangs: Render image and Current view the same picture (measured, each kind of thing); start, save, close, open, go on – no picture made twice, in the PC queue and on the server.
 
 # 0953 – A scale model leaves out what it says it leaves out
