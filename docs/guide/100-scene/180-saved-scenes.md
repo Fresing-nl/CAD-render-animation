@@ -6,11 +6,12 @@
 A **saved scene** keeps a whole set-up under one name: colours (paint scheme), pose, visibility,
 camera, background, weather, the sea and its floor, and the picture's size and quality.
 
-1. Set everything up the way it should look.
+1. Add a [camera](#camera) and set up the picture, then open **5 Scene & Render > Saved scenes**.
 2. Click **+**. In the small window, type a name, and choose for colours, pose and visibility: **As it
    is now** (stored with the scene), **Leave as it is** (switching to the scene does not change it)
-   or one of your saved schemes, poses or sets.
-3. **Use** switches to the scene; ↻ overwrites it with what you see now. Use sets **all** of it – also the picture's
+   or one of your saved schemes, poses or sets. Click **Save**. The name appears in the list.
+3. Click **Use** on the scene’s row to switch to it. To update a scene, select its row and click **↻** beside
+   the list to replace it with what you see now. **Use** also sets the picture's
    size and quality and the weather. The box under the list starts **Use sets:** and lists every line, for example
    "Picture: Presentation 16:9, HD (1080p), Final", "Background, weather: Open sea · Sea mist, 09:00" and "Colours /
    Pose / Visibility: as saved" (one line each when they differ), and the exploded view and the cuts when it has them.
