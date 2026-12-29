@@ -150,10 +150,12 @@ def _signs(f, v, whole, k) -> list:
             out += H.decal(F.on_side(tree, x + .9, .03, s), H._box2(-.15, 0, .15, .04), name="LOAD LINE")
         if int(v.tunnels):
             out += H.decal(F.on_side(tree, float(f.front(T)) - .055 * f.length, .35, s), H.thruster_sign(.20 * k), name="SIGN")
-    for h in (.40 * k, .30 * k, .22 * k):
-        a, b = F.letters(v.name, h, F.on_stern(tree, 0, m.z - .28 * k - h), name="NAME"), F.letters(v.port, .6 * h, F.on_stern(tree, 0, m.z - .40 * k - 1.75 * h), name="NAME")
-        if a:
-            return out + a + b
+    h = min(.26 * k, m.z - .26 * k - .07)                                # her stern is upright only above the water: name and port in one line there
+    if h > .09:
+        z, w = m.z - .26 * k - h, [H.word(t, h)[1] for t in (v.name, v.port)]
+        mid = (w[0] + w[1] + 1.6 * h) / 2
+        for t, y in ((v.name, w[0] / 2 - mid), (v.port, mid - w[1] / 2)):
+            out += H._name(t, [(h, lambda q, u, y=y: F.on_stern(tree, 0, z)(q + y, u))], H.word, .06, .024)
     return out
 
 

@@ -17,6 +17,7 @@
    "The gas balls were small and far apart, with a pipe bridge like a portal: they are fuller, the bridge lies on their tops and runs into the house, and small houses stand between them.",
    "The raised bow ended in a cut: a plate slopes down behind it. The name keeps clear of that edge.",
    "Anchor collars are lower, the line's name on the bulk carrier is smaller, the stern lamp is off the name.",
+   "On the smallest ships the name stood half in the water, and on several the thruster sign was painted across it: name and signs now keep clear of the water and of each other. The sign for a bulb under the water was missing on every ship; it is there now.",
    "Containers carry numbers and small print, and their names differ in size and place. Outer stacks are no higher than those inside.",
    "Pipes on the tanker go down through the deck instead of ending at the house. NO SMOKING is larger, on a strip without windows.",
    "Every ship in the pictures has her own name, a sign on her funnel and a flag of no country."
@@ -29,6 +30,7 @@
  },
  "limits": [
   "When you lift a crane's boom with its slider, the ropes that hold it stay where they were drawn. Choose \"Boom lifted\" and \"Turned\" instead: then the ropes are drawn right.",
+  "The inland ship's wheelhouse goes up in two stages, as on real ones: each has its own slider.",
   "The letters on containers and hulls are one plain kind of lettering.",
   "No crew on deck."
  ]

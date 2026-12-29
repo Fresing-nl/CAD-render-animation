@@ -115,14 +115,17 @@ def measure():
 HEAD = """<p>None of them is in the menus yet; that comes with a later task. They are made to look right. How deep a ship lies is worked out from her shape and weight, but this is a picture, not a stability calculation.</p>"""
 
 
+HOT = """<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>"""        # (a new version of the page keeps what he ticked and wrote)
+
+
 def main():
     n = json.load(open(os.path.join(D, "numbers.json")))
     text = json.load(open(os.path.join(D, "texts.json")))                 # {"asked": [...], "review": {"mended": [...], "left": [...]}, "limits": [...]}
     li = lambda q: "<ul>" + "".join(f"<li>{e(t)}</li>" for t in q) + "</ul>"                                            # noqa: E731
     body = []
     for i, (key, title, _d, says, words, groups, links) in enumerate(SHIPS, 1):
-        s = [f'<section class="d" id="d{i}"><label class="h"><input type="checkbox" value="{i}" data-id="{e(title)}"><h2>{i} · {e(title)}</h2></label><p>{e(says)}</p>'
-             f'<input type="text" data-n="{i}" placeholder="A remark on this ship (optional)" aria-label="A remark on: {e(title)}">']
+        s = [f'<section class="d" id="d{i}"><label class="h"><input type="checkbox" id="tick{i}" value="{i}" data-id="{e(title)}"><h2>{i} · {e(title)}</h2></label><p>{e(says)}</p>'
+             f'<input type="text" id="remark{i}" data-n="{i}" placeholder="A remark on this ship (optional)" aria-label="A remark on: {e(title)}">']
         for j, (head, shots) in enumerate(groups):
             got = [(f"{key}_{q[0]}.jpg", q[2]) + ((True,) if i == 1 and j == 0 else ()) for q in shots]
             s.append(f"<h3>{e(head)}</h3>" + "".join(pair(*got[k:k + 2]) for k in range(0, len(got), 2)))
@@ -140,7 +143,7 @@ def main():
             f'<meta name="viewport" content="width=device-width,initial-scale=1"><style>{STYLE}{PB.MORE}</style></head><body>'
             f'<header class="band top"><div class="in"><h1>Cargo ships</h1><p>Seven kinds, each in several lengths, empty and at work. Tick the ones that are good; write what gives the others away. Then “Copy my picks” and paste it into the chat.</p><p>{jump}</p></div></header>'
             f'<main class="band"><div class="in">{HEAD}{"".join(body)}{tail}</div></main><div id="bar"><div class="in"><div id="out" role="status"></div><input id="note" type="text" placeholder="Anything else? (optional)" aria-label="Anything else">'
-            f'<button id="copy" type="button">Copy my picks</button></div></div><script>{SCRIPT.replace("__TASK__", json.dumps("0890d"))}</script></body></html>\n')
+            f'<button id="copy" type="button">Copy my picks</button></div></div><script>{SCRIPT.replace("__TASK__", json.dumps("0890d"))}</script>{HOT}</body></html>\n')
     open(os.path.join(D, "index.html"), "w").write(page)
 
 

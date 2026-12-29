@@ -12,6 +12,7 @@ from ..ship_frame import Field, House, Number, Option, Unit
 
 E = np.array
 G = "House"
+STAGE = "wheelhouse_stage"                                             # the lower half of its lift: what the wheelhouse rides on
 WHEEL = "wheelhouse"                                                     # the node that goes up and down
 UP = 2.30                                                                # inside the wheelhouse, floor to roof
 
@@ -125,7 +126,9 @@ def _wheelhouse(v, parts, lamps, moves):
     parts.append(PL.cyl("RADAR MAST", "upper", (xm + .1, 0, zr + 1.2), (xm + .1, 0, top - .13), .04, 8))
     lamps.append(F.flood(parts, "flood.fore", (x1 + lean + .22, 0, roof - .06), (1, 0, -.5), .3, .2))
     _on(parts, n0)
-    moves[WHEEL] = Move((0, 0, z), (0, 0, 1), "slide", -_lift(v), most(v) - _lift(v), title="Wheelhouse up and down")
+    half, low = most(v) / 2, min(_lift(v), most(v) / 2)
+    moves[STAGE] = Move((0, 0, z), (0, 0, 1), "slide", -low, half - low, title="Wheelhouse up, first half")
+    moves[WHEEL] = Move((0, 0, z), (0, 0, 1), "slide", low - _lift(v), half + low - _lift(v), on=STAGE, title="Wheelhouse up, second half")
 
 
 def _column(v, parts, moves):
@@ -134,11 +137,10 @@ def _column(v, parts, moves):
     xc, up = (x0 + x1) / 2 - .1, _lift(v)
     a = .62 * _k(v)
     parts.append(PL.slab("LIFT WELL", "upper", x0 + .1, x1 - .45, -wf * .92, wf * .92, 0, .16, .02))
-    for i, r in enumerate((a, a * .84)):
-        top = .12 + (.30 + .5 * up if i else .24)
-        parts.append(PL.rbox("LIFT COLUMN", "gear" if i else "upper", (2 * r, 2 * r, top + 1.0), (xc, 0, top / 2 - .5 + .04), .03, 1))
-    r = a * .68
-    parts.append(PL.rbox("LIFT ROD", "steel", (2 * r, 2 * r, most(v) + .6), (xc, 0, z + up - .24 - (most(v) + .6) / 2), .02, 1, node=WHEEL))
+    parts.append(PL.rbox("LIFT COLUMN", "upper", (2 * a, 2 * a, 1.36), (xc, 0, -.28), .03, 1))
+    half = most(v) / 2                                                   # two stages, as real ones have: in one piece it would go through her bottom
+    for name, mat, r, top, node in (("LIFT COLUMN", "gear", .84 * a, .37 + min(up, half), STAGE), ("LIFT ROD", "steel", .68 * a, z + up - .24, WHEEL)):
+        parts.append(PL.rbox(name, mat, (2 * r, 2 * r, half + .30), (xc, 0, top - half / 2 - .15), .02, 1, node=node))
     if not K.light():
         parts += [PL.tube("LIFT CABLES", "rubber", [(xc - a - .2, .4, .2), (xc - a - .45, .4, .16 + .5 * up), (xc - a - .15, .35, z + up - .2)], .05, 6, spline=4)]
 
@@ -233,7 +235,7 @@ def _all_rooms(v):
     at = _roof(v)
     if at["car"]:
         out.append((x0, x0 + 7.5, -w, w, 0, h + 5.7))
-    out.append((c0 + .3, c1 - .3, -.7, .7, -most(v) - 1.4, 0))               # what lifts the wheelhouse goes down into her
+    out.append((c0 + .3, c1 - .3, -.7, .7, -max(1.0, most(v) / 2 + .2), 0))               # what lifts the wheelhouse goes down into her
     out.append((x0 + .2, x1 - .2, -w - .75, w + .75, 1.0, 2.1))               # windows that stand open
     return tuple(out)
 

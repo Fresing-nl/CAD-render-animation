@@ -471,17 +471,17 @@ def word(text, h, bold=.165, gap=.15, r=.05):
     return out.translate((-w / 2, 0)), w
 
 
-def _name(text, ways, lay=lettering):
+def _name(text, ways, lay=lettering, cell=.45, up=.014):
     """Her name in block letters, the first way that has plating under all of it; cut into cells, so it follows the curved side."""
     for h, at in ways:
         shape, w = lay(text, h)
-        out, step = [], .8 if PL.plain() else .45
+        out, step = [], .8 if PL.plain() else cell
         for i in range(int(math.ceil(w / step))):
             for j in range(-1, int(math.ceil(h / step)) + 1):
                 q = shape ^ _box2(-w / 2 + i * step, j * step, -w / 2 + (i + 1) * step, (j + 1) * step)
                 if q.area() < 1e-5:
                     continue
-                got = decal(at, q, name="NAME", up=.045 if PL.plain() else .014)
+                got = decal(at, q, name="NAME", up=.045 if PL.plain() else up)
                 if not got:
                     break
                 out += got

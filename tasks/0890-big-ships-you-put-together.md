@@ -137,6 +137,8 @@ smooth and clean, less small gear than a real one.
 `ship_frame.py` (0890a's) got `Part.normal`, `may()` and a `share()` that counts what is drawn before it makes shapes smaller.
 
 **Triangles** (Close-up / Normal / Light / Far): 217 m 197,494 / 59,958 / 6,346 / 394; with the jacket 224,538 / 71,226 / 5,237 / 394; 173 m 188,840 / 57,159 / 4,688 / 394; 275 m open 185,434 / 53,182 / 6,477 / 400. Repeated units (rails, doors, bollards, window rims: 816 – 1,447 a ship) are not in these.
+**Test files cut** (over 5 minutes each): `test_ship_frame_b.py` and `_c.py` from `test_ship_frame.py`, `test_ship_cargo_cranes.py` and `_ropes.py` from the new `test_ship_cargo.py`.
+
 **Tested** on the 4-core web machine: the five ship test files, 156 passed. The page at 390 and 1,200 px: no sideways scroll, no missing picture, the Copy line right.
 
 **Runs so far:** the first push was meant as a lane run and ran full (51846420051, on the commit before the Normal fix). **Subagents:** the reviewer, once. **Opus · High** was right.
@@ -187,19 +189,19 @@ cable-laying equipment** on any deck (CLAUDE.md section 6). Page for his OK, the
 
 ## Report 0890d (29 Dec 2026): the cargo ships – waits for the owner's answer
 
-Page: @@URL@@ (`tasks/0890_page/d/`)
+Page: https://claude.ai/artifact/HDV7frFwLZ8gqU3u7CKjje (`tasks/0890_page/d/`)
 
 **Seven kinds, each in several lengths** (`core/boats/designs/`): inland ship 38 – 135 m · container ship 120 – 300 m · large container ship 290 – 400 m · general cargo ship 60 – 150 m · tanker 85 – 335 m · bulk carrier 90 – 300 m · gas ship 95 – 300 m (one long cover, or balls). Not in the menus yet (0890g).
 - **Parts:** one hull for all sea-going ones, one for the inland ship; the white house with its funnel on one foot; anchor winches, breakwater, lifeboat on its slide; container cells with lashing bridges; hatches that roll or fold; cranes with hook or grab; tank decks; the inland ship's own. `tasks/layout/0890d.md` says where.
 - **Containers** hang together by owner and port of unloading: blocks, not a mix of colours; the front bay and the sides are lower. Part full and empty too.
 - **Inland ship:** wheelhouse up and down, car on the roof with its crane, covers that slide over each other, sand, containers, tank pipes. Her lamps follow the Rhine police rules 3.08 (edition of 1 Dec 2026, read at the source).
-- **What he missed on the first ship, here at once:** ropes through the middle of their openings, cranes that lift and turn through their whole range, lifeboats with their small parts, bridges with things and people in them, walls that are not bare. Each has a test.
+- **What he missed on the first ship, here at once:** ropes through the middle of their openings, cranes that lift and turn through their whole range, lifeboats with their small parts, bridges with things and people in them, walls that are not bare. The ropes and the cranes have tests.
 - **Three rounds** against photos (outside the repository); the last list came from a subagent that did not build her: 25 points, 22 mended, the rest is on the page ("Still less than real").
-- **Found by the frame's own tests** (0890a), after the pictures looked right: rooms smaller than what stands in them (deck pipes, ways from house to casing, open windows); vents that would have stood in the goods stowed over them; deck pipes over the edge at a narrow bow; three lengths of the large container ship with a bay too many. All mended. And in the lettering (all ships): the digit 1 lost half its stem. From the page's own pictures: a small ship's name half under water, signs painted across names, and the sign "bulb under the water" that was never painted on any ship (its outline ran the wrong way round: it shows on the ships of 0890b too now).
+- **Found by the frame's own tests** (0890a), after the pictures looked right: rooms smaller than what stands in them (deck pipes, ways from house to casing, open windows); vents that would have stood in the goods stowed over them; deck pipes over the edge at a narrow bow; three lengths of the large container ship with a bay too many. All mended. And in the lettering (all ships): the digit 1 lost half its stem. From the page's own pictures: a small ship's name half under water, signs painted across names, and the sign "bulb under the water" that was never painted on any ship (its outline ran the wrong way round: it shows on the ships of 0890b too now); the lifting ram of the inland ship's wheelhouse went through her bottom (now a telescope in two stages, each with its own slider); her name on the stern was in pieces. A crash of the frame when a deck without a breadth (car decks, say) stands between many things.
 
-**Sizes** against real ships and triangles: on the page (`d/numbers.json`). @@NUM@@
+**Sizes** against real ships and triangles: on the page (`d/numbers.json`). Triangles, the largest: close-up 327,586 (limit 400,000), normal 73,457 (80,000), light 6,706 (8,000), far 399 (400). Every length measured is within 1.4 m of the real one; the coaster of 87 m is 1.6 m narrower than the real ship she was compared with.
 
-**Changed in shared code:** `ship_form.One` (`tuck`, `corner`: other ships unchanged), `heavy_gear.foremast`, `heavy_hull.lettering` (the 1), `hulls._bitts(fore=)`, `steel_house.columns`, fact `behind`.
+**Changed in shared code:** `ship_space.deck` (the crash), `heavy_hull.word` (L before V and the like stand closer), `heavy_hull.bulb_sign`, `ship_form.One` (`tuck`, `corner`: other ships unchanged), `heavy_gear.foremast`, `heavy_hull.lettering` (the 1), `hulls._bitts(fore=)`, `steel_house.columns`, fact `behind`.
 
 **Open**
 - The ropes and rams that hold a boom do not stretch when it is lifted with its slider; the choices "Boom lifted" and "Turned" draw them right. 0890f may drive them.
@@ -207,7 +209,7 @@ Page: @@URL@@ (`tasks/0890_page/d/`)
 - One size of lifeboat.
 - Ropes to a quay: as before, a function and in the pictures.
 
-**Tested** on the 4-core web machine: @@TEST@@
+**Tested** on the 4-core web machine: all twelve `test_ship_*` files that were there and the new ones, green. New: the cargo ships at 36 sizes and loads (nothing in the same place twice, nothing through the bottom, ropes, cranes, names and signs, the Rhine lamps).
 **Runs:** @@RUNS@@
 **Subagent:** the reviewer of the pictures, once. **Opus · High** was right: new hull lines, stowage, tanks.
 
