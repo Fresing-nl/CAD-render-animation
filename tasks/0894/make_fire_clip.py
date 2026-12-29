@@ -230,14 +230,14 @@ def frames():
         pose(name, t)
         u = t / long
         if name == "engine":
-            eye, to, lens = V3((-13.5, 9.5, 3.4)).lerp(V3((-9.0, 11.5, 4.2)), u), V3((-2.9, 0, 1.9)).lerp(V3((-2.9, 0, 2.7)), u), 36
+            eye, to, lens = V3((-13.5, 9.5, 3.4)).lerp(V3((-10.5, 14.5, 4.4)), u), V3((-2.9, 0, 1.9)).lerp(V3((-2.9, 0, 3.8)), u), 36 - 6 * u
         elif name == "ladder":
             k = ease(t, 1.6, 5.2)
             eye, to, lens = V3((-12.5, -9.5, 2.6)).lerp(V3((-29.0, -25.0, 5.0)), k), V3((-4.0, 0, 1.6)).lerp(V3((-4.4, 3.0, 11.2)), k), 34 - 8 * k
         elif name == "tank":
             eye, to, lens = V3((8.6, 5.4, 2.3)).lerp(V3((8.0, 7.2, 2.6)), u), V3((-.6, 0, 1.9)), 34
         else:
-            eye, to, lens = V3((8.5, -11.0, 2.8)).lerp(V3((5.0, -13.0, 3.4)), u), V3((-2.7, -.6, 1.8)).lerp(V3((-2.9, -.6, 2.7)), u), 34
+            eye, to, lens = V3((8.5, -11.0, 2.8)).lerp(V3((6.0, -15.5, 3.8)), u), V3((-2.7, -.6, 1.8)).lerp(V3((-2.9, -.6, 3.9)), u), 34 - 4 * u
         side = -1 if name in ("command",) else 1
         sun.rotation_euler = (V3((.55 if name in ("tank", "command") else -.5, .75 * side * (-1 if name == "ladder" else 1), .72))).to_track_quat("Z", "Y").to_euler()
         cam.location, cam.data.lens = eye, lens
