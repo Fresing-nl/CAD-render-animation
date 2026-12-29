@@ -9,13 +9,14 @@ stands level on a flat **pad** in the middle.
 
 1. **Ground area** – pick a **Size**: **Small** (120 x 120 m), **Medium** (250 x 250 m) or **Large** (500 x 500 m),
    then press **Make terrain**. The title then says how large it is and how far apart its points are, for example
-   "256 x 256 m · 0.5 m". **More** lets you type the width and depth and pick the **Detail** – 0.25, 0.5, 1 or 2 m
-   between points; finer shows smaller shapes but needs more memory, and a very large ground only gets a warning,
+   "256 x 256 m · 0.5 m". Choose **More** and then **Typed** to enter your own width and depth. **More** also shows **Detail**
+   (0.25, 0.5, 1 or 2 m between points); finer shows smaller shapes but needs more memory, and a very large ground only gets a warning,
    never a refusal. Make terrain switches the background's own floor off (the terrain is the floor now) and turns a
    studio background into the open sky; the line under the view says so, and names the light look that changed (for
-   example "the light look is Outdoor sun now, not Dark studio"). **Grow…** adds ground on every side (what you made
-   stays where it is); **Remove** takes the terrain away and puts the floor and the studio background back – unless you
-   picked another background since (Ctrl+Z brings the terrain back).
+   example "the light look is Outdoor sun now, not Dark studio"). With ground already made the button reads **Make it
+   again (replaces it)**. In **More**, **Grow…** adds ground on every side and keeps what you made in place.
+   **Remove** takes the terrain away and restores the floor and the studio background if you still use the same
+   background. Ctrl+Z brings the terrain back.
 2. **Shape** – see [the brushes](#terrain-brushes).
 3. **Ground** – see [the ground kinds](#terrain-paint).
 4. **View** – **3D**, **Map** (see [the map](#terrain-map)) or **Camera** (through the scene's camera, as the picture will show it).

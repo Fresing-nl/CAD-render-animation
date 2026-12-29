@@ -3,7 +3,8 @@
 
 <img src="img/maker_water.png" alt="Step 7 Water: the buttons Pond, River and Lake, the line about the sea, the list with a pond, a river and a lake, the picked lake's level and Remove, and the message row">
 
-Step **7 Water** of the **Outdoor** tab (you need a ground first) puts water on the land.
+In **Fresing > Surroundings maker… > Outdoor**, make ground in **1 Ground area** first. Then open **7 Water**
+to add water on the land.
 
 <img src="img/maker_water_view.jpg" alt="A rendered view of the test ground with a round lake, a pond with straight banks and a river behind the test crane">
 
@@ -43,7 +44,6 @@ water away. The row at the bottom of the step shows the last refusal or warning,
 #### The wet edge, and the sea
 
 The ground just above the water is wet: a narrow, darker and glossier strip. With a sea background (**Open sea**, deck or
-quay) the strip runs up the beach as far as the waves wash. The sea is not set here: the row **Sea: yes / none** and its
-button open **5 Scene & Render** > **Background & surroundings**. A change of the sea or of the wind shows on the water at
+quay) the strip runs up the beach as far as the waves wash. The sea is not set here: the row reads **Sea: yes** or **Sea: none**. The **Background & surroundings** button beside it opens **5 Scene & Render** > **Background & surroundings**. A change of the sea or of the wind shows on the water at
 the next change of the ground or of the water. Water on the ground does not move with the machine and is not part of the
 Travel check, the clash check or the 3D web page.

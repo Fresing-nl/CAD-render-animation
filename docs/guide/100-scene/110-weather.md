@@ -4,8 +4,8 @@
 <img class="panel" src="img/panel_5_weather.png" alt="Weather & time">
 
 Sets the time of day and the weather for a picture or a video in one place: sunrise to night, clouds, haze, fog and
-sea mist, rain, hail, snow, lightning, heat and wind. Tick **Weather & time**; unticked, everything looks exactly as
-without it. The panel's header shows the time and what falls ("13:00 rain"); the line under Time says the part of the
+sea mist, rain, hail, snow, lightning, heat and wind. Open **Weather & time** in **5 Scene & Render**.
+The panel's header shows the time and what falls ("13:00 rain"); the line under Time says the part of the
 day and the sun's height.
 
 **How it works, step by step:**
@@ -16,7 +16,7 @@ day and the sun's height.
 2. Click a name (or the big picture) under **Presets**: a ready-made weather sets every value below it at once (the clock, clouds,
    visibility, rain, wind …). The name of the weather in use is pressed; the big picture shows it.
 3. Change anything you like: the clock, the clouds, the rain. The preset then reads **Own settings**. Live preview
-   shows it; a picture (Render image, the render queue) renders it.
+   shows it. If **Save into start scene** appears, click it to use these settings when you build the animation again.
 4. For a video: put the playhead where the weather should change, pick **Change to** (a preset) and **Over** (how many
    seconds the change takes), click **Add at playhead**. Move the playhead later and add another change – the storm
    comes and goes again. **Build & play** shows it.

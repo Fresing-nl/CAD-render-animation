@@ -15,7 +15,7 @@ drags: the whole function moves, live, in the right order. The joint box and pos
 - **▶** plays it to 100 % in its own seconds; pressed again at 100 % it plays back to 0 %; **Ctrl+Z** while it plays
   stops it and undoes the play (the same for a stop chip and **Test**), **Ctrl+Shift+Z** brings it back where it stopped;
 - **+** adds it to the animation picked in 6 Animation (0 → 100 % at the end, its seconds long). In the Client
-  view the row shows the slider and play button only, with stop buttons below when there are named stops.
+  view, use the slider or play button. The button for adding it to an animation is hidden there.
 - **Back to start** puts every lead motion at 0 %; **Keep open** shows the same sliders in a small window that stays
   open (drag it beside the model or onto a second screen); **Show every function** adds one step per lead motion, out
   and back, one after another – a film of every function in one click (with **Captions** on, each shows its name);
