@@ -527,9 +527,10 @@ def layout(scene, owners: dict) -> tuple[dict, dict]:
                 add(ob, con_of[modes[n]], who[n])
         elif n not in hung and n not in modes:
             modes[n] = "STILL"
-    for emp, root in free:
-        if root is not None:
-            mode, uid = VM._mode(root, moving, owners), _above(root, who)
+    for emp, held in free:
+        got = [(VM._mode(root, moving, owners), _above(root, who)) for root in held]
+        if got:                                    # task 0858f: between two vessels, or one and a quay, nothing moves it but
+            mode, uid = got[0] if len({(u, m if u else "") for m, u in got}) == 1 else ("", None)        # the lift's own curves
         else:
             mode, uid = str(emp.get(VM.ASHORE, "") or ""), _set_down_on(scene, emp, who)
         if uid is None:                            # it stands ashore: nothing moves it
@@ -1393,13 +1394,15 @@ def problems(scene) -> list[str]:
 
 @reading
 def web_left_out(scene) -> list[str]:
-    """What the 3D page says beside Export… (``web3d.hooks``): the vessels lie still on it (0844b brings them)."""
+    """What the 3D page says beside Export… (``web3d.hooks``) when the vessels lie still on it (task 0844b: they sail there
+    with the tick Sailing vessels)."""
+    from . import web3d_sail
     names = [sh.name for sh in sailing(scene)]
-    if not names:
+    if not names or web3d_sail.goes(scene):
         return []
     who = ", ".join(f"'{n}'" for n in names[:3]) + (" …" if len(names) > 3 else "")
-    return [f"The way {who} {'sail' if len(names) > 1 else 'sails'}: on the page every vessel lies where it was put, and "
-            "the page has no Film"]
+    return [f"The way {who} {'sail' if len(names) > 1 else 'sails'}: on this page every vessel lies where it was put "
+            "(tick Sea, Vessel motion, Sailing vessels and Animation to take it along)"]
 
 
 WEB_LEFT = web_left_out

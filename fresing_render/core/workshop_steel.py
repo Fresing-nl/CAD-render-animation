@@ -17,6 +17,16 @@ Pure Python, no Blender. A room's ``steel`` setting (``workshop.STEELS``):
   openings 0.6 … 0.8 of the depth, 1.5 diameters apart (newsteelconstruction.com "An introduction to cellular beams");
   glulam (Swedish Wood, Glulam Handbook 1); concrete span / 16 (Carnegie Mellon, structural sizing guide).
 
+**The room's outline (task 0834e).** In a room that is no rectangle along its own directions (an L, a T, a U, a cut
+corner, a ridge set in degrees) every member and purlin stops at the walls (``fits_box`` says which rooms are built
+the plain way). A room's **inner corners** (``_Room.corners``) are carried: a roof member runs right beside each of them,
+across the whole room there – it takes the place of a frame line nearer than ``BESIDE`` – and, where the room has
+columns, a column stands under it at the corner (``corner_columns``); without columns the member carries it alone.
+
+**Doors (task 0834e).** ``check`` holds the members, purlins and hip beams (``_solids``) against the room every door takes,
+shut, open and on the way (``workshop_doors.taken_in``, as 0834a's cranes): codes ``DOOR_CODES``, remarks – the steel is
+built all the same.
+
 In a roof of several spans (``Room.spans``) each span has a member of its own. Under the new roofs, and for the new
 members under any roof, the steel stops at the room's walls where the room is not a rectangle, and a hipped roof gets a
 beam under each hip.
@@ -53,6 +63,9 @@ CELL = (0.70, 1.5)             # its holes: this share of its depth, this many d
 ARC_PIECES = 12                # a curved underside is drawn in this many pieces per span
 HIP_WIDE = 0.16                # a hip beam's width
 LOW = 2.5                      # steel lower than this is said: nobody walks under it
+BESIDE = 0.6                   # a frame line nearer than this to an inner corner's gives way to it (task 0834e)
+CORNER = 20.0                  # degrees: an outline turning in by less is a curved wall's, no inner corner
+DOOR_CODES = ("steel_door", "steel_door_open")
 TRUSS_FROM = 15.0              # a NEW flat-roofed room wider than this starts with trusses (Q2)
 
 
@@ -86,6 +99,75 @@ def member_depth(kind: str, span: float, roof: str) -> float:
     return 0.0
 
 
+def fits_box(sh) -> bool:
+    """Is the room a rectangle along its own directions (to 2 cm)? Then no line across or along it leaves it."""
+    fr = sh.frame
+    q = [(x * fr.ux + y * fr.uy, x * fr.vx + y * fr.vy) for x, y in sh.poly]
+    tol = 0.02
+    if any(min(u - fr.umin, fr.umax - u, v - fr.vmin, fr.vmax - v) > tol for u, v in q):
+        return False
+    return all(any(abs(u - a) <= tol and abs(v - b) <= tol for u, v in q)
+               for a in (fr.umin, fr.umax) for b in (fr.vmin, fr.vmax))
+
+
+def _inset(T, sh) -> list:
+    """The outline a member may not leave – 2 cm inside the walls' faces – in the room's own (u, v)."""
+    fr = sh.frame
+    Q, _s = W._offset(sh.poly, [-(W._wall_gap(T, sh) + 0.02)] * len(sh.poly))
+    return [(x * fr.ux + y * fr.uy, x * fr.vx + y * fr.vy) for x, y in Q]
+
+
+def _within(Q: list, p: tuple, q: tuple, w: float = 0.0) -> list:
+    """The pieces of the line p -> q inside the outline Q ((u, v) points): [((u, v), (u, v))] – where a member ``w``
+    wide fits, both its sides."""
+    from . import workshop_roofs as RF
+    du, dv = q[0] - p[0], q[1] - p[1]
+    L = math.hypot(du, dv)
+    if L < W.EPS:
+        return []
+    spans = RF._along(Q, p, q)
+    for side in ((w / 2, -w / 2) if w else ()):
+        su, sv = -dv / L * side, du / L * side
+        other = RF._along(Q, (p[0] + su, p[1] + sv), (q[0] + su, q[1] + sv))
+        spans = [(max(a, c), min(b, d)) for a, b in spans for c, d in other if min(b, d) > max(a, c)]
+    return [((p[0] + du * a, p[1] + dv * a), (p[0] + du * b, p[1] + dv * b)) for a, b in spans]
+
+
+def _inner_corners(T, sh) -> list:
+    """The room's inner corners: [(u, v, through)] – u = where the roof member that carries it lies, beside the corner,
+    v = the corner's place across the room; ``through``: the member goes on past the corner (else it ends there)."""
+    if fits_box(sh):
+        return []
+    Q, fr = _inset(T, sh), sh.frame
+    r, n = sh.r, len(Q)
+    half = max(WIDTH.get(r.steel, CHORD[0]), W._section(r.column_section, r.eaves)[1]) / 2 + 0.01
+    out = []
+    for i in range(n):
+        (ax, ay), (bx, by), (cx, cy) = Q[i - 1], Q[i], Q[(i + 1) % n]
+        d0, d1 = (bx - ax, by - ay), (cx - bx, cy - by)
+        turn = math.degrees(math.atan2(d0[0] * d1[1] - d0[1] * d1[0], d0[0] * d1[0] + d0[1] * d1[1]))
+        if turn > -CORNER:
+            continue
+        got = (bx, by, False)
+        for s in (-1.0, 1.0):
+            u = bx + s * half
+            if any(p[1] < by - 0.05 and q[1] > by + 0.05
+                   for p, q in _within(Q, (u, fr.vmin), (u, fr.vmax), 2 * half - 0.02)):
+                got = (u, by, True)
+                break
+        near = next((o for o in out if abs(o[0] - got[0]) < BESIDE / 2 and o[2] == got[2]), None)
+        out.append((near[0], by, got[2]) if near else got)               # two corners on one line: one member
+    return out
+
+
+def with_corners(T, sh, us: list) -> list:
+    """The frame lines ``us`` with the inner corners' own among them."""
+    mine = sorted({c[0] for c in _inner_corners(T, sh)})
+    if not mine:
+        return us
+    return sorted([u for u in us if all(abs(u - c) >= BESIDE for c in mine)] + mine)
+
+
 class _Room:
     """One room's frame lines and depths, worked out once."""
 
@@ -96,15 +178,19 @@ class _Room:
         self.v0, self.v1 = fr.vmin + gap, fr.vmax - gap
         self.u0, self.u1 = fr.umin + gap, fr.umax - gap
         self.span = max(self.v1 - self.v0, 0.0)
-        cols = W._column_points(T, sh)
-        us = sorted({round(x * fr.ux + y * fr.uy, 4) for x, y, _z in cols})
-        if len(us) < 2:
-            bay = r.column_bay or W.sizes(r.eaves).bay
-            us = W._spread(self.u0 + 0.2, self.u1 - 0.2, bay, 400)
+        self.box, self.T = fits_box(sh), T
+        bay = r.column_bay or W.sizes(r.eaves).bay
+        if self.box:
+            cols = W._column_points(T, sh)
+            us = sorted({round(x * fr.ux + y * fr.uy, 4) for x, y, _z in cols})
+            if len(us) < 2:
+                us = W._spread(self.u0 + 0.2, self.u1 - 0.2, bay, 400)
+        else:                                            # task 0834e: also where no column of a row fits, and at the corners
+            us = with_corners(T, sh, W._column_lines(T, sh) or W._spread(self.u0 + 0.2, self.u1 - 0.2, bay, 400))
         self.frames = us
         self.kind = r.steel if r.steel in W.STEELS else "none"
         P = fr.prof
-        self.new = P is not None or self.kind not in OLD + ("none",)           # task 0820a: stops at the walls
+        self.new = P is not None or self.kind not in OLD + ("none",) or not self.box     # it stops at the walls
         self.made = KIND_OF.get(self.kind, "steel")
         self.bays = [(self.v0, self.v1)]
         if P is not None and len(P.bays) > 1:
@@ -200,21 +286,8 @@ class _Room:
         """The pieces of the line p -> q ((u, v) points) between the room's walls: [((u, v), (u, v))] – where a member
         ``w`` wide fits, both its sides."""
         if self._inner is None:
-            from . import workshop_roofs as RF
-            fr = self.fr
-            Q, _s = W._offset(self.sh.poly, [-(self.gap + 0.02)] * len(self.sh.poly))
-            self._inner = ([(x * fr.ux + y * fr.uy, x * fr.vx + y * fr.vy) for x, y in Q], RF._along)
-        Q, along = self._inner
-        du, dv = q[0] - p[0], q[1] - p[1]
-        L = math.hypot(du, dv)
-        if L < W.EPS:
-            return []
-        spans = along(Q, p, q)
-        for side in ((w / 2, -w / 2) if w else ()):
-            su, sv = -dv / L * side, du / L * side
-            other = along(Q, (p[0] + su, p[1] + sv), (q[0] + su, q[1] + sv))
-            spans = [(max(a, c), min(b, d)) for a, b in spans for c, d in other if min(b, d) > max(a, c)]
-        return [((p[0] + du * a, p[1] + dv * a), (p[0] + du * b, p[1] + dv * b)) for a, b in spans]
+            self._inner = _inset(self.T, self.sh)
+        return _within(self._inner, p, q, w)
 
     def hip_beam(self) -> tuple:
         """The beam under a hip: (its depth, how far its middle lies under the hip, how far its underside does)."""
@@ -379,24 +452,37 @@ def _member(part: W.Part, R: _Room, u: float, a: float, b: float, bay: tuple) ->
                  ends=p == a or q == b)
 
 
-def _build_new(T, R: _Room) -> W.Part:
-    """Task 0820a: the members and purlins under a new roof, or of a new kind – each stops at the room's walls."""
-    part = W.Part(f"steel {R.r.id}", "frame")
-    fr, P = R.fr, R.fr.prof
-    pw, pd = PURLIN
+def _members(R: _Room) -> list:
+    """The roof members: [(u, from v, to v, the span it is a piece of)]."""
+    if not R.new:
+        return [(u, R.v0, R.v1, (R.v0, R.v1)) for u in R.frames]
+    out = []
     for u in R.frames:
         for (_u, a), (_u2, b) in R.inside((u, R.v0), (u, R.v1), WIDTH.get(R.kind, CHORD[0])):
             for bay in R.bays:
                 lo, hi = max(a, bay[0]), min(b, bay[1])
                 if hi - lo > 0.6:
-                    _member(part, R, u, lo, hi, bay)
+                    out.append((u, lo, hi, bay))
+    return out
+
+
+def _purlins(R: _Room) -> list:
+    """The purlins under the roof: [((u, v), (u, v), their middle's height)] – at most ``PURLIN_STEP`` apart up each
+    slope, none over glazing."""
+    fr, P = R.fr, R.fr.prof
+    pw, pd = PURLIN
+    out = []
 
     def purlin(p, q, z):
-        for a, b in R.inside(p, q, pw):
-            if math.hypot(b[0] - a[0], b[1] - a[1]) > 0.3:
-                part.beam(R.at(*a, z), R.at(*b, z), pw, pd, R.made, (0.0, 0.0, 1.0))
-    vs = R.bends(R.u0, R.v0, R.v1) if P is None or not P.hip else \
-        [R.v0] + [k for k in fr.breaks if R.v0 + 0.05 < k < R.v1 - 0.05] + [R.v1]
+        for a, b in R.inside(p, q, pw) if R.new else [(p, q)]:
+            if not R.new or math.hypot(b[0] - a[0], b[1] - a[1]) > 0.3:
+                out.append((a, b, z))
+    if not R.new:
+        vs = _vs(R)
+    elif P is None or not P.hip:
+        vs = R.bends(R.u0, R.v0, R.v1)
+    else:
+        vs = [R.v0] + [k for k in fr.breaks if R.v0 + 0.05 < k < R.v1 - 0.05] + [R.v1]
     rise = (fr.tw - fr.gw) if fr.kind == "sawtooth" else None
     arc = P is not None and P.kind == "barrel"
     for a, b in zip(vs[:-1], vs[1:]):
@@ -405,7 +491,7 @@ def _build_new(T, R: _Room) -> W.Part:
             continue                                       # none over a window
         n = max(1, int(math.ceil(math.hypot(b - a, fr.under(b) - fr.under(a)) / PURLIN_STEP)))
         for i in range(n + (1 if not arc or b == vs[-1] else 0)):     # a round roof: one at each bend
-            v = min(max(a + (b - a) * i / n, a + pw), b - pw)
+            v = min(max(a + (b - a) * i / n, a + pw), b - pw)          # off the break: the purlin sits on one slope
             z = min(fr.under(v - pw / 2), fr.under(v + pw / 2)) - pd / 2
             if P is None or not P.hip:
                 purlin((R.u0, v), (R.u1, v), z)
@@ -414,17 +500,40 @@ def _build_new(T, R: _Room) -> W.Part:
             u0, u1 = max(R.u0, fr.umin + back), min(R.u1, fr.umax - back)
             if u1 > u0:
                 purlin((u0, v), (u1, v), z)
-    if P is not None and P.hip:
-        _hips(part, R, purlin)
+    return out
+
+
+def _put_purlins(part: W.Part, R: _Room, rows: list) -> None:
+    pw, pd = PURLIN
+    for a, b, z in rows:
+        part.beam(R.at(*a, z), R.at(*b, z), pw, pd, R.made, (0.0, 0.0, 1.0))
+
+
+def _build_new(T, R: _Room) -> W.Part:
+    """Task 0820a: the members and purlins under a new roof, or of a new kind – each stops at the room's walls."""
+    part = W.Part(f"steel {R.r.id}", "frame")
+    for m in _members(R):
+        _member(part, R, *m)
+    _put_purlins(part, R, _purlins(R))
+    if R.fr.prof is not None and R.fr.prof.hip:
+        beams, rows = _hips(R)
+        k = 0
+        for p, q, before in beams:                         # (in the order they always had)
+            _put_purlins(part, R, rows[k:before])
+            k = before
+            part.beam(p, q, HIP_WIDE, R.hip_beam()[0], R.made)
+        _put_purlins(part, R, rows[k:])
     return part
 
 
-def _hips(part: W.Part, R: _Room, purlin) -> None:
-    """The ends of a hipped roof: a beam under each hip, and purlins across the end slopes."""
+def _hips(R: _Room) -> tuple:
+    """The ends of a hipped roof: a beam under each hip – [(from, to, how many purlins come before it)] – and purlins
+    across the end slopes, as ``_purlins`` gives them."""
     fr, P = R.fr, R.fr.prof
     pw, pd = PURLIN
     um = (fr.umin + fr.umax) / 2
-    d, sink, _under = R.hip_beam()
+    _d, sink, _under = R.hip_beam()
+    beams, rows = [], []
     for a, b in P.bays:
         run = min((b - a) / 2, um - fr.umin)
         n = max(1, int(math.ceil(run * math.hypot(1.0, fr.tp) / PURLIN_STEP)))
@@ -432,12 +541,15 @@ def _hips(part: W.Part, R: _Room, purlin) -> None:
             for v, sv in ((a, 1.0), (b, -1.0)):
                 for p, q in R.inside((edge, v), (edge + sg * run, v + sv * run), HIP_WIDE):
                     if math.hypot(q[0] - p[0], q[1] - p[1]) > 0.3:
-                        part.beam(R.at(*p, fr.under_uv(*p) - sink), R.at(*q, fr.under_uv(*q) - sink), HIP_WIDE, d, R.made)
+                        beams.append((R.at(*p, fr.under_uv(*p) - sink), R.at(*q, fr.under_uv(*q) - sink), len(rows)))
             for i in range(1, n):
                 back = run * i / n
                 if b - a - 2 * back > 0.3:
                     z = fr.base + fr.tp * (back - pw / 2) - pd / 2
-                    purlin((edge + sg * back, a + back), (edge + sg * back, b - back), z)
+                    for p, q in R.inside((edge + sg * back, a + back), (edge + sg * back, b - back), pw):
+                        if math.hypot(q[0] - p[0], q[1] - p[1]) > 0.3:
+                            rows.append((p, q, z))
+    return beams, rows
 
 
 def _build(T, R: _Room) -> W.Part:
@@ -446,7 +558,7 @@ def _build(T, R: _Room) -> W.Part:
     part = W.Part(f"steel {R.r.id}", "frame")
     fr = R.fr
     up = (0.0, 0.0, 1.0)
-    pw, pd = PURLIN
+    pd = PURLIN[1]
     under = lambda v: fr.under(v) - pd                 # noqa: E731 – the purlins' underside: the frames' top
     for u in R.frames:
         vs = _vs(R)
@@ -476,22 +588,179 @@ def _build(T, R: _Room) -> W.Part:
                 else:
                     p, q = R.at(u, a, zb + ch), R.at(u, b, under(b) - ch)
                 part.beam(p, q, ww, wd, "steel", (1.0, 0.0, 0.0), ends=False)
-    # purlins along the room, under the roof, at most PURLIN_STEP apart up each slope; none over glazing
-    vs = _vs(R)
-    rise = (fr.tw - fr.gw) if fr.kind == "sawtooth" else None
-    for a, b in zip(vs[:-1], vs[1:]):
-        if rise is not None:
-            _t, s = fr.tooth((a + b) / 2)
-            if s > rise:                                 # the glazed face: no purlins
-                continue
-        L = math.hypot(b - a, under(b) - under(a))
-        n = max(1, int(math.ceil(L / PURLIN_STEP)))
-        for i in range(n + 1):
-            v = a + (b - a) * i / n
-            v = min(max(v, a + pw), b - pw)               # off the break: the purlin sits on one slope
-            z = min(fr.under(v - pw / 2), fr.under(v + pw / 2)) - pd / 2
-            part.beam(R.at(R.u0, v, z), R.at(R.u1, v, z), pw, pd, "steel", up)
+    _put_purlins(part, R, _purlins(R))
     return part
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# inner corners' columns, and the steel against the doors (task 0834e)
+# ----------------------------------------------------------------------------------------------------------------------
+
+def doors(T) -> list:
+    """[(opening, its spec, [(what, four corners, z0, z1), …])]: the room every door takes – here and for the
+    mezzanines (``workshop_mezz``)."""
+    from . import workshop_doors as D
+    out = []
+    for o in T.openings:
+        if o.kind not in D.KINDS:
+            continue
+        try:
+            spec = W.opening_spec(T.ws, o.id, T)
+            out.append((o, spec, D.taken_in(spec, D.door_of(o))))
+        except (W.WorkshopError, TypeError, ValueError, KeyError, AttributeError, ArithmeticError):
+            continue                                     # the workshop's own check names it
+    return out
+
+
+def _meets(quad: list, box: list) -> bool:
+    """Do two convex flat outlines go into each other by more than a millimetre?"""
+    for poly in (quad, box):
+        for (x0, y0), (x1, y1) in zip(poly, list(poly[1:]) + [poly[0]]):
+            n = math.hypot(x1 - x0, y1 - y0)
+            if n < 1e-9:
+                continue
+            nx, ny = (y0 - y1) / n, (x1 - x0) / n
+            a, b = [x * nx + y * ny for x, y in quad], [x * nx + y * ny for x, y in box]
+            if max(a) <= min(b) + 1e-3 or max(b) <= min(a) + 1e-3:
+                return False
+    return True
+
+
+def corner_columns(T, sh) -> list:
+    """[(x, y, its top)]: a column under the roof member at each inner corner of a room with columns. None where one
+    stands already."""
+    if not W._column_lines(T, sh):
+        return []
+    at = _inner_corners(T, sh)
+    if not at:
+        return []
+    R, fr = _Room(T, sh), sh.frame
+    h, b, _tw, _tf = W._section(sh.r.column_section, sh.r.eaves)
+    there = [(x, y) for x, y, _z in W._column_points(T, sh)] + [(c.x, c.y) for c in T.columns]
+    out = []
+    for u, v, through in at:
+        if not through:                                  # the member ends at the corner: the column under its end
+            ends = [e for p, q in R.inside((u, R.v0), (u, R.v1), b) for e in ((p[1], 1.0), (q[1], -1.0))]
+            if not ends:
+                continue
+            e, way = min(ends, key=lambda k: abs(k[0] - v))
+            v = e + way * h / 2
+        x, y, _z = R.at(u, v)
+        if not W._point_in(sh.poly, x, y) or any(W._point_in(hole, x, y) for hole in sh.holes) or \
+                any(math.hypot(x - p[0], y - p[1]) < BESIDE for p in there):
+            continue
+        top = min(R.low(u, v + k * h / 2) for k in (-1.0, 0.0, 1.0))
+        if top > 0.5:
+            there.append((x, y))
+            out.append((x, y, top))
+    return out
+
+
+def _lowest_in(R: _Room, quad: list, z0: float, z1: float) -> dict:
+    """What of the room's steel goes into an upright box (its four corners (u, v), heights over the room's floor):
+    {"member" | "purlin": the lowest height it comes down to there}."""
+    out: dict = {}
+    if z1 < min(R.ceiling(v) for v in [R.v0, R.v1] + R.fr.breaks + R.sags(R.v0, R.v1) if R.v0 <= v <= R.v1):
+        return out                                       # all of the steel lies over it
+
+    def said(what, low, top):
+        if low < z1 - 0.01 and top > z0 + 0.01:            # a centimetre is nothing to say
+            out[what] = min(low, out.get(what, math.inf))
+    du, dv = [u for u, _v in quad], [v for _u, v in quad]
+    wide = WIDTH.get(R.kind, CHORD[0])
+    for u, a, b, bay in _members(R):
+        if u + wide / 2 <= min(du) or u - wide / 2 >= max(du) or b <= min(dv) or a >= max(dv):
+            continue
+        cut = W._clip(W._clip(quad, 1.0, 0.0, u - wide / 2, u + wide / 2), 0.0, 1.0, a, b)
+        if len(cut) < 3 or W._area(cut) < 1e-5:
+            continue
+        lo, hi = min(p[1] for p in cut), max(p[1] for p in cut)
+        at = R.bends(u, lo, hi) + ([v for v, _z in R.curve(u, bay) if lo < v < hi]
+                                   if R.kind in ("truss_curved", "timber") else [])
+        said("member", min(R.low(u, v) for v in at), max(R.top(u, v) for v in at))
+    pw, pd = PURLIN
+    hip = R.fr.prof is not None and R.fr.prof.hip
+    beams, rows = _hips(R) if hip else ([], [])
+    for p, q, z in _purlins(R) + rows:
+        if min(p[0], q[0]) - pw >= max(du) or max(p[0], q[0]) + pw <= min(du) or min(p[1], q[1]) - pw >= max(dv) \
+                or max(p[1], q[1]) + pw <= min(dv):
+            continue
+        if _meets(_strip(p, q, pw), quad):
+            said("purlin", z - pd / 2, z + pd / 2)
+    if hip:
+        fr, (d, _sink, _under) = R.fr, R.hip_beam()
+        for p, q, _k in beams:
+            a, b = ((x * fr.ux + y * fr.uy, x * fr.vx + y * fr.vy) for x, y, _z in (p, q))
+            n = math.hypot(b[0] - a[0], b[1] - a[1])
+            cut = W._clip(_strip(a, b, HIP_WIDE), 1.0, 0.0, min(du), max(du))
+            cut = W._clip(cut, 0.0, 1.0, min(dv), max(dv)) if len(cut) > 2 else cut
+            if len(cut) < 3 or not _meets(_strip(a, b, HIP_WIDE), quad):
+                continue
+            zs = [p[2] + (q[2] - p[2]) * ((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / n / n
+                  for x, y in cut]
+            said("member", min(zs) - d / 2, max(zs) + d / 2)
+    return out
+
+
+def _strip(p: tuple, q: tuple, w: float) -> list:
+    n = math.hypot(q[0] - p[0], q[1] - p[1]) or 1.0
+    s, t = -(q[1] - p[1]) / n * w / 2, (q[0] - p[0]) / n * w / 2
+    return [(p[0] + s, p[1] + t), (p[0] - s, p[1] - t), (q[0] - s, q[1] - t), (q[0] + s, q[1] + t)]
+
+
+def _words(R: _Room) -> str:
+    return "trusses" if R.kind in TRUSSES else "rafters" if R.kind == "rafters" else "roof beams"
+
+
+def _door_problems(ws, T, rooms: list) -> list:
+    """Per door and room: the steel hanging in the way through (with the free height left), else what it meets when it
+    opens."""
+    out = []
+    by = {R.r.id: R for R in rooms}
+    for o, spec, boxes in doors(T) if by else ():
+        for sh in T.rooms_at(o.wall):
+            R = by.get(sh.r.id)
+            if R is None:
+                continue
+            fr, level = R.fr, T.room_level.get(sh.r.id, 0.0)
+            free, opens, what = None, None, set()
+            for kind, quad, z0, z1 in boxes:
+                uv = [(x * fr.ux + y * fr.uy, x * fr.vx + y * fr.vy) for x, y in quad]
+                uv = uv if W._area(uv) > 0 else uv[::-1]
+                got = _lowest_in(R, uv, z0 - level, z1 - level)
+                if not got:
+                    continue
+                if kind == "way":
+                    low = min(got.values())
+                    if free is None or low - (z0 - level) < free:
+                        free = max(low - (z0 - level), 0.0)
+                    what = set(got)
+                elif opens is None:
+                    opens = kind
+                    what = what or set(got)
+            if free is None and opens is None:
+                continue
+            steel = _words(R) if "member" in what else "purlins"
+            of = f"\"{W._q(R.r.name)}\"" if R.r.name else "its room"
+            door = f"the {W._opening_words(ws, o)} in {W._wall_words(ws, T.walls[o.wall])}"
+            fix = "Make the door lower or the room higher, or move the door"
+            fix += ", or take rafters." if R.kind in TRUSSES and steel != "purlins" else "."
+            if free is not None:
+                high = max(z1 - z0 for kind, _q, z0, z1 in boxes if kind == "way")
+                out.append(W.Problem("steel_door", f"The {steel} of {of} hang in front of {door}: {{free}} of its "
+                                                   f"{{height}} stays free. {fix}", ("opening", o.id),
+                                     {"free": (_down(free), "distance"), "height": (high, "distance")}, stops=False))
+            else:
+                how = {"roll": "it rolls up", "track": "it lies under the roof when open,", "leaf": "its leaf swings",
+                       "gate": "the gate slides"}[opens]
+                out.append(W.Problem("steel_door_open", f"{W._cap(door)} and the {steel} of {of} meet when the door "
+                                                        f"opens: {how} where they are. {fix}", ("opening", o.id),
+                                     stops=False))
+    return out
+
+
+def _down(x: float) -> float:
+    return math.floor(x * 100.0 + 1e-6) / 100.0
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -510,7 +779,8 @@ def changes(T, rooms: set, **_items) -> set:
 
 def check(ws, T) -> list:
     out = []
-    for R in _rooms(T):
+    rooms = _rooms(T)
+    for R in rooms:
         name = f"\"{W._q(R.r.name)}\"" if R.r.name else "A room"
         if R.kind in TRUSSES or R.kind in ("cellular", "timber", "concrete"):
             low = min(R.ceiling(v) for v in [R.v0, R.v1] + R.fr.breaks + R.sags(R.v0, R.v1) if R.v0 <= v <= R.v1)
@@ -519,7 +789,7 @@ def check(ws, T) -> list:
                 out.append(W.Problem("steel_low", f"{name}: its {what} come down to {{low}} – under 2.50 m nobody "
                                                   f"walks under them. Make the room higher or take {other}.",
                                      ("room", R.r.id), {"low": (low, "distance")}))
-    return out
+    return out + _door_problems(ws, T, rooms)
 
 
 def seat(T, sh, wide: float):

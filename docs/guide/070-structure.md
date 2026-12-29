@@ -374,6 +374,271 @@ the pattern** (it becomes a machine of its own) or **Leave this one out**. **Put
   mesh exports, and they are not copied to another project. Those places say so: use working copies there.
 - **Each on the ground** puts every copy on the floor height; it does not follow hills yet.
 
+<a id="parts-library"></a>
+### Parts library: parts you can resize
+
+<img src="img/panel_parts.png" alt="2 Structure > Parts library with a beam selected: its size as text, all its sizes, what it stands on">
+
+Beams, bolts, pipes, wheels, gears, bearings, motors, belts and more, made by the app in any size that exists. A part of
+the library is an ordinary part: looks, groups, joints, the clash check and the web 3D model treat it like one of your CAD.
+
+**Controls and handling** are among them: control cabinet, button box, signal lamp, hand wheel, handle, knob, clamping
+lever, castor, pressure gauge, sensor and light fitting. A button box and a signal lamp take their colours as words
+(*stop green red*), in the box or in the field **Colours** under **All sizes**.
+
+**Put one on your machine**
+
+1. **2 Structure > Parts library > Add a part…** opens the [Assets window](#assets-window) on its tab **Parts**. Find works in
+   English, Dutch and German ("bout", "Schraube", "bolt").
+2. Double-click a picture. The window closes and the part hangs on your mouse. (The pictures under the button are the ones you
+   used last: one click takes them.)
+3. Move over the machine and **click where it goes**:
+   - on a **face** it stands on that face;
+   - in a **hole** a bolt or a bearing takes the hole's size, and a bolt the length the hole wants;
+   - on a **shaft** (its round side or its flat end) a wheel, a gear or a coupling takes the shaft's size, and it turns with the shaft when the shaft has a joint;
+   - next to a **part of the library** with a shaft – a motor, a gearbox – it goes on that shaft.
+
+While it hangs on the mouse:
+
+| Key | What it does |
+| --- | --- |
+| type a size: `HEB 200`, `M16 x 60`, `DN 100` | the part takes it after a short pause, or at once with **Enter** |
+| **R** | turns it 15° |
+| **L** | beams, pipes, shafts and cylinders: from point to point. Click where it starts and where it ends; a pipe takes a third point and gets its bend. A **pipe line**, a **handrail**, a **fence** and a **cable tray** go on for up to 40 points: click on, **Enter** ends it. The line catches the X, Y and Z directions (hold **Ctrl** for a free one); type `2400` for an exact length |
+| **Enter** | ends a line of several points where you clicked last; a length you typed counts as the last piece |
+| **Backspace** | takes back a letter, or the last point |
+| **Esc** or the right button | stops, nothing is left behind |
+
+Press **Enter** after a size before using **R** or **L**. If a part has an example starting with that letter, the app
+waits for more letters. Type `RHS 200 x 100 x 8`, `L 100 x 10 x 2000` or `right` in one go. For the shortcut alone,
+press **Enter** after the letter, click or wait a moment.
+
+It is one step back with **Ctrl+Z**. On a big machine (25,000 parts) putting one in takes some 3 to 6 seconds; the text by
+the mouse says how long before it starts.
+
+<a id="parts-kinds"></a>
+#### All the parts
+
+In the Assets window the tab **Parts** shows the pictures of all kinds together, page by page; type a word in **Find** (*bolt*,
+*handrail*, *HEB*, *DN 200*, *M20*, *bollard*) to see only those. A kind added later shows up there by itself.
+
+<!-- parts-table:start (tools/parts_guide.py) -->
+
+**Fasteners**
+
+<img src="img/parts_fasteners.png" alt="Fasteners: every part of this group at its usual size">
+
+| Part | Type for example | Goes on |
+| --- | --- | --- |
+| Bolts for a hole pattern | `8 x M16 on 240, clamps 40` · `12 x M20 on 295` | a face, a hole pattern |
+| Countersunk screw | `M8 x 25` · `M12` | a face, a shaft or hole |
+| Eye bolt (swing bolt) | `M12 x 75` · `M20` | a face, a shaft or hole |
+| Hexagon bolt | `M12 x 50` · `M20` | a face, a shaft or hole |
+| Hexagon screw | `M12 x 40` · `M20` | a face, a shaft or hole |
+| Levelling foot | `M16 x 100` · `M12 x 80 plate 50` | a face |
+| Nut | `M12` · `M20` | a face, a shaft or hole |
+| Socket head cap screw | `M8 x 30` · `M16` | a face, a shaft or hole |
+| Stud | `M16 x 100` · `M20` | a face, a shaft or hole |
+| Washer | `M12` · `M20` | a face, a shaft or hole |
+
+**Steel, stairs, fences**
+
+<img src="img/parts_steel.png" alt="Steel, stairs, fences: every part of this group at its usual size">
+
+| Part | Type for example | Goes on |
+| --- | --- | --- |
+| Angle | `L 100 x 10 x 2000` · `60 x 60 x 6` | a face, a line |
+| Beam | `HEB 200 x 3000` · `IPE 240 x 2,5 m` | a face, a line |
+| Cable tray | `4 m x 200` · `6000 x 400 x 110` | a face, a line |
+| Channel UPN | `UPN 200 x 3000` · `UPN 100 x 1,5 m` | a face, a line |
+| Column with plates | `HEA 200 x 3000` · `HEB 300 x 4 m x 25` | a face, a line |
+| Flat bar | `FL 100 x 10 x 2000` · `50 x 8` | a face, a line |
+| Grating | `1200 x 800` · `1000 x 1000 x 40 x 3` | a face |
+| Handrail | `4 m` · `6000 x 1200` | a face, a line |
+| Ladder | `6 m` · `3500 x 450` | a face |
+| Plate with holes | `300 x 200 x 15` · `400 x 400 x 20, 4 x 2 x M20` | a face |
+| Round tube | `Ø 60.3 x 4 x 2000` · `CHS 168.3 x 6.3` | a face, a line |
+| Safety fence | `6 m` · `3000 x 2300` | a face, a line |
+| Square tube | `100 x 100 x 5 x 2000` · `RHS 200 x 100 x 8` | a face, a line |
+| Stairs | `3000 x 1000` · `2,4 m x 900 x 35` | a face |
+| Walkway | `4 m x 1000` · `6000 x 800 x 200` | a face, a line |
+
+**Pipes and valves**
+
+<img src="img/parts_pipes.png" alt="Pipes and valves: every part of this group at its usual size">
+
+| Part | Type for example | Goes on |
+| --- | --- | --- |
+| Ball valve | `DN 50` · `DN 100` | a face, a shaft or hole |
+| Butterfly valve | `DN 150` · `DN 200 gearbox` | a face, a shaft or hole |
+| Flange | `DN 200` · `DN 100 blind` | a face, a shaft or hole |
+| Flanged joint | `DN 200` · `DN 100 neck blind` | a face, a shaft or hole |
+| Flat gasket | `DN 200` · `DN 100 x 3` | a face, a shaft or hole |
+| Gate valve | `DN 100` · `DN 200` | a face, a shaft or hole |
+| Pipe along a line | `DN 100 x 1000 x 1500 x 600` · `DN 80` | a face, a line |
+| Pipe cap | `DN 200` · `4"` | a face, a shaft or hole |
+| Pipe clamp | `DN 100` · `DN 200 U-bolt` | a face, a shaft or hole |
+| Pipe support | `DN 200 x 800` · `DN 100 x 1.2 m` | a face |
+| Pipe with flanges | `DN 200 x 800 x 600` · `DN 100 x 3 m` | a face, a shaft or hole, a line |
+| Reducer | `DN 200 x 100` · `DN 100 x 50 flat` | a face, a shaft or hole |
+| Tee | `DN 200 x 100` · `DN 150 x 150` | a face, a shaft or hole |
+
+**Drives and wheels**
+
+<img src="img/parts_drives.png" alt="Drives and wheels: every part of this group at its usual size">
+
+| Part | Type for example | Goes on |
+| --- | --- | --- |
+| Ball bearing | `6205` · `6310` | a face, a shaft or hole |
+| Bearing in a housing | `UCP 206` · `40 square flange` | a face |
+| Chain with two sprockets | `08B 17:34 x 310` · `16B 17:51 x 900` | a face, a shaft or hole |
+| Electric motor | `4 kW` · `132M flange` | a face |
+| Gear pair | `m4 24:48` · `m6 12:36 x 60` | a face, a shaft or hole |
+| Hydraulic cylinder | `80/45 x 500` · `50/28 x 300, 120 out, balls` | a face, a line |
+| In-line gearbox | `132, 25:1, motor 100` · `100, 10:1, shaft` | a face, a motor shaft |
+| Jaw coupling | `28 x 38` · `LM7 42 x 48` | a face, a shaft or hole |
+| Rack and gear | `m4 24 x 1000` · `m6 20 x 2000` | a face, a shaft or hole |
+| Shaft with keys | `50 x 600` · `80 x 1500 one key` | a face, a shaft or hole, a line |
+| Toothed belt with two pulleys | `8M 24:48 x 250 x 30` · `5M 20:60 x 300` | a face, a shaft or hole |
+| V-belts with two pulleys | `SPA 125:250 x 500` · `3 x SPB 180:355 x 900` | a face, a shaft or hole |
+| Wheel with tyre | `400 x 100` · `315/80 R22.5` | a face, a shaft or hole |
+| Worm gearbox | `125, 31.5:1` · `80, 1:10` | a face |
+
+**Controls and handling**
+
+<img src="img/parts_controls.png" alt="Controls and handling: every part of this group at its usual size">
+
+| Part | Type for example | Goes on |
+| --- | --- | --- |
+| Button box | `3 stop green red` · `1 emergency stop` | a face |
+| Castor | `125` · `160 fixed` | a face |
+| Clamping lever | `78` · `M10` | a face, a shaft or hole |
+| Control cabinet | `800 x 2000 x 500` · `1200 x 2200 x 600` | a face |
+| Hand wheel | `200` · `250 x 20` | a face, a shaft or hole |
+| Handle | `128` · `180 x 26` | a face |
+| Knob | `40` · `M8` | a face, a shaft or hole |
+| Light fitting | `1200` · `600` | a face |
+| Pressure gauge | `63` · `100 back` | a face, a shaft or hole |
+| Sensor | `M18` · `M12` | a face, a shaft or hole |
+| Signal lamp | `70 250 red amber green` · `60 100 red green` | a face |
+
+**Ship and quay**
+
+<img src="img/parts_ship.png" alt="Ship and quay: every part of this group at its usual size">
+
+| Part | Type for example | Goes on |
+| --- | --- | --- |
+| Bollard | `250` · `400` | a face |
+| Chock | `250` · `400` | a face |
+| Cone fender | `900` · `1200` | a face |
+| Container corner fitting | `top` · `bottom` | a face |
+| Cylinder fender | `300 x 1500` · `600 x 2000` | a face |
+| D fender | `200 x 200 x 2000` · `300 x 300` | a face |
+| Deck padeye | `45 x 150 x 25` · `65 x 200 x 35 x 300` | a face |
+| Hatch cover | `600 x 600` · `800 x 1200` | a face |
+| Ladder rungs for a hull | `8 x 450 x 300` · `12 x 500` | a face |
+| Manhole cover | `600 x 400` · `800 x 600` | a face |
+| Mooring cleat | `300` · `500` | a face |
+| Mushroom ventilator | `DN 400` · `DN 600 x 900` | a face |
+| Roller fairlead | `200` · `300 x 3` | a face |
+| Sea-fastening plate | `500 x 300 x 20` · `800 x 400 x 30` | a face |
+| Sea-fastening stopper | `250 x 200 x 250 x 20` · `400 x 300` | a face |
+| Twist lock | `right` · `left` | a face |
+| Weathertight door | `1400 x 750` · `1600 x 900` | a face |
+
+<!-- parts-table:end -->
+
+Three things to know when a part does not land where you meant it:
+
+- A **hole** or a **shaft** is found only when the mouse is right over its round face (look **into** the hole, or at the side
+  of the shaft). The text by the mouse says *in the hole Ø 26 of …* or *on the shaft Ø 100 of …*; when it only says *on …*,
+  move a little or turn the view and look again, before you click.
+- Over a shaft of a **library part** (a motor, a gearbox) the new part goes on that shaft; a little beside it, it goes on the floor.
+- The pictures in the window are made one by one when you open it the first time: a blank one is on its way.
+
+<a id="parts-holes"></a>
+#### A bolt in every hole
+
+Pick **Bolts for a hole pattern**, move **inside one hole** of the flange or foot and click: every hole that belongs to it gets a
+bolt, with a washer and a nut. The thread is the biggest that goes through the smallest hole, the length follows from how thick the
+part is. When there is no room behind the holes, the bolts screw into the part (no nuts). Type first to choose other things:
+*M20*, *socket*, *stud*, *nuts*, *washers*. A thread you type stays chosen, even *M16*. If the smallest hole is too small,
+the message gives both sizes in mm. Type a smaller thread or click to put the bolts in anyway. Selected afterwards, all of it is under **All sizes**. A click on a flat face instead of in a
+hole puts the set there with the pattern you type: *8 x M16 on 240, clamps 40*.
+
+<a id="parts-drive"></a>
+#### A pipe line, a motor and a gearbox
+
+- **A pipe with a bend:** pick **Pipe with flanges**, type `DN 100`, press **Enter**, then **L**. Click the start, move along the first
+  leg, type `2000` and click the corner. Move in the new direction, type `1000` and click the end. Flanges and bolts are
+  at both ends; **All sizes** takes them off. For more corners use **Pipe along a line**: up to 40 points, **Enter** ends it.
+- **A motor and its gearbox:** put the **Electric motor** down, then pick the **In-line gearbox** and click on the motor's shaft end.
+  The gearbox takes the motor's flange, and the two turn together. Drag the motor's joint in [4 Motion > Joints](#move-joints).
+- Put a sprocket, pulley or gear on the gearbox's shaft in the same way: it takes the shaft's size and turns with it.
+
+The lesson **Parts you can resize** ([Learn](#learn-parts)) goes through all of this on the test crane.
+
+<a id="parts-size"></a>
+#### Change its size
+
+<img src="img/view_parts.png" alt="A beam on the test crane with its green arrows; the text by the mouse names the size">
+
+Click the part. Then either
+
+- **type its size** in the box: `HEB 220 x 900` and Enter. Only what you type changes; or
+- **pull a green arrow** in the 3D view. The size jumps to the next one that exists, the new shape shows as an outline, and
+  letting go makes it. Esc leaves it as it was; or
+- open **All sizes** and change one number.
+
+When a size does not exist, the app takes the nearest one and says so (*"HEB 210 does not exist: HEB 200 is the nearest"*).
+**Make it … anyway** under it makes exactly what you typed. The i beside the text shows all of it.
+
+**Take the new shape** shows when a newer version of the app draws this kind better: your part keeps its old shape until you
+click it. The text above it says first what gets another size (*"New shape: height 200 mm instead of 192 mm"*).
+
+<a id="parts-own"></a>
+#### Keep a part as your own
+
+A beam your workshop always uses, a motor in your colour: keep it once, use it in every project.
+
+1. Click the part, then **Keep this part…** in its box.
+2. Give it a **Name**, and pick where it goes under **Keep in**: your own folder, your department's or your company's (the
+   folders of [Fresing Settings > Locations](#locations) you may write to).
+3. When the name exists, choose **Keep both** or **Replace**. Press **Keep**.
+
+It stands in **Add a part…** under **My own**, with its picture, and goes on your mouse like any other part. Its size and its
+looks come along, its joints do not: press **Make it turn** again. A Blender material, painted faces and stickers stay behind;
+the app says so.
+
+Only the settings are kept, a small file. A kept part never changes by itself, and neither do the parts you placed from it. When
+the app draws that kind better later on, the text by the mouse says what is different before you click.
+
+A file the app cannot use stays in the list with the reason: it is damaged, it was made with a newer version of the app, or
+this version does not have that kind of part.
+
+<a id="parts-step"></a>
+#### Save it as STEP
+
+For Inventor, Fusion or a supplier: true solids in mm, with names and colours.
+
+1. Select one part of the library, or several (**Shift**-click). Parts of your CAD models in the selection are left out.
+2. **Save as STEP…**, pick a folder and a name. Tick **Where it stands** to keep every part at its place in the project, turned
+   as it is now. Without the tick one part lies at the zero point of the file, several stand side by side.
+3. The file is written beside the app: the button shows how far it is and you can go on working. **Esc** or the **X** stops it;
+   nothing is left behind then.
+
+<a id="parts-turn"></a>
+#### Make it turn, let it go
+
+- **Make it turn** gives a wheel, gears, a belt or a chain its joints. Gears and belts turn together at the right ratio. You find
+  the joints in [4 Motion > Joints](#move-joints). The same button takes them away again.
+- **Let go** frees a part from what it stands on; it stays where it is. **Fix it to…** and a click on a part make it go along again.
+- **Let it push…** (hydraulic cylinder): first draw the cylinder from pin to pin – a click on each pin. Then press the button, click the
+  part its foot sits on and the part its rod pushes: it grows and shrinks as the machine moves.
+- The bin removes the part with its joints.
+
+The parts library is not there in the Client view.
+
 <a id="paste-across"></a>
 ### Paste in another project
 
@@ -425,8 +690,8 @@ the deck machine, the hull – in projects of their own and put them together he
 - **It is a copy.** A later change in the other project does not reach it; bring it again to get that change. The
   other project is not changed and need not stay where it is.
 - **Looks:** a brought part keeps the look it had. When a group of the same name looks different here, its parts go to
-  a group of their own ("Yellow paint (2)") – the window says so. Own materials and the paint schemes that name its
-  groups come along.
+  a group of their own ("Yellow paint (2)") – the window says so. The paint schemes that name its groups come along,
+  with your own materials of every scheme, not only of the one on screen.
 - **Model updates:** a brought whole model follows **its own STEP file** with **Update to new revision…**, as an
   imported one. A brought subassembly is a model of its own with its own parts and does not follow updates.
 - **Left out**, as for a copy: what reaches outside what you brought, drawn cables, cables into the sea, tracks,

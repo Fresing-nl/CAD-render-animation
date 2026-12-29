@@ -49,7 +49,7 @@ def fake(monkeypatch):
         return {"anim": anim, "frames": 40, "device": "GPU", "size": types.SimpleNamespace(width=4, height=4),
                 "name": "film", "quality": "draft"}
 
-    def render_frame(scene, setup_, f, final):
+    def render_frame(scene, setup_, f, final, say=None):
         ft.t += frames["each"]
         frames["n"] += 1
         open(final, "wb").close()

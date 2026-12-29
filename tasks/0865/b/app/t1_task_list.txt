@@ -1,0 +1,39 @@
+20000 merges
+   629 cell lost (row moved on one side) | NOTHING SAID   e.g. seed, number (2, '0103')
+   614 row twice | NOTHING SAID   e.g. seed, number (18, '0109')
+   567 cell lost (row moved on one side) | clash noted   e.g. seed, number (4, '0107')
+   455 row changed by one, removed by other: gone | clash noted   e.g. seed, number (49, '0108')
+   448 row twice | stopped by lost()   e.g. seed, number (22, '0105')
+   165 cell lost (row moved on one side) | stopped by lost()   e.g. seed, number (146, '0102')
+    28 cell lost | clash noted   e.g. seed, number (1193, '0111')
+     8 row changed by one, removed by other: gone | stopped by lost()   e.g. seed, number (2675, '0104')
+
+cell lost (row moved on one side) | NOTHING SAID
+  base   [('Waiting', ['text 0.670', 'open'])]
+  main   [('Done', ['text 0.670', 'open'])]
+  task   [('Waiting', ['text 0.670', '20.161'])]
+  merged [('Done', ['text 0.670', 'open'])]
+
+cell lost (row moved on one side) | clash noted
+  base   [('Done', ['text 0.537', '0.2.36'])]
+  main   [('Done', ['10.506', '0.2.36'])]
+  task   [('Open and running', ['text 0.537', '0.2.36'])]
+  merged [('Open and running', ['text 0.537', '0.2.36'])]
+
+row twice | NOTHING SAID
+  base   [('Done', ['text 0.762', '0.2.23'])]
+  main   [('Open and running', ['text 0.762', '0.2.23'])]
+  task   [('Done', ['text 0.762', '20.826'])]
+  merged [('Open and running', ['text 0.762', '0.2.23']), ('Done', ['text 0.762', '20.826'])]
+
+row changed by one, removed by other: gone | clash noted
+  base   [('Done', ['text 0.504', '0.2.78'])]
+  main   [('Done', ['10.206', '0.2.78'])]
+  task   []
+  merged []
+
+cell lost | clash noted
+  base   [('Done', ['text 0.817', '0.2.32'])]
+  main   [('Waiting', ['text 0.817', '10.108'])]
+  task   [('Waiting', ['text 0.817', '0.2.32'])]
+  merged [('Waiting', ['text 0.817', '0.2.32'])]

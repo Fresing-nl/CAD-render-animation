@@ -13,7 +13,8 @@ walls), pick the **Roof** (flat, pitched, mono-pitch) and how many **Doors**, ti
 one, and press **Make the workshop**; the view shows the whole hall. You get
 one hall with roller doors spread along its long wall and one personnel door beside them, a small shed gets personnel
 doors; it stands round the machine. The crane goes along the hall, or across it when its runway would cross a door, as wide and high as fits: 5 t with one girder
-up to 12 m span, else 10 t with two (change it in More, [6 Cranes](#maker-cranes)). It replaces the workshop you had; Ctrl+Z takes it away again. Making a workshop
+up to 12 m span, else 10 t with two (change it in More, [6 Cranes](#maker-cranes)). In a small or low hall it is a
+[light crane under the roof](#maker-small-cranes). It replaces the workshop you had; Ctrl+Z takes it away again. Making a workshop
 switches the one-click hall background (Factory, CNC, Assembly, Warehouse under [Background &
 surroundings](#surroundings)) to a plain colour and says so – the workshop is the surroundings now.
 

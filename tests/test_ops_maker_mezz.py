@@ -257,7 +257,7 @@ def test_a_stair_into_a_wall_is_not_put_and_says_why():
     t.run(*click((5.0, 21.8)))
     from fresing_render.blender import maker_window
     assert MW.state(sc).workshop == text and DR.DRAW["stair"][1]
-    assert maker_window.HELP["bad"] and "runs into a wall" in maker_window.HELP["text"]
+    assert maker_window.HELP["bad"] and "runs into the wall from" in maker_window.HELP["text"]
 
 
 def test_add_stair_waits_for_a_mezzanine():

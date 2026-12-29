@@ -513,6 +513,7 @@ def finish(scene, ws=None, names=None) -> None:
     parents (no update first: an update after new objects costs ~1.5 s at 25,000 objects – 0498). First the doors a
     claimed opening lacks are made (``_missing``); last the couplings on the joints a door made again took back."""
     _missing(scene, ws)
+    MW.empty_bin()
     todo = PENDING.pop(scene.name, [])
     kept = KEPT.pop(scene.name, set())
     if not todo:
@@ -619,7 +620,7 @@ def remove(scene, oid: str, keep=()) -> None:
     if last:
         obs = list(col.objects)                    # the last door: the root and the collection go too
     meshes = {ob.data for ob in obs if ob.type == "MESH" and ob.data is not None and ob.data.users == 1}
-    bpy.data.batch_remove(obs + list(meshes))      # one call (one by one: ~25 ms an object beside 25,000)
+    MW.throw_away(obs + list(meshes))              # one call (one by one: ~25 ms an object beside 25,000)
     if last:
         bpy.data.collections.remove(col)
         _count(scene)
@@ -782,7 +783,8 @@ def register() -> None:
     if HOOK not in MW.LEAF_HOOKS:
         MW.LEAF_HOOKS.append(HOOK)
     if finish not in MW.AFTER:
-        MW.AFTER.insert(0, finish)                               # before 0623's cranes: they may read the doors
+        from . import maker_cranes                     # right behind the cranes (task 0860b: one update for both)
+        MW.AFTER.insert(MW.AFTER.index(maker_cranes.sync) + 1 if maker_cranes.sync in MW.AFTER else 0, finish)
     if D.problems not in MW.PROBLEMS:
         MW.PROBLEMS.append(D.problems)
 

@@ -14,7 +14,7 @@ from __future__ import annotations
 import bpy
 from bpy.app.handlers import persistent
 
-from . import backups, build, logic
+from . import backups, build, logic, panel_cache
 
 _OWNER = object()
 _IGNORE: set[str] = set()
@@ -35,14 +35,16 @@ _PAUSED_LISTS = ("depsgraph_update_pre", "depsgraph_update_post", "frame_change_
 class pause_live:
     """``with pause_live():`` the app's own live handlers (cables, hoses, vessel motion, drums, tracks, mechanisms, section,
     milling ...) do not run: a scene that is only a working copy (the web 3D bake scene) carries the project's data, and
-    a handler acting on it crashed Blender (task 0136). The handlers are put back, in place, on the way out."""
+    a handler acting on it crashed Blender (task 0136). The handlers are put back, in place, on the way out. One that only
+    notes what Blender did (``runs_always``: ``hide_later._watch``, task 0875b) stays on."""
 
     def __enter__(self):
         pkg = __name__.rsplit(".", 2)[0]               # "fresing_render"
         self._saved = []
         for name in _PAUSED_LISTS:
             lst = getattr(bpy.app.handlers, name)
-            mine = [(i, fn) for i, fn in enumerate(lst) if getattr(fn, "__module__", "").startswith(pkg)]
+            mine = [(i, fn) for i, fn in enumerate(lst) if getattr(fn, "__module__", "").startswith(pkg)
+                    and not getattr(fn, "runs_always", False)]
             for _i, fn in reversed(mine):
                 lst.remove(fn)
             self._saved.append((lst, mine))
@@ -118,6 +120,8 @@ def _only_selection(depsgraph) -> bool:
 
 @persistent
 def _on_depsgraph(scene, _depsgraph=None):
+    if _depsgraph is None or _depsgraph.id_type_updated("COLLECTION"):
+        panel_cache.changed()                # an object came, went, was re-parented or hidden (task 0875a)
     logic.drop_driven()                      # parents / drivers may have changed (Hide's map of decals, task 0415 V2)
     if not logic.tree_kept():
         pass                                 # nothing to drop: the updates are not looked at (a joint drag, task 0326)

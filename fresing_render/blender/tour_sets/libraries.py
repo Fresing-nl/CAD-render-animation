@@ -13,7 +13,7 @@ import tempfile
 from ..tour import Build, LOOK, _camera, _check, _look, _shot, _surround, _update, stop, tour_set
 
 
-@tour_set("libraries", "Assets – travel check, ambientCG, Blendkit", "test_crane_a.step", added="0.2.587", order=660)
+@tour_set("libraries", "Assets – travel check, ambientCG, Blendkit", "test_crane_a.step", added="0.2.587", changed="0.2.685", order=660)
 def build_libraries(b: Build):
     """The test crane with a made-up Blendkit chair (Royalty Free) and a look whose licence says it may not be passed
     on – both stamped the way the asset libraries stamp what they bring."""

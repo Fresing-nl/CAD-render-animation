@@ -277,6 +277,7 @@ def looks_plain_steel(ctx):
     machined = s.groups.get("Machined steel parts")
     _check(machined is not None and machined.material == "steel_machined",
            "the bare bore of BRACKET MACHINED has no 'Machined steel parts' look")
+    bare_name = bare.name                      # (``bare`` is gone with its project: read after the next one opens, it stops Blender)
     scene = ctx.fresh(WELDMENT)                # the invented weldment: plates, tubes, a post, a gusset in one colour
     by = groups_of(scene)
     steel = {by[n] for n in ("FIN", "GUSSET", "POST", "MAIN TUBE", "BRANCH")}
@@ -284,7 +285,7 @@ def looks_plain_steel(ctx):
     scene = ctx.fresh(CRANE_B)                 # revision B: the boom's lamp has no CAD colour
     lamp = groups_of(scene).get("BOOM.LAMP", "")
     _check(not lamp.startswith("Welded frames"), f"the lamp without a CAD colour is in '{lamp}'")
-    return f"bare steel: {bare.name}; weldment: {steel.pop()}; lamp: {lamp}"
+    return f"bare steel: {bare_name}; weldment: {steel.pop()}; lamp: {lamp}"
 
 
 @line("looks.picker", "Material picker: pictures, this project's list, an own material", "0.2.241",
@@ -700,6 +701,48 @@ def weather_time(ctx):
     ctx.metric("noon", noon["seconds"], "s")
     ctx.metric("night", night["seconds"], "s")
     return f"sun follows the clock; {len(lamps)} night lamps; noon {noon['seconds']} s, night {night['seconds']} s"
+
+
+@line("weather.real_sun", "The real sun for a place and a date", "0.2.666",
+      what="The crane on the quay with a pasted map link (Rotterdam's harbour), 21 June 2027: the sun's height and side by "
+           "the clock there with summer time, the clock running from 14:00 to 23:30 along a film, north turned, and unticked "
+           "everything as before; 14:00 and 23:30 rendered small (processor, draft)", order=1185)
+def weather_real_sun(ctx):
+    from datetime import datetime, timezone
+
+    from ...blender import animation, place_sun, weather
+    from ...core import sun
+    from ...core import weather as core
+    scene = _weather_scene(ctx)
+    s = scene.fresing
+    s.weather.enabled = False
+    exposure = scene.view_settings.exposure
+    place_sun.set_up_example(scene)
+    w = s.weather
+    _check(w.enabled and w.real_known and w.real_zone == "CET", "the pasted link gave no place")
+    az, el = sun.position(datetime(2027, 6, 21, 12, 0, tzinfo=timezone.utc), 51.95, 4.13)      # 14:00 summer time
+    _check(abs(_wx(scene, "sun_el") - el) < 0.02 and abs(_wx(scene, "sun_az") - core.to_scene_az(az, 90.0)) < 0.02,
+           f"at 14:00 the sun stands at {_wx(scene, 'sun_el'):.2f}°, not {el:.2f}°")
+    day = _cpu_still(ctx, scene, "real_sun_14", "The real sun, Rotterdam 21 June 14:00 (processor, draft)")
+    a = s.animations.add()
+    a.name, a.tail = "Real sun", 2.0
+    s.animations_index = len(s.animations) - 1
+    animation.bake(scene, a)
+    scene.frame_set(scene.frame_end)
+    there, hour = place_sun.film_run(scene).at(1.0)
+    _check(abs(hour - 23.5) < 1e-3 and abs(_wx(scene, "sun_el") - there.sun(hour)[0]) < 0.02,
+           "the clock does not run to 23:30 along the film")
+    _check(_wx(scene, "sun_el") < -5.0 and _wx(scene, "flood") > 0.5, "no dusk with floodlights at the film's end")
+    dusk = _cpu_still(ctx, scene, "real_sun_2330", "The same film's end, 23:30 (processor, draft)")
+    animation.clear_keys(scene)
+    w.real_north = 0.0
+    _check(abs(_wx(scene, "sun_az") - core.to_scene_az(az, 0.0)) < 0.02, "the sun does not turn with north")
+    w.real_sun = False
+    _check(not weather.enabled(scene) and abs(scene.view_settings.exposure - exposure) < 1e-6,
+           "unticked, the scene is not as before")
+    ctx.metric("14:00", day["seconds"], "s")
+    ctx.metric("23:30", dusk["seconds"], "s")
+    return f"14:00: the sun {el:.1f}° high; 23:30: {there.sun(hour)[0]:.1f}°"
 
 
 @line("weather.rain", "Weather: rain and the wet look", "0.2.88",

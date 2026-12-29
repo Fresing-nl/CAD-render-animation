@@ -397,6 +397,19 @@ from . import ui_track_ride as _tracked  # noqa: E402
 SETUPS.update(_tracked.SETUPS)
 CHECKS.update(_tracked.CHECKS)
 KIND_ICONS.update(_tracked.KIND_ICONS)
+# task 0857e: Platform on cylinders – the base, the platform, its cylinders (ui_platforms.py)
+from . import ui_platforms as _platform  # noqa: E402
+
+SETUPS.update(_platform.SETUPS)
+CHECKS.update(_platform.CHECKS)
+KIND_ICONS.update(_platform.KIND_ICONS)
+SETUPS["CRANE_AFRAME"] = SETUPS.pop("CRANE_AFRAME")          # (task 0858b: in props.py's order, where a new kind comes last)
+# task 0857g: Swashplate – five parts, what was found, its sliders (ui_swashplate.py)
+from . import ui_swashplate as _swash  # noqa: E402
+
+SETUPS.update(_swash.SETUPS)
+CHECKS.update(_swash.CHECKS)
+KIND_ICONS.update(_swash.KIND_ICONS)
 
 
 def current(scene) -> tuple:

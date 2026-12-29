@@ -159,13 +159,13 @@ def light_count(scene) -> int:
 
 
 def _work_lights(layout, context) -> None:
-    from . import weather_sky
+    from . import panel_cache
     scene = context.scene
     n = light_count(scene)
     body = fold(layout, "fr_weather_work", f"Work lights ({n})" if n else "Work lights", "LIGHT_SPOT")
     if not body:
         return
-    lights = weather_sky.work_lights(scene)            # the fold is open: the lights themselves
+    lights = panel_cache.work_lights(scene)            # the fold is open: the lights themselves (kept: task 0875a)
     wrap(body, context, "Select a part (a lamp on the machine), then make it a light:")
     row = body.row(align=True)
     row.operator("fresing.work_light_add", text="Spot", icon="LIGHT_SPOT").kind = "SPOT"
@@ -249,12 +249,14 @@ class FRESING_PT_weather(_Panel, bpy.types.Panel):
         if where == "sky":
             gap(layout)
             el, _az = core.sun_of(st)
-            wrap(layout, context, f"Time  {core.clock(w.hour)}  ({core.part_of_day(el, w.hour)}, sun {ut.deg(el, 0)})",
+            wrap(layout, context, f"Time  {core.clock(st.hour)}  ({core.part_now(st)}, sun {ut.deg(el, 0)})",
                  icon="TIME")
             col = split_props(layout)
-            col.prop(w, "hour", text="Time")
-            col.prop(w, "north", text="North")
-            body = fold(layout, "fr_weather_date", "Date and place", "WORLD")
+            col.prop(w, "real_hour" if st.real else "hour", text="Time")
+            col.prop(w, "real_north" if st.real else "north", text="North")
+            if st.real is not None:              # task 0863e
+                hint(layout, context, "The real sun of a place and a date: set them under Background & surroundings.")
+            body = st.real is None and fold(layout, "fr_weather_date", "Date and place", "WORLD")
             if body:
                 col = split_props(body)
                 col.prop(w, "use_date", text="Real sun path")

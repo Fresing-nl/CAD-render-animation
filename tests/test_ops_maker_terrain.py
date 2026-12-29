@@ -561,7 +561,7 @@ def test_the_look_row_pick_app_look_and_the_kind_offer(mt):
     assert "Look: Gravel path 2 m" in out and "App look" in out and "op:terrain_app_look" in out
     assert "repeats every 0.3 m" in text and "Looks like gravel – make it Gravel" in out
     mt.look["problem"] = "Its material is no longer in this project"
-    assert "no longer in this project" in " | ".join(_draw(sc))
+    assert "no longer in this project" in " ".join(_draw(sc))             # (on as many lines as it needs, 0834h)
     sc.fresing.maker.mode = "SIMPLE"
     assert "Pick…" not in _draw(sc)
     assert bpy.ops.fresing.terrain_app_look(index=2) == {"FINISHED"} and ("app_look", 2) in mt.calls

@@ -320,3 +320,19 @@ def test_saved_reopened_and_updated_to_a_new_revision(sc, tmp_path):
     assert np.allclose(rec["box"], (lo, hi), atol=2e-3) and W.room_level(MW.get(scene), "r1") == pytest.approx(lo[2], abs=1e-3)
     scene.fresing.background = "COLOR"
     assert not MW.has_workshop(scene) and not MC.roots(scene)
+
+
+def test_the_hall_is_lit_by_the_sky_and_the_panel_says_what_it_is(sc):
+    """Task 0639c: the sky shows through the open door; Floor and the panel's line."""
+    from fresing_render.blender import ui, web3d_env
+    from fresing_render.core import shot_rules
+    BG, _j, _lm, _MC, _MD, MW, _SB = _m()
+    s = sc.fresing
+    s.background = KIND
+    assert any(n.type == "TEX_SKY" for n in sc.world.node_tree.nodes)
+    assert ui.effective_lighting(s) == "SKY" and web3d_env.light_kind(s) == "SKY"
+    assert shot_rules.looks_of(KIND) == shot_rules.SKY_LOOKS
+    s.env_floor = "CLEAN"
+    assert MW.get(sc).weather == "new" and BG.line(sc).startswith("A ")
+    s.env_floor = "USED"
+    assert MW.get(sc).weather == "used"

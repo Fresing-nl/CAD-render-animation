@@ -1,6 +1,6 @@
 # 0865 – Independent review of what was merged on 22 and 23 December (0865a, b; findings only)
 
-**Who:** two workers side by side · **Model:** Opus · effort Medium · **Status:** open – **both can start**
+**Who:** two workers side by side · **Model:** Opus · effort Medium · **Status:** done – findings (both parts)
 **Started by:** lead, 23 Dec 2026: about 50 tasks landed in two days, many at night. The reviews 0829a – c stopped at 0.2.637 and found real faults.
 **Area:** findings only: `tasks/0865/<a|b>/`, this file, the TASKS.md row. No app code, no version, no `[full run]`; pushes `[skip ci]`.
 
@@ -108,3 +108,106 @@ About 50 in the reports of 0803a, 0805, 0815, 0804, 0838a, 0839a, c, 0840a, 0842
 
 **Model and effort:** Opus · Medium, right for this. **Subagents:** two (the new cores; vehicles, sea floor, quay and page); I ran findings 2 – 10 again
 and wrote separate tests for 1 and 8 – 10; 11 and 14 are the helper's runs, read by me. **Runs on GitHub:** none (`[skip ci]`).
+
+## Report – 0865b (lifting, places, film)
+
+**Status:** done – findings (24 Dec 2026). Run on `main` as of 0.2.663 on the 4-core web machine with Blender as a Python module.
+No windowed app, no clicks, no graphics card, no Windows. No app code changed.
+
+### In short
+
+1. **Lifting: three checks stay as they were after something changed, and say nothing.** Slings changed after Check: 70 % green, really 115 % red. Another crane swung into the load's way: "4.47 m, green", really 1.04 m, red. A two-crane lift whose load went from 12 t to 30 t: each crane still shows 6 t, 57 % of its limit; really 15 t, 129 %.
+2. In all three, **pressing Check again does not put the number right.** The first two are older than this week; the third I did not date.
+3. **One part again on a model that was copied** takes the joints off the other copy, while the window says "nothing of your work is lost".
+4. **A saved scene in the new workshop hall** puts the crane back wrongly the first time and right the second time.
+5. **A hall saved as an environment** can stand 0.90 m under the machine; **Add to it** makes an old hall new.
+6. **Painted brick and floor tiles on the 3D page** show no bricks or tiles, only their average colour.
+7. **Describe the looks** can paint what you refused: "don't paint the boom, pedestal and hook red" paints pedestal and hook red.
+8. **And back again** can start the way back while the doors are still closing.
+9. No crash. 22 findings, 9 fix rows. **Until row A is in: after a change to slings or a neighbouring crane, hang the load on the hook again, save, open the project again and press Check before printing a lifting plan.**
+
+### Findings, worst first
+
+"Repeated" = found by a helper agent and run again by me with other models, values or sentences. Scripts with their output beside them: `tasks/0865/b/`.
+
+**Class 1 – a check that reads too good**
+
+| # | What | Numbers | Where | Proof |
+| --- | --- | --- | --- | --- |
+| 1 | **Slings, leg lengths, the leg rule or the gear-window set changed after Check: the check is not out of date.** Check again gives the same green; after a restart the row adds "Hang on the hook again" but stays green | Four legs typed 2.05 m on a 4 t box: C3 70 %, C4 68 % green; hung again 115 % and 112 % red. Gear window, slings 5 t → 1 t: the printed plan says "green 46 %" and, in its gear list, "286 % – over". The sheet does print "Hang on the hook again" once. The same on 0.2.632: **older** | `blender/lifting_path.py` `_plan_key`, `checks`; `blender/lifting.py` `_key` lacks the set, the points' own lengths and the leg rule (`lifting_rig.stale` has them) | `lifting/s1_`, `s3_`, `s5_*.txt` |
+| 2 | **Another machine moved by its joints into the load's way is not noticed**, also not by Check again; only after opening the app again | "Nothing comes within 4.47 m – green"; really 1.04 m where 3.05 m is needed, red. 0.2.632: the same (1.18 m), **older**. 0852a's report says a moved obstacle is noticed: true only for one moved directly | `blender/lifting_zones.py` `_walk` skips joint objects, so the fingerprint stays the same | `lifting/s2_*.txt` |
+| 3 | **Multi-crane lift: the load made heavier, each crane's share stays.** Nothing says so. After Check its sentence is right (red), the bars beside it stay as they were | Of the entered limit (75 % of the chart): 12 → 30 t: 6 t and 57 % per crane; made again 15 t and 129 %, red (97 % of the chart). 12 → 20 t: 57 %, really 89 %. The video's share panel and the 3D page read the same table (read, not run); the printed sheet works it out afresh (read) | `blender/lifting_multi_table.py` `key` has no mass, contingency or counterweight | `lifting/s6_*.txt` |
+
+**Class 1 – work lost, or a picture or film that is not what was asked**
+
+| # | What | Numbers | Where | Proof |
+| --- | --- | --- | --- | --- |
+| 4 | **One part again also joins the bodies of a copied model, but counts only the model you clicked** (repeated, both ways round) | Window: "nothing of your work is lost". After OK the joint on the other model is gone, its group empty, the message names nothing. Ctrl+Z is offered | `blender/bodies.py`: `run` takes `copy.others` along, `losses` / `_copies` do not. Joining is 0760's, the promise 0835e's | `app/b2_`, `again_back.txt` |
+| 5 | **A saved scene in the workshop hall gives two pictures** (0639a; repeated) | Bridge saved at 9.375 m comes back at 0.0, the hoist at 4.597 instead of 0.0; the same scene picked again is right. No message. The Lift and move slider stays at 0 % | `blender/states.py` `apply_shot`: the pose is set before the hall's crane exists | `places/b1_`, `again_scene.txt` |
+| 6 | **Save as environment… of a hall whose floor is not at 0** (repeated) | Test mill: floor at −1.80 m, machine's feet at −0.90 m; the app says "its floor under the machine". The hall's welding bays, rack and yard are missing, without a word | `blender/maker_presets.py` `environment_copy` moves only x and y | `places/e1_`, `again_places.txt` |
+| 7 | **"Don't paint" over a list paints the rest of the list** (repeated) | "don't paint the boom, pedestal and hook red": pedestal and hook red. Only the boom is named as left. Dutch "verf … niet groen" paints nothing and says so | `core/look_words.py` `_clauses`. The wrong paint is 0785's; "don't paint" is 0835g's | `app/w2_`, `again_words.txt` |
+| 8 | **0820b's looks on the 3D page** | Likeness with the app: painted brick −0.01, floor tiles 0.00 (old brick 0.86, concrete 0.98). 16 looks have no size rule; two were measured. What's new 0.2.647 says they "look on the page as in the app" | `core/web3d_size.py` `workshop_rule` does not know them | `places/w1_*.txt` |
+| 9 | **And back again starts before the last movement has ended**, when that movement already undid an earlier one (0852e) | Doors open 0 – 2 s, table forward 2 – 4 s, doors shut 4 – 6 s: the table goes back at 4 – 6 s, while the doors shut; Build says nothing. Of 60 random films one ended 294 mm from its start, the others 0.0 | `core/lead_motions.py` `there_and_back`: `last` counts only steps still to undo | `film/f1_`, `f1b_*.txt` |
+| 10 | **Paste or Add model from project loses a paint scheme's own material** when another scheme is showing | "Night" with an own rusty paint (wear 0.8, rust 0.9) becomes plain gloss, 0 and 0; no note. The guide says own materials come along | `blender/copy.py` `_looks_of` takes only the materials in use now | `app/p1_*.txt` |
+| 11 | **Add to it: the added hall loses its set's age** (0820b with 0834d; repeated) | 5 of 7 sets: Used or Old → New beside a new hall; the other way, New → Old | `core/workshop_presets.py` `merge` | `places/m1_`, `again_places.txt` |
+| 12 | **Exact names are not taken alone** for skid, hatch, hood (repeated for skid) | "skid yellow" also paints frame and boom, silently; "skid yellow, frame grey" gives a grey skid. The guide promises the opposite. Since 0785 | `core/look_words.py`, word table | `app/w3_`, `again_words.txt` |
+| 13 | **"paint the steel frame" gives bare steel**, silently; "steel frame, red" too (the colour is listed as a question). "steel frame red" and "paint the steel frame blue" are right | New in 0852k | `core/look_words.py` | `app/w3_*.txt` |
+| 14 | **"cover the boom in yellow" paints the BOOM COVER, not the boom** (repeated) | New in 0835g. Older and as silent: "frame and window grey" gives the frame RAL "Window grey", the window nothing; "grey base coat" paints a part BASE | `core/look_words.py` | `app/w2_`, `again_words.txt` |
+| 15 | **After a Product video, a film without Camera steps is taken by the video's last close-up camera** | "Product video close-up Door left"; the Video box does name it. 0.2.632: the same, **older** | the product video leaves its camera active | `film/f3_*.txt` |
+| 16 | **The background's crane comes back** after you removed it from your own workshop | 1 → 0 → 1 after changing Detail (0639a) | `blender/bg_workshop.py` | `places/b2_*.txt` |
+
+**Class 4 – words, and small ones**
+
+| # | What | Where | Proof |
+| --- | --- | --- | --- |
+| 17 | "but also", "maar ook", "aber auch" are read as "except": the pedestal is left out (the list shows it) (0835g) | `core/look_words.py` | `app/w1_`, `w2_*.txt` |
+| 18 | And back again, a second click: says it adds nothing, but adds steps again when two lead motions share a joint or one has a pause (7 of 60 random films; the machine is back all the same) | `core/lead_motions.py` | `film/f1_*.txt` |
+| 19 | Music that starts after the film's end: a silent film, no warning (older; 0849's sound check does not see it) | `blender/video.py` `_add_music`, `warnings_for` | `app/v1_`, `p2_*.txt` |
+| 20 | A pasted **directions** link gives the middle of the map view, 32 – 61 km off in the example, without a word (0834g). **No button uses it yet**; 0863c is building one | `core/geo.py` `read_place` | `places/g1_*.txt` |
+| 21 | Merge train: a row moved back out of Done on one side and changed in Done on the other then stands twice, unannounced (0853; random merges, rare in real life) | `tools/task_list.py` `lost` | `app/t1_*.txt` |
+| 22 | A single hall of a two-hall workshop counts as "changed by hand" right after one set was put on both; no button asks it today | `core/workshop_sets.py` `changed` | `places/m1_*.txt` |
+
+### Suspected, not proven
+
+- The Split window probably leaves out what hangs on a copied model too (the same count as 4).
+- Find joints… on a scaled model gives other rows (gantry at 10 x: 1 instead of 4). It follows from "read at its real size"; nobody says it.
+- A height file of whole numbers with a scale and no mark for "nothing here": −32,768 at 0.1 is read as −3,276.8 m. A test of the author's keeps part of this on purpose.
+- A saved workshop (`.frsurr`) of the background hall probably comes without its contents and yard, as in 6.
+
+### Held up
+
+- **Lifting:** mass, contingency, the load's leg length, counterweight and allowable ground put a single crane's check out of date. The KB-50's rope hook (3.8 t): a 5 t load reads red, and Above the load then picks the fixed hook (0813, 0833). A multi-crane lift notices changed slings, lengths and points (read).
+- **The multi-crane table and Check agree** when nothing is old (`lifting/s7_*.txt`).
+- **Film:** Propose three shots, the turntable and Fit camera do what the Video box says; 59 of 60 random films come back to 0.0 mm.
+- **Split into bodies (0835e):** Use this set-up on…, update to revision B, copy, save and reopen keep joints and groups.
+- **Find joints (0835i):** four models mirrored, turned and 5 km away: the same rows. **Pictures and videos (0849):** names, accents, odd lengths, sound: right.
+- **Workshops:** four sets and Shuffle on the hall, saved and opened: the same. "Fits." (0834a): 36 halls, 43 cranes, none wrongly called clear (checked with the app's own boxes).
+- **Plants (0818a, b):** places the same with a region, after save and open, and without it again. **Links (0834g):** 32 of 44 as expected; the rest is 20 or a safe refusal.
+
+### Known open points of the reports (not counted)
+
+The centre of gravity moved by hand does not put a check out of date (0833a, open point 2: seen again).
+
+### Fix rows for the lead
+
+| Row | Title (findings) | Files | Waits | Model · effort |
+| --- | --- | --- | --- | --- |
+| **A** | **A lifting check never stays green after a change** (1, 2, 3): the one crane's check, Check again, the shares of several cranes, video and 3D page | `blender/lifting_path.py`, `lifting.py` (`_key`), `lifting_zones.py`, `lifting_multi_table.py`; one test per input that changes a number | after 0852l (running, the clearance check); **before 0833b, d and 0858e** | Opus · Medium |
+| **B** | **One part again and Split name every copy's work** (4) | `blender/bodies.py`, `ops_bodies.py` | can start | Sonnet · Medium |
+| **C** | **The workshop hall in saved scenes, and a crane you took out stays out** (5, 16) | `blender/states.py`, `bg_workshop.py` | with or after 0866d (open; same file `states.py`) | Opus · Medium |
+| **D** | **A saved hall comes back whole**: floor height, contents, age (6, 11, 22) | `blender/maker_presets.py`, `core/workshop_presets.py`, `core/workshop_sets.py` | after 0860b (running, the Workshop tab) | Opus · Medium |
+| **E** | **Describe the looks: refusals, exact names, steel, "cover", "but also"** (7, 12, 13, 14, 17) | `core/look_words.py`, guide | can start | Opus · Medium |
+| **F** | **The new workshop looks on the 3D page** (8): a size for each of the 16 | `core/web3d_size.py`, a test that every recipe has a rule or says why not | can start | Sonnet · Medium |
+| **G** | **And back again waits for the last movement; the film after a Product video** (9, 15, 18), silent music (19) | `core/lead_motions.py`, `blender/lead_motions.py`, the product video, `blender/video.py` | after 0852g (running, the queue) for `video.py` | Sonnet · Medium |
+| **H** | **Paste keeps the own materials of every paint scheme** (10) | `blender/copy.py` | can start | Sonnet · Medium |
+| **I** | **Small ones:** directions links (20), the row that stands twice (21) | `core/geo.py`; `tools/task_list.py` | 20: tell 0863c now, it is putting this behind a button | Sonnet · Medium |
+
+### Not looked at
+
+- The real app: undo and redo, windows, clicks; Windows, the graphics card, a full disk, a file open elsewhere.
+- **Not tried at all:** 0835j (the train's retries), 0851a, c, d, 0852c (Quick look against the film), 0816, 0824. 0817 and 0834f: read only. 0835h (review marks): code read and part of its own tests run.
+- Rendered pictures of plants, halls and hooks; 14 of the 16 looks in 8 by the missing rule only; the web page in a browser; captions and labels in finished videos.
+- A model update with the background hall; 0835c with curve followers or on scaled models.
+
+**Model and effort:** Opus · Medium, right for this. **Subagents:** two (places and workshops; copies, saving and looks). I ran 4, 5, 6, 7, 11 and
+parts of 12 and 14 again; 8, 10, 13, 16, 17 and 19 – 22 are the helpers' runs, read by me. **Runs on GitHub:** none (`[skip ci]`).

@@ -1,0 +1,18 @@
+bodies ['ARM', 'BASE', 'COLUMN', 'CYL BARREL', 'CYL ROD', 'ISO 4017 - M10 x 30', 'ISO 4017 - M10 x 30', 'ISO 4017 - M10 x 30', 'ISO 4017 - M10 x 30', 'SUPPLIER UNIT body 1', 'SUPPLIER UNIT body 2', 'SUPPLIER UNIT surfaces']
+1. find on the split part: ['SUPPLIER UNIT'] [] [] None
+   put on: ["SUPPLIER UNIT's set-up put on SUPPLIER UNIT – no. 2: 1 joint"]
+   [('Arm', ['ARM'], [0.17, 0.08, 0.22], ''), ('Arm – no. 2', ['ARM'], [0.65, 0.08, 0.22], '')]
+   groups ['Plates, blocks & brackets #DD7100', 'My green']
+2. update to revision B
+   [('Arm', ['ARM'], [0.17, 0.08, 0.22], ''), ('Arm – no. 2', ['ARM'], [0.65, 0.08, 0.22], '')]
+   groups ['Plates, blocks & brackets #DD7100', 'My green']
+   both arms at 30 deg, seen from their unit: [[0.06279999762773514, -0.07429999858140945, 0.0], [0.06279999762773514, -0.07429999858140945, 0.0]]
+3. copy the model (Ctrl+C / V)
+   splits 4 joints 4 ['Plates, blocks & brackets #DD7100', 'My green', 'Plates, blocks & brackets #DD7100', 'My green']
+4. saved, opened. window before One part again:
+      What is on the sub-assembly (joints, cables, place, poses, steps) goes to the one part; painted faces and logos go back onto it, labels too. Its bodies' own names and looks from the sorting rules go: the part is sorted as one again
+      Every copy of it becomes one part again (2 copies)
+      Lost – it hangs on one body alone: Arm (ARM); Arm – no. 2 (ARM); Material group "My green" (ARM)
+   message: SUPPLIER UNIT is one part again. Ctrl+Z brings the split back
+   splits left 0 joints []
+   units 4 groups ['Colour #969896', 'Colour #969896', 'Colour #969896', 'Colour #969896'] report ["Joint 'Arm' removed: its moving parts are no longer in the model", "Joint 'Arm – no. 2' removed: its moving parts are no longer in the model", 'SUPPLIER UNIT is one part again', "The copy 'TEST.BODIES (2)' was updated too"]

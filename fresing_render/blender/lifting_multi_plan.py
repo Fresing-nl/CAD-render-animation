@@ -156,6 +156,8 @@ def _data(scene, it, views: bool) -> S.Data:
     lift = ML.core_lift(scene, it)
     if lift.plan is None:
         raise ValueError("Propose the lift first: there is nothing to put on a sheet yet.")
+    from . import lifting_multi_sea
+    lift.sea = lifting_multi_sea.sea_of(scene, it)               # task 0858f
     cranes = []
     for r in it.cranes:
         w, ch = _crane_words(scene, r.crane)
@@ -163,6 +165,12 @@ def _data(scene, it, views: bool) -> S.Data:
     d = S.gather(lift, _info(scene, it, lift), cranes)
     from . import gear_rating                       # task 0833a: never rated for several cranes – said on the sheet
     d.words.insert(1, gear_rating.SEVERAL_PLAN)
+    from . import lifting_sea
+    if lifting_sea.on(scene):                       # task 0833d
+        d.words.insert(1, lifting_sea.said(scene))
+        text = lifting_multi_sea._work_line(scene, it)[0]    # task 0858f: how the two sides move against each other
+        if text:
+            d.words.insert(1, text.rstrip(".") + ".")
     TIMING["gather_s"] = round(time.perf_counter() - t0, 3)
     if views:
         t1 = time.perf_counter()

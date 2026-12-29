@@ -370,6 +370,55 @@ def _area(xy) -> float:
     return 0.5 * float(np.sum(x * np.roll(y, -1) - np.roll(x, -1) * y))
 
 
+def lay(origin, e1, e2, n, p: float, order: list, names=None) -> Loop:
+    """The loop round ``order`` (WheelFit, each with its ``tooth``) in loop order: tangents and arcs. Raises TrackError.
+    (Task 0868b: also for a chain the app makes, which has no CAD pins.)"""
+    names = names if names is not None else {w.index: f"wheel {w.index + 1}" for w in order}
+    m = len(order)
+    # tangents between neighbours (signed radii), arcs between them
+    outs, ins = [None] * m, [None] * m
+    for j in range(m):
+        w0, w1 = order[j], order[(j + 1) % m]
+        r0, r1 = w0.side * w0.radius, w1.side * w1.radius
+        D = w1.centre - w0.centre
+        L2 = float(D @ D)
+        delta = r1 - r0
+        t2 = L2 - delta * delta
+        if t2 <= 1e-12:
+            raise TrackError(f"'{names[w0.index]}' and '{names[w1.index]}' overlap: the chain has no straight run "
+                             "between them.")
+        t = math.sqrt(t2)
+        d = (t * D - delta * _left(D)) / L2
+        nl = _left(d)
+        outs[j] = w0.centre - r0 * nl
+        ins[(j + 1) % m] = w1.centre - r1 * nl
+    loop = Loop(origin, e1, e2, n, p, order)
+    kinds, data, lengths = [], [], []
+    for j in range(m):
+        w = order[j]
+        a_in = math.atan2(*(ins[j] - w.centre)[::-1])
+        a_out = math.atan2(*(outs[j] - w.centre)[::-1])
+        wrap = (w.side * (a_out - a_in)) % (2.0 * math.pi)
+        if wrap > 2.0 * math.pi - 1e-6:
+            wrap = 0.0
+        if not w.wrapped and wrap > 0.1:
+            raise TrackError(f"The chain only touches '{names[w.index]}' in the CAD file but would have to go round "
+                             "it: click the wheels in the order the chain passes them, and only wheels it touches.")
+        w.wrap = wrap
+        kinds.append("ARC")
+        data.append((j, a_in))
+        lengths.append(wrap * p / w.tooth if w.tooth > 0 else 0.0)
+        kinds.append("LINE")
+        data.append((outs[j], ins[(j + 1) % m]))
+        lengths.append(float(np.linalg.norm(ins[(j + 1) % m] - outs[j])))
+    loop.kinds, loop.data = kinds, data
+    loop.lengths = np.asarray(lengths)
+    loop.starts = np.concatenate([[0.0], np.cumsum(loop.lengths)[:-1]])
+    if loop.length <= 0.0:
+        raise TrackError("The loop round these wheels has no length.")
+    return loop
+
+
 def fit(chain: Chain, centres, axes, names=None):
     """The loop of ``chain`` round its wheels. ``centres`` / ``axes``: a point on each wheel's axis and its
     direction (any order of wheels: they are sorted round the loop). Returns the loop; its normal n is chosen so the
@@ -414,50 +463,9 @@ def fit(chain: Chain, centres, axes, names=None):
         wheels.append((i + max(-0.49, min(0.49, t / p)), WheelFit(c, r, side, wrapped, k)))
     wheels.sort(key=lambda kw: kw[0])
     order = [w for _key, w in wheels]
-    m = len(order)
     for w in order:
         w.tooth = 2.0 * math.asin(min(1.0, p / (2.0 * w.radius))) if w.radius > p / 2.0 else math.pi
-    # tangents between neighbours (signed radii), arcs between them
-    outs, ins = [None] * m, [None] * m
-    for j in range(m):
-        w0, w1 = order[j], order[(j + 1) % m]
-        r0, r1 = w0.side * w0.radius, w1.side * w1.radius
-        D = w1.centre - w0.centre
-        L2 = float(D @ D)
-        delta = r1 - r0
-        t2 = L2 - delta * delta
-        if t2 <= 1e-12:
-            raise TrackError(f"'{names[w0.index]}' and '{names[w1.index]}' overlap: the chain has no straight run "
-                             "between them.")
-        t = math.sqrt(t2)
-        d = (t * D - delta * _left(D)) / L2
-        nl = _left(d)
-        outs[j] = w0.centre - r0 * nl
-        ins[(j + 1) % m] = w1.centre - r1 * nl
-    loop = Loop(origin, e1, e2, n, p, order)
-    kinds, data, lengths = [], [], []
-    for j in range(m):
-        w = order[j]
-        a_in = math.atan2(*(ins[j] - w.centre)[::-1])
-        a_out = math.atan2(*(outs[j] - w.centre)[::-1])
-        wrap = (w.side * (a_out - a_in)) % (2.0 * math.pi)
-        if wrap > 2.0 * math.pi - 1e-6:
-            wrap = 0.0
-        if not w.wrapped and wrap > 0.1:
-            raise TrackError(f"The chain only touches '{names[w.index]}' in the CAD file but would have to go round "
-                             "it: click the wheels in the order the chain passes them, and only wheels it touches.")
-        w.wrap = wrap
-        kinds.append("ARC")
-        data.append((j, a_in))
-        lengths.append(wrap * p / w.tooth if w.tooth > 0 else 0.0)
-        kinds.append("LINE")
-        data.append((outs[j], ins[(j + 1) % m]))
-        lengths.append(float(np.linalg.norm(ins[(j + 1) % m] - outs[j])))
-    loop.kinds, loop.data = kinds, data
-    loop.lengths = np.asarray(lengths)
-    loop.starts = np.concatenate([[0.0], np.cumsum(loop.lengths)[:-1]])
-    if loop.length <= 0.0:
-        raise TrackError("The loop round these wheels has no length.")
+    loop = lay(origin, e1, e2, n, p, order, names)
     # every CAD pin on it
     _c, dist = loop.locate(pins)
     worst = int(np.argmax(dist))

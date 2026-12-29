@@ -66,6 +66,7 @@ class Line:
     breaks: tuple = ()
     real: list = field(default_factory=list)       # [(m, 3)] stretches of the real way that leave the path
     notes: list = field(default_factory=list)      # [((x, y, z), text)] beside them
+    heads: bool = True            # small arrow heads along it: which way it goes
     foot: str = ""                # the line under the texts: "142 m · 36 s"
 
 
@@ -662,7 +663,7 @@ def draw_view() -> None:
 
 def arrows(ln: Line, most: int = 24) -> list:
     """Small arrow heads along the line: which way it goes. World points (3, 3) each."""
-    if len(ln.way) < 3:
+    if len(ln.way) < 3 or not ln.heads:
         return []
     d = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(ln.way, axis=0), axis=1))]
     if d[-1] <= 0:
@@ -723,6 +724,15 @@ def beside(context) -> list:
     return []
 
 
+def with_room(boxes) -> list:
+    """Which of these texts (x, y, wide, high) are drawn: none over another, the first ones win (task 0884c: a driven way has a speed every metre)."""
+    kept = []
+    for i, (x, y, w, h) in enumerate(boxes):
+        if all(x + w <= a or a + c <= x or y + h <= b or b + d <= y for a, b, c, d in (boxes[k] for k in kept)):
+            kept.append(i)
+    return kept
+
+
 def draw_text() -> None:
     ctx = bpy.context
     try:
@@ -741,18 +751,21 @@ def draw_text() -> None:
         for _src, ln in shown:
             if not ln.active:
                 continue
-            tags = [(d.at, d.label, col[d.kind] if d.kind in col else (1.0, 1.0, 1.0)) for d in ln.dots if d.label] \
-                + [(at, text, col["real"]) for at, text in ln.notes]
+            dots = sorted((d for d in ln.dots if d.label), key=lambda d: d.kind == "speed")            # stops first: they keep their room
+            tags = [(at, text, col["real"]) for at, text in ln.notes] \
+                + [(d.at, d.label, col[d.kind] if d.kind in col else (1.0, 1.0, 1.0)) for d in dots]
             if not tags:
                 continue
             px = pixels(region, rv3d, [t[0] for t in tags])
+            seen = [(x + 9 * k, y + 7 * k, text, c) for (x, y), (_at, text, c) in zip(px, tags)
+                    if math.isfinite(x) and -50 < x < region.width and 0 < y < region.height]
             blf.enable(0, blf.SHADOW)
             blf.shadow(0, 5, 0.0, 0.0, 0.0, 0.9)
-            for (x, y), (_at, text, c) in zip(px, tags):
-                if math.isfinite(x) and -50 < x < region.width and 0 < y < region.height:
-                    blf.color(0, *c, 1.0)
-                    blf.position(0, x + 9 * k, y + 7 * k, 0)
-                    blf.draw(0, text)
+            for i in with_room([(x, y, blf.dimensions(0, text)[0], 13 * k) for x, y, text, _c in seen]):
+                x, y, text, c = seen[i]
+                blf.color(0, *c, 1.0)
+                blf.position(0, x, y, 0)
+                blf.draw(0, text)
             blf.disable(0, blf.SHADOW)
         text_box(beside(ctx), *STATE["mouse"], region, STATE["bad"])
         gpu.state.blend_set("NONE")

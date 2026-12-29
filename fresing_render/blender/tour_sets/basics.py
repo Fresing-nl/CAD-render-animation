@@ -11,7 +11,7 @@ from ...core import places
 from ..tour import BASICS_LESSONS, Build, MOTION, _bake, _check, _ob, _place_setup, _shot, stop, tour_set
 
 
-@tour_set("basics", "Basics", "test_crane_a.step", added="0.2.349", changed="0.2.349", order=650)
+@tour_set("basics", "Basics", "test_crane_a.step", added="0.2.349", changed="0.2.685", order=650)
 def build_basics(b: Build):
     """Every Basics lesson's recipe on one crane (``lessons/basics.py``; View, Show me and Build it yourself make the
     same project): the view lessons leave only their marks, the crane is selected, unlocked, moved 1 m along X, turned

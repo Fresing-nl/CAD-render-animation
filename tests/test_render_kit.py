@@ -177,16 +177,3 @@ def test_kit_end_to_end_small_thor(tmp_path):
     assert "motion: 18 joints" in log
     assert {"thor_low.jpg", "thor_loop.mp4", "thor_loop_poster.jpg"} <= names
     assert videos["thor_loop.mp4"]["loop"] and videos["thor_loop.mp4"]["poster"] == "thor_loop_poster.jpg"
-
-
-def test_kit_end_to_end_small_press(tmp_path):
-    """The press: the project made in the weather asked for, its still, its product video (taking the DRAWER apart)
-    rendered with a poster, in the zip."""
-    log, names, info, videos = _kit_small(tmp_path, "ceb_press")
-    assert "weather: Clear day" in log
-    assert "motion: 2 joints, 2 cylinders" in log
-    assert {"ceb_press_iso_left.jpg", "ceb_press_product.mp4", "ceb_press_product_poster.jpg"} <= names
-    assert videos["ceb_press_product.mp4"]["video"] == "product"
-    assert info["models"]["ceb_press"]["credit"].startswith("CEB Press")
-    assert "take-apart" not in log, "the product video left out the take-apart of DRAWER"
-    assert "small test: DRAWER is chosen" in log

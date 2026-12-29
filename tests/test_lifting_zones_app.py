@@ -88,7 +88,6 @@ def test_clearance_to_a_wall_beside_the_hook_block():
     sc, c, ld = _skid_on_at40()
     row = _live(sc, LP)["CLR"]
     assert row.status != core.NOT_CHECKED, row.words
-    # what the skid stood on when it was hung does not count for it
     cl = LZ.clearance_for(sc, c, ld)
     assert {b.kind for b in cl.bodies} == {"crane", "load", "rigging"}
     hb = next(o for o in c.root.children_recursive if o.type == "MESH" and "HOOK BLOCK" in str(o.get("fr_name", "")))
@@ -98,15 +97,15 @@ def test_clearance_to_a_wall_beside_the_hook_block():
     wall = _wall(sc, (hi[0] + gap, lo[1] - 2.0, lo[2] - 1.0), (hi[0] + gap + 0.3, hi[1] + 2.0, hi[2] + 1.0))
     row = _live(sc, LP)["CLR"]
     wlo, whi = np.array([hi[0] + gap, lo[1] - 2.0, lo[2] - 1.0]), np.array([hi[0] + gap + 0.3, hi[1] + 2.0, hi[2] + 1.0])
-    # the skid and its slings are near the wall where they are picked: for them it counts once they moved 3.05 m
-    truth = min(_mesh_box_distance(o, wlo, whi) for o, k, _j in LZ.moving_objects(sc, c, ld) if k == "crane")
+    # task 0852l: everything that moves counts from the start (before: the skid and its slings only once they moved)
+    truth = min(_mesh_box_distance(o, wlo, whi) for o, _k, _j in LZ.moving_objects(sc, c, ld))
     assert truth <= gap + 1e-6
     got = float(row.value.split()[0])
     # the true gap as written (two decimals), or up to ~3 cm more
     assert round(truth, 2) - 1e-3 <= got <= truth + 0.035, (got, truth, row.words)
     assert "SITE WALL" in row.words and row.status == core.RED                     # 0.8 m < 3.05 m needed
     pl = BL.plan(sc)                                  # task 0533: one number per kind – the wall is a structure
-    pl.clearance_m = pl.clear_machine_m = pl.clear_structure_m = 0.15   # the slings (0.25 m away) now count
+    pl.clearance_m = pl.clear_machine_m = pl.clear_structure_m = 0.15
     row = _live(sc, LP)["CLR"]
     assert row.status == core.OK and "0.15 m needed" in row.words and "rigging" in row.words, row.words
     bpy.data.objects.remove(wall)
@@ -159,10 +158,10 @@ def test_path_rows_zone_rings_footprint_and_the_sheet(tmp_path):
     assert os.path.isfile(lifting_plan.pdf_path(sc))
 
 
-def test_clearance_leaves_out_the_cranes_mats_and_the_quay_but_counts_a_mast():
-    """Task 0424 (hunt 10 row 5; owner 30 Nov): the 3.05 m clearance is checked against everything but the crane's own
-    parts, its rigging, the load and the ground / quay – the crane's mats under its pads and the Quayside's objects are
-    not counted, a mast beside the hook is; the words name each part once and say no "%"."""
+def test_clearance_leaves_out_the_cranes_mats_but_counts_a_mast():
+    """Task 0424 (hunt 10 row 5): the 3.05 m clearance is checked against everything but the crane's own parts, its
+    rigging and the load – the crane's mats under its pads are not counted, a mast beside the hook is; the words name each
+    part once and say no "%". (The quay, the ship and her deck cargo: ``test_lifting_around_app.py``, task 0852l.)"""
     BL, RG, LP, LZ = _mods()
     sc, c, ld = _skid_on_at40()
     from types import SimpleNamespace
@@ -179,16 +178,11 @@ def test_clearance_leaves_out_the_cranes_mats_and_the_quay_but_counts_a_mast():
     lo, hi = pts.min(axis=0), pts.max(axis=0)
     gap = 0.8
     box = ((hi[0] + gap, lo[1] - 2.0, lo[2] - 1.0), (hi[0] + gap + 0.3, hi[1] + 2.0, hi[2] + 1.0))
-    quay = _wall(sc, *box, name="FR Quayside: contents")               # a quay's bollards / lamp posts there
-    quay["fr_env"] = "contents"
-    moving = LZ.moving_objects(sc, c, ld)
-    names = {o.name for o in LZ.obstacle_objects(sc, c, ld, moving)}
-    assert not any(n.startswith("Tour crane mat") for n in names), names
-    assert quay.name not in names
+    got = LZ.clearance_for(sc, c, ld)
+    assert not [n for n in got.obstacles.names if "crane mat" in n], got.obstacles.names
+    assert len(got.around.pieces) == len(got.obstacles.names) + 4                      # they are there, and left out
     row = _live(sc, LP)["CLR"]
-    assert "Tour crane mat" not in row.words and "Quayside" not in row.words, row.words
-    assert row.status != core.RED, row.words
-    bpy.data.objects.remove(quay)
+    assert "Tour crane mat" not in row.words and row.status != core.RED, row.words
     mast = _wall(sc, *box, name="SITE MAST")                            # the same place, a real obstacle
     row = _live(sc, LP)["CLR"]
     assert row.status == core.RED and "SITE MAST" in row.words, row.words

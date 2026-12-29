@@ -779,6 +779,7 @@ def saved_fields() -> dict:
     Object.fresing_person, Mesh.fresing_decals …, and the groups under them): "<Group>.<setting>" -> its type,
     default, enum items (name -> stored number) and file. Read-only settings (worked out by a getter) are left out, and
     so are the shown twins of task 0536d (``units_fields.TWINS``: a getter over a stored setting, nothing saved)."""
+    from .module_props import FROM                   # task 0880b: settings a module puts on props.py's groups
     from .units_fields import TWINS
     classes = _group_classes()
     seen, out = set(), {}
@@ -803,7 +804,7 @@ def saved_fields() -> dict:
             if f"{gid}.{p.identifier}" in TWINS:
                 continue
             row = _field(p)
-            row["file"] = file
+            row["file"] = f"blender/{FROM[gid, p.identifier]}.py" if (gid, p.identifier) in FROM else file
             out[f"{gid}.{p.identifier}"] = row
             if p.type in ("POINTER", "COLLECTION") and p.fixed_type.identifier in classes:
                 todo.append(p.fixed_type)

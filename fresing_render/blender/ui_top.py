@@ -529,8 +529,10 @@ def draw_anim(layout, context) -> None:
     ui.gap(layout)
     op = layout.operator("fresing.queue_add", text=f"Time test: {a.name}", icon="SORTTIME")
     op.kind, op.name, op.start = "TEST", a.name, True
-    op = ui.primary(layout, "fresing.queue_add", "Render animation", "RENDER_ANIMATION", ui.MEDIUM)
-    op.kind, op.name, op.start = "ANIMATION", a.name, True
+    from . import film_check                                 # task 0852h: the clash check in the button's place
+    if not film_check.draw_row(layout, context, ui.MEDIUM):
+        op = ui.primary(layout, "fresing.queue_add", "Render animation", "RENDER_ANIMATION", ui.MEDIUM)
+        op.kind, op.name, op.start = "ANIMATION", a.name, True
     ui_video.draw_time_test(layout, context, a)           # task 0559: the Time test's result, progress and Stop
     ui_video.draw_time(layout, context, a)
     ui.gap(layout)

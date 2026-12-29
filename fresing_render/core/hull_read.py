@@ -11,17 +11,20 @@ deck, a crane on its pedestal –: pairing the sorted crossings one by one (stud
 waterline of the app's own ship 1.6 m too high; counted this way it lies within 2 cm.
 
 **Hollow hulls.** Many models hold a hull of plates, or one skin without a deck. Its steel alone says nothing about the
-water it pushes away: where the filled hull holds much more than the solids do, each ray counts from the hull's lowest
-face up (``Water.hollow``).
+water it pushes away: where the filled hull holds much more than the solids do, at nearly every height, each ray counts
+from the hull's lowest face up (``Water.hollow``). A semi-submersible is no hollow hull: her pontoons are solid.
 
-**Body and what hangs below it.** ``Water.draught`` is the hull body's, ``Water.below`` how much further a keel, a skeg
-or thrusters reach. A sailing yacht's body is 0.6 m deep, her keel 2 m.
+**Body and what hangs below it** (task 0866e). ``Water.draught`` is the hull body's, ``Water.below`` how much further a
+keel, a skeg, thrusters or a jack-up's legs reach. A sailing yacht's body is 0.6 m deep, her keel 2 m. Seen from the
+water down, the body ends where her plan steps from the hull to something far smaller that goes on down (``_hang``).
+So one draught can fit two waterlines – a jack-up's hull, or her legs alone –: ``at_draught`` looks for all of them,
+leaves out what carries next to nothing, and names a second one that could be meant in ``Water.others``.
 """
 
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -29,7 +32,11 @@ RHO = 1.025                      # t/m³, sea water
 RAYS_LONG, RAYS_WIDE = 300, 120  # rays along and across the ship
 CHUNK = 2_000_000                # ray tests at once
 HOLLOW = 0.7                     # solids that fill less than this share of the closed hull: a hollow hull
-BODY = 0.05                      # the body begins where a level cut holds this share of the waterplane
+SOLID_LEVELS = 0.2               # … but not when at this share of her heights the solids do fill her: pontoons
+BODY = 0.05                      # the body begins where her plan holds this share of the waterplane
+HANGS = 0.25                     # what hangs below the body has at most this share of her plan (legs with their feet)
+STEP = 0.03                      # the step from it to the body lies within this share of the draught
+CARRIES = 0.1                    # a waterline that carries less than this share of another's weight is not meant
 
 
 class HullError(ValueError):
@@ -52,6 +59,7 @@ class Water:
     bm: float                    # breadth's part of the roll stability
     middle: tuple                # (x, y) of the waterline's middle
     hollow: bool = False         # read as if filled up (see the top of this file)
+    others: tuple = ()           # ``at_draught``: (z, t) of every other waterline this draught could mean
 
     @property
     def hulls(self) -> int:
@@ -134,7 +142,30 @@ class Hull:
         self._solid = _inside(ray, z, sign)
         o = np.lexsort((z, ray))                         # the hull filled up: from each ray's lowest face
         first = np.r_[True, ray[o][1:] != ray[o][:-1]]
-        self._filled = (ray[o][first], z[o][first], np.full(int(first.sum()), math.inf))
+        rays, low = ray[o][first], z[o][first]
+        self._low = np.sort(low)
+        self.deck = self._deck()
+        self.bottom = self._bottom(self.deck)            # of the body, with the water at her deck
+        if self._hang(self.deck) is not None:            # legs are not filled up: a lattice stays a lattice
+            r, a, b = self._solid
+            under = a < self.bottom
+            self._filled = (np.r_[r[under], rays], np.r_[a[under], np.maximum(low, self.bottom)],
+                            np.r_[np.minimum(b[under], self.bottom), np.full(len(rays), math.inf)])
+        else:
+            self._filled = (rays, low, np.full(len(rays), math.inf))
+
+    def _deck(self) -> float:
+        """The highest level at which a cut holds half of her largest: house, crane and legs stand above it. A hull that is
+        little more than an open skin has none: the top of the model."""
+        _r, a, b = self._solid
+        a, b, top = np.sort(a), np.sort(b), float(self.hi[2])
+        if not len(a):                                   # every face turned inwards: read as filled up
+            return top
+        most = (np.searchsorted(a, a, side="right") - np.searchsorted(b, a, side="right")).max()
+        held = np.searchsorted(a, b) - np.searchsorted(b, b)             # just below each top
+        deck = min(float(b[np.nonzero(held >= 0.5 * most)[0][-1]]), top)
+        under = self._volume(deck, self._solid)
+        return deck if self._volume(top, self._solid) - under <= 0.5 * under else top
 
     # ---- the water ----
 
@@ -143,8 +174,17 @@ class Hull:
         return float(np.maximum(np.minimum(b, z) - a, 0.0).sum()) * self.dx * self.dy
 
     def _hollow(self, z: float) -> bool:
-        """Do her solids fill much less than the hull up to ``z``?"""
-        return self._volume(z, self._solid) < HOLLOW * self._volume(z, self._filled)
+        """Do her solids fill much less than the hull up to ``z``, and at nearly every height?"""
+        if self._volume(z, self._solid) >= HOLLOW * self._volume(z, self._filled):
+            return False
+        level = np.linspace(self._bottom(z), z, 102)[1:-1]
+
+        def held(spans):
+            _r, a, b = spans
+            return np.searchsorted(np.sort(a), level) - np.searchsorted(np.sort(b), level)
+        full, solid = held(self._filled), held(self._solid)
+        wide = full >= 0.5 * full.max()
+        return float((solid >= HOLLOW * full)[wide].mean()) < SOLID_LEVELS
 
     def _cut(self, z: float, spans):
         r, a, b = spans
@@ -172,18 +212,32 @@ class Hull:
         return 0.5 * (lo + hi)
 
     def at_draught(self, draught: float) -> Water:
-        """The water at this draught of her body (the keel or thrusters under it do not count)."""
-        lo, hi = float(self.lo[2]), float(self.hi[2])
+        """The water at this draught of her body (the keel, legs or thrusters under it do not count). Where two waterlines
+        could be meant, the one that carries more – a hull, not her legs –, and the other in ``others``."""
+        lo, hi = float(self.lo[2]), self.deck
+        no = HullError("This draught does not fit the hull.")
         if not (math.isfinite(draught) and 0.0 < draught < hi - lo):
-            raise HullError("This draught does not fit the hull.")
-        for _ in range(30):
-            mid = 0.5 * (lo + hi)
-            try:
-                got = self.at(mid).draught
-            except HullError:
-                got = 0.0
-            lo, hi = (mid, hi) if got < draught else (lo, mid)
-        return self.at(0.5 * (lo + hi))
+            raise no
+
+        def over(z):
+            return z - self._bottom(z) - draught
+        at = np.linspace(lo, hi, 2 + int(min(800, 4.0 * (hi - lo) / draught)))[1:]
+        more = np.array([over(z) for z in at])
+        found = []
+        for k in np.nonzero((np.r_[-draught, more[:-1]] < 0.0) & (more >= 0.0))[0]:
+            a, b = float(at[k - 1]) if k else lo, float(at[k])
+            for _ in range(40):
+                mid = 0.5 * (a + b)
+                a, b = (mid, b) if over(mid) < 0.0 else (a, mid)
+            if abs(over(b)) < 0.01 * draught and lo < b < self.hi[2]:
+                try:
+                    found.append(self.at(b))
+                except HullError:                        # nothing of her is cut at this height
+                    pass
+        if not found:
+            raise no
+        first, *rest = sorted(found, key=lambda w: -w.weight)
+        return replace(first, others=tuple((w.z, w.weight) for w in rest if w.weight >= CARRIES * first.weight))
 
     def at(self, z: float) -> Water:
         """What the water at height ``z`` says about her."""
@@ -200,7 +254,7 @@ class Hull:
         length, beam = (np.ptp(i) + 1) * self.dx, (np.ptp(j) + 1) * self.dy
         x0, y0 = 0.5 * (x.min() + x.max()), 0.5 * (y.min() + y.max())
         demi = self._demi(i, j)
-        body = self._bottom(z, len(i), spans)
+        body = self._bottom(z)
         _r, a, b = spans
         top = np.minimum(b, z)
         d = np.maximum(top - a, 0.0)
@@ -222,10 +276,26 @@ class Hull:
             return 0.0
         return float(np.median(mid.sum(axis=1)) / 2.0 * self.dy)
 
-    def _bottom(self, z: float, plane: int, spans) -> float:
-        """The lowest height at which a level cut holds ``BODY`` of the waterplane: the body's bottom."""
-        _r, a, b = spans
-        use = a < z
-        a, b = np.sort(a[use]), np.sort(np.minimum(b[use], z))
-        held = np.arange(1, len(a) + 1) - np.searchsorted(b, a, side="right")   # rays inside just above each start
-        return float(a[int(np.argmax(held >= BODY * plane))])
+    def _bottom(self, z: float) -> float:
+        """The body's bottom with the water at ``z``: the lowest height at which her plan – every ray that met her below
+        it – holds ``BODY`` of the waterplane, or where something far smaller begins to hang below her."""
+        n = int(np.searchsorted(self._low, z))
+        if not n:
+            return z
+        lowest = float(self._low[max(0, math.ceil(BODY * n) - 1)])
+        hang = self._hang(z)
+        return lowest if hang is None else max(lowest, hang)
+
+    def _hang(self, z: float) -> float | None:
+        """The height at which something small begins to hang below the body, else None: just above it her plan is at least
+        twice as large, and further down it goes on nearly the same."""
+        low = self._low
+        n = int(np.searchsorted(low, z))
+        h = np.unique(low[:int(HANGS * n) + 1])
+        h = h[h < z]
+        step = STEP * (z - h)
+        under = np.searchsorted(low, h)
+        over, deeper = np.searchsorted(low, h + step, side="right"), np.searchsorted(low, h - step)
+        got = np.nonzero((under > 0) & (under <= HANGS * n) & (over >= 2 * under) & (over - under >= 0.1 * n)
+                         & (deeper >= 0.75 * under))[0]
+        return float(h[got[-1]]) if len(got) else None

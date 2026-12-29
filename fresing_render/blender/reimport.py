@@ -89,6 +89,7 @@ def records(objs) -> list[dict]:
             "name": ob.get(build.PROP_NAME, ob.name),       # as it was (a kept object takes the new name later)
             "pos": pos,
             "centre": centre,
+            "turn": cad_matrix(ob).to_3x3(),
         })
     return out
 
@@ -113,13 +114,22 @@ def _shape(ob):
     return (len(ob.data.polygons),) + tuple(round((b - a) * 10000) for a, b in zip(lo, hi))
 
 
+def _beside(o: dict, n: dict) -> float:
+    """How far apart two records are that have the same origin: their middles and how they are turned (task 0857g: blades or links
+    drawn as one part turned round the mast all have the origin on it, and were paired by the last bit of a number)."""
+    a, b = o.get("turn"), n.get("turn")
+    turned = 0.0 if a is None or b is None else sum((u - v).length_squared for u, v in zip(a, b)) ** 0.5
+    return (o.get("centre", o["pos"]) - n.get("centre", n["pos"])).length + turned
+
+
 def _candidates(olds: list[dict], news: list[dict], k: int = 8, at: str = "pos") -> list[tuple[float, int, int]]:
     """(distance, old index, new index) pairs, nearest first. Big groups (1,000 identical bolts)
     use a k-d tree and only the k nearest neighbours instead of every pair. ``at``: which place is compared."""
     def p(r):
         return r.get(at, r["pos"])
     if len(olds) * len(news) <= 40000:
-        return sorted(((p(o) - p(n)).length, i, j) for i, o in enumerate(olds) for j, n in enumerate(news))
+        got = [((p(o) - p(n)).length, i, j) for i, o in enumerate(olds) for j, n in enumerate(news)]
+        return sorted(got, key=lambda c: (round(c[0], 5), _beside(olds[c[1]], news[c[2]]), *c))
     from mathutils.kdtree import KDTree
     tree = KDTree(len(news))
     for j, n in enumerate(news):
@@ -129,7 +139,7 @@ def _candidates(olds: list[dict], news: list[dict], k: int = 8, at: str = "pos")
     for i, o in enumerate(olds):
         for _co, j, dist in tree.find_n(p(o), min(k, len(news))):
             cand.append((dist, i, j))
-    cand.sort()
+    cand.sort(key=lambda c: (round(c[0], 5), _beside(olds[c[1]], news[c[2]]), *c))
     return cand
 
 
@@ -1002,7 +1012,7 @@ class _State:
 
     def __init__(self, old_root, new_root, before):
         self.old_root, self.new_root, self.before = old_root, new_root, before
-        self.cyl_specs = self.mech_specs = self.specs = None
+        self.cyl_specs = self.mech_specs = self.specs = self.loop_specs = None
         self.old_objs: list = []
         self.mapping: dict = {}
         self.decals_moved = False
@@ -1103,7 +1113,10 @@ def update_model(context, old_root, cache_dir: str, copies: bool = True) -> dict
     from . import xviews
     shown = xviews.put_aside(context.scene)
     try:
-        return _update_model(context, old_root, cache_dir, copies)
+        out = _update_model(context, old_root, cache_dir, copies)
+        from . import maker_cranes
+        maker_cranes.machine_changed(context.scene)      # task 0834b: Lift and move ends over the new revision
+        return out
     finally:
         xviews.show_again(context.scene, shown)
 
@@ -1256,18 +1269,20 @@ def _set_up_hooks():
 
 def _take_apart(scene, root) -> tuple:
     """Everything that hangs on the parts of the model under ``root`` comes apart (parts back in the CAD
-    tree); returns the specs (cylinders, mechanisms, joints) to build it again."""
+    tree); returns the specs (cylinders, mechanisms, joints, closed rings) to build it again."""
     cylinders, gcode, linkages, machining, _waycover = _set_up_hooks()
     from . import paths, section
     paths.before_model_update(scene, root)       # cables (task 0192): is it the same model that comes back?
     section.before_model_update(scene, root)     # cutaways (task 0086): their slide joints come off first
     machining.before_model_update(scene)         # milling (task 0027): the workpiece gets its CAD mesh back
     gcode.before_model_update(scene)             # CNC machine (task 0026): its marker and toolpath hang on parts
+    from . import loops
+    loop_specs = loops.before_model_update(scene, root)           # closed rings (task 0857f): before what they join
     # cylinders (task 0013) first: their pins hang on parts the joints move
     cyl_specs = cylinders.before_model_update(scene, root=root)
     mech_specs = linkages.before_model_update(scene, root=root)   # mechanisms (task 0014): links back in place
     specs = joints.dissolve_all(scene, root=root)       # joints of other models stay
-    return cyl_specs, mech_specs, specs
+    return cyl_specs, mech_specs, specs, loop_specs
 
 
 def _put_together(scene, st, by_uid, mapping) -> list[str]:
@@ -1277,6 +1292,8 @@ def _put_together(scene, st, by_uid, mapping) -> list[str]:
     notes = joints.rebuild_from_specs(scene, st.specs or [], by_uid)
     notes += linkages.rebuild_from_specs(scene, st.mech_specs or [], by_uid)  # after the joints: their input joint
     notes += cylinders.rebuild_from_specs(scene, st.cyl_specs or [], by_uid, new_revision=True)  # after the joints: drive mode needs them
+    from . import loops
+    notes += loops.rebuild_from_specs(scene, st.loop_specs, by_uid, new_revision=True)     # closed rings (task 0857f)
     notes += machining.after_model_update(scene, mapping, by_uid)
     notes += gcode.after_model_update(scene, mapping, by_uid)
     notes += waycover.after_joints_rebuilt(scene, mapping, by_uid)           # way covers (task 0034, 0035)
@@ -1300,6 +1317,12 @@ def _put_together(scene, st, by_uid, mapping) -> list[str]:
     notes += vehicle_rig.after_model_update(scene, by_uid, mapping)          # vehicles on their wheels (task 0847a)
     from . import track_ride
     notes += track_ride.after_model_update(scene, by_uid, mapping)           # machines on track sets (task 0868a)
+    from . import platforms
+    notes += platforms.after_model_update(scene, by_uid, mapping)            # platforms on cylinders (task 0857e)
+    from . import swashplate
+    notes += swashplate.after_model_update(scene, by_uid, mapping)           # swashplates (task 0857g)
+    from . import maker_car_park
+    notes += maker_car_park.after_model_update(scene, by_uid, mapping)       # bays on a part (task 0895c)
     return notes
 
 
@@ -1331,7 +1354,7 @@ def _roll_back(scene, st) -> None:
                 by_uid[n_uid] = ob
     for ob in old:
         by_uid[ob.get(build.PROP_UID)] = ob
-    if st.specs is not None or st.cyl_specs is not None or st.mech_specs is not None:
+    if any(x is not None for x in (st.specs, st.cyl_specs, st.mech_specs, st.loop_specs)):
         _put_together(scene, st, by_uid, {})
     if st.decals_moved:
         from . import decals
@@ -1341,6 +1364,8 @@ def _roll_back(scene, st) -> None:
         screens.sync([ob for ob in old if ob.type == "MESH" and ob.get(build.PROP_KIND) == "part"])
     if st.welds_undo is not None:
         st.welds_undo()
+    from . import maker_car_park
+    maker_car_park.put_back(scene)                   # task 0895c
     logic.rebuild_tree(scene)
 
 
@@ -1551,7 +1576,7 @@ def _carry_over(context, st) -> dict:
     tree = logic.Tree(scene)
     old_objs = _model_objects_of(old_root, tree)
     st.old_objs = old_objs
-    st.cyl_specs, st.mech_specs, st.specs = _take_apart(scene, old_root)
+    st.cyl_specs, st.mech_specs, st.specs, st.loop_specs = _take_apart(scene, old_root)
     old_set = {ob.name for ob in old_objs}
     deltas = {bpy.data.objects[n].get(build.PROP_UID): d for n, d in joints.free_moves(scene).items()
               if n in old_set}
@@ -1660,8 +1685,18 @@ def _carry_over(context, st) -> dict:
             ob_new["fr_tree_open"] = ob_old["fr_tree_open"]
         from . import ground_drag                # task 0797: how it stands on the ground goes along
         ground_drag.carry_over(ob_old, ob_new)
+        from . import soil                       # task 0861b: what moves the ground still does
+        soil.carry_over(scene, ob_old, ob_new)
         from . import drive                      # task 0846c: what drives along a path drives on in the new revision
         drive.carry_over(scene, ob_old, ob_new)
+        from . import vehicle_combos             # task 0884c: … and stays coupled
+        vehicle_combos.carry_over(scene, ob_old, ob_new)
+        from . import moving_water               # task 0862b: what moves the water goes on moving it
+        moving_water.carry_over(scene, ob_old, ob_new)
+        from . import ground_cut                 # task 0869b
+        ground_cut.carry_over(scene, ob_old, ob_new)
+        from . import cable_lift                 # task 0870d: a rack, a crane, a cable on the rack
+        cable_lift.carry_over(scene, ob_old, ob_new)
         if ob_new is not new_root:
             from . import place                  # task 0292: a placed part stays placed in the new revision
             place.carry_over(ob_old, ob_new, st.kept.cad_was(ob_new) if st.kept is not None else None)
