@@ -116,3 +116,21 @@ Then: what the maker made for something goes with it, when nothing else uses it 
 ---
 
 ## Reports
+
+### 1006d – A print file with no flat triangle
+
+- Repeated 1002b #5 with the Draft box and slide from 0879b (8ac139fb6) in a scratch copy, then ran the print job on main and this branch. At 1 ∶ 100 each format had 17 flat triangles by colour group (including STL 1756) and nine by sub-assembly. At 1 ∶ 150 by colour group both had zero.
+- Two flat neighbours could swap an edge back and forth for all 20 rounds. Now only a neighbour with area gives up the long edge. Both new triangles must have area before the next pair is tried. The checks use the corners in the finished files, count each edge once each way and check shells separately. A failed piece is named. Two touching or overlapping plate objects stop Make with both names.
+- Two more cases found by the print tests. Four decimal places joined the edges of a belt, so 3MF retries with seven when rounded corners leave bad edges. Two blocks touched even though the bed calls for 3 mm between them. The extra file `core/print_pieces.py` is needed because only packing knows the bed limits and the areas to keep free. It now reserves the gap around each footprint, even with the centre free. On the 2 mm grid that allows 4 mm and can cost another bed. The guide addition in `060-import.md` explains the warning.
+- The new tests failed before the fixes. For the independent test install trimesh, lxml and networkx alongside the test dependencies and run `python -m pytest tests/test_print_files.py`. It skips that one test without them. Locally trimesh 5.2.6 read 300 seeded models (flat fans, convex hulls and bored hulls) at 1 ∶ 10, 25, 50, 100 and 150 in both formats. All 3,000 closed, consistent winding, every triangle above zero area and volume within 0.1% of the source. No reader repair, only joining STL corners.
+- Box after the fix, including the gap tests, independently read as above. All 50 objects closed, none flat, largest volume difference 0.00077% or less. One bed per job, one slide, 48.50 / 32.33 mm travel at 1 ∶ 100 / 150, 0.20 mm clearance. No physical print.
+- Same four-core Linux worker. Median of five alternating writes, reads and checks of all STLs, plate and gap test, same source solids packed by each version. Sizes in bytes for those files. Excludes making the solids and PDF. Other tests shared the worker so times are indicative.
+
+| Box | Pieces | Flat per format before → after | Seconds before → after | Bytes before → after |
+| --- | ---: | ---: | ---: | ---: |
+| Colour group 1 ∶ 100 | 11 | 17 → 0 | 3.504 → 1.681 | 3,313,196 → 3,313,133 |
+| Colour group 1 ∶ 150 | 7 | 0 → 0 | 0.825 → 0.646 | 1,672,090 → 1,672,086 |
+| Sub-assembly 1 ∶ 100 | 4 | 9 → 0 | 3.543 → 1.138 | 3,446,493 → 3,446,327 |
+
+- 108 print tests passed locally. Guide built, 23 guide tests passed directly. The browser test timed out because Chromium blocks file URLs here. Its unchanged checks passed with Playwright loading the generated HTML into Chromium in memory. Opening the guide from disk remains for CI.
+- Codex GPT-6. The brief names GPT-6.3 Astra · Medium. The exact picker label and effort are unavailable here. The allocation was enough. No subagents. One full run requested for the lead to read.
