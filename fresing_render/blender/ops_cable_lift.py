@@ -118,10 +118,11 @@ class FRESING_OT_cable_lift(_Picker, bpy.types.Operator):
                 row = item.rows[0]
         except (cable_lift.CableLiftError, ValueError, RuntimeError) as exc:
             raise paths.PathError(str(exc)) from None
+        message = said(scene, item, row)
         cable_lift.tidy(scene)
         for note in notes:
             self.report({"WARNING"}, note)
-        _say(context, self, said(scene, item, row))
+        _say(context, self, message)
         return {"FINISHED"}
 
 
@@ -166,6 +167,7 @@ class FRESING_OT_cable_lift_order(bpy.types.Operator):
             return {"CANCELLED"}
         item.rows.move(i, j)
         item.rows_index = j
+        cable_lift.retime_all(context.scene)
         cable_lift.changed(context.scene)
         return {"FINISHED"}
 

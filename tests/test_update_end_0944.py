@@ -151,6 +151,7 @@ def test_nothing_can_be_put_back_says_which_version_is_there(env, tmp_path, monk
         return real_tree(a, b, *more, **kw)
     monkeypatch.setattr(H.os, "replace", replace)
     monkeypatch.setattr(H.shutil, "copytree", tree)
+    monkeypatch.setattr(H, "_copy_over", lambda src, dst: tree(src, dst))
     assert not H.run(plan)
     assert H.installed_version(plan["ext_dir"]) == "0.2.15" and H.installed_version(backup) == "0.2.14"
     st = _status(plan)
@@ -500,7 +501,7 @@ class _Faults:
         self.n, self.at, self.error, self.own, self.what = 0, at, error, own, ""
         for mod, names in ((H.os, ("replace", "remove", "makedirs", "listdir", "walk")),
                            (H.shutil, ("copytree", "rmtree")), (H.subprocess, ("run", "Popen")),
-                           (H.filecmp, ("cmp",)), (H.json, ("dump",))):
+                           (H.hashlib, ("sha256",)), (H.json, ("dump",))):
             for name in names:
                 monkeypatch.setattr(mod, name, self.wrap(getattr(mod, name), name))
         monkeypatch.setattr(builtins, "open", self.wrap(open, "open"))
@@ -711,6 +712,45 @@ def test_switched_off_between_the_list_and_whats_new(server):
     answers = iter([True, False])
     res = U.check(url + "/index.json", "0.2.14", allowed=lambda: next(answers))
     assert res["state"] == "available" and res["changes"] == [] and asked == ["/index.json"]
+
+
+def test_0973_a_redirect_is_asked_too(server, tmp_path, monkeypatch):
+    """GitHub answers with two redirects: each is a request of its own, none after online access was switched off."""
+    folder, url, asked = server
+    (folder / "x.zip").write_bytes(b"x" * 10)
+    (folder / "x.json").write_text("{}", encoding="utf-8")
+    on = {"online": True}
+    handler = http.server.SimpleHTTPRequestHandler
+    real = handler.send_head
+
+    def send_head(self):
+        if self.path.startswith("/go/"):
+            on["online"] = on["stay"]
+            self.send_response(302)
+            self.send_header("Location", self.path[3:])
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return None
+        return real(self)
+    monkeypatch.setattr(handler, "send_head", send_head)
+    for stay in (True, False):
+        on.update(online=True, stay=stay)
+        asked.clear()
+
+        def ask():
+            return on["online"]
+        for name, call in (("x.json", lambda: U.fetch_json(url + "/go/x.json", allowed=ask)),
+                           ("x.zip", lambda: U.download(url + "/go/x.zip", str(tmp_path / "dl" / "x.zip"), allowed=ask))):
+            on["online"] = True
+            asked.clear()
+            if stay:
+                call()
+                assert asked == ["/go/" + name, "/" + name]
+            else:
+                with pytest.raises(U.OfflineError):
+                    call()
+                assert asked == ["/go/" + name]
+    assert not [p for p in (tmp_path / "dl").iterdir() if p.name != "x.zip"]
 
 
 # ---------------------------------------------------------------------------------------- two downloads at once

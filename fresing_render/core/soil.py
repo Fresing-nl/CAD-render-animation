@@ -244,6 +244,31 @@ class Field:
         k = np.where(edge & (n > 0), -E / np.maximum(n, F(1e-9)), 0)[1:-1, 1:-1]
         return (gx[1:-1, 1:-1] * k, gy[1:-1, 1:-1] * k) if k.any() else None
 
+    def foot(self, i0, j0, S):
+        """The heights ``S`` of a window as they are drawn: the two outermost cells of a slot as deep as the cells inside them.
+        A boom leans, so on a bend its upper end goes a few cm beside its foot and digs those cells to its own depth only:
+        drawn as they are, the wall had a dark notch there. Soil that ran in at the wall stays. Nothing dug is changed."""
+        if not self.slots:
+            return S
+        ny, nx = S.shape
+        _b, _w, _u, K, E, X = self.read_slots(i0, j0, nx, ny)
+        on = K != 0
+        E = np.maximum(E, F(-3 * self.cell))
+        gx, gy = np.zeros_like(E), np.zeros_like(E)
+        gx[:, 1:-1], gy[1:-1] = E[:, 2:] - E[:, :-2], E[2:] - E[:-2]
+        n = np.hypot(gx, gy)
+        j, i = np.nonzero(on & (E < F(2 * self.cell)) & (n > 0))
+        if not len(j):
+            return S
+        q = np.clip(j + np.rint(gy[j, i] / n[j, i]).astype(int), 0, ny - 1)
+        p = np.clip(i + np.rint(gx[j, i] / n[j, i]).astype(int), 0, nx - 1)
+        m = on[q, p]
+        j, i, q, p = j[m], i[m], q[m], p[m]
+        S, ran = S.copy(), np.maximum(X[j, i] - X[q, p], 0)
+        for _ in range(2):
+            S[j, i] = np.minimum(S[j, i], S[q, p] + ran)
+        return S
+
     def held(self, tx, ty):
         """Which cells of a tile are a slot whose walls stand (None: none)."""
         t = self.slots.get((tx, ty))
@@ -427,25 +452,43 @@ class Slot:
             raise ValueError("A slot needs a sideways direction")
 
 
-def across(places):
+def across(places, points=None, ground=None):
     """The sideways direction (to the left as it goes) of a part in its own axes, from its places along a film: what
-    ``Slot.across`` wants. Onto the nearest of its axes when it is within 15 degrees of one."""
-    way, last = np.zeros(3), None
-    for M in places:
-        if M is None:
-            last = None
+    ``Slot.across`` wants. Onto the nearest of its axes when it is within 15 degrees of one. ``points`` (n, 3) in its own axes and
+    ``ground(x, y)``: only the metres it goes in the ground count, and a sweep over its broad side counts less."""
+    ms = [None if M is None else np.asarray(M, np.float64) for M in places]
+    own = []
+    P = None if points is None else np.asarray(points, np.float64)
+    for a, b in zip(ms, ms[1:]):
+        if a is None or b is None:
             continue
-        M = np.asarray(M, np.float64)
-        if last is not None:
-            d = M[:2, 3] - last[:2, 3]
-            if np.hypot(*d) < 1.5:
-                own = M[:3, :3].T @ np.array((-d[1], d[0], 0.0))
-                way += own if own @ way >= 0 else -own                  # (backwards is the same slot)
-        last = M
-    n = float(np.linalg.norm(way))
-    if not n > 1e-6:
+        d = b[:2, 3] - a[:2, 3]
+        if not 1e-9 < np.hypot(*d) < 1.5:
+            continue
+        if P is not None:
+            W = P @ b[:3, :3].T + b[:3, 3]
+            q = W[int(W[:, 2].argmin())]
+            if q[2] >= float(np.ravel(ground(q[:1], q[1:2]))[0]):
+                continue
+        own.append(b[:3, :3].T @ np.array((-d[1], d[0], 0.0)))
+    if not own:
         return (0.0, 1.0, 0.0)
-    way /= n
+    own = np.array(own)
+    far = np.linalg.norm(own, axis=1)
+    if not far.sum() > 1e-6:
+        return (0.0, 1.0, 0.0)
+    u = own / far[:, None]
+    # the directions it goes in, backwards as good as forwards: the one with the most metres within 20 degrees, then the middle of those
+    seeds = u[np.unique(np.linspace(0, len(u) - 1, 60).astype(int))]
+    near = np.abs(seeds @ u.T) > math.cos(math.radians(20))
+    votes = near @ far
+    if P is not None:
+        votes = votes / np.maximum(np.ptp(P @ seeds.T, axis=0), 1e-3)
+    mine = near[int(np.argmax(votes >= votes.max() * (1 - 1e-9)))]
+    _w, v = np.linalg.eigh((u[mine] * far[mine, None]).T @ u[mine])
+    way = v[:, -1]
+    if float((own @ way).sum()) < 0:                                       # (to the left of where it goes on the whole)
+        way = -way
     k = int(np.argmax(np.abs(way)))
     if abs(way[k]) > math.cos(math.radians(15)):
         way = np.eye(3)[k] * math.copysign(1.0, way[k])

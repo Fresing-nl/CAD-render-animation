@@ -290,16 +290,50 @@ def ground_of(scene, lay, its, entry, keep: bool = False, out=None):
 
 # ------------------------------------------------------------------------------------------------- working it out
 
-def _solve(scene, lay, its, mats: dict, keep_ground: bool = False):
+def seats_of(scene, its):
+    """Read the clicks on today's wheel meshes. Centres follow the carrier, radii are metres in the world.
+    Keep the original numbers when the difference is only Blender's rounding."""
+    seats = {}
+    for it in its:
+        hits = hits_of(it)
+        for k, c in enumerate(paths._wheels(it)):
+            try:
+                m = paths._world(c.part)
+                scale = paths._scale(m)
+                linear = m[:3, :3] / scale
+                if not np.allclose(linear.T @ linear, np.eye(3), atol=1e-5):
+                    raise ValueError("the wheel is stretched")
+                hit = m[:3, :3] @ np.asarray(hits[k], float) + m[:3, 3]
+                d = wheel_at(scene, c.part, hit, float(it.diameter))
+                carrier = paths._world(c.carrier)
+                axis = P._unit(carrier[:3, :3] @ np.array(c.axis))
+                if abs(axis @ d["axis"]) < 0.99999 or not math.isfinite(d["radius"]):
+                    raise ValueError("the wheel axis changed")
+                centre = np.linalg.solve(carrier[:3, :3], d["centre"] - carrier[:3, 3])
+            except (paths.PathError, ValueError, IndexError, TypeError, KeyError, np.linalg.LinAlgError) as exc:
+                raise L.LayError(f"Cannot read the groove of '{c.name}' for '{paths.label(it)}'. "
+                                 "Check the wheel's scale and click its groove again.") from exc
+            radius = paths.radius_of(it, c)
+            if abs(radius - d["radius"]) > 1e-5:
+                radius = float(d["radius"])
+            if np.linalg.norm(carrier[:3, :3] @ (centre - np.array(c.centre))) < 1e-5:
+                centre = np.array(c.centre)
+            seats[c.as_pointer()] = centre, radius
+    return seats
+
+
+def _solve(scene, lay, its, mats: dict, keep_ground: bool = False, *, behind=None, seats=None):
     """The cables for these places (name -> (F, 4, 4)): a ``land_lay.Lay``. Raises ``LayError``, a sentence for the user."""
     from . import paths_sea
+    if seats is None:
+        seats = seats_of(scene, its)
     g = mats[lay.guide.name]
     entry, mouth = _at(g, lay.entry), _at(g, lay.mouth)
     first = []
     for it in its:
         c = paths._wheels(it)[0]
         w = mats[c.carrier.name][0]
-        first.append((w[:3, :3] @ np.array(c.centre) + w[:3, 3], P._unit(w[:3, :3] @ np.asarray(c.axis, float))))
+        first.append((w[:3, :3] @ seats[c.as_pointer()][0] + w[:3, 3], P._unit(w[:3, :3] @ np.asarray(c.axis, float))))
     go = forward_of(first, mouth[0])
     M = _upright(_rigid(mats[mover(scene, lay).name]), first, go)
     R, t = M[:, :3, :3], M[:, :3, 3]
@@ -315,8 +349,11 @@ def _solve(scene, lay, its, mats: dict, keep_ground: bool = False):
         for c in paths._wheels(it):
             w = mats[c.carrier.name]
             axis = P._unit(w[:, :3, :3] @ np.asarray(c.axis, float))
-            ws.append(P.Wheel(own(_at(w, c.centre)), own(axis, True), paths.radius_of(it, c), int(c.side)))
-            rims.append(paths._ratio_radius(it, c))
+            centre, radius = seats[c.as_pointer()]
+            if len(w) > 1 and not np.allclose(np.linalg.norm(w[:, :3, :3], axis=1), np.linalg.norm(w[0, :3, :3], axis=0), rtol=1e-5):
+                raise L.LayError(f"The scale of '{c.name}' changes during the film. Keep it still and click its groove again.")
+            ws.append(P.Wheel(own(_at(w, centre)), own(axis, True), radius, int(c.side)))
+            rims.append(paths._ratio_radius(it, c, radius))
         cables.append(L.Cable(float(it.diameter), ws, name=f"Cable '{paths.label(it)}'", ahead=float(lay.ahead) or None,
                               pickup=float(lay.pickup) or None, bend=paths_sea.min_bend(it), rims=rims))
     f = R[0].T @ go
@@ -333,7 +370,8 @@ def _solve(scene, lay, its, mats: dict, keep_ground: bool = False):
                     gap=float(lay.gap), line=line)
     _STATE["solves"] += 1
     try:
-        laid = L.lay(M, cables, guide, ground, depth, forward=f, behind=float(lay.behind), draw_from=lay.draw_from.lower())
+        laid = L.lay(M, cables, guide, ground, depth, forward=f, behind=float(lay.behind) if behind is None else behind,
+                     draw_from=lay.draw_from.lower())
     except L.LayError as exc:
         raise L.LayError(_plain(str(exc), its)) from None
     laid.notes[:] = [_plain(n, its) for n in laid.notes]
@@ -453,7 +491,8 @@ def _work(scene, lay, its, mats, first, keep_ground: bool = False) -> list:
     """Work the lay out for these places and draw its cables. ``first``: the frame of the first place, None for the pose shown."""
     t0 = time.perf_counter()
     try:
-        laid = _solve(scene, lay, its, mats, keep_ground)
+        seats = seats_of(scene, its)
+        laid = _solve(scene, lay, its, mats, keep_ground, seats=seats)
     except L.LayError as exc:                               # they stay as they were drawn last
         why = G.frames_in(str(exc), first)
         with paths._quiet(lay):
@@ -475,24 +514,24 @@ def _work(scene, lay, its, mats, first, keep_ground: bool = False) -> list:
         if first is not None and len(c.middle) > 1:             # (task 0870d: a crane lifts it over first)
             pack = cable_lift.drawn(scene, it, pack, first, out)
         _write(scene, it, pack, first)
-        _wraps(it, c)
+        _wraps(it, c, seats)
         if first is not None and len(c.middle) > 1:
-            _key_joint(scene, it, c, first)
+            _key_joint(scene, it, c, first, seats)
         sync(scene, it)
     _STATE["took"] = time.perf_counter() - t0
     return out
 
 
-def _wraps(item, c) -> None:
+def _wraps(item, c, seats) -> None:
     """How far it lies round each wheel at the first picture, for the contacts' rows."""
     pts, s = c.middle[0], c.middle_s[0]
     for k, w in enumerate(paths._wheels(item)):
         m = np.array(paths._world(w.carrier))
-        centre = m[:3, :3] @ np.array(w.centre) + m[:3, 3]
+        local, R = seats[w.as_pointer()]
+        centre = m[:3, :3] @ local + m[:3, 3]
         axis = P._unit(m[:3, :3] @ np.array(w.axis))
         r = pts - centre
         off = np.linalg.norm(r - (r @ axis)[:, None] * axis, axis=1)
-        R = paths.radius_of(item, w)
         on = np.flatnonzero(np.abs(off - R) < 0.002 + 0.002 * R)
         wrap = float(s[on[-1]] - s[on[0]]) / R if len(on) > 1 else 0.0
         if abs(w.wrap - wrap) > 1e-4:
@@ -500,18 +539,19 @@ def _wraps(item, c) -> None:
                 w.wrap, w.s = wrap, float(s[on].mean()) if len(on) else 0.0
 
 
-def joint_values(scene, item, c) -> np.ndarray:
+def joint_values(scene, item, c, seats=None) -> np.ndarray:
     """(F,) the metres that have run through the machine since the first picture: its speed joint's value, which its wheels
     follow. Read from the first wheel that turns with it, so their turning is the core's to the last digit."""
     sign = -1.0 if item.reverse else 1.0
     for k, w in enumerate(paths._wheels(item)):
         if w.kind == "SHEAVE" and w.turns and w.joint and joints.find(scene, w.joint) is not None:
-            return sign * (1.0 if w.side >= 0 else -1.0) * np.asarray(c.turn[:, k]) * paths._ratio_radius(item, w)
+            radius = (seats or seats_of(scene, [item]))[w.as_pointer()][1]
+            return sign * (1.0 if w.side >= 0 else -1.0) * np.asarray(c.turn[:, k]) * radius
     return sign * (np.asarray(c.lies) - float(c.lies[0]))
 
 
-def _key_joint(scene, item, c, first: int) -> None:
-    v = joint_values(scene, item, c)
+def _key_joint(scene, item, c, first: int, seats) -> None:
+    v = joint_values(scene, item, c, seats)
     j = joints.find(scene, item.joint) if item.joint else None
     if j is None or j.motion is None or j.follows:
         return                                              # (its speed was put behind another joint: the user's choice)

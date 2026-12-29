@@ -45,6 +45,8 @@ def strip(source: str, high: float, wide: float, at, out=(0.0, 1.0, 0.0), ink: s
     P, Q = np.asarray(at, float) + (u * high * PITCH)[:, None] * R + ((v - .5) * high * TALL)[:, None] * U, np.tile(N, (len(u), 1))
     if on is not None:
         P, Q = on(P)
+        if len(P) != len(u) or len(Q) != len(u):
+            raise ValueError(f"{name}: the lettering does not fit on this surface")
     P = P + Q * lift
     k = 2 * np.arange(bends)[:, None]
     T = np.concatenate([k + [0, 2, 3], k + [0, 3, 1]])
@@ -90,8 +92,9 @@ def counted(text: str, n: int) -> str:
     """The number ``n`` further on: "905 001" -> "905 002". A check digit at the end is worked out again, letters stay; without digits a number is put behind it."""
     if n == 0:
         return text
-    got = re.search(r"(\d+)([- ])(\d)$", text)
-    if got and len(got[1]) >= 3 and text == _checked(text):
+    got = re.search(r"(\d{3,})([- ]?)(\d)$", text)
+    # Without a separator only recognise full wagon and container numbers, leaving ordinary serials alone.
+    if got and (got[2] or re.fullmatch(r"[0-9]{12}|[A-Za-z]{4} ?[0-9]{7}", text)) and text == _checked(text):
         k = got[1]
         return _checked(f"{text[:got.start()]}{(int(k) + n) % 10 ** len(k):0{len(k)}d}{got[2]}0")
     last = list(re.finditer(r"\d+", text))
