@@ -482,7 +482,7 @@ def seat(v):
 
 ENDS = dict(kinds=("rail_wagon",), joins=("layer",), height=(1.0, 1.6, 1.3), apart=1.0, reach=0.0, weight=.05, asks=("end_z",), deep=TAIL)
 MODULES = (
-    Body("track_layer", "Beam of a laying machine", layer, version=1, limit="machine", zone=0, weight=.05, length=(26.0, 30.0, .01, 27.3), over=6.6, width=lambda v: 3.0, floor=lambda v: FLOOR, high=lambda v: 3.4,
+    Body("track_layer", "Beam of a laying machine", layer, version=1, limit="machine", zone=0, weight=.05, length=(26.0, 30.0, .01, 27.3), over=6.6, width=lambda v: 3.0, floor=lambda v: FLOOR, high=lambda v: 3.9,
          belly=lambda v: 1.75, asks=("length", "front_x"), says=("number", "name", "mark"), gives=("track_layer",), waist=lambda v: 2.0, mass=32.0,
          fields=(KIND, Number("on_belt", "Sleepers on the belt", 0, 44, 1, ""), Number("guides", "Pairs of rail guides", 3, 6, 1, "")),
          usual={"gear": "layer_crawler", "body_on_belt": 26, "body_guides": 5, "gear_shoes": 44, "head": "layer_cab", "tail": "wall", "rear": "layer_tail", "below": (["lay_unit", {}], ["lifted_bogie", {}])}),

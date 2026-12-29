@@ -43,8 +43,8 @@ def test_a_sort_is_whole_as_it_is(i):
     assert sp.get("under") == (s.usual.get("under") or F.body_of(sp).usual.get("under") or "one"), "it was given other bogies to carry its weight"
 
 
-# task 0907c: where these work no track lies yet: they stand on the ballast (its top is 0.40 m under the rail) or reach down to it, the blade 2 cm into it
-ON_BALLAST = {"track_layer", "layer_crawler", "lay_unit"}
+# task 0907c: where these work no track lies yet: they stand on the ballast (its top is 0.40 m under the rail) or reach down to it, the blade 2 cm into it; a clip is pressed on beside the rail's foot
+ON_BALLAST = {"track_layer", "layer_crawler", "lay_unit", "clip_place"}
 ARMS_OUT = {"track_layer", "layer_cab"}                              # at work: their arms hold the rails, which lie outside the sleepers there
 
 
@@ -62,7 +62,7 @@ def test_a_sort_is_drawn_inside_its_size_and_its_limits(i):
         assert all(c <= b for c, b in zip(counts, F.BUDGET[p.kind])), (p.module.id, counts)
         total = [a + b for a, b in zip(total, counts)]
         if not (p.module.role in ("gear", "shape") and "shared" in {q.mod[e].support for e in ("front", "rear")}) and p.module.id != "hung":
-            assert np.abs(P[:, 0]).max() < q.length / 2 + .12, p.module.id
+            assert np.abs(P[:, 0]).max() < q.length / 2 + (2.3 if p.module.id == "layer_tail" else .12), p.module.id      # the laying machine hands over above the next wagon; test_track_train: they do not touch
         low = -.43 if p.module.id in ON_BALLAST else -.04
         assert P[:, 2].min() > low and P[:, 2].max() < high + (1.7 if p.kind == "thing" else .12), p.module.id
         assert p.kind == "thing" or np.abs(P[:, 1]).max() < max(wide / 2, .7) + (.28 if p.module.id in ARMS_OUT else .12), p.module.id
