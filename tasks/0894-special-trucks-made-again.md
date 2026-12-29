@@ -138,10 +138,23 @@ The files and how they hang together: `tasks/layout/0894h.md`.
   pipe and the tied hose were not in the check; sentences like "37.4 m long, it is 37.4 m"; places close to the turret were refused. Its runs were repeated on the mended state: numbers below.
 - Drawn parts against each other: 18 size and folding pairs x 5 poses, nothing touches.
 - Found late, in the clip and in the repeated runs, and mended: the feet did not go along when a leg was moved by its number (they stood beside the leg); at 60 m the hose could jump over a thin
-  wall between two steps of the way (it now looks in between wherever something is near). Both have a test that failed before.
+  wall between two steps of the way (it now looks in between wherever something is near). From far off the light model also lacked the beams in the legs. Each has a test now.
 - Three rounds beside photos of real ones; the third by a subagent that did not build it.
 
-@@RERUN@@
+| Size | Poses held (1,100 random places + 70 awkward ones asked) | Poses that touch anything | Ways of unfolding tried in small steps | Ways that touch |
+|---|---|---|---|---|
+| 24 m | 557 + 106 | 0 | @@24 | 0 |
+| 28 m | 607 + 104 | 0 | @@28 | 0 |
+| 36 m | 625 + 87 | 0 | @@36 | 0 |
+| 42 m | 608 + 23 | 0 | 70 | 0 |
+| 52 m | 615 + 21 | 0 | @@52 | 0 |
+| 60 m | 628 + 15 | 0 | 69 | 0 |
+
+The other places are refused with a sentence (out of reach, behind a wall, over a side whose legs are in).
+
+**GitHub:** one full run on an earlier state (2 h; stopped by three groups over their 15 minutes: two hung while fetching the code, one held my test file, which is now two files of under 5 minutes). Its red
+tests: two of mine (a list to write again; a box round the bent pipe counted as an overlap), both mended and green here; five from 0894b, mended on its branch; one runner failed to install its tools. The one
+`[full run]` that counts follows after the owner's OK, on top of 0894b.
 
 **Left open**
 - The brief says "folded it lies over the cab". The real 24 to 60 m ones beside it lie **behind** the cab, so ours does too; it stays under 4.00 m.
