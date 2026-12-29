@@ -39,14 +39,14 @@ def main():
 <h3>At work</h3>{rows((("work", "One pipe down, the other on its rests"), ("work_near", "The pipe goes down on its ropes")))}{one("low", "The same without water: the draghead on the seabed")}
 <h3>Close by</h3>{rows((("mid", "Pipes and frames"), ("pipe", "The large frame over the slide"), ("head", "The draghead"), ("hopper", "The hold, from the bridge"), ("sand", "Sand in the hold"), ("bridge", "Bridge"), ("house_aft", "Funnels and lifeboat"), ("foredeck", "Foredeck"), ("bow_pipe", "The coupling at the bow"), ("anchor", "Anchor and bow")))}
 <h3>From the quay, with a person and a truck</h3>{one("scale", "The person is 1.75 m tall, the truck an ordinary tractor unit")}
-<h3>At dusk</h3>{one("dusk", "Cabins and lamps lit")}
+<h3>At dusk</h3>{one("dusk", "Some of the cabins are lit")}
 <h3>Out of the water</h3>{rows((("dry_bow", "Bow"), ("dry_stern", "Stern")))}
 <h3>All in grey: only the shape</h3>{rows((("grey", "Close-up"), ("grey_near", "Normal"), ("grey_pipe", "Frame and pipe, Close-up"), ("mid_near", "In colour, Normal")))}
 <h3>Other lengths</h3>{rows((("small", "92 m, full"), ("small_empty", "92 m, empty: she rises out of the water"), ("small_mid", "92 m, one pipe"), ("large", "225 m, full")))}
 <p><b>To choose:</b> any length from 70 to 225 m; one or two pipes, their length and depth, each on deck, over the side or digging; the hold empty or full to any level, with sand or water and sand; a coupling or a nozzle at the bow; the crane over the hold; the number of floors.</p>
 {sizes}<p>{e(text["differ"])}</p><p><b>She floats by her own weight.</b> The 201 m ship lies {m["large_draught"][0]:.1f} m deep empty and {m["large_draught"][1]:.1f} m with {m["large_sand"]:,} t of sand; the 92 m one {m["small_draught"][0]:.1f} and {m["small_draught"][1]:.1f} m.</p>
 <ul>{"".join(f'<li><a href="{u}">{e(t)}</a></li>' for t, u in LINKS)}</ul></section>
-<section class="d"><h2>Checked by someone who did not build her</h2><p>They compared her with photos and tried to break her. The pictures above were made after the changes.</p><p><b>Changed since:</b></p>{ul("changed")}<p><b>Still simpler than real:</b></p>{ul("simpler")}
+<section class="d"><h2>Checked by a second AI helper</h2><p>It had not built her, compared her with photos and tried to break her. The pictures above were made after the changes.</p><p><b>Changed since:</b></p>{ul("changed")}<p><b>Still simpler than real:</b></p>{ul("simpler")}
 <p>She is invented: colours, name, house and mast belong to no real ship. She is made to look right; this is no stability calculation.</p><h3>Triangles</h3>{tri}</section>
 <section class="d"><h2>Still to come</h2><p>The cutter dredger, the backhoe dredger on a pontoon and the production ship are not built yet. They follow one at a time, each with a page like this one.</p></section>"""
     page = (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Hopper dredger</title><meta name="claude:search" content="Pictures of an invented hopper dredger for approval: a ship that sucks up sand, in three sizes, empty, full and at work. Tick her if she is good, write a remark, copy the answer line."><meta name="viewport" content="width=device-width,initial-scale=1"><style>{STYLE}{P.MORE}</style></head><body>'

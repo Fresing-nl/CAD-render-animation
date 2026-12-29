@@ -187,18 +187,18 @@ cable-laying equipment** on any deck (CLAUDE.md section 6). Page for his OK, the
 
 ## Report 0890e2, first ship (29 Dec 2026): the hopper dredger – waits for the owner's answer
 
-**Built:** the hopper dredger, any length from 70 to 225 m. **Not built: the cutter dredger, the backhoe dredger on a pontoon and the production ship** – the session had grown long; the brief says to stop after a finished ship. Their sizes, sources and an idea for the shared hull are in `tasks/layout/0890e2.md`. "Continue task 0890e2 from its branch `claude/relaxed-lovelace-22gc93`". Page: PAGELINK.
+**Built:** the hopper dredger, any length from 70 to 225 m. **Not built: the cutter dredger, the backhoe dredger on a pontoon and the production ship** – the session had grown long; the brief says to stop after a finished ship. Their sizes, sources and an idea for the shared hull are in `tasks/layout/0890e2.md`. "Continue task 0890e2 from its branch `claude/relaxed-lovelace-22gc93`". Page: https://claude.ai/artifact/GANmuy7A7d38KhYTHhiCaW.
 
 - **What can be chosen:** one or two suction pipes, their length and depth, each on deck, over the side or digging; the hold empty or full to any level, with sand or water and sand; coupling or nozzle at the bow; the crane over the hold; floors, colours, name. Ships from 82 m get the crane by themselves, from 126 m the second pipe.
 - **Sizes beside two real ones** (their owners' sheets; the heights of the large one read from photos): 201 m: beam, depth, hold right to 0.5 m; roof of the bridge 33.1 (33.7), mast 43.2 (45), front of the house 27.0 m from the stern (30.7: 3.7 m too far aft). 92.1 m: hold 47.9 (47).
 - **She floats by her own weight:** 201 m: 7.4 m empty, 11.1 m with 34,500 t; 92 m: 3.9 and 5.5 m with 4,800 t. Not a stability calculation.
-- **Triangles** (limits 400,000 / 80,000 / 8,000 / 400): most 385,589 / 78,318 / 7,003 / 399, over 70, 92, 201 and 225 m.
+- **Triangles** (limits 400,000 / 80,000 / 8,000 / 400): most 385,169 / 78,190 / 7,003 / 399, over 70, 92, 201 and 225 m.
 - **Three rounds** against photos; the third by a subagent that had not built her (one subagent, once). It confirmed no clash at 20 lengths, the depth reached and the triangle limits, and found 14 faults and ten differences from real ones – among them a pipe that could not go over the side without passing through its own frame, stairs through closed decks and a lifeboat with its way blocked. All 14 mended; of the ten differences these stay, and the page says so: one house at the bow instead of two towers, a straight bow pipe, a slim crane post without a boom rest, no rust runs on her side. It did not look at the Normal and Light pictures, dusk or the quay.
 - **Crane over the hold:** turns right round without touching anything once its boom is lifted 10 degrees (tried every 10 degrees at 128, 201, 225 m); turned with the boom flat it meets a pipe frame on the 201 m ship.
 - **New tests** (`tests/test_ship_dredge.py`): whole at every third metre of length, the pipe's way, stairs, lifeboat, draught, triangles. The tests of the way, stairs and lifeboat fail on the model as it was before the mending.
 - **Two shared tests changed, look at them:** `test_ship_ropes.py` asked for 15 cm of slack whatever the rope's length and now asks for 2 – 5 % of it (a 5 m rope has 14 cm); `test_ship_frame.py` counts the opening a part cuts in the hull as that part's room (the hold's walls stand in it).
 - **For all ships:** rudders and their brackets are always in underwater paint (`drives.py`).
-- **Runs:** none on GitHub yet; the ship tests ran on the 4-core web machine (TESTLINE). `changes/0890e2.md`, the merge of `main` and the one `[full run]` come after his OK.
+- **Runs:** none on GitHub yet; the ship tests ran on the 4-core web machine (282 tests, all green on the finished model). `changes/0890e2.md`, the merge of `main` and the one `[full run]` come after his OK.
 - **Model:** Opus · High, right for this: new geometry, and most of the time went into parts that move past each other. One ship of this kind fills a session.
 
 # 0890f – What they do
