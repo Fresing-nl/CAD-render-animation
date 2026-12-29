@@ -1,6 +1,6 @@
 # Doors, windows and other things set freely in a body's walls (task 0893a)
 
-For 0893b, 0893c, 0884e, 0884f and the page 0883m. The code is on branch `claude/jolly-turing-j5m6m5` until 0893a is on `main`: **start from it** (it holds 0883g).
+For 0893b, 0893c, 0884e, 0884f and the page 0883m. The code is on `main` with 0893a. The vehicle window (0836g) draws it by itself: `page.Page.add / choose / take` on `body_places`.
 The examples are run by `tests/test_body_places.py`. Metres, degrees, per cent.
 
 | File in `core/vehicles/` | What |

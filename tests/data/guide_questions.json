@@ -415,6 +415,7 @@
  ["put a truck beside the machine", ["add-vehicles"]],
  ["traffic on the road", ["many-vehicles"]],
  ["parking bays with vans", ["many-vehicles"]],
+ ["put a side door in a truck body", ["truck-doors"]],
  ["lift a cable from a rack with a crane", ["cable-lift"]],
  ["lay a cable over a quadrant with a crane", ["cable-lift"]],
  ["where does the sun stand at a real place", ["real-sun"]],
