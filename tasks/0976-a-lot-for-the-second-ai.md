@@ -102,3 +102,28 @@ Look through every ship and boat on `main` for both. A hull has no hole at any l
 ---
 
 ## Reports
+
+### 0978a – Lifting · task/0978a-notice-lifting
+
+On `61f97f6c1`, 26 new tests in `tests/test_notice_lifting.py` took 0.35 s in pytest (0.57 s wall, Linux, four CPUs). No app changes. One [full run] requested. The lead should check its verdict on GitHub.
+
+| Core file | Breaks | Seen before | Seen after |
+| --- | ---: | ---: | ---: |
+| lifting | 118 | 108 | 118 |
+| lifting_hoist | 21 | 17 | 21 |
+| lifting_reeve | 14 | 9 | 14 |
+| sling_standard | 15 | 11 | 15 |
+| crane_lift | 9 | 1 | 9 |
+| lifting_ship | 44 | 41 | 44 |
+| lifting_sea | 3 | 2 | 3 |
+| swing | 33 | 24 | 33 |
+| offshore_units | 5 | 5 | 5 |
+| **Total** | **262** | **218** | **262** |
+
+Each change went into one module at import in a separate pytest process in a throw-away copy. I counted a failure only against a passing baseline. I tried the 63 first misses against the new tests and credited 19 to existing tests found in related files. The counts cover the selected tests, not every test in the app.
+
+The 44 gaps included reporting the lesser rope angle or use, missing a leg over 60°, understating line tension off the hinge, omitting a warning about similar sling colours, moving a trolley box the wrong way and missing a hook 10 mm inside the clearance. The tests also check swing direction, damping, the rope lengths in a resonance warning and a winch changing from its acceleration limit to its speed limit. The rope normalisation change gave only a tiny numerical drift in the short example. No remaining miss or failing hand case on main.
+
+Existing pytest files by stem (omit `test_`) were lifting and lifting_independent, lifting_hoist and its independent tests, lifting_reeve, sling_standard and sling_tables_0833c, offshore_units, swing_core, the two travel tests in workshop_stands, the acceleration warning in lifting_sea and the hand and motion cases in lifting_ship and lifting_ship_independent. Follow-up checks used side_pull_0833b, lifting_reeve, lifting_falls_0833e and the ship tests. Four unrelated guide checks lacked the guide in the scratch copy and passed in the full checkout.
+
+The brief assigns GPT-6.3 Astra · High. The session identifies itself as GPT-6 Codex without a verifiable picker label or effort. High was appropriate for separating physical limits from rounding effects.
