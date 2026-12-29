@@ -959,7 +959,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0999b | **Overloads that stay green: a transporter's hidden weight and a load with a modifier; Shuffle and Remove keep what the user made** (0998a) | worker (`claude/affectionate-franklin-ifbdcm`) | Opus · High | **running** (29 Dec); lead review before merge | tasks/0999-overloads-that-stay-green.md |
 | 1000a | **A take-apart never goes through steel** (0996d) | worker | Opus · High | **open – can start** (29 Dec) | tasks/1000-what-the-evening-of-29-dec-found.md |
 | 1000b | **A parts list that counts everything**: light copies (0996c) | second AI | GPT-6.3 Astra · Medium | running (second AI) | tasks/1000-what-the-evening-of-29-dec-found.md |
-| 1000c | **What goes to a customer: e-mail clip, brochure picture** (0996e, h) | second AI | GPT-6.3 Astra · Medium | **running (second AI)** (29 Dec) | tasks/1000-what-the-evening-of-29-dec-found.md |
 | 1000d | **Size and room of a vehicle with its load** (0996f) | second AI | GPT-6.3 Astra · Medium | **running (second AI)** (29 Dec) | tasks/1000-what-the-evening-of-29-dec-found.md |
 | 1000e | **Transporter and Remove set, second lot** (0998c) | worker (0999b's chat) | Opus · High | open – after 0999b on `main` | tasks/1000-what-the-evening-of-29-dec-found.md |
 | 1000f | **CNC: the rotary table is no motor** (0996a) | second AI | GPT-6.3 Astra · Medium | open – after 0984b on `main` | tasks/1000-what-the-evening-of-29-dec-found.md |
@@ -985,6 +984,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1000c | **What goes to a customer: e-mail clip, brochure picture** (0996e, h); tasks/1000-what-the-evening-of-29-dec-found.md | train |
 | 0981 | **"Move selected to group" counts each part once** (0951's report); tasks/0976-a-lot-for-the-second-ai.md | 0.2.726 |
 | 0984a | **Milling: the program that is written** – no rapid into stock, no other project's program (0977d); tasks/0982-what-the-large-reviews-found.md | 0.2.726 |
 | 0973 | **A stopped update never costs the good version** (0970b): wherever an update is stopped, the next start (the app, the next update, Install.bat) ends with one whole version and says what is true; whole is judged by content; a print being made counts as running work; a redirect asks for online access too; an independent check found ten more points, mended; tasks/0972-what-the-review-of-29-dec-found.md | 0.2.726 |

@@ -89,3 +89,11 @@ From 0996a. 1. Without a tool, a joint that turns about Z is a question, not "sp
 ---
 
 ## Reports
+
+### 1000c – What goes to a customer
+
+- Repeated on main. Both clip paths replaced “Safe” with “Test crane” on refusal. A quick clip skipped Start altogether. Both paths now check first. Start shows the title, its file-name fallback, subtitle and contact. A waiting clip shows the current cards. Product video makes no queue entry. Turntable already checked before making the film, but marked a refused job rendered.
+- Machine shop 217, 5 t crane, test mill, two people. Clear noon hit a wall from (49.14, −35.86, 23.93) m. Now at (21.74, 3.87, 2.47) m inside the hall. Checked two Linux CPU renders. Clear noon shows both people whole. Overcast studio with a second mill shows the selected mill and one whole person, the distant person out. A blocked view warns without suggesting Make. The wall check looks towards the subject's centre, so check the picture for other objects in the way.
+- Extra files needed for the Start menu (`estimate.py`), waiting row (`ui_motion.py`), turntable flag (`ops_scene.py`) and brochure tooltip (`ops_sales.py`). No queue file naming change. Guide and What's new updated.
+- Codex, GPT-6. Brief requested GPT-6.3 Astra · Medium. Exact picker and effort unavailable. Medium looks appropriate. No subagents.
+- Blender 5.2.3 Python on Linux. 102 passed across sales, clips, estimates, cameras, guide source and search, and the turntable queue test. Also ran the extended panel draw test separately. Guide built, precheck passed. One full run requested with this report. See the branch check for Windows and the real app.
