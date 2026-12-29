@@ -112,6 +112,7 @@ From 0942c: **7 – 14.** Words only, short, in the guide's own tone (`docs/guid
 
 # 0948 – A lifted cable's clash check misses nothing thin (the second AI builds)
 
+**Starts from** `claude/youthful-wright-2bzrhs` (0870d, green, on its way to `main`): when it is not on `main` yet, merge that branch into yours first.
 **Branch:** `task/0948-lifted-cable-between-its-points`. **Files:** `blender/cable_lift.py` (`lifted_lines`), `blender/paths_ground.py` (the check of a cable against parts); their tests; `changes/0948.md`.
 **0942a, 1 •:** the check measures at points up to 35 cm apart, so a 10 cm part between two of them is cut through and nothing is said. The distance to the line between the points counts, for lifted and for laid cables alike. Only near a part (its box first): the check of the lift film may take at most 1.2 × as long (measured).
 **Done when** also: a 5 cm cube at 200 random places along the cable, touching or 20 mm off: every hit found, none invented.
