@@ -911,7 +911,7 @@ def bar_numbers(scene):
 TITLE_SHORT = {"C5": "outriggers", "C6": "tracks", "SETUP": "set-up", "BACK": "backward stability", "C10": "line pull",
                "CLR": "clearance",
                "C2": "sling legs", "C3": "sling legs", "C4": "gear", "C11": "chart at sea", "C12": "rope lean",
-               "C13": "winch speed", "C14": "hook motion", "C15": "weight for a moment", "C16": "swing"}
+               "C13": "winch speed", "C14": "hook motion", "C15": "peak weight", "C16": "swing"}
 
 
 MARK_R = 0.6                         # m: the set-down marker's ring (task 0490, 0483 B7 row 4)

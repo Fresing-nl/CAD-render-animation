@@ -38,7 +38,7 @@ TITLES = {"C1": "Crane use", "C10": "Line pull", "SETUP": "Set-up", "C5": "Outri
           "C4": "Shackles, gear",
           # task 0858e: a crane that stands on a vessel (``lifting_ship_path``)
           "C11": "Chart at sea", "C12": "Rope lean", "C13": "Winch speed", "C14": "Left at the hook",
-          "C15": "Weight for a moment", "C16": "Load's swing"}
+          "C15": "Peak weight", "C16": "Load's swing"}
 
 
 def _pct(u) -> str:

@@ -379,7 +379,7 @@ range, or the rod stands on an end.
 
 The unit's own mass is counted with the gear, on everything above it and on the crane. **It counts as a
 heavy link:** how the load moves under it is not worked out, on land or on a ship. The plan's row *Heave unit* says *not checked*, and
-on a ship *Weight for a moment* does too.
+on a ship *Peak weight* does too.
 
 <a id="lifting-wrap"></a>
 #### Slings round a part (choke, basket)
@@ -932,13 +932,15 @@ pressure are those of a still sea; the panel, the plan sheet and the gear list s
 **A crane on a ship: six more rows.** When the crane stands on a vessel and Vessel motion is on, the table gets six rows more, live
 for the pose you see and at the worst moment along the path:
 
+<img class="panel" src="img/panel_8_ship_checks.png" alt="Lift path & checks of a crane on a ship: under the rows you know stand Chart at sea, Rope lean, Winch speed, Left at the hook, Peak weight and Load's swing, each with its colour, value and frame">
+
 | Row | What it compares |
 | --- | --- |
 | **Chart at sea** | the load with the crane's chart **for the wave height of the scene**. Without such a chart the chart for still water is read with the weight for a moment in the load |
 | **Rope lean** | how far the rope leans off the crane's own upright, in the boom's direction and across it, with the off-lead and side-lead limits |
 | **Winch speed** | the rope speed and acceleration the winch needs to follow the ship (Active, Tension), the hoist's own speed added |
 | **Left at the hook** | how far the hook still goes up and down, with **Hook may move** |
-| **Weight for a moment** | how many times its weight the load pulls for a moment, with your **dynamic factor**; lifting off a quay or another deck counts too |
+| **Peak weight** | how many times its weight the load pulls for a moment, with your **dynamic factor**; lifting off a quay or another deck counts too |
 | **Load's swing** | the time of one swing of the load with the time in which the ship rolls, pitches and heaves. Amber: they are near each other and the swing can build up |
 
 - **Which sea:** the one in the scene, for **ten minutes**, however short your film is. The line above the table names it, with the
@@ -946,8 +948,7 @@ for the pose you see and at the worst moment along the path:
 - **Grey = a number is missing.** The row's sentence names the field: **Winch and leads** and **Limits at sea** in Equipment.
 - **Waves, Hs** lower than the sea of the scene: the sea counts, and the row says so. Vessel motion on less than 100 % makes all six grey.
 - **Crane use is not green** as long as its chart is for still water or lower waves than the sea has.
-- **What the load stands on** at both ends is known for a path from **Propose steps**. With an animation of your own, *Weight for a
-  moment* stays grey. When it stands on another deck or a quay and the winch holds against something else, pick that at
+- **What the load stands on** at both ends is known for a path from **Propose steps**. With an animation of your own, *Peak weight* stays grey. When it stands on another deck or a quay and the winch holds against something else, pick that at
   **Holds still against**.
 - **Not in these rows:** the load in the **splash zone** (waves that push on it), wind, the swing itself, tag lines, starting and stopping the
   hoist, two cranes on one load. The plan sheet lists per row what it leaves out. An offshore lift needs its own calculation by a competent person.

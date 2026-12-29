@@ -940,7 +940,7 @@ def lifting_winch_sea(ctx):
 @line("lifting.ship_checks", "Lifting plan: a ship crane's checks at sea", "next",
       what="The same three small cranes in a rough sea, each lift checked along its path: the ship's six rows are there, the hook "
            "with the winch Off moves too much (red), with Active it does not; Crane use on a chart for still water is not green, "
-           "a dynamic factor or a hook motion that is not entered is not checked; the time of one full check", order=268.5)
+           "a dynamic factor or a hook motion that is not entered is not checked; the time of one full check", order=271)
 def lifting_ship_checks(ctx):
     from ...blender import animation, lifting, lifting_path as LP, winch_sea_example as X, workspaces
     import bpy

@@ -252,7 +252,7 @@ def test_the_sheet_has_the_ship_the_winch_and_what_is_left_out(path, SR, tmp_pat
     got = PL.write_pdf(sc, str(tmp_path / "plan.pdf"), with_picture=False)
     doc = pdfium.PdfDocument(got["path"])
     text = " ".join(" ".join(p.get_textpage().get_text_range() for p in doc).split())
-    for w in ("Chart at sea", "Rope lean", "Winch speed", "Left at the hook", "Weight for a moment", "Load's swing",
+    for w in ("Chart at sea", "Rope lean", "Winch speed", "Left at the hook", "Peak weight", "Load's swing",
               "10 minutes of that sea", "Hs 4.4 m", "splash zone", "Active, holds still against the seabed", "±0.30 m",
               "Over the deckhouse", "Outside the slew range"):
         assert w in text, w

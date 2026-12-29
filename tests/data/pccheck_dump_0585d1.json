@@ -679,22 +679,6 @@
    "code": "56e5831702d10039"
   },
   {
-   "id": "lifting.ship_checks",
-   "title": "Lifting plan: a ship crane's checks at sea",
-   "since": "next",
-   "modes": [
-    "full"
-   ],
-   "requires": [],
-   "what": "The same three small cranes in a rough sea, each lift checked along its path: the ship's six rows are there, the hook with the winch Off moves too much (red), with Active it does not; Crane use on a chart for still water is not green, a dynamic factor or a hook motion that is not entered is not checked; the time of one full check",
-   "expected": 0,
-   "shows": "",
-   "not_shown": "",
-   "limit": 0.0,
-   "fn": "lifting_ship_checks",
-   "code": "72d2407ab7f3b7ac"
-  },
-  {
    "id": "lifting.multi_sea",
    "title": "Lifting plan: two cranes on one load at sea",
    "since": "0.2.704",
@@ -725,6 +709,22 @@
    "limit": 0.0,
    "fn": "lifting_path",
    "code": "a96fe326e804db8d"
+  },
+  {
+   "id": "lifting.ship_checks",
+   "title": "Lifting plan: a ship crane's checks at sea",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The same three small cranes in a rough sea, each lift checked along its path: the ship's six rows are there, the hook with the winch Off moves too much (red), with Active it does not; Crane use on a chart for still water is not green, a dynamic factor or a hook motion that is not entered is not checked; the time of one full check",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_ship_checks",
+   "code": "72d2407ab7f3b7ac"
   },
   {
    "id": "lifting.standing",
@@ -8972,6 +8972,7 @@
    "lifting.winch_sea",
    "lifting.multi_sea",
    "lifting.path",
+   "lifting.ship_checks",
    "lifting.standing",
    "lifting.zones",
    "lifting.plan",
@@ -9356,7 +9357,6 @@
    "structure.parts_own",
    "scene.moving_water",
    "scene.vehicles",
-   "lifting.ship_checks",
    "scene.vehicles_own"
   ],
   "ci_layout.lines.H": [
@@ -9621,6 +9621,7 @@
     "lifting.winch_sea",
     "lifting.multi_sea",
     "lifting.path",
+    "lifting.ship_checks",
     "lifting.standing",
     "lifting.zones",
     "lifting.plan",
@@ -10005,7 +10006,6 @@
     "structure.parts_own",
     "scene.moving_water",
     "scene.vehicles",
-    "lifting.ship_checks",
     "scene.vehicles_own"
    ],
    "heavy": [
@@ -10454,6 +10454,7 @@
    "lifting.winch_sea",
    "lifting.multi_sea",
    "lifting.path",
+   "lifting.ship_checks",
    "lifting.standing",
    "lifting.zones",
    "lifting.plan",
@@ -10838,7 +10839,6 @@
    "structure.parts_own",
    "scene.moving_water",
    "scene.vehicles",
-   "lifting.ship_checks",
    "scene.vehicles_own"
   ]
  }

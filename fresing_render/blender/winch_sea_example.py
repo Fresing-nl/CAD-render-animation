@@ -54,6 +54,7 @@ def set_up(scene, loads: bool = True) -> dict:
             DE.set_to(scene, c, **{**POSE, "Hoist": POSE["Hoist"] - 1000.0 * up})
             lifting.hang(scene, lifting.crane_named(scene, names[mode]), ld)
             bpy.context.view_layer.update()
+    scene.fresing.sea.type = "CUSTOM"                          # (a new project of the app starts with the North Sea)
     scene.fresing.sea_state = "ROUGH"
     VM.settings(scene).enabled = True
     VM.changed(scene)

@@ -17,7 +17,7 @@ from ..core import lifting_zones as Z
 from ..core import units_text as ut
 from ..core.words import plural
 from . import lifting
-from .ui import _Panel, big, fold, gap, header_status, hint, missing, primary, split_props, steps, wrap
+from .ui import BIG, _Panel, big, fold, gap, header_status, hint, missing, primary, split_props, steps, wrap
 
 STATUS_ICON = {core.OK: "STRIP_COLOR_04", core.AMBER: "STRIP_COLOR_02", core.RED: "STRIP_COLOR_01",
                core.NOT_CHECKED: "STRIP_COLOR_09"}

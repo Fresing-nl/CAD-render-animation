@@ -53,7 +53,7 @@ CRANE_PROPS = {
     "sea_daf": FloatProperty(
         name="Dynamic factor", default=0.0, min=0.0, soft_max=3.0, precision=2, update=_changed,
         description="The factor (DAF) your engineer planned the slings and shackles with, for example 1.30: the load may weigh "
-                    "so many times its weight for a moment. The row Weight for a moment compares with it. 0 = not entered: that "
+                    "so many times its weight for a moment. The row Peak weight compares with it. 0 = not entered: that "
                     "row stays grey"),
     "sea_stiffness": FloatProperty(
         name="Crane and rope give", default=0.0, min=0.0, soft_max=10000.0, precision=0, update=_changed,
@@ -464,6 +464,8 @@ class Look:
         if r.status == core.NOT_CHECKED or "not entered" in text:
             more += [say for what, say in ENTER.get(r.check, ()) if what.lower() in text]
         out = SP.row_of(r, self.limits, t, more, self.floor.get(r.check))
+        if r.check == "C11" and not out.value and out.status == core.RED:
+            out.value = "no chart"
         if r.check == "C11" and getattr(self.rig, "frame", False):
             self._frame_words(r, out, more)
         return out

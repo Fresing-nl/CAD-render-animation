@@ -71,5 +71,5 @@ stop("ship_checks", MOTION, "winch_sea", "A ship crane's checks",
      "Left at the hook is green: the hook moves ±0.13 m and ±0.4 m is entered. Chart at sea is red: this small crane has no "
      "chart for waves of 4.4 m. Crane use is never green here, as its chart is for still water. Pick the crane with its winch "
      "Off, press Check along the path again: Left at the hook turns red.",
-     where="8 Lifting plan > Lift path & checks", since="next", check=_check_ship_checks, setup=_checks_setup, models=ALL,
-     order=818)
+     where="8 Lifting plan > Lift path & checks", animation=ANIM, since="next", check=_check_ship_checks,
+     setup=_checks_setup, models=ALL, order=818)
