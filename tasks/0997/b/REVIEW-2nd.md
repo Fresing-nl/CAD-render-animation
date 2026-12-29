@@ -1,6 +1,6 @@
 # 0997b · Panels, search and picking · 29 Dec 2026
 
-**Follow-up needed.** Type P in Find in the tree. At 25,000 parts one filter pass took 7.15 seconds. The same list took 55 ms for P000111.
+**Follow-up needed.** Type P in Find in the tree. At 25,000 parts one filter pass took 7.15 seconds. The same list took 55 ms for P000111. With four times the parts, the broad search took 16.3 times as long (116.3 s).
 
 edfe1b831, Linux, AMD EPYC 9V74, four CPUs allowed, 16 GiB. Blender 5.2.3 bpy, Fresing registered, All functions. Reopen the four 0997a files, one root, 100 uniquely named cubes per assembly. Median of five per operation. Times cover Python and the Blender data calls it makes.
 
@@ -11,18 +11,18 @@ edfe1b831, Linux, AMD EPYC 9V74, four CPUs allowed, 16 GiB. Blender 5.2.3 bpy, F
 | Expand all | 0.99 | 32.80 | 96.14 | 1206.94 |
 | Show open rows | 0.86 | 21.13 | 65.76 | 136.42 |
 | Search P000111 | 1.08 | 19.98 | 55.27 | 244.28 |
-| Search P | 38.77 | 1512.16 | 7153.40 | – |
-| Rebuild guide index | 52.62 | 142.56 | 65.59 | – |
-| Search joint after clearing | 1.15 | 1.31 | 1.48 | – |
-| Build hover boxes | 12.66 | 84.05 | 216.99 | – |
-| Hover | 0.23 | 0.33 | 3.04 | – |
-| First click, cold tree and row map | 57.43 | 414.41 | 947.14 | – |
-| Repeat click on adjacent part | 43.32 | 341.10 | 597.05 | – |
-| Select whole root from one part | 48.13 | 231.09 | 705.48 | – |
+| Search P | 38.77 | 1512.16 | 7153.40 | 116299.20 |
+| Rebuild guide index | 52.62 | 142.56 | 65.59 | 79.66 |
+| Search joint after clearing | 1.15 | 1.31 | 1.48 | 1.36 |
+| Build hover boxes | 12.66 | 84.05 | 216.99 | 639.07 |
+| Hover | 0.23 | 0.33 | 3.04 | 11.34 |
+| First click, cold tree and row map | 57.43 | 414.41 | 947.14 | 2594.27 |
+| Repeat click on adjacent part | 43.32 | 341.10 | 597.05 | 2013.59 |
+| Select whole root from one part | 48.13 | 231.09 | 705.48 | 3163.34 |
 | Looks search P | 14.72 | 35.25 | 89.39 | 748.38 |
 | Trial with parent column, P | 3.49 | 19.72 | 53.75 | 402.01 |
 
-In blender/tree.py:248–260, visible_rows follows every matching row back through Blender's collection by index. The panel asks for the count (ui.py:570), and its list filter asks again (ui.py:535). In a scratch process, reading parent_index once with foreach_get and following the resulting list cut the broad query to 54 ms at 25k. All rows were visible and the rare query still matched the original mask. Share one result between count and filter for the same redraw.
+In blender/tree.py:248–260, visible_rows follows every matching row back through Blender's collection by index. The panel asks for the count (ui.py:570), and its list filter asks again (ui.py:535). In a scratch process, reading parent_index once with foreach_get and following the resulting list cut the broad query to 54 ms at 25k and 402 ms at 100k. All rows were visible and the rare query still matched the original mask. Share one result between count and filter for the same redraw.
 
 ## Profiles and trials at 25,000
 
@@ -39,6 +39,8 @@ cProfile in a separate pass. Paths below are in fresing_render/blender. Scratch 
 | Hover boxes, 217 ms | hover.py:104 fill → :374 _local for every mesh object | Keep the idle warm-up. Grouped 2 ms. |
 
 **Repeat.** Drop the logic tree before each tree.rebuild. Expand after collapsing. Time tree.visible_rows with no filter and the two queries, finder.run_search on P (all names found), search_window.index(fresh=True) and find after clearing. Force hover.box_index after stale. Aim down through adjacent cube centres, alternate hits through hover.look and pick.click and update the view layer. Drop the tree and row map before each cold click. For the root use pick.select_level starting with one selected part. The grouped trial uses 0997a's 250 fixed meshes with 100 cubes apiece. Individual picking inside them is lost.
+
+Other increases over 4× from 25k to 100k include rebuild (5.0×), rare search (4.4×), selecting the root (4.5×) and Looks search (8.4×). Profile the latter on an idle machine before inferring its growth law.
 
 **Expand all also scales badly.** tree.py:233 enumerates rows then indexes back into the collection for every assembly. Set expanded and the object's OPEN flag directly through the current item instead. All rows showed. 96 → 17 ms at 25k, 1,207 → 149 ms at 100k.
 
@@ -96,8 +98,8 @@ Set FRESING_UI_OPEN_FOLDS=1. For each of five fresh opens, rebuild and expand th
 | props | 0.35 / 0.31 | 0.36 / 0.48 | 0.36 / 0.34 | 0.39 / 0.38 |
 | lifting | 0.30 / 0.36 | 0.41 / 0.34 | 0.34 / 0.31 | 0.31 / 0.35 |
 | mechanisms | 0.18 / 0.17 | 0.23 / 0.23 | 0.26 / 0.32 | 0.58 / 0.57 |
-| make_anim | 0.33 / 0.27 | 0.33 / 0.30 | 0.29 / 0.30 | 0.29 / 0.29 |
 | flex | 0.26 / 0.27 | 0.30 / 0.36 | 0.30 / 0.27 | 0.26 / 0.29 |
+| make_anim | 0.33 / 0.27 | 0.33 / 0.30 | 0.29 / 0.30 | 0.29 / 0.29 |
 | drive | 0.30 / 0.35 | 0.34 / 0.27 | 0.29 / 0.28 | 0.27 / 0.27 |
 | cylinders | 0.24 / 0.27 | 0.25 / 0.26 | 0.29 / 0.26 | 0.33 / 0.27 |
 | joint_kinds | 0.27 / 0.30 | 0.28 / 0.31 | 0.27 / 0.26 | 0.42 / 0.26 |
@@ -150,8 +152,8 @@ Set FRESING_UI_OPEN_FOLDS=1. For each of five fresh opens, rebuild and expand th
 | step_locations | 0.04 / 0.04 | 0.05 / 0.04 | 0.07 / 0.04 | 0.40 / 0.04 |
 | multi_page | 0.08 / 0.07 | 0.07 / 0.07 | 0.07 / 0.07 | 0.08 / 0.07 |
 | schemes | 0.07 / 0.07 | 0.09 / 0.07 | 0.07 / 0.07 | 0.07 / 0.07 |
-| lesson | 0.06 / 0.06 | 0.06 / 0.06 | 0.07 / 0.07 | 0.07 / 0.06 |
 | waycover | 0.07 / 0.06 | 0.06 / 0.07 | 0.07 / 0.06 | 0.06 / 0.06 |
+| lesson | 0.06 / 0.06 | 0.06 / 0.06 | 0.07 / 0.07 | 0.07 / 0.06 |
 | favourites | 0.06 / 0.06 | 0.06 / 0.07 | 0.06 / 0.06 | 0.08 / 0.07 |
 | milling_chips | 0.06 / 0.06 | 0.07 / 0.06 | 0.06 / 0.06 | 0.06 / 0.06 |
 | cnc_rotary | 0.06 / 0.06 | 0.08 / 0.06 | 0.06 / 0.06 | 0.06 / 0.06 |
