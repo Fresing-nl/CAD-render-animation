@@ -25,23 +25,25 @@ I ran the registered app in Blender 5.2.3 as a Python module on Linux, `main` at
 
    - Move a visible cube into an existing collection with rendering off. Frames 1–3 kept the cube. Only 4–6 matched. `blender/film_stamp.py:431–434,445–452` records the disabled collection but misses membership.
    - Instead, move the cube’s vertices 4 m in X in its active shape key (weight 1), leaving Basis alone. Same split. Lines 305–310 skip key coordinates.
-   - Set Exposure to +2. Raise `PermissionError` only when removing frame 2. The queue promised six new frames but frame 2 kept the old exposure. `blender/queue.py:3386–3393,3160–3161` saves the new comparison even after failed deletion.
+   - Set Exposure to +2. Raise `PermissionError` only when removing frame 2. The queue announced six new frames but frame 2 kept the old exposure. `blender/queue.py:3386–3393,3160–3161` saves the new comparison even after failed deletion.
    - Overwrite a board’s 3,172-byte PNG in place, red to blue. Restore its modification time (older than 3 s). Hold `st_ctime_ns` constant to simulate Windows Python 3.13 creation time. Only 4–6 matched. `core/file_marks.py:19–20,79–81` reused the old result.
 
-7. **0934 × 0842c · Dry dust under a breaking wave.** On that beach at frame 55 feed one dry-sand source (0.05 m³, ID 1) at ground level at (−9, 74) m, dust 50%, sight 2 m. The ground was 3 cm above still water but 22 cm under the wave. Between bed and wave I measured 28% of summed dust density in the view grid and 34% in the render grid. Both peaks were submerged. `core/soil_air.py:111–119,372` chooses dust by still level and clips only the underwater cloud to the waves.
+7. **0934 × 0842c · Dry dust under a breaking wave.** On the beach in finding 5, at frame 55 feed one dry-sand source (0.05 m³, ID 1) at ground level at (−9, 74) m, dust 50%, sight 2 m. The ground was 3 cm above still water but 22 cm under the wave. Between bed and wave I measured 28% of summed dust density in the view grid and 34% in the render grid. Both peaks were submerged. `core/soil_air.py:111–119,372` chooses dust by still level and clips only the underwater cloud to the waves.
 
 8. **0937 · Testing another server loses a pending Stop.** With two local `render_farm.Farm` receivers and stand-in workers, end A’s sender after two frames and run `sender.leave`. One stop was pending. Test B then A using the same settings file. B’s “no such run” emptied the list. A had no stop flag and made all 12 frames and the video. `server/sender.py:93–120,594–602` stores only the run ID.
 
 9. **0937 · Overlap discards good frames.** In the cube film, change only Lead motion → Overlap from 10% to 20% without applying it. The queue remade three byte-identical PNGs. `blender/film_stamp.py:479–492` counts `lead_overlap` before Order by stages is pressed (`blender/ops_lead_motions.py:718`).
 
-10. **0935 · Cancel can say the old set is in place when its folder is missing.** Simulate interruption just after the first rename (`core/print_set.py:156`). Start Make again, then cancel. “The last one is as it was”, but the whole set was still under `~old-…`. Only placement runs recovery (lines 138–142). `blender/print_model.py:548–550` trusts the plan. `tests/test_print_set.py:127–138` calls recovery itself.
+10. **0935 · Cancel can say the old set is in place when its folder is missing.** Simulate interruption just after the first rename (`core/print_set.py:156`). Start Make again, then cancel. “The last one is as it was”, but the whole set was still under `~old-…`. The app waits until placement to recover the folder (lines 138–142). `blender/print_model.py:548–550` trusts the plan. `tests/test_print_set.py:127–138` calls recovery itself.
 
 ## Checks against the briefs
 
+All 264 selected tests passed across two runs. The sandbox blocked the local receiver in the combined run (263 passed). All nine server tests passed with loopback access.
+
 - **0935** – The late cancel, other project, scale warning, moving guide and five cables on the four-track machine passed, including the 1 : 100 print job.
-- **0934** – The pitched underside, ground change, short dip, first contact, rotating wet mark and separate deep and dry sources passed. The report measures both clouds and frame cost, with the view checked by volume.
-- **0842c** – Tour crane, “A beach”, saved at frame 112. Reopen, Lower six times at (−8, 74.5) m, radius 10 m, strength 1. The cut was 3.00 m. Waves and 97,196 wet-sand samples changed. Heights and all four channels survived both reopens exactly. Two unchanged renders of frame 1 matched pixel for pixel. The cut changed both picture and queue comparison. A separate 3 m cut in “Into the sea” triggered the old wet marks warning. The dry hill, sand, gravel and rock checks passed.
-- **0937** – The same-server Stop and numbered-name cases passed. With 500 external 3840 × 2160 JPEGs of 4.99 MB each, the queue comparison took 0.63 s first, 0.09–0.11 s warm on four Linux cores. A separate run during a render took 1.38 s first. The report already records the packed-image overrun.
+- **0934** – The pitched underside, ground change, selective track sinking, short dip, first contact, rotating wet mark and separate deep and dry sources passed. The 0934 report measures frame cost and checks both clouds in the view grid. It also covers the extra fix for widely spaced sources.
+- **0842c** – Tour crane, “A beach”, saved at frame 112. Reopen, Lower six times at (−8, 74.5) m, radius 10 m, strength 1. The cut was 3.00 m. Waves and 97,196 wet-sand samples changed. Heights and all four channels survived both reopens exactly. Two unchanged renders of frame 1 matched pixel for pixel. The cut changed both picture and queue comparison. A separate 3 m cut in “Into the sea” triggered the old wet marks warning. The dry hill, sand, gravel and rock checks passed. The tour, guide and extra coast beyond the tiles are present.
+- **0937** – The longer-arm clash, wire axis, ground cut, image changes, same-server Stop and numbered names passed. With 500 external 3840 × 2160 JPEGs of 4.99 MB each, the queue comparison took 0.63 s first, 0.09–0.11 s warm on four Linux cores. A separate run during a render took 1.38 s first. The 0937 report covers the slower packed images.
 
 ## What I could not check
 
