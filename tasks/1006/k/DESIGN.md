@@ -1,10 +1,64 @@
 # 1006k · Fixed parts during a film
 
-**Interim decision — keep the shipping path unchanged.** The 0997e queue
+**No go for automatic grouping. Go for proof and measurement only.** The 0997e queue
 trial replaced 25,000 placements with 250 objects before launch. A real job
 must still load the full project, Build it and pay to make the blocks.
 0997f also saw different RGB hashes. Either cost or a wrong picture can
 rule this out.
+
+## Findings, worst first
+
+1. **A wrong pixel can pass a geometry test.** On live ground with
+   2,000 added boxes, point (8, 21), zero-based from top left, went
+   from RGB (183, 157, 127) to (175, 145, 112) on frames 16–19.
+   Each arm repeated exactly. Making the shared box meshes single-user
+   **without joining** produced the same change. Baking those vertices
+   and then joining added no difference in this case. With no indirect
+   bounces the difference vanished. Disabling the boxes' shadow rays
+   alone did not remove it. This isolates an indirect-light sensitivity
+   to mesh sharing. It does not identify a particular ray or Cycles
+   instruction. Protect even modest sharing until it is proved safe.
+2. **Effects can change over most of a surface.** Per-object random
+   values and object-space textures fail even with unchanged geometry.
+   A bevel shader can see a neighbouring part as the same object.
+3. **Deleting the originals can consume the saving.** Profiled at
+   10,000 boxes, a second grid in a process with the first still
+   resident spent 10.15 s in Blender’s batch removal alone. A whole
+   collection can instead be unlinked, retaining its data in memory.
+   Do not assume a real imported collection is entirely eligible.
+4. **Known fixed is a strong assumption.** The extra boxes have no
+   app identities. No selection rate on a real ship follows from this.
+   The 0997c cable Build speedup is outside this design.
+
+## Why image checksums can change
+
+The original 0997f report provides no paired images or differing point
+coordinates. Its exact first differing ray cannot be recovered from
+hashes. The following controlled comparisons reproduce failure modes.
+Numbers are maximum absolute 8-bit channel change and number of changed
+pixels. The small scene has 100 boxes, Cycles CPU, 320 × 180, four
+samples, fixed seed, no denoising unless specified.
+
+| Change or risk | Measured result | What to keep |
+|---|---|---|
+| Object order | Reverse creation 0 / 0. Reverse links on live ground also exact | Sort IDs and preserve face order. Refuse coincident surfaces, ties, index or ID reads. A new acceleration tree can still affect hits. |
+| Sampling noise | Repeat 0 / 0. Seed 0 to 1 gave 124 / 28,531 | Keep frame, seed schedule, device, sampling, bounces and light settings. A fixed seed cannot make different light paths equal. |
+| Round edges | Bevel node, 70 mm pitch, 108 / 1,156. Single baked boxes to blocks alone 108 / 1,154 | Preserve topology and loop normals. Reject bevel nodes, smoothing across parts and modifiers. Never weld. |
+| Random colour | Object Info Random to emission 104 / 40,275. Separate baked boxes still matched | Keep separate. An explicit attribute would require a separately proved shader conversion. |
+| Object coordinates | Texture Coordinate Object to emission 165 / 39,192, already present on baking | Reject local, generated, bounding-box and implicit texture coordinates. Only allow proved invariant inputs. |
+| Shadows and indirect light | Flat emission, direct-only diffuse and ordinary diffuse each 0 / 0 here. Live ground failed as above | Keep shadow and ray flags, receivers and links. Reject unproved combinations. Turning off bounces is a diagnostic only. |
+| Denoiser | Diffuse grouped versus separate with denoising 0 / 0 | Match device, method and guiding passes. Check before and after filtering. Denoising was off in the failing tour pair. |
+
+A second 25k shared-box control at 96 × 54, one sample, 25 mm lens,
+eye (24, −67, 52) m, diffuse and sun also matched. It is a geometry
+control, not a reconstruction of every 0997f surrounding.
+
+## Owner decisions before a build
+
+- Must every output channel match exactly, even in indirect light? Assume yes.
+- May a later study try a separately labelled draft preview with an explicit tolerance? Assume no.
+- What minimum time saving and maximum extra RAM or VRAM justify use on the RTX 3090?
+- May the lead schedule a representative Windows CPU and RTX 3090 comparison before any release decision?
 
 ## Boundary under test
 
@@ -17,8 +71,7 @@ update. This tests what is possible with a known safe list. It cannot
 establish which parts of an arbitrary import are safe.
 
 The experiment lives on `prep/1006k-one-piece`, based on 368b3aeb7.
-No saved fields or changes to the project format. Measurements and
-the rejection rules will follow here.
+No saved fields or changes to the project format.
 
 ## Which parts may go together
 
