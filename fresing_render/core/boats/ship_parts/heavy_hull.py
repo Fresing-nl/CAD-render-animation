@@ -124,9 +124,9 @@ def fairleads(v) -> list:
     return out
 
 
-def _bulwark(f, a, k):
-    """The closed rail round the bow, with the openings the lines go through."""
-    x0, z, h = a.x0 + .40 * a.length, a.z, 1.25
+def _bulwark(f, a, k, h=1.25, holes=None, begin=.40):
+    """The closed rail round the bow, ``h`` high from ``begin`` of its deck on, with the openings the lines go through (``holes``: other ones than ``_openings``)."""
+    x0, z = a.x0 + begin * a.length, a.z
     P = m3.CrossSection([_plan(f, a, x0 - 2)])
     keep = m3.CrossSection([[(x0, -99), (a.x1 + 9, -99), (a.x1 + 9, 99), (x0, 99)]])
     wall = ((P - P.offset(-.10, m3.JoinType.Miter)) ^ keep).extrude(h + .05).translate([0, 0, z - .05])
@@ -137,7 +137,7 @@ def _bulwark(f, a, k):
     if not K.light():
         L = E([(x, f.edge(x)) for x in np.linspace(x0 + 2.5, a.x1 - .6, 160)])
         s = np.r_[0, np.cumsum(np.hypot(*np.diff(L, axis=0).T))]
-        holes = _openings(f, a, k)
+        holes = _openings(f, a, k) if holes is None else holes
         for c, d, _n, wide, high in holes:
             out = E(rounded([(-wide / 2, -high / 2), (wide / 2, -high / 2), (wide / 2, high / 2), (-wide / 2, high / 2)], .49 * high, 1 if PL.plain() else 5))
             for sd in (1, -1):
@@ -155,7 +155,7 @@ def _bulwark(f, a, k):
             if any(math.hypot(x - c[0], y - c[1]) < wide / 2 + .12 for c, _d, _n, wide, _h in holes):              # none across an opening
                 continue
             turn = math.atan2(x2 - x, -(y2 - y))
-            many += [("rib", {"high": 1.2, "tone": "band"}, [(x - math.cos(g) * -.1, sd * y - .1 * sd, z, g) for sd, g in ((1, turn - math.pi), (-1, -(turn - math.pi)))])]
+            many += [("rib", {"high": round(h - .05, 1), "tone": "band"}, [(x - math.cos(g) * -.1, sd * y - .1 * sd, z, g) for sd, g in ((1, turn - math.pi), (-1, -(turn - math.pi)))])]
     V, T = arrays(M)
     return [K.part("BULWARK", "brow", V, T, 30), *parts], many, x0
 
