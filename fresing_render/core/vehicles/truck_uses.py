@@ -19,7 +19,7 @@ from typing import Optional
 from . import spec as SP
 from .spec import draw, entry, pick
 
-VERSION = 1
+VERSION = 2                             # 2: ready-mixed concrete (0894b)
 PLACES = {"motorway": "Motorway", "town": "Town", "industry": "Industrial estate", "port": "Port road", "quay": "Quay", "site": "Building site",
           "wind": "Wind farm site", "farm": "Farm road"}
 TRIES = 80                              # so many trucks are thrown before "No vehicle fits what is held"
@@ -72,6 +72,9 @@ SITE = {"roof": {**OPEN, "beacons": .8, "light_bar": .2}, "front": {"bull_bar": 
 LOW = {"-deflectors": 1.0}              # … and its trailer is low
 WARN = {"roof": {**OPEN, "beacons": 1.0, "light_bar": .35}, "front": {"bull_bar": .03}, "behind": {**LOW, "rack": .4}}
 STEEL = {"springs": {"steel": 7, "air": 3}, "tread": {"site": 8, "road": 2}, "rim": {"site": 5, "steel": 4}, "height": {"normal": 5, "high": 3}}
+DRUM = {**STEEL, "body_drum_look": {"plain": 6, "wind": 4, "bands": 3, "halves": 2, "ring": 2, "fields": 1}, "body_style": {"modern": 6, "side": 3}, "body_tank": {"large": 5, "small": 4},
+        "body_tank_look": {"paint": 5, "alu": 3, "white": 2}, "body_ladder_look": {"body": 5, "galv": 3, "alu": 2}, "body_stand": {"body": 6, "grey": 2, "chassis": 2}, "body_loose": {"two": 6, "one": 3},
+        "body_chute_look": {"plastic": 5, "steel": 4}, "body_rack": {"left": 5, "right": 4}, "body_lights": {"both": 5, "beacon": 2, "work": 2}, "body_camera": {"no": 5, "yes": 3}, "body_used": {"worked": 6, "caked": 2, "new": 1}}
 CLOSED = {"body_look": {"smooth": 5, "posts": 2, "ribbed": 1}, "body_side_door": {"none": 6, "right": 2, "left": .5}}
 STEERED = {"4x2": 5, "6x2": 2, "6x2_steered": 4}
 HEAP = {"gravel": 4, "sand": 3}
@@ -133,7 +136,9 @@ USES = (
         Way(5, {"truck_site": 3, "truck_town": 3, "truck_long_square": 2}, "skip_loader", {"4x2": 8, "6x2_steered": 1}, choose={"body_kind": {"open": 5, "lid": 1, "stack": 1.5}, "body_cargo": {"rubble": 4, "soil": 3, "sand": 1}}, things={"roof": {**OPEN, "beacons": .8}}),
         Way(5, {"truck_site": 4, "truck_long_square": 4, "truck_long_round": 1}, "hook_lift", {"6x2_steered": 5, "6x4": 4, "8x4": 2}, choose={"body_length": (5.6, 6.6), "body_kind": {"open": 5, "closed": 1}, "body_height": (.9, 2.0),
             "body_cargo": {"rubble": 4, "soil": 3, "gravel": 1}}, things={"roof": {**OPEN, "beacons": .8}, "rear": {"drawbar": .35}}))),
-    Use("concrete", "Ready-mixed concrete", {"site": 14, "town": 2, "industry": 2, "wind": 8}, weight=4, schemes=BUILD, dirt=(.3, .8)),
+    Use("concrete", "Ready-mixed concrete", {"site": 14, "town": 2, "industry": 2, "wind": 8}, weight=4, schemes=BUILD, dirt=(.3, .8), ways=(
+        Way(7, {"truck_site": 8, "truck_long_square": 1}, "mixer", {"8x4": 1}, choose={**DRUM, "body_length": (6.4, 7.05)}, things=SITE, since=2),
+        Way(3, {"truck_site": 6, "truck_town": 1}, "mixer", {"6x4": 1}, choose={**DRUM, "body_length": (5.75, 6.05)}, things=SITE, since=2)), since=2),
     Use("powder", "Cement, lime and flour in a silo", {"motorway": 4, "industry": 4, "site": 5, "port": 1, "wind": 2}, weight=3, dirt=(.15, .55), same=.3, ways=(
         _tractor(6, {"semi_tank_silo": 1}, {"truck_long_round": 4, "truck_long_square": 3, "truck_site": 1}, things={"roof": {**OPEN, "horns": .1}}),)),
     # ---- the town's own work

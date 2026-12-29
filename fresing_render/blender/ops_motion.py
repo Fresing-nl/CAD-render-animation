@@ -149,12 +149,14 @@ KIND_ITEMS = [("ROTATE", "Rotate", ""), ("SLIDE", "Slide", "")]
 
 
 def _centre_of(objs) -> Vector:
-    tree = logic.Tree()
+    tree = None
     parts = []
     for ob in objs:
         if ob.get(build.PROP_KIND) == "part":
             parts.append(ob)
         else:
+            if tree is None:
+                tree = logic.Tree()
             parts += [d for d in tree.descendants(ob) if d.get(build.PROP_KIND) == "part"]
     mn, mx = build.world_bounds(parts)
     return Vector(((mn + mx) / 2).tolist())

@@ -184,13 +184,13 @@ def test_swap_puts_the_new_pack_in_place_and_keeps_own_files(zips, tmp_path):
     (cur / "my notes.txt").write_text("mine")
     (cur / "materials" / "my_own.blend").write_bytes(b"x")
     assert ai.own_files(str(cur)) == ["materials/my_own.blend", "my notes.txt"]
-    res = ai.swap(str(inst))
+    res = ai.swap(str(inst), APP)
     assert res["state"] == "swapped" and res["version"] == "1.1.0"
     assert ai.installed_version(str(cur)) == "1.1.0"
     assert (cur / "my notes.txt").read_text() == "mine" and (cur / "materials" / "my_own.blend").exists()
     assert sorted(res["carried"]) == ["materials/my_own.blend", "my notes.txt"]
     assert not (inst / ai.NEW).exists() and not (inst / ai.OLD).exists() and not (cur / ai.READY).exists()
-    assert ai.swap(str(inst))["state"] == "none"
+    assert ai.swap(str(inst), APP)["state"] == "none"
 
 
 def test_an_own_file_with_a_name_the_new_pack_uses_is_kept_under_another(zips, tmp_path):
@@ -199,7 +199,7 @@ def test_an_own_file_with_a_name_the_new_pack_uses_is_kept_under_another(zips, t
     del data["files"]["LICENSE-ASSETS.txt"]                           # the old pack did not list it: the user's file
     (cur / "pack.json").write_text(json.dumps(data), encoding="utf-8")
     (cur / "LICENSE-ASSETS.txt").write_text("my own text")
-    res = ai.swap(str(inst))
+    res = ai.swap(str(inst), APP)
     assert res["state"] == "swapped" and res["carried"] == ["LICENSE-ASSETS.txt"] and not res["failed"]
     assert (cur / "LICENSE-ASSETS (own).txt").read_text() == "my own text"
     assert (cur / "LICENSE-ASSETS.txt").read_text() != "my own text"
@@ -210,10 +210,10 @@ def test_an_old_folder_whose_own_files_did_not_arrive_stays(zips, tmp_path, monk
     (cur / "mine.txt").write_text("mine")
     real = shutil.copy2
     monkeypatch.setattr(shutil, "copy2", lambda *a, **k: (_ for _ in ()).throw(PermissionError(13, "locked")))
-    res = ai.swap(str(inst))
+    res = ai.swap(str(inst), APP)
     assert res["state"] == "swapped" and res["failed"] == ["mine.txt"] and (inst / ai.OLD / "mine.txt").exists()
     monkeypatch.setattr(shutil, "copy2", real)
-    assert ai.swap(str(inst))["state"] == "none"                     # the next start carries them, then removes it
+    assert ai.swap(str(inst), APP)["state"] == "none"                     # the next start carries them, then removes it
     assert (cur / "mine.txt").read_text() == "mine" and not (inst / ai.OLD).exists()
 
 
@@ -222,7 +222,7 @@ def test_swap_of_a_first_pack(zips, tmp_path):
     inst.mkdir()
     lst = listing(zips["1.0.0"])
     ai.stage(str(zips["1.0.0"] / lst["file"]), str(inst), lst, APP)
-    assert ai.swap(str(inst))["state"] == "swapped" and ai.installed_version(str(inst / ap.FOLDER)) == "1.0.0"
+    assert ai.swap(str(inst), APP)["state"] == "swapped" and ai.installed_version(str(inst / ap.FOLDER)) == "1.0.0"
 
 
 def test_swap_never_puts_back_an_older_pack(zips, tmp_path):
@@ -231,7 +231,7 @@ def test_swap_never_puts_back_an_older_pack(zips, tmp_path):
     unzip_to(zips["1.1.0"] / "FresingAssets-1.1.0.zip", inst)
     lst = listing(zips["1.0.0"])
     ai.stage(str(zips["1.0.0"] / lst["file"]), str(inst), lst, APP)
-    assert ai.swap(str(inst))["state"] == "dropped"
+    assert ai.swap(str(inst), APP)["state"] == "dropped"
     assert ai.installed_version(str(inst / ap.FOLDER)) == "1.1.0" and not (inst / ai.NEW).exists()
 
 
@@ -240,7 +240,7 @@ def test_swap_removes_a_half_unpacked_or_unchecked_folder(zips, tmp_path):
     unzip_to(zips["1.0.0"] / "FresingAssets-1.0.0.zip", inst)
     (inst / ai.PART).mkdir()
     shutil.copytree(inst / ap.FOLDER, inst / ai.NEW)            # no READY mark: not a checked pack
-    assert ai.swap(str(inst))["state"] == "none"
+    assert ai.swap(str(inst), APP)["state"] == "none"
     assert not (inst / ai.PART).exists() and not (inst / ai.NEW).exists()
     assert ai.installed_version(str(inst / ap.FOLDER)) == "1.0.0"
 
@@ -252,21 +252,189 @@ def test_swap_in_use_keeps_the_pack_and_tries_again_later(zips, tmp_path, monkey
 
     def refuse_second(a, b):
         calls.append((a, b))
-        if len(calls) == 2:
+        if str(a) == str(inst / ai.NEW):
             raise PermissionError(13, "The process cannot access the file")
         return real(a, b)
     monkeypatch.setattr(os, "replace", refuse_second)
-    res = ai.swap(str(inst))
+    res = ai.swap(str(inst), APP)
     assert res["state"] == "later"
     monkeypatch.setattr(os, "replace", real)
     assert ai.installed_version(str(cur)) == "1.0.0" and ai.staged(str(inst)) == "1.1.0"
-    assert ai.swap(str(inst))["state"] == "swapped" and ai.installed_version(str(cur)) == "1.1.0"
+    assert ai.swap(str(inst), APP)["state"] == "swapped" and ai.installed_version(str(cur)) == "1.1.0"
 
 
-def test_own_files_of_an_unreadable_pack_are_none(tmp_path):
-    (tmp_path / "pack.json").write_text("{damaged")
+# ---- task 0943: nothing of the user's is ever lost
+
+@pytest.mark.parametrize("broken", ["{", "", '{"files": 3}', None])
+def test_every_file_counts_as_own_when_the_list_cannot_be_read(tmp_path, broken):
+    if broken is not None:
+        (tmp_path / "pack.json").write_text(broken)
     (tmp_path / "x.txt").write_text("x")
-    assert ai.own_files(str(tmp_path)) == []
+    assert ai.own_files(str(tmp_path)) == ["x.txt"]
+
+
+def test_a_swap_over_an_unreadable_list_keeps_what_the_new_pack_does_not_have(zips, tmp_path):
+    inst, cur = _installed_with_staged(zips, tmp_path)
+    (cur / "logo.png").write_bytes(b"mine")
+    before = {f.read_bytes() for f in cur.rglob("*") if f.is_file() and f.name != "pack.json"}
+    (cur / "pack.json").write_text("{")
+    res = ai.swap(str(inst), APP)
+    assert res["state"] == "swapped" and (cur / "logo.png").read_bytes() == b"mine" and "came along" in res["line"]
+    assert before <= {f.read_bytes() for f in cur.rglob("*") if f.is_file()}
+    same = json.loads((cur / "pack.json").read_text(encoding="utf-8"))["files"]
+    assert "LICENSE-ASSETS.txt" in same and not (cur / "LICENSE-ASSETS (own).txt").exists()    # the same file: once
+
+
+def test_two_own_files_that_want_the_same_name_both_arrive(zips, tmp_path):
+    inst, cur = _installed_with_staged(zips, tmp_path)
+    data = json.loads((cur / "pack.json").read_text(encoding="utf-8"))
+    del data["files"]["LICENSE-ASSETS.txt"]
+    (cur / "pack.json").write_text(json.dumps(data), encoding="utf-8")
+    (cur / "LICENSE-ASSETS.txt").write_text("one")
+    (cur / "LICENSE-ASSETS (own).txt").write_text("two")
+    ai.swap(str(inst), APP)
+    texts = [f.read_text(errors="replace") for f in cur.glob("LICENSE-ASSETS*.txt")]
+    assert len(texts) == 3 and texts.count("one") == 1 and texts.count("two") == 1
+
+
+def test_a_staged_pack_that_lost_a_file_never_replaces_the_one_in_use(zips, tmp_path):
+    for hurt in (lambda f: f.unlink(), lambda f: f.write_bytes(b"x" * f.stat().st_size)):
+        d = tmp_path / str(len(os.listdir(tmp_path)))
+        d.mkdir()
+        inst, cur = _installed_with_staged(zips, d)
+        hurt(next((inst / ai.NEW).rglob("*.blend")))
+        res = ai.swap(str(inst), APP)
+        assert res["state"] == "damaged" and "1.1.0" in res["line"]
+        assert ai.installed_version(str(cur)) == "1.0.0" and not ai.damage(str(cur), APP)
+        assert not (inst / ai.NEW).exists() and not (inst / ai.OLD).exists()
+
+
+@pytest.mark.parametrize("name", ["replace", "rename", "remove", "rmdir", "unlink", "mkdir"])
+def test_a_swap_stopped_at_any_file_action_is_finished_at_the_next_start(zips, tmp_path, monkeypatch, name):
+    """The PC goes off right before or right after the n-th call: afterwards one whole pack and both own files."""
+    class Off(BaseException):
+        pass
+    n, runs = 0, 0
+    while True:
+        for after in (False, True):
+            d = tmp_path / f"{n}{after}"
+            d.mkdir()
+            inst, cur = _installed_with_staged(zips, d)
+            (cur / "mine").mkdir()
+            (cur / "mine" / "notes.txt").write_text("mine")
+            (cur / "logo.png").write_text("logo")
+            real, calls = getattr(os, name), []
+
+            def cut(*a, **k):
+                calls.append(a)
+                if len(calls) == n + 1 and not after:
+                    raise Off
+                out = real(*a, **k)
+                if len(calls) == n + 1:
+                    raise Off
+                return out
+            with monkeypatch.context() as m:
+                m.setattr(os, name, cut)
+                try:
+                    ai.swap(str(inst), APP)
+                    stopped = False
+                except Off:
+                    stopped = True
+            runs += stopped
+            for _ in range(2):
+                assert ai.pending(str(inst)) or cur.exists()
+                ai.swap(str(inst), APP)
+            assert ai.installed_version(str(cur)) == "1.1.0" and not ai.damage(str(cur), APP), (n, after)
+            assert sorted(ai.own_files(str(cur))) == ["logo.png", "mine/notes.txt"], (n, after)
+            assert (cur / "mine" / "notes.txt").read_text() == "mine" and sorted(os.listdir(inst)) == [ap.FOLDER]
+            shutil.rmtree(d)
+        if not stopped:
+            break
+        n += 1 if n < 6 else 7
+    assert runs or name in ("rename", "mkdir", "rmdir", "remove", "unlink")
+
+
+def test_a_pack_file_the_user_changed_comes_along(zips, tmp_path):
+    inst, cur = _installed_with_staged(zips, tmp_path)
+    f = next(cur.rglob("*.blend"))
+    rel = f.relative_to(cur).as_posix()
+    f.write_bytes(b"x" * f.stat().st_size)                              # the same size, another content
+    assert ai.own_files(str(cur)) == [rel]
+    ai.swap(str(inst), APP)
+    assert f.with_name(f.stem + " (own).blend").read_bytes().strip(b"x") == b"" and not ai.damage(str(cur), APP)
+
+
+@pytest.mark.parametrize("broken", [False, True])
+def test_a_file_put_into_a_waiting_pack_that_is_thrown_away_goes_to_the_pack_in_use(zips, tmp_path, broken):
+    inst, cur = _installed_with_staged(zips, tmp_path)
+    (inst / ai.NEW / "mine.png").write_text("mine")
+    if broken:
+        (inst / ai.NEW / "pack.json").write_text("{")
+    else:
+        next((inst / ai.NEW).rglob("*.blend")).write_bytes(b"damaged")
+    res = ai.swap(str(inst), APP)
+    assert res["state"] == ("none" if broken else "damaged") and (cur / "mine.png").read_text() == "mine"
+    assert not (inst / ai.NEW).exists() and not ai.damage(str(cur), APP)
+    assert not [f for f in ai.own_files(str(cur)) if "(own)" in f]                   # a damaged file is not the user's
+
+
+def test_a_short_refusal_and_a_read_only_part_are_no_reason_to_stay(zips, tmp_path, monkeypatch):
+    inst, cur = _installed_with_staged(zips, tmp_path)
+    (cur / "mine.txt").write_text("mine")
+    os.chmod(cur / "mine.txt", 0o444)
+    part = inst / ai.NEW / ("mine.txt" + ai.COPYING)                    # left by a carry that was cut off
+    part.write_text("mi")
+    os.chmod(part, 0o444)
+    real, refused = {n: getattr(os, n) for n in ("rename", "replace")}, []
+
+    def once(name):
+        def call(*a, **k):
+            if (name, a[0]) not in refused:
+                refused.append((name, a[0]))
+                raise PermissionError(13, "a virus scan")
+            return real[name](*a, **k)
+        return call
+    for n in real:
+        monkeypatch.setattr(os, n, once(n))
+    res = ai.swap(str(inst), APP)
+    assert res["state"] == "swapped" and len(refused) == 3
+    assert (cur / "mine.txt").read_text() == "mine" and os.listdir(inst) == [ap.FOLDER]
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="links need a right of their own on Windows")
+def test_a_link_in_the_pack_folder_moves_along_and_is_never_entered(zips, tmp_path):
+    inst, cur = _installed_with_staged(zips, tmp_path)
+    out = tmp_path / "library"
+    out.mkdir()
+    (out / "a.blend").write_text("a")
+    os.symlink(out, cur / "my library")
+    ai.swap(str(inst), APP)
+    assert os.path.islink(cur / "my library") and (out / "a.blend").read_text() == "a" and not (inst / ai.OLD).exists()
+
+
+def test_cancel_while_every_file_is_checked_stages_nothing(zips, tmp_path):
+    lst = listing(zips["1.1.0"])
+    seen = []
+    with pytest.raises(ai.StageError, match="stopped"):
+        ai.stage(str(zips["1.1.0"] / lst["file"]), str(tmp_path), lst, APP,
+                 progress=lambda done, total: seen.append(done), should_stop=lambda: bool(seen))
+    assert seen and not os.listdir(tmp_path)
+
+
+def test_two_programs_that_stage_the_same_pack_do_not_disturb_each_other(zips, tmp_path, monkeypatch):
+    lst = listing(zips["1.1.0"])
+    z = str(zips["1.1.0"] / lst["file"])
+    done = []
+
+    def second(*_):                                  # in the middle of the first one's check: another program stages it
+        if not done:
+            done.append(1)
+            with monkeypatch.context() as m:
+                m.setattr(os, "getpid", lambda: 424242)
+                ai.stage(z, str(tmp_path), lst, APP)
+    ai.stage(z, str(tmp_path), lst, APP, progress=second)
+    assert done and ai.staged(str(tmp_path)) == "1.1.0" and os.listdir(tmp_path) == [ai.NEW]
+    assert not ai.damage(str(tmp_path / ai.NEW), APP)
 
 
 # ---------------------------------------------------------------------------------------------- the app's side
@@ -280,6 +448,7 @@ def app(tmp_path, monkeypatch):
     inst = tmp_path / "FresingRender"
     inst.mkdir()
     monkeypatch.setitem(bai.TEST, "install_dir", str(inst))
+    monkeypatch.setitem(bai.TEST, "online", True)
     monkeypatch.setitem(bai.STATE, "company", {"folder": "", "update": True, "badge": ""})
     monkeypatch.setitem(bai.STATE, "check", {"state": "idle"})
     monkeypatch.setitem(bai.STATE, "swap", {})
@@ -317,6 +486,46 @@ def test_the_app_offers_downloads_and_puts_in_place_a_newer_pack(app, zips, tmp_
     res = bai.swap_at_start()
     assert res["state"] == "swapped" and bai.installed() == "1.1.0"
     assert bai.check(url)["state"] == "none"
+
+
+def test_the_app_finishes_a_swap_that_was_stopped(app, zips, tmp_path):
+    bai, inst = app
+    cur = unzip_to(zips["1.0.0"] / "FresingAssets-1.0.0.zip", inst)
+    (cur / "mine.txt").write_text("mine")
+    os.replace(cur, inst / ai.OLD)                                      # … and the PC went off
+    bai.swap_at_start()
+    assert bai.installed() == "1.0.0" and (cur / "mine.txt").read_text() == "mine" and not (inst / ai.OLD).exists()
+
+
+def test_nothing_is_fetched_once_online_access_is_off(app, zips, tmp_path, monkeypatch):
+    bai, inst = app
+    unzip_to(zips["1.0.0"] / "FresingAssets-1.0.0.zip", inst)
+    offer = bai.check(_folder(zips, tmp_path, "1.1.0"))
+    fetched = []
+    monkeypatch.setattr(bai.core_updates, "download", lambda *a, **k: fetched.append(a))
+    bai.STATE["check"] = offer
+    monkeypatch.setitem(bai.TEST, "online", False)                      # switched off after the offer
+    assert bai.start_download(blocking=True) == bai.TEXT_OFFLINE and not fetched and not bai.DL.get("active")
+    answers = [True, False]                                             # … and between the press and the first byte
+    monkeypatch.setattr(bai, "online", lambda: answers.pop(0))
+    assert bai.start_download(blocking=True) == "" and bai.DL["error"] == bai.TEXT_OFFLINE and not fetched
+    monkeypatch.undo()
+    import bpy
+    assert bai.TEST["online"] is None and bai.online() == bool(bpy.app.online_access)
+
+
+def test_a_download_leaves_another_programs_files_alone(app, zips, tmp_path):
+    bai, inst = app
+    offer = bai.check(_folder(zips, tmp_path, "1.1.0"))
+    folder = bai.download_dir()
+    os.makedirs(folder)
+    fresh, stale = os.path.join(folder, "FresingAssets-1.1.0-7.zip.part"), os.path.join(folder, "FresingAssets-1.0.0.zip")
+    for p in (fresh, stale):
+        open(p, "w").close()
+    os.utime(stale, (1, 1))
+    bai.STATE["check"] = offer
+    assert bai.start_download(blocking=True) == "" and not bai.DL["error"]
+    assert os.listdir(folder) == [os.path.basename(fresh)] and ai.staged(str(inst)) == "1.1.0"
 
 
 def test_the_app_without_a_listing_or_with_a_bad_one(app, zips, tmp_path):

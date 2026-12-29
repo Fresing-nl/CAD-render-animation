@@ -345,6 +345,22 @@ class FRESING_OT_group_select(bpy.types.Operator):
         return {"FINISHED"}
 
 
+def _selected_group_parts(context):
+    """Walk each selected branch once, even when the selection includes its children."""
+    tree = logic.Tree(context.scene)
+    seen = set()
+    for ob in context.selected_objects:
+        stack = [ob]
+        while stack:
+            part = stack.pop()
+            if part in seen:
+                continue
+            seen.add(part)
+            if part.get(build.PROP_KIND) == "part" and part.type == "MESH":
+                yield part
+            stack.extend(tree.children(part))
+
+
 class FRESING_OT_group_assign(bpy.types.Operator):
     """Puts the parts selected in the view in this group, whatever the rules say. Back to the rules undoes
     that"""
@@ -359,13 +375,9 @@ class FRESING_OT_group_assign(bpy.types.Operator):
             return {"CANCELLED"}
         group = s.groups[s.groups_index].name
         n = 0
-        tree = logic.Tree(context.scene)
-        for ob in context.selected_objects:
-            targets = [ob] + tree.descendants(ob)
-            for t in targets:
-                if t.get(build.PROP_KIND) == "part" and t.type == "MESH":
-                    t["fr_group_manual"] = group
-                    n += 1
+        for part in _selected_group_parts(context):
+            part["fr_group_manual"] = group
+            n += 1
         logic.apply_rules(context.scene)
         self.report({"INFO"}, f"{plural(n, 'part')} put in {group}")
         return {"FINISHED"}
@@ -381,12 +393,10 @@ class FRESING_OT_group_unassign(bpy.types.Operator):
 
     def execute(self, context):
         n = 0
-        tree = logic.Tree(context.scene)
-        for ob in context.selected_objects:
-            for t in [ob] + tree.descendants(ob):
-                if "fr_group_manual" in t:
-                    del t["fr_group_manual"]
-                    n += 1
+        for part in _selected_group_parts(context):
+            if "fr_group_manual" in part:
+                del part["fr_group_manual"]
+                n += 1
         logic.apply_rules(context.scene)
         self.report({"INFO"}, f"{plural(n, 'part')} {verb(n, 'follows', 'follow')} the rules again")
         return {"FINISHED"}

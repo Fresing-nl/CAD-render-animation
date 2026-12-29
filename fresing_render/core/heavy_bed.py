@@ -33,9 +33,6 @@ class Bed:
     hangs: np.ndarray                   # (frames, pairs) m a pair does not reach the ground
     needs: np.ndarray                   # (frames,) rad the bed would have to lean for every pair to reach the ground
     said: list = field(default_factory=list)
-    least: np.ndarray | None = None     # (frames,) between ``least`` and ``top`` every pair reaches the ground …
-    top: np.ndarray | None = None
-    want: np.ndarray | None = None      # … and where it would like to be
 
 
 def dilated(ground, along, r: float) -> np.ndarray:
@@ -48,10 +45,13 @@ def dilated(ground, along, r: float) -> np.ndarray:
     for i in range(g.shape[1]):
         if np.ptp(g[:, i]) < 1e-5:
             continue
-        order = np.argsort(s[:, i], kind="stable")
-        q, v = s[order, i], g[order, i]
+        # (looked up on the way it went, not by how far it stands from the start: it may have come back beside where it was)
+        way = np.r_[0.0, np.cumsum(np.abs(np.diff(s[:, i])))]
         for u in (-.85, -.6, -.35, .35, .6, .85):
-            out[:, i] = np.maximum(out[:, i], np.interp(s[:, i] + u * r, q, v) - r * (1 - math.sqrt(1 - u * u)))
+            at = way + u * r
+            off = np.minimum(np.abs(np.interp(at, way, s[:, i]) - s[:, i]), abs(u) * r)
+            off = np.where((at < 0) | (at > way[-1]), abs(u) * r, off)
+            out[:, i] = np.maximum(out[:, i], np.interp(at, way, g[:, i]) - r + np.sqrt(r * r - off * off))
     return out
 
 
@@ -139,22 +139,24 @@ def between(want, least, top, fps: float) -> np.ndarray:
     return best[1]
 
 
-def level(ground, places, low: float, high: float, height, lean=(0.0, 0.0), most=0.0, fps: float = 25.0, numbers=None, metres=None, shared=None, say: bool = True) -> Bed:
-    """``ground`` (frames, pairs) under every pair, ``places`` (pairs, 2). ``height`` = the bed asked above the mean ground, ``lean`` = the slopes
-    asked, ``most`` = the most it may lean in all when the ground asks for it (each a number or one a frame; what was asked is always allowed).
-    ``shared`` = (want, least, top, needs) of two beds under one load (``together``)."""
-    g, P = np.asarray(ground, float), np.asarray(places, float).reshape(-1, 2)
+def level(ground, places, low: float, high: float, height, lean=(0.0, 0.0), most=0.0, fps: float = 25.0, numbers=None, metres=None, say: bool = True) -> Bed:
+    """``ground`` (frames, pairs) under every pair, ``places`` (pairs, 2), or (frames, pairs, 2) where they move to each other (two transporters
+    under one load, ``heavy_pair.plane``). ``height`` = the bed asked above the mean ground, ``lean`` = the slopes
+    asked, ``most`` = the most it may lean in all when the ground asks for it (each a number or one a frame; what was asked is always allowed)."""
+    g, P = np.asarray(ground, float), np.asarray(places, float)
+    Px, Py = P[..., 0], P[..., 1]
     n = len(g)
     full = lambda v: np.broadcast_to(np.asarray(v, float), (n,)).copy()                      # noqa: E731
     ask, a0, b0, cap = full(height), full(lean[0]), full(lean[1]), full(most)
     room = high - low - 2 * SPARE
     a, b, needs = a0.copy(), b0.copy(), np.hypot(a0, b0)
-    f = g - a0[:, None] * P[:, 0] - b0[:, None] * P[:, 1]
+    f = g - a0[:, None] * Px - b0[:, None] * Py
     need = np.nonzero(np.ptp(f, axis=1) > room)[0]
     last = None
     for k in need.tolist():
-        if last is None or np.abs(f[k] - last[0]).max() > 1e-6:
-            last = (f[k], least_lean(P, f[k], room))
+        Q = P[k] if P.ndim == 3 else P
+        if last is None or np.abs(f[k] - last[0]).max() > 1e-6 or np.abs(Q - last[2]).max() > 1e-6:
+            last = (f[k], least_lean(Q, f[k], room), Q)
         da, db = last[1]
         needs[k] = math.hypot(a0[k] + da, b0[k] + db)
         top = max(cap[k], math.hypot(a0[k], b0[k]))
@@ -168,49 +170,29 @@ def level(ground, places, low: float, high: float, height, lean=(0.0, 0.0), most
     w = int(round(CALM * fps / 2))
     if len(need):
         a, b = a0 + soft(a - a0, w), b0 + soft(b - b0, w)
-        f = g - a[:, None] * P[:, 0] - b[:, None] * P[:, 1]
+        f = g - a[:, None] * Px - b[:, None] * Py
     lo, hi = f.max(1) + low, f.min(1) + high                    # between these every pair reaches the ground
     want = soft(f.mean(1) + ask, w) if np.ptp(f.mean(1)) > 1e-6 else f.mean(1) + ask
-    if shared is not None:
-        z = np.maximum(np.minimum(between(*shared[:3], fps), np.maximum(lo, hi)), lo)
-        needs = np.maximum(needs, shared[3])
-    else:
-        z = between(want, lo, hi, fps)
+    z = between(want, lo, hi, fps)
     up = z[:, None] - f
     hangs = np.maximum(up - high, 0.0)
-    out = Bed(z, a, b, np.clip(up, low, high), hangs, needs, least=lo, top=hi, want=want)
+    out = Bed(z, a, b, np.clip(up, low, high), hangs, needs)
     if say and hangs.max() > .004:
         first = math.degrees(math.atan(float(needs[hangs.max(1) > .004].max())))
         helps = None
         for deg in dict.fromkeys(min(math.ceil(first * q * 10) / 10, MOST_LEAN) for q in (1.0, 1.25, 1.6, 2.2, 9e9)):
-            if shared is not None or math.radians(deg) > 0 and level(g, P, low, high, height, lean, math.tan(math.radians(deg)), fps, say=False).hangs.max() <= .004:
+            if math.radians(deg) > 0 and level(g, P, low, high, height, lean, math.tan(math.radians(deg)), fps, say=False).hangs.max() <= .004:
                 helps = deg
                 break
         out.said = _say(out, numbers, metres, helps)
     return out
 
 
-def together(one: Bed, two: Bed, apart: float, slope, most, fps: float) -> tuple:
-    """Two beds under one long load, their middles ``apart`` metres, the first one ahead: what each gets as ``shared`` so the load keeps the slope asked
-    (``slope``), and leans more only as far as it may (``most``) when one of the two cannot reach;
-    and by how much more both lean."""
-    n = len(one.z)
-    slope, most = (np.broadcast_to(np.asarray(v, float), (n,)) for v in (slope, most))
-    o = .5 * apart * slope
-    # the lead's and the other's bounds, seen from the middle between them
-    l1, t1, l2, t2 = one.least - o, one.top - o, two.least + o, two.top + o
-    gap = np.where(l1 > t2, l1 - t2, np.where(l2 > t1, t1 - l2, 0.0))                          # + = the front one has to stand higher
-    w = int(round(fps))
-    reach = np.where(np.abs(gap) > 1e-9, gap + np.sign(gap) * 2 * SPARE, 0.0)
-    wide = np.where(_far(reach, w, True) > -_far(reach, w, False), _far(reach, w, True), _far(reach, w, False))
-    more = soft(np.clip(wide / apart, -np.maximum(most - np.abs(slope), 0.0), np.maximum(most - np.abs(slope), 0.0)), w)
-    e = .5 * apart * more
-    least, top = np.maximum(l1 - e, l2 + e), np.minimum(t1 - e, t2 + e)
-    want = .5 * (one.want + two.want)
-    z = between(want, least, top, fps)
-    needs = np.where(np.abs(gap) > 1e-9, np.abs(slope) + np.abs(gap) / apart, 0.0)
-    free = np.full(n, -np.inf), np.full(n, np.inf)
-    return (z + o + e, *free, needs), (z - o - e, *free, needs), more
+def on_plane(ground, places, low: float, high: float, z, a, b) -> Bed:
+    """The arms under a bed whose plane is given (``heavy_pair.plane``): what a pair does not reach hangs."""
+    P = np.asarray(places, float).reshape(-1, 2)
+    up = z[:, None] + a[:, None] * P[:, 0] + b[:, None] * P[:, 1] - np.asarray(ground, float)
+    return Bed(z, a, b, np.clip(up, low, high), np.maximum(up - high, 0.0), np.hypot(a, b))
 
 
 def _say(bed: Bed, numbers, metres, helps) -> list:
