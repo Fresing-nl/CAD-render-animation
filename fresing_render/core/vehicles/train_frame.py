@@ -16,10 +16,11 @@ from typing import Callable, Optional
 
 from . import kit
 from .modular import Clash, Frame, Module, Shelf, joined, small
-from .spec import Design, Field, Kind, Number, Option, Several, design_of
+from .spec import Design, Field, Kind, Number, Option, Several, Text, design_of
+from .words import SIGNS
 
 KINDS_OF_RAIL = (("rail_loco", "Locomotive", 1), ("rail_wagon", "Goods wagon", 2), ("rail_coach", "Coach or train car", 3), ("rail_metro", "Metro car", 4), ("rail_tram", "Tram", 5))
-GROUPS = ("Body", "Running gear", "Ends", "On it", "Load", "Driving")
+GROUPS = ("Body", "Lettering", "Running gear", "Ends", "On it", "Load", "Driving")
 GAUGES = ((1.435, "Normal, 1435 mm"), (1.0, "Metre, 1000 mm"), (1.067, "Cape, 1067 mm"), (1.52, "Russian, 1520 mm"), (1.668, "Iberian, 1668 mm"), (.75, "Narrow, 750 mm"), (.6, "Field railway, 600 mm"))
 
 # triangles: close, near, light. More is thinned out. The whole vehicle: 300,000, 60,000, 6,000, far 300 (tasks/0885-simple-and-detailed-vehicles.md)
@@ -76,11 +77,14 @@ class Body(Module):
     low: Callable = lambda v: 0.0       # metres in its middle that hang lower than the wheels are high
     belly: Callable = lambda v: 0.0     # metres of height free under the floor between the bogies
     roof: Callable = lambda v: ()       # where something can stand on the roof: ((from, to), …) front to back
+    stand: Optional[Callable] = None    # the height at which those things stand; None = at the highest point (task 0905b)
     holds: Optional[Callable] = None    # tonnes it holds (ore, oil, grain); None = its load stands in ``bays`` or it has none
     bays: Callable = lambda v: ()
     doors: Callable = lambda v: ()      # ((x, width, the floor's height there), …): the same on both sides
     waist: Callable = lambda v: 1.2     # the height of a two-colour line
     usual: dict = field(default_factory=dict)   # {"gear": "goods", "head": "wall", …}: with this body when the start does not say
+    says: tuple = ()                    # what it has a place for: "number", "name" (strips: ``words.strip``), "mark" (the middle of its side: ``Model.logo``)
+    zone: int = 1                       # its paint can have a colour beside the cabs' (they are zone 0)
     role = "body"
 
 
@@ -89,6 +93,7 @@ class Head(Module):
     """What a body ends in: a cab, a gangway, a nose. x = 0 where it meets the body, it stands out to +x; the rear one is turned."""
     kinds: tuple = ("rail_coach",)
     long: Callable = lambda v: 0.0      # metres it adds
+    says: tuple = ()                    # as ``Body.says``
     role = "head"
 
 
@@ -240,7 +245,7 @@ def designs() -> list:
     out = []
     for s in sorted(modules("start"), key=lambda s: s.id):
         out.append(Design("rail_" + s.id, s.label, s.kind, lambda sp: FRAME.layout(sp).size(), make, version=s.version, weight=s.weight, offered=s.offered, colour=s.colour, about=s.about,
-                          zones=lambda sp: False, waist=lambda sp: FRAME.layout(sp).waist(), couplings=lambda sp: {}, fields=(), frame=FRAME))
+                          zones=lambda sp: sp["kind"] != "rail_wagon" or bool(body_of(sp).gives), waist=lambda sp: FRAME.layout(sp).waist(), couplings=lambda sp: {}, fields=(), frame=FRAME))
     return out
 
 
@@ -325,7 +330,15 @@ def _fields(design, kind, body, head, tail, gear) -> tuple:
     g = module("gear", gear)
     if any(f.id == "motor" for f in g.fields) or any(True for _k in g.driven(_Any())):
         out += [Number("power", "Power", 0.0, 12000.0, 10.0, "kW", False, "Driving"), Number("pull", "Pull at the start", 0.0, 900.0, 1.0, "kN", False, "Driving")]
+    says = {q for m in (b, module("head", head), module("head", tail)) for q in m.says}
+    out[1:1] = [replace(f, options=tuple(sorted(f.options, key=lambda o: o.id != usual(sp, f.id)))) if usual(sp, f.id) in f.ids() else f for f in LETTERING if f.id in says or f.id == "word" and "mark" in says]
     return (*out, Number("speed", "Fastest", 5.0, 400.0, 5.0, "km/h", False, "Driving"))
+
+
+# what stands on it (0905b): a module that draws a place for one names it in ``says``; how it is drawn: ``words.py``, ``blender/vehicle_marks.py``
+LETTERING = (Text("number", "Number", 20, "Lettering", SIGNS), Text("name", "Name", 20, "Lettering", SIGNS),
+             Field("mark", "On the side", (Option("fr", "Fr emblem"), Option("logo", "Own logo"), Option("word", "A word"), Option("none", "Nothing")), False, "Lettering"),
+             Text("word", "The word", 24, "Lettering"))
 
 
 class _Any:

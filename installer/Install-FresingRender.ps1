@@ -660,13 +660,18 @@ function Take-OwnOut {
   foreach ($repo in "user_default", "fresing") {
     $dir = Join-Path $ExtRoot "$repo/fresing_render"
     if (-not (Test-Path -LiteralPath $dir) -or (Is-Link $dir)) { continue }
+    # (looked at again until a look finds nothing of the user's: moving some takes time in which others are saved)
+    for ($look = 0; $look -lt 5; $look++) {
     $w = Walk-Folder $dir
     if ($w.Unread.Count) { throw "$(Full-Path $dir $w.Unread[0]) cannot be read, and it would go with the older version. Restart the PC and run the installer again; if it says the same, look into that folder." }
     $info = Extension-Info $dir
     if ($info.Kind -eq "held") { throw "$(Full-Path $dir $ExtensionList) cannot be read now, so your own files in that folder cannot be told apart. Restart the PC and run the installer again." }
     $wait = Join-Path $OwnWait "$repo/fresing_render"
-    foreach ($rel in $w.Files) { if (-not (Is-ExtensionFile $rel $info $w.Stamp[$rel])) { Move-Own $dir $wait $rel } }
+    $own = @($w.Files | Where-Object { -not (Is-ExtensionFile $_ $info $w.Stamp[$_]) })
+    foreach ($rel in $own) { Move-Own $dir $wait $rel }
     foreach ($rel in $w.Links) { Move-Own $dir $wait $rel -Link }
+    if (-not $own.Count -and -not $w.Links.Count) { break }
+    }
     # a start picture of the user's own in the app's layout (not the one this version came with) is kept beside the new one
     $splash = Join-Path $Portable "scripts/startup/bl_app_templates_user/fresing_render/splash.png"
     $was = Join-Path $dir "app_template_files/splash.png"
