@@ -68,8 +68,8 @@ Render\Own files from Fresing Assets**.
 
 **Files of your own in the install folder stay.** A project, a render or a folder you saved there (also in Blender's
 folder) is not removed: it stays where it is, and the window says how many files stayed and names them. Only what the
-app put there goes. Blender's settings go too, and with them the folders of other add-ons you installed in this Blender:
-only projects and 3D models in those stay. If the window says that a folder could not be read, it stayed whole: restart
+app put there goes, and only while it is as the app wrote it: a file of the app that you saved over stays too. Blender's
+settings go, and the program files of other add-ons you installed in this Blender; anything else in their folders stays. If the window says that a folder could not be read, it stayed whole: restart
 the PC and uninstall again. When the assets pack's list is damaged, every file in its folder is kept in Documents, because
 yours cannot be told from the pack's.
 

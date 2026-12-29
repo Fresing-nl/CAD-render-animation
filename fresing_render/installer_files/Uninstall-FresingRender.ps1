@@ -583,6 +583,7 @@ $SettingsNames = @(
     '^config/fresing_demo_kits/[^/]+/.+\.(py|json|toml)$', "^config/fresing_setups/.+\.json($Half)?$",
     '^cache/(kernels|cycles)/.+\.(cubin|ptx|optixir|hipfb|spv|bin|zst|log|lock)$',
     "^(datafiles/fresing_render|extensions/\.user/[^/]+/fresing_render)/cache/.+\.(npz|npy|json|log)($Half)?$",
+    "^(datafiles/fresing_render|extensions/\.user/[^/]+/fresing_render)/cache/[^/]+_[0-9a-f]{12}/textures/\d{3,}_[\w.-]+\.(png|jpe?g|webp|gif|bmp|tga|tiff?|exr|hdr|dds|ktx2?)$",
     '^scripts/presets/.+\.(py|xml)$',
     "^extensions/(\.cache/compat\.dat|[^/]+/\.blender_ext/index\.(json|lock))($Half)?$",
     '^extensions/\.local/lib/[^/]+/site-packages/[^/]+\.dist-info/(RECORD|INSTALLER|REQUESTED)$')
