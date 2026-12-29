@@ -58,5 +58,6 @@ idle 550–600 rpm (https://image-ppubs.uspto.gov/dirsearch-public/print/downloa
 - An older project that holds a truck's shape already gives a second truck of the same choices the old, fixed cab.
 
 **GitHub runs:** the first `[full run]` was red for two old tests (their lists did not know the cab, the front hatch and the new tour set) and two jobs that lost their machine at the start; a second one with the tests corrected.
+Second lot: run 52402153703 green but for `test_bus_note`, which was red on `main` itself then (a note of 0888b was ahead of its code; mended there since, 708510e61); one more `[full run]` with the mended `main` and 0893a's bodies merged in.
 **Tests changed:** `test_vehicles_core.py` took every flap of a truck for a rear tailgate: cab and front hatch are checked on their own now; `test_tour.py` knows the new set has no model file. `test_truck_pieces.py` looks for a truck's parts below the cab too (doors and steering wheel hang on it now). Lists written again: function, PC check and tour dumps.
 **Subagents:** none. **Model:** Opus, effort as set by the owner.
