@@ -15,7 +15,7 @@ def replace_mark(path, before, after, inplace=False):
     data = path.read_bytes()
     assert len(before) == len(after) and before in data
     other = path if inplace else path.with_suffix(".new")
-    other.write_bytes(data.replace(before, after))
+    other.write_bytes(data.replace(before, after, 1))
     os.utime(other, ns=(st.st_atime_ns, st.st_mtime_ns))
     if not inplace:
         other.replace(path)
@@ -60,6 +60,7 @@ def test_wrong_blend1_is_never_put_back(place, monkeypatch):  # noqa: F811
     bpy.context.scene["mark"] = "last"
     bpy.ops.wm.save_as_mainfile(filepath=str(path), compress=False)
     backups.before_save(str(path))
+    backups.keep_changed(str(path))
     previous = Path(str(path) + "1")
     path.rename(previous)
     replace_mark(previous, b"last\0", b"them\0")

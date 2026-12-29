@@ -116,3 +116,32 @@ Then: what the maker made for something goes with it, when nothing else uses it 
 ---
 
 ## Reports
+
+### 1006e – Saves by content
+
+`task/1006e-saves-by-content` from `30ae0d20a` plus 0983 `3f16879cb`. Codex (GPT-6). The brief specifies GPT-6.3 Astra · High. I cannot verify the picker label or effort here. High is appropriate given the risk of losing a save. No subagents.
+
+**Safety first, commit `482424ccb`.** Repeated 1002a 1. With equal size and time, both Save and Restore lost “them” from the backups, even with an edit in place. A wrong `.blend1` also passed the full-disk check. Now SHA-256 identifies the bytes, a retained copy is read back and the source checked again, and Restore removes a duplicate only if the two actual copies match. A server setting only the date later makes no extra backup. Updated the backup section of `docs/guide/020-start-here.md` to explain this.
+
+**0997a.** Repeated the second Blender write. One immediate backup in the same event loop turn may now copy the checked save through the usual temporary file and verify its checksum. A changed disk file, an edit, undo, open, failure, uncertainty or a later turn means a fresh write. Restore always writes the live work. A script can change scene or object properties without setting Blender's dirty flag. Tests caught both cases, so the shortcut also compares those values and the texts.
+
+The review's switch to a small project and back caused one recount per save. Staying in the same project already sometimes reused the list. Dropping the panel tree three times made three unnecessary recounts. With no tree a re-parent could **miss** a recount and leave a part on the wrong model. The saved rows now depend on scene membership, CAD parents, kinds, names, IDs, statistics and workshop data. Undo, redo and open clear them. We still read the inputs on each save because custom properties can change silently. Unchanged inputs skip counting, sorting and writing. The three moves now give zero recounts.
+
+**Milliseconds, median of five for each column.** Same Linux AMD EPYC 9V74, four CPUs, local disk, Blender 5.2.3 bpy with Fresing registered. Before = `477aa7851`. One root, 100 parts per assembly, shared cube, names, IDs, kinds and group as in 0997a. Move one part, update, `save_as_mainfile`, `backups.write_copy`. First three rows switch through the one-part file before each pair. Last three repeat without reopening. All 30 new copies equalled the saved bytes.
+
+| Parts | Reopen | Save before → after | Backup before → after | Pair before → after |
+|---:|:---:|---:|---:|---:|
+| 2,000 | yes | 55.9 → 37.1 | 37.3 → 3.6 | 110.2 → 40.6 |
+| 10,000 | yes | 189.8 → 222.4 | 301.9 → 20.8 | 518.7 → 243.2 |
+| 25,000 | yes | 514.9 → 517.6 | 367.4 → 51.2 | 882.3 → 564.1 |
+| 2,000 | no | 32.1 → 35.9 | 37.4 → 3.9 | 69.3 → 39.6 |
+| 10,000 | no | 156.2 → 164.4 | 179.5 → 18.1 | 340.5 → 182.4 |
+| 25,000 | no | 327.1 → 414.8 | 311.6 → 45.7 | 666.3 → 461.0 |
+
+**Limits.** The pair improved at all sizes. Save alone often took longer with the extra reads and checks. No Windows share measured. A writer racing the final filesystem replacement cannot be excluded by a checksum. The shortcut is for an adjacent backup only. Arbitrary external scripts that bypass Blender's update notifications outside the checked properties were not proven safe.
+
+**Checks.** `FRESING_SAVE_ORDERS=300 ~/venv/bin/python -m pytest -q tests/test_save_orders_1006e.py`. Each seed shuffles ten steps including real Save, Save As, backup, Restore and Undo. A second save uses Blender's copy operation without notifying the window and resets the time. Linux file-size limits simulate a full disk. A stop interrupts either side of Restore's replacement and reopens from disk. Each step checks every saved scene mark, indexing file reads by content. Eight Blender history slots cover the ordinary overwrites in each order. The test uses the block check in place of launching 300 helper processes. Separate 0983 tests exercise the helper and two processes.
+
+The work tests count Blender writes and listing rebuilds. An independent per-part count checks exact rows after 45 changes across two scenes. The guide built and the new paragraph was read back. Local checks of functions, counts, groups, compatibility, task list and next-version entries returned no problems.
+
+Final local runs passed 492 tests (including all 300 orders) and eight model-list and workshop tests. One `[full run]` requested with this push. The lead reads the result and decides on the train.
