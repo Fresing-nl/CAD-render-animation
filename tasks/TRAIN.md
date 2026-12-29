@@ -9,6 +9,19 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0936 · claude/optimistic-thompson-6sr73f · d9b4937980be5fb53dd8798389bead4f7c3eb352 · run 52412536531 · queued 29 Dec 03:24
+task 0931 · claude/adoring-rubin-m9lv29 · 0181c50e0b1093064ba158f636765b2e76039b4e · run 52417232976 · queued 29 Dec 03:24
+task 0890b · claude/zen-fermi-65v24t · 3c6a3081b9301cd91b382967dbff9156b71e49b8 · run 52413581473 · queued 29 Dec 03:25
+task 0894b · claude/nice-galileo-5cy35a · e34f45fb684fd83114ce99d4900cd21a07469ef4 · run 52415878568 · queued 29 Dec 03:27
+task 0934 · claude/happy-goodall-l4baz2 · 048b1f182b2e5c703e805e138c3a218b66e515c0 · run 52415635853 · queued 29 Dec 03:31
+task 0905b · claude/great-noether-tznltb · 29285b9ccc6ff2b56b2cabad9f67441cc764e093 · run 52414855906 · queued 29 Dec 03:50
+task 0935 · claude/clever-ptolemy-vsnaic · 5ffa1ace7fb1f501efae2de77e3aa00aedb1295e · run 52416287760 · queued 29 Dec 03:53
+task 0943 · claude/nice-planck-jz55q7 · 8644fbc2ae29c09f3929f413feea34c4cdf668ae · run 52430853440 · queued 29 Dec 04:01
+task 0870d · claude/youthful-wright-2bzrhs · 08b82c3d37fcab14fe3e3bd53a5f2c8290af8dd0 · run 52435532682 · queued 29 Dec 04:09
+
+## On the train
+
+train 0.2.710 · train/0.2.710 · 15f3d452e051140445aab8e856c2561d1a078cd7 · tasks 0929 · started 29 Dec 03:07 · re-runs 1
 task 0929 · claude/trusting-fermat-wrunxx · b7e42f2f7a7c9be62322a7cb7afaafb3fb9d75ba · run 52411281376 · queued 29 Dec 02:40
 
 ## Left the train
