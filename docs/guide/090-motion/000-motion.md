@@ -11,7 +11,7 @@ its title. **Everything back to CAD position** stays at the top of 4 Motion.
 
 1. Click what should move. With **Subassembly** chosen in 2 Structure, one click takes the whole
    subassembly. "Selected: …" shows what you clicked.
-2. Click **Add rotate joint** or **Add slide joint**.
+2. Open **4 Motion > Joints**. Click **Add rotate joint** or **Add slide joint**.
 3. Click the pivot on the model: a **hole or shaft** (the axis goes through its centre) or a **flat
    face** (the axis stands at right angles to it). The line at the bottom of the window says what to
    do; you can still turn and zoom the view. <kbd>Esc</kbd> or a right-click cancels.
@@ -137,7 +137,7 @@ For a joint you already have, the app works out from the shapes how far it goes 
    along. **Stop** ends it.
 2. **Min** and **Max** are set, and the line under the button says which parts meet: "−60.0 mm (SPINDLE meets STOCK) …
    +500.0 mm (the end of LINEAR RAIL Z)". A slide also ends where the rail it runs on ends.
-3. Tick **Leave 5 mm** first to stop 5 mm before the parts touch.
+   To leave a gap, tick **Leave 5 mm** and click **Find the limits** again.
 
 "Nothing in the way" on one side: that side keeps the limit it has (a slide without one gets 10 m). A spindle that turns all
 the way round gets none. Left out are parts that give way or move by themselves – cylinders, the links of a mechanism,

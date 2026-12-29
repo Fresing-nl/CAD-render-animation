@@ -4,7 +4,8 @@
 <img class="panel" src="img/panel_4_coupling.png" alt="A wheel that follows the trolley: 2.2918° per mm, a wheel of Ø50 mm rolling along">
 
 A joint can **follow** another joint: when that one moves, this one moves with it. One joint then
-drives a whole mechanism – and one animation step moves it all.
+drives a whole mechanism – and one animation step moves it all. To make a wheel roll along a slide,
+use the wheel diameter in the last row of the table.
 
 | Mechanism | Leader → follower | Ratio to type |
 | --- | --- | --- |
@@ -14,8 +15,9 @@ drives a whole mechanism – and one animation step moves it all.
 | Rolling wheel, pinion on a fixed rack | slide → rotate | **° per mm**: 360 ÷ (π × Ø) |
 
 1. Select the joint that should follow (the gear, the second jaw, the nut, the wheel) in the joint list.
-2. Click **Follows a joint**. It picks a joint to follow; change it in the **Joint** field.
-3. Type the **ratio** (its label says the unit, e.g. **° per mm**). The line under it says it in other
+2. Under the joint details in **4 Motion > Joints**, click **Follows a joint**. It picks a joint to follow.
+   Check its name in **Joint** and change it there if needed.
+3. Choose **By a ratio** and type the ratio (its label says the unit, e.g. **° per mm**). The line under it says it in other
    words: "One turn every 157.1 mm: a wheel of Ø50.0 mm rolling along". **Offset** is where it stands
    when the joint it follows is at 0 (usually 0).
 4. Move the leading joint: the follower moves along. Its own value is purple and cannot be dragged.
