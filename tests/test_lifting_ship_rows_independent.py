@@ -304,7 +304,12 @@ def test_what_changes_makes_the_check_old_and_the_rows_new(checked, SR):
         assert LP.stale(sc), name
         kept = {k: r.to_dict() for k, r in live(sc, ld).items() if k in IDS}
         SR.forget(), LP.forget(), lifting.forget()
-        assert kept == {k: r.to_dict() for k, r in live(sc, ld).items() if k in IDS} != before, name
+        fresh = {k: r.to_dict() for k, r in live(sc, ld).items() if k in IDS}
+        assert fresh != before and list(kept) == list(fresh), name
+        for k in fresh:                                      # (places kept or read again differ by float32's last digits)
+            for what, v in fresh[k].items():
+                same = pytest.approx(v, rel=2e-4) if isinstance(v, float) else v
+                assert kept[k][what] == same, (name, k, what)
         setattr(ob, name, was)
         VM.changed(sc)
         W.update()
