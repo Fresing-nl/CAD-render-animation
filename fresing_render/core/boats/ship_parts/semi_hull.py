@@ -208,6 +208,13 @@ def _bays(f, M, parts, many):
     return M - m3.Manifold.batch_boolean(cut, m3.OpType.Add) if cut else M
 
 
+def _named(f) -> list:
+    """[(x, metres free), …]: where her name stands on her sides, near both ends."""
+    B = bays(f)
+    ends = [(p[0] + p[1] / 2, q[0] - q[1] / 2) for p, q in ((B[-2], B[-1]), (B[0], B[1]))]
+    return [((a + b) / 2, b - a - 1.2) for a, b in ends]
+
+
 def _box_side(f, parts, many):
     """What hangs on the box: a gallery along both sides, louvres, pipes, trays, boxes, lamps, ladders down from the deck."""
     if K.light():
@@ -245,7 +252,7 @@ def _box_side(f, parts, many):
             h = g - .42 - .0 * k
             parts.append(PL.tube("SIDE PIPE", mat, [(x0 + .3, s * (w + .22 + .34 * k), h), (x1 - .3, s * (w + .22 + .34 * k), h)], r, 10))
         for x in np.linspace(-b + 6, b - 6, max(5, round(n.box / 14))):  # rain from the deck; a rubbing bar where the deck begins
-            if not any(abs(x - q[0]) < q[1] / 2 + .4 for q in B):
+            if not any(abs(x - q[0]) < q[1] / 2 + .4 for q in (*B, *_named(f))):
                 parts.append(PL.tube("DOWN PIPE", "topside", [(x, s * (w - .02), top - .4), (x, s * (w + .10), top - .6), (x, s * (w + .10), g + .1)], .07, 7))
         parts.append(PL.slab("DECK EDGE BAR", "yellow", -b + 1.2, b - 1.2, *sorted((s * (w - .02), s * (w + .10))), top - .34, top - .16, .02))
     for e in (-1, 1):                                                  # the two short walls: bar, boxes, louvres, ladders
@@ -372,12 +379,9 @@ def _names(f, v, tree, parts):
     top = n.depth - T
     if K.light():
         return
-    B = bays(f)
     h = min(2.6, .30 * n.thick)
     for s in (-1, 1):                                                  # her name near both ends, between two open places, over the gallery
-        for q in (B[-1], B[0]):
-            x = q[0] + (-1 if q is B[-1] else 1) * (q[1] / 2 + .5 * (n.box / len(B) - q[1]))
-            room = n.box / len(B) - q[1] - 2.0
+        for x, room in _named(f):
             parts += _name(v.name, [(h * k, F.on_side(tree, x, top - 1.0 - h * k, s)) for k in (1, .8, .6, .45, .32) if word(v.name, h * k)[1] < room][:1], word)
     for h_, text, up in ((2.4, v.name, 2.9), (1.2, v.port, 4.6)):
         q = h_ * min(1.25, n.thick / 9)

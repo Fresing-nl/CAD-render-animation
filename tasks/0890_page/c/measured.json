@@ -1,0 +1,77 @@
+[
+ [
+  "Crane vessel, 201.6 m: length over all",
+  201.6,
+  201.19
+ ],
+ [
+  "Crane vessel, 201.6 m: beam over all",
+  88.4,
+  88.4
+ ],
+ [
+  "Crane vessel, 201.6 m: keel to main deck",
+  49.5,
+  49.5
+ ],
+ [
+  "Crane vessel, 201.6 m: draught, travelling",
+  11.9,
+  12.2
+ ],
+ [
+  "Crane vessel, 201.6 m: draught, at work (the real crane vessel: at most)",
+  31.6,
+  27.0
+ ],
+ [
+  "Drilling platform, 112 m: length over all",
+  112.0,
+  111.65
+ ],
+ [
+  "Drilling platform, 112 m: beam over all",
+  78.0,
+  78.0
+ ],
+ [
+  "Drilling platform, 112 m: keel to main deck",
+  41.5,
+  41.5
+ ],
+ [
+  "Drilling platform, 112 m: keel to top of the tower",
+  97.5,
+  97.6
+ ],
+ [
+  "Drilling platform, 112 m: draught, at work (the real crane vessel: at most)",
+  23.0,
+  23.0
+ ],
+ [
+  "Living quarters, hull 93.5 m: length with the helideck",
+  106.0,
+  110.04
+ ],
+ [
+  "Living quarters, hull 93.5 m: keel to main deck",
+  35.2,
+  35.2
+ ],
+ [
+  "Living quarters, hull 93.5 m: pontoon, length",
+  93.5,
+  89.11
+ ],
+ [
+  "Living quarters, hull 93.5 m: over the outer sides of the pontoons",
+  64.5,
+  65.4
+ ],
+ [
+  "Living quarters, hull 93.5 m: gangway, reach",
+  38.0,
+  28.0
+ ]
+]

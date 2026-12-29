@@ -98,6 +98,9 @@ MODULE = House("note_house", "Plain house", _make, places=("aft", "fore"), ships
 | `bow`, `stern` | `ends` | over the bow or the transom |
 | `top`, `beside` | `top` | on the house's roof (the larger `likes` stands further forward), at the house's sides |
 
+**A crane also says** (0890c): `near` = where along the deck it would like to stand (`"aft"`, `"fore"` or 0 – 1), `ways(side)` = the turns to try, the first that is free (standard: boom towards the stern, else towards the bow). A crane at a side that is turned round has its outboard side on its other hand: ask for the fact `heads` (1 = towards the bow, -1 = turned round) and swing to `side * heads`, or it swings inboard over the house.
+**A hull with pontoons** gives `hangs_by` in its form (0890c): the metres a thruster hangs from. Its size is judged by that, not by the draught, so it stays when she sinks to work.
+
 ```python
 # ship_parts/note_thing.py
 from .. import fit as F, ship_kit as K
@@ -198,6 +201,7 @@ DESIGN = start(Type(
 - `length` = least, most, usual. `sizes` = real ones `(length, beam, depth, draught)`: numbers are read off the line between them (source: `REF-ships.md`, `tasks/0892/REF-boats.md`).
 - `usual` = `{choice: value or f(length)}`; a module's own choice is `hull_bow`, `house_floors`, `deck_holds` … For boats `house_front` or `house_back` = x where the house begins, and `usual["hull"]` names the hull module.
 - `often` = what Random picks, how often; what is not named is not drawn. `sets` = whole lists with how often. `slim` = length : beam, `flat` = beam : draught, least and most. `free` = least freeboard as a share of her depth.
+- `sunk` = `((length, draught), …)` (0890c): how deep she lies when she fills her tanks to work. She then has the choice "How deep she lies" (`afloat` = `sails` / `works`); any module may ask for the fact `afloat` and stand differently at work (boom up, gangway out). `limits` = `{"beam": (least, most), "depth": …, "draught": …}` where a type goes beyond what a ship has.
 - `vessel` = the nearest of `core/vessel_kinds` (how she turns and stops). `offered=False` until the owner has seen her.
 - Kinds: `ctv small` (0837c1) · `heavy cargo carrier offshore platform` (`ships.py`). A design that is drawn whole, without the frame (`Design(…)`, `tasks/0837/BOAT-API.md` 4), still works beside these.
 

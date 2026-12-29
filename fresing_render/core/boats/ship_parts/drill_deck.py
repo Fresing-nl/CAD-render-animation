@@ -263,7 +263,7 @@ def _racks(p, v, parts, many):
         if k == 0:
             parts.append(O._beam("PIPE SLIDE", (xs + .6, 0, .9), (xe, 0, p.z + .05), 2.0, .35, "body", "yellow"))
             if not light:
-                parts += [O._beam("PIPE SLIDE EDGE", (xs + .6, y, 1.2), (xe, y, p.z + .35), .14, .5, "body", "yellow") for y in (-.98, .98)] + [PL.tube("PIPES", "steel", [(xa + 1.5, .1, 1.35), (xa + 12.6, .1, 1.35)], .14, 9)]
+                parts += [O._beam("PIPE SLIDE EDGE", (xs + .6, y, 1.2), (xe, y, p.z + .35), .14, .5, "body", "yellow") for y in (-.98, .98)] + [PL.tube("PIPES", "steel", [(xa + 1.5, .1, 1.35), (min(xa + 12.6, p.b / 2 - .1), .1, 1.35)], .14, 9)]
     if light:
         return
     many += [("person", {"pose": "WALKING", "look": 2}, [(p.fore[0] + 6, -.7, 1.15, math.pi)])] if p.fore[1] - p.fore[0] > 10 else []
@@ -351,7 +351,8 @@ def _make(v):
 def _rooms(v):
     p = Bed(v)
     c = p.legs + 1.9
-    return ((-p.b / 2, p.b / 2, -p.w / 2, p.w / 2, 0, 9.8), (p.x - p.f - 1, p.x + p.f + 1, -p.f - 1.6, p.f + 1.6, 0, p.z + 1.3), (p.x - c, p.x + c, -c, c, p.z, p.z + p.D * .66), (p.x - 4.6, p.x + 4.6, -4.6, 4.6, p.z, p.z + p.D + 6.0))
+    return ((-p.b / 2, p.b / 2, -p.w / 2, p.w / 2, 0, 9.8), (p.x - p.f - 1, p.x + p.f + 1, -p.f - 1.6, p.f + 1.6, 0, p.z + 1.3), (p.x - c, p.x + c, -c, c, p.z, p.z + p.D * .66), (p.x - 4.6, p.x + 4.6, -4.6, 4.6, p.z, p.z + p.D + 6.0),
+            *(((p.x - .8, p.x + .8, -.8, .8, -v.tall - 14.2, 0),) if on(v.down, v) else ()))
 
 
 def _holes(v):
@@ -363,7 +364,7 @@ MODULE = Deck("drill", "Drill floor, tower and pipes", _make, asks=("bed", "wide
               mass=lambda v: 34.0 * v.derrick + .75 * v.bed * min(v.wide, 64.0) + 900, high=lambda v: 9.0,
               fields=(Number("floor", "Height of the drill floor", 6, 14, .5, "m", True, G), Number("derrick", "Height of the tower on it", 32, 70, 1, "m", True, G), Field("paint", "Colour of the tower", (Option("white", "White, red at the top"), Option("crane", "As the cranes")), True, G), Field("pipes", "Pipes on board", (Option("full", "Racks full"), Option("half", "Half of them"), Option("empty", "None")), True, G),
                       Field("riser", "Great pipes for the way to the sea bed behind the tower", (Option("yes", "Yes"), Option("no", "No, more casing")), True, G), Field("down", "Pipe down to the sea bed", (Option("auto", "When she is sunk to work"), Option("yes", "In place"), Option("no", "Not in place")), True, G)),
-              auto={"floor": lambda f: 9.5 if f["bed"] > 58 else 8.0, "derrick": lambda f: float(np.clip(round(.80 * f["bed"]), 40, 54))})
+              auto={"floor": lambda f: 9.5 if f["bed"] > 58 else 8.0, "derrick": lambda f: float(np.clip(round(.62 * f["bed"]), 36, 48))})
 
 
 # ------------------------------------------------------------------------------------------------- the arm that burns
@@ -409,7 +410,7 @@ def _burner(v):
 
 
 def _burner_rooms(v):
-    arm = (-2.0, 2.0, .3, v.long + 3.0, 1.4, 6.0) if on(v.out, v) else (-1.6, v.long + 2.8, -.4, 2.5, 1.0, 3.6)
+    arm = (-2.0, 2.0, .3, v.long + 3.0, 1.4, 6.0) if on(v.out, v) else (-1.6, v.long + 3.05, -.7, 2.5, 1.0, 3.6)
     return ((-1.6, 1.6, -.7, .95, 0, 8.2), arm)
 
 

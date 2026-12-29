@@ -286,7 +286,7 @@ def _gangway_rooms(v):
     e = p.end + 3.6
     arm = (-1.5, 1.5, 1.0, e, p.H, p.H + 6.2) if p.out else (1.0, e, -1.5, 1.5, p.H, p.H + 3.6)
     arm = arm if p.s > 0 or not p.out else (arm[0], arm[1], -arm[3], -arm[2], *arm[4:])
-    return ((-6.8, 1.6, -2.6, 2.6, 0, p.H), (-3.8, 3.8, -3.8, 3.8, p.H, p.H + 6.4), arm)
+    return ((-6.8, 2.0, -2.6, 2.6, 0, p.H), (-3.8, 3.8, -3.8, 3.8, p.H, p.H + 6.4), arm)
 
 
 GANGWAY = Thing("platform_gangway", "Bridge to a platform, slides out", _gangway, where="edge", likes=.05, most=2, over=True, ships=(60, 260), weight=0, fine=1.6, normal=2.0, far="yellow", size=lambda v: (13.6, 5.2, 11.8), rooms=_gangway_rooms, mass=lambda v: 60 + 1.6 * v.reach, high=lambda v: 6.0, asks=("afloat",),

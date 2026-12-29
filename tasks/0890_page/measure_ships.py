@@ -1,10 +1,11 @@
 """Task 0890b: measures the finished ships in their own triangles against the numbers of the real ones (sources: tasks/0890/REF-ships.md)
-and counts the triangles of every length and load; writes b/measured.json, b/measured_car.json and b/numbers.json.
+and counts the triangles of every length and load; writes b/measured.json, b/measured_car.json and b/numbers.json (0890c: c/…).
 
-    ~/venv/bin/python tasks/0890_page/measure_ships.py [sizes|carrier|count]"""
+    ~/venv/bin/python tasks/0890_page/measure_ships.py [sizes|carrier|count|platforms]"""
 import json
 import os
 import sys
+from concurrent.futures import ProcessPoolExecutor
 
 import bpy  # noqa: F401  (mathutils)
 import numpy as np
@@ -66,6 +67,49 @@ def carrier():
         print(*r)
 
 
+PLATFORMS = (("Crane vessel, 201.6 m", {"design": "crane_platform"}), ("Drilling platform, 112 m", {"design": "drill_platform"}), ("Living quarters, 106 m", {"design": "living_platform"}))
+SAME = ("Living quarters, hull 93.5 m", {"design": "living_platform", "length": 93.5})     # as long as the real one's pontoons
+
+
+def _triangles(q):
+    sp = B.new("platform", **q[1])
+    return q[0], [kit.triangles(F.make(sp, k).parts) for k in ("close", "near", "light", "far")] + [sum(len(u[2]) for u in F.make(sp, "close").many or [])]
+
+
+def platforms():
+    """Task 0890c -> c/measured.json, c/numbers.json: sizes against the real ones, figures at both draughts, triangles."""
+    real = {"crane_platform": {"length": 201.6, "beam": 88.4, "depth": 49.5, "sails": 11.9, "works": 31.6}, "drill_platform": {"length": 112.0, "beam": 78.0, "depth": 41.5, "top": 97.5, "works": 23.0},
+            "living_platform": {"over": 106.0, "depth": 35.2, "pontoon": 93.5, "outer": 64.5, "gangway": 38.0}}
+    said = {"over": "length with the helideck", "length": "length over all", "beam": "beam over all", "depth": "keel to main deck", "sails": "draught, travelling", "works": "draught, at work (the real crane vessel: at most)", "top": "keel to top of the tower", "pontoon": "pontoon, length",
+            "outer": "over the outer sides of the pontoons", "gangway": "gangway, reach"}
+    rows, figures = [], []
+    for name, kw in (*PLATFORMS, SAME):
+        d = kw["design"]
+        L, W = (F.FRAME.layout(B.new("platform", **kw, afloat=a)) for a in ("sails", "works"))
+        m = F.make(B.new("platform", **kw), "close")
+        V = np.concatenate([p.V for p in m.parts])
+        H = np.concatenate([p.V for p in m.parts if p.name.startswith(("HULL", "PONTOON", "BOX", "COLUMN"))])
+        low = H[H[:, 2] < H[:, 2].min() + 3.0]
+        keel, deck = -L.draught, L.areas["main"].z
+        gang = [p.v for p in W.puts if p.module.id == "platform_gangway"]
+        got = {"over": float(np.ptp(V[:, 0])), "length": float(np.ptp(H[:, 0])), "beam": float(np.ptp(H[:, 1])), "depth": deck - keel, "sails": L.draught, "works": W.draught, "top": float(V[:, 2].max()) - keel,
+               "pontoon": float(np.ptp(low[:, 0])), "outer": float(np.ptp(low[:, 1])), "gangway": gang[0].reach if gang else 0.0}
+        if (name, kw) != PLATFORMS[2]:
+            rows += [[f"{name}: {said[k]}", r, round(got[k], 2)] for k, r in real[d].items()]
+        for a, y in () if kw is SAME[1] else (("high", L), ("sunk to work", W)):
+            q = y.figures()
+            figures.append([f"{name}, {a}", round(y.draught, 1), round(q["weight"]), round(q["gm"], 1), round(q["air"], 1) if "air" in q else round(float(V[:, 2].max()) - keel - y.draught, 1)])
+    c = os.path.join(HERE, "c")
+    json.dump(rows, open(os.path.join(c, "measured.json"), "w"), indent=1)
+    todo = (*PLATFORMS, ("Crane vessel, at work", {"design": "crane_platform", "afloat": "works"}), ("Drilling platform, at work", {"design": "drill_platform", "afloat": "works"}), ("Living quarters, at work", {"design": "living_platform", "afloat": "works"}),
+            *((f"{n}, {q} m", {"design": d, "length": q}) for n, d, ls in (("Crane vessel", "crane_platform", (130, 225)), ("Drilling platform", "drill_platform", (92, 135)), ("Living quarters", "living_platform", (92, 125))) for q in ls))
+    with ProcessPoolExecutor(3) as pool:
+        tri = dict(pool.map(_triangles, todo))
+    json.dump({"figures": figures, "triangles": tri}, open(os.path.join(c, "numbers.json"), "w"), indent=1)
+    for r in (*rows, *figures):
+        print(*r)
+
+
 def count():
     out = {}
     for name, kw in (("217 m, empty", {}), ("217 m, with the jacket", {"load": "jacket"}), ("173 m", {"length": 173}), ("275 m, house at the side", {"design": "heavy_transport_open"}),
@@ -80,4 +124,4 @@ def count():
 
 
 if __name__ == "__main__":
-    {"sizes": sizes, "carrier": carrier, "count": count}[sys.argv[1] if len(sys.argv) > 1 else "sizes"]()
+    {"sizes": sizes, "carrier": carrier, "count": count, "platforms": platforms}[sys.argv[1] if len(sys.argv) > 1 else "sizes"]()

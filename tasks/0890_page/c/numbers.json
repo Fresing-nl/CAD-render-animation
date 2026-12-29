@@ -1,0 +1,132 @@
+{
+ "figures": [
+  [
+   "Crane vessel, 201.6 m, high",
+   12.2,
+   128424,
+   22.1,
+   105.3
+  ],
+  [
+   "Crane vessel, 201.6 m, sunk to work",
+   27.0,
+   194424,
+   18.5,
+   90.5
+  ],
+  [
+   "Drilling platform, 112 m, high",
+   10.0,
+   50058,
+   9.2,
+   99.6
+  ],
+  [
+   "Drilling platform, 112 m, sunk to work",
+   23.0,
+   67915,
+   9.1,
+   86.6
+  ],
+  [
+   "Living quarters, 106 m, high",
+   9.2,
+   38475,
+   9.2,
+   61.1
+  ],
+  [
+   "Living quarters, 106 m, sunk to work",
+   18.5,
+   49673,
+   8.7,
+   51.8
+  ]
+ ],
+ "triangles": {
+  "Crane vessel, 201.6 m": [
+   398055,
+   77790,
+   6531,
+   395,
+   1832
+  ],
+  "Drilling platform, 112 m": [
+   328112,
+   70226,
+   6799,
+   398,
+   958
+  ],
+  "Living quarters, 106 m": [
+   309863,
+   59619,
+   6365,
+   392,
+   1271
+  ],
+  "Crane vessel, at work": [
+   398055,
+   77782,
+   6526,
+   395,
+   1832
+  ],
+  "Drilling platform, at work": [
+   329480,
+   70897,
+   6806,
+   400,
+   984
+  ],
+  "Living quarters, at work": [
+   309983,
+   59656,
+   6361,
+   397,
+   1271
+  ],
+  "Crane vessel, 130 m": [
+   323114,
+   65214,
+   6393,
+   398,
+   1190
+  ],
+  "Crane vessel, 225 m": [
+   388969,
+   76781,
+   6535,
+   397,
+   2105
+  ],
+  "Drilling platform, 92 m": [
+   305018,
+   65276,
+   6829,
+   398,
+   782
+  ],
+  "Drilling platform, 135 m": [
+   343715,
+   74123,
+   6841,
+   390,
+   1079
+  ],
+  "Living quarters, 92 m": [
+   292172,
+   54082,
+   6269,
+   395,
+   1104
+  ],
+  "Living quarters, 125 m": [
+   335772,
+   66040,
+   6440,
+   390,
+   1512
+  ]
+ }
+}

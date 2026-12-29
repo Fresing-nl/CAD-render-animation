@@ -202,8 +202,8 @@ def _rooms(v):
     x0, x1, hb, _hf = br
     H = total(v)
     return ((-l - 2.7, l + .5, -w - .5, w + .5, 0, t0 + 1.2), (-l + .5, l + .5, -w - 1.5, w + 1.5, 2 * FLOOR - 1.2, t0 + 1.2), (-l + .8, -l + 6.0, -w + 1.6, -w + 8.8, t0, t0 + 10.2), (-l, xb, .05 * w, w - .2, t0, t0 + 5.4), (-l, xb, -w + 8.8, .1 * w, t0, t0 + 2.8),
-            (xb - 6.0, l + .6, -wu - 1.9, wu + 1.9, t0, t1 + 1.3), (x0 - .9, x1 + 2.3, -hb - 2.0, hb + 2.0, t1, H - .18), (x1 - 2.4, x1 + 2.3, -hb - 2.0, hb + 2.0, t1, H + 1.9), (x0 - .9, x0 + .3, -hb - 2.0, hb + 2.0, t1, H + 1.4),
-            *((x0 - .9, x1 + 2.3, *sorted((s * (hb + 2.0), s * (hb - .3))), t1, H + 1.4) for s in (-1, 1)))
+            (xb - 6.0, l + .6, -wu - 1.9, wu + 1.9, t0, t1 + 1.3), (x0 - 1.25, x1 + 2.65, -hb - 2.35, hb + 2.35, t1, H - .18), (x1 - 2.4, x1 + 2.65, -hb - 2.35, hb + 2.35, t1, H + 1.9), (x0 - 1.25, x0 + .3, -hb - 2.35, hb + 2.35, t1, H + 1.4),
+            *((x0 - 1.25, x1 + 2.65, *sorted((s * (hb + 2.35), s * (hb - .3))), t1, H + 1.4) for s in (-1, 1)))
 
 
 MODULE = House("semi_house", "Block of many floors, bridge on top", _make, normal=1.35, fine=1.1, places=("fore", "aft"), ships=(60, 260), weight=0, share=0, rooms=_rooms, size=lambda v: (v.long, v.wide, total(v)),
