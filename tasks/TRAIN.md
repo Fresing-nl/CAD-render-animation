@@ -9,18 +9,17 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0905b · claude/great-noether-tznltb · 29285b9ccc6ff2b56b2cabad9f67441cc764e093 · run 52414855906 · queued 29 Dec 03:50
+task 0944 · claude/dreamy-keller-1xb3co · 2ac817041f394858599917d8dae58be7be109c45 · run 52431425770 · queued 29 Dec 04:20
+
+## On the train
+
+train 0.2.712 · train/0.2.712 · b33ab81a26c47dbcc46fe0891cc4c1a4f3d63da4 · tasks 0935, 0943, 0937 · started 29 Dec 04:53
 task 0935 · claude/clever-ptolemy-vsnaic · 5ffa1ace7fb1f501efae2de77e3aa00aedb1295e · run 52416287760 · queued 29 Dec 03:53
 task 0943 · claude/nice-planck-jz55q7 · 8644fbc2ae29c09f3929f413feea34c4cdf668ae · run 52430853440 · queued 29 Dec 04:01
-task 0870d · claude/youthful-wright-2bzrhs · 08b82c3d37fcab14fe3e3bd53a5f2c8290af8dd0 · run 52435532682 · queued 29 Dec 04:09
-task 0944 · claude/dreamy-keller-1xb3co · 2ac817041f394858599917d8dae58be7be109c45 · run 52431425770 · queued 29 Dec 04:20
 task 0937 · claude/hopeful-carson-b3mycr · cab536239d3a1bc9b5cca92968dc89da1597cfe1 · run 52423900369 · queued 29 Dec 04:21
 
 ## Left the train
 
-- 28 Dec 01:23 train 0.2.696 landed on main: tasks 0626b (1c87ad5)
-- 28 Dec 01:24 task 0884c waits for the next train: a conflict with task(s) 0857g, 0656a in tools/colour_inventory.py, which are not on main yet
-- 28 Dec 01:24 task 0889c waits for the next train: a conflict with task(s) 0857g, 0656a in tools/colour_inventory.py, which are not on main yet
 - 28 Dec 01:55 train 0.2.697 (tasks 0857g, 0656a) red in run 52194956487 (realapp:pccheck:Exploded, realapp:pccheck:motion.exploded_views, tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target), no single task named: the next train takes at most 1
 - 28 Dec 02:28 task 0857g sent back: train 0.2.697 (tasks 0857g) red in run 52198791143 (realapp:pccheck:Exploded, realapp:pccheck:motion.exploded_views, tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target) – fix, push, wait for green, queue again
 - 28 Dec 02:30 task 0889c waits for the next train: a conflict with task(s) 0656a, 0884c in fresing_render/blender/drive.py, tests/test_tour.py, tools/colour_inventory.py, which are not on main yet
@@ -48,3 +47,6 @@ task 0937 · claude/hopeful-carson-b3mycr · cab536239d3a1bc9b5cca92968dc89da159
 - 29 Dec 04:19 train 0.2.710 landed on main: tasks 0929 (e8126dd)
 - 29 Dec 04:21 task 0905b waits for the next train: a conflict with task(s) 0936, 0931, 0890b, 0894b, 0934 in fresing_render/blender/vehicles.py, fresing_render/core/vehicles/page.py, which are not on main yet
 - 29 Dec 04:51 train 0.2.711 landed on main: tasks 0936, 0931, 0890b, 0894b, 0934 (472cfbc)
+- 29 Dec 04:53 task 0905b sent back: a conflict with main in fresing_render/blender/vehicles.py, fresing_render/core/vehicles/page.py – merge main into your branch, push, queue again
+- 29 Dec 04:53 task 0870d sent back: a conflict with main in tools/ci_layout.py – merge main into your branch, push, queue again
+- 29 Dec 04:53 task 0944 waits for the next train: a conflict with task(s) 0935, 0943 in docs/COMPANY-USE.md, fresing_render/licenses/COMPANY-USE.md, which are not on main yet
