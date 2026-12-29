@@ -114,8 +114,9 @@ Modern electric or diesel **goods locomotive**, then a **container wagon** with 
 - **Runs:** the first full run (52390754225) was red in three tests, all from this task: two lists without the new texts, and a truck's wheel arch 4.5 mm into the turned wheel – a shared search for the front face had been changed for the long train and moved truck parts a little. Mended;
   all 61 road vehicles compared with `main`: the same shapes to a thousandth of a millimetre. The second full run: 52398676474, green (67 min). Sent back once (29 Dec): 0893a's rows for doors and windows and the typed texts met in `ui_vehicles.py`; both stand
   now. Third full run 52414855906, green on its third attempt: three jobs had only passed their time limit, no check failed (`tour.make_3` takes about 460 s, recorded 209.5; 0931 records it).
-- **If 0894b lands first** (it waits ahead in the queue), three places meet: the imports of `blender/vehicles.py` (keep both), its logo function (first the train's `vehicle_marks.choice`, else 0894b's "any paint with a
-  kit" and `_name_colour`), and `SCHEME_COLOURS` in `core/vehicles/page.py` (this task's longer table, and 0894b's `LOGO`). Then `test_train_looks`, `test_train_texts`, `test_vehicle_paint` and 0894b's own tests.
+- **Sent back a second time (29 Dec):** 0883m, 0894b and 0931 had landed in `vehicles.py`, `page.py`, `paint.py`. Settled: a train takes its emblem, word or logo first, every other vehicle the own logo in any paint; the two new
+  schemes have their colours' names on the truck page; the patterns' reach on a wide locomotive goes on in the new `colours_at`. Git could not see one thing: both sides had raised the material's version to the same number for different
+  nodes; it is 7 now, so a project of either side gets the joined material.
   **Model · effort:** Opus · High: right; the session became very long.
 
 # 0905c – Locomotives and wagons · 0905d – Passenger trains, metro, trams

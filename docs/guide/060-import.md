@@ -395,13 +395,24 @@ sheet** (PDF) with every piece, every joint, what to buy and how it goes togethe
 6. **What moves**: every joint has a tick. Leave **The app picks** as it is, or choose how a joint is made (below).
 7. Read **At this size** at the bottom: what gets thicker, what falls away, and which joint is too small – with the
    scale at which it would work. Nothing has been made yet: change the size and read again.
-8. Press **Make**. The status bar shows how far it is; **Esc** stops it. You can keep working meanwhile.
+8. Read **Goes into**, the line above it: the folder, and what happens to a model that is there already (below).
+9. Press **Make**. The status bar shows how far it is; **Esc** stops it. You can keep working meanwhile.
 
 <img class="panel" src="img/print_model.png" alt="The window Model for 3D printing">
 
 When it is done a second window lists the joints that work, what to buy and what was changed. **Open the picture sheet**
 shows the PDF, **Show in folder** the files: `… plate 1.3mf` (all pieces of one bed, laid out, with their names and
 colours), the folder `STL` (one file per piece) and `Gap test - print this first.3mf`.
+
+**Making it again.** The files go to a folder with the model's name. A new model takes the place of the last one only when
+all its files are written and checked. When you stop it, or the disk is full, the last one is still there, whole.
+
+- **Another scale** replaces the last one too; the window says so before you start. Type another **Name** to keep both.
+- **Another project** with the same name gets a folder of its own, "… (2)".
+- **A file of the last one is open** in your slicer: Windows may keep that folder as it is. The new model then goes into
+  "… (2)", and the app says so. The same happens when a file of the new one did not pass its check.
+- **Your own files** in that folder, such as a project of your slicer, stay. Save them under a name of their own: files with
+  the app's names are replaced.
 
 <a id="print-gap"></a>
 #### First print the gap test: which gap your printer needs
@@ -442,7 +453,8 @@ the scale at which it works. A joint without **Limits** is made for 45° each wa
 
 Every joint is checked in numbers over its whole range with the finished pieces: the sheet shows the smallest room on its
 way. What is **not** in the print: joints that follow another joint and motors are off until you tick them; cylinders,
-hoses and cables between two parts that move against each other are left out, because a print cannot make them follow.
+hoses and cables between two parts that move against each other are left out, because a print cannot make them follow. That
+goes for a cable that runs through a moving guide as well. The list and the sheet name each of them.
 
 <a id="print-pieces"></a>
 #### Pieces, thin parts and what falls away

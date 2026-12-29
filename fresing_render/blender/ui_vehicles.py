@@ -1,16 +1,12 @@
-"""5 Scene & Render > Vehicles, and the pages of its windows (task 0836g). The work: ``ops_vehicles.py``.
-
-``draw_page`` draws the choices of whatever vehicle is picked: every heading its fields name is a fold of its own, every field is drawn by its
-``sort``. Who adds choices to a kind of vehicle adds nothing here (``tasks/0836/PAGE.md``)."""
+"""5 Scene & Render > Vehicles, and the window for many (task 0836g). The work: ``ops_vehicles.py``; the page where one
+is put together: ``ui_truck_page.py``, with ``field_row`` = one choice of a vehicle drawn by its ``sort`` from here."""
 from __future__ import annotations
-
-import textwrap
 
 import bpy
 
-from ..core.vehicles import many as M, page as PG, paint, spec as SP
+from ..core.vehicles import many as M, page as PG, spec as SP
 from ..core.words import plural
-from . import lock, ops_vehicles as O, vehicle_pictures as VP, vehicle_sets as S, vehicles as B
+from . import lock, ops_vehicles as O, vehicle_sets as S, vehicles as B
 from .ui import _Panel, big, fold, gap, header_status, hint, missing, steps, wrap
 
 PANEL = "FRESING_PT_road_vehicles"
@@ -22,11 +18,19 @@ def lock_button(row, name: str) -> None:
     row.operator("fresing.veh_lock", text="", icon="LOCKED" if on else "UNLOCKED", depress=on, emboss=on).name = name
 
 
-def _menu(layout, path: str, text: str, act: str = "SET", menu: str = "FRESING_MT_veh_options", icon: str = "NONE") -> None:
+def _menu(layout, path: str, text: str, act: str = "SET", menu: str = "", icon: str = "NONE") -> None:
     r = layout.row(align=True)
     r.context_string_set("fr_vpath", path)
     r.context_string_set("fr_vact", act)
     r.menu(menu, text=text, icon=icon)
+
+
+def _pictures(row, path: str, text: str, act: str = "SET", icon: str = "IMAGE_DATA") -> None:
+    """Opens the options as pictures, on the page's left."""
+    from .ops_truck_page import shown
+    s = shown()
+    o = row.operator("fresing.veh_show", text=text, icon=icon, depress=s["what"] == "field" and s["arg"] == path)
+    o.what, o.arg, o.act = "field", path, act
 
 
 def _one(row, path: str, f, now, why=lambda o: "") -> None:
@@ -37,8 +41,9 @@ def _one(row, path: str, f, now, why=lambda o: "") -> None:
             c.active = not why(o.id)
             op = c.operator("fresing.veh_set", text=o.label, depress=o.id == now)
             op.path, op.value = path, o.id
+        _pictures(r, path, "")
     else:
-        _menu(row, path, PG.label(f, now) or "Choose")
+        _pictures(row, path, PG.label(f, now) or "Choose")
 
 
 def _number(row, path: str, auto: bool, f) -> None:
@@ -55,7 +60,7 @@ def field_row(layout, sp: dict, f) -> None:
     if f.sort == "several":
         row = layout.row(align=True)
         row.label(text=f"{f.label}: {'nothing' if not SP.value(sp, f.id) else ''}".rstrip(": ") if SP.value(sp, f.id) else f"{f.label}: nothing")
-        _menu(row, f.id, "Add…", "ADD", icon="ADD")
+        _pictures(row, f.id, "Add…", "ADD", "ADD")
         lock_button(row, f.id)
         for i, (_id, own, o) in enumerate(PG.entries(sp, f.id)):
             many = o is not None and len(o.fields) > 3                    # a door in a wall: each of its choices gets a row of its own
@@ -105,118 +110,10 @@ def draw_types(layout) -> None:
         c.operator("fresing.veh_pick", text=t, depress=g == p.group).group = g
 
 
-def draw_designs(layout, width: int) -> None:
-    """A picture of every design of the type, side by side."""
-    p = O.page()
-    grid = layout.grid_flow(row_major=True, columns=max(2, min(6, int(width / 128))), even_columns=True, even_rows=True, align=True)
-    for d in PG.designs(p.group, p.sp["design"]):
-        box = grid.box().column(align=True)
-        icon = VP.icon_id(PG.sample(d))
-        if icon:
-            box.template_icon(icon_value=icon, scale=3.7)
-        else:
-            c = box.column()
-            c.scale_y = 3.7
-            c.label(text="No picture" if VP.failed(PG.sample(d)) else "Drawing…", icon="IMAGE_DATA")
-        lines = (textwrap.wrap(d.title, 18) + [""])[:2]
-        for i, t in enumerate(lines):
-            box.operator("fresing.veh_pick", text=t or " ", depress=d.id == p.sp["design"], emboss=d.id == p.sp["design"] or i == 0).design = d.id
-
-
-def draw_paint(layout, context) -> None:
-    p, wm = O.page(), context.window_manager
-    pt = p.sp.get("paint") or {}
-    s = pt.get("scheme", "white")
-    grid = layout.grid_flow(row_major=True, columns=2, even_columns=True, align=True)
-    for name in paint.schemes(p.sp):
-        if name == "company":
-            _menu(grid, "", f"Company: {pt['kit']}" if s == name and pt.get("kit") else "Company colours", menu="FRESING_MT_veh_kits")
-        else:
-            grid.operator("fresing.veh_paint", text=PG.scheme_label(p.sp, name), depress=s == name).scheme = name
-    n = PG.SCHEME_COLOURS.get(s, 0)
-    words = {"cab": ("Frame" if p.group == "trailer" else "Cab", "Body"), "line": ("Colour", "Below", "Line")}.get(s, ("Colour", "Second", "Third"))
-    for i in range(3):                                                  # (always three rows: what is under them stays where it is)
-        row = layout.split(factor=.34, align=True)
-        row.enabled = i < n
-        row.label(text=words[i] if i < len(words) else "Third")
-        r = row.row(align=True)
-        r.prop(wm, f"fr_v_c{i + 1}", text="")
-        r.prop(wm, f"fr_v_c{i + 1}_ral", text="")
-        _menu(r, f"c{i + 1}", "", menu="FRESING_MT_veh_colours", icon="DOWNARROW_HLT")
-
-
 def draw_page(op, context) -> None:
-    """The whole page: type, designs, the vehicle as it is now, its choices."""
-    layout, p = op.layout, O.page()
-    if p is None or SP.design_of(p.sp) is None:
-        wrap(layout, context, "Close this window and press Add vehicle… again", icon="INFO")
-        return
-    O.declare_numbers(p.sp)
-    sp, region = p.sp, context.region
-    scale = context.preferences.system.ui_scale
-    width = region.width / max(.5, scale)
-    draw_types(layout)
-    layout.separator(factor=.5)
-    if width > 820:                                                     # wide: the designs on the left, the vehicle and its choices beside them
-        page = layout.split(factor=.50)
-        draw_designs(page.column(), width * .5)
-        layout, width = page.column(), width * .5
-    else:
-        draw_designs(layout, width)
-        gap(layout)
-    split = layout.split(factor=.40)
-    left, right = split.column(), split.column()
-    icon = VP.icon_id(sp, live=True)
-    if icon:
-        S_["last"], S_["of"] = icon, sp["design"]
-    if S_["last"] and S_.get("of") == sp["design"]:                      # (another design's picture beside this one's name would mislead)
-        left.template_icon(icon_value=S_["last"], scale=9.5)
-    else:
-        c = left.column()
-        c.scale_y = 9.5
-        c.label(text="No picture" if VP.failed(sp) else "First time: drawing…", icon="IMAGE_DATA")
-    chars = max(22, int(width * .40 / 7.0))
-    for t in (textwrap.wrap(SP.title(sp), chars) + ["", ""])[:2]:
-        left.label(text=t)
-    left.label(text=PG.size_words(sp))
-    said = textwrap.wrap(p.said[0], chars) if p.said else []            # its place is always there: nothing jumps
-    for i in range(3):
-        left.label(text=said[i] if i < len(said) else "", icon="INFO" if said and i == 0 else "NONE")
-    row = left.row(align=True)
-    row.scale_y = 1.5
-    row.operator("fresing.veh_random", icon="FILE_REFRESH")
-    row = left.row(align=True)
-    row.label(text="Keep:")
-    for name, text in (("group", "Type"), ("design", "Design")):
-        row.operator("fresing.veh_lock", text=text, icon="LOCKED" if name in p.locks else "UNLOCKED", depress=name in p.locks).name = name
-    if len(p.change) > 1:
-        left.prop(op, "each")
-    for heading, fs in PG.groups_of(sp):
-        body = fold(right, f"fr_vehicle_{heading}", heading, closed=heading not in ("Choices", PG.groups_of(sp)[0][0]),
-                    state=_short(sp, fs))
-        if body is not None:
-            col = body.column(align=True)
-            for f in fs:
-                field_row(col, sp, f)
-    body = fold(right, "fr_vehicle_paint", "Paint", closed=False, state=PG.scheme_label(sp, (sp.get("paint") or {}).get("scheme", "white")))
-    if body is not None:
-        col = body.column(align=True)
-        draw_paint(col, context)
-        row = body.row(align=True)
-        row.label(text="Random keeps the paint")
-        lock_button(row, "paint")
-    body = fold(right, "fr_vehicle_use", "Dirt and lamps", closed=False)
-    if body is not None:
-        row = body.row(align=True)
-        row.prop(context.window_manager, "fr_v_dirt", slider=True)
-        lock_button(row, "dirt")
-        grid = body.grid_flow(row_major=True, columns=3, even_columns=True, align=True)
-        for s in SP.STATES:
-            o = grid.operator("fresing.veh_set", text=O.state_words(s)[0], depress=sp.get("state", "AUTO") == s)
-            o.path, o.value = "state", s
-
-
-S_: dict = {"last": 0}
+    """The whole page (``ui_truck_page.py``)."""
+    from . import ui_truck_page
+    ui_truck_page.draw_page(op, context)
 
 
 def _short(sp: dict, fs) -> str:

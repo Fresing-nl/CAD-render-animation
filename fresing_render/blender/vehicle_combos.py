@@ -233,10 +233,10 @@ def ready(scene, ob):
 
 def _to_parts(scene, root):
     """One of the app's vehicles that is one mesh, as moving parts at the same place: on what it stands on, with what stands on it, in its collections."""
-    from . import lamps, vehicles
+    from . import vehicle_loads, vehicles
     sp, W, name = vehicles.spec(root), root.matrix_world.copy(), root.name
     mine = [it for it in drive.items(scene) if it.thing == root]
-    load = [(o, o.matrix_parent_inverse.copy()) for o in root.children if not _of_the_app(o)]
+    load = [(o, o.matrix_parent_inverse.copy()) for o in vehicle_loads.split(root)[1] if o.parent == root]
     up = (root.parent, root.parent_type, root.parent_bone, root.matrix_parent_inverse.copy(), root.matrix_basis.copy(), root.rotation_mode)
     cols = list(root.users_collection)
     own = {k: root[k] for k in root.keys() if k not in (vehicles.TEXT,) and not k.startswith(("fr_v_", "fr_lamp", "fr_vehicle"))}
@@ -247,14 +247,16 @@ def _to_parts(scene, root):
         o.parent, o.matrix_parent_inverse = new, inv
     for con in root.constraints:
         new.constraints.copy(con)
+    for _o, con in vehicle_loads.held([root]):
+        con.target = new
     vehicles.remove(scene, root)
     new.name = name
     new.rotation_mode = up[5]
     if up[0] is not None:
         new.parent, new.parent_type, new.parent_bone, new.matrix_parent_inverse = up[:4]
     new.matrix_basis = up[4]
-    for o in lamps._family(new):
-        if o in [q[0] for q in load] or not _of_the_app(o) and o != new:
+    for o in vehicle_loads.split(new)[0]:
+        if not _of_the_app(o) and o != new:
             continue
         for col in cols:
             if o.name not in col.objects:

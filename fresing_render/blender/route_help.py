@@ -204,6 +204,7 @@ def other_side(scene, start: dict, wheels: list, end, solve, cut_s=None, spans=(
 # ---------------------------------------------------------------------------
 
 LOAD_ROOM = 0.5         # m: a load hangs under the last wheel within its radius and this
+UPRIGHT = 0.9           # of a joint's axis: it goes up and down
 _NOTES: dict = {}       # (scene, cable) -> (what it was worked out from, the words)
 
 
@@ -213,8 +214,15 @@ def forget() -> None:
 
 def _stamp(scene, item) -> tuple:
     return (item.a_part, item.b_part, item.a_kind, item.b_kind, item.a_free_end, item.b_free_end, item.still, item.joint,
-            tuple((c.carrier, c.side) for c in item.contacts),
-            tuple((j.name, j.follows, len(j.members)) for j in scene.fresing.joints), len(scene.objects))
+            tuple((c.carrier, c.side, c.kind, round(c.radius, 4)) for c in item.contacts),
+            tuple(_joint_stamp(j) for j in scene.fresing.joints), len(scene.objects))
+
+
+def _joint_stamp(j) -> tuple:
+    """What ``_load_under`` asks of a joint: its kind, what it moves, and whether it goes up and down now (its axis, or one
+    it hangs on, turned: task 0937)."""
+    up = j.frame is not None and j.kind == "SLIDE" and abs(float(j.frame.matrix_world.col[2].normalized()[2])) >= UPRIGHT
+    return (j.name, j.kind, j.follows, up, len(j.members), tuple(m.obj.name if m.obj else "" for m in j.members[:20]))
 
 
 def end_note(scene, item) -> str:
@@ -270,7 +278,7 @@ def _load_under(scene, wheel, radius: float, own, end_part):
         if j.kind != "SLIDE" or j == own or j.frame is None or j.motion is None or \
                 j.motion.name in flex._movers(end_part) or j.motion.name in flex._movers(wheel.carrier):
             continue
-        if abs(float(paths._unit(np.array(j.frame.matrix_world, dtype=float)[:3, 2])[2])) < 0.9:
+        if abs(float(paths._unit(np.array(j.frame.matrix_world, dtype=float)[:3, 2])[2])) < UPRIGHT:
             continue
         maps = maps or tree_maps.Maps()
         for top in joints.members(j):

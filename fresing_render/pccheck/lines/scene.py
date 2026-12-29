@@ -249,10 +249,36 @@ def view_size_export(ctx):
     return f"5 000 × 3 000 × 500 mm; STL {n} triangles, OBJ and .glb with {len(doc['materials'])} colours, no pictures"
 
 
+def _print_set_changes(folder: str) -> None:
+    """Task 0935: the made set once more, put in the place of itself – first with a file of it open, as a slicer holds it."""
+    import shutil
+
+    from ...core import print_set as S
+
+    def again():
+        new = S.fresh(folder)
+        shutil.copytree(folder, new, dirs_exist_ok=True)
+        return S.put(new, folder)
+
+    def whole(f):
+        got = S.read(f)
+        return got is not None and all(os.path.isfile(os.path.join(f, n)) for n in got["files"])
+    with open(os.path.join(folder, S.read(folder)["files"][0]), "rb"):
+        to, words = again()
+    _check(whole(folder) and whole(to), f"a set is not whole while a file is open: {words}")
+    if os.name == "nt":
+        _check(to != folder and "stays as it was" in words, f"a set with an open file was replaced: {words}")
+    to, words = again()
+    _check(to == folder and whole(to) and "in place of the last one" in words, f"the last set was not replaced: {words}")
+    left = [n for n in os.listdir(os.path.dirname(folder)) if n.startswith("~")]
+    _check(not left, f"left behind: {left}")
+
+
 @line("view.print_model", "File > Model for 3D printing: the crane made as a model that moves", "0.2.666",
       what="The invented tracked machine at 1 : 150, only its crane shown: the window's words, then Make in a program of its "
            "own – every piece closed and read back, the crane slews, lifts and bends with room on its whole way, the hook on a "
-           "thread, 3MF, STL and the picture sheet written", order=915)
+           "thread, 3MF, STL and the picture sheet written; a new set takes the place of the last one, and leaves it whole while a "
+           "file of it is open", order=915)
 def view_print_model(ctx):
     import bpy
 
@@ -284,6 +310,7 @@ def view_print_model(ctx):
     missing = [f for f in got["files"] if not os.path.isfile(os.path.join(folder, f))]
     _check(not missing, f"not written: {missing}")
     _check(any(f.endswith(".pdf") for f in got["files"]), "no picture sheet")
+    _print_set_changes(folder)
     return f"{len(got['pieces'])} closed pieces, 4 joints with at least {min(v for v in room.values() if v is not None):.2f} mm"
 
 
@@ -3263,6 +3290,51 @@ def maker_terrain(ctx):
             f"render {info['seconds']} s")
 
 
+@line("scene.beach_waves", "Waves on a beach and the wet sand", "0.2.709",
+      what="A beach of sand, gravel and rock under a North Sea: the waves worked out, the ground wet where the last ones were "
+           "and dry above, each ground in its own way; a brush stroke on dry land leaves the waves alone, one in the water works "
+           "them out again; rendered small (processor, draft): judge dark, shining sand beside the foam, pale sand higher up, "
+           "no hard line in the sand or in the water", order=2598)
+def scene_beach_waves(ctx):
+    import time as _time
+
+    import bpy
+
+    from ...blender import maker_coast, ops_maker_terrain as OT, render, shore, shore_example as X, shore_maps
+    scene = ctx.fresh(CRANE_A)
+    t0 = _time.perf_counter()
+    X.set_up(scene)
+    ctx.metric("beach_waves.set_up", _time.perf_counter() - t0, "s")
+    said = X.check(scene)
+    c = maker_coast.current(scene)
+    was = shore.INFO[scene.name]["maps"]
+    x, y = c.place("INLAND")
+    _check(OT.brush_stroke(scene, [(x, y), (x + 4.0, y)], "RAISE", 3.0, 0.3) > 0, "the stroke on dry land did nothing")
+    shore_maps.sync(scene)
+    _check(shore.INFO[scene.name]["maps"].key == was.key, "a stroke on dry land worked the waves out again")
+    x, y = c.place("IN_WATER")
+    OT.brush_stroke(scene, [(x - 6.0, y), (x + 6.0, y)], "RAISE", 6.0, 0.6)
+    t0 = _time.perf_counter()
+    shore_maps.sync(scene)
+    ctx.metric("beach_waves.again", _time.perf_counter() - t0, "s")
+    _check(shore.INFO[scene.name]["maps"].key != was.key, "a stroke in the water left the waves as they were")
+    X.check(scene)
+    t0 = _time.perf_counter()
+    for f in range(2, 8):
+        scene.frame_set(f)
+    ctx.metric("beach_waves.frame", 1000.0 * (_time.perf_counter() - t0) / 6, "ms")
+    scene.camera = X.camera(scene, "PC check beach waves")
+    scene.frame_set(110)
+    bpy.context.view_layer.update()
+    s = scene.fresing
+    _small_output(s)
+    s.use_gpu = False
+    pic = os.path.join(ctx.work, "beach_waves.png")
+    info = render.render_still(scene, s, "draft", filepath=pic)
+    ctx.picture(pic, "beach_waves", "Waves on sand, gravel and rock (processor, draft)", model_check=False)
+    return f"{said}; render {info['seconds']} s"
+
+
 @line("maker.beach", "Surroundings maker: a beach with dunes and the sea, the crane half in the water", "0.2.674",
       what="Fresing > Surroundings maker…, Outdoor > Beach…: a beach made round the test crane, the crane put in about 1 m of "
            "water and stood on the sand there, the sea at low and at middle tide, the sea bed meeting the beach's edge, "
@@ -4479,6 +4551,32 @@ def scene_vehicles(ctx):
     bpy.ops.wm.open_mainfile(filepath=blend)
     _check(len(B.vehicles(bpy.context.scene)) == all_, "vehicles were lost on saving")
     return f"{all_} vehicles; saved and opened again all there"
+
+
+@line("scene.vehicles_own", "Own vehicles: one of every type saved as a file, read back and put down; the page's picture timed", "0.2.713",
+      what="A vehicle of every type is saved as Save as mine… does (in the check's own folder), read back the same, copied and renamed; one is put down "
+           "from its file; the time until the page shows another colour, another grille and another body", order=2650.5)
+def scene_vehicles_own(ctx):
+    from ...blender import ops_vehicles as O, vehicles as B
+    from ...core.vehicles import own as OW, picture as P, spec as SP
+    note = O.own_test(ctx.work)
+    scene = ctx.fresh(CRANE_A)
+    base = next(sp for _i, _n, sp in OW.ready("truck") if sp["design"] == "truck_town")
+    P.draw(P.shape(base, B._folder()), base, P.LIVE)
+    body = next(i for i in ("box", "curtain", "tipper", "flat") if i != base["body"] and not SP.why_not(base, "body", i))
+    grille = next(i for i in SP.field_of(base, "grille").ids() if i != SP.value(base, "grille") and not SP.why_not(base, "grille", i))
+    for name, sp in (("colour", {**base, "paint": {**base["paint"], "c1": "RAL 6018"}}), ("grille", SP.change(base, grille=grille)),
+                     ("body", SP.change(base, body=body))):
+        t0 = time.perf_counter()
+        P.draw(P.shape(sp, B._folder()), sp, P.LIVE)
+        took = time.perf_counter() - t0
+        ctx.metric(f"vehicles.page_{name}", took, "s")
+        _check(took < 90.0, f"another {name} took {took:.1f} s on the page")    # (it hangs; slower than last time is said by the metric)
+    path = OW.save(base, ctx.work, "Check truck", replace=True)
+    ob = B.add(scene, OW.load(path))
+    _update()
+    _check(ob is not None and B.spec(ob)["body"] == base["body"], "the vehicle from the file is another one")
+    return note
 
 
 @line("scene.car_parks", "Car parks: bays on a deck of your own model, a car park, a multi-storey", "0.2.686",

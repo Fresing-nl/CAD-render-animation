@@ -295,7 +295,7 @@ starts, and the step "tooltip check, guide" of `.github/workflows/tests.yml` ins
 
 # 0858e – The lift's checks and the plan (brief 28 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort High (a wrong green row is expensive and hard to see) · **Status:** open – after 0803b and 0852m are on `main` (same files) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (a wrong green row is expensive and hard to see) · **Status:** open – can start · **Branch:** the session's
 **Read first:** `tasks/0858/SHIP-API.md`, `RIDE-API.md` ("For 0858e"), `SETUP-API.md`; the study's section 4 and choices 9 and 10 (`tasks/0616_page/index.html`)
 **Area:** `blender/lifting_path.py`, `lifting_plan.py`, `lifting_zones.py`, `core/lifting_sheet.py`, `core/lifting_drawing.py`, a new module for the ship's rows; tests, tour, PC check, guide. **Not:** the sums (`core/lifting_ship.py`: a fault there is said, mended with a test) · several cranes (0858f) · foundation tools (h)
 
