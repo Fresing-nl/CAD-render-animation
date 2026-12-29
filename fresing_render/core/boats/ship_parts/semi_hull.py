@@ -277,7 +277,7 @@ def _box_side(f, v, parts, many):
             h = g - .42 - .0 * k
             parts.append(PL.tube("SIDE PIPE", mat, [(x0 + .3, s * (w + .22 + .34 * k), h), (x1 - .3, s * (w + .22 + .34 * k), h)], r, 10))
         for x in np.linspace(-b + 6, b - 6, max(5, round(n.box / 14))):  # rain from the deck; a rubbing bar where the deck begins
-            if not any(abs(x - q[0]) < q[1] / 2 + .4 for q in (*B, *_named(f))):
+            if not any(abs(x - q[0]) < q[1] / 2 + .4 for q in (*B, *_named(f), *((q[0] + q[1] / 2 + 3.2, 2.2) for q in B[::2]))):
                 parts.append(PL.tube("DOWN PIPE", "topside", [(x, s * (w - .02), top - .4), (x, s * (w + .10), top - .6), (x, s * (w + .10), g + .1)], .07, 7))
         parts.append(PL.slab("DECK EDGE BAR", "yellow", -b + 1.2, b - 1.2, *sorted((s * (w - .02), s * (w + .10))), top - .34, top - .16, .02))
         timbers = [(k - .32 * run, k + .5 * run) for k, run in zip(f.xs, f.runs)] if v.fenders == "timber" and n.shape == "square" else []
