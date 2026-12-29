@@ -2,7 +2,6 @@
 their glass where it is on real ones."""
 import importlib.util
 import os
-from functools import lru_cache
 
 import bpy  # noqa: F401  (first: it brings mathutils)
 import numpy as np
@@ -10,6 +9,7 @@ import pytest
 
 from fresing_render.core import vehicles as V
 from fresing_render.core.vehicles import bus_frame as F, bus_kit as K, kit, modular, paint
+from bus_shapes import drawn_once  # noqa: F401
 
 TYPES = ("double_coach", "double_city", "old_city", "old_coach")
 
@@ -18,18 +18,9 @@ def lay(t, **more):
     return F.FRAME.layout(V.new("bus", design="bus_" + t, **more))
 
 
-@lru_cache(None)
-def _shape(key, level):
-    return modular.model_of(_PIECE[key], level, False, F.BUDGET)
-
-
-_PIECE: dict = {}
-
-
 def shape(p, level="near"):
-    """The piece in its own place, drawn once for all tests of this file."""
-    _PIECE.setdefault(p.key, p)
-    return _shape(p.key, level)
+    """The piece in its own place."""
+    return modular.model_of(p, level, False, F.BUDGET)
 
 
 def pieces(L, kinds, level="near"):
@@ -43,9 +34,7 @@ def points(L, kinds, *names, level="near"):
     return np.concatenate(got) if got else np.zeros((0, 3))
 
 
-@pytest.mark.parametrize("t", TYPES)
-@pytest.mark.parametrize("level", ("close", "near", "light"))
-def test_the_ends_meet_the_roof_at_every_level(t, level):
+def ends_meet(t, level):                                             # (its test: test_bus_frame_f.py, which draws these ends anyway)
     """The skin of front and rear lies on the roof's line where they meet it, also below the painted edge: the corner glass once stood 5 cm inside it, and at the light level the edge 17 cm above."""
     L = lay(t)
     v = L.level
@@ -66,8 +55,7 @@ def test_the_ends_meet_the_roof_at_every_level(t, level):
             assert len(up) >= 4, (t, level, p.kind, up)
 
 
-@pytest.mark.parametrize("t", TYPES)
-def test_no_step_where_an_end_meets_the_side(t):
+def no_step(t):                                                      # (its test: test_bus_frame_f.py)
     """Cut at the joint, the skin of front and rear lies on the bus's outline all the way from the window band round the roof's edge: a corner once stood 7 mm in and 59 mm out where the other test did not look."""
     L = lay(t)
     top = L.level.roof + L.level.fairing

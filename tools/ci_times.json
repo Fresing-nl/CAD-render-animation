@@ -11,11 +11,11 @@
   "tests/test_auto_contacts.py": 0.6,
   "tests/test_auto_joints.py": 206.2,
   "tests/test_auto_joints_score.py": 32.3,
-  "tests/test_bus_frame.py": 278.8,
-  "tests/test_bus_frame_d.py": 141.2,
-  "tests/test_bus_frame_b.py": 103.5,
-  "tests/test_bus_note.py": 6.0,
-  "tests/test_bus_pieces.py": 311.4,
+  "tests/test_bus_frame.py": 210.7,
+  "tests/test_bus_frame_d.py": 140.0,
+  "tests/test_bus_frame_b.py": 114.5,
+  "tests/test_bus_note.py": 0.1,
+  "tests/test_bus_pieces.py": 199.8,
   "tests/test_cabs_0883c.py": 172.0,
   "tests/test_joint_batch.py": 8.8,
   "tests/test_blender.py": 18.4,
@@ -1410,9 +1410,9 @@
   "tests/test_spmt_break.py": 34.3,
   "tests/test_spmt_frame.py": 47.9,
   "tests/test_spmt_note.py": 1.5,
-  "tests/test_bus_frame_c.py": 179.3,
-  "tests/test_bus_look.py": 51.2,
-  "tests/test_bus_open.py": 185.1,
+  "tests/test_bus_frame_c.py": 95.0,
+  "tests/test_bus_look.py": 46.2,
+  "tests/test_bus_open.py": 260.5,
   "tests/test_print_cables.py": 36.0,
   "tests/test_print_set.py": 27.9,
   "tests/test_swashplate.py": 85.0,
@@ -1431,9 +1431,8 @@
   "tests/test_vehicle_own.py": 61.2,
   "tests/test_vehicle_ready.py": 50.3,
   "tests/test_vehicles_many.py": 27.7,
-  "tests/test_bus_old_double.py": 121.0,
-  "tests/test_bus_frame_e.py": 351.0,
-  "tests/test_bus_frame_f.py": 114.2
+  "tests/test_bus_old_double.py": 110.0,
+  "tests/test_bus_frame_f.py": 165.0
  },
  "jobs": {
   "Precheck (version, counts, groups; picks the mode)": 0.9,
@@ -7776,6 +7775,7 @@
   ],
   "tests/test_bus_note.py": [
    6.0,
+   0.1,
    0.1
   ],
   "tests/test_truck_frame.py": [
@@ -7857,7 +7857,8 @@
    199.3
   ],
   "tests/test_bus_frame_b.py": [
-   103.5
+   103.5,
+   125.4
   ],
   "tests/test_joint_sets.py": [
    21.9
@@ -7879,16 +7880,18 @@
    0.2
   ],
   "tests/test_bus_frame.py": [
-   278.8
+   278.8,
+   142.5
   ],
   "tests/test_bus_frame_d.py": [
-   141.2
+   140.0
   ],
   "tests/test_more_rows.py": [
    0.0
   ],
   "tests/test_bus_pieces.py": [
-   311.4
+   311.4,
+   88.1
   ],
   "tests/test_vans_new.py": [
    460.0,
@@ -8179,13 +8182,15 @@
    20.4
   ],
   "tests/test_bus_frame_c.py": [
-   179.3
+   95.0
   ],
   "tests/test_bus_look.py": [
-   51.2
+   51.2,
+   41.1
   ],
   "tests/test_bus_open.py": [
-   185.1
+   185.1,
+   335.9
   ],
   "tests/test_print_cables.py": [
    36.0
@@ -8252,13 +8257,10 @@
    27.7
   ],
   "tests/test_bus_old_double.py": [
-   121.0
-  ],
-  "tests/test_bus_frame_e.py": [
-   351.0
+   110.0
   ],
   "tests/test_bus_frame_f.py": [
-   114.2
+   165.0
   ]
  }
 }
