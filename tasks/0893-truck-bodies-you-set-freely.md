@@ -111,7 +111,7 @@ that file hung for over 4 minutes (two merge bases), so `main`'s file was taken 
 
 # 0893d – The closed bodies in more detail
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** built, waits for his OK on the pictures · **Started by:** owner, 28 Dec 2026, on 0893a's page: "I want all the options and want them to be made more detailed."
+**Who:** worker · **Model:** Opus · effort High · **Status:** done, his OK on the pictures 29 Dec · **Started by:** owner, 28 Dec 2026, on 0893a's page: "I want all the options and want them to be made more detailed."
 **Area:** `bodies/_closed.py`, `box.py`, `reefer.py`, `furniture.py`, the shapes of `body_places.py`'s things. **Not:** what can be set and its rules (0893a's, all of it stays), new kinds (0893b, c)
 
 The way of 0883b, points 1 and 6 (`tasks/0883/CAB-WAY.md`) and `tasks/0894/BODY-WAY.md` when it is there: real ones first, a camera fitted to photos, ours beside it, ten largest differences, three rounds, the last by a subagent that did not build it.
@@ -158,12 +158,21 @@ A sweep of random bodies (about 460) found what no picture had shown: loose brac
 - `test_body_places_break.py`: `test_older_texts_give_the_same_body` compares places and size, no longer the number of triangles, and its size margin is 35 mm.
 - `core/vehicles/contour.py`: the red tape's corners close; that shows on every body and trailer with contour tape.
 
-**GitHub.** The first lane run was red: `test_slots_random` found the outer lock bar over the middle of the red tape. Moved 7 cm out, its pictures made again.
+**After his OK: the width (`0976/b`).** The door holders stood 102 mm outside the 2.55 m that was said, hinges 51 mm, a grab handle 97 mm, a double door's lock 108 mm, a sliding door 88 mm.
+- The law (Regulation (EU) 2021/535, annex XIII, read at its source) leaves out lamps, tyres and customs seals, not hinges, handles or holders. So the width that is said stays 2.55 m (refrigerated 2.60 m) and is now over everything, shut: the shell is 25.5 mm a side narrower, all six closed bodies.
+- The holders and the grab handle fold flat for the road and come out with the door; the double door's lock and the sliding door are flatter. The insulated side wall is 10 mm thinner, so two pallets still fit beside each other.
+- Saved things in a wall stay where they were. No new pictures for him: the change is 2.5 cm a side.
+- New: 19 tests of the width at all three levels, all red before (71 in `test_body_detail.py` now). `test_older_texts_give_the_same_body` expects the hinges 2.55 cm further in.
+- The fullest bodies are 78,712 and 8,648 triangles, as before.
+
+**After the merge of `main`:** two of this task's metals got names of their own (`bar_zinc`, `bar_cast`): `main` has a "zinc" for machines by now.
+
+**GitHub.** The first lane run was red: `test_slots_random` found the outer lock bar over the middle of the red tape. Moved 7 cm out, its pictures made again. The second lane run was green. After his OK: one `[full run]`, 52602732478 (running when this was written).
 
 **Left open.**
 - **Dirt, scuffs and wear:** 0921's wear is not on `main` yet; the bodies are clean until 0921b brings it.
 - **Close-up** cannot be chosen in the app before 0885b; until then it shows Normal.
-- **A window that slides:** 0893a has "tilts" and "fixed" only, and adding a choice is not this task. Question on the page.
+- **A window that slides:** 0893a has "tilts" and "fixed" only, and adding a choice is not this task. Asked on the page; he has not answered it: for the lead (0893b?).
 - **Mudguards** belong to the axles (0883), not to the body; not changed here.
 - **Tour stop and PC-check line** for the doors: still none (0893a left it to 0883m or this task); better with 0883m's page.
 - The new tail lift and hinge sizes are partly estimates: two makers' pages could not be opened from here.
