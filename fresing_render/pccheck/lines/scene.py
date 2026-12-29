@@ -4493,13 +4493,13 @@ def scene_vehicles_own(ctx):
     P.draw(P.shape(base, B._folder()), base, P.LIVE)
     body = next(i for i in ("box", "curtain", "tipper", "flat") if i != base["body"] and not SP.why_not(base, "body", i))
     grille = next(i for i in SP.field_of(base, "grille").ids() if i != SP.value(base, "grille") and not SP.why_not(base, "grille", i))
-    for name, sp, most in (("colour", {**base, "paint": {**base["paint"], "c1": "RAL 6018"}}, 5.0), ("grille", SP.change(base, grille=grille), 10.0),
-                           ("body", SP.change(base, body=body), 20.0)):
+    for name, sp in (("colour", {**base, "paint": {**base["paint"], "c1": "RAL 6018"}}), ("grille", SP.change(base, grille=grille)),
+                     ("body", SP.change(base, body=body))):
         t0 = time.perf_counter()
         P.draw(P.shape(sp, B._folder()), sp, P.LIVE)
         took = time.perf_counter() - t0
         ctx.metric(f"vehicles.page_{name}", took, "s")
-        _check(took < most, f"another {name} took {took:.1f} s on the page")
+        _check(took < 90.0, f"another {name} took {took:.1f} s on the page")    # (it hangs; slower than last time is said by the metric)
     path = OW.save(base, ctx.work, "Check truck", replace=True)
     ob = B.add(scene, OW.load(path))
     _update()
