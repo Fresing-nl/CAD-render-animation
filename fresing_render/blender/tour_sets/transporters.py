@@ -12,7 +12,7 @@ FILMS = {"yard": ("transporter_corner", "Section round a corner", 0.0, (11.0, 7.
          "long": ("transporter_long", "Long tank round a corner", 90.0, (28.0, 16.0, 1.0), (82.0, -26.0, 36.0))}
 
 
-@tour_set("transporters", "Modular transporters at work", added="0.2.703", order=271)
+@tour_set("transporters", "Modular transporters at work", added="0.2.703", changed="0.2.710", order=271)
 def build_transporters(b: Build):
     from mathutils import Vector
 
