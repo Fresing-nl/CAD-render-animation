@@ -173,7 +173,7 @@ the step's core with a scene of 0904a's; the button comes with 0904c. Hand-over 
 - **Not there:** a big net is laid again as a whole after every change of one turnout (11 s for 68; 0904c will notice it while drawing). Small dents in the stones where a turnout begins.
 - **Not done:** no photo of a real turnout was laid beside the pictures; he judges by eye. No independent tester: the brief asked for none.
 - **Model:** Opus, High: right.
-- **Runs:** two full runs. The first had one red test, `test_rail_shapes`: it counted the sleepers that lie in a turnout's stones as missing; the test was wrong, not the drawing. The second (8fa0bb32a, with that test corrected): waiting for free machines when this was written.
+- **Runs:** two full runs. The first had one red test, `test_rail_shapes`: it counted the sleepers that lie in a turnout's stones as missing; the test was wrong, not the drawing. The second (8fa0bb32a, with that test corrected) is green; its piece 67 hung while it fetched the code and was run once more alone.
 - **His page** is also at https://claude.ai/artifact/64jv8W2VHtHT8oSLphNrWN (only he can open it).
 
 # 0904e – Level crossings
