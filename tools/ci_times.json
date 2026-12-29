@@ -1431,12 +1431,12 @@
   "tests/test_lifting_mixed_0926_b.py": 377.5,
   "tests/test_lifting_mixed_0926_app.py": 159.8,
   "tests/test_lifting_mixed_app.py": 108.0,
-  "tests/test_ship_cargo_cranes.py": 315.3,
-  "tests/test_ship_cargo_ropes.py": 243.0,
+  "tests/test_ship_cargo_cranes.py": 190.0,
+  "tests/test_ship_cargo_ropes.py": 235.0,
   "tests/test_ship_frame_b.py": 258.8,
   "tests/test_ship_frame_c.py": 22.3,
   "tests/test_ship_moves.py": 364.8,
-  "tests/test_ship_cargo.py": 330.0,
+  "tests/test_ship_cargo.py": 320.0,
   "tests/test_ship_cargo_names.py": 170.0,
   "tests/test_ship_levels.py": 400.0
  },
@@ -8261,10 +8261,10 @@
    82.2
   ],
   "tests/test_ship_cargo_cranes.py": [
-   315.3
+   190.0
   ],
   "tests/test_ship_cargo_ropes.py": [
-   243.0
+   235.0
   ],
   "tests/test_ship_frame_b.py": [
    258.8
@@ -8276,7 +8276,7 @@
    364.8
   ],
   "tests/test_ship_cargo.py": [
-   330.0
+   320.0
   ],
   "tests/test_ship_cargo_names.py": [
    170.0

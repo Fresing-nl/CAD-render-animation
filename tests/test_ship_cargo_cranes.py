@@ -7,13 +7,13 @@ import pytest
 
 from fresing_render.core import boats as B
 from fresing_render.core.boats import ship_frame as F
-from test_ship_cargo import each, ship
+from test_ship_cargo import has_cranes, ship, some
 from test_ship_cranes import touched
 
 SPLIT_FROM = "test_ship_cargo"  # a lane run that picks that file picks this one too
 
 
-@each
+@some(lambda d, c: has_cranes(d, c) and c.get("deck_inside", "empty") == "empty")
 def test_her_cranes_turn(design, choices, quay):
     _L, m = ship(design, choices)
     m = dataclasses.replace(m, parts=[p for p in m.parts if not (p.name == "CRANE WIRE" and p.node.startswith("crane_slew"))])     # (what holds the boom is drawn for the lift that was chosen: next test)

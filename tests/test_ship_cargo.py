@@ -28,6 +28,17 @@ NAMES = [f"{d}{''.join(f'-{v}' for v in c.values())}" for d, c, _q in SHIPS]
 each = pytest.mark.parametrize("design, choices, quay", SHIPS, ids=NAMES)
 
 
+def some(which):
+    """``each`` for the ships that a check says something new about: building one takes seconds."""
+    return pytest.mark.parametrize("design, choices, quay", [q for q in SHIPS if which(q[0], q[1])], ids=[n for n, q in zip(NAMES, SHIPS) if which(q[0], q[1])])
+
+
+def has_cranes(design, choices):
+    if design == "inland_ship":
+        return choices.get("length", 110) >= 85                            # (the one that lifts the car off her roof)
+    return design in ("tanker", "gas_carrier") or design == "general_cargo" and choices["length"] >= 118 or design == "bulk_carrier" and choices["length"] in (171, 200)
+
+
 def ship(design, choices, level="near"):
     return _ship(design, json.dumps(choices), level)
 
@@ -47,6 +58,7 @@ def test_nothing_stands_where_something_else_stands(design, choices, quay):
     here = {p.module.id for p in L.puts}
     assert len(L.puts) >= 5 and not set(ALWAYS[design]) - here, (set(ALWAYS[design]) - here, [p.label for p in L.puts])
     assert sum(len(p.T) for p in m.parts) < 80_000
+    assert has_cranes(design, choices) == any(n.startswith("crane_slew") for n in m.moves), "the crane test goes past her"
     for p in m.parts:
         assert np.isfinite(p.V).all(), p.name
     low = min(p.V[:, 2].min() for p in m.parts if p.name.startswith("HULL"))

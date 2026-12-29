@@ -3,13 +3,13 @@ import bpy  # noqa: F401  (mathutils)
 import numpy as np
 
 from fresing_render.core.boats import mooring as MO
-from test_ship_cargo import each, ship
+from test_ship_cargo import ship, some
 from test_ship_ropes import _apart
 
 SPLIT_FROM = "test_ship_cargo"  # a lane run that picks that file picks this one too
 
 
-@each
+@some(lambda d, c: c.get("deck_inside", "empty") == "empty")                # (what lies in her hold meets no rope)
 def test_her_ropes_go_through_their_openings(design, choices, quay):
     L, m = ship(design, choices)
     h = L.hull_put
