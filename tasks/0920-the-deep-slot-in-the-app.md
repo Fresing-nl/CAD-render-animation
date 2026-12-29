@@ -1,7 +1,7 @@
 # 0920 – The deep, narrow slot in the app
 
 **Started by:** lead, 26 Dec 2026 · **Group:** "Tracked machine that digs and lays cable" (0868 – 0874, 0879) · **Before everything else; ready by 1 January 2027**
-**Who:** worker · **Model:** Opus · effort High (new drawn geometry) · **Status:** second lot built, waits for the owner's OK on the new clip · **Branch:** `claude/sweet-wright-eyxpwf`
+**Who:** worker · **Model:** Opus · effort High (new drawn geometry) · **Status:** built, waits for the owner's OK on the new clip · **Branch:** `claude/sweet-wright-eyxpwf`
 **Starts from:** `main`, then merge `claude/dazzling-maxwell-xbndru` (0874, his OK) and `claude/task-0861c-cad-render-oxwfc4` (0861c), unless they are on `main` by then; queues when both are
 **Area:** `blender/soil.py`, `soil_draw.py`, `ops_soil.py`, `ui_soil.py`, `soil_example.py`, `tour_sets/soil.py`; `core/soil.py` only for a fault; tests, PC check, guide. **Not:** `ground_cut.py` (0869b, in round 2), `paths_ground.py` (0870d), the looks (0861c), the tracks (0922)
 
@@ -116,7 +116,8 @@ machine sees a pale lump at the old place and none where it digs now. Not in the
    0925 has an early stop in the same file (`soil_air.nothing`): both fit together; in a merge keep its `_widths` / `nothing` and this `_boxes` / `_blur` / `box`.
 3. **The first shot says its depth:** "Slot 10.0 m deep", worked out for each picture from the ground beside the slot to the chain's lowest tooth (9.99 – 10.05 m).
 
-**Clip:** `Fresing-nl/fresing-render-clips`, `0920/clip.mp4` (both shots, same cameras, 5 s each, every film picture). The branch is one commit on `main`: the first clip and the old model are in no
+**Clip:** `Fresing-nl/fresing-render-clips`, `0920/clip.mp4` (both shots, same cameras, 5 s each, every film picture). Put there on 29 Dec, 03:14; the one of 01:04 had the jumping
+cloud. The second AI looked at that one (`0920/CLIP-2nd.md` there): nothing wrong in the first shot; its cloud point is mended, the others are 0925's. The branch is one commit on `main`: the first clip and the old model are in no
 commit of it. The clip still shows the old machine (0949 allows it).
 **For 0868b's lane:** a new digging chain runs down on the side that digs when its wheels are clicked head first; the app could choose the way by itself.
 
@@ -188,6 +189,6 @@ soil that falls back; where a deep slot crosses a shallower one the wall leans o
 ~50 s without it) and `test_chips` (its render stood still once; green here and in the next runs). 52000701512: two machines hung while fetching the
 code. **52005903233 on f905f4ef5: green**, 174 jobs, 14.6 minutes, with the wall mended after the clip showed it.
 
-**Waits for:** the owner's OK on the clip (10 s: from above at 10 m deep, then the ground cut open at 4 m; made on the web machine); then 0874 and 0861c on `main`, merge `main`, queue.
+**Waits for:** the owner's OK on `0920/clip.mp4` in `Fresing-nl/fresing-render-clips` (10 s: from above at 10 m deep, then the ground cut open at 4 m; made on the web machine); then the merge train. Lands before 0925 and 0879b.
 
 **Model and effort:** Opus · High was right (drawn geometry, a film with five other modules). **Subagent:** one, the independent tester; its findings were mended here.
