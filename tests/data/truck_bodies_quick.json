@@ -1,0 +1,1178 @@
+{
+"box 6.2 smooth none double closed": [
+172,
+3464,
+25510.2,
+4887.1,
+5709.1
+],
+"box 3.8 smooth none double closed": [
+163,
+3164,
+14952.6,
+4435.9,
+5555.7
+],
+"box 6.2 smooth none double all": [
+166,
+3452,
+24037.4,
+6401.5,
+5677.6
+],
+"box 3.8 smooth none double all": [
+157,
+3152,
+13537.4,
+5950.3,
+5524.2
+],
+"box 6.2 smooth none roller closed": [
+73,
+2072,
+9815.2,
+3042.5,
+2388.3
+],
+"box 3.8 smooth none roller closed": [
+64,
+1772,
+5310.4,
+2591.3,
+2234.9
+],
+"box 6.2 smooth none roller all": [
+73,
+1920,
+8876.4,
+2866.7,
+2614.2
+],
+"box 3.8 smooth none roller all": [
+64,
+1620,
+4726.8,
+2415.4,
+2460.8
+],
+"box 6.2 smooth right double closed": [
+190,
+4324,
+26414.0,
+6218.1,
+6868.7
+],
+"box 3.8 smooth right double closed": [
+181,
+4024,
+15856.4,
+5766.8,
+6715.3
+],
+"box 6.2 smooth right double all": [
+184,
+4312,
+25324.4,
+7824.8,
+6837.2
+],
+"box 3.8 smooth right double all": [
+175,
+4012,
+14824.4,
+7373.5,
+6683.8
+],
+"box 6.2 smooth right roller closed": [
+91,
+2932,
+10719.0,
+4373.5,
+3547.9
+],
+"box 3.8 smooth right roller closed": [
+82,
+2632,
+6214.2,
+3922.2,
+3394.5
+],
+"box 6.2 smooth right roller all": [
+91,
+2780,
+10163.4,
+4290.0,
+3773.8
+],
+"box 3.8 smooth right roller all": [
+82,
+2480,
+6013.8,
+3838.7,
+3620.4
+],
+"box 6.2 smooth both double closed": [
+208,
+5184,
+27317.8,
+7549.0,
+8028.3
+],
+"box 3.8 smooth both double closed": [
+199,
+4884,
+16760.2,
+7097.8,
+7874.9
+],
+"box 6.2 smooth both double all": [
+202,
+5172,
+26611.4,
+9248.1,
+7996.8
+],
+"box 3.8 smooth both double all": [
+193,
+4872,
+16111.4,
+8796.8,
+7843.4
+],
+"box 6.2 smooth both roller closed": [
+109,
+3792,
+11622.8,
+5704.4,
+4707.5
+],
+"box 3.8 smooth both roller closed": [
+100,
+3492,
+7118.0,
+5253.2,
+4554.1
+],
+"box 6.2 smooth both roller all": [
+109,
+3640,
+11450.3,
+5713.2,
+4933.4
+],
+"box 3.8 smooth both roller all": [
+100,
+3340,
+7300.7,
+5261.9,
+4780.0
+],
+"box 6.2 posts none double closed": [
+190,
+3968,
+27957.5,
+5890.6,
+6771.2
+],
+"box 3.8 posts none double closed": [
+173,
+3444,
+15784.2,
+4993.5,
+6145.7
+],
+"box 6.2 posts none double all": [
+184,
+3956,
+26484.7,
+7405.0,
+6739.7
+],
+"box 3.8 posts none double all": [
+167,
+3432,
+14369.0,
+6507.9,
+6114.3
+],
+"box 6.2 posts none roller closed": [
+91,
+2576,
+12262.5,
+4046.0,
+3450.4
+],
+"box 3.8 posts none roller closed": [
+74,
+2052,
+6142.0,
+3148.9,
+2824.9
+],
+"box 6.2 posts none roller all": [
+91,
+2424,
+11323.7,
+3870.2,
+3676.3
+],
+"box 3.8 posts none roller all": [
+74,
+1900,
+5558.4,
+2973.1,
+3050.8
+],
+"box 6.2 posts right double closed": [
+206,
+4772,
+28775.4,
+7110.1,
+7812.8
+],
+"box 3.8 posts right double closed": [
+189,
+4248,
+16601.8,
+6213.0,
+7187.3
+],
+"box 6.2 posts right double all": [
+200,
+4760,
+27685.8,
+8716.8,
+7781.3
+],
+"box 3.8 posts right double all": [
+183,
+4236,
+15569.8,
+7819.7,
+7155.8
+],
+"box 6.2 posts right roller closed": [
+107,
+3380,
+13080.4,
+5265.5,
+4492.0
+],
+"box 3.8 posts right roller closed": [
+90,
+2856,
+6959.6,
+4368.4,
+3866.5
+],
+"box 6.2 posts right roller all": [
+107,
+3228,
+12524.8,
+5182.0,
+4717.9
+],
+"box 3.8 posts right roller all": [
+90,
+2704,
+6759.1,
+4284.9,
+4092.4
+],
+"box 6.2 posts both double closed": [
+222,
+5576,
+29593.4,
+8329.6,
+8854.4
+],
+"box 3.8 posts both double closed": [
+205,
+5052,
+17419.4,
+7432.5,
+8228.9
+],
+"box 6.2 posts both double all": [
+216,
+5564,
+28886.9,
+10028.6,
+8822.9
+],
+"box 3.8 posts both double all": [
+199,
+5040,
+16770.5,
+9131.5,
+8197.4
+],
+"box 6.2 posts both roller closed": [
+123,
+4184,
+13898.3,
+6485.0,
+5533.6
+],
+"box 3.8 posts both roller closed": [
+106,
+3660,
+7777.1,
+5587.9,
+4908.1
+],
+"box 6.2 posts both roller all": [
+123,
+4032,
+13725.8,
+6493.8,
+5759.5
+],
+"box 3.8 posts both roller all": [
+106,
+3508,
+7959.8,
+5596.7,
+5134.0
+],
+"box 6.2 ribbed none double closed": [
+172,
+4288,
+28061.2,
+5919.4,
+6804.6
+],
+"box 3.8 ribbed none double closed": [
+163,
+3668,
+15908.1,
+5067.2,
+6225.5
+],
+"box 6.2 ribbed none double all": [
+166,
+4276,
+26588.4,
+7433.8,
+6773.1
+],
+"box 3.8 ribbed none double all": [
+157,
+3656,
+14492.9,
+6581.6,
+6194.1
+],
+"box 6.2 ribbed none roller closed": [
+73,
+2896,
+12366.2,
+4074.8,
+3483.8
+],
+"box 3.8 ribbed none roller closed": [
+64,
+2276,
+6265.9,
+3222.6,
+2904.7
+],
+"box 6.2 ribbed none roller all": [
+73,
+2744,
+11427.4,
+3899.0,
+3709.6
+],
+"box 3.8 ribbed none roller all": [
+64,
+2124,
+5682.3,
+3046.7,
+3130.6
+],
+"box 6.2 ribbed right double closed": [
+192,
+5112,
+28942.8,
+7239.9,
+8064.0
+],
+"box 3.8 ribbed right double closed": [
+183,
+4492,
+16800.0,
+6387.7,
+7485.0
+],
+"box 6.2 ribbed right double all": [
+186,
+5100,
+27853.1,
+8846.7,
+8032.5
+],
+"box 3.8 ribbed right double all": [
+177,
+4480,
+15768.0,
+7994.4,
+7453.5
+],
+"box 6.2 ribbed right roller closed": [
+93,
+3720,
+13247.7,
+5395.3,
+4743.2
+],
+"box 3.8 ribbed right roller closed": [
+84,
+3100,
+7157.8,
+4543.1,
+4164.2
+],
+"box 6.2 ribbed right roller all": [
+93,
+3568,
+12692.1,
+5311.8,
+4969.1
+],
+"box 3.8 ribbed right roller all": [
+84,
+2948,
+6957.4,
+4459.6,
+4390.1
+],
+"box 6.2 ribbed both double closed": [
+212,
+5936,
+29824.3,
+8560.5,
+9323.5
+],
+"box 3.8 ribbed both double closed": [
+203,
+5316,
+17692.0,
+7708.2,
+8744.5
+],
+"box 6.2 ribbed both double all": [
+206,
+5924,
+29117.8,
+10259.5,
+9292.0
+],
+"box 3.8 ribbed both double all": [
+197,
+5304,
+17043.1,
+9407.3,
+8713.0
+],
+"box 6.2 ribbed both roller closed": [
+113,
+4544,
+14129.3,
+6715.9,
+6002.7
+],
+"box 3.8 ribbed both roller closed": [
+104,
+3924,
+8049.7,
+5863.6,
+5423.7
+],
+"box 6.2 ribbed both roller all": [
+113,
+4392,
+13956.8,
+6724.7,
+6228.6
+],
+"box 3.8 ribbed both roller all": [
+104,
+3772,
+8232.4,
+5872.4,
+5649.5
+],
+"reefer 7.2 smooth none front closed pallets": [
+207,
+5092,
+32945.5,
+6433.3,
+8732.6
+],
+"reefer 4.2 smooth none front closed pallets": [
+197,
+4780,
+18586.0,
+5943.0,
+8569.6
+],
+"reefer 7.2 smooth none front rear pallets": [
+330,
+6724,
+42333.1,
+9974.8,
+11209.3
+],
+"reefer 4.2 smooth none front rear pallets": [
+266,
+5764,
+21273.8,
+8693.9,
+10113.1
+],
+"reefer 7.2 smooth none under closed pallets": [
+186,
+3880,
+32553.9,
+5659.6,
+6440.4
+],
+"reefer 4.2 smooth none under closed pallets": [
+176,
+3568,
+18194.4,
+5169.3,
+6277.3
+],
+"reefer 7.2 smooth none under rear pallets": [
+309,
+5512,
+41941.5,
+9201.1,
+8917.0
+],
+"reefer 4.2 smooth none under rear pallets": [
+245,
+4552,
+20882.3,
+7920.2,
+7820.8
+],
+"reefer 7.2 smooth right front closed pallets": [
+225,
+5952,
+36694.2,
+7788.8,
+9892.2
+],
+"reefer 4.2 smooth right front closed pallets": [
+215,
+5640,
+20979.0,
+7298.5,
+9729.2
+],
+"reefer 7.2 smooth right front rear pallets": [
+348,
+7584,
+46081.9,
+11330.3,
+12368.9
+],
+"reefer 4.2 smooth right front rear pallets": [
+284,
+6624,
+23666.8,
+10049.5,
+11272.7
+],
+"reefer 7.2 smooth right under closed pallets": [
+204,
+4740,
+36302.6,
+7015.1,
+7600.0
+],
+"reefer 4.2 smooth right under closed pallets": [
+194,
+4428,
+20587.4,
+6524.9,
+7436.9
+],
+"reefer 7.2 smooth right under rear pallets": [
+327,
+6372,
+45690.3,
+10556.6,
+10076.6
+],
+"reefer 4.2 smooth right under rear pallets": [
+263,
+5412,
+23275.2,
+9275.8,
+8980.4
+],
+"reefer 7.2 smooth both front closed pallets": [
+243,
+6812,
+40442.9,
+9144.4,
+11051.8
+],
+"reefer 4.2 smooth both front closed pallets": [
+233,
+6500,
+23372.0,
+8654.1,
+10888.8
+],
+"reefer 7.2 smooth both front rear pallets": [
+366,
+8444,
+49830.6,
+12685.8,
+13528.5
+],
+"reefer 4.2 smooth both front rear pallets": [
+302,
+7484,
+26059.8,
+11405.0,
+12432.3
+],
+"reefer 7.2 smooth both under closed pallets": [
+222,
+5600,
+40051.4,
+8370.7,
+8759.6
+],
+"reefer 4.2 smooth both under closed pallets": [
+212,
+5288,
+22980.4,
+7880.4,
+8596.5
+],
+"reefer 7.2 smooth both under rear pallets": [
+345,
+7232,
+49439.0,
+11912.2,
+11236.2
+],
+"reefer 4.2 smooth both under rear pallets": [
+281,
+6272,
+25668.2,
+10631.3,
+10140.0
+],
+"reefer 7.2 steel none front closed pallets": [
+211,
+5204,
+33465.3,
+6619.2,
+8788.6
+],
+"reefer 4.2 steel none front closed pallets": [
+201,
+4892,
+18889.9,
+6128.9,
+8625.5
+],
+"reefer 7.2 steel none front rear pallets": [
+334,
+6836,
+42852.9,
+10160.7,
+11265.3
+],
+"reefer 4.2 steel none front rear pallets": [
+270,
+5876,
+21577.7,
+8879.9,
+10169.1
+],
+"reefer 7.2 steel none under closed pallets": [
+190,
+3992,
+33073.7,
+5845.5,
+6496.3
+],
+"reefer 4.2 steel none under closed pallets": [
+180,
+3680,
+18498.3,
+5355.3,
+6333.2
+],
+"reefer 7.2 steel none under rear pallets": [
+313,
+5624,
+42461.4,
+9387.0,
+8973.0
+],
+"reefer 4.2 steel none under rear pallets": [
+249,
+4664,
+21186.1,
+8106.2,
+7876.8
+],
+"reefer 7.2 steel right front closed pallets": [
+231,
+6120,
+37466.0,
+8067.7,
+9976.2
+],
+"reefer 4.2 steel right front closed pallets": [
+221,
+5808,
+21444.1,
+7577.5,
+9813.1
+],
+"reefer 7.2 steel right front rear pallets": [
+354,
+7752,
+46853.6,
+11609.2,
+12452.9
+],
+"reefer 4.2 steel right front rear pallets": [
+290,
+6792,
+24131.9,
+10328.4,
+11356.7
+],
+"reefer 7.2 steel right under closed pallets": [
+210,
+4908,
+37074.4,
+7294.1,
+7683.9
+],
+"reefer 4.2 steel right under closed pallets": [
+200,
+4596,
+21052.5,
+6803.8,
+7520.8
+],
+"reefer 7.2 steel right under rear pallets": [
+333,
+6540,
+46462.0,
+10835.5,
+10160.6
+],
+"reefer 4.2 steel right under rear pallets": [
+269,
+5580,
+23740.3,
+9554.7,
+9064.4
+],
+"reefer 7.2 steel both front closed pallets": [
+251,
+7036,
+41466.6,
+9516.3,
+11163.8
+],
+"reefer 4.2 steel both front closed pallets": [
+241,
+6724,
+23998.2,
+9026.0,
+11000.7
+],
+"reefer 7.2 steel both front rear pallets": [
+374,
+8668,
+50854.3,
+13057.8,
+13640.5
+],
+"reefer 4.2 steel both front rear pallets": [
+310,
+7708,
+26686.1,
+11776.9,
+12544.2
+],
+"reefer 7.2 steel both under closed pallets": [
+230,
+5824,
+41075.1,
+8742.6,
+8871.5
+],
+"reefer 4.2 steel both under closed pallets": [
+220,
+5512,
+23606.7,
+8252.3,
+8708.4
+],
+"reefer 7.2 steel both under rear pallets": [
+353,
+7456,
+50462.7,
+12284.1,
+11348.2
+],
+"reefer 4.2 steel both under rear pallets": [
+289,
+6496,
+26294.5,
+11003.2,
+10251.9
+],
+"furniture 7.2 no smooth none closed household": [
+185,
+3868,
+32401.2,
+5532.5,
+6781.7
+],
+"furniture 4.8 no smooth none closed household": [
+176,
+3568,
+20737.2,
+5081.2,
+6613.8
+],
+"furniture 7.2 no smooth none all household": [
+231,
+4908,
+36719.0,
+8014.8,
+8487.2
+],
+"furniture 4.8 no smooth none all household": [
+200,
+4152,
+21327.2,
+7154.3,
+7580.9
+],
+"furniture 7.2 no smooth one closed household": [
+203,
+4728,
+33590.7,
+6863.4,
+8022.9
+],
+"furniture 4.8 no smooth one closed household": [
+194,
+4428,
+21926.7,
+6412.1,
+7855.1
+],
+"furniture 7.2 no smooth one all household": [
+249,
+5768,
+38378.7,
+9447.2,
+9728.5
+],
+"furniture 4.8 no smooth one all household": [
+218,
+5012,
+22986.9,
+8586.7,
+8822.2
+],
+"furniture 7.2 no smooth two closed household": [
+221,
+5588,
+38449.4,
+8194.4,
+9264.2
+],
+"furniture 4.8 no smooth two closed household": [
+212,
+5288,
+25365.1,
+7743.1,
+9096.3
+],
+"furniture 7.2 no smooth two all household": [
+267,
+6628,
+43707.6,
+10879.6,
+10969.7
+],
+"furniture 4.8 no smooth two all household": [
+236,
+5872,
+26895.5,
+10019.1,
+10063.4
+],
+"furniture 7.2 no band none closed household": [
+189,
+3916,
+32745.9,
+5654.1,
+6924.1
+],
+"furniture 4.8 no band none closed household": [
+180,
+3616,
+20966.7,
+5202.8,
+6756.3
+],
+"furniture 7.2 no band none all household": [
+235,
+4956,
+37063.6,
+8136.4,
+8629.7
+],
+"furniture 4.8 no band none all household": [
+204,
+4200,
+21556.7,
+7275.9,
+7723.4
+],
+"furniture 7.2 no band one closed household": [
+209,
+4800,
+33989.4,
+7045.9,
+8236.6
+],
+"furniture 4.8 no band one closed household": [
+200,
+4500,
+22210.2,
+6594.6,
+8068.8
+],
+"furniture 7.2 no band one all household": [
+255,
+5840,
+38777.4,
+9629.6,
+9942.2
+],
+"furniture 4.8 no band one all household": [
+224,
+5084,
+23270.4,
+8769.1,
+9035.9
+],
+"furniture 7.2 no band two closed household": [
+229,
+5684,
+39065.7,
+8437.6,
+9549.1
+],
+"furniture 4.8 no band two closed household": [
+220,
+5384,
+25802.9,
+7986.4,
+9381.3
+],
+"furniture 7.2 no band two all household": [
+275,
+6724,
+44323.9,
+11122.8,
+11254.7
+],
+"furniture 4.8 no band two all household": [
+244,
+5968,
+27333.3,
+10262.4,
+10348.4
+],
+"furniture 7.2 yes smooth none closed household": [
+188,
+4116,
+32640.0,
+5884.1,
+7309.8
+],
+"furniture 4.8 yes smooth none closed household": [
+179,
+3816,
+20976.0,
+5432.8,
+7142.0
+],
+"furniture 7.2 yes smooth none all household": [
+234,
+5156,
+36957.8,
+8366.4,
+9015.4
+],
+"furniture 4.8 yes smooth none all household": [
+203,
+4400,
+21566.0,
+7505.9,
+8109.1
+],
+"furniture 7.2 yes smooth one closed household": [
+206,
+4976,
+33829.5,
+7215.0,
+8551.1
+],
+"furniture 4.8 yes smooth one closed household": [
+197,
+4676,
+22165.5,
+6763.8,
+8383.3
+],
+"furniture 7.2 yes smooth one all household": [
+252,
+6016,
+38617.5,
+9798.8,
+10256.6
+],
+"furniture 4.8 yes smooth one all household": [
+221,
+5260,
+23225.7,
+8938.3,
+9350.3
+],
+"furniture 7.2 yes smooth two closed household": [
+224,
+5836,
+38688.2,
+8546.0,
+9792.3
+],
+"furniture 4.8 yes smooth two closed household": [
+215,
+5536,
+25603.9,
+8094.7,
+9624.5
+],
+"furniture 7.2 yes smooth two all household": [
+270,
+6876,
+43946.4,
+11231.2,
+11497.9
+],
+"furniture 4.8 yes smooth two all household": [
+239,
+6120,
+27134.3,
+10370.7,
+10591.6
+],
+"furniture 7.2 yes band none closed household": [
+192,
+4164,
+32984.6,
+6005.7,
+7452.3
+],
+"furniture 4.8 yes band none closed household": [
+183,
+3864,
+21205.4,
+5554.4,
+7284.5
+],
+"furniture 7.2 yes band none all household": [
+238,
+5204,
+37302.4,
+8488.0,
+9157.9
+],
+"furniture 4.8 yes band none all household": [
+207,
+4448,
+21795.4,
+7627.5,
+8251.6
+],
+"furniture 7.2 yes band one closed household": [
+212,
+5048,
+34228.2,
+7397.5,
+8764.8
+],
+"furniture 4.8 yes band one closed household": [
+203,
+4748,
+22449.0,
+6946.2,
+8597.0
+],
+"furniture 7.2 yes band one all household": [
+258,
+6088,
+39016.1,
+9981.2,
+10470.3
+],
+"furniture 4.8 yes band one all household": [
+227,
+5332,
+23509.2,
+9120.8,
+9564.0
+],
+"furniture 7.2 yes band two closed household": [
+232,
+5932,
+39304.5,
+8789.3,
+10077.3
+],
+"furniture 4.8 yes band two closed household": [
+223,
+5632,
+26041.6,
+8338.0,
+9909.4
+],
+"furniture 7.2 yes band two all household": [
+278,
+6972,
+44562.7,
+11474.5,
+11782.8
+],
+"furniture 4.8 yes band two all household": [
+247,
+6216,
+27572.1,
+10614.0,
+10876.5
+]
+}

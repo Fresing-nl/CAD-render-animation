@@ -1,11 +1,11 @@
 # Review of task 0933d – Film, time line and the rest (second AI, GPT-6, 28 Dec 2026)
 
-**Verdict:** faults – a follow-up task is needed. First check on `7b8edf76d`, review in progress.
+**Verdict:** faults – a follow-up task is needed.
 
 ## In short
 
-Nine reproducible faults. A 6 m beam went out as 3 m in STEP.
-Replacing a pose can put two moves across each other despite a preview that shows no overlap.
+Nine reproducible faults. STEP export wrote a 6 m beam as 3 m.
+Replacing a pose can make two moves overlap even when the preview shows a gap.
 The server marked a film complete with half its frames from the old texture sequence. Two **Stop now** requests can leave the server rendering.
 The other five affect paint selection, music length, texture names and warnings for Follow and water.
 
@@ -17,7 +17,7 @@ The other five affect paint selection, music length, texture names and warnings 
 
 - **0878a · A server retry joins old and new pictures.** Run the six-frame crane of `test_render_server_app.both` at 240 × 136. Keep frames 1–3 and `fingerprint.txt` in the job folder. Replace all six `row/no_00N.png` textures with copies of `board.png`, keeping their paths. Reopen and send only that job to the test server with two Blender workers. It reported DONE and saved the MP4. Frames 1–3 matched the old PNGs pixel for pixel. Frames 4–6 changed by up to 8/255 per channel. Rendering frame 1 afresh gave a change of 12/255, yet the stamp was identical. `server/sender.py:242–260` sends both outside files and existing frames. The shared PC and server check in `blender/queue.py:3126–3147,3309–3343,3395–3407` ignores the image contents.
 
-- **0878a/b · Pressing Stop now twice can leave a job rendering.** Use `test_render_server_app.fake` (real sender and receiver, two stand-in workers). After five of twelve frames arrive, switch the receiver off and call `queue.kill(sc)` twice back to back. Switch it on and send a different job. The PC said STOPPED for the first job. No pending stop file was written. On the server its run still had no stop flag and finished all twelve frames and the video. The second job finished too. `blender/ops_server.py:147–149` promises a stop at next contact. `blender/queue.py:2469–2477` can kill the sender before `server/sender.py:498–511,563–564` records it.
+- **0878a/b · Pressing Stop now twice can leave a job rendering.** Use `test_render_server_app.fake` (real sender and receiver, two stand-in workers). After five of twelve frames arrive, switch the receiver off and call `queue.kill(sc)` twice back to back. Switch it on and send a different job. The PC said STOPPED for the first job. No pending stop file was written. The server had no stop flag and finished all twelve frames and the video. The second job finished too. `blender/ops_server.py:147–149` promises a stop at next contact. `blender/queue.py:2469–2477` can kill the sender before `server/sender.py:498–511,563–564` records it.
 
 - **0881b · An accented exact name also paints another part.** Give `core/look_words.plan` the two parts `RÉSERVOIR` and `RESERVOIR`, each keyed by its name. “réservoir red” gave both RAL 3020, with no problem listed. “Träger rot” likewise painted both Träger and Traeger. `core/look_words.py:274–282,789–793` removes the distinction before comparing names. Prefer the exact spelling or ask about the tie.
 
@@ -31,25 +31,27 @@ The other five affect paint selection, music length, texture names and warnings 
 
 ## Done when, by task
 
-I read the briefs, reports and changes on main. The checks below used Linux, Blender as a Python module, CPU rendering and public test models. Paths in the findings start at `fresing_render/`. Line numbers refer to `7b8edf76d`.
+I checked the briefs, reports and changes on main. Paths above start at `fresing_render/`. Line numbers refer to `7b8edf76d`.
+
+On Linux with Blender as a Python module, CPU rendering and public test models, 912 selected tests passed after reruns. This counts 135 film and camera, 114 server, 539 parts, looks, models and ship scenes, 36 ship frame and 88 web, water and mesh tests. Four server checks initially failed in setup. All nine app checks passed with a separate profile and Blender available to the child processes. Two browser checks skipped by pytest ran separately as described below.
 
 | Task | Check and result |
 | --- | --- |
-| 0840c | Two Builds agreed, and turning bumps and waves off worked. Barge and three containers, 12.5 s at 25 fps, every third frame. Worst sampled overlap was 3.9 mm. The first two travelled 26.81 and 15.53 m. The third rocked 0.97°. The report gives 3.7° for the separate tug study and lists exceptions to 20 mm. |
+| 0840c | Two Builds agreed, and turning bumps and waves off worked. Barge and three containers, 12.5 s at 25 fps, every third frame. Worst sampled overlap was 3.9 mm. The first two moved 26.81 and 15.53 m. The third leaned up to 0.97°. The report gives 3.7° for the separate tug study and lists exceptions to 20 mm. |
 | 0844a | Wake shader against the core in Chromium passed straight, stop and loop. The largest single slick difference at a stop was 0.887, in line with the report. Export size, wake switches and leaving the script out are covered by the tests. |
-| 0844b | Two ships, camera, floats, switches and page size passed. On the barge run, comparing page nodes with the app every fourth frame gave at most 0.051 mm per coordinate. That uses the Python reader of the exported keys. The two-ship browser check also passed for positions, follow, Film, picking the same spot and slicing. |
+| 0844b | Two ships, camera, floats, switches and page size passed. For the barge, comparing exported mesh corners with the app every fourth frame gave at most 0.051 mm per coordinate. That uses the Python reader of the exported keys. The two-ship browser check also passed for positions, follow, Film, picking the same spot and slicing. |
 | 0854c, e | Found tiles, + menu, right-click, tour and guide. Follow came in e as allowed. Fly-over, lag, focus, shake, loops and view arcs passed their step tests. The Follow warning was wrong both before and after the model update. |
-| 0856d, e | Ten drag vs Add films, snap, cancel, changes during drag, joint speeds, ramps, old timings and model update passed. Replacing the preceding pose breaks the preview. The report's slowest drags miss the strict under-10 ms target. |
-| 0856f, g | Row height and fit, scene, visibility, labels, cards and music tests passed. The report covers 50 presses, undo, workspace and row five. Two gaps above. Only the start scene can set the sea. |
-| 0859i | Keep, replace, older shapes and damaged files checked. The report covers multi-bend input and 80 kinds through OpenCascade. I read back the beam at two scales. The work also changed the shared STEP name writer in `demo_model/geom.py`. |
-| 0861f | The report measures milling and coolant before and after. It skips unchanged mesh writes, leaving the liquid sheets and adaptive cutting grid as they were. |
-| 0866d | The report compares values and waves for 20 seas and renders one comparison. This covers restoring the scene itself. The drop warning is a separate issue. |
-| 0878a, b | Six matching PC and server frames, same still, checked MP4 with sound, then the PC filled exactly one missing frame. Tested wrong key, connection messages, stops and recovery. Accented project and library folders worked. The report covers setup and removal through the panel. |
+| 0856d, e | Ten drag vs Add films, snap, cancel, changes during drag, joint speeds, ramps, old timings and model update passed. Moving Lifted from 5 to 4 s correctly warned that Home switched to Own time. Preview and Build agreed on Home at 4–7.25 s. Replacing the preceding pose broke that agreement. The report's slowest drags miss the strict under-10 ms target. |
+| 0856f, g | Row height and fit, scene, visibility, labels, cards and music tests passed. The report covers 50 presses, undo, workspace and row five. Only the start scene can set the sea. See the music preview and water warning above. |
+| 0859i | Keep, replace, older shapes and damaged files checked. The 40-point and Backspace tests passed. The report covers 80 kinds through OpenCascade. I read back the beam at two scales. The work also changed the shared STEP name writer in `demo_model/geom.py`. |
+| 0861f | The report measures milling and coolant before and after. The code skips unchanged mesh writes and keeps the existing liquid sheets and adaptive cutting grid. Mesh comparisons against writing every frame passed forwards, backwards and on jumps, as did normals, repaint and forced refresh. |
+| 0866d | Twenty saved seas matched on values and waves. One 160 × 90 Cycles comparison passed after switching away and back. Save As, reopening, an older scene and the queue settings passed too. This covers restoring the scene itself. The drop warning is a separate issue. |
+| 0878a, b | Six matching PC and server frames, same still, checked MP4 with sound, then the PC filled exactly one missing frame. Tested wrong key, connection messages, stops and recovery. Accented project and library folders worked. The report covers setup and removal through the panel. Outside the server work, `pccheck/heavy.py` now makes later checks reload the model. |
 | 0881a | Pressed on either model, the tests name losses on the original and copies. One-step undo is in the report. |
 | 0881b | EN, NL and DE sentence tests passed with the documented exceptions built into expectations. The report counts 84 of 97 as intended. The two spelling pairs above are new. |
-| 0881c | Checked size rules and exclusions against recipes. The report gives the 16 before/after comparisons. |
-| 0881d | Paste and Add model tests passed for off-screen schemes, own materials, a repeated key and a missing material. The change also carries shader materials through `blender/clip_file.py`. |
-| 0890a | Ship scene tests passed for shared shapes, changes, refusal, reopening and keeping the user's objects. The report covers modular hulls, fittings, seven starts, Light limits and four levels at 230 m. It records 628 random ships after the last change and 719 before it. |
+| 0881c | Checked size rules and exclusions against recipes. The report gives 16 before/after comparisons and identifies the misses, including solar panels. |
+| 0881d | Paste and Add model tests passed for off-screen schemes, own materials, a repeated key and a missing material. I repeated both with accented folders, project, scheme and material names. Wear 0.8, rust 0.9 and the packed picture survived. The change also carries shader materials through `blender/clip_file.py`. |
+| 0890a | Ship scene tests passed for shared shapes, changes, refusal, reopening and keeping the user's objects. All 36 selected frame tests passed, including seven starts, hull weights at three lengths, refusals and 180 generated layouts. The report covers Light limits and four levels at 230 m. It records 628 random ships after the last change and 719 before it. |
 
 I found no private equipment, drawings or credentials in the reviewed changes.
 

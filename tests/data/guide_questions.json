@@ -439,5 +439,6 @@
  ["put a truck beside the machine", ["add-vehicles"]],
  ["traffic on the road", ["many-vehicles"]],
  ["parking bays with vans", ["many-vehicles"]],
+ ["put a side door in a truck body", ["truck-doors"]],
  ["foam and a wet band round a quay wall or pile", ["sea-edge"]]
 ]
