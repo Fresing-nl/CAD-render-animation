@@ -419,7 +419,7 @@ class Boom:
             clamp(b, self.pipe_mat, s, v)
             m = 9 if b.close else 5
             at = lambda t: s + v * (L - BEND * 1.25) * t + np.array([0, .018 * math.sin(t * 5.2) * (self.hose > 0), 0])          # noqa: E731
-            b.pipe("END HOSE", "rubber", [at(t) for t in np.linspace(0, 1, m)], .078, 16)
+            b.pipe("END HOSE", "rubber", [*([] if b.near else [np.array([c[0], y, c[1]])]), *(at(t) for t in np.linspace(0, 1, m))], .078, 16)       # (from far off the bend is too small to be kept: the hose begins at the pipe)
             if b.near:
                 b.pipe("HOSE END", "steel", [at(1) - v * .07, at(1) + v * .004], .083, 16)
                 b.pipe("HOSE MOUTH", "dark", [at(1) + v * .003, at(1) + v * .008], .062, 14)

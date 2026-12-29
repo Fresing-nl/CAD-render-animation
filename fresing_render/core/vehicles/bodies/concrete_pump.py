@@ -103,7 +103,7 @@ FAINT = ("BOOM CHEEK", "REST PAD", "SWING CYLINDER", "SLEW GEAR", "VALVE BLOCK",
 def make(v):
     size, fold, st = int(v.size), fold_of(v), of(v)
     a, q, b, legs = PA.arm(size, fold), st.pose.q, Works(v), legs_of(v)
-    b.keep = ("BOOM", "BOOM FLANGE", "BOOM CHEEK", "BOOM LINK", "BOOM ROCKER", "BOOM ROOT", "CONCRETE PIPE", "RAM ROD", "RAM BARREL", "JACK TUBE", "JACK LEG", "JACK FOOT", "TIMBER", "TURRET CHEEK", "HAND RAIL", "HOPPER RIM", "END HOSE", *(("LEG BEAM",) if v.split else ()))
+    b.keep = ("BOOM", "BOOM FLANGE", "BOOM CHEEK", "BOOM LINK", "BOOM ROCKER", "BOOM ROOT", "CONCRETE PIPE", "RAM ROD", "RAM BARREL", "JACK TUBE", "JACK LEG", "JACK FOOT", "TIMBER", "TURRET CHEEK", "HAND RAIL", "HOPPER RIM", "END HOSE", "HOSE ELBOW", "LEG BEAM HEAD", *(("LEG BEAM",) if v.split else ()))
     pipe = {"paint": "body", "steel": "worn_steel", "galv": "galv"}[v.pipe]
     work = v.pose not in ("road",)
     TR.deck(b, v, size, fold, legs, pipe)

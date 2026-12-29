@@ -160,6 +160,7 @@ def frames():
     sp = V.change(V.new("truck", design="truck_site"), axles="8x4", cab="day", guards="metal", body="concrete_pump", body_size=str(SIZE), body_fold=FOLD)
     sp = V.change(sp, paint={"scheme": "cab", "c1": "RAL 9010", "c2": "RAL 7016", "vessel": "RAL 7016", "second": "RAL 1003", "works": "RAL 1003", "frame": "RAL 7021"}, dirt=.18)
     root = B.add(scene, sp, parts=True)
+    B.set_level(root, "NEAR")                                                   # (one shape all the way: nothing changes while the camera goes away)
     lay = TF.FRAME.layout(sp)
     tx = lay.body_front - PA.TURRET
     pump = Mover(root, B.meta_of(B._library(sp, True)))

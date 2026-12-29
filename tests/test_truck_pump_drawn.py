@@ -147,3 +147,12 @@ def test_in_parts_nothing_of_a_leg_is_missing_from_far_off(own):
     road, out = ({(p.name, p.node) for p in F.make(truck(size, pose=p, **{k: v for k, v in own.items() if k != "size"}), "light", True).parts
                   if p.node.startswith("outrigger") and p.name != "TIMBER"} for p in ("road", "legs"))
     assert road == out and any(n == "LEG BEAM" for n, _ in road) and any(n == "JACK LEG" for n, _ in road)
+
+
+@pytest.mark.parametrize("level", ["near", "light"])
+def test_the_hose_hangs_on_the_pipe_at_every_distance(level):
+    ps = [p.V for p in parts(truck(42, pose="work"), level) if p.name in ("HOSE ELBOW", "END HOSE", "CONCRETE PIPE") and p.node in ("end_hose", "boom_5")]
+    assert len(ps) == (3 if level == "near" else 2)
+    ps.sort(key=lambda V: -V[:, 2].max())
+    for a, b in zip(ps, ps[1:]):
+        assert np.linalg.norm(a[:, None] - b[None], axis=2).min() < .12
