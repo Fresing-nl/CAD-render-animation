@@ -210,7 +210,14 @@ the film test. **Not tested:** a server with graphics cards, the sender on Windo
 - 0966 (Stop reaches the right server) can start when this is on `main`.
 
 **Runs:** one full run (52481412051), green after two pieces were run again alone: a Windows machine that hung fetching the code,
-and a slow Linux machine (test suite 8, over its 15 minutes). **Model:** Opus · Medium, right for this.
+and a slow Linux machine (test suite 8, over its 15 minutes).
+
+**After train 0.2.717 (red for 0945 alone, "Fifth part"):** 0870d's step **Lift a cable over** came to `main` meanwhile and can make a
+film longer at Build too. It stands in `server_link.LONGER` now, its file in the test's list; a new test does each of the four such
+steps: a row of pictures then goes whole. Its full run (on 492d129d) was still
+going when this was written; it is queued only when that is green.
+
+**Model:** Opus · Medium, right for this.
 
 ### 0946 – Restore and load charts
 
