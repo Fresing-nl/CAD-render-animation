@@ -14,6 +14,7 @@
 1. **Number 2:** the chart adds the hanging cable, the live checks (C1, C10) and the lift path do not: 60.65 t against 12.80 t stands red while C1 stays at 0.45 t and green. One function gives the load at a frame; chart, live rows, path, sheet and plan all ask it. Search every other reader of the load for the same gap and list them in the report.
 2. **Number 4:** a hole made narrower after Hang keeps the old green row (27 % instead of 21 % red). What a check read is what makes it stale: hole, pin, thickness, edge, not the axis alone.
 3. The time-point search must find the worst moment of a load that changes along the way (cable laid down, load set down), not only of the path.
+4. (lead, 29 Dec evening; `tasks/0996/b/REVIEW-2nd.md`) "The set's own master link does not go round this hook" stands on the panel when one hangs the load, but not in Check afterwards and not on the PDF, where "Shackles, gear" is green. It stays a row of its own, red, in Check and on the sheet, with both sizes; the green row says what it covers. `lifting_plan.py`, `core/lifting_path.py`.
 
 # 0999b – The transporter's weight, and what Shuffle and Remove take with them
 
