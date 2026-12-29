@@ -195,3 +195,96 @@ sets the project's time about a second ahead there (3 s in the app), and the tes
 not proven. Command: `FRESING_ORDERS=60 FRESING_ORDERS_FIRST=5000 … -m pytest tests/test_work_kept_orders_0983.py`.
 
 The full-disk cases use a real small disk (mount, needs root). Time spent: about 35 minutes, not the full hour.
+
+# Round 2 (29 Dec 2026, commit b3441cdb7)
+
+New scripts: `u1.py` – `u5.py`, new phases in `real.py` (`undo`, `quit_full`, `new_full`, `readback`), logs in `logs2/`.
+Old-script failures that are only an old check of mine that no longer fits (the app now refuses or keeps the copy) are counted as passed.
+
+| # | Tried | Result |
+| --- | --- | --- |
+| 1 | F1 again, real app: Recover with A open | kept: A holds v1, the work opens as a new file |
+| 2 | F2 again (t8, t9), also with a real small full disk (t7) | no cut backup counts as good; a cut Save is taken back and told |
+| 3 | F3 again (t1) and real app: Anna saves, I recover quit.blend and save | her version kept "before Save" – but not told (R2-5) |
+| 4 | F4 again: backup opened by hand, the app's Save | asks where (kept); Quit/Open > Save: LOST (R2-3) |
+| 5 | F5 again, real app: recover quit.blend, open B, quit | counts as unsaved, so File > Open asks (my script skips that question) |
+| 6 | F6, F7, F15 own windows (t12, t15, t5) | as meant, but for the parts named as left open |
+| 7 | F8, F10, F11 (t4), F12, F16, F17 told, F18 (t9, t18) | refused or kept correctly; F17 still gone after 5 backups (R2-2) |
+| 8 | Error at every call of Restore again (t3) | 11 passed |
+| 9 | Real app after Recover: title, Ctrl+Z, two edits and undo | title has the star; undo steps right; first Ctrl+Z does nothing visible |
+| 10 | Save on a full disk, then the app goes on: New / Open / Quit | LOST (R2-1) |
+| 11 | Reading the new file back fails once, the disk is fine | good save thrown away (R2-1b); with Save > Open: LOST |
+| 12 | Anna's kept version, then my next automatic backup | LOST (R2-2) |
+| 13 | The project's saved file kept by Restore, then the next backup | LOST (R2-2) |
+| 14 | Needless copies: my saves, Restore, Save As away and back, chmod, time + 1 s | none |
+| 15 | Another program changes only the file's time | one needless copy, and it says "saved by someone else" |
+| 16 | A save that fails, tried three times after Anna's save | a new copy of her version each time |
+| 17 | Save after a cut Save with Save Versions 0 | saved; the broken file is kept as "someone else's version" (R2-4) |
+| 18 | Save As over another own file on a full disk | B is empty; its old content is in B.blend1, not said (R2-4) |
+| 19 | No room for Anna's version | my save refused, hers stays |
+| 20 | Anna saves again while her version is copied | that last one only in A.blend1, not said (a moment of milliseconds) |
+| 21 | Backups switched off, Anna's version | kept |
+| 22 | `_at_exit`: window 1 or 2 closes first, three orders | right |
+| 23 | Never-saved work, three crashed sessions of 8 backups | 5 of each session kept |
+| 24 | `is_own_backup` with every label and "(2)" | right; a folder named "backups" (small letter) is not recognised |
+| 25 | User's own project "X backup 2026-12-29 14-35" in his folder Backups/Work | every Save asks where; nothing lost |
+| 26 | Two PCs with the same process number in one backup folder | the other's half-written copy is removed (R2-6) |
+| 27 | `sweep_parts` with a server clock 2 days behind | another PC's running copy is removed (same family as F9) |
+| 28 | `place_new`: hard link made, removing the first name refused | says "already there" although the file was made |
+| 30 | kill -9 at each step of Restore again (t11) | 20 cases: every version on disk, nothing broken |
+| 31 | Two windows make never-saved backups in the same second, 80 in a burst (t11) | none overwritten; 36 (second run: 30, each one looked at) not made: "already there", not tried again (R2-6) |
+| 29 | Time of the check after each save | 0.2 s for 86 MB, 0.5 s for 20,000 objects |
+
+## Findings, worst first
+
+**R2-1. "Save changes?" > Save goes on although nothing was saved: all work since the last save is lost.** Reproduced, real app too.
+Steps: A open and changed, disk full, New (or Open) > Save. Blender answers FINISHED, `_broken_save` puts the old file back and
+says NOT SAVED, but `save_then` only looks at FINISHED and goes on. New/Open: the work is in no file. Quit: the message window
+holds the close back; once it is closed the app quits, and the work is only in Blender's quit.blend until the next close.
+Expected: stop there, the project stays open.
+Where: `fresing_render/blender/project_name.py:776`; the same blind spot in `updates.py:321` (`save_project` answers "" = saved;
+I did not run that update to its end). By reading only: `after_save` / `go_on_pending` (787-) has it too for a first save.
+Scripts: `u2.py -k save_then_new_full`, `u1.py -k close_and_save`, `real.py` phases `new_full`, `quit_full` (with `real2.sh`).
+
+**R2-1b. A good save is thrown away when reading it back fails once.** Reproduced with one made-up error (PermissionError, or
+"network name no longer available") on the read; not seen on a real Windows PC. `blend_file.problem` answers "it cannot be read"
+for any OSError and `_broken_save` then moves the old `.blend1` over the complete new file. With Save > Open (R2-1) the work is
+in no file, without any full disk. Expected: put back only a file that was read and found cut; try the read again first.
+Where: `blender/backups.py` `_broken_save`, `core/blend_file.py:53`. Scripts: `u1.py -k read_back`, `u5.py -k readback`, `real.py` phase `readback`.
+
+**R2-2. "Their version is kept as …" – and it is deleted at the next automatic backup.** Reproduced (keep last 5).
+`keep_changed` and Restore name the kept file after the time it was saved. When 5 backups are newer than that, the next `clean`
+deletes it: Anna saved 3 hours ago, I save now, five minutes later her version is gone. The same for the project's saved file kept by
+Restore. `just_made` protects only the backup being made. F17's kept open work also still goes after 5 backups (25 min).
+Expected: kept files stay for the kept days and do not count among the last 5.
+Where: `blender/backups.py:550` and `:608`, `core/backups.py:563-594`. Scripts: `u1.py -k "annas_kept or restore_kept"`, `u2.py -k kept_label`.
+
+**R2-3. F4 is only half closed: Quit / New / Open > Save still writes into a backup opened by hand,** and it is cleaned up later
+(reproduced: an hour of work gone after the next backups of A). `save_then` tests `bpy.data.filepath`, not
+`backups.project_file()`; `updates.save_project` writes into it too.
+Where: `project_name.py:772`, `updates.py:321`. Scripts: `u1.py -k "backup_by_hand"`.
+
+**R2-4. Wrong or missing words after a cut save.** (a) Save Versions 0: the next good save says "had been saved by someone else"
+and keeps the broken file as a backup "before Save", where it takes a place among the 5. (b) Save As over another file: that file
+is broken, its old content is in `.blend1`, the message does not say so. Where: `blender/backups.py` `_broken_save`, `keep_changed`.
+Scripts: `u1.py -k second_save`, `u3.py -k save_as_over`.
+
+**R2-5. After Recover (quit.blend) a colleague's newer version is kept, but nobody is told** (`UNKNOWN` skips the message).
+Seen in the real app. Where: `blender/backups.py:552`. Script: `u1.py -k anna_not_told`, `real.py` phase `recover`.
+
+**R2-6. Small.** `part_file` differs by process number only: a second PC with the same number removes the first one's
+half-written copy (`core/backups.py` `part_file`, `write_copy`'s first `_away`; `u2.py -k same_pid`). `place_new` answers "already
+there" after it made the file when the first name cannot be removed (`core/backups.py:219-233`; `u2.py -k link_then`). A failed
+save repeated makes a copy of the colleague's version each time (`u3.py -k kept_is_told`). Two windows that take one name at the same moment: the second gets no backup
+("already there") instead of the next free name (`write_copy`; `t11.py`). A backup opened by hand proposes
+"Untitled project" in Documents, not the project's name and folder (`u4.py -k propose`).
+
+## Windows, by reading only
+
+- `os.rename` in `place_new` refuses an existing name on Windows: right. `_hold` opens without delete sharing, so Blender's last
+  replace should fail and the project stay whole; what Blender leaves then is `A.blend@` with the user's work. `_unguard` closes the
+  held file after a save, a failed save, a load and at the heartbeat: no lasting block found.
+- R2-1b matters most here: `rename_soon` waits up to 3 s for the scanner to let go and then replaces the good file.
+- File numbers: a share that gives 0 falls back to size + 2 s (fine); one that gives another number at each look only matters
+  when its time was rounded too, and then makes a needless copy, not a loss.
+- Names starting with a dot are not hidden in Explorer; a left `.fresing-<n>.part.blend` is visible for up to a day. Harmless.

@@ -180,13 +180,14 @@ def copy_new(src: str, dst: str) -> str:
     return dst
 
 
-_PART = re.compile(r"\.fresing-(\d+)\.part\.blend")
+_PART = re.compile(r"\.fresing-[0-9a-f-]+\.part\.blend")
+_ME = f"{os.getpid():x}-{os.urandom(3).hex()}"              # (two PCs may give two apps one process number)
 PART_DAYS = 1                            # an unfinished copy older than this is from an app that stopped
 
 
 def part_file(folder: str) -> str:
     """The name this app writes a copy under until it is whole (short: a long project name still fits; one per app)."""
-    return os.path.join(folder, f".fresing-{os.getpid()}.part.blend")
+    return os.path.join(folder, f".fresing-{_ME}.part.blend")
 
 
 def sweep_parts(folder: str, now: float | None = None) -> list:
@@ -224,7 +225,10 @@ def place_new(src: str, dst: str, seconds: float = 3.0) -> None:
                     raise FileExistsError(f"{os.path.basename(dst)} is already there") from None
                 os.rename(src, dst)
                 return
-            os.remove(src)
+            try:
+                os.remove(src)
+            except OSError:                                      # (it has its name; the first one goes with ``sweep_parts``)
+                pass
             return
         except PermissionError:
             if i == tries:
@@ -505,6 +509,14 @@ def is_stand_in(project_path: str, documents: str, tempdir: str) -> bool:
     return name.lower() == QUIT and bool(tempdir) and here == os.path.normcase(os.path.abspath(tempdir))
 
 
+def project_of(backup: str) -> tuple:
+    """(folder, name) of the project a backup beside it (in ``Backups``) belongs to, ("", "") for any other file."""
+    folder, name = os.path.split(os.path.abspath(backup or ""))
+    if not is_own_backup(backup) or os.path.basename(folder).casefold() != FOLDER.casefold():
+        return "", ""
+    return os.path.dirname(folder), name[:name.rfind(WORD)]
+
+
 def is_own_backup(path: str) -> bool:
     """Task 0983: a backup opened straight from its folder (``Backups``, or a project's folder in the picked one). Work
     saved into it would be cleaned up with it: its first Save asks where."""
@@ -512,9 +524,9 @@ def is_own_backup(path: str) -> bool:
     at = name.rfind(WORD)
     if at < 0 or not name.lower().endswith(EXT) or not _STAMP.fullmatch(name[at + len(WORD):-len(EXT)]):
         return False
-    up = [os.path.basename(folder), os.path.basename(os.path.dirname(folder)),
-          os.path.basename(os.path.dirname(os.path.dirname(folder)))]
-    return FOLDER in up or re.fullmatch(re.escape(name[:at]) + r" [0-9a-f]{8}", up[0]) is not None
+    here, above = os.path.basename(folder).casefold(), os.path.basename(os.path.dirname(folder)).casefold()
+    return (here == FOLDER.casefold() or (here, above) == (UNSAVED.casefold(), FOLDER.casefold())
+            or re.fullmatch(re.escape(name[:at].casefold()) + r" [0-9a-f]{8}", here) is not None)
 
 
 def hm(t: float) -> str:
@@ -565,16 +577,35 @@ def to_delete(backups, keep_last: int, days: int, today: date) -> list:
     return [b for b in backups if b.path not in kept]
 
 
+KEPT_LABELS = (BEFORE_SAVE, BEFORE_RESTORE)
+
+
+def _put_aside(b) -> float:
+    """When this copy was made: its own times are its project's. (Windows: when it was created; elsewhere: last changed.)"""
+    try:
+        return max(b.mtime, os.stat(b.path).st_ctime)
+    except OSError:
+        return b.mtime
+
+
 def clean(folder: str, name: str, keep_last: int, days: int, today: date, remove=os.remove, just_made: str = "",
           own=None) -> list:
     """Delete the backups of ``name`` in ``folder`` the keep rule lets go. Returns the deleted paths. Only files whose
     name is a backup of this project are ever deleted (``listing``), never ``just_made`` (task 0983: also when the PC's
     clock was put back and older files look newer). ``own`` (never-saved work: every such project's backups lie in one
     folder, often under one name): the backups of the work that is open. The rule then counts these alone; others go only
-    once they are older than the kept days (a week by default, a day at least)."""
+    once they are older than the kept days (a week by default, a day at least).
+
+    What a Save or a Restore put aside (``KEPT_LABELS``) does not count among the last ones: the newest ``keep_last`` of
+    each kind stay for the kept days after they were put aside, whatever time their work is from."""
     gone = []
     spare = file_key(just_made) if just_made else ""
     found = listing(folder, name)
+    aside = set()
+    for label in KEPT_LABELS:
+        kept = sorted(((_put_aside(b), b.path) for b in found if b.label == label), reverse=True)[:max(1, keep_last)]
+        aside |= {path for t, path in kept if when_of(t).date() >= today - timedelta(days=max(1, days))}
+    found = [b for b in found if b.path not in aside]
     drop = to_delete(found, keep_last, days, today)
     if own is not None:
         own = {file_key(p) for p in own}

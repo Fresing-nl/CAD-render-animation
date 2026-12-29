@@ -194,7 +194,15 @@ def _inside_app(path: str) -> bool:
 
 def proposed_path(scene=None) -> str:
     """The path the first save's browser opens with: folder + proposal (+ .blend); a folder with a separator at its
-    end when the proposal is empty ("Leave empty")."""
+    end when the proposal is empty ("Leave empty"). A backup opened by hand: its project's folder and the next free name
+    (task 0983)."""
+    try:
+        from ..core import backups
+        home, of = backups.project_of(bpy.data.filepath)
+        if of:
+            return os.path.join(home, core.file_name(core.next_free_in(home, of)))
+    except Exception as exc:  # noqa: BLE001
+        print("Fresing Render: the backup's project could not be told:", exc)
     d, _where = folder(scene)
     name = core.file_name(proposal(scene))
     if not d:
@@ -769,12 +777,13 @@ def go_on(action: str, filepath: str = "") -> set:
 def save_then(action: str, filepath: str = "", op=None) -> set:
     """Save, then go on. A saved project is saved at once; one never saved opens the save browser with the model's name
     (never "Untitled.blend") and goes on when the file is written (``after_save``); a refused save stops here."""
-    if bpy.data.filepath:
+    from . import backups
+    if _saved():
         from . import compat, project_lock
         if compat.refuse_save(op) or project_lock.refuse_save(op):
             return {"CANCELLED"}
-        if "FINISHED" not in bpy.ops.wm.save_mainfile("EXEC_DEFAULT"):
-            return {"CANCELLED"}
+        if "FINISHED" not in bpy.ops.wm.save_mainfile("EXEC_DEFAULT") or backups.save_failed():
+            return {"CANCELLED"}                 # (task 0983: Blender says FINISHED on a full disk; the message is out)
         return go_on(action, filepath)
     _PENDING.update(action=action, filepath=filepath)
     res = _invoke_browser(proposed_path(bpy.context.scene))
@@ -798,7 +807,8 @@ def go_on_pending() -> None:
     """What was asked before the save browser opened, now that its file is written."""
     action, filepath = _PENDING["action"], _PENDING["filepath"]
     _PENDING.update(action="", filepath="")
-    if action:
+    from . import backups
+    if action and not backups.save_failed():
         go_on(action, filepath)
 
 

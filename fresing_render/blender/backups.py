@@ -54,6 +54,8 @@ _S = {
     "offered": set(),                    # task 0448: backups already asked about in this session (one question)
     "prev": None,                        # task 0448: the session before this start ({"project", "ended"})
     "disk": None,                        # task 0983: the project's file as this window opened or saved it
+    "before": None,                      # task 0983: the file as it was before the save that runs now
+    "save_failed": False,                # … and whether the last save reached the disk
     "own": [],                           # task 0983: the backups made here of the work that is open now
     "where": {},                         # task 0706: (project, backup folder) -> the folder its last backup went to
 }
@@ -349,10 +351,11 @@ def _once(scene, key: str, text: str) -> None:
 # the save
 # ---------------------------------------------------------------------------
 
-def write_copy(path: str) -> None:
+def write_copy(path: str, again=None) -> str:
     """Save the open project's working state to ``path`` without changing the open project. Never over a file that is
-    there (task 0983: a backup written over another one is that one's work gone)."""
-    if os.path.lexists(path):
+    there (task 0983: a backup written over another one is that one's work gone); ``again()`` gives another name when a
+    second window took this one meanwhile. Returns the path it got."""
+    if os.path.lexists(path) and again is None:
         raise RuntimeError(f"{os.path.basename(path)} is already there")
     part = core.part_file(os.path.dirname(path))
     _S["saving"] = True
@@ -364,10 +367,14 @@ def write_copy(path: str) -> None:
         wrong = blend_file.problem(part)     # (on a full disk Blender says "saved" for a file that stops half way)
         if wrong:
             raise RuntimeError(f"the backup could not be written whole ({wrong}): is the disk full?")
-        try:
-            core.place_new(part, path)
-        except FileExistsError:
-            raise RuntimeError(f"{os.path.basename(path)} is already there") from None
+        for i in range(5):
+            try:
+                core.place_new(part, path)
+                break
+            except FileExistsError:
+                if again is None or i == 4:
+                    raise RuntimeError(f"{os.path.basename(path)} is already there") from None
+                path = again()
     finally:
         _S["saving"] = False
         _away(part)
@@ -376,6 +383,7 @@ def write_copy(path: str) -> None:
         core.forget_handled(state_path(), path)
     except OSError as exc:
         print("Fresing Render (backups): could not note the new backup:", exc)
+    return path
 
 
 def make(scene=None, force: bool = False, now: datetime | None = None, note: bool = True, label: str = "",
@@ -418,7 +426,7 @@ def make(scene=None, force: bool = False, now: datetime | None = None, note: boo
     changes_before = _S["changes"]
     t0 = time.perf_counter()
     try:
-        write_copy(path)
+        path = write_copy(path, lambda: core.free_name(folder, name, when, label))
     except Exception as exc:  # noqa: BLE001 - a failed backup must never stop the work
         fb = core.fallback_folder(documents(), project) if project else ""
         path = ""
@@ -427,7 +435,7 @@ def make(scene=None, force: bool = False, now: datetime | None = None, note: boo
             folder = fb
             path = core.free_name(folder, name, when, label)
             try:
-                write_copy(path)
+                path = write_copy(path, lambda: core.free_name(folder, name, when, label))
                 _once(scene, "fallback:" + folder, f"Backups go to {folder} (next to the project: {exc})")
             except Exception as exc2:  # noqa: BLE001
                 exc, path = exc2, ""
@@ -549,10 +557,29 @@ def keep_changed(target: str) -> str:
                            "could not be kept")
     kept = core.copy_new(target, core.free_name(folder, core.project_name(target), core.when_of(now[2] / 1e9),
                                                 core.BEFORE_SAVE))
-    if _S["disk"] != UNKNOWN:
-        _S["tell"] = (f"{os.path.basename(target)} had been saved by someone else since you opened it: their version is "
-                      f"kept as {os.path.basename(kept)} (Fresing > Restore a backup…)")
+    was = "as it was on the disk" if _S["disk"] == UNKNOWN else "changed by someone else since you opened it"
+    _S["tell"] = (f"{os.path.basename(target)}, {was}, is kept as {os.path.basename(kept)} "
+                  "(Fresing > Restore a backup…)")
+    _S["disk"] = now                             # (kept: a save that fails and is tried again makes no second copy)
     return kept
+
+
+def before_save(target: str) -> str:
+    """Asked before every save: why it must not be written ("" = go on). Notes the file as it is now: Blender keeps
+    exactly that one as ``.blend1``."""
+    if _S["saving"] or not target:
+        return ""
+    _S["save_failed"] = False
+    _S["before"] = _disk_now(target)
+    if core.is_own_backup(target):
+        return (f"Not saved: {os.path.basename(target)} is a backup and would be cleaned up with your work in it – use "
+                "Save As… to keep it as a project")
+    return ""
+
+
+def save_failed() -> bool:
+    """Did the last save not reach the disk? (Blender may have said FINISHED: ``_broken_save``.)"""
+    return bool(_S["save_failed"])
 
 
 def _open(path: str) -> None:
@@ -653,16 +680,18 @@ def restore(backup_path: str) -> str:
     if not project:
         os.makedirs(folder, exist_ok=True)
     name = core.project_name(project) if project else unsaved_name()
-    keep = core.free_name(folder, name, datetime.now(), core.BEFORE_RESTORE)
-    same = not bpy.data.is_dirty         # nothing changed since the last save or open: ``keep`` is the saved file too
-    write_copy(keep)                     # no cleanup here: it could remove the chosen backup
+
+    def keep():
+        return core.free_name(folder, name, datetime.now(), core.BEFORE_RESTORE)
+    same = not bpy.data.is_dirty         # nothing changed since the last save or open: ``kept`` is the saved file too
+    kept = write_copy(keep(), keep)      # no cleanup here: it could remove the chosen backup
     if project:
         on_disk, mine = _put_and_open(backup_path, project, folder)
         if on_disk and mine and same:    # (else both are kept: the file as last saved, and the work since)
             _away(on_disk)
         return project
     target = _open_recovered(backup_path)
-    _mark([backup_path, keep])           # neither is a crash to offer next time
+    _mark([backup_path, kept])           # neither is a crash to offer next time
     return target
 
 
@@ -747,10 +776,11 @@ def keep_open_work() -> str:
     if not folder:
         raise RuntimeError("the work that is open now is not saved, and no backup of it could be made: save it first")
     os.makedirs(folder, exist_ok=True)
-    keep = core.free_name(folder, core.project_name(project) if project else unsaved_name(), datetime.now(),
-                          core.BEFORE_RESTORE)
-    write_copy(keep)
-    return keep
+
+    def keep():
+        return core.free_name(folder, core.project_name(project) if project else unsaved_name(), datetime.now(),
+                              core.BEFORE_RESTORE)
+    return write_copy(keep(), keep)
 
 
 def _recovered_copy(source: str) -> str:
@@ -1131,26 +1161,36 @@ def _on_change(_scene=None, _depsgraph=None):
 
 def _broken_save(path: str) -> bool:
     """Task 0983: on a full disk Blender says "saved" for a project file that stops half way. Then the file as it was saved
-    last (Blender's own ``.blend1``) goes back in its place, and the message says that nothing was saved."""
-    if not path or not os.path.isfile(path):
+    last (Blender's own ``.blend1``) goes back in its place, and the message says that nothing was saved. A file that only
+    cannot be read back now is left alone: it may be whole."""
+    if not path:
         return False
-    wrong = blend_file.problem(path)
-    if not wrong:
-        return False
-    back, was = path + "1", _S["disk"]
-    put_back = False
+    name, put_back, wrong, away = os.path.basename(path), False, "", ""
     try:
-        st = os.stat(back)
-        if was not in (None, UNKNOWN) and _same_disk((was[0], st.st_size, st.st_mtime_ns, st.st_ino), was):
-            core.rename_soon(back, path)
-            put_back = True
-            _S["disk"] = _disk_now(path)
+        wrong = blend_file.damage(path, seconds=3.0)
     except OSError as exc:
-        print("Fresing Render (backups): could not put the saved file back:", exc)
+        away = exc.strerror or str(exc)
+    if not wrong and not away:
+        return False
+    if wrong:
+        was = _S["before"]
+        try:
+            st = os.stat(path + "1")
+            if was not in (None, UNKNOWN) and _same_disk((was[0], st.st_size, st.st_mtime_ns, st.st_ino), was):
+                core.rename_soon(path + "1", path)
+                put_back = True
+        except OSError as exc:
+            print("Fresing Render (backups): could not put the saved file back:", exc)
+    _S["disk"] = _disk_now(path)                 # (what lies there now is ours)
+    _S["save_failed"] = True
     _S["changes"] += 1
     _not_saved("Not saved")
-    text = (f"NOT SAVED: {os.path.basename(path)} could not be written whole ({wrong}) – is the disk full? "
-            + ("The file is as you saved it last. " if put_back else "") + "Make room and save again, or use Save As…")
+    if away:
+        text = (f"The save could not be checked: {name} cannot be read now ({away}). It may be whole – save again, or use "
+                "Save As…")
+    else:
+        text = (f"NOT SAVED: {name} could not be written whole ({wrong}) – is the disk full? "
+                + ("The file is as it was before. " if put_back else "") + "Make room and save again, or use Save As…")
     _say(bpy.context.scene, text)
     _warn(text)
     return True
@@ -1207,6 +1247,7 @@ def _on_save(filepath=None, *_args):
 def _on_load(_dummy=None):
     restart_clock()
     _S["disk"] = _disk_now(bpy.data.filepath)
+    _S["save_failed"] = False
     _S["own"] = []
     _S["opened_at"] = time.time()
     _S["was_unsaved"] = not project_file()

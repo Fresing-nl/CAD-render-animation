@@ -1,4 +1,4 @@
-"""Task 0983: what an independent tester found after the author's own tests had passed (tasks/0983/TRIED.md, F1 – F19). Each
+"""Task 0983: what an independent tester found after the author's own tests had passed (tasks/0983/TRIED.md, F1 – F19 and R2, his second round on the corrected code). Each
 test here but ``test_my_own_saves_make_no_extra_copies`` failed on the code that was tried."""
 import os
 import sys
@@ -8,7 +8,7 @@ from datetime import date, datetime, timedelta
 import pytest
 
 bpy = pytest.importorskip("bpy")
-from fresing_render.blender import backups, open_check, project_lock  # noqa: E402
+from fresing_render.blender import backups, open_check, project_lock, project_name  # noqa: E402
 from fresing_render.core import backups as core  # noqa: E402
 from fresing_render.core import blend_file  # noqa: E402
 from fresing_render.core import compat as core_compat  # noqa: E402
@@ -169,6 +169,7 @@ def test_a_backup_opened_by_hand_is_not_a_project(place):  # noqa: F811
     mine = core.custom_folder(str(place / "share"), a)
     assert core.is_own_backup(os.path.join(mine, os.path.basename(b)))
     assert core.is_own_backup(os.path.join(core.fallback_folder(str(place), a), os.path.basename(b)))
+    assert not core.is_own_backup(str(place / "Backups" / "Work" / "A backup 2026-12-29 14-35.blend"))
     for name in ("A backup 2026-12-29 14-35.blend", "A.blend", "backup.blend"):     # a project that is only called so
         assert not core.is_own_backup(str(place / "job" / name))
 
@@ -390,3 +391,151 @@ def test_a_damaged_autosave_does_not_hide_the_good_backup(crashed):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     assert bpy.ops.fresing.recover_last() == {"FINISHED"}
     assert bpy.context.scene["mark"] == "good backup" and "could not be opened" in bpy.context.scene.fresing.last_message
+
+
+# R2: the second round, on the corrected code ---------------------------------
+
+@pytest.mark.parametrize("action", ["NEW", "QUIT"])
+def test_save_and_go_on_stops_when_nothing_was_saved(place, full_disk, action):  # noqa: F811
+    save(place / "job" / "A.blend", "saved")
+    edit("since")
+    del project_name.WENT[:]
+    full_disk()
+    assert project_name.save_then(action) == {"CANCELLED"}
+    assert not project_name.WENT and bpy.context.scene["mark"] == "since" and bpy.data.is_dirty
+    full_disk(-1)
+    assert project_name.save_then("QUIT") == {"FINISHED"} and project_name.WENT == ["QUIT"]
+
+
+def test_the_save_browser_goes_on_only_when_the_file_was_written(place, full_disk):  # noqa: F811
+    edit("never saved")
+    del project_name.WENT[:]
+    project_name._PENDING.update(action="QUIT", filepath="")
+    os.makedirs(place / "job")
+    full_disk()
+    bpy.ops.wm.save_as_mainfile(filepath=str(place / "job" / "A.blend"))
+    project_name.go_on_pending()
+    assert not project_name.WENT and bpy.context.scene["mark"] == "never saved"
+
+
+@pytest.mark.parametrize("times", [1, 99])
+def test_a_save_that_cannot_be_read_back_is_not_thrown_away(place, monkeypatch, times):  # noqa: F811
+    a = save(place / "job" / "A.blend", "saved")
+    edit("since")
+    real, left = blend_file._damage, [times]
+
+    def damage(path):
+        if left[0]:
+            left[0] -= 1
+            raise PermissionError(13, "in use by another program")
+        return real(path)
+    monkeypatch.setattr(blend_file, "_damage", damage)
+    bpy.ops.wm.save_mainfile()
+    assert mark_in(a) == "since"
+    assert backups.save_failed() == (times > 1)
+    if times > 1:
+        assert "cannot be read now" in bpy.context.scene.fresing.last_message and bpy.data.is_dirty
+
+
+def test_what_a_save_or_a_restore_put_aside_outlives_the_next_backups(place):  # noqa: F811
+    a = save(place / "job" / "A.blend", "first")
+    age(a, 3 * 3600)
+    bpy.ops.wm.open_mainfile(filepath=a)
+    newer = other_file(place / "else" / "A.blend", "anna's")
+    age(newer, 2 * 3600)
+    os.replace(newer, a)
+    first = [backups.make(force=True) for _i in range(5)][0]
+    edit("mine")
+    bpy.ops.wm.save_mainfile()
+    edit("open work")
+    backups.restore(first)
+    for i in range(7):
+        edit(f"work {i}")
+        backups.make(force=True)
+    assert {"anna's", "open work"} <= set(backup_marks(a))
+    timer = [b for b in backups.project_backups(a) if b.label not in core.KEPT_LABELS]
+    assert len(timer) <= core.DEFAULT_KEEP + 1
+
+
+def test_what_was_put_aside_goes_after_the_kept_days(tmp_path):
+    now, name = datetime.now(), "A"
+    for i in range(8):
+        for label in ("", core.BEFORE_SAVE):
+            when = now - timedelta(minutes=i)
+            p = tmp_path / core.backup_name(name, when, label=label)
+            p.write_bytes(b"x")
+            os.utime(p, (when.timestamp(),) * 2)
+    core.clean(str(tmp_path), name, 3, 0, now.date())
+    left = [b.label for b in core.listing(str(tmp_path), name)]
+    assert left.count(core.BEFORE_SAVE) >= 3 and len(left) <= 6
+    core.clean(str(tmp_path), name, 3, 0, now.date() + timedelta(days=5))
+    assert len(core.listing(str(tmp_path), name)) == 3
+
+
+def test_nothing_is_saved_into_a_backup_opened_by_hand(place):  # noqa: F811
+    save(place / "job" / "A.blend", "first")
+    b = backups.make(force=True)
+    bpy.ops.wm.open_mainfile(filepath=b)
+    edit("work in the backup")
+    with pytest.raises(RuntimeError):                                 # Blender's own save, Update now
+        bpy.ops.wm.save_mainfile()
+    assert mark_in(b) == "first" and "is a backup" in bpy.context.scene.fresing.last_message
+    del project_name.WENT[:]
+    assert project_name.save_then("QUIT") == {"CANCELLED"}            # asks where (no file browser in a test)
+    assert not project_name.WENT
+    assert project_name.proposed_path() == str(place / "job" / "A (1).blend")
+    bpy.ops.wm.save_as_mainfile(filepath=str(place / "job" / "A (1).blend"))
+    assert mark_in(place / "job" / "A (1).blend") == "work in the backup"
+
+
+def test_save_as_over_another_file_on_a_full_disk_leaves_it_whole(place, full_disk):  # noqa: F811
+    b = save(place / "job" / "B.blend", "the other project")
+    save(place / "job" / "A.blend", "saved")
+    edit("since")
+    full_disk()
+    bpy.ops.wm.save_as_mainfile(filepath=b)
+    full_disk(-1)
+    assert mark_in(b) == "the other project" and "as it was before" in bpy.context.scene.fresing.last_message
+
+
+def test_the_save_after_a_failed_one_blames_nobody(place, full_disk, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(bpy.context.preferences.filepaths, "save_version", 0)
+    a = save(place / "job" / "A.blend", "saved")
+    edit("since")
+    full_disk()
+    bpy.ops.wm.save_mainfile()
+    full_disk(-1)
+    bpy.ops.wm.save_mainfile()
+    assert mark_in(a) == "since" and not backups.save_failed() and not backups.project_backups(a)
+
+
+def test_a_failing_save_keeps_a_colleagues_version_once(place, full_disk):  # noqa: F811
+    a = save(place / "job" / "A.blend", "first")
+    edit("mine")
+    os.replace(other_file(place / "else" / "A.blend", "anna's"), a)
+    size = os.path.getsize(a)
+    bpy.context.preferences.filepaths.use_file_compression = False
+    full_disk(size // 2)
+    for _i in range(3):
+        with pytest.raises(RuntimeError):
+            bpy.ops.wm.save_mainfile()
+    full_disk(-1)
+    bpy.ops.wm.save_mainfile()
+    assert backup_marks(a) == ["anna's"] and "is kept as" in bpy.context.scene.fresing.last_message
+
+
+def test_a_name_taken_meanwhile_gets_the_next_one(place, monkeypatch):  # noqa: F811
+    a = save(place / "job" / "A.blend", "first")
+    edit("mine")
+    real, other = core.place_new, []
+
+    def place_new(src, dst, **kw):
+        if not other:
+            other.append(dst)
+            with open(dst, "wb") as fh:
+                fh.write(b"another window's")
+        return real(src, dst, **kw)
+    monkeypatch.setattr(core, "place_new", place_new)
+    got = backups.make(force=True)
+    assert got and got != other[0] and mark_in(got) == "mine" and open(other[0], "rb").read() == b"another window's"
+    assert os.path.dirname(got) == core.folder_next_to(a)

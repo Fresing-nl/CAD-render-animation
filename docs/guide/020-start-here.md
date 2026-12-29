@@ -926,6 +926,8 @@ mark and Ctrl+Z stay as they were. The bottom line of the Fresing tab says **Bac
   too.
 - **How many:** the **last 5**, plus the **newest one of each of the last 7 days**. Older backups are deleted; the
   app deletes only files with exactly that name pattern – nothing else in the folder, never the project.
+  What a **Save** or a **Restore** put aside (labels **before Save**, **before Restore**) does not count among these: the
+  newest few of each stay for the kept days as well.
 - **When not:** in the **Client view**, while a render, the render queue, a clash check, a web 3D export, a House bake,
   a cable re-bake, an import or the animation is running (it tries again half a minute later), and when the disk has
   less than twice the project's size free (said once).
@@ -975,11 +977,13 @@ mark and Ctrl+Z stay as they were. The bottom line of the Fresing tab says **Bac
 - **Someone else saved the project while you had it open** (they opened it, saved and closed it, or your PC slept): your
   next **Save** first keeps their version as a backup marked **before Save** and says so. When it cannot be kept, nothing
   is saved and **Save As…** is offered.
-- **NOT SAVED … is the disk full?** – the project could not be written whole. The file is as you saved it last; make room
-  and save again, or use **Save As…**. A backup that cannot be written whole is not kept, and the older ones stay.
+- **NOT SAVED … is the disk full?** – the project could not be written whole. The message says whether the
+  file is as it was before; make room and save again, or use **Save As…**. After **Save changes before closing?** the
+  app then stays open with your work. A backup that cannot be written whole is not kept, and the older ones stay.
 - **After a sudden stop** the question tells you how old the newest backup is ("from 14:35 (3 min old)").
 - Open a backup only through **Restore**: a backup keeps the project's own links to its files (cache, pictures), so
-  opened straight from the Backups folder it may miss them. Opened that way, its first **Save** asks where to keep it.
+  opened straight from the Backups folder it may miss them. Opened that way, its first **Save** asks where to keep it
+  (its project's folder is filled in); nothing is saved into the backup itself.
 
 <img class="panel" src="img/backups_window.png" alt="Fresing > Restore a backup…: this project's backups with their time and size, Restore and a folder button">
 

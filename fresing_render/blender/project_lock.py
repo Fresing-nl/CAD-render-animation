@@ -487,6 +487,17 @@ def _clear_left(target: str) -> None:
         pass
 
 
+def _refuse(target: str, note: str) -> None:
+    """Make the save that is about to run fail, and say why."""
+    try:
+        _stop_write(target + "@")
+    except OSError:
+        _hold(target)
+    REFUSED[0] += 1
+    _say(note)
+    _offer_save_as(note)
+
+
 def _keep_changed(target: str) -> None:
     """Task 0983: someone saved this project since it was opened here, and is gone again: their version is kept as a backup
     before this save writes over it. Where it cannot be kept, the save is refused."""
@@ -494,15 +505,8 @@ def _keep_changed(target: str) -> None:
     try:
         backups.keep_changed(target)
     except Exception as exc:  # noqa: BLE001
-        note = (f"Not saved: {os.path.basename(target)} was changed by someone else since you opened it, and their version "
-                f"could not be kept ({exc}) – use Save As… to keep your changes")
-        try:
-            _stop_write(target + "@")
-        except OSError:
-            _hold(target)
-        REFUSED[0] += 1
-        _say(note)
-        _offer_save_as(note)
+        _refuse(target, f"Not saved: {os.path.basename(target)} was changed by someone else since you opened it, and "
+                        f"their version could not be kept ({exc}) – use Save As… to keep your changes")
 
 
 def _unguard() -> None:
@@ -523,7 +527,12 @@ def _before_save(filepath=None, *_args):
     try:
         _clear_left(target)
         if not _guard(target):
-            _keep_changed(target)
+            from . import backups
+            why = backups.before_save(target)
+            if why:
+                _refuse(target, why)
+            else:
+                _keep_changed(target)
     except Exception as exc:  # noqa: BLE001 - never break a save by accident
         print(f"Fresing Render: in-use check before saving: {exc}")
 

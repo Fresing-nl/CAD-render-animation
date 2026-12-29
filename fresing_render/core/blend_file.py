@@ -12,6 +12,7 @@ import io
 import os
 import re
 import struct
+import time
 
 _NEW = re.compile(rb"BLENDER(\d\d)-(\d\d)v(\d{4})")          # Blender 5: "BLENDER17-01v0502"
 _OLD = re.compile(rb"BLENDER([-_])([vV])(\d{3})")
@@ -41,6 +42,26 @@ def _skip(stream, n: int) -> bool:
 def problem(path: str) -> str:
     """What is wrong with the file in plain words, "" when nothing is (or when this cannot be told here)."""
     try:
+        return damage(path)
+    except OSError as exc:
+        return f"it cannot be read ({exc.strerror or exc})"
+
+
+def damage(path: str, seconds: float = 0.0) -> str:
+    """As ``problem``, but a file that cannot be read now (a virus scanner has it, the network is away) raises
+    ``OSError``: that says nothing about what it holds. Tried again for ``seconds``."""
+    until = time.monotonic() + seconds
+    while True:
+        try:
+            return _damage(path)
+        except OSError:
+            if time.monotonic() >= until:
+                raise
+            time.sleep(0.25)
+
+
+def _damage(path: str) -> str:
+    try:
         size = os.path.getsize(path)
         if not size:
             return "the file is empty"
@@ -50,8 +71,8 @@ def problem(path: str) -> str:
         return ""
     except (EOFError, gzip.BadGzipFile):
         return CUT
-    except OSError as exc:
-        return f"it cannot be read ({exc.strerror or exc})"
+    except OSError:
+        raise
     except Exception as exc:  # noqa: BLE001 - zstd's own errors
         return f"its content is damaged ({type(exc).__name__})"
 

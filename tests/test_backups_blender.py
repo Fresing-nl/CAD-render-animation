@@ -321,10 +321,10 @@ def test_a_failed_save_falls_back(project, monkeypatch):
     real = backups.write_copy
     backups._FAILED.clear()
 
-    def fail_next_to(p):
+    def fail_next_to(p, *_again):
         if os.sep + "Backups" + os.sep in p and "Documents" not in p:
             raise OSError("path too long")
-        real(p)
+        return real(p)
     monkeypatch.setattr(backups, "write_copy", fail_next_to)
     _change("f")
     path = backups.make()
