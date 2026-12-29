@@ -9,10 +9,20 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0972 · task/0972-lift-over-keeps · acace76d77ac693eedcf4e8e946199cad62e517b · run 52573826180 · queued 29 Dec 19:10
+task 0974 · task/0974-trains-keep-whole · 98ad80966f1052838b68781413fbac0b507d25ff · run 52574712485 · queued 29 Dec 19:10
+task 0980 · task/0980-ships-light-whole · ca70aca7350b2319a56c2ad5b3d0b64d01ee4fc9 · run 52574747126 · queued 29 Dec 19:10
+task 0978a · task/0978a-notice-lifting · bfebd3076bf12f6d8a991b371965872caa5bd898 · run 52573840297 · no version · queued 29 Dec 19:11
+task 0978b · task/0978b-notice-cable · 6f3cd08db6645123848b5f7462decc2e39268a70 · run 52579289373 · no version · queued 29 Dec 19:17
+task 0928 · claude/intelligent-newton-fmgph6 · 1b307ef8091ef3c5be5749fb2d15dd9739cea339 · run 52579984398 · queued 29 Dec 19:24
+
+## On the train
+
+train 0.2.723 · train/0.2.723 · 111ef1bdf77f055948b58f538d914cec0f5fea7b · tasks 0949a · started 29 Dec 19:06
+task 0949a · claude/loving-faraday-rfgw6j · 93934353c72bcc6430abda76ea6b3f20eb195271 · run 52576277087 · queued 29 Dec 19:03
 
 ## Left the train
 
-- 28 Dec 18:32 train 0.2.702 landed on main: tasks 0803b (cc9587f)
 - 28 Dec 18:53 train 0.2.703 landed on main: tasks 0889c, 0831b (673547d)
 - 28 Dec 19:42 task 0836g sent back: a conflict with main in fresing_render/blender/vehicles.py, tests/test_tour.py – merge main into your branch, push, queue again
 - 28 Dec 20:12 train 0.2.704 landed on main: tasks 0858f (2a8b7cb)
@@ -42,3 +52,4 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 - 29 Dec 13:14 train 0.2.719 landed on main: tasks 0962 (600ed4a)
 - 29 Dec 17:35 train 0.2.720 landed on main: tasks 0967 (37cacb2)
 - 29 Dec 17:59 train 0.2.721 landed on main: tasks 0961, 0948, 0947 (fe19af2)
+- 29 Dec 18:54 train 0.2.722 landed on main: tasks 0952 (27ae44f)

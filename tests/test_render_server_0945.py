@@ -272,6 +272,29 @@ def test_a_picture_the_server_cannot_read_is_named(place, tmp_path):
     assert len(place.farm.runs()) == 1
 
 
+def test_which_folder_is_the_films_cannot_be_read(place, tmp_path):
+    """Task 0952 on top of 0945: the folder of the project's older name went to the server too. It never comes back, also not
+    while the server cannot read which one the cards render into; what is made waits, and the job is not "Saved"."""
+    old = tmp_path / "out" / "older_job1"
+    old.mkdir(parents=True)
+    (old / "fingerprint.txt").write_text("another film\n")
+    for f in (1, 2):
+        (old / f"frame_{f:04d}.png").write_bytes(png(90 + f))
+    q = made_there(place, tmp_path, [["read", "frames_job1.json"]])
+    assert any(d.endswith("older_job1") for d, _s, _n in os.walk(place.farm.runs()[0]))          # (it went along)
+    (old / "frame_0001.png").write_bytes(b"mine")
+    os.remove(old / "frame_0002.png")
+    p = place.send(q)
+    until(lambda: "cannot give picture" in job(q)["message"])
+    assert job(q)["status"] == "RUNNING"
+    assert sorted(x.name for x in old.iterdir()) == ["fingerprint.txt", "frame_0001.png"]
+    place.faults()
+    over(p)
+    assert job(q)["status"] == "DONE" and whole(tmp_path) and place.farm.runs() == []
+    assert sorted(x.name for x in old.iterdir()) == ["fingerprint.txt", "frame_0001.png"]
+    assert (old / "frame_0001.png").read_bytes() == b"mine"
+
+
 def test_how_it_ended_cannot_be_read(place, tmp_path):
     q = made_there(place, tmp_path, [["read", "done_job1.json"]])
     p = place.send(q)
