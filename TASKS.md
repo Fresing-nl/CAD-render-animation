@@ -937,7 +937,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0945 | **The render server loses no picture and sends no other** (large reviews of 28 Dec) | worker | Opus · Medium | **running** (29 Dec) – `claude/nifty-hawking-5b6z8e` | tasks/0943-what-the-second-ai-found-29-dec.md |
 | 0947 | **The guide says what the app does** (large reviews of 28 Dec) | second AI | GPT-6 | **one small round left** (`tasks/answers/2026-12-29.md`, third part) – `task/0947-guide-says-what-it-does` | tasks/0943-what-the-second-ai-found-29-dec.md |
 | 0948 | **A lifted cable's clash check misses nothing thin** (large reviews of 28 Dec) | second AI | GPT-6 | **open – can start** from `claude/youthful-wright-2bzrhs` (0870d, green); second AI builds, the lead checks | tasks/0943-what-the-second-ai-found-29-dec.md |
-| 0949a | **Examples are plain things: Model for 3D printing** (owner 29 Dec) | worker | Opus · Medium | open – after 0953 and 0965 are on `main` (same files; 0935 is there) | tasks/0949-examples-are-plain-things.md |
+| 0949a | **Examples are plain things: Model for 3D printing** (owner 29 Dec) | worker | Opus · Medium | **open – can start** (0935, 0953 and 0965 are on `main`) | tasks/0949-examples-are-plain-things.md |
 | 0949b | **Examples are plain things: driving into the sea** (owner 29 Dec) | worker | Opus · Medium | open – after 0934 and 0920 are on `main` | tasks/0949-examples-are-plain-things.md |
 | 0949c | **Two more examples leave the app: the look into the ground, cables into the ground** (owner 29 Dec) | worker | Opus · Medium | open – after 0941 and 0879b are on `main`; not urgent | tasks/0949-examples-are-plain-things.md |
 | 0950a | **Large review: a film from nothing, by the guide alone** (findings only) | second AI | GPT-6 | **done** (29 Dec): `tasks/0950/a/REVIEW-2nd.md` → 0951, 0952, 0953 | tasks/0950-reviews-that-use-the-whole-app.md |
@@ -955,7 +955,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0962 | **A saved lift is checked by today's rules; the beam stands on the bed** (0959) | worker | Opus · Medium | **running** (29 Dec; claude/modest-curie-gwbxoz) | tasks/0960-what-the-night-review-found.md |
 | 0963 | **A machine in the sea: a moved deck, the wash, a wire's load** (0959) | worker | Opus · Medium | **running** (branch `claude/optimistic-meitner-ngq7ou`) | tasks/0960-what-the-night-review-found.md |
 | 0964 | **A film that goes on never mixes old and new pictures** (0959) | second AI | GPT-6 | built, read by the lead: right; stopped pieces started again, then the lead queues – `task/0964-film-stamp-sees-more` | tasks/0960-what-the-night-review-found.md |
-| 0965 | **A 3D print never deletes a file of yours** (0959) | worker | Opus · Medium | running (29 Dec, branch `claude/gracious-newton-zqdf1z`, from 0953's finished branch); queue after 0953; before 0949a, **used from 4 January** | tasks/0960-what-the-night-review-found.md |
 | 0966 | **Stop reaches the right render server** (0959) | second AI | GPT-6 | open – after 0945 is on `main` (same files) | tasks/0960-what-the-night-review-found.md |
 | 0967 | **Shuffle and Remove keep what moves** (0959) | second AI | GPT-6 | built, read by the lead: right; the run goes, then the lead queues – `task/0967-shuffle-keeps-what-moves` | tasks/0960-what-the-night-review-found.md |
 | 0968 | **Vehicle page: save over the right one, logos that travel, a drum that keeps turning** (0959) | worker | Opus · Medium | **running** (29 Dec, branch `claude/sweet-gates-jimogn`; from `claude/great-noether-tznltb` (0905b), queue after it) | tasks/0960-what-the-night-review-found.md |
@@ -965,6 +964,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0965 | **A 3D print never deletes a file of yours** – only files the app wrote itself go, known by the app's mark and a checksum; a disk that is full at the last flush leaves the last set; a change cut by a power cut is put right before Make begins; tasks/0960-what-the-night-review-found.md | train |
 | 0953 | **A scale model leaves out what it says it leaves out** – a cylinder, hose, chain or cable drawn as a sub-assembly goes with all its parts, so the arm's joint is free in the print; no flat triangles in the files, and the check sees them; hidden joints get no line and no row; tasks/0951-what-the-film-from-nothing-found.md | 0.2.716 |
 | 0946 | **Restore keeps your work; load charts keep their warning; the lifting guide** (large reviews of 28 Dec); tasks/0943-what-the-second-ai-found-29-dec.md | 0.2.715 |
 | 0930a | **Mixed lifting sets** – the canvas counts the padeyes on project and library spreaders, and suggested sling lengths reach millimetre precision even in whole kilometres. tasks/0930-mixed-sets-the-last-four.md | 0.2.715 |

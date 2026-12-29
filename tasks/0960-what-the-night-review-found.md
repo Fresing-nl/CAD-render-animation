@@ -87,7 +87,7 @@ no putting right) the random test fails; without the order of old folders its ow
 on the old code, 10 was repeated there by hand. All 50 print tests and the PC-check line pass. The checksum of 300 MB takes 0.3 s.
 **Not tested:** a real power cut, a really full disk and a slicer holding files on Windows (simulated here).
 
-**Runs:** one `[full run]` (b76e630ee), still going when this was written.
+**Runs:** one `[full run]`, green at the first try (run 52495362339, b76e630ee, 47 min).
 Model and effort: Opus · Medium was right. No subagents.
 
 # 0966 – Stop reaches the right render server (the second AI builds)
