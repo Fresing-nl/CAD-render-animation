@@ -119,13 +119,14 @@ def _aged(folder, files):
 # the extension: its files and the list of them that every zip holds (tools/build_release.py write_file_list)
 EXT = "extensions/user_default/fresing_render/"
 EXTENSION = {"blender_manifest.toml": 'version = "1"', "data/test.blend": "shipped", "core/x.py": "py",
-             "licenses/third-party/zlib.txt": "x"}
+             "licenses/third-party/zlib.txt": "x", "app_template_files/splash.png": "splash"}
 SETTINGS = {"config/userpref.blend": "prefs", "config/fresing_settings.json": '{"settings": {"a": 1}}',
             "config/recent-files.txt": "a", "config/.fresing_locations-1.tmp": "{}", "cache/kernels/k.bin": "k",
             "config/fresing_pccheck/pictures/quick/p.png": "png", "config/fresing_queue/runs/1/log.txt": "log",
             **{EXT + k: v for k, v in EXTENSION.items()},
             EXT + "installer_files/fresing_render.files.txt": "".join(f"{k}\t{len(v)}\n" for k, v in EXTENSION.items()),
-            "scripts/startup/bl_app_templates_user/fresing_render/__init__.py": "tpl"}
+            "scripts/startup/bl_app_templates_user/fresing_render/__init__.py": "tpl",
+            "scripts/startup/bl_app_templates_user/fresing_render/splash.png": "splash"}
 
 
 def _install(folder, listed=True, pack=None):
@@ -214,7 +215,7 @@ def test_uninstall_without_files_of_the_users_leaves_nothing(tmp_path, uninstall
     _pack(inst / "Fresing Assets.new", {"x.blend": "x"})
     _put(inst, {"_unpack/" + BL + "/blender.exe": "exe", "desktop.ini": "x", BL + "/portable/config/desktop.ini": "x",
                 "Fresing Assets.part-12/y.blend": "y", "Fresing Assets.part-12/fresing_unpacking.txt": "y.blend\t1\nz.blend\t9\n",
-                "_unpack2/a/b.exe": "x", "_unpack2/a/c.exe.fresing-part": "x", "_unpack2/fresing_unpacking.txt": "a/b.exe\t1\r\na/c.exe\t2\r\n"})
+                "_unpack2/a/b.exe": "x", "_unpack2/_.fresing-part": "x", "_unpack2/fresing_unpacking.txt": "a/b.exe\t1\r\na/c.exe\t2\r\n"})
     _aged(inst / "_unpack" / BL, ["blender.exe"])
     (inst / BL / "empty" / "er").mkdir(parents=True)
     said = uninstall(inst)
@@ -288,7 +289,7 @@ def test_uninstall_that_cannot_copy_the_own_files_removes_nothing_and_leaves_no_
 
 def test_the_lists_go_after_what_they_list_and_installed_txt_is_the_very_last():
     text = UNINSTALL[UNINSTALL.index("$LastFiles = @("):]
-    last = re.findall(r"'([^'\n]+)'", text[:text.index("\n$First")])
+    last = re.findall(r"'([^'\n]+)'", text[:text.index("\n$Mine")])
     assert last[-1] == r"^installed\.txt$" and last[-2] == r"^blender-[^/]+\.files\.txt$" and not any("installed" in x for x in last[:-1])
     assert "fresing_render\\.files" in last[1] and "blender_manifest" in last[0]
 

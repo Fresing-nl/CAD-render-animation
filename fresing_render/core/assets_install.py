@@ -677,39 +677,45 @@ def pending(install_dir: str) -> bool:
 def swap(install_dir: str, app_version: str) -> dict:
     """At the start of the app (before the pack is read): put a staged newer pack in place.
 
-    ``{"state": …, "line": …}``: ``none`` (nothing staged; ``line``: files of the user's that stay beside the pack), ``swapped`` (version), ``dropped`` (the staged one was not
-    newer: removed), ``damaged`` (a file of the staged one is not as its list says: removed, the pack in use stays),
+    ``{"state": …, "line": …}`` (the line also names files of the user's that stay beside the pack): ``none`` (nothing
+    staged), ``swapped`` (version), ``dropped`` (the staged one was not newer: removed), ``damaged`` (a file of the staged one is not as its list says: removed, the pack in use stays),
     ``later`` (a file is in use – another Fresing Render of this install, Explorer, a virus scan; the next start tries
     again; the pack in use is untouched). The staged pack is checked file by file first, and the old pack is kept until
     the new one is in place. A swap that was stopped is finished or taken back first (task 0943)."""
     cur, new, old = (os.path.join(install_dir, n) for n in (ap.FOLDER, NEW, OLD))
+    notes = []                                                # what stays beside the pack, in words
     for n in _names(install_dir):
         if PART_RE.fullmatch(n):
-            _clear_part(os.path.join(install_dir, n), cur)    # an unpack that was cut off
+            part = os.path.join(install_dir, n)               # an unpack that was cut off
+            if not _clear_part(part, cur) and os.path.isdir(part) and not _is_link(part):
+                left = _look(part)
+                notes.append(_stays(part, [f for f in left.files if not _mine(f)] + left.links + [u or "." for u in left.unread]))
     if os.path.isdir(old) and not os.path.lexists(cur):
         try:
             _replace(old, cur)                                # stopped between its two moves: the pack goes back
         except OSError as e:
             return {"state": "later", "line": f"in use ({e.strerror or e})"}
-    stay = ""
     if os.path.isdir(old) and os.path.isdir(cur):
-        stay = _stays(old, _drop(old, cur)[1])                # left from a swap whose clean-up was stopped or refused
+        notes.append(_stays(old, _drop(old, cur)[1]))         # left from a swap whose clean-up was stopped or refused
     if os.path.isfile(os.path.join(cur, READY)):
         _remove(os.path.join(cur, READY))
     v = staged(install_dir)
     if not v:
         if os.path.isdir(new):
-            stay = " – ".join(filter(None, (stay, _stays(new, _drop(new, cur)[1]))))    # not a complete, checked pack
-        return {"state": "none", "line": stay}
+            notes.append(_stays(new, _drop(new, cur)[1]))     # not a complete, checked pack
+        return {"state": "none", "line": " – ".join(filter(None, notes))}
     have = installed_version(cur)
     if not newer(v, have):
-        return {"state": "dropped", "version": v, "line": _stays(new, _drop(new, cur)[1])}
+        notes.append(_stays(new, _drop(new, cur)[1]))
+        return {"state": "dropped", "version": v, "line": " – ".join(filter(None, notes))}
     if os.path.isdir(cur) and os.path.lexists(old):
-        return {"state": "later", "version": v, "line": f"{OLD} is still there (in use, or files of yours)" + (f" – {stay}" if stay else "")}
+        return {"state": "later", "version": v,
+                "line": " – ".join(filter(None, [f"{OLD} is still there (in use, or files of yours)"] + notes))}
     why = damage(new, app_version)
     if why:
-        _drop(new, cur)
-        return {"state": "damaged", "version": v, "line": TEXT_DAMAGED.format(version=v, why=why)}
+        notes.append(_stays(new, _drop(new, cur)[1]))
+        return {"state": "damaged", "version": v,
+                "line": " – ".join(filter(None, [TEXT_DAMAGED.format(version=v, why=why)] + notes))}
     moved_old = False
     try:
         if os.path.isdir(cur):
@@ -732,5 +738,6 @@ def swap(install_dir: str, app_version: str) -> dict:
     if carried:
         line += f" – {len(carried)} file{'s' if len(carried) != 1 else ''} of yours came along"
     if failed:
-        line += " – " + _stays(old, failed)
+        notes.append(_stays(old, failed))
+    line = " – ".join(filter(None, [line] + notes))
     return {"state": "swapped", "version": v, "carried": carried, "failed": failed, "line": line}

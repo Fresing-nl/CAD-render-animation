@@ -133,7 +133,7 @@ FILE_LIST = "installer_files/fresing_render.files.txt"     # $ExtensionList in t
 
 def write_file_list(stage: str) -> str:
     """The extension's own files with their sizes (task 0960): the installer and the uninstaller tell a file somebody put
-    into the extension's folder by it. In the extension itself, so it always fits the installed version."""
+    into the extension's folder by it. In the extension itself, so it always fits the installed version. A copy goes beside Install.ps1, for an installed version that has none."""
     rows = []
     for base, _dirs, names in os.walk(stage):
         for n in names:
@@ -250,7 +250,8 @@ def main() -> None:
     shutil.copy2(ext_zip, rel)
     for f in ("Install.bat", "Install-FresingRender.ps1", "Uninstall.bat", "Uninstall-FresingRender.ps1"):
         shutil.copy2(os.path.join(ROOT, "installer", f), rel)
-    for f in glob.glob(os.path.join(PKG, "installer_files", "blender-*.files.txt")):     # task 0960: Blender's files by name
+    # task 0960: Blender's files by name, and this version's own (for an installed version from before its list)
+    for f in glob.glob(os.path.join(stage, "installer_files", "*.files.txt")):
         shutil.copy2(f, rel)
     pin = read_pin()
     if pin is not None:                                                 # task 0358: Install.bat fetches this pack

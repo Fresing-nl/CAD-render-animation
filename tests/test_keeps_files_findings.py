@@ -125,8 +125,11 @@ def test_2_the_uninstaller_with_the_list_held(tmp_path, uninstall):
     inst = tmp_path / "FresingRender"
     _install(inst)
     _put(inst, {f"{BL}/5.2/datafiles/assets/my.blend": "mine"})
-    uninstall(inst, env={"FR_HOOK": r"lock:0:files\.txt$"})
+    said = uninstall(inst, env={"FR_HOOK": r"lock:0:files\.txt$"}, code=1)
     assert _is_kept("mine", inst) and (inst / BL / "blender.exe").exists()             # no list to go by: Blender's stay too
+    assert "files.txt could not be read" in said and (inst / "installed.txt").exists()
+    uninstall(inst)
+    assert _sums(inst) == {f"{BL}/5.2/datafiles/assets/my.blend": _sha("mine")}
 
 
 @ps
@@ -358,6 +361,122 @@ def test_a_project_in_the_extensions_folder_survives_the_new_version(tmp_path, s
     assert (ext / "job.blend").read_text() == "mine" and (ext / "data/b/c.blend").read_text() == "mine too"
     assert (ext / "data/test (own).blend").read_text() == "I saved over it" and (ext / "data/test.blend").read_text() == "new\n"
     assert not (inst / "_own_files").exists()
+
+
+# ---- what the independent tester of 0960 found --------------------------------------------------------------------------
+
+EXT_DIR = f"{BL}/portable/extensions/user_default/fresing_render"
+OLDER = {"offer.pdf": "offer", "core/render.png": "render", "notes.txt": "notes", "hall.ifc": "ifc", "data/test.blend": "saved over it"}
+
+
+@ps
+@pytest.mark.parametrize("why", ["older", "empty", "zeros"])
+def test_an_extension_without_a_good_list_loses_no_paper_or_picture(tmp_path, uninstall, why):
+    inst = tmp_path / "FresingRender"
+    _install(inst)
+    lst = inst / EXT_DIR / "installer_files/fresing_render.files.txt"
+    _put(uninstall.script.parent, {"fresing_render.files.txt": lst.read_text()})          # (beside the script: the newer version's)
+    os.remove(lst) if why == "older" else lst.write_bytes(b"" if why == "empty" else bytes(600))
+    _put(inst / EXT_DIR, OLDER)
+    said = uninstall(inst)
+    assert _sums(inst / EXT_DIR) == {k: _sha(v) for k, v in OLDER.items()} and "offer.pdf" in said
+
+
+@ps
+@links
+@pytest.mark.parametrize("why", ["older", "empty", "zeros"])
+def test_a_repair_over_an_extension_without_a_good_list(tmp_path, why):
+    inst = tmp_path / "FresingRender"
+    _install(inst)
+    script = _part_script(tmp_path, "# ---- 2. Extension", "# ---- 3. App template", "ext.ps1")
+    lst = inst / EXT_DIR / "installer_files/fresing_render.files.txt"
+    _put(script.parent, {"fresing_render-2.0.0.zip": "zip", "fresing_render.files.txt": lst.read_text()})
+    os.remove(lst) if why == "older" else lst.write_bytes(b"" if why == "empty" else bytes(600))
+    _put(inst / BL, {"blender.exe": FAKE_BLENDER})
+    os.chmod(inst / BL / "blender.exe", 0o755)
+    _put(inst / EXT_DIR, OLDER)
+    _put(inst, {"_own_files/2027/calc.txt": "somebody's own folder", f"{BL}/portable/scripts/startup/bl_app_templates_user/fresing_render/splash.png": "our logo"})
+    said = _run(script, "-InstallDir", inst)
+    for v in (*OLDER.values(), "our logo", "somebody's own folder"):
+        assert _is_kept(v, inst), v
+    assert (inst / "_own_files/2027/calc.txt").exists() and "splash (own).png" in said
+    left = set(_sums(inst / EXT_DIR))
+    assert "core/x.py" not in left and "core/x (own).py" not in left                       # (the older version's code goes)
+
+
+@ps
+def test_a_blender_zip_beside_the_installer_is_never_deleted(tmp_path):
+    """The install folder's name begins the unzipped folder's: "D:/Apps/FresingRender" and "D:/Apps/FresingRender-1.1-windows"."""
+    script = _repair_script(tmp_path)
+    here = tmp_path / "FresingRender-1.1-windows"
+    os.rename(script.parent, here)
+    _run(here / script.name, "-InstallDir", tmp_path / "FresingRender")
+    assert (here / f"{BL}.zip").exists() and (tmp_path / "FresingRender" / BL / "blender.exe").exists()
+    (here / f"{BL}.zip").write_text("another zip")
+    os.remove(tmp_path / "FresingRender" / BL / "blender.exe")
+    said = _run(here / script.name, "-InstallDir", tmp_path / "FresingRender", code=1)
+    assert (here / f"{BL}.zip").read_text() == "another zip" and "next to the installer" in said
+
+
+@ps
+def test_a_yes_takes_only_the_files_that_were_shown(tmp_path, uninstall):
+    inst = tmp_path / "FresingRender"
+    _install(inst, True, {FA: {"a.blend": "a"}})
+    _put(inst, {f"{FA}/logo.png": "logo", f"{FA}/seen.txt": "changed since", f"{FA}/Work/big project.blend": "never shown"})
+    at = os.stat(inst / FA / "logo.png")
+    ticks = at.st_mtime_ns // 100 + 621355968000000000
+    shown = tmp_path / "shown.txt"
+    shown.write_text(f"{FA}/logo.png\t{at.st_size}|{ticks}\n{FA}/seen.txt\t3|{ticks}\n", encoding="utf-8")
+    uninstall(inst, "-OwnFiles", "remove", "-OwnList", shown)
+    assert not inst.exists() and set(_sums(uninstall.home).values()) == {_sha("changed since"), _sha("never shown")}
+
+
+@ps
+def test_two_files_for_one_place_in_documents_and_a_link_to_a_file(tmp_path, uninstall):
+    inst = tmp_path / "FresingRender"
+    _install(inst, True, {FA: {"a.blend": "a"}, OLD: {"a.blend": "a"}})
+    _put(inst, {f"{FA}/from the older pack/x.txt": "one", f"{OLD}/x.txt": "two"})
+    if sys.platform != "win32":
+        _put(tmp_path, {"library/long.blend": "a longer text in a library"})
+        os.symlink(tmp_path / "library/long.blend", inst / FA / "linked.blend")
+    uninstall(inst)
+    assert not inst.exists() and _is_kept("one", uninstall.home) and _is_kept("two", uninstall.home)
+
+
+@ps
+@links
+def test_a_damaged_blender_behind_a_link_stops_the_repair(tmp_path):
+    inst, script = tmp_path / "FresingRender", _repair_script(tmp_path)
+    _install(inst)
+    os.rename(inst / BL, tmp_path / "moved")
+    os.symlink(tmp_path / "moved", inst / BL)
+    os.remove(tmp_path / "moved" / "blender.exe")
+    was = _sums(tmp_path / "moved")
+    said = _run(script, "-InstallDir", inst, code=1)
+    assert "is a link" in said and _sums(tmp_path / "moved") == was and os.path.islink(inst / BL)
+
+
+@ps
+def test_a_pack_the_app_was_preparing_and_older_licence_texts_go_with_uninstall(tmp_path, uninstall):
+    inst = tmp_path / "FresingRender"
+    _install(inst)
+    _pack(inst / f"{FA}.part-9", {"a.blend": "a"})
+    _put(inst, {f"{FA}.part-9/{ai.READY}": "{}", f"{FA}.part-8/{ai.READY}": "{}", f"{FA}.part-8/b.blend": "b",
+                f"{FA}.part-8/{ai.UNPACKING}": "b.blend\t1\n",
+                "licenses/third-party/SOURCES.txt": "File        Library\ngone-MIT.txt      gone\nzlib.txt     zlib\n",
+                "licenses/third-party/gone-MIT.txt": "MIT"})
+    uninstall(inst)
+    assert not inst.exists() and not _sums(uninstall.home)
+
+
+def test_the_app_names_what_stays_in_an_unpack_folder_and_beside_a_damaged_pack(tmp_path, start):
+    _put(tmp_path, {f"{FA}.part-77/fresing_unpacking.txt": "b.blend\t1\n", f"{FA}.part-77/mine.blend": "m"})
+    assert "mine.blend" in start(tmp_path)["line"] and _is_kept("m", tmp_path)
+    shutil.rmtree(tmp_path / f"{FA}.part-77")
+    _new_pack(tmp_path, {"b.blend": "b2"})
+    _put(tmp_path / NEW, {"b.blend": "damaged", "job.blend": "mine"})
+    res = start(tmp_path)
+    assert res["state"] == "damaged" and "job.blend" in res["line"] and _is_kept("mine", tmp_path)
 
 
 # ---- the pack folder is a link ------------------------------------------------------------------------------------------
