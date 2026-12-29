@@ -1419,10 +1419,10 @@ def assets_update(ctx):
     with open(index, "w", encoding="utf-8") as fh:
         fh.write('{"version": "v1", "data": []}')
     saved = {k: os.environ.get(k) for k in (ap.ENV,)}
-    keep = (dict(bai.STATE), dict(bai.DL), bai.TEST["install_dir"], bai.download_dir)
+    keep = (dict(bai.STATE), dict(bai.DL), dict(bai.TEST), bai.download_dir)
     try:
         os.environ.pop(ap.ENV, None)
-        bai.TEST["install_dir"] = inst
+        bai.TEST.update(install_dir=inst, online=True)       # (the test's own folder: no network)
         bai.STATE.update(company={"folder": "", "update": True, "badge": ""}, swap={}, check={"state": "idle"})
         bai.download_dir = lambda: os.path.join(base, "download")
         offer = bai.check(index)
@@ -1449,7 +1449,7 @@ def assets_update(ctx):
         bai.STATE.update(keep[0])
         bai.DL.clear()
         bai.DL.update(keep[1])
-        bai.TEST["install_dir"] = keep[2]
+        bai.TEST.update(keep[2])
         bai.download_dir = keep[3]
         for k, v in saved.items():
             if v is not None:

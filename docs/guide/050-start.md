@@ -66,6 +66,11 @@ The Fresing assets pack goes with the app. Files you put into its folder yoursel
 without an answer – and from Settings > Installed apps when you do not press Y – they are kept in **Documents\Fresing
 Render\Own files from Fresing Assets**.
 
+**Files of your own in the install folder stay.** A project, a render or a folder you saved there (also in Blender's
+folder) is not removed: it stays where it is, and a line in the window says how many files stayed and where. Only what
+the app put there goes. When the assets pack's list is damaged, every file in its folder is kept in Documents, because
+yours cannot be told from the pack's.
+
 README.txt in the installer folder has the details: company PCs, updates, removing the app.
 
 <a id="updates"></a>

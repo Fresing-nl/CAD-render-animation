@@ -5,6 +5,127 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.713 – 29 Dec 2026 – The truck page: pictures of every choice, and vehicles of your own (task 0883m)
+
+- **Surroundings > Vehicles > Add vehicle…**: every choice shows as pictures of your own vehicle – bodies, grilles, bumpers, cranes, wheels, paint
+  schemes. What does not fit is grey and says why.
+- **Random** for the whole vehicle or for one group (only the paint, only the wheels …), with locks, **What is it for?** and **Where?**; **Back** takes up to ten steps back.
+- **Paint**: 21 schemes in your colours (RAL), a company name or **your logo** on the sides, the cab or the rear, and frame, wheels, crane or curtain in a
+  colour of their own. For trucks, trailers and vans.
+- **Save as mine…**: keep a vehicle for every project, for your department or your company. It stands under **Mine** on the page and first in the Assets window's
+  new tab **Vehicles**; copy, rename, delete it or send its file to a colleague. Works for every type of vehicle.
+- **Ready-made**: twelve trucks to start from.
+- Several vehicles selected: give all of them one group, for example the same paint, in one go.
+
+## 0.2.712 – 29 Dec 2026 – A 3D print never spoils the last good one (0935) · What changed is seen (0937) · Uninstall and repair keep your files (0943)
+
+### A 3D print never spoils the last good one (task 0935)
+
+- **File > Model for 3D printing…**: the last model's files stay whole until the new ones are all written and checked. Stop it with Esc, or run out of disk space: the last model is untouched. Before, new pieces could lie beside the old picture sheet.
+- The window says before you start which folder the files go to, and what is replaced there, also when that was another scale.
+- Another project with the same name gets a folder of its own. So does a new model while a file of the last one is open in your slicer.
+- Your own files in that folder, such as a project of your slicer, stay.
+- A cable that runs through a moving guide or boom is left out of the print and named in the list. Before, it was printed stiff with its whole length.
+
+### What changed is seen (task 0937)
+
+- **Render again** on a stopped film sees every change that shows in the picture: a picture file with other content under the same name, a lamp, glass, the camera, a unit in a label, every setting and mark of **Cut the ground open**. Before, some of these left you a film with half old, half new pictures. The render server does the same.
+- What no picture shows – music, another animation, a picture file that moved to another folder – keeps the frames you have.
+- A film that was half rendered with an older version of the app starts again from the first frame once.
+- **Clash check**: a model update that makes a part longer or shorter is noticed also when the part has as many points as before. The old "No clashes" no longer counts.
+- **Cables**: the note that a wire does not reach its load is worked out again when you turn the axis of the load's joint.
+- **Stop now** pressed twice while the render server does not answer: the server stops the job at the next contact, as the button says.
+- Render server: two pictures with very long names no longer become one file on the server.
+
+### Uninstall and repair keep your files (task 0943)
+
+- **Uninstall** removes only what the installer and the app put into the install folder. A project, a render or a folder
+  you saved there stays where it is, and one line says how many files stayed.
+- **Repair (Install.bat again)**: when the PC switches off in the middle, your settings and your own files are still
+  there, and the next Install.bat finishes the repair. Before, a repair stopped at the wrong moment lost the settings.
+- **Fresing assets pack**: files of your own in its folder always come along to a new pack, also when the pack's list is
+  damaged or a name is already taken (they become "name (own)", "name (own 2)").
+- **A new pack is checked file by file** before the old one is replaced, at every start that does it. A damaged one is
+  thrown away and the old one stays. Cancel also works while the files are checked, and two open copies of the app no
+  longer disturb each other's download.
+- **Get the pack** asks again whether online access is on, when you press the button and before the first byte.
+
+## 0.2.711 – 29 Dec 2026 – Heavy transport ship and car carrier, drawn to be seen from close by (groundwork) (0890b) · Concrete mixer and refuse collector made again, with more to choose (0894b) · Shuffle keeps what is yours (0931) · A machine in water, mud and dust says and shows the truth (0934) · Two cranes at sea: the same number everywhere (0936)
+
+### Heavy transport ship and car carrier, drawn to be seen from close by (groundwork) (task 0890b)
+
+- Groundwork for the ships that are coming: the **heavy transport ship** and the **car carrier** are drawn with plates and weld lines, rails, ladders, doors, lamps and wear. A longer ship gets more plates and windows, nothing is stretched. Not in the menus yet; the pages follow.
+- The heavy transport ship has her house at the bow, or at the side with a deck open from end to end. Her deck can carry a platform's steel jacket, and her folding crane can be lifted and turned.
+- The car carrier's ramps, over the quarter and in her side, are folded up or lie on the quay. When one is down you look onto a lit deck with cars.
+- Both have a bridge with desks, screens and people behind the glass, a lifeboat on its davits or slide, and ropes to a quay that run through her openings.
+
+### Concrete mixer and refuse collector made again, with more to choose (task 0894b)
+
+- **5 Scene > Vehicles > Add vehicle…**: the **concrete mixer** and the **refuse collector** are made again from the makers' sizes: real drums from 6 to 12 m³
+  with hopper, folded hood, chutes, water tank and gearbox; a container with its tail, slide wall, blade and bin lifter. Drum, chute, tail, lifter, footboards
+  and doors stand on the road or at work.
+- Much more to choose: seven looks for the drum, chute short or long, water tank, ladder and lights; sides smooth or with ribs, three heights, two widths, two
+  tails, three bin lifters, two kinds of bins, footboards, cameras and dirt.
+- **Ready paints**: eight for each of the two, for cab, frame and body together. The drum, the hopper, the container, its frames and the tail have colours
+  of their own as well.
+- **Logo or name**: type a name or take a brand kit's logo, and choose where it stands: the sides, the doors, the rear, the drum (it turns with it), the
+  water tank, the mud flaps.
+
+### Shuffle keeps what is yours (task 0931)
+
+- **Vehicles, Shuffle:** a vehicle that carries something of yours – a load, a machine, a lamp, a camera – stays, with everything on it. Before, Shuffle
+  deleted the load with the vehicle.
+- **Small changes count:** lamps switched, a few millimetres aside or a slight turn make a vehicle yours; Shuffle and Settings… leave it alone.
+- **Change…, Another at random** and making a transporter ready to drive keep what stands on the vehicle, in the same place.
+- **Remove** on a vehicle or a whole set lets what stood on it loose: it stays where it was, and one line names it.
+
+### A machine in water, mud and dust says and shows the truth (task 0934)
+
+- **Through water**: the panel looks at every moment of the drive for a wave that reaches the deck; a short dip is no longer missed. "A wave reaches the deck after X m" also stays when the deck goes under later on.
+- **Through water**: the height of the deck is measured over its whole underside, also when the machine pitches; another ground gives another height at once.
+- **Digging on the live ground**: only the tracks you ticked as pressing sink in; the others stand on the ground as it is.
+- **Wet and dry**: the wet mark stays on the part where the water touched it, also when the part turns over in the air. Every link of a track keeps its own mark. A film you built before shows it after **Build**.
+- **Dust and clouds**: dust on land and a cloud deep in the water are both seen in one picture, also when they lie far apart or the camera is far away.
+- **Clouds under water** stay under the water, waves too; dust that drifts over the sea stays above it.
+
+### Two cranes at sea: the same number everywhere (task 0936)
+
+- **8 Lifting plan, plan sheet:** the row "The load at sea" prints the chart use at sea (103 %, for example), no longer the one of a still sea (97 %) beside it. A sentence says that the curves, events and drawings show a still sea.
+- **Two cranes that move against each other:** panel, Check and sheet say the same ± metres, always with the load half way.
+- **Check** names the wave column of the chart that was read (1.5 m), not the wave height you typed (1.2 m).
+- **The share bars** are worked out again when you change the wave height, the counterweight, the outriggers, the hook, the load's mass or its slings.
+- **Winch at sea:** with two cranes on one load the line says what this crane's own hook does, in the film while the load hangs.
+- **Vessel motion switched on after Build:** the film of a lift between a ship and a quay asks for Build & play again.
+- **A slew step** that starts "From where it is" names every no-go area on its way, from where the steps before it leave the crane.
+- **An A-frame** you place shows its capacity and use beside the mouse, no longer "no chart for this set-up".
+
+## 0.2.710 – 29 Dec 2026 – Two transporters under one long load (task 0929)
+
+- **4 Motion > Heavy transporters**: two under one load can now drive back: the rear one leads, the front one follows. They keep their distance ahead, back, sideways and round a point, and the load turns only when they turn.
+- Both beds now make one plane under the load, also on a ramp and on rough ground. When the stroke is not enough, a Build and the panel say which line hangs, where, and by how many millimetres.
+- A bed that leans while it takes a load no longer goes into it: the load turns with the bed, and a Build says at which end it is touched first.
+- Only what stands on the bed goes along, and what stands on that. The other things you picked stay where they are, and a Build names them.
+- New: **Weight**. The panel shows the tonnes on each line beside what a line may carry; without a typed weight it is an estimate from the shapes. A loaded transporter now drives slower.
+- A wheel pair that has driven back no longer finds the ground of another place, and it stands still for a moment before it goes back.
+
+## 0.2.709 – 29 Dec 2026 – The beach is wet where the last waves were (0842c) · The lift starts on the ground and ends level (0852m)
+
+### The beach is wet where the last waves were (task 0842c)
+
+- **Wet sand**: where the waves run up your ground the sand goes dark, shines while the water still stands on it and dries again. Gravel and rock do it in their own way: gravel drains at once, rock stays wet and shines longest.
+- The waves and the wet sand now go on past the sides of a **Beach…** without a line, and the water's edge has no more corners in it.
+- **A changed coast**: a brush stroke in the water or on the beach says "Waves on the shore are being worked out" and does it; a stroke on dry land says nothing.
+- The waves drawn at a coast now run on the ground that is there: with a machine whose middle is not the world's zero they ran on a beach a few metres beside it. A machine driven into the sea meets the waves you see.
+- You need a sea **type** (not Custom) and Detail on Detailed. New: test tour stop **A beach**, guide section "Waves on your beach, and the wet sand".
+
+### The lift starts on the ground and ends level (task 0852m)
+
+- **8 Lifting plan > Lift path & checks**: a proposed lift now starts with the load standing on the ground, a deck or a truck bed, its slings slack. The hook goes up, the slings go tight, the load comes off, then the crane hoists. At the end the load is set down and the slings are slack again.
+- **Hang it level** (Rigging, and Lift path & checks): one click works out the leg lengths with which the load hangs level, and hangs it again.
+- **Film length** (Lift path & checks): one number for the whole lift. The app spreads it over the steps and never drives the crane faster than it can; a length that is too short says the shortest that goes.
+- A lift you proposed before keeps its film until you press **Propose again**.
+- **Rigging**: three or more slings round a part with "Equal share" or "Share x 1.25" now show the same use as the Lifting gear window. Before, Rigging could show a lower one.
+
 ## 0.2.708 – 28 Dec 2026 – Truck bodies: doors, windows and hatches where you want them (task 0893a)
 
 - The box, refrigerated and furniture bodies now take up to 16 things in their walls and roof, each with its own place and size: hinged, double and sliding doors, roller shutters, hatches, flaps, windows, vents, lamps, ladders, awnings and steps.

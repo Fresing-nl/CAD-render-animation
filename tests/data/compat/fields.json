@@ -459,6 +459,24 @@
    "kind": "choice",
    "type": "ENUM"
   },
+  "FRAnimBlock.lift_base": {
+   "default": 0.0,
+   "file": "blender/lifting_landing.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRAnimBlock.lift_ground": {
+   "default": "",
+   "file": "blender/lifting_landing.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRAnimBlock.lift_least": {
+   "default": 0.0,
+   "file": "blender/lifting_landing.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRAnimBlock.machine_ramp": {
    "default": 0.0,
    "file": "blender/props.py",
@@ -12759,6 +12777,12 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRSceneSettings.lift_film_s": {
+   "default": 0.0,
+   "file": "blender/lifting_film.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRSceneSettings.lifting": {
    "file": "blender/props.py",
    "kind": "choice",
@@ -16259,6 +16283,18 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRTransporter.load_about": {
+   "default": 0.0,
+   "file": "blender/transporter_settings.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRTransporter.load_t": {
+   "default": 0.0,
+   "file": "blender/transporter_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRTransporter.loads": {
    "file": "blender/transporter_settings.py",
    "kind": "choice",
@@ -18392,6 +18428,18 @@
    ],
    "kind": "derived"
   },
+  "fr_at_x": {
+   "files": [
+    "blender/shore_sand.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_at_y": {
+   "files": [
+    "blender/shore_sand.py"
+   ],
+   "kind": "derived"
+  },
   "fr_atc": {
    "files": [
     "blender/doublearm.py",
@@ -20427,6 +20475,12 @@
    ],
    "kind": "derived"
   },
+  "fr_ground_shore": {
+   "files": [
+    "blender/shore_sand.py"
+   ],
+   "kind": "derived"
+  },
   "fr_ground_size": {
    "files": [
     "blender/ground_photo.py",
@@ -21269,6 +21323,12 @@
    ],
    "kind": "choice"
   },
+  "fr_lamp_window": {
+   "files": [
+    "blender/ship_looks.py"
+   ],
+   "kind": "choice"
+  },
   "fr_lamps": {
    "files": [
     "blender/lamps.py"
@@ -21281,6 +21341,12 @@
     "blender/place_sun.py",
     "blender/ui_weather.py",
     "blender/weather.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_landing": {
+   "files": [
+    "blender/lifting_landing.py"
    ],
    "kind": "derived"
   },
@@ -21441,6 +21507,12 @@
    ],
    "kind": "choice"
   },
+  "fr_lift_ground": {
+   "files": [
+    "blender/lifting_landing.py"
+   ],
+   "kind": "derived"
+  },
   "fr_lift_groups": {
    "files": [
     "blender/copy.py",
@@ -21559,6 +21631,7 @@
   },
   "fr_load_box": {
    "files": [
+    "blender/clash.py",
     "blender/gear_lug.py",
     "blender/lifting.py",
     "blender/tour_sets/multi_lift.py",
@@ -22089,6 +22162,12 @@
    ],
    "kind": "choice"
   },
+  "fr_omega": {
+   "files": [
+    "blender/shore_sand.py"
+   ],
+   "kind": "derived"
+  },
   "fr_on_face": {
    "files": [
     "blender/decals.py"
@@ -22180,6 +22259,12 @@
    "files": [
     "blender/chain_make.py",
     "blender/materials.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_own_": {
+   "files": [
+    "blender/ops_vehicles.py"
    ],
    "kind": "derived"
   },
@@ -23971,6 +24056,12 @@
    ],
    "kind": "derived"
   },
+  "fr_sw": {
+   "files": [
+    "core/wet_sand.py"
+   ],
+   "kind": "derived"
+  },
   "fr_swash": {
    "files": [
     "blender/joints.py",
@@ -24149,6 +24240,7 @@
   "fr_time": {
    "files": [
     "blender/float_wet.py",
+    "blender/shore_sand.py",
     "blender/surroundings.py",
     "blender/underwater.py"
    ],
@@ -24670,6 +24762,7 @@
     "blender/boats.py",
     "blender/lamps.py",
     "blender/outdoor_looks.py",
+    "blender/shore_sand.py",
     "blender/underwater.py",
     "blender/vehicle_paint.py",
     "blender/vehicles.py",
@@ -24680,7 +24773,9 @@
   },
   "fr_v_": {
    "files": [
+    "blender/ops_truck_page.py",
     "blender/ops_vehicles.py",
+    "blender/ui_truck_page.py",
     "blender/vehicle_combos.py",
     "blender/vehicles.py"
    ],
@@ -24692,17 +24787,31 @@
    ],
    "kind": "derived"
   },
-  "fr_v_c": {
-   "files": [
-    "blender/ops_vehicles.py",
-    "blender/ui_vehicles.py"
-   ],
-   "kind": "derived"
-  },
   "fr_v_dirt": {
    "files": [
     "blender/ops_vehicles.py",
-    "blender/ui_vehicles.py"
+    "blender/ui_truck_page.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_v_logo_size": {
+   "files": [
+    "blender/ops_truck_page.py",
+    "blender/ui_truck_page.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_v_name": {
+   "files": [
+    "blender/ops_vehicles.py",
+    "blender/ui_truck_page.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_v_number": {
+   "files": [
+    "blender/ops_truck_page.py",
+    "blender/ui_truck_page.py"
    ],
    "kind": "derived"
   },
@@ -24732,7 +24841,6 @@
   },
   "fr_vact": {
    "files": [
-    "blender/ops_vehicles.py",
     "blender/ui_vehicles.py"
    ],
    "kind": "derived"
@@ -24766,7 +24874,7 @@
   },
   "fr_vehicle_": {
    "files": [
-    "blender/ui_vehicles.py"
+    "blender/ui_truck_page.py"
    ],
    "kind": "name"
   },
@@ -24802,12 +24910,6 @@
    ],
    "kind": "derived"
   },
-  "fr_vehicle_paint": {
-   "files": [
-    "blender/ui_vehicles.py"
-   ],
-   "kind": "name"
-  },
   "fr_vehicle_part": {
    "files": [
     "blender/vehicles.py"
@@ -24819,6 +24921,12 @@
     "blender/vehicle_pieces.py"
    ],
    "kind": "derived"
+  },
+  "fr_vehicle_parts_paint": {
+   "files": [
+    "blender/ui_truck_page.py"
+   ],
+   "kind": "name"
   },
   "fr_vehicle_piece": {
    "files": [
@@ -24843,12 +24951,6 @@
     "blender/vehicles.py"
    ],
    "kind": "derived"
-  },
-  "fr_vehicle_use": {
-   "files": [
-    "blender/ui_vehicles.py"
-   ],
-   "kind": "name"
   },
   "fr_version": {
    "files": [
@@ -24953,7 +25055,9 @@
   },
   "fr_vpath": {
    "files": [
+    "blender/ops_truck_page.py",
     "blender/ops_vehicles.py",
+    "blender/ui_truck_page.py",
     "blender/ui_vehicles.py"
    ],
    "kind": "derived"
@@ -25358,6 +25462,12 @@
    "kind": "derived"
   },
   "fr_wet_sand": {
+   "files": [
+    "blender/wading_machine.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wet_way": {
    "files": [
     "blender/wading_machine.py"
    ],

@@ -11,12 +11,13 @@ under "What a shape does".**
 | `scheme` | one of `paint.SCHEMES` (21): white, one, line, cab, stripes, company, contractor, broad, fine, swoosh, diagonal, fade, letters, old, municipal, rescue, utility, heavy, rental, primer, bare | `"swoosh"` |
 | `c1` `c2` `c3` | the scheme's colours, RAL or `#RRGGBB` | `"RAL 5010"` |
 | `low` `frame` `wheels` `edges` `tarp` `crane` | that part in a colour of its own (`paint.PARTS`); left out = as it always was | `"RAL 3020"` |
+| `vessel` `second` `works` | parts of a body in a colour of their own (0894b): zones 4, 5, 6; which a body has and what they are called: `Body.painted` | `"RAL 6018"` |
 | `finish`, `body_finish` | `gloss`, `metallic`, `pearl` (cab only), `matt`; the body also `primer`, `bare` | `"metallic"` |
 | `wear` | `washed`, `dusty`, `muddy`, `salted`, `faded` (`paint.worn(wear, sp)` sets the dirt too) | `"salted"` |
 | `wear_cab` `wear_body` `wear_frame` | that part's share of it, 0 … 1 | `0.3` |
 | `name`, `number` | an invented company (`lettering.COMPANIES`), a fleet number 0 – 99 | `"Tamsloot"` |
 | `ink`, `shade` | the letters' colours; left out = one that can be read there | |
-| `kit`, `logo_at`, `logo_size` | the user's own company (`company`): its brand kit's logo, or without a logo its name, on `side`, `cab`, `rear` | `("side", "rear")` |
+| `kit`, `logo_at`, `logo_size` | the user's own company (`company`): its brand kit's logo, or without a logo its name, on `side`, `cab`, `rear`, `flaps` and a body's own spots (`drum`, `tank`: `core/vehicles/spots.py`); `Page.places()` says what this vehicle has | `("side", "rear")` |
 
 `paint.on_trailer(truck, trailer)` = the trailer's text in the truck's paint: one pattern from the bumper to the trailer's rear. The trailer stands at `paint["on"][0]`
 metres along the truck's x. Call it again when the truck, its paint or the trailer changes.
@@ -27,7 +28,8 @@ worked out from the vehicle. **0883l:** its uses name one of these rows. How oft
 ## What a shape does
 
 - Material `body` for painted metal, `tarp` for cloth; `chassis`, `rim`, and on the body `alu` / `galv` take the frame's, wheels' and edges' colour by themselves.
-- `zone` 0 cab, 1 body, 2 its rear (hatched, squares end there), 3 crane (`modular.model_of` sets it).
+- `zone` 0 cab, 1 body, 2 its rear (hatched, squares end there), 3 crane (`modular.model_of` sets it), 4 vessel, 5 second colour, 6 works (0894b).
+- **Ready paints** of a body: `Body.ready` = `paint.Ready(id, label, paint, choose)`; the page's button takes paint and choices together and leaves the logo.
 - `trait "waist"` = the height of the two-colour line on the cab; the schemes count from it.
 - **Places for letters are found, not drawn:** `lettering.free` looks at the finished shape from the left, the right and behind and keeps the largest flat painted
   rectangle of each (`meta["places"]`). Something that sticks out in the middle of a side splits the place; a gap up to 15 cm does not.

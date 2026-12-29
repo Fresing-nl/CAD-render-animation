@@ -286,6 +286,14 @@ part kept Still, a quay, the seabed) stays there. **Remove** takes the rigging o
 lift points and the gear stay. When you change the mass, the gear or the lift points of a hung load, the box says so:
 **Hang on the hook again**.
 
+<a id="lifting-level"></a>
+**Hang it level.** A load that hangs off level – its centre of gravity is not in the middle of its lift points, or one leg
+is shorter – says so with its tilt. **Hang it level** (under that line, and in [Lift path & checks](#lifting-path)) works out the
+length of each leg with which the load hangs level, sets them and hangs the load again. No leg gets longer than it was;
+a chain is shortened by whole links, so up to 1° may stay. You find the lengths at the lift points in Rigging, Ctrl+Z takes them back.
+A lift that was proposed already is proposed again. When no leg lengths do it, the message says so. You may also leave the load off
+level on purpose: it then comes off and touches down on its lowest corner first.
+
 <a id="lifting-gear-window"></a>
 ### The Lifting gear window
 
@@ -664,7 +672,8 @@ Make the lift as above, on a still sea. Then switch on 5 Scene & Render > **Vess
   other crane on the same load gets the same one. Two winches on one load work as one, with the numbers of the weaker one, so
   they never pull against each other. A mode or a **Holds still against** that differs is refused, and the app says why.
 - **A ship's crane and a crane on a quay, or cranes of two ships:** the two hooks move against each other. The line under the shares
-  and in the window says how far: ± metres up and down and ± metres sideways, in ten minutes of the sea you set. Set the ship's crane
+  and in the window says how far: ± metres up and down and ± metres sideways, in ten minutes of the sea you set, with the load half
+  way. Check and the sheets give the same numbers, wherever the slider stands. Set the ship's crane
   to **Active** or **Tension**, holding against what the other crane stands on. Without that the line is **red**. A winch only works up
   and down: sideways the load goes along with both.
 - A crane that stands on land while the sea moves: select it and use **Stays still** in Vessel motion.
@@ -672,7 +681,8 @@ Make the lift as above, on a still sea. Then switch on 5 Scene & Render > **Vess
   person who directs the lift.
 
 **Check** and the plan sheets add a line for each crane: how much the ship's lean changes its share, and how much heavier it gets
-for a moment. A load that is jerked off its place pulls more; that is not in the number. While the load still stands on something that
+for a moment. It names the wave column of the chart it read. On the sheets the curves, the events and the drawings show the lift as on
+a still sea, and a sentence says so. A load that is jerked off its place pulls more; that is not in the number. While the load still stands on something that
 moves otherwise than the hook, the winch waits, and takes up the motion over 4 seconds once the load hangs.
 
 **Not possible:** a vessel that sails along her line while a crane that does not go along holds the same load, and a crane on something
@@ -823,7 +833,8 @@ that. **Winch at sea** shows it in the view and in the film. The row stands unde
 4. **Build & play**. The film shows what the winch cannot keep up with too.
 
 **The line under it** says how far the hook still moves, how far the boom's tip does, and how often the winch is at its limit, in ten
-minutes of the sea you set – after Build in the film. It says what moves, not whether that is good enough: the limits for a lift
+minutes of the sea you set – after Build in the film. When two cranes hold one load, it is the hook of this crane, and in the film
+only the time **while the load hangs** counts: before that the winch waits. It says what moves, not whether that is good enough: the limits for a lift
 come from its plan and from the people who are responsible for it. A winch that is too slow for the sea comes after the ship all the
 time and can make it worse than Off: the line says so.
 
@@ -858,17 +869,29 @@ angle**, standing still and while tilting.
 **along the whole path**, not only where the crane stands now.
 
 1. **Pick**: the load where it hangs now (Rigging > **Hang on the hook**). Without a hung load the path is the hook's.
+   The line says when it hangs off level; [Hang it level](#lifting-level) stands under it.
 2. **Hoist clear**: how far the load goes up first – that far above the higher of the pick and the set-down point.
 3. **Set-down point…**: click where the load goes (the ground, a deck, a truck bed; the crane and the load itself are
    looked through). Beside the mouse stand the [radius, capacity and use](#lifting-place) of the point under it, and the
-   crane's reach is drawn on the ground. A **set-down marker** (a ring with a cross and a post) shows the point in the 3D view. The app proposes the steps: **hoist clear**, **slew**, **luff / telescope** (a knuckle-boom crane
+   crane's reach is drawn on the ground. A **set-down marker** (a ring with a cross and a post) shows the point in the 3D view. The app proposes the steps: **take the load** (below), **hoist clear**, **slew**, **luff / telescope** (a knuckle-boom crane
    folds its booms; the hook keeps its height), **travel** (a crawler, only when the point is out of reach from where
-   it stands) and **lower** – so the load stands on the point. They are ordinary **Move joint** steps of an
+   it stands), **lower** and **set down** – so the load stands on the point. They are ordinary **Move joint** steps of an
    animation "Lift <load>" in 6 Animation, one per joint, each with its own name ("Lift · Luff / telescope 2/6
    luff", "… 2/6 telescope", "… 2/6 hoist" for the joints of one piece): change a duration, a value or the order
    there, or drag their keys in the
    timeline (Build keeps your own keys). **Propose again** works it out once more after a change of the clearance,
    the crane's pose or the load; when the path was already checked it asks first, as the check is then thrown away.
+   **The film starts and ends with the load standing.** At the first frame the load stands on what is under it – the ground, a
+   deck, a truck bed – and its slings hang slack. The hook goes up, the slings go tight, the load comes off, and only then the
+   crane hoists. At the end it is set down and the slings hang slack again (they stay on the load; on the 3D web page they are drawn straight all along). The first and last bit
+   goes slowly, at 0.1 m/s. A load that hangs off level turns onto its lowest corner first and never goes into the ground.
+   The checks count from the moment the load is off the ground, when the crane carries all of it. On the plan sheet these two moments are the Pick and the end of Lower. A lift you proposed with an
+   older version keeps its film until you press **Propose again**.
+
+   <a id="lifting-film-length"></a>
+   **Film length**: how long the whole film of the lift lasts. The app makes every step longer or shorter to fit, but never
+   drives the crane faster than it can. Type a length that is too short and you get the shortest film that goes; the line under the
+   field says how long that is. 0 = the app's own length. It replaces step times you changed yourself in 6 Animation.
 4. Or **Use an animation**: any animation of your own – Go to pose steps, joint steps, lead motions – is the path.
 5. **Ground**: the **allowable ground pressure** under the mats or tracks (kPa – from the site's ground survey or a
    competent person; 0 = not entered, the pressure is then not checked) and the **mat** under each outrigger pad

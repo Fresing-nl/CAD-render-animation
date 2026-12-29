@@ -139,24 +139,54 @@ _BAD = re.compile(r'[\x00-\x1f\x7f<>:"/\\|?*]')
 _DEVICE = re.compile(r"(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³]|conin\$|conout\$)\s*(\.|$)", re.I)
 
 
+def _bytes(text: str) -> int:
+    return len(text.encode("utf-8", "replace"))
+
+
+def _cut(text: str, end: str, most: int) -> str:
+    """The start of ``text``, the sum of all of it, and ``end``: two long names never become one (task 0937), and a row of
+    pictures keeps one name with its numbers behind it."""
+    sum_ = f"~{zlib.crc32(text.encode('utf-8', 'replace')):08x}"
+    room = max(0, most - _bytes(sum_ + end))
+    return text.encode("utf-8", "replace")[:room].decode("utf-8", "ignore") + sum_ + end
+
+
 def safe_name(name: str, most: int = 200) -> str:
     """A file name without a folder that both Windows and Linux can write (up to 255 bytes; the short ``most`` leaves room
     for a working name); '' = there is nothing left of it."""
     name = _BAD.sub("_", name.replace("\\", "/").rsplit("/", 1)[-1])
-    stem, ext = os.path.splitext(name)
-    if len(name.encode("utf-8", "replace")) > most:           # Linux counts bytes, Windows characters
-        stem = stem.encode("utf-8", "replace")[:most - len(ext.encode("utf-8", "replace"))].decode("utf-8", "ignore")
-        name = stem + ext if len(ext) < 20 else stem
+    if _bytes(name) > most:                                   # Linux counts bytes, Windows characters
+        stem, ext = os.path.splitext(name)
+        if len(ext) >= 20:
+            stem, ext = name, ""
+        m = re.fullmatch(r"(.*?)(\d{1,20})(\D*)", stem, re.S)
+        name = _cut(m[1] + m[3], "_" + m[2] + ext, most) if m else _cut(stem, ext, most)
     name = name.strip(" .")
     if _DEVICE.match(name):
         name = "_" + name
     return "" if name in ("", ".", "..") or any(0xD800 <= ord(c) <= 0xDFFF for c in name) else name
 
 
-def safe_tiled(name: str) -> str:
-    """``safe_name`` that leaves the place-holder of a tiled picture as it is."""
+def safe_row(name: str, files: list[str]) -> tuple[str, list[str]]:
+    """The safe names of a picture as the project says it (with the place-holder of a tiled one) and of its files."""
+    files = [f.replace("\\", "/").rsplit("/", 1)[-1] for f in files]
     t = next((t for t in TILES if t in name), "")
-    return safe_name(name.replace(t, "FRTILE")).replace("FRTILE", t) if t else safe_name(name)
+    if not t:
+        name = name.replace("\\", "/").rsplit("/", 1)[-1]
+        mine = safe_name(name)                                 # (a file that belongs to it, "….beds.npz", keeps its name)
+        return mine, [mine + f[len(name):] if f.startswith(name) else safe_name(f) for f in files]
+    a, b = name.replace("\\", "/").rsplit("/", 1)[-1].split(t, 1)
+    if max(map(_bytes, [name, *files])) > 200:                 # the tile's number stays readable, wherever it stood
+        ext = os.path.splitext(b)[1]
+        ext = ext if len(ext) < 20 else ""
+        base = _cut(a + b[:len(b) - len(ext)], "", 160)
+
+        def one(tile):
+            return safe_name(f"{base}.{tile}{ext}")
+    else:
+        def one(tile):
+            return safe_name(a + tile + b)
+    return one("FRTILE").replace("FRTILE", t), [one(f[len(a):len(f) - len(b)]) for f in files]
 
 
 def is_safe(name, most: int = 200) -> bool:
