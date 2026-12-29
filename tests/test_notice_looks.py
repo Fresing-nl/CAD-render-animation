@@ -1,4 +1,4 @@
-"""0994h – hand calculations for material and finishing settings."""
+"""0994h – hand calculations for wear, finishing, welds, lamps, colours and decals."""
 
 import numpy as np
 import pytest
