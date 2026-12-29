@@ -26,6 +26,50 @@ From 0942b:
 **Independent check: yes** (a subagent that did not write it: Windows, and the user's files). It reads the PowerShell line by line for Windows PowerShell 5.1 and looks for a stop between any two lines.
 **Done when** also: the Windows job of the `[full run]` tries: a project in the install folder at uninstall · a repair stopped after each move · an unreadable pack list. All files there afterwards, by their sum.
 
+## Report 0943
+
+**Result:** uninstall, a repair and a new assets pack leave every file of the user's. All findings (1–4, 9, 11's half)
+happened on `main`: the same tests on the old scripts gave 22 failed of 26. Now they pass.
+
+**What changed**
+- **Uninstall** knows what is the app's (Blender's files by a list the installer now writes, the app's by place and name)
+  and removes only that; one line says how many of the user's stay and where. Links and junctions are never entered.
+- **Repair:** a damaged Blender folder is renamed with the settings in it, the new one put in place, then the settings move.
+  Nothing of the user's is ever in `_unpack`. What an older installer left there is taken out first. The user's files in
+  Blender's folder go back to their place.
+- **Pack** (one rule in install, uninstall, app): an unreadable list = every file the new pack does not have comes along;
+  names go on, " (own)", " (own 2)"; a pack file the user changed counts as the user's too.
+- **App:** a staged pack is checked file by file before every swap; a damaged one is thrown away and the old one stays. A
+  swap that was stopped is finished or taken back. Cancel works during "Checking every file". Two apps each load and
+  unpack under their own name. Online access is asked at the press, before the first byte and before the check.
+
+**Tested on the 4-core Linux machine** (the real scripts in PowerShell 7.4.6, a small made-up install)
+- Stopped at every line of the installer (Blender, pack) and the uninstaller, then run again: 612 stops, 0 lost.
+- App: the swap stopped before and after its file calls, then started again: always one whole pack and both own files.
+- New: `tests/test_installer_keeps_files.py` (32), 17 more in `tests/test_assets_install.py`.
+- The check of a staged pack: reading 300 MB takes 0.25 s here from memory; on a cold disk it will be longer (not measured).
+
+**On GitHub's Windows machine (Windows PowerShell 5.1), in the full run:** (the run is still going; filled in when it is done)
+
+**Independent check** (a subagent that did not write it): no way found to lose settings or a project by a stop. Ten points,
+repaired unless named under "Left open": the app's console log stayed behind after every normal uninstall · an older Blender
+without its marks stayed · the user's empty folders and `desktop.ini` went · changed pack files were dropped · files in
+`Fresing Assets.new` · `installed.txt` now goes last · short refusals by a virus scan are tried again · a read-only leftover
+· the pack folder as a junction.
+
+**Outside the brief's file list:** `pccheck/lines/app.py` (three lines: the PC check's own pack test must say it is online),
+`docs/COMPANY-USE.md` and its copy (what uninstall removes), guide, README-install.
+
+**Left open**
+- A project saved inside the installed extension's `data/` folder counts as the app's. Other extensions' folders go with the
+  settings.
+- A folder the user names exactly like the installer's own (`blender-5.2.3-windows-x64.old`) loses its Blender files at the
+  next Install.bat; own files and settings in it stay.
+- Paths over 260 characters with Windows' long paths off: uninstall says "in use, restart" (the default folder is far below).
+- The Windows job i runs longer (time: when the run is done); `WIN_INSTALL` in `tools/ci_layout.py` was not touched (its limit still fits).
+
+**Runs:** one full run (still going). **Model:** Opus · High, right for this.
+
 # 0944 – An update ends with the right version or the old one
 
 **Files:** `fresing_render/update_helper.py`, `core/updates.py`, `blender/updates.py`, `selftest.py` (only its check for updates), `docs/COMPANY-USE.md` and its copy in `licenses/` (only the lines on updates and registry keys), their tests.
