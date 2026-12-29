@@ -9,19 +9,18 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0930b · claude/determined-ride-osupkt · 52e2473f195d53d435bf086b0ea694fc594d2e1e · run 52478883607 · queued 29 Dec 10:13
+task 0969 · claude/inspiring-davinci-k04ybq · 6113a01e43c6715b1e11b24ca45befcded618874 · run 52484299142 · queued 29 Dec 10:46
+task 0938 · claude/zealous-curie-95gio9 · b593ac4c8f826eca9be6d1a843958da8527fe993 · run 52483175032 · queued 29 Dec 10:49
+task 0963 · claude/optimistic-meitner-ngq7ou · 997bce9d966331b2eb7b1c3f8fef7665eefa23f9 · run 52484321233 · queued 29 Dec 10:53
 
 ## On the train
 
-train 0.2.716 · train/0.2.716 · 8a5183fd70f39931a1f7878dd8d91d91431a6ad8 · tasks 0944, 0870d, 0905b, 0953 · started 29 Dec 10:03
-task 0944 · claude/dreamy-keller-1xb3co · 2fc06ef0c5372bb38ff1aeb9572a43bfbd330091 · run 52475663760 · queued 29 Dec 09:26
-task 0870d · claude/youthful-wright-2bzrhs · 3689450d9e58b716c83d8cc9b9facfac4373021d · run 52476019190 · queued 29 Dec 09:28
-task 0905b · claude/great-noether-tznltb · 4fb2fdaffb6685a3d1894ae8636a2439a96e8aa1 · run 52476851023 · queued 29 Dec 09:37
-task 0953 · claude/busy-faraday-u5vxl7 · 624c147d5b4c724209fdb742fb6885967db77004 · run 52477125937 · queued 29 Dec 09:47
+train 0.2.717 · train/0.2.717 · f089812183ee50d751d741db0a781d9d9784e879 · tasks 0930b, 0945 · started 29 Dec 10:39
+task 0930b · claude/determined-ride-osupkt · 52e2473f195d53d435bf086b0ea694fc594d2e1e · run 52478883607 · queued 29 Dec 10:13
+task 0945 · claude/nifty-hawking-5b6z8e · 14b20e62d7b84cbffde6d07323dce02425867132 · run 52481412051 · queued 29 Dec 10:38
 
 ## Left the train
 
-- 28 Dec 13:01 task 0889c waits for the next train: a conflict with task(s) 0656a, 0884c in fresing_render/blender/drive.py, tests/test_tour.py, tools/colour_inventory.py, which are not on main yet
 - 28 Dec 13:01 task 0861c waits for the next train: a conflict with task(s) 0656a, 0884c in tools/guide_screens.py, which are not on main yet
 - 28 Dec 13:33 train 0.2.697 landed on main: tasks 0656a, 0884c (633d54e)
 - 28 Dec 13:35 task 0889c sent back: a conflict with main in fresing_render/blender/drive.py, tests/test_tour.py, tools/colour_inventory.py – merge main into your branch, push, queue again
@@ -51,3 +50,4 @@ task 0953 · claude/busy-faraday-u5vxl7 · 624c147d5b4c724209fdb742fb6885967db77
 - 29 Dec 05:47 train 0.2.713 landed on main: tasks 0883m (4a96629)
 - 29 Dec 08:55 train 0.2.714 landed on main: tasks 0951 (93b79fe)
 - 29 Dec 09:59 train 0.2.715 landed on main: tasks 0939, 0930a, 0946 (cd1876a)
+- 29 Dec 10:38 train 0.2.716 landed on main: tasks 0944, 0870d, 0905b, 0953 (5afa91c)
