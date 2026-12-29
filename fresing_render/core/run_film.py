@@ -27,7 +27,7 @@ from .cable_run import RunError, _num, _stretches
 HOP = 1.0                         # m a picture between two pieces …
 TURN = math.radians(5.0)          # … or this much of a turn …
 DIP = 0.4                         # … or this many metres the tool goes up or down
-RUN_IN, FINE = 6.0, 4.0              # the last metres before a piece, and how many times finer its steps are there
+RUN_IN, FINE = 10.0, 4.0             # the last metres before a piece, and how many times finer its steps are there
 PACE = 2.0                        # m of the line that a second of film shows by itself,
 SPIN = math.radians(30.0)         # … how far it turns on the spot in one
 DOWN = 1.6                        # … and how many metres the tool goes down or up

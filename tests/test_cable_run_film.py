@@ -64,7 +64,7 @@ def test_time_races_between_the_pieces_and_nothing_jumps(planned):
     assert np.abs(np.diff(depth)).max() < 0.45
     assert np.abs(np.diff(film.heading)).max() < math.radians(6)
     between = sc.take < 0
-    assert 35 < between.sum() < 70                                     # 42 m, and down again: a second or two of film
+    assert 35 < between.sum() < 80                                     # 42 m, the last ten in small steps: two or three seconds of film
     assert len(film) == len(sc) and film.seconds == pytest.approx((len(sc) - 1) / 25)
     turned = film.heading[sc.pieces[1][1] - 1] - film.heading[sc.pieces[1][0] - 1]
     assert abs(turned) == pytest.approx(math.pi / 2, abs=0.05)

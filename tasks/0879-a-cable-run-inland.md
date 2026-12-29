@@ -201,6 +201,17 @@ later in the film. The live ground read each tile's normals in a way after which
 the eight pieces, no picture that flashes. After the last change, on the 4-core test machine: the tour stop, its clash check, the PC-check line (66 s), the mouse test 26 of 26 and the 39 tests of the
 cable run and the split lists passed.
 
+**After the second AI's look at the three together (0976a, 29 Dec evening):**
+1. **The ground closed through the cable guide – mended.** Not only in the bend: in every piece in which it digs, 1.5 – 1.6 m of soil stood over about 200 of the guide's 452 points, in his clip too. The slot's "Stays open"
+   was 0: with nothing moved yet the app took the arm's thin side for its width, and that is its length. Now the machine's own way ahead on its tracks says what is across (`soil._slides_along`), and Build gives the slot the
+   length up to the back of the guide when the user gave none (3.7 m here), or says that his number is too short (`cable_run.stays_open`). Then the foot still stood up to 13 cm in the slot's bottom on the beach, where the machine
+   tips: the plain box's guide is drawn 15 cm higher now. Measured on every second picture of all eight pieces: no point under the soil, 2 cm free at the least place (picture 390).
+3. **The bends.** Two causes. The 1.04 m (0976a) was no bend: a cable drawn every 27 cm in the guide goes on every 3 cm behind it, and the measure took half of the long piece's turn for a corner (`land_lay.radii`; the drawn cable has
+   1.51 m there). Behind it stood a real one, 1.18 m just behind the guide while the machine tips over the crest at the dunes: the cables settle over a longer way there now (`land_lay._gently`). Build says nothing about
+   bends any more; allowed are 1.35 m. It still says that the guide's foot stands 0.47 m above the cables' line in picture 1, before the tool is down.
+   **The numbers of the film as it is:** plain box 288 m, 1,717 pictures, 8 pieces; the 1,735 pictures further up are the machine of the clip.
+   New tests: `test_cable_run_wide.py` (the whole wide film, about 2 minutes), two in `test_land_lay.py`.
+
 **Runs and model:** three `[full run]`s on 28 Dec. The first (52332172552) was red: a tour stop's title of 41 letters (32 fit), a red not in the colour list, "metre" in a
 tooltip, 4 Motion's contents in the guide 17 px taller than a screen, and 0920's speed check of the slot on a slow test PC (120 ms a picture against 78 ms without
 the slot, 40 ms more were allowed; now also twice the furrow's time). All five would have shown in a full local run of the changed areas. Not from this
