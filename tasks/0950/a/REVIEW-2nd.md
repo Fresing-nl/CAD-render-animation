@@ -1,29 +1,70 @@
 # Review of task 0950a – A film from nothing (second AI, GPT-6, 29 Dec 2026)
 
-**In progress** on main at `4f787dd94`. One project, separate plain examples from `tests/data`.
-I will time the buttons on Linux (four CPU cores), compare the queue with its files and check what survives reopening and a STEP update.
+## In short
 
-## Faults
+**Verdict — faults, follow-up needed.** Main at `4f787dd94`, Linux, Blender 5.2.3 LTS, four CPU cores.
+Save under the final name before starting the queue. Otherwise a retry can ignore all completed frames.
+A queued still moved one cable end 1.56 m. Check that shot against **Render image**.
+For printing, hide the moving cylinder by hand. The automatic omission failed for two subassemblies.
+Three stills made. The five-second MP4 is rendering.
+Reopening and updating the arm kept the project’s colours, movement, cameras, labels and music setting.
 
-**The cylinder ends up on the printed base.** Set up the first cylinder by selecting the two subassemblies as in 4 Motion, update A to B and show only the arm model. Hide the other two cylinders. In 4 Motion limit the arm to −5° through 0°. In File > Model for 3D printing… leave only the arm joint on, 1 : 100, H2S. Make once, then select the cylinder's parts, Hide and Make to a second folder. Both prints have a working hinge in the file. The first includes the tube and rod fixed to the base. Nine source parts printed versus seven. BASE.stl measures 13.38 versus 5.95 mm in Z. The guide says the cylinder is left out (`060-import.md:444–445`). `blender/print_model.py:106–119,192–200` skips the names of two assembly containers, missing their six parts.
+## Faults, worst first
 
-**The file check accepts flattened triangles.** After Update, Show only the arm model, leave all cylinders visible and Make at 1 : 100 with defaults. In two runs, identical Blue arm.stl, two of 1,630 triangles with two corners at the same point (zero-based 264 and 266). Four such triangles on the 3MF plate (260, 261, 264, 266). Read with `core/print_files.read_stl` and `read_3mf`, compare each triangle's three positions. `sound` returns false but `print.json` reports no errors. `core/print_model.py:849–870` uses `print_files.check`, which drops triangles with repeated indices in `open_edges` and misses coincident positions with different indices (`core/print_files.py:150–164,173–190`). A slicer may have to repair these. I did not test a printer.
+Paths below start in `fresing_render/`. The numbered steps at the end give the settings.
 
-**First save strands finished frames.** Start a video before saving. Save as Film in the same output folder, close, reopen, **Stop after this frame**, then **Render again**. The renderer kept going across close. It stopped with eight good PNGs, then rendered frame 1 again instead of 9. Same job ID, same 480 × 270 Draft, identical `fingerprint.txt` in both folders. The first eight remain on disk. A long render could cost another night.
+1. **Render again starts over after the first save.** Start the video unsaved. Save as Film in the same output folder, close, reopen, **Stop after this frame**, **Render again**. Eight PNGs finished. Same job ID, size and identical `fingerprint.txt`, yet the log says “Rendering picture 1 of 126”. The first eight remain in the folder starting with `test_cylinder_a`. The retry spends the time again in one starting with `Film`. `blender/queue.py:218–225,1715,2971–2979,3124–3148` derives the folder from the current name before checking for old frames. See the promise in `docs/guide/120-queue.md:75–83`.
 
-`fresing_render/blender/queue.py:218–225,1715,2971–2979,3124–3148` names the working folder after the model first, then the saved file. The retry checks only that new folder. The guide promises continuation (`docs/guide/120-queue.md:75–83`). Save under the final name before starting to avoid this.
+2. **The scale model includes a cylinder fixed to the base.** After step 16, hide the second cylinder and the telescopic one. Limit the arm to −5° through 0°. Leave just its joint ticked for printing. Make once, then **Cylinders > Set-up > Select parts**, **Hide** and Make to another folder. Both files have one hinge. The first includes the tube and rod in the base, nine source parts printed versus seven. BASE.stl measures 13.38 versus 5.95 mm in Z. `blender/print_model.py:106–119,192–200` skips the names of two assembly containers, missing their six parts. The guide says the cylinder is left out (`060-import.md:444–445`).
 
-## Smaller point
+3. **Current view moves the end of the cable.** Repeat steps 8–12 with **Lies ahead** 12 m. Select the first tracks model, add **Top** on Selection and cut to it at 0 s instead of riding. At frame 100 compare **Render image** with **7 Render queue > Current view**. In the 192 × 108 PNGs the dark cable starts at column 68 versus 48 on row 57 (count from zero). At render start its end was at X 14.448 versus 16.009 m. All three background repeats gave column 48. The queued shot clears the animation, then solves a stationary cable from the current pose (`blender/queue.py:2843–2853`, `states.py:930–949`, `paths_ground.py:580–610`). Even with **Lies ahead** 0, the original frame 100 lost 1.46 m off the buried end. Its camera and chassis matched. See `120-queue.md:51–54`.
 
-- **Put selected in counts the same part twice.** Import `test_cylinder_a.step`, select ARM.ASM as a subassembly, add a group Blue arm in 3 Looks and press **Put selected in**. “8 parts put in Blue arm”, but the group says 4 and only four meshes have that material. Repeated with `select_subassembly` then `group_assign`. `fresing_render/blender/ops_main.py:363–370` counts each selected child again under its selected parent.
+4. **The file check accepts flattened triangles.** Repeat step 16 with defaults. Two runs gave byte-identical Blue arm.stl. Read with `core/print_files.read_stl` and `read_3mf`. Count triangles with two equal corner positions. Two of 1,630 in the STL (zero-based 264 and 266), four in the 3MF arm (260, 261, 264, 266). `sound` returns false but `print.json` reports no errors. `core/print_model.py:849–870` uses `print_files.check`. Its edge check discards repeated indices and misses different indices at one position (`core/print_files.py:150–164,173–190`). A slicer may need to repair these.
 
-## Steps so far
+## Smaller points
 
-Normal import 2.18 s. Blue arm, RAL 5010, 0.02 s. Rotate on the arm pin 0.026 s. Add barrel and rod, then cylinder on its pins 0.033 s.
-Import `test_chains.step` 1.46 s. Place at +11 m X, make two tracks from the blocks (64 links each) and set up from the deck, 0.55 s.
-Import the same file again 0.05 s. Make a digging chain on that copy from the head and nose wheels, 0.16 s, 63 links.
+5. **A hidden machine gets print instructions.** Step 16 shows 28 parts, all from the arm. The hidden slide has zero parts in the print job, yet the result says both “made for 20 mm of travel” and “fixed in the pose shown – nothing is left of what it moves”. `blender/print_model.py:58–64,236–248` takes joints from the entire project. `core/print_model.py:331–337` then finds an empty body.
+6. **Put selected in counts twice.** Step 2 says “8 parts put in Blue arm”. The group has four meshes. **Back to the rules** says four, then assigning again says eight. `blender/ops_main.py:363–370` counts the selected children again under the selected parent.
+7. **Two missing directions.** `docs/guide/090-motion/060-cables.md:395–404` suggests sliding the machine. Selecting its top row and **Add slide joint** gives “The whole model cannot be a moving part” (`blender/joints.py:2437`). Step 6 gives the selection that worked. `110-animation/150-queue-time-test.md:4` starts Size at 960 × 540. **Very small (480 × 270)** works for the whole film (`blender/ui_motion.py:1374`, `props.py:2899`).
 
-Import `test_ground_cables.step` 1.49 s. Move −12 m X, slide the three assemblies together 0.04 s. Make beach with sea 1.78 s. One 100 mm cable over one wheel through the guide 0.72 s.
-Two cameras and a saved scene 0.05 s. Build 1.16 s, check 6.96 s (eight clashes). Added two labels, captions and a WAV. Queued three stills at frames 1, 40 and 100 plus a video. Three PNGs made. First save 0.87 s, fresh process opened the file in 3.10 s. Colour, cylinder, all 11 joints, three chains including tracks, cable, beach, cameras, steps, labels and sound setting still there.
+## What I could not check
 
-Update to `test_cylinder_b.step` 7.45 s while rendering. 27 kept, one new. Build 1.90 s. Across frames 1, 26, 51, 80 and 125, positions of arm, rod pin, barrel, rod, head wheel, chassis and cable changed by under 0.002 mm. Camera matrices agreed. Show only 0.55 s, Make at 1 : 100 8.78 s, repeated 8.70 s. Three STLs, one plate, gap test and sheet.
+I ran the registered operators in Blender’s Python module with the PC queue and its separate renderer. I supplied selections, pin coordinates and the ground cable picker's clicks directly. The first save used Blender’s save operator because its file browser requires a window. No Windows, GPU, physical printing, mouse targeting or visible progress bars. The first queue took 10.11 s from launch to its first renderer status (`queue.json` and `status.json` start times). I could not tell whether the window looked stuck. Later frames had progress messages. No private inputs, models or pictures added.
+
+## Fix rows
+
+| # | Title | Files | Size |
+|---|---|---|---|
+| 1 | Find completed frames by job across a first save | `blender/queue.py`, `core/queue_store.py` | M |
+| 2 | Omit the parts inside a moving cylinder's assemblies | `blender/print_model.py` | S |
+| 3 | Keep the built cable at the queued frame | `blender/ops_motion.py`, `queue.py`, `paths_ground.py` | M |
+| 4 | Check triangle corners after writing both formats | `core/print_files.py`, `print_model.py`, `print_pieces.py` | M |
+| 5 | Leave hidden joints out of the print notes | `blender/print_model.py`, `ops_print_model.py` | S |
+| 6 | Count each selected part once | `blender/ops_main.py` | S |
+| 7 | Show the slide selection and smallest video size | Both guide files in point 7 | S |
+
+## Steps and times
+
+Operator wall times in seconds, including view-layer updates. Reading, choosing and typing excluded. Use a fresh output folder, Z up, Normal, default paint. Files are in `tests/data/`. Keep the examples separate in one project.
+
+| # | Clicks and result | Seconds |
+|---|---|---:|
+| 1 | **1 Import > Import STEP…** → `test_cylinder_a.step`, Continue. Switch Workspace to **All functions**. | 2.18 |
+| 2 | **2 Structure** select ARM.ASM. **3 Looks > +** Blue arm, **Put selected in**, Paint satin, RAL 5010. Later **Sort parts into groups** kept all four blue, 70 parts in 25 groups. | 0.02 + 0.03 |
+| 3 | **4 Motion > Joints > Add rotate joint** on ARM.ASM, pivot ARM.PIN (+Y). **Cylinders > Add selected** on the first CYL.BARREL and CYL.ROD, **Add cylinder**, BASE.PIN then ARM.ROD.PIN. | 0.03 + 0.03 |
+| 4 | Import `test_chains.step`. Unlock its top row, **Place > Move by** +11,000 mm X. **Tracks and belts > Make a track** on each block. **Machines on track sets > Set up a tracked machine…**, DECK, **Use clicked**, **Set it up**. Two sets, 64 links each. | 1.46 + 0.55 |
+| 5 | Import the same file again. On the second copy **Make a digging chain**, HEAD WHEEL then NOSE WHEEL, Enter. 63 links. | 0.05 + 0.16 |
+| 6 | Import `test_ground_cables.step`. Unlock and move −12,000 mm X. Select CARRIER.ASM, GUIDE.ASM and OVERHEAD.ASM together. **Add slide joint**, +X. | 1.49 + 0.05 |
+| 7 | **Fresing > Surroundings maker… > Outdoor > Ground area > Beach…**. No dunes or bars, width 80, sea 100, land 50, along 120 m. Hard track, plants and coast beyond off. **Make beach** gives sea and explains the increase to 88 m. | 1.78 |
+| 8 | **Cables and paths > From / into the ground**. Power, 100 mm, **Cable from the ground…**, first wheel at Y +1.04 m, Enter, guide top and foot. Set **Depth > Typed** 0.8 m. | 0.72 to add |
+| 9 | **5 Scene & Render** custom 384 × 216, Draft. Camera **Selection**, carrier **3/4 hero, high**, arm model **Front**. With Front active, **Saved scenes > +** Stand. | 0.05 |
+| 10 | **6 Animation > +**, Stand, 25 fps, hold 0. **Move joint** arm to −5° over 0–2 s, slide to 2,000 mm over 2–5 s. **Camera > Ride along**, CARRIER.ASM, **Use selected**, high seat camera over 2–5 s. | 0.02 |
+| 11 | **Build & play**, then **Check for clashes**. The guide foot is 0.98 m high relative to the buried cable. Six cable/arm intervals and two rod-pin contacts. Only one cylinder was rigged. | 1.16 + 6.96 |
+| 12 | **Add a label** on ARM and ARM.ROD.PIN. Label the steps Raise arm and Lay cable. **Finishing > Captions from the step labels**, **Music under the video**, a local six-second WAV chord. | <0.01 for labels |
+| 13 | **7 Render queue > Current view** at frames 1, 40, 100. Add **Animation**, MP4 Draft 480 × 270. **Start queue**, accept clashes for this test. Three distinct 192 × 108 PNGs finished 15.03, 19.75 and 24.73 s after launch. | 0.14 + 0.57 |
+| 14 | **Save As** Film, close the process, open Film in a fresh process. Video continued. **Stop after this frame**, **Render again** (point 1). | 0.87 save, 3.10 open, 0.57 retry |
+| 15 | Stop again. The 5 s end includes both endpoints, 126 frames. Set slide and ride to **2.96 s** each for exactly 125. Build, check again, save, Render again. | 1.74 + 7.13 + 0.61 + 0.55 |
+| 16 | While the queue runs, **Update to new revision…** on the arm → `test_cylinder_b.step` (27 kept, lamp added), Build. Select the model top row, **Show only**, **File > Model for 3D printing…** 1 ∶ 100, H2S, **Make**. Three STLs, one plate, gap test and sheet. Default arm printed stiff, reason given. | 7.45 + 1.90 + 0.55 + 8.78 |
+| 17 | Repeat Make in a fresh folder. Compare with the limited arm in point 2, cylinder shown then hidden. | 8.70, 6.57, 4.72 |
+| 18 | Extra motion check from the save. Slide MACHINE.ASM +1 m and **Add a Run motor step** on the other copy's chain at 1.5 m/s, both 0–2 s. Build, update the arm, Build. At frames 1, 26, 51, 80 and 125 the two tracks, chain, deck and head wheel agreed within 0.002 mm. In the first film so did the arm, rod pin, barrel, rod, chassis and cable. Camera matrices agreed. | 3.20 + 5.23 + 3.91 |
+| 19 | Repeat frame 100 from above as in point 3. Compare Render image and the queue's still renderer. | 5.28 + 6.50 |
