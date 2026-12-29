@@ -9,6 +9,13 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0939 · task/0939-six-small-ones · 229dc20da054c3049762c0d9b150d68e3f1a9fa7 · run 52415025290 · queued 29 Dec 08:35
+task 0930a · task/0930a-spreader-copies-and-km · ac93fcc4d8eac68f64196a7cccb050954894df9b · run 52415030742 · queued 29 Dec 08:36
+task 0946 · task/0946-restore-and-charts · fc1652bb088acb028d2ec1bddc68a2c4629b9572 · run 52415037032 · queued 29 Dec 08:36
+
+## On the train
+
+train 0.2.714 · train/0.2.714 · 63b665ad924e84f1215a0284aded1f70d218dcd2 · tasks 0951 · started 29 Dec 08:26 · re-runs 1
 task 0951 · task/0951-quick-joints-right-counts · 3a60760b5c6bf537c932e998b317c5ea5fcb79de · run 52425312492 · queued 29 Dec 08:24
 
 ## Left the train
