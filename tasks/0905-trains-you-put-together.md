@@ -156,13 +156,13 @@ diesel or battery shunter · two-way loco for a yard · an old one. **c2 waits u
 ### Report 0905d2 (29 Dec 2026) – metro and trams; waits for his OK
 
 - **Built:** metro (end and middle car), metro for a round tunnel, low-floor tram (end, hanging and short body), old tram. Two bodies, four fronts, four bogies, a coupling with its contacts beside it, tram bellows, seats, people, light
-  inside, a lit sign, indicators, mirrors or cameras. What can be chosen: @ROWS@ rows on the page. [Page](@LINK@), its source in `tasks/0905_page/d2/`.
+  inside, a lit sign, indicators, mirrors or cameras. What can be chosen: 20 rows on the page. [Page](https://claude.ai/artifact/WfRBpxVHd5MVsHW69MuNP5), its source in `tasks/0905_page/d2/`.
 - **By eye:** no photo could be opened (the photo site limits automatic downloads). Lengths, widths, heights, floors and wheels are published numbers; fronts, inside and small parts are drawn from knowledge. Links in `REF-looks.md`.
 - **Changed in 0905d1's files:** `cab_rail.py` (sheets may bring their own section and extras; the cab's back wall as wide as the car is there), `body_car.py` (hooks; what hangs under a low car fits its room), `_side.py` (a car is as wide
   as asked: 10 to 24 mm more), `end_gangway.py`, `end_auto.py`, `gear_coach.py`; the tools `coach_sheet.py`, `train_sheet.py` (it showed old shapes after a change in another file).
-- **Measured** (table on the page): every size inside its published range or at most @OFF@ mm from its number. Triangles of one car: @TRI@; all inside the limits.
+- **Measured** (table on the page): every size inside its published range or at most 5 mm from its number. Triangles of one car: close-up 65,000–207,000, Normal 15,000–43,000, Traffic 800–2,800; all inside the limits.
 - **Found by the tests and by looking, put right:** wires and boxes that hung below the rail, a cover that hid the open wheels, tips of the cab standing out of the car, a seam at the tram's roof.
-- **Tested:** @TESTS@ GitHub's `[full run]` comes after his OK.
+- **Tested:** after the last change on the test machine: `test_city_looks.py` 33, `test_coach_looks.py` 17, `test_coach_noses.py` 22, and the size check of the seven metro and tram cars in `test_train_frame.py`, all passed. The other cars of that file passed before the last shared changes, not run again here. GitHub's run of 18610786a (all tests, 52484020734) had not finished when this was written. GitHub's `[full run]` comes after his OK.
 - **Independent look:** none yet; the page says so.
 - **Open:** roof cable from the pantograph, few small labels, simple people, the tram's coupling behind its flap is not drawn, doors open with 0905f.
 - **Runs:** lane runs only so far. **Model · effort:** as in the row; right for this.

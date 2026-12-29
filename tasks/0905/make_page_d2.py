@@ -68,7 +68,7 @@ body = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>090
 <header class="band top"><div class="in"><h1>0905d2 – Metro and trams</h1><p>Four kinds are drawn, each with seats, people and light inside. Tick what is good, write what should change, then press "Copy my answer" at the bottom and paste it in the chat. All pictures: our own drawings, made with
 Blender on a test machine without a graphics card. Colours, numbers and names are invented.</p></div></header>
 <main class="band"><div class="in">
-{train(1, "metro", "Metro", "Four wide doors on a side, power from a third rail through a shoe on the bogie.", pic("metro", "Three cars"),
+{train(1, "metro", "Metro", "Four wide doors on a side, power from a third rail through a shoe on the bogie.", pic("metro", "Three cars") + pic("metro_side", "Middle car from the side"),
        grid(2, ("metro_nose", "The front"), ("metro_door", "Doors and window"), ("metro_bogie", "Bogie with the shoe for the third rail"), ("metro_couple", "The coupling"), ("metro_dusk", "Dusk: light inside"), ("metro_window", "Through the window at dusk")))}
 {train(2, "round tunnel", "Metro for a round tunnel", "Small and low, its sides follow the tunnel; the doors reach round into the roof.", pic("tube", "Two cars"),
        grid(2, ("tube_nose", "The front, with a way out in the middle"), ("tube_side", "From the side"), ("tube_dusk", "Dusk: light inside")))}
