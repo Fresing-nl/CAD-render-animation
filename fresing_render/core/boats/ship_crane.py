@@ -80,9 +80,19 @@ def _cab(node):
 def folding(at, h, long, jib=2.6, r=.85, rest=None, names=("crane_slew", "crane_boom", "crane_jib")) -> tuple:
     """A crane at ``at``, its pedestal ``h`` high, its boom ``long`` m, folded down for sea. ``rest`` = the height of the deck its boom's rest stands on; None = no rest."""
     at = E(at, float)
-    if K.light():
-        pin, tip = at + [.15, 0, h + 3.5], at + [.15 + long, 0, h + 3.6]
-        return [PL.cyl("CRANE PEDESTAL", "upper", at, at + [0, 0, h], r, 8), F._box_beam("CRANE COLUMN", C, at + [0, 0, h], at + [0, 0, h + 3.6], 1.25, 1.5, .95, 1.15), F._box_beam("CRANE BOOM", C, pin, tip, .75, 1.1, .5, .6), PL.slab("CRANE CAB", C, *sorted((at[0] - .5, at[0] + .9)), at[1] + .7, at[1] + 1.8, h + .4, h + 2.3, 0)], {}
+    q1, q2, q3 = names
+    Ht = 3.1                                                            # from its ring to the boom's hinge
+    pin, base = E([.12, 0, Ht]), at + [0, 0, h + .20]
+    d1 = E([math.cos(.02), 0, math.sin(.02)])
+    u1 = E([-d1[2], 0, d1[0]])
+    tip = pin + d1 * long
+    d2 = E([math.sin(.16), 0, -math.cos(.16)])
+    end = tip + d2 * jib
+    moves = {q1: Move(tuple(base), (0, 0, 1), "turn", -90, 180, title="Crane: slew"), q2: Move(tuple(base + pin), (0, -1, 0), "turn", 0, 70, on=q1, title="Crane: boom"),
+             q3: Move(tuple(base + tip), (0, -1, 0), "turn", 0, 85, on=q2, title="Crane: jib")}
+    if K.light():                                                       # the same three joints, a box for each
+        got = [F._box_beam("CRANE COLUMN", C, (0, 0, -.2), (0, 0, Ht + .3), 1.25, 1.5, .95, 1.15, q1), PL.slab("CRANE CAB", C, -.5, .9, .7, 1.8, .2, 2.1, 0, q1), F._box_beam("CRANE BOOM", C, pin, tip, .75, 1.1, .5, .6, q2), F._box_beam("CRANE JIB", C, tip, end, .44, .54, .34, .36, q3)]
+        return [PL.cyl("CRANE PEDESTAL", "upper", at, at + [0, 0, h], r, 8), *(p.moved(t=base, node=p.node) for p in got)], moves
     n, fine = 12 if PL.plain() else 32, not PL.plain()
     parts = [PL.cyl("CRANE PEDESTAL", "upper", at, at + [0, 0, h - .12], r, n), PL.cyl("CRANE FLANGE", "upper", at + [0, 0, h - .13], at + [0, 0, h - .02], r + .24, n), PL.cyl("CRANE FLANGE", "upper", at, at + [0, 0, .09], r + .30, n)]
     parts += [PL.cyl("CRANE RING", "gear", at + [0, 0, h - .02], at + [0, 0, h + .20], r + .12, n)]
@@ -97,9 +107,6 @@ def folding(at, h, long, jib=2.6, r=.85, rest=None, names=("crane_slew", "crane_
         parts += F.ladder(at + [0, -r - .22, .2], at + [0, -r - .22, h - .30], .42) + [PL.slab("LADDER BRACKET", "upper", at[0] - .2, at[0] + .2, at[1] - r - .24, at[1] - r + .04, z, z + .05, 0) for z in np.arange(1.0, h - .4, 1.5)]
         parts += [PL.tube("CRANE PIPE", "upper", [at + [(r + .06) * math.cos(a), (r + .06) * math.sin(a), .1], at + [(r + .06) * math.cos(a), (r + .06) * math.sin(a), h - .5]], .035, 6) for a in (2.4, 2.52, 2.64)]
     # turns with the column
-    Ht = 3.1
-    q1, q2, q3 = names
-    pin = E([.12, 0, Ht])
     slew = [F._box_beam("CRANE COLUMN", C, (0, 0, .0), (0, 0, Ht - .2), 1.25, 1.55, .98, 1.10, q1), PL.cyl("CRANE FLANGE", C, (0, 0, 0), (0, 0, .12), r + .10, n, q1)]
     slew += _ears("CRANE EAR", pin[0], pin[2], .34, -.52, .52, .07, q1, (0, Ht - .9))
     slew += _cab(q1)
@@ -110,9 +117,6 @@ def folding(at, h, long, jib=2.6, r=.85, rest=None, names=("crane_slew", "crane_
         slew += [PL.slab("CRANE WALK", "gear", -.62, .72, -1.62, -.62, .10, .15, 0, q1)] + [PL.tube("CRANE RAIL", "rail", [(-.60, -1.58, .15), (-.60, -1.58, z), (.70, -1.58, z), (.70, -1.58, .15)], .020, 6, q1) for z in (.70, 1.22)] + [PL.tube("CRANE RAIL", "rail", [(.70, -1.58, z), (.70, -.72, z)], .020, 6, q1) for z in (.70, 1.22)]
         slew += [PL.cyl("CRANE LAMP", "white", (.55, -.45, Ht - .5), (.74, -.50, Ht - .60), .10, 14, q1)] + [p.moved(node=q1) for p in F.letters("SWL 10 T", .20, lambda s, t: ((-s - 1.3, .626, 1.15 + t), (0, 1, 0)), "black", "CRANE PLATE")]
     # the boom: a box with its seams, a bracket for each ram, the winch on its heel
-    d1 = E([math.cos(.02), 0, math.sin(.02)])
-    u1 = E([-d1[2], 0, d1[0]])
-    tip = pin + d1 * long
     on = lambda x, y, z: pin + d1 * x + u1 * z + E([0, y, 0])                                      # noqa: E731
     boom = [F._box_beam("CRANE BOOM", C, pin - d1 * .45, tip, .72, 1.00, .50, .60, q2), PL.cyl("CRANE PIN", "steel", pin + [0, -.60, 0], pin + [0, .60, 0], .13, 16, q2)]
     foot, eye = E([.70, 0, .72]), on(.36 * long, 0, -.60)
@@ -132,9 +136,7 @@ def folding(at, h, long, jib=2.6, r=.85, rest=None, names=("crane_slew", "crane_
     boom += [PL.cyl("CRANE WINCH", "steel", w - [0, .30, 0], w + [0, .30, 0], .27, 22, q2)] + [PL.cyl("CRANE WINCH", "gear", w + [0, y, 0], w + [0, y + .05, 0], .40, 24, q2) for y in (-.36, .31)] + [PL.cyl("CRANE WINCH MOTOR", "gear", w + [0, .36, 0], w + [0, .66, 0], .17, 16, q2)]
     boom += [PL.slab("CRANE WINCH FOOT", C, w[0] - .40, w[0] + .40, y - .04, y + .04, w[2] - .56, w[2] + .10, .03, q2) for y in (-.42, .44)]
     # its end with the folded jib
-    d2 = E([math.sin(.16), 0, -math.cos(.16)])
     u2 = E([d2[2], 0, -d2[0]]) * -1
-    end = tip + d2 * jib
     arm = [F._box_beam("CRANE JIB", C, tip - d2 * .30, end - d2 * .10, .44, .54, .34, .36, q3), PL.cyl("CRANE PIN", "steel", tip + [0, -.40, 0], tip + [0, .40, 0], .10, 14, q3)]
     boom += _ears("CRANE EAR", tip[0], tip[2], .24, -.34, .34, .05, q2, (tip[0] - .62, tip[2] + .02))
     ga, gb = on(.60 * long, 0, .56), tip - d2 * .34 + u2 * .34
@@ -163,7 +165,5 @@ def folding(at, h, long, jib=2.6, r=.85, rest=None, names=("crane_slew", "crane_
         p = at + [xr + pin[0], 0, 0]
         parts += [PL.slab("BOOM REST", C, p[0] - .14, p[0] + .14, p[1] - .46, p[1] + .46, z - .16, z, .02), PL.slab("BOOM REST PAD", "rubber", p[0] - .14, p[0] + .14, p[1] - .22, p[1] + .22, z, z + .05, 0)] + [PL.slab("BOOM REST", C, p[0] - .12, p[0] + .12, p[1] + y - .03, p[1] + y + .03, z - .05, z + .46, .01) for y in (-.42, .42)]
         parts += [PL.tube("BOOM REST POST", C, [(p[0], p[1], rest), (p[0], p[1], z - .1)], .11, 14), PL.slab("BOOM REST POST", C, p[0] - .30, p[0] + .30, p[1] - .30, p[1] + .30, rest, rest + .05, .01)] + [PL.tube("BOOM REST STAY", C, [(p[0], p[1] + y * 1.0, z - .12), (p[0], p[1], z - 1.0)], .045, 8) for y in (-.40, .40)]
-    base = at + [0, 0, h + .20]
     parts += [p.moved(t=base, node=p.node) for p in (*slew, *boom, *arm)]
-    title = ("Crane: slew", "Crane: boom", "Crane: jib")
-    return parts, {q1: Move(tuple(base), (0, 0, 1), "turn", -90, 180, title=title[0]), q2: Move(tuple(base + pin), (0, -1, 0), "turn", 0, 70, on=q1, title=title[1]), q3: Move(tuple(base + tip), (0, -1, 0), "turn", 0, 85, on=q2, title=title[2])}
+    return parts, moves
