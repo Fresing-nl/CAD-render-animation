@@ -1,6 +1,17 @@
 # 1002c – The eight together (second AI, 29 Dec 2026)
 
-**First result** – All eight merge. No hand edit to code needed. The joint changes in 0884m and 0985, the two edits to vehicle modular.py and the water changes in 0925 and 0.2.727 all fit in Git. Behaviour checks in progress.
+**Verdict so far** – Hold 0905d1 for the cab check. All eight merge without a hand edit to code.
+
+## Faults
+
+1. **0905d1 accepts an incompatible locomotive cab.** In `fresing_render/core/vehicles/train_space.py:95,441–448,607–611`, the new `Layout.needs(radius=None)` replaces the method that checks module requirements. Building a layout now asks for a width and throws the answer away. In `core/vehicles/trains/cab_box.py:451` the upright cab still requires a long box.
+   - With `core.vehicles.spec` as `S`, take `S.new("rail_loco", design="rail_diesel_hood")` and change `head` to `loco_cab`. The hood gives only `hood`. Both `S.why_not` and `S.problems` are clear, the change succeeds and `consist.Row(...).faults()` is empty. Same on `rail_shunter_three` and `rail_diesel_middle`. A builder can save a combination the old layout rejected. Passenger stock is still behind the scenes.
+
+## Fix rows
+
+| Title | Files under fresing_render unless named | Size |
+| --- | --- | --- |
+| Give the bend width and the module check separate names. Test both on the same layout | core/vehicles/train_space.py, core/vehicles/consist.py, tests/test_train_frame.py | S |
 
 ## What I put together
 
