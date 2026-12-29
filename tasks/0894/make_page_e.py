@@ -97,7 +97,7 @@ def rows():
         own |= {f"w_{k}": x for k, x in work.items()} | {f"c_{k}": x for k, x in close.items()}
         choices = []
         for f in m.fields:
-            if f.sort != "one" or f.id == "pose" or need.get(f.id, "") is None:
+            if f.sort != "one" or f.id in ("pose", "livery") or need.get(f.id, "") is None:
                 continue
             for o in f.options[1:]:
                 own[f"o_{f.id}_{o.id}"] = (f"{need.get(f.id, '')} {f.id}={o.id} {opt}", f"{f.label}: {o.label}")

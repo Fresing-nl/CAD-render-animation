@@ -122,7 +122,7 @@ session grows long, stop after a finished one and name the rest.** Page for his 
 
 ### Report 0894e (29 Dec 2026)
 
-**All twelve kinds are built, and four more waste trucks after the photos he sent on 29 Dec. The pictures wait for his OK.** Page `tasks/0894_page/e` (every kind: before and after, at work, close by, three lengths, every choice, ready paints), clip `0894e/clip.mp4` in the private repository of clips. Model · effort: Opus · High was right (new shapes); long: next time cut in two.
+**All twelve kinds are built, and four more waste trucks after the photos he sent on 29 Dec. The pictures wait for his OK.** Page `tasks/0894_page/e` (every kind: before and after, at work, close by, three lengths, every choice, ready paints), to tick: https://claude.ai/artifact/AJG87wofqD1my6o4QcRnPw (private to him), clip `0894e/clip.mp4` in the private repository of clips. Model · effort: Opus · High was right (new shapes); long: next time cut in two.
 
 - **Made again:** fuel, milk, water, silo (standing or tipping), vacuum and sewer, sweeper, gritter with plough. **New:** suction excavator, glass and bottle banks with crane, food waste 7.5 t, animal feed, gas in bulk (`suction_dig.py`, `glass_bank.py`, `food_waste.py`, `feed.py`, `tank_gas.py`). **After his photos:** side loader with arm, front loader, rear loader with crane, turning drum (`refuse_more.py`). His third photo, the low cab, was there: refuse collector + electric cab + low entry.
 - **Moves:** doors, lids and hatches; tipping with its rams; suction boom and reel; suction trunk and legs; feed auger; bin lifts, side arm, front arms and forks; drum, disc, plough. At work is a choice of each body ("Stands").
@@ -134,7 +134,7 @@ session grows long, stop after a finished one and name the rest.** Page for his 
 - **Sources:** firm for fuel, sweeper, sewer truck, suction excavator; **thin** for milk, water, silo, gritter, feed, gas, food waste, front and side loader (photos and searches, no maker's drawing): judge those on photos.
 - **The last look** (three helpers that had not built it, each with pictures and real photos): about 45 points. **Mended:** loads that lay in the air or cut through walls; the crane's load beside its hook and far too high; no rear lamps on the gritter and food truck; the front loader's arms without a root, a closed skin where the drum should be fed, a side arm that hung on nothing; hoses that hit doors, ladders and flaps; the gas cabinet without a floor, pipes that ended in the air, figures written backwards; the feed truck's blower without an air pipe; hatches, counters and signs that covered each other.
 - **Open, small:** the water truck has no nozzles in front of the cab; lids of the milk truck are plain; the plough truck has no second pair of head lamps above the blade; poured feed is not drawn at the auger's mouth (the silo it goes into is not there either).
-- **Checked here:** all kinds, every choice, three lengths: triangles, heights, lamps at three distances, wheels free; the two test files 137 checks, all green. The `[full run]` comes after his OK.
+- **Checked here:** all kinds, every choice, three lengths: triangles, heights, lamps at three distances, wheels free; the two test files 137 checks, all green. GitHub, all tests on the branch: green (run 52517088525; the run before was red: the sweeper's suction trunk stood in the hopper's wall, the gas truck's side sill in the wheels – both mended). The `[full run]` comes after his OK.
 
 # 0894h – The concrete pump with its long arm
 
