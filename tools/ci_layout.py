@@ -3,6 +3,7 @@
     python tools/ci_layout.py                 # the full run's jobs, longest first, with their planned minutes
     python tools/ci_layout.py --target 6      # the same with another target (what 0583d will do)
     python tools/ci_layout.py --table         # several targets side by side: jobs, wall time, runner minutes
+    python tools/ci_layout.py --fits          # room for how many more jobs (exit 3 = too many, task 1004)
     python tools/ci_layout.py --json          # the matrices as the precheck hands them to tests.yml
 
 Since GitHub Enterprise (10 Dec 2026, 500 jobs at once) the run lasts as long as its longest job, not as long as the
@@ -646,7 +647,13 @@ def main(argv=None) -> int:
     ap.add_argument("--target", type=float, default=TARGET_MIN, help="minutes of work per job")
     ap.add_argument("--table", action="store_true", help="several targets side by side")
     ap.add_argument("--json", action="store_true", help="the matrices as JSON (one line)")
+    ap.add_argument("--fits", action="store_true", help="only: has a full run of this tree too many jobs? exit 3 = yes")
     a = ap.parse_args(argv)
+    if a.fits:                                        # task 1004: the merge train asks this of its merged tree
+        import ci_precheck
+        n = summary(plan(a.target))["jobs"]
+        print(ci_precheck.room_line(n))
+        return 3 if ci_precheck.layout_too_big(n) else 0
     if a.table:
         print(f"{'target':>6} {'jobs':>5} {'linux':>5} {'win':>4} {'longest L':>9} {'longest W':>9} {'wall':>6} "
               f"{'Linux min':>9} {'Win min':>7}  longest job")
