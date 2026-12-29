@@ -244,3 +244,38 @@ Five changes left no visible difference in the cases checked.
 - tracks:436 – adding the plane origin instead of subtracting it changes only the component normal to the plane. Both projected coordinates are unchanged up to rounding.
 
 The brief assigns GPT-6.3 Astra · High. The session identifies itself as GPT-6 Codex without a verifiable picker label or effort. High was appropriate for the geometry and the five surviving changes.
+
+### 0978c – task/0978c-notice-joints
+
+At 1bd4c99de, 334 individual changes in disposable copies, one per pytest process.
+Sampled nine modules. Swapped arithmetic operators, signs, min/max and comparison endpoints,
+removed units, terms and warnings and changed an easing factor. Ran the listed test file with
+`-x` first, then `test_notice_joints.py` for all 108 misses. Counts are cumulative.
+
+| Source | Original test (test_…py) | Breaks | Seen before | Seen after |
+| --- | --- | ---: | ---: | ---: |
+| joint_ways | free_way | 27 | 13 | 24 |
+| cylinders | cylinders_core | 83 | 67 | 81 |
+| linkages | linkages_core | 29 | 25 | 29 |
+| swashplate | swashplate_core | 42 | 24 | 42 |
+| lead_motions | lead_motions_core | 46 | 42 | 43 |
+| drive_curve | drive_curve | 19 | 9 | 18 |
+| heavy_drive | heavy_drive | 48 | 13 | 47 |
+| vehicle_tyres | vehicle_tyres | 17 | 15 | 16 |
+| spool | spool_core | 23 | 18 | 23 |
+| **Total** | | **334** | **226** | **323** |
+
+The 97 newly detected changes include reversing wheel travel, losing a full layer of rope,
+taking a pin to the wrong plane and allowing a transporter to turn about its own centre without warning.
+No new case failed on unchanged main. 23 new tests in one file passed in 1.73 s on four Linux cores.
+
+Eleven changes give the same visible result for valid inputs.
+In joint_ways, multiplying or dividing by ±1 agrees, zero has its own sign case,
+and equal-length shoes cannot meet the guide ratio. Both cylinder sign checks follow zero rejection.
+Three stage overlap changes only extend the outer windows beyond the 0–100 clamp.
+A closed path of one point is rejected either way. The transporter axle offset multiplied
+or divided by ones is unchanged. For one tyre the infinite gap still leaves the same bulge cap.
+
+Codex (GPT-6, exact variant and effort unavailable). The scope was manageable.
+Together with the nine original files, 205 tests passed in 16.46 s. One full run requested.
+GitHub full run [52583536116](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52583536116) passed on c4fc2bf. READY FOR THE LEAD: task/0978c-notice-joints.
