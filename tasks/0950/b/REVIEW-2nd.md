@@ -1,6 +1,6 @@
 # 0950b – Speed on a very large project (second AI, GPT-6, 29 Dec 2026)
 
-**Verdict so far – follow-up needed.** Add joint checks every pair of selected parts even after the operator has removed nested selections. The larger comparisons are running.
+**Verdict so far – follow-up needed.** Add joint checks every pair of selected parts even after the operator has removed nested selections. The 100,000-part comparison and a backup recheck are running.
 
 ## Faults
 
@@ -8,28 +8,30 @@
 
 ## Same-machine comparison
 
-0.2.650 (`f2966217c`) → 0.2.708 (`4f787dd94`), Linux AMD EPYC 9V74, four CPU quota, 16 GiB limit, Blender 5.2.3 Python module. Import `tests/data/test_machine.step` at draft quality in 0.2.650. Keep its 11 parts and add linked FRAME copies with distinct IDs on a 2 m grid under the same root. Open the same saved files in both versions.
+0.2.650 (`f2966217c`) → 0.2.708 (`4f787dd94`), Linux AMD EPYC 9V74, four CPU quota, 16 GiB limit, Blender 5.2.3 Python module. Import `tests/data/test_machine.step` at draft quality in 0.2.650. Keep its 11 parts and add linked FRAME copies with distinct IDs on a 2 m grid under the same root. Set both CAD and rest positions to the grid. This replaces the first pass, which treated copies as hand-moved. Open the same saved files in both versions.
 
-| Middle of five, ms | 1,000 parts |
-| --- | ---: |
-| Reopen | 184 → 176 |
-| Save | 37 → 36 |
-| Undo a scene property edit | 167 → 149 |
-| Warm click, ray and selection | 8.40 → 7.02 |
-| Lead motion slider | 3.83 → 3.06 |
-| Play one frame | 3.73 → 1.97 |
-| Build, one 2 s rotation at 25 fps | 99 → 107 |
-| Add one Z joint to one part | 289 → 281 |
-| Change group colour | 19.7 → 22.6 |
-| Force backup | 54 → 38 |
-| Start one still in the PC queue | 28 → 28 |
-| Structure and Looks panel callbacks | 0.79 → 0.76 |
+Measure after one load, five goes per action with scene updates. Alternate downward rays on two copies and RAL 5010/3000 on the group (N − 10 parts). Add five separate rotations, move the first by its lead motion, Build one 2 s step at 25 fps, then advance frames 5–9. Check each undo restored the previous property. Average 20 calls per panel sample. Time one still through writing the queue file, stopping at `_spawn`.
 
-After the first open and ten more, resident memory was 429 → 450 MiB on 0.2.650 and 519 → 535 MiB on main. This alone does not establish a leak.
+| Middle of five, ms | 1,000 parts | 25,000 parts |
+| --- | ---: | ---: |
+| Reopen | 194 → 186 | 4,093 → 4,904 |
+| Save | 29.5 → 25.4 | 717 → 566 |
+| Undo a scene property edit | 130 → 112 | 3,258 → 3,600 |
+| Click a different part | 8.97 → 8.79 | 392 → 335 |
+| Lead motion slider | 2.32 → 2.16 | 97.3 → 109 |
+| Play one frame | 1.86 → 2.11 | 92.1 → 81.0 |
+| Build | 101 → 107 | 2,655 → 2,814 |
+| Add one Z joint to one part | 88.7 → 81.6 | 2,675 → 2,826 |
+| Change group colour | 18.4 → 14.8 | 497 → 469 |
+| Force backup | 27.7 → 29.4 | 620 → 763 (+23%) |
+| Start queue | 32.9 → 28.4 | 905 → 650 |
+| Structure and Looks | 0.61 → 0.56 | 1.32 → 1.19 |
+
+After the first open and ten more, resident memory went from 426 to 441 MiB on 0.2.650 and 493 to 510 MiB on main at 1,000 parts. At 25,000 parts it went from 1,247 to 1,538 and 1,333 to 1,572 MiB respectively. This alone does not establish a leak.
 
 ## What I could not check
 
-Windows, GPU, actual screen painting, mouse and playback latency. The desktop 5.2.3 download returned HTTP 403. The panels used a stand-in layout. The queue wrote the project copy and job file and stopped before launching the renderer.
+The backup difference needs a repeat. The backup code is identical. Windows, GPU, actual screen painting, mouse and playback latency were outside the run. The desktop 5.2.3 download returned HTTP 403. The panels used a stand-in layout.
 
 ## Fix rows
 
