@@ -245,7 +245,7 @@ All three kinds are done; none is left for another session.
 | Living quarters, 125 m | 328,442 | 67,277 | 6,441 | 396 |
 
  The three have a limit of 500,000 of their own at Close-up (`Type.close`); Normal stays under 80,000. What stands about is not in these numbers: one mesh each, drawn many times.
-Her own shapes take 21.6 MB and are made in 19 s on the busy 4-core machine; what stands about draws another 916,000 triangles from 108 shapes. The same picture (900 px, 12 samples, bow, shapes ready) on the 4-core web machine: 25 s and 1,827 MB with round 1, 27 s and 1,939 MB now. Not measured on a graphics card.
+Her own shapes take 21.6 MB and are made in 19 s on the busy 4-core machine; what stands about draws another 916,000 triangles from 108 shapes. The same picture (900 px, 12 samples, bow, shapes ready) on the 4-core web machine: twice each, 25 – 26 s and 1.8 GB with round 1, 27 – 33 s and 1.85 – 1.94 GB now (the 33 s while other work ran). Not measured on a graphics card.
 
 **Found on the way**
 - `main`'s 0980 thins a hull seen from far by her length; the platforms' form had none and the far view stopped with an error. Mended, tested at seven lengths.
