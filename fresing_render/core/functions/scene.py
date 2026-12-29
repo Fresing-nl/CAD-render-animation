@@ -50,7 +50,7 @@ fn(id="scene.props", order=1470, task_ws=('sales', 'houses'), title="Props for s
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="scene.vehicles", order=1472, title="Vehicles: vans, trucks and trailers chosen from pictures, or at random", short="Vehicles",
    family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_page", guide="add-vehicles", tour=("road_vehicles",),
-   pccheck=("scene.vehicles",), since="0.2.705", workspaces=("offshore", "product", "education", "lifting"),
+   pccheck=("scene.vehicles",), since="0.2.705", changed="0.2.713", workspaces=("offshore", "product", "education", "lifting"),
    manual_estimate=("use", 5400, "model a real-looking van or truck with its lamps, plates and lettering and stand it on the ground"))
 fn(id="scene.truck_doors", order=1473, title="Doors, windows and hatches where you want them in a truck's body", short="Truck doors",
    family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_page", guide="truck-doors", tour=("road_vehicles",),
@@ -58,6 +58,12 @@ fn(id="scene.truck_doors", order=1473, title="Doors, windows and hatches where y
 fn(id="scene.vehicles_many", order=1474, title="Many vehicles at once: on a road, in a queue, in parking bays, on the quay", short="Many vehicles",
    family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_many", guide="many-vehicles", tour=("road_vehicles",),
    pccheck=("scene.vehicles",), since="0.2.705", workspaces=("offshore", "product", "education", "lifting"))
+fn(id="scene.vehicles_own", order=1476, title="Save as mine: your own vehicles, for every project, your department or your company", short="Own vehicles",
+   family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_save", guide="own-vehicles", tour=("vehicle_own",),
+   pccheck=("scene.vehicles_own",), since="0.2.713", workspaces=("offshore", "product", "education", "lifting"))   # task 0883m
+fn(id="scene.vehicles_paint", order=1475, title="Vehicle paint: ready paints, a drum's or a tail's own colour, your logo or name", short="Vehicle paint",
+   family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_paint", guide="vehicle-paint", tour=("road_vehicles",),
+   pccheck=("scene.vehicles",), since="0.2.711", workspaces=("offshore", "product", "education", "lifting"))             # task 0894b
 fn(id="scene.props_detail", order=1490, title="Props: detail by distance", family="scene", panel="FRESING_PT_props",
    prop="props_detail", guide="props-detail", tour=("props",), since="0.2.124",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))

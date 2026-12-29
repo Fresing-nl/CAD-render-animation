@@ -2,7 +2,7 @@
 
 The invented tracked machine with its ten joints, only the crane and what it stands on shown. The window opens, says how
 big the model gets and what gets thicker; 1 : 100 is changed to 1 : 150 and the words follow; Return starts the making,
-Esc cancels it (the program is gone, no temporary folder left); made again, the files are there and pass their check, the
+Esc cancels it (the program is gone, no temporary folder and no half set left); made again, the files are there and pass their check, the
 second window opens with the joints that work; Esc closes it. Guide pictures of both windows when GUIDE_OUT is set.
 
 Install the extension and the app template first (see ui_test_app.py), then run:
@@ -13,7 +13,7 @@ Screenshots and ui_test_print_model.log go to $UITEST_OUT (default ~/fresing_ui_
 
 META = {
     "key": "printmodel",
-    "checks": 20,
+    "checks": 22,
     "run": "app",
     "about": ("Real app: File > Model for 3D printing: the window's words follow the scale, Return makes, Esc cancels the "
               "making, made again the crane slews, lifts and bends and the files pass their check; the second window lists "
@@ -194,6 +194,8 @@ def s_window():
     S["100"] = ops().size_words(sc, r)[1]
     w = ops().before_words(sc, r)
     check("it says what gets thicker", any("DECK PLATE" in t for t in w["thick"]), str(w["thick"])[:200])
+    name, what = ops().place_words(sc, 100.0)
+    check("it says which folder it goes to", name.endswith("for 3D printing") and "nothing is replaced" in what, f"{name}: {what}")
     check("no joint is too small at 1 : 100", not w["joints"], str(w["joints"]))
     redraw()
     return 1.0
@@ -233,6 +235,8 @@ wait_until("Esc cancels the making", lambda: not ops().STATE["running"], 10)
 def s_cancelled():
     check("its program is gone", S["pid"].poll() is not None)
     check("no temporary folder is left", not temp_folders(), str(temp_folders()))
+    left = [f for f in os.listdir(TMP) if f.startswith(("~", "Crane", "Test crane"))]
+    check("no half set is left beside it", not left, str(left))
     check("it says so", "cancelled" in bpy.context.scene.fresing.last_message, bpy.context.scene.fresing.last_message)
     invoke()
     return 0.5

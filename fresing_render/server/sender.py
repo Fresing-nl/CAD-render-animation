@@ -90,9 +90,39 @@ def alive(pid: int) -> bool:
         return False
 
 
+def left_file(state: str) -> str:
+    return os.path.join(os.path.dirname(os.path.abspath(state)), LEFT)
+
+
+def note_left(path: str, rid) -> None:
+    if P.is_id(rid):
+        rows = [r for r in read_json(path, []) or [] if r != rid]
+        write_json(path, (rows + [rid])[-50:])
+
+
+def leave(qdir: str, state: str) -> bool:
+    """For the app, when it ends this program at once (Stop now a second time, task 0937): the server is told at the next
+    contact to stop the run. True: there is a run to stop."""
+    note = read_json(os.path.join(qdir, RUN), {}) or {}
+    note_left(left_file(state), note.get("id"))
+    return P.is_id(note.get("id"))
+
+
+def stop_left(server, path: str) -> None:
+    rows = read_json(path, []) or []
+    for rid in rows:
+        if P.is_id(rid):
+            try:
+                server.ask("POST", f"/runs/{rid}/stop_now")
+            except Gone:
+                pass
+    if rows:
+        write_json(path, [r for r in read_json(path, []) or [] if r not in rows])
+
+
 class Sender:
     def __init__(self, qdir: str, state: str):
-        self.qdir, self.left_file = qdir, os.path.join(os.path.dirname(os.path.abspath(state)), LEFT)
+        self.qdir, self.left_file = qdir, left_file(state)
         with open(os.path.join(qdir, "queue.json"), encoding="utf-8") as fh:
             self.q = json.load(fh)
         self.jobs = {j["id"]: j for j in self.q["jobs"]}
@@ -241,9 +271,10 @@ class Sender:
                 said, full = {}, {}
                 for row in rows["files"]:                # one folder per path the project says (server_link.py)
                     k += 1
-                    for one in row["files"]:
-                        add(one, f"files/{k}/{P.safe_name(os.path.basename(one))}")
-                    said[row["said"]] = f"files/{k}/{P.safe_tiled(row['full'])}"
+                    named, names = P.safe_row(row["full"], row["files"])
+                    for one, name_ in zip(row["files"], names):
+                        add(one, f"files/{k}/{name_}")
+                    said[row["said"]] = f"files/{k}/{named}"
                     full.setdefault(P.pc_path(row["full"], rows["home"]), said[row["said"]])
                 for row in rows["cache"]:                # (two projects can share one)
                     if all(f["to"] != "cache/" + row["to"] for f in files):
@@ -497,20 +528,7 @@ class Sender:
 
     def leave(self) -> None:
         """The server does not answer and this run is given up here: it is told so at the next contact."""
-        if self.note.get("id"):
-            rows = [r for r in read_json(self.left_file, []) or [] if r != self.note["id"]]
-            write_json(self.left_file, (rows + [self.note["id"]])[-50:])
-
-    def stop_left(self) -> None:
-        rows = read_json(self.left_file, []) or []
-        for rid in rows:
-            if P.is_id(rid):
-                try:
-                    self.server.ask("POST", f"/runs/{rid}/stop_now")
-                except Gone:
-                    pass
-        if rows:
-            write_json(self.left_file, [r for r in read_json(self.left_file, []) or [] if r not in rows])
+        note_left(self.left_file, self.note.get("id"))
 
     # -- all of it ----------------------------------------------------------------------------------------------------
 
@@ -542,7 +560,7 @@ class Sender:
             if self.refused:
                 raise self.refused
             awake(True)
-            self.stop_left()
+            stop_left(self.server, self.left_file)
             if self.note.get("id"):                      # this program was ended before; the run went on without it
                 try:
                     self.server.ask("GET", f"/runs/{self.note['id']}?since=0")
@@ -574,10 +592,16 @@ class Sender:
 
 
 def hello(state: str) -> int:
-    """For the app's "Test the connection": one line of JSON, {"error": words} or what the server says it is."""
+    """For the app's "Test the connection": one line of JSON, {"error": words} or what the server says it is. A contact as
+    any other: runs left behind are stopped."""
     start = time.time()
     try:
-        out = Server(read_json(state, {}) or {}, give_up=lambda: time.time() - start > 5.0).ask("GET", "/hello", wait=10)
+        server = Server(read_json(state, {}) or {}, give_up=lambda: time.time() - start > 5.0)
+        out = server.ask("GET", "/hello", wait=10)
+        try:
+            stop_left(server, left_file(state))
+        except (Refused, OSError):
+            pass
     except Away:
         out = {"error": "The server does not answer: is it on, and is this PC in the same network?"}
     except Refused as exc:

@@ -140,12 +140,15 @@ def test_what_belongs_together_is_asked_for():
     assert "silo" in V.why_not(sp, "left", "blower")
 
 
+LIKED = {"mixer"}                       # made again and found good by the owner (0894b): Random draws them
+
+
 def test_random_never_picks_them():
-    """Until their looks are made again (task 0894) they are there for who asks for them, and never drawn by Random."""
+    """Until their looks are made again (task 0894) and found good they are there for who asks for them, and never drawn by Random."""
     from fresing_render.core import vehicles as V
-    assert {i: F.module("body", i).weight for i in BODIES} == dict.fromkeys(BODIES, 0)
+    assert {i: F.module("body", i).weight for i in BODIES if i not in LIKED} == {i: 0 for i in BODIES if i not in LIKED}
     got = [V.random_spec(n, {"design": "truck_site"}) for n in range(300)]
-    assert not {s["body"] for s in got} & set(BODIES) and len({s["body"] for s in got}) >= 3
+    assert not {s["body"] for s in got} & (set(BODIES) - LIKED) and len({s["body"] for s in got}) >= 3
     assert V.random_spec(1, {"design": "truck_site", "body": "mixer"})["body"] == "mixer"            # asked for by name
 
 

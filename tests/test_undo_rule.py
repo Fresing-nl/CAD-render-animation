@@ -164,6 +164,11 @@ EXCEPTIONS: dict[str, str] = {
     "web3d_export":
         "Exports the web 3D model: travel_check.apply and restore unlink and link back the same objects in the same call: nothing is left changed",
 }
+EXCEPTIONS.update(dict.fromkeys(
+    ("veh_back", "veh_lock", "veh_lock_group", "veh_logo_file", "veh_over", "veh_own_bring", "veh_own_copy", "veh_own_delete", "veh_own_rename",
+     "veh_paint", "veh_pick", "veh_put", "veh_random", "veh_save", "veh_set", "veh_show", "veh_wish", "veh_word"),
+    "Task 0883m: the vehicle page changes no project; for its pictures the letters and the brand kit's logo are read for a moment and removed again in the same "
+    "call: the project is left as its last undo step says"))
 
 
 # ── The reader ──────────────────────────────────────────────────────────────────────────────────────────────────────

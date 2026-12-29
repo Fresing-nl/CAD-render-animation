@@ -1,6 +1,6 @@
 # 0932 – The vehicle window keeps its word: locks, several at once, changes that wait
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – after 0883m and 0927 are on `main` (same files) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – after 0927 is on `main` (same files; 0883m is there) · **Branch:** the session's
 **Started by:** lead, 28 Dec 2026, from `tasks/0836g/REVIEW-2nd.md` (the second AI's review of 0836g, faults 2, 4 and 5; read by the lead)
 **Area:** `core/vehicles/page.py`, `blender/ops_vehicles.py`, `blender/vehicle_ahead.py`, `blender/vehicle_sets.py` (Change set); tests, `changes/0932.md`
 
@@ -11,6 +11,7 @@
 3. **A change that waits for shapes** finds its vehicle again by name: renamed meanwhile, another one is changed. Hold on to the vehicle itself in a way that lives through undo (CLAUDE.md section 8), and ask the Client-view lock again just before the change. Gone or locked: one line, nothing changed.
 
 4. **From `tasks/0933/c/REVIEW-2nd.md`, smaller points:** a copy of a vehicle of a set (Shift+D) is a thing of its own for Shuffle, not a second one at the same place; a vehicle that was only scaled counts as changed by hand (0931 may have done this: look first).
+5. **From `tasks/0954/REVIEW-2nd.md`, 1 and 2 (0893a's doors and hatches, the same two faults):** changing one door on two trucks gives the second one the first one's whole list, its own fittings are gone; Random drops a locked door without a word. One door, hatch or lamp is changed by itself on each vehicle; a lock on Doors and windows holds, or Random says why not.
 
 ## Done when
 

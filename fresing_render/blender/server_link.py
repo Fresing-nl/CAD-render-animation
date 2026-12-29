@@ -168,6 +168,21 @@ def goes_there(qdir: str) -> bool:
         return False
 
 
+def leave(qdir: str) -> None:
+    """The sender of this run was ended at once (Stop now, the second time): the server is told to stop it – now when it
+    answers, else at the next contact (task 0937: it rendered the job to its end)."""
+    from ..server import sender
+    if goes_there(qdir) and sender.leave(qdir, state_path()) and _online():
+        try:
+            _TELLS[:] = [p for p in _TELLS if p.poll() is None]
+            _TELLS.append(subprocess.Popen([*_program(), "--hello", state_path()], stdin=subprocess.DEVNULL,
+                                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)))
+        except OSError:
+            pass
+
+
+_TELLS: list = []
 PICK_UP_S = 60.0
 
 
