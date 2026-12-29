@@ -11,15 +11,16 @@ The lead read the lines of the ones marked •; the others are the second AI's w
 | 0952 | The queue renders what the view shows, and goes on after the first save | worker · Opus · High | when 0937 and 0870d are on `main` (`queue.py`, `paths_ground.py`); **then early: every film with a cable in the ground needs it** |
 | 0953 | A scale model leaves out what it says it leaves out | worker · Opus · Medium | when 0935 is on `main` (`print_model.py`); **before 0949a; used from 4 January** |
 | 0954 | Review of what landed on 28 and 29 December (findings only) | second AI | now |
-| 0955 | Build measures a machine's height once, not at every Build | worker · Opus · Medium | when 0920, 0925 and 0879b are on `main` (`animation.py`) and 0950b is finished |
+| 0955 | Build measures a machine's height once, not at every Build | worker · Opus · Medium | when 0920, 0925 and 0879b are on `main` (`animation.py`) |
 
 # 0951 – Joints and clicks stay quick; right counts (the second AI builds)
 
-**Branch:** `task/0951-quick-joints-right-counts`. **Files:** `blender/joints.py` (`create`, `add_members` and `_is_cad_ancestor` only), `blender/ops_motion.py`, `blender/logic.py` (`top_level` only), `blender/ops_main.py`, `docs/guide/110-animation/150-queue-time-test.md`; their tests; `changes/0951.md`. One commit a point, so that one can be taken out again.
+**Branch:** `task/0951-quick-joints-right-counts`. **Files:** `blender/joints.py` (`create`, `add_members` and `_is_cad_ancestor` only), `blender/ops_motion.py`, `blender/logic.py` (`top_level` only), `blender/ops_main.py`, `blender/ops_condition.py`, `blender/panel_cache.py`, `docs/guide/110-animation/150-queue-time-test.md`; their tests; `changes/0951.md`. One commit a point, so that one can be taken out again.
 1. **0950b 1 •:** a joint of many picked parts checks every pair of them, 800 parts 2 s. One walk up from each part against a set of names. The same members come out as before, also with a part and its own assembly picked, a part picked twice, and when members are added to a joint that has some.
 2. **0950b 3 •:** `top_level` asks every child twice for its kind; it can stop at the first part or the second assembly. The centre of one picked part builds a tree of the whole scene that only an assembly needs.
 3. **0950a 6 •:** Put selected in counts a part twice when it hangs under another picked one. Each part once; look at its brothers in the same file (Back to the rules, Move selected to group …).
 4. **0950a 7,** the second half: the guide names the smallest video size as the menu does.
+5. **0950b 4:** 3 Looks with no part active counts all objects again at every draw (the Condition row asks for the only model). Kept while nothing was added or taken away.
 **Done when** also: on the scenes of 0950b with 1,000 and 25,000 parts, before and after, middle of five: a joint of 1, 400 and 800 parts, a click on another part. A test that counts the work, no stopwatch (`tests/steady.py`).
 
 # 0952 – The queue renders what the view shows
@@ -52,7 +53,7 @@ Not again: what stands in `tasks/0933`, `0942`, `0950`. **Done when:** in short,
 
 # 0955 – Build measures a machine's height once
 
-**Files:** `blender/machine_floor.py`, `blender/animation.py` (only the call before a Build). **0950b 2:** every Build walks over all parts for the lowest point, 0.4 s with 25,000 parts and nothing changed. Kept until a part, its place or the ground changes; what the record of the film holds stays the same to the last decimal. Read the finished 0950b first: other rows of it may come in here.
+**Files:** `blender/machine_floor.py`, `blender/animation.py` (only the call before a Build). **0950b 2:** every Build walks over all parts for the lowest point, 0.4 s with 25,000 parts and nothing changed. Kept until a part, its place or the ground changes; what the record of the film holds stays the same to the last decimal. 1.6 s with 100,000 parts.
 
 ---
 

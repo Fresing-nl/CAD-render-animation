@@ -959,14 +959,14 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0949a | **Examples are plain things: Model for 3D printing** (owner 29 Dec) | worker | Opus · Medium | open – after 0935 and 0953 are on `main` (same files) | tasks/0949-examples-are-plain-things.md |
 | 0949b | **Examples are plain things: driving into the sea** (owner 29 Dec) | worker | Opus · Medium | open – after 0934 and 0920 are on `main` | tasks/0949-examples-are-plain-things.md |
 | 0949c | **Two more examples leave the app: the look into the ground, cables into the ground** (owner 29 Dec) | worker | Opus · Medium | open – after 0941 and 0879b are on `main`; not urgent | tasks/0949-examples-are-plain-things.md |
-| 0950a | **Large review: a film from nothing, by the guide alone** (findings only) | second AI | GPT-6 | **running** (29 Dec), nearly done: its video still renders | tasks/0950-reviews-that-use-the-whole-app.md |
-| 0950b | **Large review: speed on a very large project** (findings only) | second AI | GPT-6 | **running** (29 Dec): 100,000 parts to come | tasks/0950-reviews-that-use-the-whole-app.md |
+| 0950a | **Large review: a film from nothing, by the guide alone** (findings only) | second AI | GPT-6 | **done** (29 Dec): `tasks/0950/a/REVIEW-2nd.md` → 0951, 0952, 0953 | tasks/0950-reviews-that-use-the-whole-app.md |
+| 0950b | **Large review: speed on a very large project** (findings only) | second AI | GPT-6 | **done** (29 Dec): `tasks/0950/b/REVIEW-2nd.md` → 0951, 0955 | tasks/0950-reviews-that-use-the-whole-app.md |
 | 0950c | **Large review: what waits to land** (findings only) | second AI | GPT-6 | **done** (29 Dec): `tasks/0950/c/REVIEW-2nd.md`, with the landing order | tasks/0950-reviews-that-use-the-whole-app.md |
 | 0951 | **Joints and clicks stay quick with many parts; right counts** (0950a, b) | second AI | GPT-6 | **open – can start** (second AI builds, the lead checks) | tasks/0951-what-the-film-from-nothing-found.md |
 | 0952 | **The queue renders what the view shows, and goes on after the first save** (0950a) | worker | Opus · High | open – after 0937 and 0870d are on `main`, **then early** | tasks/0951-what-the-film-from-nothing-found.md |
 | 0953 | **A scale model leaves out what it says it leaves out** (0950a) | worker | Opus · Medium | open – after 0935 is on `main`; before 0949a, **used from 4 January** | tasks/0951-what-the-film-from-nothing-found.md |
 | 0954 | **Large review: what landed on 28 and 29 December** (findings only) | second AI | GPT-6 | **open – can start** | tasks/0951-what-the-film-from-nothing-found.md |
-| 0955 | **Build measures a machine's height once** (0950b) | worker | Opus · Medium | open – after 0920, 0925, 0879b are on `main` and 0950b is finished | tasks/0951-what-the-film-from-nothing-found.md |
+| 0955 | **Build measures a machine's height once** (0950b) | worker | Opus · Medium | open – after 0920, 0925, 0879b are on `main` | tasks/0951-what-the-film-from-nothing-found.md |
 
 ## Done
 
