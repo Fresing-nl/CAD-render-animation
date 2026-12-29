@@ -9514,6 +9514,32 @@
 "short": "Cranes at sea"
 },
 {
+"id": "lifting.ship_checks",
+"title": "A ship crane's checks along the path: chart at sea, rope lean, winch speed, left at the hook, peak weight, load's swing",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_path",
+"fold": "",
+"button": "fresing.lifting_path_check",
+"text": "",
+"prop": "",
+"guide": "ship-crane-checks",
+"tour": [
+"ship_checks"
+],
+"pccheck": [
+"lifting.ship_checks"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Checks at sea"
+},
+{
 "id": "lifting.gear",
 "title": "The Lifting gear window: cards, the set as nodes, the lifting points clicked on the load, Put on the load",
 "family": "lifting",

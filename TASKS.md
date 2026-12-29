@@ -894,8 +894,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0855b | **Pictures that look real with no set-up: Edges that catch the light** | worker | Opus · Medium | built, **waits for the owner's OK** (25 Dec: page "Pictures for your OK, 25 December") – `claude/zealous-franklin-uxtsb9` | tasks/0855-looks-with-no-set-up.md |
 | 0855c | **Pictures that look real with no set-up: A check of the grey CAD colours, run by the owner** | worker | Sonnet · Medium | open – after 0855a; brief later (lead) | tasks/0855-looks-with-no-set-up.md |
 | 0858c | **Cranes on a ship's deck: Invented ship cranes** | worker | Opus · Medium | **running** (26 Dec; branch claude/gallant-albattani-d7305v); pictures for his OK | tasks/0858-cranes-on-ships.md |
-| 0858e | **Cranes on a ship's deck: The lift's checks and the plan** | worker | Opus · High | **running** (29 Dec; branch `claude/stoic-turing-ym5rks`) | tasks/0858-cranes-on-ships.md |
-| 0858h | **Cranes on a ship's deck: Foundation tools** | worker | Opus · High | open – after 0858e; brief later (lead) | tasks/0858-cranes-on-ships.md |
+| 0858h | **Cranes on a ship's deck: Foundation tools** | worker | Opus · High | open – 0858e is on `main`; brief later (lead) | tasks/0858-cranes-on-ships.md |
 | 0860c | **A generator for workshops and yards: Small fittings outside: vents, door lamps, bollards, sign** | worker | Opus · Medium | built; **his answer 26 Dec: not yet → round 2 in the same session**: Close-up forms (rule: 0918) – `tasks/answers/2026-12-26.md` – `claude/gifted-brown-dk1c5w` | tasks/0860-workshop-generator.md |
 | 0860d | **A generator for workshops and yards: Things inside** | worker | Opus · Medium | built; **his answer 26 Dec: not yet → round 2 in the same session**: Close-up forms (rule: 0918) – `tasks/answers/2026-12-26.md` – `claude/charming-keller-8yllx6` | tasks/0860-workshop-generator.md |
 | 0860e | **A generator for workshops and yards: Cranes, mezzanines and doors in it** | worker | Sonnet · Medium | open – after 0626a, 0860c, 0860d (brief 24 Dec) | tasks/0860-workshop-generator.md |
@@ -1011,6 +1010,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0858e | **Cranes on a ship's deck: the lift's checks and the plan** – 8 Lifting plan > Lift path & checks has six more rows for a crane on a ship (Chart at sea, Rope lean, Winch speed, Left at the hook, Peak weight, Load's swing), live and at the worst moment of the path in ten minutes of the scene's sea; a number that is missing stays grey with its field; progress and Cancel; the plan sheet shows how each row came about, slew range and no-go areas; one check 2.4 – 6.5 s on the test machine; an independent tester found eleven faults, all mended; tasks/0858-cranes-on-ships.md | train |
 | 0981 | **"Move selected to group" counts each part once** (0951's report); tasks/0976-a-lot-for-the-second-ai.md | 0.2.726 |
 | 0984a | **Milling: the program that is written** – no rapid into stock, no other project's program (0977d); tasks/0982-what-the-large-reviews-found.md | 0.2.726 |
 | 0973 | **A stopped update never costs the good version** (0970b): wherever an update is stopped, the next start (the app, the next update, Install.bat) ends with one whole version and says what is true; whole is judged by content; a print being made counts as running work; a redirect asks for online access too; an independent check found ten more points, mended; tasks/0972-what-the-review-of-29-dec-found.md | 0.2.726 |
