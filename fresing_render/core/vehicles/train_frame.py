@@ -19,7 +19,8 @@ from .modular import Clash, Frame, Module, Shelf, joined, small
 from .spec import Design, Field, Kind, Number, Option, Several, Text, design_of
 from .words import SIGNS
 
-KINDS_OF_RAIL = (("rail_loco", "Locomotive", 1), ("rail_wagon", "Goods wagon", 2), ("rail_coach", "Coach or train car", 3), ("rail_metro", "Metro car", 4), ("rail_tram", "Tram", 5))
+KINDS_OF_RAIL = (("rail_loco", "Locomotive", 1), ("rail_wagon", "Goods wagon", 2), ("rail_coach", "Coach or train car", 3), ("rail_metro", "Metro car", 4), ("rail_tram", "Tram", 5),
+                ("rail_work", "Track machine", 6))
 GROUPS = ("Body", "Lettering", "Running gear", "Ends", "On it", "Load", "Driving")
 GAUGES = ((1.435, "Normal, 1435 mm"), (1.0, "Metre, 1000 mm"), (1.067, "Cape, 1067 mm"), (1.52, "Russian, 1520 mm"), (1.668, "Iberian, 1668 mm"), (.75, "Narrow, 750 mm"), (.6, "Field railway, 600 mm"))
 
@@ -116,7 +117,7 @@ class Gear(Module):
 @dataclass(frozen=True)
 class End(Module):
     """How a vehicle is coupled at one end. x = 0 the coupling's face, the body begins ``reach`` behind it; z = 0 the rail; the rear one is turned."""
-    kinds: tuple = ("rail_loco", "rail_wagon", "rail_coach", "rail_metro", "rail_tram")
+    kinds: tuple = ("rail_loco", "rail_wagon", "rail_coach", "rail_metro", "rail_tram", "rail_work")
     joins: tuple = ("screw",)           # the sorts it couples with: two ends join when they have one in common
     height: tuple = (.94, 1.065, 1.05)  # the coupling's height above the rail: least, most, usual
     apart: float = .125                 # how much two may differ in height
@@ -134,7 +135,7 @@ class Thing(Module):
     """Something on the vehicle. ``where`` = roof (x = 0 its front, z = 0 the roof) | below (x = 0 its front, z = 0 the rail) | end (x = 0 the
     end's wall, it stands out to +x, z = 0 the rail)."""
     where: str = "roof"
-    kinds: tuple = ("rail_loco", "rail_coach", "rail_metro", "rail_tram")
+    kinds: tuple = ("rail_loco", "rail_coach", "rail_metro", "rail_tram", "rail_work")
     room: Callable = lambda v: 1.0
     grow: str = ""                      # its own Number that is made to fit when it is automatic
     likes: float = 0.0

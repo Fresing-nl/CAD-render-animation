@@ -58,7 +58,7 @@ def model(design, level="close", only="", **choices):
         if p.module.make is None:
             return was(p, *a)
         src = inspect.getsourcefile(inspect.unwrap(p.module.make))
-        h = hashlib.sha1((open(src).read() + open(os.path.join(ROOT, "fresing_render/core/vehicles/trains/_look.py")).read() + repr(sorted(p.v.key())) + p.v.key() + repr(a[:2]) + p.module.id + str(p.mirrored)).encode()).hexdigest()
+        h = hashlib.sha1((open(src).read() + "".join(open(os.path.join(ROOT, "fresing_render/core/vehicles/trains", q)).read() for q in ("_look.py", "_works.py")) + repr(sorted(p.v.key())) + p.v.key() + repr(a[:2]) + p.module.id + str(p.mirrored)).encode()).hexdigest()
         f = os.path.join(tempfile.gettempdir(), "train_sheet", h)
         if not os.path.exists(f):
             os.makedirs(os.path.dirname(f), exist_ok=True)

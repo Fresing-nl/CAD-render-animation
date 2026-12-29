@@ -294,6 +294,11 @@ def material(key: str):
             c, metal = _mix(b, on, c, tone), b.m("MULTIPLY", b.m("SUBTRACT", 1.0, on), float(metal))
             coat = b.m("ADD", b.m("MULTIPLY", on, .6), b.m("MULTIPLY", b.m("SUBTRACT", 1.0, on), float(coat)))
         got = _surface(b, c, rough, metal, coat, takes, normal=_grain(b, *looks.GRAIN[key]) if key in looks.GRAIN else None, under=float(key in looks.UNDER), rusts=key in looks.UNDER)
+        if key == "sparks":                                      # they glow
+            e = b.new("ShaderNodeEmission")
+            b.put(e.inputs["Color"], c)
+            e.inputs["Strength"].default_value = 9.0
+            got = e.outputs[0]
         if key == "milk":                                        # a sheet has two faces: each lets two thirds on, half of it scattered
             for shader, share in (("ShaderNodeBsdfTranslucent", .33), ("ShaderNodeBsdfTransparent", .50)):
                 s, mx = b.new(shader), b.new("ShaderNodeMixShader")

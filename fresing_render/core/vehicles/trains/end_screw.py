@@ -156,5 +156,5 @@ def pipe(s, v, k, y, q, X, colour, name="BRAKE", hung=False):
 
 
 MODULES = (
-    End("screw", "Buffers and screw coupling", screw, version=2, weight=9, kinds=("rail_loco", "rail_wagon", "rail_coach"), joins=("screw",), heads=.45, mass=.55, asks=("end_z", "reach")),
+    End("screw", "Buffers and screw coupling", screw, version=2, weight=9, kinds=("rail_loco", "rail_wagon", "rail_coach", "rail_work"), joins=("screw",), heads=.45, mass=.55, asks=("end_z", "reach")),
 )
