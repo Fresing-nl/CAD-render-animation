@@ -86,6 +86,19 @@ class Tile:
         return min(self.w / self.pu, self.h / self.pv)
 
 
+#: the recipes that keep the 20 cm square, and why that is right (``tests/test_web3d_size_core.py`` asks that every
+#: workshop recipe has a rule below or a line here)
+NO_SIZE = {
+    "powder": "one even coat of paint (a column has a rule of its own, for the dirt at its foot)",
+    "galvanised": "spangle of a few cm, no repeat to see",
+    "gutter": "one even coat on a narrow strip",
+    "glass": "clear glass, no pattern",
+    "glass_opal": "even frosted glass, no pattern",
+    "glow": "one even light",
+    "glulam": "lamellas of 40 mm: the 20 cm square holds five whole ones",
+}
+
+
 def workshop_rule(recipe: str, look: str, n: dict) -> Rule | None:
     """The rule of a workshop look's recipe (``core/workshop_looks``: ``n`` = its numbers in metres); None = a fine,
     even look that stays a 20 cm tile (paint on frames and steel, galvanised pieces, glass, gutters)."""
@@ -135,6 +148,39 @@ def workshop_rule(recipe: str, look: str, n: dict) -> Rule | None:
     if recipe == "floor":
         j = n.get("joints", 6.0)
         return Rule("flat", j, j, up="repeat", free=0.0, whole=True)
+    # task 0881c: the looks of task 0820b, read from their recipes
+    if recipe == "cassette":                                   # random shades per panel: the mixed ones repeat late
+        return Rule(unit_u=n["panel"], unit_v=n["height"], across=16.0 if n.get("mix") else 8.0)
+    if recipe == "perforated":                                 # holes of 30 mm: sharp, the 3 m panels
+        return Rule(unit_u=n["panel"], unit_v=n["height"], across=6.0, need=128.0)
+    if recipe == "standing_seam":
+        return Rule(unit_u=n["pitch"], across=8.0, need=128.0)
+    if recipe == "roof_standing_seam":
+        return Rule("flat", 4 * n["pitch"], 2.0, up="repeat", free=0.0)
+    if recipe == "larch":                                      # boards of ``length`` lying, butt ends at random
+        return Rule(unit_u=n["length"], unit_v=n["board"], across=16.0)
+    if recipe == "door_timber":                                # upright boards
+        return Rule(unit_u=n["board"], across=5.0)
+    if recipe == "plaster":                                    # no pattern: clouds, streaks and the dirty foot
+        return Rule(across=16.0)
+    if recipe == "half_paint":                                 # the colour line at ``height``, chips below
+        return Rule(across=16.0)
+    if recipe == "brick_painted":                              # flakes of paint metres wide
+        return Rule(unit_u=n["brick"] + n["joint"], unit_v=2 * n["course"], across=16.0)
+    if recipe == "cast_concrete":
+        return Rule(unit_u=n["width"], unit_v=n["lift"], across=15.0)
+    if recipe == "tiles":
+        return Rule("flat", n["tile"], n["course"], across=8.0, up="repeat", free=0.0)
+    if recipe == "green_roof":                                 # sedum cushions, no repeat of its own
+        return Rule("flat", across=8.0, up="repeat", free=0.0)
+    if recipe == "solar":                                      # whole modules, their UVs start at the block's corner
+        return Rule("flat", n["module"], n["height"], across=8.0, up="repeat", free=0.0)
+    if recipe == "roof_boards":
+        return Rule("flat", 4.0, n["board"], across=8.0, up="repeat", free=0.0)
+    if recipe == "floor_tiles":                                # running bond + the floor's wear map, drawn once
+        return Rule("flat", n["tile"], 2 * n["row"], up="repeat", free=0.0, whole=True)
+    if recipe == "wood_blocks":
+        return Rule("flat", n["tile"], 2 * n["row"], up="repeat", free=0.0, whole=True)
     if recipe == "marking":
         return Rule("flat", up="repeat", free=0.0, whole=True, coords="xy")
     return None

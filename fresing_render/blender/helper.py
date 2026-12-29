@@ -265,6 +265,7 @@ class Project(Bound):
                 joints.set_value(j, 0.0, use_limits=False)
                 RM.settle(sc)
                 m0 = geo.mats()
+                j = joints.find(sc, joint)                      # (settling may change the joint list)
                 joints.set_value(j, value, use_limits=False)
                 RM.settle(sc)
                 m1 = geo.mats()
@@ -274,6 +275,7 @@ class Project(Bound):
                     if x is not None and abs(joints.get_value(x) - v) > 0:
                         joints.set_value(x, v, use_limits=False)
                 RM.settle(sc)
+        j = joints.find(sc, joint)                              # (settling may change the joint list)
         return measure(sc, geo, m0, m1, np.array(joints.axis_world(j)[1]) if j.kind == "SLIDE" else None)
 
     def cylinder_stroke(self, barrel: str, rod: str, barrel_pin: str, rod_pin: str) -> dict | None:

@@ -47,6 +47,17 @@ fn(id="joints.follow_curve", order=795, task_ws=('animator', 'builder'), short="
    panel="FRESING_PT_joints", button="fresing.joint_by", guide="follow-curve", tour=("cams",),
    pccheck=("joints.follow_curve",), since="0.2.659",
    manual_estimate=("use", 1200, "a driver with a formula per cam, keys for every turn, and none that stops at a limit"))
+fn(id="joints.ready", order=797, task_ws=('animator', 'builder'), short="More kinds",
+   title="Ready joints: ball, universal joint, screw, shaft that turns and slides, flat face, pin in a slot", family="motion",
+   panel="FRESING_PT_joints", button="fresing.joint_set_add", text="More kinds…", guide="ready-joints", tour=("ready_joints",),
+   pccheck=("joints.ready",), since="0.2.688",
+   manual_estimate=("use", 900, "two or three joints on one middle, their order and axes, and the uneven follow of a universal "
+                                "joint worked out by hand"))                                                    # task 0857c
+fn(id="joints.load_swings", order=805, task_ws=('animator', 'video'), short="Load swings",
+   title="Loads that swing on the hook when a crane starts, stops or turns: None, Calm or Lively, worked out at Build",
+   family="motion", panel="FRESING_PT_joints", prop="swing", guide="load-swings", tour=("load_swings",),
+   pccheck=("scene.load_swings",), since="0.2.686",
+   manual_estimate=("use", 1800, "key a pendulum by hand so that the hook swings when the crane stops"))       # task 0803c
 fn(id="joints.hand_keys", order=810, short="Key (I)", title="Your own keys with I – kept by Build", family="motion",
    panel="FRESING_PT_joints", button="fresing.joint_key", guide="hand-keys", tour=("hand_key",),
    pccheck=("animation.hand_keys",), since="0.2.385", changed="0.2.543")     # task 0527 (user tests M1); 0694: keys on
@@ -126,13 +137,94 @@ fn(id="motion.drive_step", order=2329, task_ws=('animator', 'builder', 'video'),
    title="The Drive step: a thing goes along its path in the animation, as long as its speeds and stops take", family="motion",
    panel="FRESING_PT_drive", button="fresing.drive_add_step", guide="drive-step", tour=("drive",),
    pccheck=("motion.drive",), since="0.2.652")
+# task 0847e
+fn(id="motion.drive_blur", order=2329.1, task_ws=('animator', 'video'), short="Motion blur",
+   title="Motion blur for a drive: rims do not seem to turn backwards", family="motion", panel="FRESING_PT_animation",
+   prop="drive_blur", text="Motion blur for this drive", guide="drive-blur", tour=("vehicle_tyres",), pccheck=("motion.vehicle_tyres",),
+   since="0.2.691")
+# task 0847g: a vehicle on its wheels drives as itself
+fn(id="motion.drive_wheels", order=2329.2, task_ws=('animator', 'builder', 'video'), short="Wheels turn", headline=True,
+   title="A vehicle on its wheels drives as itself: its wheels steer and roll along the path", family="motion",
+   panel="FRESING_PT_drive", text="Drives as", button="fresing.drive_kind", guide="vehicle-drive",
+   tour=("vehicle_drive_car", "vehicle_drive_truck"), pccheck=("motion.vehicle_drive",), since="0.2.682",
+   manual_estimate=("use", 900, "work out how far every wheel turns along the way and key each one and the steering"))
+# task 0884c: trailers behind what drives
+fn(id="motion.trailer", order=2329.31, task_ws=('animator', 'builder', 'video'), short="Couple a trailer", headline=True,
+   title="Couple a trailer with a click: it comes behind the truck, legs up, hoses on, and goes along on every path; Uncouple puts it on its legs",
+   family="motion", panel="FRESING_PT_drive", fold="combo", button="fresing.combo_couple", guide="trailers", tour=("trailers_corner",),
+   pccheck=("motion.trailers",), since="0.2.697",
+   manual_estimate=("use", 1200, "work out where the trailer goes behind the truck at every moment, and key it, its wheels, legs and hoses"))
+fn(id="motion.trailer_fetch", order=2329.32, task_ws=('animator', 'builder', 'video'), short="Fetch a trailer",
+   title="Fetch a trailer: the truck backs under one that stands and couples it, or puts it down where a path ends", family="motion",
+   panel="FRESING_PT_drive", fold="combo", button="fresing.combo_fetch", guide="trailer-fetch", tour=("trailers_fetch",), pccheck=("motion.trailers",), since="0.2.697")
+fn(id="motion.trailer_steer", order=2329.33, task_ws=('animator', 'builder', 'video'), short="Trailer steering",
+   title="A trailer's axles steer by themselves, stand straight or are steered by hand, with points or with Q and E while driving", family="motion",
+   panel="FRESING_PT_drive", fold="combo", button="fresing.combo_point", guide="trailer-steer", tour=("trailers_corner",), pccheck=("motion.trailers",), since="0.2.697")
+fn(id="motion.trailer_back_in", order=2329.34, task_ws=('animator', 'builder', 'video'), short="Back it in", headline=True,
+   title="Back a trailer to a dock: click its wall, and the app works out how the truck steers", family="motion", panel="FRESING_PT_drive", fold="combo",
+   button="fresing.combo_back_in", guide="trailer-back-in", tour=("trailers_dock",), pccheck=("motion.trailers",), since="0.2.697",
+   manual_estimate=("use", 1800, "find the truck's way backwards that brings the trailer square to the dock, by trying"))
+fn(id="motion.trailer_room", order=2329.35, task_ws=('animator', 'builder', 'video'), short="Room it needs", headline=True,
+   title="Show the room a transport needs: a coloured strip on the ground, wheels and overhang apart, red where something stands in the way",
+   family="motion", panel="FRESING_PT_drive", fold="combo", button="fresing.combo_room", guide="trailer-room", tour=("trailers_corner",),
+   pccheck=("motion.trailers",), since="0.2.697", manual_estimate=("use", 1500, "draw the truck and trailer at many places of the way and trace round them"))
+fn(id="motion.soil", order=2329.82, task_ws=('animator', 'builder', 'video'), short="Live ground", headline=True,
+   title="Live ground: parts that cut, push and heap up the soil while they move, in the view and in the film", family="motion",
+   panel="FRESING_PT_soil", button="fresing.soil_tick", guide="live-ground", tour=("soil", "soil_hand"),
+   pccheck=("motion.soil",), since="0.2.676",
+   manual_estimate=("use", 3600, "model a trench and its heaps by hand for every stage of the digging"))
+fn(id="motion.soil_kind", order=2329.86, task_ws=('animator', 'builder', 'video'), short="Kind of soil",
+   title="The soil of the live ground: sand, clay, gravel or mud, hard ground below, what is taken away, what falls in again",
+   family="motion", panel="FRESING_PT_soil", prop="kind", guide="live-ground-soil", tour=("soil",),
+   pccheck=("motion.soil",), since="0.2.676")
+fn(id="motion.soil_look", order=2329.7, task_ws=('animator', 'builder', 'video'), short="Ground look",
+   title="How the live ground looks: crumbs, track prints, wet below the water, dust in the wind, a cloud under water",
+   family="motion", panel="FRESING_PT_soil", prop="dust", guide="live-ground-look", tour=("soil_look",),
+   pccheck=("motion.soil_look",), since="0.2.698")
+fn(id="motion.ground_cut", order=2329.9, task_ws=('animator', 'builder', 'video'), short="Ground cut", headline=True,
+   title="Look into the ground: the earth cut open beside a machine, with its layers, a scale and the depth of the cable",
+   family="motion", panel="FRESING_PT_ground_cut", prop="on", guide="look-into-the-ground", tour=("ground_cut",),
+   pccheck=("motion.ground_cut",), since="0.2.694",
+   manual_estimate=("use", 5400, "model the cut earth with its layers, cut the ground along the machine's way, draw the depth line"))
+fn(id="motion.ground_layers", order=2329.92, task_ws=('animator', 'builder', 'video'), short="Ground layers",
+   title="Layers in the cut ground: six ready-made grounds as pictures, or up to five of your own; borders, the ground water", family="motion",
+   panel="FRESING_PT_ground_cut", button="fresing.ground_ready", guide="look-into-the-ground-layers", tour=("ground_cut",),
+   pccheck=("motion.ground_cut",), since="0.2.694")
+fn(id="motion.ground_marks", order=2329.94, task_ws=('animator', 'builder', 'video'), short="Ground marks",
+   title="Marks in the cut ground in four styles, or your own: names, thickness, scale, depth; Save my style", family="motion",
+   panel="FRESING_PT_ground_cut", button="fresing.ground_style", guide="look-into-the-ground-marks", tour=("ground_cut",),
+   pccheck=("motion.ground_cut",), since="0.2.694")
+# task 0916a: a vehicle on a drive ground with one click
+fn(id="motion.test_drive", order=2329.3, task_ws=('animator', 'builder', 'video'), short="Test drive", headline=True,
+   title="Test drive: pick a vehicle and a ground, press Start driving and you sit at the wheel, with the keys or a game controller",
+   family="motion", panel="FRESING_PT_drive", button="fresing.test_drive", text="Test drive…", guide="test-drive",
+   tour=("test_drive",), pccheck=("motion.test_drive",), since="0.2.693")
 # task 0846d: driven with the keys, kept as takes
 fn(id="motion.drive_live", order=2329.4, task_ws=('animator', 'builder', 'video'), short="Drive yourself", headline=True,
    title="Drive it yourself: a machine or a vehicle driven with the arrow keys, kept as a take that plays exactly as driven",
    family="motion", panel="FRESING_PT_drive", button="fresing.drive_live", text="Drive it yourself…", guide="drive-live",
    tour=("drive_live",), pccheck=("motion.drive_live",), since="0.2.667",
    manual_estimate=("use", 420, "draw the way, set every speed and stop, and correct them until it looks driven"))
+# task 0916b
+fn(id="motion.drive_live_wheels", order=2329.5, task_ws=('animator', 'builder', 'video'), short="Live wheels", headline=True,
+   title="Drive it yourself: the wheels of a vehicle roll, steer and ride on their springs while you drive", family="motion",
+   panel="FRESING_PT_drive", button="fresing.drive_live", text="Drive it yourself…", guide="drive-live-wheels",
+   tour=("vehicle_drive_live",), pccheck=("motion.drive_live_wheels",), since="0.2.691",
+   manual_estimate=("use", 600, "drive a box, build, look whether the wheels fit, and drive again"))
 fn(id="motion.drive_takes", order=2329.6, task_ws=('animator', 'builder', 'video'), short="Drive takes",
    title="Takes of a drive: keep several, pick one, drive a stretch again from any place on the line", family="motion",
    panel="FRESING_PT_drive", button="fresing.drive_live", text="Drive again from this dot…", guide="drive-takes", tour=("drive_live",),
    pccheck=("motion.drive_live",), since="0.2.667")
+fn(id="motion.wading", order=2329.96, task_ws=('animator', 'builder', 'video'), short="Into the sea", headline=True,
+   title="Into the sea: a machine drives from the beach into the water – how deep, wet and dry, sand on its tracks", family="motion",
+   panel="FRESING_PT_drive", button="fresing.wading_deck", guide="drive-into-sea", tour=("into_the_sea",),
+   pccheck=("motion.wading",), since="0.2.698",
+   manual_estimate=("use", 3600, "key wet marks, foam and waves round every leg by hand, and measure the water along the way"))
+fn(id="motion.wading_cut", order=2329.98, task_ws=('animator', 'builder', 'video'), short="Cut the sea open",
+   title="Cut the sea open round a machine: its tracks, its tool and the slot show under water", family="motion",
+   panel="FRESING_PT_drive", button="fresing.wading_cut", guide="drive-into-sea-cut", tour=("into_the_sea",),
+   pccheck=("motion.wading",), since="0.2.698")
+fn(id="motion.drive_device", order=2329.8, task_ws=('animator', 'builder', 'video'), short="Drive controller",
+   title="Drive with a game controller: sticks, triggers and buttons beside the arrow keys; which does what in Fresing Settings > "
+   "Controllers", family="motion", panel="TOPBAR_MT_fresing", button="fresing.settings", guide="drive-controller",
+   tour=("drive_device",), pccheck=("motion.drive_device",), since="0.2.682")

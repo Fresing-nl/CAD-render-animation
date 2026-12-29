@@ -347,7 +347,7 @@ def test_the_clock_runs_along_the_film(scene):
 def test_a_film_without_the_tick_keeps_its_sun(scene):
     put(scene, hour=14.0)
     assert place_sun.film_run(scene) is None
-    assert weather.bake(scene, scene.fresing.animations.add(), [], lambda t: 1, None, 50) == []
+    assert weather.bake(scene, scene.fresing.animations.add(), [], lambda t: 1, 50) == []
     assert not weather.keyed(scene)
 
 
