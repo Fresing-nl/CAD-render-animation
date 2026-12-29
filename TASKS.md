@@ -960,7 +960,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0960 | **Uninstall, repair and a new pack never lose a project** (0959) | worker | Opus · High | **open – can start** | tasks/0960-what-the-night-review-found.md |
 | 0961 | **Transporters and two cranes: no overload without a warning** (0959) | second AI | GPT-6 | **open – can start** (second AI builds, the lead checks) | tasks/0960-what-the-night-review-found.md |
 | 0962 | **A saved lift is checked by today's rules; the beam stands on the bed** (0959) | worker | Opus · Medium | open – after 0930b is on `main` (same files) | tasks/0960-what-the-night-review-found.md |
-| 0963 | **A machine in the sea: a moved deck, the wash, a wire's load** (0959) | worker | Opus · Medium | **running** (branch `claude/optimistic-meitner-ngq7ou`) | tasks/0960-what-the-night-review-found.md |
 | 0964 | **A film that goes on never mixes old and new pictures** (0959) | second AI | GPT-6 | **open – can start** (second AI builds, the lead checks) | tasks/0960-what-the-night-review-found.md |
 | 0965 | **A 3D print never deletes a file of yours** (0959) | worker | Opus · Medium | open – after 0953 is on `main`; before 0949a, **used from 4 January** | tasks/0960-what-the-night-review-found.md |
 | 0966 | **Stop reaches the right render server** (0959) | second AI | GPT-6 | open – after 0945 is on `main` (same files) | tasks/0960-what-the-night-review-found.md |
@@ -972,6 +971,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0963 | **A machine in the sea: a moved deck, the wash, a wire's load** (0959a 3 – 5) – How deep follows a moved deck, machine or ramp at once; waves that run up the beach count for a low deck; a wire says so when its load was moved away from it; tasks/0960-what-the-night-review-found.md | train |
 | 0951 | **Joints and clicks stay quick with many parts; right counts** (0950a, b); tasks/0951-what-the-film-from-nothing-found.md | 0.2.714 |
 | 0937 | **What changed is seen: pictures rendered before, clash check, the server's Stop** (large reviews of 28 Dec): a stopped film starts again after any change its pictures show, also another content of a picture file; tasks/0934-what-the-large-reviews-found.md | 0.2.712 |
 | 0943 | **Uninstall, repair and a new assets pack keep your files** – uninstall leaves a project saved in the install folder and says so; a repair stopped at any moment loses no settings; own files of the assets pack always come along; a new pack is checked file by file before the old one goes; an independent check found ten more points, mended; tasks/0943-what-the-second-ai-found-29-dec.md | 0.2.712 |

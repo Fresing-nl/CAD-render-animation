@@ -117,5 +117,6 @@ opened again. 40 random places of the load the same way. In the real window by h
 on dry ground" also when a wave runs over the tracks but not to the deck. A thing on the way whose shape is edited inside the same box
 is not noticed. Finding the deck looks through the whole scene for each part (21 ms at 488 objects): slow on a big model, as before.
 
-**Model:** Opus · Medium asked; right for this. No subagents. **Runs:** one `[full run]` (52484321233), still going when this was written.
+**Model:** Opus · Medium asked; right for this. No subagents. **Runs:** one `[full run]` (52484321233), green on the second try: "Linux - test suite 15" stood in a download from GitHub
+inside `test_site_projects.py` (the Thor project, not this task's) until its 15 minutes were over; only that job ran again.
 
