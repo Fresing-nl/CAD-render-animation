@@ -1349,7 +1349,7 @@ class Van:
         out, S, B, near = self.out, s.S, s.B, self.near
         sx, sy = seats
         wx, wz, lean = wheel
-        c, d = math.cos(-lean), math.sin(-lean)
+        c, d = math.cos(lean), math.sin(lean)
         self.steer = ((wx, sy, wz), (-math.cos(lean), 0, math.sin(lean)))
         if not near:
             return

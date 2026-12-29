@@ -103,18 +103,21 @@ Look through every ship and boat on `main` for both. A hull has no hole at any l
 
 ## Reports
 
-### 0979 – blocked by the file list (61f97f6c1)
+### 0979 – Five faults fixed, clearance findings for the lead
 
-The Light truck rim is made in `core/vehicles/chassis/wheel.py:216`, outside the brief.
-With bpy loaded, call kit.revolve("RIM", "rim", [(0,.13),(.157,.13),(.302,.1)], 10, angle=45).
-All 30 triangles have negative y cross products. Outside is +y. Reverse that profile at its source.
-The van also needs `van_kit.py:1352,1369` and `van_body.py:539` checked. A local +z rim point
-goes towards the seat for positive lean. The declared axis in van_kit points back and up.
-The old truck uses `truck_kit.py:408`. Changing shared steering geometry would affect other machines.
-Check `assembly.py:84–94` for duplicate names before the dictionary update and preserve old pose keys.
-Also reproduced the mixer error with parts._swung on a Door at the origin with how=(.96,0,.28),
-far=360 and share=.25. Every coordinate moved by 90 metres.
+Resumed on the wider brief and merged main through e03e47e09 (0974 included).
+All five tests in `tests/test_vehicle_faults.py` failed before and pass after.
+[Before and after](0979/compare.png) shows projections of the generated meshes.
+Grey shows the rest position. The crew cab row uses the joined model, the mixer row the Blender turn, and the wheel row culls back faces.
 
-Stopped under SECOND-AI's scope rule. Please widen the file list. No code, pictures or CI run.
-Forklift, assembled door collision and the full design sweep remain unchecked.
-Codex (GPT-6, exact variant and effort unavailable). The file list was the blocker.
+- Forklift doors turned inwards. Both now turn out about the rear edge, including the open choice.
+- Truck and van rims leaned away from the seat. The tilt and steering axes now agree. The two early designs in `designs/truck_draft.py` and `designs/van_draft.py` build their own wheels and needed the same change.
+- With a crew cab and swap body the joined rear cab hinge was at x = −9.285 m instead of −0.5 m. The scene keeps the first pivot, so the centre seal could travel with the cab. `bodies/swap.py` now gives the trailer kit's complete leaves their existing truck keys at source. Saved door choices and the truck's 262° travel stay the same. No change to assembly or file format.
+- A quarter turn of the mixer drum translated all coordinates 90 m in the core. Blender used the vertical axis for a tuple. Both now use the given direction. In `bodies/_special.py` the local chute hinge also had to travel with its parts.
+- All Light rim triangles faced in. The profile now runs the other way. `kit.py` also orients closed profiles, including brake discs and beacons, and cab simplification handles inverted four-face remnants. `machine_parts/bodies.py` retains the forklift wheel cutouts at Light, removing a 341 mm overlap. `bake.py` invalidates the old geometry cache.
+
+**Open part of the brief.** The 5 mm rule is not met across the catalogue. [Measurements](0979/contacts.md) list 30 Light and 43 Near designs. This includes solid representations of sleeves and pins as well as contacts such as the regional bus door against its mirror. Reworking bus, trailer and machine mechanisms goes beyond the five fixes. Please separate the joints that should overlap from the shapes needing changes before accepting the clearance requirement.
+
+The automated sweep uses all 146 designs at seed 3, Light, ten steps per moving hinge or slide. It checks for duplicate hinge definitions before joining and signed volume on closed parts. Each child is measured against its immediate parent in their common frame. It samples vertices, so it cannot exclude edge-only crossings or an inverted island inside a larger joined mesh. The 30 remaining Light cases matched main at e03e47e09. These are explicit expected failures after checking for new or deeper contacts. Run with `--runxfail` for the strict result. I also ran a separate Near diagnostic over the same list. No negative total volumes remained on closed parts in either sweep.
+
+Codex (GPT-6, exact variant and effort unavailable). The five fixes fit Medium. I would use High for the clearance work.

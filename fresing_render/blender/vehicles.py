@@ -723,9 +723,11 @@ def _own_mesh(lib):
     return lib["far" if pieces.ROWS in lib["near"] else "light"].data
 
 
-def turned(how: str, far: float, share: float) -> tuple:
+def turned(how: str | tuple | list, far: float, share: float) -> tuple:
     """The angles of a part that is ``share`` open about its hinge, as ``core/vehicles/parts.opened`` turns it."""
     a = math.radians(far) * share
+    if not isinstance(how, str):
+        return tuple(Matrix.Rotation(a, 3, Vector(how)).to_euler())
     return {"x": (a, 0.0, 0.0), "y": (0.0, -a, 0.0)}.get(how, (0.0, 0.0, a))
 
 

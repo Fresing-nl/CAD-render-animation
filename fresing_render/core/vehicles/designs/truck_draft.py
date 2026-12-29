@@ -262,7 +262,7 @@ def inside(S, out):
             rbox("ROOF LOCKERS", "interior", (.45, 2.05, .26), (.60, 0, 3.12), .05, 1), rbox("CURTAIN", "seat", (.03, 2.20, 1.1), (-.18, 0, 2.56), .01, 1)]
     for y in (.62, -.62):
         out += [p.moved(t=(.22, y, 1.46)) for p in seat(w=.52)]
-    c, s = math.cos(-.95), math.sin(-.95)
+    c, s = math.cos(.95), math.sin(.95)
     out += [p.moved([[c, 0, s], [0, 1, 0], [-s, 0, c]], (.66, .62, 2.09)) for p in steering(.225)]
     out.append(tube("STEERING COLUMN", "dark", [(.67, .62, 2.05), (.84, .62, 1.80)], .045, 8))
 

@@ -124,12 +124,12 @@ def closed(v):
         x, z = (o[0][0] + o[1][0]) / 2 - .16, v.deck + .30
         b.add(rbox("DOOR HANDLE", "steel", (.12, .03, .025), (x, s * (w + .035), z), .006, 1, node))
         turn = 72.0 if s > 0 and v.doors == "open" else 0.0
-        at = (o[4][0], s * (w + .012), low)
+        at = (min(x for x, _ in o), s * (w + .012), low)
         if turn:
-            a = math.radians(-s * turn)
+            a = math.radians(s * turn)
             R = np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]])
             b.out[n0:] = [p.moved(R, np.array(at) - R @ np.array(at)) for p in b.out[n0:]]
-        b.doors[node] = Door(at, "z", -s * 75.0)
+        b.doors[node] = Door(at, "z", s * 75.0)
     seat_on_hood(v, b)
     b.boxes = [((xf - xr, 2 * w, .05), ((xf + xr) / 2, 0, v.top - .03)), ((x1x0(v)[0] * .6, 2 * w * .98, (v.top - v.deck) * .5), (x1x0(v)[1], 0, v.top - .4 * (v.top - v.deck)))]
     return finish(b)

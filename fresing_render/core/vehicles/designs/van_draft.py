@@ -271,7 +271,7 @@ def inside_shared(out):
     P.append(rbox("CONSOLE", "dark", (.16, .34, .30), (-.47, 0, 1.18), .04, 2))
     for y in (.46, -.24, -.62):
         P += [p.moved(t=(-1.08, y, .66)) for p in seat(w=.50 if y > 0 else .40)]
-    c, s = math.cos(-.75), math.sin(-.75)
+    c, s = math.cos(.75), math.sin(.75)
     P += [p.moved([[c, 0, s], [0, 1, 0], [-s, 0, c]], (-.57, .46, 1.32)) for p in steering(.19)]
     P.append(tube("STEERING COLUMN", "dark", [(-.54, .46, 1.29), (-.27, .46, 1.08)], .035, 8))
     return P

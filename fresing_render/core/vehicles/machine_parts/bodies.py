@@ -57,7 +57,7 @@ def weight(v, sort="cast"):
     b = Bench(v)
     pair = v.run == "three"
     room = [block(-wb - r - .16, -wb + r + .16, 2 * r + .30, -1, u + .30)] if pair else arch(-wb, r, r + .07, max(min(v.clear - .025, W / 2 - v.rear_w - .10), .04), 1.0, v.pick(48, 28, 12))
-    holes = [*room, block(x0 - .1, x0 + .10, .24, .44 * top, .58 * top)] if v.near else room[:1] if pair else []
+    holes = [*room, block(x0 - .1, x0 + .10, .24, .44 * top, .58 * top)] if v.near else room
     b.add(cast(v, "COUNTERWEIGHT", "body", [(side, SIDE, -W / 2, W / 2), (plan, TOP, 0, 3)], .030 if sort != "round" else .045, holes))
     if v.near:
         b.add(tube("TOW PIN", "steel", [(x0 + .04, 0, .42 * top), (x0 + .04, 0, .62 * top)], .016, 10))

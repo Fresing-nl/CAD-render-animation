@@ -193,7 +193,7 @@ class Door:
     """What opens: the hinge's place, how (``"z"`` = turns about an upright hinge, ``"y"`` = tips about one across, ``"x"`` = swings up about one along the vehicle, ``"slide"``) and how far
     (degrees, or metres along x, y, z). ``on`` = the part it sits on and goes along with (a tailgate on the body that tips)."""
     pivot: tuple
-    how: str
+    how: str | tuple                    # tuple: a right-handed turn about a sloping axis
     far: object
     on: str = ""
 
@@ -743,6 +743,12 @@ def rect_sd(x, z, x0, z0, x1, z1, r):
 def revolve(name, mat, prof, n=48, axis="y", angle=30.0, node="body", closed=False):
     """``prof`` = [(radius, along)] turned round the axis; the solid on the left going along the list."""
     P = np.asarray(prof, float)
+    # A loop or a profile capped at both poles encloses a solid. Keep its interior on
+    # the left, even for outlines supplied from the top down (e.g. beacons).
+    if closed or P[0, 0] == P[-1, 0] == 0:
+        r, z = P.T
+        if r @ np.roll(z, -1) < z @ np.roll(r, -1):
+            P = P[::-1]
     n = min(n, 10 if LEVEL[0] == "light" else 40 if P[:, 0].max() > .15 else 24)
     k = len(P)
     a = np.linspace(0, 2 * math.pi, n, endpoint=False)

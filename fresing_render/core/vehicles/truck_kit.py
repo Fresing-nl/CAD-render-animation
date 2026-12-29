@@ -400,14 +400,14 @@ class Truck:
         path = np.stack([dash - bow * (ys / h) ** 2, ys, np.full(len(ys), sill)], 1)
         sec = [(-.24, -.01), (-.02, -.045), (.10, -.035), (.20, .02), (.225, .10), (.13, .27), (.10, .50), (-.24, .50)]
         out.append(self.within_skin(bar("DASHBOARD", "interior", path, sec, [-1.0, 0, 0], angle=30)))
-        c, s = math.cos(-.95), math.sin(-.95)
+        c, s = math.cos(.95), math.sin(.95)
         sy = seats[1]
         out += [rbox("INSTRUMENTS", "dark", (.22, .52, .12), (dash - .10, sy, sill + .08), .05, 2), rbox("INSTRUMENTS", "gloss", (.02, .30, .17), (dash - .235, .10, sill - .03), .008, 1)]
         for y in (sy, -sy):
             out += [p.moved(t=(seats[0], y, sill - .60)) for p in seat(w=.52)]
         out += [p.moved([[c, 0, s], [0, 1, 0], [-s, 0, c]], (xw, sy, sill + .03)) for p in steering(.225)]
         out.append(tube("STEERING COLUMN", "dark", [(xw + .01, sy, sill - .01), (dash - .06, sy, sill - .25)], .045, 8))
-        self.m.steer = ((xw, sy, sill + .03), (-c, 0, -s))
+        self.m.steer = ((xw, sy, sill + .03), (-c, 0, s))
         if bunk:
             out += [rbox("BUNK", "seat", (.58, 2 * h - .22, .16), (rear + .31, 0, sill - .06), .05, 2), rbox("BUNK BASE", "trim", (.58, 2 * h - .22, .46), (rear + .31, 0, sill - .36), .02, 1),
                     rbox("PILLOW", "headliner", (.40, .52, .13), (rear + .30, h - .45, sill + .07), .06, 2)]

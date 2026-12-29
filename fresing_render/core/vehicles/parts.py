@@ -290,10 +290,13 @@ def opened(parts, doors, share):
 
 
 def _swung(p, d, f):
-    if d.how not in ("x", "y", "z"):
+    if d.how == "slide":
         return p.moved(t=np.asarray(d.far, float) * f)
     a = math.radians(d.far) * f
-    if d.how == "z":
+    if not isinstance(d.how, str):
+        from .bodies._special import turn
+        R = turn(d.how, d.far * f)
+    elif d.how == "z":
         R = np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]])
     elif d.how == "x":                                              # swings out and up about a hinge along the vehicle: + = what hangs on the left
         R = np.array([[1, 0, 0], [0, math.cos(a), -math.sin(a)], [0, math.sin(a), math.cos(a)]])

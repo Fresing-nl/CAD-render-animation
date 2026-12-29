@@ -1218,6 +1218,11 @@ def fewer(parts, limit, tag):
         if k is not None:
             e, P, F, _lab, _used = pick(k, off * w, whole=True)
             if e > 0:
+                # A slim damper rod or spring plate may collapse to an inverted tetrahedron.
+                if len(F) == 4 and len(np.unique(F)) == 4:
+                    a, b, c = (P[F] - P[F[0, 0]]).transpose(1, 0, 2)
+                    if np.sum(a * np.cross(b, c)) < 0:
+                        F = F[:, ::-1]
                 q = part(p.name, p.mat, P, F, 40, p.node)
                 q.lamp, q.zone = p.lamp, p.zone
                 tag[id(q)] = tag[id(p)]
@@ -1523,7 +1528,7 @@ class Cab:
         deep = front - dash
         sec = [(-deep, -.02), (-.03, -.055), (.06, -.060), (.14, -.045), (.18, .02), (.20, .11), (.13, .27), (.10, .50), (-.24, .50)]
         out.append(self.kept(S, bar("DASHBOARD", "interior", path, sec, [-1.0, 0, 0], angle=30)))
-        a = -.95
+        a = .95
         c, d = math.cos(a), math.sin(a)
         out += [soft_box("INSTRUMENTS", "dark", (.20, .54, .13), (dash - .10, sy, sill + .10), near=near, r=.05), rbox("INSTRUMENTS", "gloss", (.015, .40, .10), (dash - .205, sy, sill + .09), .008, 1),
                 rbox("INSTRUMENTS", "gloss", (.02, .30, .17), (dash - .215, .12, sill - .01), .008, 1)]
@@ -1531,7 +1536,7 @@ class Cab:
             out += [p.moved(t=(seats[0], y, seat_z)) for p in seat(w=.52, near=near)]
         out += [p.moved([[c, 0, d], [0, 1, 0], [-d, 0, c]], (wheel, sy, sill + .05)) for p in steering(.225)]
         out.append(tube("STEERING COLUMN", "dark", [(wheel + .01, sy, sill + .01), (dash - .06, sy, sill - .25)], .045, 8))
-        self.steer = ((wheel, sy, sill + .05), (-c, 0, -d))
+        self.steer = ((wheel, sy, sill + .05), (-c, 0, d))
         if bunk:
             z = seat_z + .52
             out += [rbox("BUNK", "seat", (.66, 2 * h - .16, .15), (rear + .36, 0, z), .05, 2), rbox("BUNK BASE", "trim", (.66, 2 * h - .16, z - .08 - floor), (rear + .36, 0, (z - .08 + floor) / 2), .02, 1),

@@ -213,7 +213,7 @@ def wheel(v):
     out = tyre(v, v.driven)
     if not near:
         y = b - .15 if dish else b - .01
-        out.append(revolve("RIM", LID if lid else mat, [(0, y + .02), (rim * .55, y + .02), (rim + .016, b - .02)], 10, angle=45))
+        out.append(revolve("RIM", LID if lid else mat, [(rim + .016, b - .02), (rim * .55, y + .02), (0, y + .02)], 10, angle=45))
         return Model(out)
     out.append(barrel(rim, b, mat, n, style == "old"))
     parts, y = disc(style, rim, k, b, dish, mat, v.pick(40, 16, 8), near, close and not lid)
