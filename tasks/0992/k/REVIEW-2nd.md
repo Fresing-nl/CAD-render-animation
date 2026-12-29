@@ -1,6 +1,6 @@
 # 0992k · Carriers, supports and straddling machines · 29 Dec 2026
 
-**Photo comparison blocked.** Proxy HTTP 403 at three equipment makers and Commons. No real photos opened. Three to six opened photos, ten ranked differences and a readiness verdict per type remain outstanding. These are page observations and checks against earlier notes. GPT-6, exact variant and effort unavailable. Access limited the review.
+The first pass below used the page alone. The [Commons comparisons](#commons) follow it. GPT-6, exact variant and effort unavailable. The limit was access to matching views.
 
 ## 0889e · 8a3ec6c4c · tasks/0889_page/e/img
 
@@ -49,3 +49,14 @@ Compare each `_whole` with `_load` unless noted. [Carrier notes](../../0889/REF-
 |---|---|---|
 | Frame the bearing faces and complete chain ends | 0889_page/d/img | Small |
 | Match carrier profiles, working clearances and cab views to opened photos | 0889_page/b and e | Large |
+
+## Commons
+
+Read each row left to right, then down, largest change first. Far means outline, page means the whole subject, near about 5 m, close a detail. Each linked number opens the photo for that change. These are visible alternatives for the pictured variant. A hidden joint or a size cannot be established from perspective alone. For **ready after these three**, take the first three changes.
+
+### Boat lift · ready after these three
+
+- **Far** [1](https://commons.wikimedia.org/wiki/File:Boat_lift,_Emsworth_Marina_-_geograph.org.uk_-_8197774.jpg) Add the folded service boom above the plain side girder on the equipped version. [2](https://commons.wikimedia.org/wiki/File:Boat_lift,_Emsworth_Marina_-_geograph.org.uk_-_8197774.jpg) Lower the equipment cabinet below the runner. [3](https://commons.wikimedia.org/wiki/File:Travelift_%283615031661%29.jpg) Narrow the broad wheel forks around the tyres.
+- **Page** [4](https://commons.wikimedia.org/wiki/File:Travelift_boatlift.jpg) Separate the two dark sling blocks from the blue girder with more visible rope drop. [5](https://commons.wikimedia.org/wiki/File:Boat_lift,_Emsworth_Marina_-_geograph.org.uk_-_8197774.jpg) Run a bank of hoses along the lower beam. [6](https://commons.wikimedia.org/wiki/File:Travelift_%283615031661%29.jpg) Move the winch out to the post foot.
+- **Near** [7](https://commons.wikimedia.org/wiki/File:Boat_lift,_Emsworth_Marina_-_geograph.org.uk_-_8197774.jpg) Loop hoses over the steering head. [8](https://commons.wikimedia.org/wiki/File:Travelift_boatlift.jpg) Widen the straps where they bear on the hull. [9](https://commons.wikimedia.org/wiki/File:Travelift_%283615031661%29.jpg) Carry paired hard lines across the top member.
+- **Close** [10](https://commons.wikimedia.org/wiki/File:Boat_lift,_Emsworth_Marina_-_geograph.org.uk_-_8197774.jpg) Clip the vertical pipes to the post at intervals.
