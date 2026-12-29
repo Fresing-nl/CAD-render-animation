@@ -174,3 +174,18 @@ From 0942c: **7 – 14.** Words only, short, in the guide's own tone (`docs/guid
 ---
 
 ## Reports
+
+### 0946 – Restore and load charts
+
+Built on `task/0946-restore-and-charts` from `5a6a8a047`. All seven findings reproduced. Four commits, with failing checks before each fix.
+
+1. Restore now writes **before Restore** in Unsaved projects, checks that Blender finished and wrote a non-empty copy, then opens the chosen backup. The message names the folder. The later edit was in the copy on reread. Cancelling the save left the edit open.
+2. On the test A-frame a radius CSV removed SAMPLE while the upright rating stayed 20 t. The library now points to **Load per tilt**. Both radius buttons refuse the frame even when called directly. Only the tilt tables count for the mark.
+3. Re-entering 10 t at 3 m now keeps the 9.8 m/s limit and 85% use with the hook block included (previously 89.5%). Matching set-ups keep both settings even in a different order. New or differing settings bring up **Check chart settings** before writing. A changed file cancels the write. Only the popup inventory changed in the Client view test. Access stayed the same.
+4. The guide now uses 26 falls per rope for efficiency and 52 in all for the AT-500 example (7.99 t per line, 63.9%). It gives the pick order, STEP extensions for placement and all eleven format 1.1 kinds.
+
+**Checks.** 465 distinct local tests passed across the backup, lifting, form, registration, Client view, undo and guide files. Linux, Blender 5.2.3 as a module. The guide built and the browser check passed with Playwright running Chromium Headless Shell for 8 seconds of real time after Chromium's virtual clock stalled. Tooltip check found none missing. Local precheck passed without the GitHub release lookup.
+
+**For the lead.** One `[full run]` requested with this report. This environment allows Git over HTTPS for the repository but blocks the Actions API. Check the verdict on GitHub. No desktop Blender check here (the 5.2.3 download returned HTTP 403). The panel and confirmation tests used simulated layouts. No queue or merge.
+
+GPT-6, default effort (sufficient), no subagents.
