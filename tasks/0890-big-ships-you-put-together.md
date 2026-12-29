@@ -211,7 +211,7 @@ Page: https://claude.ai/artifact/HDV7frFwLZ8gqU3u7CKjje (`tasks/0890_page/d/`)
 **Test files cut** (over 5 minutes each): `test_ship_frame_b.py` and `_c.py` from `test_ship_frame.py`, `test_ship_cargo_cranes.py`, `_ropes.py` and `_names.py` from the new `test_ship_cargo.py`.
 
 **Tested** on the 4-core web machine: all `test_ship_*` files, green; 270 random cargo ships made at every level. New: the cargo ships at 36 sizes and loads (nothing in the same place twice, nothing through the bottom, ropes, cranes, names and signs, the Rhine lamps).
-**Runs:** 52515569630 red: joints missing at Light on the inland ship and the narrow gas ship (both ours, against 0969, new on `main`); two pieces stopped at 15 minutes because new test files count as 30 s in the plan (their times are recorded now, the crane test builds only ships with cranes); a speed check on a busy machine (`test_nasty_rails`, 5.12 against 5.0) and a Windows machine that never began – not ours. Second run: @@RUN2@@.
+**Runs:** 52515569630 red: joints missing at Light on the inland ship and the narrow gas ship (both ours, against 0969, new on `main`); two pieces stopped at 15 minutes because new test files count as 30 s in the plan (their times are recorded now, the crane test builds only ships with cranes); a speed check on a busy machine (`test_nasty_rails`, 5.12 against 5.0) and a Windows machine that never began – not ours. Second run 52528598067: green, 17.6 minutes.
 **Subagent:** the reviewer of the pictures, once. **Opus · High** was right: new hull lines, stowage, tanks.
 
 # 0890f – What they do
