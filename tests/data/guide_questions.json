@@ -460,5 +460,12 @@
  ["passive heave compensator on the hook", ["lifting-heave-unit"]],
  ["make crawler tracks for my machine", ["make-track"]],
  ["replace a block with a track", ["make-track"]],
- ["make a trencher chain with teeth", ["make-digging-chain"]]
+ ["make a trencher chain with teeth", ["make-digging-chain"]],
+ ["How do I give a group a RAL paint colour?", ["looks"]],
+ ["How do I paint everything grey except the boom?", ["looks-words"]],
+ ["How do I preview a material before using it?", ["material-picker"]],
+ ["How do I paint just one face of a part?", ["faces"]],
+ ["How do I turn a slice off and see the whole part?", ["slice"]],
+ ["How do I put a serial number on one copy?", ["decals"]],
+ ["How do I export a weld list to Excel?", ["weld-list"]]
 ]
