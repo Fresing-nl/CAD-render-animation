@@ -309,5 +309,13 @@ passes up to 4 cm into a rack support for a moment (6 cm before). The caps, like
   (test pieces of 8.4 min now, `tools/ci_layout.py`: 170 jobs, planned length 0.1 min more); the two test files `test_vehicle_combos*.py` had no recorded
   time, landed in one piece and were stopped at 15 minutes (times from the train's run written down: 147 s and 190 s). The second, 52389986177, is
   **green**; one Windows job hung in the checkout's `git fetch` before any test (27 min) and was run again.
+  52416581449 (`main` with the mended bus note merged in) red: all 16 Windows pieces waited more than 15 minutes for the build job, which had no runner; "test
+  suite 77" ran into its 15 minutes (`test_van_frame_fits.py` longer than written down, `test_lifting_mixed_app.py` with no time at all: nine files' times
+  written down, pieces of 8.5 min, 170 jobs); and one of this task's own tests, next line.
+- **A cable can dip into the wheel for one picture, on `main` too (for the lead):** a 120 mm cable laid in only 60 pictures, its length changed by millionths of a
+  millimetre: 6 of 160 lifts go more than 6 mm into the wheel with 0870c's code (16.5 mm at most), 11 of 160 with this task's (13.6 mm at most; 14.8 in all 390 tried).
+  Which ones depends on the processor. Over 10 mm the app says it. The glide into the last place adds up to 6 mm to it. This task's test had asked for
+  less than 6 mm in three such lifts and went red on GitHub's machine; it now asks for no real way through (30 mm), at most 12 mm more from the glide and
+  at most 3 mm faster than the pace (1.4 measured). The solver itself is as it was: a step that finds no rest could be done again in halves – a task of its own.
 - **The owner's OK on the clips: 29 Dec 2026.** No clip is left on this branch, in its history neither: the whole task is one commit on `main` 0.2.707 now
   (the older commits held clips). The clips are in the private clips repository, `0870d/`. The guide's still `docs/img/view_cable_lift.jpg` stays.
