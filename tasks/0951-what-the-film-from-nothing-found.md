@@ -29,6 +29,7 @@ The lead read the lines of the ones marked •; the others are the second AI's w
 1. **0950a 3, the worst: Current view moves a cable.** A picture of the current view at a built frame clears the film and works the cable out again from the pose as it stands: its buried end moved by 1.5 m, and the picture shows something nobody saw. The queued picture is the view's, for everything Build made: cable, soil, water, chain, load that hangs. Look for others that `states.apply_shot` works out again.
 2. **0950a 1 •:** the folder's name comes from the file's name, so the first save (or Save As) after a start sends Render again to a new folder and all finished pictures are made again. The job knows its folder. A copy of a project saved under another name may still never write into the first one's folder.
 3. **0950a 7,** the first half: the guide says which parts to pick for the slide joint.
+4. **From `tasks/0959/a/REVIEW-2nd.md`, 6, the third case:** a picture that cannot be removed before Render again keeps the old exposure while the queue calls it new. It is tried again, else the job stops and names the file; the new comparison is saved only when the old pictures are gone.
 **Done when** also: 20 frames of a film with a cable in the ground, a chain, waves and a load that hangs: Render image and Current view the same picture (measured, each kind of thing); start, save, close, open, go on – no picture made twice, in the PC queue and on the server.
 
 # 0953 – A scale model leaves out what it says it leaves out
@@ -58,3 +59,31 @@ Not again: what stands in `tasks/0933`, `0942`, `0950`. **Done when:** in short,
 ---
 
 ## Reports
+
+### 0951 – Quick joints and clicks, right counts
+
+Reproduced all five on `870577f4a`. Each has a test that failed there. The speed tests count work.
+
+- **Joints.** For 40 siblings, creation read 3,161 parents and adding members read 3,322. Both now walk up once per candidate for the filter. Tests cover a selected child and its assembly, repeated picks, order and existing members.
+- **Click and Centre.** Stop at a part or a second assembly. Only a selection with an assembly needs a tree for Centre.
+- **3 Looks.** With ARM.ASM and its parts in `test_cylinder_a.step`, Put selected in reported eight for four meshes. It and Back to the rules now share one walk and report four in either selection order. Back to the rules already reported four.
+- **Guide.** Make the video started at 960 × 540. The built page now names Very small (480 × 270), as in Size.
+- **Condition.** Five more draws of 3 Looks with nothing active, 60 ms apart on 25,000 parts, counted all objects five times before and zero after. Used the panel with a stand-in layout. Outside panel draws the count is still fresh.
+
+**Middle of five in ms, main → branch.** Linux, AMD EPYC 9V74, four CPUs, 16 GiB, Blender 5.2.3 Python module.
+Rebuilt the 0950b scenes on `f2966217c` from draft `test_machine.step` with linked FRAME copies on a 2 m grid, distinct IDs and matching CAD and rest positions. Used the same saved files for both runs. Each joint starts from a fresh load with siblings selected, Z rotation through Centre. Clicks alternate two downward rays after a warm-up. Includes the view-layer update, excludes loading and preparing the selection.
+
+| Action | 1,000 parts | 25,000 parts |
+| --- | ---: | ---: |
+| Add joint to 1 part | 108.008 → 54.425 | 2,964.135 → 2,381.815 |
+| Add joint to 400 parts | 494.770 → 109.646 | 3,771.610 → 2,533.187 |
+| Add joint to 800 parts | 1,767.323 → 150.072 | 4,908.323 → 2,793.231 |
+| Click another part | 9.098 → 3.652 | 211.229 → 161.243 |
+| Find the chain alone | 1.419 → 0.005 | 30.388 → 0.005 |
+| Find one part’s centre alone | 5.076 → 0.051 | 81.054 → 0.064 |
+
+The full operator includes Blender updates. Times vary with machine load. The chain and centre rows isolate the two changed calculations.
+
+**Checks.** GPT-6, one worker. The work fit one session. Ran 220 focused tests covering joints, clicks, groups, guide source, panels, cache invalidation and Condition. All passed. Built and checked the guide. Local prechecks passed. The desktop Blender download returned HTTP 403. No desktop or Windows measurements here.
+
+**For the lead.** Move selected to group… also reported eight for four on ARM.ASM. Its operator is in `blender/ops_panels.py`, outside the listed files. It passes overlapping lists to `finder.put_in_group`. It can reuse `ops_main._selected_group_parts` in a follow-up. One branch push with `[full run]`. Git access here does not include Actions results. Check the verdict before queueing.
