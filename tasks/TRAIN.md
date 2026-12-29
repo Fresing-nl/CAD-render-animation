@@ -14,7 +14,7 @@ task 0883m · claude/charming-faraday-z0h9m0 · 082434037b558f22232509e421d25dd5
 
 ## On the train
 
-train 0.2.712 · train/0.2.712 · b33ab81a26c47dbcc46fe0891cc4c1a4f3d63da4 · tasks 0935, 0943, 0937 · started 29 Dec 04:53
+train 0.2.712 · train/0.2.712 · b33ab81a26c47dbcc46fe0891cc4c1a4f3d63da4 · tasks 0935, 0943, 0937 · started 29 Dec 04:53 · re-runs 1
 task 0935 · claude/clever-ptolemy-vsnaic · 5ffa1ace7fb1f501efae2de77e3aa00aedb1295e · run 52416287760 · queued 29 Dec 03:53
 task 0943 · claude/nice-planck-jz55q7 · 8644fbc2ae29c09f3929f413feea34c4cdf668ae · run 52430853440 · queued 29 Dec 04:01
 task 0937 · claude/hopeful-carson-b3mycr · cab536239d3a1bc9b5cca92968dc89da1597cfe1 · run 52423900369 · queued 29 Dec 04:21
