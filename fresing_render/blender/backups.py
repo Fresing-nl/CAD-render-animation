@@ -513,16 +513,19 @@ def save_off(project: str = "") -> str:
 
 
 def _disk(project: str):
-    """The project's file as it is on the disk now (its size, time and number), None when it is not there. Any other failure (the
-    network gone for a moment) is raised: it does not mean that there is no file."""
+    """Missing is distinct from unreadable. A sync can preserve every stat field."""
     try:
         st = os.stat(project)
     except (FileNotFoundError, NotADirectoryError, ValueError):
         return None
-    return core.file_key(project), st.st_size, st.st_mtime_ns, st.st_ino
+    digest = core.checksum(project)
+    after = os.stat(project)
+    if (st.st_size, st.st_ino, st.st_mtime_ns) != (after.st_size, after.st_ino, after.st_mtime_ns):
+        raise OSError(f"{os.path.basename(project)} changed while it was being read")
+    return core.file_key(project), st.st_size, st.st_mtime_ns, digest
 
 
-UNKNOWN = ("?", 0, 0, 0)                    # ``_S["disk"]``: what lies on the disk is not certainly what is open
+UNKNOWN = ("?", 0, 0, None)                 # what lies on the disk is not certainly what is open
 
 
 def _disk_now(project: str):
@@ -533,11 +536,17 @@ def _disk_now(project: str):
 
 
 def _same_disk(a, b) -> bool:
-    """The same saved file? A file server may give its time a moment later, or in steps of 2 s; every save of Blender makes
-    a new file (another number), so two saves in 2 s are not taken for one."""
-    if a is None or b is None or a[:2] != b[:2]:
-        return a == b
-    return a[2] == b[2] or (a[3] == b[3] and abs(a[2] - b[2]) <= core.NEWER_MARGIN * 1e9)
+    """A late timestamp from a server is harmless. Only the bytes prove equality."""
+    return a not in (None, UNKNOWN) and b not in (None, UNKNOWN) and a[:2] == b[:2] and a[3] == b[3]
+
+
+def _check_kept(project, now, kept):
+    """Read back what we actually put aside and check again for a save during the copy."""
+    if core.checksum(kept) != now[3]:
+        raise RuntimeError(f"The copy of {os.path.basename(project)} differs from the original. Your project is as it was")
+    if not _same_disk(_disk(project), now):
+        raise RuntimeError(f"{os.path.basename(project)} was saved by someone else a moment ago. It is as they "
+                           "saved it: open it again first")
 
 
 def keep_changed(target: str) -> str:
@@ -546,7 +555,7 @@ def keep_changed(target: str) -> str:
     when the file is the one this window knows; raises when it cannot be kept."""
     if _S["saving"] or not target or not bpy.data.filepath or core.file_key(target) != core.file_key(bpy.data.filepath):
         return ""
-    if not project_file() or _S["disk"] is None:
+    if not project_file():
         return ""
     now = _disk(target)
     if now is None or _same_disk(now, _S["disk"]):
@@ -557,7 +566,8 @@ def keep_changed(target: str) -> str:
                            "could not be kept")
     kept = core.copy_new(target, core.free_name(folder, core.project_name(target), core.when_of(now[2] / 1e9),
                                                 core.BEFORE_SAVE))
-    was = "as it was on the disk" if _S["disk"] == UNKNOWN else "changed by someone else since you opened it"
+    _check_kept(target, now, kept)
+    was = "as it was on the disk" if _S["disk"] in (None, UNKNOWN) else "changed by someone else since you opened it"
     _S["tell"] = (f"{os.path.basename(target)}, {was}, is kept as {os.path.basename(kept)} "
                   "(Fresing > Restore a backup…)")
     _S["disk"] = now                             # (kept: a save that fails and is tried again makes no second copy)
@@ -637,7 +647,8 @@ def _put_and_open(source: str, project: str, folder: str) -> tuple:
             mine = _same_disk(now, _S["disk"])
             kept = core.copy_new(project, core.free_name(folder, core.project_name(project),
                                                          core.when_of(now[2] / 1e9), core.BEFORE_RESTORE))
-        if _disk(project) != now:                # (copying a big one takes a while)
+            _check_kept(project, now, kept)
+        elif _disk(project) is not None:
             raise RuntimeError(f"{os.path.basename(project)} was saved by someone else a moment ago. It is as they "
                                "saved it: open it again first")
         core.rename_soon(tmp, file)
@@ -686,12 +697,16 @@ def restore(backup_path: str) -> str:
 
     def keep():
         return core.free_name(folder, name, datetime.now(), core.BEFORE_RESTORE)
-    same = not bpy.data.is_dirty         # nothing changed since the last save or open: ``kept`` is the saved file too
     kept = write_copy(keep(), keep)      # no cleanup here: it could remove the chosen backup
     if project:
         on_disk, mine = _put_and_open(backup_path, project, folder)
-        if on_disk and mine and same:    # (else both are kept: the file as last saved, and the work since)
-            _away(on_disk)
+        if on_disk and mine:
+            # Even a "clean" window can have scripted edits. Compare the two real copies.
+            try:
+                if core.checksum(kept) == core.checksum(on_disk):
+                    _away(on_disk)
+            except OSError:
+                pass                     # uncertain: keep both
         return project
     target = _open_recovered(backup_path)
     _mark([backup_path, kept])           # neither is a crash to offer next time
@@ -1198,13 +1213,12 @@ def _broken_save(path: str) -> bool:
     if wrong:
         was = _S["before"]
         try:
-            st = os.stat(path + "1")
-            if was not in (None, UNKNOWN) and _same_disk((was[0], st.st_size, st.st_mtime_ns, st.st_ino), was):
+            if was not in (None, UNKNOWN) and was[0] == core.file_key(path) and core.checksum(path + "1") == was[3]:
                 core.rename_soon(path + "1", path)
                 put_back = True
         except OSError as exc:
             print("Fresing Render (backups): could not put the saved file back:", exc)
-    _S["disk"] = _disk_now(path)                 # (what lies there now is ours)
+    _S["disk"] = UNKNOWN if away else _disk_now(path)
     _S["save_failed"] = True
     _S["changes"] += 1
     _not_saved("Not saved")

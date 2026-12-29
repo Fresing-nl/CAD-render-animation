@@ -208,9 +208,8 @@ def test_restore_keeps_the_work_and_puts_the_backup_back(project):
     assert bpy.data.filepath == project
     assert bpy.context.scene["mark"] == "backup one"
     found = backups.project_backups()
-    assert len(found) == 2
-    kept = next(b for b in found if b.path != first)
-    assert _mark_in(kept.path) == "work now"
+    assert len(found) == 3
+    assert {_mark_in(b.path) for b in found if b.path != first} == {"saved", "work now"}
     # the restored project is newer than every backup: no question when it opens again
     b, _mt = backups.offer()
     assert b is None
