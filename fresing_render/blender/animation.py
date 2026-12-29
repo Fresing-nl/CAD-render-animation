@@ -3182,7 +3182,9 @@ def _mechanism_keys(scene, jkeys: dict, f_end: int) -> list[str]:
             try:
                 sol.solve(v)
             except K.Unreachable as exc:
-                stuck = stuck or f"frame {f}: {exc}"
+                where = (f"between frames {f - 1} and {f}" if f > 1 and isinstance(exc, K.BetweenSamples)
+                         else f"frame {f}")
+                stuck = stuck or f"{where}: {exc}"
             rows.append((f, list(sol.poses)))
         if stuck:
             warnings.append(f"Mechanism '{m.name}' cannot follow its drive joint everywhere ({stuck}); it stops at "
