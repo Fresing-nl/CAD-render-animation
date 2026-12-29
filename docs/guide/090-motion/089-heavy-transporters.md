@@ -68,7 +68,8 @@ Click a dot of its path. In 4 Motion > **Drive along a path**, **How it goes** s
 **Good to know**
 
 - It drives at walking pace, slower with a load: about 1 km/h with all it can carry. A step's length is the time the way takes.
-- **Weight** is what the load weighs in all. At 0 it is estimated from the shapes and their materials (steel where nothing is set). The panel shows
+- **Weight** is what the load weighs in all. At 0 it is estimated from the shapes and their materials (steel where nothing is set). Resize the load and
+  the estimate changes in the panel and on the next Build. A weight you type stays as entered. The panel shows
   the tonnes on each line beside what a line may carry; "estimate" means the weight was not typed.
 - Joints, hoses and cables on the load stay with it.
 - The tonnes in the panel are an estimate that looks right; this is no transport plan.

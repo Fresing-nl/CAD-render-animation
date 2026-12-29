@@ -375,6 +375,11 @@ class _Still:
 
 # --------------------------------------------------------------------------------------------------- what it weighs
 
+# Drawing the panel and planning a drive both ask for today's weight. Reuse
+# the expensive closed-mesh check only while the actual geometry is unchanged.
+_VOLUMES: dict = {}
+
+
 def shapes_weigh(scene, objs) -> float:
     """Tonnes of the things by their shapes and the material of their group: an estimate (steel where nothing is said, an open surface as a 10 mm plate)."""
     from ..core import lifting_load as LD
@@ -382,22 +387,28 @@ def shapes_weigh(scene, objs) -> float:
     kg, known = 0.0, {}
     for ob, M, _lo, _hi, _ev in GD._shapes(scene, GD.members(scene, objs).values()):
         me = ob.data
-        got = known.get(me.name)
+        got = known.get(me.session_uid)
         if got is None:
-            me.calc_loop_triangles()
-            P, F = np.empty(3 * len(me.vertices)), np.empty(3 * len(me.loop_triangles), "i4")
+            P, F = np.empty(3 * len(me.vertices), "f4"), np.empty(3 * len(me.loop_triangles), "i4")
             me.vertices.foreach_get("co", P)
             me.loop_triangles.foreach_get("vertices", F)
-            P, F = P.reshape(-1, 3), F.reshape(-1, 3)
-            s = LD.solid(P, F)
-            got = known[me.name] = s.volume if s.closed and s.volume > 0 else \
-                .5 * PLATE * float(np.linalg.norm(np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]), axis=1).sum())
+            key = hash(P.tobytes()), hash(F.tobytes())
+            was = _VOLUMES.get(me.session_uid)
+            if was is None or was[0] != key:
+                P, F = P.reshape(-1, 3).astype(float), F.reshape(-1, 3)
+                s = LD.solid(P, F)
+                volume = s.volume if s.closed and s.volume > 0 else \
+                    .5 * PLATE * float(np.linalg.norm(np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]), axis=1).sum())
+                if len(_VOLUMES) > 10000:
+                    _VOLUMES.clear()
+                was = _VOLUMES[me.session_uid] = key, volume
+            got = known[me.session_uid] = was[1]
         kg += got * abs(float(np.linalg.det(np.array(M, float)[:3, :3]))) * LD.density_of(lifting._group_material(scene, ob)[1])
     return kg / 1000.0
 
 
 def weigh(scene, item) -> None:
-    """Work the estimate out again and keep it with the transporter (the panel reads it at every draw)."""
+    """Keep a snapshot on selection. A panel draw cannot write to the project."""
     try:
         t = shapes_weigh(scene, T.loads(scene, item))
     except (RuntimeError, ReferenceError):
@@ -413,7 +424,7 @@ def on_lines(scene, item) -> dict:
     all_ = [lead, *(o for o in T.items(scene) if o != lead and o.with_ == lead.name)]
     lays = [T.machine(T.top_of(scene, it))[0] for it in all_ if T.top_of(scene, it) is not None]
     typed = max(float(it.load_t) for it in all_)
-    load = typed or sum(float(it.load_about) for it in all_)
+    load = typed or sum(shapes_weigh(scene, T.loads(scene, it)) for it in all_)
     lines, own = sum(q.count for q in lays), sum(q.empty for q in lays)
     most = sum(max(q.count * q.t.tonnes - q.empty, 1.0) for q in lays)
     return {"load": load, "typed": typed > 0, "line": (own + load) / max(lines, 1), "may": min((q.t.tonnes for q in lays), default=0.0), "share": load / max(most, 1.0)}

@@ -361,3 +361,28 @@ class Item:
     def __init__(self, name, may):
         self.name, self.may_lean = name, may
 
+
+
+def test_0961_resized_load(scene):
+    it = T.add(scene, at=(0, 0, 0), name="Four", lines=4, height=1.5)
+    mx, my = T.machine(it.top)[1].middle
+    box = X.mesh_object(scene, "Box", [((-1, -1, 0), (1, 1, 1))], X._look("red", X.RED))
+    box.location = (mx, my, 1.5)
+    bpy.context.view_layer.update()
+    W.add_loads(scene, it, [box])
+    W.go(scene, it, [W.line((mx, my), (mx - 20, my), reverse=True)])
+    assert built(scene) == []
+    first = scene.frame_end
+    animation.clear_keys(scene)
+    box.scale.z = 6
+    bpy.context.view_layer.update()
+    panel = L.on_lines(scene, it)
+    said = built(scene)
+    assert panel["line"] == pytest.approx(53.3), (panel, said, first, scene.frame_end)
+    assert scene.frame_end > first and panel["line"] > panel["may"]
+    animation.clear_keys(scene)
+    it.load_t = 40
+    box.scale.z = 8
+    bpy.context.view_layer.update()
+    assert L.on_lines(scene, it)["line"] == pytest.approx(16.2)
+    assert built(scene) == [] and it.load_t == 40
