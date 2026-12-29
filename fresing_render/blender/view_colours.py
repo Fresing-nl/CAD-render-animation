@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import bpy
 from bpy.app.handlers import persistent
+from bpy.props import BoolProperty, FloatProperty
 
 from ..core import view_colours as core
 
@@ -38,6 +39,17 @@ def changed(self, context) -> None:
     if self.background == "SHOWROOM":            # the stand sends light that shows the brand's own colours
         from . import props
         props._world_changed(self, context)
+
+
+SCENE_PROPS = {                                  # scene.fresing.… (task 0880b), both unset in an older project
+    "true_colours": BoolProperty(
+        name="Use the new colours", default=False, update=changed,
+        description="Paint comes out in its own colour: a yellow of the CAD file is that yellow in the picture. Off: "
+                    "the paler colours of before. New projects have it on; an older one keeps its colours until you "
+                    "tick this, and gets them back when you untick it"),
+    "exposure_auto": FloatProperty(default=core.OLDER, options={"HIDDEN"},
+                                   description="The Exposure the app gave this place; one you set yourself stays"),
+}
 
 
 # ---------------------------------------------------------------------------

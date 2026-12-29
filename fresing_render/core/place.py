@@ -58,6 +58,7 @@ GOES = (
     ("joints", "joint", None),
     ("cylinders", "cylinder", None),
     ("mechanisms", "mechanism", None),
+    ("loops", "place where a closed ring is held together", "places where closed rings are held together"),
     ("way_covers", "way cover", None),
     ("hoses", "hose or drag chain", "hoses and drag chains"),
     ("cables", "cable", None),

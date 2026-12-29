@@ -14,7 +14,7 @@ A job is a plain dict: ``id``, ``project`` (the project's file, or ``<unsaved �
 for the list), ``session``, ``blend`` (the copy made when the job was added, '' = render the project's saved file),
 ``kind``, ``shot``, ``animation``, ``camera``, ``quality``, ``watermark``, ``scheme``, ``piece``, ``label``,
 ``size`` ([w, h] or None), ``out_dir``, ``finished_dir`` (task 0516), ``also_dir``, ``status``, ``progress``,
-``message``, ``output``, ``added``.
+``message``, ``output``, ``added``, ``dirs`` (task 0952: every folder it was started into – its pictures lie in one of them).
 
 Several programs write it: the app (add, remove, move, start), a second app window, and the background renderer (a
 job's end). Every change is read – change – write under a lock file, and the file is replaced in one step (a reader
@@ -31,12 +31,16 @@ from __future__ import annotations
 import functools
 import json
 import os
+import re
 import shutil
 import time
 from types import MappingProxyType
 
+from .queue_words import stopped_words
+
 FORMAT = 1
-PENDING = ("WAITING", "STOPPED", "FAILED")          # what Start queue renders
+PENDING = ("WAITING", "STOPPED", "FAILED")          # not rendered yet: may still render (its copy is kept for it)
+LEFT_OUT = ("STOPPED", "FAILED")                    # task 0852g: Start queue leaves these out until "Render again"
 STALE_LOCK = 60.0                                   # a lock file older than this was left by a program that died
 #                                                     (task 0551a: an edit may hold it ~13 s while a scan holds files)
 LOCK_WAIT = 20.0                                    # s an edit waits for the lock, then Busy (never writes without it)
@@ -424,8 +428,27 @@ def update(data: dict, job_id: str, **fields) -> bool:
 
 
 def pending(data: dict, only=None) -> list[dict]:
-    """The jobs Start queue renders, in their order (``only``: these ids)."""
-    return [j for j in data["jobs"] if j.get("status") in PENDING and (only is None or j["id"] in only)]
+    """The jobs Start queue renders, in their order (``only``: these ids). Task 0852g: only the waiting ones – a stopped
+    or failed job renders again when the user says so (``again``)."""
+    return [j for j in data["jobs"] if j.get("status") == "WAITING" and (only is None or j["id"] in only)]
+
+
+def again(data: dict, job_id: str) -> bool:
+    """Render again (task 0852g): a stopped or failed job waits once more. False when it is not one."""
+    j = find(data, job_id)
+    if j is None or j.get("status") not in LEFT_OUT:
+        return False
+    j.update(status="WAITING", progress=0.0, message="Waiting", output="")
+    return True
+
+
+def stop_one(data: dict, job_id: str) -> None:
+    """Stop now (task 0852g): only the job that renders (``job_id``, '' = none) is stopped, the others wait."""
+    for j in data["jobs"]:
+        if j.get("status") == "RUNNING" or (j["id"] == job_id and j.get("status") == "WAITING"):
+            j.update(status="STOPPED", message=stopped_words(j.get("kind", "")))
+        elif j.get("status") == "WAITING":
+            j.update(progress=0.0, message="Waiting")
 
 
 @functools.lru_cache(maxsize=4096)
@@ -466,7 +489,7 @@ def move_in(data: dict, rows: list[dict], project: str, name: str) -> int:
             continue
         job = dict(row, project=project, name=name, blend=row.get("blend", ""))
         if job.get("status") == "RUNNING":          # the renderer of that older app is gone
-            job.update(status="STOPPED", message="Stopped (start the queue again to continue)")
+            job.update(status="STOPPED", message=stopped_words(job.get("kind", "")))
         add(data, job)
         data["moved"].append(jid)
         n += 1
@@ -519,6 +542,43 @@ def unused_copies(data: dict, copies) -> set[str]:
     """Of ``copies``, those no job that still has to render uses."""
     used = {j.get("blend", "") for j in data["jobs"] if j.get("status") in PENDING + ("RUNNING",)}
     return {c for c in copies if c and c not in used}
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# task 0952: where a film's pictures are. Their folder is named after the project and lies beside it, so the first Save or a
+# Save As gave the job another one and every picture was made again. The job's own number at its end finds it: only this
+# job has that number, so another project's pictures are never taken for its own.
+# ---------------------------------------------------------------------------------------------------------------------
+
+FINGERPRINT = "fingerprint.txt"                     # beside the pictures: what they depend on (blender/film_stamp.py)
+FRAME = re.compile(r"frame_(\d{4,9})\.png")
+
+
+def started_into(job: dict, out_dir: str) -> list[str]:
+    """``dirs`` of a job that starts into ``out_dir`` now (a job of an older app: the folder it was added with)."""
+    return list(dict.fromkeys(d for d in (*(job.get("dirs") or ()), job.get("out_dir", ""), out_dir) if d))
+
+
+def film_folders(job: dict) -> list[tuple[str, list[str]]]:
+    """[(folder, its pictures' names)] of a film job in all the folders it was started into, the one it renders into now
+    first. A folder without its text (``FINGERPRINT``) is left out: nobody knows what its pictures show."""
+    out, seen = [], set()
+    for d in dict.fromkeys([job.get("out_dir", ""), *(job.get("dirs") or ())]):
+        try:
+            names = sorted(n for n in os.listdir(d) if n.endswith("_" + job["id"])) if d else []
+        except OSError:                             # a drive that is not there
+            continue
+        for n in names:
+            path = os.path.join(d, n)
+            key = os.path.normcase(os.path.realpath(path))
+            if key in seen or not os.path.isfile(os.path.join(path, FINGERPRINT)):
+                continue
+            seen.add(key)
+            try:
+                out.append((path, sorted(f for f in os.listdir(path) if FRAME.fullmatch(f))))
+            except OSError:
+                pass
+    return out
 
 
 def project_name(project: str, fallback: str = "") -> str:

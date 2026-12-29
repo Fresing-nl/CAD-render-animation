@@ -32,7 +32,7 @@ Parts without a section below are briefed by the lead when they can start; the s
 **Done when:** an older project gives the same picture (test) · the list of places under 4 is checked one by one.
 
 
-## Report 0855a (state 24 Dec 2026: built, waits for the owner's OK on the pictures; not queued)
+## Report 0855a (done; the owner's OK on the pictures 29 Dec 2026)
 
 Branch `claude/blissful-faraday-p2qj9g`. Pictures `tasks/0855/sheet_*.jpg` (1280 x 720, Final, samples capped at 96, web machine, no
 graphics card), made by `tasks/0855/pictures.py`.
@@ -41,8 +41,14 @@ graphics card), made by `tasks/0855/pictures.py`.
   written (`blender/view_colours.py`). Nothing of an older project is converted; test: same picture bit for bit.
 - **Colour:** boom against its CAD colour #F9A800, CIEDE2000, middle of its pixels: 3.9 (before 11.0) in the picture; 3.7 (before
   10.0) in the PC-check line `looks.true_colours`. Single highlights lie further off (one pixel in ten above 20).
-- **Exposure in the sun – question for the owner:** −1 was chosen in the study on the old colours. With the new ones it
-  makes the ship and the shadows dark; −0.5 looks right (`core/view_colours.GLARE`, one number).
+- **Exposure in the sun: −1**, the owner's pick in the study. **Open for the owner:** the ship's picture also showed −0.5, which
+  the worker finds better with the new colours (at −1 the ship and the shadows are dark). His OK named neither, so the
+  pick stays. To change it: `core/view_colours.GLARE`, one number, and the −1 in the light guide and the tests.
+- **After his OK (`tasks/answers/2026-12-29.md`, "Tenth part"):** `true_colours` and `exposure_auto` moved from `props.py` to
+  `SCENE_PROPS` in `blender/view_colours.py`; `queue.py` is `main`'s plus two lines; `main` (0.2.724) merged in.
+- **A project of 0.2.700 looks the same:** three projects made and saved by the real 0.2.700 (crane in the studio, under a sunny
+  sky, with Weather & time), opened in this version: every pixel the same (320 x 180, draft, web machine).
+  By hand: `tasks/0855/old_project.py`.
 - **Signal red, RAL 3020, white, black:** true and stronger; white is a little warmer. A glossy black top mirrors the Product
   studio's rim light and looks grey there. **Lamps:** a bright one still goes pale, a little less than before.
 

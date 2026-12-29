@@ -183,7 +183,7 @@ def test_a_film_whose_camera_moves_keeps_its_camera(crane):
 
 
 def _fake_frames(monkeypatch, done):
-    def frame(scene, setup, f, final):
+    def frame(scene, setup, f, final, say=None):
         scene.frame_set(f)
         w, h = setup["size"].width, setup["size"].height
         img = bpy.data.images.new("fr_fake", w, h)
@@ -310,7 +310,7 @@ def test_the_time_test_picture_has_the_logo(crane, monkeypatch):
     a.fin_logo, a.out_resolution, a.video = "BR", "preview", "MP4"
     done = []
 
-    def frame(scene, setup, f, final):
+    def frame(scene, setup, f, final, say=None):
         w, h = setup["size"].width, setup["size"].height
         img = bpy.data.images.new("fr_fake", w, h)
         img.pixels.foreach_set(np.full(w * h * 4, 0.5, dtype=np.float32))

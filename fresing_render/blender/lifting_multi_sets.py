@@ -109,10 +109,16 @@ class Edge:
     path: list = field(default_factory=list)
 
 
+def _look(ref: str):
+    """An item of the set with the project's own gear (kept with Use once or saved) looked at first (task 0926)."""
+    from . import lifting_rig as RG
+    return RG.lookup()(ref)
+
+
 def _shackle_inside(n: dict) -> float:
     """m from a shackle's pin to its crown (where the leg above starts)."""
     from ..core import lifting_snap as SN
-    data = LS.default_lookup(n["ref"]) if n.get("ref") else None
+    data = _look(n["ref"]) if n.get("ref") else None
     try:
         s = SN.Shackle.of_item(data) if data else SN.Shackle.of_wll(float(n.get("wll", 4.75)), n.get("style", "bow"))
     except Exception:  # noqa: BLE001 – a size the table does not know: no length counted for it
@@ -124,7 +130,7 @@ def _own_length(g, nid: str, words: list) -> float:
     n = g.node(nid) or {}
     k = n.get("kind")
     if k in LS.SLINGS:
-        num = LS.numbers(n)
+        num = LS.numbers(n, _look)
         if num.problems:
             words.append(f"The {g.title(nid)}: " + (num.problems[0].split(": ", 1)[-1]))
         return float(num.length)
@@ -323,12 +329,12 @@ def _spreader_numbers(n: dict) -> dict:
     """A spreader node's numbers with its library item's under them (as ``lifting_snap.place_spreader`` reads them)."""
     d = dict(n)
     if n.get("ref"):
-        data = LS.default_lookup(n["ref"]) or {}
+        data = _look(n["ref"]) or {}
         d = {**dict(data.get("rigging") or {}), **{k: v for k, v in n.items() if k != "ref"}}
         if "mass" not in d and data.get("mass") is not None:
             d["mass"] = data["mass"]
-    d["bottom"] = [list(map(float, b))[:3] + [0.0] * (3 - len(b)) for b in LS.spreader_bottom(n)]
-    top = LS.spreader_top(n) or [[0.0, 0.0, float(d.get("height", 0.3)) / 2.0]]
+    d["bottom"] = [list(map(float, b))[:3] + [0.0] * (3 - len(b)) for b in LS.spreader_bottom(n, _look)]
+    top = LS.spreader_top(n, _look) or [[0.0, 0.0, float(d.get("height", 0.3)) / 2.0]]
     d["top"] = [list(map(float, t))[:3] + [0.0] * (3 - len(t)) for t in top]
     d["cog"] = [float(x) for x in (d.get("cog") or (0.0, 0.0, 0.0))][:3]
     return d
@@ -368,7 +374,7 @@ def parts(scene, it, load) -> Parts:
     by_node = {p.node: p for p in load.points if p.node and p.obj is not None}
     point = {}
     for nid, p in by_node.items():
-        w = RG.point_world(p)
+        w = RG.pin_world(load, p)
         point[nid] = ((inv @ np.r_[w, 1.0])[:3], p.name)
     cog = ML._rest_cog(load)
     all_ends = {e["id"] for e in g.ends() if e.get("kind") == "lift_point"}
@@ -482,7 +488,7 @@ def parts(scene, it, load) -> Parts:
     bodies = []
     for sp in order:
         n = g.node(sp)
-        mass = float(LS.numbers(n).mass or nums[sp].get("mass") or 0.0)
+        mass = float(LS.numbers(n, _look).mass or nums[sp].get("mass") or 0.0)
         c = (rest[sp] @ np.r_[nums[sp]["cog"], 1.0])[:3]
         bodies.append(LH.Body(mass, tuple(float(x) for x in c), n.get("name") or g.title(sp)))
     return Parts(holds, bodies, links, order, [rest[sp] for sp in order], [nums[sp] for sp in order],
@@ -542,28 +548,14 @@ def draw_spreaders(scene, it) -> list:
     from mathutils import Matrix
 
     from ..core import lifting_shapes as S
-    from . import lifting_rig as RG
+    from . import gear_looks
     tag = _tag()
     for b, (M, d) in enumerate(zip(p.rest, p.nodes), 1):
         wll = d.get("wll")
         m = S.spreader(d["bottom"], float(wll) if isinstance(wll, (int, float)) and wll > 0 else 5.0, d.get("top"))
         name = SPREADER + it.name + (f" {b}" if b > 1 else "")
-        me = bpy.data.meshes.new(name)
-        v = np.asarray(m.verts, np.float32)
-        t = np.asarray(m.tris, np.int32)
-        me.vertices.add(len(v))
-        me.vertices.foreach_set("co", v.ravel())
-        me.loops.add(len(t) * 3)
-        me.loops.foreach_set("vertex_index", t.ravel())
-        me.polygons.add(len(t))
-        me.polygons.foreach_set("loop_start", np.arange(0, len(t) * 3, 3, dtype=np.int32))
-        me.update()
-        me.validate()
-        ob = bpy.data.objects.new(name, me)
+        ob = bpy.data.objects.new(name, gear_looks.mesh(name, m, np.eye(4), "spreader"))
         scene.collection.objects.link(ob)
-        mat = RG._mat("spreader")
-        if mat is not None:
-            ob.data.materials.append(mat)
         ob.matrix_world = Matrix([list(r) for r in M])
         ob[tag] = it.uid
         ob[BODY] = b
@@ -578,7 +570,7 @@ def web_objects(scene) -> list:
     """The spreaders drawn for the multi-crane lifts (each rides on the hang empty of its body), and what hangs in the
     hooks (task 0813; the legs go along as lines, ``web3d_rope``)."""
     from . import lifting_multi_gear as MG
-    return [ob for ob in scene.objects if ob.type == "MESH" and (ob.get(BODY) or ob.get(MG.KEY) == "link")]
+    return [ob for ob in scene.objects if ob.type == "MESH" and (ob.get(BODY) or ob.get(MG.KEY) in ("link", "lug"))]
 
 
 def web_left_out(scene) -> list:

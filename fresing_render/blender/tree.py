@@ -129,6 +129,37 @@ def rebuild(scene, new_roots=None) -> None:
             _set_index_quietly(s, row)
 
 
+def _rows_out(scene, roots: list) -> bool:
+    """Models went and none came (task 0860b: a workshop's crane): only their rows go, the rest of the list stays as it
+    is – made again whole it took 0.3 s beside 11,000 parts. False: the list is not the one expected, make it again."""
+    import numpy as np
+    s = scene.fresing
+    n = len(s.tree)
+    depth, parent = np.empty(n, np.int32), np.empty(n, np.int32)
+    s.tree.foreach_get("depth", depth)
+    s.tree.foreach_get("parent_index", parent)
+    tops = [int(i) for i in np.flatnonzero(depth == 0)]
+    there = {r.name for r in roots}
+    stays = [s.tree[i].obj is not None and s.tree[i].obj.name in there for i in tops]
+    if [s.tree[i].obj.name for i, on in zip(tops, stays) if on] != [r.name for r in roots]:
+        return False
+    keep = s.tree[s.tree_index].obj if 0 <= s.tree_index < n else None
+    on = np.zeros(n, bool)
+    for i, end, ok in zip(tops, tops[1:] + [n], stays):
+        on[i:end] = ok
+    new = np.where(on, np.cumsum(on) - 1, -1)
+    for i in reversed(np.flatnonzero(~on).tolist()):
+        s.tree.remove(i)
+    left = parent[on]
+    s.tree.foreach_set("parent_index", np.where(left >= 0, new[left], -1).astype(np.int32))
+    s.model_count = len(roots)
+    _INDEX.pop(scene.name, None)
+    if keep is not None:
+        row = row_of(scene, keep)
+        _set_index_quietly(s, row if row is not None else 0)
+    return True
+
+
 def count_models(scene) -> bool:
     """Task 0746: ``model_count`` (and the list's rows) made to agree with the model roots there are now – called
     where models are made or removed outside an import (the workshop's doors and cranes). Only when the number
@@ -140,6 +171,8 @@ def count_models(scene) -> bool:
         return False
     rows = {o.name for o in _row_roots(s) if o is not None}
     new = [r for r in roots if r.name not in rows]
+    if not new and _rows_out(scene, roots):
+        return True
     rebuild(scene, new_roots=new or None)
     return True
 

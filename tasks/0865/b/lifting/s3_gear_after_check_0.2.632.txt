@@ -1,0 +1,11 @@
+checked:
+{'C3': ('ok', '70 %', 'Sling leg WLL: 70 % of its WLL – green, your limit is 90 %.'), 'C4': ('ok', '68 %', 'Shackle B WLL: 68 % of its WLL – green, your limit is 90 %.')} | check out of date False | hang out of date False
+gear builtin:CH8-4L-10 builtin:SH-3.25
+the four legs typed 2.05 m:
+{'C3': ('ok', '70 %', 'Sling leg WLL: 70 % of its WLL – green, your limit is 90 %.'), 'C4': ('ok', '68 %', 'Shackle B WLL: 68 % of its WLL – green, your limit is 90 %.')} | check out of date False | hang out of date True
+Check pressed again:
+{'C3': ('ok', '70 %', 'Sling leg WLL: 70 % of its WLL – green, your limit is 90 %.'), 'C4': ('ok', '68 %', 'Shackle B WLL: 68 % of its WLL – green, your limit is 90 %.')} | check out of date False | hang out of date True
+the app started again, then Check:
+{'C3': ('ok', '70 %', 'Sling leg WLL: 70 % of its WLL – green, your limit is 90 %. The load or its gear changed since it was hung: Hang on the hook again.'), 'C4': ('ok', '68 %', 'Shackle B WLL: 68 % of its WLL – green, your limit is 90 %. The load or its gear changed since it was hung: Hang on the hook again.')} | check out of date False | hang out of date True
+hung again + checked:
+{'C3': ('red', '115 %', 'Sling leg WLL: 115 % of its WLL – red, your limit is 90 %.'), 'C4': ('red', '112 %', 'Shackle B WLL: 112 % of its WLL – red, your limit is 90 %.')} | check out of date False | hang out of date False

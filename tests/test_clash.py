@@ -492,3 +492,32 @@ def test_a_45_degree_face_mill_cutting_is_not_a_clash():
 
 def narrow(a, b, za, zb):
     return clash.narrow(a, b, np.eye(4), za, zb)[0]
+
+
+def test_a_load_made_with_box_is_checked_too(tmp_path):
+    """Task 0926: a lifting plan's box load is no part of a model, and the check never saw it: arm B sweeps through one."""
+    from fresing_render.blender import lifting
+    sc = load(tmp_path)
+    a = arms(sc)
+    animation.bake(sc, a)
+    B = named(sc, "ARM.B")
+    middle = sum((Vector(c) for c in B.bound_box), Vector()) / 8
+
+    def at(f):
+        sc.frame_set(f)
+        return B.matrix_world @ middle
+    first, last = at(sc.frame_start), at(sc.frame_end)
+    way = max(range(sc.frame_start, sc.frame_end + 1), key=lambda f: min((at(f) - first).length, (at(f) - last).length))
+    spot = at(way)
+    sc.frame_set(sc.frame_start)
+    before = clash.check(sc, store=False).rows
+    ld = lifting.new_box(sc, (0.02, 0.02, 0.02), 0.001, location=(spot.x, spot.y, spot.z - 0.01), name="Case")
+    assert ld.box in clash.objects(sc) and clash.label(ld.box) == "Case"
+    rows = clash.check(sc, store=False).rows
+    assert [r for r in rows if "Case" in (r.a, r.b) and r.kind == "CLASH"], rows
+    assert len([r for r in rows if "Case" not in (r.a, r.b)]) == len(before)
+    clash.leave_out(ld.box)                                # and the tag that leaves something out holds for it
+    assert ld.box not in clash.objects(sc)
+    clash.leave_out(ld.box, False)
+    lifting.remove_load(sc, ld)
+    assert not [ob for ob in clash.objects(sc) if ob.get("fr_load_box")]

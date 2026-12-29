@@ -91,11 +91,12 @@ On Windows it opens where it was and as big as you left it. It also opens in the
 
 | Tab | What is there |
 | --- | --- |
-| **General** | The **text size** (100 / 125 / 150 %, kept over a restart), the default template, the default rule set, the workspace for new projects, the highlight while you pick on the model; **Graphics**: which GPU draws the window and which renders ([below](#graphics-card)) |
+| **General** | The **text size** (100 / 125 / 150 %, kept over a restart), the default template, the default rule set, the workspace for new projects, the highlight while you pick on the model; **Graphics**: which GPU draws the window and which renders ([below](#graphics-card)); **Render server**: a computer of your own that renders for this PC ([how](#render-server)) |
 | **Locations** | The folders the app reads from – STEP models, materials, logos, stickers, 360° photos, templates, rule sets, workspaces, brand kits, lifting equipment – of your company, your department and your own; set-up files ([below](#locations)) |
 | **Exports** | Where pictures, videos and 3D pages go; the default place; also a copy to a second place ([below](#export-places)) |
 | **Assets** | The Fresing assets pack on this PC: version, size, place, licence, **Check the pack**, and the switch for new projects ([below](#assets-pack)) |
 | **Keys** | Every key of the app in one list, Fresing's own keys changeable, a printable key sheet ([below](#keys)) |
+| **Controllers** | The [game controller](#drive-controller) you drive with: which stick, trigger or button does what, with bars that move with it |
 | **Side panel** | One function open at a time, Lines and shaded rows ([how the side panel looks](#side-look)), keep sections as I left them, keep How it works open, the favourites bar (on/off, how many buttons), the quiet questions about unused panels (hide, teach, after how many starts) and **Suggest what to learn next** |
 | **Look** | Dark, Fresing Light or Follow Windows; the app colour (Fresing Green, Blue, Violet, Blender blue or your own) and the highlight colour ([below](#colours)); **Show the Blender switch** at the top right ([the switch](#blender-switch)) |
 | **Lessons** | How a lesson shows the button, a folded section and a part; **Play on** (its colour is the highlight colour on **Look**) |
@@ -528,8 +529,9 @@ after the start the app asks the update address whether a newer pack is out (wit
    changes then.
 2. The box says *Fresing assets 1.1.0 is ready: it is put in place when you start Fresing Render again*. Until then the app
    keeps using the pack it has.
-3. Close Fresing Render and start it again: the new pack is in place (the box says so once). Files you put into the pack's
-   folder yourself go along. With another Fresing Render of this install still open it waits for a later start.
+3. Close Fresing Render and start it again: every file of the new pack is checked once more, then it is in place (the box
+   says so once). A pack that got damaged meanwhile is thrown away and the old one stays. Files you put into the pack's
+   folder yourself go along, also when a name is taken: yours becomes *name (own)*. With another Fresing Render of this install still open it waits for a later start.
 
 Your projects keep their looks – they hold their own copies. **Use the new Fresing looks** brings the newer looks into a
 project when you want them. A pack that needs a newer Fresing Render says so: update the app first. On a company PC whose
@@ -928,9 +930,11 @@ mark and Ctrl+Z stay as they were. The bottom line of the Fresing tab says **Bac
   a cable re-bake, an import or the animation is running (it tries again half a minute later), and when the disk has
   less than twice the project's size free (said once).
 - **Fresing > Restore a backup…** lists this project's backups (time, size, **newer than your saved project**).
-  **Restore** first keeps your work as it is now as a backup too, then the chosen backup replaces the project file and
-  opens – nothing is lost. The folder button opens the Backups folder with the file selected. A project that was never
-  saved opens as a new file in Documents\Fresing Render\Recovered projects. Its first **Save** (Ctrl+S) asks where
+  **Restore** first saves your current work as a backup marked **before Restore**. If it cannot save that copy,
+  it stops. Otherwise the chosen backup replaces the project file and opens. The folder button shows the backup
+  in its folder. For a project you never saved, look for **before Restore** in
+  **Documents\Fresing Render\Backups\Unsaved projects**. The chosen backup opens as a new file in
+  Documents\Fresing Render\Recovered projects. Its first **Save** (Ctrl+S) asks where
   to keep it, as for a new project; until then its pictures and videos go where a new project's go, never next to
   the recovered copy.
 - **A question when you open a project:** when its newest backup is newer than the saved file (Blender or the PC
@@ -1048,8 +1052,8 @@ set-up file says to skip it (see `docs/COMPANY-USE.md`).
 ### The welcome window
 
 **Fresing > Welcome screen…** shows a short welcome: what the app is for, and the Learning hub with how long making
-it takes ("about 3 minutes" – measured on the 4-core test machine; once you have made the tour, the time it took on
-your PC). **Open the Learning hub** makes the tour in the background and offers to open it when it is ready. (Before
+it takes ("about 12 minutes" – measured on the 4-core test machine; once you have made the tour, the time it took on
+your PC). While it is made, the time left is worked out from the projects made so far. **Open the Learning hub** makes the tour in the background and offers to open it when it is ready. (Before
 0.2.235 this welcome showed at the first starts; the set-up above took its place.)
 
 <a id="whats-new-start"></a>

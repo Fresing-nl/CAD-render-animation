@@ -436,6 +436,9 @@ def solve(g, load=None) -> None:
             for nid, (st, _w) in wrap_states(load, g).items():
                 mine = inp.ends.get(nid, "ok")           # (task 0833a: its sling's worst check as the load is now)
                 res[nid] = (mine if _RANK[mine] > _RANK.get(st, 0) else st, None)
+            for e in g.ends():                       # task 0656a: a lift point beside slings round a part
+                if e.get("kind") != LS.ROUND_PART and e["id"] in inp.ends:
+                    res[e["id"]] = (inp.ends[e["id"]], None)
             if kg and inp.assumed:                   # task 0833a: no green dot for angles nobody has worked out
                 res = {nid: ("idle" if st == "ok" else st, x) for nid, (st, x) in res.items()}
     else:
@@ -612,6 +615,9 @@ def short_name(kind: str, d: dict) -> str:
         return f"{name} · {hitch} · picked" if name else f"{hitch.capitalize()} · picked"
     if kind == "hoist":
         return "Lever hoist" if cls.startswith("LH") else "Chain hoist"
+    if kind == LS.HEAVE_UNIT:                          # task 0858g
+        from ..core import gear_swell
+        return gear_swell.label_of(d)
     if kind == "spreader":
         b = d.get("bottom")
         return f"Spreader {len(b)} eyes" if isinstance(b, list) and b else "Spreader"
@@ -850,18 +856,18 @@ def _reconcile_new(t, g, load, new, ids):
         keep = sources | {top}
         data["nodes"] = [x for x in data["nodes"] if x["id"] in keep]
         data["links"] = [k for k in data["links"] if k["from"] in keep and k["to"] in keep]
-        d, nid = GL.paste_branch(g, data, tgt)
+        d, nid = GL.paste_branch(g, data, tgt, _look())
         if nid is None:
             build(g, t)
             say(d.message, True)
             return ("paste", kind, tgt, False)
         for x in targets[1:]:
-            GL.paste_branch(g, data, x)
+            GL.paste_branch(g, data, x, _look())
         write(g, load, "paste")
         build(g, t, select=nid)
         say(GL.snap_words(g, d, g.kind(nid)) + _on_all(g, targets))
         return ("paste", kind, tgt, True)
-    d = GL.decide(g, tgt, kind)
+    d = GL.decide(g, tgt, kind, lookup=_look())
     if not d.ok:
         build(g, t)
         say(d.message, True)
@@ -884,12 +890,18 @@ def sling_numbers(kind: str, numbers: dict | None) -> dict | None:
     return sling_tables.new_numbers(kind, numbers)
 
 
+def _look():
+    """The project's lookup (its own copies first): a drop below a spreader kept in the project (task 0926)."""
+    from . import lifting_rig
+    return lifting_rig.lookup()
+
+
 def _same_on(g, targets, kind, numbers=None) -> None:
     """The drop done on the first target done again on every repeat (task 0548: alike, so the same rule holds)."""
     for x in targets[1:]:
         if g.node(x) is None:
             continue
-        d = GL.decide(g, x, kind)
+        d = GL.decide(g, x, kind, lookup=_look())
         if d.ok:
             GL.apply(g, d, kind, numbers=numbers)
 
@@ -910,7 +922,7 @@ def _reconcile_move(t, g, load, moved, ids):
         build(g, t)
         say("Put back: drop it on a node to hang it there.", True)
         return ("move", gid, None, False)
-    d = GL.decide(g, tgt, moving=gid)
+    d = GL.decide(g, tgt, moving=gid, lookup=_look())
     if d.ok and d.how != "same":
         GL.apply(g, d, moving=gid)
         write(g, load, "move")
@@ -1525,9 +1537,9 @@ def _hot_during_move(t) -> None:
         STATE["hot_msg"], STATE["hot_ok"] = CLIENT, False
         return
     if gid in want:
-        d = GL.decide(g, tgt, moving=gid)
+        d = GL.decide(g, tgt, moving=gid, lookup=_look())
     else:
-        d = GL.decide(g, tgt, KIND_OF.get(n.bl_idname))
+        d = GL.decide(g, tgt, KIND_OF.get(n.bl_idname), lookup=_look())
     STATE["hot_msg"], STATE["hot_ok"] = GL.hover_words(g, d), d.ok
 
 
@@ -2052,6 +2064,7 @@ def _categories():
     fams = (("FRGEAR_START", "Hooks and fixed points", LS.STARTS),
             ("FRGEAR_CONN", "Links and shackles", ("master_link", "quad_set", "shackle", "hook")),
             ("FRGEAR_LEGS", "Legs and slings", LS.LEGS), ("FRGEAR_HOIST", "Hoists and swivels", ("hoist", "swivel")),
+            ("FRGEAR_HEAVE", "Heave units", (LS.HEAVE_UNIT,)),
             ("FRGEAR_OTHER", "Spreaders and ends", ("spreader", "lift_point", LS.ROUND_PART)))
     return nodeitems_utils, [Cat(i, lab, items=[NodeItem(IDNAME[k]) for k in ks]) for i, lab, ks in fams]
 
@@ -2214,7 +2227,7 @@ def add(kind: str, under: str | None = None, numbers: dict | None = None, push: 
             return Added(True, nid, STATE["msg"])
         say(NOTHING_SELECTED, True)
         return Added(False, None, NOTHING_SELECTED)
-    d = GL.decide(g, under, kind)
+    d = GL.decide(g, under, kind, lookup=_look())
     if not d.ok:
         say(d.message, True)
         return Added(False, None, d.message)

@@ -21,6 +21,7 @@ META = {
               'background, the crane in the library, Place now, Cancel leaves nothing (ui_test_lifting_make.py)'),
 }
 
+import copy
 import importlib
 import os
 import sys
@@ -162,6 +163,7 @@ def s_start():
     log("extension", pkg())
     press("ESC")                                      # the splash screen first (CLAUDE.md 8)
     L().set_understood(True)
+    S["mine"] = copy.deepcopy(mod("blender.locations").state()["mine"])        # (put back at the end)
     mod("blender.locations").set_mine_root(LIB_ROOT)  # task 0272: the own folders (was the library folder)
     return 2.0
 
@@ -375,6 +377,10 @@ def s_cancelled():
           f"{made_items()} vs {S['before']}")
     check("the panel says it was cancelled", "cancelled" in O().STATE.get("message", ""), O().STATE.get("message", ""))
     bpy.context.preferences.system.use_region_overlap = True        # put back (CLAUDE.md 8: preferences are saved)
+    loc = mod("blender.locations")                    # the user's own folders too: the next test of the job starts with them
+    loc.set_mine_root("")
+    loc.state()["mine"].update(S["mine"])
+    loc.save_state()
     return 0.5
 
 

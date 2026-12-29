@@ -1,0 +1,8 @@
+target is a folder -> Front_002.png ['Front.png', 'Front_002.png']
+name of 300 letters, move=False: the folder and the name together are too long | the made file still there: True | left behind: []
+name of 300 letters, move=True: the folder and the name together are too long | the made file still there: False | left behind: []
+1 pictures 24 fps (64, 36) music None -> fïlm 1.mp4 {'frames': 1, 'seconds': 0.041666666666666664, 'size': (64, 36), 'sound': False}
+2 pictures 60 fps (128, 72) music None -> fïlm 2.mp4 {'frames': 2, 'seconds': 0.03333333333333333, 'size': (128, 72), 'sound': False}
+50 pictures 25 fps (128, 72) music {'start': 0} -> fïlm 50.mp4 {'frames': 50, 'seconds': 2.0, 'size': (128, 72), 'sound': True}
+50 pictures 25 fps (128, 72) music {'start': 5.0} -> fïlm 50.mp4 {'frames': 50, 'seconds': 2.0, 'size': (128, 72), 'sound': False}
+7 pictures 30 fps (130, 74) music {'start': 0.9, 'fade_in': 5, 'fade_out': 5} -> fïlm 7.mp4 {'frames': 7, 'seconds': 0.23333333333333334, 'size': (130, 74), 'sound': False}

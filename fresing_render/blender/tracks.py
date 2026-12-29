@@ -43,13 +43,14 @@ from mathutils import Matrix, Vector
 
 from ..core import tracks as T, units_text as ut
 from ..core.words import plural
-from . import build, flex, joints
+from . import build, chain_make, flex, joints, track_chain
 
 TAG = "fr_track"                    # on a moving part, the loop object and an app-made wheel joint: the track's name
 ROLE = "fr_track_role"              # on a moving part: "link" / "rider"; on the loop object: "loop"
 MOD = "FR track"
 TREE = "FR track part"
 RUN_TREE = "FR track run"
+GROUND_TREE = "FR track run on ground"      # task 0922a: the same with every pin where the ground puts it
 RUN_MOD = "FR track run"            # on a track's run object
 LOOP = "FR track loop"              # + the track's name: the hidden table of the loop
 RUN = "FR track run"                # + the track's name: its run (one point per part, where it is drawn now)
@@ -123,6 +124,9 @@ def joint_renamed(scene, old: str, new: str) -> None:
             it["joint"] = new
         if it.drive == old:
             it["drive"] = new
+        if it.make.boom == old:                      # task 0868b: the slide that makes a made chain longer
+            it.make["boom"] = new
+            chain_make.renamed(it, old, new)
         for w in it.wheels:
             if w.joint == old:
                 w["joint"] = new
@@ -452,11 +456,12 @@ def _sample(b, geometry, index, value, kind: str):
     return flex._sock(s.outputs, "Value")
 
 
-def _build_run(ng) -> None:
+def _build_run(ng, ground: bool = False) -> None:
     """On the run object's points (one per part, ``fr_c0`` its phase, ``fr_local`` its local matrix): ``fr_m`` = the
     world matrix the part is drawn with now: carrier · F(c) · local, c = floored_mod(Travel - BIAS + c0, Length), F
-    from the table (linear between its two samples round c). All parts of a track in one go (fields)."""
-    b = flex._Nodes(ng)
+    from the table (linear between its two samples round c). All parts of a track in one go (fields). ``ground`` (task
+    0922a): each pin stands where the ground under it puts it (``track_chain``), and the link goes from its pin to the next."""
+    b = chain_make._B(ng)
     gin, gout = b.new("NodeGroupInput"), b.new("NodeGroupOutput")
     c = _math(b, "FLOORED_MODULO", _math(b, "ADD", _math(b, "SUBTRACT", gin.outputs["Travel"], BIAS),
                                          _attr(b, "fr_c0", "FLOAT")), gin.outputs["Length"])
@@ -479,8 +484,15 @@ def _build_run(ng) -> None:
         return flex._sock(mix.outputs, "Result")
 
     place = b.new("FunctionNodeCombineTransform")
-    b.link(mixed(lambda: b.new("GeometryNodeInputPosition").outputs[0]), place.inputs["Translation"])
-    b.link(flex._rotation(b, mixed(lambda: _attr(b, "fr_x", "FLOAT_VECTOR")),
+    pin, along = mixed(lambda: b.new("GeometryNodeInputPosition").outputs[0]), mixed(lambda: _attr(b, "fr_x", "FLOAT_VECTOR"))
+    if ground:
+        G = gin.outputs
+        nr = b.f("DIVIDE", b.f("SUBTRACT", _attr(b, "fr_c0", "FLOAT"), G["Start"]), G["Step"])
+        d0, d1 = track_chain.offsets(b, G, b.floor(b.f("ADD", nr, 0.5)))
+        pin = b.v("ADD", pin, d0)
+        along = b.v("ADD", b.v("SCALE", along, G["Step"]), b.v("SUBTRACT", d1, d0))
+    b.link(pin, place.inputs["Translation"])
+    b.link(flex._rotation(b, along,
                           mixed(lambda: _attr(b, "fr_z", "FLOAT_VECTOR"))), place.inputs["Rotation"])
     carrier = b.new("GeometryNodeObjectInfo", transform_space="ORIGINAL")
     b.link(gin.outputs["Carrier"], carrier.inputs["Object"])
@@ -513,6 +525,9 @@ def _build_part(ng) -> None:
 TREES = {"run": (RUN_TREE, (("Table", "NodeSocketObject"), ("Carrier", "NodeSocketObject"),
                             ("Length", "NodeSocketFloat"), ("Count", "NodeSocketInt"), ("Travel", "NodeSocketFloat")),
                  _build_run),
+         "ground": (GROUND_TREE, (("Table", "NodeSocketObject"), ("Carrier", "NodeSocketObject"),
+                                  ("Length", "NodeSocketFloat"), ("Count", "NodeSocketInt"), ("Travel", "NodeSocketFloat"),
+                                  *track_chain.INPUTS), lambda ng: _build_run(ng, True)),
          "part": (TREE, (("Run", "NodeSocketObject"), ("Index", "NodeSocketInt")), _build_part)}
 
 
@@ -544,7 +559,7 @@ def _inputs(ng) -> dict:
 
 
 def _drop_unused_tree() -> None:
-    for name in (TREE, TREE + " old", RUN_TREE, RUN_TREE + " old"):
+    for name in (TREE, TREE + " old", RUN_TREE, RUN_TREE + " old", GROUND_TREE, GROUND_TREE + " old"):
         ng = bpy.data.node_groups.get(name)
         if ng is not None and ng.users == 0:
             bpy.data.node_groups.remove(ng)
@@ -629,6 +644,9 @@ def _set_run(scene, item, rows: list, count: int):
 
 
 def _remove_loop(scene, item) -> None:
+    track_chain.forget(scene, item)
+    if chain_make.is_made(item):
+        chain_make.undraw(scene, item)
     for role in ("run", "loop"):
         ob = getattr(item, role)
         if ob is not None:
@@ -641,6 +659,8 @@ def _remove_loop(scene, item) -> None:
                 pass
         with flex._quiet(item):
             setattr(item, role, None)
+    if chain_make.is_made(item):
+        chain_make.drop_unused_trees()
 
 
 # ---------------------------------------------------------------------------
@@ -658,8 +678,11 @@ def _make_wheel_joints(scene, item, geo: dict) -> None:
     for k, w in enumerate(geo["wheels"]):
         row = item.wheels[k]
         own = _own_joint(scene, w["part"], w["centre"], w["axis"], w["radius"], memo)
+        j = joints.find(scene, own) if own else None
+        if j is not None and j.motion is not None and any(
+                j.motion.name in flex._movers(o["part"]) for o in geo["wheels"] if o is not w):
+            own = ""                            # task 0868b: a boom that tilts about the wheel's shaft turns them all
         if own:
-            j = joints.find(scene, own)
             mine = j is not None and j.motion is not None and j.motion.get(TAG) == key_of(item)
             with flex._quiet(row):
                 row.joint, row.made_joint = own, mine           # (one it made before a model update is still its own)
@@ -897,7 +920,7 @@ def _new_speed_joint(scene, item):
     if not roots:
         raise TrackError("There is no model yet: import one first (1 Import).")
     base = roots[0]
-    jname = joints.unique_name(scene, f"Track {label(item)}")
+    jname = joints.unique_name(scene, f"{label(item)} speed" if chain_make.is_made(item) else f"Track {label(item)}")
     with joints._batch(scene, objs=[base]):
         w = joints.world_of(scene, base)
         j = joints.create(scene, "SLIDE", [], w.translation.copy(),
@@ -1127,6 +1150,8 @@ def couple(scene, item) -> list[str]:
 
 def _write_drivers(scene, item) -> None:
     """The run's Travel: a driver on the speed joint (or the plain bias when the track has no speed)."""
+    if chain_make.is_made(item):
+        return chain_make.write_drivers(scene, item)
     top, k, c, why = speed_map(scene, item)
     with flex._quiet(item):
         item.problem = why if item.enabled else ""
@@ -1163,6 +1188,8 @@ def changed(scene, item) -> None:
         return
     _STATE["busy"] += 1
     try:
+        if chain_make.is_made(item):
+            chain_make.switched(scene, item)
         for ob in parts_of(scene, item):
             mod = ob.modifiers.get(MOD)
             if mod is not None and (mod.show_viewport != bool(item.enabled) or mod.show_render != bool(item.enabled)):
@@ -1283,6 +1310,8 @@ def table_of(scene, item):
 def pad_height(scene, item) -> float:
     """Task 0532c: how far the pads' faces stand out from the chain's pin line (m, along the loop's outward normal):
     the furthest a pad (else a link) reaches out of its own link frame – read from the first one's mesh."""
+    if chain_make.is_made(item):
+        return float(item.make.reach)
     rows = _rows_of_data(item)
     for kind in ("rider", "link"):
         best = None
@@ -1306,6 +1335,8 @@ def pad_height(scene, item) -> float:
 def pad_reach(scene, item):
     """Task 0532c: (from, to) – how far along its link (m, from the link's first hinge, along the travel) the face of
     a pad (else a link) reaches, read from the first one's mesh as ``pad_height``; None when there is none."""
+    if chain_make.is_made(item):
+        return 0.0, float(item.pitch)
     rows = _rows_of_data(item)
     for kind in ("rider", "link"):
         for r in rows:
@@ -1363,7 +1394,15 @@ def matrix_now(scene, item, ob) -> np.ndarray:
         return _np(ob.matrix_world)
     c = r["c0"] + travel_now(scene, item)
     local = np.array(r["local"]).reshape(4, 4)
-    return _np(item.carrier.matrix_world) @ frame_at(scene, item, c) @ local
+    F = frame_at(scene, item, c)
+    off = track_chain.offsets_now(scene, item)
+    if off is not None:                                    # (task 0922a: on the ground under it)
+        i = int(round((r["c0"] - track_chain.start_of(item)) / (item.length / len(off))))
+        d = off[(i + 1) % len(off)] - off[i % len(off)]
+        x = T._unit(F[:3, 0] * item.length / len(off) + d)
+        y = T._unit(np.cross(F[:3, 2], x))
+        F[:3, 0], F[:3, 1], F[:3, 2], F[:3, 3] = x, y, np.cross(x, y), F[:3, 3] + off[i % len(off)]
+    return _np(item.carrier.matrix_world) @ F @ local
 
 
 def hinge_world(scene, item, ob) -> tuple:
@@ -1405,6 +1444,8 @@ def status(scene, item) -> tuple[str, str]:
         return item.problem, "ERROR"
     if loop_object(scene, item) is None or not _alive(scene, item.run) or not _alive(scene, item.carrier):
         return "Its loop is gone: remove it and add it again", "ERROR"
+    if chain_make.is_made(item):
+        return chain_make.status(scene, item)
     if any(w.note for w in item.wheels):
         return f"{plural(item.parts, 'part')} on {lead_name(item)}; see the notes", "WARN"
     if item.drive:
@@ -1436,7 +1477,8 @@ def after_model_update(scene, by_uid: dict, mapping: dict) -> list[str]:
                      "drive_radius": float(it.drive_radius),
                      "wheels": [w.part_uid for w in it.wheels], "chain": it.chain_uid,
                      "coupled": [w.part_uid for w in it.wheels if w.coupled],
-                     "riders": [u for u in it.rider_uids.split("\n") if u]})
+                     "riders": [u for u in it.rider_uids.split("\n") if u],
+                     "make": chain_make.keep(it) if chain_make.is_made(it) else None})
     while len(s.tracks):
         it = s.tracks[0]
         for ob in parts_of(scene, it):
@@ -1452,12 +1494,20 @@ def after_model_update(scene, by_uid: dict, mapping: dict) -> list[str]:
         lost = sum(1 for r in riders if r is None)       # (0119, row 17: said, not dropped silently)
         if lost:
             notes.append(f"Track '{k['name']}': {plural(lost, 'pad or plate')} gone in the new revision")
-        if chain is None or any(w is None for w in wheels):
+        if k["make"] is not None:                         # task 0868b: made round the new wheels, or for the new block
+            lost_it = any(w is None for w in wheels) or (not wheels and chain is None)
+            if lost_it:
+                notes.append(f"Track '{k['name']}': {'a wheel' if wheels else 'its block'} is gone in the new revision; "
+                             "make it again")
+                continue
+        elif chain is None or any(w is None for w in wheels):
             notes.append(f"Track '{k['name']}': its link or a wheel is gone in the new revision; add it again")
             continue
         joint = k["joint"] if joints.find(scene, k["joint"]) is not None else ""
         try:
-            it = add(scene, wheels, chain, [r for r in riders if r is not None], joint=joint, name=k["name"],
+            it = chain_make.make(scene, k["make"]["what"], wheels, chain, name=k["name"], key=k["key"], joint=joint,
+                                 settings=k["make"]) if k["make"] is not None else \
+                add(scene, wheels, chain, [r for r in riders if r is not None], joint=joint, name=k["name"],
                      key=k["key"], grip=False)
         except TrackError as exc:
             notes.append(f"Track '{k['name']}': {exc}")

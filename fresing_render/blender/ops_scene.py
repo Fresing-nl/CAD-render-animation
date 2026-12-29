@@ -315,6 +315,7 @@ class FRESING_OT_path_from_cameras(bpy.types.Operator):
             self.report({"WARNING"}, "Save at least two cameras first (5 Scene & Render > Cameras)")
             return {"CANCELLED"}
         b.path_points.clear()
+        b.path_round = False                         # (a new path, no arc made a curve: task 0854d)
         for p in pts:
             b.path_points.add().co = p
         _after_path_change(context, b)
@@ -380,6 +381,7 @@ class FRESING_OT_path_clear(bpy.types.Operator):
     def execute(self, context):
         b = _path_step(context)
         b.path_points.clear()
+        b.path_round = False
         _after_path_change(context, b, self)
         return {"FINISHED"}
 

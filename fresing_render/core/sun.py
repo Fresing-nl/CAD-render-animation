@@ -100,6 +100,14 @@ def _is_summer(utc: datetime, offset_hours: float, rule: str) -> bool:
     return not end + timedelta(hours=2) <= standard < start + timedelta(hours=2)
 
 
+def is_summer(when_utc: datetime, offset_hours: float, summer: str) -> bool:
+    """Does the clock at the place show summer time at this moment? ``offset_hours``, ``summer``: as in :func:`to_utc`."""
+    if not summer:
+        return False
+    when = _utc(when_utc)
+    return when.year >= SUMMER_TIME[summer][0] and _is_summer(when, offset_hours, summer)
+
+
 def to_utc(clock: datetime, offset_hours: float, summer: str = "", second: bool = False) -> datetime:
     """The UTC moment of a time read off the clock at the place.
 

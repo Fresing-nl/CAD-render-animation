@@ -254,7 +254,7 @@ def draw_updates(layout, p) -> None:
         from . import online
         online.draw(box, bpy.context)
     url, source = updates.index_url()
-    box.label(text=f"Update address: {url}" + ("" if source == "GitHub" else f"  (from {source})"))
+    box.label(text=f"Update address: {url or 'set, but cannot be read'}" + ("" if source == "GitHub" else f"  (from {source})"))
     state = updates._check.get("state")
     if state == "available":
         box.label(text=f"Update available: {updates._check.get('version')} – Update now in the Fresing tab",
@@ -306,7 +306,7 @@ FROM: dict = {}                                              # name -> the modul
 def prefs_modules() -> list:
     """The modules of blender/ whose text has a line ``PREFS =`` (the registry's one read of the texts)."""
     from . import registry
-    return [n for n in registry.declaring(PREFS_LINE) if n != "prefs"]
+    return [n for n in registry.declaring(PREFS_LINE, word="PREFS") if n != "prefs"]
 
 
 def gather(cls=None, modules=None, package: str | None = None) -> dict:

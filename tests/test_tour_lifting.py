@@ -81,10 +81,11 @@ def test_a_part_between_camera_and_cog_is_found(built, stop_id):
     bpy.data.objects.remove(wall)
 
 
-def test_the_clearance_leaves_out_the_mats_and_the_quay(built):
+def test_the_clearance_leaves_out_the_mats_and_sees_the_ship(built):
     """Task 0424 (hunt 10 row 5): along the set's lift the clearance never comes from the crane's own mats or the
-    Quayside, every moving part is counted once (the shackles hang under the hook block: rigging, not crane parts),
-    and its words say no "%". What is left is real: the skid is set down beside the IBC on its pallet."""
+    ground it stands on; the ship beside the quay counts since task 0852l (the counterweight swings by her rail).
+    Every moving part is counted once (the shackles hang under the hook block: rigging, not crane parts),
+    and its words say no "%"."""
     bpy, folder, _out = built
     from fresing_render.blender import lifting, lifting_path
     from fresing_render.blender import lifting_zones as LZ
@@ -95,7 +96,7 @@ def test_the_clearance_leaves_out_the_mats_and_the_quay(built):
     r = lifting_path.result(sc)
     clr = next(x for x in r["rows"] if x["id"] == "CLR")
     words = " ".join(str(x.get("words", "")) for x in r["rows"])
-    assert "crane mat" not in words and "Quayside" not in words, words
+    assert "crane mat" not in words and "Ground" not in words and "to Quay (" not in words, words
     assert "%" not in str(clr.get("words", "")), clr
     c = lifting.active_crane(sc)
     ld = lifting.plan(sc).loads[0]
@@ -105,7 +106,8 @@ def test_the_clearance_leaves_out_the_mats_and_the_quay(built):
     assert all(len(k) == 1 for k in kinds.values()), {n: k for n, k in kinds.items() if len(k) > 1}
     assert {next(iter(k)) for n, k in kinds.items() if n.startswith("FR shackle")} == {"rigging"}
     if clr["status"] == "red":
-        assert "IBC" in clr["words"] or "PALLET" in clr["words"], clr["words"]
+        assert any(w in clr["words"] for w in ("IBC", "PALLET", "Ship's rail")), clr["words"]
+    assert "Not looked at: the water." in clr["words"], clr["words"]
 
 
 def test_lifting_stops_pass_in_any_order(built):

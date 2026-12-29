@@ -103,7 +103,7 @@ machine) and the real app's gear, canvas, settings and wrap tests (158 checks).
 
 # 0833b – A shackle pulled sideways, in the plan
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (0813 merged) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (26 Dec) · **Branch:** claude/dreamy-cerf-02uzi9
 **Findings:** 4 (plan) · row C
 **Area:** `blender/lifting_rig.py`, `core/lifting_hang.py`, tests, one guide line
 **Not:** the files of 0833a
@@ -111,6 +111,44 @@ machine) and the real app's gear, canvas, settings and wrap tests (158 checks).
 1. The plan's C4 uses the share a shackle keeps when it is pulled out of its bow's plane: the numbers of Put on (`core/lifting_snap`), read again at their source. One function for both.
 2. The row names the shackle, its angle and the share ("pulled 38° sideways: carries 70 %").
 3. The box of 3.6 t: C4 says 108 % red, as Put on's 3.33 t does. Straight shackles stay as they were (test on every example set).
+
+## Report (0833b)
+
+**What changed.** The plan's shackle row (C4) counts the share a shackle keeps when its leg pulls it out of its bow's plane.
+One sum for Put on and the plan: `lifting_snap.side_pull` (each shackle with its own table when its library file has one). The
+row, the side panel and the lift path's line name it: "Shackle A, pulled 46° sideways: carries 50 % of its WLL". Shackles the app
+picks itself are picked big enough for it. A hang from lifting eyes made before this is "out of date" once.
+
+**The box of 3.6 t:** C4 was 54 %, ok; now **108 %, red**. By hand: leg 1.4 m, 1 m aside = 45.6°, so 50 % of 4.75 t = 2.375 t;
+the leg pulls 2.57 t. Put on's 3.33 t is also 108 %, but by another way: it starts the leg at the shackle's bow (43°, 70 %) and
+rates by the sling table's step.
+
+**The numbers at their source.** The makers' sites are blocked from a web session; read through a web search only, not on the page
+itself: WAC 296-155-33905 (Washington State) 0 – 5° none, 6 – 45° 30 % off, 46 – 90° 50 % off, over 90° not permitted; Green Pin
+45° 70 %, 90° 50 % (from copies of its table, not the maker's own page). They match the table the app had.
+
+**Straight shackles** keep their numbers: checked on the window's cards 2 legs, 4 legs, hoist and spreader.
+
+**`blender/gear_rating.py` (on the "Not" list) was changed, with the owner's OK in the chat (26 Dec):** in 3 of the 6 groups of
+0833a's 240 random loads the window became milder than the plan where a leg crosses 5° or 45°. While the load hangs, the window now takes the
+harder of the two shares (4 lines).
+
+**Tested** on the web machine: 1,850 lifting tests before that last change, 0833a's and this part's tests after it; the rest by the
+`[full run]`. No independent tester (the brief asks for none). The new line in the side panel was not looked at on a picture.
+
+**Open – for the lead**
+1. Put on and Hang on the hook use the same leg length from two starts (bow, pin): about 2° apart on a 1.4 m sling. Before the load
+   hangs, Put on can still say 70 % where the plan will say 50 %.
+2. Crosby gives a stricter table for its largest shackles (over 3 in: 6 – 10° 15 % off, above that an analysis) and says not to
+   side load its round pin shackles G/S-213 and 215 (also from the search). The app has one table for all, unless the library file has its own.
+3. More than 20° sideways the shackle is still drawn level and square to its leg (`lifting_hook.shackle_at`), so the picture does not
+   show the pull the row names.
+4. 0833a's open points 1 and 2 (the CoG in the C3 row and in the hang's stamp) are not in this part.
+
+**Runs:** one `[full run]` (51976748253), green: 183 jobs, 37 min; "test suite 25" hung in GitHub's checkout before any test and was run
+again by itself, green.
+
+**Model:** Opus · Medium, as the brief asks; right for it. No subagents but one that tried to read the makers' pages.
 
 ---
 
@@ -162,7 +200,7 @@ machine) and the real app's gear, canvas, settings and wrap tests (158 checks).
 
 # 0833d – At sea: say what is left out, and follow the ship
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (0813 merged) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (26 Dec) · **Branch:** claude/wonderful-galileo-50g954
 **Findings:** 7, 8 · row E
 **Area:** `core/lifting.py`, `blender/lifting_path.py`, `lifting_plan.py` (the note), the sheet, tests, guide
 **Not:** offshore checks and heave compensation (study 0616)
@@ -170,6 +208,49 @@ machine) and the real app's gear, canvas, settings and wrap tests (158 checks).
 1. With vessel motion on, the plan, the sheet and the gear list say in one line that the ship's motion is not in the numbers, and that an offshore lift needs its own calculation. The sentence exists (`NOT_DONE`) and is never shown.
 2. The check along the path takes the clearance over the ship's motion too: worst over a full stretch of waves, with the frame. The example reads 2.96 m red at frame 37, not 3.17 m.
 3. Its result is not "out of date" only because another frame is shown.
+
+## Report (0833d)
+
+**What changed**
+1. With vessel motion on, one line stands in Lift path & checks, on the plan sheet (page 1 and under the gear list), on the HTML plan
+   sheet, on the sheet of a lift with several cranes and under the Lifting gear window's summary: *"At sea: the ship's motion is not in
+   these loads (crane use, line pull, slings and gear). An offshore lift needs its own calculation by a competent person."*
+2. **Check along the path** works the clearance out with the ship's motion at every moment it looks at: what rides on her deck keeps its
+   distance, a quay, a platform or another ship does not. After a short film the waves go on: the 3 closest poses are held over
+   2 minutes of the same waves. The row says when that comes closer, and takes it when its colour is worse.
+3. The result is out of date after a real change (a part moved, the sea or the strength of the motion changed, motion on or off), no
+   longer because another frame is shown. A result from an older version made at sea asks for the check once more.
+
+The plan's drawings and their distances are those of a still sea, whatever frame is shown; a note on the sheet says so.
+
+**Measured** (4-core web machine; the finding's own script `s2_clearance_at_sea.py`, its scene)
+
+| | before | now | measured apart from the app |
+| --- | --- | --- | --- |
+| Check along the path | 1.60 m red, frame 301 | 1.55 m red, frame 41 | 1.55 m, frame 39 |
+| Out of date at frames 2 and 37 | yes | no | |
+
+The brief's 3.17 → 2.96 m does not come back on today's `main`: since 0852l other surfaces count in that scene. The change of colour is
+in the new test's scene: before 3.07 m amber, now 3.02 m red; the row for the pose shown, frame by frame, says 3.02 m red at frame 40.
+Time of a check: on land 0.17 s before and now; at sea 0.23 s before, 1.9 – 2.5 s now (the 2 minutes of waves; only on the button).
+
+**Tested.** `test_lifting_sea_0833d.py` (7; on `main` 6 of them fail, the seventh – all riding along – was right before) and
+`test_lifting_sea_ways_0833d.py` (4: the gap to a quay by hand, two sailing vessels against the places Blender draws, before and after
+Build). Locally the path, zones, plan, sheet, several-crane, gear window and at-sea tests. No subagent: the brief names none.
+
+**Left open**
+- The loads take nothing of the motion: no tilt of the deck, no heave in the hook load, nothing in the ground pressure (study 0616).
+- The load hangs as in a still sea, it does not swing in the check.
+- The row under "Now (the pose shown)" is that of the frame shown and changes with the frame; the path's row is the one for the lift.
+- When the 2 minutes come closer without a worse colour, the row keeps the film's number and says the other in its words.
+- A ship that sails on her line is looked at over the film only; there is no motion after it.
+
+**Runs:** two full runs. 51974156819: red in three guide-search tests, my own new question did not find its section (a line in
+`docs/SEARCH-WORDS.md`; I had not run those tests here first). 51979744647: green, after three jobs stopped at their 15 minutes were
+run again: two hung at `git fetch`, before any test; the third was `test_tour_clash_5.py`, which also stopped train 0.2.689 twice.
+**For the lead:** that file needs cutting again (`vehicle_ride` alone took 194 s there).
+
+**Model and effort:** Opus · Medium was right.
 
 ---
 

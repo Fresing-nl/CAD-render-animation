@@ -132,7 +132,7 @@ class FRESING_OT_hide_selected(bpy.types.Operator):
     def execute(self, context):
         sel = list(context.selected_objects)
         _take_build_off(self, context)
-        tree = logic.Tree(context.scene)
+        tree = logic.cached_tree(context.scene)          # task 0875b: a click just before has it already
         logic.set_hidden_many([ob for ob in sel if ob.get(build.PROP_KIND) in build.MODEL_KINDS], True, tree)
         context.scene.fresing.bounds_valid = False
         return {"FINISHED"}
@@ -346,6 +346,22 @@ class FRESING_OT_group_select(bpy.types.Operator):
         return {"FINISHED"}
 
 
+def _selected_group_parts(context):
+    """Walk each selected branch once, even when the selection includes its children."""
+    tree = logic.Tree(context.scene)
+    seen = set()
+    for ob in context.selected_objects:
+        stack = [ob]
+        while stack:
+            part = stack.pop()
+            if part in seen:
+                continue
+            seen.add(part)
+            if part.get(build.PROP_KIND) == "part" and part.type == "MESH":
+                yield part
+            stack.extend(tree.children(part))
+
+
 class FRESING_OT_group_assign(bpy.types.Operator):
     """Puts the parts selected in the view in this group, whatever the rules say. Back to the rules undoes
     that"""
@@ -360,13 +376,9 @@ class FRESING_OT_group_assign(bpy.types.Operator):
             return {"CANCELLED"}
         group = s.groups[s.groups_index].name
         n = 0
-        tree = logic.Tree(context.scene)
-        for ob in context.selected_objects:
-            targets = [ob] + tree.descendants(ob)
-            for t in targets:
-                if t.get(build.PROP_KIND) == "part" and t.type == "MESH":
-                    t["fr_group_manual"] = group
-                    n += 1
+        for part in _selected_group_parts(context):
+            part["fr_group_manual"] = group
+            n += 1
         logic.apply_rules(context.scene)
         self.report({"INFO"}, f"{plural(n, 'part')} put in {group}")
         return {"FINISHED"}
@@ -382,12 +394,10 @@ class FRESING_OT_group_unassign(bpy.types.Operator):
 
     def execute(self, context):
         n = 0
-        tree = logic.Tree(context.scene)
-        for ob in context.selected_objects:
-            for t in [ob] + tree.descendants(ob):
-                if "fr_group_manual" in t:
-                    del t["fr_group_manual"]
-                    n += 1
+        for part in _selected_group_parts(context):
+            if "fr_group_manual" in part:
+                del part["fr_group_manual"]
+                n += 1
         logic.apply_rules(context.scene)
         self.report({"INFO"}, f"{plural(n, 'part')} {verb(n, 'follows', 'follow')} the rules again")
         return {"FINISHED"}
@@ -567,11 +577,13 @@ def _template_from_scene(scene) -> Template:
     current = Scheme("Current", {g.name: GroupLook(g.material, g.color) for g in s.groups})
     t.schemes = [current] + [Scheme(sc.name, {lk.group: GroupLook(lk.material, lk.color) for lk in sc.looks})
                              for sc in s.schemes]
+    from ..core import underwater as under
     from . import states
     t.background = {k: _plain(getattr(s, k)) for k in (
         "background", "background_color", "lighting", "light_rotation", "light_strength", "sun_elevation",
         "exposure", "floor", "floor_use_own_color", "floor_color",
-        "env_detail", "sea_state", "sea_foam", "sea_moving", "water_level", "photo_ground", "photo_height",
+        "env_detail", "env_floor", "sea_state", "sea_foam", "sea_moving", "water_level", "photo_ground", "photo_height",
+        "sea_under_look", *(u.prop for u in under.SLIDERS),
         "sky_weather") + (("env_look",) if s.is_property_set("env_look") else ())
         + (("exposure_auto",) if s.exposure_auto != OLDER else ())
         + (("env_things",) if s.is_property_set("env_things") else ())
@@ -579,6 +591,7 @@ def _template_from_scene(scene) -> Template:
     from . import ship
     if ship.shown(s) and ship.data_of(s):        # task 0837b: her paint and set-up, when not today's
         t.background["ship"] = ship.data_of(s)
+    t.background.update(states.sea_data(s))      # task 0866d: the same list as a saved scene
     t.output = {k: getattr(s, k) for k in ("out_format", "out_resolution", "out_orientation", "out_dpi",
                                           "out_use_bleed", "out_bleed_mm", "out_file_type", "quality")}
     from . import decals
@@ -633,6 +646,7 @@ def apply_template(scene, t: Template) -> None:
     live = s.live_update
     s.live_update = False
     keep, props.KEEP_LOOK[0] = props.KEEP_LOOK[0], True
+    level, props.QUIET_LEVEL[0] = props.QUIET_LEVEL[0], True
     if t.background.get("background") in states.OUTDOOR and "env_look" not in t.background:
         s.env_look = "PLAIN"                 # a template made before the real grounds, ship and quay (task 0638)
     if "exposure" in t.background and "exposure_auto" not in t.background and s.exposure_auto != OLDER:
@@ -645,6 +659,9 @@ def apply_template(scene, t: Template) -> None:
     for k, v in t.background.items():
         if k == "ship":
             continue
+        if k == "sea":                           # task 0866d
+            states.put_sea_group(s, v)
+            continue
         try:
             setattr(s, k, v)
         except (AttributeError, TypeError, ValueError):
@@ -656,10 +673,16 @@ def apply_template(scene, t: Template) -> None:
             pass
     s.live_update = live
     props.KEEP_LOOK[0] = keep
+    props.QUIET_LEVEL[0] = level
     if not t.rule_set:
         rule_sets.adopt(scene, f"From template '{t.name}'")
     logic.apply_rules(scene)
-    world.apply(scene, s)
+    from . import rebake
+    with rebake.gathered():
+        world.apply(scene, s)
+        states.water_follows(scene)
+    if states.before_the_sea(t.background):
+        s.last_message = f"Template '{t.name}' was saved before the sea was kept: save it again to keep the sea too"
     if t.decals:                                 # logos and stickers on parts of the same name (task 0024)
         from . import decals
         placed, notes = decals.from_template(scene, t.decals)

@@ -19,6 +19,16 @@ def bake(k, b, f0, f1) -> None:
     k.joint_move(j, v_from, joints.clamp(j, z), f0, f1, b.easing)
 
 
+def ways(w, b):
+    from .. import animation, joints
+    from ..real_speed import Way
+    j = w.free(b.joint)
+    if j is None:
+        return None
+    a, z = animation._block_values(j, b)
+    return Way({j.name: [w.at[j.name] if b.use_from else joints.clamp(j, a), joints.clamp(j, z)]})
+
+
 def draw(context, box, col, scene, a, b) -> None:
     from .. import joints
     from ..ui import MEDIUM, wrap
@@ -50,7 +60,24 @@ def draw(context, box, col, scene, a, b) -> None:
             beyond = _beyond_limits(j, b)
             if beyond:
                 text += f" – {beyond}"
-            wrap(box, context, text, icon="ERROR" if beyond else "NONE", alert=bool(beyond), inset=12)
+            no_go = _no_go(scene, a, b, j)
+            if no_go:
+                text += f" – {no_go}"
+            wrap(box, context, text, icon="ERROR" if beyond or no_go else "NONE", alert=bool(beyond or no_go), inset=12)
+        else:
+            no_go = _no_go(scene, a, b, j)
+            if no_go:
+                wrap(box, context, f"The boom {no_go}", icon="ERROR", alert=True, inset=12)
+
+
+def _no_go(scene, a, b, j) -> str:
+    """Task 0858b: what a crane's boom passes in this step ('' = nothing, or no crane's slew joint), from where Build starts it
+    to where Build stops it. From where it is: where the steps before leave the joint, without one where Build starts (task 0936)."""
+    if j.role != "slew" or not len(scene.fresing.lifting.cranes):
+        return ""
+    from .. import joints, lead_motions, lifting_deck
+    start = lead_motions.places_before(scene, a, b)[0].get(j.name) if b.use_from else joints.clamp(j, b.from_angle)
+    return lifting_deck.joint_way(scene, b.joint, start, joints.clamp(j, b.to_angle))
 
 
 def add(context, a, b) -> None:
@@ -76,11 +103,12 @@ def check_joint(scene, b) -> str:
     j = scene.fresing.joints.get(b.joint)
     if j is None:
         return f"there is no joint '{b.joint}'"
-    return f"'{j.name}' follows '{j.follows}': move that one" if j.follows else ""
+    from .. import loops
+    return f"'{j.name}' follows '{j.follows}': move that one" if j.follows else loops.why_not(scene, j)
 
 
 TIME_LINE = OnTimeLine(STATE, _track, check=check_joint)
 
 KINDS = (Kind("JOINT", 0, "Move joint", "Moves one joint from where it is (or a set value) to a value", "CON_PIVOT",
               motion=True, picks_joint=True, own_limits_line=True,
-              label_of=label, bake=bake, draw=draw, add=add, time_line=TIME_LINE),)
+              label_of=label, bake=bake, walk=bake, ways=ways, draw=draw, add=add, time_line=TIME_LINE),)
