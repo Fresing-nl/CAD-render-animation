@@ -1,6 +1,6 @@
 # 0992c · Excavators and attachments · 29 Dec 2026
 
-**Photo check blocked.** All seven HTTPS references on the b page and 32 distinct URLs from sections 3–4 of the [reference notes](../../0908/REF-excavators.md) returned proxy CONNECT 403. No real photo opened. Ten ranked photo differences and readiness per type remain unverified. GPT-6, exact variant and effort unavailable. The network was the limit.
+**First pass, before Commons access.** All seven HTTPS references on the b page and 32 distinct URLs from sections 3–4 of the [reference notes](../../0908/REF-excavators.md) returned proxy CONNECT 403. No real photo opened. Ten ranked photo differences and readiness per type remain unverified. GPT-6, exact variant and effort unavailable. The network was the limit.
 
 ## 0908b · Round 3 · bf32c92f5 · tasks/0908_page/b/img
 
@@ -43,9 +43,32 @@ Far, m22_colour and m8_colour show arm pose and clearance. At page size use the 
 | f7, top | Forks, hook, clamshell | Near, show fork heel spacing against a pallet, the latch across the red hook throat and overlap of shell lips when closed. |
 | f7, bottom | Five-leaf scrap grab, magnet | Near, count leaves from below. Close, the suspension chains stand out against the disc. Show the power connection separately if externally fed. |
 
-## Follow-up
+## Commons comparison
 
-| Work | Files | Size |
-|---|---|---|
-| Show bucket mouths, rotation and pump outlet | 0908_page/e, f1, f2, f6 | Small |
-| Compare both carriers, heads and tools against 3–6 open photos each and rank the differences | This review | Large |
+This pass supersedes the earlier access note. F = silhouette at distance, P = page view, N = about 5 m, C = close only. Ranked within each type. Links show examples of a particular version. Sizes by eye are relative. “Ready after these three” means the first three rows. Where the exact variant or a joint is unclear I limit the comparison to what the photos show.
+
+### 22 t on tracks · right, corner, rail_step · ready after these three (class comparison, weights unverified)
+
+1. F · Sharp boom bend → broader rounded knee. [photo](https://commons.wikimedia.org/wiki/File:2015_tram_tracks_replacement_in_Tallinn_015.JPG)
+2. P · Two small rear vents → tall intake beside cab. [photo](https://commons.wikimedia.org/wiki/File:%27Tight_Fit%27_-_geograph.org.uk_-_1035066.jpg)
+3. P · Square cab opening → round upper corners and split side glazing. [photo](https://commons.wikimedia.org/wiki/File:2015_tram_tracks_replacement_in_Tallinn_015.JPG)
+4. P · Uniform yellow belt → dark waist sweeping up behind door. [photo](https://commons.wikimedia.org/wiki/File:2014_tram_tracks_replacement_in_Tallinn_099.JPG)
+5. N · Tight hose turns → free loops below elbow. [photo](https://commons.wikimedia.org/wiki/File:%27Tight_Fit%27_-_geograph.org.uk_-_1035066.jpg)
+6. N · Clean stick side → pipe run past cylinder foot. [photo](https://commons.wikimedia.org/wiki/File:2015_tram_tracks_replacement_in_Tallinn_015.JPG)
+7. N · Thin door border → substantial lower panel. [photo](https://commons.wikimedia.org/wiki/File:%27Tight_Fit%27_-_geograph.org.uk_-_1035066.jpg)
+8. N · Smooth deck line → rail projecting along engine side. [photo](https://commons.wikimedia.org/wiki/File:2014_tram_tracks_replacement_in_Tallinn_099.JPG)
+9. C · Black shoes → pale soil between grousers. [photo](https://commons.wikimedia.org/wiki/File:2015_tram_tracks_replacement_in_Tallinn_015.JPG)
+10. C · Yellow bucket cheeks → silver cutting edge and dark rubbed sides. [photo](https://commons.wikimedia.org/wiki/File:2015_tram_tracks_replacement_in_Tallinn_015.JPG)
+
+### Walking excavator · w_side, w_leg_his, w_rocks · another round
+
+1. F · Nearly level legs → splay uphill and downhill pairs independently on slope. [photo](https://commons.wikimedia.org/wiki/File:2018-10-30_%28853%29_Walking_excavator_Kaiser_S12_at_Mariazellerbahn_in_Rabenstein_an_der_Pielach%2C_Austria.jpg)
+2. P · Single boom bend → articulated middle knuckle on this variant. [photo](https://commons.wikimedia.org/wiki/File:Euromach_R1055_Forester.jpg)
+3. P · Long engine tail → short cab pedestal. [photo](https://commons.wikimedia.org/wiki/File:Euromach_excavator.jpg)
+4. P · Uniform wheel pose → stagger steering angles across slope. [photo](https://commons.wikimedia.org/wiki/File:Schreitbagger_MM_A91.jpg)
+5. N · Bare boom joint → deep hanging hose loop. [photo](https://commons.wikimedia.org/wiki/File:Euromach_R1055_Forester.jpg)
+6. N · Thin rear slots → grille across full tail. [photo](https://commons.wikimedia.org/wiki/File:2018-10-30_%28853%29_Walking_excavator_Kaiser_S12_at_Mariazellerbahn_in_Rabenstein_an_der_Pielach%2C_Austria.jpg)
+7. N · Straight feet → broad planted pads beyond wheel line. [photo](https://commons.wikimedia.org/wiki/File:Euromach_excavator.jpg)
+8. N · Smooth centre → expose separate leg pivots. [photo](https://commons.wikimedia.org/wiki/File:Schreitbagger_MM_A91.jpg)
+9. C · Clean tyres → chain net on rock version. [photo](https://commons.wikimedia.org/wiki/File:Euromach_excavator.jpg)
+10. C · Small warning patch → broad rear chevrons. [photo](https://commons.wikimedia.org/wiki/File:Schreitbagger_MM_A91.jpg)
