@@ -64,6 +64,12 @@ def deck(a, v, many, taken=(), much=1.0):
                     many.append(("deck_lamp", {"high": 8.0}, [(x_, y, z, inn)]))
                     room.take(x_ - .4, x_ + .4, y - .4, y + .4)
                     break
+        for i, t in enumerate((.16, .47, .52, .80)):                   # the great reels with hoses for fuel and water, that supply ships are coupled to
+            x, y = a.x0 + t * a.length, s * (w - 1.75)
+            x = next((q for q in (x, x + 4, x - 4, x + 8) if room.free(q - 2.0, q + 2.0, y - 1.0, y + 1.0, .1)), None)
+            if x is not None and (a.length > 60 or i in (0, 3)):
+                many.append(("hose_reel", {"tone": "yellow" if i % 2 else "red", "size": 3.0}, [(x, y, z, 0.0 if i % 2 else math.pi)]))
+                room.take(x - 1.7, x + 1.7, y - 1.0, y + 1.0)
         step = 3.0                                                     # pipes and cables, in runs; between two runs one walks through
         X = np.arange(a.x0 + 6.0, a.x1 - 6.0, step)
         y = s * (w - RACK)
@@ -141,7 +147,7 @@ def roof(x0, x1, y0, y1, z, many, seed, shut=()):
         return
     rng, taken = np.random.default_rng(seed), [*shut]
     small = [k for k in STOCK if k[0] not in ("scaffold", "steel_pile", "container")]
-    for _ in range(40):
+    for _ in range(120):
         name, own, l, b, _n = small[int(rng.integers(len(small)))]
         if len(taken) - len(shut) >= max(2, (x1 - x0) * (y1 - y0) / 26) or x1 - x0 < l + 1.6 or y1 - y0 < b + 1.6:
             continue

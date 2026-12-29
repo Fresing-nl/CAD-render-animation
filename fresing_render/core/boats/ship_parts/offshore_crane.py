@@ -90,7 +90,7 @@ def rails(path, z=1.1, node=SLEW, mat="") -> list:
                 keep.append(P[i])
         P = E([*keep, P[-1]])
     for h in (1.1, .58) if not PL.plain() else (1.1,):
-        out.append(PL.tube("GUARD", mat, P + [0, 0, h * z / 1.1], .034, 5, node))
+        out.append(PL.tube("GUARD", mat, P + [0, 0, h * z / 1.1], .034, 3 if PL.plain() else 5, node))
     for a, b in zip(P, P[1:]):
         n = max(1, round(float(np.linalg.norm(b - a)) / (4.5 if PL.plain() else 1.8)))
         out += [PL.tube("GUARD", mat, [a + (b - a) * i / n, a + (b - a) * i / n + [0, 0, z]], .030, 4, node, caps=False) for i in range(n + 1)]

@@ -242,3 +242,120 @@ def test_the_blowout_preventer_stands_free_of_the_floor_s_legs():
         legs = np.concatenate([q.V for q in parts if q.name == "DRILL FLOOR LEG"])
         inside = np.all((legs[:, :2] > lo[:2]) & (legs[:, :2] < hi[:2]), 1)
         assert not inside.any(), (length, lo, hi)
+
+
+# ------------------------------------------------------------------------------------------------- round 2: gear on deck, ladders, rails
+def _through(parts, floors):
+    """The ladders whose sides go through a floor: [(name of the floor, height)]."""
+    out = []
+    for q in (q for q in parts if q.name == "LADDER SIDE"):
+        c = q.V.mean(0)
+        lo, hi = q.V[q.V[:, 2] <= q.V[:, 2].min() + .2].mean(0), q.V[q.V[:, 2] >= q.V[:, 2].max() - .2].mean(0)
+        for f in (f for f in parts if f.name in floors):
+            a, b = f.V.min(0), f.V.max(0)
+            z = (a[2] + b[2]) / 2
+            if lo[2] + .3 < z < hi[2] - .3:
+                at = lo + (hi - lo) * (z - lo[2]) / (hi[2] - lo[2])
+                if a[0] < at[0] < b[0] and a[1] < at[1] < b[1]:
+                    out.append((f.name, round(float(z), 1), c.round(1)))
+    return out
+
+
+@pytest.mark.parametrize("length", [130, 201.6, 225])
+def test_no_ladder_of_a_great_crane_goes_through_a_platform(length):
+    from fresing_render.core.boats.ship_parts import offshore_crane as O
+    p = next(q for q in _lay("crane_platform", length=length).puts if q.module.id == "offshore_crane")
+    with kit.at_level("close"):
+        q = O.plan(p.v.at("close", False))
+        parts = O._frame(q) + O._cabin(q)
+    assert sum(k.name == "LADDER SIDE" for k in parts) >= 6 and any(k.name == "LADDER CAGE" for k in parts)
+    assert not _through(parts, ("CRANE PLATFORM",))
+
+
+def test_no_ladder_of_the_derrick_goes_through_a_walk():
+    p = next(q for q in _lay("drill_platform").puts if q.module.id == "drill")
+    from fresing_render.core.boats.ship_parts import drill_deck as D
+    with kit.at_level("close"):
+        v = p.v.at("close", False)
+        parts, lamps = [], []
+        D._derrick(D.Bed(v), v, parts, lamps)
+    assert any(k.name == "LADDER CAGE" for k in parts) and not _through(parts, ("DERRICK WALK",))
+
+
+def _units(L, level="close"):
+    with kit.at_level(level):
+        return [(i, own, np.asarray(P, float).reshape(-1, 4)) for i, own, P in L.hull_put.module.make(L.hull_put.v.at(level, False)).many]
+
+
+@pytest.mark.parametrize("length", [130, 201.6])
+def test_the_deck_has_a_rail_beside_the_foot_of_a_great_crane(length):
+    """Its foot is round: only where it really stands at the edge there is no room for a rail."""
+    L = _lay("crane_platform", length=length)
+    A = L.areas["main"]
+    P = np.concatenate([p for i, _o, p in _units(L) if i == "rail"])
+    for c in (q for q in L.puts if q.module.id == "offshore_crane"):
+        x, y = c.at[:2]
+        s = np.sign(y)
+        near = P[(np.abs(P[:, 2] - A.z) < .1) & (np.abs(P[:, 1] - s * A.half) < .8) & (np.abs(P[:, 0] - x) < 1.3 * F_radius(c))]
+        assert len(near) and np.ptp(np.append(near[:, 0], x)) > .5 * F_radius(c), (length, s, len(near))
+
+
+def F_radius(c):
+    from fresing_render.core.boats.ship_parts.offshore_crane import plan
+    return plan(c.v).R
+
+
+SIZE = {"container": (6.06, 2.44), "basket": (3.6, 1.6), "deck_winch": (2, 2), "power_pack": (3.4, 1.4), "bottle_rack": (1.8, .8), "steel_pile": (6, 1.6), "drums": (1.4, 1.4), "small_store": (2.5, 2.5), "deck_lamp": (.4, .4), "bitts": (.8, .8), "hose_reel": (1.6, 1.6)}
+
+
+@pytest.mark.parametrize("design,own", [("crane_platform", {}), ("crane_platform", {"length": 130.0, "load": "jacket"}), ("living_platform", {"afloat": "works"}), ("drill_platform", {})])
+def test_what_stands_about_on_deck_stands_in_nothing(design, own):
+    L = _lay(design, **own)
+    z = L.areas["main"].z
+    B_ = [(i, x, y, *(SIZE[i] if abs(np.cos(t)) > .7 else SIZE[i][::-1])) for i, _o, P in _units(L) if i in SIZE for x, y, h, t in P if abs(h - z) < .05]
+    assert len(B_) > (25 if design == "crane_platform" and not own else 5)
+    taken = [b for p in L.puts for b in p.boxes if p.module.role not in ("drive", "deck") and b[4] < z + 1.0 and b[5] > z + .4]
+    for k, (i, x, y, l, w) in enumerate(B_):
+        me = (x - l / 2 + .15, x + l / 2 - .15, y - w / 2 + .15, y + w / 2 - .15)
+        assert not [b for b in taken if b[0] < me[1] and b[1] > me[0] and b[2] < me[3] and b[3] > me[2]], (i, x, y)
+        for j, u, v, a, b in B_[k + 1:]:
+            assert not (u - a / 2 < me[1] and u + a / 2 > me[0] and v - b / 2 < me[3] and v + b / 2 > me[2]), (i, j, x, y)
+
+
+def test_the_crew_wears_helmets_and_bright_overalls():
+    m = F.model_of(F.unit("worker", {"pose": "STANDING", "look": 1, "wears": "OFFSHORE"}), "close")
+    assert {"orange", "white", "black", "skin"} <= {p.mat for p in m.parts}
+    top = max(m.parts, key=lambda p: p.V[:, 2].max())
+    assert top.mat == "white" and 1.7 < top.V[:, 2].max() < 2.0
+
+
+def _pieces(parts, *names):
+    """Least and most of every piece that hangs together, of the parts with these names (the parts of one paint are joined)."""
+    out = []
+    for q in (q for q in parts if q.name in names):
+        T = np.asarray(q.T)
+        mark = np.arange(len(q.V))
+        while True:
+            low = mark[T].min(1)
+            new = mark.copy()
+            np.minimum.at(new, T.ravel(), np.repeat(low, 3))
+            if (new == mark).all():
+                break
+            mark = new
+        out += [(q.V[mark == k].min(0), q.V[mark == k].max(0)) for k in np.unique(mark[T.ravel()])]
+    return out
+
+
+@pytest.mark.parametrize("design", HAS)
+def test_the_supply_hoses_hang_free_of_ladders_and_timbers(design):
+    lo, hi, usual = F._TYPES[design].length
+    for length in (lo, usual, hi):
+        L = _lay(design, length=float(length))
+        with kit.at_level("close"):
+            parts = L.hull_put.module.make(L.hull_put.v.at("close", False)).parts
+        hoses, others = _pieces(parts, "SUPPLY HOSE"), _pieces(parts, "FENDER TIMBER", "LADDER SIDE", "LADDER RUNG")
+        assert len(hoses) >= 6 and len(others) > 20, (length, len(hoses))
+        for a, b in hoses:
+            assert a[2] > .5, "a hose hangs in the sea"
+            for c, d in others:
+                assert not ((a < d) & (b > c)).all(), (length, a.round(1), b.round(1), c.round(1), d.round(1))

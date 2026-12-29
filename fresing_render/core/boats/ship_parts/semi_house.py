@@ -15,7 +15,7 @@ from ..cabin import ccw
 from ..hull import arrays
 from ..model import Model, Move
 from ..ship_frame import Field, House, Number, Option, Thing
-from . import offshore_crane as O
+from . import offshore_crane as O, semi_dress as D
 from .heavy_house import BRIDGE, FLOOR, PANES, _bridge
 
 E = np.array
@@ -191,6 +191,17 @@ def _make(v):
         for s in (-1, 1):
             _gallery(-l + 1.0, l - .6 * c - 1.0, s * w, s, q * FLOOR, 1.25, parts, many)
     _stairway(-l, ys, 1, 0, n0, parts, many)
+    if not K.light():                                                  # what hangs beside the windows on the galleries; people who walk there
+        for i in sides:
+            o, u, n, _L = W.edge(i)
+            sy = 1 if n[1] > 0 else -1
+            for q in range(2, n0, 2):
+                shut = [(o[0] + u[0] * a, b + .62) for a, b, c, e in W.spots.get(i, ()) if abs(c - (q * FLOOR + 1.4)) < e + .55]
+                X = []
+                for x in np.arange(-l + 2.6 + .4 * q, l - .6 * c - 2.0, .35):
+                    if (not X or x - X[-1] > 2.7) and all(abs(x - a) > b for a, b in shut):
+                        X.append(float(x))
+                D.gallery(X, sy * (w + .02), sy, q * FLOOR, many)
     # on the lower roof, behind the upper block
     xr = (-l + xb) / 2
     _exhausts(-l + 3.4, -w + 5.2, t0, parts, many)
@@ -200,6 +211,16 @@ def _make(v):
         many += [("fan", {"wide": 1.4, "high": 1.7}, [(-l + 2.2, y, t0, 0.0) for y in (.30 * w, .44 * w)]), ("container", {"long": 6.06, "tone": "white"}, [(-l + 3.6, .12 * w, t0, 0.0)])]
         for y in (-w + 11.0, -w + 12.0, .02 * w):
             parts += F.vent((-l + 1.4, y, t0), 1.0, .16, 180)
+        kept = [(-l + .5, -l + 6.6, -w + 1.2, -w + 9.4), (xr - 2.2, xr + 2.2, w - 10.0, w - 1.4), (-l + .4, -l + 7.4, .12 * w - 1.6, .12 * w + 1.6), (-l + .6, -l + 3.4, .30 * w - 1.2, .44 * w + 1.2), (-l, -l + 2.4, yg - 2.2, yg + 2.2), (-l, -l + 2.2, -w + 10.4, -w + 12.6), (-l, -l + 2.2, .02 * w - .8, .02 * w + .8), (xb - 6.4, xb, -wu, wu)]
+        D.roof(-l, xb - .2, -w, w, t0, many, 11, kept)
+        for s in (-1, 1):                                              # the air plant on both wings: boxes with louvres, ducts that bend down through the roof
+            free, y = w - wu, s * (wu + w) / 2
+            for x in np.arange(xb + 4.0, xf - 14.0, 9.5):
+                if free < 3.6:
+                    break
+                parts += [PL.rbox("AIR PLANT", "upper", (3.0, 1.5, 1.7), (x, y, t0 + 1.05), .04, 1), PL.slab("AIR PLANT SKID", "gear", x - 1.4, x + 1.4, y - .7, y + .7, t0, t0 + .2, 0)] + F.louvre((x - .4, y + s * .76, t0 + 1.1), 1.5, 1.0, 90 * s, 6, "gear")
+                parts += [PL.tube("AIR DUCT", "steel", F._soft([E(q) for q in ((x + 1.4, y + d, t0 + 1.35), (x + 2.6, y + d, t0 + 1.35), (x + 2.6, y + d, t0 - .02))], .5), .24, 12) for d in (-.36, .36)]
+                parts += [PL.tube("DUCT RING", "gear", [(x + 2.6, y + d, t0), (x + 2.6, y + d, t0 + .10)], .32, 12) for d in (-.36, .36)]
         for s in (-1, 1):
             parts += F.raft((xf - 4.0, s * (wu + 1.1), t0), 0) + F.raft((xf - 6.0, s * (wu + 1.1), t0), 0)
             parts += F.lifebuoy((xf - 9.0, s * (wu + .02), t0 + 1.3), (0, s, 0)) + S.cabinet((xf - 11.0, s * wu, t0 + .7), (.8, .28, 1.1), 90 * s, "red")
@@ -322,6 +343,8 @@ def _helideck(v):
             c_ = a_ + (b_ - a_) * t
             c_ = c_ + (E([x, 0]) - c_) * .012
             lamps.append(F.nav(parts, f"heli.{k}", "round_green", (*c_, z + .13), d=.16, h=.12))
+            if PL.plain():                                             # (its shelf of 25 cm is seen only up close)
+                parts.pop()
             k += 1
     for i in (0, 3, 5):                                                # foam guns at three corners, on stands beside the deck
         c_ = E(P[i]) + (E(P[i]) - E([x, 0])) / np.linalg.norm(E(P[i]) - E([x, 0])) * .75

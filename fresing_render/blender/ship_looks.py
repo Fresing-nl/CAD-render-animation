@@ -181,6 +181,11 @@ def fill(b, key: str, out) -> None:
     col = _mix(b, b.m("MULTIPLY", seams, .26 if hull and not waterline else .50), col, b.v("SCALE", col, scale=.45))
     if used:
         col, rust = _years(b, rest, along, z, level, col, rust, wear, big, mid, fine, seams, streak)
+        if belly:                                                       # what grew on her at work and dried when she rose: a pale crust, thickest low down, scraped off in stripes
+            crust = b.step(b.m("ADD", b.m("MULTIPLY", big, .50), b.m("ADD", b.m("MULTIPLY", mid, .30), b.m("MULTIPLY", streak, .26))), .47, .62)
+            pale = _mix(b, fine, (.115, .085, .055), (.33, .275, .20))
+            col = _mix(b, b.m("MULTIPLY", crust, b.m("MULTIPLY", wear, 2.6, clamp=True)), col, _mix(b, .30, pale, col))
+            rough = b.m("ADD", rough, .15)
     link(_surface(b, col, b.m("ADD", rough, b.m("MULTIPLY", rust, .35)), 0.0, .10 if key == "shell" else .22, normal), out)
 
 

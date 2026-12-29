@@ -38,12 +38,12 @@ Write `make(v)` once. `v.close` = Close-up · `v.near` = Close-up and Normal · 
 | unit | 3,000 | 700 | 60 |
 | **whole ship** | 400,000 | 80,000 | 8,000 |
 
-`BUDGET` in `ship_frame.py`. A ship of few parts gives each of them more (a boat's house: about double). What is still over is thinned by itself; planned thinning looks better. A large module may say `normal=1.6`: that many times its kind's limit at Normal, `fine=1.7` the same at Close-up (the whole ship's 80,000 and 400,000 stay). No Close-up yet: `close=False`.
+`BUDGET` in `ship_frame.py`. A ship of few parts gives each of them more (a boat's house: about double). What is still over is thinned by itself; planned thinning looks better. A large module may say `normal=1.6`: that many times its kind's limit at Normal, `fine=1.7` the same at Close-up (the whole ship's 80,000 and 400,000 stay; a type may say `close=500000` for itself, with the owner's word for it). No Close-up yet: `close=False`.
 
 ## Repeated things: units
 
 A rail, window, door, container, car, bollard is a **unit**: one mesh, and places. It does not count in the limits, and a 300 m ship with 4,000 windows stays small.
-`Model.many = [(unit id, its choices, [(x, y, z, turn), …]), …]`. The ready ones: `rail window door container car bitts fan lash rib hoop deck_cover deck_plug rope_drum side_bollard sight person fan_box side_vent deck_tube parked_car`, best through `ship_kit.py`:
+`Model.many = [(unit id, its choices, [(x, y, z, turn), …]), …]`. The ready ones: `rail window door container car bitts fan lash rib hoop deck_cover deck_plug rope_drum side_bollard sight person fan_box side_vent deck_tube parked_car ladder_cage deck_winch power_pack hose_reel bottle_rack deck_lamp edge_pipes edge_pipes_end tank_vents hydrant basket scaffold air_fender worker steel_pile rope_coil drums sign_boards hung_hose small_store`, best through `ship_kit.py`:
 `guard(path, h)` = a rail along a path · `windows(a, b, z, w, h, step, side, kind)` along a wall (seen from outside a is on the left) · `door(at, turn)` · `gather(many)` = equal ones together.
 **A longer ship gets more of them, never longer ones.** Doors, rails and ladders keep their size.
 
@@ -127,6 +127,7 @@ MODULE = Thing("note_store", "Store with a lid", _make, where="edge", pair=True,
 - Drawn for the **port side**; the starboard one is mirrored. `most` = how many entries in one list, `over=True` = it may stand out over the side, `spots(v, room)` = it stands in several places.
 - **What moves** is a part with `node="…"` and a `Move(at, axis, how, lo, hi, on=…, free=…, title=…)`. A second one of the same name becomes `store_lid_2` by itself. Names of 0837c1 hold: `crane_slew crane_boom crane_jib · prop_p … · door …`.
 - `mass` in tonnes, `high(v)` = its middle of weight over its foot (0 = half its height). Both count in how she floats.
+- `away(v)` = what of its `mass` does not weigh on its foot: ((x, y, z, tonnes), …) in the module's own coordinates. A crane that is turned out: its boom and what hangs in its hook. The rest of `mass` stays at its foot. It counts in her list, her trim and how steady she is (`Put.pulls`, `Put.side`).
 
 ## A boat's hull and house: drawn by lines
 

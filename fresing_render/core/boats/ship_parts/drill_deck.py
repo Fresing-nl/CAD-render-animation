@@ -86,7 +86,10 @@ def _derrick(p, v, parts, lamps):
         zw = .52 * h
         q = lean(zw)
         e = 1.0
-        parts += [PL.slab("DERRICK WALK", "gear", p.x - q - e, p.x + q + .2, *sorted((s * (q - .05), s * (q + e))), z0 + zw - .1, z0 + zw, 0) for s in (-1, 1)] + [PL.slab("DERRICK WALK", "gear", p.x - q - e, p.x - q + .05, -q, q, z0 + zw - .1, z0 + zw, 0)]
+        parts += [PL.slab("DERRICK WALK", "gear", p.x - q - e, p.x + q + .2, *sorted((s * (q - .05), s * (q + e))), z0 + zw - .1, z0 + zw, 0) for s in (-1, 1)] 
+        yl = .55 * (a0 - (a0 - a1) * zw / H)                           # the ladder to the top passes it through a hatch
+        hole = (p.x - q - e + .06, p.x - q - .02, yl - O.HATCH[0], yl + O.HATCH[0])
+        parts += [PL.slab("DERRICK WALK", "gear", *c, z0 + zw - .1, z0 + zw, 0) for c in O.clear((p.x - q - e, p.x - q + .05, -q, q), () if PL.plain() else (hole,))]
         out = q + e - .06
         parts += O.rails([(p.x + q + .15, -q - .02, z0 + zw), (p.x + q + .15, -out, z0 + zw), (p.x - out, -out, z0 + zw), (p.x - out, out, z0 + zw), (p.x + q + .15, out, z0 + zw), (p.x + q + .15, q + .02, z0 + zw)], node="body")
         parts += [O._beam("DERRICK WALK STAY", (p.x + d, s * (q + e - .1), z0 + zw - .1), (p.x + d, s * lean(zw - 1.1), z0 + zw - 1.1), .08, .08, "body", mat, up=(1.0, 0, 0)) for s in (-1, 1) for d in np.linspace(-q + .3, q - .3, 4)]

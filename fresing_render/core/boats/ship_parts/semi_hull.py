@@ -280,6 +280,17 @@ def _box_side(f, v, parts, many):
             if not any(abs(x - q[0]) < q[1] / 2 + .4 for q in (*B, *_named(f))):
                 parts.append(PL.tube("DOWN PIPE", "topside", [(x, s * (w - .02), top - .4), (x, s * (w + .10), top - .6), (x, s * (w + .10), g + .1)], .07, 7))
         parts.append(PL.slab("DECK EDGE BAR", "yellow", -b + 1.2, b - 1.2, *sorted((s * (w - .02), s * (w + .10))), top - .34, top - .16, .02))
+        timbers = [(k - .32 * run, k + .5 * run) for k, run in zip(f.xs, f.runs)] if v.fenders == "timber" and n.shape == "square" else []
+        for t in (-.42, .30) if s > 0 else (-.20, .42):                # hoses that hang ready for a supply ship: over the edge, past the gallery, a loop above the water, their ends tied up again
+            x = t * n.box
+            x = next((q for q in x + E([0, 2.5, -2.5, 5, -5, 7.5, -7.5, 10, -10, 13, -13]) if not any(a < q + 1.1 and b > q for a, b in timbers) and not any(abs(q - k[0]) < k[1] / 2 + 1.4 for k in (*B, *_named(f))) and not any(abs(q - k) < 1.6 for k in _climbs(f))), None)
+            if x is None:
+                continue
+            y, low = w + d + .18, max(2.5, n.wet - f.draught + 3.0)
+            for i, (mat, r) in enumerate((("rubber", .10), ("orange", .075), ("rubber", .08))[:1 if PL.plain() else 3]):
+                q, e = x + .32 * i, low + .9 * i
+                parts.append(PL.tube("SUPPLY HOSE", mat, [(q, s * (w - .5), top + .35), (q, s * (w + .35), top + .45), (q, s * y, top - 1.2), (q, s * (y + .05), .5 * (top + e)), (q + .1, s * (y + .05), e + .8), (q + .6, s * (y + .06), e), (q + 1.1, s * (y + .05), e + .9), (q + 1.0, s * (y + .02), g - 1.0)], r, *((4,) if PL.plain() else (7,)), spline=1 if PL.plain() else 3))
+            parts.append(PL.slab("HOSE SADDLE", "yellow", x - .3, x + 1.0, *sorted((s * (w - .1), s * (w + .30))), top + .02, top + .30, .04))
         shut = [(p[0] - p[1] / 2 - 2.4, p[0] + p[1] / 2 + 2.2) for p in B] + [(p - .7, p + .7) for p in _climbs(f)]
         D.gallery(np.arange(x0 + 2.0, x1 - 2, 3.4), s * (w + .03), s, g, many, shut)
     wires = _wires(f, v)
