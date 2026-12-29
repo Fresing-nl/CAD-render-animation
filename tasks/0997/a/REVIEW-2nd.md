@@ -12,6 +12,8 @@ Linux, AMD EPYC 9V74, four CPU quota, 16 GiB, Blender 5.2.3 bpy with Fresing reg
 | 100,000 | 3449 | 2017 | 5558 | 2321 | 17458 | 3562 / 3594 |
 
 Move a part, save_as_mainfile, backups.write_copy, open_mainfile on the small file, reopen the large file and repeat. Save + backup is the paired total. RSS is process memory, which may be reused. A leak is unproven.
+**Memory across the same history.** At 100k, median RSS after the final five Redos of each of the first three passes was 5,091, 5,586 and 6,710 MiB. No new history steps were added. At 25k the five passes ended at 1,407, 1,409, 1,410, 1,415 and 1,415 MiB. Check allocator reuse and live allocations separately.
+
 
 **Scaling.** From 25k to 100k (4×), opening took 5.7×, saving 6.3×, the backup 6.8× and switching 4.2×. These are observed ratios. Local load varied and some file runs overlapped history tests. The one-part file still held only three objects including its parents. 3,562 MiB resident after switching from 100k is 3.48 GiB.
 
@@ -23,26 +25,26 @@ Change one property per step in table order, with ed.undo_push after each. Undo 
 
 | Edit | 2,000 | 10,000 | 25,000 | 100,000 |
 |---|---:|---:|---:|---:|
-| Move | 220 / 215 | – | 3322 / 3386 | – |
-| Rotate | 198 / 225 | – | 3490 / 3516 | – |
-| Scale | 190 / 232 | – | 3364 / 3355 | – |
-| Hide in render | 201 / 233 | – | 3731 / 3864 | – |
-| Disable selection | 205 / 240 | – | 3800 / 3300 | – |
-| Wire display | 232 / 218 | – | 3488 / 3755 | – |
-| Display colour | 222 / 217 | – | 3741 / 3439 | – |
-| Show name | 216 / 203 | – | 3560 / 3148 | – |
-| Show wires | 194 / 217 | – | 3515 / 3225 | – |
-| In front | 204 / 211 | – | 3863 / 3702 | – |
-| Camera visibility | 229 / 201 | – | 3405 / 3414 | – |
-| Shadow visibility | 229 / 297 | – | 3351 / 3152 | – |
-| Lock X | 210 / 204 | – | 3080 / 3147 | – |
-| Delta position | 218 / 270 | – | 3471 / 3231 | – |
-| Group | 213 / 197 | – | 3513 / 3300 | – |
-| CAD label | 208 / 191 | – | 3047 / 3373 | – |
-| Last frame | 251 / 198 | – | 3339 / 3438 | – |
-| Frame rate | 239 / 212 | – | 3497 / 3438 | – |
-| Output width | 228 / 213 | – | 3564 / 3479 | – |
-| Transparent film | 210 / 221 | – | 3599 / 3760 | – |
+| Move | 220 / 215 | 1405 / 1316 | 3322 / 3386 | – |
+| Rotate | 198 / 225 | 1341 / 1223 | 3490 / 3516 | – |
+| Scale | 190 / 232 | 1323 / 1173 | 3364 / 3355 | – |
+| Hide in render | 201 / 233 | 1275 / 1231 | 3731 / 3864 | – |
+| Disable selection | 205 / 240 | 1436 / 1458 | 3800 / 3300 | – |
+| Wire display | 232 / 218 | 1307 / 1341 | 3488 / 3755 | – |
+| Display colour | 222 / 217 | 1317 / 1232 | 3741 / 3439 | – |
+| Show name | 216 / 203 | 1203 / 1266 | 3560 / 3148 | – |
+| Show wires | 194 / 217 | 1232 / 1222 | 3515 / 3225 | – |
+| In front | 204 / 211 | 1152 / 1515 | 3863 / 3702 | – |
+| Camera visibility | 229 / 201 | 1226 / 1349 | 3405 / 3414 | – |
+| Shadow visibility | 229 / 297 | 1333 / 1280 | 3351 / 3152 | – |
+| Lock X | 210 / 204 | 1393 / 1232 | 3080 / 3147 | – |
+| Delta position | 218 / 270 | 1194 / 1282 | 3471 / 3231 | – |
+| Group | 213 / 197 | 1244 / 1224 | 3513 / 3300 | – |
+| CAD label | 208 / 191 | 1288 / 1283 | 3047 / 3373 | – |
+| Last frame | 251 / 198 | 1184 / 1326 | 3339 / 3438 | – |
+| Frame rate | 239 / 212 | 1227 / 1281 | 3497 / 3438 | – |
+| Output width | 228 / 213 | 1127 / 1252 | 3564 / 3479 | – |
+| Transparent film | 210 / 221 | 1198 / 1116 | 3599 / 3760 | – |
 
 ## Where the time goes at 25,000
 
