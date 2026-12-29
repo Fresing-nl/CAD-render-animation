@@ -1,0 +1,6 @@
+# 0976i – Lifting gear, workshops and wear (second AI, GPT-6, 29 Dec 2026)
+**Verdict** – Follow-up needed. These are checks of the app’s examples, never ratings for real lifts.
+- **0897b** – Size slings for the lift (M). In test_loader_crane_move’s XL behind-cab yard, put a 20,500 kg crate (1.2 × 0.8 × 0.9 m) at bed(c), destination (−1.6,2.7,GROUND). STRAPS via make/with_gear and lift succeeds (22.2 t estimate). loader_crane_gear.py:20,279 gives two red webs for every load over 6 t. Red is 5 t (lifting_gear.py:32), so even two vertical baskets give at most 20 t.
+- **0897b** – Clear stale results (S). Seed loader_crane.py:689–715’s _SAID via a successful try. A different step with the same truck and part names, target and weight reads the old estimate even in another scene. Moving the start or failing a retry does not invalidate it.
+- **0899a** – Count actual columns (S). `new("columns",size="8x7.5",axles=[1.9,-1.9])` passes problems(), makes four wheel positions (30 t total) but takes() says 60 t and fits accepts 55 t. See lifts/columns.py:29–35,165 and lifts/__init__.py:253–265.
+- **0900a** – Check floating capacity at the shown height (M). For Boat.numbers(7,2.3,.4,1.7), shipyard/jetty.py:119–128,158 claims 2.5 t. Even rectangular tanks displace only 2 × 5.18 × 0.559 × (0.486 − 0.16) × 1.025 ≈ 1.94 t of seawater there, before tank weight.
