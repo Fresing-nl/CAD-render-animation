@@ -215,6 +215,33 @@ All three kinds are done; none is left for another session.
 **Runs:** the run of 00:48 hung in its first piece at GitHub; the first `[full run]` (52425017157) was replaced before its tests began, by the push that mends the fault above; the second (52429125021, 57 min) all green.
 **Subagents:** the checker, once. **Opus · High** was right: a new hull, a great crane, a drill floor.
 
+## Report 0890c, round 2 (29 Dec 2026): "Can add some more details" – the same page waits for his look
+
+**His point.** Photos beside ours, the fifteen largest differences at 5 – 30 m for each of the three: `tasks/0890_page/c/differences.json`, on the page under each platform. Done: 14 of 15 (crane vessel), 13 of 15 (drilling platform), 13 of 15 (living quarters). Links: `tasks/0890/REF-ships.md`, "Photos used for round 2". Opened and looked at: 12 of crane vessels, 8 of drilling platforms, only 2 of living quarters (the owners' pages are closed to the web machine; seven links stand there unopened).
+
+**The open points of round 1, all done:** ladders pass platforms through an opening with a rim, cages from 2.2 m up, the rail runs on beside the feet of the great cranes, the bridge is lit by day.
+
+**New**
+- `ship_parts/platform_units.py`: 20 things that stand about on a working deck, one mesh each, used many times. `ship_parts/semi_dress.py`: where they go on deck, on roofs, on galleries.
+- Paint: rust runs, dirt, plates painted over, a dried crust under water (`leg`, `leg_wet`, `deckbox` in `blender/ship_looks.py`); wire mesh; lamps in the bridge.
+- The great crane: yellow rails, ribs, trays, lamps, a ladder to the roof, hydraulic units and crew beside the drums. Supply hoses over the side, great reels, air-filled fenders. The rail goes on under a burner arm.
+- **0976/d:** `Thing.away` – boom and load of a turned crane weigh where they hang (list, trim, draught, stability). Written into `SHIP-API.md`; 0890d's way is compared when it is on `main`.
+
+**Triangles.** Crane vessel 201.6 m at Close-up: 409,565 (round 1: 378,647); the full table is measured after the pictures. The three have a limit of 500,000 of their own at Close-up (`Type.close`); Normal stays under 80,000. What stands about is not in these numbers: one mesh each, drawn many times.
+Her own shapes take 21.6 MB and are made in 19 s on the busy 4-core machine; what stands about draws another 916,000 triangles from 108 shapes. Render time against round 1: still to be measured.
+
+**Found on the way**
+- `main`'s 0980 thins a hull seen from far by her length; the platforms' form had none and the far view stopped with an error. Mended, tested at seven lengths.
+- 0980 also wants plating closed where two paints meet: the platforms were cut at the underside of the deck box, which left the ends of the columns inside. No cut there any more.
+- A supply hose hung under a lifeboat: hoses keep clear of what goes out over the side.
+
+**Tested** on the 4-core web machine, after `main` 0.2.725: ship tests run once; the ones that failed were mended and run again. Still to be confirmed: the whole of `test_ship_frame.py` and `test_ship_platforms.py` in one go on the last code, and the branch's lane run at GitHub (52609195171).
+New tests in `tests/test_ship_platforms.py`: no ladder through a floor, cages, the rail beside a crane's foot and under a burner arm, nothing on deck stands in anything else, hoses clear of ladders, timbers and boats, the load of a turned crane, the far view at every length.
+
+**Not done.** Gears and motors of the great cranes; bundles of pipes up the drilling tower; machines on the drill floor; cabins added on top and anchor wheels on living quarters; the gangway reaches 28 m, the real one 38. No button in the app yet (0890f, g).
+
+**Next, after his OK:** merge `main` with 0890d, one `[full run]`, report push, `python3 tools/merge_train.py --queue --task 0890c`.
+
 # 0890f – What they do
 
 **Who:** worker · **Model:** Opus · effort High · **Status:** waits for b, and 0840b, 0889c on `main` · **Area:** new `core/ship_moves.py`, `blender/ship_moves.py`, steps in 6 Animation, tour, PC check, guide
