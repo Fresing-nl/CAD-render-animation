@@ -3,9 +3,9 @@
 
 <img class="panel" src="img/panel_5_scene.png" alt="5 Scene & Render">
 
-The quickest start: click one of the five **Light look** buttons at the top. Each sets the light, the
+Open **5 Scene & Render** and click one of the five **Light look** buttons at the top. Each sets the light, the
 background and the floor in one go; change anything below afterwards. The button of the look you see
-stays pressed.
+stays pressed. If **Save into start scene** appears, click it to use this look when you build the animation again.
 
 | Look | What you get |
 | --- | --- |

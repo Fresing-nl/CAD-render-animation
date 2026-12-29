@@ -3,7 +3,7 @@
 
 <img class="panel" src="img/brochure_picture.png" alt="The Brochure picture buttons under the Light look buttons: Morning mist, Night in the park, Clear noon, Overcast studio">
 
-Under the Light look buttons, four **Brochure picture** buttons set the weather, the light **and** a camera in one
+Import a model first. Under the Light look buttons, four **Brochure picture** buttons set the weather, the light **and** a camera in one
 click; then **Make > Picture** (or F12) renders it.
 
 | Brochure | What you get |
@@ -19,4 +19,4 @@ background becomes the plain sky; on the sea, the deck or the quay the backgroun
 in use; change anything afterwards as usual (the Weather & time panel shows the weather).
 
 A brochure button sets its own camera and weather, so it takes a **built animation off** (the message says so; Ctrl+Z
-brings it back). Press **Build animation** again when you want the film.
+brings it back). Press **Build & play** again when you want the film.

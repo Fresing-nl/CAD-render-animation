@@ -10,9 +10,10 @@ and stern up and down) and roll (side to side) gently with the sea, while the se
 as a drone sees it. It works on the **Open sea** and the **Vessel deck**. Without a sea the panel shows one
 line and the button **Use the Open sea**, which sets it up.
 
-1. Tick **Move with the sea**. Press Play (Space) on the time line to see it; a picture of one frame shows the
+1. In **5 Scene & Render > Vessel motion**, tick **Move with the sea**. Press Play (Space) on the time line to see it; a picture of one frame shows the
    vessel as it lies at that moment.
-2. **Sea** (a drop-down): **Calm** or **Rough** (the same setting as under Background & surroundings).
+2. With **Ocean type** set to **Custom**, **Sea** offers **Calm**, **Rough** or **From the wind**, the same setting as
+   under **Background & surroundings**. Other ocean types use their own waves (below).
    - **Calm** (a working day of a cable-lay vessel): roll about ±1–1.5° once in 10–12 s, pitch ±0.3–0.6° in 6–8 s,
      heave ±0.2–0.4 m in 7–9 s, mixed so it never repeats.
    - **Rough** (near the working limit): about three times that, roll up to about ±4°.

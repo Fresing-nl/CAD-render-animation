@@ -3,7 +3,7 @@
 
 <img src="img/maker_workshop_rooms.png" alt="More, step 3 Rooms: the hall's room picked, its eaves, roof, columns and lamps">
 
-**3 Rooms.** Every closed ring of walls is a room; the rooms are listed with their size, a click on one shows its
+On the **Workshop** tab choose **More** and open **3 Rooms**. Every closed ring of walls is a room; the rooms are listed with their size, a click on one shows its
 settings: **Name**, **Eaves**, **Roof** (flat, pitched, mono-pitch, saw-tooth, or none – a yard), **Roof angle**, **Ridge**
 (along the long or short side, or at an angle), **Roof lights**, **Parapet**, **Overhang**, **Columns** (none, a row
 along each long wall, or a grid over the whole room; their distances and section) and **Lamps** (none, high-bay lamps

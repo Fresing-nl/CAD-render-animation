@@ -4,7 +4,9 @@
 Every tool change (M6) in the program plays by itself – on a machine without a tool changer, on one with a
 carousel or umbrella tool changer (ATC), and on one with a double-arm tool changer. Set it up in 4 Motion > CNC machine > **Tool changes**; what the video shows (the
 pause, who changes the tool – a gloved hand or a whole person –, a caption, the changer's speed) is set in the
-program step in 6 Animation.
+program step in 6 Animation. In **Tool changes**, open **Changer** and pick **Manual**, **Carousel / umbrella**
+or **Double-arm** to show the settings for your machine. To fill the pockets around a carousel, click the
+first pocket and press **Fill the carousel** (see Carousel / umbrella below).
 
 **Manual** (no tool changer)
 
@@ -34,7 +36,7 @@ In the program step (6 Animation > **Run G-code program** > **Lines, tool change
     seconds: a shorter pause grows to that, and the step says so ("Tool change pause: 2.8 s, not 1.0 s – the hand
     needs 2.8 s"; also under **Details**). With a longer pause the hand waits outside while fetching the new tool.
   - **Person**: a whole person does the change – see [A person changes the tool](#tool-change-person).
-- **Caption**: a caption such as "Tool change: T3 Ø50 face mill" during every change of a video, in the brand
+- **Caption at tool changes** shows a caption such as "Tool change: T3 Ø50 face mill" during every change of a video, in the brand
   kit's caption look (6 Animation > Video finishing). A name typed in the tool's row is added: "Tool change: T3 Ø5
   drill (Gühring 5 mm)".
 

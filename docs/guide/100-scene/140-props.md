@@ -8,12 +8,14 @@ container** (ribbed walls, door bars), **Euro pallet** (two layers of taped boxe
 (1,000 litres in its cage), **Gas bottle rack** (four bottles, shoulders coloured by gas) and **Tool trolley**. No
 brand names or logos anywhere.
 
-1. Click one: it stands next to the machine **on the camera's side**, on the floor, facing the camera, and is selected.
+1. Open **5 Scene & Render > Props for scale**. Click a prop button or **More…** to browse the library. When you add
+   a prop it stands next to the machine **on the camera's side**, on the floor, facing the camera, and is selected.
    When it would be cut off – or, next to a small product, fill the picture – the camera moves back until both fit (the
    person keeps its real size). Without a camera it stands in a row along the machine's right-hand side.
 2. Move it with the arrows in the view (or press G); R turns it, X deletes it. **Fit model in frame** (5 Scene &
    Render > Camera) counts the props that are shown.
-3. **Show props** hides or shows them all (a saved scene remembers it); **Remove all** takes them out of the project.
+3. Once you add a prop, **Show props** hides or shows them all (a saved scene remembers it). **Remove all** opens a
+   confirmation to take the props out of the project.
 
 <img class="shot" src="img/props_lineup.jpg" alt="Every prop and three people">
 

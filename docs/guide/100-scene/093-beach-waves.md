@@ -10,8 +10,7 @@ wave came, it is dry.
 You need:
 
 1. A ground that goes into the water: [Beach…](#outdoor-beach), or your own (step **2 Shape**, brush **Lower**).
-2. In **5 Scene & Render** > **Background & surroundings**: a background with a sea, **Detail** on Detailed, and any **Sea** type but
-   **Custom**.
+2. In **5 Scene & Render** > **Background & surroundings**: a background with a sea, **Detail** on Detailed, and a preset in **Ocean type**, for example **North Sea**.
 
 Nothing else to press. The waves are worked out by themselves, beside your work: the 3D view says **Waves on the shore are being
 worked out** with a percentage (5 to 15 seconds on a small PC, longer for a very large ground).

@@ -9,10 +9,10 @@ sinks to the seabed.
 
 1. Pick the **Open sea** in Background & surroundings.
 2. Right-click a part, a sub-assembly or a prop in the 3D view > **Let it float**. Or select it and press **Let it float** in
-   this panel. It lies in the water at once; drag the time line and it follows the waves.
+   **5 Scene & Render > Let it float**. It lies in the water at once; drag the time line and it follows the waves.
 3. **Build & play**: now it really floats – it bobs, leans, turns and drifts.
 
-Click a thing in the list to see its settings below it:
+Click a thing in the list to see its settings below it. The **×** beside the list takes the picked thing out of the water.
 
 - The line under the list says how it lies: "Lies 0.80 m deep, 1.79 m above the water", or that it **sinks**.
 - **From its material**: its weight is its size times what its material weighs (3 Looks). A prop for scale has the weight of

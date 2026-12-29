@@ -3,7 +3,7 @@
 
 <img src="img/maker_presets.jpg" alt="The ready-made assembly hall round the test mill: a flat roof high up, columns along the walls, rows of lamps">
 
-**Simple** page, **Start from** ▾ **A preset**. The list holds four ready-made halls – **Factory**, **CNC**,
+On the **Workshop** tab choose **Simple**, then **Start from** > **A preset**. The list holds four ready-made halls – **Factory**, **CNC**,
 **Assembly** and **Warehouse** – and every workshop you, your department or your company saved, each with a picture from
 above. Pick one; the line under the list says its rooms, size and doors. A ready-made hall takes its size from the
 machine: untick **Size by the machine** (or just type) to set **Width**, **Depth** and **Eaves** yourself. **Make the
