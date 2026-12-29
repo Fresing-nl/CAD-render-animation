@@ -9,6 +9,7 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0930b · claude/determined-ride-osupkt · 52e2473f195d53d435bf086b0ea694fc594d2e1e · run 52478883607 · queued 29 Dec 10:13
 
 ## On the train
 
