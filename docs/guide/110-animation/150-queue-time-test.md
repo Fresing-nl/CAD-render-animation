@@ -1,8 +1,8 @@
 <a id="queue-time-test"></a>
 ### Make the video
 
-1. **Size** (from 960 × 540 to 4K), **Shape** (**16:9**, **1:1**, **4:5** upright for LinkedIn and Instagram
-   – 1080 × 1350 at 1080p –, or **9:16** upright for phones; the
+1. **Size** (from **Very small (480 × 270)** to **4K (3840 × 2160)**), **Shape** (**16:9**, **1:1**, **4:5**
+   upright for LinkedIn and Instagram – 1080 × 1350 at 1080p –, or **9:16** upright for phones; the
    **Finishing** fold has the framing for the last two),
    **File** (**MP4 video**, plus the single frames; or **PNG frames only**) and **Quality**.
    The line under them names the **camera** of the film. It is the one you look through: pick another in 5 Scene &
