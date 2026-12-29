@@ -52,7 +52,8 @@ Check and the sheet say **why** a row is amber or red, and nothing that was work
 - About 900 existing tests of lifting, gear, guide and lists green here, those that hold forces, leg lengths and tilts to
   fixed numbers among them: none of their numbers had to change.
 - Real app (`lifting_mixed`): 18 of 18; it now reads the finished sentence of Check and of the sheet.
-- GitHub: one `[full run]`, 52478883607 – still running when this was written.
+- GitHub: one `[full run]`, 52478883607, green. One of its 178 jobs (test suite 5) hung for 15 minutes while it fetched the
+  repository, before any test; only the failed jobs were run again.
 
 **What the owner will notice**
 - Loads hung on a gear set with an earlier version ask once for **Hang on the hook**.
@@ -70,7 +71,7 @@ Check and the sheet say **why** a row is amber or red, and nothing that was work
 ## Done when
 
 - [x] Each point as a test that fails before; no force in any set changes
-- [ ] One green `[full run]`, `changes/0930a.md` / `changes/0930b.md`, report; a: "READY FOR THE LEAD:", b: queued
+- [x] One green `[full run]`, `changes/0930a.md` / `changes/0930b.md`, report; a: "READY FOR THE LEAD:", b: queued
 
 ---
 
