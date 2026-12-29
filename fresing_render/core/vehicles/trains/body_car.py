@@ -74,6 +74,8 @@ class Plan:
         self.panes, self.groups = [], []
         up = self.entry + 2.02 if self.two else 0                # the upper floor
         self.upper = up
+        if v.panes == "grilles":
+            return
         small = v.panes == "small"
         for a, b in zip(ends[::2], ends[1::2]):
             stops = [a, *[c for c in cuts if a + .5 < c < b - .5], b]
@@ -152,7 +154,8 @@ def car(v):
     outside(s, A, P, v)
     ends(s, A, P, v)
     if v.near:
-        inside(s, A, P, v)
+        if v.panes != "grilles":
+            inside(s, A, P, v)
         roof(s, A, P, v)
     under(s, A, P, v)
     writing(s, A, P, v)
@@ -193,6 +196,14 @@ def outside(s, A, P, v):
 def openings(P, v):
     """[(the opening in the sheet, the clear parts of its panes, kind, joints)]."""
     S, out, n = P.S, [], P.corner
+    if v.panes == "grilles":                                                    # in pairs over the machine room, clear of the doors
+        z0, z1, k = P.high - 1.72, P.high - .98, max(2, round((2 * P.L - 2.4) / 3.1))
+        for x in np.linspace(-P.L + 1.9, P.L - 1.9, k):
+            for a, b in ((x - 1.12, x - .04), (x + .04, x + 1.12)):
+                if all(b < q - h - .2 or a > q + h + .2 for q, h in P.doors):
+                    o = box(a, S.at_z(z0), b, S.at_z(z1), .03, n)
+                    out.append((o, [o], "grille", []))
+        return out
     if v.panes == "band":
         for g, (p, q, z0, z1, _f, _d) in enumerate(P.groups):
             o = box(p, S.at_z(z0), q, S.at_z(z1), .10, n)
@@ -216,6 +227,8 @@ def frosted(P):
 
 def window(s, A, P, v, o, clear, kind, posts):
     """A pane in its rubber: the black print round its edge, the clear part, the reveal to the lining behind."""
+    if kind == "grille":
+        return grille(A, v, o)
     if not v.near:
         A.sheet("WINDOW GLASS", "gloss", o, d=.004)
         return
@@ -243,6 +256,22 @@ def window(s, A, P, v, o, clear, kind, posts):
         A.panel("WINDOW BAR", "black", box(b[0] + .03, z - .012, b[2] - .03, z + .012), d=-.012, r=.003, deep=.012)
 
 
+def grille(A, v, o):
+    """An air inlet: a frame, blades that lean out, a dark net behind them. It follows the side's bend."""
+    if not v.near:
+        A.sheet("SIDE GRILLE", "greypaint", o, d=.004)
+        return
+    b = o.bounds()
+    A.sheet("SIDE GRILLE NET", "dark", o, d=-.045)
+    A.ring("SIDE GRILLE FRAME", "zinc", o, [(-.030, -.040), (-.030, .006), (.012, .006), (.012, -.002)] if v.close else [(-.030, .005), (.012, .003)])
+    n = v.pick(13, 8, 3)
+    for z in np.linspace(b[1], b[3], n + 2)[1:-1]:
+        q = box(b[0] + .028, z - .018, b[2] - .028, z + .018)
+        A.sheet("SIDE GRILLE BLADE", "greypaint", q, d=lambda x, s, z=z: -.004 - .030 * (s - z + .018) / .036, bend=lambda x, s: (0 * x, .8 + 0 * s))
+    x = (b[0] + b[2]) / 2
+    A.panel("SIDE GRILLE POST", "greypaint", box(x - .012, b[1] + .02, x + .012, b[3] - .02), d=.002, r=.002 if v.close else 0, deep=.03)
+
+
 def door(s, A, P, v, x, h, d):
     """A door of one or two leaves in its frame: rubber in the joint, tall panes, buttons, a step below, a lamp over it."""
     S = P.S
@@ -252,19 +281,19 @@ def door(s, A, P, v, x, h, d):
         for p in panes:
             A.sheet("DOOR GLASS", "gloss", p, d=.006)
         return
-    A.panel("DOOR SEAL", "rubber", grown(d, .006) - grown(d, -.012), d=-.010, r=0)
+    A.panel("DOOR SEAL", "rubber", grown(d, .008) - grown(d, -.014), d=-.012, r=0)
     for lf, p in zip(leaves, panes):
-        A.panel("CAR DOOR", "rail_door", lf - p, d=-.002, r=.005, deep=.030)
+        A.panel("CAR DOOR", "rail_door", lf - p, d=-.016, r=.006, deep=.030)
         c = grown(p, -.024, 24)
-        A.sheet("DOOR GLASS", "glass", c, d=-.006, bend=lambda q, z, m=(p.bounds()[0] + p.bounds()[2]) / 2: (.02 * (q - m), .006 * (z - 2)))
-        A.sheet("DOOR GLASS PRINT", "frit", grown(p, -.005) - c, d=-.006)
-        A.ring("DOOR GLASS RUBBER", "rubber", grown(p, -.002, 24), [(-.008, -.007), (-.004, .002), (.004, -.004)])
-        A.sheet("DOOR BACK", "rail_door", lf - p, d=-.045, back=True)
-        A.ring("DOOR REVEAL", "rail_door", c, [(.004, -.008), (.010, -.045)])
+        A.sheet("DOOR GLASS", "glass", c, d=-.020, bend=lambda q, z, m=(p.bounds()[0] + p.bounds()[2]) / 2: (.02 * (q - m), .006 * (z - 2)))
+        A.sheet("DOOR GLASS PRINT", "frit", grown(p, -.005) - c, d=-.020)
+        A.ring("DOOR GLASS RUBBER", "rubber", grown(p, -.002, 24), [(-.008, -.021), (-.004, -.012), (.004, -.018)])
+        A.sheet("DOOR BACK", "rail_door", lf - p, d=-.055, back=True)
+        A.ring("DOOR REVEAL", "rail_door", c, [(.004, -.022), (.010, -.055)])
     z0, z1 = P.door_z
     s0 = S.at_z(z0)
     if len(leaves) > 1:                                                        # the finger guard where the leaves meet
-        A.panel("DOOR EDGE", "rubber", box(x - .010, s0 + .01, x + .010, S.at_z(z1) - .01), d=-.004, r=.003 if v.close else 0, deep=.01)
+        A.panel("DOOR EDGE", "rubber", box(x - .010, s0 + .01, x + .010, S.at_z(z1) - .01), d=-.014, r=.003 if v.close else 0, deep=.01)
     # ---- the button, at the height the rule wants it: a green ring with a dark middle
     bx = x + (.30 * h if len(leaves) > 1 else -h * .78)
     zb = z0 + 1.0
@@ -481,6 +510,9 @@ def roof(s, A, P, v):
         k = S.s[np.searchsorted(-S.P[:, 0][::1], -y)] if y < S.P[:, 0].max() else lo
         if k > lo:
             A.panel("ROOF RIB", "roofgrey", box(-L + .05, k - .010, L - .05, k + .010), d=.010, r=.003 if v.close else 0, deep=.010)
+    if v.near and L > 4:                                                         # flat covers in the roof, screwed down
+        for x in np.arange(-L + 2.2, L - 1.6, 4.4):
+            A.panel("ROOF COVER", "roofgrey", box(x - .55, S.end - .62, x + .55, S.end - .10, .05), d=.012, r=.004 if v.close else 0, deep=.012)
 
 
 def under(s, A, P, v):
@@ -498,6 +530,7 @@ def under(s, A, P, v):
         for x0, x1 in ((-L + .03, a0 + .02), (a1 - .02, L - .03)):          # the frame over the bogies
             if x1 - x0 > .2:
                 s.box("SOLE BAR", "chassis", (x0, x1), (w - .30, w - .09), (zb - .09, zb + .004), .008, 1, both=True)
+        beside(s, v, P, zb)
         lo, hi = S.at_z(P.foot) + .15, S.at_z(P.entry if P.lowdeck else P.top_low) - .06
         if hi - lo > .16 and v.close:                                         # hatches in the skirt with their locks
             step = 1.32
@@ -528,6 +561,27 @@ def under(s, A, P, v):
     if v.near:
         for y, r, m in ((.50, .020, "galv"), (.42, .013, "copper"), (-.46, .020, "galv")):
             s.put(tube("PIPE", m, [(a0, y, zb - .09), (a1, y, zb - .09)], r, v.pick(8, 5, 3)))
+
+
+def beside(s, v, P, zb):
+    """Before and behind each bogie, where daylight showed: a wall of sheet across, a sand box with its hose on each side, an air tank, pipes and cables along the middle."""
+    w, L = P.S.w, P.L
+    for x, k in ((v.front_x, 1), (v.rear_x, -1)):
+        far, reach = k * L - x, v.gear_half + .16                              # from the bogie's middle to the car's end; what the bogie needs
+        for d in (1, -1):                                                      # towards the car's end, towards its middle
+            room = far * k - reach if d > 0 else abs(x - (P.mid + k * P.a)) - reach
+            if room < .34 or abs(x) > L - .3:
+                continue
+            q, half = x + k * d * (reach + min(room, .9) / 2), min(room, .9) / 2 - .06
+            s.box("BOGIE WALL", "dark", (q + k * d * (half - .02), q + k * d * half), (-w + .16, w - .16), (max(.46, zb - .52), zb), 0, 0)
+            if half > .13:
+                s.box("SAND BOX", "chassis", (q - min(.17, half), q + min(.17, half)), (w - .52, w - .17), (zb - .40, zb - .02), .015, 1, both=True)
+                if v.close:
+                    s.box("SAND BOX LID", "greypaint", (q - .09, q + .09), (w - .175, w - .163), (zb - .20, zb - .06), .004, 0, both=True)
+                    for y in (w - .35, -w + .35):
+                        s.put(tube("SAND HOSE", "rubber", [(q, y, zb - .40), (q - k * d * .05, y, zb - .50), (q - k * d * .16, y * .93, zb - .58)], .018, 7, spline=3))
+        for y, r, m in ((.40, .018, "galv"), (.33, .012, "copper"), (-.38, .024, "blackpaint")):
+            s.put(tube("PIPE", m, [(max(-L + .1, x - 2.0), y, zb - .05), (min(L - .1, x + 2.0), y, zb - .05)], r, v.pick(7, 4, 3)))
 
 
 def locker(s, v, kind, x, half, top, w, k):
@@ -567,8 +621,7 @@ def writing(s, A, P, v):
     spots = blank(P)
     if spots:
         x, wide, z, tall = spots[0]
-        y = float(S.yz(S.at_z(z))[0])
-        s.logo += [(k, x, z, min(2.6, wide * .8), tall, y + .004) for k in (1, -1)]
+        s.logo += [(k, x, z, min(2.6, wide * .8), tall, None) for k in (1, -1)]                 # None = laid on the skin: this side is bent
     if not v.near:
         return
     zn = min(P.S.at_z(P.foot) + .06, 1.4) if P.top_low - P.foot > .1 else P.top_low + .09
@@ -586,12 +639,21 @@ def writing(s, A, P, v):
     for x, h in P.doors:
         z = P.door_z[1] - .22
         q = x + h + .13
+        zs = S.at_z(z)
+        A.panel("CLASS SIGN", "wear_blue", box(q - .085, zs - .03, q + .085, zs + .20, .02), d=.0012, r=.0008, deep=.001)          # a sign of its own: read on any paint
+        y = float(max(S.yz(np.linspace(zs, zs + .17, 5))[0])) + .0015                                                            # (the wall bends: the letter stands clear of it from foot to top)
         for sgn in (1, -1):
-            y = float(S.yz(S.at_z(z))[0])
             R = np.stack([np.array([-sgn, 0, 0.]), np.array([0, 0, 1.]), np.array([0, sgn, 0.])], 1)
-            for p in M.letters(cls, .17, "rail_linen", weight=.15):
+            for p in M.letters(cls, .14, "rail_linen", weight=.15):
                 b = p.V[:, 0].mean()
-                s.put(p.moved(R, (q + sgn * b, sgn * (y + .004), z)))
+                s.put(p.moved(R, (q + sgn * b, sgn * y, z + .018)))
+        # ---- beside the door: a flap over the emergency handle, a small notice under it
+        q = x - h - .13
+        zs = S.at_z(P.door_z[0]) + 1.42
+        if q > -P.L + .15:
+            A.panel("DOOR FLAP GAP", "dark", box(q - .066, zs - .081, q + .066, zs + .081, .015), d=.0006, r=0)
+            A.panel("DOOR FLAP", "tap_red", box(q - .060, zs - .075, q + .060, zs + .075, .012), d=.003, r=.002, deep=.003)
+            A.panel("DOOR NOTICE", "tap_yellow", box(q - .045, zs - .185, q + .045, zs - .105, .006), d=.0012, r=.0006, deep=.001)
 
 
 def blank(P):
@@ -601,7 +663,7 @@ def blank(P):
     for a, b in zip(edges[::2], edges[1::2]):
         if P.lowdeck or P.top_low - P.foot > .1:
             a, b = max(a, P.mid - P.a + .4), min(b, P.mid + P.a - .4)
-        tops = [z0 for p, q, z0, *_r in P.panes if q > a + .02 and p < b - .02]
+        tops = [z0 for p, q, z0, *_r in P.panes if q > a + .02 and p < b - .02] or [P.high - 1.72] * (P.v.panes == "grilles")
         if b - a < .9 or not tops:
             continue
         lo, hi = P.foot + .20, min(tops) - .07
@@ -610,7 +672,7 @@ def blank(P):
 
 
 LOOK = (
-    Field("panes", "Its windows", (Option("single", "Separate windows"), Option("band", "One dark band of glass"), Option("small", "Small and high"))),
+    Field("panes", "Its windows", (Option("single", "Separate windows"), Option("band", "One dark band of glass"), Option("small", "Small and high"), Option("grilles", "None: air grilles, a machine room"))),
     Number("pane_wide", "Windows' width", .55, 2.2, .05),
     Field("skirt", "Under the floor", (Option("open", "Open: boxes and tanks"), Option("full", "Smooth skirts"))),
     Field("inside", "Inside", (Option("second", "Seats two and two"), Option("first", "First class, two and one"), Option("dining", "Restaurant"), Option("beds", "Sleeping compartments"), Option("empty", "Empty"))),
@@ -623,7 +685,7 @@ def made(**own):
     d = carriage(COACH, **own)
     d["usual"] = {"body_pane_wide": 1.35, **d["usual"]}
     d["doors"] = doors
-    return {**d, "fields": (*d["fields"], *LOOK), "close": True, "says": ("number", "name", "mark"), "version": 2}
+    return {**d, "asks": (*d["asks"], "gear_half"), "fields": (*d["fields"], *LOOK), "close": True, "says": ("number", "name", "mark"), "version": 2}
 
 
 MODULES = (

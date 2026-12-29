@@ -107,7 +107,8 @@ class Side:
         self.xs = None                                                         # lines across the length, for a sheet that is not quite even
 
     def sheet(self, name, mat, c, d=0.0, wave=0.0, both=True, back=False, zone=0, bend=None):
-        """The outline ``c`` laid on the section, ``d`` out of it. ``wave`` = how uneven its shine is (an angle); ``bend(x, s)`` = how much the shine turns (along x, along s)."""
+        """The outline ``c`` laid on the section, ``d`` out of it. ``wave`` = how uneven its shine is (an angle); ``bend(x, s)`` = how much the shine turns (along x, along s).
+        ``d`` may be a function of them too: a blade that leans."""
         Vs, Ts, n = [], [], 0
         b = c.bounds()
         if c.is_empty():
@@ -125,7 +126,7 @@ class Side:
         V2, T = np.concatenate(Vs), np.concatenate(Ts)
         V2, T = weld(np.concatenate([V2, np.zeros((len(V2), 1))], 1), T, 2e-5)
         x, s = V2[:, 0], V2[:, 1]
-        V, N = self.S.lay(x, s, d)
+        V, N = self.S.lay(x, s, d(x, s) if callable(d) else d)
         if wave or bend is not None:
             gx = gs = 0
             if wave:

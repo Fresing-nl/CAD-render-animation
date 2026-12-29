@@ -48,20 +48,28 @@ def foot(v):
     return [plate("SEAT FOOT", "rail_shell", rounded([(.10, 0), (.38, 0), (.36, .03), (.27, .05), (.27, .36), (.20, .36), (.20, .05), (.12, .03)], .015, 2), SIDE, -.03, .03, .006)]
 
 
+def ball(name, mat, line, n, flat, at):
+    """A turned shape, a little longer than wide: a head is no ball."""
+    p = revolve(name, mat, line, n, "z")
+    p.V = p.V * [flat[0], flat[1], 1.0]
+    return p.moved(t=at)
+
+
 def person(k, close):
     """Somebody on a seat, looking to +x; ``k`` chooses clothes, hair, build."""
     top = ("wear_dark", "wear_red", "wear_light", "wear_blue")[k % 4]
     low = ("wear_blue", "wear_dark")[(k // 2) % 2]
     hair = ("wear_dark", "rail_wood", "wear_light")[(k // 3) % 3]
     h = .97 + .05 * ((k * 7) % 5) / 4
-    n = 10 if close else 6
+    n = 16 if close else 6
     s = 1 if close else 0
     body = rounded([(.10, .47), (.33, .47), (.34, .60), (.30, .86), (.24, h - .02), (.12, h), (.07, .86), (.06, .60)], .05, 3 if close else 1)
     out = [plate("PERSON", top, body, SIDE, -.185, .185, .05 if close else 0), rbox("PERSON", low, (.42, .34, .14), (.40, 0, .55), .05, s), rbox("PERSON", low, (.13, .32, .44), (.60, 0, .27), .04, s),
-           revolve("PERSON HEAD", "skin", [(0, -.125), (.055, -.11), (.082, -.05), (.085, .02), (.062, .09), (0, .118)], n, "z").moved(t=(.205, 0, h + .175)),
-           revolve("PERSON HAIR", hair, [(.093, -.03), (.096, .03), (.072, .10), (0, .132)], n, "z").moved(t=(.185, 0, h + .18))]
+           ball("PERSON HEAD", "skin", [(0, -.122), (.040, -.112), (.064, -.075), (.076, -.020), (.080, .030), (.066, .085), (0, .118)], n, (1.14, .94), (.205, 0, h + .140)),
+           ball("PERSON HAIR", hair, [(.070, -.045), (.084, -.005), (.087, .045), (.074, .088), (.046, .116), (0, .127)], n, (1.10, 1.0), (.188, 0, h + .142))]
     if close:
-        out += [revolve("PERSON", "skin", [(.05, -.08), (.048, .06)], 8, "z").moved(t=(.19, 0, h + .03))]
+        out += [ball("PERSON", "skin", [(.056, -.07), (.050, .07)], 10, (1.0, 1.0), (.19, 0, h + .02)), rbox("PERSON", "skin", (.028, .022, .040), (.296, 0, h + .137), .008, 1),
+                *[rbox("PERSON", "skin", (.07, .06, .045), (.24 + .30 + .1 * (k % 3), y * .52, .715), .018, 1) for y in (.20, -.20)]]
         hand = .30 + .1 * (k % 3)
         for y in (.20, -.20):
             out.append(tube("PERSON", top, [(.18, y, h - .08), (.22, y * 1.12, .74), (.22 + hand, y * .55, .72)], .043, 7, spline=3))

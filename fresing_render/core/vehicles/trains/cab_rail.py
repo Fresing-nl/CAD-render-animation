@@ -15,7 +15,7 @@ from .. import machine_kit as M, words
 from ..cab_kit import Cab, Tapered, _round, curve, side_line, sym
 from ..kit import FRONT, SIDE, TOP, cutter, part, plate, rbox, rect, revolve, rounded, tube
 from ..modular import Values
-from ..parts import Lamp, bar, both_sides, bowl, tagged
+from ..parts import Lamp, bar, both_sides, bowl, lamp_over, tagged
 from ..train_frame import SHELF, Field, Head, Option
 from . import _inside as I
 from ._look import LIMITS, Look, detail, train_lamp
@@ -172,6 +172,16 @@ def _made(kind, wide, floor, high, reach, lamps, mask, closed, sign, pivot, half
         return _head(SHEETS[kind], v)
 
 
+def covered(sh, c, v):
+    """How far a nose must reach to hold the coupler inside it: its face, its upper and lower corners, the cone that stands before it."""
+    X = sh.long + v.reach
+    P = np.array([(X - .05, y, z) for y in (-.16, .16) for z in (.72, 1.20)] + [(X + .02, y, z) for y in (-.12, .12) for z in (.88, 1.14)] + [(X + .02, y, 1.28) for y in (-.11, .11)] + [(X + .115, y, z) for y in (-.11, .11) for z in (.98, 1.08)])
+    out = v.reach + .06
+    while out < v.reach + .6 and nose(sh, c, Facts(v, sh), out).field(P).max() > -.03:
+        out += .04
+    return out
+
+
 def head(v):
     pivot = (v.front_x if v.end == "front" else -v.rear_x) - v.length / 2                       # of the bogie nearest to it, from where the car begins
     long = SHEETS[v._module.id].long
@@ -202,7 +212,7 @@ def _head(sh, v):
     s, c = Look(v, LIMITS["head"], 0, drop=("DESK", "SEAT")), Size(sh, v.wide, v.high)
     auto = v.reach < .5                                                              # with an automatic coupler the nose reaches round it; buffers want it behind them
     shut = auto and v.cover == "shut"
-    out = v.reach + .06 if shut else max(0.0, v.reach - .20) if auto else 0.0
+    out = covered(sh, c, v) if shut else max(0.0, v.reach - .20) if auto else 0.0
     cab = Cab(v.level)
     B = nose(sh, c, Facts(v, sh), out)
     q = cab.shell(B, keep=v.pick(.80, .42, .9))
@@ -252,7 +262,7 @@ def _head(sh, v):
         q.cut("CAB DOOR", q.s2(door), "body", gap=.008, r=.004, depth=.025, lift=-.003)
         q.seam("DOOR SEAL", door, "side", out=-.004, w=.007, deep=.024, n=90)
     if sh.apron:                                                                     # what is dark round the coupling and under the sides
-        q.cut("FRONT APRON", side([*[(x, h) for x, h in sh.apron], (6, 0), (-1, 0)]), sh.dark, gap=.008, r=.005, depth=.02)
+        q.cut("FRONT APRON", side([*[(x, under + .004 if x < .45 and under > sh.low + .1 and len(sh.apron) > 2 else h) for x, h in sh.apron], (6, 0), (-1, 0)]), sh.dark, gap=.008, r=.005, depth=.02)
     q.S.rest("CAB NOSE", "body", r=.003, depth=.02)
     if v.near:
         q.backing(.055, "dark")
@@ -346,8 +356,8 @@ def front(s, q, c, v, sh, mouth):
         zm = max(h for _y, h in sh.mouth)
         lo = max(h for x, h in sh.apron) if sh.apron else zm
         for sgn in (1, -1):
-            P, N = front_line(q.S, [(sgn * (.60 - .10 * t) * k, z(lo + .02 + (zs - .11 - lo) * t)) for t in np.linspace(0, 1, 12)])
-            s.put(bar("HOOD JOINT", "dark", P + N * .0006, [(0, -.0035), (.0006, 0), (0, .0035)], N))
+            P, N = front_line(q.S, [(sgn * (.60 - .10 * t) * k, z(lo + .02 + (zs - .11 - lo) * t)) for t in np.linspace(0, 1, 40)])
+            s.put(bar("HOOD JOINT", "dark", P + N * .0012, [(0, -.0035), (.0006, 0), (0, .0035)], N))
     # ---- the unit's number beside the middle
     zn = (max(h for _x, h in sh.apron) + max(zs - .10, 1.45)) / 2
     P, N = front_line(q.S, [(0, z(zn))])
@@ -408,10 +418,10 @@ def inside(s, q, c, v, sh, X):
             s.put(rbox("DESK SCREEN", "gloss", (.025, .27, .19), (x1 - .50, y, z(zs) + .035), .008, 1))
         s.box("DESK LEVER", "tap_red", (x1 - .80, x1 - .76), (.30, .33), (z(zs) - .18, z(zs) - .06), .008, 1)
     x = sh.seat
-    s.put(*[p.moved(t=(x - .25, 0, fl)) for p in I.seat(v, .50, "seat", 1.25, fine=True)])
+    s.put(*[p.moved(t=(x - .25, 0, fl + .14)) for p in I.seat(v, .50, "seat", 1.25, fine=True)])
     if v.close:
-        s.put(revolve("SEAT POST", "black", [(0, 0), (.16, 0), (.15, .03), (.05, .05), (.05, .38), (0, .38)], 14, "z").moved(t=(x, 0, fl)))
-        s.put(*[p.moved(t=(x - .23, 0, fl), name="DRIVER") for p in I.person(3, True)])
+        s.put(revolve("SEAT POST", "black", [(0, 0), (.16, 0), (.15, .03), (.05, .05), (.05, .52), (0, .52)], 14, "z").moved(t=(x, 0, fl)))
+        s.put(*[p.moved(t=(x - .23, 0, fl + .14), name="DRIVER") for p in I.person(3, True)])
     if sh.display:
         h = z(sh.display)
         x = float(q.B.nose_at(.45, h)) - .085
@@ -422,7 +432,9 @@ def inside(s, q, c, v, sh, X):
             ps = M.letters(SIGNS[v.sign][1], .105, "lens_amber", weight=.15, name="DISPLAY TEXT")
             m = (min(p.V[:, 0].min() for p in ps) + max(p.V[:, 0].max() for p in ps)) / 2
             R = np.stack([np.array([0, 1., 0]), np.array([0, 0, 1.]), np.array([1., 0, 0])], 1)
-            s.put(*[p.moved(R, (x + .001, -m, h - .052)) for p in ps])
+            ps = [tagged(p.moved(R, (x + .001, -m, h - .052)), "sign_letters", "face") for p in ps]
+            s.put(*ps)
+            s.lamps.append(lamp_over("sign_letters", "sign", ps, (1, 0, 0)))
 
 
 def room(B, x, zs, off):

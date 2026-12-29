@@ -273,6 +273,7 @@ _K = (
     Kind("window", "Lit window", "window", WARM, "app", "sea", glow=0.0, bright=0.8, facing=0.3),
     # -- inside a car people ride in (task 0905d1): bright enough to light the room under it by itself, no light of its own to count
     Kind("inside", "Light inside", "pos", (1.0, 0.86, 0.68), "app", glow=0.0, bright=9.0, facing=0.3),
+    Kind("sign", "Lit letters", "pos", (1.0, 0.36, 0.04), "app", glow=0.0, bright=1.6, facing=1.0),
 )
 KINDS = {k.id: k for k in _K}
 CUT_OFF = (-0.010, -0.015)      # R48 6.2.6.1.2: how far a dipped beam's edge falls per metre (headlamps below 0.8 m)

@@ -72,3 +72,16 @@ def test_white_in_front_red_behind_on_a_railcar_with_two_cabs():
     assert len(heads) == 2
     for (p, m), end in zip(sorted(heads, key=lambda q: -q[0].at[0]), ("front", "rear")):
         assert {f: sum(q.function == F.LAMPS[end, f] for q in m.lamps) for f in ("white", "red")} == {"white": 3, "red": 2}
+
+
+@pytest.mark.parametrize("nose", list(NOSES))
+def test_the_coupler_is_inside_its_cover(nose):
+    """An independent look found it: hood and guide of the coupler stood out of the closed nose."""
+    from fresing_render.core.vehicles.trains import cab_rail as R
+    ps = F.FRAME.layout(new(NOSES[nose][0], front="auto", head_cover="shut")).pieces()
+    h, end = next(p for p in ps if p.module.id == nose), max((p for p in ps if p.module.role == "end"), key=lambda p: p.at[0])
+    P = np.concatenate([q.V for q in modular.placed(modular.model_of(end, "near", False, F.BUDGET), end).parts]) - np.array(h.at)
+    sheet, v = R.SHEETS[nose], h.v
+    c, facts = R.Size(sheet, v.wide, v.high), R.Facts(v, sheet)
+    out = R.covered(sheet, c, v)
+    assert R.nose(sheet, c, facts, out).field(P).max() < 0 and out < v.reach + .5
