@@ -42,6 +42,29 @@ def lit(b):
     return b.m("ADD", b.m("COMPARE", level, 1.0, .1), b.m("MULTIPLY", b.m("COMPARE", level, -1.0, .1), _dusk(b)))
 
 
+def sea_wet(b, col, rough):
+    """(colour, roughness) of steel the sea has been over (task 0890f): dark and shining up to where the water stood, running dry in patches from above, a
+    white line where it stands now. The numbers a picture come from ``ship_water.keys``; a ship that never went under has none of them and looks as before."""
+    from .boats import _mix, _noise
+    to, much, sea = (b.attr("INSTANCER", "fr_ship_" + n) for n in ("wet", "shine", "sea"))
+    g = b.new("ShaderNodeNewGeometry")
+    x, y, z = b.split(g.outputs["Position"])
+    p = b.new("ShaderNodeCombineXYZ")
+    for s, v, q in zip(p.inputs, (x, y, z), (1.0, 1.0, .12)):
+        b.put(s, b.m("MULTIPLY", v, q))
+    runs = _noise(b, p.outputs[0], 1.3, 4.0, .62)
+    rest = b.attr("GEOMETRY", "rest", "Vector")
+    high = b.split(rest)[2]                                             # over her own water line, so it turns with her
+    on = b.m("GREATER_THAN", to, .01)
+    below = b.m("SUBTRACT", 1.0, b.step(b.m("SUBTRACT", high, b.m("ADD", to, b.m("MULTIPLY", runs, .25))), -.06, .06))
+    left = b.step(b.m("SUBTRACT", much, b.m("MULTIPLY", b.m("SUBTRACT", runs, .30), 1.1)), .25, .55)
+    share = b.m("MULTIPLY", on, b.m("MULTIPLY", below, left))
+    foam = b.m("MULTIPLY", on, b.m("SUBTRACT", 1.0, b.step(b.m("ABSOLUTE", b.m("SUBTRACT", b.m("SUBTRACT", z, sea), b.m("MULTIPLY", b.m("SUBTRACT", runs, .4), .5))), .03, .16)))
+    col = _mix(b, b.m("MULTIPLY", share, .62), col, b.v("SCALE", col, scale=.42))
+    col = _mix(b, b.m("MULTIPLY", foam, .55), col, (.72, .77, .77))
+    return col, b.m("ADD", b.m("MULTIPLY", rough, b.m("SUBTRACT", 1.0, share)), b.m("MULTIPLY", share, .13))
+
+
 def fill(b, key: str, out) -> None:
     """The nodes of ``key`` into the material builder ``b``, ending in the socket ``out``."""
     from .boats import WEAR, _bump, _mix, _noise, _paint, _surface
@@ -163,7 +186,8 @@ def fill(b, key: str, out) -> None:
     rust = b.m("MAXIMUM", b.m("MULTIPLY", from_seam, .62), spots)
     col = _mix(b, b.m("MULTIPLY", rust, .85), col, _mix(b, fine, *RUST))
     col = _mix(b, b.m("MULTIPLY", seams, .26 if hull and not waterline else .50), col, b.v("SCALE", col, scale=.45))
-    link(_surface(b, col, b.m("ADD", rough, b.m("MULTIPLY", rust, .35)), 0.0, .10 if key == "shell" else .22, normal), out)
+    col, rough = sea_wet(b, col, b.m("ADD", rough, b.m("MULTIPLY", rust, .35)))
+    link(_surface(b, col, rough, 0.0, .10 if key == "shell" else .22, normal), out)
 
 
 def _deck(b, rest, x, y, col, wear, big, mid, fine):
@@ -192,6 +216,7 @@ def _deck(b, rest, x, y, col, wear, big, mid, fine):
     c = _mix(b, b.m("MULTIPLY", seams, .50), c, b.v("SCALE", c, scale=.38))
     rough = b.m("SUBTRACT", .84, b.m("MULTIPLY", wet, .58))
     h = b.m("ADD", b.m("MULTIPLY", seams, .006), b.m("ADD", b.m("MULTIPLY", _noise(b, rest, .35, 2.0), .02), b.m("MULTIPLY", _noise(b, rest, 45.0, 3.0), b.m("SUBTRACT", .003, b.m("MULTIPLY", wet, .0035)))))
+    c, rough = sea_wet(b, c, rough)
     return _surface(b, c, rough, normal=_bump(b, h, 1.0, 1.0))
 
 
