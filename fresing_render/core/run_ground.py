@@ -175,7 +175,8 @@ def _put(sim, i0: int, j0: int, S, L, ch) -> None:
 @dataclass
 class Pit:
     """Its floor: ``x``, ``y`` the middle, ``along`` = the way the line goes there, ``long`` x ``wide`` m, ``deep`` m below the ground as it was.
-    Its sides slope as the soil lies (``soil``). Open from picture ``k`` on."""
+    Its sides slope as the soil lies (``soil``). Open from picture ``k`` on. ``face``: its end ahead is cut upright, close behind the machine that
+    stands there (it holds as a slot's walls do)."""
     x: float
     y: float
     along: float
@@ -184,6 +185,7 @@ class Pit:
     deep: float = 2.0
     soil: str = "Dry sand"
     k: int = 0
+    face: bool = False
 
     def __post_init__(self):
         for name, words in (("long", "length"), ("wide", "width"), ("deep", "depth")):
@@ -206,9 +208,11 @@ class Pit:
         """The pit's own surface at x, y: ``ground`` where it does not reach."""
         c, s = math.cos(self.along), math.sin(self.along)
         dx, dy = np.asarray(x) - self.x, np.asarray(y) - self.y
-        u, v = np.abs(dx * c + dy * s) - 0.5 * self.long, np.abs(-dx * s + dy * c) - 0.5 * self.wide
+        on = dx * c + dy * s
+        u, v = np.abs(on) - 0.5 * self.long, np.abs(-dx * s + dy * c) - 0.5 * self.wide
         out = np.hypot(np.maximum(u, 0.0), np.maximum(v, 0.0))
-        return np.minimum(ground, ground - self.deep + out * self.rise)
+        z = np.minimum(ground, ground - self.deep + out * self.rise)
+        return np.where(on > 0.5 * self.long, ground, z) if self.face else z
 
     def __call__(self, k: int, sim) -> None:
         if k != self.k:
@@ -238,6 +242,14 @@ class Pit:
         away |= shut
         if away.any():
             f.write_slots(i0, j0, tuple(np.full((n, n), a[0, 0], a.dtype) for a in NONE), away)
+        if self.face:                                           # what lies at the foot of the upright end is held open: the end stands
+            left = (0.5 * self.long - (x - self.x) * math.cos(self.along) - (y - self.y) * math.sin(self.along)).astype(F)
+            foot = inside & (left < F(max(3.0 * c, 0.15)))
+            if foot.any():
+                B, W, U, K, E, X = f.read_slots(i0, j0, n, n)
+                edge = foot | (left <= 0) & (left > F(-3.0 * c)) & (K == 0)       # (just behind it too: how far it is decides where it is drawn)
+                f.write_slots(i0, j0, (np.where(foot, to, B), np.where(foot, F(0), W), U, np.where(foot, np.int16(-1), K),
+                                       np.where(foot, left, np.maximum(E, left)), np.where(foot, F(0), X)), edge)
         _put(sim, i0, j0, np.where(ch, to, S), np.where(ch, new, L), ch)
 
 
@@ -282,6 +294,67 @@ class Trench:
 
 
 @dataclass
+class Lead:
+    """Where the tool goes in as it drives, the guide behind it comes to ground that is not dug yet, or not as deep as it stands: it opens the slot
+    there itself, down to its own lower edge. ``poses`` (n, 3) and ``depth`` (n,) per picture; ``foot`` (m, 2) = metres along the machine and how far
+    its lower edge is over its deepest place there; ``dig`` = where the part ahead of it digs; ``half`` = half the slot's width."""
+    poses: np.ndarray
+    depth: np.ndarray
+    s: np.ndarray
+    foot: np.ndarray
+    dig: float
+    half: float
+
+    def __post_init__(self):
+        self.poses, self.foot = np.asarray(self.poses, float).reshape(-1, 3), np.asarray(self.foot, float).reshape(-1, 2)
+        self.depth, self.s = np.asarray(self.depth, float), np.asarray(self.s, float)
+        way = np.maximum.accumulate(self.s) + np.arange(len(self.s)) * 1e-9
+        dug = np.interp(self.s - (self.dig - self.foot[0, 0]), way, self.depth, left=0.0)      # how deep it was dug where the mouth is now
+        self.on = (self.depth > 0.02) & (self.depth - dug > 0.01)
+
+    def __call__(self, k: int, sim) -> None:
+        if k < 1 or k >= len(self.poses) or not self.on[k]:
+            return
+        p, q = self.poses[k - 1], self.poses[k]
+        on = math.hypot(q[0] - p[0], q[1] - p[1])
+        n = min(max(int(math.ceil(on / max(2.0 * sim.f.cell, 0.1))), 1), 40)
+        for i in range(n):
+            g = (i + 1.0) / n
+            self._open(sim, p + (q - p) * g, float(self.depth[k - 1] + (self.depth[k] - self.depth[k - 1]) * g))
+
+    def _open(self, sim, at, deep: float) -> None:
+        f = sim.f
+        c, co, si = f.cell, math.cos(at[2]), math.sin(at[2])
+        low = self.foot[self.foot[:, 1] < deep]
+        if not len(low):
+            return
+        a0, a1 = float(low[0, 0]) - 0.05, float(low[-1, 0]) + c
+        mid, r = 0.5 * (a0 + a1), 0.5 * math.hypot(a1 - a0, 2 * self.half) + 3 * c
+        mx, my = at[0] + mid * co, at[1] + mid * si
+        i0, j0, n = math.floor((mx - r) / c), math.floor((my - r) / c), int(math.ceil(2 * r / c)) + 1
+        x = (np.arange(i0, i0 + n) + 0.5) * c - at[0]
+        y = ((np.arange(j0, j0 + n) + 0.5) * c - at[1])[:, None]
+        u, v = x * co + y * si, -x * si + y * co
+        E1 = np.minimum(self.half - np.abs(v), u - a0).astype(F)
+        ground = f.read_undug(i0, j0, n, n)
+        to = (ground - deep + np.interp(u, self.foot[:, 0], self.foot[:, 1])).astype(F)
+        on = (np.abs(v) < self.half) & (u > a0) & (u < a1) & (to < ground - F(0.01))
+        S, L = f.read(i0, j0, n, n)
+        ch = on & (S > to + F(0.003))
+        if not ch.any():
+            return
+        B, W, U, K, E, X = f.read_slots(i0, j0, n, n)
+        firm = np.where(ch, (S - L) + L / f.soil.swell - to, 0).astype(F)
+        mine = K > 0                                            # in the slot of the part ahead it waits again to fill it
+        W = np.where(mine, W + np.maximum(firm, 0), W).astype(F)
+        sim.taken += float(firm[~mine].sum(dtype=np.float64)) * c * c + float(np.minimum(firm[mine], 0).sum(dtype=np.float64)) * c * c
+        near = (np.abs(v) < self.half + 2 * c) & (u > a0 - 2 * c) & (u < a1) & (to < ground - F(0.01)) & ~mine
+        E = np.where(near, np.maximum(E, E1), E)
+        f.write_slots(i0, j0, (np.where(ch, np.minimum(B, to), B), W, U, np.where(ch & (K == 0), np.int16(-1), K), E, np.where(ch, F(0), X)), ch | near)
+        _put(sim, i0, j0, np.where(ch, to, S), np.where(ch, F(0), L), ch)
+
+
+@dataclass
 class Bank:
     """A low bank along ``line`` (n, 2), ``wide`` m to each side and ``high`` over the ground, thrown on in picture ``k``."""
     line: np.ndarray
@@ -309,7 +382,11 @@ class Bank:
         S, L = f.read(i0, j0, nx, ny)
         lump = 0.75 + 0.5 * smooth_noise(np.arange(i0, i0 + nx)[None, :], np.arange(j0, j0 + ny)[:, None], max(0.4 / c, 1.0), 17)
         to = f.read_undug(i0, j0, nx, ny) + self.high * lump * np.clip(1.0 - (far / self.wide) ** 2, 0.0, 1.0)
-        add = np.where((far < self.wide) & (f.read_slots(i0, j0, nx, ny)[3] == 0), np.maximum(to - S, 0.0), 0.0).astype(F)
+        B, W, U, K, E, X = f.read_slots(i0, j0, nx, ny)
+        shut = (far < self.wide) & (K == -1) & (to - S < 1.0)       # the shallow end of a slot that stands open is filled with it
+        if shut.any():
+            f.write_slots(i0, j0, (B, W, U, np.where(shut, np.int16(0), K), np.where(shut, F(NONE[4][0, 0]), E), X), shut)
+        add = np.where((far < self.wide) & ((K == 0) | shut), np.maximum(to - S, 0.0), 0.0).astype(F)
         ch = add > 1e-4
         if not ch.any():
             return
@@ -324,19 +401,21 @@ class After:
     pits: list = field(default_factory=list)
     trench: Trench | None = None
     banks: list = field(default_factory=list)
+    lead: Lead | None = None
 
     def __call__(self, k: int, sim) -> None:
-        for one in (*self.pits, *self.banks, *([self.trench] if self.trench is not None else [])):
+        for one in (*([self.lead] if self.lead is not None else []), *self.pits, *self.banks, *([self.trench] if self.trench is not None else [])):
             one(k, sim)
         if self.marks is not None:
             self.marks(k, sim)
 
     @property
     def key(self) -> tuple:
-        m, t = self.marks, self.trench
-        return (None if t is None else (t.x, t.y, t.along, t.long, t.wide, t.k, t.end, t.deep),
+        m, t, q = self.marks, self.trench, self.lead
+        return (None if q is None else (q.poses.tobytes(), q.depth.tobytes(), q.foot.tobytes(), q.dig, q.half),
+                None if t is None else (t.x, t.y, t.along, t.long, t.wide, t.k, t.end, t.deep),
                 tuple((np.asarray(b.line).tobytes(), b.wide, b.high, b.k) for b in self.banks),
-                tuple((p.x, p.y, p.along, p.long, p.wide, p.deep, p.soil, p.k) for p in self.pits),
+                tuple((p.x, p.y, p.along, p.long, p.wide, p.deep, p.soil, p.k, p.face) for p in self.pits),
                 None if m is None else (m.amount, tuple((q.x, q.y, q.half, q.wide) for q in m.shoes), m.poses.tobytes()))
 
 
@@ -388,4 +467,4 @@ def turf(walls_left, walls_right, s, when, grass, amount: float = 1.0, seed: int
     return Turf(got[0], got[1], got[2], got[3], got[4].astype(int), np.ceil(got[5]).astype(int))
 
 
-__all__ = ["After", "Bank", "Marks", "Pit", "Shoe", "Trench", "Turf", "sections_at", "turf"]
+__all__ = ["After", "Bank", "Lead", "Marks", "Pit", "Shoe", "Trench", "Turf", "sections_at", "turf"]

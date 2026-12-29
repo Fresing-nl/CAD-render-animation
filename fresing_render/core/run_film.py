@@ -336,13 +336,13 @@ def over_pit(pit, way: int = 1, q=0.0) -> tuple:
 
 
 def at_ends(mouth, q=0.0) -> tuple:
-    """(eye (n, 3), what it looks at) over the slot where the cables end: ``mouth`` = (x, y, z of the ground, heading, depth) of the guide's way out as
-    the machine stops there. It looks down along the slot at the guide's foot."""
+    """(eye (n, 3), what it looks at) in the open pit where the cables end: ``mouth`` = (x, y, z of the ground, heading, depth) of the guide's way out as
+    the machine stops there. It looks from over the pit's floor at the guide's foot in the upright end, the cables' ends before it."""
     q = np.atleast_1d(np.asarray(q, float))
     c, s = math.cos(mouth[3]), math.sin(mouth[3])
-    back, side = 6.4 + 0.5 * q, 1.1
-    return (np.stack([mouth[0] - back * c - side * s, mouth[1] - back * s + side * c, np.full(len(q), mouth[2] + 1.35 * mouth[4])], axis=1),
-            np.array([mouth[0] - 2.6 * c, mouth[1] - 2.6 * s, mouth[2] - 0.75 * mouth[4]]))
+    back, side = 5.6 + 0.8 * q, 2.0
+    return (np.stack([mouth[0] - back * c - side * s, mouth[1] - back * s + side * c, np.full(len(q), mouth[2] + 0.5 * mouth[4] + 0.5)], axis=1),
+            np.array([mouth[0] - 0.9 * c, mouth[1] - 0.9 * s, mouth[2] - 0.7 * mouth[4]]))
 
 
 def eyes(sched: Schedule, places, heading, takes, size, ground=None, fps: float = 25.0, pit=None, ends=None) -> tuple:

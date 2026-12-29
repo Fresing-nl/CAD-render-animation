@@ -52,7 +52,7 @@ VIEWS = [(k, v, d, i) for i, (k, v, d) in enumerate((
     ("FRONT", "Before it", "It goes ahead and looks back at the machine"), ("TOP", "From above", "It looks down on the machine: good for a turn"),
     ("SLOT", "Along the slot", "It follows close behind, low over the slot"), ("FAR", "From far away", "The machine in its landscape"),
     ("PIT", "Into the pit", "It stands over the open pit at the inland end, with the machine beyond it"),
-    ("ENDS", "Where the cables end", "It looks down into the open slot where the cables' ends come out of the guide and lie down")))]
+    ("ENDS", "Where the cables end", "It looks into the open pit: the guide comes up off the cables' ends, and the machine drives away")))]
 _WORK: dict = {}                   # scene.session_uid -> Worked (the last one)
 _FILM: dict = {}                   # scene.session_uid -> Film: what the last Build worked out
 _BUSY = [False]
@@ -577,9 +577,19 @@ def _pit(s, m: C.Machine, depth: float, P, h: float, at_end: bool, soil: str):
     dig = max(float(b.outline[:, 0].max()) for b in blades if b.cuts is not None)
     mx, mz = m.tool.mouth_at(depth) if mouth is not None else (min(float(b.outline[:, 0].min()) for b in blades), -depth)
     deep = float(s.pit_deep) or max(-mz, depth, 0.3)          # (they lie on the slot's bottom)
-    # the cables' ends (``PAST`` behind the way out, ``cable_ends``) lie past its middle, and what was dug ahead of them is inside it too
-    x = max(mx - PAST - 0.15 * float(s.pit_long), dig - 0.5 * float(s.pit_long) - 0.5 * deep)
-    return G.Pit(float(P[0] + x * math.cos(h)), float(P[1] + x * math.sin(h)), h, float(s.pit_long), float(s.pit_wide), deep, soil), x
+    # at the inland end the machine stands right at its upright end; at the start what was dug ahead of the cables' ends is inside it
+    x = max(mx - 0.4 - 0.15 * float(s.pit_long), dig - 0.5 * float(s.pit_long) - 0.5 * deep) if not at_end else _wall(m) - 0.5 * float(s.pit_long)
+    return G.Pit(float(P[0] + x * math.cos(h)), float(P[1] + x * math.sin(h)), h, float(s.pit_long), float(s.pit_wide), deep, soil, face=at_end), x
+
+
+def _wall(m: C.Machine) -> float:
+    """m along the machine of the pit's upright end: close behind it as it stands there, its tool still down."""
+    return min(float(p[0]) for o in m.outlines for p in o.points) - 0.1
+
+
+def _past(m: C.Machine, depth: float) -> float:
+    """m the guide still goes on once the cables' ends are out of it: they lie in the pit, just before its upright end."""
+    return max(float(m.tool.mouth_at(depth)[0]) - _wall(m), 0.0) + 0.4
 
 
 def _soil_name(scene) -> str:
@@ -591,8 +601,6 @@ TURNS = math.radians(12.0)                                 # a turn on the spot 
 UP, OFF = "Tool up", "Drives off"                          # the stretches the run puts in by itself
 
 
-PAST = 2.2                                                 # m the guide still goes on in the slot once the cables' ends are out of it
-SEEN = 3.4                                                 # m of the way with which the film shows them come out
 RISES = 0.065                                              # m the tool comes up per metre driven before a turn on the spot
 STEEP = 0.15                                               # … and at most, where there is little room
 SINKS_IN = 0.065                                           # … and goes in per metre: the guide behind it stands on the slot's bottom all the way
@@ -674,10 +682,8 @@ def work_out(scene, q: dict, rows: list) -> Worked:
         back = -min(p[0] for p in m.outlines[0].points)                        # its tail
         first = secs[0] if w.inland == "START" else secs[-1]
         if first.depth > 0.0:
-            slope = first.depth / G.Pit(0, 0, 0, soil=soil).rise
             if w.inland == "END":
-                _p, x = _pit(s, m, first.depth, (0.0, 0.0), 0.0, True, soil)
-                need = x + 0.5 * float(s.pit_long) + slope + back + 1.0
+                need = back + 2.5                              # it drives off by about its own length
                 w.ends = L - need - 2.0
                 goes = first.depth / first.eases if first.eases else 0.0       # (after a turn it is still going down there)
                 if w.ends < max(first.start + goes + 2.0, 5.0):
@@ -687,7 +693,7 @@ def work_out(scene, q: dict, rows: list) -> Worked:
                     end = min([q.start for q in secs[1:]] + [w.ends])
                     secs[0] = C.replace(secs[0], eases=_sinks(secs[0].depth, 0.9 * end))
                 w.route = C.Route(P, [*secs, C.Section(w.ends, OFF, 0.0, first.speed)], tuple(marks), q["back"], q["own"])
-                w.opens = w.ends + need
+                w.opens = w.ends
             else:
                 w.opens = 0.0
         else:
@@ -867,9 +873,9 @@ def make_takes(scene, w: Worked, again: bool = False) -> None:
         got = [t for t in got if t.s0 < at - 4.0]
         for t in got:
             t.s1 = min(t.s1, at)
-        # (between the two the slot is dug open: a picture nobody sees)
-        to = e - SEEN - 1.6
-        got += [F.Take(at, to, round(min(4.0 + 0.25 * (to - at), 12.0), 1), "SIDE"), F.Take(e - SEEN, e - 0.2, 3.0, "ENDS"), F.Take(L - 0.8, L, 4.0, "PIT")]
+        # (between the two the pit is dug behind it: a picture nobody sees)
+        to = e - 3.0
+        got += [F.Take(at, to, round(min(4.0 + 0.25 * (to - at), 12.0), 1), "SIDE"), F.Take(math.floor(10.0 * e) / 10.0, min(e + 3.0, L - 2.0), 5.0, "ENDS"), F.Take(L - 0.8, L, 4.0, "PIT")]
     s.takes.clear()
     for t in got:
         if t.s1 - t.s0 < 0.1:
@@ -904,12 +910,14 @@ class Film:
         self.rows = np.stack([track.x, track.y, track.heading, sched.at, s, depth, sched.take], axis=1)
 
     def pit_opens(self) -> int | None:
-        """The picture (from 0, of the step) from which the pit is open: the machine stands clear of it, and nobody looks if that can be."""
+        """The picture (from 0, of the step) from which the pit is open: the machine stands clear of it, and nobody sees it come if that can be."""
         if self.w.pit is None or self.w.opens is None:
             return None
-        ok = np.flatnonzero(self.rows[:, 4] >= self.w.opens - 1e-6)
+        ok = np.flatnonzero(self.rows[:, 4] >= self.w.opens - 0.11)
         if not len(ok):
             return None
+        if ok[0] and self.rows[ok[0], 6] != self.rows[ok[0] - 1, 6]:       # (a new piece begins with it)
+            return int(ok[0])
         unseen = ok[self.rows[ok, 6] < 0]
         return int(unseen[0] if len(unseen) else ok[0])
 
@@ -925,12 +933,39 @@ class Film:
         return float(x + m * math.cos(h)), float(y + m * math.sin(h)), h, deep
 
     def trench(self) -> list | None:
-        """The slot open where the film shows the cables come out: ``run_ground.Trench``'s numbers, pictures from 0 of the step."""
-        out, last = self.way_out(), self.pit_opens()
-        if out is None or last is None:
+        """The slot stays open from the pit to where it was dug last, with the guide in it: ``run_ground.Trench``'s numbers, pictures from 0 of the
+        step."""
+        out, first = self.way_out(), self.pit_opens()
+        if out is None or first is None:
             return None
-        first = next((a for (a, _b), t in zip(self.sched.pieces, F.checked(self.takes, float(self.clock.s[-1]))) if t.view == "ENDS"), None)
-        return None if first is None else [*out[:3], SEEN + 4.2, 1.6, max(first - 2, 0), last, out[3]]
+        m = self.w.machine
+        x0, x1 = _wall(m), max(float(b.outline[:, 0].max()) for b in m.tool.at(out[3])[0] if b.cuts is not None) + 0.3
+        on = x1 - float(m.tool.mouth_at(out[3])[0])
+        return [out[0] + on * math.cos(out[2]), out[1] + on * math.sin(out[2]), out[2], x1 - x0, 1.6, first, len(self.rows) + 1, out[3]]
+
+    def lead(self) -> dict | None:
+        """The guide's lower edge, for ``run_ground.Lead``: it opens the slot where the tool goes in and nothing is dug yet under it."""
+        blades, _mouth = self.w.machine.tool.at(0.0)
+        cuts, after = [b for b in blades if b.cuts is not None], [b for b in blades if b.cuts is None]
+        if not cuts or not after:
+            return None
+        dig = max(float(b.outline[:, 0].max()) for b in cuts)
+        u0, u1 = min(float(b.outline[:, 0].min()) for b in after), min(max(float(b.outline[:, 0].max()) for b in after), dig)
+        if u1 - u0 < 0.05:
+            return None
+        u = np.linspace(u0 + 1e-3, u1 - 1e-3, max(int((u1 - u0) / 0.05), 2))
+        low = np.full(len(u), 99.0)
+        for b in after:
+            p = np.asarray(b.outline, float)
+            for a, c in zip(p, np.roll(p, -1, axis=0)):
+                on = (u >= min(a[0], c[0])) & (u <= max(a[0], c[0]))
+                if abs(c[0] - a[0]) > 1e-9:
+                    low = np.where(on, np.minimum(low, a[1] + (u - a[0]) * (c[1] - a[1]) / (c[0] - a[0])), low)
+        keep = low < 98.0
+        if not keep.any():
+            return None
+        low = low - low[keep].min()
+        return {"foot": np.c_[u, low][keep].round(4).tolist(), "dig": dig, "half": 0.5 * max(b.cuts for b in cuts)}
 
     def banks(self) -> list:
         """[(line, picture)]: where a turn on the spot left the cables open, covered as soon as the machine has gone and nobody looks."""
@@ -1033,7 +1068,8 @@ def keep(scene, film: Film, shoes, anim) -> None:
         "anim": anim.name, "f0": film.f0, "fps": film.fps, "pieces": film.sched.pieces, "shoes": [[q.x, q.y, q.half, q.wide] for q in shoes],
         "marks": round(settings(scene).marks / 100.0, 4), "ends": film.w.ends, "inland": film.w.inland,
         "pit": None if pit is None or k is None else [pit.x, pit.y, pit.along, pit.long, pit.wide, pit.deep, pit.soil, k],
-        "trench": film.trench(), "banks": film.banks()})
+        "trench": film.trench(), "banks": film.banks(), "lead": film.lead(), "face": bool(pit is not None and pit.face),
+        "past": _past(film.w.machine, pit.deep) if pit is not None else 0.0})
     idprops.store_array(scene, ROWS, film.rows, np.float64)
 
 
@@ -1074,13 +1110,18 @@ def ground_for(scene, run):
     pits = []
     if q["pit"]:
         x, y, along, long_, wide, deep, soil, k = q["pit"]
-        pits.append(G.Pit(x + h, y + h, along, long_, wide, deep, soil if soil == run.sim.f.soil.name else run.sim.f.soil.name, k + max(k0, 0)))
+        pits.append(G.Pit(x + h, y + h, along, long_, wide, deep, soil if soil == run.sim.f.soil.name else run.sim.f.soil.name, k + max(k0, 0),
+                          bool(q.get("face"))))
     marks = G.Marks([G.Shoe(*v) for v in q["shoes"]], poses, q["marks"]) if q["marks"] > 0 and q["shoes"] else None
     k0, t = max(k0, 0), q.get("trench")
     if t:
         t = G.Trench(t[0] + h, t[1] + h, *t[2:5], t[5] + k0, t[6] + k0, t[7])
     banks = [G.Bank(np.array(line) + h, 0.85, 0.34, k + k0) for line, k in q.get("banks") or ()]
-    return G.After(marks, pits, t or None, banks) if marks is not None or pits or banks else None
+    lead = q.get("lead")
+    if lead:
+        d, s = (np.concatenate([np.repeat(rows[:1, i], k0), rows[:, i]]) for i in (5, 4))
+        lead = G.Lead(poses[:, :3], d, s, lead["foot"], lead["dig"], lead["half"])
+    return G.After(marks, pits, t or None, banks, lead or None) if marks is not None or pits or banks or lead else None
 
 
 def cable_ends(scene, lay, pictures: int):
@@ -1094,7 +1135,7 @@ def cable_ends(scene, lay, pictures: int):
     w = known(scene) or worked(scene)
     if q["inland"] == "START":
         return None, 0.5 * float(q["pit"][3]) + 1.0
-    i = int(np.searchsorted(rows[:, 4], q["ends"] - PAST))
+    i = int(np.searchsorted(rows[:, 4], q["ends"] - q["past"]))
     return min(max(i + q["f0"] - int(scene.frame_start), 1), pictures - 1), None
 
 
