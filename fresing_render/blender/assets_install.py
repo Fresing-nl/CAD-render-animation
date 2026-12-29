@@ -135,7 +135,7 @@ def swap_at_start() -> dict:
     if res.get("state") == "swapped":
         print("Fresing Render (assets):", res["line"])
         assets.forget()
-    elif res.get("state") == "damaged":
+    elif res.get("state") in ("damaged", "none", "dropped") and res.get("line"):
         print("Fresing Render (assets):", res["line"])
     elif res.get("state") == "later":
         print("Fresing Render (assets): the downloaded pack is put in place at a later start –", res.get("line"))

@@ -192,7 +192,7 @@ def test_a_transporter_and_a_truck_made_ready_to_drive_keep_their_load(scene):  
     van = T.put(scene, curtain(), 0, 60)
     van.parent, van.matrix_basis = b, Matrix.Translation((-3, 0, 1.4))
     was, name = place(van), van.name
-    new = vehicle_combos._to_parts(scene, b)
+    new = vehicle_combos.ready(scene, b).top
     assert alive(name) and van.parent == new and same(place(van), was)
 
 

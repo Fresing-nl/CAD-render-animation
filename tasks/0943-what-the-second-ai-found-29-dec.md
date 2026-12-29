@@ -176,6 +176,49 @@ From 0942c: **7 – 14.** Words only, short, in the guide's own tone (`docs/guid
 
 ## Reports
 
+### Report 0945 (29 December 2026)
+
+**What changed** (each finding was first repeated on the old code; the new tests fail there: 28 of 29 – a few only
+because a function they ask did not exist –, and all four quarters of the 100 films: 20 said "Saved" with a picture, the video or
+the note beside them not on the PC)
+
+| Finding | Before | Now |
+| --- | --- | --- |
+| 5 • | a list the server could not read for a moment: the whole render was thrown away | "not there", "cannot be read now" and "damaged" are three answers; it stays and is tried again every 5 s; a damaged one keeps its pictures 7 days |
+| 6 • | "Saved …" while a picture or the video had never arrived; the server deleted its copy | Saved only when every file is on this PC, compared by checksum; the server keeps the render until then. What it cannot give after 3 minutes: the job fails and names it ("Not here: pictures 3, 5–7 of 1–12"); Render again brings the rest |
+| 12 | a 2-frame project with a row of 1,000 pictures sent all of them | only the numbers its films and pictures show (start, length, offset, cyclic as Blender counts: compared with Cycles renders), and the one the project names |
+| 13 | a render that could not be deleted: nothing said, never tried again | the job says so; tried again every 5 s, also after a new start |
+| disk reserve | a part that stands twice in a file counted once; a copy of a finished frame was not counted | both count |
+| whose cache | "Delete it there at once" cleared the user's other projects too | this project's files only |
+
+**100 films, a random fault each** (no read right, server, sender or a card's Blender stopped, disk full here or there; seeds 94500–94599, about
+1 minute in all): every picture is on the PC, or the job names the missing ones and Render again brings them. Under heavy load
+(14 films at once, twice 100) as well. **They found a fault of my own:** deleting and a project coming in could wait for each other,
+and the server stood still for ever. Mended, with a test.
+
+**Tested:** server suites (old and new), the film on the server against the PC's (same pictures), the panel; the old app with
+the new server and the new app with the old server (90 of 90 each). All on Linux, with a stand-in for Blender on the server but for
+the film test. **Not tested:** a server with graphics cards, the sender on Windows, a real network share.
+
+**Outside the brief's file list:** `server/client.py` (few lines: a file that arrives damaged is told apart from a refusal),
+`docs/guide/120-queue.md`, `tasks/0878/SERVER-API.md`.
+
+**Left open**
+- Pictures in Blender's own video editor, rows with an animated number and rows in Geometry Nodes are still sent whole: the app
+  cannot know which it needs.
+- The server needs the new version too to get all of this; until then both sides go on together as before (`PROTOCOL` stays 1).
+- 0966 (Stop reaches the right server) can start when this is on `main`.
+
+**Runs:** one full run (52481412051), green after two pieces were run again alone: a Windows machine that hung fetching the code,
+and a slow Linux machine (test suite 8, over its 15 minutes).
+
+**After train 0.2.717 (red for 0945 alone, "Fifth part"):** 0870d's step **Lift a cable over** came to `main` meanwhile and can make a
+film longer at Build too. It stands in `server_link.LONGER` now, its file in the test's list; a new test does each of the four such
+steps: a row of pictures then goes whole. Its full run (52500145224) is
+green after two pieces that ran over their 15 minutes (truck and cable-window tests, not of this task) were run again alone.
+
+**Model:** Opus · Medium, right for this.
+
 ### 0946 – Restore and load charts
 
 Built on `task/0946-restore-and-charts` from `5a6a8a047`. All seven findings reproduced. Four commits, with failing checks before each fix.

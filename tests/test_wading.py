@@ -310,3 +310,39 @@ def test_the_sea_counts_from_its_own_place():
     for a, b in zip(there.at(x + 4.0, y + 1.5, 3.0, bed), here.at(x, y, 3.0, bed)):
         assert np.allclose(a, b)
     assert here.key() != there.key()
+
+
+@pytest.mark.parametrize("bft", (3.0, 6.0, 9.0))
+def test_the_wash_never_comes_higher_than_the_strip_that_is_asked(coast, bft):
+    """Task 0963: only ground a wave can reach is asked – so nowhere may one come higher than ``Waves.wash`` says."""
+    t = coast[0]
+    hs, tp, gamma = S.wind_sea(bft)
+    spec = S.Spec(hs=hs, tp=tp, gamma=gamma, wind_bft=bft, toward=0.0)
+    d = S.drawn(spec)
+    waves = A.Waves(d, 0.0, (U.pack(Q.make(t, 0.0, spec)), d.rows))
+    rng = np.random.default_rng(int(bft))
+    x, y = rng.uniform(0.0, 60.0, 1500), rng.uniform(-50, 50, 1500)
+    bed = np.asarray(t.height(x, y), float)
+    x, y, bed = x[bed > 0], y[bed > 0], bed[bed > 0]
+    high = waves.highest(x, y, np.arange(0.0, 90.0, 0.45), bed)
+    wet = high > bed
+    assert wet.any() and (bed[wet] < waves.wash(x, y)[wet]).all() and (high[wet] <= waves.wash(x, y)[wet]).all()
+
+
+def test_the_wash_counts_for_the_deck_as_looking_at_every_moment_does(coast):
+    """Task 0963 (0959a 5): a low deck over the sand above the still water. Every height of the deck, along the beach."""
+    t, _shore, waves = coast
+    ground = lambda x, y: np.asarray(t.height(x, y), float)      # noqa: E731
+    times, seen = np.arange(0.0, 60.0, 0.45), set()
+    for x in np.arange(0.5, 14.0, 1.5):
+        for up in (0.0, 0.05, 0.1, 0.3):
+            P = np.eye(4)[None].copy()
+            P[0, :3, 3] = x, 3.0, ground([x], [3.0])[0]
+            deck = np.array([(a, b, up) for a in (-0.1, 0, 0.1) for b in (-0.2, 0, 0.2)])
+            Q_ = deck + P[0, :3, 3]
+            bed = ground(Q_[:, 0], Q_[:, 1])
+            high = waves.highest(Q_[:, 0], Q_[:, 1], times, bed)
+            plain = bool(((high > bed) & (high >= Q_[:, 2])).any())
+            assert (A.how_deep(P, deck, ground, waves, minutes=1).touch is not None) == plain, (x, up)
+            seen.add(plain)
+    assert seen == {True, False}

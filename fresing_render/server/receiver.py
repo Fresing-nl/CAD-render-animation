@@ -173,6 +173,11 @@ def make_handler(farm: Farm):
                 return self.say(200)
             rid = bits[1] if bits[0] == "runs" and len(bits) >= 2 else ""
             run, rest = farm.runs.get((user, rid)), bits[2:]
+            if run is None and (user, rid) in farm.unread:
+                if do == "POST" and rest in (["stop"], ["stop_now"]):         # it hears so when it can be read again
+                    open(os.path.join(farm.root, "users", user, "runs", rid, rest[0]), "w").close()
+                    return self.say(200)
+                raise No(500, "it cannot read this render on its disk now")
             if run is None:
                 if (user, rid) in farm.gone:
                     raise No(410, "this render was started again: the newer one took over")
@@ -183,7 +188,10 @@ def make_handler(farm: Farm):
                 since = int(since) if since.isdigit() else 0
                 over = bool(run.over())           # first whether, then how, then what: what is said is always there
                 jobs = {j["id"]: run.job_state(j, farm.n) for j in run.m["jobs"]}
-                return self.say(200, {"over": over, "jobs": jobs, "epoch": run.epoch, "files": run.ready()[since:]})
+                films = {j["id"]: f for j in run.m["jobs"] if (f := run.film(j))}
+                files = run.ready()[since:]
+                return self.say(200, {"over": over, "jobs": jobs, "epoch": run.epoch, "files": files, "films": films,
+                                      "held": run.held})
             if do == "GET" and rest[0] == "file":
                 return self.file(run, unquote("/".join(rest[1:])), query.removeprefix("from="))
             if do == "GET" and rest == ["log"]:
@@ -198,10 +206,7 @@ def make_handler(farm: Farm):
                     open(run.path(n), "w").close()
                 return self.say(200)
             if do == "DELETE" and not rest:
-                farm.drop_run(run)
-                if query == "all":
-                    farm.store(user).forget()
-                return self.say(200)
+                return self.say(200, {"deleted": farm.drop_run(run, forget=query == "all")})
             raise No(404, "a question it does not know")
 
         def file(self, run, rel: str, start: str):
@@ -211,6 +216,9 @@ def make_handler(farm: Farm):
                 fh = open(run.path(*rel.split("/")), "rb")
             except FileNotFoundError:
                 raise No(404, "there is no such file") from None
+            except OSError:
+                run.not_given(rel)
+                raise No(423, "it cannot read this file on its disk now") from None
             with fh:
                 size = os.fstat(fh.fileno()).st_size
                 at = min(int(start), size) if start.isdigit() else 0
@@ -219,7 +227,14 @@ def make_handler(farm: Farm):
                 self.send_header("Content-Length", str(size - at))
                 self.end_headers()
                 left = size - at
-                while left > 0 and (data := fh.read(min(left, 1 << 20))):
+                while left > 0:
+                    try:
+                        data = fh.read(min(left, 1 << 20))
+                    except OSError:               # (never an answer in the middle of a picture)
+                        run.not_given(rel)
+                        break
+                    if not data:
+                        break
                     self.wfile.write(data)
                     left -= len(data)
                 if left:

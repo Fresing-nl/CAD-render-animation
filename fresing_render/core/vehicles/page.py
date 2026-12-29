@@ -123,6 +123,36 @@ def has_uses(group: str) -> bool:
     return any(spec.get(k) is not None and spec.get(k).group == group for k in truck_uses.kinds_built())
 
 
+def places_of(sp: dict) -> dict:
+    """{id: words}: where a logo can go on this vehicle – only what its shape really has a place for (``spots``: the mixer's upright water tank has none)."""
+    body, d = paint.body_of(sp), spec.design_of(sp)
+    truck = d.frame is not None and spec.get(sp["kind"]).group == "truck"
+    own = getattr(body, "logo_at", ()) or ()
+    has = {s.on for p in d.frame.drawn(sp, False).pieces() if getattr(p.module, "spots", None) is not None for s in p.module.spots(p.v)} if truck or own else set()
+    own = [k for k in own if k in has]
+    side = {"drum": "Drum"} if "drum" in own else {"side": "Sides"}
+    open_rear = "low_tail" in (getattr(body, "gives", ()) or ()) or "drum" in own                 # a hopper, a chute: no plate for it there
+    return {**side, **({"cab": "Doors"} if truck else {}), **({} if open_rear else {"rear": "Rear"}), **{k: spots.NAMES[k] for k in own if k != "drum"},
+            **({"flaps": spots.NAMES["flaps"]} if truck and "flaps" in has else {})}
+
+
+def logo_places(sp: dict) -> list:
+    """The places the logo is chosen for and has on this vehicle; a drum stands for the sides."""
+    ok, got = places_of(sp), sp["paint"].get("logo_at") or ("side",)
+    return [w for w in dict.fromkeys("drum" if w == "side" and "drum" in ok else w for w in ((got,) if isinstance(got, str) else got)) if w in ok]
+
+
+def settled(sp: dict) -> tuple:
+    """(the vehicle, what to say): a logo whose every place is gone with a change stands on the usual one, or it would vanish unsaid."""
+    pt = sp.get("paint") or {}
+    if not pt.get("kit") or not pt.get("logo_at") or spec.design_of(sp) is None or logo_places(sp):
+        return sp, []
+    got = (pt["logo_at"],) if isinstance(pt["logo_at"], str) else pt["logo_at"]
+    was = " and ".join(spots.NAMES.get(w, str(w)).lower() for w in got)
+    now = next(iter(places_of(sp).values())).lower()
+    return {**sp, "paint": {**pt, "logo_at": ["side"]}}, [f"The logo stands on the {now} now: this vehicle has no place for it on the {was}"]
+
+
 def _kept(new: dict, sp: dict, locks) -> dict:
     """``new`` with what is locked on ``sp``: all of it at once, else one after the other as far as this vehicle has it."""
     kept = {f.id: sp.get(f.id) for f in spec.fields(sp) if f.id in locks and spec.field_of(new, f.id) is not None}
@@ -138,7 +168,7 @@ def _kept(new: dict, sp: dict, locks) -> dict:
         new["paint"] = dict(sp["paint"])
     if "dirt" in locks:
         new["dirt"] = sp["dirt"]
-    return new
+    return settled(new)[0]
 
 
 def another_of(mine: list, sp: dict, seed: int, locks=()) -> dict | None:
@@ -291,7 +321,7 @@ class Page:
         else:
             keep = {n: self.sp[n] for n in ("paint", "dirt", "state", "seed")}
             self._mark()
-            self.sp, self.said = spec.new(d.kind, design=d.id, **keep), []
+            self.sp, self.said = settled(spec.new(d.kind, design=d.id, **keep))
         self.touched, self.own = {ALL: True}, ""
 
     def put(self, sp: dict, own: str = "") -> bool:
@@ -301,7 +331,8 @@ class Page:
             self.said = [bad[0]]
             return False
         self._mark()
-        self.sp, self.said, self.touched, self.own = {**sp, "state": self.sp.get("state", "AUTO")}, [], {ALL: True}, own
+        new, said = settled({**sp, "state": self.sp.get("state", "AUTO")})
+        self.sp, self.said, self.touched, self.own = new, said, {ALL: True}, own
         return True
 
     def _set(self, choices: dict, step: str = "") -> bool:
@@ -310,8 +341,9 @@ class Page:
         except ValueError as exc:
             self.said = [str(exc)]
             return False
+        new, more = settled(new)
         self._mark(step)
-        self.sp, self.said = new, list(said)
+        self.sp, self.said = new, [*more, *said]
         self.touched.update({n: self.sp.get(n) for n in choices})
         return True
 
@@ -405,9 +437,7 @@ class Page:
             self._set({"paint": {**self.sp["paint"], "logo_at": got}})
 
     def logo_at(self) -> list:
-        ok = self.places()
-        got = self.sp["paint"].get("logo_at") or ("side",)
-        return [w for w in dict.fromkeys("drum" if w == "side" and "drum" in ok else w for w in ((got,) if isinstance(got, str) else got)) if w in ok]
+        return logo_places(self.sp)
 
     def wear(self, w: str) -> None:
         """One word for how it looks after its work; "" = only the dirt that is chosen."""
@@ -450,11 +480,7 @@ class Page:
 
     def places(self) -> dict:
         """{id: words}: where a logo can go on this vehicle."""
-        own = getattr(self.body, "logo_at", ()) or ()
-        side = {"drum": "Drum"} if "drum" in own else {"side": "Sides"}
-        truck = spec.design_of(self.sp).frame is not None and self.group == "truck"
-        open_rear = "low_tail" in (getattr(self.body, "gives", ()) or ()) or "drum" in own             # a hopper, a chute: no plate for it there
-        return {**side, **({"cab": "Doors"} if truck else {}), **({} if open_rear else {"rear": "Rear"}), **{k: spots.NAMES[k] for k in own if k != "drum"}, **({"flaps": spots.NAMES["flaps"]} if truck else {})}
+        return places_of(self.sp)
 
     # ---- random
     def lock(self, name: str) -> None:
@@ -472,7 +498,7 @@ class Page:
 
     def random(self, seed: int, heading: str = "", mine=()) -> None:
         """Another one at random, but for what is locked. ``heading``: only this group. ``mine``: the user's own vehicles, for ``self.mine``."""
-        state, new, own = self.sp.get("state"), None, False
+        state, new = self.sp.get("state"), None
         if heading:
             for k in range(8):                                           # (a press that changes nothing would look broken)
                 new = another_group(self.sp, heading, seed + 7919 * k, self.locks)
@@ -480,7 +506,6 @@ class Page:
                     break
         elif self.mine == "ONLY" or self.mine == "HALF" and spec.draw(seed, "half mine") < .5:
             new = another_of(list(mine), self.sp, seed, self.locks)
-            own = new is not None
             if new is None and self.mine == "ONLY":
                 raise ValueError("None of your own vehicles is of this type: save one first with Save as mine…")
         if new is None:
@@ -490,7 +515,7 @@ class Page:
         if heading:
             self.touched.update({n: new.get(n) for n in self.ids_of(heading) | set(new) if new.get(n) != self.sp.get(n) and n not in ("made", "seed")})
         else:
-            self.touched, self.own = {ALL: True}, "" if not own else self.own
+            self.touched, self.own = {ALL: True}, ""                     # another vehicle: "Save over" would write it over the one before
         self.sp, self.said = new, []
 
     # ---- several at once
@@ -503,4 +528,4 @@ class Page:
         mine = {n: v for n, v in words.items() if n in ("paint", "dirt", "state") or spec.field_of(old, n) is not None}
         if self.give:                                                    # (a body's own choices come along with the body)
             mine.update({n: v for n, v in words.items() if n not in mine and spec.field_of({**old, **mine}, n) is not None})
-        return spec.change(old, **mine) if mine else dict(old)
+        return settled(spec.change(old, **mine))[0] if mine else dict(old)
