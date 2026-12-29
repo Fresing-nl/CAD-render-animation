@@ -14,6 +14,7 @@ round the sub-assembly that leaves. Nothing of that: the answer is known without
 from __future__ import annotations
 
 import time
+from typing import NamedTuple
 
 import bpy
 import numpy as np
@@ -25,10 +26,20 @@ from ..core import freeways_played as P
 from . import build, joints, logic
 
 STATS: dict = {}
-LAST: list = []              # the pairs of the last film looked at: (name, name, frame, outside the view)
+LAST: list = []              # [Meet] of the last film looked at
 NAMES = 3                    # so many pairs are named in one line, the rest counted
 OFF = 1e-5                   # m / no unit: a piece stands elsewhere than in the CAD file
 _C: dict = {"key": None, "touches": None, "asked": False}
+
+
+class Meet(NamedTuple):
+    """Two parts that go through each other on the way: names, the moment (0 … 1 of the slider, or the frame), whether
+    the second one stands outside the view, their IDs."""
+    a: str
+    b: str
+    t: float
+    outside: bool
+    uids: tuple
 
 
 def forget() -> None:
@@ -139,13 +150,15 @@ class Machine:
         return F.Piece(ob.name, co @ M[:3, :3].T + M[:3, 3] - self.mid, tri, axis=axis, fastener=fast, name=name)
 
     def touches(self, move, ease=None, span=(0.0, 1.0), steps=P.STEPS) -> list:
-        """[(name, name, moment, is the second one a part outside the view)], earliest first. ``move(uid)`` = that
-        piece's part of the time line as [(share of its way, window)]."""
+        """[``Meet``], earliest first. ``move(uid)`` = that piece's part of the time line as [(share of its way,
+        window)]."""
+        from . import xviews
         moves = [[(self.way[u] * s, w) for u in c for s, w in move(u)] for c in self.chain]
         out = []
         for t in P.touches(self.model, moves, ease, span, steps, self.body):
             a, b = (t.i, t.j) if self.inside[t.i] else (t.j, t.i)
-            out.append((self.model.pieces[a].name, self.model.pieces[b].name, t.t, not self.inside[b]))
+            out.append(Meet(self.model.pieces[a].name, self.model.pieces[b].name, t.t, not self.inside[b],
+                            (xviews.uid_of(self.objs[a]), xviews.uid_of(self.objs[b]))))
         return out
 
 
@@ -219,8 +232,8 @@ def ask(scene, view) -> None:
 def _pairs(touches: list, at) -> str:
     """"PISTON and TUBE at 45 %, …": the first pairs in words, each pair of names once."""
     seen: dict = {}
-    for a, b, t, _out in touches:
-        seen.setdefault((a, b), t)
+    for t in touches:
+        seen.setdefault((t.a, t.b), t.t)
     said = [f"{a} and {b} {at(t)}" for (a, b), t in list(seen.items())[:NAMES]]
     more = len(seen) - len(said)
     return ", ".join(said) + (f" and {more} more" if more > 0 else "")
@@ -228,7 +241,7 @@ def _pairs(touches: list, at) -> str:
 
 def words(touches: list, at=lambda t: f"at {t * 100:.0f} %") -> str:
     """The pairs that meet, in one line ("" = none)."""
-    own, round_it = [t for t in touches if not t[3]], [t for t in touches if t[3]]
+    own, round_it = [t for t in touches if not t.outside], [t for t in touches if t.outside]
     out = []
     if own:
         out.append("Goes through each other: " + _pairs(own, at))
@@ -253,7 +266,7 @@ class Film:
         self.a, self.z, self.f0, self.f1, self.go, self.posed = a, z, f0, f1, go, posed
 
     def check(self, scene) -> list:
-        """[(name, name, frame, outside)] of the pairs that meet."""
+        """[``Meet``] with the frame, of the pairs that meet."""
         from ..core import xviews as X
         from . import xviews
         view = xviews.view_named(scene, self.view)
@@ -288,9 +301,9 @@ class Film:
         got = m.touches(move, ease, (float(self.f0), float(self.f1)), 2.0)
         STATS.update(film_rays=m.model.tests, film_proven=proven)
         out = []
-        for a, b, t, outside in got:                   # the first whole frame that shows it
-            t = min(float(self.f1), np.ceil(t - 1e-6))
-            out.append((a, b, int(round(moment(t))), outside))
+        for m_ in got:                                 # the first whole frame that shows it
+            t = min(float(self.f1), np.ceil(m_.t - 1e-6))
+            out.append(m_._replace(t=int(round(moment(t)))))
         return out
 
     def words(self, scene) -> list:

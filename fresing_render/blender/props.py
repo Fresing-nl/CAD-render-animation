@@ -7601,6 +7601,8 @@ class FRExplodedView(bpy.types.PropertyGroup):
                                       "twice as far). Press Explode to see it – pieces you moved stay where you put "
                                       "them")
     parts: CollectionProperty(type=FRExplodedPart)
+    start: StringProperty(name="Starts with", default="",      # task 1000a (Realistic; '' = filled in by the app)
+                          description="The ID of the piece the assembly starts with ('' = what the machine stands on)")
     # task 0480h: trail lines (additions only)
     trail: BoolProperty(name="Trail lines", default=False, update=_xv_trail_changed,
                         description="Draws a thin line from where each piece stands in its parent to where this view "

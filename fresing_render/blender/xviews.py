@@ -690,7 +690,7 @@ def row_of(view, uid: str, make: bool = False):
 
 def _view_key(view) -> tuple:
     """What a view's plan depends on of the view itself: its name, target, kind, spread and rows."""
-    return (view.name, view.target, view.kind, round(view.spread, 6), unscrew_on(view),
+    return (view.name, view.target, view.kind, view.start, round(view.spread, 6), unscrew_on(view),
             tuple((r.uid, tuple(round(v, 7) for v in r.offset), round(r.spread_at, 6), r.keep, r.order_only,
                    r.together, r.win_set, round(r.win_start, 4), round(r.win_end, 4)) for r in view.parts))
 

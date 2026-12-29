@@ -15,6 +15,7 @@ from . import form_window, instructions
 
 _ITEMS: dict = {"views": [], "cameras": []}     # Blender needs the dynamic items' strings kept
 _SUM: dict = {}                                   # (view key) -> (steps, pieces, words) – the form's line
+_MEET: dict = {}                                  # the same key -> the pairs that go through each other, in words
 
 
 def _view_items(self, context):
@@ -55,11 +56,30 @@ def summary(scene, view_name: str) -> tuple:
     try:
         steps, rd = instructions.steps_of(scene, view)
         got = (len(steps), len(rd.by), I.summary(steps))
+        meets(scene, view, steps)
     except (ValueError, RuntimeError) as exc:
         got = (0, 0, str(exc))
     _SUM.clear()
     _SUM[key] = got
     return got
+
+
+def meets(scene, view, steps) -> str:
+    """The pairs that go through each other when the steps are played, each with its step ("" = none; task 1000a)."""
+    from . import freeways, xview_touch, xviews
+    key = (xviews.model(scene).sig(), xviews._view_key(view))
+    if key in _MEET:
+        return _MEET[key]
+    piece = freeways._C["meta"].piece_of
+    at = {uid: st.number for st in steps for uid in list(st.uids) + list(st.fasteners)}
+    done: dict = {}
+    for m in xview_touch.of_view(scene, view):         # (the one fitted last is the one that goes through)
+        done.setdefault((m.a, m.b), max(at.get(piece.get(u), 1) for u in m.uids))
+    said = [f"{a} and {b} (step {k})" for (a, b), k in list(done.items())[:xview_touch.NAMES]]
+    more = len(done) - len(said)
+    _MEET.clear()
+    _MEET[key] = ("Goes through each other: " + ", ".join(said) + (f" and {more} more" if more > 0 else "")) if said else ""
+    return _MEET[key]
 
 
 def time_words(scene, quality: str, per_page: int, pictures: int) -> str:
@@ -151,6 +171,8 @@ class FRESING_OT_instructions(bpy.types.Operator):
             layout.label(text=words + (f" · {t}" if t else ""), icon="DOCUMENT")
         else:
             layout.label(text=" ")                  # the window stays still
+        bad = next(iter(_MEET.values()), "") if n else ""      # task 1000a: named before the PDF is made
+        layout.label(text=bad or " ", icon="ERROR" if bad else "BLANK1")
 
     def execute(self, context):
         scene = context.scene
@@ -161,6 +183,7 @@ class FRESING_OT_instructions(bpy.types.Operator):
         except (ValueError, RuntimeError) as exc:
             self.report({"ERROR"}, str(exc))
             return {"CANCELLED"}
+        bad = meets(scene, view, steps)
         ins = s.instructions
         for k, v in (("view", view.name), ("camera", self.camera), ("quality", self.quality), ("paper", self.paper),
                      ("per_page", int(self.per_page)), ("balloons", bool(self.balloons))):
@@ -186,8 +209,8 @@ class FRESING_OT_instructions(bpy.types.Operator):
                         s.queue.remove(i)
                 self.report({"ERROR"}, str(exc))
                 return {"CANCELLED"}
-        s.last_message = msg
-        self.report({"INFO"}, msg)
+        s.last_message = msg + (f". {bad}" if bad else "")
+        self.report({"WARNING"} if bad else {"INFO"}, s.last_message)
         return {"FINISHED"}
 
 

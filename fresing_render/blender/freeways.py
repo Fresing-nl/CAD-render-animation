@@ -166,7 +166,26 @@ def read(scene, view, mdl=None) -> Meta:
                                    fastener=a["fast"] and len(meta.members[key]) == 1, keep=a["keep"],
                                    name=a["name"]))
         meta.names[key] = a["name"]
+    own = meta.piece_of.get(view.start) if view.start else None
+    k = next((i for i, p in enumerate(meta.pieces) if p.uid == own), None)
+    F.stand(meta.pieces, _up(mdl, target), k)
     return meta
+
+
+def _up(mdl, target) -> tuple:
+    """Up as seen in the target's frame in the CAD pose (rounded: part of the answer's key)."""
+    from . import logic, xviews
+    M, ob = np.eye(3), target
+    while ob is not None and not ob.get(build.PROP_ROOT):
+        up = build.logical_parent(ob)
+        if up is None:
+            break
+        M, ob = _mat(xviews.cad_local(ob))[:3, :3] @ M, up
+    if ob is not None:
+        M = _mat(logic.world(ob))[:3, :3] @ M
+    z = M.T @ np.array((0.0, 0.0, 1.0))
+    z = z / (float(np.linalg.norm(z)) or 1.0)
+    return tuple(round(float(c), 3) + 0.0 for c in z)
 
 
 # ---------------------------------------------------------------------------
@@ -174,7 +193,8 @@ def read(scene, view, mdl=None) -> Meta:
 # ---------------------------------------------------------------------------
 
 def _key(scene, view, mdl) -> tuple:
-    return (mdl.sig(), view.target, tuple(sorted((r.uid, bool(r.keep), r.together) for r in view.parts
+    target = mdl.target(scene, view)
+    return (mdl.sig(), view.target, view.start, None if target is None else _up(mdl, target), tuple(sorted((r.uid, bool(r.keep), r.together) for r in view.parts
                                                  if r.keep or r.together)))
 
 
@@ -319,10 +339,23 @@ def summary(scene, view) -> str:
     return s
 
 
+def touch_line(scene, view) -> tuple:
+    """(words, icon) of the window's line about pairs that go through each other on the way (task 1000a) – asked for
+    here, worked out a moment later, never in the draw."""
+    from . import xview_touch
+    if running() or not ready(scene, view):
+        return "Tested along the way after Explode", "BLANK1"
+    got = xview_touch.known(scene, view)
+    if got is None:
+        xview_touch.ask(scene, view)
+        return "Testing the pieces along the way …", "BLANK1"
+    return (xview_touch.words(got), "ERROR") if got else ("Nothing goes through anything on the way", "CHECKMARK")
+
+
 def words(a, name: str, blockers: list) -> str:
     """The piece's row in words: its way and window, or why it stays."""
     if a.status == "base":
-        return f"{name} stays: the biggest piece, the others leave it"
+        return f"{name} stays: the assembly starts with it, the others leave it"
     if a.status == "keep":
         return f"{name} is kept in place"
     if a.status == "stays":
@@ -501,6 +534,87 @@ class FRESING_OT_xv_together(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class FRESING_OT_xv_start(bpy.types.Operator):
+    """What the assembly starts with: this piece stays while the others leave, and it is step 1 of the assembly
+    instructions. The app fills in what the machine stands on. Pick another in the list (type to search); the order is
+    worked out again"""
+    bl_idname = "fresing.xv_start"
+    bl_label = "Starts with…"
+    bl_options = {"REGISTER", "UNDO"}
+    bl_property = "pick"
+
+    def _items(self, context):
+        return _start_items(context)
+
+    pick: bpy.props.EnumProperty(name="Starts with", items=_items, description="The piece the assembly starts with")
+
+    @classmethod
+    def poll(cls, context):
+        from . import xviews
+        v = xviews.active_view(context.scene)
+        if v is None or v.kind != "REALISTIC":
+            cls.poll_message_set("Pick the kind Realistic take-apart first")
+            return False
+        if running():
+            cls.poll_message_set("The ways out are being worked out: wait for it, or Cancel")
+            return False
+        return True
+
+    def invoke(self, context, event):
+        context.window_manager.invoke_search_popup(self)
+        return {"RUNNING_MODAL"}
+
+    def execute(self, context):
+        from . import xviews
+        scene = context.scene
+        v = xviews.active_view(scene)
+        v.start = "" if self.pick == "AUTO" else self.pick
+        if big(scene, v) and not bpy.app.background:
+            bpy.ops.fresing.xv_realistic("INVOKE_DEFAULT")      # (its own progress line and Cancel)
+        else:
+            xviews.show(scene)
+        xviews.redraw()
+        return {"FINISHED"}
+
+
+def start_text(scene, view) -> str:
+    """The "Starts with" button's words: the piece the assembly starts with."""
+    from . import xviews
+    if ready(scene, view):
+        for a in _C["result"].answers:
+            if a.status == "base":
+                return f"Starts with: {_C['meta'].names.get(a.uid, a.uid)}"
+    ob = xviews.model(scene).by_uid.get(view.start) if view.start else None
+    return f"Starts with: {xviews.name_of(ob)}" if ob is not None else "Starts with: what it stands on"
+
+
+_STARTS: list = []
+
+
+def _start_items(context):
+    from . import xviews
+    scene = context.scene
+    v = xviews.active_view(scene)
+    items = [("AUTO", "Filled in by the app: what it stands on", "The widest piece that stands on the ground")]
+    mdl = xviews.model(scene)
+    target = mdl.target(scene, v) if v is not None else None
+    cur = mdl.by_uid.get(context.window_manager.fresing_xv.current)
+    todo = ([cur] if cur is not None else []) + (list(mdl.kids(target)) if target is not None else [])
+    seen = set()
+    while todo and len(items) < 2000:
+        o = todo.pop(0)
+        u = xviews.uid_of(o)
+        if u in seen:
+            continue
+        if o.type == "MESH":
+            seen.add(u)
+            items.append((u, xviews.name_of(o) + (" (clicked)" if o is cur else ""), "The assembly starts with this one"))
+        if not xviews.is_merged(o):
+            todo.extend(mdl.kids(o))
+    _STARTS[:] = items
+    return _STARTS
+
+
 _ITEMS: list = []           # Blender needs the enum's strings kept alive
 
 
@@ -555,7 +669,7 @@ def set_together(scene, view, uid: str, pick: str) -> None:
     r.together = group
 
 
-CLASSES = (FRESING_OT_xv_realistic, FRESING_OT_xv_realistic_cancel, FRESING_OT_xv_together)
+CLASSES = (FRESING_OT_xv_realistic, FRESING_OT_xv_realistic_cancel, FRESING_OT_xv_together, FRESING_OT_xv_start)
 
 
 

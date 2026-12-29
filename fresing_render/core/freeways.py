@@ -65,6 +65,8 @@ FACE_SHARE = 0.08           # a flat face counts for "away from its face" with t
 FAR = 1e6                   # m: "any distance"
 NEAR = 2.0                  # a short way: this times the piece's length along it, plus its box diagonal
 EPS_BARY = 1e-9
+FLAT = 0.02                 # so much of a piece's foot lies flat on the ground: it stands (a wheel's rim does not)
+WIDE = 0.10                 # a piece this share of the whole's foot can carry it (its feet are smaller)
 GRID = 12                   # where two pieces only meet in a small window as seen along the way: a net of this many lines
 FEW = 24                    # … when fewer of their own points than this lie in it
 KEEP_TRIS = 1_000_000       # up to here the triangles stay for another spread (~50 bytes each), else they are read again
@@ -78,7 +80,8 @@ class Piece:
 
     ``points`` (n, 3) and ``tris`` (m, 3) in the target's frame (m), at its CAD place; ``axis`` = its main round axis
     (point, unit direction) in that frame or None; ``fastener`` = a standard part by its name; ``keep`` = kept in place
-    by the user (it never leaves, it still blocks)."""
+    by the user (it never leaves, it still blocks); ``start`` = the take-apart ends with it, the assembly starts with it;
+    ``ground`` = it stands on the ground (both: ``stand``)."""
     uid: str
     points: np.ndarray
     tris: np.ndarray
@@ -86,6 +89,8 @@ class Piece:
     fastener: bool = False
     keep: bool = False
     name: str = ""
+    start: bool = False
+    ground: bool = False
 
 
 @dataclass
@@ -782,10 +787,63 @@ def run_job(shared: dict, job: dict):
 # the order, the distances, the windows
 # ---------------------------------------------------------------------------
 
+def stand(pieces: list, up, start: int | None = None) -> int | None:
+    """Marks the pieces that stand flat on the ground (``Piece.ground``; ``up`` = up in their frame) and the one the
+    assembly starts with (``Piece.start``): ``start`` when the user picked one, else what the machine stands on – of the
+    big pieces on the ground the one with the widest foot; on small feet, the lowest big piece above them; a machine
+    that stands on nothing flat (a loose shaft): the biggest piece. Returns its number."""
+    n = len(pieces)
+    if not n:
+        return None
+    u = _unit(up)
+    E = np.stack(_frame(u), axis=1)
+    lo, hi = np.zeros(n), np.zeros(n)
+    a, b = np.zeros((n, 2)), np.zeros((n, 2))
+    for i, p in enumerate(pieces):
+        if not len(p.points):
+            lo[i], hi[i] = np.inf, -np.inf
+            continue
+        h, q = p.points @ u, p.points @ E
+        lo[i], hi[i], a[i], b[i] = h.min(), h.max(), q.min(axis=0), q.max(axis=0)
+    if not np.isfinite(lo).any():
+        return None
+    floor, ok = float(lo.min()), np.isfinite(lo)
+    tol = max(5e-4, 0.002 * (float(hi[ok].max()) - floor))
+    foot = np.prod(np.maximum(b - a, 0.0), axis=1)
+    whole = float(np.prod(b[ok].max(axis=0) - a[ok].min(axis=0)))
+    for i, p in enumerate(pieces):
+        p.ground = False
+        if p.fastener or lo[i] > floor + tol or not len(p.tris):
+            continue
+        h = p.points @ u
+        t = p.tris[np.all(h[p.tris] <= lo[i] + 0.1 * tol, axis=1)]     # its faces flat on the ground
+        q = p.points @ E
+        x, y = q[t[:, 1]] - q[t[:, 0]], q[t[:, 2]] - q[t[:, 0]]
+        p.ground = float(np.abs(x[:, 0] * y[:, 1] - x[:, 1] * y[:, 0]).sum()) / 2.0 > FLAT * max(float(foot[i]), 1e-12)
+    if start is None:
+        on = [i for i, p in enumerate(pieces) if p.ground]
+        big = [i for i, p in enumerate(pieces) if not p.fastener and ok[i] and foot[i] >= WIDE * whole]
+        if on:
+            wide = [i for i in on if i in big]
+            if wide:
+                start = max(wide, key=lambda i: (round(float(foot[i]), 6), hi[i] - lo[i], -i))
+            elif big:
+                start = min(big, key=lambda i: (round(float(lo[i]), 4), -float(foot[i]), i))
+        if start is None:
+            size = [float(np.prod(np.maximum(np.ptp(p.points, axis=0), 1e-9))) if len(p.points) else 0.0 for p in pieces]
+            start = int(np.argmax(size))
+    for i, p in enumerate(pieces):
+        p.start = i == start
+    return start
+
+
 def base_of(model: Model) -> int | None:
-    """The piece that stays: the biggest box."""
+    """The piece that stays: the one the assembly starts with (``stand``), else the biggest box."""
     if not model.pieces:
         return None
+    for i, p in enumerate(model.pieces):
+        if p.start:
+            return i
     vol = np.prod(np.maximum(model.hi - model.lo, 1e-9), axis=1)
     return int(np.argmax(vol))
 
@@ -883,7 +941,8 @@ def solve_steps(pieces: list, spread: float = 1.0, pool=None, shards: int = 1, p
             short = True                 # nothing has a way out: a short way, once
             continue
         fast = {i: k for i, k in free.items() if pieces[i].fastener}
-        take = fast or free
+        air = {i: k for i, k in free.items() if not pieces[i].ground}
+        take = fast or air or free       # (what stands on the ground goes last: it is there first when built)
         rounds.append(sorted(take))
         chosen.update(take)
         if short:
