@@ -10,6 +10,7 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 ## Waiting
 
 task 0972 · task/0972-lift-over-keeps · acace76d77ac693eedcf4e8e946199cad62e517b · run 52573826180 · queued 29 Dec 19:10
+task 0974 · task/0974-trains-keep-whole · 98ad80966f1052838b68781413fbac0b507d25ff · run 52574712485 · queued 29 Dec 19:10
 
 ## On the train
 
