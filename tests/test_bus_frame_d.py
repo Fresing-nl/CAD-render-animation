@@ -12,6 +12,7 @@ pytest.importorskip("bpy")
 
 from fresing_render.core import lamps as L, vehicles as V             # noqa: E402
 from fresing_render.core.vehicles import assembly, bus_frame as F, bus_space as B, far, kit, modular  # noqa: E402
+from bus_shapes import drawn_once, over  # noqa: E402,F401
 
 SPLIT_FROM = "test_bus_frame"                                        # a lane run that picks that file picks this one too
 TYPES = sorted(t.id for t in F.modules("bus"))
@@ -50,8 +51,20 @@ def span(p, level="near"):
     return a.min(0), a.max(0)
 
 
-@pytest.mark.parametrize("t", TYPES)
+SMALL = [t for t in TYPES if not t.startswith(("double", "old"))]      # (the double-deckers and the old ones: test_bus_frame_f.py)
+
+
+@pytest.mark.parametrize("t", SMALL)
+def test_every_part_keeps_its_limit(t):
+    assert over(t) == []
+
+
+@pytest.mark.parametrize("t", SMALL)
 def test_a_whole_bus_keeps_the_rules(t, kept):
+    whole(t, kept)
+
+
+def whole(t, kept):
     big = max(F.module("bus", t).steps, key=lambda s: (s.length <= 18.75, s.length))
     sp = bus(t, length=big.id)
     lay, size = layout(sp), V.design_of(sp).size(sp)

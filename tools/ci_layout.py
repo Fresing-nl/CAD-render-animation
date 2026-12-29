@@ -61,7 +61,8 @@ TOUR = os.path.join(ROOT, "fresing_render", "blender", "tour.py")
 # Task 0908a (26 Dec 2026): 7 – `main` had grown to 179 jobs at 6.5, one over that rule; 163 now, the same planned length.
 # Task 0915 (26 Dec 2026): 8 – the finished vehicle tasks together bring ~55 test files (195 jobs at 7); ~162 now, the same planned length.
 # Task 0870d (29 Dec 2026): 8.8 – `main` 0.2.713 and this task with every recorded time make 181 jobs at 8.4, over the rule; 170 now, planned length 9.9 min.
-TARGET_MIN = 8.8
+# Task 0888d (29 Dec 2026): 8.9 – with its three test files 179 jobs at 8.8, one over the rule; 178 now, the same planned length.
+TARGET_MIN = 8.9
 PCC_TARGET_MIN = 7.0               # pieces of the PC check and the tour in the real app: each is stopped after 10 minutes, and one planned at 7.6 was (task 0915)
 # The Windows pieces' target (None: TARGET_MIN). Task 0656a (28 Dec 2026): 7.6 – they wait for the build too, so at 8 they set
 # the run's planned length to exactly the 10 min of tests/test_ci_tools.py and every task with a new check broke it; 9.6 now,

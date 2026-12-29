@@ -7,6 +7,7 @@ import pytest
 bpy = pytest.importorskip("bpy")
 from fresing_render.core import vehicles as V  # noqa: E402
 from fresing_render.core.vehicles import bus_frame as F, bus_letters as L, bus_open as O, kit, modular, parts as PT, spec as SP  # noqa: E402
+from bus_shapes import drawn_once  # noqa: E402,F401
 
 LAY = F.FRAME.layout
 ALL = [t.id for t in F.modules("bus")]

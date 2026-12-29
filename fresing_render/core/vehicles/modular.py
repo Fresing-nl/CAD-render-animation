@@ -265,13 +265,15 @@ def placed_logo(logo, p: Piece) -> list:
     return [(s * p.turn[1], x * p.turn[0] + p.at[0], z + p.at[2], w, h, y) for s, x, z, w, h, y in logo]
 
 
-def readable(q: kit.Part) -> kit.Part:
-    """Flat letters that were mirrored, turned back about their own middle."""
-    n = q.N[0] / np.linalg.norm(q.N[0])
+def readable(q: kit.Part, about=None) -> kit.Part:
+    """Letters that were mirrored, turned back about their own middle (or that of ``about``: a badge of several pieces, about its tile's)."""
+    a = about or q
+    n = np.cross(a.V[a.T[:, 1]] - a.V[a.T[:, 0]], a.V[a.T[:, 2]] - a.V[a.T[:, 0]])
+    n = n[np.linalg.norm(n, axis=1).argmax()]                         # (its largest face: the way it looks)
     u = np.cross([0, 0, 1.0], n)
     u /= np.linalg.norm(u)
-    c = (q.V.max(0) + q.V.min(0)) / 2
-    return replace(q, V=q.V - 2 * ((q.V - c) @ u)[:, None] * u, T=q.T[:, ::-1])
+    c = (a.V.max(0) + a.V.min(0)) / 2
+    return replace(q, V=q.V - 2 * ((q.V - c) @ u)[:, None] * u, N=q.N - 2 * (q.N @ u)[:, None] * u, T=q.T[:, ::-1])
 
 
 def placed(m: kit.Model, p: Piece) -> kit.Model:
@@ -279,14 +281,17 @@ def placed(m: kit.Model, p: Piece) -> kit.Model:
     if isinstance(p, Posed) and not p.mirrored:                       # (a mirrored one is on its way to a shape of its own)
         return stood(m, p)
     R, t, flip = np.diag([*p.turn, 1.0]), np.array(p.at, float), p.turn[0] * p.turn[1] < 0
-    out = replace(m, parts=[], far=[q.moved(R, t) for q in m.far], axles=[])
+    out, tile = replace(m, parts=[], far=[q.moved(R, t) for q in m.far], axles=[]), None
     for q in m.parts:
         r = q.moved(R, t, node=p.node if q.node == "body" else p.prefix + q.node + p.tag)
         if flip and r.lamp:
             a, _, b = r.lamp.rpartition(":")
             r.lamp = f"{swapped(a)}:{b}"
-        if flip and r.name.endswith(("SIGN LAMPS", "BUS NUMBER")):                     # letters stay readable on the other side
+        if flip and r.name.endswith(("SIGN LAMPS", "BUS NUMBER", "NUMBER PLATE")):     # letters stay readable on the other side
             r = readable(r)
+        elif flip and r.name == "BADGE":
+            tile = r if r.mat == "chrome" and (tile is None or np.linalg.norm(r.V.mean(0) - tile.V.mean(0)) > .2) else tile
+            r = readable(r, tile)
         out.parts.append(r)
     out.lamps, out.logo = placed_lamps(m.lamps, p), placed_logo(m.logo, p)
     out.boxes = [(size, on(p, a)) for size, a in m.boxes]
