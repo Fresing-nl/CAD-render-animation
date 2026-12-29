@@ -614,6 +614,7 @@ class Layout:
         if self.crane:
             top, wide = max(top, self.frame_z + self.crane.high(self.crane_v)), max(wide, self.crane.width(self.crane_v))
         front = self.seam.front + max([0.0] + [p.thing.room(values(p.thing, p.own, self.facts())) for p in self.puts if p.field == "front"])
+        front = front if self.tractor else max(front, self.body_front + self.body.ahead(v))
         return Size(round(rear, 4), round(front, 4), round(wide, 4), round(top, 4), self.body.conditioned, longer=self.cab.longer, special=self.one("permit") == "yes" or self.at_work)
 
     @property

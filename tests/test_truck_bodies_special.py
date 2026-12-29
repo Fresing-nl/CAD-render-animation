@@ -16,9 +16,9 @@ from fresing_render.core.vehicles.bodies import cable_drums, car_transporter, re
 from fresing_render.core.vehicles.modular import Values, values  # noqa: E402
 
 BODIES = ("tank_fuel", "tank_milk", "tank_water", "silo", "mixer", "concrete_pump", "refuse", "vacuum", "sweeper", "road_works", "gritter", "slide_bed", "heavy_recovery",
-          "car_transporter", "cherry_picker", "workshop", "cable_drums", "winch", "fire_engine")
+          "car_transporter", "cherry_picker", "workshop", "cable_drums", "winch", "fire_engine", "fire_ladder", "fire_rescue", "fire_tank", "fire_command")
 THINGS = ("crash_cushion", "plough", "side_locker", "fuel_cabinet", "blower", "sweep_gear")
-WORK = {"work", "down", "tipped", "lift", "loading", "sweeping", "left", "right", "up", "open"}        # states a truck does not drive in
+WORK = {"work", "down", "tipped", "lift", "loading", "sweeping", "left", "right", "up", "open", "legs"}        # states a truck does not drive in
 MOST = {"close": 80000, "near": 9000, "light": 900}
 FACTS = {"cab_roof": 2.615, "frame_z": .825, "tyre_r": .4, "gap": .1}
 
@@ -53,7 +53,7 @@ def test_its_size_is_what_it_says(i):
             a, b = span(mo)
             say = f"{i} {own} {L}"
             assert -a[0] <= L + .32 + (m.reach(v) if i.startswith("fire_") else 0) and -a[0] >= L - .33, say                      # a step or a lamp may stand out behind, never a wall
-            assert b[0] <= (1.75 if i == "car_transporter" else .06), say
+            assert b[0] <= (1.75 if i == "car_transporter" else max(.06, m.ahead(v))), say
             assert max(b[1], -a[1]) <= m.width(v) / 2 + .06, say
             assert m.width(v) <= 2.55 + 1e-6, say
             assert m.high(v) - .30 <= b[2] <= m.high(v) + .02, f"{say}: says {m.high(v):.2f}, is {b[2]:.2f}"

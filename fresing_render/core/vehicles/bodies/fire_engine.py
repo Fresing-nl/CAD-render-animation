@@ -6,9 +6,8 @@ Sizes, photographs and rules: ``tasks/0894/REF-special.md``; how it is drawn: ``
 from __future__ import annotations
 
 from ..spec import Field, Number, Option
-from ..paint import Ready
 from ..truck_frame import Body
-from ._fire import ASKS, CREW, W, Fire, open_sides, plan
+from ._fire import ASKS, CREW, LOCKERS, SIGNS, YES, W, Fire, open_sides, plan, ready
 
 LEFT = ("rescue", "tools", "power", "drawers")
 RIGHT = ("air", "drawers", "hoses", "water")
@@ -21,7 +20,8 @@ def shape(v):
 def make(v):
     b, g = Fire(v), shape(v)
     b.keep = ("SHUTTER", "FLAP", "WHEEL ARCH", "CORNER POST", "CREW DOOR", "SIDE EDGE", "SLANTING STRIPES", "MARK", "HATCHED REAR", "REAR PANEL", "TROLLEY WHEEL", "TROLLEY TYRE") if v.near else ()
-    b.subframe(.06, g.L - .20, mat="chassis")
+    if b.close:
+        b.subframe(.06, g.L - .20, mat="chassis")
     if g.C:
         b.crew(g, v.crew_door == "open", seats=4)
     left, right = open_sides(v.shutters)
@@ -77,18 +77,6 @@ def check(v, lay):
     return ()
 
 
-def ready(key, label, scheme, c1, c2="RAL 9010", works="RAL 9010", second=None, low="RAL 9010", wheels="RAL 9005", name="", **choose):
-    """A ready paint of a fire truck: ground, mark, frames and wheel arches, the cab's lower part."""
-    p = {"scheme": scheme, "c1": c1, "works": works, "second": second or c2, "wheels": wheels}
-    if scheme in ("fire_line", "rescue", "cab", "line", "broad"):
-        p["c2"] = c2
-    if low:
-        p["low"] = low
-    if name:
-        p["name"] = name
-    return Ready(key, label, p, choose)
-
-
 READY = (
     ready("german", "German: red, white frames, a yellow line", "fire_line", "RAL 3000", "RAL 1003", name="FEUERWEHR", marks="line", hatch="yellow"),
     ready("german_day", "German: day-glow red, a white line", "fire_line", "RAL 3024", "RAL 9010", works="RAL 3024", low="", name="FEUERWEHR", marks="line", hatch="white"),
@@ -99,16 +87,6 @@ READY = (
     ready("plain", "All red, no marks", "one", "RAL 3000", works="RAL 3000", low="", marks="none", hatch="none"),
 )
 O = Option
-YES = (O("yes", "Yes", 6), O("no", "No", 3))
-# choices every body with shutters has
-LOCKERS = (Field("shutters", "Shutters", (O("shut", "Shut", 9), O("left", "Open on the left", 0), O("right", "Open on the right", 0), O("open", "Open on both sides", 0))),
-           Number("lift", "How far they are open", 10, 100, 5, "%", True),
-           Field("flaps", "Footboards", (O("up", "Folded up", 9), O("down", "Folded down", 0))),
-           Field("back", "Rear shutter", (O("shut", "Shut", 9), O("open", "Open", 0))),
-           Field("shutter_look", "Shutters' look", (O("alu", "Aluminium", 7), O("paint", "In the body's colour", 3))))
-SIGNS = (Field("marks", "Marks on the shutters", (O("line", "A bright line", 4), O("slant", "Slanting blue and white stripes", 2), O("squares", "Squares", 2), O("none", "None", 2))),
-         Field("hatch", "Hatched rear", (O("yellow", "Yellow and red", 6), O("white", "White and red", 3), O("blue", "Blue and white", 2), O("none", "None", 1))),
-         Field("blue", "Blue lights at the rear", YES), Field("bar", "Amber warning bar at the rear", YES), Field("scene", "Lamps along the sides", YES))
 USUAL = {"left": (), "right": (), "roof": ("blue_bar",), "front": ("blue_grille",)}
 
 MODULE = Body("fire_engine", "Fire engine with pump", make, weight=0, length=(4.6, 7.0, .05, 5.45), high=high, gives=("closed", "low_tail", "emergency"), least=lambda v: 3.5,

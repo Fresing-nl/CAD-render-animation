@@ -12,9 +12,11 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 from ...lamps import Lamp
-from ..kit import manifold
-from ..parts import lamp_box, number_plate, tagged
 from ..chassis._kit import Bench
+from ..kit import manifold
+from ..paint import Ready
+from ..parts import lamp_box, number_plate, tagged
+from ..spec import Field, Number, Option
 from ._special import bent, m3, rbox
 from ._works import SIDE, Works, circle, loft, math, normals, np, onto, plate, rect, replace, rounded, skin, solid, tube, turn, up_lathe
 
@@ -291,10 +293,11 @@ class Fire(Works):
                 k = min(d1 - .10, d0 + (d1 - d0) * .45)
                 self.sheet("MARK", "body", [(d0, z - .035), (k, z - .035), (d1, z1 - .32), (d1, z1 - .20), (k - .025, z + .035), (d0, z + .035)], "side", y - .001, y + .001)
             else:
-                self.sheet("MARK", "body", rect(d0, z - .035, d1, z + .035, 0), "side", y - .001, y + .001)
+                self.sheet("MARK", "body", rect(d0, z - .035, d1, min(z1, z + .035), 0), "side", y - .001, y + .001) if z - .03 < z1 else None
         else:                                                              # the paint's own pattern, on a film laid over the slats
             lo, hi = (g.waist - .06, g.waist + .22) if marks == "slant" else (g.waist + .06, g.waist + .66)
-            self.sheet("MARK FILM", "body", rect(d0, max(z0, lo), d1, min(z1, hi), 0), "side", y - .001, y + .001)
+            if min(z1, hi) > max(z0, lo) + .02:
+                self.sheet("MARK FILM", "body", rect(d0, max(z0, lo), d1, min(z1, hi), 0), "side", y - .001, y + .001)
 
     # ------------------------------------------------------------------ lockers and what lies in them
     def locker(self, q, g, y0, y1, what):
@@ -533,6 +536,57 @@ class Fire(Works):
             if side < 0:
                 self.flip(n0, h0)
 
+    # ------------------------------------------------------------------ between the cab and the lockers
+    def front_piece(self, g, d1, T=None):
+        """What fills the place between cab and lockers: its front edge leans, louvres and a filler in it; the front wall behind it."""
+        T, w = T or g.T, W - .006
+        o = [(.0, g.low), (.0, .72), (.20, T - .02), (d1, T - .02), (d1, g.low)]
+        for s in (1, -1):
+            self.sheet("FRONT PIECE", "body", o, "side", *sorted((s * (w - .035), s * w)), .006)
+            if self.near:
+                for k in range(8 if self.close else 4):
+                    z = .92 + .032 * k
+                    self.box("LOUVRE", "black", (d1 - .20, d1 - .06), tuple(sorted((s * (w - .002), s * (w + .0025)))), (z, z + .016), 0)
+                self.pipe("GRAB RAIL", "yellow_hose", [(d1 - .30, s * (w - .01), .30), (d1 - .30, s * (w + .045), .33), (d1 - .22, s * (w + .045), .84), (d1 - .22, s * (w - .01), .87)], .015, 8, bend=.04)
+        self.box("FRONT WALL", "body", (.20, d1), (-w + .03, w - .03), (T - .05, T - .02), 0)
+        self.sheet("FRONT WALL", "body", [(.0, .0), (.03, .0), (.03, .72), (.23, T - .02), (.20, T - .02), (.0, .72)], "side", -w + .03, w - .03)
+        r = max(.02, min(.40, (self.v.gap or .1) - .045))
+        self.box("CREW BELLOWS", "black", (-r, .03), (-W + .20, W - .20), (.10, min(.80, T)), .02, 1) if self.near else None
+
+    def blue_edge(self, g, n=4):
+        """Blue lamps lying along the roof's edge on both sides, each a leaning bar in its black foot."""
+        d0, d1 = g.bays[0].d[0] + .12, g.end - .34
+        for k in range(n):
+            a, e = d0 + (d1 - d0) * k / n, d0 + (d1 - d0) * (k + 1) / n - .09
+            z = g.T + .036
+            o = [(a, z + .012), (a + .06, z + .070), (e, z + .070), (e - .06, z + .012)]
+            p = tagged(plate("BLUE LIGHT", "lens_blue", [(-d, h) for d, h in o][::-1], SIDE, W - .075, W - .012, .008 if self.close else 0), f"blue_edge_{k + 1}.L", "face")
+            q = Lamp(f"blue_edge_{k + 1}.L", "beacon_blue", (-(a + e) / 2, W - .012, z + .04), (0.0, 1.0, 0.0), e - a, .06)
+            self.pair([p], [q])
+            if self.near:
+                self.box("BLUE LIGHT FOOT", "black", (a, e), (W - .085, W - .008), (z - .004, z + .012), .003, both=True)
+
+    def big_boxes(self, g, d0, d1, h=.42, sides=(1, -1), open_=False):
+        """Boxes of chequer plate over the whole roof, a way to walk between them."""
+        for s in sides:
+            y0, y1 = (.30, W - .14) if len(sides) == 2 else (-.55, W - .14)
+            y = tuple(sorted((s * y0, s * y1)))
+            z0, z1 = g.T - .02, g.T + h
+            self.box("ROOF LOCKER", "alu", (d0, d1), y, (z0, z1 - .035), .004)
+            pivot = s * y0
+            with self.move("roof_locker" + (".L" if s > 0 else ".R"), ((d0 + d1) / 2, pivot, z1 - .035), "x", 95.0 * s, 95.0 * s if open_ else 0.0):
+                self.box("ROOF LOCKER LID", "alu", (d0 - .012, d1 + .012), (y[0] - .012, y[1] + .012), (z1 - .034, z1), .006)
+                self.chequer((d0 + .02, d1 - .02), (y[0] + .02, y[1] - .02), z1, pitch=.115)
+            if self.near:
+                n = max(2, round((d1 - d0) / .9))
+                q = s * (y1 + .001)
+                for k in range(n + 1):
+                    d = d0 + .02 + (d1 - d0 - .04) * k / n
+                    self.box("LOCKER RIB", "alu", (d - .02, d + .02), tuple(sorted((q, q + s * .010))), (z0 + .01, z1 - .04), .002)
+                for k in range(n):
+                    d = d0 + (d1 - d0) * (k + .5) / n
+                    self.box("BOX LATCH", "steel", (d - .035, d + .035), tuple(sorted((q, q + s * .022))), (z1 - .13, z1 - .02), .004)
+
     # ------------------------------------------------------------------ the rear
     def rear(self, g, open_=False, hatch="yellow", ladder=True, pump=True, blue=True, bar=True, mat="slats", how=1.0, half=.62, shut=True, low=-.44):
         """The rear: corner posts with their lamps, hatched panels, the shutter over the pump, the lamps above it, the step and what a tow bar holds."""
@@ -553,7 +607,7 @@ class Fire(Works):
                 for a, e, k in ((half + .02, y1 - .005, -1), (-y1 + .005, -half - .02, 1)) if mats else ():
                     self.stripes("front", (a, e), (z0 + .14, H), d, mats, step=.105, lean=k, name="HATCHED REAR", thick=.0016, out=-1)
             self.shutter(-half, half, zb, H, d, mat, face="rear", up=how if open_ else 0.0)
-            self.sheet("REAR PANEL", "body", rect(-half, z0 + .12, half, zb, 0), "front", d - .02, d)
+            self.box("REAR PANEL", "body", (d - .02, L + .014), (-half, half), (z0 + .10, zb), .008)              # (before the frame's last beam)
         self.sheet("REAR HEAD", "body", rect(-y1, H + .02, y1, T - .004, 0), "front", d - .03, d + .004)
         # high up: stop lamps, indicators, the bar that sends traffic past, a work light each side
         zl = (H + T) / 2 + .02
@@ -804,7 +858,7 @@ class Fire(Works):
         for m in reversed(stack):
             m.__exit__(None, None, None)
 
-    def awning(self, d0, d1, y, z, out=0.0, node="awning", mat="tarp"):
+    def awning(self, d0, d1, y, z, out=0.0, node="awning", mat="light_grey"):
         """An awning in its case along the roof's edge; ``out`` = metres it is drawn out, on two legs."""
         s = 1 if y > 0 else -1
         q = lambda a, e: tuple(sorted((y + s * a, y + s * e)))                                 # noqa: E731
@@ -846,7 +900,7 @@ class Fire(Works):
             n -= sum(len(p.T) for p in kinds.pop(k))
         self.out = [p for ps in kinds.values() for p in ps]
 
-    def finish(self, g, far=()):
+    def finish(self, g, second=MARK, works=FRAME):
         """The model: which pieces have a colour of their own, the lamps of the sides turned over, the far shape."""
         for q, s in getattr(self, "_late", ()):
             self.lamps.append(q if s > 0 else replace(q, at=(q.at[0], -q.at[1], q.at[2]), aim=(q.aim[0], -q.aim[1], q.aim[2])))
@@ -857,9 +911,9 @@ class Fire(Works):
         for p in m.parts:
             if p.mat == "body":
                 n = p.name.partition(" INSIDE")[0]
-                if n in FRAME:
+                if n in works:
                     p.zone = 6
-                elif n in MARK:
+                elif n in second:
                     p.zone = 5
         m.jets = getattr(self, "jets", [])
         return m
@@ -1025,4 +1079,30 @@ def _wood(b, d0, d1, y0, y1, z0, z1):
 
 
 LOADS = {"air": _air, "hoses": _hoses, "power": _power, "rescue": _rescue, "tools": _tools, "road": _road, "water": _water, "drawers": _drawers, "wood": _wood}
-__all__ = ["Fire", "plan", "open_sides", "LOADS", "ASKS", "W", "DEEP", "CREW", "LOW", "SILL", "HEAD", "TOP", "m3", "circle"]
+
+
+# --------------------------------------------------------------------------------------------- what the bodies say of themselves
+def ready(key, label, scheme, c1, c2="RAL 9010", works="RAL 9010", second=None, low="RAL 9010", wheels="RAL 9005", name="", **choose):
+    """A ready paint of a fire truck: ground, mark, frames and wheel arches, the cab's lower part."""
+    p = {"scheme": scheme, "c1": c1, "works": works, "second": second or c2, "wheels": wheels}
+    if scheme in ("fire_line", "rescue", "cab", "line", "broad"):
+        p["c2"] = c2
+    if low:
+        p["low"] = low
+    if name:
+        p["name"] = name
+    return Ready(key, label, p, choose)
+
+
+O = Option
+YES = (O("yes", "Yes", 6), O("no", "No", 3))
+# choices every body with shutters has
+LOCKERS = (Field("shutters", "Shutters", (O("shut", "Shut", 9), O("left", "Open on the left", 0), O("right", "Open on the right", 0), O("open", "Open on both sides", 0))),
+           Number("lift", "How far they are open", 10, 100, 5, "%", True),
+           Field("flaps", "Footboards", (O("up", "Folded up", 9), O("down", "Folded down", 0))),
+           Field("back", "Rear shutter", (O("shut", "Shut", 9), O("open", "Open", 0))),
+           Field("shutter_look", "Shutters' look", (O("alu", "Aluminium", 7), O("paint", "In the body's colour", 3))))
+SIGNS = (Field("marks", "Marks on the shutters", (O("line", "A bright line", 4), O("slant", "Slanting blue and white stripes", 2), O("squares", "Squares", 2), O("none", "None", 2))),
+         Field("hatch", "Hatched rear", (O("yellow", "Yellow and red", 6), O("white", "White and red", 3), O("blue", "Blue and white", 2), O("none", "None", 1))),
+         Field("blue", "Blue lights at the rear", YES), Field("bar", "Amber warning bar at the rear", YES), Field("scene", "Lamps along the sides", YES))
+__all__ = ["ready", "LOCKERS", "SIGNS", "YES", "Fire", "plan", "open_sides", "LOADS", "ASKS", "W", "DEEP", "CREW", "LOW", "SILL", "HEAD", "TOP", "m3", "circle"]
