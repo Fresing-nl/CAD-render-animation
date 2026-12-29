@@ -170,7 +170,7 @@ def trunk(b, v, g):
             b.sheet("ARM CHEEK", "body", rounded([(dp - .12, 1.985), (dp + .30, 1.985), (dp + .34, ZA + .10), (dp + .16, ZA + .12), (dp - .06, ZA + .02)], .03, 3), "side", YP + q * 1.6 - .008, YP + q * 1.6 + .008)
         with b.move("trunk_lift", (dp + .24, YP, ZA), "y", 35.0, 6.0 if g.dig else 0.0):
             for q in (.17, -.17):                                                  # two beams, the trunk in a saddle over them
-                b.beam("ARM BEAM", "body", (dp + .20, YP + q, ZA), (e, YP + q, ZA - .02), .055, .13, .008)
+                b.beam("ARM BEAM", "body", (dp + .20, YP + q, ZA), (e, YP + q, ZA - .02), .070, .19, .012)
             for d in (dp + .55, dp + 1.05):
                 b.beam("ARM CROSS", "body", (d, YP - .17, ZA), (d, YP + .17, ZA), .07, .06, .005)
                 a = np.linspace(-2.5, -.65, 9 if b.close else 4)
@@ -184,7 +184,9 @@ def trunk(b, v, g):
             with b.move("trunk_hang", (e, YP, ZA - .02), "y", 60.0, -6.0 if g.dig else 0.0):
                 x = e + q
                 for s in (.17, -.17):
-                    b.beam("HANG BEAM", "body", (e, YP + s, ZA), (e + .02, YP + s, .86), .050, .10, .008)
+                    b.beam("HANG BEAM", "body", (e, YP + s, ZA), (e + .02, YP + s, .86), .065, .15, .012)
+                b.beam("HANG CROSS", "body", (e + .01, YP - .17, ZA - .34), (e + .01, YP + .17, ZA - .34), .07, .07, .005)      # what the ram pushes: a cross tube with a lug forward
+                b.box("RAM LUG", "body", (e - .10, e + .01), (YP - .022, YP + .022), (ZA - .385, ZA - .295), .010)
                 for z in (1.62, 1.02):
                     b.beam("HANG CROSS", "body", (e + .02, YP - .17, z), (e + .02, YP + .17, z), .06, .06, .005)
                     b.lathe("TRUNK BAND", "steel", [(R - .004, -.035), (R + .010, -.035), (R + .010, .035), (R - .004, .035)], (x, YP, z), "z", 22)
@@ -197,8 +199,12 @@ def trunk(b, v, g):
                 else:
                     b.ribbed("TRUNK", [(x, YP, top), (x, YP, .95), (x - .015, YP, .62), (x - .13, YP, .38), (x - .36, YP, .26), (x - .62, YP, .235)], R, pitch=.055, n=16)
                     mouth(b, (x - 1.02, YP, .235), (-1, 0, 0))
-            b.ram((e - .70, YP, ZA - .10), (e - .03, YP, ZA - .30), .032, .5, "black")
-        b.ram((dp + .06, YP, 2.0), (dp + .62, YP, ZA - .05), .030, .5, "black")
+            b.ram((e - .78, YP, ZA - .15), (e - .07, YP, ZA - .34), .042, .5, "black")
+            b.sheet("RAM LUG", "body", rounded([(e - .86, ZA - .02), (e - .70, ZA - .02), (e - .73, ZA - .20), (e - .83, ZA - .20)], .02, 3), "side", YP - .055, YP - .040)
+            b.sheet("RAM LUG", "body", rounded([(e - .86, ZA - .02), (e - .70, ZA - .02), (e - .73, ZA - .20), (e - .83, ZA - .20)], .02, 3), "side", YP + .040, YP + .055)
+            b.beam("ARM CROSS", "body", (e - .78, YP - .17, ZA - .01), (e - .78, YP + .17, ZA - .01), .16, .05, .005)
+        for q in (.115, -.115):                                                       # two rams from the ring's cheeks to the first cross
+            b.ram((dp + .20, YP + q, 2.02), (dp + .55, YP + q, ZA - .05), .036, .5, "black")
         if b.near:
             for k in (-.03, .03):
                 b.hose([(dp - .10, YP + .19, 1.99), (dp + .15, YP + .24 + k, ZA + .04), (dp + .9, YP + .215, ZA + .05 + k), (e - .15, YP + .215, ZA + .04 + k), (e + .02, YP + .22, ZA - .25)], .011, "rubber", 6) if not g.dig else None
@@ -230,7 +236,19 @@ def rear(b, v, g):
     b.end_lamps(L + .002, 1.13, .10)
     if b.near:                                                                      # the lance on its hook, a compressed-air reel, the radio box
         b.hose_drum((g.c + .20, .10, 1.30), .21, .16, .024, .9, "y", "yellow_hose", "galv", "air_reel")
-        b.box("REEL FOOT", "body", (g.c, g.c + .16), (-.02, .22), (1.27, 1.33), .004)
+        for q in (-.03, .23):                                                       # it stands on the platform, clear of the box that tips
+            b.beam("REEL FOOT", "body", (g.c + .20, q, -.01), (g.c + .20, q, 1.33), .05, .012, 0)
+        b.box("REEL FOOT", "body", (g.c + .10, g.c + .30), (-.06, .26), (-.012, .0), 0)
+        b.pipe("REEL FOOT", "body", [(g.c + .20, -.03, .55), (g.c + .20, .23, .55)], .014, 8)
+        # the valve block of the arm with its levers and lines, on the platform beside the post
+        y = YP - .34 if YP > 0 else YP + .34
+        b.box("VALVE BLOCK", "steel", (g.c + .06, g.c + .17), (y - .11, y + .11), (.72, .86), .006)
+        b.box("VALVE POST", "body", (g.c + .09, g.c + .14), (y - .025, y + .025), (-.01, .72), .004)
+        for k in range(4):
+            q = y - .075 + .05 * k
+            b.pipe("VALVE LEVER", "steel", [(g.c + .115, q, .86), (g.c + .125, q, .98)], .006, 6)
+            b.lathe("VALVE KNOB", "black", [(0, -.012), (.011, -.006), (.011, .008), (0, .014)], (g.c + .127, q, .985), "z", 8)
+            b.hose([(g.c + .17, q, .77), (g.c + .24, q, .72), (g.c + .22, y + (YP - y) * .5, .34 + .03 * k), (g.dp - .02 * k, YP - math.copysign(.125, YP - y), .55 + .03 * k), (g.dp - .03 + .02 * k, YP - math.copysign(.125, YP - y), 1.28)], .011, "rubber", 7)
         b.pipe("AIR LANCE", "steel", [(g.c + .10, .42, .02), (g.c + .10, .42, 1.42)], .014, 8)
         b.box("LANCE GRIP", "yellow_hose", (g.c + .07, g.c + .13), (.36, .48), (1.05, 1.10), .010)
         b.pipe("SPADE", "wood", [(g.c + .10, .54, .20), (g.c + .10, .54, 1.25)], .016, 8)

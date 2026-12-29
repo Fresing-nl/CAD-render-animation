@@ -80,6 +80,8 @@ def hopper(b, v, g):
             b.box("SPLASH RUBBER", "rubber", (a + .06, g.rear(LOW + .06) - .08), (W - .030, W - .018), (LOW - .12, LOW + .04), 0)
         if s < 0:
             b.flip(n0, had)
+    G, N = rear_grid(b, g, g.z1 - .004, TOP - .006, .002)                             # over the door: the roof comes down to its hinge
+    b.bent_plate("HOPPER LINTEL", G, .010, "body", away=(-g.L + 1.5, 0, 1.0), angle=40)
     rear_door(b, v, g)
     if v.hose == "yes":
         leaf_hose(b, v, g)
@@ -124,7 +126,7 @@ def leaf_hose(b, v, g):
     d0, z, r = F + .55, TOP, .095
     e = g.rear(1.5) + .22
     b.lathe("HOSE FOOT", "body", [(0, -.06), (.17, -.06), (.17, .015), (.13, .02), (.13, .10), (0, .10)], (d0, 0, z), "z", 22)
-    with b.move("leaf_hose", (d0, 0, z + .1), "z", 180.0, 0.0):
+    with b.move("leaf_hose", (d0, 0, z + .1), "z", 180.0, 90.0 if g.up else 0.0):
         far = max(e, g.L + .13)
         pts = [(d0, 0, z + .05), (d0 + .02, -.02, z + .15), (d0 + .30, -.10, z + .20), (.55 * d0 + .45 * g.rear(TOP - .1), -.24, z + .16), (g.rear(TOP - .06) + .02, -.50, z + .13), (g.rear(1.62) + .24, -.76, 1.70), (far + .02, -.88, 1.22), (far + .02, -.86, .82), (far, -.70, .52), (far - .02, -.34, .43)]
         b.ribbed("LEAF HOSE", pts, r)
@@ -302,7 +304,9 @@ def sweep_gear(b, v):
         b.lathe("MOUTH WHEEL", "rubber", [(.045, -.028), (.098, -.028), (.105, -.018), (.105, .018), (.098, .028), (.045, .028)], (dn + .05, q, g + .105), "y", 18)
         b.lathe("MOUTH HUB", "steel", [(0, -.024), (.050, -.024), (.050, .024), (0, .024)], (dn + .05, q, g + .105), "y", 12)
     b.lathe("TRUNK COLLAR", "steel", [(.10, 0), (.137, 0), (.137, .06), (.10, .06)], (dn, .90, g + .30), "z", 20)
-    b.ribbed("SUCTION TRUNK", [(dn, .90, g + .33), (dn + .01, .91, g + .55), (dn + .02, .90, -.18), (dn, .86, .20)], .125, pitch=.055, n=16)
+    b.ribbed("SUCTION TRUNK", [(dn, .90, g + .33), (dn + .01, .93, g + .55), (dn + .01, 1.04, -.18), (dn, 1.085, .02), (dn, 1.085, .43)], .125, pitch=.055, n=16)
+    b.sheet("TRUNK PLATE", "black", [(dn - .19, .08), (dn + .19, .08), (dn + .19, .40), (dn + .12, .50), (dn - .12, .50), (dn - .19, .40)], "side", 1.1605, 1.1640)
+    b.lathe("TRUNK HEAD", "body", [(0, .14), (.06, .135), (.115, .10), (.137, .04), (.137, -.03), (.126, -.03)], (dn, 1.080, .43), "z", 20)
     if b.near:
         for q in (.62, 1.16):
             b.pipe("LIFT CHAIN", "steel", [(dn - .10, q, g + .28), (dn - .16, q - .06, -.02)], .009, 5)

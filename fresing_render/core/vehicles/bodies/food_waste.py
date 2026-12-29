@@ -109,6 +109,16 @@ def waste(b, v, g):
     low = P.copy()
     low[..., 2] = FL + .03
     low[..., 1] *= .5
+    if g.tip:                                                                               # it has slid down onto the rear wall, level with the world, and pours over the lip
+        Z, T = np.meshgrid(np.linspace(FL + .012, g.lip + .06, n), np.linspace(-1, 1, k), indexing="ij")
+        u = (Z - FL) / (g.lip - FL)
+        half = W * np.clip(np.clip(Z - FL, .01, 1) / .30, .1, 1) ** .45 - .022
+        D = g.c - .95 + 1.05 * u ** 1.25 - .14 * (1 - T ** 2) + (noise(Z * 6, T * 4, 3) - .5) * .16 + (noise(Z * 15, T * 11, 5, 2) - .5) * .08
+        P = np.stack([-D, T * half, Z], 2)
+        low = P.copy()
+        low[..., 0] = -(g.c + .32 * np.clip(u, 0, 1) - .012)
+        P = P[::-1]
+        low = low[::-1]
     b.add(loft("WASTE", "peel", np.concatenate([P, low[:, ::-1]], 1), True, 60))
     if not b.near:
         return
@@ -124,6 +134,20 @@ def waste(b, v, g):
             b.quad("SCRAP", mat, [tuple(np.array([-x, y, h + .03]) + s * u + e * w) for s, e in ((-1, -1), (1, -1), (1, 1), (-1, 1))], .003)
         else:
             b.lathe("SCRAP", mat, [(0, -r), (r * .7, -r * .7), (r, 0), (r * .7, r * .7), (0, r)], (-x, y, h + r * .5), "z", 8, angle=70)
+
+
+def pouring(b, n, seed, place):
+    """Peel, leaves and lumps in the air. ``place(rng)`` -> (d, y, z)."""
+    rng = np.random.default_rng(seed)
+    for q in range(n):
+        at, r = place(rng), rng.uniform(.02, .055)
+        mat = ("peel", "leaf_green", "peel", "orange_plate", "peel", "yellow_hose", "peel", "red_hose")[q % 8]
+        if q % 2:
+            u, w = rng.normal(0, 1, 3), rng.normal(0, 1, 3)
+            u, w = u / np.linalg.norm(u) * .07, w / np.linalg.norm(w) * .05
+            b.quad("SCRAP", mat, [tuple(np.array(at) + s * u + e * w) for s, e in ((-1, -1), (1, -1), (1, 1), (-1, 1))], .003)
+        else:
+            b.lathe("SCRAP", mat, [(0, -r), (r * .7, -r * .7), (r, 0), (r * .7, r * .7), (0, r)], at, "z", 7, angle=70)
 
 
 def lifter(b, v, g):
@@ -182,6 +206,16 @@ def make(b, v):
         b.beacon(g.d0 + .06, .62, g.rim + (.20 if g.shut else .19), "body_beacon", both=True) if not g.shut else b.beacon(g.d0 + .3, .0, g.rim + .20, "body_beacon")
         if v.used != "new":
             smeared(b, v, g)
+    if g.tip and b.near and v.carries == "waste":                                           # what goes over the lip falls to the road and heaps up
+        p = turn("y", now) @ np.array([-(g.c + .34 - g.pivot[0]), 0, g.lip + .06 - g.pivot[2]]) + [-g.pivot[0], 0, g.pivot[2]]
+        zr = -v.frame_z
+        pouring(b, 110 if b.close else 24, 8, lambda r: ((lambda h: (-p[0] + .10 + .10 * (p[2] - h) + r.normal(0, .07), r.uniform(-.70, .70), h))(r.uniform(zr + .15, p[2]))))
+        P = b.heap("WASTE HEAP", "peel", (-p[0] + .22, 0, zr), .66, 1.05, .34)
+        rng = np.random.default_rng(12)
+        pouring(b, 40 if b.close else 6, 14, lambda r: tuple(P[rng.integers(0, len(P))] + (0, 0, .02)))
+    if g.lift and b.near and v.carries == "waste":                                          # the bins' load on its way into the tub
+        ys = (.31, -.31) if v.bins == "two" else (0.0,)
+        pouring(b, 70 if b.close else 16, 6, lambda r: (g.A[0] - .42 + r.normal(0, .09), float(r.choice(ys)) + r.normal(0, .11), r.uniform(FL + .85, g.A[2] + .18)))
     e = turn("y", now) @ np.array([-(g.d0 + .55 - g.pivot[0]), 0, FL - .02 - g.pivot[2]]) + [-g.pivot[0], 0, g.pivot[2]]
     q = min(1.35, .5 * g.L)
     if g.tip:
@@ -234,11 +268,11 @@ READY = (
     _ready("blue_white", "Blue cab, white tub", "RAL 5015", "RAL 9010", "RAL 5015", "hoops", "open", frame="RAL 7021"),
 )
 O = Option
-MODULE = Body("food_waste", "Food waste, tipping", make, weight=0, hangs=.10, length=(2.5, 4.0, .05, 3.2), high=high, width=lambda v: 2.15, usual=GEARED, gives=("closed", "refuse", "low_tail"), least=lambda v: 1.5,
+MODULE = Body("food_waste", "Food waste, tipping", make, weight=0, hangs=.10, length=(2.5, 4.0, .05, 3.2), high=high, width=lambda v: 2.15, usual=GEARED, gives=("closed", "refuse"), least=lambda v: 1.5,
               standing=lambda v: v.pose != "road", letters=letters, ready=READY, painted={"vessel": "Tub", "second": "Second colour"},
               fields=(Field("style", "Kind", (O("open", "Open tub", 6), O("closed", "With a lid, hopper at the rear", 5))), Field("cover", "Over the open tub", (O("sheet", "A sheet", 6), O("none", "Nothing", 4))),
                       Field("livery", "Paint", (O("plain", "One colour", 6), O("band", "A band in the second colour", 3), O("hoops", "Hoops in the second colour", 3), O("lid", "Lid in the second colour", 2))),
                       Field("pose", "Stands", (O("road", "On the road", 9), O("lift", "Emptying bins", 0), O("tipped", "Tipped over its rear end", 0))),
                       Field("bins", "Bins on it", (O("two", "Two of 240 litres", 6), O("one", "One of 240 litres", 3))), Field("bin_look", "Bins' colour", (O("brown", "Brown", 6), O("green", "Green", 4), O("grey", "Grey, brown lid", 3))),
                       Field("carries", "In the tub", (O("waste", "Peel and leaves", 6), O("empty", "Nothing", 4))), Field("used", "Dirt of work", (O("worked", "Some", 6), O("new", "None: new", 3), O("dirty", "Much", 2)))),
-              mass=lambda v: .55 + .30 * v.bed, asks=("bed",))
+              mass=lambda v: .55 + .30 * v.bed, asks=("bed", "frame_z"))

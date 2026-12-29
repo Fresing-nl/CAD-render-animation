@@ -99,6 +99,11 @@ def auger(b, v, g):
     zh = TOP + .13
     r, q = .115, .105
     b.lathe("AUGER FOOT", "alu", [(0, LOW - .20), (.19, LOW - .20), (.19, LOW + .16), (r, LOW + .30), (0, LOW + .30)], (d, y, 0), "z", 24)
+    b.box("AUGER BASE", "chassis", (d - .21, d + .21), (y - .21, y + .21), (.045, .060), .003)       # a foot plate on an arm out from the frame
+    b.beam("AUGER BASE", "chassis", (d, -.34, .035), (d, y - .10, .035), .14, .020, .002)
+    b.pipe("AUGER LEG", "galv", [(d, y, LOW - .19), (d, y, .055)], .10, 20)
+    for yl in (-.45, -.62) if b.near else ():
+        b.beam("INTAKE LEG", "galv", (d + .06, yl, LOW - .14), (d + .06, yl, .045), .04, .04, .004)
     b.sheet("AUGER INTAKE", "alu", rounded([(.12, LOW - .15), (.12, LOW + .10), (y, LOW + .10), (y, LOW - .15)], .03, 2)[::-1], "front", d - .12, d + .12, .008)
     b.pipe("AUGER TUBE", "alu", [(d, y, LOW + .2), (d, y, zh - .16)], r, 24)
     for z in (LOW + .34, 1.25, zh - .30) if b.near else ():
@@ -140,13 +145,19 @@ def blower(b, v, g):
     b.lathe("LOCK WHEEL", "castiron", [(0, -.24), (.19, -.24), (.21, -.21), (.21, .21), (.19, .24), (0, .24)], (c + .22, 0, z), "y", 26)
     b.box("LOCK NECK", "castiron", (c - .02, c + .20), (-.17, .17), (LOW - .12, LOW + .12), .02)
     b.lathe("LOCK MOTOR", "black", [(0, 0), (.08, 0), (.08, .20), (.05, .24), (0, .24)], (c + .22, .24, z), "y", 16)
-    b.pipe_run("FEED PIPE", "stainless", [(c + .22, 0, z - .16), (c + .22, 0, z - .28), (c + .22, -.70, z - .28), (g.L - .02, -.70, z - .28)], .055, .10, (.3, .9), 18)
-    b.pipe_run("AIR LINE", "stainless", [(.55, -.60, SUB + .02), (c - .1, -.60, SUB + .02), (c + .10, -.30, z - .22), (c + .20, -.10, z - .24)], .045, .10, (), 14)
-    b.camlock((g.L - .02, -.70, z - .28), (-1, 0, 0), .058, None if g.work else "alu")
-    b.box("HOSE BOX", "alu", (c + .02, g.L - .10), (.36, W - .02), (LOW + .02, LOW + .34), .02)
+    zp = .125                                                                               # the air blows through the wheel's foot from the left, the feed leaves it on the right
+    b.box("LOCK FOOT", "castiron", (c + .10, c + .34), (-.25, .25), (.030, z - .10), .02, 2)
+    b.pipe_run("FEED PIPE", "stainless", [(c + .22, -.24, zp), (c + .22, -.70, zp), (g.L + .02, -.70, zp)], .050, .12, (.3, .9), 18)
+    b.pipe_run("AIR LINE", "stainless", [(.98, .56, zp), (c - .16, .56, zp), (c - .16, .30, zp), (c + .22, .30, zp), (c + .22, .23, zp)], .036, .09, (.2, .5), 14)
+    b.camlock((g.L + .02, -.70, zp), (-1, 0, 0), .052, None if g.work else "alu")
+    b.box("HOSE BOX", "alu", (c + .02, g.L - .10), (-W + .02, -.50), (LOW + .06, LOW + .36), .02)       # on two feet, clear of the ladder
+    b.box("HOSE BOX LID", "alu", (c + .01, g.L - .09), (-W + .01, -.49), (LOW + .355, LOW + .385), .008)
+    for y in (-W + .08, -.56):
+        b.beam("BOX FOOT", "chassis", (c + .10, y, LOW + .07), (c + .10, y, -.06), .04, .04, .004)
+        b.beam("BOX FOOT", "chassis", (g.L - .16, y, LOW + .07), (g.L - .16, y, .0), .04, .04, .004) if b.near else None
     if g.work:
-        zr = -v.frame_z + .062
-        b.ribbed("FEED HOSE", [(g.L + .02, -.70, z - .28), (g.L + .20, -.70, z - .30), (g.L + .55, -.74, zr + .30), (g.L + .95, -.86, zr), (g.L + 1.7, -1.25, zr), (g.L + 2.4, -1.9, zr), (g.L + 2.9, -2.7, zr)], .058, pitch=.032, n=12)
+        zr = -v.frame_z + .054
+        b.ribbed("FEED HOSE", [(g.L + .06, -.70, zp), (g.L + .26, -.70, zp - .04), (g.L + .60, -.74, zr + .34), (g.L + .95, -.86, zr), (g.L + 1.7, -1.25, zr), (g.L + 2.4, -1.9, zr), (g.L + 2.9, -2.7, zr)], .050, pitch=.032, n=12)
     else:                                                                                  # hoses lie under the slope of the hopper, both sides
         for s in (1, -1):
             for k, zz in enumerate((SUB + .32, SUB + .47)):
@@ -176,6 +187,8 @@ def rear(b, v, g):
             b.pipe("CHAMBER LEVER", "steel", [(g.c + .16, y, 1.15), (g.c + .24, y, 1.20)], .007, 6)
             b.lathe("LEVER KNOB", "red_hose", [(0, -.016), (.016, 0), (0, .016)], (g.c + .245, y, 1.203), "z", 8)
         b.pipe("BROOM", "wood", [(g.c + .06, .34, .05), (g.c + .06, .34, 1.38)], .013, 8)
+        for zz in (.62, 1.22):                                                              # held by two clips
+            b.box("BROOM CLIP", "black", (g.c + .004, g.c + .080), (.315, .365), (zz - .014, zz + .014), .005)
         b.box("BROOM HEAD", "wood", (g.c + .03, g.c + .09), (.20, .48), (.03, .07), .006)
     b.work_lamp(g.c + .02, .30, TOP - .16, "rear_work", (-1, 0, -.8))
     b.beacon(g.c - .05, W - .10, TOP + .005, "body_beacon")
@@ -209,7 +222,7 @@ def dusty(b, v, g):
     """Meal: pale on the roof round the lids, on the ledge over the slope, under the outlet."""
     much = .34 if v.used == "worked" else .62
     G = np.array([[(-d, y, TOP + .0565) for d in np.linspace(g.a + .1, g.c - .1, 61)] for y in np.linspace(.53, .92, 7)])
-    b.crust(G, np.full(G.shape, [0, 0, 1.0]), much, .004, 3, .14, None, "bran", name="MEAL")
+    b.crust(G, np.full(G.shape, [0, 0, 1.0]), much * .55, .0025, 3, .05, None, "bran", name="MEAL")          # little heaps on the walkway
     for s in (1, -1):
         G = np.array([[(-d, s * (W + .0008), z) for d in np.linspace(g.a + .08, g.c - .08, 71)] for z in np.linspace(TOP - .17, TOP - .60, 9)])
         b.crust(G, np.full(G.shape, [0, s, 0], float), much * .75, .0012, 7 + s, .06, lambda u, w: (1 - u) ** 1.6, "bran", name="MEAL", run=3.0)

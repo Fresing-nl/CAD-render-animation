@@ -17,7 +17,7 @@ def shape(v):
     g = SimpleNamespace(L=v.length, steel="stainless" if v.finish == "stainless" else "body", c=v.length - 1.02)
     n = max(4, round(g.c / .62))
     g.ribs = [.12 + (g.c - .24) * k / (n - 1) for k in range(n)]
-    g.ds, g.zd = g.L - .40, -.55                                                       # the disc
+    g.ds, g.zd = g.L + .24, -.50                                                       # the disc
     return g
 
 
@@ -168,9 +168,12 @@ def spreader(b, v, g):
         b.box("CONTROL BOX", "yellow_hose", (c + .06, c + .30), (-IN - .24, -IN - .06), (FOOT - .12, FOOT + .28), .015)
         b.push_buttons(c + .18, -IN - .245, FOOT + .10, "-y", 2, 2, "panel_grey") if b.close else None
     up = v.disc == "up"
-    with b.move("spreader", (c + .40, 0, SUB - .02), "y", 105.0, 98.0 if up else 0.0):
+    b.box("BELT TUNNEL", st, (c + .44, g.L + .03), (-IN - .03, IN + .03), (FOOT - .13, FOOT + .07), .008, 2)              # the belt runs on over the frame's end
+    for d in (c + .52, g.L - .16) if b.near else ():
+        b.beam("TUNNEL STAY", "chassis", (d, IN + .01, FOOT - .12), (d, .43, SUB - .02), .05, .05, .005, both=True)
+    with b.move("spreader", (g.L + .05, 0, FOOT + .08), "y", 178.0, 176.0 if up else 0.0):
         w0, w1 = .20, .13
-        p = [(c + .16, SUB - .03), (c + .44, SUB - .03), (ds + .13, zd + .17), (ds - .11, zd + .17)]
+        p = [(g.L + .035, FOOT + .06), (g.L + .36, FOOT + .06), (ds + .13, zd + .17), (ds - .11, zd + .17)]
         b.quad("SPREADER CHUTE", st, [(p[0][0], w0, p[0][1]), (p[3][0], w1, p[3][1]), (p[2][0], w1, p[2][1]), (p[1][0], w0, p[1][1])], .004, both=True)
         b.quad("SPREADER CHUTE", st, [(p[1][0], w0, p[1][1]), (p[2][0], w1, p[2][1]), (p[2][0], -w1, p[2][1]), (p[1][0], -w0, p[1][1])], .004)
         b.quad("SPREADER CHUTE", st, [(p[0][0], -w0, p[0][1]), (p[3][0], -w1, p[3][1]), (p[3][0], w1, p[3][1]), (p[0][0], w0, p[0][1])], .004)
@@ -181,7 +184,7 @@ def spreader(b, v, g):
                 b.sheet("CHUTE FRAME", st, rect(a[0][0] - .012, -w, a[1][0] + .012, w, 0), "top", a[0][1] - .015, a[0][1] + .015, holes=[rect(a[0][0] + .004, -w + .014, a[1][0] - .004, w - .014, 0)])
         b.sheet("DISC HOOD", st, rounded([(ds - .24, -.24), (ds + .30, -.24), (ds + .30, .24), (ds - .24, .24)], .10, 5), "top", zd + .155, zd + .160)
         a = np.linspace(-2.2, 2.2, 15 if b.close else 7)
-        b.bent_plate("SPLASH SKIRT", np.array([[(-(ds + .35 * math.cos(t)), .35 * math.sin(t), z) for t in a] for z in (zd + .16, zd - .02)]), .006, "rubber", away=(-ds, 0, zd), angle=60)
+        b.bent_plate("SPLASH SKIRT", np.array([[(-(ds - .35 * math.cos(t)), .35 * math.sin(t), z) for t in a] for z in (zd + .16, zd - .02)]), .006, "rubber", away=(-ds, 0, zd), angle=60)
         with b.move("disc", (ds, 0, zd), "z", 360.0, 0.0):
             b.lathe("SPREADER DISC", st, [(0, 0), (.285, .02), (.29, .026), (.285, .032), (.06, .014), (.05, .06), (0, .065)], (ds, 0, zd), "z", 26)
             for k in range(6) if b.near else ():
@@ -191,8 +194,8 @@ def spreader(b, v, g):
                     b.quad("DISC VANE", st, [(d0, y0, zd + .014), (d1, y1, zd + .030), (d1, y1, zd + .085), (d0, y0, zd + .075)], .003)
         b.lathe("DISC MOTOR", "black", [(0, 0), (.05, 0), (.05, -.11), (0, -.12)], (ds, 0, zd - .005), "z", 12)
         if b.near:
-            b.hose([(c + .44, .12, SUB + .02), (ds + .16, .20, SUB - .28), (ds + .12, .19, zd + .22), (ds + .04, .10, zd + .13)], .012, "mark_blue", 6)
-            b.hose([(c + .44, -.12, SUB + .02), (ds + .17, -.20, SUB - .30), (ds + .16, -.16, zd + .10), (ds + .02, -.02, zd - .10)], .011, "rubber", 6)
+            b.hose([(g.L + .10, .22, FOOT + .02), (ds + .16, .22, SUB - .20), (ds + .12, .19, zd + .22), (ds + .04, .10, zd + .13)], .012, "mark_blue", 6)
+            b.hose([(g.L + .10, -.22, FOOT + .02), (ds + .17, -.22, SUB - .20), (ds + .16, -.16, zd + .10), (ds + .02, -.02, zd - .10)], .011, "rubber", 6)
 
 
 def rear(b, v, g):
@@ -202,7 +205,8 @@ def rear(b, v, g):
     for s in (1, -1):
         b.box("BOARD POST", "body", (L - .075, L - .035), (s * 1.0 - .02, s * 1.0 + .02), (SUB, SUB + .62), .004)
         b.board(L - .035, s * 1.0, SUB + .42, .34, .34, lean=-s)
-    b.tape_rear(L - .019, .36, 1.12, SUB - .05, .05)
+    b.tape_rear(L - .019, .40, 1.12, SUB - .05, .05)
+    b.tail_lights(L - .03, SUB - .30, .84, (.84, SUB - .48), SUB - .10)
     # a ladder up to the rim at the left with a tread to stand on, lamps on two posts over the rim
     b.ladder(g.c + .075, .80, SUB + .02, RIM - .02, .36, off=-.02)
     if b.near:
@@ -241,8 +245,9 @@ def salted(b, v, g):
     much = .30 if v.used == "worked" else .62
     rng = np.random.default_rng(2)
     for s in (1, -1):
-        G = np.array([[(-d, s * y, RIM + .0285) for y in np.linspace(HALF - .065, HALF + .005, 4)] for d in np.linspace(.03, g.c, 21)])
-        b.crust(G, np.full(G.shape, [0, 0, 1.0]), much, .010, 6 + s, .05, None, "salt", name="SALT CRUST")
+        for k in range(round(g.c / .7)):                                                 # in lengths, so that the grains stay small
+            G = np.array([[(-d, s * y, RIM + .0285) for y in np.linspace(HALF - .062, HALF + .002, 4)] for d in np.linspace(.03 + k * .7, min(g.c, .73 + k * .7), 5)])
+            b.crust(G, np.full(G.shape, [0, 0, 1.0]), much * .8, .008, 60 + 9 * k + s, .045, lambda u, w: np.sin(math.pi * u) ** .3 * (1 - .5 * np.abs(2 * w - 1)), "salt", name="SALT CRUST")
     G = np.array([[(-d, y, SUB + .011) for y in np.linspace(-1.18, 1.18, 25)] for d in np.linspace(g.L - .095, g.L - .025, 3)])
     b.crust(G, np.full(G.shape, [0, 0, 1.0]), much, .010, 12, .06, None, "salt", name="SALT CRUST")
     G = np.array([[(-d, y, SUB + .118) for y in np.linspace(.375, .485, 3)] for d in np.linspace(g.c - .4, g.c + .28, 9)])
@@ -327,7 +332,7 @@ def plough(b, v):
             if b.near:
                 for y in (y0 + .16, y1 - .16):
                     b.box("EDGE LUG", cl, (-e + .01, -e + .10), (y - .035, y + .035), (g + up + .10, g + up + .17), .006)
-                    coil(b, "EDGE SPRING", (-e + .06, y, g + up + .17), (-x0 + .10, y, g + up + .31), .032, .007, 6)
+                    coil(b, "EDGE SPRING", (-e + .13, y, g + up + .17), (-x0 + .10, y, g + up + .31), .032, .007, 6)
                 b.bolts([(-e - .012, y, g + up + .13) for y in np.linspace(y0 + .08, y1 - .08, 4)], "x", .013)
         b.quad("SPLASH FLAP", "rubber", [(-top(0)[0] + .01, -W / 2 + .05, top(-W / 2)[2] - .01), (-top(0)[0] + .01, W / 2 - .05, top(W / 2)[2] - .01), (-top(0)[0] - .17, W / 2 - .05, top(W / 2)[2] - .05), (-top(0)[0] - .17, -W / 2 + .05, top(-W / 2)[2] - .05)], .010)
         for s in (1, -1):                                                                          # what shows its ends to the driver and the others
@@ -361,7 +366,7 @@ READY = (
 O = Option
 PL = (O("left", "Throws to the left", 1), O("right", "Throws to the right", 6), O("straight", "Straight", 2))
 MODULES = (
-    Body("gritter", "Gritter", make, weight=0, version=2, hangs=.62, length=(3.4, 5.6, .05, 4.4), high=lambda v: RIM + .30, width=lambda v: 2.45, usual={"rear": ("lamps",), "front": ("plough",)}, gives=("closed", "winter"), least=lambda v: 5.0,
+    Body("gritter", "Gritter", make, weight=0, version=2, hangs=.62, length=(3.4, 5.6, .05, 4.4), high=lambda v: RIM + .30, width=lambda v: 2.45, usual={"front": ("plough",)}, gives=("closed", "winter", "low_tail"), least=lambda v: 5.0, reach=lambda v: .55,
          letters=letters, ready=READY, painted={"vessel": "Hopper", "works": "Frames and rear"},
          fields=(Field("carries", "Salt", (O("salt", "Full", 6), O("empty", "Empty", 3))), Field("top", "On top", (O("grid", "Grid", 6), O("cover", "Cover", 4))),
                  Field("finish", "Hopper", (O("paint", "Painted", 6), O("stainless", "Stainless steel", 5))),

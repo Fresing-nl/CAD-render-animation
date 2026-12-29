@@ -29,21 +29,41 @@ def shape(v):
     return g
 
 
+def crate(b, mat, a, e, yi, yo, lo, hi):
+    """A plastic crate: a rim, ribs and a grip hole on its face, dark inside, a rag and a pair of gloves on top of what it holds."""
+    s = 1 if yo > yi else -1
+    b.box("CRATE", mat, (a + .010, e - .010), tuple(sorted((yi, yo - s * .010))), (lo, hi - .02), .008)
+    b.frame_loop("CRATE RIM", mat, [(a, yi), (e, yi), (e, yo), (a, yo)], "top", hi - .035, hi, .022)
+    b.box("CRATE INSIDE", "dark", (a + .02, e - .02), tuple(sorted((yi + s * .02, yo - s * .02))), (hi - .022, hi - .015), 0)
+    for q in np.linspace(a + .05, e - .05, 3) if b.close else ():
+        b.box("CRATE RIB", mat, (q - .005, q + .005), tuple(sorted((yo - s * .012, yo - s * .002))), (lo + .01, hi - .035), 0)
+    c = (a + e) / 2
+    b.box("CRATE GRIP", "dark", (c - .05, c + .05), tuple(sorted((yo - s * .012, yo - s * .0085))), (hi - .085, hi - .055), .010)
+    b.box("GLOVES", "wood", (c - .10, c - .01), tuple(sorted((yi + s * .05, yi + s * .17))), (hi - .018, hi + .018), .014)
+    b.box("RAG", "grey", (c + .03, c + .13), tuple(sorted((yi + s * .06, yi + s * .16))), (hi - .018, hi + .010), .010)
+
+
 def gear(b, k, a, e, lo, hi, yi, yo):
     """What lies in the lockers: nozzles on a board, coiled hoses, reducers, a crate."""
     y, c = (yi + yo) / 2, (a + e) / 2
     if k % 3 == 0:
-        for q in np.arange(a + .10, e - .06, .13):
-            b.lathe("JET NOZZLE", "steel", [(0, 0), (.026, 0), (.036, .03), (.036, .07), (.018, .11), (0, .115)], (q, yi + .06, lo + .30), "z", 9)
+        for q in np.arange(a + .10, e - .06, .17):
+            b.lathe("JET NOZZLE", "steel", [(0, 0), (.026, 0), (.036, .03), (.036, .07), (.018, .11), (0, .115)], (q, yi + .06, lo + .30), "z", 7)
         b.box("NOZZLE BOARD", "alu", (a + .03, e - .03), (yi + .02, yi + .11), (lo + .285, lo + .30), 0)
-        b.box("CRATE", "red_hose", (a + .06, c - .02), (yi + .10, yo - .03), (lo + .005, lo + .20), .012)
-        b.box("CRATE", "mark_blue", (c + .02, e - .06), (yi + .10, yo - .03), (lo + .005, lo + .18), .012)
+        crate(b, "grey", a + .06, c - .02, yi + .10, yo - .03, lo + .005, lo + .215)
+        crate(b, "mark_blue", c + .02, e - .06, yi + .10, yo - .03, lo + .005, lo + .190)
     elif k % 3 == 1:
         r = min(.19, (hi - lo) / 2 - .05)
-        for q in range(3):
-            b.pipe("COILED HOSE", ("rubber", "mark_blue", "red_hose")[q], [(c + r * math.cos(t), yi + .10 + .08 * q, (lo + hi) / 2 + r * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 21)], .030, 8)
+        s, n = (1 if yo > yi else -1), 3
+        for m, x in zip(("rubber", "red_hose") if e - a > 4.4 * r else ("rubber",), ((a + .06 + r, e - .06 - r) if e - a > 4.4 * r else (c,))):      # coils on their hooks, three turns each, tied up
+            t = np.linspace(0, 2 * math.pi * n, 12 * n + 1)
+            b.pipe("COILED HOSE", m, [(x + (r - .012 * abs(math.sin(q * .37))) * math.cos(q), yi + s * (.05 + .062 * q / (2 * math.pi)), (lo + hi) / 2 - .01 + r * math.sin(q)) for q in t], .029, 7)
+            zc = (lo + hi) / 2 - .01 + r
+            b.pipe("HOSE HOOK", "galv", [(x, yi, zc - .055), (x, yi + s * .27, zc - .055), (x, yi + s * .28, zc - .01)], .011, 8, bend=.02)
+            b.beam("HOSE STRAP", "black", (x - r - .034, yi + s * .035, (lo + hi) / 2), (x - r - .034, yi + s * .25, (lo + hi) / 2), .035, .006, 0)
+            b.camlock((x + r, yi + s * .255, (lo + hi) / 2 - .03), (0, 0, -1), .034, "alu", "alu")
     else:
-        for q, w in zip(np.arange(a + .14, e - .08, .22), (.075, .060, .050, .075, .060)):
+        for q, w in zip(np.arange(a + .16, e - .08, .30), (.075, .060, .050, .075)):
             b.camlock((q, yi + .16, lo + .11), (0, 1, 0), w, "alu", "alu")
             b.box("REDUCER STAND", "alu", (q - .07, q + .07), (yi + .02, yi + .20), (lo + .004, lo + .016), 0)
         b.box("SHELF", "alu", (a + .02, e - .02), (yi + .02, yo - .06), (lo + .27, lo + .28), 0)
@@ -242,7 +262,7 @@ def reel(b, v, g):
     L = g.L
     x, y, z, Rr = L - .32, .66, .56, .43
     piv = (L - .10, 1.14, z)
-    now = -100.0 if v.pose in ("suck", "work") else 0.0
+    now = {"suck": -100.0, "work": -166.0}.get(v.pose, 0.0)                            # with the door open it stands outside, out of its way
     b.beam("REEL COLUMN", "body", (piv[0], piv[1], -.06), (piv[0], piv[1], 1.02), .09, .09, .008)
     with b.move("reel_frame", piv, "z", -170.0, now):
         for zz in (.10, .98):
@@ -300,7 +320,7 @@ def ladder(b, v, g):
         b.ladder(g.c - .02, 1.10, .02, TOP, .24, "rear", "galv", off=-.02)
         return
     r = R + .09
-    t = np.radians([28, 48, 66])
+    t = np.radians([4, 18, 34, 50, 66])                                                # upright beside the belly, then with it
     y = r * math.cos(t[0])
     b.side_ladder(d, [(y + .02, MID + .04), (y, g.zm + r * math.sin(t[0])), *[(r * math.cos(a), g.zm + r * math.sin(a)) for a in t[1:]]], "galv")
 

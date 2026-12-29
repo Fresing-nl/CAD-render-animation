@@ -61,6 +61,7 @@ def broken(b, name, mat, d, y, z, n, size=.05, seed=1):
 def bottle(b, mat, at, look, k=1.0, jar=False):
     """One bottle (or a jar), lying as ``look`` says."""
     from ._works import onto
+    mat = "clear" if mat == "shard_white" else mat
     r, h = (.043, .11) if jar else (.038, .30)
     p = [(0, 0), (r, .004), (r, h * .92), (r * .86, h), (0, h)] if jar else [(0, 0), (r, .005), (r, h * .60), (r * .38, h * .78), (r * .38, h), (0, h)]
     with b.set_at(at, onto(look)):
@@ -84,7 +85,7 @@ def glass(b, v, g):
             t = (d - a) / (e - a)
             heap = .24 * np.exp(-((t - .5) / .34) ** 2 - (y / .75) ** 2)
             z = FL + 1.02 * full + heap + (noise(t * 3 + q, y * 2.4, 3 + q) - .5) * .20 + (noise(t * 13, y * 9, 9 + q, 2) - .5) * .13
-            return FL + .03 + (z - FL) * np.clip(.10 + .75 * t, 0, 1) if last else z                # it slides to the open gate
+            return FL + .03 + (z - FL) * np.clip(-.35 + 1.25 * t, 0, 1) * np.clip((1.0 - t) / .16, .03, 1) ** .7 if last else z                # it slides to the open gate
         D, Y = np.meshgrid(np.linspace(a, e, i), np.linspace(-W + .062, W - .062, j), indexing="ij")
         P = np.stack([-D, Y, top(D, Y)], 2)
         low = P.copy()
@@ -178,7 +179,7 @@ def net(b, v, g):
 def rigging(b, at, drop):
     """From the crane's hook: a shackle, a cross bar with two hooks – one carries the bank, the other pulls its floor open."""
     d, y, z = at
-    ring = [(d + .055 * math.cos(t), y, z - .02 + .075 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 15)]
+    ring = [(d, y + .055 * math.cos(t), z - .018 + .075 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 15)]
     b.pipe("CRANE RING", "steel", ring, .013, 7)
     b.box("CROSS BAR", "yellow_hose", (d - .24, d + .24), (y - .035, y + .035), (z - .22, z - .13), .010)
     b.box("CROSS BAR", "yellow_hose", (d - .035, d + .035), (y - .05, y + .05), (z - .15, z - .075), .010)
@@ -230,7 +231,7 @@ def pit(b, v, at):
             b.box("PIT RIB", "galv", (d - w - .035, d + w + .035), tuple(sorted((y + s * w, y + s * (w + .035)))), (z - .035, z + .035), .008)
             b.box("PIT RIB", "galv", tuple(sorted((d + s * w, d + s * (w + .035)))), (y - w, y + w), (z - .035, z + .035), .008)
         for q in (1, -1):
-            b.beam("PIT POST", "galv", (d + s * w, y + q * w, z0), (d + s * w, y + q * w, zp - .06), .07, .07, .006)
+            b.beam("PIT POST", "galv", (d + s * (w - .004), y + q * (w - .004), z0), (d + s * (w - .004), y + q * (w - .004), zp - .06), .07, .07, .006)
     floor_open(b, d, y, z0, w, False)
 
 
@@ -252,8 +253,8 @@ def floor_open(b, d, y, z0, w, round_):
 
 def hanging(b, v, g):
     d, y, z = v.hook
-    drop = .72
     kind = v.bank
+    drop = max(.72, z - (RIM + .20 + sum(TALL[kind])))                                 # let down until its floor just swings clear of the edge
     rigging(b, (d, y, z), drop - .06)
     (bell if kind == "bell" else pit)(b, v, (d, y, z - drop + .10))
     if not b.near:
@@ -291,6 +292,15 @@ def make(b, v):
     e = q @ np.array([-(1.15 - g.pivot[0]), 0, FL - .10 - g.pivot[2]]) + [-g.pivot[0], 0, g.pivot[2]]
     if g.tip:
         b.ram_stages((1.65, 0, SUB - .12), (-float(e[0]), 0, float(e[2])), 1.0)
+        if b.near and v.carries != "empty":                                                         # it runs out under the gate onto a heap behind the truck
+            p = q @ np.array([-(g.c + .04 - g.pivot[0]), 0, FL + .05 - g.pivot[2]]) + [-g.pivot[0], 0, g.pivot[2]]
+            zr, rng = -v.frame_z, np.random.default_rng(31)
+            mat = GLASS[2]
+            P = b.heap("GLASS HEAP", mat, (-p[0] + .16, 0, zr), .70, 1.1, .36)
+            for n in range(60 if b.close else 8):
+                t, fall = rng.normal(0, 1, 3), n % 2
+                at = (-p[0] + .06 + rng.uniform(0, .16), rng.uniform(-.8, .8), rng.uniform(zr + .3, p[2])) if fall else tuple(P[rng.integers(0, len(P))] + (0, 0, .03))
+                bottle(b, mat, at, t / np.linalg.norm(t), 1.0, n % 4 == 3)
     else:
         b.lathe("TIP RAM", "body", [(0, -.40), (.095, -.40), (.095, .40), (0, .40)], (1.55, 0, SUB - .02), "x", 18)
     if g.work:

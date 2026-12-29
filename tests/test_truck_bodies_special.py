@@ -54,7 +54,7 @@ def test_its_size_is_what_it_says(i):
             v, mo = draw(m, own, L, "near")
             a, b = span(mo)
             say = f"{i} {own} {L}"
-            assert -a[0] <= L + .32 and -a[0] >= L - .33, say                      # a step or a lamp may stand out behind, never a wall
+            assert -a[0] <= L + max(.32, m.reach(v) if i == "gritter" else 0) and -a[0] >= L - .33, say                      # a step or a lamp may stand out behind, never a wall
             assert b[0] <= {"car_transporter": 1.75, "refuse_front": 3.6}.get(i, .06), say
             assert max(b[1], -a[1]) <= m.width(v) / 2 + .06, say
             assert m.width(v) <= 2.55 + 1e-6, say

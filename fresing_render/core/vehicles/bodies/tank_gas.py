@@ -99,10 +99,15 @@ def cabinet(b, v, g):
     arch = [(q, z1 + .096 * (1 - (abs(q) / WC) ** 2.4)) for q in y]
     b.sheet("CABINET FRONT", mat, [(-WC, z0), (WC, z0), *arch[::-1]], "front", c, c + .008)
     b.box("CABINET FLOOR", "alu", (c, L - .03), (-WC + t, WC - t), (z0, z0 + .012), 0)
-    b.box("CABINET SILL", mat, (L - .05, L), (-WC, WC), (z0 - .02, z0 + .07), .010, 2)
+    b.box("FLOOR TUNNEL", "alu", (c, L - .05), (-.56, .56), (z0, .020), .008)                 # over the truck's own frame
+    for y in (-.30, .0, .30) if b.close else ():
+        b.box("FLOOR RIB", "alu", (c + .05, L - .10), (y - .012, y + .012), (.019, .026), .002)
+    for s in (1, -1):
+        b.box("CABINET CORNER", mat, (L - .052, L + .002), tuple(sorted((s * (WC - .062), s * (WC + .001)))), (z1 - .062, z1 + .014), .006)
+    b.box("CABINET SILL", mat, (L - .05, L + .001), (-WC - .001, WC + .001), (z0 - .02, z0 + .07), .010, 2)
     b.sheet("CABINET HEAD", mat, [(-WC, z1 - .05), (WC, z1 - .05), *arch[::-1]], "front", L - .05, L)
     for s in (1, -1):
-        b.box("CABINET POST", mat, (L - .05, L), tuple(sorted((s * (WC - .06), s * WC))), (z0, z1), .008)
+        b.box("CABINET POST", mat, (L - .05, L), tuple(sorted((s * (WC - .06), s * WC))), (z0 + .069, z1), .008)
         b.beam("CABINET ARM", "chassis", (c - .3, s * .43, -.07), (L - .06, s * .43, -.07), .08, .11, .005)
         a = 172.0 if g.open else 0.0
         with b.move("works_door" + (".L" if s > 0 else ".R"), (L + .012, s * WC, 0), "z", s * 175.0, s * a):
@@ -117,8 +122,8 @@ def cabinet(b, v, g):
             if not g.open and v.signs != "none":
                 if s > 0:
                     b.number_plate((L + .031, .62, z1 - .42), "x", "nitrogen" if g.cold else "propane")
-                elif not g.cold:
-                    b.diamond((L + .031, -.60, z1 - .42), "x", "flame", .28)
+                else:
+                    b.diamond((L + .031, -.60, z1 - .42), "x", "gas" if g.cold else "flame", .28)
             b.tape_rear(L + .0265, .10, WC - .08, z0 + .10, .05) if not g.open and s > 0 else None
     b.end_lamps(L + .002, WC - .02, z0 - .10)
     if b.near and (g.open or b.close):
@@ -133,7 +138,10 @@ def works(b, v, g, c, L, z0, z1):
     for s in (.42, -.42):
         b.beam("REEL FRAME", "body", (m + .06, at[1] + s, z0 + .02), (m + .06, at[1] + s, at[2]), .06, .06, .005)
     b.pump((m - .02, .24, z0 + .24), (1, 0, 0), .13, "mark_blue")
-    b.pipe_run("LIQUID LINE", "yellow_hose", [(c - .1, .10, .50), (c + .14, .10, .50), (c + .14, .24, .30), (m - .05, .24, z0 + .45), (m - .04, .24, z0 + .36)], .038, .06, (.1, .9), 14)
+    b.pipe_run("LIQUID LINE", "yellow_hose", [(c + .01, .24, .56), (m - .04, .24, .56), (m - .04, .24, z0 + .36)], .038, .10, (.9,), 14)
+    for y, z, r in ((.24, .56, .038), (.55, .92, .024)):                                        # flanges where the lines come through the wall
+        b.lathe("WALL FLANGE", "steel", [(r, 0), (r + .045, 0), (r + .045, .016), (r, .016)], (c + .010, y, z), (-1, 0, 0), 20)
+        b.bolts([(c + .026, y + (r + .028) * math.cos(t), z + (r + .028) * math.sin(t)) for t in np.arange(6) * math.pi / 3], "x", .008)
     b.pipe_run("LIQUID LINE", "yellow_hose", [(m - .04, .24, z0 + .10), (m + .05, .42, z0 + .09), (m + .10, .62, z0 + .10), (m + .10, .62, z0 + .52)], .034, .06, (.9,), 14)
     b.meter((m + .10, .62, z0 + .66), (0, 0, 1), .12, "alu")
     b.pipe_run("LIQUID LINE", "yellow_hose", [(m + .10, .62, z0 + .78), (m + .10, .62, z0 + .98), (m + .10, .10, z0 + .98), (m + .10, -.16, z0 + .80)], .030, .07, (.1,), 14)
@@ -143,8 +151,8 @@ def works(b, v, g, c, L, z0, z1):
     b.screen((m + .105, .45, z0 + 1.25), "x", .24, .22, "black")
     for y, z in ((.95, z0 + .30),):
         b.camlock((L - .09, y, z), (-1, 0, 0), .034, "brass", "brass")
-    for k, (y, z) in enumerate(((.24, z0 + .60), (.40, z0 + .98), (.78, .92))):
-        b.valve((m + (.02 if k == 0 else .16), y, z), "x", .034, "brass", "red_hose")
+    for at_, way in((((m - .04, .24, .42), "z"), ((m + .10, .40, z0 + .98), "y"), ((c + .16, .75, .92), "y"))):
+        b.valve(at_, way, .034, "brass", "red_hose")
     for k, y in enumerate((.10, .26)):
         b.dial((c + .30, y, z0 + 1.36), (-1, 0, 0), .055, .3 + .4 * k)
     if b.close:
@@ -164,7 +172,10 @@ def cold_works(b, v, g, c, L, z0, z1):
     b.sheet("WORKS WALL", "stainless", rounded(rect(-1.0, z0 + .10, 1.0, z1 - .10, 0), .04, 3), "front", c + .17, c + .174)
     frost = "frost" if g.fill else "stainless"
     runs = [([(c + .1, -.62, 1.30), (m, -.62, 1.30), (m, -.62, .30), (m, .10, .30), (m + .06, .10, z0 + .30)], .040, frost), ([(c + .1, .30, 1.44), (m + .04, .30, 1.44), (m + .04, .80, 1.44), (m + .04, .80, .42), (L - .12, .80, .42)], .034, "stainless"),
-            ([(m + .06, .12, z0 + .30), (m + .06, .48, z0 + .30), (m + .06, .48, .62), (L - .10, .48, .62)], .040, frost), ([(c + .1, -.20, 1.05), (m + .02, -.20, 1.05), (m + .02, .62, 1.05)], .022, "stainless")]
+            ([(m + .06, .12, z0 + .30), (m + .06, .48, z0 + .30), (m + .06, .48, .62), (L - .10, .48, .62)], .040, frost), ([(c + .1, -.20, 1.05), (m + .02, -.20, 1.05), (m + .02, .56, 1.05), (c + .1, .56, 1.05)], .022, "stainless")]
+    for y, z, r in ((-.62, 1.30, .040), (.30, 1.44, .040), (-.20, 1.05, .022), (.56, 1.05, .022)):           # flanges where they come through the wall
+        b.lathe("WALL FLANGE", "stainless", [(r, 0), (r + .05, 0), (r + .05, .016), (r, .016)], (c + .174, y, z), (-1, 0, 0), 22)
+        b.bolts([(c + .190, y + (r + .032) * math.cos(t), z + (r + .032) * math.sin(t)) for t in np.arange(6) * math.pi / 3], "x", .008)
     for pts, r, mat in runs:
         b.pipe_run("COLD PIPE", mat, pts, r + (.012 if mat == "frost" else 0), .07, (.08, .92), 16)
     for y, z in ((-.62, .92), (.10, .30), (.80, 1.10), (.48, .46), (.24, 1.05)):                 # long necks keep the hand wheel warm
@@ -187,7 +198,13 @@ def cold_works(b, v, g, c, L, z0, z1):
         b.ribbed("COLD HOSE", P[:5], .046, "frost", .05, 12)
         b.ribbed("COLD HOSE", P[4:], .040, "stainless", .05, 12)
     else:
-        b.pipe("COLD HOSE", "stainless", [(m + .16, -.90, z0 + .60), (m + .16, -.90, z0 + .10), (m + .16, -.45, z0 + .08), (m + .16, -.42, z0 + .60)], .030, 12, bend=.16)
+        q = np.linspace(-.6, 2 * math.pi * 2 + .9, 60 if b.close else 24)                       # the braided hose hangs coiled on the right wall, both couplings on
+        o = (m, z0 + .62)
+        P = [(o[0] + .27 * math.cos(t), -(WC - .075) + .062 * t / (2 * math.pi), o[1] + .27 * math.sin(t)) for t in q]
+        b.pipe("COLD HOSE", "stainless", P, .030, 10)
+        for e in (P[0], P[-1]):
+            b.camlock(e, (0, 1, 0), .034, "brass", "brass", False)
+        b.pipe("HOSE HOOK", "steel", [(o[0], -(WC - .02), o[1] + .235), (o[0], -(WC - .24), o[1] + .235), (o[0], -(WC - .25), o[1] + .30)], .014, 8, bend=.03)
 
 
 def aside(b, v, g):
@@ -206,7 +223,7 @@ def aside(b, v, g):
 def make(b, v):
     g = shape(v)
     b.keep = ("TANK", "TANK RING", "WORKS DOOR", "CABINET SIDE", "CABINET ROOF", "DELIVERY HOSE", "COLD HOSE") if b.near else ()
-    b.subframe(.05, g.L - .10)
+    b.subframe(.05, g.c - .02)                                                          # the cabinet has a closed floor of its own over the frame's end
     tank(b, v, g)
     upstairs(b, v, g)
     cabinet(b, v, g)

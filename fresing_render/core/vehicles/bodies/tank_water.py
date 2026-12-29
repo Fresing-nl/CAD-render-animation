@@ -5,6 +5,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 from ..paint import Ready
+from ._special import loft
 from ..truck_frame import Body, Field, Option
 from ._special import REAR, SUB, bar
 from ._vessel import area, out_of, section, top_at, two_coloured, wide_at, within, zones
@@ -81,6 +82,11 @@ def gun(b, v, g):
         b.lathe("GUN FOOT", "galv", [(0, 0), (.12, 0), (.12, .012), (0, .012)], (d, y, SUB), "z", 16)
         for s in (-1, 1) if b.near else ():
             b.beam("GUN STAY", "galv", (d, y + s * .02, z - .35), (g.c + .30, y + s * .30, SUB + .05), .04, .04, .004)
+    elif b.near:                                                                    # its water comes along the tank's top from the pump
+        q = SUB + .66
+        b.pipe_run("GUN FEED", "galv", [(d, y - .02, z + .035), (d, -.37, z + .035), (g.c + .10, -.37, z + .035), (g.c + .20, -.37, z - .06), (g.c + .20, -.32, q + .16), (g.c + .20, -.30, q), (g.c + .56, -.30, q)], .034, .10, (.03, .5))
+        for e in np.arange(d + .6, g.c - .1, 1.1):
+            b.box("PIPE CLIP", "galv", (e - .02, e + .02), (-.42, -.32), (z - .03, z + .008), .004)
     b.lathe("GUN FLANGE", "galv", [(0, -.02), (.095, -.02), (.095, .022), (.055, .026), (.055, .05), (0, .05)], (d, y, z), "z", 20)
     with b.move("water_gun", (d, y, z + .05), "z", 360.0, 0.0):
         b.lathe("GUN SWIVEL", "red_hose", [(0, .05), (.066, .05), (.066, .12), (.05, .13), (0, .13)], (d, y, z), "z", 18)
@@ -135,15 +141,15 @@ def platform(b, v, g):
             b.pipe("LEVEL ELBOW", "brass", [(g.c + .02, y * .9, zz), (x + .12, y, zz)], .014, 8)
             b.lathe("LEVEL NUT", "brass", [(0, -.03), (.026, -.03), (.026, .03), (0, .03)], (x + .12, y, zz), "z", 6)
     # what the water leaves by
-    zb = -.30
+    zb = -.36 if v.spray == "fans" else -.30
     if v.spray == "fans":
         b.pipe_run("SPRAY PIPE", "galv", [(p[0] + .16, -.62, zb), (d1 - .12, -.62, zb), (d1 - .12, .62, zb)], .046, .12)
         for s in (1, -1):                                                        # a duck's bill: the pipe pressed flat and turned up at its end
-            b.pipe_run("SPRAY PIPE", "galv", [(d1 - .12, s * .60, zb), (d1 - .12, s * .98, zb), (d1 - .01, s * .98, zb)], .040, .08, (.35,))
-            c = (d1 + .0, s * .98, zb)
-            b.sheet("FAN NOZZLE", "red_hose", [(c[0] + .035, c[1] - .045), (c[0] + .02, c[1] - .045), (c[0] - .02, c[1] - .035), (c[0] - .02, c[1] + .035), (c[0] + .02, c[1] + .045), (c[0] + .035, c[1] + .045)], "top", zb - .045, zb + .045)
-            b.quad("FAN PLATE", "red_hose", [(c[0] + .03, c[1] - .05, zb - .035), (c[0] + .03, c[1] + .05, zb - .035), (c[0] + .15, c[1] + .16, zb - .05), (c[0] + .15, c[1] - .16, zb - .05)], .010)
-            b.quad("FAN PLATE", "red_hose", [(c[0] + .03, c[1] - .05, zb + .025), (c[0] + .03, c[1] + .05, zb + .025), (c[0] + .12, c[1] + .13, zb - .022), (c[0] + .12, c[1] - .13, zb - .022)], .008)
+            b.pipe_run("SPRAY PIPE", "galv", [(d1 - .12, s * .37, zb), (d1 - .01, s * .37, zb)], .040, .08)
+            c = (d1 + .0, s * .37, zb)
+            t = np.linspace(0, 2 * math.pi, 25 if b.close else 13)[:-1]                      # round where the pipe ends, wide and flat where the water leaves
+            b.add(loft("FAN NOZZLE", "red_hose", np.array([[(-(c[0] - .03 + .24 * u), c[1] + (.047 + .055 * u) * math.cos(a), zb - .03 * u + (.047 - .036 * u) * math.sin(a)) for a in t] for u in np.linspace(0, 1, 6)]), True, 50))
+            b.lathe("FAN FLANGE", "steel", [(0, -.012), (.068, -.012), (.068, .012), (0, .012)], (c[0] - .03, c[1], zb), "x", 18)
     elif v.spray == "bar":
         b.pipe_run("SPRAY PIPE", "galv", [(p[0] + .16, -.62, zb), (d1 - .03, -.62, zb), (d1 - .03, -.10, zb)], .046, .12)
         b.pipe("SPRAY BAR", "galv", [(d1 - .03, -1.20, zb), (d1 - .03, 1.20, zb)], .046, 16)
@@ -155,20 +161,20 @@ def platform(b, v, g):
         b.beam("SPRAY STAY", "chassis", (d1 - .10, y, z - .05), (d1 - .07, y, zb), .045, .012, 0)
     # the hand hose on its reel, the box with the switches
     if v.reel == "yes":
-        c = (d0 + .44, .62, z + 1.02)
+        c = (p[0] + .04, -.62, z + 1.02)
         b.hose_drum(c, .27, .42, .036, .82, "y", "red_hose", "galv", "hose_reel")
         for s in (1, -1):
             q = c[1] + s * .275
-            b.sheet("REEL STAND", "body", [(c[0] - .20, z), (c[0] + .20, z), (c[0] + .045, c[2] + .06), (c[0] - .045, c[2] + .06)], "side", q - .004, q + .004, holes=[[(c[0] - .12, z + .06), (c[0] + .12, z + .06), (c[0] + .05, z + .62), (c[0] - .05, z + .62)]])
-        b.hose([(c[0] + .22, .56, c[2] + .10), (c[0] + .34, .52, c[2] - .14), (c[0] + .36, .50, z + .62), (c[0] + .30, .49, z + .50)], .017, "red_hose", 8)
-        b.gun((c[0] + .27, .49, z + .46), (.3, .0, -1))
+            b.sheet("REEL STAND", "body", [(c[0] - .23, z), (c[0] + .21, z), (c[0] + .045, c[2] + .06), (c[0] - .045, c[2] + .06)], "side", q - .004, q + .004, holes=[[(c[0] - .17, z + .06), (c[0] + .15, z + .06), (c[0] + .05, z + .62), (c[0] - .05, z + .62)]])
+        b.hose([(c[0] + .22, -.56, c[2] + .10), (c[0] + .34, -.44, c[2] - .14), (c[0] + .33, -.36, z + .62), (c[0] + .27, -.30, z + .50)], .017, "red_hose", 8)
+        b.gun((c[0] + .25, -.29, z + .46), (.3, .0, -1))
     n0 = len(b.out)
     b.push_buttons(d1 - .10, -.98, z + .92, "-x", 3, 2, "panel_grey")
     for p_ in b.out[n0:]:
         p_.node = "body"
     if b.near:
         b.box("PANEL POST", "body", (d1 - .16, d1 - .12), (-1.0, -.96), (z, z + .84), .004)
-    b.cone(d1 - .24, .98, z, .70, 2)
+    b.cone(d1 - .24, 1.0, z, .50, 3)
 
 
 @within

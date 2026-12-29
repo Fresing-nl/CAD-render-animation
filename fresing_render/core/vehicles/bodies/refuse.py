@@ -289,7 +289,8 @@ def tail(b, v, g):
         b.lathe("DRAIN", "steel", [(0, 0), (.036, 0), (.036, .07), (0, .07)], (L - .98, w, -.27), "y", 12)
         b.tap((L - .98, w + .075, -.27), (0, 1, 0), .022, "red_hose")
         b.pipe("DRAIN HOSE", "rubber", [(L - .98, w + .05, -.30), (L - .98, w + .05, -.44)], .022, 8)
-    packer(b, v, g)
+    if getattr(g, "packs", True):                                           # the drum has its own mouth there (``refuse_more``)
+        packer(b, v, g)
     if b.near:                                                              # inside: the sides' ribs, white and soiled
         for y in (1, -1):
             b.beam("TAIL INNER RIB", "body", (L - .13, y * (w - .02), 1.32), (L - .95, y * (w - .02), 1.32), .018, .09, .006)
@@ -303,11 +304,11 @@ def tail(b, v, g):
         b.crust(run, N, much * .50, .0010, 8, .016, lambda a, c: np.clip(1.1 - a, 0, 1), "stain_dark", name="REFUSE JUICE RUN", run=18)
         for y in (1, -1):
             X = np.array([[(-d, y * (w + .0005), z) for d in np.linspace(L - 1.12, L - .14, 12)] for z in np.linspace(.30, -.36, 7)])
-            b.crust(X, np.tile([0, y, 0.0], (*X.shape[:2], 1)), much * .9, .0006, 11 + y, .028, lambda a, c: np.clip(.15 + a, 0, 1), "stain", name="REFUSE JUICE RUN", run=12)
-            b.crust(X, np.tile([0, y, 0.0], (*X.shape[:2], 1)), much * .45, .0010, 21 + y, .015, lambda a, c: np.clip(.1 + a, 0, 1), "stain_dark", name="REFUSE JUICE RUN", run=16)
+            b.crust(X, np.tile([0, y, 0.0], (*X.shape[:2], 1)), much * .9, .0006, 11 + y, .034, lambda a, c: np.clip(.15 + a, 0, 1), "stain", name="REFUSE JUICE RUN", run=12)
+            b.crust(X, np.tile([0, y, 0.0], (*X.shape[:2], 1)), much * .45, .0010, 21 + y, .020, lambda a, c: np.clip(.1 + a, 0, 1), "stain_dark", name="REFUSE JUICE RUN", run=16)
             I = np.array([[(-d, y * (w - .0125), z) for d in np.linspace(L - 1.0, L - .13, 9)] for z in np.linspace(1.25, .05, 9)])
-            b.crust(I, np.tile([0, -y, 0.0], (*I.shape[:2], 1)), much * 1.3, .0007, 31 + y, .045, lambda a, c: np.clip(a * 1.2, 0, 1), "stain", name="REFUSE JUICE", run=6)
-            b.crust(I, np.tile([0, -y, 0.0], (*I.shape[:2], 1)), much * .9, .0010, 41 + y, .030, lambda a, c: np.clip(a * 1.3 - .2, 0, 1), "stain_dark", name="REFUSE JUICE", run=8)
+            b.crust(I, np.tile([0, -y, 0.0], (*I.shape[:2], 1)), much * 1.3, .0007, 31 + y, .070, lambda a, c: np.clip(a * 1.2, 0, 1), "stain", name="REFUSE JUICE", run=6)
+            b.crust(I, np.tile([0, -y, 0.0], (*I.shape[:2], 1)), much * .9, .0010, 41 + y, .050, lambda a, c: np.clip(a * 1.3 - .2, 0, 1), "stain_dark", name="REFUSE JUICE", run=8)
     corners(b, v, g)
     hoses(b, v, g, front, high)
 

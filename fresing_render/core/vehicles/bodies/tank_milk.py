@@ -116,6 +116,10 @@ def along(b, v, g):
             pts.append((dc + (.58 - .035 * q) * math.copysign(abs(c) ** .6, c), 1.07 + .022 * q, .325 + (.135 - .012 * q) * math.copysign(abs(si) ** .8, si)))
         b.pipe("COILED HOSE", "food_hose", [*pts, (dc + .30, 1.16, .205), (dc + .70, 1.16, .185)], .030, 9)
         b.camlock((dc + .74, 1.16, .185), (-1, 0, 0), .036, "stainless", "stainless")
+        for e in (-.44, 0, .44):                                                     # straps round the whole coil
+            b.box("HOSE STRAP", "black", (dc + e - .022, dc + e + .022), (1.030, 1.185), (.150, .156), 0)
+            b.box("HOSE STRAP", "black", (dc + e - .022, dc + e + .022), (1.182, 1.188), (.150, .505), 0)
+            b.box("HOSE STRAP", "black", (dc + e - .022, dc + e + .022), (1.030, 1.185), (.500, .506), 0)
         for e in (-.36, .36):
             b.pipe("HOSE HOOK", "stainless", [(dc + e, .46, .145), (dc + e, 1.20, .145), (dc + e, 1.215, .27)], .014, 8, bend=.03)
 
@@ -225,10 +229,14 @@ def inside(b, v, g, d1, yc, y1, z0, z1):
     m = 5 if y1 > .9 else 4                                               # a valve for every room and for the hose, in a row along the sill
     for q in range(m):
         y = Y(.72 - q * .27) if y1 > .9 else Y(.66 - q * .33)
-        f = (d1 - .15, y, z0 + .07)
-        b.pipe_run("VALVE PIPE", st, [(f[0], y, f[2]), (f[0] - .16, y, f[2]), (f[0] - .22, y, f[2] + .10)], .028, .05)
+        f = (d1 - .15, y, z0 + .055)
+        b.pipe_run("VALVE PIPE", st, [(f[0], y, f[2]), (f[0] - .075, y, f[2])], .026, .05)
         b.lathe("VALVE", st, [(0, -.03), (.044, -.03), (.044, -.018), (.034, -.014), (.034, .014), (.044, .018), (.044, .04), (.030, .046), (0, .046)], f, (-1, 0, 0), 18)
         b.pipe("VALVE LEVER", st, [(f[0], y, f[2] + .03), (f[0], y, f[2] + .075), (f[0] + .02, y + .07, f[2] + .080)], .006, 6)
+    ys = [Y(.72 - q * .27) if y1 > .9 else Y(.66 - q * .33) for q in range(m)]                 # they all come out of one pipe across, which goes to the pump
+    b.pipe("MANIFOLD", st, [(d1 - .225, max(ys) + .09, z0 + .055), (d1 - .225, min(ys) - .09, z0 + .055)], .036, 10)
+    for y, s in ((max(ys) + .09, 1), (min(ys) - .09, -1)):
+        b.lathe("MANIFOLD CAP", st, [(0, 0), (.048, 0), (.048, .014), (0, .020)], (d1 - .225, y, z0 + .055), (0, s, 0), 16)
     # the driver's side: the computer, a printer, the sample box with its bottles
     w = .27 if y1 > .9 else .22
     q = yc - y1 + .035 + w / 2 + (.02 if y1 > .9 else 0)

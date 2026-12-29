@@ -7,10 +7,10 @@ from types import SimpleNamespace
 from ..paint import Ready
 from ..truck_frame import Body, Field, Option
 from ._special import SUB, bar
-from ._vessel import out_of, section, top_at, two_coloured, wide_at, within, zones
-from ._works import Part, facing, math, np, rect, turn
+from ._vessel import above, out_of, section, top_at, two_coloured, wide_at, within, wrapped, zones
+from ._works import Part, auto_smooth, facing, math, np, rect, turn
 
-R, LOW, STEEP = 1.10, .52, math.tan(math.radians(50))                              # the tube, its belly over the frame, how fast a cone widens
+R, LOW = 1.10, .52                                                               # the tube, its belly over the frame
 TIP, TAIL = 45.0, 1.75
 
 
@@ -18,10 +18,11 @@ def shape(v):
     tips = v.style == "tipping"
     L, r = v.length, 1.14 if tips else R
     z0 = SUB + .20 if tips else LOW
-    g = SimpleNamespace(L=L, tips=tips, R=r, z0=z0, z1=z0 + 2 * r, zm=z0 + r, a=.36, c=L - (TAIL + .30 if tips else .42))
+    g = SimpleNamespace(L=L, tips=tips, R=r, z0=z0, z1=z0 + 2 * r, zm=z0 + r, a=.36 if tips else .52, c=L - (TAIL + .30 if tips else .60))
     g.o = section("round", 2 * r, z0, 2 * r, v.pick(96, 44, 18), 2.0)
     span = g.c - g.a
     n = max(2, round(span / 2.05))
+    g.cut = g.zm - .13                                                              # under this height the tube goes over into its cones
     g.cones = [] if tips else [g.a + span * (k + .5) / n for k in range(n)]
     m = max(2, round(span / 1.9)) if tips else n
     g.lids = [g.a + span * (k + .5) / m for k in range(m)]
@@ -36,7 +37,7 @@ def tube(b, v, g):
     band = g.band if skin == "body" else ()
     n = max(2, round((g.c - g.a) / 1.6))
     rings = np.linspace(g.a, g.c, n + 1)[1:-1]
-    b.hull("SILO", skin, g.o, g.a, g.c, .20, bands=band, rings=rings) if not g.tips else tipping(b, v, g, skin, band, rings)
+    b.hull("SILO", skin, g.o, g.a, g.c, .30, bands=band, rings=rings) if not g.tips else tipping(b, v, g, skin, band, rings)
     for d in np.linspace(g.a + .02, g.c - .02, len(g.lids) + 1) if b.near else ():       # stiffeners: flat rings where the walls between the rooms stand
         b.ring("SILO RING", skin, float(d), g.o, .012, .07)
     if band and b.close:
@@ -65,21 +66,57 @@ def tipping(b, v, g, skin, band, rings):
 
 
 def outlet_cones(b, v, g, skin):
-    """Cones between the frame's rails: each welded into the belly along the line where they meet, a flange, a butterfly valve, the air ring round its foot."""
-    lo, r0 = SUB + .02, .13
-    rad = lambda z: r0 + (z - lo) * STEEP * .62                                                # noqa: E731
-    n = v.pick(48, 24, 10)
+    """The belly: from its middle down the tube goes over into steep cones that meet in valleys, so that all powder runs to an outlet; on each a flange, a butterfly valve,
+    the air ring round its foot; a leg under each valley."""
+    lo, r0 = SUB + .02, .15
+    b.out, rim = above(b.out, "SILO", g.cut)
+    rim = np.unique(rim[:, :2].round(5), axis=0) * (-1, 1)                                         # the tube's outline there, (d, y)
+    mid = np.array([(g.a + g.c) / 2, 0])
+    rim = rim[np.argsort(np.arctan2(*(rim - mid).T[::-1]))]
+    A, E = rim, np.roll(rim, -1, 0) - rim
+    ends = [-9.0, *[(p + q) / 2 for p, q in zip(g.cones, g.cones[1:])], 99.0]
+    step, n = 1 / math.tan(math.radians(40)), v.pick(112, 48, 16)
+
+    def far(at, t):
+        """How far from a cone's middle its room ends in a direction, and whether that is the tube's own side."""
+        u = np.array([math.cos(t), math.sin(t)])
+        den = u[0] * E[:, 1] - u[1] * E[:, 0]
+        w = A - at
+        with np.errstate(divide="ignore", invalid="ignore"):
+            r, s = (w[:, 0] * E[:, 1] - w[:, 1] * E[:, 0]) / den, (w[:, 0] * u[1] - w[:, 1] * u[0]) / den
+        side = r[(s >= -1e-6) & (s <= 1 + 1e-6) & (r > 0)].min()
+        k = g.cones.index(at[0])
+        wall = min([(e - at[0]) / u[0] for e in ends[k:k + 2] if (e - at[0]) * u[0] > 1e-9], default=99)
+        return (side, True) if side <= wall + 1e-4 else (wall, False)
+    g.foot = lambda r: lo + (r - r0) * min(step, (g.cut - .05 - lo) / (r - r0)) if r > r0 else lo
     for d in g.cones:
-        b.lathe("SILO CONE", skin, [(r0, lo), (rad(LOW + .30), LOW + .30)], (d, 0, 0), "z", 26)
-        if b.close:
-            P, N = [], []
-            for t in 2 * math.pi * np.arange(n) / n:
-                z = LOW
-                for _ in range(30):
-                    z = g.zm - math.sqrt(max(g.R ** 2 - (rad(z) * math.sin(t)) ** 2, 1e-6))
-                P.append((-d + rad(z) * math.cos(t), rad(z) * math.sin(t), z))
-                N.append((math.cos(t), math.sin(t), -.8))
-            b.add(bar("CONE WELD", skin, P, [(-.005, -.010), (.004, -.004), (.004, .004), (-.005, .010)], N, closed=True, angle=60))
+        at = np.array([d, 0.0])
+        corners = [math.atan2(s * wide_at(g.o, g.cut), e - d) for e in ends if abs(e - d) < 3 for s in (1, -1)]
+        ts = np.unique(np.round([*np.linspace(-math.pi, math.pi, n + 1)[:-1], *corners], 6))
+        rs = [far(at, t) for t in ts]
+        dirs = np.array([(math.cos(t), math.sin(t)) for t in ts])
+        G = np.array([[(-(d + u * r0), w * r0, lo), (-(d + u * r), w * r, g.foot(r))] for (u, w), (r, _s) in zip(dirs, rs)]).transpose(1, 0, 2)
+        slope = np.array([(g.foot(r) - lo) / (r - r0) for r, _s in rs])
+        N = np.column_stack([-dirs[:, 0] * slope, dirs[:, 1] * slope, np.full(len(ts), -1.0)])
+        N = np.stack([N / np.linalg.norm(N, axis=1)[:, None]] * 2)
+        V, M = G.reshape(-1, 3), N.reshape(-1, 3)
+        b.add(Part("SILO CONE", skin, V, facing(V, wrapped(2, len(ts)), M), M))
+        T, m = [], len(ts)
+        for i in range(m):
+            if rs[i][1] and rs[(i + 1) % m][1]:
+                T += [(i, (i + 1) % m, (i + 1) % m + m), (i, (i + 1) % m + m, i + m)]
+        up = G[1] * (1, 1, 0) + (0, 0, g.cut)
+        V = np.concatenate([G[1], up])
+        M = np.tile(np.column_stack([-dirs[:, 0], dirs[:, 1], np.zeros(m)]), (2, 1))
+        T = np.array(T)
+        u, k = np.unique(T, return_inverse=True)
+        b.add(Part("SILO SIDE", skin, *auto_smooth(V[u], facing(V[u], k.reshape(-1, 3), M[u]), 40)))
+        if b.close:                                                                      # the seams: where the cone meets the side, and the valley to the next one
+            for run in np.split(np.arange(2 * m), np.nonzero(np.diff([rs[i % m][1] for i in range(2 * m)]))[0] + 1)[1:-1]:
+                run = run % m
+                if len(run) > 1:
+                    q = G[1][run]
+                    b.add(bar("CONE WELD", skin, [tuple(p) for p in q], [(-.004, -.009), (.004, -.004), (.004, .004), (-.004, .009)], [tuple(N[1][i]) for i in run], angle=60))
         b.lathe("CONE FLANGE", "steel", [(0, lo - .02), (.185, lo - .02), (.185, lo), (.18, lo + .004), (.185, lo + .008), (.185, lo + .028), (0, lo + .028)], (d, 0, 0), "z", 22)
         b.lathe("BUTTERFLY VALVE", "castiron", [(0, -.10), (.15, -.10), (.15, -.075), (.12, -.07), (.12, .02), (.15, .03), (.15, .10), (0, .10)], (d, 0, 0), "z", 22) if b.near else None
         if b.near:
@@ -88,9 +125,25 @@ def outlet_cones(b, v, g, skin):
             b.beam("VALVE LEVER", "red_hose", (d, 1.10, .055), (d - .20, 1.115, .095), .010, .032, .003)
 
 
+def legs(b, v, g):
+    """A web under each valley and each end, cut to the cones, on a foot over both rails; a hole to pass pipes through, flanges at its edges."""
+    under = lambda d, y: g.foot(min(math.hypot(d - c, y) for c in g.cones)) - .004                  # noqa: E731
+    for d in (g.a + .02, *[(p + q) / 2 for p, q in zip(g.cones, g.cones[1:])], g.c - .02):
+        ys = np.linspace(-.86, .86, 25 if b.close else 9 if b.near else 3)
+        top = [(float(y), under(d, y)) for y in ys]
+        out = [(-.53, SUB + .012), (.53, SUB + .012), (.86, top[-1][1] - .16), *top[::-1], (-.86, top[0][1] - .16)]
+        zh = (SUB + top[len(top) // 2][1]) / 2 + .04
+        hole = [(.26 * math.cos(t), zh + .26 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 25)[:-1]]
+        b.sheet("SADDLE", "body", out, "front", d - .005, d + .005, holes=[hole])
+        if b.near:
+            b.box("SADDLE FOOT", "body", (d - .10, d + .10), (.33, .56), (SUB, SUB + .014), 0, both=True)
+            b.beam("SADDLE FLANGE", "body", (d, .535, SUB + .014), (d, .865, top[-1][1] - .15), .09, .010, 0, both=True)
+            b.lathe("SADDLE HOLE", "body", [(.255, -.022), (.265, -.022), (.265, .022), (.255, .022)], (d, 0, zh), "x", 24) if b.close else None
+
+
 def piping(b, v, g):
     z = -.15
-    b.pipe("PRODUCT PIPE", "alu", [(g.cones[0] - .20, 0, z), (g.L - .55, 0, z), (g.L - .32, .28, z + .02), (g.L - .07, .28, z + .02)], .055, 14, bend=.20)
+    b.pipe("PRODUCT PIPE", "alu", [(g.cones[0] - .20, 0, z), (g.L - .55, 0, z), (g.L - .32, .28, z + .02), (g.L - .07, .28, z + .02)], .062, 18, bend=.20)
     b.camlock((g.L - .07, .28, z + .02), (-1, 0, 0), .058, "black")
     # the air: from the blower along the left foot of the tube, a tap and a hose to every cone, one pipe up into the top
     y, za = .98, LOW + .02
@@ -131,7 +184,7 @@ def along(b, v, g):
     d0, d1 = g.a - .06, (g.L - .42)
     if v.apron == "panel" and not g.tips:
         y, z0, z1 = 1.235, .02, LOW + .28
-        w = wide_at(g.o, z1 + .02)
+        w = y - .24
         for s in (1, -1):
             n0, had = len(b.out), dict(b.doors)
             n = max(2, round((d1 - d0) / 1.9))
@@ -142,12 +195,14 @@ def along(b, v, g):
                 for t in (a + .22, c - .22) if b.near else ():
                     b.box("APRON HINGE", "steel", (t - .05, t + .05), (y - .012, y + .008), (z1 - .050, z1 + .004), .003)
                     b.latch(t, y, z0 + .06)
-            b.quad("APRON SHELF", "body", [(d0, y - .003, z1), (d0, w - .012, z1 + .035), (d1, w - .012, z1 + .035), (d1, y - .003, z1)], .003)
+            b.sheet("APRON SHELF", "alu", rect(d0, w, d1, y - .004, 0), "top", z1 - .006, z1 - .002)
             if s < 0:
                 b.flip(n0, had)
         for d in np.linspace(d0 + .3, d1 - .3, max(3, round((d1 - d0) / 1.2))) if b.near else ():
             b.beam("APRON ARM", "chassis", (d, .46, SUB - .05), (d, y - .03, SUB - .02), .05, .05, .004, both=True)
             b.beam("APRON POST", "chassis", (d, y - .040, z0 + .03), (d, y - .040, z1 - .02), .04, .03, .003, both=True)
+            b.beam("APRON POST", "chassis", (d, y - .040, z1 - .028), (d, w + .01, z1 - .028), .04, .03, .003, both=True)
+            b.beam("APRON POST", "chassis", (d, w + .02, z1 - .04), (d, .50, SUB + .02), .04, .03, .003, both=True)
         b.tape(d0 + .03, d1 - .03, y + .0015, z0 + .13, .05)
         b.side_markers(y, z0 + .20, d0 + .45, d1 - .45)
     elif v.apron == "hoses":
@@ -193,13 +248,15 @@ def way_up(b, v, g):
         d = g.L - .09
         b.ladder(d, -.72, .08, g.walk - .02, .36, "rear", "alu", off=.10)
         for q in (-.90, -.54) if b.near else ():
+            for z in (g.zm + .30, g.cut - .02):
+                b.pipe("LADDER STAY", "alu", [(d - .02, q, z), (g.c - .04, q, z)], .012, 6)
             b.pipe("LADDER GRIP", "alu", [(d, q, g.walk - .03), (d, q, g.walk + .12), (d - .55, q, g.walk + .12), (d - .55, q, top_at(g.o, abs(q)) - .02)], .015, 8, bend=.10)
 
 
 @within
 def make(b, v):
     g = shape(v)
-    b.keep = ("SILO RING", "SILO CONE", "SADDLE", "LID", "LID NECK", "HAND RAIL", "RAIL POST", "APRON", "TIP RAM", "LADDER", "PRODUCT PIPE", "AIR PIPE", "SUCTION HOSE", "HOSE TRAY") if b.near else ()
+    b.keep = ("SILO RING", "SILO CONE", "SILO SIDE", "SADDLE", "LID", "LID NECK", "HAND RAIL", "RAIL POST", "APRON", "TIP RAM", "LADDER", "PRODUCT PIPE", "AIR PIPE", "SUCTION HOSE", "HOSE TRAY") if b.near else ()
     skin = "alu" if v.finish == "bright" else "body"
     b.subframe(.05, g.L - .12)
     if g.tips:
@@ -234,17 +291,15 @@ def make(b, v):
         on_top(b, v, g)
         way_up(b, v, g)
         piping(b, v, g)
-        mids = [g.a + .16, *[(p + q) / 2 for p, q in zip(g.cones, g.cones[1:])], g.c - .16]
-        for d in mids:
-            b.saddle(d, g.o, "chassis", .18, .34)
+        legs(b, v, g)
     along(b, v, g)
     rear(b, v, g)
     if v.used != "new":
         dusty(b, v, g, skin)
     if not (g.tips and v.pose == "tipped"):
         b.boxes = [((g.c - g.a, 2 * g.R * .95, 2 * g.R * .95), (-(g.a + g.c) / 2, 0, g.zm))]
-        b.logo = [(s, -(g.a + g.c) / 2, g.zm + .1, .6 * (g.c - g.a), .7, g.R + .002) for s in (1, -1)]
-    return zones(b.done(1), [("SILO STRIPE", 5), ("SILO WELD STRIPE", 5), ("SILO RING STRIPE", 5), ("SILO SOLE", 6), ("SILO", 4), ("CONE WELD", 4), ("GANGWAY FOOT", 4), ("", 6)])
+        b.logo = [(s, -(g.a + g.c) / 2, g.zm + .1, .6 * (g.c - g.a), .7, g.R + .002) for s in (1, -1)] if g.tips else [(s, -(g.a + g.c) / 2, g.zm + .2, .6 * (g.c - g.a), .6, g.R + .002) for s in (1, -1)]
+    return zones(b.done(1), [("SILO STRIPE", 5), ("SILO WELD STRIPE", 5), ("SILO RING STRIPE", 5), ("SILO SOLE", 6), ("SILO CONE", 5 if v.livery == "roof" else 4), ("SILO", 4), ("CONE WELD", 5 if v.livery == "roof" else 4), ("GANGWAY FOOT", 4), ("", 6)])
 
 
 def dusty(b, v, g, skin):
@@ -265,7 +320,7 @@ def dusty(b, v, g, skin):
 def cubes(v):
     """Cubic metres it holds."""
     g = shape(v)
-    return round(math.pi * g.R ** 2 * (g.c - g.a + (TAIL / 3 if g.tips else .30)) * .97, 1)
+    return round(math.pi * g.R ** 2 * (g.c - g.a + (TAIL / 3 if g.tips else .40)) * (.97 if g.tips else .84), 1)
 
 
 def high(v):
@@ -277,7 +332,7 @@ def letters(v):
     g = shape(v)
     if g.tips and v.pose == "tipped":
         return []
-    lo, hi = {"band": (g.zm - .09, g.zm + .29)}.get(v.livery, (g.zm - .22, g.zm + .26))
+    lo, hi = {"band": (g.zm - .09, g.zm + .29)}.get(v.livery, (g.zm - (.22 if g.tips else .08), g.zm + (.26 if g.tips else .40)))
     a = g.a + (.95 if v.ladder == "front" and not g.tips else .62 if v.ladder == "front" else .15)
     return [["side", -(g.c - .15), -a, lo, hi, 0.0]]
 

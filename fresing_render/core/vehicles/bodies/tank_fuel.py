@@ -233,8 +233,8 @@ def inside(b, v, g, d1, y1, z0, z1):
     if b.close:
         for z in (.05, .13, .21, .255):
             b.block("CRATE RIB", "panel_grey", (.335, .375, .008), (-(d1 - .27), .74, zs + z), .003, 1)
-    b.lathe("CONE", "orange_plate", [(.02, -.34), (.028, -.34), (.095, -.02), (.15, -.02), (.15, 0), (.085, 0), (.018, -.32)], (d1 - .11, .74, zs + .40), "x", 18)
-    b.lathe("CONE BAND", "plate_white", [(.052, -.23), (.077, -.12), (.079, -.12), (.054, -.23)], (d1 - .11, .74, zs + .40), "x", 18)
+    b.lathe("CONE", "orange_plate", [(.02, -.34), (.028, -.34), (.095, -.02), (.15, -.02), (.15, 0), (.085, 0), (.018, -.32)], (d1 - .11, .74, zs + .40), (-1, 0, 0), 18)
+    b.lathe("CONE BAND", "plate_white", [(.052, -.23), (.077, -.12), (.079, -.12), (.054, -.23)], (d1 - .11, .74, zs + .40), (-1, 0, 0), 18)
     # ---- under it: from the tank's bottom valves over the pump and the meter to the reels
     e = d1 - .34
     b.pump((e, .17, z0 + .20), (-1, 0, 0), .115)
@@ -342,8 +342,8 @@ def make(b, v):
     if v.goods != "none" and v.apron == "panel":
         zc = (g.edge) / 2 + .03
         for s, k in ((1, "y"), (-1, "-y")):
-            b.diamond((g.s1 - .30, s * (APRON + .0005), zc), k, "flame", .27)
-            b.diamond((g.s1 - .62, s * (APRON + .0005), zc), k, "fish", .27)
+            b.diamond((g.s1 - .58, s * (APRON + .0005), zc), k, "flame", .27)
+            b.diamond((g.s1 - .90, s * (APRON + .0005), zc), k, "fish", .27)
     if v.used != "new" and b.near:
         streaks(b, v, g)
     b.boxes = [((g.c - g.a, g.W * .94, g.H * .9), (-(g.a + g.c) / 2, 0, g.zm))]

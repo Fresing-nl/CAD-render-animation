@@ -12,9 +12,9 @@ from functools import lru_cache
 
 import manifold3d as m3
 
-from ..parts import piece
+from ..parts import lamp_box, number_plate, piece
 from ._special import FRAMES, SUB, Shop, bar, cross, prism, solid
-from ._works import Part, Works, auto_smooth, circle, faces, facing, loft, math, np, onto, rect, replace, rounded, skin, turn, up_lathe
+from ._works import Part, Works, auto_smooth, circle, faces, facing, loft, math, noise, np, onto, rect, replace, rounded, skin, turn, up_lathe
 
 DEEP = .11                                                                          # the bend at the rim of a pressed end
 
@@ -104,6 +104,9 @@ FLAME = [(-.02, -.30), (-.17, -.24), (-.22, -.10), (-.15, .04), (-.13, -.03), (-
 FISH = [(-.30, -.20), (-.20, -.11), (-.02, -.10), (.14, -.19), (.24, -.12), (.24, -.28), (.14, -.21), (-.02, -.30), (-.20, -.29)]
 TREE = [(-.04, -.08), (-.02, .10), (-.16, .20), (-.14, .22), (-.02, .16), (-.04, .30), (.0, .30), (.03, .17), (.15, .27), (.17, .25), (.05, .10), (.07, -.08)]
 
+BOTTLE = [(-.30, -.075), (.16, -.075), (.22, -.045), (.24, -.022), (.30, -.022), (.30, .022), (.24, .022), (.22, .045), (.16, .075), (-.30, .075)]
+BOTTLE = [(a * .95, z * 1.45) for a, z in BOTTLE]                                      # lies on its side
+
 
 @lru_cache(maxsize=64)
 def _figures(text):
@@ -124,7 +127,7 @@ GOODS = {"diesel": ("30", "1202"), "petrol": ("33", "1203"), "propane": ("23", "
 def within(draw):
     """A body's ``make`` that keeps to its triangles: ``draw(b, v)`` fills a ``Vessel``; one that comes out too heavy close by is drawn again with coarser rounds."""
     def make(v):
-        for fine in (1.0, .80, .64, .50):
+        for fine in (1.0, .80, .64, .50, .42):
             b = Vessel(v)
             b.fine = fine
             m = draw(b, v)
@@ -341,6 +344,9 @@ class Vessel(Works):
         self.lathe("LID DARK", "dark", [(0, neck - .04), (r - .015, neck - .04), (r - .015, neck - .05), (0, neck - .05)], (d, y, z), "z", 18)
         with self.move(f"lid_{k}", (d - r - .055, y, z + neck + .022), "y", 115.0, 115.0 if open_ else 0.0):
             self.lathe("LID", mat, [(0, neck + .075), (r * .45, neck + .070), (r * .80, neck + .048), (r * .96, neck + .028), (r + .026, neck + .026), (r + .026, neck + .015), (0, neck + .015)], (d, y, z), "z", 26)
+            if open_ and self.near:                                                               # its inside: the seal in its groove, a dished plate
+                self.lathe("LID SEAL", "rubber", [(r - .012, neck + .0155), (r - .012, neck + .008), (r + .012, neck + .008), (r + .012, neck + .0155)], (d, y, z), "z", 26)
+                self.lathe("LID INSIDE", mat, [(0, neck - .020), (r * .5, neck - .016), (r * .80, neck - .002), (r - .02, neck + .013), (r - .02, neck + .016), (0, neck + .016)], (d, y, z), "z", 26)
             self.beam("LID ARM", mat, (d - r - .055, y, z + neck + .026), (d - r * .55, y, z + neck + .066), .040, .012, .003)
             if grip and self.near:
                 self.pipe("LID GRIP", "steel", [(d + r * .5, y - .055, z + neck + .06), (d + r * .5, y - .055, z + neck + .10), (d + r * .5, y + .055, z + neck + .10), (d + r * .5, y + .055, z + neck + .06)], .007, 6, bend=.02)
@@ -359,6 +365,28 @@ class Vessel(Works):
             if self.close:
                 h = neck + .040 - lean * .6
                 self.pipe("WING NUT", "steel", [p(r + .042 + lean * .8, -.036, h + .018), p(r + .042 + lean * .8, -.012, h), p(r + .042 + lean * .8, .012, h), p(r + .042 + lean * .8, .036, h + .018)], .0075, 5)
+
+    def tail_lights(self, d, z, y=.86, plate=None, arm=None):
+        """The road lamps of a body that hangs down behind the frame: on each side a housing at ``y`` whose glass stands at ``d``, reflectors, the fog lamp, the number plate at
+        ``plate`` = (y, z); ``arm`` = the height of the beam they hang from."""
+        if arm is not None:
+            self.box("REAR LAMP PLATE", "chassis", (d - .066, d - .058), (y - .20, y + .20), (z - .075, arm), .008, both=True)
+        self.box("REAR LAMP HOUSING", "black", (d - .06, d), (y - .245, y + .245), (z - .068, z + .068), .016, 2, both=True)
+        for q, nm, kind, mat, fn in ((-.18, "stop.L", "stop", "lens_red", ""), (-.06, "reverse.L", "reversing", "lens_white", ""), (.06, "tail.L", "tail", "lens_red", ""), (.18, "turn_rear.L", "indicator", "lens_amber", "left")):
+            self.lamp("REAR LAMP", nm, kind, (.012, .104, .104), (-(d + .005), y + q, z), (-1, 0, 0), .004 if self.close else 0, mat, both=True, function=fn)
+            for k in (-.032, -.016, 0, .016, .032) if self.close else ():
+                self.box("REAR LAMP LINE", mat, (d + .010, d + .0135), (y + q - .042, y + q + .042), (z + k - .0025, z + k + .0025), .001, both=True)
+        self.box("REFLECTOR HOLDER", "chassis", (d - .035, d - .029), (y + .06, y + .20), (z - .135, z - .06), 0, both=True)
+        p, q = lamp_box("REAR REFLECTOR", "reflex.L", "reflector_red", (.010, .10, .05), (-(d - .024), y + .13, z - .105), (-1, 0, 0), .004 if self.close else 0)
+        self.pair([p], [q])
+        self.lamp("REAR FOG LAMP", "rear_fog", "rear_fog", (.03, .11, .06), (-(d - .02), y - .15, z - .105), (-1, 0, 0), .006 if self.close else 0, "lens_red")
+        if plate:
+            y1, z1 = plate
+            self.box("PLATE HOLDER", "chassis", (d - .030, d - .018), (y1 - .28, y1 + .28), (z1 - .075, z1 + .075), .006)
+            self.box("PLATE HOLDER ARM", "chassis", (d - .040, d - .030), (y1 - .16, y1 + .16), (z1, z - .02), 0)
+            self.add(*number_plate(np.array([-(d - .012), y1, z1]), np.array([-1.0, 0, 0])))
+            self.box("PLATE LAMP HOUSING", "black", (d - .02, d + .030), (y1 - .09, y1 + .09), (z1 + .066, z1 + .084), .006)
+            self.lamp("PLATE LAMP", "plate", "plate", (.014, .10, .006), (-(d + .015), y1, z1 + .062), (0, 0, -1), .002 if self.close else 0, "white_lamp")
 
     def gangway(self, d, y, z, mat="alu", foot=None):
         """A walkway of plate with raised teeth, its edges turned down; ``foot`` = the section it stands on."""
@@ -516,6 +544,17 @@ class Vessel(Works):
                 u = (q - p) / np.linalg.norm(q - p)
                 self.pipe("RAM RING", "steel", [e - u * .035, e], w * 1.10, 18)
 
+    def heap(self, name, mat, at, a, c, h, seed=4):
+        """What was tipped lies on the road: a rough heap with an uneven edge. ``at`` = its middle on the ground, ``a`` / ``c`` = half its length / width. Returns its points (d, y, z)."""
+        m, k = self.v.pick(17, 7, 4), self.v.pick(49, 17, 9)
+        r, t = np.meshgrid(np.linspace(.03, 1, m), np.linspace(0, 2 * math.pi, k), indexing="ij")
+        x, y = r * np.cos(t), r * np.sin(t)
+        edge = 1 + .22 * (noise(np.cos(t) * 2 + 3, np.sin(t) * 2 + 3, seed) - .5) * 2
+        z = h * np.clip(1 - r ** 2, 0, 1) ** .9 * (1 + .6 * (noise(x * 4 + 5, y * 5 + 5, seed) - .5)) + .11 * np.clip((1 - r) * 5, 0, 1) * (noise(x * 11 + 12, y * 14 + 15, seed + 2) - .35)
+        G = np.stack([-(at[0] + a * x * edge), at[1] + c * y * edge, at[2] + np.maximum(z, .002)], 2)
+        self.bent_plate(name, G, .003, mat, away=(-at[0], at[1], at[2] - 1), angle=60)
+        return np.concatenate([-G[1:-2, :-1, :1], G[1:-2, :-1, 1:]], 2).reshape(-1, 3)
+
     def ribbed(self, name, pts, r, mat="rubber", pitch=.042, n=10, node=None):
         """A thick suction hose through points: near by its spiral shows as ribs; from 5 m it is smooth."""
         P = np.array([(-d, y, z) for d, y, z in pts], float)
@@ -565,7 +604,7 @@ class Vessel(Works):
         F, P = [], []
         rng = np.random.default_rng(3)
         for q in range(rows if self.close else 1):
-            n = round((62 if self.close else 20) * (1 - .12 * q))
+            n = round((120 if self.close else 20) * (1 - .12 * q))
             t = 2 * np.pi * (np.arange(n) + .5 * (q % 2)) / n
             a, e = r0 - .035 * q, r1 - .055 * q + rng.normal(0, .008, n)
             F.append(np.column_stack([d + a * np.cos(t), y + a * np.sin(t), np.full(n, z + high)]))
@@ -596,13 +635,13 @@ class Vessel(Works):
     def camlock(self, at, look=(0, 1, 0), r=.045, cap="alu", mat="alu", lever=True):
         """A coupling with two ears and its cap; ``at`` = where its pipe ends."""
         with self.set_at(at, onto(look)):
-            self.add(up_lathe("COUPLING", mat, [(0, -.04), (r * .92, -.04), (r * .92, .0), (r * 1.22, .006), (r * 1.22, .052), (r * 1.05, .058), (0, .058)], 18 if self.close else 10))
+            self.add(up_lathe("COUPLING", mat, [(0, -.04), (r * .92, -.04), (r * .92, .0), (r * 1.22, .006), (r * 1.22, .052), (r * 1.05, .058), (0, .058)], max(10, round(18 * self.fine)) if self.close else 10))
             if cap:
-                self.add(up_lathe("COUPLING CAP", cap, [(0, .082), (r * .75, .080), (r * 1.12, .072), (r * 1.16, .050), (r * 1.16, .030), (0, .030)], 18 if self.close else 10))
+                self.add(up_lathe("COUPLING CAP", cap, [(0, .082), (r * .75, .080), (r * 1.12, .072), (r * 1.16, .050), (r * 1.16, .030), (0, .030)], max(10, round(18 * self.fine)) if self.close else 10))
             if self.close and lever:
                 for s in (-1, 1):
                     self.add(tube_("CAM EAR", "steel", [(.045, s * r * 1.28, 0), (.020, s * r * 1.42, 0), (-.030, s * r * 1.40, 0)], .006, 6), tube_("CAM PIN", "steel", [(.045, s * r * 1.24, -.014), (.045, s * r * 1.24, .014)], .006, 6),
-                             tube_("CAM RING", "steel", [(-.030 + .016 * math.cos(t), s * r * 1.40, .016 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 9)], .002, 4))
+                             *[tube_("CAM RING", "steel", [(-.030 + .016 * math.cos(t), s * r * 1.40, .016 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 9)], .002, 4)] * (self.fine > .6))
 
     def pipe_run(self, name, mat, pts, r, bend=None, flanges=(), n=14):
         """A pipe with bends of 1.5 diameters; ``flanges`` = shares of its way where a pair of flanges sits."""
@@ -653,7 +692,7 @@ class Vessel(Works):
             self.box("COUNTER WINDOW", "plate_white", (-.002, .003), (-w * .28, w * .28), (-h * .32, -h * .14), .004)
             if self.close:
                 for k, c in enumerate("02816"):
-                    self.flat("COUNTER FIGURE", "black", _figures(c).scale((h * .20, h * .20)).translate((-w * .30 + k * w * .15, h * .16)), "front", -.0045, .0)
+                    self.flat("COUNTER FIGURE", "black", mirrored_(_figures(c).scale((h * .20, h * .20)).translate((-w * .30 + k * w * .15, h * .16))), "front", -.0045, .0)
                 self.lathe("COUNTER KNOB", "steel", [(0, 0), (.028, 0), (.028, .02), (0, .024)], (-.06, w / 2, 0), "y", 14)
 
     def screen(self, at, look="y", w=.30, h=.24, mat="mark_blue", lit=True):
@@ -800,20 +839,20 @@ class Vessel(Works):
                     self.flat("DANGER NUMBER", "black", mirrored_(_figures(text).scale((h * .34, h * .34))).translate((0, z)), "front", -.0075, -.004)
 
     def diamond(self, at, look="y", what="flame", size=.30):
-        """A square on its corner: a flame on red, or the dead tree and fish on white."""
+        """A square on its corner: a flame on red, a gas bottle on green, or the dead tree and fish on white."""
         q = size / math.sqrt(2)
         sq = lambda k: [(-q * k, 0), (0, -q * k), (q * k, 0), (0, q * k)]                                     # noqa: E731
         with self.on_face(at, look):
-            red = what == "flame"
-            self.sheet("DANGER SIGN", "red_hose" if red else "plate_white", sq(1), "front", 0, .003)
+            red = what in ("flame", "gas")
+            self.sheet("DANGER SIGN", {"flame": "red_hose", "gas": "mark_green"}.get(what, "plate_white"), sq(1), "front", 0, .003)
             if self.near:
                 ring = cross(sq(.92)) - cross(sq(.90 if red else .86))
                 self.flat("DANGER SIGN", "plate_white" if red else "black", ring, "front", -.0045, -.002)
                 k = size * .95
-                for g, up in ((FLAME, .16),) if red else ((TREE, .06), (FISH, .02)):
+                for g, up in ((BOTTLE, .16),) if what == "gas" else ((FLAME, .16),) if red else ((TREE, .06), (FISH, .02)):
                     self.flat("DANGER SIGN", "black", mirrored_(cross([(a * k, (z + up) * k) for a, z in g])), "front", -.0045, -.002)
                 if red:
-                    self.flat("DANGER SIGN", "black", mirrored_(_figures("3").scale((size * .20, size * .20))).translate((0, -q * .62)), "front", -.0045, -.002)
+                    self.flat("DANGER SIGN", "black", mirrored_(_figures("2" if what == "gas" else "3").scale((size * .20, size * .20))).translate((0, -q * .62)), "front", -.0045, -.002)
 
     def lines(self, at, look="x", w=.30, rows=(1.0, .8, .6), h=.030, mat="black"):
         """A label with lines of small print that nobody reads."""
@@ -841,6 +880,37 @@ def wrapped(m, n):
     return np.concatenate([np.concatenate([np.stack([q * n + i, q * n + j, (q + 1) * n + j], 1), np.stack([q * n + i, (q + 1) * n + j, (q + 1) * n + i], 1)]) for q in range(m - 1)])
 
 
+def above(parts, name, z):
+    """The pieces whose name starts with ``name`` cut off at a height, and the points of the cut."""
+    out, rim = [], []
+    for p in parts:
+        if not p.name.startswith(name):
+            out.append(p)
+            continue
+        V, N, T, more = list(p.V), list(p.N), [], {}
+
+        def cut(a, c):
+            if (a, c) not in more:
+                f = (z - V[a][2]) / (V[c][2] - V[a][2])
+                more[a, c] = more[c, a] = len(V)
+                V.append(V[a] + (V[c] - V[a]) * f)
+                N.append(N[a] + (N[c] - N[a]) * f)
+                rim.append(V[-1])
+            return more[a, c]
+        for t in p.T:
+            q = []
+            for a, c in zip(t, np.roll(t, -1)):
+                if V[a][2] >= z:
+                    q.append(int(a))
+                if (V[a][2] >= z) != (V[c][2] >= z):
+                    q.append(cut(int(a), int(c)))
+            T += [(q[0], q[k], q[k + 1]) for k in range(1, len(q) - 1)]
+        if T:
+            u, k = np.unique(np.array(T), return_inverse=True)
+            out.append(replace(p, V=np.array(V)[u], N=np.array(N)[u], T=k.reshape(-1, 3)))
+    return out, np.array(rim)
+
+
 def two_coloured(parts, name, on):
     """The pieces called ``name`` cut in two kinds by ``on(x, z)`` of their triangles: those of the second colour are called ``name`` + " STRIPE"."""
     out = []
@@ -866,4 +936,4 @@ def zones(m, rows):
 
 
 _ = (loft, circle, faces)
-__all__ = ["Vessel", "section", "area", "out_of", "wide_at", "top_at", "zones", "two_coloured", "GOODS", "wrapped", "tube_"]
+__all__ = ["Vessel", "section", "area", "out_of", "wide_at", "top_at", "zones", "two_coloured", "above", "GOODS", "wrapped", "tube_"]
