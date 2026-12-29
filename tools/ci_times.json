@@ -1077,7 +1077,7 @@
   "tests/test_lifting_two_hooks_app.py": 55.6,
   "tests/test_train_frame.py": 53.0,
   "tests/test_slots_shapes.py": 1091.0,
-  "tests/test_van_frame_fits.py": 577.0,
+  "tests/test_van_frame_fits.py": 752.2,
   "tests/test_vehicle_found.py": 3.0,
   "tests/test_vehicle_paint.py": 16.0,
   "tests/test_vehicles_machines.py": 32.0,
@@ -1361,7 +1361,15 @@
   "tests/test_lift_over.py": 5.2,
   "tests/test_cable_lift_app.py": 51.0,
   "tests/test_vehicle_combos_break.py": 147.1,
-  "tests/test_vehicle_combos.py": 189.9
+  "tests/test_vehicle_combos.py": 189.9,
+  "tests/test_lifting_mixed_check.py": 26.0,
+  "tests/test_lifting_mixed_0926_d.py": 351.8,
+  "tests/test_lifting_mixed.py": 14.9,
+  "tests/test_lifting_mixed_0926.py": 151.2,
+  "tests/test_lifting_mixed_0926_c.py": 143.6,
+  "tests/test_lifting_mixed_0926_b.py": 377.5,
+  "tests/test_lifting_mixed_0926_app.py": 87.6,
+  "tests/test_lifting_mixed_app.py": 108.0
  },
  "jobs": {
   "Precheck (version, counts, groups; picks the mode)": 0.9,
@@ -7684,7 +7692,8 @@
   ],
   "tests/test_van_frame_fits.py": [
    577.0,
-   580.7
+   580.7,
+   752.2
   ],
   "tests/test_van_break.py": [
    420.0,
@@ -7914,6 +7923,30 @@
   ],
   "tests/test_vehicle_combos.py": [
    189.9
+  ],
+  "tests/test_lifting_mixed_check.py": [
+   26.0
+  ],
+  "tests/test_lifting_mixed_0926_d.py": [
+   351.8
+  ],
+  "tests/test_lifting_mixed.py": [
+   14.9
+  ],
+  "tests/test_lifting_mixed_0926.py": [
+   151.2
+  ],
+  "tests/test_lifting_mixed_0926_c.py": [
+   143.6
+  ],
+  "tests/test_lifting_mixed_0926_b.py": [
+   377.5
+  ],
+  "tests/test_lifting_mixed_0926_app.py": [
+   87.6
+  ],
+  "tests/test_lifting_mixed_app.py": [
+   108.0
   ]
  }
 }
