@@ -360,6 +360,26 @@ def tug_spots(n: int, side: str, size, beam: float, tug: float, spot) -> list:
     return out
 
 
+def held_back(spots, start, long: float, wide: float, half: float, hull, gap: float = 3.0) -> tuple:
+    """(how much nearer to the load each tug waits while she is still up, is there room at all?): a load that starts close beside her leaves no place for the
+    tugs ahead of it. ``start`` = (x, y, turn) of its middle, ``half`` = from there to its edge on their way, ``hull`` = (x0, x1, y0, y1)."""
+    out, room = [], True
+    c, s = math.cos(start[2]), math.sin(start[2])
+    t = np.linspace(-long / 2, long / 2, 9)
+    for x, y, h, _tow in spots:
+        e = h + start[2]
+        u, v = np.array([math.cos(e), math.sin(e)]), np.array([-math.sin(e), math.cos(e)])
+        p = np.array([start[0] + c * x - s * y, start[1] + s * x + c * y])
+        most = max(math.hypot(x, y) - long / 2 - half - 4.0, 0.0)
+        for back in np.arange(0.0, 400.0, .5):
+            Q = np.concatenate([p + u * (t - back)[:, None] + v * q for q in (-wide / 2, 0.0, wide / 2)])
+            if not ((Q[:, 0] > hull[0] - gap) & (Q[:, 0] < hull[1] + gap) & (Q[:, 1] > hull[2] - gap) & (Q[:, 1] < hull[3] + gap)).any():
+                break
+        room &= back <= most
+        out.append(float(min(back, most)))
+    return out, bool(room)
+
+
 # ------------------------------------------------------------------------------------------------- her parts that work
 
 @dataclass

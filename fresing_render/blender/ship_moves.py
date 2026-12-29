@@ -744,17 +744,17 @@ def _load(k, scene, item, root, lay, lim, steps, S, home, down, n: int, said, mu
     if got["stuck"]:
         q = next((q for q in tows if q["f0"] <= got["stuck"][0] <= q["f1"] + 1), tows[0])
         need = lim.deck + (load.bed - lim.deck) + load.draught + M.CLEAR
-        said.append(f"'{q['label']}': the load stands on her there, the water does not carry it. It lies {load.draught:.1f} m deep: let her go {need:.1f} m deeper before" +
+        said.append(f"'{q['label']}': the load stands on her there, the water does not carry it. It lies {load.draught:.1f} m deep: let her go {need:.1f} m down before" +
                     (f" – more than she may ({lim.most:.1f} m): a lighter load lies less deep (Lies deep)" if need > lim.most else ""))
     inv = np.linalg.inv(home)
     W = home @ got["M"] @ inv @ np.array(ob.matrix_world, float)
     if np.abs(W - W[0]).max() > 1e-6 or np.abs(W[0] - np.array(ob.matrix_world, float)).max() > 1e-5:
         _set(k, ob, W)
-    _tugs(k, scene, item, root, lay, steps, tows, plan, got, load, size, home, n, much)
+    _tugs(k, scene, item, root, lay, steps, tows, plan, got, load, size, home, n, much, said)
     return {"rides_from": M.rides_from(got["rides"]), "rides": got["rides"], "scrapes": got["scrapes"], "side": plan["side"] if plan else None, "draught": load.draught}
 
 
-def _tugs(k, scene, item, root, lay, steps, tows, plan, got, load, size, home, n: int, much: float) -> None:
+def _tugs(k, scene, item, root, lay, steps, tows, plan, got, load, size, home, n: int, much: float, said: list) -> None:
     tugs, lines = help_of(scene, root, "TUG"), help_of(scene, root, "LINE")
     if not tugs:
         return
@@ -781,8 +781,17 @@ def _tugs(k, scene, item, root, lay, steps, tows, plan, got, load, size, home, n
             trips.append((f, max(q["f0"] - .5 * fps, f + 1), 0.0))
             show |= frames >= q["f0"]
     off = AWAY * M.track(n, 0.0 if tows[0]["does"] == "IN" else 1.0, trips)
+    back, ahead = [0.0] * len(spots), np.ones(n)
+    if tows[0]["does"] == "IN":                                          # a load close beside her: they wait near it, and run ahead when her deck is under
+        i, ship = min(int(tows[0]["f0"]), n) - 1, lay.size()
+        half = (size[0] if plan["side"] == "ASTERN" else size[1]) / 2
+        back, room = M.held_back(spots, (*P[0], float(yaw[0])), long_t, float(own.beam), half, (ship.stern, ship.stern + lay.length, -lay.beam / 2, lay.beam / 2))
+        ahead = M.ease((frames - i) / (6.0 * fps))
+        if not room:
+            said.append(f"'{tows[0]['label']}': the load lies so close to her that the tugs have no room between them: put it further away from her")
     c, s = np.cos(yaw), np.sin(yaw)
-    for tug, (x, y, h, _tow) in zip(tugs, spots):
+    for tug, (x, y, h, _tow), b in zip(tugs, spots, back):
+        x, y = x - b * (1 - ahead) * math.cos(h), y - b * (1 - ahead) * math.sin(h)
         e = h + yaw                                                      # all of them look away from the load
         px, py = P[:, 0] + c * x - s * y + off * np.cos(e), P[:, 1] + s * x + c * y + off * np.sin(e)
         wv = waves(scene, (home @ np.array([px[0], py[0], 0, 1.0]))[:2], h, long_t, float(own.beam), 4.0, n, much)
