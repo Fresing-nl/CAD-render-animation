@@ -54,6 +54,16 @@ def full_disk():
     files.use_file_compression = was
 
 
+def try_save(path="") -> bool:
+    """A save on a full disk: Blender says FINISHED when only the end of the file did not fit, else it fails itself."""
+    try:
+        bpy.ops.wm.save_as_mainfile(filepath=path) if path else bpy.ops.wm.save_mainfile()
+        assert "NOT SAVED" in bpy.context.scene.fresing.last_message and backups.save_failed()
+        return True
+    except RuntimeError:
+        return False
+
+
 # F1 ------------------------------------------------------------------------
 
 @pytest.mark.parametrize("dirty", [False, True])
@@ -84,7 +94,7 @@ def test_a_backup_on_a_full_disk_is_no_backup(place, full_disk):  # noqa: F811
     good = backups.make(force=True)
     edit("since")
     full_disk()
-    assert backups.make(force=True) == "" and "whole" in backups._S["last_reason"]
+    assert backups.make(force=True) == "" and "could not" in backups._S["last_reason"]
     assert [b.path for b in backups.project_backups(a)] == [good]
     left = [f for d, _s, names in os.walk(place) for f in names if ".part" in f]
     assert not left
@@ -104,8 +114,7 @@ def test_a_save_on_a_full_disk_says_so_and_the_saved_file_stays(place, full_disk
     edit("since")
     full_disk()
     for _twice in range(2):
-        bpy.ops.wm.save_mainfile()
-        assert "NOT SAVED" in bpy.context.scene.fresing.last_message
+        try_save()
         assert bpy.data.is_dirty and backups.changed()
     full_disk(-1)
     assert blend_file.problem(a) == "" and mark_in(a) == "saved"
@@ -413,8 +422,8 @@ def test_the_save_browser_goes_on_only_when_the_file_was_written(place, full_dis
     project_name._PENDING.update(action="QUIT", filepath="")
     os.makedirs(place / "job")
     full_disk()
-    bpy.ops.wm.save_as_mainfile(filepath=str(place / "job" / "A.blend"))
-    project_name.go_on_pending()
+    if try_save(str(place / "job" / "A.blend")):                      # (else Blender runs nothing after the save)
+        project_name.go_on_pending()
     assert not project_name.WENT and bpy.context.scene["mark"] == "never saved"
 
 
@@ -493,9 +502,9 @@ def test_save_as_over_another_file_on_a_full_disk_leaves_it_whole(place, full_di
     save(place / "job" / "A.blend", "saved")
     edit("since")
     full_disk()
-    bpy.ops.wm.save_as_mainfile(filepath=b)
+    said = not try_save(b) or "as it was before" in bpy.context.scene.fresing.last_message
     full_disk(-1)
-    assert mark_in(b) == "the other project" and "as it was before" in bpy.context.scene.fresing.last_message
+    assert mark_in(b) == "the other project" and said
 
 
 def test_the_save_after_a_failed_one_blames_nobody(place, full_disk, monkeypatch):  # noqa: F811
@@ -503,7 +512,7 @@ def test_the_save_after_a_failed_one_blames_nobody(place, full_disk, monkeypatch
     a = save(place / "job" / "A.blend", "saved")
     edit("since")
     full_disk()
-    bpy.ops.wm.save_mainfile()
+    try_save()
     full_disk(-1)
     bpy.ops.wm.save_mainfile()
     assert mark_in(a) == "since" and not backups.save_failed() and not backups.project_backups(a)

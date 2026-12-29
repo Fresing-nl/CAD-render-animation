@@ -782,8 +782,14 @@ def save_then(action: str, filepath: str = "", op=None) -> set:
         from . import compat, project_lock
         if compat.refuse_save(op) or project_lock.refuse_save(op):
             return {"CANCELLED"}
-        if "FINISHED" not in bpy.ops.wm.save_mainfile("EXEC_DEFAULT") or backups.save_failed():
-            return {"CANCELLED"}                 # (task 0983: Blender says FINISHED on a full disk; the message is out)
+        try:
+            done = "FINISHED" in bpy.ops.wm.save_mainfile("EXEC_DEFAULT")
+        except RuntimeError as exc:              # Blender says itself what went wrong
+            if op is not None:
+                op.report({"ERROR"}, f"Not saved: {exc}")
+            done = False
+        if not done or backups.save_failed():    # (task 0983: Blender says FINISHED on a full disk; the message is out)
+            return {"CANCELLED"}
         return go_on(action, filepath)
     _PENDING.update(action=action, filepath=filepath)
     res = _invoke_browser(proposed_path(bpy.context.scene))

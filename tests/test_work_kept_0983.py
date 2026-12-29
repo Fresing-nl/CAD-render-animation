@@ -217,9 +217,10 @@ def test_recover_never_writes_another_projects_work_into_the_last_project(place)
     assert "Save asks where" in bpy.context.scene.fresing.last_message
 
 
-@pytest.mark.parametrize("session", [{}, {"since": time.time() + 60}])
+@pytest.mark.parametrize("session", [{}, {"since": 60}])
 def test_a_project_of_the_same_name_elsewhere_is_not_certain(place, session):
     """``A_<pid>_autosave.blend`` from before A was opened: another A.blend, in another folder, was open then."""
+    session = {k: time.time() + v for k, v in session.items()}       # (now, not when the tests were collected)
     a = save(place / "job" / "A.blend", "A")
     age(a, 600)
     other_file(place / "temp" / "A_987654_autosave.blend", "the other A")
