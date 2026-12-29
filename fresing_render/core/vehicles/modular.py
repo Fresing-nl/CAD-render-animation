@@ -28,6 +28,8 @@ import numpy as np
 from . import kit, spec as SP
 from .spec import entry
 
+# Shared geometry in kit.revolve and far.shell, independent of the individual wheel makers.
+WHEEL_VERSION = 2
 LEVELS = ("close", "near", "light", "far")
 _LINE = re.compile(r"^MODULES?\s*[:=]", re.M)
 _FACT = re.compile(r"^FACTS\s*[:=]", re.M)
@@ -212,9 +214,14 @@ class Piece:
     says: tuple = ()                    # the texts of this one thing, for the material (``words.piece``): no part of its shape
 
     @property
+    def wheel_version(self):
+        return WHEEL_VERSION if self.kind.startswith("wheel") else 1
+
+    @property
     def key(self) -> str:
+        wheels = f"w{self.wheel_version}" if self.wheel_version > 1 else ""
         zone = getattr(self.module, "zone", 0)
-        return f"{self.kind}{'@' if self.shelf else ''}{self.shelf}/{self.module.id}.{self.module.version}{'m' if self.mirrored else ''}{f'z{zone}' if zone else ''} {self.v.key()}"
+        return f"{self.kind}{'@' if self.shelf else ''}{self.shelf}/{self.module.id}.{self.module.version}{wheels}{'m' if self.mirrored else ''}{f'z{zone}' if zone else ''} {self.v.key()}"
 
     @property
     def matrix(self) -> np.ndarray:
@@ -473,8 +480,10 @@ class Frame:
 
     def version(self, sp):
         """1, or which modules are newer than their first shape: "body/box.2 cab/long_round.3"."""
-        got = sorted({f"{p.module.role}/{p.module.id.partition('-')[0]}.{p.module.version}" for p in self.layout(sp).pieces() if p.module.version > 1})
-        return " ".join(got) or 1
+        pieces = self.layout(sp).pieces()
+        got = {f"{p.module.role}/{p.module.id.partition('-')[0]}.{p.module.version}" for p in pieces if p.module.version > 1}
+        got.update(f"wheels.{p.wheel_version}" for p in pieces if p.wheel_version > 1)
+        return " ".join(sorted(got)) or 1
 
     def why_not(self, sp, name, option) -> str:
         """The first thing in the way of this choice beside the others as they are; "" = nothing. In a ``Several``: of one more."""

@@ -70,5 +70,5 @@ def make(v):
 
 FIELDS = (Field("look", "Sides", (Option("straps", "Curtain with straps", 5), Option("boards", "Curtain over drop sides", 2), Option("smooth", "Smooth, tight curtain", 1.5))),
           height(2.2, 3.0), OPEN(Option("left", "Left side open", 0), Option("both", "Both sides open", 0), Option("all", "Everything open", 0)), CARGO)
-MODULE = Body("curtain", "Curtain side", make, weight=5, fields=FIELDS, length=(4.2, 9.6, .05, 7.3), high=lambda v: SUB + high(v), width=lambda v: W, floor_at=FLOOR, bearing=bearing,
+MODULE = Body("curtain", "Curtain side", make, version=2, weight=5, fields=FIELDS, length=(4.2, 9.6, .05, 7.3), high=lambda v: SUB + high(v), width=lambda v: W, floor_at=FLOOR, bearing=bearing,
               gives=("floor", "closed"), mass=lambda v: .55 + .20 * v.bed, asks=("bed",), usual=REAR)

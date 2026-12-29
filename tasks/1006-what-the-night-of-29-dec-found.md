@@ -116,3 +116,24 @@ Then: what the maker made for something goes with it, when nothing else uses it 
 ---
 
 ## Reports
+
+### 1006a – New shapes beside old ones
+
+Started from 0958 at `7cf55d7ec` (includes 0893d) and merged 0888d at `4fe64e770` locally. Kept the task list from 0958. No change to 0986's files.
+
+- **2.** Repeated with a project saved by 0.2.727 at `4bdf4d7e1`. Reopened, the new curtain, beverage and livestock bodies still measured 2,600, 2,600 and 2,578 mm. Raised their module versions. New ones now measure 2,550, 2,550 and 2,527 mm, as in an empty project. Box measured 2,550 mm both times.
+- **7.** The three new trailers shared the old meshes and stood 28.496, 28.496 and 11.902 mm over the road at Far. All three now reach −12 mm. Wheel changes count in the shared piece and the vehicle version, also for the older machines with wheels built in. Shape choices made before adding a vehicle now refresh its version. A paint edit keeps the old stamp.
+- The first comparison after fixing wheels still found differences on trailer bodies, spare wheels, valves and jockey wheels. Shared meshes and Far materials now follow the disk baker's revision. The old combinations keep their saved references.
+- **Saved project.** In Blender 5.2.3 as a Python module on Linux, saved one of each of the 29 kinds plus the seven cases above. Opened it, added all 36 again and compared the actual vertex arrays of the library objects and their shared meshes with a fresh project. All 36 new shapes matched byte for byte and all 36 originals matched their saved shapes. The app offered **Newest shape** for 28. Ran the operator on all 28 and compared again. All matched.
+
+**Shape check.** `tests/data/vehicle_shapes.json` holds all 146 designs, including drafts, with their default choices and four distances. For each mesh the check hashes vertices at 0.01 mm and triangle indices. It includes placements, the finished Far shell and lamps. It skips painting the Far texture. Where Close uses the Near mesh, both distances have the same checksum.
+
+Run `~/venv/bin/python -m pytest -q tests/test_vehicle_shapes.py` (18.90 s here). It builds all layouts and draws 41 designs every time. For the other 105 it reuses measured checksums only when the vehicle sources, lamp code, test, version, choices, builders and placements still match. Changes to shared code invalidate those measurements too. A cold rebuild exceeds two minutes (the buses alone took 162 s in a trial). A temporary 10 mm change to the Far wheels failed with the design, distance and current wheels.2 stamp.
+
+After raising the affected module, design or shared wheel version, rebuild the list from the root with `PYTHONPATH=. ~/venv/bin/python tests/test_vehicle_shapes.py --record`. This draws everything and refuses to replace a different shape under the same version. Check the diff and commit the list with the change.
+
+**Local checks.** All eight new regression cases failed before their respective fixes. 110 body, shared truck and machine tests, 189 placement and vehicle checks, both checksum tests and local precheck passed. The guide already describes **Newest shape**. One full run requested on this branch for the lead to read. No queue.
+
+**0958 dependency.** Its run 52634466604 hit the previously seen Blender crash in the unrelated panel undo test (Linux suite 21, job 162881387236). The nine panel tests passed locally. GitHub refused the single-job retry with HTTP 403. The lead needs to retry that job.
+
+GPT-6, default effort (picker details unavailable). Adequate for the two fixes. No subagents.

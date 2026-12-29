@@ -201,3 +201,31 @@ def test_a_new_truck_leaves_the_others_lights_alone(scene):
     assert before and of(a) == before and len(of(b)) >= len(before) - 4
     n = lamps.refresh(scene)
     assert n == len(of(a)) + len(of(b))
+
+
+@pytest.mark.parametrize("design", ["semi_reefer_town", "trailer_centre_box", "trailer_car_flat"])
+def test_new_wheels_beside_old_ones(scene, design, monkeypatch):
+    from fresing_render.blender.ops_vehicles import is_old
+    from fresing_render.core.vehicles import modular, spec
+    kind = spec.design(design).kind
+    with monkeypatch.context() as old:
+        old.setattr(modular, "WHEEL_VERSION", 1, raising=False)
+        previous = V.new(kind, design=design)
+        a = B.add(scene, previous)
+        B.set_level(a, "LIGHT")
+        before = {o for o, _ in met(scene, a) if o.get("fr_vehicle_of", "").startswith("wheel")}
+    assert previous["made"] == 1 and is_old(B.spec(a))
+    b = B.add(scene, V.new(kind, design=design))
+    B.set_level(b, "LIGHT")
+    after = {o for o, _ in met(scene, b) if o.get("fr_vehicle_of", "").startswith("wheel")}
+    assert before and after and before.isdisjoint(after)
+    assert B.spec(a) == previous and not is_old(B.spec(b))
+    B.change(scene, a)
+    assert not is_old(B.spec(a)) and a.data == b.data
+
+
+def test_shared_mesh_and_far_material_follow_the_baker(monkeypatch):
+    from fresing_render.core.vehicles import bake
+    before = [P.letters("body/box.1", split, part) for split, part in ((False, ""), (True, "body"))]
+    monkeypatch.setattr(bake, "CODE", bake.CODE + 1)
+    assert all(P.letters("body/box.1", split, part) != old for old, (split, part) in zip(before, ((False, ""), (True, "body"))))

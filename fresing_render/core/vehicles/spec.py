@@ -20,7 +20,7 @@ import hashlib
 import copy
 import json
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Callable, Optional
 
 FORMAT = 1
@@ -296,6 +296,10 @@ def register_design(d: Design) -> Design:
         f = k.field(n)
         if f is None or not ids or isinstance(ids, str) or set(ids) - set(f.ids()):
             raise ValueError(f"vehicle design '{d.id}': its kind has no choice {n} = {ids}")
+    # The original machines bake their wheels into the vehicle, without a separate Piece.
+    if d.frame is None and d.kind in ("forklift", "telehandler"):
+        from .modular import WHEEL_VERSION
+        d = replace(d, version=d.version + WHEEL_VERSION - 1)
     _DESIGNS[d.id] = d
     return d
 
@@ -604,7 +608,13 @@ def change_said(sp: dict, **choices) -> tuple:
     if d is None:
         raise ValueError(problems(sp)[0])
     if d.frame is not None:
-        return d.frame.change(sp, choices)
+        got, said = d.frame.change(sp, choices)
+        # A page can change the design or a module before adding the vehicle.
+        # Keep the saved stamp for edits to paint, lamps and other controls.
+        if "design" in sp and (got["design"] != sp["design"] or any(
+                f.shape and f.id in choices and got.get(f.id) != sp.get(f.id) for f in fields(got))):
+            got = _dated(got)
+        return got, said
     own = {f.id: f for f in d.fields or k.fields}
     for n, v in choices.items():
         f = own.get(n)
@@ -665,7 +675,10 @@ def shape_key(sp: dict) -> str:
 def version_now(sp: dict):
     """What ``made`` says for a vehicle made anew now: the version of its design, and of its modules."""
     d = design_of(sp)
-    return d.frame.version(sp) if d.frame is not None else d.version
+    if d.frame is None:
+        return d.version
+    modules = d.frame.version(sp)
+    return f"design.{d.version} {modules}" if d.version > 1 else modules
 
 
 def title(sp: dict) -> str:

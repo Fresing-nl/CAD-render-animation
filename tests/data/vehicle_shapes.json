@@ -1,0 +1,1170 @@
+{
+  "bus_articulated": {
+    "close": "5319010aa7faca49c986",
+    "far": "e0e7b3d7c1fb88419bf1",
+    "inputs": "b3aae8c5672298edf76b",
+    "light": "00315fcb493a5b49d8ea",
+    "near": "5e5ea7d0522444782606",
+    "version": "wheels.2"
+  },
+  "bus_city": {
+    "close": "6a54e610fbc5aede5c91",
+    "far": "bbe80a0cd33ed3414247",
+    "inputs": "48c938bce8b22f8376d3",
+    "light": "dc5a3d60ba957af47e11",
+    "near": "743d59c88f221d4903ea",
+    "version": "wheels.2"
+  },
+  "bus_coach": {
+    "close": "38007ac31fbe6637d1f6",
+    "far": "60e028100b72e2887052",
+    "inputs": "94486904eb7ffdf0e4b5",
+    "light": "705dabf82220e9fb0310",
+    "near": "52929e30b8f0dc3451d8",
+    "version": "wheels.2"
+  },
+  "bus_double_city": {
+    "close": "d38cffedf342b287b8c1",
+    "far": "94956aeb41d48dde97a9",
+    "inputs": "857a37fc8eb9f092c7c3",
+    "light": "d7a57c7ed7abaa834376",
+    "near": "668a37e90bc4aadd5d83",
+    "version": "wheels.2"
+  },
+  "bus_double_coach": {
+    "close": "c8d7f7ae0b3b0709c1cf",
+    "far": "01b628bfddfe41b57d6c",
+    "inputs": "c0ffe3135639a2593cab",
+    "light": "70b7b81fd6bda6f86956",
+    "near": "1c9606f182d64fd7ec73",
+    "version": "wheels.2"
+  },
+  "bus_old_city": {
+    "close": "714749446d16d09ad4e8",
+    "far": "8f110c39b1169679eff0",
+    "inputs": "575e6881cad204b3ee34",
+    "light": "d535b66061070e82e377",
+    "near": "27a6c59d2de2e442cca0",
+    "version": "wheels.2"
+  },
+  "bus_old_coach": {
+    "close": "aa93d9e2f67c25dba009",
+    "far": "0036836ae8712c656768",
+    "inputs": "00a422086113934978cf",
+    "light": "5157841b8ab21a9be880",
+    "near": "c7a9e2b70b92053f486a",
+    "version": "wheels.2"
+  },
+  "bus_regional": {
+    "close": "d0d3b0d7a36bc56294df",
+    "far": "64dafc6036b7fed36f5e",
+    "inputs": "fd43b1eda1255df2c144",
+    "light": "571b8e036531a6bc4208",
+    "near": "c71d0b25e2658a7f1f4e",
+    "version": "wheels.2"
+  },
+  "forklift_diesel_cab": {
+    "close": "ca102e76d7090b07200a",
+    "far": "5c4e530ad6d5b029a387",
+    "inputs": "3e0d4aafcbc77419c4b1",
+    "light": "2c77edd8a10e3d586a80",
+    "near": "ca102e76d7090b07200a",
+    "version": 2
+  },
+  "forklift_electric_round": {
+    "close": "315b5777f56b65ecd4a6",
+    "far": "3381a9b83414bf10e950",
+    "inputs": "a2c273779662b4fc3889",
+    "light": "ec4e0e2dc8503e2f8929",
+    "near": "315b5777f56b65ecd4a6",
+    "version": 2
+  },
+  "forklift_gas_old": {
+    "close": "58be8782498fe7783fa4",
+    "far": "3265829da4375976b413",
+    "inputs": "7e74828d965cf54346b4",
+    "light": "29ac592f7aa7cbb1748d",
+    "near": "58be8782498fe7783fa4",
+    "version": 2
+  },
+  "forklift_heavy_16t": {
+    "close": "8ba898c3996148a09f68",
+    "far": "64de9faa538ee8903143",
+    "inputs": "561451b424bd845f49a7",
+    "light": "8a81cd5ec7bdebe79f35",
+    "near": "8ba898c3996148a09f68",
+    "version": 2
+  },
+  "machine_digger": {
+    "close": "0c31a2af0fb1c3e63a21",
+    "far": "a05eb27a1ab9d0152f68",
+    "inputs": "cb397bebfebf474a7bcc",
+    "light": "d6f231ac25c53b86650c",
+    "near": "93862aa979c170297b3b",
+    "version": 1
+  },
+  "machine_forklift": {
+    "close": "a784256cfb42c5a08a4b",
+    "far": "c8d9d3d357a0e2fcff85",
+    "inputs": "f0465d225cfa9fef734c",
+    "light": "805277b7a87381a66651",
+    "near": "f6f87d342f1c027dcdf3",
+    "version": "wheels.2"
+  },
+  "machine_rope_crawler": {
+    "close": "b6bac5042bf8dd92efed",
+    "far": "f6ca514dca691021ff03",
+    "inputs": "b858c8d20bba3044badb",
+    "light": "caf09b99a81fa13d7f71",
+    "near": "b62d6d527d62c7a9d572",
+    "version": 1
+  },
+  "machine_scissor": {
+    "close": "87131714faf9c814f448",
+    "far": "619a625b45e2a38e0740",
+    "inputs": "103b9f5e6c3e6fc6dd81",
+    "light": "b082f5610e6658221dc1",
+    "near": "bcefadc1ae402006a36c",
+    "version": "wheels.2"
+  },
+  "machine_telehandler": {
+    "close": "21cd316478b2769311c4",
+    "far": "25e6883881f9acf677b2",
+    "inputs": "10d77adae502f2e9b723",
+    "light": "6673ea6edd92446103a1",
+    "near": "cb42c71118fab182a385",
+    "version": "wheels.2"
+  },
+  "machine_telehandler_turning": {
+    "close": "d24faccb3ddbedb00e9b",
+    "far": "a48d3ef75ceed1b35969",
+    "inputs": "632bded8051ac63d2a3d",
+    "light": "50b07456625109956f0a",
+    "near": "419eec7e180ebce0f050",
+    "version": "wheels.2"
+  },
+  "machine_walker": {
+    "close": "6860937a9d37f88cb0fb",
+    "far": "a6146442ccd38cd64037",
+    "inputs": "8b43f39b1fa7bb455df5",
+    "light": "9114db6e63065f2f8caa",
+    "near": "278c2a40db90173f0b29",
+    "version": "wheels.2"
+  },
+  "machine_wheel_loader": {
+    "close": "d02c05173d247535d787",
+    "far": "b2d22268248060b5a718",
+    "inputs": "7dfa0ed3bc5211714209",
+    "light": "7c09f234351d371bcff2",
+    "near": "9aa44e5847e1fa363753",
+    "version": "wheels.2"
+  },
+  "rail_box_four": {
+    "close": "380a0e7b5ab138ec69e2",
+    "far": "ac4289563a1014c71359",
+    "inputs": "89b69aec9724189775ae",
+    "light": "22ea170c0c8dc33779a9",
+    "near": "a21686708f2f781684f5",
+    "version": "end/screw.2 gear/goods.3 shape/wheelset.2"
+  },
+  "rail_box_short": {
+    "close": "ae075511ae6b7fcf8df3",
+    "far": "900a0516b1c3e3aae466",
+    "inputs": "e8de1d03d8a058a1127f",
+    "light": "680cd6f667601eb6db84",
+    "near": "95527b3c4a3fd6f0534f",
+    "version": "end/screw.2 shape/wheelset.2"
+  },
+  "rail_box_two": {
+    "close": "f483ea16a19e3867bdeb",
+    "far": "802db108e099750e8c2e",
+    "inputs": "76b871b1ddb096492340",
+    "light": "2526fe8f9f7585a8c847",
+    "near": "8ab27e9a4fe70711dbbe",
+    "version": "end/screw.2 shape/wheelset.2"
+  },
+  "rail_cars_half": {
+    "close": "35a16d454187d33a2609",
+    "far": "c4c324d3b040ffb8e4ed",
+    "inputs": "a3ad21b1ea79d87a5443",
+    "light": "ec0634ba6122763d02cc",
+    "near": "5fcebf489b095f857d26",
+    "version": "end/screw.2 shape/wheelset.2"
+  },
+  "rail_coach": {
+    "close": "9ea7e694557f9a8a9101",
+    "far": "a94ba73068ac457fed7a",
+    "inputs": "20ef38a21b395a06126f",
+    "light": "9dbb1f38af13ac373f13",
+    "near": "84a6d4b041f0aee01271",
+    "version": "shape/wheelset.2"
+  },
+  "rail_coach_cab": {
+    "close": "86020432c4fefb4294b1",
+    "far": "5b2d00874f3b92d91d6a",
+    "inputs": "2540b14189904dad7f2a",
+    "light": "fc6692b3dfd3b954f728",
+    "near": "208e890c3bb9ac7a9665",
+    "version": "shape/wheelset.2"
+  },
+  "rail_coils": {
+    "close": "69d9111a2b34cccce7ad",
+    "far": "0f08cd30507e6fe800f4",
+    "inputs": "eab21be53bb12b398ec7",
+    "light": "9ce963212f2068e8fc62",
+    "near": "28ff3fda50be5680343e",
+    "version": "end/screw.2 gear/goods.3 shape/wheelset.2"
+  },
+  "rail_container_40": {
+    "close": "9134ce2a0bfe8578d06a",
+    "far": "4896674d9bb5e1e6d82e",
+    "inputs": "7b3d666e8e7cf0b0404e",
+    "light": "0f70abb09e87736befe5",
+    "near": "fb0ce53ad06f6ba56a37",
+    "version": "body/containers.3 end/screw.2 gear/goods.3 load/c40.2 shape/wheelset.2"
+  },
+  "rail_container_60": {
+    "close": "3a58cf9a175c12a0f58c",
+    "far": "bb62756d4aca566cbaf5",
+    "inputs": "df7a9ff0c547e358e421",
+    "light": "f0f530aaccd2f165c8c9",
+    "near": "12e0ec098a0f080bf23d",
+    "version": "body/containers.3 end/screw.2 gear/goods.3 load/c20.2 load/c40.2 shape/wheelset.2"
+  },
+  "rail_container_80": {
+    "close": "2eead17bef11d17be8dc",
+    "far": "88b651130c2dc92aa47b",
+    "inputs": "be509a4d13665caa6b1b",
+    "light": "e36c8cf0c23731f90f3b",
+    "near": "22250f353d13207f530c",
+    "version": "body/containers.3 end/screw.2 gear/goods.3 load/c40.2 shape/wheelset.2"
+  },
+  "rail_container_80_half": {
+    "close": "2a66e0419d57fc9c007c",
+    "far": "c13c2932a319ffe547b0",
+    "inputs": "a7c19c769ed416e7ee8d",
+    "light": "b2aa81ad0d690ed338e2",
+    "near": "a7aa3b202d2dad943234",
+    "version": "body/containers.3 end/screw.2 gear/goods.3 load/c40.2 shape/wheelset.2"
+  },
+  "rail_container_90_half": {
+    "close": "a4f2cf0a18366646bb59",
+    "far": "2baedadf3cc1071a48b6",
+    "inputs": "29826d69ac59b0b4b586",
+    "light": "040ba71384c2b0b984b2",
+    "near": "f7c6038ed06a0048878d",
+    "version": "body/containers.3 end/screw.2 gear/goods.3 load/c45.2 shape/wheelset.2"
+  },
+  "rail_diesel_car": {
+    "close": "bde595565fd4544aef04",
+    "far": "53da71670ec29b877454",
+    "inputs": "7da833305a6810f5e564",
+    "light": "cc0f4ca6cf31a7095e8a",
+    "near": "85edbca23399ccfabc24",
+    "version": "shape/wheelset.2"
+  },
+  "rail_diesel_dutch": {
+    "close": "2e68c90263921b9234e6",
+    "far": "1d410c67dde5c12f5347",
+    "inputs": "9eef5859af089cd8429e",
+    "light": "23d209e233dac5b2a874",
+    "near": "5a3959037cf6ca33bbb7",
+    "version": "end/screw.2 shape/wheelset.2"
+  },
+  "rail_diesel_fast": {
+    "close": "7896d9dc3153b6ea187a",
+    "far": "265e9a7544b76aab434a",
+    "inputs": "e638eb25b5a4ae22d459",
+    "light": "3260ae56d3de2493634d",
+    "near": "600bc7c482f01bb44a34",
+    "version": "body/loco_box.3 end/screw.2 head/loco_cab.4 shape/wheelset.2 thing/plough.2"
+  },
+  "rail_diesel_hood": {
+    "close": "7c664f1aa1c11c4eafaa",
+    "far": "45d02098609b73479f4e",
+    "inputs": "04d4690aa0693b31431e",
+    "light": "0c5f4ebafad67ba2a3c6",
+    "near": "09a8e93fa8151bbdfe27",
+    "version": "end/screw.2 shape/wheelset.2"
+  },
+  "rail_diesel_middle": {
+    "close": "ee1ccbfe03cabc376bc2",
+    "far": "1956e491f831649e401d",
+    "inputs": "1a6b6e613fccfbaa8af0",
+    "light": "0b09b5c0174733cdfb06",
+    "near": "bc5b81669c88e0a84049",
+    "version": "end/screw.2 shape/wheelset.2"
+  },
+  "rail_diesel_six": {
+    "close": "0c974330ab6f9118fb44",
+    "far": "f3d317572e422600cd53",
+    "inputs": "ee7232f4e7c94cc38ec3",
+    "light": "cd24118a233290359735",
+    "near": "811118c1a82c5ed0a42c",
+    "version": "body/loco_box.3 end/screw.2 shape/wheelset.2 thing/plough.2"
+  },
+  "rail_diesel_two_cabs": {
+    "close": "9852205f22d5dcc1246d",
+    "far": "6a9c4771db3efdbe1c7a",
+    "inputs": "084ab2ef789adcdff90d",
+    "light": "dd692ccbcf4ffd0d0b74",
+    "near": "1b3db5d1fb19e58dbc8f",
+    "version": "body/loco_box.3 end/screw.2 shape/wheelset.2 thing/plough.2"
+  },
+  "rail_double_end": {
+    "close": "44abb728c55f78c8e15b",
+    "far": "feacbf4451c67b37947b",
+    "inputs": "0e5b16baad5b97c77cf5",
+    "light": "b0d9fea408561c8e3100",
+    "near": "e5fff270e2e7eae200f9",
+    "version": "end/auto.2 shape/wheelset.2"
+  },
+  "rail_double_mid": {
+    "close": "52f507e6b2e489bc0cdc",
+    "far": "1fda75663e240e081607",
+    "inputs": "9acb8398be99b7978992",
+    "light": "6432210e02fbb48a035c",
+    "near": "d4b8125b4f6ea3f3b2e6",
+    "version": "shape/wheelset.2"
+  },
+  "rail_dual_four": {
+    "close": "6045dcf24847c9507198",
+    "far": "b3489483e01cf89c70e0",
+    "inputs": "c60d13fd61ec449c06e3",
+    "light": "4d3529afabc43d00bfa7",
+    "near": "58b348cf1a4db4af2106",
+    "version": "body/loco_box.3 end/screw.2 gear/electric.2 head/loco_cab.4 shape/wheelset.2 thing/gear_box.2 thing/pantograph.2 thing/plough.2"
+  },
+  "rail_dual_six": {
+    "close": "291b09ee5beca96765f3",
+    "far": "f42e2072ce9dc020a12a",
+    "inputs": "8a4415a9c3c4abd0b0ce",
+    "light": "4fdf249358d051b1e1f4",
+    "near": "8ea1de81c84dc9e76529",
+    "version": "body/loco_box.3 end/screw.2 head/loco_cab.4 shape/wheelset.2 thing/gear_box.2 thing/pantograph.2 thing/plough.2"
+  },
+  "rail_electric": {
+    "close": "8db531f20e75eec16d04",
+    "far": "655048281d55495bb748",
+    "inputs": "57c58d5778d18dde3a6e",
+    "light": "e3de7a95f53bddba5cf9",
+    "near": "490b30f9c72b1e285540",
+    "version": "body/loco_box.3 end/screw.2 gear/electric.2 head/loco_cab.4 shape/wheelset.2 thing/battery.2 thing/gear_box.2 thing/pantograph.2 thing/plough.2"
+  },
+  "rail_electric_nose": {
+    "close": "0485598b4675b7a35a60",
+    "far": "64e406106b9783e184c0",
+    "inputs": "1b1e97abf71591192dee",
+    "light": "b1074d1e562c9fba0efd",
+    "near": "74284958c5806d2246e6",
+    "version": "body/loco_box.3 end/screw.2 gear/electric.2 head/loco_cab.4 shape/wheelset.2 thing/gear_box.2 thing/pantograph.2 thing/plough.2"
+  },
+  "rail_electric_second": {
+    "close": "dbb0aad4100b74353921",
+    "far": "f3dc510debbcae93d592",
+    "inputs": "3ee22f577b056e8ac758",
+    "light": "9e72d05ed37d2f263712",
+    "near": "43373724148b7865c184",
+    "version": "body/loco_box.3 end/screw.2 gear/electric.2 shape/wheelset.2 thing/gear_box.2 thing/pantograph.2 thing/plough.2"
+  },
+  "rail_electric_six": {
+    "close": "6ff4b864e6fc05b4e1f5",
+    "far": "d1759e633a5e25ea80a4",
+    "inputs": "dc43650d6611cf693d62",
+    "light": "1c350751435a98680362",
+    "near": "5904f7e7aefcda496c10",
+    "version": "body/loco_box.3 end/screw.2 head/loco_cab.4 shape/wheelset.2 thing/gear_box.2 thing/pantograph.2 thing/plough.2"
+  },
+  "rail_fast_end": {
+    "close": "48888229bf60e7abd41b",
+    "far": "5334f3aadf53150c561d",
+    "inputs": "4dbb1b6b221d996fb761",
+    "light": "463c8dd509e32ac1bc79",
+    "near": "240bd09fb9fc19ddf307",
+    "version": "end/auto.2 shape/wheelset.2"
+  },
+  "rail_fast_mid": {
+    "close": "b07f6ac4a29a7018a083",
+    "far": "8ae38b0c7ee694173af5",
+    "inputs": "fa4e241e797d07a2a639",
+    "light": "c1781e79d99f95880e28",
+    "near": "03732e1cdf6af6d3aba2",
+    "version": "shape/wheelset.2"
+  },
+  "rail_fast_power": {
+    "close": "949f8a9b16fbcb383ebc",
+    "far": "e7ecfed1413bfdbd0a4a",
+    "inputs": "a10b2d2a21222cbd57c7",
+    "light": "fb8319d2c0a62100bc6d",
+    "near": "a5f72f490fd6434f96b9",
+    "version": "end/auto.2 shape/wheelset.2 thing/gear_box.2 thing/pantograph.2"
+  },
+  "rail_fast_shared_end": {
+    "close": "3ba36fce34fb7780527b",
+    "far": "581c8a76251a4d013deb",
+    "inputs": "526126f399925c46092c",
+    "light": "4a919f26bac2e840c145",
+    "near": "81791510ff6d52fdd0ea",
+    "version": "shape/wheelset.2"
+  },
+  "rail_fast_shared_mid": {
+    "close": "173a1aa8334caa46881a",
+    "far": "0def9d0c04593225cb4d",
+    "inputs": "f5c883ec665c91c14842",
+    "light": "237eb05796814bab3f4c",
+    "near": "5084da71595a0b713859",
+    "version": "shape/wheelset.2"
+  },
+  "rail_fast_wire": {
+    "close": "d0db439be1e9f5655d35",
+    "far": "cfaf6dc0fea88ff828ec",
+    "inputs": "692cfb3118df2e217ee9",
+    "light": "a11e990773c16571629f",
+    "near": "51f604c812bf2a38160d",
+    "version": "shape/wheelset.2 thing/pantograph.2"
+  },
+  "rail_field": {
+    "close": "462edc36ebdc6d6b9ee1",
+    "far": "53a942ed202759ceb9ed",
+    "inputs": "76fe76a61b5226984ba0",
+    "light": "c2bd5f61e6194a4413b9",
+    "near": "816352e5baf49ce86f91",
+    "version": "shape/wheelset.2"
+  },
+  "rail_field_tub": {
+    "close": "13b4c652c2c7eca719f7",
+    "far": "e08c085d2a6fac44f0d0",
+    "inputs": "f703898ada88cc934315",
+    "light": "0f6be6fee386c1d9d8d8",
+    "near": "aa159aaddd6bad7bf0aa",
+    "version": "shape/wheelset.2"
+  },
+  "rail_flat_six": {
+    "close": "4e42b579f01be3464536",
+    "far": "2e610d8b5c060367fef8",
+    "inputs": "5e7cb8b027127affe89e",
+    "light": "b6491e909cb3ce724cfe",
+    "near": "3ab76c1d66eb460dd4c2",
+    "version": "end/screw.2 shape/wheelset.2"
+  },
+  "rail_flat_stakes": {
+    "close": "ed5d130efba6827283db",
+    "far": "5179433e584f3d72b3cf",
+    "inputs": "985ae25f5773c60b79de",
+    "light": "3480c5905d50a787108d",
+    "near": "22f594f372b090cec57f",
+    "version": "end/screw.2 gear/goods.3 shape/wheelset.2"
+  },
+  "rail_heavy_half": {
+    "close": "fac83b8eb2a889aead9e",
+    "far": "f667d57668ee369f5723",
+    "inputs": "8c2682114349c7afc36d",
+    "light": "8e82c258a98d65657e37",
+    "near": "9b9dad4678b3799794cc",
+    "version": "end/screw.2 shape/wheelset.2"
+  },
+  "rail_heavy_load": {
+    "close": "c066b3a9e377f70639bd",
+    "far": "e06572ce2f83e51d1a73",
+    "inputs": "8592aa7e1dca24c3aca8",
+    "light": "3d37602501afd16793a4",
+    "near": "c066b3a9e377f70639bd",
+    "version": 1
+  },
+  "rail_hopper": {
+    "close": "77fce1bc304fbaf467c3",
+    "far": "d07b24818ab4aa04a6c2",
+    "inputs": "ca89dac5e8b11069bbed",
+    "light": "d24a18d1748d1f7cb78b",
+    "near": "61cc8c53fd12949e9dcd",
+    "version": "end/screw.2 gear/goods.3 shape/wheelset.2"
+  },
+  "rail_hopper_ballast": {
+    "close": "29cd381ee4d6835bad3d",
+    "far": "248e94bede5b49560432",
+    "inputs": "36f24b905353f2d6d7cb",
+    "light": "9d33f745d893c262c918",
+    "near": "7f3d4b6d283afba586ca",
+    "version": "end/screw.2 gear/goods.3 shape/wheelset.2"
+  },
+  "rail_hopper_grain": {
+    "close": "a62b608bad1c32fda941",
+    "far": "6e24a52533ad64e87640",
+    "inputs": "c6c2e4cbca7bae40a0b7",
+    "light": "10b73c9ce17d89f26053",
+    "near": "91748478eaf7707ba2d8",
+    "version": "end/screw.2 gear/goods.3 shape/wheelset.2"
+  },
+  "rail_intercity_end": {
+    "close": "40a08b859f663a4afcc1",
+    "far": "cc81f6513d3e178cc7c4",
+    "inputs": "df65bca5ae2a2c86a013",
+    "light": "f45bb4fb5b769b946fcc",
+    "near": "55810a185aae4b29b27b",
+    "version": "end/auto.2 shape/wheelset.2 thing/pantograph.2"
+  },
+  "rail_intercity_mid": {
+    "close": "52e96ba8d29909848669",
+    "far": "3888702a75a428dc0a3f",
+    "inputs": "185f127d8c05060c5404",
+    "light": "62e599c3192fbd277382",
+    "near": "5a25e1cbb5c5bf24e362",
+    "version": "shape/wheelset.2"
+  },
+  "rail_light_end": {
+    "close": "c2add999565592437a82",
+    "far": "e26c0fd99d0e4132632f",
+    "inputs": "4492eb749f506e5856ac",
+    "light": "c53b8edfc6e50205b38f",
+    "near": "14ad3c67ab9787b7cf35",
+    "version": "end/auto.2 shape/wheelset.2"
+  },
+  "rail_light_power": {
+    "close": "c1d082798dae3c0550a7",
+    "far": "80dcafb3402e8328da23",
+    "inputs": "881488cdd9fe94ba58ba",
+    "light": "2545680422ef75225226",
+    "near": "72cc10680fe3585d28c0",
+    "version": "shape/wheelset.2"
+  },
+  "rail_metro_end": {
+    "close": "eab34c1ce95c4e4772a4",
+    "far": "588442d455db5f4bef57",
+    "inputs": "91057e9cc1861a51c488",
+    "light": "fa844a809eb79cc0bed2",
+    "near": "e6bcd9545214a8c14495",
+    "version": "shape/wheelset.2"
+  },
+  "rail_metro_mid": {
+    "close": "0beb567b4c812a0e5451",
+    "far": "83ee01bb26a4b6684f5f",
+    "inputs": "8c6edc4c9a711e3035e2",
+    "light": "977384dc22f65b98f709",
+    "near": "136fc0928c22c0f0936f",
+    "version": "shape/wheelset.2"
+  },
+  "rail_metro_tube": {
+    "close": "14843a825896939eef1c",
+    "far": "2cd7ccd7724bf40dadca",
+    "inputs": "c2afb27b8801016c2bda",
+    "light": "d8cef734f5f93fab3d86",
+    "near": "9df3c2abe27dcdde69a3",
+    "version": "shape/wheelset.2"
+  },
+  "rail_open": {
+    "close": "5748e98c8d627095db19",
+    "far": "e85c252818482ca35c20",
+    "inputs": "40c9ba3f319379948c4a",
+    "light": "d6ea7123814c3ae62bf9",
+    "near": "8d0b82bdfb7d013ec8d6",
+    "version": "end/screw.2 gear/goods.3 shape/wheelset.2"
+  },
+  "rail_open_large": {
+    "close": "056f9036c11269d8af9f",
+    "far": "a86175816630d66cc642",
+    "inputs": "b2b584f6325b619fc2bd",
+    "light": "99c24243acb3194a51f6",
+    "near": "251245cdef64052eb4f6",
+    "version": "end/screw.2 gear/goods.3 shape/wheelset.2"
+  },
+  "rail_pocket": {
+    "close": "a174cbcae4a6bc243735",
+    "far": "89ae1fa199b2ac3807da",
+    "inputs": "18535a6b4119ac21be48",
+    "light": "52584df77d497b774847",
+    "near": "529188e1ed6eb2c3f1a8",
+    "version": "end/screw.2 gear/goods.3 shape/wheelset.2"
+  },
+  "rail_pocket_half": {
+    "close": "b53d52ae8a5776bc4fce",
+    "far": "6ac9f274168d3c353f67",
+    "inputs": "3f1f79e85500eba0555f",
+    "light": "e61e11ff988a6d41a393",
+    "near": "22e6d09f35c0aff246e9",
+    "version": "end/screw.2 gear/goods.3 shape/wheelset.2"
+  },
+  "rail_regional_end": {
+    "close": "c65cb33154e722c270ec",
+    "far": "52f5ec388eb3e146febd",
+    "inputs": "8fc95015cf0f24804e27",
+    "light": "0d989fde2d7aad37b656",
+    "near": "fde6c1c45019b3162ff1",
+    "version": "end/auto.2 shape/wheelset.2"
+  },
+  "rail_regional_mid": {
+    "close": "f5b5fa97020526f303bd",
+    "far": "16e07675fa96a71578ff",
+    "inputs": "bfb3dec285b1782987fc",
+    "light": "8d0692fa5ec77f82deea",
+    "near": "96c039adc0cdd527938b",
+    "version": "shape/wheelset.2 thing/pantograph.2"
+  },
+  "rail_shunter_battery": {
+    "close": "b3292f31a111ca525f40",
+    "far": "08ceb499d558a18b45a6",
+    "inputs": "a0aa2e361a054bfd5e7e",
+    "light": "8dca2e043f33e4eeea92",
+    "near": "daafdd73f37b4122e6dd",
+    "version": "shape/wheelset.2"
+  },
+  "rail_shunter_four": {
+    "close": "b9f1ba16720f9bca0557",
+    "far": "fe4ff6a6f934e3d7bcb7",
+    "inputs": "5dd738a9e309973eb346",
+    "light": "f787cd90ff86c1ef9366",
+    "near": "708a89d49970995fcfb3",
+    "version": "end/screw.2 shape/wheelset.2"
+  },
+  "rail_shunter_new": {
+    "close": "9aba8df08b6ac2cfbe90",
+    "far": "35af7f8d72c3300d2d2c",
+    "inputs": "8c1f899a7366da7b7b73",
+    "light": "78ddc31849c688dafe87",
+    "near": "6d68fd96c8c0f097227b",
+    "version": "shape/wheelset.2"
+  },
+  "rail_shunter_three": {
+    "close": "ae809afdf52dcc8e5527",
+    "far": "ddf2077dbcf3e686f69d",
+    "inputs": "4eea9ede65d5134315a6",
+    "light": "85efc8d92e8b8760b1c0",
+    "near": "9de5e9b1ebf8ede99e7b",
+    "version": "end/screw.2 shape/wheelset.2"
+  },
+  "rail_shunter_two": {
+    "close": "54f8ebc2fb9f63dc1054",
+    "far": "bb9cf3a35549a79b7c4f",
+    "inputs": "a54d208152e369f28552",
+    "light": "8561440c101801c8909b",
+    "near": "2c8bb59b5e252795ca95",
+    "version": "end/screw.2 shape/wheelset.2"
+  },
+  "rail_silo": {
+    "close": "724fc69f5692aca7d0ca",
+    "far": "5c37580b54eb61aae51a",
+    "inputs": "51a3bd4efdb5371a0ef6",
+    "light": "897d911c2230d4c2bfe2",
+    "near": "5bd01cb953999515440d",
+    "version": "end/screw.2 gear/goods.3 shape/wheelset.2"
+  },
+  "rail_sleeper": {
+    "close": "9ea7e694557f9a8a9101",
+    "far": "a94ba73068ac457fed7a",
+    "inputs": "044b1cfcc45c84c1550b",
+    "light": "9dbb1f38af13ac373f13",
+    "near": "84a6d4b041f0aee01271",
+    "version": "shape/wheelset.2"
+  },
+  "rail_sliding_four": {
+    "close": "04cb50fb9f9963a2f871",
+    "far": "275f5a8058861858980c",
+    "inputs": "1ccc324370882a7bc956",
+    "light": "24330c2e73d395b6c374",
+    "near": "34d8d02c61dd178b6b33",
+    "version": "end/screw.2 gear/goods.3 shape/wheelset.2"
+  },
+  "rail_sliding_two": {
+    "close": "6110507565742d502415",
+    "far": "64cd0de65e8cff0e9159",
+    "inputs": "ce615524962f1bf88582",
+    "light": "b4a2c017f38b748ac769",
+    "near": "7a5827cb16b2b90224b3",
+    "version": "end/screw.2 shape/wheelset.2"
+  },
+  "rail_steam_goods": {
+    "close": "30acd124c0d34a77e9b7",
+    "far": "b235096c8bbfb5812173",
+    "inputs": "b792d19a3e1c556e2f58",
+    "light": "53c1106cca01d2f1e7f9",
+    "near": "4fdf50dedc51f530f300",
+    "version": "end/screw.2 shape/wheelset.2"
+  },
+  "rail_tank": {
+    "close": "238fbf99ea7d7d3ab4b0",
+    "far": "3cf31e23123d3749cdfd",
+    "inputs": "3e89493d68f68380f22a",
+    "light": "7c44019a07f02b2cff0b",
+    "near": "14c32f0c8aaf021c805f",
+    "version": "end/screw.2 gear/goods.3 shape/wheelset.2"
+  },
+  "rail_tank_gas": {
+    "close": "dbd98458dc8fc92bc465",
+    "far": "826e6080c5cd5768e07a",
+    "inputs": "df3f975b0a193726accd",
+    "light": "380b39fbccce8bc48613",
+    "near": "b1b0d5cc70706d02d33c",
+    "version": "end/screw.2 gear/goods.3 shape/wheelset.2"
+  },
+  "rail_tender": {
+    "close": "044fb2440075dc1266a0",
+    "far": "7b38e8e8f3b485411339",
+    "inputs": "1c7a3a97ba6bb473342a",
+    "light": "810668909778e73bcc90",
+    "near": "d8dabb47e77b7486592a",
+    "version": "end/screw.2 gear/goods.3 shape/wheelset.2"
+  },
+  "rail_timber": {
+    "close": "bdff17dff53ba700d728",
+    "far": "5135c5e6198bad52ef1d",
+    "inputs": "e702e686070c0daf1786",
+    "light": "228db7c9f1a50041aa56",
+    "near": "5e08b45e57c4129b143a",
+    "version": "end/screw.2 gear/goods.3 shape/wheelset.2"
+  },
+  "rail_tipping": {
+    "close": "d9083407987a9ee386e8",
+    "far": "949915b102222e9f79cc",
+    "inputs": "79f3f9a772e9d4272616",
+    "light": "9351646552634ed0f447",
+    "near": "c68003b8d3cca8a2696f",
+    "version": "end/screw.2 gear/goods.3 shape/wheelset.2"
+  },
+  "rail_tram_end": {
+    "close": "f977be29a052786d9f05",
+    "far": "15c0501345b424f11f75",
+    "inputs": "9ac12cd43fa3d5c52e33",
+    "light": "3e7936852b75d06aa314",
+    "near": "b9b039d652e6417d91a3",
+    "version": "shape/wheelset.2"
+  },
+  "rail_tram_mid": {
+    "close": "6d9c26f68a731592a934",
+    "far": "56faaf76f39099751073",
+    "inputs": "f215952e47c3c24e623a",
+    "light": "12e1ff938061ddf48613",
+    "near": "6d9c26f68a731592a934",
+    "version": 1
+  },
+  "rail_tram_old": {
+    "close": "418787313444f160d616",
+    "far": "2f966531f82aef7e1c04",
+    "inputs": "58dbe675ab3ae759dc7b",
+    "light": "b51853da9a4b3c113100",
+    "near": "52d2319aa107c6201d62",
+    "version": "shape/wheelset.2 thing/pantograph.2"
+  },
+  "rail_tram_short": {
+    "close": "629f7c9faa07690cba70",
+    "far": "5a130d81446e7c2911cd",
+    "inputs": "6a4dfc16f69d2ebd6a10",
+    "light": "0a843a99ed5b7685638b",
+    "near": "d854c837c9f9abcdd14c",
+    "version": "shape/wheelset.2 thing/pantograph.2"
+  },
+  "rail_us_big": {
+    "close": "b0672bec31b5db76b522",
+    "far": "366b7b034ce6610c9427",
+    "inputs": "4cb70a25d75e9be5723e",
+    "light": "bfaa1dcc9a808858af4b",
+    "near": "9b2af930c228778d148e",
+    "version": "shape/wheelset.2"
+  },
+  "rail_us_four": {
+    "close": "678a65701e2e2c6e764b",
+    "far": "d788a44392ed72f2b9c6",
+    "inputs": "d10f693650a1ab92566b",
+    "light": "3ddb66d1e0af89793db7",
+    "near": "47ed92530ca0857002c8",
+    "version": "shape/wheelset.2"
+  },
+  "rail_us_hopper": {
+    "close": "e89e967f8463d5078aab",
+    "far": "4c1c14c04b453502e53f",
+    "inputs": "2eac996d586a75c8affa",
+    "light": "e1a5a942d792160ec07f",
+    "near": "634e96f9d2d5e338f7de",
+    "version": "shape/wheelset.2"
+  },
+  "rail_us_six": {
+    "close": "1735bea1694805b70dd0",
+    "far": "3c386ed0fe467312bd18",
+    "inputs": "770e529a82094c0f8410",
+    "light": "ecaea05442bba3d4a3a7",
+    "near": "ac8d1f62b8748e6432cd",
+    "version": "shape/wheelset.2"
+  },
+  "rail_us_switcher": {
+    "close": "82e77880cde5acf1d752",
+    "far": "d2506ecdeed5e8be5092",
+    "inputs": "57d8aa96ad2c424103c7",
+    "light": "dc98fe52600836492070",
+    "near": "cfaa89a405f600e242f4",
+    "version": "shape/wheelset.2"
+  },
+  "rail_us_tank": {
+    "close": "f1970dd93dee7401f3b8",
+    "far": "362c8fc08338f7f634d0",
+    "inputs": "f398c374c0bc8b7710a8",
+    "light": "912e7409806b719bb526",
+    "near": "2934b7b513530a61b35b",
+    "version": "shape/wheelset.2"
+  },
+  "rail_us_well": {
+    "close": "8889198233d10ceb4f4e",
+    "far": "38baf6f6f392641c47b2",
+    "inputs": "79a23005fec8b4349c50",
+    "light": "5e47aa66491b2b2910f8",
+    "near": "743adcb0a6d74d44bfa9",
+    "version": "body/containers.3 load/c40.2 shape/wheelset.2"
+  },
+  "rail_well_eight": {
+    "close": "a386bb71ce5685a04af7",
+    "far": "9255cb2b04d2cb314ff0",
+    "inputs": "179bfe8d3e1b2c38fac7",
+    "light": "c7b0bb8cedaf5e0bceca",
+    "near": "5f290280792b8c4707f1",
+    "version": "end/screw.2 gear/goods.3 shape/wheelset.2"
+  },
+  "rail_well_twelve": {
+    "close": "9ee7ab97298911953014",
+    "far": "a1edb9be467be08e28f5",
+    "inputs": "afe9a0f726d0c46b10df",
+    "light": "690d5f82a161bbc1af0e",
+    "near": "d61b3f42abe1cb75acd2",
+    "version": "end/screw.2 shape/wheelset.2"
+  },
+  "semi_box_long": {
+    "close": "3553fb46958534d93cdd",
+    "far": "a78253f34365bed98dd7",
+    "inputs": "28555a931296e478e779",
+    "light": "d3468e5bb6989202a382",
+    "near": "3553fb46958534d93cdd",
+    "version": "design.2 wheels.2"
+  },
+  "semi_box_ribbed": {
+    "close": "f27ff13d8f4ec7075238",
+    "far": "1a9c8cb1cc4fbce76d14",
+    "inputs": "a8efacf8a41ab431d7c2",
+    "light": "b0f14cbc92844552e19d",
+    "near": "f27ff13d8f4ec7075238",
+    "version": "wheels.2"
+  },
+  "semi_container_long": {
+    "close": "ecb107158bbc68420269",
+    "far": "cc8b09d9f734c969b7e5",
+    "inputs": "edcf7e436b9510a2066c",
+    "light": "9ece2dabd5e6dbb6e884",
+    "near": "ecb107158bbc68420269",
+    "version": "wheels.2"
+  },
+  "semi_container_short": {
+    "close": "7a4d765959d9f5aa163f",
+    "far": "08d2232b871642d762c9",
+    "inputs": "72335d2ff20f515bf0c0",
+    "light": "9e13cdb87bc736282f8b",
+    "near": "7a4d765959d9f5aa163f",
+    "version": "wheels.2"
+  },
+  "semi_curtain_boards": {
+    "close": "801d7b80a4496e946284",
+    "far": "0498e0cf06528b088cac",
+    "inputs": "318f396f05fc3d829eb2",
+    "light": "4f8d3694bd217d1c389d",
+    "near": "801d7b80a4496e946284",
+    "version": "wheels.2"
+  },
+  "semi_curtain_long": {
+    "close": "59ff7ff80563fe2dd89b",
+    "far": "360b57be4874e2b8cc9e",
+    "inputs": "68ccc812718e9e4e0f2f",
+    "light": "cf983deb6e76ee791059",
+    "near": "59ff7ff80563fe2dd89b",
+    "version": "design.2 wheels.2"
+  },
+  "semi_flat_long": {
+    "close": "a6e918c1eb15767e1fd0",
+    "far": "aebbdc303fa550b96cfd",
+    "inputs": "3d0aaed97015b1123d11",
+    "light": "df3a1b28e87cd46f7e74",
+    "near": "a6e918c1eb15767e1fd0",
+    "version": "wheels.2"
+  },
+  "semi_flat_step": {
+    "close": "e3639b3d7e31175d82ff",
+    "far": "c3c2f7f5467354f2b356",
+    "inputs": "7ff3c74866e0e82e5240",
+    "light": "821f1c16d5a711dc863c",
+    "near": "e3639b3d7e31175d82ff",
+    "version": "wheels.2"
+  },
+  "semi_heavy_bridge": {
+    "close": "846b64de579bd670711b",
+    "far": "569572dd0ecc96489303",
+    "inputs": "6cfab5e82df1bda3433f",
+    "light": "8d02d62b86b388d9e978",
+    "near": "846b64de579bd670711b",
+    "version": "wheels.2"
+  },
+  "semi_heavy_flat": {
+    "close": "cdbb42297db722f3d5d0",
+    "far": "4f40c16931865e681919",
+    "inputs": "1522f075826cb1e56511",
+    "light": "255ae438e11171647ab7",
+    "near": "cdbb42297db722f3d5d0",
+    "version": "wheels.2"
+  },
+  "semi_long_flat": {
+    "close": "f3ca0f54b9b6b653e315",
+    "far": "50c367981dadfe7d999b",
+    "inputs": "11eeb587aba8d1127f32",
+    "light": "4e6fe1cc70047b5c0959",
+    "near": "f3ca0f54b9b6b653e315",
+    "version": "wheels.2"
+  },
+  "semi_long_pole": {
+    "close": "85552c7ccff0b24b73e5",
+    "far": "a1b3a1ea6d2b0cec89d4",
+    "inputs": "e27b1ad87f884fe6915d",
+    "light": "3ebd5f89002ef83cccf6",
+    "near": "85552c7ccff0b24b73e5",
+    "version": "wheels.2"
+  },
+  "semi_low_deep": {
+    "close": "97b54ee2bd04366b638e",
+    "far": "dd8378ebe49fed5f5cb2",
+    "inputs": "cb23d11d8dc3acc0fd61",
+    "light": "f1a663bb53466172ef05",
+    "near": "97b54ee2bd04366b638e",
+    "version": "wheels.2"
+  },
+  "semi_low_ramps": {
+    "close": "f4e5893905b02cbde6fb",
+    "far": "8ad1cc68aa8714cd7b36",
+    "inputs": "9c72811a61d76b30f5c2",
+    "light": "37e9803f0829defec6cb",
+    "near": "f4e5893905b02cbde6fb",
+    "version": "wheels.2"
+  },
+  "semi_reefer_long": {
+    "close": "b2f5a53118be46d9cc3d",
+    "far": "e443b7c5f93c9c7e0b7a",
+    "inputs": "49658b9a6c7db13b202a",
+    "light": "7f11c44e949fbd11861f",
+    "near": "b2f5a53118be46d9cc3d",
+    "version": "design.2 wheels.2"
+  },
+  "semi_reefer_town": {
+    "close": "14f26cc20a5734606f18",
+    "far": "885151db56ca281bf2d4",
+    "inputs": "0af72b28b9fac390c13e",
+    "light": "5c94e83c94ded023a56f",
+    "near": "14f26cc20a5734606f18",
+    "version": "wheels.2"
+  },
+  "semi_tank_fuel": {
+    "close": "4d7ef753ef2609dfdf20",
+    "far": "b689178b5aaf5b822092",
+    "inputs": "f114b7a3111eab012ac4",
+    "light": "3e172b77dc04df65f882",
+    "near": "4d7ef753ef2609dfdf20",
+    "version": "wheels.2"
+  },
+  "semi_tank_silo": {
+    "close": "cb768bc25a514da12c62",
+    "far": "3d61c5911f6e0f19bfa3",
+    "inputs": "95568137cc053f9c24ee",
+    "light": "845568a0a28e3df7ce97",
+    "near": "cb768bc25a514da12c62",
+    "version": "wheels.2"
+  },
+  "semi_tipper_box": {
+    "close": "c3f985aba9133bf7cc17",
+    "far": "fdd8e397a555dac3ce37",
+    "inputs": "27466c2dd9296a192d1c",
+    "light": "8ef0c20e0634213f0f35",
+    "near": "c3f985aba9133bf7cc17",
+    "version": "wheels.2"
+  },
+  "semi_tipper_round": {
+    "close": "88dd5c26bbc10f2c2be3",
+    "far": "a4f8c8a3d14a284d66a4",
+    "inputs": "83cfc4c7e7d098785236",
+    "light": "e74e8b26b3f55e08b029",
+    "near": "88dd5c26bbc10f2c2be3",
+    "version": "wheels.2"
+  },
+  "spmt": {
+    "close": "d534121a7412628675da",
+    "far": "0cea6fc04220dcc70ead",
+    "inputs": "78d71a9cb1633f8fad2d",
+    "light": "2e1cd93f1462764509b9",
+    "near": "f4707f1f95f6ed362670",
+    "version": 1
+  },
+  "telehandler_compact": {
+    "close": "06d023eacab37f7e4ea6",
+    "far": "754c2dd58e1eaaa94c94",
+    "inputs": "dc0047cb011932ef403e",
+    "light": "c6092c534e4f42b4694a",
+    "near": "06d023eacab37f7e4ea6",
+    "version": 2
+  },
+  "telehandler_rotating": {
+    "close": "015d8f5d3d293ee4da2d",
+    "far": "a26a5f6adc62bca438bd",
+    "inputs": "1e818b659033496be3f2",
+    "light": "40d5d9372f27b535378c",
+    "near": "015d8f5d3d293ee4da2d",
+    "version": 2
+  },
+  "telehandler_site": {
+    "close": "882e9eb04eceacd3fc94",
+    "far": "d45a1fbb0de94a421e10",
+    "inputs": "69c2d4c17ed2b90546e2",
+    "light": "918abe8e9d4cd3be0b8b",
+    "near": "882e9eb04eceacd3fc94",
+    "version": 2
+  },
+  "trailer_car_flat": {
+    "close": "847174f1c8707faeb448",
+    "far": "4e07c3eb1e0b32a9058b",
+    "inputs": "57dd7651f62baad522c6",
+    "light": "d2d2f708f95ef7b9cfc3",
+    "near": "847174f1c8707faeb448",
+    "version": "wheels.2"
+  },
+  "trailer_centre_box": {
+    "close": "4544cb75eb82057c7301",
+    "far": "ef295ccecf49c3be9a91",
+    "inputs": "45f0085b0e299f1ed92d",
+    "light": "893708cbe8ede455fcc8",
+    "near": "4544cb75eb82057c7301",
+    "version": "wheels.2"
+  },
+  "trailer_dolly": {
+    "close": "07a3d2149fc258667d5b",
+    "far": "806db4aa7bc97a12069d",
+    "inputs": "38743f43b7f562c6d475",
+    "light": "8104033da6ec9a021ca6",
+    "near": "07a3d2149fc258667d5b",
+    "version": "wheels.2"
+  },
+  "trailer_link_box": {
+    "close": "c25eb7eb0af5fab5e2a9",
+    "far": "b43b0decf3e8d3eefe8d",
+    "inputs": "e880158a2f78ff252844",
+    "light": "9241723928179b153d69",
+    "near": "c25eb7eb0af5fab5e2a9",
+    "version": "wheels.2"
+  },
+  "trailer_turning_flat": {
+    "close": "d02ba269f9c119cca014",
+    "far": "54aa2ff47071a42e7863",
+    "inputs": "6cacf0b7effe4c04f8d9",
+    "light": "6ec6ad9d4859ba15724d",
+    "near": "d02ba269f9c119cca014",
+    "version": "wheels.2"
+  },
+  "truck_draft": {
+    "close": "339ee53a509f6d0aa821",
+    "far": "f7a4867b81fcd358e92b",
+    "inputs": "7291321c41de9d0cb2cb",
+    "light": "7c06f1075278f327e241",
+    "near": "339ee53a509f6d0aa821",
+    "version": 1
+  },
+  "truck_electric": {
+    "close": "94c46602ed18c50888a4",
+    "far": "f252325b2341657eed0e",
+    "inputs": "3e2200b26019e7417c41",
+    "light": "a377aa09820ea0ed7b6d",
+    "near": "ac9e28c11803ddeacb77",
+    "version": "design.2 cab/electric.2 wheels.2"
+  },
+  "truck_long_round": {
+    "close": "1777fdedaab4f432e769",
+    "far": "b712dc893c99a8e3ead6",
+    "inputs": "ecd386bc17db5086dc55",
+    "light": "008f65b457cba2e4340b",
+    "near": "f04ce9f3baa051e0bf58",
+    "version": "design.2 cab/long_round.2 wheels.2"
+  },
+  "truck_long_square": {
+    "close": "813e73a27bce0009ebf2",
+    "far": "50c08c3a481c69c5fc7c",
+    "inputs": "bbf26a9905c3d45b4eeb",
+    "light": "20832e8baaa1ce4232e9",
+    "near": "d049a23007da3246f34d",
+    "version": "design.2 cab/long_square.2 wheels.2"
+  },
+  "truck_old_bonnet": {
+    "close": "abc61ebe2d2ccd4cf004",
+    "far": "19fceedc0eb6f9888fc8",
+    "inputs": "92b1f2751e979c270645",
+    "light": "5747621a01ff78bec687",
+    "near": "770eb3a78e685a44e747",
+    "version": "design.2 cab/old_bonnet.2 wheels.2"
+  },
+  "truck_site": {
+    "close": "fbde3757a456477c0b47",
+    "far": "cd0c75dcfb6073ae8cc7",
+    "inputs": "2316175cfc650bc51093",
+    "light": "9c628b5cb767f7e2262c",
+    "near": "0f754631360521d540b2",
+    "version": "design.2 cab/site.2 wheels.2"
+  },
+  "truck_town": {
+    "close": "4f65fbdbb21a328043a1",
+    "far": "f251edd7befeb92e3500",
+    "inputs": "2c6b22273221ffbedc8a",
+    "light": "7c0a3cabc30fd83a88a6",
+    "near": "aa654a897847d1aab583",
+    "version": "design.2 body/box.3 cab/town.2 wheels.2"
+  },
+  "van_city": {
+    "close": "4d951c1f4cff8fb1710c",
+    "far": "bd55ab80bb2c8c1b88e5",
+    "inputs": "c720517c87806d78ed87",
+    "light": "c52b584fe7f301a14757",
+    "near": "7add7c5620454623b9d1",
+    "version": "wheels.2"
+  },
+  "van_draft": {
+    "close": "32b4c177f21dba06d0b2",
+    "far": "2616a33d2df08b274a0f",
+    "inputs": "c0c6f36b2d75bc39729a",
+    "light": "287f84011a69ae17636c",
+    "near": "32b4c177f21dba06d0b2",
+    "version": 1
+  },
+  "van_electric": {
+    "close": "82725739def936786760",
+    "far": "bd267c84a2061bdf3f9f",
+    "inputs": "fb9fa30a5a7660438537",
+    "light": "b2a3ecee52bc88c16a22",
+    "near": "028bf3348ad5d46a2e6a",
+    "version": "wheels.2"
+  },
+  "van_large": {
+    "close": "36f61e651b7e8f2686be",
+    "far": "155e072997150974b708",
+    "inputs": "6f513e31767338c92a93",
+    "light": "98bb5753cdfe40441703",
+    "near": "571392b168aad278a99b",
+    "version": "wheels.2"
+  },
+  "van_large_old": {
+    "close": "ff071be4a8e61ac9c45f",
+    "far": "52c3db7bbbe79269de36",
+    "inputs": "3b39ddd4a12e7c39f966",
+    "light": "1823d685f459649f07f6",
+    "near": "51b44326b6dea65bf6aa",
+    "version": "wheels.2"
+  },
+  "van_medium": {
+    "close": "3dfd0f8b5fa5b71e1208",
+    "far": "968a34490359cefc9d38",
+    "inputs": "6e326fa80982c71deb2b",
+    "light": "3a526cd2ba29c8490f64",
+    "near": "342577ef61cc9e5fd933",
+    "version": "wheels.2"
+  },
+  "van_old": {
+    "close": "5f20668cdecddc94cca7",
+    "far": "7e0b66dffda3dcd7ed27",
+    "inputs": "a78f9a53f91874ea1d41",
+    "light": "f9a1d1e54cb8ca332cf1",
+    "near": "26537ee9473ff63f24fe",
+    "version": "wheels.2"
+  }
+}

@@ -148,3 +148,18 @@ def test_what_is_folded_for_the_road_comes_out_with_the_doors():
     far = lambda sp, name: max(float(np.abs(p.V[:, 1]).max()) for p in body(sp, "close").parts if p.name == name)      # noqa: E731
     assert far(truck(body_open="rear"), "DOOR HOLDER") > far(truck(), "DOOR HOLDER") + .02
     assert far(one("door", 1), "GRAB HANDLE") > far(one("door"), "GRAB HANDLE") + .02
+
+
+@pytest.mark.parametrize("kind", ["curtain", "beverage", "livestock"])
+def test_new_width_has_its_own_shape(kind):
+    sp = V.new("truck", design="truck_long_round", body=kind)
+    p = next(p for p in F.FRAME.layout(sp).pieces() if p.kind == "body")
+    assert p.module.version > 1 and f"body/{kind}.{p.module.version}" in sp["made"]
+    assert f"/{kind}.1 " not in p.key
+
+
+def test_changed_body_and_design_get_the_current_modules():
+    for sp, changes in ((V.new("truck"), {"body": "livestock"}), (V.new("semi_reefer"), {"design": "semi_reefer_town"})):
+        updated = V.change(sp, **changes)
+        assert updated["made"] == V.version_now(updated)
+        assert V.change({**updated, "made": 1}, dirt=.4)["made"] == 1
