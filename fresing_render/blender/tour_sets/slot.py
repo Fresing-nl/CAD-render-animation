@@ -11,7 +11,7 @@ from ..tour import Build, MOTION, _camera, _check, _shot, _update, stop, tour_se
 ANIM = "A deep slot"
 
 
-@tour_set("slot", "Live ground - a deep, narrow slot", "test_slot_box.step", added="next", order=618.7)
+@tour_set("slot", "Live ground - a deep, narrow slot", "test_slot_box.step", added="0.2.725", order=618.7)
 def build_slot(b: Build):
     from .. import slot_example as X
     got = X.set_up(b.scene, cables=False, **X.DRY)      # (short and steep: cables cannot follow its first metres)
@@ -60,4 +60,4 @@ stop("deep_slot", MOTION, "slot", "Live ground: a deep, narrow slot",
      "walls stand straight, low heaps lie beside it, the shoe for the cables follows in the open slot and behind it the slot "
      "falls shut. In the panel, pick Digging chain in the list: the box Digs a narrow slot has the width, how long it "
      "stays open and how much falls shut. Try Shuts within 2 m and Build again. It looks right, it is no calculation.",
-     where=places.where("FRESING_PT_soil"), animation=ANIM, play=True, since="next", check=_check_slot, auto="clip", order=989.8)
+     where=places.where("FRESING_PT_soil"), animation=ANIM, play=True, since="0.2.725", check=_check_slot, auto="clip", order=989.8)

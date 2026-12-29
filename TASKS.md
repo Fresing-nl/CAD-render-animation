@@ -965,7 +965,9 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
-| 0920 | **A deep, narrow slot in Live ground** – 4 Motion > Live ground > Digs a narrow slot: straight walls, 0.3 – 3 m wide, up to 10 m deep, open behind the tool for a cable guide, then it falls shut; cables lie on its bottom; the steady cloud under water; the owner's OK on the clip 29 Dec; tasks/0920-the-deep-slot-in-the-app.md | train |
+| 0978d | (no row in the list) | 0.2.725 |
+| 0978c | (no row in the list) | 0.2.725 |
+| 0920 | **A deep, narrow slot in Live ground** – 4 Motion > Live ground > Digs a narrow slot: straight walls, 0.3 – 3 m wide, up to 10 m deep, open behind the tool for a cable guide, then it falls shut; cables lie on its bottom; the steady cloud under water; the owner's OK on the clip 29 Dec; tasks/0920-the-deep-slot-in-the-app.md | 0.2.725 |
 | 0972 | **Lift a cable over: nothing is lost, no green without the cable's weight** (0970a); tasks/0972-what-the-review-of-29-dec-found.md | 0.2.724 |
 | 0974 | **Trains: a refused change leaves the locomotive whole, the right logo, true numbers** (0970c); tasks/0972-what-the-review-of-29-dec-found.md | 0.2.724 |
 | 0980 | **Ships without holes from afar, a beam that is a beam** (0969's report); tasks/0976-a-lot-for-the-second-ai.md | 0.2.724 |

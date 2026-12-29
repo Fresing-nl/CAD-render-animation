@@ -2564,7 +2564,7 @@
   {
    "id": "motion.slot",
    "title": "Live ground: a chain digs a deep, narrow slot, a cable lies on its bottom",
-   "since": "next",
+   "since": "0.2.725",
    "modes": [
     "full"
    ],
@@ -7756,7 +7756,7 @@
   {
    "id": "heavy.slot",
    "title": "Big machine: a slot 10 m deep dug beside it",
-   "since": "next",
+   "since": "0.2.725",
    "modes": [
     "heavy"
    ],

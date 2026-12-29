@@ -2450,7 +2450,7 @@ def heavy_winch_sea(ctx):
             f"{frame:+.1f} ms with it; a posed joint {np.median(steps):.0f} ms")
 
 
-@line("heavy.slot", "Big machine: a slot 10 m deep dug beside it", "next", (H,), requires=("heavy.import",), expected=60,
+@line("heavy.slot", "Big machine: a slot 10 m deep dug beside it", "0.2.725", (H,), requires=("heavy.import",), expected=60,
       what="Task 0920: a plain block 0.6 m wide and 12 m high beside the 3,000-part machine goes 10 m into the ground and 30 m along, "
            "ticked Digs a narrow slot; its film worked out and played. Then the same film without the tick, 1 m deep, as Live ground "
            "did before, and with the ground switched off",

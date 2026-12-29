@@ -3816,7 +3816,7 @@ def motion_ground_cut(ctx):
     return f"open {got['open']:.1f} m, slot {got['deep']:.2f} m deep, everything in it whole, the same after opening again"
 
 
-@line("motion.slot", "Live ground: a chain digs a deep, narrow slot, a cable lies on its bottom", "next", (F,),
+@line("motion.slot", "Live ground: a chain digs a deep, narrow slot, a cable lies on its bottom", "0.2.725", (F,),
       what="A plain box on two tracks drives over the app's beach: its digging chain, made by the app, goes down on a tilting boom and "
            "cuts a slot 4 m deep; its walls stand upright, the cable lies on its bottom; a jump shows what playing shows; "
            "rendered small (processor, draft): judge the straight walls and the cable going in", order=937)
