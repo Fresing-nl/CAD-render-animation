@@ -505,13 +505,18 @@ def top_level(root, tree: Tree | None = None):
     tree = tree or Tree()
     top = root
     while True:
-        kids = tree.children(top)
-        asm_children = [c for c in kids if c.get(build.PROP_KIND) == "assembly"]
-        part_children = [c for c in kids if c.get(build.PROP_KIND) == "part"]
-        if len(asm_children) == 1 and not part_children:
-            top = asm_children[0]
-        else:
+        assembly = None
+        for child in tree.children(top):
+            kind = child.get(build.PROP_KIND)
+            if kind == "part":
+                return top
+            if kind == "assembly":
+                if assembly is not None:
+                    return top
+                assembly = child
+        if assembly is None:
             return top
+        top = assembly
 
 
 def root_of(ob):

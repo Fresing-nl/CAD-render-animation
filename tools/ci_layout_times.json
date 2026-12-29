@@ -203,7 +203,8 @@
   "workspaces2": 32.3,
   "wrap": 55.2,
   "wslisting": 8.5,
-  "xviews": 66.9
+  "xviews": 66.9,
+  "cablelift": 80.3
  },
  "pcc_linux": {
   "anim.add_drag": 0.8,
@@ -763,12 +764,12 @@
   "tour.look_words": 5.0,
   "tour.looks": 4.6,
   "tour.make": 0.0,
-  "tour.make_1": 144.0,
-  "tour.make_2": 87.4,
-  "tour.make_3": 209.5,
-  "tour.make_4": 202.4,
-  "tour.make_5": 253.0,
-  "tour.make_6": 116.2,
+  "tour.make_1": 168.1,
+  "tour.make_2": 42.1,
+  "tour.make_3": 456.3,
+  "tour.make_4": 214.4,
+  "tour.make_5": 266.8,
+  "tour.make_6": 158.5,
   "tour.maker_crane": 20.4,
   "tour.maker_doors": 15.2,
   "tour.maker_generate": 4.4,
@@ -984,7 +985,9 @@
   "web3d.welds": 17.5,
   "web3d.workshop": 57.3,
   "workspace.essentials": 1.7,
-  "workspace.round3": 1.9
+  "workspace.round3": 1.9,
+  "motion.cable_lift": 29.6,
+  "tour.cable_lift": 43.0
  },
  "pcc_windows": {
   "anim.add_drag": 1.2,
@@ -1417,7 +1420,8 @@
   "web3d.welds": 18.4,
   "web3d.workshop": 51.4,
   "workspace.essentials": 0.8,
-  "workspace.round3": 0.9
+  "workspace.round3": 0.9,
+  "motion.cable_lift": 35.5
  },
  "pytest_big": {
   "tests/test_air.py::test_queue_render_blows_the_part_clean": 62.9,
@@ -1712,47 +1716,51 @@
   "tests/test_tour.py::test_a_liquid_check_shows_only_its_own_rig": 22.6,
   "tests/test_tour.py::test_automatic_run_renders_a_picture_per_stop": 128.8,
   "tests/test_tour_clash.py::test_tour_set_has_no_clash[crane]": 160.2,
-  "tests/test_tour_clash.py::test_tour_set_has_no_clash[groundcables]": 23.4,
-  "tests/test_tour_clash.py::test_tour_set_has_no_clash[lifting]": 26.1,
+  "tests/test_tour_clash_2.py::test_tour_set_has_no_clash[groundcables]": 23.4,
+  "tests/test_tour_clash_5.py::test_tour_set_has_no_clash[lifting]": 26.1,
   "tests/test_tour_clash.py::test_tour_set_has_no_clash[platforms]": 76.6,
-  "tests/test_tour_clash.py::test_tour_set_has_no_clash[workshop_crane]": 111.9,
-  "tests/test_tour_clash_2.py::test_tour_set_has_no_clash[air]": 20.5,
-  "tests/test_tour_clash_2.py::test_tour_set_has_no_clash[crane_setup]": 30.1,
-  "tests/test_tour_clash_2.py::test_tour_set_has_no_clash[flex_drawn]": 26.5,
-  "tests/test_tour_clash_2.py::test_tour_set_has_no_clash[gantry]": 20.6,
-  "tests/test_tour_clash_2.py::test_tour_set_has_no_clash[multi_window]": 32.7,
+  "tests/test_tour_clash_8.py::test_tour_set_has_no_clash[workshop_crane]": 167.8,
+  "tests/test_tour_clash_6.py::test_tour_set_has_no_clash[air]": 20.5,
+  "tests/test_tour_clash_6.py::test_tour_set_has_no_clash[crane_setup]": 30.1,
+  "tests/test_tour_clash_3.py::test_tour_set_has_no_clash[flex_drawn]": 26.5,
+  "tests/test_tour_clash_6.py::test_tour_set_has_no_clash[gantry]": 20.6,
+  "tests/test_tour_clash_6.py::test_tour_set_has_no_clash[multi_window]": 32.7,
   "tests/test_tour_clash_2.py::test_tour_set_has_no_clash[print_model]": 42.5,
   "tests/test_tour_clash_2.py::test_tour_set_has_no_clash[ready_joints]": 21.4,
-  "tests/test_tour_clash_2.py::test_tour_set_has_no_clash[ship_at_sea]": 22.0,
-  "tests/test_tour_clash_2.py::test_tour_set_has_no_clash[wading]": 86.3,
-  "tests/test_tour_clash_3.py::test_tour_set_has_no_clash[atc]": 39.3,
-  "tests/test_tour_clash_3.py::test_tour_set_has_no_clash[lifting_make]": 29.9,
-  "tests/test_tour_clash_3.py::test_tour_set_has_no_clash[linkage]": 41.5,
-  "tests/test_tour_clash_3.py::test_tour_set_has_no_clash[vehicle_presets]": 28.8,
-  "tests/test_tour_clash_4.py::test_tour_set_has_no_clash[doublearm]": 61.0,
-  "tests/test_tour_clash_4.py::test_tour_set_has_no_clash[liquid4]": 34.0,
-  "tests/test_tour_clash_4.py::test_tour_set_has_no_clash[second_end]": 21.8,
-  "tests/test_tour_clash_4.py::test_tour_set_has_no_clash[vehicles]": 84.0,
+  "tests/test_tour_clash_3.py::test_tour_set_has_no_clash[ship_at_sea]": 22.0,
+  "tests/test_tour_clash_4.py::test_tour_set_has_no_clash[wading]": 86.3,
+  "tests/test_tour_clash_7.py::test_tour_set_has_no_clash[atc]": 39.3,
+  "tests/test_tour_clash_7.py::test_tour_set_has_no_clash[lifting_make]": 29.9,
+  "tests/test_tour_clash_4.py::test_tour_set_has_no_clash[linkage]": 41.5,
+  "tests/test_tour_clash_7.py::test_tour_set_has_no_clash[vehicle_presets]": 28.8,
+  "tests/test_tour_clash_8.py::test_tour_set_has_no_clash[doublearm]": 61.0,
+  "tests/test_tour_clash_8.py::test_tour_set_has_no_clash[liquid4]": 34.0,
+  "tests/test_tour_clash_5.py::test_tour_set_has_no_clash[second_end]": 21.8,
+  "tests/test_tour_clash_5.py::test_tour_set_has_no_clash[vehicles]": 84.0,
   "tests/test_tour_clash_5.py::test_tour_set_has_no_clash[ball_ends]": 59.7,
-  "tests/test_tour_clash_5.py::test_tour_set_has_no_clash[lay_film]": 31.1,
-  "tests/test_tour_clash_5.py::test_tour_set_has_no_clash[liquid5]": 22.1,
-  "tests/test_tour_clash_5.py::test_tour_set_has_no_clash[rotary4]": 20.9,
-  "tests/test_tour_clash_5.py::test_tour_set_has_no_clash[vehicle_ride]": 193.6,
-  "tests/test_tour_clash_6.py::test_tour_set_has_no_clash[float]": 56.5,
-  "tests/test_tour_clash_6.py::test_tour_set_has_no_clash[lay]": 27.4,
-  "tests/test_tour_clash_6.py::test_tour_set_has_no_clash[lifting_two_hooks]": 27.5,
-  "tests/test_tour_clash_6.py::test_tour_set_has_no_clash[liquid]": 35.6,
+  "tests/test_tour_clash_6.py::test_tour_set_has_no_clash[lay_film]": 31.1,
+  "tests/test_tour_clash.py::test_tour_set_has_no_clash[liquid5]": 22.1,
+  "tests/test_tour_clash.py::test_tour_set_has_no_clash[rotary4]": 20.9,
+  "tests/test_tour_clash_6.py::test_tour_set_has_no_clash[vehicle_ride]": 193.6,
+  "tests/test_tour_clash_7.py::test_tour_set_has_no_clash[float]": 56.5,
+  "tests/test_tour_clash_7.py::test_tour_set_has_no_clash[lay]": 27.4,
+  "tests/test_tour_clash_2.py::test_tour_set_has_no_clash[lifting_two_hooks]": 27.5,
+  "tests/test_tour_clash_2.py::test_tour_set_has_no_clash[liquid]": 35.6,
   "tests/test_tour_clash_6.py::test_tour_set_has_no_clash[ring_lift]": 61.6,
-  "tests/test_tour_clash_6.py::test_tour_set_has_no_clash[rotary5]": 41.5,
-  "tests/test_tour_clash_6.py::test_tour_set_has_no_clash[tracksets]": 123.1,
+  "tests/test_tour_clash_2.py::test_tour_set_has_no_clash[rotary5]": 41.5,
+  "tests/test_tour_clash_7.py::test_tour_set_has_no_clash[tracksets]": 123.1,
   "tests/test_tour_clash_7.py::test_tour_set_has_no_clash[cams]": 35.0,
-  "tests/test_tour_clash_7.py::test_tour_set_has_no_clash[float_hits]": 71.2,
-  "tests/test_tour_clash_7.py::test_tour_set_has_no_clash[liquid_lab]": 22.8,
-  "tests/test_tour_clash_7.py::test_tour_set_has_no_clash[multi_lift]": 92.0,
-  "tests/test_tour_clash_7.py::test_tour_set_has_no_clash[toolpath]": 84.0,
-  "tests/test_tour_clash_7.py::test_tour_set_has_no_clash[vehicle_drive]": 87.0,
-  "tests/test_tour_clash_7.py::test_tour_set_has_no_clash[workshop_crane]": 167.8,
-  "tests/test_tour_clash_8.py::test_tour_set_has_no_clash[moving_cable]": 29.9,
+  "tests/test_tour_clash_8.py::test_tour_set_has_no_clash[float_hits]": 71.2,
+  "tests/test_tour_clash_3.py::test_tour_set_has_no_clash[liquid_lab]": 22.8,
+  "tests/test_tour_clash_3.py::test_tour_set_has_no_clash[multi_lift]": 92.0,
+  "tests/test_tour_clash_3.py::test_tour_set_has_no_clash[toolpath]": 84.0,
+  "tests/test_tour_clash_8.py::test_tour_set_has_no_clash[vehicle_drive]": 87.0,
+  "tests/test_tour_clash.py::test_tour_set_has_no_clash[moving_cable]": 29.9,
+  "tests/test_tour_clash_5.py::test_tour_set_has_no_clash[cablelift]": 140.0,
+  "tests/test_vehicle_combos.py::test_it_comes_along_on_its_wheels[semi_curtain-]": 38.2,
+  "tests/test_vehicle_combos.py::test_it_comes_along_on_its_wheels[trailer_drawbar-trailer_turning_flat]": 41.3,
+  "tests/test_vehicle_combos_break.py::test_a_truck_and_trailer_beside_three_other_vehicles": 49.5,
+  "tests/test_vehicle_combos_break.py::test_on_a_deck_it_stays_on_the_deck": 26.3,
   "tests/test_tour_go_1.py::test_the_tour_builds_every_project[0]": 24.0,
   "tests/test_tour_go_10.py::test_go_sets_the_stop_up_and_its_check_passes[float_bumps]": 50.6,
   "tests/test_tour_go_10.py::test_go_sets_the_stop_up_and_its_check_passes[liquid]": 23.9,
@@ -1891,7 +1899,18 @@
   "tests/test_workshop_gen.py::test_every_number_gives_a_sound_workshop[shipyard]": 33.4,
   "tests/test_workshop_gen.py::test_every_number_gives_a_sound_workshop[warehouse]": 25.0,
   "tests/test_workshop_independent.py::test_changes_names_every_part_that_differs[full]": 28.4,
-  "tests/test_workshop_runway.py::test_the_envelope_holds_to_the_shapes": 29.6
+  "tests/test_workshop_runway.py::test_the_envelope_holds_to_the_shapes": 29.6,
+  "tests/test_bus_frame_d.py::test_a_whole_bus_keeps_the_rules[coach]": 55.4,
+  "tests/test_bus_frame_d.py::test_a_whole_bus_keeps_the_rules[articulated]": 34.1,
+  "tests/test_bus_frame_d.py::test_a_whole_bus_keeps_the_rules[city]": 26.3,
+  "tests/test_bus_frame_d.py::test_what_moves_has_its_own_node_and_the_rear_half_goes_along": 21.5,
+  "tests/test_bus_frame_b.py::test_random_buses_are_whole": 150.5,
+  "tests/test_bus_frame_c.py::test_every_part_keeps_its_limit": 84.4,
+  "tests/test_bus_frame_c.py::test_the_far_shape_is_as_large_as_the_bus[coach-ski_box]": 23.0,
+  "tests/test_bus_open.py::test_a_shut_bus_has_no_rooms_and_every_choice_opens_something[coach]": 23.6,
+  "tests/test_bus_pieces.py::test_it_drives_on_its_wheels": 30.1,
+  "tests/test_bus_pieces.py::test_the_rear_half_turns_with_its_wheels_doors_and_lamps": 25.2,
+  "tests/test_bus_pieces.py::test_twenty_equal_buses_and_a_longer_one_cost_almost_nothing": 25.0
  },
  "_history": {
   "real_app": {
@@ -2818,6 +2837,9 @@
     66.9,
     58.6,
     59.8
+   ],
+   "cablelift": [
+    80.3
    ]
   },
   "pcc_linux": {
@@ -5378,9 +5400,9 @@
     87.4
    ],
    "tour.make_3": [
-    192.2,
     197.2,
-    209.5
+    209.5,
+    456.3
    ],
    "tour.make_4": [
     181.8,
@@ -6382,6 +6404,12 @@
     1.9,
     0.5,
     1.5
+   ],
+   "motion.cable_lift": [
+    29.6
+   ],
+   "tour.cable_lift": [
+    43.0
    ]
   },
   "pcc_windows": {
@@ -8359,6 +8387,9 @@
     0.6,
     0.9,
     0.7
+   ],
+   "motion.cable_lift": [
+    35.5
    ]
   },
   "pytest_big": {
@@ -9578,6 +9609,51 @@
     29.6,
     20.3,
     28.7
+   ],
+   "tests/test_vehicle_combos.py::test_it_comes_along_on_its_wheels[semi_curtain-]": [
+    38.2
+   ],
+   "tests/test_vehicle_combos.py::test_it_comes_along_on_its_wheels[trailer_drawbar-trailer_turning_flat]": [
+    41.3
+   ],
+   "tests/test_vehicle_combos_break.py::test_a_truck_and_trailer_beside_three_other_vehicles": [
+    49.5
+   ],
+   "tests/test_vehicle_combos_break.py::test_on_a_deck_it_stays_on_the_deck": [
+    26.3
+   ],
+   "tests/test_bus_frame_d.py::test_a_whole_bus_keeps_the_rules[coach]": [
+    55.4
+   ],
+   "tests/test_bus_frame_d.py::test_a_whole_bus_keeps_the_rules[articulated]": [
+    34.1
+   ],
+   "tests/test_bus_frame_d.py::test_a_whole_bus_keeps_the_rules[city]": [
+    26.3
+   ],
+   "tests/test_bus_frame_d.py::test_what_moves_has_its_own_node_and_the_rear_half_goes_along": [
+    21.5
+   ],
+   "tests/test_bus_frame_b.py::test_random_buses_are_whole": [
+    150.5
+   ],
+   "tests/test_bus_frame_c.py::test_every_part_keeps_its_limit": [
+    84.4
+   ],
+   "tests/test_bus_frame_c.py::test_the_far_shape_is_as_large_as_the_bus[coach-ski_box]": [
+    23.0
+   ],
+   "tests/test_bus_open.py::test_a_shut_bus_has_no_rooms_and_every_choice_opens_something[coach]": [
+    23.6
+   ],
+   "tests/test_bus_pieces.py::test_it_drives_on_its_wheels": [
+    30.1
+   ],
+   "tests/test_bus_pieces.py::test_the_rear_half_turns_with_its_wheels_doors_and_lamps": [
+    25.2
+   ],
+   "tests/test_bus_pieces.py::test_twenty_equal_buses_and_a_longer_one_cost_almost_nothing": [
+    25.0
    ]
   }
  }

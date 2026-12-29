@@ -348,7 +348,9 @@ def write_copy(path: str) -> None:
     """Save the open project's working state to ``path`` without changing the open project."""
     _S["saving"] = True
     try:
-        bpy.ops.wm.save_as_mainfile(filepath=path, copy=True, relative_remap=False, check_existing=False)
+        result = bpy.ops.wm.save_as_mainfile(filepath=path, copy=True, relative_remap=False, check_existing=False)
+        if "FINISHED" not in result or not os.path.isfile(path) or not os.path.getsize(path):
+            raise RuntimeError(f"Blender could not save the backup to {path}")
     finally:
         _S["saving"] = False
 
@@ -488,7 +490,7 @@ def _replace(src: str, dst: str) -> None:
 
 
 def restore(backup_path: str) -> str:
-    """Put a backup back. A saved project: the open working state is first kept as a backup itself, then the backup
+    """Keep the open work as a backup first. For a saved project the chosen backup
     replaces the project file and the project opens. An unsaved project: the backup is copied to
     ``Documents\\Fresing Render\\Recovered projects`` and opens from there. Returns the file that opened."""
     if not os.path.isfile(backup_path):
@@ -496,17 +498,19 @@ def restore(backup_path: str) -> str:
     project = project_file()
     if project and other_user(project) is not None:
         raise RuntimeError("someone else has this project open: save your work under another name (File > Save As)")
+    folder = os.path.dirname(backup_path) if project else core.unsaved_folder(documents())
+    if not project:
+        os.makedirs(folder, exist_ok=True)
+    name = core.project_name(project) if project else unsaved_name()
+    keep = core.free_name(folder, name, datetime.now(), core.BEFORE_RESTORE)
+    write_copy(keep)                     # no cleanup here: it could remove the chosen backup
     if project:
-        folder = os.path.dirname(backup_path)
-        name = core.project_name(project)
-        keep = core.free_name(folder, name, datetime.now(), core.BEFORE_RESTORE)
-        write_copy(keep)                 # the work as it is now, in case the backup was the wrong one
         _replace(backup_path, project)
         target = project
     else:
         target = _recovered_copy(backup_path)
         try:
-            core.mark_handled(state_path(), [backup_path])
+            core.mark_handled(state_path(), [backup_path, keep])  # neither is a crash to offer next time
         except OSError:
             pass
     bpy.ops.wm.open_mainfile(filepath=target)

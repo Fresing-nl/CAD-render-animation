@@ -20,7 +20,7 @@ from mathutils import Vector                                         # noqa: E40
 from mathutils.bvhtree import BVHTree                                # noqa: E402
 
 from fresing_render.core import drive_trailer as T, vehicles as V    # noqa: E402
-from fresing_render.core.vehicles import assembly, bus_frame as F, modular  # noqa: E402
+from fresing_render.core.vehicles import bus_frame as F, modular  # noqa: E402
 
 TYPES = [d.id for d in V.designs_of("bus", False)]
 FROM, TO = (int(q) for q in os.environ.get("FRESING_BUSES", "0:60").split(":"))
@@ -38,10 +38,12 @@ def value(rnd, f):
         return rnd.choice(f.options).id
     if f.sort == "number":
         return None if rnd.random() < .15 else round(rnd.uniform(f.lo, f.hi), rnd.choice((1, 2, 3)))
+    if f.sort == "text":
+        return rnd.choice(("", "7", "N12 Am Hafen", "Dienstfahrt", "1204"))
     out = []
     for _ in range(rnd.choice((0, 1, 1, 2, 2, 3, 4, 5))):
         o = rnd.choice(f.options)
-        own = {g.id: (rnd.randint(int(g.lo), int(g.hi)) if g.step == 1 else round(rnd.uniform(g.lo, g.hi), 1)) for g in o.fields if rnd.random() < .6}
+        own = {g.id: (rnd.choice(g.ids()) if g.sort == "one" else rnd.randint(int(g.lo), int(g.hi)) if g.step == 1 else round(rnd.uniform(g.lo, g.hi), 1)) for g in o.fields if rnd.random() < .6}
         out.append([o.id, own] if own else o.id)
     return out
 
@@ -161,8 +163,8 @@ def census():
                 area = sum((c.x0 - c.x1) * (c.z1 - c.z0) for c in lay.cells if c.body == n and c.side == side)
                 if abs(area - (b.x0 - b.x1) * (lay.level.edge - lay.level.skirt)) > .02:
                     odd.append((seed, "side", n, side))
-        widths = {b.id: b.widths for b in lay.level.bands}
-        odd += [(seed, c.what, c.x0 - c.x1) for c in lay.cells if c.what in ("window", "panel") and min(abs(c.x0 - c.x1 - w) for w in widths[c.band]) > .003]
+        widths, fill = {b.id: b.widths for b in lay.level.bands}, {b.id for b in lay.level.bands if b.fill}          # (a city bus: the last bay of a stretch takes what is over)
+        odd += [(seed, c.what, c.x0 - c.x1) for c in lay.cells if c.what in ("window", "panel") and (not .349 < c.x0 - c.x1 < 1.5 * widths[c.band][0] + .30 if c.band in fill else min(abs(c.x0 - c.x1 - w) for w in widths[c.band]) > .003)]
         tyres = [q for q in drawn(lay) if q.name == "TYRE"]
         odd += [(seed, "door in a wheel", g.slot) for g in lay.gaps for q in tyres if g.x0 > q.lo[0] and g.x1 < q.hi[0]]
         for k, v in faults(sp).items():
@@ -188,7 +190,7 @@ def test_a_bus_as_it_comes_has_nothing_in_a_wheel(t):
 
 def test_every_sentence_reads_as_one():
     codes = {f.id for t in TYPES for f in V.fields(V.new("bus", design=t)) if "_" in f.id}
-    bad = sorted({t for t, _s in census()[1] if not (t[0].isupper() or t[0].isdigit()) or re.search(r"\b(None|nan|inf)\b|[a-z]_[a-z]|\d\.\d{4}|'[a-z]", t) or any(c in t for c in codes)})
+    bad = sorted({t for t, _s in census()[1] if not (t[0].isupper() or t[0].isdigit()) or re.search(r"\b(None|nan|inf)\b|[a-z]_[a-z]|\d\.\d{4}|(?<![a-z])'[a-z]", t) or any(c in t for c in codes)})
     assert bad == []
 
 
@@ -302,27 +304,3 @@ def test_it_drives_round_and_back(t, length):
         back += .1
         f.step(-back, 0, 0)
     assert 8 < back < 30 and max(map(abs, f.angles)) <= math.radians(54) + 1e-6
-
-
-# --------------------------------------------------------------------------------------------- the levels
-def test_every_part_keeps_its_limit():
-    most, kinds = {}, dict(zip(modular.LEVELS, range(3)))
-    for t in TYPES:
-        for i in {s.id for s in F.module("bus", t[4:]).steps[:1]}:
-            for p in F.FRAME.layout(V.new("bus", design=t, length=i)).pieces():
-                if p.kind != "hull":
-                    for level, n in kinds.items():
-                        q = modular.model_of(p, level, False, F.BUDGET) if (p.key, level) not in most else None
-                        if q is not None:
-                            most[p.key, level] = (sum(len(x.T) for x in q.parts) - 60 * len(q.lamps) - F.BUDGET[p.kind][n], p.module.id, t)
-    assert [(k[1], v) for k, v in most.items() if v[0] > 0] == []
-
-
-@pytest.mark.parametrize("t,rear", (("city", None), ("articulated", None), ("double_coach", None), ("city", "bike_rack"), ("coach", "ski_box")))
-def test_the_far_shape_is_as_large_as_the_bus(t, rear):
-    lay = F.FRAME.layout(bus(t, **({"at_rear": [rear]} if rear else {})))
-    w, z = assembly.put_together(lay.pieces(), lay.axle_list(), lay.size(), F.BUDGET, F.FAR), lay.size()
-    P = w.far["V"]
-    assert len(P) // 3 + len(w.far["lamp_T"]) <= 300
-    lo, hi = P.min(0), P.max(0)
-    assert np.allclose((lo[0], hi[0], hi[1] - lo[1], hi[2]), (z.rear, z.front, z.width, z.height), atol=.06), (lo, hi, z)

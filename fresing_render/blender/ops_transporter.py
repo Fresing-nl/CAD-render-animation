@@ -8,7 +8,7 @@ import bpy
 from bpy.props import EnumProperty, FloatProperty, IntProperty
 
 from ..core import heavy_drive as H
-from . import drive as DR, transporter as T, transporter_ways as W, vehicles as V
+from . import drive as DR, transporter as T, transporter_load as L, transporter_ways as W, vehicles as V
 
 WAYS = [("UNDER", "Drive under, lift, drive away", "Drives under the load, lifts it off its stands and takes it 20 m ahead: two paths and the bed steps. Drag the paths' "
                                                     "points afterwards", 0),
@@ -129,6 +129,7 @@ class FRESING_OT_transporter_unload(_Op, bpy.types.Operator):
         if not 0 <= self.index < len(it.loads):
             return {"CANCELLED"}
         it.loads.remove(self.index)
+        L.weigh(context.scene, it)
         return {"FINISHED"}
 
 

@@ -17,7 +17,7 @@ from ..truck_frame import Shape
 from . import _steel as S
 from ._steel import rbox
 from ._kit import Bench
-from .guards import guard
+from .guards import guard, spots
 from .rails import BAG, HIGH, MID, WIDE
 
 RAIL = .385                                                           # the middle of a rail: the springs stand under it
@@ -396,5 +396,5 @@ def propshaft(b, v, z, c):
     b.add(*S.shaft(p[-1], e, .058, n, c))
 
 
-MODULE = Shape("axle", "Axle", axle, asks=("axle_z", "tyre_r", "tyre_w", "rim_r", "frame_z", "springs", "driven", "steered", "twin", "track", "to_axle", "lead", "first", "partner", "lifts", "pusher", "guards"))
+MODULE = Shape("axle", "Axle", axle, asks=("axle_z", "tyre_r", "tyre_w", "rim_r", "frame_z", "springs", "driven", "steered", "twin", "track", "to_axle", "lead", "first", "partner", "lifts", "pusher", "guards"), spots=spots)
 _ = Part

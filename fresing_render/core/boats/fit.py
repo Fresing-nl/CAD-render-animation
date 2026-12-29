@@ -317,7 +317,11 @@ def _box_beam(name, mat, a, b, w0, h0, w1, h1, node="body"):
     def sec(w, h):
         return E([(-w / 2, h / 2), (-w / 2, -h * .2), (-w * .26, -h / 2), (w * .26, -h / 2), (w / 2, -h * .2), (w / 2, h / 2)])
     a, b = E(a, float), E(b, float)
-    V = np.concatenate([np.column_stack([np.full(6, p[0]), s[:, 0] + p[1], s[:, 1] + p[2]]) for p, s in ((a, sec(w0, h0)), (b, sec(w1, h1)))])
+    along = (b - a) / np.linalg.norm(b - a)
+    width = np.cross([0, 0, 1], along) if abs(along[2]) < .999 else np.cross(along, [1, 0, 0])
+    width /= np.linalg.norm(width)
+    height = np.cross(along, width)
+    V = np.concatenate([p + s @ np.stack([width, height]) for p, s in ((a, sec(w0, h0)), (b, sec(w1, h1)))])
     i = np.arange(6)
     j = (i + 1) % 6
     T = np.concatenate([np.stack([i, j, 6 + j], 1), np.stack([i, 6 + j, 6 + i], 1), [(0, 2, 1), (0, 3, 2), (0, 5, 3), (5, 4, 3)], [(6, 7, 8), (6, 8, 9), (6, 9, 11), (11, 9, 10)]])

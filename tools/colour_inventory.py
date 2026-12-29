@@ -215,6 +215,10 @@ PLACES = {
         "Theme-driven. Its width / region tricks are not colour."),
     B + "ui_floaters.py": row("Let it float (task 0840b): `alert` on the line that says a thing sinks or cannot float", "on the side panel",
         "no", FINE, "Theme-driven alert red, as every problem line; no colour of its own."),
+    B + "ui_cable_lift.py": row("Lift a cable over (task 0870d): `alert` on the line that says why the step cannot run",
+        "on the side panel", "no", FINE, "Theme-driven alert red, as every problem line; no colour of its own."),
+    B + "ops_cable_lift.py": row("Lift a cable over (task 0870d): the picker's line of text turns alert red when a click is refused",
+        "on the side panel", "no", FINE, "Theme-driven alert red, as every problem line; no colour of its own."),
     B + "ui_paths_ground.py": row("From / into the ground (task 0870b): `alert` on the line that says why the cables cannot be laid",
         "on the side panel", "no", FINE, "Theme-driven alert red, as every problem line; no colour of its own."),
     B + "ops_paths_ground.py": row("Cable from the ground… (task 0870b): the picker's line of text turns alert red when a click is refused",
@@ -320,6 +324,8 @@ PLACES = {
         "The theme's own red."),
     B + "vehicle_hold.py": row("The vehicle on the mouse (task 0836g): its own paint, its box, the bays' outlines and its words", "on the 3D view", "no", FINE,
         "Lines and words from drive_view (ui_colours) at every draw; the vehicle in its own paint."),
+    B + "vehicle_marks.py": row("The words on a vehicle written into a picture in memory (white shape, task 0905b); the own logo in the brand kit's "
+        "colours", "none", "no", OUT_, "Content on the vehicle in the 3D scene, in its own paint's colours."),
     B + "vehicle_pictures.py": row("Pictures of vehicles made in memory (task 0836g), see-through round the vehicle", "icon/picture", "no", OUT_,
         "Content colours: the vehicle's own paint."),
     "fresing_render/core/vehicles/page.py": row("The words for a colour that is not known name one as an example (#1A2B3C, task 0836g)", "none", "no", OUT_,
@@ -368,6 +374,8 @@ PLACES = {
         "1.0, 0.35)", "on the 3D view", "no", FINE, "Task 0611: a see-through shape in the scene, read on any ground."),
     B + "ship.py": row("Reads the logo picture's see-through border (pixels, task 0837b); draws nothing", "none", "no", FINE,
         "The logo is a picture on the ship in the 3D scene, the user's own file."),
+    B + "film_stamp.py": row("Reads the pixels of a picture the app made in memory, to see whether it changed (task 0937); draws "
+        "nothing", "none", "no", FINE, "Nothing is drawn."),
     B + "asset_pictures.py": row("Icons of Fresing's own props made in memory (icon_pixels_float l.278)", "icon/picture", "no",
         OUT_, "Pictures of content with a dark rim (core/lifting_pictures.RIM): read on both panels."),
     B + "finish_view.py": row("Finishing overlay in the camera view: label / caption boxes, logo, title card from the brand kit",

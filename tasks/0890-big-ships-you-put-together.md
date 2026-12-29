@@ -168,7 +168,7 @@ Page: https://claude.ai/artifact/SxRDdDzff1xR9eeB1Ssb54 (`tasks/0890_page/b/`). 
 - Paint schemes and parts by 0903a: nothing built beside them.
 
 **Tested** on the 4-core web machine: eight ship test files (`test_ship_*.py`), all green; new: `test_ship_carrier.py`, `test_ship_cranes.py`, `test_ship_ropes.py`.
-**Runs:** four full runs. 51846420051 started by itself on the first half (a shared file changed). 52396110736 red: the key `fr_lamp_window` was not in the list of saved fields (mine: the check had been started with the wrong Python and its message not read), one Windows job hung in the checkout, one piece ran over 15 minutes because `test_vehicle_combos_break.py` had no recorded time. ed923bd15: pushed before the CI tests were read, 186 planned jobs against 178 allowed, stopped by the next push. 52405863923: the times of 45 test files recorded and `TARGET_MIN` 8.4 (the same line as on 0870d's branch).
+**Runs:** five full runs. 51846420051 started by itself on the first half (a shared file changed). 52396110736 red: the key `fr_lamp_window` was not in the list of saved fields (mine: the check had been started with the wrong Python and its message not read), one Windows job hung in the checkout, one piece ran over 15 minutes because `test_vehicle_combos_break.py` had no recorded time. ed923bd15: pushed before the CI tests were read, 186 planned jobs against 178 allowed, stopped by the next push. 52405863923: the times of 45 test files recorded and `TARGET_MIN` 8.4 (the same line as on 0870d's branch). Red because `main`'s bus note was ahead of its code (`tests/test_bus_note.py`, corrected on `main` in 708510e61), and suite 8 hung in the checkout. **52413581473** (3c6a3081b, 183 jobs, 124 min, a long queue): every test green; Windows p10 hung 26 min in the checkout before any test, that one job run again: green.
 **For the lead:** `test_ship_frame.py` (0890a) took 594 s on GitHub, over the 5 minutes a file may take: it wants cutting in two.
 **Subagents:** the reviewer of the car carrier, once. **Opus · High** was right: new hull lines, ramps and ropes.
 
@@ -237,3 +237,15 @@ Uses and places as rows: open sea, shipping lane, anchorage, wind farm, containe
 The shared kit is mended on `claude/determined-hypatia-0av7vm` (0910, lands after 0891b): **merge it in when it is on `main`**, change nothing in `kit.py` for it. The whole list: `tasks/0910/FOUND.md` there. `tests/test_smooth_kinds.py` then runs on GitHub: the first design of every kind may be 60 uneven at most.
 
 - **0890b (and c – e, which use its hull):** the shine of HULL HULL jumps up to 33° (146 places on six ships; where: the list); then RADAR SCANNER (14°), PROPELLER HUB (6°), DOME (9°). Pieces over 20 m² were looked at for shine only, not cut every 20 mm.
+
+---
+
+# 0890e3 – Work ships 2, the rest: cutter dredger, backhoe dredger, production ship (brief 29 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – starts when 0890e2 is on `main` · **Branch:** the session's
+0890e2's section above holds; sizes, sources and an idea for the shared hull stand in `tasks/layout/0890e2.md`. **One ship fills a session:** build one, page, stop for his look, then the next in a new session ("continue task 0890e3"). Order: cutter dredger, backhoe dredger on a pontoon with legs, production ship. The hopper dredger is the measure for how close one can go. Loads count where they are (0890d's way in `SHIP-API.md`). The four lines of `tasks/OWNER-PAGES.md` say "ONE of the three".
+
+# 0890i – More ships: cargo and inland (owner 29 Dec: "Later more kinds of ships, and different types of inland ships") – brief when it starts (lead)
+
+**Later, after 0890g.** Kinds to pick from, for a page of simple drawings first: **inland** – push boat with 2, 4 and 6 barges, coupled pair, inland tanker, tank ship for gas, container ship of 110 and 135 m, car carrier, self-unloader with belt, river cruise ship, ferry across the river, small canal ship (38 m), bunker boat, floating crane, police and survey boats (as far as 0892 has none) · **sea** – car carrier, roll-on ferry, cruise ship, reefer, cement carrier, livestock carrier, heavy-lift ship with cranes, coaster with one crane, self-unloading bulk carrier, liquid gas with balls or membrane, ice breaker, research ship, training ship.
+

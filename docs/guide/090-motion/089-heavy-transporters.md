@@ -40,6 +40,8 @@ Click a dot of its path. In 4 Motion > **Drive along a path**, **How it goes** s
 - **Bed height**, **Front up** and **Left up** set how it stands at the start. A **Bed** step in 6 Animation changes them during the film.
 - A Bed step's **Load** says what happens: **Takes the load** lifts what lies over the bed as soon as the bed touches it. **Leaves the load** lets it stand
   on what is under it. **Keeps it** only moves the bed.
+- Only what stands on the bed goes along, and what stands on that. Build names what stays behind, even if the bed goes away empty.
+- Bring the bed up level. When it leans as it comes up, it touches the load at one end first and lifts it so; a Build says at which end.
 - Over a ramp or rough ground every arm finds its own height and the load stays level. A cylinder has 70 cm in all: when a line cannot reach the
   ground, a Build says so, for example "line 14 runs out of stroke at 23 m". Make the slope gentler, or allow a lean in **May lean** when the message names one that helps.
 - Before a kerb or a quay edge the bed begins to rise or sink in time, so the load does not jump. A step higher than 0.45 m is too much for the
@@ -53,12 +55,29 @@ Click a dot of its path. In 4 Motion > **Drive along a path**, **How it goes** s
 
 **Two transporters under one long load**
 
-Put both down in line, and pick the first one under **Goes along with** of the second one. The second one follows on the same way at the same
-distance. The load lies on both and turns with them. Only the first one needs steps.
+1. Put both down in line and give them the same **Bed height**.
+2. Click the second one in the list and pick the first one under **Goes along with**.
+3. Give the first one the load and its steps. The second one needs none.
+
+- A load on one bed counts there alone. A load across both counts more on the bed nearer its middle.
+  Picking the same thing on both lists counts it once.
+- Ahead, the second one follows on the same way. Going back it leads, and the first one follows. Sideways and round a point they move as one.
+- The two keep their distance on the load, and both beds make one plane, so the load lies on both. It turns only when they turn.
+- On a ramp the load stays level as far as the stroke goes. When that is not enough, a Build and the panel say which line hangs, where, and by how
+  many millimetres. Then make the ramp gentler, or allow a lean in **May lean** of the first one.
+- In a bend that is much tighter than the load is long, the second one cannot stay on the way. A Build says where it comes off it: make that bend wider.
 
 **Good to know**
 
-- It drives at walking pace, slower with a load. A step's length is the time the way takes.
+- It drives at walking pace, slower with a load: about 1 km/h with all it can carry. A step's length is the time the way takes.
+- **Weight** is what the load weighs in all. At 0 it is estimated from the shapes and their materials (steel where nothing is set). Resize the load and
+  the estimate changes in the panel and on the next Build. A weight you type stays as entered. With several things on the beds,
+  the app divides a typed total in proportion to their estimated weights.
+- After you move or resize a load, move a bed or change **Weight**, the panel says **Checking the load…**.
+  The tonnes per line and top speed appear again automatically when the check finishes.
+- The panel names the transporter with the most tonnes per line, including its own weight. Before a pickup it uses
+  the beds’ starting positions. Build checks which beds actually carry each thing and warns for each bed over its
+  limit. The panel keeps the highest reading through the film, even after the load is set down.
 - Joints, hoses and cables on the load stay with it.
 - The tonnes in the panel are an estimate that looks right; this is no transport plan.
 - **Remove** (the minus beside the list) takes the transporter and its paths out of the scene. The load stays.

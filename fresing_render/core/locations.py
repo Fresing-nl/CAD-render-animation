@@ -95,6 +95,8 @@ KINDS = (
          "2 Structure > Parts library: parts you kept with Keep this part… (task 0859i)"),
     Kind("vehicles", "Vehicles", "Vehicles",
          "4 Motion > Vehicles on their wheels: set-ups of vehicles you saved – wheels, steering, springs, speeds (task 0847b)"),
+    Kind("own_vehicles", "Own vehicles", "Own vehicles",
+         "5 Scene & Render > Vehicles: vehicles you put together and saved with Save as mine… (task 0883m)"),
     Kind("ground_marks", "Styles of marks", "Styles of marks",
          "4 Motion > Look into the ground: how the names, the scale and the depth line look (task 0869b)"),
 )
