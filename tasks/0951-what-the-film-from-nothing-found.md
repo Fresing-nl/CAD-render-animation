@@ -175,3 +175,4 @@ into goes back to the PC, and nothing of the film while the server cannot read w
 `test_render_server_0945.py::test_which_folder_is_the_films_cannot_be_read` (fails without that line). Looked at too: 0945 sends of a
 picture row only the numbers a render shows; the two frames Current view looks at are among them. Locally all tests of the render server
 and the queue's folders green (Linux, 4 cores).
+Its `[full run]` (52572063148) was green the first time, 178 jobs.
