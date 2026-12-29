@@ -132,7 +132,7 @@ def declare_numbers(sp: dict) -> None:
         elif f.sort == "several":
             for i, (_id, _own, o) in enumerate(PG.entries(sp, f.id)):
                 for g in o.fields if o is not None else ():
-                    if g.sort == "number":
+                    if g.sort in ("number", "text"):
                         _declare(f"{f.id}.{i}.{g.id}", g)
 
 

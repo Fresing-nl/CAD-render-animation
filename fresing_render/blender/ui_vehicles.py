@@ -71,7 +71,10 @@ def field_row(layout, sp: dict, f) -> None:
                     cell = layout.split(factor=.34, align=True)
                     cell.label(text="      " + g.label)
                     cell = cell.row(align=True)
-                if g.sort == "number":
+                if g.sort == "text":
+                    cell.prop(bpy.context.window_manager, O.prop_of(path), text="",
+                              placeholder="" if many else g.label)
+                elif g.sort == "number":
                     _number(cell, path, g.id not in own, g)
                 else:
                     _one(cell, path, g, own.get(g.id, g.ids()[0]))

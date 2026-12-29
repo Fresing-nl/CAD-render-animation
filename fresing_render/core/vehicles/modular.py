@@ -57,6 +57,7 @@ class Module:
 class Values:
     """What a module draws from: its own choices, what it asked for, and ``level`` / ``close`` / ``near`` / ``split``. Asking for more is an
     error, so that equal values always mean one shape."""
+    says: dict = {}                     # the texts of its own (``words.piece``): they stand beside the shape
     def __init__(self, module: Module, got: dict, level="near", split=False):
         self.__dict__.update(got)
         self._module, self._got = module, got
@@ -115,7 +116,10 @@ def _known(n, facts) -> tuple:
 def values(m: Module, own: dict, facts: dict) -> Values:
     """``own`` = the module's choices, ``facts`` = the vehicle's; only what the module asked for goes in."""
     got = {n: _known(n, facts) for n in m.asks}
-    return Values(m, {**{n: v[0] for n, v in got.items() if v}, **{f.id: plain_number(own.get(f.id, first(f))) for f in m.fields}})
+    out = Values(m, {**{n: v[0] for n, v in got.items() if v}, **{f.id: plain_number(own.get(f.id, first(f))) for f in m.fields if f.sort != "text"}})
+    if any(f.sort == "text" for f in m.fields):                       # (what is written on it changes no shape: ``words.py``)
+        out.__dict__["says"] = {f.id: own.get(f.id) for f in m.fields if f.sort == "text"}
+    return out
 
 
 # --------------------------------------------------------------------------------------------- where the modules are found
@@ -204,10 +208,12 @@ class Piece:
     tag: str = ""                       # added to the names of what moves in it: the same door shape twice on one bus is "leaf_a_1" and "leaf_a_2"
     hinge: Optional[kit.Door] = None    # ``node`` is a body of its own that turns about this (the rear half of a bus that bends)
     on: str = ""                        # what ``node`` goes along with (a wheel of that half)
+    says: tuple = ()                    # the texts of this one thing, for the material (``words.piece``): no part of its shape
 
     @property
     def key(self) -> str:
-        return f"{self.kind}{'@' if self.shelf else ''}{self.shelf}/{self.module.id}.{self.module.version}{'m' if self.mirrored else ''} {self.v.key()}"
+        zone = getattr(self.module, "zone", 0)
+        return f"{self.kind}{'@' if self.shelf else ''}{self.shelf}/{self.module.id}.{self.module.version}{'m' if self.mirrored else ''}{f'z{zone}' if zone else ''} {self.v.key()}"
 
     @property
     def matrix(self) -> np.ndarray:
@@ -225,6 +231,8 @@ def model_of(p: Piece, level: str, split: bool, budget: dict) -> kit.Model:
         if p.kind == "crane":                                         # (painted by itself: ``paint.numbers``' ``cr``)
             for q in m.parts:
                 q.zone = 3
+        for q in m.parts if getattr(p.module, "zone", 0) else ():     # (a train's body has a colour of its own beside its cabs')
+            q.zone = q.zone or p.module.zone
         most = budget[p.kind][LEVELS.index(level)]
         if not m.made:
             m.parts = kit.within(kit.light_only(m.parts) if level == "light" else m.parts, most)

@@ -12,7 +12,7 @@ from .. import ral
 from . import paint, spec
 
 ALL = "*"                          # in ``touched``: the whole vehicle, not single choices
-SCHEME_COLOURS = {"white": 0, "one": 1, "contractor": 1, "cab": 2, "line": 3, "stripes": 3, "company": 2}
+SCHEME_COLOURS = {"white": 0, "one": 1, "contractor": 1, "cab": 2, "line": 3, "stripes": 3, "company": 2, "broad": 3, "fine": 2, "swoosh": 3, "diagonal": 3, "fade": 2, "halves": 3, "works": 1, "letters": 1, "old": 2}
 NO_COLOUR = "'{}' is no colour the app knows: type a RAL number such as 5010, or #1A2B3C"
 
 
@@ -62,6 +62,8 @@ def scheme_label(sp: dict, s: str) -> str:
     t, _, more = paint.SCHEMES[s][0].partition(",")
     if sum(v[0].partition(",")[0] == t for v in paint.SCHEMES.values()) > 1:      # "New body, in primer" and "New body, bare aluminium"
         t = more.strip().capitalize()
+    if s == "cab" and spec.get(sp["kind"]).group == "rail":
+        return "Front in another colour"
     return t.replace("Cab", "Frame") if s == "cab" and spec.get(sp["kind"]).group == "trailer" else t
 
 
@@ -195,6 +197,8 @@ class Page:
         i, sub = int(rest[0]), rest[1]
         o = f.option(got[i][0])
         g = next(g for g in o.fields if g.id == sub)
+        if g.sort == "text":
+            value = g.tidy(value)
         if value is None:
             got[i][1].pop(sub, None)
         else:
@@ -216,7 +220,7 @@ class Page:
         name, i, sub = path.split(".")
         _id, own, o = entries(self.sp, name)[int(i)]
         g = next(g for g in o.fields if g.id == sub)
-        return own.get(sub, None if g.sort == "number" else g.ids()[0] if g.sort == "one" else ()), g
+        return own.get(sub, None if g.sort in ("number", "text") else g.ids()[0] if g.sort == "one" else ()), g
 
     def paint(self, p: dict) -> None:
         self._set({"paint": dict(p)})
