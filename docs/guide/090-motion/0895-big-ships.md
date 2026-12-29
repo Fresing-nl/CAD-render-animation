@@ -56,7 +56,9 @@ They are ordinary steps in 6 Animation, of the kind **Big ship**. **What** says 
 | Goes up on her legs | **Out of the water** = how high; 0 = afloat again |
 | The gangway reaches out, lets go | **Gangway to** = the spot |
 
-- What stands on her deck goes along with her, also when it drove aboard.
+- What stands on her deck goes along with her, also when it drove aboard. What stands on the load goes along with the load.
+- Another load, another height of the timber or another number of tugs: change it in 4 Motion > **Big ships** and press **Build & play**.
+- The load finds its way round her house and her towers by itself, also when it lies ahead of her bow. That takes a longer tow.
 - She does not go deeper than her shape allows. A step that asks more says so in red and stops there.
 - **The water** is your own sea; the thin water on her deck and what runs over her sides are drawn along with it. Untick **Water on the deck** to leave them out.
 - This is a picture, not a stability calculation. For the real thing ask a naval architect.

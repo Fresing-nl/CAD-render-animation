@@ -299,8 +299,17 @@ def choose_side(asked: str, spot, size, high: float, boxes_, near=None) -> str:
     raise ValueError("Nothing of her deck is free enough for this load: her house and towers stand in its way on every side. Put it on the open part of the deck")
 
 
-def way_in(side: str, spot, size, beam: float, stern: float, start=None, far: float = 60.0, turn: float = 0.0) -> np.ndarray:
-    """(m, 3) x, y, turn along the way, half a metre apart: from ``start`` (x, y, turn), else ``far`` metres clear of her, straight in to ``spot``."""
+def standing(lay) -> list:
+    """``boxes`` and the raised ends of her hull: everything that is in the way of what floats over her deck."""
+    z = float(lay.areas["main"].z)
+    half = float(lay.beam) / 2
+    return boxes(lay) + [(float(a.x0), float(a.x1), -half, half, z, float(a.z)) for a in lay.areas.values() if float(a.z) > z + 2]
+
+
+def way_in(side: str, spot, size, beam: float, stern: float, start=None, far: float = 60.0, turn: float = 0.0, bow: float | None = None, room: float = 0.0,
+           back: bool = False) -> np.ndarray:
+    """(m, 3) x, y, turn along the way, half a metre apart: from ``start`` (x, y, turn), else ``far`` metres clear of her, straight in to ``spot``.
+    With ``room`` it goes round her, that far off her sides and ends (``bow`` = her foremost x), by the shorter way, ``back`` = by the longer one."""
     u = np.array(_OUT[side])
     half = size[0] / 2 if side == "ASTERN" else size[1] / 2
     edge = (-stern if side == "ASTERN" else beam / 2)                  # how far her hull goes to that side
@@ -313,13 +322,16 @@ def way_in(side: str, spot, size, beam: float, stern: float, start=None, far: fl
         yaw0 = turn
     else:
         first, yaw0 = np.asarray(start[:2], float), float(start[2])
-        k = max(np.hypot(*(clear - first)) * .5, 1.0)
-        t = np.linspace(0, 1, 60)[:, None]
-        d0 = clear - first
-        d0 = d0 / max(np.hypot(*d0), 1e-6)
-        a, b = first + d0 * k * .6, clear + u * k * .6
-        bend = (1 - t) ** 3 * first + 3 * (1 - t) ** 2 * t * a + 3 * (1 - t) * t * t * b + t ** 3 * clear
-        P = np.r_[bend, spot[None]] if (first - clear) @ u > -.5 else np.r_[bend, spot[None]]
+        if room > 0:
+            box = (stern - room, (bow if bow is not None else -stern) + room, -beam / 2 - room, beam / 2 + room)
+            P = _rounded(np.r_[_round_her(first, clear, u, box, back), spot[None]], min(25.0, room / 2))
+        else:
+            k = max(np.hypot(*(clear - first)) * .5, 1.0)
+            t = np.linspace(0, 1, 60)[:, None]
+            d0 = clear - first
+            d0 = d0 / max(np.hypot(*d0), 1e-6)
+            a, b = first + d0 * k * .6, clear + u * k * .6
+            P = np.r_[(1 - t) ** 3 * first + 3 * (1 - t) ** 2 * t * a + 3 * (1 - t) * t * t * b + t ** 3 * clear, spot[None]]
     q = np.r_[0.0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]
     s = np.linspace(0, q[-1], max(int(q[-1] / .5), 2) + 1)
     xy = np.stack([np.interp(s, q, P[:, 0]), np.interp(s, q, P[:, 1])], -1)
@@ -327,6 +339,114 @@ def way_in(side: str, spot, size, beam: float, stern: float, start=None, far: fl
     before = max(q[-1] - np.hypot(*(spot - clear)), 1e-6)               # it is turned before it comes over her
     yaw = yaw0 + d * (ease(s / before) if start is not None else np.ones_like(s))
     return np.c_[xy, yaw]
+
+
+def _round_her(first, clear, u, box, back: bool) -> np.ndarray:
+    """Corners from ``first`` to where the way in begins, along the rectangle ``box`` round her."""
+    x0, x1, y0, y1 = box
+    C = np.array([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
+    L = np.r_[0.0, np.cumsum([x1 - x0, y1 - y0, x1 - x0, y1 - y0])]
+
+    def along(p):
+        """How far round the rectangle the point next to ``p`` lies, and that point."""
+        to = [(abs(p[1] - y0), 0, p[0] - x0), (abs(p[0] - x1), 1, p[1] - y0), (abs(p[1] - y1), 2, x1 - p[0]), (abs(p[0] - x0), 3, y1 - p[1])]
+        _d, i, q = min(to)
+        return L[i] + float(np.clip(q, 0, L[i + 1] - L[i]))
+
+    def at(s):
+        i = min(int(np.searchsorted(L, s % L[-1], side="right")) - 1, 3)
+        return C[i] + (C[(i + 1) % 4] - C[i]) * (s % L[-1] - L[i]) / (L[i + 1] - L[i])
+    enter = clear.copy()
+    enter[0 if abs(u[0]) > .5 else 1] = (x0 if u[0] < -.5 else x1) if abs(u[0]) > .5 else (y1 if u[1] > 0 else y0)
+    a, b, whole = along(first), along(enter), L[-1]
+    ahead = (b - a) % whole
+    forth = (ahead <= whole / 2) != back
+    out = [first]
+    if x0 < first[0] < x1 and y0 < first[1] < y1:                       # from close by: straight away from her first
+        out.append(at(a))
+    if forth:
+        out += [at(a + d) for d in sorted((q - a) % whole for q in L[:4]) if 1e-6 < d < ahead]
+    else:
+        out += [at(a - d) for d in sorted((a - q) % whole for q in L[:4]) if 1e-6 < d < whole - ahead]
+    return np.array([*out, enter])
+
+
+def _rounded(P, r: float) -> np.ndarray:
+    """A polyline with its corners cut round, ``r`` metres before and after each."""
+    P = np.asarray(P, float)
+    P = P[np.r_[True, np.hypot(*np.diff(P, axis=0).T) > .5]]
+    out = [P[0]]
+    t = np.linspace(0, 1, 9)[:, None]
+    for a, b, c in zip(P[:-2], P[1:-1], P[2:]):
+        ab, bc = np.hypot(*(b - a)), np.hypot(*(c - b))
+        p, q = b + (a - b) * min(r / ab, .45), b + (c - b) * min(r / bc, .45)
+        out += list((1 - t) ** 2 * p + 2 * t * (1 - t) * b + t * t * q)
+    return np.array([*out, P[-1]])
+
+
+def leave(off, bend: float, r: float = 13.0) -> tuple:
+    """(ahead, to its left, turned by) of a tug that has run ``off`` metres from its place: straight on, or first round a curve of ``bend`` radians."""
+    off = np.asarray(off, float)
+    if abs(bend) < 1e-6:
+        return off, np.zeros_like(off), np.zeros_like(off)
+    way = r * abs(bend)
+    a, on, sign = np.minimum(off, way) / r, np.maximum(off - way, 0), math.copysign(1.0, bend)
+    return r * np.sin(a) + on * np.cos(a), sign * (r * (1 - np.cos(a)) + on * np.sin(a)), sign * a
+
+
+def touches(P, yaw, size, boxes_, gap: float = 0.0) -> np.ndarray:
+    """(m,) does a rectangle of ``size`` at the places ``P`` (m, 2), turned by ``yaw``, lie over one of ``boxes_`` seen from above?"""
+    out = np.zeros(len(P), bool)
+    c, s = np.cos(yaw), np.sin(yaw)
+    a, b = size[0] / 2 + gap, size[1] / 2 + gap
+    ex, ey = np.abs(c) * a + np.abs(s) * b, np.abs(s) * a + np.abs(c) * b
+    for q in boxes_:
+        mx, my, hx, hy = (q[0] + q[1]) / 2, (q[2] + q[3]) / 2, (q[1] - q[0]) / 2, (q[3] - q[2]) / 2
+        dx, dy = P[:, 0] - mx, P[:, 1] - my
+        out |= (np.abs(dx) < ex + hx) & (np.abs(dy) < ey + hy) & (np.abs(dx * c + dy * s) < a + np.abs(c) * hx + np.abs(s) * hy) & (np.abs(-dx * s + dy * c) < b + np.abs(s) * hx + np.abs(c) * hy)
+    return out
+
+
+def tugs_touch(way, turn: float, spots, tug, boxes_, away: float) -> bool:
+    """Does a tug run through ``boxes_`` on the way in, or when it has let go? ``tug`` = (long, wide)."""
+    yaw = way[:, 2] - turn
+    c, s = np.cos(yaw), np.sin(yaw)
+    for x, y, h, bend in spots:
+        if touches(np.stack([way[:, 0] + c * x - s * y, way[:, 1] + s * x + c * y], -1), yaw + h, tug, boxes_, 1.0).any():
+            return True
+        f, w, t = leave(np.linspace(0, away, 60), bend)
+        e = yaw[-1] + h
+        P = np.stack([way[-1, 0] + c[-1] * x - s[-1] * y + f * math.cos(e) - w * math.sin(e), way[-1, 1] + s[-1] * x + c[-1] * y + f * math.sin(e) + w * math.cos(e)], -1)
+        if touches(P, e + t, tug, boxes_, 1.0).any():
+            return True
+    return False
+
+
+def plan(asked: str, spot, size, keel: float, boxes_, beam: float, stern: float, bow: float, turn: float, start=None, tugs: int = 0, tug=(14.0, 6.0), deep: float = 1.5,
+         down: float = 0.0, away: float = 90.0) -> dict:
+    """{"side", "way", "turn", "tugs": [spot of ``tug_spots``], "tight": the tugs have no free way}: the first way in on which neither the load nor a tug
+    meets ``boxes_``. ``keel`` = the load's keel over her at rest, ``down`` = how much deeper she lies, ``start`` = (x, y, turn) or None. ValueError in words."""
+    choose_side(asked, spot, size, keel, boxes_, start)                 # (says why when no side is free at all)
+    sides = [asked] if asked in SIDES else [s for s in SIDES if blocked(s, spot, size, keel, boxes_) is None]
+    if start is not None:
+        sides.sort(key=lambda s: -float(np.dot(np.asarray(start[:2], float) - np.asarray(spot[:2], float), _OUT[s])))
+    high = [q for q in boxes_ if q[5] > keel + .05]
+    wet = [q for q in boxes_ if q[5] > down - deep - .5]
+    left = None
+    for side in sides:
+        spots = tug_spots(tugs, side, size, beam, tug[0], spot, wide_t=tug[1], boxes_=wet)
+        reach = max([math.hypot(size[0], size[1]) / 2, *(math.hypot(x, y) + tug[0] / 2 for x, y, _h, _b in spots)]) + 8.0
+        for room, back in ((0.0, False), (reach, False), (reach, True)) if start is not None else ((0.0, False),):
+            way = way_in(side, spot, size, beam, stern, start, turn=turn, bow=bow, room=room, back=back)
+            if touches(way[:, :2], way[:, 2] - turn, size, high).any():
+                continue
+            got = {"side": side, "way": way, "turn": turn, "tugs": spots, "tight": tugs_touch(way, turn, spots, tug, wet, away)}
+            if not got["tight"]:
+                return got
+            left = left or got
+    if left is None:
+        raise ValueError("There is no way for the load from where it lies to her deck that is clear of her house and her towers: put it further away from her, beside her deck")
+    return left
 
 
 def timed(way, frames: int, slow: float = .35) -> np.ndarray:
@@ -340,23 +460,29 @@ def timed(way, frames: int, slow: float = .35) -> np.ndarray:
     return np.stack([np.interp(s, q, way[:, k]) for k in range(3)], -1)
 
 
-def tug_spots(n: int, side: str, size, beam: float, tug: float, spot) -> list:
-    """[(x, y, heading, towed?)] of ``n`` tugs round a load, from its middle: the first ones ahead on a line, the others behind it, holding back. ``spot`` =
-    where the load will stand on her: the tugs ahead lie clear of her other side by then."""
+def tug_spots(n: int, side: str, size, beam: float, tug: float, spot, wide_t: float = 6.0, boxes_=()) -> list:
+    """[(x, y, heading, how much it turns when it leaves)] of ``n`` tugs round a load, from its middle: the first ones ahead on a line, the others behind it,
+    holding back. ``spot`` = where the load will stand on her: the tugs ahead lie clear of her other side by then. In over the stern they stay short of
+    what stands before them (``boxes_``) and leave over her sides; without room for that all of them are behind the load."""
     u = -np.array(_OUT[side])                                           # the way in
     w = np.array([-u[1], u[0]])
     half, wide = (size[0] / 2, size[1] / 2) if side == "ASTERN" else (size[1] / 2, size[0] / 2)
-    ahead = half + tug / 2 + 25.0
+    ahead, front = half + tug / 2 + 25.0, (n + 1) // 2
     if side != "ASTERN":
         ahead = max(ahead, beam / 2 - float(np.asarray(spot[:2]) @ u) + tug / 2 + 6.0)
-    out, front = [], (n + 1) // 2
+    else:
+        room = min((q[0] for q in boxes_ if q[0] > spot[0]), default=1e6) - spot[0] - half
+        line = min(25.0, room - tug - 16.0)
+        ahead, front = half + tug / 2 + line, front if line >= 6 else 0
+    out = []
     for k in range(n):
         lead = k < front
         i, many = (k, front) if lead else (k - front, n - front)
-        off = 0.0 if many == 1 else (i - (many - 1) / 2) * max(min(1.1 * wide, 45.0), 14.0)
+        off = 0.0 if many == 1 else (i - (many - 1) / 2) * max(min(1.1 * wide, 45.0, (2 * wide - wide_t) / (many - 1)), wide_t + 4.0)
         p = u * (ahead if lead else -(half + tug / 2 + 18.0)) + w * off
         look = u if lead else -u
-        out.append((float(p[0]), float(p[1]), math.atan2(look[1], look[0]), True))
+        bend = math.copysign(math.pi / 2, off if off else 1.0) if lead and side == "ASTERN" else 0.0
+        out.append((float(p[0]), float(p[1]), math.atan2(look[1], look[0]), bend))
     return out
 
 
@@ -366,7 +492,7 @@ def held_back(spots, start, long: float, wide: float, half: float, hull, gap: fl
     out, room = [], True
     c, s = math.cos(start[2]), math.sin(start[2])
     t = np.linspace(-long / 2, long / 2, 9)
-    for x, y, h, _tow in spots:
+    for x, y, h, _bend in spots:
         e = h + start[2]
         u, v = np.array([math.cos(e), math.sin(e)]), np.array([-math.sin(e), math.cos(e)])
         p = np.array([start[0] + c * x - s * y, start[1] + s * x + c * y])
@@ -544,30 +670,34 @@ def moved(move, at, value) -> np.ndarray:
 
 def jack(n: int, steps, drop: float, lo: float) -> tuple:
     """((n,) the legs' slide, (n,) metres her hull stands out of the water, said). ``steps`` = [(f0, f1, metres out of the water)]; ``drop`` = metres from
-    the feet to the seabed as she floats; ``lo`` = as far as a leg slides. Feet down first, then the hull goes up; back in the other order."""
+    the feet to the seabed as she floats; ``lo`` = as far as a leg slides. Feet down first, then the hull goes up; back in the other order. Legs that are
+    too short go down as far as they can and lift nothing."""
     legs, up, said = np.zeros(n), np.zeros(n), []
-    now = 0.0
+    now, out = 0.0, False
     reach = -lo - drop
-    if reach < 0:
-        said.append(f"her legs are {-reach:.0f} m too short for the water there: they end over the seabed")
+    short = reach < 0
+    if short:
+        said.append(f"her legs are {-reach:.0f} m too short for the water there: they end over the seabed and lift nothing")
         reach, drop = 0.0, -lo
     for f0, f1, air in steps:
         i = min(max(int(f0), 1), n) - 1
+        go = air > 0
         if air > reach + .01:
-            said.append(f"her legs reach {reach:.1f} m out of the water there, not {air:.1f} m")
+            if not short:
+                said.append(f"her legs reach {reach:.1f} m out of the water there, not {air:.1f} m")
             air = reach
         u = np.clip((np.arange(i + 1, n + 1) - f0) / max(f1 - f0, 1), 0, 1)
-        if now <= 0 and air <= 0:
+        if not out and not go:
             continue
-        if now <= 0:
+        if not out:
             down, rise = ease(u / .5), ease((u - .52) / .48)
-        elif air <= 0:
+        elif not go:
             down, rise = 1 - ease((u - .5) / .5), 1 - ease(u / .48)
         else:
             down, rise = np.ones_like(u), None
         h = now + (air - now) * ease(u) if rise is None else max(now, air) * rise
         up[i:], legs[i:] = h, -drop * down - h
-        now = air
+        now, out = air if go else 0.0, go
     return legs, up, said
 
 

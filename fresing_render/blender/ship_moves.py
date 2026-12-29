@@ -16,7 +16,7 @@ from mathutils import Matrix, Vector
 
 from ..core import boats as B, ship_moves as M
 from ..core.boats import bake as shapes, ship_frame as F
-from . import boats as BB, build, drive as DR, transporter as T
+from . import boats as BB, build, drive as DR, transporter as T, tree_maps
 
 HELPS = "fr_ship_helps"             # on a tug, a line, the timber, the water: the ship's empty it belongs to
 HELP = "fr_ship_help"               # … and what it is: "TUG", "LINE", "CRIB", "FILM", "FALLS"
@@ -63,11 +63,10 @@ def renamed(item) -> None:
     name, i = want, 2
     while name in others:
         name, i = f"{want} {i}", i + 1
-    was = item.name_was
-    item.name_was = name
     if item.name != name:
-        item.name = name
+        item.name = name                                               # (this function again, with the free name)
         return
+    was, item.name_was = item.name_was, name
     if was and was != name:
         for a in scene.fresing.animations:
             for b in a.blocks:
@@ -288,8 +287,13 @@ def ramp_ends(root, w: M.Work) -> tuple:
 # ------------------------------------------------------------------------------------------------- the load
 
 def load_of(scene, item):
+    """Her load, always the whole model: a part that was picked stands for what it belongs to."""
+    from . import transporter_ways as TW
     ob = item.load
-    return ob if ob is not None and scene.objects.get(ob.name) == ob and ob != item.top else None
+    if ob is None or scene.objects.get(ob.name) != ob:
+        return None
+    ob = TW._whole(ob)
+    return ob if ob != item.top and scene.objects.get(ob.name) == ob else None
 
 
 def to_ship(root) -> np.ndarray:
@@ -415,6 +419,7 @@ def bake(k, f_end: int) -> None:
     asked = dict(_STEPS)
     _STEPS.clear()
     STATS.clear()
+    later, taken = [], {}
     for item in items(scene):
         root = top_of(scene, item)
         if root is None:
@@ -423,9 +428,11 @@ def bake(k, f_end: int) -> None:
         if not steps and not (item.waves > 0 and sea_moves(scene)):
             continue
         try:
-            _one(k, item, root, steps, int(f_end))
+            _one(k, item, root, steps, int(f_end), later, taken)
         except ValueError as exc:
             k.warnings.append(f"'{item.name}': {exc}")
+    for fn in later:                                                   # gangways last: what they reach for may be on another ship
+        fn()
 
 
 def _own_rows(k, root, n: int, home) -> tuple:
@@ -435,8 +442,8 @@ def _own_rows(k, root, n: int, home) -> tuple:
     return np.linalg.inv(home) @ T._world_rows(k, root, n), True
 
 
-def _one(k, item, root, steps, n: int) -> None:
-    from . import ship_water as SW, vessel_motion
+def _one(k, item, root, steps, n: int, later: list, taken: dict) -> None:
+    from . import ship_water as SW, surroundings, vessel_motion
     scene, fps = k.scene, float(k.scene.render.fps) / float(k.scene.render.fps_base)
     lay = layout(root)
     lim = M.limits(lay)
@@ -444,6 +451,9 @@ def _one(k, item, root, steps, n: int) -> None:
     with vessel_motion.at_rest(scene):
         bpy.context.view_layer.update()
         home = np.array(root.matrix_world, float)
+        sea = surroundings.waterline(scene)
+        if sea is not None and steps and abs(sea - home[2, 3]) > .3:
+            said.append(f"she does not lie on the sea of this project: the water is at {sea:.1f} m, she at {home[2, 3]:.1f} m. Move her {'up' if sea > home[2, 3] else 'down'} by {abs(sea - home[2, 3]):.1f} m")
         sinks = [q for q in steps if q["does"] == "SINK"]
         for q in sinks:
             if q["down"] > lim.most + .01:
@@ -461,6 +471,12 @@ def _one(k, item, root, steps, n: int) -> None:
             trim = trim + math.radians(item.dip) * np.where(np.abs(out) < 1, .5 + .5 * np.cos(np.pi * np.clip(out, -1, 1)), 0.0) * _soft(going)
         w_own = _works(k, item, root, steps, n, said)
         legs, up, ramps = w_own.pop("legs"), w_own.pop("up"), w_own.pop("ramps")
+        if np.abs(legs).max() > 0:                                     # on her legs the water does not carry her: she is level, as high as they hold her
+            stands = np.clip(np.abs(legs + up) / max(float(np.abs(legs + up).max()), 1e-6), 0, 1)
+            firm = np.maximum(M.ease(stands), up > .01)
+            if (firm * (np.abs(down) + np.abs(np.degrees(trim)) + np.abs(np.degrees(heel))) > .05).any() and any(q["does"] == "SINK" for q in steps):
+                said.append("she stands on her legs for a part of the film: going deeper and leaning do nothing until she floats again")
+            down, trim, heel = down * (1 - firm), trim * (1 - firm), heel * (1 - firm)
         f = lay.floats()
         rig = vessel_motion.rig_of(root)
         much = 0.0 if rig is not None else item.waves / 100.0
@@ -481,19 +497,30 @@ def _one(k, item, root, steps, n: int) -> None:
             dz = (S @ np.array([*foot, 1.0]))[:, 2] - foot[2]
             if abs(lift) > 1.0:
                 w_own[first] = w_own[first] - np.degrees(np.clip(dz / lift, -.2, .2)) * much_ ** 4
-        gone = _aboard(k, scene, item, root, lay, n, ramps) if not still else []
-        load_info = _load(k, scene, item, root, lay, lim, steps, S, home, down, n, said, much)
+        load_info = _load(k, scene, item, root, lay, lim, steps, S, home, down, n, said, much, taken)
+        with tree_maps.operation(reads=True):
+            gone = _aboard(k, scene, item, root, lay, n, ramps, {*load_info.pop("on_load", ()), *taken}) if not still else []
         if not still:
             _set(k, root, home @ S)
             for ob, W, w in gone:
                 A = world if w is None else _partly(world, w)
                 _set(k, ob, A @ W)
-        tip = _gangway(k, scene, item, root, steps, n, home @ S, rig, w_own, said)
         _part_keys(k, root, w_own, n)
         water = M.water(lim.deck, S, lim.free, fps) if len(sinks) else None
         SW.keys(k, scene, item, root, lay, lim, water, S, n, fps)
-    STATS[item.name] = {"down": float(down.max()), "up": float(up.max()), "aboard": [ob.name for ob, _W, _w in gone], "gangway_off": tip, "said": list(said), "deck_under": float(-(lim.deck - down).min()), **load_info}
+    STATS[item.name] = {"down": float(down.max()), "up": float(up.max()), "aboard": [ob.name for ob, _W, _w in gone], "gangway_off": None, "said": list(said), "deck_under": float(-(lim.deck - down).min()), **load_info}
     k.warnings += [f"'{item.name}': {t}" for t in dict.fromkeys(said)]
+    if any(q["does"] in ("REACH", "LET_GO") for q in steps):
+        name, W = item.name, home @ S
+
+        def reach_out():
+            own, words = {}, []
+            with vessel_motion.at_rest(scene):
+                bpy.context.view_layer.update()
+                STATS[name]["gangway_off"] = _gangway(k, scene, item, root, steps, n, W, rig, own, words)
+                _part_keys(k, root, own, n)
+            k.warnings += [f"'{name}': {t}" for t in dict.fromkeys(words)]
+        later.append(reach_out)
 
 
 def _soft(on) -> np.ndarray:
@@ -592,6 +619,8 @@ def _works(k, item, root, steps, n: int, said) -> dict:
         foot = mv[node][0][2] + (min(v[2] for v in have[node].bound_box) if me is not None else 0.0)
         depth = _seabed(k.scene, item) or 35.0
         lo = max(float(mv[c][1]["lo"]) for c in w.values)
+        if depth + foot < -.05:
+            said.append(f"the water is {depth:.0f} m deep there and her feet hang {-foot:.0f} m deep already: make the water deeper (Water depth, in 4 Motion > Big ships)")
         legs, up, words = M.jack(n, [(q["f0"], q["f1"], q["air"]) for q in jacks], max(depth + foot, 0.0), lo)
         said += words
         for c in w.values:
@@ -637,13 +666,13 @@ def _gangway(k, scene, item, root, steps, n: int, W, rig, values: dict, said) ->
     nodes = list(w.values)
     hinges, three = [mv[c][0] for c in nodes], [mv[c][1] for c in nodes]
     tip = gangway_tip(root, nodes)
-    goal = np.array([*to.matrix_world.translation, 1.0])
+    goal = np.concatenate([_moves_of(k, scene, to, n)[:, :3, 3], np.ones((n, 1))], 1)
     if rig is not None:                                                # vessel motion moves her: its movement comes in front of her own
         from . import lifting_sea
         way = lifting_sea.Way(root)
         spf = float(scene.render.fps_base) / float(scene.render.fps)
         W = np.stack([np.array(way.at(f, f * spf), float) for f in range(1, n + 1)]) @ W
-    g = np.einsum("nij,j->ni", np.linalg.inv(W), goal)[:, :3]
+    g = np.einsum("nij,nj->ni", np.linalg.inv(W), goal)[:, :3]
     rest = np.array([value_of(have[c], mv[c][1]) for c in nodes])
     v, off = M.reach(three, hinges, tip, g, first=rest)
     frames = np.arange(1, n + 1, dtype=float)
@@ -662,6 +691,27 @@ def _gangway(k, scene, item, root, steps, n: int, W, rig, values: dict, said) ->
     if worst > .10:
         said.append(f"her gangway does not reach: its tip is {worst:.1f} m from '{DR.shown_name(to)}' at the most. Put the ship nearer or straighter to it, or let her move less on the waves")
     return worst
+
+
+def _moves_of(k, scene, ob, n: int) -> np.ndarray:
+    """(n, 4, 4) where a thing is at every picture: by the steps of this film, by keys of its own, and by what it hangs on."""
+    from . import animation
+    here = np.array(ob.matrix_world, float)
+    if ob.name in k.okeys:
+        own = T._world_rows(k, ob, n)
+    else:
+        own = np.tile(here, (n, 1, 1))
+        bag = animation._bag(ob) if ob.animation_data is not None else None
+        curves = {c.array_index: c for c in bag.fcurves if c.data_path == "location"} if bag is not None else {}
+        if curves:
+            P = np.linalg.inv(np.array(ob.matrix_world, float) @ np.linalg.inv(np.array(ob.matrix_basis, float)))
+            now = here[:3, 3] @ P[:3, :3].T + P[:3, 3]                    # where it is, beside what it hangs on
+            L = np.array([[curves[i].evaluate(f) if i in curves else now[i] for i in range(3)] for f in range(1, n + 1)])
+            own[:, :3, 3] = L @ np.linalg.inv(P)[:3, :3].T + np.linalg.inv(P)[:3, 3]
+    up = ob.parent
+    if up is None:
+        return own
+    return _moves_of(k, scene, up, n) @ np.linalg.inv(np.array(up.matrix_world, float)) @ own
 
 
 def gangway_tip(root, nodes) -> tuple:
@@ -686,20 +736,25 @@ def gangway_tip(root, nodes) -> tuple:
 _NOT = {"CAMERA", "LIGHT", "SPEAKER", "LIGHT_PROBE"}
 
 
-def _aboard(k, scene, item, root, lay, n: int, ramps=()) -> list:
+def _aboard(k, scene, item, root, lay, n: int, ramps=(), others=()) -> list:
     """[(thing, (n, 4, 4) its places by its own keys, None = aboard all along or (n,) how much it goes along)] of what stands on her without hanging on
-    her: things on the deck, and what drives onto it. On a ramp (``ramps``) it goes along more and more from the quay to the hinge, as the ramp does."""
+    her: things on the deck, and what drives onto it, but for ``others`` (names). On a ramp (``ramps``) it goes along more and more from the quay to
+    the hinge, as the ramp does. A group with things aboard and things ashore is taken apart."""
     from . import ground_drag as GD, surroundings
+    maps = tree_maps.reading()
     inv = to_ship(root)
     s = lay.size()
     half = lay.beam / 2
     skip = {root, load_of(scene, item), *help_of(scene, root), *(top_of(scene, it) for it in items(scene) if it != item)}
     out = []
-    for ob in scene.objects:
-        if ob.parent is not None or ob in skip or ob.type in _NOT or HELP in ob or ob.get(surroundings.TAG) or BB.TEXT in ob and of(scene, ob) is not None:
+    todo = [ob for ob in scene.objects if ob.parent is None]
+    while todo:
+        ob = todo.pop()
+        if ob in skip or ob.name in others or ob.type in _NOT or HELP in ob or ob.get(surroundings.TAG) or BB.TEXT in ob and of(scene, ob) is not None:
             continue
         keyed = ob.name in k.okeys
-        if not keyed and ob.type == "EMPTY" and not ob.children and ob.instance_type == "NONE" and build.PROP_KIND not in ob:
+        kids = maps.children(ob) if ob.type == "EMPTY" and ob.instance_type == "NONE" and build.PROP_KIND not in ob else []
+        if not keyed and ob.type == "EMPTY" and not kids and ob.instance_type == "NONE" and build.PROP_KIND not in ob:
             continue
         lo, hi = np.full(3, np.inf), np.full(3, -np.inf)
         far = False
@@ -709,7 +764,13 @@ def _aboard(k, scene, item, root, lay, n: int, ramps=()) -> list:
             if (hi - lo)[0] > 1.2 * (s.bow - s.stern) + 20:            # the quay, the sea, a hall
                 far = True
                 break
-        if far or not np.isfinite(lo).all():
+        if not np.isfinite(lo).all():
+            continue
+        if not keyed and kids and (far or lo[0] < s.stern - 10 or hi[0] > s.bow + 10 or lo[1] < -half - 10 or hi[1] > half + 10):
+            if far or lo[0] < s.bow and hi[0] > s.stern and lo[1] < half and hi[1] > -half:
+                todo += kids
+                continue
+        if far:
             continue
         mid = (lo + hi) / 2
         if not keyed:
@@ -732,10 +793,35 @@ def _aboard(k, scene, item, root, lay, n: int, ramps=()) -> list:
     return out
 
 
+def on_load(scene, item) -> list:
+    """The loose things that stand on her load: they go where it goes."""
+    from . import ground_drag as GD, surroundings
+    ob, root = load_of(scene, item), item.top
+    inv = to_ship(root)
+    out = []
+    with tree_maps.operation(reads=True):
+        lo, hi = seen(scene, ob, root)
+        mid, half = (lo + hi) / 2, (hi - lo) / 2
+        for q in scene.objects:
+            if q.parent is not None or q in (ob, root) or q.type in _NOT or HELP in q or q.get(surroundings.TAG):
+                continue
+            p = inv @ np.array([*q.matrix_world.translation, 1.0])
+            if (np.abs(p[:2] - mid[:2]) > half[:2] * 2 + 20).any():      # (its origin far off: only a look at what is near)
+                continue
+            try:
+                a, b = seen(scene, q, root)
+            except ValueError:
+                continue
+            c = (a + b) / 2
+            if (np.abs(c - mid)[:2] < half[:2]).all() and lo[2] + .05 < a[2] < hi[2] + .3 and ((b - a)[:2] < 2 * half[:2] + 2).all():
+                out.append(q)
+    return out
+
+
 # ---- the load, the tugs
 
-def _load(k, scene, item, root, lay, lim, steps, S, home, down, n: int, said, much: float) -> dict:
-    """The load, the tugs and their lines at every picture."""
+def _load(k, scene, item, root, lay, lim, steps, S, home, down, n: int, said, much: float, taken: dict) -> dict:
+    """The load with what stands on it, the tugs and their lines at every picture. ``taken`` = {load: the ship that has it in this film}."""
     from . import ship_ways as SY
     ob = load_of(scene, item)
     tows = [q for q in steps if q["does"] in ("IN", "OUT")]
@@ -743,11 +829,24 @@ def _load(k, scene, item, root, lay, lim, steps, S, home, down, n: int, said, mu
         if tows:
             said.append(f"'{tows[0]['label']}': pick a load first (4 Motion > Big ships)")
         return {}
+    if (tows or np.abs(S - np.eye(4)).max() > 1e-7) and taken.setdefault(ob.name, item.name) != item.name:
+        said.append(f"'{DR.shown_name(ob)}' is the load of {taken[ob.name]} in this film: only one ship can take it. Give the second ship an animation of its own")
+        return {}
+    if tows:
+        try:
+            SY.dress_again(scene, item, tows[0]["does"] == "IN")
+        except ValueError as exc:
+            said.append(str(exc))
+            return {}
     load, on, (lo, hi) = aboard_now(item, scene, lim)
     if not on and not tows:
         return {}
     spot, turn, size = berth(load, on, lim)
     plan = SY.plan(item, lay, lim, load, on, spot, turn, size, max((float(down[min(q["f0"], n) - 1]) for q in tows), default=0.0)) if tows else None
+    if plan and plan["tight"]:
+        said.append("her house and towers leave the tugs no free way there: take fewer tugs or none, or let the load come in over another side")
+    if ob.name in k.okeys:
+        said.append(f"another step moves '{DR.shown_name(ob)}' too: she takes it along, and that step does nothing. Put it in an animation of its own")
     ways = []
     for q in tows:
         way = plan["way"] if q["does"] == "IN" else plan["way"][::-1]
@@ -764,11 +863,15 @@ def _load(k, scene, item, root, lay, lim, steps, S, home, down, n: int, said, mu
         said.append(f"'{q['label']}': the load stands on her there, the water does not carry it. It lies {load.draught:.1f} m deep: let her go {need:.1f} m down before" +
                     (f" – more than she may ({lim.most:.1f} m): a lighter load lies less deep (Lies deep)" if need > lim.most else ""))
     inv = np.linalg.inv(home)
-    W = home @ got["M"] @ inv @ np.array(ob.matrix_world, float)
+    Move, along = home @ got["M"] @ inv, on_load(scene, item)
+    along = [q for q in along if q.name not in k.okeys]
+    for q in along:
+        _set(k, q, Move @ np.array(q.matrix_world, float))
+    W = Move @ np.array(ob.matrix_world, float)
     if np.abs(W - W[0]).max() > 1e-6 or np.abs(W[0] - np.array(ob.matrix_world, float)).max() > 1e-5:
         _set(k, ob, W)
     _tugs(k, scene, item, root, lay, steps, tows, plan, got, load, size, home, n, much, said)
-    return {"rides_from": M.rides_from(got["rides"]), "rides": got["rides"], "scrapes": got["scrapes"], "side": plan["side"] if plan else None, "draught": load.draught}
+    return {"on_load": [q.name for q in along], "rides_from": M.rides_from(got["rides"]), "rides": got["rides"], "scrapes": got["scrapes"], "side": plan["side"] if plan else None, "draught": load.draught}
 
 
 def _tugs(k, scene, item, root, lay, steps, tows, plan, got, load, size, home, n: int, much: float, said: list) -> None:
@@ -779,6 +882,9 @@ def _tugs(k, scene, item, root, lay, steps, tows, plan, got, load, size, home, n
         for o in lines:
             k.vkeys[o.name] = [(1, True, "CONSTANT", "AUTO")]
         return
+    tugs = [t for t in tugs if BB.TEXT in t]
+    if not tugs:
+        return
     frames = np.arange(1, n + 1, dtype=float)
     at0 = np.array([*load.at, 0, 1.0])
     P = np.einsum("nij,j->ni", got["M"], at0)[:, :2]                      # the load's middle on her at rest
@@ -786,7 +892,7 @@ def _tugs(k, scene, item, root, lay, steps, tows, plan, got, load, size, home, n
     fps = float(scene.render.fps)
     own = B.floats(BB.spec(tugs[0]))
     long_t = float(own.length)
-    spots = plan["tugs"](len(tugs), long_t)
+    spots = (plan["tugs"] + [(0.0, 0.0, 0.0, 0.0)] * len(tugs))[:len(tugs)]
     show, trips, span = np.zeros(n, bool), [], 14 * fps
     for q in tows:
         if q["does"] == "IN":                                            # they let go when she starts to come up
@@ -798,19 +904,20 @@ def _tugs(k, scene, item, root, lay, steps, tows, plan, got, load, size, home, n
             trips.append((f, max(q["f0"] - .5 * fps, f + 1), 0.0))
             show |= frames >= q["f0"]
     off = AWAY * M.track(n, 0.0 if tows[0]["does"] == "IN" else 1.0, trips)
-    back, ahead = [0.0] * len(spots), np.ones(n)
-    if tows[0]["does"] == "IN":                                          # a load close beside her: they wait near it, and run ahead when her deck is under
-        i, ship = min(int(tows[0]["f0"]), n) - 1, lay.size()
-        half = (size[0] if plan["side"] == "ASTERN" else size[1]) / 2
-        back, room = M.held_back(spots, (*P[0], float(yaw[0])), long_t, float(own.beam), half, (ship.stern, ship.stern + lay.length, -lay.beam / 2, lay.beam / 2))
-        ahead = M.ease((frames - i) / (6.0 * fps))
-        if not room:
-            said.append(f"'{tows[0]['label']}': the load lies so close to her that the tugs have no room between them: put it further away from her")
+    lies, ship = plan["way"][0], lay.size()                             # a load close beside her: they wait near it, and run ahead only while her deck is under
+    half = (size[0] if plan["side"] == "ASTERN" else size[1]) / 2
+    back, room = M.held_back(spots, (*lies[:2], float(lies[2]) - plan["turn"]), long_t, float(own.beam), half, (ship.stern, ship.stern + lay.length, -lay.beam / 2, lay.beam / 2))
+    if not room:
+        said.append(f"'{tows[0]['label']}': the load lies so close to her that the tugs have no room between them: put it further away from her")
+    run = 6.0 * fps
+    ahead = M.track(n, 0.0 if tows[0]["does"] == "IN" else 1.0, [(q["f0"], q["f0"] + run, 1.0) if q["does"] == "IN" else (max(q["f1"] - run, q["f0"]), q["f1"], 0.0) for q in tows])
+    fore, side, by = zip(*(M.leave(off, q[3]) for q in spots))
     c, s = np.cos(yaw), np.sin(yaw)
-    for tug, (x, y, h, _tow), b in zip(tugs, spots, back):
+    for i, (tug, (x, y, h, _bend), b) in enumerate(zip(tugs, spots, back)):
         x, y = x - b * (1 - ahead) * math.cos(h), y - b * (1 - ahead) * math.sin(h)
         e = h + yaw                                                      # all of them look away from the load
-        px, py = P[:, 0] + c * x - s * y + off * np.cos(e), P[:, 1] + s * x + c * y + off * np.sin(e)
+        px, py = P[:, 0] + c * x - s * y + fore[i] * np.cos(e) - side[i] * np.sin(e), P[:, 1] + s * x + c * y + fore[i] * np.sin(e) + side[i] * np.cos(e)
+        e = e + by[i]
         wv = waves(scene, (home @ np.array([px[0], py[0], 0, 1.0]))[:2], h, long_t, float(own.beam), 4.0, n, much)
         Z = np.tile(np.eye(4), (n, 1, 1))
         Z[:, 0, 0], Z[:, 0, 1], Z[:, 1, 0], Z[:, 1, 1], Z[:, 0, 3], Z[:, 1, 3] = np.cos(e), -np.sin(e), np.sin(e), np.cos(e), px, py

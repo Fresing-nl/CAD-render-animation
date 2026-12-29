@@ -126,6 +126,9 @@ def test_the_pieces_can_be_changed_and_what_cannot_be_is_said(scene):
 
 def test_a_load_that_is_too_deep_or_too_long_is_refused_in_a_sentence(scene):
     it, load = X.float_on(bpy.context)
+    with pytest.raises(ValueError, match="already"):                    # a second time without floating off in between
+        W.float_on(scene, it)
+    animation.active(scene).blocks.clear()
     n = len(steps(scene))
     it.load_draught = 14.0
     with pytest.raises(ValueError, match="Lies deep"):
@@ -264,3 +267,37 @@ def test_a_load_that_lies_too_close_for_the_tugs_is_said(scene):
     W.float_on(scene, it)
     got = X.built(bpy.context)
     assert any("no room" in w for w in got["warnings"]), got["warnings"]
+
+
+def test_a_refused_roll_on_leaves_the_ship_her_ramp_and_the_animation_as_they_were(scene):
+    """Eight vans are selected and five fit: her choices, her ramp and the steps are the old ones."""
+    from fresing_render.blender import boats as BB
+    it = W.put(bpy.context, "car_carrier")
+    X.film(scene, "Roll on")
+    X.vans(bpy.context, it, many=8)
+    was = BB.spec(it.top), {n: np.array(o.matrix_world) for n, o in S.parts(it.top).items()}, len(steps(scene)), len(scene.fresing.drives)
+    with pytest.raises(ValueError, match="Only . of the 8 fit"):
+        W.roll_on(bpy.context, it)
+    bpy.context.view_layer.update()
+    now = {n: np.array(o.matrix_world) for n, o in S.parts(it.top).items()}
+    assert BB.spec(it.top) == was[0] and now.keys() == was[1].keys() and (len(steps(scene)), len(scene.fresing.drives)) == was[2:]
+    assert max(np.abs(now[n] - was[1][n]).max() for n in now) < 1e-4
+
+
+def test_timber_typed_higher_lifts_a_load_that_stands_on_it_with_what_stands_on_the_load(scene):
+    it, load = X.float_on(bpy.context, tugs=0)
+    crate = X._box(scene, "Crate", (2, 2, 2), tuple(load.matrix_world.translation + Vector((0, 0, 7.0))), (1, 1, 1, 1))
+    bpy.context.view_layer.update()
+    z = load.matrix_world.translation.z
+    it.crib = 1.5
+    X.built(bpy.context)
+    animation.clear_keys(scene)
+    bpy.context.view_layer.update()
+    assert load.matrix_world.translation.z == pytest.approx(z + .9, abs=.01) and crate.matrix_world.translation.z == pytest.approx(z + 7.9, abs=.01)
+
+
+def test_feet_that_hang_deeper_than_the_seabed_are_said(scene):
+    it = W.put(bpy.context, "wind_installer")
+    it.bed = 5.0
+    W.legs_down(scene, it)
+    assert any("feet hang" in w for w in X.built(bpy.context)["warnings"])

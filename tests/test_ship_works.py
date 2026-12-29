@@ -133,6 +133,23 @@ def test_her_works_are_found_and_stay_within_what_her_parts_can(design, kinds):
             assert abs(v[0] - w.values[n][0]) < 1e-6 and abs(v[-1] - w.values[n][1]) < 1e-6
 
 
+@pytest.mark.parametrize("start", [(170, 3, .4), (0, -90, 0.0), (-180, 5, 1.2), (60, 70, 0.0)])
+def test_a_load_goes_round_her_house_and_towers_with_its_tugs(start):
+    """Two towers at her stern, a house at her bow: from wherever it lies, over every side it is asked for."""
+    high = [(70, 108, -20, 20, 3, 40), (-105, -94, 13, 21, 3, 25), (-105, -94, -21, -13, 3, 25)]
+    for side in ("AUTO", *M.SIDES):
+        got = M.plan(side, (-20, 0), (50, 20), 5.0, high, 44.0, -108.0, 108.0, 0.0, start, 4, away=80.0)
+        way = got["way"]
+        assert side in ("AUTO", got["side"]) and np.allclose(way[0], start) and np.allclose(way[-1], (-20, 0, 0)) and not got["tight"]
+        assert np.hypot(*np.diff(way[:, :2], axis=0).T).max() < .6
+        assert not M.touches(way[:, :2], way[:, 2], (50, 20), high).any()
+
+
+def test_legs_that_are_too_short_go_down_all_the_same_and_say_it_once():
+    legs, up, said = M.jack(400, [(1, 200, 8.0), (220, 380, 0.0)], drop=80.0, lo=-60.0)
+    assert legs.min() == pytest.approx(-60) and up.max() == 0 and abs(legs[-1]) < 1e-6 and len(said) == 1
+
+
 def test_a_dredge_pipe_stops_at_the_seabed():
     """A frame swings out, a slide goes down, the pipe turns down on it; two stiff joints and the head hang on it."""
     turn, slide = dict(how="turn", axis=(0, -1, 0)), dict(how="slide")

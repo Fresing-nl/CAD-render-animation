@@ -3,6 +3,7 @@ legs down and hull up, gangway out, cranes up, hatches open, dredge pipe over th
 
 from __future__ import annotations
 
+import json
 import math
 
 import bpy
@@ -77,13 +78,15 @@ def _slow(metres: float) -> float:
 # ------------------------------------------------------------------------------------------------- a load that floats on
 
 def plan(item, lay, lim: M.Limits, load: M.Load, on: bool, spot, turn: float, size, down: float) -> dict:
-    """How the load comes in: {"side", "way" (m, 3), "turn", "tugs": fn(how many, their length)}."""
-    keel = down - load.draught                                          # its keel over her, as she lies at rest
-    s = lay.size()
-    near = None if on else load.at
-    side = M.choose_side(item.side, spot, size, keel, M.boxes(lay), near)
-    way = M.way_in(side, spot, size, float(lay.beam), float(s.stern), None if on else (*load.at, 0.0), turn=turn)
-    return {"side": side, "way": way, "turn": turn, "tugs": lambda n, long: M.tug_spots(n, side, size, float(lay.beam), long, spot)}
+    """How the load comes in: {"side", "way" (m, 3), "turn", "tugs": [a spot each], "tight"} (``core.ship_moves.plan``)."""
+    s, own = lay.size(), B.floats(_tug_now(item))
+    return M.plan(item.side, spot, size, down - load.draught, M.standing(lay), float(lay.beam), float(s.stern), float(s.bow), turn, None if on else (*load.at, 0.0),
+                  item.tugs, (float(own.length), float(own.beam)), float(own.draught + own.below), down, S.AWAY)
+
+
+def _tug_now(item) -> dict:
+    have = S.help_of(item.id_data, item.top, "TUG")
+    return BB.spec(have[0]) if have else tug_spec()
 
 
 def _ready(scene, item) -> tuple:
@@ -97,10 +100,17 @@ def _ready(scene, item) -> tuple:
     if not lim.sinks:
         raise ValueError(f"{B.title(BB.spec(root))}: her deck does not go under water. Take a heavy transport ship for that")
     load, on, corners = S.aboard_now(item, scene, lim)
+    if not on:
+        s = lay.size()
+        lo, hi = corners
+        if lo[0] < s.bow and hi[0] > s.stern and lo[1] < lay.beam / 2 and hi[1] > -lay.beam / 2:
+            raise ValueError("The load stands in her or on a part of her that is not free: put it on the open part of her deck, or on the water beside her")
     spot, turn, size = S.berth(load, on, lim)
     need = load.bed + load.draught + M.CLEAR
     if need > lim.most + .01:
         most = lim.most - load.bed - M.CLEAR
+        if load.bed - lim.deck > 3.1:
+            raise ValueError(f"The load hangs {load.bed - lim.deck:.0f} m over her deck, and she cannot go so deep that the water reaches it: stand it on her deck, or on the water beside her")
         ob = S.load_of(scene, item)
         how = S.draught_of(item, ob, float(corners[1][2] - corners[0][2]))[1]
         raise ValueError(f"The load lies {load.draught:.1f} m deep ({how}); over her deck and its timber there is water for {max(most, 0):.1f} m at the most. Type a smaller Lies deep, or make her a larger ship")
@@ -108,54 +118,103 @@ def _ready(scene, item) -> tuple:
 
 
 def _stand_on_timber(scene, item, lim, load, on) -> bool:
-    """A load put straight on the deck goes up by the height of its cribbing. True = it did."""
-    if not on or item.crib <= 0 or load.bottom - lim.deck > .1:
+    """A load put straight on the deck goes up by the height of its cribbing, one that stands on the timber of before by the difference. True = it did."""
+    was = float(_dressed(item).get("crib", 0.0)) if S.help_of(scene, item.top, "CRIB") else 0.0
+    high = load.bottom - lim.deck
+    if not on or not (abs(high) < .1 or was > 0 and abs(high - was) < .02) or abs(high - item.crib) < .001:
         return False
-    ob = S.load_of(scene, item)
-    W = ob.matrix_world.copy()
-    W.translation.z += lim.deck + item.crib - load.bottom
-    ob.matrix_world = W
+    for ob in (*S.on_load(scene, item), S.load_of(scene, item)):
+        W = ob.matrix_world.copy()
+        W.translation.z += item.crib - high
+        ob.matrix_world = W
     bpy.context.view_layer.update()
     return True
 
 
-def _dress(scene, item, got, side_steps: str) -> None:
-    """Timber under the load, tugs and their lines, for how it comes in."""
-    lay, lim, load, on, spot, turn, size, down = got
-    root = item.top
-    SW.crib(scene, item, root, lim, load, on, spot, turn, size)
-    way = plan(item, lay, lim, load, on, spot, turn, size, down)
-    put_tugs(scene, item, root, load, way, first=side_steps == "IN")
+def _come(scene, item) -> tuple:
+    """(what ``_ready`` says, how the load comes in), the load on its timber. A ValueError leaves it where it stood."""
+    got = _ready(scene, item)
+    was = [(ob, ob.matrix_basis.copy()) for ob in (*S.on_load(scene, item), S.load_of(scene, item))]
+    try:
+        if _stand_on_timber(scene, item, *got[1:4]):
+            got = _ready(scene, item)
+        return got, plan(item, *got)
+    except ValueError:
+        for ob, M_ in was:
+            ob.matrix_basis = M_
+        bpy.context.view_layer.update()
+        raise
+
+
+DRESS = "fr_ship_dress"             # on her empty: what her timber and her tugs were made for (JSON)
+
+
+def _dressed(item) -> dict:
+    try:
+        return json.loads(item.top.get(DRESS, "{}"))
+    except (ValueError, TypeError):
+        return {}
+
+
+def _dress(scene, item, got, way: dict, first: bool) -> None:
+    """Timber under the load, tugs and their lines, for how it comes in (``first``: it lies beside her when the film starts)."""
+    lay, lim, load, on, spot, turn, size, _down = got
+    SW.crib(scene, item, item.top, lim, load, on, spot, turn, size)
+    put_tugs(scene, item, item.top, load, way, first)
+    item.top[DRESS] = json.dumps(_made_for(item, got, way, first))
+
+
+def _made_for(item, got, way: dict, first: bool) -> dict:
+    _lay, _lim, load, on, spot, turn, size, _down = got
+    return {"crib": round(float(item.crib), 3), "tugs": item.tugs, "load": item.load.name, "side": way["side"], "first": first, "ship": item.top[BB.TEXT],
+            "at": [round(float(v), 2) for v in (*load.at, load.bottom, *size, *spot, turn, load.draught)], "on": bool(on)}
+
+
+def dress_again(scene, item, first: bool) -> None:
+    """Build: her load, her timber or the number of tugs is another one than when the ready move was pressed."""
+    if not S.help_of(scene, item.top) and not _dressed(item):
+        return
+    got, way = _come(scene, item)
+    want = _made_for(item, got, way, first)
+    if want != _dressed(item):
+        _dress(scene, item, got, way, first)
+
+
+def _tows(scene, item) -> list:
+    return sorted((b for b in TW._anim(scene).blocks if b.kind == "SHIP" and b.enabled and b.ship_of == item.name and b.ship_does in ("IN", "OUT")), key=lambda b: b.start)
+
+
+def _seconds(way) -> float:
+    """How long a tow takes in the film: a walk along a short way, faster along a long one round her."""
+    long = float(np.hypot(*np.diff(way[:, :2], axis=0).T).sum())
+    return float(np.clip(long / TOW, 16.0, 40.0 + max(long - 160.0, 0.0) / 12.0))
 
 
 def float_on(scene, item) -> list:
     """She sinks, tugs bring the load in over her deck, she rises, the water runs off, the load stands on its timber."""
     DR.still(scene)
-    got = _ready(scene, item)
-    if _stand_on_timber(scene, item, *got[1:4]):
-        got = _ready(scene, item)
-    lay, lim, load, on, spot, turn, size, down = got
-    way = plan(item, lay, lim, load, on, spot, turn, size, down)["way"]
-    _dress(scene, item, got, "IN")
-    long = float(np.hypot(*np.diff(way[:, :2], axis=0).T).sum())
-    return [add_step(scene, item, "SINK", _slow(down - lies(scene, item)), down=down), add_step(scene, item, "IN", float(np.clip(long / TOW, 16.0, 40.0))),
+    tows = _tows(scene, item)
+    if tows and tows[-1].ship_does == "IN":
+        raise ValueError("The load floats on in this animation already: change its steps, or press Float the load off next")
+    got, way = _come(scene, item)
+    down = got[-1]
+    _dress(scene, item, got, way, first=not tows or tows[0].ship_does == "IN")
+    return [add_step(scene, item, "SINK", _slow(down - lies(scene, item)), down=down), add_step(scene, item, "IN", _seconds(way["way"])),
             add_step(scene, item, "SINK", _slow(down) + 2.0, down=0.0)]
 
 
 def float_off(scene, item) -> list:
     """She sinks until the load floats, tugs take it away, she rises."""
     DR.still(scene)
-    got = _ready(scene, item)
-    if _stand_on_timber(scene, item, *got[1:4]):
-        got = _ready(scene, item)
-    lay, lim, load, on, spot, turn, size, down = got
-    way = plan(item, lay, lim, load, on, spot, turn, size, down)["way"]
-    there = any(b.kind == "SHIP" and b.enabled and b.ship_of == item.name and b.ship_does == "IN" for b in TW._anim(scene).blocks)
-    if not on and not there:
+    tows = _tows(scene, item)
+    if tows and tows[-1].ship_does == "OUT":
+        raise ValueError("The load floats off in this animation already: change its steps, or press Float the load on next")
+    got, way = _come(scene, item)
+    down = got[-1]
+    if not got[3] and not tows:
         raise ValueError("The load floats beside her: put it on her deck first, or press Float on before this")
-    _dress(scene, item, got, "IN" if there else "OUT")
-    long = float(np.hypot(*np.diff(way[:, :2], axis=0).T).sum())
-    return [add_step(scene, item, "SINK", _slow(down - lies(scene, item)) + 2.0, down=down), add_step(scene, item, "OUT", float(np.clip(long / TOW, 16.0, 40.0))),
+    _dress(scene, item, got, way, first=bool(tows) and tows[0].ship_does == "IN")
+    return [add_step(scene, item, "SINK", _slow(down - lies(scene, item)) + 2.0, down=down), add_step(scene, item, "OUT", _seconds(way["way"])),
             add_step(scene, item, "SINK", _slow(down), down=0.0)]
 
 
@@ -175,16 +234,16 @@ def put_tugs(scene, item, root, load: M.Load, way: dict, first: bool) -> list:
     if not item.tugs:
         return []
     sp = tug_spec()
-    long = float(B.floats(BB.spec(have[0]) if have else sp).length)
     W = root.matrix_world.copy()
-    spots = way["tugs"](item.tugs, long)
+    spots = way["tugs"]
     at = way["way"][0] if first else way["way"][-1]
-    for i, (x, y, h, _tow) in enumerate(spots):
+    for i, (x, y, h, bend) in enumerate(spots):
         yaw = float(at[2]) - way["turn"]
         c, s = math.cos(yaw), math.sin(yaw)
-        far = 0.0 if first else S.AWAY
-        P = (at[0] + c * x - s * y + far * math.cos(h + yaw), at[1] + s * x + c * y + far * math.sin(h + yaw), 0.0)
-        M_ = W @ Matrix.Translation(P) @ Matrix.Rotation(h + yaw, 4, "Z")
+        f, w, t = (float(q) for q in M.leave(0.0 if first else S.AWAY, bend))
+        e = h + yaw
+        P = (at[0] + c * x - s * y + f * math.cos(e) - w * math.sin(e), at[1] + s * x + c * y + f * math.sin(e) + w * math.cos(e), 0.0)
+        M_ = W @ Matrix.Translation(P) @ Matrix.Rotation(e + t, 4, "Z")
         if i < len(have):
             have[i].matrix_world = M_
         else:
@@ -236,48 +295,94 @@ def _inside(scene, root, hinge, axis) -> tuple:
 
 
 def roll_on(context, item) -> list:
-    """The ramp goes down, what is selected drives aboard one behind the other, she takes the weight and is trimmed level with ballast."""
+    """The ramp goes down, what is selected drives aboard one behind the other, she takes the weight and is trimmed level with ballast. A ValueError leaves
+    the ship and the animation as they were."""
     scene = context.scene
     root = S.top_of(scene, item)
     if root is None:
         raise ValueError("The ship is no longer in the scene")
     DR.still(scene)
-    w = ramp_of(root)
+    ramp_of(root)
     from . import transporter as T
     wheels = [r for r in dict.fromkeys(T.V.of(o) for o in context.selected_objects) if r is not None]
     heavy = [it for it in T.items(scene) if T.top_of(scene, it) in wheels and not it.with_]
     alone = [o for o in [*wheels, *TW.selected_loads(context)] if not T.is_transporter(o) and S.ship_root(o) is None and S.HELP not in o]
     aboard = {q.thing for it in T.items(scene) for q in it.loads}
     rest = [o for o in alone if o not in aboard]
+    if not heavy and not rest:
+        raise ValueError("Select what drives aboard first: a transporter, a truck, or a row of cars that stands on the quay")
+    ground = _ground(scene, [*rest, *(T.top_of(scene, it) for it in heavy)])
     for o in rest:
         why = DR.check_thing(scene, o)
         if why:
             raise ValueError(f"'{DR.shown_name(o)}' cannot drive aboard: {why}")
-    if not heavy and not rest:
-        raise ValueError("Select what drives aboard first: a transporter, a truck, or a row of cars that stands on the quay")
-    w = _open_ship(scene, root, w, bool(heavy))
+        z, who = ground.under(np.array(o.matrix_world.translation)[None, :2], np.array([o.matrix_world.translation.z + 1.0]))
+        if who[0] >= 0 and S.ship_root(ground.objs[int(who[0])][0]) == root:
+            raise ValueError(f"'{DR.shown_name(o)}' is aboard already: select only what stands on the quay")
+        if who[0] < 0 or not np.isfinite(z[0]) or z[0] < o.matrix_world.translation.z - 1.5:
+            raise ValueError(f"'{DR.shown_name(o)}' has no ground under its wheels: put a quay there and stand it on that first")
+    old, legs = BB.spec(root), {n: o.matrix_basis.copy() for n, o in S.parts(root).items()}
+    many, drives = len(TW._anim(scene).blocks), len(DR.items(scene))
+    try:
+        return _roll(context, item, root, T, heavy, rest)
+    except (ValueError, RuntimeError) as exc:
+        blocks = TW._anim(scene).blocks
+        while len(blocks) > many:
+            blocks.remove(len(blocks) - 1)
+        while len(DR.items(scene)) > drives:
+            DR.items(scene).remove(len(DR.items(scene)) - 1)
+        now = BB.spec(root)
+        if now != old:
+            BB.change(scene, root, **{k: v for k, v in old.items() if k in now and now[k] != v and k.startswith("hull_")})
+        for n, o in S.parts(root).items():
+            if n in legs:
+                o.matrix_basis = legs[n]
+        bpy.context.view_layer.update()
+        raise ValueError(str(exc)) from exc
+
+
+def _ground(scene, things):
+    from . import ground_drag as GD
+    return GD.Ground(scene, set(GD.members(scene, things)))
+
+
+def _roll(context, item, root, T, heavy, rest) -> list:
+    from . import animation
+    scene = context.scene
+    w = _open_ship(scene, root, ramp_of(root), bool(heavy))
     down = S.down_to_quay(scene, root, w)
     S.pose(root, down, 1.0)
     bpy.context.view_layer.update()
     foot, hinge, axis = _ramp_line(root, down)
     u, free = _inside(scene, root, hinge, axis)
     if rest and free < 8.0:
-        raise ValueError(f"{B.title(BB.spec(root))} has no room to drive into behind her ramp: take a car carrier")
-    out = [add_step(scene, item, "PART", 12.0, part=w.title, share=100.0, shut=True)]
-    from . import animation
-    begin = ends(scene, out[0])
-    for it in heavy:
-        it.ship, it.ramp = root, S.parts(root)[next(iter(w.values))]
-        TW.aboard(scene, it)
+        raise ValueError(f"{B.title(BB.spec(root))} is closed behind her ramp, nothing can drive in there: take the car carrier, whose car deck is open inside")
     long = {}
     for o in rest:
         lo, hi = S.seen(scene, o, root)
         long[o] = float(max((hi - lo)[:2]))
     rest.sort(key=lambda o: float((np.array(o.matrix_world.translation)[:2] - foot[:2]) @ -axis))
+    heavy.sort(key=lambda it: float((np.array(T.top_of(scene, it).matrix_world.translation)[:2] - foot[:2]) @ -axis))
+    lines = [T.machine(T.top_of(scene, it))[0] for it in heavy]
+    size = [float(q.x1 - q.x0) + 2.0 for q in lines] + [long[o] + 1.2 for o in rest]
+    room = free - 4.0
+    fit = int((np.cumsum(size) <= room - 1.0).sum())
+    if fit < len(size):
+        if fit == 0:
+            raise ValueError(f"'{DR.shown_name(T.top_of(scene, heavy[0]) if heavy else rest[0])}' is {size[0] - 1.5:.0f} m long: it does not fit behind her ramp, there are {max(room, 0):.0f} m free")
+        raise ValueError(f"Only {fit} of the {len(size)} fit behind one another in her: select {fit} or fewer")
+    out = [add_step(scene, item, "PART", 12.0, part=w.title, share=100.0, shut=True)]
+    begin = ends(scene, out[0])
     gap, at = 0.0, begin
+    for it, wide in zip(heavy, size):
+        half = wide / 2
+        it.ship, it.ramp = root, S.parts(root)[next(iter(w.values))]
+        out.append(_heavy_in(scene, it, T, foot, hinge, axis, u, half, hinge[:2] + axis * 6 + u * max(room - gap - half, 0.0)))
+        gap += wide
+        at = ends(scene, out[-1])
     for o in rest:
         p0 = np.array(o.matrix_world.translation)[:2]
-        stop = hinge[:2] + axis * 6 + u * max(free - 4.0 - gap - long[o] / 2, 2.0)
+        stop = hinge[:2] + axis * 6 + u * max(room - gap - long[o] / 2, 2.0)
         pts = [p0, foot[:2] - axis * max(long[o], 8.0), foot[:2] + axis * 1.0, hinge[:2] + axis * 3.0, hinge[:2] + axis * 6 + u * 9.0, stop]
         if (pts[1] - p0) @ axis < 1.0:                                   # it stands right before the ramp
             pts.pop(1)
@@ -299,6 +404,25 @@ def roll_on(context, item) -> list:
     out += [add_step(scene, item, "SINK", max(end - begin, 6.0), start=begin, down=round(.6 * sag, 2), trim=.25 * bow),
             add_step(scene, item, "SINK", 10.0, start=end, down=round(sag, 2), trim=0.0)]
     return out
+
+
+def _heavy_in(scene, it, T, foot, hinge, axis, u, half: float, stop) -> int:
+    """A transporter over the ramp to ``stop``: where her ramp lies at an angle it turns on the spot inside her and goes on along her. -> its step"""
+    m = T.machine(T.top_of(scene, it))[1]
+    x, y, z, h, _high = TW.last(scene, it)
+    if u @ axis > .97:
+        spot = hinge[:2] + axis * max(float((np.asarray(stop) - hinge[:2]) @ axis), half + 1.0)
+        pieces = TW._to(m, x, y, h, spot, axis, float((spot - foot[:2]) @ axis) + half + 3.0)
+    else:
+        spot = hinge[:2] + axis * (half * 1.15 + 1.5)                   # all of it is over the hinge before it turns
+        pieces = TW._to(m, x, y, h, spot, axis, float((spot - foot[:2]) @ axis) + half + 3.0)
+        by = math.degrees(math.remainder(math.atan2(u[1], u[0]) - math.atan2(axis[1], axis[0]), 2 * math.pi))
+        on = float((np.asarray(stop) - spot) @ u)
+        pieces += [TW._spin(by)] + ([TW.line(spot, spot + u * on)] if on > .5 else [])
+    from . import animation
+    TW.go(scene, it, pieces, z).speed = 1.2                             # (a walk: at its usual pace the film would last minutes)
+    animation.resolve_times(TW._anim(scene))
+    return len(TW._anim(scene).blocks) - 1
 
 
 def _open_ship(scene, root, w: M.Work, empty: bool) -> M.Work:
@@ -355,8 +479,13 @@ def cranes_up(scene, item) -> list:
 
 
 def hatches_open(scene, item) -> list:
-    _has(S.top_of(scene, item), "hatches", "no hatches that open")
-    return [add_step(scene, item, "PART", 12.0, part="Hatches", share=100.0)]
+    """Her hatch covers open. Covers that fold up come up under the crane booms that lie over them: the booms go up first."""
+    root = S.top_of(scene, item)
+    _has(root, "hatches", "no hatches that open")
+    cranes = [w for w in S.works(root) if w.kind == "crane"]
+    up = {b.ship_part for b in TW._anim(scene).blocks if b.kind == "SHIP" and b.enabled and b.ship_of == item.name and b.ship_does == "PART" and b.ship_share > 50}
+    first = cranes_up(scene, item) if cranes and BB.spec(root).get("deck_cover") == "lift" and not {w.title for w in cranes} & up else []
+    return [*first, add_step(scene, item, "PART", 12.0, part="Hatches", share=100.0)]
 
 
 def pipe_out(scene, item) -> list:
@@ -435,6 +564,8 @@ def remove(scene, item) -> None:
         for o in S.help_of(scene, root):
             BB.remove(scene, o) if o[S.HELP] == "TUG" else SW.drop(o)
         BB.remove(scene, root)
+    for o in [o for o in scene.objects if S.HELP in o and (o.get(S.HELPS) is None or scene.objects.get(o[S.HELPS].name) != o[S.HELPS])]:
+        BB.remove(scene, o) if o[S.HELP] == "TUG" else SW.drop(o)       # (of a ship deleted by hand)
     i = next(i for i, q in enumerate(S.items(scene)) if q == item)
     S.items(scene).remove(i)
     scene.fresing.big_ships_index = max(0, min(i, len(S.items(scene)) - 1))

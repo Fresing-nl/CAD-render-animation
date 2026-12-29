@@ -1,13 +1,13 @@
 # What big ships do (0890f) – how it is built, and what the other ship tasks have to know
 
 **Design.** One step kind `SHIP` in 6 Animation (`blender/steps/ship.py`); its field `ship_does` says what: `SINK` (how deep, trim, heel), `IN` / `OUT`
-(the load is towed in / away), `PART` (a ramp, crane, hatches, legs … to a share of its way), `GANGWAY` (out to a spot, or back). The big buttons of
+(the load is towed in / away), `PART` (a ramp, crane, hatches, legs … to a share of its way), `JACK` (on her legs), `REACH` / `LET_GO` (the gangway). The big buttons of
 4 Motion > Big ships add rows of these steps; each can be changed, moved or deleted afterwards. Nothing moves by itself: `ship_moves.bake` works all of it out
 at Build, `after_clear` puts everything back at Stop.
 
 | File | What |
 | --- | --- |
-| `core/ship_moves.py` | every sum, no Blender: `limits`, `poses`, `carry` (does the load float, stand or ride), `water` (the sheet on the deck), `jack`, `reach` (gangway), `works` (which parts belong together), `way_in`, `tug_spots`, `held_back` |
+| `core/ship_moves.py` | every sum, no Blender: `limits`, `poses`, `carry` (does the load float, stand or ride), `water` (the sheet on the deck), `jack`, `reach` (gangway), `works` (which parts belong together), `plan` (side, way round her house, tugs' places: the first one nothing touches), `to_bed` (a dredge pipe's head on the seabed) |
 | `blender/ship_moves.py` | her item in `scene.fresing.big_ships`, bake, what goes along on her, waves |
 | `blender/ship_ways.py` | the ready moves: `float_on`, `float_off`, `roll_on`, `legs_down`, `gangway_out`, `cranes_up`, `hatches_open`, `pipe_out`, `put`, `remove` |
 | `blender/ship_water.py` | timber, tow lines, the film of water and what runs over her side |

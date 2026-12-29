@@ -23931,6 +23931,12 @@
    ],
    "kind": "derived"
   },
+  "fr_ship_dress": {
+   "files": [
+    "blender/ship_ways.py"
+   ],
+   "kind": "derived"
+  },
   "fr_ship_end": {
    "files": [
     "blender/vessel_sail.py"

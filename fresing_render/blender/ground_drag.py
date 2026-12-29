@@ -147,7 +147,7 @@ def members(scene, objs) -> dict:
         tree = logic.cached_tree(scene)
         for o in models:
             out.update((d.name, d) for d in tree.descendants(o))
-    maps = tree_maps.Maps()
+    maps = tree_maps.reading()                              # (asked for one thing after the other – task 0890f – one map is enough)
     todo = list(out.values())
     while todo:
         o = todo.pop()
