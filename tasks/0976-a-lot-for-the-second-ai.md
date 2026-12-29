@@ -105,7 +105,7 @@ Look through every ship and boat on `main` for both. A hull has no hole at any l
 
 ### 0978a – Lifting · task/0978a-notice-lifting
 
-On `61f97f6c1`, 26 new tests in `tests/test_notice_lifting.py` took 0.35 s in pytest (0.57 s wall, Linux, four CPUs). No app changes. One [full run] requested. The lead should check its verdict on GitHub.
+On `61f97f6c1`, 26 new tests in `tests/test_notice_lifting.py` took 0.35 s in pytest (0.57 s wall, Linux, four CPUs). No app changes. 787 area tests passed together. One [full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52573840297) passed on `bfebd3076` (18.5 min).
 
 | Core file | Breaks | Seen before | Seen after |
 | --- | ---: | ---: | ---: |
