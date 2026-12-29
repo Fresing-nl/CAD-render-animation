@@ -168,3 +168,10 @@ view's) under the model as it starts (0060). So Render image and Current view di
 on slow machines, no test had failed (`test_demo_vessel.py` 545 s, `test_soil_app.py` 561 s there). Before it one lane run of the same
 code, stopped by the next push: a merge of `main` that brings only task files starts no run, so its `[full run]` did not count.
 No subagents. Opus · High was right for the first point; the other three were Medium work.
+
+**Sent back once by the train** (29 Dec 12:54: a conflict with 0945 in `server/farm.py`), queued again after a merge of `main` (0.2.721).
+0945's rules stand as they were: what cannot be read is held and said, "Saved" only when all is here. On top: only the folder the cards render
+into goes back to the PC, and nothing of the film while the server cannot read which folder that is. New test where both meet:
+`test_render_server_0945.py::test_which_folder_is_the_films_cannot_be_read` (fails without that line). Looked at too: 0945 sends of a
+picture row only the numbers a render shows; the two frames Current view looks at are among them. Locally all tests of the render server
+and the queue's folders green (Linux, 4 cores).
