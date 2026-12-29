@@ -966,7 +966,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0966 | **Stop reaches the right render server** (0959) | second AI | GPT-6 | open – after 0945 is on `main` (same files) | tasks/0960-what-the-night-review-found.md |
 | 0967 | **Shuffle and Remove keep what moves** (0959) | second AI | GPT-6 | **open – can start** (second AI builds, the lead checks) | tasks/0960-what-the-night-review-found.md |
 | 0968 | **Vehicle page: save over the right one, logos that travel, a drum that keeps turning** (0959) | worker | Opus · Medium | open – after 0905b is on `main` (same files) | tasks/0960-what-the-night-review-found.md |
-| 0969 | **Ships keep their ramps' and cranes' movement; ramps reach the quay** (0959) | worker | Opus · Medium | **open – can start**; 0890f after it | tasks/0960-what-the-night-review-found.md |
+| 0969 | **Ships keep their ramps' and cranes' movement; ramps reach the quay** (0959) | worker | Opus · Medium | **running** (worker, 29 Dec); 0890f after it | tasks/0960-what-the-night-review-found.md |
 
 ## Done
 
