@@ -84,7 +84,7 @@ def walls(b, v, g):
                 lows.append((d0, d1))
         for k, (d0, d1) in enumerate(lows):
             last = d1 > g.wheel[1] + .3 and k == len(lows) - 1
-            b.flap(f"flap_{k + 1}.L", d0, d1, g.low, z0 - .008, w, .20 if last else 0.0, v.flaps == "down" and s > 0, False, w - .60)
+            b.flap(f"flap_{k + 1}.{'L' if s > 0 else 'R'}", d0, d1, g.low, z0 - .008, w, .20 if last else 0.0, v.flaps == "down" and s > 0, False, w - .60)
         if s < 0:
             entry(b, v, g, steps, z0)
             b.flip(n0, h0)
@@ -100,7 +100,7 @@ def door(b, v, g, z0, T, n):
     on = v.door == "open"
     if b.near:
         b.sheet("DOOR FRAME", "alu", rounded(rect(a - .02, z0, e + .02, z1 + .02, 0), .07, n), "side", w - .05, w + .002, holes=[rounded(rect(a + .012, z0 + .03, e - .012, z1 - .012, 0), .05, n)])
-    with b.move("room_door.L", (a + .02, w - .01, 1.0), "z", -105.0, -105.0 if on else 0.0):
+    with b.move("room_door.R", (a + .02, w - .01, 1.0), "z", -105.0, -105.0 if on else 0.0):
         win = rounded(rect(a + .14, SILL, e - .14, HEAD, 0), .06, n)
         b.sheet("ROOM DOOR", "body", rounded(rect(a + .016, z0 + .034, e - .016, z1 - .016, 0), .05, n), "side", w - .042, w + .004, .003, holes=[win] if b.near else [])
         if b.near:
@@ -121,13 +121,13 @@ def entry(b, v, g, steps, z0):
     b.box("LOCKER WALL", "alu", (a, a + .012), (w - .62, w - .03), (g.low, z0), 0), b.box("LOCKER WALL", "alu", (e - .012, e), (w - .62, w - .03), (g.low, z0), 0)
     ground = -(v.frame_z or .95)
     n = 3
-    with b.move("entry_steps.L", ((a + e) / 2, w - .02, g.low + .1), "slide", (0.0, .78, 0.0), 1.0 if on else 0.0):
+    with b.move("entry_steps.R", ((a + e) / 2, w - .02, g.low + .1), "slide", (0.0, .78, 0.0), 1.0 if on else 0.0):
         b.box("STEP DRAWER", "body", (a + .006, e - .006), (w - .03, w - .003), (g.low, g.low + .17), .006)
         for k in range(n):                                          # the treads lie in the drawer; let down they hang one below the other
             y0 = w - .60 + .20 * k
             z = g.low + .16
             drop = (z - ground - .20) * k / (n - 1)
-            with b.move(f"tread_{k + 1}.L", ((a + e) / 2, y0, z), "slide", (0.0, 0.0, -max(.05, drop)), 1.0 if on else 0.0):
+            with b.move(f"tread_{k + 1}.R", ((a + e) / 2, y0, z), "slide", (0.0, 0.0, -max(.05, drop)), 1.0 if on else 0.0):
                 b.box("STEP", "alu", (a + .05, e - .05), (y0, y0 + .23), (z - .020, z), .004)
                 if b.near:
                     b.chequer((a + .07, e - .07), (y0 + .01, y0 + .22), z, pitch=.055)
@@ -247,9 +247,9 @@ def check(v, lay):
     if lay is not None and v.wheels:
         g = shape(v)
         if g.wheel[0] < DOOR[1] + .12:
-            return (("The rear wheels stand where the door's steps are", ("body_length", "wheelbase", "overhang")),)
+            return (("The rear wheels stand where the door's steps are", ("body_length", "wheelbase", "overhang", "axles")),)
         if g.end - g.wheel[1] < .30:
-            return ((f"Behind the rear wheels {max(0, g.end - g.wheel[1]):.2f} m are left: no room for the rear locker", ("body_length", "wheelbase", "overhang")),)
+            return ((f"Behind the rear wheels {max(0, g.end - g.wheel[1]):.2f} m are left: no room for the rear locker", ("body_length", "wheelbase", "overhang", "axles")),)
     return ()
 
 
@@ -261,7 +261,7 @@ READY = (
     ready("white_blue", "White and blue: disaster relief", "rescue", "RAL 9010", "RAL 5002", works="RAL 9010", low="", name="RESCUE", hatch="white"),
     ready("plain", "All red, no marks", "one", "RAL 3000", works="RAL 3000", low="", hatch="none"),
 )
-MODULE = Body("fire_command", "Command vehicle", make, weight=0, length=(4.4, 7.4, .05, 5.9), high=high, gives=("closed", "low_tail", "emergency"), least=lambda v: 1.5,
+MODULE = Body("fire_command", "Command vehicle", make, weight=0, length=(4.4, 7.4, .05, 5.9), high=high, needs=(("-4_axles", "A truck of the fire service stands on two or three axles"),), gives=("closed", "low_tail", "emergency"), least=lambda v: 1.5,
               fields=(Field("desk", "The room", (O("desks", "Desks with screens", 6), O("table", "Two tables with benches", 4))),
                       Field("door", "Door and steps", (O("shut", "Shut", 9), O("open", "Open, steps let down", 0))),
                       Field("awning_fit", "Awning on the right", YES), Number("awning", "It is drawn out", 0, 2.6, .1, "m", True),

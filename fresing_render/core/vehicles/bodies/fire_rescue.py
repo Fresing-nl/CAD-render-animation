@@ -29,6 +29,8 @@ def make(v):
     for on, side, fill in ((left, 1, LEFT), (right, -1, RIGHT)):
         b.side(g, on, on and v.flaps == "down", v.shutter_look, fill, v.marks, v.scene == "yes", side, how=how)
     b.rear(g, v.back == "open", v.hatch, v.climb == "yes", False, v.blue == "yes", v.bar == "yes", how=how, mat="body" if v.shutter_look == "paint" else "slats")
+    if v.steps == "yes":
+        b.folded_steps(g, sides=(1,) if v.climb == "yes" else (1, -1))
     b.fixed_markers(g)
     b.deck(g, rail=v.boxes == "none")
     if v.edge == "yes":
@@ -60,7 +62,7 @@ def check(v, lay):
     if lay is not None and v.wheels:
         g = shape(v)
         if g.end - g.wheel[1] < .40:
-            return ((f"Behind the rear wheels {max(0, g.end - g.wheel[1]):.2f} m are left: no room for the rear lockers", ("body_length", "wheelbase", "overhang")),)
+            return ((f"Behind the rear wheels {max(0, g.end - g.wheel[1]):.2f} m are left: no room for the rear lockers", ("body_length", "wheelbase", "overhang", "axles")),)
     return ()
 
 
@@ -72,10 +74,10 @@ READY = (
     ready("blue", "Blue and white: disaster relief", "broad", "RAL 5002", "RAL 9010", works="RAL 5002", low="", name="RESCUE", marks="none", hatch="white"),
     ready("plain", "All red, no marks", "one", "RAL 3000", works="RAL 3000", low="", marks="none", hatch="none"),
 )
-MODULE = Body("fire_rescue", "Rescue truck", make, weight=0, length=(4.2, 6.8, .05, 5.0), high=high, gives=("low_tail", "emergency"), least=lambda v: 2.5,
+MODULE = Body("fire_rescue", "Rescue truck", make, weight=0, length=(4.2, 6.8, .05, 5.0), high=high, needs=(("-4_axles", "A truck of the fire service stands on two or three axles"),), gives=("low_tail", "emergency"), least=lambda v: 2.5,
               fields=(*LOCKERS, Field("boxes", "Boxes on the roof", (O("two", "On both sides", 5), O("one", "On the left, a ladder beside", 3), O("none", "None, two ladders", 2))),
                       Field("lids", "Their lids", (O("shut", "Shut", 9), O("open", "Open", 0))),
                       Field("mast", "Light mast", (O("low", "Folded down", 6), O("up", "Up, lit", 0), O("none", "None", 3))),
-                      Field("climb", "Ladder at the rear", YES), Field("edge", "Blue lamps along the roof", (O("no", "No", 5), O("yes", "Yes", 4))), *SIGNS),
+                      Field("climb", "Ladder at the rear", YES), Field("steps", "Folding steps and shackles at the rear", YES), Field("edge", "Blue lamps along the roof", (O("no", "No", 5), O("yes", "Yes", 4))), *SIGNS),
               usual={"left": (), "right": (), "roof": ("blue_bar",), "front": ("blue_grille",)}, check=check, mass=lambda v: 3.6 + .40 * v.bed, asks=(*ASKS, "bed"), letters=letters, ready=READY,
               beside=lambda v: ((0.0, 99.0),), standing=lambda v: v.mast == "up", painted={"second": "Marks on the shutters", "works": "Frames and wheel arches"})

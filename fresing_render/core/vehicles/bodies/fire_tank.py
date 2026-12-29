@@ -12,7 +12,7 @@ O = Option
 FRONT = .50
 LEFT = ("hoses", "power", "tools", "water")
 RIGHT = ("air", "water", "road", "hoses")
-WATER = {"4000": 4.0, "5000": 5.0, "6000": 6.0}
+WATER = {"w4": 4.0, "w5": 5.0, "w6": 6.0}
 
 
 def shape(v):
@@ -30,6 +30,10 @@ def make(v):
     for on, side, fill in ((left, 1, LEFT), (right, -1, RIGHT)):
         b.side(g, on, on and v.flaps == "down", v.shutter_look, fill, v.marks, v.scene == "yes", side, how=how)
     b.rear(g, v.back == "open", v.hatch, v.climb == "yes", True, v.blue == "yes", v.bar == "yes", how=how, mat="body" if v.shutter_look == "paint" else "slats")
+    if v.steps == "yes":
+        b.folded_steps(g, sides=(1,) if v.climb == "yes" else (1, -1))
+    if v.bumper == "yes":
+        b.bumper_monitor(v, v.bumper_turn or 0.0, v.bumper_up or 0.0)
     b.fixed_markers(g)
     b.deck(g)
     z, d0, d1 = g.T - .02, FRONT + .35, g.L - .45
@@ -70,10 +74,12 @@ def check(v, lay):
         return (("The footboards fold down where the shutters are open", ("body_flaps", "body_shutters")),)
     if WATER.get(v.water, 4.0) > 1.05 * v.bed:
         return ((f"{WATER[v.water] * 1000:,.0f} l need a body of {WATER[v.water] / 1.05:.2f} m or longer", ("body_water", "body_length")),) if v.bed else ()
+    if v.bumper == "yes" and lay is not None and any(p.thing.id in ("bull_bar", "plough", "crash_cushion") for p in getattr(lay, "puts", ())):
+        return (("The water cannon stands on the bumper: no bull bar or plough there", ("body_bumper", "front")),)
     if lay is not None and v.wheels:
         g = shape(v)
         if g.end - g.wheel[1] < .40:
-            return ((f"Behind the rear wheels {max(0, g.end - g.wheel[1]):.2f} m are left: no room for the rear lockers and the pump", ("body_length", "wheelbase", "overhang")),)
+            return ((f"Behind the rear wheels {max(0, g.end - g.wheel[1]):.2f} m are left: no room for the rear lockers and the pump", ("body_length", "wheelbase", "overhang", "axles")),)
     return ()
 
 
@@ -85,10 +91,11 @@ READY = (
     ready("forest", "Yellow, for forest fires", "fire_line", "RAL 1026", "RAL 3000", works="RAL 1026", low="", name="FIRE", marks="line", hatch="yellow"),
     ready("plain", "All red, no marks", "one", "RAL 3000", works="RAL 3000", low="", marks="none", hatch="none"),
 )
-MODULE = Body("fire_tank", "Tank engine for rough ground", make, weight=0, length=(4.4, 6.9, .05, 5.5), high=high, gives=("closed", "low_tail", "emergency"), least=lambda v: WATER.get(v.water, 4.0) + .6,
-              fields=(Field("water", "Water", (O("4000", "4,000 l", 5), O("5000", "5,000 l", 4), O("6000", "6,000 l", 3))), *LOCKERS,
+MODULE = Body("fire_tank", "Tank engine for rough ground", make, weight=0, length=(4.4, 6.9, .05, 5.5), high=high, needs=(("-4_axles", "A truck of the fire service stands on two or three axles"),), gives=("closed", "low_tail", "emergency"), least=lambda v: WATER.get(v.water, 4.0) + .6,
+              fields=(Field("water", "Water", (O("w4", "4,000 l", 5), O("w5", "5,000 l", 4), O("w6", "6,000 l", 3))), *LOCKERS,
                       Field("monitor", "Water cannon on the roof", YES), Number("monitor_turn", "It is turned", -180, 180, 5, "°", True), Number("monitor_up", "It is raised", -15, 75, 5, "°", True),
                       Field("gauge", "Water gauge at the front", YES), Field("ladder", "Ladder on the roof", YES), Field("suction", "Suction hoses on the roof", YES),
-                      Field("mast", "Light mast", (O("none", "None", 5), O("low", "Folded down", 4), O("up", "Up, lit", 0))), Field("climb", "Ladder at the rear", YES), *SIGNS),
-              usual={"left": (), "right": (), "roof": ("blue_beacons",), "front": ("blue_grille",)}, check=check, mass=lambda v: 3.0 + .30 * v.bed, asks=(*ASKS, "bed"), letters=letters, ready=READY,
-              beside=lambda v: ((0.0, 99.0),), standing=lambda v: v.mast == "up", painted={"second": "Marks on the shutters", "works": "Frames and wheel arches"})
+                      Field("mast", "Light mast", (O("none", "None", 5), O("low", "Folded down", 4), O("up", "Up, lit", 0))), Field("climb", "Ladder at the rear", YES), Field("steps", "Folding steps and shackles at the rear", YES),
+                      Field("bumper", "Small water cannon on the bumper", (O("no", "No", 5), O("yes", "Yes", 4))), Number("bumper_turn", "It is turned", -50, 50, 5, "°", True), Number("bumper_up", "It is raised", -10, 60, 5, "°", True), *SIGNS),
+              usual={"left": (), "right": (), "roof": ("blue_beacons",), "front": ("blue_grille",)}, check=check, mass=lambda v: 3.0 + .30 * v.bed, asks=(*ASKS, "bed", "nose"), letters=letters, ready=READY,
+              ahead=lambda v: (v.nose or 2.1) + .62 if v.bumper == "yes" else 0.0, beside=lambda v: ((0.0, 99.0),), standing=lambda v: v.mast == "up" or (v.monitor == "yes" and (v.monitor_up or 0) > 0), painted={"second": "Marks on the shutters", "works": "Frames and wheel arches"})

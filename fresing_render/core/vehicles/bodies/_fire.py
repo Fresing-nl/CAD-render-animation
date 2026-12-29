@@ -9,16 +9,17 @@ to +2.10, the flaps down to −0.50 m.
 """
 from __future__ import annotations
 
+import contextlib
 from types import SimpleNamespace
 
 from ...lamps import Lamp
 from ..chassis._kit import Bench
-from ..kit import manifold
+from ..kit import Part, auto_smooth, manifold
 from ..paint import Ready
 from ..parts import lamp_box, number_plate, tagged
 from ..spec import Field, Number, Option
 from ._special import bent, m3, rbox
-from ._works import SIDE, Works, circle, loft, math, normals, np, onto, plate, rect, replace, rounded, skin, solid, tube, turn, up_lathe
+from ._works import SIDE, Works, facing, circle, loft, math, normals, np, onto, plate, rect, replace, rounded, skin, solid, tube, turn, up_lathe
 
 W = 1.25                                                           # half its width
 DEEP = .60                                                         # a locker's depth
@@ -72,6 +73,32 @@ class Fire(Works):
     open = False                                                    # something stands open: what lies inside is worth its triangles
 
     # ------------------------------------------------------------------ small tools
+    @contextlib.contextmanager
+    def move(self, node, pivot, axis, far, now=0.0):
+        """As in ``Works``; the places where water leaves (``self.jets``) go along."""
+        n0 = len(self.jets)
+        with super().move(node, pivot, axis, far, now):
+            yield
+        p = np.array([-pivot[0], pivot[1], pivot[2]], float)
+        R = np.eye(3) if axis == "slide" else turn(axis, now)
+        s = np.asarray(far, float) * now if axis == "slide" else p - R @ p
+        self.jets[n0:] = [(name, tuple(R @ np.asarray(at) + s), tuple(R @ np.asarray(way)), on) for name, at, way, on in self.jets[n0:]]
+
+    def flip(self, n0, had=()):
+        """As in ``Shop``; what slides across the truck slides the other way too."""
+        super().flip(n0, had)
+        for k, h in self.doors.items():
+            if k not in had and h.how == "slide":
+                self.doors[k] = replace(h, far=(h.far[0], -h.far[1], h.far[2]))
+
+    @property
+    def jets(self):
+        return self.__dict__.setdefault("_jets", [])
+
+    @jets.setter
+    def jets(self, new):
+        self.__dict__["_jets"] = list(new)
+
     def lamp(self, name, lamp, kind, size, at, aim, r=.008, mat="lens_red", both=False, **kw):
         """As everywhere; from far off a lamp is one flat face, there are some thirty of them."""
         if self.near:
@@ -580,6 +607,7 @@ class Fire(Works):
             if self.near:
                 n = max(2, round((d1 - d0) / .9))
                 q = s * (y1 + .001)
+                self.tread((d0, d1), (z0, z1 - .04), q, s)
                 for k in range(n + 1):
                     d = d0 + .02 + (d1 - d0 - .04) * k / n
                     self.box("LOCKER RIB", "alu", (d - .02, d + .02), tuple(sorted((q, q + s * .010))), (z0 + .01, z1 - .04), .002)
@@ -644,6 +672,54 @@ class Fire(Works):
             self.rear_bay(g, half, SILL - .16, H, d)
         if ladder:
             self.climb(g, -(half + y1) / 2 - .02, d)
+
+    def folded_steps(self, g, half=.62, sides=(1, -1)):
+        """Footboards of steel mesh, folded up against the hatched panels, and the shackles below for a tow rope."""
+        L, z0, z1 = g.L, -.16, .26
+        y0, y1 = half + .03, W - .20
+        for s in sides:
+            a, e = sorted((s * y0, s * y1))
+            for z in (z0, z1 - .03):
+                self.box("MESH STEP", "alu", (L + .004, L + .030), (a, e), (z, z + .03), .004)
+            for y in (a, e - .028):
+                self.box("MESH STEP", "alu", (L + .004, L + .030), (y, y + .028), (z0, z1), .004)
+            if self.near:                                                                  # the mesh: bars crossing at a slant
+                n, h, w = 6 if self.close else 3, z1 - z0 - .06, e - a - .05
+                for lean in (1, -1):
+                    for k in range(n):
+                        c = z0 + .03 + h * (k + .5) / n
+                        q0, q1 = max(z0 + .03, c - w / 2), min(z1 - .03, c + w / 2)
+                        self.pipe("MESH BAR", "alu", [(L + .017, (a + e) / 2 + lean * (q - c), q) for q in (q0, q1)], .005, 4)
+                for y in (a + .05, e - .05):
+                    self.lathe("STEP HINGE", "steel", [(0, -.03), (.014, -.03), (.014, .03), (0, .03)], (L + .022, y, z0 - .008), "y", 8)
+        if self.near:
+            z = g.low
+            for y in (-.30, .30):
+                self.pipe("TOW SHACKLE", "steel", [(L + .012, y - .038, z + .06), (L + .045, y - .042, z - .02), (L + .045, y, z - .075), (L + .045, y + .042, z - .02), (L + .012, y + .038, z + .06)], .013, 8, bend=.03)
+                self.lathe("SHACKLE BOLT", "steel", [(0, -.058), (.016, -.058), (.016, .058), (0, .058)], (L + .012, y, z + .06), "y", 10)
+
+    def tread(self, d, z, y, out, pitch=.10):
+        """Chequer plate on an upright side: ``out`` = +1 / -1 the way it looks across the truck."""
+        if not self.close:
+            return
+        q, V, T = pitch / math.sqrt(2), [], []
+        for i, a in enumerate(np.arange(d[0] + q * .7, d[1] - q * .5, q)):
+            for j, c in enumerate(np.arange(z[0] + q * .7, z[1] - q * .5, q)):
+                u = np.array([1.0, 1.0 if (i + j) % 2 else -1.0]) / math.sqrt(2) * pitch * .40
+                w, k = np.array([-u[1], u[0]]) * .28, len(V)
+                V += [(-(a + e[0]), y, c + e[1]) for e in (u, w, -u, -w)] + [(-a, y + out * .003, c)]
+                T += [(k + b, k + (b + 1) % 4, k + 4) for b in range(4)]
+        if V:
+            V, T = np.array(V), np.array(T)
+            self.add(Part("CHEQUER PLATE", "alu", *auto_smooth(V, facing(V, T, np.tile([0, out, 0.0], (len(V), 1))), 5)))
+
+    def bumper_monitor(self, v, turned=0.0, raised=0.0):
+        """A small water cannon on the truck's bumper, on a bracket of its own."""
+        d, z = -((v.nose or 2.10) + .13), 1.02 - (v.frame_z or .95)
+        self.box("CANNON BRACKET", "black", (d - .11, d + .19), (-.13, .13), (z - .03, z), .006)
+        for s in (1, -1) if self.near else ():
+            self.sheet("CANNON BRACKET", "black", [(d - .09, z - .03), (d + .19, z - .03), (d + .19, z - .20)], "side", s * .10 - .005, s * .10 + .005)
+        self.monitor(d, 0.0, z, turned, raised, "red_hose", "bumper_monitor", .62, "Bumper monitor")
 
     def climb(self, g, y, d):
         """The ladder to the roof with the two yellow hoops one holds at its top."""
@@ -822,12 +898,10 @@ class Fire(Works):
                 self.pipe("MONITOR AXLE", "steel", [(d, y - .185 * k, zc), (d, y + .185 * k, zc)], .030 * k, 10)
                 self.lathe("MONITOR BARREL", mat, [(0, -.10 * k), (.062 * k, -.09 * k), (.066 * k, .06 * k), (.056 * k, .12 * k), (.043 * k, .56 * k), (0, .56 * k)], (d, y, zc), "x", 14)
                 self.lathe("MONITOR NOZZLE", "black", [(0, .55 * k), (.050 * k, .55 * k), (.074 * k, .60 * k), (.080 * k, .74 * k), (.066 * k, .75 * k), (.052 * k, .69 * k), (0, .69 * k)], (d, y, zc), "x", 14)
+                self.jets.append((mark, (-(d - .77 * k), y, zc), (1.0, 0.0, 0.0), node + "_raise"))
                 if self.near:
                     self.lathe("MONITOR RING", "steel", [(.046 * k, .52 * k), (.058 * k, .525 * k), (.058 * k, .545 * k), (.046 * k, .55 * k)], (d, y, zc), "x", 12)
                     self.box("MONITOR DRIVE", "black", (d - .08 * k, d + .06 * k), (y + .16 * k, y + .24 * k), (zc - .05 * k, zc + .05 * k), .010, 2)
-        a, t = math.radians(raised), math.radians(turned)
-        way = (math.cos(a) * math.cos(t), math.cos(a) * math.sin(t), math.sin(a))
-        self.jets = [*getattr(self, "jets", ()), (mark, tuple(c + .77 * k * q for c, q in zip((-d, y, zc), way)), way, node + "_raise")]
 
     def mast(self, d, y, g, up=0.0, high=4.4, heads=6, node="mast"):
         """The light mast: thin tubes one in the other out of the roof, and the lamps on their crossbar; lying low it is folded back on the roof. ``up`` 0 … 1."""
@@ -915,7 +989,7 @@ class Fire(Works):
                     p.zone = 6
                 elif n in second:
                     p.zone = 5
-        m.jets = getattr(self, "jets", [])
+        m.jets = self.jets
         return m
 
 
@@ -1106,3 +1180,13 @@ SIGNS = (Field("marks", "Marks on the shutters", (O("line", "A bright line", 4),
          Field("hatch", "Hatched rear", (O("yellow", "Yellow and red", 6), O("white", "White and red", 3), O("blue", "Blue and white", 2), O("none", "None", 1))),
          Field("blue", "Blue lights at the rear", YES), Field("bar", "Amber warning bar at the rear", YES), Field("scene", "Lamps along the sides", YES))
 __all__ = ["ready", "LOCKERS", "SIGNS", "YES", "Fire", "plan", "open_sides", "LOADS", "ASKS", "W", "DEEP", "CREW", "LOW", "SILL", "HEAD", "TOP", "m3", "circle"]
+
+
+def nozzles(module, v) -> list:
+    """Where water leaves the body, for ``core/jets.py`` (``tasks/0898/JET-API.md``): [{"kind", "at", "way", "name", "node"}], in the body's own coordinates as it stands now;
+    ``node`` = the moving part the nozzle is fixed to."""
+    from ..kit import at_level
+    from ..modular import Values
+    with at_level("light"):
+        m = module.make(Values(module, dict(v._got), "light"))
+    return [{"kind": "MONITOR", "at": tuple(round(float(c), 4) for c in at), "way": tuple(round(float(c), 5) for c in way), "name": name, "node": node} for name, at, way, node in m.jets]

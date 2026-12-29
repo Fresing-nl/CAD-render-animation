@@ -1,0 +1,146 @@
+"""Fire and rescue trucks (task 0894d): sizes and movements against the makers' sheets (tasks/0894/REF-special.md), what is refused and why, blue lights only where they belong, where water leaves."""
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT), str(ROOT / "tools")]
+import bpy  # noqa: E402, F401  (brings mathutils)
+
+import truck_special_sheet as sheet  # noqa: E402
+from fresing_render.core import lamps  # noqa: E402
+from fresing_render.core import vehicles as V  # noqa: E402
+from fresing_render.core.vehicles import kit, page, paint, truck_frame as F  # noqa: E402
+from fresing_render.core.vehicles.bodies import _fire  # noqa: E402
+from fresing_render.core.vehicles.modular import Values  # noqa: E402
+
+KINDS = ("fire_engine", "fire_ladder", "fire_rescue", "fire_tank", "fire_command")
+
+
+def lay(text):
+    return F.FRAME.layout(sheet.spec(text)[0])
+
+
+def model(text, level="near"):
+    la = lay(text)
+    v = Values(la.body, dict(la.body_values()._got), level)
+    with kit.at_level(level):
+        return la, v, la.body.make(v)
+
+
+@pytest.mark.parametrize("i, long, high", [("fire_engine", 8.60, 3.30), ("fire_ladder", 10.15, 3.30), ("fire_tank", 7.90, 3.30), ("fire_command", 8.0, 3.30)])
+def test_as_long_and_high_as_real_ones(i, long, high):
+    """The makers' sheets, to 8 % (another cab stands on ours); the height without what stands on the roof."""
+    s = lay(i).size()
+    assert s.front - s.rear == pytest.approx(long, rel=.08) and s.width <= 2.55 + 1e-6
+    top = _fire.TOP + lay(i).frame_z
+    assert high - .40 < top < high + .20
+
+
+@pytest.mark.parametrize("i", KINDS)
+def test_blue_lights_are_blue_and_only_theirs(i):
+    la, _v, m = model(i)
+    blue = [q for q in m.lamps if q.kind == "beacon_blue"]
+    assert blue and "emergency" in la.body.gives
+    r, g, b = lamps.KINDS["beacon_blue"].colour if hasattr(lamps.KINDS["beacon_blue"], "colour") else lamps.BLUE
+    assert b > 5 * max(r, g)
+
+
+@pytest.mark.parametrize("thing", ["blue_bar", "blue_beacons", "blue_grille"])
+def test_no_blue_light_on_another_truck(thing):
+    """Together with a mixer it is refused; chosen alone the body gives way and the reason is said."""
+    field = "front" if thing == "blue_grille" else "roof"
+    sp = V.change(V.new("truck", design="truck_site"), body="mixer")
+    with pytest.raises(ValueError, match="emergency"):
+        V.change(sp, body="mixer", **{field: [thing]})
+    got, said = V.change_said(sp, **{field: [thing]})
+    assert got["body"].startswith("fire_") and any("emergency" in q for q in said)
+
+
+@pytest.mark.parametrize("text, why", [
+    ("fire_ladder pose=work raised=5 turned=0", "lie in the cab"),
+    ("fire_ladder pose=work raised=60 out=0 bend=40", "draw the ladder out"),
+    ("fire_ladder on_roof=blue_bar", "stands in its way"),
+    ("fire_engine flaps=down shutters=shut", "footboards"),
+    ("fire_tank water=w6 length=4.4", "6,000 l need"),
+    ("fire_tank bumper=yes on_front=bull_bar", "no bull bar"),
+    ("fire_rescue boxes=none lids=open", "no lids"),
+    ("fire_command awning_fit=no awning=2.0", "no awning"),
+])
+def test_what_does_not_fit_is_refused_with_a_sentence(text, why):
+    words = [w for w in text.split() if not w.startswith("on_")]
+    more = {w[3:].split("=")[0]: [w.split("=")[1]] for w in text.split() if w.startswith("on_")}
+    with pytest.raises(ValueError, match=why):
+        sp = sheet.spec(" ".join(words))[0]
+        bad = F.FRAME.layout(V.change(sp, body=words[0], **{k: x for k, x in sp.items() if k.startswith("body_")}, **more) if more else sp).clashes
+        raise ValueError("; ".join(c.text for c in bad))
+
+
+@pytest.mark.parametrize("i", KINDS)
+def test_it_can_be_put_on_any_truck(i):
+    """Chosen in the list on a truck with other axles, the truck gives way: nobody has to know which axles suit."""
+    for d in ("truck_site", "truck_town", "truck_long_round"):
+        for ax in ("4x2", "6x4", "8x4"):
+            try:
+                sp = V.change(V.new("truck", design=d), axles=ax)
+            except ValueError:
+                continue
+            if i == "fire_ladder" and d == "truck_long_round":             # its cab is too high to lie over
+                with pytest.raises(ValueError, match="lower cab"):
+                    V.change(sp, body=i)
+                continue
+            la = F.FRAME.layout(V.change(sp, body=i))
+            assert la.body.id == i and not la.clashes, (d, ax)
+
+
+@pytest.mark.parametrize("i, nodes", [
+    ("fire_engine", ("monitor_turn", "monitor_raise", "mast", "crew_door")), ("fire_ladder", ("turret", "raise", "reach_1", "reach_2", "reach_3", "bend", "cage", "leg_1.L", "leg_2.R")),
+    ("fire_rescue", ("roof_locker.L", "roof_locker.R", "mast")), ("fire_tank", ("monitor_turn", "monitor_raise")), ("fire_command", ("room_door.R", "entry_steps.R", "dish_turn", "dish_raise", "mast"))])
+def test_what_moves_has_a_hinge(i, nodes):
+    m = model(i)[2]
+    have = {p.node for p in m.parts} | set(m.doors)
+    for n in nodes:
+        assert any(k == n or k.startswith(n) for k in have), (n, sorted(have))
+    for k in {p.node for p in m.parts} - {"body"}:
+        assert k in m.doors, k
+
+
+def test_the_ladder_reaches_as_high_as_it_says():
+    """Straight up at 75°, all out: the cage's floor 25 to 32 m over the ground (a 30 m ladder's sheet says 30 m at the hand rail)."""
+    la, _v, m = model("fire_ladder pose=work raised=75 out=100")
+    top = max(float(p.V[:, 2].max()) for p in m.parts if p.node.startswith("cage") or "CAGE" in p.name) + la.frame_z
+    assert 26 < top < 33
+
+
+@pytest.mark.parametrize("up, turned", [(0, 0), (30, 0), (45, 90), (15, -60)])
+def test_water_leaves_the_mouth_the_way_the_barrel_points(up, turned):
+    la, v, m = model(f"fire_tank monitor_up={up} monitor_turn={turned}")
+    n = _fire.nozzles(la.body, v)[0]
+    a, t = math.radians(up), math.radians(turned)
+    assert n["way"] == pytest.approx((math.cos(a) * math.cos(t), math.cos(a) * math.sin(t), math.sin(a)), abs=1e-4)
+    P = np.concatenate([p.V for p in m.parts if p.name == "MONITOR NOZZLE" and p.node == n["node"]])
+    tip = P[np.argsort(P @ np.array(n["way"]))[-6:]].mean(0)
+    assert np.linalg.norm(tip - n["at"]) < .13
+
+
+def test_the_cage_water_cannon_goes_with_the_ladder():
+    la, v, _m = model("fire_ladder pose=work raised=60 out=50 monitor=yes")
+    n, = _fire.nozzles(la.body, v)
+    assert n["at"][2] > 10 and abs(n["way"][2]) < .2                                       # the cage stays level
+
+
+@pytest.mark.parametrize("scheme", ["fire_line", "fire_slant"])
+def test_the_fire_services_paints(scheme):
+    assert scheme in paint.SCHEMES
+
+
+@pytest.mark.parametrize("i", KINDS)
+def test_its_ready_paints_can_all_be_put_on(i):
+    sp = sheet.spec(i)[0]
+    rs = page.Page(sp).ready()
+    assert len(rs) >= 6 and len({r.label for r in rs}) == len(rs)
+    for r in rs:
+        assert not F.FRAME.layout(V.change(sp, **{"body_" + k: x for k, x in r.choose.items()})).clashes, r.id

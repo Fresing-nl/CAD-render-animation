@@ -513,9 +513,9 @@ def check(v, lay):
         return (("The ladder lies low between the lights on the cab: a bar across the whole roof stands in its way (take the beacons)", ("roof", "body")),)
     if lay is not None and v.wheels and v.frame_z:
         if v.frame_z + high(v) > 4.0:
-            return ((f"With the ladder over this cab the truck would be {v.frame_z + high(v):.2f} m high: a lower cab is needed (4.00 m)", ("cab", "height", "design")),)
+            return ((f"With the ladder over this cab the truck would be {v.frame_z + high(v):.2f} m high: a lower cab is needed (4.00 m)", ("body", "cab", "height", "design")),)
         if g.wheel[1] > v.length - .30 or g.wheel[0] < BOX + .9:
-            return (("The podium has no room for its lockers and legs with the wheels here", ("body_length", "wheelbase", "overhang")),)
+            return (("The podium has no room for its lockers and legs with the wheels here", ("body_length", "wheelbase", "overhang", "axles")),)
     return ()
 
 
@@ -529,7 +529,7 @@ READY = (
     ready("plain", "All red, no marks", "one", "RAL 3000", works="RAL 3000", second="RAL 7035", low="", marks="none", hatch="white"),
 )
 YES = (O("yes", "Yes", 6), O("no", "No", 3))
-MODULE = Body("fire_ladder", "Turntable ladder", make, weight=0, length=(5.7, 7.2, .05, 6.3), high=high, gives=("closed", "low_tail", "emergency"), least=lambda v: .5,
+MODULE = Body("fire_ladder", "Turntable ladder", make, weight=0, length=(5.7, 7.2, .05, 6.3), high=high, needs=(("-4_axles", "A truck of the fire service stands on two or three axles"),), gives=("closed", "low_tail", "emergency"), least=lambda v: .5,
               fields=(Field("pose", "Ladder and legs", (O("road", "On the road", 9), O("legs", "Legs out", 0), O("work", "At work", 0))),
                       Number("turned", "Ladder turned", -180, 180, 5, "°", True), Number("raised", "Ladder raised", -15, 75, 1, "°", True), Number("out", "Ladder drawn out", 0, 100, 5, "%", True),
                       Number("bend", "Last piece bent down", 0, 75, 5, "°", True),

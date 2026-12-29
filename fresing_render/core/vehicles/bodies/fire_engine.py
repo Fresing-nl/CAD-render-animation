@@ -73,7 +73,7 @@ def check(v, lay):
     if lay is not None and v.wheels:
         g = shape(v)
         if g.end - g.wheel[1] < .40:
-            return ((f"Behind the rear wheels {max(0, g.end - g.wheel[1]):.2f} m are left: no room for the rear lockers and the pump", ("body_length", "wheelbase", "overhang")),)
+            return ((f"Behind the rear wheels {max(0, g.end - g.wheel[1]):.2f} m are left: no room for the rear lockers and the pump", ("body_length", "wheelbase", "overhang", "axles")),)
     return ()
 
 
@@ -89,7 +89,7 @@ READY = (
 O = Option
 USUAL = {"left": (), "right": (), "roof": ("blue_bar",), "front": ("blue_grille",)}
 
-MODULE = Body("fire_engine", "Fire engine with pump", make, weight=0, length=(4.6, 7.0, .05, 5.45), high=high, gives=("closed", "low_tail", "emergency"), least=lambda v: 3.5,
+MODULE = Body("fire_engine", "Fire engine with pump", make, weight=0, length=(4.6, 7.0, .05, 5.45), high=high, needs=(("-4_axles", "A truck of the fire service stands on two or three axles"),), gives=("closed", "low_tail", "emergency"), least=lambda v: 3.5,
               fields=(*LOCKERS,
                       Field("crew", "Crew cabin", (O("yes", "Yes, for seven more", 8), O("no", "None", 2))),
                       Field("crew_door", "Its door", (O("shut", "Shut", 9), O("open", "Open on the left", 0))),
