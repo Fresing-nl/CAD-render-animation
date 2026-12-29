@@ -11,7 +11,7 @@ from dataclasses import asdict, dataclass, field, replace
 import numpy as np
 
 from ..lamps import Lamp
-from . import bake
+from . import bake, lettering
 from .far import LIMIT
 from .kit import Door, rbox
 from .modular import Posed, Turned, hung, inner_name, inner_on, on, placed_lamps, placed_logo, renamed, stood_lamps
@@ -107,6 +107,9 @@ def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: st
     if any(p.kind == "part" for p in pieces):                          # a lamp and the nose around it are different shapes now
         far_out = {q.name: q.ahead for q in bake.clear_of(every, _nose(placed))}
         lamps = {n: [replace(q, ahead=far_out[q.name]) for q in some] for n, some in lamps.items()}
+    on_sides = [(p, s) for p, s in placed if any(q[0] == "tile" for q in s.data["meta"].get("places", ()))]                    # (a bus: its sides are many pieces)
+    tiles = {k: [(*q[1:5], round(q[5], 4), *q[6:]) for (p, _s), q in zip(on_sides, (q for q in places if q[0] == "tile")) if p.turn[1] == k] for k in (1, -1)}
+    places = [q for q in places if q[0] != "tile"] + lettering.along_side(tiles)
     out = Whole(shapes, rows, lamps, meta={"size": asdict(size), "axles": [asdict(a) for a in axles], "doors": doors, "pivots": pivots, "steer": steer, "logo": logo, "places": places, "spots": spots, **({"on": along} if along else {})})
     if not split:
         out.far = _far(placed, axles, lamps["body"], far_budget.get("most", LIMIT))

@@ -178,7 +178,9 @@ def bake_piece(p, budget: dict, far_limit: int, split: bool = False, levels=("ne
 
 
 def _places(p, m) -> list:
-    """Where a name or a logo has room: found on the shape; what its maker says himself (``Body.letters``) comes first."""
+    """Where a name or a logo has room: found on the shape; what its maker says himself (``Body.letters``) comes first. A bus's sides are many pieces, each a ``"tile"``."""
+    if p.kind in ("side", "rear"):
+        return lettering.on_piece(m.parts, p.kind)
     own = [list(q) for q in p.module.letters(p.v)] if getattr(p.module, "letters", None) else []
     return own + [q for q in (lettering.free(m.parts, p.kind) if p.kind in ("cab", "body") else ()) if q[0] not in ({"side"} if any(o[0] == "drum" for o in own) else ()) ]
 

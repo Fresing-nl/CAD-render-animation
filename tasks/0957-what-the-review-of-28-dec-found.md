@@ -43,3 +43,18 @@ Not again: what stands in `tasks/0933`, `0942`, `0950`, `0954`. **Done when**, f
 ---
 
 ## Reports
+
+### 0957 – Parts library
+
+Repeated all four on `main` at `2da20828e`. Each new regression test failed before its fix.
+
+- **5.** In the crane foot M16 became M24, washers became a tapped hole, and four M30 bolts passed without warning. The hand now keeps the choices you make. The smallest hole decides clearance. The preview and placement message give both sizes, placement still works and the lesson refuses M30 in 26 mm holes. M16 and automatic M24 pass.
+- **6.** The 40 mm star measured 32.41 mm. All six were about 81% of their size. Scaled the rounded outline uniformly. Also put the ball mesh’s widest ring at the equator and measured lever length to the outside of the tip. Six star diameters, six ball diameters and four lever lengths now match.
+- **10.** Without Enter, one click gave an 800 × 800 mm bend that passed both checks. The lesson now gives Enter before L and both lengths. The three clicks give 2000 × 1000 mm. The lesson and tour reject either wrong length.
+- **11.** `RHS` turned the tube, `L 100` started a line and `right` turned the twist lock. When an example starts with the shortcut letter the hand waits for more text. Enter, a click or a pause confirms the letter alone. All 160 examples from the guide went through the hand key by key without a turn or a change of placement mode. The table now includes the hole pattern and motor shaft.
+
+**Local checks** on Linux with Blender 5.2.3 as a Python module. 562 parts tests, 280 controls and library checks, 11 lesson and tour tests and 24 guide tests passed. The guide built. Its browser check used Playwright over localhost because Chromium blocked local file URLs. The `structure.parts` PC check passed, including save, reopen and CPU render. Local precheck passed using main for the version comparison.
+
+**Open for the lead.** One branch push with `[full run]`. The GitHub Actions result needs checking. This workspace allows Git over HTTPS only for the selected repositories and has no callable Actions tool. No Windows, GPU or standalone Blender 5.2.3 UI run here. No queue.
+
+GPT-6, default effort, adequate for the four fixes. No subagents.

@@ -495,7 +495,7 @@ class Task:
 
     def __init__(self, job: dict, meshes: list, out: str):
         self.out, self.marks = out, marks(True)
-        self.new = print_set.fresh(out)
+        self.new = print_set.fresh(out, self.marks)
         try:
             self._begin("fresing_print_")
             core.save_job(self.tmp, {**job, "project": self.marks[0]}, meshes)
@@ -585,7 +585,6 @@ class Task:
         self.done = True
         shutil.rmtree(self.tmp, ignore_errors=True)
 
-
     def _place(self) -> None:
         """The program is gone: its whole set changes places with the last one, or it is thrown away."""
         if self.result is not None and not self.error:
@@ -596,8 +595,7 @@ class Task:
                 from ..core.picture_file import words
                 self.result, self.error = None, f"its files could not be put in their folder ({words(e)})"
         print_set.drop(self.new)
-        if print_set.target(self.out, self.marks)[1] is not None:
-            self.where = "The last one is as it was"
+        self.where = print_set.kept_words(self.out, self.marks)
 
 
 def summary(got: dict) -> str:

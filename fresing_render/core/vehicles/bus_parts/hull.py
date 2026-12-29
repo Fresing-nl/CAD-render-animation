@@ -9,7 +9,7 @@ from ._kit import Bench, rbox, revolve
 def hull(v):
     """Only its box and what its sides are painted like from far away: ``outline`` = the glass of the door side."""
     b, L, h = Bench(v), v.length, v.half
-    z0, z1 = v.skirt, v.roof_z
+    z0, z1 = v.skirt, v.roof_z + v.fairing
     look = [rbox("HULL", "body", (L, 2 * h, z1 - z0), (-L / 2, 0, (z0 + z1) / 2), 0, 0)]
     for x0, x1, a, c, mat in v.outline:
         look.append(rbox("HULL GLASS", mat, (x0 - x1 - .02, 2 * h + .02, c - a), ((x0 + x1) / 2, 0, (a + c) / 2), 0, 0))
@@ -23,4 +23,4 @@ def hull(v):
     return Model([], boxes=[((L, 2 * h, z1 - z0), (-L / 2, 0, (z0 + z1) / 2))], look=look)
 
 
-MODULE = Shape("hull", "From far away", hull, asks=("length", "half", "skirt", "edge", "roof_z", "bands", "outline", "wheels", "ends"))
+MODULE = Shape("hull", "From far away", hull, asks=("length", "half", "skirt", "edge", "roof_z", "fairing", "bands", "outline", "wheels", "ends"))

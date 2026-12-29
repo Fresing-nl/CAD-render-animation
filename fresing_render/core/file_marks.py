@@ -1,5 +1,5 @@
 """What a file holds, as a short text (task 0937): the pictures rendered before are kept only while the picture files a project
-reads hold the same. A file is read once; as long as its size and times stay, what was found then counts (``store``, a JSON
+reads hold the same. Check the file identity, change time and contents before reusing a full read (``store``, a JSON
 file of this PC). No Blender."""
 
 from __future__ import annotations
@@ -16,8 +16,39 @@ FRESH = 3.0             # s: a file written this short ago can be written again 
 MOST = 20000            # files the store remembers
 
 
-def _sign(st) -> list:
-    return [st.st_size, st.st_mtime_ns, st.st_ctime_ns]
+def _changed(fh, st) -> int:
+    """Windows st_ctime is creation time. Ask for the change time of the open file, or decline to cache it."""
+    if os.name != "nt":
+        return st.st_ctime_ns
+    import ctypes
+    import msvcrt
+
+    handle = ctypes.c_void_p(msvcrt.get_osfhandle(fh.fileno()))
+    # FILE_BASIC_INFO: creation, access, write and change times, then attributes and padding.
+    info = (ctypes.c_longlong * 5)()
+    if ctypes.windll.kernel32.GetFileInformationByHandleEx(handle, 0, ctypes.byref(info), ctypes.sizeof(info)):
+        return info[3] * 100                       # 100 ns ticks
+    return 0
+
+
+def _sign(path: str) -> list | None:
+    with open(path, "rb") as fh:
+        st = os.fstat(fh.fileno())
+        changed = _changed(fh, st)
+        if not changed or not st.st_ino:
+            return None
+        # Also check bytes even when times stand still. Small pictures fit in one read. For large ones
+        # a change outside these blocks relies on the file's real change time, not its saved write time.
+        n = 4096
+        if st.st_size <= 3 * n:
+            data = fh.read()
+        else:
+            data = fh.read(n)
+            fh.seek((st.st_size - n) // 2)
+            data += fh.read(n)
+            fh.seek(-n, os.SEEK_END)
+            data += fh.read(n)
+        return [st.st_size, st.st_mtime_ns, changed, st.st_dev, st.st_ino, hashlib.sha256(data).hexdigest()]
 
 
 def _read(path: str) -> str:
@@ -72,13 +103,13 @@ def of_files(paths, store: str = "") -> dict[str, str]:
     out, signs, todo = {}, {}, []
     for p in dict.fromkeys(paths):
         try:
-            signs[p] = _sign(os.stat(p))
+            signs[p] = _sign(p) if store else None
         except OSError:
             out[p] = "-"
             continue
         row = known.get(p)
-        if isinstance(row, list) and len(row) == 4 and row[:3] == signs[p] and isinstance(row[3], str):
-            out[p] = row[3]
+        if signs[p] and isinstance(row, list) and row[:-1] == signs[p] and isinstance(row[-1], str):
+            out[p] = row[-1]
         else:
             todo.append(p)
 
@@ -96,7 +127,7 @@ def of_files(paths, store: str = "") -> dict[str, str]:
         new = {}
         for p in todo:
             try:                                   # (written while it was read, or a moment ago: read again next time)
-                if out[p] != "-" and _sign(os.stat(p)) == signs[p] and now - signs[p][1] / 1e9 > FRESH:
+                if out[p] != "-" and signs[p] and now - signs[p][1] / 1e9 > FRESH and _sign(p) == signs[p]:
                     new[p] = [*signs[p], out[p]]
             except OSError:
                 pass

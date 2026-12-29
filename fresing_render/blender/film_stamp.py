@@ -38,7 +38,9 @@ NOT_PICTURE = {
     "brand_color1", "brand_color2", "tree_search", "tree_depth", "isolated", "assets_source", "assets_version", "find_text",
     "find_in_selected", "face_group", "face_only_copy", "face_painting", "rule_set", "rule_set_data", "report_title",
     "unmatched", "small_part_mm", "out_folder", "out_place", "last_render", "last_quick_look", "last_message", "loops_note",
-    "lead_pick", "lead_rec", "lead_last", "lead_pose_a", "lead_pose_b", "active_shot", "anim_baked", "anim_restore_camera",
+    "lead_pick", "lead_rec", "lead_last", "lead_pose_a", "lead_pose_b", "lead_overlap",  # Order by stages writes start and end
+    "ground_kind", "ground_thickness", "cable_speed",   # for the next cable, not the ones already laid
+    "active_shot", "anim_baked", "anim_restore_camera",
     "anim_restore_saved", "anim_bars", "bars_view", "ws_name", "ws_data", "ws_ticks", "saved_by", "panels_open", "live_update",
     "env_show_in_view", "people_preview", "view_frame", "view_space", "show_joints", "next_hidden", "rendered_once",
     "setup_kind", "setup_step", "model_count", "use_gpu", "finish_in_view", "finish_card_view", "bounds_valid", "bounds_min",
@@ -47,7 +49,8 @@ NOT_PICTURE = {
 NOT_PICTURE_START = ("still_logo", "wm_", "turntable_", "pv_", "out_", "queue_")      # stills, other films, the finishing
 # a step or list row: shown or worked out while playing or building, a name for the user only
 NOT_ROW = {"rna_type", "position", "seq_preview", "value", "along_info", "last", "step_file", "source", "last_bake",
-           "FRCylinder.stroke", "FRDrive.home"}
+           "FRCylinder.stroke", "FRDrive.home", "FRLeadRow.stage",
+           "FRLeadMotion.seconds", "FRLeadMotion.description", "FRLeadMotion.in_menu"}  # defaults for new steps and the menu
 FILM = ("tail", "start_shot", "shape_fit", "fps")     # of the animation itself; its video's finishing is made anew anyway
 
 _NODE_UI = {"location", "location_absolute", "width", "height", "dimensions", "color", "use_custom_color", "label", "parent",
@@ -305,10 +308,25 @@ class Stamp:
     def mesh(self, me) -> None:
         self.add(len(me.vertices), len(me.edges), len(me.loops), len(me.polygons))
         self.attributes(me, exact=me.session_uid in self.exact)
-        if me.shape_keys is not None:
-            self.add([(k.name, self.num(k.value), k.mute, k.relative_key.name) for k in me.shape_keys.key_blocks])
-            self.keys(me.shape_keys)
+        self.shape_keys(me)
         self.add([self.block(m) for m in me.materials])
+
+    def shape_keys(self, data) -> None:
+        """A key can change the shape without moving any point of the base mesh or curve."""
+        keys = data.shape_keys
+        if keys is None:
+            return
+        self.add(keys.use_relative, self.num(keys.eval_time) if not keys.use_relative else None)
+        for k in keys.key_blocks:
+            self.add(k.name, self.num(k.value), k.mute, k.relative_key.name, k.vertex_group,
+                     (k.interpolation, self.num(k.frame)) if not keys.use_relative else None, len(k.data))
+            if isinstance(data, bpy.types.Mesh):
+                points = np.empty(3 * len(k.data), np.float32)
+                k.data.foreach_get("co", points)
+                self.h.update(points)
+            else:                                         # curves can mix plain points and Bezier handles
+                self.add([self.plain(p) for p in k.data])
+        self.keys(keys)
 
     def attributes(self, me, exact: bool) -> None:
         for at in me.attributes:
@@ -334,6 +352,7 @@ class Stamp:
 
     def curve(self, cu) -> None:
         self.add(self.plain(cu, leave=("splines", "shape_keys")))
+        self.shape_keys(cu)
         for sp in cu.splines:
             self.add(self.plain(sp, leave=("points", "bezier_points")), len(sp.points), len(sp.bezier_points))
             for rows, name, w in ((sp.points, "co", 4), (sp.points, "radius", 1), (sp.bezier_points, "co", 3),
@@ -413,6 +432,24 @@ class Stamp:
         if ob.animation_data is not None:
             self.keys(ob)
 
+    def collections(self, root, obs) -> None:
+        """Track all paths to an object, including an ordinary link alongside a hidden one. Use the same stable order as
+        the objects themselves, leaving out things drawn anew each frame."""
+        rows = [(root, ())]
+        paths = {}
+        while rows:
+            lc, path = rows.pop()
+            flags = (lc.exclude, lc.holdout, lc.indirect_only, lc.collection.hide_render)
+            if any(flags):
+                path += ((lc.name, flags),)
+            paths.setdefault(path, []).append(lc.collection)
+            rows.extend((child, path) for child in lc.children)
+        if len(paths) == 1 and () in paths:              # every path renders normally
+            return
+        order = {ob.session_uid: i for i, ob in enumerate(obs)}
+        for path, collections in sorted(paths.items()):
+            self.add(path, sorted({order[o.session_uid] for col in collections for o in col.objects if o.session_uid in order}))
+
     # -- all of it ----------------------------------------------------------------------------------------------------
 
     def run(self, setup: dict) -> str:
@@ -444,12 +481,7 @@ class Stamp:
         self.keys(sc)
         for vl in sc.view_layers:
             self.add(vl.use, self.plain(vl, leave=("objects", "depsgraph", "layer_collection", "has_export_collections")))
-            rows = [vl.layer_collection]
-            while rows:
-                lc = rows.pop()
-                rows += list(lc.children)
-                if lc.exclude or lc.holdout or lc.indirect_only or lc.collection.hide_render:
-                    self.add(lc.name, lc.exclude, lc.holdout, lc.indirect_only, lc.collection.hide_render)
+            self.collections(vl.layer_collection, obs)
         done = 0
         while done < len(self.todo):                       # (what is read can name more)
             idb = self.todo[done]

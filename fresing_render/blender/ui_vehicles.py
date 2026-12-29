@@ -92,7 +92,10 @@ def field_row(layout, sp: dict, f) -> None:
     if f.sort == "number":
         _number(row, f.id, sp.get(f.id) is None, f)
     elif f.sort == "text":
-        row.prop(bpy.context.window_manager, O.prop_of(f.id), text="", placeholder="As it comes")
+        row.prop(bpy.context.window_manager, O.prop_of(f.id), text="", placeholder="Nothing" if f.blank else "As it comes")
+        if f.blank:
+            op = row.operator("fresing.veh_set", text="Auto", depress=sp.get(f.id) is None)
+            op.path, op.act = f.id, "AUTO"
     elif f.sort == "one":
         _one(row, f.id, f, SP.value(sp, f.id), lambda o: SP.why_not(sp, f.id, o))
     else:

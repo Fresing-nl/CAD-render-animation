@@ -866,6 +866,7 @@ def write_set(res: dict, folder: str, say=None) -> dict:
         used.add(f.lower())
         path = os.path.join("STL", f + ".stl")
         a = V.min(0)
+        print_set.note(folder, path)
         files.write_stl(os.path.join(folder, path), V - a, T, p.name)
         bad = files.check(*files.read_stl(os.path.join(folder, path)), size, p.solid.volume(), st["space"])
         if not bad and len([c for c in p.solid.decompose() if c.volume() > 0.05]) > 1:
@@ -880,17 +881,20 @@ def write_set(res: dict, folder: str, say=None) -> dict:
                       "parts": len(p.parts), "order": i + 1})
     for b, got in sorted(by_bed.items()):
         path = f"{name} plate {b + 1}.3mf"
+        print_set.note(folder, path)
         files.write_3mf(os.path.join(folder, path), got, f"{st['name']} 1:{st['ratio']:g} plate {b + 1}")
         wrong += _back_3mf(os.path.join(folder, path), path, got, st["space"])
         out.append(path)
     if st["strip"]:
         got = [(nm, *as_mesh(m.translate((10, 10, 0))), (0.95, 0.6, 0.1)) for nm, m in print_plate.gap_strip()]
         path = "Gap test - print this first.3mf"
+        print_set.note(folder, path)
         files.write_3mf(os.path.join(folder, path), got, "Gap test")
         out.append(path)
         wrong += _back_3mf(os.path.join(folder, path), path, got, st["space"])
     say(0.97, "Drawing the picture sheet")
     path = f"{name} - how to build it.pdf"
+    print_set.note(folder, path)
     print_sheet.write(os.path.join(folder, path), res, table)
     out.append(path)
     with open(os.path.join(folder, path), "rb") as fh:
@@ -902,10 +906,7 @@ def write_set(res: dict, folder: str, say=None) -> dict:
                "bought": sorted(res["bought"].items()), "notes": [list(x) for x in res["notes"]], "wrong": wrong,
                "beds": res["beds"], "times": res["times"], "parts": res["parts"], "printed": res["printed"],
                "seconds": round(res["seconds"], 1), "project": res.get("project", "")}
-    with open(os.path.join(folder, LIST), "w", encoding="utf-8") as fh:
-        json.dump(listing, fh, indent=1, default=float)
-    print_set.settle(folder)
-    return listing
+    return print_set.seal(folder, listing)
 
 
 # ---- a program of its own ------------------------------------------------------------------------------------------

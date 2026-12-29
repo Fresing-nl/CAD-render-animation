@@ -3,10 +3,12 @@ folder holds the whole old set or the whole new one."""
 
 from __future__ import annotations
 
+import builtins
 import errno
 import glob
 import json
 import os
+import random
 import signal
 import subprocess
 import sys
@@ -268,3 +270,226 @@ def test_the_program_killed_at_any_moment(made, tmp_path):
         return True
     with ThreadPoolExecutor(4) as pool:
         assert all(pool.map(rounds, range(4)))
+
+
+# ---- task 0965: only what the app wrote goes ------------------------------------------------------------------------
+
+def test_a_list_of_somebody_else_is_no_set_of_ours(made, tmp_path):
+    """0959a finding 1: a folder with a print.json that names the user's own files."""
+    out = str(tmp_path / "Model")
+    os.makedirs(out)
+    open(os.path.join(out, "slicer.3mf"), "w").write("mine")
+    json.dump({"files": ["slicer.3mf"], "ratio": 100}, open(os.path.join(out, S.LIST), "w"))
+    got = pm.write(made[100], out)
+    assert got["folder"] == out + " (2)" and whole(got["folder"]) == 100
+    assert open(os.path.join(out, "slicer.3mf")).read() == "mine" and len(os.listdir(out)) == 2
+
+
+def test_the_users_files_stay_whatever_they_are_called(made, tmp_path):
+    """A half-made file of his, one saved over a plate of ours, an empty folder, a folder with the name of a new file."""
+    out = str(tmp_path / "Model")
+    pm.write(made[200], out)
+    got = S.read(out)
+    plate = next(f for f in got["files"] if "plate" in f)
+    for n in ("mine.3mf", "mine.3mf.part", plate + ".part", plate, os.path.join("STL", "own.stl")):
+        open(os.path.join(out, n), "w").write("mine " + n)
+    os.makedirs(os.path.join(out, "empty"))
+    pm.write(made[100], out)
+    for n in ("mine.3mf", "mine.3mf.part", plate + ".part", os.path.join("STL", "own.stl")):
+        assert open(os.path.join(out, n)).read() == "mine " + n
+    assert open(os.path.join(out, plate[:-4] + " (yours).3mf")).read() == "mine " + plate
+    assert os.path.isdir(os.path.join(out, "empty")) and os.listdir(tmp_path) == ["Model"]
+    assert S.read(out)["ratio"] == 100 and S._whole(out)
+
+
+@pytest.mark.parametrize("kind", (".stl", ".3mf", ".pdf", S.LIST))
+def test_a_disk_that_is_full_at_the_last_flush_leaves_the_old_set(made, tmp_path, monkeypatch, kind):
+    """0959a finding 2: the disk says it only at the flush of one file."""
+    out = str(tmp_path / "Model")
+    pm.write(made[100], out)
+    real, was = os.fsync, builtins.open
+    names = {}
+
+    def opened(path, *a, **k):
+        fh = was(path, *a, **k)
+        names[fh.fileno()] = str(path)
+        return fh
+
+    def flush(err):
+        def f(fd):
+            if names.get(fd, "").endswith(kind):
+                raise OSError(err, "x")
+            real(fd)
+        return f
+    with monkeypatch.context() as m:
+        m.setattr(S, "open", opened, raising=False)
+        m.setattr(os, "fsync", flush(errno.ENOSPC))
+        with pytest.raises(OSError):
+            pm.write(made[200], out)
+        assert whole(out) == 100 and os.listdir(tmp_path) == ["Model"]
+        m.setattr(os, "fsync", flush(errno.EINVAL))              # a share that knows no flush is no fault
+        pm.write(made[200], out)
+    assert whole(out) == 200 and os.listdir(tmp_path) == ["Model"]
+
+
+def test_the_rest_of_an_older_set_never_takes_the_place_of_the_last_one(made, tmp_path):
+    """Two old folders aside: a rest that was held, and the last whole set, cut off between the renames."""
+    out = str(tmp_path / "Model")
+    pm.write(made[200], out)
+    rest = S._aside(out)
+    os.rename(out, rest)
+    os.remove(os.path.join(rest, S.read(rest)["files"][0]))
+    new = S.fresh(str(tmp_path / "other"))
+    pm.write_set(made[100], new)
+    os.rename(new, rest + " (2)")
+    S.fresh(out)
+    assert whole(out) == 100 and not S._asides(out)
+
+
+def test_an_old_set_of_another_project_is_not_cleared_away(made, tmp_path):
+    out = str(tmp_path / "Model")
+    for ratio, who, to in ((100, "one", S._aside(out)), (200, "two", out)):
+        new = S.fresh(str(tmp_path / "x"))
+        pm.write_set({**made[ratio], "project": who}, new)
+        os.rename(new, to)
+    S.recover(out, ["two"])
+    assert whole(out) == 200 and whole(out + " (2)") == 100
+
+
+def test_a_set_left_half_done_takes_nothing_of_the_user_with_it(made, tmp_path):
+    out = str(tmp_path / "Model")
+    new = S.fresh(out)
+    for n in ("a.3mf", "STL/b.stl"):
+        S.note(new, n)
+        open(os.path.join(new, n), "w").write("half")
+    open(os.path.join(new, "his.3mf"), "w").write("mine")
+    older = time.time() - 2 * S.STALE
+    for p in (new, os.path.join(new, "STL")):
+        os.utime(p, (older, older))
+    S.fresh(out)
+    assert os.listdir(new) == ["his.3mf"]
+
+
+def _random_folder(seed: int, root: str) -> set:
+    """One project's folder through some Makes, each with a stop, a full disk or a held file at a random step, and the user at
+    work between them. After every step: each file of the user's is somewhere, and so is one whole set."""
+    rng = random.Random(seed)
+    out = os.path.join(root, "Model")
+    os.makedirs(root)
+    mine: set = set()
+    sets: list = []                                             # what each finished set holds: {name: bytes}
+    seen = set()
+
+    def files():
+        for d, _dirs, names in os.walk(root):
+            for n in names:
+                with real["open"](os.path.join(d, n), "rb") as fh:
+                    yield os.path.join(d, n), fh.read()
+
+    def save(path):
+        data = b"user %d %d" % (seed, len(mine))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with real["open"](path, "wb") as fh:
+            fh.write(data)
+        mine.add(data)
+
+    def look():
+        there = dict(files())
+        assert mine <= set(there.values()), (seed, "a file of the user's is gone")
+        if sets:
+            tops = {os.path.join(root, n) for n in os.listdir(root)}
+            assert any(all(there.get(os.path.join(t, n)) == b for n, b in s.items()) for t in tops for s in sets), (seed, "no whole set")
+
+    def user():
+        for _i in range(rng.randint(0, 3)):
+            tops = [os.path.join(root, n) for n in os.listdir(root) if os.path.isdir(os.path.join(root, n))] or [out]
+            top = rng.choice(tops)
+            n = rng.choice(["slicer.3mf", "slicer.3mf.part", "plate 1.3mf", "STL/a.stl", "STL/his.stl", "sub/x/notes.txt", "b.pdf",
+                            "plate 1 (yours).3mf"])
+            path = os.path.join(top, *n.split("/"))
+            if os.path.exists(path):
+                with real["open"](path, "rb") as fh:
+                    old = fh.read()
+                if old in mine:
+                    continue                                    # (he would lose it himself)
+                for s in sets:
+                    if s.get(n) == old:                         # saved over one of ours: that set goes without it
+                        del s[n]
+            save(path)
+
+    real = {"open": builtins.open, **{n: getattr(os, n) for n in (*OPS, "fsync")}}
+    if rng.random() < 0.3:                                      # a folder of his was there first, with a list of his own
+        save(os.path.join(out, "slicer.3mf"))
+        data = json.dumps({"files": ["slicer.3mf"], "seed": seed}).encode()
+        with real["open"](os.path.join(out, S.LIST), "wb") as fh:
+            fh.write(data)
+        mine.add(data)
+    for turn in range(rng.randint(3, 5)):
+        user()
+        fault = None if turn == 0 else rng.choice(["stop", "stop after", "full", "held", None])
+        at, n = rng.randint(1, 30), [0]
+
+        def step(name):
+            def f(*a, **k):
+                n[0] += 1
+                if n[0] == at and fault:
+                    seen.add(fault)
+                    if fault == "stop":
+                        raise PowerCut
+                    if fault == "stop after":
+                        real[name](*a, **k)
+                        raise PowerCut
+                    if fault == "held" and name != "fsync":
+                        raise OSError(errno.EIO, "refused")
+                    if fault == "full" and name == "fsync":
+                        raise OSError(errno.ENOSPC, "full")
+                return real[name](*a, **k)
+            return f
+        want = {f: b"app %d %d %s" % (seed, turn, f.encode()) for f in rng.sample(
+            ["STL/a.stl", "STL/b.stl", "STL/c.stl", "plate 1.3mf", "plate 2.3mf", "b.pdf"], rng.randint(2, 6))}
+        with pytest.MonkeyPatch.context() as m:
+            for name in (*OPS, "fsync"):
+                m.setattr(os, name, step(name))
+            new = None
+            try:
+                new = S.fresh(out)
+                for f, b in want.items():
+                    S.note(new, f)
+                    with real["open"](os.path.join(new, f), "wb") as fh:
+                        fh.write(b)
+                    if fault == "stop" and rng.random() < 0.05:
+                        raise PowerCut
+                S.seal(new, {"files": list(want), "ratio": 1.0 + turn})
+                sets.append(dict(want))
+                S.put(new, out)
+            except PowerCut:
+                pass
+            except OSError:
+                if new:
+                    S.drop(new)
+                sets[:] = [s for s in sets if s != want]
+        look()
+    user()
+    last = {f: b"last %d" % seed for f in ("STL/a.stl", "plate 1.3mf")}      # and one Make that nothing stops
+    new = S.fresh(out)
+    for f, b in last.items():
+        S.note(new, f)
+        with real["open"](os.path.join(new, f), "wb") as fh:
+            fh.write(b)
+    S.seal(new, {"files": list(last), "ratio": 9.0})
+    sets.append(last)
+    to = S.put(new, out)[0]
+    look()
+    assert S._whole(to)["ratio"] == 9.0 and not to.startswith("~"), seed
+    app = {b for p, b in files() if p.startswith(to + os.sep) and b not in mine and os.path.basename(p) != S.LIST}
+    assert app == {b"last %d" % seed}, (seed, "a file of an older set is among the new ones")
+    assert not [n for n in os.listdir(root) if n.startswith("~old-")], seed
+    return seen
+
+
+def test_two_hundred_random_folders_lose_nothing(tmp_path, monkeypatch):
+    monkeypatch.setattr("fresing_render.core.picture_file.PAUSE", 0.0)
+    seen = set()
+    for seed in range(200):
+        seen |= _random_folder(seed, str(tmp_path / str(seed)))
+    assert seen == {"stop", "stop after", "full", "held"}

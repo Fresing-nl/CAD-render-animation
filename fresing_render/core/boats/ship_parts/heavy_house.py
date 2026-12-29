@@ -429,7 +429,7 @@ SIDE_HOUSE = House("side_house", "Tall house on the edge of the deck", _side, no
                    mass=lambda v: .10 * v.long * (v.foot + v.over) * total(_high(v)[0]) + 40,
                    fields=(Number("floors", "Floors with the bridge", 4, 10, 1, "", True, G), Number("foot", "Breadth of its foot", 6, 14, .1, "m", True, G), Number("over", "Out over the water", 2, 10, .1, "m", True, G), Number("long", "Length", 14, 30, .1, "m", True, G), PANES),
                    auto={"floors": lambda f: 8, "foot": lambda f: 10.5, "over": lambda f: 6.0, "long": lambda f: 20.0})
-BOW_HOUSE = House("bow_house", "House with open wings, boats and a crane", _make, normal=1.65, places=("fore",), ships=(130, 300), share=.62, weight=0, asks=("beam",), rooms=_rooms, size=lambda v: (v.long, v.wide, total(v)),
+BOW_HOUSE = House("bow_house", "House with open wings, boats and a crane", _make, version=2, normal=1.65, places=("fore",), ships=(130, 300), share=.62, weight=0, asks=("beam",), rooms=_rooms, size=lambda v: (v.long, v.wide, total(v)),
                roof=lambda v: (bridge(v)[0] + .3, bridge(v)[1] - 2.4, bridge(v)[2] - .4, total(v) - .17), eye=lambda v: (bridge(v)[1], top(v) + 1.8), high=lambda v: .45 * total(v), mass=lambda v: .10 * v.long * v.wide * total(v) + 60,
                fields=(Number("floors", "Floors with the bridge", 3, 8, 1, "", True, G), Number("wide", "Breadth", 14, 50, .1, "m", True, G), Number("long", "Length", 14, 34, .1, "m", True, G), PANES, Field("lift", "Crane beside it", (Option("crane", "Folding crane"), Option("none", "None")), True, G)),
                auto={"floors": lambda f: 5, "wide": lambda f: min(f["wide"], .70 * f["beam"]), "long": lambda f: float(np.clip(f["bed"] - 2.2, 16, .55 * f["beam"]))})

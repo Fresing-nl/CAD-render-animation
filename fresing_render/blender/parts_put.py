@@ -145,7 +145,7 @@ def _library(host, kind, s: dict, loc: Vector, axis, turn: float):
     return Spot("part", now, frame, host.name, port=p.name, on_port=q.name, turn=turn, note=note, words=f"on '{name}'")
 
 
-def under(scene, dg, o, d, kind_id: str, s: dict, turn: float = 0.0) -> Spot | None:
+def under(scene, dg, o, d, kind_id: str, s: dict, turn: float = 0.0, *, chosen=()) -> Spot | None:
     """Where the part goes when the mouse's ray is (``o``, ``d``); None = the mouse points at nothing it can stand on."""
     kind = get(kind_id)
     o, d = Vector(o), Vector(d).normalized()
@@ -180,7 +180,7 @@ def under(scene, dg, o, d, kind_id: str, s: dict, turn: float = 0.0) -> Spot | N
             return got
     refused = ""
     if kind_id == "bolt_set" and h.kind == "hole" and h.part == ob.name and h.face >= 0:
-        got = _every_hole(kind, s, dg, ob, h, d, name)
+        got = _every_hole(kind, s, dg, ob, h, d, name, chosen)
         if isinstance(got, Spot):
             return got
         refused = got
@@ -201,7 +201,7 @@ def _row_of(ob, face: int) -> int:
     return -1
 
 
-def _every_hole(kind, s: dict, dg, ob, h, d, name):
+def _every_hole(kind, s: dict, dg, ob, h, d, name, chosen):
     """A bolt set clicked in one hole of a pattern takes all of them (task 0859j, ``FASTENERS-API.md``): a ``Spot``, or a
     text = why not (it goes on the face then, with the size typed)."""
     from ..core.parts import fasteners as F
@@ -224,7 +224,7 @@ def _every_hole(kind, s: dict, dg, ob, h, d, name):
     bottom = at - toward * (hi - lo)
     hit, back, *_rest = hover.ray(bpy.context.scene, dg, bottom + toward * min(2e-3, 0.1 * (hi - lo)), -toward)
     start = kind.settle({}).s
-    more = {key: s[key] for key in ("head", "nuts", "d") if s[key] != start[key]}
+    more = {key: s[key] for key in ("head", "nuts", "d") if key in chosen or s[key] != start[key]}
     if hit and (Vector(back) - bottom).length <= dia and "nuts" not in more:
         more["nuts"] = "tapped"                                           # no room behind the hole for a nut
     try:

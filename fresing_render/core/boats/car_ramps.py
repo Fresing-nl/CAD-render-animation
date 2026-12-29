@@ -5,12 +5,13 @@ A leaf is drawn flat in its own frame (x out from its hinge, y across, z up; its
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import manifold3d as m3
 import numpy as np
 
 from ..vehicles.kit import part
+from ..vehicles.modular import small
 from . import fit as F, plain as PL, ship_kit as K
 from .hull import arrays
 from .cabin import ccw
@@ -19,6 +20,8 @@ from .model import Move
 E = np.array
 LEAN = 87.0                                                             # how steep the big ramp stands when it is folded: it leans out a little, between its two arms
 NICHE = 2.2                                                             # how deep the place is that the big ramp folds up into
+STEEP = 10.0                                                            # degrees: a car drives over no leaf that stands steeper
+FLAP, SIDE_FLAP = 1.0, .55                                              # how far the flaps at a ramp's end reach over its last leaf
 KERB = .34                                                              # how far a leaf's side beams stand over what one drives on
 
 
@@ -58,14 +61,45 @@ class Corner:
     def leaves(self):
         return .55 * self.long, .31 * self.long, .14 * self.long
 
-    def angles(self):
-        """(first leaf, the bend to the second) in degrees when it is down: the first nearly level, the others go down to the quay at 7 degrees at most where that can be."""
+    @property
+    def thick(self):
+        """How deep the first leaf's side beams are at its end."""
+        return .052 * self.leaves()[0] + .10
+
+    def _down(self):
+        """(lies on the quay, first leaf, the others against the level) in degrees: the first as near to level as it can be, its hinge under it stays off the quay, the flaps at the end lie on it."""
         l1, l2, l3 = self.leaves()
-        low = self.quay + max(.09 * (l2 + l3), .052 * l1 + .48)             # (the hinge between them hangs under the plates: it stays off the quay)
-        z = min(max(self.z - .02 * l1, low), max(low, self.quay + .125 * (l2 + l3)))
-        a = math.asin(np.clip((z - self.z) / l1, -.4, .4))
-        b = -math.asin(np.clip((z - self.quay - .24) / (l2 + l3), 0, .4))
-        return math.degrees(a), math.degrees(b - a)
+        d, quay = self.thick, self.quay
+        a = np.radians(np.linspace(-STEEP, STEEP, 401))
+        pin = self.z + l1 * np.sin(a) - (d + .10) * np.cos(a)
+        b, ok = _reach(quay + LIES - pin, l2 + .05 + l3 + FLAP, d + .01)
+        ok &= np.abs(b) <= math.radians(STEEP) + 1e-9
+        ok &= pin - .22 >= quay + .10                                    # (the eyes of the hinge between them)
+        x = _edge(self)
+        ok &= self.z + x * np.sin(a) - (.75 * d + .25 * d * x / l1 + .05) * np.cos(a) >= quay + .02         # the quay's edge lies under the first leaf
+        for q, z in ((l2, .66 * d + .05), (l2 + .05, .68 * d + .10)):   # the beams of the other two, from the pin
+            ok &= pin + q * np.sin(b) + z * np.cos(b) >= quay
+        if not ok.any():
+            q = -STEEP if self.z > quay + 1.5 else STEEP                 # as far as it goes: it hangs over the quay, or points up at it
+            return False, q, min(q, 0.0)
+        low = quay + max(.09 * (l2 + l3), .052 * l1 + .48)
+        z = min(max(self.z - .02 * l1, low), max(low, quay + .125 * (l2 + l3)))
+        want = math.asin(np.clip((z - self.z) / l1, -.4, .4))
+        i = int(np.argmin(np.where(ok, np.abs(a - want), 9.0)))
+        return True, math.degrees(a[i]), math.degrees(b[i])
+
+    def lies(self) -> bool:
+        """Can it lie on this quay with no leaf steeper than ``STEEP``?"""
+        return self._down()[0]
+
+    def angles(self):
+        """(first leaf, the bend to the second) in degrees when it is down."""
+        _, a, b = self._down()
+        return a, b - a
+
+    def straight(self) -> float:
+        """How steep it would be all along, in degrees."""
+        return math.degrees(math.asin(np.clip((self.z - self.quay) / (self.long + FLAP), -1, 1)))
 
     def reach(self):
         return self.mid + self.out * (self.long + 1.2) + self.across * self.wide / 2 + E([0, 0, self.quay])
@@ -82,8 +116,51 @@ class Slot:
     long: float
     quay: float
 
+    def _down(self):
+        """(lies on the quay, its angle in degrees)"""
+        q, ok = _reach(self.quay + LIES - self.z, self.long + SIDE_FLAP, -.09)
+        ok = ok and abs(q) <= math.radians(STEEP) + 1e-9
+        for x in (.98 + GAP, self.long):                                 # its beams, from where the quay's edge may be to their end
+            deep = SIDE_THICK - (SIDE_THICK - .10) * x / self.long + .05
+            ok = ok and self.z + x * math.sin(q) - deep * math.cos(q) >= self.quay
+        return (True, math.degrees(q)) if ok else (False, -STEEP if self.z > self.quay + 1.0 else 0.0)
+
+    def lies(self) -> bool:
+        return self._down()[0]
+
     def angle(self):
-        return -math.degrees(math.asin(np.clip((self.z - self.quay - .22) / self.long, -.35, .35)))
+        return self._down()[1]
+
+    def straight(self) -> float:
+        return math.degrees(math.asin(np.clip((self.z - self.quay) / (self.long + SIDE_FLAP), -1, 1)))
+
+
+def why_not_down(label, ramp, deck, lo, hi) -> str:
+    """Why this ramp cannot lie on its quay, in a sentence with the quays it does reach between ``lo`` and ``hi``; "" = it can."""
+    if ramp.lies():
+        return ""
+    q = [round(float(h), 1) for h in np.arange(round(lo * 10), round(hi * 10) + 1) / 10 if replace(ramp, quay=float(h)).lies()]
+    steep = ramp.straight()
+    said = f"it would be {steep:.1f} degrees steep, {STEEP:g} is the most" if steep > STEEP else "the quay is too high for it" if ramp.quay > (q[-1] if q else deck - 1) else f"a leaf of it would be steeper than {STEEP:g} degrees"
+    reach = "There is no quay it reaches from there" if not q else f"From there it reaches a quay of {q[0]:g} m" if q[0] == q[-1] else f"From there it reaches a quay of {q[0]:g} to {q[-1]:g} m"
+    return f"From a car deck {deck:.1f} m over the water the {small(label)} cannot lie on a quay {ramp.quay:.1f} m high: {said}. {reach}"
+
+
+LIES = .02                                                              # the flaps' lower edge over the quay
+GAP = 1.0                                                               # the least there is between her side and the quay's edge
+SIDE_THICK = .62                                                        # how deep the side ramp's beams are at its hinge
+
+
+def _reach(h, x, z):
+    """The angle at which the point (x, z) of a leaf comes ``h`` over its hinge, and whether there is one."""
+    q = np.asarray(h) / math.hypot(x, z)
+    return np.arcsin(np.clip(q, -1, 1)) - math.atan2(z, x), np.abs(q) <= 1
+
+
+def _edge(C) -> float:
+    """Where the quay's edge first comes under the big ramp, from its hinge."""
+    out = -(C.mid + C.across * C.wide / 2)[1] + C.y                     # how far that corner of its hinge lies inside her side (+ = outside)
+    return float(np.clip((GAP - out) / math.sin(C.turn), 0, C.leaves()[0]))
 
 
 # ------------------------------------------------------------------------------------------------- a leaf
@@ -106,6 +183,8 @@ def leaf(l, w, d0, d1, node, mat="casing", foot=False, flaps=0.0) -> list:
     kerb = KERB if not foot else .12
     out += [_girder("RAMP BEAM", mat, l, -d0, -d1, kerb, kerb * (.35 if foot else 1), s * (w / 2 - .12), .24, node) for s in (-1, 1)]
     if K.light():
+        if foot or flaps:
+            out.append(PL.slab("RAMP FLAP", "winch", l - .1, l + (flaps or FLAP), -w / 2 + .3, w / 2 - .3, -.09, -.03, 0, node))
         return out
     if not foot:
         out += [_girder("RAMP RIB", mat, l, -.92 * d0, -.92 * d1, -.06, -.06, y, .05, node) for y in np.linspace(-w / 2, w / 2, 3 if PL.plain() else 6)[1:-1]]
@@ -122,7 +201,7 @@ def leaf(l, w, d0, d1, node, mat="casing", foot=False, flaps=0.0) -> list:
         n = 5 if foot else 3
         for i in range(n):
             y = (i + .5) / n * (w - .5) - (w - .5) / 2
-            out.append(PL.slab("RAMP FLAP", "winch", l - .1, l + (flaps or 1.0), y - (w - .5) / n / 2 + .04, y + (w - .5) / n / 2 - .04, -.09, -.03, .01, node))
+            out.append(PL.slab("RAMP FLAP", "winch", l - .1, l + (flaps or FLAP), y - (w - .5) / n / 2 + .04, y + (w - .5) / n / 2 - .04, -.09, -.03, .01, node))
     if not PL.plain():                                                  # grips across the two lanes, worn plates between
         P = []
         for x in np.arange(.35, l - .2, .42):
@@ -168,7 +247,7 @@ def quarter(C: Corner, v, M, parts, many, moves, lamps):
     half = C.wide / 2 + 1.9                                             # the niche it folds up into, open to the sky
     M = M - m3.CrossSection([ccw([tuple((O + C.across * y + C.out * d)[:2]) for y, d in ((-half, -NICHE), (half, -NICHE), (half, 1), (-half, 1))])]).extrude(C.top - C.z + 9).translate([0, 0, C.z + .22])
     l1, l2, l3 = C.leaves()
-    w, d = C.wide, .052 * l1 + .10
+    w, d = C.wide, C.thick
     down = v.ramp == "down"
     up1, up2 = LEAN, -181.0
     q1, q2 = C.angles() if down else (up1, up2)
@@ -252,11 +331,6 @@ def quarter(C: Corner, v, M, parts, many, moves, lamps):
     moves["ramp_1"] = Move(tuple(at1), ax, "turn", *sorted((0.0, (up1 - dn1 if down else dn1 - up1))), title="Ramp, first leaf")
     moves["ramp_2"] = Move(tuple(at2), ax, "turn", *sorted((0.0, (up2 - dn2 if down else dn2 - up2))), on="ramp_1", title="Ramp, second leaf")
     moves["ramp_3"] = Move(tuple(at3), ax, "turn", -25, 25, on="ramp_2", title="Ramp, foot")
-    if K.light():
-        for n in ("ramp_1", "ramp_2", "ramp_3"):
-            del moves[n]
-        for p in parts:
-            p.node = "body" if p.node.startswith("ramp_") else p.node
     return M
 
 
@@ -266,10 +340,10 @@ def side(Q: Slot, v, M, parts, many, moves, lamps):
     deep = 1.75
     M = M - m3.Manifold.cube([Q.wide, deep + 9, Q.top - Q.low]).translate([Q.x - Q.wide / 2, Q.y - 9, Q.low])
     R, O = E([[0, 1.0, 0], [-1.0, 0, 0], [0, 0, 1.0]]), E([Q.x, Q.y, 0.0])                                                   # x out to starboard, y forward
-    w, d, down = Q.wide - .75, .62, v.side_ramp == "down"
+    w, d, down = Q.wide - .75, SIDE_THICK, v.side_ramp == "down"
     q = Q.angle() if down else 90.5
     H, R1 = E([-.98, 0, Q.z]), _turn(q)
-    out = _set(leaf(Q.long, w, d, .10, "side_ramp", "upper", flaps=.55) + _hinge(w, "side_ramp", 4, .13), R1, H)
+    out = _set(leaf(Q.long, w, d, .10, "side_ramp", "upper", flaps=SIDE_FLAP) + _hinge(w, "side_ramp", 4, .13), R1, H)
     if not K.light():
         out.append(PL.slab("SILL PLATE", "winch", -deep, -.98 + .16, -w / 2 + .1, w / 2 - .1, Q.z + .03, Q.z + .07, 0))              # (over the hinge)
         n = max(3, round((Q.top - Q.low) / 2.2))
@@ -287,11 +361,7 @@ def side(Q: Slot, v, M, parts, many, moves, lamps):
             e = R1 @ E([(.86 if down else .97) * Q.long, s * (w / 2 - .12), KERB + .03]) + H
             out.append(_wire(E([-.62, s * (w / 2 - .2), Q.top - .45]), e, .02))
     parts += _set(out, R, O)
-    if not K.light():
-        moves["side_ramp"] = Move(tuple(R @ H + O), (-1.0, 0, 0), "turn", *sorted((0.0, 90.5 - Q.angle() if down else Q.angle() - 90.5)), title="Side ramp")
-    else:
-        for p in parts:
-            p.node = "body" if p.node == "side_ramp" else p.node
+    moves["side_ramp"] = Move(tuple(R @ H + O), (-1.0, 0, 0), "turn", *sorted((0.0, 90.5 - Q.angle() if down else Q.angle() - 90.5)), title="Side ramp")
     return M
 
 
