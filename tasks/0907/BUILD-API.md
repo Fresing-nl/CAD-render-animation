@@ -36,6 +36,7 @@ their places on the line, the machine only decides how many are there.
 
 ## Worth knowing
 
+- The machine is drawn at work: its rail arms reach 1.77 m from the middle (its sides 1.50), the crawler and the blade stand on the ballast, 0.40 m under the rail. To travel over a finished track the arms fold in and the crawler, the blade and the gripper lift: not made yet.
 - The clip wagon's belt has no guides at its sides: the gantry's claws come down there. The machine's own guides open like a funnel at the joint.
 - The gantry's arms swing in over the rails round their post (`ARM POST`); drawn they look forward.
 - The gantry's cab is entered by a ladder that folds down at its back, while no stack is under it.

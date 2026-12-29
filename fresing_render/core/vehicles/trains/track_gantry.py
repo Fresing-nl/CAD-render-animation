@@ -238,7 +238,7 @@ def dressing(s, v, X):
 
 
 MODULES = (
-    Thing("track_gantry", "Gantry that brings the sleepers forward", gantry, version=1, where="roof", kinds=("rail_wagon",), room=lambda v: LONG + v.back, high=lambda v: TOP_ + .13, limit="gantry", weight=.05,
+    Thing("track_gantry", "Gantry that brings the sleepers forward", gantry, version=1, where="roof", kinds=("rail_wagon",), room=lambda v: LONG + v.back, high=lambda v: TOP_ + .17, limit="gantry", weight=.05,
           mass=lambda v: 13.0 + (7.0 if v.holds == "layer" and v.kind in ("concrete", "two_block") else 2.0 if v.holds == "layer" else 0.0), usual={"back": .60}, needs=(("track_wagon", "Gantry: it runs only on the wagons of a train that builds track"),),
           fields=(Field("holds", "In its claws", (Option("layer", "A layer of sleepers"), Option("none", "Nothing"))), Field("kind", "Sleepers", tuple(Option(i, t) for i, t in KIND_WORDS)), Number("back", "So far behind the wagon's front", 0.0, 3.0, .05, "m"))),
 )
