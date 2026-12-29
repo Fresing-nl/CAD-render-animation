@@ -611,7 +611,7 @@ $Half = '(\.[\w-]+)*\.(tmp|part|new|partial)'                     # what a file 
 $SettingsNames = @(
     '^config/(fresing_render/)?((startup|userpref)\.blend(\d+|@)?|bookmarks\.txt|recent-files\.txt|recent-searches\.txt|platform_support\.txt|stale-pending)$',
     "^config/fresing_[a-z0-9_]+\.(json|log)(\.old|\.bak|\.broken|\.newer|$Half)?$", '^config/\.fresing_locations-\w+\.tmp$',
-    "^config/fresing_update/((status|progress|installing|plan)\.json($Half)?|update\.log(\.old|$Half)?|update example\.log|update_helper\.py|update_window\.(py|ico)($Half)?|backup/not_put_back\.json($Half)?)$",
+    "^config/fresing_update/((status|progress|installing|plan|mend)\.json($Half)?|update\.log(\.old|$Half)?|update example\.log|update_helper\.py($Half)?|update_window\.(py|ico)($Half)?|backup/not_put_back\.json($Half)?)$",
     '^config/(fresing_update/(p\d+-)?fresing_render-|fresing_assets_update/(p\d+-)?FresingAssets-)[\d.]+(-\d+)?\.zip(\.part)?$',
     "^config/fresing_pccheck/((history|running)\.json($Half)?|last_run\.txt($Half)?|cancel\.flag|pictures/[^/]+/[a-z0-9_. -]+\.png)$",
     "^config/fresing_queue/(queue\.json(\.bak|\.lock|$Half)?|open_apps/app_\d+\.json($Half)?)$",
@@ -630,7 +630,7 @@ function Is-SettingsFile([string]$rel, $b, [string]$stamp) {
     foreach ($name in $SettingsNames) { if ($rel -cmatch $name) { return $true } }
     if ($rel -match '^(scripts/startup/bl_app_templates_user/fresing_render|config/fresing_update/backup/app_template[^/]*)/[^/]+$') { return $AppLayout.ContainsKey("$($b.Name)/portable/$rel") }
     # the safety copy of an update, the extension, and the libraries Blender unpacked for it: each by its own list
-    if ($rel -match '^config/fresing_update/backup/(fresing_render[^/]*)/(.+)$') {
+    if ($rel -match '^config/fresing_update/backup/(fresing_render[^/]*|kept)/(.+)$') {
         $copy, $in = $Matches[1], $Matches[2]
         return ($b.Backups.ContainsKey($copy) -and (Is-ExtensionFile $in $b.Backups[$copy] $stamp))
     }

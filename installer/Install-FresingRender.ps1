@@ -802,6 +802,27 @@ function Take-OwnOut {
     }
   }
 }
+# Task 0973: an in-app update that was stopped half-way left a note and a safety copy. The update helper (a copy of it lies there
+# too) puts a whole version back first, so this install starts from one. It could not: the copy stays, the install goes on.
+$UpdateDir = Join-Path $Portable "config\fresing_update"
+$StopNote = Join-Path $UpdateDir "backup\not_put_back.json"
+$StopHelper = Join-Path $UpdateDir "update_helper.py"
+$BlenderPython = Join-Path $BlenderDir "$BlenderSeries\python\bin\python.exe"
+if ((Test-Path -LiteralPath $StopNote) -and (Test-Path -LiteralPath $StopHelper) -and (Test-Path -LiteralPath $BlenderPython)) {
+    Step "Putting right what a stopped update left (up to two minutes)"
+    $old = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+    $global:LASTEXITCODE = 1
+    & $BlenderPython -I -X utf8 $StopHelper --here $UpdateDir (Join-Path $ExtRoot "user_default\fresing_render") (Join-Path $Portable "scripts\startup\bl_app_templates_user\fresing_render") 2>&1 | Out-Null
+    $mended = $LASTEXITCODE
+    $ErrorActionPreference = $old
+    if ($mended -eq 3) { throw "Fresing Render is installing an update right now. Wait until it is done, then run the installer again." }
+    if ($mended -eq 0) { Write-Host "   A whole version stands again" } else { Write-Host "   That did not work; its safety copy stays in $UpdateDir\backup. The install goes on" -ForegroundColor Yellow }
+}
+# Task 0973: Blender's installer leaves its lock behind when it is ended half-way (a power cut) and then refuses every later
+# install ("lock is held by other session"). No Blender of this folder runs now (asked at the start): the lock is nobody's.
+foreach ($repo in "user_default", "fresing") {
+    Remove-Item -LiteralPath (Join-Path $ExtRoot "$repo\.blender_ext\index.lock") -Force -ErrorAction SilentlyContinue
+}
 Put-OwnBack
 Keep-OwnLayout
 

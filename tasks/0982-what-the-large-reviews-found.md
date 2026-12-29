@@ -64,14 +64,14 @@ The lead read the code lines of the ones marked •; the others are the second A
 
 # 0986 – Coupling, change, water depth, ramp, letters, logos (the second AI builds)
 
-**Branch:** `task/0986-vehicles-keep-links`. **Files:** those in the fix rows of `tasks/0975/c/REVIEW-2nd.md`. All seven of 0975c. 1: keys in strips and drivers move along like plain keys do since 0968, or the change says what it drops **before** it does it. 5: look for letters that read backwards on **every** vehicle, ship and train with words on both sides, not on the bus alone.
+**Branch:** `task/0986-vehicles-keep-links`. **Files:** those in the fix rows of `tasks/0975/c/REVIEW-2nd.md`. All seven of 0975c. **Also** (lead, 29 Dec evening; steps there): `tasks/0998/b/REVIEW-2nd.md` **5** (coupling hides a trailer that was keyed to appear), `tasks/0998/c/REVIEW-2nd.md` **1** (a refused Change takes the lamps' keys) and the **first fault** of `tasks/0996/f/REVIEW-2nd.md`: coupling two vehicles that stand there asks the same fifth-wheel limit as the configurator and says so. 1: keys in strips and drivers move along like plain keys do since 0968, or the change says what it drops **before** it does it. 5: look for letters that read backwards on **every** vehicle, ship and train with words on both sides, not on the bus alone.
 
 # 0987 – What one hands out, and the queue (the second AI builds)
 
 **a** · **Branch:** `task/0987a-what-one-hands-out`. **Files:** `blender/web3d.py`, `ops_web3d.py`, `ops_export_mesh.py`, `core/export_mesh.py`, `core/instructions_sheet.py`; guide where it promises it; tests. All four of 0977e.
 - **2 • first – it can show a client what was to stay hidden:** with "Hide part names" on, no own word, label, file name or id of a part is anywhere in the page's file, whatever else is on or off. The test reads the whole file, with every tick in both positions.
 - **1 •** only a zip that this app made for that page is removed (told by what is in it), else it stays and the result says so.
-**b** · **Branch:** `task/0987b-queue-keeps-what-was-queued`, after 0971. **Files:** `blender/queue.py`, `states.py`, `ops_motion.py`, `estimate.py`, `video.py`, `callouts.py`, `core/brand.py`; guide `060-cables.md` (the slide selection, 0977a 7); tests. All six of 0977f, and 0977a's fix rows. The rule: what is queued is rendered as it was when it was queued, or the row says what changed.
+**b** · **Branch:** `task/0987b-queue-keeps-what-was-queued`, after 0971. **Files:** `blender/queue.py`, `states.py`, `ops_motion.py`, `estimate.py`, `video.py`, `callouts.py`, `core/brand.py`; guide `060-cables.md` (the slide selection, 0977a 7); tests. All six of 0977f, and 0977a's fix rows. **Also** `tasks/0998/b/REVIEW-2nd.md` **4**: Current view says when a drive was changed after it was queued. After 1000h, in the same chat. The rule: what is queued is rendered as it was when it was queued, or the row says what changed.
 
 # 0988 – Lessons and demo never cost work (the second AI builds)
 
@@ -135,5 +135,13 @@ it moves the file (the checksum is lost). Now the file goes by the checksum in i
 libraries, unpacked by Blender's own code. (Also red there: `test_mine_has_the_two_folders`, known to fail at random.)
 **Model · effort:** Opus · High, right: the installer rules and the helper's findings needed it.
 
-**b – the render server** (the second AI builds) · **Branch:** `task/0990b-server-every-picture`. **Files:** `server/sender.py`, `farm.py`, `share.py`, `receiver.py`, `blender/server_link.py`; tests. Findings 9, 10, 11, 3, 12. The server throws a run away only after the PC has said, picture by picture with checksums, that it has them; that holds over a restart of either side.
+**b – the render server** (the second AI builds) · **Branch:** `task/0990b-server-every-picture`. **Files:** `server/sender.py`, `farm.py`, `share.py`, `receiver.py`, `blender/server_link.py`; tests. Findings 9, 10, 11, 3, 12. **Also** `tasks/0998/b/REVIEW-2nd.md` **1**: only the earlier pictures this job and this range need go to the server. The server throws a run away only after the PC has said, picture by picture with checksums, that it has them; that holds over a restart of either side.
 **Done when** also: 100 films with a stop of either side at a random moment, a full disk and an unreadable picture: every picture right on the PC, or the run still on the server with the reason on the screen.
+
+## Report 0984a – the program that is written
+
+Reproduced all six on 200ee0c55. Both approaches reached Z11 at rapid, including the 2 mm allowance case. The new programs approach at feed and keep every rapid above even the raw block. The reader checks the rounded moves before writing. A selected holder is checked at its widest radius against a conservative stock grid across tools. Only fully swept cells count as cleared. A short T2 holder failed on intact stock and passed after T1 cleared it. This can refuse a tight but possible cut. Start with the tip clear. Check the actual machine, spindle, clamps, changer and program in the control’s simulation first.
+
+Roughing covers the whole block. Manual 5 rpm and 2 mm/min now give S5 and F2, with F1 on entry. Parentheses in names read cleanly. The X99 destination survived Make, and A exported X1 after B wrote X2. New unsaved paths are private to each Make. A changed destination needs fresh confirmation, including the first Make. Build and export check the stored program signature.
+
+Linux, Blender 5.2.3. 56 toolpath and CNC checks passed, including 100 seeded random box pairs with varied sizes and directions, all four roughers and three finishing kinds. Read-back sweeps against solid boxes, disjoint bounds then Manifold intersections, found no rapid cut or part intrusion above 1e-8 mm³. Curved CAD test within its existing 0.01 mm limit. Guide built and precheck passed. No physical cuts or Windows test locally. Codex GPT-6, requested GPT-6.3 Astra · High. Exact picker settings unavailable. High suits the risk. No subagents.

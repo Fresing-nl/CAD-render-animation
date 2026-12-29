@@ -154,6 +154,7 @@ THEIRS = {k: f"mine {i}" for i, k in enumerate((
 WHEEL = "extensions/.local/lib/python3.13/site-packages/"
 DLL = f"msvcp140-{hashlib.sha256(b'dll').hexdigest()[:32]}.dll"        # (delvewheel: the start of its SHA-256 in its name)
 OURS = {"config/fresing_update/status.json": "{}", "config/fresing_update/update.log": "x", "config/fresing_update/plan.json": "{}",
+        "config/fresing_update/mend.json": "{}", "config/fresing_update/update_helper.py.new": "x",
         "config/fresing_update/p12-fresing_render-0.3.1.zip.part": "zip", "config/fresing_assets_update/FresingAssets-1.0.0.zip": "zip",
         "config/fresing_queue/queue.json": "{}", "config/fresing_queue/queue.json.bak": "{}", "config/fresing_queue/queue.json.lock": "",
         "config/fresing_queue/open_apps/app_12.json": "{}", "config/fresing_queue/runs/2026-12-29_1/status.json": "{}",
@@ -193,6 +194,17 @@ def test_2_blender_still_loses_the_sum_of_a_library_file_it_moves():
     old = f"manifold3d-3.data/platlib/{DLL}"
     row = W._wheel_record_csv_remap(f"{old},sha256={'A' * 43},3\n", {old: DLL}).decode()
     assert row in (",".join([DLL, *old]) + "\n", f"{DLL},sha256={'A' * 43},3\n")
+
+
+@ps
+def test_2_the_safety_copy_another_install_took_the_place_of(tmp_path, uninstall):
+    """Task 0973's "kept" beside an update's safety copy: an extension like the installed one, by its own list."""
+    inst = tmp_path / "FresingRender"
+    _install(inst)
+    kept = PORT + "config/fresing_update/backup/kept/"
+    _put(inst / kept, {**EXTENSION, "installer_files/fresing_render.files.txt": _ext_list(EXTENSION), "core/mine.py": "mine"})
+    uninstall(inst)
+    assert {os.path.relpath(p, inst).replace(os.sep, "/"): b for p, b in _files(inst).items()} == {kept + "core/mine.py": b"mine"}
 
 
 @ps

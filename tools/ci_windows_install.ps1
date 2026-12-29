@@ -729,6 +729,29 @@ if ($Uninstall) {
             $Summary += "| Update: old app start -> new app checked | | $secs s |"
             Check-OneShortcut "after the old build updated itself in the app"
             Check-AppsEntry "after the old build updated itself in the app" $Expect
+            # task 0973: an update stopped at the four hardest places, then the next update or Install.bat (real Blender installs)
+            if ($bat -and $zipExt -and $ver -eq $Expect) {
+                Note "An update that is stopped half-way, four times"
+                $py = Get-ChildItem -Path (Join-Path $exe.DirectoryName "*\python\bin\python.exe") | Select-Object -First 1
+                $stopArgs = @("-X", "utf8", (Join-Path $repoRoot "tools\ci_update_stops.py"), "--blender", $exe.FullName, "--user", $portable,
+                              "--older", $oldZipExt.FullName, "--this", $zipExt.FullName, "--work", (Join-Path $WorkDir "stops"))
+                $t0 = Get-Date
+                & $py.FullName @stopArgs --out (Join-Path $OutDir "update_stops.json") --leave-last | Out-Host
+                $r = Run-Bat $bat.FullName "install-after-stop" 10
+                if ($r.Code -ne 0 -or $r.Text -notmatch "Done\. Start 'Fresing Render' from the Desktop\.") { Problem "Install.bat after a stopped update failed (exit code $($r.Code)) - see install-after-stop.log" }
+                if ($r.Text -notmatch "A whole version stands again") { Problem "Install.bat did not first put right what the stopped update left" }
+                & $py.FullName @stopArgs --out (Join-Path $OutDir "update_stops_install.json") --installed | Out-Host
+                foreach ($f in "update_stops.json", "update_stops_install.json") {
+                    $f = Join-Path $OutDir $f
+                    if (-not (Test-Path -LiteralPath $f)) { Problem "the stopped updates wrote no results ($(Split-Path -Leaf $f))"; continue }
+                    foreach ($c in (Get-Content -LiteralPath $f -Raw -Encoding utf8 | ConvertFrom-Json).checks) {
+                        $Summary += "| Stopped update: $($c[0]) | $(if ($c[1]) { '✅' } else { '❌ ' + $c[2] }) | |"
+                        if (-not $c[1]) { Problem "stopped update: $($c[0]) - $($c[2])" }
+                    }
+                }
+                if (Test-Path -LiteralPath $updLog) { Get-Content -LiteralPath $updLog -Encoding utf8 | Select-Object -Last 60 | Out-Host }
+                $Summary += "| Stopped updates: four stops, the next starts and Install.bat | | $([math]::Round(((Get-Date) - $t0).TotalSeconds)) s |"
+            }
             foreach ($v in "UPDATE_TEST_EXPECT", "UPDATE_TEST_OLD", "UPDATE_TEST_URL", "UPDATE_TEST_PROJECT", "FRESING_UPDATE_RESTART") {
                 Remove-Item "Env:$v" -ErrorAction SilentlyContinue
             }

@@ -5,6 +5,68 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.726 – 29 Dec 2026 – Safe updates (0973) · Move selected to group counts each part once (0981) · Make toolpath checks the program before writing (0984a)
+
+### Safe updates (task 0973)
+
+- **An update that is stopped half-way** (the PC switched off, the program ended in the Task Manager) never leaves you without a working version. At the next start Fresing Render finds out by itself: when files are missing or damaged, it closes once, puts the whole old version back and opens again. Then press **Update now** again. **Install.bat** and the next update do the same first.
+- **Install.bat** works again after an update was cut off in the middle: Blender's own installer left a lock behind that made every later install fail.
+- Whether a version is whole is now judged by the content of every file, not by its size and time.
+- **Update now** waits for a model for 3D printing or a STEP file of library parts that is still being written.
+- With **Allow Online Access** switched off during an update, a redirect of the update address is not followed any more either.
+- The page for your IT department (**COMPANY-USE**) names the one case in which an update can come from another server: when your own update list says so.
+
+### Move selected to group counts each part once (task 0981)
+
+- **3 Looks** now reports the correct number of parts when you move a selection that includes both a subassembly and parts inside it to a group.
+
+### Make toolpath checks the program before writing (task 0984a)
+
+- **4 Motion > Milling** keeps rapid moves above the block, checks the selected holder and roughs across the full block. Entered speeds and feeds stay as entered. Project names can include brackets.
+- Each unsaved project gets its own program. Make asks before replacing another file. Playback and Save as… use the project's copy if the file differs.
+- Always check the program in the control's own simulation before machining.
+
+## 0.2.725 – 29 Dec 2026 – A deep, narrow slot (task 0920)
+
+- New in **4 Motion > Live ground**: **Digs a narrow slot**, for a digging chain, a blade or a plain block. The walls stand straight and
+  upright, 0.3 to 3 m wide and up to 10 m deep, and behind the part the slot falls shut.
+- You choose the width, how long it stays open for a cable guide, how much falls shut and where the soil goes. The settings are good as they are.
+- **The chain on it** ticks a digging chain the app made with one click. The slot follows it while the boom tilts or slides out.
+- The panel tells you when a part digs so deep and narrow that it should have the tick.
+- Cables from **Cables from the ground into the ground** lie on the slot's bottom and are covered when it shuts, also under water.
+- **Build & play** says when a digging chain the app made digs but stands still because no step runs it, and when a track or chain runs so
+  fast that it seems to stand still in the film, with a speed at which you see it run.
+- The cloud a digging part stirs up out of a deep slot under water no longer changes in single pictures.
+- The dust and the stirred-up water of Live ground take about half the time per picture; they look the same.
+
+## 0.2.724 – 29 Dec 2026 – The lifting plan says the same with and without swing (0928) · Lift a cable over keeps your picks (0972) · A refused change keeps the vehicle whole (0974) · Closed ship hulls and solid crane beams (0980)
+
+### The lifting plan says the same with and without swing (task 0928)
+
+- **8 Lifting plan > Load above the ground** no longer changes when you pick another **Load swings**. At sea, with a winch
+  that works against the waves, a red row could disappear with Calm or Lively; now it stays.
+- **Two cranes in one film:** a load that swings on one crane no longer gives a red row to a load on the other. Every load
+  counts where it hangs still.
+- **Clearance at sea:** a crane that stands still while only its load swings is no longer named as a machine that moves.
+- A film built with an older version needs **Build & play** once more for this.
+
+### Lift a cable over keeps your picks (task 0972)
+
+- **6 Animation** keeps the list and guide settings if new picks fail. Each rack cable and quadrant goes to one lift. Moving a row updates the times, and a missing cable is named.
+- **Lifting** counts the hanging cable and gear in the chart and line pull. Enter each cable's weight in water in the lift step. With no weight, both checks say what is missing.
+- After scaling, the app reads the wheel grooves again or asks you to pick them again. A disabled lift can no longer hide a clash with its rack.
+
+### A refused change keeps the vehicle whole (task 0974)
+
+- A failed change leaves the vehicle, its movements and its load in place. The upright locomotive cab now fits widths from 1.80 to 3.40 m.
+- **Save as mine** remembers which brand kit supplied **Own logo**. If the kit is missing, the page says so. A logo saved in the file can still be shown.
+- Repeating a wagon with a twelve-digit number works out the next check digit even without a dash. The page warns when the capitals of a name or the next number would be too long.
+
+### Closed ship hulls and solid crane beams (task 0980)
+
+- The car carrier and other boats keep a continuous hull from a distance. At Light the car carrier leaves off small lettering and draught marks to keep the shape of the hull.
+- The folding crane's upright column and sloping jib now have their full thickness.
+
 ## 0.2.723 – 29 Dec 2026 – Model for 3D printing: the window says what Make does (task 0949a)
 
 - **File > Model for 3D printing…**: every copy of a part counts by its own size. Before, one small copy made the window say
