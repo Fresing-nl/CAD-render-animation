@@ -1274,7 +1274,10 @@ def test_app_4_steps_are_the_pick_and_the_end_of_each_step(app, checked):
     exp = exp[1:-1]
     assert len(exp) >= 2
     assert len(st) == 1 + len(exp), ([s.title for s in st], exp)
-    assert st[0].title == "Pick" and st[0].frame == pytest.approx(sc.frame_start)
+    # task 0962: the pick is the frame the load comes off the ground, not the animation's first frame
+    from fresing_render.blender import lifting_landing
+    assert st[0].title == "Pick" and st[0].frame == pytest.approx(lifting_landing.span(sc, BL.active_crane(sc))[0])
+    assert st[0].frame > sc.frame_start
     for s in st[1:]:
         assert not re.search(r"\d+\s*/\s*\d+$", s.title), s.title
     titles = [s.title.lower() for s in st[1:]]

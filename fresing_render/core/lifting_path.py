@@ -429,7 +429,8 @@ class Checks:
         lim = self.plan.limits
         if r.details.get("why"):                            # task 0833e: no rope in this lift, or another than the file's
             return grey("C10", r.details["why"])
-        row = Row("C10", TITLES["C10"], r.status, r.use, amber_at=lim.crane)
+        row = Row("C10", TITLES["C10"], r.status, r.use, amber_at=lim.crane,
+                  measure=r.value)                          # task 0962: without a maximum the largest pull is the worst
         row.value = _t(r.value)
         falls = int(r.inputs.get("falls", 1))
         if r.limit is None:

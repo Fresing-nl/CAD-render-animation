@@ -425,6 +425,7 @@
  ["uninstall my project in the install folder", ["remove"]],
  ["save my own truck", ["own-vehicles"]],
  ["my logo on a truck", ["add-vehicles", "own-vehicles"]],
+ ["send my truck with its logo to a colleague", ["own-vehicles"]],
  ["lift a cable from a rack with a crane", ["cable-lift"]],
  ["lay a cable over a quadrant with a crane", ["cable-lift"]],
  ["where does the sun stand at a real place", ["real-sun"]],

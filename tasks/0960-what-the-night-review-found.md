@@ -27,6 +27,52 @@ Elsewhere: 0959a 6, the third case (a picture that cannot be removed) → 0952 �
 **Done when** also: 300 random installs with files of the user's in every folder, a refusal or a stop at a random step, then the same action again, for all three paths: every file of the user's is there or in Documents, and what is kept is named.
 **Independent check: yes** (a subagent that did not write it tries to lose a file). Windows PowerShell 5.1 runs only on GitHub: the hardest five cases go into the Windows job.
 
+## Report 0960 (29 Dec 2026, worker, Opus · High – right: seven findings in three programs, and the check found twenty more)
+
+(Here and not at the file's end: parts that all write at the end lose each other's reports when the train settles them.)
+
+**Result.** Uninstall, repair and a new assets pack look at a folder **once**, make the list of what is the app's own from lists of
+names and sizes, and delete only that, each file only when its size and time are still those of the look. What cannot be read
+stays whole and is named; what stays is named (up to 20).
+
+**The findings, each repeated first on `main` (f3fde89c):** 1 – 7 and the link all happened. The new tests
+(`tests/test_keeps_files_findings.py`): 28 of 32 red on the old code, green now. Finding 3 needed the listing itself to fail, not only
+a folder in it. A brother: a project saved in the extension's own folder went with every repair and uninstall.
+
+**What is new**
+- Lists: Blender's shipped with the app (made by `tools/make_blender_list.py`, with sizes and times), the extension's written at every
+  build, and one in every folder a zip is unpacked in. No list, or one that is in use, means keep.
+- The installer takes your files out of the extension's folder before Blender replaces it, and puts them back.
+- The five hardest cases run in the Windows job with Windows PowerShell 5.1 (`Check-KeepsFiles`).
+
+**300 random installs** (`tests/test_keeps_files_random.py`, 100 per path; a stop, a refusal or a folder that cannot be read at a random step,
+then the same again): old code all 9 pieces red, now 9 of 9 green; a second set with other seeds (200 + 1,500 app starts) green too.
+
+**The independent check** (a subagent that did not write it) found 20 points. Mended, each with a test where a person can meet it: an
+extension from before its list lost papers and pictures; a Blender zip beside the installer was deleted when the folder names began alike;
+"Y" also took files that were never shown; an empty list (power cut) stopped every repair for good; a list in use once left an app that
+could not be uninstalled; a damaged Blender folder behind a link lost sight of the settings; two files for one place in Documents and a link
+to a file stopped the uninstaller for good; a start picture of one's own; a folder of one's own called `_own_files`; app files left behind;
+the app names what stays beside a pack. **Its attacks again on the mended code:** a stop and a refusal at every single step (122 install,
+162 uninstall, 46 app) in 8 orders of the three, 1,656 runs, and 198 runs with one kind of step refused all through: **0 files lost.**
+
+**Tests:** the four files 37 + 47 + 9 + 56 green here with PowerShell 7 on Linux; 375 of the neighbours. GitHub: **one** `[full run]`, 52496182840,
+green – one real-app piece (r1) hung in the checkout's `git fetch` before any test and was run again; in Windows PowerShell 5.1 the five
+hardest cases passed (9.6 s), beside the install, the stopped repair and the uninstall.
+
+**Open, for the lead**
+1. **Update now** (`update_helper.py`, 0944's file, not in this section) still replaces the extension's folder whole: a project saved
+   *inside that folder* is in the safety copy after one update and gone after the second. A small task of its own.
+2. In folders of **other add-ons** and Blender's caches and presets, only projects and 3D models are told apart; a picture there goes with
+   the uninstall (now in the guide). The app's own Toolbox folder (`tools\nl.fresing.render`) still goes whole, as COMPANY-USE says.
+3. Not told apart: a file saved over one of the extension's own with exactly the same size; a look of one's own written into the pack's
+   `pack.json`; one's own text under the name of a licence file; a file ending in `.fresing-part` in the pack.
+4. Between the last look and the deletion (thousandths of a second) a save can still be lost.
+5. Files outside the section's list, because the lists have to be built and shipped: `tools/build_release.py`, `tools/make_blender_list.py`,
+   `fresing_render/installer_files/`, `blender/assets_install.py` (one line), the guide's start page, COMPANY-USE, `tools/ci_times.json`.
+
+Notes for later work: `tasks/layout/0960.md`.
+
 # 0961 – Transporters and two cranes: no overload without a warning (the second AI builds)
 
 **Branch:** `task/0961-no-overload-unsaid`. **Files:** `blender/transporter_load.py`, `transporter_ways.py`, `ui_transporter.py`, `transporter.py` (not `become`: 0938 works there), `blender/lifting_multi_table.py`; their tests, `tests/two_cranes_agree.py`; guide; `changes/0961.md`. One commit a point.
@@ -65,6 +111,31 @@ Elsewhere: 0959a 6, the third case (a picture that cannot be removed) → 0952 �
 **0959a 1 •:** only files the app wrote go: a set of ours is known by its own mark, not by any list of files; a `.3mf.part` only when it is ours. **2 •:** a flush that fails is a failed set, the last one stays. **10:** a stopped exchange is put right before Make begins, not at the end.
 **Done when** also: 200 random folders with files of the user's, stops and full disks: none of his is gone, one whole set is always there.
 
+## Report 0965 (here and not at the end, so that no other task's report clashes with it)
+
+**All three findings happened on today's `main` and are mended.** Files: `core/print_set.py`, `core/print_model.py` (the journal and
+the last flush), `blender/print_model.py`, guide, tests.
+
+- **1 – ownership.** The list of a set now carries the app's mark and size and checksum of every file. A folder without the mark is
+  somebody else's. A file goes only when it is still byte for byte what the app wrote. All else moves to the new set: `mine.3mf`,
+  `mine.3mf.part`, empty folders, and a slicer project saved over the app's own plate file ("… (yours).3mf").
+- **2 – full disk at the last flush.** It is a failed set now, the last one stays. Only a drive that knows no flush is let through.
+- **10 – a stopped change** is put right before Make begins, so also before a Cancel. When the old folder is held, the line says
+  where the last set lies instead of "as it was".
+- **Brothers found while looking:** the clean-up of a set left half done deleted the whole folder, also a file of the user's in it
+  (now a journal says which names are the app's); with two old folders aside, the rest of an older set could take the place of the
+  last whole one, which was then cleared away; an old set of another project could be cleared away.
+- **One consequence:** a set made by 0.2.716 or older has no mark. It stays, and the next Make goes into "… (2)". The guide says so.
+
+**Tested** (4-core Linux web machine): 200 random folders with user files, stops before and after a step, full disks and refused
+moves – after every step each user file and one whole set are there (7 s). Weakened on purpose (no checksum, delete `.3mf.part`,
+no putting right) the random test fails; without the order of old folders its own test fails. The new tests for 1 and 2 fail
+on the old code, 10 was repeated there by hand. All 50 print tests and the PC-check line pass. The checksum of 300 MB takes 0.3 s.
+**Not tested:** a real power cut, a really full disk and a slicer holding files on Windows (simulated here).
+
+**Runs:** one `[full run]`, green at the first try (run 52495362339, b76e630ee, 47 min).
+Model and effort: Opus · Medium was right. No subagents.
+
 # 0966 – Stop reaches the right render server (the second AI builds)
 
 **Branch:** `task/0966-stop-per-server`. **Files:** `server/sender.py`, `blender/server_link.py`; tests. **0959a 8:** a stop that waits belongs to its server and user; another server's "no such run" does not take it off the list.
@@ -93,6 +164,43 @@ Elsewhere: 0959a 6, the third case (a picture that cannot be removed) → 0952 �
 ---
 
 ## Reports
+
+### 0962 – A saved lift is checked by today's rules (29 Dec 2026)
+
+**Repeated first:** all five findings, on the code before the change (18 of my 26 first tests failed; the 8 "nothing moved" ones
+passed). The review's own three-sling lift of finding 1 was already stopped by 0930b; other hangs and saved path checks were not.
+
+**Changed**
+- **1:** one rules number in every hang's key, whatever it hangs in, and one in the saved rows of a path. Without today's number:
+  "Hung by an older version, with older rules: Hang on the hook again", and not green. A test holds the numbers of seven hangs and
+  fails when they change without the number being raised.
+- **6:** every Build and Check looks again at what the load stands on, at both ends. Lower, higher, turned, away, sinking by keys or a driver
+  of its own: a red row with the gap ("ends 0.40 m above the part BED") and Go there. A gap that is there at Propose is said at Propose.
+- **7:** table, drawing and film name the same moment: the Pick is the frame at which the load comes off the ground.
+- **5:** line pull without a maximum shows the largest pull of the lift. **10:** one film length for Propose, the panel and the film.
+- Guide (Lifting), What's new, one sentence in `ui_lifting.py` (not in the brief's file list: the words for an older hang).
+
+**Independent check** (one helper that did not write the code; 149 random lifts, about 35 directed ones): two lifts still green with the load
+in the air (a bed moved by its own keys; the machine that held the load taken away), two false reds, one sentence said twice. All five
+fixed; its 8 tests are in `tests/test_lifting_today_0962_independent.py`.
+
+**Measured** on the 4-core web machine: one look costs 0.05 s on a small scene. Not measured on a big model.
+
+**Left open (red or grey today, or older than this task)**
+- A part on the landing spot **taller than the load** is not named by the ground row; Clearance is red (0.00 m).
+- Some sentences name the wrong height when a bed was raised over the load or swapped for a taller one; the colour is right.
+- Older: **Set down** of a box over a bed narrower than the box goes through the bed to the ground (it looks only under the box's
+  corners), and the live row can then say a false "0.91 m above the ground".
+- The lift's last step switched off by hand in 6 Animation: a message says it does not end standing, there is no red row.
+- One random lift (a pipe in a basket slid in x and y): Clearance red, the ground row silent; not explained.
+- At sea the live row shows what the last Build or Check found; a deck changed after that shows at the next Check.
+
+**Tested:** the two new test files (46 tests) and the lifting files around them, locally; the full run on GitHub: one full run (52504157347), green after two re-runs of single
+jobs for reasons outside this change: `test_library_keep.py::test_mine_has_the_two_folders` failed once, passed on the re-run and
+locally; test suite 27 was stopped twice at its 15 minutes. **For the lead:** that group (demo vessel, nasty rails, lifting classes b,
+render kit, test reach) took 13.7 to 14.6 min in runs 52500043022 and 52499319181 too; it is planned at 9 – its recorded times are
+out of date, so it can stop a train.
+**Model:** Opus · Medium: right.
 
 ### 0969 – Ships keep their movement; ramps reach the quay (29 Dec 2026)
 
@@ -180,3 +288,28 @@ here than in 0959a.
 
 **Handoff.** GPT-6. Medium effort looks right for a fix of this size. One branch push with `[full run]`. GitHub Actions status is
 unavailable here. The lead checks the run and handles the task list and queue.
+
+### 0968 – Vehicle page: the right file, logos that travel, a drum that keeps turning
+
+**Done, 29 Dec 2026.** All five findings are mended. Repeated on the code before: 3 (the drum), 4, 9 and 11 by the new tests, which are red there. 8 was read in the code (only the
+kit's name was saved), not run there.
+
+- **4 – Save over** is off after Random, also with Half / Only mine; Back brings the file again. Random for one group keeps it: that is still the same vehicle.
+- **3 – movement.** A part that the old and the new shape both have stays the same object and only gets the new mesh. So keys, drivers, NLA, a turn by hand, what hangs on it and what others read
+  from it stay. A keyed place moves along with the part's new hinge. When the new shape has no such part, Change says which part and what goes, changes nothing, and does it at the second press.
+- **8 – logo.** The picture goes along in the `.frvehicle`: as it is up to 140 kB, larger ones made smaller first; the line after saving gives the size. The file stays under the 200 kB
+  that older apps open. At the receiver's it becomes a brand kit, "Sample (2)" when another logo has that name. From a department's folder it is used straight from the file. Missing, unreadable, or
+  a file from before today: a line at save and at bring in.
+- **9 – places** come from the shape itself. A logo whose last place goes with a change stands on the drum or the sides, and that is said.
+- **11 – a newer app** is named when a file is brought in and when it is taken from Mine; a copy still says so to the next one.
+
+**Tested:** `tests/test_vehicle_travels.py`, 17 tests: 40 random changes with keys and a load each time, two and three "PCs" with folders of their own. By a script, not kept: 144 vehicles in parts
+(39 trucks, 58 trailers, 15 machines, 25 trains, 7 buses) turned into another one stand exactly as one made anew. Real app here: truckpage 23 of 23, vehiclespage 24 of 24.
+
+**Open:**
+- A **transporter that drives** still gets all its parts anew when its shape changes (`transporter.become`; 0938 works in that file). Not tried whether keys on its parts are lost.
+- Vehicles saved before today have no logo in their file until they are saved once more (guide and What's new say so).
+- "Press it again" was tried through the button's function, not by clicks in the window. Not tried on Windows by hand.
+
+**Runs:** one `[full run]`, green the first time (52496318931: 44 min from start to end).
+**Model:** Opus · Medium was asked for; the session ran on Opus.

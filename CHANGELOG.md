@@ -5,6 +5,68 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.719 – 29 Dec 2026 – A saved lift is checked by today's rules (task 0962)
+
+- **8 Lifting plan > Rigging**: a load hung with an older version, whatever it hangs in, asks once for **Hang on the hook** again
+  and is not green until then. Before, a saved lift could stay green at 76 % where today's rule says 104 %, red. A path checked
+  with an older version asks once for **Check along the path** again.
+- **What the load stands on is looked at again** at every Build and Check. When the bed, deck or ground went down, up or aside
+  after Propose, a red row says by how much ("ends 0.40 m above the part BED") and **Go there** shows it. Before, the beam stood in the
+  air without a word.
+- A set-down point with nothing under it is said at Propose and is red at Check.
+- **The plan sheet's Pick** names the frame at which the film shows the hook where it is drawn; so does the table.
+- **Line pull** without a maximum shows the largest pull of the lift, not the empty hook's.
+- **One film length**: Propose, the line under Film length and the film say the same.
+- Also seen: a bed that sinks by keys or a driver of its own while the lift runs, and a load whose holding machine was taken away.
+
+## 0.2.718 – 29 Dec 2026 – The first real buses: an electric city bus and a touring coach (0888b) · The render server loses no picture and sends no other (0945) · Uninstall and repair never lose a project (0960) · A 3D print never deletes your files (0965) · Your vehicles keep their logo, their movement and their file (0968)
+
+### The first real buses: an electric city bus and a touring coach (task 0888b)
+
+- The electric city bus and the touring coach now look like real ones: one black band of glass, seats and poles behind it, doors with frames, real lamps. The vehicle window offers them with one of the next versions.
+- You choose what you see: mirrors on arms, on the pillars, from the roof's edge or cameras; the destination sign and the bus number are typed by you; bumpers, wheel covers, doors, side windows, roof units with or without covers, a bicycle rack, an advertising frame.
+- Flaps and covers open from 0 to 100 %: motor cover, flaps along the sill, luggage flaps, roof covers, charging lid, front flap, driver's window. Behind each there is something to see: motor, batteries, suitcases.
+- Paint schemes, company names and your logo work on buses too: they find the free paint on the sides and the rear.
+
+### The render server loses no picture and sends no other (task 0945)
+
+Only for renders on a server of your own.
+
+- **"Saved" now means it is on this PC.** The app compares every picture and video with the server's before it says so. Until then the server keeps the render.
+- **A picture that is missing is named** in the job's box ("Not here: pictures 3, 5–7 of 1–12"). **Render again** makes only what is missing.
+- A disk that cannot be read for a moment no longer makes the server throw a render away: it waits and tries again.
+- **Less is sent:** of a numbered row of pictures (a film on a screen, for example) only those your films and pictures show. When the app cannot know which, it still sends all of them.
+- **Delete it there at once when it is done** deletes this project's files only; those of your other projects stay. If something could not be deleted, the job says so and the server tries again.
+
+### Uninstall and repair never lose a project (task 0960)
+
+- **Uninstall, repair and a new assets pack** remove only what stands on a list of the app's own files. A project you saved
+  anywhere in the install folder stays, also in the folders the app uses itself and inside the extension's folder.
+- A folder that cannot be read for a moment stays whole and is named; run Uninstall or Install.bat again and it goes on.
+- **Remove them too? Y** takes only the files Uninstall counted before it asked, as they were then.
+- A Blender zip you keep beside Install.bat is never deleted.
+- A repair goes on when a list of the app was damaged by a power cut (it stopped every time before), and a start picture of
+  your own in the app's layout is kept as "splash (own).png".
+- A file you save again while Uninstall is running stays too, and Uninstall lists what it left (up to 20 names).
+
+### A 3D print never deletes your files (task 0965)
+
+- **File > Model for 3D printing…** now takes away only files it wrote itself. Anything else in the folder stays when you make
+  the model again: your slicer's projects whatever they are called, empty folders, and also a file you saved over one of the
+  app's (it gets "(yours)" behind its name).
+- A folder that only looks like a set of the app's, or that an older version of the app made, is left as it is. The new model
+  goes into "… (2)".
+- When the disk turns out to be full at the very last moment, the last good model now stays.
+- After a power cut in the middle of a change the last model is put back in its folder before a new one begins.
+
+### Your vehicles keep their logo, their movement and their file (task 0968)
+
+- **Add vehicle…**: a vehicle you save takes **your logo** along in its file. A colleague who brings it in sees your logo, not its name in letters. The line after saving says how large it is. Vehicles saved before: take them and press **Save over** once.
+- **Bring one in…** says when a logo did not come along, and when a newer Fresing Render saved the file.
+- **Save over** is off after **Random**: it could write the new vehicle over another one of yours. **Back** brings yours again.
+- A mixer's drum that turns **keeps turning** when you change its paint or shape, and so does every other part with movement or something on it. When the new vehicle has no such part, the app says so before it changes anything.
+- **Stands on** offers the water tank only when it has room for a logo. When a change takes the logo's place away, it goes to the drum or the sides instead of vanishing.
+
 ## 0.2.717 – 29 Dec 2026 – Mixed lifting sets: no false green (0930b) · Coupling and changing vehicles loses nothing (0938) · Parts library sizes and shortcuts (0957) · A machine in the sea and a wire's load are looked at again when they move (0963) · Picking up a stopped film (0964) · Ships keep what moves (0969)
 
 ### Mixed lifting sets: no false green (task 0930b)

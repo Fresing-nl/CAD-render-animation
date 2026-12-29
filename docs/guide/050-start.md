@@ -67,8 +67,10 @@ without an answer – and from Settings > Installed apps when you do not press Y
 Render\Own files from Fresing Assets**.
 
 **Files of your own in the install folder stay.** A project, a render or a folder you saved there (also in Blender's
-folder) is not removed: it stays where it is, and a line in the window says how many files stayed and where. Only what
-the app put there goes. When the assets pack's list is damaged, every file in its folder is kept in Documents, because
+folder) is not removed: it stays where it is, and the window says how many files stayed and names them. Only what the
+app put there goes. Blender's settings go too, and with them the folders of other add-ons you installed in this Blender:
+only projects and 3D models in those stay. If the window says that a folder could not be read, it stayed whole: restart
+the PC and uninstall again. When the assets pack's list is damaged, every file in its folder is kept in Documents, because
 yours cannot be told from the pack's.
 
 README.txt in the installer folder has the details: company PCs, updates, removing the app.

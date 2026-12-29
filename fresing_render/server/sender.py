@@ -19,20 +19,22 @@ import zlib
 
 if __package__:
     from . import parts as P
-    from .client import Away, Gone, Refused, Server
+    from .client import Away, Damaged, Gone, Refused, Server
 else:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import parts as P
-    from client import Away, Gone, Refused, Server
+    from client import Away, Damaged, Gone, Refused, Server
 
 qs, qw = P.core("queue_store"), P.core("queue_words")
 picture_file, customer, locations = P.core("picture_file"), P.core("customer"), P.core("locations")
 
 LOOK = float(os.environ.get("FRESING_SENDER_LOOK") or 1.0)       # s between two looks at the server
+LACK = float(os.environ.get("FRESING_SENDER_LACK") or 180.0)     # s a finished job waits for files the server cannot give
 RUN = "server_run.json"
 LEFT = "fresing_server_left.json"        # beside the settings file: runs to stop that could not be told so yet
 ENDS = ("DONE", "FAILED", "STOPPED")
 AFTER_QUIET = 3 * 3600                   # s, as queue_runner.py
+NOT_DELETED = " (the server could not delete its own copy yet: it tries again)"
 STAYS_ON = "it rendered on the server"
 
 
@@ -90,6 +92,19 @@ def alive(pid: int) -> bool:
         return False
 
 
+def number_words(numbers) -> str:
+    """[3, 5, 6, 7] -> "3, 5–7"; of many pieces the first six."""
+    rows: list[list[int]] = []
+    for n in sorted(numbers):
+        if rows and n == rows[-1][1] + 1:
+            rows[-1][1] = n
+        else:
+            rows.append([n, n])
+    out = ", ".join(str(a) if a == b else f"{a}–{b}" for a, b in rows[:6])
+    rest = sum(b - a + 1 for a, b in rows[6:])
+    return out + (f" and {rest} more" if rest else "")
+
+
 def left_file(state: str) -> str:
     return os.path.join(os.path.dirname(os.path.abspath(state)), LEFT)
 
@@ -136,6 +151,8 @@ class Sender:
             self.status["jobs"][jid] = old if old.get("status") in ENDS else \
                 {"status": "WAITING", "progress": 0.0, "message": "Waiting", "output": ""}
         self.keep_there = False
+        self.listed: dict[str, dict] = {}                # job -> {the server's name: its row} of the files it gave out
+        self.lacks: dict[str, float] = {}                # job that is done but not all here -> since when
         self.began = {jid for jid, st in self.status["jobs"].items() if st["status"] in ENDS}
         self.write()
         self.server, self.refused = None, None
@@ -378,7 +395,7 @@ class Sender:
         if frame and not (rel.count("/") == 3 and rel.split("/")[2].endswith("_" + jid)):      # never another job's film
             raise Refused("The server sent a file name this PC does not take")
         got = self.note.setdefault("got", {}).get(rel)
-        if got and got[0] == sha and os.path.isfile(got[1]) or frame and self.same(to, size, sha):
+        if got and got[0] == sha and self.same(got[1], size, sha) or frame and self.same(to, size, sha):
             return                                       # brought before this program was started again
         if not frame and self.kept(rel, to, size, sha):
             return
@@ -435,12 +452,115 @@ class Sender:
         kept = f"The frames made so far are kept – make room, then {qw.AGAIN}: it goes on where it stopped"
         if why == picture_file.FULL:
             drive = os.path.splitdrive(os.path.abspath(self.jobs[jid]["out_dir"]))[0] or self.jobs[jid]["out_dir"]
-            self.end(jid, "STOPPED", f"Stopped: {why} ({drive}). {kept}")
+            self.end(jid, "STOPPED", f"Stopped: {why} ({drive}). {kept}{self.missing_words(jid)}")
         else:
             self.end(jid, "FAILED", f"Not finished: {why}. The frames made so far are kept – {qw.AGAIN} goes on where it "
-                                    "stopped")
+                                    "stopped" + self.missing_words(jid))
         self.server.ask("POST", f"/runs/{self.note['id']}/stop/{jid}")
         self.keep_there = True                           # Render again takes the frames that are there over
+
+    # -- is all of it here? (task 0945) -------------------------------------------------------------------------------
+
+    def bring(self, f: dict) -> None:
+        jid = self.home(f["name"])[0]
+        try:
+            self.fetch(f)
+        except Damaged as exc:                           # this file never arrives whole: the other jobs go on
+            self.give_up(jid, exc)
+        except (OSError, picture_file.Broken) as exc:
+            self.give_up(jid, exc)
+        except Refused as exc:
+            if getattr(exc, "code", 0) not in (404, 423):    # thrown away there meanwhile, or it cannot be read now: it
+                raise                                    # comes into the list again
+
+    def film(self, jid: str, said=None) -> tuple[str, str, int, int] | None:
+        """(the server's folder, the folder here, first, last) of a film's pictures; the note keeps what the server said."""
+        note = self.note.setdefault("films", {})
+        if isinstance(said, dict) and [said.get(k) for k in ("folder", "first", "last")] != note.get(jid):
+            folder, a, b = (said.get(k) for k in ("folder", "first", "last"))
+            if P.is_safe(folder, 255) and folder.endswith("_" + jid) and type(a) is type(b) is int and 0 <= a <= b < 10**7:
+                note[jid] = [folder, a, b]
+                self.save_note()
+        if jid not in note:
+            return None
+        folder, a, b = note[jid]
+        return f"out/{jid}/{folder}", os.path.join(self.jobs[jid]["out_dir"], folder), a, b
+
+    def no_pictures(self, jid: str) -> list[int]:
+        """The numbers of a film's pictures that are not on this PC."""
+        film = self.film(jid)
+        if film is None:
+            return []
+        try:
+            here = set(os.listdir(film[1]))
+        except OSError:
+            here = set()
+        return [f for f in range(film[2], film[3] + 1) if f"frame_{f:04d}.png" not in here]
+
+    def not_here(self, jid: str, rel: str = "") -> list[str]:
+        """What the server gave out for this job, or says it made (``rel``), and is not on this PC as it was there."""
+        out = []
+        for name, f in self.listed.get(jid, {}).items():
+            to, got = self.home(name)[1], self.note.get("got", {}).get(name)
+            if P.FRAME.fullmatch(os.path.basename(to)) or os.path.basename(to) == P.FINGERPRINT:
+                try:                                     # (its sum was compared when it came)
+                    ok = os.path.getsize(to) == f["size"]
+                except OSError:
+                    ok = False
+            else:
+                ok = bool(got) and got[0] == f["sha"] and self.same(got[1], f["size"], f["sha"])
+            if not ok:
+                out.append(name)
+        if rel and os.path.splitext(rel)[1].lower() in P.COMES_BACK and rel not in self.listed.get(jid, {}):
+            out.append(rel)
+        return out
+
+    def missing_words(self, jid: str) -> str:
+        """" Pictures 3, 5–7 of 1–12 are not here." for a film that ends without all of them."""
+        gone, film = self.no_pictures(jid), self.film(jid)
+        if not gone:
+            return ""
+        return f". Not here: picture{'s' if len(gone) > 1 else ''} {number_words(gone)} of {film[2]}–{film[3]}"
+
+    def all_here(self, jid: str, new: dict, held: list) -> bool:
+        """Before a job ends as the server says: what it made is on this PC. What is not is fetched again; what the server
+        cannot give is waited for, ``LACK`` s at most, then the job says which it is and the server keeps the run."""
+        done, rel = new["status"] == "DONE", new.get("output") or ""
+        for name in self.not_here(jid):
+            self.bring(self.listed[jid][name])
+            if self.status["jobs"][jid]["status"] in ENDS:
+                return False
+        names = self.not_here(jid, rel if done else "")
+        # (a picture this PC had before is here, whether the server can read its own or not)
+        held = [h for h in held if isinstance(h, str) and not (P.FRAME.fullmatch(h.rsplit("/", 1)[-1])
+                                                               and h.count("/") == 3 and h not in names and self.has(h))]
+        gone = self.no_pictures(jid) if done else []
+        if done and self.film(jid) and rel:              # a film: its pictures and its output are all there is
+            held = []
+        how = bool(new.get("waits"))
+        if not (names or held or gone or how):
+            self.lacks.pop(jid, None)
+            return True
+        since = self.lacks.setdefault(jid, time.time())
+        one = next((os.path.basename(n) for n in [*names, *held] if not P.FRAME.fullmatch(n.rsplit("/", 1)[-1])), "")
+        what = " and ".join(w for w in (one, f"picture{'s' if len(gone) > 1 else ''} {number_words(gone)}" if gone else "") if w) \
+            or ("the end of this job" if how else "some of its files")
+        if time.time() - since < LACK and not self.asked_stop() and new["status"] != "STOPPED":
+            self.status["jobs"][jid].update(status="RUNNING", progress=96.0,
+                                            message=f"The server cannot give {what} yet – trying again")
+            return False
+        self.keep_there = True
+        if done or how:
+            self.end(jid, "FAILED", f"The server made it, but could not give {what}. What is here stays, the rest is kept on the "
+                                    f"server for some days – {qw.AGAIN} makes what is missing")
+            return False
+        return True                                      # it ends as it is; the server keeps what it could not give
+
+    def has(self, rel: str) -> bool:
+        try:
+            return os.path.isfile(self.home(rel)[1])
+        except Refused:
+            return True                                  # (nothing this PC would take)
 
     def done(self, jid: str, new: dict) -> None:
         job, rel, words = self.jobs[jid], new.get("output") or "", str(new.get("message") or "")
@@ -481,35 +601,37 @@ class Sender:
             self.tell_stops(told)
             st = self.server.ask("GET", f"/runs/{rid}?since={seen}")
             if st["epoch"] != epoch:                     # the server was started again: so does its list of files
-                again, epoch, seen = bool(epoch), st["epoch"], 0
+                again, epoch, seen, self.listed = bool(epoch), st["epoch"], 0, {}
                 if again:
                     continue
+            films, held = (x if isinstance(x, dict) else {} for x in (st.get("films"), st.get("held")))
+            for jid in films:
+                if jid in self.jobs:
+                    self.film(jid, films[jid])
+            newest = {}
             for f in st["files"]:
                 jid = self.home(f["name"])[0]
-                try:
-                    self.fetch(f)
-                except Gone as exc:
-                    if getattr(exc, "code", 0) == 410:
-                        raise
-                    # (thrown away there meanwhile: a newer one comes)
-                except (OSError, picture_file.Broken) as exc:
-                    self.give_up(jid, exc)
-                seen += 1
+                newest[f["name"]] = self.listed.setdefault(jid, {})[f["name"]] = f
+            for f in newest.values():                    # (one that was made anew stands there twice)
+                self.bring(f)
+            seen += len(st["files"])
             for jid, new in st["jobs"].items():
                 if jid not in self.jobs or self.status["jobs"][jid]["status"] in ENDS:
                     continue
                 if new.get("begun"):
                     self.began.add(jid)
                 state, words = new["status"], str(new.get("message") or "")
+                if (state in ENDS or new.get("waits")) and not self.all_here(jid, new, held.get(jid) or []):
+                    continue
                 if state == "DONE":
                     self.done(jid, new)
                 elif state == "FAILED":
-                    self.end(jid, "FAILED", words)
+                    self.end(jid, "FAILED", words + self.missing_words(jid))
                 elif state == "STOPPED" and not self.asked_stop():
                     if self.there("skip_" + jid):
                         self.end(jid, "STOPPED", "Removed from the queue")
                     else:
-                        self.end(jid, "STOPPED", words or qw.stopped_words(self.jobs[jid].get("kind", "")))
+                        self.end(jid, "STOPPED", words + self.missing_words(jid) if words else qw.stopped_words(self.jobs[jid].get("kind", "")))
                 elif state in ("RUNNING", "WAITING"):
                     self.status["jobs"][jid].update(status=state, message=words,
                                                     progress=float(new.get("progress") or 0.0))
@@ -520,8 +642,10 @@ class Sender:
                 if self.asked_stop():
                     return self.end_stopped()
                 for jid in self.open_jobs():
-                    self.end(jid, "FAILED", "The server ended without this job")
-                return None
+                    if jid not in self.lacks:
+                        self.end(jid, "FAILED", "The server ended without this job" + self.missing_words(jid))
+                if not self.open_jobs():
+                    return None
             time.sleep(0.05 if st["files"] else LOOK)
 
     # -- runs left behind ---------------------------------------------------------------------------------------------
@@ -529,6 +653,13 @@ class Sender:
     def leave(self) -> None:
         """The server does not answer and this run is given up here: it is told so at the next contact."""
         note_left(self.left_file, self.note.get("id"))
+
+    def not_deleted(self) -> None:
+        """Everything is here, but the server could not delete all of its own copy: said, it goes on trying."""
+        for jid, st in self.status["jobs"].items():
+            if st["status"] == "DONE":
+                self.end(jid, "DONE", st["message"] + NOT_DELETED, st["output"])
+        print("The server" + NOT_DELETED, flush=True)
 
     # -- all of it ----------------------------------------------------------------------------------------------------
 
@@ -540,8 +671,8 @@ class Sender:
             import traceback
             traceback.print_exc()
             for jid in self.open_jobs():
-                self.end(jid, "FAILED", f"Not finished: {picture_file.words(exc)}" if isinstance(exc, OSError)
-                         else str(exc) or type(exc).__name__)
+                self.end(jid, "FAILED", (f"Not finished: {picture_file.words(exc)}" if isinstance(exc, OSError)
+                                         else str(exc) or type(exc).__name__) + self.missing_words(jid))
         awake(False)
         what = self.q.get("when_done") or "nothing"
         if what in ("sleep", "shutdown"):
@@ -577,18 +708,21 @@ class Sender:
             if any(st["status"] == "FAILED" for st in self.status["jobs"].values()):       # for Open log
                 print(self.server.ask("GET", f"/runs/{self.note['id']}/log").get("log", ""), flush=True)
             if not self.keep_there:
-                self.server.ask("DELETE", f"/runs/{self.note['id']}" + ("?all" if self.q.get("server_forget") else ""))
+                said = self.server.ask("DELETE", f"/runs/{self.note['id']}"
+                                       + ("?all" if self.q.get("server_forget") else ""))
+                if isinstance(said, dict) and said.get("deleted") is False:
+                    self.not_deleted()
         except Away:
             self.leave()
             self.end_stopped()
         except Gone as exc:
             for jid in self.open_jobs():
-                self.end(jid, "FAILED", str(exc))
+                self.end(jid, "FAILED", str(exc) + self.missing_words(jid))
         except Refused as exc:
             if self.note.get("started"):
                 self.leave()
             for jid in self.open_jobs():
-                self.end(jid, "FAILED", str(exc))
+                self.end(jid, "FAILED", str(exc) + self.missing_words(jid))
 
 
 def hello(state: str) -> int:
