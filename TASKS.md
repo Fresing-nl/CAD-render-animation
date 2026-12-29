@@ -951,7 +951,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0960 | **Uninstall, repair and a new pack never lose a project** (0959) | worker | Opus · High | **running** (29 Dec, branch `claude/funny-ramanujan-7isji0`) | tasks/0960-what-the-night-review-found.md |
 | 0961 | **Transporters and two cranes: no overload without a warning** (0959) | second AI | GPT-6 | built, read by the lead: right; the run goes, then the lead queues – `task/0961-no-overload-unsaid` | tasks/0960-what-the-night-review-found.md |
 | 0962 | **A saved lift is checked by today's rules; the beam stands on the bed** (0959) | worker | Opus · Medium | **running** (29 Dec; claude/modest-curie-gwbxoz) | tasks/0960-what-the-night-review-found.md |
-| 0963 | **A machine in the sea: a moved deck, the wash, a wire's load** (0959) | worker | Opus · Medium | **running** (branch `claude/optimistic-meitner-ngq7ou`) | tasks/0960-what-the-night-review-found.md |
 | 0964 | **A film that goes on never mixes old and new pictures** (0959) | second AI | GPT-6 | built, read by the lead: right; **queued by the lead** (29 Dec, 11:0x) – `task/0964-film-stamp-sees-more` | tasks/0960-what-the-night-review-found.md |
 | 0965 | **A 3D print never deletes a file of yours** (0959) | worker | Opus · Medium | running (29 Dec, branch `claude/gracious-newton-zqdf1z`, from 0953's finished branch); queue after 0953; before 0949a, **used from 4 January** | tasks/0960-what-the-night-review-found.md |
 | 0966 | **Stop reaches the right render server** (0959) | second AI | GPT-6.3 Astra · Medium | open – after 0945 is on `main` (same files) | tasks/0960-what-the-night-review-found.md |
@@ -964,6 +963,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0963 | **A machine in the sea: a moved deck, the wash, a wire's load** (0959a 3 – 5) – How deep follows a moved deck, machine or ramp at once; waves that run up the beach count for a low deck; a wire says so when its load was moved away from it; tasks/0960-what-the-night-review-found.md | train |
 | 0938 | **Coupling and changing vehicles loses nothing** – a refused coupling leaves everything as it was, a built film too; keys and what points at a trailer go over; what hangs on a transporter's bed stays; Backspace over the coupling couples again; Another vehicle asks whenever something is not saved; 226 random vehicles: 0 gone, 0 moved; tasks/0934-what-the-large-reviews-found.md | train |
 | 0969 | **Ships keep their ramps' and cranes' movement; ramps reach the quay** (0959): what moves keeps its object, its keys and what hangs on it at every level; a ramp that is down lies on the quay, at most 10 degrees steep, or the ship says why not; tasks/0960-what-the-night-review-found.md | train |
 | 0953 | **A scale model leaves out what it says it leaves out** – a cylinder, hose, chain or cable drawn as a sub-assembly goes with all its parts, so the arm's joint is free in the print; no flat triangles in the files, and the check sees them; hidden joints get no line and no row; tasks/0951-what-the-film-from-nothing-found.md | 0.2.716 |

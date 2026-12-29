@@ -9,12 +9,12 @@ import pytest
 bpy = pytest.importorskip("bpy")
 import addon_utils  # noqa: E402
 import numpy as np  # noqa: E402
-from mathutils import Vector  # noqa: E402
+from mathutils import Matrix, Vector  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 import fresing_render  # noqa: E402
-from fresing_render.blender import (drawn, hover, joints, lay_window, ops_drawn, paths, route_help,  # noqa: E402
+from fresing_render.blender import (drawn, hover, joints, lay_window, ops_drawn, paths, place, route_help,  # noqa: E402
                                     ui_paths)
 
 DATA = os.path.join(ROOT, "tests", "data")
@@ -251,6 +251,58 @@ def test_a_joints_turned_axis_asks_the_wires_warning_anew(hoist):
     joints.set_axis(sc, joints.find(sc, "Load up"), Vector((-0.25, 0, 0.9)), Vector((1, 0, 0)))
     bpy.context.view_layer.update()
     assert paths.status(sc, paths.find(sc, "Hoist"))[1] == "OK"
+
+
+def test_a_moved_load_hook_or_joint_asks_the_wires_warning_anew(hoist):
+    """Task 0963 (0959a 4): drawn past its load, which stood 3 m beside the hook; put back under it the wire still said OK."""
+    sc = hoist
+    pump, last = sc.objects["PUMP UNIT"], bpy.context.view_layer.update
+    draw(sc, end=post(sc))
+    place.move(sc, [pump], Matrix.Translation((3, 0, 0)))
+    last()
+    joints.create(sc, "SLIDE", [pump], Vector((2.75, 0, 0.9)), Vector((0, 0, 1)), name="Load up")
+    paths.set_keep_tight(sc, paths.find(sc, "Hoist"), True)
+    rng, seen = np.random.default_rng(963), set()
+
+    def level():
+        last()
+        said = paths.status(sc, paths.find(sc, "Hoist"))
+        route_help.forget()                                                   # (what a project just opened says)
+        assert paths.status(sc, paths.find(sc, "Hoist")) == said
+        seen.add(said[1])
+        return said[1]
+    assert level() == "OK"
+    place.move(sc, [pump], Matrix.Translation((-3, 0, 0)))                    # the load
+    assert level() == "WARN"
+    motion = joints.find(sc, "Load up").motion
+    for thing in (joints.find(sc, "Load up").frame, motion, pump):            # its joint, and what hangs on it
+        was = thing.matrix_basis.copy()
+        thing.matrix_basis = Matrix.Translation((4, 0, 0)) @ was
+        assert level() == "OK", thing.name
+        thing.matrix_basis = was
+        assert level() == "WARN", thing.name
+    for _ in range(40):
+        x = rng.uniform(-3, 3)
+        place.move(sc, [pump], Matrix.Translation((x - pump.matrix_world.translation.x, 0, 0)))
+        level()
+    assert seen == {"OK", "WARN"}
+
+
+def test_a_wires_warning_is_kept_while_nothing_moves(hoist, monkeypatch):
+    """A panel asks at every redraw: a click or a redraw reads no part again (task 0963)."""
+    sc = hoist
+    draw(sc, end=post(sc))
+    joints.create(sc, "SLIDE", [sc.objects["PUMP UNIT"]], Vector((-0.25, 0, 0.9)), Vector((0, 0, 1)), name="Load up")
+    bpy.context.view_layer.update()
+    asked, note, boxes = [], route_help._end_note, route_help._boxes_of
+    monkeypatch.setattr(route_help, "_end_note", lambda *a: asked.append("note") or note(*a))
+    monkeypatch.setattr(route_help, "_boxes_of", lambda *a: asked.append("boxes") or boxes(*a))
+    route_help.forget()
+    for _ in range(5):
+        paths.status(sc, paths.find(sc, "Hoist"))
+        sc.objects["PORTAL"].select_set(not sc.objects["PORTAL"].select_get())
+        bpy.context.view_layer.update()
+    assert asked == ["note", "boxes"]
 
 
 def test_a_good_wire_and_an_end_named_without_a_click_stay_as_they_were(hoist):

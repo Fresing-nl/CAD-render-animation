@@ -15,6 +15,7 @@ import json
 import math
 import time
 
+import bpy
 import numpy as np
 
 from . import build, drawn, flex, joints, paths, round_parts
@@ -206,14 +207,37 @@ def other_side(scene, start: dict, wheels: list, end, solve, cut_s=None, spans=(
 LOAD_ROOM = 0.5         # m: a load hangs under the last wheel within its radius and this
 UPRIGHT = 0.9           # of a joint's axis: it goes up and down
 _NOTES: dict = {}       # (scene, cable) -> (what it was worked out from, the words)
+_UNDER: dict = {}       # (scene, a joint's motion) -> (what its list hangs on, the parts it moves)
+_CLOCK = [0]            # + 1 whenever Blender says that something moved, came, went or got another shape
+
+
+def _on_update(_scene=None, depsgraph=None) -> None:
+    """The load, its hook or a joint moved (task 0963): the notes are asked again – not after a click that only selects."""
+    from . import handlers
+    if depsgraph is None or depsgraph.id_type_updated("COLLECTION") or depsgraph.id_type_updated("MESH") or \
+            (depsgraph.id_type_updated("OBJECT") and not handlers._only_selection(depsgraph)):
+        _CLOCK[0] += 1
+
+
+def _listen() -> None:
+    """From the first note asked until ``forget`` (undo, load, the extension off)."""
+    calls = bpy.app.handlers.depsgraph_update_post
+    if _on_update not in calls:
+        _CLOCK[0] += 1
+        calls.append(_on_update)
 
 
 def forget() -> None:
     _NOTES.clear()
+    _UNDER.clear()
+    calls = bpy.app.handlers.depsgraph_update_post
+    while _on_update in calls:
+        calls.remove(_on_update)
 
 
 def _stamp(scene, item) -> tuple:
-    return (item.a_part, item.b_part, item.a_kind, item.b_kind, item.a_free_end, item.b_free_end, item.still, item.joint,
+    """(``_CLOCK`` and the frame stand for every place the note asks: the load's, the wheels', the end's)"""
+    return (_CLOCK[0], scene.frame_current_final, item.a_part, item.b_part, item.a_kind, item.b_kind, item.a_free_end, item.b_free_end, item.still, item.joint,
             tuple((c.carrier, c.side, c.kind, round(c.radius, 4)) for c in item.contacts),
             tuple(_joint_stamp(j) for j in scene.fresing.joints), len(scene.objects))
 
@@ -231,6 +255,7 @@ def end_note(scene, item) -> str:
     load went up and the winch paid out 0.00 m, all in green)."""
     if item.still or item.b_kind == "SEA" or item.a_kind == "GROUND" or not len(item.contacts):
         return ""
+    _listen()
     key = (scene.name, item.name)
     stamp = _stamp(scene, item)
     got = _NOTES.get(key)
@@ -272,26 +297,51 @@ def _load_under(scene, wheel, radius: float, own, end_part):
     c = m[:3, :3] @ np.array(wheel.centre, dtype=float) + m[:3, 3]
     room = radius + LOAD_ROOM
     best = None
-    from . import tree_maps
-    maps = None
     for j in scene.fresing.joints:
         if j.kind != "SLIDE" or j == own or j.frame is None or j.motion is None or \
                 j.motion.name in flex._movers(end_part) or j.motion.name in flex._movers(wheel.carrier):
             continue
         if abs(float(paths._unit(np.array(j.frame.matrix_world, dtype=float)[:3, 2])[2])) < UPRIGHT:
             continue
-        maps = maps or tree_maps.Maps()
-        for top in joints.members(j):
-            for ob in [top] + maps.children_recursive(top):
-                if ob.type != "MESH" or ob.get(build.PROP_KIND) != "part" or drawn.is_drawn(ob):
-                    continue
-                w = np.array(ob.matrix_world, dtype=float)
-                box = np.array([tuple(k) for k in ob.bound_box], dtype=float) @ w[:3, :3].T + w[:3, 3]
-                lo, hi = box.min(axis=0), box.max(axis=0)
-                if (lo[:2] - room <= c[:2]).all() and (hi[:2] + room >= c[:2]).all() and hi[2] < c[2] and \
-                        (best is None or hi[2] > best[0]):
-                    best = float(hi[2]), j, ob
+        obs, lo, hi = _parts_under(scene, j)
+        if not obs:
+            continue
+        on = (lo[:, :2] - room <= c[:2]).all(1) & (hi[:, :2] + room >= c[:2]).all(1) & (hi[:, 2] < c[2])
+        if on.any():
+            i = int(np.argmax(np.where(on, hi[:, 2], -np.inf)))
+            if best is None or hi[i, 2] > best[0]:
+                best = float(hi[i, 2]), j, obs[i]
     return (best[1], best[2]) if best is not None else None
+
+
+def _parts_under(scene, j) -> tuple:
+    """(the parts joint ``j`` moves, their boxes in the world (n, 3), (n, 3)) as they stand now: read once for all wires."""
+    from . import panel_cache, tree_maps
+    tops = joints.members(j)
+    key, now = (scene.name, j.motion.name), (_CLOCK[0], scene.frame_current_final)
+    tree = (len(bpy.data.objects), panel_cache._CHANGED[0], tuple(t.name for t in tops))
+    got = _UNDER.get(key)
+    if got is None or got[0] != tree:
+        maps = tree_maps.reading()
+        obs = [ob for top in tops for ob in [top] + maps.children_recursive(top)
+               if ob.type == "MESH" and ob.get(build.PROP_KIND) == "part" and not drawn.is_drawn(ob)]
+        got = _UNDER[key] = [tree, obs, None, None]
+    obs = got[1]
+    try:
+        if got[2] != now:
+            got[2:] = now, _boxes_of(obs)
+    except ReferenceError:                      # (a part went, another came, and Blender has not said so yet)
+        del _UNDER[key]
+        return [], None, None
+    return (obs, *got[3])
+
+
+def _boxes_of(obs: list) -> tuple:
+    """Their boxes in the world: (lowest, highest corners) (n, 3)."""
+    W = np.array([ob.matrix_world for ob in obs], dtype=float).reshape(-1, 4, 4)
+    B = np.array([[k[:] for k in ob.bound_box] for ob in obs], dtype=float).reshape(-1, 8, 3)
+    P = np.einsum("nij,nkj->nki", W[:, :3, :3], B) + W[:, None, :3, 3]
+    return P.min(1), P.max(1)
 
 
 # ---------------------------------------------------------------------------

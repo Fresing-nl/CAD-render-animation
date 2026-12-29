@@ -112,3 +112,33 @@ Elsewhere: 0959a 6, the third case (a picture that cannot be removed) → 0952 �
 **Seen in pictures (Normal and Light side by side), there before this task and not mended here:** (a) at Light the car carrier's hull has large holes: her shape is drawn with about 8,100 triangles and thinned to 2,550. (b) `fit._box_beam` draws an upright beam as a flat sheet: the folding crane's column and most of its jib are flat at Normal and Close-up too. At Light both are boxes now; at Normal I left the look the owner has seen.
 **Not done:** a ship that goes from "up" to "down" while its ramp has keys still turns by the old keys, because "0" then means the other position.
 **Runs:** the first `[full run]` was replaced while its jobs still waited (the crane's flat column, seen in a picture); the second, 52484299142, is green at the first try. **Model:** Opus, right for this task.
+
+### 0963 – A machine in the sea (29 Dec 2026)
+
+**All three findings happened on `main` as described, and are mended.** Measured on the 4-core web machine, not on the owner's PC.
+
+| | Before | Now |
+| --- | --- | --- |
+| Deck 3.5 m down (0959a 3) | "3.3 m from the water to the deck" until the project was opened again | "0.2 m under water, a wave reaches the deck after 0 m", the same as after opening |
+| Low deck on the beach (0959a 5) | "Stays on dry ground" with 4 cm of wave over its underside | "Stays out of the still water · a wave reaches the deck after … m" |
+| Load put back beside its wire (0959a 4) | OK | says that the wire does not reach its load |
+
+- **The key of How deep:** the deck's underside (place and shape), where the machine stands, its front, its tracks, the still
+  water, the waves as drawn. Brother found: **a plate or ramp on its way** – come, moved or gone – was not in it either.
+- **Speed:** a full look took 440 ms, 410 of it the way over the ground. The way is now kept by itself, so a moved deck costs
+  about 25 ms (60 – 90 ms with the window open). A redraw with nothing changed: 23 ms, before 22 (nearly all of it finding the deck).
+- **The wash:** only ground lower than the wash can come is asked, and only where the sea reaches it: low ground behind a dune stays dry.
+- **A wire's note:** 5,000 parts on the load's joint: 0.17 ms a redraw while nothing moves (before 0.24), 38 ms once after a move
+  (before 0.9 ms, with the old answer).
+
+**Tests:** new `tests/test_wading_moved_0963.py` (7), 4 more in `test_wading.py`, 2 more in `test_draw_wire_0851e.py`. 100 random
+poses of deck and machine, with half a minute of waves each: the same as with everything kept thrown away; one pose really saved and
+opened again. 40 random places of the load the same way. In the real window by hand (Linux): the line follows, the waves a moment later.
+
+**Left open:** 0959a 7 (dry dust under a breaking wave), after 0920. The first half of the line looks at still water only: "Stays
+on dry ground" also when a wave runs over the tracks but not to the deck. A thing on the way whose shape is edited inside the same box
+is not noticed. Finding the deck looks through the whole scene for each part (21 ms at 488 objects): slow on a big model, as before.
+
+**Model:** Opus · Medium asked; right for this. No subagents. **Runs:** one `[full run]` (52484321233), green on the second try: "Linux - test suite 15" stood in a download from GitHub
+inside `test_site_projects.py` (the Thor project, not this task's) until its 15 minutes were over; only that job ran again.
+
