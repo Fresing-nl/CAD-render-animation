@@ -249,7 +249,7 @@ def boom(b, v, g):
                 for (d, zz) in inn[::2]:
                     b.pipe("HEAD ROLLER", "black", [(d, -.080, zz), (d, .080, zz)], .022, 10)
                 drop = -.98 if now else g.zm + .34
-                b.ribbed("SUCTION HOSE", [(e - 1.45, 0, zh), (e - .75, 0, zh), *[(C[0] + (q - .02) * math.sin(t), 0, C[1] + (q - .02) * math.cos(t) + .02) for t in np.linspace(0, math.pi / 2, 4)],
+                b.ribbed("SUCTION HOSE", [(e - 1.45 - (out if now else 0), 0, zh), (e - .75, 0, zh), *[(C[0] + (q - .02) * math.sin(t), 0, C[1] + (q - .02) * math.cos(t) + .02) for t in np.linspace(0, math.pi / 2, 4)],
                                           (C[0] + q - .015, 0, C[1] - .20), (C[0] + q - .015, 0, max(drop + .30, (C[1] - .2 + drop) / 2)), (C[0] + q - .015, 0, drop + .06)], r)
                 b.lathe("HOSE MOUTH", "alu", [(0, .10), (r * 1.02, .10), (r * 1.18, .08), (r * 1.18, .02), (r * .95, 0), (r * .95, -.18), (0, -.18)], (C[0] + q - .015, 0, drop), "z", 18)
                 if b.near:

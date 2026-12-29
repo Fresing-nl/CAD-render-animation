@@ -17,24 +17,24 @@ LOOK = "guards=metal !colour"
 UP = 88.0
 # shot: (seconds, body and choices, what is written, {node: [(second, value) …]}, {an angle the body works its rams out with: the node it belongs to})
 SHOTS = {
-    "side": (6, f"refuse_side pose=grab livery=band @cam=-7.5,-11.0,2.6,1.4,-.6,1.3,26 {LOOK}", "Side loader: a bin from the kerb into the hopper, and back",
+    "side": (6, f"refuse_side pose=grab livery=band @cam=-7.5,-11.0,2.6,1.4,-.6,1.3,46 {LOOK}", "Side loader: a bin from the kerb into the hopper, and back",
              {"arm_turn": [(0, -101), (.4, -101), (2.2, -15), (3.4, -15), (5.2, -101)], "arm_out": [(0, 1), (6, 1)], "hand": [(0, 101), (.4, 101), (2.0, 20), (2.7, 146), (3.2, 146), (3.8, 20), (5.2, 101)]}, {}),
-    "side_tip": (4, f"refuse_side pose=tipped livery=band @cam=13.0,-10.0,2.4,4.0,0,1.6,23 {LOOK}", "Side loader: the whole container tips",
+    "side_tip": (4, f"refuse_side pose=tipped livery=band @cam=13.0,-10.0,2.4,4.0,0,2.2,38 {LOOK}", "Side loader: the whole container tips",
                  {"body_tip": [(0, 0), (.8, 0), (3.6, -40)], "rear_door": [(0, 0), (1.4, 66), (4, 66)]}, {-40.0: "body_tip"}),
-    "front": (7, f"refuse_front pose=grab livery=arms @cam=-13.5,13.0,2.6,.6,0,2.2,23 {LOOK}", "Front loader: a container over the cab, and back",
+    "front": (7, f"refuse_front pose=grab livery=arms @cam=-13.5,13.0,2.6,.6,0,2.9,38 {LOOK}", "Front loader: a container over the cab, and back",
               {"front_arms": [(0, 0), (.4, 0), (3.0, -92), (4.0, -92), (6.6, 0)], "forks": [(0, 0), (.4, 0), (3.0, 20), (3.5, -46), (3.8, -46), (4.3, 20), (6.6, 0)],
                "dumpster_lid.L": [(0, 0), (2.9, 0), (3.5, -152), (3.8, -152), (4.5, 0)], "dumpster_lid.R": [(0, 0), (2.9, 0), (3.5, -152), (3.8, -152), (4.5, 0)]}, {0.0: "front_arms"}),
-    "drum": (4, f"refuse_drum pose=tipped livery=ring @cam=14.0,11.0,2.2,4.6,0,1.6,22 {LOOK}", "Turning drum: tail up, the drum turns the waste out",
+    "drum": (4, f"refuse_drum pose=tipped livery=ring @cam=14.0,11.0,2.2,4.6,0,2.0,42 {LOOK}", "Turning drum: tail up, the drum turns the waste out",
              {"tailgate": [(0, 0), (2.4, UP), (4, UP)], "drum": [(0, 0), (1.6, 0), (4, 90)]}, {UP: "tailgate"}),
-    "suction": (4, f"suction_dig pose=tip @cam=13.0,-10.0,2.6,4.0,-.4,1.1,20 {LOOK}", "Suction excavator: emptying to the side", None, {}),
-    "sweeper": (4, f"sweeper pose=tipped @cam=10.0,8.0,2.0,2.8,0,1.4,23 {LOOK}", "Road sweeper: tipping", None, {}),
-    "vacuum": (4, f"vacuum pose=suck @cam=14.0,9.0,2.2,5.2,.6,.9,20 {LOOK}", "Sewer truck: boom and reel swing out", None, {}),
-    "silo": (4, f"silo style=tipping pose=tipped axles=8x4 @cam=15.5,14.0,2.4,4.0,0,2.1,21 {LOOK}", "Tipping silo", None, {}),
-    "food": (4, f"food_waste pose=lift @cam=11.0,8.0,2.2,2.2,0,1.3,20 {LOOK}", "Food waste: two bins", None, {}),
-    "food_tip": (3, f"food_waste pose=tipped carries=empty @cam=9.0,6.5,1.6,2.2,0,.9,24 {LOOK}", "Food waste: tipping", None, {}),
-    "feed": (4, f"feed pose=work @cam=17.0,13.0,3.0,5.6,-1.4,2.2,22 {LOOK}", "Animal feed: the auger swings over the silo", None, {}),
-    "glass": (3, f"glass_bank pose=tipped carries=empty @cam=12.0,9.0,2.4,4.0,0,1.5,25 {LOOK}", "Glass banks: tipping", None, {}),
-    "gritter": (3, f"gritter @cam=7.4,2.4,-.5,4.4,0,-.35,38 {LOOK}", "Gritter: the disc turns", {"disc": [(0, 0), (3, 1080)]}, {}),
+    "suction": (4, f"suction_dig pose=tip @cam=13.0,-10.0,2.6,4.0,-.4,1.3,46 {LOOK}", "Suction excavator: emptying to the side", None, {}),
+    "sweeper": (4, f"sweeper pose=tipped @cam=10.0,8.0,2.0,2.8,0,1.6,38 {LOOK}", "Road sweeper: tipping", None, {}),
+    "vacuum": (4, f"vacuum pose=suck @cam=14.0,-9.0,2.6,5.4,0,1.0,44 {LOOK}", "Sewer truck: boom and reel swing out", {"suction_boom": [(0, -14), (.4, -14), (3.4, -38), (4, -38)], "boom_out": [(0, 0), (.4, 0), (3.4, 1), (4, 1)], "reel_frame": [(0, 0), (.6, 0), (3.0, -100), (4, -100)]}, {}),
+    "silo": (4, f"silo style=tipping pose=tipped axles=8x4 @cam=15.5,14.0,2.4,4.0,0,2.7,42 {LOOK}", "Tipping silo", None, {}),
+    "food": (4, f"food_waste pose=lift @cam=11.0,8.0,2.2,2.2,0,1.4,46 {LOOK}", "Food waste: two bins", None, {}),
+    "food_tip": (3, f"food_waste pose=tipped carries=empty @cam=9.0,6.5,1.6,2.2,0,1.7,32 {LOOK}", "Food waste: tipping", None, {}),
+    "feed": (4, f"feed pose=work @cam=17.0,13.0,3.0,5.6,-1.0,2.9,38 {LOOK}", "Animal feed: the auger swings over the silo", None, {}),
+    "glass": (3, f"glass_bank pose=tipped carries=empty @cam=12.0,9.0,2.4,4.0,0,2.0,32 {LOOK}", "Glass banks: tipping", None, {}),
+    "gritter": (3, f"gritter @cam=7.4,2.4,-.5,4.5,0,-.35,50 {LOOK}", "Gritter: the disc turns", {"disc": [(0, 0), (3, 1080)]}, {}),
 }
 ease = lambda t: (1 - math.cos(math.pi * min(1, max(0, t)))) / 2                                   # noqa: E731
 
@@ -57,12 +57,25 @@ def one(shot, k, out, width):
     share = ease((s - .4) / (seconds - 1.0))                                                    # a shot without times: everything goes from rest to its place at once
     body = text.split()[0]
     mod = importlib.import_module("fresing_render.core.vehicles.bodies." + ("refuse_more" if body.startswith("refuse_") else body))
-    move, turn, seen = K.Works.move, K.turn, {}
+    move, turn, rest = K.Works.move, K.turn, {}
+
+    @contextlib.contextmanager
+    def noted(self, node, pivot, axis, far, now=0.0):
+        rest[node] = now
+        with move(self, node, pivot, axis, far, now):
+            yield
+    if keys is None:                                                                            # how every part lies on the road: that is where it starts from
+        from fresing_render.core.vehicles import truck_frame as F
+        road = " ".join(w for w in text.split() if not w.startswith(("pose=", "@", "!")))
+        K.Works.move = noted
+        try:
+            F.module("body", body).make(F.FRAME.layout(sheet.spec(road)[0]).body_values())
+        finally:
+            K.Works.move = move
 
     def angle(node, now):
         if keys is None:
-            seen[round(float(now), 6)] = 1
-            return now * share
+            return rest.get(node, 0.0) + (now - rest.get(node, 0.0)) * share
         return at(keys[node], s) if node in keys else now
 
     @contextlib.contextmanager
@@ -75,7 +88,7 @@ def one(shot, k, out, width):
             return turn(axis, deg * share if abs(deg) > 1e-9 and round(float(deg), 6) in tips else deg)
         node = rams.get(round(float(deg), 6))
         return turn(axis, at(keys[node], s) if node else deg)
-    tips = {-float(getattr(mod, "TIP", 1e9)), float(getattr(mod, "TILT", 1e9))} | {"feed": {34.0, -34.0}}.get(shot, set())
+    tips = {-float(getattr(mod, "TIP", 1e9)), float(getattr(mod, "TILT", 1e9))} | {"feed": {34.0, -34.0}, "sweeper": {78.0}}.get(shot, set())
     K.Works.move = moved
     if hasattr(mod, "turn"):
         mod.turn = turned

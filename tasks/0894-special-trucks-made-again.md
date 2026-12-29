@@ -132,7 +132,9 @@ session grows long, stop after a finished one and name the rest.** Page for his 
 - **Tests:** new `tests/test_truck_tanks.py`; `tests/test_truck_bodies_special.py` knows the new bodies. They found: lamps missing from further off, lamps on the wrong side after the side loader was turned round, pieces in the wheels, three hoses wider than the truck may be.
 - **Random draws none of them yet** (`weight=0` until his OK). Then: ways in `truck_uses.py` for fuel, milk, water, powder, refuse, sewer, sweeping, gritting; ids in `LIKED`.
 - **Sources:** firm for fuel, sweeper, sewer truck, suction excavator; **thin** for milk, water, silo, gritter, feed, gas, food waste, front and side loader (photos and searches, no maker's drawing): judge those on photos.
-- **Open:** @@LOOK@@
+- **The last look** (three helpers that had not built it, each with pictures and real photos): about 45 points. **Mended:** loads that lay in the air or cut through walls; the crane's load beside its hook and far too high; no rear lamps on the gritter and food truck; the front loader's arms without a root, a closed skin where the drum should be fed, a side arm that hung on nothing; hoses that hit doors, ladders and flaps; the gas cabinet without a floor, pipes that ended in the air, figures written backwards; the feed truck's blower without an air pipe; hatches, counters and signs that covered each other.
+- **Open, small:** the water truck has no nozzles in front of the cab; lids of the milk truck are plain; the plough truck has no second pair of head lamps above the blade; poured feed is not drawn at the auger's mouth (the silo it goes into is not there either).
+- **Checked here:** all kinds, every choice, three lengths: triangles, heights, lamps at three distances, wheels free; the two test files 137 checks, all green. The `[full run]` comes after his OK.
 
 # 0894h – The concrete pump with its long arm
 
