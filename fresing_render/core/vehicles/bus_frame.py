@@ -330,8 +330,8 @@ def _fields(i: str, step: str, power: str, *parts, floor: str = "") -> tuple:
         out.append(_pick(t, "third", "Third axle", THIRD, [q[0] for q in THIRD], "Drive", False))
     ends = [module(r, parts[k]) for r, k in (("front", 0), ("rear", 1))]
     drawn = [*ends, *modules("shape"), *(panel_of(i, b.between) for n, q in t.levels.items() if n == floor or floor not in t.levels for b in q.bands[:1]), *(module("thing", o.id) for o in _things(i, "roof"))]
-    more = [Text("sign", "Destination sign", 24, LETTERS, True, "Signs"), _pick(t, "sign_colour", "Its lamps", SIGNS, [q[0] for q in SIGNS], "Signs", True, {"amber": 1.0, "white": .3, "green": .1}),
-            Text("number", "Number of the bus", 8, PAINTED + PAINTED.lower().strip(" -0123456789"), True, "Signs")]
+    more = [Text("sign", "Destination sign", 24, "Signs", letters=LETTERS, shape=True, blank=True), _pick(t, "sign_colour", "Its lamps", SIGNS, [q[0] for q in SIGNS], "Signs", True, {"amber": 1.0, "white": .3, "green": .1}),
+            Text("number", "Number of the bus", 8, "Signs", letters=PAINTED + PAINTED.lower().strip(" -0123456789"), shape=True, blank=True)]
     if any("bumper" in m.asks for m in ends if m is not None):
         more.insert(0, _pick(t, "bumper", "Bumpers", BUMPERS, [q[0] for q in BUMPERS], "Outside", True, {"parts": 5.0, "dark": 1.0, "body": 1.0, "strips": .5}))
     stands = {o.id for m in drawn if m is not None for o in m.opens}

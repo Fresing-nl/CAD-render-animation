@@ -77,6 +77,8 @@ def prop_of(path: str) -> str:
 
 def _declare(path: str, f) -> None:
     name = prop_of(path)
+    if f.sort == "text":
+        return _declare_text(name, path, f)
     sign = (f.lo, f.hi, f.step, f.unit, f.label)
     if NUMBERS.get(name) == sign:
         return
@@ -100,29 +102,32 @@ def _declare(path: str, f) -> None:
     NUMBERS[name] = sign
 
 
-def _declare_text(f) -> None:
-    """What the user types into the vehicle: the sign of a bus, its number."""
-    name = prop_of(f.id)
-    sign = (f.most, f.letters, f.label, "text")
+def _declare_text(name: str, path: str, f) -> None:
+    sign = ("text", f.most, f.label, f.blank)
     if NUMBERS.get(name) == sign:
         return
 
     def get(_self):
-        return str(SP.value(page().sp, f.id) or "") if page() is not None and SP.field_of(page().sp, f.id) is not None else ""
+        p = page()
+        try:
+            v = p.sub_value(path)[0] if "." in path else SP.value(p.sp, path)
+        except (AttributeError, IndexError, StopIteration, TypeError, ValueError):
+            v = None
+        return v if isinstance(v, str) else ""
 
-    def put(_self, t):
-        if page() is not None and t != get(None):
-            page().choose(f.id, t)
+    def put(_self, v):
+        if page() is not None and (f.tidy(v) or "") != get(None):
+            page().choose(path, v)
             ready()
-    setattr(bpy.types.WindowManager, name, StringProperty(name=f.label, description=f"{f.label}: type it, at most {f.most} letters. Enter puts it on the vehicle", get=get, set=put))
+    setattr(bpy.types.WindowManager, name, StringProperty(
+        name=f.label, description=f"{f.label}: {f.range()}. It is written on the vehicle at once; an empty field " + (
+            "leaves its place empty, Auto brings back what stood there" if f.blank else "leaves it as it comes"), maxlen=80, get=get, set=put))
     NUMBERS[name] = sign
 
 
 def declare_numbers(sp: dict) -> None:
     for f in core.fields(sp):
-        if f.sort == "text":
-            _declare_text(f)
-        elif f.sort == "number":
+        if f.sort in ("number", "text"):
             _declare(f.id, f)
         elif f.sort == "several":
             for i, (_id, _own, o) in enumerate(PG.entries(sp, f.id)):

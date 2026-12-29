@@ -383,7 +383,7 @@ def shown(f, v) -> str:
     if f.sort == "number":
         return f"{v:g} {f.unit}".strip()
     if f.sort == "text":
-        return f"\"{v}\"" if v else "nothing"
+        return f"'{v}'" if v else "nothing"
     names = {o.id: small(o.label) for o in f.options}
     if f.sort == "several":
         return " and ".join(names.get((entry(e) or ("",))[0], "?") for e in v) or "nothing"
@@ -521,7 +521,7 @@ class Frame:
             if f is not None and not f.takes(v):
                 raise ValueError(f"{f.label}: {f.why(v)}" if f.sort == "text" else f"{f.label}: {f.range()}" if f.sort == "number" else f"{k.title}: {f.label}: '{strange(f, v)}' is not known")
             if f is not None and v is not None:
-                t[n] = v
+                t[n] = f.tidy(v) if f.sort == "text" else v
         if not set(choices) - {"paint", "dirt", "state", "seed", "plate", "made"}:
             return t, lost
         fresh = {}

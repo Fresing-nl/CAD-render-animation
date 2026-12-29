@@ -4,7 +4,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-pytest.importorskip("bpy")
+bpy = pytest.importorskip("bpy")
 from fresing_render.core import vehicles as V  # noqa: E402
 from fresing_render.core.vehicles import bus_frame as F, bus_letters as L, bus_open as O, kit, modular, parts as PT, spec as SP  # noqa: E402
 
@@ -50,6 +50,48 @@ def test_words_are_taken_or_refused_with_a_sentence(name, good, bad):
         sp = {**bus(), name: w}                                        # out of a saved text: said, and still a bus
         lay = LAY(sp)
         assert lay.clashes and lay.pieces()
+
+
+def test_one_text_class_knows_both_rules():
+    """A bus names every letter it can draw, a train the signs its material writes (0905b): two classes of one name merged without a word once."""
+    bus_, train = SP.Text("sign", "Sign", 8, letters="abcAB 1", shape=True, blank=True), SP.Text("number", "Number", 8, "Lettering", "AB1-")
+    assert bus_.takes("ab A1") and not bus_.takes("C") and train.takes("ab 1-A") and not train.takes("C") and not train.takes("x" * 9)
+    assert (bus_.tidy("  a   b "), bus_.tidy("  "), bus_.tidy(None)) == ("a b", "", None) and (train.tidy(" a  b"), train.tidy(" ")) == ("a b", None)
+    assert '"C"' in bus_.why("aC") and "8" in train.why("x" * 9) and train.why("a") == "" and "line" in bus_.why("a\nb") and "digits" in train.range()
+    assert bus_.shape and not train.shape
+
+
+def test_the_page_and_its_fields_take_what_is_typed(monkeypatch):
+    """The whole way: the window's field, the page, the bus, and read back."""
+    import fresing_render
+    from fresing_render.blender import ops_vehicles as OP
+    from fresing_render.core.vehicles import page as PG
+    fresing_render.register() if not hasattr(bpy.types.Scene, "fresing") else None
+    p = PG.Page(bus())
+    monkeypatch.setattr(OP, "page", lambda: p)
+    monkeypatch.setattr(OP, "ready", lambda: None)
+    OP.declare_numbers(p.sp)
+    wm = bpy.context.window_manager
+    usual = wm.fr_vn_sign
+    assert usual and p.sp.get("sign") is None                          # what stands there by itself is shown
+    for typed, kept, said in ((" 7  Hafen ", "7 Hafen", "'7 Hafen'"), ("", "", "nothing")):
+        wm.fr_vn_sign = typed
+        assert (p.sp["sign"], wm.fr_vn_sign, PG.said_of(p.sp, "sign")) == (kept, kept, said) and not p.said
+    wm.fr_vn_sign = "日本"
+    assert p.sp["sign"] == "" and "日" in p.said[0]
+    assert p.choose("sign", None) and wm.fr_vn_sign == usual
+    wm.fr_vn_number = "ab 12"
+    assert p.sp["number"] == "ab 12" and LAY(p.sp).value("number") == "ab 12"
+
+
+def test_no_file_of_the_vehicles_says_a_name_twice():
+    """What git makes of two branches that both add a class or a function: both stay, the last one wins."""
+    import ast
+    from collections import Counter
+    from pathlib import Path
+    for p in Path(SP.__file__).parent.rglob("*.py"):
+        n = Counter(d.name for d in ast.parse(p.read_text(encoding="utf-8")).body if isinstance(d, (ast.ClassDef, ast.FunctionDef)) and d.name != "_")
+        assert [k for k, v in n.items() if v > 1] == [], p.name
 
 
 def test_another_destination_draws_only_the_sign_again():

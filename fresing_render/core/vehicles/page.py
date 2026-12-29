@@ -50,7 +50,7 @@ def said_of(sp: dict, name: str) -> str:
     if f.sort == "number":
         return "" if v is None else number(f, v)
     if f.sort == "text":
-        return v or ""
+        return f"'{v}'" if v else "nothing" if f.blank else "as it comes"
     if f.sort != "several":                                       # (what stands on a wagon, 0911: only said here)
         return ", ".join(str(e.get("model") or "a vehicle") for e in v or ()) or "nothing"
     got = [o.label for _i, _own, o in entries(sp, name) if o is not None]
@@ -184,6 +184,8 @@ class Page:
         if not rest:
             if f is not None and f.sort == "number" and value is not None:
                 value = f.on_step(float(value))
+            if f is not None and f.sort == "text":
+                value = f.tidy(value)
             why = spec.why_not(self.sp, name, value) if f is not None and f.sort == "one" and value in f.ids() else ""
             ok = self._set({name: value})
             if not ok and why:

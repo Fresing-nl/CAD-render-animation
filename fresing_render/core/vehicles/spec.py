@@ -92,6 +92,48 @@ class Number:
 
 
 @dataclass(frozen=True)
+class Text:
+    """Something the user types: a number, a name, where a bus goes. None = automatic (``words.automatic`` on a train, ``value(sp, id)`` on a bus).
+    Two rules for what may be typed, each kind of vehicle names its own: ``signs`` = those the material can write, small letters and spaces are taken
+    too (trains, ``words.py``); ``letters`` = exactly these (a bus: each has a shape of its own). Neither = any."""
+    id: str
+    label: str
+    most: int = 20
+    group: str = ""
+    signs: str = ""
+    shape: bool = False                 # True: another text is another shape (the lamps of a bus's sign)
+    options: tuple = ()
+    letters: str = ""
+    blank: bool = False                 # "" is a choice of its own: nothing stands there; else an empty field = automatic
+    sort = "text"
+
+    def ids(self) -> tuple:
+        return ()
+
+    def takes(self, v) -> bool:
+        return v is None or isinstance(v, str) and len(v) <= self.most and v.isprintable() and not self._strange(v)
+
+    def _strange(self, v: str) -> str:
+        """The first one of it that cannot be written there."""
+        return next((c for c in v if self.letters and c not in self.letters or self.signs and c != " " and set(c.upper()) - set(self.signs)), "")
+
+    def range(self) -> str:
+        """What it may be, in words."""
+        return f"at most {self.most} " + ("letters and digits, and - . / & + ' ( ) :" if self.signs else "letters")
+
+    def why(self, v) -> str:
+        """Why these words cannot stand there; "" = they can."""
+        if self.takes(v):
+            return ""
+        c = self._strange(v) if isinstance(v, str) and len(v) <= self.most and v.isprintable() else ""
+        return f"the sign \"{c}\" cannot be written there; {self.range()}" if c else self.range() + ("" if not isinstance(v, str) or v.isprintable() else ", in one line")
+
+    def tidy(self, v):
+        """As it is kept: no spaces round it; nothing typed = automatic, or nothing where that is a choice (``blank``)."""
+        return None if v is None else " ".join(str(v).split()) or ("" if self.blank else None)
+
+
+@dataclass(frozen=True)
 class Several:
     """Any of a list, also more than once: ``["toolbox", ["tank", {"litres": 600}]]``, in the order they were chosen. None = the usual ones."""
     id: str
@@ -120,34 +162,6 @@ class Several:
             if o is None or any(next((not f.takes(x) for f in o.fields if f.id == n), True) for n, x in got[1].items()):
                 return False
         return True
-
-
-@dataclass(frozen=True)
-class Text:
-    """Words the user types: a bus's destination, its number (task 0888b). None = automatic: ``value(sp, id)`` says what stands there then; "" = nothing."""
-    id: str
-    label: str
-    most: int = 24                      # letters
-    letters: str = ""                   # those there are; "" = all
-    shape: bool = True
-    group: str = ""
-    sort = "text"
-    options = ()
-
-    def ids(self) -> tuple:
-        return ()
-
-    def takes(self, v) -> bool:
-        return v is None or isinstance(v, str) and not self.why(v)
-
-    def why(self, v) -> str:
-        """Why these words cannot stand there; "" = they can."""
-        if not isinstance(v, str):
-            return "it takes words"
-        if len(v) > self.most:
-            return f"at most {self.most} letters"
-        bad = next((c for c in v if not c.isprintable() or self.letters and c not in self.letters), "")
-        return "" if not bad else f"the sign \"{bad}\" cannot be written there" if bad.isprintable() else "one line without tabs"
 
 
 def entry(e) -> Optional[tuple]:

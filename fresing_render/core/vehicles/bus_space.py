@@ -745,6 +745,10 @@ class Layout(TS.Layout):
         v, f = self.sp.get(name), self.f.get(name)
         return v.strip() if f is not None and v is not None and f.takes(v) else self.said.get(name, "")
 
+    def value(self, name: str):
+        f = self.f.get(name)
+        return self.written(name) if f is not None and f.sort == "text" else super().value(name)
+
     def shares(self) -> dict:
         """{the part that moves: how far its choice opens it, 0 … 1}: for a bus in parts, which is drawn shut."""
         if not any(self.now.values()):

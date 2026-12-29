@@ -173,6 +173,10 @@ gloss of the paint (shared by all vehicles). In the striped sky one spike of 2°
 - **Raised limits:** a unique piece may have 160,000 triangles close, a side piece 86 in Traffic, a mirror reaches .39 m.
 - 0910's test of smooth surfaces is not on `main` yet and so has not run on these two.
 - Seats and driver's place are simple: 0888e.
+- **`class Text` (your finding, 0950c):** now one class in `spec.py` that knows both rules, for buses and trains; its place and its lines are the ones 0905b's branch has, so git stops there instead of keeping two. Tried in a copy with 0905b
+  (`29285b9cc`) merged: `test_train_texts.py` and the buses' text tests are green. The try-out showed a second pair nobody had seen: the looks `copper` and `brass` stood in `looks/buses.py` and in the trains' files with other values, which stops the app
+  when it loads the looks; the buses take the trains' values. 0888c and 0888d: merge this branch's newest push.
+  Trying the typed fields in Blender showed a fault of mine: a typed sign or number could not be read back by the window (`Layout.value`); mended, with a test that goes the whole way from the field to the bus.
 
 **Runs and model.** The `[full run]` is started twice: `main` got 0.2.708, with changes in the same vehicle code, minutes after the first, which was cancelled. Before it 1,506 tests of buses, vans, trucks and vehicles ran here; two were lists that did not know the new things, both mended.
 **My mistake:** I pushed `BUS-API.md` to `main` with this branch's triangle limits, and a test on `main` compares that table with the code there: `main`'s full runs were red from 28 Dec 22:38 until I put `main`'s numbers back (29 Dec). A note that a test reads goes to `main` only as far as it is true for `main`.
