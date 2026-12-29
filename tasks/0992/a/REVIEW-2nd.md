@@ -1,6 +1,6 @@
 # 0992a · Warehouse and port machines · 29 Dec 2026
 
-**Photo comparison blocked.** Commons and both warehouse and port equipment sites returned HTTP 403 at the network proxy. No real photos opened. These are page checks only. All type verdicts and the ten ranked differences per type remain open. GPT-6, exact variant and effort unavailable. The limit was access.
+**First pass, before Commons access.** Commons and both warehouse and port equipment sites returned HTTP 403 at the network proxy. No real photos opened. These are page checks only. All type verdicts and the ten ranked differences per type remain open. GPT-6, exact variant and effort unavailable. The limit was access.
 
 ## 0891c · 1f1c75eb8 · tasks/0891_page/c/img
 
@@ -43,9 +43,19 @@ The following are checks for the next shoot. Page means visible in the whole-mac
 | Log and pipe truck, lh_logs and lh_pipes | Near. The logs have almost identical round ends and straight sides like the pipe bundle. Check variation in taper, cut angle and bark along the outside row. |
 | Terminal tractor, tt_low and tt_up | Near. The leg feet remain down in both views. Include the ground directly below both feet and a fixed height reference to judge clearance after the roughly 400–500 mm lift. |
 
-## Follow-up
+## Commons comparison
 
-| Work | Files | Size |
-|---|---|---|
-| Reframe lowered masts and low boom | 0891_page/c and e, frames above | Small |
-| Compare each type with 3–6 open photos and rank differences before approval | This review | Large |
+This pass supersedes the earlier access note. F = silhouette at distance, P = page view, N = about 5 m, C = close only. Ranked within each type. Links show examples of a particular version. Sizes by eye are relative. “Ready after these three” means the first three rows. Where the exact variant or a joint is unclear I limit the comparison to what the photos show.
+
+### Hand pallet · pallet_hand_1, 3, 4 · ready after these three
+
+1. F · Open triangular bridge → fill the face across both forks. [photo](https://commons.wikimedia.org/wiki/File:230629-M-PM375-1067_-_Behind_the_scenes_-_12th_Marine_Regiment_prepares_for_exercise_Resolute_Dragon_23.jpg)
+2. P · Long fork openings → continuous top plates for this version. [photo](https://commons.wikimedia.org/wiki/File:Hubwagen.jpg)
+3. P · Shallow rounded nose → squared ends with clipped corners and short roller windows. [photo](https://commons.wikimedia.org/wiki/File:230629-M-PM375-1067_-_Behind_the_scenes_-_12th_Marine_Regiment_prepares_for_exercise_Resolute_Dragon_23.jpg)
+4. P · Tall Y grip → flatter loop with rounded shoulders. [photo](https://commons.wikimedia.org/wiki/File:Hubwagen.jpg)
+5. N · Thin yellow tiller → broad dark spine up to the grip. [photo](https://commons.wikimedia.org/wiki/File:10671_avenue_Brunet_-_2022-11-29_-_04.jpg)
+6. N · Open bridge sides → folded cheeks extending to the heel. [photo](https://commons.wikimedia.org/wiki/File:Hubwagen.jpg)
+7. N · Box above the wheels → expose the round pump and spring below the cap. [photo](https://commons.wikimedia.org/wiki/File:Hubwagen.jpg)
+8. C · Flush cheek → inset pivot at the foot. [photo](https://commons.wikimedia.org/wiki/File:Hubwagen.jpg)
+9. C · Central black release → short lever pointing across the hand opening. [photo](https://commons.wikimedia.org/wiki/File:Hubwagen.jpg)
+10. C · Even yellow tops → long rubbed stripes and bare metal at both tips. [photo](https://commons.wikimedia.org/wiki/File:Hubwagen.jpg)
