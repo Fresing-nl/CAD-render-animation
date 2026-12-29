@@ -23715,6 +23715,12 @@
    ],
    "kind": "derived"
   },
+  "fr_sea_still": {
+   "files": [
+    "blender/winch_sea.py"
+   ],
+   "kind": "derived"
+  },
   "fr_sea_under": {
    "files": [
     "blender/ui_sea.py",
