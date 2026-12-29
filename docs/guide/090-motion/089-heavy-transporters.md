@@ -73,6 +73,8 @@ Click a dot of its path. In 4 Motion > **Drive along a path**, **How it goes** s
 - **Weight** is what the load weighs in all. At 0 it is estimated from the shapes and their materials (steel where nothing is set). Resize the load and
   the estimate changes in the panel and on the next Build. A weight you type stays as entered. With several things on the beds,
   the app divides a typed total in proportion to their estimated weights.
+- After you move or resize a load, move a bed or change **Weight**, the panel says **Checking the load…**.
+  The tonnes per line and top speed appear again automatically when the check finishes.
 - The panel names the transporter with the most tonnes per line, including its own weight. Before a pickup it uses
   the beds’ starting positions. Build checks which beds actually carry each thing and warns for each bed over its
   limit. The panel keeps the highest reading through the film, even after the load is set down.

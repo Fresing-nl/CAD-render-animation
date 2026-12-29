@@ -1162,7 +1162,8 @@ def stand_all(scene) -> None:
 def register():
     DR.MODELS[KIND] = _model
     DR.SPEEDS[KIND] = SPEED
-    from . import transporter_ways
+    from . import transporter_ways, ui_transporter
+    ui_transporter.watch_loads(True)
     DR.NEW[KIND] = transporter_ways.fits_on
     for hooks, fn in ((DR.MEASURES, _measure), (DR.PLACES, _places), (DR.NOT_GROUND, not_ground), (DR.DRIVEN, carried_names), (DR.MADE_FROM, _made_from)):
         if fn not in hooks:
@@ -1170,6 +1171,8 @@ def register():
 
 
 def unregister():
+    from . import ui_transporter
+    ui_transporter.watch_loads(False)
     DR.MODELS.pop(KIND, None)
     DR.SPEEDS.pop(KIND, None)
     DR.NEW.pop(KIND, None)

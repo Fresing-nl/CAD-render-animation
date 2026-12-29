@@ -363,6 +363,74 @@ class Item:
 
 
 
+def test_0961_panel_reads_only_and_refreshes_after_edits(scene, monkeypatch):
+    from types import SimpleNamespace
+    from test_blender import FakeLayout
+    from fresing_render.blender import ui_transporter as UI
+
+    front, rear, box, *_ = pair(scene)
+    scene.fresing.transporters_index = 0
+    labels, errors = [], []
+    monkeypatch.setattr(FakeLayout, "label", lambda self, **kw: labels.append(kw.get("text", "")))
+    panel = SimpleNamespace(layout=FakeLayout(errors))
+
+    def draw():
+        labels.clear()
+        with monkeypatch.context() as m:
+            m.setattr(L, "on_lines", lambda *_: pytest.fail("the panel worked out the load in draw"))
+            UI.FRESING_PT_transporters.draw(panel, bpy.context)
+        assert not errors
+        return " ".join(labels)
+
+    def refreshed():
+        # bpy as a module has no event loop. Run the callback Blender was asked to run.
+        assert "Checking the load" in draw()
+        assert "km/h" not in draw()
+        assert bpy.app.timers.is_registered(UI._refresh)
+        bpy.app.timers.unregister(UI._refresh)
+        assert UI._refresh() is None
+        text = draw()
+        assert "Checking the load" not in text and "km/h" in text
+        assert not bpy.app.timers.is_registered(UI._refresh)
+        return text
+
+    assert "37.6 t per line" in refreshed()
+    for _ in range(10):
+        assert "37.6 t per line" in draw()
+    assert not bpy.app.timers.is_registered(UI._refresh)
+    box.scale.z = 1.1
+    bpy.context.view_layer.update()
+    assert "Checking the load" in draw()
+    box.scale.z = 2
+    bpy.context.view_layer.update()
+    # While the mouse is still dragging, defer the check even if the timer fires.
+    with monkeypatch.context() as m:
+        m.setattr(L, "on_lines", lambda *_: pytest.fail("weighed during a drag"))
+        assert UI._refresh() > 0
+    assert "Too much" in refreshed()
+    for v in box.data.vertices:
+        v.co.z *= .5
+    box.data.update()
+    bpy.context.view_layer.update()
+    assert "37.6 t per line" in refreshed()
+    front.load_t = 80
+    assert "16.2 t per line" in refreshed()
+    box.location.y += 40
+    bpy.context.view_layer.update()
+    assert "No load yet" in refreshed()
+    rear.top.location.y += 40
+    bpy.context.view_layer.update()
+    assert "'Rear': 26.2 t per line" in refreshed()
+    rear.with_ = ""
+    assert "No load yet" in refreshed()
+    step = W.bed(scene, front, 1.6, "TAKE")
+    assert "26.2 t per line" in refreshed()
+    step.bed_load = "KEEP"
+    assert "No load yet" in refreshed()
+    front.loads.clear()
+    assert "No load yet" in refreshed()
+
+
 def test_0961_resized_load(scene):
     it = T.add(scene, at=(0, 0, 0), name="Four", lines=4, height=1.5)
     mx, my = T.machine(it.top)[1].middle

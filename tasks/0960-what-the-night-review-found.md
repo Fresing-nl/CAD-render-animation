@@ -93,7 +93,7 @@ Elsewhere: 0959a 6, the third case (a picture that cannot be removed) → 0952 �
 
 ### 0961 – Transporters and two cranes
 
-GPT-6, second AI, from `1e541bcea`. All five new regression cases failed there before any fixes. Four commits on `task/0961-no-overload-unsaid`.
+GPT-6, second AI, from `1e541bcea`. All five new regression cases failed there before any fixes. Four original commits and one follow-up on `task/0961-no-overload-unsaid`.
 
 - **0959b 3 and 8.** Reversing 10 m with 200 t on Front alone gave 31.2 t per line and no warning. Now Front gives 56.2 t against 48.8. The 16 m beam listed twice gave 502.4 t. Now it counts once at 251.2 t, 37.6 t per line. Build uses the beds that actually pick up each load, splits by its middle and keeps each bed's peak through set-down. The panel names the heaviest line. A second test caught a lighter-duty rear bed over its 40 t limit while Front carried more. Both limits are checked.
 - **0959b 4.** The steel box grew sixfold but stayed at 14.05 t per line and 857 frames. The panel and drive now use the current size. The box gives 53.3 t per line, an overload warning and a longer drive. Entering 40 t and resizing again kept 40 t.
@@ -104,4 +104,13 @@ Before a future pickup, the panel estimates from the starting positions. Build u
 
 **Checks on Linux with Blender 5.2.3's Python module.** All 82 transporter tests and 36 crane and table tests passed. The 200 random loads matched the hand sums within 0.001 t per line. Both bars at 200 slider positions plus the two reported positions missed no red from the exact calculation. Blender reported two unfreed blocks (0.000313 MB) on exit from the transporter tests. The guide built and all 24 guide tests passed, including retries with the pinned search package and Chromium reading the page over loopback. Local checks of the test plan, counts, functions, compatibility, task list and change note passed.
 
-**Open for the lead.** One full run requested with this push. Check its verdict, including Windows and the real app. The standalone Blender 5.2.3 download here returned HTTP 403, so I could not check the panel on screen. No queue.
+**29 December, fourth part.** The panel reads the last check for the active transporter. After a load, bed, pickup or typed weight changes it shows “Checking the load…” in place of the old reading and omits the old speed. A Blender timer waits for a pause in a drag, checks once and redraws. Build and drive planning still check for themselves. The new panel test failed at the draw’s call to `on_lines` on `c6700d7e6`.
+
+**Ten draws together, target under 10 ms.** Linux cloud machine (AMD EPYC 9V74, quota of four CPUs), Blender 5.2.3 Python module. One four-line bed carried a steel sphere of 1,000,000 triangles (500 rings of 1,000 points plus the poles). Timed the open panel’s Python `draw` with a recording layout, after a warm-up, with other tests paused.
+
+- Median **2,400.6 ms before** (three batches) and **1.90 ms after** (ten batches, 1.33–3.97 ms). With the test layout’s extra operator checks, 3.11–4.91 ms after. With other tests running and the benchmark pinned to one CPU, one recording batch took 10.10 ms.
+- The timer runs separately. The first timer check in the idle run took 190 ms, the resize check 1.28 s and the move check 5 ms. Stretching the sphere to six times its height, bottom still on the bed, changed 14.4 to 55.5 t per line and showed the overload. Moving it 20 m sideways gave “No load yet”. No click in either case. The test ran the registered timer callback by hand because the Python module has no event loop.
+
+**Follow-up checks.** All nine 0961 transporter tests and the buttons and panels test passed on the final edit. Blender reported the same two unfreed blocks on exit. An earlier local run passed all 21 cases in `test_transporter.py` before I stopped it to use the final edit. The guide built and 30 guide and source checks passed. The browser and three search comparison checks were left to GitHub.
+
+**Open for the lead.** The first full run’s piece 35 was unrelated, as noted in the fourth part. One more `[full run]` requested for this change. This environment allows Git only on GitHub, so the verdict is unverified. The standalone Blender 5.2.3 download returned HTTP 403, so the on-screen check is still open. No queue.
