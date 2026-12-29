@@ -10,7 +10,7 @@ from ..tour import Build, OUT, _animation, _camera, _check, _look, _shot, _updat
 MOVES = (("Boom", (45, 45, 0)), ("Slew", (0, 60, 0)), ("Boom bend", (0, -40, 0)))
 
 
-@tour_set("print_model", "Model for 3D printing", "test_print_crane.step", added="0.2.666", order=95)
+@tour_set("print_model", "Model for 3D printing", "test_print_crane.step", added="0.2.666", changed="0.2.723", order=95)
 def build_print_model(b: Build):
     from .. import print_model
     sc = b.scene

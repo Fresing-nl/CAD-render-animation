@@ -98,7 +98,7 @@
    ],
    "build": "build_print_model",
    "added": "0.2.666",
-   "changed": ""
+   "changed": "0.2.723"
   },
   {
    "id": "mill",
@@ -9590,7 +9590,7 @@
   "print_model": {
    "fp": "c1a76cee509c445b",
    "added": "0.2.666",
-   "changed": "",
+   "changed": "0.2.723",
    "models": [
     "test_print_crane.step"
    ],

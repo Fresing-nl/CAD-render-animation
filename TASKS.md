@@ -958,7 +958,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
-| 0949a | **Examples are plain things: Model for 3D printing** – a plain crawler crane; the window says what Make does (0970b, 5 and 6); two faults of Make for the lead; tasks/0949-examples-are-plain-things.md | train |
+| 0949a | **Examples are plain things: Model for 3D printing** – a plain crawler crane; the window says what Make does (0970b, 5 and 6); two faults of Make for the lead; tasks/0949-examples-are-plain-things.md | 0.2.723 |
 | 0961 | **Transporters and two cranes: no overload without a warning** (0959); tasks/0960-what-the-night-review-found.md | 0.2.721 |
 | 0948 | **A lifted cable's clash check misses nothing thin** (large reviews of 28 Dec); tasks/0943-what-the-second-ai-found-29-dec.md | 0.2.721 |
 | 0947 | **The guide says what the app does** (large reviews of 28 Dec); tasks/0943-what-the-second-ai-found-29-dec.md | 0.2.721 |
