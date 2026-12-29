@@ -76,9 +76,10 @@ again** makes it again from the frames.
   rendered is lost); **Stop after this frame** finishes the frame first (the button then reads "Stopping after
   this frame…" and the panel's title "stopping…"). The queue ends there and the other jobs stay **waiting** for the
   next **Start queue**. A stopped or failed job stays so until you start it yourself: click the round arrow in its row,
-  or **Render again** in its box. It then renders at once, only that job; while another job renders it waits for the
-  next **Start queue**. **Start queue** leaves stopped and failed jobs out, and the panel says so: "2 stopped jobs are
-  left out". **Render again** continues a video where it stopped. If you changed
+  or **Render again** in its box. While another job renders, the job waits for the next **Start queue**. With
+  **Start later** set, it waits with the others until the set time. Otherwise only this job starts at once.
+  **Start now** starts **all** waiting jobs. **Start queue** leaves stopped and failed jobs out, and the panel
+  says so: "2 stopped jobs are left out". **Render again** continues a video where it stopped. If you changed
   anything the picture shows in between – a step, a look, a lamp, the camera, the water, a unit in a label, or the
   **content of a picture file** under the same name – the video starts again from the first frame, so a video never
   mixes old and new frames (the job's message says so). What no picture shows (music, the folder of your renders, another
