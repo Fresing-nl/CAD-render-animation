@@ -1044,6 +1044,8 @@ def after_drive(k, b, item, ob, track, f0) -> None:
         return
     film = got[1]
     film.f0 = f0
+    if (short := stays_open(scene, ob)):
+        k.warnings.append(short)
     j = tool_joint(scene, ob)
     if j is not None:
         v = film.w.machine.tool.value(film.rows[:, 5])
@@ -1371,9 +1373,23 @@ def digs(scene, ob) -> None:
         if r.part != ob:
             r.slot = False
     row.slot = True
+    stays_open(scene, top)
+
+
+def stays_open(scene, top) -> str:
+    """The slot stays open as far as the back of the cable guide behind the part that digs: "Stays open" gets that number where the user gave none
+    (also when the cables came later). His own number stays; when it is too small: the line that says so."""
+    from . import soil
     lay = lay_of(scene, top)
-    if lay is not None and hasattr(soil, "hold_for") and not row.slot_hold:
-        row.slot_hold = soil.hold_for(scene, row, lay.guide)
+    for row in digging(scene, top) if lay is not None and lay.guide is not None else ():
+        need = soil.hold_for(scene, row, lay.guide)
+        if not row.slot_hold:
+            if need:
+                row.slot_hold = need
+        elif row.slot_hold < need - 0.005:
+            return (f"The slot falls shut over {soil.shown_name(lay.guide)}: it stays open for {ut.m(row.slot_hold)} behind {soil.shown_name(row.part)}, "
+                    f"the guide needs {ut.m(need)}. 4 Motion > Live ground > Stays open")
+    return ""
 
 
 def _tracks(scene, top) -> list:

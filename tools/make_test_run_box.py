@@ -36,7 +36,7 @@ SLOT_W, CORE_W = 800.0, 640.0                                # its bars dig the 
 THICK, LANES = (90.0, 50.0), (140.0, -140.0)
 SHAFT_X, SHAFT_Z, SEAT = 2200.0, 4300.0, 1700.0              # the discs; the groove's bottom
 C.SHAFT_X, C.SHAFT_Z, C.SEAT = SHAFT_X, SHAFT_Z, SEAT
-C.TOP, C.FOOT, C.BEND, C.WIDE = (-2050.0, 5700.0), (-5200.0, UP + 60.0), 2600.0, 360.0
+C.TOP, C.FOOT, C.BEND, C.WIDE = (-2050.0, 5700.0), (-5200.0, UP + 210.0), 2600.0, 360.0    # (its foot: clear of the slot's bottom as it tips)
 NUMBERS = {"tracks": (TRACK_Y / 1e3, -TRACK_Y / 1e3), "half_width": T.TRACK_W / 2e3, "links": N, "pitch": T.PITCH / 1e3, "flat": 2 * HALF / 1e3,
            "wheel_r": T.R / 1e3, "up": UP / 1e3, "down": DOWN / 1e3, "arm_x": tuple(v / 1e3 for v in ARM_X), "slot_w": SLOT_W / 1e3,
            "shaft": (SHAFT_X / 1e3, SHAFT_Z / 1e3), "seat": SEAT / 1e3, "lanes": tuple(y / 1e3 for y in LANES),

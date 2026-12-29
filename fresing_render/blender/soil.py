@@ -373,7 +373,8 @@ def _snap(v) -> tuple:
 
 
 def _slides_along(scene, ob):
-    """The direction (world) of the level slide that carries a part: the way it is dragged. None: there is none."""
+    """The direction (world) a part is dragged: along the level slide that carries it, else straight ahead of the machine on tracks
+    it belongs to. None: there is neither."""
     from . import joints, logic
     p = ob
     while p is not None:
@@ -384,7 +385,16 @@ def _slides_along(scene, ob):
                 if math.hypot(d[0], d[1]) > 0.7 * np.linalg.norm(d):
                     return d / np.linalg.norm(d)
         p = p.parent
-    return None
+    from . import track_ride
+    above, p = set(), ob
+    while p is not None:
+        above.add(p)
+        p = p.parent
+    rig = next((r for r in track_ride.rigs(scene) if track_ride.is_made(r) and r.top in above), None)
+    if rig is None:
+        return None
+    d = np.array(track_ride.place_now(scene, rig), float)[:3, 0]
+    return d / np.linalg.norm(d)
 
 
 def _rim(P: np.ndarray) -> np.ndarray:
@@ -399,7 +409,7 @@ def _rim(P: np.ndarray) -> np.ndarray:
 
 def _sideways(scene, sh: Shape, places=None, ground=None) -> tuple:
     """The slot's sideways direction in the part's own axes, to its left as it goes. ``places``: a film's (it says which way
-    the part goes in the ``ground``); without them the level slide that carries it, else the part's thin side."""
+    the part goes in the ``ground``); without them the way it is dragged (``_slides_along``), else the part's thin side."""
     from . import logic
     way = None
     if places is not None:

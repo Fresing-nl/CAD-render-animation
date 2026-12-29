@@ -253,7 +253,24 @@ def radii(p):
     p0, p1 = ell[..., :-1], ell[..., 1:]
     short = 0.5 * (np.minimum(p0, 3.0 * p1) + np.minimum(p1, 3.0 * p0))
     ok = good[..., 1:] & (tan > 1e-9)
-    out[..., 1:-1] = np.where(ok, 0.5 * short / np.where(ok, tan, 1.0), np.inf)
+    bent = np.where(ok, tan / np.where(ok, 0.5 * short, 1.0), 0.0)
+    # … unless the long piece is a piece of a bend itself: its other end turns the same way. Then half of it has its own share of this turn
+    # (0879b, task 0976a: a curve drawn every 27 cm that goes on every 3 cm said R 1.04 m where it bends to 1.5 m)
+    capped = ok & ((p0 > 3.0 * p1) | (p1 > 3.0 * p0))
+    if capped.any():
+        whole = 0.5 * (p0 + p1)
+        turn = 2.0 * tan[..., None] * P._unit(np.cross(a, b))
+        lean = turn / np.maximum(whole, 1e-9)[..., None]                       # (as if every piece were a piece of a bend)
+        none = np.zeros_like(lean[..., :1, :])
+        own = np.zeros(tan.shape)
+        for long, other in ((p0 > 3.0 * p1, np.concatenate([none, lean[..., :-1, :]], axis=-2)),
+                            (p1 > 3.0 * p0, np.concatenate([lean[..., 1:, :], none], axis=-2))):
+            half = 0.5 * np.maximum(p0, p1)[..., None]
+            along = (other * half * turn).sum(-1) / np.maximum(np.linalg.norm(turn, axis=-1), 1e-12)
+            own = np.where(long, np.maximum(along, 0.0), own)
+        left = np.maximum(2.0 * tan - own, 0.0) / np.where(ok, short, 1.0)
+        bent = np.where(capped, np.clip(left, np.minimum(2.0 * tan / np.maximum(whole, 1e-9), bent), bent), bent)
+    out[..., 1:-1] = np.where(bent > 0.0, 1.0 / np.where(bent > 0.0, bent, 1.0), np.inf)
     return out
 
 
@@ -612,6 +629,35 @@ def _over_humps(pts, floor):
 def _reach(off, bend: float):
     """The metres a cable takes to come ``off`` metres aside: no tighter than it may bend, and gently for a little."""
     return np.maximum(np.sqrt(6.6 * off * bend * (1.0 + 2.0 / (1.0 + 10.0 * off / bend))), 0.5)
+
+
+def _gently(line, s, pull, settle, bend: float, pictures):
+    """The metres over which cables come from the guide's foot to where they lie (``settle`` at least): longer where the lying line bends
+    there itself and both together would be tighter than they may (task 0976a: a machine that tips over a crest). Grows and shrinks over
+    about half a second of ``pictures``."""
+    x = np.linspace(1.0, 0.0, SETTLE + 1)
+
+    def tightest(many, at):
+        p = line.at(s[at, None] - (settle[at] * many)[:, None] * (1.0 - x)) + pull[at, None] * _smooth(x)[:, None]
+        return radii(np.concatenate([p, line.at(s[at, None] - (settle[at] * many)[:, None] - [[0.1, 0.2]])], axis=1)).min(axis=1)
+    more = np.ones(len(s))
+    at = np.arange(len(s))
+    best = tightest(more, at)
+    for many in (1.4, 2.0, 2.8, 4.0):
+        at = np.flatnonzero(best < 0.99 * bend)
+        if not len(at):
+            break
+        got = tightest(np.full(len(at), many), at)
+        up = got > best[at] * 1.005
+        more[at[up]], best[at[up]] = many, got[up]
+    if more.max() > 1.0:
+        f = np.arange(pictures[0] - 24, pictures[-1] + 25)
+        full = np.ones(len(f))
+        full[pictures - f[0]] = more
+        full = np.lib.stride_tricks.sliding_window_view(np.pad(full, 12, mode="edge"), 25).max(axis=1)
+        full = np.convolve(np.pad(full, 6, mode="edge"), np.ones(13) / 13.0, "valid")
+        more = full[pictures - f[0]]
+    return settle * more
 
 
 def _base_at(points, i: float):
@@ -1187,6 +1233,11 @@ def lay(poses, cables, guide: Guide, ground=None, depth=None, *, forward=(1.0, 0
         if out_at < F:                                      # empty from there on: it lets them down
             gone = _smooth((way.u[out_at:] - way.u[out_at]) / 0.8)
             pull[out_at:], settle[out_at:] = pull[out_at] * (1.0 - gone)[:, None], settle[out_at]
+        for v, line in enumerate(lines[0]):
+            g = np.flatnonzero((way.version == v) & (settle > 0.0) & ~np.isin(np.arange(F), list(bow)))
+            if len(g):
+                k = np.minimum(node[g].astype(int), len(line.s) - 2)
+                settle[g] = _gently(line, line.s[k] + (line.s[k + 1] - line.s[k]) * (node[g] - k), pull[g], settle[g], bend, g)
         f = int(np.argmax(np.abs(down.lift[:out_at + 1])))
         if abs(down.lift[f]) > 0.3:
             word = "above" if down.lift[f] > 0.0 else "below"
