@@ -25,7 +25,7 @@ from dataclasses import asdict
 
 import bpy
 import numpy as np
-from mathutils import Matrix, Vector
+from mathutils import Euler, Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 from ..core import brand, vehicles as core
@@ -729,34 +729,131 @@ def turned(how: str, far: float, share: float) -> tuple:
     return {"x": (a, 0.0, 0.0), "y": (0.0, -a, 0.0)}.get(how, (0.0, 0.0, a))
 
 
+def _hung(sp, lib) -> dict:
+    """{part: (the part it hangs on, "" = the vehicle itself; its place there; how it is turned)} as the choices say."""
+    meta = meta_of(lib)
+    pivots, doors, at = meta["pivots"], meta["doors"], SP.trait(sp, "pose")
+    nodes = sorted(k[5:] for k in lib if k.startswith("near:"))
+    above = {**{n: d.get("on") for n, d in doors.items()}, **meta.get("on", {})}      # a tailgate goes along with the body it hangs on, a wheel with its half of the bus
+    out = {}
+    for n in nodes:
+        d, share, on = doors.get(n, {}), at.get(n, 0), above.get(n) if above.get(n) in nodes else ""
+        loc, turn = Vector(pivots[n]) - Vector(pivots[on] if on else (0, 0, 0)), (0.0, 0.0, 0.0)
+        if d and share:                                                               # legs up, body tipped: turned or moved, the shape is at rest
+            if d["how"] == "slide":
+                loc += Vector(d["far"]) * share
+            else:
+                turn = turned(d["how"], d["far"], share)
+        out[n] = on, loc, turn
+    return out
+
+
 def _add_parts(scene, sp, lib, col, name):
     root = bpy.data.objects.new(name, None)
     root.empty_display_size = .5
     col.objects.link(root)
     root[build.PROP_KIND], root[build.PROP_UID] = "assembly", f"vehicle {root.name}"
-    meta, obs = meta_of(lib), {}
-    pivots, doors, at = meta["pivots"], meta["doors"], SP.trait(sp, "pose")
-    for level in sorted(k for k in lib if k.startswith("near:")):
-        node = level[5:]
-        near, light = lib[level], lib.get("light:" + node)
-        ob = bpy.data.objects.new(f"{root.name} {node}", (light or near).data)
-        ob[PART], ob[build.PROP_KIND], ob[build.PROP_UID] = node, "part", f"vehicle {root.name} {node}"
-        col.objects.link(ob)
-        ob.parent = root
-        ob.location, obs[node] = pivots[node], ob
-        _show(ob, near, light or near, light or near)
-        if at.get(node) and node in doors:                                             # legs up, body tipped: turned or moved, the shape is at rest
-            how, far = doors[node]["how"], doors[node]["far"]
-            if how == "slide":
-                ob.location = Vector(pivots[node]) + Vector(far) * at[node]
-            else:
-                ob.rotation_euler = turned(how, far, at[node])
-    for node, on in {**{n: d.get("on") for n, d in doors.items()}, **meta.get("on", {})}.items():       # a tailgate goes along with the body it hangs on, a wheel with its half of the bus
-        if on in obs and node in obs:
-            obs[node].parent = obs[on]
-            d = doors.get(node, {})
-            obs[node].location = Vector(pivots[node]) - Vector(pivots[on]) + (Vector(d["far"]) * at.get(node, 0) if d.get("how") == "slide" else Vector())
+    _fit_parts(root, sp, lib, col, {}, {})
     return root
+
+
+def _moves(o, what: str) -> bool:
+    """Is its "location" or "rotation" keyed or driven?"""
+    ad = o.animation_data
+    if ad is None:
+        return False
+    if any(c.data_path.startswith(what) for c in (*lamps._curves(o), *ad.drivers)):
+        return True
+    return any(s.action is not None for t in ad.nla_tracks for s in t.strips)
+
+
+def _fit_parts(root, sp, lib, col, have: dict, was: dict) -> None:
+    """The parts of the shape under ``root``. ``have``: {part: object} that stay the same thing and get the new shape – their keys, drivers and what
+    hangs on them stay with them (task 0968); ``was``: where ``_hung`` had them, so a part turned by hand stays turned."""
+    obs, hung = {}, _hung(sp, lib)
+    level = next((_slot(o.modifiers[GROUP], "Level").value for o in have.values() if o.modifiers.get(GROUP) is not None), 0)
+    for node in hung:
+        near, light = lib["near:" + node], lib.get("light:" + node)
+        ob = have.get(node)
+        if ob is None:
+            ob = bpy.data.objects.new(f"{root.name} {node}", (light or near).data)
+            col.objects.link(ob)
+        ob.data = (light or near).data
+        ob[PART], ob[build.PROP_KIND], ob[build.PROP_UID] = node, "part", f"vehicle {root.name} {node}"
+        obs[node] = ob
+        _show(ob, near, light or near, light or near)
+        _slot(ob.modifiers[GROUP], "Level").value = level
+    for node, (on, loc, turn) in hung.items():
+        ob, new = obs[node], node not in have
+        on = obs[on] if on else root
+        if ob.parent != on:
+            ob.parent = on
+            ob.matrix_parent_inverse = Matrix.Identity(4)
+        if new or node not in was:
+            ob.location, ob.rotation_euler = loc, turn
+            continue
+        _on0, loc0, turn0 = was[node]
+        if (loc - loc0).length > 1e-6:
+            if _moves(ob, "location"):                                                  # (its keys count from where it hung)
+                ob.delta_location = Vector(ob.delta_location) + loc - loc0
+            else:
+                ob.location = Vector(ob.location) + loc - loc0
+        if max(abs(a - b) for a, b in zip(turn, turn0)) > 1e-6 and not _moves(ob, "rotation"):
+            q = Euler(turn).to_quaternion() @ Euler(turn0).to_quaternion().inverted() @ ob.matrix_basis.to_quaternion()
+            mode, ob.rotation_mode = ob.rotation_mode, "QUATERNION"
+            ob.rotation_quaternion = q
+            ob.rotation_mode = mode
+        if build.PROP_REST_BASIS in ob:
+            build.set_mat(ob, build.PROP_REST_BASIS, Matrix.Translation(loc) @ Euler(turn).to_matrix().to_4x4())
+
+
+def _other_parts(scene, root, old: dict, sp: dict) -> None:
+    """A vehicle in parts gets another shape: a part both have stays the same object."""
+    from . import vehicle_loads
+    own, _others = vehicle_loads.split(root)
+    was = _made(old, True)                                             # (its shape stands in the project; a design that is gone is not made again)
+    was = _hung(old, was) if was else {}
+    lib = _library(sp, True)
+    have = {o[PART]: o for o in own if PART in o and "near:" + o[PART] in lib}
+    gone = [o for o in own if o != root and have.get(o.get(PART)) != o]
+    if gone:
+        bpy.data.batch_remove(gone)
+    _fit_parts(root, sp, lib, _collection(scene), have, was)
+
+
+def _nodes(sp: dict) -> set:
+    """The names of the parts the vehicle ``sp`` has, without making anything in the project."""
+    d = SP.design_of(sp)
+    if d.frame is None:
+        return {k[5:] for k in bake.cached(sp, _folder(), True) if k.startswith("near:")}
+    from ..core.vehicles import assembly
+    lay = d.frame.layout(sp)
+    w = assembly.put_together(d.frame.drawn(sp, True).pieces(), lay.axle_list(), lay.size(), *d.frame.limits, _folder(), True)
+    return set(w.rows)
+
+
+def lost(jobs) -> list:
+    """What cannot be carried over when each ``root`` of ``jobs`` = [(root, spec)] becomes that vehicle, a line for each: a part that is keyed, driven or
+    carries something, and that the new shape has not. Its shape must be on the disk (``vehicle_ahead``)."""
+    from . import vehicle_loads
+    out, rows = [], []
+    for root, sp in jobs:
+        if root.type == "MESH" or SP.shape_key(sp) == SP.shape_key(spec(root)):
+            continue
+        own, others = vehicle_loads.split(root)
+        parts = {o: o[PART] for o in own if PART in o}
+        rows.append((root, sp, parts, {parts[o.parent] for o in others if o.parent in parts}))
+    ties = [c.target for _o, c in vehicle_loads.held({o for r in rows for o in r[2]})] if rows else []
+    for root, sp, parts, hung in rows:
+        hung = hung | {parts[t] for t in ties if t in parts}
+        keyed = {n for o, n in parts.items() if _moves(o, "")}
+        if not hung | keyed:
+            continue
+        gone = (hung | keyed) - _nodes(sp)
+        for n in sorted(gone):
+            out.append(f"'{root.name}' will have no part '{n.replace('_', ' ')}': " + " and ".join(
+                [t for t, on in (("its movement goes", n in keyed), ("what is on it hangs on the vehicle from then on", n in hung)) if on]))
+    return out
 
 
 def change(scene, root, **choices) -> dict:
@@ -793,13 +890,7 @@ def become(scene, root, sp: dict, last: bool = True) -> dict:
     elif not same:
         if any(o.get(build.PROP_KIND) in build.JOINT_KINDS for o in lamps._family(root)):
             raise ValueError("Remove this vehicle's joints first: its parts are made anew")
-        bpy.data.batch_remove([o for o in lamps._family(root) if o != root])
-        lib = _library(sp, True)
-        got = _add_parts(scene, sp, lib, _collection(scene), root.name)
-        for o in [o for o in lamps._family(got) if o != got]:
-            o.parent = root if o.parent == got else o.parent
-            o[build.PROP_UID] = f"vehicle {root.name} {o[PART]}"
-        bpy.data.objects.remove(got)
+        _other_parts(scene, root, old, sp)
     _paint(root, sp, _library(sp, root.type != "MESH"))
     if not same:
         family, gone = lamps._family(root), []
@@ -931,14 +1022,15 @@ def _on_spots(scene, root, img, aspect, size, rows, want, pivots) -> None:
 
 
 def logo_file(kit_name: str) -> str:
-    """The picture file of a brand kit's logo, "" = it has none."""
+    """The picture file of a brand kit's logo – no such kit: of the logo in one of the user's own vehicles' files –, "" = there is none."""
     from . import locations
     for folder in locations.paths("brand_kits"):
         kit = brand.load_kit(folder, kit_name)
         path = brand.logo_path(folder, kit) if kit is not None else ""
         if path and os.path.isfile(path):
             return path
-    return ""
+    from . import ops_truck_page
+    return ops_truck_page.sent_logo(kit_name)                          # (one that came along with a vehicle of a colleague's, 0968)
 
 
 def name_art(name: str, colour: str) -> tuple:

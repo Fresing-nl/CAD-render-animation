@@ -951,7 +951,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0962 | **A saved lift is checked by today's rules; the beam stands on the bed** (0959) | worker | Opus · Medium | **running** (29 Dec; claude/modest-curie-gwbxoz) | tasks/0960-what-the-night-review-found.md |
 | 0966 | **Stop reaches the right render server** (0959) | second AI | GPT-6.3 Astra · Medium | open – after 0945 is on `main` (same files) | tasks/0960-what-the-night-review-found.md |
 | 0967 | **Shuffle and Remove keep what moves** (0959) | second AI | GPT-6 | built, read by the lead: right; the run goes, then the lead queues – `task/0967-shuffle-keeps-what-moves` | tasks/0960-what-the-night-review-found.md |
-| 0968 | **Vehicle page: save over the right one, logos that travel, a drum that keeps turning** (0959) | worker | Opus · Medium | **running** (29 Dec, branch `claude/sweet-gates-jimogn`; from `claude/great-noether-tznltb` (0905b), queue after it) | tasks/0960-what-the-night-review-found.md |
 | 0970 | **Large review: what landed on 29 December** – a lifting a cable over, mixed sets · b update, scale model · c trains (findings only) | second AI | GPT-6.3 Astra · a High, b and c Medium | **open – can start** | tasks/0970-what-came-on-29-december.md |
 | 0971 | **A film that goes on sees what is left** (0964's own list) | second AI | GPT-6.3 Astra · Medium | **open – can start** from `task/0964-film-stamp-sees-more` (second AI builds, the lead checks) | tasks/0970-what-came-on-29-december.md |
 
@@ -959,6 +958,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0968 | **Vehicle page: the right file, logos that travel, a drum that keeps turning** – Save over is off after Random; your logo goes along in the vehicle's file and becomes a brand kit at a colleague's; the water tank is offered only when it has room; a part keeps its keys, drivers and load through another paint or shape, and what cannot stay is said first; tasks/0960-what-the-night-review-found.md | train |
 | 0957 | **The parts library: bolts that fit, sizes that are true, words you can type** (0954); tasks/0957-what-the-review-of-28-dec-found.md | 0.2.717 |
 | 0964 | **A film that goes on never mixes old and new pictures** (0959); tasks/0960-what-the-night-review-found.md | 0.2.717 |
 | 0963 | **A machine in the sea: a moved deck, the wash, a wire's load** (0959a 3 – 5) – How deep follows a moved deck, machine or ramp at once; waves that run up the beach count for a low deck; a wire says so when its load was moved away from it; tasks/0960-what-the-night-review-found.md | 0.2.717 |

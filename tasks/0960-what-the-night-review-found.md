@@ -205,3 +205,28 @@ here than in 0959a.
 
 **Handoff.** GPT-6. Medium effort looks right for a fix of this size. One branch push with `[full run]`. GitHub Actions status is
 unavailable here. The lead checks the run and handles the task list and queue.
+
+### 0968 – Vehicle page: the right file, logos that travel, a drum that keeps turning
+
+**Done, 29 Dec 2026.** All five findings are mended. Repeated on the code before: 3 (the drum), 4, 9 and 11 by the new tests, which are red there. 8 was read in the code (only the
+kit's name was saved), not run there.
+
+- **4 – Save over** is off after Random, also with Half / Only mine; Back brings the file again. Random for one group keeps it: that is still the same vehicle.
+- **3 – movement.** A part that the old and the new shape both have stays the same object and only gets the new mesh. So keys, drivers, NLA, a turn by hand, what hangs on it and what others read
+  from it stay. A keyed place moves along with the part's new hinge. When the new shape has no such part, Change says which part and what goes, changes nothing, and does it at the second press.
+- **8 – logo.** The picture goes along in the `.frvehicle`: as it is up to 140 kB, larger ones made smaller first; the line after saving gives the size. The file stays under the 200 kB
+  that older apps open. At the receiver's it becomes a brand kit, "Sample (2)" when another logo has that name. From a department's folder it is used straight from the file. Missing, unreadable, or
+  a file from before today: a line at save and at bring in.
+- **9 – places** come from the shape itself. A logo whose last place goes with a change stands on the drum or the sides, and that is said.
+- **11 – a newer app** is named when a file is brought in and when it is taken from Mine; a copy still says so to the next one.
+
+**Tested:** `tests/test_vehicle_travels.py`, 17 tests: 40 random changes with keys and a load each time, two and three "PCs" with folders of their own. By a script, not kept: 144 vehicles in parts
+(39 trucks, 58 trailers, 15 machines, 25 trains, 7 buses) turned into another one stand exactly as one made anew. Real app here: truckpage 23 of 23, vehiclespage 24 of 24.
+
+**Open:**
+- A **transporter that drives** still gets all its parts anew when its shape changes (`transporter.become`; 0938 works in that file). Not tried whether keys on its parts are lost.
+- Vehicles saved before today have no logo in their file until they are saved once more (guide and What's new say so).
+- "Press it again" was tried through the button's function, not by clicks in the window. Not tried on Windows by hand.
+
+**Runs:** one `[full run]`, green the first time (52496318931: 44 min from start to end).
+**Model:** Opus · Medium was asked for; the session ran on Opus.

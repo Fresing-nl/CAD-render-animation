@@ -222,6 +222,7 @@ def open_page(roots=(), group: str = "") -> PG.Page:
     from . import ops_truck_page
     ops_truck_page.look_up()
     PAGE["show"] = None
+    TOLD.clear()
     if roots:
         sp = B.spec(roots[0])
         if SP.design_of(sp) is None:
@@ -304,12 +305,32 @@ class FRESING_OT_veh_page(_Base, bpy.types.Operator):
         return _changed(self, context, jobs, words)
 
 
+TOLD: dict = {}                          # what was said to be lost -> when
+
+
+def _not_told(lines: list) -> list:
+    """``lines`` when the user has not just read them, else []."""
+    now, last = time.monotonic(), TOLD.get(tuple(lines))
+    TOLD.clear()
+    if not lines or last is not None and now - last < 120:
+        return []
+    TOLD[tuple(lines)] = now
+    return lines
+
+
 def _changed(op, context, jobs, words) -> set:
     names = [(r.name, sp) for r, sp in jobs]                              # (time may go by before ``now``)
 
     def now(op, context) -> set:
         jobs = [(r, sp) for r, sp in ((context.scene.objects.get(n), sp) for n, sp in names) if r is not None and B.is_vehicle(r)]
         with wait_cursor(context):
+            gone = _not_told(B.lost(jobs))
+            if gone:                                                     # said before, not after: the second press does it
+                line = f"{gone[0]}{f' (and {len(gone) - 1} more)' if len(gone) > 1 else ''}. Nothing is changed yet: press it again to go on"
+                if page() is not None and page().change:
+                    page().said = [line]
+                op.report({"WARNING"}, line)
+                return {"CANCELLED"}
             n, more = S.change_all(context.scene, jobs)
         said = words + more
         if not n:
