@@ -321,7 +321,7 @@ Pictures: `tasks/0884/img/0884m-page.jpg`, `0884m-trailers.jpg`, `0884m-ten.jpg`
 - Coupling with the button of 0884c prepares nothing ahead (the 32 s above): a small follow-up, `when_ready(…, parts=True)` in `ops_vehicle_combos.py`.
 - Not looked at on the owner's PC.
 
-**Model:** Opus · Medium was right. No subagents. **Runs:** 2 full runs: the first red in 4 pieces, all from the new tour stop (its title too long, no scene named); the second green (that, and the wheels' repair); a third because `main` had changed `own.py` meanwhile (0974) and the train cannot settle code.
+**Model:** Opus · Medium was right. No subagents. **Runs:** 2 full runs: the first red in 4 pieces, all from the new tour stop (its title too long, no scene named); the second green (that, and the wheels' repair); a third because `main` had changed `own.py` meanwhile (0974) and the train cannot settle code (one Windows piece of it re-run: Blender itself did not start on that machine).
 
 ## Smooth surfaces: what 0910 found here (26 Dec 2026)
 
