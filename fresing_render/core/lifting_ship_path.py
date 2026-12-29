@@ -93,7 +93,7 @@ def _same_but_the_place(lifts) -> None:
     a = lifts[0]
     for b in lifts:
         if (b.mode, b.winch, b.unit, b.at is None, b.stiffness, b.load, b.rigging, b.hook_block) != (
-                a.mode, a.winch, a.unit, a.at is None, a.stiffness, a.load, a.rigging, a.hook_block) or b.against is not a.against \
+                a.mode, a.winch, a.unit, a.at is None, a.stiffness, a.load, a.rigging, a.hook_block) or b.stands != a.stands or b.against is not a.against \
                 or (b.rope is None) != (a.rope is None):
             raise ValueError("The poses of one lift share the load, the winch, the unit and what the load stands on.")
 
@@ -310,7 +310,7 @@ def numbers(deck: K.Deck, lifts: list):
         if rope is not None:
             sq = sw[:, c0:]
             lean(sq, np.sqrt(np.maximum(rope ** 2 - (sq ** 2).sum(0), 0.0)), k0 + c0, k1)
-            if target is not None:
+            if target is not None and one.stands:
                 b = np.moveaxis(target[s, :2] @ Q - B[s, :2] @ C, 1, 0)
                 far = (b ** 2).sum(0)
                 short |= far.max(0) >= rope ** 2
@@ -324,16 +324,17 @@ def numbers(deck: K.Deck, lifts: list):
     for i, x in enumerate(lifts):
         if short[i]:
             swing_why[i].append("The rope is too short to reach the place where the load stands.")
-        factor, pick, lost = 1.0 + accel_z.v[i] / K.G, None, list(missing)
+        factor, pick, pick_speed, lost = 1.0 + accel_z.v[i] / K.G, None, None, list(missing)
         got = not missing
         if got:
             factor = max(factor, 1.0 + own.v[i] / K.G)
             against = left_v.v[i]
-            if target is not None and against + hoisting[i] > 1e-3:
+            if target is not None and one.stands and against + hoisting[i] > 1e-3:
                 if x.stiffness is None:
                     lost.append("the stiffness of crane and rope, for lifting off a deck that moves")
                 else:
-                    pick = K.pick_up_factor(mass, x.stiffness, against + hoisting[i])
+                    pick_speed = float(against + hoisting[i])
+                    pick = K.pick_up_factor(mass, x.stiffness, pick_speed)
                     factor = max(factor, pick)
         ends = float(asked.v[i])
         passive_ = one.mode == K.PASSIVE and works
@@ -343,7 +344,7 @@ def numbers(deck: K.Deck, lifts: list):
             accel=float(accel_z.v[i]), asked_speed=float(ask_v.v[i]), asked_accel=float(ask_a.v[i]),
             off_lead=math.degrees(off.v[i]), side_lead=math.degrees(across.v[i]), arm=max(float(radius[i]), float(arm[i])),
             left=float(left.v[i]) if got else None, travel=float(travel.v[i]) if passive_ else None,
-            at_limit=at_limit, factor=float(factor), missing=lost, pick_up=pick,
+            at_limit=at_limit, factor=float(factor), missing=lost, pick_up=pick, pick_speed=pick_speed,
             why=list(why), swing_why=swing_why[i], unit_why=list(unit_why), series={"asked": np.array([ends, -ends])},
             made_of=K._made_of(deck, x)))
     return out
@@ -431,7 +432,7 @@ def rows_of_all(deck: K.Deck, poses: list, limits: L.Limits = L.DEFAULT_LIMITS, 
     most = 0.6 if span and deck.periods else 1.0
     groups: dict = {}                                   # (the pick-up from another deck is looked at beside the free lift)
     for i, x in enumerate(lifts):
-        groups.setdefault(id(x.against), []).append(i)
+        groups.setdefault((id(x.against), bool(x.stands)), []).append(i)
     nums = [None] * len(lifts)
     for k, which in enumerate(groups.values()):
         got = yield from _share(numbers(deck, [lifts[i] for i in which]), most * k / len(groups), most * (k + 1) / len(groups))
@@ -550,8 +551,9 @@ def row_of(r: L.Result, limits: L.Limits = L.DEFAULT_LIMITS, t: float | None = N
                  key_of(r)[2])
 
 
-def how(r: L.Result, n: K.Numbers, lift: K.Lift) -> str:
-    """How the row's number came about, to follow by hand: its own inputs, one short line."""
+def how(r: L.Result, n: K.Numbers, lift: K.Lift, frame: bool = False) -> str:
+    """How the row's number came about, to follow by hand: its own inputs, one short line. ``frame``: an A-frame, rated by its
+    tilt."""
     v2 = lambda x: ut.speed(x, 2)                                                                        # noqa: E731
     acc = lambda x: f"{ut.dist(x, 2)}/s²"                                                                # noqa: E731
     m = lambda x: ut.dist(x, 2)                                                                          # noqa: E731
@@ -559,7 +561,8 @@ def how(r: L.Result, n: K.Numbers, lift: K.Lift) -> str:
     if r.check == "C11":
         cap = r.limit
         applied = "" if r.details.get("hs_column") is not None or not cap else f" × {max(n.factor, lift.daf or 1.0):.2f}"
-        return (f"{P._t(lift.load)} load + {P._t(lift.rigging)} rigging + {P._t(lift.hook_block)} hook block{applied}, radius {m(n.radius)}"
+        return (f"{P._t(lift.load)} load + {P._t(lift.rigging)} rigging + {P._t(lift.hook_block)} hook block{applied}, "
+                + ("at this tilt" if frame else f"radius {m(r.details.get('radius') or n.radius)}")
                 + (f", chart {P._t(cap)}" if cap is not None else ""))
     if r.check == "C12":
         return (f"the rope's largest lean from the crane's own upright: in the boom's plane {ut.deg(n.off_lead, 1)}, across it "
@@ -576,7 +579,7 @@ def how(r: L.Result, n: K.Numbers, lift: K.Lift) -> str:
     if r.check == "C15":
         text = f"boom's end: up to {v2(n.speed)} and {acc(n.accel)}, 1 + {n.accel:.2f} / 9.81 = {1 + n.accel / K.G:.2f}"
         if n.pick_up is not None:
-            text += f"; lifted off or set down: × {n.pick_up:.2f} with {P._t(gross)} on {lift.stiffness / K.G / 1000.0:.0f} t/m"
+            text += f"; lifted off or set down: × {n.pick_up:.2f} with {P._t(gross)} on {lift.stiffness / K.G / 1000.0:.0f} t/m at {v2(n.pick_speed)}"
         return text
     lo, hi = min(x for x in (lift.ropes or (lift.rope,))), max(x for x in (lift.ropes or (lift.rope,)))
     ropes = f"rope of {m(hi)}" if hi - lo < 0.01 else f"ropes of {m(lo)} to {m(hi)}"

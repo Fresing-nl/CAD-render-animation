@@ -142,7 +142,7 @@ _LIVE: dict = {"key": None, "rows": None, "at": 0.0, "timer": False, "count": 0}
 def _live_key(scene, crane, load):
     from . import lifting_ship_rows as SHIP
     return (lifting._key(scene, crane, load), _plan_key(scene, crane, load), _ground_key(scene, load),
-            *SHIP.live_key(scene, crane))                          # (task 0858e: on land nothing is added)
+            *SHIP.live_key(scene, crane), *SHIP.film_key(scene, crane, load))      # (task 0858e: on land nothing is added)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -515,7 +515,7 @@ def _key_now(scene, crane, load, anim) -> str:
             return json.dumps((crane.name, _fp(anim), anim.fps, repr(own),
                                repr(_plan_key(scene, crane, load, rest=True)), vessel_motion.motion_key(scene, seabed=False),
                                scene.render.fps / scene.render.fps_base,
-                               *SHIP.live_key(scene, crane)), default=str)     # (0858e: the winch, its numbers, the limits)
+                               *SHIP.live_key(scene, crane), *SHIP.load_key(scene, crane, load)), default=str)   # (0858e: winch, limits, CoG)
         k = (crane.name, _fp(anim), anim.fps, repr(lifting._key(scene, crane, load)[2:]),
              repr(_plan_key(scene, crane, load)))
     except Exception:  # noqa: BLE001
@@ -560,6 +560,22 @@ def check(scene, crane=None, load=None, build: bool = True, reference: bool = Fa
 
 
 def check_steps(scene, crane=None, load=None, build: bool = True, reference: bool = False):
+    """``_check_steps``, every part of it written in the units of its start: the user may pick others while it works."""
+    from ..core import units as U
+    said, gen = U.current(), _check_steps(scene, crane, load, build, reference)
+    try:
+        while True:
+            with U.using(said):
+                try:
+                    share = next(gen)
+                except StopIteration as stop:
+                    return stop.value
+            yield share
+    finally:
+        gen.close()
+
+
+def _check_steps(scene, crane, load, build: bool, reference: bool):
     """``check`` in parts: a generator that gives the share done (0 … 1) and returns the result. On land it comes to its end
     without a stop. At sea (task 0858e) everything but the waves after the film and the ship's rows is kept first – those say they
     are not looked at yet –, then it works at them, with numbers only; closed before its end (Cancel) that stays."""

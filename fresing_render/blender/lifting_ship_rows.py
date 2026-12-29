@@ -35,7 +35,7 @@ from . import winch_sea as WS
 IDS = SP.IDS
 STILL_FOR = 0.3                      # s: the pose shown is worked out once it stood this long (as the clearance)
 SAME_SEA = 0.05                      # m: a wave height typed this near the sea's is the sea's
-NEAR = 1.0                           # m: the hook this near over the place of an end of the lift stands there
+HANGS = 0.3                          # m: a load this near over something stands on it, or is lifted off it
 WORKING, NOT_YET = "being worked out", "not looked at yet: Check along the path again"
 STATS = {"live": 0, "decks": 0}      # what was really worked out (tests)
 
@@ -333,7 +333,7 @@ class Look:
                             "her otherwise.")
         if not self.hung:
             self.more["C16"].append("The load does not hang on this hook yet: the rope is taken to the hook only.")
-            self._grey(("C12", "C16"), "")
+            self._grey(("C12", "C15", "C16"), "")
         if self._heave_unit():
             self._say("C14", "That is the hook, above the passive heave unit in the gear.")
             self._grey(("C15",), "The gear has a passive heave unit: how the load moves under it is not worked out.")
@@ -388,7 +388,7 @@ class Look:
                 for t in self.charts:
                     got = LF.rated([t], tilt, bool(self.setup.get("moving", True)), t.hs)
                     cfg = {} if t.hs is None else {"hs": float(t.hs)}
-                    out.append(core.Chart([0.0, 1000.0], [got.capacity or 0.0] * 2, cfg))
+                    out.append(core.Chart([0.001, 1000.0], [got.capacity or None] * 2, cfg))      # (one load at any radius)
                 self._sets[key] = out
             return self._sets[key]
         boom, jib = rig.boom_length(vals), rig.jib_length()
@@ -399,8 +399,9 @@ class Look:
             self._sets[key] = [] if c is None else [q for q in self.charts if rest(q) == rest(c)]
         return self._sets[key]
 
-    def lift(self, vals, tip, hook, hoisting: float = 0.0, against: tuple | None = None) -> K.Lift:
-        """``tip``, ``hook``: world, as the ship lies still. ``against``: (deck, turn, origin) of what the load stands on."""
+    def lift(self, vals, tip, hook, hoisting: float = 0.0, against: tuple | None = None, stands: bool = True) -> K.Lift:
+        """``tip``, ``hook``: world, as the ship lies still. ``against``: (deck, turn, origin) of what the load stands on –
+        or, ``stands`` False, of what the winch follows while the load hangs free."""
         rope = float(np.linalg.norm(np.asarray(tip) - hook)) + self.below
         at = None
         if against is not None:
@@ -409,6 +410,7 @@ class Look:
             at = tuple((turn.T @ (under - origin)).tolist())
         return K.Lift(tip=tuple(self.on_ship(tip).tolist()), foot=tuple(self.on_ship(self._foot(vals, tip)).tolist()),
                       rope=max(rope, 0.1), hoisting=float(hoisting), against=None if against is None else against[0], at=at,
+                      stands=bool(stands),
                       charts=self._charts_at(vals), **self.base)
 
     # -- against what --------------------------------------------------------------------------------------------------
@@ -435,18 +437,27 @@ class Look:
             return None
         on, verb = end.on, "stands on" if end.which == "take" else "comes down on"
         follows = self.mode in (K.ACTIVE, K.TENSION)
+        # (without a chart for wave heights the weight for a moment is in Chart at sea too)
+        blind = ("C14", "C15") if LR.wave_heights(self.charts) else ("C11", "C14", "C15")
         if on.kind == "OWN":
             if self.mode != K.OFF:
-                self._say("C15", f"The load {verb} the crane's own ship: with the winch on {K.MODES[self.mode]} only while it "
-                                 "hangs free of her deck.")
+                self._grey(blind, f"The load {verb} the crane's own ship: with the winch on {K.MODES[self.mode]} the hook moves "
+                                  "against her deck as the boom's end does. That moment is not looked at: these numbers are for "
+                                  "the load hanging free of her.")
             return None
         if on.kind == "ADRIFT":
-            self._grey(("C14", "C15"), f"The load {verb} {on.name}, whose motion is not known here.")
+            self._grey(("C12", *blind), f"The load {verb} {on.name}, whose motion is not known here.")
+            return None
+        from . import vessel_sail as VS
+        if on.kind == "SHIP" and VS.has_line(on.ship):
+            self._grey(("C12", *blind), f"The load {verb} {on.name}, which sails in the film: how she moves under way is not "
+                                        "looked at.")
             return None
         if self.mode != K.OFF and on.same(self.holds):
-            return None                                         # (the whole lift is looked at against it)
+            self._say("C15", f"The load {verb} {on.name}: the pull at that moment is in it.")
+            return self.main()
         if follows and (on.kind == "SHIP" or self.holds is not None):
-            self._grey(("C14", "C15"), f"The load {verb} {on.name}, but the winch holds the hook still against "
+            self._grey(("C12", *blind), f"The load {verb} {on.name}, but the winch holds the hook still against "
                                        f"{self.holds.name if self.holds is not None else WS.SEABED}: pick {on.name} at Holds still "
                                        "against, or look at that end by itself.")
             return None
@@ -482,6 +493,80 @@ class Look:
             head = f"A-frame at {r.use * 100:.0f} % of its load at this tilt in still water, with the weight for a moment"
         words = "" if out.status != r.status else f" – {r.words.lower()}"
         out.words = " ".join([f"{head}{words}.", *[str(x) for x in (*r.notes, *more) if x]])
+
+    def how(self, r: core.Result, n: K.Numbers, lift: K.Lift) -> str:
+        return SP.how(r, n, lift, frame=bool(getattr(self.rig, "frame", False)))
+
+
+# =====================================================================================================================
+# the film
+# =====================================================================================================================
+
+@dataclass
+class Film:
+    """The built lift: where the rope's top and the hook are at frame 1 … (as the ship lies still, without what the winch
+    pays out against the waves), and the hook's own speed along the rope (m/s)."""
+    tips: np.ndarray
+    hooks: np.ndarray
+    speed: np.ndarray
+
+    def end_speed(self, f: int) -> float:
+        """The hoist's speed as the load is lifted off (or set down) at frame ``f``: the fastest while the hook is within
+        ``HANGS`` of its height there."""
+        i = min(max(int(f) - 1, 0), len(self.speed) - 1)
+        near = np.abs(self.hooks[:, 2] - self.hooks[i, 2]) <= HANGS
+        far = np.flatnonzero(~near)
+        a = far[far < i].max() + 1 if (far < i).any() else 0
+        b = far[far > i].min() if (far > i).any() else len(near)
+        return float(self.speed[a:b].max())
+
+
+def film(scene, st: Stand, frames: int) -> Film:
+    with WS.slack(scene):                                       # (without what the winch pays out against the waves)
+        tips, hooks, _axes = WS._film_places(scene, [st.joint], frames)[st.joint.name]
+    fps = scene.render.fps / scene.render.fps_base
+    long_ = np.linalg.norm(tips - hooks, axis=1)
+    return Film(tips, hooks, np.abs(np.gradient(long_)) * fps if len(long_) > 1 else np.zeros(len(long_)))
+
+
+def film_key(scene, crane, load) -> tuple:
+    """The frame, while the lift's film is built: the hoist's speed counts in the pose shown too. () on land."""
+    from . import lifting_path as LP
+    if stand(scene, crane) is None:
+        return ()
+    anim = LP.path_anim(scene)
+    built = anim is not None and scene.fresing.anim_baked == anim.name
+    return (int(round(scene.frame_current)) if built else None, *load_key(scene, crane, load))
+
+
+def load_key(scene, crane, load) -> tuple:
+    """The centre of gravity in the load's own frame (its marker can be moved by hand); () on land."""
+    if load is None or stand(scene, crane) is None:
+        return ()
+    mk = load.marker
+    if mk is not None and mk.name in bpy.data.objects:
+        own = mk.matrix_basis if mk.parent is None else mk.matrix_parent_inverse @ mk.matrix_basis
+        return (tuple(round(float(x), 5) for x in own.translation),)
+    return (tuple(round(float(x), 5) for x in load.cog_local),)
+
+
+def beneath(scene, st: Stand, load) -> tuple | None:
+    """(how far the load hangs above what is under it, that Thing – None: open water, nothing), as the ships lie still."""
+    from . import lifting_rig as RG
+    from . import surroundings, swing
+    from . import vessel_motion as VM
+    with VM.at_rest(scene):
+        ignore = RG.ignored(scene, load) | swing._water(scene)
+        gap = RG.ground_gap(scene, load, base=(RG.load_points(load, rest=True), ignore))
+        if gap is None:
+            return None
+        x, y, z = gap["at"]
+        top = RG.hit_below(scene, (x, y), z + max(-gap["gap"], 0.0) + 0.05, ignore)
+        if top is not None and z - top[0] <= gap["gap"] + 0.01:
+            return float(gap["gap"]), thing(scene, st, top[1])
+        if surroundings.waterline(scene) is not None:
+            return math.inf, None
+        return float(gap["gap"]), thing(scene, st, None)
 
 
 # =====================================================================================================================
@@ -546,7 +631,8 @@ def _pose_key(scene, crane, load, st: Stand) -> tuple:
         anim = LP.path_anim(scene)
         ends_ = (load.rig_state, load.hung_on, load.rig_result, LD.standing(load), anim.name if anim is not None else "",
                  repr(LD.ground_of(anim)), scene.fresing.anim_baked)
-    return (scene.name, repr(units.current()), tuple(np.round(tip, 4)), tuple(np.round(hook, 4)), whole[:2], whole[3:], ends_, live_key(scene, crane))
+    return (scene.name, repr(units.current()), tuple(np.round(tip, 4)), tuple(np.round(hook, 4)), whole[:2], whole[3:], ends_,
+            live_key(scene, crane), film_key(scene, crane, load))
 
 
 def greys(why: str) -> list:
@@ -598,28 +684,43 @@ def _now(scene, crane, load, st: Stand) -> tuple:
     vals = LD.values(scene, crane)
     tip, hook, _axis = WS._pose(scene, st.joint)
     anim = LP.path_anim(scene)
-    found = ends(scene, st, crane, load, anim)
-    end = None
-    if found and look.hung:
-        a, b = LD.span(scene, crane) if scene.fresing.anim_baked == anim.name else (None, None)
-        f = float(scene.frame_current) + float(scene.frame_subframe)
-        for e in found:
-            stands = LD.standing(load) and (e.which == "take" and a is not None and f <= a or
-                                            e.which == "put" and b is not None and f >= b)
-            if stands or math.hypot(hook[0] - e.xy[0], hook[1] - e.xy[1]) < NEAR and hook[2] <= e.free + 0.3:
+    f = int(round(float(scene.frame_current) + float(scene.frame_subframe)))
+    built = anim is not None and scene.fresing.anim_baked == anim.name
+    shown, hoist, end = None, 0.0, None
+    if built:                                                   # (the hoist's own speed at this frame of the film)
+        at_vals, _keys, (_f0, f1) = LP.reader(scene, crane)
+        if 1 <= f <= int(f1):
+            there = at_vals(float(f))
+            if all(abs(float(there.get(k, v)) - float(v)) < 0.5 for k, v in vals.items()):       # (mm, degrees: not moved by hand)
+                shown = film(scene, st, int(f1))
+                tip, hook, hoist = shown.tips[f - 1], shown.hooks[f - 1], float(shown.speed[f - 1])
+    if look.hung:
+        a, b = LD.span(scene, crane) if built else (None, None)
+        for e in ends(scene, st, crane, load, anim) or ():
+            if LD.standing(load) and (e.which == "take" and a is not None and f <= a or
+                                      e.which == "put" and b is not None and f >= b):
                 end = e
-    lifts = [look.lift(vals, tip, hook, against=look.main())]
+        if end is None:
+            low = beneath(scene, st, load)
+            if low is None:
+                look._grey(("C15",), "What is under the load is not known.")
+            elif low[0] <= HANGS:
+                end = End("take", low[1], tuple(hook[:2]), float(hook[2]))
+            else:
+                look._say("C15", "At this pose the load hangs free.")
+    lifts = [look.lift(vals, tip, hook, hoist, look.main(), stands=False)]
     under = look.at_end(end)
     if under is not None:
-        lifts.append(look.lift(vals, tip, hook, against=under))
-    if end is None:
-        look._say("C15", "At this pose the load hangs free.")
+        lifts.append(look.lift(vals, tip, hook, shown.end_speed(f) if shown is not None else 0.0, under))
+    if look.mode in (K.ACTIVE, K.TENSION):
+        look._say("C13", f"The hoist's own speed at this frame is in it: {ut.speed(hoist, 2)}." if shown is not None else
+                  "The hoist's own speed is not in it at the pose shown: Check along the path looks at that.")
     got = [(x, n, K.rows(look.deck, x, n, look.limits)) for x in lifts for n in (K.work_out(look.deck, x),)]
     rows, how = [], {}
     for c, cid in enumerate(IDS):
         x, n, rs = max(got, key=lambda g: SP.key_of(g[2][c]))
         rows.append(look.row(rs[c]))
-        how[cid] = SP.how(rs[c], n, x)
+        how[cid] = look.how(rs[c], n, x)
     return rows, how
 
 
@@ -661,11 +762,8 @@ def along(scene, crane, load, anim, at_vals, f0: float, f1: float):
     t0 = time.perf_counter()
     look = Look(scene, crane, load, st)
     n = max(int(math.floor(f1)), 1)
-    with WS.slack(scene):                                       # (without what the winch pays out against the waves)
-        tips, hooks, _axes = WS._film_places(scene, [st.joint], n)[st.joint.name]
-    fps = scene.render.fps / scene.render.fps_base
-    long_ = np.linalg.norm(tips - hooks, axis=1)
-    speed = np.abs(np.gradient(long_)) * fps if len(long_) > 1 else np.zeros(1)
+    shown = film(scene, st, n)
+    tips, hooks, speed = shown.tips, shown.hooks, shown.speed
     a, b = LD.span(scene, crane)
     first = max(int(math.ceil(f0)), 1) if a is None else min(int(math.ceil(a - 1e-6)), n)
     last = n if b is None else max(min(int(math.floor(b + 1e-6)), n), first)
@@ -679,7 +777,7 @@ def along(scene, crane, load, anim, at_vals, f0: float, f1: float):
         seen.add(same)
         vals = at_vals(float(f))
         kept[f] = vals
-        poses.append(SP.Pose(float(f), look.lift(vals, tip, hook, speed[f - 1], main)))
+        poses.append(SP.Pose(float(f), look.lift(vals, tip, hook, speed[f - 1], main, stands=False)))
     found = ends(scene, st, crane, load, anim)
     if found is None:
         look._grey(("C15",), "What the load stands on at the start and the end is not known: propose the steps (Set-down point), "
@@ -689,7 +787,7 @@ def along(scene, crane, load, anim, at_vals, f0: float, f1: float):
         if under is not None:
             f = first if e.which == "take" else last
             vals = at_vals(float(f))
-            poses.append(SP.Pose(float(f), look.lift(vals, tips[f - 1], hooks[f - 1], speed[f - 1], under)))
+            poses.append(SP.Pose(float(f), look.lift(vals, tips[f - 1], hooks[f - 1], shown.end_speed(f), under)))
     fast = float(speed[first - 1:last].max()) if last >= first else 0.0
     if look.mode in (K.ACTIVE, K.TENSION) and fast > 0.005:
         look._say("C13", f"The hoist's own speed in the film counts too: up to {ut.speed(fast, 2)} at the hook.")
@@ -701,7 +799,7 @@ def along(scene, crane, load, anim, at_vals, f0: float, f1: float):
         i, r, nums = got.worst[cid]
         rows.append(look.row(r, poses[i].frame))
         span = SP.ropes_of([p.lift for p in poses])
-        how[cid] = SP.how(r, nums, replace(poses[i].lift, ropes=span))
+        how[cid] = look.how(r, nums, replace(poses[i].lift, ropes=span))
     return {"rows": rows, "how": how, "poses": got.looked, "seconds": time.perf_counter() - t0}
 
 

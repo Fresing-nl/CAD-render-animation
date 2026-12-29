@@ -4,6 +4,7 @@ alone, and the picked worst pose of each row against a plain search over every p
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import fields, replace
 
 import numpy as np
@@ -170,3 +171,17 @@ def test_a_pick_up_from_another_deck_beside_the_free_lift(deck, other):
     want = plain(deck, [*free, off])
     assert {c: x[0] for c, x in got.worst.items()} == {c: x[0] for c, x in want.items()}
     assert got.worst["C15"][0] == 5 and got.worst["C15"][2].pick_up > 1.0
+
+
+def test_a_load_that_hangs_free_of_the_deck_the_winch_follows(deck, other):
+    """``stands`` False: the hook follows that deck, nothing is lifted off it; both sums say so, side by side in one lift."""
+    lifts = [way(1, against=other, at=(0.0, 0.0, 3.0), stiffness=2e5, hoisting=0.3, rope=60.0, stands=on)[0].lift for on in (True, False)]
+    got = SP.run(SP.rows_of_all(deck, [SP.Pose(i, x) for i, x in enumerate(lifts)]))
+    on, free = (K.work_out(deck, x) for x in lifts)
+    assert on.pick_up > 1.05 and on.pick_speed > 0.3 and free.pick_up is None and free.pick_speed is None
+    assert free.factor < on.factor and free.left == pytest.approx(on.left) and free.off_lead <= on.off_lead
+    for x, n, rs in zip(lifts, (on, free), got):
+        for a, b in zip(K.rows(deck, x, n), rs):
+            assert a.status == b.status and (a.value is None) == (b.value is None)
+            assert a.value is None or a.value == pytest.approx(b.value, rel=1e-6)
+    assert re.search(r"t/m at \d", SP.how(K.rows(deck, lifts[0], on)[4], on, lifts[0]))

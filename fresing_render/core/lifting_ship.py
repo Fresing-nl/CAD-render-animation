@@ -653,6 +653,8 @@ class Lift:
     hoisting: float = 0.0                   # m/s of the hook while it is held, up or down alike: never below 0
     against: Deck | None = None             # the deck the load stands on or comes down to; None = the seabed / the world
     at: tuple | None = None                 # the place there, in that deck's own frame (how far beside the tip counts)
+    stands: bool = True                     # the load may stand there at this moment: lifting off and the lean to that place
+    #                                         count; False = it hangs free, only the winch follows that deck
     stiffness: float | None = None          # N/m of crane + rope at the hook: for lifting off a deck that moves
     charts: list = field(default_factory=list)
     hs: float | None = None                 # m: the wave height of the sea the Deck was made with
@@ -686,6 +688,7 @@ class Numbers:
     why: list                               # reasons why nothing here can be judged (too short a stretch …)
     swing_why: list
     unit_why: list
+    pick_speed: float | None = None         # m/s against that deck, the hoist in it: what ``pick_up`` was worked out with
     held: Held | None = None
     series: dict = field(default_factory=dict)
     made_of: tuple = ()                     # the ship and the lift these belong to (``rows`` refuses others)
@@ -696,7 +699,7 @@ def _made_of(deck: Deck, lift: Lift) -> tuple:
     one); a limit, a chart or the DAF may change without working them out again."""
     at = None if lift.at is None else tuple(np.ravel(lift.at).tolist())
     return (deck, lift.against, tuple(np.ravel(lift.tip).tolist()), tuple(np.ravel(lift.foot).tolist()), at, lift.load,
-            lift.rigging, lift.hook_block, lift.rope, lift.mode, lift.winch, lift.unit, lift.hoisting, lift.stiffness)
+            lift.rigging, lift.hook_block, lift.rope, lift.mode, lift.winch, lift.unit, lift.hoisting, lift.stiffness, bool(lift.stands))
 
 
 def _same(a: tuple, b: tuple) -> bool:
@@ -796,7 +799,7 @@ def work_out(deck: Deck, lift: Lift) -> Numbers:
             swing_why.append(f"The swing needs {need:.0f} s before the stretch to build up, there are {deck.lead:.0f}.")
         ropes.append(_hanging(s, lift.rope))
         series["swing"] = s[q]
-        if target is not None:
+        if target is not None and lift.stands:
             beside = target[:, :2] - P[:, :2]
             ropes.append(_hanging(beside, lift.rope))
             if np.hypot(*beside[q].T).max() >= float(lift.rope):
@@ -811,23 +814,24 @@ def work_out(deck: Deck, lift: Lift) -> Numbers:
 
     # the weight for a moment: never less than the tip's own motion gives (the compensation may stop, or is not known), and
     # the jerk of lifting off a deck that moves against the hook
-    factor, pick = 1.0 + _peak(A[q, 2]) / G, None
+    factor, pick, pick_speed = 1.0 + _peak(A[q, 2]) / G, None, None
     lost = list(missing)
     if own is not None:
         factor = max(factor, 1.0 + _peak(own[q]) / G)
         series["left"] = left[q]
         against = _peak(left_v[q])
-        if target is not None and against + hoisting > 1e-3:
+        if target is not None and lift.stands and against + hoisting > 1e-3:
             if lift.stiffness is None:
                 lost.append("the stiffness of crane and rope, for lifting off a deck that moves")
             else:
-                pick = pick_up_factor(mass, lift.stiffness, against + hoisting)
+                pick_speed = against + hoisting
+                pick = pick_up_factor(mass, lift.stiffness, pick_speed)
                 factor = max(factor, pick)
     return Numbers(slew=slew, radius=radius, rise=swing_through(P[q, 2]), speed=_peak(V[q, 2]), accel=_peak(A[q, 2]),
                    asked_speed=_peak(ask_v[q]), asked_accel=_peak(ask_a[q]), off_lead=_peak(off), side_lead=_peak(across),
                    arm=arm, left=None if left is None else swing_through(left[q]), travel=travel,
                    at_limit=float(idle) if held is None else held.at_limit, factor=factor, missing=lost, pick_up=pick, why=why,
-                   swing_why=swing_why, unit_why=unit_why, held=held, series=series,
+                   swing_why=swing_why, unit_why=unit_why, pick_speed=pick_speed, held=held, series=series,
                    made_of=_made_of(deck, lift))
 
 
@@ -862,7 +866,7 @@ def rows(deck: Deck, lift: Lift, numbers: Numbers | None = None, limits: L.Limit
                           travel=n.travel, stroke=u.stroke, at_end=n.at_limit if lift.mode == PASSIVE else 0.0,
                           passive=lift.mode == PASSIVE, load=load + rigging + block,
                           load_range=(u.load_min, u.load_max), missing=lost, why=n.why + n.unit_why, limits=limits)
-    hs_chart = any(L._finite(c.config.get("hs")) for c in lift.charts)
+    hs_chart = (first.details or {}).get("hs_column") is not None         # (one that was read, not one for lower waves)
     weight_why = n.why + n.unit_why
     if lift.mode == PASSIVE and n.at_limit > 0:
         weight_why = weight_why + ["The passive unit runs onto its end stops: the jerk of that is not worked out."]

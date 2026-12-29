@@ -94,8 +94,6 @@ def test_two_ships_opened_again(SR, tmp_path):
     assert not LP.stale(sc)
 
 
-@pytest.mark.xfail(strict=True, reason="FAULT 2: the load at the moment it comes off another ship's deck: Peak weight green, 'the "
-                                       "load hangs free' – the height compared is not the hook point's")
 def test_a_load_that_just_stands_on_the_other_ship(SR):
     """Off, 20 t/m: lifted off Berta it pulls x 1.5; the row says x 1.02, green."""
     sc, c, ld, _ub = alongside(SR, stiffness=20.0)
@@ -105,8 +103,6 @@ def test_a_load_that_just_stands_on_the_other_ship(SR):
     assert "hangs free" not in r.words and r.status != L.OK, (r.value, r.words)
 
 
-@pytest.mark.xfail(strict=True, reason="FAULT 2b: without proposed steps nobody knows what the load stands on: the pose shown says "
-                                       "'hangs free', green")
 def test_a_load_on_the_other_ship_without_proposed_steps(SR):
     sc, c, ld, _ub = alongside(SR, stiffness=20.0)
     lower_to(sc, c, ld, DECK)
@@ -114,8 +110,6 @@ def test_a_load_on_the_other_ship_without_proposed_steps(SR):
     assert r.status != L.OK or "hangs free" not in r.words, (r.value, r.words)
 
 
-@pytest.mark.xfail(strict=True, reason="FAULT 3: the ship the load is lifted off sails in the film: her motion as if she lay is used, "
-                                       "nothing said, Left at the hook green")
 def test_the_other_ship_sails(SR):
     from fresing_render.blender import vessel_sail as VS
     sc, c, ld, ub = alongside(SR, stiffness=20.0, daf=2.5)
@@ -130,8 +124,6 @@ def test_the_other_ship_sails(SR):
     assert under and look.floor.get("C15") == L.NOT_CHECKED, look.more["C15"]
 
 
-@pytest.mark.xfail(strict=True, reason="FAULT 5: the load stands on (comes down on) the crane's own deck while the winch holds the hook "
-                                       "still over the seabed: hook motion and Peak weight are green")
 def test_a_load_on_the_own_deck_with_the_winch_on(SR):
     """The hook goes up and down against that deck as much as the boom's end does; the rows look at the seabed only."""
     sc, c, ld, _ub = alongside(SR, allowed=0.1)
@@ -153,8 +145,6 @@ def path_at_ends(SR, LP, sc, c, ld, anim):
     return look, at, tips, hooks, np.abs(np.gradient(rope)) * 25.0, SR.ends(sc, look.stand, c, ld, anim)
 
 
-@pytest.mark.xfail(strict=True, reason="FAULT 4: a load on a quay, winch Off: the lift-off is looked at in frame 1, where the hoist "
-                                       "still stands: its speed is not in the pull – green instead of red")
 def test_the_hoist_speed_is_in_the_lift_off(SR):
     sc, c, ld, _ub = alongside(SR, quay=True, stiffness=20.0, daf=1.42)
     sc.fresing.lifting.path_clearance = 0.5
@@ -172,8 +162,6 @@ def test_the_hoist_speed_is_in_the_lift_off(SR):
     assert float(r.value.lstrip("× ")) >= true - 0.02 and r.status == L.RED
 
 
-@pytest.mark.xfail(strict=True, reason="FAULT 9: held against the other deck, the pull of lifting off is worked out with the hoist's full "
-                                       "speed high in the air: a false red, said to be 'lifted off or set down'")
 def test_the_pull_of_lifting_off_counts_where_it_is_lifted_off(SR):
     sc, c, ld, ub = alongside(SR, stiffness=20.0)
     c.sea_on = "SHIP:" + ub
@@ -188,16 +176,42 @@ def test_the_pull_of_lifting_off_counts_where_it_is_lifted_off(SR):
     assert up < 0.5, (r.status, r.value, r.t, up)
 
 
-@pytest.mark.xfail(strict=True, reason="FAULT 11: the sheet gives the pull of lifting off without the speed it was worked out with: it "
-                                       "cannot be followed by hand")
 def test_the_sheet_prints_the_speed_of_the_lift_off(SR):
     import re
     sc, c, ld, ub = alongside(SR, stiffness=20.0)
     c.sea_on = "SHIP:" + ub
     W.mode(sc, "ACTIVE")
     live(sc, ld)
+    assert "lifted off" not in SR.live_how()["C15"]          # (it hangs 2.25 m over her: nothing is lifted off there)
+    lower_to(sc, c, ld, DECK)
+    live(sc, ld)
     how = SR.live_how()["C15"]
     pick, mass, stiff = map(float, re.search(r"× ([\d.]+) with ([\d.]+) t on (\d+) t/m", how).groups())
     v = (pick - 1.0) * math.sqrt(9.80665 * mass / stiff)     # 1 + v · √(K / m) / g, turned round
     tail = how.split("lifted off")[1]
     assert any(abs(float(x) - v) < 0.02 for x in re.findall(r"([\d.]+) m/s\b", tail)), (how, v)
+
+
+# ---- beside the tester's: what the load hangs over at the pose shown (written with the repairs) ----------------------
+
+def test_what_is_under_the_load_at_the_pose_shown(SR):
+    """Without any steps: free over Berta, standing on her, and the same over a quay that lies still."""
+    for quay in (False, True):
+        sc, c, ld, _ub = alongside(SR, quay=quay, stiffness=20.0)
+        st = SR.stand(sc, c)
+        gap, on = SR.beneath(sc, st, ld)
+        assert gap == pytest.approx(bottom(sc, ld) - DECK, abs=0.02) and on.kind == ("STILL" if quay else "SHIP")
+        r = live(sc, ld)["C15"]
+        assert r.status == L.OK and "hangs free" in r.words
+        lower_to(sc, c, ld, DECK)
+        r = live(sc, ld)["C15"]
+        assert float(r.value.lstrip("× ")) > 1.3 and "the pull at that moment is in it" in r.words, (quay, r.value, r.words)
+
+
+def test_a_load_that_is_not_on_this_hook_is_not_judged(SR):
+    from fresing_render.blender import lifting_path as LP
+    sc, c, ld, _ub = alongside(SR)
+    ld.hung_on = "another crane"
+    LP.forget()
+    r = live(sc, ld)["C15"]
+    assert r.status == L.NOT_CHECKED and "hangs free" not in r.words

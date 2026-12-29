@@ -345,7 +345,6 @@ def test_a_film_of_two_frames(SR):
     assert by(LP.rows(sc))["C15"].status == L.NOT_CHECKED
 
 
-@pytest.mark.xfail(strict=True, reason="FAULT 1: an A-frame's Chart at sea is always red, whatever its table says")
 def test_an_a_frame_is_read_from_its_own_table(SR):
     """0.93 t on 8 t (table for Hs 1.5 m, while tilting, −25 to 0°): 12 %, as Crane use says beside it."""
     sc = W.on_deck("CALM")
@@ -358,8 +357,6 @@ def test_an_a_frame_is_read_from_its_own_table(SR):
     assert r["C11"].use == pytest.approx(0.93 / 8.0, abs=0.01) and r["C11"].status == L.OK, r["C11"].words
 
 
-@pytest.mark.xfail(strict=True, reason="FAULT 6: the CoG marker moved after the check: the path is not out of date, the rows of the pose "
-                                       "stay those of before")
 def test_the_centre_of_gravity_moved_after_the_check(checked, SR):
     sc, c, ld, LP = checked
     live(sc, ld)
@@ -371,7 +368,6 @@ def test_the_centre_of_gravity_moved_after_the_check(checked, SR):
     assert kept == fresh and LP.stale(sc), (kept, fresh, LP.stale(sc))
 
 
-@pytest.mark.xfail(strict=True, reason="FAULT 7: units changed while the check runs: one table in two units, said to be up to date")
 def test_the_units_changed_while_the_check_runs(checked):
     from units_feet import FEET
     from fresing_render.core import units
@@ -390,8 +386,6 @@ def test_the_units_changed_while_the_check_runs(checked):
     assert LP.stale(sc) or r["C14"].value.endswith(" m") and r["CLR"].value.endswith(" m"), (r["C14"].value, r["CLR"].value)
 
 
-@pytest.mark.xfail(strict=True, reason="FAULT 8: Now (the pose shown) at a frame of the built film leaves the hoist's own speed out: "
-                                       "green beside the red of the same frame")
 def test_now_at_the_worst_frame_says_what_the_path_says(SR):
     from fresing_render.blender import lifting_path as LP
     sc = W.on_deck("CALM")
@@ -410,8 +404,6 @@ def test_now_at_the_worst_frame_says_what_the_path_says(SR):
     assert now.status != L.OK or "hoist" in now.words.lower(), now.words
 
 
-@pytest.mark.xfail(strict=True, reason="FAULT 10: the sheet prints the crane's radius where the still-water chart was read at the leaning "
-                                       "crane's lever arm")
 def test_the_sheet_prints_the_radius_the_chart_was_read_at(SR):
     from fresing_render.blender import lifting, lifting_path as LP
     sc = W.on_deck("ROUGH")

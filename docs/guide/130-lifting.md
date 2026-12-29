@@ -948,8 +948,14 @@ for the pose you see and at the worst moment along the path:
 - **Grey = a number is missing.** The row's sentence names the field: **Winch and leads** and **Limits at sea** in Equipment.
 - **Waves, Hs** lower than the sea of the scene: the sea counts, and the row says so. Vessel motion on less than 100 % makes all six grey.
 - **Crane use is not green** as long as its chart is for still water or lower waves than the sea has.
-- **What the load stands on** at both ends is known for a path from **Propose steps**. With an animation of your own, *Peak weight* stays grey. When it stands on another deck or a quay and the winch holds against something else, pick that at
-  **Holds still against**.
+- **What the load stands on:** at the pose shown the app looks under the load. Along the path it knows it from **Propose steps**; with an
+  animation of your own *Peak weight* stays grey there. When the load stands on another deck or a quay and the winch holds against
+  something else, pick that at **Holds still against**: until then the rows of that moment stay grey.
+- **On the crane's own deck with the winch on** *Left at the hook* and *Peak weight* are grey: the hook then moves against that deck as much
+  as the boom's end does, and that moment is not looked at. The numbers are for the load hanging free.
+- **Another ship that sails** in the film is not looked at either: the rows stay grey when the load is lifted off her or set down on her.
+- **The hoist's own speed** counts along the path, and at the pose shown when that is a frame of the built film. At any other pose the row
+  *Winch speed* says that it is not in it.
 - **Not in these rows:** the load in the **splash zone** (waves that push on it), wind, the swing itself, tag lines, starting and stopping the
   hoist, two cranes on one load. The plan sheet lists per row what it leaves out. An offshore lift needs its own calculation by a competent person.
 
