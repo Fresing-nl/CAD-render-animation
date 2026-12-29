@@ -409,7 +409,8 @@ def _make(v):
                 parts.append(p)
     parts += _foremast(f, many)
     many += _rails(f, v)
-    parts += _signs(f, v, whole, k)
+    if not K.light():
+        parts += _signs(f, v, whole, k)
     lamps.append(F.nav(parts, "stern", "stern", (f.stern - .12, 0, .72 * z_deck), (-1, 0, 0), d=.22, h=.28))
     if not K.light():
         x0, x1, q, w = -.28 * f.length, .16 * f.length, .72 * f.r, .42 * k
