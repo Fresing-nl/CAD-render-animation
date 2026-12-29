@@ -21269,6 +21269,12 @@
    ],
    "kind": "choice"
   },
+  "fr_lamp_window": {
+   "files": [
+    "blender/ship_looks.py"
+   ],
+   "kind": "choice"
+  },
   "fr_lamps": {
    "files": [
     "blender/lamps.py"
@@ -21559,6 +21565,7 @@
   },
   "fr_load_box": {
    "files": [
+    "blender/clash.py",
     "blender/gear_lug.py",
     "blender/lifting.py",
     "blender/tour_sets/multi_lift.py",

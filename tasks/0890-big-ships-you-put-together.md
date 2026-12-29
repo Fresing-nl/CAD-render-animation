@@ -158,7 +158,7 @@ Page: https://claude.ai/artifact/SxRDdDzff1xR9eeB1Ssb54 (`tasks/0890_page/b/`). 
 - **Three rounds** against two photos through fitted cameras (outside the repository), the last by a subagent that did not build her. It found, and it is mended: openings in the bow with a plate just behind them (so no rope could pass) · posts in both doorways · bow thruster through the bulb · ramp hung on a flat wall · plates too different from each other · letters that grew together · paint line on the knuckle · small anchor · wings flush with the side · a bare top deck without rails. My own test found cars that overlapped by 7 cm.
 - **Left as it is:** the top edge along her side is sharp (real ones are rounded by 2 – 3 m near the bow); the cars are simple from close by; no winches behind the mooring openings.
 
-**Triangles** (Close-up / Normal, limits 400,000 / 80,000): @TRI@.
+**Triangles** (Close-up / Normal, limits 400,000 / 80,000): heavy 217 m empty 245,926 / 60,975, with the jacket 272,970 / 72,243, 173 m 232,306 / 56,451, 275 m 207,505 / 53,343; car carrier 200 m 175,190 / 49,905, ramps down and full of cars 179,621 / 52,609, 148 m 161,101 / 44,709. Light at most 6,478, Far at most 400.
 **Frame:** a module may say `fine=` (its limit at Close-up) beside `normal=`, and a hull `clearway` (no rope there). `SHIP-WAY.md` and `SHIP-API.md` say so.
 
 **Open**
@@ -168,7 +168,8 @@ Page: https://claude.ai/artifact/SxRDdDzff1xR9eeB1Ssb54 (`tasks/0890_page/b/`). 
 - Paint schemes and parts by 0903a: nothing built beside them.
 
 **Tested** on the 4-core web machine: eight ship test files (`test_ship_*.py`), all green; new: `test_ship_carrier.py`, `test_ship_cranes.py`, `test_ship_ropes.py`.
-**Runs:** @RUNS@
+**Runs:** four full runs. 51846420051 started by itself on the first half (a shared file changed). 52396110736 red: the key `fr_lamp_window` was not in the list of saved fields (mine: the check had been started with the wrong Python and its message not read), one Windows job hung in the checkout, one piece ran over 15 minutes because `test_vehicle_combos_break.py` had no recorded time. ed923bd15: pushed before the CI tests were read, 186 planned jobs against 178 allowed, stopped by the next push. 52405863923: the times of 45 test files recorded and `TARGET_MIN` 8.4 (the same line as on 0870d's branch).
+**For the lead:** `test_ship_frame.py` (0890a) took 594 s on GitHub, over the 5 minutes a file may take: it wants cutting in two.
 **Subagents:** the reviewer of the car carrier, once. **Opus · High** was right: new hull lines, ramps and ropes.
 
 # 0890c – Semi-submersible platforms · 0890d – Cargo and inland ships · 0890e – Offshore and harbour work ships
