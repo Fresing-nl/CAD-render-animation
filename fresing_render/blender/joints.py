@@ -2380,6 +2380,8 @@ def _attach(ob, motion, motion_world: Matrix, world: Matrix | None = None) -> No
     if not isinstance(ob.get(build.PROP_CAD_PARENT), bpy.types.Object):
         if ob.parent is None or ob.parent.get(build.PROP_KIND) in build.JOINT_KINDS:
             raise RuntimeError(f"{ob.name} has no CAD parent")
+        if build.PROP_CAD_BASIS not in ob:         # task 0884m: it came after ``ensure_bases``' one pass (a vehicle put down
+            build.set_mat(ob, build.PROP_CAD_BASIS, ob.matrix_basis)       # later): ``_detach`` would leave it at the joint's place
         ob[build.PROP_CAD_PARENT] = ob.parent
         from . import logic
         logic.drop_tree_cache()

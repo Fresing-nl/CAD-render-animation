@@ -165,3 +165,36 @@ def test_a_saved_combination_is_listed_while_the_trailer_is_changed(scene, tmp_p
     assert p.group == "trailer" and [r.name for r in T.mine(p)] == ["Both", "A tank"] and T.types(p) == ["truck", "trailer"]
     p.look_at(0)
     assert [r.name for r in T.mine(p)] == ["Both"]
+
+
+def standing(root):
+    """{part: where it stands seen from its vehicle}"""
+    bpy.context.view_layer.update()
+    back = root.matrix_world.inverted()
+    return {o[B.PART]: (back @ o.matrix_world).translation.copy() for o in root.children_recursive if o.get(B.PART)}
+
+
+def test_every_part_stays_in_its_place_also_on_the_second_pair(scene):  # noqa: F811
+    """The CAD place of a part was noted once per project, at its first joint: a pair put down later lost its wheels when its trailer was changed."""
+    VT.put(scene, whole(), 0, 0)
+    root = VT.put(scene, whole(), 30, 9, .5)
+    was = standing(root)
+    for t in ("semi_flat_long", "semi_curtain_long"):
+        row, _said = VT.change(scene, VT.read(scene, root)[2], whole(t))
+        root = VT.those(scene, next(o for o in cars(scene) if o.matrix_world.translation.x > 20))[0]
+        now = standing(root)
+        assert set(now) == set(was) and "wheel_fl" in now
+        assert not {k: tuple(now[k]) for k in was if (now[k] - was[k]).length > .02}, t
+
+
+def test_another_truck_has_its_own_axles_after_its_joints_are_gone(scene):  # noqa: F811
+    from fresing_render.blender import vehicle_rig as VR
+    VT.put(scene, whole(), 0, 0)
+    root = VT.put(scene, whole(), 30, 9)
+    row, _said = VT.change(scene, VT.read(scene, root)[2], whole(d="truck_site"))
+    root = VT.those(scene, next(o for o in cars(scene) if o.matrix_world.translation.x > 20))[0]
+    want = standing(root)
+    VC.remove(scene, VC.living(scene)[-1])
+    VR.take_off(scene, VR.of_top(scene, root))
+    now = standing(root)
+    assert not {k: (tuple(now[k]), tuple(want[k])) for k in want if (now[k] - want[k]).length > .02}

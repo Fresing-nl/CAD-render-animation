@@ -2310,12 +2310,12 @@
    "id": "vehicle_row",
    "group": "Look",
    "set": "road_vehicles",
-   "title": "Vehicles: truck and trailer together",
+   "title": "Vehicles: truck and trailer",
    "see": "Try it: press Add vehicle…, then Trucks, then Add a trailer… and pick a picture. The box at the top shows truck and trailer, a row each, and the bend they need from above. Click a name to change that one; try Random: truck and trailer, and Truck's paint on both. Then Place it: one click puts both down, coupled. The check puts a pair together on the page's rules, without the scene.",
    "where": "5 Scene & Render > Vehicles > Add vehicle… > Trucks > Add a trailer…",
    "since": "next",
    "changed": "",
-   "shot": "",
+   "shot": "Vehicles: pick, change, many",
    "animation": "",
    "at": 0.0,
    "play": false,
@@ -11263,7 +11263,7 @@
    }
   },
   "road_vehicles": {
-   "fp": "06ab8e0feda8223b",
+   "fp": "1303eb4d1de0a052",
    "added": "0.2.705",
    "changed": "0.2.713",
    "models": [],
@@ -11283,7 +11283,7 @@
      "changed": ""
     },
     "vehicle_row": {
-     "fp": "f63533927c4cc713",
+     "fp": "30424001843c1d73",
      "since": "next",
      "changed": ""
     }

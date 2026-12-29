@@ -55,8 +55,8 @@ def _check_row(_scene):
     return f"truck and trailer, {C.size_words(p.whole)}; tightest circle {2 * b.outer:.1f} m across"
 
 
-stop("vehicle_row", LOOK, "road_vehicles", "Vehicles: truck and trailer together",
+stop("vehicle_row", LOOK, "road_vehicles", "Vehicles: truck and trailer",
      "Try it: press Add vehicle…, then Trucks, then Add a trailer… and pick a picture. The box at the top shows truck and trailer, a row each, and the bend they need "
      "from above. Click a name to change that one; try Random: truck and trailer, and Truck's paint on both. Then Place it: one click puts both down, coupled. "
      "The check puts a pair together on the page's rules, without the scene.",
-     where=places.where("FRESING_PT_road_vehicles") + " > Add vehicle… > Trucks > Add a trailer…", since="next", check=_check_row, order=291.7)
+     where=places.where("FRESING_PT_road_vehicles") + " > Add vehicle… > Trucks > Add a trailer…", since="next", shot="Vehicles: pick, change, many", check=_check_row, order=291.7)
