@@ -198,8 +198,9 @@ each other when a long box hangs turned (now they turn away; no room = no claws)
 - Web and round slings seen from far away stay straight while slack (already so on `main`; near they hang through).
 - For 0825d: the guide's text is in (Rigging > What the slings look like), its pictures and a tour stop are 0825d's.
 
-**Model:** Opus · High, right for this one. **Runs:** one lane run (green), three `[full run]`s: the first
+**Model:** Opus · High, right for this one. **Runs:** one lane run (green), four `[full run]`s: the first
 ([51693545234](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/51693545234)) had one red test – the rounder chain links had also
 reached the chains round a part; they are for straight legs only now. The second
 ([51696226043](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/51696226043)) is green; the third one,
-for the new coupling link ([51793821374](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/51793821374)), too.
+for the new coupling link ([51793821374](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/51793821374)), too; the fourth, after his OK and the merge
+of `main` ([52601176588](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52601176588)): green at the first try, 69 min.
