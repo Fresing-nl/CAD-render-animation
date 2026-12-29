@@ -26,6 +26,10 @@ def each(field, pairs, view=OPEN, **own):
     return [(say, {**own, field: x}, view) for x, say in pairs]
 
 
+EDGE = dict(turn=135, aim=[.85, 1.35], zoom=4.0)
+LEFT = dict(OPEN, turn=-142)
+
+
 LOGS = dict(turn=152, aim=[.72, 1.9], zoom=1.5)
 PILES = [("The standard: spruce, 5 m, 20–35 cm, full", {}, LOGS), ("Birch, 3 m, two stacks, crooked", dict(wood="birch", log_long=3.0, crook="crooked"), LOGS), ("Oak, 30–70 cm", dict(wood="oak", log_thin=30, log_thick=70), LOGS),
          ("Pine under snow", dict(wood="pine", state="snow"), LOGS), ("Peeled poles, 10–20 cm", dict(wood="poles", log_thin=10, log_thick=20), LOGS), ("Boards in packs", dict(wood="packs"), LOGS)]
@@ -46,11 +50,11 @@ SHEETS = {
         ("Wall behind the cab", "Shown without logs.", each("front", (("bars", "High, with bars"), ("sheet", "High, closed"), ("low", "Low"), ("none", "None")), OPEN, cargo="empty"))]),
     "flat": ("Flat bed", "", "RAL 5010", None, [
         ("On it", "", each("cargo", (("empty", "Empty"), ("pallets", "Pallets"), ("drums", "Cable drums"), ("pipes", "Steel pipes"), *PIECES))),
-        ("How full · stakes · rail", "", [("30 %", dict(cargo="bricks", fill=30), OPEN), ("3 stakes on each side", dict(side_stakes=3), OPEN), ("5 stakes, 2 m high", dict(side_stakes=5, side_stakes_high=2.0), OPEN), ("Lashing rail along the edge", dict(track="rail"), NEAR), ("14 lashing rings on each side", dict(rings_side=14), NEAR), ("No lashing rings", dict(rings_side=0), NEAR)]),
+        ("How full · stakes · rail", "", [("30 %", dict(cargo="bricks", fill=30), OPEN), ("3 stakes on each side", dict(side_stakes=3), OPEN), ("5 stakes, 2 m high", dict(side_stakes=5, side_stakes_high=2.0), OPEN), ("Lashing rail along the edge", dict(track="rail"), EDGE), ("14 lashing rings on each side", dict(rings_side=14), EDGE), ("No lashing rings", dict(rings_side=0), EDGE)]),
         ("Look · front wall", "", [("Wooden floor", {}, OPEN), ("Aluminium", dict(look="alu"), OPEN), ("Painted steel", dict(look="steel"), OPEN), ("High, with bars", dict(head="mesh"), OPEN), ("Low", dict(head="low"), OPEN), ("None", dict(head="none"), OPEN), ("2.2 m high", dict(head_height=2.2), OPEN)])]),
     "drop_side": ("Drop sides", "Pallets, pipes, bricks and the other piece goods are the same as on the flat bed.", "RAL 5010", None, [
-        ("On it: loose material", "The same eight heaps lie in every tipper, skip and container.", each("cargo", HEAPS)),
-        ("Sides", "", [*each("sides", (("closed", "Up"), ("left", "Left side down"), ("right", "Right side down"), ("rear", "Rear board down"), ("open", "All down"))), ("One by one: here right 1 and the rear", dict(sides="single", down=["r1", "rear"]), OPEN)]),
+        ("On it: loose material", "The same eight heaps lie in every tipper, skip and container.", each("cargo", HEAPS, HIGH)),
+        ("Sides", "", [*each("sides", (("closed", "Up"), ("right", "Right side down"), ("rear", "Rear board down"), ("open", "All down"))), ("Left side down", dict(sides="left"), LEFT), ("One by one: here right 1 and the rear", dict(sides="single", down=["r1", "rear"]), OPEN)]),
         ("Look · height · boards", "", [("Aluminium", {}, OPEN), ("Painted", dict(look="paint"), OPEN), ("Wood", dict(look="wood"), OPEN), ("0.4 m high", dict(side_height=.4), OPEN), ("1 m high", dict(side_height=1.0), OPEN), ("2 boards on each side", dict(panels=2), OPEN), ("4 boards on each side", dict(panels=4), OPEN)]),
         ("Stakes · cover", "", [("As high as the sides", {}, OPEN), ("Tall, for long loads", dict(stakes="tall"), OPEN), ("Taken out", dict(stakes="none"), OPEN), ("Cloth on hoops", dict(hoops="cloth"), OPEN), ("Hoops, no cloth", dict(hoops="bare"), OPEN)])]),
     "tipper": ("Tipper", "", "RAL 1003", "6x4", [

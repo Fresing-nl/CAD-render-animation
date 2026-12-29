@@ -167,16 +167,16 @@ def bale(s, mat, d0, d1, y0, y1, z0, z1):
 def scaffold(s, d0, d1, w, z, high=1.0):
     """Scaffolding: frames standing on edge, stacks of boards, tubes, boxes of couplers."""
     n = 6 if s.close else 5
-    long = min(3.07, d1 - d0)
+    long = min(max((3.07, 2.57, 2.07), key=lambda q: q * len(rows(d0, d1, q, .05))), d1 - d0)      # the lengths it is made in: what fills the bed best
     k = 0
     for b in rows(d0, d1, long, .05) or [d0]:
         for i in range(12 if s.close else 6 if s.near else 1):                                   # the frames: 2.00 x 0.73 m, lying on their sides
             y = -1.12 + (.075 if s.near and s.close else .15) * i
             if not s.near:
-                s.box("SCAFFOLD FRAME", "galv", (b + .05, b + 2.05), (-1.15, -.25), (z, z + .73), 0)
+                s.box("SCAFFOLD FRAME", "galv", (b + .05, b + 2.02), (-1.15, -.25), (z, z + .73), 0)
                 continue
             for h in (.05, .70):
-                s.tube("SCAFFOLD FRAME", "galv", [(b + .05, y, z + h), (b + 2.05, y, z + h)], .024, n)
+                s.tube("SCAFFOLD FRAME", "galv", [(b + .05, y, z + h), (b + 2.02, y, z + h)], .024, n)
             for d in (.12, .60, 1.95):
                 s.tube("SCAFFOLD FRAME", "galv", [(b + d, y, z + .05), (b + d, y, z + .70)], .019, n - 1)
         for i in range(8 if s.close else 5 if s.near else 1):                                      # boards of steel, hooks at both ends
@@ -214,7 +214,9 @@ STRAPPED = ("plasterboard", "packs", "scaffolding", "rings")
 
 
 def laid(s: Bed, what, d0, d1, w, z):
+    n0 = s.count
     GOODS[what][2](s, d0, d1, w, z)
     if what in STRAPPED:
+        d1 = max((-float(q.V[:, 0].min()) for q in s.m.parts[n0:]), default=d1)                # (no strap where nothing lies)
         top = z + GOODS[what][1] - (0.02 if what == "rings" else .0)
         G.over(s, [float(d) for d in np.linspace(d0, d1, max(2, round((d1 - d0) / 1.6)) + 2)[1:-1]], w / 2, z, top, 1.24 if what in ("rings", "plasterboard") else 1.14)

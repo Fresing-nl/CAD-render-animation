@@ -122,7 +122,14 @@ def _check(v, lay):
 
 
 MORE = "More of the body"
-MODULE = Body("timber", "Timber, with stakes", make, weight=2, version=2, length=(4.4, 9.0, .05, 6.8), asks=("bed",), usual=GUARDED, gives=("open", "timber"), check=_check,
+def needed(v):
+    """The bed its logs need: short ones lie in two stacks."""
+    long = v.log_long or 5.0
+    n = int(v.stacks or (2 if long <= 3.2 else 1))
+    return round(min(9.0, n * (long + .15) + .45), 2)
+
+
+MODULE = Body("timber", "Timber, with stakes", make, weight=2, version=2, length=(4.4, 9.0, .05, 5.7), asks=("bed",), usual=GUARDED, gives=("open", "timber"), check=_check,
               fields=(Field("look", "Stakes", (Option("steel", "Steel, painted", 2), Option("alu", "Aluminium", 2))), Number("stake_height", "Stake height", 1.40, 2.60, .10),
                       Field("cargo", "On it", (Option("logs", "Timber", 3), Option("empty", "Empty", 2))),
                       Field("wood", "Wood", tuple(Option(i, n, w) for (i, n), w in zip(WOODS, (6, 3, 1, 1, 1, .5, .5, .5, .5)))),
@@ -132,7 +139,7 @@ MODULE = Body("timber", "Timber, with stakes", make, weight=2, version=2, length
                       Number("stacks", "Stacks", 1, 3, 1, "", group=MORE), Number("pile", "Another pile", 1, 99, 1, "", group=MORE),
                       Number("pairs", "Pairs of stakes", 2, 9, 1, "", group=MORE), Field("spread", "Stakes stand", (Option("stacks", "Under the stacks", 6), Option("even", "Evenly along the bed", 1)), group=MORE),
                       Field("front", "Wall behind the cab", (Option("bars", "High, with bars", 6), Option("sheet", "High, closed", 1), Option("low", "Low", 1), Option("none", "None", .5)), group=MORE)),
-              was={"logs": {"short": {"log_long": 3.0}, "long": {"log_long": 5.0}}},
+              was={"logs": {"short": {"log_long": 3.0, "length": 6.8}, "long": {"log_long": 5.0, "length": 6.8}}}, grows=needed,
               says=lambda v: {"log_long": 5.0, "log_thin": round(100 * sizes(v)[0]), "log_thick": round(100 * sizes(v)[1]), "fill": 100, "stake_height": 2.0, "stacks": len(bunks(v)[1]), "pairs": len(bunks(v)[0]), "pile": 1},
               reach=lambda v: max(0.0, max(b for _a, b in bunks(v)[1]) - v.length) if v.cargo == "logs" else 0.0,
               high=lambda v: BUNK + max((v.stake_height or 2.0) + .02, min((v.stake_height or 2.0) + .10, 2.3)), mass=lambda v: .7 + .22 * v.bed, least=lambda v: 5.0,
