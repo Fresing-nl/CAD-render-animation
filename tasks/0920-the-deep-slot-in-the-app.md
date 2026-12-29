@@ -217,7 +217,7 @@ code. **52005903233 on f905f4ef5: green**, 174 jobs, 14.6 minutes, with the wall
 commit on `main` 0.2.709, 186 jobs, 46 minutes (GitHub was short of machines). The second was needed because 0842c had to be in. `heavy.slot` on Windows: 39 ms with the slot,
 26 ms with a furrow: 13 ms more, allowed 40. The steady cloud costs about 4 ms of that (web machine, three runs each way: 24 against 20 ms).
 
-**Runs of the fourth lot:** 52482995997 red (`heavy.slot`, above; everything else green), so a second full run on the mended commit.
+**Runs of the fourth lot:** 52482995997 red (`heavy.slot`, above; everything else green); **52494766806 on 13038b3d0 green**, on `main` 0.2.716 (one job, real app r2, hung 17 min in fetching the code before any test: that job alone run again). `heavy.slot` on Windows: slot 52 ms, furrow 37 ms, 15 more, allowed 40.
 
 **Waits for:** the owner's OK on `0920/clip.mp4` in `Fresing-nl/fresing-render-clips` (10 s: from above at 10 m deep, then the ground cut open at 4 m; made on the web machine); then the merge train. Lands before 0925 and 0879b.
 
