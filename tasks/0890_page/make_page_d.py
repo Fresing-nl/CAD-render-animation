@@ -51,7 +51,7 @@ SHIPS = [
       ("Out of the water, and all in grey", [("dry_stern", "dry_stern", "Stern", {}), ("grey", "grey", "Only the shape", {})])],
      [("Drawing and sizes of one of 87 m", "https://medialibrary.damen.com/m/34f1bbac6b91b7f1/original/specification-combi-freighter-5000.pdf"), ("One of 145 m with cranes", "https://medialibrary.damen.com/m/123da99b47128168/original/product-sheet-combi-freighter-12000.pdf")]),
     ("tanker", "Tanker, 183 m", "tanker", "For oil products. Up to 333 m she becomes a crude tanker.",
-     "Length 80 to 335 m · number of pipes · hose crane · words on the house or none · loaded or empty",
+     "Length 85 to 335 m · number of pipes · hose crane · words on the house or none · loaded or empty",
      [("At sea by day", [("bow", "bow", "Bow quarter", {}), ("stern", "stern", "Stern quarter", {}), ("side", "side", "Side", {}), ("above", "above", "From above", {})]),
       ("Close by", [("midships", "midships", "Hose connections amidships, with drip trays and valves", {}), ("deck", "deck", "Over the deck from the bridge", {}), ("house", "house", "House", {}), ("scale", "scale", "Person and truck", {})]),
       ("At dusk, and other lengths", [("dusk", "dusk", "At dusk", {}), ("dry_stern", "dry_stern", "Out of the water", {}), ("small", "bow", "85 m", {"length": 85}), ("long", "side", "333 m", {"length": 333})])],

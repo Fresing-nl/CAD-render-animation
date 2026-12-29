@@ -497,8 +497,9 @@ class Layout:
                 continue
             fa = self.facts(bed=round(b - a, 2), wide=round(y1 - y0, 2), tall=round(self.areas["main"].z, 3))
             own = self.own("deck", m, fa) if m else {}
-            if m and own.get("across", 0) > fa["wide"] - .6 and self.sp.get("deck_across") is None:        # as wide as what stands beside it leaves
-                own["across"] = self.said["deck_across"] = max(next(f.lo for f in m.fields if f.id == "across"), round(fa["wide"] - .6, 1))
+            least = next((f.lo for f in m.fields if f.id == "across"), None) if m else None
+            if least is not None and own.get("across", 0) > fa["wide"] - .6 and self.sp.get("deck_across") is None:        # as wide as what stands beside it leaves
+                own["across"] = self.said["deck_across"] = max(least, round(fa["wide"] - .6, 1))
             v = values(m, own, fa) if m else None
             z = self.level(a, b)
             p = self.put(m, v, ((a + b) / 2, (y0 + y1) / 2, z), field="deck") if m else None

@@ -105,7 +105,7 @@ def inland_shots(s, lay):
         "hold": ((hf + 1.5, -.75 * w, dz + 8.5), (.10 * L, .15 * w, dz), 24, "day"), "gangway": ((-.05 * L, w - .30, dz + 1.7), (.30 * L, w - .55, dz + .9), 26, "day"), "sterndeck": ((a - 5.5 * k, -(w + 2), dz + 4.6), (a + 4 * k, 0, dz + .6), 30, "day"),
         "manifold": ((-.02 * L - 7 * k, -(w + 3), dz + 5.2), (.06 * L, .1 * w, dz + 1.2), 30, "day"), "dry_bow": ((b + .22 * L, .24 * L, 1.0 - s.deep), (.32 * L, 0, -.8), 38, "dry"), "dry_stern": ((a - .11 * L, .12 * L, .7 - s.deep), (a + .05 * L, 0, -1.0), 36, "dry"),
         "grey": ((b + .32 * L, .34 * L, .10 * L), (.18 * L, 0, 0), 40, "grey"), "grey_house": ((ha - 9 * k, w + 15 * k, 6.5), (hx + 1.5 * k, 0, 2.4), 34, "grey"), "dusk": ((a - .16 * L, -.24 * L, 4.2), (a + .19 * L, 0, 1.4), 36, "dusk"),
-        "loaded": ((b + .26 * L, -.33 * L, .12 * L), (.10 * L, 0, 1.2), 36, "day"), "scale": ((b + 5, w + 17, 4.6), (b - 24 * k, 0, 1.6), 30, "quay"), "ropes": ((b + 5, w + 9, 5.2), (b - 5, .6 * w, 1.6), 38, "quay"),
+        "loaded": ((b + .26 * L, -.33 * L, .12 * L), (.10 * L, 0, 1.2), 36, "day"), "scale": ((b + 11, -(w + 15), 5.6), (b - 11, w + 2, 1.4), 30, "quay"), "ropes": ((b + 5, w + 9, 5.2), (b - 5, .6 * w, 1.6), 38, "quay"),
     }
 
 
@@ -388,7 +388,7 @@ def quay(scene, s, lay):
     import bpy
     from fresing_render.blender import props_scale, vehicles
     v = lay.hull_put.v
-    sd, QUAY = (-1, v.quay) if hasattr(v, "quay") else (1, globals()["QUAY"])
+    sd, QUAY = (-1, v.quay) if hasattr(v, "quay") else (1, 1.9 if lay.hull_module.id == "river" else globals()["QUAY"])
     y = (lay.beam if sd < 0 else s.width) / 2 + 3.0
 
     def slab(sc, name, box, colour):
