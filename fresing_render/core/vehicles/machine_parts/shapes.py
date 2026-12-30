@@ -4,7 +4,7 @@ from __future__ import annotations
 from ..kit import Model
 from ..machines import rim
 from ..wheels import tyre
-from . import forklift_35 as F35
+from . import forklift_35 as F35, telehandler_17 as T17
 from ._kit import Bench, Shape, bar, math, np, pinned, rbox, revolve, tube
 
 
@@ -13,6 +13,8 @@ def wheel(v):
     r, w, solid = v.tyre_r, v.tyre_w, v.tyre == "solid"
     if solid and v.look == F35.LOOK:
         return F35.wheel(v)
+    if not solid and v.look in T17.WEARS:
+        return T17.wheel(v)
     q = r * (.52 if solid else .56 if r < .5 else .50)
     if not v.near:
         return Model([revolve("TYRE", "rubber", [(q, -w / 2), (r * .96, -w / 2), (r, -w * .3), (r, w * .3), (r * .96, w / 2), (q, w / 2), (q, w * .3), (0, w * .3)], 10, angle=50)])
@@ -33,6 +35,8 @@ def twin(v):
 
 def axle(v):
     """A beam between the wheels, its middle at 0; ``track`` = where it ends on each side."""
+    if v.look in T17.WEARS:
+        return T17.axle(v)
     b, r = Bench(v), v.r
     t = max(v.track, .10)
     b.add(rbox("AXLE", "castiron", (1.7 * r, 2 * t, 1.6 * r), (0, 0, 0), r * .3 if v.near else 0, 2 if v.near else 0))
@@ -46,6 +50,8 @@ def axle(v):
 
 def spindle(v):
     """What a steered wheel turns on: from its disc, ``wide`` outside its middle (0), in to the axle's end, ``long`` further in; it turns with the wheel."""
+    if v.look in T17.WEARS:
+        return T17.spindle(v)
     return Model([tube("HUB", "castiron", [(0, -v.long, 0), (0, v.wide, 0)], v.r, v.pick(18, 12, 4))])
 
 
@@ -116,7 +122,7 @@ def rope(v):
 
 
 MODULES = (
-    Shape("wheel", "Wheel", wheel, version=2, budget=F35.MOST["wheel"], asks=("tyre_r", "tyre_w", "tyre", "driven", "look")), Shape("tyre", "Second tyre", twin, asks=("tyre_r", "tyre_w", "tyre")),
-    Shape("axle", "Axle", axle, asks=("track", "r", "driven", "steered", "wide")), Shape("spindle", "Steered hub", spindle, asks=("long", "wide", "r")), Shape("bogie", "Steered pair", bogie, asks=("tyre_r", "track", "high")),
+    Shape("wheel", "Wheel", wheel, version=3, budget=T17.MOST["wheel"], asks=("tyre_r", "tyre_w", "tyre", "driven", "look")), Shape("tyre", "Second tyre", twin, asks=("tyre_r", "tyre_w", "tyre")),
+    Shape("axle", "Axle", axle, version=2, asks=("track", "r", "driven", "steered", "wide", "look")), Shape("spindle", "Steered hub", spindle, version=2, asks=("long", "wide", "r", "look")), Shape("bogie", "Steered pair", bogie, asks=("tyre_r", "track", "high")),
     Shape("ram_tube", "Cylinder", ram_tube, asks=("long", "r", "bore", "foot")), Shape("ram_rod", "Cylinder rod", ram_rod, asks=("long", "r", "eye")),
     Shape("hose", "Hose", hose, asks=("points", "r")), Shape("chain", "Chain", chain, asks=("points", "wide", "thick")), Shape("rope", "Rope", rope, asks=("points", "r")))

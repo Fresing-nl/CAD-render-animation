@@ -1,0 +1,173 @@
+"""Task 0891d, part A: the telehandlers on a fixed frame drawn after real ones – compact, farm, an old farm one, heavy: the sheets' sizes, nothing through each other and
+nothing in the air at both ends of everything that moves, forks that stay level, cylinders within their stroke, what they refuse, the limits, the smooth look."""
+import functools
+import math
+import os
+import random
+import sys
+
+import bpy  # noqa: F401 – brings mathutils
+import numpy as np
+import pytest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
+import machine_hits as H                                                 # noqa: E402
+import smooth_check                                                      # noqa: E402
+from fresing_render.core import vehicles as V                            # noqa: E402
+from fresing_render.core.vehicles import kit, machine_frame as F, modular as M          # noqa: E402
+
+STARTS = F.starts()
+# (a start, the size): wheelbase, width, height, rear axle to the rear, front axle to the forks, lift: the sheets' numbers (tasks/0891/REF-telehandlers.md); None = no sheet says it
+SHEET = {("compact_4m", "1_8"): (1.90, 1.56, 1.97, .62, .86, 4.0), ("compact_6m", "2_5"): (2.39, 1.84, 1.89, .60, 1.02, 6.0), ("compact_6m", "3"): (2.30, 2.00, 2.10, .62, 1.07, 7.0),
+         ("farm_7m", "3_1"): (2.75, 2.23, 2.49, 1.01, 1.23, 7.0), ("farm_7m", "4_2"): (2.75, 2.34, 2.49, 1.01, 1.23, 7.0), ("farm_9m", "3_8"): (2.75, 2.36, 2.49, 1.01, None, 9.5),
+         ("farm_old_6m", "2_5"): (2.54, 2.36, 2.62, None, None, 6.7), ("farm_old_6m", "3"): (2.54, 2.36, 2.62, None, None, 7.0), ("heavy_12t", "12"): (3.30, 2.50, 2.90, 1.42, 1.22, 9.62),
+         ("heavy_12t", "18"): (3.65, 2.50, 2.93, 1.62, 1.33, 9.70), ("heavy_23t", "23"): (3.65, 2.66, 2.96, 1.86, 1.35, 9.70), ("heavy_23t", "30"): (4.80, 3.00, 3.61, 1.70, 1.45, 11.4)}
+MINE = ("compact_4m", "compact_6m", "farm_7m", "farm_9m", "farm_old_6m", "heavy_12t", "heavy_23t")
+KINDS = ("telehandler_compact", "telehandler_farm", "telehandler_farm_old", "telehandler_heavy")
+SIZES = pytest.mark.parametrize("i, size", SHEET, ids=lambda q: q)
+
+
+def lay(i, **choices):
+    """A ready machine with these choices; a pose beyond what it can do stops at its end."""
+    sp = V.change(STARTS[i][1], **{k: v for k, v in choices.items() if not k.startswith("to_")})
+    moves = {"to_" + m.id: m for m in F.FRAME.layout(sp).rig.moves}
+    return F.FRAME.layout(V.change(sp, **{k: max(moves[k].lo, min(moves[k].hi, v)) for k, v in choices.items() if k in moves}))
+
+
+def loose(q):
+    return [a for a in H.loose(q) if a[0] != "BEACON FOOT / BEACON"]
+
+
+@functools.lru_cache(2)
+def drawn(i, level):
+    return F.make(STARTS[i][1], level)
+
+
+@SIZES
+def test_the_sheets_sizes(i, size):
+    q, (wb, width, top, behind, ahead, lift) = lay(i, size=size), SHEET[i, size]
+    s = q.size()
+    assert q.clashes == []
+    assert abs(q.wheelbase - wb) < .001 and abs(s.width - width) < .03 * width and abs(q.top - top) < .001 and abs(dict(q.facts["n"])["lift"] - lift) < .05
+    assert behind is None or abs(-s.rear - wb - behind) < .03
+    assert ahead is None or abs(q.state.at(*q.tool_at)[0] - ahead) < .03
+    assert top - .02 < max(p.V[:, 2].max() for p in roof(i, size)) < top * 1.03
+
+
+def roof(i, size):
+    """What stands up without beacon and lamps: the cab."""
+    q = lay(i, size=size, things=[])
+    return [p for pc in q.pieces() if pc.kind == "cab" for p in M.placed(M.model_of(pc, "light", False, F.BUDGET), pc).parts]
+
+
+@pytest.mark.parametrize("i", MINE)
+def test_the_limits(i):
+    for level, most in (("near", 60000), ("light", 6000)):
+        assert kit.triangles(F.make(STARTS[i][1], level).parts) <= most
+
+
+@pytest.mark.parametrize("i", MINE)
+def test_every_start_is_whole(i):
+    """Everything hangs together at the levels one sees from near by, and no part's skin is broken."""
+    q = lay(i)
+    assert q.clashes == [] and H.hits(q) == [] and loose(q) == []
+    for pc in q.pieces():
+        if pc.kind in ("body", "cab"):
+            m = M.model_of(pc, "near", False, F.BUDGET)
+            for p in m.parts:
+                assert np.isfinite(p.V).all() and np.isfinite(p.N).all(), p.name
+                if p.name in ("TAIL", "BONNET", "COUNTERWEIGHT", "ENGINE HOOD", "ENGINE TUB", "CAB", "ROOF GUARD", "ROOF CAP", "SIDE BOX"):
+                    assert H.solid(p).num_tri() > 0, p.name
+
+
+ENDS = [dict(to_steer=99.0), dict(to_steer=-99.0), dict(to_raise=90.0, to_extend=99.0, to_tip=30.0), dict(to_raise=90.0, to_tip=-25.0), dict(to_extend=99.0, to_raise=20.0), dict(to_tip=30.0)]
+
+
+@pytest.mark.parametrize("pose", ENDS, ids=lambda p: "-".join(f"{k[3:]}{v:g}" for k, v in p.items()))
+@SIZES
+def test_nothing_through_each_other_and_nothing_in_the_air(i, size, pose):
+    q = lay(i, size=size, **pose)
+    assert q.clashes == [] and H.hits(q) == [] and loose(q) == []
+
+
+@SIZES
+def test_it_lifts_as_high_as_it_says(i, size):
+    q = lay(i, size=size, arm_height=SHEET[i, size][5], to_raise=90.0, to_extend=99.0)
+    node, at = q.tool_at
+    assert abs(q.state.at(node, at)[2] - SHEET[i, size][5]) < .15
+
+
+@pytest.mark.parametrize("i", MINE)
+def test_the_forks_stay_level_and_the_cylinders_within_their_stroke(i):
+    long = {}
+    for a in np.linspace(-20, 90, 6):
+        for out in (0.0, 99.0):
+            try:
+                q = lay(i, to_raise=float(a), to_extend=out)
+            except ValueError as e:                                      # right down and right out they would stand in the ground
+                assert H.sentence(str(e))
+                continue
+            node = q.tool_at[0]
+            assert np.allclose(q.state.M[node][:3, :3], np.eye(3), atol=1e-6)
+            for r in q.rig.rams:
+                if "extend" in r.part(-1):
+                    continue
+                A, B = (np.array(q.state.at(*end)) for end in (r.a, r.b))
+                long.setdefault(r.part(-1), []).append(float(np.linalg.norm(A - B)))
+    for name, L in long.items():
+        assert max(L) < 1.90 * min(L), name                              # a cylinder with one rod gets not quite twice as long
+
+
+CHOICES = [("compact_4m", dict(tool="bucket")), ("compact_4m", dict(steer="front", to_steer=99.0)), ("compact_4m", dict(wheelbase=2.0, width=1.65, top=2.1)), ("compact_6m", dict(coupler="quick")), ("compact_6m", dict(tool="basket")),
+           ("farm_7m", dict(tool="clamp_bale")), ("farm_7m", dict(tool="bale_spikes")), ("farm_7m", dict(wheelbase=2.95, width=2.45, top=2.65)), ("farm_9m", dict(doors="open")), ("farm_old_6m", dict(tool="bucket")),
+           ("farm_old_6m", dict(wheelbase=2.40, width=2.25, top=2.5)), ("heavy_12t", dict(tool="jib")), ("heavy_12t", dict(wheelbase=3.6, width=2.65, top=3.05)), ("heavy_23t", dict(tool="hook")), ("heavy_23t", dict(steer="front", to_steer=-99.0))]
+
+
+@pytest.mark.parametrize("i, choices", CHOICES, ids=lambda c: c if isinstance(c, str) else "-".join(f"{k}_{v}" for k, v in c.items()))
+def test_other_pieces_and_other_sizes(i, choices):
+    q = lay(i, **choices)
+    assert q.clashes == [] and H.hits(q) == [] and loose(q) == []
+    assert kit.triangles(F.make(V.change(STARTS[i][1], **{k: v for k, v in choices.items() if not k.startswith("to_")}), "near").parts) <= 60000
+
+
+def test_it_says_what_it_cannot_do():
+    with pytest.raises(ValueError, match="do not reach 20 m") as e:
+        V.change(STARTS["compact_4m"][1], arm_height=20.0)
+    assert H.sentence(str(e.value))
+    with pytest.raises(ValueError, match="tip forward") as e:
+        V.change(STARTS["compact_4m"][1], to_raise=62.0, to_tip=-65.0)
+    assert H.sentence(str(e.value))
+    _sp, said = V.change_said(STARTS["heavy_12t"][1], arm_height=30.0)
+    assert said and all(H.sentence(q) for q in said)
+
+
+@pytest.mark.parametrize("k", range(4))
+@pytest.mark.parametrize("kind", KINDS)
+def test_any_machine_at_any_pose(kind, k):
+    """Any size, tool and pose: it draws, and its body, cab, boom and wheels keep clear of each other."""
+    rng = random.Random(f"{kind}-{k}")
+    d = next(d for d in F.designs() if d.id == "machine_" + kind)
+    for _ in range(40):
+        q = F.FRAME.layout(H.anyone(rng, [d], sizes=0.0))
+        assert all(H.sentence(c.text) for c in q.clashes), q.clashes
+        if not q.clashes:                                                # else a pose it refuses: a tool in the ground
+            break
+    assert q.clashes == []
+    own = [a for a in H.hits(q) if not any(w in a[0] for w in ("LOAD", "BALE", "PALLET", "FORK", "BUCKET", "BASKET", "JIB", "HOOK", "ROPE"))]
+    assert own == []
+
+
+@pytest.mark.parametrize("i", MINE)
+def test_its_surfaces_stay_smooth(i):
+    P = drawn(i, "close").parts
+    assert kit.triangles(P) <= 200000
+    got, _out = smooth_check.check(P)
+    painted = [q for q in got if P[q.index].mat == "body"]
+    assert len(got) <= 60 and len(painted) <= 25 and max([q.much for q in painted if q.kind != "edge"] or [0]) < 10, "\n".join(q.text() for q in [*painted, *got][:20])
+
+
+@pytest.mark.parametrize("i", MINE)
+def test_no_maker_is_named(i):
+    text = STARTS[i][0].lower()
+    assert not any(w in text for w in ("jcb", "manitou", "magni", "merlo", "bobcat", "loadall"))
+    assert math.isfinite(lay(i).size().height)

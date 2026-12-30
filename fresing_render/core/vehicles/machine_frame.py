@@ -22,12 +22,12 @@ ROLES = {  # what a machine is made of: role -> (name of the choice, its group),
     "place": ("Driver's place", "Driver"), "arm": ("Arm", "Arm"), "coupler": ("Quick coupler", "In front"), "tilt": ("Tilts and turns the tool", "In front"),
     "under": ("Coupler under that", "In front"), "tool": ("In front", "In front"), "thumb": ("Thumb", "In front"), "legs": ("Legs", "Legs")}
 CHAIN = ("coupler", "tilt", "under")    # what may sit between the arm's head and the tool, in this order (task 0908a)
-TYRES = (("air", "Air", 5), ("solid", "Solid rubber", 5), ("foam", "Filled with foam", 1))
-STEERS = {"rear": "Rear wheels", "front": "Front wheels", "all": "All wheels", "bent": "Bent in the middle", "skid": "One side faster than the other", "each": "Every wheel by itself"}
+TYRES = (("air", "Air", 5), ("solid", "Solid rubber", 5), ("foam", "Filled with foam", 1), ("poly", "Polyurethane", 5))
+STEERS = {"rear": "Rear wheels", "front": "Front wheels", "all": "All wheels", "bent": "Bent in the middle", "skid": "One side faster than the other", "each": "Every wheel by itself", "crab": "All wheels alike, also sideways"}
 STANDS = (("drive", "As it drives", 4), ("half", "Half up", 0), ("up", "Up", 0), ("out", "Up and out", 0))
 
 # triangles: close, near, light (tasks/0885-simple-and-detailed-vehicles.md: the whole machine at most 200,000, 60,000, 6,000)
-BUDGET = {"body": (40000, 9000, 850), "weight": (20000, 4500, 350), "drive": (12000, 2200, 150), "cab": (40000, 10000, 900), "wheel": (8000, 1500, 110), "tyre": (8000, 1500, 90),
+BUDGET = {"body": (60000, 16000, 850), "weight": (20000, 4500, 350), "drive": (12000, 2200, 150), "cab": (40000, 14000, 900), "wheel": (8000, 1500, 110), "tyre": (8000, 1500, 90),
           "axle": (6000, 700, 50), "arm": (10000, 1500, 280), "ram": (1200, 330, 36), "line": (2600, 420, 40), "tool": (26000, 4500, 420), "leg": (7000, 900, 100), "thing": (6000, 700, 60)}
 FAR = {"body": 50, "cab": 50, "wheel": 22, "weight": 14, "drive": 0, "tyre": 0, "axle": 0, "arm": 48, "ram": 0, "line": 0, "tool": 14, "leg": 24, "thing": 0}
 
@@ -62,8 +62,11 @@ class Plan:
     exhaust: tuple = ()                 # where an exhaust comes out: (x, y, z); () = beside the hood's rear
     bottle: tuple = ()                  # where a gas bottle lies: the middle of its cradle's foot
     flap: tuple = ()                    # the engine's or battery's cover on the side: (x from, x to, y, z from, z to)
+    tool_wide: float = 0.0              # how wide what hangs in front may be, 0 = as wide as the machine
+    carriage: float = 0.0               # how wide the carriage is that forks hang on, 0 = as wide as what hangs in front may be
     look: str = ""                      # the finished look these places are for ("forklift_35"): the modules that have it draw it, the others are as ever
-    solids: tuple = ()                  # what a tool may not go into: ((x0, x1, half width, z0, z1, turns with the upper part), …)
+    angle: dict = field(default_factory=dict)       # {steer: degrees}: how far this one steers, where that is less than its wheels can
+    solids: tuple = ()                  # what a tool may not go into: ((x0, x1, half width – or (half width, ) = outside it: legs –, z0, z1, turns with the upper part), …)
 
 
 # --------------------------------------------------------------------------------------------- what a module says
@@ -143,6 +146,9 @@ class Run(Module):
     angle: dict = field(default_factory=lambda: {"rear": 75.0, "front": 38.0, "all": 36.0, "bent": 40.0})
     most: float = 1e9                   # tonnes of the size class it is made for
     pair: bool = False                  # the last axle's two wheels turn together about their middle
+    wheel: str = "wheel"                # the shape of its wheels, of the second one beside a twin (a row with y = 0: one wheel in the middle)
+    second: str = "tyre"
+    beam: bool = True                   # False: no axle to be seen, the wheels sit in legs or under a cover that the body draws
     role = "run"
 
 
@@ -168,6 +174,7 @@ class Arm(Module):
     wide: float = 0.0                   # metres it needs between the wheels, or beside the cab
     stands: dict = field(default_factory=dict)      # {"half": {move: share of its way up}, …} when it is not simply all of them
     tools: Callable = lambda v: 1.0     # how big a tool it carries, against the usual one of this machine (a long arm: a small one)
+    poses: Callable = lambda v, pose: ()    # as ``Legs.poses``: numbers that depend on each other (nothing goes up before the legs are down)
     role = "arm"
 
 
@@ -235,6 +242,7 @@ class Legs(Module):
     feet: Optional[Callable] = None     # feet(v) -> [``machine_stand.Leg``, …]
     axles: Callable = lambda v: ()      # -> [kit.Axle, …]
     poses: Callable = lambda v, pose: ()    # what of a pose does not go: [(a sentence, the choices it is about), …]
+    raises: Optional[Callable] = None   # raises(v) -> (metres, height(pose) -> 0 … 1): legs that lift the machine off its wheels; all of it then rides on the node "raised"
     role = "legs"
 
 
@@ -272,7 +280,7 @@ FACTS = {
     "tyre_r": "the (front) tyre's radius", "tyre_w": "its width", "rear_r": "the rear tyre's radius", "rear_w": "its width", "tyre": "air, solid or foam", "run": "the wheels' module", "steer": "which wheels steer",
     "swing": "degrees the steered wheels turn at most, the inner one", "clear": "half the width that stays free between the wheels, turned too",
     "drive": "the drive's module", "place": "the driver's place's module", "weight": "the counterweight's module", "tool": "the tool's module", "doors": "closed or open", "n": "the size class's other numbers, as ((name, number), …)",
-    "exhaust": "x, y, z where an exhaust comes out", "bottle": "x, y, z of a gas bottle's cradle", "flap": "x from, x to, y, z from, z to of the engine's or battery's cover",
+    "exhaust": "x, y, z where an exhaust comes out", "carriage": "how wide the carriage is that forks hang on, 0 = as wide as a tool may be", "bottle": "x, y, z of a gas bottle's cradle", "flap": "x from, x to, y, z from, z to of the engine's or battery's cover",
     "look": "the finished look the places are for, '' = none", "half": "a small thing: half the length of the edge it sits on",
     # shapes: what ``Put.v`` may say
     "long": "a shape's length", "high": "its height", "wide": "its width", "thick": "its wall", "r": "its radius", "bore": "a tube's inner radius", "foot": "a cylinder's barrel: it has the lower eye",
@@ -365,7 +373,7 @@ def part_of(sp: dict, role: str) -> Optional[Module]:
 
 
 SLEW = Move("slew", "Upper part turned", -180.0, 180.0, "°", 1.0)
-STEER = Move("steer", "Wheels turned", -85.0, 85.0, "°", 1.0)
+STEER = Move("steer", "Wheels turned", -180.0, 180.0, "°", 1.0)
 
 
 def fields(sp: dict) -> tuple:

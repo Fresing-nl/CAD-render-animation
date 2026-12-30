@@ -13,9 +13,9 @@ from fresing_render.core import vehicles as V                           # noqa: 
 from fresing_render.core.vehicles import kit, machine_frame as F, modular as M      # noqa: E402
 from fresing_render.core.vehicles.machine_arm import length             # noqa: E402
 
-# the seven of 0836f1 as measured (the 3.5 t of 0891b after its data sheet): back, forks' tip, width, top of the cab or guard, wheelbase
+# the seven of 0836f1 as measured (the 3.5 t of 0891b and the telehandlers of 0891d after their data sheets): back, forks' tip, width, top of the cab or guard, wheelbase
 SEVEN = {"electric_2t": (-1.61, 1.47, 1.15, 2.06, 1.25), "diesel_3_5t": (-2.539, 1.712, 1.446, 2.414, 2.03), "gas_3t": (-2.21, 1.64, 1.24, 2.17, 1.70), "heavy_16t": (-4.62, 3.32, 2.54, 2.98, 3.60),
-         "compact_6m": (-2.92, 2.188, 1.81, 1.92, 2.30), "site_17m": (-3.85, 3.450, 2.38, 2.52, 2.85), "rotating_25m": (-4.07, 5.042, 2.48, 3.05, 3.05)}
+         "compact_6m": (-2.995, 2.120, 1.84, 1.89, 2.39), "site_17m": (-4.325, 3.140, 2.44, 2.69, 2.75), "rotating_25m": (-4.70, 4.335, 2.49, 3.05, 3.05)}
 STARTS = F.starts()
 TYPES = [d.id for d in F.designs()]
 
@@ -45,8 +45,8 @@ def test_the_seven_have_their_sizes(i):
     assert abs(P[:, 0].min() - s.rear) < .06 and abs(P[:, 0].max() - s.front) < .02                       # what is drawn is what is said
 
 
-@pytest.mark.parametrize("i", STARTS)
-def test_triangles_and_one_size_at_every_level(i):
+def every_level(i):
+    """The limits, and the same size at every level: one share of the ready machines each in ``test_machine_levels_a`` to ``_d`` (close up one takes 10 to 40 s)."""
     sp, box = STARTS[i][1], {}
     for level, most in (("close", 200000), ("near", 60000), ("light", 6000)):
         m = F.make(sp, level)
