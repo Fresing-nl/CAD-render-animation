@@ -106,9 +106,15 @@ def frame(m, v, outline, rounds, back=None, belly=(.0, -1.0, .3, .5), t=.024, tu
     are from the boom's middle."""
     (hx, hy, hz), s = v.arm, v.arm_wide / 2 + gap
     left = smooth(outline, rounds, even)
+    ways = []                                                         # where a steering cylinder goes through the plates
+    for x, _y, _front, steer, _driven, _twin in four(v) if m.near else ():
+        R, w = (v.tyre_r, v.tyre_w) if x > -.1 else (v.rear_r, v.rear_w)
+        k = steers_by(v.look, 1.10 if v.look.startswith("tele_h") else 1.0)(1 if x > -.1 else -1, v.width / 2, R, w)
+        ways += [(x + (k.rod if x > -.1 else -k.rod), R * .985 + k.high + .3 * k.r, 2.1 * k.r)] if steer else []
     for q in BOTH:
         o = smooth(*right, even) if right and q < 0 else left
-        m.add(side("CHASSIS PLATE", mat, o, hy + q * s, hy + q * (s + t), .005 if m.close else .003))
+        inside = cross(o)
+        m.add(side("CHASSIS PLATE", mat, o, hy + q * s, hy + q * (s + t), .005 if m.close else .003, holes=[h for h in (circle(x, z, r, 24 if m.close else 12) for x, z, r in ways) if (inside ^ cross(h)).area() > .97 * cross(h).area()]))
         if m.near:
             R = max(.075, .20 * own(v, "bh", .35))
             m.add(side("BOOM PIN PLATE", mat, circle(hx, hz, R * 1.35, 36 if m.close else 18), hy + q * (s + t - .002), hy + q * (s + t + .014), .004))
@@ -179,11 +185,22 @@ def foot(m, at):
         m.add([bolt((x + a, y + b, z), (0, 1 if b > 0 else -1, 0), .0075) for a in (-.030, .030) for b in (-.022, .022)])
 
 
-def tow(m, v, zs, half, t):
-    """The eyes and the pin a trailer hangs on, the last thing at the back (``eye`` = how far they stand behind the weight)."""
-    x0, x1, r = v.rear + own(v, "eye", .1) + .10, v.rear, .26 * half
-    m.add(tube("TOW PIN", "zinc", [(x1 + .55 * half + r, 0, zs[0] - .045), (x1 + .55 * half + r, 0, zs[1] + t + .06)], r, 14),
-          *(slab("TOW EYE", "blackpaint", rounded([(x0, -half), (x1, -half), (x1, half), (x0, half)], half * .5, 4), TOP, z, z + t, .003) for z in zs))
+def tow(m, v, zs, half, t, jaw=False):
+    """The eyes and the pin a trailer hangs on, the last thing at the back (``eye`` = how far they stand behind the weight). ``jaw`` = a farm's: a wide forked mouth of thick plates, webs to its back plate."""
+    x0, x1, r = v.rear + own(v, "eye", .1) + .10, v.rear, .019 if jaw else .26 * half
+    c = x1 + (.42 if jaw else .55) * half + r
+    m.add(tube("TOW PIN", "worn", [(c, 0, zs[0] - .045), (c, 0, zs[1] + t + .034)], r, 22 if m.close else 14))
+    m.add(*(slab("TOW EYE", "blackpaint", rounded([(x0, -half), (x1, -half), (x1, half), (x0, half)], half * (.62 if jaw else .5), 6 if m.close else 4), TOP, z, z + t, .004) for z in zs))
+    if jaw:                                                            # both plates stand on a thick one, a web on each side between them
+        xb = v.rear + own(v, "eye", .1)
+        m.add(rbox("TOW BACK", "blackpaint", (.028, 2 * half + .05, zs[1] - zs[0] + t + .10), (xb - .002, 0, (zs[0] + zs[1] + t) / 2), .005, 2 if m.close else 1),
+              *(slab("TOW WEB", "blackpaint", [(xb - .014, zs[0] + t), (xb - .014, zs[1]), (xb - .075, zs[1]), (xb - .045, (zs[0] + t + zs[1]) / 2), (xb - .075, zs[0] + t)], SIDE, *sorted((q * half * .97, q * (half * .97 - .016))), .002) for q in BOTH))
+        if m.close:
+            m.add([bolt((xb - .016, q * (half + .010), (zs[0] + zs[1] + t) / 2 + u * ((zs[1] - zs[0] + t) / 2 + .030)), (-1, 0, 0), .016) for q in BOTH for u in BOTH])
+    if m.close:                                                        # the pin's head, its handle, the spring clip below
+        z = zs[1] + t + .034
+        m.add(tube("TOW PIN HEAD", "worn", [(c, 0, z - .012), (c, 0, z)], r * 1.5, 20), tube("TOW PIN HANDLE", "zinc", bent([(c, -r * .8, z - .002), (c, -r * .8, z + .075), (c, r * .8 + .02, z + .075), (c, r * .8, z - .002)], .018, 5), .005, 8),
+              tube("TOW PIN CLIP", "zinc", [(c, -r * 1.7, zs[0] - .032), (c, r * 1.7, zs[0] - .032)], .003, 6))
 
 
 def hub_out(R, w):
@@ -868,7 +885,7 @@ def small_mounts(v):
     return mounts_of(c.line, c.y0, c.y1, c.lean, c.z0, v.top)
 
 
-BODY = ("steer", "wheelbase", "width", "top", "rear", "nose", "under", "floor", "deck", "seat", "room", "arm", "arm_wide", "tyre_r", "tyre_w", "rear_r", "rear_w", "swing", "clear", "n")
+BODY = ("look", "steer", "wheelbase", "width", "top", "rear", "nose", "under", "floor", "deck", "seat", "room", "arm", "arm_wide", "tyre_r", "tyre_w", "rear_r", "rear_w", "swing", "clear", "n")
 MODULES = (
     Run("tele_four", "Four lugged wheels", None, weight=6, asks=ROWS, wheels=four, wheel="tele_wheel", beam=False, angle={"front": 34.0, "all": 30.0, "rear": 30.0, "bent": 30.0}), Shape("tele_wheel", "Lugged wheel", wheel, asks=("tyre_r", "tyre_w", "look"), budget=(11000, 1700, 110)),
     Drive("tele_diesel", "Diesel", exhaust, weight=5, asks=("exhaust", "n"), gives=("engine",)), Drive("tele_stack", "Diesel, tall exhaust", stack, weight=3, asks=("exhaust", "n"), gives=("engine",)),

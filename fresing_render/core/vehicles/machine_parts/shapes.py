@@ -63,23 +63,37 @@ def bogie(v):
 
 
 def ram_tube(v):
-    """A cylinder's tube along x from 0 to ``long``; with ``foot`` it is the barrel with its eye at 0."""
-    r, L, b, n = v.r, v.long, v.bore, v.pick(28, 16, 5)
+    """A cylinder's tube along x from 0 to ``long``, hollow down to its cap; with ``foot`` it is the barrel with its eye at 0, its two ports with the pipe between them and the valve that holds the load."""
+    r, L, b, n = v.r, v.long, v.bore, v.pick(26, 16, 5)
     if not v.near:
         return Model([tube("CYLINDER", "chassis" if v.foot else "steel", [(r * .8 if v.foot else 0, 0, 0), (L, 0, 0)], r, 5)])
-    s = r * .9 if v.foot else 0.0
-    out = [revolve("CYLINDER", "chassis" if v.foot else "steel", [(0, s), (r, s), (r, L - r * .5), (r * 1.10 if v.foot else r, L - r * .5), (r * 1.10 if v.foot else r, L - .004), (r * .98, L), (b, L), (b, max(L - 3 * r, s + r * .4)), (0, max(L - 3 * r, s + r * .4))], n, "x", 35)]
-    if v.foot:
-        out += [pinned(v, "CYLINDER EYE", (0, 0, 0), r * .9, r * 1.0), rbox("CYLINDER PORT", "steel", (r * .7, r * .5, r * .7), (s + r * .9, 0, r * 1.15), .003, 1)]
+    s, i = r * .9 if v.foot else 0.0, max(b, r * .86)
+    g = max(L - .72 * r, s + r * .8)                                   # behind the gland: a rod right out still has 1.2 r inside
+    if not v.foot:
+        return Model([revolve("CYLINDER", "steel", [(0, 0), (r, 0), (r, L - .004), (r * .98, L), (b, L), (b, g), (i, g), (i, r * .4), (0, r * .4)], n, "x", 35)])
+    e = L - r * .45
+    if not v.close:
+        return Model([revolve("CYLINDER", "chassis", [(0, s), (r, s), (r, e), (0, e)], n, "x", 35), revolve("CYLINDER GLAND", "steel", [(0, e), (r * 1.06, e), (r * 1.06, L), (0, L)], n, "x", 35),
+                      pinned(v, "CYLINDER EYE", (0, 0, 0), r * .9, r * 1.0), rbox("CYLINDER PORT", "steel", (r * .8, r * .9, r * .62), (s + r * .75, 0, r * 1.18), 0, 1)])
+    out = [revolve("CYLINDER", "chassis", [(0, s), (r, s), (r, e - r * .18), (r * 1.10, e - r * .16), (r * 1.10, e), (i, e), (i, s + r * .4), (0, s + r * .4)], n, "x", 35),
+           revolve("CYLINDER GLAND", "steel", [(i, g), (i, e), (r * 1.0, e), (r * 1.0, L - .006), (r * .96, L - .002), (b * 1.16, L - .002), (b * 1.10, L), (b, L), (b, g)], n, "x", 35, closed=True),
+           pinned(v, "CYLINDER EYE", (0, 0, 0), r * .9, r * 1.0), rbox("CYLINDER PORT", "steel", (r * .8, r * .9, r * .62), (s + r * .75, 0, r * 1.18), .003, 1)]
+    if v.close and L - s > 5 * r:
+        z, w = r * 1.24, r * .12
+        out += [tube("CYLINDER GLAND", "black", [(L - .001, 0, 0), (L + .003, 0, 0)], b * 1.09, 20), rbox("CYLINDER PORT", "steel", (r * .5, r * .5, r * .5), (e - r * .85, 0, r * 1.18), .003, 1),
+                tube("CYLINDER PIPE", "steel", [(s + r * 1.1, 0, z), (e - r * 1.05, 0, z)], w, 8), rbox("CYLINDER CLIP", "steel", (r * .3, r * .6, .004), ((s + e) / 2, 0, z + w), 0, 1)]
     return Model(out)
 
 
 def ram_rod(v):
-    """A cylinder's rod: its eye at 0, the rod back to -``long``."""
-    r, e = v.r, v.eye
+    """A cylinder's rod: its eye at 0, the rod back to -``long`` where its piston runs in the ``bore``."""
+    r, e, L = v.r, v.eye, v.long
     if not v.near:
-        return Model([tube("CYLINDER ROD", "chrome", [(-v.long, 0, 0), (0, 0, 0)], r, 5)])
-    return Model([tube("CYLINDER ROD", "chrome", [(-v.long, 0, 0), (-e * .6, 0, 0)], r, v.pick(24, 14, 5)), pinned(v, "ROD EYE", (0, 0, 0), e * .9, e * .9)])
+        return Model([tube("CYLINDER ROD", "chrome", [(-L, 0, 0), (0, 0, 0)], r, 5)])
+    out = [tube("CYLINDER ROD", "chrome", [(-L, 0, 0), (-e * .6, 0, 0)], r, v.pick(24, 14, 5)), pinned(v, "ROD EYE", (0, 0, 0), e * .9, e * .9)]
+    if v.close:
+        out.append(revolve("CYLINDER PISTON", "steel", [(0, -L - .001), (v.bore, -L - .001), (v.bore, -L + e * .42), (r, -L + e * .42), (r, -L + e * .44), (0, -L + e * .44)], 18, "x", 35))
+    return Model(out)
 
 
 def hose(v):
@@ -124,5 +138,5 @@ def rope(v):
 MODULES = (
     Shape("wheel", "Wheel", wheel, version=3, budget=lambda v: (T17 if getattr(v, "look", "") in T17.WEARS else F35).MOST["wheel"], asks=("tyre_r", "tyre_w", "tyre", "driven", "look")), Shape("tyre", "Second tyre", twin, asks=("tyre_r", "tyre_w", "tyre")),
     Shape("axle", "Axle", axle, version=2, asks=("track", "r", "driven", "steered", "wide", "look")), Shape("spindle", "Steered hub", spindle, version=2, asks=("long", "wide", "r", "look")), Shape("bogie", "Steered pair", bogie, asks=("tyre_r", "track", "high")),
-    Shape("ram_tube", "Cylinder", ram_tube, asks=("long", "r", "bore", "foot")), Shape("ram_rod", "Cylinder rod", ram_rod, asks=("long", "r", "eye")),
+    Shape("ram_tube", "Cylinder", ram_tube, version=2, asks=("long", "r", "bore", "foot")), Shape("ram_rod", "Cylinder rod", ram_rod, version=2, asks=("long", "r", "eye", "bore")),
     Shape("hose", "Hose", hose, asks=("points", "r")), Shape("chain", "Chain", chain, asks=("points", "wide", "thick")), Shape("rope", "Rope", rope, asks=("points", "r")))

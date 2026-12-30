@@ -380,7 +380,7 @@ class Rig:
             long, rad = tubes[-1][:2]
             # the rod hangs on the other node: seen from there
             Ab, Bb = state.at(*r.a, base=r.b[0]), np.asarray(r.b[1], float)
-            put("ram_rod", {"long": round(long, 3), "r": round(rad, 4), "eye": round(r.r, 4)}, "ram", r.part(-1), Bb, along(Bb - Ab, tuple(np.linalg.inv(state.M[r.b[0]][:3, :3]) @ state.M[r.a[0]][:3, :3] @ np.asarray(r.axis, float))), tuple(Bb), r.b[0])
+            put("ram_rod", {"long": round(long, 3), "r": round(rad, 4), "eye": round(r.r, 4), "bore": round(max(rad + .001, tubes[-2][1] * .86 - .0005), 4)}, "ram", r.part(-1), Bb, along(Bb - Ab, tuple(np.linalg.inv(state.M[r.b[0]][:3, :3]) @ state.M[r.a[0]][:3, :3] @ np.asarray(r.axis, float))), tuple(Bb), r.b[0])
         self.sizes()
         for q in self.lines:
             P = np.asarray(q.path(state.at, state.p), float)

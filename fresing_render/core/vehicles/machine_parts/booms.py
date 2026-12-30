@@ -231,8 +231,9 @@ def rig(v, base) -> Rig:
     lines = []
     g = pipes or -1
     lines += [hose(f"boom_hose_{k + 1}", "Hose to the boom", base, (base, (x + (.36 if v.ring else .16), y + g * (w * .5 + .13 + .03 * k), z - h * .5 - .30 * s)), (-.1 if v.ring else -.6, 0, 1), ("boom", (x + .55, y + g * (w * .5 + .13 + .03 * k), z - h * .15)), (-1, 0, 0), .012, 1.10) for k in range(2) if own(v, "bhoses", 1)]
-    hy = max(ww / 2 + .035, ww * .4 + .085)
-    lines += [hose(f"head_hose_{k + 1}", "Hose to the head", last, (last, (pin[0] - .02 - .10 * q["pin"], y + hy * (1 - 2 * k), pin[2] + max(.34, min(.60, .62 * q["drop"])))), (.3, 0, -1), ("head", (pin[0], y + hy * (1 - 2 * k), pin[2] + .20)), (-.5, 0, 1), .010, 1.10) for k in range(2)]
+    cx, cz = on_cheek(q["pin"], q["drop"] - low)
+    hy = ww * .4 + T.TIP[1]
+    lines += [hose(f"head_hose_{k + 1}", "Hose to the head", last, (last, (pin[0] + cx + T.TIP[0], y + hy * (1 - 2 * k), pin[2] + cz)), (1, 0, -.4), ("head", (pin[0], y + max(ww / 2 + .035, ww * .4 + .085) * (1 - 2 * k), pin[2] + .20)), (-.5, 0, 1), .010, 1.10) for k in range(2)]
     moves = [Move("raise", "Boom at", down(v), up(v), "°", .5, down(v)), Move("extend", "Boom out", 0.0, round(out, 2), "m", .05), Move("tip", "Forks tipped up", max(MOVES[2].lo, -math.floor(front - 45.0)), round(back + down(v)), "°", 1.0)]
     return Rig(moves, nodes, puts, rams, lines, ("head", (pin[0] + fx, 0.0 if own(v, "bmid", 0) else y, pin[2] + fz)), marks)
 
@@ -263,6 +264,14 @@ MOVES = (Move("raise", "Boom at", -12.0, 82.0, "°", .5, LOW), Move("extend", "B
 def paint(tone, part) -> str:
     """The first section, the ones that slide out, the head."""
     return "body" if part == 0 or tone == 1 or (tone == 2 and part == 2) else "greypaint" if part == 1 else "blackpaint"
+
+
+def on_cheek(B, D) -> tuple:
+    """Where the hoses to the head are plugged in, from the pin: up the middle of the bent head."""
+    kx = min(.14, .36 * B)
+    far = math.hypot(B - kx, D)
+    f = min(.78, max(.50, .36 / far))
+    return -(B - kx) * f, D * f
 
 
 def neck_line(L, h, B, D, neck=1.0) -> list:
@@ -297,6 +306,8 @@ def section(m, v):
     T.section(m, "BOOM", mat, 0, L, h, w, t, form, open_=(True, True), deep=99.0)
     if v.part < 2:                                                    # the collar at its mouth, the pads the next one runs on
         T.collar(m, L, h, w, mat, form, inner=(h - d, w - .9 * d), grow=.013)
+    if v.part and mat == "body":                                       # what the pads of the section before have rubbed off
+        T.lanes(m, .10, L - (.12 if v.part == 1 else .02), h, w, form)
     if v.part == 0:
         rear_end(m, v, mat, low)
         if side:
@@ -333,6 +344,8 @@ def rear_end(m, v, mat, low):
         left.append(turned("BOOM PIN BOSS", mat, [(.0, 0), (.0, .020), (R * .72, .020), (R * .78, .014), (R * .78, 0)], 36 if m.close else 18).moved(t=(x, w / 2 + .014, z)))
     m.two(*left)
     m.add(K.pin((x, -w / 2 - .05, z), (x, w / 2 + .05, z), max(.035, h * .10)))
+    for q in (1, -1):
+        T.keeper(m, (x, q * (w / 2 + .034), z), q, max(.035, h * .10), math.pi * .5)
     if low > .02 and m.near:                                           # closed between the cheeks
         m.add(tube("BOOM PIN TUBE", mat, [(x, -w / 2 + .001, z), (x, w / 2 - .001, z)], R * .74, 28 if m.close else 14))
 
@@ -373,6 +386,9 @@ def gooseneck(m, v, mat):
     b = max(.085, min(.125, .30 * h))
     m.two(turned("HEAD BOSS", mat, [(0, .012), (b * .62, .012), (b * .68, .007), (b * .68, 0), (0, 0)], 32 if m.close else 16).moved(t=(P[0], half - .001, P[1])))
     m.add(K.pin((P[0], -half - .062, P[1]), (P[0], half + .062, P[1]), .036))
+    c = on_cheek(B, D)
+    for q in (1, -1):
+        T.coupling(m, (L + B + c[0], q * half, -D + c[1]), q)
 
 
 @drawn("arm")
@@ -436,6 +452,7 @@ def ears(m, v):
     o = rounded([(-2.1 * r, H + .004), (-.95 * r, -.55 * r), (0, -1.05 * r), (.95 * r, -.55 * r), (2.1 * r, H + .004)], [0, .03, .04, .03, 0], 4)
     m.two(slab("CYLINDER EAR", "body", o, SIDE, y - .012, y + .012, .003))
     m.add(K.pin((0, -y - .02, 0), (0, y + .02, 0), r * .5))
+    T.keeper(m, (0, y + .012, 0), 1, r * .5, math.pi * .5)
 
 
 MODULES = (

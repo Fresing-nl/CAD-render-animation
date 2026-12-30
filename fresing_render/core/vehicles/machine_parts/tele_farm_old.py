@@ -81,7 +81,7 @@ def farm_old(m, v):
     lamps(m, v, q.x(.20), w - .20, 2 * R + .24, (q.x(.20), yl - .012, q.z(.86)), (q.x(.20), yr + .012, q.z(.86)))
     if m.near:
         badge(m, (q.x(-3.448), 0, q.z(.86)), (-1, 0, 0), .07)
-        S.tow(m, v, (q.z(.61), q.z(.74)), .08, .020)
+        S.tow(m, v, (q.z(.61), q.z(.74)), .10, .024, jaw=True)
 
 
 def lamps(m, v, x, y, z, left, right):

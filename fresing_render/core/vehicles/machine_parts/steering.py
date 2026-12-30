@@ -112,7 +112,7 @@ def barrel(v) -> Model:
         return Model([tube("STEERING CYLINDER", "blackpaint", [(0, -h, 0), (0, h, 0)], r, 4)])
     b_ = Bench(v)
     n, i = v.pick(30, 16, 5), r * (ROD + .04)
-    b_.add(revolve("STEERING CYLINDER", "blackpaint", [(i, -h), (r * .80, -h), (r * .92, -h + .004), (r * 1.10, -h + .010), (r * 1.10, -h + r * .9), (r, -h + r * .95), (r, h - r * .95), (r * 1.10, h - r * .9), (r * 1.10, h - .010), (r * .92, h - .004), (r * .80, h), (i, h)], n, "y"))
+    b_.add(revolve("STEERING CYLINDER", "blackpaint", [(i, -h), (r * .80, -h), (r * .92, -h + .004), (r * 1.10, -h + .010), (r * 1.10, -h + r * .9), (r, -h + r * .95), (r, h - r * .95), (r * 1.10, h - r * .9), (r * 1.10, h - .010), (r * .92, h - .004), (r * .80, h), (i, h)], n, "y", closed=True))
     for s in (1, -1):
         y = s * h * .62
         b_.add(rbox("STEERING CYLINDER FOOT", "castiron", (r * 2.5, r * 1.1, v.drop), (-g * b * .4, y, -v.drop / 2), .006 if v.close else 0, 2 if v.close else 1))
