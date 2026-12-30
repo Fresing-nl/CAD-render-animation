@@ -26,9 +26,12 @@ others come out. Each section is smaller than the one it slides in, and enough o
 | ``bout`` | the cylinder that pushes the sections out: 0 inside, 1 on top, 2 below |
 | ``bcar`` ``bmid`` | half the carriage's width · 1: the carriage stands on the machine's middle, however far the boom is beside it |
 | ``bpipes`` | the side its pipes and hoses run on: 1 left, -1 right (usual), 0 none |
+| ``bhoses`` | 0: no hoses beside its foot (they run inside), 1 usual |
 | ``bname`` | 1: "FR 4017" on its sides (4.0 t, 17 m) |
 """
 from __future__ import annotations
+
+from dataclasses import replace
 
 from . import _tele as T, telehandler_17 as T17
 from ._kit import back_of, hooks_at, SIDE, Arm, Field, Move, Node, Number, Option, Put, Ram, Rig, Shape, angle_xz, hose, math, np  # noqa: F401
@@ -154,15 +157,23 @@ def lift_pins(v, q, h, s) -> tuple:
     return (f * q["first"], -low - h / 2 - .52 * s), (.56 * q["first"], -low - h / 2 - .06 * s)
 
 
+def on_neck(B, D, h, rr, neck, low) -> tuple:
+    """Where a cylinder that lies on top of the bent head is hung up: over its bend, clear of its edge."""
+    kn = np.array((min(.14, .36 * B), -low))
+    u = np.array((B, -D)) - kn
+    u = u / np.linalg.norm(u)
+    return tuple((kn + np.array((-u[1], u[0])) * (h * .46 * neck + rr * 1.15 + .032) + u * .08).tolist())
+
+
 def tipping(v, q, h, rr) -> tuple:
     """The tipping cylinder: (its upper pin from the end of the last section (x, z; z from the boom's pin line), its lower pin from the carriage's pin, how far the
     carriage turns against the boom, back and forward). One cylinder, never pulling straight at the pin."""
     low, where = own(v, "blow", 0.0), own(v, "btilt", 0)
     B, D = q["pin"], q["drop"]
-    A = (.05, -low + h * .5 + .035) if where == 1 else (max(rr * 1.15 + .012, .26 * B), -low + h * .22) if where == 2 else (rr * 1.15 + .012, -low - h * .10)
+    A = on_neck(B, D, h, rr, own(v, "bneck", 1.0), low) if where == 1 else (max(rr * 1.15 + .012, .26 * B), -low + h * .22) if where == 2 else (rr * 1.15 + .012, -low - h * .10)
     d = np.subtract(A, (B, -D))
     far = float(np.hypot(*d))
-    r = min(.24 * far, .115 + .12 * h)
+    r = min(.24 * far, .115 + .12 * h) * (1.18 if where == 1 else 1.0)
     back = 12.0 - down(v) if own(v, "bback", None) is None else own(v, "bback", 12.0) - down(v)
     front = min(TURNS + 2 - back, own(v, "bdump", 999.0) + down(v))
     a, free = math.degrees(math.atan2(d[1], d[0])), max(DEAD, (180 - back - front) * .45)
@@ -172,7 +183,7 @@ def tipping(v, q, h, rr) -> tuple:
 
 def rig(v, base) -> Rig:
     if T17.finished(v):
-        return T17.rig(v, base, MOVES)
+        return T17.rig(v, base, (*MOVES[:2], replace(MOVES[2], hi=12.0)))
     (n, out), (x, y, z) = settled(v), v.arm
     q, (h, w, s), (d, t) = sizes(v, n), base_size(v), step(v, n)
     each, low, z0 = out / (n - 1), own(v, "blow", 0.0), z
@@ -219,7 +230,7 @@ def rig(v, base) -> Rig:
             puts.append(Put("ram_ears", {"r": round(ro, 4), "high": round((abs(zc - z) - h_ / 2), 4), "wide": round(w, 4), "part": 0, "sizes": (0.0, up_)}, node, (xx, y, zc), "arm"))
     lines = []
     g = pipes or -1
-    lines += [hose(f"boom_hose_{k + 1}", "Hose to the boom", base, (base, (x + (.36 if v.ring else .16), y + g * (w * .5 + .13 + .03 * k), z - h * .5 - .30 * s)), (-.1 if v.ring else -.6, 0, 1), ("boom", (x + .55, y + g * (w * .5 + .13 + .03 * k), z - h * .15)), (-1, 0, 0), .012, 1.10) for k in range(2)]
+    lines += [hose(f"boom_hose_{k + 1}", "Hose to the boom", base, (base, (x + (.36 if v.ring else .16), y + g * (w * .5 + .13 + .03 * k), z - h * .5 - .30 * s)), (-.1 if v.ring else -.6, 0, 1), ("boom", (x + .55, y + g * (w * .5 + .13 + .03 * k), z - h * .15)), (-1, 0, 0), .012, 1.10) for k in range(2) if own(v, "bhoses", 1)]
     hy = max(ww / 2 + .035, ww * .4 + .085)
     lines += [hose(f"head_hose_{k + 1}", "Hose to the head", last, (last, (pin[0] - .02 - .10 * q["pin"], y + hy * (1 - 2 * k), pin[2] + max(.34, min(.60, .62 * q["drop"])))), (.3, 0, -1), ("head", (pin[0], y + hy * (1 - 2 * k), pin[2] + .20)), (-.5, 0, 1), .010, 1.10) for k in range(2)]
     moves = [Move("raise", "Boom at", down(v), up(v), "°", .5, down(v)), Move("extend", "Boom out", 0.0, round(out, 2), "m", .05), Move("tip", "Forks tipped up", max(MOVES[2].lo, -math.floor(front - 45.0)), round(back + down(v)), "°", 1.0)]
@@ -348,14 +359,14 @@ def gooseneck(m, v, mat):
     free = cross(np.array([A - u * (rr * 2.6) + q * rr * 1.5, A - u * (rr * 2.6) - q * rr * 1.7, P + u * .4 - q * rr * 1.7, P + u * .4 + q * 9, A + way_ * .24 + q * rr * 1.7]))
     core = cross(o).offset(-.010, K.m3.JoinType.Miter, 4.0)
     rest = core - cross(K.circle(*P, lever + .065, 32))              # (the carriage's lever swings there)
-    m.add(solid("BOOM NOSE", mat, prism(core if where == 1 else rest - free, SIDE, -half + .021, half - .021), 34))
+    m.add(solid("BOOM NOSE", mat, prism(rest if where == 1 else rest - free, SIDE, -half + .021, half - .021), 34))
     if where != 1:                                                     # beside the cylinder it is closed too
         m.two(solid("BOOM NOSE", mat, prism(rest ^ free, SIDE, gap, half - .021), 34)) if half - .021 - gap > .006 else None
         m.add(K.pin((A[0], -half - .012, A[1]), (A[0], half + .012, A[1]), max(.018, rr * .5)))
     else:
-        R = rr * 1.5
-        top = float(pts[1][1])
-        e = rounded([(A[0] - R * 2.2, top - .02), (A[0] - R * .8, A[1] + R * .7), (A[0], A[1] + R), (A[0] + R * .9, A[1] + R * .6), (max(A[0] + R * 1.8, pts[1][0] - .01), top - .05)], [0, .03, .03, .03, 0], n)
+        R, k = rr * 1.5, rr * 1.15 + .048
+        e = rounded([tuple(A + a * u + b * out) for a, b in ((-R * 2.0, -k), (-R * .9, R * .6), (0, R), (R * .9, R * .6), (R * 1.6, -k))], [0, .03, .03, .03, 0], n)
+        e = e if cross(e).area() > 0 else e[::-1]
         m.two(slab("BOOM EAR", mat, e, SIDE, gap, gap + .016, .003))
         m.add(K.pin((A[0], -gap - .028, A[1]), (A[0], gap + .028, A[1]), max(.018, rr * .5)))
     b = max(.085, min(.125, .30 * h))
