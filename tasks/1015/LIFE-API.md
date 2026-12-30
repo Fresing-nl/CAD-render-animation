@@ -47,9 +47,9 @@ Use a `work` key from `yard_life.WORK`. The longest edge sets the row direction.
 
 ### Catalogue versions checked
 
-The two catalogues were tested separately against garden_things at `1cc11d982` and yard_things at `ad5b42a0d`. Pass the matching module as `available` to obtain actual dimensions. The shape cache uses their documented rule that the same size, choices and number modulo forms share a shape. Each returned ask keeps its own wear and number.
+The two catalogues were tested separately against garden_things at `1cc11d982` (unchanged at `6a6d0c7df`) and yard_things through `2bdf1c2d7`. Pass the matching module as `available` to obtain actual dimensions. The shape cache uses their documented rule that the same size, choices and number modulo forms share a shape. Each returned ask keeps its own wear and number.
 
-**For the lead before combining c and d.** With both snapshots present, `garden_things.things()` scans both folders and raises `ValueError: two things are called 'hose_reel'`. See `garden_things/work.py:721` and `yard_things/quay.py:743`. Give the quay reel a distinct ID in its own task. No other worker's files were changed here.
+**For the lead before combining c and d.** With `garden_things` from `6a6d0c7df` and `yard_things` from `2bdf1c2d7` present, `garden_things.things()` scans both folders and raises `ValueError: two things are called 'hose_reel'`. See `garden_things/work.py:721` and `yard_things/quay.py:763`. Give the quay reel a distinct ID in its own task. No other worker's files were changed here.
 
 ## Repeat the checks
 
