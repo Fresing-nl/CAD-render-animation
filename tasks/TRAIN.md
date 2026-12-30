@@ -9,12 +9,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 1006j · task/1006j-quick-hand-out · eb1a2661c7a049ba4b7e8361a9b07bc72be53bd1 · run 52635999870 · queued 30 Dec 01:51
-task 0994a · task/0994ab-notice · d410ce883f7eafb4cbc35edb994c722ffa8d1362 · run 52613455909 · no version · queued 30 Dec 01:52
-task 1000i · task/1000i-five-small · 598b13bc61c2bbe1a19a3a957210f05fdd911d64 · run 52633727600 · queued 30 Dec 02:01
-task 1000a · claude/elegant-hawking-k7quiz · 6fa26185c4e180ffd56e3c54f3981f0c4d3359a6 · run 52653475177 · queued 30 Dec 02:44
-task 0890e2 · claude/relaxed-lovelace-22gc93 · 188856f1c3578337c4cdec7d4d08067a8f4d3210 · run 52655530009 · queued 30 Dec 03:02
-task 0892b · claude/focused-volta-1xodbn · 1d4f41cbab7e96ff170fd51ef2487feb64b08871 · run 52655162689 · queued 30 Dec 03:02
 task 0657e · claude/zealous-maxwell-enivmg · 3da862a88c93ebd0d957c5f32d143cb7ebd69e0e · run 52656913430 · queued 30 Dec 03:06
 task 0850a · claude/elegant-hypatia-8rd6o6 · c8e1f4885b2433283828ae23f4579d842346c1b8 · run 52653782406 · no version · queued 30 Dec 03:10
 task 0894e · claude/funny-gates-heschy · 4b335244423619a3287ed8b5a279b36a21b36514 · run 52662985338 · queued 30 Dec 04:05
@@ -28,6 +22,16 @@ task 0979 · task/0979-vehicle-faults · 57405cd781353c39231163cec3e8f87d1552509
 task 1000e · task/1000e-transporter-second-lot · 3efe7920aebfc2bc13178411daa164c172a01244 · run 52661655560 · queued 30 Dec 12:25
 task 1000f · task/1000f-axes-tool-first · 9ab0192e61888a8fffdfe530adb12b66f134bcd2 · run 52666797539 · queued 30 Dec 12:26
 task 0986 · task/0986-vehicles-keep-links · defa1c788c70e58ccaa07a2de77228983b1e9948 · run 52666708140 · queued 30 Dec 12:33
+
+## On the train
+
+train 0.2.735 · train/0.2.735 · 4f46da7efa95201946ad4ddc7d763fd404343209 · tasks 1006j, 0994a, 1000i, 1000a, 0890e2, 0892b · started 30 Dec 12:30
+task 1006j · task/1006j-quick-hand-out · eb1a2661c7a049ba4b7e8361a9b07bc72be53bd1 · run 52635999870 · queued 30 Dec 01:51
+task 0994a · task/0994ab-notice · d410ce883f7eafb4cbc35edb994c722ffa8d1362 · run 52613455909 · no version · queued 30 Dec 01:52
+task 1000i · task/1000i-five-small · 598b13bc61c2bbe1a19a3a957210f05fdd911d64 · run 52633727600 · queued 30 Dec 02:01
+task 1000a · claude/elegant-hawking-k7quiz · 6fa26185c4e180ffd56e3c54f3981f0c4d3359a6 · run 52653475177 · queued 30 Dec 02:44
+task 0890e2 · claude/relaxed-lovelace-22gc93 · 188856f1c3578337c4cdec7d4d08067a8f4d3210 · run 52655530009 · queued 30 Dec 03:02
+task 0892b · claude/focused-volta-1xodbn · 1d4f41cbab7e96ff170fd51ef2487feb64b08871 · run 52655162689 · queued 30 Dec 03:02
 
 ## Left the train
 
