@@ -132,3 +132,9 @@ da0128772 with 0971 landed. All 25 recovery, stamp and undo tests passed on bpy 
 The separate gearnodes timing miss was outside this change. The guide browser check also
 passed with the generated HTML loaded in memory in Chromium. Requested the replacement
 full run as directed in the answer.
+
+**Run 52666417758 on 3e7db330e.** Both real-app jobs that failed before passed. 157 jobs
+passed. GitHub stopped Linux test suite 76 after 19 minutes and cancelled the run. All 460
+cases of that group passed locally across two runs, including the place tests after enabling
+their local server. GitHub refused the job retry with HTTP 403. The lead needs to retry
+[only suite 76 and its verdict](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52666417758/job/162987588549).
