@@ -22,7 +22,7 @@ def rig(v, base) -> Rig:
     lines += [hose(f"boom_hose_{k + 1}", "Hoses to the boom", base, (base, (pin[0] + .10, y - .028 * k, pin[2] - .55)), (-.5, 0, 1), ("boom", (pin[0] + .55, y - .028 * k, pin[2])), (-1, 0, 0), .012, 1.10) for k in range(2)]
     moves = [Move("raise", "Boom at", P.low, s.most, "°", .5, P.stow), Move("extend", "Boom out", 0.0, s.out, "m", .05)]
     steer, more = T.steering(v)
-    out = Rig(moves, nodes, [*puts, *p3, *steer], [*rams, *more], lines, None, [("boom", (pin[0] - s.back, 0.0, pin[2] + s.u + s.h / 2))])
+    out = Rig(moves, nodes, [*puts, *p3, *steer], [*rams, *more], lines, None, [*(("boom", (pin[0] - s.back, 0.0, pin[2] + s.u + e * s.h / 2)) for e in (1, -1))])
     return out.add(T.front_end(s, P.name, last, tip, lambda p: p["raise"], T.level_at(s, tip), P.low, s.most))
 
 
