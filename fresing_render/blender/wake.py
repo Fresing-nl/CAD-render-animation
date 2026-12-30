@@ -69,10 +69,10 @@ MEANDER = (5.0, 0.55, 14.0, 1.5)
 STERN_WHITE = (0.95, 5.0, (0.45, 1.0), (3.0, 11.0))
 ROWS = (0.72, 0.2)                   # the rows of breaking waves beside a ship: how much they cover, on which part of a crest
 # … the threads along a ship's side: their cell along, across (x half beam), how thin, how broken
-THREADS = {"cell": (1.3, 0.42), "thin": 0.10, "broken": (0.35, 0.50), "curl": 1.1}
+THREADS = {"cell": (1.3, 0.42), "thin": 0.10, "broken": (0.46, 0.60), "curl": 0.8}
 WOBBLE_CELL = 0.4                    # the edges wander in cells of half beam / this
 STREAK = (1.0 / 90.0, 1.0 / 3.5, 0.45)        # the 3D page only: streaks along the way: 1/m along, across, how much they take away
-MOTTLE = (0.22, 0.40)                # the milky water and the calm lane are never even: 1/m, how much that takes away
+MOTTLE = 0.40                        # the milky water and the calm lane are never even: how much that takes away
 PATCH = (0.035, 0.55)                # patches in the turquoise: 1/m, how much they take away
 CALM = {"ripples": 0.92, "gloss": 0.55, "tiles": 0.9}   # what the calm lane takes away
 CAPS_GONE = (0.08, 0.4)              # … and its white caps: gone where the lane is this strong
@@ -128,14 +128,15 @@ def _mix(b, p, q, f):
     return n.outputs[1]
 
 
-def _noise(b, vec, scale, detail, rough, w=None):
-    n = b.new("ShaderNodeTexNoise", noise_dimensions="4D" if w is not None else "3D")
+def _noise(b, vec, scale, detail, rough, other=None, flat=True):
+    """On the water's plane: two dimensions, half the work of three. ``other``: another place of it (a number)."""
+    if other is not None:
+        vec = b.vec("ADD", vec, (31.7 * other, -17.3 * other, 0.0))
+    n = b.new("ShaderNodeTexNoise", noise_dimensions="2D" if flat else "3D")
     b.put(n.inputs["Scale"], scale)
     n.inputs["Detail"].default_value = detail
     n.inputs["Roughness"].default_value = rough
     b.put(n.inputs["Vector"], vec)
-    if w is not None:
-        b.put(n.inputs["W"], w)
     return n.outputs["Fac"]
 
 
@@ -521,27 +522,26 @@ class Grain:
         cell = m("MINIMUM", m("MAXIMUM", m("MULTIPLY", hb, F["cell"][1]), F["cell"][0]), F["cell"][2])
         self.cell = cell
         at = b.vec("SCALE", here, scale=m("DIVIDE", 1.0, cell))
-        bent = b.new("ShaderNodeTexNoise", noise_dimensions="4D")
-        for k, v in (("Vector", at), ("W", m("MULTIPLY", t, F["speed"])), ("Scale", 1.3), ("Detail", 5.0), ("Roughness", 0.62)):
+        bent = b.new("ShaderNodeTexNoise", noise_dimensions="3D")
+        for k, v in (("Vector", b.vec("ADD", at, b.comb(0.0, 0.0, m("MULTIPLY", t, F["speed"])))), ("Scale", 1.3), ("Detail", 2.0), ("Roughness", 0.65)):
             b.put(bent.inputs[k], v)
-        bent = b.vec("MULTIPLY_ADD", b.vec("SUBTRACT", bent.outputs["Color"], (0.5, 0.5, 0.5)), (2.0 * F["bend"],) * 3, at)
+        self.bend = b.vec("SUBTRACT", bent.outputs["Color"], (0.5, 0.5, 0.5))
+        bent = b.vec("MULTIPLY_ADD", self.bend, (2.0 * F["bend"],) * 3, at)
         net = b.new("ShaderNodeTexVoronoi", voronoi_dimensions="2D", feature="DISTANCE_TO_EDGE")
         b.put(net.inputs["Vector"], bent)
         net.inputs["Scale"].default_value = 1.0
         net = b.ramp(net.outputs["Distance"], 0.0, 0.42, 1.0, 0.0)
-        big = b.new("ShaderNodeTexVoronoi", voronoi_dimensions="2D", feature="DISTANCE_TO_EDGE")
-        b.put(big.inputs["Vector"], bent)
-        big.inputs["Scale"].default_value = 1.0 / F["big"]
-        big = b.ramp(big.outputs["Distance"], 0.0, 0.34, 1.0, 0.0)
-        where = b.ramp(_noise(b, at, 0.19, 3.0, 0.6), 0.40, 0.60, 0.0, 1.0, smooth=True)
+        big = _noise(b, bent, 1.0 / F["big"], 2.0, 0.6)
+        big = b.ramp(m("ABSOLUTE", m("SUBTRACT", big, 0.5)), 0.0, 0.16, 1.0, 0.0)
+        self.wide = gaps = _noise(b, at, 1.0 / F["gaps"][0], 3.0, 0.62)
+        where = b.ramp(gaps, 0.46, 0.64, 0.0, 1.0, smooth=True)
         net = _lerp(b, net, m("MAXIMUM", big, m("MULTIPLY", net, 0.45)), where)
-        fine = _noise(b, bent, F["fine"], 6.0, 0.72)
+        fine = _noise(b, bent, F["fine"], 5.0, 0.74)
         self.fine = b.ramp(fine, 0.28, 0.72, 0.0, 1.0)
-        gaps = _noise(b, at, 1.0 / F["gaps"][0], 5.0, 0.62)
         self.gaps = b.ramp(gaps, 0.36, 0.60, F["gaps"][1], 0.0)
         self.body = m("MULTIPLY_ADD", net, 0.40, m("MULTIPLY", self.fine, 0.60))
         # the grain of closed white: light and shade of its small heaps
-        self.heaps = b.ramp(_noise(b, bent, 1.6, 8.0, 0.8), 0.36, 0.64, 0.0, 1.0)
+        self.heaps = b.ramp(fine, 0.36, 0.64, 0.0, 1.0)
 
     def white(self, cover):
         b, F = self.b, FOAM
@@ -563,13 +563,10 @@ class Grain:
         b, T, m = self.b, THREADS, self.b.math
         at = b.comb(m("DIVIDE", f["s"], m("MULTIPLY", hb, T["cell"][0])), m("DIVIDE", f["d"], m("MULTIPLY", hb, T["cell"][1])),
                     m("MULTIPLY_ADD", t, 0.02, self.seed))
-        curl = b.new("ShaderNodeTexNoise", noise_dimensions="3D")          # (threads curl up beside her)
-        for k, v in (("Vector", at), ("Scale", 0.9), ("Detail", 1.0)):
-            b.put(curl.inputs[k], v)
-        at = b.vec("MULTIPLY_ADD", b.vec("SUBTRACT", curl.outputs["Color"], (0.5, 0.5, 0.5)), (T["curl"], 2.2 * T["curl"], 0.0), at)
-        n = _noise(b, at, 1.0, 4.0, 0.55)
+        at = b.vec("MULTIPLY_ADD", self.bend, (T["curl"], 2.0 * T["curl"], 0.0), at)          # (they curl up beside her)
+        n = _noise(b, at, 1.0, 3.0, 0.55, flat=False)
         line = b.ramp(m("ABSOLUTE", m("SUBTRACT", n, 0.5)), 0.0, T["thin"], 1.0, 0.0)
-        some = b.ramp(_noise(b, at, 0.55, 2.0, 0.6, 7.0), *T["broken"], 0.0, 1.0)
+        some = b.ramp(self.wide, *T["broken"], 1.0, 0.0)
         return self.white(_mul(b, m("MULTIPLY", line, some), b.ramp(much, 0.0, 0.6, 0.0, 1.0), 0.95))
 
 
@@ -598,7 +595,7 @@ def wake_nodes(b, ins: dict, m: dict | None = None, plain: bool = False, fast: b
     if not plain:
         seed = b.math("MULTIPLY", b.math("FRACT", b.math("MULTIPLY", hull["length"], 0.377)), 60.0)      # no two vessels alike
         here = b.vec("ADD", here, b.comb(b.math("MULTIPLY", seed, 7.3), b.math("MULTIPLY", seed, -4.1), 0.0))
-        cells = _noise(b, here, b.math("DIVIDE", WOBBLE_CELL, hull["hb"]), 4.0, 0.62)
+        cells = _noise(b, here, b.math("DIVIDE", WOBBLE_CELL, hull["hb"]), 3.0, 0.62)
         wob = _mul(b, b.ramp(cells, 0.3, 0.7, -1.0, 1.0), hull["hb"], W.WOBBLE[0])
         grain = Grain(b, here, hull["hb"], t, seed)
         wander = b.ramp(_noise(b, here, b.math("DIVIDE", 1.0 / MEANDER[0], hull["hb"]), 2.0, 0.5, 3.0), 0.3, 0.7, -MEANDER[1], MEANDER[1])
@@ -646,12 +643,12 @@ def wake_nodes(b, ins: dict, m: dict | None = None, plain: bool = False, fast: b
              for p, q in (("cx", b.math("MULTIPLY", w["cy"], -1.0)), ("cy", w["cx"]))]
     if plain:
         return dict(out, kelvin=height(), bow=b.math("MULTIPLY", bow[2], ahead), slope=slope)
-    streak = b.ramp(_noise(b, here, MOTTLE[0], 3.0, 0.6), 0.3, 0.7, 1.0 - MOTTLE[1], 1.0)
     patch = b.ramp(_noise(b, here, PATCH[0], 1.0, 0.6), 0.3, 0.7, 1.0 - PATCH[1], 1.0)
-    clouds = b.ramp(_noise(b, here, b.math("DIVIDE", 0.75, hull["hb"]), 5.0, 0.62), 0.32, 0.66, 0.25, 1.0, smooth=True)
+    clouds = b.ramp(cells, 0.32, 0.66, 0.25, 1.0, smooth=True)
     # (its edge is eaten into by the same clouds: never a soft straight stripe)
     ragged = b.math("MULTIPLY_ADD", clouds, 0.75, b.math("SUBTRACT", out["bubbles"], 0.80))
     patch = _mul(b, patch, clouds, b.ramp(ragged, -0.05, 0.30, 0.0, 1.0, smooth=True))
+    streak = b.math("MULTIPLY_ADD", clouds, MOTTLE / 0.75, 1.0 - MOTTLE / 0.75)
     far = b.ramp(ins["Distance"], FAR[0], FAR[1], 1.0, FAR[2])
     if fast:
         white, bubbles, slope = fast_nodes(b, out, slope, grain, crest())
