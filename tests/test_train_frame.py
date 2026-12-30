@@ -12,11 +12,11 @@ bpy = pytest.importorskip("bpy")
 
 from fresing_render.core import vehicles as V                                       # noqa: E402
 from fresing_render.core.vehicles import assembly, consist as C, far, modular, train_frame as F     # noqa: E402
+import train_sorts                                                                   # noqa: E402
 
 STARTS = sorted(s.id for s in F.modules("start"))
 UNITS = sorted(u.id for u in F.modules("unit"))
 ALONE = ("own", "carries", "shared")
-PIECES = 4                                                             # files test_train_drawn_<n>.py: each sort is drawn in one of them
 
 
 def new(i, **own):
@@ -44,7 +44,9 @@ def test_a_sort_is_whole_as_it_is(i):
     assert sp.get("under") == (s.usual.get("under") or F.body_of(sp).usual.get("under") or "one"), "it was given other bogies to carry its weight"
 
 
-def check_drawn(i):                                                    # (test_train_drawn_1 … 4: it takes the longest, task 0904d)
+def drawn_inside(i):
+    """A sort drawn at every level stays inside its size and its limits. Task 1027: 4 - 80 s each, so the sorts are dealt out over
+    ``test_train_frame_sorts_<k>.py`` by the seconds they take (``train_sorts.py``)."""
     q, total = lay(new(i)), [0, 0, 0]
     wide, high = q.outline()
     heights = {level: [] for level in ("close", "near", "light")}
@@ -81,6 +83,32 @@ def check_drawn(i):                                                    # (test_t
         assert max(z) == pytest.approx(max(heights["near"]), abs=.030), level
         assert np.ptp(z) == pytest.approx(np.ptp(heights["near"]), abs=.030), level
     assert total[0] <= 300000 and total[1] <= 60000 and total[2] <= 6000
+
+
+def test_every_sort_is_drawn_in_one_file():
+    """Task 1027: what the files really try, read from their own test: every sort there is, each once."""
+    import glob
+    import importlib
+    import os
+    files = sorted(os.path.basename(f)[:-3] for f in glob.glob(os.path.join(os.path.dirname(__file__), "test_train_frame_sorts_*.py")))
+    assert files == [f"test_train_frame_sorts_{k}" for k in range(1, train_sorts.FILES + 1)]
+    tried = []
+    for name in files:
+        m = importlib.import_module(name)
+        assert m.SPLIT_FROM == "test_train_frame"
+        mark, = m.test_a_sort_is_drawn_inside_its_size_and_its_limits.pytestmark
+        assert mark.name == "parametrize" and mark.args[0] == "i" and mark.args[1]
+        tried += mark.args[1]
+    assert sorted(tried) == STARTS
+
+
+def test_a_new_sort_gets_a_file_by_itself():
+    more = [*STARTS, "zz_new", "aa_new", "mm_new"]
+    parts = [train_sorts.part(k, more) for k in range(1, train_sorts.FILES + 1)]
+    assert sorted(i for p in parts for i in p) == sorted(more)
+    load = [sum(train_sorts.SECS.get(i, train_sorts.NEW) for i in p) for p in parts]
+    assert max(load) - min(load) <= train_sorts.NEW, load                    # evenly dealt, the new ones too
+    assert set(train_sorts.SECS) <= set(STARTS), "a sort that is gone still has its seconds in train_sorts.py"
 
 
 # length over the couplings, empty tonnes of whole trains [REF-trains.md 3]
