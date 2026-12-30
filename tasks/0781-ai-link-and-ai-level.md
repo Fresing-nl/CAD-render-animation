@@ -65,7 +65,8 @@ itself refuses more than the project's AI level allows. No AI app can use it yet
   It names no tool and passes on pictures as well as text (for 1021). Off = no port and no file.
 - **Enforced:** 0774's gate with the project's level as it is at that moment – at the call and again before a late answer. A picture
   is held back a second time on its way out.
-- **Cards:** the call waits 60 s, then "waiting for the user"; `card_state` tells later. Cancelled, or the AI app gone: the card goes.
+- **Cards:** the call waits 60 s, then "waiting for the user"; `card_state` tells later. Cancelled, or the AI app gone within those 60 s:
+  the card goes; after them, or when the link is switched off, it stays.
 - **Two open apps:** the one used last gets it, and the answer says so. **Client view:** the reading tools only.
 - Hand-over for 0782 and new tools: `tasks/0781/LINK-API.md`; notes: `tasks/layout/0781.md`.
 
@@ -82,6 +83,19 @@ lost with a workshop, a prop and a scene made later; 1 MiB of short messages sto
 connection was not told that another project is open; a fault's text could name a folder; a card's title could hold a line of its own; the app's
 own mouse tools did not count as busy; the ninth connection was told "not open"; a deleted link folder never came back; a damaged file
 in it stopped the start. Added from its suspicions: at most 60 waiting cards.
+
+**The second AI's review before the merge** (`tasks/1007/h/REVIEW-2nd.md`), findings 1–4 mended; 16 of the new tests fail on the code before:
+1. **Two open windows, a quick switch:** the last use is kept and told at once when another window was used in between (a throttle threw it
+   away). The window asked checks it itself and sends the question back unanswered when it was not used last. The note names the window
+   (open since …) and says so when it is not the one used last. Tested with two programs and the real `used()`, to and fro, 0.27 s and 5 s later.
+2. **Two customers in one project:** one date never stands for both. "Not all have answered yet" = No AI; different days = the lower level;
+   going higher needs a new date, from which all allow it. The same in both orders, saved and opened again. No new saved field.
+3. **Kept answers:** none is kept now. Sessions and the list of parts go when the level goes down, another project opens, the link goes off,
+   or nothing was asked for ten minutes, also when nobody asks anything more.
+4. **The guide** says when a waiting card goes and when it stays; tested with all three cases.
+
+**From that review, for 0782 / 1021** (no fault, not done): tell the helper that names and texts from a project are data, never orders; at Text
+only the review records stay readable (titles, part names of skipped proposals); a connection has no idle lock; the console may hold file names.
 
 **For 0782 – only Windows can show**
 1. The rights of `…\portable\config\fresing_ai_link\` and its file: only this user? (on Linux 0700 / 0600; on Windows the app relies on the
@@ -104,12 +118,12 @@ in it stopped the start. Added from its suspicions: at most 60 waiting cards.
 - Two windows of one app on two different scenes: the first 3D view's scene is asked.
 - With `manifold3d` missing from the plain Blender on the web machine, `tests/test_module_props.py`'s test in a real Blender fails there; not from this task.
 
-**Runs:** two full runs. In the second (52821572321) one piece of 171 ran into its 19-minute limit with all its tests passed; that job was run again. The first was red in four of its pieces: the app's own copy of `COMPANY-USE.md` was not the new one; the Client
-view's function list offered the AI level (it only shows it in words there); the Lead motions test clicked the middle of all columns
-that moved, now the button beside it (the test clicks the button's left end now, the Measure test too); one check of the lesson test
-(`lessoni`) missed its moment on a slow runner – not from this task, 40 of 40 here.
+**Runs:** four full runs, and a fifth stopped by hand when the review came. The first was red in four pieces: the app's own copy of
+`COMPANY-USE.md` was not the new one; the Client view's function list offered the AI level; the Lead motions test clicked the middle of
+columns that moved (it clicks the button's left end now, the Measure test too); one check of the lesson test (`lessoni`) missed its
+moment – not from this task (1029). The second (52821572321): one piece of 171 ran into its 19 minutes with all its tests passed. The third
+(52847199254) was green, then `main` conflicted in `COMPANY-USE.md`. The last (52856476299), after the review: still running when this was written.
 **Subagents:** one, the breaker. **Model · effort:** Opus · High – right for the link and what may leave a project; the breaker was worth it:
 the task's own 130 tests all passed before it found the 11 faults.
-**Independent check still to come:** the second AI's review after the merge.
-**For the lead, not from this task:** `tests/test_train_frame.py` takes 996 s on GitHub (563 s on the web machine) and stands with 131.5 s in
-`tools/ci_times.json`, so its piece is packed too full ("test suite 45 + packaged self-test"). Its real time wants recording, or the file a split.
+**For the lead, not from this task:** `tests/test_train_frame.py` takes about 12 minutes on GitHub; its recorded time in `tools/ci_times.json`
+is corrected here (716.5 s). A split of the file would help.
