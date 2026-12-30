@@ -2697,7 +2697,7 @@
    "id": "road_shapes",
    "group": "Look",
    "set": "road_shapes",
-   "title": "Two motorways and a stack on four levels",
+   "title": "A stack on two motorways",
    "see": "Two motorways cross beside the crane. Four slip roads for turning left go over and under them on long concrete decks, four for turning right lie outside. No column stands on a road, and each deck is flat enough for a truck. Open the Surroundings maker, 6 Roads, and click Interchange 1 in the list. Press What fits here: a list opens with the shapes that fit, smallest first, with their length, height and metres of bridge. Pick Cloverleaf: the loops lie where the long decks were. Drag the square dot at the side to make it larger or smaller; when it gets too small, the line at the bottom says which rule is broken.",
    "where": "Fresing > Surroundings maker… (Outdoor) > 6 Roads",
    "since": "next",
@@ -11682,7 +11682,7 @@
    }
   },
   "road_shapes": {
-   "fp": "2c69d5a7b07ddb5f",
+   "fp": "f3614af4afef4b23",
    "added": "next",
    "changed": "",
    "models": [
@@ -11691,7 +11691,7 @@
    "helpers": [],
    "stops": {
     "road_shapes": {
-     "fp": "c3eb77b07914e770",
+     "fp": "72e81ae33e3714d3",
      "since": "next",
      "changed": ""
     }

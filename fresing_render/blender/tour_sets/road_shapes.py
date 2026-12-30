@@ -22,7 +22,7 @@ def _check(scene):
     return maker_roads.check_interchange(scene)
 
 
-stop("road_shapes", LOOK, "road_shapes", "Two motorways and a stack on four levels",
+stop("road_shapes", LOOK, "road_shapes", "A stack on two motorways",
      "Two motorways cross beside the crane. Four slip roads for turning left go over and under them on long concrete decks, four for "
      "turning right lie outside. No column stands on a road, and each deck is flat enough for a truck. Open the Surroundings maker, 6 "
      "Roads, and click Interchange 1 in the list. Press What fits here: a list opens with the shapes that fit, smallest first, with "

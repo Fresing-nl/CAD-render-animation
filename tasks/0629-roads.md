@@ -697,3 +697,7 @@ test's folders; the second replaced; the third green), one after it.
 - At a ground detail of 2 m a bank can stand up to 15 mm over a road's edge; 1 m is better (it says so).
 - Trumpet away from 90°: a guard rail cuts a corner slightly (since 0629e).
 - `core/roads.py` (not touched here): two motorways that cross exactly at a drawn point can miss being seen as crossing.
+
+**Runs so far:** one lane run (30 Dec, 25 jobs, 12.6 min): one red test, the tour stop's title was longer than 32 characters – shortened,
+`tests/test_tour.py` 42 of 42 green here. The `[full run]` comes after the owner's OK.
+**Model and effort:** Opus · High – right for this task (new geometry); one subagent, the independent tester.
