@@ -34,6 +34,7 @@ from ..core import rail_track as RT
 from . import maker_scatter as MS
 from . import maker_terrain as MT
 from . import rail_looks as RL
+from . import rail_works
 
 COLL, COLL_TAG = "FR rails", "fr_rails"
 NET = "fr_rail_net"               # on the collection, only without a terrain: the net's text
@@ -440,8 +441,9 @@ def update(scene, new: bool = True, force: bool = False) -> int:
         return 0
     have = _objects(coll)
     key = _whole_key(scene)
+    works = rail_works.update(scene, coll, new, force)     # task 0904g: bridges, tunnels, walls … (they look at the ground under them themselves)
     if not force and coll.get(KEY) == key and all(len(o.data.vertices) for o in have.values()):
-        return 0
+        return works
     t0 = time.perf_counter()
     w = worked(scene)
     cells = RT.build(w, _look_of(scene)) if w is not None else {}
@@ -495,7 +497,7 @@ def update(scene, new: bool = True, force: bool = False) -> int:
     if all_there and (new or len(have) == len(keep)):
         coll[KEY] = key
     TIMES["update"] = time.perf_counter() - t0
-    return n
+    return n + works
 
 
 def _set(m, name, v) -> None:
@@ -661,6 +663,7 @@ def save_pre(*_args) -> None:
     if not found or MT._blocked():
         return
     for c in found:
+        rail_works.emptied(c)
         for ob in _objects(c).values():
             if len(ob.data.vertices):
                 ob.data.clear_geometry()

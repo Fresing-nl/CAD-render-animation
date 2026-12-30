@@ -29,6 +29,7 @@ import numpy as np
 from . import rail_line as L
 from . import rail_points as RP
 from . import rail_types as RT
+from . import rail_work_kinds as WK
 from .rail_line import RailError
 
 FORMAT = 1
@@ -90,10 +91,28 @@ class Points:
 
 
 @dataclass(frozen=True)
+class Work:
+    """Task 0904g: what a stretch of a track lies on, in or between: a bridge, a tunnel, walls … (``rail_work_kinds.KINDS``). ``a`` … ``b``: the
+    metres of the track ``on`` (on a ring ``b`` may lie past its beginning). ``side``, ``look``, ``deck``, ``span``: the kind's choices, "" / 0 = its
+    usual one. The tracks that run along beside it there belong to it too: ``rail_works`` finds them."""
+    id: str
+    kind: str = "concrete"
+    on: str = ""
+    a: float = 0.0
+    b: float = 0.0
+    side: str = "both"
+    look: str = ""
+    deck: str = ""
+    span: float = 0.0
+    name: str = ""
+
+
+@dataclass(frozen=True)
 class Net:
     country: str = "NL"
     tracks: tuple = ()
     points: tuple = ()
+    works: tuple = ()
 
     def track(self, tid: str) -> Track:
         for t in self.tracks:
@@ -107,20 +126,26 @@ class Net:
                 return p
         raise RailError(f"There is no turnout or crossing '{pid}'")
 
+    def work(self, wid: str) -> Work:
+        for k in self.works:
+            if k.id == wid:
+                return k
+        raise RailError(f"There is no bridge or tunnel '{wid}'")
+
     def put(self, *things) -> "Net":
-        """These tracks / points in the net: new ones at the end, one with the same id in its place."""
-        tracks, points = list(self.tracks), list(self.points)
+        """These tracks / points / works in the net: new ones at the end, one with the same id in its place."""
+        tracks, points, works = list(self.tracks), list(self.points), list(self.works)
         for t in things:
-            rows = tracks if isinstance(t, Track) else points
+            rows = tracks if isinstance(t, Track) else works if isinstance(t, Work) else points
             at = next((i for i, o in enumerate(rows) if o.id == t.id), None)
             if at is None:
                 rows.append(t)
             else:
                 rows[at] = t
-        return replace(self, tracks=tuple(tracks), points=tuple(points))
+        return replace(self, tracks=tuple(tracks), points=tuple(points), works=tuple(works))
 
     def free_id(self, stem: str) -> str:
-        used = {t.id for t in self.tracks} | {p.id for p in self.points}
+        used = {t.id for t in (*self.tracks, *self.points, *self.works)}
         n = 1
         while f"{stem}{n}" in used:
             n += 1
@@ -148,7 +173,8 @@ class Net:
         tracks = tuple(replace(t, **{k: "" for k in ("start", "end")
                                      if getattr(t, k).split(":")[0].split(".")[0] in gone})
                        for t in self.tracks if t.id not in gone)
-        return replace(self, tracks=tracks, points=tuple(p for p in self.points if p.id not in gone))
+        return replace(self, tracks=tracks, points=tuple(p for p in self.points if p.id not in gone),
+                       works=tuple(k for k in self.works if k.id not in gone and k.on not in gone))
 
 
 def _plain(v):
@@ -166,8 +192,10 @@ def to_text(net: Net) -> str:
     def row(t):
         return {f.name: _plain(getattr(t, f.name)) for f in fields(t)
                 if f.name == "id" or getattr(t, f.name) != f.default}
-    return json.dumps({"format": FORMAT, "country": net.country, "tracks": [row(t) for t in net.tracks],
-                       "points": [row(p) for p in net.points]}, separators=(",", ":"), ensure_ascii=False)
+    d = {"format": FORMAT, "country": net.country, "tracks": [row(t) for t in net.tracks], "points": [row(p) for p in net.points]}
+    if net.works:
+        d["works"] = [row(k) for k in net.works]
+    return json.dumps(d, separators=(",", ":"), ensure_ascii=False)
 
 
 def from_text(text: str) -> Net:
@@ -175,7 +203,7 @@ def from_text(text: str) -> Net:
     try:
         d = json.loads(text)
         number = d["format"]
-        lists = d["tracks"], d["points"]
+        lists = d["tracks"], d["points"], d.get("works", [])
     except (ValueError, KeyError, TypeError, RecursionError):
         raise RailError(damaged) from None
     if isinstance(number, bool) or not isinstance(number, int) or number < 1 or not all(isinstance(v, list) for v in lists):
@@ -183,7 +211,7 @@ def from_text(text: str) -> Net:
     if number > FORMAT:
         raise RailError("These tracks were made with a newer version of the app")
     out = []
-    for cls, rows in zip((Track, Points), lists):
+    for cls, rows in zip((Track, Points, Work), lists):
         try:
             out.append(tuple(cls(**{k: _tuples(v) for k, v in r.items()}) for r in rows))
         except (TypeError, AttributeError):
@@ -210,8 +238,8 @@ def _num(v, what: str, least=None) -> float:
 def check(net: Net) -> None:
     """Refuses settings that mean nothing (a wrong kind of value, a name that is not there), in words."""
     RT.need(RT.COUNTRIES, net.country, "country")
-    ids = [t.id for t in net.tracks] + [p.id for p in net.points]
-    for t in (*net.tracks, *net.points):
+    ids = [t.id for t in (*net.tracks, *net.points, *net.works)]
+    for t in (*net.tracks, *net.points, *net.works):
         for f in fields(t):                                # every setting is of its kind: text, a list, yes or no
             v = getattr(t, f.name)
             kind = {"str": str, "tuple": tuple, "bool": bool}.get(f.type)
@@ -223,6 +251,15 @@ def check(net: Net) -> None:
     if len(set(ids)) != len(ids):
         raise RailError("Two tracks or turnouts have the same name")
     tracks, points = {t.id: t for t in net.tracks}, {p.id: p for p in net.points}
+    for k in net.works:
+        RT.need(WK.KINDS, k.kind, "bridge or tunnel")
+        if k.on not in tracks:
+            raise RailError(f"'{k.id}' lies on track '{k.on}', which is not there")
+        if k.side not in WK.SIDES:
+            raise RailError(f"'{k.id}' stands on the left, the right or both sides")
+        _num(k.span, f"A distance of '{k.id}'", 0.0)
+        if not _num(k.a, f"The metre of '{k.id}'") < _num(k.b, f"The metre of '{k.id}'"):
+            raise RailError(f"'{k.id}' ends before it begins")
     for p in net.points:
         row = RT.need(RT.POINTS, p.row, "turnout")
         if p.way not in (1, -1) or p.hand not in ("left", "right"):
@@ -552,7 +589,7 @@ class Worked:
         return list(self._said)
 
     def name(self, i: str) -> str:
-        for t in (*self.net.tracks, *self.net.points):
+        for t in (*self.net.tracks, *self.net.points, *self.net.works):
             if t.id == i:
                 return t.name or t.id
         return i

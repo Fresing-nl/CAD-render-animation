@@ -196,6 +196,12 @@ does not know the names: a plain name, one sentence and a picture for each, for 
 
 # 0904g – Bridges, dams, tunnel mouths, workshop and port track
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for c
+**Who:** worker · **Model:** Opus · effort High · **Status:** running (30 Dec), from 0904c's finished branch
 
 Track over roads and water: steel girder, truss, concrete, with a lifting or turning one as "later" · dams and cuttings with drains and stairs · tunnel mouths (a tunnel: the train goes into the dark) · track in a hall with pit, wheel-set stands and doors on it · quay track under a port crane, crane rails · retaining walls.
+
+**Design (worker, 30 Dec).** One new thing in the net: a **work** (`rail_net.Work`): a kind, the track it is on, from metre – to metre, and a few choices. The tracks
+that run along beside it are found, so one bridge carries both. Saved is only that. Files: `core/rail_work_kinds.py` (rows: name, sentence, looks), `core/rail_works.py`
+(where it lies, what is under it, the ground it needs, heights for tracks that follow the ground), `core/rail_work_mesh.py` + `rail_bridge_shapes.py` + `rail_tunnel_shapes.py` +
+`rail_hall_shapes.py` (shapes), `blender/rail_works.py`, `rail_work_looks.py`, `ops_rail_works.py`, `ui_rail_works.py`. One line each in `rail_bed` (ground), `rail_track` (no stones on open
+steel), `rail_draw` (works come along), `maker_rails`, `maker_roads.holes` (the ground's faces in a tunnel mouth). Not touched: anything of 0905e2 (`rail_drive`, `rail_pose`, `rail_ways` through the net).

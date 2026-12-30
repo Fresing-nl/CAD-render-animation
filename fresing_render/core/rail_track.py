@@ -23,6 +23,7 @@ from . import rail_net as N
 from . import rail_profiles as P
 from . import rail_shapes as S
 from . import rail_types as RT
+from . import rail_works as RW
 
 VERSION = 1
 CELL = 512.0                # m
@@ -489,6 +490,15 @@ def drawn(w: N.Worked) -> list:
     return [i for i in w.tracks if "/" not in i or w.nodes[i.split("/")[0]].shape in ("single_slip", "double_slip")]
 
 
+def _outside(a: float, b: float, spans, ring: float = 0.0) -> list:
+    """What is left of ``a`` … ``b`` without the ``spans`` (on a ring of that length also those over its beginning)."""
+    out = [(a, b)]
+    for p, q in spans:
+        for r in (0.0, -ring) if ring else (0.0,):
+            out = [(c, d) for x, y in out for c, d in ((x, min(y, p + r)), (max(x, q + r), y)) if d - c > 0.05]
+    return out
+
+
 def build(w: N.Worked, look_of=None) -> dict:
     """{(cell x, cell y, type, look): Cell}. ``look_of(laid)`` -> ``Look`` (None: every track's usual one)."""
     look_of = look_of or usual_look
@@ -496,6 +506,8 @@ def build(w: N.Worked, look_of=None) -> dict:
     ids = drawn(w)
     total = sum(w.tracks[i].length for i in ids)
     level = "close" if total <= CLOSE_TO else "near" if total <= NEAR_TO else "far"
+
+    bare = RW.bare(w)                                      # task 0904g: on an open steel bridge the rails lie on its own timbers
 
     def cells(key, type_id, look) -> Cell:
         k = (*key, type_id, look)
@@ -510,7 +522,7 @@ def build(w: N.Worked, look_of=None) -> dict:
         n = max(1, math.ceil(t.length / PIECE))
         cuts = np.linspace(0.0, t.length, n + 1)
         own = "/" not in i
-        ties, gap = np.zeros(0), np.zeros(0)
+        ties, gap, off = np.zeros(0), np.zeros(0), bare.get(i, ())
         if own and t.type.bed != "street":
             if t.sleeper.long:
                 ties = w.own_sleepers(i)
@@ -522,6 +534,9 @@ def build(w: N.Worked, look_of=None) -> dict:
             if len(d):
                 d = np.minimum(d, 1.15 * t.type.spacing)
                 gap = 0.5 * (np.concatenate([d[:1], d]) + np.concatenate([d, d[-1:]]))
+        for p, q in off:
+            on = ~t.within(ties, p, q)
+            ties, gap = ties[on], gap[on]
         mids = t.line.at(0.5 * (cuts[1:] + cuts[:-1]))[0]
         for a, b, p in zip(cuts, cuts[1:], mids):
             key = tuple(int(math.floor(v / CELL + 0.5)) for v in p)
@@ -530,13 +545,14 @@ def build(w: N.Worked, look_of=None) -> dict:
             _rails(cell, way, a, b, level, most)
             if not own:
                 continue
-            if t.type.bed == "street":
-                _paving(cell, way, a, b)
-            elif t.type.bed == "slab":
-                _slab(cell, way, a, b)
-            elif B.section(t.type) is not None:
-                _bed(cell, way, a, b)
-                _weeds(cell, way, a, b)
+            for c, d in _outside(a, b, off, t.length if t.closed else 0.0):
+                if t.type.bed == "street":
+                    _paving(cell, way, c, d)
+                elif t.type.bed == "slab":
+                    _slab(cell, way, c, d)
+                elif B.section(t.type) is not None:
+                    _bed(cell, way, c, d)
+                    _weeds(cell, way, c, d)
             _plates(cell, way, a, b)
             on = (ties >= a) & (ties < b) if b < t.length else ties >= a
             if on.any():
