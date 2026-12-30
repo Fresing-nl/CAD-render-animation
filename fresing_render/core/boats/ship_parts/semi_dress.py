@@ -149,7 +149,7 @@ def roof(x0, x1, y0, y1, z, many, seed, shut=(), house=False):
     small = [k for k in STOCK if (k[0] in ("small_store", "bottle_rack", "drums", "rope_coil") if house else k[0] not in ("scaffold", "steel_pile", "container"))]
     for _ in range(120):
         name, own, l, b, _n = small[int(rng.integers(len(small)))]
-        if len(taken) - len(shut) >= max(2, (x1 - x0) * (y1 - y0) / (60 if house else 26)) or x1 - x0 < l + 1.6 or y1 - y0 < b + 1.6:
+        if len(taken) - len(shut) >= max(2, (x1 - x0) * (y1 - y0) / (60 if house else 26)) or x1 - x0 < l + 1.65 or y1 - y0 < b + 1.65:
             continue
         x, y = rng.uniform(x0 + .8 + l / 2, x1 - .8 - l / 2), rng.uniform(y0 + .8 + b / 2, y1 - .8 - b / 2)
         q = (x - l / 2, x + l / 2, y - b / 2, y + b / 2)
