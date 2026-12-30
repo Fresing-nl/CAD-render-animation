@@ -9,6 +9,11 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0987b · task/0987b-queue-keeps-what-was-queued · 252c0848fd6d37da07529bf3d22c3beb939c8d7d · run 52669209052 · queued 30 Dec 12:53
+task 0894f · claude/dreamy-mccarthy-cx5sft · 3f2513446a20403143f2194903b2e7273e8d54ea · run 52747724241 · queued 30 Dec 14:13
+task 0888d · claude/affectionate-franklin-0agikk · b751772689147b4889e1bd15697451e3bdccf553 · run 52752632276 · queued 30 Dec 14:16
+task 0990b · task/0990b-server-every-picture · 7f56cbe84d9a019d066bd8f7b18986f849d40dfa · run 52743655673 · queued 30 Dec 14:28
+task 1006c · task/1006c-opening-round-the-corner · 1c7b92bbcb697cf07653dd084aff2b7bcd214c2f · run 52666860245 · queued 30 Dec 15:52
 task 0863c · claude/exciting-shannon-ssw60e · f3de48ce5389e49a77b732ca79bb2f33a12620a7 · run 52775861239 · queued 30 Dec 14:27
 task 0941 · claude/great-gauss-nb802k · 9a63c2ced3ae7bea5c911aa35f715a65a5a2181d · run 52754150873 · queued 30 Dec 15:52
 task 0988 · task/0988-lessons-cost-nothing · a8b10a276c0dfbb34336e04c51ac96d584bc6a10 · run 52759434813 · queued 30 Dec 15:53
@@ -28,18 +33,8 @@ task 0879b · claude/modest-edison-yx9632 · bd9b7819dca56f1bbd3ff7f36e39e79774a
 task 1016b · task/1016b-each-hook-its-own-gear · 9cf7fcb4da45c7d6c39d106fd7550ae4078549bb · run 52805288587 · queued 30 Dec 20:03
 task 1020d · task/1020d-every-country-its-own · 24821e1b593ab31228134191c0f5eaee91439934 · run 52806501210 · no version · queued 30 Dec 20:03
 
-## On the train
-
-train 0.2.739 · train/0.2.739 · d9142eef0f23189f697602a26834558e2258d14d · tasks 0987b, 0894f, 0888d, 0990b, 1006c · started 30 Dec 19:10 · re-runs 1
-task 0987b · task/0987b-queue-keeps-what-was-queued · 252c0848fd6d37da07529bf3d22c3beb939c8d7d · run 52669209052 · queued 30 Dec 12:53
-task 0894f · claude/dreamy-mccarthy-cx5sft · 3f2513446a20403143f2194903b2e7273e8d54ea · run 52747724241 · queued 30 Dec 14:13
-task 0888d · claude/affectionate-franklin-0agikk · b751772689147b4889e1bd15697451e3bdccf553 · run 52752632276 · queued 30 Dec 14:16
-task 0990b · task/0990b-server-every-picture · 7f56cbe84d9a019d066bd8f7b18986f849d40dfa · run 52743655673 · queued 30 Dec 14:28
-task 1006c · task/1006c-opening-round-the-corner · 1c7b92bbcb697cf07653dd084aff2b7bcd214c2f · run 52666860245 · queued 30 Dec 15:52
-
 ## Left the train
 
-- 30 Dec 02:09 train 0.2.729: tasks 0971, 0985, 0629e, 0893d, 0905d1 wait again in front, together
 - 30 Dec 02:36 train 0.2.729 landed on main: tasks 0971, 0985, 0629e, 0893d, 0905d1, 0891b (d1b5db2)
 - 30 Dec 03:17 task 0979 sent back: tests/test_vehicle_faults.py::test_forklift_doors_clear_the_sides fails on main with this task alone, and passes on main without it «assert np.float64(0.42888582660859353) >= (np.float64(0.5331330771943971) - 0.005)» (train 0.2.730, run 52656725927, search 52660941003) – merge main into your branch, fix, push, wait for green, queue again
 - 30 Dec 03:17 train 0.2.730: tasks 0983, 0949b, 0838c, 0855a, 0994c wait again in front, together
@@ -69,3 +64,4 @@ task 1006c · task/1006c-opening-round-the-corner · 1c7b92bbcb697cf07653dd084af
 - 30 Dec 18:27 task 0979 sent back: train 0.2.738 (tasks 0979) red in run 52791605380 (tests/test_train_frame.py::test_a_sort_is_drawn_inside_its_size_and_its_limits) – fix, push, wait for green, queue again
 - 30 Dec 19:03 train 0.2.738 landed on main: tasks 1000e, 1000f, 0986, 0958, 1013b, 0989 (23b9e13)
 - 30 Dec 19:10 task 0863c waits for the next train: a conflict with task(s) 0987b, 0894f, 0888d in fresing_render/core/brand.py, which are not on main yet
+- 30 Dec 20:29 train 0.2.739 (tasks 0987b, 0894f, 0888d, 0990b, 1006c) red in run 52810498156 (Linux - test suite 71 stopped at its 19 minutes twice in tests/test_train_frame.py): no test failed – tasks 0987b, 0894f, 0888d, 0990b, 1006c wait again in front
