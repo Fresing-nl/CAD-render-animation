@@ -12,6 +12,7 @@ from .. import kit
 from ..kit import Door, Model
 from ..machine_arm import Node, Put, Ram, Rig, hose
 from ..machine_frame import Mount, Plan, Shape
+from . import telehandler_inside as I
 from ._kit import math
 from .forklift_35 import named
 
@@ -331,6 +332,7 @@ def rig(v, base, moves) -> Rig:
     w = T.SECTION[0][0]
     for k in range(3):
         lines.append(hose(f"boom_hose_{k + 1}", "Hose to the boom", base, (base, (x0 - 2.90 - .062 * k, .300 + .022 * k, 1.545)), (.33, 0, .94), ("boom", L(.29 + .06 * k, w + .062, .046)), (0, 1, 0), .0125, 1.06))
+    lines += I.lines(S, T.AXIS, names, L, out / (n - 1))
     marks = [("boom", L(.40, 0, .166)), ("boom", L(-.20, 0, .10))] + [(names[k], L(S[k][4], 0, T.AXIS + S[k][2] + S[k][1] + .013)) for k in range(n)] + [(names[1], L(s1, 0, .14)), (last, L(along((1.602, 1.342))[0] + d, 0, along((1.602, 1.342))[2]))]
     head = ("head", tuple((knee + [FACE + BACK - T.KNEE[0], 0, .012 - T.KNEE[1]]).tolist()))
     return Rig([replace(moves[0], lo=T.DOWN, hi=RAISED, rest=T.DOWN), replace(moves[1], hi=round(out, 2)), moves[2]], nodes, puts, rams, lines, head, marks, look=LOOK)
@@ -352,23 +354,46 @@ def _tube(T, v, S, k, n, mat):
         s0 = -.10
     if T.light():
         return [T.slab("BOOM", mat, o, kit.FRONT, s0, s1, 0)]
-    ps = [T.slab("BOOM", mat, o, kit.FRONT, s0, s1, .0025, holes=[T.soft(box(.011), [max(q - .011, .008) for q in r], 9.0 if T.close() else 15.0)], seg=1)]
+    bore, cuts = T.soft(box(I.WALL), [max(q - I.WALL, .008) for q in r], 9.0 if T.close() else 15.0), I.slots(S, T.AXIS, k)
+    nose, heel = [c for c in cuts if c[1] == s1], [c for c in cuts if c[1] != s1]
+    a, b = max([c[1] for c in heel], default=s0), min([c[0] for c in nose], default=s1)
+    ps = [T.slab("BOOM", mat, o, kit.FRONT, a, b, 0 if nose else .0025, holes=[bore], seg=1)]
+    ps += [q for c, x0, x1 in ((heel, s0, a), (nose, b, s1)) if c for q in _notched(T, "BOOM", mat, o, bore, c, mid + h - .025, x0, x1)]
     if k == n - 1:
         return ps
     ring = "body" if k == 0 else "blackpaint"
     w2, h2, low = S[k + 1][0], S[k + 1][1], T.AXIS + S[k + 1][2]
-    ps.append(T.slab("BOOM COLLAR", ring, T.grown(T.soft(box(0), r, 5.0), .013), kit.FRONT, s1 - .085, s1, .004, holes=[T.grown(T.soft(box(0), r, 5.0), -.002)], seg=1))
-    for z0, z1, y in ((low + h2, mid + h - .010, .060), (mid - h + .010, low - h2, .045)):       # wear pads fill what lies between
-        ps.append(T.rbox("WEAR PAD", "plate_white", (.030, 2 * y, max(z1 - z0, .004)), (s1 - .008, 0, (z0 + z1) / 2), .002, 1))
-    for q in (1, -1):
-        ps.append(T.rbox("WEAR PAD", "plate_white", (.030, max(w - w2 - .010, .004), .160), (s1 - .008, q * (w2 + w - .010) / 2, low), .002, 1))
+    rim = T.soft(box(0), r, 5.0)
+    if nose:
+        ps += _notched(T, "BOOM COLLAR", ring, T.grown(rim, I.RIM), T.grown(rim, -.002), nose, mid + h - .025, s1 - .085, s1)
+    else:
+        ps.append(T.slab("BOOM COLLAR", ring, T.grown(rim, I.RIM), kit.FRONT, s1 - .085, s1, .004, holes=[T.grown(rim, -.002)], seg=1))
+    ps += pads(T, S, k)
     for y in (-.06, .06):
         ps += T.bolt((s1 - .042, y, mid + h + .013), (0, 0, 1), .013)
         ps += [q for sg in (1, -1) for q in T.bolt((s1 - .042, sg * (w + .013), mid + y), (0, sg, 0), .013)]
     return [p for p in ps if p is not None]
 
 
-OUTER_NOT = ("BOOM COLLAR", "WEAR PAD", "BOLT", "EXTEND RAM", "LETTERS")
+def _notched(T, name, mat, outline, bore, cuts, z, x0, x1) -> list:
+    """A piece of a box with slots cut down into its roof: what is left of its section, straight from x0 to x1."""
+    flat = kit.cross(outline) - kit.cross(bore)
+    for _a, _b, y, half in cuts:
+        flat = flat - kit.cross([(y - half, z), (y + half, z), (y + half, z + .10), (y - half, z + .10)])
+    return [T.slab(name, mat, np.asarray(q), kit.FRONT, x0, x1, 0) for q in flat.simplify(.0002).to_polygons()]
+
+
+def pads(T, S, k) -> list:
+    """The wear pads in section ``k``'s mouth: each fills what lies between the two boxes but for ``PAD`` on its side, so they slide and do not shake."""
+    (w, h, off, _s, s1), (w2, h2, o2, _t, _e) = S[k], S[k + 1]
+    mid, low, W = T.AXIS + off, T.AXIS + o2, I.WALL
+    wide = min([.060] + [c.lane - I.WIDE / 2 - .005 for c in I.cascades(S, T.AXIS) if c.of == k + 1])        # the chains pass beside it
+    out = [T.rbox("WEAR PAD", "plate_white", (.030, 2 * y, max(z1 - z0, .003)), (s1 - .008, 0, (z0 + z1) / 2), .002, 1) for z0, z1, y in ((low + h2 + I.PAD, mid + h - W, wide), (mid - h + W, low - h2 - I.PAD, .045))]
+    a, b = w2 + I.PAD, w - W
+    return out + [T.rbox("WEAR PAD", "plate_white", (.030, max(b - a, .003), .160), (s1 - .008, q * (a + b) / 2, low), .002, 1) for q in (1, -1)]
+
+
+OUTER_NOT = ("BOOM COLLAR", "WEAR PAD", "BOLT", "EXTEND RAM", "LETTERS", "CHAIN", "WHEEL", "HOSE MANIFOLD", "HOSE BRACKET", "SUPPLY HOSE", "FERRULE")
 
 
 def outer(v) -> Model:
@@ -383,7 +408,7 @@ def outer(v) -> Model:
         out = _tube(T, v, S, 0, v.count, "body")
         if v.near:
             text, w = f"FR {v.part}", T.SECTION[0][0]
-            out += [T.rbox("CHAIN BAR", "body", (.020, 2 * w - .010, .050), (.110, 0, T.AXIS - .100), .002, 1), T.rbox("HOSE BLOCK", "zinc", (.060, .220, .130), (.080, 0, T.AXIS - .050), .002, 1)]
+            out += I.behind(T, S, T.AXIS) + I.on_box(T, S, T.AXIS, 0)
             for s in (1, -1):
                 U = T.plane(((3.47 if s < 0 else 4.33) + v.long, s * (w + .0005), T.AXIS + .030), (-s, 0, 0), (0, 0, 1))
                 out += [T.laid(p, U) for p in T.letters(text, .128, "white", .19, .0014, .16)]
@@ -403,12 +428,10 @@ class _V:
 
 def inner(v) -> Model:
     T, S, k = drawn(), sections(_V(v), v.count), v.part
-    ps = _at_level(v, lambda T: _tube(T, v, S, k, v.count, "greypaint"))
+    ps = _at_level(v, lambda T: _tube(T, v, S, k, v.count, "greypaint") + I.on_box(T, S, T.AXIS, k))
     if k == 1:
         w, h, off, _s, s1 = S[1]
-        s1, top = s1 + .055, T.AXIS + off + h
-        ps += _at_level(v, lambda T: [q for q in (T.slab("RAM YOKE", "blackpaint", T.cut([(-w + .003, top - .01), (w - .003, top - .01), (.120, T.AXIS + T.SECTION[0][1] + .03), (.055, .130), (-.055, .130), (-.120, T.AXIS + T.SECTION[0][1] + .03)], .03), kit.FRONT, s1 - .070, s1 - .030, .005, holes=[T.circle(0, .066, .040, 20)[::-1]] if not T.light() else ()),
-                                                  *(T.slab("RAM EAR", "blackpaint", T.cut([(s1 - .040, .020), (s1 + .035, .020), (s1 + .080, .066), (s1 + .035, .112), (s1 - .040, .112)], [.004, .03, .04, .03, .004]), kit.SIDE, y, y + .014, .003) for y in ((-.056, .042) if not T.light() else ()))) if q is not None])
+        ps += _at_level(v, lambda T: T.yoke(s1 + .055, T.AXIS + off + h, S))
     out = Model(thin(ps, v.level, "inner"))
     w, h, off, s0, s1 = S[k]
     out.boxes = [((s1 - s0, 2 * w, 2 * h), ((s0 + s1) / 2, 0, T.AXIS + off))]
@@ -466,7 +489,7 @@ def leg_rig(v, base, moves) -> Rig:
                   Node(f"foot_{i}", f"Foot, {t}", f"leg_{i}", foot, "x", lambda p, at, s=s: -s * (T.SWING - 90) * p["legs"] / 100)]
         puts += [Put("tele17_leg", {}, f"leg_{i}", (k, 0.0, 0.0), "leg", (1, s)), Put("tele17_foot", {}, f"foot_{i}", (k, 0.0, 0.0), "leg", (1, s))]
         rams.append(Ram(f"leg_{i}", f"Leg cylinder, {t}", (base, (.852 + k, s * .560, .895)), (f"leg_{i}", (.852 + k, s * .915, 1.622)), .046, (1.0, 0.0, 0.0)))
-        marks += [(f"foot_{i}", (x + k, s * (f[0] + .083), f[1] + q)) for x in (.765, 1.145) for q in (.24, -.24)]
+        marks += [(f"foot_{i}", (x + k, s * (f[0] + .083), f[1] + q)) for x in T.SOLE for q in (.24, -.24)]
     return Rig(moves, nodes, puts, rams, marks=marks)
 
 

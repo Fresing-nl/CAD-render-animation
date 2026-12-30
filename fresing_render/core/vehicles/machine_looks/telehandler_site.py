@@ -8,6 +8,7 @@ All of it is drawn with the boom down and drawn in; ``placed`` turns it to the p
 from __future__ import annotations
 
 import functools
+import sys
 from dataclasses import replace
 
 from ..kit import cross as _cross
@@ -341,6 +342,9 @@ def _rx(deg):
     return np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
 
 
+SOLE = (.710, 1.145)                                           # the foot's sole reaches from here to here along the machine: under both its ears
+
+
 def legs(m, pose):
     """Two stabilisers: folded up beside the boom, or down on their feet; the ram's length follows."""
     d = SWING * float(pose.get("legs", 0))
@@ -362,8 +366,10 @@ def legs(m, pose):
             a, b = .30 + k * .095, .30 + k * .095 + .048
             ps.append(slab("LEG STRIPE", "white" if k % 2 else "gasred", [at(a, -.030), at(b, -.030), at(b + .045, .055), at(a + .045, .055)], FRONT, .952, .9527, 0, "leg_l"))
     # the foot hangs on its pin and lies flat on the ground at the end
-    foot = [slab("LEG FOOT", "blackpaint", cut([(-.222, -.085), (.222, -.085), (.244, -.070), (.222, -.062), (-.222, -.062), (-.244, -.070)], .008), FRONT, .765, 1.145, .006)]
+    foot = [slab("LEG FOOT", "blackpaint", cut([(-.222, -.085), (.222, -.085), (.244, -.070), (.222, -.062), (-.222, -.062), (-.244, -.070)], .008), FRONT, SOLE[0], SOLE[1], .006)]
     foot += [slab("LEG FOOT EAR", "blackpaint", cut([(-.110, -.064), (.110, -.064), (.045, .030), (.0, .050), (-.045, .030)], [.01, .01, .05, .04, .05]), FRONT, x, x + .016, .003) for x in (.732, .956)]
+    # two webs hold the outer ear up; they stand beside the pin, so that it can be driven out
+    foot += few([side("LEG FOOT WEB", "blackpaint", [(.970, -.064), (1.110, -.064), (1.104, -.052), (.984, -.016), (.970, -.016)], y - .005, y + .005, 0) for y in (-.080, .080)])
     k = float(pose.get("legs", 0))
     foot = [p.moved(_rx(90 * (1 - k)), (0, *f), node="leg_l") for p in foot]
     if d:                                                                                                                   # it stays as it is while the leg turns
@@ -581,29 +587,25 @@ def inside(m, pose):
 
 
 # --------------------------------------------------------------------------------------------- the boom
-def _tube_of(name, k, s0, s1, node, mat):
-    """Section ``k`` from s0 to s1 along the boom: a box with round corners, open at its front."""
-    (w, h), mid = SECTION[k], AXIS + OFF[k]
-    o = soft([(-w, mid - h), (w, mid - h), (w, mid + h), (-w, mid + h)], [.075 - .012 * k] * 2 + [.040 - .006 * k] * 2, 5.0 if close() or not k else 8.0)
-    if light():
-        return slab(name, mat, o, FRONT, s0, s1, 0, node)
-    return slab(name, mat, o, FRONT, s0, s1, .0025, node, holes=[soft([(-w + .011, mid - h + .011), (w - .011, mid - h + .011), (w - .011, mid + h - .011), (-w + .011, mid + h - .011)], [.064 - .012 * k] * 2 + [.030 - .006 * k] * 2, 9.0 if close() else 15.0)], seg=1)
+def boxes() -> list:
+    """The four sections as ``telehandler_17.sections`` says them: (half width, half height, how much lower, begins, ends)."""
+    return [(*SECTION[k], OFF[k], TAILS[k], FRONTS[k]) for k in range(4)]
 
 
-def _collar(k, s, node, mat):
-    """The thick ring at a section's mouth, its wear pads and their screws."""
-    (w, h), mid = SECTION[k], AXIS + OFF[k]
-    o = soft([(-w, mid - h), (w, mid - h), (w, mid + h), (-w, mid + h)], [.075 - .012 * k] * 2 + [.040 - .006 * k] * 2, 5.0)
-    ps = [slab("BOOM COLLAR", mat, grown(o, .013), FRONT, s - .085, s, .004, node, holes=[grown(o, -.002)], seg=1)]
+TAILS = [0.0, .15, .22, .29]                                    # where each one begins
+
+
+def yoke(s1, top, S):
+    """What the long cylinder pushes, on section 2's roof: a plate with an eye for its rod, two ears round it. The next chains are anchored in it."""
+    from ..machine_parts import telehandler_inside as I
+    up = AXIS + SECTION[0][1] + .03
+    o = cut([(-.066, top - .01), (.066, top - .01), (.066, up), (.055, .130), (-.055, .130), (-.066, up)], .02)
+    bores = [circle(s * c.lane, c.stud[1], .0115, 14)[::-1] for c in I.cascades(S, AXIS) if c.of == 3 for s in (1, -1)]
     if light():
-        return []
-    (w2, h2), low = SECTION[k + 1], AXIS + OFF[k + 1]
-    for y, z, a, b in ((0, low + h2 + .006, .060, .011), (0, low - h2 - .006, .045, .011), (w2 + .005, low, .010, .080), (-w2 - .005, low, .010, .080)):
-        ps.append(rbox("WEAR PAD", "plate_white", (.030, 2 * a, 2 * b), (s - .008, y, z), .003, 1, node))
-    for y in (-.06, .06):
-        ps += bolt((s - .042, y, mid + h + .013), (0, 0, 1), .013, node=node)
-        ps += [q for sg in (1, -1) for q in bolt((s - .042, sg * (w + .013), mid + y), (0, sg, 0), .013, node=node)]
-    return ps
+        return [slab("RAM YOKE", "blackpaint", o, FRONT, s1 - .070, s1 - .030, .005)]
+    ps = [slab("RAM YOKE", "blackpaint", o, FRONT, s1 - .070, s1 - .030, .005, holes=[circle(0, .066, .040, 20)[::-1], *bores])]
+    ps += [slab("RAM EAR", "blackpaint", cut([(s1 - .040, .020), (s1 + .035, .020), (s1 + .080, .066), (s1 + .035, .112), (s1 - .040, .112)], [.004, .03, .04, .03, .004]), SIDE, y, y + .014, .003) for y in (-.056, .042)]
+    return ps + [slab("YOKE RIB", "blackpaint", [(s1 - .150, top - .002), (s1 - .068, top - .002), (s1 - .068, .010)], SIDE, y - .004, y + .004, 0) for y in (-.024, .024)]
 
 
 def _loop(a, da, b, db, long):
@@ -622,13 +624,12 @@ def boom(m, pose):
     """Four boxes in each other; the ram that pushes them out lies on top, the one that lifts them under it."""
     out = E1 * float(pose.get("reach", 0))
     nodes = ("boom", "boom_2", "boom_3", "boom_4")
+    from ..machine_parts import telehandler_17 as T17, telehandler_inside as I
+    S = boxes()
+    here = sys.modules[__name__]
     for k in range(4):
-        mat = "body" if k == 0 else "greypaint" if k < 3 else "greypaint"
-        s0 = -.10 if k == 0 else [0, .15, .22, .29][k]
-        ps = [_tube_of("BOOM", k, s0, FRONTS[k], nodes[k], mat)]
-        if k < 3:
-            ps += _collar(k, FRONTS[k], nodes[k], "body" if k == 0 else "blackpaint")
-        m.parts += placed(on_boom(ps, nodes[k]), pose, k)
+        m.parts += placed(on_boom(T17._tube(here, None, S, k, 4, "body" if k == 0 else "greypaint") + I.on_box(here, S, AXIS, k) + (I.behind(here, S, AXIS) if k == 0 else []), nodes[k]), pose, k)
+    m.parts += placed(on_boom(I.standing(S, AXIS, out, E1, DETAIL[0]), "chains"), pose)
     N = "boom"
     w, h = SECTION[0]
     ps = []
@@ -642,10 +643,7 @@ def boom(m, pose):
     if not light():                                                                                                         # the tube its pin runs in, and the box closed round it
         ps += [tube("BOOM PIN TUBE", "body", [(0, -w - .001, 0), (0, w + .001, 0)], .084, 40, N),
                slab("BOOM END", "body", soft([(-w, AXIS - h), (w, AXIS - h), (w, AXIS + h), (-w, AXIS + h)], [.075, .075, .040, .040]), FRONT, -.102, -.088, .003, N,
-                    holes=[rounded([(-.125, AXIS - .110), (.125, AXIS - .110), (.125, AXIS + .150), (-.125, AXIS + .150)], .05, 6)[::-1]]),
-               slab("CHAIN PLATE", "blackpaint", rounded([(-.105, AXIS - .160), (.105, AXIS - .160), (.105, AXIS - .015), (-.105, AXIS - .015)], .015, 3), FRONT, .100, .120, .003, N)]
-        ps += [q for y in (-.055, .055) for q in few([tube("CHAIN ANCHOR", "zinc", [(-.010, y, AXIS - .080), (.30, y, AXIS - .080)], .013, 12, N), tube("CHAIN ANCHOR", "zinc", [(.075, y, AXIS - .080), (.100, y, AXIS - .080)], .024, 6, N), tube("CHAIN ANCHOR", "zinc", [(.048, y, AXIS - .080), (.070, y, AXIS - .080)], .024, 6, N)])]
-        ps += [q for k, y in enumerate((-.045, 0, .045)) for q in hose([(1.6, y, AXIS + .130), (.55, y, AXIS + .130), (.27, y, AXIS + .128), (.15, y, AXIS + .085), (.06, y * 1.3, AXIS + .020), (.09, y * 1.5, AXIS - .040 - .012 * k)], .0125, N)]
+                    holes=[rounded([(-.125, AXIS - .160), (.125, AXIS - .160), (.125, AXIS + .150), (-.125, AXIS + .150)], .05, 6)[::-1]])]
     if light():
         ps.append(tube("EXTEND RAM", "blackpaint", [(.55, 0, .062), (4.40, 0, .062)], .072, 6, N))
     else:
@@ -658,16 +656,14 @@ def boom(m, pose):
         # two pipes beside it, in clamps
         zz = AXIS + h + .022
         for k, y in enumerate((.112, .138)):
-            far = bent([(4.24, y, zz), (4.32, y, zz), (4.32, .080, .040), (4.32, .060, .050)], .03) if k == 0 else bent([(4.24, y, zz), (4.345, y, zz), (4.345, y, AXIS + h - .01)], .03)
+            far = bent([(4.14, y, zz), (4.22, y, zz), (4.22, .080, .040), (4.22, .060, .050)], .03) if k == 0 else bent([(4.14, y, zz), (4.245, y, zz), (4.245, y, AXIS + h - .01)], .03)
             ps.append(tube("PIPE", "zinc", list(bent([(.29 + .06 * k, .185, .046), (.29 + .06 * k, .150 - .02 * k, .046), (.80 + .06 * k, y, zz), (1.05, y, zz)], .05))[:-1] + [np.array(q) for q in far], .009, 10, N))
         ps += [tube("PIPE", "zinc", bent([(.41, .185, .046), (.41, .105, .046), (.72, .100, .040), (.76, .066, .060)], .03), .009, 10, N)]
         ps += [q for s in (1.3, 2.3, 3.2, 4.0) for q in clip((s, .125, AXIS + h), (0, 0, 1), (1, 0, 0), 2, .0095, N)]
     m.parts += placed(on_boom(ps, N), pose)
     # its rod: from the gland to the yoke on the second section, as long as that is out
     s1 = FRONTS[1] + .055
-    yoke = [slab("RAM YOKE", "blackpaint", cut([(-.150, AXIS + SECTION[1][1] - .01), (.150, AXIS + SECTION[1][1] - .01), (.120, AXIS + h + .03), (.055, .130), (-.055, .130), (-.120, AXIS + h + .03)], .03), FRONT, s1 - .070, s1 - .030, .005, "boom_2")]
-    yoke += seen([revolve("RAM NUT", "zinc", [(0, .030), (.050, .030), (.050, 0), (0, 0)], 6, "x", 20).moved(t=(s1 - .030, 0, .066), node="boom_2")])
-    m.parts += placed(on_boom(yoke, "boom_2"), pose, 1)
+    m.parts += placed(on_boom(yoke(s1, AXIS + OFF[1] + SECTION[1][1], S) + seen([revolve("RAM NUT", "zinc", [(0, .030), (.040, .030), (.040, 0), (0, 0)], 6, "x", 20).moved(t=(s1 - .030, 0, .066))]), "boom_2"), pose, 1)
     m.parts += placed(on_boom([tube("EXTEND RAM ROD", "chrome", [(4.30, 0, .066), (s1 - .040 + out, 0, .066)], .0455, 28, "boom_2")], "boom_2"), pose)
     # the ram that lifts
     a0, b0 = np.array(LIFT_A), np.array(LIFT_B)

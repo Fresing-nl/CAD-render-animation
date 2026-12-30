@@ -296,16 +296,22 @@ def apart(v) -> float:
 
 
 def leg_at(far, p) -> tuple:
-    """(the foot's pin from the leg's pin, the leg's angle in degrees, how high the machine is lifted) at ``p`` % down."""
-    most = math.hypot(far / 2 + PIVOT, FOOT - LIFT - HIGH0)
-    L = TUCK + (most - TUCK) * ease((p - 5) / 65)
+    """(the foot's pin from the leg's pin, the leg's angle in degrees, how high the machine is lifted) at ``p`` % down. The foot comes down on its place and
+    stays there: while it carries, the leg grows by just what the machine rises, so its sole never rubs over the ground."""
+    side, up = far / 2 + PIVOT, LIFT * lifted(p)
+    if p >= TOUCH:
+        down = HIGH0 + up - FOOT
+        return math.hypot(side, down), -math.degrees(math.atan2(down, side)), up
+    L = TUCK + (math.hypot(side, HIGH0 - FOOT) - TUCK) * ease((p - 5) / 65)
     stowed = HIGH0 + TUCK * math.sin(math.radians(STOWED))
-    z, up = stowed + (FOOT - stowed) * ease(p / 78), LIFT * lifted(p)
-    return L, math.degrees(math.asin((z - up - HIGH0) / L)), up
+    return L, math.degrees(math.asin((stowed + (FOOT - stowed) * ease(p / TOUCH) - HIGH0) / L)), 0.0
+
+
+TOUCH = 78.0                            # at so many % its foot stands on the ground: from there on the legs lift
 
 
 def lifted(p) -> float:
-    return min(1.0, max(0.0, (p - 78) / 22))
+    return min(1.0, max(0.0, (p - TOUCH) / (100 - TOUCH)))
 
 
 def rig(v, base) -> Rig:
