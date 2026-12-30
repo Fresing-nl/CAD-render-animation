@@ -186,8 +186,63 @@ def build(t: T.Terrain, pl, gardens: bool = True, stop=None) -> Extras | None:
                 st.reach = A._settle(t, st)
         t.refresh_areas([r for st in new for r in st.areas()])
         _hold_water(t, pl, g, new, out)
+        _look_again(t, pl, new, out)
         _mow(t, pl, new)
     return out
+
+
+def _drop(t, pl, new: list, out: Extras, st, why: str) -> None:
+    """Takes a piece out of the lists again; a bridge or a tunnel is named as left open."""
+    new[:] = [s for s in new if s is not st]
+    if isinstance(st, A.Quay):
+        out.quays.remove(st.id)
+        return
+    what, ids, all_ = ("tunnel", out.tunnels, pl.tunnels) if isinstance(st, X.TunnelMouth) else ("bridge", out.bridges, pl.bridges)
+    ids.remove(st.id)
+    end = np.array(st.points[-1])
+    row = min(all_, key=lambda b: min(np.hypot(*(np.array(p) - end)) for p in (b.points[0], b.points[-1])))
+    out.leave(what, row.name or f"a {what}", why)
+
+
+def _look_again(t, pl, new: list, out: Extras) -> None:
+    """Every bridge on the finished ground: one whose neighbour's bank comes through its deck, or with a pier in water that
+    came there since, goes again."""
+    decks = [st for st in new if isinstance(st, X.Bridge) and st.carries != "jetty"]
+    if not decks:
+        return
+    wet = np.zeros(t.h.shape, bool)
+    for b in W.sync(t).bodies:
+        wet[b.win] |= b.wet
+    gone, streets = [], R.roads(t)
+    for st in decks:
+        r = st.road()
+        L = r.line().length
+        s = np.arange(1.5, max(L - 1.5, 1.6), 0.5)
+        a, o = (v.ravel() for v in np.meshgrid(s, np.linspace(-0.9, 0.9, 7) * r.edge, indexing="ij"))
+        p = r.place(a, o)
+        why = "the ground beside it is higher" if (t.height(p[:, 0], p[:, 1]) > r.z_centre(a) + 0.12).sum() > 2 else ""
+        ends = r.place(np.array([0.0, L]), np.zeros(2))
+        z = r.z_centre(np.array([0.0, L]))
+        for road in streets if not why else ():
+            x0, y0, x1, y1 = road.bounds()
+            if not ((ends[:, 0] > x0) & (ends[:, 0] < x1) & (ends[:, 1] > y0) & (ends[:, 1] < y1)).any():
+                continue
+            rs, ro, ra, near = road.locate(ends[:, 0], ends[:, 1], far=road.edge + 1.0)
+            if (near & (ra <= 0.5) & (np.abs(ro) < road.edge + 0.5) & (np.abs(road.z_centre(rs) - z) > 1.0)).any():
+                why = "the streets at its end lie at different heights"
+        if st.piers:
+            a, o = (v.ravel() for v in np.meshgrid(np.array(st.piers), np.linspace(-0.7, 0.7, 5) * r.edge, indexing="ij"))
+            p = r.place(a, o)
+            j, i = P.Grid.of(t).cell(p[:, 0], p[:, 1])
+            if wet[j, i].any():
+                why = "water where its pier would stand"
+        if why:
+            gone.append(st)
+            _drop(t, pl, new, out, st, why)
+    if gone:
+        with t.still():
+            t.stamps = [s for s in t.stamps if not any(s is st for st in gone)]
+        t.refresh_areas([r for st in gone for r in st.areas()])
 
 
 def _hold_water(t, pl, g: _Ground, new: list, out: Extras) -> None:
@@ -218,16 +273,7 @@ def _hold_water(t, pl, g: _Ground, new: list, out: Extras) -> None:
             return
         put(rows, False)
         if len(rows) == 1:
-            st = rows[0]
-            new[:] = [s for s in new if s is not st]
-            if isinstance(st, A.Quay):
-                out.quays.remove(st.id)
-                return
-            what, ids, all_ = ("tunnel", out.tunnels, pl.tunnels) if isinstance(st, X.TunnelMouth) else ("bridge", out.bridges, pl.bridges)
-            ids.remove(st.id)
-            end = np.array(st.points[-1])
-            row = min(all_, key=lambda b: min(np.hypot(*(np.array(p) - end)) for p in (b.points[0], b.points[-1])))
-            out.leave(what, row.name or f"a {what}", "water would run out through the ground it needs")
+            _drop(t, pl, new, out, rows[0], "water would run out through the ground it needs")
             return
         keep(rows[:len(rows) // 2])
         keep(rows[len(rows) // 2:])
@@ -336,7 +382,8 @@ def _bridges(t, pl, g: _Ground, names, out: Extras) -> list:
                 out.leave("bridge", said, why or "its line folds")
     for st in decks:
         ln = st.road().line()
-        g.busy |= np.isfinite(P.near(g.g, ln.xy[:-4:4], ln.xy[4::4], st.half + 0.5)) if len(ln.xy) > 8 else False
+        q = np.vstack([ln.xy[:-1:4], ln.xy[-1:]])
+        g.busy |= np.isfinite(P.near(g.g, q[:-1], q[1:], st.half + 0.75))
     return new
 
 
@@ -428,8 +475,10 @@ def _one_bridge(t, g: _Ground, q, bs, decks, names):
     S_, O_ = np.meshgrid(s, O, indexing="ij")
     Q = r.place(S_.ravel(), O_.ravel()).reshape(len(s), len(O), 2)
     x, y = Q[..., 0], Q[..., 1]
-    if (g.on("house", x[:, 1:4], y[:, 1:4]) & g.inside(x[:, 1:4], y[:, 1:4])).any():
+    if (g.on("house", x, y) & g.inside(x, y)).any():
         return None, "a building stands in its way"
+    if (~g.inside(x, y, 0.0) & (np.minimum(s, L - s)[:, None] > 4.0)).any():
+        return None, "it reaches out of the square"
     wet = g.on("wet", x, y).any(1)
     ground = np.asarray(t.height(x, y), float)
     # what passes under it: per metre the height the deck's underside needs there
@@ -623,15 +672,17 @@ def _one_mouth(t, g: _Ground, r, k: int):
         return None
     st.on_ground(t)
     # its walls stand beside this street only
-    q = np.linspace(0.0, st.road().line().length, 25)
+    q = np.linspace(0.0, st.road().line().length, max(25, int(long)))
     for side in (1.0, -1.0):
         for o in (st.face + 0.3, st.face + st.body):
             w = st.road().place(q, np.full(len(q), side * o))
-            deep = np.asarray(t._bilinear(t.base, w[:, 0], w[:, 1]), float) - st.road().z_centre(q) > X.RAMP_WALL
+            down = np.maximum(np.asarray(t._bilinear(t.base, w[:, 0], w[:, 1]), float), t.height(w[:, 0], w[:, 1])) \
+                - st.road().z_centre(q)
+            deep = down > X.RAMP_WALL
             if (deep & ((g.at("street", w[:, 0], w[:, 1]) < 0.15) | g.on("house", w[:, 0], w[:, 1])
                         | (g.at("rail", w[:, 0], w[:, 1]) < 0.3) | g.on("wet", w[:, 0], w[:, 1]))).any():
                 return None
-            if (deep & (g.at("path", w[:, 0], w[:, 1]) < 0.1)).any():
+            if ((down > 0.1) & (g.at("path", w[:, 0], w[:, 1]) < 0.3)).any():
                 return None
     # … and so does the block over the dark
     a, o = np.meshgrid(np.arange(0.0, X.MOUTH + st.body + 1.0, 0.5), np.linspace(-1.0, 1.0, 15) * (st.face + st.body + 0.3))
@@ -1091,13 +1142,14 @@ def _gardens(t, pl, g: _Ground, names, out: Extras) -> list:
 
 
 def _apart(g: _Ground, line) -> list:
-    """A hedge's line without the stretches where a neighbour's stands already."""
+    """A hedge's line without the stretches where a neighbour's stands already or a path runs."""
     q = np.array(line, float)
     if len(q) < 2:
         return []
     at = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(q, axis=0).T))])
     s = np.arange(0.0, at[-1] + 0.25, 0.25).clip(0.0, at[-1])
-    free = g.at("edges", np.interp(s, at, q[:, 0]), np.interp(s, at, q[:, 1])) >= 0.85
+    x, y = np.interp(s, at, q[:, 0]), np.interp(s, at, q[:, 1])
+    free = (g.at("edges", x, y) >= 0.85) & (g.at("path", x, y) >= 0.4)
     if free.all():
         return [line]
     return [[(round(float(x), 3), round(float(y), 3)) for x, y in _cut(q, at, float(s[a]), float(s[b]))]

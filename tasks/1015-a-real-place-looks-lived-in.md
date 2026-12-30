@@ -27,6 +27,40 @@ Everything exists already and is only not used by a real place: bridges since 06
 
 **Done when:** all points, each with a test · an independent tester with 0863a's ten nasty maps and 20 invented ones by chance: nothing stands in a street · **pictures for the owner's OK** ("WAITING FOR YOU:"): 0863c's village and harbour again, the same cameras, before beside after (`tasks/OWNER-PAGES.md`) · one `[full run]`, report, queue.
 
+## Design (1015a)
+
+- `core/extra_pieces.py`: the new pieces as terrain stamps (bridge, also a jetty on piles; tunnel mouth; hedge / wall / wooden fence;
+  garden) and their shapes. The quay and the metal fences are 0860g's own pieces.
+- `core/place_extras.py`: `build(t, place, gardens)` after the crossings, before the plants: tunnels, bridges, quays, jetties, fences,
+  gardens – each kept clear of what stands already. What cannot be built is named with its reason.
+- **An own bridge piece instead of 0629e's decks:** those carry a street of the user's over a street of his; the map's bridges end on
+  streets that are drawn already, at given heights, over water or rails, and need a pier plan. `road_decks.py` stays as it was.
+- `blender/maker_extras.py`, `ops_extras.py`, `ui_extras.py`: one object per piece, picked, changed or removed one by one.
+
+## Report (1015a)
+
+**Chat / date:** Claude Code on the web, 30 Dec 2026, Opus · Medium.
+
+**What changed:** points 1–7 as asked. Files outside the area, each with one or two lines so that the new pieces are known there:
+`ground_cut.py`, `ground_drag.py`, `lifting_around.py`, `web3d_around.py`, `terrain.py`, `real_place.py`, `real_roads.py`,
+`ui_real_place.py`.
+
+**Tested and measured** (web machine, 4 cores, no graphics card):
+- 1 km² of dense town, 1,150 buildings, both runs side by side, with every check in: 58.2 s and 3.60 GB without, 70.6 s and 3.78 GB
+  with the gardens = 1.21 x the time, 1.05 x the memory (allowed 1.3).
+- Independent tester (a subagent that did not write the code): the ten nasty maps, 20 maps by chance, 34 worst cases, two more. First
+  run: 25 of 66 faulty (quays that dug the other bank away, gates shut across a street, fences through gardens …); now 0 of 66.
+- Then 150 more maps by chance: 3 still have a fault: a footbridge's railing in the bend of its own path, a yard lane with some ground
+  over it (no piece near), and one of two bridges whose streets lie only 1 m apart (its end reads as a step). Not mended.
+- The tests of the area: 235 passed.
+
+**Subagents:** one, the independent tester. **Model and effort:** right; the geometry of the bridges and quays was at its upper end.
+
+**Open points / follow-up tasks:**
+- Railway bridges and tunnels are named as left open.
+- Harbour picture: a heap of sand at one end of a quay, where the invented ground makes a step of 4 m.
+- Two streets that meet at different heights right at a bridge's end (the map reader's): the bridge stays open and is named.
+
 # 1015b – Fronts of houses (when 0820c and 0863f are on `main`)
 
 Windows, doors, sills, gutters, chimneys and house numbers on the plain buildings of a place, by kind, age and country, from a number so that it stays the same. Near: real depth; far: a picture. Ten looks for the owner to pick from first. The lead completes this brief when it can start.
