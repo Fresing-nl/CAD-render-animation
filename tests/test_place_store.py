@@ -446,3 +446,24 @@ def test_the_map_is_kept_packed_as_it_came():
     m = mapdata.read(SV.MAP)
     assert P.map_got(raw, m, "x").files.popitem()[1] == raw
     assert gzip.decompress(P.map_got(SV.MAP, m, "x").files.popitem()[1]) == SV.MAP
+
+
+def test_the_box_holds_the_whole_square_up_to_where_the_maps_end():
+    """Task 0976h: near a pole the box did not even hold its own middle; beyond 85 degrees there is no map: refused."""
+    import numpy as np
+    from fresing_render.core import geo, real_place
+    for lat in (-85.0, -60.0, 0.0, 52.0, 71.2, 80.0, 85.0):
+        for lon in (0.0, 5.0, 179.999):
+            for side in (100.0, 1000.0, real_place.SIZE_MOST):
+                sq = P.Square.of(lat, lon, side)
+                s, w, n, e = sq.box()
+                x0, y0, x1, y1 = real_place.rect_of(side, side)
+                x, y = (g.ravel() for g in np.meshgrid(np.linspace(x0, x1, 41), np.linspace(y0, y1, 41)))
+                la, lo = geo.Local(lat, lon).ll(x, y)
+                assert s <= la.min() and la.max() <= n and s < lat < n
+                assert (((lo - w) % 360.0) <= ((e - w) % 360.0)).all()
+    for lat in (89.999, 90.0, -90.0, 85.01, -86.0):
+        with pytest.raises(P.PlaceStoreError, match="Pole: the maps end at 85 degrees"):
+            P.Square.of(lat, 0.0, 1000.0)
+        with pytest.raises(P.PlaceStoreError, match="Pole"):
+            P.Square.from_data({"lat": lat, "lon": 0.0, "width": 1000.0, "depth": 1000.0})
