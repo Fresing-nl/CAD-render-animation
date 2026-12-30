@@ -276,6 +276,10 @@ def couplings(b, t, X, look):
             k += 1
         side = s * look < 0                                     # the couplings on the left at the back, on the right in front
         b.add(slab("COUPLING PANEL", "galv" if side else FRAME, [(s * y, z) for y, z in o], FRONT, X(.040), X(.032), 0, holes=() if side else [circle(s * y, z, r * .92, 10) for y, z, r in hs]))
+        # A four-port manifold bolted to the first transverse deck rib.
+        if side and hs:
+            rib = t.spacing / 2 - .36
+            b.block("HOSE MANIFOLD", "steel", (.05, .32, .075), (X(rib - .03), s * (w - .37), -e + .065), .004, 1)
         for i, (y, z, r) in enumerate(hs) if side else ():
             b.add(tube("QUICK COUPLING", "steel", [(X(.075), s * y, z), (X(.028), s * y, z)], r * .74, 6))
             if i % 4 == 3:                                      # one without its cap: a dark mouth
@@ -283,7 +287,7 @@ def couplings(b, t, X, look):
             else:
                 b.add(tube("QUICK COUPLING CAP", CAPS[i % len(CAPS)], [(X(.030), s * y, z), (X(.030) + way * .6, s * y, z)], r * .95, 10))
             if i < 4:
-                b.add(tube("END HOSE", "rubber", [(X(.07), s * y, z), (X(.15), s * y, z + .01), (X(.24), s * (y - .10), -e + .03), (X(.34), s * (y - .16), -e + .05)], r * .42, 5, spline=1))
+                b.add(tube("END HOSE", "rubber", [(X(.07), s * y, z), (X(.15), s * y, z + .01), (X(.24), s * (y - .10), -e + .03), (X(rib - .05), s * (w - .49 + .08 * i), -e + .06)], r * .42, 5, spline=1))
     b.block("SOCKET BOX", "black", (.05, .16, .07), (X(.050), 0, -e - .052), .006, 1)
     for k in range(3):
         b.add(tube("SOCKET", "alu", [(X(.030), .05 - .05 * k, -e - .052), (X(.004), .05 - .05 * k, -e - .052)], .016, 6))

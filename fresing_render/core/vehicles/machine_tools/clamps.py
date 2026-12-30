@@ -263,6 +263,9 @@ def d_grabframe(v):
         b.add(*(plate("ARM EAR", "black", rounded([(0, zh - .12 * s), (.03 * s, zh - .14 * s), (.10 * s, zh), (.06 * s, zh + .055 * s), (0, zh + .05 * s)], .02 * s, v.pick(4, 2, 1)), SIDE, *sorted((q * gap / 4 + e * .040 * s, q * gap / 4 + e * .055 * s)), 0) for e in BOTH))
         b.add(rbox("RAM FOOT", "black", (.07 * s, .10 * s, .06 * s), (.035 * s, q * gap / 4, .52 * s), .004, 1))
     b.add(*(rbox("GRAB BEAM", "black", (.07 * s, W, .09 * s), (.035 * s, 0, z), .008, 1) for z in (zh - .08 * s, .52 * s)))
+    # A pair of supply sockets on the back of the lower grab beam.
+    if v.near:
+        b.add(rbox("FEED BLOCK", "castiron", (.08 * s, .14 * s, .18 * s), (-.04 * s, 0, .59 * s), .005, 1))
     valve(b, s, .06 * s, .62 * s, 2)
     b.boxes.append(((.07 * s, W, zh), (.035 * s, 0, zh / 2)))
     return b.done()

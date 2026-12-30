@@ -22,8 +22,9 @@ def rig(v, base) -> Rig:
             Put("hook_block", {"r": round(.17 * s, 3)}, "hook", (x + L + .38 * s, y, z - .10 * s - .90 * s), "arm")]
     mx, mz = x - 1.9 * s, z + 3.1 * s                                 # the mast's head behind the boom's foot, on the upper part
     puts.append(Put("gantry", {"sizes": (round(mx - x, 3), round(mz - z, 3)), "wide": round(h * .9, 3), "r": round(.05 * s, 3), "drop": round(z - v.ring[2] - .08, 3)}, base, (x, y, z), "arm"))
-    head = (x + L - .3 * s, z + .42 * h)
-    lines = [Line(f"pendant_{k + 1}", "Pendant rope", base, lambda at, p, q=q: [(mx, y + q, mz), tuple(at("boom", (head[0], y + q, head[1]), base))], "rope", {"r": round(.014 * s, 4)}, False) for k, q in enumerate((h * .36, -h * .36))]
+    # The pendant pin spans the two upper chords at the tapered head.
+    head = (x + round(L, 2), z + .11 * h)
+    lines = [Line(f"pendant_{k + 1}", "Pendant rope", base, lambda at, p, q=q: [(mx, y + q, mz), tuple(at("boom", (head[0], y + q / 2, head[1]), base))], "rope", {"r": round(.014 * s, 4)}, False) for k, q in enumerate((h * .36, -h * .36))]
     lines.append(Line("hoist_rope", "Hoist rope", base, lambda at, p: [(x - 1.0 * s, y, v.deck + .02), tuple(at("boom", (x + L * .5, y, z + h * .62), base)), tuple(at("boom", (x + L + .10 * s, y, z + h * .30), base)), tuple(at("hook_line", (x + L + .16 * s + .05 * s, y, z - .10 * s + .21 * s), base))], "rope", {"r": round(.011 * s, 4)}, False))
     lines.append(Line("hook_rope", "Hoist rope to the hook", "hook_line", lambda at, p: [(x + L + .38 * s, y, z - .10 * s), tuple(at("hook", (x + L + .38 * s, y, z - .10 * s - .74 * s), "hook_line"))], "rope", {"r": round(.011 * s, 4)}, False))
     low = z + L * math.sin(math.radians(MOVES[0].rest)) - 2.2 * s
@@ -45,6 +46,7 @@ def lattice(v):
     C = {(a, c): [(x, a * h * k(x), c * h * k(x)) for x in xs] for a in (1, -1) for c in (1, -1)}
     for q, P in C.items():
         b.add(tube("CHORD", "body", [P[0], P[1], P[-2], P[-1]], r, v.pick(12, 6, 3)))
+    b.add(tube("PENDANT PIN", "steel", [(L, -.42 * h, .22 * h), (L, .42 * h, .22 * h)], r, v.pick(12, 6, 3)))
     if v.near:
         for i in range(len(xs) - 1):
             for q1, q2 in (((1, 1), (1, -1)), ((1, -1), (-1, -1)), ((-1, -1), (-1, 1)), ((-1, 1), (1, 1))):
