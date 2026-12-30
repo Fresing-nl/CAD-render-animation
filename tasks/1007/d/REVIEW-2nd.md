@@ -273,3 +273,30 @@ The same 868 seconds gave very different answers because the longest file, worke
 
 In `test_lifting_drawing_independent.py:1354–1360`, every point goes through a Python loop over polygons. `_inside_convex:188` recalculates area, edge length and direction for each point. With the actual app and checked fixtures I measured **94,660 points and 23 polygons per step**, five steps. Use the same signed cross product, skip edges shorter than 1e−12, compare to −0.005, precompute each edge once, take 512 remaining points at a time in NumPy. In memory, thread CPU seconds for **all** points were 0.263 / 0.284 / 0.347 / 0.305 / 0.305. All inside. For 256 evenly spaced indices per step the original scalar calculation alone took 0.191 / 0.165 / 0.197 / 0.205 / 0.226. Zero differences on those 1,280 samples. This is the predicate only. Keep the independent scalar as a reference on known outside, boundary, reversed and degenerate cases and compare every verdict once before switching.
 
+
+## UI peers — what fails without a real window
+
+The following are **peer-only experiments**. I could run 5.2.3 as a Python module. There was no matching installed GUI executable for these probes. A failed peer here includes an exception or an expected refusal that no longer happened. It says nothing about an actual click or whether the UI case itself visits every line. Picking lines reached by the peer deliberately favours it. Some branches are irrelevant to the observed inputs or have equivalent outcomes.
+
+Repeat using `tests/test_<peer>.py`, direct calls at the listed definition lines. Trace executed lines on a clean call. In `fresing_render/core/<module>.py` independently negate the stated `if` or inline conditional with Python's AST in memory, compile and substitute only the containing function's code, restore, rerun the clean control. Use separate clean processes for vehicle registrations. + means one or more of the specified peers failed, − means none. All final controls green. The sequences below are **ten separate changes per row**.
+
+| Rank | Production module and changed lines | Peer and definition lines | Seen |
+|---|---|---|---:|
+| 5 | vehicles/spec 269+ 290+ 293+ 297+ 320+ 321+ 327+ 335+ 340+ 346+ | vehicles_core 74,83,197,207 | 10 |
+| 7 | surroundings 96+ 97− 192+ 195+ 197+ 199+ 201+ 222+ 230+ 231+ | surroundings 28,80,86,92,98,115,128 | 9 |
+| 9 | lifting_setup 52+ 53+ 65− 69− 77− 94+ 96+ 100+ 116+ 121− | lifting_setup 46,56,80,104,122,144,156,171 | 6 |
+| 13 | pick 28+ 30+ 32+ 34+ 35+ 45+ 47+ 64+ 67+ next_depth advance two levels+ | click_pick 22,32,39,43,54,64 | 10 |
+| 21 | queue_store 341+ 349+ 373+ 375+ 388+ 390+ 424+ 463+ 477+ 524+ | queue_store 162,178,191,202 | 10 |
+| 24 | callouts 137+ 140+ 143+ 211+ 212+ 213+ 226− 228+ 238− 241− | video_labels 33,48,64,71,78,90,98,105 | 7 |
+| 25 | lifting_reach 90+ 93+ 97+ 101+ 121+ 122 outer+ 122 inline− 124+ 134− 151+ | lifting_reach 96,114,123,130,154,171,180,188,212,221,229 | 8 |
+| 28 | moving_water 97+ 115+ 122− 128− 129− 130+ 136− 148− 150− 260− | moving_water 70,79,92,99,108,122,136 | 3 |
+| 30 | machining 120+ 122+ 140− 145− 153− 156− 157− 159− 170− 181+ | machining_core 88,95,104,111 | 3 |
+| 34 | soil 135− 137+ 139+ 140+ 154+ 155− 165+ 170− 177+ 179− | soil 15,152,164,277,319,333 | 6 |
+| 40 | workshop_gen 80+ 98+ 107+ 162+ 184+ 188+ 191+ 192+ 194+ 197+ | workshop_gen 61,71,94,132,143,163,196,208,224 | 10 |
+
+* **1** has the ten hover changes above. **3** has its own ten. Remove UNDO or REGISTER individually on Quick look, crane Save and crane Check (`blender/ops_video.py:137`, `ops_setup_crane.py:761,893`), remove the setup cache handler from load_post, undo_post or redo_post, or leave its cache uncleared (`setup_crane.py:138`). `test_crane_check_job_0683.py:47,55` caught all ten under bpy. Removing REGISTER can fail a declaration check without emulating a live crash.
+* **8.** Change `blender/lesson.py:793 tick` one guard at a time. Reverse the no-step check, skip point phase, presume already done, wait 10,000 s before fallback, omit do_step, skip done phase, ignore Play on, wait 900 s or omit next_step. `test_lessons_independent.py:317` caught all nine. :146 caught none. Removing tick's client-lock check was the tenth. Both passed. That result alone cannot show whether another layer also prevented the edit.
+* **39.** `core/window_place.py:26 first_place`. Remove cycling, ignore step scaling, ignore left inset, ignore right inset, reverse horizontal step, divide spare room by three, clamp left with min, reverse vertical step, subtract height instead of adding, or lose top gap. `test_window_place.py:21–55` caught all ten. A window that closes during a panel redraw can still crash with correct placement numbers.
+
+Two discarded exploratory runs matter for replication. A vehicle registration fault changed the next control in the same interpreter, so the numbers above use isolated children. Calling maker_generate without its registration fixture failed before mutation. The reported peer is the clean core workshop generator.
+
