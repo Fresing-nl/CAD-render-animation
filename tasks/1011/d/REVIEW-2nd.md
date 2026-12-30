@@ -1,7 +1,7 @@
-**1011d · Roads and rails · 30 Dec 2026 · No, hold the combined release.**  
-Keep 1006b (already in 0.2.734). Follow up on wrong-level lorries and missing lanes.  
-0904c is first, now on train 0.2.737. Hold for the cut through an existing bridge and the exposed ground.  
-0989 follows 0904c. Require the final road height check when a railway bank reaches a pin.  
+**1011d · Roads and rails · 30 Dec 2026 · No, hold the combined release.**<br>
+Keep 1006b (already in 0.2.734). Follow up on wrong-level lorries and missing lanes.<br>
+0904c is first, now on train 0.2.737. Hold for the cut through an existing bridge and the exposed ground.<br>
+0989 follows 0904c. Require the final road height check when a railway bank reaches a pin.<br>
 0629f goes last. Wait for pier and headroom checks, the owner's picture approval and the full run.
 
 ## Findings
@@ -24,7 +24,7 @@ Numbers stay fixed for the follow-ups in `tasks/answers/2026-12-30.md` and 1016a
 
 `blender/vehicle_sets.py:286–290,404–417,81–88,57–64` passes only XY and starts at terrain height for Road. The 0.4 m wheel search cannot reach the deck. Choosing the highest surface everywhere would put traffic from underneath on top.
 
-**4. A yellow 3.00 m pin draws at 2.743 m, also after reopening.** In the Diamond scene draw a normal road beside Exit 1 through (−270, 116), (−150, 116), (−30, 116). Pin the middle at 3 m. Lay a GB side track from (−240, 122.6) to (−65, 122.6) at 0.60 m. The road profile peaks at 4.21% grade. The panel reads 3.00 m, both problem lists are empty, yet the centre of the asphalt is 2.74326 m. Even moving the track out to y = 123 leaves just 2.92162 m. The road and bed do not overlap in plan. The bank does.
+**4. A yellow 3.00 m pin draws at 2.743 m, also after reopening.** In the Diamond scene draw a normal road beside Exit 1 through (−270, 116), (−150, 116), (−30, 116). Pin the middle at 3 m. Lay a GB side track from (−240, 122.6) to (−65, 122.6) at 0.60 m. The road profile peaks at 4.21% grade. The panel reads 3.00 m, both problem lists are empty, yet the centre of the asphalt is 2.74326 m. At y = 123 the drawn height is still only 2.92162 m. The road and bed do not overlap in plan. The bank does.
 
 `core/roads.py:2120–2129` checks the road's own section. `blender/ops_maker_roads.py:171–173` reads that profile too. The drawn road uses the terrain after the track has cut it (`core/rail_bed.py:265–297`, `core/roads.py:1976–1987`). The 2 cm warning misses the difference.
 
@@ -32,26 +32,13 @@ Numbers stay fixed for the follow-ups in `tasks/answers/2026-12-30.md` and 1016a
 
 `blender/maker_roads.py:656–659,761–765` clips the ribbon and unhides ground separately. `core/rail_ways.py:64–74` restores the whole cell if one corner is inside. The interpolated asphalt left over the rest of the cell can be buried. The separate absence of railway bridges and level-crossing panels is already in 0904c's report.
 
-**6. “All roads” leaves 1.45 km of motorway empty.** Put the Diamond on A1 as in 2. Pick Along a road → All roads, trucks only, gap 30 m, draw 5. Inspect the offered lanes. A1 stops at x = −725.28, A1 (2) starts at +725.28. There is no through lane between them and no slip lane. In the mixed scene 116 placements were planned, zero on the central motorway or its slips. The outside pieces correctly put eastbound lorries at y = +8 and westbound at −8. Changing to three then four lanes each way moved the outer lane centres to ±11.6 and ±15.2 m on both pieces.
+**6. “All roads” leaves 1.45 km of motorway empty.** Put the Diamond on A1 as in 2. Pick Along a road → All roads, trucks only, gap 30 m, draw 5. Inspect the offered lanes. A1 stops at x = −725.28, A1 (2) starts at +725.28. There is no through lane between them and no slip lane. With B, the pinned road and the lorry from 3 in the scene, the planner gave 116 placements. None fell on the central motorway or its slips. The outside pieces correctly put eastbound lorries at y = +8 and westbound at −8. Changing to three then four lanes each way moved the outer lane centres to ±11.6 and ±15.2 m on both pieces.
 
 `core/road_interchange.py:795–831` splits A1. `blender/ops_vehicles.py:752–754` offers every road, but `blender/vehicle_sets.py:281–290,331–333` only asks for ordinary road objects. The drive test in `tests/test_road_interchange_shapes.py:253–284` supplies its own paths directly from the strips. It bypasses this list.
 
 **8. One track takes 19 seconds to cut into the Diamond.** Repeat 7 on a 1600 × 800 m terrain. Time `rail_ways.clip(stamp, road_decks.drawn(t, iv))` with the mesh prepared before starting the timer. The 657,956-vertex mesh took 1.46 s of CPU to draw the first time and 0.28 s warm. Clipping alone took 19.04 s elapsed at +0.60 m and 19.26 s at −4.40 m. This delays redrawing the road even with enough headroom.
 
-Linux Cloud, AMD EPYC 9V74, four CPUs of quota, one thread for NumPy. In a separate profile at −4.40 m, 7,645 calls to `vstack` took 11.03 s of 19.89 s. `core/rail_ways.py:165–175` grows the full vertex and attribute arrays again for every cut edge. The editor calls it at `blender/maker_roads.py:656–659`.
-
-## Fix rows
-
-| Finding | Chat | Change | Files | Size |
-| --- | --- | --- | --- | --- |
-| 7 | 0904c with 0629f | Exclude bridge spans and supports from level cuts. Warn before an overlapping track breaks a crossing. | `rail_ways.py`, `road_decks.py`, `maker_roads.py` | L |
-| 1 | 0629f with 0904c | Reserve space for tracks when placing piers. Check again after rail edits and flag an impossible span. | `interchange_layout.py`, `road_interchange.py`, `maker_rails.py` | L |
-| 2 | 0629f | Check the lowest concrete above each rail against its actual top. Name the shortfall at that span. | `road_interchange.py`, `road_decks.py`, `rail_ways.py` | M |
-| 3 | 1016a (1006b) | Carry road identity and station to placement and start on that lane's surface. Test both levels at one XY. | `vehicle_sets.py`, `vehicles/many.py` | M |
-| 4 | 0989 with 0904c | Compare pins with the final surface, keeping bridge exceptions. Say when a railway bank moved it. | `roads.py`, `ops_maker_roads.py` | M |
-| 5 | 0904c | Match exposed ground to the actual cut edge. Test tile and asphalt heights on both sides. | `rail_ways.py`, `maker_roads.py` | M |
-| 6 | 1006b with 0629f | Include through and slip lanes in All roads. Keep the correct level, direction and shoulder through each join. | `vehicle_sets.py`, `road_interchange.py`, `road_decks.py` | L |
-| 8 | 0904c | Collect the new edges and append the vertices once. Time the final clipped mesh. | `rail_ways.py` | M |
+Linux Cloud, AMD EPYC 9V74, four CPUs of quota, OpenBLAS and OpenMP set to one thread. In a separate profile at −4.40 m, 7,645 calls to `vstack` took 11.03 s of 19.89 s. `core/rail_ways.py:165–175` grows the full vertex and attribute arrays again for every cut edge. The editor calls it at `blender/maker_roads.py:656–659`.
 
 ## Merge notes
 
@@ -91,3 +78,26 @@ Fetched main `979f138ee`, 1006b `03add0062` (already an ancestor), 0904c `b26779
 - At y = 8, downward rays on the rail heads read 0.199 m at the level cut, 0.598 m under the broken deck (7) and 8.001 m at the high crossing. The last sits on a dam. A real track bridge and level panels remain 0904g and 0904e work. After lowering the middle stretch, upward rays gave +3.200 m on concrete over −4.402 m rails.
 - Used `drive_plan.plan`, `drive.Underfoot` and `drive.places` at 4 fps with the tractor preset and the placed truck's measured footprint. Drove the two outer lanes in opposite directions and the pinned road. The high crossing takes the truck up the dam. In the first scene also drove the Diamond bridge, its four slip paths and B. Extending the raw slip paths into the roundabout centres raised step warnings there. I did not verify a routed turn around each island. Approaching B on its own road works (6.875 m near midspan). A truck put straight there fails (3). At y = ±8 and ±4.4 the underside of B at x = 1051.75 is 5.6425 m, lower asphalt 0.005 m, clear 5.6375 m.
 - The first mixed scene kept all eight track records and the measured pin error after save and reopen. Used only generic scenes. No private model or equipment found in the changes reviewed.
+
+**Local regression checks.** 558 passed, 360 warnings in 18 min 40 s with `OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q tests/test_{maker_rails,rail_draw,maker_interchange,road_interchange*,lanes_cabs_bogies,places_0989,roads}.py --disable-warnings --tb=short`. The 26 tour, PC check, function list and compatibility checks also passed on the same combined copy.
+
+## What I could not check
+
+- Used Blender’s Python module on Linux. I did not check the Windows editor, click through the panels, time GPU drawing or judge the owner’s pictures.
+- The high and level crossings use the geometry available in 0904c. I could not test a completed railway bridge, crossing panels or a train passing through all three crossings. The slip checks do not prove a complete routed drive through the roundabouts.
+- Local targeted tests only. No full release run or GitHub test run.
+
+**Reviewer.** Codex (GPT-6). The brief requests GPT-6.3 Astra · High. I could not verify the exact picker variant or effort in this session. High was appropriate for comparing the drawn meshes.
+
+## Fix rows
+
+| Finding | Chat | Change | Files | Size |
+| --- | --- | --- | --- | --- |
+| 7 | 0904c with 0629f | Exclude bridge spans and supports from level cuts. Warn before an overlapping track breaks a crossing. | `rail_ways.py`, `road_decks.py`, `maker_roads.py` | L |
+| 1 | 0629f with 0904c | Reserve space for tracks when placing piers. Check again after rail edits and flag an impossible span. | `interchange_layout.py`, `road_interchange.py`, `maker_rails.py` | L |
+| 2 | 0629f | Check the lowest concrete above each rail against its actual top. Name the shortfall at that span. | `road_interchange.py`, `road_decks.py`, `rail_ways.py` | M |
+| 3 | 1016a (1006b) | Carry road identity and station to placement and start on that lane's surface. Test both levels at one XY. | `vehicle_sets.py`, `vehicles/many.py` | M |
+| 4 | 0989 with 0904c | Compare pins with the final surface, keeping bridge exceptions. Say when a railway bank moved it. | `roads.py`, `ops_maker_roads.py` | M |
+| 5 | 0904c | Match exposed ground to the actual cut edge. Test tile and asphalt heights on both sides. | `rail_ways.py`, `maker_roads.py` | M |
+| 6 | 1006b with 0629f | Include through and slip lanes in All roads. Keep the correct level, direction and shoulder through each join. | `vehicle_sets.py`, `road_interchange.py`, `road_decks.py` | L |
+| 8 | 0904c | Collect the new edges and append the vertices once. Time the final clipped mesh. | `rail_ways.py` | M |
