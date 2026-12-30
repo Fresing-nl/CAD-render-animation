@@ -6,15 +6,13 @@ a ladder in front of the left one; the scissor and the legs in the machine's col
 """
 from __future__ import annotations
 
-import math
-
 import numpy as np
 
 from . import _lift as D
 from . import _people as P
 from . import runs
 from ._kit import Arm, Body, Legs, Move, Node, Put, Ram, Rig, Run, Shape
-from ._lift import FLAT, FRONT, K, SIDE, TOP, bolt, circle, drawn, few, rbox, revolve, rounded, signs, slab, tube
+from ._lift import FRONT, K, SIDE, TOP, bolt, circle, drawn, few, rbox, revolve, rounded, signs, slab, tube
 from .scissor_electric import BODY, BOTH, OUTR, bow, pocket, under_floor
 from .scissor_old import bar, side_rail
 from .scissors import DECK, DECK_REAR, HOW, LIFT, geo, low, rig as scissor_rig, work
@@ -25,7 +23,7 @@ FLIP = np.diag([-1.0, -1.0, 1.0])
 
 @drawn("body", limits=BODY_MOST)
 def frame(m, v):
-    g, n, W, wb = geo(v), dict(v.n), v.width, v.wheelbase
+    g, n, wb = geo(v), dict(v.n), v.wheelbase
     x1, x0, zu, zt, za, deep = v.nose + .070, v.rear, v.under, n["rim"], n["apron"], n["deep_z"]
     blk = "blackpaint"
     h = g.y_low + .045
@@ -154,7 +152,7 @@ def leg_rig(v, base) -> Rig:
     def down(p, at):
         t = p["legs"] / 100
         return REST * min(1.0, t / .7) + RISE * max(0.0, (t - .7) / .3)
-    for k, (a, b) in enumerate(v.legs[:2]):
+    for k in range(2):
         f, e, end = 1 if k == 0 else -1, "front" if k == 0 else "rear", v.nose + .070 if k == 0 else v.rear
         x = round(end + f * .185, 4)
         puts.append(Put("scissor_leg_beam", {"long": round(abs(x - end) + .02, 4), "wide": round(y - .10, 4), "side": f}, base, (x, 0.0, 0.0), "leg"))

@@ -9,9 +9,8 @@ from __future__ import annotations
 
 import math
 
-from . import _lift as D
 from ._kit import Arm, Move, Node, Number, Put, Ram, Rig, Shape, hose
-from ._lift import FRONT, K, SIDE, bolt, drawn, few, rbox, revolve, rounded, slab, tube
+from ._lift import K, SIDE, drawn, few, rbox, revolve, rounded, slab, tube
 
 MOST = 68.5                             # degrees the arms stand at when it is all the way up
 GAP = .010                              # metres between an inner and an outer arm
@@ -72,8 +71,7 @@ def seats(g) -> tuple:
 def rig(v, base) -> Rig:
     g = geo(v)
     xf, z0, L, n = g.xf, g.z0, g.L, work(v)[0]["pairs"]
-    paint, deck, front, back, sides = STYLES[v.look]
-    del paint
+    deck, front, back, sides = STYLES[v.look][1:]
     h0 = low(v, n)
     most = round(max(v.height - h0, .3), 2)
 

@@ -13,7 +13,7 @@ from . import _lift as D
 from . import _people as P
 from . import runs
 from ._kit import Arm, Body, Run, Shape
-from ._lift import FRONT, K, SIDE, TOP, bolt, circle, drawn, few, rbox, revolve, rounded, signs, slab, tube
+from ._lift import FRONT, K, SIDE, bolt, circle, drawn, few, rbox, revolve, rounded, signs, slab, tube
 from .scissor_electric import BODY, BOTH, OUTR, pocket, under_floor
 from .scissors import DECK, HOW, LIFT, STANDS, geo
 
@@ -56,7 +56,7 @@ def tub(m, v):
     # the boxes: batteries on the left, tank and pump on the right, a lid with louvres on each
     c = math.hypot(r, v.tyre_w / 2) + .035
     xa, xb = -c, xr + r + .045
-    yo, z0, z1 = W / 2 - .012, zu, zt - .012
+    yo, z0 = W / 2 - .012, zu
     ym = min(yi_, .26) - .01
     n0 = len(m.parts)
     m.add(D.rbox("SIDE BOX", "body", (xa - xb, yo - ym, za - .012 - z0), ((xa + xb) / 2, (yo + ym) / 2, (za - .012 + z0) / 2), .005, 1 if m.near else 0))

@@ -13,7 +13,7 @@ from . import _lift as D
 from . import _people as P
 from . import runs
 from ._kit import Body, Run, Shape
-from ._lift import FRONT, K, SIDE, TOP, arc, badge, bent, bolt, circle, drawn, few, rbox, revolve, rounded, shell, signs, slab, tube
+from ._lift import FRONT, K, SIDE, TOP, arc, badge, bent, bolt, circle, drawn, few, rbox, revolve, rounded, signs, slab, tube
 from .scissors import geo
 
 DECK_MOST = (15000, 3000, 300)
@@ -45,13 +45,6 @@ def side_door(m, x0, x1, z0, z1, y, latch=1):
           slab("LATCH FRAME", "blackpaint", rounded([(xl - .056, zl - .042), (xl + .056, zl - .042), (xl + .056, zl + .042), (xl - .056, zl + .042)], .012, 4), SIDE, y + .005, y + .0090, .001, holes=[rounded([(xl - .046, zl - .032), (xl + .046, zl - .032), (xl + .046, zl + .032), (xl - .046, zl + .032)], .008, 4)]),
           rbox("LATCH", "zinc", (.062, .007, .024), (xl + .008, y + .0085, zl), .003, 1))
     m.add(few(bolt((xl, y + .0065, z), (0, 1, 0), .008) for z in (z0 + .035, z1 - .035)))
-
-
-def steps(m, x, y0, y1, zs, mat="body"):
-    """Steps cut in the rear: their treads."""
-    for z in zs:
-        m.add(rbox("STEP", "galv", (.10, y1 - y0, .006), (x, (y0 + y1) / 2, z), .001, 1))
-        m.add(few(rbox("STEP RIB", "galv", (.006, y1 - y0 - .03, .003), (x + d, (y0 + y1) / 2, z + .004), 0, 0) for d in (-.03, 0, .03)))
 
 
 @drawn("body", limits=BODY_MOST)

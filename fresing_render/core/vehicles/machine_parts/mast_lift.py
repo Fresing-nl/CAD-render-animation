@@ -272,7 +272,7 @@ def cover(m, v, g, x0, hw, xm):
 
     def outline(d):
         q = K.soft([(a - d, hw - d), (c + d, hw - d), (c + d, -hw + d), (a - d, -hw + d)], [.012, .085, .085, .012], 5.0 if m.close else 14.0)
-        k = [(a - d, -s0 - d), (c + .020 - d, -s0 - d), (c + .020 - d, s0 + d), (a - d, s0 + d)]
+        k = [(a - d, -s0), (c + .024, -s0), (c + .024, s0), (a - d, s0)]
         return [*map(tuple, q), *k]
     m.add(slab("COVER", mat, outline(.0), TOP, zb + .004, z1, .022, seg=5 if m.close else 2, both=False), slab("COVER", mat, outline(.010), TOP, z0, zb - .035, .003), slab("COVER BELT", mat, outline(.005), TOP, zb - .036, zb + .005, 0))
     m.box(c, a, (hw - s0) / 2, z0, z1, (hw + s0) / 2)
