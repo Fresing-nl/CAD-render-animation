@@ -76,6 +76,13 @@ def gutter(sh, i, E, o, z, left, right, look):
     # Collars bridge the lengths, hooks return behind the fascia.
     a = max(.035, sh.past(i, False, o, o if left == "mitre" else left) + .04)
     b = sh.n[i] + min(-.035, sh.past(i, True, o, o if right == "mitre" else right) - .04)
+    if x is not None:
+        # Split the saddle round the open neck. Neither lip closes the slot.
+        for sign in (-1, 1):
+            u = x + sign * .081
+            band(sh, i, u - .008, u + .008, arc(.071) + arc(.061)[::-1], look)
+        for lo, hi in ((0, 5), (8, 13)):
+            band(sh, i, x - .078, x + .078, arc(.066)[lo:hi] + arc(.061)[lo:hi][::-1], look)
     for j in range(1, math.ceil((b - a) / 3)):
         u = a + 3 * j
         if u < b and (x is None or abs(x - u) > .13):
@@ -93,8 +100,9 @@ def box_details(sh, c, i, E, o, z, zb):
     c.gutter[i] = ((E + o - .05) / 2, zb)
     sh.tag("gutter")
     for j, u in enumerate(supports(.035, sh.n[i] - .035, x)):
-        band(sh, i, u - .03, u + .03, [(0, zb - .14), (.055, zb - .14), (.11, zb - .055),
-             (o - .05, zb - .028), (o - .05, zb), (0, zb)], ("frame", "{trim}"))
+        band(sh, i, u - .03, u + .03, [(0, zb - .14), (.043, zb - .14), (.062, zb - .119),
+             (.067, zb - .09), (.092, zb - .065), (.12, zb - .052),
+             (o - .085, zb - .052), (o - .085, zb - .065), (o - .058, zb - .065), (o - .046, zb - .043), (o - .046, zb), (0, zb)], ("frame", "{trim}"))
         if j % 4 == 2:
             band(sh, i, u - .009, u + .009, [(E, z - .091), (o - .05, z - .091), (o - .035, z),
                  (o - .04, z), (o - .056, z - .082), (E, z - .082)], ZINC)
@@ -131,11 +139,11 @@ def pipe(sh, i, x, o, z, look, square):
             u = .054 * sign
             m.box(u - .016, u + .016, -y - .005, -y + .005, h - .012, h + .012, metal)
             m.tube([(u, -y + .009, h), (u, -y - .012, h)], .007, ZINC, 6, CAPS)
-    m.box(-.115, .115, -y - .23, -y, 0, .027, STONE)
-    m.box(-.098, .098, -y - .213, -y - .017, .027, .031, DARK)
+    m.box(-.115, .115, -y - .23, -y, 0, .005, STONE)
+    m.box(-.098, .098, -y - .213, -y - .017, .005, .006, DARK)
     for j in range(-4, 5):
         u = .021 * j
-        m.box(u - .006, u + .006, -y - .214, -y - .016, .031, .039, STEEL)
+        m.box(u - .006, u + .006, -y - .214, -y - .016, .006, .011, STEEL)
     sh.m.add(m, sh.on(i, x, 0, 0), sh.d[i])
 
 
@@ -218,7 +226,7 @@ def _strip(op, kind, name, care, rise, gauge, variant, count):
     width = COURSES[kind][0]
     wave = profile(kind)
     thin = thickness(kind)
-    batch, fresh = _palette(name, kind, care)
+    batch, _ = _palette(name, kind, care)
     rng = random.Random(variant)
     run = math.sqrt(max(0, 1 - rise * rise))
 
@@ -263,6 +271,8 @@ def courses(sh, c, f, pts, uv, u, up, normal, valleys):
         a = uv[j - 1]
         if (pts[j - 1], pts[j]) in valleys:
             shape = cut(shape, a, b, .078)
+        elif (pts[j - 1], pts[j]) in c.hips:
+            shape = cut(shape, a, b, .067)
     if len(shape) < 3:
         return
     # Carry the first noses beyond the fascia into the gutter.
@@ -284,7 +294,8 @@ def courses(sh, c, f, pts, uv, u, up, normal, valleys):
             if d["wall"] == f.edge:
                 start = (c.E[f.edge] + .35 / c.tan[f.edge]) * slope
                 mid = sh.run[f.edge] + d["at"]
-                holes.append((mid - d["w"] / 2, mid + d["w"] / 2, start, start + max(.1, d["h"] - .14) / up[2]))
+                holes.append((mid - d["w"] / 2 - .028, mid + d["w"] / 2 + .028, start - .068,
+                              start + (d["h"] + .065) / up[2]))
     sh.tag("tiles")
     rng = random.Random(sh.house.number(f"{sh.p.id}/course/{f.edge}/{f.stage}"))
     worn = old(sh)
@@ -367,8 +378,8 @@ def flashing(sh, c, corners, slot):
             if za is None or zb is None:
                 continue
             hi = sh.eaves + .075 * math.ceil((max(za, zb) - sh.eaves + .17) / .075)
-            offset = .009 if j % 2 else .013
-            first, last = l - (.008 if j else 0), r + (.008 if j < n - 1 else 0)
+            offset = .007 + (j % 2) * .002
+            first, last = l - .010, r + .010
             m.face([point(first, offset, za + .015), point(last, offset, zb + .015),
                     point(last, offset, hi), point(first, offset, hi)], ZINC)
             m.face([point(first, offset, hi), point(last, offset, hi), point(last, -.015, hi), point(first, -.015, hi)], ZINC)
@@ -377,8 +388,8 @@ def flashing(sh, c, corners, slot):
             for u, z in ((l, za), (r, zb)):
                 v = -.13 if u == 0 else length + .13 if u == length else u
                 toe = level(v, .13)
-                rim.append([point(u, .006, z + .119), point(v, .13, (toe if toe is not None else z) + .088),
-                            point(v, .13, (toe if toe is not None else z) + .028)])
+                rim.append([point(u, .003, z + .119), point(v, .13, (toe if toe is not None else z) + .088),
+                            point(v, .13, (toe if toe is not None else z) - .003)])
             for k in range(2):
                 m.face([rim[0][k], rim[0][k + 1], rim[1][k + 1], rim[1][k]], ZINC)
 
@@ -404,7 +415,7 @@ def pots(sh, slot, x0, x1, y0, y1, z, word, brick):
         top = g + (.39 + .19 * seed if tall else .19 + .06 * seed)
         clay = ("ridge", "tiles_flat orange" if seed < .75 else "tiles_flat yellow")
         m.lathe([(1.31*r, g), (1.21*r, g + .026), (r, g + .051)], STONE, (x, y), 16, caps=(False, False))
-        m.lathe([(r, g + .044), (.94*r, g + .069), (.84*r, top - .072), (1.04*r, top - .054),
+        m.lathe([(1.05*r, g + .039), (1.014*r, g + .069), (.84*r, top - .072), (1.04*r, top - .054),
                  (1.04*r, top - .038), (.96*r, top - .029), (.96*r, top - .012), (1.05*r, top),
                  (.77*r, top)], clay, (x, y), 20, caps=(False, False))
         m.lathe([(.77*r, top), (.73*r, top - .10), (0, top - .10)], DARK, (x, y), 20, caps=(False, False))
@@ -425,15 +436,33 @@ def dormer(sh, c, i, x0, x1, y, top, front, over, slot):
     t = c.tan[i]
     m = sh.m
     a = sh.eaves + y * t + c.lift
+    # Dress the foot of the apron to the pans. The rise above the roof
+    # is vertical here, while tile relief is measured normal to the slope.
+    slope = math.hypot(1, t)
+    kind = sh.house.look(sh.p, "roof").split()[0]
+    width = COURSES.get(kind, (.2, .3))[0]
+    wave = profile(kind)
+    crest = (max(h for _, h in wave) + .039) * slope
     f = y - .155
-    lower = a + .093 - .155 * t
-    m.face([sh.on(i, x0 - .09, f, lower), sh.on(i, x1 + .09, f, lower),
-            sh.on(i, x1 + .09, y, a + .075), sh.on(i, x0 - .09, y, a + .075)], ZINC)
-    m.face([sh.on(i, x0 - .09, f, lower - .056), sh.on(i, x1 + .09, f, lower - .056),
-            sh.on(i, x1 + .09, f, lower), sh.on(i, x0 - .09, f, lower)], ZINC)
+    left, right = x0 - .09, x1 + .09
+    rows = []
+    for j in range(math.floor((left + c.E[sh.prev[i]]) / width), math.ceil((right + c.E[sh.prev[i]]) / width)):
+        for u, h in wave[:-1]:
+            x = (j + u) * width - c.E[sh.prev[i]]
+            if left < x < right:
+                rows.append((x, h))
+    lip = []
+    for x, h in [(left, wave[0][1]), *rows, (right, wave[-1][1])]:
+        z = a - .155 * t + (h + .037) * slope
+        lip.append([sh.on(i, x, f, z - .04 * slope), sh.on(i, x, f, z),
+                    sh.on(i, x, y - .045, a - .045 * t + crest), sh.on(i, x, y, a + crest)])
+    for p, q in zip(lip, lip[1:]):
+        for k in range(3):
+            m.face([p[k], q[k], q[k+1], p[k+1]], ZINC)
     for x, sign in ((x0, -1), (x1, 1)):
         far = max(y + .01, y + (top - a - .04) / t)
-        strip = [(x, .11), (x + .012 * sign, .11), (x + .012 * sign, .068), (x + .09 * sign, .058)]
+        strip = [(x, crest + .024), (x + .012 * sign, crest + .024), (x + .012 * sign, crest),
+                 (x + .09 * sign, crest), (x + .09 * sign, .003)]
         for p, q in zip(strip, strip[1:]):
             pts = [sh.on(i, u, v, a + (v - y) * t + h) for (u, h), v in ((p, y), (q, y), (q, far), (p, far))]
             m.face(pts if sign > 0 else pts[::-1], ZINC)
@@ -475,7 +504,12 @@ def roof_light(sh, c, i, x, seed):
             for k in range(4):
                 m.face([base[k - 1], base[k], lid[k], lid[k - 1]], look)
 
-    panel(-.085, .865, -.14, 1.26, .074, .008, ZINC)
+    # Head and side flanges slip under the adjacent courses.
+    panel(-.085, .865, 0, 1.26, .005, .006, ZINC)
+    for a in (-.03, .78):
+        panel(a, a + .03, -.018, 1.184, .011, .062, ZINC)
+    panel(-.055, .835, -.14, .01, .069, .006, ZINC)
+    panel(-.055, .835, -.143, -.14, .008, .067, ZINC)
     panel(0, .78, 0, 1.18, -.005, .103, STEEL)
     panel(.048, .732, .048, 1.132, .098, .011, DARK)
     q = _spot(sh, c, i, x + .07, x + .71, 1.17, 2.21, .113)
@@ -489,7 +523,7 @@ def roof_light(sh, c, i, x, seed):
     panel(-.012, .792, 1.104, 1.243, .145, .092, STEEL)
     panel(-.014, .794, 1.093, 1.246, .229, .013, ZINC)
     amount = sh.house.number(f"{sh.p.id}/blind/{i}/{x:.2f}")
-    for j in range(int(23 * amount ** 2) + 1):
+    for j in range(int(18 * amount ** 2) + 5):
         h = 1.104 - (j + 1) * .043
         panel(.064, .716, h, h + .041, .133, .010, ZINC)
 

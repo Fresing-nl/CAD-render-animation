@@ -303,7 +303,8 @@ def sloped(sh: Shell, faces, raised) -> Cover:
     if sh.close:
         c.lights = [light for t in sh.house.things.get(p.id, ()) if t.what == "roof window"
                     for light in RP.roof_lights(sh, c, t.number)]
-        valleys = _edges(sh, drawn, lift)
+        c.hips = set()
+        valleys = _edges(sh, drawn, lift, c.hips)
         c.gutter_edges = {i for i in c.tan if c.E[i] > 0 and sh.role[i] not in ("party", "joint")}
     for k, f, row in drawn:
         N = plane[k][0]
@@ -406,7 +407,7 @@ def _dot3(a, b):
     return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 
 
-def _edges(sh, drawn, lift) -> set:
+def _edges(sh, drawn, lift, hips=None) -> set:
     """Ridge, hips and valleys: where two faces of the roof meet."""
     word = sh.det.get("ridge", "tile")
     seen: dict = {}
@@ -450,6 +451,8 @@ def _edges(sh, drawn, lift) -> set:
                 continue
             if word == "none":
                 continue
+            if sh.close:
+                hips.update(((a, b), (b, a)))
             sh.tag("ridge", sh.p.id)
             _cap(sh, p, q, left, right, up, word)
     return valleys
@@ -464,7 +467,10 @@ def _cap(sh, p, q, left, right, up, word) -> None:
         p, q, left, right, d = q, p, right, left, tuple(-v for v in d)
     w = .13
     foot = [tuple(v * w for v in left), tuple(v * w for v in right)]
-    lift = .075 if sh.close else .012
+    lift = .012
+    if sh.close:
+        lift = {"tiles_barrel": .105, "tiles_pan": .084, "tiles_flat": .039, "slate": .03}.get(
+            sh.house.look(sh.p, "roof").split()[0], .068)
     if not sh.full or word == "cap":
         h = .05
         a, b = [tuple(f[i] + up[i] * lift for i in range(3)) for f in foot]
@@ -494,11 +500,12 @@ def _cap(sh, p, q, left, right, up, word) -> None:
         A = [here(tuple(p[i] + d[i] * t0 + c[i] * g0 for i in range(3))) for c in prof]
         C = [here(tuple(p[i] + d[i] * t1 + c[i] * g1 for i in range(3))) for c in prof]
         if sh.close:
-            if RP.old(sh):
-                for v in (0, -1):
-                    edge = [A[v], C[v]]
-                    foot = [here(tuple(a[i] - up[i] * .082 for i in range(3))) for a in edge]
-                    m.face(edge + foot[::-1] if v else foot + edge[::-1], RP.STONE)
+            for v in (0, -1):
+                edge = [A[v], C[v]]
+                foot = [here(tuple(a[i] - up[i] * (lift + .012) for i in range(3))) for a in edge]
+                m.face(edge + foot[::-1] if v else foot + edge[::-1], RP.STONE if RP.old(sh) else RP.STEEL)
+            if k and RP.old(sh):
+                m.tube(A, .009, RP.STONE, 7, RP.CAPS)
             elif k:
                 clamp = [here(tuple(v[i] + up[i] * .005 for i in range(3))) for v in A]
                 m.tube(clamp, .009, RP.STEEL, 6, RP.CAPS)
@@ -667,7 +674,8 @@ def _dormer(sh, c, k, d, i, tan) -> None:
     slot = f"{sh.p.id}/dormer/{k}"
     w, h, form, e = float(d["w"]), float(d["h"]), d.get("form", "flat"), sh.eaves
     x0, x1 = d["at"] - w / 2, d["at"] + w / 2
-    z0, z1 = e + .35, e + .35 + h
+    sill = .35 + (c.lift + .10 if sh.close else 0)
+    z0, z1 = e + sill, e + sill + h
     s = max(.02, .35 / tan - (.05 if tan > 2 else 0.0))                  # on a steep roof the pane stays in front of the tiles
     lift = c.lift
 
