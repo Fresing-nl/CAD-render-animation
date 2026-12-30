@@ -2081,6 +2081,11 @@ def lane_offset(road: Road, lane: int = 1) -> float:
     return off * right * (1.0 if lane > 0 else -1.0)
 
 
+def outer_lane(road: Road, lane: int) -> bool:
+    """Is this lane beside the shoulder? Motorways number from there, other roads from the middle."""
+    return abs(lane) == (1 if road.kind == MOTORWAY else max(road.lanes // 2, 1))
+
+
 def lane_line(road: Road, lane: int = 1) -> np.ndarray:
     """A lane's middle as a dense line (x, y) in its driving direction, for the drive core (0598 ``reduce_path``
     makes its points). Driving on the right: lane 1 = the right-hand lane in the drawn direction, -1 the right-hand

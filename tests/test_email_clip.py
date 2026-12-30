@@ -272,6 +272,14 @@ def test_the_video_box_has_the_button(crane):
     assert "fresing.email_clip" in ops
     assert ops.index("fresing.email_clip") > ops.index("fresing.queue_add")
 
+    assert bpy.ops.fresing.email_clip(mode="TURN") == {"FINISHED"}
+    email_clip.find(crane).fin_title = "Safe"
+    items.clear()
+    ui_motion.FRESING_PT_queue.draw(type("P", (), {"layout": Rec2(items)})(), bpy.context)
+    words = [item[2] for item in items]
+    assert words.index("Title: Safe") < words.index("Start queue")
+    assert words.index("Contact: sales@example.com") < words.index("Start queue")
+
 # ---------------------------------------------------------------------------
 # V4: the camera view, the Time test's picture, the quick look
 # ---------------------------------------------------------------------------
@@ -448,3 +456,84 @@ def test_kept_boxes_follow_a_moved_and_a_hidden_part(crane):
     want = callouts.PartBoxes(crane).world_corners(crane)
     assert got.shape == want.shape and np.allclose(got, want)
     assert np.allclose(kept.world_corners(crane), want), "a second call with nothing moved"
+
+
+@pytest.mark.parametrize("entry,status", [("invoke", "WAITING"), ("execute", "RUNNING")])
+def test_refused_clip_keeps_edits(crane, entry, status):
+    from fresing_render.blender import ops_video
+    assert bpy.ops.fresing.email_clip(mode="TURN") == {"FINISHED"}
+    s = crane.fresing
+    a = email_clip.find(crane)
+    a.fin_title = "Safe"
+    a.blocks[0].duration = 1.96
+    s.queue[0].status = status
+    s.rendered_once = False
+    op = ops_video.FRESING_OT_email_clip
+
+    class Stub:
+        mode, bl_idname, checked = "TURN", op.bl_idname, False
+        _mode, _locked, _queue = op._mode, staticmethod(op._locked), op._queue
+
+        def report(self, level, msg):
+            assert "already in the queue" in msg
+
+    answer = op.invoke(Stub(), bpy.context, None) if entry == "invoke" else op.execute(Stub(), bpy.context)
+    assert answer == {"CANCELLED"} and len(s.queue) == 1
+    assert a.fin_title == "Safe" and a.blocks[0].duration == pytest.approx(1.96)
+    assert not s.rendered_once
+
+
+def test_clip_words_before_start(crane, tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from fresing_render.blender import estimate
+    bpy.ops.wm.save_as_mainfile(filepath=str(tmp_path / "HiddenJob888.blend"))
+    seen = []
+
+    class Menu:
+        def label(self, text, **kw):
+            seen.append(text)
+
+        def operator(self, name, text, **kw):
+            seen.append(text)
+            return SimpleNamespace()
+
+        def separator(self):
+            pass
+
+    def popup(draw, **kw):
+        draw(SimpleNamespace(layout=Menu()), ctx)
+
+    ctx = SimpleNamespace(scene=crane, window_manager=SimpleNamespace(popup_menu=popup))
+    monkeypatch.setattr(estimate, "active", lambda: True)
+    monkeypatch.setattr(estimate, "seconds", lambda *args, **kw: 3.0)
+    make = estimate.Make("EMAIL", "fresing.email_clip", {"mode": "TURN"})
+    assert not estimate.before(SimpleNamespace(bl_idname=make.op), ctx, make)
+    words = " ".join(seen).split("Start")[0]
+    assert "HiddenJob888" in words and "file name" in words and "sales@example.com" in words
+    assert email_clip.find(crane) is None
+
+    # An unknown time must not bypass the wording check either.
+    seen.clear()
+    film = _film_with_boom_up(crane)
+    film.fin_subtitle = "Optional text"
+    make.props["mode"] = "FILM"
+    crane.fresing.brand_contact = ""
+    monkeypatch.setattr(estimate, "seconds", lambda *args, **kw: None)
+    assert not estimate.before(SimpleNamespace(bl_idname=make.op), ctx, make)
+    assert seen[:3] == ["Title: Crane 40", "Subtitle: Optional text", "Contact: (none)"]
+    assert "HiddenJob888" not in " ".join(seen)
+    clip = email_clip.make(crane, EC.FILM)["animation"]
+    assert email_clip.card_lines(crane, clip=clip) == seen[:3]
+    clip.fin_title = "Safe"
+    clip.fin_end_on = False
+    crane.fresing.brand_contact = "Hidden"
+    assert email_clip.card_lines(crane, clip=clip) == ["Title: Safe", "Subtitle: Optional text", "Contact: (none)"]
+
+
+def test_refused_turntable_does_not_count_as_rendered(crane):
+    from fresing_render.blender import turntable
+    a = turntable.make(crane)["animation"]
+    queue.add_job(crane, "ANIMATION", animation=a.name)
+    crane.fresing.rendered_once = False
+    assert bpy.ops.fresing.turntable() == {"CANCELLED"}
+    assert not crane.fresing.rendered_once

@@ -40,6 +40,8 @@ def held(objects) -> list:
 
 def _animated(o) -> bool:
     """User animation on a vehicle or one of its own objects. Lamps supply their own drivers even on a new vehicle."""
+    if getattr(o.data, "shape_keys", None) is not None:              # (the app gives a vehicle none: 0999b)
+        return True
     for owner in (o, o.data):
         ad = getattr(owner, "animation_data", None)
         if ad is None:
@@ -91,13 +93,19 @@ def _free(o, at: Matrix | None, world: Matrix) -> None:
     o.matrix_basis = at @ o.matrix_basis if at is not None else world
 
 
-def _on_a_stand(o, at: Matrix) -> None:
-    """Keep the former parent or hold transform separate from the channels that keys and drivers rewrite each frame."""
+def _stand(o, at: Matrix):
+    """An empty at ``at`` that takes the place of what ``o`` was on."""
     stand = bpy.data.objects.new(f"{o.name} stand", None)
     stand.empty_display_size = .5
     for col in o.users_collection:
         col.objects.link(stand)
     stand.matrix_basis = at
+    return stand
+
+
+def _on_a_stand(o, at: Matrix) -> None:
+    """Keep the former parent or hold transform separate from the channels that keys and drivers rewrite each frame."""
+    stand = _stand(o, at)
     was = o.matrix_basis.copy()
     o.parent = stand
     o.matrix_parent_inverse = Matrix.Identity(4)
@@ -135,7 +143,15 @@ def _loosen(scene, others: list, tied: list) -> list:
         o.parent = None
         o.matrix_basis = was
         _free(o, at, world)
+    kept = []
     for o, c, at, world in ties:
+        if c.type == "CHILD_OF" and (o.parent is not None or at is None and _keyed(o)):
+            # What holds it comes on top of its own parent, which stays and may move: no place of its own says both. The hold stays, on a stand.
+            c.target = _stand(o, logic.world(c.target))
+            if c.name == build.HOLD:                                     # (that name is for a part of a machine; the ship takes this one along)
+                c.name = f"{build.HOLD} (stand)"
+            kept.append(o)
+            continue
         o.constraints.remove(c)
         if at is not None:
             if _keyed(o):
@@ -147,7 +163,7 @@ def _loosen(scene, others: list, tied: list) -> list:
     if ties:
         from . import parts
         parts._ride(scene)
-    return [o.name for o in dict.fromkeys([*others, *(o for o, c, at, _w in ties if at is not None)])]
+    return [o.name for o in dict.fromkeys([*others, *(o for o, c, at, _w in ties if at is not None or o in kept)])]
 
 
 def words(names) -> str:

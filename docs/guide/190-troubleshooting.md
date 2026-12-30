@@ -66,6 +66,10 @@ closed the project and you save again, the red line is replaced by "Saved".
 A project whose "in use" file is old (a colleague's PC crashed or was switched off – no sign of it for 15 minutes) or
 was left by your own window that crashed is saved as always.
 
+When a save was cut off earlier (a crash, the network gone), Blender leaves an unfinished file "<name>.blend@" beside
+the project. A refused save moves it aside as "<name> (unfinished save 2026-12-29 14-35).blend" and the message names
+it: look whether you still need it, else delete it.
+
 <a id="open-read-only"></a>
 **Open read-only.** When you open a project a colleague has open, a small window says who and on which PC ("jan on
 PC-7 since 10:12 has this project open") with an **Open read-only** button; the same button sits in the red "In use
@@ -158,7 +162,9 @@ programs share is counted twice; empty when no helper program ran), **previous s
 on this PC) and
 **slower than before** = "yes" when a step took more than 15 % longer than last time. **numbers** holds the
 step's own measurements (for example triangles, frames, file size, and for a step with helper programs how much of the
-memory peak was theirs and how many ran at once). The first Stress run has nothing to compare
+memory peak was theirs and how many ran at once). In **Stress model: save and open**, compare **memory before switch**
+with **memory on small project**. The app saves the big project, opens an empty one for the second reading, then
+reopens the big one. Memory still in use may be reused later. The first Stress run has nothing to compare
 with yet. A *slow* or *failed* step is where the app needs work; the lead turns it into a task.
 **Turning the 3D view** is the one step judged by speed instead of time: *slow* below about 15 pictures a second
 (**turning** in its numbers; **renderer** names the graphics card that drew them). The **Solid view** step times F12
@@ -347,7 +353,15 @@ app's layout: Blender's start screen, a cube, Blender's logo – the Fresing pan
 - The model lies on its back: import again with Up axis **Y up**.
 - Round edges look coarse: Detail **Fine**.
 - Everything grey and unsorted: the STEP file is probably AP203; export with AP214 (see Tips).
-- "Could not mesh …": that part is left out, the rest is imported.
+- **"Could not be read from the file: …"** after an import: the shape of those parts could not be worked out; the rest is
+  imported. **Import again** in Imported models reads only those parts once more. Still not? Export the part again from
+  your CAD program.
+- After a **model update**, "1 part could not be read from the new file, the old one stays: BOOM": the part you had is
+  still there, with its work, and the report does not count it as kept. **Update to new revision…** with the same file
+  tries once more.
+
+- The part was **renamed** in the new file as well: then the old one is gone (the report names both). **Ctrl+Z** takes the
+  update back.
 
 <a id="render-problems"></a>
 ### Render problems
