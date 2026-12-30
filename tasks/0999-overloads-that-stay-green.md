@@ -97,3 +97,18 @@ The four original regression cases failed before the fixes. Five now pass includ
 #### Follow-up to run 52666522557
 
 Suites 18 and 38 passed a small plan containing only side pull or rigging ratings to the row reader. The reader expected every plan to have the new hook_fit field. Reproduced the exception in the unchanged side-pull test and made the warning optional. The test still checks the exact 38° sideways pull and 108% use. The actual hook mismatch still prints red. After the fix 33 side-pull, path and 0999a tests passed, then 34 mixed-rigging and own-gear tests passed. The owner limited the branch to one full run. The local CI planner would turn even an unmarked repair push into another full run, so the repair uses [skip ci].
+
+#### 0999a and 0982 together after 1000i
+
+Continued from `841f05a54`, including 0982. Merged main `af283acf2` in `9b87dd5ee`. Landing measures both original and copied parts, including hits below the crane. Only a miss falls back to ground. The copied deck under the resting beam and 1000i’s 4 m slot passed together. Regenerating the tour kept deep_slot at 245. The merge tool also flagged crane animation keys. The same two sets built from untouched main matched the merged result locally, so the stored animation data stays as on main.
+
+Reproduced both findings assigned to this branch in 1011b before fixing them.
+
+- After picking two heavier chains, the PDF still gave 73% for Chart at sea beside 104% for Crane use. With no second Hang, both now read 104%. The live and sheet checks use 1,041.12 kg on the 1 t wave chart instead of 728.8 kg. The test changes Size on both legs, reads the ordinary and forced live rows and checks the written PDF.
+- Lowering the bed’s top by 0.60 m with a shape key left the old path current. The path now turns grey and another Check reports the gap in red. The first fix also expired the path when playing the cable. The check now follows user modifiers and shape keys and leaves the app’s cable motion to the frame load calculation.
+
+Linux with Blender 5.2.3 as a Python module. The merged branch passed 102 local tests before the two review fixes. All ten side-pull tests passed, including the small plan without hook fit. On the final code `3f1f0048d`, ten targeted tests passed together. They covered all five 0999a cases, the copied deck, the slot, both new regressions and the drag test. With 600 nearby parts, the AT-40 took 5.19 ms per drag step with the ground drawing on and 3.00 ms off, zero scene passes during motion. Guide built. Precheck passed. No physical lift or local Windows test.
+
+Codex GPT-6. The brief requested GPT-6.3 Astra · High. I cannot verify the picker variant or effort. High suited the interactions between the live rows, playback and print. No subagents.
+
+One combined [full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52764961049) on `3f1f0048d`, **green on attempt 2**. On the first attempt 159 jobs passed and Linux suite 40 timed out during pytest at the 19 minute limit. My request to retry failed jobs returned HTTP 403. The same run was subsequently retried and suite 40 passed in 17.2 minutes. The final verdict passed. I also ran its 34 files locally with four pytest workers. 1,041 passed in 18 min 40 s, with one browser check skipped in test_lead_loops_0695. No second full run. Both tasks stay on this branch for the lead.

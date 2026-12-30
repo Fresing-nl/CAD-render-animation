@@ -217,3 +217,7 @@ I checked run 52634700901 against the lead's answers. Three failures belonged to
 - Reproduced the 1.10 m false gap on the copied deck. The landing stamp was counting the crane's own motion twice, once before the film flag and swing were set. The crane's keys stay in the crane check. A second test cleared the landing cache with the beam already on the deck. A ray through the scene could skip a touching face, so lifting_landing now asks the placed meshes directly. The original 0962 test is unchanged. The new test sees the deck under the beam and then reports a real 0.40 m gap when the deck drops.
 
 On Linux with Blender 5.2.3 the 28 selected lifting, gear and reopen tests passed, as did the tour's ship_checks, the PC check and the three landing cases including the forced lookup. The guide built. After the reset I saved the work on the branch with CI skipped as requested, then requested one repair run for all three fixes together.
+
+### 0982 in the 0999a branch after 1000i
+
+The copied deck and 4 m slot passed together. A bed lowered by a shape key now expires the path. Check again gives the 0.60 m gap in red. On the final code the 600-part drag test recorded zero scene passes during motion. The combined [run 52764961049](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52764961049) passed after the Linux suite 40 timeout and retry. See [0999a and 0982 together](0999-overloads-that-stay-green.md#0999a-and-0982-together-after-1000i) for the measurements and the sea chart fix. Only the 0999a branch was pushed.
