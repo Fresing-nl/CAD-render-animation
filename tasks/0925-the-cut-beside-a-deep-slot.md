@@ -49,7 +49,7 @@ The white surf band on the bottom of a slot dug below sea level on dry sand (087
 ## Report (filled in by the chat that did the task)
 
 **Built; the owner's OK on both clips (29 Dec); the three points of "Seventh part" are in; sent back by train 0.2.729 for one test, mended; `main` 0.2.729 merged in,
-its `[full run]` is going, then: queue.** The clips lie in the private repository `Fresing-nl/fresing-render-clips`, folder `0925/`.
+its `[full run]` 52668794552 (274e1ac8) is green, queued.** The clips lie in the private repository `Fresing-nl/fresing-render-clips`, folder `0925/`.
 
 **The three points of "Seventh part" (29 Dec)**
 
@@ -137,6 +137,7 @@ Looked at before running it again: a slow machine, but **the set "ground_cut" in
 switching on makes the cut's node tree, and 0925 had doubled it (the same steps made again and again; each new node costs more in a bigger tree). Now every step is made
 once: 1,370 -> 709 nodes, the set 8.1 s. The shapes are the same to the last bit (tour film and under-water film, three pictures each, every cut object).
 A test counts the nodes.
+A small rendered picture under water is the same to the pixel before and after. **52668794552** (274e1ac8, this mend): green in its first go.
 
 **For the lead, the tour's build limit:** the test takes clock seconds while four test programs share the machine. `multi_window` (9 - 16 s) and
 `workshop_crane` have no line in `tests/data/tour_set_seconds.json`; `crane_setup` (5.3 written, 7 - 14 taken) and `lifting_mixed` (6.0, 15) take more than theirs. Which sets come
