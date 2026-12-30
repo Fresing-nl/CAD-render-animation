@@ -24,7 +24,7 @@ def draw(run):
         q[..., 0] = u[:, None] - 0.004 + side * (d + 0.008)
         q[..., 1] = 0.05 + f * (h - 0.05) / n
         q[..., 2] = 0.026 + np.where(f % 2, 0.0022, -0.0022)
-        run.wire(B, i, q, 0.0014, "bw_moss", 4)
+        run.wire(B, i, q, 0.0019, "bw_moss", 4)
     run.climbers(B, B.all, 0.1, B.L - 0.1, 0.05, h, 0.03)
     run.grown(0.05)
 

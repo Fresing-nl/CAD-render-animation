@@ -148,6 +148,8 @@ def draw(run, sp: Spec) -> None:
     size = sp.size if run.close else max((1.2 if sp.size < 0.07 else 0.88) * sp.size, 0.05)
     one = (0.5 if run.close else 0.44) * size * size * sp.broad
     many = (min(5200.0, 1.5 / one) if run.close else min(330.0, 0.70 / one)) * sp.many
+    if run.close and leaf in _kit._SHAPES:                    # (their leaves have gaps)
+        many *= 1.7
     if bare:
         many *= 0.03
     Q, M, u, t = _sample(run, P, N, v, thin, many)
@@ -212,9 +214,9 @@ def _stems(run, sp: Spec, bare: bool) -> None:
 
 
 def _twigs(run, P, N, v, thin, bare: bool) -> None:
-    Q, M, u, t = _sample(run, P, N, v, thin, (900.0 if run.close else 62.0) if bare else (260.0 if run.close else 55.0))
+    Q, M, u, t = _sample(run, P, N, v, thin, (900.0 if run.close else 62.0) if bare else (1500.0 if run.close else 55.0))
     if not bare:
-        k = run.rng.random(len(Q)) < 0.25 + t
+        k = run.rng.random(len(Q)) < (0.06 if run.close else 0.25) + t
         Q, M, u = Q[k], M[k], u[k]
     n = len(Q)
     if not n:

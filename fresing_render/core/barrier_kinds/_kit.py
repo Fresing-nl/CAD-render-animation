@@ -298,7 +298,7 @@ class Run:
         n = len(C)
         if not n:
             return
-        Q, F = _stone(3 if (self.close if fine is None else fine) else 1)
+        Q, F = _stone(6 if (self.close if fine is None else fine) else 1)
         X = np.asarray(X, float)
         X = X / np.maximum(np.linalg.norm(X, axis=1, keepdims=True), 1e-9)
         Y = np.column_stack([-X[:, 1], X[:, 0], np.zeros(n)])
@@ -306,7 +306,15 @@ class Run:
         Z = np.cross(X, Y)
         q = np.broadcast_to(Q, (n, *Q.shape))
         k = noise(Q[None] * 0.9 + self.rng.uniform(0, 90, (n, 1, 3)), 0.8)
-        q = q * (1.0 + rough * k[..., None]) * (np.asarray(size, float)[:, None] / 2)
+        q = q * (1.0 + rough * k[..., None])
+        if len(Q) > 8:                                       # broken faces: what stands out over some slanting planes is gone
+            for _ in range(7):
+                m = self.rng.normal(0, 1, (n, 3))
+                m /= np.linalg.norm(m, axis=1, keepdims=True)
+                most = np.abs(m).sum(1) * self.rng.uniform(0.60, 0.92, n)
+                over = np.maximum(0.0, (q * m[:, None]).sum(-1) - most[:, None])
+                q = q - over[..., None] * m[:, None]
+        q = q * (np.asarray(size, float)[:, None] / 2)
         P = np.asarray(C, float)[:, None] + q[..., 0:1] * X[:, None] + q[..., 1:2] * Y[:, None] + q[..., 2:3] * Z[:, None]
         tone = self.tones(n) if tone is None else np.asarray(tone, float)
         UV = np.stack([q[..., 0] + q[..., 1] + tone[:, None] * 9.0, q[..., 2] + q[..., 1] * 0.5 + tone[:, None] * 13.0], -1)
@@ -328,7 +336,9 @@ class Run:
         T_ /= np.maximum(np.linalg.norm(T_, axis=1, keepdims=True), 1e-9)
         S = np.cross(N, T_)
         long = np.broadcast_to(np.asarray(long, float), (n,)) * rg.uniform(0.7, 1.25, n)
-        if self.close:
+        if self.close and look in _SHAPES:
+            q, F = _SHAPES[look]
+        elif self.close:
             q = np.array([(0, 0, 0), (0.28, 0.44, 0.10), (0.66, 0.36, 0.08), (1, 0, -0.10), (0.66, -0.36, 0.08), (0.28, -0.44, 0.10),
                           (0.30, 0, 0.0), (0.68, 0, 0.0)])
             F = np.array([(0, 6, 1), (6, 7, 2), (6, 2, 1), (7, 3, 2), (0, 5, 6), (5, 4, 7), (5, 7, 6), (4, 3, 7)])
@@ -406,6 +416,28 @@ def _turned(c, a, about):
     return out
 
 
+def _frond() -> tuple:
+    """A flat spray of a cypress: fingers both sides of a rib. (points along, across, out; triangles)"""
+    q, F = [(0, -0.05, 0), (0, 0.05, 0), (1, 0, -0.10)], [(0, 1, 2)]
+    for j in range(5):
+        x, reach = 0.06 + 0.16 * j, 0.62 - 0.09 * j
+        for sg in (1, -1):
+            k = len(q)
+            q += [(x, 0, 0.02), (x + 0.13, 0, 0.02), (x + 0.30, sg * reach, 0.05 - 0.10 * (j % 2))]
+            F.append((k, k + 1, k + 2))
+    return np.array(q, float), np.array(F)
+
+
+def _lobed(out: float, deep: float) -> tuple:
+    """A leaf with lobes (ivy, hawthorn): a fan round its middle."""
+    half = [(0.0, 0.0), (0.06, 0.40 * out), (0.30, 0.40 - deep), (0.52, 0.50 * out), (0.66, 0.24 - 0.4 * deep)]
+    ring = [*half, (1.0, 0.0), *((x, -y) for x, y in half[:0:-1])]
+    q = [(0.38, 0.0, -0.05), *((x, y, 0.05 * abs(y) * 2) for x, y in ring)]
+    n = len(ring)
+    return np.array(q, float), np.array([(0, 1 + k, 1 + (k + 1) % n) for k in range(n)])
+
+
+_SHAPES = {"bw_leaf_conifer": _frond(), "bw_ivy": _lobed(1.0, 0.14), "bw_leaf_thorn": _lobed(1.0, 0.22)}          # at CLOSE
 _STONES: dict = {}
 
 
@@ -432,7 +464,7 @@ def _stone(cut: int) -> tuple:
                         F.append(f if sg > 0 else f[::-1])
         Q = np.array(list(V))
         k = np.linalg.norm(Q, axis=1, keepdims=True)
-        Q = Q * (1.0 - (0.42 if cut > 1 else 0.10) * (1.0 - 1.0 / k))         # a cube half way to a ball
+        Q = Q * (1.0 - (0.20 if cut > 1 else 0.10) * (1.0 - 1.0 / k))         # a cube half way to a ball
         _STONES[cut] = Q, np.array(F)
     return _STONES[cut]
 

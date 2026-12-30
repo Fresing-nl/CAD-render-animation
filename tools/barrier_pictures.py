@@ -218,8 +218,25 @@ def street(out, a):
             for wz in (1.5, 4.0):
                 bpy.ops.mesh.primitive_cube_add(size=1, location=(x + wx, 7.0, wz), scale=(0.85, 0.06, 1.3))
                 plain("glass", (0.02, 0.025, 0.03), 0.1)
-    camera(s, (-13.5, -5.6, 1.65), (2.5, 1.0, 1.35), 26)
+    camera(s, (-7.5, -14.0, 1.65), (-1.6, 0.0, 2.3), 21)
     _shoot(s, out / "street.jpg")
+
+
+def slope(out, a):
+    """A bank of 1 in 10: some follow it, some step down it."""
+    s = scene(a.px, a.px // 2, a.samples)
+    t = land()
+    y, x = np.mgrid[0:t.h.shape[0], 0:t.h.shape[1]]
+    t.base += (0.1 * t.step * (x - t.h.shape[1] / 2)).astype(t.base.dtype)
+    t.refresh_all()
+    for n, k in enumerate(("ranch", "woven", "brick", "hedge")):
+        t.add_stamp(X.Barrier(points=((-7.0 + 0.6 * n, 2.6 * n), (9.0, 2.6 * n)), style=k, height=min(1.5 + 0.1 * n, BK.kinds()[k].high), age=0.3, number=n, id=f"h{n}"))
+    for st in list(X.pieces(t)):
+        put(s, t, st, BK.NORMAL)
+    ground(s, t, (-32, -9, 32, 30), 900)
+    bpy.data.objects.remove(next(o for o in s.collection.objects if o.name.startswith("Plane")))
+    camera(s, (-1.0, -11.5, 2.2), (0.6, 0.0, 1.5), 26)
+    _shoot(s, out / "slope.jpg")
 
 
 def plain(name, colour, rough=0.85):
@@ -242,8 +259,8 @@ def main():
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     for what in a.what.split(","):
-        if what == "street":
-            street(out, a)
+        if what in ("street", "slope"):
+            {"street": street, "slope": slope}[what](out, a)
             continue
         for kind in (a.only.split(",") if a.only else BK.kinds()):
             one(kind, what, out, a)

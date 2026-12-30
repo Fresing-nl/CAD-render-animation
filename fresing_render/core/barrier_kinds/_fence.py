@@ -88,6 +88,8 @@ def boards_up(run, B, look, wide, gap, lo, hi, w0, w1, top: str = "flat", loose:
     there, turn, age = fate(run, len(i), loose)
     i, u, b, turn, age = i[there], u[there], b[there], turn[there], age[there]
     v0, v1 = lo + run.rng.normal(0, 0.004, len(i)), hi + run.rng.normal(0, 0.004, len(i)) * (1 + 3 * run.age)
+    o = np.zeros(len(i)) if run.far else run.rng.uniform(0, 0.0025, len(i))                 # (two loose ones never lie in one plane)
+    w0, w1 = w0 + o, w1 + o
     if top == "flat" or run.far:
         run.box(B, i, u, u + b, v0, v1, w0, w1, look, turn=turn, about=(u + b / 2, v1 - 0.25), age=age)
         return
@@ -111,7 +113,8 @@ def boards_along(run, B, look, high, gap, lo, hi, w0, w1, over=None, loose: floa
     i, k, age = i[there], k[there], age[there]
     lift = run.rng.normal(0, 0.004, (len(i), 2)) * (1 + 3 * run.age)
     v = lo + k * p
-    run.box(B, i, 0.004, B.L[i] - 0.004, v + gap / 2, v + p - gap / 2 + (over or 0.0), w0, w1, look, lift=lift, age=age,
+    o = np.zeros(len(i)) if run.far else run.rng.uniform(0, 0.0025, len(i))
+    run.box(B, i, 0.004, B.L[i] - 0.004, v + gap / 2, v + p - gap / 2 + (over or 0.0), w0 + o, w1 + o, look, lift=lift, age=age,
             bottom=True)
 
 

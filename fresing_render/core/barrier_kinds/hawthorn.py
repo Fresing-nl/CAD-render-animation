@@ -5,7 +5,7 @@ from __future__ import annotations
 from . import Kind
 from ._hedge import Spec, draw as _draw
 
-SPEC = Spec("bw_leaf_thorn", "bw_fill_thorn", size=0.044, broad=0.75, lumps=0.09, lump=0.7, top=0.14, taper=0.18, loose=0.55, foot=0.22, winter="bare", many=0.85)
+SPEC = Spec("bw_leaf_thorn", "bw_fill_thorn", size=0.038, broad=0.75, lumps=0.09, lump=0.7, top=0.14, taper=0.18, loose=0.55, foot=0.22, winter="bare", many=0.85)
 
 
 def draw(run):

@@ -53,8 +53,8 @@ LOOKS = {
     "bw_joint": ("a dark joint", (0.10, 0.095, 0.085), "plain", {"colour": (0.10, 0.095, 0.085), "rough": 0.95, "grain": 0.2}),
     "bw_ashlar": ("squared stone", (0.37, 0.33, 0.265), "stone", {"dark": (0.27, 0.235, 0.185), "pale": (0.46, 0.415, 0.335)}),
     # hedges: leaves (dark, pale), and the green behind them
-    "bw_twig": ("twigs", (0.075, 0.056, 0.040), "wood", {"new": (0.080, 0.060, 0.042), "old": (0.080, 0.060, 0.042)}),
-    "bw_inside": ("inside of a hedge", (0.018, 0.022, 0.010), "fill", {"dark": (0.006, 0.007, 0.003), "pale": (0.035, 0.034, 0.018), "size": 0.05}),
+    "bw_twig": ("twigs", (0.075, 0.056, 0.040), "wood", {"new": (0.150, 0.110, 0.072), "old": (0.150, 0.110, 0.072)}),
+    "bw_inside": ("inside of a hedge", (0.010, 0.009, 0.006), "fill", {"dark": (0.003, 0.003, 0.002), "pale": (0.014, 0.012, 0.007), "size": 0.05}),
     "bw_fill_privet": ("privet from afar", (0.055, 0.105, 0.026), "fill", {"dark": (0.012, 0.026, 0.006), "pale": (0.090, 0.160, 0.036), "size": 0.045}),
     "bw_fill_box": ("box from afar", (0.036, 0.080, 0.018), "fill", {"dark": (0.007, 0.017, 0.004), "pale": (0.056, 0.115, 0.024), "size": 0.026}),
     "bw_fill_beech": ("beech from afar", (0.062, 0.120, 0.022), "fill", {"dark": (0.012, 0.028, 0.005), "pale": (0.105, 0.185, 0.032), "size": 0.065}),

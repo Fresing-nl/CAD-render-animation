@@ -287,11 +287,11 @@ def _rubble(T, high, long, joint, gap, dark=(0.165, 0.155, 0.135), pale=(0.40, 0
 
 
 def _stone(T, dark, pale):
-    p = T.noise(T.uv, 9.0, 6.0, 0.7)
+    p = T.op("ADD", T.op("MULTIPLY", T.noise(T.uv, 9.0, 6.0, 0.7), 0.7), T.op("MULTIPLY", T.noise(T.at, 60.0, 5.0, 0.8), 0.3))
     c = T.mix(1.0, T.ramp(T.tone, dark, pale), T.grey(p, 0.62, 1.25, 0.3, 0.7), "MULTIPLY")
     lichen = T.op("MULTIPLY", T.part(T.noise(T.at, 13.0, 4.0, 0.6), 0.60, 0.66), T.part(T.age, 0.25, 1.0, 0.0, 0.75))
     c = T.mix(lichen, c, (0.40, 0.40, 0.33))
-    T.bump(p, 0.55, 0.012)
+    T.bump(p, 0.9, 0.030)
     T.done(T.green(c), 0.92)
 
 
@@ -345,8 +345,16 @@ def _render(T, coat, under):
     cell = T.N.new("ShaderNodeTexVoronoi")
     cell.feature = "DISTANCE_TO_EDGE"
     cell.inputs["Scale"].default_value = 1.1
-    T.L.new(T.at, cell.inputs["Vector"])
-    crack = T.op("MULTIPLY", T.op("LESS_THAN", T.op("ADD", cell.outputs["Distance"], T.op("MULTIPLY", T.noise(T.at, 9.0), 0.03)), 0.0165),
+    bend = T.N.new("ShaderNodeTexNoise")
+    bend.inputs["Scale"].default_value, bend.inputs["Detail"].default_value = 3.5, 6.0
+    T.L.new(T.at, bend.inputs["Vector"])
+    m = T.N.new("ShaderNodeVectorMath")
+    m.operation = "MULTIPLY_ADD"
+    m.inputs[1].default_value = (0.75, 0.75, 0.75)
+    for k, v in ((0, bend.outputs["Color"]), (2, T.at)):
+        T.L.new(v, m.inputs[k])
+    T.L.new(m.outputs[0], cell.inputs["Vector"])
+    crack = T.op("MULTIPLY", T.part(T.op("ADD", cell.outputs["Distance"], T.part(T.noise(T.at, 1.3), 0.45, 0.6, 0.0, 0.02)), 0.006, 0.002),
                  T.part(T.age, 0.35, 0.6))
     c = T.mix(T.op("MULTIPLY", crack, 0.7), c, (0.08, 0.075, 0.065))
     off = T.op("GREATER_THAN", T.op("ADD", big, T.op("ADD", T.op("MULTIPLY", T.age, 0.20), T.part(T.up, 0.7, 0.0, 0.0, 0.06))), 0.80)

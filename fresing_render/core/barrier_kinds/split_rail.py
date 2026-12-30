@@ -16,13 +16,15 @@ def draw(run):
         there, _t, age = F.fate(run, B.n, 1.5)
         i, age = B.all[there], age[there]
         m = len(i)
-        k = 2 if run.far else 5
+        k = 2 if run.far else 13 if run.close else 6
         f = np.linspace(0, 1, k)
-        way = np.stack([(B.L[i] + 0.16)[:, None] * f - 0.08, v + run.rng.normal(0, 0.022, (m, k)), run.rng.normal(0, 0.012, (m, k))], -1)
+        bow = run.rng.normal(0, 1.0, (4, m, 1))                                    # grown crooked: a long bend and a shorter one
+        bend = [a * np.sin(np.pi * f) + 0.45 * b * np.sin(2 * np.pi * f + 1.0) for a, b in (bow[:2], bow[2:])]
+        way = np.stack([(B.L[i] + 0.16)[:, None] * f - 0.08, v + 0.028 * bend[0], 0.018 * bend[1]], -1)
         if run.age > 0.6 and not run.far:                                         # one end has come down
             down = run.rng.random(m) < 0.25 * (run.age - 0.6) * 2.5
             way[down, :, 1] -= (v - 0.06) * f
-        r = 0.052 * run.rng.uniform(0.8, 1.15, (m, k)) * (1 - 0.35 * (np.abs(f - 0.5) > 0.45))
+        r = 0.052 * (1 + 0.12 * np.sin(5 * f + 3 * bow[1])) * (1 - 0.35 * (np.abs(f - 0.5) > 0.45))
         run.wire(B, i, way, r, "bw_oak", 8 if run.close else 5 if not run.far else 4, age=age, cap=True)
     run.grown(0.08, high=0.4)
 

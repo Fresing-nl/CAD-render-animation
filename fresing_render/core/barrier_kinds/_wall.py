@@ -16,12 +16,15 @@ def fields(run, most: float = 3.0, step: bool = True):
     return run.bays(most, step=step)
 
 
-def body(run, h, wide, look, foot: float = 0.3, B=None, top: float = 1.0, lid: bool = True, off: float = 0.0, sides=(1.0, -1.0), lo: float = 0.0) -> None:
+def body(run, h, wide, look, foot: float = 0.3, B=None, top: float = 1.0, lid: bool = True, off: float = 0.0, sides=(1.0, -1.0), lo: float = 0.0,
+         short: float = 0.0) -> None:
     """A wall's plain body ``h`` high over the foot of its fields, going ``foot`` into the ground; ``top``: its thickness up there
-    as a share (a battered wall)."""
+    as a share (a battered wall). ``short``: how far (m) its free ends stand back (two bodies never end in one plane)."""
     B = fields(run) if B is None else B
     n = B.n
-    s0, s1 = B.s, B.s + B.L
+    s0, s1 = B.s.copy(), B.s + B.L
+    s0[0] += short * bool(run.free[0])
+    s1[-1] -= short * bool(run.free[1])
     deep = np.minimum(run.z(run.xy(s0)), run.z(run.xy(s1)))
     deep = np.minimum(np.minimum(deep, B.z0), B.z1) - foot + lo
     z0, z1 = B.z0 + h, B.z1 + h

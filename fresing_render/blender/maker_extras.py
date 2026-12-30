@@ -22,6 +22,7 @@ from bpy.app.handlers import persistent
 
 from ..core import area_pieces as A
 from ..core import area_shapes as AS
+from ..core import barrier_kinds as BK
 from ..core import extra_pieces as X
 from ..core import road_look as RL
 from ..core import terrain as T
@@ -324,6 +325,9 @@ def write(scene, ids=None, new: bool = True) -> int:
             continue
         level = fine.get(st.id, "NORMAL")
         key = _key(t, st, level)
+        if ob is not None and st.id in fine and ob.get(KEY) != key:       # nothing of its own changed: it stays as fine as it is (a
+            level = next((v for v in BK.LEVELS if ob.get(KEY) == _key(t, st, v)), level)            # neighbour's change is not its)
+            key = _key(t, st, level)
         if ob is not None and ob.get(KEY) == key and len(ob.data.vertices):
             continue
         s = X.shape(t, st, level)

@@ -10,7 +10,7 @@ def draw(run):
     B = W.fields(run)
     W.body(run, h - 0.10, w, "bw_render", B=B)
     if not run.far:
-        W.body(run, 0.28, w + 0.04, "bw_precast", B=B)                               # a foot that takes the splashes
+        W.body(run, 0.28, w + 0.04, "bw_precast", B=B, short=0.012)                               # a foot that takes the splashes
     W.coping(run, h - 0.10, w, 0.035, 0.05, 0.33, B=B, look="bw_tile", ridge=0.065)
     run.climbers(B, B.all, 0.0, B.L, 0.0, h, w / 2)
     run.grown(w / 2 + 0.02)
