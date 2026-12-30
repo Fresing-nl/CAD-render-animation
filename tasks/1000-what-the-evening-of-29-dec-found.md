@@ -314,3 +314,17 @@ would have made `reimport.py` too long), `import_settings.py` (one word: its but
 - Not tried on Windows by hand and not on a real project of the owner.
 
 **Model:** Opus · effort High was right: the matching rules needed two rounds of attacks.
+
+### 1000f – CNC spindle and film length
+
+All four regression tests failed on main e7ef39b2d and again with 0984b aaae66764 merged. On the five-axis test mill, Find the axes picked C without a tool. Clearing Spindle left Motor on. The guide put Find the axes first. Fit into showed 20 s for a film of 526 pictures.
+
+- Find the axes still recognises a motor. A plain Z rotation must carry the picked tool. The guide and panel now pick Tool first. The trunnion example keeps A and C under Rotary axes.
+- Clearing or switching Spindle removes an automatic tick and restores the previous limit setting, including after a rename. The Motor callback in props.py distinguishes a hand edit, including off then on. The extra test list tests/data/compat/fields.json records the derived marker on the joint. Earlier projects lack evidence of who ticked Motor, so their ticks stay on.
+- Fit into shows the whole animation with the hold and both endpoints. Build matched 526 pictures (21.04 s) with a 1 s hold and 501 (20.04 s) without at 25 fps. A fractional final key at 30 fps gave 602 pictures (20.07 s).
+
+Linux, Blender 5.2.3 Python module. 160 G-code, rotary and compatibility tests passed. Three extra local checks passed. After save and reopen, clearing Spindle removed the automatic tick and kept the manual tick, and a 5 s start with a 2 s hold gave 676 pictures (27.04 s). Guide built and precheck passed. No local Windows or visual panel check. The standalone Blender download returned HTTP 403. The required base merge kept both reports in tasks/0982-what-the-large-reviews-found.md.
+
+Codex GPT-6. The brief requested GPT-6.3 Astra · Medium. Exact picker and effort settings unavailable. Medium suited the scope. No subagents.
+
+**30 December follow-up.** First run 52634528872 failed the stored panel comparison and a Windows Heavy job timed out. Merged main 421334144. Regenerated tests/data/steps_0585g/dump.json.gz on both checkouts. The sole difference was the first Run G-code program box in Three tools (351 pictures, 14.04 s). Four crane builds also differed locally from the stored data, identically on both checkouts. Kept main's stored crane keys and updated only that G-code box. All 43 step and G-code tests passed locally against the regenerated data. The second [full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52666797539) passed on 9ab0192e6 with the committed snapshot. All three Windows Heavy jobs passed in 4.7, 9.2 and 6.7 minutes.
