@@ -100,6 +100,9 @@ def test_the_spuds_go_down_and_the_carriage_along(length):
     assert len(names) == 2 and ("spud_carriage" in moves) == (length >= 30)
     for f in (0, .3, .7, 1):
         pose = {n: moves[n].lo + f * (moves[n].hi - moves[n].lo) for n in names + [n for n in ("spud_carriage",) if n in moves]}
+        pins = [n for n in moves if n.startswith("pin_")]
+        assert len(pins) == 2, "towed: a pin holds each spud"
+        pose.update({n: moves[n].hi for n in pins})                     # first the pins come out
         Q = _where(parts, moves, pose)
         for n in names:
             got = _meet([q for q in Q if q[2] == n], [q for q in Q if q[2] != n])
@@ -237,3 +240,92 @@ def test_rails_stand_at_the_opening():
         assert np.ptp(near[:, 0]) > .6 * p.slot, "along the opening for the ladder"
     a = p.carriage[0] - p.length / 2
     assert (np.abs(P[:, 0] - (a - .35)) < .05).any(), "round the spud's slot"
+
+
+# ------------------------------------------------------------------------------------------------- round 2: what an engineer would see that cannot work
+DIG = {"ends": [["cutter_ladder", {"state": "dig", "pump": "yes"}], ["spuds", {"down": "work"}]]}
+
+
+def _ropes(monkeypatch, length, **own):
+    """{name of a rope: [its points, …]} as they are laid."""
+    got = {}
+    real = RV.rope
+    monkeypatch.setattr(RV, "rope", lambda name, P, *a, **b: got.setdefault(name, []).append(np.asarray(P, float)) or real(name, P, *a, **b))
+    for p in _lay(ME, length=length, **own).puts:
+        p.module.make(p.v)
+    return got
+
+
+@pytest.mark.parametrize("length", (16.5, 33, 49.3, 58.8))
+def test_ropes_lie_round_their_wheels(length, monkeypatch):
+    """No rope has a kink: it meets each wheel where it touches it. Four parts of one rope carry the ladder."""
+    for own in ({}, DIG if length >= 40 else {"ends": [["cutter_ladder", {"state": "dig"}], ["spuds", {}]]}):
+        got = _ropes(monkeypatch, length, **own)
+        assert {"HOIST ROPE", "SIDE WIRE", "SPUD SLING"} <= set(got) and ("BOOM ROPE" in got) == (length >= 45)
+        for name, all_ in got.items():
+            for P in all_:
+                d = np.diff(P, axis=0)
+                d /= np.linalg.norm(d, axis=1)[:, None]
+                if len(d) > 1:
+                    turn = np.degrees(np.arccos(np.clip((d[:-1] * d[1:]).sum(1), -1, 1)))
+                    assert turn.max() < 24, (length, name, float(turn.max()))
+        P, = got["HOIST ROPE"]
+        mid = (P[-1][2] + P[:, 2].min()) / 2
+        falls = sum((a[2] - mid) * (b[2] - mid) < 0 for a, b in zip(P[1:], P[2:]))
+        assert falls == 4, (length, falls)
+
+
+def test_the_pump_in_the_ladder_takes_all_that_comes(monkeypatch):
+    """The suction pipe ends at the pump's eye and another begins at its side: none runs through it. A small ladder has no room for a pump, and says so."""
+    got = []
+    real = D.tube
+    monkeypatch.setattr(D, "tube", lambda name, mat, P, *a, **b: (name == "SUCTION PIPE" and got.append(np.asarray(P, float))) or real(name, mat, P, *a, **b))
+    p = _lay(ME, length=58.8).form.plan
+    for pumped, n in ((False, 1), (True, 2)):
+        got.clear()
+        names = {q.name for q in G2.ladder(p, "ladder", "cutter", pumped)[0]}
+        assert len(got) == n and ("LADDER PUMP" in names) == pumped == ("PUMP MOTOR" in names)
+    x = CH.pump_place(p)[0]
+    fore, aft = sorted(got, key=lambda P: -P[:, 0].mean())
+    assert fore[:, 0].min() > x + .2 and aft[:, 0].max() < x + .6
+    lay = _lay(ME, length=25.5, ends=[["cutter_ladder", {"pump": "yes"}], ["spuds", {}]])
+    assert any("40 m or more" in str(c) for c in lay.check()), [str(c) for c in lay.check()]
+
+
+@pytest.mark.parametrize("length", (49.3, 58.8))
+def test_a_boom_leaves_its_rest_when_the_jaw_is_down(length):
+    parts, moves = _drawn(ME, length)
+    boom, jaw = moves["anchor_boom"], moves["boom_jaw"]
+    own = [q for q in parts if q[0].startswith("anchor_booms") and q[0].endswith("p")]
+    way = 1 if boom.hi > -boom.lo else -1
+    hits = lambda a, j: {g for g in _meet(*[[q for q in _where(own, moves, {"anchor_boom": a, "boom_jaw": j}) if (q[2] == "anchor_boom") == b] for b in (True, False)]) if "MAST" not in g[1]}      # noqa: E731
+    for a in np.arange(0, 12.1, .5):
+        assert not hits(way * float(a), jaw.hi), (length, a, hits(way * float(a), jaw.hi))
+    assert any(any("JAW" in h[1] for h in hits(way * float(a), 0)) for a in np.arange(.5, 6, .5)), "with the jaw up it is held"
+    for j in np.linspace(0, jaw.hi, 8):
+        assert not {h for h in hits(0.0, float(j))}, (length, j)
+
+
+def test_wheels_run_on_the_rails_and_spuds_know_how_far_down():
+    for length in (33, 41, 49.3, 58.8):
+        lay = _lay(ME, length=length, ends=[["cutter_ladder", {}], ["spuds", {"down": "work", "ground": 32}]])
+        p = next(q for q in lay.puts if q.module.id == "spuds")
+        m = p.module.make(p.v)
+        of = lambda n: np.concatenate([q.V for q in m.parts if q.name == n])                             # noqa: E731
+        assert abs(of("CARRIAGE WHEEL")[:, 2].min() - of("CARRIAGE RAIL")[:, 2].max()) < .004, length
+        assert abs(m.moves["spud_work"].lo) < 1e-6, "in the deepest ground it stands as low as it can be let down"
+
+
+def test_the_floating_pipe_lies_in_the_water():
+    lay = _lay(ME, length=49.3, stands=[["floating_pipe", {}]])
+    p = next(q for q in lay.puts if q.module.id == "floating_pipe")
+    P, _s = BOOMS._float_line(p.v)
+    plan = lay.form.plan
+    assert abs(P[0, 2] - plan.outlet[2]) < 1e-6 and abs(P[-1, 2] + plan.tall + .02) < 1e-6
+    d = P[1] - P[0]
+    assert abs(d[2] / d[0]) < .05, "it leaves the joint in the joint's own line"
+
+
+def test_who_cuts_sees_the_cut_the_depth_and_the_pump():
+    names = [q[1] for q in _drawn(ME, 49.3)[0]]
+    assert {"SCREEN FAN", "SCREEN GROUND", "SCREEN DIAL", "SCREEN LADDER"} <= set(names)

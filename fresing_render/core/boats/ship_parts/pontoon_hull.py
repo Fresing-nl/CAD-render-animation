@@ -59,8 +59,37 @@ def _rails(f, v, z) -> list:
         if np.linalg.norm(b - a) < 1.3:
             continue
         for p, q in _runs(a - n * RAIL + u * RAIL, b - n * RAIL - u * RAIL, v.busy, z):
+            x = _gate_at(f, v)
+            if abs(n[1]) > .9 and abs(a[1]) > f.beam / 2 - .01 and min(p[0], q[0]) + .5 < x < max(p[0], q[0]) - .5:
+                g = u * GATE / 2 * np.sign(u[0])
+                c = E([x, p[1]])
+                lo, hi = (c - g, c + g) if u[0] > 0 else (c + g, c - g)
+                out += G.rail([(*p, z), (*lo, z)]) + G.rail([(*hi, z), (*q, z)]) + _gate(c, n[1], f, z)
+                continue
             out += G.rail([(*p, z), (*q, z)])
     return out
+
+
+GATE = .84                                                              # how wide the opening in her rail is where one comes aboard
+
+
+def _gate_at(f, v) -> float:
+    """x of the place on each side where one steps aboard from a boat: clear of her name."""
+    at, long = _name_at(f, v)
+    return at - long / 2 - 1.3
+
+
+def _gate(c, s, f, z) -> list:
+    """An opening in the rail with two chains across it, a ladder that hangs down her side to below the water, two handholds, a life ring with its line on the rail beside it."""
+    if K.light():
+        return []
+    x, y, h = float(c[0]), float(c[1]), GATE / 2
+    out = [PL.tube("GATE CHAIN", "steel", [(x + t * h, y, z + e - .07 * (1 - t * t)) for t in np.linspace(-1, 1, 9)], .009, 5) for e in (.55, 1.03)]
+    ye, low = s * (f.beam / 2 + .10), -.75
+    out += [PL.tube("SIDE LADDER", "steel", [(x + e * .19, s * (f.beam / 2 - .16), z + .015), (x + e * .19, ye, z + .06), (x + e * .19, ye, low)], .018, 7) for e in (-1, 1)]
+    out += [PL.tube("SIDE LADDER", "steel", [(x - .19, ye, q), (x + .19, ye, q)], .013, 6) for q in np.arange(low + .12, z - .05, .28)]
+    out += [PL.slab("SIDE LADDER", "steel", x + e * .19 - .012, x + e * .19 + .012, *sorted((s * f.beam / 2, ye)), q - .02, q + .02, 0) for e in (-1, 1) for q in ((.35 * z, .02) if z > .7 else (.4 * z,))]
+    return out + F.lifebuoy((x + h + .42, y + s * .02, z + .74), (0, s, 0), .24)
 
 
 def _leads(f, v) -> list:
@@ -117,7 +146,7 @@ def _tyres(f, v, z) -> list:
         x += (2.6, 1.7, 3.4, 2.2)[i % 4] * r + .5
         i += 1
     for i, x in enumerate([x for x in xs if x < b - 2.5] + [b - 1.5]):
-        if abs(x - at) < long / 2 + r + .15 and not K.light():
+        if (abs(x - at) < long / 2 + r + .15 or abs(x - _gate_at(f, v)) < r + .42) and not K.light():
             continue                                                    # (none over her name)
         h = z - .22 - r * (.9 + .16 * ((i * 7) % 3 - 1))
         out += F.tyre((x, y + .13, h), (0, 1, 0), r, .25)

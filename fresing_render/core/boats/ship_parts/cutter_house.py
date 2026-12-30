@@ -4,10 +4,11 @@ import math
 
 import numpy as np
 
-from .. import fit as F, plain as PL, ship_bridge as SB, ship_kit as K, steel_house as S
+from .. import dredge_gear as D, fit as F, plain as PL, ship_bridge as SB, ship_kit as K, steel_house as S
 from ..cabin import Cabin, Ring
 from ..model import Model
 from ..ship_frame import Field, House, Number, Option
+from ...vehicles.kit import part
 from . import heavy_hull as H
 from .dredge_house import _flight, _walk
 
@@ -90,7 +91,7 @@ def _cabin(v, q, parts, many, lamps, moves):
     parts += [PL.slab("CEILING LAMP", SB.LAMP, c - .10, c + .10, s * .45 * w - .35, s * .45 * w + .35, z1 - .13, z1 - .10, 0) for s in (-1, 1)]
     h = min(.62 * w, 1.15)
     seat = x1 - (1.55 if q["n"] > 1 else 1.35)
-    parts += SB.console(x1 - .12, -h, h, z) + (SB.chair(seat, 0, z) if w > 1.75 else [])
+    parts += _desk(v, x1 - .12, h, z) + (SB.chair(seat, 0, z) if w > 1.75 else [])
     for s in (-1, 1):                                                  # a desk at each hand with the levers of ladder, winches and spuds
         y = s * .58
         parts += [PL.slab("LEVER DESK", "upper", seat - .32, seat + .42, y - .13, y + .13, z + .52, z + .86, .03), PL.slab("LEVER DESK TOP", "dark", seat - .28, seat + .38, y - .10, y + .10, z + .86, z + .875, 0), PL.cyl("LEVER DESK FOOT", "steel", (seat, y, z), (seat, y, z + .52), .05, 10)]
@@ -104,6 +105,54 @@ def _cabin(v, q, parts, many, lamps, moves):
     for s in (-1, 1):
         lamps.append(F.flood(parts, f"flood.fore.{s}", (x1 + lean + .48, s * .8 * w, z1 - .10), (1, 0, -.75), .34, .26))
         lamps.append(F.flood(parts, f"flood.aft.{s}", (x0 - .48, s * .8 * w, z1 - .10), (-1, 0, -.75), .34, .26))
+
+
+def _desk(v, x, h, z) -> list:
+    """Her console: a sloping desk, on it three screens of whoever cuts – from above how far she has swung and what is cut; from the side her ladder, the ground and how deep; what the pump draws and
+    presses, and the lamps that warn – each drawn, not a picture. ``x`` = its front face."""
+    a, up = math.radians(14), math.radians(70)
+    out = [SB._along("CONSOLE", "upper", [(x - .92, z + .12), (x - .06, z + .12), (x - .06, z + 1.02), (x - .30, z + 1.02), (x - .95, z + .86)], -h, h), PL.slab("CONSOLE FOOT", "dark", x - .82, x - .10, -h + .04, h - .04, z, z + .13, 0),
+           SB._slope(x - .94, z + .865, a, -h + .04, h - .04, .60, "dark", "CONSOLE DESK", .006)]
+    w = min(.56, (2 * h - .12) / 3 - .04)                                # how broad a screen is; three times as broad as two are high
+    t = w * .66
+    d, n = E([math.cos(up), 0, math.sin(up)]), E([-math.sin(up), 0, math.cos(up)])
+    for i in range(3):
+        c = E([x - .40, (1 - i) * (w + .045), z + 1.03])
+        at = lambda u, q, lift=.004, c=c: c + E([0, -u * w, 0]) + d * q * t + n * lift                 # noqa: E731 – u to the right (-.5 … .5), q up (0 … 1), as one sees it who sits before it
+
+        def flat(name, mat, P, lift, at=at):
+            V = E([at(u, q, lift) for u, q in P])
+            return part(name, mat, V, E([(0, j, j + 1) for j in range(1, len(P) - 1)]), 30)
+        out += [D.beam("SCREEN CASE", "black", c - d * .02 - n * .022, c + d * (t + .02) - n * .022, w + .03, .040, (0, 1.0, 0)), flat("SCREEN", "frit", [(-.5, 0), (.5, 0), (.5, 1), (-.5, 1)][::-1], .001), D.beam("SCREEN FOOT", "gear", c - n * .03 - [0, 0, .05], c + d * .1 - n * .03, .12, .03, (0, 1.0, 0))]
+        if PL.plain():
+            continue
+        line = lambda name, mat, P, r=.0022: PL.tube(name, mat, [tuple(at(u, q, .003)) for u, q in P], r, 4)         # noqa: E731
+        word = lambda s, u, q, high, mat="white": H.decal(lambda e, f: (at(u + e / w, q + f / t, .002), n), H.word(s, high)[0], mat, "SCREEN WORDS", .001)      # noqa: E731
+        if i == 0:                                                      # from above: the fan her cutter goes over, what is done already, the ladder where it is now
+            fan = lambda r, b0, b1, m=13: [(r * math.sin(b) * t / w, .06 + r * math.cos(b)) for b in np.linspace(b0, b1, m)]                                          # noqa: E731
+            out.append(flat("SCREEN CUT", "ochre", [*fan(.80, -.62, .16), *fan(.62, -.62, .16)[::-1]][::-1], .002))
+            out += [line("SCREEN FAN", "green", fan(r, -.62, .62)) for r in (.44, .62, .80)] + [line("SCREEN FAN", "green", [(0, .06), *fan(.80, b, b, 1)]) for b in (-.62, .62)] + [line("SCREEN LADDER", "white", [(0, .06), *fan(.80, .16, .16, 1)], .004)]
+            out += word("SWING", -.36, .90, .020)
+        elif i == 1:                                                    # from the side: the water, her ladder, the ground in steps, how deep
+            deep = plan_deep(v)
+            q1 = .74 - .52 * min(1.0, deep / 25)
+            out += [line("SCREEN WATER", "steel_blue", [(-.47, .74), (.47, .74)], .003), line("SCREEN GROUND", "ochre", [(-.47, q1 - .06), (.20, q1 - .06), (.20, q1 + .08), (.34, q1 + .08), (.34, q1 + .20), (.47, q1 + .20)], .003)]
+            out += [line("SCREEN LADDER", "white", [(-.34, .78), (.16, q1)], .004), PL.cyl("SCREEN CUTTER", "red", at(.16, q1, .002), at(.16, q1, .005), .016, 12)]
+            out += word(f"{deep:.1f} M", .24, .86, .034) + word("DEPTH", -.36, .90, .020)
+        else:                                                           # two dials and their needles, a row of lamps
+            for u, b, s in ((-.25, -.5, "VACUUM"), (.25, .35, "DELIVERY")):
+                g = .30
+                arc = [(u + g * math.sin(b_) * t / w, .50 + g * math.cos(b_)) for b_ in np.linspace(-2.1, 2.1, 17)]
+                out += [line("SCREEN DIAL", "green", arc[:13]), line("SCREEN DIAL", "red", arc[12:]), line("SCREEN NEEDLE", "white", [(u, .50), (u + .85 * g * math.sin(b) * t / w, .50 + .85 * g * math.cos(b))], .003)] + word(s, u, .20, .018)
+            out += [flat("SCREEN LAMP", "yellow" if j == 4 else "green", [(e + a_, .05 + b_) for a_, b_ in ((-.045, 0), (-.045, .07), (.045, .07), (.045, 0))], .002) for j, e in enumerate(np.linspace(-.38, .38, 7))]
+        y = c[1]
+        out += [PL.cyl("KNOB", m, (x - .56 - .10 * r, y - .12 + .05 * j, z + .955 - .025 * r), (x - .565 - .10 * r, y - .12 + .05 * j, z + .980 - .025 * r), .013, 8) for r in range(2) for j, m in enumerate(("red", "green", "white", "steel", "steel", "yellow"))]
+    return out
+
+
+def plan_deep(v) -> float:
+    """What her screen says she digs at now."""
+    return float(getattr(v, "digs", 0) or .8 * (v.cuts[0] if getattr(v, "cuts", ()) else 14))
 
 
 def _words(name, h, x0, x1, w, z):

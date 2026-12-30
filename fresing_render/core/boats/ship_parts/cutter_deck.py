@@ -69,7 +69,7 @@ def _housing(v):
     # a band under the roof with her name; the roof a little broader, with lids over what can be lifted out
     parts += [S.extruded("HOUSING BAND", "band", [(x0 - .01, -w - .01), (x1 + .01, -w - .01), (x1 + .01, w + .01), (x0 - .01, w + .01)], max(2.14, h - .34), h - .06), PL.slab("HOUSING ROOF", "deck", x0 - .06, x1, -w - .06, w + .06, h - .05, h + .015, .01)]
     if not aside:
-        line = [(a, y, h - 1.2), (a, y, z), (-v.bed / 2, y, z)]
+        line = [(a, y, .02), (a, y, z), (-v.bed / 2, y, z)]
         foot = h
     else:                                                              # beside the housing, along her starboard side
         line = [(a, -w + 1.4, .50 * h), (a, y, .50 * h), (a, y, z), (-v.bed / 2, y, z)]
@@ -150,13 +150,30 @@ def _silencer(x0, x1, y, b, k) -> tuple:
 
 
 def _hatchway(x0, x1, y, b, k) -> tuple:
-    """The engine room's hatch: a coaming with two lids that come off to lift an engine out."""
-    out = [PL.slab("HATCH COAMING", "funnel", x0, x1, y - b, y + b, 0, .42, .02)]
+    """The way out for pump and engine: a coaming, two white leaves on hinges that fold open to both ends, ribs on them, eyes to lift them off by, clamps, a black seal under them."""
+    out = [PL.slab("HATCH COAMING", "funnel", x0, x1, y - b, y + b, 0, .22, .02), PL.slab("HATCH SEAL", "rubber", x0 - .01, x1 + .01, y - b - .01, y + b + .01, .215, .245, 0)]
     m = (x0 + x1) / 2
-    for a, e in ((x0 - .05, m - .02), (m + .02, x1 + .05)):
-        out += [PL.slab("HATCH LID", "workgear", a, e, y - b - .05, y + b + .05, .42, .50, .015)] + [PL.slab("HATCH RIB", "workgear", a + .06, e - .06, y + g * b - .03, y + g * b + .03, .50, .56, 0) for g in (-.5, .5)]
-        out += [D.cyl("LIFTING EYE", "steel", (x, y + g * (b - .15), .50), (x, y + g * (b - .15), .58), .04, 8) for x in (a + .2, e - .2) for g in (-1, 1)]
-        out += [PL.slab("HATCH CLAMP", "steel", (a + e) / 2 - .05, (a + e) / 2 + .05, *sorted((y + g * (b + .03), y + g * (b + .09))), .30, .52, .005) for g in (-1, 1)]
+    for a, e, h in ((x0 - .05, m - .008, x0 - .05), (m + .008, x1 + .05, x1 + .05)):
+        out += [PL.slab("HATCH LID", "upper", a, e, y - b - .05, y + b + .05, .24, .31, .015)] + [PL.slab("HATCH RIB", "upper", a + .10, e - .10, y + g * b - .04, y + g * b + .04, .31, .37, .01) for g in (-.62, 0, .62)]
+        if K.light():
+            continue
+        out += [D.cyl("HATCH HINGE", "steel", (h, y + g * .6 * b - .11, .275), (h, y + g * .6 * b + .11, .275), .032, 10) for g in (-1, 1)] + [PL.slab("HATCH HINGE", "funnel", *sorted((h, h + (.05 if h > m else -.05))), y + g * .6 * b - .08, y + g * .6 * b + .08, .02, .25, .005) for g in (-1, 1)]
+        out += [m_ for g in (-1, 1) for x in (a + .22, e - .22) for m_ in (PL.slab("LIFTING EYE", "dark", x - .07, x + .07, y + g * .31 * b - .05, y + g * .31 * b + .05, .31, .314, 0), D.tube("LIFTING EYE", "steel", [(x - .045, y + g * .31 * b, .312), (x - .03, y + g * .31 * b, .35), (x + .03, y + g * .31 * b, .35), (x + .045, y + g * .31 * b, .312)], .009, 5))]
+        out += [m_ for g in (-1, 1) for x in (a + .30, e - .30) for m_ in (D.cyl("HATCH CLAMP", "steel", (x, y + g * (b + .075), .10), (x, y + g * (b + .075), .37), .013, 8), PL.slab("HATCH CLAMP", "steel", x - .035, x + .035, *sorted((y + g * (b + .0), y + g * (b + .10))), .31, .335, .004), PL.slab("HATCH CLAMP", "funnel", x - .03, x + .03, *sorted((y + g * b, y + g * (b + .095))), .09, .12, 0))]
+    return out, []
+
+
+def _stores(x0, x1, y, b, k) -> tuple:
+    """What lies ready on deck: a locker for pins and shackles, spare teeth in a rack of timber, a hose on a reel, a coil of rope."""
+    b = min(b, .50)
+    out = [PL.slab("DECK LOCKER", "steel_blue", x0, x0 + 1.15, y - b * .66, y + b * .66, .08, .72, .02), PL.slab("LOCKER LID", "steel_blue", x0 - .02, x0 + 1.17, y - b * .70, y + b * .70, .72, .77, .015), PL.slab("LOCKER FOOT", "dark", x0 + .05, x0 + 1.10, y - b * .55, y + b * .55, 0, .09, 0)]
+    out += [PL.slab("LOCKER CLASP", "steel", x0 + e - .03, x0 + e + .03, y - b * .70 - .012, y - b * .66, .58, .76, 0) for e in (.30, .85)]
+    x = x0 + 1.50
+    out += [PL.slab("TOOTH RACK", "timber", x, x + .62, y + g * b * .5 - .05, y + g * b * .5 + .05, 0, .12, .005) for g in (-1, 1)] + [PL.slab("TOOTH RACK", "timber", x + .02, x + .60, y + g * b * .72 - .02, y + g * b * .72 + .02, .10, .24, .005) for g in (-1, 1)]
+    for i in range(4):
+        out += [D.beam("SPARE TOOTH", "worn", (x + .09 + .145 * i, y - b * .55, .175), (x + .09 + .145 * i, y + b * .05, .175), .10, .10, (1.0, 0, 0)), D.beam("SPARE TOOTH", "steel", (x + .09 + .145 * i, y + b * .05, .175), (x + .09 + .145 * i, y + b * .55, .175), .10, .10, (1.0, 0, 0), "body", .06, .025)]
+    x = x1 - .42
+    out += [D.tube("ROPE COIL", "rope_new", [(x + r * math.cos(t), y + r * math.sin(t), .035 + .05 * j) for t in np.arange(20) * math.pi / 10], .028, 6, closed=True) for j, r in ((0, .34), (0, .285), (0, .23), (1, .325), (1, .27), (2, .30))]
     return out, []
 
 
@@ -188,7 +205,7 @@ def _cabinets(x0, x1, y, b, k) -> tuple:
     return out, []
 
 
-ITEMS = {"air": (_air, 2.5, 2.35, 1), "silencer": (_silencer, 3.5, 3.6, 1), "hatch": (_hatchway, 2.2, .62, 1), "generator": (_generator, 2.4, 2.75, 0), "cooler": (_cooler, 1.6, 1.12, 0), "tank": (_tank, 1.2, 1.98, 0), "cabinets": (_cabinets, 1.5, 1.8, 0)}      # what makes it, how long, how high
+ITEMS = {"air": (_air, 2.5, 2.35, 1), "silencer": (_silencer, 3.5, 3.6, 1), "hatch": (_hatchway, 2.4, .42, 1), "generator": (_generator, 2.4, 2.75, 0), "cooler": (_cooler, 1.6, 1.12, 0), "tank": (_tank, 1.2, 1.98, 0), "cabinets": (_cabinets, 1.5, 1.8, 0), "stores": (_stores, 3.0, .85, 0)}      # what makes it, how long, how high
 
 
 def works(v) -> dict:
@@ -198,9 +215,10 @@ def works(v) -> dict:
     w, yo = v.wide / 2, p.pipe_at[0]
     yi = yo + r * 1.3 + .50                                              # so far from the pipe one can walk past it
     b1, b0 = min(.70, (w - yi) / 2), .85
+    b0 = .95 if (w - 2 * b1 - .02) - (yi + 1.9) > .75 else b0          # (a hatch 1.9 m broad where she has the breadth for it)
     y1 = w - b1 - .02
     two = (y1 - b1) - (yi + 2 * b0) > .75
-    rows = [(y1, b1, ("air", "generator", "cooler", "tank", "cabinets")), (yi + b0, b0, ("silencer", "hatch", "cooler", "air"))] if two else [(y1, b1, ("air", "silencer", "generator", "cooler", "tank"))]
+    rows = [(y1, b1, ("air", "generator", "cooler", "tank", "cabinets", "stores")), (yi + b0, b0, ("hatch", "silencer", "stores", "cooler", "air"))] if two else [(y1, b1, ("air", "hatch", "silencer", "generator", "stores", "cooler", "tank"))]
     out = []
     for y, b, row in rows:
         x = l - .75
@@ -210,6 +228,29 @@ def works(v) -> dict:
                 out.append((i, x - L, x, y, b))
                 x -= L + .80
     return {"p": p, "k": k, "l": l, "yo": yo, "zp": p.pipe_at[1], "up": l - .35 - 1.3 * r, "all": out}
+
+
+def _valve(x, y, z, r, k) -> list:
+    """In the pipe behind the pump: a piece of ribbed rubber that takes up her shaking, held by four rods, and a gate that shuts it. ``x`` = where it begins; aft."""
+    if K.light():
+        return []
+    n = 14 if PL.plain() else 30
+    ring = lambda a, b, q, m="funnel", name="PIPE FLANGE": across_x(name, m, a, b, y, z, q, n)       # noqa: E731
+    L = .42
+    prof = [(r + (.075 if i % 2 else .02), x - .05 - (L - .10) * i / 8) for i in range(9)][::-1]
+    out = [F.outward(F.revolve("PIPE BELLOWS", "rubber", [(0, prof[0][1]), *prof, (0, prof[-1][1])], n, "x", 60)).moved(t=(0, y, z)), ring(x - .05, x, r * 1.36), ring(x - L, x - L + .05, r * 1.36)]
+    out += [D.cyl("TIE ROD", "steel", (x + .05, y + r * 1.24 * math.cos(t), z + r * 1.24 * math.sin(t)), (x - L - .05, y + r * 1.24 * math.cos(t), z + r * 1.24 * math.sin(t)), .016, 8) for t in np.radians((45, 135, 225, 315))]
+    a = x - L - .30
+    w = .16 + .10 * k
+    out += [ring(a, a + .05, r * 1.36), ring(a - w - .05, a - w, r * 1.36), across_x("GATE VALVE", "steel_blue", a - w, a, y, z, r * 1.22, n)]
+    c, t = a - w / 2, z + r
+    out += [PL.slab("GATE VALVE", "steel_blue", c - w * .36, c + w * .36, y - r * 1.05, y + r * 1.05, z, t + r * .95, .03), PL.slab("VALVE BONNET", "steel_blue", c - w * .5, c + w * .5, y - r * 1.18, y + r * 1.18, t + r * .95, t + r * .95 + .06, .01)]
+    out += [PL.slab("VALVE YOKE", "steel_blue", c - .03, c + .03, y + s * .11 - .018, y + s * .11 + .018, t + r * .95 + .05, t + r * .95 + .42, 0) for s in (-1, 1)] + [PL.slab("VALVE YOKE", "steel_blue", c - .04, c + .04, y - .13, y + .13, t + r * .95 + .40, t + r * .95 + .45, 0)]
+    h = t + r * .95 + .50
+    g = .24
+    out += [D.cyl("VALVE SPINDLE", "steel", (c, y, t + r * .95 + .05), (c, y, h + .34), .018, 10), D.tube("VALVE WHEEL", "red", [(c + g * math.cos(q), y + g * math.sin(q), h) for q in np.arange(20) * math.pi / 10], .016, 6, closed=True)]
+    out += [D.tube("VALVE WHEEL", "red", [(c - g * math.cos(q), y - g * math.sin(q), h), (c + g * math.cos(q), y + g * math.sin(q), h)], .011, 5) for q in (0, math.pi / 3, 2 * math.pi / 3)] + [D.cyl("VALVE WHEEL", "red", (c, y, h - .03), (c, y, h + .03), .04, 12)]
+    return out
 
 
 def across_x(name, mat, x0, x1, y, z, r, n=30):
@@ -234,6 +275,9 @@ def _works(v):
     e = a - 2.4 * r - .2 * k
     parts += [D.cyl("PIPE FLANGE", "funnel", (a, yo, 0), (a, yo, .06), r * 1.45, 28), D.cyl("PIPE FLANGE", "funnel", (a, yo, .50), (a, yo, .60), r * 1.28, 28)]
     parts += [D.ring("PIPE FLANGE", "funnel", x, yo, zp, r * 1.28, .05, "body", 28) for x in np.linspace(e, -l + .1, max(2, round((e + l) / 4.5) + 1))]
+    stand_at = np.linspace(e - .7, -l + .8, max(1, round((e + l) / 4.2)))
+    if len(stand_at) > 1 and stand_at[0] - stand_at[1] > 2.4 + 2 * r:
+        parts += _valve(stand_at[0] - .45, yo, zp, r, k)
     parts += [m for x in np.linspace(e - .7, -l + .8, max(1, round((e + l) / 4.2))) for m in G.stand(x, yo, zp, r, k)]
     return PL.trimmed(Model(S._joined(parts), many=K.gather(many)))
 
@@ -243,7 +287,7 @@ def _works_rooms(v):
     l, yo, zp, r = q["l"], q["yo"], q["zp"], q["p"].pipe * 1.42 + .02
     w = .30 * q["k"] + .14
     out = [(x0 - .10, x1 + .10, y - b - .10, y + b + .10, 0, ITEMS[i][2] * (q["k"] if i == "silencer" and q["k"] > 1 else 1)) for i, x0, x1, y, b in q["all"]]
-    return (*out, (-l, q["up"] + r, yo - r, yo + r, zp - r - .4, zp + r), (-l + .3, q["up"] + r, yo - w, yo + w, 0, zp))
+    return (*out, (-l, q["up"] + r, yo - r, yo + r, zp - r - .4, zp + r + (.95 * q["p"].pipe + .75)), (-l + .3, q["up"] + r, yo - w, yo + w, 0, zp))
 
 
 def is_below(v) -> bool:

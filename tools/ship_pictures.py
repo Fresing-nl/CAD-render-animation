@@ -119,8 +119,27 @@ def cutter_shots(s, lay):
     T = tip + L
     hx, hz = (h.at[0] + h.v.long / 2, h.at[2] + h.module.size(h.v)[2]) if h else (0, 8 * k)
     y0 = p.head + z
+    # close by, on the ladder's own slope: what one sees from a small boat beside it, or from a crew boat under it
+    from fresing_render.core.boats import cutter_head as CH
+    from fresing_render.core.boats.ship_parts import cutter_ladder as CL
+    put = next(q for q in lay.puts if q.module.id == "cutter_ladder")
+    q = CL.sizes(put.v)
+    on = lambda x, y, h: tuple(float(c) for c in q["at"]((x, y, h)) + [put.at[0], put.at[1], put.at[2]])      # noqa: E731
+    air = "dry" if put.v.state == "dig" else "day"
+    R, xb, xp, g = p.cutter, CH.block_at(p), CH.pump_place(p)[0], p.k
+    sx, sy = a + p.spuds[0][0] - (.35 * p.stroke if p.stroke else 0), p.spuds[0][1]
+    near = {
+        "crown": (on(p.ladder + 2.9 * R, 3.6 * R, 1.2 * R), on(p.ladder - .15 * R, 0, -.05 * R), 46, air), "mouth": (on(p.ladder + 4.4 * R, 1.0 * R, -.9 * R), on(p.ladder, 0, -.1 * R), 50, air),
+        "side_block": (on(xb + 3.6 * g, 5.4 * g, 1.6 * g), on(xb - .4 * g, 1.0 * g, 0), 44, air), "pump": (on(xp + 3.4 * g, 7.2 * g, -2.6 * g), on(xp - .8 * g, 0, -.9 * g), 44, air),
+        "pump_back": (on(xp - 6.0 * g, -6.0 * g, -2.2 * g), on(xp - .8 * g, 0, -.9 * g), 44, air), "hinge": ((p.back + 3.6 * g, w + 1.0 * g, z + 3.4 * g), (p.back + .3 * g, .3 * g, z - .1 * g), 40, "day"),
+        "reeving": ((b + 7.5 * g, 7.5 * g, z + p.head + .6 * g), (b + 4.2 * g, 0, z + p.head - 1.6 * g), 40, "day"), "grip": ((sx - 5.2 * g, sy + 4.6 * g, z + 3.1 * g), (sx, sy, z + 1.0 * g), 42, "day"),
+        "carriage": ((sx + 4.4 * g, sy + 4.2 * g, z + 2.6 * g), (sx, sy + .4 * g, z + .2 * g), 36, "day"), "float": ((a - 1.6 * g, p.pipe_at[0] - 9 * g, z + 3.2 * g), (a - 5.4 * g, p.pipe_at[0], z - 1.0 * g), 34, "day"),
+        "rest": ((p.back - 1.5 * g, w + 6.5 * g, z + 4.4 * g), (p.back + .6 * g, w - .8 * g, z + 2.4 * g), 34, "day"), "mast": ((b + 5.5 * g, w + 6.5 * g, z + 3.2 * g), (b - 3.6 * g, w - .8 * g, z + 1.8 * g), 34, "day"),
+        "boom_end": ((p.back - 1.0 * g, w + 6.5 * g, z + 5.6 * g), (b - 3.1 * g - .36 * p.length, w - .8 * g, z + 1.0 * g + .15 * p.length), 40, "day"), "console": ((hx - 3.2, 1.35, hz - 1.0), (hx - .55, -.15, hz - 2.05), 20, "day"),
+        "hatch": ((hx - 3 * k, w + 7 * k, hz + 1.0 * k), (hx - 8.5 * k, .45 * w, z + .4 * k), 34, "day"),
+    }
     return {
-        "bow": ((b + tip + .40 * T, .66 * T, 2.2 + 2.6 * k), (m + .13 * T, 0, .52 * y0), 44, "day"), "side": ((m, -1.55 * T, 3 + 3 * k), (m, 0, .42 * y0), 52, "day"), "stern": ((a - .48 * T, .46 * T, 3 + 3.5 * k), (m - .10 * T, 0, .36 * y0), 48, "day"),
+        **near, "bow": ((b + tip + .40 * T, .66 * T, 2.2 + 2.6 * k), (m + .13 * T, 0, .52 * y0), 44, "day"), "side": ((m, -1.55 * T, 3 + 3 * k), (m, 0, .42 * y0), 52, "day"), "stern": ((a - .48 * T, .46 * T, 3 + 3.5 * k), (m - .10 * T, 0, .36 * y0), 48, "day"),
         "above": ((b + .20 * T, -.62 * T, .52 * T), (m, 0, 0), 46, "day"), "top": ((m - .01, 0, 1.9 * T), (m, 0, 0), 60, "day"), "aft_above": ((a - .30 * T, .42 * T, .36 * T), (m - .06 * T, 0, 0), 44, "day"),
         "head": ((b + tip + 5.5 * k, 7.5 * k, z + 3.0 * k), (b + tip - 2.4 * k, 0, .6), 42, "day"), "frame": ((b + 12 * k, -(w + 9 * k), z + 4 * k), (b - 2 * k, 0, z + .42 * p.head), 32, "day"),
         "winches": ((p.back + 7 * k, w + 5 * k, z + 6.5 * k), (p.back - 3 * k, 0, z + .8 * k), 34, "day"), "house": ((hx + 13 * k, w + 11 * k, hz + 1.2 * k), (hx - 3 * k, 0, hz - 3.4 * k), 42, "day"),
