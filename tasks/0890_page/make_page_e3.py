@@ -17,8 +17,8 @@ LINKS = (("Maker’s sheet with drawing, 58.8 m", "https://medialibrary.damen.co
          ("Maker’s sheet with drawing, 16.5 m", "https://medialibrary.damen.com/asset/f1df34c1-2206-4ad8-b65c-a32de47672e0/product-sheet-damen-csd350.pdf"), ("Photos of the large one", "https://www.damen.com/vessels/dredging-and-dredging-equipment/cutter-suction-dredgers/csd650-25m"))
 PICTURES = (
     ("At sea by day, 58.8 m", (("bow", "Bow quarter"), ("stern", "Stern quarter"), ("side", "Side"), ("above", "From above"), ("aft_above", "From above, aft"), ("top", "Straight down"))),
-    ("At work", (("dig", "Without water: she stands on one spud and digs 14 m deep"),)),
-    ("Close by", (("head", "The cutter and the side wheel"), ("frame", "The frame over the ladder"), ("winches", "Winches"), ("house", "Deckhouse"), ("bridge", "Bridge"), ("pumps", "Pump and engine"), ("spuds", "Spuds and discharge pipe"), ("dry_bow", "Out of the water"))),
+    ("At work", (("dig", "Without water: she stands on one spud and digs 14 m deep; her side anchors lie on the ground"),)),
+    ("Close by", (("head", "The cutter and the side wheel"), ("frame", "The frame over the ladder"), ("winches", "Winches"), ("house", "Control house"), ("bridge", "Control room"), ("pumps", "What the engine under the deck needs"), ("spuds", "Spuds and discharge pipe"), ("dry_bow", "Out of the water"))),
     ("At dusk", (("dusk", "Some of the cabins are lit"),)),
     ("Other lengths", (("small", "25.5 m"), ("small_aft", "25.5 m, from aft"), ("middle", "38 m"), ("smallest", "16.5 m"))),
     ("All in grey: only the shape", (("grey", "Close-up"), ("grey_near", "Normal"), ("grey_side", "Side"), ("grey_aft", "From aft"), ("near", "In colour, Normal"))),
@@ -38,7 +38,7 @@ def main():
     m, n = json.load(open(os.path.join(E3, "measured.json"))), json.load(open(os.path.join(E3, "numbers.json")))["triangles"]
     text = json.load(open(os.path.join(E3, "texts.json")))
     unit = lambda a: "t" if a == "Weight" else "m"                          # noqa: E731
-    sizes = "".join(f"<h3>{t}</h3>" + P.table([(a, f"{r:g} {unit(a)}", f"{o:g} {unit(a)}") for a, r, o in m[k]], ("Size", "Real", "Ours")) for k, t in (("large", "Beside a real one of 58.8 m"), ("small", "Beside a real one of 25.5 m"), ("smallest", "Beside a real one of 16.5 m")))
+    sizes = "".join(f"<h3>{t}</h3>" + P.table([(a, f"{r:g} {unit(a)}", f"{round(o, 0 if a == 'Weight' else 2):g} {unit(a)}") for a, r, o in m[k]], ("Size", "Real", "Ours")) for k, t in (("large", "Beside a real one of 58.8 m"), ("small", "Beside a real one of 25.5 m"), ("smallest", "Beside a real one of 16.5 m")))
     tri = P.table([(k, *(f"{q:,}" for q in v[:4])) for k, v in n.items()] + [("Limit", *(f"{q:,}" for q in P.LIMITS))], ("Ship", "Close-up", "Normal", "Light", "Far"))
     ul = lambda k: "<ul>" + "".join(f"<li>{e(q)}</li>" for q in text[k]) + "</ul>"      # noqa: E731
     top = '<section class="d">' + "".join(f"<p><b>{e(a)}:</b> {e(b)}</p>" for a, b in text["lines"]) + "</section>"

@@ -374,6 +374,7 @@ def greyed(on):
             for i, m in enumerate(me.materials):
                 if m and "glass" not in m.name and "clear" not in m.name:
                     me.materials[i] = g
+            me.update_tag()                                                      # else the first grey picture may still show a part in its paint
         elif not on and "was" in me:
             for i, n in enumerate(json.loads(me["was"])):
                 me.materials[i] = bpy.data.materials.get(n)
