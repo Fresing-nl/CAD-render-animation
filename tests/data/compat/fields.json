@@ -9242,6 +9242,73 @@
    "kind": "derived",
    "type": "STRING"
   },
+  "FRMaker.place_at": {
+   "default": "",
+   "file": "blender/ops_real_place.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMaker.place_country": {
+   "default": "AUTO",
+   "file": "blender/ops_real_place.py",
+   "items": {
+    "AUTO": 0,
+    "DE": 3,
+    "FR": 5,
+    "GB": 4,
+    "NL": 2,
+    "PLAIN": 1,
+    "US": 6
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRMaker.place_depth": {
+   "default": 500.0,
+   "file": "blender/ops_real_place.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMaker.place_level": {
+   "default": 0.0,
+   "file": "blender/ops_real_place.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMaker.place_stand": {
+   "default": "LEVEL",
+   "file": "blender/ops_real_place.py",
+   "items": {
+    "LEVEL": 0,
+    "SLOPE": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRMaker.place_text": {
+   "default": "",
+   "file": "blender/ops_real_place.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMaker.place_water": {
+   "default": "MEAN",
+   "file": "blender/ops_real_place.py",
+   "items": {
+    "HIGH": 2,
+    "LOW": 0,
+    "MEAN": 1,
+    "OWN": 3
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRMaker.place_width": {
+   "default": 500.0,
+   "file": "blender/ops_real_place.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRMaker.plan": {
    "file": "blender/props.py",
    "kind": "choice",
@@ -22928,6 +22995,12 @@
    ],
    "kind": "derived"
   },
+  "fr_place_credits": {
+   "files": [
+    "blender/ui_real_place.py"
+   ],
+   "kind": "name"
+  },
   "fr_place_frame": {
    "files": [
     "blender/copy.py",
@@ -22935,6 +23008,24 @@
     "blender/place.py"
    ],
    "kind": "derived"
+  },
+  "fr_place_making": {
+   "files": [
+    "blender/make_place.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_place_notes": {
+   "files": [
+    "blender/ui_real_place.py"
+   ],
+   "kind": "name"
+  },
+  "fr_place_signed": {
+   "files": [
+    "blender/make_place.py"
+   ],
+   "kind": "choice"
   },
   "fr_places": {
    "files": [
@@ -23280,6 +23371,18 @@
     "blender/ground_looks.py"
    ],
    "kind": "derived"
+  },
+  "fr_real_made": {
+   "files": [
+    "blender/make_place.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_real_part": {
+   "files": [
+    "blender/make_place.py"
+   ],
+   "kind": "stamp"
   },
   "fr_real_place": {
    "files": [

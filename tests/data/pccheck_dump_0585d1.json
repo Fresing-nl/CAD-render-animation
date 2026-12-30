@@ -6766,6 +6766,22 @@
    "code": "2a1bc86e0f470d45"
   },
   {
+   "id": "maker.real_place",
+   "title": "Real place: a village made from a map file, the machine on its meadow",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor > Real place…: the invented village that ships with the app read from its map file (nothing is asked on the network), 300 x 300 m made in steps – ground, streets, crossings, plants, houses –, stopped halfway first (the project must be as it was), made, the test crane put on the meadow; rendered small (processor, draft): judge the houses along the street, the crane on the grass, the small line that names OpenStreetMap at the top left",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_real_place",
+   "code": "f27ab425159036d1"
+  },
+  {
    "id": "scene.falling_water",
    "title": "Surroundings maker: a waterfall and a weir on a stream, made as the Water step makes them",
    "since": "next",
@@ -8873,6 +8889,7 @@
   "maker_plants",
   "maker_plants_brush",
   "maker_presets",
+  "maker_real_place",
   "maker_roofs",
   "maker_small_cranes",
   "maker_terrain",
@@ -9531,6 +9548,7 @@
    "scene.water",
    "maker.generate",
    "maker.beach",
+   "maker.real_place",
    "scene.falling_water",
    "scene.road_interchange",
    "scene.beach_waves",
@@ -10194,6 +10212,7 @@
     "scene.water",
     "maker.generate",
     "maker.beach",
+    "maker.real_place",
     "scene.falling_water",
     "scene.road_interchange",
     "scene.beach_waves",
@@ -10326,6 +10345,7 @@
     "tour.falling_water",
     "tour.moving_water",
     "tour.outdoor_beach",
+    "tour.real_place",
     "tour.beach_waves",
     "tour.car_parks",
     "tour.maker_workshop_inside",
@@ -11045,6 +11065,7 @@
    "scene.water",
    "maker.generate",
    "maker.beach",
+   "maker.real_place",
    "scene.falling_water",
    "scene.road_interchange",
    "scene.beach_waves",

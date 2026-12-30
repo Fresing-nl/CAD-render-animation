@@ -477,5 +477,7 @@
  ["replace a block with a track", ["make-track"]],
  ["make a trencher chain with teeth", ["make-digging-chain"]],
  ["the paint looks pale in the picture", ["true-colours"]],
- ["get the old colours back", ["true-colours"]]
+ ["get the old colours back", ["true-colours"]],
+ ["make my own village from a map link", ["real-place"]],
+ ["small line about openstreetmap in my picture", ["real-place-credits", "real-place"]]
 ]

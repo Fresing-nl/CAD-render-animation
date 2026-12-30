@@ -405,7 +405,20 @@ class BuildingStamp(T.Stamp):
             x1, y1 = max(x1, ox + far), max(y1, oy + far)
         return (x0, y0, x1, y1)
 
+    def _away(self, X, Y) -> bool:
+        """No point lies in its box (task 0863c: a street's ribbon asked each of a town's 300 houses for every point)."""
+        if not np.size(X) or not self.polys:
+            return False
+        key = (self.polys, self.reach, self.slope, self.strip, self.aprons)
+        kept = self.__dict__.get("_box")
+        if kept is None or kept[0] != key:
+            kept = self.__dict__["_box"] = (key, self.bounds())
+        x0, y0, x1, y1 = kept[1]
+        return bool(np.max(X) < x0 or np.min(X) > x1 or np.max(Y) < y0 or np.min(Y) > y1)
+
     def shape(self, X, Y, H):
+        if self._away(X, Y):
+            return H
         d = poly_dist(X, Y, self.polys)
         k = T._fall(self.reach + self.slope, self.reach, d)
         out = H * (1.0 - k) + self.z * k

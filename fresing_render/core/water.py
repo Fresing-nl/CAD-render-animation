@@ -846,34 +846,45 @@ def remove_body(t: T.Terrain, sid: str) -> None:
 # ------------------------------------------------------------------------------------------------- the flood fill
 
 def flood(mask: np.ndarray, seeds: np.ndarray) -> np.ndarray:
-    """The cells of ``mask`` 4-connected to any True cell of ``seeds``. Each round fills whole runs of a row, then
-    whole runs of a column, that hold a filled cell – the number of rounds is the number of turns of the path, not its
-    length in cells (0571's shift-by-one took one round per cell)."""
+    """The cells of ``mask`` 4-connected to any True cell of ``seeds``. Worked out on whole runs of cells along a row: two
+    runs of neighbouring rows that share a column belong together, the runs that belong together get one number (the
+    smallest), and those a seed lies in are filled. The number of rounds grows with the logarithm of the water's length
+    (task 0863c; filling rows and columns in turn took one round per bend: 170 on a 2 km square of level ground)."""
     out = seeds & mask
     if not out.any():
         return out
-
-    def runs(m, o):                  # along axis 1: a run of m that holds a cell of o is filled whole
-        ny, nx = m.shape
-        flat_m = m.ravel()
-        flat_o = o.ravel()
-        start = flat_m.copy()
-        start[1:] &= ~flat_m[:-1]
-        start[::nx] = flat_m[::nx]                       # a row starts a run
-        if not start.any():
-            return o
-        lab = np.cumsum(start) * flat_m                  # run number (1 …) per cell, 0 outside m
-        hit = np.zeros(int(lab.max()) + 1, bool)
-        hit[lab[flat_o & flat_m]] = True
-        hit[0] = False
-        return hit[lab].reshape(m.shape)
-
+    ny, nx = mask.shape
+    flat = mask.ravel()
+    start = flat.copy()
+    start[1:] &= ~flat[:-1]
+    start[::nx] = flat[::nx]                             # a row starts a run
+    lab = np.cumsum(start, dtype=np.int32)               # run number 1 … per cell of the mask, 0 outside it
+    lab *= flat
+    n = int(lab.max()) + 1
+    up, dn = flat[:-nx], flat[nx:]
+    both = up & dn
+    first = both.copy()                                  # one pair per stretch two runs share
+    first[1:] &= ~both[:-1] | start[1:len(both)] | start[nx + 1:]
+    at = np.flatnonzero(first)
+    u, v = lab[at], lab[at + nx]
+    p = np.arange(n, dtype=np.int32)
     while True:
-        a = runs(mask, out)
-        b = runs(mask.T.copy(), a.T.copy()).T
-        if (b == out).all():
-            return b
-        out = b
+        pu, pv = p[u], p[v]
+        apart = pu != pv
+        if not apart.any():
+            break
+        u, v, pu, pv = u[apart], v[apart], pu[apart], pv[apart]
+        np.minimum.at(p, np.maximum(pu, pv), np.minimum(pu, pv))
+        while True:                                      # every run points straight at its group's smallest
+            q = p[p]
+            if (q == p).all():
+                break
+            p = q
+    hit = np.zeros(n, bool)
+    hit[p[lab[out.ravel()]]] = True
+    keep = hit[p]
+    keep[0] = False
+    return keep[lab].reshape(mask.shape)
 
 
 def _flood_at(h: np.ndarray, level: float, j: int, i: int, r: int = 64):
@@ -1471,6 +1482,10 @@ def _dominant_tp(spec: S.Spec) -> float:
     return max(sy, key=lambda r: r[0])[1] if sy else spec.tp
 
 
+WALL = 0.5                          # a slope at the water steeper than this (27 degrees) is a wall: the run-up's formula is
+                                    # one for beaches; a quay's wall (2 … 6) gave 7 m of it on a calm day, all of the quay wet
+
+
 def shore(t: T.Terrain, level: float, spec: S.Spec) -> Shore:
     """The sea's shore on the terrain at the sea's still ``level`` (the one ``fr_waterline_z`` – 0631 keeps no sea
     level of its own) for the sea ``spec``. Run-up from the whole sea's Hs and the strongest system's Tp on the median
@@ -1495,7 +1510,8 @@ def shore(t: T.Terrain, level: float, spec: S.Spec) -> Shore:
     line = sea & nb
     gy, gx = np.gradient(t.h.astype(np.float64), t.step)
     slope = np.hypot(gx, gy)[line]
-    beta = float(np.median(slope)) if slope.size else 0.0
+    beach = slope[slope <= WALL]                      # (a quay's wall is no beach: 0863c)
+    beta = float(np.median(beach)) if beach.size else 0.0
     hs, tp = S.hs_total(spec), _dominant_tp(spec)
     r2, setup, swash = runup(hs, tp, beta)
     wet_band = sea & (depth < feel)
