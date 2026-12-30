@@ -134,7 +134,57 @@ G · Put rocker foot 1.50 back from bucket pin along stick. Rocker tip and bucke
 | Loaded and empty turn | Pin r 13.550, z 4.884. A 2.4 radius side-profile envelope leaves 1.484 m over +1 rim even through tip. At 90° its near edge y 11.150 clears inner lip y 10.4 by 750 mm. Centre of open hold spans x ±16. Keep heap below +1.5 near landing, check trim each pass. |
 | Counterweight and walkway | Bound turning rear, cab and rail by r 6.0. Guide centred (−9, ±6.4) with half widths 1.6 has nearest corner at r 8.82, margin ~2.82. At yaw 90 the tail faces starboard with 2.4 m to the side. Keep the deck sweep empty. |
 | Front trunks | 1,200 square pole through 1,600 square clear well leaves 200 per face before pads. An uncut deck/bottom puts steel through all 2,900 of boxed hull depth. Continue openings through every floor and tank boundary. |
-| Rear travel | Full slot x −41 to −36, width 1.60, leaves 400 end clearance to pole both ends. A single 1.60 well at start would foul after 200 travel, overrun 2,800. A centreline drive eye would sit 600 inside pole. Use outboard drive at y +1.50 and tie across with carrier frame above deck. |
+| Rear travel | Full slot x −41 to −36, width 1.60, leaves 400 end clearance to pole both ends. A single 1.60 well at start would foul after 200 travel, overrun 2,800. A centreline drive eye would sit 600 inside pole. Use outboard drive at y +2.15 and tie across with carrier frame above deck. |
 | Feet and hoses | Rising the hull by 250 with feet parented to deck pulls each 250 out of its seat. Recompute from bed. Fixing both ends of a straight service hose on the sliding guide and deck without reserve demands 3,000 extra reach. Carry it in a folding chain. |
 
 G · Before accepting solids check cylinder sides against fork cheeks, line bends under pressure, guard gates, underside of stick against both hopper rails, pins at intermediate positions, wave motion and alternate spud/arm lengths. The envelopes do not prove these clearances.
+
+## Build list for the middle size
+
+G · All counts, sizes, fixings, finish, wear and positions below are proposed drawing data in **mm**, even when a photograph in the last column supports the form. O sources there are the observations above, W refers to the calculations or service routes here. N = Normal silhouette and assembly, retained in Close-up. C = extra Close-up pieces. At Light keep hull, three legs and guides, turning load path, dark hose bundle, house, hold and contact fenders. At Distant keep their outlines. Read quantity as complete sets unless stated. Dimensions of circular parts are diameters. Use plain colours, no lettering beyond scales and safety marks.
+
+### Close the hull around real openings, then fit the machinery inside
+
+| # | Part and place | Shape, attachment, material and finish | How many | Level | Basis |
+|---|---|---|---|---|---|
+| 01 | Working pontoon | Weld 48,000 × 16,800 × 2,900 shallow steel box, 16 shell, clipped 900 corners. Blue-black sides, scraped red oxide bottom, dirty boot band. | 1 | N | DW 7, P19 |
+| 02 | Deck over box | Weld 18 plate to beams, 40 crown to centre, locally flat seats. Dull grey grit paint, polished foot paths, muddy bow fan. | 1 | N | P116 |
+| 03 | Forward pair of wells | Cut both skins at x −9,000, y ±6,400. Weld 20 steel trunks, 1,600 square clear, to both, blue with brown drain streaks. | 2 | N | W, P5 |
+| 04 | Walking well aft | Through slot 5,000 × 1,600 at x −38,500. Weld watertight 22 walls with 250 upstand and 180 radiused ends. Dark red wet corners. | 1 | N | B, W |
+| 05 | Under ring | Run 900 deep welded steel I girders 14,000 aft across frames, 350 caps and 20 webs, pale grey, dark weld toes. Tie into front well crossbeam. | 4 | N | W |
+| 06 | Floor and sides | Weld 450 deep transverse steel floors at 2,000 pitch. Split at wells, end on collar webs. Cream primer, rusty limber holes 100 above bilge. | 23 stations | C | W |
+| 07 | Subdivision | Weld full-height 12 steel bulkheads at x −12,000, −25,000, −31,000, −43,000. Light grey, stained low. Sleeve pipe crossings and stop floors at walls. | 4 | N | W |
+| 08 | Trim tanks | Weld 5,000 × 2,400 × 2,200 steel wing cells each side aft of −31,000 and beside after well. Teal inspection caps 500, salt at seams. | 4 | N | W |
+| 09 | Service tanks | In wings by machinery space, mount baffled 2,400 × 1,500 × 1,600 steel fuel, fresh, waste and oil tanks in welded trays. Ivory, coloured bands, oily fill caps. | 4 | N | W |
+| 10 | Engine room | x −23,000 to −14,000. Bolt 3,600 × 1,300 × 1,750 green diesel and grey alternator sets to twin 250 steel beds on resilient feet. Soot at elbows. | 2 | N | N sheet, W |
+| 11 | Hydraulic power for legs | Bolt paired blue motor/pump units 1,400 × 600 to oil skid, 1,800 × 900 reservoir, ribbed cooler, dark oily filter bowls. Leave 800 aisle. | 1 skid | N | N sheet, J |
+| 12 | Cooling intake and exit | Weld 600 square grated steel sea chest below light waterline. Bronze shutoff and 120 pipe to duplex strainer, pump, exchanger and opposite outlet. Green staining. | 1 run | C | W |
+| 13 | Ventilation and exhaust | From engines lead insulated 250 steel exhausts up separate white 900 × 700 trunks abreast of room. Black elbows, sooty tips, opposed louvres for supply/extract. | 2 pairs | N | P13, W |
+| 14 | Dry-side switchboard | Bolt 2,000 × 450 × 1,800 cream steel panel on raised plinth to forward wall. Black cable glands, worn rubber mat and 300 overhead tray. | 1 | C | W |
+| 15 | Pump and valve chest | On tank manifold bolt 750 bronze ballast pump, blue 100 branches to each trim cell. Separate 65 bilge suction to dirty holding, grey strainers with rust rings. | 2 circuits | C | W |
+| 16 | Lift-out panels | Above sets, dog down 4,000 × 1,800 flush grey steel plates on 120 coamings. Black seals, four recessed eyes each, chipped lip. Leave crane path overhead. | 2 | N | W |
+| 17 | Machinery access | Offset 900 × 1,000 raised steel hatch at −13,000, starboard. Hinged white lid, prop and 650 inclined galvanised steps to sole, bright tread noses. | 1 | N | W |
+| 18 | Tank heads | At wing edges weld 90 curved vent pipes, screened ends, separate 75 capped sounding tubes, white steel with rubbed red rims, group by tank. | 8 pairs | C | W |
+
+### Make the three supports work
+
+| # | Part and place | Shape, attachment, material and finish | How many | Level | Basis |
+|---|---|---|---|---|---|
+| 19 | Carrier track | Weld two 7,000 × 400 × 450 steel bearers along slot, centres y ±1,260. Bolt bright stainless strips, dark oily ends and 160 keeper lips. | 2 | N | T, W |
+| 20 | Moving bridge | Weld open 3,200 × 3,200 × 500 deep blue steel frame around 1,600 throat. Hook bronze-lined shoes under lips, paired side rollers 240, polished flanks. | 1, 4 shoes | N | W |
+| 21 | Walking drive | Pin 350 barrel, chrome 210 rod horizontally outside throat y +2,150, pin line z 950, 4,500–7,500 centres. Anchor to bulkhead stool and outboard cheek on slider side. Greasy pins. | 1 | N | B, W |
+| 22 | Stops and locks | Weld 300 × 300 steel rail end blocks with black 60 buffers. Sliding 120 locking dogs through rail pockets at stations 3,000 apart, chipped yellow housings. | 4 stops, 2 dogs | C | W |
+| 23 | Moving service feed | Bolt 350 wide black articulated hose chain to starboard trough, 500 bend radius, 3,000 payout. Fixed manifold to carrier block, bright pin heads. | 1 | N | W |
+| 24 | Guide towers | Bolt open 3,200 square steel bases to forward trunk collars and moving bridge. Four tapered corner knees to 2,000 head at local +3,900. Red-brown streaks on blue webs. | 3 | N | P5, P23 |
+| 25 | Guide pads | Bolt 450 × 350 steel-backed bronze shoes in upper and lower bands, 180 total with rubber backing and shims, leave 20 running gap per face. Shiny scored centres. | 24 | C | U, W |
+| 26 | Flat-sided spuds | Weld hollow 1,200 square × 24,000 steel columns, internal diaphragms, black mill scale, bright vertical rubs and orange splash band. Slide through pads. | 3 | N | P3, P24, N sheet |
+| 27 | Ground points | Continue pole into 1,200 high welded four-sided taper to 350 hard steel sole, no projecting flange. Bare corners, packed brown clay. Included in length. | 3 | N | W |
+| 28 | Pole faces | Inset opposed thick steel locking strips flush in fore/aft faces. Bore 130 holes on 250 pitch, stop 1,500 short of ends. Bright bearing arcs, rusty bores. | 6 | C | J, W |
+| 29 | Scales and caps | Weld pale 1,200 × 1,200 × 450 cap with two 60 padeyes, stencil white 300 numerals at 1,000 and 100 ticks down outboard face. Abrade near shoes. | 3 | N | P8, P116 |
+| 30 | Fixed lock | Bolt split 2,150 square × 350 steel collar to tower head at local z 3,500. Clear 1,600 inside. Blue paint, brass pin bushes dark with grease. | 3 | N | J |
+| 31 | Travelling collar | Key matching 350 high lower collar on vertical guides. Slide centre z 1,750 to 750. Bare steel guide bars 100, blue sliding box, wiped tracks. | 3 | N | J, W |
+| 32 | Leg cylinders | Pin double-acting ochre steel barrels 340 and bright rods 210 between collars on port and starboard, centres 1,750–2,750. Black wiper rings. | 6 | N | J |
+| 33 | Lock actuators | On front and back faces bolt short 160 hydraulic cans driving 120 steel pins into strips, 400 stroke, yellow ends and dark proximity switches. Move lower feeds in U loops. | 12 | C | J, W |
+| 34 | Supply to towers | Clip 60 pressure and return steel pipes and 25 drain under deck at 800 pitch. Through glands to valve chest then black 55 hoses to both ram ports. Oily silver unions. | 3 sets | C | W |
+| 35 | Head service | Bolt 650 wide galvanised grating on brackets on three sides of fixed guides, split lift-off section to remove collar, grey with worn yellow edges. Omit outboard run, guard the ends. | 2 | N | P5, P116 |
+| 36 | Sliding well guard | Bolt 1,100 high yellow steel fence around full moving envelope, hinged interlocked entry, 100 toe strip. Mud at base. Removable 700 bridge to locked carrier. | 1 | N | W |
