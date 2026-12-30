@@ -5,6 +5,136 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.735 – 30 Dec 2026 – Hopper dredger, drawn to be seen from close by (groundwork) (0890e2) · A crew vessel and a steel work boat as they really look (groundwork) (0892b) · A take-apart never goes through steel (1000a) · Bolt sizes, SAMPLE charts, set-down checks, dust and memory (1000i) · Faster exports of large models (1006j)
+
+### Hopper dredger, drawn to be seen from close by (groundwork) (task 0890e2)
+
+- Groundwork for the ships that are coming: the ship that sucks sand from the seabed, in any length from 70 to 225 m. Not in the menus yet; the pages follow.
+- One or two **suction pipes**, each on deck, over the side or digging at the depth you choose; the frames, the slide and the ropes follow.
+- Her **hold** is empty or full to any level, with sand or with water and sand. She lies as deep in the water as her load makes her, and how she rolls follows from how high the sand lies.
+- A crane over the hold, a coupling or a nozzle at the bow for pumping ashore, a manned bridge, a lifeboat that can slide free.
+- All ships: rudders and what holds them are always in the underwater paint.
+
+### A crew vessel and a steel work boat as they really look (groundwork) (task 0892b)
+
+- Groundwork for the boats that are coming: the first boat in the new look, a crew transfer vessel of 20 to 28 m, measured from a maker's drawing. Bow fender, mast, seats, rafts, cranes, load, paint and people can be chosen. Not in the menus yet; the pages follow.
+- The second one: a steel work boat of 16 to 20 m, also measured from a maker's drawing – wheelhouse forward, bulwark all round, towing hook, winches and a folding crane on the deck aft, two propellers in rings. Crane, winches, old tyres, people, paint and wear can be chosen.
+
+### A take-apart never goes through steel (task 1000a)
+
+- **Exploded view in a video**: joints, cylinders and mechanisms stand still while an Explode to view step plays. Before,
+  a cylinder's pins kept following the mechanism, and the piston slid sideways through its tube.
+- **Realistic take-apart**: the pieces no longer go through pieces that are already parked in the air. One in the way is
+  parked further out, or the next one waits its turn or takes another way.
+- **Build** names two pieces that go through each other on the way, with the frame. The Exploded views window names them
+  with the place on the slider, the Assembly instructions form with the step.
+- **Starts with** in the Exploded views window: which piece the assembly starts with. The app fills in what the machine
+  stands on, and you can pick another. It is step 1 of the assembly instructions.
+- A piece without a clear way out stays where it is and its row says what blocks it. A machine in a cabinet starts with the
+  cabinet.
+- **Undo and redo** with an exploded view shown, then **Shown** at 0 %: every part is home again, the cylinder too.
+
+### Bolt sizes, SAMPLE charts, set-down checks, dust and memory (task 1000i)
+
+- **Bolts for a hole pattern** checks the narrowest width of each hole. Making a plate thicker leaves the bolt size alone.
+- **Lifting plan** keeps the SAMPLE warning when you enter the same chart again. It also warns when digging a slot below the crane’s ground level leaves the load hanging at set-down.
+- **Dust** follows the camera when you move it without changing frames.
+- **PC check > Stress** shows how much memory the app uses before and after switching from the big project to an empty one.
+
+### Faster exports of large models (task 1006j)
+
+- Saving a large model as one STL takes less time. A 3D page can also use the size it already measured to aim the saved views.
+
+## 0.2.734 – 30 Dec 2026 – No file of yours is ever lost (0990a) · Measuring a vehicle with its load (1000d) · Lorries on motorways and trains seen from a distance (1006b) · A scale model without flat triangles (1006d) · New library folders show up straight away (1008)
+
+### No file of yours is ever lost (task 0990a)
+
+- **A link is never taken for a copy.** An update of the assets pack, a repair and **Uninstall** compare every file by its content
+  before the old one goes, and never delete through a link. A folder in **Fresing Assets** that is a link back to your own
+  folder could cost you the only copy of a project.
+- **Uninstall** takes a file only when it is the app's own by its name or its checksum. A print file, a picture or a project with a
+  name that looks like the app's stays, and so does a file of the app that you saved over, also when it is as big as before.
+- **Uninstall** also leaves other add-ons in the app's Blender, shortcuts that start another install, and files of yours in the
+  Toolbox folder. The app's settings go, with the set-ups and presets saved in it; the window says so first.
+- **Install** writes over none of your files through a link, and keeps a licence text you wrote in as **(own)**.
+- **Repair** keeps your own start picture as **splash (own).png** in the same folder, also when the app's own files were damaged.
+- **3D print:** a finished set stays when the new one is damaged, a file of yours that arrives during a save is kept, and a folder
+  that cannot be cleared is named with its place. When a file of yours gets another name, the message says which.
+
+### Measuring a vehicle with its load (task 1000d)
+
+- **Measure > Size** includes the shapes shown at the current detail level, including the crate on a trailer. The line says when a load is included and whether the vehicle is turned.
+- **Show the room it needs** no longer marks fittings fixed to the truck or trailer as obstacles.
+
+### Lorries on motorways and trains seen from a distance (task 1006b)
+
+- **Along a road** puts lorries and trailers beside the hard shoulder in both directions on a motorway.
+- Coaches keep their bogies even at **Far**. Train wheels and roof fittings stay in view as the camera moves away.
+- A cab that needs a locomotive with one long box is refused on other shapes. Saved trains still open and the list tells you which vehicle has the wrong cab.
+
+### A scale model without flat triangles (task 1006d)
+
+- **File > Model for 3D printing…** repairs rows of flat triangles without leaving a hole. **Make** checks the triangles in the finished STL and 3MF files and names any piece you should leave out.
+- Pieces keep their distance on the bed even when its centre is free. A full bed may now take two plates.
+
+### New library folders show up straight away (task 1008)
+
+- **Mine** no longer leaves out a folder it just created when the PC or drive is busy.
+
+## 0.2.733 – 30 Dec 2026 – Heavy transporters count the whole load (task 0999b)
+
+- **4 Motion > Heavy transporters**: the **Weight** you see is the weight that counts. A weight typed for a second transporter before it went along with the first was still used, out of sight, and could hide an overload. Now it does not count, and the panel and a Build say so.
+- Three or more transporters in a row, each going along with the next, show the same load and the same weight in the panel as in a Build.
+- A load made larger by a modifier (Array, Mirror, Solidify …) or a shape key is weighed as it stands there: six boxes made by an Array weigh six times one.
+- **Shuffle** keeps a vehicle whose shape you animate with shape keys.
+- **Remove**: a thing held by a vehicle that also has a parent of its own really stays where it was, at every frame, and still follows that parent.
+
+## 0.2.732 – 30 Dec 2026 – Check the clip and the brochure picture before sending them (task 1000c)
+
+- **Short clip for e-mail** shows the title and contact line before Start and flags a title taken from the project file name. Asking again while the clip waits or renders leaves your edits alone.
+- **Brochure picture** frames your selection or the machines in the workshop. It makes room for people at the edges and warns you if a wall or roof still blocks the camera.
+
+## 0.2.731 – 30 Dec 2026 – The parts list counts pattern copies (task 1000b)
+
+- **Make > Parts list (CSV)…** counts light copies and their mass. Working copies share a row with the original part from the same file. Before and after saving you can see how many parts went in and how many were hidden or outside your selection.
+- **2 Structure** includes light copies in the total at the top.
+
+## 0.2.730 – 30 Dec 2026 – The propellers' water (0838c) · True paint colours, and a better light to start with (0855a) · Driving into the sea: a plainer example (0949b) · Work that can no longer be lost (0983)
+
+### The propellers' water (task 0838c)
+
+- **5 Scene & Render > Vessel at work > Ahead**: every propeller leaves its own stream of white water behind the stern, whiter and longer the harder it pushes. Further back they run together into the wake.
+- **Sideways and Turning**: each thruster's water goes where the thruster points. It slows down, spreads, breaks up into patches and turns milky and fades, no longer one straight band. A current bends it over and carries it away.
+- In a video nothing jumps: a thruster that stops leaves its white water to fade, one that swings round starts a new stream beside the old one. It is right at any frame, without a Build too.
+- The milky water behind a vessel is paler, a grey-green like the North Sea's, no longer a bright turquoise.
+- The foam along a hull is ragged white with holes in it and lies closer to the hull, where it was a smooth grey haze. The two straight white lines beside the wake are loose patches now, on the web 3D page too.
+- The belt of foam round a hull is as wide on a vessel that lies at an angle as on one that lies straight. A boat turned by 45 degrees had a belt up to half as wide again.
+
+### True paint colours, and a better light to start with (task 0855a)
+
+- **Paint comes out in its own colour.** A new project shows the yellow of your CAD file as that yellow; strong colours used to come out pale. It holds for Render image, the Live preview, the render queue, videos, Quick look in Material preview and the 3D page.
+- **Your older projects look exactly as they did.** To change one: **5 Scene & Render > Light > Use the new colours**. Untick it and the old colours are back.
+- A new project starts with the **Product studio**: its main light comes from the camera's side.
+- In a new project, sky, sea, deck and quay in the sun start with **Exposure** at −1, so the sun does not wash the paint out. An Exposure you set yourself stays.
+- The small pictures of the ready-made materials are made again in the new colours.
+
+### Driving into the sea: a plainer example (task 0949b)
+
+- The example of **Into the sea** (test tour, PC check, user guide) is now a plain box on two long tracks with an air pipe that stays above the water and a simple share behind it. The functions are the same.
+
+### Work that can no longer be lost (task 0983)
+
+- **Restore a backup** opens the chosen backup as a check first: one that does not open is refused and your project stays as it was. It is also refused wherever Save is off (read-only, a colleague has the project open, a project from a newer app).
+- **Recover Last Session** and the question after a crash never write work into a project it does not certainly belong to: it opens as a new file and Save asks where. Work that is open and not saved is kept as a backup first, and the message names it.
+- **A colleague saved your project while you had it open?** Your next Save first keeps their version as a backup, marked "before Save". What a Save or a Restore puts aside stays for the kept days and no longer goes after five newer backups.
+- **A full disk**: a save or a backup that could not be written whole is now noticed. The app says NOT SAVED, the project file stays as you saved it last, and "Save changes before closing?" no longer goes on as if it had worked. Your work is kept as a backup in Documents meanwhile.
+- **Work never saved**: another new project's backups no longer push it out, and saving in one window no longer hides the other window's work.
+- **A backup you open straight from its folder** asks where to keep it at its first Save, so it is never cleaned up with your work in it.
+- **A colleague's project** stays safe when Blender left an unfinished save beside it: that file is moved aside and named in the message.
+- **Backups** made in quick succession each get their own name, and the one just made is never the one cleaned up.
+- **Update to new revision…**: a part that could not be read from the new file is named, and the old one stays. The report also says what each copy of the model lost.
+- **Add model from project…** shows what was left out for every scene you bring, not only the last one.
+
 ## 0.2.729 – 30 Dec 2026 – Motorways, bridges and interchanges (0629e) · Truck boxes with real hinges, locks and rubbers (0893d) · Passenger trains in full detail, behind the scenes (0905d1) · Picking up a film after an edit (0971) · When a joint cannot make the move (0985)
 
 ### Motorways, bridges and interchanges (task 0629e)

@@ -1821,7 +1821,7 @@
 ],
 "lesson": "",
 "since": "0.2.482",
-"changed": "",
+"changed": "0.2.735",
 "workspaces": [],
 "manual_estimate": [
 "use",
@@ -4119,14 +4119,16 @@
 "guide": "realistic-take-apart",
 "tour": [
 "exploded_realistic",
-"realistic_mill"
+"realistic_mill",
+"lift_apart"
 ],
 "pccheck": [
-"motion.realistic"
+"motion.realistic",
+"motion.apart_on_the_way"
 ],
 "lesson": "mill:14",
 "since": "0.2.402",
-"changed": "",
+"changed": "0.2.735",
 "workspaces": [
 "offshore",
 "product",
@@ -4139,6 +4141,34 @@
 ],
 "headline": false,
 "short": "Take apart"
+},
+{
+"id": "poses.starts_with",
+"title": "Starts with: the piece a realistic take-apart leaves standing (step 1 of the assembly instructions)",
+"family": "motion",
+"panel": "TOPBAR_MT_fresing",
+"fold": "",
+"button": "fresing.xv_start",
+"text": "",
+"prop": "",
+"guide": "starts-with",
+"tour": [
+"lift_apart"
+],
+"pccheck": [
+"motion.apart_on_the_way"
+],
+"lesson": "",
+"since": "0.2.735",
+"changed": "",
+"workspaces": [
+"offshore",
+"product",
+"education"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Starts with"
 },
 {
 "id": "poses.unscrew",
@@ -5544,7 +5574,7 @@
 ],
 "lesson": "ship_at_sea:4",
 "since": "0.2.127",
-"changed": "0.2.659",
+"changed": "0.2.730",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -6472,11 +6502,35 @@
 "pccheck": [],
 "lesson": "ws_quick:2",
 "since": "0.2.12",
-"changed": "",
+"changed": "0.2.730",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "scene.true_colours",
+"title": "Use the new colours: paint comes out in its own CAD colour",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "true_colours",
+"guide": "true-colours",
+"tour": [
+"true_colours"
+],
+"pccheck": [
+"looks.true_colours"
+],
+"lesson": "",
+"since": "0.2.730",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "True colours"
 },
 {
 "id": "scene.props",
@@ -11496,11 +11550,12 @@
 "play_view"
 ],
 "pccheck": [
-"anim.xview"
+"anim.xview",
+"motion.apart_on_the_way"
 ],
 "lesson": "",
 "since": "0.2.392",
-"changed": "",
+"changed": "0.2.735",
 "workspaces": [
 "offshore",
 "product",
@@ -14862,11 +14917,12 @@
 ],
 "pccheck": [
 "backups.makes_one",
-"backups.after_a_crash"
+"backups.after_a_crash",
+"backups.opens_first"
 ],
 "lesson": "basics_app:6",
 "since": "0.2.187",
-"changed": "0.2.545",
+"changed": "0.2.730",
 "workspaces": [
 "cnc",
 "offshore",

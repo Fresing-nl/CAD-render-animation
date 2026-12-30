@@ -210,7 +210,7 @@ Vehicles in a project stay as they were made. When a newer version of the app ha
 **Many at once…** puts a whole row of them down:
 
 - **Along a road** – on the lanes of the terrain's roads (Outdoor tab), driving the right way with their lamps on. You choose the distance between
-  them; heavy vehicles keep to the outer lane.
+  them. Heavy vehicles keep to the outer lane. On a motorway that’s the lane beside the hard shoulder in each direction, whether traffic drives on the left or the right.
 - **Queue at a gate** – choose how many, then click the gate and where the tail goes. On a road the queue follows its lane.
 - **In parking bays** – click both ends of a line; the bays lie beside it, square or slanting. Lamps off. What is wider than a bay stays out.
 - **On the quay** – along the back of the real quay (Background & surroundings > The real quay).
@@ -225,6 +225,7 @@ something of yours – a load, a machine, a lamp, a camera – stays as well. **
 **What you put on a vehicle is yours.** Change the vehicle and it stays on it, in the same place. A part you gave movement, such as a mixer's drum that turns, keeps
 it with another paint or shape. Has the new vehicle no such part, the app says so first and changes nothing; press **Change** again to go on.
 Remove the vehicle or its whole set and what you put on it stays where it stood; one line tells you what was let loose.
+A thing that also has a parent of its own keeps it and still follows it: the app then leaves a small empty, "… stand", where the vehicle held it. Keep that empty.
 
 **Change the quay's plain vehicles** appears when the real quay has its simple vans and flat-beds: it makes them vehicles of this page, on the same
 places. Tick **Plain vehicles** to have the simple ones back.

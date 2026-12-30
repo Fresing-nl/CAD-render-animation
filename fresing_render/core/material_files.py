@@ -63,7 +63,7 @@ NEWER = "Made with a newer Fresing Render (format {v}): update the app to use it
 MAX_JSON = 1024 * 1024                  # a material.json bigger than this is not read (it is not one)
 
 #: raise when the swatch, its light or the picture size change: every built-in's picture is then made again
-PICTURE_VERSION = 1      # (also when blender/material_pictures.py's SIZE, PATTERN or FINISH_SCALE change)
+PICTURE_VERSION = 2      # 2 = the new colours, task 0855a (also when blender/material_pictures.py's SIZE, PATTERN or FINISH_SCALE change)
 PICTURE_SIZE = 256
 PICTURES_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "material_pictures")
 HASHES = "hashes.json"

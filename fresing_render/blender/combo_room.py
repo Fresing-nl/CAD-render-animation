@@ -75,6 +75,31 @@ def sweep(scene, item, fps: float = 25.0):
     return s
 
 
+def goes_along(scene, moving: set) -> set:
+    """Follow a chain even when a fixed fitting has children or carries another fitting.
+    Only follow from carrier to fitting. A stationary support must still count as an obstacle.
+    """
+    children = {}
+    for ob in scene.objects:
+        for parent in (ob.parent, build.logical_parent(ob)):
+            if parent is not None:
+                children.setdefault(parent.name, set()).add(ob.name)
+        for c in ob.constraints:
+            if c.type not in {"CHILD_OF", "COPY_TRANSFORMS"} or c.mute or c.influence < 1 or c.target is None:
+                continue
+            if c.type == "CHILD_OF" and not (c.use_location_x and c.use_location_y and c.use_location_z):
+                continue
+            children.setdefault(c.target.name, set()).add(ob.name)
+    out = set(moving)
+    todo = list(out)
+    while todo:
+        for name in children.get(todo.pop(), ()):
+            if name not in out:
+                out.add(name)
+                todo.append(name)
+    return out
+
+
 def make(scene, item):
     """The strip, made anew. -> (object, [words]). RuntimeError in words."""
     from . import ground_drag as GD
@@ -91,7 +116,7 @@ def make(scene, item):
         bpy.data.objects.remove(ob)
         if not me.users:
             bpy.data.meshes.remove(me)
-    mine = VC.moves(scene) | drive.moving(scene) | {o.name for o in scene.objects if o.get(TAG)}
+    mine = goes_along(scene, VC.moves(scene) | drive.moving(scene)) | {o.name for o in scene.objects if o.get(TAG)}
     ground = GD.Ground(scene, mine)
     high = _height(scene, item)
     V3, F, M = [], [], []
