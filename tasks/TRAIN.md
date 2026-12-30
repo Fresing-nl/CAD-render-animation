@@ -26,7 +26,7 @@ task 0987b · task/0987b-queue-keeps-what-was-queued · 252c0848fd6d37da07529bf3
 
 ## On the train
 
-train 0.2.736 · train/0.2.736 · de9b6b9693f090b42d0fbde9cc9854df7240564c · tasks 0657e, 0850a, 0894e · started 30 Dec 13:32
+train 0.2.736 · train/0.2.736 · de9b6b9693f090b42d0fbde9cc9854df7240564c · tasks 0657e, 0850a, 0894e · started 30 Dec 13:32 · re-runs 1
 task 0657e · claude/zealous-maxwell-enivmg · 3da862a88c93ebd0d957c5f32d143cb7ebd69e0e · run 52656913430 · queued 30 Dec 03:06
 task 0850a · claude/elegant-hypatia-8rd6o6 · c8e1f4885b2433283828ae23f4579d842346c1b8 · run 52653782406 · no version · queued 30 Dec 03:10
 task 0894e · claude/funny-gates-heschy · 4b335244423619a3287ed8b5a279b36a21b36514 · run 52662985338 · queued 30 Dec 04:05
