@@ -85,3 +85,15 @@ def test_gate_has_a_pivot_and_closes_only_the_footpath(fence):
     assert len(vertices(pack, "hinge")) >= 48
     b.plot["fence"] = "none"
     assert not len(vertices(D.draw(b, "close").mesh, "gate"))
+
+
+def test_balcony_takes_the_existing_washing_brackets():
+    b = G.make("row", 2, "it_old_town")
+    pack = D.draw(b, "close").whole()
+    line = vertices(pack, "washing")
+    rail = vertices(pack, "rail")
+    assert len(line) and len(rail)
+    # Ends of the cantilever arms in life.washing must reach the railing.
+    for x in (line[:, 0].min(), line[:, 0].max()):
+        near = rail[np.abs(rail[:, 0] - x) < .035]
+        assert len(near) and near[:, 1].min() <= line[:, 1].max() + .001

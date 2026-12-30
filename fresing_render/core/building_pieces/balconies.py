@@ -158,9 +158,9 @@ def _shoe(m, x, y, z, rust):
             m.lathe([(.009, z + .009), (.009, z + .012)], OXIDE if rust else FASTENER, at, n=10)
             m.lathe([(.0065, z + .012), (.0065, z + .018), (.0055, z + .019)], FASTENER, at, n=6, smooth=False)
     if rust:
-        for dx, length in ((-.028, .019), (.013, .032)):
-            m.face([(x + dx, y - .04, z + .001), (x + dx + .003, y - .04 - length, z + .001),
-                    (x + dx + .011, y - .04, z + .001)], OXIDE)
+        for dx, length in ((-.028, .007), (.013, .009)):
+            m.face([(x + dx, y - .04, z), (x + dx + .003, y - .04 - length, z),
+                    (x + dx + .011, y - .04, z)], OXIDE)
 
 
 def _fixed(m, word, path, z0, z1, deck=False, age=0, seed=0):
@@ -183,6 +183,8 @@ def _fixed(m, word, path, z0, z1, deck=False, age=0, seed=0):
     for j, (x, y) in enumerate(posts):
         foot = -.004 + .012 * y if deck else z0
         if deck:
+            if y == min(v for u, v in path):
+                m.box(x - .021, x + .021, y - .024, y + .021, z1 - .115, z1 - .08, RAIL)
             _shoe(m, x, y, foot, age >= 2 and (j + seed) % 3 != 1)
         elif y < 0 and len(path) == 2:  # French rail fixed back into the jambs
             for z in (z0 + .07, z1 - .085):
@@ -235,7 +237,9 @@ def _rail_round(op, x0, x1, d, rail) -> None:
     op.tag("rail")
     if op.close and d > .24 and x1 - x0 > .3 and rail in ("bars", "ornate", "glass", "parapet"):
         age, seed = op.words.get("_masonry", (1, 0))
-        i = .094
+        # Washing brackets and dishes in building_draw meet the post centre
+        # line 50 mm in from the slab edge. The 82 mm shoe fits inside it.
+        i = .05
         path = [(x0 + i, -.055), (x0 + i, -d + i), (x1 - i, -d + i), (x1 - i, -.055)]
         if rail == "parapet":
             for a, b in zip(path, path[1:]):
