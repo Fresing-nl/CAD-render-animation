@@ -401,7 +401,8 @@ def sea_names() -> tuple:
     """The sea's settings on ``scene.fresing`` that ``WORLD_KEYS`` does not name (task 0866d), in their own order (the
     cut-away's ground after the cut-away, whose own update may switch it on)."""
     return tuple(p.identifier for p in _choices() if p.identifier.startswith(("sea_", "water_"))
-                 and p.identifier not in WORLD_KEYS and p.identifier not in LEFT_OUT)
+                 and p.identifier not in WORLD_KEYS and p.identifier not in LEFT_OUT
+                 and p.identifier != "water_edge")      # (task 0864a: ``settings_json`` keeps it, only once it was chosen)
 
 
 @functools.lru_cache(maxsize=1)
@@ -688,6 +689,8 @@ def settings_json(s, keys) -> str:
         keys = tuple(keys) + ("env_look",)       # task 0638: only once it was chosen (a new project's stays open)
     if "exposure" in keys and s.exposure_auto != OLDER:
         keys = tuple(keys) + ("exposure_auto",)  # task 0855a: is the Exposure the app's own (a new project)
+    if "background" in keys and s.is_property_set("water_edge"):
+        keys = tuple(keys) + ("water_edge",)     # task 0864a: the same
     if "background" in keys and s.background == "QUAY" and s.env_look == "REAL":
         keys = tuple(keys) + ("env_things",)     # task 0815
     if "background" in keys and s.background in ("DECK", "QUAY") and s.env_look == "REAL":
@@ -733,6 +736,8 @@ def apply_settings_json(scene, text: str) -> None:
         data["env_look"] = "PLAIN"           # saved before the real grounds, ship and quay (task 0638)
     if "exposure" in data and "exposure_auto" not in data and s.exposure_auto != OLDER:
         data["exposure_auto"] = OLDER        # saved in an older project (task 0855a): as it was seen there
+    if data.get("background") in ("SEA", "DECK", "QUAY") and "water_edge" not in data:
+        data["water_edge"] = False           # … before the wet edges (task 0864a): its picture stays
     live = s.live_update
     s.live_update = False                    # one world rebuild, not one per setting
     from . import props

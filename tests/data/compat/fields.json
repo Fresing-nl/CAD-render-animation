@@ -14429,6 +14429,12 @@
    "of": "FRWading",
    "type": "POINTER"
   },
+  "FRSceneSettings.water_edge": {
+   "default": false,
+   "file": "blender/water_edge.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRSceneSettings.water_keel": {
    "default": 0.0,
    "file": "blender/props.py",
@@ -20349,6 +20355,19 @@
    ],
    "kind": "derived"
   },
+  "fr_edge": {
+   "files": [
+    "blender/surroundings.py",
+    "blender/water_edge.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_edge_key": {
+   "files": [
+    "blender/water_edge.py"
+   ],
+   "kind": "derived"
+  },
   "fr_email": {
    "files": [
     "blender/video.py",
@@ -21940,6 +21959,7 @@
     "blender/tour_sets/vessel.py",
     "blender/vessel_motion.py",
     "blender/vessel_sail.py",
+    "blender/water_edge.py",
     "blender/weather_fx.py",
     "blender/world.py",
     "pccheck/lines/scene.py"
@@ -21976,6 +21996,7 @@
     "blender/vehicle_sets.py",
     "blender/vehicles.py",
     "blender/vessel_motion.py",
+    "blender/water_edge.py",
     "blender/weather_fx.py",
     "blender/weather_sky.py",
     "blender/web3d_around.py",
@@ -22559,6 +22580,7 @@
     "blender/tour_sets/marine.py",
     "blender/tour_sets/mill.py",
     "blender/wading_look.py",
+    "blender/water_edge.py",
     "blender/weather_look.py",
     "blender/web3d_drawn.py",
     "blender/weld_looks.py",
@@ -22592,6 +22614,7 @@
     "blender/vessel_sail.py",
     "blender/vessel_work.py",
     "blender/wading_machine.py",
+    "blender/water_edge.py",
     "blender/weather_sky.py",
     "blender/web3d_env.py",
     "pccheck/lines/scene.py"
@@ -22692,6 +22715,7 @@
     "blender/vessel_sail.py",
     "blender/vessel_work.py",
     "blender/wading_machine.py",
+    "blender/water_edge.py",
     "blender/weather_sky.py",
     "blender/web3d_env.py",
     "pccheck/lines/scene.py"
@@ -24202,6 +24226,12 @@
    ],
    "kind": "derived"
   },
+  "fr_sea_edge": {
+   "files": [
+    "blender/water_edge.py"
+   ],
+   "kind": "derived"
+  },
   "fr_sea_more": {
    "files": [
     "blender/ui_sea.py",
@@ -24600,6 +24630,7 @@
     "blender/section.py",
     "blender/surroundings.py",
     "blender/tc_person.py",
+    "blender/water_edge.py",
     "blender/weather_look.py"
    ],
    "kind": "derived"
@@ -25117,7 +25148,8 @@
     "blender/maker_falls_look.py",
     "blender/shore_sand.py",
     "blender/surroundings.py",
-    "blender/underwater.py"
+    "blender/underwater.py",
+    "blender/water_edge.py"
    ],
    "kind": "derived"
   },
@@ -26067,6 +26099,13 @@
    ],
    "kind": "derived"
   },
+  "fr_water_edge_wrap": {
+   "files": [
+    "blender/materials.py",
+    "blender/water_edge.py"
+   ],
+   "kind": "derived"
+  },
   "fr_water_key": {
    "files": [
     "blender/maker_water.py"
@@ -26111,6 +26150,30 @@
     "blender/workshop_crane.py"
    ],
    "kind": "name"
+  },
+  "fr_we": {
+   "files": [
+    "blender/water_edge.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_we_h": {
+   "files": [
+    "blender/water_edge.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_we_l": {
+   "files": [
+    "blender/water_edge.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_we_r": {
+   "files": [
+    "blender/water_edge.py"
+   ],
+   "kind": "derived"
   },
   "fr_wear": {
    "files": [
@@ -26216,6 +26279,7 @@
   },
   "fr_weather_target": {
    "files": [
+    "blender/water_edge.py",
     "blender/weather_look.py"
    ],
    "kind": "choice"

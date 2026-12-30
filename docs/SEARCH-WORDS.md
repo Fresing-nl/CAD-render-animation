@@ -277,5 +277,6 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | wet tracks | #drive-into-sea |
 | dig, digging, trench, trencher, excavate, excavator, bucket, sand, soil, earth, mud, clay, gravel, plough, plow, dredge, dredging, furrow, tracks in the sand, ruts | #live-ground |
 | wet sand, kind of soil, hard ground, rock below, trench fills up again, backfill, soil falls back | #live-ground-soil |
+| wet hull, waterline, splash, foam round a pile | #sea-edge |
 | add to the animation, film without typing numbers, make a film with clicks, pose on the time line, Add here | #add-to-the-animation |
 | pale paint, paint looks pale, washed out, faded, wrong colour in the render, old colours, agx, khronos, tone mapping, colour view | #true-colours |
