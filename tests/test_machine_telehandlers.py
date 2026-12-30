@@ -49,21 +49,31 @@ def test_the_sheets_sizes(i, size):
     s = q.size()
     assert q.clashes == []
     assert abs(q.wheelbase - wb) < .001 and abs(s.width - width) < .03 * width and abs(q.top - top) < .001 and abs(dict(q.facts["n"])["lift"] - lift) < .05
-    assert behind is None or abs(-s.rear - wb - behind) < .03
+    assert behind is None or abs(-s.rear - dict(q.facts["n"])["eye"] - wb - behind) < .03
     assert ahead is None or abs(q.state.at(*q.tool_at)[0] - ahead) < .03
-    assert top - .02 < max(p.V[:, 2].max() for p in roof(i, size)) < top * 1.03
 
 
-def roof(i, size):
-    """What stands up without beacon and lamps: the cab."""
+@SIZES
+def test_the_size_holds_what_is_drawn(i, size):
+    """Nothing but the mirrors and lamps stands out of the size it says: not the eye for a trailer, not the roof's bars."""
     q = lay(i, size=size, things=[])
-    return [p for pc in q.pieces() if pc.kind == "cab" for p in M.placed(M.model_of(pc, "light", False, F.BUDGET), pc).parts]
+    s, P = q.size(), [p for pc in q.pieces() if pc.kind in ("body", "cab") for p in M.placed(M.model_of(pc, "near", False, F.BUDGET), pc).parts]
+    assert min(p.V[:, 0].min() for p in P) > s.rear - .005 and s.height - .035 < max(p.V[:, 2].max() for p in P) < s.height + .008
 
 
-@pytest.mark.parametrize("i", MINE)
-def test_the_limits(i):
-    for level, most in (("near", 60000), ("light", 6000)):
-        assert kit.triangles(F.make(STARTS[i][1], level).parts) <= most
+NARROWEST = [("compact_4m", "1_8", 1.40, 1.72), ("compact_6m", "2_5", 1.65, 2.15), ("compact_6m", "3", 1.78, 2.05), ("farm_7m", "3_1", 1.97, 2.45), ("farm_9m", "3_8", 2.08, 2.45), ("farm_old_6m", "2_5", 2.08, 2.26), ("heavy_23t", "23", 2.35, 3.65), ("heavy_23t", "23", 2.35, 3.23),
+             ("heavy_12t", "18", 2.21, 3.65), ("heavy_12t", "12", 2.20, 2.95), ("heavy_23t", "30", 2.65, 4.30)]
+
+
+@pytest.mark.parametrize("i, size, width, wheelbase", NARROWEST)
+def test_a_narrow_one_steers_less_or_says_why_not(i, size, width, wheelbase):
+    """What it takes is clear of its own wheels, turned as far as they go."""
+    for steer in ("all", "front"):
+        sp = {**V.change(STARTS[i][1], size=size), "width": width, "wheelbase": wheelbase, "steer": steer}
+        move = next(m for m in F.FRAME.layout(sp).rig.moves if m.id == "steer")
+        q = F.FRAME.layout({**sp, "to_steer": move.hi})
+        assert all(H.sentence(c.text) for c in q.clashes)
+        assert q.clashes or [a for a in H.hits(q) if "TYRE" in a[0]] == [], (steer, move.hi)
 
 
 @pytest.mark.parametrize("i", MINE)

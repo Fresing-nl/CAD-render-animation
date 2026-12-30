@@ -36,6 +36,11 @@ The boom, where the sheet says it: 525-60E −2° to 67°, carriage 11° back an
 Drawn, rear face to where the forks hang × width × height without beacon: 1.8 t 3.38 × 1.56 × 1.97 · 2.5 t 4.02 × 1.84 × 1.89 · 3 t 3.99 × 2.00 × 2.10 · farm 3.1 t 4.99 × 2.23 × 2.49 · 4.2 t 4.99 × 2.34 × 2.49 ·
 3.8 t 5.21 × 2.36 × 2.49 (between the two sheets) · old 4.65 × 2.36 × 2.62 · heavy 12 t 5.94 × 2.50 × 2.90 · 18 t 6.60 × 2.50 × 2.93 · 23 t 6.86 × 2.66 × 2.96 · 30 t 7.95 × 3.00 × 3.61 (`tests/test_machine_telehandlers.py`).
 
+These lengths are the sheets' way, to the rear face. Ours has an eye for a trailer behind it that the size on the screen counts too: + 0.08 m on the compact ones, + 0.13 m on the farm ones, + 0.15 to 0.20 m on the heavy ones
+(rear end to the forks: 1.8 t 3.46, 2.5 t 4.10, 3 t 4.07, farm 5.12, 5.12 and 5.34, old 4.78, heavy 6.09, 6.76, 7.03 and 8.15).
+"Lifts to" is the underside of level forks at the upper end, as the sheets give it; tipped back they stand higher (the 1.8 t one: 4.13 m, its pin at 4.0 m as in the sheet).
+How far it steers follows the room beside the frame's plates: 30° (old farm one 34°), the 30 t one 22.8°, a heavy one made narrower less.
+
 ## What was read from the side and front views
 
 The outlines of cab, doors, panes, bonnet, tail, mudguards and boom were read point by point from the sheets' own views, scaled with their wheelbase, overhangs, height and width (about ± 10 mm), and stand as

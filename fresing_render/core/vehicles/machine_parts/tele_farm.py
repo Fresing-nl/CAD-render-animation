@@ -9,7 +9,7 @@ from .tele_small import BODY, Cabin, Fit, smooth
 
 
 def fit(v):
-    return Fit(v, 2.75, .617, -3.762, 2.49)
+    return Fit(v, 2.75, .617, -3.762, 2.516)
 
 
 def ys(v):
@@ -74,7 +74,7 @@ def farm(m, v):
     S.fronts(m, v, (q.x(-.10), w - .17, q.z(1.60)), (q.x(.05), yl - .012, q.z(.92)), (q.x(.05), yr + .012, q.z(.92)), size=(.165, .135, .070))
     if m.near:
         badge(m, (q.x(-3.738), hy, q.z(1.43)), (-1, 0, .1), .07)
-        m.add(tube("TOW PIN", "zinc", [(q.x(-3.83), 0, q.z(.62)), (q.x(-3.83), 0, q.z(.88))], .020, 14), *(slab("TOW EYE", "blackpaint", rounded([(q.x(-3.72), -.08), (q.x(-3.90), -.08), (q.x(-3.90), .08), (q.x(-3.72), .08)], .04, 4), TOP, z, z + .020, .003) for z in (q.z(.66), q.z(.80))))
+        S.tow(m, v, (q.z(.66), q.z(.80)), .08, .020)
         name = f"FR {int(round(v.lifts * 10))}.{int(round(S.own(v, 'lift', 7) * 10))}"
         S.names(m, name, (q.x(-2.92), yl, q.z(1.50)), .120, sides=(1,))
         S.names(m, name, (q.x(-1.75), -w + .06, q.z(1.275)), .115, sides=(-1,))

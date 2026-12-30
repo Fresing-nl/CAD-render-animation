@@ -73,7 +73,7 @@ def farm_old(m, v):
     lamps(m, v, q.x(.20), w - .20, 2 * R + .24, (q.x(.20), yl - .012, q.z(.86)), (q.x(.20), yr + .012, q.z(.86)))
     if m.near:
         badge(m, (q.x(-3.448), 0, q.z(.86)), (-1, 0, 0), .07)
-        m.add(tube("TOW PIN", "zinc", [(q.x(-3.51), 0, q.z(.58)), (q.x(-3.51), 0, q.z(.82))], .020, 14), *(slab("TOW EYE", "blackpaint", S.rounded([(q.x(-3.38), -.08), (q.x(-3.58), -.08), (q.x(-3.58), .08), (q.x(-3.38), .08)], .04, 4), TOP, z, z + .020, .003) for z in (q.z(.61), q.z(.74))))
+        S.tow(m, v, (q.z(.61), q.z(.74)), .08, .020)
 
 
 def lamps(m, v, x, y, z, left, right):

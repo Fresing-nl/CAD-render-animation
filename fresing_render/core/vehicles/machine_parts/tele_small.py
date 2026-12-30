@@ -31,8 +31,8 @@ def own(v, name, usual):
 class Fit:
     """Takes places of a drawing to this machine: the wheels keep their shape, what lies between and behind them is stretched."""
     def __init__(self, v, base, r, rear, top, r2=None):
-        R, R2, r2 = v.tyre_r, v.rear_r, r2 or r
-        self.xs = sorted([(rear, v.rear), (-base - r2, -v.wheelbase - R2), (-base + r2, -v.wheelbase + R2), (-r, -R), (r, R)])
+        R, R2, r2, back = v.tyre_r, v.rear_r, r2 or r, v.rear + own(v, "eye", 0.0)
+        self.xs = sorted([(rear, back), (-base - r2, -v.wheelbase - R2), (-base + r2, -v.wheelbase + R2), (-r, -R), (r, R)])
         if self.xs[0][0] != rear or self.xs[1][0] - self.xs[0][0] < .05:
             self.xs = [q for q in self.xs if q[0] != -base - r2]
         self.zs = [(0.0, 0.0), (2 * r, 2 * R), (top, v.top)]
@@ -168,6 +168,13 @@ def foot(m, at):
     m.add(rbox("TUBE FOOT", "blackpaint", (.085, .046, .062), (x, y, z), .008, 2 if m.close else 1))
     if m.close:
         m.add([bolt((x + a, y + b, z), (0, 1 if b > 0 else -1, 0), .0075) for a in (-.030, .030) for b in (-.022, .022)])
+
+
+def tow(m, v, zs, half, t):
+    """The eyes and the pin a trailer hangs on, the last thing at the back (``eye`` = how far they stand behind the weight)."""
+    x0, x1, r = v.rear + own(v, "eye", .1) + .10, v.rear, .26 * half
+    m.add(tube("TOW PIN", "zinc", [(x1 + .55 * half + r, 0, zs[0] - .045), (x1 + .55 * half + r, 0, zs[1] + t + .06)], r, 14),
+          *(slab("TOW EYE", "blackpaint", rounded([(x0, -half), (x1, -half), (x1, half), (x0, half)], half * .5, 4), TOP, z, z + t, .003) for z in zs))
 
 
 def axles(m, v, k=1.0):
@@ -551,7 +558,7 @@ def _box(m, name, mat, cut, r=.02, holes=(), h=.0085, **k):
 
 
 def small_fit(v):
-    return Fit(v, 1.90, .383, -2.52, 1.964)
+    return Fit(v, 1.90, .383, -2.52, 2.001)
 
 
 SMALL_TOP = [(-1.225, .80), (-1.262, 1.322), (-1.423, 1.338), (-1.755, 1.357), (-2.136, 1.314), (-2.361, 1.206), (-2.459, 1.050), (-2.500, .960), (-2.500, .80)]
@@ -584,7 +591,7 @@ def small_rear(m, v):
     back = smooth(q([(-2.33, .81), (-2.455, .81), (-2.47, .70), (-2.44, .52), (-2.36, .47), (-2.31, .30), (-2.20, .30), (-2.20, .81)]), [.01, .02, .06, .05, .05, .04, .01, .01], .012)
     _box(m, "COUNTERWEIGHT", "body", [(back, SIDE, -min(v.clear + .08, w - .12), min(v.clear + .08, w - .12), .020)], .02)
     if m.near:
-        m.add(tube("TOW PIN", "zinc", [(q.x(-2.50), 0, q.z(.40)), (q.x(-2.50), 0, q.z(.62))], .016, 14), *(slab("TOW EYE", "blackpaint", rounded([(q.x(-2.40), -.06), (q.x(-2.54), -.06), (q.x(-2.54), .06), (q.x(-2.40), .06)], .03, 4), TOP, z, z + .014, .003) for z in (q.z(.44), q.z(.56))))
+        tow(m, v, (q.z(.44), q.z(.56)), .06, .014)
         # ---- the seam of the bonnet that opens, its grille behind, handle and lock
         z = q.z(1.05)
         m.add(vents((q.x(-2.462), (yl + w) / 2 - .02, z), (-1, 0, .10), (0, 1, 0), .42 * w, .10, 5))
@@ -647,7 +654,7 @@ def weight_bar(m, v, o, r, half, corner=.12, mat="body", rnd=.024, name="COUNTER
 
 
 def side_fit(v):
-    return Fit(v, 2.39, .40, -2.995, 1.880)
+    return Fit(v, 2.39, .40, -2.995, 1.899)
 
 
 def side_ys(v):
@@ -696,7 +703,7 @@ def small_side(m, v):
     fronts(m, v, (q.x(.10), w - .13, q.z(1.115)), (q.x(.12), yl - .010, q.z(.60)), (q.x(.12), yr + .010, q.z(.60)))
     if m.near:
         badge(m, (q.x(-2.99), hy, q.z(1.00)), (-1, 0, 0), .06)
-        m.add(tube("TOW PIN", "zinc", [(q.x(-3.05), 0, q.z(.48)), (q.x(-3.05), 0, q.z(.70))], .018, 14), *(slab("TOW EYE", "blackpaint", rounded([(q.x(-2.96), -.07), (q.x(-3.11), -.07), (q.x(-3.11), .07), (q.x(-2.96), .07)], .035, 4), TOP, z, z + .016, .003) for z in (q.z(.51), q.z(.64))))
+        tow(m, v, (q.z(.51), q.z(.64)), .07, .016)
         name = f"FR {int(round(v.lifts * 10))}.{int(round(own(v, 'lift', 6) * 10))}"
         names(m, name, (q.x(-2.44), yl, q.z(1.06)), .062, sides=(1,))
         names(m, name, (q.x(-1.55), -w + .05, q.z(1.03)), .095, sides=(-1,))
