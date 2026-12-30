@@ -107,11 +107,9 @@ def _rest(q, parts, moves, away):
     up = E([math.sin(a), 0, math.cos(a)])
     base = c - up * (r + .30 * k)                                       # the middle of the bed's underside
     parts.append(D.cyl("BOOM REST", C, (base[0], 0, 0), (base[0], 0, base[2] + .04 * k), .20 * k, 24))
-    if K.light():
-        return
-    parts.append(D.cyl("BOOM REST", C, (base[0], 0, 0), (base[0], 0, .05), .36 * k, 24))
+    parts += [] if K.light() else [D.cyl("BOOM REST", C, (base[0], 0, 0), (base[0], 0, .05), .36 * k, 24)]
     M = np.column_stack([-d, [0, 1.0, 0], up])                          # x down along the boom, y to port, z square to it
-    for (cs, name, mat, h) in zip(_saddle(q), ("REST BED", "REST PAD"), (C, "rubber"), (.18 * k, .16 * k)):
+    for (cs, name, mat, h) in () if K.light() else zip(_saddle(q), ("REST BED", "REST PAD"), (C, "rubber"), (.18 * k, .16 * k)):
         V, T = arrays(cs.extrude(2 * h).transform(E([[0, 0, 1.0, -h], [1.0, 0, 0, 0], [0, 1.0, 0, 0]])))
         parts.append(part(name, mat, V, T, 30).moved(M, c))
     # the jaw: its hinge under the outer corner of the bed
@@ -121,6 +119,8 @@ def _rest(q, parts, moves, away):
     turn = 105.0 if away else 0.0
     own = D.turned_about(own, (0, 0, 0), (-1.0, 0, 0), turn)
     at = c + M @ E([0, y, z])
+    if K.light():
+        own = own[:1]
     parts += [m.moved(M, at, node=j) for m in own] + [D.cyl("JAW KNUCKLE", C, at + M @ E([s * .21 * k - .025 * k, 0, 0]), at + M @ E([s * .21 * k + .025 * k, 0, 0]), .065 * k, 14) for s in (-1, 1)] + [m.moved(M, c) for s in (-1, 1) for m in (PL.slab("JAW KNUCKLE", C, s * .21 * k - .025 * k, s * .21 * k + .025 * k, r - .10 * k, y, z - .06 * k, z + .05 * k, 0),)]
     moves[j] = Move(tuple(at), tuple(M @ E([-1.0, 0, 0])), "turn", -turn, 105.0 - turn, title="Jaw of the boom's rest")
 
@@ -158,7 +158,7 @@ def _corners(v, room):
     return ((x, y, (1, 1)), (x, -y, (1, -1)))
 
 
-BOOMS = Thing("anchor_booms", "Pair of anchor booms", _boom, normal=1.6, where="edge", ships=(42, 75), weight=0, over=True, spots=_corners, needs=(("cuts", "Anchor booms stand beside the opening for a cutter's ladder"),), asks=("length", "beam", "tall", "cuts"),
+BOOMS = Thing("anchor_booms", "Pair of anchor booms", _boom, limits=(12000, 2880, 500), where="edge", ships=(42, 75), weight=0, over=True, spots=_corners, needs=(("cuts", "Anchor booms stand beside the opening for a cutter's ladder"),), asks=("length", "beam", "tall", "cuts"),
               size=lambda v: (2.0, 2.0, boom(v)["high"]), rooms=_boom_rooms, mass=lambda v: 5.5 * plan_of(v).k ** 3, high=lambda v: 3.2 * plan_of(v).k, far="crane", distant=_boom_distant, moving={"anchor_boom": "Anchor boom", "boom_jaw": "Jaw of the boom's rest"},
               fields=(Field("state", "Where they are", (Option("in", "Along her sides"), Option("out", "Out, over the anchors")), True, "On deck"),))
 
@@ -176,7 +176,7 @@ def _jib(v):
     W, B, rd, rb = tip + [.20 * k, 0, .08 * k], tip + [.24 * k, 0, -1.55 * k], .13 * k, .10 * k          # the wheel beyond its end, the block's wheel under it, the drum on its head
     drum = o + E([.10 * k, 0, .62 * k])
     line = RV.plane(RV.path([(drum[0], drum[2], 0, rd, -1), (W[0], W[2], 0, .15 * k, -1), (B[0], B[2], 0, rb, -1), (B[0] - rb, W[2] - .32 * k, 0, 0, 0)]))
-    got += RV.rope("JIB ROPE", line, .010, q1) + RV.socket(line[-1], line[-2] - line[-1], .010, q1) + RV.hook_block(B, rb, .040 * k, .010, .70 * k, q1)[0]
+    got += [D.cyl("JIB ROPE", "steel", tuple(W), tuple(B), .015, 4, q1), D.cyl("BLOCK CHEEK", C, tuple(B + [0, 0, rb]), tuple(B - [0, 0, .5 * k]), rb, 6, q1)] if K.light() else RV.rope("JIB ROPE", line, .010, q1) + RV.socket(line[-1], line[-2] - line[-1], .010, q1) + RV.hook_block(B, rb, .040 * k, .010, .70 * k, q1)[0]
     if not K.light():
         got += [D.cyl("JIB RAM", C, (.50 * k, 0, H + .30 * k), o + d * .30 * L - [0, 0, .46 * k], .09 * k, 18, q1), D.cyl("JIB ROD", "chrome", o + d * .27 * L - [0, 0, .48 * k], o + d * .40 * L - [0, 0, .32 * k], .055 * k, 14, q1)]
         got += [PL.rbox("JIB HOIST", "gear", (.80 * k, .40 * k, .42 * k), tuple(o - d * .80 * k + [0, 0, .12 * k]), .05, 2, q1), G.across("JIB HOIST", "steel", drum[0], -.20 * k, .20 * k, drum[2], rd - .010, q1, 20)]

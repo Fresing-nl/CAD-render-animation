@@ -32,7 +32,7 @@ def sizes():
         L = F.FRAME.layout(B.new("offshore", design="cutter_dredger", length=n))
         P, p = _parts(L), L.form.plan
         dig = _parts(F.FRAME.layout(B.new("offshore", design="cutter_dredger", length=n, ends=[["cutter_ladder", {"state": "dig", "depth": real[3], **({"pump": "yes"} if n > 54 else {})}], ["spuds", {}]])))
-        low = min(float(V[:, 2].min()) for k, V in dig.items() if k.startswith("CUTTER"))
+        low = min(float(V[:, 2].min()) for k, V in dig.items() if k.startswith(("CUTTER", "PICK")))
         ends = [(float(V[:, 0].min()), float(V[:, 0].max())) for V in P.values()]
         hull = np.concatenate([V[:, 2] for k, V in P.items() if k.startswith("HULL") and "DECK" not in k])
         one = P["SPUD"][np.abs(P["SPUD"][:, 1] - P["SPUD"][:, 1].min()) < 1.2 * real[5], 1]

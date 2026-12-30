@@ -48,7 +48,7 @@ def _make(v):
     for s in (-1, 1):
         parts += [PL.slab("HINGE SEAT", D.C, -p.slot - .03, hx + .34 * k, *sorted((s * (p.gap - .10), s * (p.gap + .02))), hz - .34 * k, hz + .30 * k, .02)]
         parts += [G.across("HINGE CAP", D.C, hx, *sorted((s * (p.gap - .13), s * (p.gap + .03))), hz, .27 * k, n=22)]
-        if not PL.plain():                                              # in two halves: a joint, two studs through each side, a plate that keeps the pin in, a pipe for grease
+        if not PL.plain() and not K.light():                            # in two halves: a joint, two studs through each side, a plate that keeps the pin in, a pipe for grease
             y = s * (p.gap - .06)
             parts += [D.cyl("CAP STUD", "steel", (hx + g * .285 * k, y, hz - .10 * k), (hx + g * .285 * k, y, hz + .34 * k), .030 * k, 8) for g in (-1, 1)] + [PL.slab("HINGE CAP", D.C, hx + g * .285 * k - .06 * k, hx + g * .285 * k + .06 * k, *sorted((s * (p.gap - .12), s * p.gap)), hz + .02, hz + .30 * k, .005) for g in (-1, 1)]
             parts += [D.tube("GREASE PIPE", "steel", [(hx, y, hz + .26 * k), (hx, y, hz + .42 * k), (-p.slot - .10, y, .06), (-p.slot - .30, y, .03)], .008, 5)]
@@ -58,18 +58,19 @@ def _make(v):
     W3 = _winches(p)
     kw = W3[1][1]
     for y, size in W3:
-        parts += D.hoist_winch(xw, y, size, 1) + ([] if PL.plain() else G.laps(xw, y, size) + G.winch_ends(xw, y, size))
+        parts += D.hoist_winch(xw, y, size, 1) + ([] if PL.plain() or K.light() else G.laps(xw, y, size) + G.winch_ends(xw, y, size))
     drum = lambda w: (xw, w[0], 1.12 * w[1], .80 * w[1] + .02)          # noqa: E731
     d = drum(W3[1])
     parts += G.hoist(p, (d[0], .25 * kw, d[2], d[3]), at(hold), v.wires == "yes")
     if v.wires == "yes":
         for s, w, P in zip((-1, 1), (W3[0], W3[2]), wires):             # under a drum, over a wheel on her deck's edge, under a wheel in the line of the hinge, so it stays on them however the ladder hangs
             y, (x1, z1, r) = s * CH.lane(p), _lead(p)
-            d, e = drum(w), at((1.6 * k, y, -CH.idler(p)))
+            ri, end = CH.idler(p), p.slope(p.dig)                       # what is fast to her ends where it leaves the wheel with the ladder at its lowest; the ladder's own piece lies on round the wheel, so they never part
+            d, e = drum(w), D.about((0, 1, 0), end) @ E([1.6 * k, y, -ri]) + q["hinge"]
             line = RV.plane(RV.path([(d[0], d[2], w[0] - s * .4 * w[1], d[3], 1), (x1, z1, y, r, -1), (q["hinge"][0], q["hinge"][2], y, CH.idler(p), 1), (e[0], e[2], y, 0, 0)]))
-            parts += RV.rope("SIDE WIRE", line, CH.ROPE)
-            whole = E([at(b) for b in P])
-            whole[0] = e
+            parts += RV.rope("SIDE WIRE", line[:-1], CH.ROPE)
+            t = np.radians(np.linspace(end - p.up, 0, 9))
+            whole = E([at(b) for b in [(-ri * math.sin(c), y, -ri * math.cos(c)) for c in t] + [tuple(b) for b in P[1:]]])
             parts += RV.rope("SIDE WIRE", whole[:-1] if out else whole, CH.ROPE, "ladder")
             if out:
                 parts += RV.rope("SIDE WIRE", whole[-2:], CH.ROPE) + _anchored(v, whole[-1], whole[-2] - whole[-1])
@@ -280,7 +281,7 @@ def _cargo(v) -> tuple:
     return (Cargo(t, (x + .55 * p.ladder, 0.0, z)),)
 
 
-MODULE = Thing("cutter_ladder", "Ladder with a cutter, its frame and winches", _make, normal=5.0, fine=5.0, where="bow", ships=(14, 75), weight=0, needs=(("cuts", "A ladder with a cutter needs a hull with an opening at the bow"),),
+MODULE = Thing("cutter_ladder", "Ladder with a cutter, its frame and winches", _make, limits=(75000, 15000, 1300), where="bow", ships=(14, 75), weight=0, needs=(("cuts", "A ladder with a cutter needs a hull with an opening at the bow"),),
                asks=("length", "beam", "tall", "draught", "cuts"), size=lambda v: (2 * plan_of(v).slot, plan_of(v).beam, plan_of(v).head + .4), rooms=_rooms, mass=_mass, digs=lambda v: min(v.depth, plan_of(v).dig), high=lambda v: .9, why=_why, cargo=_cargo, far="crane", distant=_distant,
                moving={"ladder": "Ladder", "cutter": "Cutter"},
                fields=(Field("state", "Where it is", (Option("up", "Lifted out of the water"), Option("dig", "Digging")), True, GROUP), Number("depth", "Digs to, below the water (as far as it reaches)", 2, 32, .5, "m", True, GROUP),

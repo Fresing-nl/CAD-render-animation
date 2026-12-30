@@ -46,6 +46,11 @@ def plane(P, at=(0, 0, 0), a=(1.0, 0, 0), lane=(0, 1.0, 0), b=(0, 0, 1.0)) -> np
 
 
 def rope(name, P, r, node="body", mat="steel") -> list:
+    if K.light():                                                       # from afar: its long stretches, a corner where a wheel is
+        P = E(P, float)
+        d = np.linalg.norm(np.diff(P, axis=0), axis=1)
+        keep = [0] + [i for i in range(1, len(P) - 1) if max(d[i - 1], d[i]) > .12 * d.sum()] + [len(P) - 1]
+        return [D.tube(name, mat, [tuple(q) for q in P[keep]], 1.3 * r, 4, node)]
     return [D.tube(name, mat, [tuple(q) for q in P], r, 6, node)]
 
 

@@ -119,10 +119,8 @@ def _voyage_pin(x, y, p, node, on, held) -> tuple:
     """The pin that goes through collar and spud while she is towed: in its place (``held``: a joint of its own draws it out), or in a holder on the collar."""
     k = p.k
     q = p.spud + .10 * k + .03
-    if K.light():
-        return [], None
     long = 2 * q + .34 * k
-    own = [D.cyl("SPUD PIN", "yellow", (-long / 2, 0, 0), (long / 2, 0, 0), PIN_R * k, 16, node), D.cyl("SPUD PIN", "yellow", (long / 2, 0, 0), (long / 2 + .05 * k, 0, 0), .115 * k, 16, node), D.tube("PIN HANDLE", "steel", [(long / 2 + .05 * k, -.07 * k, 0), (long / 2 + .14 * k, -.07 * k, 0), (long / 2 + .14 * k, .07 * k, 0), (long / 2 + .05 * k, .07 * k, 0)], .014, 6, node)]
+    own = [D.cyl("SPUD PIN", "yellow", (-long / 2, 0, 0), (long / 2 + .05 * k, 0, 0), PIN_R * k, 6, node)] if K.light() else [D.cyl("SPUD PIN", "yellow", (-long / 2, 0, 0), (long / 2, 0, 0), PIN_R * k, 16, node), D.cyl("SPUD PIN", "yellow", (long / 2, 0, 0), (long / 2 + .05 * k, 0, 0), .115 * k, 16, node), D.tube("PIN HANDLE", "steel", [(long / 2 + .05 * k, -.07 * k, 0), (long / 2 + .14 * k, -.07 * k, 0), (long / 2 + .14 * k, .07 * k, 0), (long / 2 + .05 * k, .07 * k, 0)], .014, 6, node)]
     if held:
         return [m.moved(t=(x, y, PIN * k), node=node) for m in own], Move((x, y, PIN * k), (1.0, 0, 0), "slide", 0, long + .02, on=on, title="Pin that holds her spud")
     return [], None
@@ -282,7 +280,7 @@ def _mass(v) -> float:
     return 2 * wall * p.spud_long * p.spud / .457 + 5.0 * p.k ** 3 * (1.7 if p.stroke else 1.0)
 
 
-MODULE = Thing("spuds", "Two spuds", _make, normal=2.2, fine=1.6, where="stern", ships=(14, 75), weight=0, needs=(("cuts", "These spuds need a pontoon made for them"),), asks=("length", "beam", "tall", "draught", "cuts"),
+MODULE = Thing("spuds", "Two spuds", _make, limits=(30000, 9500, 1000), where="stern", ships=(14, 75), weight=0, needs=(("cuts", "These spuds need a pontoon made for them"),), asks=("length", "beam", "tall", "draught", "cuts"),
                size=lambda v: (2 * _front(v), plan_of(v).beam, plan_of(v).spud_long), rooms=_rooms, mass=_mass, high=lambda v: .30 * plan_of(v).spud_long, far="crane", distant=_distant, moving={"spud_carriage": "Spud carriage", "spud_work": "Spud she works with", "spud_step": "Spud she steps with", "pin_work": "Pin of the spud she works with", "pin_step": "Pin of the spud she steps with"},
                fields=(Field("down", "She stands on", (Option("none", "Neither: she is towed"), Option("work", "The one she works with"), Option("step", "The one she steps with"), Option("both", "Both")), True, GROUP),
                        Number("ground", "The ground lies below the water", 2, 32, .5, "m", True, GROUP), Number("moved", "Its carriage has moved aft", 0, 9, .1, "m", True, GROUP)),

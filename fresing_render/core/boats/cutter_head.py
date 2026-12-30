@@ -146,15 +146,16 @@ def pump(p, low, node) -> tuple:
     t = np.linspace(0, 2 * math.pi, 20 if PL.plain() else 44)
     rs = r * (.80 + .20 * t / (2 * math.pi))                            # grows until it points straight down
     pts = [(rs[i] * math.sin(-t[i] + math.pi) * -1, rs[i] * math.cos(-t[i] + math.pi)) for i in range(len(t))]
-    cs = m3.CrossSection([ccw([(a, b) for a, b in pts])]) + m3.CrossSection([ccw([(0, -r + .01), (.34 * k, -r + .03), (.34 * k, -r + 2 * rp * .98), (0, -r + 2 * rp)])])
+    cs = m3.CrossSection([ccw([(-a, b) for a, b in pts])]) + m3.CrossSection([ccw([(0, -r + .01), (.34 * k, -r + .03), (.34 * k, -r + 2 * rp * .98), (0, -r + 2 * rp)])])
     V, T = arrays(cs.extrude(2 * h).transform(E([[0, 0, 1.0, x - h], [1.0, 0, 0, 0], [0, 1.0, 0, z]])))
     out = [part("LADDER PUMP", W, V, T, 30, node)]
     out += [F.outward(F.revolve("PUMP COVER", "gear", [(rp, x + h), (.70 * r, x + h), (.66 * r, x + h + .07 * k), (rp * 1.18, x + h + .22 * k), (rp * 1.18, x + h + .30 * k), (rp, x + h + .30 * k)], D.few(34), "x", 25, closed=True)).moved(t=(0, 0, z), node=node)]
-    out += [F.outward(F.revolve("PUMP COVER", "gear", [(0, x - h), (.72 * r, x - h), (.62 * r, x - h - .08 * k), (.24 * r, x - h - .20 * k), (0, x - h - .20 * k)], D.few(34), "x", 25)).moved(t=(0, 0, z), node=node)]
+    out += [F.outward(F.revolve("PUMP COVER", W, [(0, x - h), (.72 * r, x - h), (.62 * r, x - h - .08 * k), (.24 * r, x - h - .20 * k), (0, x - h - .20 * k)], D.few(34), "x", 25)).moved(t=(0, 0, z), node=node)]
+    out += [] if PL.plain() else [D.cyl("PUMP BOLT", "steel", (x - h - .10 * k, .67 * r * math.cos(a), z + .67 * r * math.sin(a)), (x - h + .01, .67 * r * math.cos(a), z + .67 * r * math.sin(a)), .030 * k, 6, node) for a in np.arange(12) * math.pi / 6]
     out += [D.cyl("PUMP BOLT", "steel", (x + h - .01, .63 * r * math.cos(a), z + .63 * r * math.sin(a)), (x + h + .10 * k, .63 * r * math.cos(a), z + .63 * r * math.sin(a)), .030 * k, 6, node) for a in np.arange(0 if PL.plain() else 12) * math.pi / 6]
     out += [D.cyl("PIPE FLANGE", W, (x + h + .24 * k, 0, z), (x + h + .34 * k, 0, z), rp * 1.34, 26, node), D.cyl("PUMP OUTLET", W, (x, .30 * k, zo), (x, .40 * k, zo), rp * 1.36, 26, node)]
     if not PL.plain():                                                  # a cover on its side to look into it, a plug at its lowest point
-        yc = -.85 * r
+        yc = -.95 * r
         out += [PL.slab("PUMP HATCH", "gear", x - .20 * k, x + .20 * k, yc - .055 * k, yc + .06 * k, z - .15 * k, z + .15 * k, .02, node)] + [D.cyl("PUMP BOLT", "steel", (x + g * .155 * k, yc - .10 * k, z + h_ * .105 * k), (x + g * .155 * k, yc, z + h_ * .105 * k), .022 * k, 6, node) for g in (-1, 1) for h_ in (-1, 1)]
     # its motor behind it, on a bed that hangs from the ladder's plates
     a1, rm = x - h - .20 * k, .40 * k

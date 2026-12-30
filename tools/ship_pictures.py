@@ -139,17 +139,19 @@ def cutter_shots(s, lay):
     be = np.asarray(bm.at[:3], float) + bm.module.make.__globals__["boom"](bm.v)["wheel"] if bm else (b, w, z)
     dk = next((q for q in lay.puts if q.module.id == "cutter_deck"), None)
     vx = dk.at[0] + dk.v.bed / 2 - .35 - 3.7 * p.pipe - .2 * p.k - 1.8 if dk else 0
+    from fresing_render.core.boats.ship_parts import cutter_deck as CD
+    ha = next(((dk.at[0] + (q_[1] + q_[2]) / 2, dk.at[1] + float(q_[3])) for q_ in CD.works(dk.v)["all"] if q_[0] == "hatch"), (hx - 8, 0)) if dk and CD.is_below(dk.v) else (hx - 8, 0)
     near = {
         "crown": (on(p.ladder + 2.9 * R, 3.6 * R, 1.2 * R), on(p.ladder - .15 * R, 0, -.05 * R), 46, air), "mouth": (on(p.ladder + 4.4 * R, 1.0 * R, -.9 * R), on(p.ladder, 0, -.1 * R), 50, air),
         "side_block": (on(xb + 3.6 * g, 5.4 * g, 1.6 * g), on(xb - .4 * g, 1.0 * g, 0), 44, air), "pump": (on(xp + 3.4 * g, 7.2 * g, -2.6 * g), on(xp - .8 * g, 0, -.9 * g), 44, air),
-        "pump_back": (on(xp - 6.0 * g, -6.0 * g, -2.2 * g), on(xp - .8 * g, 0, -.9 * g), 44, air), "hinge": ((p.back + 3.6 * g, w + 1.0 * g, z + 3.4 * g), (p.back + .3 * g, .3 * g, z - .1 * g), 40, "day"),
+        "pump_back": (on(xp - 5.4 * g, -4.6 * g, -2.6 * g), on(xp - .9 * g, 0, -1.1 * g), 50, air), "hinge": ((p.back + 3.6 * g, w + 1.0 * g, z + 3.4 * g), (p.back + .3 * g, .3 * g, z - .1 * g), 40, "day"),
         "reeving": ((b + 7.5 * g, 7.5 * g, z + p.head + .6 * g), (b + 4.2 * g, 0, z + p.head - 1.6 * g), 40, "day"), "grip": ((sx - 5.2 * g, sy + 4.6 * g, z + 3.1 * g), (sx, sy, z + 1.0 * g), 42, "day"),
-        "carriage": ((sx + 4.4 * g, sy + 4.2 * g, z + 2.6 * g), (sx, sy + .4 * g, z + .2 * g), 36, "day"), "float": ((a - 1.6 * g, p.pipe_at[0] - 9 * g, z + 3.2 * g), (a - 5.4 * g, p.pipe_at[0], z - 1.0 * g), 34, "day"),
+        "carriage": ((sx + 5.4 * g, sy - 1.5 * g, z + 2.6 * g), (sx, sy, z + .1 * g), 34, "day"), "float": ((a - 1.6 * g, p.pipe_at[0] - 9 * g, z + 3.2 * g), (a - 5.4 * g, p.pipe_at[0], z - 1.0 * g), 34, "day"),
         "rest": ((p.back - 1.5 * g, w + 6.5 * g, z + 4.4 * g), (p.back + .6 * g, w - .8 * g, z + 2.4 * g), 34, "day"), "mast": ((b + 5.5 * g, w + 6.5 * g, z + 3.2 * g), (b - 3.6 * g, w - .8 * g, z + 1.8 * g), 34, "day"),
         "boom_end": ((be[0] + 2.6 * g, be[1] + 4.6 * g, be[2] + .9 * g), (be[0] - .1 * g, be[1], be[2] - .7 * g), 48, "day"), "gate": ((CG_(lay, 0) + 3.4, w + 4.6, z + 2.1), (CG_(lay, 0), w, z + .1), 34, "day"),
         "valve": ((vx + 2.6 * k, p.pipe_at[0] - 3.4 * k, z + 4.3 * k), (vx - .1, p.pipe_at[0], z + 2.95 * k), 34, "day"), "drums": ((p.back + 3.4 * g, .6 * g, z + 3.4 * g), (p.back - 2.2 * g, -.4 * g, z + .8 * g), 28, "day"),
-        "console": ((hx - 1.62, .16, hz - .92), (hx - .50, 0, hz - 1.60), 22, "day"),
-        "hatch": ((hx - 3 * k, w + 7 * k, hz + 1.0 * k), (hx - 8.5 * k, .45 * w, z + .4 * k), 34, "day"),
+        "console": ((hx - 1.24, 0, hz - .98), (hx - .40, 0, hz - 1.60), 15, "day"),
+        "hatch": ((ha[0] - 2.8, ha[1] + 2.6, z + 3.0), (ha[0] + .1, ha[1], z + .2), 30, "day"),
     }
     return {
         **near, "bow": ((b + tip + .40 * T, .66 * T, 2.2 + 2.6 * k), (m + .13 * T, 0, .52 * y0), 44, "day"), "side": ((m, -1.55 * T, 3 + 3 * k), (m, 0, .42 * y0), 52, "day"), "stern": ((a - .48 * T, .46 * T, 3 + 3.5 * k), (m - .10 * T, 0, .36 * y0), 48, "day"),

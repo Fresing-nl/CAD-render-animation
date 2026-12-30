@@ -9,9 +9,14 @@ sys.path[:0] = [HERE]
 import pictures_e2 as Q  # noqa: E402
 
 DIG = {"length": 58.8, "ends": [["cutter_ladder", {"state": "dig", "pump": "yes", "depth": 14}], ["spuds", {"down": "work", "ground": 14}]], "stands": [["anchor_booms", {}]]}
+MID = {"length": 49.3}
 Q.SHIPS = {"c": ("cutter_dredger", [
     ({"length": 58.8}, "close", "bow,side,stern,above,aft_above,top", {}),
-    ({"length": 58.8}, "close", "head,frame,winches,house,bridge,pumps,spuds,dry_bow", {}),
+    ({"length": 58.8}, "close", "bridge", {}),
+    ({"length": 58.8}, "close", "crown,mouth,hinge", {}),
+    (DIG, "close", "side_block,pump,pump_back", {}),
+    (MID, "close", "reeving,boom_end,rest,grip,carriage,hatch,valve,drums,gate,console", {}),
+    ({**MID, "stands": [["floating_pipe", {}]]}, "close", "float", {}),
     ({"length": 58.8}, "close", "grey,grey_side,grey_aft,dusk", {}),
     (DIG, "close", "dig", {}),
     ({"length": 58.8}, "near", "", {"near": Q.cam([62, 34, 11], [10, 0, 4], 46), "grey_near": Q.cam([62, 34, 11], [10, 0, 4], 46, "grey")}),

@@ -329,3 +329,38 @@ def test_the_floating_pipe_lies_in_the_water():
 def test_who_cuts_sees_the_cut_the_depth_and_the_pump():
     names = [q[1] for q in _drawn(ME, 49.3)[0]]
     assert {"SCREEN FAN", "SCREEN GROUND", "SCREEN DIAL", "SCREEN LADDER"} <= set(names)
+
+
+@pytest.mark.parametrize("length", (16.5, 25.5, 41, 58.8))
+def test_what_moves_is_there_at_every_level(length):
+    """A part that moves keeps something to move at Close-up, Normal and Light: else a film loses it when the level changes."""
+    from test_ship_dredge import _lay as lay_
+    for own in ({}, {"stands": [["floating_pipe", {}]]}, {"ends": [["cutter_ladder", {}], ["spuds", {"down": "none"}]]}):
+        L = lay_(ME, length=length, **own)
+        want = None
+        for level in ("close", "near", "light"):
+            m = F.make(L.sp, level)
+            nodes = {q.node for q in m.parts}
+            assert set(m.moves) <= nodes, (length, level, set(m.moves) - nodes)
+            want = want or set(m.moves)
+            assert set(m.moves) == want, (length, level, set(m.moves) ^ want)
+
+
+@pytest.mark.parametrize("length", (16.5, 25.5, 41, 58.8))
+def test_a_side_wire_stays_whole_while_the_ladder_swings(length, monkeypatch):
+    """One piece of it is fast to her, the other to the ladder: at every slope they meet on the wheel in the line of the hinge."""
+    got = []
+    real = RV.rope
+    monkeypatch.setattr(RV, "rope", lambda name, P, r, node="body", mat="steel": (name == "SIDE WIRE" and got.append((node, np.asarray(P, float)))) or real(name, P, r, node, mat))
+    lay = _lay(ME, length=length)
+    p = next(q for q in lay.puts if q.module.id == "cutter_ladder")
+    mv = p.module.make(p.v).moves["ladder"]
+    mine, hers = [P for n, P in got if n == "body"], [P for n, P in got if n == "ladder"]
+    assert len(mine) == len(hers) == 2
+    for a in np.linspace(mv.lo, mv.hi, 13):
+        R = D.about((0, 1, 0), float(a))
+        for A, B_ in zip(mine, hers):
+            Q = (B_ - mv.at) @ R.T + mv.at
+            t = np.linspace(0, 1, 40)[:, None]
+            line = np.concatenate([u + (w - u) * t for u, w in zip(Q, Q[1:])])
+            assert np.linalg.norm(line - A[-1], axis=1).min() < .02, (length, float(a))
