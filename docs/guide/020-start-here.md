@@ -400,7 +400,7 @@ templates, rule sets, workspaces, brand kits, lifting equipment, sea presets, ve
   sub-folders as before); nothing is moved.
 - **Environments** (a `.blend` with one collection – a yard, a workshop, a quay the machine stands in) and **Props**
   (a `.blend` with objects – things for scale) are two kinds of their own: `…\Library\Environments` and
-  `…\Library\Props` are made at the next start, nothing else moves. Each such folder is also a Blender **asset
+  `…\Library\Props` are ready to use as soon as the app makes them at the next start. Nothing moves. Each such folder is also a Blender **asset
   library** ("Fresing Mine Props" …), so Blender's own Asset Browser sees the files in it that carry an asset mark.
   Items you add with [+ Add my own…](#add-my-own) or **Keep…** each get a folder of their own with an `asset.json` beside
   them – where they came from and their licence (a company can search its share for `"pass_on": false`).
@@ -926,13 +926,19 @@ mark and Ctrl+Z stay as they were. The bottom line of the Fresing tab says **Bac
   too.
 - **How many:** the **last 5**, plus the **newest one of each of the last 7 days**. Older backups are deleted; the
   app deletes only files with exactly that name pattern – nothing else in the folder, never the project.
+  What a **Save** or a **Restore** put aside (labels **before Save**, **before Restore**) does not count among these: the
+  newest few of each stay for the kept days as well.
 - **When not:** in the **Client view**, while a render, the render queue, a clash check, a web 3D export, a House bake,
   a cable re-bake, an import or the animation is running (it tries again half a minute later), and when the disk has
   less than twice the project's size free (said once).
 - **Fresing > Restore a backup…** lists this project's backups (time, size, **newer than your saved project**).
   **Restore** first saves your current work as a backup marked **before Restore**. If it cannot save that copy,
-  it stops. Otherwise the chosen backup replaces the project file and opens. The folder button shows the backup
-  in its folder. For a project you never saved, look for **before Restore** in
+  it stops. Then it opens the chosen backup as a check, out of sight (a few seconds, longer for a big project): a
+  backup that does not open is refused with a message and your project stays as it was. Otherwise the backup replaces
+  the project file and opens; the project file as it was last saved is kept as well, when it is not the same as your
+  current work. **Not while saving is off:** in a project opened read-only, one a colleague has open or one from a
+  newer Fresing Render, Restore says why and changes nothing. The same for a backup that a newer Fresing Render made.
+  The folder button shows the backup in its folder. For a project you never saved, look for **before Restore** in
   **Documents\Fresing Render\Backups\Unsaved projects**. The chosen backup opens as a new file in
   Documents\Fresing Render\Recovered projects. Its first **Save** (Ctrl+S) asks where
   to keep it, as for a new project; until then its pictures and videos go where a new project's go, never next to
@@ -948,7 +954,10 @@ mark and Ctrl+Z stay as they were. The bottom line of the Fresing tab says **Bac
   once per start. When the welcome or What's new shows, the question waits until it is closed.
 - **Recover Last Session** on the start screen opens Blender's own copy of the last session when the app was closed
   the usual way; after a crash (no such copy) it opens the newest autosave or backup of that session instead and says
-  which, in one line. Work that was never saved opens as a new file: its first Save asks where. Blender's own
+  which, in one line. Work that was never saved opens as a new file: its first Save asks where. So does a copy that
+  does not say for certain which project it holds – it is never written into the project you had open last. Work that
+  is open and not saved is kept as a backup first, and the line names that file. A damaged copy is passed over for the
+  next one. What it opens counts as not saved: closing asks. Blender's own
   **File > Recover > Auto Save** works too – the file it opens also asks where at its first Save.
 - **Settings:** Fresing > Settings… > **Backups**: the switch (on), **Every
   (minutes)** 1–30 (a value set earlier above 30 is read as 30), **Keep the last** 1–50 and **One a day for (days)** 0–60. The box shows how much room this
@@ -964,10 +973,17 @@ mark and Ctrl+Z stay as they were. The bottom line of the Fresing tab says **Bac
   on the share.
 - **Labels:** every backup says why it was made – **automatic** (the timer), **saved** (Back up now), **before
   Restore**, **before model update** (updating a model with a new STEP file), **before new looks**, **before app
-  update** (Update without saving). The label is in the file's name, in brackets.
+  update** (Update without saving), **before Save** (a colleague's version: next point). The label is in the file's name, in brackets.
+- **Someone else saved the project while you had it open** (they opened it, saved and closed it, or your PC slept): your
+  next **Save** first keeps their version as a backup marked **before Save** and says so. When it cannot be kept, nothing
+  is saved and **Save As…** is offered.
+- **NOT SAVED … is the disk full?** – the project could not be written whole. The message says whether the
+  file is as it was before, and where your work was kept instead: as a backup in Documents (**Restore a backup…** lists it); make room and save again, or use **Save As…**. After **Save changes before closing?** the
+  app then stays open with your work. A backup that cannot be written whole is not kept, and the older ones stay.
 - **After a sudden stop** the question tells you how old the newest backup is ("from 14:35 (3 min old)").
 - Open a backup only through **Restore**: a backup keeps the project's own links to its files (cache, pictures), so
-  opened straight from the Backups folder it may miss them.
+  opened straight from the Backups folder it may miss them. Opened that way, its first **Save** asks where to keep it
+  (its project's folder is filled in); nothing is saved into the backup itself.
 
 <img class="panel" src="img/backups_window.png" alt="Fresing > Restore a backup…: this project's backups with their time and size, Restore and a folder button">
 

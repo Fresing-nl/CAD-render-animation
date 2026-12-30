@@ -521,6 +521,8 @@ def _dirty_saved_project(tmp_path):
     bpy.ops.mesh.primitive_cube_add()
     old = time.time() - 600                                             # saved 10 minutes ago
     os.utime(project, (old, old))
+    from fresing_render.blender import backups
+    backups._S["disk"] = backups._disk_now(str(project))                # (nobody else saved it: task 0983)
     return project
 
 
