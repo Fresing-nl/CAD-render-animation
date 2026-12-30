@@ -56,3 +56,15 @@ points (x, z) in `machine_parts/tele_small.py`, `tele_farm.py`, `tele_heavy.py`.
 **Where ours differs on purpose:** colours, names, badge, lamps; no maker's lettering anywhere.
 **Where ours differs and it is known:** the heights are without beacon and roof lamps; the steps under the 30 t one's cab and its body follow the 23 t one's, stretched to the HTH's sizes (the real one has its cab further forward and a black tail);
 the 3 t compact is the 2.5 t one's body on the 527-55's measures; the 18 t one's boom starts at −6.5° as the drawing shows it, the table does not say.
+
+## Close up (30 Dec 2026, a busy 4-core test machine, one thread)
+
+| Start | triangles | uneven places: all / on paint / worst on paint | processor seconds to draw | dearest piece |
+| --- | --- | --- | --- | --- |
+| `compact_4m` | 163,989 | 22 / 14 / 8.2° | 61 | cab 33 |
+| `compact_6m` | 176,252 | 20 / 3 / 7.4° | 56 | cab 30 |
+| `farm_7m` | 187,524 | 38 / 12 / 9.3° | 82 | body 53 |
+| `farm_9m` | 189,629 | 25 / 4 / 7.2° | 85 | body 51 |
+| `farm_old_6m` | 163,834 | 35 / 18 / 8.9° | 42 | cab 30 |
+| `heavy_12t` | 198,373 | 43 / 19 / 8.7° | 101 | body 60 |
+| `heavy_23t` | 197,137 | 50 / 20 / 9.0° | 110 | body 65 |
