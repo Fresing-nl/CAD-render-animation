@@ -464,6 +464,12 @@ def test_the_crane_opens_clean_for_a_customer(built):
     assert {"Three-quarter view", "Exploded", "Soft background", "Upright"} <= set(names)
 
 
+def test_the_brochure_stop_shows_the_whole_crane_after_a_stop_that_selects(built):
+    """The brochure picture frames what is selected (task 1000c), and the stop before may leave a part selected (task 0879b)."""
+    check_go(built, "joint")
+    check_go(built, "brochure")
+
+
 def test_the_queue_stop_adds_its_jobs_at_go(built):
     bpy, folder, _out = built
     built.need(tour.HUB_SET)

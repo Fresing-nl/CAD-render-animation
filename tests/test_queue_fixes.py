@@ -486,3 +486,14 @@ def test_queued_still_of_an_animation_frame_keeps_the_videos_floor(scene):
     scene["fr_floor_pin_z"] = float(shot[queue.FLOOR_PIN])
     world.update_floor(scene, s)
     assert abs(bpy.data.objects[world.FLOOR_NAME].location.z - video_floor) < 1e-4
+
+
+def test_a_stopped_queue_does_not_come_into_the_next_new_project(monkeypatch, tmp_path):
+    """Task 0879b: "only a run that is still going" also took one that was stopped at once: its jobs stood in the list of the next new,
+    unsaved project (a demo kit's build got a film too many)."""
+    bpy.ops.wm.read_homefile(use_empty=True)
+    sc = bpy.context.scene
+    monkeypatch.setattr(queue, "_RUNS", {str(tmp_path): {"pid": 4711, "dir": str(tmp_path), "killed": True, "label": "", "project": ""}})
+    assert queue._run_of(sc) is None and queue.current(sc)[1] == ""
+    queue._RUNS[str(tmp_path)]["killed"] = False
+    assert queue._run_of(sc)["pid"] == 4711

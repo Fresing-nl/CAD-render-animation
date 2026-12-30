@@ -53,6 +53,8 @@ SPEEDS: dict = {}                   # kind -> m/s of a new drive, or fn(scene, t
 PROBLEMS: dict = {}                 # kind -> fn(scene, item) -> why it cannot drive, or "" (task 0843b)
 CARRIED: set = set()                # kinds whose thing gets no keys of its own: something else carries it (task 0843b: a vessel's rig)
 BEFORE: dict = {}                   # kind -> fn(scene, thing, preset): before a thing drives as this kind (task 0843b: it becomes a vessel)
+TRACKS: list = []                   # [fn(scene, item, fps, ground or None) -> Track or None]: a drive that is planned elsewhere (task 0879b)
+CLEARED: list = []                  # [fn(scene)]: a film's keys came off
 PLACES: list = []                   # [fn(item, track, surface, z) -> (places, notes) or None]: a thing that stands on the
                                     # ground in its own way (task 0868a: a machine on track sets)
 MEASURES: list = []                 # [fn(scene, item, ob) -> {"front", "ref", "foot"} in its own coordinates, or None]
@@ -518,8 +520,15 @@ def _made_from(item, fps) -> tuple:
     return (item.data, round(float(item.speed), 6), round(float(item.radius), 6), item.measured, float(fps), *(fn(item) for fn in MADE_FROM))
 
 
+def _elsewhere(scene, item, fps, ground):
+    return next((t for t in (fn(scene, item, fps, ground) for fn in TRACKS) if t is not None), None)
+
+
 def track_of(scene, item, fps: float = 25.0):
     """The planned drive, kept until something of it changes (the ground is asked again at every Build)."""
+    own = _elsewhere(scene, item, fps, None)
+    if own is not None:
+        return own
     key = _made_from(item, fps)
     got = _PLANS.get(item.name)
     if got is None or got[0] != key:
@@ -621,10 +630,12 @@ def prepare(scene, anim, b, warnings) -> None:
         with vessel_motion.at_rest(scene):
             ground = None if afloat else _ground(scene)
             measure(scene, item, ground=ground)
-            job = planner(scene, item, animation.fps_of(anim), ground=ground)
-            while not job.step(1.0):
-                pass
-            track = job.track
+            track = _elsewhere(scene, item, animation.fps_of(anim), ground)
+            if track is None:
+                job = planner(scene, item, animation.fps_of(anim), ground=ground)
+                while not job.step(1.0):
+                    pass
+                track = job.track
             G, said = places(item, track, surface_of(scene, item, ground))
     except (ValueError, RuntimeError) as exc:
         warnings.append(f"'{animation.block_label(b)}': {exc}")

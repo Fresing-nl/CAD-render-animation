@@ -1381,7 +1381,7 @@ def _run_of(scene) -> dict | None:
     key = _project_key()
     runs = [r for r in _RUNS.values() if r["project"] == key]
     if not key:                              # an unsaved project: only a run that is still going
-        runs = [r for r in runs if r["pid"]]
+        runs = [r for r in runs if r["pid"] and not r["killed"]]        # (a stopped one's jobs came into the next new project: 0879b)
     if not runs:
         return None
     live = [r for r in runs if r["pid"]]

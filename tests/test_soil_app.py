@@ -375,6 +375,44 @@ def test_words_when_nothing_is_dug(sc):
 
 # ---- on the terrain, on the seabed, on a floor ---------------------------------------------------------------------------
 
+def test_reading_the_terrain_leaves_its_normals_alone(sc):
+    """Black patches on the grass, other ones in every render (task 0879b): asking for a mesh's ``custom_normal`` numbers makes Blender 5.2.3 keep
+    normals that lie in memory it has given back. Nothing but the soil's look reads them from a terrain."""
+    t = maker_terrain.set_up_test(sc)
+    look = soil_draw.Look(sc, t, 0.1)
+    kept = {tid: ob for tid, ob in maker_terrain._tile_map(maker_terrain.collection(sc)).items() if maker_terrain._full(ob)}
+    g = bpy.data.node_groups.new("through", "GeometryNodeTree")
+    for way in ("INPUT", "OUTPUT"):
+        g.interface.new_socket("Geometry", in_out=way, socket_type="NodeSocketGeometry")
+    g.links.new(g.nodes.new("NodeGroupInput").outputs[0], g.nodes.new("NodeGroupOutput").inputs[0])
+    for ob in kept.values():
+        ob.modifiers.clear()
+        ob.modifiers.new("through", "NODES").node_group = g
+
+    def normals(me):
+        v = np.empty(3 * len(me.vertices), np.float32)
+        me.vertex_normals.foreach_get("vector", v)
+        return v
+
+    def drawn():
+        deps = bpy.context.evaluated_depsgraph_get()
+        return {tid: normals(ob.evaluated_get(deps).data) for tid, ob in kept.items()}
+
+    want, junk = drawn(), []
+    assert len(want) > 3
+    for tid in kept:
+        got = look.tile(tid)["custom_normal"]
+        assert np.allclose(got.ravel(), want[tid], atol=1e-6)
+    for _again in range(4):
+        for ob in kept.values():
+            ob.update_tag()
+        now = drawn()
+        junk = [np.full(65 * 65 * 3, 7.0, np.float32) for _ in range(60)]
+        for tid, ob in kept.items():
+            assert np.array_equal(now[tid], want[tid]) and np.array_equal(normals(ob.data), want[tid]), tid
+    assert junk
+
+
 def test_on_the_terrain(sc):
     soil_example.add_joints(sc)
     t = maker_terrain.set_up_test(sc)

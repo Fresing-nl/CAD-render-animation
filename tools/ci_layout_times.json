@@ -213,7 +213,8 @@
   "workspaces2": 32.3,
   "wrap": 55.3,
   "wslisting": 8.1,
-  "xviews": 77.4
+  "xviews": 77.4,
+  "cablerun": 65.0
  },
  "pcc_linux": {
   "anim.add_drag": 1.0,
@@ -332,7 +333,6 @@
   "heavy.playback": 1.2,
   "heavy.roads": 16.0,
   "heavy.scene": 2.7,
-  "heavy.slot": 19.6,
   "heavy.soil": 11.9,
   "heavy.spool": 10.0,
   "heavy.stills_cycles": 0,
@@ -505,7 +505,6 @@
   "motion.sea_bends": 4.8,
   "motion.sea_cable": 6.8,
   "motion.sea_cable_current": 10.7,
-  "motion.slot": 20.0,
   "motion.soil": 12.8,
   "motion.soil_look": 19.2,
   "motion.spool": 8.4,
@@ -685,7 +684,6 @@
   "tour.decals": 5.8,
   "tour.deck_crane_areas": 5.0,
   "tour.deck_cranes": 16.0,
-  "tour.deep_slot": 23.4,
   "tour.demo": 0.0,
   "tour.digging_chain_make": 19.0,
   "tour.doors_page": 19.3,
@@ -800,12 +798,12 @@
   "tour.look_words": 4.2,
   "tour.looks": 5.4,
   "tour.make": 0.0,
-  "tour.make_1": 157.6,
-  "tour.make_2": 94.2,
+  "tour.make_1": 305.7,
+  "tour.make_2": 316.3,
   "tour.make_3": 456.3,
   "tour.make_4": 255.0,
   "tour.make_5": 302.9,
-  "tour.make_6": 211.0,
+  "tour.make_6": 343.6,
   "tour.maker_crane": 20.0,
   "tour.maker_doors": 14.1,
   "tour.maker_garage": 21.2,
@@ -1042,7 +1040,12 @@
   "web3d.welds": 22.0,
   "web3d.workshop": 57.3,
   "workspace.essentials": 1.7,
-  "workspace.round3": 2.1
+  "workspace.round3": 2.1,
+  "motion.slot": 43.4,
+  "motion.cable_run": 112.9,
+  "heavy.slot": 36.5,
+  "tour.deep_slot": 27.8,
+  "tour.cable_run": 103.0
  },
  "pcc_windows": {
   "anim.add_drag": 1.4,
@@ -3055,6 +3058,10 @@
     59.8,
     59.5,
     77.4
+   ],
+   "cablerun": [
+    65.0,
+    60.1
    ]
   },
   "pcc_linux": {
@@ -3626,9 +3633,6 @@
     2.2,
     2.7,
     2.3
-   ],
-   "heavy.slot": [
-    19.6
    ],
    "heavy.soil": [
     8.3,
@@ -4466,9 +4470,6 @@
     7.9,
     10.7,
     9.3
-   ],
-   "motion.slot": [
-    20.0
    ],
    "motion.soil": [
     11.8,
@@ -5345,9 +5346,6 @@
     8.7,
     13.5
    ],
-   "tour.deep_slot": [
-    23.4
-   ],
    "tour.demo": [
     0.0,
     0.0,
@@ -5916,12 +5914,12 @@
     0.0
    ],
    "tour.make_1": [
-    144.0,
+    305.7,
     157.2,
     157.6
    ],
    "tour.make_2": [
-    87.4,
+    316.3,
     59.6,
     94.2
    ],
@@ -5931,17 +5929,17 @@
     368.7
    ],
    "tour.make_4": [
-    130.3,
+    135.7,
     255.0,
     216.6
    ],
    "tour.make_5": [
-    253.0,
+    189.0,
     176.6,
     302.9
    ],
    "tour.make_6": [
-    116.2,
+    343.6,
     211.0,
     199.6
    ],
@@ -7108,6 +7106,29 @@
     1.5,
     1.4,
     2.1
+   ],
+   "motion.slot": [
+    24.5,
+    43.4,
+    20.0
+   ],
+   "motion.cable_run": [
+    81.1,
+    112.9
+   ],
+   "heavy.slot": [
+    22.0,
+    36.5,
+    19.6
+   ],
+   "tour.deep_slot": [
+    23.7,
+    27.8,
+    23.4
+   ],
+   "tour.cable_run": [
+    52.6,
+    103.0
    ]
   },
   "pcc_windows": {
