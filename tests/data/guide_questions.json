@@ -479,5 +479,7 @@
  ["tram in a street", ["railway-tracks"]],
  ["railway turnout", ["railway-turnouts"]],
  ["shunting yard", ["railway-yard"]],
- ["steer a ship with the arrow keys", ["drive-ship"]]
+ ["steer a ship with the arrow keys", ["drive-ship"]],
+ ["make my own village from a map link", ["real-place"]],
+ ["small line about openstreetmap in my picture", ["real-place-credits", "real-place"]]
 ]

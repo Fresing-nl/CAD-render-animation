@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import contextlib
 import math
+import operator
 import re
 from dataclasses import dataclass
 
@@ -853,11 +854,15 @@ class Junction(T.Stamp):
 
     def geo(self) -> Geo:
         """The shape (raises ``TerrainError`` when it cannot be made)."""
+        still = getattr(self._t, "_still", None)
+        if still is not None and self._geo is not None and getattr(self, "_geo_still", None) is still:
+            return self._geo
         k = self.key()
         if self._geo is None or self._geo_key != k:
             self._geo = None
             self._geo = Geo(self, members(self._t, self) if self._t is not None else [])
             self._geo_key = k
+        self._geo_still = still
         return self._geo
 
     def _try(self) -> Geo | None:
@@ -1003,10 +1008,31 @@ def junction(t: T.Terrain, jid: str) -> Junction:
     return j
 
 
+def _on_points(t: T.Terrain) -> dict:
+    """{a road's point: [(road, its number)]}, kept while the stamps and the roads' points are the same objects (task 0863c:
+    a town's 72 junctions asked this 49,000 times for one change of the ground, 18 s)."""
+    kept = getattr(t, "_road_points", None)
+    still = getattr(t, "_still", None)
+    if kept is not None:
+        stamps, rds, was, on, asked = kept
+        if still is not None and asked[0] is still:
+            return on
+        if len(stamps) == len(t.stamps) and all(map(operator.is_, stamps, t.stamps)) \
+                and all(r.points is p for r, p in zip(rds, was)):
+            asked[0] = still
+            return on
+    rds = R.roads(t)
+    on: dict = {}
+    for r in rds:
+        for i, p in enumerate(r.points):
+            on.setdefault(tuple(p), []).append((r, i))
+    t._road_points = (list(t.stamps), rds, [r.points for r in rds], on, [still])
+    return on
+
+
 def members(t: T.Terrain, j: Junction) -> list:
     """[(road, index of its point on the middle)]."""
-    at = tuple(j.at)
-    return [(r, i) for r in R.roads(t) for i, p in enumerate(r.points) if tuple(p) == at]
+    return list(_on_points(t).get(tuple(j.at), ()))
 
 
 def at_point(t: T.Terrain, xy) -> Junction | None:
@@ -1864,7 +1890,13 @@ def _refined(co: list, tris: np.ndarray, longest: float) -> tuple:
             return mid[key]
 
         new, again = [], False
-        for a, b, c in tris:
+        Q, tris = np.array(P), np.asarray(tris, np.int64).reshape(-1, 3)      # (a triangle whose sides are all short stays)
+        side = Q[tris] - Q[np.roll(tris, -1, 1)]
+        todo = (np.hypot(side[..., 0], side[..., 1]) > longest * (1.0 - 1e-9)).any(1).tolist()
+        for (a, b, c), look in zip(tris.tolist(), todo):
+            if not look:
+                new.append((a, b, c))
+                continue
             m = [cut(a, b), cut(b, c), cut(c, a)]
             n = sum(x is not None for x in m)
             if n == 0:
