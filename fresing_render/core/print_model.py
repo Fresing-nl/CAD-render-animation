@@ -193,6 +193,7 @@ class Shapes:
     def __init__(self, meshes, k: float, rules: Rules):
         self.meshes, self.k, self.rules = meshes, k, rules
         self.made: dict = {}
+        self.joints: dict = {}                                 # ``pj.make``'s memory: every joint once, over all rounds
 
     def get(self, mesh: int, M) -> tuple:
         """(the solid at its place, the Shape)."""
@@ -325,7 +326,7 @@ def lies(q: pj.Link) -> bool:
     return abs(q.axis[2]) <= 0.8 * float(np.linalg.norm(q.axis))
 
 
-def joints(links: list, solids: dict, sz: pj.Sizes, say, notes: list, stiff=None, skip=None) -> tuple:
+def joints(links: list, solids: dict, sz: pj.Sizes, say, notes: list, stiff=None, skip=None, memo=None) -> tuple:
     """(what was made, body -> the body it is fused into, [(link, why, factor)] refused). ``solids`` is changed; ``skip``:
     joint -> the ways to fasten it that did not work with the finished pieces."""
     into = {b: b for b in solids}
@@ -373,21 +374,21 @@ def joints(links: list, solids: dict, sz: pj.Sizes, say, notes: list, stiff=None
             full = link.style == "AUTO" and link.kind == "TURN" and link.lo is None and lies(link)
             try:
                 try:
-                    made, _p, c1 = pj.make(link, pj.cut_to(P, *box), C, sz, others, (skip or {}).get(q.name, ()))
+                    made, _p, c1 = pj.make(link, pj.cut_to(P, *box), C, sz, others, (skip or {}).get(q.name, ()), memo)
                     if full and (P - made.clear[a]).volume() < 0.9 * P.volume():
                         raise pj.TooSmall("a full turn would cut too much off the fixed part")
                 except pj.TooSmall:
                     if not full or pj.is_wheel(link, C):
                         raise
                     link.lo, link.hi, link.style = -FREE, FREE, "HINGE"          # a boom: part of a turn, and said
-                    made, _p, c1 = pj.make(link, pj.cut_to(P, *box), C, sz, others, (skip or {}).get(q.name, ()))
+                    made, _p, c1 = pj.make(link, pj.cut_to(P, *box), C, sz, others, (skip or {}).get(q.name, ()), memo)
                     made.part_turn = True
             except pj.TooSmall as e:
                 why = e
                 if sz.pin == "PLACE" and link.kind == "TURN":   # no room for the printed cones: a screw
                     try:
                         made, _p, c1 = pj.make(link, pj.cut_to(P, *box), C, dataclasses.replace(sz, pin="SCREW", tongue=2.0), others,
-                                               (skip or {}).get(q.name, ()))
+                                               (skip or {}).get(q.name, ()), memo)
                         why, made.note = None, "no room to print it in place: a screw instead"
                     except pj.TooSmall:
                         pass
@@ -489,13 +490,14 @@ def bumps(made: list, bodies: dict, most: float = 1.0) -> list:
         mine = under(made, q.child)
         rest = [b for b in bodies if b not in mine and b != q.parent]
         own = [(m2.link.child, m2.link.parent) for m2 in made if m2.style == "THREAD" and m2.link.child in mine]
-        own += [(c, q.parent) for c in mine if c != q.child and (c, q.parent) not in own]
+        far = [(c, q.parent) for c in mine if c != q.child and (c, q.parent) not in own]
         screws = [(d.link.child if h.on else d.link.parent, h.solid) for d in made if d is not m for h in d.hard]
         screws = [(b, h) for b, h in screws if b in mine]
-        if not (rest or own or screws):
+        if not (rest or own or far or screws):
             continue
         q_lo, q_hi = (-math.pi, math.pi) if q.lo is None or q.hi is None else (q.lo, q.hi)
         own0 = {c: (light[c] ^ light[r]).volume() for c, r in own if c in light and r in light}
+        own += far
         steps = int(min(37, max(9, math.ceil((q_hi - q_lo) / math.radians(12)) + 1))) if q.kind == "TURN" else 9
         for v in np.linspace(q_lo, q_hi, steps):
             at = places(made, {q.name: float(v)})
@@ -514,7 +516,7 @@ def bumps(made: list, bodies: dict, most: float = 1.0) -> list:
                 if c in light and r in light:
                     X, Y = (pj.moved(light[x], at.get(x, np.eye(4))) for x in (c, r))
                     w = X ^ Y
-                    hit = max(hit, 0.0 if w.is_empty() else w.volume() - own0[c])
+                    hit = max(hit, 0.0 if w.is_empty() else w.volume() - own0.get(c, 0.0))
             for c, h in screws:                                 # a head that scratches is as bad as a wall
                 X = pj.moved(h, at.get(c, np.eye(4)))
                 a, b = box_of(X)
@@ -615,13 +617,28 @@ def _fewer(m, tol: float):
     return s if len(whole) == len(cs) or not whole else _mf().Manifold.compose(whole)
 
 
-def _parted(m, half: float = 0.03):
-    """A body that touches itself along an edge reads as open once it is in a file: a groove of 0.06 mm along that edge."""
-    V, T = as_mesh(m)
-    c = np.array([[x, y, z] for x in (-half, half) for y in (-half, half) for z in (-half, half)])
-    cut = [_mf().Manifold.hull_points((e[:, None] + c[None]).reshape(-1, 3)) for e in files.bad_edges(V, T)[:200]]
-    got = _fewer(m - union(cut), 0.004) if cut else m
-    return got if abs(got.volume() - m.volume()) < 0.01 * m.volume() else m
+def _parted(m):
+    """A body that touches itself along an edge reads as open once it is in a file: a groove of 0.06 mm along that edge; does
+    that not end it (a slit of nanometres inside), a bead, and last a thin layer over all of them."""
+    for how, half in (("cut", 0.03), ("add", 0.03), ("layer", 0.01)):
+        c = np.array([[x, y, z] for x in (-half, half) for y in (-half, half) for z in (-half, half)])
+        q = m
+        for _n in range(4):
+            e = files.bad_edges(*as_mesh(q))[:200]
+            if not len(e):
+                break
+            b = union([_mf().Manifold.hull_points((x[:, None] + c[None]).reshape(-1, 3)) for x in
+                       (e if how != "layer" else [e.reshape(-1, 3)])])
+            if how == "layer":                                  # only where the body is on both its sides: no skin over a hole
+                d = np.zeros(3)
+                d[int(np.argmin(np.subtract(*box_of(b)[::-1])))] = 0.05
+                b = b ^ m.translate(tuple(d)) ^ m.translate(tuple(-d))
+            q = _fewer(q - b if how == "cut" else q + b, 0.004)
+            if abs(q.volume() - m.volume()) > 0.01 * m.volume():
+                break
+            if files.writes(*as_mesh(q)):
+                return q
+    return m
 
 
 def _loops(parts: list, links: list) -> dict:
@@ -755,6 +772,9 @@ def fastened(m, whole: dict, made: list) -> str:
     poses, back = pj.seen(q, q.side if m.style == "LOOSE" else 0.0, m.neck)
     hard = [pf.Hard(h.what, pj.moved(h.solid, back_), None if h.way is None else pj.moved(h.way, back_), h.on) for h in m.hard]
     said, m.first = pf.trouble(hard, sides, poses, back, {q.parent, q.child})
+    if not said and q.kind == "TURN":
+        said = next((f"{h.what} has nothing to lie on" for h in hard if h.way is not None and "pin" not in h.what
+                     and pf.seat(h, [s for _n, s in sides[h.on]]) < pf.SEAT), "")
     return said
 
 
@@ -798,7 +818,7 @@ def tried_scales(job: dict, meshes: list, refused: list, st: dict, spent: float,
         except (ValueError, MemoryError):
             pass
         took = time.perf_counter() - t1
-        if len(out) == len(names) or time.perf_counter() - t0 + 2 * took > max(SPEND, spent):
+        if len(out) == len(names) or time.perf_counter() - t0 + 2 * took > SPEND:
             break
         r = scale * 0.8
     return {**{n: None for n in names}, **out, "": last, "alone": alone}
@@ -892,7 +912,7 @@ def work(job: dict, meshes: list, say=None, trial: bool = False, scales: bool = 
     stiff.update({n: f"{loop} runs over wheels on both its sides and is printed as one stiff piece. Leave the loop out and "
                      "buy one that fits, or leave this joint out" for n, loop in looped.items()})
     made, into, refused = joints(links, solids, sz, part_of(0.30, 0.55), notes, stiff,
-                                 {j["name"]: j["skip"] for j in job.get("joints", []) if j.get("skip")})
+                                 {j["name"]: j["skip"] for j in job.get("joints", []) if j.get("skip")}, shapes.joints)
     fixed = {q.name for q, _w, _f in refused}
     partly = {m.link.name for m in made if m.part_turn}
     for j in job.get("joints", []):
@@ -1033,10 +1053,8 @@ def work(job: dict, meshes: list, say=None, trial: bool = False, scales: bool = 
             if files.sound(*as_mesh(pj.moved(p.solid, p.turn))):
                 break
             p.solid = _fewer(p.solid, tol)
-        for _n in range(3):
-            m = pj.moved(p.solid, p.turn)
-            if files.sound(*as_mesh(m)):
-                break
+        m = pj.moved(p.solid, p.turn)
+        if not files.writes(*as_mesh(m)):
             p.solid = pj.moved(_parted(m), np.linalg.inv(p.turn))
     lap("laying")
     bought: dict = {}
@@ -1315,9 +1333,8 @@ def _no_stop(row: dict, m, bodies: dict) -> None:
     P, C = (pj.moved(bodies[b], back) for b in (q.parent, q.child))
     P = pj.cut_to(P, *(np.array([[-1.0], [1.0]]) * np.append(np.repeat(float(np.abs(np.r_[box_of(C)]).max()) * 1.5 + 1, 2), 1e4)))
     gone = [e for s, e in ((-1, q.lo), (1, q.hi))
-            if all((P ^ pj.turned(C, e + s * math.radians(d))).volume() < 0.02 for d in (6, 10, 14, 18))]
+            if all((P ^ pj.turned(C, e + s * math.radians(d))).volume() < 0.02 for d in (5, 10, 15))]
     if gone:
-        row["stops"] = False
         row["note"] = "; ".join(x for x in (row["note"], "nothing stops it at " + " and ".join(
             f"{math.degrees(e):.0f}°" for e in gone) + ": do not turn it further by hand") if x)
 

@@ -318,6 +318,13 @@ def read_stl(path: str) -> tuple:
     return V.astype(float), inv.reshape(-1, 3)
 
 
+def writes(V, T) -> bool:
+    """Is it closed and without a flat triangle as the files will hold it?"""
+    V = np.asarray(V, float)
+    W, q = tidy((V - V.min(0)).astype(np.float32), T)
+    return bool(len(q)) and not open_edges(q) and not np.any(_areas(W, q) <= FLAT)
+
+
 def bad_edges(V, T) -> np.ndarray:
     """(n, 2, 3): the edges more or less than two triangles share once the corners are rounded as a file rounds them (two
     surfaces of one body that touch along a line)."""

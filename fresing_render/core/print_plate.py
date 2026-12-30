@@ -48,7 +48,7 @@ def screw_strip(pin: str = "SCREW") -> list:
     H, step = 4.5, 8.0
     n = len(GAPS)
     bar = box((0, 0, 0), ((n + 1) * step + 2, 13.0, H))
-    cut = [disc(r + g / 2, -1, H + 1).translate((1 + step * (i + 0.5), 4.5, 0)) for i, g in enumerate(GAPS)]
+    cut = [disc(r + pj.easy(g), -1, H + 1).translate((1 + step * (i + 0.5), 4.5, 0)) for i, g in enumerate(GAPS)]
     cut.append(disc(r + 0.05 if pin in ("FILAMENT", "ROD") else TAP_R, -1, H + 1).translate((1 + step * (n + 0.5), 4.5, 0)))
     for i, g in enumerate(GAPS):
         for k, ch in enumerate(f"0.{int(round(g * 10))}"):

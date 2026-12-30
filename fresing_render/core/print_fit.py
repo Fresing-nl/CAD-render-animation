@@ -81,6 +81,19 @@ def trouble(hard: list, sides: dict, poses: list, back, own=None) -> tuple:
     return "", later
 
 
+SEAT = 1.5                         # mm² of a head or nut that must lie on something (one on a whole plate: 6 to 10)
+
+
+def seat(h: Hard, near: list) -> float:
+    """mm² of a head or nut that lie on the finished bodies ``near`` of its side."""
+    (a, b), (c, d) = box_of(h.solid), box_of(h.way)
+    e = (c + d - a - b) / 2.0
+    e = e / max(float(np.linalg.norm(e)), 1e-9) * 0.12
+    foot = h.solid.translate(tuple(-e))
+    foot = foot - h.solid
+    return sum(max(0.0, (foot ^ s).volume()) for s in near) / 0.1      # (0.02 of the 0.12 is the room it was given)
+
+
 # ---- putting it together -------------------------------------------------------------------------------------------
 
 REACH = 0.3                        # mm: more room than this is not measured (looking further is 20 times as slow)

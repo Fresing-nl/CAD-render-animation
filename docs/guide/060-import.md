@@ -451,7 +451,7 @@ lies on its two lips, and the sheet says on how many mm². A slide that sticks n
 #### What to buy, and the order of the week
 
 The second window and the sheet's first page list what the model needs: **To buy**, with the length of every screw. Buy a
-few more than it says, and have ready: M2 screws of 8, 10, 12 and 16 mm with nuts and washers, a small screwdriver, a 2 mm
+few more than it says, and have ready: M2 screws of 6, 8, 10, 12 and 16 mm with nuts and washers, a small screwdriver, a 2 mm
 drill, sewing thread, plastic glue, small nuts or steel balls as weight.
 
 1. **First day:** the gap test. Type your gap, press Make again.
@@ -490,7 +490,8 @@ nothing fits it says so and names what to buy.
 An eye has to be about 5 mm to hold a 2 mm pin. Where the scale gives less, the app makes the eye bigger and the sheet
 says how much ("1.3 × what the scale gives"). Where even that does not fit, the joint is printed stiff and the list names
 a scale at which it moved when the app **tried** it, or says that it stayed stiff there too. A joint without **Limits** is made
-for 45° each way – tick Limits on the joint for its own range. A wheel without limits turns all the way round.
+for 45° each way – tick Limits on the joint for its own range; one with a single limit gets 45° (a slide 20 mm) on the open
+side, and the list says so. When nothing on the print stops a joint at one end, the sheet says that too. A wheel without limits turns all the way round.
 
 **A chain or belt over wheels that move apart** (a chain on a boom that slides out) is printed as one stiff piece, so it would
 hold that joint. The window names the joint; tick **Leave these chains out** and the joint moves – buy a small chain or a
@@ -498,7 +499,8 @@ rubber belt for it. A chain whose wheels stay together is printed with its machi
 
 Every joint is checked in numbers over its whole range, on the files as they were written: the sheet shows the smallest room
 on its way, and how much is left when the printer makes its gaps 0.15 mm tighter. A joint that would touch then gets an orange
-line with what to change. What is **not** in the print: joints that follow another joint and motors are off until you tick them; cylinders,
+line with what to change. A gap under 0.15 mm is too small to put anything together by hand. The list also names where a
+joint, or what sits on it, runs into another part of the machine. What is **not** in the print: joints that follow another joint and motors are off until you tick them; cylinders,
 hoses and cables between two parts that move against each other are left out, because a print cannot make them follow. That
 goes for a cable that runs through a moving guide as well. One that is drawn as a sub-assembly, such as a tube with its
 cap and gland, is left out with all its parts. The window names each of them before you press Make, and so do the list and

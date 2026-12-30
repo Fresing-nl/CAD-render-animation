@@ -596,6 +596,8 @@ class Try:
                         if w > worst.get((what, b), (.02, 0))[0]:
                             worst[(what, b)] = (w, v)
             for (what, b), (w, v) in worst.items():
+                if said and m2 is not m:
+                    continue                                   # it is said that this way runs against the machine
                 self.say(2, q.name, f"the {what} of {m2.link.name} ({m2.option}) is {w:.2f} mm³ inside body {b} at {unit(v)}")
 
     def tied(self, a, b) -> bool:
@@ -669,6 +671,9 @@ class Try:
         most = 15 if q.kind == "TURN" else 1.0
         full = q.kind == "TURN" and hi - lo > math.radians(320)
         if any(o is None or o > most for o in over) and not full:
+            if "nothing stops it" in row["note"]:
+                self.seen.append((q.name, row["note"]))
+                return
             self.say(4, q.name, f"stops only {over} {'°' if q.kind == 'TURN' else 'mm'} past its limits (None = not within "
                                 f"{40 if q.kind == 'TURN' else 6})")
 

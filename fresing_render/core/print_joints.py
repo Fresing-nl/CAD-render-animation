@@ -31,7 +31,7 @@ All of it is worked out in the joint's own frame: z = the axis, the origin on it
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import astuple, dataclass, field, replace
 
 import numpy as np
 
@@ -1263,7 +1263,34 @@ BUY = {"AXLE": "buy the wheel with its 2 mm axle and clips and glue the plates t
        "LOOSE": "buy an axle Ø2 mm with clips", "SLIDE": "buy a small drawer-type slide", "THREAD": "tie it on by hand"}
 
 
-def make(link: Link, parent, child, sz: Sizes, others=(), skip=()) -> tuple:
+def _mark(m) -> tuple:
+    """What tells one body from another (the same work gives the same body: the numbers are compared as they are)."""
+    return (0,) if m.is_empty() else (m.num_tri(), m.volume(), m.surface_area(), *np.ravel(box_of(m)).tolist())
+
+
+def _copy(made: Made, link: Link) -> Made:
+    """One that may be changed."""
+    return replace(made, link=link, **{k: type(v)(v) for k, v in made.__dict__.items() if isinstance(v, (dict, list, set))})
+
+
+def make(link: Link, parent, child, sz: Sizes, others=(), skip=(), memo: dict | None = None) -> tuple:
+    """``_make_new``, or what it gave for the same bodies before: a machine is made again when the finished pieces show that one
+    joint needs another way, and the other joints are the same then (``memo``, task 1010)."""
+    if memo is None:
+        return _make_new(link, parent, child, sz, others, skip, {})
+    key = (astuple(link), astuple(sz), _mark(parent), _mark(child), tuple((n, s, _mark(m)) for n, m, s in others), tuple(skip))
+    if key not in memo:
+        try:
+            memo[key] = _make_new(link, parent, child, sz, others, skip, memo)
+        except TooSmall as e:
+            memo[key] = (str(e), e.factor)
+    got = memo[key]
+    if len(got) == 2:
+        raise TooSmall(*got)
+    return _copy(got[0], link), got[1], got[2]
+
+
+def _make_new(link: Link, parent, child, sz: Sizes, others, skip, memo: dict) -> tuple:
     """(Made in the model's axes, the finished parent, the finished child). Raises ``TooSmall``.
 
     ``others`` = [(body, solid, 0 = stays with the fixed side, 1 = moves along)]: what a head, a nut or a screwdriver may
@@ -1276,7 +1303,7 @@ def make(link: Link, parent, child, sz: Sizes, others=(), skip=()) -> tuple:
     first = None
     for style in styles(link, P, C):
         try:
-            made, p1, c1 = _make(link, style, P, C, sz, near, skip)
+            made, p1, c1 = _make(link, style, P, C, sz, near, skip, memo)
             break
         except TooSmall as e:
             first = first or e
@@ -1290,7 +1317,7 @@ def make(link: Link, parent, child, sz: Sizes, others=(), skip=()) -> tuple:
     return made, moved(p1, M), moved(c1, M)
 
 
-def _make(link: Link, style: str, P, C, sz: Sizes, near: list, skip) -> tuple:
+def _make(link: Link, style: str, P, C, sz: Sizes, near: list, skip, memo: dict) -> tuple:
     if style == "SLIDE":
         first = None
         for made in _tries(slide(link, P, C, sz)):
@@ -1301,8 +1328,12 @@ def _make(link: Link, style: str, P, C, sz: Sizes, near: list, skip) -> tuple:
             except TooSmall as e:
                 first = first or e
         raise first
+    key = (style, astuple(link), astuple(sz), _mark(P), _mark(C))
+    if key in memo:                                             # its shape is known, only the way to fasten it is new
+        return _whole(link, _copy(memo[key], link), P, C, sz, near, skip)
     made = {"HINGE": hinge, "LOOSE": lambda *a: hinge(*a, loose=True), "TURNTABLE": turntable, "AXLE": axle,
             "THREAD": thread}[style](link, P, C, sz)
+    memo[key] = _copy(made, link)
     return _whole(link, made, P, C, sz, near, skip)
 
 
