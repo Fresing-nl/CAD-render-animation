@@ -10,10 +10,10 @@ free runners (4 cores, no graphics card). A newer push to the same branch cancel
 run; runs on `main` always finish. **Since task 0583d (10 Dec 2026) a full run is ~125 short jobs ("pieces") that
 all start at once** – GitHub Enterprise gives the organization 500 jobs at a time – and takes about 11 minutes (10.7–10.8 measured, ~8 planned): as
 long as its longest piece plus the precheck (~1 min) and the verdict, on whatever runner that piece draws. The planner `tools/ci_layout.py` (run inside the precheck) packs
-every piece up to `TARGET_MIN` (8.8 since task 0870d; 8 in task 0915; 12 in task 0583a) minutes of plan from `tools/ci_times.json` and `tools/ci_layout_times.json`: pytest
-files (with pytest-xdist, `-n 4 --dist loadfile`; files too long for that, over ~3.5 min alone, two at a time and filled
-up with short ones, task 1004; a file longer than the target is cut by test with the `ci_shard`
-plugin), real-app tests, the PC check Full and Heavy and the test tour cut into pieces of lines / stops (each tour piece
+every piece up to `TARGET_MIN` (8.0 with its set-up since task 1022; before that 8.8 without it) minutes of plan from `tools/ci_times.json` and `tools/ci_layout_times.json`: pytest
+files (each in a process of its own, four at a time, `tools/test_reach.py each`; files too long for that, over ~3 min
+alone, two at a time and filled up with short ones, task 1004; a file too long for that too is cut by test with the
+`ci_shard` plugin; a file that compares a clock with a limit runs alone, `tools/ci_timed.py`), real-app tests, the PC check Full and Heavy and the test tour cut into pieces of lines / stops (each tour piece
 builds only the sets its stops use; a line that `requires=` another runs with it), and the Windows parts. Every matrix
 starts with its longest piece; every job's timeout is 15 minutes (20 in task 0583a; or 1.5 x a longer piece's plan; a real-app test 10; a Windows part
 also holds its wait for the build, up to 60 + 26 minutes, while its own work keeps a limit of 15; + 4 minutes in every job for a
@@ -22,9 +22,8 @@ tools/ci_layout.py --table` shows the plan at several targets; `python3 tools/ci
 The same job takes ~1.4 x longer on an AMD EPYC 7763 runner than on an Intel Xeon 6975P: the planner allows 1.5 x for
 that in the timeouts. **The runner sets the wall
 time** (task 0583d): the same real-app test took 194–407 s and ui1 173–293 s on different runs, so among ~125 jobs a
-few always draw a slow runner; the times file keeps each item's slowest of its last 3 runs. **For the pytest files the planner takes the middle of
-the 3** (`ci_layout.usual`, task 1004: the slowest of every file at once added up to 1322 minutes, the runs themselves took
-1044 – 1088). **How many jobs a run may have:** 178 (`ci_precheck.layout_too_big`); the precheck of every branch says how
+few always draw a slow runner; the times file keeps each item's last 3 runs and **the planner takes the middle of the 3**
+(`ci_layout.usual`, task 1004; since task 1022 for the real app and Windows too). **How many jobs a run may have:** 178 (`ci_precheck.layout_too_big`); the precheck of every branch says how
 many are left ("Room for new tests"). A target below 5 planned
 no shorter run (7.3 min planned at 5, 4.5 and 4: the Windows install part and single tests of ~5 min set it).
 **A run has more than 100 jobs:** read its jobs page by page, 50 a page (`ci_precheck.run_jobs`; 100 a page gave
@@ -98,6 +97,16 @@ they never fail a run. The precheck still refuses an old helper run (task 0466, 
 `ci_status.py --pieces`). Re-running ONE failed job is enough (the run's page → the job → Re-run this job, or "Re-run
 failed jobs"): the verdict runs again and, on `main`, the release jobs follow. A piece that is red because of the
 change is fixed and pushed as always.
+
+**A piece on a slow machine finishes nothing red** (task 1022; measured on 109 runs: the same work takes 0.7 to 1.6 x the
+usual time by machine, and 4 to 15 pieces a run ended over 13 minutes):
+- **It stops in time and hands over.** Each piece watches its own clock (`tools/ci_rest.py`): some 4 minutes before the job's
+  limit it starts nothing new, ends what still runs, writes down what is green and leaves the rest as an artifact
+  (`left-<t|r>-<piece>-<attempt>`). What it did finish counts, a red test is red at once.
+- **The job "What is left over"** (`rest-plan`) shares the rest out over two or more new pieces ("Linux - test suite rest 1",
+  "Linux - real app rest 1" …). It only runs when something was handed over. The verdict wants every handed-over file done.
+- **A test that hangs is a fault, by name:** in the second round, a file that ran 8 minutes or more *and* 1.7 x its recorded time
+  is FAILED "hangs". Anything else without time there is `OUT OF TIME <name>`: the piece is red, the train calls it a stopped piece.
 
 **A slow GitHub turns nothing red** (task 0956; 28 – 29 Dec 2026, ~26 full runs at once: 360 jobs ran, hundreds waited):
 - **The Windows pieces and the build.** Quiet: they start with the build and prepare meanwhile (job `windows`, saves ~1.5
@@ -231,6 +240,9 @@ on the owner's own naming, ask him for one of his own models (attached in the ch
   "run": "app", "about": "Real app: …"}` (task 0585a; `"run"`: `app` / `background` / `driver`, `"checks_quick"` for
   UITEST_QUICK) – nothing else to edit: `ci_real_app.TESTS` / `MIN_CHECKS` are read from the scripts, the planner packs
   it (`tools/ci_layout.py`); a test that gets more checks raises its own `"checks"`. A `ui_test_*.py` without META must
-  be started by another script (the precheck says so). A file that fails under pytest-xdist goes into `ci_layout.XDIST_PLAIN` with its reason. After a big
-  change in test times: `python3 tools/ci_status.py --run <green full run> --record` and commit `tools/ci_times.json`
+  be started by another script (the precheck says so). **Before the `[full run]` give a new test its time** (task 1022):
+  `python3 tools/ci_status.py --time tests/test_x.py` runs it and writes `SECS = 40` (`"secs": 40` in a META) at its top;
+  without one the precheck stops the full run. The recorded time of a green run replaces it. A file that fails under pytest-xdist goes into `ci_layout.XDIST_PLAIN` with its reason. After a big
+  change in test times: `python3 tools/ci_status.py --run <green full run> --record` (it takes the machines' speed out,
+  file by file against the middle of all) and commit `tools/ci_times.json`
   and `tools/ci_layout_times.json` (they balance the pieces).

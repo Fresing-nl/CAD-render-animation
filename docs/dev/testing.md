@@ -77,6 +77,10 @@ One note: `python3 tools/notes.py <file or word>`. New modules: a file of your o
   the cache and leaves no undo step of its own, so a Ctrl+Z count that was right went back past the import
   (`ui_test_faces.py` after `ui_test_paint_undo.py`, task 0403's catch-up). A real-app test that counts undo steps
   pushes its own `ed.undo_push(message="Ready")` after its set-up.
+- **The steadiest speed check counts (task 1022).** `steady.steps(fn)` counts the loop turns and calls in the app's own
+  Python: the same number on every machine, so a limit of 1.5 x today's goes red when the work doubles and never for a slow
+  runner. Beside it a wide limit in seconds (~3 x) for what Python does not see (NumPy, Blender). Every speed limit there is,
+  and how it is measured: `python3 tools/ci_timed.py` (`--clock`: those a slow machine can turn red).
 - **A speed check is written steady (task 0745).** A test piece runs four pytest workers (and their helper programs) on
   four cores of a runner that may be a slower processor, so the clock time of the same work swung 2 x: `main` went red
   on the drum's wind speed (1.64 s against 1.5 s) while the code was as quick as on 4 Dec (0.84 s), and a plan's 0.46 ms
