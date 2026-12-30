@@ -52,6 +52,7 @@ bottom then says "The animation was taken off: Build & play again".
 **Yards** (More): press **Draw yard** and click its corners in the view; the first corner again or **Enter** closes it,
 Backspace takes the last one back. It lies on the ground with a light slope and meets the apron or wall it runs up to.
 Pick **Concrete**, **Asphalt** or **Gravel** under the list; **Fit to the ground** fits it again.
+**Remove** takes away the picked yard and brings back the ground underneath. The other yards and any ground you painted stay. Press **Ctrl+Z** to put the yard back.
 
 A picture needs no extra step: buildings and yards are in it like everything else.
 

@@ -31,7 +31,7 @@ from ..core import terrain as T
 from ..core import units
 from ..core import workshop as W
 from ..core import workshop_site as S
-from . import build
+from . import build, maker_cleanup
 from . import machine_floor as MF
 from . import maker_workshop as MW
 
@@ -141,11 +141,20 @@ def sync(scene, ws=None) -> dict:
             machine.add(b.id)
             held.update(inside)
     from . import maker_terrain
+    before = {st.id: st.slot for st in t.stamps if st.KIND in ("yard", "building")}
+    aprons = {st.id for st in t.stamps if st.KIND == "building" and st.aprons}
     done = S.sync(t, ws, machine, maker_terrain.on_pad(scene, held))
     t1 = time.perf_counter()
     if any(done.values()):
         maker_terrain._put_meta(maker_terrain.collection(scene), t)
         maker_terrain.update(scene)
+        lost = {before[sid] for sid in done["removed"]}
+        lost.update(before[sid] for sid in done["moved"] if t.stamp(sid).slot != before[sid])
+        if aprons.intersection(done["removed"] + done["moved"]):
+            lost.add(S.SURFACES["concrete"])
+        if lost:
+            from . import ground_looks
+            ground_looks.trim_site(t, maker_terrain.tiles(scene), lost)
     TIMES.update(sync_core=t1 - t0, sync_tiles=time.perf_counter() - t1)
     return done
 
@@ -396,6 +405,7 @@ def add(scene, kind: str, x: float, y: float, turn: float = 0.0, fit: bool = Tru
         ws = W.Workshop(name="Workshop")
         bid, _kw = edit(ws)
         MW.new_from(scene, ws)
+        maker_cleanup.made(MW.collection(scene), "site")
     else:
         bid = _site_change(scene, edit)
     for k, f in said.items():
@@ -560,6 +570,7 @@ def draw_yard(scene, points, surface: str = "asphalt") -> str:
         ws = W.Workshop(name="Workshop")
         yid, _kw = edit(ws)
         MW.new_from(scene, ws)
+        maker_cleanup.made(MW.collection(scene), "site")
     else:
         yid = MW._change(scene, edit)
     pick(scene, f"yard {yid}")
@@ -583,7 +594,17 @@ def fit_yard(scene, yid: str) -> str:
 
 
 def remove_yard(scene, yid: str) -> None:
-    MW._change(scene, lambda ws: (S.remove_yard(ws, yid), {"yard": yid}))
+    if MW.locked(scene):
+        return
+    ws = MW.get(scene)
+    if (ws is not None and len(ws.yards) == 1 and S.yards(ws) and ws.yards[0]["id"] == yid
+            and ws == W.Workshop(name="Workshop", yards=ws.yards)
+            and maker_cleanup.unchanged(MW.collection(scene, make=False), "site")):
+        # The otherwise empty workshop draw_yard made. Keep even a lone wall, plan or crane.
+        MW.remove(scene)
+    else:
+        MW._change(scene, lambda ws: (S.remove_yard(ws, yid), {"yard": yid}))
+        maker_cleanup.release("workshop")
     if scene.fresing.maker.site_pick == f"yard {yid}":
         scene.fresing.maker.site_pick = ""
 
@@ -745,7 +766,16 @@ def forget(*_args) -> None:
     FIT_WORDS.clear()
 
 
+def _terrain_removed(scene, ids):
+    from . import maker_terrain
+    if not ids and maker_terrain.collection(scene) is None:
+        maker_cleanup.release("ground")
+
+
 def register():
+    from . import maker_terrain
+    if _terrain_removed not in maker_terrain.AFTER_UPDATE:
+        maker_terrain.AFTER_UPDATE.append(_terrain_removed)
     if after not in MW.AFTER:
         MW.AFTER.append(after)
     for name in ("load_post", "undo_post", "redo_post"):
@@ -755,6 +785,9 @@ def register():
 
 
 def unregister():
+    from . import maker_terrain
+    if _terrain_removed in maker_terrain.AFTER_UPDATE:
+        maker_terrain.AFTER_UPDATE.remove(_terrain_removed)
     if after in MW.AFTER:
         MW.AFTER.remove(after)
     for name in ("load_post", "undo_post", "redo_post"):

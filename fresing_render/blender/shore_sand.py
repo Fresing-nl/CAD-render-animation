@@ -44,6 +44,8 @@ def group(kind: str = "wet") -> bpy.types.NodeTree:
         for way, socks in zip(("INPUT", "OUTPUT"), SOCKETS[kind]):
             for name, sort in socks:
                 ng.interface.new_socket(name, in_out=way, socket_type=f"NodeSocket{sort}")
+        from . import maker_cleanup
+        maker_cleanup.made(ng, "ground")
     return ng
 
 

@@ -116,3 +116,50 @@ Then: what the maker made for something goes with it, when nothing else uses it 
 ---
 
 ## Reports
+
+### 1006i
+
+**Cause.** Repeated 0997f on f6eac6630. The first 25k terrain went from 0.531 s to 1.455 s after taking away the yard. Same RGB, 42 extra IDs (30 materials, 4 images, 2 node groups, 2 collections, 2 objects, a mesh and a light). Removing the workshop left 39. In disposable copies I split off the lamps, then took out the materials, groups, remaining objects and pictures in batches. The extra time survived. An empty collection alone was cheap. Splitting the workshop hooks isolated `maker_doors.finish`, even with **no doors and no new IDs**.
+
+The review grid has a model root but starts with an empty Structure list. The door hook called `tree.count_models`, which built 25,251 rows. In a separate 25k control the scalar model count alone cost 0.736 s per picture, the hook alone 1.046 s, clearing **only those rows** 0.670 s. All three rendered the same pixels. The fix skips that count when there are no doors to finish. Making a door and removing the last one still count. Normal imports can already have those rows. This change leaves an existing list alone.
+
+**What goes with the yard.** A slab no longer reserves the hall's spare looks and wear map. An empty site needs no lamp rig. The last yard can give up the workshop created for it. A prior workshop, plan, paint or another yard stays. On removal or a change of surface the mixer sheds only stamp slots no longer present in the terrain shares, including concrete aprons. The ground refresh now sees the cleared workshop footprint.
+
+I checked the task list for the additional files. `maker_cleanup.py` records session IDs and fingerprints at creation, checks for edits and releases unused dependencies in order. `maker_looks.py` and `floor_looks.py` know which looks and wear map they created. `ground_looks.py` owns the mixer, looks and pictures, `shore_sand.py` the empty shore groups, and `maker_scatter.py` the plant sources, looks and groups. Workshop removal also protects copies, other links and the off-scene light. No file format change or general orphan purge. Unknown resources (including those from a previous session), edited or shared resources and fake users are kept. Ownership history is bounded to 4,096 entries with at most 32 states each, so evicted entries are also kept.
+
+**Yard measurements.** Linux AMD EPYC 9V74, four CPUs, bpy 5.2.3 LTS. Run `tests/bench_1006i.py` as in its header for each size. Fresh processes, 0997f grid, terrain and wide camera, Cycles CPU 96 × 54, one sample, persistent data. Warm frame 14, median seconds of frames 15–19 including the queue's PNG write. The check compares all decoded RGB bytes with the old checkout for each phase and with the initial terrain after removal. It compares all ID identities on every cycle.
+
+| Parts | Base before / with / after | Fixed before / with / after 1 / after 20 | IDs before and after each removal | Blender memory before → after 20 | RSS MiB before / after 1 / after 20 |
+|---|---|---|---|---|---|
+| 2,000 | 0.0697 / 0.1200 / 0.1144 | 0.0648 / 0.0867 / 0.0787 / 0.0733 | 2,136 | 195.8 → 196.1 MiB | 698 / 756 / 746 |
+| 10,000 | 0.2224 / 0.3990 / 0.4193 | 0.2282 / 0.2544 / 0.2510 / 0.2860 | 10,216 | 499.2 → 499.2 MiB | 1,113 / 1,195 / 1,186 |
+| 25,000 | 0.5096 / 1.1256 / 1.1476 | 0.5449 / 0.5915 / 0.6172 / 0.6165 | 25,366 | 1.04 → 1.04 GiB | 1,908 / 2,036 / 2,039 |
+
+All comparisons passed. New Structure rows went from 2,021 / 10,101 / 25,251 to zero. At 25k the base still held 1.17 GiB of Blender memory after removal. **Limit of the measurement.** Time and resident memory do not return exactly to the cold readings. The largest RSS increase happened on the first cycle. I repeated the 25k check after the workspace resumed, with one full draw, render and remove as warm-up. Over the next 20 cycles the median went from 0.5171 to 0.5028 s, Blender stayed at 1.04 GiB and RSS went from 2,040 to 2,052 MiB. I cannot assign all process memory to individual Blender IDs. The tests enforce work, identity and picture equality independently of those readings.
+
+**Other extras.** Independent runs on the same machine, one extra per scene. Each cell gives seconds per picture before / with / after. These survey runs overlapped other local work, so small speed differences are inconclusive. Rows without a build label are the unchanged paths surveyed on the base. Counts omit the two Open ground objects and meshes rebuilt in place of their predecessors when switching backgrounds.
+
+| Extra | 2,000 | 10,000 | 25,000 | Left after removal |
+|---|---|---|---|---|
+| Detailed factory hall | 0.040 / 0.048 / 0.043 | 0.175 / 0.223 / 0.215 | 0.731 / 1.089 / 0.769 | 16 materials, Studio image |
+| Three roads | 0.118 / 0.117 / 0.134 | 0.237 / 0.264 / 0.314 | 1.072 / 1.181 / 1.134 | 3 materials, 2 groups, 3 images, roads collection |
+| Terrain, base | 0.041 / 0.123 / 0.052 | 0.211 / 0.332 / 0.244 | 1.854 / 0.976 / 1.006 | 8 groups, 13 images |
+| Terrain, fixed | 0.041 / 0.105 / 0.058 | 0.334 / 0.604 / 0.376 | 1.409 / 1.579 / 1.686 | None |
+| Plants, base | 0.070 / 0.104 / 0.080 | 0.338 / 0.296 / 0.274 | 1.621 / 1.715 / 1.877 | 14 materials, 2 groups, 2 collections |
+| Plants, fixed | 0.113 / 0.214 / 0.157 | 0.414 / 0.811 / 0.813 | 0.884 / 1.184 / 1.298 | None |
+| Detailed sea | 0.040 / 0.121 / 0.045 | 0.184 / 0.421 / 0.259 | 0.907 / 1.123 / 0.998 | 3 materials, 3 groups |
+| One town truck | 0.039 / 0.164 / 0.050 | 0.190 / 0.342 / 0.222 | 0.844 / 2.312 / 1.504 | 76 materials, 18 groups, 2 images, 2 collections |
+| CAD cable | 0.052 / 0.053 / 0.078 | 0.201 / 0.252 / 0.329 | 0.769 / 1.161 / 1.232 | Power cables and Unsorted materials |
+| Bottom track | 0.044 / 0.051 / 0.043 | 0.215 / 0.245 / 0.317 | 0.734 / 1.257 / 1.251 | Flex parts collection |
+| Live soil | 0.088 / 4.315 / 0.096 | 0.424 / 4.809 / 0.489 | 0.900 / 4.160 / 0.932 | Pool of 74 objects, 72 images, 10 meshes, 8 groups, 4 materials, 1 collection, plus 6 rebaked action IDs |
+| Full rain | 0.035 / 0.357 / 0.043 | 0.246 / 0.902 / 0.235 | 0.654 / 1.823 / 1.161 | None |
+
+Same views and setup functions as 0997f, first truck position, terrain before the roads and plants. For soil I unticked the parts, refreshed, rebaked and prepared. For tracks and cable I imported `test_tracks.step`, used the bottom drive, support roller, idler and link, or read CABLE with `paths.read_cad`. The track made no visible difference in this wide view. Terrain and plant RGB checksums agreed across builds. **Cable control** differed after removal at all sizes. On base at 2k, Unsorted had 2,000 users on the originally bare grid. Clearing only that shared mesh's new material slot in a disposable scene restored the starting RGB checksum. The imported meshes retained their materials. I left these other subsystems and their caches alone. The table counts new IDs, which can include replacements and resources still in use.
+
+**Local checks.** Seven cases failed against the original code, covering the count with and without an existing list, 20 cycles, the workshop rig, plants, paint and terrain sharing. I also saw the shared-object, shared-collection and pre-existing empty workshop tests fail before their guards. The final regression suite has 13 passing cases. It includes the actual Blender remove operator with undo, redo and a second removal after undo, exact height and share arrays, unchanged IDs, decoded pictures and zero calls to count models on the yard path.
+
+- The broad maker run had 233 passes, two standalone Blender skips and nine site failures from an extra reference to aprons in the move function. I removed that reference. The rerun covering all site tests, removal, shore sand and hall floors passed 73. The last run covering removal, 0700, workshop and ground looks passed 81. These sets overlap. Undo ran with bpy 5.2.3. I had no matching standalone executable for the road and surroundings checks.
+- Built the guide and checked the new wording. All 34 guide and source checks passed across runs. For the browser check Chromium's virtual clock timed out even on an empty page. I used the same test and assertions with headless Chromium driven by Playwright, waiting for the page's result on a real clock.
+- Separate manual checks removing a hall and yard in either order, changing the paving, and removing terrain or plants restored the starting counts by ID type and name.
+
+**Handoff.** TASKS assigned GPT-6.3 Astra · High. The session identifies itself as GPT-6 Codex and does not expose the exact picker variant or effort. High was appropriate given the risk of deleting shared work. No subagents. One `[full run]` requested on `task/1006i-nothing-stays-behind` for the lead to read.

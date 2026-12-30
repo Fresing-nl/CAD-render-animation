@@ -327,7 +327,8 @@ def material(res: "WL.Resolved", age: str = "used", plain: bool = False):
     mat["fr_ws_key"] = "plain " + res.kind if plain else res.key
     mat["fr_ws_age"] = age
     mat["fr_ws_version"] = VERSION
-    return mat
+    from . import maker_cleanup
+    return maker_cleanup.made(mat, "workshop")
 
 
 def colour_for_view(res, plain=False) -> tuple:

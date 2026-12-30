@@ -251,6 +251,7 @@ def _group(kind: str):
     g = bpy.data.node_groups.get(name)
     if g is not None:
         return g
+    from . import maker_cleanup
     g = bpy.data.node_groups.new(name, "GeometryNodeTree")
     g.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
     g.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
@@ -271,7 +272,7 @@ def _group(kind: str):
     L.new(x, comb.inputs[0])
     if kind == "roll":                                          # core.workshop_doors.curtain_point, node for node
         _roll(N, L, gi, y, z, comb)
-        return g
+        return maker_cleanup.made(g, "workshop")
     att = N.new("GeometryNodeInputNamedAttribute")
     att.data_type = "FLOAT"
     att.inputs["Name"].default_value = "fr_s0"
@@ -316,7 +317,7 @@ def _group(kind: str):
     nz = _math(N, L, "ADD", zb, _math(N, L, "SUBTRACT", _math(N, L, "MULTIPLY", u, dz), _math(N, L, "MULTIPLY", w, dy)))
     L.new(ny, comb.inputs[1])
     L.new(nz, comb.inputs[2])
-    return g
+    return maker_cleanup.made(g, "workshop")
 
 
 def _roll(N, L, gi, w, m, comb) -> None:
@@ -519,7 +520,8 @@ def finish(scene, ws=None, names=None) -> None:
     if not todo:
         if kept:                                   # (a door made again that failed: its followers go free)
             joints.refresh_couplings(scene, names=kept)
-        _count(scene)
+        # Only making a door (below) or removing the last one (remove) changes the roots.
+        # Counting here filled a missing Structure list even for a yard (1006i).
         return
     r = root(scene, make=False)
     fresh = [r] + [ob for t in todo for ob in t[2].values()]

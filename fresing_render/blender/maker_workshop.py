@@ -44,6 +44,7 @@ import numpy as np
 from bpy.app.handlers import persistent
 
 from ..core import workshop as W
+from . import maker_cleanup
 
 COLLECTION = "FR workshop"
 LAMP_LIGHT = "FR ws lamp light"     # the collection holding the one light the lamps instance (not in the scene)
@@ -314,7 +315,7 @@ def _look_for(kind: str, choice: str):
             bsdf.inputs["Emission Color"].default_value = (1.0, 0.97, 0.9, 1.0)
             bsdf.inputs["Emission Strength"].default_value = 30.0
     m[KIND_TAG] = kind
-    return m
+    return maker_cleanup.made(m, "workshop")
 
 
 material = _look_for                 # the prototype's name
@@ -411,7 +412,9 @@ def write_mesh(me, part: W.Part) -> None:
     if set(want) - set(have):                    # a new material: Blender rebuilds relations (~1.5 s at 25k objects)
         if have:                                 # so every mesh holds a slot for every kind's default from the start
             SLOTS_CHANGED[0] += 1                # (a new mesh's first slots are no rewrite)
-        base = [_look_for(k, "") for k in W.KIND_IDS]
+        # A yard slab never turns into a wall, floor or lamp. Avoid the whole hall's
+        # spare looks (and its wear picture) on a site with only paving.
+        base = [] if part.name.startswith("yard ") else [_look_for(k, "") for k in W.KIND_IDS]
         extra = [m for m in dict.fromkeys(have + want) if m not in base]
         me.materials.clear()
         for m in base + extra:
@@ -531,7 +534,7 @@ def build(scene, problems: list | None = None, was_claims: dict | None = None) -
     _copies_out(scene)
     have = objects(scene)
     for name in set(have) - set(built):
-        _drop(have.pop(name))
+        _drop(scene, have.pop(name))
     for ob in have.values():                          # task 0700 (0666 A 8): a part moved by hand goes back
         _put_back(ob)
     made, changed = _put_parts(scene, built, have)
@@ -567,7 +570,7 @@ def rebuild(scene, ws: W.Workshop, names: set, was_names: set | None = None) -> 
     built = W.parts(ws, detail=det, only=names, problems=probs)
     t1 = time.perf_counter()
     for name in set(have) - now:
-        _drop(have.pop(name))
+        _drop(scene, have.pop(name))
     made, changed = _put_parts(scene, built, have)
     t2 = time.perf_counter()
     if was_names is not None and set(was_names) != now or any(n.startswith(("lamps ", "roof ", "wall "))
@@ -647,7 +650,14 @@ def throw_away(rows: list) -> None:
     _BIN.extend(rows)
 
 
-def _drop(ob) -> None:
+def _linked_elsewhere(ob):
+    return ob.use_fake_user or ob.asset_data or (ob.users > 1 and len(ob.users_collection) > 1)
+
+
+def _drop(scene, ob) -> None:
+    if _linked_elsewhere(ob):
+        collection(scene).objects.unlink(ob)
+        return
     MADE_OR_DROPPED[0] += 1
     data = ob.data
     if _BIN is not None:
@@ -673,13 +683,32 @@ def remove_objects(scene) -> None:
             pass
     if coll is None:
         return
-    obs = list(coll.objects)                          # task 0639a: together (one by one 0.12 s each beside 11,000 parts)
+    # Normally two users: this scene and its maker pointer. Leave another scene's
+    # collection (or an instance source) intact.
+    if coll.users > 2 or coll.library or coll.use_fake_user or coll.asset_data:
+        state(scene).collection = None
+        if coll.name in scene.collection.children:
+            scene.collection.children.unlink(coll)
+        return
+    _copies_out(scene)
+    obs = []
+    for ob in coll.objects:
+        if TAG in ob or LAMP_TAG in ob:
+            if not _linked_elsewhere(ob):
+                obs.append(ob)
+        elif len(ob.users_collection) == 1:
+            scene.collection.objects.link(ob)
+    for child in coll.children:
+        if child.users == 1:
+            scene.collection.children.link(child)
     MADE_OR_DROPPED[0] += len(obs)
     datas = {ob.data for ob in obs if ob.data is not None}
     bpy.data.batch_remove(obs)
     bpy.data.batch_remove([d for d in datas if d.users == 0])
     bpy.data.collections.remove(coll)
     state(scene).collection = None
+    maker_cleanup.release("workshop")
+    _release_light()
 
 
 def remove(scene) -> None:
@@ -690,6 +719,8 @@ def remove(scene) -> None:
     st.pick = ""
     forget()
     _plan_follows(scene)
+    from . import surroundings
+    surroundings.refresh_ground(scene)  # its earlier hook still saw the old building footprint
 
 
 # ------------------------------------------------------------------------------------------------------------- lamps
@@ -723,8 +754,24 @@ def _lamp_light():
     data = bpy.data.lights.new("FR ws lamp", "POINT")
     data.energy = LAMP_POWER
     data.shadow_soft_size = 0.25
-    lc.objects.link(bpy.data.objects.new(LAMP_LIGHT, data))
+    ob = bpy.data.objects.new(LAMP_LIGHT, data)
+    lc.objects.link(ob)
+    for block in (data, ob, lc):
+        maker_cleanup.made(block, "lamp")
     return lc
+
+
+def _release_light():
+    """Only our untouched, off-scene instance, after its last Geometry Nodes user went."""
+    lc = bpy.data.collections.get(LAMP_LIGHT)
+    if lc is None or lc.users or lc.children or len(lc.objects) != 1:
+        return
+    ob = lc.objects[0]
+    if ob.type != "LIGHT" or ob.users != 1 or ob.data.users != 1 or ob.constraints or ob.modifiers:
+        return
+    blocks = [lc, ob, ob.data]
+    if all(maker_cleanup.unchanged(x, "lamp") for x in blocks):
+        bpy.data.batch_remove(blocks)
 
 
 def lamp_positions(scene, ws: W.Workshop) -> list:
@@ -829,13 +876,18 @@ def lamps(scene, ws: W.Workshop) -> int:
     pts = lamp_positions(scene, ws)
     ob = lamp_object(scene)
     if ob is None:
+        if not ws.rooms:
+            return 0
         me = bpy.data.meshes.new("FR ws lamps")
         ob = bpy.data.objects.new("FR ws lamps", me)
         ob[LAMP_TAG] = "all"
         coll.objects.link(ob)
         mod = ob.modifiers.new("FR lamps", "NODES")
+        new = bpy.data.node_groups.get(LAMP_TREE) is None
         mod.node_group = _lamp_tree()
         mod.node_group.nodes["light"].inputs[0].default_value = _lamp_light()
+        if new:
+            maker_cleanup.made(mod.node_group, "workshop")
     me = ob.data
     me.clear_geometry()
     if pts:
