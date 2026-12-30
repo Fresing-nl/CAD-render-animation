@@ -145,14 +145,21 @@ def crumb(size, bolt: bool, k: float, wall: float, small: float) -> bool:
     return bool(size[1] * k < small if bolt else size[2] * k < max(small, wall))
 
 
-def wanted(parts: list, boxes: list, k: float, st: dict) -> tuple:
+def wanted(parts: list, boxes: list, k: float, st: dict, notes=None) -> tuple:
     """(rows of the parts that go in, [(name, how many)] of the ones too small). ``boxes``: a mesh's size (m)."""
-    keep, out = [], {}
+    keep, out, reasons = [], {}, {}
     for i, p in enumerate(parts):
         if crumb(sides(boxes[p["mesh"]], p["at"]), p.get("bolt"), k, st["wall"], st["small"]):
             out[p["name"]] = out.get(p["name"], 0) + 1
+            wall = not p.get("bolt") and st["wall"] > st["small"]
+            key = p["name"], wall
+            reasons[key] = reasons.get(key, 0) + 1
         else:
             keep.append(i)
+    if notes is not None:
+        for (name, wall), n in sorted(reasons.items(), key=lambda e: -e[1]):
+            limit = f"the minimum wall of {st['wall']:g}" if wall else f"{st['small']:g}"
+            notes.append(("small", name, f"{n} × {name}: smaller than {limit} mm on the print, left out"))
     return keep, sorted(out.items(), key=lambda e: -e[1])
 
 
@@ -685,6 +692,8 @@ def trial_words(res: dict) -> dict:
         if kind == "joint" and name in stiff:
             text.setdefault(name, t)
     return {"joints": [{k: j[k] for k in ("name", "style", "least", "warn")} for j in res["joints"]],
+            "thick": [t for kind, _n, t in res["notes"] if kind == "thick"],
+            "pins": [t for kind, _n, t in res["notes"] if kind == "pin"],
             "stiff": [[n, text.get(n, f"{n}: printed stiff")] for n in sorted(stiff)],
             "look": [t for kind, _n, t in res["notes"] if kind in ("deep", "bump")], "seconds": round(res["seconds"], 1)}
 
@@ -851,7 +860,7 @@ def work(job: dict, meshes: list, say=None, trial: bool = False, scales: bool = 
     parts = level(parts)
     boxes = [np.ptp(np.asarray(V, float), axis=0) if len(V) else np.zeros(3) for V, _t in meshes]
     looped = _loops(parts, [link_of(j, k) for j in job.get("joints", [])])
-    keep, small = wanted(parts, boxes, k, st)
+    keep, _ = wanted(parts, boxes, k, st, notes)
     if st["inside"]:
         say(0.015, "Looking for parts nobody sees")
         gone = unseen(parts, meshes, job.get("joints", []))
@@ -859,14 +868,12 @@ def work(job: dict, meshes: list, say=None, trial: bool = False, scales: bool = 
             n = sum(1 for i in keep if i in gone and parts[i]["name"] == name)
             notes.append(("left", name, (f"{n} × " if n > 1 else "") + f"{name}: hidden inside, nobody sees it"))
         keep = [i for i in keep if i not in gone]
-    for name, n in small:
-        notes.append(("small", name, f"{n} × {name}: smaller than {st['small']:g} mm on the print, left out"))
     for name, why in job.get("left", []):
         notes.append(("left", name, f"{name}: {why}"))
     fine = 0.025 * min(2.4, max(1.0, len(keep) / 500))           # many parts: 0.06 mm at most, under a printer's layer
     rules = Rules(wall=st["wall"], hole=st["hole"], detail=min(1.0, st["small"]), smooth=fine)
     shapes = kept or Shapes(meshes, k, rules)
-    items, thin, sheets, lost, holes, turned = [], {}, {}, {}, {}, {}
+    items, changes, lost = [], {}, {}
     for n, i in enumerate(keep):
         p = parts[i]
         if n % 10 == 0:
@@ -876,28 +883,12 @@ def work(job: dict, meshes: list, say=None, trial: bool = False, scales: bool = 
         if m.is_empty():
             lost.setdefault(name, [0, sh.lost or "nothing is left of it"])[0] += 1
             continue
-        if sh.thin:
-            t = thin.setdefault(name, [0, sh.thin])
-            t[0], t[1] = t[0] + 1, min(t[1], sh.thin)
-        for d, v in ((sheets, sh.sheets), (holes, sh.holes), (turned, sh.turned + sh.closed)):
-            if v:
-                d[name] = d.get(name, 0) + v
         colour = tuple(p.get("colour") or (0.7, 0.7, 0.7))
         items.append(pp.Item(name, m, files.hex_colour(files.screen(colour)), p.get("assembly") or "Model", colour,
                              int(p.get("body", 0)), p.get("group") or ""))
+        changes[id(items[-1])] = sh
     if not items:
         raise ValueError("nothing is left to print at this scale: choose a bigger model")
-    for name, (n, t) in sorted(thin.items(), key=lambda e: e[1][1]):
-        notes.append(("thick", name, f"{name}: {f'{t:.2f}' if t >= 0.01 else 'under 0.01'} mm on the print at its thinnest, "
-                                     f"made {st['wall']:g} mm"))
-    for name, n in sheets.items():
-        notes.append(("sheet", name, f"{name}: a surface without thickness, made {st['wall']:g} mm thick"))
-    for name, (n, why) in lost.items():
-        notes.append(("lost", name, f"{n} × {name}: {why}, left out"))
-    for name, n in holes.items():
-        notes.append(("hole", name, f"{name}: {n} hole{'s' if n > 1 else ''} under {st['hole']:g} mm closed"))
-    for name, n in turned.items():
-        notes.append(("mend", name, f"{name}: open or inside-out faces mended"))
     lap("bodies")
 
     links = through_empty([link_of(j, k) for j in job.get("joints", [])], {it.body for it in items})
@@ -932,6 +923,28 @@ def work(job: dict, meshes: list, say=None, trial: bool = False, scales: bool = 
             notes.append(("joint", j["name"], f"{j['name']}: has only a {'lower' if j.get('hi') is None else 'upper'} limit in the "
                           f"app – made for {a:.0f} to {b:.0f}{unit}. Tick both limits on the joint for its own range"))
     items += [it for it, of in pins if of in fixed]              # a joint that stays stiff keeps the machine's own pin
+    # Only parts still being printed have a wall or a hole to change. Copies with
+    # the same name can be on different joints, including one that stayed stiff.
+    thin, sheets, holes, turned = {}, {}, {}, {}
+    for it in items:
+        name, sh = it.name, changes[id(it)]
+        if sh.thin:
+            t = thin.setdefault(name, [0, sh.thin])
+            t[0], t[1] = t[0] + 1, min(t[1], sh.thin)
+        for d, v in ((sheets, sh.sheets), (holes, sh.holes), (turned, sh.turned + sh.closed)):
+            if v:
+                d[name] = d.get(name, 0) + v
+    for name, (n, t) in sorted(thin.items(), key=lambda e: e[1][1]):
+        notes.append(("thick", name, f"{name}: {f'{t:.2f}' if t >= 0.01 else 'under 0.01'} mm on the print at its thinnest, "
+                                     f"made {st['wall']:g} mm"))
+    for name, n in sheets.items():
+        notes.append(("sheet", name, f"{name}: a surface without thickness, made {st['wall']:g} mm thick"))
+    for name, (n, why) in lost.items():
+        notes.append(("lost", name, f"{n} × {name}: {why}, left out"))
+    for name, n in holes.items():
+        notes.append(("hole", name, f"{name}: {n} hole{'s' if n > 1 else ''} under {st['hole']:g} mm closed"))
+    for name, n in turned.items():
+        notes.append(("mend", name, f"{name}: open or inside-out faces mended"))
     of_pin: dict = {}
     for it, of in pins:
         if of not in fixed:
@@ -1281,10 +1294,11 @@ def _stand_words(stand, deep, st, notes, plate: bool, made=()) -> None:
 def write(res: dict, folder: str, say=None) -> dict:
     """The files of ``work``'s result in ``folder``, in place of the set that is there – once the new one is whole
     (``print_set``); stopped before that, the old one is untouched. Returns the list for the app, ``folder`` = where it is."""
-    new = print_set.fresh(folder)
+    mine = [res["project"]] if res.get("project") else []
+    new = print_set.fresh(folder, mine)
     try:
         got = write_set(res, new, say)
-        to, words = print_set.put(new, folder, sound=not got["wrong"])
+        to, words = print_set.put(new, folder, mine, sound=not got["wrong"])
     except BaseException:
         print_set.drop(new)
         raise

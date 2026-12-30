@@ -211,7 +211,7 @@ def size_words(scene, r) -> tuple:
     s = scene.fresing.printing
     n = print_model.ratio(s, r.longest)
     a, b, c = (x * 1000.0 / n for x in r.size)
-    return n, f"1 : {n:.4g}  =  {a:.0f} × {b:.0f} × {c:.0f} mm"
+    return n, f"1 : {n:.4g}  =  {a:.0f} × {b:.0f} × {c:.0f} mm assembled"
 
 
 LOOPS_OUT = "Leave these chains out"
@@ -223,11 +223,12 @@ def before_words(scene, r) -> dict:
     the trial when it is done, before that a chain that holds a joint and what is plainly too small."""
     st = core.settings(print_model.settings(scene, r.longest))
     n = st["ratio"]
-    thick = [f"{name}: {t:.2f} mm, made {st['wall']:g} mm" for name, t in r.thin(n, st["wall"], st["small"])]
     gone = [f"{c} × {name}" for name, c in r.gone(n, st["wall"], st["small"])]
     eye = print_model.eye_needed(st)
     t = trial_now(scene, r)
     tried = t.got if t is not None else None
+    thick = tried["thick"] if tried else [
+        f"{name}: about {t:.2f} mm, minimum wall {st['wall']:g} mm" for name, t in r.thin(n, st["wall"], st["small"])]
     small = [words for _n, words in tried["stiff"]] if tried else [
         f"{name}: the chain {loop} runs over wheels on both its sides and is printed as one stiff piece. Tick {LOOPS_OUT}"
         for name, loop in r.loops.items()]
@@ -236,8 +237,8 @@ def before_words(scene, r) -> dict:
         f = r.joint_factor(j, n, eye)
         if f > 1.0 and tried is None and j.name not in r.loops:
             small.append(f"{j.name}: too small for an eye of {eye:.1f} mm, works from about 1 : {core.round_scale(n / f)}")
-    return {"thick": thick, "gone": gone, "joints": small, "look": look, "still": [f"{n}: {why}" for n, why in r.still],
-            "left": [f"{n}: {why}" for n, why in r.left]}
+    return {"thick": thick, "pins": tried["pins"] if tried else [], "gone": gone, "joints": small, "look": look,
+            "still": [f"{n}: {why}" for n, why in r.still], "left": [f"{n}: {why}" for n, why in r.left]}
 
 
 class FRESING_OT_print_model(bpy.types.Operator):
@@ -370,6 +371,7 @@ def draw_form(layout, context) -> None:
     row = col.row()
     row.label(text=size_words(scene, r)[1])
     row.operator(FRESING_OT_print_look.bl_idname, text="", icon="FILE_REFRESH")
+    ui.hint(col, context, "Make spreads the pieces over as many beds as needed.")
     ui.gap(col)
     # 2: the printer
     col.label(text="Printer")
@@ -451,12 +453,15 @@ def draw_form(layout, context) -> None:
     col.label(text="At this size")
     info = col.column()
     if not any(w.values()):
-        ui.hint(info, context, "Nothing gets too thin or too small.")
+        ui.hint(info, context, "No thin or small parts found in this check.")
     _list(info, context, "Cannot move – printed stiff", w["joints"], "ERROR")
     _list(info, context, "Moves, but look at this", w["look"], "INFO")
     _list(info, context, "Not ticked – printed stiff", w["still"])
     _list(info, context, "Left out, between parts that move", w["left"])
-    _list(info, context, f"{plural(len(w['thick']), 'kind')} of part made thicker", w["thick"])
+    _list(info, context, "Replaced by a pin or thread", w["pins"])
+    trial = trial_now(scene, r)
+    title = "Made thicker in the trial" if trial and trial.got else "May need thickening (estimate)"
+    _list(info, context, title, w["thick"])
     _list(info, context, "Left out, too small", w["gone"])
     if s.inside:
         ui.hint(info, context, "Parts nobody sees from outside are left out too: Make looks for them.")
@@ -559,6 +564,7 @@ def draw_result(layout, context, got: dict | None, folder: str) -> None:
     _list(col, context, "Joints", [t for k, _n, t in notes if k == "joint"], "ERROR")
     _list(col, context, "Look at this", [t for k, _n, t in notes if k in ("loose", "held", "bump", "deep", "stand", "thin")])
     _list(col, context, "Left out", [t for k, _n, t in notes if k in ("left", "lost", "small")])
+    _list(col, context, "Replaced by a pin or thread", [t for k, _n, t in notes if k == "pin"])
     _list(col, context, "Made thicker or mended", [t for k, _n, t in notes if k in ("thick", "sheet", "hole", "mend")])
 
 

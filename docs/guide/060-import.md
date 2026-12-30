@@ -394,7 +394,8 @@ sheet** (PDF) with every piece, every joint, what to buy and how it goes togethe
 2. Put the machine in the pose you want to see in the window. Joints you switch off are printed in this pose.
 3. Click **File > Model for 3D printing…**. A window opens.
 4. **How big**: pick a scale (**1 : 50** … **1 : 200** or **Own**), or **By length** and type the longest side in mm. The
-   line below says both: "1 : 100 = 180 × 59 × 54 mm".
+   line below gives the **assembled size**. A model can be bigger than the bed. Make cuts large pieces and spreads
+   the pieces over as many beds as needed.
 5. Pick your **Printer**. The Bambu Lab H2S is ready; pick **Own numbers** to type another printer's build space.
 6. **What moves**: every joint has a tick. Leave **The app picks** as it is, or choose how a joint is made (below).
    The line under **Own gap** says whether the joints work: a moment after your last change the app **tries them**, with
@@ -404,7 +405,11 @@ sheet** (PDF) with every piece, every joint, what to buy and how it goes togethe
 7. Read **At this size** at the bottom: which joint **cannot move**, why, at which scale it did move when the app tried it and
    what you can buy instead; which one moves but needs your eye; which joints
    are printed stiff, what is left out and what gets thicker. A part that is there more than once counts copy by copy:
-   "2 × PAD" means that two of them are too small. Nothing has been made yet: change the size and read again.
+   "2 × PAD" means that two of them are too small. A part shorter in every direction than the minimum wall also
+   drops out. For bolts the app checks the diameter against the small-part limit.
+   The first thickness list is an **estimate**. When the joint trial finishes it shows the parts the trial actually
+   made thicker. For example, the hook can need a thicker wall while thread replaces its rope. Check the final
+   list after **Make**.
 8. Read **Goes into**, the line above it: the folder, and what happens to a model that is there already (below).
 9. Press **Make**. The status bar shows how far it is; **Esc** stops it. You can keep working meanwhile.
 
@@ -420,7 +425,8 @@ colours), the folder `STL` (one file per piece) and `Gap test - print this first
 all its files are written and checked. When you stop it, or the disk is full, the last one is still there, whole.
 
 - **Another scale** replaces the last one too; the window says so before you start. Type another **Name** to keep both.
-- **Another project** with the same name gets a folder of its own, "… (2)".
+- **Another project** with the same name gets a folder of its own, "… (2)". If the app recovers a print from an old
+  assets pack and the folder name is taken, look for "… (own)" beside it.
 - **A file of the last one is open** in your slicer: Windows may keep that folder as it is. The new model then goes into
   "… (2)", and the app says so. The same happens when a file of the new one did not pass its check.
 - **Your own files** in that folder, such as a project of your slicer, stay: the app takes away only files it wrote itself.

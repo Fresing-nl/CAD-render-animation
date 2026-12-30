@@ -133,3 +133,15 @@ Built on `task/1000b-parts-list-counts` from 70a6bcf27. GPT-6 (Codex). The brief
 - The two guide pages explain the line and when to remake the strip. Built the guide and checked its text. Added What's new. No version, queue or merge.
 - The brief assigns GPT-6.3 Astra · Medium. The session identifies GPT-6 without a picker name or effort setting. Medium looks appropriate for these two fixes with independent geometry checks.
 - 29 distinct local tests passed, including 10 tractors and 10 loaded combinations with seeded choices, each straight and turned, all 40 within 5 mm of the library vertices transformed independently. Also checked hidden body, near/light/far camera changes, Measure, export, Client view and room buttons. Local precheck passed. One `[full run]` requested on `task/1000d-size-with-load`. The Cloud environment restricts GitHub to Git over HTTPS, so the Actions verdict needs checking before queueing.
+
+### 1000j – Print, two projects
+
+Built on main f270ac6ea with 1010 at 9cd65f5c3 as requested at Midday. The task-list merge kept 1010's finished row. The local merge tool also regenerated an unrelated animation reference with different crane keyframes. Both parents had the same reference, so I kept it. Automatic approval review refused the running row on main. No queue or release.
+
+- Six cases failed before the fixes. At equal and different scales, pack recovery now gives each print its own folder, including nested files. It copies the list last. A failed copy leaves the original for retry. A retry can leave partial files in a separate folder. Make never uses that partial folder as a print set.
+- The direct writer passes the project mark through recovery and replacement. An unmarked caller cannot take a marked set. Repeated writes by project two use Model (2) and leave Model intact.
+- Swapping two copies just either side of 2 mm now leaves one out both ways. The sheet gives the minimum wall when it sets the limit. Bolts keep their own limit.
+- At 1 ∶ 50 with Own numbers, the public crane gave 20 pieces on three beds with 1010. File readback found no errors. HOOK was first among five kinds made thicker. HOOK ROPE appeared only as replaced. The window labels the early estimate and uses the joint trial's actual list when ready. It explains the assembled size. Updated the guide and What's new.
+- Linux, Blender 5.2.3 Python module. Print sets, exclusions, window, assets and file safety gave 120 passed and 36 skipped. Six focused checks passed again with the extra interrupted-copy case. Guide build and local precheck passed. The desktop Blender is 4.3.2, so the 5.2 window screenshot was not refreshed. No Windows or physical print here.
+- One [full run] requested on task/1000j-print-two-projects. GitHub access here is Git over HTTPS only. The lead needs the Actions verdict before queueing.
+- Codex, GPT-6. The brief names GPT-6.3 Astra · Medium. The exact picker label and effort are unavailable here. Medium suited the fixes.

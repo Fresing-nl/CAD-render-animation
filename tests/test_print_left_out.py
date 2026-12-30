@@ -144,9 +144,9 @@ def test_every_copy_counts_by_its_own_size():
         ob[build.PROP_KIND], ob[build.PROP_NAME] = "part", name
         return ob
     copy("Pad", 0, (1, 1, 1))
-    copy("Pad", 2, (0.1, 0.1, 0.1))
+    first = copy("Pad", 2, (0.1, 0.1, 0.1))
     copy("Pad", 4, (0.1, 0.1, 0.1)).hide_set(True)
-    copy("Pad", 6, (0.15, 0.05, 0.15), 0.6)                        # its longest side is 1.5 mm: gone
+    second = copy("Pad", 6, (0.15, 0.05, 0.15), 0.6)                        # its longest side is 1.5 mm: gone
     copy("Pad", 8, (3, 0.02, 0.02), math.pi / 4)                   # a thin bar: stays, made thicker
     bpy.context.view_layer.update()
     s = scene.fresing.printing
@@ -157,12 +157,19 @@ def test_every_copy_counts_by_its_own_size():
     _keep, small = core.wanted(job["parts"], [np.ptp(v, axis=0) for v, _t in meshes], 10.0, st)
     words = OP.before_words(scene, r)
     assert small == [("Pad", 2)] and words["gone"] == ["2 × Pad"]
-    assert words["thick"] == ["Pad: 0.10 mm, made 0.8 mm"]                  # (a bar is told by its half thickness)
+    assert words["thick"] == ["Pad: about 0.10 mm, minimum wall 0.8 mm"]                  # (a bar is told by its half thickness)
     s.scale_pick = "50"                                             # at 1 : 50 the small one is 2 mm: it stays
     assert OP.before_words(scene, r)["gone"] == []
     # the size it says is the size Make works with, also with a turned part at the end
     s.size_by, s.length = "LENGTH", 300.0
     assert P.settings(scene, r.longest)["ratio"] == P.collect(bpy.context)[0]["settings"]["ratio"]
+
+    s.size_by, s.scale_pick = "SCALE", "100"
+    second.rotation_euler.z = 0
+    for a, b in ((.199999, .200001), (.200001, .199999)):
+        first.scale, second.scale = (a,) * 3, (b,) * 3
+        bpy.context.view_layer.update()
+        assert OP.before_words(scene, OP.reading(bpy.context, again=True))["gone"] == ["1 × Pad"]
 
 
 def test_a_part_with_a_ticked_joint_of_its_own_stays(luffer):
