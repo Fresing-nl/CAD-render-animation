@@ -28,7 +28,7 @@ task 0904c · claude/practical-ride-yhx22i · 37370491d98d395d7dd2cb5068135cd80d
 
 ## On the train
 
-train 0.2.733 · train/0.2.733 · 9df141a8f15b450ac90760939f799577278c2555 · tasks 0999b, 0888d, 0990a, 1003, 1000d, 1006d · started 30 Dec 07:45
+train 0.2.733 · train/0.2.733 · 9df141a8f15b450ac90760939f799577278c2555 · tasks 0999b, 0888d, 0990a, 1003, 1000d, 1006d · started 30 Dec 07:45 · re-runs 1
 task 0999b · claude/affectionate-franklin-ifbdcm · 30d11f12733b75685fcf3886f4c82deb9ceebe6c · run 52611822480 · queued 29 Dec 23:48
 task 0888d · claude/affectionate-franklin-0agikk · 8abc1dea2014fbf8d25bd4832b39c1e13f9b1696 · run 52618794759 · queued 29 Dec 23:54
 task 0990a · claude/nice-ritchie-6jqam1 · 9cee954959b5c24d96054fecee607c62ec2d9f18 · run 52627876007 · queued 29 Dec 23:55
