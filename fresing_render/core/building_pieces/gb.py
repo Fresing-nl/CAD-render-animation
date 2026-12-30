@@ -297,7 +297,7 @@ def garden_wall(m, h, a, b, y, left, right) -> None:
     """Knee-high brick with bricks on edge along its top, a pier at the way in and a small gate with a rising sun."""
     t, high = .215, .60
     s = .34
-    x0, x1 = a - (.02 if not left else 0), b + (.02 if not right else 0)
+    x0, x1 = a, b
     xa, xb = x0 + (s if left else 0), x1 - (s if right else 0)
     if xb - xa > .05:
         m.box(xa, xb, y, y + t, -.2, high, BRICK, skip="du")

@@ -55,7 +55,7 @@ def front(house) -> Mesh | None:
     m.tag = house.slot("plot") * STEP + WHAT["fence"]
     for a, c in sorted(gaps) + [(x1, x1)]:
         if a - at > .3:
-            fn(m, house, at + .02, a - .02, y, at > x0, a < x1)
+            fn(m, house, at + (.02 if at > x0 else 0.0), a - (.02 if a < x1 else 0.0), y, at > x0, a < x1)
         at = max(at, c)
     return m
 

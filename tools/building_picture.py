@@ -255,10 +255,9 @@ def measure(a):
         tri = sum(d.triangles() for d in ds)
         print(f"{many} at {level}: made up {t1 - t:.1f} s, drawn {t2 - t1:.1f} s, objects (with every material new) {t3 - t2:.1f} s, {len(obs)} objects, "
               f"{len(BL.library().objects) if not joined else 0} shared pieces, {tri:,} triangles ({tri // many} each), memory +{memory() - m0:.0f} MB", flush=True)
+        print(f"   {len(bpy.data.materials)} materials", flush=True)
+        bpy.data.batch_remove([o for o in sc.objects if o.name.startswith("Building")])
         t4 = time.perf_counter()
-        for o in list(sc.objects):
-            if o.name.startswith("Building"):
-                bpy.data.objects.remove(o)
         obs = BL.street(bs, level, joined=joined)
         print(f"   the same again, materials and pieces there: {time.perf_counter() - t4:.1f} s", flush=True)
         sky(sc, "day")

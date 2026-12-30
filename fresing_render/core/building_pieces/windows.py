@@ -77,6 +77,10 @@ def leaf(op, x0, x1, z0, z1, y, bars=0, across=0, leaded=False, s=0.045) -> None
         leads(op, xa, xb, za, zb, y + PANE - SASH - 0.004)
 
 
+def _bar(m, x0, x1, z0, z1, y) -> None:
+    m.face([(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)], FRAME)
+
+
 def glazing(op, x0=0.0, x1=None, z0=0.0, z1=None, y=None, frame=True) -> None:
     """The window itself in a right-angled hole: frame, mullions, the upper lights' rail, casements, bars, glass."""
     m, f = op.shared, op.f
@@ -97,10 +101,10 @@ def glazing(op, x0=0.0, x1=None, z0=0.0, z1=None, y=None, frame=True) -> None:
         if frame:
             m.ring(out, inn, y, y, FRAME)
         for k in range(1, n):
-            m.box(cols[k] - mull, cols[k], y - .015, y, inn[0][1], inn[2][1], FRAME, skip="bud")
+            _bar(m, cols[k] - mull, cols[k], inn[0][1], inn[2][1], y - .002)
         if zt or sash:
             zz = zt or (z0 + z1) / 2
-            m.box(inn[0][0], inn[1][0], y - .012, y, zz - mull / 2, zz + mull / 2, FRAME, skip="blr")
+            _bar(m, inn[0][0], inn[1][0], zz - mull / 2, zz + mull / 2, y - .004)
         pane(op, inn, y)
         return
     if frame:
@@ -108,7 +112,7 @@ def glazing(op, x0=0.0, x1=None, z0=0.0, z1=None, y=None, frame=True) -> None:
     for k in range(1, n):
         m.box(cols[k] - mull, cols[k], y + .001, y + .05, inn[0][1], inn[2][1], FRAME, skip="bud")
     if zt:
-        m.box(inn[0][0], inn[1][0], y - .012, y + .05, zt - mull / 2, zt + mull / 2, FRAME, skip="blr")
+        m.box(inn[0][0], inn[1][0], y - .012, y + .05, zt - mull / 2, zt + mull / 2, FRAME, skip="b")
     for k in range(n):
         a, b = cols[k], cols[k + 1] - mull
         lo, hi = inn[0][1], (zt - mull / 2) if zt else inn[2][1]
