@@ -132,6 +132,12 @@ speed limits: `test_rail_net` (2.24 s of 2.0; green when run again) and `test_to
 Not this task: the same eleven sets built side by side on the web machine take 63.9 s with 0925 and 64.2 s without. So no fourth go: `main` 0.2.729 deals the sets
 into other groups (0629e's new set); merged in, one new full run.
 
+**52663978572** (ad7b5797, on 0.2.729): the tour's limit held; one job (suite 43) stopped at its 19 minutes, `test_tour_go_5` alone took 12.8.
+Looked at before running it again: a slow machine, but **the set "ground_cut" in it did take longer with 0925: 19.6 s against 8.3 s** (web machine). The first
+switching on makes the cut's node tree, and 0925 had doubled it (the same steps made again and again; each new node costs more in a bigger tree). Now every step is made
+once: 1,370 -> 709 nodes, the set 8.1 s. The shapes are the same to the last bit (tour film and under-water film, three pictures each, every cut object).
+A test counts the nodes.
+
 **For the lead, the tour's build limit:** the test takes clock seconds while four test programs share the machine. `multi_window` (9 - 16 s) and
 `workshop_crane` have no line in `tests/data/tour_set_seconds.json`; `crane_setup` (5.3 written, 7 - 14 taken) and `lifting_mixed` (6.0, 15) take more than theirs. Which sets come
 together changes with every new set: it can turn any branch red. Nothing changed here.

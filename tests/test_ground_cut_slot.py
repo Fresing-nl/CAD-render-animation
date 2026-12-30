@@ -318,3 +318,18 @@ def test_no_splash_hangs_in_the_opening(film):
     whole = seen()
     for kind in ("large", "fine"):
         assert whole[kind][0] > 0 and cut[kind] == [0, whole[kind][1]] and whole[kind][1] > 0, (kind, cut, whole)
+
+
+def test_the_same_step_is_one_node(film):
+    """Every node costs Blender more the bigger its tree is: the cut's tree with 1,370 nodes took 14 s to make at the first switching
+    on, with every step made once (709) 4 s. Counted, not timed."""
+    sc = opened(film)
+    sc.fresing.ground_cut.on = True
+    g = D.open_group()
+    assert len(g.nodes) < 850, len(g.nodes)
+    b = D.B(bpy.data.node_groups.new("Same step", "GeometryNodeTree"))
+    x = b.new("GeometryNodeInputPosition").outputs[0]
+    a = b.parts(x)[0]
+    assert b.math("ADD", a, 1.0) == b.math("ADD", a, 1.0) != b.math("ADD", a, 2.0)
+    assert b.named("a") == b.named("a") != b.named("a", "FLOAT_VECTOR")
+    bpy.data.node_groups.remove(b.nodes.id_data)
