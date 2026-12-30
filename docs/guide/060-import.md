@@ -278,7 +278,8 @@ that goes back to its place at the next pose or Build, unless a pose or an anima
 
    - **Which new part is it now?** lists the old parts and assemblies with work on them that were not found, or that fit
      two new ones equally well (the app never guesses then). Pick the new one next to **Is now**: its work goes along,
-     and the list under it gets shorter at once. Leave **None of these** when the part is really gone.
+     and the list under it gets shorter at once. In a row of equal modules one answer decides the rest of the row. Leave
+     **None of these** when the part is really gone.
    - **Update** goes on, with your choices. **Cancel** leaves the project as it is.
    - Changed your mind after the update? <kbd>Ctrl</kbd>+<kbd>Z</kbd> brings the old model back with all its work, and
      the project as it was just before is in **File > Backups…**.

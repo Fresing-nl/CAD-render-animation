@@ -1500,7 +1500,7 @@ def _hangs_on_gone(scene, st, old_recs, pairs, deltas) -> None:
     report (``_lost_notes``), and where the joints' axes go when only the parts of an assembly moved."""
     from . import own_place, update_losses
     st.family = own_place.Family(old_recs)
-    st.specs = _axes_along(st.specs, old_recs, pairs, st.family)
+    st.specs = _axes_along(st.specs, old_recs, pairs, st.family, st.old_root)
     did = {id(o) for o, _n in pairs}
     gone = [r for r in old_recs if id(r) not in did]
     if not gone:
@@ -1511,45 +1511,89 @@ def _hangs_on_gone(scene, st, old_recs, pairs, deltas) -> None:
     st.hanging = update_losses._hanging(scene, obs)
 
 
-def _axes_along(specs, old_recs, pairs, fam):
+def _axes_along(specs, old_recs, pairs, fam, root):
     """Task 1000g: the joints' specs with their axes where the parts went, in two cases an axis used to stay behind:
 
-    * it sits on an assembly whose own place stayed while everything in it went the same way (the export wrote the move
-      into the parts);
-    * the part it sits on is gone: the axis went with the parts it moves."""
+    * it sits on an assembly (or the model) whose own place stayed while what is in it went the same way: the export wrote
+      the move into the parts. Parts this joint does not move have to say so – a door that was moved in its cabinet is no
+      reason to move the hinge;
+    * the part it sits on is gone: the axis went with the parts it moves.
+
+    A part only counts with its shape unchanged and its middle gone the same way as its origin: an origin put elsewhere in
+    the CAD moves nothing."""
     if not specs:
         return specs
     new_of = {id(o): n for o, n in pairs}
     by_uid = {r["uid"]: r for r in old_recs}
+    top = root.get(build.PROP_UID)
+    here = root.matrix_world.copy()                       # the specs' places are the world's, the records' the model's own
 
-    def went(recs):
-        """The one motion all of them made (None: they went different ways, or none is there)."""
-        way = None
-        for o in recs:
+    def off(a, b) -> float:
+        return max(abs(x - y) for u, v in zip(a, b) for x, y in zip(u, v))
+
+    def went(parts):
+        """The one motion most of these parts – and every one still to be found – made, None: none, or not known."""
+        way, n_same = None, 0
+        for o in parts:
             n = new_of.get(id(o))
-            if n is None:
+            if n is None or not o.get("shape") or n.get("shape") != o["shape"]:
                 continue
             m = n["mat"] @ o["mat"].inverted_safe()
-            if way is None:
-                way = m
-            elif max(abs(a - b) for u, v in zip(way, m) for a, b in zip(u, v)) > 1e-4:
+            if (m @ o["centre"] - n["centre"]).length > own_place_tol or (
+                    (n["centre"] - o["centre"]).length <= own_place_tol and off(m, Matrix.Identity(4)) > 1e-5):
+                return None                               # its origin moved in the CAD, the part did not (so)
+            if way is not None and off(way, m) > 1e-4:
                 return None
-        return way
+            way = way or m
+            n_same += 1
+        return way if 2 * n_same > len(parts) else None
+    from . import own_place
+    own_place_tol = own_place.TOL
+
+    def below(uids) -> list:
+        """The parts under these part IDs."""
+        out: dict = {}
+        for u in uids:
+            r = by_uid.get(u)
+            if r is not None:
+                for p in ([r] if r["kind"] == "part" else fam.parts(r)[0]):
+                    out[id(p)] = p
+        return list(out.values())
+
+    def moved_by(sp) -> list:
+        """What the joint moves, with the joints that ride on it."""
+        names, uids = {sp["name"]}, list(sp["members"])
+        while True:
+            more = [x for x in specs if x.get("base_joint") in names and x["name"] not in names]
+            if not more:
+                return below(uids)
+            for x in more:
+                names.add(x["name"])
+                uids += x["members"]
     out = []
     for sp in specs:
-        base = by_uid.get(sp.get("base")) if sp.get("base") and not sp.get("base_joint") else None
-        if base is not None:
-            nb = new_of.get(id(base))
-            if nb is None:
-                way = went([by_uid[u] for u in sp["members"] if u in by_uid])
-                if way is not None and max(abs(v - i) for u, w in zip(way, Matrix.Identity(4)) for v, i in zip(u, w)) > 1e-5:
+        uid = sp.get("base") if not sp.get("base_joint") else None
+        base = by_uid.get(uid) if uid else None
+        if uid and (base is not None or uid == top):
+            whole = base is None or uid == top
+            nb = None if whole else new_of.get(id(base))
+            mine = moved_by(sp)
+            if nb is None and not whole:
+                way = went(mine) if mine else None
+                if way is not None and off(way, Matrix.Identity(4)) > 1e-5:
+                    way = here @ way @ here.inverted_safe()
                     sp = dict(sp, world_was=sp["world"], world=build.mat_to_list(way @ build.list_to_mat(sp["world"])))
-            elif base["kind"] == "assembly":
-                parts = [r for r in fam.parts(base)[0] if id(r) in new_of]
-                own = nb["mat"] @ base["mat"].inverted_safe()
-                way = went(parts) if len(parts) >= 2 else None
-                if way is not None and max(abs(a - b) for u, v in zip(way, own) for a, b in zip(u, v)) > 1e-4:
-                    local = nb["mat"].inverted_safe() @ way @ base["mat"] @ build.list_to_mat(sp["base_local"])
+            elif whole or base["kind"] == "assembly":
+                parts = fam.parts(None if whole else base)[0]
+                its = {id(p) for p in mine}
+                still = [p for p in parts if id(p) not in its]
+                a = Matrix.Identity(4) if whole else base["mat"]
+                b = Matrix.Identity(4) if whole else nb["mat"]
+                own = b @ a.inverted_safe()
+                way = went(still) if still else went(mine) if len(mine) >= 2 else None
+                if way is not None and off(way, own) > 1e-4 and (not mine or went(mine) is not None and
+                                                                 off(went(mine), way) <= 1e-4):
+                    local = b.inverted_safe() @ way @ a @ build.list_to_mat(sp["base_local"])
                     sp = dict(sp, base_local_was=sp["base_local"], base_local=build.mat_to_list(local))
         out.append(sp)
     return out
@@ -1567,12 +1611,11 @@ def _lost_notes(scene, st, old_recs, matched_old, missing: set, replaced: bool, 
     work = update_losses.own_of(scene, [r["ob"] for r in gone], replaced, st.lives, st.own)
     away = {sp["name"] for sp in st.specs or ()} - {j.name for j in scene.fresing.joints}
     names = {r["uid"]: r["name"] for r in gone if r["uid"]}
-    text = "\n".join(said)
-
     def told(words: str, name: str) -> bool:             # a module's own line names it already
         quoted = re.findall(r'"([^"]+)"', words)
-        if quoted:
-            return any(q in text for q in quoted)
+        if quoted:                                       # (its name in quotes, in a line about the same kind of thing)
+            kind = words.split()[0].lower()
+            return any(kind in t.lower() and any(f"'{q}'" in t or f'"{q}"' in t for q in quoted) for t in said)
         keys = {"Painted faces": "painted", "Logos and stickers": "ecal", "Screens": "creen"}
         return any(name in t and keys.get(words, words) in t for t in said)
     out = update_losses.own_lines([(w, ob) for w, ob in work if w.startswith("Material group")
@@ -1594,7 +1637,7 @@ def _lost_notes(scene, st, old_recs, matched_old, missing: set, replaced: bool, 
         for q in st.ask:
             if any(r["ob"].name in used for r in [q["old"], *fam.parts(q["old"])[0]]):
                 news = [n["ob"].get(build.PROP_NAME, "") for n in q["new"]]
-                fits = f"fits {_some(news)} equally well" if len(news) > 1 else f"may be {_some(news)}, but others fit it too"
+                fits = f"fits {_some(news)} equally well" if len(news) > 1 else f"may be {_some(news)}, but nothing says so"
                 out.append(f"{q['old']['name']} {fits}: not guessed, its work was not carried over. Ctrl+Z, then Update to "
                            "new revision… asks you which one it is")
     return out

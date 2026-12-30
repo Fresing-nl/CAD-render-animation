@@ -67,11 +67,20 @@ def own_work(scene, obs, moved=None) -> list:
         moved = joints.free_moves(scene, objs=obs)
     out = []
     seen: set = set()
+    names = {o.name for o in obs}
+
+    def under_hidden(ob) -> bool:                    # an assembly around it that stays hides it anyway
+        p = build.logical_parent(ob)
+        while p is not None:
+            if p.name not in names and logic.is_hidden(p):
+                return True
+            p = build.logical_parent(p)
+        return False
     for ob in obs:
         if ob.get(build.PROP_EXCLUDED):
             out.append(("Left out", ob))
         elif logic.is_hidden(ob):
-            out.append(("Hidden", ob))
+            out.append((INSIDE if under_hidden(ob) else "Hidden", ob))
         if ob.name in moved or build.get_mat(ob, place.FILE) is not None:
             out.append(("Moved by hand", ob))
         if ob.get("fr_group_manual"):
@@ -88,7 +97,8 @@ def own_work(scene, obs, moved=None) -> list:
     return out
 
 
-OWN_AFTER = {"Hidden": "shows again", "Left out": "shows again",
+INSIDE = "Hidden inside a hidden assembly"
+OWN_AFTER = {INSIDE: "hidden only with that assembly now", "Hidden": "shows again", "Left out": "shows again",
              "Moved by hand": "back at its place in the file", "Material group": "the sorting rules decide again"}
 
 
@@ -185,7 +195,7 @@ def own_of(scene, gone, replaced: bool, lives, work=None) -> list:
     if work is None:
         work = own_work(scene, [o for o in gone if o.name in can])
     # "left out" is written on every part of an assembly too: those still there stay left out by themselves
-    return [(w, o) for w, o in work if o.name in can and not (w == "Left out" and o.name in lives and not replaced)]
+    return [(w, o) for w, o in work if o.name in can and not (w in ("Left out", INSIDE) and o.name in lives)]
 
 
 def with_living_parts(pairs, fam) -> set:
@@ -272,20 +282,26 @@ def new_nodes(cache_dir: str, root) -> tuple:
 
 
 def _merged_outline(prep, i: int):
-    """The outline of a sub-assembly made one object: its members' triangles and the box of their points in it."""
-    tris, lo, hi = 0, [], []
+    """The outline of a sub-assembly made one object: its members' triangles and the box of their points in it. Its
+    ``arrays`` / ``members``: what ``_Faces.merged`` reads."""
+    tris, lo, hi, members = 0, [], [], []
     for k in prep.plan.members[i]:
         mid = prep.nodes[k]["mesh"]
-        if mid < 0:
+        if mid < 0 or f"p{mid}" not in prep.arrays:
             continue
         tris += int(prep.meshes_meta[mid].get("tris") or 0)
         pos = np.asarray(prep.arrays[f"p{mid}"], dtype=np.float64).reshape(-1, 3)
+        m = np.array(prep.plan.rel[k], dtype=np.float64).reshape(4, 4)
+        members.append((mid, m))
         if len(pos):
-            m = np.array(prep.plan.rel[k], dtype=np.float64).reshape(4, 4)
             pos = pos @ m[:3, :3].T + m[:3, 3]
             lo.append(pos.min(axis=0))
             hi.append(pos.max(axis=0))
-    return build.Outline({"tris": tris, "bbox": [np.min(lo, axis=0), np.max(hi, axis=0)]}, {}, -1) if lo else None
+    if not lo:
+        return None
+    out = build.Outline({"tris": tris, "bbox": [np.min(lo, axis=0), np.max(hi, axis=0)]}, {}, -1)
+    out.members = members
+    return out
 
 
 class _Faces:
@@ -312,6 +328,24 @@ class _Faces:
             from .faces import PROP_STARTS
             self.props[PROP_STARTS] = np.asarray(arrays[f"f{mid}"])
 
+    @classmethod
+    def merged(cls, arrays, members):
+        """A sub-assembly made one object (``build._merged_mesh``): its members' faces one after the other."""
+        from . import faces
+        out = cls.__new__(cls)
+        pos, tri, starts, n = [], [], [0], 0
+        for mid, m in members:
+            one = cls(arrays, mid)
+            first = faces.face_starts(one) if faces.PROP_STARTS in one else np.array([0, len(one.tri)])
+            starts += (np.asarray(first)[1:] + starts[-1]).tolist()
+            pos.append(one.pos @ m[:3, :3].T + m[:3, 3])
+            tri.append(one.tri + n)
+            n += len(one.pos)
+        out.pos, out.tri = np.concatenate(pos), np.concatenate(tri)
+        out.vertices, out.loops = cls._List(len(out.pos), out.pos), cls._List(out.tri.size, out.tri)
+        out.polygons, out.props = range(len(out.tri)), {faces.PROP_STARTS: np.array(starts)}
+        return out
+
     def __contains__(self, key) -> bool:
         return key in self.props
 
@@ -331,18 +365,20 @@ def on_changed(pairs, arrays) -> list:
     for o, n in pairs:
         ob, node = o["ob"], n["ob"]
         mid = getattr(node, "mid", -1)
-        if ob.type != "MESH" or ob.data is None or mid < 0:
+        members = getattr(node.data, "members", None)
+        if ob.type != "MESH" or ob.data is None or (mid < 0 and not members):
             continue
         me = ob.data
         painted = me.name not in done and faces._worth_keeping(me, [ob])
         stuck = [it for attr in ("fresing_decals", "fresing_screens")
                  for it in [*(getattr(me, attr, ()) if me.name not in done else ()), *getattr(ob, attr, ())]]
         done.add(me.name)
-        if (not painted and not stuck) or f"p{mid}" not in arrays:
+        if (not painted and not stuck) or (not members and f"p{mid}" not in arrays):
             continue
-        new = read.get(mid)
+        key = id(node.data) if members else mid
+        new = read.get(key)
         if new is None:
-            new = read[mid] = _Faces(arrays, mid)
+            new = read[key] = _Faces.merged(arrays, members) if members else _Faces(arrays, mid)
         if painted and not faces.same_faces(me, new):
             paint.append(_name(ob))
         for it in stuck:

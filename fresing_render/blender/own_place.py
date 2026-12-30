@@ -67,12 +67,16 @@ class Family:
             self._parts[key] = (out, n)
         return self._parts[key]
 
-    def single(self, asm) -> list:
-        """The parts below ``asm`` that are the only ones of their shape and of their name in the whole model."""
+    def often(self) -> tuple:
+        """({shape: how many parts of the whole model have it}, {name: the same})."""
         if self._often is None:
             every = [r for r in self.recs if r["kind"] == "part" and r.get("shape")]
             self._often = _count(r["shape"] for r in every), _count(r["leaf"] for r in every)
-        shapes, names = self._often
+        return self._often
+
+    def single(self, asm) -> list:
+        """The parts below ``asm`` that are the only ones of their shape and of their name in the whole model."""
+        shapes, names = self.often()
         key = id(asm)
         if key not in self._single:
             self._single[key] = [r for r in self.parts(asm)[0] if shapes[r["shape"]] == 1 and names[r["leaf"]] == 1]
@@ -248,38 +252,72 @@ def _spoken_for(pa, pb, paired: dict, fo: Family, fn: Family) -> tuple:
 
 
 def _fit(a, b, fo: Family, fn: Family, paired: dict, way=None) -> tuple | None:
-    """How well the new assembly ``b`` stands for the old one ``a``: a tuple to compare, None = not at all. First the
-    parts of the same shape at the same place inside it (or in the model), then the same shapes anywhere, the same
-    number of assemblies inside, its own name, its parent, its parts' names. Which one of several equals it is, its place
-    says (``_which``). ``way``: how the assembly around it moved."""
+    """How well the new assembly ``b`` stands for the old one ``a``: (a tuple to compare, sure?), None = not at all. First
+    the parts of the same shape at the same place inside it (or in the model), then the same shapes anywhere, the same
+    number of assemblies inside, its own name, its parent, its parts' names. ``way``: how the assembly around it moved.
+
+    Two assemblies that hold the same screws are not the same one: most of the parts AND most of the different shapes
+    must agree. **Sure** needs proof: its name, its place (where ``way`` puts it), or shapes that are its own – nowhere
+    else in the model. A deleted module and an equal new one across the hall have none of these."""
     pa, na = fo.parts(a)
     pb, nb = fn.parts(b)
     pa, pb = _spoken_for(pa, pb, paired, fo, fn)
     if not pa or not pb:
         return None
     ca, cb = _groups(pa, _shape), _groups(pb, _shape)
+    la, lb = _groups(pa, _leaf), _groups(pb, _leaf)
     same = _shared(ca, cb)
     most = max(len(pa), len(pb))
+    way = np.eye(4) if way is None else way
+    there = _in_place(pa, pb, way)
+    near = 2 * there >= most and there >= 2 or there == most
+    known = _known(a, b, fo, fn)
+    half = same == min(len(pa), len(pb)) and _rest_of(ca, cb, la, lb, fo, fn)
 
-    def enough(n: int) -> bool:                    # more than half; half of a few when it is no single part
-        return 2 * n > most or (2 * n == most and n >= 2)
-    if not enough(same):                           # many changed shapes: the names say as much
-        if not enough(_shared(_groups(pa, _leaf), _groups(pb, _leaf))) and not _known(a, b, fo, fn):
-            return None
-    own = _in_place(pa, pb, mat(b) @ np.linalg.inv(mat(a)))
-    here = _in_place(pa, pb, np.eye(4))
-    inside = max(own, here)
+    def agree(x: dict, y: dict) -> bool:
+        n, kinds = _shared(x, y), len(x.keys() & y.keys())
+        if 2 * n > most and 2 * kinds > max(len(x), len(y)):
+            return True
+        return (near or half) and 2 * n >= most and n >= 2   # half of a few, at the place where it has to be, or its own
+    if not agree(ca, cb) and not agree(la, lb) and not known:     # (many changed shapes: the names say as much)
+        return None
+    inside = max(_in_place(pa, pb, mat(b) @ np.linalg.inv(mat(a))), _in_place(pa, pb, np.eye(4)))
     if 2 * inside <= same:                         # neither: did they all go the same way inside it?
         base = mat(b) @ np.linalg.inv(mat(a))
         inside = max([inside] + [_in_place(pa, pb, m) for m in shifts(pa, pb, base, 1)])
-    if not enough(inside) and not _known(a, b, fo, fn):
+    if 2 * inside <= most and not near and not known and not (half and 2 * inside >= most):
         return None
-    names = len({r["leaf"] for r in pa} & {r["leaf"] for r in pb})
+    names = len(la.keys() & lb.keys())
     ua, ub = fo.up[id(a)], fn.up[id(b)]
     kin = (ua is None and ub is None) or (ua is not None and ub is not None and paired.get(id(ua)) == id(ub))
-    sure = same >= 2 or names > 0 or 2 * here > same or a["leaf"] == b["leaf"] or (
-        way is not None and 2 * _in_place(pa, pb, way) > same)
+    sure = known or near or half or a["leaf"] == b["leaf"] or _its_own(ca, cb, la, lb, fo, fn)
     return (inside, same, -abs(na - nb), int(a["leaf"] == b["leaf"]), int(kin), names), sure
+
+
+def _own_keys(x: dict, often: dict) -> set:
+    return {k for k, v in x.items() if often.get(k, 0) == len(v)}
+
+
+def _rest_of(ca: dict, cb: dict, la: dict, lb: dict, fo: Family, fn: Family) -> bool:
+    """One of the two is what is left of the other (half its modules were deleted): most of what both have is nowhere else
+    in the model, and it is of two kinds or more – not just the same screws."""
+    for x, y, what in ((ca, cb, 0), (la, lb, 1)):
+        both = x.keys() & y.keys()
+        own = both & _own_keys(x, fo.often()[what]) & _own_keys(y, fn.often()[what])
+        if len(own) >= 2 and 2 * len(own) >= len(both):              # (one kind alone may be the only screws there are)
+            return True
+    return False
+
+
+def _its_own(ca: dict, cb: dict, la: dict, lb: dict, fo: Family, fn: Family) -> bool:
+    """Do most of the shapes – or of the part names – that are nowhere else in the model agree? Screws and the parts of
+    equal modules are everywhere: they say what kind of assembly it is, not which one."""
+    for (x, y), what in (((ca, cb), 0), ((la, lb), 1)):
+        mine, its = _own_keys(x, fo.often()[what]), _own_keys(y, fn.often()[what])
+        both = mine & its
+        if both and 2 * len(both) > max(len(mine), len(its)):
+            return True
+    return False
 
 
 def _middle(parts) -> tuple:
@@ -290,7 +328,7 @@ def which(olds, news, way: np.ndarray, middle_old=None, middle_new=None) -> tupl
     """Several equal ones (index lists fit each other): which is which, by where they stand. ({i: j}, still open?).
 
     ``way``: where the assembly around them went. What stands where that puts it is it, when no other motion explains more
-    of them; one other motion that explains three or more, and the way less than half as many, is taken too. When both
+    of them; another motion that explains three or more is taken only when nothing else explains half as many. When two
     explain a fair number – five posts moved one pitch: four of five stand where another one stood – nobody can say."""
     po = [_points(olds, "pos"), _points(olds) if middle_old is None else np.array(middle_old, dtype=np.float64)]
     pn = [_points(news, "pos"), _points(news) if middle_new is None else np.array(middle_new, dtype=np.float64)]
@@ -310,12 +348,10 @@ def which(olds, news, way: np.ndarray, middle_old=None, middle_new=None) -> tupl
                     used.add(j)
         return got
     while io and jn:
-        if len(io) == len(jn) == 1 and out:         # the only one left on both sides
-            out[io[0]] = jn[0]
-            return out, False
         main = max((hits(way, k) for k in (0, 1)), key=len)
         tried: list = []
         best: list = []
+        second = 0                                  # what the best motion that says something else explains
         for k in (0, 1):
             a, b = _go(way, po[k][io]), pn[k][jn]
             for x in range(min(len(a), TRIES)):
@@ -326,13 +362,16 @@ def which(olds, news, way: np.ndarray, middle_old=None, middle_new=None) -> tupl
                     tried.append(d)
                     got = hits(_shift(d) @ way, k)
                     if not best or len(got) > len(best[0]):
+                        second = max(second, len(best[0]) if best else 0)
                         best = [got]
-                    elif len(got) == len(best[0]) and got not in best:
-                        best.append(got)
+                    elif got not in best:
+                        second = max(second, len(got))
+                        if len(got) == len(best[0]):
+                            best.append(got)
         n = len(best[0]) if best else 0
         if main and len(main) >= n:
             take = main
-        elif n >= 3 and 2 * len(main) < n and len(best) == 1:
+        elif n >= 3 and 2 * max(len(main), second) < n and len(best) == 1:
             take = best[0]
         else:
             return out, True
@@ -372,9 +411,9 @@ def _count(items) -> dict:
     return out
 
 
-def by_content(olds, news, fo, fn, paired, way_of) -> tuple:
+def by_content(olds, news, fo, fn, paired, way_of, partner=None) -> tuple:
     """([(old, new)], [(old, new)] that fit equally well or too weakly to say) for assemblies, by what they hold.
-    ``way_of(old)``: how the assembly around it moved."""
+    ``way_of(old)``: how the assembly around it moved; ``partner``: the pairs so far, {id(old): new}."""
     hold: dict = {}
     for j, b in enumerate(news):
         for s in _marks(fn.parts(b)[0]):
@@ -383,11 +422,14 @@ def by_content(olds, news, fo, fn, paired, way_of) -> tuple:
     for j, b in enumerate(news):
         whole.setdefault(_signature(fn.parts(b)[0]), set()).add(j)
     score: dict = {}
-    weak: list = []
+    weak: set = set()
+    many: dict = {}                                # more equal ones than are looked at one by one: by their places alone
     for i, a in enumerate(olds):
         mine = _marks(fo.parts(a)[0])
-        there = set(whole.get(_signature(fo.parts(a)[0]), ()))
+        sign = _signature(fo.parts(a)[0])
+        there = set(whole.get(sign, ()))
         if len(there) > COMMON:
+            many.setdefault(sign, []).append(i)
             there = set()
         for s in mine:
             js = hold.get(s)
@@ -397,19 +439,119 @@ def by_content(olds, news, fo, fn, paired, way_of) -> tuple:
             f = _fit(a, news[j], fo, fn, paired, way_of(a))
             if f is None:
                 continue
-            if f[1]:
-                score[(i, j)] = f[0]
-            else:
-                weak.append((i, j))
+            score[(i, j)] = f[0]
+            if not f[1]:
+                weak.add((i, j))
     pairs, stuck = best_first(score)
-    more, stuck = _by_place(stuck, olds, news, fo, fn, way_of)
-    pairs = sorted(pairs + more, key=lambda ij: score[ij], reverse=True)       # the best first: they say most of the rest
-    gi, gj = {i for i, _j in pairs}, {j for _i, j in pairs}
-    stuck += [(i, j) for i, j in weak if i not in gi and j not in gj]
+    stuck += [ij for ij in pairs if ij in weak]    # alike, but nothing says it is this one: its place has to
+    pairs = [ij for ij in pairs if ij not in weak]
+    partner = partner or {}
+    more, stuck = _by_place(stuck, olds, news, fo, fn, way_of, partner)
+    last, stuck = _last_of_its_kind(stuck, olds, news, fo, fn, way_of, partner)
+    pairs = sorted(pairs + more + last, key=lambda ij: score[ij], reverse=True)       # the best first: they say most
+    for sign, io in many.items():
+        got, still = _lot(io, sorted(whole[sign]), olds, news, fo, fn, way_of, partner)
+        pairs += got
+        stuck += still
     return [(olds[i], news[j]) for i, j in pairs], [(olds[i], news[j]) for i, j in stuck]
 
 
-def _by_place(stuck, olds, news, fo, fn, way_of) -> tuple:
+def _last_of_its_kind(stuck, olds, news, fo, fn, way_of, partner: dict) -> tuple:
+    """One old and one new assembly of the same content are left, and every other of their kind has its partner (the user
+    said which): they are each other's – when the others went somewhere else too. Where the others stand still, one was
+    deleted and one added just as likely: asked."""
+    ni, nj = _count(i for i, _j in stuck), _count(j for _i, j in stuck)
+    pairs = []
+    for i, j in stuck:
+        sign = _signature(fo.parts(olds[i])[0])
+        if ni[i] != 1 or nj[j] != 1 or sign != _signature(fn.parts(news[j])[0]):
+            continue
+        others = [o for o in fo.recs if id(o) in partner and _signature(fo.parts(o)[0]) == sign]
+        if others and not any(_at(o, partner[id(o)], way_of(o)) for o in others):
+            pairs.append((i, j))
+    return pairs, [ij for ij in stuck if ij not in pairs]
+
+
+ASKED = 8                        # new ones named for one old one at most
+
+
+def _lot(io, jn, olds, news, fo, fn, way_of, partner) -> tuple:
+    """Many equal assemblies (index lists ``io``, ``jn``), told apart by where they stand: ([(i, j)], [(i, j)] open – for
+    each old one the few new ones nearest to it)."""
+    pairs: list = []
+    lots: list = []
+    for i in io:                                   # those whose surroundings went the same way belong together
+        w = way_of(olds[i])
+        for t in lots:
+            if np.allclose(t[0], w, atol=1e-6):
+                t[1].append(i)
+                break
+        else:
+            lots.append((w, [i]))
+    used: set = set()
+    left: list = []
+    for w, some in lots:
+        free = [j for j in jn if j not in used]
+        got, still = _told_apart([olds[i] for i in some], [news[j] for j in free], w, fo, fn, partner)
+        if len(lots) > 1:                          # several rows: only what stands where its own row went
+            got = {a: b for a, b in got.items() if _at(olds[some[a]], news[free[b]], w)}
+            still = len(got) < len(some)
+        pairs += [(some[a], free[b]) for a, b in got.items()]
+        used |= {free[b] for b in got.values()}
+        if still:
+            left += [i for a, i in enumerate(some) if a not in got]
+    free = [j for j in jn if j not in used]
+    if not left or not free:
+        return pairs, []
+    at = _points([news[j] for j in free], "pos")
+    stuck = []
+    for i in left:
+        d = np.linalg.norm(at - _go(way_of(olds[i]), _points([olds[i]], "pos")), axis=1)
+        stuck += [(i, free[k]) for k in np.argsort(d, kind="stable")[:ASKED]]
+    return pairs, stuck
+
+
+def _at(o, n, way) -> bool:
+    return float(np.linalg.norm(_go(way, _points([o], "pos")) - _points([n], "pos"))) <= TOL
+
+
+def _kin_ways(sign, fo: Family, partner: dict, most: int = 3) -> list:
+    """The ways the equals of these went that are paired already (by name, or the user said which), most shared first."""
+    out: list = []
+    for o in fo.recs:
+        n = partner.get(id(o))
+        if n is None or o["kind"] != "assembly" or _signature(fo.parts(o)[0]) != sign:
+            continue
+        m = mat(n) @ np.linalg.inv(mat(o))
+        for t in out:
+            if np.allclose(t[1], m, atol=1e-3):
+                t[0] += 1
+                break
+        else:
+            out.append([1, m])
+    out.sort(key=lambda t: -t[0])
+    return [m for _n, m in out[:most]]
+
+
+def _told_apart(olds, news, way, fo, fn, partner: dict) -> tuple:
+    """``which`` for assemblies; what that leaves open goes the way their equals went: one answer decides a whole row."""
+    mo, mn = [_middle(fo.parts(o)[0]) for o in olds], [_middle(fn.parts(n)[0]) for n in news]
+    got, still = which(olds, news, way, mo, mn)
+    if not still or not partner:
+        return got, still
+    for m in _kin_ways(_signature(fo.parts(olds[0])[0]), fo, partner):
+        io = [i for i in range(len(olds)) if i not in got]
+        jn = [j for j in range(len(news)) if j not in set(got.values())]
+        if not io or not jn:
+            break
+        more, still = which([olds[i] for i in io], [news[j] for j in jn], m, [mo[i] for i in io], [mn[j] for j in jn])
+        got.update({io[a]: jn[b] for a, b in more.items()})
+        if not still:
+            break
+    return got, still
+
+
+def _by_place(stuck, olds, news, fo, fn, way_of, partner) -> tuple:
     """The equals of ``best_first`` told apart by where they stand, each lot that belongs together by itself."""
     pairs: list = []
     left: list = []
@@ -428,8 +570,7 @@ def _by_place(stuck, olds, news, fo, fn, way_of) -> tuple:
         ways = [way_of(olds[i]) for i in io]
         got, still = {}, True
         if all(np.allclose(w, ways[0], atol=1e-6) for w in ways):
-            got, still = which([olds[i] for i in io], [news[j] for j in jn], ways[0],
-                               [_middle(fo.parts(olds[i])[0]) for i in io], [_middle(fn.parts(news[j])[0]) for j in jn])
+            got, still = _told_apart([olds[i] for i in io], [news[j] for j in jn], ways[0], fo, fn, partner)
         got = {(io[a], jn[b]) for a, b in got.items() if (io[a], jn[b]) in lot}
         pairs += sorted(got)
         if still:
@@ -572,7 +713,7 @@ class Matcher:
             news = self._free(self.new, self.used_new, "assembly")
             if not olds or not news:
                 return
-            sure, open_ = by_content(olds, news, self.fo, self.fn, self.paired, self._way_around)
+            sure, open_ = by_content(olds, news, self.fo, self.fn, self.paired, self._way_around, self.partner)
             asked = {id(o) for o, _n in open_}     # nobody can say which the assembly around it is: nor what is in it
             sure = [(o, n) for o, n in sure if not any(id(u) in asked for u in self._above(o))]
             if not sure:                           # the same name in the same place, under another assembly now. Not
