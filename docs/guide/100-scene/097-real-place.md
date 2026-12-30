@@ -33,12 +33,34 @@ water stands: **Low**, **Mean** or **High** of the nearest tide gauge, or a leve
 today's water. Press **Make it again** after a change. Land that lies lower than the sea (a polder) is lifted to just over the
 water; the page says how much.
 
-**What is not there, and what is a guess** at the bottom names it: bridges and tunnels are left open for now, some things the map
-has are not made, and which building heights are guesses because the map does not say them. Houses have walls and a roof but no
+**What is not there, and what is a guess** at the bottom names it: a bridge or tunnel that could not be built and why, some things the
+map has that are not made, and which building heights are guesses because the map does not say them. Houses have walls and a roof but no
 windows or doors: add them on the **Workshop** tab where the camera comes close. The ground ends at the edge of the
 square.
 
-**Again, or another size.** If you changed something by hand since the place was made, the page names it and asks: **Replace** or
+<a id="real-place-pieces"></a>
+#### Bridges, quays, fences and gardens
+
+A place comes with the things that make it look lived in:
+
+- **Bridges** with a deck, piers and railings, joined to their streets, with room below for what passes under. A pier never
+  stands in a street, on the rails or in water; a bridge that needs one there stays open and is named.
+- **Tunnels**: the street goes down between two walls to a dark opening. Where there is no room for that it stays a gap and is
+  named.
+- **Quay walls** with bollards, rubber fenders and ladders, where the map says quay or where a harbour's water meets paving. A
+  narrow jetty stands on piles.
+- **Fences, walls and hedges** where the map has them, with a gate where a street or path goes through.
+- **Gardens** behind houses that stand alone or in a row: lawn, a hedge or a low fence, a path to the door, now and then a shed. The
+  map does not know them: **they are a guess**. Switch them off with **Gardens behind the houses** in box **4 Make** before you
+  make the place. Harbours and industry get none.
+
+To change one: open the fold **Bridges, quays, fences, gardens** at the bottom of the page, press **Click a piece in the view** and
+click it. **Change…** shows what that piece has: a fence's kind and height, a quay's bollards, a bridge's railing, a garden's
+hedge, path and shed. **Remove** takes it away, **Remove all gardens** takes all of them. **Ctrl+Z** brings everything back.
+
+<img src="img/real_place_pieces.png" alt="Brick houses in a row with hedges, low fences, slab paths to the doors and a small wooden shed, seen from above the gardens">
+
+**Again, or another size.** If you changed something by hand since the place was made (a waterfall you added counts too), the page names it and asks: **Replace** or
 **Keep it**. The map and the heights are kept in the folder `<project>_place` beside your project; give it along
 when you give the project to a colleague who wants to make the place again.
 

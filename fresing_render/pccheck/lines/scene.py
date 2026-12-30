@@ -3466,6 +3466,37 @@ def maker_real_place(ctx):
     return f"{note}; made in {MP.TIMES['all']:.1f} s, longest step {MP.TIMES['longest']:.1f} s; render {info['seconds']} s"
 
 
+@line("maker.place_pieces", "Bridges, quays, fences and gardens of a real place", "next",
+      what="The invented village again, 300 x 300 m: its gardens drawn, a hedge made a brick wall and one garden removed (the page "
+           "must say so before a new Make), an invented bridge on piers and a quay wall with bollards put on its meadow; rendered "
+           "small (processor, draft): judge the hedges, fences, paths and sheds behind the brick houses", order=2598)
+def maker_place_pieces(ctx):
+    import bpy
+
+    from ...blender import make_place as MP, maker_extras as MX, maker_terrain as MT, ops_extras as OX, ops_real_place as O
+    from ...core import area_pieces as A, extra_pieces as X
+    scene = ctx.fresh(CRANE_A)
+    _check(hasattr(bpy.ops.fresing, "extra_change"), "the page's Change… button is missing")
+    O.set_up_test(scene)
+    note = OX.check_test(scene)
+    ctx.metric("real_place.pieces", len(MX.pieces(scene)), "pieces")
+    scene.camera = OX.test_camera(scene, "PC check gardens")
+    _small_output(scene.fresing)
+    info = _cpu_still(ctx, scene, "maker_place_pieces", "Gardens behind the village's houses (processor, draft)", model_check=False)
+    g = [s for s in MX.pieces(scene) if isinstance(s, X.Garden) and s.style == "hedge"]
+    MX.change(scene, g[0].id, style="brick")
+    MX.remove(scene, g[1].id)
+    _check(MP.changes(scene) == ["2 bridges, quays, fences or gardens"], f"the page would say: {MP.changes(scene)}")
+    x, y = O.TEST_MACHINE
+    z = float(MT.current(scene).height(x, y))
+    for st in (X.Bridge(points=((x - 25, y - 14), (x + 15, y - 14)), levels=(z + 5, z + 5), piers=(12.0, 28.0), id="check bridge"),
+               A.Quay(points=((x - 20, y + 14), (x + 10, y + 14)), level=z - 2, top=z, id="check quay")):
+        MX.add(scene, st)
+        ob = next(o for o in MX.objects(scene) if o[MX.TAG] == st.id)
+        _check(len(ob.data.polygons) > 50, f"{st.id} is not drawn")
+    return f"{note}; render {info['seconds']} s"
+
+
 @line("maker.without_model", "Surroundings maker without a model: the place first, the machine later", "0.2.577",
       what="An empty project: a 30 x 20 m workshop made with Make the workshop (its middle on the origin), the side "
            "panel's sections that light up (5 Scene & Render, not 2 Structure), Make > Picture of the workshop alone "

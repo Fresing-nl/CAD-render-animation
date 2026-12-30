@@ -259,6 +259,32 @@ class FRESING_OT_extra_no_gardens(OP._Op, bpy.types.Operator):
         return {"FINISHED"}
 
 
+# ------------------------------------------------------------------------- the invented village (tour, PC check, pictures)
+
+def test_camera(scene, name: str):
+    """Over the back gardens of the invented village, the houses behind them."""
+    from mathutils import Vector
+    from . import cameras
+    t = MT.current(scene)
+    a, b = GARDENS_FROM, GARDENS_TO
+    cam = cameras.add_camera(scene, "HIGH", 32.0, name)
+    at, to = Vector((*a, t.height(*a) + 9.0)), Vector((*b, t.height(*b) + 0.8))
+    cam.matrix_world = (to - at).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    cam.matrix_world.translation = at
+    return cam
+
+
+def check_test(scene) -> str:
+    """The invented village's pieces in numbers; raises when they are not there."""
+    g = [s for s in MX.pieces(scene) if isinstance(s, X.Garden)]
+    drawn = {str(o[MX.TAG]) for o in MX.objects(scene) if len(o.data.polygons)}
+    if len(g) < 20 or any(s.id not in drawn for s in g):
+        raise RuntimeError(f"{plural(len(g), 'garden')}, {len(drawn)} pieces drawn: the village has more")
+    return f"{plural(len(g), 'garden')}, {sum(bool(s.shed) for s in g)} with a shed"
+
+
+GARDENS_FROM, GARDENS_TO = (-66.0, -122.0), (-32.0, -88.0)      # a row of brick houses, its back gardens in front
+
 MAKER_PROPS = {
     "place_gardens": BoolProperty(
         name="Gardens behind the houses", default=True,
