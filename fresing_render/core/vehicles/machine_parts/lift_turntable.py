@@ -311,12 +311,6 @@ def eased(pts, r, long, seg):
     return rounded(P, R, seg)
 
 
-def cut_x(f, a, b, z, r):
-    """What of a body lies between two x and over ``z``, the new edges round with ``r``."""
-    from .truck_big_cab import meet
-    return meet(f, ext([(a, z), (b, z), (b, 9), (a, 9)], SIDE, -9, 9, 0), r)
-
-
 def _edge(a, ga, b, gb, r):
     """Inside two bodies given their distances and ways out, the edge between them round with ``r`` at whatever angle they meet, and its own way out."""
     w = (a > b)[:, None]
@@ -344,21 +338,55 @@ def _edge(a, ga, b, gb, r):
     return out, g
 
 
-def three_views(side, plan, front, r, last, ends, press=(), deep=.010, soft=.030, drop=None):
+class Flat:
+    """The distance to an outline and the way out of it, looked up between points worked out once: on a round of radius R off by about (step / R)² - many times quicker than asking the outline."""
+    def __init__(self, o, step, pad=.12):
+        f, P = K._Outline(np.asarray(o, float)), np.asarray(o, float)[:, :2]
+        step = max(step, np.ptp(P, 0).max() / 900)
+        self.box, self.lo, self.h = (P.min(0), P.max(0)), P.min(0) - pad, step
+        self.n = np.ceil((P.max(0) + pad - self.lo) / step).astype(int) + 1
+        at = self.lo + np.stack(np.meshgrid(*(np.arange(n) for n in self.n), indexing="ij"), 2).reshape(-1, 2) * step
+        d = f(at)
+        g = np.stack(np.gradient(d.reshape(self.n), step), 2).reshape(-1, 2)
+        k, f.few = np.flatnonzero(np.abs(d) < .20), None                     # where a skin or its roundings can be: exactly (an outline reads the rest from a coarse field, with a step of half a millimetre where that begins)
+        true = lambda P: np.concatenate([f(P[i:i + 4000]) for i in range(0, len(P), 4000)]) if len(P) else np.zeros(0)            # noqa: E731
+        d[k] = true(at[k])
+        for j in (0, 1):
+            e = np.eye(2)[j] * 1e-4
+            g[k, j] = (true(at[k] + e) - true(at[k] - e)) / 2e-4
+        self.T = np.concatenate([d[:, None], g], 1)
+
+    def __call__(self, q, ways=False):
+        p = (q - self.lo) / self.h
+        i = np.clip(np.floor(p).astype(int), 0, self.n - 2)
+        p = p - i
+        over = np.maximum(np.abs(p - .5) - .5, 0)
+        p = np.clip(p, 0, 1)
+        at, d, g = i[:, 0] * self.n[1] + i[:, 1], 0.0, 0.0
+        for a, b in ((0, 0), (0, 1), (1, 0), (1, 1)):
+            u, v = p[:, 0] - a, p[:, 1] - b
+            w, c = (1 - np.abs(u)) * (1 - np.abs(v)), self.T[at + a * self.n[1] + b]
+            d = d + w * (c[:, 0] + .5 * self.h * (u * c[:, 1] + v * c[:, 2]))
+            if ways:
+                g = g + w[:, None] * c[:, 1:]
+        d = d + self.h * np.hypot(over[:, 0], over[:, 1])
+        return (d, g) if ways else d
+
+
+def three_views(side, plan, front, r, last, ends, press=(), deep=.010, soft=.030, drop=None, cut=None):
     """What lies inside a side view (x, z), a top view (x, y) and an end view (y, z) at once and between the ``ends`` = (y from, y to), every edge round with ``r``, the end view's with ``last``; ``press`` = outlines in the side view
-    the skin is pressed in by ``deep``, over ``soft`` metres; ``drop`` = (x, how much lower the end view lies there, its slope), so that a shoulder runs along with a roof that slopes. The same as three ``meet``, worked out in one go: many times quicker."""
+    the skin is pressed in by ``deep``, over ``soft`` metres; ``drop`` = (x, how much lower the end view lies there, its slope), so that a shoulder runs along with a roof that slopes; ``cut`` = (x from, x to, z from, r): only what lies between two seams and over ``z``, those edges round with ``r``. The same as three ``meet``, worked out in one go: many times quicker."""
     from .truck_big_cab import Sd
-    V = [(K._Outline(np.asarray(o, float)), ax) for o, ax in ((side, (0, 2)), (plan, (0, 1)), (front, (1, 2)))]
-    marks = [K._Outline(np.asarray(o, float)) for o in press]
+    V = [(o if isinstance(o, Flat) else Flat(o, .004), ax) for o, ax in ((plan, (0, 1)), (side, (0, 2)), (front, (1, 2)))]            # the sharp upright edge at the slot first: rounded last it keeps a crease
+    marks = [o if isinstance(o, Flat) else Flat(o, .004) for o in press]
     y0, y1 = ends
     wide = min(abs(y0), abs(y1)) + 1.2 * r
 
     def way(o, ax, P, d):
         """Which way out of a view it is at these places."""
-        q, g, e = P[:, ax], np.zeros((len(P), 3)), 2e-4
+        g = np.zeros((len(P), 3))
         k = np.flatnonzero(d > -2.0 * last)
-        for j in (0, 1) if len(k) else ():
-            g[k, ax[j]] = (o(q[k] + np.eye(2)[j] * e) - d[k]) / e
+        g[np.ix_(k, ax)] = o(P[np.ix_(k, ax)], True)[1]
         if drop is not None and ax == (1, 2) and len(k):
             g[k, 0] = g[k, 2] * np.interp(P[k, 0], drop[0], drop[2])
         g[k] /= np.maximum(np.linalg.norm(g[k], axis=1, keepdims=True), 1e-9)
@@ -382,14 +410,36 @@ def three_views(side, plan, front, r, last, ends, press=(), deep=.010, soft=.030
             for (o, ax), c in zip(V, D[1:]):
                 e, g = _edge(e, g, c[k], way(o, ax, lies(Q) if ax == (1, 2) else Q, c[k]), last if ax == (1, 2) else r)
             d[k] = e
+        near, lean = k, g if len(k) else None
         for o in marks:
             k = np.flatnonzero(np.abs(d) < .05)
             t = np.clip(-o(P[k][:, (0, 2)]) / soft, 0, 1)
             w = np.clip((np.abs(P[k, 1]) - wide) / .16, 0, 1)       # only on the outer side
             d[k] += deep * t * t * t * (t * (6 * t - 15) + 10) * w * w * (3 - 2 * w)
-        return d
-    S = np.asarray(side)
-    return Sd(f, np.array([S[:, 0].min(), y0, S[:, 1].min()]), np.array([S[:, 0].max(), y1, S[:, 1].max()]))
+        if cut is None:
+            return d
+        a, b, z, rc = cut
+        E = np.stack([a - P[:, 0], P[:, 0] - b, z - P[:, 2]], 1)
+        flat = E.max(1)
+        k = near[np.abs(flat[near]) < 2 * rc]
+        out = np.maximum(d, flat)
+        if len(k):
+            at = np.zeros(len(P), int)
+            at[near] = np.arange(len(near))
+            g, e = lean[at[k]], d[k]
+            for o in marks:                                                  # where it is pressed in the skin leans another way
+                q, n = o(P[k][:, (0, 2)], True)
+                t = np.clip(-q / soft, 0, 1)
+                g = g - (np.where(np.abs(P[k, 1]) > wide, deep / soft, 0) * 30 * t * t * (1 - t) ** 2)[:, None] * np.stack([n[:, 0], 0 * q, n[:, 1]], 1)
+            x = E[k, 0] > E[k, 1]
+            c, n = _edge(np.maximum(E[k, 0], E[k, 1]), np.where(x, -1.0, 1.0)[:, None] * np.array([1.0, 0, 0]), E[k, 2], np.tile([0, 0, -1.0], (len(k), 1)), rc)
+            size = np.linalg.norm(g, axis=1, keepdims=True)
+            out[k] = _edge(e, g / np.maximum(size, 1e-9), c, n, rc)[0]
+        return out
+    (x0, z0), (x1, z1) = V[1][0].box
+    if cut is not None:
+        x0, x1, z0 = max(x0, cut[0]), min(x1, cut[1]), max(z0, cut[2])
+    return Sd(f, np.array([x0, y0, z0]), np.array([x1, y1, z1]))
 
 
 def roof_line(side, top):
@@ -440,21 +490,29 @@ def hoods(m, v, P):
     else:                                                                    # a field pressed in, as such covers have it
         x1_, x0_ = P.x(s.press[1]), P.x(s.press[0])
         press, deep, soft = [rounded([(x0_, P.z(s.press[2])), (x1_, P.z(s.press[2])), (x1_ - .02, P.z(s.press[3]) - .14), (x1_ - .24, P.z(s.press[3]) - .03), (x0_, P.z(s.press[3]))], .13, 8)], .014, .050
-    skins = {}
+    skins, line = {}, roof_line(side, top)
+    if not m.light:
+        S3, press = [Flat(o, .003 if s.square else .004) for o in (side_o, plan_o, front_o)], [Flat(o, .003) for o in press]
+    twins = not m.light and abs(lo + hi) < 1e-6 and np.allclose(plan_o[:, 1].max(), -plan_o[:, 1].min())
     for e in BOTH:
         y0, y1 = sorted((e * (W + .05), hi if e > 0 else lo))
         cut = [([(max(x, a), max(z, z0)) for x, z in side_o], SIDE, y0, y1), (plan_o, TOP, z0, top + .2), (front_o, FRONT, a - .5, b + .5)]
-        f = skins[e] = None if m.light else three_views(side_o, plan_o, front_o, r, r if s.square else .11, (y0, y1), press, deep, soft, roof_line(side, top))
+        body = None if m.light else lambda cut: three_views(*S3, r, r if s.square else .11, (y0, y1), press, deep, soft, line, cut)            # noqa: E731, B023
+        skins[e] = None if m.light else body(None)
         for x1, x0 in zip(cuts, cuts[1:]):
             if m.light:
                 m.add(shell("HOOD", "body", [*cut, (rect(x0, 0, x1, 9, 0, 1), SIDE, -9, 9)]))
                 continue
-            q = cut_x(f, x0 + .003, x1 - .003, z0, .010)
+            if twins and e != BOTH[0]:                                       # the other one is its mirror image
+                continue
+            q = body((x0 + .003, x1 - .003, z0, .010))
             if m.close:
                 from .truck_small_hidden import skin
-                m.add(skin("HOOD", "body", q, .0085, most=.0002))
+                m.add(skin("HOOD", "body", q, .0095, rounds=5, most=.0002))
             else:
                 m.add(K.cast("HOOD", "body", q, .011, tol=1.2, even=2))
+        if twins and e != BOTH[0]:
+            m.add([p.mirrored() for p in m.parts[n0:] if p.name == "HOOD"])
         if m.near:                                                           # dark behind the seams
             for x in cuts[1:-1]:
                 m.add(rbox("SEAM", "dark", (.05, .10, top - z0 - .30 * P.k), (x, e * (side_at(skins[e], (x, (top + z0) / 2), W, e) - .075), (top + z0) / 2 - .05 * P.k), 0, 0))
