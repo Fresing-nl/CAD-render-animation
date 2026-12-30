@@ -64,7 +64,11 @@ def label(kind: str, node: dict) -> str:
     if kind == "shackle":
         return ("D shackle" if node.get("style") == "d" else "Bow shackle")
     if kind in ("chain", "wire") and node.get("diameter"):
-        return f"{title} {float(node['diameter']):g} mm"      # a name keeps its size in mm (0536e: names stay metric)
+        words = f"{title} {float(node['diameter']):g} mm"     # a name keeps its size in mm (0536e: names stay metric)
+        std = node.get("std")
+        if isinstance(std, dict) and clean(std.get("name")):      # task 0657e: a company's own size
+            words += (f" grade {node['grade']}" if kind == "chain" and node.get("grade") else "") + f" – {clean(std['name'])}"
+        return words
     if kind == "hoist":
         ref = str(node.get("ref") or "")
         return "Lever hoist" if clean(ref).startswith("LH") else "Chain hoist"

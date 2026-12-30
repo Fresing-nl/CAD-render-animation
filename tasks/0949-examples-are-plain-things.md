@@ -85,3 +85,34 @@ Also: the window tells a bar's thickness by half ("HOOK ROPE 0.14 mm" for a 28 m
 **Model · effort:** Opus, set low in this session; enough for it. No subagents.
 
 **GitHub:** one full run, green the first time (52576277087: 186 jobs, 28 min).
+
+### 0949b – The example of driving into the sea (29 Dec 2026)
+
+The example is now a plain box on two long tracks, with an air pipe that stays above the water and a simple share behind it
+(`tools/make_test_sea_box.py`, `test_sea_box.step`, 170 parts; the tracks are 0920's). Tour stop, PC-check line, guide picture, texts and
+tests use it. The old maker, both STEP files and their part names are gone. No function, setting or button changed.
+
+**What it does** (5 s film that begins in the water): 1.1 m deep, 1.9 m of room under the lid, tracks at most 16 mm off the ground or in
+it, trench 0.93 m, the sea moves up to 14 cm round it, box, share and tracks wet, lid and pipe dry.
+
+**What the old tests checked, and where that is now**
+
+| Before, on the old machine | Now |
+| --- | --- |
+| Tilting track sets stay on the ground under water; a track is one body in the water; sand on the links | on the box with two tracks, and on `test_tracksets.step` (four sets alone, nothing that digs) in the new `tests/test_wading_sets.py` |
+| A link's wet side is asked where it is drawn (every 9th link, 6 cm) | all 224 links of the four sets to 1 mm; on the box 6 cm, but for the upper run (open point 1) |
+| The largest flat part is the deck, beside a frame nearly as large | the lid; new: bare plates, a smaller one, one on the ground, a larger one |
+| Trench under water, wet and dry, same film after a jump and after opening, how deep at 2, 6 and 10 m, cut-away, Stop | the same tests on the box; new: the box is wet, the pipe dry |
+| 100 poses of machine and deck say what a project just opened says | the same poses, three of four with the lid picked by hand; else also "no deck", where the lid leans or lies too low to be one |
+| A deck 1 m thicker | 0.8 m thicker (at 1 m the narrow lid no longer counts as flat) |
+
+**Tested here** (4-core web machine): all sea tests, tour stop and its clash check (0), PC-check line (231 s with other tests beside it), guide
+tests, picture of the panel made again and looked at.
+
+**Left open, for the lead** (both were there before, neither is mended)
+1. **The upper run of a long track hangs in bows, the wet line does not know it.** Drawn, it lies up to 0.21 m lower than where
+   `wading_machine._links` asks for the water. The run on the ground fits to 1.4 cm. Tracks of 2.4 m do not hang.
+2. **Which part is the deck can depend on the picture shown.** `deck_of` measures "clear of the ground" from the machine's lowest part. With the
+   share in the ground that is the share, so a large plate lying 0.1 m over the ground is taken as the deck.
+
+**Model · effort:** Opus · Medium, right for it. No subagents.

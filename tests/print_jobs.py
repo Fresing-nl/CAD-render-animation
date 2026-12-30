@@ -101,6 +101,64 @@ def crane():
     return mk.model(), mk.JOINTS
 
 
+# ---- the four examples of the review of 29 Dec 2026 (task 1010, tasks/1007/b/REVIEW-2nd.md) ------------------------
+
+def upper():
+    """The example crane without its HOOK (the block stays): slews, two booms, a hanging part."""
+    root, table = crane()
+
+    def without(a):
+        a.children[:] = [c for c in a.children if c.node.name != "HOOK"]
+        for c in a.children:
+            if hasattr(c.node, "children"):
+                without(c.node)
+    without(root)
+    return root, table
+
+
+tilts = tilting_sets
+
+
+def _chain_parts(names):
+    """The named parts of ``test_chains.step``'s maker, each once: name -> node."""
+    import make_test_chains as mk
+    from fresing_render.demo_model import geom as g
+    got = {}
+    for node, _uid, W, _label, _path in g.walk(mk.model()):
+        if not isinstance(node, g.Asm) and node.name in names:
+            got[node.name] = node
+    return mk, got
+
+
+def slide():
+    """A tip that slides out between two plates, a wheel at both ends."""
+    mk, p = _chain_parts({"BOOM PLATES", "HEAD WHEEL", "TIP", "NOSE WHEEL"})
+    root, tip = mk.G.Asm("TEST.SLIDE"), mk.G.Asm("TIP.ASM")
+    root.add(p["BOOM PLATES"])
+    root.add(p["HEAD WHEEL"])
+    tip.add(p["TIP"])
+    tip.add(p["NOSE WHEEL"])
+    root.add(tip)
+    return root, [("Travel", "SLIDE", "TIP.ASM", mk.HEAD, (1.0, 0.0, 0.0), 0.0, 1200.0)]
+
+
+def wheels():
+    """Two wheels between two plates; both turn without end about a lying axle."""
+    mk, p = _chain_parts({"SPARE FRAME", "SPARE DRIVE", "SPARE IDLER"})
+    root = mk.G.Asm("TEST.WHEELS")
+    root.add(p["SPARE FRAME"])
+    table = []
+    for n, at in (("DRIVE", mk.SPARE[0]), ("IDLER", mk.SPARE[1])):
+        a = mk.G.Asm(f"{n}.ASM")
+        a.add(p[f"SPARE {n}"])
+        root.add(a)
+        table.append((n.capitalize(), "ROTATE", f"{n}.ASM", at, mk.Y, None, None))
+    return root, table
+
+
+REVIEW = (upper, tilts, slide, wheels)
+
+
 @functools.lru_cache(None)
 def _machine(make):
     from fresing_render.demo_model import geom as g
@@ -125,7 +183,7 @@ def _machine(make):
     for i, (name, kind, _asm, at, way, lo, hi) in enumerate(table):
         f = math.radians if kind == "ROTATE" else (lambda v: v / 1000.0)
         joints.append({"name": name, "kind": "TURN" if kind == "ROTATE" else "SLIDE", "origin": [x / 1000.0 for x in at],
-                       "axis": list(way), "parent": parent[i + 1], "child": i + 1, "lo": f(lo), "hi": f(hi),
+                       "axis": list(way), "parent": parent[i + 1], "child": i + 1, "lo": None if lo is None else f(lo), "hi": None if hi is None else f(hi),
                        "style": "THREAD" if name == "Hook" else "AUTO"})
     return parts, joints, meshes
 

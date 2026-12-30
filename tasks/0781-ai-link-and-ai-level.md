@@ -1,12 +1,12 @@
 # 0781 – The link for your AI app (M1) and a project's AI level
 
-**Who:** worker · **Status:** open – waits for 0775's results and 0780 · **Branch:** `task/0781-ai-link-and-ai-level`
+**Who:** worker · **Status:** open – can start (lead, 30 Dec 2026) · **Branch:** `task/0781-ai-link-and-ai-level`
 **Started by:** lead, 21 Dec 2026 (study 0750's M1; owner's picks 1, 2, 5)
 · **Model:** Opus · effort High (a new saved field in the project; a port on the user's PC)
 **Area:** new `core/helper_link.py`, `blender/helper_link.py`, `tests/test_helper_link*.py`; the AI level: one saved
 project field (`fields.json` kind), the title bar, Settings section by `SETTINGS_SECTIONS`.
 **Not:** the bridge and Claude Desktop extension (0782), add-on warnings (0783), an API key.
-**Waits for:** 0775's `RESULTS.md` (read it first; the lead may add to this brief) and 0780 merged.
+**Lead, 30 Dec 2026: it starts without 0775.** 0780 is on `main`. The owner's run on Windows (0775) has not been done since 21 December; what only Windows can show (rights of the link file, firewall, Claude Desktop's extension) goes in a list "for 0782" in the report, and 0782 still waits for the owner's run. When `tasks/0775/RESULTS.md` is there before you end, read it. New reason: 1021, an AI that looks at a generated world and improves it (`tasks/1021-an-ai-that-looks-at-the-world-and-improves-it.md`): its tools come later through the same link, so the link knows no tool by name and passes on pictures as well as text.
 **Independent check:** a **Claude breaker subagent** (project format + something that listens on a port) and the second
 AI's review after merge.
 
@@ -19,7 +19,7 @@ allowed – the app refuses anything more.
 ## Background (read only these)
 
 - `tasks/0750-study-real-model-mcp.md` sections 4, 5, 7 (M1) and 8; the prototype `tasks/0750/proto/mcp/app_link.py`,
-  `test_mcp.py` on the branch `claude/cool-babbage-gdty3m`; `tasks/0775/RESULTS.md`.
+  `test_mcp.py` on the branch `claude/cool-babbage-gdty3m`; `tasks/0775/RESULTS.md` when it is there.
 - The owner's picks (`tasks/ai_review_picks/PICKS.md`) 1, 2, 5.
 
 ## Do
@@ -40,7 +40,7 @@ allowed – the app refuses anything more.
 ## Done when
 
 - [ ] a Customer's model project refuses every call; Text only refuses pictures; tests for every level
-- [ ] the link: off by default, no port when off; tests from 0750 + 0775's Windows findings
+- [ ] the link: off by default, no port when off; tests from 0750
 - [ ] old projects open the same; `fields.json` kind; breaker findings fixed or listed
 - [ ] guide section; merged after a green full run; report filled in (model and effort, right or not)
 

@@ -469,6 +469,58 @@ def backups_makes_one(ctx):
            f"{len(kept)} kept, other files left alone"
 
 
+@line("backups.opens_first", "Restore: a backup is opened by a second Blender first; one cut off half-way is refused and "
+      "the project stays; a taken name is never written over", "0.2.730",
+      what="Saves a copy of the open project into a temporary folder and cuts a copy of that off half-way, as a power cut does. Checks "
+           "that a second, hidden Blender opens the whole one and refuses the other within a minute, that a copy onto a "
+           "file that is there is refused, and that 40 backups made in one minute get 40 names", order=1913)
+def backups_opens_first(ctx):
+    import time
+    from datetime import datetime
+
+    import bpy
+
+    from ...blender import backups, open_check
+    from ...core import backups as core
+    folder = os.path.join(ctx.work, "Open first é")
+    os.makedirs(folder, exist_ok=True)
+    whole, half = os.path.join(folder, "Whole é.blend"), os.path.join(folder, "Half é.blend")
+    if os.path.isfile(whole):
+        os.remove(whole)
+    before = bpy.data.filepath
+    backups.write_copy(whole)
+    _check(bpy.data.filepath == before, "the open project's file name changed with the copy")
+    with open(whole, "rb") as f:
+        data = f.read()
+    with open(half, "wb") as f:
+        f.write(data[:len(data) // 2])
+    t0 = time.perf_counter()
+    said = open_check.problem(whole)
+    secs = time.perf_counter() - t0
+    how = open_check.USED[0]
+    _check(said == "", f"a whole project was called broken: {said}")
+    _check(how == "blender", "the second Blender did not answer (the file's blocks were read instead)")
+    _check(open_check.problem(half) != "", "a project cut off half-way was called whole")
+    try:
+        core.copy_new(half, whole)
+        _check(False, "a copy was written over a file that is there")
+    except FileExistsError:
+        pass
+    when, names = datetime(2026, 12, 29, 14, 35, 10), set()
+    many = os.path.join(folder, "Many")
+    os.makedirs(many, exist_ok=True)
+    for _i in range(40):
+        p = core.free_name(many, "Mill", when)
+        _check(not os.path.exists(p), f"a taken name came back: {os.path.basename(p)}")
+        with open(p, "wb") as f:
+            f.write(b"x")
+        names.add(p)
+    _check(len(core.listing(many, "Mill")) == len(names) == 40, "not every one of 40 backups is found again")
+    _check(not backups.saving(), "the 'saving a backup' flag stayed on")
+    ctx.metric("second Blender opens a project", secs, "s")
+    return f"a second Blender opened the project in {secs:.1f} s and refused the half one; 40 backups, 40 names"
+
+
 @line("backups.after_a_crash", "After a crash: Blender's newer autosave is offered with \"closed by itself at …\", "
       "Recover Last Session opens it with a plain line, a recovered copy's Save asks where, never-saved backups stay "
       "on this PC", "0.2.545",
