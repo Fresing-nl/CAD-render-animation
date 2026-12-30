@@ -161,7 +161,7 @@ a few minutes. The pictures of a van's choices also take a while the first time.
 <a id="full-detail"></a>
 **A truck in full detail.** **Quality** on the page is at **Automatic**: each vehicle is drawn as finely as its size in the picture asks for. For the one truck the
 film is about press **Full detail**. Then everything stands inside the cab – floor, seats, dashboard, bunk –, the panels have both their sides, and an open door shows the real cab
-behind it. What it costs stands beside the button. Vehicles that share parts share that cost, and **Automatic** takes it away again. So far only trucks have it. Under **Condition**, **Driver's door open** opens the door.
+behind it. What it costs stands beside the button. Vehicles that share parts share that cost, and **Automatic** takes it away again. So far only trucks have it. Under **Condition**, **Driver's door open** opens the door; under **Cab**, **Steering wheel** puts it on the right.
 
 <a id="truck-doors"></a>
 **Doors and windows in a truck's body.** On a box, a refrigerated or a furniture body open **Body** and press **Add…** beside **Doors and windows**: a
