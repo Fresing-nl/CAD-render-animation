@@ -23,13 +23,19 @@ Keep the old tips off main. The new 1006g passed the local clash checks.
 
    Repeated on the first save and checked the same end centres on the edited saves. The end already has that height at 1247, when the cable runs out. Check `blender/cable_run.py:1133–1165` and `core/land_lay.py:1094–1101,1243–1249`. The stop repeats station 315.4485 as the tool comes up. Taking the **last** depth at that station and limiting the rise to 0.3 m/m leaves only 1.253 m of target depth at release (probe `on_the_bottom` with 1.1 m input at index 1246). The deeper mouth wins and its depth is held. Let the loose ends settle to the already dug pit floor, independent of the later lift at the same station. Check the actual end rings after the guide clears.
 
-4. **Changing a 10 s shot trims the requested view. The message gives the wrong reason.** Set piece two's From to 60 m, leaving piece one at 0–65. In the bottom information row, “the second one starts at 65 m, where the first one ends”. Its field still reads 60. The film planner actually starts that camera at 65.002 m and fits the rest into 10 s. `core/run_film.py:112–139` prints the previous end and trims to that value. `blender/ui_cable_run.py:173–190` shows it as information. Change piece one's To to 60 as well to get the intended camera from 60 m.
+4. **The run's own rear camera crops the depth line.** Change the second piece from **Beside it** to **Behind it**, rebuild and reopen. Keep the travelling opening and depth to Cable 1 on. No framing warning. At frame 690 the tool is in the opening, the dimension spans 2.312 m, yet the bottom of the line is below the picture. The client cannot see where the measurement ends.
+
+   At 480 × 270, project the evaluated bottom of the dimension with `world_to_camera_view`. Height above the lower edge is −3.0, −5.2, −8.3, −9.6 and −5.9 pixels at 668, 690, 707, 750 and 802. With the original **Beside it** camera the same points are 61, 58, 55, 53 and 56 pixels inside. This is separate from the missing dimension on bends. `blender/cable_run.py:1220–1246` and `core/run_film.py:361–391` set the camera from the box dimensions and terrain with no allowance for the line below. Keep **Beside it** for that shot or frame it yourself. A warning when an enabled mark falls outside the camera would help.
+
+5. **Changing a 10 s shot trims the requested view. The message gives the wrong reason.** Set piece two's From to 60 m, leaving piece one at 0–65. In the bottom information row, “the second one starts at 65 m, where the first one ends”. Its field still reads 60. The film planner actually starts that camera at 65.002 m and fits the rest into 10 s. `core/run_film.py:112–139` prints the previous end and trims to that value. `blender/ui_cable_run.py:173–190` shows it as information. Change piece one's To to 60 as well to get the intended camera from 60 m.
 
 ## What appears first
 
 - Before marking the spot turn the panel finds an 8.3 m bend at 44 m requiring 64.1 m. **Round it** and **Lift, turn, lower** are beside the error. With the turn marked the tick **Everything goes through** concerns the route. Two notes below still flag the tool going down at 3 and 4 m. See `blender/ui_cable_run.py:93–117,173–190`.
 - Give the inland section zero depth. The panel says there is no pit, the tool is up and to give that section a depth. Set the second piece to 145–145 m. It says it has no length and will be left out. A 65 m start clears the overlap message.
 - The tick stays separate from the Build notes. Both first Builds returned the same 15 warnings. The first says Cable 1 misses its path over the quadrant by 177 mm at 34.7 m. It suggests lifting higher, holding farther apart, adding length or time. Cable 2 misses by 195 mm. Other notes include both slings losing contact, tight bends, and the cables up to 0.21 m above the floor at frame 362. The guide bend warnings give actual and minimum radii at 365 without a remedy. Neither lift was skipped. Treat this as a test of a warning case, not approval of a lift.
+
+- Only the camera changed. Each rebuild returned 17 warnings, the same 15 plus “Kept your own change to the keys of 'FR ground cut window'” and the note about a swinging load following the steps' keys. No keys edited by hand. This repeats the false warning already in 0933a. Save before acting on the suggestion to stop the animation.
 
 ## Snapshot
 
@@ -125,7 +131,7 @@ The cables are still coming down just behind the guide. Do not treat all that cl
 5. Match each **From** to the previous **To**. Change both fields when moving a cut.
 6. For gaps use **Pieces to the render queue** and join those videos.
 7. Turn off **Track speeds in the caption**. Use a short note of your own on steady stretches.
-8. Check the depth line on both sides of a bend. Put the measured close-up on a straight stretch.
+8. Use **Beside it** on a straight stretch for a depth close-up. Check the lower arrow stays in frame.
 9. Check the loose ends after the guide leaves. Use a top view or stop earlier if they float.
 10. After an edit, rebuild, save and reopen. Check a short Draft across each changed boundary before the whole film.
 
@@ -135,5 +141,6 @@ The cables are still coming down just behind the guide. Do not treat all that cl
 | --- | --- | --- | --- |
 | 0879b | Keep travel out of the finished cut and limit speed captions to their own rows | core/run_film.py, core/brand.py, blender/cable_run.py, video.py, queue.py, tests | Medium |
 | 0879b | Settle the two free ends on the open pit floor | blender/cable_run.py, core/land_lay.py, tests | Medium |
+| 0879b with 0925 | Check the run camera against the enabled depth mark | core/run_film.py, blender/cable_run.py, ground_cut_marks.py, tests | Medium |
 | 0879b | Show entered and effective start at overlaps | core/run_film.py, blender/ui_cable_run.py, tests | Small |
 | 1006g, 1006h separately | Carry only each performance change forward after the clean 0879b lands and retest | Branch history, check outgoing STEP paths per 0949 | Small each |
