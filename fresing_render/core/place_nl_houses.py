@@ -27,7 +27,8 @@ from . import workshop as W
 
 CREDIT = "© 3DBAG by tudelft3d and 3DGI"
 FORM = "fresing roofs 1"
-PAGE = 100                         # buildings an answer
+PAGE = 50                          # buildings an answer (as the service's own example asks; its default is 10)
+PAGES_MOST = 1000
 UNPACKED_MOST = 400_000_000        # bytes a kept file may unpack to
 FACES_MOST = 4000                  # of one building: more is no building
 PARTS_MOST = 6
@@ -62,9 +63,9 @@ def query(x0: float, y0: float, x1: float, y1: float) -> str:
 
 
 def next_page(asked: str, link: str) -> str:
-    """The address of the next page: the question that was asked with the place in the list the answer gave."""
-    m = re.search(r"[?&]offset=(\d{1,9})(?:&|$)", link)
-    return re.sub(r"&offset=\d+", "", asked) + f"&offset={m[1]}" if m else ""
+    """The address of the next page: what the answer's link asks, of the server that was asked ("" = no such link)."""
+    q = link.partition("?")[2].partition("#")[0]
+    return f"{asked.partition('?')[0]}?{q}" if "bbox=" in q and re.fullmatch(r"[A-Za-z0-9=&.,:%_+-]{1,500}", q) else ""
 
 
 def _number(v):
@@ -104,7 +105,8 @@ def _open(data: bytes) -> bytes:
 
 
 def read(data: bytes) -> tuple:
-    """(roofs, address of the next page or "", how many there are in all or None) of one answer of the service."""
+    """(roofs, address of the next page or "", how many there are in all or None, every building's id – some have no model)
+    of one answer of the service."""
     try:
         d = json.loads(_open(data))
         if not isinstance(d, dict):
@@ -119,7 +121,7 @@ def read(data: bytes) -> tuple:
         links = d.get("links") or []
         nxt = next((str(ln.get("href") or "") for ln in links if isinstance(ln, dict) and ln.get("rel") == "next"), "")
         total = d.get("numberMatched")
-        return roofs, nxt, int(total) if _number(total) is not None else None
+        return roofs, nxt, int(total) if _number(total) is not None else None, [str(f.get("id") or "") for f in feats]
     except (ValueError, KeyError, TypeError, IndexError, AttributeError, OverflowError, RecursionError, zlib.error) as e:
         raise RoofError("The answer about the roofs cannot be read") from e
 
@@ -131,7 +133,7 @@ def _feature(f, general) -> Roof | None:
         + np.array(t["translate"], float).reshape(3)
     if len(v) and not np.isfinite(v).all():
         raise ValueError
-    ground, faces, name = None, [], str(f.get("id") or "")
+    ground, floor, faces, name = None, None, [], str(f.get("id") or "")
     for key, o in objects.items():
         a = o.get("attributes") or {}
         if ground is None:
@@ -141,14 +143,17 @@ def _feature(f, general) -> Roof | None:
         for g in o.get("geometry") or []:                  # the finest one that has roof faces
             lod = _number(float(g.get("lod") or 0))
             if best is None or lod > best[0]:
-                got = [s for s, kind in _surfaces(g) if kind == "RoofSurface"]
+                every = _surfaces(g)
+                got = [s for s, kind in every if kind == "RoofSurface"]
                 best = (lod, got) if got else best
+                low = [float(v[np.array(s[0], int), 2].min()) for s, kind in every if kind == "GroundSurface" and got]
+                floor = min(low + [floor] if floor is not None else low, default=None)
         for s in best[1] if best else ():
             if len(faces) >= FACES_MOST:
                 return None
             faces.append([np.round(v[np.array(ring, int)], 2) for ring in s if len(ring) >= 3])
     faces = [q for q in faces if q]
-    return Roof(name, ground, faces) if faces else None
+    return Roof(name, floor if ground is None else ground, faces) if faces else None
 
 
 def pack(roofs: list) -> bytes:

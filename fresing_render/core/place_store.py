@@ -117,7 +117,7 @@ SOURCES = (
            "https://service.pdok.nl/rws/ahn/wcs/", "Land heights: AHN", "ahn.nl", "CC0 1.0", "", "2020 to 2022"),
     Source("nl_roofs", "Netherlands: true roofs of the buildings",
            "the corners of the square in metres of the Dutch grid", "each building's own roof shape and height",
-           "3DBAG, TU Delft and 3DGI (api.3dbag.nl)", "https://api.3dbag.nl/", place_nl_houses.CREDIT,
+           "3DBAG, TU Delft and 3DGI (api.3dbag.nl)", "https://api.3dbag.nl/latest/features/", place_nl_houses.CREDIT,
            "docs.3dbag.nl/en/copyright", "Creative Commons Attribution 4.0 (CC BY 4.0)",
            "changed: only the roof faces are kept, and a roof of the app is fitted to each building's"),
     Source("nl_photo", "Netherlands: photo from above, 25 cm",

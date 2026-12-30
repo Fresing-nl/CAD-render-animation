@@ -756,12 +756,12 @@ def _dutch_roofs(job, key: str, share) -> place_store.Got:
     """The Dutch roofs, page after page: of every answer only the roof faces are kept (``place_nl_houses.pack``)."""
     base = job.policy.base(key)
     x0, y0, x1, y1 = place_store.coast_plan(job.square).rect
-    url, roofs, came, done, seen = base + place_nl_houses.query(x0, y0, x1, y1), {}, 0, 0, set()
-    total, fresh = None, 1
-    while url and fresh:
-        of = f"{len(roofs):,}" + (f" of {total:,}" if total else "")
+    url, roofs, came, seen, ids = base + place_nl_houses.query(x0, y0, x1, y1), {}, 0, set(), set()
+    total = None
+    while url:
+        of = f"{len(ids):,}" + (f" of {total:,}" if total else "")
         job._say(f"The true roofs: {of} buildings, {came / 1e6:.1f} MB",
-                 share[0] + (share[1] - share[0]) * (min(0.95, len(roofs) / total) if total else 0.0))
+                 share[0] + (share[1] - share[0]) * (min(0.95, len(ids) / total) if total else 0.0))
         seen.add(url)
         st, hd, data = _asked(job, key, url, most=ROOFS_MOST, headers={"Accept-Encoding": "gzip"}, total=RANGE_TOTAL_S)
         came += len(data)
@@ -772,16 +772,16 @@ def _dutch_roofs(job, key: str, share) -> place_store.Got:
         if st != 200:
             raise Refused(_bad_status(job, key, st))
         try:
-            more, nxt, total = place_nl_houses.read(data)
+            more, nxt, total, new = place_nl_houses.read(data)
         except place_nl_houses.RoofError as ex:
             raise Refused(f"The answer of {_low(_server(job, key))} cannot be used ({ex}): try again later, {FILES}") from None
-        done += 1
-        fresh = sum(r.id not in roofs for r in more)      # (a server that sends the same page for ever is not asked for ever)
+        fresh = set(new) - ids                             # (a server that sends one page for ever is not asked for ever)
+        ids |= fresh
         roofs.update((r.id, r) for r in more)
-        url = place_nl_houses.next_page(url, nxt) if nxt else ""
-        if url and (url in seen or not place_store.allowed(url, key, job.policy)):
+        url = place_nl_houses.next_page(url, nxt) if nxt and fresh and len(seen) < place_nl_houses.PAGES_MOST else ""
+        if url in seen or not place_store.allowed(url, key, job.policy):
             break
-    if total and len(roofs) < 0.5 * total:
+    if total and len(ids) < 0.9 * total:
         raise Refused(f"{_server(job, key)} stopped before it was done: try again later, {FILES}")
     origin = place_store.OWN_SERVER if job.policy.own(key) else place_store.BY_KEY[key].to
     files = {f"{key}-1.json.gz": place_nl_houses.pack(list(roofs.values()))} if roofs else {}

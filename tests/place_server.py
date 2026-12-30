@@ -220,7 +220,7 @@ def polder_answer(key: str, name: str, path: str) -> bytes:
     import make_test_polder as MP
     if key == "nl_roofs":
         q = {k: v[0] for k, v in urllib.parse.parse_qs(path.partition("?")[2]).items()}
-        return MP.roofs(name, [float(v) for v in q["bbox"].split(",")], int(q.get("offset", 0)), int(q["limit"]), "http://next.example/x?a=b")
+        return MP.roofs(name, [float(v) for v in q["bbox"].split(",")], int(q.get("offset", 0)), int(q["limit"]), "http://next.example/x?" + f"bbox={q['bbox']}&limit={q['limit']}")
     make = {"nl_land": MP.dtm, "nl_photo": MP.photo}[key]
     return make(name, *MP.boxes_of(path.partition("?")[2]))
 

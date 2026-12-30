@@ -887,3 +887,14 @@ def test_the_true_roofs_come_page_after_page(srv, monkeypatch):
     assert pl.counts["roofs"] == pl.counts["buildings"] > 5 and any("roofs from data" in n for n in pl.notes)
     assert any("3DBAG" in c for c in j.kept.credits())
     assert P.load(j.kept.folder).make().counts == pl.counts
+
+
+def test_a_list_of_roofs_without_an_end_is_left(srv, monkeypatch):
+    """The same page for ever; pages that never end; a list that stops half way: never a hang, never half the roofs."""
+    sq = srv.polder()
+    page = json.loads(SV.polder_answer("nl_roofs", "dyke village", "/x?bbox=0,0,999999,999999&limit=5"))
+    page["numberMatched"] = 500
+    srv.play["nl_roofs"] = [("raw", json.dumps(page).encode())] * 50
+    j = fetch(P.wants(sq, F.policy()), sq)
+    assert j.state == "done" and "stopped before it was done" in j.note and "The roofs are a guess" in j.note
+    assert len(srv.paths("nl_roofs")) == 2 and not any("3DBAG" in c for c in j.kept.credits())

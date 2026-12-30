@@ -110,12 +110,14 @@ def test_a_shape_no_roof_is_like_keeps_the_guess():
 
 
 def test_the_houses_come_page_after_page():
-    a, nxt, total = H.read(MP.roofs("dyke village", None, 0, 15, "https://x.example/items?limit=15"))
-    assert len(a) == 15 and total == 40
+    a, nxt, total, ids = H.read(MP.roofs("dyke village", None, 0, 15, "https://x.example/items?limit=15"))
+    assert len(a) == len(ids) == 15 and total == 40
     q = H.query(1, 2, 3, 4)
-    assert H.next_page(q, nxt) == q + "&offset=15" and H.next_page(q + "&offset=15", nxt.replace("15", "30")).endswith("&offset=30")
-    assert H.next_page(q, "https://evil.example/") == ""
-    b, nxt, _t = H.read(MP.roofs("dyke village", None, 30, 15, "x"))
+    assert H.next_page("https://a.example/" + q, "http://b.example/z?bbox=1,2,3,4&offset=15") == "https://a.example/" + q.partition(
+        "?")[0] + "?bbox=1,2,3,4&offset=15", "never another server than the one that was asked"
+    for bad in ("https://evil.example/", "", "?offset=3", "x?bbox=1 2", "x?bbox=1\r\nHost: y", "x?bbox=" + "1" * 600):
+        assert H.next_page(q, bad) == ""
+    b, nxt, *_t = H.read(MP.roofs("dyke village", None, 30, 15, "x"))
     assert len(b) == 10 and nxt == "" and not {r.id for r in a} & {r.id for r in b}
 
 
@@ -162,5 +164,15 @@ def test_buildings_without_a_roof_are_no_fault():
         for o in f["CityObjects"].values():
             o["geometry"] = []
     d["features"][3]["CityObjects"] = {}
-    assert len(H.read(json.dumps(d).encode())[0]) == 6
-    assert H.read(b'{"type": "FeatureCollection", "features": [], "numberMatched": 0}') == ([], "", 0)
+    roofs, _n, total, ids = H.read(json.dumps(d).encode())
+    assert len(roofs) == 6 and len(ids) == total == 10
+    assert H.read(b'{"type": "FeatureCollection", "features": [], "numberMatched": 0}') == ([], "", 0, [])
+
+
+def test_the_ground_is_the_buildings_own_floor_when_the_number_is_missing():
+    d = json.loads(MP.roofs("port"))
+    for f in d["features"]:
+        for o in f["CityObjects"].values():
+            o.pop("attributes", None)
+    a, b = H.read(json.dumps(d).encode())[0], H.read(MP.roofs("port"))[0]
+    assert [r.ground for r in a] == pytest.approx([r.ground for r in b], abs=0.002)
