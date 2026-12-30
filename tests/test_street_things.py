@@ -13,6 +13,9 @@ STREET = "street_bench shelter stop_flag timetable stop_bin poster board name sp
 STREET += "parking_meter pay_post electric_cabinet phone_cabinet letter_box hydrant charge_post".split()
 
 
+STREET += "bollard guard_rail guard tree_grate drain gully manhole lowered_kerb".split()
+
+
 def test_street_list():
     assert set(STREET) == {i for i, t in G.things().items() if ".street_things." in t.draw.__module__}
 
