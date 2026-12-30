@@ -59,13 +59,13 @@ On a 40 m public hull, select Platform supply vessel. Hold Up for 3 s, press Spa
 
 Use the quarter-size hull below. Add it as a vessel with Vessel motion initially off, so it has its own new rig. Drive the **built-in RIB** straight 460 m at a requested 36 kn. Put the panel on Ahead 40 to enable the fast effects. At frame 324 the actual speed was 29.27 kn, the model and ship pivot had moved +120.85 m, but **all 17,075 evaluated spray vertices** still lay between x = −1.75 and +6.84 m. The 3D wake export with sailing enabled returned one MAP. The spray is left behind in Blender.
 
-`blender/wake_fast.py:337–344` connects the hollow and spray to the generic vessel pivot, which stayed at x = 0 (`blender/vessel_sail.py:1055–1063`). Trim at 695–702 also requires `sh.own`. Use the same ship as `blender/drive_sea.py:466–475` for all three.
+`blender/wake_fast.py:337–344` connects the hollow and spray to the generic vessel pivot, which stayed at x = 0 (`blender/vessel_sail.py:1055–1063`). The fault here is spray drawn at an empty spot. Use the same ship as `blender/drive_sea.py:466–475` or suppress the spray if its rig is unsupported.
 
-### 9. The same drive can lose the fast effects altogether · 0838d with 0843b
+### 9. Following Build’s advice removes the fast effects · 0838d with 0843b
 
-Use the quarter-scale public test hull from `tests/test_wake_fast_app.py`, water at 1 m, bow +X, Vessel at work set to Still. Drive as a copy of the RIB with top speed 45 kn and cruise 32 kn, straight 800 m at 40 kn. Build at 25 fps. Frame 487 gave 39.295 kn on both the drive and `fr_vw_ahead`, but `wake_fast.top_speed` returned 0. No fast boat, hollow modifier or spray. Clear and rebuild with the panel on Ahead 40. Same track, same speed, now one modifier and one spray object. On the combined build, `blender/vessel_sail.py:1348–1351` actually tells the user to set Vessel at work to Still or speed to 0. Following that advice switches off the fast effects.
+Build the combined film below with Fast as the scene’s own ship and Ahead 40. `blender/vessel_sail.py:1348–1351` warns that the water runs past her twice and says to set Vessel at work to Still. Open the saved film, clear keys, do that and Build again. The warning goes away. At frame 420 the same ship still has **40.0008 kn** on `fr_vw_ahead` and the same mapped wake. But `wake_fast.top_speed` falls from 40 to 0, the hollow modifier is gone and the spray object count falls from one to zero. A single 800 m drive at frame 487 gave the same split at 39.295 kn.
 
-`blender/drive_sea.py:529–560` supplies the keyed speed but `blender/wake_fast.py:59–64,159–180` only looks for panel and Vessel at work speeds when deciding to install the effects. `blender/wake.py:588–596` can therefore show a mapped wake without them. Select the driven carrier and its actual speed range before rig and sea setup.
+`blender/drive_sea.py:529–560` supplies the speeds. `blender/vessel_work.py:664–668,682–687` uses the driven commands in place of the panel commands. The warning assumes both count. `blender/wake_fast.py:59–64,159–180` only checks panel and Vessel at work speeds to install effects. Use the driven speed range and check which commands actually run before warning.
 
 ### 10. Paste forgets “Counts as” · 0862e
 
@@ -118,9 +118,9 @@ Plain Git stopped in `TASKS.md` each time. Use the train's row merge throughout 
 
 ## Checks and limits
 
-- Locally exercised `test_wake_fast_app.py`, `test_drive_sea.py`, `test_maker_falls.py`, `test_moving_water_hulls_app.py` and `test_make_place.py`. The hull failure in 2 also reproduced alone. The falls test needs the standalone Blender 5.2.3 executable, which was absent. Its script `tests/falls_undo_child.py` passed all 75 checks in a fresh Blender 5.2.3 Python process.
+- Locally exercised `test_wake_fast_app.py`, `test_drive_sea.py`, `test_maker_falls.py`, `test_moving_water_hulls_app.py` and `test_make_place.py`. **76 passed, 1 failed, 1 skipped** in 18 min 17 s. The hull failure in 2 also reproduced alone. The skipped falls test needs the standalone Blender 5.2.3 executable, which was absent. Its script `tests/falls_undo_child.py` passed all 75 checks in a fresh Blender 5.2.3 Python process.
 - Used the app's Python functions and Blender's Undo stack. I checked the saved project and a copy by reopening each. Opening starts a fresh Undo history. No manual UI test, live map download, GPU run, browser playback or full-length render. The web check stops at the exported wake data. No GitHub run.
-- Second AI · Codex (GPT-6). Assignment in 1011 was GPT-6.3 Astra · High. High fits this review of geometry and lost work. The exact model picker label and runtime effort were unavailable to verify.
+- Second AI · Codex (GPT-6). Assignment in 1011 was GPT-6.3 Astra · High. High was appropriate for checking geometry and lost work. The exact model picker label and runtime effort were unavailable to verify.
 
 ## Fix rows for the lead
 
@@ -133,6 +133,6 @@ Plain Git stopped in `TASKS.md` each time. Use the train's row merge throughout 
 | 5 | 0843b with 0862e | Keep the driven sea hull in the outline on a coast | `blender/wading.py`, `blender/surroundings.py` | Medium |
 | 6 | 0843b | Unpack vessel files and their notes | `blender/drive_sea.py` | Small |
 | 7 | 0843b | Keep the short approach to a hold | `core/drive_fit.py`, `blender/drive.py`, `blender/drive_sea.py` | Medium |
-| 8–9 | 0838d with 0843b | Follow the chosen ship and its speed for spray, hollow and trim | `blender/wake_fast.py`, `blender/drive_sea.py`, `blender/vessel_sail.py` | Medium |
+| 8–9 | 0838d with 0843b | Use the chosen ship and driven speed for fast effects and warnings | `blender/wake_fast.py`, `blender/drive_sea.py`, `blender/vessel_sail.py` | Medium |
 | 10 | 0862e | Copy the explicit hull choice | `blender/copy.py`, `blender/moving_water.py` | Small |
 | 11 | 0862e with 0850a | Preserve both settings in the merge and report the whole sheet’s cut | `blender/moving_water.py`, `core/moving_water.py` | Small |
