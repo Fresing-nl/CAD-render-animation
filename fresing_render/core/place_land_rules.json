@@ -1,0 +1,28 @@
+{
+  "source": "Guesses for scenery. Crop months are northern growing seasons. Sizes and distances in metres.",
+  "crops": {
+    "default": ["wheat", "maize", "barley"],
+    "NL": ["potato", "maize", "wheat", "sugar_beet"],
+    "BE": ["potato", "wheat", "sugar_beet"],
+    "DE": ["wheat", "rapeseed", "barley", "maize"],
+    "DK": ["barley", "wheat", "rapeseed"],
+    "NO": ["barley", "oats", "potato"],
+    "SE": ["wheat", "oats", "barley"],
+    "GB": ["wheat", "barley", "rapeseed"],
+    "IE": ["barley", "wheat", "oats"],
+    "FR": ["wheat", "maize", "sunflower"],
+    "ES": ["barley", "sunflower", "wheat"],
+    "PT": ["maize", "rice", "wheat"],
+    "IT": ["wheat", "maize", "rice"],
+    "PL": ["wheat", "potato", "rapeseed"],
+    "US": ["maize", "soy", "wheat"],
+    "JP": ["rice"],
+    "AU": ["wheat", "barley", "rapeseed"]
+  },
+  "sow_harvest": {
+    "wheat": [10, 8], "maize": [4, 10], "barley": [3, 8], "oats": [3, 9],
+    "rice": [5, 10], "sugar_beet": [3, 10], "potato": [4, 9], "sunflower": [4, 9],
+    "soy": [5, 10], "rapeseed": [9, 7], "default": [4, 9]
+  },
+  "field": {"headland": 6, "passes": 18, "track": 1.8, "wheel": 0.4}
+}

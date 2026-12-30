@@ -1,0 +1,82 @@
+"""1020c – invented maps through the real reader and maker."""
+import json
+import math
+
+import numpy as np
+import pytest
+
+from fresing_render.core import mapdata, place_land as land, real_place
+from tools import make_test_places as made
+
+
+def make(draw, size=160):
+    m = made.Map(1)
+    draw(m)
+    data = mapdata.read(json.dumps(m.data()).encode())
+    pl = real_place.make(data, made.LAT, made.LON, size, grass=False)
+    return pl, data
+
+
+def plot(**tags):
+    return make(lambda m: m.area(m.box(0, 0, 108, 66), **tags))
+
+
+def pieces(plan, role):
+    return [p for p in plan if p["role"] == role]
+
+
+def test_field_on_a_bearing_with_paired_tracks_and_a_free_turning_strip():
+    pl, m = plot(landuse="farmland", crop="wheat", direction="90")
+    plan = land.plan(pl, m, month=6)
+    field, = pieces(plan, "field")
+    assert field["source"] == "sure" and field["crop"] == "wheat"
+    assert field["crop_source"] == "sure" and field["turn"] == 0
+    assert pieces(plan, "headland")
+    tracks = pieces(plan, "tramline")
+    assert len(tracks) >= 4
+    for a, b in zip(tracks[::2], tracks[1::2]):
+        assert a["turn"] == b["turn"] == 0
+        assert abs(b["place"][1] - a["place"][1]) == pytest.approx(1.8)
+        assert 70 < a["size"][0] < 100
+        assert a["source"] == "guess"
+    assert json.loads(json.dumps(plan, allow_nan=False)) == plan
+
+
+def test_season_country_seed_and_edits():
+    pl, m = plot(landuse="farmland")
+    plan = land.plan(pl, m, country="JP", seed=4)
+    field, = pieces(plan, "field")
+    assert field["crop"] == "rice" and field["crop_source"] == "guess"
+    winter, = pieces(land.plan(pl, m, country="JP", month=1, seed=4), "field")
+    assert winter["stage"] != field["stage"] and winter["id"] == field["id"]
+    other, = pieces(land.plan(pl, m, country="NL"), "field")
+    assert other["crop"] != field["crop"]
+    a, b = pieces(plan, "tramline")[:2]
+    edits = {a["id"]: None, b["id"]: {"place": [1, 2], "size": [5, 0.3, 0]}}
+    again = land.plan(pl, m, country="JP", month=1, seed=4, edits=edits)
+    by_id = {p["id"]: p for p in again}
+    assert a["id"] not in by_id and by_id[b["id"]]["place"] == [1, 2]
+    assert by_id[b["id"]]["size"] == [5, 0.3, 0]
+
+
+def test_real_hole_water_house_and_road_cut_through_the_field():
+    def draw(m):
+        outer = m.area(m.box(0, 0, 150, 100))
+        hole = m.area(m.box(-40, 0, 18, 60))
+        m.rel([(outer, "outer"), (hole, "inner")], landuse="farmland")
+        m.area(m.box(38, 0, 14, 50), natural="water")
+        m.area(m.box(0, 25, 16, 20), building="yes")
+        m.way([(-90, 0), (90, 0)], highway="primary", width="10")
+    pl, m = make(draw)
+    plan = land.plan(pl, m)
+    field, = pieces(plan, "field")
+    cells = land.mask(pl.terrain, field)
+    x, y = pl.terrain.grid(pl.terrain.whole())
+    assert cells.sum() > 6000
+    for cx, cy, w, h in [(-40, 0, 18, 60), (38, 0, 14, 50), (0, 25, 16, 20), (0, 0, 180, 10)]:
+        assert not cells[(abs(x - cx) < w / 2) & (abs(y - cy) < h / 2)].any()
+    assert pieces(plan, "tramline")
+    for p in pieces(plan, "tramline"):
+        px, py = p["place"]
+        cols = np.linspace(-0.5, 0.5, 100) * p["size"][0] + px
+        assert cells[land.P.Grid.of(pl.terrain).cell(cols, py)].all()
