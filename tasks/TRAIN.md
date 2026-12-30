@@ -9,12 +9,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0941 · claude/great-gauss-nb802k · 9a63c2ced3ae7bea5c911aa35f715a65a5a2181d · run 52754150873 · queued 30 Dec 15:52
-task 0988 · task/0988-lessons-cost-nothing · a8b10a276c0dfbb34336e04c51ac96d584bc6a10 · run 52759434813 · queued 30 Dec 15:53
-task 1006i · task/1006i-nothing-stays-behind · 297f4ee37fdbb492e3926c3563ee8fd48add26a1 · run 52759629250 · queued 30 Dec 15:53
-task 1006e · task/1006e-saves-by-content · 2f761b45e11d93fcfcae3890884f999f5f3e18b5 · run 52758676741 · queued 30 Dec 15:54
-task 1018a · claude/sleepy-lovelace-fmrxl8 · b37fe68c063fa096eba81baacb1ce6fd794b20dc · run 52784556159 · no version · queued 30 Dec 17:11
-task 0999a · task/0999a-checks-count-the-cable · 3f1f0048dec27f65f37a2f1f5178e45a92a438af · run 52764961049 · queued 30 Dec 17:15
 task 0904f · claude/hopeful-brown-t9vzhl · 1e79689532e56f878a09bae2ef2e5b8dbe6fa43a · run 52787453420 · no version · queued 30 Dec 17:43
 task 0818c · claude/adoring-meitner-r1nkj3 · 5465e9edda37cf633826d07e18c4fbcf995b6500 · run 52787781176 · no version · queued 30 Dec 17:52
 task 0629f · claude/fervent-dirac-y9p7j6 · da0f7bf58dcace3d268edf8752bfc591c4ba722b · run 52793652686 · queued 30 Dec 18:18
@@ -34,6 +28,16 @@ task 1020j · task/1020j-first-mends · b6db18e4fdea30e0f8170acc510cf9c1bd163f0f
 task 0834i · claude/fervent-volta-ee9pbl · d283342cf176041b1eb1b42a3fd4244938941281 · run 52817593525 · queued 30 Dec 21:52
 task 1017a · claude/ecstatic-maxwell-bhkjic · efa1d9dbf297f2f054021f128ca17dab79551f28 · run 52816782458 · queued 30 Dec 21:53
 task 1018b · claude/modest-brahmagupta-es99dw · 365d2ca729ea67e29d6c81b19eea27450ee5e311 · run 52826047846 · no version · queued 30 Dec 22:38
+
+## On the train
+
+train 0.2.740 · train/0.2.740 · c10674875e6a37713d6a65f28d434047c29900dc · tasks 0941, 0988, 1006i, 1006e, 1018a, 0999a · started 30 Dec 23:55
+task 0941 · claude/great-gauss-nb802k · 9a63c2ced3ae7bea5c911aa35f715a65a5a2181d · run 52754150873 · queued 30 Dec 15:52
+task 0988 · task/0988-lessons-cost-nothing · a8b10a276c0dfbb34336e04c51ac96d584bc6a10 · run 52759434813 · queued 30 Dec 15:53
+task 1006i · task/1006i-nothing-stays-behind · 297f4ee37fdbb492e3926c3563ee8fd48add26a1 · run 52759629250 · queued 30 Dec 15:53
+task 1006e · task/1006e-saves-by-content · 2f761b45e11d93fcfcae3890884f999f5f3e18b5 · run 52758676741 · queued 30 Dec 15:54
+task 1018a · claude/sleepy-lovelace-fmrxl8 · b37fe68c063fa096eba81baacb1ce6fd794b20dc · run 52784556159 · no version · queued 30 Dec 17:11
+task 0999a · task/0999a-checks-count-the-cable · 3f1f0048dec27f65f37a2f1f5178e45a92a438af · run 52764961049 · queued 30 Dec 17:15
 
 ## Left the train
 

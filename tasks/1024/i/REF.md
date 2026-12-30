@@ -2,13 +2,13 @@
 
 ## What would fail first
 
-**A turret through solid steel.** O · The ship to compare has yet to be built. The starting type in `core/boats/designs/production_ship.py:5–8` on detached `claude/trusting-clarke-1jattx` at `ef3886b3e` specifies an open deck and a single block 0.52 L long and 26 m high. W · At L = 285 m that is 148.2 m. If centred, its bow face is x = +74.1 m. A 20 m well at one quarter of L from the bow (x = +71.25) would put **12,850 mm** of its diameter under that block. With an uncut 29 m deep hull the riser path also crosses both deck and bottom. Cut a well, reserve a full-height clear bay and split the plant. This is a layout calculation, not a clash reported on a finished mesh.
+**A turret through solid steel.** O · The ship to compare has yet to be built. The starting type in `core/boats/designs/production_ship.py:5–8` on detached `claude/trusting-clarke-1jattx` at `ef3886b3e` specifies an open deck and a single block 0.52 L long and 26 m high. W · At L = 285 m that is 148.2 m. If centred, its bow face is x = +74.1 m. A 20 m diameter well at one quarter of L from the bow (x = +71.25) would put **12,850 mm** of its diameter under that block. With an uncut 29 m deep hull the riser path also crosses both deck and bottom. Cut a well, reserve a full-height clear bay and split the plant. This is a layout calculation, not a clash reported on a finished mesh.
 
 **Flat saddles buried in tanks.** O + W · In the same copy, see `core/boats/ship_parts/loads.py:118–155` at Close-up. Take the block alone with bed ≥148.2, long 148.2, high 26, across 40, wide ≥40 m. First storey, third item (k=0, j=2), pick ≈0.05926. TANK centre x −48.1, y −5.067, h 4.453 in block coordinates. Floor pitch 24.4/3 gives radius 0.4 × (24.4/3 − 1) = 2.853 m. The two SADDLE centres at x −50.454 and −45.746 fall within the straight barrel (±3 m). At the bottom centreline the solid supports rise from h 1.600 to 2.570, **970 mm into the ideal shell envelope** at rest and throughout any rigid ship motion. Cut the radius into the saddle, add a wear strip. Keep the floor between saddles clear of the belly. This concerns reuse of the placeholder, not a fault in an as-yet unbuilt FPSO.
 
 **A rigid connection across a turning joint.** W · With anchor legs held on the seabed, a pipe fixed to both sides of the bearing tears away at the first change of heading. At radius 4 m the ends separate by 8 |sin(heading change / 2)| m, up to 8,000 mm at half a turn. Carry fluids through coaxial swivels, signals through rotary connections. Give each side its own supports. On a spread-moored alternative keep the risers on the side and remove the free turn.
 
-**A floating factory with no load path.** G · Put heavy drums over real cross-frames. Show the saddle, skid, beam, stool and deep hull web in that order. Weigh permanent plant at its installed centre once and liquid at its changing tank centre. Filling a tank must change immersion without moving the installed plant relative to the deck.
+**A floating factory with no load path.** G · Put heavy drums over real cross-frames. Show the saddle, skid, beam, stool and deep hull web in that order. Weigh permanent plant at its installed centre once and liquid at its changing tank centre. Adding net cargo weight changes immersion without moving the installed plant relative to the deck.
 
 O = opened and read or seen. S = search result only. W = worked out from stated inputs. G = guess for the drawing, including proposed dimensions and motion, never an operating limit.
 
@@ -43,7 +43,7 @@ O · Opened documents via text extraction, including drawing labels. Facts below
 - **F** · Films via opened transcripts only. [Recovery and yard work](https://www.youtube.com/watch?v=ATU458IJ1uY) distinguishes anchors, flowlines, cables and midwater arches recovered separately. [Process walkthrough](https://www.youtube.com/watch?v=iscC_Cw9JhU) follows the mixed stream to separation and water treatment. No frame dimensions inferred.
 - **K** · O · [Skarv hull](https://www.offshore-technology.com/projects/skarv/) 292 × 50.6 × 29. [Turret account](https://www.offshore-mag.com/production/article/16755317/the-skarv-fpso-turret-mooring-system-a-5000-ton-challenge) places it behind the generators, one third of the length from the forward perpendicular. Bow refuge, reduced ability to turn naturally. Three fans of five lines, 120° between fans and 5° between legs. Each has 152 mm end chains and 121 mm wire middle. O · [Aoka Mizu data](https://www.bluewater.com/wp-content/uploads/2019/06/AokaMizu_FPSO.pdf) 248.12 × 42 × 21.2, T 14.9. Exportable crude 95,000 m³.
 
-W · Cross-check the scale on picture 02 below. At 900 px wide the hull runs approximately x 215–797, so 292/582 ≈ 0.50 m/px. About 200 px from aft deck to flare tip gives **100 m**, the stern wheel about 20 px gives **10 m**. The helideck projects about 70 px across the view, roughly **35 m** including edge structure. In 08 the pale roll stands about 80 px high against about 355 px of transom. Using full beam gives 42 × 80/355 ≈ **9.5 m**. Perspective, the narrower transom and the cover limit precision. G · Use a roughly 10 m wheel, avoid scaling it like a small winch.
+W · Cross-check the scale on picture 02 below. At 900 px wide the hull runs approximately x 215–797, so 292/582 ≈ 0.50 m/px. About 200 px from aft deck to flare tip gives **100 m**, the stern wheel about 20 px gives **10 m**. The helideck projects about 70 px across the view, roughly **35 m** including edge structure. In 08 the pale roll stands about 80 px high against about 355 px of transom. Using full beam gives 42 × 80/355 ≈ **9.5 m**. Perspective, the narrower transom and the cover limit precision. G · Use a roughly 10 m wheel.
 
 ## Set out the middle drawing first
 
@@ -105,7 +105,7 @@ Numbers in **mm**. L × W × H unless Ø. Counts per middle ship unless “per�
 |30|Separate electrical route along outer rack edge. Twin perforated galvanized 600 × 120 trays, 1500 bracket pitch, 600 radius bends, black bundles drop to gland plates at local boxes.|2 trunks, 12 drops|C|A,T|
 |31|Bay 1 port. Pale sealed electrical cabin 12500 × 7000 × 4600 on skid, raised thresholds, double outward doors, hooded intake away from plant, red exterior emergency stops.|1|N|L|
 |32|Bay 1 starboard. Pair of 15000 × 5000 × 5200 lined turbine-generator enclosures, split panels and lifting lugs. Large filtered intake at aft end, alternator cables drop to 30.|2|N|L,Atlanta|
-|33|Behind turbine ends, broad 2800 square insulated ducts turn up to paired Ø2300 dark stacks h 31000, braced collars, soot on lips and brown heat staining only high up.|2|N|P08,Atlanta|
+|33|Behind turbine ends, broad 2800 square insulated ducts turn up to paired Ø2300 dark stacks h 31000, braced collars, soot on lips and brown heat staining only high up.|2|N|P08,P13,Atlanta|
 |34|Service diesel on separate aft machinery flat, 5800 × 2400 × 2900 bed, flywheel housing to alternator, small day tank with bund, dedicated Ø400 silenced exhaust clear of air intakes.|1|C|Atlanta|
 |35|Bay 2 port. Sea lift caissons Ø1200 through dedicated sleeves down to submerged strainers. Top motor and discharge elbow feed 7000-long duplex filters with bolted head doors.|2 trains|N|A|
 |36|Same bay. Ø3200 × 18000 vertical deoxygenation vessel on skirt with two ring platforms, upper vent, lower suction drum and paired long multistage injection pumps.|1 + 2 pumps|N|A,K|
@@ -126,7 +126,7 @@ Numbers in **mm**. L × W × H unless Ø. Counts per middle ship unless “per�
 |51|At streams 39–48, dished heads about Ø/4 deep, Ø600 manways with hinge arm, Ø80 sample drain, Ø50 impulse pair to 450 instrument stand. Stainless tubes on clipped angle, never touching hot shell.|1 set per drum|C|A,P01|
 |52|Guide relief header past turret on starboard side at y −16500, h 16500. Ø900 steel on independent portals every 5500, continuous fall back to 48. Turn inboard at x +97000 before the hull narrows. Enter tower via long-radius bend.|1 main|N|D,L|
 |53|Flare base. Four box feet tied through forecastle to two deep webs. 10500 square base tapers to 2500 square, h 94000, rake forward 15000. Ø610 chords, Ø245 X braces every 6500. Muted grey with two red warning bands.|1|N|P02,03,07|
-|54|Inside lattice, sleeved Ø900 flare riser with shoe guides on crossheads, fixed below, free thermal travel above. Pilot and ignition conduit to Ø1250 × 3200 blackened tip above last platform.|1 + 2 small lines|N|D,P04|
+|54|Inside lattice, sleeved Ø900 flare riser with shoe guides on crossheads, fixed below, free thermal travel above. Pilot and ignition conduit to Ø1250 × 3200 blackened tip above last platform.|1 + 2 small lines|N|D,P04,P13|
 |55|Flare access. Shielded 600 ladder on back chord to alternate 1400 landings, hinged traps, fall rail, paired red marker lights and thin lightning rod clear of tip. Maintenance pose cold only.|12 landings|C|P02,D|
 |56|Refuge −112000 to −84000. White 28000 × 30000 block, six 3200 storeys, recessed outside galleries. Solid process-facing shield, offset doors through lobbies, deep grey louvres on outer clean face.|1|N|A,D,P03|
 |57|Top watch room, 20000 × 15000 × 3600 stepped back, dark 1300 × 1700 raked panes with 100 mullions, two short wings. Keep lounge and cabin windows smaller, 520 × 740 with 30 lips.|1, 16 large panes|N|P01,P07|
@@ -134,7 +134,7 @@ Numbers in **mm**. L × W × H unless Ø. Counts per middle ship unless “per�
 |59|Helideck over port quarter centred (−100000,+23000), h 30000. Green octagon 26000 across flats, 1200 fascia and 2400 deep cantilever trusses back into house crosswalls. Patchy black rubber scuffs around yellow ring, white H.|1|N|H,P03|
 |60|Galvanized net frames project 1700, slope up 10° from 350 below deck. Green perimeter lamps, recessed tie-down rings and gutter to drain. Two main stairs plus escape stair on separate facets, foam monitors offset from stairs.|8 sectors, 3 stairs|C|H|
 |61|Outside approach on starboard roof. White antenna tripod 6000, rotating 3200 scanner, two Ø1700 domes, rail-mounted wind vane and orange cloth cone. Route coax to protected room.|1 group|N|P03,D|
-|62|At house sides x −105000 and −93000. Enclosed orange free-fall boats 10500 × 3500 × 3600, dark ports, raised stern hatch and black rubbing strip. Point down and out 35° with centre at y ±24500, h 12500.|2 per side|N|P02,H|
+|62|At house sides x −105000 and −93000. Enclosed orange free-fall boats 10500 × 3500 × 3600, dark ports, raised stern hatch and black rubbing strip. Point down and out 35° with centre at y ±24500, h 12500.|2 per side|N|P01,P02,H|
 |63|Boat cradles. Twin 11000 rails 2400 apart on triangular corbels, black runners beneath matching hull skids. High release pin and interlocked boarding gate to h 16000 gallery. Recovery frame on trunnions, twin cylinders and braked winch.|4|N|H|
 |64|Muster at after stairs. White Ø760 × 1600 raft cans on sloping racks, straps to release, lifebuoys Ø750, lifejacket lockers with green running-person symbols. Keep boarding flow clear.|6 cans, 4 lockers|C|H,P02|
 |65|Crane towers at stated centres. Ø3200 cylinder from deep stool ring to h 26500, 12 toe webs, bolt ring, ladder inside, landing and captive slew bearing Ø3800 with grease line.|2|N|C,P01|
@@ -144,11 +144,11 @@ Numbers in **mm**. L × W × H unless Ø. Counts per middle ship unless “per�
 |69|Luff purchase. Two 24 wires, six parts each, Ø680 pitch sheaves with guards, head pendants in pinned sockets to equaliser. Keep the two purchases apart above boom chords.|2 sets per crane|N|C|
 |70|Main Ø28 wire, Ø800 pitch sheaves, four parts to yellow twin-sheave 1300 × 850 block with swivel, latched hook and striped cheek. Ø18 whip over Ø510 wheel to pear weight at extended nose.|2 hooks per crane|N|C|
 |71|Boom park trestle 25000 along parked heading, sloping saddle with 120 rubber pad, folding keepers, hook tie eyes on deck. Angle transmitter at heel, high stop and weighted hoist cut-out on head.|1 per crane|C|C,cutter rest|
-|72|Stern at (−125000,−12000), axle athwartships h 5600. Hose reel Ø8200 core, Ø10400 rim, 9400 clear face. Two triangulated cheek stands, split bearing caps, ring drive and steel drip deck.|1|N|M,P08|
+|72|Stern at (−125000,−12000), axle athwartships h 5600. Hose reel Ø8200 core, Ø10400 rim, 9400 clear face. Two triangulated cheek stands, split bearing caps, ring drive and steel drip deck.|1|N|M,P08,P16|
 |73|Cargo export line Ø550 from submerged pumps through isolator, strainer, meter and non-return on aft flat. Flanged rotary union concentric with axle, rotating elbow inside drum to first winding.|1 header + 2 meter runs|N|A,M|
-|74|Hose Ø500 nominal in M, allow Ø800 outside for buoyancy jacket. Light buff on reel, dark scuffed joints, orange flotation bands. Outboard end has lifting bridle, swivel, shut valve and blind flange on cradle.|1 × 280000|N|M,P08|
+|74|Hose Ø500 nominal in M, allow Ø800 outside for buoyancy jacket. Light buff on reel, dark scuffed joints, orange flotation bands. Outboard end has lifting bridle, swivel, shut valve and blind flange on cradle.|1 × 280000|N|M,P08,P16|
 |75|Over stern at y −12000. Extend rounded quadrant past transom with side rollers, radius 4600, replaceable wear bars. Powered traversing guide at reel, split release coupling and opposed closures on product path.|1|N|M|
-|76|Hawser gear near centreline. Ø3300 × 3200 retrieval drum on geared bed, load-sensing release hook on separate reinforced stool with strain cable, polished chock 1500 × 950 clear through bulwark.|1 station|N|M,P08|
+|76|Hawser gear near centreline. Ø3300 × 3200 retrieval drum on geared bed, load-sensing release hook on separate reinforced stool with strain cable, polished chock 1500 × 950 clear through bulwark.|1 station|N|M,P08,P16|
 |77|Tan Ø150 rope, thick eyes and thimbles, chain tails Ø76 bar, shackles and marker floats. Thin Ø32 messenger and Ø72 pick-up on separate reels, fairleads clear of oil hose.|1 set|N|M|
 |78|Receiving tanker. Narrower 245000 × 44000 hull astern, 2000 raised bow lead to chain stopper, windlass behind. Starboard midway hose derrick above 400 manifold flange, drip tray and blank neighbours.|1 when connected|N|M|
 |79|Sheltered export console. Stainless 1000 box with hood, shutdown mushroom and intercom. Two 350 camera heads under eaves aimed at hook and chute. Yellow deck hatching around line sweep worn at walkway.|1 + 2 cameras|C|M|
@@ -208,7 +208,7 @@ G + W · These are continuous geometric checks on the proposed envelopes in ship
 
 ## Opened photo log
 
-O · Each numbered link is a separate real photograph inspected visually. Enlargements of the same photograph count once. Links only. P01, P02 and P08 were also read in detail at the machinery.
+O · Each numbered link is a separate real photograph inspected visually. Enlargements of the same photograph count once. Links only. P01, P02, P03, P07, P08, P13 and P16 were also enlarged for details.
 
 |Link|Subject and view|What to keep|
 |---|---|---|
@@ -222,3 +222,66 @@ O · Each numbered link is a separate real photograph inspected visually. Enlarg
 |[P08](https://commons.wikimedia.org/wiki/File:SALVANGUARD_%26_AOKA_MIZU_%2835663581684%29.jpg)|Aoka Mizu, stern close view|Pale wound roll with visible joints and spokes, much smaller brown drum beside it, rust at lip, framed paired dark exhaust groups. Adjacent vessels overlap this view. Do not assign all foreground cranes to the FPSO.|
 |[P09](https://commons.wikimedia.org/wiki/File:H%C3%A6wene_Brim_FPSO_-_Geograph-3619354-by-Graeme-Smith.jpg)|Hæwene Brim, Nigg, above dock|Green hull against grey machinery. Plan reveals the offset landing platform and a narrow strip along the side. Yard cranes and dock wall stand outside it.|
 |[P10](https://commons.wikimedia.org/wiki/File:The_SeaRose_FPSO_at_Belfast.jpg)|SeaRose at Belfast, close bow|Cut-back red bulwark with holes, dark hawse inside thick projecting ring, horizontal rows of rails and tall faceted housing. Separate blue dock crane from yellow ship gear.|
+|[P11](https://commons.wikimedia.org/wiki/File:Skarv%2C_Norskehavet_%2828278535560%29.jpg)|Skarv, distant with another ship|At this distance individual pipes have gone. Preserve the long gap in height between swivel and angled flare. The second hull is well separated, no connection established.|
+|[P12](https://commons.wikimedia.org/wiki/File:Norne%2C_Norskehavet_%2827944885384%29.jpg)|Norne, working side|A small fast boat gives scale. Continuous side runs below the tall bays. Orange escape craft stand out directly behind the projecting pad.|
+|[P13](https://commons.wikimedia.org/wiki/File:Terra_Nova_FPSO_08July2006.jpg)|Terra Nova, stern quarter and enlarged gear|Large rectangular openings across the transom below gear level. Dark wraps in a yellow spoked reel, two heat-browned uptakes, a single hanging wire on a diagonally striped jib. Two thin tubes turn up inside the flare structure.|
+|[P14](https://commons.wikimedia.org/wiki/File:The_%27SeaRose_FPSO%27_at_Belfast_-_geograph.org.uk_-_3000735.jpg)|SeaRose, Belfast, wider than P10|Straight narrow tower and wider tapering enclosure step down to the process deck. Dock crane jibs extend higher but are visibly supported on the quay.|
+|[P15](https://commons.wikimedia.org/wiki/File:The_Haewene_Brim_in_the_Nigg_graving_yard_%28geograph_3585830%29.jpg)|Hæwene Brim, Nigg, dry side|Rounded lower end, large grey replacement coating patches against green upper side, clusters of narrow drops, bare space at the ends. Separate scaffold and dock cranes from permanent plant.|
+|[P16](https://commons.wikimedia.org/wiki/File:SALVANGUARD_%26_AOKA_MIZU_%2835663581974%29.jpg)|Aoka Mizu, wider stern and enlarged hub|Axle enters reel through side frame, stairs climb across the face of the pedestal and a landing wraps round it. Rear view reveals separate rails, cable runs and a narrow working path.|
+|[P17](https://commons.wikimedia.org/wiki/File:Norne%2C_Norskehavet_%2828483923241%29.jpg)|Norne, different crane pose|Forward striped jib now up on a diagonal against the sky, second one low. Animate one at a time for a clear silhouette.|
+|[P18](https://commons.wikimedia.org/wiki/File:Skarv%2C_Norskehavet_%2828562450605%29.jpg)|Skarv seen through another vessel’s opening|Useful far check. The helideck projects beyond the red stem and the tower leans away at the other end. The foreground red opening belongs to the observer.|
+|[P19](https://commons.wikimedia.org/wiki/File:Fluminense_FPSO_%28ship%2C_1975%29_under_scrapping_in_Frederikshavn.jpg)|Fluminense at Frederikshavn, dismantling|Long low silhouette and exposed deck ends with parts removed. Use for shell wear and dismantling only. White tower crane and wind turbines are shore features.|
+
+W · P01 bow detail, 960 × 405 crop starting at (3830,1560) on the 5420-wide photo. An orange capsule spans about 130 pixels along its projected axis, standing figures on the pad about 24 pixels. At 1.75 m per figure that suggests 9.5 m projected length. Different distances and the sloping cradle make this a scale check only. G · The 10.5 m capsule in 62 is deliberately rounded.
+
+## Three workable sets of proportions and the choices that travel together
+
+O · [Worldwide inventory review, March 2025](https://www.offshore-mag.com/field-development/article/55274675/review-of-global-fpso-inventory-reveals-deployment-trends) counts 96 conversions, 56 newbuilds and 14 redeployments among 166 active units. W · About 58/34/8%. Redeployment is a history, not a third hull form. O · [Equipment requirements §§5.1–5.5, 6.3–6.8](https://canalfornecedor.petrobras.com.br/documents/10591749/12053851/i-et-30102e-1359-940-p4x-001_a.pdf?download=true) specify forward and aft hawser reels, hydraulic drive and load readings locally and in the control room. The same specification requires at least an 8 m drum diameter, a single layer, a hydraulic guide and a gooseneck with a removable 1 m spool. Its own string is about 230 m with 10.7 m sections. Row 74 instead uses M’s 280 m for the winding check. P07 shows a wheel at **each** end.
+
+G · Three **original drawing sets**, in m. Scale the section, support grid, tank count and available space first. Change the process equipment only if the expected flow or duty changes. Keep stairs 1,000 mm wide. Keep guards, doors, tread pitch, windows, motors and people at human or equipment scale throughout.
+
+|Hull L × B × D, draught|Longitudinal allocation from stern, adding to L|How to pack the width and height|
+|---|---|---|
+|215 × 35 × 18, T 12|16 export + 22 house + 6 clear + 4 × 21 process + 43 turret zone + 44 bow|6 rack + two 8.5 frames + two 0.5 gaps + two 5.5 side lanes. 3 m stool tops, two levels, top plant about 18, flare about 72. Use a smaller 16 m well, 13 m ring and 9 guides. Narrow house to 20 and keep launches outboard.|
+|270 × 52 × 27, T 18|19 export + 4 gap + 28 house + 8 clear + 6 × 22 process + 44 turret zone + 35 bow|8 rack + two 1 gaps + two 14 frames + two 7 side lanes. Use table and rows as drawn.|
+|322 × 56 × 29.5, T 20.5|24 export + 34 house + 12 clear + 8 × 24 plant and service + 60 forecastle and handling|8 rack + two 1 gaps + two 16 frames + two 7 side lanes. 5 m stool tops, two to four levels, flare about 100. Spread shelves outside four shoulders, side balcony, omit turret entirely.|
+
+G · Small, aft to forward, combine power and workshop, then water and utilities, then final oil and gas, then inlet and relief. Stack separators with open lifting bays. Fit one main crane and short stores jib. Use narrower skids and a smaller reel only with a shorter matched hose. Large, keep six functional pairs, add maintenance and water-treatment bays, duplicate compression only for a gas-rich case. Additional cranes need separate laydown and parking sectors. On either alternative relocate the house, exports, flare and pipe endpoints by the station lengths above. The default motion margins no longer apply.
+
+W · `core/boats/ship_space.py:206–214` also bounds B/T at 1.9–3.6. For B 52, 14 m operating draught would give **3.71** and be rejected. Lower bound is 14.445 m rounded up to mm. Use the 18 m drawing point. Leave the published range intact in the reference. The three proposed hulls have L/B 6.14, 5.19, 5.75 and B/T 2.92, 2.89, 2.73 respectively. These checks cover ratios only.
+
+**Suggested mix per hundred drawings** · G except the fleet history above. These weights give variety. They are not fleet measurements. Pick a family first, then equipment within it.
+
+|Choice|Shares|Keep or remove together|
+|---|---|---|
+|Station keeping|45 permanent internal turret, 15 disconnectable internal, 40 spread|Use more disconnectable units for ice exposure. Use more spread in steady directional conditions. Never fit a free-turn animation to the corner chains.|
+|Refuge|75 aft / 25 forward on conversions, 45 aft / 55 forward on new hulls|Mirror hazard order, redraw flare header slope and keep intakes away from exhaust. Carry boats, mast and landing deck with refuge.|
+|Export|75 aft only, 15 bow only, 10 both|Prefer aft on turret ships. Bow station needs an unobstructed end. Shift flare foot inboard or choose opposite end, avoid crossing the chain fan. Fit two full systems for dual ends. Show one tanker at a time.|
+|Plant|50 balanced oil and gas, 25 gas-heavy, 25 high water cut|Extra gas means larger scrubbers, compressor pairs, suction piping and fan roofs. Extra water means a second treatment line and more pumps. Keep the same clear escape path.|
+|Cranes|25 one main plus small jib, 60 two main, 15 three main|Compact hull gets first choice, long hull last two. Half long open lattice, half box boom. A cylinder-luffed box boom loses the luff purchase and needs pinned cylinders and hose loops.|
+|Boats|60 sloping enclosed, 40 side-lowered|Side-lowered uses two matched falls, head blocks, hooked lifting eyes, common winch and outward-swinging davits. Keep a vertical lowering lane outside all shelves, without launch rails.|
+|Service age|20 clean yard, 55 working, 25 well weathered|Yard shows supports, no active flare, no taut service lines. Working shows patch plates, salt, dirty scuppers. Old shows fading and streaks below fittings, strongest down the wet side.|
+|Paint|45 oxide red hull, 30 near-black, 15 navy, 10 green|Combine pale grey, white or ochre trusses with contrasting cranes and orange survival craft. Keep stainless pipe bends, black boots and white insulation distinct. No branding.|
+
+## Handoff for the first pictures
+
+G · Start with side and high quarter at about 400 m, then sight along the underside of the rack from 15 m, trace a separator nozzle and crane falls from 3 m, stand at eye height 1.65 m beside a valve and sit at 1.2 m behind 58. From the valve, check for a way back down without crossing pipework. From the seat, put stern and turret on the screens where steel hides them. Compare parked and deployed silhouettes, pale daylight and working lights. Inspect the hidden connections from below as well.
+
+**Limits.** Findings only. I inspected the cutter pictures at `ef3886b3e` and worked out the examples above from dimensions. No finished production ship, matched render, measured full-mesh sweep, operational approval or test run. Film evidence is transcript-only. No outside pictures included. Brief setting requested GPT-6.3 Astra · High. Session reports Codex, GPT-6 family, exact picker label and effort unavailable to verify. High is appropriate for the geometry and routing.
+
+## Ten rows that identify her first
+
+|Rank|Row|What the viewer should see|
+|---|---|---|
+|1|01|Long, very full storage hull with a clear loaded waterline.|
+|2|25|Two open rows of uneven steel process floors with sky underneath.|
+|3|53|One raked lattice flare above everything else at the far end.|
+|4|59|Projecting octagonal helicopter deck over the opposite white refuge.|
+|5|16|Central stack of swivel drums, or the long side balcony in the spread version.|
+|6|27|A high continuous pipe bridge down the slot between the banks.|
+|7|44|Large dished separator drums visible through the frames.|
+|8|67|Long opposed crane booms with separate rope silhouettes.|
+|9|72|Large wound hose reel looking over the transom.|
+|10|62|Paired orange survival boats pointing down and out.|
+
+READY FOR THE LEAD: 1024i
