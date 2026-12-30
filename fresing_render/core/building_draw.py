@@ -99,6 +99,7 @@ class _House:
     def __init__(self, b: B.Building, level: int, thin: int = 0, near: float = 1e9):
         self.b, self.level, self.thin, self.near = b, level, thin, near
         self.full, self.close = level >= FULL, level >= CLOSE
+        self.care = b.care
         self.det = ST.details(b)
         self.use = K.spec(b.kind, *ST._style_of(b))["use"]
         if self.use not in ("home", "shop", "work", "public", "farm", "store"):
@@ -211,8 +212,14 @@ class _House:
                 q.own = np.where(mine, np.float32(0.0), q.own)
             self.packs.append(q)
 
+    def variant(self, p, slot, level):
+        if level != CLOSE:
+            return {}
+        return dict(number=min(11, int(12*self.number(slot))), care=self.care, frame=self.look(p, "frame").split()[0])
+
     def one(self, sh, i, name, *args, x=0.0, z=0.0, y=0.0, slot="", scale=(1.0, 1.0, 1.0), turn=0.0, looks=None, level=None) -> None:
-        key, piece = single(name, *args, level=self.level if level is None else level)
+        level = self.level if level is None else level
+        key, piece = single(name, *args, level=level, **self.variant(sh.p, slot, level))
         self.put(sh, i, key, piece, x, z, slot, y, looks, scale, turn)
 
     # ------------------------------------------------------------------------------------------------ the whole
@@ -221,6 +228,7 @@ class _House:
         shells = [SH.Shell(self, p) for p in parts]
         self.drop = _shared_walls(self.b, shells) if len(shells) > 1 else {}
         for sh in shells:
+            sh.care = self.care
             _part(self, sh)
             self.done(sh)
         plot = FE.front(self)
@@ -768,7 +776,8 @@ def _opening(h: _House, sh, i, o: Hole, all_: list, here, top) -> None:
     if "leaf_h" in words:
         words["leaf_h"] = round(words["leaf_h"] / scale[2], 3)
     room = (_down(left, .6), _down(right, .6))
-    key, piece = opening(q.kind, round(W, 2), round(H, 2), level, words, room, _down(floor + GRID * .99, 2.0), h.use, _down(up, 1.4))
+    key, piece = opening(q.kind, round(W, 2), round(H, 2), level, words, room, _down(floor + GRID * .99, 2.0), h.use, _down(up, 1.4),
+                         **h.variant(sh.p, o.slot, level))
     h.put(sh, i, key, piece, o.x0, o.z0, o.slot, looks=looks, scale=scale, top=top)
     head = words.get("head", "flat")
     if rise(W, H, head) > 1e-6:                                              # the wall between the arch and the straight hole
@@ -839,7 +848,8 @@ def _bay(h, sh, i, o, all_, words, left, right, up, level, looks, top) -> None:
     else:
         w["from"], w["hangs"] = -round(min(.55, max(.1, o.z0 - (sh.floors[q.storey] if q.storey >= 0 else 0) - .1)), 3), 1
     w.pop("balcony", None)
-    key, piece = opening("window", round(o.x1 - o.x0, 3), round(o.z1 - o.z0, 3), level, w, (_down(left, .6), _down(right, .6)), 0.0, h.use, _down(up, 1.4))
+    key, piece = opening("window", round(o.x1 - o.x0, 3), round(o.z1 - o.z0, 3), level, w, (_down(left, .6), _down(right, .6)), 0.0, h.use, _down(up, 1.4),
+                         **h.variant(sh.p, o.slot, level))
     h.put(sh, i, key, piece, o.x0, o.z0, o.slot, looks=looks, top=top)
 
 
