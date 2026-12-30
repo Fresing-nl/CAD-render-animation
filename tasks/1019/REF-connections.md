@@ -1598,3 +1598,38 @@ All have steer at 0. The two-front sets (8x2, 8x4, 10x4, 8x6, 8x8, 10x8) steer a
 
 With both sides of each axle moved together B's placed last end on S misses by **33** in that opposite-travel pose. On paired leaves +90/−110 it needs 767 and misses by 27. On rubber +80/−100 it needs 762 and misses by 22. Same calculation and rig as the suspension table. In B `chassis/_steel.py` 267–282 and A 270 onward the narrow 100 long section, forks and crosses belong to one rigid piece. **Available animated slide is zero.** There is no rated spline stroke, engagement, stop or permitted joint angle to compare with the demand. A visible neck length cannot establish a safe stroke. The faces also tilt with the tube. Even with coincident centres a 9° angle across an 80 radius gives about 12.5 of rim mismatch. The flange should remain square to its own stub, the crosses articulate, and a sliding member take the change in span.
 
+
+## Drive, direction and belt contact
+
+**Opened** A [what turns](https://github.com/Fresing-nl/CAD-render-animation/blob/7e86ea74f/tasks/0896/DRIVE-API.md#what-turns-0847s-rig-0884j), `parts.py` 292–297, `drivelines/shafts.py` 44–53, `gears.py` 19–21, 52–59, 137–147, 231–290. The part helper applies requested turns × the stored multiplier about each declared axis. It does not derive engine rpm from road speed. A's shaft axes point generally toward +x, even for shafts drawn toward the rear. B has suspension motion for the last piece, no corresponding spin chain. M's rail engine, belt and axle shafts are static.
+
+**Worked out.** A useful sign convention is +y wheel rotation for travel along +x (bottom surface velocity −x), and positive A spin input for a forward-running crank. Both road wheels use the same world sign, opposite apparent senses viewed from the two kerbs. Gear mesh handedness and the real transfer train are unspecified. The forward +x shaft convention below is a choice, not a measured crank direction.
+
+|Path|What should follow, with numbers|What the drawing does|
+|---|---|---|
+|Diesel or gas → clutch → automated 12 or manual 16 → shaft|With clutch shut, engine rpm = shaft rpm × selected reduction. Using the drive note's approximate 2.6 road, 3.6 site and 1.0 top, 400 wheel rpm gives 1040 or 1440 shaft and crank rpm. A hypothetical 3:1 gear triples crank rpm at the same speed. Reverse changes output sign. Neutral permits 550–600 idle and 0 shaft.|Separate crank, output and each tube. Each output or tube takes 1 turn per supplied turn. No selected ratio or clutch constraint.|
+|Automatic → shaft|Converter can slip, including engine running, output 0. Locked converter gives the geared relation above.|Case, no slip or lock state. No shift schedule for any box.|
+|Single axle → both wheels|Symmetric open differential carrier = (L+R)/2. T at the bend above gives 1.9751 rad/m, pinion about 5.135 rad/m. At fixed carrier, holding one wheel gives the other twice carrier speed. Lock requires L=R, so 0.3594 rad/m of difference must disappear into scrub or compliance.|Independent wheel rolling. Lock cylinder and hose on B `chassis/driven.py` 94–110 have no speed effect.|
+|Through axle → second axle, transfer → front|With equal tyres and identical final drives on a straight road, matched outputs have equal speed, not half speed. An open symmetric inter-axle differential permits different speeds about their mean. A locked one ties them. At S, each rear mean is 1.8594 rad/m, corresponding to 6.694 rad/m at 3.6. A front output needs its own ratio if rolling radii differ.|No centre lock constraint. B `driven.py` 113–125 puts the driven steering joint on the beam. It cannot turn and steer with the hub. Front oil assist at 185–204 has no mechanical shaft. Pump flow and motor displacement should set assist speed, with direction reversed for backing.|
+|Hub reduction|[RTH2610F](https://stpi.it.volvo.com/STPIFiles/Volvo/FactSheet/RTH2610F_Eng_02_1875362.pdf) via B axle notes, four planets, 3.33. With fixed ring the sun runs in the carrier's sense at 1332 rpm for 400 wheel rpm. Multiply by bevel reduction to get total, count the hub once.|B `chassis/wheel.py` 193–205 turns the outer drum with the wheel. Four bosses, no separate sun drive.|
+|Retarder and PTO|An output retarder resists rotation, has zero shaft braking power at zero speed and needs heat rejection. A live or engaged input PTO can pump with wheels stopped. At an illustrative 1:1, 900 input rpm gives 900 pump rpm. Actual PTO ratio and handedness unknown.|Retarder adds 60 length and 105 kg. No retarder rotor law, pump rotation, pressure or coupling. Two pump stubs, no ram circuit.|
+|E/H and X|For a fixed reduction i, motor rpm = i × driven mean wheel rpm, e.g. 400i straight. In reverse motor speed changes sign. In regeneration torque opposes speed without changing the speed sign. X's two motors share a gear, not one electronic drive per wheel.|E/H spin the output independently. X has two drums per driven axle, no specified i or linked motor rotation. A `electric.py` 55–67, 227–260.|
+
+### Belts
+
+**Opened and worked out** A `drivelines/inline.py` 444–479, `vee.py` 99, `_draw.py` 22, 227–232, 248–290. One closed loop per engine. No free ends. Order is crank → alternator → cooling compressor → tensioner back → water pump → idler back → crank. Speed column gives p1 through p5 per +1 crank, sign by belt side, then the fan. Real no-slip pitch ratios are signed crank radius / pulley radius. Mesh column is number of intersecting triangle pairs with each pulley in that order starting at the crank. **Nearest skin distance is zero at all six** in every row. Contact with rims alone does not establish correct seating. At an ideal tangency the 3.2 offset less half the 6 thickness leaves 0.2 above nominal radius, 1.2 above the recessed land. The belt spans 2–28 across a pulley whose lips extend to 3 and from 27.
+
+|Case and loop plane x from engine joint|p1, p2, p3, p4, p5 · fan|Crank and five pulley contacts|Finding|
+|---|---|---|---|
+|5 · 890|3, 3.176, −2.842, 1.612, −3.176 · 1.08|194,98,208,202,232,58|closed, rim interference|
+|9 · 1130|3.556, 3.765, −3.368, 1.753, −3.765 · 1.28|200,98,208,194,232,66|same|
+|11 / P · 1190|3.556, 3.765, −3.368, 1.662, −3.765 · 1.28|194,96,200,186,232,50|same|
+|T / S · 1270|3.556, 3.765, −3.368, 1.561, −3.765 · 1.28|180,96,194,186,232,48|same|
+|16 · 1370|3.556, 3.765, −3.368, 1.455, −3.765 · 1.28|176,96,194,176,218,440|**crosses itself**|
+|V · 1080|3, 3.176, −2.842, 1.800, −3.176 · 1.08|224,98,210,208,248,88|closed, rim interference|
+|G · 1270|3.556, 3.765, −3.368, 1.561, −3.765 · 1.28|180,96,194,186,232,48|same|
+|O · 1290|3.556, 3.765, −3.368, 1.620, −3.765 · 1.28|194,96,200,186,232,50|same|
+|M T · 597 from axle|four fixed pulleys, all 0|44,76,48,28 in file order|M `chassis/rails.py` 119, 132–134, also cuts charge pipe (32 pairs)|
+
+Intersect the non-neighbouring segments of the closed `belt_path` centre line in y,z at Close-up (14° steps). Only 16 has a proper crossing, **(−171, 87)** from crank, by p5. None of the loops has a moving belt surface. The fan bearing is absent from the six-wheel path. It needs a drive and clutch or an independent motor. The four and V8 use 108/100, so the drive note's general 1.28 does not apply to them. E/X/H have no such belt, electric fan multiplier 1 per **fan motor** turn (`electric.py` 131–139).
+
