@@ -1,6 +1,6 @@
 # 0781 – The link for your AI app (M1) and a project's AI level
 
-**Who:** worker · **Status:** open – can start (lead, 30 Dec 2026) · **Branch:** `task/0781-ai-link-and-ai-level`
+**Who:** worker · **Status:** done (30 Dec 2026) · **Branch:** `claude/ecstatic-heisenberg-k2b3c2`
 **Started by:** lead, 21 Dec 2026 (study 0750's M1; owner's picks 1, 2, 5)
 · **Model:** Opus · effort High (a new saved field in the project; a port on the user's PC)
 **Area:** new `core/helper_link.py`, `blender/helper_link.py`, `tests/test_helper_link*.py`; the AI level: one saved
@@ -52,3 +52,62 @@ is the only user – say if one is trivial to add).
 ---
 
 ## Report (filled in by the chat that did the task)
+
+**Done** (30 Dec 2026). With *Let AI apps on this PC use Fresing Render* on (Fresing Settings > General > AI apps, off from the
+start) a program on this PC reaches the open project over 127.0.0.1 with a one-time code; every change is a card, and the app
+itself refuses more than the project's AI level allows. No AI app can use it yet: the bridge is 0782.
+
+**What changed**
+- **AI level:** **AI: none / text / text + pictures** in the top bar opens a window: Customer's model, the level, the date of the answer. A
+  customer's model is at No AI until a level is set with a date (never a future one). Kept in every scene, the most closed one counts.
+  Ctrl+Z does not change it. A model, a workshop or a prop from a customer's project closes this one as far.
+- **Link:** `core/helper_link.py` (the door and the other end, plain Python), `blender/helper_link.py` (off / on, the timer, busy).
+  It names no tool and passes on pictures as well as text (for 1021). Off = no port and no file.
+- **Enforced:** 0774's gate with the project's level as it is at that moment – at the call and again before a late answer. A picture
+  is held back a second time on its way out.
+- **Cards:** the call waits 60 s, then "waiting for the user"; `card_state` tells later. Cancelled, or the AI app gone: the card goes.
+- **Two open apps:** the one used last gets it, and the answer says so. **Client view:** the reading tools only.
+- Hand-over for 0782 and new tools: `tasks/0781/LINK-API.md`; notes: `tasks/layout/0781.md`.
+
+**Tested** (4-core web machine, Linux, no graphics card)
+- Every level × every kind of tool × Client view on or off, on the real test crane; the cases of study 0750 again; wrong, used and
+  no code, a web request, half lines, floods, a PC that allows no port, the project changed or the level lowered while a card waits.
+- The real app with a second program asking (25 checks): off = no port, read, card, Enter, Ctrl+Z, a test move, a picture, No AI.
+- PC-check line `panel.ai_link` (1.6 s here). No tour stop: a second program does the asking (as for the add-on warning).
+- **Measured:** a question through the link 6 ms.
+
+**The breaker** (one Claude subagent that did not write the code; it changed no app code) reproduced 11 faults, all fixed, its tests kept in
+`tests/test_ai_link_break.py`: half a character in a text blocked every later card and broke the user's Accept; the customer's mark was
+lost with a workshop, a prop and a scene made later; 1 MiB of short messages stopped the app for 1.2–4 s; a cancelled call hung 80 s; a new
+connection was not told that another project is open; a fault's text could name a folder; a card's title could hold a line of its own; the app's
+own mouse tools did not count as busy; the ninth connection was told "not open"; a deleted link folder never came back; a damaged file
+in it stopped the start. Added from its suspicions: at most 60 waiting cards.
+
+**For 0782 – only Windows can show**
+1. The rights of `…\portable\config\fresing_ai_link\` and its file: only this user? (on Linux 0700 / 0600; on Windows the app relies on the
+   user's own folder; an install folder others can read would be a hole)
+2. Does the firewall or the virus scanner say anything when the app listens on 127.0.0.1?
+3. The file is replaced while the bridge reads it: refused for how long? (tried again every round)
+4. The name Claude Desktop gives itself (probably `claude-ai`): then add it to `review_proposals.APPS`, else the card says "Claude ai".
+5. Does a call that waits 60 s reach Claude Desktop, or does it give up before? (0775's run; no `RESULTS.md` yet)
+6. An app that crashed: its file goes at the next start (`pid_alive` on Windows).
+
+**Choices for the lead / owner**
+- A project nobody set starts at **Text only** (no picture until the user says so).
+- The company switch "AI apps: off" in a `.frsetup` is **not trivial** but small: it can follow the switch for a real place in
+  `core/locations.py`. Not done.
+
+**Left open**
+- These do not bring the customer's mark: Blender's own Append and object paste, a crane, place or workshop saved to one's own library, a
+  backup from before the mark. The guide says to look.
+- Another program under the same Windows user can read the link file. It can read the project file too.
+- Two windows of one app on two different scenes: the first 3D view's scene is asked.
+- With `manifold3d` missing from the plain Blender on the web machine, `tests/test_module_props.py`'s test in a real Blender fails there; not from this task.
+
+**Runs:** two full runs; the second (52821572321) was still waiting for free machines when this was written. The first was red in four of its pieces: the app's own copy of `COMPANY-USE.md` was not the new one; the Client
+view's function list offered the AI level (it only shows it in words there); the Lead motions test clicked the middle of all columns
+that moved, now the button beside it (the test clicks the button's left end now, the Measure test too); one check of the lesson test
+(`lessoni`) missed its moment on a slow runner – not from this task, 40 of 40 here.
+**Subagents:** one, the breaker. **Model · effort:** Opus · High – right for the link and what may leave a project; the breaker was worth it:
+the task's own 130 tests all passed before it found the 11 faults.
+**Independent check still to come:** the second AI's review after the merge.
