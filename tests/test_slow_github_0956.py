@@ -113,14 +113,23 @@ def test_the_prechecks_own_wait():
 
 GOOD = {"PRE": "success", "SUITE": "success", "DEMO": "success", "REAL": "success", "BUILD": "success", "RPACK": "skipped",
         "RPACK_WANT": "false", "MODE": "full", "ART": "", "WIN_EARLY": "success", "WIN_LATE": "skipped", "LATE": "false",
-        "WIN_WANT": "true", "GITHUB_REPOSITORY": "o/r"}
+        "WIN_WANT": "true", "GITHUB_REPOSITORY": "o/r", "GITHUB_RUN_ID": "5", "REST_PLAN": "skipped", "REST_TAKEN": "",
+        "REST_SUITE": "skipped", "REST_SUITE_WANT": "", "REST_REAL": "skipped", "REST_REAL_WANT": ""}
 
 
-def verdict(tmp_path, **change):
+def verdict(tmp_path, left=("linux-test-suite-1", "windows-installer"), gh_fails=0, **change):
+    """``left``: the names of the run's artifacts, as GitHub lists them (task 1022)."""
+    (tmp_path / "gh").write_text("#!/bin/bash\nn=$(cat %s/n 2>/dev/null || echo 0); echo $((n + 1)) > %s/n\n"
+                                 "[ \"$n\" -ge %d ] || exit 1\nprintf '%%s\\n' %s\n" % (tmp_path, tmp_path, gh_fails, " ".join(left)))
+    (tmp_path / "gh").chmod(0o755)
+    (tmp_path / "sleep").write_text("#!/bin/bash\n")
+    (tmp_path / "sleep").chmod(0o755)
+    (tmp_path / "n").write_text("0")
     text = job("verdict")
     step = text[text.index("- name: All tests of this mode passed?"):]
     script = "\n".join(ln[10:] for ln in step[step.index("run: |\n") + 7:].split("\n"))
-    env = dict(os.environ, **dict(GOOD, **change), GITHUB_STEP_SUMMARY=str(tmp_path / "s"))
+    env = dict(os.environ, **dict(GOOD, **change), GITHUB_STEP_SUMMARY=str(tmp_path / "s"),
+               PATH=f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
     return subprocess.run(["bash", "-e", "-c", script], env=env, capture_output=True, text=True).returncode == 0
 
 
@@ -141,6 +150,42 @@ def test_the_verdict_takes_the_windows_job_that_was_planned(tmp_path):
     assert verdict(tmp_path, MODE="docs", **none) and verdict(tmp_path, MODE="reuse", BUILD="skipped", **none)
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="the verdict runs on Linux")
+@pytest.mark.parametrize("mode", ["full", "lane", "catchup"])
+def test_the_verdict_wants_everything_that_was_left_over(tmp_path, mode):
+    """Task 1022: a piece on a slow machine is green although it left something: only green when that was run too."""
+    ok = lambda *left, **c: verdict(tmp_path, left=left, MODE=mode, **c)
+    done = dict(REST_PLAN="success", REST_TAKEN="left-t-7-1", REST_SUITE="success", REST_SUITE_WANT='[{"name": "rest1"}]',
+                REST_REAL_WANT="[]")
+    assert ok("left-t-7-1", "reach-rec-t-7-1", **done)
+    assert not ok("left-t-7-1")                                              # its word got lost: nobody ran the rest
+    assert not ok("left-t-7-1", "left-t-17-1", **done) and not ok("left-t-7-1", "left-r-r7-1", **done)
+    assert not ok("left-t-7-2", **done)                                      # a later attempt left something else
+    assert ok("left-t-7-1", "left-t-7-2", **dict(done, REST_TAKEN="left-t-7-2"))
+    for bad in ("failure", "cancelled", "skipped", ""):
+        assert not ok("left-t-7-1", **dict(done, REST_SUITE=bad)), bad
+        assert not ok("left-r-r7-1", **dict(done, REST_TAKEN="left-r-r7-1", REST_REAL=bad, REST_REAL_WANT='[{"name": "rest1"}]')), bad
+    for bad in ("failure", "cancelled", ""):
+        assert not ok(REST_PLAN=bad), bad
+    assert ok(REST_PLAN="success", REST_SUITE_WANT="[]", REST_REAL_WANT="[]")      # a re-run: nothing was left
+    assert verdict(tmp_path, MODE=mode, gh_fails=3) and not verdict(tmp_path, MODE=mode, gh_fails=9)
+
+
+def test_the_new_pieces_run_as_the_first_ones_do():
+    for name, steps, kind in (("suite", "suite", "t"), ("real-app", "real", "r")):
+        first, rest = job(name), job(name + "-rest")
+        assert f"    steps: &{steps}_steps\n" in first and f"    steps: *{steps}_steps\n" in rest
+        assert re.search(r"    name: .*", first).group(0) in rest            # --record, the train and the planner read it
+        assert f"name: left-{kind}-${{{{ matrix.group.name }}}}-${{{{ github.run_attempt }}}}" in first
+        assert "left: ${{ steps.tests.outputs.left }}" in first and "outputs:" not in rest
+        up = first[first.index("- name: What is left over"):]
+        assert "if-no-files-found: error" in up[:up.index("\n\n")] and "continue-on-error" not in up[:up.index("\n\n")]
+        assert "FR_LEFT_TO: ${{ runner.temp }}/left" in first and "FR_ROUND: ${{ matrix.group.round }}" in first
+    plan = job("rest-plan")
+    assert "needs: [precheck, suite, real-app]" in plan and "github.run_attempt > 1" in plan
+    assert "actions: read" in wf()[:wf().index("\njobs:")]
+
+
 def test_exactly_one_of_the_two_windows_jobs_runs():
     early, late = job("windows"), job("windows-late")
     assert "needs.precheck.outputs.winlate != 'true'" in early and "needs.precheck.outputs.winlate == 'true'" in late
@@ -158,8 +203,8 @@ def test_every_jobs_checkout_is_stopped_and_tried_again():
     names = re.findall(r"(?m)^  ([a-z][\w-]*):$", text[text.index("\njobs:\n"):])
     for name in names:
         body = job(name)
-        if name in ("windows-late", "release-rehearsal-cleanup", "pages"):         # the same steps · none · a file of its own
-            assert "checkout" not in body.replace("windows_steps", ""), name
+        if name in ("windows-late", "suite-rest", "real-app-rest", "release-rehearsal-cleanup", "pages"):    # the same steps
+            assert "checkout" not in body.replace("windows_steps", ""), name                        # · none · a file of its own
         elif name == "verdict":                              # only its list of pieces needs one: never red for it
             assert re.search(r"uses: actions/checkout@v7\n        timeout-minutes: 2 .*\n        if: .*\n        continue-on-error: true", body)
         elif name in ("precheck", "suite"):

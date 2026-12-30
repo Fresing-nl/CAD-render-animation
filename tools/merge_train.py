@@ -1171,11 +1171,18 @@ def stop_words(p: dict) -> str:
 GITHUB = "== GITHUB "
 GITHUB_RERUNS = 3
 GITHUB_TRAINS = 3                                 # so many trains in a row red by GitHub alone: no new one until a person says so
+STOPPED_TRAINS = 3                                # the same for pieces that ran out of time (task 1022)
 GITHUB_SAYS = "GitHub, not the task"
 HUNG, NO_ZIP = "checkout hung", "waited in vain for the installer"
 NO_MACHINE_S = 600                                # a build job that waited this long for its machine really had none
 HUNG_S = 100                                      # a checkout cut off after less was not hanging (a run cancelled early)
 TIMED_OUT = re.compile(r"The action '([^'\n]*)' has timed out after (\d+) minutes")      # a step's own timeout-minutes
+
+
+def out_of_time(log: str) -> list[str]:
+    """What a piece that did the rest of others had no time for either (tools/ci_rest.py): the machine, not a test."""
+    names = list(dict.fromkeys(re.findall(r"(?m)^(?:\S+Z )?OUT OF TIME (\S+)", log)))
+    return [n if n.startswith("tests/") else "realapp:" + n.split("#")[0] for n in names]
 
 
 def step_limit(log: str) -> str:
@@ -1390,8 +1397,11 @@ def judge(batch: list[str], failing: set[str], log: str, tests: dict, changed: d
     the last train landed (or the train went on), main itself is broken – ``stop``: no new train until main has new code
     or a person says so; else the test can pass – the tasks are judged as always.
 
-    Only pieces that GitHub stopped, and not whatever rides: a task whose tests the piece stood in goes back; nobody
-    named: all wait again in front, not halved. Their next train stopped like that too: ``after_red``.
+    Only pieces that ran out of time (task 1022): nobody goes back and the train is not halved, whoever rides and wherever
+    the pieces stood – the machine was slow; a test that hangs is a failing test, by its name (tools/ci_rest.py). They
+    wait again in front, together. ``STOPPED_TRAINS`` such trains in a row, every piece run three times on each: no slow
+    machine any more. Always in the same test, with the same task on board (it breaks the machine itself): ``after_red``;
+    else ``stop``, a person looks at it.
 
     ``on_main`` (task 0902): the tests a search saw fail on main without any rider – they count as a test that fails
     whatever rides. With the same tasks again: no new train, main first – nobody goes back for it. ``by_chance``: the
@@ -1404,13 +1414,16 @@ def judge(batch: list[str], failing: set[str], log: str, tests: dict, changed: d
         return dict(out, stop=len(before) + 1 >= GITHUB_TRAINS)
     reds = [r for r in reds if r["run"] != str(run_id)]
     stopped = stopped_pieces(log)
-    only_stopped = bool(stopped) and not failing
-    if only_stopped:
-        mine = sorted({x for p in stopped for x in p["tests"] or [p["job"]]})
-        same = {x: [r for r in reds if x in r["stuck"]] for x in mine}
-    else:
-        mine = failing_tests(failing, log)
-        same = {x: [r for r in reds if _failed_with(r, x, mine)] for x in mine}
+    if stopped and not failing:
+        before = [r for r in reds if r["stuck"] and not r["tests"] and r["at"] > passed]
+        if len(before) + 1 < STOPPED_TRAINS:
+            return out
+        place = {x for p in stopped for x in p["tests"]}.intersection(*(r["stuck"] for r in before))
+        if place and set(batch).intersection(*(r["tasks"] for r in before)):
+            return dict(out, **after_red(batch, place, tests, changed))
+        return dict(out, stop=True)
+    mine = failing_tests(failing, log)
+    same = {x: [r for r in reds if _failed_with(r, x, mine)] for x in mine}
     suspects = [x for x in mine if _whatever_rides(batch, same[x]) or x in on_main or x in by_chance]
     stop = False
     if any(r["looks"] and r["tasks"] & set(batch) for x in suspects for r in same[x]):       # they had their second try
@@ -1420,18 +1433,11 @@ def judge(batch: list[str], failing: set[str], log: str, tests: dict, changed: d
     if suspects:
         others = sorted({t for x in suspects for r in same[x] for t in r["tasks"]} - set(batch))
         out = dict(out, looks=suspects, others=others)
-        if only_stopped or len(suspects) == len(mine):
+        if len(suspects) == len(mine):
             return dict(out, stop=stop)
         rest = {x.split("::")[0] for x in mine if x not in suspects}       # other tests failed too: judged by themselves
         rest = {":".join(x.split(":")[:2]) if x.startswith("realapp:") else x for x in rest}
         return dict(out, **after_red(batch, rest, tests, changed))
-    if only_stopped:
-        stuck = {x for p in stopped for x in p["tests"]}
-        res = after_red(batch, stuck, tests, changed)
-        if any(stuck & tests.get(t, set()) for t in res["back"]) or any(r["stuck"] and not r["tests"]
-                                                                       and r["tasks"] & set(batch) for r in reds):
-            return dict(out, **res)
-        return out
     return dict(out, **after_red(batch, failing, tests, changed))
 
 
@@ -1588,6 +1594,9 @@ class Env:
                 if step_limit(text) and not failing_names(without_dump(text)):       # its work step's own limit: a stopped piece
                     limits.append((j["name"], step_limit(text), stood_in(text)))
                     continue
+                if out_of_time(text) and not failing_names(text):      # task 1022: no time on a second slow machine either
+                    limits.append((j["name"], "", out_of_time(text)))
+                    continue
                 if text.startswith(UNREAD):     # task 0823: the annotations name the test; gh's words stay in the step
                     text = noted(j["name"], self.notes_of(j)) or f"{UNREAD})"
                 text = without_dump(text)
@@ -1598,7 +1607,8 @@ class Env:
             for j in self.cs._jobs(self.cs.gh, f"{run['id']}/attempts/{n}", latest=False):
                 if j.get("conclusion") in ("cancelled", "timed_out"):
                     before.setdefault(j["name"], []).append(j)
-                elif j.get("conclusion") == "failure" and j["name"] in {x[0] for x in limits} and step_limit(self._log_of(j)):
+                elif j.get("conclusion") == "failure" and j["name"] in {x[0] for x in limits} and (
+                        lambda text: step_limit(text) or out_of_time(text))(self._log_of(j)):
                     before.setdefault(j["name"], []).append(j)
         out += [stop_line(name, minutes, where, name in before) for name, minutes, where in limits]
         for n, j in enumerate(stopped):
@@ -2155,9 +2165,12 @@ def _main_check(env, state: dict, main_sha: str, now: str, log) -> int | None:
         if env.rerun_failed(run):
             log(f"main's run {run['id']} is red – its failed jobs are re-run once; the train waits for it.")
             return 0
-    if st == "red" and attempt <= GITHUB_RERUNS and not state.get("main_red") and only_github(env.failed_logs(run)):
-        if env.rerun_failed(run):
-            log(f"main's run {run['id']} is red by GitHub's own trouble again – re-run once more; the train waits for it.")
+    if st == "red" and attempt <= GITHUB_RERUNS and not state.get("main_red"):
+        text = env.failed_logs(run)
+        slow = bool(stopped_pieces(text)) and not failing_names(text)          # task 1022
+        if (only_github(text) or slow) and env.rerun_failed(run):
+            log(f"main's run {run['id']} is red by " + ("pieces that ran out of time" if slow else "GitHub's own trouble")
+                + " again – re-run once more; the train waits for it.")
             return 0
     if st == "going" and attempt > 1:
         log(f"main's run {run['id']} is being re-run (attempt {attempt}) – the train waits for it.")
@@ -2559,9 +2572,9 @@ def _red(env, state, t, run, now, log) -> int:
     failing = {("realapp:" + _realapp_key(f[8:])) if f.startswith("realapp:") else f for f in failing_names(text)}
     stopped = stopped_pieces(text)
     attempt = int(run.get("run_attempt") or 1)
-    # a piece GitHub stopped is run once more too, also when that was the re-run of another failure (task 0835j)
-    fresh_stop = not failing and any(not p["before"] for p in stopped)
-    allowed = GITHUB_RERUNS if only_github(text) else RERUNS if only_flaky(failing) or fresh_stop else 1
+    # pieces that ran out of time are tried again (task 1022: twice, wherever they stood – only those pieces run), also when
+    # that was the re-run of another failure (task 0835j)
+    allowed = GITHUB_RERUNS if only_github(text) else RERUNS if only_flaky(failing) or stopped and not failing else 1
     if attempt - 1 < allowed and t.get("reruns", 0) < allowed:
         if env.rerun_failed(run):
             def change(st):
@@ -2616,7 +2629,8 @@ def _red(env, state, t, run, now, log) -> int:
                         train_search.unknown_words(found, found["id"]) if found else ""))
     elif not res["back"]:
         lines.append(f"{now} {red}: no test failed – tasks {front} wait again in front"
-                     + (f" – NO NEW TRAIN, the {GITHUB_TRAINS}rd in a row: look at GitHub, then start a step by hand"
+                     + (f" – NO NEW TRAIN, the {GITHUB_TRAINS if only_github(text) else STOPPED_TRAINS}rd in a row: look at "
+                        "GitHub's machines and at the pieces named here, then start a step by hand"
                         if res["stop"] else ""))
 
     return _end_red(env, t, res["again"], res["hold"], {"run": str(run["id"]), "when": now} if res["stop"] else None, lines, log)

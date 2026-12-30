@@ -408,7 +408,8 @@ def test_the_trial_changes_nothing_at_github():
     for needs in re.findall(r"^    needs: (.*)$", t, re.M):
         assert "reach" not in needs
     suite = re.search(r"\n  suite:\n(.*?)\n  \w[\w-]*:\n", t, re.S)[1]
-    assert "tools/test_reach.py each" in suite and "$FILES -- -p ci_shard" in suite and "python -m pytest $FILES" in suite
+    assert "tools/test_reach.py each" in suite and "$FILES -- -p ci_shard" in suite
+    assert 'OUT=""; if [ "$FR_REACH" = on ]' in suite          # switched off: the same tests, nothing recorded
 
 
 def test_no_code_of_a_branch_runs_with_the_records():

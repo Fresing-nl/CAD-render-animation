@@ -317,17 +317,21 @@ def test_a_stopped_piece_is_run_once_more_and_never_halves_the_train(repo, monke
     out = []
     assert mt.step(env, log=out.append) == 0 and env.reruns == [run["id"]]
     assert "Linux - test suite 58 stopped at its 15 minutes" in out[-1]
-    env.logs = stop(before=True)                                  # stopped again: no third time, not halved
-    assert mt.step(env, log=out.append) == 0 and env.reruns == [run["id"]]
+    env.logs = stop(before=True)                                  # stopped again: once more (task 1022), then not halved
+    assert mt.step(env, log=out.append) == 0 and env.reruns == [run["id"]] * 2 and train(env)["train"]
+    assert mt.step(env, log=out.append) == 0 and env.reruns == [run["id"]] * 2
     st = train(env)
     assert st["train"] is None and st["hold"] is None and [e["task"] for e in st["waiting"]] == ["0601", "0602"]
     assert "no test failed – tasks 0601, 0602 wait again in front" in st["log"][-1]
-    # the next train of the same tasks stopped twice too: now the train looks for the task (it must end somewhere)
-    mt.step(env, log=silent)
-    red(env, stop(before=True), attempt=2)
-    mt.step(env, log=silent)
-    st = train(env)
-    assert st["hold"] == 1 and [e["task"] for e in st["waiting"]] == ["0601", "0602"]
+    # task 1022: the next trains stopped too – still nobody goes back and none is halved; the third in a row: a person looks
+    for n in (2, 3):
+        assert not st["main_red"]
+        mt.step(env, log=silent)
+        red(env, stop(before=True), attempt=3)
+        mt.step(env, log=silent)
+        st = train(env)
+        assert st["hold"] is None and [e["task"] for e in st["waiting"]] == ["0601", "0602"], n
+    assert st["main_red"] and "NO NEW TRAIN, the 3rd in a row" in st["log"][-1] and "at the pieces named here" in st["log"][-1]
 
 
 def test_a_piece_first_stopped_in_the_re_run_of_a_failure_is_run_once_more(repo, monkeypatch):
@@ -344,15 +348,51 @@ def test_a_piece_first_stopped_in_the_re_run_of_a_failure_is_run_once_more(repo,
     assert len(env.reruns) == 2 and train(env)["train"] is None
 
 
-def test_a_piece_stopped_twice_in_a_tasks_own_test_sends_that_task_back(repo, monkeypatch):
+def test_a_piece_stopped_in_a_tasks_own_test_sends_nobody_back(repo, monkeypatch):
+    """Task 1022: where a slow machine stood is no proof. A test that hangs fails, by its name (tools/ci_rest.py)."""
     env = ready(repo, "0601", "0602")
     picks(monkeypatch, b=["tests/test_b.py"])
     mt.step(env, log=silent)
-    red(env, stop("tests/test_b.py", before=True), attempt=2)
+    red(env, stop("tests/test_b.py", before=True), attempt=3)
     mt.step(env, log=silent)
     st = train(env)
+    assert [e["task"] for e in st["waiting"]] == ["0601", "0602"] and st["hold"] is None
+    assert "stopped at its 15 minutes twice in tests/test_b.py" in st["log"][-1] and "sent back" not in st["log"][-1]
+    mt.step(env, log=silent)
+    red(env, "FAILED tests/test_b.py::test_b - did not end in 9 min (it hangs)\n" + stop("tests/test_c.py"), attempt=2)
+    mt.step(env, log=silent)                                      # a real fault beside a slow piece: the fault counts
+    st = train(env)
     assert [e["task"] for e in st["waiting"]] == ["0601"] and "task 0602 sent back" in st["log"][-1]
-    assert "stopped at its 15 minutes twice in tests/test_b.py" in st["log"][-1]
+
+
+def test_three_trains_in_a_row_stopped_in_the_same_test_look_for_the_task():
+    """Task 1022: nine tries on nine machines, always in one test, always with 0602: that is no slow machine."""
+    log = [f"- 30 Dec 1{n}:00 " + mt.red_words({"version": f"0.2.{n}", "tasks": ["0601", "0602"]}, n,
+                                               mt.shown(set(), stop("tests/test_b.py", True))) + ": no test failed" for n in (1, 2)]
+    tests = {"0601": {"tests/test_a.py"}, "0602": {"tests/test_b.py"}}
+    ask = lambda where, batch, history: mt.judge(batch, set(), stop(where, True), tests, {}, history, "9")  # noqa: E731
+    got = ask("tests/test_b.py", ["0601", "0602"], log)
+    assert got["back"] == ["0602"] and got["again"] == ["0601"] and not got["stop"]
+    for where, batch in (("tests/test_c.py", ["0601", "0602"]), ("tests/test_b.py", ["0603"]), ("", ["0601", "0602"])):
+        got = ask(where, batch, log)
+        assert got["stop"] and not got["back"] and got["hold"] is None, where
+    assert not ask("tests/test_b.py", ["0601", "0602"], log[:1])["stop"]
+    landed = log + ["- 30 Dec 13:00 train 0.2.3 landed on main: tasks 0604 (abc)"]
+    assert ask("tests/test_b.py", ["0601", "0602"], landed)["back"] == []
+
+
+def test_a_new_piece_without_time_is_a_stopped_piece_not_a_failure(monkeypatch):
+    log = ("2026-12-30T18:00:00.1234567Z RED tests/test_long.py 700.0 s, 800.0 s of processor\n"
+           "2026-12-30T18:00:00.1234567Z OUT OF TIME tests/test_long.py - 12 min, in tests/test_long.py::test_x\n")
+    jobs = [{"id": 1, "name": "Linux - test suite rest 1", "conclusion": "failure", "run_attempt": 1},
+            {"id": 2, "name": "Linux - real app rest2", "conclusion": "failure", "run_attempt": 1}]
+    env = real_env(monkeypatch, jobs, {1: log, 2: "OUT OF TIME pccheck#1 - 12 min, in a.one\n"})
+    text = env.failed_logs({"id": 5, "run_attempt": 1})
+    assert [(p["job"][-6:], p["tests"]) for p in mt.stopped_pieces(text)] == [
+        ("rest 1", ["tests/test_long.py"]), (" rest2", ["realapp:pccheck"])] and mt.failing_names(text) == set()
+    env = real_env(monkeypatch, jobs[:1], {1: log + "FAILED tests/test_b.py::t - x\n"})       # and a real one in it
+    text = env.failed_logs({"id": 5, "run_attempt": 1})
+    assert mt.failing_names(text) == {"tests/test_b.py"} and mt.stopped_pieces(text) == []
 
 
 # ------------------------------------------------------------------------ 3: main or the test, not the tasks

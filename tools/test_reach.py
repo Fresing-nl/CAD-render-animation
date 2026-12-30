@@ -30,9 +30,11 @@ import lzma
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import xml.etree.ElementTree as ET
 import zipfile
@@ -192,9 +194,105 @@ def _site() -> str:
     return sysconfig.get_paths()["purelib"]
 
 
-def one(file: str, opts, rec_dir: str = "", root: str = ROOT) -> dict:
+class _Stop:
+    """Task 1022: ends a test file's process when the piece's time is over (tools/ci_rest.py): it says where it is, then
+    Ctrl+C – pytest writes the results it has –, 20 s later the end of it and of all it started."""
+
+    def __init__(self, pid: int, clock, at: str, dumps: bool):
+        self.pid, self.at_file, self.dumps, self.fired, self.at, self.at_secs = pid, at, dumps, False, "", 0.0
+        self.lock, self.ended, self.timers = threading.Lock(), False, []
+        if clock is not None and clock.on:
+            for wait, f in ((0.0, self.ask), (20.0, self.kill)):
+                t = threading.Timer(max(0.0, clock.left()) + wait, f)
+                t.daemon = True
+                t.start()
+                self.timers.append(t)
+
+    def _send(self, sig, group: bool = False) -> None:
+        with self.lock:
+            if not self.ended:
+                try:
+                    (os.killpg if group else os.kill)(self.pid, sig)
+                except OSError:
+                    pass
+
+    def ask(self) -> None:
+        self.fired = True
+        try:
+            with open(self.at_file, encoding="utf-8") as fh:
+                self.at = fh.read().strip()
+            self.at_secs = time.time() - os.path.getmtime(self.at_file)
+        except OSError:
+            pass
+        if self.dumps and self.at:                    # tools/ci_shard.py is there and listens
+            self._send(signal.SIGUSR1)
+            time.sleep(1.0)
+        self._send(signal.SIGINT)
+
+    def where(self) -> str:
+        try:
+            with open(self.at_file + ".where", encoding="utf-8", errors="replace") as fh:
+                return fh.read()[-4000:]
+        except OSError:
+            return ""
+
+    def kill(self) -> None:
+        self._send(signal.SIGKILL, group=True)
+
+    def end(self) -> None:
+        """The process has been waited for: its number may be another's from now on – but its group is still its own."""
+        with self.lock:
+            self.ended = True
+        for t in self.timers:
+            t.cancel()
+        if self.fired:
+            try:
+                os.killpg(self.pid, signal.SIGKILL)   # what the stopped tests had started
+            except OSError:
+                pass
+
+
+def _shard_of(file: str) -> dict | None:
+    s = json.loads(os.environ.get("FR_SHARDS") or "{}").get(file)
+    return dict(s, i=list(s["i"]) if isinstance(s["i"], list) else [s["i"]]) if s else None
+
+
+def _name_of(case) -> str:
+    return f"{case.get('classname', '')}::{case.get('name', '')}"
+
+
+def _stopped(file: str, g: dict, st: _Stop, again: bool) -> dict:
+    """What a test file the clock ended says: the tests that had failed before count, the rest is left over. In a piece
+    that already does the rest (``again``) a single test without an end is a fault, by its name."""
+    import ci_rest
+    cases = [c for s in g["suites"] for c in s.iter("testcase")]
+    at = st.at.partition("::")[2]
+    failed = [c for c in cases if (c.find("failure") is not None or c.find("error") is not None)
+              and not st.at.endswith("::" + c.get("name", ""))]       # the test it was in did not fail: it was ended
+    s = ET.Element("testsuite", name="pytest", tests=str(len(failed)), errors="0", failures=str(len(failed)), skipped="0", time="0")
+    s.extend(failed)
+    g.update(suites=[s] if failed else [], red=[_name_of(c) for c in failed], code=1 if failed else 0, idle=False,
+             left={"file": file, "shard": _shard_of(file), "secs": round(g["secs"], 1), "at": st.at, "at_secs": round(st.at_secs, 1)})
+    if again:
+        g["code"] = 1
+        import ci_layout
+        if ci_rest.hangs(st.at_secs, float(ci_layout.load().get("pytest_big", {}).get(st.at, 0.0))):
+            why = f"did not end in {st.at_secs / 60:.0f} min (it hangs: the piece had nothing else to wait for)"
+            g["text"] += f"\nIt stood here:\n{st.where()}\nFAILED {st.at} - {why}\n"
+            c = ET.SubElement(s, "testcase", classname=file[:-3].replace("/", "."), name=at or "start", time=f"{st.at_secs:.1f}")
+            ET.SubElement(c, "failure", message=why).text = why
+            s.set("tests", str(len(failed) + 1))
+            s.set("failures", str(len(failed) + 1))
+            g.update(suites=[s], red=g["red"] + [_name_of(c)])
+        else:
+            g["text"] += "\n" + ci_rest.over_words(file, g["secs"], st.at) + "\n"
+    return g
+
+
+def one(file: str, opts, rec_dir: str = "", root: str = ROOT, clock=None) -> dict:
     """One test file in a process of its own – own home, settings and temp folder: no file sees what another left, in
-    memory or on disk, so what it uses is recorded whole and its order is no input."""
+    memory or on disk, so what it uses is recorded whole and its order is no input. ``clock`` (``ci_rest.Clock``): when
+    the piece's time is over the file is stopped; ``left`` then says what it did not finish."""
     work = tempfile.mkdtemp(prefix="fr_each_")
     try:
         env = dict(os.environ, TMPDIR=os.path.join(work, "tmp"), HOME=os.path.join(work, "home"),
@@ -212,9 +310,11 @@ def one(file: str, opts, rec_dir: str = "", root: str = ROOT) -> dict:
         t0 = time.time()
         with open(out, "wb") as fh:
             p = subprocess.Popen([sys.executable, "-m", "pytest", file, *opts, "-p", "no:cacheprovider", "--junitxml=" + x],
-                                 cwd=root, env=env, stdout=fh, stderr=subprocess.STDOUT)
+                                 cwd=root, env=env, stdout=fh, stderr=subprocess.STDOUT, start_new_session=True)
+            stop = _Stop(p.pid, clock, env["FR_EACH_AT"], "ci_shard" in opts)
             _pid, st, ru = os.wait4(p.pid, 0)         # processor time of the file with every program it waited for
             p.returncode = os.waitstatus_to_exitcode(st)
+            stop.end()
         secs = time.time() - t0
         with open(out, encoding="utf-8", errors="replace") as fh:
             text = fh.read()
@@ -223,6 +323,9 @@ def one(file: str, opts, rec_dir: str = "", root: str = ROOT) -> dict:
         except (OSError, ET.ParseError):
             suites = []
         code = 0 if p.returncode == 5 else p.returncode           # 5 = no test in this piece of the file
+        if stop.fired and code:
+            return _stopped(file, {"file": file, "secs": secs, "cpu": ru.ru_utime + ru.ru_stime, "text": text, "suites": suites},
+                            stop, clock.round == 2)
         if code and not suites:                       # the process itself stopped: name the test it was in
             try:
                 with open(env["FR_EACH_AT"], encoding="utf-8") as fh:
@@ -249,9 +352,34 @@ def one(file: str, opts, rec_dir: str = "", root: str = ROOT) -> dict:
 TALK = re.compile(r"^(\s*[\d.]+s (call|setup|teardown) |ci_shard: |PC: )")      # what a green file still says in the log
 
 
+def _known_secs(files) -> dict[str, float]:
+    """What the files took when their times were recorded; a part of a file counts as the whole."""
+    try:
+        import ci_groups
+        t = ci_groups.load_times()["pytest_files"]
+        return {f: float(t.get(f, 0.0)) for f in files}
+    except Exception:  # noqa: BLE001 – then nothing is known to be short
+        return {}
+
+
+def _not_begun(file: str, again: bool) -> dict:
+    import ci_rest
+    return {"file": file, "idle": False, "code": int(again), "secs": 0.0, "cpu": 0.0, "suites": [], "red": [],
+            "text": ci_rest.over_words(file, 0.0) if again else "", "left": {"file": file, "shard": _shard_of(file), "secs": 0.0}}
+
+
 def each(files, opts=(), n: int = 4, junit: str = "", out: str = "", job: str = "", root: str = ROOT) -> int:
     """The test files, ``n`` at a time in the order given, each alone; 0 = all green. ``out``: also record what each
-    uses, into ``out``/part-….json.xz."""
+    uses, into ``out``/part-….json.xz. Task 1022: when the piece's time is over (``ci_rest.Clock``) what is not finished
+    is handed over to new pieces, and is no red."""
+    import ci_rest
+    clock = ci_rest.Clock()
+    known = _known_secs(files) if clock.on else {}
+
+    def run(f):
+        if not clock.may_start(known.get(f, 0.0) * max(1.0, n / 2)):
+            return _not_begun(f, clock.round == 2)
+        return one(f, list(opts), raw and _folder(raw, f), root, clock)
     raw = tempfile.mkdtemp(prefix="fr_reach_") if out else ""
     site = ""
     if raw:
@@ -261,19 +389,21 @@ def each(files, opts=(), n: int = 4, junit: str = "", out: str = "", job: str = 
         except Exception as e:  # noqa: BLE001 – without the recorder the tests run all the same
             print(f"test_reach: not recording ({e})", flush=True)
             raw = site = ""
-    all_, units, bad = ET.Element("testsuites"), {}, []
+    all_, units, bad, left = ET.Element("testsuites"), {}, [], []
     try:
         with ThreadPoolExecutor(max(1, n)) as ex:
-            for g in ex.map(lambda f: one(f, list(opts), raw and _folder(raw, f), root), files):
-                print(f"{'ok ' if not g['code'] else 'RED'} {g['file']} {g['secs']:.1f} s, {g['cpu']:.1f} s of processor", flush=True)
+            for g in ex.map(run, files):
+                if g.get("left"):
+                    left.append(g["left"])
+                print(f"{'RED' if g['code'] else 'ok ' if not g.get('left') else '-- '} {g['file']} {g['secs']:.1f} s, {g['cpu']:.1f} s of processor", flush=True)
                 if g["code"]:
-                    bad.append(g["file"])
+                    bad.append(g["file"])                      # (where a stopped one stood is in its text)
                     print(g["text"][-60000:], flush=True)
                 else:
                     print("".join(ln + "\n" for ln in g["text"].splitlines() if TALK.match(ln)), end="", flush=True)
                 for s in g["suites"]:
                     all_.append(s)
-                if out:
+                if out and not g.get("left"):
                     units["T:" + g["file"]] = _unit(g["file"], g, raw and _folder(raw, g["file"]))
     finally:
         if site:
@@ -285,7 +415,9 @@ def each(files, opts=(), n: int = 4, junit: str = "", out: str = "", job: str = 
         ET.ElementTree(all_).write(junit, encoding="utf-8")
     if out:
         _safely(write_part, out, job, units)
-    print(f"{len(files) - len(bad)} of {len(files)} test files green, each in a process of its own" +
+    if left and clock.round == 1:
+        ci_rest.hand_over(clock, "t", left)
+    print(f"{len(files) - len({*bad, *(x['file'] for x in left)})} of {len(files)} test files green, each in a process of its own" +
           (": red " + ", ".join(bad) if bad else ""), flush=True)
     return 1 if bad else 0
 

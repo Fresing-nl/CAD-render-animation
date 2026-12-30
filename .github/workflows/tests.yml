@@ -27,6 +27,8 @@ name: Tests
 #     unattended (install, then repair), files, shortcuts, icons, toolbox checks, the self-test and the Installed-apps
 #     entry's UninstallString (task 0265). Parts p1 …: Install.bat, a piece of the PC check (Full lines but
 #     WINDOWS_SKIPS) from its Tools-folder shortcut. Parts b1 …: a piece of the PC check Heavy (scaled down)
+#   - Task 1022: a suite or real-app piece on a slow machine stops in time and hands over what it did not finish: "What is
+#     left over" gives that to new pieces ("… rest 1", "… rest 2"; tools/ci_rest.py). No piece handed over: no such job
 #   - Linux: "Trial - what could have been kept" (task 0877b, full runs only): says which tests could have kept their
 #     last green result; nothing waits for it, every test runs
 #   - Linux: the real Fresing assets pack (task 0356) – the pinned release download, tools/assets_check.py and
@@ -174,6 +176,8 @@ jobs:
     name: Linux - test suite ${{ matrix.group.label }}
     needs: precheck
     if: ${{ contains(fromJSON('["full", "lane", "catchup"]'), needs.precheck.outputs.mode) && needs.precheck.outputs.pytest != '[]' }}
+    outputs:
+      left: ${{ steps.tests.outputs.left }}      # task 1022: a piece that handed something over (the others leave it empty)
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ matrix.group.timeout }}     # task 0583d: 15, or 1.5 x a longer piece's plan (tools/ci_layout.py)
     strategy:
@@ -181,7 +185,7 @@ jobs:
       max-parallel: ${{ fromJSON(needs.precheck.outputs.par).pytest }}   # task 0400
       matrix:
         group: ${{ fromJSON(needs.precheck.outputs.pytest) }}
-    steps:
+    steps: &suite_steps
       - name: Start the clock
         run: echo "JOB_T0=$(date +%s)" >> "$GITHUB_ENV"
 
@@ -257,29 +261,41 @@ jobs:
           echo "$HOME/venv/bin" >> "$GITHUB_PATH"
           ~/venv/bin/python -c "import bpy, OCP; print('bpy', bpy.app.version_string, '- OCP loads')"
 
+      - name: What this machine is
+        run: awk -F': ' '/^model name/ { print "PC: " $2; exit }' /proc/cpuinfo
+
       - name: Test suite (pytest, this piece's files)
+        id: tests
         if: ${{ matrix.group.files != '' }}
         env:
           FILES: ${{ matrix.group.files }}
           FR_REACH: ${{ needs.precheck.outputs.mode == 'full' && vars.FR_REACH != 'off' && 'on' || '' }}   # task 0877b
           LABEL: ${{ matrix.group.label }}
           FR_SHARDS: ${{ matrix.group.shards }}
-          XDIST: ${{ matrix.group.xdist }}
           WORKERS: ${{ matrix.group.workers }}         # files at a time: 4, 2 (long ones, task 1004) or 1
           PYTHONPATH: tools              # tools/ci_shard.py (-p ci_shard)
           FR_JOB_MIN: ${{ matrix.group.timeout }}      # task 0791: a piece that stops says where, 90 s before the limit
+          FR_AFTER_MIN: ${{ matrix.group.selftest && '4' || '0' }}     # task 1022: time kept for the packaged self-test
+          FR_LEFT_TO: ${{ runner.temp }}/left          # task 1022: what this piece has no time for (tools/ci_rest.py)
+          FR_PIECE: ${{ matrix.group.name }}
+          FR_ROUND: ${{ matrix.group.round }}          # 2 = this piece does what others left over
         run: |
-          # task 0877b: a full run gives every file a process of its own and records what it uses (the trial of "a test
-          # runs again only when something it uses has changed": every test still runs). Switch it off for every run:
-          # the repository variable FR_REACH = off (Settings > Secrets and variables > Actions > Variables)
-          if [ "$FR_REACH" = on ]; then
-            python tools/test_reach.py each -n "$WORKERS" --junit test-results/pytest.xml --out "$RUNNER_TEMP/reach" \
-              --job "test suite $LABEL" $FILES -- -p ci_shard -q -rfE --durations=0 --durations-min=20 --disable-warnings
-            exit
-          fi
-          N=""; if [ "$XDIST" = true ]; then N="-n $WORKERS --dist loadfile --no-loadscope-reorder"; fi   # files longest first (ci_layout)
-          python -m pytest $FILES $N -p ci_shard -q -rfE --durations=0 --durations-min=20 --disable-warnings \
-            -p no:cacheprovider --junitxml=test-results/pytest.xml
+          # every file in a process of its own (task 0877b; in every mode since task 1022: only so a piece can stop in time
+          # and say what is left). A full run also records what each uses (the trial of "a test runs again only when
+          # something it uses has changed": every test still runs). Switch that off for every run: the repository
+          # variable FR_REACH = off (Settings > Secrets and variables > Actions > Variables)
+          OUT=""; if [ "$FR_REACH" = on ]; then OUT="$RUNNER_TEMP/reach"; fi
+          python tools/test_reach.py each -n "$WORKERS" --junit test-results/pytest.xml --out "$OUT" \
+            --job "test suite $LABEL" $FILES -- -p ci_shard -q -rfE --durations=0 --durations-min=20 --disable-warnings
+
+      - name: What is left over (task 1022)
+        if: ${{ !cancelled() && steps.tests.outputs.left != '' }}
+        uses: actions/upload-artifact@v7                     # it fails = the piece is red: nothing is lost unseen
+        with:
+          name: left-t-${{ matrix.group.name }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/left/
+          if-no-files-found: error
+          retention-days: 3
 
       - name: What each test used (task 0877b)
         if: ${{ !cancelled() }}
@@ -398,6 +414,8 @@ jobs:
     name: Linux - real app ${{ matrix.group.name }}
     needs: precheck
     if: ${{ contains(fromJSON('["full", "lane", "catchup"]'), needs.precheck.outputs.mode) && needs.precheck.outputs.realapp != '[]' }}
+    outputs:
+      left: ${{ steps.tests.outputs.left }}      # task 1022
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ matrix.group.timeout }}     # task 0583d: 15, or 1.5 x a longer piece's plan
     strategy:
@@ -405,7 +423,7 @@ jobs:
       max-parallel: ${{ fromJSON(needs.precheck.outputs.par).realapp }}   # task 0400
       matrix:
         group: ${{ fromJSON(needs.precheck.outputs.realapp) }}
-    steps:
+    steps: &real_steps
       - name: Start the clock
         run: echo "JOB_T0=$(date +%s)" >> "$GITHUB_ENV"
 
@@ -465,12 +483,17 @@ jobs:
           fi
 
       - name: "Real-app tests (piece ${{ matrix.group.name }}: ${{ matrix.group.what }})"
+        id: tests
         env:
           BLENDER_VERSION: ${{ steps.pin.outputs.version }}
           TESTS: ${{ matrix.group.tests }}
           PCC: ${{ matrix.group.pcc }}
           FR_REACH_PARTS: ${{ needs.precheck.outputs.mode == 'full' && vars.FR_REACH != 'off' && format('{0}/reach', runner.temp) || '' }}   # task 0877b
           FR_REACH_JOB: real app ${{ matrix.group.name }}
+          FR_JOB_MIN: ${{ matrix.group.timeout }}      # task 1022: it stops in time and hands over what is left
+          FR_LEFT_TO: ${{ runner.temp }}/left
+          FR_PIECE: ${{ matrix.group.name }}
+          FR_ROUND: ${{ matrix.group.round }}
         run: |
           # task 0583a: whole tests (--only) and pieces of the PC check / Heavy / test tour (--pcc, tools/ci_layout.py)
           python -m pip install "$(grep -E '^markdown==' tools/requirements-dev.txt)"   # the guide goes into the zip
@@ -479,6 +502,15 @@ jobs:
             -d "$RUNNER_TEMP/linux-wheels"
           python tools/ci_real_app.py --blender ~/blender/blender-$BLENDER_VERSION-linux-x64/blender \
             --wheels "$RUNNER_TEMP/linux-wheels" --out real-app-results --only "$TESTS" --pcc "$PCC" --timeout-min 10
+
+      - name: What is left over (task 1022)
+        if: ${{ !cancelled() && steps.tests.outputs.left != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: left-r-${{ matrix.group.name }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/left/
+          if-no-files-found: error
+          retention-days: 3
 
       - name: What each test used (task 0877b)
         if: ${{ !cancelled() }}
@@ -501,6 +533,55 @@ jobs:
         if: always()
         run: |
           awk -v s="$(( $(date +%s) - JOB_T0 ))" 'BEGIN { printf "⏱️ Real app ${{ matrix.group.name }}: %.1f min (planned ${{ matrix.group.minutes }})\n", s / 60 }' | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # Task 1022: what pieces on slow machines did not finish, given to new pieces. Its job runs when a piece says it handed
+  # something over – and in every re-run, whose finished pieces no longer say it
+  rest-plan:
+    name: What is left over
+    needs: [precheck, suite, real-app]
+    if: ${{ !cancelled() && (needs.suite.outputs.left != '' || needs.real-app.outputs.left != '' || github.run_attempt > 1 && contains(fromJSON('["full", "lane", "catchup"]'), needs.precheck.outputs.mode)) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      suite: ${{ steps.plan.outputs.suite }}
+      realapp: ${{ steps.plan.outputs.realapp }}
+      taken: ${{ steps.plan.outputs.taken }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - *checkout_1
+      - *checkout_stop
+      - *checkout_2
+      - *checkout_stop2
+      - *checkout_3
+
+      - name: The new pieces (tools/ci_rest.py)
+        id: plan
+        run: python3 tools/ci_rest.py --plan --run "$GITHUB_RUN_ID"
+
+  suite-rest:
+    name: Linux - test suite ${{ matrix.group.label }}
+    needs: [precheck, rest-plan]
+    if: ${{ !cancelled() && needs.rest-plan.result == 'success' && needs.rest-plan.outputs.suite != '[]' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ matrix.group.timeout }}
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ${{ fromJSON(needs.rest-plan.outputs.suite) }}
+    steps: *suite_steps
+
+  real-app-rest:
+    name: Linux - real app ${{ matrix.group.name }}
+    needs: [precheck, rest-plan]
+    if: ${{ !cancelled() && needs.rest-plan.result == 'success' && needs.rest-plan.outputs.realapp != '[]' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ matrix.group.timeout }}
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ${{ fromJSON(needs.rest-plan.outputs.realapp) }}
+    steps: *real_steps
 
   # Task 0877b, on trial: what the records of earlier runs say about this code – in this run's summary only. No other job
   # waits for it, it never turns a run red, and every test runs whatever it says (tools/test_reach.py)
@@ -947,7 +1028,7 @@ jobs:
 
   verdict:
     name: "Tests - verdict${{ needs.precheck.outputs.mode == 'lane' && ' (lane run - not a release check)' || needs.precheck.outputs.mode == 'catchup' && ' (catch-up)' || '' }}"
-    needs: [precheck, suite, demo, real-app, build, windows, windows-late, real-pack]
+    needs: [precheck, suite, demo, real-app, rest-plan, suite-rest, real-app-rest, build, windows, windows-late, real-pack]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -990,6 +1071,13 @@ jobs:
           WIN_WANT: ${{ needs.precheck.outputs.windows != '[]' }}
           RPACK: ${{ needs.real-pack.result }}
           RPACK_WANT: ${{ needs.precheck.outputs.realpack }}
+          REST_PLAN: ${{ needs.rest-plan.result }}               # task 1022
+          REST_TAKEN: ${{ needs.rest-plan.outputs.taken }}
+          REST_SUITE: ${{ needs.suite-rest.result }}
+          REST_SUITE_WANT: ${{ needs.rest-plan.outputs.suite }}
+          REST_REAL: ${{ needs.real-app-rest.result }}
+          REST_REAL_WANT: ${{ needs.rest-plan.outputs.realapp }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           # task 0956: the Windows parts are one of two jobs (winlate says which); the other must be skipped. Planned
           # parts that did not run are never green
@@ -1004,12 +1092,31 @@ jobs:
                         [ "$r" = success ] || [ "$r" = skipped ] || return 1; done; }
           # task 0356: the real assets pack's job must pass when the precheck planned it (a pin exists), else it is skipped
           rp_ok() { if [ "$RPACK_WANT" = true ]; then [ "$RPACK" = success ]; else [ "$RPACK" = skipped ]; fi; }
+          # task 1022: everything a piece handed over ("left-…") was given to new pieces, and those are green. Asked of
+          # GitHub's own list, not of the pieces: one whose word got lost must not leave a test that nobody ran
+          part_ok() { if [ -z "$1" ] || [ "$1" = "[]" ]; then [ "$2" = skipped ]; else [ "$2" = success ]; fi; }
+          rest_ok() {
+            local names="" i n
+            for i in 1 2 3 4 5; do
+              if names=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" --jq '.artifacts[].name'); then break; fi
+              if [ "$i" = 5 ]; then echo "GitHub does not say what was left over"; return 1; fi
+              sleep $((i * 5))
+            done
+            for n in $(echo "$names" | grep -E '^left-[tr]-' || true); do
+              p="${n%-*}"; done_=false
+              for t in $REST_TAKEN; do if [ "${t%-*}" = "$p" ] && [ "${t##*-}" -ge "${n##*-}" ]; then done_=true; fi; done
+              if ! $done_; then echo "$n was handed over and nobody ran it"; return 1; fi
+            done
+            echo "left over: plan=$REST_PLAN (${REST_TAKEN:-nothing}) suite=$REST_SUITE real-app=$REST_REAL"
+            case "$REST_PLAN" in success|skipped) ;; *) return 1 ;; esac
+            part_ok "$REST_SUITE_WANT" "$REST_SUITE" && part_ok "$REST_REAL_WANT" "$REST_REAL"
+          }
           case "$MODE" in
-            full)  [ "$PRE$SUITE$DEMO$REAL$BUILD$WIN" = "successsuccesssuccesssuccesssuccesssuccess" ] && rp_ok && ok=true ;;
+            full)  [ "$PRE$SUITE$DEMO$REAL$BUILD$WIN" = "successsuccesssuccesssuccesssuccesssuccess" ] && rp_ok && rest_ok && ok=true ;;
             docs)  [ "$PRE$BUILD" = "successsuccess" ] && ok=true ;;
             reuse) [ "$PRE" = "success" ] && ok=true ;;
-            lane)  [ "$PRE" = "success" ] && lane_ok && rp_ok && ok=true ;;
-            catchup) [ "$PRE$BUILD" = "successsuccess" ] && lane_ok && rp_ok && ok=true ;;
+            lane)  [ "$PRE" = "success" ] && lane_ok && rp_ok && rest_ok && ok=true ;;
+            catchup) [ "$PRE$BUILD" = "successsuccess" ] && lane_ok && rp_ok && rest_ok && ok=true ;;
           esac
           case "$MODE" in
             reuse) what="no tests: this tree already ran green in run $ART (https://github.com/$GITHUB_REPOSITORY/actions/runs/$ART)" ;;

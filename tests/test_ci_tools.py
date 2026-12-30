@@ -1052,9 +1052,9 @@ def test_workflow_real_pack_job_tags_and_by_hand_check():
     assert '    branches: ["**"]\n    tags-ignore: ["assets-*"]\n    paths-ignore:' in on and "    tags:" not in on
     job = text[text.index("\n  real-pack:\n"):text.index("\n  verdict:\n")]
     assert "    needs: precheck\n    if: ${{ needs.precheck.outputs.realpack == 'true' }}\n" in job
-    assert "needs: [precheck, suite, demo, real-app, build, windows, windows-late, real-pack]" in text
+    assert "needs: [precheck, suite, demo, real-app, rest-plan, suite-rest, real-app-rest, build, windows, windows-late, real-pack]" in text
     assert "realpack: ${{ steps.pre.outputs.realpack }}" in text
-    assert "rp_ok && ok=true ;;" in text
+    assert "rp_ok && rest_ok && ok=true ;;" in text
     assert "secrets." not in job and "fresing-assets-src" not in job          # no secret, nothing private
     assert "key: assets-${{ steps.pin.outputs.version }}-${{ steps.pin.outputs.sha256 }}" in job
     assert "sha256sum -c pack.sha256" in job and "tools/assets_check.py --pin installer/assets_pin.json" in job
@@ -1561,7 +1561,7 @@ def test_workflow_runs_catchup_and_stale_modes():
     assert "demo-make" not in text and 'python tests/demo_made.py "$RUNNER_TEMP/demo-made"' in jobs["demo"]
     pre = text[text.index("\n  precheck:\n"):text.index("\n  suite:\n")]
     assert "actions: write" in pre and "fetch-depth: 300" in pre               # cancels itself; merge-base reach
-    assert "catchup) [ \"$PRE$BUILD\" = \"successsuccess\" ] && lane_ok && rp_ok && ok=true ;;" in text
+    assert "catchup) [ \"$PRE$BUILD\" = \"successsuccess\" ] && lane_ok && rp_ok && rest_ok && ok=true ;;" in text
     assert "' (catch-up)'" in text and "tests/test_tour_versions.py" in jobs["build"]
 
 
@@ -2126,7 +2126,7 @@ def test_xdist_pieces_list_their_files_longest_first_and_fit_on_four_workers():
     it ran 20 min (planned 11). tests.yml runs --no-loadscope-reorder and the planner lists files longest first."""
     import json as _json
     L = _layout()
-    assert "--no-loadscope-reorder" in _workflow_text()
+    assert "python tools/test_reach.py each" in _workflow_text()     # it starts the files in the order given (task 1022)
     times = _json.load(open(os.path.join(ROOT, "tools", "ci_times.json"), encoding="utf-8"))
     secs = L.usual(times["pytest_files"], times["pytest_history"])
     big = L.usual(L.load()["pytest_big"], L.load()["_history"]["pytest_big"])
@@ -2144,7 +2144,7 @@ def test_long_files_run_two_at_a_time():
     four cores though it uses 1.35 of them; now two at a time. A file that measures time still runs by itself, and so
     does one too long even for two at a time."""
     L = _layout()
-    assert "-n $WORKERS --dist loadfile" in _workflow_text() and 'each -n "$WORKERS"' in _workflow_text()
+    assert 'each -n "$WORKERS"' in _workflow_text()
     p = L.plan()
     longest = L.TARGET_MIN - L.PYTEST_START
     duo = [g for g in p["pytest"] if g["workers"] == L.DUO_WORKERS]
