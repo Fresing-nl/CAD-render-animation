@@ -10,7 +10,7 @@ from bpy.props import BoolProperty, EnumProperty
 
 from ..core import studio
 from ..core import surroundings as env
-from . import build, cameras, hover, turntable, world
+from . import build, cameras, hover, turntable, view_colours, world
 
 
 def _redraw(context) -> None:
@@ -47,6 +47,7 @@ class FRESING_OT_light_look(bpy.types.Operator):
                     setattr(s, k, v)
         finally:
             s.live_update = live
+        view_colours.by_the_app(s)
         world.apply(scene, s)
         s.last_message = f"Light look: {studio.LOOKS[self.look][0]}"
         _redraw(context)
