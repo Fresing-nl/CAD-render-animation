@@ -129,17 +129,20 @@ class T:
         return self._own_obj
 
     def _joined(self):
-        """(1 on a building that is one object, else 0; its part's Random) – written on its faces (``maker_far``)."""
+        """(1 on a building that is one object, else 0; its part's Random) – written on its faces (``maker_far``). Not a bit
+        of the Random may change, white noise reads it: "Fac" is the mean of three and rounds. ("Alpha" says 1 on a mesh
+        without the attribute too: the flag is written beside it.)"""
         if getattr(self, "_far", None) is None:
-            a = self.n("ShaderNodeAttribute", _attribute_type="GEOMETRY", _attribute_name="fr_ws_rnd").outputs["Fac"]
-            self._far = (self.m("GREATER_THAN", a, 0.5), self.m("SUBTRACT", a, 1.0))
+            a = self.n("ShaderNodeAttribute", _attribute_type="GEOMETRY", _attribute_name="fr_ws_rnd")
+            sep = self.n("ShaderNodeSeparateXYZ", Vector=a.outputs["Vector"])
+            self._far = (sep.outputs["Y"], sep.outputs["X"])
         return self._far
 
     def _kept(self, name, live):
-        """The vector ``name`` where a joined building's points hold it, else ``live``."""
+        """The vector ``name`` on a joined building's points, elsewhere ``live``."""
         a = self.n("ShaderNodeAttribute", _attribute_type="GEOMETRY", _attribute_name=name)
         node = self.n("ShaderNodeMix", _data_type="VECTOR")
-        for i, v in ((0, a.outputs["Alpha"]), (4, live), (5, a.outputs["Vector"])):
+        for i, v in ((0, self._joined()[0]), (4, live), (5, a.outputs["Vector"])):
             self.put(node.inputs[i], v)
         return node.outputs[1]
 

@@ -185,7 +185,7 @@ def random_of(name: str) -> float:
     a = ((a ^ c) - _rot(c, 4)) & M
     b = ((b ^ a) - _rot(a, 14)) & M
     c = ((c ^ b) - _rot(b, 24)) & M
-    return c / M
+    return float(np.float32(c) * np.float32(2.0 ** -32))          # as single precision gives it, to the last bit
 
 
 def _stills(ws, site: F.Site, key) -> list:
@@ -260,7 +260,7 @@ def write(me, ws, site: F.Site, key, built: dict, ctx: WL.Context):
         total.append(a["loop_total"])
         slots.append(slot[a["slot"]])
         keys.append(kk[a["slot"]])
-        rnd.append(np.full(len(a["loop_total"]), 1.0 + random_of(ob_name), np.float32))
+        rnd.append(np.full((len(a["loop_total"]), 3), (random_of(ob_name), 1.0, 0.0), np.float32))
         lo, hi = c.min(axis=0), c.max(axis=0)
         size = np.where(hi - lo > 0.0, hi - lo, 1.0)
         gen.append((c - lo) / size)
@@ -285,7 +285,7 @@ def write(me, ws, site: F.Site, key, built: dict, ctx: WL.Context):
                 me.materials.append(m)
         me.polygons.foreach_set("material_index", np.concatenate(slots))
         me.attributes.new(MW.FACE_KEY, "INT", "FACE").data.foreach_set("value", np.concatenate(keys))
-        me.attributes.new(RND, "FLOAT", "FACE").data.foreach_set("value", np.concatenate(rnd))
+        me.attributes.new(RND, "FLOAT_VECTOR", "FACE").data.foreach_set("vector", np.concatenate(rnd).ravel())
         if needs_gen:
             me.attributes.new(GEN, "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.concatenate(gen).ravel())
         for k, runs in also.items():
@@ -293,7 +293,7 @@ def write(me, ws, site: F.Site, key, built: dict, ctx: WL.Context):
             for i, some in runs:
                 v[i:i + len(some)] = some
             me.attributes.new(k, "FLOAT", "POINT").data.foreach_set("value", v)
-        if doors:
+        if doors or any(k in ("leaf", "hardware") for k, _c in key_at):
             me.attributes.new(OBJ, "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.concatenate(own).ravel())
     me[MW.FACE_KEYS] = json.dumps([list(k) for k in key_at])
     me[PARTS] = json.dumps(parts)

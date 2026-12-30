@@ -72,8 +72,9 @@ def faces_of(scene, prefix=("",)) -> list:
         co = np.empty(len(me.vertices) * 3, np.float32)
         me.vertices.foreach_get("co", co)
         co = co.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]
-        rnd = attr(me, MF.RND, n)
-        rnd = rnd - 1.0 if rnd is not None else np.full(n, MF.random_of(ob.name))
+        rnd = attr(me, MF.RND, n, "vector", 3)
+        assert rnd is None or (rnd[:, 1] == 1.0).all()
+        rnd = rnd[:, 0] if rnd is not None else np.full(n, MF.random_of(ob.name))
         for p in me.polygons:
             c = co[list(p.vertices)].mean(axis=0)
             m = me.materials[p.material_index]
@@ -99,10 +100,13 @@ def near(a: list, b: list) -> bool:
 
 # --------------------------------------------------------------------------------------------------- the drawn building
 
-def test_the_random_of_a_name_is_blenders(tmp_path):
+@pytest.mark.parametrize("kept", (False, True))
+def test_the_random_of_a_name_is_blenders(tmp_path, kept):
+    """To the last bit: the looks make white noise of it."""
     MF, _MW, _LF = mods()
     sc = fresh()
-    names = ["FR ws wall w1", "FR ws roof b12r1", "a", "FR ws opening b3o7 leaf", "Ä straße"]
+    names = ["FR ws wall w1", "FR ws roof b12r1", "a", "FR ws opening b3o7 leaf", "Ä straße", "Gate b1o1 leaf 2",
+             "FR ws floor b1r1", "FR ws wall b2wAB"]
     for n in names:
         sc.collection.objects.link(bpy.data.objects.new(n, bpy.data.meshes.new(n)))
     # what a look reads is Object Info's Random: a picture of it, one square per name
@@ -110,13 +114,19 @@ def test_the_random_of_a_name_is_blenders(tmp_path):
     mat.use_nodes = True
     nt = mat.node_tree
     nt.nodes.clear()
-    info, em, out = (nt.nodes.new("ShaderNode" + t) for t in ("ObjectInfo", "Emission", "OutputMaterial"))
-    nt.links.new(info.outputs["Random"], em.inputs[0])
+    em, out = (nt.nodes.new("ShaderNode" + t) for t in ("Emission", "OutputMaterial"))
+    from fresing_render.blender import maker_looks as ML
+    t = ML.T.__new__(ML.T)
+    t.nt, t.x = nt, 0
+    nt.links.new(t.obj_random(), em.inputs[0])                       # (what every look reads)
     nt.links.new(em.outputs[0], out.inputs[0])
     for i, n in enumerate(names):
         me = bpy.data.meshes[n]
         me.from_pydata([(i, 0, 0), (i + 1, 0, 0), (i + 1, 1, 0), (i, 1, 0)], [], [(0, 1, 2, 3)])
         me.materials.append(mat)
+        if kept:                                                      # … and on a building that is one object
+            me.attributes.new(MF.RND, "FLOAT_VECTOR", "FACE").data[0].vector = (MF.random_of(n), 1.0, 0.0)
+            bpy.data.objects[n].name = f"other {i}"
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     sc.collection.objects.link(cam)
     cam.data.type, cam.data.ortho_scale, cam.location = "ORTHO", len(names), (len(names) / 2, 0.5, 2.0)
@@ -131,7 +141,7 @@ def test_the_random_of_a_name_is_blenders(tmp_path):
     px = np.empty(len(img.pixels), np.float32)
     img.pixels.foreach_get(px)
     px = px.reshape(8, -1, img.channels)[4, 4::8, 0]
-    assert px == pytest.approx([MF.random_of(n) for n in names], abs=1e-5)
+    assert px.tolist() == [MF.random_of(n) for n in names]
 
 
 @pytest.mark.parametrize("opened", (0.0, 0.35, 1.0))
@@ -333,8 +343,9 @@ def test_the_lamps_are_as_cheap_as_they_can_be():
     s.live_update = False
     s.lighting = "SKY"
     s.sun_elevation = 40.0
-    light = next(ob.data for ob in MW._lamp_light().objects if ob.type == "LIGHT")
-    assert not light.cycles.use_multiple_importance_sampling
+    first, second = [ob.data for ob in MW._lamp_light().objects if ob.type == "LIGHT"]
+    assert first.cycles.use_multiple_importance_sampling and not second.cycles.use_multiple_importance_sampling
+    assert (first.energy, first.shadow_soft_size) == (second.energy, second.shadow_soft_size)
     rooms = MW._CACHE["lamps"]
     cam = bpy.data.objects.new("c", bpy.data.cameras.new("c"))
     sc.collection.objects.link(cam)
@@ -411,3 +422,88 @@ def test_a_drawn_doors_own_values_come_along():
     for k, v in piece.attrs.items():
         got = attr(ob.data, k, n)
         assert got is not None and set(np.round(v, 4)) <= set(np.round(got, 4))
+
+
+def _instanced_lights(sc) -> dict:
+    """{light data name: how many of it the lamps put into the scene}."""
+    out: dict = {}
+    dg = bpy.context.evaluated_depsgraph_get()
+    for i in dg.object_instances:
+        if i.is_instance and i.object.type == "LIGHT":
+            out[i.object.data.name] = out.get(i.object.data.name, 0) + 1
+    return out
+
+
+def test_near_halls_keep_the_light_a_small_site_has(monkeypatch):
+    """Far from the camera the lamps hang on the quick light, near it (and on a small site all) on the one of before."""
+    from fresing_render.blender import maker_lamps as ML
+    MF, MW, _LF = mods()
+    sc = site()
+    ob = MW.lamp_object(sc)
+    n = len(ob.data.vertices)
+    first, second = [o.data.name for o in MW._lamp_light().objects]
+    monkeypatch.setattr(ML, "SMALL", n)
+    ML._hang(ob.data, ML._far(ob.data, [(1e4, 0.0, 0.0)]))
+    bpy.context.view_layer.update()
+    assert _instanced_lights(sc) == {first: n}
+    monkeypatch.setattr(ML, "SMALL", 3)
+    monkeypatch.setattr(ML, "CLOSE", 5.0)
+    rooms = MW._CACHE["lamps"]
+    p, q = rooms["b1r1"][0], rooms["b2r1"][0]
+    cam = bpy.data.objects.new("c", bpy.data.cameras.new("c"))
+    sc.collection.objects.link(cam)
+    sc.camera = cam
+    cam.location = (p[0], p[1], 60.0)
+    bpy.context.view_layer.update()
+    ML.sync_for_render(sc)
+    bpy.context.view_layer.update()
+    near = len(rooms["b1r1"])
+    assert _instanced_lights(sc) == {first: near, second: n - near}
+    ML.sync_for_render(sc, [p, q])                            # a film: near at any frame is near for all of it
+    bpy.context.view_layer.update()
+    assert _instanced_lights(sc)[first] == near + len(rooms["b2r1"])
+
+
+def test_the_picture_is_the_same_joined_and_in_parts(tmp_path, monkeypatch):
+    """The faces, looks and randoms can all agree and the picture still differ (a look that read the random one bit off drew
+    another pattern on the gate and the slab): a small Cycles picture of a hall's front, both ways."""
+    from mathutils import Vector
+
+    from fresing_render.blender import world
+    from fresing_render.core import studio
+    MF, MW, _LF = mods()
+
+    def picture(name):
+        sc = site()
+        s = sc.fresing
+        s.live_update = False
+        for k, v in studio.look_settings("SUN", s.background).items():
+            setattr(s, k, v)
+        world.apply(sc, s)
+        ws = MW.get(sc)
+        w = ws.wall("b1wAB")
+        a, b = (Vector((*ws.nodes[k], 0.0)) for k in (w.a, w.b))
+        room = next(r for r in ws.rooms if r.id == "b1r1")
+        out = ((a + b) / 2 - sum((Vector((*ws.nodes[k], 0.0)) for k in room.nodes), Vector()) / len(room.nodes)).normalized()
+        cam = bpy.data.objects.new("c", bpy.data.cameras.new("c"))
+        sc.collection.objects.link(cam)
+        sc.camera, cam.data.lens, cam.data.clip_end = cam, 28.0, 2000.0
+        m = (-out).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+        m.translation = (a + b) / 2 + out * 22.0 + Vector((0.0, 0.0, 3.0))
+        cam.matrix_world = m
+        r, c = sc.render, sc.cycles
+        r.engine, r.resolution_x, r.resolution_y, r.resolution_percentage = "CYCLES", 320, 160, 100
+        r.filepath = str(tmp_path / f"{name}.exr")
+        r.image_settings.file_format = "OPEN_EXR"
+        c.device, c.samples, c.use_adaptive_sampling, c.use_denoising, c.seed = "CPU", 8, False, False, 0
+        bpy.ops.render.render(write_still=True)
+        img = bpy.data.images.load(r.filepath)
+        px = np.empty(len(img.pixels), np.float32)
+        img.pixels.foreach_get(px)
+        return px.reshape(-1, img.channels)[:, :3], len(MW.objects(sc))
+    one, n = picture("one")
+    monkeypatch.setattr(MF, "choose", lambda *a, **k: set())
+    parts, many = picture("parts")
+    assert many > 10 * n and parts.mean() > 0.05
+    off = np.abs(one - parts).max(axis=1) > 0.05 * parts.mean()
+    assert off.mean() < 1e-3

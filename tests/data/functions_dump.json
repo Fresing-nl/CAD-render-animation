@@ -1375,6 +1375,7 @@
 "lifting-at-sea",
 "lifting-equipment",
 "make-a-library",
+"many-buildings",
 "navigate",
 "own-gear-use",
 "panel-gone",
@@ -8328,7 +8329,7 @@
 ],
 "lesson": "",
 "since": "0.2.626",
-"changed": "",
+"changed": "next",
 "workspaces": [
 "cnc",
 "offshore",

@@ -2,9 +2,10 @@
 
 Three things, none of which a picture shows:
 
-1. ``quick_light``: the lamps' light takes no part in multiple importance sampling. Cycles tried EVERY lamp for every ray
-   that flew on (200 halls = 3,719 lamps: 113 s for a picture from outside, 13 s without lamps). The glowing face of a lamp is
-   a mesh and stays what mirrors show.
+1. On a site with more than ``SMALL`` lamps those of the halls far from the camera hang on a second light that takes no part
+   in multiple importance sampling (``quick_light``). Cycles tried EVERY lamp for every ray that flew on (200 halls = 3,719
+   lamps: 113 s for a picture from outside, 13 s without lamps). Not near the camera (``CLOSE``): the render's clamp takes
+   more from that light when it is seen through a window (13 % darker panes). ``sync_for_render`` says which are near.
 2. By day a camera inside a hall gets the light of that hall's lamps only: the light choice of Cycles was spent on the
    other 199 halls (``halls`` writes each hall's box on its lamps, the nodes compare it with the camera at every frame).
    Not in the 3D view, not after dark – there the windows of the other halls shine.
@@ -19,16 +20,32 @@ import numpy as np
 
 NEAR = "By day"                 # the node group's switch: a camera in a hall sees by that hall's lamps only
 LO, HI = "fr_lo", "fr_hi"       # on each lamp's point: the box of its building
+QUICK = "fr_quick"              # on each lamp's point: 1 = it hangs on the second light
+SMALL = 150                     # lamps on the site: up to here all of them hang on the first light, as before 0820c
+CLOSE = 100.0                   # m from the camera to a building: its lamps hang on the first light
 FEW = 60                        # lamps round the camera: up to here chance picks better than the light tree
 ROOF = 30.0                     # m over the highest lamp: still in the building
 DARK = 4.0                      # degrees of sun height: below it the windows' light counts
 
 
 def quick_light(lc) -> None:
-    for ob in lc.objects:
-        c = getattr(ob.data, "cycles", None) if ob.type == "LIGHT" else None
-        if c is not None and c.use_multiple_importance_sampling:
-            c.use_multiple_importance_sampling = False
+    """The second light of the lamps, like the first one but for the sampling (made here when it is missing)."""
+    lights = [ob for ob in lc.objects if ob.type == "LIGHT"]
+    if not lights:
+        return
+    first = lights[0]
+    if len(lights) < 2:
+        data = first.data.copy()
+        data.name = first.data.name + " quick"
+        lc.objects.link(bpy.data.objects.new(first.name + " quick", data))      # (picked by name order: after the first)
+        lights = [ob for ob in lc.objects if ob.type == "LIGHT"]
+    a, b = first.data, lights[1].data
+    for key in ("energy", "color", "shadow_soft_size", "specular_factor", "diffuse_factor", "transmission_factor"):
+        v = getattr(a, key)
+        if getattr(b, key) != v:
+            setattr(b, key, v)
+    if b.cycles.use_multiple_importance_sampling:
+        b.cycles.use_multiple_importance_sampling = False
 
 
 def tree(g) -> None:
@@ -44,6 +61,7 @@ def tree(g) -> None:
     info.name = "light"
     if lc is not None:
         info.inputs[0].default_value = lc
+    info.inputs["Separate Children"].default_value = True
     inst = N.new("GeometryNodeInstanceOnPoints")
 
     def math(op, a, b=None):
@@ -85,12 +103,18 @@ def tree(g) -> None:
     only = math("AND", math("AND", gi.outputs[NEAR], some.outputs[0]), math("NOT", view.outputs[0]))
     L.new(math("OR", mine, math("NOT", only)), inst.inputs["Selection"])
     L.new(gi.outputs[0], inst.inputs["Points"])
+    second = N.new("GeometryNodeInputNamedAttribute")
+    second.name = second.label = "quick"
+    second.data_type = "INT"
+    second.inputs["Name"].default_value = QUICK
+    inst.inputs["Pick Instance"].default_value = True
+    L.new(second.outputs["Attribute"], inst.inputs["Instance Index"])
     L.new(info.outputs[0], inst.inputs["Instance"])
     L.new(inst.outputs[0], go.inputs[0])
 
 
 def is_new(g) -> bool:
-    return g.nodes.get("in its hall") is not None
+    return g.nodes.get("in its hall") is not None and g.nodes.get("quick") is not None
 
 
 def halls(ob, site, rooms: dict) -> None:
@@ -120,6 +144,42 @@ def halls(ob, site, rooms: dict) -> None:
     for name, rows in ((LO, lo), (HI, hi)):
         a = me.attributes.get(name) or me.attributes.new(name, "FLOAT_VECTOR", "POINT")
         a.data.foreach_set("vector", np.asarray(rows, np.float32).ravel())
+    _hang(me, np.full(len(lo), len(lo) > SMALL))
+
+
+def _hang(me, far) -> None:
+    """The points ``far`` on the second light, the others on the first (only written when that changes)."""
+    a = me.attributes.get(QUICK) or me.attributes.new(QUICK, "INT", "POINT")
+    had, now = np.empty(len(far), np.int32), np.asarray(far, np.int32)
+    a.data.foreach_get("value", had)
+    if not np.array_equal(had, now):
+        a.data.foreach_set("value", now)
+        me.update()
+
+
+def _boxes(me):
+    """(lo, hi) of each lamp's building, or None."""
+    n = len(me.vertices)
+    if not n or LO not in me.attributes or HI not in me.attributes:
+        return None
+    lo, hi = np.empty(n * 3, np.float32), np.empty(n * 3, np.float32)
+    me.attributes[LO].data.foreach_get("vector", lo)
+    me.attributes[HI].data.foreach_get("vector", hi)
+    return lo.reshape(-1, 3), hi.reshape(-1, 3)
+
+
+def _far(me, places):
+    """Which lamps hang in a building further than ``CLOSE`` from every one of ``places`` (a film: at every frame, so no
+    window changes on the way); none on a small site or where nobody knows the places."""
+    n, b = len(me.vertices), _boxes(me)
+    places = np.unique(np.round(np.asarray(places, float).reshape(-1, 3), 1), axis=0)
+    if n <= SMALL or b is None or not np.isfinite(places).all():
+        return np.full(n, n > SMALL)
+    far = np.ones(n, bool)
+    for p in places:
+        off = np.maximum(np.maximum(b[0] - p, p - b[1]), 0.0)[:, :2]
+        far &= (off ** 2).sum(axis=1) > CLOSE ** 2
+    return far
 
 
 def by_day(scene) -> bool:
@@ -137,14 +197,10 @@ def by_day(scene) -> bool:
 
 def _around(ob, places) -> int | None:
     """How many lamps hang in the building every one of ``places`` lies in; None: one lies in none."""
-    me = ob.data
-    n = len(me.vertices)
-    if not n or LO not in me.attributes or HI not in me.attributes:
+    b = _boxes(ob.data)
+    if b is None:
         return None
-    lo, hi = np.empty(n * 3, np.float32), np.empty(n * 3, np.float32)
-    me.attributes[LO].data.foreach_get("vector", lo)
-    me.attributes[HI].data.foreach_get("vector", hi)
-    lo, hi = lo.reshape(-1, 3), hi.reshape(-1, 3)
+    lo, hi = b
     most = 0
     for p in np.asarray(places, float).reshape(-1, 3):
         k = int(np.count_nonzero(((p >= lo) & (p <= hi)).all(axis=1)))
@@ -156,7 +212,7 @@ def _around(ob, places) -> int | None:
 
 def sync_for_render(scene, places=None) -> None:
     """Before a picture (or a film: ``places`` = where its camera is, frame by frame): the lamps' light as it is cheapest
-    for this camera. Only settings, no object."""
+    for this camera. Only settings and which light each lamp hangs on, no object."""
     from . import maker_workshop as MW
     from .render import _set
     few = False
@@ -168,7 +224,11 @@ def sync_for_render(scene, places=None) -> None:
             key = next(it.identifier for it in g.interface.items_tree if it.name == NEAR)
             sock = getattr(ob.modifiers[0].properties.inputs, key)
             _set(sock, "value", day)
-        n = _around(ob, [scene.camera.matrix_world.translation] if places is None else places)
+        at = [scene.camera.matrix_world.translation] if places is None else places
+        if g is not None and is_new(g):
+            quick_light(g.nodes["light"].inputs[0].default_value)
+            _hang(ob.data, _far(ob.data, at))
+        n = _around(ob, at)
         few = n is not None and n <= FEW and (day or len(ob.data.vertices) <= FEW) and is_new(g) and not ob.hide_render \
             and _others(scene) <= FEW - n
     _set(scene.cycles, "use_light_tree", not few)
@@ -190,4 +250,4 @@ def sync_for_film(scene, last: int) -> None:
 
 def _others(scene) -> int:
     """How many lights there are besides the lamps (a vehicle's, the user's own)."""
-    return sum(1 for d in bpy.data.lights if d.name != "FR ws lamp" for _ in range(d.users))
+    return sum(1 for d in bpy.data.lights if not d.name.startswith("FR ws lamp") for _ in range(d.users))

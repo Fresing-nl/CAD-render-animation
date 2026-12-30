@@ -168,7 +168,7 @@ def test_a_change_is_the_long_way_s(seed):
         edit = edits(rng, ws)[(i + seed) % 13]
         new = copy.deepcopy(ws)
         kw = edit(new)
-        if not F.Site(ws).many:                       # (enough of them were taken away)
+        if not (F.Site(ws).many and F.Site(new).many):      # (enough of them were taken away: it is built as a small site)
             assert F.change(F.Site(ws), F.Site(new), detail, **kw) is None and len(S.buildings(ws)) < F.MANY + 2
             break
         ch = agree(ws, new, detail, **kw)
