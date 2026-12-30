@@ -38,7 +38,61 @@ def reveal(op) -> None:
         run += s
 
 
+def section(m, x0, x1, profile, look, skip=()):
+    """Extrude a clockwise y,z section, with the last point joined to the first."""
+    a = [(x0, *p) for p in profile]
+    b = [(x1, *p) for p in profile]
+    m.face(a, look)
+    m.face(b[::-1], look)
+    for k in range(len(a)):
+        if k not in skip:
+            j = (k + 1) % len(a)
+            m.face([a[k], b[k], b[j], a[j]], look)
+
+
+def _treads(op):
+    """The wearing course on the 50 mm tread cast by doors.steps.
+
+    Keep the seat flat against the casting. The hollow at the front dies
+    out towards the riser. No part of the topping extends under the leaf.
+    """
+    if op.kind not in ("door", "shop") or not .03 <= op.floor <= 1.6:
+        return
+    age, variant = op.words.get("_masonry", (1, 0))
+    op.tag("step")
+    a, b = op.words.get("leaf_x") or (0, op.w)
+    a -= min(.14, max(0., op.left - .02))
+    b += min(.14, max(0., op.right - .02))
+    n = max(1, round(op.floor / .18))
+    m = op.shared
+    for k in range(n):
+        z, y = -op.floor * k / n, -.34 - k * .30
+        back = -.004 if k == 0 else y + .30
+        depth = (.0, .003, .008, .011)[age]
+        look = ("sill", "stone #aea89a" if age and k == 0 else "stone grey")
+        previous = None
+        for j in range(13):
+            t = j / 12
+            x = a + t * (b - a)
+            loss = depth * math.exp(-((t - .48 - variant * .009) / .205) ** 2)
+            toe = y - .007 + .38 * loss
+            profile = [(x, back, z), (x, y, z), (x, y, z - .026), (x, y - .005, z - .026),
+                       (x, toe, z - .022), (x, toe, z + .009 - loss), (x, toe + .004, z + .013 - loss),
+                       (x, y + .12, z + .015 - loss * .45), (x, back, z + .017)]
+            if previous is not None:
+                for i in range(1, len(profile) + 1):
+                    r = i % len(profile)
+                    p, q, u, v = previous[r - 1], profile[r - 1], profile[r], previous[r]
+                    m.face([p, q, u], look)
+                    m.face([p, u, v], look)
+            if j in (0, 12):
+                m.face(profile if not j else profile[::-1], look)
+            previous = profile
+
+
 def around_door(op) -> None:
+    if op.close:
+        _treads(op)
     reveal(op)
     op.draw("lintel", op.word("lintel"))
     op.draw("surround", op.word("surround"))
@@ -79,10 +133,19 @@ def soldier(op) -> None:
         k = sum(op.body.N[:f])
         op.body.UV[k:k + 4] = [(0.0, -a), (0.0, op.w + b), (h, op.w + b), (h, -a)]
         return
+    if op.close:
+        # Recessed bed for the perps and the exposed toe of the support angle.
+        op.body.box(-a, op.w + b, -.006, 0, op.h, op.h + h, ("sill", "stone #86786d"), skip="b")
+        op.body.box(-a, op.w + b, -.016, -.006, op.h, op.h + .004, ("frame", "steel dark"))
     n = max(3, round((op.w + a + b) / .0745))
     p = (op.w + a + b) / n
     for k in range(n):
         x = -a + p * k
+        if op.close:
+            pts = [(x + .005, op.h + .005), (x + p - .005, op.h + .005),
+                   (x + p - .005, op.h + h - .002), (x + .005, op.h + h - .002)]
+            _brick(op.body, pts, -.015 - .001 * (k % 3), -.006, k)
+            continue
         _brick(op.body, [(x + .005, op.h + .003), (x + p - .005, op.h + .003), (x + p - .005, op.h + h), (x + .005, op.h + h)], -.007, 0, k)
 
 
@@ -98,7 +161,7 @@ def arch(op, key=False) -> None:
         return
     long = math.pi * op.w / 2 if op.head != "segment" else op.w * 1.06
     n = max(6, round(long / .08)) if op.full else 8
-    n += n % 2
+    n = op.arc if op.close else n + n % 2
     inn, out = outline(op.w, op.h, op.head, 0.0, 0.0, n)[2:], outline(op.w, op.h, op.head, -r, 0.0, n)[2:]
     if op.head == "segment":                                         # its stones stand square to the arc, not to the frame
         c = op.h + (op.w * op.w / 4 - s * s) / (2 * s) * -1
@@ -137,7 +200,12 @@ def _beam(op, look, h, out, key=False) -> None:
     a, b = min(.15, max(0.0, op.left - .03)), min(.15, max(0.0, op.right - .03))
     h = min(h, op.up - .02)
     if h > .04:
-        op.body.box(-a, op.w + b, -out, 0, op.h, op.h + h, look, skip="b")
+        if op.close:
+            out += .015
+            section(op.body, -a, op.w + b, [(0, op.h), (-out + .005, op.h), (-out, op.h + .005),
+                    (-out, op.h + h - .006), (-out + .006, op.h + h), (0, op.h + h)], look, skip=(5,))
+        else:
+            op.body.box(-a, op.w + b, -out, 0, op.h, op.h + h, look, skip="b")
         if key:
             op.body.slab([(op.w / 2 - .07, op.h - .02), (op.w / 2 + .07, op.h - .02), (op.w / 2 + .1, op.h + h + .03), (op.w / 2 - .1, op.h + h + .03)], -out - .03, -out, TRIM)
 
@@ -171,12 +239,22 @@ def _sloped(op, look, t, out, fall=.018, m=None, x0=None, x1=None) -> None:
     m = m or op.body
     y1 = op.depth + .002
     p = [(-out, -t - fall), (0.0, -t), (0.0, -fall * .3), (-out, -fall)]
-    # the part before the wall
-    m.face([(x0, -out, p[0][1]), (x1, -out, p[0][1]), (x1, -out, p[3][1]), (x0, -out, p[3][1])], look)
-    m.face([(x0, -out, p[3][1]), (x1, -out, p[3][1]), (x1, 0, p[2][1]), (x0, 0, p[2][1])], look)
-    m.face([(x0, 0, p[1][1]), (x1, 0, p[1][1]), (x1, -out, p[0][1]), (x0, -out, p[0][1])], look)
-    m.face([(x0, 0, p[1][1]), (x0, -out, p[0][1]), (x0, -out, p[3][1]), (x0, 0, p[2][1])], look)
-    m.face([(x1, -out, p[0][1]), (x1, 0, p[1][1]), (x1, 0, p[2][1]), (x1, -out, p[3][1])], look)
+    if op.close:
+        # The water stop is cut into the underside. Keep it behind the lip
+        # and outside the face of the masonry, including its stone facing.
+        nose = -out - .016
+        z = -t - fall
+        profile = [(0, -t), (nose + .029, z), (nose + .029, z + .007), (nose + .020, z + .007),
+                   (nose + .020, z), (nose + .004, z), (nose, z + .004), (nose, -fall - .004),
+                   (nose + .004, -fall), (0, -.3 * fall)]
+        section(m, x0, x1, profile, look, skip=(9,))
+    else:
+        # the part before the wall
+        m.face([(x0, -out, p[0][1]), (x1, -out, p[0][1]), (x1, -out, p[3][1]), (x0, -out, p[3][1])], look)
+        m.face([(x0, -out, p[3][1]), (x1, -out, p[3][1]), (x1, 0, p[2][1]), (x0, 0, p[2][1])], look)
+        m.face([(x0, 0, p[1][1]), (x1, 0, p[1][1]), (x1, -out, p[0][1]), (x0, -out, p[0][1])], look)
+        m.face([(x0, 0, p[1][1]), (x0, -out, p[0][1]), (x0, -out, p[3][1]), (x0, 0, p[2][1])], look)
+        m.face([(x1, -out, p[0][1]), (x1, 0, p[1][1]), (x1, 0, p[2][1]), (x1, -out, p[3][1])], look)
     # and the one in the hole
     if op.full:
         m.face([(0, 0, p[2][1] + .012), (op.w, 0, p[2][1] + .012), (op.w, y1, .012), (0, y1, .012)], look)

@@ -40,3 +40,20 @@ def test_age_and_joint_at_grade():
         counts.append(len(vertices(pack, "plants")))
         assert len(vertices(pack, "plinth"))
     assert counts[0] == 0 < counts[1] < counts[2]
+
+
+def test_tread_is_dished_at_the_toe_and_sill_has_a_throat():
+    from fresing_render.core.building_pieces import around, doors
+
+    for age in (0, 2):
+        op = P.Op("door", 1., 2.2, D.CLOSE, {"_masonry": (age, 3)}, floor=.36)
+        doors.door(op)
+        v = vertices(op.shared.pack(), "step")
+        toe = v[(v[:, 1] < -.32) & (v[:, 1] > -.37)]
+        centre = toe[np.abs(toe[:, 0] - .5) < .02, 2]
+        assert len(centre)
+        assert (toe[:, 2].max() - centre.max() > .004) == bool(age)
+    op = P.Op("window", 1., 1., D.CLOSE, {})
+    around.l_stone(op)
+    v = vertices(op.body.pack(), "ledge")
+    assert len(set(v[v[:, 2] < -.05, 1].round(4))) >= 5
