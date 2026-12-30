@@ -397,7 +397,7 @@ class Way:
             cx, cy = self.current
             out["u"][m] = np.where(goes, out["u"][m], -(cx * c + cy * q))
             out["v"][m] = np.where(goes, out["v"][m], -(cy * c - cx * q))
-        out["psi"] = np.unwrap(out["psi"])
+        out["psi"][:] = np.unwrap(out["psi"])
         return VT.Track(t, out["x"], out["y"], out["psi"], out["u"], out["v"], out["r"], out["ug"], out["vg"], out["px"], out["py"],
                         out["s"], np.full(len(t), math.nan), out["off"])
 
@@ -734,7 +734,7 @@ def set_up_test(scene, root) -> dict:
     a = scene.fresing.animations.add()
     a.name, a.fps, a.tail = TEST_ANIM, "25", 1.0
     scene.fresing.animations_index = len(scene.fresing.animations) - 1
-    _a, b = DR.add_step(scene, item)
+    a, b = DR.add_step(scene, item)
     animation.resolve_times(a)
     return {"drive": item, "animation": a, "step": b, "ship": sh}
 
