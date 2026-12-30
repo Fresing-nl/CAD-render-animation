@@ -109,7 +109,7 @@ def shape(scene) -> dict:
     if w is not None and i in w.tracks:
         t = w.tracks[i]
         s = np.linspace(0.0, t.length, max(2, int(t.length / 2.0) + 1))
-        _SHAPE["line"] = np.column_stack([t.line.at(s)[0], t.height(s)[0] + OR.LIFT]).tolist()
+        _SHAPE.update(line=np.column_stack([t.line.at(s)[0], t.height(s)[0] + OR.LIFT]).tolist())
         for h in D.handles(w, i):
             _SHAPE["handles"].append((h, (h.x, h.y, float(t.height(h.m)[0]) + OR.LIFT)))
             r = D.radius_of(w, i, h.i)[0] if h.what == "point" else 0.0

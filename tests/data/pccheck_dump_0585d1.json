@@ -9463,6 +9463,7 @@
    "scene.road_interchange",
    "scene.beach_waves",
    "scene.car_parks",
+   "scene.rail_tracks",
    "app.client_pin",
    "lifting.sling_table",
    "looks.words",
@@ -9479,7 +9480,6 @@
    "structure.parts_own",
    "scene.moving_water",
    "scene.vehicles",
-   "scene.rail_tracks",
    "scene.vehicles_own",
    "scene.vehicles_row"
   ],
@@ -10122,6 +10122,7 @@
     "scene.road_interchange",
     "scene.beach_waves",
     "scene.car_parks",
+    "scene.rail_tracks",
     "app.client_pin",
     "lifting.sling_table",
     "looks.words",
@@ -10138,7 +10139,6 @@
     "structure.parts_own",
     "scene.moving_water",
     "scene.vehicles",
-    "scene.rail_tracks",
     "scene.vehicles_own",
     "scene.vehicles_row"
    ],
@@ -10966,6 +10966,7 @@
    "scene.road_interchange",
    "scene.beach_waves",
    "scene.car_parks",
+   "scene.rail_tracks",
    "app.client_pin",
    "lifting.sling_table",
    "looks.words",
@@ -10982,7 +10983,6 @@
    "structure.parts_own",
    "scene.moving_water",
    "scene.vehicles",
-   "scene.rail_tracks",
    "scene.vehicles_own",
    "scene.vehicles_row"
   ]
