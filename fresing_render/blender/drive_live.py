@@ -42,6 +42,8 @@ AWAY = 5000.0                         # m down: out of sight
 STEP = 0.05                           # s: a longer picture is worked out in steps
 TRAIL = 400                           # places of the line behind it
 RUN: dict = {"live": None}            # the drive that runs
+MOVERS: dict = {}                     # kind -> (fn(scene, ob): what goes along, class(live): what moves in the view, fn(live): (state, the
+#                                       ground's height) it starts from, fn(scene, ob, preset): the preset) – task 0843b: a vessel's rig
 STATS: dict = {}
 
 
@@ -53,7 +55,7 @@ class Own:
         self.name = item.name if item is not None else DR.shown_name(ob)
         self.thing, self.home = ob, ""
         self.data = item.data if item is not None else json.dumps({"format": D.FORMAT, "kind": kind, "preset": preset, "pieces": []})
-        self.speed = float(item.speed) if item is not None else DR.SPEEDS.get(kind, DR.SPEED)
+        self.speed = float(item.speed) if item is not None else DR.speed_for(scene, ob, D.Drive(kind, preset, []))
         self.radius = float(item.radius) if item is not None else 1.0
         self.ride = item.ride if item is not None else DR.LEAN
         self.front = tuple(item.front) if item is not None else (0.0, 0.0, 0.0)
@@ -293,9 +295,12 @@ class Live:
         self.ended = False
         if item is None and not kind:
             kind = DR.says_kind(scene, ob)
-        self.own = Own(scene, ob, kind or "glide", preset, item)
-        self.members = GD.members(scene, [ob])
         self.old = DR.read(item) if item is not None else None
+        carried = MOVERS.get(kind or (self.old.kind if self.old is not None else ""))
+        if carried is not None and kind:
+            preset = carried[3](scene, ob, preset)
+        self.own = Own(scene, ob, kind or "glide", preset, item)
+        self.members = GD.members(scene, [ob]) if carried is None else carried[0](scene, ob)
         self.kind = kind or (self.old.kind if self.old is not None else "glide")
         self.preset = preset if kind else (self.old.preset if self.old is not None else preset)
         with vessel_motion.at_rest(scene):
@@ -317,6 +322,8 @@ class Live:
         c = None
         if again is not None:
             state, c, z = self._from(item, again)
+        elif carried is not None:
+            state, z = carried[2](self)
         else:
             x, y, foot, h = DR.home_place(scene, self.own, ob)
             state, z = self.model.start(x, y, h), foot - self.numbers["gap"]
@@ -341,7 +348,7 @@ class Live:
         if real is None:
             n = scene.fresing
             real = len(self.members) <= REAL_PARTS and len(scene.objects) <= REAL_FILE and not (len(n.flex) or len(n.cables))
-        self.move = Real(self) if real else StandIn(self)
+        self.move = carried[1](self) if carried is not None else Real(self) if real else StandIn(self)
         from . import combo_live
         self.towed = combo_live.towed(self)                       # task 0884c: what hangs behind it
         self.show()
@@ -640,8 +647,11 @@ class Live:
                 self.pose.back()
             if self.wheels is not None:
                 self.wheels.put_back()
-            self.ob.matrix_basis = self.basis
-            self.ob.update_tag(refresh={"OBJECT"})
+            if hasattr(self.move, "home"):                        # (a vessel: her rig, her own place never changed)
+                self.move.home()
+            else:
+                self.ob.matrix_basis = self.basis
+                self.ob.update_tag(refresh={"OBJECT"})
             if self.towed is not None:
                 self.towed.put_back()
             if self.move.drawn:
@@ -726,6 +736,7 @@ class View:
 # ------------------------------------------------------------------------------------- a save, an undo, another project
 
 TEST_KEYS = ((2.0, ("UP",)), (1.2, ("UP", "LEFT")), (1.5, ("UP",)), (1.5, ("SPACE",)))      # s, the keys that are down
+SHIP_KEYS = ((10.0, ("UP",)), (4.0, ("UP", "LEFT")), (2.0, ()), (12.0, ("SPACE",)))      # … a ship: she gathers way slowly
 
 
 def drive_with(live: Live, keys=TEST_KEYS, dt: float = 1.0 / 60.0) -> list:
@@ -739,13 +750,13 @@ def drive_with(live: Live, keys=TEST_KEYS, dt: float = 1.0 / 60.0) -> list:
     return out
 
 
-def test_check(scene, item) -> dict:
+def test_check(scene, item, keys=TEST_KEYS) -> dict:
     """The drive's thing driven with made keys and thrown away: nothing of the project changes. s, m, how far it turned (degrees), as
     driven?, how far the take is from the drive (m), ms a tick, the thing back in its place?"""
     was = np.array(item.thing.matrix_basis)
     live = Live(scene, item=item)
     try:
-        ticks = drive_with(live)
+        ticks = drive_with(live, keys)
         d, _said = live.take()
         way = np.array([r[:3] for r in live.trail])
         tr = DR.planner(scene, live.own, 50.0, d, live.ground)
@@ -817,6 +828,8 @@ def unregister():
             lst.remove(fn)
 
 
-def kinds() -> list:
-    """[(kind, preset, title)] that can be driven, for the menus."""
-    return [(k, p, p or drive_models.title(k)) for k in drive_models.kinds() for p in drive_models.presets(k)]
+def kinds(scene=None) -> list:
+    """[(kind, preset, title)] that can be driven, for the menus. ``scene``: vessels only where there is a sea."""
+    from . import drive_sea
+    return [(k, p, p or drive_models.title(k)) for k in drive_models.kinds() if scene is None or k != drive_sea.KIND or drive_sea.at_sea(scene)
+            for p in drive_models.presets(k)]

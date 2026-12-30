@@ -159,3 +159,38 @@ def test_many_copies_on_a_deck_stay_quick():
     finally:
         pp.swell = real
     assert len(res["pieces"]) == 1 and calls[0] < 60, (calls, t)
+
+
+# ---- task 1010: the beds -------------------------------------------------------------------------------------------
+
+def test_pieces_lie_apart_and_from_the_edge_by_the_room_asked():
+    """The review: 1.00 mm between two pieces, the skirt 7 mm outside the bed. Room is the free strip in each direction."""
+    bed = pp.Bed((340.0, 320.0, 340.0), ((172.0, 302.0, 233.0, 322.0),), 13.0, 13.0)
+    got = [pp.Piece(f"p{i}", box((0, 0, 0), (30 + 7 * i, 12 + 3 * i, 8)), 0) for i in range(24)]
+    assert pp.pack(got, bed) <= 3
+    at = [ps.box_of(ps.moved(p.solid, p.turn)) for p in got]
+    for i, (a, b) in enumerate(at):
+        assert min(a[:2]) >= 12.99 and b[0] <= 340 - 12.99 and b[1] <= 320 - 12.99
+        assert not (b[1] > 302 - 12.99 and b[0] > 172 - 12.99 and a[0] < 233 + 12.99)
+        for (c, d), q in zip(at[:i], got):
+            assert q.plate != got[i].plate or max((a - d)[:2].max(), (c - b)[:2].max()) >= 12.99, (i, a, b, c, d)
+
+
+def test_a_piece_that_hardly_touches_the_bed_is_turned_or_named():
+    ball = pp.Piece("Ball", mf.Manifold.sphere(6.0, 48), 0)
+    up, _s = pp.lay_down(ball, None)
+    assert any("brim" in n for n in ball.notes)
+    bar = pp.Piece("Bar", box((0, 0, 0), (60, 8, 3)), 0)
+    up, _s = pp.lay_down(bar, None)
+    assert pp.ground(bar.solid, up) > 400 and not bar.notes
+    # an eye on a thin blade: upright it would stand on 2 mm²
+    blade = pp.Piece("Blade", box((0, 0, 0), (1, 40, 30)), 0, lies=[("eye", np.array([0.0, 1.0, 0.0]))])
+    up, _s = pp.lay_down(blade, None)
+    assert pp.ground(blade.solid, up) >= pp.STAND
+
+
+def test_a_long_underside_is_measured():
+    table = box((0, 0, 10), (60, 30, 12)) + box((0, 0, 0), (3, 30, 11)) + box((57, 0, 0), (60, 30, 11))
+    (z, wide), = pp.ceilings(table)
+    assert 9.7 < z < 10.3 and wide in (24.0, 32.0)
+    assert pp.ceilings(box((0, 0, 0), (60, 30, 12))) == []

@@ -68,6 +68,7 @@ class Track:
     heights: tuple = ()
     follow: bool = False        # the heights were taken from the ground (``fit_heights``)
     name: str = ""
+    floor: bool = False         # task 0904c: it lies on a floor or on the user's own model: the ground under it stays as it is
 
 
 @dataclass(frozen=True)

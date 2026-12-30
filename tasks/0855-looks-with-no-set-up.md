@@ -105,3 +105,39 @@ Study 0676, fix **M** and question Q2: light, neutral grey from CAD on plates an
 4. Tried on the test models and the public demo here; its text file for those in the report, with what one would conclude from each.
 **Test:** a model with made-up names nobody else has: none of them stands in the file.
 **Done when:** the script and the steps are ready, "WAITING FOR YOU:" with the steps. The rule, or nothing, is a task after his numbers.
+
+## Report 0855c (30 Dec 2026)
+
+Branch `claude/optimistic-gates-46l12j`. Nothing in the app, no version.
+
+- **What he runs:** `tasks/0855/GreyCheck.zip` (`Grey check.bat`, `grey_check.ps1`, `grey_check.py` = `tools/grey_check.py`);
+  his steps: `tasks/0855/grey/STEPS.md`. One double click and one file pick. It uses the installed app's own import and
+  sorting, writes `grey_check_numbers.txt` next to itself and opens it in Notepad. A STEP import goes into a temporary
+  cache that is removed; nothing is saved.
+- **Limits:** grey = R, G, B differ by at most 14 of 255; bands up to 59 / 109 / 175 / 215 / 255. The "look with M" column
+  is the study's rule: satin paint, grey 110 to 215, group "Plates, blocks & brackets" or "Colour #…"; aluminium from 176.
+- **Not looked at:** single painted faces, merged sub-assemblies (counted). The shape kind is worked out from the mesh;
+  "casting" only when the CAD material or the sorting says cast (a shape cannot show it).
+- **Tried on** (web machine, the zip's script in the real Blender; text files in `tasks/0855/grey/results/`):
+
+| Model | Parts | Grey | Would become metal | What one would conclude |
+| --- | --- | --- | --- | --- |
+| test_crane_a | 20 | 12 | 0 | the greys are very dark or already have a metal look |
+| test_mill / mill_cabinet | 44 / 51 | 38 / 45 | 4 / 4 | table and blocks: the case the study saw; metal is right there |
+| test_atc / 5axis / gantry | 100 / 47 / 32 | 92 / 41 / 27 | 4 / 3 / 2 | the same few machined pieces |
+| test_car / truck | 33 / 32 | 28 / 31 | 4 / 6 | light grey turned parts to aluminium |
+| test_weldment | 7 | 5 | 5 | a welded frame in mid grey would turn bare steel: probably wrong (painted) |
+| test_painted | 9 | 6 | 1 | the CAD material says steel; M picks aluminium by lightness: the material should decide first |
+| test_print_crane | 55 | 45 | 2 | small effect |
+| test_machine | 11 | 0 | 0 | no grey CAD colour |
+| demo wind park (STEP) | 764 | 178 | 14 | mostly plates in one mid grey: painted in reality, M would be wrong there (expectation) |
+| demo vessel (STEP) | 199 | 133 | 13 | the same for a ship's grey |
+
+- **First conclusion, before his numbers:** M is right on milled tables and blocks and doubtful on welded frames and ship
+  or park structures. None of the test models except one carries CAD materials; where his do, a rule should use them.
+  The demo was checked as its STEP files import, not as the built demo project.
+- **Independent check** (one Sonnet subagent, launcher and privacy): no name could be got into the text file. Fixed from
+  it: a left-over `.old` Blender folder could be picked; a STEP import stayed in the app's cache; the screen log stayed
+  in the temp folder. The `.bat` / `.ps1` were read, **not run on Windows**.
+- **Test:** `tests/test_grey_check.py` (made-up names in part, assembly, material, group, file and folder; none in the file).
+- Model and effort (Sonnet · Medium) were right. Full runs: 1.
