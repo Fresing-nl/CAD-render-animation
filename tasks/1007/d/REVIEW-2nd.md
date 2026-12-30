@@ -46,3 +46,68 @@ After the real `blender/tour.py:1454` apply, change one result at a time in memo
 | Set render scale to 1%, force labels on, set fps to 1, or change output folder, separately | 0 | 0 each |
 
 This is a reason to keep the direct Go assertions. For these five stops the installed check added no detection of those faults. The installed build, many stops in sequence and cancellation remain untested by this comparison. Keep them on the train.
+
+## The fifty most expensive recorded checks
+
+Rank individual cases, not files or whole shards. Use `tools/ci_layout_times.json` recorded through run 52600760184. Intersect with this plan's live keys, PC ids per platform and pytest files. Exclude the whole-PC wrappers and shared tour.build. Apply `usual` to pytest_big only (`tools/ci_layout.py:251–257,334–340`), use the planner's slower figure for app and PC. Sort seconds descending. This gives 26 pytest cases, 15 app scripts and 9 Linux PC lines. The first Windows line, heavy.liquid4, is 148.8 s. New unrecorded cases cannot rank. The sum, 176.84 min, mixes serial and one-core estimates and includes fixture costs. It is **not** a saving. E.g. 33 pays for the bake used by the rest of the module. For file scheduling, `tools/ci_times.json` instead puts test_slots_shapes (893.4 s), test_vehicle_cabs_far (703.3) and test_van_frame_fits (571.4) first.
+
+Read `test_…` under tests/, UI scripts under tools/, PC paths under fresing_render/pccheck/. A peer names the nearest narrower check I found. Unless a break is reported separately, these are source comparisons. No row has a demonstrated complete replacement.
+
+| # | s | Check and source | What it exercises and what the peer leaves out |
+|---:|---:|---|---|
+| 1 | 470.8 | modalundo · ui_test_modal_undo.py:250 | Seventeen running picks, change, undo, redo, clicks. test_pick_undo:29–68 knows the key rules, cannot catch a crash on the next mouse event. |
+| 2 | 456.3 | tour.make_3 · lines/workspaces.py:527 | Installed hub build, open, apply and check, including copies. test_tour:217,236 tests the source build and more Go state. |
+| 3 | 430.9 | undo0683 · ui_test_undo_0683.py:147,228,313,429 | Quick look, crane Save, Check, cancel and undo. test_crane_check_job_0683:64 checks cancellation, misses dangling Blender pointers after repeated keys. |
+| 4 | 302.9 | tour.make_5 · workspaces.py:539 | Same installed path, includes sitting on a moving part. test_tour:249 also checks selection. |
+| 5 | 295.5 | truckpage · ui_test_truck_page.py:165–404 | Vehicle page, body choices, paint, own library, mouse placement, undo. test_truck_chassis:217 checks page data only. |
+| 6 | 255.0 | tour.make_4 · workspaces.py:533 | Includes product video. test_tour:244 checks baked animation, index and frame. |
+| 7 | 252.9 | surroundings · ui_test_surroundings.py:191,351 | Click through scenery, props, deck queue, reopen. test_surroundings misses the live pick. The hall script renders a different job. |
+| 8 | 250.1 | lessoni · ui_test_lesson_independent.py:284,432,549 | Lesson timers, undo, client lock, automatic steps. test_lessons_independent:146,317 misses whether the actual button appeared before each step. |
+| 9 | 238.1 | setupcrane · ui_test_setup_crane.py:215–311 | Rig by name, draw steps, save, place, compare hook. test_setup_crane:91,103 exercises rig and hook without the window. |
+| 10 | 235.7 | test_auto_joints.py:410 | Make and import >10k parts, score joints, peak memory and scaled speed. test_auto_joints_score:436 has the small guard only. |
+| 11 | 233.6 | test_lifting_make_app_kb_d_long.py:15 [1] | Made KB 16, STEP to rig, axes, cylinders, hook, pose clashes. See K below. |
+| 12 | 230.6 | test_van_break.py:70 | 110 designs/seeds × 12 changes, keep the option and round-trip the result. Two prescribed choices at :61 cover very few combinations. |
+| 13 | 229.0 | ui1 · ui_test_app.py:145,316,423,509 | Import, hover, joint, play, queue, render, lock, reload. test_click_pick only checks the picking rules. |
+| 14 | 226.3 | test_lifting_pose_clash_kb.py:54 [KB-200] | Real clash checker through every built-in pose change. test_lifting_cranes_own_poses:36 checks overlap changes, its :41 runs another class. |
+| 15 | 217.9 | test_lifting_make_app_kb_c_long.py:15 [2] | Made KB 12. K, different geometry. |
+| 16 | 213.2 | test_lifting_mixed_0926_c.py:8 | Mixed sling lengths seeds 100–149. L below. |
+| 17 | 211.0 | tour.make_6 · workspaces.py:545 | Includes the house sample and sets with no stop (:477). Running only stop checks would lose the latter. |
+| 18 | 211.0 | test_video_labels.py:455 | Queue to actual MP4, decode card and label pixels and measure sound fades. :90,105,397,423 cover timing and compositing separately. |
+| 19 | 209.9 | test_lifting_make_app_kb_b_long.py:15 [3] | Made KB 8. K. |
+| 20 | 204.3 | test_lifting_mixed_0926.py:18 | Seeds 0–49. L plus both kinds of refusal must occur. |
+| 21 | 204.1 | paths · paths_test_blender.py:44–62 | Accents and spaces through queue, still, movie and STEP revision. ui1 also queues, lacks this path and revision combination. |
+| 22 | 198.7 | test_lifting_pose_clash_kb_c.py:15 [KB-100] | As 14, different clearances. The KB-20 animation does not exercise this model. |
+| 23 | 197.9 | test_web3d_own_bake.py:133 | Export GLB default, Fine, explicit Normal. Compare bytes, actual texture, growth and estimates. :169 checks budget maths only. |
+| 24 | 192.4 | callouts · ui_test_callouts.py:215,282–310 | Queue with titles, still pixels, sound duration and reopening labels. 18 decodes the movie but misses UI and persistence. |
+| 25 | 191.1 | lifting · ui_test_lifting.py:175,433,495 | Place by mouse, hook poses, panel chart use, saved boom length and cleanup. test_setup_crane:103 misses panel and mouse. |
+| 26 | 190.6 | test_lifting_drawing_independent.py:1338 | Plan/side extents, real boom, load, pads, obstacles, every outline point and hook height. :537 fits synthetic views only. |
+| 27 | 189.5 | test_site_thor_loop_9.py:23 [8] | Thor window 8. T below. |
+| 28 | 188.0 | movingwaterfaults · ui_test_moving_water_faults.py:145,548,598 | Water timer versus fresh render after edits and undo, separate windows/processes. test_moving_water_app:137,277 misses timer wakeups. |
+| 29 | 187.0 | test_lifting_make_app_kb_a_long.py:15 [4] | Made KB 4. K. |
+| 30 | 186.2 | millundo · ui_test_mill_undo.py:188–241 | Update during playback, undo/redo, object references, cut and chips. test_machining lacks the live key sequence. |
+| 31 | 184.1 | test_demo_vessel.py:147 | Rotating parts against fixed solids at several angles. Animation clash checks sample the film's motion only. |
+| 32 | 183.2 | heavy.video_eevee · heavy.py:791 | Scaled Heavy import, animation, background queue, frame count and motion. 38 uses a small model. |
+| 33 | 182.8 | test_house_blender.py:164 | One shared sample bake (:49–59) and independent pinned checker. :177 checks maps and moments, misses external format errors. |
+| 34 | 182.5 | soil · ui_test_soil.py:368–499 | Scrub, edit, dig, delete, undo, reopen, compare tiles exactly. test_soil_app:168 covers jumps without this UI sequence. |
+| 35 | 175.7 | render.eevee · lines/animation.py:885 | HD TEST job, seconds/frame and picture. 38 runs ANIMATION, no HD time-test message. |
+| 36 | 172.5 | test_site_turbine_standin_project.py:34 [offshore] | Check animation, moving blades, door and davit, removal of temporary animation/shot. :20 checks regular build only. |
+| 37 | 171.6 | test_site_thor_loop_7.py:23 [6] | Thor window 6. T. |
+| 38 | 165.5 | queue.eevee · lines/animation.py:1156 | Six-frame EEVEE MP4 and saved frames through background queue. 35 makes no film. |
+| 39 | 163.8 | windowareas · ui_test_window_areas.py:365,469,551 | Resize and close windows during sliding panels and file changes. test_form_window:205,375 misses live stale panel pointers. |
+| 40 | 163.5 | maker_generate · ui_test_maker_generate.py:386,401,569 | Generate tile clicks, Again, ten undos, edit and second hall. test_maker_generate:110 checks generator sequence without actual Ctrl+Z. |
+| 41 | 161.1 | test_site_thor_loop_3.py:23 [2] | Thor window 2. T. |
+| 42 | 161.0 | test_lifting_mixed_0926_b.py:8 | Seeds 50–99. L. |
+| 43 | 159.0 | video.labels · lines/animation.py:972 | Installed PC report, compare still with/without label, make short card/music video. 18,24 overlap, neither produces that report. |
+| 44 | 158.8 | test_lifting_make_app_kb_a.py:29 [0] | Made KB 0. K. |
+| 45 | 157.6 | tour.make_1 · workspaces.py:515 | Includes cutaway. test_tour:236 adds camera/frame assertions, lacks installed build. |
+| 46 | 157.5 | test_render_kit.py:174 | Kit converts Thor, makes pose still, loop, poster and archive. :34 parses settings only. T never makes a movie. |
+| 47 | 153.8 | test_site_thor_loop_2.py:23 [1] | Thor window 1. T. |
+| 48 | 152.8 | test_site_thor_loop_8.py:23 [7] | Thor window 7. T. |
+| 49 | 151.8 | test_site_thor_loop_4.py:23 [3] | Thor window 3. T. |
+| 50 | 151.5 | test_site_thor_loop_11.py:23 [12] | Thor window 12. T. |
+
+**K.** `tests/lifting_make_app.py:32–70` uses five sets per file and clashes only every fourth set by default. These are precisely the five KB indices 0, 4, 8, 12, 16. Picking only the fast siblings drops every generated KB clash check. `test_lifting_make.py:167` validates parameters, not moving solids.
+
+**L.** `tests/lifting_said_lengths.py:19–24,85–125` tries 13 unit/precision choices, parses the offered words, hangs the load again, and checks refusals. It already caches repeated trial hangs and identical read-back lengths within a seed. `test_lifting_mixed_0926.py:32–85` has shorter examples. Different seeds need evidence before dropping any.
+
+**T.** `tests/test_site_projects.py:141–195`, `tests/clash_piece_child.py:37–69`. Each child checks a different interval with a common initial overlap reference. `test_clash_windows.py:31,47` proves splitting on a smaller example. It cannot catch contact confined to a Thor frame. Keep all 20 intervals.
