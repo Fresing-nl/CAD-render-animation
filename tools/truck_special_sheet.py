@@ -26,8 +26,13 @@ SUIT = {  # body: the truck it stands on, the paint
     "silo": ("cab=day axles=8x4", (.72, .73, .74)), "mixer": ("cab=day axles=8x4", (.62, .33, .02)), "concrete_pump": ("cab=day axles=8x4", (.70, .06, .03)),
     "refuse": ("cab=day axles=6x2", (.62, .64, .63)), "vacuum": ("cab=day axles=6x2", (.03, .13, .30)), "sweeper": ("cab=day axles=4x2", (.70, .28, .01)),
     "road_works": ("cab=day axles=4x2", (.75, .30, .01)), "gritter": ("cab=day axles=4x4", (.75, .27, .01)), "slide_bed": ("cab=day axles=4x2", (.70, .50, .02)),
-    "heavy_recovery": ("cab=day axles=8x4", (.70, .45, .01)), "hot_box": ("cab=day axles=4x2", (.75, .30, .01)), "tar_sprayer": ("cab=day axles=4x2", (.70, .70, .68)), "road_marking": ("cab=day axles=6x2", (.75, .75, .74)), "tow_truck": ("cab=day axles=4x2", (.62, .06, .03)), "car_transporter": ("design=truck_town cab=day axles=4x2", (.05, .16, .36)), "cherry_picker": ("cab=day axles=4x2", (.68, .69, .68)),
-    "workshop": ("cab=day axles=4x2", (.60, .06, .03)), "cable_drums": ("cab=day axles=6x4", (.02, .16, .09)), "winch": ("cab=day axles=4x4", (.62, .36, .02))}
+    "heavy_recovery": ("cab=day axles=8x4", (.70, .45, .01)), "car_transporter": ("design=truck_town cab=day axles=4x2", (.05, .16, .36)), "cherry_picker": ("cab=day axles=4x2", (.68, .69, .68)),
+    "glass_bank": ("cab=day axles=6x2 crane=loader", (.02, .16, .36)), "refuse_side": ("cab=day axles=6x2", (.72, .73, .72)), "refuse_front": ("cab=day axles=6x4", (.02, .16, .09)),
+    "refuse_crane": ("cab=day axles=6x2 crane=loader", (.72, .73, .72)), "refuse_drum": ("cab=day axles=6x2", (.72, .73, .72)), "food_waste": ("design=truck_town cab=day axles=4x2", (.62, .64, .63)),
+    "feed": ("cab=day axles=6x2", (.70, .70, .68)), "tank_gas": ("cab=day axles=4x2", (.70, .71, .71)), "suction_dig": ("cab=day axles=6x4", (.80, .55, .02)),
+    "workshop": ("cab=day axles=4x2", (.60, .06, .03)), "cable_drums": ("cab=day axles=6x4", (.02, .16, .09)), "winch": ("cab=day axles=4x4", (.62, .36, .02)),
+    "hot_box": ("cab=day axles=4x2", (.75, .30, .01)), "tar_sprayer": ("cab=day axles=4x2", (.70, .70, .68)), "road_marking": ("cab=day axles=6x2", (.75, .75, .74)),
+    "tow_truck": ("cab=day axles=4x2", (.62, .06, .03))}
 
 THING = {"fuel_cabinet": "doors", "side_locker": "doors"}                  # which of its choices a word after ":" is
 
@@ -37,7 +42,7 @@ def spec(text):
     words = text.split()
     body, rest = words[0], [w for w in words[1:] if "=" in w and w[0] not in "@!"]
     truck = dict(w.split("=", 1) for w in SUIT.get(body, ("axles=6x2",))[0].split())
-    level, own = "near", {}
+    level, own, hang = "near", {}, {}
     for w in rest:
         k, x = w.split("=", 1)
         if k == "level":
@@ -46,8 +51,12 @@ def spec(text):
             continue
         elif k in ("cab", "axles", "height", "design", "permit", "crane", "guards", "hubs", "rim", "tyre", "twins"):
             truck[k] = x
+        elif k == "wheelbase":
+            truck[k] = float(x)
         elif k in ("left", "right", "rear", "front"):                               # a thing in its state: rear=crash_cushion:down, or rear=crash_cushion:kind~whole:boxes~alu
             truck[k] = [[q.split(":")[0], dict(w.split("~") if "~" in w else (THING.get(q.split(":")[0], "pose"), w) for w in q.split(":")[1:])] if ":" in q else q for q in x.split(",")]
+        elif k.startswith("crane_"):
+            hang[k] = float(x) if re.fullmatch(r"-?[\d.]+", x) else x
         else:
             own["body_" + k] = float(x) if re.fullmatch(r"-?[\d.]+", x) else x
     ids = [d.id for d in V.designs_of("truck", offered=False)]
@@ -56,8 +65,10 @@ def spec(text):
     sizes = V.field_of(sp, "cab").ids()
     if truck.get("cab") not in sizes:
         truck["cab"] = next((s for s in ("day", "short_day", *sizes) if s in sizes))
-    sp, said = V.change_said(sp, body=body, **truck)
+    sp, said = V.change_said(sp, body=body, **truck, **hang)
     if own:
+        ids = {f.id: f.ids() for f in V.fields(sp) if f.sort == "one"}                 # ("rooms=3" is a choice, not a number)
+        own = {k: next((i for i in ids.get(k, ()) if isinstance(x, float) and i == f"{x:g}"), x) for k, x in own.items()}
         sp, more = V.change_said(sp, **own)
         said = [*said, *more]
     for k, x in {"body": body, **own}.items():
@@ -257,11 +268,16 @@ def main():
         import bpy  # noqa: F401  (brings mathutils)
         sys.path[:0] = [p for p in (ROOT,) if p not in sys.path]
         keep()
+    bad = 0
     for t in o.texts:
         t0 = time.time()
-        picture(t, os.path.join(o.out, name_of(t)), o.width, o.samples)
+        try:
+            picture(t, os.path.join(o.out, name_of(t)), o.width, o.samples)
+        except ValueError as e:                                                        # the truck refuses it: the others go on
+            bad += 1
+            print(f"  refused: {t}: {e}", flush=True)
         print(f"  {time.time() - t0:.0f} s", flush=True)
-    return 0
+    return int(bad > 0)
 
 
 if __name__ == "__main__":

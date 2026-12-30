@@ -140,7 +140,7 @@ number plates that exist nowhere.
    other way); beside a road of the terrain it turns with the lane. Click puts it down, Esc stops.
 
 <a id="vehicle-paint"></a>
-**Ready paints, your own name or logo.** A concrete mixer and a refuse collector have more under **Paint**:
+**Ready paints, your own name or logo.** A concrete mixer, the refuse trucks, tanks, sweeper, gritter and the like have more under **Paint**:
 
 - **Ready paints** – cab, frame and body in colours that go together, each shown as a picture of your vehicle. Every colour can be changed after that.
 - Colours of their own for parts of the body: the drum, its second colour, the hopper and chute; the container, its frames, the tail. The mixer's
@@ -148,6 +148,10 @@ number plates that exist nowhere.
 - **Your logo or name** – type a name, or press **Logos…** and click the logo of a brand kit. **Stands on** says where: the sides, the doors, the rear, the
   drum (it turns with it), the water tank, the mud flaps. Only places this vehicle has are shown: a water tank that stands upright at the side has none. When a
   change takes the last place away, the logo goes to the drum or the sides, and the line under the picture says so.
+
+**Special trucks at work.** Many bodies – refuse, vacuum, sweeper, suction excavator, feed, gas – have **Stands** under **Body**: on the road, at work or emptied. Doors and lids open with
+their own choices. Two bodies work with the truck's own crane: **Glass and bottle banks** and **Refuse, with crane for underground containers**. Set **Crane** to a loader crane first, with
+its boom at work and turned to 0°, then **Stands** to emptying. When the hook hangs too low or beside the hopper, the line under the picture says which height or reach it needs.
 
 **The first time takes longer.** A truck's cab or a van's body that this PC has not made yet takes about 10 to 60 seconds, a long row of different vans
 a few minutes. The pictures of a van's choices also take a while the first time. The app does this beside your work: the bar at the bottom shows how far it is, **Esc** stops it. The next time the shape is there at once.
