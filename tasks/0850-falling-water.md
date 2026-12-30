@@ -172,6 +172,8 @@ The rounds are not quite like for like: round 2's comparison picture had an empt
 - `fr_a` **and** `fr_n` were in use on `main`: now `fr_fall_a`, `fr_fall_n`. Two undo tests in a real Blender (falls, water; skipped on GitHub) stopped on a missing library since `main` has the parts library: mended.
 - Times for the two new test files are recorded by hand in `tools/ci_times.json` (75 s, 105 s).
 - **Runs on GitHub:** one `[full run]` (52653782406), green. One piece needed a re-run: a time limit of the test tour (`test_tour_go_2.py`, 118 s of 114 allowed) on a slow machine; none of its projects has a waterfall, and the ones measured here take as long as on `main`.
+- **Queued with `--as-merged`:** the queue's check named five keys of `tests/data/compat/fields.json` (`fr_cable`, `fr_kind`, `fr_max`, `fr_min`, `fr_toolpath`). Nothing was taken out: the list
+  was written again from the merged code (`compat_fields.py --record`), which added files that `main`'s list lacks (`lifting_ship_rows.py`, `gear_slings.py`, `lifting_shapes.py`, `gcode.py`). Compared row by row: all of `main`'s are there.
 - Model and effort: Opus · High, right for the solver-like water; the merge alone was Medium work.
 
 **Open points of this round**
