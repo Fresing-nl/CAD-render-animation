@@ -666,7 +666,11 @@ def model_update_look(ctx):
     _check(row is not None and row.equal and len(row.new) == 2, "the two equal clamps are not asked about")
     pick = next(u for u, name, _how in row.new if name.startswith("CLAMP RIGHT"))
     update_ask.SURE.update(root=root.name, folder=update_ask._norm(job.cache_dir), answers={row.uid: pick})
-    res = bpy.ops.fresing.import_step(filepath=b, quality="draft", update_root=root.name)
+    update_ask.STARTING[0] = True                              # as the window's Update starts it
+    try:
+        res = bpy.ops.fresing.import_step(filepath=b, quality="draft", update_root=root.name)
+    finally:
+        update_ask.STARTING[0] = False
     _check(res == {"FINISHED"}, f"the model update returned {res}: {s.last_message}")
     _update()
     j = joints.find(scene, "Clamp stroke")
