@@ -25,7 +25,7 @@ def drop_sides(b, h=BOARD, down=False):
             z = z0 + h * q / rows
             b.box("DROP SIDE", "alu", (a + .045, e - .045), (y - .026, y), (z + .002, z + h / rows - .002), .005, both=True, node=node)
             if b.v.close:
-                b.box("DROP SIDE", "alu", (a + .046, e - .046), (y - .002, y + .0035), (z + h / rows / 2 - .012, z + h / rows / 2 + .012), .002, both=True, node=node)
+                b.box("DROP SIDE", "alu", (a + .046, e - .046), (y - .002, y + .0035), (z + h / rows / 2 - .012, z + h / rows / 2 + .012), 0, both=True, node=node, seg=0)
         if b.near:
             for d in np.linspace(a + .35, e - .35, 3):
                 b.box("SIDE HINGE", "galv", (d - .03, d + .03), (y - .002, y + .010), (z0 - .07, z0 + .11), .004, both=True, node=node)

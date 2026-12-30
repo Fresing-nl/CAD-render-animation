@@ -102,7 +102,7 @@ def pieces_of(p: dict) -> list[dict]:
     for g in p["pytest"]:
         out.append({"id": g["name"], "kind": "pytest", "github": "Linux - test suite " + g["label"],
                     "planned": round(L.SETUP["pytest"] + g["minutes"], 2),
-                    "spec": {k: g[k] for k in ("files", "shards", "xdist", "selftest", "skips")}})
+                    "spec": {k: g[k] for k in ("files", "shards", "xdist", "workers", "selftest", "skips") if k in g}})
     for g in p["demo"]:
         out.append({"id": "demo", "kind": "demo", "github": "Linux - test suite " + g["label"],
                     "planned": round(L.SETUP["demo"] + g["minutes"], 2),
@@ -452,7 +452,7 @@ def steps_of(x: dict, piece_dir: str, opts) -> list[tuple[str, list[str], dict]]
     if x["kind"] == "pytest":
         out = []
         if s["files"]:
-            n = ["-n", str(opts.workers), "--dist", "loadfile", "--no-loadscope-reorder"] if s["xdist"] else []
+            n = ["-n", str(min(opts.workers, s.get("workers", 4))), "--dist", "loadfile", "--no-loadscope-reorder"] if s["xdist"] else []
             out.append(("pytest", [py, "-m", "pytest", *s["files"].split(), *n, "-p", "ci_shard", *common],
                         {"FR_SHARDS": s["shards"], "PYTHONPATH": "tools"}))
             out.append(("verdict", [py, "tools/ci_pytest_summary.py", os.path.join(res, "pytest.xml"), "--max-skipped",

@@ -41,9 +41,9 @@ from . import lifting
 from . import units as U
 from . import units_text as UT
 
-LAYERS = ("CRANE", "LOAD", "OBSTACLES", "ZONE", "PADS", "PATH", "DIMENSIONS", "NOTES")
-ACI = {"CRANE": 5, "LOAD": 30, "OBSTACLES": 8, "ZONE": 1, "PADS": 3, "PATH": 4, "DIMENSIONS": 7, "NOTES": 7}
-RGB = {"CRANE": (0.13, 0.25, 0.45), "LOAD": (0.85, 0.42, 0.0), "OBSTACLES": (0.42, 0.47, 0.5), "ZONE": (0.78, 0.16, 0.16),
+LAYERS = ("CRANE", "LOAD", "OBSTACLES", "ZONE", "SECTORS", "PADS", "PATH", "DIMENSIONS", "NOTES")
+ACI = {"CRANE": 5, "LOAD": 30, "OBSTACLES": 8, "ZONE": 1, "SECTORS": 6, "PADS": 3, "PATH": 4, "DIMENSIONS": 7, "NOTES": 7}
+RGB = {"CRANE": (0.13, 0.25, 0.45), "LOAD": (0.85, 0.42, 0.0), "OBSTACLES": (0.42, 0.47, 0.5), "ZONE": (0.78, 0.16, 0.16), "SECTORS": (0.60, 0.20, 0.55),
        "PADS": (0.2, 0.2, 0.2), "PATH": (0.08, 0.4, 0.75), "DIMENSIONS": (0.0, 0.0, 0.0), "NOTES": (0.2, 0.2, 0.2)}
 STATUS_RGB = {lifting.OK: (0.30, 0.69, 0.31), lifting.AMBER: (0.98, 0.66, 0.15), lifting.RED: (0.90, 0.22, 0.21),
               lifting.NOT_CHECKED: (0.62, 0.62, 0.62)}
@@ -114,6 +114,7 @@ class Step:
     pads: list = field(default_factory=list)       # core.lifting_zones.Patch dicts, corners world x-y
     zone: list = field(default_factory=list)       # [(x, y)]
     rings: list = field(default_factory=list)      # [(radius, status)]
+    sectors: dict | None = None        # task 0858e: {"centre", "range" and "areas": outlines the boom may not point to}
     path: list = field(default_factory=list)       # [(x, y, z)] the hook's path
     readout: dict = field(default_factory=dict)    # radius, height, use, status, capacity, gross, boom, boom_angle
 
@@ -597,6 +598,7 @@ def _plan(step: Step, scale: int, units: str) -> Drawing:
         top = max(z, key=lambda p: p[1])
         E.append(Ent("text", "ZONE", ((top[0], top[1] + 1.2 * k),), text="Exclusion zone", h=TEXT * k, align="center",
                      name="exclusion zone"))
+    E += _sectors(step, m["radius"], xy, k)
     for r, st in step.rings:
         E.append(Ent("circle", "PATH", ((0.0, 0.0),), r=float(r), status=st, name=f"reach {st}"))
         E.append(Ent("text", "PATH", ((float(r) * 0.7071 + 1.0 * k, float(r) * 0.7071 + 1.0 * k),),
@@ -700,6 +702,33 @@ def _plan(step: Step, scale: int, units: str) -> Drawing:
     declutter(E)
     _north(dr, k)
     return dr
+
+
+def _sectors(step: Step, radius: float, xy, k: float) -> list:
+    """Where the boom may not point (task 0858e): outside the slew range, over each no-go area – drawn a little further out
+    than the hook, each with its words."""
+    out, d = [], step.sectors or {}
+    if not d:
+        return out
+    c = np.asarray(xy(d["centre"]))
+    least = max(1.15 * float(radius), 25.0 * k)
+    rows = [(a["name"] or "No-go area", a) for a in d.get("areas") or ()]
+    if d.get("range"):
+        rows.append(("Outside the slew range", d["range"]))
+    for word, a in rows:
+        p = np.array([xy(q) for q in a["outline"]]) - c
+        if len(p) < 3:
+            continue
+        r = float(np.linalg.norm(p, axis=1).max())
+        p = c + p * (least / r)
+        out.append(Ent("poly", "SECTORS", tuple(map(tuple, p.tolist())), ltype="DASHED", name=f"sector {word}"))
+        far = p[np.linalg.norm(p - c, axis=1) > 0.99 * least]
+        at = far[len(far) // 2]
+        text = f"{word}: boom {UT.deg(a['first'])} to {UT.deg(a['last'])}" if a is not d.get("range") else \
+            f"{word} ({UT.deg(a['first'])} to {UT.deg(a['last'])})"
+        out.append(Ent("text", "SECTORS", ((float(at[0]), float(at[1]) + 0.8 * k),), text=text, h=TEXT * k,
+                       align="left" if at[0] >= c[0] else "right", name=f"sector {word}"))
+    return out
 
 
 def _clear_text(d: float, seen: float, units: str) -> str:

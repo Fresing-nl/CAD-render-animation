@@ -125,3 +125,187 @@ Codex (GPT-6, exact variant and effort unavailable). The five fixes fit Medium. 
 Precheck passed. Local tests of the five faults, mixer, bodies, chassis and cabs passed (158). The sweep with the five faults gave 121 passes and 30 expected failures. The first full run 52589574658 found one more issue. The town crew cab's simplified arch flare cut into the tyre by 4.54 mm at −30°, above the 4 mm limit. I tightened the simplification tolerance on that cab family only. The 21 town and site checks passed after narrowing the change. The recorded Near contact depths are unchanged.
 
 [Full run 52599075467](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52599075467) on f252ea5 passed the vehicle checks including suite 70. One unrelated timing test failed in [Linux suite 76](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52599075467/job/162762626271). `test_auto_joints.py::test_stress_model_steady` took 11.15 scaled seconds against 10.0. Locally it passed on 11,228 parts at 3.20 scaled seconds and +119 MB. GitHub refused the failed-job rerun (HTTP 403). Please rerun the failed jobs on that run. No timing limits changed. The 5 mm findings above still need the lead's decision.
+
+### 0981 – Move selected to group counts each part once
+
+- **Fix.** “Move selected to group…” uses the same selection walk as “Put selected in.” With a cover subassembly, its plate and three screws (one hidden and one linked copy), the old code reported seven for four. It now reports four in either selection order. “Put ticked in group” reports three for the three matching screws. The test checks which objects actually changed group, and the guide and What's new describe the count.
+- **Other counts.** The two search buttons start from a list with one entry per placed part. I found a separate visibility issue: “Select ticked” (`ops_panels.py`) and a group's “Select its parts” (`ops_main.py`) can include hidden parts in the reported count even when the view skips them.
+- **Checks.** 93 panel, group and guide tests passed locally across the initial run and a retry with the pinned MiniSearch fixture. The guide built. The headless Chromium guide test timed out after Chromium started outside the command sandbox.
+- **Build.** Codex (GPT-6, one worker). The session did not expose its effort setting. The existing helper fit the task. This Cloud environment allows Git over HTTPS for the checkout and does not expose the Actions verdict.
+
+### 0978d – Files · `task/0978d-notice-files`
+
+**One fault on main.** After 121 occupied names, `core/backups.py:95–108` returns the last occupied path.
+`blender/backups.py:713–715` copies the saved project to that path before restoring, so an earlier backup can be overwritten.
+The check below failed on the unchanged code. It stays here for the fix.
+
+```python
+from datetime import datetime, timedelta
+from pathlib import Path
+from fresing_render.core import backups
+
+
+def test_free_name_after_many_collisions(tmp_path):
+    start = datetime(2026, 1, 1)
+
+    def name(at, seconds):
+        return tmp_path / backups.backup_name("Plate", at, seconds, backups.BEFORE_RESTORE)
+
+    name(start, False).touch()
+    for i in range(120):
+        name(start + timedelta(seconds=i), True).touch()
+    chosen = backups.free_name(str(tmp_path), "Plate", start, backups.BEFORE_RESTORE)
+    assert not Path(chosen).exists()  # got the existing 00-01-59 [before Restore].blend
+```
+
+**Tests only.** The 50 new cases caught 124 breaks missed by the existing cases, including deleting a late edit to an
+old pack, counting a repeated part only once for disk space and accepting a piece 0.03 mm outside the print bed.
+
+In throwaway copies of `c39464ec6`, one change at a time, I ran the relevant existing pytest cases
+and separately replayed each change with the new tests. The counts apply to those cases. A failure in either set
+counts once in “after”. Changes included omitted writes, deletes and checks, swallowed errors, flipped comparisons,
+wrong units, offsets, times and counts.
+
+| File | Breaks | Seen before | Seen after |
+| --- | ---: | ---: | ---: |
+| backups.py | 66 | 46 | 66 |
+| updates.py | 28 | 25 | 28 |
+| update_helper.py | 20 | 14 | 20 |
+| assets_install.py | 20 | 9 | 20 |
+| print_files.py | 35 | 11 | 35 |
+| file_marks.py | 25 | 9 | 25 |
+| queue_store.py | 42 | 25 | 42 |
+| server/parts.py | 24 | 12 | 23 |
+| server/store.py | 19 | 3 | 19 |
+| **Total** | **279** | **154** | **278** |
+
+**One left alone.** Changing the compression threshold in `server/parts.py:109` from 97% to 9.7% changed only
+the transfer size. For `bytes(range(256)) * 2` it sent 513 bytes instead of 283. Both gave the same 512 bytes back.
+
+**Checks.** All 50 new cases passed together in 3.03 s on four Linux cores (`pytest -n 4 --dist loadfile`).
+The slowest file alone took 0.33 s. The local area runs passed 595 cases including the 50, with one Windows-only skip.
+The local precheck passed with the version compared to main only.
+
+**Open on GitHub.** One [full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52574705856)
+on `0235bd575`, 176 jobs passed. [Linux test suite 12](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52574705856/job/162676357918)
+and the verdict failed. The only reported test failure was `test_library_keep.py::test_mine_has_the_two_folders`
+(line 342). It got an empty list for Environments, the same intermittent failure recorded in tasks 0831 and 0917.
+The library and new file-mark tests passed together locally (43 cases). GitHub refused the retry with HTTP 403.
+Use **Re-run failed jobs** on that run. A green result is still outstanding.
+
+**Model and effort.** The brief assigned GPT-6.3 Astra · High. Codex reports GPT-6 here without the exact variant
+or effort setting. High was appropriate for distinguishing lost work from harmless changes. No subagents.
+
+### 0980 – task/0980-ships-light-whole
+
+Before, the visible plating had unmatched edges on 8 of 25 Light hulls at 1.5 times the module budget and 23 of 25 Far hulls.
+The Light car carrier alone had 96 unmatched edges. Paint boundaries now share the same points and the hull is simplified as one.
+Light leaves off the carrier's small signs, names and draught marks. Far simplifies dense catamaran solids further to leave room for the house.
+The displacement model stays separate. Changed the boat mesh cache key so old shapes are rebuilt.
+Beam sections now lie across their centre line, including on the folding jib.
+[Light and crane comparison](0980/compare.png) · [Far comparison](0980/far.png). These are projections of the actual triangles with flat colours, with fittings omitted on the hulls.
+
+The new tests failed before on four beam directions, the Light carrier and the Far work boat.
+All 25 default designs passed the visible edge check at four levels. The check pairs directed edges across materials.
+It does not prove that every possible custom combination is free of self-intersections.
+Codex (GPT-6, exact variant and effort unavailable). The scope was manageable.
+Local precheck passed. 141 focused tests passed including crane movement, loaded ships and triangle budgets. One full run requested.
+GitHub full run [52574747126](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52574747126) passed on ca70aca. READY FOR THE LEAD: task/0980-ships-light-whole.
+
+### 0978a – Lifting · task/0978a-notice-lifting
+
+On `61f97f6c1`, 26 new tests in `tests/test_notice_lifting.py` took 0.35 s in pytest (0.57 s wall, Linux, four CPUs). No app changes. 787 area tests passed together. One [full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52573840297) passed on `bfebd3076` (18.5 min).
+
+| Core file | Breaks | Seen before | Seen after |
+| --- | ---: | ---: | ---: |
+| lifting | 118 | 108 | 118 |
+| lifting_hoist | 21 | 17 | 21 |
+| lifting_reeve | 14 | 9 | 14 |
+| sling_standard | 15 | 11 | 15 |
+| crane_lift | 9 | 1 | 9 |
+| lifting_ship | 44 | 41 | 44 |
+| lifting_sea | 3 | 2 | 3 |
+| swing | 33 | 24 | 33 |
+| offshore_units | 5 | 5 | 5 |
+| **Total** | **262** | **218** | **262** |
+
+Each change went into one module at import in a separate pytest process in a throw-away copy. I counted a failure only against a passing baseline. I tried the 63 first misses against the new tests and credited 19 to existing tests found in related files. The counts cover the selected tests, not every test in the app.
+
+The 44 gaps included reporting the lesser rope angle or use, missing a leg over 60°, understating line tension off the hinge, omitting a warning about similar sling colours, moving a trolley box the wrong way and missing a hook 10 mm inside the clearance. The tests also check swing direction, damping, the rope lengths in a resonance warning and a winch changing from its acceleration limit to its speed limit. The rope normalisation change gave only a tiny numerical drift in the short example. No remaining miss or failing hand case on main.
+
+Existing pytest files by stem (omit `test_`) were lifting and lifting_independent, lifting_hoist and its independent tests, lifting_reeve, sling_standard and sling_tables_0833c, offshore_units, swing_core, the two travel tests in workshop_stands, the acceleration warning in lifting_sea and the hand and motion cases in lifting_ship and lifting_ship_independent. Follow-up checks used side_pull_0833b, lifting_reeve, lifting_falls_0833e and the ship tests. Four unrelated guide checks lacked the guide in the scratch copy and passed in the full checkout.
+
+The brief assigns GPT-6.3 Astra · High. The session identifies itself as GPT-6 Codex without a verifiable picker label or effort. High was appropriate for separating physical limits from rounding effects.
+
+### 0978b – Cable, ground and tracks · task/0978b-notice-cable
+
+On `4a4e78989`, 22 new tests in `tests/test_notice_cable.py` took 0.93 s in pytest (1.14 s wall, Linux, four CPUs). No app changes. All 756 area tests passed together. One [full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52579289373) passed on `6f3cd08db` (18.3 min).
+
+| Core file | Breaks | Seen before | Seen after |
+| --- | ---: | ---: | ---: |
+| paths | 25 | 23 | 24 |
+| catenary | 29 | 29 | 29 |
+| cable_lift | 24 | 19 | 24 |
+| lift_over | 18 | 16 | 18 |
+| cable_run | 14 | 10 | 13 |
+| ground_cable | 6 | 3 | 6 |
+| ground_cut | 14 | 11 | 13 |
+| ground_catch | 7 | 4 | 7 |
+| soil | 16 | 13 | 16 |
+| land_lay | 16 | 15 | 16 |
+| track_chain | 15 | 11 | 14 |
+| track_ride | 19 | 14 | 19 |
+| tracks | 18 | 17 | 17 |
+| flex | 11 | 11 | 11 |
+| flex_chain | 20 | 20 | 20 |
+| flex_fit | 8 | 8 | 8 |
+| **Total** | **260** | **224** | **255** |
+
+In a disposable copy I recorded which tests reached each line, then changed one operation per fresh pytest process at import. I tried the quicker tests first and checked misses against more cases. These counts apply to the selected tests. The main files were the matching pytest modules, including paths_core, tracks_core, flex_core, flex_chain_core, catenary_bight, catenary_current and cable_lift_independent. The air and water checks also used sea_end_0693. I repeated the path and track setup with the test model makers present.
+
+The new checks catch 31 more changes. Examples include a free path accepted through overlapping wheels, a lift under 3 s without its warning, a turn limited by the middle of a guide, a missed cut between pictures, a soil sample half a cell out and unequal tracks bearing the wrong shares. Multiplying loop length by the sample count instead of dividing (track_chain:162) exhausted memory in a solver run. I did not count that as a test failure. The existing scale test passed on its own. The new check catches the impossible run length before the solver. No failing hand case on main.
+
+Five changes left no visible difference in the cases checked.
+
+- paths:281 – the tangent already has unit length by Pythagoras, up to rounding.
+- cable_run:320 – the product and quotient have the same sign for a nonzero divisor. At zero the two squared-distance branches agree, though division can emit a NumPy warning.
+- ground_cut:129 – only the sign of a dot product is used. Both scales are positive.
+- track_chain:142 – multiplying or dividing by the winding sign (±1) is identical.
+- tracks:436 – adding the plane origin instead of subtracting it changes only the component normal to the plane. Both projected coordinates are unchanged up to rounding.
+
+The brief assigns GPT-6.3 Astra · High. The session identifies itself as GPT-6 Codex without a verifiable picker label or effort. High was appropriate for the geometry and the five surviving changes.
+
+### 0978c – task/0978c-notice-joints
+
+At 1bd4c99de, 334 individual changes in disposable copies, one per pytest process.
+Sampled nine modules. Swapped arithmetic operators, signs, min/max and comparison endpoints,
+removed units, terms and warnings and changed an easing factor. Ran the listed test file with
+`-x` first, then `test_notice_joints.py` for all 108 misses. Counts are cumulative.
+
+| Source | Original test (test_…py) | Breaks | Seen before | Seen after |
+| --- | --- | ---: | ---: | ---: |
+| joint_ways | free_way | 27 | 13 | 24 |
+| cylinders | cylinders_core | 83 | 67 | 81 |
+| linkages | linkages_core | 29 | 25 | 29 |
+| swashplate | swashplate_core | 42 | 24 | 42 |
+| lead_motions | lead_motions_core | 46 | 42 | 43 |
+| drive_curve | drive_curve | 19 | 9 | 18 |
+| heavy_drive | heavy_drive | 48 | 13 | 47 |
+| vehicle_tyres | vehicle_tyres | 17 | 15 | 16 |
+| spool | spool_core | 23 | 18 | 23 |
+| **Total** | | **334** | **226** | **323** |
+
+The 97 newly detected changes include reversing wheel travel, losing a full layer of rope,
+taking a pin to the wrong plane and allowing a transporter to turn about its own centre without warning.
+No new case failed on unchanged main. 23 new tests in one file passed in 1.73 s on four Linux cores.
+
+Eleven changes give the same visible result for valid inputs.
+In joint_ways, multiplying or dividing by ±1 agrees, zero has its own sign case,
+and equal-length shoes cannot meet the guide ratio. Both cylinder sign checks follow zero rejection.
+Three stage overlap changes only extend the outer windows beyond the 0–100 clamp.
+A closed path of one point is rejected either way. The transporter axle offset multiplied
+or divided by ones is unchanged. For one tyre the infinite gap still leaves the same bulge cap.
+
+Codex (GPT-6, exact variant and effort unavailable). The scope was manageable.
+Together with the nine original files, 205 tests passed in 16.46 s. One full run requested.
+GitHub full run [52583536116](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52583536116) passed on c4fc2bf. READY FOR THE LEAD: task/0978c-notice-joints.

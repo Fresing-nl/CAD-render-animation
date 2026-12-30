@@ -29,7 +29,7 @@ from mathutils import Euler, Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 from ..core import brand, vehicles as core
-from ..core.lamps import Lamp
+from ..core.lamps import Lamp, state_levels
 from ..core.vehicles import bake, lettering, looks, paint, spec as SP, truck_rig, words
 from ..core.vehicles.spots import Spot, fits, points
 from . import build, lamps, vehicle_marks, vehicle_paint, vehicle_pieces as pieces
@@ -694,6 +694,7 @@ def _check(sp) -> None:
     bad = SP.problems(sp)
     if bad:
         raise ValueError(bad[0])
+    state_levels(sp["state"])
 
 
 def add(scene, sp: dict, at=(0.0, 0.0, 0.0), heading: float = 0.0, name: str = "", parts: bool = False, lights: bool = True):
@@ -769,28 +770,59 @@ def _moves(o, what: str) -> bool:
     return any(s.action is not None for t in ad.nla_tracks for s in t.strips)
 
 
+def _show_all(rows, level):
+    """Connect all detail levels before swapping meshes. A refused connection restores even the earlier parts."""
+    previous = []
+    try:
+        for ob, near, light, far in rows:
+            mod = ob.modifiers.get(GROUP)
+            if mod is not None:
+                previous.append((mod, mod.node_group, {k: _slot(mod, k).value for k in ("Near", "Light", "Far", "Level")}))
+            _show(ob, near, light, far)
+            _slot(ob.modifiers[GROUP], "Level").value = level
+    except Exception:
+        for mod, group, slots in previous:
+            mod.node_group = group
+            for k, v in slots.items():
+                _slot(mod, k).value = v
+        raise
+
+
 def _fit_parts(root, sp, lib, col, have: dict, was: dict) -> None:
     """The parts of the shape under ``root``. ``have``: {part: object} that stay the same thing and get the new shape – their keys, drivers and what
     hangs on them stay with them (task 0968); ``was``: where ``_hung`` had them, so a part turned by hand stays turned."""
     obs, hung = {}, _hung(sp, lib)
+    if not hung:
+        raise ValueError("The new vehicle has no parts")
     level = next((_slot(o.modifiers[GROUP], "Level").value for o in have.values() if o.modifiers.get(GROUP) is not None), 0)
-    for node in hung:
-        near, light = lib["near:" + node], lib.get("light:" + node)
-        ob = have.get(node)
-        if ob is None:
-            ob = bpy.data.objects.new(f"{root.name} {node}", (light or near).data)
-            col.objects.link(ob)
-        ob.data = (light or near).data
+    rows, added = [], []
+    try:
+        for node in hung:
+            near = lib["near:" + node]
+            light = lib.get("light:" + node) or near
+            ob = have.get(node)
+            if ob is None:
+                ob = bpy.data.objects.new(f"{root.name} {node}", light.data)
+                added.append(ob)
+                col.objects.link(ob)
+            obs[node] = ob
+            rows.append((ob, near, light, light))
+        _show_all(rows, level)
+    except Exception:
+        if added:
+            bpy.data.batch_remove(added)
+        raise
+    for node, (ob, _near, light, _far) in zip(hung, rows):
+        ob.data = light.data
         ob[PART], ob[build.PROP_KIND], ob[build.PROP_UID] = node, "part", f"vehicle {root.name} {node}"
-        obs[node] = ob
-        _show(ob, near, light or near, light or near)
-        _slot(ob.modifiers[GROUP], "Level").value = level
     for node, (on, loc, turn) in hung.items():
         ob, new = obs[node], node not in have
         on = obs[on] if on else root
         if ob.parent != on:
             ob.parent = on
             ob.matrix_parent_inverse = Matrix.Identity(4)
+        if build.PROP_CAD_BASIS in ob:                                                  # (else a joint taken off later puts it where the old shape had it)
+            build.set_mat(ob, build.PROP_CAD_BASIS, Matrix.Translation(loc) @ Euler(turn).to_matrix().to_4x4())
         if new or node not in was:
             ob.location, ob.rotation_euler = loc, turn
             continue
@@ -809,18 +841,17 @@ def _fit_parts(root, sp, lib, col, have: dict, was: dict) -> None:
             build.set_mat(ob, build.PROP_REST_BASIS, Matrix.Translation(loc) @ Euler(turn).to_matrix().to_4x4())
 
 
-def _other_parts(scene, root, old: dict, sp: dict) -> None:
+def _other_parts(scene, root, old: dict, sp: dict, lib) -> None:
     """A vehicle in parts gets another shape: a part both have stays the same object."""
     from . import vehicle_loads
     own, _others = vehicle_loads.split(root)
     was = _made(old, True)                                             # (its shape stands in the project; a design that is gone is not made again)
     was = _hung(old, was) if was else {}
-    lib = _library(sp, True)
     have = {o[PART]: o for o in own if PART in o and "near:" + o[PART] in lib}
     gone = [o for o in own if o != root and have.get(o.get(PART)) != o]
+    _fit_parts(root, sp, lib, _collection(scene), have, was)
     if gone:
         bpy.data.batch_remove(gone)
-    _fit_parts(root, sp, lib, _collection(scene), have, was)
 
 
 def _nodes(sp: dict) -> set:
@@ -862,9 +893,6 @@ def change(scene, root, **choices) -> dict:
     """Make the vehicle anew with these choices (``core.change``: what no longer fits gives way); it stays where it is. No choices: its
     design's newest shape. Returns the whole text of choices."""
     old = spec(root)
-    if any(o.get(PART) == "wheels" for o in lamps._family(root)):
-        from . import transporter                                              # (it drives: a bed, one object for all wheels – task 0889c)
-        return transporter.change(scene, root, **choices)
     k = SP.get(old["kind"])
     if k is None or not (SP.design_of(old) or "design" in choices):
         raise ValueError(SP.problems(old)[0])
@@ -878,22 +906,30 @@ def become(scene, root, sp: dict, last: bool = True) -> dict:
     """The vehicle turned into another one, of whatever kind: its place and its top object stay (task 0836g). ``last`` False: call
     ``lamps.refresh(scene, <all their carriers>)`` and ``tidy()`` after the last of many. Returns its whole text of choices."""
     old = spec(root)
-    if any(o.get(PART) == "wheels" for o in lamps._family(root)):
-        from . import transporter                                              # (it drives, as in ``change``)
-        return transporter.become(scene, root, sp)
     _check(sp)
     same = SP.shape_key(sp) == SP.shape_key(old)
-    if not same and root.type == "MESH":
-        lib = _library(sp)
-        level = _slot(root.modifiers[GROUP], "Level").value
-        root.data = _own_mesh(lib)
-        _show(root, lib["near"], lib["light"], lib["far"])
-        _slot(root.modifiers[GROUP], "Level").value = level
+    if any(o.get(PART) == "wheels" for o in lamps._family(root)):
+        from . import transporter
+        if not same and sp["kind"] == old["kind"]:
+            # The moving bed uses a separate builder. Resolve its parts and hinges before it releases the old ones.
+            _nodes(sp)
+            transporter.machine({TEXT: SP.write(sp)})
+        return transporter.become(scene, root, sp)
+    split = root.type != "MESH"
+    if not same and split and any(o.get(build.PROP_KIND) in build.JOINT_KINDS for o in lamps._family(root)):
+        raise ValueError("Remove this vehicle's joints first: its parts are made anew")
+    # Finish every mesh (including the last logo) and resolve the choices before touching the old objects.
+    lib = _library(sp, split)
+    text, vals = SP.write(sp), numbers(sp, lib)
+    marks = not same or any(sp.get(k) != old.get(k) for k in ("paint", "mark", "word"))
+    logos = list(_logo_shapes(sp, lib)) if marks else []
+    if not same and split:
+        _other_parts(scene, root, old, sp, lib)
     elif not same:
-        if any(o.get(build.PROP_KIND) in build.JOINT_KINDS for o in lamps._family(root)):
-            raise ValueError("Remove this vehicle's joints first: its parts are made anew")
-        _other_parts(scene, root, old, sp)
-    _paint(root, sp, _library(sp, root.type != "MESH"))
+        level = _slot(root.modifiers[GROUP], "Level").value
+        _show_all([(root, lib["near"], lib["light"], lib["far"])], level)
+        root.data = _own_mesh(lib)
+    _apply_paint(root, vals)
     if not same:
         family, gone = lamps._family(root), []
         for i in range(len(family) - 1, -1, -1):
@@ -904,9 +940,9 @@ def become(scene, root, sp: dict, last: bool = True) -> dict:
         lamps.add(scene, root, sp["state"], seed=SP.draw(sp["seed"], "flash", root.name), lights=last, family=family)
     elif sp["state"] != old["state"]:
         lamps.set_state(root, sp["state"])
-    if not same or any(sp.get(k) != old.get(k) for k in ("paint", "mark", "word")):
-        _logo(scene, root, sp, _library(sp, root.type != "MESH"))
-    root[TEXT] = SP.write(sp)
+    if marks:
+        _put_logos(scene, root, logos)
+    root[TEXT] = text
     if last:
         tidy()
     return sp
@@ -947,7 +983,10 @@ def numbers(sp: dict, lib: dict | None = None) -> dict:
 
 
 def _paint(root, sp, lib) -> None:
-    vals = numbers(sp, lib)
+    _apply_paint(root, numbers(sp, lib))
+
+
+def _apply_paint(root, vals):
     for ob in _own_objects(root):
         for k, v in vals.items():
             ob[k] = v
@@ -961,9 +1000,24 @@ def _paint(root, sp, lib) -> None:
 def _logo(scene, root, sp, lib, new: bool = False) -> None:
     """The user's own company: the brand kit's logo – without one its name in letters – on a vehicle in any paint that names a ``kit``. ``paint["logo_at"]`` = one or more
     of "side", "cab", "rear" ("side") and what ``core/vehicles/spots.py`` knows (a drum, a tank, the mud flaps), ``paint["logo_size"]`` = 1 as large as suits the place, up to 2."""
+    _put_logos(scene, root, list(_logo_shapes(sp, lib)), new)
+
+
+def _put_logos(scene, root, logos, new=False):
     old = [] if new else [o for o in lamps._family(root) if LOGO in o]
     if old:
         bpy.data.batch_remove(old)
+    if logos:
+        by = {o.get(PART, "body"): o for o in _own_objects(root)}
+        for node, me, at in logos:
+            ob = bpy.data.objects.new(f"{root.name} logo", me)
+            ob[LOGO], ob["fr_kind"], ob.hide_select = 1, lamps.HELPER_KIND, True
+            _collection(scene).objects.link(ob)
+            ob.parent, ob.location = by[node], at
+
+
+def _logo_shapes(sp, lib):
+    """The parts that will carry the logos, their meshes and positions, even before those parts stand in the scene."""
     pt = sp.get("paint") or {}
     if vehicle_marks.choice(sp) is not None:                          # a train: the Fr emblem, a word, the own logo with any paint
         places = meta_of(lib)["logo"]
@@ -976,11 +1030,10 @@ def _logo(scene, root, sp, lib, new: bool = False) -> None:
     if img is None:
         return
     aspect, size = img.size[0] / max(1, img.size[1]), min(2.0, max(.2, float(pt.get("logo_size", 1.0))))
-    carrier = next(iter(o for o in _own_objects(root) if o.get(PART, "body") == "body"))
     meta, whole = meta_of(lib), lib.get("near") or lib["near:body"]
     want = pt.get("logo_at") or ("side",)
     want = (want,) if isinstance(want, str) else tuple(want)
-    _on_spots(scene, root, img, aspect, size, [Spot(**q) for q in meta.get("spots", ())], want, meta["pivots"])
+    yield from _on_spots(lib, img, aspect, size, [Spot(**q) for q in meta.get("spots", ())], want, meta["pivots"])
     for row in lettering.logo_rows(meta):
         what, side, x, z, _w, _h, y, *where = row
         if what not in want:
@@ -990,26 +1043,21 @@ def _logo(scene, root, sp, lib, new: bool = False) -> None:
             shape, at = pieces.of_key(where[0]), where[1]
         fit = lettering.logo_size(row, aspect, size)
         me = _logo_mesh(shape, img, side, x - (at[0] if side is not None else 0), z - at[2], fit, fit / aspect, y if side is not None else y - at[0])
-        if me is None:
-            continue
-        ob = bpy.data.objects.new(f"{root.name} logo", me)
-        ob[LOGO], ob["fr_kind"], ob.hide_select = 1, lamps.HELPER_KIND, True
-        _collection(scene).objects.link(ob)
-        ob.parent, ob.location = carrier, at
+        if me is not None:
+            yield "body", me, at
 
 
-def _on_spots(scene, root, img, aspect, size, rows, want, pivots) -> None:
+def _on_spots(lib, img, aspect, size, rows, want, pivots):
     """The logo where a shape names a place for it: it goes with the part it is on."""
     if "side" in want:
         want = (*want, "drum")
     last = min((s.at[0] for s in rows if s.on == "flaps"), default=0.0) + .05                       # only behind the last wheels
-    by = {o.get(PART, "body"): o for o in _own_objects(root)}
     for s in rows:
         if s.on not in want or s.on == "flaps" and s.at[0] > last:
             continue
-        on, mid = by.get(s.node), pivots.get(s.node, (0.0, 0.0, 0.0))
-        if on is None:
-            on, mid = by["body"], (0.0, 0.0, 0.0)
+        on, mid = "body", (0.0, 0.0, 0.0)
+        if "near:" + s.node in lib:
+            on, mid = s.node, pivots.get(s.node, mid)
         s = Spot(**{**asdict(s), "at": tuple(a - b for a, b in zip(s.at, mid))})
         w, h = fits(s, aspect, size)
         key = f"{img.name} {asdict(s)} {w:.3f}"
@@ -1017,10 +1065,7 @@ def _on_spots(scene, root, img, aspect, size, rows, want, pivots) -> None:
         if me is None:
             me = _grid_mesh(f"FR vehicle logo {img.name} {s.on}", *points(s, w, h), 12, 8, img)
             me[LOGO] = key
-        ob = bpy.data.objects.new(f"{root.name} logo", me)
-        ob[LOGO], ob["fr_kind"], ob.hide_select = 1, lamps.HELPER_KIND, True
-        _collection(scene).objects.link(ob)
-        ob.parent = on
+        yield on, me, (0.0, 0.0, 0.0)
 
 
 def logo_file(kit_name: str) -> str:
