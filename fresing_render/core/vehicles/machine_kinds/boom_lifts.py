@@ -54,4 +54,4 @@ MODULES = (
                     "straight_40m": ("Straight, 40 m", dict(size="40", steer="all", paint=paint("RAL 5010", "RAL 7035", "RAL 7021", "RAL 9002")))}),
     Machine("boom_lift_old", "Boom lift, about 1990", None, kind=("boom_lift", "Boom lift"), sizes=OLD, plan=plan_of("old"), steers=("rear",), tyres=("air", "foam"), gives=("turns",), has={**HAS, "arm": ("lift_straight",)}, usual={"size": "12", "things": ()}, colour="RAL 2002", often=.6,
             about="An older one: square hoods, a plain square boom, no jib.",
-            starts={"boom_old_12m": ("About 1990, 12 m", dict(size="12", paint=paint("RAL 1013", "RAL 1028", "RAL 1028", "RAL 9002", wear="faded")))}))
+            starts={"boom_old_12m": ("About 1990, 12 m", dict(size="12", paint=paint("RAL 1013", "RAL 1005", "RAL 7022", "RAL 9002", wear="faded")))}))

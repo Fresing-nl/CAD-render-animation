@@ -520,10 +520,14 @@ def dressed(m, v, P, g):
         z = P.z(s.press[2]) + .098 if s.press else 0.0
         x = P.x(-.62) if s.axles == "narrow" else (x0 + x1) / 2 + .02 if not s.mast else x1 + .38
         if s.axles != "narrow":
-            signs(m, [*([] if s.mast else [(name, .085, (x + .42, g.W, z), (0, 1, 0), (0, 0, 1), "ink"), (name, .085, (x + .1, -g.W, z), (0, -1, 0), (0, 0, 1), "ink")]),
+            rows = []
+            for q, xx in (() if s.mast else ((1, x + .42), (-1, x + .1))):
+                o, R = flat(xx, z, .32, .085, q)
+                rows.append((name, .085, tuple(o), tuple(R @ [0, q * 1.0, 0]), (0, 0, 1), "ink"))
+            signs(m, [*rows,
                       ("warn", .07, (x1 + .10, g.W, z1 - .05), (0, 1, 0)), ("warn", .07, (x1 + .10, -g.W, z1 - .05), (0, -1, 0))])
         else:
-            signs(m, [(name, .050, (P.x(-1.545), P.y(.70), P.z(1.02)), (0, 1, 0), (0, 0, 1), "white"), (name, .050, (P.x(-1.545), -P.y(.70), P.z(1.02)), (0, -1, 0), (0, 0, 1), "white"), ("warn", .055, (P.x(-.82), g.W, P.z(.95)), (0, 1, 0))])
+            signs(m, [(name, .042, (P.x(-1.53), P.y(.70), P.z(1.02)), (0, 1, 0), (0, 0, 1), "white"), (name, .042, (P.x(-1.53), -P.y(.70), P.z(1.02)), (0, -1, 0), (0, 0, 1), "white"), ("warn", .055, (P.x(-.82), g.W, P.z(.95)), (0, 1, 0))])
 
 
 def side_at(f, at, W, g=1):
