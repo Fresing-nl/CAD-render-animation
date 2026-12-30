@@ -11,13 +11,23 @@ editable project, stopping and resuming, and the next job.
 **Background** Read 0997e, 0997f and DESIGN.md. A six-frame test of the
 live ground changed the same pixel four times. Repeating each arm gave
 the same pixels within that arm. Quicker later frames alone cannot
-justify shipping. The prototype's fixed grid was made after Build and
+justify shipping. Weather changed one point by 250 levels at 25k. Both
+instance methods kept it, and Geometry Nodes saved time on later
+frames. The prototype's fixed grid was made after Build and
 has a known origin. Real parts do not have that guarantee.
+
+**First experiment after A** Use the weather case to compare Geometry
+Nodes instances with ordinary sharing in D and E. Keep shared meshes
+out of the joining path. Carry an instance path forward only if it
+passes the same identity, memory and time tests as a block. Stop if
+neither approach passes.
 
 ## A · Decide what proof a batch needs
 
 **Who** Worker · GPT-6.3 Astra · High · `task/NNNN-static-plan`
+
 **Area** New `fresing_render/core/static_plan.py`, `tests/test_static_plan.py`
+
 **Goal** Give the other pieces one interface and a safe empty result.
 
 **Done when**
@@ -41,7 +51,9 @@ has a known origin. Real parts do not have that guarantee.
 ### B · Protect every part another function can read
 
 **Who** Worker · GPT-6.3 Astra · High · `task/NNNN-static-reads`
+
 **Area** New `blender/static_reads.py`, `tests/test_static_reads.py`
+
 **Goal** Prove eligibility for a small, explicit subset of imports.
 
 **Done when**
@@ -62,7 +74,9 @@ has a known origin. Real parts do not have that guarantee.
 ### C · Make and discard the blocks
 
 **Who** Worker · GPT-6.3 Astra · High · `task/NNNN-static-blocks`
+
 **Area** New `blender/static_blocks.py`, `tests/test_static_blocks.py`
+
 **Goal** Apply a plan exactly once in a disposable worker.
 
 **Done when**
@@ -77,21 +91,24 @@ has a known origin. Real parts do not have that guarantee.
 - [ ] Inject a stop and an exception before, during and after replacement.
       The worker can be discarded without a save or a half-built picture.
 
-**Take from prep** The disconnected face loop, collection swap experiment
-and winding test only. The grid-specific eligibility check is insufficient.
+**Take from prep** The disconnected face loop, collection swap experiment,
+instance setup in `alternatives.py` and winding test. The grid-specific eligibility check is insufficient.
+
 **Leave out** Queue entry points and project persistence.
 
 ### D · Find a way to keep the picture exact
 
 **Who** Worker · GPT-6.3 Astra · High · `task/NNNN-static-pictures`
+
 **Area** New `tests/static_pictures.py`, `tests/test_static_pictures.py`
+
 **Goal** Make any changed point visible to the test, even in a shadow.
 
 **Done when**
 
-- [ ] Reproduce the live-ground failure first. Compare unchanged repeats,
+- [ ] Reproduce the live-ground and weather failures first. Compare unchanged repeats,
       shared versus unique data, plain versus blocks and both instance
-      methods. Retain positive controls from `optics.py` and the
+      methods. Retain positive controls from `optics.py`, use `isolate.py` to separate sharing from joining, and keep the
       one-channel, one-point test from `test_one_piece.py`.
 - [ ] Exercise step boundaries and motion subframes, shadows, repeated
       material groups, palettes, bevels, denoising, animated seeds and
@@ -105,14 +122,16 @@ and winding test only. The grid-specific eligibility check is insufficient.
 ### E · Measure the entire wait
 
 **Who** Worker · GPT-6.3 Astra · High · `task/NNNN-static-cost`
+
 **Area** New `tools/bench_static.py`, `tests/test_static_cost.py`
+
 **Goal** Determine when the cost of grouping is recovered.
 
 **Done when**
 
 - [ ] Reuse the tour selection, frame wrapper and pixel reader from
       `trial.py`, `coverage_check.py` and `report.py`. Also load a public
-      stepped assembly before Build, with unique meshes, detail and
+      STEP assembly before Build, with unique meshes, detail and
       hundreds of repeated placements. Count real eligible geometry.
 - [ ] Alternate five independent job pairs at 2k, 10k, 25k and 100k.
       Report medians from Start through PNG, following PNGs, end to exit,
@@ -127,8 +146,10 @@ and winding test only. The grid-specific eligibility check is insufficient.
 ## F · Queue integration only after B–E and a fresh go decision
 
 **Who** One integration worker · GPT-6.3 Astra · High · `task/NNNN-static-film`
+
 **Area** Shared `fresing_render/queue_runner.py` and `blender/queue.py`,
 new `tests/test_static_queue.py`, guide and What's new for the release
+
 **Goal** Use only the approved subset on profitable, independent local jobs.
 
 **Done when**
