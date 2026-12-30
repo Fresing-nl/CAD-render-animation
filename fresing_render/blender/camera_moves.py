@@ -731,10 +731,12 @@ NOTHING = "Press Build & play to see it"
 
 
 def _key(scene, anim, b):
+    from . import animation
     s = scene.fresing
-    ch = choices(b)
-    return (scene_key(scene), anim.out_format, part_uid(b), far_uid(b), ch) + tuple(round(float(v), 4) for v in
-                                                                       (*s.bounds_min, *s.bounds_max))
+    # The same part can move during one Follow and stand still during another.
+    step = (anim.name, animation._step_id(b), b.start, b.duration)
+    bounds = tuple(round(float(v), 4) for v in (*s.bounds_min, *s.bounds_max))
+    return scene_key(scene), step, anim.out_format, part_uid(b), far_uid(b), choices(b), bounds
 
 
 def _remember_side(scene, b, move) -> None:

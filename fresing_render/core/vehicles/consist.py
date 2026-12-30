@@ -16,6 +16,7 @@ from typing import Optional
 
 from . import spec as SP
 from . import train_frame as F
+from . import words
 from .modular import small, values
 
 FORMAT = 1
@@ -34,7 +35,8 @@ class Track:
     axle: Optional[float] = None        # tonnes an axle may weigh
     platform: Optional[float] = None    # the platform's length
     edge: Optional[float] = None        # its height above the rail
-    outline: Optional[tuple] = None     # (width, height) a vehicle may have
+    outline: Optional[tuple] = None     # (width, height) of the room there is, the track in its middle; in a bend a long vehicle takes more of it
+    wider: float = 0.0                  # metres more of it on each side in this bend, where one knows it (a real track has some in tight bends)
     grade: Optional[float] = None       # the steepest climb, metres a kilometre
     wire: Optional[bool] = None         # is there a wire above it
 
@@ -106,7 +108,17 @@ def cars_of(item) -> list:
 
 def _numbered(cars: list, k: int) -> list:
     most = max((c["set"] for c in cars), default=0)
-    return [{**c, "set": c["set"] + k * most if c["set"] else 0} for c in cars]
+    out = []
+    for c in cars:
+        sp = c["v"]
+        f = SP.field_of(sp, "number") if k else None
+        if f is not None:
+            number = words.counted(_number(sp), k)
+            if not f.takes(number):
+                raise ValueError(f"{f.label}: {f.why(number)}. Shorten the first number before repeating it")
+            sp = {**sp, "number": number}
+        out.append({**c, "v": sp, "set": c["set"] + k * most if c["set"] else 0})
+    return out
 
 
 def add(t: dict, item, at: Optional[int] = None, turned: bool = False) -> dict:
@@ -189,19 +201,27 @@ def join(a: dict, b: dict) -> dict:
 
 # --------------------------------------------------------------------------------------------- the text
 def write(t: dict) -> str:
-    """The text a project stores: equal cars behind one another are written once, with how many."""
-    out = []
+    """The text a project stores: equal cars behind one another are written once, with how many (``up``: each has the next number)."""
+    out, bare = [], lambda r: {**{k: v for k, v in r.items() if k not in ("n", "up")}, "v": {k: v for k, v in r["v"].items() if k != "number"}}
     for c in t["cars"]:
         row = {"v": json.loads(SP.write(c["v"]))}
         if c["turned"]:
             row["turned"] = True
         if c["set"]:
             row["set"] = c["set"]
-        if out and {k: v for k, v in out[-1].items() if k != "n"} == row:
-            out[-1]["n"] = out[-1].get("n", 1) + 1
+        last = out[-1] if out else None
+        n = last.get("n", 1) if last else 0
+        if last and "up" not in last and {k: v for k, v in last.items() if k != "n"} == row:
+            last["n"] = n + 1
+        elif last and row["v"].get("number") and (n == 1 or "up" in last) and bare(last) == bare(row) and row["v"]["number"] == words.counted(_number(last["v"]), n):
+            last["n"], last["up"] = n + 1, True
         else:
             out.append(row)
     return json.dumps({**{k: v for k, v in t.items() if k != "cars"}, "fmt": FORMAT, "cars": out}, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
+def _number(v: dict) -> str:
+    return v.get("number") or words.automatic(v)
 
 
 def read(text: str) -> Optional[dict]:
@@ -220,7 +240,8 @@ def read(text: str) -> Optional[dict]:
         n, s = c.get("n", 1), c.get("set", 0)
         if sp is None or not all(isinstance(q, int) and not isinstance(q, bool) for q in (n, s)) or not 1 <= n <= MOST or s < 0 or not isinstance(c.get("turned", False), bool):
             return None
-        cars += [{"v": sp if k == 0 else copy.deepcopy(sp), "turned": c.get("turned") is True, "set": s} for k in range(n)]
+        up = c.get("up") is True and SP.field_of(sp, "number") is not None
+        cars += [{"v": sp if k == 0 else {**copy.deepcopy(sp), "number": words.counted(_number(sp), k)} if up else copy.deepcopy(sp), "turned": c.get("turned") is True, "set": s} for k in range(n)]
     return {**d, "fmt": FORMAT, "cars": cars} if len(cars) <= MOST else None
 
 
@@ -453,6 +474,8 @@ def fits(row: Row, track: Track) -> list:
             w, h = lay.outline(raised=False)
             if w > track.outline[0] + 1e-6:
                 out.append(Say(f"{c.name}: {w:.2f} m wide, this track has room for {track.outline[0]:.2f} m", (c.k,)))
+            elif track.radius is not None and lay.needs(track.radius) > track.outline[0] + 2 * track.wider + 1e-6:
+                out.append(Say(f"{c.name}: {w:.2f} m wide, but in this bend of {track.radius:.0f} m it swings out and needs {lay.needs(track.radius):.2f} m, there is room for {track.outline[0] + 2 * track.wider:.2f} m", (c.k,)))
             if h > track.outline[1] + 1e-6:
                 out.append(Say(f"{c.name}: {h:.2f} m high, this track has room for {track.outline[1]:.2f} m", (c.k,)))
         if track.wire is False and lay.power > 0 and only_wire(lay):

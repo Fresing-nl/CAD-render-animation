@@ -14,6 +14,7 @@ from typing import Optional
 
 from . import spec as SP
 from . import train_frame as F
+from . import words
 from .kit import Axle
 from .modular import Clash, Piece, entry, pack, small, strange, values
 from .spec import Size
@@ -79,7 +80,7 @@ class Layout:
         for f in self.f.values():
             v = sp.get(f.id)
             if v is not None and not f.takes(v):
-                text = f"{f.label}: from {f.lo:g} to {f.hi:g} {f.unit}" if f.sort == "number" else \
+                text = f"{f.label}: {f.range()}" if f.sort in ("number", "text") else \
                     next((w for w in map(f.wrong, v if isinstance(v, (list, tuple)) else [v]) if w), "Too much on it") if f.sort == "carried" else f"{f.label}: '{strange(f, v)}' is not known"
                 self.clash(text, f.id)
         if sp.get("trailer") is not None:
@@ -148,6 +149,7 @@ class Layout:
         self.facts.update(wheel_r=self.wheel_r, axles_x=self.offsets, gear_half=self.half, gear_high=g.high)
         v = self.val("body", b)
         self.wide, self.floor, self.high = float(b.width(v)), float(b.floor(v)), float(b.high(v))
+        self.roof_z = self.high if b.stand is None else float(b.stand(v))
         self.facts.update(wide=self.wide, floor=self.floor, high=self.high)
         self.facts["waist"] = float(b.waist(self.val("body", b)))
         self.heads = {n: float(self.mod[n].long(self.val(n, self.mod[n], end=e))) for n, e in (("head", "front"), ("tail", "rear"))}
@@ -297,7 +299,7 @@ class Layout:
                 self.clash(f"{m.label}: no room {'on the roof' if name == 'roof' else 'under the floor'}, it needs {m2(room)}", name, entry=(name, k))
                 places, bad, most = pack([m.room(v) for (_k, m, _o), v in zip(got, vals)], free, .08) if got else ([], -1, 0)
             for (k, m, _o), v, x in zip(got, vals, places):
-                self.puts.append(Put(name, k, m, v, x, self.high if name == "roof" else 0.0, m.tonnes(v)))
+                self.puts.append(Put(name, k, m, v, x, self.roof_z if name == "roof" else 0.0, m.tonnes(v)))
 
     def fit(self, m, own, free, n):
         """The thing's values; its automatic length as long as there is room, up to what it likes."""
@@ -522,7 +524,10 @@ class Layout:
                 t, turn = on[s.shared][0], 0.0
                 t += given.get(s.shared, t if more is None else 0.0)
             else:
-                e = "middle" if "middle" in on else min((q for q in on if q not in push), key=lambda q: abs(at[q] - s.x))
+                top = s                                               # the end it belongs to is the one its uppermost beam stands at, not the one it is nearest to
+                while top.on:
+                    top = next(q for q in self.supports if q.name == top.on)
+                e = "middle" if "middle" in on else min((q for q in on if q not in push), key=lambda q: abs(at[q] - top.x))
                 t, turn = on[e][0] / F.COUNT[self.one("under")], on[e][1]
                 if e == "middle" and s.on:                            # two under a beam share a weight that stands to one side
                     dx = s.x - at[e]
@@ -548,6 +553,9 @@ class Layout:
             return self.sp.get(name)
         if f.sort == "one":
             return self.one(name)
+        if f.sort == "text":
+            v = self.sp.get(name)
+            return v if v and f.takes(v) else words.automatic(self.sp) if name == "number" else None
         if f.sort == "number":
             v = self.num(name)
             u = self.usual(name)
@@ -596,12 +604,20 @@ class Layout:
         inside = (a * a + p * p) / (8 * radius)
         return max(0.0, inside), max(0.0, *(self.off(e, radius) for e in ("front", "rear")))
 
-    def off(self, end: str, radius: float) -> float:
-        """How far the middle of a coupling stands to the outside of the track's middle line in a bend; to the inside is negative."""
+    def needs(self, radius: Optional[float] = None) -> float:
+        """The width of the room it takes, the track's middle line in its middle, metres: in a bend its middle goes inwards, the ends of its bodywork outwards."""
+        if radius is None:
+            return self.outline(raised=False)[0]
+        return self.outline(raised=False)[0] + 2 * max(self.swing(radius)[0], *(self.off(e, radius, self.reach[e]) for e in ("front", "rear")))
+
+    def off(self, end: str, radius: float, less: float = 0.0) -> float:
+        """How far the middle of a coupling stands to the outside of the track's middle line in a bend; to the inside is negative. ``less`` = that
+        much before the coupling's face (the bodywork's end: a buffer is narrow)."""
         at = sorted(self.pivot.values(), reverse=True)
         a = at[0] - at[-1] if len(at) > 1 else 0.0
         p = self.offsets[0] - self.offsets[-1] if self.bogies() else 0.0
         n = self.length / 2 - at[0] if end == "front" else at[-1] + self.length / 2
+        n = max(0.0, n - less)
         return n * (n + a) / (2 * radius) - p * p / (8 * radius)
 
     def outline(self, raised: bool = True) -> tuple:
@@ -612,7 +628,7 @@ class Layout:
                 _l, w, h = p.module.size(p.v)
                 wide, high = max(wide, w), max(high, p.z + h)
             elif p.field == "roof":
-                high = max(high, p.z + (p.module.high(p.v) if raised or not p.module.power else min(.45, p.module.high(p.v))))
+                high = max(high, p.z + (p.module.high(p.v) if raised or not p.module.power else min(.70, p.module.high(p.v))))
         for s in self.stands:
             wide, high = max(wide, s.width), max(high, s.at[2] + s.height)
         return wide, high
@@ -659,7 +675,8 @@ class Layout:
                 out.append(Piece(wheels, values(wheels, {}, {**self.facts, "driven": bool(self.motor(s, k))}), (round(s.x + a, 4), 0.0, self.wheel_r), node=n, kind="set" + many))
         for p in self.puts:
             s = -1 if p.field == "rear_on" else 1
-            out.append(Piece(p.module, p.v, (p.x, 0.0, p.z), (s, s), kind="load" if p.field == "loads" else "thing"))
+            out.append(Piece(p.module, p.v, (p.x, 0.0, p.z), (s, s), kind="load" if p.field == "loads" else "thing",
+                             says=words.piece({**p.v.says, "number": p.v.says.get("number") or words.container(self.sp, p.k)}) if p.v.says else ()))
         for x, z in self.pins:
             m = F.module("shape", "stand")
             out.append(Piece(m, values(m, {}, self.facts), (x, 0.0, z), kind="stand"))

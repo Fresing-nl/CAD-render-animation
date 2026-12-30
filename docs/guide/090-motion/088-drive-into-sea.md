@@ -17,7 +17,8 @@ At the bottom of the drive's panel is the fold **In the sea**:
 <img class="panel" src="img/panel_wading.png" alt="Drive along a path with the fold In the sea: the line about the water and the deck, wet and dry, sand, Cut the sea open here">
 
 - **The line** says how deep the water gets on this way, how much room is left between the water and the deck, and where a
-  wave of the sea you chose first touches the deck. It looks at the shapes only. **It is no stability or strength calculation.**
+  wave of the sea you chose first touches the deck. Waves that run up the beach count too: a low deck can get wet over sand that
+  lies above the still water. Move the deck or the machine, and the line follows. It looks at the shapes only. **It is no stability or strength calculation.**
 - **Deck**: the app takes the largest flat part that lies clear of the ground. Another one? Click it and press **Use selected**.
 - **Wet and dry**: what came under water gets dark and shines, up to where the waves came. **Dry again after**: how
   many minutes that takes once it is out.

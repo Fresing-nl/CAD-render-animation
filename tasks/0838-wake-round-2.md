@@ -238,7 +238,7 @@ Render, ms a sample at 400 x 225, mean of two runs each: film sailing 318 / 316 
 
 # 0838d – The fast-boat wake
 
-**Who:** worker · **Model:** Opus · effort High (shape in the water) · **Status:** open – waits: 0838b · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (shape in the water) · **Status:** can start (30 Dec), from 0838c's finished branch: `tasks/answers/2026-12-30.md` · **Branch:** the session's
 **Area:** new `core/wake_fast.py`, `blender/wake_fast.py`; the speed limit in `props.py`
 
 1. **The narrow V** by speed and length (Froude number; sources in NOTES section 3). Slow boats keep the wide one; no jump between.

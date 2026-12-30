@@ -69,7 +69,9 @@ def thruster_sign(r=.65):
 
 def bulb_sign(k=1.0):
     """The stem with a bulb in front of it, as it is painted over one."""
-    return m3.CrossSection([[(x * k, z * k) for x, z in ((-.62, .5), (.20, .5), (.20, .34), (-.28, -.18), (.42, -.18), (.60, -.30), (.60, -.42), (.42, -.52), (-.62, -.52), (-.62, -.36), (.0, .34), (-.62, .34))]])
+    way = [(-.55, .45), (.18, .45), (-.12, -.04), (.22, -.02), (.44, -.09), (.55, -.22), (.44, -.36), (.22, -.45), (-.55, -.45)]
+    dots = [m3.CrossSection.circle(.055 * k, 10).translate((x * k, z * k)) for x, z in way]
+    return m3.CrossSection.batch_boolean([m3.CrossSection.batch_hull([a, b]) for a, b in zip(dots, dots[1:])], m3.OpType.Add)
 
 
 def metres(tree, line, z0, z1, side, h, draught, big=1.0):
@@ -95,12 +97,12 @@ def _plan(f, a, x0):
     return ccw(np.concatenate([np.stack([xs, ys], 1), np.stack([xs[::-1], -ys[::-1]], 1)]))
 
 
-def _openings(f, a, k) -> list:
+def _openings(f, a, k, begin=.40, least=4) -> list:
     """The openings in the closed rail round the bow, port side, from aft to the stem: [(middle on the plate, along it towards the stem, out of it, breadth, height)]."""
-    x0 = a.x0 + .40 * a.length
+    x0 = a.x0 + begin * a.length
     L = E([(x, f.edge(x)) for x in np.linspace(x0 + 2.5, a.x1 - .6, 160)])
     s = np.r_[0, np.cumsum(np.hypot(*np.diff(L, axis=0).T))]
-    n = max(4, int(s[-1] / 4.6))
+    n = max(least, int(s[-1] / 4.6))
     out = []
     for i in range(n):
         t = (i + .5) / n * s[-1]
@@ -124,9 +126,9 @@ def fairleads(v) -> list:
     return out
 
 
-def _bulwark(f, a, k):
-    """The closed rail round the bow, with the openings the lines go through."""
-    x0, z, h = a.x0 + .40 * a.length, a.z, 1.25
+def _bulwark(f, a, k, h=1.25, holes=None, begin=.40):
+    """The closed rail round the bow, ``h`` high from ``begin`` of its deck on, with the openings the lines go through (``holes``: other ones than ``_openings``)."""
+    x0, z = a.x0 + begin * a.length, a.z
     P = m3.CrossSection([_plan(f, a, x0 - 2)])
     keep = m3.CrossSection([[(x0, -99), (a.x1 + 9, -99), (a.x1 + 9, 99), (x0, 99)]])
     wall = ((P - P.offset(-.10, m3.JoinType.Miter)) ^ keep).extrude(h + .05).translate([0, 0, z - .05])
@@ -137,7 +139,7 @@ def _bulwark(f, a, k):
     if not K.light():
         L = E([(x, f.edge(x)) for x in np.linspace(x0 + 2.5, a.x1 - .6, 160)])
         s = np.r_[0, np.cumsum(np.hypot(*np.diff(L, axis=0).T))]
-        holes = _openings(f, a, k)
+        holes = _openings(f, a, k) if holes is None else holes
         for c, d, _n, wide, high in holes:
             out = E(rounded([(-wide / 2, -high / 2), (wide / 2, -high / 2), (wide / 2, high / 2), (-wide / 2, high / 2)], .49 * high, 1 if PL.plain() else 5))
             for sd in (1, -1):
@@ -155,12 +157,12 @@ def _bulwark(f, a, k):
             if any(math.hypot(x - c[0], y - c[1]) < wide / 2 + .12 for c, _d, _n, wide, _h in holes):              # none across an opening
                 continue
             turn = math.atan2(x2 - x, -(y2 - y))
-            many += [("rib", {"high": 1.2, "tone": "band"}, [(x - math.cos(g) * -.1, sd * y - .1 * sd, z, g) for sd, g in ((1, turn - math.pi), (-1, -(turn - math.pi)))])]
+            many += [("rib", {"high": round(h - .05, 1), "tone": "band"}, [(x - math.cos(g) * -.1, sd * y - .1 * sd, z, g) for sd, g in ((1, turn - math.pi), (-1, -(turn - math.pi)))])]
     V, T = arrays(M)
     return [K.part("BULWARK", "brow", V, T, 30), *parts], many, x0
 
 
-def _anchors(f, v, M, k, at=None):
+def _anchors(f, v, M, k, at=None, swell_by=.70):
     """A pocket in each bow, its lip, the pipe in it and the anchor home in it; ``at`` = (x, z) of its middle, None: where a heavy transport ship has it."""
     if at is not None:
         z = at[1]
@@ -189,9 +191,9 @@ def _anchors(f, v, M, k, at=None):
         A[:, 0] *= -1
     cups = cup.transform(A)
     if f.n.fore:                                                       # the bolster: a swelling of plate that holds the anchor clear of the side
-        swell = m3.Manifold.revolve(m3.CrossSection([[(0, -1.6 * k), (1.72 * r, -1.6 * k), (1.58 * r, -.2 * k), (1.38 * r, .30 * k), (1.14 * r, .62 * k), (1.0 * r, .70 * k), (0, .70 * k)]]), s).transform(A)
+        swell = m3.Manifold.revolve(m3.CrossSection([[(0, -1.6 * k), (1.72 * r, -1.6 * k), (1.58 * r, -.2 * k), (1.38 * r, .43 * swell_by * k), (1.14 * r, .886 * swell_by * k), (1.0 * r, swell_by * k), (0, swell_by * k)]]), s).transform(A)
         M = M + swell + swell.mirror([0, 1, 0])
-        off = .70 * k
+        off = swell_by * k
     M = M - cups - cups.mirror([0, 1, 0])
     a = np.linspace(0, 2 * math.pi, s, endpoint=False)
     rim = [F.outward(PL.tube("ANCHOR LIP", "shell", [(1.02 * r * math.cos(t), off, 1.02 * r * math.sin(t)) for t in a], .10 * k, 5 if K.light() else 10, closed=True)),
@@ -446,35 +448,40 @@ def lettering(text, h, bold=.165):
                 m *= min(1.0, 4.0 / np.linalg.norm(m))
                 c = [P[k + 1], P[k + 1] + s * n[k] * t, P[k + 1] + s * m * t, P[k + 1] + s * n[i] * t]
                 out.append(m3.CrossSection([[tuple(q) for q in (c if s < 0 else c[::-1])]]))
-    return m3.CrossSection.batch_boolean(out, m3.OpType.Add) ^ _box2(-w, -t, w, h + t), w + 2 * t
+    return m3.CrossSection.batch_boolean(out, m3.OpType.Add) ^ _box2(-w - h, -t, w + h, h + t), w + 2 * t
+
+
+_OPEN = {"LV", "LT", "LY", "AV", "VA", "AT", "TA", "AY", "YA"}
 
 
 def word(text, h, bold=.165, gap=.15, r=.05):
     """The same with every letter as far from the next (none grow together, however broad) and its corners round, as a painter lays them out."""
-    out, x, n = m3.CrossSection(), 0.0, 8 if PL.plain() else 20
+    out, x, n, last = m3.CrossSection(), 0.0, 8 if PL.plain() else 20, ""
     for ch in text:
         c, _w = lettering(ch, h, bold)
         if c.is_empty():
-            x += .42 * h
+            x, last = x + .42 * h, ""
             continue
         c = c.offset(-r * h, m3.JoinType.Miter).offset(2 * r * h, m3.JoinType.Round, circular_segments=n).offset(-r * h, m3.JoinType.Round, circular_segments=n)
         a, _b, e, _d = c.bounds()
-        out, x = out + c.translate((x - a, 0)), x + e - a + gap * h
+        if last + ch in _OPEN:                                         # an L before a V: the white between them is as wide as a letter
+            x -= .13 * h
+        out, x, last = out + c.translate((x - a, 0)), x + e - a + gap * h, ch
     w = x - gap * h
     return out.translate((-w / 2, 0)), w
 
 
-def _name(text, ways, lay=lettering):
+def _name(text, ways, lay=lettering, cell=.45, up=.014):
     """Her name in block letters, the first way that has plating under all of it; cut into cells, so it follows the curved side."""
     for h, at in ways:
         shape, w = lay(text, h)
-        out, step = [], .8 if PL.plain() else .45
+        out, step = [], .8 if PL.plain() else cell
         for i in range(int(math.ceil(w / step))):
             for j in range(-1, int(math.ceil(h / step)) + 1):
                 q = shape ^ _box2(-w / 2 + i * step, j * step, -w / 2 + (i + 1) * step, (j + 1) * step)
                 if q.area() < 1e-5:
                     continue
-                got = decal(at, q, name="NAME", up=.045 if PL.plain() else .014)
+                got = decal(at, q, name="NAME", up=.045 if PL.plain() else up)
                 if not got:
                     break
                 out += got
@@ -522,6 +529,6 @@ def _signs(f, v, whole, k, main, fore, cut):
     return out
 
 
-MODULE = Hull("heavy", "Heavy transport hull", _make, normal=1.3, weight=.0, fields=ONE.fields, form=lambda v: Heavy(_numbers(v)), fairleads=fairleads, ships=(130, 300), size=lambda v: (v.length, v.beam, v.depth),
+MODULE = Hull("heavy", "Heavy transport hull", _make, version=2, normal=1.3, weight=.0, fields=ONE.fields, form=lambda v: Heavy(_numbers(v)), fairleads=fairleads, ships=(130, 300), size=lambda v: (v.length, v.beam, v.depth),
               auto={**ONE.auto, "full": lambda f: .74, "middle": lambda f: .45})
 

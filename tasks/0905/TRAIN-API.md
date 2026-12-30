@@ -58,7 +58,7 @@ Metres, x to the front, y to the left. **The vehicle's x = 0 is the middle betwe
 | load | 24,000 | 3,200 | 260 | 12 |
 | stand | 3,000 | 500 | 40 | 0 |
 
-`set` = one wheelset. The whole vehicle 300,000 · 60,000 · 6,000 · 300. With more than four bogies the bogies and wheelsets take the plainer lines `bogies` and `sets` (`v.many`). `BUDGET` and `FAR` in `train_frame.py`. Shapes are shared: forty equal wagons cost one. The plain modules are `close=False`: whoever draws one in detail adds the Close-up.
+`set` = one wheelset. The whole vehicle 300,000 · 60,000 · 6,000 · 300: when all pieces together are over it (two cabs on four bogies), each gives a few hundredths of its own, by itself (`BUDGET["whole"]`, `modular.fair`); inside it nothing changes. With more than four bogies the bogies and wheelsets take the plainer lines `bogies` and `sets` (`v.many`). `BUDGET` and `FAR` in `train_frame.py`. Shapes are shared: forty equal wagons cost one. The plain modules are `close=False`: whoever draws one in detail adds the Close-up.
 
 ## A body
 
@@ -89,6 +89,9 @@ MODULE = Body("shed", "Shed", make, kinds=("rail_wagon",), length=(9.0, 24.0, .0
 - **It holds something:** `holds(v)` = tonnes; the choice `load` appears, `v.fill` says how full.
 - **Something stands on it:** `gives=("bays",)` and `bays(v)` → `Bay(x0, x1, z, width, takes)`; `takes` = `container`, `flat`, `coil`, `vehicle`, `semi`, `model`; `pin` = x where a trailer's king pin usually stands; `high` = height free under a deck above; `strict` = nothing wider than `width`. The choices `loads` and `carries` appear.
 - `room(v)` = metres it needs at least from floor to top (a door). `roof(v)` = stretches where things can stand; `belly(v)` = height free under the floor; `low(v)` = metres in its middle that hang low; `doors(v)` = `(x, width, floor there)`; `waist(v)` = height of a two-colour line.
+
+- **Since 0905b:** `says=("number", "name", "mark")` = what it has a place for (also on a `Head`; `words.strip`, `Model.logo`: `TRAIN-WAY.md`) · `zone=1` = may be painted beside the cabs, 0 = in their colour · `stand(v)` = the height roof things stand on when the roof
+  is lower than `high` · a `Text(id, label, …)` field is a text the user types; in a load it is that thing's own.
 
 ## A head, a coupling
 
@@ -214,6 +217,7 @@ text = C.write(t)                                                    # what a pr
 | `row.lamps(forward)` | per car {lamp function: 1.0}: white at the end that goes first, red at the last |
 | `row.pull`, `row.power`, `row.driven`, `row.mass`, `row.needed(grade)` | kN, kW, tonnes on driven axles, tonnes, kN to get going on a climb |
 | `lay.swing(R)`, `row.room(R)`, `lay.off(end, R)` | room in a bend; where a coupling's middle stands beside the track's middle |
+| `lay.needs(R)` | the width of the room it takes in that bend: `fits` holds it against `Track(outline=…)`. A track that has more room in its bend says so: `Track(wider=metres on each side)` – how much real ones have was found in no source that opens |
 | `row.locks(i)` | the radius under which the buffers at coupling i (`row.joints()[i]`) can lock |
 | `row.doors()` | (metres behind the front, width, floor, car) on each side |
 

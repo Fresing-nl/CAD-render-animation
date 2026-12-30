@@ -14,7 +14,7 @@ its shackles: none is drawn, neither by Put on nor by Hang.
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "lifting_mixed",
-    "checks": 16,
+    "checks": 18,
     "run": "app",
     "about": ('Real app: a sling round a part and lift points in one set (task 0926) – a slack sling amber in the window, '
               'Rigging, the checks and on the sheet, the offered length typed as it reads levels the load, no shackle '
@@ -223,6 +223,11 @@ def s_slack():
     c = mod("blender.lifting").active_crane(sc)
     row = lift_row(LPA.numbers(sc, c, ld).rig_checks)
     check("Check: the same row, amber", amber(row), row)
+    # task 0930b: the finished sentence itself, as Check and the sheet write it – not what goes into it
+    live = next(x for x in LPA.live_rows(sc, c, ld, force=True) if x.id == "C4")
+    check("Check says why: it carries nothing", live.status == "amber" and "carries nothing" in live.words, live.words)
+    sheet = next(x for x in LP.sheet_rows(sc, c, ld, LP.units(sc), False) if x.id == "C4")
+    check("the sheet says why too", sheet.status == "amber" and "carries nothing" in sheet.words, sheet.words)
     check("the plan sheet has the set", bool(LP.gear_of(ld).summary), LP.gear_of(ld).summary)
     S["words"] = r["off_level"]
     return 0.5

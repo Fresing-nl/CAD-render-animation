@@ -384,7 +384,7 @@ def top_of(scene, item):
 
 
 def part_of(root, part: str):
-    return next((o for o in lamps._family(root) if o.get(V.PART) == part), None) if root is not None else None
+    return next((o for o in vehicle_loads.split(root)[0] if o.get(V.PART) == part), None) if root is not None else None
 
 
 def of(scene, ob):
@@ -393,10 +393,10 @@ def of(scene, ob):
     return next((it for it in items(scene) if it.top == root), None) if root is not None else None
 
 
-def loads(scene, item) -> list:
+def loads(scene, item, others=()) -> list:
     """The things it carries that still stand in the scene."""
     out = []
-    for q in item.loads:
+    for q in (q for it in (item, *others) for q in it.loads):
         try:
             if q.thing is not None and scene.objects.get(q.thing.name) == q.thing and q.thing not in out:
                 out.append(q.thing)
@@ -507,21 +507,29 @@ def become(scene, root, sp: dict, height=None) -> dict:
     V._check(sp)
     if height is None and sp.get("height") != old.get("height"):
         height = sp.get("height")
-    root[V.TEXT] = SP.write(sp)
-    if SP.shape_key(sp) != SP.shape_key(old):
-        bpy.data.batch_remove([o for o in lamps._family(root) if o != root])
-        _make_parts(scene, root)
-        lamps.add(scene, root, sp["state"], seed=SP.draw(sp["seed"], "flash", root.name))
-        for it in DR.items(scene):
-            if it.thing == root:
-                DR.look(scene, it)
-    elif sp["state"] != old["state"]:
-        lamps.set_state(root, sp["state"])
-    _painted(scene, root, sp)
-    V.tidy()
-    _tidy()
+    if SP.shape_key(sp) != SP.shape_key(old) and any(o.get(build.PROP_KIND) in build.JOINT_KINDS for o in vehicle_loads.split(root)[0]):
+        raise ValueError("a joint of yours sits on its bed: remove that joint first, the bed is made anew")
+    had, drawn = part_of(root, "body"), machine(root)[1].drawn
+    bed_at = had.matrix_basis.copy() if had is not None else None
+    with vehicle_loads.aside(root):                                    # task 0938: what the user put on the bed hangs on the new one, where it was
+        root[V.TEXT] = SP.write(sp)
+        if SP.shape_key(sp) != SP.shape_key(old):
+            bpy.data.batch_remove([o for o in lamps._family(root) if o != root])
+            _make_parts(scene, root)
+            lamps.add(scene, root, sp["state"], seed=SP.draw(sp["seed"], "flash", root.name))
+            for it in DR.items(scene):
+                if it.thing == root:
+                    DR.look(scene, it)
+        elif sp["state"] != old["state"]:
+            lamps.set_state(root, sp["state"])
+        _painted(scene, root, sp)
+        V.tidy()
+        _tidy()
+        bed = part_of(root, "body")
+        if bed is not None and bed_at is not None:                     # its deck where the old one was: what lies on it goes up and down with it from there
+            bed.matrix_basis = bed_at @ Matrix.Translation((0.0, 0.0, drawn - machine(root)[1].drawn))
     it = of(scene, root)
-    if it is not None:
+    if it is not None:                                                 # (what hangs on it hangs on it again: else the wheels would stand on that)
         t = machine(root)[1].t
         it["height"] = min(max(float(it.height if height is None else height), t.low), t.high)
         bpy.context.view_layer.update()
@@ -859,7 +867,9 @@ def bake(k, f_end: int) -> None:
             for r in got:
                 if r is not None:
                     _write(k, r, f_end)
-            L.carry(k, one, list(dict.fromkeys(ob for o in (one, *(r["item"] for r in along)) for ob in loads(scene, o))), steps, q, along, f_end, ground)
+            L.carry(k, one, loads(scene, one, [r["item"] for r in along]), steps, q, along, f_end, ground)
+
+
 def _one(k, item, beds, n, fps, ground, cast) -> dict:
     """One transporter through the whole film, by itself."""
     scene, root = k.scene, item.top
@@ -1130,6 +1140,8 @@ def carried_names() -> set:
 
 def after_clear(scene) -> None:
     """Stop, or Build's own clear: everything stands where it stood, the arms on the ground there."""
+    from . import transporter_load
+    transporter_load.forget(scene)
     back = [o for o in scene.objects if HOME in o]
     for ob in back:
         try:
@@ -1158,7 +1170,8 @@ def stand_all(scene) -> None:
 def register():
     DR.MODELS[KIND] = _model
     DR.SPEEDS[KIND] = SPEED
-    from . import transporter_ways
+    from . import transporter_ways, ui_transporter
+    ui_transporter.watch_loads(True)
     DR.NEW[KIND] = transporter_ways.fits_on
     for hooks, fn in ((DR.MEASURES, _measure), (DR.PLACES, _places), (DR.NOT_GROUND, not_ground), (DR.DRIVEN, carried_names), (DR.MADE_FROM, _made_from)):
         if fn not in hooks:
@@ -1166,6 +1179,8 @@ def register():
 
 
 def unregister():
+    from . import ui_transporter
+    ui_transporter.watch_loads(False)
     DR.MODELS.pop(KIND, None)
     DR.SPEEDS.pop(KIND, None)
     DR.NEW.pop(KIND, None)

@@ -185,6 +185,7 @@ class Job:
         self.path = core.with_ext(bpy.path.abspath(path), fmt)
         self.per_part = bool(per_part) and fmt == "STL"
         self.text = "Starting"
+        self.folder = ""
         self.files: list = []
         self._tmp = None
         self._col = None
@@ -341,13 +342,12 @@ class Job:
         n = len(self.objs)
         if self.per_part:                              # one object, its mesh filled again for every part
             names = core.unique_names(o.get(build.PROP_NAME, o.name) for o in self.objs)
-            folder = core.part_folder(self.path)
-            os.makedirs(folder, exist_ok=True)
+            self.folder = core.new_part_folder(self.path)
             one = self._new_object("FR export part")
             one.select_set(True, view_layer=vl)
             for i, (ob, name) in enumerate(zip(self.objs, names)):
                 self._fill(one.data, [ob], dg, S)
-                path = os.path.join(folder, name + ".stl")
+                path = os.path.join(self.folder, name + ".stl")
                 self._write(path, vl)
                 self.files.append(path)
                 if i % 20 == 0:
@@ -432,7 +432,7 @@ class Job:
             self.cleanup()
 
     def finish(self) -> str:
-        return core.summary(self.fmt, len(self.objs), len(self.files), self.units, self.path)
+        return core.summary(self.fmt, len(self.objs), len(self.files), self.units, self.path, self.folder)
 
     def cleanup(self) -> None:
         """Remove everything made for the export in one go (``batch_remove``: one by one took minutes for 11,000

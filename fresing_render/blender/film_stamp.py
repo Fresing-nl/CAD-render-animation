@@ -8,8 +8,8 @@ tomorrow counts by itself. ``NOT_PICTURE`` / ``SKIP`` say what is left out and w
 
 Two machines, and two runs of a project saved at another frame, must come to the same answer. What the app works out itself
 differs in the last digits then (a cable's keys: 2.79942 and 2.79943), and rounding only moves the edge. So the text is a sum
-of all names and choices, then all numbers (``pack``), and ``same`` compares those with a little room. A shape the app works
-out (a cable, a cut workpiece) counts by its middle and size, a file never by its path, the graphics card never."""
+of all names and choices, then all numbers (``pack``), and ``same`` compares those with a little room. Points count in order,
+a file never by its path, the graphics card never."""
 
 from __future__ import annotations
 
@@ -38,7 +38,9 @@ NOT_PICTURE = {
     "brand_color1", "brand_color2", "tree_search", "tree_depth", "isolated", "assets_source", "assets_version", "find_text",
     "find_in_selected", "face_group", "face_only_copy", "face_painting", "rule_set", "rule_set_data", "report_title",
     "unmatched", "small_part_mm", "out_folder", "out_place", "last_render", "last_quick_look", "last_message", "loops_note",
-    "lead_pick", "lead_rec", "lead_last", "lead_pose_a", "lead_pose_b", "active_shot", "anim_baked", "anim_restore_camera",
+    "lead_pick", "lead_rec", "lead_last", "lead_pose_a", "lead_pose_b", "lead_overlap",  # Order by stages writes start and end
+    "ground_kind", "ground_thickness", "cable_speed",   # for the next cable, not the ones already laid
+    "active_shot", "anim_baked", "anim_restore_camera",
     "anim_restore_saved", "anim_bars", "bars_view", "ws_name", "ws_data", "ws_ticks", "saved_by", "panels_open", "live_update",
     "env_show_in_view", "people_preview", "view_frame", "view_space", "show_joints", "next_hidden", "rendered_once",
     "setup_kind", "setup_step", "model_count", "use_gpu", "finish_in_view", "finish_card_view", "bounds_valid", "bounds_min",
@@ -47,7 +49,8 @@ NOT_PICTURE = {
 NOT_PICTURE_START = ("still_logo", "wm_", "turntable_", "pv_", "out_", "queue_")      # stills, other films, the finishing
 # a step or list row: shown or worked out while playing or building, a name for the user only
 NOT_ROW = {"rna_type", "position", "seq_preview", "value", "along_info", "last", "step_file", "source", "last_bake",
-           "FRCylinder.stroke", "FRDrive.home"}
+           "FRCylinder.stroke", "FRDrive.home", "FRLeadRow.stage",
+           "FRLeadMotion.seconds", "FRLeadMotion.description", "FRLeadMotion.in_menu"}  # defaults for new steps and the menu
 FILM = ("tail", "start_shot", "shape_fit", "fps")     # of the animation itself; its video's finishing is made anew anyway
 
 _NODE_UI = {"location", "location_absolute", "width", "height", "dimensions", "color", "use_custom_color", "label", "parent",
@@ -105,7 +108,10 @@ class Stamp:
         self.scene = scene
         self.h = hashlib.sha256()
         self.todo: list = []                  # datablocks still to be read, in the order they were met
-        self.met: set = set()
+        self.met: set = {scene.session_uid}
+        self.exact: set = set()
+        self.weighted: set = set()
+        self.objects: dict = {}                   # also the objects in scenes used by the film
         self.files: list = []                 # (rows of a text, files it stands for): read together at the end
         self.packed = file_marks.Packed()     # what lies inside the project
         self.places: list = []                # numbers, as arrays (``PLACE``)
@@ -141,7 +147,8 @@ class Stamp:
         got = self.props.get(rna.as_pointer())       # (not by name: every node group has a Socket_1 of its own)
         if got is not None:
             return got
-        own = isinstance(cls, bpy.types.PropertyGroup)
+        # Blender 5.2 exposes geometry node inputs as Socket_* property groups. Their "value" renders.
+        own = isinstance(cls, bpy.types.PropertyGroup) and not rna.identifier.startswith("Socket_")
         skip, base = set(), rna
         while base is not None:
             skip |= SKIP.get(base.identifier, set())
@@ -205,7 +212,7 @@ class Stamp:
     def block(self, idb) -> tuple:
         if idb is None:
             return ()
-        if not isinstance(idb, (bpy.types.Scene, bpy.types.Screen, bpy.types.Text, bpy.types.Sound, bpy.types.Brush,
+        if not isinstance(idb, (bpy.types.Screen, bpy.types.Text, bpy.types.Sound, bpy.types.Brush,
                                 bpy.types.WindowManager, bpy.types.WorkSpace, bpy.types.Action)):
             if idb.session_uid not in self.met:
                 self.met.add(idb.session_uid)
@@ -241,6 +248,9 @@ class Stamp:
     def read(self, idb) -> None:
         kind = type(idb).__name__
         self.add(kind, _name(idb))
+        if isinstance(idb, bpy.types.Scene):
+            self.scene_data(idb)
+            return
         if isinstance(idb, bpy.types.Image):
             self.image(idb)
         elif isinstance(idb, bpy.types.Mesh):
@@ -296,19 +306,39 @@ class Stamp:
             self.file(im.filepath, im, im)
         else:
             self.add(im.generated_type, tuple(im.size), im.is_float, self.flat(im.generated_color))
-            n = im.size[0] * im.size[1] * im.channels
-            if im.is_dirty and 0 < n <= 64_000_000:   # drawn by the app itself when the film was set up
-                a = np.empty(n, np.float32)
-                im.pixels.foreach_get(a)
-                self.add((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8).tobytes() if not im.is_float else self.place(_size(a, 1)))
+        # Unsaved paint can supersede both the file and its packed copy. Clean files need no decoding.
+        if im.is_dirty and (n := len(im.pixels)):
+            pixels = np.empty(n, np.float32)
+            im.pixels.foreach_get(pixels)
+            self.add("pixels", tuple(im.size), im.channels)
+            self.h.update(pixels)
 
     def mesh(self, me) -> None:
         self.add(len(me.vertices), len(me.edges), len(me.loops), len(me.polygons))
+        if me.session_uid in self.weighted:
+            for v in me.vertices:
+                if v.groups:
+                    self.add(v.index, [(g.group, g.weight) for g in v.groups])
         self.attributes(me, exact=me.session_uid in self.exact)
-        if me.shape_keys is not None:
-            self.add([(k.name, self.num(k.value), k.mute, k.relative_key.name) for k in me.shape_keys.key_blocks])
-            self.keys(me.shape_keys)
+        self.shape_keys(me)
         self.add([self.block(m) for m in me.materials])
+
+    def shape_keys(self, data) -> None:
+        """A key can change the shape without moving any point of the base mesh or curve."""
+        keys = data.shape_keys
+        if keys is None:
+            return
+        self.add(keys.use_relative, self.num(keys.eval_time) if not keys.use_relative else None)
+        for k in keys.key_blocks:
+            self.add(k.name, self.num(k.value), k.mute, k.relative_key.name, k.vertex_group,
+                     (k.interpolation, self.num(k.frame)) if not keys.use_relative else None, len(k.data))
+            if isinstance(data, bpy.types.Mesh):
+                points = np.empty(3 * len(k.data), np.float32)
+                k.data.foreach_get("co", points)
+                self.h.update(points)
+            else:                                         # curves can mix plain points and Bezier handles
+                self.add([self.plain(p) for p in k.data])
+        self.keys(keys)
 
     def attributes(self, me, exact: bool) -> None:
         for at in me.attributes:
@@ -326,7 +356,7 @@ class Stamp:
             if exact:
                 self.h.update(a.tobytes())
             else:
-                self.add(self.place(_size(a.astype(np.float64), how[1])))
+                self.add(self.place(a))
         if exact and len(me.polygons):
             a = np.empty(len(me.polygons), np.int32)
             me.polygons.foreach_get("loop_start", a)
@@ -334,6 +364,7 @@ class Stamp:
 
     def curve(self, cu) -> None:
         self.add(self.plain(cu, leave=("splines", "shape_keys")))
+        self.shape_keys(cu)
         for sp in cu.splines:
             self.add(self.plain(sp, leave=("points", "bezier_points")), len(sp.points), len(sp.bezier_points))
             for rows, name, w in ((sp.points, "co", 4), (sp.points, "radius", 1), (sp.bezier_points, "co", 3),
@@ -342,7 +373,7 @@ class Stamp:
                 if len(rows):
                     a = np.empty(len(rows) * w, np.float32)
                     rows.foreach_get(name, a)
-                    self.add(self.place(_size(a.astype(np.float64), w)))
+                    self.add(self.place(a))
 
     def keys(self, idb) -> None:
         """Its keys, the film's and the user's own, and its drivers. Read from here, not from the list of actions: which one of
@@ -359,22 +390,39 @@ class Stamp:
         for tr in ad.nla_tracks:
             if not tr.mute:
                 for st in tr.strips:
-                    self.add(st.name, st.mute, self.num(st.frame_start), self.num(st.frame_end), self.num(st.scale), self.num(st.repeat))
+                    self.add(st.name, st.mute, self.num(st.frame_start), self.num(st.frame_end), self.num(st.scale), self.num(st.repeat),
+                             st.blend_type, st.extrapolation, st.use_auto_blend, self.num(st.blend_in), self.num(st.blend_out),
+                             st.use_animated_influence, self.num(st.influence))
+                    self.curves([st.fcurves])
                     if st.action is not None:
                         self.curves(queue._fcurves(st.action))
         if len(ad.drivers):                             # (an empty holder comes and goes with an open and a save)
-            self.add([film_check._driver_text(fc) for fc in ad.drivers if not fc.data_path.startswith(f'nodes["{UNDER}')])
+            for fc in ad.drivers:
+                if not fc.data_path.startswith(f'nodes["{UNDER}'):
+                    self.add(film_check._driver_text(fc), fc.mute, [self.plain(v) for v in fc.driver.variables])
 
     def curves(self, bags) -> None:
         for bag in bags:
             for fc in bag:
+                if fc.sampled_points:
+                    samples = np.empty(2 * len(fc.sampled_points), np.float32)
+                    fc.sampled_points.foreach_get("co", samples)
+                    self.add("samples", self.place(samples))
                 n = len(fc.keyframe_points)
                 co = np.empty(2 * n, np.float32)
                 fc.keyframe_points.foreach_get("co", co)
                 self.add(fc.data_path, fc.array_index, fc.extrapolation, fc.mute, self.place(co),
                          [k.interpolation for k in fc.keyframe_points])
+                for k in fc.keyframe_points:
+                    if k.interpolation not in ("LINEAR", "CONSTANT", "BEZIER"):
+                        self.add(k.easing)
+                        if k.interpolation == "BACK":
+                            self.add(self.num(k.back))
+                        elif k.interpolation == "ELASTIC":
+                            self.add(self.num(k.amplitude), self.num(k.period))
                 if any(k.interpolation == "BEZIER" for k in fc.keyframe_points):
                     for side in ("handle_left", "handle_right"):
+                        co = np.empty(2 * n, np.float32)
                         fc.keyframe_points.foreach_get(side, co)
                         self.add(self.place(co))
                 if len(fc.modifiers):
@@ -397,6 +445,12 @@ class Stamp:
         self.add(_name(ob), ob.type, ob.hide_render, _name(ob.data) if ob.data else "",
                  [_name(sl.material) if sl.material else "" for sl in ob.material_slots],
                  self.where(ob), [getattr(ob, n) for n in _OB], self.flat(ob.color))
+        if ob.type == "MESH" and ob.vertex_groups:
+            self.add([g.name for g in ob.vertex_groups])
+            self.weighted.add(ob.data.session_uid)
+        if ob.parent:
+            self.add(self.block(ob.parent), ob.parent_type, ob.parent_bone, tuple(ob.parent_vertices),
+                     self.place(ob.matrix_parent_inverse))
         for sl in ob.material_slots:
             if sl.material is not None:
                 self.block(sl.material)
@@ -413,6 +467,24 @@ class Stamp:
         if ob.animation_data is not None:
             self.keys(ob)
 
+    def collections(self, root, obs) -> None:
+        """Track all paths to an object, including an ordinary link alongside a hidden one. Use the same stable order as
+        the objects themselves, leaving out things drawn anew each frame."""
+        rows = [(root, ())]
+        paths = {}
+        while rows:
+            lc, path = rows.pop()
+            flags = (lc.exclude, lc.holdout, lc.indirect_only, lc.collection.hide_render)
+            if any(flags):
+                path += ((lc.name, flags),)
+            paths.setdefault(path, []).append(lc.collection)
+            rows.extend((child, path) for child in lc.children)
+        if len(paths) == 1 and () in paths:              # every path renders normally
+            return
+        order = {ob.session_uid: i for i, ob in enumerate(obs)}
+        for path, collections in sorted(paths.items()):
+            self.add(path, sorted({order[o.session_uid] for col in collections for o in col.objects if o.session_uid in order}))
+
     # -- all of it ----------------------------------------------------------------------------------------------------
 
     def run(self, setup: dict) -> str:
@@ -428,9 +500,30 @@ class Stamp:
             self.add(sorted((k, str(v)) for k, v in choice.as_units().items() if k not in ("name", "level")))
         self.app(setup["anim"])
         sc.frame_set(1)
+        self.scene_data(sc)
+        done = 0
+        while done < len(self.todo):                       # (what is read can name more)
+            idb = self.todo[done]
+            done += 1
+            if idb.session_uid not in self.objects:
+                self.read(idb)
+        names = sorted(self.names)
+        if names:
+            for ob in self.objects.values():
+                got = [(n, self.flat([v])) for n in names if (v := ob.get(n)) is not None]
+                if got:
+                    self.add(_name(ob), got)
+        self.end_files()
+        return pack(self.h.hexdigest(), self.places, self.settings)
+
+    def scene_data(self, sc) -> None:
+        """Also follow scenes used by Render Layers and scene strips. block() breaks cycles."""
+        r = sc.render
         obs = sorted((o for o in sc.objects if o.type != "SPEAKER" and not o.name.startswith(DRAWN)), key=_order)
-        self.exact = {o.data.session_uid for o in obs if o.type == "MESH" and self.is_given(o)}
+        self.exact.update(o.data.session_uid for o in obs if o.type == "MESH" and self.is_given(o))
+        self.met.update(ob.session_uid for ob in obs)
         for ob in obs:
+            self.objects[ob.session_uid] = ob
             self.object(ob)
         for m in sorted((m for m in bpy.data.materials if m.name.startswith(DRAWN) and m.users), key=lambda m: m.name):
             self.block(m)
@@ -441,29 +534,13 @@ class Stamp:
                 self.add(n, self.plain(getattr(sc, n), leave=("gi_cache_info",)))
         if r.use_sequencer and sc.sequence_editor is not None:
             self.add(self.plain(sc.sequence_editor, leave=("sequences_all", "strips_all")))
+        for marker in sc.timeline_markers:
+            if marker.camera:
+                self.add(marker.frame, self.block(marker.camera))
         self.keys(sc)
         for vl in sc.view_layers:
             self.add(vl.use, self.plain(vl, leave=("objects", "depsgraph", "layer_collection", "has_export_collections")))
-            rows = [vl.layer_collection]
-            while rows:
-                lc = rows.pop()
-                rows += list(lc.children)
-                if lc.exclude or lc.holdout or lc.indirect_only or lc.collection.hide_render:
-                    self.add(lc.name, lc.exclude, lc.holdout, lc.indirect_only, lc.collection.hide_render)
-        done = 0
-        while done < len(self.todo):                       # (what is read can name more)
-            idb = self.todo[done]
-            done += 1
-            if not (isinstance(idb, bpy.types.Object) and sc.objects.get(idb.name) is idb):
-                self.read(idb)
-        names = sorted(self.names)
-        if names:
-            for ob in obs:
-                got = [(n, self.flat([v])) for n in names if (v := ob.get(n)) is not None]
-                if got:
-                    self.add(_name(ob), got)
-        self.end_files()
-        return pack(self.h.hexdigest(), self.places, self.settings)
+            self.collections(vl.layer_collection, obs)
 
     def is_given(self, ob) -> bool:
         """A shape that comes from the model or the user, not one the app works out anew: read point by point."""
@@ -526,12 +603,6 @@ def _order(ob) -> tuple:
     n = _name(ob)
     return (n, "") if n == ob.name else (n, "", *(round(x, 2) + 0.0 for x in Stamp.world(ob).translation), len(getattr(ob.data, "vertices", ())),
                                          ob.name)
-
-
-def _size(a, width: int) -> list:
-    """A shape worked out by the app: its middle and how far it reaches."""
-    a = a.reshape(-1, width)
-    return [*a.mean(axis=0), *a.std(axis=0)]
 
 
 def pack(names: str, places: list, settings: list) -> str:

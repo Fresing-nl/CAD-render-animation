@@ -31,6 +31,9 @@ _DEEP: dict = {}                         # drive name -> (key, Deep, with waves?
 _ASKED: dict = {}                        # drive name -> (scene name, key): the waves are still to be looked at
 
 
+_WAYS: dict = {}                         # drive name -> (what its way hangs on, its places): the long part of a look
+_ON_IT: dict = {}                        # drive name -> (the state of the scene it was read at, what lies on the ground there)
+_STRAND: dict = {}                       # scene name -> (its shore, how high the wash comes, where the sea can run up to)
 _READ: dict = {}                         # scene name -> {a machine: its parts' places and the water there along the film}
 
 
@@ -166,14 +169,72 @@ def _sea(scene) -> tuple:
     return (maker_water.sea_level(scene), t) if t is not None and maker_water.shore(scene, t) is not None else (None, None)
 
 
-def _key(scene, item, top) -> tuple:
-    deck, _own = deck_of(scene, top)
-    t = maker_terrain.current(scene)
+class _Key:
+    """What an answer hangs on: ``same`` equal, ``near`` (metres and turns) within ``NEAR`` – places are float32 and tremble while
+    a film plays, a rounded number would jump."""
+    NEAR = 1e-3
+
+    def __init__(self, same: tuple, near=()):
+        self.same, self.near = same, np.concatenate([np.ravel(a) for a in near]) if len(near) else np.zeros(0)
+
+    def __eq__(self, other):
+        return isinstance(other, _Key) and self.same == other.same and self.near.shape == other.near.shape and \
+            bool((np.abs(self.near - other.near) <= self.NEAR).all())
+
+    __hash__ = None
+
+
+def _on_the_ground(scene, item) -> tuple:
+    """What this machine could stand on besides the terrain – floors, ramps, parts of other models: where each stands. Read again
+    only when something in the scene changed, and in the window not before that stands still (``hover.box_index``)."""
+    from . import drive as DR
+    from . import hover
+    got = _ON_IT.get(item.name)
+    now = got is None or bpy.app.background
+    dg = bpy.context.evaluated_depsgraph_get() if now else bpy.context.view_layer.depsgraph      # (a panel's draw works nothing out)
+    idx = hover.box_index(scene, dg, build_now=now) if dg is not None else None
+    if got is not None and (idx is None or got[0] == idx.key):
+        return got[1]
+    g = DR._ground(scene, item)
+    P = [np.asarray(p.points, float)[:, :2] for p in DR.read(item).pieces if len(p.points)]
+    on: tuple = ()
+    if P and len(g.objs):
+        P, room = np.concatenate(P), 2.0 * max(DR.measured(item)["size"]) + 1.0
+        hit = ((g.lo[:, :2] <= P.max(0) + room) & (g.hi[:, :2] >= P.min(0) - room)).all(1)
+        on = tuple(sorted((g.objs[i][0].name, *np.round(np.r_[g.lo[i], g.hi[i]], 3)) for i in np.flatnonzero(hit)))
+    if len(_ON_IT) > 60:
+        _ON_IT.clear()
+    _ON_IT[item.name] = (idx.key if idx is not None else None, (round(g.floor, 4), g.terrain is not None, on))
+    return _ON_IT[item.name][1]
+
+
+def _way_key(scene, item, top) -> _Key:
+    """What the machine's way over the ground hangs on: its drive, its feet and tracks, where it stands, what it goes over."""
+    from . import drive as DR
     from . import track_ride
+    t = maker_terrain.current(scene)
     rig = track_ride.rig_of_thing(scene, top)
-    return (item.data, item.speed, item.measured, item.ride, wading.key(scene), t.version if t is not None else 0,
-            track_soil.key(scene), rig.made if rig is not None else "",                    # (what its tracks stand on, and how)
-            deck.name if deck is not None else "", tuple(np.round(np.array(top.matrix_world, float)[:3, :3].ravel(), 4)))
+    home = DR.home_world(scene, top)                             # (where it stands without the film: its own drive changes nothing)
+    own, runs = np.eye(4), ()
+    if rig is not None:
+        own = np.linalg.inv(track_ride.place_now(scene, rig)) @ np.array(top.matrix_world, float)
+        runs = [track_ride.track_item(scene, tr.get("key", "")) for se in track_ride.spec(rig)["sets"] for tr in se["tracks"]]
+        runs = tuple((it.name, it.enabled, it.links, round(it.length, 4)) if it is not None else () for it in runs)
+    return _Key((DR._made_from(item, 25.0), item.ride, tuple(item.front), id(t), t.version if t is not None else 0,
+                 track_soil.key(scene), rig.made if rig is not None else "", runs, _on_the_ground(scene, item)), (home[:3], own[:3]))
+
+
+def _key(scene, item, top) -> _Key:
+    """Everything How deep's answer uses (task 0963: the deck's place on the machine and its shape too, not only its name)."""
+    from . import floaters, shore
+    way = _way_key(scene, item, top)
+    deck, _own = deck_of(scene, top)
+    s = scene.fresing
+    size = np.linalg.norm(np.array(top.matrix_world, float)[:3, 0]) or 1.0
+    sea = floaters._drawn(scene)
+    return _Key((way.same, wading.key(scene), s.background, _sea(scene)[0], shore.place(scene), float(s.sea_depth),
+                 repr((sea.rows, sea.depth, sea.current)), deck is not None),
+                (way.near, *((_underside(top, deck) * size,) if deck is not None else ())))
 
 
 def _way(scene, item, top) -> np.ndarray:
@@ -193,6 +254,43 @@ def _way(scene, item, top) -> np.ndarray:
     return G @ np.linalg.inv(S) @ np.array(DR.home_world(scene, top), float)
 
 
+def _kept_way(scene, item, top) -> np.ndarray:
+    """``_way``, worked out again only when something it hangs on changed: a deck that moves asks for the water alone."""
+    key = _way_key(scene, item, top)
+    got = _WAYS.get(item.name)
+    if got is None or got[0] != key:
+        if len(_WAYS) > 60:
+            _WAYS.clear()
+        got = _WAYS[item.name] = (key, _way(scene, item, top))
+    return got[1]
+
+
+def _strand(scene, waves):
+    """``f(x, y)`` = can the sea run up to there, over ground no higher than its wash? (A hollow behind a dune stays dry.)"""
+    from ..core import water as W
+    from . import maker_water
+    t = maker_terrain.current(scene)
+    sh = maker_water.shore(scene, t)
+    if waves.atlas is not None:
+        e = waves.atlas.tiles[-1]
+        rise = float((e[..., 0] + e[..., 1]).max()) + A.SPLASH
+    else:
+        rise = waves.most()
+    got = _STRAND.get(scene.name)
+    if got is None or got[0] is not sh or got[1] != rise:
+        got = _STRAND[scene.name] = (sh, rise, W.flood(sh.sea | ((t.h < sh.level + rise) & ~sh.dry_below), sh.sea))
+    mask = got[2]
+
+    def at(x, y):
+        u, v = (np.asarray(x, float) - t.rect[0]) / t.step, (np.asarray(y, float) - t.rect[1]) / t.step
+        out = np.zeros(u.shape, bool)
+        for a in (np.floor, np.ceil):
+            for b in (np.floor, np.ceil):
+                out |= mask[np.clip(b(v), 0, mask.shape[0] - 1).astype(int), np.clip(a(u), 0, mask.shape[1] - 1).astype(int)]
+        return out
+    return at
+
+
 def _look(scene, item, top, minutes: float) -> A.Deep:
     from . import drive as DR
     level, t = _sea(scene)
@@ -203,10 +301,10 @@ def _look(scene, item, top, minutes: float) -> A.Deep:
     left = np.cross(up, f)
     size = np.linalg.norm(np.array(top.matrix_world, float)[:3, 0]) or 1.0
     feet = [ref + (a * f + b * left) / size for a, b in ((0, 0), (ahead, side), (ahead, -side), (-ahead, side), (-ahead, -side))]
-    places = _way(scene, item, top)
+    places = _kept_way(scene, item, top)
     waves = wading.waves(scene) if minutes else A.Waves(_calm(), level, None, False)
     return A.how_deep(places, _underside(top, deck) if deck is not None else None, wading.ground(scene), waves,
-                      minutes=minutes, feet=feet)
+                      minutes=minutes, feet=feet, strand=_strand(scene, waves) if minutes else None)
 
 
 def _calm():
@@ -433,6 +531,19 @@ def clear(scene) -> None:
                 del o[k]
 
 
+def wet_from_sea(ob, frame: float) -> bool:
+    """Is the part wet from the sea at ``frame``? (Read from its keys, so a render and a jump get what playing gets.) A river's
+    band (``moving_water._write_wet``) is not drawn over it then: a part shows one wet look."""
+    if FILM not in ob:
+        return False
+    from . import machining as M
+    if ob.animation_data is not None and ob.animation_data.action is not None:
+        for fc in M._fcurves(ob):
+            if fc.data_path == f'["{FILM}"]':
+                return fc.evaluate(frame) > 0.02
+    return float(ob[FILM]) > 0.02
+
+
 def _bag(ob):
     """The channel bag of a part's keys, made when it has none (one that parts share – Show and Hide – becomes its own)."""
     from . import animation
@@ -532,6 +643,8 @@ def after_clear(scene) -> None:
 
 
 def forget() -> None:
+    for kept in (_WAYS, _ON_IT, _STRAND):
+        kept.clear()
     _READ.clear()
     _DEEP.clear()
     _ASKED.clear()
