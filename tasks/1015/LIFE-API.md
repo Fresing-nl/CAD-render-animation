@@ -1,9 +1,62 @@
 # Who lives here · 1015e
 
-Call once for each plot. Coordinates in the place's east/north metres. A ring is a sequence of (x, y) pairs in either winding. Use a simple outer ring for the plot. Supply holes, houses and other exclusions as individual rings in `blocked`.
+[Forty gardens and three working yards, drawn from the plans](life.svg)
 
-- `garden_life.garden(outline, *, door=None, gate=None, house=(), home="house", country="NL", street="", number=0, tidy="Usual", amount=1, way=None, buildings=(), frontage=(), blocked=(), paths=(), height=None, edits=None, available=None)`. Door is the **back** door, gate the garden exit, both points. With neither supplied the house is along the first edge, gate opposite. Optional house ring. Street is a shared street key. Frontage is a pair of boundary points open to the street (required for a guessed garage). Buildings are dictionaries with kind, outline, id and optional source. Paths are (polyline, full width) pairs. Height is a function of x,y. Amount 0–2. Tidy, Usual or Messy.
-- `garden_life.from_piece(piece, house, **options)` for a 1015a Garden and real_houses.House.
-- `yard_life.yard(outline, *, work="containers", number=0, amount=1, blocked=(), swept=(), rails=(), edits=None, available=None)`. Swept ways and rails are (polyline, full width) pairs including clearance.
-- Both give a plain dict. `things` is a list of dicts with id, kind, place (x,y), turn (degrees CCW), size (width,depth,height), wear (0–1), number, why, confidence ("sure" or "guess"), outline (the occupied ring). `zones` is a list of dicts with kind and rings (even-odd fill, including holes). `wanted` lists missing kinds. `notes` lists conflicts. Garden also returns `household`.
-- Pass edits keyed by thing id, value None for a deletion, or the complete original thing with updated place and/or turn for a move. Available is the set of object names the caller can draw.
+Call once per plot. All lengths are metres in the place's east/north frame. A ring is a sequence of (x, y) pairs in either winding. Supply a simple outer ring and pass exclusions such as trees, neighbouring buildings, holes or drains as individual rings in `blocked`. The placement pass has no network, scene or saved state.
+
+## Garden
+
+```python
+from fresing_render.core import garden_life as life
+
+outline = [(0, 0), (12, 0), (12, 18), (0, 17)]
+plan = life.garden(outline, door=(4, 0), gate=(12, 15), frontage=outline[:2],
+                   street="Linden Lane", home="semi", country="NL", number=41,
+                   tidy="Usual", amount=1, height=lambda x, y: -.01*x)
+```
+
+- `door` is the back door and `gate` the exit, both points. With neither supplied the house is along the first edge, the gate on a free edge away from the door. Give the house ring in `house` if it reaches into the plot. `frontage` is a pair of boundary points open to the street. Without it there is no guessed garage or drive. Supply existing `paths` as (polyline, full width) pairs. Include side entrances and their landings there. `fences` is a list of supported lines, empty for an open garden, omitted for a fenced perimeter. Supply a `tap` or `downpipe` point on the service wall for a reel or butt.
+- Pass the same `tidy` (Tidy, Usual, Messy), `amount` (0–1.5, 1 usual) and `day` (0–6, optional) across the place. Zero leaves real buildings and edits. `collection=True` puts a due bin by the gate if it fits. `height(x,y)` gives ground height in metres. Without it assume level ground.
+- Give the same stable `street` key to neighbours. Supply `previous` as the last two primary way names in stable street order to discourage a third repeat. Use the same order across changes of view. A plot's `number` is a persistent seed. The outline, house, country and home type also influence its household. `home` accepts row, semi, detached, rural, flat and map aliases. `holiday=True` means a holiday park. `way` can pin any primary key in [the rules](../../fresing_render/core/garden_life_rules.json). The patterns, shares and picture dimensions come from [1015p](https://github.com/Fresing-nl/CAD-render-animation/blob/main/tasks/1015/REF-things.md) and illustrative estimates. They describe invented scenes only.
+- `life.from_piece(piece, house, **options)` takes a 1015a Garden and its matching real_houses.House. It derives the back from the front door and keeps the existing path, house and shed roof clear. Explicit back door and gate override those estimates. When replacing 1015a's guess, pass a copy with `shed=()` and omit that old shed from the drawing too.
+
+### Known outbuildings
+
+Pass projected real_houses.House objects or records in `buildings`, for example
+`[dict(id="r7", kind="garage", outline=[(1,6),(4,6),(4,12),(1,12)], source="register", year=2025, height=2.7)]`.
+Give each structure a stable ID unique within this plot. Supply only data already cleared for use. Select current records and convert coordinates and ground-relative heights before calling. The planner skips parts and statuses demolished, proposed and withdrawn. It matches by ID or at least 60% intersection over union, preferring BAG/register geometry and keeping explicit map use and available height. A garages block stays one footprint. Only shed, garage, carport and greenhouse have specific uses here. An unclassified footprint keeps the space clear. Supply `covered` as a list of uses already covered by a register, or `["unknown"]` to suppress both guesses. Pass `confidence="guess"` for a proposal.
+
+A mapped outline is authoritative. Use its actual ring, including any irregular corners. The oriented box describes size, not a second building to draw over it. Where another layer already draws that building, use the record only to account for its space. Conflicting footprints, absent drives and failed routes appear in `notes`. Do not shift a real building to make it fit.
+
+## Yard or quay
+
+```python
+from fresing_render.core import yard_life
+plan = yard_life.yard([(0, 0), (90, 0), (90, 60), (0, 60)], work="steel",
+                      rails=[([(0, 7), (90, 7)], 2)], swept=[([(14, 0), (14, 60)], 6)])
+```
+
+Use a `work` key from `yard_life.WORK`. The longest edge sets the row direction. For a quay, give the coping as the first longest edge with land on its left. Supply `gate` as a point or use the centre of the near side. `rails` and `swept` take (polyline, full width) pairs including all required clearances and overhangs. The default aisle test looks for a continuous route for a 3 m load. These are visual estimates only. Supply actual swept areas and turning heads as exclusions. Berth hardware stays with the quay maker. The other options are `number`, `amount`, `blocked`, `edits` and `available`.
+
+## Handover and rebuilding
+
+- Both functions return a JSON-compatible dictionary. Each item in `things` gives a plot-local `id`, `requested` and resolved `kind`, centre `place` (x,y), `turn` in degrees counterclockwise, `size` (width, depth, height), `wear` (0–1), `number`, `why`, `confidence` (sure or guess) and occupied `outline`. Local front points to −y. A bike can carry `lean` in degrees towards its back. A ball records `start` and seam angle. Stack `tiers` repeat vertically over the same position. Height confidence for known buildings is separate.
+- `zones` contain `kind` and `rings` with even-odd fill including holes. Draw surfaces first, then marks such as worn grass, then objects. Door, gate, apron, clearance, play clearance, aisle, swept and rail zones describe free space. `household` on gardens includes the primary `way`, optional `mix`, tidiness, finish budget, age in years and street choices.
+- With `available` omitted the planner uses catalogue IDs, `choices` and estimated envelopes for offline plans. Pass the object module as `available` to use [THINGS-API](https://github.com/Fresing-nl/CAD-render-animation/blob/main/tasks/1015/THINGS-API.md). It selects family variants such as sport and old bikes, tries named substitutes for missing stock and then resolves missing names through `nearest`, returns the `ask` dictionary, rotates the actual outline and reserves the free side from `info`. Alternatively pass a nonempty set of drawable IDs for a name-only preview using the planned envelopes. An empty set draws nothing. Missing requests go in `wanted`. Check `notes` for conflicts.
+- Store edits per plot. Use `edits={item["id"]: None}` to delete or `edits={item["id"]: dict(item, place=(9, 8), turn=24)}` to move. Keep the complete item including the old outline. Pass that same edit map on every rebuild. Moves that no longer fit are reported and stay suppressed. The caller owns persistence.
+
+### Catalogue versions checked
+
+The two catalogues were tested separately against garden_things at `1cc11d982` and yard_things at `ad5b42a0d`. Pass the matching module as `available` to obtain actual dimensions. The shape cache uses their documented rule that the same size, choices and number modulo forms share a shape. Each returned ask keeps its own wear and number.
+
+**For the lead before combining c and d.** With both snapshots present, `garden_things.things()` scans both folders and raises `ValueError: two things are called 'hose_reel'`. See `garden_things/work.py:721` and `yard_things/quay.py:743`. Give the quay reel a distinct ID in its own task. No other worker's files were changed here.
+
+## Repeat the checks
+
+From the repository root in the project environment, run
+
+```sh
+python -m pytest -q tests/test_garden_life.py tests/test_yard_life.py tests/test_life_break.py
+PYTHONPATH=tests python -c 'from test_garden_life import benchmark; benchmark()'
+python tasks/1015/life_sheet.py
+```
