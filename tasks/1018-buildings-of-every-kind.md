@@ -112,14 +112,18 @@ Read `tasks/1018/BUILDING-API.md` whole, 0755's report (B2), 1018p's `REF-styles
 **An independent tester** with 1018a's 20,000 buildings by chance: nothing outside its own outline, no hole in a roof, no window in a chimney.
 **Page for his OK** (`tasks/OWNER-PAGES.md`): a street of each style at eye height, day and dusk, before anything else; from above; one house at 3 m; a grey one of each; the three levels side by side at their distances. Then "WAITING FOR YOU:".
 
-## Report 1018c (30 Dec 2026 – waits for the owner's OK)
+## Report 1018c (30 Dec 2026)
 
-**State:** built, tested here, page made (`tasks/1018_page/c/`, private page https://claude.ai/artifact/LE4U37YC7wh92zWhtPAcAi). After his OK: what he
-wants mended, merge `main`, one `[full run]`, this report finished, the row, `--queue --task 1018c --no-version` once 1018a is on `main`.
+**The owner's answer** (30 Dec): "looks pretty good, but can be even more realistic, more parts and have parts being more detailed." It goes in as the base; the
+detail is 1018j - n. His page: `tasks/1018_page/c/`.
 
-**What there is.** A building (1018a) drawn at three levels with every face traceable to its place in the building; three styles (the third, British, by a
+**The fourth level "close"** (1 m away) is there for them: `op.close`, 400,000 triangles a house without its shared pieces, 40,000 a shared piece; what has no drawing of
+its own for it is the full one, as one mesh for both. Sunshades are in `awnings.py`, shop windows in `shops.py`. Block, light and full came out the same to the last corner:
+684 drawings (every kind in four styles) compared before and after, with `tools/building_same.py`. How to use it: DRAW-API section 3a.
+
+**What there is.** A building (1018a) drawn at four levels with every face traceable to its place in the building; three styles (the third, British, by a
 helper from the notes alone); every kind of opening, roof, yard, post and taper; what people add. Notes: `tasks/1018/DRAW-API.md`, `tasks/layout/1018c.md`.
-What 1018i will add has its place in the drawing (DRAW-API); its note is not on `main` yet.
+What 1018i will add has its place in the drawing (DRAW-API); its note was not on `main` yet.
 
 **Measured** (4-core web machine, nothing beside it, with 1018b's looks):
 
@@ -139,6 +143,15 @@ Its judge again on the mended drawing, by chance: 791 at block (6 small faults),
 house in seven has a plain front; a building of more than 53 openings takes up to 75 triangles for each at light (more than the 4,000 of the brief); some odd plots go over 200 at block.
 
 **1018a's files, for faults found:** a garage gate no longer counts as the front door; the check knows the new door; the British style's words; the sheet draws a slanted bay.
+
+**What the helper found with the notes alone** (the British style): the notes were enough for windows, doors, bays and porches; missing were how a bay goes on over two storeys, how far a stack on a
+shared wall goes, and which end of a fence has the way in. All three stand in DRAW-API now.
+
+**Open:** in a front of two parts in one line the feet of the walls lie on each other over 7 cm (one look, nothing shows); the far level ends at the ground, light and full go 0.3 m into it: on a slope a
+house far away may show a gap (1018d).
+
+**Runs:** one `[full run]` (52833834420); the lane runs before it were taken over by newer pushes and never finished – GitHub was short of machines the whole evening.
+**Model:** Opus, effort High: right for the drawing; the pictures and the page needed less.
 
 # 1018i – What houses grow
 

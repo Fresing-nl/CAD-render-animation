@@ -917,7 +917,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1019a | **Under the truck, everything is connected and works as in real life** (owner 30 Dec) – pictures and clip for his OK | worker | Opus · High | open – after 0896a and 0896b on `main`, and 1019p's file | tasks/1019-under-the-truck-as-in-real-life.md |
 | 1018a | **Buildings, the core: form, kinds, styles as data** (0755 B1; no button) | worker | Opus · High | built, green, queued (30 Dec) – `claude/sleepy-lovelace-fmrxl8` | tasks/1018-buildings-of-every-kind.md |
 | 1018b | **Looks for houses: tiles, slate, render, stone, frames, a room behind the glass** (0755 B6) – pictures for his OK | worker | Opus · Medium | **goes in (30 Dec; his wish for more parts on houses: 1018i)**: one `[full run]`, queue, in its old chat – `tasks/answers/2026-12-30.md`, "Night" – `claude/modest-brahmagupta-es99dw` | tasks/1018-buildings-of-every-kind.md |
-| 1018c | **Drawing a building at three levels, the first two styles** (0755 B2) – pictures for his OK | worker | Opus · High | **goes in as the base (his answer 30 Dec: more detail → 1018j – n)**: the level "close" first, then one `[full run]`, queue after 1018a – `tasks/answers/2026-12-30.md`, "Night, second part" – `claude/sweet-einstein-tow22t` | tasks/1018-buildings-of-every-kind.md |
 | 1018d | **Thousands of buildings in a project** (0755 B4) | worker | Opus · High | open – after 1018c and 0820c; brief later (lead) | tasks/1018-buildings-of-every-kind.md |
 | 1018e | **Buildings suited to their place, in Real place too** (0755 B3) – pictures for his OK | worker | Opus · High | open – after 1018a, c, 0863c, f; brief later (lead) | tasks/1018-buildings-of-every-kind.md |
 | 1018f | **The step Buildings on the Outdoor tab** (0755 B5) | worker | Opus · Medium | open – after 1018d, e; brief later (lead) | tasks/1018-buildings-of-every-kind.md |
@@ -1055,6 +1054,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1018c | **Drawing a building at four levels, three styles** (0755 B2; no button): block, light, full and close (for 1018j – n), Dutch and British thirties, old Italian town; note tasks/1018/DRAW-API.md; tasks/1018-buildings-of-every-kind.md | train |
 | 1000f | **CNC: the rotary table is no motor** (0996a); tasks/1000-what-the-evening-of-29-dec-found.md | 0.2.738 |
 | 0986 | **Coupling, change, water depth, ramp, bus letters, logos** (0975c); tasks/0982-what-the-large-reviews-found.md | 0.2.738 |
 | 0958 | **Truck bodies: no lamp in a hatch, no post through a lamp, 16 doors within the limit** (0954); tasks/0957-what-the-review-of-28-dec-found.md | 0.2.738 |
