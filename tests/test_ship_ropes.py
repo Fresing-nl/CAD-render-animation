@@ -12,7 +12,7 @@ QUAY = 3.6
 
 
 def _at_the_quay(side=1, level="near", **kw):
-    L = F.FRAME.layout(B.new("heavy", **kw))
+    L = F.FRAME.layout(B.new(B.design(kw["design"]).kind if "design" in kw else "heavy", **kw))
     h = L.hull_put
     m = F.joined(L, level)
     X = [L.form.stern - 12 + 24 * i for i in range(int(L.length / 24) + 5)]
@@ -27,8 +27,8 @@ def _apart(P, tri):
     return min(float(np.linalg.norm(S - p, axis=1).min()) for p in P)
 
 
-@pytest.mark.parametrize("own", [{"design": "heavy_transport", "length": n} for n in (142, 159, 173, 190, 217, 240, 265, 288)] + [{"design": "heavy_transport_open", "length": n} for n in (222, 250, 275, 299)],
-                         ids=lambda o: f"{o['design'][15:] or 'fore'}{o['length']}")
+@pytest.mark.parametrize("own", [{"design": "heavy_transport", "length": n} for n in (142, 159, 173, 190, 217, 240, 265, 288)] + [{"design": "heavy_transport_open", "length": n} for n in (222, 250, 275, 299)]
+                         + [{"design": "hopper_dredger", "length": n} for n in (72, 92.1, 128, 201, 225)], ids=lambda o: f"{o['design'][15:] or o['design'][:6]}{o['length']}")
 @pytest.mark.parametrize("side", (1, -1))
 def test_no_rope_touches_the_ship_but_in_its_opening(own, side):
     L, m, leads, got = _at_the_quay(side, **own)
@@ -43,7 +43,8 @@ def test_no_rope_touches_the_ship_but_in_its_opening(own, side):
         assert abs(r.path[-1][1]) > L.beam / 2 + 3 and abs(r.path[-1][2] - QUAY) < 1e-6
         straight = r.path[k + 1] + (r.path[-1] - r.path[k + 1]) * np.linspace(0, 1, len(r.path) - k - 1)[:, None]
         sag = (straight - r.path[k + 1:])[:, 2].max()
-        assert .15 < sag < 2.5, sag
+        long = np.linalg.norm(r.path[-1] - r.path[k + 1])                       # (a share of its length: a short rope hangs through less)
+        assert .02 * long < sag < min(2.5, .05 * long), (sag, long)
         Q = MO._along(r.path, .1)
         w = Q - o
         inside = (np.abs(w @ n) < .45) & (np.abs(w @ d) < max(r.lead.free, r.lead.wide / 2) + .25)

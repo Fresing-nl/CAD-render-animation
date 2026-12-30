@@ -221,6 +221,7 @@
  ["make the camera fly through the scene", ["how-camera-move"]],
  ["fade a cover away to show what moves inside", ["how-fade-cover"]],
  ["show a machine being taken apart in a video", ["how-take-apart-video"]],
+ ["which part does the take-apart start with", ["starts-with", "realistic-take-apart"]],
  ["title card logo and music", ["how-title-card-music"]],
  ["change the weather during a video", ["how-weather-change"]],
  ["render videos overnight", ["how-render-overnight"]],
