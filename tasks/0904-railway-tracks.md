@@ -216,6 +216,9 @@ steel), `rail_draw` (works come along), `maker_rails`, `maker_roads.holes` (the 
   branch carries 0904c's shared files.
 - **GitHub, first push** (run 52753294348, everything ran): two tests failed. `test_colour_inventory` – the new page had no row in the colour list, added. `test_library_keep::
   test_mine_has_the_two_folders` – not from this task: it reads a folder's "can be reached" before the helper thread has answered on a busy machine; passes alone (31 of 31). Not changed here.
+- **GitHub, second push** (run 52757027591): two red. `docs/img/rail_bridge.png` was 275 kB, 250 are allowed – now 210. `queue.server` on Windows ("no permission to write there") is not from this
+  task (the lead, 30 Dec). Then `main` merged, lists settled, one `[full run]`: 52787572362.
+- **The page** has the owner's four lines at the top and at every part (`tasks/OWNER-PAGES.md`).
 - **Found on the way, each with a test or a picture:** a river's bank cut the dam away beside the bridge (the bridge now reaches past it); two faces in one place rendered black at a tunnel's mouth.
 - **Measured** (4-core test machine, no graphics card, 25,000 simple parts): `tasks/0904_page/g/numbers.txt`.
 - **Not done, on purpose:** a bridge that lifts or turns; a road over a track; the port crane itself; the pit does not cut the user's own model. A bridge's end dragged back into a river's bank leaves
