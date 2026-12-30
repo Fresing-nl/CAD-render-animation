@@ -1984,7 +1984,7 @@ def mesh(road: Road, others=(), t: T.Terrain | None = None) -> dict | None:
                     Q = road.place(sj[inn], np.full(int(inn.sum()), np.sign(o) * (h + 0.02)))
                     z[inn] = t.height_fine(Q[:, 0], Q[:, 1])
             if road.decks:                                # task 0629e: on a bridge its own surface, the ground is below
-                z = np.where(road.on_deck(sj), road.section(sj, oo), z)
+                z = np.where(road.on_deck(sj), road.section(sj, np.full(n, o)), z)
         V[:, j, 2] = z + LIFT
         UV[:, j, 0] = o
         UV[:, j, 1] = sj
