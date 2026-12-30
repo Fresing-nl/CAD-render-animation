@@ -163,6 +163,48 @@ When it is done: report, "READY FOR THE LEAD: 1018i".
 
 Briefed by the lead when they can start, from 0755's B2 – B9 and a's note.
 
+# 1018p1 – p5 – The styles, five readings side by side (findings only; takes over 1018p, which stood still)
+
+**Who:** second AI, one chat a part · **Model:** GPT-6.3 Astra · High · no code, no branch, no test run · **File:** `tasks/1018/styles/<part>.md`, to `main` with `[skip ci]` early and again as it grows
+**Parts = the lots above:** **p1** = g1 homes in north-west Europe · **p2** = g2 homes in the south and the mountains · **p3** = g3 town · **p4** = g4 country and public · **p5** = g5 port, industry, energy, American suburb. What `REF-styles.md` has already is not found again.
+
+1. **For every style of your lot, and those you miss: at least 12 photos of real streets or buildings, opened and looked at,** from at least three places, some along the street, some close. Links only.
+2. **A sheet a style,** in this order: the ten things that make it known from 30 m; the fifteen that hold at 3 m; sizes with source (storey height, axis to axis of a house, window width, height, sill and reveal, roof pitch and overhang, plot, distance to the street); its fronts as a **pattern** (which opening over which, what is mirrored, what repeats after how many metres); roofs, chimneys, dormers; what was changed later and how often; palette of materials and colours in shares.
+3. **As data for the app:** the same sheet as a style file would say it, in the words of `tasks/1018/BUILDING-API.md` and the files in `core/building_styles/` (branch `claude/sweet-einstein-tow22t`). **What the core cannot say yet** (a missing kind of window, roof, gable, porch) is a list of its own: name, shape in words with mm, for which styles.
+4. Which kinds, ages and places go with it, how a real street of it mixes, and what never stands beside it.
+5. What makes a made-up one look made up, and the cure.
+6. **The order:** which three of your lot first, for films of offshore, port, industry and building sites, and for a driving game.
+Say for each fact: opened, from a search, worked out, guess. No copy of one architect's building. End with "READY FOR THE LEAD: 1018p<n>".
+
+# 1018s – The inside of buildings, the reading (findings only, for 1018h)
+
+**Who:** second AI · **Model:** GPT-6.3 Astra · High · no code, no branch, no test run · **File:** `tasks/1018/REF-rooms.md`, to `main` with `[skip ci]` early
+Two uses: a product shown in a room for a customer's film (camera inside, 1 m from the wall), and a house seen from the street or in a game with its door open.
+1. **Plans:** for the terrace of the thirties, a flat, a detached house, an office floor, a workshop office, a shop, a port office: rooms with sizes, stairs, where the pipes and the chimney run, doors and which way they open; how the plan follows the front's windows. 5 real plans opened for each, as rules that a program can follow (0755's report has the start).
+2. **What a room is made of,** piece by piece with mm: skirting, door frame and leaf, handles, window board, radiator with its pipes, sockets, switches, ceiling edge, floor kinds with their joints, stairs with string, nosing and rail, tiles, kitchen and bathroom as units with their gaps.
+3. **What stands in it,** by room, by who lives there and by how tidy, in shares; at least 100 things with size and where they go; which of them 1015c and 1028 have.
+4. Light: lamps by room with their colour temperature and output, how daylight falls in, what makes a render of a room look false, and the cure.
+5. 60 photos of ordinary rooms opened, not only from sellers; links only.
+6. **Proposal for 1018h:** levels (seen through the glass · from the door · camera inside), triangles, what is shared, the order.
+End with "READY FOR THE LEAD: 1018s".
+
+# 1018q – A house keeps every change made by hand
+
+**Who:** second AI · **Model:** GPT-6.3 Astra · High · **Branch:** `task/1018q-house-keeps-changes`, from `task/1018i-what-houses-grow` · **Area:** `core/building_gen.py`, `core/building_grow.py`, `core/building_grow_rules/volumes.py`, their tests, `GROW-API.md`. Not: drawing (j – n, r). Pure Python, no version (`--no-version`)
+**GitHub is short of test machines (30 Dec: 1,000 pieces waiting).** Every push carries `[skip ci]`; only the last one, when all is done, carries `[full run]` instead.
+**From** `tasks/1007/i/REVIEW-2nd.md`, fault 1: a fence, a name or a solar panel set by hand comes back or goes away at the next change, and nothing says so; after "again" a house takes an older house's base.
+1. **One recipe a house:** number, kind, style, what was changed by hand (building and growth together) and what was taken away. Every way in (make, change, grow, again, from file) builds from it and puts all hand changes back; one that does not fit any more is kept and named, never lost.
+2. A stale base is refused before it replaces work, with a sentence.
+3. Old data (1018a's and i's `to_data`) opens the same.
+4. **The breaker** (an agent that did not write it): 5,000 random rows of 2 – 12 changes, removals, "again", file and back, over all kinds and styles: after each step every hand change is there or named; the same number gives the same house.
+5. From the same reading, in your files: the front door that moves with a closed porch says where it stands now (fault 5, half of it: `volumes.py`), so that path, gate and hedge can follow it; roof glass asks for a glass that exists (fault 6, with the name in `building_looks.py` as it is there).
+Tests, one `[full run]`, report, "READY FOR THE LEAD: 1018q".
+
+# 1018r – What stands in the list stands in the picture, once
+
+**Status:** waits for 1018j, k, l and m (the same files) and 1018q · second AI · GPT-6.3 Astra · High
+From `tasks/1007/i/REVIEW-2nd.md`: 46 of 69 things a house grows are never drawn (2 – 4), removed panels still show (3), doors open onto air above a porch (picture 1), the hedge crosses the way to a moved door (5), falls and flat dormers differ from the sums. Every entry of the dated list is drawn once, by its id, where it says; what is taken away is gone at every level; a door above ground has what stands before it. Brief completed by the lead when j – m are in.
+
 ---
 
 ## Reports
