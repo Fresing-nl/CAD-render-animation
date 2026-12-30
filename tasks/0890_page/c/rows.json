@@ -1,10 +1,10 @@
-[[
-["01", "The wires that hold a boom up left it as soon as it was lifted.", "two groups of ten wires run from wheels on the mast to wheels on the boom and stay on them, whatever the boom does.", "Done"],
+[
+[["01", "The wires that hold a boom up left it as soon as it was lifted.", "two groups of ten wires run from wheels on the mast to wheels on the boom and stay on them, whatever the boom does.", "Done"],
 ["02", "The two main hoists crossed each other in the middle.", "two hoists side by side, each with its own wheels and fourteen falls, with a clear gap between the blocks.", "Done"],
 ["03", "The hoist ropes stopped somewhere on top of the boom.", "four ropes run from their drums over guide wheels along the boom, each to its own hook.", "Done"],
 ["04", "The outer hooks looked the same and hung at one height.", "a smaller hoist below the head, and a single rope with a weight at the very end, each at its own height.", "Done"],
 ["07", "The load was not connected to its slings.", "slings, shackles and lugs at every corner; the load hangs level and straight under the hook.", "Done"],
-["08", "Nothing holds a hook block back when it swings.", "the two thin ropes that do so are not there.", "Not done"],
+["08", "Nothing holds a hook block back when it swings.", "not built", "Not done"],
 ["09", "Nothing stopped a boom from falling over backwards.", "two telescopic stops between boom and mast.", "Done"],
 ["10", "A boom in its rest was not secured.", "it lies on timber beds between side pads; the locking hooks with their pins are missing.", "Partly"],
 ["11", "The crane turned on a blank ring.", "two races with rollers between them, and a guard round them.", "Done"],
@@ -12,9 +12,8 @@
 ["26–30", "Wheels, drums and rope ends were too smooth.", "grooves, windings, brakes, guide wheels on frames, sockets at the ends.", "Mostly"],
 ["32", "The hooks looked like bent tubes.", "double hooks that grow thicker towards the bowl, with a collar on top.", "Done"],
 ["17, 50", "Anchor wires ended at the hull.", "they run over a wheel in the hull, down to one at the column's foot and out. Inside her there is no winch for them, only a dark opening.", "Partly"],
-["31, 33–38", "Small technique: hook limit switches, lashings of parked hooks, turning drives behind doors, grease points, oil pipes, camera on the boom's head.", "not built.", "Not done"]
-],[
-["13", "Top wheels and travelling block did not read as a pair.", "seven wheels at the top, six in the orange block, twelve lines between them, two leading out.", "Done"],
+["31, 33–38", "Small technique: hook limit switches, lashings of parked hooks, turning drives behind doors, grease points, oil pipes, camera on the boom's head.", "not built.", "Not done"]],
+[["13", "Top wheels and travelling block did not read as a pair.", "seven wheels at the top, six in the orange block, twelve lines between them, two leading out.", "Done"],
 ["14", "There was a gap between the block and the machine that turns the pipe.", "a steel bail joins them.", "Done"],
 ["15", "The wires that hold the great pipe vanished into the rams.", "from a ring round the pipe over wheels to the rams, on both sides, wheel by wheel.", "Done"],
 ["16", "Almost nothing under the drill floor.", "the great pipe with its sliding joint, its ring and its hoses.", "Done"],
@@ -22,12 +21,11 @@
 ["39–42", "The drill line was not connected at either end.", "from the winch up over the wheels and down to its anchor and its reel.", "Done"],
 ["43–45", "The pipe stopped at the floor; nothing could screw pipes together; the drive had no guides.", "it goes on through the floor, a machine on rails grips and turns it, and the drive runs on rollers along its rail.", "Done"],
 ["46–47", "Mud hose and its way back ended in the air.", "the hose hangs in its loop, a pipe leads the mud back over two shaking screens into a tank.", "Done"],
-["48", "The ends of the pipes in the racks are plain.", "no joints and no caps on them.", "Not done"],
+["48", "The ends of the pipes in the racks are plain, without joints and caps.", "not built", "Not done"],
 ["49", "The rams had no gas bottles.", "bottles in cradles beside them.", "Done"],
 ["05–06", "The deck cranes' ropes ended in the boom.", "stays, main hook and second hook each run over their own wheels and stay on them.", "Done"],
-["51–54", "Stores of wire, cable trunks and small lifting gear in the open places.", "not built.", "Not done"]
-],[
-["18", "The gangway could slide out of itself.", "three metres of it always stay inside, however far it reaches.", "Done"],
+["51–54", "Stores of wire, cable trunks and small lifting gear in the open places.", "not built.", "Not done"]],
+[["18", "The gangway could slide out of itself.", "three metres of it always stay inside, however far it reaches.", "Done"],
 ["19", "The rams that lift it hung loose.", "both rams sit on pins at both ends and follow it.", "Done"],
 ["20", "No cables led out to it.", "a tray with cables runs along it; the hanging loop that lets them move is missing.", "Partly"],
 ["55, 57", "It slid without rollers, with a step in its floor.", "rollers above, below and at the sides, and a flap over the step.", "Done"],
@@ -38,5 +36,5 @@
 ["24, 61", "The way from the deck into the house could not be told from the cabins.", "an entrance under a canopy, with a mat, a bench, coats and a rack for boots.", "Done"],
 ["64", "Nothing hung under the galleries.", "pipes and a cable tray, on the brackets.", "Done"],
 ["56", "What pushes the gangway out cannot be seen.", "not built.", "Not done"],
-["60, 62, 63", "Rooms behind the windows, a workshop door, a door for stretchers.", "not built.", "Not done"]
-]]
+["60, 62, 63", "Rooms behind the windows, a workshop door, a door for stretchers.", "not built.", "Not done"]]
+]

@@ -29,7 +29,7 @@ def rows(q):
 
 FOUR = ("Meant to reach", "Reached", "Not part of it", "Next")
 KNOWN = "The button for these ships in the app comes with 0890f and 0890g."
-NEXT = "With your OK she is tested once more in full and goes into the app, after the cargo ships (0890d)."
+NEXT = "With your OK she is tested once more in full and goes into the app."
 LINES = {1: ("A crane vessel you can film from 3 metres, with cranes that work as real ones do.",
              "Your point, how the cables run: every rope runs from its drum over its wheels to its hook, and stays on them when the boom goes up, down or round. Your point, more details: the list below.",
              "The ropes that keep a hook block from swinging, the locks of a resting boom, and the winches for the anchor wires inside her. A boom has to be lifted out of its rest before you turn the crane; the button will see to that. " + KNOWN, NEXT),
@@ -47,8 +47,8 @@ def four(n):
 
 def differences(n):
     got = json.load(open(os.path.join(C, "rows.json")))[n - 1]
-    return ("<h3>What stood out beside real ones, and what became of it</h3>"
-            + table([(a, b, c[:1].upper() + c[1:], d) for a, b, c, d in got], ("No.", "What stood out", "Now", "")))
+    line = lambda a, b, c, d: f"<li><b>{e(d)}</b> · {e(b)}" + (f" Now: {e(c)}" if d != "Not done" or not c.startswith("not built") else "") + f" <small>({e(a)})</small></li>"      # noqa: E731
+    return "<h3>What stood out beside real ones, and what became of it</h3><p>The numbers are those of the lead’s list.</p><ul>" + "".join(line(*q) for q in got) + "</ul>"
 
 
 def section(n, title, says, blocks, sizes, after=""):

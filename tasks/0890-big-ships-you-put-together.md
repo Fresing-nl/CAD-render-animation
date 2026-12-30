@@ -264,6 +264,63 @@ New tests in `tests/test_ship_platforms.py`: no ladder through a floor, cages, t
 
 **Next, after his OK:** merge `main` with 0890d, one `[full run]`, report push, `python3 tools/merge_train.py --queue --task 0890c`.
 
+## Report 0890c, round 3 (30 Dec 2026): "More details, look at real ones" and "check how the cables run for the cranes" – the same page waits for his look
+
+**From** the reading b of 0890c (64 rows, the ten first) and "What cannot work"; done in that order. What became of each row stands on the page under each platform (`tasks/0890_page/c/rows.json`).
+
+**What could not work, now does**
+- **Every rope runs wheel by wheel** and stays on its wheels with the boom up, down and turned: both boom fans, the two main hoists, second hook, single rope, the deck cranes, the drill line, the wires that hold the great pipe, gangway, lifeboat falls, anchor wires. Before, the upper stays pointed 117 m beside the boom at 80°. How: `core/boats/reeve.py` (wheels, legs, drums), `pose.py` (where everything is), `ship_parts/crane_wires.py`, `drill_lines.py`; in Blender plain constraints on the parts, no script.
+- What hangs stays plumb: hooks, slings, the module. A hook keeps its height while the boom moves and stops below the wheels.
+- The gangway keeps 3 m inside itself at full reach (it slid out before); its rams have pins at both ends.
+- **160 m:** the maker's error (`semi_dress.py`) is mended. At every metre of length – 130 to 225, 92 to 135, 92 to 125 – each of the three builds, free of clashes.
+- Lifeboats: a stage beside them, falls that pay out, and slides as a second choice.
+
+**Looked at and left:** a boom has to be lifted out of its rest before the crane turns – so it is in reality; the panel (0890g) sees to the order. The anchor wires have no drum inside her (dark port).
+
+**The checker** (`tools/build_check.py` of 1023a), findings before → after:
+
+| | before | after |
+| --- | --- | --- |
+| Crane vessel, 201.6 m | 153 | 2 |
+| Drilling platform, 112 m | 229 | 12 |
+| Living quarters, 106 m | 132 | 4 |
+| Crane vessel at work: one boom at 80°, the other at 60° turned out with a module | – | 2 |
+| Crane vessel, 160 m | stopped with an error | 6 |
+| Drilling platform at work | – | 12 |
+| Living quarters at work, gangway out | – | 4 |
+
+Left, looked at one by one, and meant so: the stem of a thruster goes into the hull (its shaft); an open pipe end on the drilling platform's roof is an exhaust; the "short ladder" ends 0.9 m above its boarding stage.
+
+**Mended on the way, in what others use too**
+- A lifeboat's ropes lost their boat when a house is set aside on its deck: the heavy transport ship with the tall house at the side could not be placed (found by the random ships of `test_ship_levels`).
+- `ship_kit.guard`: the last piece of a rail lay exactly in its neighbour and came out striped in the sun, on all ships: now 5 mm aside.
+- `test_a_lopsided_ship_is_refused`: round 2's change of its numbers had got lost when 0890d cut the test file in two.
+- **My mistake:** I wrote my rope test over 0890b's `tests/test_ship_ropes.py` (ropes at the quay). It is back word for word; mine is `tests/test_platform_ropes.py`.
+
+**Not built** (rows): 08 ropes that hold a hook block back · 10 locks of a resting boom · 20 hanging cable loop of the gangway · 21 a set-back wall (screens and edges are there) · 31, 33–38 limit switches, lashings, turning drives, grease points, oil pipes, head camera · 48 pipe ends · 50 the winch behind the anchor port · 51–54, 56, 60, 62, 63 rooms, doors, small gear.
+
+**Triangles** (limits 500,000 / 80,000)
+
+| | Close-up | Normal | Light | Far |
+| --- | --- | --- | --- | --- |
+| Crane vessel, 201.6 m | 443,597 | 75,475 | 6,597 | 396 |
+| Drilling platform, 112 m | 363,852 | 69,558 | 6,762 | 396 |
+| Living quarters, 106 m | 342,696 | 61,193 | 6,329 | 398 |
+| Crane vessel, at work | 444,217 | 75,797 | 6,593 | 400 |
+| Drilling platform, at work | 400,595 | 74,073 | 6,770 | 398 |
+| Living quarters, at work | 343,404 | 61,330 | 6,327 | 398 |
+| Crane vessel, 130 m | 440,377 | 64,831 | 6,475 | 392 |
+| Crane vessel, 225 m | 461,249 | 79,534 | 6,606 | 400 |
+| Drilling platform, 92 m | 340,915 | 64,863 | 6,811 | 396 |
+| Drilling platform, 135 m | 379,131 | 73,180 | 6,805 | 396 |
+| Living quarters, 92 m | 322,443 | 54,396 | 6,229 | 396 |
+| Living quarters, 125 m | 369,580 | 67,333 | 6,435 | 396 |
+
+**Cost of a picture** (crane vessel from the bow, 900 px, 12 samples, shapes ready, 4-core web machine without a graphics card, twice): 26.7 s and 25.8 s, 1.96 GB of memory; round 2 on the same picture 27 to 33 s, 1.85 to 1.94 GB. Not measured on a graphics card.
+
+**Tested** on the 4-core web machine with this code: `test_ship_platforms` 68 passed, `test_platform_ropes` (new, 21), `test_ship_levels`, `test_ship_scene`, `test_ship_heavy`, `test_ship_frame*`, `test_ship_whole`, `test_boat_kit`, `test_ship_cargo*`, `test_ship_cranes`: all green; six tests failed on the way (rooms, a lopsided ship, levels), were mended and passed again. The rail change (`ship_kit.guard`) came after some of these runs. No `[full run]` yet: it comes after his OK, with `main` merged.
+**Model:** Opus; the ropes needed it. No subagent this round. One session, long: the pictures and the tests share four cores.
+
 ## Report 0890e2, first ship (29 Dec 2026): the hopper dredger – his OK on 29 Dec
 
 **Built:** the hopper dredger, any length from 70 to 225 m. **Not built: the cutter dredger, the backhoe dredger on a pontoon and the production ship** – the session had grown long; the brief says to stop after a finished ship. Their sizes, sources and an idea for the shared hull are in `tasks/layout/0890e2.md`. They are task 0890e3 now. Page: https://claude.ai/artifact/GANmuy7A7d38KhYTHhiCaW.
