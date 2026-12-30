@@ -205,8 +205,17 @@ the key on this PC; everything renders here again.
 **Render there.** With a server set up, **7 Render queue** has the row **Render on: This PC · The server**. Pick
 **The server** and press **Start queue** as always. **Render animation**, **Time test** and **Render again** go there too.
 
-- **What goes there:** the projects of the waiting jobs and the files they use (textures, 360° photos, logo, music). A
-  line above **Start queue** says how much at most; what the server already has is not sent again. Of a numbered row of pictures
+**Check the files first.** After checking the connection the app shows **Files for the render server**. Check the address,
+the project copies and each outside file. The list shows full paths and sizes in bytes. Use **Page** for a long list.
+**If needed** marks earlier frames that might save rendering time. Click **Send** to start the transfer or **Cancel** to
+leave the jobs waiting. For a delayed start, keep the app open to check the list at the start time. If you quit before
+then and keep the start, this PC renders it. A run already sent can carry on with the app closed.
+
+- **What goes there** includes a full copy of each project in this run. Names, paths and packed files inside it stay
+  in that copy. The app selects outside files for the jobs starting together. A print logo or STEP file chosen for
+  import stays here unless the picture uses that file too. Check the list for extra files when a film's length or a
+  texture's frame number can change. The earlier size estimate above **Start queue** covers the whole project.
+  Files the server already has can make the transfer smaller. Of a numbered row of pictures
   the app uses the same number of leading zeros as Blender. When you resume a film, the server asks for earlier frames
   only after it knows the film and its length. The PC sends matching pictures missing from the requested range.
 - **What is deleted there:** a render as soon as everything is back on this PC, the project's files 7 days after their last
@@ -234,7 +243,8 @@ job here and leaves **Render on** as it is. The server refuses a project with pa
 or smoke baked by Blender's own tools, or one that runs its own Python scripts.
 
 **A job you added before the server was set up** cannot go there yet, because the app does not know which files it uses. Its box says
-so: **Open its project** opens it. Then add the job again.
+so: **Open its project** opens it. Then add the job again. If a copy has an older list without the uses of its files,
+open that project and add the job again too.
 
 **Is it safe?** The app sends only to an address in your own network or VPN; a public address is refused. The app does not
 encrypt the connection itself: use a VPN between the two when others can listen in on the network.

@@ -200,13 +200,15 @@ def for_jobs(rows: dict, jobs: list[dict]) -> dict:
 
 
 class Sender:
-    def __init__(self, qdir: str, state: str):
+    def __init__(self, qdir: str, state: str, review=None):
+        self.review = review
         self.qdir, self.left_file = qdir, left_file(state)
         with open(os.path.join(qdir, "queue.json"), encoding="utf-8") as fh:
             self.q = json.load(fh)
         self.jobs = {j["id"]: j for j in self.q["jobs"]}
         self.folders: dict[str, list[str]] = {}          # task 0952: where a film's pictures are that this PC had before
         self.note = read_json(os.path.join(qdir, RUN), {}) or {}         # {"id", "started", "got": {name: [sha, path]}, "folders"}
+        self.earlier_sizes = self.note.get("earlier_sizes")
         import platform
         self.status = {"pid": os.getpid(), "host": platform.node(), "running": True, "started": time.time(),
                        "server": True, "jobs": {}}
@@ -324,11 +326,13 @@ class Sender:
 
     def gather(self) -> tuple[dict, dict]:
         """The run's list and where each part is, by checksum, file, start and length."""
+        self.sizes = {}
         files, where, by_blend, outside, known, bad = [], {}, {}, {}, {}, {}
 
         def add(path: str, to: str) -> str:
             if path not in known:
                 rows = P.parts(path)
+                self.sizes[path] = sum(n for _h, _at, n in rows)
                 for h, at, n in rows:
                     where.setdefault(h, (path, at, n))
                 known[path] = [h for h, _a, _n in rows]
@@ -425,6 +429,8 @@ class Sender:
                 if not direct(src) or not os.path.isfile(src):
                     continue
                 try:
+                    if self.earlier_sizes is not None and self.earlier_sizes.get(src) != os.path.getsize(src):
+                        continue
                     sha = P.file_sha(src)
                     if before is not None and (not isinstance(before, dict) or before.get("stamp") != want["stamp"]
                                                 or not isinstance(before.get("frames"), dict) or before["frames"].get(name) != sha):
@@ -456,6 +462,46 @@ class Sender:
         self.server.ask("POST", path, {"token": token, "end": True})
         self.answered.add(token)
 
+    def confirm(self) -> bool:
+        """The desktop shows the actual gathered paths. Wait before even asking which file parts are missing."""
+        if not self.review:
+            return True
+        pid, ticket = self.review
+        path = os.path.join(self.qdir, ticket + ".review")
+        earlier = {}
+        for jid, folders in self.folders.items():
+            first, last = self.jobs[jid].get("piece") or (1, 10**7)
+            for folder in folders:
+                try:
+                    for name in sorted(os.listdir(folder)):
+                        if not P.FRAME.fullmatch(name):
+                            continue
+                        n = int(name[6:-4])
+                        src = os.path.join(folder, name)
+                        if first <= n <= last and name == f"frame_{n:04d}.png" and direct(src) and os.path.isfile(src):
+                            earlier[src] = os.path.getsize(src)
+                except OSError:
+                    continue  # never offer an unlisted frame
+        self.earlier_sizes = earlier
+        data = {"address": f"{self.server.host}:{self.server.port}", "files": self.sizes, "earlier": earlier,
+                "bytes": sum(self.sizes.values()) + sum(earlier.values())}
+        self.say("Check the files for the server and click Send")
+        try:
+            if not write_json(path, data):
+                raise Refused("The list of files could not be shown. Nothing was sent")
+            while not self.asked_stop() and alive(pid):
+                answer = read_json(path + ".answer", None)
+                if answer is not None:
+                    return answer is True
+                time.sleep(0.2)
+            return False
+        finally:
+            for tmp in (path, path + ".answer"):
+                try:
+                    os.remove(tmp)
+                except OSError:
+                    pass
+
     def send(self, target: str) -> bool:
         """Everything the server needs, and the start of the run. False: no job is left to render."""
         t0 = time.time()
@@ -466,8 +512,17 @@ class Sender:
         m, where = self.gather()
         if not m["jobs"]:
             return False
+        if not self.confirm():
+            for jid in self.open_jobs():
+                self.end(jid, "WAITING", "Nothing sent. Start the queue to check the files again")
+            return False
+        if self.asked_stop() or any(self.there("skip_" + j["id"]) for j in m["jobs"]):
+            self.end_stopped()
+            return False
         m["id"] = os.urandom(16).hex()
         self.note = {"id": m["id"], "destination": target, "started": False, "got": {}, "folders": self.folders}
+        if self.earlier_sizes is not None:
+            self.note["earlier_sizes"] = self.earlier_sizes
         self.save_note()                                 # before the server knows it: never a run nobody knows
         sent = 0
         for _ in range(5):                               # (a part can get lost there between the two questions)
@@ -481,6 +536,8 @@ class Sender:
                 with open(path, "rb") as fh:
                     fh.seek(at)
                     data = fh.read(n)
+                if hashlib.sha256(data).hexdigest() != h:
+                    raise Refused("A file changed after the list was made. Start the job again")
                 self.server.send_part(h, data)
                 done += n
                 sent += n
@@ -499,7 +556,7 @@ class Sender:
         self.note.update(started=True, seconds=round(time.time() - t0, 2), files=len(m["files"]),
                          bytes=sum(n for _p, _a, n in where.values()), new_bytes=sent, sent_bytes=self.server.sent)
         self.save_note()
-        print("sent:", json.dumps({k: v for k, v in self.note.items() if k not in ("id", "got", "folders", "earlier")}), flush=True)
+        print("sent:", json.dumps({k: v for k, v in self.note.items() if k not in ("id", "got", "folders", "earlier", "earlier_sizes")}), flush=True)
         return True
 
     # -- and back -----------------------------------------------------------------------------------------------------
@@ -967,6 +1024,8 @@ def hello(state: str) -> int:
 
 
 if __name__ == "__main__":
+    if len(sys.argv) == 5 and P.is_id(sys.argv[4]):
+        sys.exit(Sender(sys.argv[1], sys.argv[2], (int(sys.argv[3]), sys.argv[4])).run())
     if len(sys.argv) != 3:
         sys.exit("sender.py <queue folder> <settings file>")
     sys.exit(hello(sys.argv[2]) if sys.argv[1] == "--hello" else Sender(sys.argv[1], sys.argv[2]).run())

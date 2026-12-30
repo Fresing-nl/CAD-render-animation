@@ -130,3 +130,67 @@ def test_sender_drops_skipped_jobs_and_unrelated_missing_files(app, place, tmp_p
     run = started(place, q)
     m = json.loads((run / "manifest.json").read_text())
     assert len(m["files"]) == 1 and [j["id"] for j in m["jobs"]] == ["job1"]
+
+
+@pytest.mark.parametrize("send", [True, False])
+def test_review_blocks_file_transfer_until_send(tmp_path, place, send):
+    import os
+    import subprocess
+    import sys
+    from fresing_render.server import sender
+
+    image = Path(make(tmp_path, "texture é.png"))
+    q = Path(RF.make_queue(tmp_path, files=[image, image]))
+    film = tmp_path / "out" / "test_job1"
+    film.mkdir(parents=True)
+    (film / "fingerprint.txt").write_text("a" * 64)
+    old = make(film, "frame_0001.png")
+    make(film, "other.png")
+    ticket = "review1013"
+    path = q / (ticket + ".review")
+    p = subprocess.Popen([sys.executable, sender.__file__, str(q), place.state, str(os.getpid()), ticket])
+    try:
+        RF.until(lambda: path.is_file() or p.poll() is not None, 10)
+        before = json.loads(path.read_text())
+        assert before["files"] == {str(f): f.stat().st_size for f in (q / "p é.blend", image)}
+        assert before["earlier"] == {old: Path(old).stat().st_size}
+        assert before["bytes"] == sum(before["files"].values()) + Path(old).stat().st_size
+        assert place.farm.keys["anna"] not in path.read_text()
+        assert not place.farm.runs() and not (q / sender.RUN).exists()
+        assert not list(Path(place.farm.root).rglob("*.part"))
+        assert sender.write_json(str(path) + ".answer", send)
+        assert p.wait(30) == 0
+        assert not path.exists() and not Path(str(path) + ".answer").exists()
+        assert (q / sender.RUN).exists() == send
+        assert RF.job(str(q))["status"] == ("DONE" if send else "WAITING")
+    finally:
+        if p.poll() is None:
+            p.kill()
+            p.wait()
+
+
+def test_no_start_from_an_old_unfiltered_list(tmp_path, place):
+    from fresing_render.server import sender
+    q = RF.make_queue(tmp_path, files=[make(tmp_path, "old-logo.png")])
+    file = next(Path(q).glob("*.outside.json"))
+    rows = json.loads(file.read_text())
+    del rows["inputs"]
+    file.write_text(json.dumps(rows))
+    proc = sender.Sender(q, place.state)
+    m, where = proc.gather()
+    assert not m["jobs"] and not where and "add the job again" in RF.job(q)["message"]
+
+
+def test_review_pages_keep_the_end_of_each_name_and_size(app):
+    names = {f"C:\\folder é\\{'n' * 122} {i}.png": i for i in range(50)}
+    pages = app.link._pages(names, {"early.png": 12345})
+    assert len(pages) > 1 and all(len(p) <= 12 for p in pages)
+    shown = []
+    for page in pages:
+        for group, text, size in page:
+            if group:
+                shown.append([group, "", size])
+            shown[-1][1] += text
+    assert shown == [["Send", n, f"{s:,} bytes"] for n, s in names.items()] + [["If needed", "early.png", "12,345 bytes"]]
+    props = app.bpy.ops.fresing.server_files.get_rna_type().properties
+    assert props["ticket"].is_skip_save and props["page"].default == 1

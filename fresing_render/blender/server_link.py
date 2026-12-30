@@ -142,18 +142,124 @@ def _program() -> list[str]:
     return [runner.python_executable(), os.path.join(here, "server", "sender.py")]
 
 
+def _pages(files, earlier):
+    """Wrap long paths, keep the size beside the file and let even a long sequence fit a small window."""
+    import textwrap
+    pages, lines = [], []
+    for group, items in (("Send", files), ("If needed", earlier)):
+        for path, size in items.items():
+            name = json.dumps(path, ensure_ascii=False)[1:-1].replace("\\\\", "\\")
+            wrapped = textwrap.wrap(name, width=64, replace_whitespace=False, drop_whitespace=False)
+            if lines and len(lines) + len(wrapped) > 12:
+                pages.append(lines)
+                lines = []
+            for i, line in enumerate(wrapped):
+                if len(lines) == 12:
+                    pages.append(lines)
+                    lines = []
+                lines.append((group if not i else "", line, f"{size:,} bytes" if not i else ""))
+    return pages + [lines]
+
+
+_REVIEWS = {}  # Only the queue that opened the dialog may be approved. Never accept a path from an operator.
+
+
+class FRESING_OT_server_files(bpy.types.Operator):
+    """Check each file that can go to the server. Send starts the transfer. Cancel keeps the files here"""
+
+    bl_idname = "fresing.server_files"
+    bl_label = "Files for the render server"
+    bl_options = {"INTERNAL"}
+    fr_form = "popup"  # confirmation for one start
+    fr_client_view = "only confirms the run already restricted by queue.own_only"
+
+    ticket: bpy.props.StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+    page: bpy.props.IntProperty(name="Page", min=1, default=1, options={"SKIP_SAVE"},
+                                description="Show another page of the files and their sizes before sending")
+
+    def invoke(self, context, event):
+        if self.ticket not in _REVIEWS:
+            return {"CANCELLED"}
+        _, data = _REVIEWS[self.ticket]
+        self._pages = _pages(data["files"], data["earlier"])
+        return context.window_manager.invoke_props_dialog(self, width=790, confirm_text="Send")
+
+    def check(self, context):
+        self.page = min(self.page, len(self._pages))
+        return True
+
+    def draw(self, context):
+        _, data = _REVIEWS[self.ticket]
+        layout = self.layout
+        layout.label(text=f"Send to {data['address']}   ·   Up to {data['bytes']:,} bytes", icon="FILE_TICK")
+        layout.label(text="Project copies include saved settings, local paths and packed files.")
+        if data["earlier"]:
+            layout.label(text="Earlier frames go only if the film matches and the server needs them.")
+        if len(self._pages) > 1:
+            layout.prop(self, "page", text=f"Page of {len(self._pages)}")
+        box = layout.box()
+        for group, line, size in self._pages[min(self.page, len(self._pages)) - 1]:
+            row = box.split(factor=0.13)
+            row.label(text=group)
+            rest = row.split(factor=0.78)
+            rest.label(text=line, translate=False)
+            rest.label(text=size)
+
+    def _answer(self, ok):
+        from ..server import sender
+        item = _REVIEWS.pop(self.ticket, None)
+        if item:
+            sender.write_json(item[0] + ".answer", ok)
+
+    def cancel(self, context):
+        self._answer(False)
+
+    def execute(self, context):
+        if not hasattr(self, "_pages") or self.ticket not in _REVIEWS:
+            return {"CANCELLED"}
+        self._answer(True)
+        return {"FINISHED"}
+
+
+CLASSES = (FRESING_OT_server_files,)
+
+
 def command(qdir: str) -> list[str]:
-    return [*_program(), qdir, state_path()]
+    cmd = [*_program(), qdir, state_path()]
+    if bpy.app.background:
+        return cmd
+    from ..server import sender
+    ticket = os.urandom(16).hex()
+    path = os.path.join(qdir, ticket + ".review")
+
+    def show():
+        data = sender.read_json(path, None)
+        if data is None:
+            status = sender.read_json(os.path.join(qdir, "status.json"), {})
+            if status.get("running") is False or sender.read_json(os.path.join(qdir, sender.RUN), {}).get("started"):
+                return None
+            if status.get("pid") and not sender.alive(status["pid"]):
+                return None
+            return 0.25
+        _REVIEWS[ticket] = path, data
+        try:
+            if "RUNNING_MODAL" in bpy.ops.fresing.server_files("INVOKE_DEFAULT", ticket=ticket):
+                return None
+        except RuntimeError:
+            pass
+        _REVIEWS.pop(ticket, None)
+        sender.write_json(path + ".answer", False)
+
+    bpy.app.timers.register(show, first_interval=0.25, persistent=True)
+    return [*cmd, str(os.getpid()), ticket]
 
 
 def queue_keys(ending: bool = False) -> dict:
     """What a run's queue.json says when it goes to the server, {} = this PC renders. Raises with the reason when it may
     not go there; ``ending`` (the app closes, nobody can answer): this PC renders then."""
-    if not is_on():
+    if ending or not is_on():  # a new start at exit has no window to check the files
         return {}
     if not _online():
-        if ending:
-            return {}
         raise RuntimeError(OFFLINE)
     return {"server": True, "app": sys.modules[__package__.rpartition(".")[0]].__version__,
             "blender": bpy.app.version_string, **({"server_forget": True} if state().get("forget") else {})}
