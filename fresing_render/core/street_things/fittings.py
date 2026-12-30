@@ -18,7 +18,7 @@ def street(name, draw, size, styles, colours="anthracite grey dark_green", clear
     def front(a):
         return [oblong(max(.8, a.w), clearance, y=-(a.d + clearance) / 2)]
     return Thing(name, name.replace("_", " ").capitalize(), draw, size, choices={"style": tuple(styles.split()), **(choices or {})},
-                 colours=tuple(colours.split()), on="hard", group=group, free=front if clearance else None, **kw)
+                 colours=colours if callable(colours) else tuple(colours.split()), on="hard", group=group, free=front if clearance else None, **kw)
 
 
 def foot(d, x=0, y=0, w=.16, depth=None):

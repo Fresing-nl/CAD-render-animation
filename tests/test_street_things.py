@@ -22,6 +22,9 @@ STREET += "barrier cone work_lamp road_plate sandbag site_hut".split()
 STREET += "cycle_stand cycle_rack street_scooter bicycle".split()
 
 
+STREET += "recycling underground_bin collection_bin street_skip".split()
+
+
 def test_street_list():
     assert set(STREET) == {i for i, t in G.things().items() if ".street_things." in t.draw.__module__}
 

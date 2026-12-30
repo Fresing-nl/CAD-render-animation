@@ -10,6 +10,7 @@ def keypad(d, y, z):
     d.box(DARK,(.194,.024,.153),(0,y,z))
     d.box("glass",(.174,.008,.115),(0,y-.016,z+.006))
     letters(d,"2 40",0,y-.014,z,.041,"plastic#abe4b4")
+    button(d,"plastic#abe4b4",-.019,y-.014,z-.015,.003,.001)
     for j in range(3):
         for i in range(-1,2):
             d.box("alu" if i!=1 else "plastic#548456",(.029,.012,.021),(i*.038,y,z-.11-j*.03))
@@ -137,10 +138,11 @@ def hydrant(d,a):
             button(d,"paint",0,-.225,.633,.068,.018,12)
             button(d,"steel",0,-.24,.633,.027,.029,5)
             if not d.far:
-                for i in range(16):
-                    t = i/15
-                    d.turned("steel",[(.006,-.002),(.01,-.002),(.01,.002),(.006,.002)],
-                             (0,-.107-.134*t,.582-.178*math.sin(math.pi*t)),axis="x",ry=i%2*90,n=8,closed=True)
+                # Continuous retaining wire between the outlet and its cap.
+                d.tube("steel", [(0,-.107-.134*i/24,.577-.178*math.sin(math.pi*i/24))
+                                 for i in range(25)],.003)
+                for y in (-.107,-.241):
+                    d.stick("zinc",(0,y,.567),(0,y,.59),.007)
 
 
 def charger(d,a):
