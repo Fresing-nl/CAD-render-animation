@@ -14,7 +14,7 @@ from . import _people as P
 from . import runs
 from ._kit import Arm, Body, Run, Shape
 from ._lift import FRONT, K, SIDE, bolt, circle, drawn, few, rbox, revolve, rounded, signs, slab, tube
-from .scissor_electric import BODY, BOTH, OUTR, pocket, under_floor
+from .scissor_electric import BODY, BOTH, OUTR, pocket, rails_far, under_floor
 from .scissors import DECK, HOW, LIFT, STANDS, geo
 
 BODY_MOST = (30000, 9000, 850)
@@ -160,6 +160,7 @@ def deck(m, v):
     m.add(rbox("FLOOR", "plywood", (L - .012, 2 * hw - .024, .014), (x0 / 2, 0, -.007), .001, 0), *(few(rbox("FLOOR SEAM", "dark", (.003, 2 * hw - .03, .001), (x, 0, .0004), 0, 0) for x in (x0 * .33, x0 * .67))))
     m.two(few(bolt((x, q, 0), (0, 0, 1), .008, washer=False) for x in np.linspace(x0 + .06, -.08, 6) for q in (hw - .06,)))
     m.box(x0, 0, hw, -v.sizes[0] - .04, .10)
+    rails_far(m, x0, 0, hw)
     m.two(slab("TOE BOARD", "body", [(hw - .004, .0), (hw - .004, .10), (hw, .10), (hw, .0)][::-1], FRONT, x0, 0.0, 0))
     m.add(rbox("TOE BOARD", "body", (.004, 2 * hw - .01, .10), (x0 + .002, 0, .05), 0, 0))
     y = hw - .004 - SQ / 2
