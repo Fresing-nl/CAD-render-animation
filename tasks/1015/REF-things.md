@@ -290,3 +290,145 @@ Counts in the last column are typical **individual pieces per active hectare of 
 - **Read – [Microsoft Global ML Building Footprints release log](https://github.com/microsoft/GlobalMLBuildingFootprints), [CDLA Permissive 2.0 §§1–3,5](https://cdla.dev/permissive-2-0/).** The 12 Nov 2026 entry removes buildings **below 10 m²**. A 2 × 3 store disappears by design, a 3 × 6 garage can survive. About 1.4 billion detections, base imagery 2014–24 with some 2025–26 replacements. Height and confidence can be null. No use class. Current direct release permits commercial reuse, unrestricted results of computational analysis. Include the agreement text with any shared data, modified or unchanged. Keep it with redistributed geometry if in doubt. Older downloads can carry different terms. This grant covers footprints only.
 - **Read – [Google Open Buildings v3](https://sites.research.google/gr/open-buildings/).** May 2023 inference, not a common flight date. About 1.8 billion detections across Africa, South and Southeast Asia, Latin America and the Caribbean. No Dutch coverage. Scores .65–1 and regional score thresholds, no reliable shed/garage use. Expect merged adjacent roofs and omissions under trees. Its FAQ answers did not render here. [Overture attribution](https://docs.overturemaps.org/attribution/) lists CC BY 4.0 and [earlier reading](../0636/LICENCES.md#L303-L305) records the ODbL alternative. For the CC BY edition, sale with source, licence and changes. Confirm the direct download's grant before enabling. No right to the underlying imagery follows.
 - **Read – [CC BY 4.0 legal text §§2–4](https://creativecommons.org/licenses/by/4.0/legalcode.en).** Commercial adaptations permitted. Retain supplied credits, copyright and licence notices, disclaimer and source link where practicable, link the licence, identify modifications and preserve earlier change notices. Put credits with the still or in film credits and carry them into delivery. Do not imply endorsement. Keep a per-source record of edition, date, transformations and applicable terms. Public render, data export and tile access are separate decisions.
+
+## Visual evidence – 100 photos, 11 countries
+
+Wikimedia Commons file-page links only. Inspected thumbnails from front garden, backyard, private garden, canal, bridge and aerial categories. No images, personal details, street addresses or copied captions here. Page IDs keep filenames out of the report. Count one hit per clearly readable cue per image, even if a terrace shows ten plots. This is a deliberately varied convenience sample including historic photos, shared courts and formal gardens. Different angles may show the same place. Some pictures show only a corner. **Counts describe what reads in these frames**, not ownership. PL, FR and CA in particular have too few views for national rates.
+
+| Visible cue | First 26 front views | Other 74 views | All 100 |
+|---|---:|---:|---:|
+| B planted bed, shrub group or deliberately placed tree |25|60|85|
+| E enclosure, including hedge, rail, screen or low wall |17|37|54|
+| L open grass patch |7|40|47|
+| P legible walk, steps or access strip |15|27|42|
+| H working hard surface, terrace, gravel court or drive |2|19|21|
+| S outbuilding or secondary roof candidate, use uncertain |0|15|15|
+| A seat or table group |1|9|10|
+| V planter, box or tub |1|8|9|
+| X cycle |1|3|4|
+| U wheeled refuse bins |1|1|2|
+| T activity detail including seating, gear, ornaments, play, washing or animals |1|26|27|
+
+**What to take from the photos.** Give the street a clear entrance and boundary before adding props. The four bicycle views all put them by an edge. On the two bin views the positions range from a screened group at the drive to separated bins in a court. In the high view over parallel lawns, stores finish the paths, and the next garden has a different roof and bed layout. At canal bridges the clear landing matters more than adding furniture. Water and fence lines explain which side of a garden gets left open.
+
+A chair reads at about half a door width, a bin about half a door height, a shed one to three door widths, and a one-car bay roughly one car plus side access. These are scale checks only. The metre ranges in the catalogues are proposed build sizes. Winter snow still shows posts, benches, roofs and clipped edges. Leafless trees reveal fences. In leaf, tall flowers hide a whole low seat or railing. Spring bulbs and blossom, full foliage, bare crowns and snow are cues, not capture dates. The pictures cannot tell a collection schedule, whether play gear was put away, or true dimensions behind a hedge.
+
+### Front and street edges
+
+| Source | Cues | What to look for |
+|---|---|---|
+| [DE · 01](https://commons.wikimedia.org/?curid=43393496) | BE | tall clipped planting between low boundary and house |
+| [NL · 02](https://commons.wikimedia.org/?curid=105515063) | BEP | planting contained by low wall beside entrance |
+| [NL · 03](https://commons.wikimedia.org/?curid=81323895) | BHLPU | flowering edge beside hard drive and open grass |
+| [NL · 04](https://commons.wikimedia.org/?curid=105582474) | BEPX | cycles in enclosed strip below windows |
+| [NL · 05](https://commons.wikimedia.org/?curid=24102970) | E | bare trees spaced along front enclosure |
+| [GB · 06](https://commons.wikimedia.org/?curid=42000073) | ABLTV | seat tucked at wall behind flowers |
+| [GB · 07](https://commons.wikimedia.org/?curid=58281376) | BL | broad grass with planted perimeter and one island |
+| [GB · 08](https://commons.wikimedia.org/?curid=59921753) | BP | narrow approach between deep clumps |
+| [GB · 09](https://commons.wikimedia.org/?curid=13059024) | BEP | sunken planting along steps and high railing |
+| [GB · 10](https://commons.wikimedia.org/?curid=8980538) | BE | repeated walled strips below bay windows |
+| [GB · 11](https://commons.wikimedia.org/?curid=147106656) | BELP | narrow lawn beside straight path with hedge |
+| [FR · 12](https://commons.wikimedia.org/?curid=15960933) | BEP | gate on entry axis with low walls and shrubs |
+| [FR · 13](https://commons.wikimedia.org/?curid=54268850) | BEP | flower masses behind pickets with short entry walk |
+| [FR · 14](https://commons.wikimedia.org/?curid=61409631) | BE | continuous foliage above stone wall |
+| [BE · 15](https://commons.wikimedia.org/?curid=86111223) | BP | shrubs around corner with exposed approach |
+| [BE · 16](https://commons.wikimedia.org/?curid=82385157) | BEP | paired clipped borders frame door steps |
+| [BE · 17](https://commons.wikimedia.org/?curid=89264855) | BLP | grass between clipped beds and side paving |
+| [BE · 18](https://commons.wikimedia.org/?curid=60417423) | BEP | clipped hedge stops at formal entrance |
+| [DK · 19](https://commons.wikimedia.org/?curid=20154540) | BE | repeated picket line with different planting heights |
+| [PL · 20](https://commons.wikimedia.org/?curid=147132354) | BE | tiny planted corner with miniature edging |
+| [US · 21](https://commons.wikimedia.org/?curid=10459033) | BEP | repeated shaded beds and stoops along pavement |
+| [US · 22](https://commons.wikimedia.org/?curid=6851543) | BLP | central approach with tall loose shrubs either side |
+| [US · 23](https://commons.wikimedia.org/?curid=29018449) | BL | pole on broad grass with curved shrub islands |
+| [DE · 24](https://commons.wikimedia.org/?curid=3102830) | BE | climber round rail above tall flowers |
+| [DE · 25](https://commons.wikimedia.org/?curid=137862219) | BHP | flower strip between parked car and paved entry |
+| [DE · 26](https://commons.wikimedia.org/?curid=164141417) | BE | dense mixed planting immediately inside rails |
+
+### Backs, side gardens, shared courts and garden details
+
+| Source | Cues | What to look for |
+|---|---|---|
+| [US · 27](https://commons.wikimedia.org/?curid=54201123) | LT | bare play patch and frame in grass under trees |
+| [US · 28](https://commons.wikimedia.org/?curid=5629342) | ES | snow piled against gate by outbuilding |
+| [US · 29](https://commons.wikimedia.org/?curid=93231861) | T | lines of laundry span open yard |
+| [US · 30](https://commons.wikimedia.org/?curid=52224809) | BT | pool edge and ornament behind spring bulbs |
+| [AU · 31](https://commons.wikimedia.org/?curid=22349870) | ES | elevated rear view of successive fences and roofs |
+| [AU · 32](https://commons.wikimedia.org/?curid=26233634) | EST | loose materials on bare ground below raised buildings |
+| [AU · 33](https://commons.wikimedia.org/?curid=26277143) | ELS | open fenced plots with small low roof in foreground |
+| [AU · 34](https://commons.wikimedia.org/?curid=157585616) | AEHT | long table with repeated chairs on paving against fence |
+| [CA · 35](https://commons.wikimedia.org/?curid=109506498) | HLPST | low pool and toys on grass, slide by slab and garage beyond |
+| [NL · 36](https://commons.wikimedia.org/?curid=23682121) | BS | narrow planted rear between shed and house |
+| [NL · 37](https://commons.wikimedia.org/?curid=57969589) | BHP | covered tiled edge opening onto clipped planting |
+| [NL · 38](https://commons.wikimedia.org/?curid=113059270) | BEL | white pickets against shrubs on grass |
+| [NL · 39](https://commons.wikimedia.org/?curid=24122384) | BLS | open grass strip alongside timber building |
+| [NL · 40](https://commons.wikimedia.org/?curid=24081990) | BLPT | path beside pond and garden ornament |
+| [NL · 41](https://commons.wikimedia.org/?curid=24140875) | BLP | border curves along path at house |
+| [NL · 42](https://commons.wikimedia.org/?curid=26303593) | BE | tree screen and timber below balconies |
+| [NL · 43](https://commons.wikimedia.org/?curid=24123531) | BLP | stepping stones run through long lawn |
+| [GB · 44](https://commons.wikimedia.org/?curid=13436037) | BLT | poultry on rough grass near outbuilding |
+| [GB · 45](https://commons.wikimedia.org/?curid=123531549) | BET | hanging feeder above hedge by bare crowns |
+| [GB · 46](https://commons.wikimedia.org/?curid=196754621) | ET | narrow walled back plot with stored material at edge |
+| [DE · 47](https://commons.wikimedia.org/?curid=149461399) | BEHLPX | bikes and low barrier beside shared green court |
+| [DE · 48](https://commons.wikimedia.org/?curid=38520998) | ABHLTV | closed parasol by grass under striped awning, swing seat beyond |
+| [DK · 49](https://commons.wikimedia.org/?curid=94358872) | BEHPV | planters and planting along cobbled side passage |
+| [DK · 50](https://commons.wikimedia.org/?curid=136949641) | HLTUX | two wheeled bins apart, cycle and laundry against rear wall |
+| [PL · 51](https://commons.wikimedia.org/?curid=7356114) | BEP | small gate and path through growth |
+| [PL · 52](https://commons.wikimedia.org/?curid=1506865) | HLPST | shared grass, parked cars, play frame and low roof |
+| [SE · 53](https://commons.wikimedia.org/?curid=4317020) | ABEHT | chairs splayed around round table in clipped recess |
+| [SE · 54](https://commons.wikimedia.org/?curid=90877367) | BLSTV | boards and supplies grouped in front of outbuilding |
+| [NL · 55](https://commons.wikimedia.org/?curid=110326800) | BL | aerial rows with repeated narrow green strips and a shared green |
+| [NL · 56](https://commons.wikimedia.org/?curid=2107980) | BEHLPX | bicycle at pickets by lawn with paved path |
+| [NL · 57](https://commons.wikimedia.org/?curid=23938979) | BEHP | planted bed between gravel and paving below high hedge |
+| [NL · 58](https://commons.wikimedia.org/?curid=3218922) | ABEHPT | snow on clipped beds with paired seat groups left and right |
+| [NL · 59](https://commons.wikimedia.org/?curid=26302213) | BE | dense growth swallowing lower edge of screen |
+| [GB · 60](https://commons.wikimedia.org/?curid=44541521) | BL | shrub line between large lawn and house |
+| [GB · 61](https://commons.wikimedia.org/?curid=44542922) | BEP | straight flags enclosed by shaped hedges |
+| [GB · 62](https://commons.wikimedia.org/?curid=44544121) | ABHT | bench facing out from wall by paved corner |
+| [GB · 63](https://commons.wikimedia.org/?curid=10739935) | BEHPS | gravel court with raised squares and stepping stones |
+| [GB · 64](https://commons.wikimedia.org/?curid=9341271) | BE | flower border in front of clipped hedge |
+| [GB · 65](https://commons.wikimedia.org/?curid=9162953) | BELP | formal clipped corners and steps above street |
+| [GB · 66](https://commons.wikimedia.org/?curid=10546976) | BEHV | pots of several sizes line paving beside screen |
+| [GB · 67](https://commons.wikimedia.org/?curid=13085614) | BELPSV | parallel lawns with paths to bright sheds at far ends |
+| [GB · 68](https://commons.wikimedia.org/?curid=59251303) | BELV | timber screen against gable with planting in front |
+| [GB · 69](https://commons.wikimedia.org/?curid=3759705) | ABELT | bench by house behind flowers overtopping pickets |
+| [GB · 70](https://commons.wikimedia.org/?curid=9124047) | BEPS | beds and sheds on both sides of long paths |
+| [DE · 71](https://commons.wikimedia.org/?curid=115841308) | BEP | wall behind dense border and clipped edge |
+| [DE · 72](https://commons.wikimedia.org/?curid=115841309) | BELT | pale sculpture beside rounded hedging |
+| [DE · 73](https://commons.wikimedia.org/?curid=115841311) | BL | planted island with tall narrow trees |
+| [DE · 74](https://commons.wikimedia.org/?curid=182905836) | BP | entrance path framed by low beds |
+| [DE · 75](https://commons.wikimedia.org/?curid=16600277) | ABLT | four pale chairs around single bright cloth on grass |
+| [DE · 76](https://commons.wikimedia.org/?curid=39754514) | B | snow-covered garden with leafless trees |
+| [DE · 77](https://commons.wikimedia.org/?curid=131391471) | BET | stakes and supports inside enclosed growing strip |
+| [DE · 78](https://commons.wikimedia.org/?curid=79435882) | BL | low edging separating lawn levels |
+| [DE · 79](https://commons.wikimedia.org/?curid=10758623) | BE | roses above fence |
+| [DE · 80](https://commons.wikimedia.org/?curid=10131047) | BEL | tree centred on short grass in front of hedge |
+| [DE · 81](https://commons.wikimedia.org/?curid=21909727) | EL | open lawn to hedge, almost no loose items |
+| [DE · 82](https://commons.wikimedia.org/?curid=28239517) | BP | long ribbon of contrasting flowers along approach |
+| [NL · 83](https://commons.wikimedia.org/?curid=53648092) | ABEHLTV | foreground pot by terrace, furniture against back screen |
+| [NL · 84](https://commons.wikimedia.org/?curid=148008092) | BELT | mower on lawn between clipped edges |
+| [SE · 85](https://commons.wikimedia.org/?curid=18539126) | B | winter garden with bare crowns and standing stems |
+| [SE · 86](https://commons.wikimedia.org/?curid=90877366) | BLT | barrow and spade against raised boards |
+| [SE · 87](https://commons.wikimedia.org/?curid=11892530) | BELPS | small timber building behind garden tree |
+
+### From the air and through the block
+
+| Source | Cues | What to look for |
+|---|---|---|
+| [NL · 88](https://commons.wikimedia.org/?curid=57950514) | HLS | aerial view of grass and small separate roofs beside new work |
+| [NL · 89](https://commons.wikimedia.org/?curid=72790740) | BEP | hedge leaves narrow paved access between backs |
+| [NL · 90](https://commons.wikimedia.org/?curid=23939357) | ABHT | low bench on paving by rear planting |
+| [NL · 91](https://commons.wikimedia.org/?curid=19175619) | BHPV | straight beds and central path in deep paved court |
+
+### Canal and bridge views
+
+| Source | Cues | What to look for |
+|---|---|---|
+| [NL · 92](https://commons.wikimedia.org/?curid=59787884) | BLS | canal separates clipped green plots and small timber building |
+| [NL · 93](https://commons.wikimedia.org/?curid=54373572) | BL | low beds frame grass between house and canal |
+| [NL · 94](https://commons.wikimedia.org/?curid=54373588) | EL | low wire across open waterside grass |
+| [NL · 95](https://commons.wikimedia.org/?curid=54373603) | BLT | lilies fill water beside clipped shrubs |
+| [NL · 96](https://commons.wikimedia.org/?curid=23523904) | BLP | planted margin beside footbridge landing |
+| [NL · 97](https://commons.wikimedia.org/?curid=89065616) | BLP | bridge axis, uninterrupted grass and bushes under crossing |
+| [NL · 98](https://commons.wikimedia.org/?curid=978221) | BLP | path on one bank and planted corner on opposite bank |
+| [NL · 99](https://commons.wikimedia.org/?curid=24020317) | BP | elevated view along canal, small bed between wall and house |
+| [NL · 100](https://commons.wikimedia.org/?curid=99581935) | BL | hedge and low planting at timber bridge |
