@@ -35,7 +35,7 @@ def sizes():
                 ("Front of the house, from the stern", h.at[0] + h.v.long / 2 - stern), ("Hopper, length", s.v.long)]
         out[key] = [[a, r, round(float(o), 1)] for (a, o), r in zip(ours, real) if r is not None]
         out[key + "_draught"] = [round(float(q), 2) for q in (F.FRAME.layout(B.new("offshore", design="hopper_dredger", length=n, load="none")).draught, L.draught)]
-        out[key + "_sand"] = round(float(at["sand"].module.mass(at["sand"].v)))
+        out[key + "_sand"] = round(float(sum(c.tonnes for c in L.goods)))
     json.dump(out, open(os.path.join(E2, "measured.json"), "w"), indent=1)
     print(json.dumps(out, indent=1))
 

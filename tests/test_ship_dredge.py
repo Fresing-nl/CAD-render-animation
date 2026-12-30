@@ -6,6 +6,7 @@ from mathutils.bvhtree import BVHTree
 
 from fresing_render.core import boats as B
 from fresing_render.core.boats import dredge_gear as G, ship_frame as F, ship_space
+from fresing_render.core.boats.ship_parts import dredge_hopper as DH
 from fresing_render.core.vehicles import kit
 
 LONG = {"hopper_dredger": (*range(70, 225, 3), 92.1, 225)}
@@ -161,3 +162,21 @@ def test_the_lifeboat_slides_free(length):
         Q = _where(parts, moves, {"lifeboat": d})
         got = {g for g in _meet([q for q in Q if q[2] == "lifeboat"], [q for q in Q if q[2] != "lifeboat"]) if not g[1].startswith("SLIDE")}
         assert not got, (length, d, got)
+
+
+@pytest.mark.parametrize("n", (72, 92.1, 155, 192, 225))
+def test_the_sand_counts_where_it_lies(n):
+    """Its middle of weight lies in the sand and climbs as the hold fills; it was a fixed height, with 15 % in it over the sand's own surface (review 0976d)."""
+    for kind in ("sand", "mix"):
+        last = -99.0
+        for full in (15, 40, 70, 100):
+            L = _lay("hopper_dredger", length=n, load="sand", load_kind=kind, load_full=full)
+            p = next(p for p in L.puts if p.module.id == "sand")
+            assert len(L.goods) == 1 and p.tonnes == 0, "counted once, as what she carries"
+            c = L.goods[0]
+            top = next(float(q.V[:, 2].max()) for q in p.module.make(p.v).parts if q.name == "HOPPER WATER")
+            floor, middle = -DH.depth_of(p.v) + DH.FLOOR_DOWN, c.at[2] - p.at[2]        # over the hopper's floor, as the shape is
+            assert floor + .5 * (top - floor) < middle < floor + .75 * (top - floor), (n, kind, full, floor, middle, top)      # (broader above than below)
+            assert middle > last and abs(c.at[0] - p.at[0]) < .01 and abs(c.at[1]) < .01, (n, kind, full)
+            assert c.floor is None and abs(L.figures()["cargo"] - c.tonnes) < .06 and L.weight >= L.laden * .999, "all of it counts, and she lies deeper for it"
+            last = middle

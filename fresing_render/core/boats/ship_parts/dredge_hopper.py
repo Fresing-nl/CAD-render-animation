@@ -9,6 +9,7 @@ from .. import dredge_gear as D, fit as F, plain as PL, ship_crane as SC, ship_k
 from ...vehicles.kit import part
 from ..model import Model
 from ..ship_frame import Deck, Field, Load, Number, Option, Thing, Unit
+from ..ship_goods import Cargo
 from .cranes import X, _stand
 
 E = np.array
@@ -299,16 +300,18 @@ def _sand(v):
     return Model(parts)
 
 
-def tonnes_of_sand(v) -> float:
+def sand_cargo(v) -> tuple:
+    """All that is in her, and where its middle lies: between the sloping walls, over the ridge along the bottom. No ``floor``: she does not take less of it, she lies deeper."""
     H = depth_of(v)
     a, z1 = v.wide / 2, -level(v)
-    zs = np.linspace(-H, z1, 30)
+    zs = np.linspace(-H, z1, 60)
     w = E([2 * broad(a, H, z) - 2 * max(0.0, .34 * a * min(1.0, (-.68 * H - z) / (.32 * H))) for z in zs])
-    return UNDER * float(np.trapezoid(w, zs)) * v.bed * (1.72 if v.kind == "sand" else 1.30)
+    much = float(np.trapezoid(w, zs))
+    return (Cargo(UNDER * much * v.bed * (1.72 if v.kind == "sand" else 1.30), (0.0, 0.0, FLOOR_DOWN + float(np.trapezoid(w * zs, zs)) / much)),)
 
 
 SAND = Load("sand", "Sand in the hopper", _sand, ships=(60, 240), once=True, asks=("bed", "wide", "tall", "draught", "length"), size=lambda v: (v.bed, v.wide, .3), rooms=lambda v: ((-v.bed / 2, v.bed / 2, -v.wide / 2, v.wide / 2, -.45 * depth_of(v), FLOOR_DOWN - .30),),
-            needs=(("hopper", "Sand needs a hopper: choose “Sand hopper” for the main deck"),), mass=tonnes_of_sand, high=lambda v: FLOOR_DOWN - .55 * depth_of(v), far="sand",
+            needs=(("hopper", "Sand needs a hopper: choose “Sand hopper” for the main deck"),), cargo=sand_cargo, far="sand",
             fields=(Field("kind", "What is in it", (Option("sand", "Sand, the water run off"), Option("mix", "Still being filled: sand and water")), True, "Load"), Number("full", "How full", 15, 100, 1, "%", True, "Load")), auto={"full": lambda f: 100})
 
 HOPPER = Deck("sand_hopper", "Sand hopper", _make, normal=1.7, fine=1.6, weight=.0, least=20, ships=(60, 240), asks=("bed", "wide", "tall", "draught", "length"), gives=("hopper",), size=lambda v: (v.bed, min(v.wide, v.across + 3.6), v.high + 3.4 * growth(v)), rooms=_rooms, holes=_holes, far="deck",
