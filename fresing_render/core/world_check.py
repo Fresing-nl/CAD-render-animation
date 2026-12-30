@@ -6,7 +6,9 @@ machine into triangles. The small spatial index is only for finding candidates.
 
 from __future__ import annotations
 
+import bisect
 import math
+import random
 from collections import Counter, defaultdict
 from copy import copy
 from dataclasses import dataclass, field
@@ -14,6 +16,7 @@ from hashlib import blake2s
 
 import numpy as np
 
+from . import real_shapes as shapes
 from . import roads, scatter, water, workshop, workshop_site
 
 
@@ -64,6 +67,18 @@ _RULES = {
     "wire": (.1, "A wire passes through a building", "Raise the wire or move its supports."),
     "coplanar": (.001, "Two surfaces lie on top of each other", "Trim one surface or separate the planes."),
 }
+_LOOKS = {
+    "pose": (45., "The same model has the same pose within sight", "Turn one or use another model."),
+    "colour": (6, "The same colour repeats along the row", "Vary a wall finish within the local style."),
+    "roof_row": (6, "The same roof repeats along the row", "Vary a roof pitch or finish."),
+    "edge": (40., "A long straight street edge is empty", "Break the line with planting or street furniture."),
+    "bare": (600., "A large paved area is bare", "Add markings, wear or objects suited to the site."),
+    "square": (10, "All buildings follow the same right-angled grid", "Follow the street or parcel angles."),
+    "spacing": (6, "The gaps in a row are all alike", "Vary the gaps where the design allows."),
+    "wood": (20, "The wood has no lower growth at the edge", "Add scrub and younger trees at the edge."),
+}
+_RULES.update(_LOOKS)
+_RULES["empty"] = (.25, "Few street items are visible", "Check the verges for missing lamps, signs and trees.")
 DEFAULTS = {k: v[0] for k, v in _RULES.items()}
 
 
@@ -89,6 +104,33 @@ def _buildings(ws):
                     outline=poly, holes=tuple(tuple(h) for h in sh.holes),
                     turn=math.atan2(frame.uy, frame.ux), colour=mats.most_common(1)[0][0],
                     roof=f"{r.roof} {frame.pitch:g} {r.roof_material}", frame=frame)
+    # Unattached walls and open yards have no solid room. Cut out any passable gate.
+    solid_walls = {w for sh in topo.shapes if sh.r.roof != "open" for w in topo.loop_walls(sh)}
+    openings = defaultdict(list)
+    for o in topo.openings:
+        if o.sill <= .05 and o.kind != "window":
+            openings[o.wall].append(o)
+    for seg in topo.segs:
+        wid = seg.wall.id
+        if wid in solid_walls:
+            continue
+        z = topo.wall_level[wid]
+        dx, dy = seg.dx, seg.dy
+        def at(d, off=0.):
+            return seg.ax + dx*d - dy*off, seg.ay + dy*d + dx*off
+        start = 0.
+        runs = []
+        for o in sorted(openings[wid], key=lambda o: o.at):
+            d = o.at - seg.s0
+            if 0 <= d <= seg.L:
+                runs.append((start, d - o.width/2))
+                start = d + o.width/2
+                kind = "gate" if o.kind == "gate" else "door"
+                yield Piece(_key(kind, [at(d)]), kind, (*at(d), z), width=o.width, turn=math.atan2(dx, -dy))
+        for lo, hi in [*runs, (start, seg.L)]:
+            if hi > lo:
+                poly = (at(lo, seg.h), at(hi, seg.h), at(hi, -seg.h), at(lo, -seg.h))
+                yield Piece(_key("wall", poly), "wall", (*at((lo+hi)/2), z), topo.H[wid], outline=poly)
     if ws.openings:
         for b in workshop_site._buildings(topo):
             for d in b.doors:
@@ -105,8 +147,16 @@ def _pieces(pl, plants):
             ln = r.line()
             s = np.linspace(0, ln.length, math.ceil(ln.length) + 1)
             line = np.column_stack((ln.at(s)[0], r.section(s, np.zeros_like(s))))
+            kind = r.kind
+            if kind == "yard":
+                # A service drive into a field need not look like a works or port access.
+                t = pl.terrain
+                ix = shapes.Grid.of(t).cell(*line[:, :2].T)
+                if not any(slot.kind in ("concrete", "asphalt") and (paint[ix] > .5).mean() > .75
+                           for slot, paint in zip(t.slots, t.paint)):
+                    kind = "lane"
             yield Piece(_key("road", r.points), "road", line=tuple(map(tuple, line.tolist())),
-                        width=r.width, model=r.kind)
+                        width=r.width, model=kind)
         elif isinstance(st, workshop_site.YardStamp):
             x, y = np.mean(st.poly, axis=0).tolist()
             yield Piece(_key("yard", st.poly), "surface", (x, y, st.z(x, y)), outline=st.poly,
@@ -120,6 +170,59 @@ def _pieces(pl, plants):
             for x, y, z, h, yaw, v in zip(*(pts[k].tolist() for k in ("x", "y", "z", "tall", "yaw", "var"))):
                 yield Piece(f"{ly.id}/{x:.3f}/{y:.3f}", kind, (x, y, z), h * scatter.KINDS[ly.kind].height,
                             turn=yaw, model=f"{ly.kind}/{v}")
+
+
+def pieces_of(place):
+    """The checker's named pieces, also for looking up a finding after a reload."""
+    pl = getattr(place, "place", place)
+    return list(_pieces(pl, place.scatter))
+
+
+def planned(rows, terrain=None):
+    """Solid pieces of a 1020b/c plan. Keep the planner's ids. Paint, requests and
+    scatter masks are not individual solids. Check their effect once the terrain is made.
+    """
+    out = []
+    for row in rows:
+        kind, key = row["kind"], row["id"]
+        if kind in ("paint", "mark", "scatter", "car_park", "ditch", "bay", "stop_line", "give_line"):
+            continue
+        x, y, *level = row["place"]
+        z = level[0] if level else float(terrain.height(x, y)) if terrain else 0.
+        length, width, height = row["size"]
+        angle = row["turn"]
+        dx, dy = math.cos(angle), math.sin(angle)
+
+        def xy(u, v=0.):
+            return x + dx*u - dy*v, y + dy*u + dx*v
+
+        def box(a, b):
+            return (xy(a, -width/2), xy(b, -width/2), xy(b, width/2), xy(a, width/2))
+
+        if kind == "fence":
+            start = -length/2
+            for i, (fraction, gap, *_) in enumerate(sorted(row.get("gates", ()))):
+                mid = (fraction-.5)*length
+                end = mid-gap/2
+                if end > start:
+                    out.append(Piece(f"{key}/span/{i}", "wall", (*xy((start+end)/2), z), height,
+                                     outline=box(start, end)))
+                out.append(Piece(f"{key}/gate/{i}", "gate", (*xy(mid), z), width=gap, turn=angle+math.pi/2))
+                start = mid+gap/2
+            if start < length/2:
+                out.append(Piece(key, "wall", (*xy((start+length/2)/2), z), height, outline=box(start, length/2)))
+            continue
+        if kind == "plant":
+            kind = "tree"
+        allow = list(row.get("allow", ()))
+        if kind in ("lamp", "bollard", "stop", "give", "sign"):
+            allow.extend(("pose", "spacing"))
+        if kind in ("car", "van", "skip") and row.get("why", "").endswith(("bay", "kerb")):
+            allow.append("street")
+        out.append(Piece(key, kind, (x, y, z), height, turn=angle, width=width,
+                         outline=() if kind == "tree" else box(-length/2, length/2),
+                         model=row.get("model", ""), colour=str(row.get("colour", "")), allow=tuple(allow)))
+    return out
 
 
 def _bounds(p):
@@ -242,18 +345,20 @@ class _Check:
         if place is not None:
             pl = getattr(place, "place", place)
             self.t, self.sea = pl.terrain, pl.sea
-            items.extend(_pieces(pl, place.scatter))
+            items.extend(pieces_of(place))
             # water.sync sets the stamps' private keep-out masks. Work on copies.
             t = copy(self.t)
             t.stamps = [copy(s) for s in t.stamps]
             self.wet = water.sync(t).bodies
         items.sort(key=lambda p: p.name)
+        self.by_name = {p.name: p for p in items}
         groups = defaultdict(list)
         for p in items:
             groups[p.kind].append(p)
         self.roads = groups["road"]
         self.wires = groups["wire"]
         self.entries = groups["door"] + groups["gate"]
+        self.woods = groups["wood"]
         self.pools = groups["water"]
         self.surfaces = _Index(groups["surface"])
         self.solids = _Index(p for p in items if p.kind not in
@@ -290,23 +395,48 @@ class _Check:
         if eye is None:
             x, y, z = point
             dx, dy = (math.cos(p.turn), math.sin(p.turn)) if code in ("door", "gate") else (.6, -.8)
-            u, v = x + 5 * dx, y + 5 * dy
+            back = 5.
+            if code in ("colour", "roof_row", "spacing", "square"):
+                # Stand across from the row, looking back along it.
+                end = self.by_name[other]
+                ax, ay = end.at[0]-x, end.at[1]-y
+                length = max(math.hypot(ax, ay), 1.)
+                dx, dy = (-ay-.3*ax)/length, (ax-.3*ay)/length
+                back = max(15., .32*length)
+                point = x + ax/2, y + ay/2, (z+end.at[2])/2 + p.height*.8
+            elif code == "pose":
+                q = self.by_name[other]
+                point = _mix(point, q.at, .5)
+                back = max(5., math.dist(p.at, q.at))
+            elif code == "edge":
+                back = 12.
+            u, v = x + back*dx, y + back*dy
             eye = (u, v, max(self.ground(u, v) + 1.65, z + 1.65))
+            if code in ("colour", "roof_row", "spacing", "square", "wire", "roof", "bare"):
+                eye = u, v, max(eye[2], point[2] + max(6., back*.5))
         d = math.dist(eye, point)
         direction = tuple((b - a) / d for a, b in zip(eye, point))
         _, what, mend = _RULES[code]
-        self.found.append(Finding(code, what + detail, point, "wrong", eye, direction, p.name, mend, other))
+        severity = "empty" if code == "empty" else "generated" if code in _LOOKS else "wrong"
+        self.found.append(Finding(code, what + detail, point, severity, eye, direction, p.name, mend, other))
 
     def standing(self):
-        for p in self.solids.items:
+        # Sample all feet in one terrain read. A hollow beneath the middle of
+        # a supported slab is not a floating building.
+        xyz = np.asarray([p.at for p in self.solids.items], float).reshape(-1, 3)
+        delta_z = xyz[:, 2].copy()
+        if self.t:
+            delta_z -= self.t.height(xyz[:, 0], xyz[:, 1])
+        for p, delta in zip(self.solids.items, delta_z):
             x, y, z = p.at
             if p.outline and _depth(p, x, y) <= 0:
                 continue   # centre outside an L or in a courtyard
-            delta = z - self.ground(x, y)
-            if delta > self.lim["floating"]:
-                self.add("floating", p, p.at)
-            if -delta > self.lim["buried"]:
-                self.add("buried", p, p.at)
+            if delta > self.lim["floating"] or -delta > self.lim["buried"]:
+                gaps = [delta] + [z - self.ground(u, v) for u, v in p.outline]
+                if min(gaps) > self.lim["floating"]:
+                    self.add("floating", p, p.at)
+                if -max(gaps) > self.lim["buried"]:
+                    self.add("buried", p, p.at)
             wet = self.submerged(x, y, z)
             if wet:
                 self.add("water", p, p.at, wet)
@@ -323,6 +453,8 @@ class _Check:
                             if xy:
                                 self.add("coplanar", a, (*xy, a.at[2]), b.name)
                         continue
+                    if a.kind in ("tree", "bush") and b.kind in ("tree", "bush") and "bush" in (a.kind, b.kind):
+                        continue   # scrub can grow right up to a trunk
                     if {a.kind, b.kind} == {"tree", "building"}:
                         t, h = (a, b) if a.kind == "tree" else (b, a)
                         x, y, z = t.at
@@ -392,20 +524,332 @@ class _Check:
                 d = math.dist(a[:2], b[:2])
                 if reach and d:
                     x, y, z = _mix(a, b, -reach / d)
+                    if any(math.dist(a, p.at) < reach + .3 and p.width >= r.width*.6 for p in self.entries):
+                        continue
                     for h in self.blocks.near(_bounds_of_line(a, (x, y))):
                         if h.at[2] <= a[2] + .2 < _top(h, x, y) and next(_through(a, (x, y, z), h), None):
                             self.add("dead_end", r, a, h.name)
+
+    def repeats(self):
+        same = defaultdict(list)
+        for p in self.solids.items:
+            if p.model and "pose" not in p.allow:
+                same[p.kind, p.model, p.colour, p.height, p.radius, p.width].append(p)
+        reach = self.lim["pose"]
+        for group in same.values():
+            if len(group) < 2:
+                continue
+            index = _Index(group)
+            for p in group:
+                for q in index.near(_bounds(p), reach):
+                    if q.name >= p.name or math.dist(p.at, q.at) > reach:
+                        continue
+                    if abs(math.remainder(p.turn - q.turn, math.tau)) > .01:
+                        continue
+                    a, b = [(*obj.at[:2], obj.at[2] + 1.65) for obj in (p, q)]
+                    if not any(h.name not in (p.name, q.name) and h.at[2] < z < _top(h, x, y)
+                               for h in self.blocks.near(_bounds_of_line(a, b)) for x, y, z in _through(a, b, h)):
+                        self.add("pose", p, p.at, q.name)
+                        break
+
+    def rows(self):
+        homes = [p for p in self.blocks.items if p.kind == "building" and "square" not in p.allow]
+        if len(homes) >= max(2, self.lim["square"]):
+            if all(abs(math.remainder(p.turn - homes[0].turn, math.pi/2)) < .025 for p in homes):
+                self.add("square", homes[0], homes[0].at, homes[-1].name, detail=f" ({len(homes)} buildings)")
+        # Look both along and across the ridge. A different house in the middle breaks the run.
+        seen = defaultdict(set)
+        candidates = [p for p in self.solids.items if p.kind not in ("tree", "bush", "wall")]
+        index = _Index(candidates)
+        for p in candidates:
+            if "spacing" in p.allow and not p.colour and not p.roof:
+                continue
+            x, y, _ = p.at
+            near = [q for q in index.near((x, y, x, y), 150) if q.kind == p.kind and q is not p]
+            for angle in (p.turn, p.turn + math.pi/2):
+                u, v = math.cos(angle), math.sin(angle)
+                row = [(0., p)]
+                for q in near:
+                    dx, dy = q.at[0] - x, q.at[1] - y
+                    s = dx*u + dy*v
+                    if s > 1 and abs(dx*v - dy*u) < 1.5:
+                        row.append((s, q))
+                if len(row) < 3:
+                    continue
+                row.sort(key=lambda pair: pair[0])
+                for code, attr in (("colour", "colour"), ("roof_row", "roof"), ("spacing", None)):
+                    if p.name in seen[code] or code in p.allow or (attr and not getattr(p, attr)):
+                        continue
+                    gap = row[1][0]
+                    run = [p]
+                    for (a, _), (b, q) in zip(row, row[1:]):
+                        if b-a > 26 or code in q.allow:
+                            break
+                        if attr and getattr(q, attr) != getattr(p, attr):
+                            break
+                        if not attr and abs(b-a-gap) > max(.05, gap*.01):
+                            break
+                        run.append(q)
+                    if len(run) >= max(3, self.lim[code]) and not any(q.name in seen[code] for q in run):
+                        seen[code].update(q.name for q in run)
+                        self.add(code, p, p.at, run[-1].name, detail=f" ({len(run)} in a row)")
+
+    def edges(self):
+        for road in self.roads:
+            if len(road.line) < 2 or "edge" in road.allow or RATES.get(road.model, 1) == 0:
+                continue
+            ids = shapes.simplify(np.asarray(road.line)[:, :2], .6)
+            best = self.lim["edge"]
+            point = None
+            for i, j in zip(ids, ids[1:]):
+                a, b = road.line[i], road.line[j]
+                length = math.dist(a[:2], b[:2])
+                if length <= best:
+                    continue
+                dx, dy = (b[0]-a[0])/length, (b[1]-a[1])/length
+                side = road.width/2
+                spans = {1: [], -1: []}
+                for p in self.solids.near(_bounds_of_line(a, b), side + 8):
+                    x, y = p.at[0]-a[0], p.at[1]-a[1]
+                    along, off = x*dx + y*dy, y*dx - x*dy
+                    r = max((math.dist(q, p.at[:2]) for q in p.outline), default=p.radius)
+                    if abs(off) - r < side + 8 and abs(off) + r >= side - .5:
+                        spans[1 if off > 0 else -1].append((along-r, along+r))
+                for sign, occupied in spans.items():
+                    start = 0.
+                    for lo, hi in sorted(occupied) + [(length, length)]:
+                        end = min(lo, length)
+                        if end - start > best:
+                            best = end - start
+                            x, y, z = _mix(a, b, (end + start) / (2 * length))
+                            point = x - sign*dy*side, y + sign*dx*side, z
+                        start = max(start, hi)
+            if point:
+                self.add("edge", road, point, detail=f" ({best:.1f} m)")
+
+    def areas(self):
+        for s in self.surfaces.items:
+            if not s.outline:
+                continue
+            area = abs(shapes.area(np.asarray(s.outline))) - sum(abs(shapes.area(np.asarray(h))) for h in s.holes)
+            if area > self.lim["bare"] and _depth(s, *s.at[:2]) > 0:
+                if not any(_overlap(p, s, 0) for p in self.solids.near(_bounds(s))):
+                    self.add("bare", s, s.at, detail=f" ({area:.0f} m²)")
+        for w in self.woods:
+            trees, fringe = [], []
+            for p in self.solids.near(_bounds(w), 5):
+                d = _depth(w, *p.at[:2])
+                if p.kind == "tree" and d > 0:
+                    trees.append(p)
+                if -5 < d < 8 and (p.kind == "bush" or p.kind == "tree" and p.height < 4):
+                    fringe.append(p)
+            self.wood(w, trees, fringe)
+        if self.t:
+            self.painted()
+
+    def wood(self, w, trees, fringe):
+        if len(trees) >= max(1, self.lim["wood"]) and not fringe:
+            self.add("wood", w, trees[0].at, detail=f" ({len(trees)} trees)")
+
+    def painted(self):
+        """The maker paints woods and paved areas, without keeping the map polygons."""
+        t = self.t
+        g = shapes.Grid.of(t)
+        mask = np.zeros(g.shape, bool)
+        for key in ("s_woods", "s_conifers"):
+            if key in t.channels:
+                mask |= t.channels[key] > .55
+        if mask.any():
+            lab, _ = shapes.label(mask)
+            near = shapes.grow(mask, int(math.ceil(6 / t.step)))
+            rim = near & (shapes.distance_in(mask, t.step, 10) < 8)
+            # Include scrub just outside a wood, without lending it to a distant patch.
+            zones, _ = shapes.label(near)
+            trees, fringe = defaultdict(list), defaultdict(list)
+            pts = [p for p in self.solids.items if p.kind in ("tree", "bush")]
+            if pts:
+                rows, cols = g.cell(*np.array([p.at[:2] for p in pts]).T)
+                for p, r, c in zip(pts, rows, cols):
+                    if lab[r, c] and p.kind == "tree":
+                        trees[lab[r, c]].append(p)
+                    if rim[r, c] and (p.kind == "bush" or p.height < 4):
+                        fringe[zones[r, c]].append(p)
+                for group in trees.values():
+                    p = group[0]
+                    self.wood(Piece("wood/" + p.name, "wood"), group, fringe[zones[g.cell(*p.at[:2])]])
+        # Require a full clear square on uniform, dry paving. Exclude buildings, roads and planted points.
+        size = int(math.sqrt(self.lim["bare"]) / t.step) + 1
+        if size > min(g.shape):
+            return
+        for slot, paint in zip(t.slots, t.paint):
+            if slot.kind not in ("concrete", "asphalt") or paint.max() < .98:
+                continue
+            clear = paint >= .98
+            if self.sea is not None:
+                clear &= t.h > self.sea
+            for body in self.wet:
+                clear[body.win] &= ~body.wet
+            for box in self.solids.boxes:
+                clear[g.window(*box)] = False
+            for p in self.roads:
+                r = p.width/2
+                for x, y, _ in p.line:
+                    clear[g.window(x-r, y-r, x+r, y+r)] = False
+            # Summed-area table: one witness well inside the free area, per ground kind.
+            m = np.pad(clear, ((1, 0), (1, 0))).cumsum(0, dtype=np.int32).cumsum(1, dtype=np.int32)
+            rows, cols = np.nonzero(m[size:, size:] - m[:-size, size:] - m[size:, :-size] + m[:-size, :-size] == size**2)
+            if len(rows):
+                k = len(rows)//2
+                x = float(g.origin[0] + (cols[k]+(size-1)/2)*t.step)
+                y = float(g.origin[1] + (rows[k]+(size-1)/2)*t.step)
+                p = Piece(_key(slot.kind, [(x, y)]), "surface", (x, y, self.ground(x, y)))
+                self.add("bare", p, p.at, detail=f" (at least {(size*t.step)**2:g} m²)")
 
 
 def _bounds_of_line(a, b):
     return min(a[0], b[0]), min(a[1], b[1]), max(a[0], b[0]), max(a[1], b[1])
 
 
-def check(place=None, *, pieces=(), limits=None):
+# 1020p, REF-judged.md. Lower ends for lamps + sign posts + furniture + bikes + trees,
+# both sides together per 100 m. No inference about legal spaces or time of day.
+RATES = {"street": 11, "residential": 11, "centre": 15, "village": 11, "distributor": 9,
+         "yard": 3, "works": 3, "road": 0, "lane": 0, "farm": 0, "motorway": 0, "track": 0}
+RADII = (10, 50, 200)
+_STREET = {"tree", "lamp", "sign", "give", "stop", "bench", "bin", "cabinet", "bollard", "bike", "bicycle", "post"}
+
+
+@dataclass(frozen=True)
+class Sample:
+    piece: str
+    eye: tuple
+    direction: tuple
+    seen: tuple              # counts by kind in each radius
+    street: tuple            # visible street items in the verge corridor
+    expected: tuple
+    source: str
+
+
+@dataclass
+class Report:
+    findings: list
+    samples: list
+
+
+def _blocked(eye, targets, edges, owners):
+    """Intersect the open sight segments with opaque vertical faces, ignoring the target's own walls.
+
+    Work in small batches to bound temporary memory even for a street in a dense town.
+    """
+    hidden = np.zeros(len(targets), bool)
+    if not len(edges):
+        return hidden
+    x, y, z = eye
+    ax, ay, bx, by, low, high, owner = edges.T
+    ux, uy = bx-ax, by-ay
+    ax, ay = ax-x, ay-y
+    cross = ax*uy - ay*ux
+    batch = max(1, 64000 // len(edges))
+    for k in range(0, len(targets), batch):
+        sl = slice(k, k+batch)
+        dx, dy, dz = (targets[sl] - eye).T[:, :, None]
+        det = dx*uy - dy*ux
+        det[abs(det) < 1e-10] = np.nan
+        t = cross / det
+        s = (ax*dy - ay*dx) / det
+        height = z + dz*t
+        hidden[sl] = ((t > 0) & (t < 1) & (s >= 0) & (s <= 1) & (height > low) & (height < high)
+                      & (owners[sl, None] != owner)).any(axis=1)
+    return hidden
+
+
+class _Views:
+    def __init__(self, c):
+        self.items = c.solids.items
+        self.t = c.t
+        self.targets = np.array([(x, y, z + min(1.65, p.height*.8))
+                                 for p in self.items for x, y, z in [p.at]], float).reshape(-1, 3)
+        faces = [(a[0], a[1], b[0], b[1], p.at[2], p.at[2]+p.height, k)
+                 for k, p in enumerate(self.items) if p.kind in ("wall", "building") and p.outline
+                 for a, b in _edges(p.outline)]
+        self.edges = np.array(faces, float).reshape(-1, 7)
+        self.lo = np.minimum(self.edges[:, :2], self.edges[:, 2:4])
+        self.hi = np.maximum(self.edges[:, :2], self.edges[:, 2:4])
+
+    def counts(self, eye, direction, width):
+        x, y, z = eye
+        dx, dy = self.targets[:, 0]-x, self.targets[:, 1]-y
+        d2 = dx*dx + dy*dy
+        ids = np.flatnonzero(d2 <= RADII[-1]**2)
+        if not len(ids):
+            return ({}, {}, {}), (0, 0, 0)
+        edges = self.edges[((self.lo <= (x+200, y+200)) & (self.hi >= (x-200, y-200))).all(axis=1)]
+        hidden = _blocked(eye, self.targets[ids], edges, ids)
+        if self.t:
+            # Also reject a low target behind a hill. No view changes or Blender ray casts.
+            t = np.arange(1, 17)[:, None] / 17
+            heights = self.t.height(x+t*dx[ids], y+t*dy[ids])
+            hidden |= (heights > z + t*(self.targets[ids, 2]-z) + .1).any(axis=0)
+        ids = ids[~hidden]
+        seen, street = [], []
+        u, v, _ = direction
+        for radius in RADII:
+            group = ids[d2[ids] <= radius**2]
+            seen.append(dict(Counter(self.items[i].kind for i in group)))
+            street.append(sum(1 for i in group if self.items[i].kind in _STREET
+                              and abs(u*dy[i] - v*dx[i]) <= width/2 + 8))
+        return tuple(seen), tuple(street)
+
+
+def _sample(c, seed, rates):
+    segments, lengths = [], []
+    total = 0.
+    for road in c.roads:
+        for a, b in zip(road.line, road.line[1:]):
+            length = math.dist(a[:2], b[:2])
+            if length:
+                segments.append((road, a, b, length))
+                total += length
+                lengths.append(total)
+    if not total:
+        return []
+    rng = random.Random(seed)
+    views = _Views(c)
+    samples = []
+    # One draw per equal length of network. Stable street order, no global random state.
+    for i in range(100):
+        s = (i + rng.random()) * total / 100
+        k = bisect.bisect_right(lengths, s)
+        road, a, b, length = segments[k]
+        x, y, z = _mix(a, b, 1 + (s-lengths[k])/length)
+        direction = ((b[0]-a[0])/length, (b[1]-a[1])/length, 0.)
+        eye = (x, y, z+1.65)
+        seen, street = views.counts(eye, direction, road.width)
+        kind = road.model or "street"
+        rate = rates.get(kind, RATES.get(kind, 0))
+        expected = tuple(rate * 2 * r / 100 for r in RADII)
+        source = "supplied" if kind in rates else "1020p guess"
+        samples.append(Sample(road.name, eye, direction, seen, street, expected, source))
+        if all(n < c.lim["empty"] * want for n, want in zip(street, expected)):
+            point = (x+direction[0]*5, y+direction[1]*5, z)
+            c.add("empty", road, point, eye=eye, detail=f" ({street} within 10, 50 and 200 m, {source})")
+    return samples
+
+
+def inspect(place=None, *, pieces=(), limits=None, seed=0, rates=None):
     """Findings for a real_place.Place or place_fit.Ready and any extra Piece records."""
     c = _Check(place, pieces, limits)
     c.standing()
     c.collisions()
     c.entrances()
     c.streets()
-    return c.found
+    c.repeats()
+    c.rows()
+    c.edges()
+    c.areas()
+    samples = _sample(c, seed, rates or {})
+    return Report(c.found, samples)
+
+
+def check(place=None, **options):
+    """Just the findings. inspect also returns the 100 street views."""
+    return inspect(place, **options).findings

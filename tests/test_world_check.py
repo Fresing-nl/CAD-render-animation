@@ -77,3 +77,95 @@ def test_touching_edges_courtyard_and_join():
     assert not C.check(pieces=[sheet, other, court, tree])
     second = replace(road, name="other", line=((30, 0, .3), (40, 0, .3)))
     assert any(f.code == "step" for f in C.check(pieces=[road, second]))
+
+
+def row(n=6):
+    return [P(str(i), "building", at=(i*12, 0, 0), colour="red", roof="tile") for i in range(n)]
+
+
+def test_repetition_needs_line_of_sight_same_pose_and_no_exemption():
+    a = P("a", "car", (-8, 0, 0), model="estate")
+    b = replace(a, name="b", at=(8, 0, 0))
+    pair("pose", [a], b, replace(b, turn=.2), 15)
+    assert not C.check(pieces=[a, wall, b])
+    assert not C.check(pieces=[a, replace(b, allow=("pose",))])
+
+
+def test_style_and_spacing():
+    *first, last = row()
+    pair("colour", first, last, replace(last, colour="blue"), 7)
+    pair("roof_row", first, last, replace(last, roof="slate"), 7)
+    pair("spacing", first, last, replace(last, at=(62, 0, 0)), 7)
+    assert not C.check(pieces=[replace(p, allow=("colour", "roof_row", "spacing")) for p in row()])
+    *first, last = row(10)
+    pair("square", first, last, replace(last, turn=.15), 11)
+
+
+def test_empty_edges_paving_and_woods():
+    pair("edge", [], road, replace(road, line=((0, 0, 0), (40, 0, 0))), 60)
+    surface = replace(sheet, outline=((-15, -11), (15, -11), (15, 11), (-15, 11)))
+    pair("bare", [], surface, sheet, 660)
+    assert not C.check(pieces=[surface, pole])
+    wood = P("grove", "wood", outline=((-22, -22), (22, -22), (22, 22), (-22, 22)))
+    trees = [replace(tree, name=str(i), at=(i % 5 * 9 - 18, i // 5 * 9 - 18, 0)) for i in range(25)]
+    pair("wood", trees, wood, replace(wood, outline=box), 26)
+    fringe = [P(str(i)+"b", "bush", (i*9, 21, 0)) for i in range(-2, 3)]
+    assert not C.check(pieces=[wood, *trees, *fringe])
+
+
+def test_street_sample_guess_counts_and_occlusion():
+    short = replace(road, line=((-1, 0, 0), (1, 0, 0)))
+    left = P("a", "bin", (-5, 0, 0))
+    right = P("b", "lamp", (15, 0, 0))
+    far = P("c", "sign", (170, 0, 0))
+    scene = [short, left, right, far, P("gone", "tree", (210, 0, 0))]
+    report = C.inspect(pieces=scene, seed=16)
+    assert len(report.samples) == 100
+    assert report == C.inspect(pieces=scene[::-1], seed=16)
+    assert report.samples != C.inspect(pieces=scene, seed=17).samples
+    view = report.samples[0]
+    assert view.source.endswith("guess")
+    assert view.seen == ({"bin": 1}, {"bin": 1, "lamp": 1}, {"bin": 1, "lamp": 1, "sign": 1})
+    hide = replace(wall, at=(8, 0, 0), outline=tuple((x+8, y) for x, y in wall.outline))
+    sight = C.inspect(pieces=[*scene, hide]).samples[0]
+    assert sight.seen[-1] == {"bin": 1, "wall": 1}
+    assert not C.inspect().samples
+    assert not any(f.code == "empty" for f in C.check(pieces=[replace(road, model="farm")]))
+    pair("empty", [short], P("shed", "building", (0, 7, 0)), left, 0)
+
+
+def test_empty_guess_can_be_replaced():
+    report = C.inspect(pieces=[road], rates={"street": 4})
+    assert all(v.source == "supplied" and v.expected == (.8, 4., 16.) for v in report.samples)
+    assert [f.code for f in report.findings].count("empty") == 1
+
+
+def test_free_wall_gate_opens_the_road_and_needs_space_beyond():
+    from fresing_render.core import real_place, scatter, terrain, workshop
+
+    ws = workshop.Workshop(nodes={"a": (-5, 0), "b": (5, 0)}, walls=[workshop.Wall("w", "a", "b")])
+    pl = real_place.Place(0, 0, terrain.Terrain.new(100, 100), scatter.Scatter(), ws)
+    lane = replace(road, line=((0, -20, 0), (0, -.5, 0)), width=3)
+    assert "dead_end" in {f.code for f in C.check(pl, pieces=[lane])}
+    ws.add_opening("w", 5, "gate", width=4)
+    assert not {f.code for f in C.check(pl, pieces=[lane])} & {"gate", "dead_end"}
+    assert "gate" in {f.code for f in C.check(pl, pieces=[lane, replace(pole, at=(0, 1, 0))])}
+
+
+def test_plans_keep_ids_and_cut_out_gate():
+    rows = [dict(id="lamp/4", kind="lamp", size=[.2, .2, 6], place=[0, 0, 0], turn=.1),
+            dict(id="paint/5", kind="paint"),
+            dict(id="a", kind="fence", size=[10, .1, 1], place=[0, -1], turn=0, gates=[[.5, 3.6, "swing", 0]])]
+    items = C.planned(rows)
+    hits = C.check(pieces=[road, *items])
+    assert any(f.code == "street" and f.piece == "lamp/4" for f in hits)
+    assert any(f.code == "gate" and f.other == "lamp/4" for f in hits)
+    assert not C.check(pieces=C.planned(rows[1:]))
+
+
+def test_bad_limit_and_empty_place():
+    with pytest.raises(ValueError):
+        C.check(limits={"typo": 12})
+    with pytest.raises(ValueError):
+        C.check(limits={"street": float("nan")})
+    assert not C.check()

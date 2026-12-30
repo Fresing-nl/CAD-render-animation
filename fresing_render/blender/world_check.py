@@ -22,3 +22,7 @@ def place(scene):
 
 def check(scene, **options):
     return world_check.check(place(scene), **options)
+
+
+def inspect(scene, **options):
+    return world_check.inspect(place(scene), **options)
