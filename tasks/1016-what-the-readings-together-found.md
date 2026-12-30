@@ -44,3 +44,16 @@ The same review, "Contradictory units": a table whose `units` say `kg lb m` is r
 ---
 
 ## Reports
+
+### 1016c – Units in sling tables · second AI · 30 Dec 2026
+
+**Branch** `task/1016c-units-in-sling-tables` · code `9a131b49d` · **GitHub red, retry needed before merge**.
+Codex (GPT-6). The brief's GPT-6.3 Astra · High was appropriate for a lifting limit and stored checks.
+The session did not expose the exact model variant or effort setting.
+
+- Repeated the review first. Swapping `kg lb m` to `lb kg m` changed the chain from 1.428816 to 3.15 t and the wire rope from 1.973127 to 4.35 t. Both passed without a warning.
+- One reader now rejects conflicting mass or length units in either order, names both once and says to write only one. Repeats keep their scale. Tested file import, picker, gear window, plan list and a load already on the hook. Refresh clears the affected ratings and shows the reason on grey checks without rewriting the set or hang.
+- A saved sling has the table's id, name and version, but no original unit text. Only a matching version in the available library can reveal a conflict. An absent folder or a different version leaves the saved values alone. After correcting the file, pick the size again to update the saved limit.
+- Checked crane charts and supports, own gear, shackles, repeated CSV headers, wave columns and tilt tables. Separate tilt columns and individual cells may still state their own units where the reader converts each separately. Updated the guide and What's new.
+- Linux locally, including Blender 5.2.3 as a module. The first regression run had 24 failures before the fix. Afterward 1,010 core, 126 app and 34 guide tests passed, including retries. The drag timing passed alone at 0.412 ms per step after 0.584 ms in the group. Used a writable test cache and served the guide over localhost because Chromium blocked local files. Precheck passed.
+- One [full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52774284899). 158 jobs passed. The Make a crane timer in r22 reached 1.52 s against 1.50 s. Linux suite 49 timed out at 19 min. All 44 tests in its six lifting and gear files passed locally in 252 s. GitHub refused the failed-jobs retry (HTTP 403) and the separate r22 retry. The lead can use **Re-run failed jobs** on that run. No second full run, queue or push to main.
