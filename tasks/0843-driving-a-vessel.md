@@ -106,3 +106,33 @@ quick to run locally and should have been. The second (52666860309, on ab5fc1b2a
 `tests/test_render_server.py::test_a_bad_card_sits_out_the_other_goes_on` (FAILED instead of DONE), which this task does not touch; it passed
 in the first run and on the web machine. **For the lead:** cause not looked for.
 **Model:** Opus · Medium – right.
+
+## Report 0843c – ready manoeuvres (30 Dec 2026)
+
+**Result:** 4 Motion > Drive along a path > **Ready manoeuvre…** has five: **Come alongside…** (click a quay, or another ship's side),
+**Push on…** (click a turbine's foot), **Turn on the spot**, **Take in tow…** (click a barge) and **Hold place**. Each one goes on at the end
+of the ship's path and is an ordinary path afterwards: drag its points, turn a dot with the wheel, delete it. A click where it cannot be done
+says why and waits for a better place; Esc changes nothing; every button is one undo step.
+
+**New:** `core/manoeuvres.py`, `blender/manoeuvres.py`, `blender/ops_manoeuvres.py`, `blender/vessel_tow.py`; the foam round a hull now goes along
+with a ship that sails (it stayed where she started); guide section with a picture, test tour set, PC-check line `scene.ready_manoeuvres`,
+real-app test `ui_test_manoeuvres.py`, function entry. Hand-over: `tasks/0843/MANOEUVRES-API.md`.
+
+**Measured (web machine, 4 cores, no graphics card):**
+
+| | |
+| --- | --- |
+| Gap to the quay, seen straight and at 35° | 0 to 0.12 m |
+| Bow against the pile in the calmer sea type (Baltic) | moves under 0.05 m; without pushing on, 1.6 m |
+| The same in long swell (Tropical) | she slips 0.23 m; in the North Sea type she slips too. The film shows it, no message says it |
+| Planning one manoeuvre on the test boat | about 4 s, of which about 1 s once, for making the sea |
+| Real app, real clicks: Esc, a click on the water, the quay, Ctrl+Z, redo, turn, wheel, tow | 11 of 11 checks |
+
+**Left open**
+- The barge follows the tug, but the tug does not feel its weight; it stops when she stops.
+- No message when the sea is too rough for the bow to hold.
+- No mooring lines. The tow line is not in the 3D web page.
+- A catamaran's bow is guessed wrong (the app takes the pointed end): turn it by hand once, the guide says how.
+- Not tried on a graphics card.
+- On a web machine two vessel tests that start the real Blender (`test_vessel_sail_breakers`, `test_vessel_sail_undo`) fail before they begin:
+  that Blender has no `manifold3d`. With the library beside it both pass.
