@@ -26,6 +26,7 @@ The same test failing twice for the same reason: one step higher. Extra High, Ma
 ## Building
 
 - **Which tasks:** those whose row says `second AI`. Small, a few files of their own, with a test that fails before. Not: new looks and shapes that need the owner's eye, installer, update, merge and release tools, the saved-project format, anything private.
+- **Shapes too, since 30 Dec 2026, evening** (the owner has much ChatGPT usage left): when a note says how a piece is drawn and the brief names your files. Photos first, then the build, then pictures on your branch; an agent that did not draw them compares with the photos. The lead shows them to the owner; nothing is queued before his OK.
 - **Branch** `task/NNNN-short-name` from `main`. Never push code to `main`, never queue, never merge, no version number, no CHANGELOG, no change to `CLAUDE.md`, `AGENTS.md`, `.github/` or `tools/merge_train.py`.
 - **Start:** set the row to "running (second AI)" with `python3 tools/push_tasks.py TASKS.md -m "TASKS: NNNN running [skip ci]"`. If that push is refused, go on and say so.
 - **Finish:** tests of the area green on your machine · guide and What's new (`changes/NNNN.md`) when the user sees a difference · Report in the task file · one push with `[full run]` in the commit message · red because of your change: mend all of it, push once more.

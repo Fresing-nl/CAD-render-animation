@@ -182,6 +182,18 @@ Roughing covers the whole block. Manual 5 rpm and 2 mm/min now give S5 and F2, w
 
 Linux, Blender 5.2.3. 56 toolpath and CNC checks passed, including 100 seeded random box pairs with varied sizes and directions, all four roughers and three finishing kinds. Read-back sweeps against solid boxes, disjoint bounds then Manifold intersections, found no rapid cut or part intrusion above 1e-8 mm³. Curved CAD test within its existing 0.01 mm limit. Guide built and precheck passed. No physical cuts or Windows test locally. Codex GPT-6, requested GPT-6.3 Astra · High. Exact picker settings unavailable. High suits the risk. No subagents.
 
+## Report 0989
+
+Reproduced the first three of 0977g on 966c1120a. Nine regression cases failed before the fixes.
+
+- A 67,500,045-byte DXF replaced a readable 20 × 15 m workshop and the reader then refused it. Now the save refuses it and the old file stays byte for byte. Checked the same limits on JSON, picture and plan lines, and a plan exactly at the limit. The writer and reader also agree on valid plan names.
+- Used the warning option to keep existing road shapes. The adjacent pins gave 1.04265 m at point 2 with no warning. Now it says 1.04 m against 1.00 m requested, also after reload. The same 2 cm tolerance applies with or without a crossing.
+- The 1 m warehouse drew at 1.8 m. A changed height now counts as an estimate and gives both heights, including tanks and the upper limit. Normal rounding keeps the map source (10 ft and 3.048 m).
+
+Linux, Blender 5.2.3. 551 passed across roads, workshop presets, real place and the new cases. Guide rebuilt and checked. Precheck passed. Two [full run] pushes. Run 52602116954 caught the missing wall limit explanation for a tall house in Linux suite 101. Restored that detail alongside the total height. All 173 tests in that group and 312 Places and map tests passed locally after the change. GPT-6, actual picker variant and effort unavailable. The requested Medium fit.
+
+**0989 after 0629e (1009 point 1).** Merged main 421334144. All roads read the pins in one pass. Two tests failed first with the old advice. The warning now names the crossing or roundabout, the bridge (6.90 m drawn for 12.00 m requested), or tells you to separate the pins. Checked the last sentence again after reload. Linux with bpy 5.2.3, 673 passed across roads, workshop presets, real place and 0989. One undo test skipped for lack of the Blender 5.2.3 executable. The list tool flagged two crane sets. Both matched a fresh build of untouched main here after the tool’s rounding check, so the saved lists stay as on main. One further [full run] requested for the merge. GPT-6, picker variant and effort unavailable. Medium suited the work.
+
 ## Report 0987a
 
 Reproduced all four on 200ee0c55. Six cases failed first, including PRIVATE-42 with Labels off and on, and an unrelated zip both below and above the packing limit.
@@ -193,3 +205,26 @@ Reproduced all four on 200ee0c55. Six cases failed first, including PRIVATE-42 w
 Linux, Blender 5.2.3. 99 passed, one browser test skipped then passed with the same camera assertions in installed Chromium serving the page in memory. All 24 customer tests passed again after the last zip guard. Guide built and checked, precheck passed. Two [full run] pushes. Run 52587236877 found a stale PC check fingerprint in Linux suite 90. Regeneration changed just web3d_film and both split tests passed locally. GPT-6, actual picker variant and effort unavailable. The requested Medium fit.
 
 The stock PC check timed out starting Chromium. With a local Playwright launcher in its place the Film PC check passed (126 frames, worst 2.17 mm and 0.020°). No launcher changes committed.
+
+## Report 0986 – Vehicles keep their links
+
+Built on main 6d41808c2 with 0884m 2e2a1f983 as instructed. Repeated all seven of 0975c and all five additions before fixing them. Regression cases failed first on that combined tree.
+
+- Coupling now uses Blender's animation copy. At frame 11 the strip gave 2.5 before coupling and 5 afterwards, now 2.5 both times. The nine trailer meshes follow the visibility keys both ways. Change names disappearing parts used by drivers and camera focus before the second press.
+- A refused change deleted a keyed beacon and moved its cargo to the truck. A successful edit with the same shape did it too. Only rebuilt shapes need new lights. Swapping the trailer keeps the truck's rig and Soft tyres.
+- The separate coupling now refuses the same 32.9 t on a 12.5 t fifth wheel as the page, before replacing either vehicle. The long flat pair needs 7.66 m inside the 25 m circle, 46 cm too much. The king pin rule is stated separately. The step bed needs about 7.525 m.
+- How deep now checks the evaluated surface, including faces and placement. Lowering two vertices without moving the bounds left 4.384 m on screen instead of 3.871 m. The fresh and cached answers now agree in both directions. The keyed side ramp stays at 5.498 m at frame 10 after raising the deck, formerly 4.498 m.
+- Checked the routes for writing on both sides. Vehicle logos and ship names reverse the horizontal axis with the side. Train strips use the outward normal and painted markings use the side. Found the reflected bus signs and numbers in the actual instances and also in the page preview. Tested F on a city bus and a left-traffic coach. No exhaustive pixel comparison.
+- Two files called their logo Sample. Copy B took A's 101 px picture, now it keeps B's 60 px picture regardless of load order. File choices carry their own picture in memory. The project format is unchanged. The bus page test releases its registration and the next test can register again.
+
+Beyond the original fix rows, vehicle_sets.py controls light replacement, vehicle_trains.py keeps the rigs, combination.py measures the ring and trailer_space.py shares the load check. picture.py also instances signs. ops_vehicles.py and vehicle_marks.py pass the selected picture to previews and train markings. Updated the Vehicles guide, What's new and tests. Left vehicle_loads.py to 0999b.
+
+Linux, Blender 5.2.3. 52 distinct pytest cases passed across the focused runs, including the 100 water poses, the original registration order, the two buses, and repeated changes of a pair. Guide built and checked, local precheck passed. The original full run 52635323150 passed. No local Windows or GPU check. Codex GPT-6, assigned GPT-6.3 Astra · Medium. The exact picker settings are unavailable here. Medium suited the work. No subagents.
+
+### 30 December – 1009 point 2
+
+Merged main da0128772. Both the size check and the preview use the turned pieces, including their matrices. Kept all reports. The list tool regenerated the lists and flagged only the 11 crane curves in the two sets already documented in 0985. Checked the rest of the dump against main and kept main's fixture.
+
+Repeated the lead's logo case. Repainting replaced the 60 × 33 picture with 573 × 281 lettering. Change now reuses the picture packed on that vehicle while the kit stays the same. Tested save, reopen, repaint, change axles and explicitly select two files with the same kit name. The chosen pictures came back at 101 and 60 px. Ten distinct local tests passed, including both bus instances, the page preview and train logos. Guide and local precheck passed.
+
+One post-merge full run [52666708140](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52666708140) on defa1c788. 157 jobs passed. The only test failure was [r44](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52666708140/job/162990156010), the unrelated lifting-gear canvas timing at 190 nodes (157.6 ms, limit 150 ms). The verdict failed with it. GitHub refused the single-job retry and returned HTTP 403 for Re-run failed jobs. The lead needs to retry r44 on this run before queueing.
