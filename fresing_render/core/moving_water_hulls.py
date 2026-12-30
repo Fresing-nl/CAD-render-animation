@@ -572,15 +572,36 @@ def white(p, dt) -> np.ndarray:
     return foam
 
 
-def sink(patch, pic: dict) -> None:
-    """Inside a hull the drawn water lies under her bottom: none stands in an open barge's hold."""
+def sink(patch, pic: dict, moves: bool = False) -> None:
+    """Inside a hull the drawn water lies under her bottom: none stands in an open barge's hold. ``moves``: the drawn corners just inside
+    her skin are put onto it (``pic["move"]``, m), so the water ends at her side and does not reach through a thin one."""
+    if moves:
+        pic["move"] = np.zeros((*pic["z"].shape, 2), F)
     for win in patch.hulls[1]:
         q = (slice(win[0].start, win[0].stop + 1), slice(win[1].start, win[1].stop + 1))
-        a = np.pad(patch.cover[win] > 0.97, 1)
-        inside = a[:-1, :-1] & a[1:, :-1] & a[:-1, 1:] & a[1:, 1:]
         T, app = np.pad(patch.T[win], 1), np.pad(patch.app[win], 1, mode="edge")
         deep = np.maximum.reduce([T[:-1, :-1], T[1:, :-1], T[:-1, 1:], T[1:, 1:]])
-        pic["z"][q] = np.where(inside, np.minimum(pic["z"][q], app[1:, 1:] - deep - F(0.05)), pic["z"][q])
+        z = pic["z"][q]
+        if not moves:
+            a = np.pad(patch.cover[win] > 0.97, 1)
+            inside = a[:-1, :-1] & a[1:, :-1] & a[:-1, 1:] & a[1:, 1:]
+            pic["z"][q] = np.where(inside, np.minimum(z, app[1:, 1:] - deep - F(0.05)), z)
+            continue
+        c = np.pad(np.clip(patch.cover[win], 0, 1), 1)                       # how far a corner lies inside her, from the shares of
+        a, b, d, e = c[:-1, :-1], c[:-1, 1:], c[1:, :-1], c[1:, 1:]          # the four cells round it that she covers
+        s = (a + b + d + e) / 4 - F(0.5)                                     # (x 2 cells: 0 at her skin, 0.5 a cell or more inside)
+        out = np.pad(s <= 0, 1, constant_values=True)
+        near = np.zeros(s.shape, bool)
+        for y in (0, 1, 2):
+            for x in (0, 1, 2):
+                near |= out[y:y + s.shape[0], x:x + s.shape[1]]
+        inside = s > 0
+        gx, gy = (b + e - a - d) / 2, (d + e - a - b) / 2
+        g = np.hypot(gx, gy)
+        rim = inside & near & (g > 0.05)
+        go = np.where(rim, np.maximum(2 * s * patch.dx - F(0.04), 0) / np.maximum(g, F(0.05)), 0)
+        pic["move"][q] = np.where(rim[..., None], -np.stack([gx * go, gy * go], -1), pic["move"][q])
+        pic["z"][q] = np.where(inside & ~rim, np.minimum(z, app[1:, 1:] - F(1.3) * deep - F(0.05)), z)
 
 
 # ---------------------------------------------------------------------------------------------------- harbour or open sea

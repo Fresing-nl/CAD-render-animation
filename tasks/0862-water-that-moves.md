@@ -326,9 +326,47 @@ costs 14 ms at 1 m cells, 23 ms at 0.75 m, 42 ms at 0.5 m (reading the hull 0.1 
 - **The hull = one body** (`core.Hull`): per upright column her lowest skin; all above it up to her rail counts as hull. So an
   open barge stays dry, plates and frames inside cost nothing, and rolling and pitching need no new reading.
 - **Which parts** (`blender/moving_water_hulls.py`): the vessel's fixed parts (`VS._members`, `_fixed`) that reach down to the water. A
-  vessel = one of the vessels' list, a boat of the app, what floats or drives level; anything else by the choice "One hull".
+  vessel = one of the vessels' list, a boat of the app, what drives level; the tick chooses "One hull" for what floats clear of the ground
+  (never a machine on tracks), and a tick on her cargo goes to her hull. Everything else by the choice "Counts as".
+- **Her propellers** = a push on the water, in rivers and lakes, for the vessel "Vessel at work" is about; in the sea 0838's churn is seen.
 - **Open sea or harbour** = `core.moving_water_hulls.harbour(…)`, the only place.
 - Two hulls whose ways meet: one still window round both, coarser cells.
+
+## Report 0862e (30 Dec 2026)
+
+**What is there.** All seven points of the brief. The border between moving water and the sea's own wake, and what was learned:
+`tasks/layout/0862e.md`; for other tasks: `tasks/0862/APP-API.md` 8. A tour stop "A ship moves the river", a PC-check line, a guide part.
+
+**Measured** (4-core web machine, processor, bench of still water unless named):
+
+| What | Got | Against |
+| --- | --- | --- |
+| Bow wave, barge 24 x 6 m, 1.1 m deep in 4 m, at 1 / 2 / 3 m/s | 0.03 / 0.08 / 0.12 m at most | v2/2g: 0.05 / 0.20 / 0.46 m |
+| The same, hull 2.5 m deep in 4 m | 0.12 / 0.30 / 0.57 m at most (mean 0.05 / 0.24 / 0.50) | **over the limit at single cells**, by a third at 2 and 3 m/s, more at 1 |
+| Wave angle, shallow (Froude 1.75) / deep | 33.8° / 15.6° | book 34.9° / 19.5°, prototype 37.9° / 22.4° |
+| Water lost or made in a closed basin, 60 s | 0.03 millionths | 0 |
+| At the window's edge, app / core, also while it travels | 0.007 mm / 0.003 mm | 0.0 mm |
+| Build twice; a jump against playing | the same to the last bit | the same |
+| A picture alone (test film) | ~55 ms: water 33, drawing 22; the whole step 66–68 ms | 60 ms |
+| Beside 11,500 parts | 92 ms the whole step (water 31, drawing 23); a kept picture 47 ms | – |
+| Memory | under 400 MB | 400 MB |
+
+**The deep waves run at a narrower angle than the book's** (15.6° for 19.5°): the hull's cells are coarse for the short waves at the edge.
+
+**The independent tester** (a subagent that did not write it) found nine faults, all mended, each with a test
+(`tests/test_moving_water_hulls_tester.py`): a pit of 1.3 – 3.6 m that ran behind a fast hull in shallow water (now less than half her draught) ·
+half a hull with Mirror and auto smooth · a rudder with keys: 4.5 s a picture · hulls without a bottom flooded · a scaled box read four
+times too broad · a crane on deck made her 24 m broad · coarse cells stayed after a second hull went · capsizing read all anew ·
+lamp glows counted as hull. What it tried that held: a hull as wide as the canal, aground, two that pass, moored side by side, 400 m,
+a 4 m boat, no deck, loose plates, undo and redo in the real Blender, a line changed after Build, save and open again.
+
+**Found by the author's own runs:** the film was read again at every picture (11,500 parts: 20 s each); a tracked machine in the sea counted as a ship.
+
+**Left open**
+- A film of one single picture shows no bow wave: there is no way to read her speed from.
+- A hull hidden and shown again in the film pushes the water away at once: a wave of up to 0.65 m runs off.
+- A wall of the terrain narrower than its own grid is no wall for the water (the guide says how thick it must be).
+- Not tried: the graphics card, the model update with a ticked hull, a lock with gates.
 
 # 0862d – Wheels and tracks in water, wet tyres (brief 29 Dec, lead)
 

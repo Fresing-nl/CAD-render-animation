@@ -2645,7 +2645,7 @@
    "id": "moving_water_harbour",
    "group": "Look",
    "set": "moving_water_harbour",
-   "title": "A ship moves the water of a river",
+   "title": "A ship moves the river",
    "see": "Press Build & play. The barge comes up the river with a small wave before her bow and a wake behind her, turns before the quay and moors beside it. Her waves come back from the quay, and the water comes to rest when she lies still. Click the barge: the panel says that her hull moves River 1 – the boxes on her deck do not count. The first time through it works each picture out, so it plays slowly once.",
    "where": "5 Scene & Render > Moving water",
    "since": "next",
@@ -12958,7 +12958,7 @@
    }
   },
   "moving_water_harbour": {
-   "fp": "2f41b43510795134",
+   "fp": "784c8af6f7cf5205",
    "added": "next",
    "changed": "",
    "models": [
@@ -12969,7 +12969,7 @@
    ],
    "stops": {
     "moving_water_harbour": {
-     "fp": "acaba6236471d772",
+     "fp": "dd34241816aac118",
      "since": "next",
      "changed": ""
     }

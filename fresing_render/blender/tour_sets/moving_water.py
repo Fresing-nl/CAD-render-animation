@@ -53,7 +53,7 @@ def _check_harbour(scene):
         _check(False, str(exc))
 
 
-stop("moving_water_harbour", LOOK, "moving_water_harbour", "A ship moves the water of a river",
+stop("moving_water_harbour", LOOK, "moving_water_harbour", "A ship moves the river",
      "Press Build & play. The barge comes up the river with a small wave before her bow and a wake behind her, turns before "
      "the quay and moors beside it. Her waves come back from the quay, and the water comes to rest when she lies still. Click "
      "the barge: the panel says that her hull moves River 1 – the boxes on her deck do not count. The first time through it works "

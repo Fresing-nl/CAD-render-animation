@@ -1111,7 +1111,7 @@ def _picture(scene, a) -> dict:
         pic["foam"] = a.shore * np.maximum(pic["foam"], white)
         pic["stir"] = pic["stir"] * a.shore
         pic["cloud"] = pic["cloud"] * (a.shore * F(bool(settings(scene).traces)))
-        CH.sink(p, pic)
+        CH.sink(p, pic, a.win.body != wading.SEA)
     pic = CH.paste(p, pic, a.pic if a.pasted is p else None)
     a.pasted = p
     pic["mud"] = a.mud
@@ -1453,7 +1453,7 @@ def _write(scene, rt, bid: str) -> bool:
     i = 0
     for a in here:
         used, xy, _q = a.grid()
-        co[i:i + len(used), :2] = xy
+        co[i:i + len(used), :2] = xy if a.pic.get("move") is None else xy + a.pic["move"].reshape(-1, 2)[used]
         co[i:i + len(used), 2] = a.pic["z"].reshape(-1)[used]
         i += len(used)
     new = old is None or old[2] != made or len(me.vertices) != n

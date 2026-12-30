@@ -114,6 +114,25 @@ def test_no_water_in_her_hold_and_her_wash_where_she_is(film):
     assert len(foam) and np.hypot(foam[:, 1] - M.translation.x, foam[:, 0] - M.translation.y).max() < 2 * MB.LONG
 
 
+def test_no_water_comes_through_a_thin_side(film):
+    """Seen in the clip: the cells are 25 cm, her side is 35 cm thick, and the drawn water reached into the hold along it."""
+    MW, MB, _MH = mods()
+    scene, d = film
+    for f in (260, 692, 1300):
+        scene.frame_set(f)
+        MW.sync(scene)
+        ob = next(o for o in scene.objects if o.get(MW.TAG) == "river 1")
+        co = np.empty(3 * len(ob.data.vertices), np.float32)
+        ob.data.vertices.foreach_get("co", co)
+        M = np.array(d["barge"].matrix_world)
+        at = (co.reshape(-1, 3) + np.array(ob.matrix_world)[:3, 3] - M[:3, 3]) @ M[:3, :3]
+        hold = (at[:, 0] > -0.26 * MB.LONG) & (at[:, 0] < 0.35 * MB.LONG) & (np.abs(at[:, 1]) < MB.BEAM / 2 - 0.35)
+        assert hold.any() and at[hold, 2].max() < 0.25 - MB.DRAUGHT                    # (under the floor of her hold)
+        top = (np.abs(at[:, 0]) < 0.25 * MB.LONG) & (at[:, 2] > -0.5)                     # (and it still meets her skin)
+        y = np.abs(at[top, 1])
+        assert y.min() > MB.BEAM / 2 - 0.2 and (y < MB.BEAM / 2 + 0.005).sum() > 20
+
+
 def test_moved_by_hand_the_water_follows():
     scene, MW, MB, _MH = fresh()
     MB.river(scene)
