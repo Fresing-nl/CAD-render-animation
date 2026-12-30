@@ -35,7 +35,9 @@ from ..core import weather_fx as core
 
 COLLECTION = "FR Weather"
 TAG = "fr_weather"
-VERSION = 2                                  # 2: hail (task 0299)
+VERSION = 3                                  # 3: separate render share for rain and splashes
+RENDER_SHARE = "FR render share"
+_PREVIEW_SCENE = None
 PREFIX = "FR weather "
 NG = {"rain": PREFIX + "rain", "snow": PREFIX + "snow", "splash": PREFIX + "splash", "flag": PREFIX + "flag",
       "hail": PREFIX + "hail", "bounce": PREFIX + "hail bounce"}
@@ -109,11 +111,37 @@ def find(role: str):
 # apply / remove
 # ---------------------------------------------------------------------------
 
+def render_quality(scene, quality: str) -> None:
+    """The actual job can override the panel. Keep its choice through a rebuild by world.apply."""
+    global _PREVIEW_SCENE
+    _PREVIEW_SCENE = scene.session_uid if quality == "preview" else None
+    col = scene.collection.children.get(COLLECTION)
+    if col is not None:
+        _rain_share(col, quality == "preview")
+
+
+def _rain_share(col, preview):
+    # The false input is used only in renders. Keep every seed, weather key and viewport setting.
+    share = 0.25 if preview else 1.0
+    for ob in col.objects:
+        if ob.get(TAG) not in ("rain", "splash", "splash_sea"):
+            continue
+        mod = ob.modifiers.get(MOD)
+        tree = mod.node_group if mod else None
+        node = tree.nodes.get(RENDER_SHARE) if tree else None
+        if node and node.inputs["False"].default_value != share:
+            node.inputs["False"].default_value = share
+
+
 def apply(scene, st=None, place: str = "sky") -> None:
     """Make (or take away) rain, snow, splashes and the flag for the weather now. Cheap when nothing changed;
     never raises into the UI."""
     try:
         _apply(scene, place)
+        # A rebuild can replace the nodes. An EEVEE job bypasses Cycles quality settings.
+        col = scene.collection.children.get(COLLECTION)
+        if col is not None:
+            _rain_share(col, scene.session_uid == _PREVIEW_SCENE and scene.render.engine == "CYCLES")
     except Exception as exc:                       # (a preview update must never break the panel)
         import traceback
         traceback.print_exc()
@@ -452,7 +480,10 @@ def _falling_group(role: str, snow, hail: bool = False):
     u = g.attr("fr_u", "FLOAT_VECTOR")
     r = g.attr("fr_r")
     view = g.node("GeometryNodeIsViewport").outputs[0]
-    amount = g.math("MULTIPLY", gin.outputs["Amount"], g.switch("FLOAT", view, 1.0, gin.outputs["Viewport"]))
+    share = g.switch("FLOAT", view, 1.0, gin.outputs["Viewport"])
+    if role == "rain":
+        share.node.name = RENDER_SHARE
+    amount = g.math("MULTIPLY", gin.outputs["Amount"], share)
     if hail:
         vz = -core.hail_speed()
     elif snow:
@@ -537,7 +568,9 @@ def _splash_group():
     r = g.attr("fr_r")
     ph = g.attr("fr_ph")
     view = g.node("GeometryNodeIsViewport").outputs[0]
-    amount = g.math("MULTIPLY", gin.outputs["Amount"], g.switch("FLOAT", view, 1.0, gin.outputs["Viewport"]))
+    share = g.switch("FLOAT", view, 1.0, gin.outputs["Viewport"])
+    share.node.name = RENDER_SHARE
+    amount = g.math("MULTIPLY", gin.outputs["Amount"], share)
     age = g.math("FRACT", g.math("MULTIPLY_ADD", t, 1.0 / core.SPLASH_PERIOD, ph))
     life = core.SPLASH_LIFE / core.SPLASH_PERIOD
     dead = g.node("FunctionNodeBooleanMath", operation="OR")

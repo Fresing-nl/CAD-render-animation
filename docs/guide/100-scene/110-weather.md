@@ -73,7 +73,10 @@ Position pass on while it is used and off again after.
 shimmer (a few pixels, more the further away; nothing close by moves). Also laid over the picture after rendering.
 
 **Rain, snow and hail**: **Rain** (0.1 drizzle … 1 a downpour) falls slanting with the wind and splashes on the deck,
-the quay and the sea; **Drop size** in mm. **Wet**: the machine and the deck look wet – darker and glossier, drops and
+the quay and the sea. **Drop size** is in mm. At **Preview** quality the renderer draws about a quarter of the drops
+and splashes to save time. **Final** and **Best** use the full amount. The wet look stays the same.
+
+**Wet**: the machine and the deck look wet – darker and glossier, drops and
 run-off streaks on sloped faces, puddles on flat ones. It works without rain too (after the rain); rain and hail make
 things at least as wet as they are heavy. **Snow**: falling flakes that drift with the wind. **Snow layer**: snow on
 every face that looks up under the open sky; parts under a roof, a cover or a boom stay clear (best seen in Cycles).

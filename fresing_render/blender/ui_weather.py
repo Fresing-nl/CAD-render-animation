@@ -293,6 +293,7 @@ class FRESING_PT_weather(_Panel, bpy.types.Panel):
         # -- rain and snow
         gap(layout)
         layout.label(text="Rain, snow, hail, lightning", icon="MOD_FLUIDSIM")
+        hint(layout, context, "Preview uses fewer drops and splashes.")
         col = split_props(layout)
         col.prop(w, "rain", text="Rain")
         sub = col.column(align=True)
