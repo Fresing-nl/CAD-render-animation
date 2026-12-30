@@ -63,3 +63,78 @@ O · Reference checkout `claude/trusting-clarke-1jattx`, cutter pass `ef3886b3e`
 | On board | console.jpg, illuminated plan and section in a dark surround | P0 and P8 for actual glass and eye position. Look out past the left ram. Keep the same tooth visible on section even when it disappears below brown water. |
 
 W · One layout for picture, cutaway and movement. Reuse the cutter's plan, hull openings, line tangency and lit instrument conventions. The cutter report already flags below-deck and moving services/film limits. Its `tasks/1023/FOUND-first.md` cases belong to earlier geometry. No h solids there. The checks below concern the proposed dimensions only.
+
+## Evidence for the moving parts
+
+O here means the published text was opened. Drawing references identify the figures by their descriptions and keys, without scaling from a scan.
+
+- T · §8, figs 8.2–4 (inward scoop, front shovel comparison, cylinder positions), 8.5–7 (effective area, next bites, reach), 8.10–11 (general arrangement and plan), 8.18 (forces). [I · Contractor association factsheet](https://www.iadc-dredging.com/wp-content/uploads/2016/07/facts-about-backhoe-dredgers.pdf) includes a secured shore machine and an integral one. W · Pick one foundation before laying out access.
+- [N · 65 × 19 m equipment sheet](https://neptuneamericas.com/wp-content/uploads/2021/08/Backhoe-6519-spec-sheet-V.02.pdf) specifies 1,600 square × 35,000 steel legs, 600–1,000 hull lift, winch carrier travel 10,000, six electric 200 kW hydraulic drives. Push and hold are **different** ratings, 420 and 840 tons per leg. [U · Hydraulic winches](https://www.offshore-energy.biz/2015/12/08/hollandmt-delivers-spud-design-for-backhoe-dredger) describes float mode and rubber trunk buffers. G · The smaller worked example below takes the cylinder option. Do not apply N's ratings to it.
+- [J · Jack drawing and explanation](https://patents.google.com/patent/NL2002549C2/en), conventional arrangement in figs 3–4. One pin carries through the hole while the other yoke returns. G · Adapt that principle for partial lift. No evidence that this is the interior of a particular photographed guide.
+- [D · Large digger cylinders](https://wdh.nl/wdhcylinders-magnor/?lang=en) gives twelve, double acting, strokes 2–5 m. [M · Large load example](https://magazine.boskalis.com/issue04/magnificent-magnor) describes 33 + 4 m³ and 67,000 kg of material. W · Never infer the count, payload or power by scaling up the middle excavator.
+- [H · Installation and calibration instructions with offset diagrams](https://www.xylem.com/siteassets/brand/hypack/resources/newsletter/2008/working-with-hypack-dredgepack-on-an-excavator.pdf) locates the three angle sensors, boom reference pin, antenna and water offsets. [K · Operation and maintenance manual, hydraulic circuit p. 6-8](https://www.manualslib.com/manual/3338988/Komatsu-Pc220lc-8.html?page=363) distinguishes one-way breaker return and double-acting attachment circuits. W · Keep optional tool ports separate from bucket curl.
+- Film frames O · [Inlet clearance](https://commons.wikimedia.org/wiki/File:Reten%C4%8Dn%C3%AD_n%C3%A1dr%C5%BE_Libu%C5%A1sk%C3%A1%2C_%C4%8Di%C5%A1t%C4%9Bn%C3%AD_vtoku.webm), first ~15 s, dark mud comes in close before the upper turns left and reaches back. [Reclamation](https://commons.wikimedia.org/wiki/File:Central_Reclamation_Phase_3_-_2008-01-12_2.ogv), first ~27 s, overhead view separates turning tail from stationary tracks at water's edge. Both are bank machines. [Cirkewwa Harbour](https://commons.wikimedia.org/wiki/File:Malta_-_Mellieha_-_Triq_il-Marfa_-_Cirkewwa_Harbour_01_%281%29_ies.ogv), ~6–24 s, water drains before release over a high-sided barge. This last machine has a rope grab. Use only the receiving scene.
+- Backhoe dredger film pages O, descriptions only · [Felixstowe](https://www.shipspotting.com/videos/35175) records completion of loading, then washing the barge deck for access. [IADC film](https://iadc-dredging.com/video/video-backhoe-dredgers/) for follow-up. S · [Dundee loading](https://www.youtube.com/watch?v=3Ffru8PJvxA). No frame timings taken from those links.
+
+## One arrangement that can move
+
+G throughout unless marked. Coordinates in metres here, mm in the list. Put deck at z = 0, ring axis at x = y = 0, bow +x, port +y. Hull from −44.5 to +3.5, sides ±8.4. Two fixed guides at (−9, ±6.4), third on centreline between −37 and −40. Hopper on port side. Working water −1.55, undisturbed bottom −9.0, feet to −9.5. After easing down, water −1.30 and bed −8.75 relative to deck. Show both hulls on **one** water surface.
+
+### What holds it (W from B, T, J and the proposal)
+
+- Tooth force goes into lip, cheeks and bucket pin, with a couple through the links and curl cylinder. Stick and boom carry bending back through paired lugs, rams and heel. Ring takes vertical load and overturning couple across opposite races. Carry it out through radial webs, deep deck girders and transverse frames to buoyancy and the three guide foundations. Two separated bands of pads carry side thrust. Vertical load goes through the locked pins into the legs and soil.
+- The end-mounted machine lies **outside** the triangle of feet. Retain buoyancy and balance trim with tanks aft. A perfectly rigid tripod on dry land would be a different problem. At 250 mm rise a rectangular waterplane less two 1.6² wells and a 5 × 1.6 slot loses about (48 × 16.8 − 13.12) × 0.25 = 198.3 m³, roughly 2.0 MN in seawater. That much extra support in total goes into the legs. It does not divide equally. An illustrative 5 m³ × 1.8 t/m³ at 14 m adds ~1.24 MN·m before bucket, arm or soil resistance. Check reactions, soil, list, freeboard and reach chart separately before treating any pose as rated.
+- Upper lock fixed to guide, lower collar sliding. Grip below, take pressure, release upper, extend vertical pair to push foot down. With foot stopped that pushes hull **up**. Reseat upper in line with a hole, transfer load, release lower and retract it. Reverse to lift a leg. Never withdraw both under load. Use load holding valves, positive pin indication and travel limits. Keep guide steel on the hull and scales on the pole. Only the aft assembly rides with its carrier.
+
+### One scoop, 34 seconds (B order, T range, G angles and seconds, W coordinates)
+
+Absolute angles in the vertical plane of the rotating machine from outward horizontal, positive up. A, S, C run heel to elbow, elbow to bucket pin, pin to tooth. Heel at radius 1, height 2.8. Add vectors of 12, 9 and 2.4 along A, S, C. Yaw positive to port. Ease each interval with one shared fraction for the three angles. Hold yaw during the low motions.
+
+| Seconds | Action ending at | Yaw | A / S / C degrees | Tooth radius, z (m) |
+|---|---|---:|---|---|
+| 0 | Enter raised patch of spoil | 0 | −6 / −61 / −73 | 18.00, −8.62 |
+| 0–3 | Draw in along bottom | 0 | −3 / −78 / −111 | 14.00, −8.87 |
+| 3–6 | Close under load, cut a furrow | 0 | 0 / −98 / −159 | 9.51, −6.97 |
+| 6–12 | Lift clear, shed water, keep load | 0 | 52 / −55 / −122 | 12.28, +2.85 |
+| 12–18 | Brake over near half of hold | 90 | 52 / −55 / −122 | 12.28, +2.85 |
+| 18–21 | Tip, lose clods then drips | 90 | 52 / −55 / −65 | 14.56, +2.71 |
+| 21–23 | Bring empty scoop in | 90 | 52 / −55 / −122 | 12.28, +2.85 |
+| 23–28 | Swing back | 0 | 52 / −55 / −122 | 12.28, +2.85 |
+| 28–34 | Reach out and lower into next strip | 0 | −6 / −61 / −73 | 18.00, −8.62 |
+
+G · Change azimuth slightly **between** passes within the clear cut. Work across strips with overlap, shift the receiving barge along to spread heaps and immerse it as load grows. Leave one side free for the next barge. Drop the load only over open hold. Wet sheen moves down the stick, grit trails from the corners, new mud stays where it lands.
+
+### Walking one station
+
+T gives 5–10 minutes for stepping. G · Example 360 s bow-first after several scoops. Clear the receiving vessel and slack or recover its lines first. Keep people off the working end.
+
+1. 0–60 · Ease preload into flotation with controlled pin transfers, 250 down. Keep rear guide at x −37. Rest teeth on bed ahead at radius 16.
+2. 60–120 · Lift both front legs 1,250 relative to the floating hull. With 500 penetration this gives 750 bottom clearance. Keep the rear planted and carrier held.
+3. 120–210 · Unlock rail dogs. Extend horizontal cylinder, base x −32.5, aft eye x −37 to −40. Hull goes **+3**. Guide with the bucket. For fixed world tooth, C −100°, z −8.75, solve the two arms as radius falls 16 to 13. W · A/S change from −4.17/−67.47 to −0.94/−87.34°. A frozen arm would plough a 3 m trench.
+4. 210–270 · Lock slide, lower front pair until seated. Lift rear leg clear only once front pair holds. Release bucket contact.
+5. 270–330 · Retract and lock unloaded carrier at −37. Replant rear foot. 330–360 · Jack evenly in small increments, verify level and grip, recover 250 freeboard. Bring hopper back under control before cutting.
+6. W · For B's **astern** cut, start at −40, finish at −37, reverse the tooth path, reset unloaded to −40. B extends a differently mounted actuator. With this forward base it retracts for that move. If only part of the travel is used, T allows more bites before resetting.
+
+### Pins, travel and clearances (G geometry, W arithmetic)
+
+Use local (along, up-normal) in each link's plane, in m. Up-normal is its axis rotated +90°. Duplicate outboard pairs on separate cheeks. Eye lengths below come from distances between the following points over 1,000 equal angle-fraction intervals per moving phase, rounded to mm. Include the step poses. This is a planar calculation against envelopes. No app, mesh or collision tool run.
+
+| Drive | Fixed end → moving end | Required pin centres | Suggested closed to open |
+|---|---|---|---|
+| Two boom lifts | upper frame (radius 2.70, z 1.75) → heel + boom (5.50, 0.40) | 3,910–5,795 | 3,750–6,000 |
+| Stick | heel + boom (7.00, 1.40) → elbow + stick (−2.25, 0) | 3,736–5,708 | 3,600–5,900 |
+| Curl | elbow + stick (0.80, 0.85) → rocker tip | 6,614–7,492 | 6,450–7,700 |
+
+G · Put rocker foot 1.50 back from bucket pin along stick. Rocker tip and bucket lug each 1.00 from their pivots in direction C + 105°. Join with 1.50 link. W · Contact closes exactly as a parallelogram throughout, included angle to stick 38–95°, clear of straight toggle. Cylinder length always comes from both pins. Modelling the boom ram as a fixed 3,910 tube between eyes leaves **1,885 mm in air** at lift. A curl stroke of only 800 from 6,614 misses by **78 mm**. Leave rod inside gland even at full extension.
+
+| Where to look | What the proposed motion sweeps, including mistakes to catch (W) |
+|---|---|
+| Bed, x 9.5–18 | Minimum tooth z −8.988 between keys. With design grade −9 this leaves ~12 mm. Draw material proud of grade, e.g. to −8.50, for ~488 mm bite. Treat penetration of loose spoil separately from steel clashes. |
+| Bow and near coaming | During low work yaw zero. Bucket pin radius ≥11.747, less 2.4 envelope still leaves ≥5.847 beyond bow. Turning at the end of curl instead puts tooth y 9.507, 107 mm into the side strip starting at 9.4 and 7.972 m below its +1 top. Interlock on whole bucket clear. |
+| Loaded and empty turn | Pin r 13.550, z 4.884. A 2.4 radius side-profile envelope leaves 1.484 m over +1 rim even through tip. At 90° its near edge y 11.150 clears inner lip y 10.4 by 750 mm. Centre of open hold spans x ±16. Keep heap below +1.5 near landing, check trim each pass. |
+| Counterweight and walkway | Bound turning rear, cab and rail by r 6.0. Guide centred (−9, ±6.4) with half widths 1.6 has nearest corner at r 8.82, margin ~2.82. At yaw 90 the tail faces starboard with 2.4 m to the side. Keep the deck sweep empty. |
+| Front trunks | 1,200 square pole through 1,600 square clear well leaves 200 per face before pads. An uncut deck/bottom puts steel through all 2,900 of boxed hull depth. Continue openings through every floor and tank boundary. |
+| Rear travel | Full slot x −41 to −36, width 1.60, leaves 400 end clearance to pole both ends. A single 1.60 well at start would foul after 200 travel, overrun 2,800. A centreline drive eye would sit 600 inside pole. Use outboard drive at y +1.50 and tie across with carrier frame above deck. |
+| Feet and hoses | Rising the hull by 250 with feet parented to deck pulls each 250 out of its seat. Recompute from bed. Fixing both ends of a straight service hose on the sliding guide and deck without reserve demands 3,000 extra reach. Carry it in a folding chain. |
+
+G · Before accepting solids check cylinder sides against fork cheeks, line bends under pressure, guard gates, underside of stick against both hopper rails, pins at intermediate positions, wave motion and alternate spud/arm lengths. The envelopes do not prove these clearances.
