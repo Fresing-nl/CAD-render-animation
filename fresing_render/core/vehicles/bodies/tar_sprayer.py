@@ -189,7 +189,7 @@ def bar(b, v, g, e):
         b.sheet("WIND SHIELD", "rubber", [(-h, z - .16), (h, z - .16), (h, z + .02), (-h, z + .02)], "front", d + .062, d + .068)
         b.beam("SHIELD RAIL", "tar_dry", (d + .058, -h, z + .03), (d + .058, h, z + .03), .02, .05, .003)
         for s in (1, -1):
-            with b.move("bar_wing." + ("L" if s > 0 else "R"), (d, s * (h + .005), z + .06), "x", s * 96.0, s * 96.0 * (1 - e.out)):
+            with b.move("bar_wing." + ("L" if s > 0 else "R"), (d, s * (h + .005), z + .045), "x", s * 96.0, s * 96.0 * (1 - e.out)):
                 y0, y1 = h + .012, h + .012 + WING
                 b.pipe("SPRAY BAR", "tar", [(d, s * y0, z), (d, s * y1, z)], .042, 16)
                 b.beam("BAR BEAM", "tar_dry", (d - .02, s * y0, z + .085), (d - .02, s * y1, z + .085), .09, .05, .005)
@@ -198,7 +198,7 @@ def bar(b, v, g, e):
                     nozzles(b, *sorted((s * y0, s * y1)), d, z)
             if b.near:                                                    # hoses that bend with the hinge
                 t = math.radians(96.0 * (1 - e.out))
-                turned = lambda y, zz: (h + .005 + (y - h - .005) * math.cos(t) - (zz - z - .06) * math.sin(t), z + .06 + (y - h - .005) * math.sin(t) + (zz - z - .06) * math.cos(t))                    # noqa: E731, B023
+                turned = lambda y, zz: (h + .005 + (y - h - .005) * math.cos(t) - (zz - z - .045) * math.sin(t), z + .045 + (y - h - .005) * math.sin(t) + (zz - z - .045) * math.cos(t))                    # noqa: E731, B023
                 for k, off in enumerate((-.075, -.045)):
                     a1, a2, a3 = turned(h + .06, z + .20), turned(h + .16, z + .17), turned(h + .22, z + .10)
                     b.hose([(d + off, s * (h - .24), z + .10), (d + off, s * (h - .16), z + .18), (d + off, s * (h - .05), z + .22 + .05 * (1 - e.out)), *((d + off, s * a[0], a[1]) for a in (a1, a2, a3))], .014)
@@ -254,7 +254,7 @@ READY = (
     _ready("green", "Green, grey tank", "RAL 6018", "RAL 7035", skin="body"),
 )
 O = Option
-MODULE = Body("tar_sprayer", "Tar sprayer", make, weight=0, version=1, hangs=.42, length=(4.6, 7.4, .05, 5.6), high=high, width=lambda v: 2.50, usual={"rear": ("lamps", "underrun"), "left": ("side_guard",), "right": ("side_guard",)}, gives=("closed", "works"), least=lambda v: 3.0,
+MODULE = Body("tar_sprayer", "Tar sprayer", make, weight=1, version=1, hangs=.42, length=(4.6, 7.4, .05, 5.6), high=high, width=lambda v: 2.53, usual={"rear": ("lamps", "underrun"), "left": ("side_guard",), "right": ("side_guard",)}, gives=("closed", "works"), least=lambda v: 3.0,
               fields=(Field("pose", "Stands", (O("road", "On the road", 9), O("narrow", "Bar down", 0), O("work", "Bar down, its ends folded out", 0))),
                       Field("skin", "The tank's skin", (O("alu", "Bare metal, a stripe in colour", 6), O("body", "Painted", 4))),
                       Field("seat", "Seat for the second man", (O("yes", "Yes", 6), O("no", "No", 4))),

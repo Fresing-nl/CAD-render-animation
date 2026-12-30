@@ -144,7 +144,8 @@ def test_what_belongs_together_is_asked_for():
 
 
 LIKED = {"mixer", "tank_fuel", "tank_milk", "tank_water", "silo", "vacuum", "sweeper", "gritter", "suction_dig", "glass_bank", "food_waste", "feed", "tank_gas",
-         "refuse_side", "refuse_front", "refuse_crane", "refuse_drum"}                       # made again and found good by the owner (0894b, 0894e): Random draws them
+         "refuse_side", "refuse_front", "refuse_crane", "refuse_drum",
+         "cherry_picker", "slide_bed", "heavy_recovery", "tow_truck", "road_works", "hot_box", "tar_sprayer", "road_marking"}                       # made again and found good by the owner (0894b, 0894e, 0894f): Random draws them
 
 
 def test_random_never_picks_them():

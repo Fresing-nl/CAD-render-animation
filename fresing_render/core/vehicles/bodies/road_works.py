@@ -12,6 +12,7 @@ from ._special import floor, rails_strong, tagged_lamp
 
 DECK = SUB + .14
 Y = 1.25
+C = Y - .03                                                  # its side: the drip edge over its doors is what stands out most
 TALL = 1.72                                                 # the cabinet above the deck
 LOCK = .95                                                  # ... and how long
 WELL = (.90, .14, .60, -.26)                                # the cone setter's place: from, to (before the rear end), how wide, its floor
@@ -253,19 +254,19 @@ def make(v):
     if lock:
         shut = "roller" if v.shutters == "roller" else "flap"
         for s in (1, -1):
-            b.lockers("CABINET", "body", .04, .04 + lock, DECK, DECK + TALL, y, 1.2, 1, s, v.doors == "open", "cabinet", hinge="front", inside=shelves, shut=shut)
+            b.lockers("CABINET", "body", .04, .04 + lock, DECK, DECK + TALL, C, 1.2, 1, s, v.doors == "open", "cabinet", hinge="front", inside=shelves, shut=shut)
         for s in (1, -1) if b.near else ():
             for z in (DECK + .22, DECK + .86, DECK + 1.50):
-                b.pipe("CABINET HINGE", "galv", [(.052, s * (y + .010), z - .05), (.052, s * (y + .010), z + .05)], .011, 9)
-            b.box("CABINET DRIP", "galv", (.03, .05 + lock), tuple(sorted((s * y, s * (y + .030)))), (DECK + TALL - .012, DECK + TALL), .003)
+                b.pipe("CABINET HINGE", "galv", [(.052, s * (C + .010), z - .05), (.052, s * (C + .010), z + .05)], .011, 9)
+            b.box("CABINET DRIP", "galv", (.03, .05 + lock), tuple(sorted((s * C, s * (C + .030)))), (DECK + TALL - .012, DECK + TALL), .003)
             if v.doors != "open" and shut == "flap" and b.close:
                 for z in np.arange(DECK + .16, DECK + .36, .035):
-                    b.box("CABINET VENT", "black", (.30, .72), tuple(sorted((s * (y - .001), s * (y + .004)))), (z, z + .014), 0)
-                b.stickers(.24, s * (y + .0005), DECK + .66, "y", s, "wpb")
+                    b.box("CABINET VENT", "black", (.30, .72), tuple(sorted((s * (C - .001), s * (C + .004)))), (z, z + .014), 0)
+                b.stickers(.24, s * (C + .0005), DECK + .66, "y", s, "wpb")
             b.pipe("CABINET STEP", "galv", [(.22, s * (y - .06), SUB), (.22, s * (y - .06), -.34), (.80, s * (y - .06), -.34), (.80, s * (y - .06), SUB)], .016, 9, bend=.05)
             b.box("STEP TREAD", "galv", (.24, .78), tuple(sorted((s * (y - .16), s * (y - .02)))), (-.36, -.335), .004)
-        b.box("CABINET ROOF", "body", (.02, .06 + lock), (-y - .004, y + .004), (DECK + TALL, DECK + TALL + .04), .015)
-        b.sheet("CABINET BACK", "body", rounded([(-y + .03, DECK + .01), (y - .03, DECK + .01), (y - .03, DECK + TALL), (-y + .03, DECK + TALL)], .02, 2), "front", lock + .04, lock + .052)
+        b.box("CABINET ROOF", "body", (.02, .06 + lock), (-C - .004, C + .004), (DECK + TALL, DECK + TALL + .04), .015)
+        b.sheet("CABINET BACK", "body", rounded([(-C + .03, DECK + .01), (C - .03, DECK + .01), (C - .03, DECK + TALL), (-C + .03, DECK + TALL)], .02, 2), "front", lock + .04, lock + .052)
         if b.near:
             for q in (-.95, -.60):
                 b.pipe("ROOF LADDER", "galv", [(lock + .16, q, DECK + .16), (lock + .16, q, DECK + TALL + .10), (lock - .08, q, DECK + TALL + .16), (lock - .16, q, DECK + TALL + .04)], .016, 9, bend=.08)
@@ -335,11 +336,11 @@ def make(v):
         b.out = [p for p in b.out if p.name != "SIGN" or p.mat == "red_hose"]
         if v.board != "none" and stand(v)[0] > .5:                        # its lamps count more than its stripes from far away
             b.out = [p for p in b.out if p.lamp or p.name not in ("WARNING BOARD", "CABINET POST", "CABINET BACK", "TAIL BOARD", "EDGE BEAM", "DISC")]
-    b.boxes = [((L, 2 * y, .55), (-L / 2, 0, DECK + .14)), *([((lock, 2 * y, 1.7), (-lock / 2 - .04, 0, DECK + .86))] if lock else [((.06, 2 * y, 1.2), (-.04, 0, DECK + .6))])]
+    b.boxes = [((L, 2 * y, .55), (-L / 2, 0, DECK + .14)), *([((lock, 2 * C, 1.7), (-lock / 2 - .04, 0, DECK + .86))] if lock else [((.06, 2 * y, 1.2), (-.04, 0, DECK + .6))])]
     if v.board != "none" and stand(v)[0] > .5:
         b.boxes.append(((.08, 2.24, 2.2), (-(L - .23), 0, DECK + 2.1)))
     if lock:
-        b.logo = [(s, -.04 - lock / 2, DECK + 1.25, .84 * lock, .4, y - .002) for s in (1, -1)]
+        b.logo = [(s, -.04 - lock / 2, DECK + 1.25, .84 * lock, .4, C - .002) for s in (1, -1)]
     m = b.done(1)
     for p in m.parts:
         if p.mat == "second":
@@ -584,7 +585,7 @@ READY = (
 FLOORS = {"road_works": floors}
 O = Option
 MODULES = (
-    Body("road_works", "Road works, with an arrow board", make, weight=0, version=2, hangs=.94, length=(3.6, 6.6, .05, 5.2), high=high, width=lambda v: 2.50, usual={"rear": ("lamps", "underrun"), "left": ("side_guard",), "right": ("side_guard",)}, gives=("open", "works"), least=lambda v: 3.0,
+    Body("road_works", "Road works, with an arrow board", make, weight=1, version=2, hangs=.94, length=(3.6, 6.6, .05, 5.2), high=high, width=lambda v: 2.52, usual={"rear": ("lamps", "underrun"), "left": ("side_guard",), "right": ("side_guard",)}, gives=("open", "works"), least=lambda v: 3.0,
          fields=(Field("style", "Behind the cab", (O("lockers", "Cabinet", 6), O("board", "Headboard with a grid", 4))),
                  Field("carries", "Load", (O("cones", "Cones and signs", 5), O("empty", "Empty", 2), O("signs", "Signs, barriers and a generator", 3), O("mixed", "Cones, signs and barriers", 5))),
                  Field("board", "Arrow board", (O("folded", "Folded down", 8), O("left", "Up, pointing left", 0), O("right", "Up, pointing right", 0), O("none", "None", 2), O("corners", "Up, the corners flashing", 0))),

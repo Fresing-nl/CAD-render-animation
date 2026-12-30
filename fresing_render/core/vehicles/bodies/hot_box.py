@@ -297,7 +297,7 @@ def make(v):
     b.pipe("BEACON POST", "stainless", [(g.e + .10, -1.12, SUB), (g.e + .10, -1.12, TOP + .16)], .018, 8)
     b.beacon(g.e + .10, -1.12, TOP + .16, "body_beacon")
     b.work_lamp(g.e + .07, .55, TOP - .10, "deck_work", (-1, 0, -.6), both=True)
-    b.boxes = [((g.e - g.a, 2 * Y, .72), (-(g.a + g.e) / 2, 0, 1.22)), ((g.e - g.a, 1.2, .6), (-(g.a + g.e) / 2, 0, .5)), ((g.a, 2.2, .7), (-g.a / 2, 0, .5)), ((TAIL, 2.2, .06), (-(g.e + g.L) / 2, 0, SUB))]
+    b.boxes = [((g.e - g.a, 2 * Y, .72), (-(g.a + g.e) / 2, 0, 1.22)), ((g.e, 1.5, .7), (-g.e / 2, 0, .5)), ((TAIL, 2.2, .06), (-(g.e + g.L) / 2, 0, SUB))]
     b.logo = [(s, -(g.a + g.e) / 2, 1.24, .6 * (g.e - g.a), .36, Y + .0065) for s in (1, -1)]
     if v.level == "light":
         names = ("HOPPER", "HOPPER WALL", "SIDE CABINET", "HOPPER LID", "HOPPER RIM", "REAR WALL", "REAR DECK", "PLATFORM", "BURNER BOX", "GAS BOTTLE", "TAR TANK", "CHIMNEY", "SIDE STEP", "CHUTE", "SCREW HOUSING", "ARM", "ARM COLUMN", "SPRAY HEAD", "ASPHALT", "PLATE ENGINE", "WARNING BOARD")
@@ -330,7 +330,7 @@ READY = (
     _ready("red", "Red, black arm", "RAL 3020", "RAL 3020", "RAL 9005"),
 )
 O = Option
-MODULE = Body("hot_box", "Pothole mender, hot asphalt", make, weight=0, version=1, hangs=.40, length=(3.8, 5.8, .05, 4.6), high=high, width=lambda v: 2.50, usual={"rear": ("lamps", "underrun"), "left": ("side_guard",), "right": ("side_guard",)}, gives=("open", "works"), least=lambda v: 2.5,
+MODULE = Body("hot_box", "Pothole mender, hot asphalt", make, weight=1, version=1, hangs=.40, length=(3.8, 5.8, .05, 4.6), high=high, width=lambda v: 2.50, usual={"rear": ("lamps", "underrun"), "left": ("side_guard",), "right": ("side_guard",)}, gives=("open", "works"), least=lambda v: 2.5,
               fields=(Field("pose", "Stands", (O("road", "On the road", 9), O("work", "At work", 0), O("open", "Lids open", 0))),
                       Field("kind", "Mends with", (O("chute", "A chute, by hand", 6), O("arm", "An arm that sprays tar and chippings", 4))),
                       Field("stripes", "Red and white boards", (O("yes", "Yes", 8), O("no", "No", 2)))),

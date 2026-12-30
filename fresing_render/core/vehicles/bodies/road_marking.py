@@ -296,7 +296,7 @@ def make(v):
     if v.roof == "yes":
         b.beacon(L - .16, .95, DECK + 2.065, "rear_beacon", both=True)
     b.work_lamp(L - .06, .55, DECK + (1.92 if v.roof == "yes" else 1.12), "deck_work", (-1, 0, -.7), both=True)
-    b.boxes = [((L, 2 * Y, .12), (-L / 2, 0, DECK - .06)), ((ENGINE, 2.2, 1.42), (-ENGINE / 2, 0, DECK + .71)), *[((d1 - d0, 2.04, 1.5), (-(d0 + d1) / 2, 0, DECK + .8)) for d0, d1 in got], ((.7, .6, 1.0), (-(L - .7), .7 if v.seat == "left" else -.7, DECK + .5))]
+    b.boxes = [((L, 2 * Y, .12), (-L / 2, 0, DECK - .06)), ((got[0][1], 2.1, 1.5), (-got[0][1] / 2, 0, DECK + .75)), *[((d1 - d0, 2.04, 1.5), (-(d0 + d1) / 2, 0, DECK + .8)) for d0, d1 in ([(got[1][0], got[-1][1])] if len(got) > 1 else [])]]            # three at most: the engine with the first kettle, the others in one
     if v.kind == "kettles":
         d0, d1 = got[0]
         b.logo = [(s, -(d0 + d1) / 2, DECK + .95, .8 * (d1 - d0), .32, 1.028) for s in (1, -1)]
@@ -402,7 +402,7 @@ READY = (
 O = Option
 MARKS = (("marks", "The marking gear belongs on a road marking truck"),)
 MODULES = (
-    Body("road_marking", "Road marking", make, weight=0, version=1, hangs=.50, length=(5.6, 8.0, .05, 6.6), high=high, width=lambda v: 2.52, usual={"rear": ("lamps", "underrun"), "left": ("marking_guns",), "right": ("marking_guns",)}, gives=("open", "works", "marks"), least=lambda v: 3.0,
+    Body("road_marking", "Road marking", make, weight=1, version=1, hangs=.50, length=(5.6, 8.0, .05, 6.6), high=high, width=lambda v: 2.52, usual={"rear": ("lamps", "underrun"), "left": ("marking_guns",), "right": ("marking_guns",)}, gives=("open", "works", "marks"), least=lambda v: 3.0,
          fields=(Field("pose", "Stands", (O("road", "Shut", 9), O("open", "Kettles open", 0))),
                  Field("kind", "Paint in", (O("kettles", "Two heated kettles", 6), O("tanks", "Upright pressure tanks", 5))),
                  Field("paint", "It marks in", (O("white", "White", 7), O("yellow", "Yellow", 3))),

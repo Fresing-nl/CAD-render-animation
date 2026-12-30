@@ -487,7 +487,7 @@ def make(v):
         b.out = far(b.out)
     b.boxes = [((g.L, 2.43, .22), (-g.L / 2, 0, DECK - .11))]
     if e.lift == 0 and e.turn == 0:
-        b.boxes += [((.9, 1.0, 1.5), (-g.d, 0, DECK + .8)), ((g.hd + TIP, .34, .62), (-(g.hd - TIP) / 2, 0, g.zb + .12)), ((.86, 1.7, 1.1), (-(g.L - .47), 0, g.bz + .55))]
+        b.boxes += [((g.L - g.d + .41, 1.1, 1.4), (-(g.L + g.d - .49) / 2, 0, DECK + .75)), ((g.hd + TIP, .34, .62), (-(g.hd - TIP) / 2, 0, g.zb + .12))]            # turret and basket in one
     if e.lift == 0 and e.turn == 0:                                        # the user's own logo: on the boom, above its hoses
         x0, x1 = -(g.hd - 1.40), -.10
         b.logo = [(s, (x0 + x1) / 2, g.zc + g.h1 * .71, .7 * (x1 - x0), g.h1 * .56, g.w1 / 2 - .002) for s in (1, -1)]
@@ -540,7 +540,7 @@ READY = (
 )
 
 O = Option
-MODULE = Body("cherry_picker", "Cherry picker", make, weight=0, version=2, length=(4.4, 9.0, .05, 5.8), high=tops, width=lambda v: 2.48, gives=("closed", "lifts_people"), least=lambda v: .6,
+MODULE = Body("cherry_picker", "Cherry picker", make, weight=1, version=2, length=(4.4, 9.0, .05, 5.8), high=tops, width=lambda v: 2.50, gives=("closed", "lifts_people"), least=lambda v: .6,
               fields=(Field("pose", "Stands", (O("road", "On the road", 9), O("legs", "Legs out, boom down", 0), O("work", "Boom up over the rear", 0), O("over", "Up and over", 0), O("far", "Far out to the side", 0))),
                       Field("basket", "Basket", (O("fixed", "1.70 m wide", 6), O("wide", "Widens to 3.80 m", 4), O("glass", "Glass fibre tub, for power lines", 1))),
                       Field("deck", "On the deck", (O("sides", "Drop sides", 5), O("chests", "Tool chests", 4), O("plain", "Low rail", 3))),

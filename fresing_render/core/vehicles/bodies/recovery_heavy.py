@@ -404,8 +404,8 @@ def make(v):
         names = ("LOCKER ROOF", "TOP DECK", "BOOM", "BOOM INNER", "TURRET CHEEK", "MAST", "MAST INNER", "ARM SIDE", "ARM INNER", "CROSS BAR", "LEG POST", "SPARE WHEEL", "RAM BARREL", "REAR CUPBOARD", "MIDDLE DECK", "MIDDLE WALL", "LIGHT BRIDGE BAR", "WINCH CHEEK", "ROPE ON DRUM", "SHEAVE PLATE", "HOOK", "ROPE", "LEG BEAM", "WHEEL FRAME", "LEG ROD")
         b.out = [p for p in b.out if p.lamp or p.name in (*names, "LOCKER DOOR", "LOCKER BACK") and p.name not in less]
     b.boxes = [((g.L - .96, 2 * Y, TOP - SUB), (-(g.L - .96) / 2, 0, (TOP + SUB) / 2)), ((g.front, 2 * Y, ROOF - SUB), (-g.front / 2, 0, (ROOF + SUB) / 2)), ((.55, 1.3, 1.5), (-(g.L - .05), 0, .2))]
-    if e.lift == 0:
-        b.boxes.append(((g.L - 1.7, .45, .62), (-(g.L + 1.2) / 2, 0, 1.55)) if v.boom == "turning" else ((g.L - 1.2, .45, .5), (-(g.L + 1.2) / 2, 0, 1.0)))
+    if e.lift == 0 and v.boom == "turning":                                # (the fixed one lies between the lockers; three boxes at most: the tail goes into the lockers' box)
+        b.boxes = [((g.L, 2 * Y, TOP - SUB), (-g.L / 2, 0, (TOP + SUB) / 2)), b.boxes[1], ((g.L - 1.7, .45, .62), (-(g.L + 1.2) / 2, 0, 1.55))]
     b.logo = [(s, -(g.front + g.L - .96) / 2, (SUB + TOP) / 2, .4 * (g.L - 2.4), .4, Y - .002) for s in (1, -1)]
     m = b.done(1)
     zone = {"second": 5, "inner": 5, "works": 6, "works_2": 6}
@@ -449,7 +449,7 @@ READY = (
 )
 
 O = Option
-MODULE = Body("heavy_recovery", "Recovery, boom and underlift", make, weight=0, version=2, hangs=.06, length=(6.0, 8.4, .05, 6.8), high=high, width=lambda v: 2.52, over=OVER, usual={}, gives=("closed", "recovery", "low_tail"), least=lambda v: 1.5,
+MODULE = Body("heavy_recovery", "Recovery, boom and underlift", make, weight=1, version=2, hangs=.06, length=(6.0, 8.4, .05, 6.8), high=high, width=lambda v: 2.55, over=OVER, usual={}, gives=("closed", "recovery", "low_tail"), least=lambda v: 1.5,
               fields=(Field("pose", "Stands", (O("road", "On the road", 9), O("tow", "Underlift out", 0), O("work", "Boom up, on its legs", 0), O("side", "Lifting to the side", 0))),
                       Field("boom", "Boom", (O("fixed", "Fixed, along the truck", 6), O("turning", "Turning, three sections", 4))),
                       Field("grip", "Grips with", (O("forks", "Axle forks", 6), O("frames", "Wheel frames", 4))),

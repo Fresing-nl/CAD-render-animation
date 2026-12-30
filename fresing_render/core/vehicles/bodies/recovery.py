@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 from ..paint import Ready
 from ..truck_frame import Body, Field, Option
+from ..kit import rbox
 from ._booms import SUB, Rig, circle, hull, math, np, onto, rect, rounded, turn
 from ._special import floor, rails_strong
 
@@ -386,6 +387,10 @@ def make(v):
         elif v.carries == "crate":
             w = min(2.7, g.L - 2.0)
             b.boxes.append(((w, 1.9, 1.32), (-1.0 - w / 2, 0, Z + .66)))
+    else:                                                                  # slid back, or tipped to the road: the bed turned about its hinge, far away too
+        R, c = turn("y", -g.tip * e.tip), np.array([-g.hinge[0], 0, g.hinge[1]])
+        for size, at in (((g.L, 2 * g.y, .20), (-g.L / 2, 0, Z - .08)), ((.07, 2.4, g.head), (-.055, 0, Z + g.head / 2))):
+            b.far.append(rbox("FAR", "alu", size, (at[0] - g.far * e.slide, *at[1:]), 0, 0).moved(R, c - R @ c))
     m = b.done(1)
     for p in m.parts:
         if p.mat in ("second", "works"):
@@ -537,7 +542,7 @@ READY = (
 )
 
 O = Option
-MODULE = Body("slide_bed", "Recovery, sliding bed", make, weight=0, version=2, hangs=1.02, length=(5.0, 8.0, .05, 6.2), high=high, width=lambda v: 2.50, usual={"rear": ("lamps",), "left": ("side_locker",), "right": ("side_locker",)}, gives=("closed", "recovery"), least=lambda v: 2.5,
+MODULE = Body("slide_bed", "Recovery, sliding bed", make, weight=1, version=2, hangs=1.02, length=(5.0, 8.0, .05, 6.2), high=high, width=lambda v: 2.50, usual={"rear": ("lamps",), "left": ("side_locker",), "right": ("side_locker",)}, gives=("closed", "recovery"), least=lambda v: 2.5,
               fields=(Field("carries", "Load", (O("none", "Empty", 5), O("car", "A car", 5), O("crate", "A machine in its crate", 2))),
                       Field("car", "Which car", (O("hatch", "Hatchback", 5), O("small", "Small car", 3), O("saloon", "Saloon", 3), O("estate", "Estate", 3), O("suv", "SUV", 3))),
                       Field("car_paint", "Its colour", (O("red", "Red", 3), O("silver", "Silver", 4), O("white", "White", 4), O("blue", "Blue", 3), O("dark", "Black", 4))),

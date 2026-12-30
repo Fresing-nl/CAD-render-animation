@@ -181,3 +181,54 @@ def test_a_long_reach_is_behind_the_truck_only(i, kw):
     """What hangs out behind never comes forward of the body's front wall or beside the truck."""
     lo, hi = span(draw("body", i, "close", **kw)[1])
     assert hi[0] <= .02 and max(abs(lo[1]), hi[1]) <= 1.30
+
+
+# ------------------------------------------------------------------------------------------------ the second AI's findings (0976/b), for every kind and choice
+@pytest.mark.parametrize("i,k", [(i, k) for i, got in BODIES.items() for k in range(len(got))])
+def test_the_body_for_far_away_is_a_few_boxes(i, k):
+    """Road marking had 60 triangles there; 44 is the most for a body."""
+    from fresing_render.core import vehicles as V
+    from fresing_render.core.vehicles import bake
+    from truck_special_sheet import spec
+    wished = {a: b for a, b in own("body", i, k).items() if (a, b) != ("carries", "car") or i != "slide_bed"}              # (a bed goes down empty)
+    sp = spec(" ".join([i, *(f"{a}={b}" for a, b in wished.items())]))[0]
+    p = next(p for p in F.FRAME.layout(sp).pieces() if p.kind == "body")
+    far = np.asarray(bake.bake_piece(p, F.BUDGET, F.FAR["body"], levels=("near",))["far"]["V"], float).reshape(-1, 3)
+    assert 12 <= len(far) // 3 <= F.FAR["body"] == 44
+    assert np.ptp(far[:, 0]) > .75 * p.v.length and np.ptp(far[:, 1]) > 1.4 and V.problems(sp) == []
+
+
+@pytest.mark.parametrize("i", BODIES)
+def test_on_the_road_nothing_is_wider_than_it_says(i):
+    """The road works' cabinet stood 2.56 m wide and said 2.50; levers, lamps, nozzles and ladders of the others too."""
+    m = F.module("body", i)
+    every = [{}] + [{f.id: o.id} for f in m.fields if f.id not in ("pose", "doors") for o in f.options]                  # a door that stands open is wider
+    for more in every:
+        if more.get("board") in ("left", "right", "corners"):
+            continue
+        v, mo = draw("body", i, "close", **more)
+        wide = {p.name: round(2 * float(np.abs(p.V[:, 1]).max()), 3) for p in mo.parts}
+        assert m.width(v) <= 2.55 and {n: w for n, w in wide.items() if w > m.width(v) + .008} == {}, more
+
+
+def test_the_lenses_of_chequer_plate_lie_on_the_plate():
+    """With their undersides in the plate's own plane a picture shows black lozenges: in every body, also the older ones."""
+    from fresing_render.core.vehicles.bodies import _booms, _works
+    v, _m = draw("body", "tow_truck", "close")
+    for kind in (_works.Works, _booms.Rig):
+        b = kind(v)
+        b.chequer((0, .5), (0, .5), .30)
+        z = np.concatenate([p.V for p in b.out])[:, 2]
+        assert .3003 < z.min() < .3010 and z.max() < .304
+
+
+@pytest.mark.parametrize("pose", ["back", "down"])
+def test_a_bed_that_is_out_is_there_far_away_too(pose):
+    """Slid back or tipped, the bed was gone at Far."""
+    from fresing_render.core.vehicles import bake
+    from truck_special_sheet import spec
+    p = next(p for p in F.FRAME.layout(spec(f"slide_bed pose={pose}")[0]).pieces() if p.kind == "body")
+    far = np.asarray(bake.bake_piece(p, F.BUDGET, F.FAR["body"], levels=("near",))["far"]["V"], float).reshape(-1, 3)
+    from fresing_render.core.vehicles.modular import model_of
+    bed = np.concatenate([q.V for q in model_of(p, "close", False, F.BUDGET).parts if q.name.startswith("BED")])
+    assert len(far) // 3 <= 44 and np.abs(far.min(0) - bed.min(0)).max() < .25 and np.abs(far.max(0) - bed.max(0))[:2].max() < .25

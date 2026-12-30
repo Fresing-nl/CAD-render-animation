@@ -254,7 +254,7 @@ def make(v):
     if v.level == "light":
         names = ("BOOM", "BOOM INNER", "BOOM STAND", "LIFT ARM", "LIFT INNER", "LIFT BAR", "CLAW", "BRIDGE", "BRIDGE BAR", "LOCKER ROOF", "REAR CORNER", "DECK", "SHEAVE PLATE", "WINCH CHEEK", "DOLLY FRAME", "CAR", "ROPE", "RAM BARREL")
         b.out = [p for p in b.out if p.lamp or p.name in names or p.name.startswith("LOCKER")]
-    b.boxes = [((g.L - .92, 2 * Y, g.box - SUB), (-(g.L - .92) / 2, 0, (g.box + SUB) / 2)), ((.10, 2.1, .85), (-.10, 0, 1.18)), ((g.boom, .34, .3), (-(g.pin[0] + g.boom / 2), 0, .95)), ((.25, 1.76, 1.1), (-(g.L - .05), 0, .1))]
+    b.boxes = [((g.L - .92, 2 * Y, g.box - SUB), (-(g.L - .92) / 2, 0, (g.box + SUB) / 2)), ((g.boom, .34, .3), (-(g.pin[0] + g.boom / 2), 0, .95)), ((.25, 1.76, 1.1), (-(g.L - .05), 0, .1))]
     b.logo = [(s, -(g.L - .92) / 2, (SUB + g.box) / 2, .6 * (g.L - 1), .3, Y - .002) for s in (1, -1)]
     m = b.done(1)
     zone = {"second": 5, "inner": 5, "works": 6}
@@ -299,7 +299,7 @@ READY = (
 )
 
 O = Option
-MODULE = Body("tow_truck", "Tow truck, wheel lift", make, weight=0, version=1, over=OVER, hangs=.06, length=(4.0, 5.4, .05, 4.4), high=high, width=lambda v: 2.46, usual={}, gives=("closed", "recovery", "low_tail"), least=lambda v: 1.5,
+MODULE = Body("tow_truck", "Tow truck, wheel lift", make, weight=1, version=1, over=OVER, hangs=.06, length=(4.0, 5.4, .05, 4.4), high=high, width=lambda v: 2.51, usual={}, gives=("closed", "recovery", "low_tail"), least=lambda v: 1.5,
               fields=(Field("pose", "Stands", (O("road", "On the road", 9), O("lift", "Wheel lift down", 0), O("tow", "With a car on the lift", 0), O("work", "Boom up", 0))),
                       Field("car", "Which car", (O("hatch", "Hatchback", 5), O("small", "Small car", 3), O("saloon", "Saloon", 3), O("estate", "Estate", 3), O("suv", "SUV", 3))),
                       Field("car_paint", "Its colour", (O("silver", "Silver", 4), O("red", "Red", 3), O("white", "White", 4), O("blue", "Blue", 3), O("dark", "Black", 4))),
