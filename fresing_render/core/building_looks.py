@@ -286,7 +286,7 @@ CLOSE_RECIPES = frozenset({"brick", "render", "limewash", "ashlar", "rubble", "c
                            "canvas", "glass_room", "glass_frosted", "glass_dark"})
 
 # Distances in metres on the real faces, written only on a close copy.
-LOCAL = "fr_close_local"       # corner: x and y along the two sides, height above member's lowest corner
+LOCAL = "fr_close_local"       # corner: x and y along the two sides, height on uprights, 1 elsewhere
 SECTION = "fr_close_section"   # face: lengths of the sides, 1 for the end of a member
 CANVAS = Look("canvas", "Canvas", ("cloth",), "canvas",
               {"red": "#a63a30", "green": "#2f5a4a", "blue": "#35506e", "cream": "#e2d8c2",

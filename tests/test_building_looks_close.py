@@ -56,7 +56,7 @@ def test_real_ends_and_edges_are_local_and_only_on_close_copy():
         w, h, end = close.attributes[BL.SECTION].data[f.index].vector
         assert bool(end) == (abs(f.normal.x) > .9)
         coords = np.array([close.attributes[BL.LOCAL].data[i].vector[:] for i in f.loop_indices])
-        assert np.allclose(coords.min(0), 0)
+        assert np.allclose(coords.min(0)[:2], 0)
         assert np.allclose(coords.max(0)[:2], [w, h])
     assert np.array_equal([v.co[:] for v in close.vertices], [v.co[:] for v in me.vertices])
     assert not close.validate()

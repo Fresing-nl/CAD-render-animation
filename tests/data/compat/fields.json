@@ -19615,6 +19615,18 @@
    ],
    "kind": "derived"
   },
+  "fr_close_local": {
+   "files": [
+    "core/building_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_close_section": {
+   "files": [
+    "core/building_looks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_cnc": {
    "files": [
     "blender/gcode.py",
@@ -21280,6 +21292,12 @@
    "kind": "derived"
   },
   "fr_house_age": {
+   "files": [
+    "blender/building_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_house_close": {
    "files": [
     "blender/building_looks.py"
    ],
