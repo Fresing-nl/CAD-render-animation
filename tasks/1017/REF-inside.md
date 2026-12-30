@@ -4,6 +4,26 @@
 
 ## What changes with size
 
+### Real choices side by side
+
+**Manufacturer sheets opened.** Links in this table go directly to the Volvo fact sheets. Heights are clear interior height / height over the raised middle, converted from cm to mm. Bed sizes are fore-aft width × length across cab × thickness in mm from the specification tables. These are examples by cab code. They take precedence over illustrative furniture guesses below for that model. Outside roof lines alone do not measure floor height.
+
+| Example | Heights | What changes and what stays |
+| --- | --- | --- |
+| FH Aero [sleeper](https://stpi.it.volvo.com/STPIFiles/Volvo/FactSheet/FH-ASLP_Eng_03_339822581.pdf) | 1710 / 1620 | Maximum lower bed 815 × 2000 × 160. Fixed or reclining. No upper dimension listed. Door 75°. |
+| FH Aero [high](https://stpi.it.volvo.com/STPIFiles/Volvo/FactSheet/FH-AHSLP_Eng_03_339811878.pdf) | 2050 / 1960 | Same lower maximum, optional upper 700 × 1900 × 100. Door still 75°. |
+| FH Aero [extra high](https://stpi.it.volvo.com/STPIFiles/Volvo/FactSheet/FH-AXHSL_Eng_03_339811898.pdf) | 2200 / 2110 | Same bed envelopes and door angle as high. More headroom. Outer under-bed bins accessible from outside, fridge optional. |
+| FMX [day](https://stpi.it.volvo.com/STPIFiles/Volvo/FactSheet/FMX-DAY6_Eng_02_339811877.pdf) | 1640 / 1200 | Optional passenger bench for two with belts. Tunnel storage option and rear cupboard with shutter. Door 79°. |
+| FMX [low sleeper](https://stpi.it.volvo.com/STPIFiles/Volvo/FactSheet/FMX-LSL6_Eng_02_339811891.pdf) | 1480 / 1040 | Fixed lower bed 700 × 2000 × 125 or 160. Roof lower than day despite bed. Still 79°. |
+| FM Electric [sleeper](https://stpi.it.volvo.com/STPIFiles/Volvo/FactSheet/FME-SLP6_Eng_02_339513725.pdf) and [high](https://stpi.it.volvo.com/STPIFiles/Volvo/FactSheet/FME-HSL6_Eng_02_338876022.pdf) | 1640 / 1200 and 2010 / 1570 | Same fixed lower sizes as FMX low. High adds 600 or 700 × 1900 × 100 upper. Both doors 79°. The sleeper sheet's introduction says day despite its heading, bunk description and specification. |
+| FM [Low Entry](https://stpi.it.volvo.com/STPIFiles/Volvo/FactSheet/FMLE-CR_Eng_03_339513728.pdf) | Flat floor | Kneels 104 mm. Door 82°. Three front stores with integrated visor, rear upper shelves and a tool box behind driver for jack and charging cable. The sheet's text says “1575 cm” while the sketch labels 1575. Exclude that suspect unit from sizing. |
+| FL [day](https://stpi.it.volvo.com/STPIFiles/Volvo/FactSheet/FL-DAY2_Eng_03_337547153.pdf) and [Comfort](https://stpi.it.volvo.com/STPIFiles/Volvo/FactSheet/FL-SSLP2_Eng_03_337548976.pdf) | Both tilt 55° | Two entry steps. Comfort offers short-stop bed 780 × 2000 × 90 or bed 580 × 2000 × 135. Whole bed lifts to reach three storage sections. Do not equate thinner with narrower. |
+| FL [crew](https://stpi.it.volvo.com/STPIFiles/Volvo/FactSheet/FL-CREW2_Eng_03_337547152.pdf) | Tilts 40° | Four rear places, single or double front passenger seat, up to seven including driver. Rear bench has lap belts on this sheet. Two front lockers above glass plus four DIN bays. Four window-control panels. Twin tilt cylinders, manual tilt and safety support stored in bench. |
+
+**The biggest floor difference** in these pairs is easy to miss. Subtract the two clear heights. FH Aero gives a 90 mm rise in each roof, FMX and the regular FM Electric examples give 440 mm, and the low-entry electric has a flat floor. Changing propulsion alone cannot pick the tunnel. The shared dashboard, controls and bed hardware can keep their sizes while the lower centre console and the fridge opening have to change.
+
+### What the project shells allow
+
 **Read in the project** at ea0050745, in [the six cab definitions](../../fresing_render/core/vehicles/cabs/) and [the origins of their dimensions](../0883/REF-cabs.md). These are changes to the app's outer shell in mm, calculated from its metre values. **Furniture choices are inferences** pending the clear space inside.
 
 | Family and change | What moves | What that buys |
