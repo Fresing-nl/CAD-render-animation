@@ -33,7 +33,7 @@ task 1018b · claude/modest-brahmagupta-es99dw · 365d2ca729ea67e29d6c81b19eea27
 
 ## On the train
 
-train 0.2.740 · train/0.2.740 · e914865ea735ac8a17b51c39e67927fc857d9401 · tasks 0941, 0988, 1006i, 1006e, 1016a · started 30 Dec 22:38
+train 0.2.740 · train/0.2.740 · e914865ea735ac8a17b51c39e67927fc857d9401 · tasks 0941, 0988, 1006i, 1006e, 1016a · started 30 Dec 22:38 · re-runs 1
 task 0941 · claude/great-gauss-nb802k · 9a63c2ced3ae7bea5c911aa35f715a65a5a2181d · run 52754150873 · queued 30 Dec 15:52
 task 0988 · task/0988-lessons-cost-nothing · a8b10a276c0dfbb34336e04c51ac96d584bc6a10 · run 52759434813 · queued 30 Dec 15:53
 task 1006i · task/1006i-nothing-stays-behind · 297f4ee37fdbb492e3926c3563ee8fd48add26a1 · run 52759629250 · queued 30 Dec 15:53
