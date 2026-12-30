@@ -193,3 +193,73 @@ Reproduced all four on 200ee0c55. Six cases failed first, including PRIVATE-42 w
 Linux, Blender 5.2.3. 99 passed, one browser test skipped then passed with the same camera assertions in installed Chromium serving the page in memory. All 24 customer tests passed again after the last zip guard. Guide built and checked, precheck passed. Two [full run] pushes. Run 52587236877 found a stale PC check fingerprint in Linux suite 90. Regeneration changed just web3d_film and both split tests passed locally. GPT-6, actual picker variant and effort unavailable. The requested Medium fit.
 
 The stock PC check timed out starting Chromium. With a local Playwright launcher in its place the Film PC check passed (126 frames, worst 2.17 mm and 0.020°). No launcher changes committed.
+
+## Report 0984b – reading, travel, tool change and chips
+
+All nine findings and both smaller points reproduced on 4251defe6. Checked code meanings against the LinuxCNC 2.9.4 manual, including §§2.5.2.5, 4.4.2.12, 11.2.2, 11.5.4–5, 11.5.28, 11.6.6 and 11.7.9. The tests name the references.
+
+- Full circles in three planes and both units, the helix limited by its third axis (100 s minimum) and pure rotation (90 s in inches too) now agree. Repeated comments keep table sizes. A changed subroutine gave the 51 mm warning on the next Build. Programs with external calls are read again, including failed calls.
+- Arc extrema gave 1.020 mm and 5 mm beyond travel. Build uses the changer legs and the same length adjustment as the joint keys. The evaluated changer reached X150, with a 50 mm warning. The longer tool reached Z70, 20 mm past travel. Skipped moves, changing-radius spirals and TCP motion between keys are flagged as incomplete. A 0.02 mm overrun stays visible. Zero lift still drops and picks up the tools.
+- Ramp chips went from 1,437.06 to 1,788.18 mm³ against 1,785.40 by geometry at 0.25 mm cells. A ball ramp also matched independent imprints. The cut-face test bounds the combined area of top slivers to one square micron and still checks their height.
+
+Linux, Blender 5.2.3. 305 area tests passed, including queued renders. All 18 public program examples checked played the same over 5,729 frame intervals at 24 fps, comparing XYZ and ABC at each frame. The owner's private demo program was unavailable. No Windows, physical controller or machine test. Local precheck passed. Codex GPT-6, requested GPT-6.3 Astra · High. Exact picker settings unavailable. High suits the risk. No subagents.
+
+## Report 0985 – Joints
+
+Built on `10b8b6e6e` in `task/0985-joints-say-it`. Codex (GPT-6). The brief calls for GPT-6.3 Astra · High. The exact picker and effort are unavailable here. High was appropriate for the geometry.
+
+- Repeated all four of 0977c before editing. Ten checks failed and the slower film warned as expected.
+- The 2.4 s turn now warns between frames 31 and 32. The solver tests the closest and furthest positions of directly driven pin and track loops once, then checks whether the drive crosses a gap. It keeps the original steps and assembly history. This does not prove continuous closure for arbitrary chains solved by Newton.
+- On the doubled model Follow now agrees with Drive at 570 mm. Both ends of the ±3° move are reported (85.49 and 274.25 mm), as is the 2861.12 mm reached out of 4000 mm. The step check, Build and the built step and joint show the cut.
+- The first joint used to shift the wheel 524.52 mm. Unequal scales are refused before changing the parents. Uniform scales and mirrors keep the pose. Updated the three 4 Motion guide sections for these visible changes.
+- Linux, bpy 5.2.3. 300 random loops and 300 random stacks against independent geometry (0.01 mm for the stacks). Four-bar, slider-crank, scissor, luffer and stacked slides at 25 fps, 51 frames each. All 255 sets of mesh transforms and all pixels matched the original (Cycles CPU, 160 × 120, one sample).
+- Build on the test four-bar with 3000 extra moving parts, 3085 objects, 301 frames. Separate batches varied (611 vs 681 ms). Alternating the two builds on the same three Linux CPUs, four warm-ups and 40 timed runs each, median 700 ms before and 687 ms after. Within 5%.
+- 333 related tests passed, plus 15 new tests and 24 guide checks across runs. The guide built. The browser check used Playwright to load the generated HTML into Chromium in memory because this machine blocks file URLs. The original browser assertions ran unchanged.
+- First full run 52588736653 passed Windows but found two Linux failures. The workshop crane's hook accumulated 0.00000125 of scale rounding. The guard now uses the joint module's existing tolerance. All 30 workshop crane light and reach tests passed together.
+- Updated only the four changed warning lists in the 0585g test fixture. On this machine two crane sets also differ from the saved key counts on untouched main. Compared all 4007 curves across those two and the four changed sets with a fresh build of the base commit here. They match exactly. All 16 sets match the expected warnings and frame ranges.
+- Second `[full run]` requested for both fixes. No queue or merge.
+
+### 0987b – The queue keeps what was queued
+
+Started at 1000h, b57a02e31. GPT-6 Codex, requested GPT-6.3 Astra · Medium. The exact picker
+settings are unavailable. Medium suited the brief. No subagents.
+
+- Repeated all six of 0977f. The two pictures both used 85 mm and both paints came out blue.
+  After saving and reopening the queue copy, the renderer now sees 35 and 85 mm and the red and
+  blue shaders in order, also for paint on a built film. The ordinary camera stays editable. The
+  queue removes its hidden copy with the job. Zooming from 35 to 120 mm now measures again.
+- The 72 frames at 6–9 s still counted after shortening a 10 s film. Tried 2 s and 8 s. Neither
+  the film nor its Time test will render a shortened substitute. The row tells you to choose
+  the piece again, even with a time still in the cache.
+- Lift disappeared at frame 13 though it was on screen through 36. We now cut the finished
+  caption times to the piece. A one-frame Time test missed Boom and could also miss a caption.
+  Both now appear. The row warns when PNG frames leave labels and weld symbols out.
+- 0977a. The 11-frame piece visited all 500 frames for labels. Now it visits 51–61 at their
+  original times. The closed ground at frame 1 already worked. A real queue render now checks
+  the still against the first and last film pictures. The slide instructions already say to
+  Shift+click the moving subassemblies and avoid the top row in 060-cables.md.
+- 0998b 4. At frame 266 the changed trolley route went through silently. The saved view now
+  remembers a digest of its film's drive steps. A change warns in progress and on the row.
+  The drive can still move the part. Older views have no digest to compare.
+- Other files needed were quick_look.py, which shared the caption and label calculations,
+  and the queue and Time test guides (120-queue.md and 150-queue-time-test.md) for what the
+  user sees. The compatibility inventory records the derived drive check. No version change.
+
+**30 Dec.** The 12 new regression cases failed before their fixes. The wider queue, film,
+Quick look, label and video checks passed locally (114 in the largest group). Run 52665946870
+also exercised the original 1000h panel and failed in renderserver. Merged the corrected
+1000h at 3e7db330e. The other failure was in the simulated PNG renderer for pacing. Repeated
+all four failures locally. The fixture has no add-on settings and now supplies the answer
+that there are no labels. The nine pacing checks and both label cases then passed.
+
+Linux, bpy 5.2.3 CPU. After the merge, 33 queue, ground, compatibility and panel checks passed.
+Precheck and all 24 guide checks passed, including Chromium with the HTML loaded in memory.
+No missing tooltips. No local Windows or GPU check. One replacement full run authorized after
+the failed checkpoint.
+
+**Run 52669209052 on 252c0848f.** The panel and pacing checks passed. 157 jobs passed.
+GitHub stopped Linux test suite 49 after 19 minutes and cancelled the run. Ran all 32 files
+locally in separate processes. 595 cases passed. Two undo tests for loops and deck cranes
+skipped because the local standalone Blender is 4.3.2 and only the Python module is 5.2.3.
+GitHub refused the job retry with HTTP 403. The lead needs to retry
+[only suite 49 and its verdict](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52669209052/job/163001856799).

@@ -36,6 +36,12 @@ def test_the_queue_gives_the_same_picture(sc, tmp_path):  # noqa: F811
     s.queue.clear()
     queue.add_job(sc, "ANIMATION", animation=a.name)
     s.queue[0].quality = "draft"
+    # A queued still of the shut cut must not fall back to the manual Open slider.
+    sc.frame_set(1)
+    C.refresh(sc)
+    s.out_format, s.out_resolution, s.quality = "square", "preview", "draft"
+    assert bpy.ops.fresing.queue_add(kind="STILL") == {"FINISHED"}
+    still_id = s.queue[-1].job_id
     bpy.ops.wm.save_as_mainfile(filepath=str(tmp_path / "cut.blend"))
     qdir = queue_wait.start(queue, bpy.context)
     queue_wait.until_done(queue, sc)
@@ -45,6 +51,11 @@ def test_the_queue_gives_the_same_picture(sc, tmp_path):  # noqa: F811
     names = sorted(f for f in os.listdir(job.output) if f.endswith(".png"))
     first, last = (pixels(os.path.join(job.output, n)) for n in (names[0], names[-1]))
     assert (np.abs(first - last).max(axis=2) > 30).mean() > 0.05                  # (it opened)
+    still = next(j for j in s.queue if j.job_id == still_id)
+    assert still.status == "DONE", (still.message, queue.log_tail(qdir, 40))
+    shut = pixels(still.output)
+    assert (np.abs(shut - first).max(axis=2) > 40).mean() < 0.01
+    assert (np.abs(shut - last).max(axis=2) > 40).mean() > 0.05
     sc.frame_set(sc.frame_end)
     C.refresh(sc)
     mine = str(tmp_path / "app.png")

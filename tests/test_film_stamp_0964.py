@@ -45,7 +45,7 @@ def windows_times(monkeypatch, path):
     monkeypatch.setattr(file_marks, "os", fake)
 
 
-@pytest.mark.parametrize("change", ["collection", "shape", "picture", "overlap"])
+@pytest.mark.parametrize("change", ["collection", "shape", "picture", "uv", "overlap"])
 def test_resume(tmp_path, monkeypatch, change):
     sc, a = crane(tmp_path)
     bpy.context.view_layer.update()
@@ -55,12 +55,17 @@ def test_resume(tmp_path, monkeypatch, change):
     off.hide_render = True
     path = tmp_path / "board.png"
     monkeypatch.setattr(ops_import, "cache_root", lambda: str(tmp_path))
-    if change == "picture":
+    if change in ("picture", "uv"):
         write_png(path, (255, 0, 0))
         os.utime(path, (1e9, 1e9))
         windows_times(monkeypatch, path)
         ob = board(sc, "Sign", bpy.data.images.load(str(path)), at)
         ob.rotation_euler = sc.camera.rotation_euler
+        if change == "uv":
+            layers = ob.data.uv_layers
+            for point in layers.new(name="Flat").uv:
+                point.vector = (0.18, 0.05)
+            layers[0].active_render = True
     else:
         bpy.ops.mesh.primitive_cube_add(size=1.2, location=at)
         ob = bpy.context.object
@@ -90,6 +95,8 @@ def test_resume(tmp_path, monkeypatch, change):
             elif change == "shape":
                 for pt in sc.objects["Box"].data.shape_keys.key_blocks["Shift"].data:
                     pt.co.x += 4
+            elif change == "uv":
+                sc.objects["Sign"].data.uv_layers["Flat"].active_render = True
             elif change == "overlap":
                 sc.fresing.lead_overlap = 20
         rendered.clear()
