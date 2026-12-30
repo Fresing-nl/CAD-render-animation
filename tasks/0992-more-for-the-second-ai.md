@@ -151,3 +151,29 @@ Made-up scenes of **2,000, 10,000, 25,000 and 100,000 parts** (the makers: `tool
 ---
 
 ## Reports
+
+### 0994c and d – sea and ships, water and what floats
+
+Built in order on `task/0994cd-notice` from `4cef50a85`. Only new tests. The brief names GPT-6.3 Astra · Medium. The session identifies itself as GPT-6 Codex without a more specific model or effort setting. Medium looks suitable for these hand checks.
+
+| Part and core file | Breaks | Seen before | Seen with new tests |
+| --- | ---: | ---: | ---: |
+| c · sea | 80 | 62 | 80 |
+| c · vessel_motion | 62 | 50 | 62 |
+| c · wake | 51 | 39 | 51 |
+| **c total** | **193** | **151** | **193** |
+| d · weather | 40 | 35 | 36 |
+| d · underwater | 36 | 27 | 36 |
+| d · coolant | 31 | 15 | 30 |
+| d · float_body | 50 | 26 | 50 |
+| **d total** | **157** | **103** | **152** |
+
+One arithmetic operator at a time in a fresh in-memory copy, keeping the grouping. Swapped + and −, changed × to +, division to multiplication and powers to multiplication. Before counts use selected core tests from test_sea, test_sea_spec, test_vessel_motion, test_vessel_motion_spec, test_wake, test_wake_independent, test_weather_core, test_weather_independent, test_underwater, test_coolant_core and test_float_body. Twelve wake changes already rejected a valid track while collecting the independent tests. Replayed all 96 misses against the new tests.
+
+- `tests/test_notice_sea.py` catches 42 more, including the direction and energy of crossing waves, the phase at an offset hull and drift in a cross-current.
+- `tests/test_notice_water.py` catches 49 more, including light through water, the first and last frames of mist and cutting, hose directions, inertia and turns about tilted axes.
+- Five made no visible difference. In weather.py the hour angle shifted by 24 hours (215), the bearing by 360° (218), or the wrap by 360° before taking the remainder (230, 306). In coolant.py:352 the tip direction already has unit length, so multiplying by its length gives the same direction as dividing, within rounding.
+
+On the four-core Linux machine the 12 sea tests took 0.21 s and the 11 water tests 0.25 s separately, 0.39 s together. Existing area files passed (168 for c, 87 for d). No fault found on unchanged code. One [GitHub full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52612245439) for both parts at `f61e90f5c` passed (178 green, 8 skipped, 82.2 minutes).
+
+READY FOR THE LEAD: `task/0994cd-notice`
