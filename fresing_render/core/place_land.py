@@ -6,6 +6,7 @@ or where two parcels overlap. Never cut the input terrain or change its plants h
 """
 from __future__ import annotations
 
+import copy
 from importlib.util import find_spec
 import json
 import math
@@ -15,7 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import geo, real_place, real_roads, real_shapes as P, real_tables, real_water
+from . import geo, mapdata, real_place, real_roads, real_shapes as P, real_tables, real_water
 
 RULES = json.loads(Path(__file__).with_name("place_land_rules.json").read_text(encoding="utf-8"))
 USES = {"farmland": "field", "meadow": "meadow", "pasture": "meadow", "orchard": "orchard",
@@ -29,7 +30,7 @@ FARMS = {"field", "meadow", "orchard", "vineyard"}
 def fence_settings(piece):
     """Arguments for an area_pieces.Fence after a move, rotation or resize."""
     c, s = math.cos(piece["turn"]), math.sin(piece["turn"])
-    x, y = piece["place"]
+    x, y = piece["place"][:2]
     length, _, height = piece["size"]
     return dict(id=piece["id"], height=height,
                 points=[(x + c*d, y + s*d) for d in (-length/2, length/2)],
@@ -39,15 +40,15 @@ def fence_settings(piece):
 
 def parking_settings(piece):
     """The editable car_parks.plan spec. The car park makes its own islands and bays."""
-    x, y = piece["place"]
+    x, y = piece["place"][:2]
     length, width, _ = piece["size"]
-    return dict(id=piece["id"], x=x, y=y, length=length, width=width, turn=piece["turn"],
+    return dict(id=piece["id"], x=x, y=y, z=piece["place"][2], length=length, width=width, turn=piece["turn"],
                 trees=True, lamps=False, barriers=False, surface=piece["surface"], seed=piece["seed"])
 
 
 def mark_settings(piece):
     """Arguments for workshop_marks.Mark in metres, relative to the terrain origin of the place."""
-    x, y = piece["place"]
+    x, y = piece["place"][:2]
     a, b, _ = piece["size"]
     c, s = math.cos(piece["turn"]), math.sin(piece["turn"])
     return dict(id=piece["id"], kind="line", line=0.1, closed=piece["closed"], look="marking_white",
@@ -71,7 +72,7 @@ def mask(t, piece):
     out = np.zeros(t.shape, bool)
     x, y, angle, length, width = piece["frame"]
     scale = np.array(piece["size"][:2]) / [length, width]
-    if [x, y] == piece["place"] and angle == piece["turn"] and np.all(scale == 1):
+    if [x, y] == piece["place"][:2] and angle == piece["turn"] and np.all(scale == 1):
         for r, i, j in piece["runs"]:
             out[r, i:j] = True
         return out
@@ -107,7 +108,7 @@ def _outlines(th, arrays, rect):
 
 
 class _Ground:
-    def __init__(self, pl, m):
+    def __init__(self, pl, m, waters):
         self.t = t = pl.terrain
         self.g = g = P.Grid.of(t)
         self.owner = np.zeros(g.shape, np.int32)
@@ -116,6 +117,9 @@ class _Ground:
             self.wet |= pl.sea_points
         if pl.sea is not None:
             self.wet |= t.h < pl.sea
+        if waters is not None:
+            for body in waters.bodies:
+                self.wet[body.win] |= body.wet
         busy = np.zeros(g.shape, bool)
         lines, land = {}, []
         xy = real_place._xy_all(m, geo.Local(pl.lat, pl.lon))
@@ -134,7 +138,11 @@ class _Ground:
                 continue
             p = a[0]
             if th.kind == "road":
-                half = real_roads.way_of(th, p, th.nodes, True).width / 2
+                way = real_roads.way_of(th, p, th.nodes, True)
+                width = way.width
+                if way.width_from == "guess" and th.what == "service":
+                    width = real_tables.PAINTED_SERVICE.get(th.tags.get("service"), width)
+                half = width / 2
             elif th.kind == "river":
                 half = real_water._width(th, real_water.row_of(th.what), None)[0] / 2
             elif th.kind in ("fence", "rail", "quay", "tree", "trees"):
@@ -587,17 +595,19 @@ class _Plot:
         self.trees("shade_tree", "lime", 14, 11, avoid)
 
 
-def plan(pl, m, *, country="", month=6, seed=1, edits=None):
+def plan(pl, m, *, country="", month=6, seed=1, edits=None, waters=None):
     """Return JSON-ready records. edits maps stable ids to changed fields or None for deletion."""
     if month not in range(1, 13):
         raise ValueError("Choose a month from 1 to 12")
+    if not isinstance(m, mapdata.MapData):
+        m = mapdata.read(*(m if isinstance(m, (tuple, list)) else (m,)))
     if pl.lat < 0:
         month = (month + 5) % 12 + 1
     if find_spec(__package__ + ".place_region"):
         from . import place_region
         country = place_region.for_country(country)["profile"]
     with pl.terrain.still():
-        ground = _Ground(pl, m)
+        ground = _Ground(pl, m, waters)
     out = []
     for i, (_, use, _, _, r, c) in ground.plots.items():
         if not (ground.owner[r, c] == i).any():
@@ -643,7 +653,23 @@ def plan(pl, m, *, country="", month=6, seed=1, edits=None):
                         runs=_patch(ground.bank, 0, 0), plant="reed", spacing=0.6,
                         source="guess", why="Reeds on the dry side of the water"))
     if edits:
-        out = [p | edits.get(p["id"], {}) for p in out if edits.get(p["id"], {}) is not None]
+        changes = copy.deepcopy(edits)
+        kept = []
+        for p in out:
+            change = changes.pop(p["id"], {})
+            if change is not None:
+                kept.append(p | change | {"id": p["id"]})
+        # A complete user piece survives even when the map drops its parcel.
+        for key, change in sorted(changes.items()):
+            if change and {"kind", "role", "place", "turn", "size"} <= change.keys():
+                kept.append(change | {"id": key})
+        out = kept
+    # Match the street planner's x, y, z. An explicit edited z is final.
+    on_ground = [p for p in out if len(p["place"]) == 2]
+    if on_ground:
+        x, y = np.asarray([p["place"] for p in on_ground]).T
+        for p, z in zip(on_ground, pl.terrain.height(x, y)):
+            p["place"] = [*p["place"], float(z)]
     return out
 
 
@@ -661,5 +687,4 @@ def build(pl, *, source, **options):
             count = 1 if kind == "tennis_net" else 2
         if kind:
             requests.append(dict(kind=kind, piece=p["id"], count=count))
-    return dict(pieces=pieces, wanted={k: [size.copy(), why] for k, (size, why) in RULES["wanted"].items()},
-                requests=requests)
+    return dict(pieces=pieces, wanted=copy.deepcopy(RULES["wanted"]), requests=requests)

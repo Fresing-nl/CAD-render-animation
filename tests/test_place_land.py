@@ -55,7 +55,7 @@ def test_season_country_seed_and_edits():
     edits = {a["id"]: None, b["id"]: {"place": [1, 2], "size": [5, 0.3, 0]}}
     again = land.plan(pl, m, country="JP", month=1, seed=4, edits=edits)
     by_id = {p["id"]: p for p in again}
-    assert a["id"] not in by_id and by_id[b["id"]]["place"] == [1, 2]
+    assert a["id"] not in by_id and by_id[b["id"]]["place"] == [1, 2, 0]
     assert by_id[b["id"]]["size"] == [5, 0.3, 0]
 
 
@@ -77,7 +77,7 @@ def test_real_hole_water_house_and_road_cut_through_the_field():
         assert not cells[(abs(x - cx) < w / 2) & (abs(y - cy) < h / 2)].any()
     assert pieces(plan, "tramline")
     for p in pieces(plan, "tramline"):
-        px, py = p["place"]
+        px, py = p["place"][:2]
         cols = np.linspace(-0.5, 0.5, 100) * p["size"][0] + px
         assert cells[land.P.Grid.of(pl.terrain).cell(cols, py)].all()
 
@@ -105,7 +105,7 @@ def test_rotated_rows_and_stable_names(use, role):
     assert len(rows) >= 5 and len({p["id"] for p in a}) == len(a)
     for p in rows:
         assert p["turn"] == pytest.approx(0.41, abs=0.001)
-        x, y = p["place"]
+        x, y = p["place"][:2]
         assert abs(x * math.cos(0.41) + y * math.sin(0.41)) < 56
         assert abs(y * math.cos(0.41) - x * math.sin(0.41)) < 26
 
@@ -166,7 +166,7 @@ def test_public_spaces(tags, roles):
     assert len({p["id"] for p in a}) == len(a)
     for p in a:
         if p["kind"] == "plant":
-            x, y = p["place"]
+            x, y = p["place"][:2]
             assert abs(x) < 54 and abs(y) < 33
             if p["role"] == "park_tree":
                 assert p["size"][2] > 10
@@ -304,3 +304,30 @@ def test_mapped_play_surface_and_paths_win():
     patch, = pieces(a, "playground")
     assert patch["shares"] == {"grass": 1.0}
     assert not land.mask(pl.terrain, patch)[pl.terrain.shape[0]//2].any()
+
+
+def test_full_edits_survive_when_the_map_stops_proposing_the_piece():
+    pl, m = plot(landuse="orchard")
+    tree = pieces(land.plan(pl, m), "fruit_tree")[0]
+    moved = tree | {"place": [4, 5, 6], "turn": 1.5}
+    edits = {tree["id"]: moved}
+    a = land.plan(pl, mapdata.MapData(), edits=edits)
+    assert a == [moved]
+    a[0]["place"][0] = 9
+    assert moved["place"] == [4, 5, 6]
+
+
+def test_local_height_and_original_map_bytes():
+    m = made.Map(1)
+    m.area(m.box(0, 0, 60, 54), landuse="orchard")
+    raw = json.dumps(m.data()).encode()
+    pl = real_place.make(mapdata.read(raw), made.LAT, made.LON, 100, grass=False)
+    t = pl.terrain
+    x, y = t.grid(t.whole())
+    t.base[:] = x*0.04 + y*0.09
+    t.refresh_all()
+    a = land.build(pl, source=raw)["pieces"]
+    assert a == land.plan(pl, mapdata.read(raw))
+    for p in a:
+        x, y, z = p["place"]
+        assert z == pytest.approx(x*0.04 + y*0.09)
