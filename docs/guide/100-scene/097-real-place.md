@@ -29,6 +29,10 @@ the ground afterwards, one by one.
 
 <img src="img/real_place.png" alt="The same village made: ground, streets with crossings, houses and trees from above">
 
+**On the ground** the grass stops at paving, walks and drives. A narrow path keeps its surface down the middle
+and blends into the ground at the sides. On a two-lane motorway a dashed line separates the lanes. A single-lane
+slip road has only edge lines.
+
 **On the Dutch coast** the dunes, the beach and the sea bed come from measured heights by themselves. Box 4 then shows where the
 water stands: **Low**, **Mean** or **High** of the nearest tide gauge, or a level you type (above NAP). They are averages, never
 today's water. Press **Make it again** after a change. Land that lies lower than the sea (a polder) is lifted to just over the
@@ -37,6 +41,9 @@ water; the page says how much.
 **What is not there, and what is a guess** at the bottom names it: bridges and tunnels are left open for now, some things the map
 has are not made, and which building heights are guesses because the map does not say them. Houses have walls and a roof but no
 windows or doors: add them on the **Workshop** tab where the camera comes close.
+
+A bridge marked on the map counts even over a narrow canal. A guess at the deck height stays out of the building
+count. If the map names a crop, Real place keeps the name even when it has to estimate how the ground looks.
 
 **Again, or another size.** If you changed something by hand since the place was made, the page names it and asks: **Replace** or
 **Keep it**. The map and the heights are kept in the folder `<project>_place` beside your project; give it along

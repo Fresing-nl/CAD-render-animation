@@ -4,9 +4,10 @@ import json
 import sys
 from pathlib import Path
 
+import numpy as np
 import pytest
 
-from fresing_render.core import mapdata, place_fit, real_place, roads, terrain
+from fresing_render.core import mapdata, place_fit, real_place, roads, scatter, terrain
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import make_test_places as maps  # noqa: E402
@@ -84,3 +85,57 @@ def test_path_centre_keeps_its_surface_between_grid_lines(step, offset):
     edge = t._bilinear(sand, x + max(0.6, step), 0)
     assert 0 < edge < 1
     assert t._bilinear(sand, x + 4 * step + 1, 0) == 0
+
+
+def test_scatter_and_dense_tile_share_the_walk_drive_and_paving_outline():
+    m = maps.Map(1020)
+    m.street([(-70, 0), (70, 0)], "residential", sidewalk="both")
+    m.street([(15, 8), (15, 40)], "service", service="driveway")
+    m.street([(30, 8), (30, 40)], "footway")
+    m.area(m.box(44, 24, 10, 20), amenity="parking", surface="asphalt")
+    pl = make(m)
+    t = pl.terrain
+    grass = pl.scatter.layer("grass")
+    # The ribbon ends beyond the painted part of the walk. Test its last 5 cm and the edges of the strips.
+    edge = roads.roads(t)[0].edge
+    x = np.array([10, 16.45, 30.85, 39.05, 54])
+    y = np.array([edge - 0.05, 20, 20, 20, 20])
+    assert np.array_equal(scatter.density_at(t, grass, x, y), [0, 0, 0, 0, 1])
+    tile = t.tile_arrays(0, 0)
+    # Dense grass is interpolated on the tile faces. All four vertices touching the walk must be bare.
+    ch = tile["c_" + grass.channel].reshape(terrain.TILE + 1, -1)
+    for a, b in zip(x[:-1], y[:-1]):
+        i, j = int(a), int(b)
+        assert not ch[j:j + 2, i:i + 2].any()
+    assert ch[20, 54] == 1
+
+
+def test_a_painted_path_through_woods_stays_clear_of_point_scatter_and_dense_grass():
+    m = maps.Map(1020)
+    m.area(m.box(0, 0, 100, 100), landuse="forest")
+    m.street([(-48, -48), (48, 48)], "path", surface="sand")
+    pl = make(m)
+    t = pl.terrain
+    x = np.linspace(-40, 40, 161)
+    for lid in ("woods", "scrub", "grass"):
+        ly = pl.scatter.layer(lid)
+        assert not scatter.density_at(t, ly, x, x).any(), lid
+        assert scatter.density_at(t, ly, x, x + 7).max() > 0
+
+
+def test_finished_junction_clears_the_grass_between_its_arms():
+    m = maps.Map(1020)
+    m.street([(-65, 0), (0, 0), (65, 0)], "residential")
+    m.street([(0, -65), (0, 0), (0, 65)], "residential")
+    pl = make(m)
+    t = pl.terrain
+    grass = t.channels[pl.scatter.layer("grass").channel]
+    before = grass.copy()
+    ready = place_fit.work_out(lambda: pl, country="NL", region="")
+    assert ready.crossings.made
+    junction = next(s for s in t.stamps if s.KIND == "junction")
+    x, y = t.grid(t.whole())
+    paved = junction.keep(x, y) == 0
+    assert (paved & (before > 0)).any()
+    assert not grass[paved].any()
+    assert grass[(x == 30) & (y == 30)].item() == 1

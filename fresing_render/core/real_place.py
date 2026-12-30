@@ -1046,6 +1046,37 @@ class _Maker:
         for (rail, slot, wide), (A, B) in sorted(groups.items()):
             yield rail, slot, wide, np.vstack(A), np.vstack(B)
 
+    def _paving(self):
+        """Unblurred paving and strips, including the vertices that feed the faces along their edges."""
+        hard = np.array([s[PR.T_SLOTS["asphalt"]] + s[PR.T_SLOTS["concrete"]] >= 0.5 for s, _, _ in self.codes])
+        for key, n in self.code_no.items():
+            if isinstance(key, tuple) and key[0] == "strip" and key[1] != "grass":
+                hard[n] = True
+        mask = hard[self.code]
+        # Expand by one vertex in both directions. A diagonal path touches the opposite corner too.
+        for axis in (0, 1):
+            a = np.moveaxis(mask, axis, 0)
+            both = a[1:] | a[:-1]
+            a[1:] |= both
+            a[:-1] |= both
+        return mask
+
+    def _mow_roads(self, grass):
+        """A street's painted ground stops 60 cm inside its walk. Follow the actual ribbon instead."""
+        t = self.t
+        for road in self.net.roads:
+            if road.surface != "ribbon":
+                continue
+            win = t.window(*road.bounds(), pad=1)
+            if win is None:
+                continue
+            xy = road.line().xy
+            tol = 0.1 * t.step
+            q = xy[P.simplify(xy, tol)]
+            grid = P.Grid(t.win_rect(win)[:2], t.step, grass[win].shape)
+            reach = road.edge + tol + math.sqrt(2) * t.step
+            grass[win][np.isfinite(P.near(grid, q[:-1], q[1:], reach))] = 0.0
+
     def plants(self) -> None:
         t, g, sc = self.t, self.g, self.place.scatter
         trees = np.array([a for _s, a, _b in self.codes], np.float32)[self.code]
@@ -1063,13 +1094,18 @@ class _Maker:
                 ("scrub", "bush", "Bushes", P.blur(scrub * dry, 1, 1)),
                 ("trees", "broadleaf", "Single trees", singles)]
         if self.grass or self.grass is None and self.width * self.depth <= 1.0e6 + 1:
-            jobs.append(("grass", "grass", "Grass", np.where(dry, 1.0, 0.0).astype(np.float32)))
+            grass = dry.astype(np.float32)
+            self._mow_roads(grass)
+            jobs.append(("grass", "grass", "Grass", grass))
         if spots is not None and spots.any():              # a tree in a paved street stands in a spot of open ground
             t.paint[:, spots] = 0.0
             t.paint[0, spots] = 1.0
         t.refresh_all()
         self.hold_water()
+        paving = self._paving()
         for n, (lid, kind, name, a) in enumerate(jobs):
+            if a is not None and lid != "trees":           # keep individually mapped trees in their open spots
+                a[paving] = 0.0
             if a is None or not a.any():
                 continue
             ly = S.Layer(lid, kind, seed=n + 1, name=name)

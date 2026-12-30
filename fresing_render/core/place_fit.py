@@ -157,6 +157,22 @@ def dress(ws: WS.Workshop) -> int:
     return n
 
 
+def _mow_walks(t, layers):
+    """Point scatter asks each stamp at its actual position. Dense grass reads only the tile's channel."""
+    for ly in layers:
+        if ly.kind != "grass":
+            continue
+        grass = t.channels[ly.channel]
+        for st in t.stamps:
+            if st.KIND != "junction" and not (st.KIND == "garden" and st.path):
+                continue
+            win = t.window(*st.bounds(), pad=1)
+            if win is not None:
+                keep = st.keep(*t.grid(win), reach=t.step)
+                if keep is not None:
+                    grass[win][keep < 0.5] = 0.0
+
+
 def drawn(t: T.Terrain) -> list:
     """The roads and junctions with a ribbon of their own (``blender/maker_roads.drawn``)."""
     return [r for r in R.roads(t) if r.surface == "ribbon"] + [j for j in J.junctions(t) if j.ribbon]
@@ -208,6 +224,7 @@ def work_out(make, country: str | None = None, region: str | None = None, say=No
     for ly in out.scatter.layers:
         if ly.channel not in t.channels:
             t.channel(ly.channel)
+    _mow_walks(t, out.scatter.layers)
     out.scatter.region = region if region in PR.REGIONS else ""
     with t.still():
         out.scatter.update(t)
