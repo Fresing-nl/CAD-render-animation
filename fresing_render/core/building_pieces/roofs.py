@@ -301,6 +301,8 @@ def sloped(sh: Shell, faces, raised) -> Cover:
     board = verge == "bargeboard" and sh.near
     smooth = p.body == "round"
     if sh.close:
+        c.lights = [light for t in sh.house.things.get(p.id, ()) if t.what == "roof window"
+                    for light in RP.roof_lights(sh, c, t.number)]
         valleys = _edges(sh, drawn, lift)
         c.gutter_edges = {i for i in c.tan if c.E[i] > 0 and sh.role[i] not in ("party", "joint")}
     for k, f, row in drawn:
@@ -347,7 +349,9 @@ def sloped(sh: Shell, faces, raised) -> Cover:
                       [(0, 0), (s, 0), (s + up * lift, along * lift), (up * lift, along * lift)], smooth=smooth)
             if side and sh.near and E[g] > 0 and sh.role[g] not in ("party", "joint"):
                 _verge(sh, g, a1, b1, lift, verge, N)
-    if sh.near and not sh.close:
+    if sh.close:
+        RP.fittings(sh, c)
+    elif sh.near:
         _edges(sh, drawn, lift)
     return c
 
@@ -754,6 +758,9 @@ def _dormer(sh, c, k, d, i, tan) -> None:
     for (x, za), zb, flip in ((under[0], over[0][1], False), (under[-1], over[-1][1], True)):
         q = [sh.on(i, x, max(back(za), yf + .02), za), sh.on(i, x, yf, za), sh.on(i, x, yf, zb), sh.on(i, x, max(back(zb), yf + .02), zb)]
         m.face(q if not flip else q[::-1], trim)
+    if sh.close:
+        RP.dormer(sh, c, i, x0, x1, y0, z1, yf, over, slot)
+        return
     if full:                                                               # lead where it stands on the tiles
         sh.tag("flashing", slot)
         m.face([sh.on(i, x0 - .04, y0 - .13, z0 + lift - .13 * tan + .012), sh.on(i, x1 + .04, y0 - .13, z0 + lift - .13 * tan + .012), sh.on(i, x1 + .04, y0 - .002, z0 + lift + .012),
@@ -799,8 +806,13 @@ def _chimney(sh, c, k, x0, x1, y0, y1, z0, z1) -> None:
         m.face(lid, look)
         return
     fn = find("chimney", word, sh.house.said)
-    if fn:
+    if sh.close and word in ("plain", "tall_pots", "band", "pots"):
+        RP.pots(sh, slot, x0, x1, y0, y1, z1, word, look)
+    elif fn:
         fn(sh, m, look, x0, x1, y0, y1, z1, w, d)
+    if sh.close and sh.p.roof.type != "flat":
+        RP.flashing(sh, c, c4, slot)
+        return
     if sh.full and sh.p.roof.type != "flat":                               # lead round its foot
         sh.tag("flashing", slot)
         e = .012

@@ -4,6 +4,7 @@ from __future__ import annotations
 import math
 import random
 
+from . import looks
 from .mesh import Mesh
 from .shell import cells, clip, free
 
@@ -25,6 +26,9 @@ def outlet(sh, i):
     if sh.p.on or sh.p.body != "walls" or sh.det.get("downpipes") == "none" or sh.n[i] < 2.2:
         return None
     blocked = [(a - .13, b + .13) for a, b, _, _ in sh.blocked[i]]
+    for x in (.14, sh.n[i] - .14, .3, sh.n[i] - .3):
+        if not any(a < x < b for a, b in blocked):
+            return x
     gaps = free(.18, sh.n[i] - .18, blocked)
     if not gaps:
         return None
@@ -231,6 +235,10 @@ def courses(sh, c, f, pts, uv, u, up, normal, valleys):
         xs, ys = zip(*corners)
         holes.append((min(xs) - .01, max(xs) + .01, min(ys) - .01, max(ys) + .01))
     if f.edge >= 0 and not f.stage:
+        for i, x, _ in c.lights:
+            if i == f.edge:
+                start = c.E[i] * slope + 1.10
+                holes.append((sh.run[i] + x, sh.run[i] + x + .78, start, start + 1.18))
         for d in sh.p.roof.dormers:
             if d["wall"] == f.edge:
                 start = (c.E[f.edge] + .35 / c.tan[f.edge]) * slope
@@ -240,7 +248,14 @@ def courses(sh, c, f, pts, uv, u, up, normal, valleys):
     rng = random.Random(sh.house.number(f"{sh.p.id}/course/{f.edge}/{f.stage}"))
     worn = old(sh)
     repair = 0 if sh.b.care == "new" else .008 if worn else .003
-    fresh = ("ridge", "tiles_flat #464447" if any(q in name for q in ("dark", "black", "grey")) else "tiles_flat #99523b")
+    colour = looks.hex_of(looks.choice("roof", name)[1]) or "#655e59"
+    rgb = [int(colour[k:k + 2], 16) for k in (1, 3, 5)]
+    def shade(amount):
+        hex_ = "".join(f"{min(255, round(v * amount)):02x}" for v in rgb)
+        return ("ridge", f"{kind} #{hex_}")
+    spread = .13 if worn else .028 if sh.b.care == "new" else .075
+    batch = [shade(1 + i * spread / 2) for i in range(-2, 3)]
+    fresh = shade(1.31)
     x0 = min(p[0] for p in shape)
     y0, last = min(p[1] for p in shape), max(p[1] for p in shape)
     count = max(1, round((last - y0) / gauge))
@@ -263,6 +278,240 @@ def courses(sh, c, f, pts, uv, u, up, normal, valleys):
             if not tile:
                 continue
             cross = [h for h in holes if h[0] < x + width and h[1] > x and h[2] < y + gauge * 1.24 and h[3] > toe]
+            tone = fresh if .004 <= chance < .004 + repair else rng.choice(batch)
             for piece in cells(tile, cross) if cross else [tile]:
                 _tile(sh.m, at, piece, x, toe, width, gauge, wave,
-                      fresh if kind != "slate" and .004 <= chance < .004 + repair else CLAY, thin)
+                      tone, thin)
+
+
+def flashing(sh, c, corners, slot):
+    """Fold into horizontal bed joints. Sample along each side so a stack straddling a ridge has two aprons."""
+    sh.tag("flashing", slot)
+    m = sh.m
+    for a, b in zip(corners, corners[1:] + corners[:1]):
+        length = math.dist(a, b)
+        dx, dy = (b[0] - a[0]) / length, (b[1] - a[1]) / length
+
+        def point(u, v, h):
+            return a[0] + dx * u + dy * v, a[1] + dy * u - dx * v, h
+
+        def level(u, v):
+            return c.z(*point(u, v, 0)[:2])
+
+        n = max(2, math.ceil(length / .14))
+        for j in range(n):
+            l, r = length * j / n, length * (j + 1) / n
+            za, zb = level(l, 0), level(r, 0)
+            if za is None or zb is None:
+                continue
+            hi = sh.eaves + .075 * math.ceil((max(za, zb) - sh.eaves + .17) / .075)
+            offset = .009 if j % 2 else .013
+            first, last = l - (.008 if j else 0), r + (.008 if j < n - 1 else 0)
+            m.face([point(first, offset, za + .015), point(last, offset, zb + .015),
+                    point(last, offset, hi), point(first, offset, hi)], ZINC)
+            m.face([point(first, offset, hi), point(last, offset, hi), point(last, -.015, hi), point(first, -.015, hi)], ZINC)
+            # Turn down over the tiles. Flare the two end pieces across the corners.
+            rim = []
+            for u, z in ((l, za), (r, zb)):
+                v = -.13 if u == 0 else length + .13 if u == length else u
+                toe = level(v, .13)
+                rim.append([point(u, .006, z + .119), point(v, .13, (toe if toe is not None else z) + .088),
+                            point(v, .13, (toe if toe is not None else z) + .028)])
+            for k in range(2):
+                m.face([rim[0][k], rim[0][k + 1], rim[1][k + 1], rim[1][k]], ZINC)
+
+
+def pots(sh, slot, x0, x1, y0, y1, z, word, brick):
+    """Flaunching, hollow flues and a ventilated rain cap. UK stacks keep their tall, varied pots."""
+    m = sh.m
+    w, d = x1 - x0, y1 - y0
+    tall = word in ("pots", "tall_pots")
+    if word in ("band", "tall_pots"):
+        for t, lo, hi in ((.025, -.37, -.29), (.024, -.16, -.08), (.049, -.08, 0)):
+            m.box(x0 - t, x1 + t, y0 - t, y1 + t, z + lo, z + hi, brick)
+    m.box(x0 - .033, x1 + .033, y0 - .033, y1 + .033, z, z + .052, STONE)
+    m.box(x0 - .047, x1 + .047, y0 - .047, y1 + .047, z + .052, z + .075, STONE)
+    sh.tag("pot", slot)
+    n = max(1, round(max(w, d) / .32))
+    r = min(.105, .35 * min(w, d, max(w, d) / n))
+    for j in range(n):
+        seed = sh.house.number(f"{slot}/pot{j}")
+        t = (j + .5) / n
+        x, y = x0 + w * (t if w >= d else .5), y0 + d * (t if w < d else .5)
+        g = z + .075
+        top = g + (.39 + .19 * seed if tall else .19 + .06 * seed)
+        clay = ("ridge", "tiles_flat orange" if seed < .75 else "tiles_flat yellow")
+        m.lathe([(1.31*r, g), (1.21*r, g + .026), (r, g + .051)], STONE, (x, y), 16, caps=(False, False))
+        m.lathe([(r, g + .044), (.94*r, g + .069), (.84*r, top - .072), (1.04*r, top - .054),
+                 (1.04*r, top - .038), (.96*r, top - .029), (.96*r, top - .012), (1.05*r, top),
+                 (.77*r, top)], clay, (x, y), 20, caps=(False, False))
+        m.lathe([(.77*r, top), (.73*r, top - .10), (0, top - .10)], DARK, (x, y), 20, caps=(False, False))
+        if old(sh):
+            m.lathe([(1.053*r, top - .008), (1.06*r, top + .002), (.76*r, top + .002)], STEEL, (x, y), 20, caps=(False, False))
+        if j == 0 and (tall or seed > .6):
+            m.lathe([(1.06*r, top - .043), (1.08*r, top - .024)], STEEL, (x, y), 20, caps=(False, False))
+            for sign in (-1, 1):
+                u = x + sign * .98*r
+                m.box(u - .008, u + .008, y - .014, y + .014, top - .037, top + .096, STEEL)
+            m.lathe([(1.31*r, top + .073), (1.31*r, top + .088), (1.15*r, top + .10),
+                     (.24*r, top + .147)], STEEL, (x, y), 20, caps=CAPS)
+
+
+def dormer(sh, c, i, x0, x1, y, top, front, over, slot):
+    """A sill tray tucked under the frame and a turned edge on the brow."""
+    sh.tag("flashing", slot)
+    t = c.tan[i]
+    m = sh.m
+    a = sh.eaves + y * t + c.lift
+    f = y - .155
+    lower = a + .093 - .155 * t
+    m.face([sh.on(i, x0 - .09, f, lower), sh.on(i, x1 + .09, f, lower),
+            sh.on(i, x1 + .09, y, a + .075), sh.on(i, x0 - .09, y, a + .075)], ZINC)
+    m.face([sh.on(i, x0 - .09, f, lower - .056), sh.on(i, x1 + .09, f, lower - .056),
+            sh.on(i, x1 + .09, f, lower), sh.on(i, x0 - .09, f, lower)], ZINC)
+    for x, sign in ((x0, -1), (x1, 1)):
+        far = max(y + .01, y + (top - a - .04) / t)
+        strip = [(x, .11), (x + .012 * sign, .11), (x + .012 * sign, .068), (x + .09 * sign, .058)]
+        for p, q in zip(strip, strip[1:]):
+            pts = [sh.on(i, u, v, a + (v - y) * t + h) for (u, h), v in ((p, y), (q, y), (q, far), (p, far))]
+            m.face(pts if sign > 0 else pts[::-1], ZINC)
+    for p, q in zip(over, over[1:]):
+        path = [sh.on(i, x, front, h) for x, h in (p, q)]
+        m.tube(path, .015, ZINC, 8, CAPS)
+
+
+def roof_lights(sh, c, seed):
+    """Use the same bays as life.on_slope, keeping the side channels clear of a hip."""
+    from .life import _best_slope, _spot, _taken
+    for f in _best_slope(sh, c, seed):
+        i = f.edge
+        positions = []
+        for j in range(1, 6):
+            x = sh.n[i] * ((j * .37 + seed) % 1)
+            if x < .5 or x + .78 > sh.n[i] - .5 or _taken(sh, i, x, x + .78):
+                continue
+            if _spot(sh, c, i, x - .09, x + .87, .96, 2.42) and all(abs(x - p) > .98 for p in positions):
+                positions.append(x)
+            if len(positions) > int(seed * 10) % 2:
+                break
+        if positions:
+            return [(i, x, seed) for x in positions]
+    return []
+
+
+def roof_light(sh, c, i, x, seed):
+    """Kerb, glazing recess, side channels and roller shutter, in the frame of the roof."""
+    from .life import _spot
+    sh.tag("roof window", f"{sh.p.id}/roof window")
+    m = sh.m
+
+    def panel(a, b, low, high, z, t, look):
+        base, lid = [_spot(sh, c, i, x + a, x + b, 1.10 + low, 1.10 + high, h) for h in (z, z + t)]
+        if base and lid:
+            m.face(lid, look)
+            m.face(base[::-1], look)
+            for k in range(4):
+                m.face([base[k - 1], base[k], lid[k], lid[k - 1]], look)
+
+    panel(-.085, .865, -.14, 1.26, .074, .008, ZINC)
+    panel(0, .78, 0, 1.18, -.005, .103, STEEL)
+    panel(.048, .732, .048, 1.132, .098, .011, DARK)
+    q = _spot(sh, c, i, x + .07, x + .71, 1.17, 2.21, .113)
+    uv = [(0, 0), (.64, 0), (.64, 1.04), (0, 1.04)]
+    m.face(q, ("glass", sh.house.use), uv, pane=uv, window=(.64, 1.04, seed))
+    for a in (0, .715):
+        panel(a, a + .065, .002, 1.178, .098, .049, STEEL)
+        panel(a + .014, a + .051, .012, 1.17, .147, .009, ZINC)
+    for h in (0, 1.115):
+        panel(.065, .715, h, h + .065, .098, .045, STEEL)
+    panel(-.012, .792, 1.104, 1.243, .145, .092, STEEL)
+    panel(-.014, .794, 1.093, 1.246, .229, .013, ZINC)
+    amount = sh.house.number(f"{sh.p.id}/blind/{i}/{x:.2f}")
+    for j in range(int(23 * amount ** 2) + 1):
+        h = 1.104 - (j + 1) * .043
+        panel(.064, .716, h, h + .041, .133, .010, ZINC)
+
+
+def guard(sh, c, i):
+    """Two rails on hooked feet. Only use slopes with space above the eaves."""
+    from .life import _spot
+    a, b = .75, sh.n[i] - .75
+    if b - a < 1 or not _spot(sh, c, i, a, b, .34, .54):
+        return
+    sh.tag("rail", sh.p.id)
+    t = c.tan[i]
+    s = math.hypot(1, t)
+
+    def at(x, u, h):
+        return sh.on(i, x, (u - t * h) / s, sh.eaves + c.lift + (u * t + h) / s)
+    for h in (.145, .245):
+        sh.m.tube([at(x, .41, h) for x in (a, b)], .014, STEEL, 10, CAPS)
+    n = math.ceil((b - a) / .8)
+    for j in range(n + 1):
+        x = a + .055 + (b - a - .11) * j / n
+        sh.m.tube([at(x, .51, .0), at(x, .51, .092), at(x, .41, .113), at(x, .41, .258)], .019, STEEL, 4, CAPS)
+
+
+def aerial(sh, c, seed):
+    """A boot sealed to the ridge, coax from the feed box to a gland with a drip loop."""
+    from .. import building_shape as S
+    top = max((q for f in c.faces for q in f.points), key=lambda q: q[2])
+    far = max((q for f in c.faces for q in f.points if q[2] > top[2] - .01), key=lambda q: math.dist(q, top))
+    dx, dy = far[0] - top[0], far[1] - top[1]
+    for k in (.3 + .4 * seed, .5, .25, .75, .1, .9):
+        x, y = top[0] + dx * k, top[1] + dy * k
+        if S.inside_shape((x, y), sh.p.outline, sh.p.yards) and not any(
+                abs(x - a) < w / 2 + .3 and abs(y - b) < d / 2 + .3 for a, b, w, d, _ in sh.p.roof.chimneys):
+            break
+    else:
+        return
+    z = c.z(x, y)
+    if z is None:
+        return
+    sh.tag("antenna", f"{sh.p.id}/antenna")
+    m = Mesh(sh.m.tag)
+    m.lathe([(.088, -.026), (.083, .158), (.05, .18), (.028, .22)], ZINC, n=14)
+    m.lathe([(.018, .22), (.018, 1.59), (.014, 1.6)], ZINC, n=12)
+    m.tube([(-.46, 0, 1.5), (.46, 0, 1.5)], .012, ZINC, 8, CAPS)
+    for j in range(8):
+        u, half = -.42 + j * .12, .26 - .012 * j
+        m.box(u - .012, u + .012, -.022, .022, 1.493, 1.523, STEEL)
+        m.tube([(u, -half, 1.523), (u, half, 1.523)], .005, ZINC, 6, CAPS)
+    m.box(-.11, -.02, -.036, .036, 1.434, 1.50, STEEL)
+    m.tube([(-.08, 0, 1.44), (-.078, 0, 1.385), (-.021, 0, 1.31), (-.031, 0, .92),
+            (-.021, 0, .68), (-.021, 0, .33), (-.052, 0, .256), (-.084, 0, .235),
+            (-.103, 0, .257), (-.108, 0, .29), (-.12, 0, .28), (-.12, 0, .09)], .005, DARK, 6)
+    for h in (.33, .68, 1.31):
+        m.lathe([(.026, h), (.026, h + .011)], STEEL, n=10, caps=CAPS)
+    m.lathe([(.022, .01), (.02, .167), (.009, .18)], STEEL, (-.12, 0), 10)
+    r = math.hypot(dx, dy)
+    sh.m.add(m, (x, y, z), (dx / r, dy / r) if r > .1 else (1, 0))
+
+
+def fittings(sh, c):
+    """Handle only roof items in this drawing's work list. Other wall and plot items remain with life."""
+    from . import life
+    remaining = []
+    for t in sh.house.things.get(sh.p.id, ()):
+        if t.what == "roof window":
+            for light in c.lights:
+                roof_light(sh, c, *light)
+        elif t.what == "antenna":
+            aerial(sh, c, t.number)
+        elif t.what == "solar":
+            # Lift the existing array clear of the crowns and support each panel at four corners.
+            start = len(sh.m.V)
+            life.on_slope(sh, c, t)
+            for j in range(start, len(sh.m.V), 20):
+                for k in range(j, j + 20):
+                    x, y, z = sh.m.V[k]
+                    sh.m.V[k] = (x, y, z + .117)
+                for x, y, z in sh.m.V[j:j + 4]:
+                    sh.m.tube([(x, y, z - .19), (x, y, z - .017)], .016, STEEL, 6, CAPS)
+        else:
+            remaining.append(t)
+    sh.house.things[sh.p.id] = remaining
+    if sh.house.number(f"{sh.p.id}/snow") < .23 and sh.p.body == "walls" and not sh.p.roof.dormers:
+        for i in c.gutter_edges:
+            if .56 <= c.tan[i] <= 1.4:
+                guard(sh, c, i)
