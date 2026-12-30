@@ -39,6 +39,12 @@ def only_here(monkeypatch):
         assert to[0] == "127.0.0.1", f"a test went to the network: {to}"
         return real(self, to)
     monkeypatch.setattr(socket.socket, "connect", connect)
+    look = socket.getaddrinfo
+
+    def lookup(host, *a, **k):                         # (without a network a real server's name fails by itself: the test
+        assert host in ("127.0.0.1", "localhost"), f"a test looked up a server of the network: {host}"     # would pass by luck)
+        return look(host, *a, **k)
+    monkeypatch.setattr(socket, "getaddrinfo", lookup)
     for n in ("http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY", "all_proxy", "ALL_PROXY"):
         monkeypatch.delenv(n, raising=False)
 

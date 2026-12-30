@@ -160,6 +160,7 @@ def test_a_page_with_a_fault_is_no_login(code, login):
 
 def test_a_shores_place_says_that_its_roofs_are_a_guess(srv):  # noqa: F811
     sq = srv.shore()
+    srv.dutch = VILLAGE
     srv.play["nl_roofs"] = [("code", 500)]
     j = fetch(P.KEYS + P.COAST + ("nl_land", P.ROOFS), sq)
     assert j.state == "done" and j.kept.coast is not None
