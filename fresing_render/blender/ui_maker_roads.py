@@ -30,8 +30,10 @@ def draw_settings(col, context, r, more: bool) -> None:
     c = col.column(align=True)
     c.prop(mk, "road_kind", text="")
     row = c.row(align=True)
-    row.enabled = not big
-    UF.prop(row, mk, "road_width")
+    if big:                                              # task 0629f
+        row.prop(mk, "motorway_lanes")
+    else:
+        UF.prop(row, mk, "road_width")
     for up, down in OR.bridges_at(context.scene, r):
         row = c.row(align=True)
         row.label(text=f"Bridge over {down}" if up == r.id else f"Under {up}", icon="MOD_ARRAY")
@@ -96,15 +98,37 @@ def draw_junction(col, context, j, more: bool) -> None:
     UF.prop(col.column(align=True), mk, "junction_height", text="Height")
 
 
-def draw_interchange(col, context) -> None:
+def draw_interchange(col, context, iv, more: bool) -> None:
     """The picked interchange's settings (task 0629e)."""
     mk = context.scene.fresing.maker
+    alone = iv.form in OR.I.ALONE                         # (what a shape has no use for stays in its place, greyed out)
     c = col.column(align=True)
     c.prop(mk, "interchange_form", text="")
+    c.operator("fresing.interchange_fits", icon="VIEWZOOM").place = False
+    c = col.column(align=True)
     row = c.row(align=True)
     row.label(text="Made for")
     row.prop(mk, "interchange_speed", text="")
+    c.prop(mk, "interchange_size")
     c.prop(mk, "interchange_turn")
+    row = c.row(align=True)
+    row.enabled = not alone
+    row.prop(mk, "interchange_angle")
+    c = col.column(align=True)
+    c.prop(mk, "interchange_lanes")
+    row = c.row(align=True)
+    row.enabled = not alone
+    if iv.form in OR.I.SIDE_ROAD:
+        UF.prop(row, mk, "interchange_width2")
+    else:
+        row.prop(mk, "interchange_lanes2")
+    if more:
+        c = col.column(align=True)
+        c.enabled = not alone
+        c.prop(mk, "interchange_level", text="")
+        c.prop(mk, "interchange_top", text="")
+        c.prop(mk, "interchange_below", text="")
+        UF.prop(c, mk, "interchange_up")
     col.prop(mk, "interchange_follow")
     UF.prop(col.column(align=True), mk, "interchange_height", text="Height")
 
@@ -147,7 +171,7 @@ def draw(col, context, number, more: bool) -> None:
         _hint(col, context, "Pick a kind, then click along the road in the view. Enter ends it.")
     else:
         _hint(col, context, "In the view: drag its middle or its edge, right click on the middle pins the height."
-              if j is not None else "In the view: drag its middle. Add road draws on from its ends (the dots)."
+              if j is not None else "In the view: drag its middle, or the dot on a slip road for its size. Add road draws on from its ends."
               if iv is not None else "In the view: drag a point, press on the line to add one, X deletes, right click "
                                     "pins the height.")
         lst = col.column(align=True)
@@ -164,7 +188,7 @@ def draw(col, context, number, more: bool) -> None:
                          depress=iv is not None and b.id == iv.id).rid = b.id
     if iv is not None:
         box = col.box().column()
-        draw_interchange(box, context)
+        draw_interchange(box, context, iv, more)
         box.operator("fresing.interchange_remove", icon="TRASH")
     if j is not None:
         box = col.box().column()

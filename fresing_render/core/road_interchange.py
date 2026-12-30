@@ -26,6 +26,7 @@ from . import interchange_rules as Q
 from . import roads as R
 from . import road_decks as D
 from . import road_junctions as J
+from . import interchange_marks as marks
 from . import road_look as L
 from . import terrain as T
 from .interchange_layout import (AUX, EASE, GRADE, GRADE_MAX, LEVEL, PAST, R_LOOP, RING, RR, SIDE_HALF, SPEEDS, STEP, YR,  # noqa: F401
@@ -39,6 +40,7 @@ LEVELS = {"auto": "As the ground asks", "up": "One road goes up", "down": "One r
 LIFT = {"up": 1.0, "half": 0.5, "down": 0.0}
 TOPS = {"second": "The other road", "motorway": "The motorway"}
 AXES = (("west", "east"), ("south", "north"))
+UP_MIN = 5.9                                     # m from road to road at a bridge at least (a lorry of 4.5 m passes under it)
 NEAR = 60.0                            # m: put down this near to a place where two roads cross, it stands on both
 _LAID: OrderedDict = OrderedDict()     # the last layouts worked out: a change tried and taken back costs nothing
 
@@ -116,7 +118,7 @@ class Interchange(T.Stamp):
             raise T.TerrainError("The upper road takes none to all of a bridge's height")
         if self.level != "auto":
             self.lift = LIFT[self.level]
-        if self.up and not 5.9 <= self.up <= Q.UP_MAX:
+        if self.up and not UP_MIN <= self.up <= Q.UP_MAX:
             raise T.TerrainError(f"A bridge's road lies 5.9 to {Q.UP_MAX:g} m above the road below, or as the country's rule asks")
         if max(abs(self.gx), abs(self.gy)) > 0.05:
             raise T.TerrainError("An interchange's slope is at most 5 %")
@@ -378,6 +380,7 @@ class Interchange(T.Stamp):
             s.ribbon(M, lift(s))
         for s in lay.mains + lay.slips:
             self._rails(M, lay, s)
+        marks.draw(self, lay, M)
         for s in lay.mains + lay.slips:
             for a, b, *ends in s.decks:
                 def beside(P, s=s):
@@ -630,7 +633,7 @@ def _apart(t: T.Terrain, iv: Interchange, but=()) -> None:
         if why:
             raise T.TerrainError(why)
     for o in interchanges(t):
-        if o is iv:
+        if o is iv or o.id == iv.id:
             continue
         c, d = iv.layout(), o.layout()
         if c.box[0] < d.box[2] and c.box[2] > d.box[0] and c.box[1] < d.box[3] and c.box[3] > d.box[1]:
@@ -801,7 +804,7 @@ def planned(t: T.Terrain, form: str, at, id: str | None = None, **settings) -> t
     return iv, on
 
 
-def fits(t: T.Terrain, at, speed: int = 100, turn: float = 0.0) -> list:
+def fits(t: T.Terrain, at, speed: int = 100, turn: float = 0.0, **more) -> list:
     """What can stand at a place, smallest first: [{form, long, wide (m), height (m from its lowest road to its highest),
     bridge (m of it), why (None, or why not)}]; what cannot, last. A shape for other roads than cross here is left out."""
     out = []
@@ -813,12 +816,44 @@ def fits(t: T.Terrain, at, speed: int = 100, turn: float = 0.0) -> list:
             continue
         d = {"form": form, "long": 0.0, "wide": 0.0, "height": 0.0, "bridge": 0.0, "why": None}
         try:
-            iv, _on = planned(t, form, at, speed=speed, turn=turn)
-            lay = iv.layout()
-            P = np.vstack([s.xy for s in lay.mains + lay.slips]) - lay.C
-            u, v = P @ lay.e, P @ lay.n
-            d.update(long=float(np.ptp(u)), wide=float(np.ptp(v)) + 2 * lay.half[0] * (form in ALONE), height=lay.tall(),
-                     bridge=lay.bridge())
+            iv, _on = planned(t, form, at, speed=speed, turn=turn, **more)
+            d.update(_numbers(iv))
+        except T.TerrainError as why:
+            d["why"] = str(why)
+        out.append(d)
+    return sorted(out, key=lambda d: (d["why"] is not None, d["long"] * d["wide"]))
+
+
+def trial(iv: Interchange, **settings) -> Interchange:
+    """A copy with other settings, checked, standing on no terrain."""
+    d = {f.name: getattr(iv, f.name) for f in dataclasses.fields(iv)}
+    new = Interchange(**{**d, **settings})
+    T._checked(new)
+    return new
+
+
+def _numbers(iv: Interchange) -> dict:
+    lay = iv.layout()
+    P = np.vstack([s.xy for s in lay.mains + lay.slips]) - lay.C
+    return {"long": float(np.ptp(P @ lay.e)), "wide": float(np.ptp(P @ lay.n)) + 2 * lay.half[0] * (iv.form in ALONE),
+            "height": lay.tall(), "bridge": lay.bridge()}
+
+
+def fits_instead(t: T.Terrain, iv: Interchange) -> list:
+    """What can stand where ``iv`` stands, as ``fits``: with its speed, angle, lanes and size, clear of everything but the roads
+    on its own ends."""
+    mine = {r.id for q in (0, 1) for r, _k in _on(t, iv, q)}
+    two = any(r.kind == R.MOTORWAY for r, _k in _on(t, iv, 1))
+    side = any(r.kind != R.MOTORWAY for r, _k in _on(t, iv, 1))
+    out = []
+    for form in SHAPES:
+        if (two and form in SIDE_ROAD) or (side and form not in SIDE_ROAD) or ((two or side) and form in ALONE):
+            continue
+        d = {"form": form, "long": 0.0, "wide": 0.0, "height": 0.0, "bridge": 0.0, "why": None}
+        try:
+            new = trial(iv, form=form)
+            _apart(t, new, mine)
+            d.update(_numbers(new))
         except T.TerrainError as why:
             d["why"] = str(why)
         out.append(d)

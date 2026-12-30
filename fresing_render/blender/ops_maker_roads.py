@@ -34,7 +34,7 @@ import math
 
 import bpy
 import numpy as np
-from bpy.props import BoolProperty, EnumProperty, FloatProperty, StringProperty
+from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty, StringProperty
 
 from ..core import road_interchange as I
 from ..core import road_junctions as J
@@ -70,8 +70,21 @@ ICONS = {"yard": "MESH_PLANE", "lane": "IPO_LINEAR", "road": "IPO_EASE_IN_OUT", 
          "track": "FORCE_CURVE", "farm": "GP_MULTIFRAME_EDITING", "motorway": "ALIGN_JUSTIFY"}
 FORM_TIPS = {"diamond": "An ordinary road passes over the motorway, with a roundabout on each side",
              "trumpet": "A motorway that ends on another one, with one loop",
-             "cloverleaf": "Two motorways that cross, with four loops"}
-FORM_ICONS = {"diamond": "KEYFRAME", "trumpet": "CON_FOLLOWPATH", "cloverleaf": "PMARKER"}
+             "cloverleaf": "Two motorways that cross, with four loops",
+             "half_across": "An ordinary road over the motorway, with two loops opposite each other",
+             "half_beside": "An ordinary road over the motorway, with both loops on one side of it",
+             "flyovers": "Two motorways that cross, with two loops and two bridges over everything",
+             "turbine": "Two motorways that cross: the left turns bend round the middle, one behind the other",
+             "stack": "Two motorways that cross, their left turns on two more levels above each other",
+             "y": "A motorway that ends on another one, without a loop",
+             "lights": "An ordinary road over the motorway, with traffic lights: the narrowest one",
+             "round": "One large roundabout over the motorway, or under it",
+             "one_side": "An ordinary road over the motorway, with slip roads on one side of it only",
+             "service": "A car park beside the motorway, with its own exit and entry"}
+FORM_ICONS = {"diamond": "KEYFRAME", "trumpet": "CON_FOLLOWPATH", "cloverleaf": "PMARKER", "half_across": "MOD_SIMPLEDEFORM",
+              "half_beside": "MOD_CURVE", "flyovers": "FORCE_MAGNETIC", "turbine": "FORCE_VORTEX", "stack": "PARTICLES",
+              "y": "SORTBYEXT", "lights": "COLLAPSEMENU", "round": "MESH_CIRCLE", "one_side": "TRIA_RIGHT_BAR",
+              "service": "HOME"}
 FORMS = tuple(I.SHAPES)
 FORM_ITEMS = [(k, I.SHAPES[k], FORM_TIPS[k], FORM_ICONS[k], n) for n, k in enumerate(FORMS)]
 SPEEDS = tuple(sorted(I.SPEEDS))         # the page's list (props.FRMaker.interchange_speed)
@@ -418,14 +431,17 @@ def bridges_at(scene, r) -> list:
     return [(r.id, d) for d in r.over] + [(o.id, r.id) for o in MR.roads(scene) if r.id in o.over]
 
 
-def snap_middle(scene, xy) -> tuple:
+def snap_middle(scene, xy, form: str = "") -> tuple:
     """Where an interchange put down at ``xy`` goes: (its middle, the motorway's direction there in degrees or None, that
     motorway's name)."""
     t = terrain(scene)
     on = I.under(t, *_xy(xy), far=12.0)
     if on is None:
         return _xy(xy), None, ""
+    both = I.across(t, *_xy(xy))
     c, tg, _k = on[0].line().at(np.array([on[1]]))
+    if both is not None and form not in (*I.THREE, *I.ALONE):        # (where another road crosses it: there)
+        c, tg = np.array([both[4]]), both[0].line().at(np.array([both[1]]))[1]
     return (float(c[0, 0]), float(c[0, 1])), math.degrees(math.atan2(tg[0, 1], tg[0, 0])), on[0].id
 
 
@@ -434,24 +450,44 @@ def turn_to(scene, form: str, at, xy, along: float | None = None) -> float:
     it. On a motorway (``along``) only its own direction or the other way round."""
     drive = RL.COUNTRIES[MR.country(scene)].drive if MR.country(scene) else "right"
     a = math.degrees(math.atan2(xy[1] - at[1], xy[0] - at[0]))
-    if form == "trumpet":
+    if form in I.THREE:
         a += -90.0 if drive == "right" else 90.0
     if along is not None:
         return (along if math.cos(math.radians(along - a)) >= 0 else along + 180.0) % 360.0
     return float(round(a) % 360)
 
 
-def outline(form: str, at, turn: float, speed: int = 100, drive: str = "right") -> list:
-    """The shape's edges as lines (x, y): worked out once per shape, then moved and turned."""
-    key = (form, speed, drive)
+def outline(form: str, at, turn: float, speed: int = 100, drive: str = "right", bigger: float = 1.0, **more) -> list:
+    """The shape's edges as lines (x, y): worked out once per shape, then moved, turned and drawn ``bigger``."""
+    key = (form, speed, drive, *sorted(more.items()))
     if _OUTLINE.get("key") != key:
-        _OUTLINE.update(key=key, lines=I.Interchange(form=form, speed=speed, drive=drive).layout().outline())
-    c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+        _OUTLINE.update(key=key, lines=I.Interchange(form=form, speed=speed, drive=drive, **more).layout().outline())
+    c, s = bigger * math.cos(math.radians(turn)), bigger * math.sin(math.radians(turn))
     return [np.column_stack([at[0] + c * P[:, 0] - s * P[:, 1], at[1] + s * P[:, 0] + c * P[:, 1]])
             for P in _OUTLINE["lines"]]
 
 
 _OUTLINE: dict = {}
+SHAPED = ("angle", "size", "lanes", "lanes2", "width2", "top", "below", "up", "country")      # what its outline hangs on too
+
+
+def outline_of(iv) -> dict:
+    """``outline``'s words for an interchange."""
+    return {"turn": iv.turn, "speed": iv.speed, "drive": iv.drive, **{k: getattr(iv, k) for k in SHAPED}}
+
+
+def size_spot(iv) -> tuple:
+    """Where the picked interchange's size is held in the view: the point of its slip roads furthest out between its roads."""
+    lay = iv.layout()
+    d = lay.e + lay.n if abs(lay.e + lay.n).max() > 0.3 else lay.e
+    best = None
+    for s in lay.slips:
+        k = (s.xy - lay.C) @ d
+        i = int(np.argmax(k))
+        if best is None or k[i] > best[0]:
+            best = k[i], float(s.xy[i, 0]), float(s.xy[i, 1]), float(s.h[i])
+    _k, x, y, h = best
+    return x, y, float(iv.plane(x, y)) + h
 
 
 def place_interchange(scene, form: str, xy, turn: float = 0.0, speed: int = 100) -> tuple:
@@ -475,11 +511,9 @@ def change_interchange(scene, iid: str, snap: dict | None = None, **settings) ->
     """An interchange's settings (``core/road_interchange.move``); ``snap`` as in ``shift``. The ground is made larger where it
     needs it now; returns what was done to it in words."""
     did = ""
-    if set(settings) & {"form", "speed", "turn", "at"}:
-        iv = interchange(scene, iid)
-        b = I.needs(settings.get("form", iv.form), settings.get("speed", iv.speed), settings.get("turn", iv.turn), iv.drive)
-        x, y = settings.get("at", iv.at)
-        did = MT.make_room(scene, (b[0] + x - 8.0, b[1] + y - 8.0, b[2] + x + 8.0, b[3] + y + 8.0))
+    if set(settings) & {"form", "speed", "turn", "at", *SHAPED}:
+        b = I.trial(interchange(scene, iid), **settings).layout().box
+        did = MT.make_room(scene, (b[0] - 8.0, b[1] - 8.0, b[2] + 8.0, b[3] + 8.0))
         if did:
             MR.write(scene)
     if snap is not None:
@@ -505,6 +539,8 @@ def interchange_get(scene, setting: str, default):
         return SPEEDS.index(iv.speed)
     if setting == "turn":
         return round(float(iv.turn), 2) % 360.0
+    if setting in CHOICES:
+        return CHOICES[setting].index(getattr(iv, setting))
     return float(iv.z) if setting == "height" else type(default)(getattr(iv, setting))
 
 
@@ -514,7 +550,11 @@ def interchange_set(scene, setting: str, value) -> None:
         return
     name, v = {"form": lambda: ("form", FORMS[int(value)]), "speed": lambda: ("speed", SPEEDS[int(value)]),
                "height": lambda: ("z", round(float(value), 3)), "follow": lambda: ("follow", bool(value)),
-               "turn": lambda: ("turn", round(float(value), 3) % 360.0)}[setting]()
+               "turn": lambda: ("turn", round(float(value), 3) % 360.0)}.get(setting, lambda: (
+                   setting, CHOICES[setting][int(value)] if setting in CHOICES else value if isinstance(value, int)
+                   else round(float(value), 4)))()
+    if setting == "up" and v > 0.0:
+        v = max(v, I.UP_MIN)                             # (0 = the country's rule; less than a lorry's height is no bridge)
     try:
         say(change_interchange(scene, iv.id, **{name: v}))
     except T.TerrainError as exc:
@@ -528,18 +568,36 @@ def _iv(setting, default):
             "set": lambda self, value: interchange_set(self.id_data, setting, value)}
 
 
+CHOICES = {k: tuple(v) for k, v in (("level", I.LEVELS), ("top", I.TOPS), ("below", I.Q.BELOW))}
+
+
+def lanes_get(scene) -> int:
+    r = picked(scene)
+    return r.lanes // 2 if r is not None and r.kind == R.MOTORWAY else 2
+
+
+def lanes_set(scene, n: int) -> None:
+    r = picked(scene)
+    if r is None or r.kind != R.MOTORWAY or lanes_get(scene) == n:
+        return
+    try:
+        MR.set_lanes(scene, r.id, int(n))
+        say("")
+    except T.TerrainError as exc:
+        say(str(exc), bad=True)
+    maker_window.redraw()
+
+
 # the picked motorway interchange (the same list as the roads: ``road_pick`` holds its name)
 MAKER_PROPS = {
     "interchange_form": EnumProperty(
         name="Shape", **_iv("form", 0),
         description="How the roads meet. Another shape keeps its middle and direction; the roads on its ends stay on them "
                     "where the shape has such an end",
-        items=[("DIAMOND", "Diamond", "An ordinary road over the motorway, with a roundabout on each side", 0),
-               ("TRUMPET", "Trumpet", "A motorway that ends on another one, with one loop", 1),
-               ("CLOVERLEAF", "Cloverleaf", "Two motorways that cross, with four loops", 2)]),
+        items=[(k.upper(), I.SHAPES[k], FORM_TIPS[k], n) for n, k in enumerate(FORMS)]),
     "interchange_speed": EnumProperty(
         name="Made for", **_iv("speed", 1),
-        description="How fast the motorway is driven: faster needs longer exits and entries, and more ground",
+        description="How fast the motorway is driven: faster needs longer exits and entries, wider bends and more ground",
         items=[("S80", "80 km/h", "Short exits and entries", 0), ("S100", "100 km/h", "Longer ones", 1),
                ("S120", "120 km/h", "The longest", 2)]),
     "interchange_turn": FloatProperty(
@@ -552,8 +610,54 @@ MAKER_PROPS = {
                     "off when you type a height"),
     "interchange_height": units_fields.shown_in(FloatProperty(
         name="Height", min=-10000.0, max=10000.0, subtype="DISTANCE", unit="LENGTH", precision=2, **_iv("height", 0.0),
-        description="The height of the motorway in its middle; the road over it lies 6.9 m higher. Typing one pins it there"),
+        description="The height of the ground in its middle, from which its roads go up or down. Typing one pins it there"),
         "distance"),
+    "interchange_size": FloatProperty(
+        name="Size", min=0.5, max=2.5, step=5, precision=2, **_iv("size", 1.0),
+        description="How wide its bends are: 1 is what the speed, the angle and the heights ask for. Larger lies more easily; "
+                    "smaller saves ground, and the message says when a bend or a slope is no longer allowed. In the view: drag "
+                    "the dot on its slip road"),
+    "interchange_angle": FloatProperty(
+        name="Angle", min=30.0, max=150.0, precision=1, **_iv("angle", 90.0),
+        description="The angle in degrees from the motorway to the other road. Put on two roads that cross, it takes theirs"),
+    "interchange_level": EnumProperty(
+        name="Height difference", **_iv("level", 0),
+        description="Which road leaves the ground where they cross",
+        items=[(k.upper(), w, tip, n) for n, (k, w, tip) in enumerate((
+            ("auto", "As the ground asks", "The one that moves the least earth"),
+            ("up", "One road goes up", "The lower road stays on the ground, the other one climbs over it"),
+            ("down", "One road goes down", "The upper road stays on the ground, the other one dips under it in a cutting"),
+            ("half", "Half up, half down", "One climbs half the height, the other one dips the other half")))]),
+    "interchange_top": EnumProperty(
+        name="On top", **_iv("top", 0),
+        description="Which road passes over the other one",
+        items=[("SECOND", "The other road on top", "The motorway passes under it", 0),
+               ("MOTORWAY", "The motorway on top", "The other road passes under the motorway", 1)]),
+    "interchange_below": EnumProperty(
+        name="Room for", **_iv("below", 0),
+        description="What passes under its bridges: how much height stays free there",
+        items=[("ROAD", "A road below", "The country's own height for lorries", 0),
+               ("RAIL", "A railway below", "Room for the overhead line: 7.4 m", 1),
+               ("WATER", "A waterway below", "Room for barges: 9.1 m", 2)]),
+    "interchange_up": units_fields.shown_in(FloatProperty(
+        name="Bridge height", min=0.0, max=14.0, subtype="DISTANCE", unit="LENGTH", precision=2, **_iv("up", 0.0),
+        description="From the lower road to the upper one where they cross. 0: worked out from the height that must stay free "
+                    "and the thickness of the bridge"),
+        "distance"),
+    "interchange_lanes": IntProperty(
+        name="Lanes each way", min=2, max=4, **_iv("lanes", 2),
+        description="On the motorway. The motorway that goes on from its ends gets as many"),
+    "interchange_lanes2": IntProperty(
+        name="Lanes on the other", min=2, max=4, **_iv("lanes2", 2),
+        description="Each way, on the second motorway. What goes on from its ends gets as many"),
+    "interchange_width2": units_fields.shown_in(FloatProperty(
+        name="Other road", min=5.0, max=20.0, subtype="DISTANCE", unit="LENGTH", precision=2, **_iv("width2", 7.0),
+        description="How wide the ordinary road over the motorway is. The road that goes on from its ends gets as wide"),
+        "distance"),
+    "motorway_lanes": IntProperty(
+        name="Lanes each way", min=2, max=4, get=lambda self: lanes_get(self.id_data), set=lambda self, v: lanes_set(self.id_data, v),
+        description="How many lanes the picked motorway has on each side. The interchanges it runs into get as many, and so does "
+                    "the motorway behind them"),
 }
 
 
@@ -878,8 +982,15 @@ class FRESING_MT_interchange_add(bpy.types.Menu):
     bl_label = "Interchange"
 
     def draw(self, _context):
-        for k, words, _tip, icon, _n in FORM_ITEMS:
-            self.layout.operator("fresing.interchange_draw", text=words, icon=icon).form = k
+        self.layout.operator("fresing.interchange_fits", text="What fits here …", icon="VIEWZOOM").place = True
+        for words, forms in (("Two motorways that cross", [k for k in FORMS if k not in (*I.SIDE_ROAD, *I.THREE, *I.ALONE)]),
+                             ("A motorway that ends", I.THREE), ("A motorway and an ordinary road", I.SIDE_ROAD),
+                             ("Beside the motorway", I.ALONE)):
+            self.layout.separator()
+            self.layout.label(text=words)
+            for k in FORMS:
+                if k in forms:
+                    self.layout.operator("fresing.interchange_draw", text=I.SHAPES[k], icon=FORM_ICONS[k]).form = k
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -1218,7 +1329,7 @@ class FRESING_OT_interchange_draw(OW._WaterTool, bpy.types.Operator):
         return f"{I.SHAPES[self._form]} · click its middle – on a motorway it goes into that road · Esc stops"
 
     def way(self) -> str:
-        return ("Move to the side the road that ends comes from" if self._form == "trumpet" else
+        return ("Move to the side the road that ends comes from" if self._form in I.THREE else
                 "Move for the motorway's direction") + " and click · Esc: another place"
 
     def invoke(self, context, event):
@@ -1231,7 +1342,7 @@ class FRESING_OT_interchange_draw(OW._WaterTool, bpy.types.Operator):
     def _show_light(self, scene, p) -> None:
         no_light()
         if p is not None:
-            at, along, name = snap_middle(scene, p) if self._at is None else (self._at, self._along, "")
+            at, along, name = snap_middle(scene, p, self._form) if self._at is None else (self._at, self._along, "")
             if self._at is None:
                 turn = along if along is not None else 0.0
                 maker_window.say((f"On {name} · " if name else "") + self.words())
@@ -1303,8 +1414,8 @@ class FRESING_OT_interchange_draw(OW._WaterTool, bpy.types.Operator):
             if not press:
                 return {"RUNNING_MODAL"}
             if self._at is None:
-                self._at, self._along, _name = snap_middle(scene, p)
-                if self._along is not None and self._form != "trumpet":      # (the same both ways round)
+                self._at, self._along, _name = snap_middle(scene, p, self._form)
+                if self._along is not None and self._form not in I.THREE:      # (the same both ways round)
                     self.put(scene, self._along)
                     return {"RUNNING_MODAL"}
             elif math.dist(self._at, p) >= 1.0:

@@ -981,6 +981,11 @@ def change_interchange(scene, iid: str, **settings):
     return _change(scene, lambda t: I.move(t, iid, **settings), {iid})
 
 
+def set_lanes(scene, rid: str, n: int) -> None:
+    """Task 0629f: lanes each way on a motorway and on through its interchanges."""
+    _change(scene, lambda t: I.lanes(t, rid, n))
+
+
 def remove_interchange(scene, iid: str) -> None:
     _change(scene, lambda t: I.remove(t, iid))
 

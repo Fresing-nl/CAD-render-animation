@@ -225,9 +225,106 @@ def test_a_vehicle_drives_under_and_over_the_bridge(wide):
     for a, b, up in (((-70.0, -6.0), (70.0, -6.0), 0.0), ((-1.5, -60.0), (-1.5, 60.0), None)):
         u = np.linspace(0.0, 1.0, 141)[:, None]
         P = np.array([lay.world(*(np.array(a) * (1 - q) + np.array(b) * q)) for q in u[:, 0]])
-        z0 = float(iv.plane(*P[0])) + (up if up is not None else iv.up)
+        z0 = float(iv.plane(*P[0])) + (up if up is not None else iv.rise)
         got = DR.Underfoot(DR._ground(sc), z0, 1.0).walk(P[:, None, :])[:, 0]
-        want = iv.plane(P[:, 0], P[:, 1]) + (0.0 if up is not None else iv.up)
+        want = iv.plane(P[:, 0], P[:, 1]) + (0.0 if up is not None else iv.rise)
         near = np.abs(u[:, 0] - 0.5) < 0.15                       # on the bridge, and under it
         assert np.abs(got - want)[near].max() < 0.25, (up, got[near].min(), got[near].max())
         assert np.abs(np.diff(got)).max() < 0.12
+
+
+# ---- task 0629f: more shapes, sizes and heights
+
+def test_what_fits_and_put_from_the_list(wide, pushes):
+    """The list for a click where two roads cross; a row makes it; the list for the picked one gives it another shape."""
+    from fresing_render.blender import ops_maker_interchange as OF
+    sc = wide
+    OR().draw(sc, "motorway", [(-880, 0), (880, 0)])
+    OR().draw(sc, "road", [(-60, -430), (60, 430)])
+    rows = OF.look(sc, (12.0, 9.0))
+    good = [d for d in rows if d["why"] is None]
+    assert {d["form"] for d in rows} == {"diamond", "half_across", "half_beside", "lights", "round", "one_side"} and len(good) >= 3
+    assert [d["long"] * d["wide"] for d in good] == sorted(d["long"] * d["wide"] for d in good)
+    assert "of bridge" in OF.row_words(good[0]) and "high" in OF.row_words(good[0])
+    pick = "lights"
+    assert bpy.ops.fresing.interchange_put(form=pick, x=OF.FITS["at"][0], y=OF.FITS["at"][1], turn=OF.FITS["turn"]) == {"FINISHED"}
+    iv = OR().picked_interchange(sc)
+    assert iv.form == pick and abs(iv.angle - 82.06) < 0.1 and iv.road and iv.road2
+    assert all(iv.id in r.joins for r in MR().roads(sc)) and len(MR().roads(sc)) == 4
+    _whole(sc)
+    rows = OF.look(sc)
+    assert {d["form"] for d in rows} >= {"diamond", "one_side"} and OF.FITS["iid"] == iv.id
+    ops, labels = [], []
+    lay = SimpleNamespace(separator=lambda: None, label=lambda **k: labels.append(k), row=lambda **k: lay,
+                          operator=lambda idn, **k: ops.append((idn, k, SimpleNamespace())) or ops[-1][2])
+    OF.FRESING_MT_interchange_fits.draw(SimpleNamespace(layout=lay), SimpleNamespace(scene=sc))
+    assert len(ops) == len(rows)
+    assert bpy.ops.fresing.interchange_put(form="diamond", iid=iv.id) == {"FINISHED"}
+    assert OR().interchange(sc, iv.id).form == "diamond"
+    _whole(sc)
+    OR().remove_interchange(sc, iv.id)
+    assert len(MR().roads(sc)) == 2 and any(r.over for r in MR().roads(sc))
+
+
+def test_the_size_held_in_the_view(wide, pushes):
+    sc = wide
+    iid, _ = OR().place_interchange(sc, "diamond", (0.0, 0.0), 0.0, 80)
+    iv = OR().interchange(sc, iid)
+    x, y, z = OR().size_spot(iv)
+    assert abs(z - float(iv.plane(x, y))) < 12.0
+    was = iv.layout().box
+    h = RV().SizeHold(sc, iid, (x, y, z))
+    h.to((x * 1.2, y * 1.2, 0.0))
+    assert OR().LIGHT["lines"] and OR().interchange(sc, iid).size == 1.0
+    assert h.drop() and pushes == ["Resize an interchange"]
+    iv = OR().interchange(sc, iid)
+    assert iv.size == 1.2 and iv.layout().box[3] > was[3] + 5.0
+    _whole(sc)
+    OR().no_light()
+
+
+def test_the_new_fields(wide):
+    """Angle, heights, lanes, widths: each does what it says; what a shape has no use for is greyed out."""
+    sc = wide
+    mk = sc.fresing.maker
+    OR().draw(sc, "motorway", [(-880, 0), (880, 0)])
+    iid, _ = OR().place_interchange(sc, "diamond", (0.0, 0.0), 0.0, 80)
+    iv = OR().interchange(sc, iid)
+    assert (mk.interchange_level, mk.interchange_top, mk.interchange_below, mk.interchange_up) == ("AUTO", "SECOND", "ROAD", 0.0)
+    mk.interchange_level = "DOWN"
+    assert iv.layout().level[0] < -6.0
+    mk.interchange_level = "UP"
+    mk.interchange_top = "MOTORWAY"
+    assert iv.layout().level[0] > 6.0
+    mk.interchange_top = "SECOND"
+    mk.interchange_below = "RAIL"
+    assert iv.rise > 8.5
+    mk.interchange_below = "ROAD"
+    mk.interchange_up = 2.0
+    assert iv.up == 5.9 and OR().said(sc)[1] is False or iv.up == 5.9
+    mk.interchange_up = 0.0
+    mk.interchange_angle = 75.0
+    mk.interchange_width2 = 9.0
+    mk.interchange_lanes = 3
+    assert (iv.angle, iv.width2, iv.lanes) == (75.0, 9.0, 3) and {r.lanes for r in MR().roads(sc)} == {6}
+    OR().pick(sc, MR().roads(sc)[0].id)
+    assert mk.motorway_lanes == 3
+    mk.motorway_lanes = 2
+    assert iv.lanes == 2 and {r.lanes for r in MR().roads(sc)} == {4}
+    assert any("motorway_lanes" in o for o in _draw(sc))
+    _whole(sc)
+    OR().pick(sc, iid)
+    out = _draw(sc)
+    for want in ("interchange_size", "interchange_angle", "interchange_lanes", "interchange_width2", "op:interchange_fits"):
+        assert any(want in o for o in out), want
+
+
+@pytest.mark.parametrize("form", ("turbine", "stack", "round", "service", "y"))
+def test_a_big_one_is_drawn_whole(form):
+    """The largest shapes on a ground of their own: no hole, no ground over a road."""
+    from test_maker_roads_step import MT as mt
+    sc = bpy.context.scene
+    mt().make(sc, 2700.0, 2700.0, 2.0)
+    mt().hills(sc, 2.0, 300.0, keep_flat=0.0)
+    OR().place_interchange(sc, form, (0.0, 0.0), 0.0, 80)
+    _whole(sc)

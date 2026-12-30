@@ -109,6 +109,30 @@ def test_smaller_than_the_rules_says_so():
     assert any("free under its bridges" in w for w in I.problems(t, iv))
 
 
+@pytest.mark.parametrize("form", I.SHAPES)
+def test_paint_signs_and_lights(form):
+    """Arrows and nose bars face up and lie just over a road; signs only with a country; the lights and the car park's lamps."""
+    from fresing_render.core import road_look as L
+    parts = {}
+    for c in ("", "DE", "GB"):
+        iv = I.Interchange(form=form, country=c, drive="left" if c == "GB" else "right")
+        lay = iv.layout()
+        m, _b = iv.meshes()
+        white = m["co"][m["tris"][m["tri_mat"] == D.MAT_WHITE]]
+        n = np.cross(white[:, 1] - white[:, 0], white[:, 2] - white[:, 0])[:, 2]
+        assert len(white) >= 40 and (n > 0).all()
+        mid = white.mean(1)
+        over = np.full(len(mid), np.inf)
+        for s in lay.strips:
+            i, sc, o, a = s.locate(mid[:, 0], mid[:, 1], s.wide + 1.0)
+            on = (np.abs(o) < s.edge(sc, o) + 0.01) & (a <= 1e-6)
+            over[i[on]] = np.minimum(over[i[on]], np.abs(mid[i[on], 2] - s.of("h", sc[on]) - iv.plane(*mid[i[on], :2].T)))
+        inside = np.isfinite(over)
+        assert inside.sum() >= 40 and over[inside].max() < 0.06, over[inside].max()
+        parts[c] = int((m["tri_mat"] == L.MAT_PAINT).sum())
+    assert parts["DE"] > parts[""]
+
+
 # ---- on a terrain ---------------------------------------------------------------------------------------------------
 
 def site(w=2208, d=2208, step=2.0):
