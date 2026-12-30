@@ -19,7 +19,11 @@ Keep the old tips off main. The new 1006g passed the local clash checks.
 
    Measured in the film and MP4 planners, without rendering this variant. `blender/cable_run.py:139–142,1265–1287` ends the label at 24.79167 s. Pass `video.captions_of` to `core/brand.plan` for the whole 1,497 frames. `core/brand.py:325–348` stretches it to 1.5 s, frames 572–607. `core/run_film.py:261–292` marks the intervening rows −1. `blender/queue.py:3154–3197,3225–3254` renders the whole range and uses those captions. A **From – to** check beginning at frame 596 drops that same label as expired (`blender/video.py:278–281`). A proof of that piece can therefore look clean. Use adjoining pieces or queue the pieces individually.
 
-3. **Changing a 10 s shot trims the requested view. The message gives the wrong reason.** Set piece two's From to 60 m, leaving piece one at 0–65. In the bottom information row, “the second one starts at 65 m, where the first one ends”. Its field still reads 60. The film planner actually starts that camera at 65.002 m and fits the rest into 10 s. `core/run_film.py:112–139` prints the previous end and trims to that value. `blender/ui_cable_run.py:173–190` shows it as information. Change piece one's To to 60 as well to get the intended camera from 60 m.
+3. **Both loose ends hang in the air in the final pit.** Use the rehearsal below, leave depth from the tool, play past the guide lifting and stop at 1325 or 1440. At frame 1440 the guide is clear. The lowest vertex on each free end ring is at −0.729 m. The 8 × 3 m pit is 2.20 m deep. The undug surface at those vertices minus 2.20 m gives −0.881 and −0.880 m, also −0.880 m from the live soil under both centres. **About 151 mm of air remains under both ends.** Both project near the middle of the final shot. The earlier warning at 362 gives no reason to check here. The owner can show the pit from above or cut before the release.
+
+   Repeated on the first save and checked the same end centres on the edited saves. The end already has that height at 1247, when the cable runs out. Check `blender/cable_run.py:1133–1165` and `core/land_lay.py:1094–1101,1243–1249`. The stop repeats station 315.4485 as the tool comes up. Taking the **last** depth at that station and limiting the rise to 0.3 m/m leaves only 1.253 m of target depth at release (probe `on_the_bottom` with 1.1 m input at index 1246). The deeper mouth wins and its depth is held. Let the loose ends settle to the already dug pit floor, independent of the later lift at the same station. Check the actual end rings after the guide clears.
+
+4. **Changing a 10 s shot trims the requested view. The message gives the wrong reason.** Set piece two's From to 60 m, leaving piece one at 0–65. In the bottom information row, “the second one starts at 65 m, where the first one ends”. Its field still reads 60. The film planner actually starts that camera at 65.002 m and fits the rest into 10 s. `core/run_film.py:112–139` prints the previous end and trims to that value. `blender/ui_cable_run.py:173–190` shows it as information. Change piece one's To to 60 as well to get the intended camera from 60 m.
 
 ## What appears first
 
@@ -64,7 +68,13 @@ Linux, Blender Python 5.2.3, background, two concurrent processes pinned to disj
 
 Both returned 1,440 frames (60 s at 24 fps). Lift steps end at 169 and 322. The run starts at 356. All 1,085 rows of positions, headings, times, distances, depths and shot indices agree exactly, also after reopening the first combined save and both edited saves. The camera field reopened as Behind it. Read the box and camera curves backwards over all 1,440 frames after the edit. The values agree exactly between the two versions.
 
-## Checks underway
+## Thirty geometry checks
+
+At the same 30 frames backwards in both edited saves the evaluated box, tool margins, camera, label, cable samples and caption agree. Comparing the combined film before and after the edit, **only camera frames 596–835 change** among the camera and box curves. No change in any box key value.
+
+- The centre of the digging arm's lowest 20 mm, projected onto the cut's measured line, lies between the opening ends and sides **30/30**. Smallest end and side margins 0.784 and 0.502 m. At 1325 the raised tip is above the camera frame in the ends shot. This is a geometric test of the opening.
+- Arm below ground at 19 samples. Cable line present at 14. At each I recovered the two levels from the evaluated dimension vertices, removing the drawn offsets, and cast a separate vertical ray onto Cable 1 at that station and lateral offset. All 14 lower ends agree within 1 mm. Versus terrain over the cable, the largest difference is about 3 mm from measuring at the cut face. At 1240 that crosses rounding, 2.12 m on the face versus 2.11 m straight down. No line at 566 or 1001, 1050, 1100, 1150. The bend case is already 0933a #5. No line expected while the tool is up here.
+
 
 Measured the box's displacement along its heading and its yaw between neighbouring frames. Split the turn between the tracks at ±1.90 m. Divide by the run's elapsed seconds, since the film compresses the travel. No track caption during the five rack samples. Of the 25 drive samples, 21 speed pairs agree at one decimal. The caption holds 3.0/3.0 at 356 (measured 0.34/0.34), +49.7/−49.7 at 503 and 523 (about ±22.94 and ±24.87) and 2.5/2.5 at 1440 (0.22/0.22). At 513 the box does turn at ±49.74. This is the one-second sampling in 1002b #4, separate from the gap in finding 2.
 
@@ -73,5 +83,6 @@ Measured the box's displacement along its heading and its yaw between neighbouri
 | Chat | Title | Files | Size |
 | --- | --- | --- | --- |
 | 0879b | Keep travel out of the finished cut and limit speed captions to their own rows | core/run_film.py, core/brand.py, blender/cable_run.py, video.py, queue.py, tests | Medium |
+| 0879b | Settle the two free ends on the open pit floor | blender/cable_run.py, core/land_lay.py, tests | Medium |
 | 0879b | Show entered and effective start at overlaps | core/run_film.py, blender/ui_cable_run.py, tests | Small |
 | 1006g, 1006h separately | Carry only each performance change forward after the clean 0879b lands and retest | Branch history, check outgoing STEP paths per 0949 | Small each |
