@@ -544,7 +544,7 @@ def leg_rig(v, base, moves) -> Rig:
     for s, t, i in ((1, "left", "l"), (-1, "right", "r")):
         hinge, foot = (.852 + k, s * h[0], h[1]), (.852 + k, s * f[0], f[1])
         nodes += [Node(f"leg_{i}", f"Leg, {t}", base, hinge, "x", lambda p, at, s=s: s * T.SWING * p["legs"] / 100),
-                  Node(f"foot_{i}", f"Foot, {t}", f"leg_{i}", foot, "x", lambda p, at, s=s: -s * (T.SWING - 90) * p["legs"] / 100)]
+                  Node(f"foot_{i}", f"Foot, {t}", f"leg_{i}", foot, "x", lambda p, at, s=s: -s * (T.SWING + 90) * p["legs"] / 100)]              # a quarter turn in all: folded its sole looks outwards, down it looks at the ground
         puts += [Put("tele17_leg", {}, f"leg_{i}", (k, 0.0, 0.0), "leg", (1, s)), Put("tele17_foot", {}, f"foot_{i}", (k, 0.0, 0.0), "leg", (1, s))]
         rams.append(Ram(f"leg_{i}", f"Leg cylinder, {t}", (base, (.852 + k, s * .560, .895)), (f"leg_{i}", (.852 + k, s * .915, 1.622)), .046, (1.0, 0.0, 0.0)))
         marks += [(f"foot_{i}", (x + k, s * (f[0] + .083), f[1] + q)) for x in T.SOLE for q in (.24, -.24)]

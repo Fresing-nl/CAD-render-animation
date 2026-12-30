@@ -144,3 +144,17 @@ def test_a_shoes_sole_is_what_stands_on_the_ground(i):
     for f in feet:
         low = {n: min(p.V[:, 2].min() for p in f.parts if p.name == n) for n in ("FOOT SOLE", "FOOT PLATE")}
         assert abs(low["FOOT SOLE"]) < .002 and .010 < low["FOOT PLATE"] - low["FOOT SOLE"] < .020
+
+
+@pytest.mark.parametrize("i", SITE[:2])
+def test_the_stabilisers_stand_on_their_soles(i):
+    """Down, the foot was turned the wrong way: its sole lay over the pin, through the leg's plates, and the ears stood in the air."""
+    at = {}
+    for pc in lay(i, to_legs=100.0).pieces():
+        if pc.module.id in ("tele17_leg", "tele17_foot"):
+            for p in M.placed(M.model_of(pc, "close", False, F.BUDGET), pc).parts:
+                at.setdefault(p.name, []).append((p.V[:, 2].min(), p.V[:, 2].max()))
+    sole = at["LEG FOOT"]
+    assert len(sole) == 2 and all(abs(a) < .001 and b < .03 for a, b in sole)
+    assert min(a for a, _b in at["LEG PLATE"]) > max(b for _a, b in sole) + .002           # the plates' round ends clear of it
+    assert min(b for _a, b in at["LEG FOOT EAR"]) > .12                                         # the ears reach up over the pin
