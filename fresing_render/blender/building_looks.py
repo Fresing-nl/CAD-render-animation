@@ -635,10 +635,15 @@ def r_limewash(t: H, lk, c, p, age):
     old = t.scale_col(lin((0.70, 0.64, 0.55)), t.rng(wash, 0.3, 0.7, 0.85, 1.1))
     col = t.mix(t.m("MULTIPLY", gone, 0.85), col, old)
     col, dirt = wall_age(t, col, age, streak=1.2, bleach=0.2)
-    grain = t.cloud(14.0, 14.0, 1.0, 0.6, 3.0)
-    h = t.m("MULTIPLY", grain, 0.0035)
     if t.close:
-        col, h = _mineral(t, col, h, 0.0007)
+        # A thin coat follows the float marks. Keep the wash and fine lime grains
+        # in colour, outside the two extra evaluations Cycles needs for a bump.
+        grit = t.cloud(265, 290, 0, 0.5, 201)
+        col = t.scale_col(col, t.rng(grit, 0.23, 0.74, 0.83, 1.13))
+        h = t.m("MULTIPLY", t.cloud(16, 20, 0, 0.6, 3.0), 0.0026)
+    else:
+        grain = t.cloud(14.0, 14.0, 1.0, 0.6, 3.0)
+        h = t.m("MULTIPLY", grain, 0.0035)
     return t.bsdf(col, _rough(t, 0.90, dirt, 0.08), 0.0, t.bump(h, strength=t.near(0.05)))
 
 
