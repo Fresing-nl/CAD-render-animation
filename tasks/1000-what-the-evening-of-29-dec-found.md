@@ -123,3 +123,12 @@ unavailable. The requested High suited the race and the restart checks. No subag
   The three undo checks passed after documenting why the combined button delegates checks to Start queue.
   Guide built, search checks passed, no missing tooltips, precheck passed. Local Chromium stalled
   on the guide browser check. One full run requested for this branch. The lead checks the verdict.
+
+**30 Dec, after the lead's answer.** Run 52634734792 caught four errors drawing the queue
+in renderserver. The recording layout accepted SAVE_AS. A new check reads Blender's operator
+icon list and checks the icon names in the changed files, including choices and queue status
+icons. It failed on SAVE_AS alone. Save customer copy now uses FILE_TICK. Merged main at
+da0128772 with 0971 landed. All 25 recovery, stamp and undo tests passed on bpy 5.2.3.
+The separate gearnodes timing miss was outside this change. The guide browser check also
+passed with the generated HTML loaded in memory in Chromium. Requested the replacement
+full run as directed in the answer.

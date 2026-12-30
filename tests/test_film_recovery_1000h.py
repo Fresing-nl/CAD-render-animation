@@ -171,3 +171,38 @@ def test_queue_buttons(tmp_path, store, monkeypatch):  # noqa: F811
     FRESING_PT_queue.draw(panel, bpy.context)
     assert any(op.job_id == jid for name, op in buttons if name == "fresing.queue_customer_copy")
     assert not errors
+
+
+def test_queue_icons_exist_in_blender():
+    """A bad icon stops Blender drawing the rest of the panel. FakeLayout accepts any string."""
+    import ast
+    from fresing_render.blender import ui_motion as ui
+
+    icons = bpy.types.UILayout.bl_rna.functions["operator"].parameters["icon"].enum_items
+    valid = {item.identifier for item in icons}
+    names = set(ui._JOB_ICON.values()) | set(ui._STATUS_ICON.values())
+
+    def collect(value):
+        if isinstance(value, ast.Constant):
+            names.add(value.value)
+        elif isinstance(value, ast.IfExp):
+            collect(value.body)
+            collect(value.orelse)
+        elif isinstance(value, ast.Call) and getattr(value.func, "attr", "") == "get":
+            if isinstance(value.func.value, ast.Dict):
+                for icon in value.func.value.values:
+                    collect(icon)
+            for default in value.args[1:]:
+                collect(default)
+
+    root = Path(ui.__file__).parent
+    for path in ("ui_motion.py", "ops_queue_pc.py", "queue.py", "film_stamp.py", "../queue_runner.py"):
+        tree = ast.parse((root / path).read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.keyword) and node.arg in ("icon", "op_icon"):
+                collect(node.value)
+            elif isinstance(node, ast.FunctionDef) and node.name in ("joint_icon", "_mech_icon", "_queue_status"):
+                for r in ast.walk(node):
+                    if isinstance(r, ast.Return):
+                        collect(r.value.elts[1] if isinstance(r.value, ast.Tuple) else r.value)
+    assert names <= valid, sorted(names - valid)
