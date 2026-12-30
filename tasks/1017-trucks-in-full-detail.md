@@ -121,8 +121,9 @@ At Full all four are mended for the cab. Axles, frame, body and wheels are not g
 the bunk stood in the seat, a seat in the engine tunnel; parts could stand outside the skin unseen; a latch did not go with its door; wrong names were taken silently. The rest is in FULL-API.md. It did not
 reach half-open doors, a tilted cab, cranes and tanks at Full.
 
-**Runs:** one `[full run]`, 52794023361 on `d62437c2c` (result: still running when this was written). Before it, run 52786156410 on `e057b05b1` ran in full by itself, because shared files had changed, and was red:
-  a ship's own choice called "full", older vehicles and vans, three stored lists, the random trucks. All of them mended before the full run.
+**Runs:** three `[full run]`s, two more than wanted. 52794023361 red: a new mark on saved lamp shapes was not in the list of saved fields (mine: the list was checked before the mark came). 52803081709 red: the
+stored prints of the cabs, taken on a processor with AVX-512, do not hold on GitHub's machines without it; they are taken in one way everywhere now. The third: see the last line of this report. Before them run 52786156410 (`e057b05b1`) ran in full by itself,
+because shared files had changed: red for a ship's own choice called "full", older vehicles and vans, three stored lists, the random trucks – all mended.
 
 **Open points for the lead**
 - **Older than this task, not touched** (nothing at the other levels was to change): the simple steering wheel of every cab leans the wrong way, its top towards the driver (0979, on the train on 30 Dec, mends it); black notches at the rear edge of
