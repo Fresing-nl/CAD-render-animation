@@ -6,6 +6,9 @@ Each stands on its own flat piece of ground with a strip of gravel along its wal
 before every outside door. They are all part of one workshop: walls, roof, doors and windows are changed on the
 **Workshop** tab.
 
+For a building or tank taken from a map, check the height note. If the wall or roof limits require a different height,
+the note gives both the map height and the height drawn. The adjusted height counts as an estimate.
+
 <img src="img/maker_site.png" alt="The Surroundings maker's Outdoor tab with a hall, an office and a store on hilly ground, a dark yard in front of the hall; the picked store has a blue ring with a knob and two arrows round it">
 
 **Moving a building – no button first.** Move the mouse over a building in the window's view: it is outlined, and the

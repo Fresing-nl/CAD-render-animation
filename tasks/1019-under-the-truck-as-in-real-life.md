@@ -30,6 +30,8 @@ Say for every fact where it comes from: opened, from a search, worked out, guess
 
 # 1019a – In the data, checked, mended
 
+**Added 30 Dec, evening:** `tasks/1023/FOUND-first.md`, "Truck with loader crane", holds 12 confirmed faults on `main` (six brake hoses, two lamp cables and a steering hose end in the air; the crane's oil tank stands in its slewing cylinder): mended here. The checker `tools/build_check.py` (1023a) runs in the test.
+
 **Who:** worker · **Status:** waits for 0896a and 0896b on `main` and for p's file
 **Area:** `core/vehicles/drivelines/`, `core/vehicles/chassis/`, `truck_rig.py`, new `core/vehicles/lines.py`, tests, `tasks/1019/LINES-API.md`. **Not:** the cab's inside and behind its panels (1017b, c)
 

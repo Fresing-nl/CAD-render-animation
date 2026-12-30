@@ -57,7 +57,7 @@ own.kit_names = _kit_names
 
 def _own_logo(kit, c):
     from . import vehicles
-    name = str(kit or next(_kit_names(), ""))
+    name = kit or next(_kit_names(), "")
     if not name:
         return None
     if kit and name not in _kit_names():
