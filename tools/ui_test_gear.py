@@ -45,6 +45,9 @@ import bpy  # noqa: E402
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tests"))
 import steady  # noqa: E402
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ui_wait  # noqa: E402
+
 OUT = os.environ.get("UITEST_OUT", os.path.join(os.path.expanduser("~"), "fresing_ui_test_gear"))
 IMG = os.path.join(OUT, "img")
 os.makedirs(IMG, exist_ok=True)
@@ -361,7 +364,7 @@ def s_laid():
     check("the window is laid out: cards on top, canvas + words on the left, the load's view on the right",
           all(p.values()) and p["canvas"].type == "NODE_EDITOR" and p["view"].x > p["canvas"].x
           and p["strip"].y > p["canvas"].y and p["words"].y < p["canvas"].y, {k: bool(v) for k, v in p.items()})
-    y = steady.yard(clock=time.thread_time)               # task 1022: a slow machine read 10.24 s
+    y = steady.yard(5, time.perf_counter)                   # task 1022: by the wall, as secs is; a slow machine read 10.24 s
     check("open + layout within 10 s (software drawing under xvfb)", steady.scaled(secs, y) < 10.0,
           f"{steady.scaled(secs, y):.2f} s on the web machine, {secs:.2f} s here")
     S["size"] = (w.width, w.height)
@@ -383,9 +386,15 @@ def s_laid():
 def s_hover():
     c = part("canvas")
     reg = region(c)
-    x0, _ = reg.view2d.region_to_view(0, 0)
-    x1, _ = reg.view2d.region_to_view(reg.width, 0)
-    z = reg.width / max(1e-6, x1 - x0)
+
+    def zoom():
+        x0, _ = reg.view2d.region_to_view(0, 0)
+        x1, _ = reg.view2d.region_to_view(reg.width, 0)
+        return reg.width / max(1e-6, x1 - x0)
+    # task 1022: a slow machine was asked before our Home had come (zoom 0.694, one name cut; 0.961 and none 0.1 s later)
+    if ui_wait.more("the set fills the canvas, drawn", lambda: zoom() >= 0.9 and GN().STATE.get("names_cut", -1) == 0):
+        return "again"
+    z = zoom()
     R["canvas_zoom"] = round(z, 3)
     # owner 7 Dec: node words at least as large as the panel's text. The words never shrink below it (zoom floored
     # at 1.0 in draw_pixel); the whole tree of 0478 (b) shows near full size in the window's first size (GitHub's
@@ -936,6 +945,8 @@ def s_resize():
 
 @step
 def s_reopen():
+    if ui_wait.more("the window is closed", lambda: gwin() is None):
+        return "again"
     check("Close closes the window", gwin() is None)
     return 0.6
 
