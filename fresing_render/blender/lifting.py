@@ -26,6 +26,7 @@ import json
 import math
 import os
 import time
+from typing import NamedTuple
 
 import bpy
 import numpy as np
@@ -1152,11 +1153,11 @@ def hook_to(scene, crane, world_point, load=None) -> LR.Answer:
     was = HC.in_use(crane)
     other = HC.follow(scene, crane, load)          # task 0833e: a loader crane's largest loads hang on its fixed hook
     rig = rig_of(crane)
-    m = load_mass(scene, load) if load is not None else (0.0, "")
-    contingency = float(load.contingency) if load is not None else 1.0
+    mass = load_at(scene, crane, load)
     try:
         a = LR.hook_to(rig, to_model(crane, world_point), values(scene, crane), charts_of(crane), setup(scene, crane),
-                       load_kg=m[0] * contingency, hook_block_kg=hook_block_kg(crane), boom_m=boom_kept(crane))
+                       load_kg=mass.load_kg * mass.contingency + mass.rigging_kg,
+                       hook_block_kg=hook_block_kg(crane), boom_m=boom_kept(crane))
     except LR.ReachError:
         HC.back(scene, crane, was)
         raise
@@ -1171,8 +1172,10 @@ def hook_to(scene, crane, world_point, load=None) -> LR.Answer:
                    f"{ut.deg(rig.boom_angle(a.values), 1)}, hook {ut.m(abs(a.height), 2)} {where} its base")
         if a.use is not None:              # task 0490 (0483 row 11): the panel's number (with the rigging), one rounding
             ro = readout(scene, crane, load)
-            use = ro.use if not isinstance(ro, str) and ro.use is not None else a.use
-            msg += f", crane use {use * 100:.0f} %."
+            if isinstance(ro, str) or ro.use is None:
+                msg += " – " + (ro if isinstance(ro, str) else ro.words)
+            else:
+                msg += f", crane use {ro.use * 100:.0f} %."
         else:                                      # 0209 row 32: past the chart's longest radius (or no chart)
             ro = readout(scene, crane, load)
             why = ro if isinstance(ro, str) else (ro.reason or ro.words)
@@ -1208,6 +1211,36 @@ def _key(scene, crane, load):
 NO_PARTS = "Load '{name}' has no parts left: its model was removed. Remove this load or use other parts."
 
 
+class HookMass(NamedTuple):
+    load_kg: float
+    contingency: float
+    rigging_kg: float
+    suspended: object
+
+    def numbers(self):
+        return dict(load_kg=self.load_kg, contingency=self.contingency, rigging_kg=self.rigging_kg,
+                    missing=self.suspended.missing)
+
+
+def load_at(scene, crane, load, frame=None) -> HookMass:
+    """The mass on this hook in kg, excluding its block. Apply contingency to the selected load once.
+    A built landing carries that load only between lift-off and set-down. Cable contacts are per picture."""
+    from . import cable_lift, lifting_landing, lifting_rig
+    t = scene.frame_current + scene.frame_subframe if frame is None else frame
+    m, factor, gear = 0.0, 1.0, 0.0
+    if load is not None:
+        m, factor = load_mass(scene, load)[0], float(load.contingency)
+        gear = lifting_rig.rigging_mass(load)
+        if load.rig_state == "HUNG" and load.hung_on == crane.name:
+            first, last = lifting_landing.span(scene, crane)
+            if (first is not None and t < first) or (last is not None and t > last):
+                m = 0.0
+    suspended = cable_lift.hook_load(scene, crane, frame)
+    if suspended.cable:
+        m, factor = m * factor + suspended.cable, 1.0
+    return HookMass(m, factor, gear + suspended.gear, suspended)
+
+
 def readout(scene, crane, load=None) -> LR.Readout | str:
     """The crane's live readout, or the reason there is none (a sentence)."""
     if load is not None and load.kind == "PARTS" and not load_parts(load):      # task 0337 (0328 row 24)
@@ -1215,9 +1248,9 @@ def readout(scene, crane, load=None) -> LR.Readout | str:
     if crane.root is None:
         return f"{crane.name}: its model is gone. Remove it from the plan."
     try:
-        from . import cable_lift
-        suspended = cable_lift.hook_load(scene, crane)
-        key = _key(scene, crane, load), suspended
+        mass = load_at(scene, crane, load)
+        suspended = mass.suspended
+        key = _key(scene, crane, load), mass
     except Exception as exc:  # noqa: BLE001
         return str(exc)
     got = _READ.get(crane.name)
@@ -1226,14 +1259,8 @@ def readout(scene, crane, load=None) -> LR.Readout | str:
     try:
         check_joints(scene, crane)
         rig = rig_of(crane)
-        m = load_mass(scene, load)[0] if load is not None else 0.0
-        from . import lifting_rig
-        rigging = lifting_rig.rigging_mass(load) if load is not None else 0.0
-        contingency = float(load.contingency) if load is not None else 1.0
-        if suspended.cable:
-            m, contingency = m * contingency + suspended.cable, 1.0
-        out = LR.readout(rig, values(scene, crane), charts_of(crane), setup(scene, crane), load_kg=m,
-                         contingency=contingency, hook_block_kg=hook_block_kg(crane), rigging_kg=rigging + suspended.gear)
+        out = LR.readout(rig, values(scene, crane), charts_of(crane), setup(scene, crane), load_kg=mass.load_kg,
+                         contingency=mass.contingency, hook_block_kg=hook_block_kg(crane), rigging_kg=mass.rigging_kg)
         if suspended.missing:
             out.gross = out.use = out.result = None
             if out.status != lifting.RED:

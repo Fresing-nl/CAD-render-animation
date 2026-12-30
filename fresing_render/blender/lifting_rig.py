@@ -878,7 +878,7 @@ def _two_shackled(load) -> bool:
     return _TWO_SHACKLED["hit"]
 
 
-RULES = 2                          # task 0962: the rules a hang is worked out and judged by, whatever the load hangs in. Raise it
+RULES = 3                          # task 0962: the rules a hang is worked out and judged by, whatever the load hangs in. Raise it
                                    # when a hang would come out otherwise (forces, ratings, a row judged harder): every
                                    # hang of an older version is then out of date and never green (no new word in ``_key``)
 
@@ -917,6 +917,14 @@ def _key(scene, load) -> list:
         key.append("two shackled legs")    # task 0816: a hang from before it rated such a set too mildly – out of date
     if load.get(SET_KEY):              # task 0930b: a hang from before it judged its slings only, not every piece of the set
         key.append("whole set")
+    # The hole and jaw fit uses more than the axis. The pin and jaw come from the set or
+    # the resolved gear in inputs(). A mixed sling can bear on the edge of the picked mesh.
+    from . import lifting_around
+    edges = {}
+    for pt in load.points:
+        if pt.node and pt.obj and pt.obj.type == "MESH" and pt.obj.name not in edges:
+            edges[pt.obj.name] = lifting_around.shape_print(pt.obj).hex()
+    key.append(["fit", [(p.node, p.hole, p.plate) for p in load.points], edges])
     pins = _pins(load)
     if pins:                           # task 0833b: a hang from before it took these shackles as pulled straight
         key.append(["pins", pins])
@@ -1045,6 +1053,9 @@ def results(scene, h, used, load) -> dict:
         out = _wrap_results(scene, h, used, load)
     else:
         out = _point_results(scene, h, used, load)
+    plan = used["held"].plan
+    if plan.needs_longer:
+        out["hook_fit"] = plan.words
     rests = lifting_landing.leg_rests(h)                 # task 0852m: the legs where the load rests, for the film's ends
     for row in out["legs"]:
         row["rest"] = rests[row["name"]]

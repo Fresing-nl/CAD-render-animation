@@ -73,7 +73,8 @@ def test_steps_and_numbers(lift):
         assert m["hook_height"] == pytest.approx(z, abs=1e-3)              # the crane stands on its ground
         assert m["tip_height"] > m["hook_height"] and m["tail_swing"] > 1.0
         assert m["spread_long"] > m["spread_trans"] > 3.0
-        forces = sorted(round(p.force) for p in Z.footprint(ck, vals))
+        step = LP.at_frame(sc, c, ld, ck, s.frame)
+        forces = sorted(round(p.force) for p in Z.footprint(step, vals))
         assert sorted(round(p["force_kN"] * 1000.0) for p in m["pads"]) == forces
         kinds = {g.kind for g in s.groups}
         assert {"carrier", "outrigger", "superstructure", "counterweight", "boom", "hook", "load"} <= kinds, kinds

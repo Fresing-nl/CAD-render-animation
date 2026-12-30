@@ -919,9 +919,9 @@ angle**, standing still and while tilting.
    competent person; 0 = not entered, the pressure is then not checked) and the **mat** under each outrigger pad
    (0 = the pad itself).
 6. **Check along the path**: the app builds the animation and works out every check at its keys and **between them**,
-   where it looks for each check's worst moment (a golden-section search round the highest points) – not at every
-   frame: on the test tour's lift 55 moments in about 50 ms instead of 813 frames in 0.7–0.9 s, with the same worst
-   values. Showing another frame afterwards changes nothing about the result.
+   looking for each check's worst moment. A load standing on its bed counts from lift-off through the last
+   frame it hangs free. For a cable lift the app also checks every picture, because the length the hook carries
+   can change while the crane stands still. Moving to another frame afterwards keeps the checked result.
 
 <a id="lifting-at-sea"></a>
 **On a ship at sea** ([Vessel motion](#vessel-motion) on) the check takes the ship's motion into the **Clearance**: what
@@ -984,6 +984,9 @@ left carries 31.3 t: 213 kPa on its 1.2 × 1.2 m mat, 85 % of the 250 kPa entere
   keep its centre of gravity at least 15 % of its base inside the outriggers or tracks. With the chart's own
   counterweight it is grey: the chart covers it.
 - **Sling legs, shackles, spreader** (C2–C4) from the hang – the same all along, as the load hangs rigidly on the hook.
+- **Hook fit** is red when the set's own master link cannot go round the hook. Check and the sheet give the inside
+  sizes of both the supplied link and the longer one drawn. A green working load limit (WLL) says only that the
+  weight is within that limit. After changing a hole, its plate or the shackle, **Hang on the hook** again.
 - **Grey** = not checked, with the reason in its line (no allowable pressure entered, the load not hung …).
 
 A piece without a working load limit (WLL) is named. A known overload stays red even if the slings cannot reach.

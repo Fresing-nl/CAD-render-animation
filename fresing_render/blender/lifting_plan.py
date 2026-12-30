@@ -436,10 +436,8 @@ def _steps(scene, crane=None, load=None) -> tuple:
     out = []
     for i, (title, frame) in enumerate(mom):
         vals = at(frame)
-        d = LZ.view_data(scene, crane, load, values=vals, path=path)
-        ro = LR.readout(rig, vals, ck.charts, lifting.setup(scene, crane), load_kg=ck.plan.load_kg,
-                        contingency=ck.plan.contingency, hook_block_kg=ck.plan.hook_block_kg,
-                        rigging_kg=ck.plan.rigging_kg)
+        d = LZ.view_data(scene, crane, load, values=vals, path=path, frame=frame)
+        ro, _ = LP.at_frame(scene, crane, load, ck, frame).use(vals)
         hook = lifting.to_world(crane, rig.hook(vals))
         sheave = lifting.to_world(crane, rig.point(rig.role["hoist"], vals)) if rig.role.get("hoist") else None
         st = LD.Step(title=title, frame=frame, slew=tuple(d["slew"]), ground=float(d["z"]) - LZ.LIFT_GAP,
@@ -600,16 +598,13 @@ def chart_line(rows, steps, ro, units: str, read=None) -> str:
     return f"{name} – at {'the worst moment, ' if worst else ''}{at}" + (": " + ", ".join(bits) if bits else "")
 
 
-def chart_reader(scene, crane, ck):
+def chart_reader(scene, crane, load, ck):
     """frame -> the crane's readout there (chart name, boom, chart row) from the built animation's keys (task 0691)."""
     from . import lifting_path as LP
-    rig = lifting.rig_of(crane)
     at, _keys, _span = LP.reader(scene, crane)
 
     def read(frame: float) -> dict:
-        ro = LR.readout(rig, at(frame), ck.charts, lifting.setup(scene, crane), load_kg=ck.plan.load_kg,
-                        contingency=ck.plan.contingency, hook_block_kg=ck.plan.hook_block_kg,
-                        rigging_kg=ck.plan.rigging_kg)
+        ro, _ = LP.at_frame(scene, crane, load, ck, frame).use(at(frame))
         return {"chart": ro.chart.name if ro.chart is not None else None, "boom": ro.boom, "row": ro.row}
     return read
 
@@ -632,6 +627,27 @@ def leg_info(scene, crane, load) -> tuple:
     return True, legs, ""
 
 
+def load_words(scene, crane, load, rows, u, contingency=False):
+    """The selected load is named even on an empty trip. Give the hanging cable at C1's own moment."""
+    from . import cable_lift
+    parts = []
+    if load is not None:
+        m = lifting.load_mass(scene, load)[0]
+        words = f"{load.name}, {LD.mass_text(core.tonnes(m), u)}"
+        if contingency and float(load.contingency) != 1.0:
+            words += f" x {float(load.contingency):g} contingency"
+        parts.append(words)
+    if cable_lift.load_key(scene, crane):
+        t = next((r.t for r in rows if r.id == "C1"), None)
+        s = lifting.load_at(scene, crane, load, t).suspended
+        when = f" at frame {t:g}" if t is not None else ""
+        if s.missing:
+            parts.append(s.missing + when)
+        else:
+            parts.append(f"hanging cable and gear{when}, {LD.mass_text(core.tonnes(s.cable + s.gear), u)} (estimate)")
+    return " + ".join(parts) or "none"
+
+
 def info(scene, crane, load, words: str, steps: list | None = None) -> LS.Info:
     """The sheet's words about the lift."""
     from .. import __version__ as version
@@ -639,28 +655,24 @@ def info(scene, crane, load, words: str, steps: list | None = None) -> LS.Info:
     from . import lifting_zones as LZ
     from . import lifting_ship_rows as SHIP
     L = lifting.plan(scene)
-    rig = lifting.rig_of(crane)
     vals = lifting.values(scene, crane)
     ck = LP.checks(scene, crane, load, clearance=False)
-    ro = LR.readout(rig, vals, ck.charts, lifting.setup(scene, crane), load_kg=ck.plan.load_kg,
-                    contingency=ck.plan.contingency, hook_block_kg=ck.plan.hook_block_kg, rigging_kg=ck.plan.rigging_kg)
+    ro, _ = ck.use(vals)
     r = LP.result(scene)
     fresh = r is not None and not LP.stale(scene, crane, load)
     u = units(scene)
     rows = sheet_rows(scene, crane, load, u, fresh)
-    m, _how = lifting.load_mass(scene, load) if load is not None else (0.0, "")
+    load_line = load_words(scene, crane, load, rows, u)
     gear = gear_of(load)
     rig_words = rigging_words(load, gear)
     try:
-        read = chart_reader(scene, crane, ck) if fresh else None
+        read = chart_reader(scene, crane, load, ck) if fresh else None
     except Exception:  # noqa: BLE001 – the nearest step's readout instead
         read = None
     chart_words = chart_line(rows, steps or [], ro, u, read=read)
     hung, legs, legs_note = leg_info(scene, crane, load)
     lines = [("Crane", f"{crane.name} – {lifting.boom_words(crane)}"), ("Chart", chart_words),
-             ("Load", f"{load.name}, {LD.mass_text(core.tonnes(m), u)}" + (f" x {float(load.contingency):g} contingency"
-                                                              if load is not None and float(load.contingency) != 1.0
-                                                              else "") if load else "none"),
+             ("Load", load_words(scene, crane, load, rows, u, contingency=True)),
              ("Rigging", rig_words),
              ("Steps drawn", words),
              ("Checked", (f"along '{r.get('anim')}', frames {r['frames'][0]:g}–{r['frames'][1]:g} "
@@ -696,7 +708,7 @@ def info(scene, crane, load, words: str, steps: list | None = None) -> LS.Info:
     if fresh and r.get("anim") and r.get("anim") != lift:
         lift += f" ('{r.get('anim')}')"
     return LS.Info(title=f"Lift plan – {load.name if load else crane.name}", project=proj, lift=lift,
-                   crane=crane.name, load=(f"{load.name}, {LD.mass_text(core.tonnes(m), u)}" if load else "none"),
+                   crane=crane.name, load=load_line,
                    rigging=rig_words, date=datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), version=version,
                    lines=lines, rows=rows, notes=notes, sample=sample, units=u, signoff=signoff(scene), gear=gear,
                    hung=hung, legs=legs, legs_note=legs_note, at_sea=SHIP.said(scene, crane), ship=SHIP.sheet(scene, crane, load, rows,

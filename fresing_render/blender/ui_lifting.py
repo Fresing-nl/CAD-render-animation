@@ -544,7 +544,19 @@ def _draw_gross(layout, context, scene, ld):
     col.label(text=f"Rigging {_t(rg)}" + ("" if ld.points or lifting_rig.has_wraps(ld) else " (no rigging yet)"))
     if c is not None:
         col.label(text=f"Hook block {_t(g.hook_block)}" + (" (in the chart)" if includes else ""))
-    col.label(text=f"Gross load {_t(g.total + rg)}", icon="FORCE_FORCE")
+    if isinstance(ro, str):
+        col.label(text=ro, icon="INFO")
+    elif ro is not None and ro.gross is None:
+        col.label(text=ro.words, icon="INFO")
+    else:
+        if c is not None:
+            mass = lifting.load_at(scene, c, ld)
+            if mass.suspended.gear:
+                col.label(text=f"Cable {_t(mass.suspended.cable)} and gear {_t(mass.suspended.gear)} (estimate)")
+            if m and not mass.load_kg:
+                col.label(text="The load is standing.")
+        total = ro.gross if ro is not None else g.total + rg
+        col.label(text=f"Gross load {_t(total)}", icon="FORCE_FORCE")
 
 
 class FRESING_PT_lifting_rigging(_Panel, bpy.types.Panel):

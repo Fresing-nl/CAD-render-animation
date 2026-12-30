@@ -823,7 +823,7 @@ def load_radius(load) -> float:
     return float(math.hypot(d[0], d[1]) / 2.0)
 
 
-def view_data(scene, crane=None, load=None, values=None, path=None) -> dict | None:
+def view_data(scene, crane=None, load=None, values=None, path=None, frame=None) -> dict | None:
     """What the plan view shows at ``values`` (default: now): world x-y (and the ground's z) of the slew centre, the
     reach rings, the footprint patches, the exclusion zone round ``path`` (hook points, world) – None without a
     crane."""
@@ -839,13 +839,12 @@ def view_data(scene, crane=None, load=None, values=None, path=None) -> dict | No
     ck = LP.checks(scene, crane, load, clearance=False)
     ground = _flat_to_world(crane, rig, (0.0, 0.0))[2] + LIFT_GAP
     sc = lifting.to_world(crane, rig.slew_centre(vals))
-    ro = LP.P.LR.readout(rig, vals, ck.charts, lifting.setup(scene, crane), load_kg=ck.plan.load_kg,
-                         contingency=ck.plan.contingency, hook_block_kg=ck.plan.hook_block_kg,
-                         rigging_kg=ck.plan.rigging_kg)
-    re = Z.reach(ro.chart, ro.gross)
+    ck = LP.at_frame(scene, crane, load, ck, frame)
+    ro, _ = ck.use(vals)
+    re = Z.reach(ro.chart, ro.gross) if ro.gross is not None else Z.Reach(words=ro.words)
     rings = [(r, st) for r, st in ((re.full, core.RED), (re.amber, core.AMBER)) if r is not None]
     patches = []
-    for pt in Z.footprint(ck, vals):
+    for pt in Z.footprint(ck, vals) if ro.gross is not None else ():
         d = pt.to_dict()
         d["corners"] = [tuple(_flat_to_world(crane, rig, c)[:2]) for c in pt.corners]
         patches.append(d)
@@ -914,7 +913,8 @@ def path_view(scene, crane, load, at_vals, f0: float, f1: float, found) -> dict:
         w = found.worst.get(cid)
         if w is not None and w.t is not None:
             t = w.t
-    d = view_data(scene, crane, load, values=at_vals(t if t is not None else f0), path=pts)
+    frame = t if t is not None else f0
+    d = view_data(scene, crane, load, values=at_vals(frame), path=pts, frame=frame)
     d["path_world"] = [list(map(float, p)) for p in pts]
     d["side"] = [list(map(float, x)) for x in side]
     d["ground_t"] = t
@@ -1192,21 +1192,19 @@ def _plan_sheet(scene, path, u) -> str:
     vals = lifting.values(scene, crane)
     curve = Z.range_curve(rig, vals)
     ck = LP.checks(scene, crane, load, clearance=False)
-    ro = LP.P.LR.readout(rig, vals, ck.charts, lifting.setup(scene, crane), load_kg=ck.plan.load_kg,
-                         contingency=ck.plan.contingency, hook_block_kg=ck.plan.hook_block_kg,
-                         rigging_kg=ck.plan.rigging_kg)
+    ro, _ = ck.use(vals)
     chart_rows = list(zip(ro.chart.radius, ro.chart.capacity)) if ro.chart is not None else []
     re = view.get("reach") or {}
     rng = Z.range_svg(curve, chart_rows, re.get("full"), re.get("amber"), hook=tuple(view.get("hook") or ()) or None,
                       path=[tuple(p) for p in view.get("side") or []], units=u)
     plan = Z.plan_svg(view, units=u)
-    m = lifting.load_mass(scene, load)[0] if load is not None else 0.0
+    load_line = lifting_plan.load_words(scene, crane, load, rows, u)
     old = LD._old_metric(u) and u.unit("distance").key == "m"       # Metric: the sheet's words as they always were
 
     def dist(x, fmt):
         return f"{x:{fmt}} m" if old else U.show(x, "distance", choice=u, trim=fmt == "g")
 
-    lines = [("Crane:", f"{crane.name}"), ("Load:", f"{load.name}, {LD.mass_text(core.tonnes(m), u)}" if load else "none"),
+    lines = [("Crane:", f"{crane.name}"), ("Load:", load_line),
              ("Checked:", when), ("Chart:", (ro.chart.name + f" – at the pose shown: boom {dist(ro.boom, '.1f')}"
                                              + (f", chart row {dist(ro.row, 'g')} radius" if ro.row else ""))
                                   if ro.chart is not None else "none applies"),

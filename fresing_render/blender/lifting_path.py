@@ -17,6 +17,7 @@
 
 from __future__ import annotations
 
+import copy
 import dataclasses
 import json
 import math
@@ -52,18 +53,17 @@ def numbers(scene, crane, load, clearance: bool = True) -> P.Plan:
     """The plan's numbers for ``core/lifting_path.Checks`` (SI)."""
     from . import lifting_rig as RG
     L = lifting.plan(scene)
-    m = lifting.load_mass(scene, load)[0] if load is not None else 0.0
+    mass = lifting.load_at(scene, crane, load)
     hung = bool(load is not None and load.rig_state == "HUNG" and load.hung_on == crane.name)
     r = RG.result(load) if hung else None
     reason = RG.changed_reason(scene, load) if hung else ""
     mat = tuple(L.mat_size) if min(L.mat_size) > 0 else None
-    return P.Plan(load_kg=m, contingency=float(load.contingency) if load is not None else 1.0,
+    return P.Plan(**mass.numbers(),
                   hook_block_kg=lifting.hook_block_kg(crane),
-                  rigging_kg=RG.rigging_mass(load) if load is not None else 0.0,
                   counterweight_kg=core.kg(crane.counterweight),
                   spread=None if crane.spread_from_pose else float(crane.outriggers),
                   hung=hung, rig_checks=(r or {}).get("checks", []), rig_legs=(r or {}).get("legs", []),
-                  rig_stale=bool(reason), rig_reason=reason,
+                  rig_stale=bool(reason), rig_reason=reason, hook_fit=(r or {}).get("hook_fit", ""),
                   allowable_pa=L.allowable_kpa * 1000.0 if L.allowable_kpa > 0 else None, mat=mat,
                   line_pull=_line_pull(crane.name), hs=round(float(crane.hs), 4) or None, hold=bool(crane.hold),
                   tilting=bool(crane.tilting),
@@ -99,8 +99,9 @@ def _plan_key(scene, crane, load, rest: bool = False) -> tuple:
         from . import lifting_rig as RG
         # Store the current inputs too. Two edits after a stale hang must still be two different checks.
         rk = (load.rig_state, load.hung_on, load.rig_result, RG._key(scene, load))
-    from . import lifting_zones
+    from . import cable_lift, lifting_landing, lifting_zones
     return (round(L.allowable_kpa, 6), tuple(round(x, 6) for x in L.mat_size), rk,
+            cable_lift.load_key(scene, crane), lifting_landing.span(scene, crane),
             lifting_zones.fingerprint(scene, crane, load, rest))
 
 
@@ -116,11 +117,27 @@ def _which_clearance(scene, crane, load) -> int:
         return 0
 
 
+def at_frame(scene, crane, load, checks, frame):
+    """Reuse the crane, charts and geometry. Never mutate the cached pose or leave the scene on another frame."""
+    if frame is None:
+        return checks
+    ck = copy.copy(checks)
+    ck.plan = dataclasses.replace(checks.plan, **lifting.load_at(scene, crane, load, frame).numbers())
+    return ck
+
+
+def _load_moment(scene, crane):
+    from . import cable_lift, lifting_landing
+    if cable_lift.sets(scene) or lifting_landing.SPAN in scene:
+        return scene.frame_current, scene.frame_subframe
+    return None
+
+
 def checks(scene, crane, load, clearance: bool = True, plan_key: tuple | None = None) -> P.Checks:
     """The crane's checks (its rig and charts read once per key); ``clearance`` False: without the clearance row (the
     live rows add it themselves when the pose stands still). ``plan_key``: ``_plan_key`` when the caller just made it."""
     key = (crane.name, lifting.path_of(crane), lifting._mtime(lifting.item_at(lifting.path_of(crane)).path or ""),
-           lifting._key(scene, crane, load)[3:],
+           lifting._key(scene, crane, load)[3:], _load_moment(scene, crane),
            plan_key if plan_key is not None else _plan_key(scene, crane, load),
            _which_clearance(scene, crane, load) if clearance else 0)
     got = _CHECKS.get((crane.name, clearance))
@@ -142,6 +159,7 @@ _LIVE: dict = {"key": None, "rows": None, "at": 0.0, "timer": False, "count": 0}
 def _live_key(scene, crane, load):
     from . import lifting_ship_rows as SHIP
     return (lifting._key(scene, crane, load), _plan_key(scene, crane, load), _ground_key(scene, load),
+            _load_moment(scene, crane),
             *SHIP.live_key(scene, crane), *SHIP.film_key(scene, crane, load))      # (task 0858e: on land nothing is added)
 
 
@@ -236,7 +254,8 @@ def live_rows(scene, crane=None, load=None, force: bool = False):
     if crane is None:
         return "No crane yet: place one under Equipment."
     now = time.perf_counter()
-    selected = (scene.name, crane.name, load.name if load else "", lifting._LIB.get("at"),
+    selected = (scene.name, crane.name, load.name if load else "", lifting._LIB.get("at"), _load_moment(scene, crane),
+                tuple((p.hole, p.plate) for p in load.points) if load else (),
                 tuple(load.marker.location) if load and load.marker else None)
     if not force and _LIVE.get("selected") == selected and _LIVE["rows"] is not None and now - _LIVE["at"] < LIVE_EVERY:
         _later()
@@ -617,7 +636,28 @@ def _check_steps(scene, crane, load, build: bool, reference: bool):
     if landed is None:
         landed = lifting_landing.look_again(scene, crane, load, a) if load is not None else []
     at_vals, keys, (f0, f1) = reader(scene, crane)
-    from . import lifting_zones
+    from . import cable_lift, lifting_zones
+    cable = cable_lift.load_key(scene, crane)
+    ends = lifting_landing.span(scene, crane)
+    keys = [*keys, *(x for x in ends if x is not None)]
+    if cable:
+        # A support can take the cable for a single picture between two identical crane poses.
+        keys.extend(range(int(f0), int(f1) + 1))
+
+    free = lifting_landing.clipped(scene, crane)
+    loads = {}
+
+    def pose_at(t):
+        if cable:
+            return at_frame(scene, crane, load, ck, t)
+        if ends == (None, None):
+            return ck
+        # The pose can change continuously, the load only twice.
+        hangs = free(t) == t
+        if hangs not in loads:
+            loads[hangs] = at_frame(scene, crane, load, ck, t)
+        return loads[hangs]
+
     sea = None
     if SEA.on(scene):                               # task 0833d: the ship moves under the lift
         try:
@@ -629,16 +669,15 @@ def _check_steps(scene, crane, load, build: bool, reference: bool):
 
         def rows_at(t):
             v = at_vals(t)
-            return P.ordered({r.id: r for r in ck.at(v) + [blind or sea.row(v, t)]})
+            return P.ordered({r.id: r for r in pose_at(t).at(v) + [blind or sea.row(v, t)]})
     else:
         ck = checks(scene, crane, load)
 
         def rows_at(t):
-            return ck.at(at_vals(t))
+            return pose_at(t).at(at_vals(t))
     t0 = time.perf_counter()
     found = P.search(rows_at, f0, f1, keys=keys, step=0.01, inner=1,
                      spacing=max(float(a.fps) / 5.0, 1.0))          # the grid at least every 0.2 s
-    free = lifting_landing.clipped(scene, crane)     # task 0962: the frame at which the crane stands as it was judged
     for cid, row in found.worst.items():
         if row.t is not None and not (sea is not None and cid == "CLR"):         # (the ship moves on while the load stands)
             row.t = free(row.t)
@@ -773,7 +812,7 @@ OLDER_WORDS = ("checked before the clearance counted the quay, the ship and her 
 OLDER_SHIP_WORDS = "checked before the ship's own rows (chart at sea, rope lean, winch) were there – Check along the path again"
 OLDER_SEA_WORDS = "checked before the clearance followed the ship's motion – Check along the path again"
 
-RULES = 2                              # task 0962: the rules the rows along a path are worked out by. Raise it when a row would
+RULES = 3                              # task 0962: the rules the rows along a path are worked out by. Raise it when a row would
                                        # come out otherwise: a path checked before is then out of date
 OLDER_RULES_WORDS = "checked by the rules of an older version – Check along the path again"
 
@@ -931,6 +970,8 @@ def live_values(scene, part) -> dict:
     ro = lifting.readout(scene, crane, load)
     if isinstance(ro, str):
         return {"worst": "–"}
+    if ro.gross is None:
+        return {"load": None, "radius": ro.radius, "use": None, "hook": ro.height, "worst": ro.words}
     return {"load": core.tonnes(ro.load + ro.rigging), "radius": ro.radius,
             "use": None if ro.use is None else ro.use * 100.0, "hook": ro.height,
             "worst": core.STATUS_WORDS[worst_so_far(scene)]}

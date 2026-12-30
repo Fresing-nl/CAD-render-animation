@@ -32,10 +32,10 @@ RANK = {lifting.OK: 0, lifting.NOT_CHECKED: 1, lifting.AMBER: 2, lifting.RED: 3}
 BACK_RESERVE = 0.15        # share of the base the unloaded crane's CoG keeps inside it (lifting_model.charts, the makers)
 JACK_TOL = 0.02            # share of a jack's run: a jack this close to its down end counts as down
 BEAM_TOL = 0.001           # m: beams this close to the chart's spread count as out to it
-ORDER = ("C1", "C10", "SETUP", "C5", "C6", "BACK", "CLR", "C2", "C3", "C4", "C11", "C12", "C13", "C14", "C15", "C16")
+ORDER = ("C1", "C10", "SETUP", "C5", "C6", "BACK", "CLR", "C2", "C3", "C4", "FIT", "C11", "C12", "C13", "C14", "C15", "C16")
 TITLES = {"C1": "Crane use", "C10": "Line pull", "SETUP": "Set-up", "C5": "Outriggers", "C6": "Tracks",
           "BACK": "Back stability", "CLR": "Clearance", "C2": "Sling legs", "C3": "Sling legs",
-          "C4": "Shackles, gear",
+          "C4": "Shackles, gear", "FIT": "Hook fit",
           # task 0858e: a crane that stands on a vessel (``lifting_ship_path``)
           "C11": "Chart at sea", "C12": "Rope lean", "C13": "Winch speed", "C14": "Left at the hook",
           "C15": "Peak weight", "C16": "Load's swing"}
@@ -332,6 +332,8 @@ class Plan:
     hold: bool | None = None             # an A-frame's Hold the hook's height (None: as its file says)
     tilting: bool = True                 # an A-frame: judged by its loads while tilting
     rig_reason: str = ""
+    hook_fit: str = ""                   # the link drawn differs from the one supplied
+    missing: str = ""                    # the mass carried at this frame is incomplete
 
 
 class Checks:
@@ -372,8 +374,9 @@ class Checks:
         rows = []
         ro, c1 = self.use(values)
         rows.append(c1)
-        rows.append(self._c10(ro.gross))
-        rows += self._supports(values, ro)
+        rows.append(grey("C10", p.missing) if p.missing else self._c10(ro.gross))
+        for row in self._supports(values, ro):
+            rows.append(grey(row.id, p.missing) if p.missing and row.id in ("C5", "C6") else row)
         if p.clearance is not None:
             try:
                 rows.append(p.clearance(values))
@@ -388,6 +391,14 @@ class Checks:
         ro = LR.readout(self.rig, values, self.charts, self.setup(values), load_kg=p.load_kg,
                         contingency=p.contingency, hook_block_kg=p.hook_block_kg, rigging_kg=p.rigging_kg,
                         limits=p.limits)
+        if p.missing:
+            ro.gross = ro.use = ro.result = None
+            if ro.status != lifting.RED:
+                ro.status = lifting.NOT_CHECKED
+            ro.words = f"{lifting.STATUS_WORDS[ro.status]} – {p.missing}"
+            row = grey("C1", p.missing)
+            row.status, row.words = ro.status, ro.words
+            return ro, row
         return ro, self._c1(ro)
 
     # -- C1, C10 ---------------------------------------------------------------------------------------------------
@@ -577,10 +588,18 @@ class Checks:
                              f"{_limit_words(row.status, p.limits.rigging)}.")
             else:
                 row.words = f"{what}: {(worst.get('message') or worst.get('words') or '').rstrip('.')}."
+            if cid == "C4" and p.hook_fit:
+                row.title = "Shackles, gear (WLL)"
+                row.words += " Hook fit is checked separately."
             missing = [x["message"] for x in parts if x is not worst and x.get("title") == "Not checked"]
             if missing:
                 row.words += " Not checked: " + "; ".join(missing) + "."
             out.append(row)
+        if p.hook_fit:
+            if p.rig_stale:
+                out.append(grey("FIT", (p.rig_reason or "the gear changed") + " – Hang on the hook again."))
+            else:
+                out.append(Row("FIT", TITLES["FIT"], lifting.RED, words=p.hook_fit))
         if not out:
             out.append(grey("C2", "the hang has no checks"))
         return out
