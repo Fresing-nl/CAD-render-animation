@@ -130,9 +130,9 @@ def render(sc, path):
 # what stands there
 # ----------------------------------------------------------------------------------------------------------------------
 STREETS = {     # style: (kinds, year, road, pavement, setting, place, soft, number)
-    "nl_thirties": ({"row": 1}, 1934, 6.0, 2.0, "suburb", "NL", True, 11),
-    "it_old_town": ({"row": 2, "shop": 1}, 1780, 5.0, 1.2, "town", "IT", False, 5),
-    "gb_thirties": ({"semi": 1}, 1934, 6.5, 2.2, "suburb", "GB", True, 7),
+    "nl_thirties": ({"row": 1}, 1934, 6.0, 2.0, "suburb", "NL", True, 29),
+    "it_old_town": ({"row": 1, "shop": 1}, 1780, 5.0, 1.2, "town", "IT", False, 27),
+    "gb_thirties": ({"semi": 3, "detached": 1}, 1934, 6.5, 2.2, "suburb", "GB", True, 15),
 }
 
 
