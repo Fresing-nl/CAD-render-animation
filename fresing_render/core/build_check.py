@@ -104,12 +104,13 @@ def _fault(kind, pieces, point, depth=0., area=0., detail=""):
 # On detailed models, many pieces stand for a hollow assembly or a portion
 # of a skin. Compare independently moving groups and unlike working parts.
 _MATES = set("PIN BOLT SHAFT BEARING HUB RIM LUG HINGE SOCKET COLLAR BOSS CLAMP BRACKET SEAL PAINT".split())
+_QUALIFIERS = set("CRANE UPPER LOWER LEFT RIGHT MAIN REAR SIDE FRONT AFT".split())
 _OBSTACLES = set("TANK TYRE BOOM FORK DOOR SPUD LADDER CAB DECK HULL PLATFORM LOAD COUNTERWEIGHT".split())
 
 
 def _candidate(a, b):
     words = a.words | b.words
-    if words & _MATES or a.words & b.words:
+    if words & _MATES or (a.words & b.words) - _QUALIFIERS:
         return False
     if a.p.node == b.p.node:
         if {"BOOM", "CYLINDER"} <= words and words & {"EYE", "HEAD", "ROD"}:
@@ -230,6 +231,18 @@ def _access(a, world):
     return _fault("short ladder" if ladder else "no floor", (a,), point)
 
 
+def _coiled(path):
+    """Several flat turns on deck, as in boats.boat_kit.coil."""
+    if len(path) < 20:
+        return False
+    size = np.ptp(path, axis=0)
+    if size[2] > .3 * min(size[:2]):
+        return False
+    x, y = np.diff(path[:, :2], axis=0).T
+    heading = np.unwrap(np.arctan2(y, x))
+    return abs(heading[-1] - heading[0]) > 4 * math.pi
+
+
 def _loose(a, world, ground, detailed, opened=()):
     if (a.name in ("DOOR", "CAB DOOR", "STORE DOOR", "LADDER", "LADDER SIDE", "DOOR LEAF")
             and a.size[2] > .8 and min(a.size[:2]) < .6):
@@ -245,7 +258,8 @@ def _loose(a, world, ground, detailed, opened=()):
         lines = list(tubes(a.p))
         if lines:
             for path, radius in lines:
-                if np.linalg.norm(path[-1] - path[0]) < radius:
+                if np.linalg.norm(path[-1] - path[0]) < radius or (
+                        a.words & {"ROPE", "HOSE"} and _coiled(path)):
                     continue
                 for pt in path[[0, -1]]:
                     if pt[2] <= ground + radius:
@@ -298,6 +312,7 @@ def inspect(parts, *, allowed=None, ground=0., detailed=False, ropes=(), opened=
     out.extend(_routing(world, ropes))
     for a in placed:
         out.extend(_loose(a, world, ground, detailed, opened))
+        a.near.clear()  # release BVHs at the end of this pose, even on a long sweep
     return sorted((replace(f, visible=world.seen(f)) for f in out
                    if len(f.names) != 2 or frozenset(f.names) not in ignore), key=Fault.rank)
 
@@ -496,6 +511,7 @@ def _routing(world, ropes):
     for a in world.parts:
         if a.i not in drawn and a.name.endswith(("ROPE", "WIRE", "CABLE")) and "RAIL" not in a.words:
             paths.extend((a, path, radius) for path, radius in tubes(a.p))
+    stowed = {id(path) for a, path, _ in paths if a.i not in drawn and "ROPE" in a.words and _coiled(path)}
     spans = []
     wraps = {}
     for rope in ropes:
@@ -521,7 +537,9 @@ def _routing(world, ropes):
     for lo, hi, a, i, path, start, end, radius in sorted(spans, key=lambda x: x[0][0]):
         live = [s for s in live if s[1][0] >= lo[0]]
         for lower, upper, b, j, other, c, d, r in live:
-            if path is other and abs(i-j) <= 1 or np.any(upper < lo) or np.any(hi < lower):
+            if path is other and (abs(i-j) <= 1 or id(path) in stowed):
+                continue
+            if np.any(upper < lo) or np.any(hi < lower):
                 continue
             if path is other:
                 # Neighbouring chords along a bend share the rope cross-section.

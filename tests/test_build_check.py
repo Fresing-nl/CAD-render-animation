@@ -187,3 +187,26 @@ def test_wrong_drawn_dead_end_is_not_used_as_anchor(monkeypatch):
     ropes = tool._reeve(layout, equipment.reeving("AT-40"), 10, classes.motions(layout, {}), parts)
     assert any(f.kind == "off anchor" and f.depth == pytest.approx(.08)
                for f in check.inspect(parts, ropes=ropes))
+
+
+def test_steering_and_boom_against_cab_in_a_detailed_model():
+    axle = kit.Axle(2., 1., .4, .25, {"L": "left", "R": "right"}, steered=True)
+    wheels = [box("TYRE", (2.1, y, .4), node=node) for y, node in [(1, "left"), (-1, "right")]]
+    moves = check.joints(kit.Model(wheels, axles=[axle]))
+    assert {check.control(k, m) for k, m in moves.items()} == {"steering"}
+    l, r = check.posed(wheels, moves, {"steering": 30})
+    assert np.allclose([l.V[:, 1].mean(), r.V[:, 1].mean()], [1.05, -.95])
+    boom = box("CRANE BOOM", (0, 0, .5), node="luff")
+    cab = box("CRANE CAB", (.92, 0, .5), node="slew")
+    fault, = check.inspect([boom, cab], detailed=True)
+    assert fault.kind == "overlap"
+
+
+def test_stored_turns_can_touch_but_a_wire_still_crosses_the_coil():
+    from fresing_render.core.boats import boat_kit
+    coil, = boat_kit.coil((0, 0, 1))
+    assert not check.inspect([coil])
+    path, _ = next(check.tubes(coil))
+    point = (path[0] + path[1]) / 2
+    wire = kit.tube("WIRE", "steel", [point - (0, 0, .5), point + (0, 0, .5)], .01)
+    assert any(f.kind == "crossed lines" and set(f.parts) == {0, 1} for f in check.inspect([coil, wire]))
