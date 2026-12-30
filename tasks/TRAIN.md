@@ -34,7 +34,7 @@ task 0855c · claude/optimistic-gates-46l12j · a1261fe88a4ad6340c7ccc986c7bea42
 
 ## On the train
 
-train 0.2.731 · train/0.2.731 · 4e04b199a4a94ee0df1871444b4af3a3bc4f3f8f · tasks 0994g, 1000b · started 30 Dec 05:13
+train 0.2.731 · train/0.2.731 · 4e04b199a4a94ee0df1871444b4af3a3bc4f3f8f · tasks 0994g, 1000b · started 30 Dec 05:13 · re-runs 1
 task 0994g · task/0994gh-notice · 45e7b83f3abd94d54f357d0018a35281689d3f93 · run 52612461804 · no version · queued 29 Dec 23:35
 task 1000b · task/1000b-parts-list-counts · 04e3a94be816dc7df0980ab430c3372a4f90fae7 · run 52618843917 · queued 29 Dec 23:48
 
