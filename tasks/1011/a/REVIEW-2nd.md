@@ -65,6 +65,7 @@ Linux, Blender Python 5.2.3, background, two concurrent processes pinned to disj
 | --- | ---: | ---: |
 | First Build | 275.1 s / 1,953 MiB | 282.5 s / 1,918 MiB |
 | Change 596–835, Build again | 234.1 s / 2,689 MiB | 243.4 s / 2,668 MiB |
+| After reopen, prepare the live ground and water for rendering | 242.3 s / 1,927 MiB | 239.7 s / 1,962 MiB |
 
 Both returned 1,440 frames (60 s at 24 fps). Lift steps end at 169 and 322. The run starts at 356. All 1,085 rows of positions, headings, times, distances, depths and shot indices agree exactly, also after reopening the first combined save and both edited saves. The camera field reopened as Behind it. Read the box and camera curves backwards over all 1,440 frames after the edit. The values agree exactly between the two versions.
 
@@ -77,6 +78,56 @@ At the same 30 frames backwards in both edited saves the evaluated box, tool mar
 
 
 Measured the box's displacement along its heading and its yaw between neighbouring frames. Split the turn between the tracks at ±1.90 m. Divide by the run's elapsed seconds, since the film compresses the travel. No track caption during the five rack samples. Of the 25 drive samples, 21 speed pairs agree at one decimal. The caption holds 3.0/3.0 at 356 (measured 0.34/0.34), +49.7/−49.7 at 503 and 523 (about ±22.94 and ±24.87) and 2.5/2.5 at 1440 (0.22/0.22). At 513 the box does turn at ±49.74. This is the one-second sampling in 1002b #4, separate from the gap in finding 2.
+
+**Reading the numbers.** Arm = metres from local undisturbed ground down to the lowest arm vertex. Line / ray = metres to Cable 1 on the face / from terrain over the ray. Those are different places from the arm. Cable columns give **mm above the live floor** under the two tubes, ring centre less radius, nearest to 0.5 m behind the guide (0.45–0.55 m away), then at the free ends. Dashes mean absent or no laying check while up. L/R in m/min. All 30 soil states were read at frame minus one on the zero-based 0.10 m grid. A second run stepping the first save backwards with live soil gave the same sampled gaps within 0.01 mm. Evaluated ring centres agree with the cable paths within 0.04 mm.
+
+| Frame | Arm | Line / ray | Cable 1 / 2 | Caption L/R | Box L/R |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | up | – | – | – | – |
+| 95 | up | – | – | – | – |
+| 160 | up | – | – | – | – |
+| 250 | up | – | – | – | – |
+| 320 | up | – | – | – | – |
+| 356 | up | – | – | 3.0/3.0 | 0.3/0.3 |
+| 385 | 2.17 | 2.04 / 2.04 | +447/+447 | 3.0/3.0 | 3.0/3.0 |
+| 421 | 1.40 | 1.40 / 1.40 | +493/+493 | 3.0/3.0 | 3.0/3.0 |
+| 503 | up | – | – | 49.7/-49.7 | 22.9/-22.9 |
+| 513 | up | – | – | 49.7/-49.7 | 49.7/-49.7 |
+| 523 | up | – | – | 49.7/-49.7 | 24.9/-24.9 |
+| 566 | 0.84 | – | +163/+164 | 3.0/3.0 | 3.0/3.0 |
+| 595 | 1.41 | 0.99 / 0.99 | +165/+166 | 3.0/3.0 | 3.0/3.0 |
+| 630 | 2.13 | 1.72 / 1.72 | +171/+171 | 3.0/3.0 | 3.0/3.0 |
+| 668 | 2.45 | 2.28 / 2.28 | +209/+209 | 3.0/3.0 | 3.0/3.0 |
+| 707 | 2.44 | 2.29 / 2.29 | +219/+219 | 3.0/3.0 | 3.0/3.0 |
+| 750 | 2.45 | 2.30 / 2.30 | +176/+176 | 3.0/3.0 | 3.0/3.0 |
+| 802 | 2.44 | 2.29 / 2.29 | +165/+165 | 2.0/2.0 | 2.0/2.0 |
+| 850 | 2.46 | 2.28 / 2.28 | +192/+192 | 2.0/2.0 | 2.0/2.0 |
+| 899 | 2.45 | 2.28 / 2.28 | +233/+233 | 2.0/2.0 | 2.0/2.0 |
+| 950 | 2.25 | 2.10 / 2.10 | +363/+363 | 2.5/2.5 | 2.5/2.5 |
+| 1001 | 2.21 | – | +209/+209 | 2.5/2.5 | 2.5/2.5 |
+| 1050 | 2.25 | – | +174/+174 | 2.5/2.5 | 2.5/2.5 |
+| 1100 | 2.24 | – | +203/+170 | 2.5/2.5 | 2.5/2.5 |
+| 1150 | 2.25 | – | +204/+171 | 2.5/2.5 | 2.5/2.5 |
+| 1198 | 2.25 | 2.09 / 2.09 | +197/+164 | 2.5/2.5 | 2.5/2.5 |
+| 1240 | 2.25 | 2.12 / 2.11 | +138/+105 | 2.5/2.5 | 2.5/2.5 |
+| 1270 | 1.54 | 1.96 / 1.96 | end +151/+151 | 0.0/0.0 | 0.0/0.0 |
+| 1325 | up | – | end +151/+151 | 2.5/2.5 | 2.5/2.5 |
+| 1440 | up | – | end +151/+151 | 2.5/2.5 | 0.2/0.2 |
+
+The cables are still coming down just behind the guide. Do not treat all that clearance as a fault. Farther back the live soil can already be closing. I also compared the tube bottom to the **cut's own floor** (`gc_dug` interpolated at the ring station). At 1001, 1050, 1100, 1150 and 1198, 4.99–5.13 m back, both tubes were still **45–47 mm above** it. For example, at 1198 the cut goes 2.25 m down and the cable bottom about 2.20 m. Check the tool's actual height including settlement when mending finding 3. I did not isolate the effect of track pressure.
+
+## For the owner
+
+1. Keep the rack and box level. Leave a straight start past the pick-up length. Here 44 m worked.
+2. Build the two lifts before the drive. Check both sling contacts and bend warnings before keeping the shot.
+3. At a sharp corner choose **Lift, turn, lower**. Allow for a break in the slot.
+4. Keep a positive depth in the last section to get a pit.
+5. Match each **From** to the previous **To**. Change both fields when moving a cut.
+6. For gaps use **Pieces to the render queue** and join those videos.
+7. Turn off **Track speeds in the caption**. Use a short note of your own on steady stretches.
+8. Check the depth line on both sides of a bend. Put the measured close-up on a straight stretch.
+9. Check the loose ends after the guide leaves. Use a top view or stop earlier if they float.
+10. After an edit, rebuild, save and reopen. Check a short Draft across each changed boundary before the whole film.
 
 ## Fix rows
 
