@@ -44,6 +44,7 @@ if __name__ == "__main__":
     if len(sys.argv) > 2:
         sample(root, int(sys.argv[2]), int(sys.argv[3]), sys.argv[4])
     else:
+        raw = {}
         for n in (2000, 10000, 25000):
             rows = {"plain": [], "blocks": []}
             diffs = []
@@ -55,4 +56,6 @@ if __name__ == "__main__":
                     rows[mode].append(json.loads(path.read_text()))
                 for f in (14, 15):
                     diffs.append(delta(*(root / f"{n}-{rep}-{mode}-{f}.png" for mode in rows)))
+            raw[n] = dict(rows=rows, points=diffs)
             print("five", n, [list(map(median, zip(*r))) for r in rows.values()], max(diffs), flush=True)
+        (root / "sea.json").write_text(json.dumps(raw, indent=2) + "\n")

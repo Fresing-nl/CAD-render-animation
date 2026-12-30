@@ -130,9 +130,16 @@ if __name__ == "__main__":
     if len(sys.argv) == 5:
         import fcntl
         key = ("blocks" if sys.argv[4] == "swap" else sys.argv[4]) if sys.argv[3] == "100000" else "-".join(sys.argv[2:])
+        # Schedule the last two controls in the second memory slot once the
+        # 100k blocks finish. At most two 100k Blender scenes in memory.
+        if key == "plain" and sys.argv[2] in ("weather_step", "productvideo"):
+            key = "blocks"
         lock = (folder / (key + ".lock")).open("a")
         fcntl.flock(lock, fcntl.LOCK_EX)
-        if (folder / ("-".join(sys.argv[2:]) + ".json")).exists():
+        stem = "-".join(sys.argv[2:])
+        if (folder / (stem + ".json")).exists():
+            sys.exit(0)
+        if stem.endswith("-100000-blocks") and (folder / (stem[:-6] + "swap.json")).exists():
             sys.exit(0)
     start()
     if len(sys.argv) == 2:

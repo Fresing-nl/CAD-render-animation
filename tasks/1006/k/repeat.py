@@ -24,11 +24,11 @@ def verify(folder):
     pairs = list(read(folder))
     main = {(p["before"]["stop"], p["before"]["n"]) for p in pairs if p["after"]["mode"] in ("blocks", "swap")}
     assert main == {(stop, n) for stop in STOPS for n in SIZES} | {(s, 100) for s in MORE}
-    assert len(pairs) == len(main) + 2
+    assert len(pairs) == len(main) + 4
     for p in pairs:
         trial = p["after"]
         if trial["mode"] in ("nodes", "collection"):
-            assert trial["stop"] == "lead_motions" and trial["n"] == 2000
+            assert (trial["stop"], trial["n"]) in (("lead_motions", 2000), ("weather_step", 25000))
         else:
             assert bool(trial.get("swap")) == (trial["n"] >= 25000)
         assert len(p["max_delta"]) == 6 and len(p["changed_pixels"]) == 6
@@ -61,6 +61,7 @@ if __name__ == "__main__":
                     run("trial.py", folder, stop, n, mode)
         for mode in ("nodes", "collection"):
             run("trial.py", folder, "lead_motions", 2000, mode)
+            run("trial.py", folder, "weather_step", 25000, mode)
         for mode in ("again_plain", "again_blocks"):
             run("trial.py", folder, "soil", 2000, mode)
         for script in ("coverage_check.py", "isolate.py", "optics.py"):
