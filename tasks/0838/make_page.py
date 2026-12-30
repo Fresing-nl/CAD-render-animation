@@ -53,7 +53,7 @@ def main(pics, clip, alone):
                    "After your OK: the full test run, then the next version.")),
             "<h2>The ridges running out (clip)</h2>",
             '<video src="ridges.mp4" controls loop muted playsinline preload="metadata"></video>',
-            "<p>The RIB passes under the camera on calm water; half speed.</p>"]
+            "<p>The RIB passes under the camera on calm water, at 28 knots.</p>"]
     for title, four, rows in PARTS:
         body += [f"<h2>{title}</h2>", lines(four)]
         for cap, name in rows:
