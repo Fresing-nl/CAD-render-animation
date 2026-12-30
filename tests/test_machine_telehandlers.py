@@ -112,7 +112,7 @@ def test_own_sizes_hold_together(i, size, own):
 
 @pytest.mark.parametrize("i", MINE)
 def test_the_small_things_hang_on_the_hood(i):
-    for things in (["beacon", "tail"], ["work_rear"], ["camera"]):
+    for things in (["beacon"], ["tail"], ["work_rear"], ["camera"]):
         q = on_the_hood(i, STARTS[i][1].get("size"), things=things)
         assert {*things} <= {pc.module.id for pc in q.pieces()}, [c.text for c in q.clashes]
         assert loose(q) == [] and H.hits(q) == [], (things, [c.text for c in q.clashes])
