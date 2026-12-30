@@ -111,7 +111,7 @@ def office_(b, v, holes, full, s):
         a, e = SLIDE[0] + .06, m - .22
         R.desk(b, a, e, y, f, node, (a + .58,))
         b.shares.setdefault(node, 1.0 if k else 0.0)
-    R.seat(b, a + .58, -s * (y - .82 + k), f, turn=90 * s)
+    R.seat(b, a + .58, -s * (y - .82 + k), f, turn=-90 * s)
     with b.only(s):
         g = [q for q in holes["left" if s > 0 else "right"] if q[0] < m]
         free = max((q[1] for q in g if q[2] < FLOOR + .3), default=GEN) + .10
@@ -133,6 +133,9 @@ def shop(b, v, holes, full, s, zu, rest):
         R.bench_top(b, w0, end, z, .62)
         for a_, e_ in S.spans(w0 + .06, end - .05, holes["left" if s < 0 else "right"], z + .04, z + .42):
             R.tools(b, a_, min(e_, w0 + 2.4), z + .05, min(z + .52, zu - C.THICK - .06))
+            R.small_parts(b, w0 + 2.45, min(e_, end - .10), z)
+        R.vice(b, end - .30, b.h - R.IN - .62, z)
+        R.socket_tray(b, w0 + 1.1, b.h - R.IN - .30, z)
         if b.near and w1 - end > .4:                                         # the air: bottle, reel, hose
             q = (end + w1) / 2
             b.rod("AIR BOTTLE", "red_hose", [(q, b.h - .27, FLOOR + .06), (q, b.h - .27, FLOOR + .95)], .16, 20, both=True)
@@ -153,7 +156,7 @@ def shop(b, v, holes, full, s, zu, rest):
                 break
     with b.only(-s):
         R.trunking(b, w0, end, z=z + .60, wall=b.h - R.IN)
-        R.outlets(b, np.arange(w0 + 2.7, end - .1, .7), z + .20)
+        R.outlets(b, np.arange(w0 + 2.7, end - .1, .7), z + .29)
         if b.v.close:
             R.extinguisher(b, b.L - .20, FLOOR + .50)
     R.lamps(b, 2, .95, (m + .1, b.L - .3), z=(rest if full else zu) - C.THICK - .014, first=2)

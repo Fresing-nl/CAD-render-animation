@@ -96,7 +96,9 @@ def make(v):
     elif not behind and v.rear == "double":
         tape_rear(b, b.L + .010, fr[0], FLOOR + .10, fr[2] - .07)
     seen = behind or bool(sides) or share > .05 or S.shows(v)
-    loading(b, v, .16, b.L - .2, seen)
+    n = 0 if v.post_kind != "slide" or v.look == "boards" or v.open not in ("left", "right", "all") else max(1, round(b.L / 3.3)) - 1 if v.posts is None else int(v.posts)
+    room = min(.75, .10 * b.L) + .22 + .13 * n if n else 0                    # posts pushed to one end stand in the load's way there
+    loading(b, v, .16 + (room if v.curtain_to != "rear" else 0), b.L - .2 - (room if v.curtain_to == "rear" else 0), seen)
     if seen:
         fitted(b, v)
     things.draw()
@@ -124,6 +126,11 @@ def pushed(b, v, far, low, up):
     if far < 1:                                                              # half drawn: a part of it hangs as before
         free = (b.L - .185 - wide) * far
         a, e = (.085 + free + wide, b.L - .100) if not aft else (.085, b.L - .100 - free - wide)
+        for q in at if v.post_kind != "slide" else ():                      # the bundle hangs beside a post, not in it
+            if not aft and a - wide - .06 < q < a + .06:
+                a = max(q - .06, .10 + wide)
+            elif aft and e - .06 < q < e + wide + .06:
+                e = min(q + .06, b.L - .115 - wide)
         if e - a > .5:
             shut(b, v, low, up, a, e)
         start = a - wide if not aft else e
@@ -143,7 +150,7 @@ def pushed(b, v, far, low, up):
         else:
             b.box("STANCHION", "galv", (d - .045, d + .045), (b.h - .10, b.h - .03), (FLOOR - .05, b.top - .12), .008, both=True)
         if v.post_kind == "slide" and b.near:                                # its trolley above, the lever that locks it below
-            b.box("POST TROLLEY", "bar_cast", (d - .055, d + .055), (b.h - .105, b.h - .025), (b.top + up - .165, b.top + up - .105), .006, both=True)
+            b.box("POST TROLLEY", "bar_cast", (d - .055, d + .055), (b.h - .105, b.h - .025), (b.top + up - .185, b.top + up - .1245), .006, both=True)
             b.box("POST LEVER", "red_hose", (d - .012, d + .012), (b.h - .032, b.h - .018), (FLOOR + .10, FLOOR + .46), .005, both=True)
     ends = [.09 if aft else start + wide + .03, *([q for q in sorted(at) if (q > start + wide + .3 if not aft else q < start - .3)] if v.post_kind != "slide" else ()), b.L - .10 if not aft else start - .03]      # (beside the gathered curtain)
     for k in range(int(v.rows or 0)):                                        # slats in pockets on the posts

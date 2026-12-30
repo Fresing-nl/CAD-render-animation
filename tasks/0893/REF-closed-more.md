@@ -4,7 +4,7 @@ How sure: **opened** = read on the page itself · **search** = from a search res
 
 | Body | What | Value | How sure, where |
 | --- | --- | --- | --- |
-| Curtain | roof lifts for loading | 0.50 m | search, [Krone Mega Liner](https://www.krone-trailer.com/en/products/curtain-semitrailer/mega-liner/) |
+| Curtain | roof lifts for loading | 0.50 m; ours 0.45 m, so that its posts stay in their sleeves | search, [Krone Mega Liner](https://www.krone-trailer.com/en/products/curtain-semitrailer/mega-liner/) |
 | Curtain | cover on bows that slides together | the way it works | search, [US5538313](https://patents.google.com/patent/US5538313), [Truckinginfo](https://www.truckinginfo.com/articles/getting-around-tarping) |
 | Curtain | bows' distance, length of the bunch | 0.62 m between bows; about a tenth of the length | estimate |
 | Car box | inside of boxes for one or two cars | 5.22 × 2.24 m, 5.50 × 2.12 × 1.99 m, 7.24 × 2.53 m, 1.79 – 2.02 m high | search, [Canepa](https://www.canepa.com/photo-gallery/2010-freightliner-m21125040/) |

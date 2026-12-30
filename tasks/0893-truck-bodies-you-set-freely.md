@@ -133,6 +133,29 @@ The first two have a test now. After the third, every choice of the 14 bodies on
 
 **Model and effort:** Opus · Medium. Right for the bodies along the pattern; the car box's ramp and slots took several rounds.
 
+## Report 0893b, round 2 (30 Dec 2026)
+
+His words: "More realistic parts in the interiors of the storage and such." Done after `tasks/1024/e/REF.md`: first what cannot work, then its ten first rows, then its list.
+
+**What could not work, mended:**
+- **Catering:** the platform went through the cab at every lift below about 1.4 m. It now stands upright before the front wall and comes down only above the cab; the window says how far to lift.
+- **Beverage:** the side swung through the roof and the load. It folds now.
+- **Stage:** everything opened at once, through each other. New number "Set up so far": roof, floor, leaf.
+- **Car lift** without guides, **ramps** steeper than 20 degrees and ending in the air, a **counter** too high for the guests, loads standing in the wall between two cold rooms and in the curtain's posts.
+
+**Rows done of the reading:** the ten first ones (01 – 06, 17, 24, 29, 32) and 07, 09 – 11, 14 – 16, 18, 20 – 23, 25 – 28, 30, 33, 36 – 40, 42, 46, 48 – 52, 55 – 59, 61, 62, 66.
+**Partly:** 12 (stairs yes, no lift for the clinic), 19, 31 (the rails stop at the wall between the rooms, no crossheads), 35 (grilles, no light lines), 45 (halters, no blankets), 47 (chocks and nets, no short rolled tail), 53, 60.
+**Not done:** 08 (platform at the livestock's rear), 13 (posts showing inside plain boxes: that is 0893d's shell), 34 (fans), 41 (covers over the shutters' drums), 43 (gutter and waste tank), 44 (shoes of the stall walls), 54 (cables of the stage lamps), 63 – 65 (drains, stops on the meat rails), 67, 68 (joints in the floor, inspection lids).
+
+**The checker (1023a) over the same 83 states of the 14 bodies:** 1,510 findings before, **0** after. A list of our own, pairs of shapes with a common solid deeper than 6 mm: 8,525 before, **0** after. The second pair of numbers is not measured quite alike: the list of joints that are let into each other on purpose (a buffer in its sill, a screw in its leg) grew while working.
+
+**Saved trucks:** beverage, curtain and livestock are `version=4`, refrigerated `version=3`. Refrigerated bodies open at the rear have a strip curtain and an air guard now; `tests/data/truck_bodies_quick.json` was written again for those 24 of 168, the other 144 are the same. Roll cages in the plain box look different (they are new in this task, no saved truck has them).
+
+**Tests:** new `tests/test_closed_works.py` (33): platform against the cab at eight lifts, the side at eleven positions, the stage's order and its legs, ramps, loads against posts and walls, the guests' height. All 554 truck tests and the 33 new ones pass (4-core web machine).
+**New setting:** stage "Set up so far"; food truck "platform for the guests". **Bench of the race team truck** is at its limit of triangles (86,000 drawn, thinned to 80,000 by the app).
+
+**Model and effort:** Opus · Medium. Enough, but this round was long: two context windows.
+
 # 0893c – Open and tipping bodies: timber by kind and size, settings, more kinds
 
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for a's note and 0883h's green run

@@ -49,7 +49,7 @@ def make(v):
         if shut and b.near:                                                  # flaps slid over the openings from inside, a grip in each bay
             for p, q in zip(posts, posts[1:]):
                 b.box("AIR FLAP", "alu", (p + .036, q - .036), (h - .052, h - .0445), (lo - .02, hi + .02), .002, both=True)
-                b.box("FLAP GRIP", "black", ((p + q) / 2 - .06, (p + q) / 2 + .06), (h - .046, h - .030), (lo + .03 * (hi - lo), lo + .03 * (hi - lo) + .022), .004, both=True) if v.look == "windows" else None
+                not b.v.close or b.box("FLAP GRIP", "black", ((p + q) / 2 - .06, (p + q) / 2 + .06), (h - .046, h - .030), (lo + .03 * (hi - lo), lo + .03 * (hi - lo) + .022), .004, both=True) if v.look == "windows" else None
         if v.look == "planks" and not b.near:
             for c, d in ((z, lo), (lo + (hi - lo) * .3, lo + (hi - lo) * .7)):
                 b.box("SIDE PLANK", "body", (a, e), (h - .046, h - .010), (c, d), 0, both=True, seg=0)
@@ -83,9 +83,9 @@ def make(v):
                 w = h - .072                                                 # two leaves, each hung at a wall; they meet in the middle, a sheet below against hooves
                 t = z + (up - z) * .86
                 for q in (.40, .62, .86):
-                    b.rod("GATE", "galv", [(d, w, z + (up - z) * q), (d, .021, z + (up - z) * q)], .014, 6, both=True)
+                    b.rod("GATE", "galv", [(d, w, z + (up - z) * q), (d, .021, z + (up - z) * q)], .014, b.v.pick(6, 4, 3), both=True)
                 for y in (w, .021):
-                    b.rod("GATE", "galv", [(d, y, z + .02), (d, y, t)], .016, 6, both=True)
+                    b.rod("GATE", "galv", [(d, y, z + .02), (d, y, t)], .016, b.v.pick(6, 4, 3), both=True)
                 b.box("GATE PANEL", "alu", (d - .004, d + .004), (.030, w - .010), (z + .05, z + min(.52, (up - z) * .40)), 0, both=True, seg=0)
                 if b.v.close:
                     b.box("GATE LATCH", "red_hose", (d - .024, d + .024), (-.045, .045), (t - .10, t - .07), .003)

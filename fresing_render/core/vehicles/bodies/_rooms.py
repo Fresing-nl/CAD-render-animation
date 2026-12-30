@@ -119,11 +119,11 @@ def cupboards(b, d0, d1, z0, z1, deep, mat="grey", rows=1, kind="doors", wall=No
             u, o = z0 + (z1 - z0) * part[q] + .003, z0 + (z1 - z0) * part[q + 1] - .003
             b.box("CUPBOARD DOOR", "case_blue" if kind == "drawers" else "plate_white" if mat == "grey" else mat, (a, e), (f - .016, f + .001), (u, o), .003, both=True)
             if kind == "drawers":
-                b.box("CUPBOARD GRIP", "alu", (a + .03, e - .03), (f - .034, f - .015), (o - .030, o - .014), .003, both=True)
+                b.box("CUPBOARD GRIP", "alu", (a + .03, e - .03), (f - .034, f - .015), (o - .030, o - .014), 0, both=True, seg=0)
                 b.box("DRAWER LABEL", "plate_white", (a + .05, a + .12), (f - .0175, f - .0155), (o - .062, o - .038), 0, both=True, seg=0) if o - u > .09 else None
             else:
                 g = e - .045 if k % 2 == 0 else a + .045
-                b.box("CUPBOARD GRIP", "alu", (g - .008, g + .008), (f - .040, f - .015), ((u + o) / 2 - .06, (u + o) / 2 + .06), .003, both=True)
+                b.box("CUPBOARD GRIP", "alu", (g - .008, g + .008), (f - .040, f - .015), ((u + o) / 2 - .06, (u + o) / 2 + .06), 0, both=True, seg=0)
 
 
 def bench_top(b, d0, d1, z, deep, mat="wood", wall=None, legs=False, thick=.040, holes=()):
@@ -174,15 +174,23 @@ def tools(b, d0, d1, z0, z1, wall=None):
     if b.v.close:
         f.heads([(d, y - .014, z) for d in np.arange(d0 + .05, d1 - .03, .06) for z in np.arange(z0 + .05, z1 - .03, .10)], .005, "dark", "dot", out="in")
     for d in np.arange(d0 + .09, d1 - .06, .085 if b.v.close else .80):
-        long = .30 - .16 * ((k % 6) / 6)
-        t = z1 - .06
-        if k % 6 == 5:                                                       # a hammer
-            b.box("TOOL", "wood", (d - .012, d + .012), (y - .038, y - .012), (t - .26, t), .004, both=True)
-            b.box("TOOL", "steel", (d - .045, d + .045), (y - .046, y - .012), (t - .04, t), .006, both=True)
-        else:
-            b.box("TOOL", "chrome" if k % 6 < 3 else "red_hose", (d - .009, d + .009), (y - .026, y - .012), (t - long, t), .003, both=True)
-            if b.v.close:
-                b.box("TOOL", "chrome", (d - .020, d + .020), (y - .028, y - .012), (t - .035, t), .008, both=True)
+        t, w = z1 - .06, y - .013
+        b.rod("TOOL HOOK", "steel", [(d, y - .008, t - .012), (d, y - .034, t - .012), (d, y - .038, t - .002)], .003, 5, both=True) if b.v.close else None
+        if k % 6 == 5:                                                       # a hammer, its head on two pins
+            b.box("TOOL", "wood", (d - .012, d + .012), (y - .038, w), (t - .26, t), 0, both=True, seg=0)
+            b.box("TOOL", "steel", (d - .045, d + .045), (y - .046, w), (t - .04, t), 0, both=True, seg=0)
+        elif k % 6 == 4:                                                     # a screwdriver
+            b.rod("TOOL", "steel", [(d, y - .027, t - .24), (d, y - .027, t - .09)], .0045, b.v.pick(8, 4, 3), both=True)
+            b.rod("TOOL", "red_hose", [(d, y - .027, t - .10), (d, y - .027, t)], .014, b.v.pick(10, 5, 3), both=True)
+        elif not b.v.close:
+            b.box("TOOL", "chrome", (d - .009, d + .009), (y - .022, w), (t - .26, t), 0, both=True, seg=0)
+        else:                                                                # a spanner: a ring above, an open jaw below, each a size smaller
+            q, long = 1 - .11 * (k % 6), .29 - .035 * (k % 6)
+            e = .024 * q
+            b.across("TOOL", "chrome", rect(d - e, t - 2 * e + .004, d + e, t + .004, e * .95, 5), y - .024, w, both=True, holes=(rect(d - e * .55, t - e * 1.55 + .004, d + e * .55, t - e * .45 + .004, e * .5, 3),))
+            b.box("TOOL", "chrome", (d - .008 * q, d + .008 * q), (y - .021, w - .001), (t - long, t - 1.9 * e + .004), 0, both=True, seg=0)
+            g = t - long
+            b.across("TOOL", "chrome", [(d - .010, g + .012), (d - e, g - .010), (d - e * .8, g - .036), (d - e * .42, g - .036), (d - e * .42, g - .012), (d + e * .42, g - .012), (d + e * .42, g - .036), (d + e * .8, g - .036), (d + e, g - .010), (d + .010, g + .012)], y - .024, w, both=True)
         k += 1
 
 
@@ -202,6 +210,46 @@ def wheel(b, name, d, y, z, r=.33, w=.24, rim="rim", axis="y", node="body"):
 
 
 SEAT = math.sqrt((.33 + .018) ** 2 - .19 ** 2)     # how far under a tyre's middle the tubes lie it stands on
+
+
+def small_parts(b, d0, d1, z):
+    """A row of open boxes on a rail along the wall over a bench, a vice, a tray with sockets."""
+    if not b.v.close or d1 - d0 < .5:
+        return
+    y = b.h - IN
+    b.box("PARTS RAIL", "grey", (d0, d1), (y - .010, y + .002), (z + .12, z + .15), 0, both=True, seg=0)
+    for k, d in enumerate(np.arange(d0 + .02, d1 - .12, .125)):
+        x0, x1, m = d, d + .112, ("yellow_hose", "case_blue", "case_red")[k // 3 % 3]
+        b.run("PARTS BOX", m, [(y - .010, z + .012), (y - .165, z + .012), (y - .180, z + .062), (y - .176, z + .062), (y - .162, z + .017), (y - .014, z + .017), (y - .014, z + .13), (y - .010, z + .13)], x0, x1, both=True)
+        for x in (x0, x1 - .003):
+            b.run("PARTS BOX", m, [(y - .010, z + .012), (y - .165, z + .012), (y - .176, z + .055), (y - .130, z + .075), (y - .010, z + .125)], x, x + .003, both=True)
+        b.box("PARTS", "steel" if k % 2 else "dark", (x0 + .004, x1 - .004), (y - .150, y - .016), (z + .016, z + .040), 0, both=True, seg=0)
+
+
+def vice(b, d, y, z):
+    """A vice bolted on a bench's edge at ``y``: foot, two jaws, spindle with its bar."""
+    if not b.v.close:
+        return
+    put = dict(both=True)
+    b.box("VICE", "case_blue", (d - .06, d + .06), (y + .02, y + .16), (z - .001, z + .035), .004, **put)
+    b.box("VICE", "case_blue", (d - .055, d + .055), (y + .085, y + .135), (z + .034, z + .125), .006, **put)
+    b.box("VICE", "case_blue", (d - .055, d + .055), (y - .005, y + .035), (z + .045, z + .125), .006, **put)
+    b.box("VICE", "steel", (d - .022, d + .022), (y + .034, y + .086), (z + .050, z + .085), 0, seg=0, **put)
+    b.box("VICE JAW", "stainless", (d - .056, d + .056), (y + .034, y + .040), (z + .096, z + .126), 0, seg=0, **put)
+    b.box("VICE JAW", "stainless", (d - .056, d + .056), (y + .080, y + .086), (z + .096, z + .126), 0, seg=0, **put)
+    b.rod("VICE", "chrome", [(d, y - .004, z + .068), (d, y - .070, z + .068)], .010, 10, **put)
+    b.rod("VICE", "chrome", [(d - .085, y - .060, z + .068), (d + .085, y - .060, z + .068)], .005, 6, **put)
+
+
+def socket_tray(b, d, y, z):
+    """A dark tray with sockets by size."""
+    if not b.v.close:
+        return
+    b.box("SOCKET TRAY", "dark", (d - .18, d + .18), (y - .055, y + .055), (z - .001, z + .014), .003, both=True)
+    for k in range(9):
+        r = .008 + .0011 * k
+        b.rod("SOCKET", "chrome", [(d - .155 + .038 * k, y + .018, z + .013), (d - .155 + .038 * k, y + .018, z + .045)], r, 8, both=True)
+    b.rod("SOCKET", "chrome", [(d - .14, y - .028, z + .021), (d + .10, y - .028, z + .021)], .008, 8, both=True)
 
 
 def tyre_rack(b, d0, d1, z0, rows=2, r=.33, wall=None):
@@ -264,8 +312,8 @@ def desk(b, d0, d1, y, f, node="body", screens=()):
             for w in (y - .51, y - .12):
                 b.box("DRAWER CASTOR", "black", (d - .02, d + .02), (w - .02, w + .02), (f, f + .051), 0, seg=0, **put)
         for q in range(3) if b.v.close else ():
-            b.box("DESK DRAWERS", "grey", (d1 - .47, d1 - .12), (y - .556, y - .549), (f + .075 + .165 * q, f + .215 + .165 * q), .002, **put)
-            b.box("DESK DRAWERS", "alu", (d1 - .36, d1 - .23), (y - .566, y - .555), (f + .175 + .165 * q, f + .187 + .165 * q), .002, **put)
+            b.box("DESK DRAWERS", "grey", (d1 - .47, d1 - .12), (y - .556, y - .549), (f + .075 + .165 * q, f + .215 + .165 * q), 0, seg=0, **put)
+            b.box("DESK DRAWERS", "alu", (d1 - .36, d1 - .23), (y - .566, y - .555), (f + .175 + .165 * q, f + .187 + .165 * q), 0, seg=0, **put)
     t = f + .740
     for d in screens:
         b.box("SCREEN", "black", (d - .29, d + .29), (y - .200, y - .172), (t + .12, t + .46), .006, **put)
@@ -350,12 +398,12 @@ def outlets(b, ds, z, wall=None):
     for d in ds if b.v.close else ():
         b.box("SOCKET BOX", "dark", (d - .08, d + .08), (y - .036, y + .002), (z - .045, z + .045), .006, both=True)
         for q in (-.038, .038):
-            b.box("SOCKET BOX", "black", (d + q - .032, d + q + .032), (y - .042, y - .034), (z - .034, z + .036), .005, both=True)
+            b.box("SOCKET BOX", "black", (d + q - .032, d + q + .032), (y - .042, y - .034), (z - .034, z + .036), 0, both=True, seg=0)
 
 
 def trunking(b, d0, d1, z=None, drops=(), wall=None, low=FLOOR + 1.35):
     """An ivory cable duct along the corner under the roof, pipes going down from it."""
-    y, z = b.h - IN if wall is None else wall, b.top - .150 if z is None else z
+    y, z = b.h - IN if wall is None else wall, b.top - .166 if z is None else z
     if not b.v.close or d1 - d0 < .3:
         return
     b.box("CABLE DUCT", "plate_white", (d0, d1), (y - .045, y + .002), (z - .032, z + .032), .004, both=True)
@@ -448,14 +496,14 @@ def stair(b, d0, d1, z=FLOOR, out=None, rail=True, y=None, low=None):
             b.box("STAIR", "alu", (d0, d1), (y + run * k, y + run * (k + 1)), (top - rise * (k + 1) - .04, top - rise * (k + 1)), 0, both=True, seg=0)
         return
     land = .30
-    b.box("STAIR", "alu", (d0, d1), (y, y + land), (top - .045, top), .005, both=True)
+    b.box("STAIR", "alu", (d0, d1), (y, y + land), (top - .045, top), 0, both=True, seg=0)
     for k in range(1, n):
         a, h = y + land + run * (k - 1), top - rise * k
-        b.box("STAIR", "alu", (d0, d1), (a, a + run + .02), (h - .035, h), .005, both=True)
+        b.box("STAIR", "alu", (d0, d1), (a, a + run + .02), (h - .035, h), 0, both=True, seg=0)
         if b.v.close:
             for q in np.linspace(a + .03, a + run - .01, 6):
                 b.box("STAIR GRIP", "alu", (d0 + .03, d1 - .03), (q - .004, q + .004), (h - .001, h + .004), 0, both=True, seg=0)
-        b.box("STEP EDGE", "yellow_hose", (d0 + .01, d1 - .01), (a + run + .010, a + run + .024), (h - .020, h + .002), .003, both=True)
+        b.box("STEP EDGE", "yellow_hose", (d0 + .01, d1 - .01), (a + run + .010, a + run + .024), (h - .020, h + .002), 0, both=True, seg=0)
     e = y + land + run * (n - 1) + .02
     for d in (d0, d1):
         o = [(y, top - .10), (y, top - .02), (y + land, top - .02), (e, low + rise - .02), (e, low), (e - .10, low), (y + land - .04, top - .14)]
@@ -623,6 +671,9 @@ def car(b, d0, z, y=0.0, long=CAR[0], high=CAR[2], wide=CAR[1], cover="plate_whi
         for s in (1, -1):
             d, w = d0 + long * u, y + s * (wide / 2 - .115)
             wheel(b, "CAR WHEEL", d, w, z + r, r, .20, node=node)
+            if b.v.close:                                                    # a chock before the wheel, its foot in the track's holes
+                q = d - r - .015
+                b.across("WHEEL CHOCK", "yellow_hose", [(q - .045, z + .001), (q + .150, z + .001), (q + .110, z + .030), (q + .062, z + .092), (q + .035, z + .105), (q - .045, z + .02)], w - .165 if s > 0 else w + .035, w - .035 if s > 0 else w + .165, node=node)
             if hold == "straps":                                             # a strap over the tyre, a ratchet behind it
                 a = np.linspace(.12, math.pi - .12, b.v.pick(10, 6, 3))
                 pts = [(d - r - .10, z + .012), *((d - (r + .008) * math.cos(t), z + r + (r + .008) * math.sin(t)) for t in a), (d + r + .10, z + .012)]
@@ -651,13 +702,20 @@ def track(b, d0, d1, z, y=.76, wide=.44, node="body", mat="alu"):
     f.heads([(d, w, z + .010) for j, w in enumerate(np.arange(y - wide / 2 + .07, y + wide / 2 - .03, .10)) for d in np.arange(d0 + .06 + step / 2 * (j % 2), d1 - .04, step)], .021, "dark", "dot", "TRACK HOLE", "z")
 
 
-def winch(b, d, y, z, rope=0.0):
+def winch(b, d, y, z, rope=0.0, hook=True):
     """An electric winch: drum between two cheeks, motor, a roller fairlead, its rope with a hook laid out by ``rope`` metres."""
     if not b.near:
         return
     b.box("WINCH", "black", (d - .11, d + .11), (y - .21, y + .21), (z - .001, z + .014), .003)
     for s in (-.13, .13):
         b.rod("WINCH", "black", [(d, y + s - .018, z + .095), (d, y + s + .018, z + .095)], .082, 18)
+    if b.v.close and hook and not rope:                                               # the hook hangs in an eye before the rollers, the lead goes down through the floor
+        b.rod("WINCH ROPE", "steel", [(d + .05, y, z + .062), (d + .13, y, z + .058), (d + .205, y, z + .044)], .005, 6)
+        b.rod("WINCH HOOK", "yellow_hose", [(d + .200, y, z + .046), (d + .245, y, z + .034), (d + .272, y, z + .040), (d + .262, y, z + .058)], .007, 6)
+        b.box("WINCH EYE", "galv", (d + .225, d + .305), (y - .028, y + .028), (z - .001, z + .008), .002)
+        b.rod("WINCH EYE", "galv", [(d + .265, y - .018, z + .004), (d + .265, y - .014, z + .040), (d + .265, y + .014, z + .040), (d + .265, y + .018, z + .004)], .006, 6)
+        for w, m in ((.262, "red_hose"), (.284, "black")):
+            b.rod("WINCH LEAD", m, [(d, y - w, z + .10), (d - .09, y - w, z + .10), (d - .115, y - w, z + .06), (d - .115, y - w, z - .002)], .006, 6)
     b.rod("WINCH ROPE", "steel", [(d, y - .115, z + .095), (d, y + .115, z + .095)], .058, 16)
     b.rod("WINCH", "grey", [(d, y - .30, z + .095), (d, y - .145, z + .095)], .068, 16)
     b.rod("WINCH", "grey", [(d, y + .145, z + .095), (d, y + .24, z + .095)], .060, 16)

@@ -142,7 +142,7 @@ def meat(b, d0, d1, y):
         for d in np.arange(d0 + .25, d1 - .1, .19 if b.v.close else .60):
             b.rod("MEAT HOOK", "stainless", [(d, w - .016, top - .150), (d, w, top - .132), (d, w + .016, top - .150), (d, w + .014, top - .27), (d, w - .02, top - .31), (d, w - .04, top - .28)], .005, 5 if b.v.close else 3)
     for d in np.linspace(d0 + .10, d1 - .10, max(3, round((d1 - d0) / 1.2))):
-        b.box("MEAT RAIL BEAM", "alu", (d - .025, d + .025), (-y, y), (top - .062, top + .004), .004)
+        b.box("MEAT RAIL BEAM", "alu", (d - .025, d + .025), (-y + .013, y - .013), (top - .062, top - .001), .004)
         for w in at:
             b.box("MEAT RAIL HANGER", "galv", (d - .02, d + .02), (w - .010, w + .010), (top - .16, top - .058), 0, seg=0)
 

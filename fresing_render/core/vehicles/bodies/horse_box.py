@@ -55,7 +55,7 @@ def make(v):
         tape(b, b.h - .009, .188, None, b.h - .0105)
     if down or S.shows(v):
         if c:
-            R.wall_across(b, c, "plywood", door=.62, window=True)
+            R.wall_across(b, c, "plywood", door=-.02, window=True)
             living(b, v, holes, c)
         if down:
             stalls(b, v, c, side)
@@ -137,12 +137,33 @@ def stalls(b, v, c, side):
         b.box("STRAW", "wood", (first - .05, b.L - .14), (-y, y), (FLOOR + .002, FLOOR + .050), 0, seg=0)
 
 
+def saddle(b, m, y, o):
+    """A saddle over its arm: a curved seat, higher at both ends, a flap down each side. ``o`` = its cross-section (along the body, height)."""
+    for w0, w1, up in ((y - .53, y - .43, .030), (y - .431, y - .22, 0), (y - .221, y - .11, .045)):
+        b.across("SADDLE", "dark", [*((m + u, z + up) for u, z in o), *((m + u * .92, z - .035) for u, z in o[::-1])], w0, w1)
+
+
 def living(b, v, holes, c):
     """A bench, a table, a small kitchen."""
     g = [q for q in holes["right"] if q[1] < c + .1 and q[2] < FLOOR + .3]
     e = max((q[1] for q in g), default=.10) + .08
     with b.only(1):
-        R.sofa(b, .12, c - .10, .58)
+        tack = c >= 2.2 and b.near
+        R.sofa(b, .12, c - (.80 if tack else .10), .58)
+        if tack:                                                             # an open locker by the wall to the horses, two saddles on their arms, a bridle
+            a, e, y, z1 = c - .74, c - .055, b.h - R.IN, FLOOR + 1.92
+            for d in (a, e - .018):
+                b.box("TACK LOCKER", "wood", (d, d + .018), (y - .60, y - .001), (FLOOR, z1), 0, seg=0)
+            b.box("TACK LOCKER", "wood", (a + .017, e - .017), (y - .60, y - .001), (z1 - .018, z1), 0, seg=0)
+            b.box("TACK LOCKER", "wood", (a + .017, e - .017), (y - .60, y - .001), (FLOOR + .06, FLOOR + .078), 0, seg=0)
+            m = (a + e) / 2
+            b.box("SADDLE SPINE", "galv", (m - .025, m + .025), (y - .016, y - .001), (FLOOR + .40, FLOOR + 1.62), .002)
+            for z in (FLOOR + .72, FLOOR + 1.28):
+                b.rod("SADDLE ARM", "galv", [(m, y - .010, z), (m, y - .50, z)], .020, b.v.pick(10, 4, 3))
+                o = [(u, z - .075 + .125 * math.cos(u / .24 * math.pi / 2) ** .8) for u in np.linspace(-.23, .23, b.v.pick(15, 7, 3))]
+                saddle(b, m, y, o)
+            if b.v.close:
+                b.rod("BRIDLE", "dark", [(a + .02, y - .30, FLOOR + 1.72), (a + .035, y - .33, FLOOR + 1.45), (a + .035, y - .30, FLOOR + 1.22), (a + .035, y - .27, FLOOR + 1.45), (a + .02, y - .30, FLOOR + 1.72)], .008, 6)
     with b.only(-1):
         if c - .08 - e > .55:
             R.counter(b, e, c - .06, FLOOR + .06, FLOOR + .90, .54, "wood", "plate_white", sinks=((e + c) / 2,))

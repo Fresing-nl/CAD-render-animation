@@ -45,7 +45,7 @@ def make(v):
         R.lamps(b, 2, .95)
         R.track(b, .22, b.L - .12, FLOOR + .002)
         if v.winch == "yes":
-            R.winch(b, .172, 0, FLOOR)
+            R.winch(b, .172, 0, FLOOR, hook=not (two(v) and down))
         if two(v):
             C.inner_deck(b, .33, b.L - .22, zu, 1.0 if down else 0.0)
         elif b.near:                                                         # a rail in each wall for the straps

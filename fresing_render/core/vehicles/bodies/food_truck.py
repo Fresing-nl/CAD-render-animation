@@ -33,7 +33,7 @@ def make(v):
         R.lamps(b, 2, .45)
     for i in serving:                                                        # the counter folds down outside under the open flap
         with b.only(s):
-            z = S.BASE + i.up + .008                                         # it lies on the opening's frame
+            z = S.BASE + i.up + .0345                                         # it lies on the opening's frame
             y = b.h - .012
             b.box("COUNTER", "stainless", (i.at + .06, i.end - .06), (y - .055, y + deep(v) + .02), (z - .034, z), .006, both=True)
             if b.near:
@@ -43,9 +43,10 @@ def make(v):
                 b.box("MENU BOARD", "black", (i.end + .10, i.end + .62), (y - .004, y + .014), (z + .02, z + .82), .006, both=True) if i.end + .75 < b.L - .1 and not [h for h in holes["left" if s > 0 else "right"] if h[0] < i.end + .7 and h[1] > i.end + .05] else None
                 b.box("BULB WIRE", "black", (i.at + .02, i.end - .02), (y - .074, y - .062), (z + i.high - .076, z + i.high - .064), 0, both=True, seg=0)
                 for d in (i.at + .02, i.end - .03):
-                    b.box("BULB WIRE", "black", (d, d + .010), (y - .072, y - .012), (z + i.high - .078, z + i.high + .02), 0, both=True, seg=0)
+                    b.box("BULB WIRE", "black", (d, d + .010), (y - .072, y - .006), (z + i.high - .078, z + i.high - .058), 0, both=True, seg=0)
                 for k, d in enumerate(np.arange(i.at + .15, i.end - .10, .24 if b.v.close else .48)):               # a string of bulbs under the flap's upper edge
-                    b.rod("BULB", "white_lamp", [(d, y - .068, z + i.high - .07), (d, y - .068, z + i.high - .17)], (.012, .026), 8, both=True)
+                    b.rod("BULB", "white_lamp", [(d, y - .068, z + i.high - .07), (d, y - .068, z + i.high - .135)], (.013, .029), b.v.pick(12, 6, 3), both=True)
+                    b.rod("BULB", "white_lamp", [(d, y - .068, z + i.high - .135), (d, y - .068, z + i.high - .158)], (.029, .012), 12, both=True) if b.v.close else None
     hood = cooking(b, v, holes, s)[2] if v.kind == "food" else None
     if hood and b.near and v.chimney == "yes":                               # over the hood
         d, y = (hood[0] + hood[1]) / 2, -s * (b.h - R.IN - .30)

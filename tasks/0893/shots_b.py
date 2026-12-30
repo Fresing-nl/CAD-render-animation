@@ -160,6 +160,8 @@ def within():
         out["in_" + i] = (dict(body="mobile_room", body_open="set", body_use=i, body_slide="yes", body_length=7.6), (7.35, -.35, 2.05), (2.0, .25, 1.10), 17, dim)
     out["in_food"] = (dict(body="food_truck", body_open="all", body_length=4.8), (4.55, -.1, 2.0), (1.2, .25, 1.0), 16, opt)
     out["in_horse"] = (dict(body="horse_box", body_open="all", body_length=7.0), (9.4, -.5, 2.3), (4.0, .1, 1.1), 26, opt)
+    out["in_tack"] = (dict(body="horse_box", body_open="all", body_length=7.0), (.40, -.55, 2.35), (1.9, .75, 1.75), 17, {**opt, "brighter": 5.0})
+    out["in_catering"] = (dict(body="catering", body_open="rear", body_cargo="trolleys"), (8.0, -.1, 2.3), (4.0, .0, 1.6), 20, opt)
     out["in_race"] = (dict(body="race_team", body_open="set", body_length=9.0), (8.4, .4, 2.1), (4.0, -.3, 1.1), 17, opt)
     out["in_money"] = (dict(body="money", body_open="all", body_length=4.8), (4.55, .0, 1.75), (1.5, 0, 1.0), 16, {**dim, "brighter": 6.0})
     out["in_tyres"] = (dict(body="race_team", body_open="set", body_length=9.0), (8.0, .5, 1.6), (5.5, -.9, .6), 26, opt)
