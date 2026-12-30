@@ -17,7 +17,12 @@ Nobody is sent back on one failure. A rider's job that sees a test fail runs it 
 or odd runner fails there too) and then once more with the rider: fail, pass, fail. Main's job runs each test twice, and
 also on main with an empty task merged into it – the numbers a train writes (version, CHANGELOG) alone must not fail it.
 
-    python tools/train_search.py --who 0859g --sha <its green commit> --main <main> --tests "tests/test_a.py::test_b"
+Task 1022 (30 Dec 2026: the search 52788806016 had seen one task red and main green – and all it handed over was "stopped
+after 8 min"): only the failing CASES run (``test_b[diesel_fast]``, 4 s, not its 83 cases, 6 minutes), every test gets its
+first try before any gets its second, and the job writes down what it knows after EACH try. Time over: what it wrote
+last counts – red with one rider and green on main is enough. A job that knows nothing is ``unknown``, never "passes".
+
+    python tools/train_search.py --who 0859g --sha <its green commit> --main <main> --tests '["tests/test_a.py::test_b[x y]"]'
 """
 from __future__ import annotations
 
@@ -39,7 +44,9 @@ QUICK_S = 100.0                                    # and so many seconds of them
 WORK_S = 480.0                                     # a job works so long, then says what it knows (its limit: 10 min)
 MAX_MIN = 12.0                                     # a search older than this is not waited for (no runner came)
 SAID = "== SEARCH "                                # the job's answer, one line of JSON behind it
-TEST_ID = re.compile(r"tests/[\w/.-]+\.py(?:::\w+)*\Z")
+TEST_ID = re.compile(r"tests/[\w/.-]+\.py(?:(?:::\w+)+(?:\[[^\r\n]+\])?)?\Z")
+FAILED = re.compile(r"(?m)^(?:\S+\s+)?(?:FAILED|ERROR) (tests/[\w/.-]+\.py(?:(?:::\w+)+(?:\[.+?\](?=\s-\s|\s*$))?)?)")
+LONG_S = 20.0                                      # a single test over this has a time of its own (ci_status.BIG_SECS)
 SHA = re.compile(r"[0-9a-f]{40}\Z")
 EMPTY = "0000"                                     # the empty task of main's job
 SINCE = re.compile(r'\bsince="\d+(?:\.\d+)+"')
@@ -59,17 +66,29 @@ def recorded_seconds(test: str, root: str = ROOT) -> float:
     file = test.split("::")[0]
     whole = float(read("ci_times.json").get("pytest_files", {}).get(file, 0))
     big = {k: float(v) for k, v in read("ci_layout_times.json").get("pytest_big", {}).items() if k.startswith(file + "::")}
-    if "::" not in test or not big:
+    if "::" not in test or not big and "[" not in test:
         return whole
+    if "[" in test:                                          # one case: its own time, else it is a short one
+        return big.get(test, min(LONG_S, max(0.0, whole - sum(big.values()))))
     own = [v for k, v in big.items() if k.split("[")[0] == test]
     return sum(own) if own else max(0.0, whole - sum(big.values()))
 
 
+def fewer(found: list[str]) -> list[str]:
+    """At most ``MOST`` of the failing cases: the first of every test, then the second of every test, …"""
+    by: dict[str, list[str]] = {}
+    for x in found:
+        by.setdefault(x.split("[")[0], []).append(x)
+    turns = [v[n] for n in range(MOST) for v in by.values() if n < len(v)]
+    return sorted(turns[:MOST]) if len(by) <= MOST else found
+
+
 def wanted(log: str, root: str = ROOT) -> list[str]:
-    """The failing pytest tests of a red run's logs when a search is worth it, else []: 1 … ``MOST`` of them, quick, none
+    """The failing pytest tests (task 1022: the failing cases) of a red run's logs when a search is worth it, else []: 1 … ``MOST`` of them, quick, none
     that needs the made demo project. A real-app or PC-check piece that failed as well is not searched for."""
-    found = set(re.findall(r"(?m)^(?:\S+\s+)?(?:FAILED|ERROR) (tests/[\w/.-]+\.py(?:::\w+)*)", log))
-    found -= {x for x in found if any(y.startswith(x + "::") for y in found)}        # the file, named again without its test
+    found = set(FAILED.findall(log))
+    found -= {x for x in found if any(y.startswith((x + "::", x + "[")) for y in found)}   # named again without its test
+    found = fewer(sorted(found))
     if not 1 <= len(found) <= MOST or not all(TEST_ID.match(x) for x in found):
         return []
     for f in {x.split("::")[0] for x in found}:
@@ -84,7 +103,8 @@ def wanted(log: str, root: str = ROOT) -> list[str]:
 
 def verdict(batch: list[str], tests: list[str], answers: dict) -> dict:
     """``answers`` = {who: {test: [state, words]}} (``answer_of``) -> {guilty: {task: (test, words)}, on_main: [tests that
-    fail without any rider], alone: did every rider's job answer and none fails, cleared: [the riders that pass them all]}. A test counts against a rider only
+    fail without any rider], alone: did every rider's job answer and none fails, cleared: [the riders that pass them all],
+    unknown: [who gave no answer to a test – main too]}. A test counts against a rider only
     when main's job says it passes there (or main does not have it yet) and it is steady everywhere."""
     guilty, on_main = {}, []
     main = answers.get(MAIN, {})
@@ -97,31 +117,38 @@ def verdict(batch: list[str], tests: list[str], answers: dict) -> dict:
         if state(MAIN, t) not in ("green", "absent") or "shaky" in riders.values():
             continue
         red = [x for x, s in riders.items() if s == "red"]
-        if len(red) == sum(s != "?" for s in riders.values()) and len(batch) > 1:      # whoever rides: no single task
+        if 1 < len(red) == sum(s != "?" for s in riders.values()):       # whoever rides: no single task
             continue
         for x in red:
             guilty.setdefault(x, (t, answers[x][t][1]))
     alone = bool(main) and not guilty and not on_main and all(state(x, t) in ("green", "absent") for x in batch for t in tests)
     cleared = [x for x in batch if tests and all(state(x, t) in ("green", "absent") for t in tests)]
-    return {"guilty": guilty, "on_main": on_main, "alone": alone, "cleared": cleared}
+    unknown = [x for x in (MAIN, *batch) if any(state(x, t) == "?" for t in tests)]
+    return {"guilty": guilty, "on_main": on_main, "alone": alone, "cleared": cleared, "unknown": unknown}
+
+
+def unknown_words(found: dict, search_id) -> str:
+    """What the train's line says of a search that named nobody and did not hear from everybody ('' = all answered)."""
+    who = found.get("unknown") or []
+    return (f" (the search {search_id} does not know: no answer from {', '.join(who)} – that is not \"nobody\")" if who else "")
 
 
 def answer_of(log: str) -> tuple[str, dict]:
-    """(who, {test: [state, words]}) from a search job's log; ('', {}) = it gave none."""
+    """(who, {test: [state, words]}) from a search job's log: its last whole answer; ('', {}) = it gave none."""
     for ln in reversed(log.splitlines()):
         if ln.startswith(SAID):
             try:
                 d = json.loads(ln[len(SAID):])
                 return str(d["who"]), {str(t): [str(v[0]), str(v[1])] for t, v in d["tests"].items()}
             except (ValueError, KeyError, TypeError, IndexError, AttributeError):
-                return "", {}
+                continue                                   # cut off in the middle: the one before
     return "", {}
 
 
 def inputs(run_key: str, main: str, tests: list[str], riders: dict[str, str]) -> dict[str, str]:
     """The workflow's inputs. ``riders`` = {task: its green commit}."""
     who = [{"who": MAIN, "sha": main}] + [{"who": t, "sha": s} for t, s in riders.items()]
-    return {"train_run": run_key, "main": main, "tests": " ".join(tests), "jobs": json.dumps(who)}
+    return {"train_run": run_key, "main": main, "tests": json.dumps(tests), "jobs": json.dumps(who)}
 
 
 # ------------------------------------------------------------------------------------------- the job's side
@@ -157,28 +184,37 @@ def go(tree: str, test: str, end: float) -> tuple[str, str]:
     return "red", words_of(r.stdout)
 
 
-def judge_main(trees: list[str], test: str, end: float, unstamp=lambda: None) -> list[str]:
+def judge_main(trees: list[str], test: str, end: float, unstamp=lambda: None):
     """main alone, twice, and with the empty task: any steady failure = "red", now and then = "shaky". ``unstamp`` takes
-    the empty task's stamped entry out again: a test that fails only with that one is main's word against nobody."""
-    seen = [go(trees[0], test, end), go(trees[0], test, end)]
-    if seen[0][0] != seen[1][0]:
-        return ["shaky", seen[0][1] or seen[1][1]]
-    if seen[0][0] == "red" or len(trees) == 1:
-        return list(seen[0])
+    the empty task's stamped entry out again: a test that fails only with that one is main's word against nobody.
+    Yields what is known after each try; the last word counts."""
+    first = go(trees[0], test, end)
+    yield list(first)
+    second = go(trees[0], test, end)
+    if first[0] != second[0]:
+        yield ["shaky", first[1] or second[1]]
+        return
+    yield list(second)
+    if first[0] == "red" or len(trees) == 1:
+        return
     empty = go(trees[1], test, end)
     if empty[0] != "red":
-        return list(seen[0])
+        return
+    yield ["shaky", empty[1]]                                    # so long nobody is blamed for it
     unstamp()
-    return ["red" if go(trees[1], test, end)[0] == "red" else "shaky", empty[1]]
+    yield ["red" if go(trees[1], test, end)[0] == "red" else "shaky", empty[1]]
 
 
-def judge_rider(rider: str, main: str, test: str, end: float) -> list[str]:
+def judge_rider(rider: str, main: str, test: str, end: float):
+    """main + the rider; red: plain main on this machine, then once more. Yields what is known after each try."""
     first = go(rider, test, end)
+    yield list(first)
     if first[0] != "red":
-        return list(first)
+        return
     if go(main, test, end)[0] == "red":
-        return [MAIN, first[1]]                                  # on this machine it fails without the rider too
-    return list(first) if go(rider, test, end)[0] == "red" else ["shaky", first[1]]
+        yield [MAIN, first[1]]                                   # on this machine it fails without the rider too
+    elif go(rider, test, end)[0] != "red":
+        yield ["shaky", first[1]]
 
 
 def _next_version(root: str, main: str) -> str:
@@ -230,8 +266,14 @@ def _empty_task(tree: str, main: str) -> str:
     return mt.git("rev-parse", "HEAD", cwd=tree).stdout.strip()
 
 
+def say(got: dict) -> None:
+    """The answer so far, one line: the last one in the log counts (``answer_of``)."""
+    print(SAID + json.dumps(got, ensure_ascii=False), flush=True)
+
+
 def search(root: str, who: str, sha: str, main: str, tests: list[str], seconds: float = WORK_S) -> dict:
-    """The work of one job -> {who, tests: {test: [state, words]}, note}. A test that is missing in it: not known."""
+    """The work of one job -> {who, tests: {test: [state, words]}, note}. A test that is missing in it: not known.
+    Every test's first try comes before any second one; what is known is said after each."""
     import merge_train as mt
     end, out = time.monotonic() + seconds, {"who": who, "tests": {}, "note": ""}
     with tempfile.TemporaryDirectory(prefix="fr-search-") as d:
@@ -248,12 +290,20 @@ def search(root: str, who: str, sha: str, main: str, tests: list[str], seconds: 
                 out["note"] = f"not merged with main alone: {why}"
                 if who != MAIN:
                     return out
-            for t in tests:
-                print(f"{who}: {t}", flush=True)
-                out["tests"][t] = (judge_main([plain] if why else [plain, other], t, end, unstamp) if who == MAIN
-                                   else judge_rider(other, plain, t, end))
+            turns = {t: judge_main([plain] if why else [plain, other], t, end, unstamp) if who == MAIN
+                     else judge_rider(other, plain, t, end) for t in tests}
+            while turns:
+                for t in list(turns):
+                    print(f"{who}: {t}", flush=True)
+                    try:
+                        out["tests"][t] = next(turns[t])
+                        say(out)
+                    except StopIteration:
+                        del turns[t]
         except NoTime:
-            out["note"] = f"stopped after {seconds / 60:.0f} min"
+            missing = [t for t in tests if t not in out["tests"]]
+            out["note"] = (f"stopped after {seconds / 60:.0f} min: "
+                           + (f"nothing known of {', '.join(missing)}" if missing else "every test tried, not every one again"))
         finally:
             for t in (plain, other):
                 mt.git("worktree", "remove", "--force", t, cwd=root, check=False)
@@ -266,14 +316,16 @@ def main(argv=None) -> int:
     ap.add_argument("--who", required=True, help="main, or the rider's task number")
     ap.add_argument("--sha", required=True, help="the rider's green commit (main's for main)")
     ap.add_argument("--main", required=True, help="the commit of main the train rode on")
-    ap.add_argument("--tests", required=True, help="the failing tests, with a space between")
+    ap.add_argument("--tests", required=True, help="the failing tests: a JSON list, or with a space between")
     a = ap.parse_args(argv)
-    tests = a.tests.split()
+    try:
+        tests = [str(t) for t in json.loads(a.tests)] if a.tests.lstrip().startswith("[") else a.tests.split()
+    except (ValueError, TypeError):
+        tests = []
     if not (SHA.match(a.sha) and SHA.match(a.main) and tests and all(TEST_ID.match(t) for t in tests)):
         ap.error("two full commits and test names (tests/test_x.py::test_y) are needed")
     sys.path.insert(0, os.path.join(ROOT, "tools"))
-    got = search(ROOT, a.who, a.sha, a.main, tests)
-    print(SAID + json.dumps(got, ensure_ascii=False), flush=True)
+    say(search(ROOT, a.who, a.sha, a.main, tests))
     return 0
 
 

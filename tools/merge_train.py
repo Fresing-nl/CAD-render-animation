@@ -2554,6 +2554,7 @@ def _send_all_back(env, t, now, why, log, free: bool = True) -> int:
 
 
 def _red(env, state, t, run, now, log) -> int:
+    import train_search
     text = env.failed_logs(run)
     failing = {("realapp:" + _realapp_key(f[8:])) if f.startswith("realapp:") else f for f in failing_names(text)}
     stopped = stopped_pieces(text)
@@ -2592,8 +2593,9 @@ def _red(env, state, t, run, now, log) -> int:
             tests[x] = tests[x] - files
             if not any(f.startswith("realapp:") for f in failing):         # the tracebacks are those tests' own
                 changed[x] = set()
-    on_main = found["on_main"] if found else ()
-    chance = found["tests"] if found and found["alone"] and len(t["tasks"]) == 1 else ()
+    plain = lambda ids: sorted({x.split("[")[0] for x in ids})          # the log's lines name a test without its case
+    on_main = plain(found["on_main"]) if found else ()
+    chance = plain(found["tests"]) if found and found["alone"] and len(t["tasks"]) == 1 else ()
     res = judge(t["tasks"], failing, text, tests, changed, now_state["log"], run["id"], on_main, chance)
     red = red_words(t, run["id"], shown(failing, text))
     lines = [f"{now} task {x} sent back: {red} – fix, push, wait for green, queue again" for x in res["back"]]
@@ -2610,7 +2612,8 @@ def _red(env, state, t, run, now, log) -> int:
                         "started by hand" if res["stop"] else ""))
     elif res["hold"]:
         lines.append(f"{now} {red}, no single task named: the next train takes at most {res['hold']}"
-                     + (" (with each task alone the test passes)" if found and found["alone"] else ""))
+                     + (" (with each task alone the test passes)" if found and found["alone"] else
+                        train_search.unknown_words(found, found["id"]) if found else ""))
     elif not res["back"]:
         lines.append(f"{now} {red}: no test failed – tasks {front} wait again in front"
                      + (f" – NO NEW TRAIN, the {GITHUB_TRAINS}rd in a row: look at GitHub, then start a step by hand"

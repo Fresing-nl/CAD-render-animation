@@ -229,7 +229,7 @@ def test_wanted_only_few_quick_pytest_tests(tmp_path):
         "tests/test_big.py::test_long[1]": 150.0, "tests/test_big.py::test_long[2]": 60.0, "tests/test_big.py::test_mid": 40.0}}))
     (tmp_path / "tests/test_demo.py").write_text("from demo_made import made\n")
     w = lambda *t: ts.wanted("".join(f"2026-12-25T10:00:00.0Z FAILED {x} - E\n" for x in t), str(tmp_path))
-    assert w("tests/test_a.py::test_x[a-1]", "tests/test_a.py::test_x[b]") == ["tests/test_a.py::test_x"]
+    assert w("tests/test_a.py::test_x[a-1]", "tests/test_a.py::test_x[b]") == ["tests/test_a.py::test_x[a-1]", "tests/test_a.py::test_x[b]"]
     assert w("tests/test_a.py::TestK::test_x") == ["tests/test_a.py::TestK::test_x"]
     assert w("tests/test_new.py::test_x") == ["tests/test_new.py::test_x"]                     # no time yet
     assert w("tests/test_big.py::test_mid") and w("tests/test_big.py::test_other")             # 40 s; the file's rest: 50 s
