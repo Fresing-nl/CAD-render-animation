@@ -136,7 +136,14 @@ class Built:
 
     def build(self, *set_ids, progress=None):
         """Make these sets now (again, when made before); returns build_all's answer for them."""
-        got = tour.build_all(self.folder, "9.9.9", only=tuple(set_ids), progress=progress)
+        def boundary(*args):
+            # Vehicle helpers otherwise exit after 30 idle seconds. own_cpu sees their entire
+            # cost when they exit, which can charge a later set for building the vehicles.
+            from fresing_render.blender import vehicle_ahead
+            vehicle_ahead.close()
+            progress(*args)
+
+        got = tour.build_all(self.folder, "9.9.9", only=tuple(set_ids), progress=boundary if progress else None)
         for key in ("files", "seconds", "errors"):
             self.out[key].update(got[key])
         return got
@@ -172,7 +179,8 @@ def built(tmp_path_factory):
     fresing_render.unregister()
 
 
-# Per-set budgets on steady's reference machine. One line per set so additions merge independently.
+# Prefer GitHub's scaled CPU seconds. NumPy's sort speed in the yardstick varies
+# independently of Blender builds across machines. Keep one line per set for merges.
 SET_SECONDS = json.load(open(os.path.join(os.path.dirname(__file__), "data", "tour_set_seconds.json"), encoding="utf-8"))
 
 
@@ -216,10 +224,15 @@ def check_build(built, sets):
         assert out["hub"] == tour.hub_path(built.folder, "9.9.9") and os.path.isfile(out["hub"])
     assert len(marks) == len(sets) + 1
     yard = steady.yard()
+    slow = []
     for i, key in enumerate(out["files"]):
-        took = steady.scaled(marks[i + 1] - marks[i], yard)
-        assert took < 2 * SET_SECONDS[key], (
-            f"{key} took {took:.2f} CPU s on the yardstick, recorded {SET_SECONDS[key]} s")
+        cpu = marks[i + 1] - marks[i]
+        # Scaling can turn an exact doubling (26.74) into 26.739999999999995.
+        took = round(steady.scaled(cpu, yard), 9)
+        if took >= 2 * SET_SECONDS[key]:
+            slow.append(f"{key} took {took:.2f} CPU s on the yardstick, recorded {SET_SECONDS[key]} s "
+                        f"(raw CPU {cpu:.2f} s, clock {out['seconds'][key]} s, yard {yard:.4f} s)")
+    assert not slow, "\n".join(slow)
 
 
 def test_the_recorded_seconds_name_real_sets():
@@ -234,6 +247,31 @@ def test_missing_set_seconds_are_named(monkeypatch):
         part_sets(0)
 
 
+def test_vehicle_helpers_are_charged_to_the_set_that_started_them(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+    from fresing_render import blender
+
+    pending = []
+    paid = []
+
+    def close():
+        paid.extend(pending)
+        pending.clear()
+
+    def build(folder, version, only, progress):
+        progress(0, 2, "Vehicles")
+        pending.append(12)
+        progress(1, 2, "Ground")
+        progress(2, 2, "")
+        return {"files": {}, "seconds": {}, "errors": {}}
+
+    monkeypatch.setattr(blender, "vehicle_ahead", SimpleNamespace(close=close), raising=False)
+    monkeypatch.setattr(tour, "build_all", build)
+    marks = []
+    Built(None, str(tmp_path)).build("road_vehicles", "outdoor", progress=lambda *_: marks.append(sum(paid)))
+    assert marks == [0, 12, 12]
+
+
 def test_one_slow_set_cannot_hide_behind_a_fast_one(monkeypatch):
     class Build:
         def build(self, *keys, progress):
@@ -241,12 +279,16 @@ def test_one_slow_set_cannot_hide_behind_a_fast_one(monkeypatch):
                 progress(i, len(keys), "")
             return {"errors": {}, "files": dict.fromkeys(keys), "seconds": dict.fromkeys(keys, 9999)}
 
+    monkeypatch.setitem(SET_SECONDS, "looks", 13.37)
     monkeypatch.setitem(SET_SECONDS, "faces", 3)
     monkeypatch.setattr(steady, "yard", lambda: steady.Y_REF)
-    ticks = iter([0, 1, 4, 0, 1, 7])
+    ticks = iter([0, 1, 4, 0, 1, 7, 0, 26.74, 32.74])
     monkeypatch.setattr(steady, "own_cpu", lambda: next(ticks))
     check_build(Build(), ["looks", "faces"])
-    with pytest.raises(AssertionError, match="faces"):
+    with pytest.raises(AssertionError, match="faces") as failure:
+        check_build(Build(), ["looks", "faces"])
+    assert "looks took" not in str(failure.value)
+    with pytest.raises(AssertionError, match=r"(?s)looks took.*faces took"):
         check_build(Build(), ["looks", "faces"])
 
 

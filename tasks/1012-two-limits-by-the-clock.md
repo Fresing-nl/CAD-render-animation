@@ -20,3 +20,23 @@ No finished task is sent back or waits another hour because a test machine was b
 - [ ] One green `[full run]`, report below, "READY FOR THE LEAD: 1012"
 
 ## Report
+
+### 30 Dec, after run 52761719253
+
+The yardstick can change twice as much as the work it measures. On the same Cloud machine with Blender 5.2.3 and NumPy 2.5.4, I built the three projects in the same order in two fresh processes. In the second I turned off NumPy's AVX-512 paths (`NPY_DISABLE_CPU_FEATURES="AVX512_ICL X86_V4"`). The yardstick fell from 0.3531 to 0.1542 CPU s. Its large-array sort and sine loop alone went from about 0.27 to 0.10 s. The builds used slightly **more** CPU.
+
+| Set | Raw CPU s, default / changed | Scaled CPU s, default / changed | GitHub scaled CPU s, run 52761719253 |
+| --- | --- | --- | --- |
+| trailers | 57.64 / 61.18 | 13.06 / 31.73 | 31.62 |
+| outdoor | 20.52 / 22.06 | 4.65 / 11.44 | 28.57 |
+| road_junctions | 11.95 / 13.21 | 2.71 / 6.85 | 6.46 |
+
+The GitHub checks (suites 7, 46 and 59) gave only scaled times. I recorded 31.62 and 6.46 in `tests/data/tour_set_seconds.json` for trailers and road_junctions. The local comparison supports those figures. It cannot tell which instructions GitHub used.
+
+**Outdoor inherited vehicle work.** In piece 6, road_vehicles came immediately before outdoor. Vehicle helpers stay alive for 30 idle seconds. `steady.own_cpu()` adds their whole CPU time when the parent collects them. In that order locally, outdoor took 9.54 scaled seconds. Adding a 20 s wait before its final reading let the helpers exit. Road_vehicles then got zero child CPU and outdoor got 39.21 raw child CPU seconds, bringing it to 31.80 scaled. That reproduces a failure like GitHub's 28.57 without changing either build.
+
+The timed test now closes the vehicle pool before each reading. In a fresh process with the same NumPy setting as the second column of measurements and the yardstick taken after both builds as in the test, road_vehicles got 38.19 raw child CPU seconds and outdoor 2.13. I recorded their separate scaled totals of 38.04 and 13.37. The app and steady.py are unchanged. The twofold rule stays. A failure now lists every overrun in the piece with raw CPU, clock and yardstick times.
+
+All 181 CI tools tests passed. A Blender build of the four affected projects together passed in 123 s including setup. Replaying all four recorded times passed and doubling each failed. Eleven tour tests passed, including a check that the helper cost lands on the right set. The tour and Heavy timing tests passed ten times each beside four busy processes with simulated CPU readings, including the deliberate doublings. Those were checks of the rule. I did not repeat the complete Blender workloads ten times.
+
+The first 1012 change took the plan from 160 to 162 jobs, one more each on Linux and Windows after recording heavy.motorway and splitting Heavy. The four Linux Heavy pieces including startup and prerequisites are estimated at 267–278 s each against 600 s. This follow-up adds no jobs. Other timeouts reported by the lead on 30 Dec were suite 41 in 52759283567 and suite 40 in 52759020044. Left to their tasks.
