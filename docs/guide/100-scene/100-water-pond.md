@@ -84,7 +84,11 @@ On the [3D web page](#web3d-around) (tick **Ground**) the fall stands still, wit
 
 The app levels the water above the drop and digs the river deeper below it, until the river has come down that far by itself.
 On flat ground that makes a long, deep channel: a drop fits best where the ground falls too. Close to the river's start or end
-a drop is refused in words.
+a drop is refused in words. A river that ends in a lake cannot go deeper than the lake, so its water rises instead. It can then
+cover part of a drop higher up; the message row says how much is left.
+
+In a [real place](#real-place) this works on streams and narrow rivers. A wide river from the map is drawn as a lake with one
+level all over, so it takes no drop. **Making the place again removes its waterfalls**, weirs and rapids.
 
 <a id="water-shore"></a>
 #### The wet edge, and the sea

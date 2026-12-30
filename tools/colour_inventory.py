@@ -503,6 +503,8 @@ PLACES = {
         "no", FINE, "A map's legend colours over the map's own picture (content)."),
     B + "ui_maker_site.py": row("The problem row in the theme's alert red", "panel", "yes", FINE, "The theme's own colour."),
     B + "maker_car_park.py": row("Car parks: ground, lines, concrete, cars (materials' colours)", "n/a", "no", OUT_, "Task 0895c: render content."),
+    B + "ops_maker_falls.py": row("Make a drop's dot on the river: drawn by ops_maker_water's own colours; its .pixels() is a "
+        "distance, no picture", "on the 3D view", "no", FINE, "As ops_maker_water.py."),
     B + "ops_maker_car_park.py": row("Clicks on the 3D view (an outline, a surface): drawn by ops_maker_water's own colours; its .pixels() is a "
         "distance, no picture", "on the 3D view", "no", FINE, "As ops_maker_water.py."),
     B + "ui_maker_car_park.py": row("The problem row in the theme's alert red", "panel", "yes", FINE, "The theme's own colour."),

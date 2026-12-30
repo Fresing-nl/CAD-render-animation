@@ -846,6 +846,7 @@
   "tests/test_maker_water.py": 24.6,
   "tests/test_maker_falls.py": 105.0,
   "tests/test_maker_falls_step.py": 75.0,
+  "tests/test_falls_real_place.py": 34.0,
   "tests/test_water_drop.py": 2.0,
   "tests/test_falls.py": 75.0,
   "tests/test_maker_workshop_0624.py": 74.0,

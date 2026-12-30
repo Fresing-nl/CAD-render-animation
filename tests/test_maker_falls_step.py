@@ -127,7 +127,8 @@ def test_make_a_drop_clicks_one_undo_step_each(monkeypatch):
     cls, op = OF().FRESING_OT_fall_drop, SimpleNamespace(_made=0, _end_asked=False)
     for n in ("modal", "click", "finish"):
         setattr(op, n, getattr(cls, n).__get__(op))
-    op.gone, op.ground = (lambda: False), (lambda ev: ground[0])
+    op.gone, op.ground, op.near = (lambda: False), (lambda ev: ground[0]), (lambda g: 1.0)
+    op._beside = 1.0
     ctx = SimpleNamespace(scene=sc)
     cx, cy = MT()._middle(MT().current(sc))
     assert op.modal(ctx, _Ev("LEFTMOUSE")) == {"PASS_THROUGH"}                # on the page: the height can be typed

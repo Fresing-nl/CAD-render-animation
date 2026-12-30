@@ -28,6 +28,7 @@ from . import ops_maker_water as OW
 NAMES = {"waterfall": "Waterfall", "weir": "Weir", "rapid": "Rapid"}
 KINDS = ("NOTHING", "RAPID", "WATERFALL", "WEIR")
 BESIDE = 1.0                     # m: a click this far beside the river's water still means the river
+NEAR_PX, NEAR_M = 12.0, 15.0     # … or this many pixels, where that is more, but never more than this (m)
 # the settings with a few values: {setting: ((identifier, label, value, tooltip) …)}
 STEPS = {
     "water": (("LITTLE", "Little", 0.5, "Half the river's own water: thin threads, more holes"),
@@ -143,13 +144,38 @@ def there(scene, r, s: float):
     return min(near, key=lambda p: abs(p.fall.s - s)) if near else None
 
 
-def river_at(scene, x: float, y: float):
-    """(river, m along it) of the river whose water is at (x, y), the picked one first, or None."""
+def lower_now(scene, before: list) -> str:
+    """What became of the river's other drops when one was made below them (a river that ends in a lake is raised, and its
+    water backs up): "drop 1 of the Beck is 0.51 m now", or ""."""
+    bits, now = [], places(scene)
+    for p in before:
+        f = p.fall
+        q = min((q for q in now if q.fall.river == f.river and math.dist((q.fall.x, q.fall.y), (f.x, f.y)) < 1.0),
+                key=lambda q: math.dist((q.fall.x, q.fall.y), (f.x, f.y)), default=None)
+        if q is None:
+            bits.append(f"the drop of {show(f.height)} above it is under water")
+        elif q.fall.height < f.height - 0.05:
+            bits.append(f"{name(scene, q)} is {show(q.fall.height)} now, not {show(f.height)}")
+    return "; ".join(bits)
+
+
+def no_river(scene, x: float, y: float) -> str:
+    """Why a click makes no drop: beside the water, or in water that has one level (a real place draws wide rivers so)."""
+    from . import maker_water
+    water = maker_water.water(scene)
+    b = W._still_at(OW.terrain(scene), water, x, y) if water is not None else None
+    if b is not None:
+        return f"{b.id[:1].upper() + b.id[1:]} has one level all over: a drop needs a river drawn as a line"
+    return "Click on a river's water"
+
+
+def river_at(scene, x: float, y: float, beside: float = BESIDE):
+    """(river, m along it) of the river whose water is at (x, y) or within ``beside`` m of it, the picked one first, or None."""
     st, best = OW.picked(scene), None
     for r in OW.bodies(scene):
         if isinstance(r, W.River):
             s, d = W.nearest(r, x, y)
-            if d <= r.width / 2 + BESIDE:
+            if d <= r.width / 2 + beside:
                 key = (r is not st, d)
                 if best is None or key < best[0]:
                     best = (key, r, s)
@@ -355,6 +381,7 @@ class FRESING_OT_fall_drop(OW._WaterTool, bpy.types.Operator):
     bl_idname = "fresing.fall_drop"
     bl_label = "Make a drop"
     bl_options = set()                   # no UNDO: every drop pushes its own step (task 0565)
+    _beside = BESIDE
 
     @classmethod
     def poll(cls, context):
@@ -369,12 +396,19 @@ class FRESING_OT_fall_drop(OW._WaterTool, bpy.types.Operator):
         OW.say("")
         return self.begin(context, self._words(context.scene))
 
+    def near(self, g) -> float:
+        """How far beside a river a click may be (m): 1 m, or ``NEAR_PX`` where that is more – a stream of 2 m is a few
+        pixels wide when a whole real place is in the view."""
+        px = [self.pixels(g, q) for q in ((g[0] + 1.0, g[1], g[2]), (g[0], g[1] + 1.0, g[2]))]     # pixels a metre
+        px = max((v for v in px if math.isfinite(v)), default=NEAR_PX)
+        return max(BESIDE, min(NEAR_PX / max(px, 1e-6), NEAR_M))
+
     def click(self, scene, x: float, y: float) -> bool:
         """One click on the ground; True when the project changed (one undo step)."""
-        got = river_at(scene, x, y)
+        got = river_at(scene, x, y, self._beside)
         try:
             if got is None:
-                raise W.WaterError("Click on a river's water")
+                raise W.WaterError(no_river(scene, x, y))
             r, s = got
             old = there(scene, r, s)
             if old is not None:
@@ -382,10 +416,12 @@ class FRESING_OT_fall_drop(OW._WaterTool, bpy.types.Operator):
                 OW._push("Pick drop")
                 OW.say(f"The river already drops {show(old.fall.height)} there: it is picked")
             else:
+                before = places(scene, r.id)
                 p = make_drop(scene, r.id, x, y, scene.fresing.maker.fall_height)
                 OW._push("Make a drop")
                 self._made += 1
-                OW.say(f"Made: a drop of {show(p.fall.height)}. Pick what stands there")
+                less = lower_now(scene, before)
+                OW.say(f"Made: a drop of {show(p.fall.height)}" + (f", but {less}" if less else ". Pick what stands there"))
         except (F.FallError, T.TerrainError) as exc:
             OW.say(str(exc), bad=True)
             maker_window.say(f"{OW.SAID['text']} · Esc stops", bad=True)
@@ -409,11 +445,12 @@ class FRESING_OT_fall_drop(OW._WaterTool, bpy.types.Operator):
         g = self.ground(event)
         if g is None:
             return {"PASS_THROUGH"}                     # the page (the height typed there), another area
+        self._beside = self.near(g)
         if event.type == "LEFTMOUSE":
             if event.value == "PRESS":
                 self.click(scene, g[0], g[1])
             return {"RUNNING_MODAL"}
-        got = river_at(scene, g[0], g[1])
+        got = river_at(scene, g[0], g[1], self._beside)
         dots = []
         if got is not None:
             r, s = got
