@@ -269,22 +269,40 @@ that goes back to its place at the next pose or Build, unless a pose or an anima
    project – only its place is set from the new file –, so an update of a big model with a few changed parts takes
    seconds, not minutes, and the report says how many parts were kept. Only new and changed parts are made again, and
    only missing ones are deleted.
-2. Your work stays: materials, painted faces, logos and stickers, hidden parts, joints, cylinders,
+2. **Before anything changes, the app looks at what would be lost.** Is there something – a joint, a hidden part, a step
+   of an animation, a label, a group you picked by hand – that has no part in the new file any more, or painted faces
+   and logos whose face is another one there, the window
+   **What the update would lose** opens and names it. Nothing lost: no window.
+
+   <img class="panel" src="img/window_update_look.png" alt="What the update would lose: two parts to pick, and the joint and the group that would go">
+
+   - **Which new part is it now?** lists the old parts and assemblies with work on them that were not found, or that fit
+     two new ones equally well (the app never guesses then). Pick the new one next to **Is now**: its work goes along,
+     and the list under it gets shorter at once. In a row of equal modules one answer decides the rest of the row. Leave
+     **None of these** when the part is really gone.
+   - **Update** goes on, with your choices. **Cancel** leaves the project as it is.
+   - Changed your mind after the update? <kbd>Ctrl</kbd>+<kbd>Z</kbd> brings the old model back with all its work, and
+     the project as it was just before is in **File > Backups…**.
+3. Your work stays: materials, painted faces, logos and stickers, hidden parts, joints, cylinders,
    mechanisms, way covers, slices, poses, saved scenes, animations, labels and the camera's sharp spot. Joints,
    cylinders and mechanisms that link this model to another one in the project (a crane on a ship's
    deck) stay too, whichever of the two you update.
-3. A report lists the parts that are **New** (**Select new parts** selects them, so you can give them
+4. **Moved and renamed in one go** is found too: when a whole assembly stands somewhere else and its parts have new
+   names, the app compares the shapes at their places *inside* the assembly. The report says so in one line, for example
+   "FEED UNIT: 4 parts moved about 250 mm and have new names. Same shapes at the same places inside it: they kept their
+   work".
+5. A report lists the parts that are **New** (**Select new parts** selects them, so you can give them
    a material) and **Missing**, the parts that **changed shape** (for example "14 parts changed shape: BOOM TIP
    SHEAVE, …" – their work is kept; **Select changed parts** selects them so you can look at them), parts whose
    faces changed so their painted faces are gone (paint them again) and labels whose part is gone (pick their point
-   again). A part that **could not be read** from the new file is named there: the old one stays in your project (update
-   once more to try again). Was the part also **renamed** in the new file? Then the app cannot know it is the same one:
-   the old one goes and the report names it. With copies of the model in the project, the report also says what each copy lost, for
+   again), and what else went with a part that is gone. A part that **could not be read** from the new file is named
+   there: the old one stays in your project (update once more to try again). Was the part also **renamed** in the new
+   file? Then the app cannot know it is the same one: the old one goes and the report names it. With copies of the model in the project, the report also says what each copy lost, for
    example "Copy 'CRANE (2)': …". × closes the report.
-4. The model, its parts and their meshes keep their names: a part is called the same after the update as before it,
+6. The model, its parts and their meshes keep their names: a part is called the same after the update as before it,
    never "….001". Copies of a standard part keep the CAD name in front ("ISO 4762 M24 x 60 - 12.9.001", not
    "ISO 4762 M24 x 60 - 12.001"), also in a fresh import.
-5. If the update cannot finish (for example a damaged file, or the PC runs out of memory), the status
+7. If the update cannot finish (for example a damaged file, or the PC runs out of memory), the status
    line says **Model update failed** and why, and the project stays exactly as it was: nothing is
    half-updated.
 
