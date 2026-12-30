@@ -73,3 +73,35 @@ def test_shutter_has_pin_rod_and_keeper(name):
         assert np.min(np.abs(hinge - (.43 if side > 0 else .09))) < .01
         assert np.ptp(points(p.shared, "handle")[:, 2]) > 1.5
         assert p.shared.triangles() < P.SHARED_MOST
+
+
+def test_house_chooses_room_and_frame_before_sharing():
+    import json
+    from fresing_render.core import building_draw as D, building_gen as G
+
+    b = G.make("row", 11, style="plain")
+    d = D.draw(b, "close")
+    windows = [p for p in d.puts if p.key[0] == "window"]
+    words = [json.loads(p.key[4]) for p in windows]
+    assert len({w["room_number"] for w in words}) > 1
+    assert all(w["care"] == b.care for w in words)
+    assert words[0]["frame_material"] == b.looks["frame"].split()[0]
+    assert [p.key for p in D.draw(b, "close").puts] == [p.key for p in d.puts]
+    assert not any("room_number" in str(p.key) for p in D.draw(b, "full").puts)
+
+
+def test_no_masonry_between_bay_and_its_room():
+    import bpy  # noqa: F401  (provides mathutils)
+    from mathutils.bvhtree import BVHTree
+    from fresing_render.core import building_draw as D, building_gen as G
+
+    b = G.make("semi", 8, style="gb_thirties")
+    d = D.draw(b, "close")
+    bay = next(p for p in d.puts if p.key[0] == "window" and '"box"' in p.key[4] and p.at[1] == 0)
+    wall = d.mesh
+    tri = wall.fan()
+    tags = np.repeat(wall.tag, wall.N)[tri[:, 0]] % P.STEP
+    tree = BVHTree.FromPolygons(wall.V.tolist(), tri[tags == P.WHAT["wall"]].tolist(), all_triangles=True)
+    mid = (bay.at[0]+bay.key[1]/2, -.06, bay.at[2]+bay.key[2]/2)
+    assert tree.ray_cast(mid, (0, 1, 0), .12)[0] is None
+    assert tree.ray_cast((bay.at[0]-.12, -.06, mid[2]), (0, 1, 0), .12)[0] is not None

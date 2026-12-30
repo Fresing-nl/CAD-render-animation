@@ -8,7 +8,7 @@ IRON = ("frame", "iron black")
 T = .035
 
 
-def _hardware(op, w, h, side):
+def _hardware(op, w, h, side, mount, board):
     m = op.shared
     hinge, free = (0., w) if side > 0 else (w, 0.)
     # Wall pintle runs behind the shutter edge. Two collars hold each strap.
@@ -17,7 +17,9 @@ def _hardware(op, w, h, side):
         m.lathe([(.009, z-.048), (.01, z-.043), (.01, z-.02), (.008, z-.018),
                  (.011, z-.016), (.011, z+.019), (.008, z+.022), (.008, z+.028)],
                 IRON, (x, -T-.003), caps=(True, True))
-        m.tube([(x, -T-.008, z-.032), (x, .016, z-.032)], .006, IRON, caps=(True, True))
+        end = hinge+.021*side if mount else x-.015*side
+        y = mount[0]+.021*mount[1] if mount else .003
+        m.tube([(x, -T-.008, z-.032), (x, -.014, z-.032), (end, y, z-.032)], .006, IRON, caps=(True, True))
         for d in (.024, min(.145, .55*w)):
             a = hinge+side*d
             m.tube([(a, -T-.006, z), (a, -T-.010, z)], .005, ("frame", "steel dark"), caps=(False, True))
@@ -27,20 +29,23 @@ def _hardware(op, w, h, side):
     y = -T-.013
     m.lathe([(.006, .033), (.006, h-.033)], IRON, (x, y), n=8, caps=(True, True))
     for z in (.085, h-.085):
-        m.box(x-.015, x+.015, y-.009, -T, z-.012, z+.012, IRON, skip="b")
+        m.box(x-.015, x+.015, y-.009, -T+.012 if board else -T, z-.012, z+.012, IRON, skip="b")
         m.tube([(x, y-.009, z), (x, y-.012, z)], .004, ("frame", "steel grey"), caps=(False, True))
     z = min(.43*h, .92)
     m.tube([(x, y, z), (x, y-.026, z), (x-side*.016, y-.036, z),
             (x-side*.084, y-.036, z), (x-side*.095, y-.024, z)], .006, IRON, caps=(True, True))
+    if mount is None:
+        return
     op.tag("hinge")
     # Low turn button, with a round toe in front of the bottom rail.
     a = free-side*min(.09, w*.26)
-    m.tube([(a, .022, .026), (a, -T-.02, .026)], .006, IRON, caps=(True, True))
+    reach = mount[0] + abs(a-hinge)*mount[1]
+    m.tube([(a, reach, .026), (a, -T-.02, .026)], .006, IRON, caps=(True, True))
     m.lathe([(.008, .015), (.012, .023), (.009, .036), (.014, .078), (.006, .085)],
             IRON, (a, -T-.016), n=8, caps=(True, True))
 
 
-def _irons(op, w, h, side) -> None:
+def _irons(op, w, h, side, mount, board=False) -> None:
     if not op.full:
         return
     op.tag("hinge")
@@ -48,10 +53,10 @@ def _irons(op, w, h, side) -> None:
     for z in (h * .14, h * .86):
         op.shared.box(a, b, -T - .006, -T, z - .016, z + .016, IRON, skip="b")
     if op.close:
-        _hardware(op, w, h, side)
+        _hardware(op, w, h, side, mount, board)
 
 
-def louvred(op, w, h, side=1) -> None:
+def louvred(op, w, h, side=1, mount=(.012, .04)) -> None:
     """Stiles and rails round slats that lean."""
     m = op.shared
     op.tag("shutter")
@@ -78,10 +83,10 @@ def louvred(op, w, h, side=1) -> None:
             P = ((y0, z), (y1, z + up), (y1, z + up + t), (y0, z + t))                                          # leans in upwards
             for (ya, za), (yb, zb) in zip(P, P[1:] + P[:1]):
                 m.face([(s, ya, za), (s, yb, zb), (w - s, yb, zb), (w - s, ya, za)], LOOK)
-    _irons(op, w, h, side)
+    _irons(op, w, h, side, mount)
 
 
-def board(op, w, h, side=1) -> None:
+def board(op, w, h, side=1, mount=(.012, .04)) -> None:
     """Upright boards on two ledges."""
     m = op.shared
     op.tag("shutter")
@@ -93,10 +98,10 @@ def board(op, w, h, side=1) -> None:
         m.box(w * k / n + .002, w * (k + 1) / n - .002, -T + .012, 0, 0, h, LOOK)
     for z in (h * .16, h * .84):
         m.box(.02, w - .02, -T, -T + .012, z - .05, z + .05, LOOK, skip="b")
-    _irons(op, w, h, side)
+    _irons(op, w, h, side, mount, board=True)
 
 
-def panel(op, w, h, side=1) -> None:
+def panel(op, w, h, side=1, mount=(.012, .04)) -> None:
     """A frame with two fields."""
     m = op.shared
     op.tag("shutter")
@@ -111,7 +116,7 @@ def panel(op, w, h, side=1) -> None:
         m.box(s, w - s, -T, 0, z0, z1, LOOK, skip="lr")
     for z0, z1 in ((r, mid - r / 2), (mid + r / 2, h - r)):
         m.box(s, w - s, -T + .014, -.008, z0, z1, LOOK, skip="lrud")
-    _irons(op, w, h, side)
+    _irons(op, w, h, side, mount)
 
 
 def roller(op, w, h, down) -> None:

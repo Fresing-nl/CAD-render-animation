@@ -133,8 +133,8 @@ def furniture(op, x, w, y, z, h):
         m.lathe([(.123, t+.209), (.069, t+.38)], ("cloth", "cream"), (c, y+.083), caps=(True, True))
 
 
-def room(op, x, w, y, z, top, *, bay=False):
-    """y is the front of the inner sill. A bay already has its own side walls."""
+def room(op, x, w, y, z, top):
+    """y is the front of the inner sill. The returns carry the blind even in a bay."""
     if w < .31 or top-z < .32 or op.use == "store":
         return
     m, n = op.shared, number(op)
@@ -143,19 +143,23 @@ def room(op, x, w, y, z, top, *, bay=False):
     op.tag("box")
     back = y+.58
     m.box(x, x+w, y+.27, back, z, z+.024, WOOD)
-    if not bay:
-        for a in (x, x+w-.008):
-            m.box(a, a+.008, y, back, z+.024, top, MILK)
-        m.box(x, x+w, y, back, top, top+.012, MILK)
+    for a in (x, x+w-.008):
+        m.box(a, a+.008, y, back, z+.024, top, MILK)
+    m.box(x, x+w, y, back, top, top+.012, MILK)
     m.face([(x, back, z), (x+w, back, z), (x+w, back, top), (x, back, top)], ("glass", op.use),
            pane=[(0, 0), (w, 0), (w, top-z), (0, top-z)], window=(w, top-z, 0.))
     if w > .62 and top-z > .91 and op.use in ("home", "farm"):
         furniture(op, x, w, y+.37, z+.024, top-z)
         op.tag("plants")
         if n%4 != 3:
-            plant(m, x+w*(.28 if n%2 else .65), y+.114, z+.024, n)
+            # Centre the pot under a light, away from the mullion.
+            count = max(1, int(op.word("leaves", 1)))
+            centre = (.5 if count%2 else .25 if n%2 else .75)
+            plant(m, x+w*centre, y+.114, z+.024, n)
         op.tag("ledge")
         a = x+w*(.72 if n%2 else .22)
+        if n%4 != 3 and abs(a-x-w*centre) < .24:
+            a = x+.113 if centre >= .5 else x+w-.113
         if n%3 == 2:
             m.lathe([(.046, z+.024), (.068, z+.117), (.029, z+.172), (.029, z+.216)], CLAY, (a, y+.10))
         elif n%3 == 0:

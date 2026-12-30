@@ -121,7 +121,7 @@ def box(op) -> None:
         # Keep a single horizon behind the returns, with the sill spanning the bay.
         _lid(m, pts, .003, FRAME)
         _lid(m, pts, op.h-.003, FRAME, up=False)
-        behind_glass.room(op, 0, op.w, 0, .003, op.h-.003, bay=True)
+        behind_glass.room(op, 0, op.w, 0, .003, op.h-.003)
         op.tag("box")
         for p in pts[1:-1]:
             for z in (0, op.h-.025):

@@ -528,7 +528,8 @@ def _wall(h: _House, sh, i, holes, gable, crown, gone, gaps) -> None:
     cut, zones = [(a, c, -99.0, z if z >= top - 1e-6 else z) for a, c, z in gone], []
     flat = h.level == BLOCK or grid
     for o in holes:
-        if not o.box and not flat:
+        # A close bay has real glass. Leave the wall behind opaque, distant bays.
+        if not flat and (not o.box or (h.close and o.z0 <= h.near)):
             cut.append((o.x0, o.x1, o.z0, o.z1))
     if not flat and h.thin == 0:
         for o in holes:
@@ -750,6 +751,10 @@ def _opening(h: _House, sh, i, o: Hole, all_: list, here, top) -> None:
             words["over"] = "none"
         if b:
             words["balcony"] = {**b, "rail": b["rail"] if b.get("rail") in ("parapet", "glass") else "sheet"}
+    if level == CLOSE and q.kind in ("window", "door", "balcony"):
+        # 1018j: a bounded choice in the shared opening key, including bays.
+        words.update(room_number=int(h.number(o.slot + "/room") * 60),
+                     frame_material=h.look(p, "frame").split()[0], care=h.b.care)
     if q.kind == "door" and (sh.role[i] == "back" or q.letter == "X"):
         words["back"] = 1
     looks = {"wall": here[1][0]} if here[1][0] not in ("wall", "base") else {}
@@ -807,17 +812,20 @@ def _shutters(h, sh, i, o, W, H, scale, head, level, things) -> None:
         closed = shut and not (half and side < 0)
         if closed:
             x0 = o.x0 + .004 if side > 0 else o.x1 - lw * scale[0] - .004
-            h.one(sh, i, f"shutters/{word}", lw, high, side, x=x0, z=o.z0 + ledge, y=.045 if float(o.words.get("depth", .1)) > .06 else -.004, slot=o.slot, scale=scale, level=level)
+            mount = (None,) if level == CLOSE else ()
+            h.one(sh, i, f"shutters/{word}", lw, high, side, *mount, x=x0, z=o.z0 + ledge, y=.045 if float(o.words.get("depth", .1)) > .06 else -.004, slot=o.slot, scale=scale, level=level)
             continue
         if room < lw * scale[0] * .8:
             continue
         a = math.radians(2 + 9 * h.number(o.slot + f"/ajar{side}") ** 3 * 2)
         ww = lw * scale[0]
+        # Wall setback at the hinge and rise per metre along the open leaf.
+        mount = ((-out / math.cos(a), scale[0] * math.tan(a)),) if level == CLOSE else ()
         if side > 0:                                                          # laid back to the left: its hinges at its right edge
             x0, y0 = o.x0 - .006 - ww * math.cos(a), out - ww * math.sin(a)
-            h.one(sh, i, f"shutters/{word}", lw, high, -1, x=x0, z=o.z0 + ledge, y=y0, slot=o.slot, scale=scale, turn=a, level=level)
+            h.one(sh, i, f"shutters/{word}", lw, high, -1, *mount, x=x0, z=o.z0 + ledge, y=y0, slot=o.slot, scale=scale, turn=a, level=level)
         else:
-            h.one(sh, i, f"shutters/{word}", lw, high, 1, x=o.x1 + .006, z=o.z0 + ledge, y=out, slot=o.slot, scale=scale, turn=-a, level=level)
+            h.one(sh, i, f"shutters/{word}", lw, high, 1, *mount, x=o.x1 + .006, z=o.z0 + ledge, y=out, slot=o.slot, scale=scale, turn=-a, level=level)
 
 
 def _bay(h, sh, i, o, all_, words, left, right, up, level, looks, top) -> None:
