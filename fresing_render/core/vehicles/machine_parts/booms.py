@@ -31,7 +31,9 @@ others come out. Each section is smaller than the one it slides in, and enough o
 """
 from __future__ import annotations
 
-from . import _tele as T
+from dataclasses import replace
+
+from . import _tele as T, telehandler_17 as T17
 from ._kit import back_of, hooks_at, SIDE, Arm, Field, Move, Node, Number, Option, Put, Ram, Rig, Shape, angle_xz, hose, math, np  # noqa: F401
 from ._lift import FLAT, FRONT, K, drawn, few, laid, letters, prism, cross, plane, rbox, rounded, slab, soft, solid, tube, turned, wide  # noqa: F401
 
@@ -110,6 +112,8 @@ def highest(v, n) -> float:
 
 
 def work(v):
+    if T17.finished(v):
+        return T17.work(v)
     bad, want, n, top = [], v.height, None if v.sections == "auto" else int(v.sections), up(v)
     usual = dict(v.n).get("lift") or 1.55 * (v.face - v.arm[0]) + 1.0
     if want is None:
@@ -170,6 +174,8 @@ def tipping(v, q, h, rr) -> tuple:
 
 
 def rig(v, base) -> Rig:
+    if T17.finished(v):
+        return T17.rig(v, base, (*MOVES[:2], replace(MOVES[2], hi=12.0)))
     (n, out), (x, y, z) = settled(v), v.arm
     q, (h, w, s), (d, t) = sizes(v, n), base_size(v), step(v, n)
     each, low, z0 = out / (n - 1), own(v, "blow", 0.0), z
@@ -230,6 +236,8 @@ def ram_r(v, ww, s) -> float:
 
 def poses(v, pose):
     """The forks turn only so far against the boom."""
+    if T17.finished(v):
+        return []
     n, _out = settled(v)
     (h, w, s), d = base_size(v), (n - 1) * step(v, n)[0]
     front = tipping(v, sizes(v, n), h - d, ram_r(v, w - d * .9, s))[3]
@@ -422,7 +430,7 @@ def ears(m, v):
 
 
 MODULES = (
-    Arm("boom", "Boom that slides out", None, version=2, asks=("n", "lifts", "arm", "face", "seat", "room", "ring"), work=work, rig=rig, moves=MOVES, poses=poses, head="coupler", gives=("lifts_forks",),
+    Arm("boom", "Boom that slides out", None, version=2, asks=("n", "lifts", "arm", "face", "seat", "room", "ring", "look"), work=work, rig=rig, moves=MOVES, poses=poses, head="coupler", gives=("lifts_forks",),
         stands={"half": {"raise": .45, "extend": .3}, "up": {"raise": .95, "extend": 1.0}, "out": {"raise": .35, "extend": .85}},
         fields=(Field("sections", "Sections", (Option("auto", "As many as it needs", 9), *(Option(str(k), WORDS[k], 1) for k in range(2, 8)))), Number("height", "Lifts to", 4.0, 35.0, .1))),
     Shape("boom_section", "Boom section", section, version=2, asks=("long", "high", "wide", "thick", "part", "drop", "bore", "bend", "sizes")), Shape("fork_head", "Boom head", head, version=2, asks=("wide", "high", "long", "bend", "sizes")),
