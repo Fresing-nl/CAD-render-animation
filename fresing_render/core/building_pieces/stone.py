@@ -237,6 +237,25 @@ def facing(sh, i, polys, holes, looks, breaks):
         _foot(sh, i, slot, rng, age, looks)
 
 
+def _earlier_strips(sh, i):
+    """At an inside corner of two wings, the first wing owns the paving square."""
+    x0, y0 = sh.edges[i][0]
+    dx, dy = sh.d[i]
+    for part in sh.b.parts:
+        if part is sh.p:
+            break
+        if part.on:
+            continue
+        points = [((x - x0) * dx + (y - y0) * dy, (y - y0) * dx - (x - x0) * dy) for x, y in part.outline]
+        # Include the 310 mm strip outside the other wall. Ignore a flush
+        # continuation where the paving just runs on in the same direction.
+        if min(y for x, y in points) >= -1e-6:
+            continue
+        near = clip(clip(points, 1, -.62, False), 1, .31, True)
+        if near:
+            yield min(x for x, y in near) - .312, max(x for x, y in near) + .312
+
+
 def _foot(sh, i, slot, rng, age, looks):
     """Stop the splash strip at doors, projecting bays, covered walls and returns."""
     n = sh.n[i]
@@ -251,6 +270,7 @@ def _foot(sh, i, slot, rng, age, looks):
     soft = sh.b.plot.get("front", 0) and sh.role[i] != "front"
     facing_word = sh.house.look(sh.p, looks(z + .06)[1][0])
     render = facing_word.startswith(("render", "limewash"))
+    earlier = list(_earlier_strips(sh, i))
     for a, b in free(0, n, gap):
         if b - a < .15:
             continue
@@ -272,50 +292,57 @@ def _foot(sh, i, slot, rng, age, looks):
             a = max(a, .34)
         if sh.turn(i, True) < -.1:
             b = min(b, n - .34)
-        if b - a < .14:
-            continue
-        if soft:
-            m.box(a, b, -.29, -.022, -.04, .011, BED, skip="d")
-            m.box(a, b, -.31, -.29, -.04, .035, ("sill", "stone grey"), skip="d")
-            for _ in range(min(275, round((b - a) * 55))):
-                x, y = rng.uniform(a + .025, b - .025), rng.uniform(-.255, -.07)
-                r = rng.uniform(.009, .024)
-                m.lathe([(r, .009), (.61 * r, .01 + .59 * r)], ("sill", rng.choice(("stone grey", "stone dark", "stone cream"))),
-                        (x, y), 5, smooth=False)
-        else:
-            count = max(1, round((b - a) / .46))
-            width = (b - a) / count
-            for k in range(count):
-                x = a + k * width
-                m.box(x + .003, x + width - .003, -.30, -edge, -.04, .026 + age * rng.uniform(-.001, .001),
-                      ("sill", "stone #908c82"), skip="d")
-        if not age:
-            continue
-        tag("plinth")
-        for _ in range(min(90, int((b - a) * age * 8))):
-            x = rng.uniform(a + .018, b - .018)
-            t = rng.uniform(.002, .012)
-            high = .035 + rng.random() ** 3 * min(.1, z * .55)
-            m.slab([(x - t, high), (x, high - t), (x + t, high), (x + t / 2, high + t * 1.5)],
-                   -edge - .001, -edge, ("sill", "stone #514d40"))
-        tag("plants")
-        for _ in range(min(10, math.ceil((b - a) * age * .44))):
-            x = rng.uniform(a + .04, b - .04)
-            for k in range(3 + 2 * age):
-                t = rng.uniform(-.037, .037)
-                h = .028 + rng.uniform(.01, .03 * age)
-                p = (x, -edge - .002, .012)
-                q = (x + t, -edge - rng.uniform(.008, .04), h)
-                r = (x + t * .45, q[1] + .006, h * .7)
-                leaf = ("plant", "leaf")
-                for s in (-1, 1):
-                    v = (r[0] + s * .006, r[1] + .003, r[2])
-                    for tri in ([p, v, r], [r, v, q]):
-                        m.face(tri, leaf)
-                        m.face(tri[::-1], leaf)
+        for start, end in free(a, b, earlier):
+            _paving(m, start, end, soft, edge, rng, age, z)
     sh.m.add(m, sh.on(i, 0, 0, 0), sh.d[i])
     if age >= 2 and render:
         _cracks(sh, i, slot, rng, holes=sh.open[i])
+
+
+def _paving(m, a, b, soft, edge, rng, age, z):
+    if b - a < .14:
+        return
+    slot = (m.tag // STEP) * STEP
+    m.tag = slot + WHAT["path"]
+    if soft:
+        m.box(a, b, -.29, -.022, -.04, .011, BED, skip="d")
+        m.box(a, b, -.31, -.29, -.04, .035, ("sill", "stone grey"), skip="d")
+        for _ in range(min(275, round((b - a) * 55))):
+            x, y = rng.uniform(a + .025, b - .025), rng.uniform(-.255, -.07)
+            r = rng.uniform(.009, .024)
+            m.lathe([(r, .009), (.61 * r, .01 + .59 * r)], ("sill", rng.choice(("stone grey", "stone dark", "stone cream"))),
+                    (x, y), 5, smooth=False)
+    else:
+        count = max(1, round((b - a) / .46))
+        width = (b - a) / count
+        for k in range(count):
+            x = a + k * width
+            m.box(x + .003, x + width - .003, -.30, -edge, -.04, .026 + age * rng.uniform(-.001, .001),
+                  ("sill", "stone #908c82"), skip="d")
+    if not age:
+        return
+    m.tag = slot + WHAT["plinth"]
+    for _ in range(min(90, int((b - a) * age * 8))):
+        x = rng.uniform(a + .018, b - .018)
+        t = rng.uniform(.002, .012)
+        high = .035 + rng.random() ** 3 * min(.1, z * .55)
+        m.slab([(x - t, high), (x, high - t), (x + t, high), (x + t / 2, high + t * 1.5)],
+               -edge - .001, -edge, ("sill", "stone #514d40"))
+    m.tag = slot + WHAT["plants"]
+    for _ in range(min(10, math.ceil((b - a) * age * .44))):
+        x = rng.uniform(a + .04, b - .04)
+        for k in range(3 + 2 * age):
+            t = rng.uniform(-.037, .037)
+            h = .028 + rng.uniform(.01, .03 * age)
+            p = (x, -edge - .002, .012)
+            q = (x + t, -edge - rng.uniform(.008, .04), h)
+            r = (x + t * .45, q[1] + .006, h * .7)
+            leaf = ("plant", "leaf")
+            for s in (-1, 1):
+                v = (r[0] + s * .006, r[1] + .003, r[2])
+                for tri in ([p, v, r], [r, v, q]):
+                    m.face(tri, leaf)
+                    m.face(tri[::-1], leaf)
 
 
 def _cracks(sh, i, slot, rng, holes):

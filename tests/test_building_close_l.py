@@ -97,3 +97,17 @@ def test_balcony_takes_the_existing_washing_brackets():
     for x in (line[:, 0].min(), line[:, 0].max()):
         near = rail[np.abs(rail[:, 0] - x) < .035]
         assert len(near) and near[:, 1].min() <= line[:, 1].max() + .001
+
+
+def test_close_preserves_input_and_does_not_wrap_the_party_wall():
+    from fresing_render.core import building as B
+    b = G.make("detached", 3, "plain")
+    b.parts[0].walls[1].role = "party"
+    b.looks["wall"] = "stone_ashlar grey"
+    original = B.to_data(b)
+    d = D.draw(b, "close")
+    other = D.draw(B.from_data(original), "close")
+    assert B.to_data(b) == original
+    assert np.array_equal(d.mesh.V, other.mesh.V)
+    assert np.array_equal(d.mesh.look, other.mesh.look)
+    assert vertices(d.mesh, "wall")[:, 0].max() <= b.parts[0].outline[1][0] + 1e-6
