@@ -1,7 +1,7 @@
 # 1011c – Sea and water
 **Do not land the group as tested. Keep 0850a on main.**\
 First fix 0843b's speed, takes, vessel files and open-sea wake on terrain.\
-Hold 0863c until Make checks for the user's falls. It already has 0850a.\
+Hold 0863c until Make checks for the user's falls.\
 Then 0838d once the fast effects follow the driven vessel.\
 Last 0862e after the conflicts, propeller failure, shore recursion, copy and fall warning.
 
@@ -9,7 +9,7 @@ Last 0862e after the conflicts, propeller failure, shore recursion, copy and fal
 
 ### 1. Making the place again silently removes work · 0863c with 0850a
 
-Use Real place with an invented coast and a 4 m wide river, 60 m long on a 20% slope. It offers a rapid (12 m drop). Add just that rapid with `maker_falls.add` at Simple detail. Four objects appear. `ops_real_place.replaces` still gives **[]**. Make the same place again. The saved choice and all four objects are gone. Blender Undo restored them. Editing the river's levels first *does* trigger the warning, which hides this case in an ordinary waterfall test.
+Use Real place with an invented coast and a 4 m wide river, 60 m long on a 20% slope. `maker_falls.places` offers a rapid (12 m drop). Add just that rapid with `maker_falls.add` at Simple detail. Four objects appear. `ops_real_place.replaces` still gives **[]**. Make the same place again. The saved choice and all four objects are gone. Blender Undo restored them. Editing the river's levels first *does* trigger the warning, which hides this case in an ordinary waterfall test.
 
 `blender/ops_real_place.py:344–365` only asks if the list has rows. `blender/make_place.py:565–570,695–699` and `core/place_fit.py:308–324` compare terrain stamps, buildings and planting. The choice lives separately on the falls collection (`blender/maker_falls.py:120–129`). The terrain goes at `make_place.py:464–466`. Include the choices in the check before replacing it. This is reachable through 0850a's API now, before the 0850b buttons.
 
@@ -61,11 +61,11 @@ Use the quarter-size hull below. Add it as a vessel with Vessel motion initially
 
 `blender/wake_fast.py:337–344` connects the hollow and spray to the generic vessel pivot, which stayed at x = 0 (`blender/vessel_sail.py:1055–1063`). Trim at 695–702 also requires `sh.own`. Use the same ship as `blender/drive_sea.py:466–475` for all three.
 
-### 9. The same drive can lose the fast effects altogether
+### 9. The same drive can lose the fast effects altogether · 0838d with 0843b
 
-Use the quarter-scale public test hull from `tests/test_wake_fast_app.py`, water at 1 m, bow +X, Vessel at work set to Still. Drive as a copy of the RIB with top speed 45 kn and cruise 32 kn, straight 800 m at 40 kn. Build at 25 fps. Frame 487 gave 39.295 kn on both the drive and `fr_vw_ahead`, but `wake_fast.top_speed` returned 0. No fast boat, hollow modifier or spray. Clear and rebuild with the panel on Ahead 40. Same track, same speed, now one modifier and one spray object. The panel setting changes the film. On the combined build, `blender/vessel_sail.py:1348–1351` actually tells the user to set Vessel at work to Still or speed to 0. Following that advice switches off the fast effects.
+Use the quarter-scale public test hull from `tests/test_wake_fast_app.py`, water at 1 m, bow +X, Vessel at work set to Still. Drive as a copy of the RIB with top speed 45 kn and cruise 32 kn, straight 800 m at 40 kn. Build at 25 fps. Frame 487 gave 39.295 kn on both the drive and `fr_vw_ahead`, but `wake_fast.top_speed` returned 0. No fast boat, hollow modifier or spray. Clear and rebuild with the panel on Ahead 40. Same track, same speed, now one modifier and one spray object. On the combined build, `blender/vessel_sail.py:1348–1351` actually tells the user to set Vessel at work to Still or speed to 0. Following that advice switches off the fast effects.
 
-`blender/drive_sea.py:529–560` supplies the keyed speed but `blender/wake_fast.py:59–64,159–180` only looks for panel and Vessel at work speeds when deciding to install the effects. `blender/wake.py:588–596` can therefore show a mapped wake without them. **0838d with 0843b** should select the driven carrier and its actual speed range before rig and sea setup.
+`blender/drive_sea.py:529–560` supplies the keyed speed but `blender/wake_fast.py:59–64,159–180` only looks for panel and Vessel at work speeds when deciding to install the effects. `blender/wake.py:588–596` can therefore show a mapped wake without them. Select the driven carrier and its actual speed range before rig and sea setup.
 
 ### 10. Paste forgets “Counts as” · 0862e
 
@@ -73,13 +73,13 @@ Import the public thrusters model on open sea, add it as a vessel, tick Moves th
 
 ### 11. A moving hull hides the waterfall warning · 0862e merge
 
-On the mapped river below, start the 24 × 6 m barge at (26, 100) and drive to (102, 100) at 2 m/s. Tick Moves the water and Build. The sheet covers x = 6…150 m. It overlaps the foot of the fall. The 432 × 96 cell travelling window has `patch.whole.cut=True` but `patch.cut=False` and **no warning** in `rt.left`. A user sees no explanation for the loss of hull response there. `blender/moving_water.py:1223–1224` reads the wrapper. `core/moving_water_hulls.py:336–355,476–478` keeps the sheet separately. Read the cut from the same base as the mesh. This line merges cleanly and still needs attention.
+On the mapped river below, start the 24 × 6 m barge at (26, 100) and drive to (102, 100) at 2 m/s. Tick Moves the water and Build. The sheet covers x = 6…150 m. It overlaps the foot of the fall. The 432 × 96 cell travelling window has `patch.whole.cut=True` but `patch.cut=False` and **no warning** in `rt.left`. A user sees no explanation for the loss of hull response there. `blender/moving_water.py:1223–1224` reads the wrapper. `core/moving_water_hulls.py:336–355,476–478` keeps the sheet separately. Read the cut from the same sheet as the mesh. This line merges cleanly and still needs attention.
 
 ## Combined scene
 
 Blender 5.2.3 as a Python module on Linux. Only public geometry. I used the Real place builder with invented local map data as in `tests/test_make_place.py:46–56`. The 360 m square has a coast along y = 0, sea to the south and one map river from (−170, 100) to (170, 100), width 24 m, depth 4 m. On that same river insert two points at (0, 100), levels 5.6 and 3.6 m. Pick Simple waterfall through the falls API. The open barge in `blender/moving_water_harbour.py` goes from x = 26 to 72 m at 2 m/s.
 
-Use the public thrusters model at ¼ scale and full size. Hold Up on the fast boat for 502 ticks at 30 Hz, then keep the take. Run the supply ship into Space to hold position. Start the three drives together at 25 fps with 1 s tail, 654 frames. To exercise every effect despite the faults above, leave a third hull moored, make Fast the scene's own vessel, and set Ahead to 40. The warning that the other ship sails without a wake is expected.
+Use the public thrusters model at ¼ scale for Fast (origin −110, −85, 0.2875 m) and full size for Hold (0, −35, 0 m), bow +X. Hold Up on the fast boat for 502 ticks at 30 Hz, then keep the take. Run the supply ship into Space to hold position. Start the three drives together at 25 fps with 1 s tail, 654 frames. To exercise every effect despite the faults above, leave a third hull moored, make Fast the scene's own vessel, and set Ahead to 40. The warning that the other ship sails without a wake is expected.
 
 ## What held
 
@@ -87,11 +87,24 @@ Use the public thrusters model at ¼ scale and full size. Hold Up on the fast bo
 - **One river.** After reopening at frame 416, `tests/test_maker_falls.py:348–368` found exactly one covering water mesh at 717/717 points (seed 42, 800 uniform points x = −26…65, y = 91…109, omit x = −4…6 where the sheet curls). All 97 moving edge vertices were within 0.050 mm of river height. Four waterfall objects, one moving river mesh, 36,763 used points.
 - **Drawing order.** The sea's Horizon, Waves, Shore, Fast boat modifiers ran in that order. `blender/surroundings.py:2854–2876` combines offshore whitecaps with breakers, then takes the maximum with wake and propeller white. `blender/wake.py:409–437,636–650` folds fast foam into the wake and takes the first answering track. `vessel_work.py:635–641,664–687` keys commands and invokes the wake. `web3d_wake.py:47–79` exported one MAP (6,464 bytes) with sailing on and none with it off. I found no second web wake drawn on the Blender sea.
 - **Save, open, copy.** Saved the combined film as a Blender project, reopened it, used Save Copy and opened the copy. The three ship entries and their ownership, drive presets and take counts, HULL setting, waterfall choice and four objects, baked animation, 654 frames, sea level, mapped wake and one spray object matched. I registered Fast 45 again in the test process.
-- **Undo and Redo.** Used Blender undo steps around individual edits. Checked object and entry counts after Make, level edit, fall, barge, barge drive, tick and Detailed. On the reopened copy I compared the state above, speeds, piece counts, seed and object count after pasting Fast, shuffling the fall, changing HULL to PARTS, changing Ahead, Build, clearing keys and changing Drive speed. Each undo matched the preceding state and each redo the changed state. Counts alone do not verify the levels. See 3 for the shore error and 10 for a copy that was wrong before Undo.
+- **Undo and Redo.** Used Blender undo steps around individual edits. Checked object and entry counts after Make, level edit, fall, barge, barge drive, tick and Detailed. In a separate run with the two sea drives I also checked keeping each take, adding the film and building it. On the reopened copy I compared the state above, speeds, piece counts, seed and object count after pasting Fast, shuffling the fall, changing HULL to PARTS, changing Ahead, Build, clearing keys and changing Drive speed. Each undo matched the preceding state and each redo the changed state. Counts alone do not verify the levels. See 3 for the shore error and 10 for a copy that was wrong before Undo.
+
+## Time and memory with everything on
+
+The 654-frame Build at Simple sea detail took 28.73 s, then moving water preparation took 9.06 s. I switched to Detailed, synced the shore, saved and reopened the scene. The first jump from frame 1 to 414 cost 33.93 s. The following times include advancing the scene, syncing water, rendering and writing a PNG. Peak is the running high-water mark of the Blender process.
+
+| Frame | Camera | Seconds per picture | Peak RSS (MiB) |
+| --- | --- | ---: | ---: |
+| 417 | Fast | 15.72 | 1,550 |
+| 418 | Fast | 15.44 | 1,609 |
+| 419 | Fast | 13.05 | 1,643 |
+| 420 | Fall and barge | 9.51 | 2,011 |
+
+Mean **13.43 s per picture**. Cycles CPU, 384 × 216, four samples, no denoising, Xeon Platinum 8573C, four CPU quota shared with other checks. These are small local checks. The moving river, Simple fall, shore, mapped wake and spray stayed enabled for both views. At 420 the 16,081 spray vertices spanned x = 77.83…95.04 m around Fast's origin at 88.77 m. The river passed the same 717 samples there. Going back to 416 took 1.52 s and reproduced the position data of the moving river and all four fall meshes.
 
 ## Conflicts in train order
 
-30 Dec 2026. Replayed on detached main `10a51a0b1` after 0863c queued. 0850a `5ee84016b` already in main via `b85603f85` → 0843b `d4d635135` → 0863c `4407de191` → 0838d `b4bd9caa7` → 0862e `9b1abddf9`. The first two incoming tips differ from their train commits `ab5fc1b2a` and `a24ecc694` only in task notes. The last two awaited picture or clip approval at the tips read. Tests ran on the earlier order on `979f138ee` with 0863c last. The replay gave identical `fresing_render/` and Python test files. All source lines below and above refer to the combined tree under `fresing_render/`.
+30 Dec 2026. Replayed on detached main `10a51a0b1` after 0863c queued. 0850a `5ee84016b` already in main via `b85603f85` → 0843b `d4d635135` → 0863c `4407de191` → 0838d `b4bd9caa7` → 0862e `9b1abddf9`. The first two incoming tips differ from their train commits `ab5fc1b2a` and `a24ecc694` only in task notes. The last two awaited picture or clip approval at the tips read. Tests ran on the earlier order on `979f138ee` with 0863c last. The replay gave identical `fresing_render/` and Python test files. Source references use the combined tree under `fresing_render/`.
 
 Plain Git stopped in `TASKS.md` each time. Use the train's row merge throughout and regenerate the shared lists from the combined source. Dump names below are under `tests/data/`.
 
@@ -102,3 +115,24 @@ Plain Git stopped in `TASKS.md` each time. Use the train's row merge throughout 
   1. `blender/moving_water.py:1003–1006` – keep 0850a's `pieces` lookup, 0862e's hull fade setting and its key including size and free space. Append pieces to that key.
   2. At 1011–1017 keep 0862e's class choice, call 0850a's `patch.leave(pieces)` on the **whole** sheet immediately after laying it, then wrap it with `CH.going` when needed. The mesh reads the whole sheet at 114–127. Putting the cut only on the travelling window misses it.
   3. `core/moving_water.py:243–250` – take 0862e's optional non-default fade in the hash, then 0850a's conditional update for pieces, before the arrays. Otherwise old water can be reused after a change.
+
+## Checks and limits
+
+- Locally exercised `test_wake_fast_app.py`, `test_drive_sea.py`, `test_maker_falls.py`, `test_moving_water_hulls_app.py` and `test_make_place.py`. The hull failure in 2 also reproduced alone. The falls test needs the standalone Blender 5.2.3 executable, which was absent. Its script `tests/falls_undo_child.py` passed all 75 checks in a fresh Blender 5.2.3 Python process.
+- Used the app's Python functions and Blender's Undo stack. I checked the saved project and a copy by reopening each. Opening starts a fresh Undo history. No manual UI test, live map download, GPU run, browser playback or full-length render. The web check stops at the exported wake data. No GitHub run.
+- Second AI · Codex (GPT-6). Assignment in 1011 was GPT-6.3 Astra · High. High fits this review of geometry and lost work. The exact model picker label and runtime effort were unavailable to verify.
+
+## Fix rows for the lead
+
+| Finding | Task chat | Fix | Files under `fresing_render/` | Size |
+| --- | --- | --- | --- | --- |
+| 1 | 0863c | Warn before removing a chosen fall | `blender/make_place.py`, `core/place_fit.py` | Small |
+| 2 | 0862e | Read both thruster layouts | `blender/moving_water_hulls.py` | Small |
+| 3 | 0862e | Break the shore and waterline call loop | `blender/wading.py`, `blender/moving_water_hulls.py`, `blender/shore_maps.py` | Medium |
+| 4 | 0843b | Pass the final speed in m/s | `blender/drive_sea.py` | Small |
+| 5 | 0843b with 0862e | Keep the driven sea hull in the outline on a coast | `blender/wading.py`, `blender/surroundings.py` | Medium |
+| 6 | 0843b | Unpack vessel files and their notes | `blender/drive_sea.py` | Small |
+| 7 | 0843b | Keep the short approach to a hold | `core/drive_fit.py`, `blender/drive.py`, `blender/drive_sea.py` | Medium |
+| 8–9 | 0838d with 0843b | Follow the chosen ship and its speed for spray, hollow and trim | `blender/wake_fast.py`, `blender/drive_sea.py`, `blender/vessel_sail.py` | Medium |
+| 10 | 0862e | Copy the explicit hull choice | `blender/copy.py`, `blender/moving_water.py` | Small |
+| 11 | 0862e with 0850a | Preserve both settings in the merge and report the whole sheet’s cut | `blender/moving_water.py`, `core/moving_water.py` | Small |
