@@ -312,3 +312,52 @@ def test_saved_sea_after_switching_back_to_low(app, tmp_path):
         s.sea.quality = "LOW"
         assert not inputs(app, tmp_path, dict(kind="STILL"))
         assert inputs(app, tmp_path, dict(kind="STILL", shot="Detailed")) == needed
+
+
+def test_only_the_window_showing_this_run_can_answer(tmp_path, monkeypatch):
+    """Drive the timer and both dialog callbacks with a window stand-in. The real clicks are in ui_test_server."""
+    import os
+    from contextlib import nullcontext
+    from types import SimpleNamespace as NS
+    pytest.importorskip("bpy")
+    from fresing_render.blender import server_link as link
+    from fresing_render.server import sender
+
+    callbacks = []
+    timers = NS(register=lambda fn, **kw: callbacks.append(fn))
+    window = object()
+    wm = NS(windows=[window], invoke_props_dialog=lambda op, **kw: {"RUNNING_MODAL"})
+    context = NS(window=window, window_manager=wm, temp_override=lambda window: nullcontext())
+    op = link.FRESING_OT_server_files
+    shown = []
+
+    def show(mode, ticket):
+        assert mode == "INVOKE_DEFAULT"
+        dialog = NS(ticket=ticket)
+        dialog._answer = lambda ok: op._answer(dialog, ok)
+        shown.append(dialog)
+        return op.invoke(dialog, context, None)
+
+    monkeypatch.setattr(link, "_program", lambda: ["sender"])
+    monkeypatch.setattr(link, "state_path", lambda: "settings")
+    monkeypatch.setattr(link, "bpy", NS(context=context, app=NS(background=False, timers=timers),
+                                       ops=NS(fresing=NS(server_files=show))))
+    monkeypatch.setattr(link, "is_on", lambda: True)
+    assert link.queue_keys(ending=True) == {}
+    paths = []
+    for _ in range(2):
+        *_, pid, ticket = link.command(str(tmp_path))
+        assert int(pid) == os.getpid()
+        poll = callbacks.pop()
+        assert poll() > 0
+        path = tmp_path / (ticket + ".review")
+        paths.append(str(path) + ".answer")
+        assert sender.write_json(str(path), {"files": {ticket: 20}, "earlier": {}})
+        assert poll() is None
+        assert shown[-1]._pages == [[("Send", ticket, "20 bytes")]]
+    assert op.execute(NS(ticket=shown[1].ticket), context) == {"CANCELLED"}
+    op.cancel(shown[0], context)
+    assert sender.read_json(paths[0], None) is False and not Path(paths[1]).exists()
+    assert op.execute(shown[1], context) == {"FINISHED"}
+    assert sender.read_json(paths[1], None) is True
+    assert op.execute(shown[0], context) == {"CANCELLED"}
