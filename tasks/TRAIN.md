@@ -9,6 +9,12 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0999b · claude/affectionate-franklin-ifbdcm · 30d11f12733b75685fcf3886f4c82deb9ceebe6c · run 52611822480 · queued 29 Dec 23:48
+task 0888d · claude/affectionate-franklin-0agikk · 8abc1dea2014fbf8d25bd4832b39c1e13f9b1696 · run 52618794759 · queued 29 Dec 23:54
+task 0990a · claude/nice-ritchie-6jqam1 · 9cee954959b5c24d96054fecee607c62ec2d9f18 · run 52627876007 · queued 29 Dec 23:55
+task 1003 · task/1003-steady-stress-test · 98bc810e4c598e1f85e80b6c479d12d1fbed91ae · run 52634248249 · no version · queued 30 Dec 01:17
+task 1000d · task/1000d-size-with-load · 875c992d9b11478800bec814bdec87f8c0929545 · run 52618717656 · queued 30 Dec 01:49
+task 1006d · task/1006d-print-no-flat-triangles · e83f3a31dc60da8ac0889984ea1654fb507881d8 · run 52634797493 · queued 30 Dec 01:50
 task 1006b · task/1006b-lanes-cabs-bogies · 03add00621484979532430a62218f3a271050827 · run 52636593989 · queued 30 Dec 01:50
 task 1008 · task/1008-red-at-random · d5c83b25ddb080cd49dee712ba43e869ff009a9c · run 52635947848 · queued 30 Dec 01:50
 task 0988 · task/0988-lessons-cost-nothing · d4193e0dfa40d92790ca4b3a64bc489bfec973d5 · run 52607017021 · queued 30 Dec 01:51
@@ -29,17 +35,10 @@ task 1000g · claude/wonderful-rubin-p3mzqh · a389f7960017a408ed54ccf592d214468
 
 ## On the train
 
-train 0.2.733 · train/0.2.733 · 9df141a8f15b450ac90760939f799577278c2555 · tasks 0999b, 0888d, 0990a, 1003, 1000d, 1006d · started 30 Dec 07:45 · re-runs 1
-task 0999b · claude/affectionate-franklin-ifbdcm · 30d11f12733b75685fcf3886f4c82deb9ceebe6c · run 52611822480 · queued 29 Dec 23:48
-task 0888d · claude/affectionate-franklin-0agikk · 8abc1dea2014fbf8d25bd4832b39c1e13f9b1696 · run 52618794759 · queued 29 Dec 23:54
-task 0990a · claude/nice-ritchie-6jqam1 · 9cee954959b5c24d96054fecee607c62ec2d9f18 · run 52627876007 · queued 29 Dec 23:55
-task 1003 · task/1003-steady-stress-test · 98bc810e4c598e1f85e80b6c479d12d1fbed91ae · run 52634248249 · no version · queued 30 Dec 01:17
-task 1000d · task/1000d-size-with-load · 875c992d9b11478800bec814bdec87f8c0929545 · run 52618717656 · queued 30 Dec 01:49
-task 1006d · task/1006d-print-no-flat-triangles · e83f3a31dc60da8ac0889984ea1654fb507881d8 · run 52634797493 · queued 30 Dec 01:50
+next train: at most 3 tasks (a red train named no task)
 
 ## Left the train
 
-- 29 Dec 10:38 train 0.2.716 landed on main: tasks 0944, 0870d, 0905b, 0953 (5afa91c)
 - 29 Dec 11:52 task 0945 sent back: tests/test_render_server_0945.py::test_the_steps_that_make_a_film_longer_are_known fails on main with this task alone, and passes on main without it «AssertionError: assert {'cable_lift....le_combos.py'} == {'drive.py', ...le_combos.py'}» (train 0.2.717, run 52493645103, search 52504366394) – merge main into your branch, fix, push, wait for green, queue again
 - 29 Dec 11:52 train 0.2.717: tasks 0930b wait again in front, together
 - 29 Dec 12:33 train 0.2.717 landed on main: tasks 0930b, 0969, 0938, 0963, 0957, 0964 (68757d2)
@@ -69,3 +68,4 @@ task 1006d · task/1006d-print-no-flat-triangles · e83f3a31dc60da8ac0889984ea16
 - 30 Dec 06:34 train 0.2.732 (tasks 1000c, 0999b, 0888d, 0990a, 1003, 1000d) red in run 52683550505 (tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target, tests/test_truck_frame.py::test_no_two_things_stand_in_one_place), no single task named: the next train takes at most 3
 - 30 Dec 07:09 train 0.2.732 (tasks 1000c, 0999b, 0888d) red in run 52688199326 (tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target, tests/test_truck_frame.py::test_no_two_things_stand_in_one_place), no single task named: the next train takes at most 1
 - 30 Dec 07:43 train 0.2.732 landed on main: tasks 1000c (f936b3b)
+- 30 Dec 08:22 train 0.2.733 (tasks 0999b, 0888d, 0990a, 1003, 1000d, 1006d) red in run 52697676325 (tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target, tests/test_truck_frame.py::test_no_two_things_stand_in_one_place), no single task named: the next train takes at most 3
