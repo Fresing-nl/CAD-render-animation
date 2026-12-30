@@ -104,8 +104,15 @@ def loft(name, mat, sections, axis="x", angle=35, node="body", caps=True) -> Par
     for q in range(k - 1):
         T += [np.stack([q * n + i, q * n + j, q * n + n + j], 1), np.stack([q * n + i, q * n + n + j, q * n + n + i], 1)]
     if caps:
-        f = np.stack([0 * i[1:-1], i[1:-1], i[2:]], 1)
-        T += [f[:, ::-1], f + (k - 1) * n]
+        fan = np.stack([0 * i[1:-1], i[1:-1], i[2:]], 1)
+        for q in (0, k - 1):
+            f, r = fan, np.asarray(sections[q][1], float)
+            a, e = r[f[:, 1]] - r[f[:, 0]], r[f[:, 2]] - r[f[:, 0]]
+            way = a[:, 0] * e[:, 1] - a[:, 1] * e[:, 0]
+            if way.min() < -1e-9 < 1e-9 < way.max():                  # an outline that goes inwards somewhere: a fan would cover what is outside it
+                f = np.asarray(m3.triangulate([r if way.sum() > 0 else r[::-1]]))
+                f = f if way.sum() > 0 else n - 1 - f[:, ::-1]
+            T.append((f[:, ::-1] if q == 0 else f) + q * n)
     V, T = np.concatenate(V), np.concatenate(T)
     c = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
     if np.einsum("ij,ij->", V[T].mean(1) - V.mean(0), c) < 0:

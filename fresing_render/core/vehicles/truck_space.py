@@ -24,6 +24,7 @@ from .body_places import Board
 from .kit import Axle
 from .modular import Clash, Piece, Values, first, pack, small, strange, values
 from .spec import Size, entry
+from .truck_drive import Drive
 
 GAP = .05                               # metres between the cab's back wall and a body (the Volvo sheets' "front clearance of 50 mm")
 BOGIE = 1.37                            # metres between two rear axles (Volvo: overall length = front + wheelbase + 1.37 + frame behind)
@@ -32,7 +33,6 @@ BESIDE = .04                            # metres between two things on the frame
 ROUND = .13                             # what a wheel with its mudguard takes beyond the tyre, along the frame
 TAIL = .22                              # the last metres of the frame: lamps and underrun bar
 LIFT = .08                              # a lifted axle stands this much higher
-SHAFT = -1.47                           # where the gearbox ends: the propeller shaft begins there (``chassis/rails.py``)
 FIFTH = .175                            # the fifth wheel's plate above the frame
 CORNER = 1.65                           # … and to its corner where that comes past the air deflectors at the cab's sides (1.18 m out), with a hand's room
 TURN = 2.04                             # metres from the king pin to the farthest point of a trailer's front (Directive 96/53/EC, Annex I 4.4)
@@ -97,6 +97,7 @@ class Layout:
         self.rear_things()
         self.on_body()
         self.needs()
+        self.drive = Drive(self, F.SHELF)
         self.weigh()
         self.trailer()
 
@@ -534,7 +535,7 @@ class Layout:
         front = sum(x for x in A.front) / len(A.front)
         back = -self.wb + sum(a[0] * (.65 if not a[1] and len(A.rear) == 2 else 1) for a in A.rear) / sum((.65 if not a[1] and len(A.rear) == 2 else 1) for a in A.rear)
         self.kerb = sum(A.kerb) + self.cab.tonnes
-        on = [(self.cab.tonnes, self.seam.back / 2), *self.parts.tonnes()]     # (tonnes, where)
+        on = [(self.cab.tonnes, self.seam.back / 2), *self.parts.tonnes(), (self.drive.more, 0.0)]     # (tonnes, where)
         body_v = self.body_values()
         if not self.tractor:
             on.append((self.body.tonnes(body_v), self.body_front - self.bed / 2))
@@ -729,21 +730,20 @@ class Layout:
         out += self.parts.pieces(P(self.cab, self.cab_values(), (0.0, 0.0, round(self.drop, 4)), kind="cab"))
         z = self.frame_z
         shape = {i: F.module("shape", i) for i in ("rails", "axle", "wheel")}
-        out.append(P(shape["rails"], values(shape["rails"], {}, self.facts(front=round(min(1.0, self.nose - .45), 2), length=round(-self.end, 4), motor="electric" if "traction" in self.tags else "diesel", axles_x=tuple(a[0] for a in self.xs[len(self.axles.front):]))),
+        out.append(P(shape["rails"], values(shape["rails"], {}, self.facts(front=round(min(1.0, self.nose - .45), 2), length=round(-self.end, 4), axles_x=tuple(a[0] for a in self.xs[len(self.axles.front):]))),
                      (0.0, 0.0, z), kind="rails"))
+        out += self.drive.pieces()
         for p in self.puts:
             if p.field == "rear":
                 out.append(P(p.thing, values(p.thing, p.own, self.facts()), p.at, kind="thing"))
-        shafts, fronts = SHAFT, len(self.axles.front)
+        fronts = len(self.axles.front)
         drives = [k for k, a in enumerate(self.xs) if a[2] and k >= fronts]
         for k, (x, steered, driven, twin, lifts) in enumerate(self.xs):
             w, y, two = self.wheel_at(k)
             lead = k < fronts
             pair = next((j for j in (k - 1, k + 1) if j in drives), None) if k in drives else None
-            f = self.facts(steered=steered, driven=driven, twin=two, track=y, tyre_w=w, to_axle=round(shafts - x, 3) if driven and not lead else 0.0, axle_z=self.wheel_z(k), lead=lead, first=k == 0,
+            f = self.facts(steered=steered, driven=driven, twin=two, track=y, tyre_w=w, axle_z=self.wheel_z(k), lead=lead, first=k == 0,
                            partner=round((self.xs[pair][0] - x) / 2, 4) if pair is not None else 0.0, lifts=lifts, pusher=not lead and not driven and k < drives[0])
-            if driven and not lead:
-                shafts = round(x - .315, 3)
             out.append(P(shape["axle"], values(shape["axle"], {}, f), (x, 0.0, 0.0), kind="axle", prefix=f"axle{k + 1}."))
             a = self.axle_list()[k]
             fw = {**f, "steered": lead, "driven": driven and not lead, "tyre_r": r}

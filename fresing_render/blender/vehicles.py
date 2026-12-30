@@ -755,6 +755,8 @@ def _own_mesh(lib):
 
 def turned(how: str, far: float, share: float) -> tuple:
     """The angles of a part that is ``share`` open about its hinge, as ``core/vehicles/parts.opened`` turns it."""
+    if how == "spin":
+        return tuple(Matrix.Rotation(2 * math.pi * far[0] * share, 3, Vector(far[1:])).to_euler())
     a = math.radians(far) * share
     return {"x": (a, 0.0, 0.0), "y": (0.0, -a, 0.0)}.get(how, (0.0, 0.0, a))
 

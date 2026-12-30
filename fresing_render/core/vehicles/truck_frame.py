@@ -18,12 +18,13 @@ from .spec import Design, Field, Number, Option, Several
 
 SIZES = (("short_day", "Short day cab"), ("day", "Day cab"), ("long_day", "Long day cab"), ("sleeper", "Sleeper cab"), ("high", "High-roof sleeper cab"),
          ("extra_high", "Extra-high sleeper cab"), ("crew", "Crew cab"), ("low_entry", "Low-entry cab"))
-GROUPS = ("Cab", *SL.GROUPS, "Axles and length", "On the frame", "Body", "More of the body", "Crane", "Things", "Wheels", "Condition")
+GROUPS = ("Cab", *SL.GROUPS, "Axles and length", "Drive", "On the frame", "Body", "More of the body", "Crane", "Things", "Wheels", "Condition")
 
 # triangles: close, near, light. More is thinned out. The whole truck: 300,000, 60,000, 15,000 (tasks/0885-simple-and-detailed-vehicles.md)
 BUDGET = {"cab": (120000, 25000, 6500), "wheel": (15000, 3100, 130), "body": (80000, 9000, 900), "crane": (60000, 6000, 450), "thing": (20000, 1800, 80),
-          "axle": (25000, 3300, 80), "rails": (30000, 2700, 70)}
-FAR = {"cab": 76, "wheel": 22, "body": 44, "crane": 24, "thing": 12, "axle": 0, "rails": 12}
+          "axle": (25000, 3300, 80), "rails": (30000, 1920, 70),
+          "engine": (60000, 4000, 150), "engine_below": (60000, 520, 60), "cooling_below": (15000, 90, 24), "gearbox": (18000, 540, 40), "cooling": (15000, 900, 24), "shafts": (12000, 440, 40), "exhaust": (4000, 110, 0)}
+FAR = {"cab": 76, "wheel": 22, "body": 44, "crane": 24, "thing": 12, "axle": 0, "rails": 12, "engine": 0, "exhaust": 0, "engine_below": 0, "cooling_below": 0, "gearbox": 0, "cooling": 0, "shafts": 0}
 BUDGET["part"], FAR["part"] = SL.LIMIT, 0                              # a part in a slot of the cab (``slots.py``)
 
 
@@ -67,6 +68,7 @@ class Cab(Module):
     colour: str = "RAL 9010"
     about: str = ""
     often: float = 1.0                  # how often this type is seen
+    engine_room: float = .61            # metres above the frame the engine may reach under it (its floor with the tunnel)
     waist: Callable = lambda v: 1.2     # the height of a two-colour line
     slots: tuple = ()                   # ``slots.Slot``: what of it can be changed for another part (tasks/0903/PARTS-API.md)
     hinges: object = field(default_factory=dict)    # {"door_fl": kit.Door(…), "cab": …}: what parts can hang on; a right door follows from the left one
@@ -184,13 +186,18 @@ FACTS = {
     "free": "a cab: metres free behind its back wall, in steps of 0.1, at most 0.8",
     "front": "rails: how far they reach before the front axle", "axles_x": "rails: where the axles are", "driven": "axle, wheel: is it driven",
     "steered": "axle, wheel: is it steered", "twin": "axle, wheel: twin tyres", "springs": "air or steel", "track": "axle: the middle of the outer wheel",
-    "to_axle": "axle: metres to what drives it", "lead": "axle: is it one of the steered ones in front", "first": "axle: is it the first (under the cab)",
+    "lead": "axle: is it one of the steered ones in front", "first": "axle: is it the first (under the cab)",
     "partner": "axle: metres to the middle between it and the axle it shares its springs with (0 = none)", "lifts": "axle: can it be lifted", "pusher": "axle: it stands before the driven one, the propeller shaft goes over it",
-    "guards": "the mudguards' make", "hubs": "wheel: plain, caps, pointers", "motor": "rails: diesel or electric", "wide": "how wide the body is", "bed": "the body's length", "load": "tonnes on it", "half": "a thing on the cab: half its mount's width", "deep": "… and half its size along",
+    "guards": "the mudguards' make", "hubs": "wheel: plain, caps, pointers", "wide": "how wide the body is", "bed": "the body's length", "load": "tonnes on it", "half": "a thing on the cab: half its mount's width", "deep": "… and half its size along",
+    "tilt": "drive: how far it leans, degrees", "rail": "drive: half the clear width between the rails", "under": "drive: a closed cab stands over it", "open": "drive: nothing is bolted to its joint",
+    "condition": "drive: clean, used, oily", "colour": "drive: its paint", "pump": "gearbox: a power take-off with a pump", "transfer": "gearbox: a transfer box for the front axle",
+    "shafts_from": "propeller shafts: the gearbox' flange", "shafts_to": "… the driven rear axles", "shaft_front": "… the one to the front axle", "ports": "coolers: where the engine's pipes end",
+    "run": "exhaust pipe: from where to where",
+    "fan_r": "coolers: the fan's radius", "cooler_w": "… their width", "cooler_z": "… from where to where they reach", "cooler_x": "… how far forward they stand at least", "posts": "stands: where it rests", "lift_eyes": "… its lifting eyes", "reach": "… its length and half its width", "eyes": "… rings are screwed in for the hook", "lever": "gearbox: with its lever, not hung in a frame",
     "side": "1 on the left, -1 on the right (only when the two differ in more than their side)", **SL.FACTS}
 
 
-SHELF = Shelf(("chassis", "extras", "bodies", "cranes", "cab_parts", "cabs", "cabs_first"), FACTS, once=("cabs_first",))    # a cab in ``cabs`` replaces the first one
+SHELF = Shelf(("chassis", "drivelines", "extras", "bodies", "cranes", "cab_parts", "cabs", "cabs_first"), FACTS, once=("cabs_first",))    # a cab in ``cabs`` replaces the first one
 module, modules, add, drop = SHELF.get, SHELF.list, SHELF.add, SHELF.drop
 
 
@@ -283,6 +290,12 @@ def _of_crane(i: str) -> tuple:
     return (Field("crane_at", "Crane's place", tuple(Option(p, names[p], 1) for p in m.places), True, "Crane"), *(replace(f, id="crane_" + f.id, group="Crane") for f in m.fields))
 
 
+@lru_cache(None)
+def _drive() -> tuple:
+    from . import truck_drive
+    return truck_drive.fields(SHELF)
+
+
 LIFTED = Field("lift_axle", "Lifting axle", (Option("down", "Down", 5), Option("up", "Up", 1)), True, "Axles and length")
 
 
@@ -295,7 +308,8 @@ def fields(sp: dict) -> tuple:
         own = tuple(f for f in own if f.id[5:] not in b.short)
     A = module("axles", sp.get("axles") or next(f for f in frame if f.id == "axles").options[0].id)
     frame = (*frame, LIFTED) if A is not None and any(a[4] for a in A.rear) else frame
-    return (*head, *SL.fields(SHELF, cab_of(sp), sp), *CR.fields(sp), *frame, *on, *body, *own, *crane, *(_of_crane(c.id) if c else ()), *things, *wheels, *last)
+    drive, seen = _drive()
+    return (*head, *SL.fields(SHELF, cab_of(sp), sp), *CR.fields(sp), *frame, *drive, *on, *body, *own, *crane, *(_of_crane(c.id) if c else ()), *things, *wheels, *last, *seen)
 
 
 def make(sp: dict, level: str = "near", split: bool = False) -> kit.Model:
@@ -399,7 +413,7 @@ FRAME = TruckFrame()
 
 
 def _clear():
-    for f in (_options, _things, _fixed, _of_body, _of_crane):
+    for f in (_options, _things, _fixed, _of_body, _of_crane, _drive):
         f.cache_clear()
     SL.clear()
     FRAME.forget()
