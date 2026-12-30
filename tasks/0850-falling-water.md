@@ -226,9 +226,24 @@ The rounds are not quite like for like: round 2's comparison picture had an empt
 **Runs on GitHub:** one `[full run]` (52673908397, on 41efd92ba), green. One piece needed a re-run: the lesson tester (`lessoni`, 39/40, "side panel closed: Show me still does the
 step"); this task touches no lesson, and the same check was red by chance in 0824 and 0883b. Its cause is still not looked for.
 
-**Not queued yet:** 0850a was not on `main` (18th in the train's queue at 05:26). When it is: `python3 tools/merge_train.py --queue --task 0850b`.
 
 **Model and effort:** Opus · Medium, right.
+
+### 0850b, second round: in a real place (30 Dec 2026, afternoon)
+
+**What changed** – `main` (0.2.736) and 0863c's branch (a24ecc69) merged in; `fresing_render/__init__.py` has both start-ups. Tried on three invented places from map data (600 x 600 m, streams of 2 m):
+- **The buttons work there:** weir and waterfall on each stream, 1.5 – 5 s for a drop and its kind; rendered and looked at. Making the place again leaves nothing of the falls behind.
+- **A thin stream is easy to hit now:** with the whole place in the view a click up to 12 pixels beside the water counts (at least 1 m, at most 15 m; before always 1 m = 2 or 3 pixels).
+- **A drop that costs the one above it says so:** a stream that ends in a lake cannot go deeper, so its water rises. A 2 m drop below a 1 m weir left 0.51 m of it, without a word.
+- **A wide river from the map is a lake** with one level. A click on it says that now, instead of "Click on a river's water".
+
+**Tested:** `tests/test_falls_real_place.py` (3, new); the tests of real place, water, guide, tour, PC check, saved fields; real app: Water step 22 of 22, Real place 24 of 24.
+
+**Open points**
+- The village that ships with the app has no stream, so the PC check does not try the falls in a real place. One stream in its map would do it (the map belongs to 0863).
+- "Make" takes the user's falls away without a word: 1015a.
+
+**Runs on GitHub, second round:** one `[full run]`, still going when this was written.
 
 ---
 
