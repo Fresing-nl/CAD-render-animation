@@ -14,7 +14,7 @@ A file of its own, so that the reports of c – g do not meet in one section. Pa
 **Sizes.** The numbers and links are in `REF-telehandler.md`, `REF-telehandlers.md`, `REF-boom-lifts.md`, `REF-scissors.md`, `REF-spiders.md`. Width over the wheels: as on the sheet. Height, length, how high it goes and how far out:
 within 3 %. The page has real and ours side by side, ours measured on the drawing. More than 3 % off:
 - the mast lift is 1,470 long (sheet 1,350: the platform's front plate and the paper box stand out);
-- the bent 11 m lift is 50 mm higher than its sheet and its floor goes to 9.82 m instead of 10.0.
+- the bent 11 m lift is 50 mm higher than its sheet and its floor goes to 9.81 m instead of 10.0.
 
 **Tested here (4-core web machine)**
 - **Smooth check, close up:** every ready machine under 20 places on its paint, none over 10°.
@@ -43,4 +43,4 @@ and cab shapes. Whoever lands second keeps c's version.
 **Subagents:** four of Claude's – A the telehandlers on a fixed frame, B the boom lifts, C the scissor and mast lifts, and the independent tester. The session itself drew the site and turning telehandlers, the spiders and the trailer lifts, and merged.
 **Model:** Opus · High – right: new geometry in 42 sizes. Too many programs ran at once on four cores; checks took 5 to 8 times as long. Three at a time is the most that helps.
 
-**Runs:** RUNS
+**Runs:** run 52706352378 (30 Dec, all tests because the times table changed): five red pieces. Three of ours, mended: the turning telehandlers 1 – 3,000 triangles over their limit, a forklift's wheels that had got the telehandler's limit. Two not ours: `test_ship_moves.py` took 13 min on a slow machine and its piece ran out of time; "About opens in a window of its own" in the real app. Then the one `[full run]`.
