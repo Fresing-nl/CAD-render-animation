@@ -1076,7 +1076,7 @@ class Bed:
 # ---------------------------------------------------------------------------------------------------- floors make room
 
 UNDER = 50.0                       # m under the bed that are cut free
-NOT_FLOOR = {"sea", "sea_cut", "hull_foam", "spray", "photo_dome", "soil", "lights", "root", "floor_ways"}
+NOT_FLOOR = {"sea", "sea_cut", "hull_foam", "spray", "fast_spray", "photo_dome", "soil", "lights", "root", "floor_ways"}
 
 
 def _floors(scene) -> list:

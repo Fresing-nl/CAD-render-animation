@@ -216,7 +216,9 @@ class Sail:
         out["far"] = core.far(out)
         if len(self.eyes) >= len(order) and sea.get("near"):
             o = np.asarray(sea.get("origin", (0.0, 0.0)), float)
-            mid = core.middle(np.array([self.eyes[f] for f in order]) - o, float(sea["near"]))
+            from . import vessel_sail
+            mid = core.middle(np.array([self.eyes[f] for f in order]) - o, float(sea["near"]),
+                              vessel_sail.along(sc, np.array(order, float)))
             if mid is not None:
                 out["mid"] = mid
         return out

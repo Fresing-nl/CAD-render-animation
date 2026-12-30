@@ -27,7 +27,7 @@ DRAWN, HIDDEN = "ropes, hoses and cables as the app draws them", "hidden parts"
 OWN = "this crane's own parts and its hoist rope"
 NOT_LOOKED = {"sea": WATER, "sea_cut": WATER, "photo_dome": PHOTO, "seabed": "the seabed", "stones": "the seabed",
               "soil": "the seabed"}
-NOTHING = ("root", "spray", "hull_foam", "sky")              # nothing one can hit
+NOTHING = ("root", "spray", "fast_spray", "hull_foam", "sky")              # nothing one can hit
 WORKSHOP = {"wall": "Hall wall", "node": "Hall wall", "flashings": "Hall wall", "trim": "Hall roof", "roof": "Hall roof",
             "solar": "Hall roof", "columns": "Hall columns", "steel": "Hall roof steel", "rails": "Hall rails",
             "opening": "Hall door or window", "mezzanine": "Mezzanine", "dock": "Loading dock", "steps": "Steps",

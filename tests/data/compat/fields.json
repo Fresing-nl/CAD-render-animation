@@ -20418,6 +20418,7 @@
     "blender/vehicle_sets.py",
     "blender/vessel_work.py",
     "blender/wake.py",
+    "blender/wake_fast.py",
     "blender/weather_fx.py",
     "blender/weather_look.py",
     "blender/weather_sky.py",
@@ -20586,6 +20587,24 @@
   "fr_far": {
    "files": [
     "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_fast": {
+   "files": [
+    "blender/wake_fast.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_fast_tree": {
+   "files": [
+    "blender/wake_fast.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_fast_v": {
+   "files": [
+    "blender/wake_fast.py"
    ],
    "kind": "derived"
   },
@@ -20951,6 +20970,13 @@
   "fr_foam_k": {
    "files": [
     "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_foam_off": {
+   "files": [
+    "blender/surroundings.py",
+    "blender/wake_fast.py"
    ],
    "kind": "derived"
   },
@@ -21389,6 +21415,12 @@
     "blender/toolbox_inbox.py",
     "blender/underwater.py",
     "blender/world.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_her": {
+   "files": [
+    "blender/surroundings.py"
    ],
    "kind": "derived"
   },
@@ -23468,7 +23500,8 @@
   },
   "fr_q": {
    "files": [
-    "blender/paths_riders.py"
+    "blender/paths_riders.py",
+    "blender/wake_fast.py"
    ],
    "kind": "derived"
   },
@@ -26084,6 +26117,12 @@
    ],
    "kind": "derived"
   },
+  "fr_vw_fast": {
+   "files": [
+    "blender/wake_fast.py"
+   ],
+   "kind": "derived"
+  },
   "fr_vw_layout": {
    "files": [
     "blender/vessel_work.py"
@@ -26131,6 +26170,12 @@
   "fr_wake": {
    "files": [
     "blender/surroundings.py",
+    "blender/wake.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wake_fast": {
+   "files": [
     "blender/wake.py"
    ],
    "kind": "derived"
@@ -26204,6 +26249,18 @@
     "blender/surroundings.py",
     "blender/underwater.py",
     "pccheck/lines/scene.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_waves_tree": {
+   "files": [
+    "blender/wake_waves.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_waves_v": {
+   "files": [
+    "blender/wake_waves.py"
    ],
    "kind": "derived"
   },
@@ -26565,6 +26622,12 @@
    ],
    "kind": "derived"
   },
+  "fr_wk_along": {
+   "files": [
+    "blender/wake.py"
+   ],
+   "kind": "derived"
+  },
   "fr_wk_film": {
    "files": [
     "blender/wake.py"
@@ -26820,6 +26883,12 @@
     "blender/maker_looks.py"
    ],
    "kind": "stamp"
+  },
+  "fr_ww": {
+   "files": [
+    "blender/wake_waves.py"
+   ],
+   "kind": "derived"
   },
   "fr_wx_": {
    "files": [

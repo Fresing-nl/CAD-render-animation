@@ -501,7 +501,10 @@ def frame(scene):
     """For ``vessel_work.layout``: (her middle x, y in the scene, where her bow points, half her length, half her beam), or None."""
     sh, _item = carrier(scene)
     h = VS.hull(scene, sh) if sh is not None else None
-    return (h.mid.x, h.mid.y, h.psi, h.length / 2.0, h.beam / 2.0) if h is not None else None
+    if h is None:
+        return None
+    long, wide = h.box if sh.auto_size else (h.length, h.beam)     # (``h.length``: never below the smallest hull the motion knows)
+    return h.mid.x, h.mid.y, h.psi, long / 2.0, wide / 2.0
 
 
 def own_thrusters(scene) -> list:
