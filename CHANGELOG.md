@@ -5,6 +5,45 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.740 – 30 Dec 2026 – The look into the ground reads the right depth (0941) · Check the lift on the sheet (0982) · Keep your work when repeating a lesson or making a demo (0988) · What the hook carries (0999a) · Save and Restore recognise a colleague’s changes (1006e) · Removing a yard gives the ground back (1006i)
+
+### The look into the ground reads the right depth (task 0941)
+
+- **Depth line**: it finds the cable wherever it lies across the slot, also in a bend and for cables the app made. Before, it was
+  often missing there. The number is the depth of the cable's top under the ground right above it, also just under the surface.
+- **Behind everything**: the cut now also stands behind long parts that only pass through the opening, and behind cables and
+  hoses the app made. It is worked out again when you choose another **Opening**.
+- A tool lifted over the ground no longer makes the opening vanish.
+- Another unit for distances shows on the scale and the depth line at once.
+- **Build & play** no longer says that you changed the keys of the ground cut by hand when you did not.
+
+### Check the lift on the sheet (task 0982)
+
+- **8 Lifting plan** greys out old checks and says why. Picking a crane also selects its load when one hangs on its hook. The sheet shows the current pose. Changing the shape of the landing bed calls for a new check. A change to its motion keys counts even at the first frame.
+- Moving the centre of gravity or replacing gear in the library calls for **Hang on the hook** again. The checks name missing limits and still show an overloaded link when the slings cannot reach.
+
+### Keep your work when repeating a lesson or making a demo (task 0988)
+
+- Each demo gets a fresh folder. Cancelling leaves the last finished demo available. Repeating the first lesson saves a numbered copy.
+- The Learning hub asks before leaving unsaved changes. Stopping a lesson keeps renders you added yourself.
+- Practice checks now look at the camera flight, timing and queued quality, captions and labels in the exported page, the selected cutter and the crane's move and turn. Do it for me corrects an early release.
+- The PC check marks a missing demo as skipped. Go opens the side panel for Travel check and driving with a controller.
+
+### What the hook carries (task 0999a)
+
+- **Lift path & checks** and the lift plan count the hanging cable and its gear at each frame. With the cable weight missing, the affected checks say why they have no figure. **Chart at sea** and the printed plan count a new chain or rope size as soon as you pick it.
+- Changing the hole, plate or shackle calls for **Hang on the hook** again. If the set’s master link cannot go round the hook, **Hook fit** stays red on the sheet with both sizes.
+
+### Save and Restore recognise a colleague’s changes (task 1006e)
+
+- **Save** and **Restore** keep a colleague’s version even when its size and time match yours. You can find it under **Fresing > Restore a backup…**.
+- A backup made together with a save can reuse the checked file. The app reads the copy back before it appears in the list.
+- **Add model from project…** shows the updated part counts after you move parts between models and save, even with the part tree closed.
+
+### Removing a yard gives the ground back (task 1006i)
+
+- In **Outdoor**, drawing and removing a yard could slow down every picture afterwards. Removing the yard now frees its unused looks and leaves the parts list alone.
+
 ## 0.2.739 – 30 Dec 2026 – Double-deckers and two buses of thirty years ago (0888d) · Booms, recovery and road works made again, four new trucks (0894f) · The queue keeps the view you chose (0987b) · The render server waits for every picture (0990b) · Continue a film after a stop (1000h) · The opening follows the digging tool round corners (1006c)
 
 ### Double-deckers and two buses of thirty years ago (task 0888d)
