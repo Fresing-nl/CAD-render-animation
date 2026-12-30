@@ -79,3 +79,19 @@ def test_fallback_and_drive():
             break
     else:
         pytest.fail("No drives")
+
+
+def test_reference_and_register():
+    assert life.RULES["countries"]["NL"]["weights"] == [20, 17, 12, 10, 8, 6, 17, 4, 5, 1]
+    assert life.RULES["homes"]["row"]["shed"] == .55
+    assert life.RULES["homes"]["semi"]["garage"] == .35
+    for way, rule in life.RULES["ways"].items():
+        h = life.garden(PLOT, way=way, street="Oak", number=4)["household"]
+        assert rule["tidy"][0] <= h["tidy"] <= rule["tidy"][1]
+    for i in range(10):
+        p = life.garden(PLOT, number=i, frontage=PLOT[:2], covered=["unknown"])
+        assert not {"shed", "garage", "carport"}.intersection(t["kind"] for t in p["things"])
+    ring = [(1, 7), (4, 7), (4, 12), (1, 12)]
+    p = life.garden(PLOT, amount=0, frontage=PLOT[:2], buildings=[dict(id="g", kind="garage", outline=ring)])
+    assert [t["outline"] for t in p["things"]] == [ring]
+    assert any(z["kind"] == "drive" for z in p["zones"])
