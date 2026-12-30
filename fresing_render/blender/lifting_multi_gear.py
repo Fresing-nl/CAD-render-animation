@@ -67,6 +67,10 @@ def made_for(it, load) -> str:
     d = [load.sling, load.shackle, load.get(RG.SET_KEY, ""), round(float(load.leg_length), 4), round(float(load.top_length), 4),
          [(p.name, [round(x, 4) for x in p.co], round(float(p.length), 4)) for p in load.points],
          sorted((h.point, h.crane) for h in it.holds)]
+    # A shared spreader has no direct hold rows. Its starts still decide which leg goes where.
+    starts = sorted((r.crane, r.start) for r in it.cranes if r.start)
+    if starts:
+        d.append(starts)
     if gear_lug.any_on(load):
         d.append("lugs")                                 # task 0825a: a lift from before it ended in the box's face
     return hashlib.sha1(json.dumps(d, default=str).encode()).hexdigest()[:12]

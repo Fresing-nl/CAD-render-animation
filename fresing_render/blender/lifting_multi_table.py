@@ -368,7 +368,7 @@ def key(scene, it, fp: str | None = None) -> str:
         root = getattr(c, "root", None) if c is not None else None
         if root is not None:
             d.append(_crane_key(scene, it, c, float(r.drop)))
-        d.append((r.crane, float(r.limit), np.round(np.array(lifting._rest_matrix(root)), 4).tolist()
+        d.append((r.crane, r.start, float(r.limit), np.round(np.array(lifting._rest_matrix(root)), 4).tolist()
                   if root is not None else None))
     try:
         bodies = ML.body_objects(scene, it)
