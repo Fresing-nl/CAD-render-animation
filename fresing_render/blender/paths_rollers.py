@@ -787,6 +787,8 @@ def roll_rate(scene, j, item) -> float:
 def after_clear(scene) -> None:
     """'Clear keys': every coupling put aside at Build is back (the keys went with the others)."""
     J = _joints()
+    from . import animation
+    defer = bool(animation._NOTED and animation._NOTED[-1].get("defer_rollers"))
     back = False
     for j in list(scene.fresing.joints):
         mo = j.motion
@@ -809,13 +811,13 @@ def after_clear(scene) -> None:
             continue
         off = {"couple_offset_angle" if j.kind == "ROTATE" else "couple_offset_dist": float(was.get("offset", 0.0))}
         J._set_raw(j, couple_ratio=float(was.get("ratio", 1.0)), **off)
+        before = J.get_value(j) if defer else None
         J._set_raw(j, follows=name)
         J.write_coupling(scene, j)
         J.apply_limits(j, J._model_size(scene))
-        back = True
+        # A changed ratio or offset can move the roller even with its leader
+        # at rest. A separate Clear always restores the live pose immediately.
+        if not defer or before != J.get_value(j):
+            back = True
     if back:
-        # On an unchanged first pose Build will evaluate the new drivers with
-        # the new keys. A separate Clear always puts the live rollers back now.
-        from . import animation
-        if not animation._NOTED or not animation._NOTED[-1].get("defer_rollers"):
-            J._update(scene)
+        J._update(scene)

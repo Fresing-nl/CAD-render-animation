@@ -1908,11 +1908,17 @@ def _plain_value(ob) -> bool:
 
 def _discard_unused(spare):
     """A step may have been skipped or the Build interrupted. Leave no old keys on those joints."""
+    orphans = []
     for ob in spare:
+        if not _alive(ob) or not ob.animation_data:
+            continue
         act = ob.animation_data.action
-        _drop_action(ob)
-        if act is not None and not act.users:
-            bpy.data.actions.remove(act)
+        if act is not None and act.get(TAG):
+            _drop_action(ob)
+            if not act.users:
+                orphans.append(act)
+    if orphans:
+        bpy.data.batch_remove(orphans)
     spare.clear()
 
 
@@ -2692,7 +2698,8 @@ def _joints_only(scene, anim, light: bool, *, followers=False) -> bool:
     places while it is built). Then nothing is read from the scene's evaluated places before the keys are written:
     the update after the old keys came off (Build again) moves to the end – on a big model each such update is a whole
     relations rebuild (~2 s at 25k parts, ~4 s at 100k), done there once instead of twice. The update at the end still
-    runs the scene's update handlers with the new keys (the clash check's "no longer fits", ``clash._on_depsgraph``)."""
+    runs the scene's update handlers with the new keys (the clash check's "no longer fits", ``clash._on_depsgraph``).
+    With ``followers``, also allow hoses and cables that read the places after the keys have been written."""
     if not light or anim.start_shot:
         return False
     if any(b.kind != "JOINT" for b in anim.blocks if b.enabled):

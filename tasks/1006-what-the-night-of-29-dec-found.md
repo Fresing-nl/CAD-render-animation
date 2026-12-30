@@ -116,3 +116,55 @@ Then: what the maker made for something goes with it, when nothing else uses it 
 ---
 
 ## Reports
+
+### 1006g
+
+| Scene | Before, first / again | After, first / again | Who asks Blender to evaluate the scene |
+| --- | ---: | ---: | --- |
+| 10 joints | 2 / 2 | 2 / 2 | `animation._bake` updates the view layer for handlers and shows frame 1. |
+| 100 joints | 2 / 2 | 2 / 2 | Same two calls in `_bake`. |
+| 500 joints | 2 / 2 | 2 / 2 | Same two calls in `_bake`. |
+| One slide | 2 / 2 | 2 / 2 | Same two calls in `_bake`. |
+| Slide and drag chain | 10 / 10 | 9 / 1 | `_bake` asked for an early update, `flex.read_steps` read seven frames and restored one, then `_bake` showed frame 1. The early update goes away. An unchanged repeat only shows frame 1. |
+| Slide and hose | 10 / 10 | 9 / 1 | Same as the chain. |
+| Slide and cable over two rollers | 10 / 11 | 9 / 1 | Same read via `paths`. On a repeat `paths_rollers.after_clear` also called `joints._update` to restore the couplings. An unchanged pose can wait for frame 1. |
+
+Counts from `depsgraph_update_pre` and `frame_change_pre`, recording callers. They count requests. Blender can reuse work within one, especially when an action stays attached. The counts held at all three sizes. A changed path still gets its own samples.
+
+**0997c, seconds per Build, before → after.** Linux, AMD EPYC 9V74, Blender 5.2.3 bpy. The two processes each had one CPU on the same host and waited for each other before each timed Build. Median of five, one first Build and four repeats after the five joint moves. Each case had its own scene of linked cubes, 100 parts per assembly. The rotations ran together for one second through one radian. The slide moved 80 mm in 0.24 s at 25 fps. The hose and chain joined faces 1 m apart in X and Z. The cable used `carried` from test 0835d with the remaining parts added separately. Scene creation was outside the timer.
+
+| Scene | 2,000 | 10,000 | 25,000 | Speedup at 25,000 |
+| --- | ---: | ---: | ---: | ---: |
+| 10 joints | 0.1450 → 0.0505 | 0.9309 → 0.2865 | 2.2454 → 0.6623 | 3.39× |
+| 100 joints | 0.2087 → 0.0791 | 0.9701 → 0.2932 | 2.5952 → 0.7492 | 3.46× |
+| 500 joints | 0.6171 → 0.2176 | 1.6080 → 0.4379 | 3.8978 → 0.8640 | 4.51× |
+| Slide | 0.1386 → 0.0432 | 0.8482 → 0.2643 | 2.2550 → 0.7571 | 2.98× |
+| Drag chain | 0.3703 → 0.0553 | 2.4558 → 0.2956 | 11.5399 → 2.8558 | 4.04× |
+| Hose | 0.3888 → 0.0654 | 2.5721 → 0.3126 | 8.0472 → 0.9733 | 8.27× |
+| Cable | 0.6271 → 0.1578 | 3.9319 → 0.9218 | 10.6653 → 2.5030 | 4.26× |
+
+The slow work reproduced. Absolute times differed from the review and varied with other jobs on this host. Four cases reached the quarter-time aim. The slide and 10 and 100 joints still pay for checking the scene, updating the view layer for handlers including clash, and showing frame 1. The largest savings are on a repeat. For example, the first 25,000-part cable Build still took 5.714 s. All 21 pairs of final Build snapshots matched. This timing pass compared `862e5b55f` (main with 0879b) with the checkpoint code before bringing in 0925.
+
+**What changed**
+
+- Clear saves hand edits first and refills a joint's own single ordinary Build curve in place. Shared actions, a user's own action, other channels and modified curves take the old route. Unchanged curves skip the search for their joint and edit window. A skipped step or interrupted Build drops unused actions.
+- A short joint film can reuse the last read for simple parent chains with the same transforms, drivers and exact key data. It keeps numbers only. More complicated dependencies get a fresh read. Water, wet parts and the ground cut can share places within a Build while the motion still matches.
+- **0955 is included.** The repeat skips the boxes and lowest-point calculation. It still checks membership, visibility, exclusion, world height transforms, ground and actual mesh coordinates, once per shared mesh. This catches edits without relying on an undo-unsafe handler. Disabled parts, modifiers, a keyed pose or more than one million distinct mesh vertices fall back to measuring. The record in the file is unchanged.
+- Stationary parts stay in place. Hiding them would change the dependency graph twice. For short reads the few moving objects are sampled without changing visibility when safe. Longer reads batch the existing visibility switches. The same cleanup restores visibility, muted keys, frame and subframe on finish, exception or generator close. No new handlers, saved properties or controls.
+
+**1002b digging film, with 0925.** I rebuilt the timing recipe from the 472-part project. The run is 201 m, pad margin 23 m, slope 10 m, auto sections at 0, 52 and 178 m, wet sand, 17 water parts, two lifts, three cuts, a 12 m opening and 314 frames at 24 fps. I added linked copies of the 170-vertex rack part under a separate fixed root. Render-only labels and captions were omitted. Unlike the published timing run, both lifts ran here and warned about speed and bends. I did not force them to be skipped.
+
+| Parts | Before | After | Frame samples plus restores in the reader |
+| --- | ---: | ---: | ---: |
+| 3,000 | 109.81 s | 104.30 s | 1,256 + 4 → 942 + 3 |
+| 10,000 | 272.72 s | 246.43 s | 1,256 + 4 → 942 + 3 |
+
+One Build at each size as in 1002b, paired on the same host, one CPU apiece with other checks running. The ground cables, wet machine and ground cut still needed passes of their own. Moving water used the last pass. All four callers' matrix arrays matched byte for byte at both sizes. The Build snapshots and returned results including warnings matched as well.
+
+**How I checked**
+
+- The 30 December answer asked for both prerequisite tips. 0879b was already at `8ac139fb6`. I merged 0925 at `ad7b57975` and checked both again. For the comparisons after this merge I made a separate copy of the merged source and reversed only the four 1006g Python file changes there.
+- `tests/test_build_many_parts.py` counts actions, scene requests, height measurements, visibility writes and frame reads. The nine original regression cases all failed before the change. The additional interrupted Build test checks recovery. The focused run passed 98 tests including edited and hand keys, tagged Clear, rollers, heights, frame reading and deleted objects. Local CI precheck passed.
+- The script in that test also runs on both revisions with the same saved examples. With `PYTHONPATH=.`, use `python tests/test_build_many_parts.py <tour-folder> <fresh-output> all` for files made by `tour.build_all` with version `9.9.9`. Repeat with `random` in place of `all`. Run `python tests/test_build_many_parts.py compare <before> <after>` on each pair. The comparison uses unrounded key coordinates, handles, interpolation and easing, driver expressions, variables and targets, shape mesh coordinates, frame count and floor records. All 130 films in 96 tour sets and the other 50 sets without films matched byte for byte. Seed 1006 gave 100 set-ups, each built twice and built again after a timing change. All 300 snapshots matched byte for byte.
+- **One local reference test is red on both versions.** In `test_step_kinds_0585g.py`, seven passed and the stored dump comparison failed. The crane barrel has 48 keys here against 46 stored. The shared-list tool flagged seven barrel channels and four workshop hoist channels. I made the complete 16-set dump again without 1006g. Its decoded contents matched the new dump exactly. I kept 0925's reference file. The lead should check that test in the full run.
+- 0955 closes with 1006g. The model available here identifies itself as GPT-6 Codex. The task lists GPT-6.3 Astra · High. I cannot verify the picker name or effort from the session. High was appropriate for the risk of a wrong pose passing unnoticed.

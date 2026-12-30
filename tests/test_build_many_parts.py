@@ -139,12 +139,30 @@ def test_repeat_build(kind, tmp_path):
     if kind in ("slide", "rotate"):
         assert [j.motion.animation_data.action.session_uid for j in sc.fresing.joints if j.motion.animation_data.action] == actions
     else:
-        assert len(updates) <= 3, updates
+        assert updates == [1], updates
     assert snapshot(sc) == expected
     sc.frame_set(first["frames"])
     assert joints.get_value(joints.find(sc, a.blocks[0].joint)) == pytest.approx(1 if kind == "rotate" else .08)
     A.clear_keys(sc)
     assert not any(action.get(A.TAG) for action in bpy.data.actions)
+
+
+def test_interrupted_rebuild_drops_unused_actions(monkeypatch):
+    sc, a, _ = model("rotate")
+    A.bake(sc, a)
+    expected = snapshot(sc)
+
+    def fail(scene, anim):
+        raise RuntimeError("interrupted")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(A, "_fresh_blur", fail)
+        with pytest.raises(RuntimeError, match="interrupted"):
+            A.bake(sc, a)
+    assert not any(action.get(A.TAG) for action in bpy.data.actions)
+    assert not A._NOTED
+    A.bake(sc, a)
+    assert snapshot(sc) == expected
 
 
 def test_changed_motion_and_parent_read_again():
@@ -294,6 +312,9 @@ def examples(folder, output, which):
                 continue
             bpy.ops.wm.open_mainfile(filepath=tour.set_path(folder, '9.9.9', key))
             sc = bpy.context.scene
+            if not sc.fresing.animations:
+                # A tour example without a film can still have drivers.
+                print(json.dumps([key, None, snapshot(sc)], sort_keys=True), file=file, flush=True)
             for a in list(sc.fresing.animations):
                 save(key, sc, a)
                 A.clear_keys(sc)
@@ -313,7 +334,7 @@ def compare(before, after):
             assert wanted == got, (i, key, name, [k for k in wanted.keys() | got.keys() if wanted.get(k) != got.get(k)])
             count += 1
     assert count
-    print(count, "Builds match")
+    print(count, "snapshots match")
 
 
 if __name__ == "__main__":
