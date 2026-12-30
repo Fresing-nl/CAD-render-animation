@@ -33,3 +33,42 @@ house = H.again(house)
 - Pass `fixed={id: options}` to grow, or use change. None removes, an empty
   dictionary requests a piece. Keep the house returned even when a wish does
   not fit. Its `left_out` says why, and the wish survives Again.
+
+## What could be seen on 60 photographs
+
+30 December 2026. Six exterior views from each city's Wikimedia Commons houses
+category, including terraces and flats. Each link opens the file record with
+its date and attribution. I counted a feature once per view on the main house
+or group. A dash means none of **these nine** was clear in the thumbnail.
+Hidden rears, small fittings and roofs out of shot will be undercounted.
+Selection by eye, several streets and eras, including archive views. These
+are observed shares in this small sample only.
+
+C chimney or flue · D dormer · B projecting balcony or raised terrace ·
+P porch, canopy or awning · G projecting bay or wing · S shutters ·
+E outside steps · T prominent masonry bands, gable trim or cornice.
+Flower boxes and planters are marked separately with F.
+
+| Country and city | C | D | B | P | G | S | E | T | F | Six views and visible features |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| NL Haarlem | 3 | 1 | 0 | 0 | 1 | 0 | 0 | 4 | 0 | [1 DT](https://commons.wikimedia.org/wiki/File:1-3-5,_gevels_Rozenstraat_-_Haarlem_-_20097854_-_RCE.jpg) · [2 -](https://commons.wikimedia.org/wiki/File:27,_voorgevel_%28Lange%29_-_Haarlem_-_20097731_-_RCE.jpg) · [3 C](https://commons.wikimedia.org/wiki/File:27-29,_achtergevels_-_Haarlem_-_20097730_-_RCE.jpg) · [4 GT](https://commons.wikimedia.org/wiki/File:3-5,_voorgevels_-_Haarlem_-_20098209_-_RCE.jpg) · [5 CT](https://commons.wikimedia.org/wiki/File:35,_aanzicht_Hoogstraat_-_Haarlem_-_20097265_-_RCE.jpg) · [6 CT](https://commons.wikimedia.org/wiki/File:58,_gevel_-_Haarlem_-_20096924_-_RCE.jpg) |
+| IT Florence | 2 | 0 | 3 | 2 | 0 | 3 | 0 | 0 | 3 | [1 C](https://commons.wikimedia.org/wiki/File:Casa_baciata_dal_sole_-_Flickr_-_g_u.jpg) · [2 BSF](https://commons.wikimedia.org/wiki/File:Firenze-apartment-building-0899.jpg) · [3 PF](https://commons.wikimedia.org/wiki/File:Florence_%2829516249%29.jpg) · [4 BSF](https://commons.wikimedia.org/wiki/File:Florence,_morning._Italy.jpg) · [5 CS](https://commons.wikimedia.org/wiki/File:Via_bolognese_17,_casa,_01.jpg) · [6 BP](https://commons.wikimedia.org/wiki/File:Via_leornado_da_vinci,_fi,_edificio_con_targa_nel_giardino_01.JPG) |
+| GB York | 5 | 0 | 0 | 0 | 5 | 0 | 1 | 1 | 0 | [1 CG](https://commons.wikimedia.org/wiki/File:1_Albermarle_Road_-_geograph.org.uk_-_8175727.jpg) · [2 CG](https://commons.wikimedia.org/wiki/File:100_and_102_East_Parade_York_Jun26_02.jpg) · [3 C](https://commons.wikimedia.org/wiki/File:102_Lawrence_Street,_York.jpg) · [4 CG](https://commons.wikimedia.org/wiki/File:11_Stockton_Lane_York_Aug26_02.jpg) · [5 CG](https://commons.wikimedia.org/wiki/File:17_%26_18_Elmfield_Terrace,_York.jpg) · [6 GTE](https://commons.wikimedia.org/wiki/File:18_Huntington_Road.jpg) |
+| BE Bruges | 2 | 2 | 0 | 0 | 0 | 0 | 1 | 2 | 0 | [1 T](https://commons.wikimedia.org/wiki/File:20111226_Brugge_%282%29.jpg) · [2 DC](https://commons.wikimedia.org/wiki/File:20230812_Lissewege058.jpg) · [3 C](https://commons.wikimedia.org/wiki/File:20230812_Lissewege073.jpg) · [4 TE](https://commons.wikimedia.org/wiki/File:29575_De_Olifant_Oude_Burg_24_Brugge.jpg) · [5 -](https://commons.wikimedia.org/wiki/File:Arsenaalstraat_43_Brugge.jpg) · [6 D](https://commons.wikimedia.org/wiki/File:Arsenaalstraat_47%2B51_Brugge.jpg) |
+| DE Hamburg | 1 | 4 | 0 | 0 | 2 | 0 | 2 | 4 | 0 | [1 DCT](https://commons.wikimedia.org/wiki/File:16255_Behnstrasse_59.JPG) · [2 DTE](https://commons.wikimedia.org/wiki/File:16339_Wohlers_Allee_17.JPG) · [3 DT](https://commons.wikimedia.org/wiki/File:16348_Ehrenbergstrasse_60.JPG) · [4 TE](https://commons.wikimedia.org/wiki/File:16794_Schillerstrasse_14.JPG) · [5 GD](https://commons.wikimedia.org/wiki/File:22335_Hamburg_Farnstra%C3%9Fe_43.JPG) · [6 G](https://commons.wikimedia.org/wiki/File:22335_Hamburg_Farnstra%C3%9Fe_49.JPG) |
+| FR Strasbourg | 0 | 4 | 3 | 0 | 1 | 1 | 0 | 2 | 0 | [1 D](https://commons.wikimedia.org/wiki/File:1_Rue_de_Serruiers_Strasbourg_20200124_002.jpg) · [2 G](https://commons.wikimedia.org/wiki/File:12,_10,_8,_6_Rue_des_Orf%C3%A8vres_Strasbourg_20230528_0164.jpg) · [3 DBT](https://commons.wikimedia.org/wiki/File:13_Rue_de_la_Nu%C3%A9e_Bleue_Strasbourg_20230528_0169.jpg) · [4 DB](https://commons.wikimedia.org/wiki/File:13_Rue_Haute_Mont%C3%A9e_Strasbourg_20230528_0171.jpg) · [5 DS](https://commons.wikimedia.org/wiki/File:21_Rue_de_Tonneliers_Strasbourg_20200124_001.jpg) · [6 BT](https://commons.wikimedia.org/wiki/File:23,_rue_Gounod,_Strasbourg.jpg) |
+| FI Helsinki | 0 | 0 | 3 | 1 | 3 | 0 | 2 | 0 | 0 | [1 E](https://commons.wikimedia.org/wiki/File:Arhotie_-_panoramio.jpg) · [2 BG](https://commons.wikimedia.org/wiki/File:Havukuja_-_panoramio.jpg) · [3 PE](https://commons.wikimedia.org/wiki/File:Huntukuja_-_panoramio.jpg) · [4 BG](https://commons.wikimedia.org/wiki/File:Inkeroistentie_-_panoramio.jpg) · [5 B](https://commons.wikimedia.org/wiki/File:Kellaritie_-_panoramio_%282%29.jpg) · [6 G](https://commons.wikimedia.org/wiki/File:Kiviportintie_-_panoramio.jpg) |
+| PT Porto | 1 | 2 | 4 | 0 | 0 | 0 | 0 | 0 | 1 | [1 D](https://commons.wikimedia.org/wiki/File:2025-08-07_Houses_in_Porto.jpg) · [2 BC](https://commons.wikimedia.org/wiki/File:DSC_1884_%284707594769%29.jpg) · [3 B](https://commons.wikimedia.org/wiki/File:House_covered_with_azulejos_%287879166314%29.jpg) · [4 B](https://commons.wikimedia.org/wiki/File:Oporto_25_by-dpc.jpg) · [5 B](https://commons.wikimedia.org/wiki/File:P8062935crw_%287833278938%29.jpg) · [6 DF](https://commons.wikimedia.org/wiki/File:POR_Porto_Calcada_Virtudes_01.jpg) |
+| PL Kraków | 2 | 0 | 5 | 0 | 1 | 0 | 0 | 2 | 1 | [1 B](https://commons.wikimedia.org/wiki/File:20240214_072428_Krak%C3%B3w_05.jpg) · [2 BC](https://commons.wikimedia.org/wiki/File:20250429_180755_House,_Piotra_Stachiewicza_street,_Pr%C4%85dnik_Bia%C5%82y,_Krak%C3%B3w.jpg) · [3 BG](https://commons.wikimedia.org/wiki/File:20250429_181056_House,_Niska_street,_Pr%C4%85dnik_Bia%C5%82y,_Krak%C3%B3w_01.jpg) · [4 C](https://commons.wikimedia.org/wiki/File:20250507_183120_houses,_Turecka_street,_Krak%C3%B3w_01.jpg) · [5 BTF](https://commons.wikimedia.org/wiki/File:5_Koletek_St._Krak%C3%B3w.JPG) · [6 BT](https://commons.wikimedia.org/wiki/File:8,_Zyblikiewicza.jpg) |
+| CA Toronto | 2 | 0 | 0 | 3 | 3 | 0 | 3 | 0 | 0 | [1 PE](https://commons.wikimedia.org/wiki/File:108_Stayner_front_2010.jpg) · [2 CG](https://commons.wikimedia.org/wiki/File:119_Albany_Ave_Annex_Toronto.jpg) · [3 E](https://commons.wikimedia.org/wiki/File:120_Albany_Ave_Annex_Toronto.jpg) · [4 GE](https://commons.wikimedia.org/wiki/File:123_Albany_Ave_Annex_Toronto.jpg) · [5 CP](https://commons.wikimedia.org/wiki/File:125_Albany_Ave_Annex_Toronto.jpg) · [6 GP](https://commons.wikimedia.org/wiki/File:133_Albany_Ave_Annex_Toronto.jpg) |
+| **Views** | 18.0 | 13.0 | 18.0 | 6.0 | 16.0 | 4.0 | 9.0 | 15.0 | 5.0 | 60 views |
+| **Share** | 30% | 22% | 30% | 10% | 27% | 7% | 15% | 25% | 8% | 60 views |
+
+Keep the repeated Dutch ridge and vary the small skyline breaks. A York bay
+often has another window above. Florence balconies run along several openings,
+while the Hamburg set shows how much even a narrow dormer and a raised entry
+change a front. Keep fittings on an Italian street with zero setback above
+or inside the wall line. Rear growth frequency comes from the owner's brief.
+Use [0755's measured and reported sizes](../0755/SOURCES.md) and the existing
+1018a floor, bay and opening sizes as scale references. Proposed depths and
+chances are modelling choices, never measurements made from these pictures.
