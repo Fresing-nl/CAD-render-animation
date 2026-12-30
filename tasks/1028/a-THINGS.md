@@ -12,7 +12,7 @@ clear = G.info(a).free
 
 All pieces stand on hard ground, free of walls. The table gives the usual size in metres.
 Use `G.info(a).outline`, `height`, `door` and `free` for the actual choice. The last column gives the
-depth of the **additional** strip in front in metres. The kiosk also reserves a metre at the back for staff.
+depth of the **additional** strip in front in metres. The skip needs its strip at the +X loading end. The kiosk also reserves a metre at the back for staff.
 The dimensions are for pictures. Allow separate road clearances, pedestrian routes and kerb access.
 
 ### From the street planner
@@ -47,7 +47,7 @@ First choice is the default. The counts give triangles for close-up, normal and 
 | `recycling` | 1.5 × 1.47 × 1.81 | `style` cap, round, slope<br>`waste` glass, paper, clothes | 2,952 / 1,096 / 206 | 1.24 |
 | `underground_bin` | 1.5 × 1.5 × 1.34 | `style` slope, cap, round<br>`waste` glass, paper, clothes | 3,160 / 1,128 / 232 | 0.93 |
 | `collection_bin` | 0.6 × 0.84 × 1.08 | `style` local, small, communal, cage, cart<br>profile<br>`waste` rest, paper, green, plastic | 2,240 / 1,272 / 296 | 1.44 |
-| `street_skip` | 3.5 × 2.06 × 1.5 | `style` open, drop, mini<br>`load` rubble, empty | 5,304 / 3,540 / 400 | 2.5 |
+| `street_skip` | 3.5 × 2.06 × 1.5 | `style` open, drop, mini<br>`load` rubble, empty | 5,304 / 3,540 / 400 | 2.5 at end |
 
 #### Cycles
 
@@ -62,7 +62,7 @@ First choice is the default. The counts give triangles for close-up, normal and 
 
 | Id | Width × depth × height | Choices | Triangles | Clear |
 |---|---|---|---|---|
-| `kiosk` | 2.6 × 3.49 × 2.52 | `style` flat, gable, closed | 5,200 / 3,748 / 396 | 1.15 |
+| `kiosk` | 2.6 × 3.49 × 2.52 | `style` flat, gable, closed | 5,368 / 3,700 / 396 | 1.15 |
 | `market_stall` | 2.8 × 1.86 × 2.68 | `style` ridge, lean, flat | 50,404 / 13,388 / 400 | 1.17 |
 
 #### Paving
@@ -117,9 +117,9 @@ First choice is the default. The counts give triangles for close-up, normal and 
 
 | Id | Width × depth × height | Choices | Triangles | Clear |
 |---|---|---|---|---|
-| `barrier` | 2 × 0.5 × 0.98 | `style` picket, fold, mesh | 1,324 / 964 / 300 | – |
+| `barrier` | 2 × 0.5 × 0.98 | `style` picket, fold, mesh | 1,500 / 1,140 / 300 | – |
 | `cone` | 0.405 × 0.405 × 0.75 | `style` tall, short, motorway | 860 / 364 / 110 | – |
 | `work_lamp` | 0.22 × 0.19 × 0.43 | `style` double, dome, single | 1,776 / 1,384 / 56 | – |
 | `road_plate` | 2.4 × 1.39 × 0.024 | `style` grip, ramp, plain | 4,928 / 1,512 / 120 | – |
-| `sandbag` | 0.6 × 0.36 × 0.15 | `style` long, broad, plump | 3,938 / 1,206 / 110 | – |
+| `sandbag` | 0.6 × 0.36 × 0.15 | `style` long, broad, plump | 4,704 / 2,162 / 28 | – |
 | `site_hut` | 3.2 × 3.17 × 2.54 | `style` awning, shutter, plain | 3,348 / 2,868 / 354 | 1.17 |

@@ -1,6 +1,7 @@
 """Recycling banks, carts put out for collection and open road skips."""
 
 from .. import garden_things as G
+from ..garden_things.base import oblong
 from ..garden_things.mess import BINS
 from .fittings import COUNTRIES, DARK, SIDES, WHITE, button, hinges, letters, street
 
@@ -54,6 +55,9 @@ def bank(d, a):
         else:
             d.box(DARK, (w * 0.73, 0.019, 0.304), (0, -0.03, 0))
             d.box("paint", (w * 0.7, 0.044, 0.23), (0, -0.081, -0.046), rx=24)
+            for side in SIDES:
+                d.stick("zinc", (side * w * 0.274, -0.142, 0.022), (side * w * 0.274, -0.088, 0.022), 0.013)
+            d.stick("steel", (-w * 0.36, -0.055, -0.126), (w * 0.36, -0.055, -0.126), 0.014)
             d.stick("zinc", (-w * 0.283, -0.142, 0.022), (w * 0.283, -0.142, 0.022), 0.017)
             for s in SIDES:
                 d.bolt("steel", (w * 0.332 * s, -0.057, -0.122), 0.013, out="-y")
@@ -181,7 +185,7 @@ THINGS = (
         (3.5, 2.06, 1.5),
         "open drop mini",
         "yellow orange blue",
-        2.5,
+        free=lambda a: [oblong(2.5, a.d, a.w / 2 + 1.25, 0)],
         group="large",
         choices={"load": ("rubble", "empty")},
         fits=lambda a: {**a, "size": (2.7, 2.06, 1.01) if a["style"] == "mini" else (3.5, 2.06, 1.5)},
