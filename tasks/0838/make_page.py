@@ -18,7 +18,7 @@ dl{display:grid;grid-template-columns:130px 1fr;gap:4px 12px;background:#f5f7fa;
 dt{font-weight:700}dd{margin:0}@media(max-width:640px){.row,dl{grid-template-columns:1fr}dd{margin-bottom:6px}}"""
 PARTS = [
     ("The fast boat (RIB, 9 m, 28 knots)", ("Waves that spread out for a while behind a fast boat, and white water that looks real.",
-     "Two smooth ridges run out on both sides to the horizon on calm water. Three separate bands of white start beside the hull, tear into lace and drift apart. In a bend everything follows, the outer side thicker.",
+     "Two smooth ridges run out on both sides on calm water, with real height for about 300 m, 30 boat lengths. Three separate bands of white start beside the hull, tear into lace and drift apart. In a bend everything follows, the outer side thicker.",
      "Drops that fly through the air. The boat itself is a simple trial model.",
      "Your OK, then it goes into the next version."),
      [("From above", "rib_top"), ("Looking back from the stern, calm water", "rib_deck"), ("The whole wake, calm water", "rib_trail"),
@@ -27,8 +27,8 @@ PARTS = [
      "A second boat in the same scene gets the hollow behind her only with 0839d.", "Goes along with the RIB."),
      [("From behind", "crew_quarter"), ("From above", "crew_top")]),
     ("Large, slow ships", ("Your second point: does it also hold for larger, slower ships?",
-     "FOUR of the four tried: 90 m at 8 knots, 150 m at 12, 230 m at 16, a towed barge of 75 m at 5. Little white: a wave at the bow, thin threads of foam along the hull, churned water behind the stern, low waves running out. Every ship has her own pattern.",
-     "The crosswise waves behind the stern are weak and hardly to be seen from above. No water piles up in front of the barge's flat bow.",
+     "FOUR of the four tried: 90 m at 8 knots, 150 m at 12, 230 m at 16, a towed barge of 91 m at 5. Little white: a wave at the bow, thin threads of foam along the hull, churned water behind the stern, low waves running out. Every ship has her own pattern.",
+     "The bow wave is low. The crosswise waves behind the stern are weak and hardly to be seen from above. The barge's waves are only a few centimetres high, and no water piles up in front of her flat bow.",
      "Your OK, or say which ship looks wrong."),
      [(f"{n} – {v}", f"{k}_{f}") for k, n in (("coaster", "90 m, 8 knots"), ("tanker", "150 m, 12 knots"), ("bulk", "230 m, 16 knots"), ("barge", "Towed barge, 5 knots"))
       for v, f in (("from above", "shiptop"), ("from the side", "side"))] + [("230 m, 16 knots – from the bow", "bulk_shipbow")]),
@@ -48,8 +48,8 @@ def main(pics, clip, alone):
     subprocess.run(["cp", clip, f"{OUT}/ridges.mp4"], check=True)
     body = ["<h1>0838d · The fast-boat wake, second round</h1>",
             lines(("The wake behind a fast boat should look real, spread out for a while, and hold for large slow ships too.",
-                   "Both of your points are done: the waves have real height and run out to the horizon, and four large ships were tried. The left picture is the round you saw, the right one is new. Click a picture for its full size.",
-                   "The 3D web page shows the new waves only as light and shade, not the new white. The hollow behind a second boat comes with 0839d.",
+                   "Both of your points are done: the waves have real height and run out for a while, and four large ships were tried. The left picture is the round you saw, the right one is new. Click a picture for its full size.",
+                   "Pictures take longer to render than last round: about 15 % for the RIB from above, 20 to 35 % for the 230 m ship (on the test machine, not on your PC). The 3D web page shows the new waves only as light and shade, not the new white. The hollow behind a second boat comes with 0839d.",
                    "After your OK: the full test run, then the next version.")),
             "<h2>The ridges running out (clip)</h2>",
             '<video src="ridges.mp4" controls loop muted playsinline preload="metadata"></video>',
