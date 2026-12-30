@@ -55,6 +55,14 @@ def main(work, kind, knots, way, view, frames, out, width=960, samples=10):
     from fresing_render.blender import cameras
     cameras.update_pixel_angle(sc)
     S2.cycles(sc, int(width), int(width) * 9 // 16, int(samples))
+    if os.environ.get("NOBLUR"):
+        sc.render.use_motion_blur = False
+    if os.environ.get("EYE"):                               # another camera, relative to her: x,y,z,x,y,z,lens in half lengths
+        e = [float(v) for v in os.environ["EYE"].split(",")]
+        S2.camera(sc, (top.x + e[0] * hl, top.y + e[1] * hl, z + e[2] * hl), (top.x + e[3] * hl, top.y + e[4] * hl, z + e[5] * hl),
+                  lens=e[6])
+        cameras.update_pixel_angle(sc)
+    print("motion blur", sc.render.use_motion_blur, sc.render.motion_blur_shutter, flush=True)
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     for f in range(f0, f1 + 1, int(step or 1)):
         sc.frame_set(f)

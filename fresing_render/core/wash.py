@@ -75,7 +75,9 @@ class Stream:
 class Moves:
     """What the vessel did, one row a moment (``t`` going on): each propeller's ``load`` and ``jet`` (rows x thrusters;
     the vessel frame), the hull's middle and where the bow points (sea coordinates), and the water's ``shift``: a place +
-    the shift = that place in the water's own frame. Before the first row everything was as in it, for long."""
+    the shift = that place in the water's own frame. Before the first row everything was as in it, for long. ``seen``
+    (0 … 1 a row; none: 1): how much of the water thrown out then is drawn as a stream – a boat that planes has her
+    propellers' white in the band behind her (``core.wake.middle``, task 0838d)."""
     t: np.ndarray
     load: np.ndarray
     jet: np.ndarray
@@ -84,6 +86,7 @@ class Moves:
     psi: np.ndarray
     sx: np.ndarray
     sy: np.ndarray
+    seen: np.ndarray | None = None
 
 
 def streams(thrusters, beam: float, both=()) -> list[Stream]:
@@ -218,6 +221,8 @@ def points(m: Moves, stream: Stream, at) -> np.ndarray:
     out[..., :3] = p[..., :3]
     out[:, -1, :2] += p[:, -1, 4:]                                   # (its water lies still by then: a soft end)
     s = _mean_load(m, load, at) ** LOAD * np.exp(-ages / WHITE) * p[..., 3]
+    if m.seen is not None:
+        s = s * _at(m, m.seen, born)
     s[:, -1] = 0.0                                                   # the chain's end: nothing left
     out[..., 3] = np.where(np.isfinite(s), s, 0.0)
     return out
