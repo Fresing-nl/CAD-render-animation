@@ -814,7 +814,7 @@ def save_shot(scene, name: str, scheme: str = CURRENT, pose: str = CURRENT, visi
         shot.own_scheme.looks.clear()
         for g in s.groups:
             look = shot.own_scheme.looks.add()
-            look.group, look.material, look.color = g.name, g.material, g.color
+            look.group, look.material, look.color, look.key = g.name, g.material, g.color, g.mat_key
     if pose == CURRENT:
         capture_pose(scene, shot.own_pose)
     if visibility == CURRENT:
@@ -931,10 +931,9 @@ def apply_shot(scene, name: str, output: bool = True) -> list[str]:
     animation.clear_keys(scene)            # animation keys would override the scene's pose and visibility
     # looks
     if shot.scheme == CURRENT:
-        for look in shot.own_scheme.looks:
-            g = s.groups.get(look.group)
-            if g is not None:
-                g.material, g.color = look.material, look.color
+        from .props import held_looks
+        with held_looks():
+            L._scheme_looks(scene, s, shot.own_scheme)
         L.refresh_group_materials(scene)
     elif shot.scheme:
         if not L.apply_scheme(scene, shot.scheme):
@@ -1006,12 +1005,13 @@ def _put_the_rest(scene, shot) -> None:
     """What the user changed since the picture was added is put back as it was then: looks, hidden parts, cuts, weather,
     background and size. What is still the same is left alone – setting it would work the film's things out again."""
     from . import section
+    from .props import held_looks
     s = scene.fresing
-    then = {k.group: (k.material, tuple(k.color)) for k in shot.own_scheme.looks}
-    other = [g for g in s.groups if g.name in then and (g.material, tuple(g.color)) != then[g.name]]
-    for g in other:
-        g.material, g.color = then[g.name]
-    if other:
+    changed = [k for k in shot.own_scheme.looks if (g := s.groups.get(k.group)) is not None
+               and (g.material, tuple(g.color), g.mat_key) != (k.material, tuple(k.color), k.key)]
+    if changed:
+        with held_looks():
+            logic._scheme_looks(scene, s, SimpleNamespace(looks=changed))
         logic.refresh_group_materials(scene)
     now = SimpleNamespace(hidden=_Rows())
     capture_visibility(scene, now)

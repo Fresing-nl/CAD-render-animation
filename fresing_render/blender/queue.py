@@ -27,6 +27,7 @@ from __future__ import annotations
 import contextlib
 import errno
 import functools
+import hashlib
 import importlib
 import json
 import os
@@ -868,6 +869,8 @@ def piece_label(job) -> str:
     anim = scene.fresing.animations.get(job.animation) if isinstance(scene, bpy.types.Scene) else None
     fps = animation.fps_of(anim) if anim is not None else 25
     frames = animation.frame_of(anim, animation.length_seconds(anim)) if anim is not None else job.piece_last + 1
+    if not piece_fits(job.piece_first, job.piece_last, frames):
+        return " (this piece no longer fits the film)"
     a, b = estimate.piece_seconds(job.piece_first, job.piece_last, fps, frames)
     return f" ({a:.1f} – {b:.1f} s)"
 
@@ -884,6 +887,21 @@ SHOT_FRAME = "fr_frame"          # on a hidden saved scene: the frame "Add image
 SHOT_FILM = "fr_film"            # on a hidden saved scene: the built animation whose frame it shows (task 0952)
 
 
+SHOT_DRIVES = "fr_queue_drives"  # derived from just the drives used in this film
+
+
+def _drive_mark(scene, film):
+    s = scene.fresing
+    a = s.animations.get(film) or s.animations.get(s.anim_baked)
+    steps = []
+    for b in a.blocks if a else ():
+        if b.enabled and b.kind == "DRIVE":
+            it = s.drives.get(b.drive)
+            path = (it.data, it.speed, it.radius, it.ride, tuple(it.front), it.thing.name if it.thing else "") if it else None
+            steps.append((b.start, b.duration, a.fps, path))
+    return hashlib.sha256(repr(steps).encode()).hexdigest() if steps else ""
+
+
 def mark_view(scene, shot) -> None:
     """``shot`` was stored by "Current view" (or "Every weather"): hidden from the scene list, with the frame shown and, in a
     built animation, which one and where its video has the floor."""
@@ -894,6 +912,7 @@ def mark_view(scene, shot) -> None:
         shot[FLOOR_PIN] = floor_z
     if scene.fresing.anim_baked:
         shot[SHOT_FILM] = scene.fresing.anim_baked
+        shot[SHOT_DRIVES] = _drive_mark(scene, scene.fresing.anim_baked)
 
 
 def animation_floor_z(scene):
@@ -918,11 +937,10 @@ def animation_floor_z(scene):
 
 
 def view_camera(scene):
-    """The camera "Add image" stores: the active camera, or, while a built animation moves the camera, a still copy
-    of it as it is at this frame (bug hunt row 7: the queue clears the keys, and the animation camera with them)."""
+    """Freeze the current framing, including an ordinary camera the user can still move or zoom."""
     cam = scene.camera
-    if cam is None or not cam.get("fr_anim_camera") or not scene.fresing.anim_baked:
-        return cam
+    if cam is None:
+        return None
     from . import cameras
     bpy.context.view_layer.update()
     data = cam.data.copy()
@@ -1130,6 +1148,8 @@ def job_facts(scene, job) -> str:
     name = "EEVEE" if q == "eevee" else render.QUALITY_NAMES.get(q, q.title())
     size = shown_size(scene, job)
     text = qw.facts(name, size)
+    if job.status == "WAITING" and job.piece_first and is_own(scene, job) and not _frames_of(scene, job):
+        return text + " – this piece no longer fits. Choose From – to again and add a new job"
     if job.status in ("STOPPED", "FAILED") and is_own(scene, job):
         now = job_size(scene, job)
         if now and size and tuple(now) != tuple(size):
@@ -1168,9 +1188,12 @@ def _frames_of(scene, job) -> int:
     if a is None:
         return 0
     from . import animation
+    frames = animation.frame_of(a, animation.length_seconds(a))
     if job.piece_first:
+        if not piece_fits(job.piece_first, job.piece_last, frames):
+            return 0
         return job.piece_last - job.piece_first + 1
-    return animation.frame_of(a, animation.length_seconds(a))
+    return frames
 
 
 def note_guess(scene, job, seconds: float | None) -> None:
@@ -1206,6 +1229,8 @@ def _work_out(scene, job) -> float | None:
 def expected(scene, job) -> float | None:
     """Seconds a waiting job takes by its film's finished Time test (or the measurement at Start queue), None when
     nothing says it; without the graphics card's rests. Kept 2 s: every row asks at every redraw."""
+    if job.piece_first and is_own(scene, job) and not _frames_of(scene, job):
+        return None
     hit = _EXPECT.get(job.job_id)
     now = time.monotonic()
     if hit is None or not 0 <= now - hit[0] < 2.0:
@@ -2896,9 +2921,11 @@ def run_job(scene, job: dict, progress, should_stop):
             if s.shots.get(job["shot"]) is None:          # bug hunt row 17d: never a picture of something else
                 raise RuntimeError(f"The saved scene '{job['shot']}' was deleted")
             film, frame = (s.shots[job["shot"]].get(k) for k in (SHOT_FILM, SHOT_FRAME))
+            saved = s.shots[job["shot"]].get(SHOT_DRIVES)
+            drive_changed = film and saved is not None and saved != _drive_mark(scene, film)
             if not film or not states.show_film_frame(scene, job["shot"], film, int(frame),
                                                       say=lambda text: progress(0, text)):
-                if film:
+                if film and not drive_changed:
                     NAME_NOTE.append(f"'{film}' was changed since this picture was added: the parts stand as they did "
                                      "then, what follows them is worked out for that pose alone")
                     progress(0, NAME_NOTE[-1])
@@ -2909,6 +2936,9 @@ def run_job(scene, job: dict, progress, should_stop):
                 pin = s.shots[job["shot"]].get(FLOOR_PIN)
                 if pin is not None:               # a frame of a built animation: the video's floor (task 0060)
                     scene["fr_floor_pin_z"] = float(pin)
+            if drive_changed:
+                NAME_NOTE.append(f"A drive in '{film}' changed since this picture was added. Check the position of the moving parts")
+                progress(0, NAME_NOTE[-1])
         if job.get("camera"):
             cam = bpy.data.objects.get(job["camera"])
             if cam is not None:
@@ -3177,10 +3207,10 @@ def _film(scene, job: dict, progress, should_stop) -> str:
     setup = _setup_animation(scene, job, progress)
     anim, f_end, device = setup["anim"], setup["frames"], setup["device"]
     size = setup["size"]
+    p0, p1 = job_piece(job, f_end)
     folder = os.path.join(job["out_dir"], f"{setup['name']}_{job['id']}")
     os.makedirs(folder, exist_ok=True)
     print_ = fingerprint(scene, setup)
-    p0, p1 = job_piece(job, f_end)                # task 0513 (V2): only the From – to piece
     n = p1 - p0 + 1
     done, busy, msg = 0, 0.0, ""
     pacer = pacer_for(job, progress, should_stop)     # task 0567: rests after a frame, the temperature, quiet hours
@@ -3260,19 +3290,16 @@ def _film(scene, job: dict, progress, should_stop) -> str:
         piece = (p0, p1) != (1, f_end)
         if piece:                                 # task 0513: a piece is a check – no cards or music
             video.for_piece(fin, p0, int(anim.fps))
-            steps = video.steps_for_piece(steps, p0, int(anim.fps))
         from . import callouts                    # task 0025: where the labels are in every frame
         if callouts.any_labels(scene):           # labels, or weld symbols in renders (task 0320)
             progress(95, "Working out where the labels go")
             fps = int(anim.fps)
             fin.label_px = callouts.C.font_px(size.height, scene.fresing.callout_size)
             fin.label_track = callouts.track_for_animation(
-                scene, anim, f_end, fps, (size.width, size.height), fin.font,
+                scene, anim, f_end, fps, (size.width, size.height), fin.font, first=p0, last=p1,
                 progress=lambda part: progress(95 + part, "Working out where the labels go"), should_stop=should_stop)
             if should_stop():
                 raise Stopped()
-            if piece:
-                fin.label_track = {f - p0 + 1: v for f, v in fin.label_track.items() if p0 <= f <= p1}
         from . import video_lift                  # task 0613d: a multi-crane lift: each crane's share in every frame
         fin.lift_track = video_lift.track(scene, anim, f_end, p0, p1, say=lambda text: progress(96, text))
         progress(96, "Making the video" + (" with cards, logo, captions or watermark" if fin.active else ""))
@@ -3285,6 +3312,10 @@ def _film(scene, job: dict, progress, should_stop) -> str:
         return encode_mp4(folder, mp4, size.width, size.height, int(anim.fps),
                           white_under=scene.fresing.background == "TRANSPARENT", finishing=fin,
                           steps=steps, last=p1, first=p0)
+    from . import callouts
+    if callouts.any_labels(scene):
+        NAME_NOTE.append("Labels and weld symbols only go into MP4 videos, not into PNG frames")
+        progress(96, NAME_NOTE[-1])
     if job.get("watermark") or anim.fin_logo != "NONE" or anim.fin_title_on or anim.fin_end_on or anim.fin_captions:
         progress(96, "Logo, cards, captions and watermark only go into MP4 videos, not into PNG frames")
     if getattr(anim, "fin_lift", False):          # task 0613d
@@ -3322,6 +3353,8 @@ def room_words(scene, only=None) -> str:
             if anim is None or size is None:
                 continue
             total = animation.frame_of(anim, animation.length_seconds(anim))
+            if j.piece_first and not piece_fits(j.piece_first, j.piece_last, total):
+                continue
             p0, p1 = job_piece({"piece": [j.piece_first, j.piece_last]}, total)
             need += video_file.film_bytes(size[0], size[1], p1 - p0 + 1 - _frames_there({"id": j.job_id, "out_dir": out_dir,
                                                                                    "dirs": dirs.get(j.job_id)}, p0, p1),
@@ -3514,6 +3547,7 @@ def time_test(scene, job: dict, progress, should_stop) -> tuple[str, str]:
     first = os.path.join(folder, f"{setup['name']}_{job['id']}_frame_{p0:04d}.png")
     r1, s1 = _render_frame(scene, setup, p0, first, say(1, 5))
     if n < 2:
+        _finish_test(scene, job, p0, first, size)
         return first, f"Time test: {r1 + s1:.0f} s for the only frame"
     if should_stop():
         raise Stopped()
@@ -3564,12 +3598,18 @@ def _finish_test(scene, job: dict, frame: int, path: str, size) -> None:
         print(f"Fresing Render: the Time test's picture got no logo or labels: {exc}")
 
 
+def piece_fits(first, last, frames):
+    return 1 <= first <= last <= frames
+
+
 def job_piece(job: dict, f_end: int) -> tuple[int, int]:
     """Task 0513 (V2): the frames a job renders – its From – to piece, or 1 … the film's last frame."""
     piece = job.get("piece") or []
-    if len(piece) >= 2 and int(piece[0]) >= 1:
-        first = min(int(piece[0]), f_end)
-        return first, max(first, min(int(piece[1]), f_end))
+    if piece and tuple(piece) != (0, 0):
+        if len(piece) != 2 or not piece_fits(*piece, f_end):
+            raise RuntimeError(f"The queued piece no longer fits this film of {f_end} frames. "
+                               "Choose From – to again and add a new job")
+        return tuple(piece)
     return 1, f_end
 
 

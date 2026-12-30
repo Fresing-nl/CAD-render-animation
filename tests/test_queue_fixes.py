@@ -120,9 +120,14 @@ def test_add_image_without_animation_keeps_the_camera(scene):
     logic.set_hidden(cover, True)
     assert bpy.ops.fresing.queue_add(kind="STILL") == {"FINISHED"}
     shot = s.shots[s.queue[-1].shot]
-    assert shot.camera is cam
+    assert shot.camera is not cam and shot.camera.get(queue.QUEUE_ONLY)
+    assert shot.camera.data is not cam.data and shot.camera.data.lens == cam.data.lens
+    assert scene.camera is cam and shot.camera not in cameras.fr_cameras(scene)
     assert [h.uid for h in shot.own_visibility.hidden] == [cover[build.PROP_UID]]
-    assert not [o for o in bpy.data.objects if o.get(queue.QUEUE_ONLY)]
+    name = shot.camera.name
+    s.queue.clear()
+    queue.tidy_queue_only(scene)
+    assert name not in bpy.data.objects and scene.camera is cam
 
 
 # ---------------------------------------------------------------------------

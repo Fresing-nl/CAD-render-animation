@@ -31,6 +31,9 @@ under them says what will be rendered: "Renders 12.0 – 14.5 s (60 frames)". **
 that piece, the **Time test** times only the piece, and the file gets the piece in its name
 (`…_12.0-14.5s.mp4`), so it never overwrites the whole film. The title and end card, picture cards and music belong to
 the whole film and are left out of a piece; captions keep their times. **Build & play** still plays the whole film.
+If you shorten the film so the queued piece no longer fits, the job stops. Choose **From – to** again
+and add a new job. Labels and weld symbols appear in MP4 videos only. The queue warns you if you
+choose PNG frames with labels on.
 Untick it to render the whole film again. A **Time test** of the whole film stays good for a piece of it: the line then
 gives the piece's own time ("130.0 s per frame: about 17 min for 8 frames"), and Render animation uses it. Only a test
 of another piece, another quality or another size says **Changed – test again**.

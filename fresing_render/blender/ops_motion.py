@@ -1810,8 +1810,8 @@ class FRESING_OT_queue_add(bpy.types.Operator):
         if properties.kind in ("ANIMATION", "TEST") and when == "LATER":
             return "Adds this job to the list; it starts with the others at the time you set in 7 Render queue"
         return {
-            "STILL": "Adds a picture of the model as the view shows it now, from the active camera, to the queue "
-                     "(in a built animation: the frame you are on). Start queue renders it in the background",
+            "STILL": "Adds the current view with its camera position, lens and paint to the queue. "
+                     "In a built animation it takes the frame you are on. Start queue renders it in the background",
             "SHOT": "Adds a picture of the selected scene to 7 Render queue. Start queue there renders it in the "
                     "background",
             "ALL_SHOTS": "Adds a picture of every saved scene to 7 Render queue. Start queue there renders them in "

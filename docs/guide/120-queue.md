@@ -50,11 +50,14 @@ video that did not come out whole is never called made; the job says **Failed** 
 again** makes it again from the frames.
 
 - **Current view** adds a picture of the model exactly as the view shows it now, from the active camera.
+  The picture keeps that camera position, lens and paint selection, even if you change them before starting the queue.
   In a built animation that is the frame you are on: its pose, the parts hidden at that moment and the
   camera where it is at that frame, the sea, vessel motion, rain and snow of that frame, and everything that follows the
   parts: a cable in the ground, chains, the ground dug so far, a load that swings. Leave the animation as it is until the
   picture is made. If you change its steps and build it again, the parts still stand as you saw them, but what follows them
   is worked out for that pose alone; the job's message then says "'…' was changed since this picture was added".
+  A changed drive can put a moving part in a different place. The row warns you if a drive changed
+  after you added the picture. Check the view and add it again if needed.
   **All scenes** adds one
   per saved scene; a scene that is already waiting is left out (the message says how many).
   **Animation '…'** adds the animation selected in 6 Animation without starting it – for the night, with the others.

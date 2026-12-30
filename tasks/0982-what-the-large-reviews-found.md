@@ -101,3 +101,29 @@ Reproduced all six on 200ee0c55. Both approaches reached Z11 at rapid, including
 Roughing covers the whole block. Manual 5 rpm and 2 mm/min now give S5 and F2, with F1 on entry. Parentheses in names read cleanly. The X99 destination survived Make, and A exported X1 after B wrote X2. New unsaved paths are private to each Make. A changed destination needs fresh confirmation, including the first Make. Build and export check the stored program signature.
 
 Linux, Blender 5.2.3. 56 toolpath and CNC checks passed, including 100 seeded random box pairs with varied sizes and directions, all four roughers and three finishing kinds. Read-back sweeps against solid boxes, disjoint bounds then Manifold intersections, found no rapid cut or part intrusion above 1e-8 mm³. Curved CAD test within its existing 0.01 mm limit. Guide built and precheck passed. No physical cuts or Windows test locally. Codex GPT-6, requested GPT-6.3 Astra · High. Exact picker settings unavailable. High suits the risk. No subagents.
+
+### 0987b – The queue keeps what was queued
+
+Started at 1000h, b57a02e31. GPT-6 Codex, requested GPT-6.3 Astra · Medium. The exact picker
+settings are unavailable. Medium suited the brief. No subagents.
+
+- Repeated all six of 0977f. The two pictures both used 85 mm and both paints came out blue.
+  After saving and reopening the queue copy, the renderer now sees 35 and 85 mm and the red and
+  blue shaders in order, also for paint on a built film. The ordinary camera stays editable. The
+  queue removes its hidden copy with the job. Zooming from 35 to 120 mm now measures again.
+- The 72 frames at 6–9 s still counted after shortening a 10 s film. Tried 2 s and 8 s. Neither
+  the film nor its Time test will render a shortened substitute. The row tells you to choose
+  the piece again, even with a time still in the cache.
+- Lift disappeared at frame 13 though it was on screen through 36. We now cut the finished
+  caption times to the piece. A one-frame Time test missed Boom and could also miss a caption.
+  Both now appear. The row warns when PNG frames leave labels and weld symbols out.
+- 0977a. The 11-frame piece visited all 500 frames for labels. Now it visits 51–61 at their
+  original times. The closed ground at frame 1 already worked. A real queue render now checks
+  the still against the first and last film pictures. The slide instructions already say to
+  Shift+click the moving subassemblies and avoid the top row in 060-cables.md.
+- 0998b 4. At frame 266 the changed trolley route went through silently. The saved view now
+  remembers a digest of its film's drive steps. A change warns in progress and on the row.
+  The drive can still move the part. Older views have no digest to compare.
+- Other files needed were quick_look.py, which shared the caption and label calculations,
+  and the queue and Time test guides (120-queue.md and 150-queue-time-test.md) for what the
+  user sees. The compatibility inventory records the derived drive check. No version change.
