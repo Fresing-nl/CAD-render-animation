@@ -13,7 +13,7 @@ The task lists GPT-6.3 Astra · High. High fits the risk of lost edits and wrong
 5. **Change can close a good crossing too.** On the ordinary 60 m `over` fixture, Change… → Deck depth 5 m. The setting passes the piece check. At the middle the gap between the same two surfaces falls from 4.431 m to 0.431 m. `blender/ops_extras.py:207–212` passes the new depth to `maker_extras.py:493–511`, which checks its range and refreshes the ground. It never tests the way under it. Check the final mesh after either route, or refuse the change.
 6. **The jetty in Port stops short of the quay.** Use `tests/test_place_extras.py:place("port")`. At x = −160 the front of quay 1 runs through y ≈ −122.92. The jetty starts at −124.00, over bed at z = −17.24. Across that metre of water the plank top (−4.897) is also 0.70 m below the quay (−4.197). Look across it from the side. The input line already falls short (`tools/make_test_places.py:227`). `core/place_extras.py:706–740` stays within that line and picks the height before the adjacent wall is applied. There is no landing or warning.
 
-7. **Farmland loses its marked bridge without a reason on screen.** Run 1015a `tests/test_place_extras.py:place("farmland")`. North Lane is marked bridge=yes, layer 1 over Straight Cut (`tools/make_test_places.py:379–381`). At (42, 330) the road is a bare strip at +0.558 m, water +0.087, bed −2.913. There is no deck, rail or pier, no entry in the list of skipped bridges. Change only the canal width from 14 m to 21 m in the input. Bridge 1 with two piers appears. `core/real_place.py:44,884–891,945–949` counts rivers from 20 m up for this test. The mark is lost before `core/place_extras.py:367–370` gets it.
+7. **Farmland loses its marked bridge without a reason on screen.** Run 1015a `tests/test_place_extras.py:place("farmland")`. North Lane is marked bridge=yes, layer 1 over Straight Cut (`tools/make_test_places.py:379–381`). At (42, 330) the road is a bare strip at +0.558 m, water +0.087, bed −2.913. There is no deck, rail or pier, no entry in the list of skipped bridges. Change only the canal width from 14 m to 21 m in the input. Bridge 1 with two piers appears. `core/real_place.py:44,884–891,945–949` counts rivers from 20 m up for this test. This is the old short-span rule, applied even to an explicit bridge (`real_place.py:741–750,808–811`). The road itself crosses. Its top is only 0.47 m over the water, less than the 0.7 m clear under a bridge in `place_extras.py:28`. The mark is lost before `core/place_extras.py:367–370` gets it.
 
 ## Joining the work
 
@@ -58,6 +58,19 @@ I made all 30 in Blender 5.2.3 on Linux. Each column gives scene objects after M
 | Farmland 1,000 m | 422 | 424 | 429 | 422 | 431 | 128,104 | 2 gardens, 5 barriers, no bridge |
 
 The new piece counts matched 1015a alone. The triangle counts matched 0863d alone. The map credit stayed after all 30 removals, including on 0863c alone. See Credits above for the empty objects.
+
+## Time and memory with all four
+
+Linux, AMD EPYC 9V74, four CPUs available, 16 GiB. Separate processes. Make through the final scene update, after reading the invented map, no download or render. `tools/make_test_places.big(kind, side)`, default seed 9, `real_place.make`, 1 m grid, default gardens and invented far land. Peak resident memory is for the whole Blender process.
+
+| Square | Result | Elapsed building | CPU used by Make | Peak MiB |
+| --- | --- | ---: | ---: | ---: |
+| 1 km² country | 15 rivers, 0 houses | 96.9 s | 77.6 s | 1,317 |
+| 4 km² country | 128 buildings, 54 gardens, 7,418 trees | ≈514 s | 364.5 s | 5,328 |
+
+- At 4 km² the app warned about size and two buildings reaching into a street. It put down 768 workshop objects, none joined. The longest single step in `make_place.TIMES` was 22.6 s in “Sky, sea and cameras” (6.6 s at 1 km²). These are measured background steps, not timings of mouse or keyboard response.
+- Several jobs shared the CPUs. To stay within memory I suspended the 4 km² run for about 761 s during the extras step. Its raw timer read 1,275.3 s. CPU time excludes suspension. The two country maps have quite different contents. These numbers do not give a speed ratio between branches.
+- For comparison only, 1015a’s report measured 1 km² dense town with gardens off/on at 58.2/70.6 s and 3.60/3.78 GB on its machine. That met 1.3× there. No controlled proof of that limit for all four together.
 
 ## Done when, line by line
 
