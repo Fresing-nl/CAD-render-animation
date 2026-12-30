@@ -237,19 +237,44 @@ def _drive(plot, frontage, point, building):
     return drive if drive.area() > 1 and _contains(plot.free, drive) else None
 
 
-def _mapped(plot, buildings, frontage):
-    """Use a register record or a projected real_houses.House. Never guess a use from area alone."""
-    kinds = set()
+def _records(buildings, land):
+    """Use one outline per building. Enrich a register footprint with an explicit map use."""
+    rows = []
     for b in buildings:
         if not isinstance(b, dict):
             b = dict(kind=b.thing.tags.get("building", b.thing.what), outline=b.ring, id=b.thing.id,
                      height=b.height)
+        if b.get("status") in ("demolished", "withdrawn", "proposed") or b.get("part"):
+            continue
+        shape = _region(b["outline"])
+        if (shape ^ land).is_empty():
+            continue
+        source = b.get("source", "map")
+        rank = {"bag": 0, "register": 0, "3dbag": 1, "map": 2, "osm": 2}.get(source.lower(), 3)
+        rows.append((rank, str(b["id"]), dict(b, source=source), shape))
+
+    accepted = []
+    for _, key, b, shape in sorted(rows, key=lambda row: row[:2]):
+        for other, area in accepted:
+            if key != str(other["id"]) and (area ^ shape).area() < .6*(area + shape).area():
+                continue
+            if other["kind"] in ("unknown", "yes", "outbuilding", "roof"):
+                other.update(kind=b["kind"], use_source=b["source"])
+            if not other.get("height") and b.get("height"):
+                other.update(height=b["height"], height_source=b["source"])
+            break
+        else:
+            accepted.append((b, shape))
+    return accepted
+
+
+def _mapped(plot, buildings, frontage):
+    """Use a register record or a projected real_houses.House. Never guess a use from area alone."""
+    kinds = set()
+    for b, shape in _records(buildings, plot.land):
         name = {"garages": "garage"}.get(b["kind"], b["kind"])
         key = "map/" + str(b["id"])
         ring = _points(b["outline"])
-        shape = _region(ring)
-        if (shape ^ plot.land).is_empty():
-            continue
         if name not in ("garage", "shed", "carport", "greenhouse"):
             kinds.add("unknown")
             plot.land = plot.land - shape
@@ -265,10 +290,17 @@ def _mapped(plot, buildings, frontage):
             turn = _inward(ring, edge)
         p, w, d = _bound(ring, turn)
         if not plot.put(key, name, p, turn, (w, d, b.get("height") or SIZE[name][2]),
-                        b.get("source", "map"), .25, ring=ring, sure=True):
+                        b["source"], .25, ring=ring, sure=b.get("confidence", "sure") == "sure"):
             plot.out["notes"].append(f"{key} conflicts with the plot or a reserved way")
             plot.free = plot.free - shape
             plot.land = plot.land - shape
+        else:
+            thing = plot.out["things"][-1]
+            thing.update(source=b["source"], use_source=b.get("use_source", b["source"]),
+                         height_confidence="sure" if b.get("height") else "guess")
+            for attr in ("year", "height_source"):
+                if attr in b:
+                    thing[attr] = b[attr]
     for t in plot.out["things"]:
         if t["requested"] in ("garage", "carport"):
             drive = _drive(plot, frontage, t["place"], _region(t["outline"]))
@@ -380,10 +412,15 @@ def garden(outline, *, door=None, gate=None, house=(), home="house", country="NL
     rng = random.Random(seed)
     edges = _edges(ring)
     door = tuple(door) if door is not None else _mid(*edges[0])
+    # Explicit entrances take precedence over a conflicting edit or map record.
+    if gate is not None:
+        plot.free = plot.free - Region.circle(.86, 16).translate(gate)
+    plot.free = plot.free - Region.circle(.86, 16).translate(door)
     plot.restore()
     known = _mapped(plot, buildings, frontage)
     walkable = plot.land - _union(_region(t["outline"]) for t in plot.out["things"])
-    walkable = walkable - _union(plot.clearances)
+    if plot.clearances:
+        walkable = walkable - _union(plot.clearances)
     for t in plot.out["things"]:
         if t["requested"] in ("swing", "trampoline"):
             swing = t["requested"] == "swing"
@@ -391,6 +428,9 @@ def garden(outline, *, door=None, gate=None, house=(), home="house", country="NL
             space = _play_space(swing, w, t["place"], t["turn"])
             _wear(plot, space, swing, w, t["place"], t["turn"])
             walkable = walkable - space
+    if plot.free.is_empty():
+        plot.out["notes"].append("No garden space remaining")
+        return plot.out
     if gate is None:
         candidates = sorted((_mid(*e) for e in edges), key=lambda p: -math.dist(door, p))
         candidates += [_mid(p, _mid(*e)) for e in edges for p in e]

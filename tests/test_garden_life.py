@@ -163,3 +163,28 @@ def test_catalogue_dimensions_heading_and_free_side():
     assert item["ask"]["thing"] == "bench" and plot.out["wanted"] == ["seat"]
     assert item["size"] == (2, 1, .9)
     assert not plot.put("2", "bench", (4.4, 5), 90, (.5, .5, .5), "second seat", .2)
+
+
+def test_register_footprint_with_map_use_and_obsolete_record():
+    ring = [(1, 13), (3, 13), (3, 15), (1, 15)]
+    records = [dict(id="m", source="map", kind="shed", outline=[(x+.1, y) for x, y in ring]),
+               dict(id="old", status="demolished", kind="garage", outline=ring),
+               dict(id="r", source="BAG", kind="yes", outline=ring)]
+    for order in (records, records[::-1]):
+        p = life.garden(PLOT, buildings=order, amount=0)
+        t, = p["things"]
+        assert t["kind"] == "shed" and t["outline"] == ring
+        assert t["height_confidence"] == "guess"
+        assert not p["notes"]
+
+
+def test_legacy_shed_roof_is_kept_clear():
+    from types import SimpleNamespace
+    from fresing_render.core.extra_pieces import Garden
+    house = SimpleNamespace(thing=SimpleNamespace(tags={}, what="house"), ring=[(1, -3), (11, -3), (11, 0), (1, 0)])
+    piece = Garden(outline=PLOT, shed=(2, 15, 20, 2.5, 1.8))
+    roof = life._box((2, 15), 20, 2.8, 2.1)
+    for i in range(10):
+        p = life.from_piece(piece, house, number=i)
+        for t in p["things"]:
+            assert t["kind"] != "shed" and (life._region(t["outline"]) ^ roof).area() < 1e-7
