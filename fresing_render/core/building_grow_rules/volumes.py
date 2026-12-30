@@ -57,9 +57,10 @@ def _fabric(site, i, ring, storeys):
     b.parts.append(q)
     door = key == "closed_porch"
     moved = []
+    covers = B.covers(b, p, i)
     for o in B.openings(b, p, i):
         if not any(o.u0 < hi and o.u1 > lo and o.z1 > bot and o.z0 < top
-                   for lo, hi, bot, top in B.covers(b, p, i)):
+                   for lo, hi, bot, top in covers):
             continue
         slot = o.slot(p.id, i)
         if o.storey < 0 or slot in b.edits or slot in b.things or q.body == "posts":
@@ -71,7 +72,7 @@ def _fabric(site, i, ring, storeys):
         moved.append(slot)
         row = p.walls[i].rows[o.storey]
         p.walls[i].rows[o.storey] = row[:o.bay] + "-" + row[o.bay+1:]
-    if key == "closed_porch" and not moved:
+    if key == "closed_porch" and not any(o.kind == "door" and o.slot(p.id, i) in moved for o in B.openings(site.b, site.p, i)):
         return
     if q.body == "walls":
         w = S.length(ring[:2])
@@ -90,13 +91,11 @@ def _fabric(site, i, ring, storeys):
             end = 1 if ring[1][1] < ring[0][1] else 3
             q.walls[end] = B.Wall("front", [_letter(b, B.Opening("gate", 2.55, 2.08, 0,
                                                                  words={"opens": "roll"}))])
-    if G.near(q.outline, [], site.options["neighbours"]):
-        if C.check(b, site.options["neighbours"]):
-            return
-    if C.check(b):
+    if C.check(b, site.options["neighbours"]):
         return
     site.b.parts[:], site.b.openings = b.parts, b.openings
     site.p = b.parts[0]
+    site.openings.clear()
     site.occupied.append(ring)
     return site.add(ring, q.base, B.eaves(q)+rise, i, part=q.id, storeys=storeys, moved=moved,
                     flashing=.12, fall=math.tan(math.radians(pitch)), outlet=ring[0], low_edge=0)
@@ -138,6 +137,7 @@ def place(site, rule):
                 continue
             start = max(.05, min(length-width-.05, (doors[0].u0+doors[0].u1-width)/2))
         ring = site.box(i, start, start+width, site.d)
-        if site.clear(ring, 0, B.floors(p)[count]) and _fabric(site, i, ring, count):
+        if (site.clear(ring, 0, B.floors(p)[count]) and site.returns_clear(i, ring, 0, B.floors(p)[count])
+                and _fabric(site, i, ring, count)):
             return True
     return False

@@ -95,3 +95,19 @@ def test_roof_plant_and_site_check():
     b = example("rear_lift")
     b.more["growth"]["items"][0]["detail"]["fall"] = -.02
     assert any(f.code == "growth" for f in H.check(b))
+
+
+def test_an_l_wing_cannot_run_along_another_window():
+    b = G.make("detached", 980310267, "nl_thirties", mirror=True)
+    rear = S.rect(-16, 15.51, 24.9, 27.51)
+    grown = H.grow(b, fixed={"l_wing": {}}, neighbours=[(rear, 8)])
+    assert "l_wing" not in by_name(grown)
+
+
+def test_age_country_and_style_exclusions():
+    assert "solar" not in by_name(H.grow(house(), until=1960, fixed={"solar": {}}))
+    assert "snow_guard" not in by_name(H.change(house(), "snow_guard", {}))
+    assert "box_dormer" not in by_name(H.change(G.make("row", 1, "it_old_town"), "box_dormer", {}))
+    b = H.change(house(), "rear_extension", {"year": 1985, "storeys": 2})
+    assert by_name(b)["rear_extension"]["detail"]["storeys"] == 2
+    assert H.check(b) == []

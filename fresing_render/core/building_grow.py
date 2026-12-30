@@ -1,8 +1,8 @@
 """1018i. Add to a building before dressing it with building_life. See tasks/1018/GROW-API.md."""
 from __future__ import annotations
 
-import math
 import json
+import math
 from copy import deepcopy
 
 from . import building as B
@@ -30,6 +30,7 @@ def _crosses(a, b):
         return False
     if any(S.cross(*e, *f) for e in S.edges(a) for f in S.edges(b)):
         return True
+    a, b = S.ccw(a), S.ccw(b)
     for p, q in ((a, b), (b, a)):
         for edge in S.edges(p):
             x, y = [(a + b) / 2 for a, b in zip(*edge)]
@@ -64,6 +65,7 @@ class _Site:
         self.edges = B.wall_edges(self.p)
         self.faces = B.roof_faces(self.p) or []
         self.items = []
+        self.openings = {}
         self.obstacles = [q for q, h in options["neighbours"]] + options["streets"]
         if b.made.get("near"):
             self.obstacles += [q for q, h in G._stands(*G.whole(b), b.made["near"])]
@@ -107,6 +109,28 @@ class _Site:
                 return False
         return not any(z1 > q["z0"] and z0 < q["z1"] and _crosses(outline, q["outline"]) for q in self.items)
 
+    def placed(self, i):
+        if i not in self.openings:
+            self.openings[i] = B.openings(self.b, self.p, i)
+        return self.openings[i]
+
+    def returns_clear(self, wall, ring, z0, z1):
+        """A narrow return in an L can face an opening on another wall."""
+        for i, edge in enumerate(self.edges):
+            if i == wall:
+                continue
+            normal = S.outward(edge)
+            distance = [sum((v-a)*n for v, a, n in zip(q, edge[0], normal)) for q in ring]
+            if min(distance) >= .9 or max(distance) <= 1e-6:
+                continue
+            for o in self.placed(i):
+                if z0 >= o.z1 or z1 <= o.z0:
+                    continue
+                depth = .9 if o.kind in B.WAYS_IN else .12
+                if _crosses(ring, self.box(i, o.u0, o.u1, depth)):
+                    return False
+        return True
+
     def add(self, outline, z0, z1, wall=-1, part="", slot="", **detail):
         self.items.append(dict(id=self.key, family=self.family, year=self.year, wall=wall, part=part,
                                slot=slot, outline=[list(x) for x in outline], z0=z0, z1=z1,
@@ -129,6 +153,8 @@ class _Site:
         return place(self, rule)
 
     def allowed(self, key, rule):
+        if self.family == "volumes" and len(self.p.heights) > 5 and key != "stair_tower":
+            return False
         if rule.uses and self.use not in rule.uses.split():
             return False
         if rule.countries and self.country not in rule.countries.split():
@@ -137,14 +163,17 @@ class _Site:
 
     def build(self):
         fixed = self.options["fixed"]
-        for key, wish in sorted(fixed.items()):
+        for key in sorted(fixed, key=lambda k: (families()[k][0] != "volumes", k)):
+            wish = fixed[key]
             if wish is not None and not self.try_rule(key, wish):
                 self.b.left_out.append(f"The {key.replace('_', ' ')} does not fit the building, site, style or date.")
         for family in dict.fromkeys(name for name, _, _ in families().values()):
             for key, (name, rule, _) in families().items():
                 if key in fixed or name != family:
                     continue
-                chance = rule.chance
+                chance = rule.chance * PREFERENCE.get(self.country, {}).get(key, 1)
+                if self.b.care == "renovated" and key in ("solar", "roof_window", "box_dormer"):
+                    chance *= 1.8
                 if self.b.kind == "row" and name == "volumes":
                     chance = 1 / 3 if key == "rear_extension" else 0
                 if key == "closed_porch" and self.b.kind == "row":
@@ -153,6 +182,11 @@ class _Site:
                     self.try_rule(key, {})
         self.items.sort(key=lambda i: i["year"])
 
+
+PREFERENCE = {"IT": {"balcony_brackets": 2, "awning": 2, "shutters": 2},
+              "NL": {"box_dormer": 2, "brick_band": 1.5},
+              "GB": {"bay_window": 2, "chimney": 1.5},
+              "CA": {"open_porch": 2, "garage": 2}}
 
 FORBID = {"it_old_town": {"bay_window", "box_dormer", "rear_lift", "carport"},
           "nl_thirties": {"arcade", "roof_tank"}}
@@ -170,7 +204,8 @@ def _validate(fixed, forbid):
         for k, v in wish.items():
             good = type(v) in (float, int) and k in ("w", "d") and .02 <= v <= 40
             good |= type(v) is int and (k == "year" and 1000 <= v <= 2100 or k == "wall" and 0 <= v < 60
-                                        or k == "storeys" and v in (1, 2) and known[key].mount in ("back", "side"))
+                                        or k == "storeys" and v in (1, 2) and key in
+                                        ("rear_extension", "side_extension", "l_wing", "t_wing", "bay_window"))
             if not good:
                 raise B.BuildingError(f"Check the {k} of the {key}.")
 
@@ -214,7 +249,7 @@ def grow(b, *, country=None, until=None, neighbours=None, streets=None, fixed=No
         if not isinstance(fixed, dict):
             raise B.BuildingError("Give additions by name.")
         wishes.update(deepcopy(fixed))
-    forbid = old.get("forbid", []) if forbid is None else list(forbid)
+    forbid = old.get("forbid", []) if forbid is None else sorted(forbid)
     _validate(wishes, forbid)
     near = G._neighbours(old.get("neighbours") if neighbours is None else neighbours)
     road = G._neighbours(old.get("streets") if streets is None else streets)
