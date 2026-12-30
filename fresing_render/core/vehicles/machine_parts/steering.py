@@ -74,7 +74,7 @@ def fitted(k: Link, y: float, wide: float, inner_most: float, base: float) -> Li
     inner = np.radians(np.linspace(inner_most / 8, inner_most, 8))
     outer = np.arctan2(1.0, 1 / np.tan(inner) + 2 * y / base)
     best = None
-    for back in k.reach * np.linspace(.60, 1.0, 9):
+    for back in k.reach * np.linspace(.40, 1.0, 13):
         for arm in np.linspace(-.35 * back, min(k.root - 2.2 * ROD * k.r, .5 * back), 7):
             for end in y * np.array([.45, .55, .62]):
                 q = Linkage(y, k.rod, float(back), float(arm), float(end), math.hypot(back - k.rod, y + arm - end), 0.0, 0.0)
@@ -87,10 +87,11 @@ def fitted(k: Link, y: float, wide: float, inner_most: float, base: float) -> Li
                 free = 9.0
                 for g, w in ((inner, u), (-o, -u)):                    # the tie rod beside the rim's edge
                     B = np.stack([back * np.cos(g) - arm * np.sin(g), back * np.sin(g) + arm * np.cos(g)])
-                    E = np.stack([k.rim * np.cos(g) + wide / 2 * np.sin(g), k.rim * np.sin(g) - wide / 2 * np.cos(g)])
+                    E = np.stack([k.rim * np.cos(g) + .41 * wide * np.sin(g), k.rim * np.sin(g) - .41 * wide * np.cos(g)])
                     t = np.clip((E[1] - B[1]) / (end + w - y - B[1]), 0, 1)
                     free = min(free, float((E[0] - B[0] - (k.rod - B[0]) * t).min()))
                 off, stroke = float(np.abs(o - outer).max()), float(np.abs(u).max())
+                q = Linkage(q.y, q.rod, q.back, q.arm, q.end, q.long, stroke, off)
                 cost = off + max(0.0, k.out + k.r * ROD - free) * 20 + max(0.0, stroke - .25 * end) * 3 + max(0.0, end + stroke + k.r - y + wide / 2) * 3
                 if best is None or cost < best[0]:
                     best = (cost, Linkage(y, k.rod, q.back, q.arm, q.end, q.long, stroke, off))

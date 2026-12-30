@@ -230,9 +230,9 @@ def steers_by(look, k=1.0):
     """``Plan.link`` of the machines whose axles are ``axles``: the cylinder on the axle's side away from the engine, over its middle line."""
     def link(ahead, y, R, w):
         r, rim = R * .155 * k, WHEELS.get(look, {}).get("rim", R * .56)
-        beam, c = r * .82, .062 * R
+        beam, c = r * .82, (.052 if k > 1 else .062) * R
         high = max(beam + c + .003, r * 1.02 + c * .84 + .005)         # the ends of its rod pass over the yokes
-        return Link(round(.10 * R, 4), round(high, 4), round(c, 4), round(hub_out(R, w), 4), round(r * .74, 4), round(beam, 4), round(math.sqrt(rim * rim - high ** 2) - .012, 4), round(.46 * R, 4))
+        return Link(round((.07 if k > 1 else .10) * R, 4), round(high, 4), round(c, 4), round(hub_out(R, w), 4), round(r * .74, 4), round(beam, 4), round(math.sqrt((.89 * rim) ** 2 - high ** 2) - .004, 4), round(.46 * R, 4))
     return link
 
 
@@ -482,20 +482,31 @@ def driver(m, c: Cabin, floor, at, wheel, dash, k=1.0, stick=True, feet=0.0):
     w = (c.y1 - c.y0) / 2 - .058
     m.add(rbox("CAB FLOOR", "rubber", (abs(x1 - x0), 2 * w, .024), ((x0 + x1) / 2, c.mid - .008, floor[2]), .006 if m.near else 0, 1 if m.near else 0))
     if at[1] - floor[2] > .03:
-        m.add(rbox("SEAT BOX", "plastic", (.46 * k, .46 * k, at[1] - floor[2] - .006), (at[0] + .02, y, (at[1] + floor[2]) / 2 + .003), .02 if m.near else 0, 4 if m.close else 1 if m.near else 0))
-    m.add(seat((at[0], y, at[1]), 0.0, k), wheel_column((wheel[0], y, wheel[1]), 0.0, max(.18, (wheel[1] - max(q[1] for q in dash[0]) + .05) / .8)))
+        d, za, zb = .23 * k, floor[2] + .010, at[1] - .003               # as deep as the cab's sloping back leaves it
+        back = cross([(at[0] + .02 - d, za), (at[0] + .02 + d, za), (at[0] + .02 + d, zb), (at[0] + .02 - d, zb)]) ^ cross(c.line).offset(-.035, K.m3.JoinType.Miter, 4.0)
+        m.add(*(slab("SEAT BOX", "plastic", rounded(o, .02, 3) if m.close else o, SIDE, y - d, y + d, .010 if m.near else 0) for o in back.to_polygons()[:1]))
+    m.add(seat((at[0], y, at[1]), 0.0, k), [p for p in wheel_column((wheel[0], y, wheel[1]), 0.0, .2) if p.name != "COLUMN"])
+    # the column: out of the wheel as it leans, on into the dash
+    D, w0 = np.asarray(dash[0], float), np.asarray(wheel, float)
+    i = int(np.argmax(D @ (-.6, .8)))
+    into = D[i] * .55 + D.mean(0) * .45
+    P = [w0 + np.array((.50, -.866)) * .012, w0 + np.array((.50, -.866)) * .11, into]
+    m.add(tube("COLUMN", "plastic", [(a, y, b) for a, b in P], [.032, .038, .040], 16 if m.close else 8))
     if m.light:
         return
     d = ext(smooth(*dash, .016), SIDE, c.y0 + .040, c.y1 - .062, .020)
     m.add(poured("DASH", "plastic", d, .013 if m.close else .02, tol=2, even=4))
     x, z = wheel
-    m.add(slab("CLOCKS", "gloss", rect(-.10, -.045, .10, .045, .012, 4), FLAT, 0, .004, .001).moved(*_facing((x + .235, y, z - .09), (-.80, 0, .60)))) if m.close else None
-    m.add(pedals((x + .16, y - feet, floor[2] + .012)))
+    if m.close:                                                        # the clocks in their hood on the dash's upper edge
+        p = D[int(np.argmax(D @ (-.8, .6)))] + np.array((-.8, .6)) * .012
+        U = _facing((float(p[0]), y, float(p[1])), (-.80, 0, .60))
+        m.add(slab("CLOCK HOOD", "plastic", rect(-.112, -.057, .112, .057, .016, 4), FLAT, -.075, .001, .004).moved(*U), slab("CLOCKS", "gloss", rect(-.10, -.045, .10, .045, .012, 4), FLAT, 0, .004, .001).moved(*U))
+    m.add(pedals((x + .16, y - feet, floor[2] - .022)))
     if stick:
         xs, yb = at[0] + .20, c.y0 + .040
         m.add(poured("CONSOLE", "plastic", ext(smooth([(xs + .16, floor[2] + .01), (xs + .18, at[1] + .22 * k), (xs + .10, at[1] + .31 * k), (xs - .40, at[1] + .30 * k), (xs - .40, floor[2] + .01)], [.02, .06, .05, .03, .02], .014), SIDE, yb, yb + .105, .018), .012, tol=2, even=4))
         b = np.array([xs - .02, yb + .054, at[1] + .30 * k])
-        m.add(revolve("LEVER BOOT", "rubber", [(0, .048), (.013, .046), (.016, .038), (.025, .034), (.022, .026), (.033, .020), (.030, .012), (.040, .006), (.042, 0), (0, 0)], 20 if m.close else 10, "z").moved(t=b),
+        m.add(revolve("LEVER BOOT", "rubber", [(0, 0), (.042, 0), (.040, .006), (.030, .012), (.033, .020), (.022, .026), (.025, .034), (.016, .038), (.013, .046), (0, .048)], 20 if m.close else 10, "z").moved(t=b),
               tube("LEVER", "plastic", [b + [0, 0, .04], b + [-.006, 0, .100], b + [-.004, 0, .155]], [.012, .018, .021], 14 if m.close else 8))
 
 
@@ -851,7 +862,7 @@ def side_cab(m, v):
     x, z, y = q.x(-.70), q.z(1.42), c.wall(q.z(1.42))
     mirror(m, (x + .10, y + .15, z), (-1, -.25, 0), .15, .25, [(x + .05, y - .012, z - .10), (x + .10, y + .08, z - .10), (x + .12, y + .15, z - .06), (x + .12, y + .15, z)])
     if m.near:
-        m.add(tube("GRIP", "blackpaint", bent([(q.x(-1.952), y + .004, z + .13), (q.x(-2.02), y + .004, z + .11), (q.x(-2.04), y + .004, z - .13), (q.x(-1.975), y + .004, z - .16)], .04), .012, 12 if m.close else 7))
+        m.add(tube("GRIP", "blackpaint", bent([(q.x(-1.935), y - .004, z + .13), (q.x(-2.02), y + .004, z + .11), (q.x(-2.04), y + .004, z - .13), (q.x(-1.955), y - .004, z - .16)], .04), .012, 12 if m.close else 7))
 
 
 def side_mounts(v):
@@ -899,7 +910,7 @@ def small_cab(m, v):
     """The smallest one's cab: black, its lower pane cut round the front wheel, a grab rail behind."""
     q, c = small_fit(v), small_cabin(v)
     cab(m, v, c)
-    driver(m, c, (q.x(-.52), q.x(-1.10), q.z(.40)), (q.x(-.93), q.z(.62)), (q.x(-.47), q.z(1.20)),
+    driver(m, c, (q.x(-.52), q.x(-1.10), q.z(.40)), (q.x(-.88), q.z(.62)), (q.x(-.44), q.z(1.20)),
            (q([(-.06, .92), (-.10, 1.06), (-.24, 1.13), (-.33, 1.09), (-.30, 1.0), (-.34, .90), (-.30, .87)]), [.03, .04, .06, .03, .05, .04, .03]), .84, feet=.38 * max(1.56 - v.width, 0.0))
     yy = c.wall(q.z(1.4))
     mirror(m, (q.x(-.08), yy + .16, q.z(1.42)), (-1, -.25, 0), .13, .24, [(q.x(-.12), yy - .012, q.z(1.30)), (q.x(-.06), yy + .10, q.z(1.30)), (q.x(-.05), yy + .16, q.z(1.34)), (q.x(-.05), yy + .16, q.z(1.42))])

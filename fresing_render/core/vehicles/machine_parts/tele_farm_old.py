@@ -58,7 +58,7 @@ def farm_old(m, v):
             m.add(rbox("HOOD LATCH", "rubber", (.030, .016, .110), (q.x(x), -w + .096, q.z(.80)), .005, 2 if m.close else 1), rbox("HOOD LATCH", "zinc", (.042, .012, .018), (q.x(x), -w + .094, q.z(.86)), .003, 1))
         # ---- the intake with its bowl
         x, y, z = q.x(-1.08), yr - .20, q.z(1.31)
-        m.add(tube("INTAKE", "blackpaint", [(x, y, z - .06), (x, y, z + .17)], .034, 20 if m.close else 10), revolve("PRE CLEANER", "black", [(0, .30), (.040, .295), (.070, .275), (.078, .235), (.078, .185), (.066, .165), (.036, .160), (0, .160)], 32 if m.close else 14, "z").moved(t=(x, y, z)))
+        m.add(tube("INTAKE", "blackpaint", [(x, y, z - .06), (x, y, z + .17)], .034, 20 if m.close else 10), revolve("PRE CLEANER", "black", [(0, .160), (.036, .160), (.066, .165), (.078, .185), (.078, .235), (.070, .275), (.040, .295), (0, .30)], 32 if m.close else 14, "z").moved(t=(x, y, z)))
         m.add(turned("TANK CAP", "zinc", [(0, .030), (.034, .030), (.040, .024), (.040, -.02), (0, -.02)], 24).moved(np.array([[1.0, 0, 0], [0, -1.0, 0], [0, 0, -1.0]]), (q.x(-1.62), -w + .131, q.z(.66))))
     # ---- left: the fuel tank and the steps
     tank = q([(-.86, .50), (-.86, .985), (-1.16, .985), (-1.16, .50)])
@@ -90,7 +90,7 @@ def lamps(m, v, x, y, z, left, right):
         r = .075
         n = 40 if m.close else 18 if m.near else 7
         m.add(revolve("HEAD LAMP", "black", [(0, -.105), (r * .45, -.098), (r * .82, -.070), (r * 1.02, -.030), (r * 1.06, 0), (r * .98, .004), (r * .92, -.004), (0, -.004)], n, "x").moved(t=(x, s * y, z)),
-              tagged(revolve("HEAD LAMP GLASS", "lens_glass", [(0, .012), (r * .5, .010), (r * .90, .001), (r * .90, -.003), (0, -.003)], n, "x").moved(t=(x, s * y, z)), f"dipped.{t}", "face"))
+              tagged(revolve("HEAD LAMP GLASS", "lens_glass", [(0, -.003), (r * .90, -.003), (r * .90, .001), (r * .5, .010), (0, .012)], n, "x").moved(t=(x, s * y, z)), f"dipped.{t}", "face"))
         m.lamps.append(S.Lamp(f"dipped.{t}", "dipped", (x + .012, s * y, z), (1.0, 0, -.04), 2 * r, 2 * r))
         yy = s * (y + .135)
         m.add(rbox("FRONT INDICATOR", "black", (.045, .080, .080), (x - .035, yy, z), .008 if m.near else 0, 2 if m.close else 1 if m.near else 0), tagged(rbox("FRONT INDICATOR", "lens_amber", (.020, .070, .070), (x - .012, yy, z), .006 if m.near else 0, 2 if m.close else 1 if m.near else 0), f"turn.{t}", "face"))
