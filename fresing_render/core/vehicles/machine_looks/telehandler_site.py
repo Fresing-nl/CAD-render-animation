@@ -976,7 +976,7 @@ def rest(m, pose):
             m.parts.append(tube("LAMP ARM", "blackpaint", [(.60, s * .40, .95), (.60, s * .40, 1.25), (.60, s * .82, 1.88), (.60, s * 1.0, 1.88)], .02, 5))
             continue
         lamp_pod(m, f"dipped.{t}", at, (1, 0, -.05), (.175, .135, .080), "dipped", bow=False)
-        m.parts += [tube("LAMP ARM", "blackpaint", bent([(.560, s * .400, .930), (.560, s * .400, 1.240), (.600, s * .800, 1.885), (.605, s * 1.035, 1.885)], .09, 6), .021, 10), rbox("LAMP FOOT", "blackpaint", (.100, .200, .016), (.560, s * .350, .985), .004, 1),
+        m.parts += [tube("LAMP ARM", "blackpaint", bent([(.560, s * .400, .930), (.560, s * .400, 1.240), (.600, s * .800, 1.885), (.605, s * 1.035, 1.885)], .09, 6), .021, 12), rbox("LAMP FOOT", "blackpaint", (.100, .200, .016), (.560, s * .350, .985), .004, 1),
                     tube("LAMP ARM", "blackpaint", [(.600, s * 1.035, 1.885), (.650, s * 1.035, 1.885)], .024, 14)]
         l_ = f"turn.{t}"
         m.parts += [rbox("FRONT INDICATOR", "black", (.040, .060, .075), (.655, s * 1.151, 1.885), .010, 1), tagged(rbox("FRONT INDICATOR", "lens_amber", (.018, .052, .066), (.678, s * 1.151, 1.885), .008, 1), l_, "face")]
@@ -1053,13 +1053,13 @@ def _true(p, least=.72):
 
 def lean(p, least=250, body=(.0002, 2.5), rest=(.0004, 4.5)):
     """A finished piece without the triangles that neither its shape (.3 mm) nor its shine needs: they pay for what one does see."""
-    if p is None or len(p.T) < least or p.uv is not None or p.name.startswith(("FORK", "HEAD", "STEERING WHEEL")):       # (their light shows every step)
+    if p is None or len(p.T) < least or p.uv is not None or p.name.startswith(("FORK", "HEAD ", "STEERING WHEEL")):       # (their light shows every step)
         return p
-    if p.name in ("CAB", "CAB SKIRT", "MIRROR"):
-        most = {"CAB": 12200, "MIRROR": 760}.get(p.name, 2500)
+    most = {"CAB": 12200, "CAB SKIRT": 2500, "MIRROR": 760, "HEAD": 4500, "LEG RAM EYE": 280, "TIP RAM EYE": 280, "TANK": 2300, "ENGINE COVER": 5900}.get(p.name)
+    if most:
         return thinned(p, most / len(p.T)) if len(p.T) > most else p
     from ..machine_parts.truck_small_hidden import sleeked
-    body = (.0002, 2.1) if p.name in ("COUNTERWEIGHT", "ENGINE COVER") and body[1] < 3 else body
+    body = (.0002, 2.1) if p.name == "COUNTERWEIGHT" and body[1] < 3 else body
     q = sleeked(p, *(body if p.mat == "body" else rest))
     return q if len(q.T) < .97 * len(p.T) else p
 
