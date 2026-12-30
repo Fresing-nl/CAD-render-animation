@@ -172,3 +172,47 @@ def test_from_window_to_film_and_sheet(registered, case, tmp_path, monkeypatch):
         sc.frame_set(1)
         assert LP.stale(sc)
         assert "0.60 m above" in _by(LP.P.Row.from_dict(r) for r in LP.check(sc)["rows"])["GND"].words
+
+
+def test_three_ship_cranes_keep_their_own_loads(registered):
+    from fresing_render.blender import lifting as BL, winch_sea_example as X, workspaces
+    bpy.ops.wm.read_homefile(use_empty=True)
+    sc = bpy.context.scene
+    workspaces.use_all(sc)
+    names = X.set_up(sc)
+    X.limits(sc)
+    a = sc.fresing.animations.add()
+    a.name, a.fps, a.tail = "Checks at sea", "25", 8.0
+    X.add_lift(sc, a, names)
+    plan = BL.plan(sc)
+    before = plan.crane_index, plan.load_index
+    words, _ = X.check_summary(sc, a.name)
+    assert "Off" in words and "Passive" in words and "Active" in words
+    assert (plan.crane_index, plan.load_index) == before
+    for i, crane in enumerate(plan.cranes):
+        assert bpy.ops.fresing.lifting_select(index=i) == {"FINISHED"}
+        assert BL.active_load(sc).hung_on == crane.name
+
+
+def test_check_the_copied_deck_again_under_the_beam(registered):
+    """Force the live landing lookup to read the deck while the load rests on it."""
+    import test_lifting_today_0962 as D
+    from fresing_render.blender import lifting_landing as LG, lifting_path as LP
+    lift, point = D.G.cad_beam_onto_a_bed()
+    sc, bed = lift.sc, D._bed(lift)
+    coll = bpy.data.collections.new("Deck")
+    for group in list(bed.users_collection):
+        group.objects.unlink(bed)
+    coll.objects.link(bed)
+    copy = bpy.data.objects.new("Deck copy", None)
+    copy.instance_type, copy.instance_collection = "COLLECTION", coll
+    sc.collection.objects.link(copy)
+    D.T._update()
+    lift.propose(point)
+    assert D._ground(D._checked(lift)["rows"]) is None
+    LG._SEEN.clear()
+    assert not LG.look_live(sc, lift.ld)
+    copy.location.z -= 0.4
+    D.T._update()
+    gnd = _by(LP.live_rows(sc, lift.c, lift.ld, force=True))["GND"]
+    assert "0.40 m above" in gnd.value

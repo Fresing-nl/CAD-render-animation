@@ -385,13 +385,14 @@ def test_use_the_new_one_replaces_the_copy_and_an_old_project_is_unchanged(scene
 
 
 def test_no_own_gear_keeps_an_old_load_s_hang_key(scene):
-    """An old project without own gear: the hang's key is what it was (no "changed since it was hung")."""
+    """Even without own gear the hang records its inputs. Older rules require a new hang."""
     from fresing_render.blender import lifting as BL
     from fresing_render.blender import lifting_rig as RG
     ld = BL.new_box(scene, (2.0, 1.0, 1.0), 1.0, location=(6.0, 0.0, 0.0), name="Box")
     key = RG._key(scene, ld)
     assert key[-1] == ["rules", RG.RULES]                       # task 0962: the rules it was hung by, always last
-    assert len(key) == 11 and json.loads(json.dumps(key))[5] == ""
+    assert key[-2][0] == "inputs"
+    assert len(key) == 12 and json.loads(json.dumps(key))[5] == ""
 
 
 def test_an_item_without_a_model_keeps_the_boxes(scene):

@@ -525,7 +525,7 @@ class FRESING_OT_lifting_select(bpy.types.Operator):
         return _ok(context)
 
     def execute(self, context):
-        lifting.plan(context.scene).crane_index = self.index
+        lifting.select_crane(context.scene, self.index)
         return {"FINISHED"}
 
 
