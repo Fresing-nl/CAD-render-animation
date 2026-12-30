@@ -51,10 +51,11 @@ def bake(k, b, f0, f1) -> None:
         sequence.bake_step(scene, animation._Reversed(apart, b.start, d_rev), f0, seq_keys(k))
         f0 = min(animation.frame_of(anim, b.start + d_rev), f1)
     _joints(k, b, values, f0, f1)
-    for name in objs:
-        d_from = ostate.get(name, ident)
-        if any(abs(d_from[r][c] - ident[r][c]) > 1e-9 for r in range(4) for c in range(4)):
-            k.object_move(name, d_from, ident, f0, f1, b.easing)
+    home = _views_home(k, scope)
+    for name in dict.fromkeys(list(objs) + list(home)):
+        d_from, d_to = ostate.get(name, ident), home.get(name, ident)
+        if any(abs(d_from[r][c] - d_to[r][c]) > 1e-9 for r in range(4) for c in range(4)):
+            k.object_move(name, d_from, d_to, f0, f1, b.easing)
         # a part an Assembly sequence took apart is home again: the Take aparts inside this step's scope
         # are undone; one round it, still open, now finds it at its CAD place (task 0162)
         stack = seq_home.get(name)
@@ -62,6 +63,33 @@ def bake(k, b, f0, f1) -> None:
             stack[:] = [(u, ident.copy()) for u, _d in stack if not inside(u)]
         if not stack:
             seq_home.pop(name, None)
+
+
+def _views_home(k, scope) -> dict:
+    """{object name: its place} once the pieces of ``scope`` an exploded view moved are home and the others still stand
+    where the view put them (task 1000a): a joint's holder goes back by the ways of those pieces only."""
+    from .. import build, xview_places
+    left = getattr(k, "xviews_left", None)
+    if left is None or not left.at:
+        return {}
+    if scope is None:                                   # (the whole model: everything goes to its CAD place)
+        left.at.clear()
+        return {}
+    left.drop_moved(k.place_now, k.differs)
+    names = {scope.name} | {o.name for o in k.tree.descendants(scope)}
+    back = {u for u in left.at if left.mdl.by_uid[u].name in names}
+    out = {}
+    for it in left.keep(xview_places.items(left.mdl, "", left.plan(), left.spins(), kinds=left.kinds())):
+        if it.ob.name not in left.stand or not any(u in back for _v, u in it.steps):
+            continue
+        try:
+            rinv = build.rest_basis(it.ob).inverted()
+        except ValueError:
+            continue
+        out[it.ob.name] = left.stand[it.ob.name] = rinv @ it.at(lambda u: 0.0 if u in back else left.share(u))
+    for u in back:
+        del left.at[u]
+    return out
 
 
 def _inside(uids, scope):

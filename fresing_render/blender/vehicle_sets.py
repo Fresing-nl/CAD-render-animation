@@ -287,7 +287,7 @@ def lanes(road) -> list:
     """[(name, line in its driving direction, is it the outer lane?)]."""
     from ..core import roads as R
     per = max(road.lanes // 2, 1)
-    return [(f"{road.id} {k}", R.lane_line(road, k), abs(k) == per) for k in ([1] if road.lanes == 1 else [*range(1, per + 1), *range(-1, -per - 1, -1)])]
+    return [(f"{road.id} {k}", R.lane_line(road, k), R.outer_lane(road, k)) for k in ([1] if road.lanes == 1 else [*range(1, per + 1), *range(-1, -per - 1, -1)])]
 
 
 def near_lane(scene, x: float, y: float, reach: float = 2.5):

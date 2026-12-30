@@ -189,7 +189,8 @@ def test_page_opens_in_a_browser(tmp_path):
     if not _browser():
         page = open(out["html"], encoding="utf-8").read()
         for name in ("fr_math.js", "fr_page.js"):
-            assert env._read(name) in page       # (task 0736: fr_page.js without the lines of a workshop's page)
+            assert (env._read(name) if name != "fr_page.js" else env.page_script({"sky": {"colours": "true"}})) in page
+            #        (task 0736: fr_page.js without the lines of a workshop's page; 0855a: with a new project's colours)
         if shutil.which("node"):
             for name in ("fr_math.js", "fr_page.js"):
                 subprocess.run(["node", "--check", os.path.join(web3d.core.WEB_DIR, name)], check=True)

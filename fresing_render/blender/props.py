@@ -7333,8 +7333,9 @@ class FRPrint(bpy.types.PropertyGroup):
     inside: BoolProperty(name="Leave out what is hidden inside", default=True,
                          description="Parts nobody sees from outside (an engine in its house) are not printed")
     strip: BoolProperty(name="Gap test strip", default=True,
-                        description="Adds a small file with five discs and holes, gaps 0.1 to 0.5 mm: about half an hour of "
-                                    "printing that tells which gap your printer needs")
+                        description="Adds a small file with discs, a peg, your screws' own holes and a short slide, for gaps of "
+                                    "0.1 to 0.5 mm: one to one and a half hours of printing that tell which gap your "
+                                    "printer needs")
     base: BoolProperty(name="Base plate", default=False,
                        description="A plate under the model with its name, the scale and your logo")
     letters: EnumProperty(name="Letters", default="RAISED", items=[
@@ -7602,6 +7603,8 @@ class FRExplodedView(bpy.types.PropertyGroup):
                                       "twice as far). Press Explode to see it – pieces you moved stay where you put "
                                       "them")
     parts: CollectionProperty(type=FRExplodedPart)
+    start: StringProperty(name="Starts with", default="",      # task 1000a (Realistic; '' = filled in by the app)
+                          description="The ID of the piece the assembly starts with ('' = what the machine stands on)")
     # task 0480h: trail lines (additions only)
     trail: BoolProperty(name="Trail lines", default=False, update=_xv_trail_changed,
                         description="Draws a thin line from where each piece stands in its parent to where this view "
