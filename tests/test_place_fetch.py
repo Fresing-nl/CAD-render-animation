@@ -731,10 +731,12 @@ def test_old_temp_folders_go(srv, tmp_path):
 
 # ------------------------------------------------------------------------------------------------ the Dutch shore (0863c)
 
+SHORE = P.KEYS + P.COAST
+
 def test_a_dutch_shore_comes_in_by_itself(srv):
     sq = srv.shore()
     want = P.wants(sq, F.policy())
-    assert want == P.ALL_KEYS and [r["key"] for r in F.question(sq, want)["rows"]] == list(want)
+    assert want == SHORE and [r["key"] for r in F.question(sq, want)["rows"]] == list(want)
     j = fetch(want, sq)
     assert j.state == "done" and not j.note, j.error
     asked = {p.split("?")[0].split("/")[1] for p in srv.paths("coast")}
@@ -755,28 +757,119 @@ def test_no_shore_in_the_square_asks_the_dutch_servers_nothing(srv):
     d = json.loads(srv.map)
     d["elements"] = [e for e in d["elements"] if e.get("tags", {}).get("natural") != "coastline"]
     srv.map = json.dumps(d).encode()
-    j = fetch(P.ALL_KEYS, sq)
+    j = fetch(SHORE, sq)
     assert j.state == "done" and not srv.paths("coast") and j.kept.coast is None and j.kept.heights is not None
     assert not any("AHN" in c for c in j.kept.credits())
     n = len(srv.seen)
-    assert fetch(P.ALL_KEYS, sq).state == "done" and len(srv.seen) == n       # that it was looked at is kept
+    assert fetch(SHORE, sq).state == "done" and len(srv.seen) == n       # that it was looked at is kept
 
 
 def test_a_dutch_server_that_is_down_does_not_stop_the_place(srv):
     sq = srv.shore()
     srv.play["coast_bed"] = [("code", 500)]
-    j = fetch(P.ALL_KEYS, sq)
+    j = fetch(SHORE, sq)
     assert j.state == "done" and "sea bed" in j.note and "without it" in j.note
     assert j.kept.coast is not None and j.kept.coast[1] is None and j.kept.make().coast.share(1) > 0.2
-    j = fetch(P.ALL_KEYS, sq)                                                # the next time only that one is asked for
+    j = fetch(SHORE, sq)                                                # the next time only that one is asked for
     assert j.state == "done" and not j.note and j.kept.coast[1] is not None
 
 
 def test_only_near_the_shore_and_never_past_the_organisations_own_servers():
     near, inland = P.Square.of(52.10, 4.26, 800), P.Square.of(52.09, 5.12, 800)
-    assert P.wants(near) == P.ALL_KEYS and P.wants(inland) == P.KEYS and P.wants(SQ) == P.KEYS
+    assert P.wants(near) == SHORE + ("nl_land",) and P.wants(inland) == P.KEYS + ("nl_land",) and P.wants(SQ) == P.KEYS
     own = {k: "https://maps.example/" for k in P.KEYS}
     assert P.wants(near, P.Policy("on", own)) == P.KEYS
-    assert P.wants(near, P.Policy("on", {**own, **{k: "https://maps.example/" for k in P.COAST}})) == P.ALL_KEYS
+    assert P.wants(near, P.Policy("on", {**own, **{k: "https://maps.example/" for k in P.COAST}})) == SHORE
     assert P.allowed(P.coast_plan(near).land_addresses()[0], "coast_land") and P.allowed(
         P.place_nl.BED_SOURCE.address, "coast_bed")
+
+
+# ---------------------------------------------------------------------------------------- the Netherlands in detail (0863f)
+
+def test_the_fine_ground_and_the_photo_come_in(srv):
+    sq = srv.polder()
+    want = P.wants(sq, F.policy(), photo=True)
+    assert want == P.KEYS + P.NL and "nl_photo" not in P.wants(sq, F.policy())
+    j = fetch(want, sq)
+    assert j.state == "done" and not j.note, j.error or j.note
+    assert j.kept.fine and j.kept.photo is not None and not any("WorldDEM" in c for c in j.kept.credits())
+    assert float(j.kept.heights.max()) < 8.0                                  # (the 30 m heights say 40 m here)
+    assert srv.most == 1 and len(srv.paths("nl_photo")) == len(j.kept.photo.pieces)
+    n = len(srv.seen)
+    again = P.load(j.kept.folder)
+    assert np.array_equal(again.heights, j.kept.heights) and fetch(want, sq).state == "done" and len(srv.seen) == n
+
+
+def test_the_photo_ticked_later_asks_for_the_photo_alone(srv):
+    sq = srv.polder()
+    assert fetch(P.wants(sq, F.policy()), sq).state == "done" and not srv.paths("nl_photo")
+    n = len(srv.seen)
+    j = fetch(P.wants(sq, F.policy(), photo=True), sq)
+    assert j.state == "done" and j.kept.photo is not None
+    assert len(srv.seen) - n == len(srv.paths("nl_photo"))
+
+
+def test_a_new_row_wants_a_new_yes(srv):
+    """A user who agreed before these rows were there is asked again – and not for the photo until it is ticked."""
+    sq = srv.polder()
+    srv.use = "ask"
+    F.agree(P.KEYS + P.COAST)
+    want = P.wants(sq, F.policy())
+    assert F.question(sq, want)["ask"] and not F.question(sq, P.KEYS)["ask"]
+    with pytest.raises(F.Refused, match="Nothing is sent"):
+        F.start(scene(), sq, want)
+    assert not srv.seen
+    F.agree(want)
+    assert not F.question(sq, want)["ask"] and F.question(sq, P.wants(sq, F.policy(), photo=True))["ask"]
+
+
+XML = b"<?xml version='1.0'?><ServiceExceptionReport><ServiceException>Layer not defined</ServiceException></ServiceExceptionReport>"
+
+
+@pytest.mark.parametrize("key", ["nl_land", "nl_photo"])
+@pytest.mark.parametrize("how", [("code", 500), ("code", 404), "html", "half", ("raw", b""), ("raw", XML), "drop", ("big", 10 ** 12)],
+                         ids=str)
+def test_an_answer_that_cannot_be_used_leaves_the_place_as_it_was_before(srv, key, how):
+    sq = srv.polder()
+    srv.play[key] = [how]
+    j = fetch(P.wants(sq, F.policy(), photo=True), sq)
+    assert j.state == "done", j.error
+    said = {"nl_land": "30 m heights", "nl_photo": "without the photo"}[key]
+    assert said in j.note and "Get it again" in j.note and key not in {s["key"] for s in j.kept.sources}
+    if key == "nl_land":
+        assert not j.kept.fine and float(j.kept.heights.min()) == 40.0
+        assert any("WorldDEM" in c for c in j.kept.credits()) and not any("AHN" in c for c in j.kept.credits())
+    else:
+        assert j.kept.fine and j.kept.photo is None
+    assert j.kept.make().counts["buildings"] > 3
+    j = fetch(P.wants(sq, F.policy(), photo=True), sq)                       # the next time only that one is asked for
+    assert j.state == "done" and not j.note and key in {s["key"] for s in j.kept.sources}
+
+
+@pytest.mark.parametrize("key", ["nl_land", "nl_photo"])
+def test_cancel_while_the_dutch_servers_answer(srv, key):
+    sq = srv.polder()
+    srv.play[key] = ["hang"]
+    j = F.start(scene(), sq, P.wants(sq, F.policy(), photo=True))
+    SV.until(lambda: srv.paths(key))
+    assert F.cancel()
+    j._thread.join(3)
+    assert not j._thread.is_alive() and j.state == "cancelled" and not F.folder(scene())
+
+
+def test_the_shores_heights_are_not_fetched_twice(srv):
+    sq = srv.shore()
+    srv.dutch = "dyke village"
+    j = fetch(SHORE + ("nl_land",), sq)
+    assert j.state == "done" and j.kept.coast is not None and srv.paths("coast_land") and not srv.paths("nl_land")
+    assert sum("AHN" in c for c in j.kept.credits()) == 1
+
+
+def test_half_in_belgium_asks_nothing_more(srv):
+    srv.dutch = "dyke village"
+    a = P.place_nl._border()[1]
+    for x, y in (a[100], a[len(a) // 2], a[-3]):                              # (on the border with Belgium, Germany, at Baarle)
+        at = [float(v) for v in P.place_nl.from_rd(x, y)]
+        sq = P.Square.of(*at, 800.0)
+        assert not set(P.NL) & set(P.wants(sq, F.policy(), photo=True)), at
+        assert not set(P.NL) & {r["key"] for r in F.question(sq, P.wants(sq, F.policy(), photo=True))["rows"]}

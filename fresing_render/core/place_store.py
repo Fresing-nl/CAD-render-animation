@@ -43,7 +43,7 @@ CREDITS_TXT = "CREDITS.txt"
 FOLDER_END = "_place"
 STAGE = ".new-"                         # the folder new files wait in, inside the place's folder
 MAP_FILE = "map.json.gz"                # (in the folder with the first 8 characters of its checksum in the name)
-OURS = re.compile(r"(map|heights|cover|coast_land|coast_bed)-[A-Za-z0-9-]{1,30}\.(json\.gz|zip)")
+OURS = re.compile(r"(map|heights|cover|coast_land|coast_bed|nl_land|nl_roofs|nl_photo)-[A-Za-z0-9-]{1,30}\.(json\.gz|zip|jpg)")
 FILE_MOST = 400_000_000                 # bytes of one kept file
 POINTS_MOST = 16_000_000                # points read from the height file at once; a bigger square is read coarser
 
@@ -110,10 +110,23 @@ SOURCES = (
            "Rijkswaterstaat's public file store (downloads.rijkswaterstaatdata.nl)",
            "https://downloads.rijkswaterstaatdata.nl/bodemhoogte_20mtr/", "Sea bed: Rijkswaterstaat", "data.overheid.nl",
            "CC0 1.0", "", "up to 2025"),
+    # task 0863f: the Netherlands in detail (``place_nl``). Only asked of a square that lies in the country altogether
+    Source("nl_land", "Netherlands: heights of the ground, 0.5 m",
+           "the corners of the square in metres of the Dutch grid", "dykes, ditches and mounds as they are",
+           "the Dutch government's map service (PDOK, service.pdok.nl)",
+           "https://service.pdok.nl/rws/ahn/wcs/", "Land heights: AHN", "ahn.nl", "CC0 1.0", "", "2020 to 2022"),
+    Source("nl_photo", "Netherlands: photo from above, 25 cm",
+           "the corners of the square in metres of the Dutch grid", "how the ground looks from the air",
+           "the Dutch government's map service (PDOK, service.pdok.nl)",
+           "https://service.pdok.nl/hwh/luchtfotorgb/wms/", "Photo from above: Beeldmateriaal Nederland", "pdok.nl",
+           "Creative Commons Attribution 4.0 (CC BY 4.0)", "", "summer 2025"),
 )
 COAST = ("coast_land", "coast_bed")
+PHOTO = "nl_photo"
+NL = ("nl_land", PHOTO)
 ALL_KEYS = tuple(s.key for s in SOURCES)
-KEYS = tuple(k for k in ALL_KEYS if k not in COAST)        # what every place needs
+KEYS = tuple(k for k in ALL_KEYS if k not in COAST + NL)   # what every place needs
+MAYBE = COAST + NL                      # a place can be made without these: one that fails is said, never in the way
 SHORE_KM = 40.0                         # km from the nearest tide gauge: further inland no Dutch shore is asked for
 BY_KEY = {s.key: s for s in SOURCES}
 NEVER_SENT = "Never sent: your project, your model, file or part names, your name, an account."
@@ -295,9 +308,11 @@ def expect(sq: Square, want=KEYS) -> Expect:
     side = math.sqrt(sq.km2)
     mb = (0.3 + 0.35 * sq.km2 if "map" in want else 0) + (3.0 + 0.3 * side if "heights" in want else 0) + (
         0.5 + 0.07 * side if "cover" in want else 0)
-    if set(COAST) & set(want):
+    if set(MAYBE) & set(want):
         p = coast_plan(sq)
-        mb += p.land_mb + p.bed_mb
+        mb += (p.land_mb + p.bed_mb if COAST[0] in want else 0) + (0.75 * p.land_mb if "nl_land" in want and COAST[0] not in want
+                                                                   else 0)
+        mb += place_nl.photo_plan(p).mb if PHOTO in want else 0
     seconds = (10 + 2.0 * sq.km2 if "map" in want else 0) + 5 * sum(k in want for k in want if k != "map")
     level, size = real_place.size_words(sq.width, sq.depth)
     long = "half a minute" if seconds <= 40 else "a minute" if seconds <= 80 else f"{math.ceil(seconds / 60)} minutes"
@@ -349,13 +364,34 @@ def _corner(lat: int, lon: int, digits: str = "") -> tuple:
     return f"{'N' if lat >= 0 else 'S'}{abs(lat):02d}{digits}", f"{'E' if lon >= 0 else 'W'}{abs(lon):03d}{digits}"
 
 
-def wants(sq: Square, pol: Policy | None = None) -> tuple:
-    """The sources of this square: ``KEYS``, near the Dutch shore ``COAST`` too. An organisation with servers of its own is
-    asked for nothing else: without its own ones for the shore the heights every place has are used."""
+def wants(sq: Square, pol: Policy | None = None, photo: bool = False) -> tuple:
+    """The sources of this square: ``KEYS``, near the Dutch shore ``COAST`` too, in the Netherlands ``NL`` (the photo only
+    when it is wanted). An organisation with servers of its own is asked for nothing else: without its own ones the heights
+    every place has are used."""
     pol = pol or Policy()
-    if pol.servers and not all(pol.own(k) for k in COAST):
-        return KEYS
-    return KEYS + COAST if _near_shore(sq) else KEYS
+    out = KEYS
+    if not (pol.servers and not all(pol.own(k) for k in COAST)) and _near_shore(sq):
+        out += COAST
+    if _dutch(sq):
+        out += tuple(k for k in NL if (photo or k != PHOTO) and (pol.own(k) or not pol.servers))
+    return out
+
+
+def has_photo(sq: Square, pol: Policy | None = None) -> bool:
+    """A photo from above can be had of this square."""
+    return PHOTO in wants(sq, pol, True)
+
+
+@functools.lru_cache(64)
+def _dutch(sq: Square) -> bool:
+    """The whole square lies in the Netherlands and is not too big for its fine heights."""
+    if not place_nl.whole(sq.lat, sq.lon, sq.width, sq.depth):
+        return False
+    try:
+        coast_plan(sq)
+    except place_nl.CoastError:
+        return False
+    return True
 
 
 @functools.lru_cache(64)                        # (a page asks at every redraw)
@@ -635,8 +671,13 @@ def _plausible(s: dict) -> bool:
         isinstance(f, dict) and _safe(f.get("name")) and number(f.get("bytes")) and number(f.get("whole", 0))
         for f in files) and isinstance(empty, list) and len(empty) < 1000 and all(
         isinstance(c, list) and len(c) == 2 and all(isinstance(v, int) and abs(v) <= 180 for v in c) for c in empty) and \
-        s.get("crs", 4326) in (4326, 3857) and all(
+        s.get("crs", 4326) in (4326, 3857) and (s["key"] != PHOTO or _photo_plausible(s)) and all(
         isinstance(s.get(k, ""), str) for k in ("title", "from", "date", "fetched", "credit", "link", "licence", "note"))
+
+
+def _photo_plausible(s: dict) -> bool:
+    """The photo's pieces must be the ones this app asks for: how many there are is all the list says of them."""
+    return len(s["files"]) <= 100 and all(f["name"].endswith(".jpg") for f in s["files"])
 
 
 def look(folder: str, sq: Square | None = None, want=()) -> bool:
@@ -798,6 +839,8 @@ class Kept:
     sources: list = field(default_factory=list)
     folder: str = ""
     coast: tuple | None = None                  # the Dutch shore: (land, bed), either None when it was not to be had
+    fine: bool = False                          # the heights are the Netherlands' own fine ones (task 0863f)
+    photo: "place_nl.Photo | None" = None       # the photo from above, when it was fetched
 
     def make(self, water="mean", **more) -> "real_place.Place":
         """The place in the Outdoor tab's own data (``real_place.make``). ``water``: on a Dutch shore where the sea stands –
@@ -811,9 +854,17 @@ class Kept:
         pl.notes[:0] = [n for n in self.notes if n not in pl.notes]
         return pl
 
-    def credits(self) -> list:
-        """(On a measured shore the 30 m heights are not used: their line is left out.)"""
-        return credit_lines([s for s in self.sources if self.coast is None or s.get("key") != "heights"])
+    def missing(self, want) -> tuple:
+        """Which of ``want`` were not fetched yet (a place from the user's own files misses nothing)."""
+        if any(s.get("own_file") for s in self.sources):
+            return ()
+        have = {s.get("key") for s in self.sources}
+        return tuple(k for k in want if k not in have)
+
+    def credits(self, photo: bool = False) -> list:
+        """The lines of what the place is made from: not the 30 m heights where finer ones were used, the photo's only when it
+        lies on the ground (``photo``)."""
+        return used_lines(self.sources, self.coast is not None or self.fine, photo and self.photo is not None)
 
 
 def load(folder: str) -> Kept:
@@ -844,10 +895,23 @@ def assemble(sq: Square, gots, folder: str = "", known_map: mapdata.MapData | No
                 sheets.add(Pieces.from_bytes(g.files[f["name"]], whole or 0).answer(ask))
             both.append(sheets if g is not None and g.files else None)
         k.coast = tuple(both)
+    if PHOTO in by and by[PHOTO].files:
+        plan = place_nl.photo_plan(coast_plan(sq))
+        if len(by[PHOTO].files) == len(plan.boxes):
+            k.photo = place_nl.Photo(plan, list(by[PHOTO].files.values()))
+    if k.coast is None and "nl_land" in by and by["nl_land"].files:
+        g, sheets = by["nl_land"], geotiff.Heights(coast_plan(sq).area)
+        for f in g.about["files"]:
+            whole = int(f.get("whole") or 0) or None
+            sheets.add(Pieces.from_bytes(g.files[f["name"]], whole or 0).answer(coast_plan(sq).land(whole)))
+        z, notes = place_nl.inland(coast_plan(sq), sheets)
+        k.notes += notes
+        if z is not None:
+            k.heights, k.surface, k.fine = z, False, True
     coarse = None                               # the land cover at the points the heights are read at
     for key in ("cover", "heights"):
         g = by.get(key)
-        if g is None:
+        if g is None or key == "heights" and k.fine:
             continue
         whole = {f["name"]: int(f.get("whole") or 0) for f in g.about["files"]}
         crs = int(g.about.get("crs") or 4326)
@@ -872,12 +936,19 @@ def credit_lines(sources) -> list:
     """The lines a picture, a film or a page made with this place carries – one per source, in the table's order."""
     out = []
     for s in sources:
-        if s.get("key") in COAST and not s.get("files"):
+        if s.get("key") in MAYBE and not s.get("files"):
             continue                            # (the square has no shore: nothing of it was used)
         line = str(s.get("credit") or "") + (f" ({s['link']})" if s.get("link") else "")
         if line and line not in out:
             out.append(line)
     return out
+
+
+def used_lines(sources, finer: bool = False, photo: bool = False) -> list:
+    """``credit_lines`` of what a place was made from: ``finer`` = the Netherlands' own heights stand in for the 30 m ones,
+    ``photo`` = the photo lies on the ground."""
+    return credit_lines([s for s in sources if not (finer and s.get("key") == "heights")
+                         and not (s.get("key") == PHOTO and not photo)])
 
 
 def credits_text(data: dict) -> str:

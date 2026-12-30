@@ -453,7 +453,7 @@ def _real_place(data: dict, notes: list) -> tuple:
         return "off", out
     for k, url in raw.items():
         if k not in place_store.BY_KEY:
-            notes.append(f"Left out the real-place server '{k}' (known: {', '.join(place_store.KEYS)})")
+            notes.append(f"Left out the real-place server '{k}' (known: {', '.join(place_store.ALL_KEYS)})")
             continue
         try:
             out[k] = place_store.server_address(url)

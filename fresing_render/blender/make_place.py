@@ -57,6 +57,7 @@ class Job:
         self.scene_uid = scene.session_uid
         self.make, self.square, self.country, self.region = make, square, country, region
         self.on_done, self.credit = on_done, credit
+        self.photo = None                       # the photo from above for its ground (task 0863f)
         self.state, self.words, self.share, self.error = "running", "Starting", 0.0, ""
         self.ready: PF.Ready | None = None
         self.result: dict = {}
@@ -155,21 +156,23 @@ def _check(scene) -> None:
         raise PlaceRefused("This is the Client view: nothing in the project can be changed")
 
 
-def start(scene, make, square=None, country=None, region=None, on_done=None, credit=()) -> Job:
+def start(scene, make, square=None, country=None, region=None, on_done=None, credit=(), photo=None) -> Job:
     """Make a place in the background; ``make()`` gives the ``Place`` (``place_store.Kept.make``). ``PlaceRefused`` when it
-    may not start. ``on_done(job)`` in the main thread when it stands."""
+    may not start. ``on_done(job)`` in the main thread when it stands. ``photo`` = the photo from above for its ground
+    (``place_nl.Photo``)."""
     _check(scene)
     TIMES.clear()
     j = _JOB[0] = Job(scene, make, square, country, region, on_done, credit)
+    j.photo = photo
     j._thread.start()
     if not bpy.app.background and not bpy.app.timers.is_registered(tick):
         bpy.app.timers.register(tick, first_interval=TICK)
     return j
 
 
-def make_now(scene, make, square=None, country=None, region=None, credit=()) -> dict:
+def make_now(scene, make, square=None, country=None, region=None, credit=(), photo=None) -> dict:
     """The same in one go; returns the job's result. ``PlaceRefused`` in words when it could not."""
-    j = start(scene, make, square, country, region, None, credit)
+    j = start(scene, make, square, country, region, None, credit, photo)
     j._thread.join()
     while j.running:
         step(j)
@@ -511,7 +514,7 @@ def _after(scene, j: Job):
     of them is said and the others go on."""
     from . import maker_scatter, panel_cache
     from . import maker_terrain as MT
-    from . import surroundings
+    from . import place_photo, surroundings
     rd = j.ready
     pl, t = rd.place, rd.place.terrain
     words, faults = "Sky, sea and cameras", []
@@ -548,8 +551,27 @@ def _after(scene, j: Job):
         "credit": list(j.credit),
         "words": j.result["words"], "notes": (j.result["warnings"] + j.result["notes"])[:40],
         "stamp": _stamp(scene)})
+    if j.photo is not None:
+        do("The photo from above", set_photo, scene, j.photo)
+        if faults and faults[-1].startswith("The photo"):
+            j.result["warnings"].append(faults[-1])
+    else:
+        do("The last photo", place_photo.clear)
     do("The ground round the place", surroundings.refresh_ground, scene, t.tile_ids())
     yield words, 1.0
+
+
+def set_photo(scene, photo) -> bool:
+    """The photo from above on the ground of the place that stands (None = off it), and its line in the credits."""
+    from ..core import place_store
+    from . import place_photo
+    there = place_photo.apply(scene, photo)
+    d, line = made(scene), place_store.credit_lines([{"credit": place_store.BY_KEY[place_store.PHOTO].credit,
+                                                     "link": place_store.BY_KEY[place_store.PHOTO].link}])
+    if d:
+        d["credit"] = [c for c in d.get("credit") or () if c not in line] + (line if there else [])
+        scene[MADE] = json.dumps(d)
+    return there
 
 
 def _remember(scene) -> None:

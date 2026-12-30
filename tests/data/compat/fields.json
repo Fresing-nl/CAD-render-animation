@@ -9196,6 +9196,12 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRMaker.place_photo": {
+   "default": false,
+   "file": "blender/ops_real_place.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRMaker.place_stand": {
    "default": "LEVEL",
    "file": "blender/ops_real_place.py",
@@ -22939,6 +22945,12 @@
     "blender/ui_real_place.py"
    ],
    "kind": "name"
+  },
+  "fr_place_photo": {
+   "files": [
+    "blender/place_photo.py"
+   ],
+   "kind": "derived"
   },
   "fr_place_signed": {
    "files": [

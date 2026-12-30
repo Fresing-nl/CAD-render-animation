@@ -5,6 +5,7 @@ badly. Nothing here reaches the internet; every place, height and land cover is 
 ("busy", ("busy", 1), "slow", "cut", "html", …), then it answers well; ``.seen`` = [(method, path, headers, body)].
 """
 
+import functools
 import gzip
 import http.server
 import json
@@ -56,7 +57,8 @@ class Server:
         for _, path, (a, b) in P.files_of(sq, "cover"):
             self.files["/cover/" + path] = tile(a, b, 3, kinds, "u1")
         self.coast = False                            # the Dutch shore's two servers too (``shore``)
-        self.play = {"coast_land": [], "coast_bed": [], "map": [], "heights": [], "cover": [], "status": []}
+        self.dutch = ""                               # the Netherlands' own servers for this invented place (``polder``)
+        self.play = {"nl_land": [], "nl_photo": [], "nl_roofs": [], "coast_land": [], "coast_bed": [], "map": [], "heights": [], "cover": [], "status": []}
         self.seen = []
         self.status = b"Connected as: 1\nRate limit: 2\nSlot available after: 2026-12-23T10:00:00Z, in 1 seconds.\n"
         self.open = threading.Event()                 # "hang" waits for it
@@ -92,7 +94,8 @@ class Server:
 
     def servers(self) -> dict:
         return {"map": self.url + "/api/", "heights": self.url + "/heights/", "cover": self.url + "/cover/",
-                **({k: f"{self.url}/{k}/" for k in P.COAST} if self.coast else {})}
+                **({k: f"{self.url}/{k}/" for k in P.COAST} if self.coast else {}),
+                **({k: f"{self.url}/{k}/" for k in P.NL} if self.dutch else {})}
 
     def shore(self) -> P.Square:
         """The invented Dutch shore on this server: its map and its two sheets. Returns a square on it."""
@@ -107,6 +110,17 @@ class Server:
         sq = P.Square.of(float(lat), float(lon), 240.0)
         flat = lambda la, lo: 3.0 + 0.0 * (la + lo)                                # noqa: E731
         for key, size, fn, kind in (("heights", 1, flat, "f4"), ("cover", 3, kinds, "u1")):
+            for _, path, (a, b) in P.files_of(sq, key):
+                self.files[f"/{key}/{path}"] = tile(a, b, size, fn, kind, at=(sq.lat, sq.lon))
+        return sq
+
+    def polder(self, name: str = "dyke village", side: float = 160.0) -> P.Square:
+        """An invented place in the Netherlands' grid (``tools/make_test_polder.py``) on this server. Returns its square."""
+        sys.path.insert(0, str(ROOT / "tools"))
+        import make_test_polder as MP
+        self.dutch, self.map = name, json.dumps(MP.street_map(name)).encode()
+        sq = MP.square(name, side)
+        for key, size, fn, kind in (("heights", 1, lambda la, lo: 40.0 + 0.0 * (la + lo), "f4"), ("cover", 3, kinds, "u1")):
             for _, path, (a, b) in P.files_of(sq, key):
                 self.files[f"/{key}/{path}"] = tile(a, b, size, fn, kind, at=(sq.lat, sq.lon))
         return sq
@@ -184,7 +198,9 @@ class Server:
                 h.close_connection = True
                 return self.send(h, 200, data[:len(data) // 2], head, length=len(data))
             return self.send(h, 200, data, head)
-        data = self.files.get(path)
+        data = self.files.get(path) if key not in P.NL or not self.dutch else polder_answer(key, self.dutch, h.path)
+        if key in P.NL and act == "half" and data:
+            return self.send(h, 200, data[:len(data) // 2])
         if data is None:
             return self.send(h, 404, b"<Error><Code>NoSuchKey</Code></Error>", {"Content-Type": "application/xml"})
         m = re.fullmatch(r"bytes=(\d+)-(\d+)", h.headers.get("Range", ""))
@@ -197,6 +213,13 @@ class Server:
             h.close_connection = True
             return self.send(h, 206, data[a:b + 1][:50], tag, length=b + 1 - a)
         return self.send(h, 206, data[a:b + 1], tag)
+
+
+@functools.lru_cache(64)
+def polder_answer(key: str, name: str, path: str) -> bytes:
+    import make_test_polder as MP
+    make = {"nl_land": MP.dtm, "nl_photo": MP.photo}[key]
+    return make(name, *MP.boxes_of(path.partition("?")[2]))
 
 
 def query_of(seen) -> str:

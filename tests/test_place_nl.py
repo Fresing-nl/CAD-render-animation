@@ -57,7 +57,7 @@ def test_no_network_and_no_blender_in_it():
             names |= {a.name.split(".")[0] for a in node.names}
         elif isinstance(node, ast.ImportFrom) and not node.level:
             names.add(node.module.split(".")[0])
-    assert names <= {"__future__", "math", "dataclasses", "numpy"}
+    assert names <= {"__future__", "math", "dataclasses", "functools", "json", "os", "numpy"}
 
 
 # ------------------------------------------------------------------------------------------------------------- the grid

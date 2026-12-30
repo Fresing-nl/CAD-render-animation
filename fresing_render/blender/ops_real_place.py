@@ -136,13 +136,46 @@ def fits(scene) -> bool:
         return False
 
 
+def wants(scene, sq) -> tuple:
+    """What this square needs, the photo from above when it is ticked."""
+    return place_store.wants(sq, F.policy(), scene.fresing.maker.place_photo)
+
+
+def _photo(scene, k):
+    """The fetched photo when it is ticked, None = none."""
+    return k.photo if k is not None and scene.fresing.maker.place_photo else None
+
+
+def lay_photo(scene) -> None:
+    """The photo on the ground of the place that stands, or off it, as the tick says – without making the place again."""
+    from . import place_photo
+    if not MP.stands(scene):
+        return
+    k = kept(scene) if scene.fresing.maker.place_photo else None
+    if k is not None and MP.made(scene).get("square") != k.square.to_data():
+        k = None                                       # (what was fetched since is another square)
+    photo = _photo(scene, k)
+    if photo is not None or place_photo.on(scene):
+        MP.set_photo(scene, photo)
+
+
+def photo_changed(self, context) -> None:
+    scene = self.id_data
+    try:
+        if not MP.busy():
+            lay_photo(scene)
+    except Exception as ex:  # noqa: BLE001 – a tick never breaks the page
+        state(scene)["error"] = f"The photo could not be laid on the ground ({ex})"
+    maker_window.redraw()
+
+
 def fetch(scene, agree: bool = False, again: bool = False, on_done=None):
     """Get what is missing of the square. ``agree`` = the user pressed "Yes, fetch it" under the table."""
     st = state(scene)
     st.update(error="", sure=[])
     try:
         sq = square(scene)
-        want = place_store.wants(sq, F.policy())
+        want = wants(scene, sq)
         if agree:
             F.agree(want)
         return F.start(scene, sq, want, again=again, on_done=lambda j: _fetched(j, on_done))
@@ -204,6 +237,8 @@ def _fetched(j, then=None) -> None:
     st = state(scene)
     st.update(kept=j.kept, looked=True)
     show_picture(scene)
+    if not MP.busy():
+        lay_photo(scene)                               # (only the photo was missing: the place stands already)
     if not bpy.app.background:
         from . import ops_panels
         ops_panels.undo_step("Real place fetched")
@@ -363,7 +398,7 @@ def make(scene, sure: bool = False, on_done=None):
     try:
         level = water(scene)
         return MP.start(scene, (lambda: k.make(level)) if k.coast is not None else k.make, k.square, country(scene), None, lambda j: _made(j, on_done),
-                        k.credits())
+                        k.credits(), _photo(scene, k))
     except MP.PlaceRefused as ex:
         st["error"] = str(ex)
         return None
@@ -399,7 +434,8 @@ def put_at(scene, x: float, y: float) -> str:
 
 def credit_lines(scene) -> list:
     try:
-        return F.credits(scene)
+        from . import place_photo
+        return F.credits(scene, place_photo.on(scene) or scene.fresing.maker.place_photo)
     except Exception:  # noqa: BLE001 – a folder that is gone is said on its own line
         return []
 
@@ -430,7 +466,7 @@ def set_up_test(scene, side: float = 300.0) -> dict:
     set_square(scene, k.square)
     st = state(scene)
     st.update(kept=k, looked=True)
-    got = MP.make_now(scene, k.make, k.square, country(scene), None, k.credits())
+    got = MP.make_now(scene, k.make, k.square, country(scene), None, k.credits(), _photo(scene, k))
     if machines(scene):
         put_at(scene, *TEST_MACHINE)
     from . import world
@@ -989,6 +1025,11 @@ MAKER_PROPS = {
     "place_level": units_fields.shown_in(FloatProperty(
         name="Level above NAP", default=0.0, min=-5.0, max=6.0, subtype="DISTANCE", unit="LENGTH",
         description="Where the sea stands, above the Dutch zero level (NAP). Below it is minus"), "distance"),
+    "place_photo": BoolProperty(
+        name="Photo from above on the ground", default=False, update=photo_changed,
+        description="The ground wears a photo taken from a plane when the camera looks from high up: a little from 60 m above the "
+                    "ground, all of it from 120 m. Lower down the app's own grounds stay, because the photo has houses, cars and "
+                    "shadows lying flat on it. Only in the Netherlands"),
 }
 
 
