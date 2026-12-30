@@ -100,8 +100,35 @@ def tidy(V, T) -> tuple:
     flat = _areas(W, q) <= FLAT
     if flat.any() and not open_edges(q):
         _split_edges(W, q, flat)
+        if np.any(_areas(W, q) <= FLAT):
+            q = _one_corner(W, q)
     some, at = np.unique(q, return_inverse=True)
     return W[some], at.reshape(-1, 3)
+
+
+def _one_corner(W, q):
+    """Flat triangles that are left lie in a knot of corners a few nanometres apart: such a knot becomes one corner (task 1010).
+    What came in stays when that would open the surface."""
+    for _n in range(4):
+        f = q[_areas(W, q) <= FLAT]
+        if not len(f):
+            break
+        e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
+        e = np.sort(e[np.linalg.norm(W[e[:, 0]] - W[e[:, 1]], axis=1) < 1e-4], axis=1)
+        if not len(e):
+            break
+        to = np.arange(len(W))
+        for a, b in e:
+            to[to == to[b]] = to[a]
+        r = to[q]
+        r = _no_folds(r[~two_corners(r)])
+        if open_edges(r):
+            break
+        q = r
+        flat = _areas(W, q) <= FLAT
+        if flat.any():
+            _split_edges(W, q, flat)
+    return q
 
 
 def _split_edges(W, q, flat):
@@ -114,7 +141,7 @@ def _split_edges(W, q, flat):
 
     for t in range(len(q)):
         record(t)
-    todo = np.flatnonzero(flat).tolist()
+    todo, turned = np.flatnonzero(flat).tolist(), set()
     while todo:
         t = todo.pop()
         if not flat[t]:
@@ -123,16 +150,25 @@ def _split_edges(W, q, flat):
         long = max(range(3), key=lambda i: np.linalg.norm(W[tri[i]] - W[tri[(i + 1) % 3]]))
         a, b, mid = tri[long], tri[(long + 1) % 3], tri[(long + 2) % 3]
         n, far = edge.get((b, a), (None, None))
-        if n is None or flat[n] or (mid, far) in edge or (far, mid) in edge:
+        if n is None or far == mid or (mid, far) in edge or (far, mid) in edge:
             continue
         pair = np.array([(a, far, mid), (far, b, mid)])
-        if np.any(_areas(W, pair) <= FLAT):
+        still = _areas(W, pair) <= FLAT
+        if flat[n]:
+            # Two flat ones back to back on one long edge: cut the four corners the other way, once. Each then has its long
+            # edge outside, where a real triangle can take it.
+            if (a, b) in turned or (b, a) in turned or max(np.linalg.norm(W[far] - W[a]), np.linalg.norm(W[far] - W[b])) \
+                    > np.linalg.norm(W[a] - W[b]):
+                continue
+            turned.add((a, b))
+        elif still.any():
             continue
         del edge[a, b], edge[b, a]
         q[t], q[n] = pair
-        flat[t] = False
+        flat[t], flat[n] = still
         record(t)
         record(n)
+        todo += [x for x in (t, n) if flat[x]]
         # Both short sides now border a real triangle. Revisit their neighbours.
         for key in ((a, mid), (mid, b)):
             if key in edge:
