@@ -59,7 +59,7 @@ def _cover(m, r, h, cloth):
         row = []
         for i in range(65):
             a = math.tau*i/64
-            d = radius * (1 + (.045 if .42 < t < .49 else .18)*math.cos(8*a + 1.4*t))
+            d = radius * (1 + (.045 if .42 < t < .49 else .24)*math.cos(8*a + 1.4*t))
             row.append((d*math.cos(a), d*math.sin(a), low + (h-.05-low)*t + .009*(1-t)*math.sin(5*a)))
         rings.append(row)
     for j, (a, b) in enumerate(zip(rings, rings[1:])):
@@ -92,7 +92,7 @@ def canopy(m, r, top, which, cloth, count=8):
         x, y, z = on_rib(.53)
         m.tube([(x-v*s, y+u*s, z) for s in (-.019, .019)], .017, BLACK, n=10, caps=CAPS)
         m.tube([on_rib(.965), on_rib(1.005)], .019, CREAM, n=8, caps=CAPS)
-        m.tube([on_rib(.16), (.16*r*u, .16*r*v, top+.002)], .007, METAL)
+        m.tube([on_rib(.16), (.16*r*u, .16*r*v, top-.16*rise+.043)], .007, METAL)
         colour = CREAM if which % 3 and i % 2 else cloth
         for vent in (False, True):
             rows = []
@@ -145,7 +145,7 @@ def _sprig(kind, variant):
     """0818's growth rules with fewer stems for a young plant in a pot."""
     from .. import plant_sets, plant_ways
     plant = plant_sets.plants()[kind]
-    buf = plant_ways.grow(plant.way, dict(plant.grow, stems=7, points=46, twigs=65, per=7), variant+1, "DETAILED")
+    buf = plant_ways.grow(plant.way, dict(plant.grow, stems=9, points=70, twigs=115, per=8, leaf=.139, wide=.42), variant+1, "DETAILED")
     v = buf.verts()
     v /= max(abs(v[:, :2]).max(), .01)
     colours = {"bark": OAK, "flower_lavender": ("cloth", "blue"), "flower_pink": ("cloth", "red")}
@@ -175,14 +175,14 @@ def planter(m, w, seed, high=.42, depth=.32):
         for x in (0, w-rim):
             m.box(x, x+rim, -depth+rim, -rim, low, z, wood)
     for i in range(3):
-        plant(m, w*(i+.5)/3, -depth/2, high-.055, min(depth*.55, w*.21), seed+i)
+        plant(m, w*(i+.5)/3, -depth/2, high-.055, min(depth*.78, w*.27), seed+i)
 
 
 def chair(m, x, y, turn, stack=1, old=False):
     """Stacking café chair. Each successive seat lies forward of the lower back."""
     q = Mesh(m.tag)
     for i in range(stack):
-        h, a = .432 + i*.073, -.06*i
+        h, a = .432 + i*.073, -.079*i
         for s in (-1, 1):
             u = s*.199
             for sign in (-1, 1):
@@ -215,6 +215,12 @@ def board(m, x, y):
             m.tube([(x-.22, y+sign*r, z), (x+.22, y+sign*r, z)], .024, OAK, n=4, caps=CAPS)
         edge = [(y+sign*r, z) for z, r in ((.17, .16), (.822, .01))]
         skin(m, [[(u, v, z) for u in (x-.208, x+.208)] for v, z in edge], BLACK, (0, .01, 0))
+    # Chalk strokes and a small cup motif, no shop name.
+    for i, length in enumerate((.27, .19, .23, .25, .16)):
+        z = .29+.057*i
+        v = y-.20+.23*z-.007
+        m.tube([(x-.145, v, z), (x-.145+length, v, z)], .0045, CREAM, n=5)
+    m.tube([(x+u, y-.21+.23*z, z) for u, z in ((-.08, .705), (-.046, .61), (.046, .61), (.08, .705), (-.08, .705))], .007, CREAM)
     m.tube([(x-.245, y, .86), (x+.245, y, .86)], .008, METAL, caps=CAPS)
     m.tube([(x-.22, y-.14, .26), (x-.22, y+.14, .26)], .006, BLACK)
 
@@ -231,7 +237,15 @@ def terrace(op, width, which, old):
     parasol(q, min(width-.24, 2.45), 2.58, which, shut)
     m.add(q, (cx, -2.80, 0))
     table(m, cx, -2.08)
-    chair(m, cx-.64, -2.12, 1.53, 3 if shut else 1, old)
+    if not shut:
+        for side in (-1, 1):
+            x = cx+.157*side
+            m.lathe([(.065, .732), (.079, .741), (.076, .746)], ("frame", "plastic white"), (x, -2.08), 20)
+            m.lathe([(.032, .746), (.045, .811), (.041, .811), (.039, .796)], ("frame", "plastic cream"), (x, -2.08), 20)
+            m.lathe([(.039, .797), (.039, .798)], BLACK, (x, -2.08), 20)
+            m.tube([(x+.04*side+.022*side*math.sin(math.pi*i/8), -2.08, .781+.019*math.cos(math.pi*i/8)) for i in range(9)],
+                   .004, ("frame", "plastic white"), n=6)
+    chair(m, cx-.64, -2.12, 1.79 if shut else 1.53, 4 if shut else 1, old)
     if not shut:
         chair(m, cx+.64, -2.12, -1.42, 1, old)
     board(m, width-.39, -3.55)
@@ -241,7 +255,9 @@ def terrace(op, width, which, old):
         m.box(.06, .1, y-.02, y+.02, .025, 1.29, BLACK)
     for h in (.145, 1.24):
         m.box(.065, .095, -3.66, -1.70, h, h+.032, METAL)
-    m.box(.075, .085, -3.66, -1.70, .177, 1.24, ("panel", "glass"), skip="udfb")
+    # A single optical surface like the balcony screens. Two opposing back
+    # faces give total internal reflection at a grazing angle.
+    m.face([(.08, -3.66, .177), (.08, -1.70, .177), (.08, -1.70, 1.24), (.08, -3.66, 1.24)], ("panel", "glass"))
     op.tag("plants")
     q = Mesh(m.tag)
     planter(q, min(.94, cx-.24), which)

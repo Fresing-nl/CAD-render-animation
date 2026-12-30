@@ -41,29 +41,43 @@ PIECES = {"kind/shop": shop}
 
 def _books(m, x, end, y, z, seed):
     colours = ("green", "red", "oak", "blue", "cream", "yellow", "brown")
-    for i in range(48):
-        k = (seed+17*i)*31
+    for i in range(26):
+        jitter = (seed*7 + i*13) % 17
+        k = (seed+17*i)*31+jitter
         w = .032+.007*(k % 5) if k % 6 else .156
         if x+w > end:
             break
-        cover = ("frame", "timber "+colours[(k+i*i) % len(colours)])
-        h = .187+.018*(k % 7)
+        cover = ("frame", "timber "+colours[(k+i*i+jitter) % len(colours)])
+        h = .158+.024*(k % 7)
         m.box(x, x+w, y, y+(.175 if w < .1 else .043), z, z+h, cover)
         for t in (h-.04, .026):
             m.box(x+.004, x+w-.004, y-.003, y, z+t, z+t+.009, ("frame", "timber cream"))
+        if w > .1:
+            m.box(x+.021, x+w-.021, y-.006, y, z+.061, z+h-.056, ("frame", "timber cream"))
+            m.box(x+.031, x+w-.031, y-.009, y-.006, z+.079, z+.097, ("frame", "timber red"))
         x += w+.003
 
 
 def _breads(m, x, end, y, z, seed):
     m.box(x, end, y-.018, y+.235, z, z+.018, BLACK)
     m.box(x, end, y-.022, y-.015, z+.018, z+.04, OAK)
-    for k in range(min(7, int((end-x)/.226))):
+    if seed % 2:
+        for j in range(3):
+            u = x+.046+j*.078
+            m.tube([(u, y+t, z+.053) for t in (0, .026, .18, .208)], [.013, .036, .036, .013],
+                   ("frame", "timber yellow"), n=10, caps=CAPS)
+            for k in range(4):
+                t = y+.038+k*.041
+                m.tube([(u-.022, t, z+.08), (u, t+.006, z+.086), (u+.022, t+.012, z+.08)], .006,
+                       ("frame", "timber brown"), n=5)
+        x += .245
+    for k in range(min(6, int((end-x)/.226))):
         u, v = x+.113+.226*k, y+.092
         m.lathe([(.066, z+.018), (.09, z+.042), (.085, z+.078), (.061, z+.098), (.022, z+.11)],
                 ("frame", "timber yellow" if (k+seed) % 3 else "timber oak"), (u, v), 14)
         for s in (-.024, .024):
-            m.tube([(u+t, v+s, z+.105-.017*(t/.06)**2) for t in (-.06, -.03, 0, .03, .06)], .005,
-                   ("frame", "timber cream"), n=5, caps=CAPS)
+            m.tube([(u+t, v+s, z+.108-.017*(t/.06)**2) for t in (-.06, -.03, 0, .03, .06)], .005,
+                   ("frame", "timber brown"), n=5, caps=CAPS)
 
 
 def _display(op, foot):
@@ -77,8 +91,8 @@ def _display(op, foot):
     op.tag("frame")
     bottom = foot+.035
     top = op.spring-.08
-    m.box(.035, w-.035, y+.37, y+.39, bottom, top, ("frame", "timber dark"))
-    n = min(9, max(1, round(w/1.05)))
+    m.box(.035, w-.035, y+.37, y+.39, bottom, top, ("frame", "timber cream"))
+    n = min(6, max(1, round(w/1.05)))
     span = (w-.1)/n
     stock = _books if seed % 2 else _breads
     for j in range(n+1):
@@ -88,8 +102,9 @@ def _display(op, foot):
             break
         for k in range(min(4, int((top-bottom)/.39))):
             z = bottom+.06+.39*k
-            m.box(x+.015, x+span-.015, y+.032, y+.37, z, z+.027, OAK)
+            m.box(x+.015, x+span-.015, y+.032, y+.37, z, z+.027, ("frame", "timber cream"))
             stock(m, x+.036, x+span-.036, y+.068+.008*((seed+j+k) % 5), z+.027, seed+19*j+7*k)
+            m.box(x+.04, x+.11, y+.026, y+.032, z-.008, z+.025, ("frame", "plastic white"))
     # A card and round payment stickers, on the pane, away from the bead.
     op.tag("sign")
     px, py = w-op.f-.19, op.depth+.041

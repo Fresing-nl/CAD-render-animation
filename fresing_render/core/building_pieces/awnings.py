@@ -44,7 +44,7 @@ def _rail(m, x0, x1, y, z, r, colour=WHITE):
     m.tube([(x0, y, z), (x1, y, z)], r, colour, n=14, caps=CAPS)
 
 
-def _skirt(m, a, b, y, z, look, seed, old):
+def _skirt(m, a, b, y, z, look, seed, old, stripe=1):
     n = min(24, max(2, round((b-a)/.256)))
     rows = [[], [], []]
     for i in range(8*n+1):
@@ -54,7 +54,7 @@ def _skirt(m, a, b, y, z, look, seed, old):
         skew = .014*i/(8*n) if old else 0
         for row, t in zip(rows, (1, .52, 0)):
             row.append((x, y+.009*t*math.sin(i*.65), z-t*(.145+sag+skew)))
-    skin(m, rows, look, (0, .003, 0), [[(x, h) for x, _, h in row] for row in rows])
+    skin(m, rows, look, (0, .003, 0), [[(x*stripe, h) for x, _, h in row] for row in rows])
     m.tube(rows[0], .005, CREAM, n=6, caps=CAPS)
     if old:
         # Replacement tape over a short torn length of binding.
@@ -89,7 +89,7 @@ def _hood(m, a, b, z, radius, out, look, seed, old):
         rows.append(row)
         if j % 4 == 0:
             m.tube([(a, -.07, hinge), (a, y, h-.01), (b, y, h-.01), (b, -.07, hinge)], .013, WHITE, n=6, caps=CAPS)
-    skin(m, rows[::-1], look, (0, .002, -.002), [[(x, j*.08) for x, _, _ in row] for j, row in enumerate(rows)])
+    skin(m, rows[::-1], look, (0, .002, -.002), [[(x*1.35, j*.08) for x, _, _ in row] for j, row in enumerate(rows)])
     for x, sign in ((a, -1), (b, 1)):
         m.box(x-.023, x+.023, -.07, 0, hinge-.05, hinge+.05, METAL)
         _rail(m, x-.032, x+.032, -.07, hinge, .028, BLACK)
@@ -97,7 +97,7 @@ def _hood(m, a, b, z, radius, out, look, seed, old):
             p = [(x+sign*.014, -.07, hinge)] + [(x+sign*.014, rows[k][0][1], rows[k][0][2]) for k in (j, j+1)]
             m.face(p[::sign], look)
             m.face([(u+sign*.003, v, w) for u, v, w in p[::-sign]], look)
-    _skirt(m, a, b, y, h, look, seed, old)
+    _skirt(m, a, b, y, h, look, seed+1, old, 1.35)
 
 
 def _shade(op, x0, x1, z, d, fall, look):
@@ -118,6 +118,9 @@ def _shade(op, x0, x1, z, d, fall, look):
         for s in (-1, 1):
             m.tube([(x, -.159, z+s*.041), (x, -.17, z+s*.041)], .008, METAL, n=6, caps=CAPS)
     _rail(m, a-.012, b+.012, -.10, z, .042 if out < .5 else .036, look)
+    for x in (x0, x1-.012):
+        _rail(m, x, x+.012, -.097, z-.006, .066, WHITE)
+        _rail(m, x-.002, x+.014, -.097, z-.006, .038, METAL)
     _drive(m, x0+.014, z, motor)
     if kind == "hood":
         _hood(m, a, b, z+.04, min(.82, d*.67, max(.38, op.h*.46)), out, look, seed, old)
