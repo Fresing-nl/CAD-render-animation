@@ -27,6 +27,7 @@ import bpy
 from bpy.app.handlers import persistent
 
 from ..core import place_fit as PF
+from ..core import place_rails as C
 from ..core import terrain as T
 from ..core.words import plural
 
@@ -297,6 +298,8 @@ def clear_builder() -> None:
         _drop_collections(colls)
         bpy.data.scenes.remove(s)
     MS._drop_unused()
+    from . import place_rails
+    place_rails.tidy()
     for c in [c for c in bpy.data.collections if c.get(MS.SHAPES_TAG) is not None and c.library is None and not c.users
               and not c.objects and not c.children]:
         bpy.data.collections.remove(c)
@@ -366,6 +369,10 @@ def _put(scene, j: Job):
             for tid in t.tile_ids():
                 MR.holes(tmp, [tid], t)
                 yield W2, clock.up("holes")
+    # ---- the railway
+    from . import place_rails                                  # task 0906b
+    for words in place_rails.steps(tmp, rd.place):
+        yield words, clock.now
     # ---- water
     MA._SYNC[MT._key(tmp, coll)] = rd.water
     for _ in MA.refresh_steps(tmp, sea=(rd.place.sea, sea_spec(_scene(j), rd.place))
@@ -464,6 +471,8 @@ def _switch(scene, tmp, j: Job) -> None:
     took = MT._took(MT.collection(scene))
     if MT.collection(scene) is not None:
         MT.remove(scene, put_back=False)
+    from . import place_rails
+    place_rails.clear(scene)
     old = MS.collection(scene)
     if old is not None:
         MS._LIVE.pop(MS._key(old), None)
@@ -546,7 +555,7 @@ def _after(scene, j: Job):
     scene[MADE] = json.dumps({
         "square": j.square.to_data() if j.square is not None else None, "country": rd.country, "region": rd.region,
         "credit": list(j.credit),
-        "words": j.result["words"], "notes": (j.result["warnings"] + j.result["notes"])[:40],
+        "words": j.result["words"], "rails": C.words(getattr(pl, "rails", None)), "notes": (j.result["warnings"] + j.result["notes"])[:40],
         "stamp": _stamp(scene)})
     do("The ground round the place", surroundings.refresh_ground, scene, t.tile_ids())
     yield words, 1.0
@@ -566,7 +575,8 @@ def _stamp(scene) -> dict:
     from . import maker_scatter as MS
     from . import maker_terrain as MT
     from . import maker_workshop as MW
-    return PF.stamp(MT.current(scene), MS.layers(scene), MW.get(scene), MS.region(scene))
+    from . import place_rails
+    return {**PF.stamp(MT.current(scene), MS.layers(scene), MW.get(scene), MS.region(scene)), **place_rails.stamp(scene)}
 
 
 def _put_down(scene, pl) -> None:
@@ -596,6 +606,8 @@ def result_words(pl, rd) -> str:
     bits = [plural(c.get("buildings", 0), "building"), plural(c.get("roads", 0), "street")]
     if rd.crossings.made:
         bits.append(plural(len(rd.crossings.made), "crossing"))
+    if getattr(pl, "rails", None) is not None and pl.rails.net.tracks:
+        bits.append(plural(len(pl.rails.net.tracks), "railway track"))
     n = c.get("waters", 0) + c.get("rivers", 0)
     if n:
         bits.append(plural(n, "water"))
@@ -712,6 +724,9 @@ def own_things(scene) -> list:
         out.append("the workshop")
     if MS.collection(scene) is not None and MS.layers(scene):
         out.append("the plants")
+    from . import place_rails
+    if place_rails.loose(scene):
+        out.append("the railway tracks")
     return out
 
 

@@ -458,6 +458,8 @@ def _plates(cell: Cell, way: _Way, m0: float, m1: float) -> None:
 def _bearers(cells, w: N.Worked, i: str, looks) -> None:
     """The long sleepers of a turnout or crossing, laid level with its track. (Their fastenings and stones: task 0904d.)"""
     g, node = w.gear(i), w.nodes[i]
+    if node.track not in w.tracks:                         # task 0906b: a turntable lies on no track
+        return
     t = w.tracks[node.track]
     if not g.sleepers or B.section(t.type) is None:
         return

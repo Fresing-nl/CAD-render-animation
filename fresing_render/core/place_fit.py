@@ -20,6 +20,7 @@ import numpy as np
 
 from . import place_crossings as PC
 from . import place_nl
+from . import place_rails as RL
 from . import plant_regions as PR
 from . import road_junctions as J
 from . import roads as R
@@ -275,10 +276,12 @@ def _some(n: int, what: str) -> str:
 def missing(pl) -> list:
     """What the map has and the place does not, in words."""
     out = []
-    if pl.bridges:
-        out.append(f"{plural(len(pl.bridges), 'bridge')} left open: the street stops at both ends (bridges come later)")
-    if pl.tunnels:
-        out.append(f"{plural(len(pl.tunnels), 'tunnel')} left out")
+    streets, tubes = [b for b in pl.bridges if not b.rail], [t for t in pl.tunnels if not t.rail]
+    if streets:
+        out.append(f"{plural(len(streets), 'bridge')} left open: the street stops at both ends (bridges come later)")
+    if tubes:
+        out.append(f"{plural(len(tubes), 'tunnel')} left out")
+    out += RL.missing(pl)
     if pl.left_out:
         rows = sorted(pl.left_out.items(), key=lambda kv: -kv[1][0])
         out.append("Not made: " + ", ".join(_some(n, what) if n else what for what, (n, _m) in rows[:8])
@@ -310,7 +313,7 @@ def stamp(t: T.Terrain | None, layers, ws, region: str = "") -> dict:
     d: dict = {"stamps": {}, "rooms": {}, "ground": 0, "paint": 0, "plants": 0}
     if t is not None:
         for st in t.stamps:
-            if st.KIND in ("pad", "building", "yard"):          # (they follow the machine and the houses)
+            if st.KIND in ("pad", "building", "yard", "rails"):  # (they follow the machine and the houses; "tracks" has the rails)
                 continue
             d["stamps"][st.id] = _crc(_plain(st.to_data()))
         d["ground"] = _crc(np.round(np.asarray(t.base, np.float32), 3).tobytes())
@@ -346,6 +349,8 @@ def changed(was: dict, now: dict) -> list:
     n = sum(1 for k in a.keys() | b.keys() if a.get(k) != b.get(k))
     if n:
         out.append(plural(n, "street, crossing or water", "streets, crossings or waters"))
+    if was.get("tracks") != now.get("tracks"):               # (``place_rails.stamp``)
+        out.append("the railway tracks")
     a, b = was.get("rooms", {}), now.get("rooms", {})
     n = sum(1 for k in a.keys() | b.keys() if a.get(k) != b.get(k))
     if n:

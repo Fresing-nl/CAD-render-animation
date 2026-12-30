@@ -97,6 +97,9 @@ def shape(scene) -> dict:
             ids.append(k)
         nodes = []
         for k, n in (w.nodes.items() if w is not None else ()):
+            if n.track not in w.tracks:                    # task 0906b: a turntable lies on no track
+                nodes.append((k, (float(n.at[0]), float(n.at[1]), float(n.at[2]) + OR.LIFT)))
+                continue
             t = w.tracks[n.track]
             m = n.mid[0] if n.mid else n.m
             q = t.line.at(m)[0]

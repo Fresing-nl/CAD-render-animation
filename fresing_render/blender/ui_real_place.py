@@ -14,6 +14,7 @@ from ..core import place_picture, place_store
 from . import make_place as MP
 from . import ops_real_place as OP
 from . import place_fetch as F
+from . import place_rails
 from . import units_fields as UF
 
 
@@ -78,7 +79,7 @@ def _where(col, context, ui, mk, st, sq, why, still) -> None:
     if sq is None:
         ui.hint(col, context, why if ll else "Then: how large the square round it is.")
         return
-    e = place_store.expect(sq, place_store.wants(sq, F.policy()))
+    e = place_store.expect(sq, place_rails.wants(context.scene, sq, F.policy()))
     ui.wrap(col, context, e.words, icon="ERROR" if e.level == "warning" else "NONE")
 
 
@@ -98,7 +99,7 @@ def _get(col, context, ui, st, sq, got, same, fetching, making) -> None:
     if sq is None:
         ui.hint(col, context, "First pick the place.")
         return
-    want = place_store.wants(sq, F.policy())
+    want = place_rails.wants(context.scene, sq, F.policy())
     q = F.question(sq, want)
     if same:
         ui.hint(col, context, ("The map, the measured shore and the land cover of this square are kept beside your project." if got.coast
@@ -184,6 +185,7 @@ def _make(col, context, ui, mk, st, got, same, making, fetching) -> None:
         return
     col.enabled = not fetching
     col.prop(mk, "place_country")
+    place_rails.draw(col, context, ui, got if same else None)
     if same and got.coast is not None:
         row = col.row(align=True)
         row.prop(mk, "place_water", expand=True)

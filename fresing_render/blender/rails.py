@@ -432,9 +432,9 @@ def _whole_key(scene) -> str:
     return hashlib.blake2b(raw.encode(), digest_size=12).hexdigest()
 
 
-def update(scene, new: bool = True, force: bool = False) -> int:
+def update(scene, new: bool = True, force: bool = False, cells: dict | None = None) -> int:
     """The tracks drawn again where they changed; how many objects were written. ``new``: objects are made and taken away –
-    only a user's change does that."""
+    only a user's change does that. ``cells``: ``RT.build``'s, where they are worked out already."""
     coll = _make_coll(scene) if new and text(scene) else collection(scene)
     if coll is None:
         return 0
@@ -444,7 +444,8 @@ def update(scene, new: bool = True, force: bool = False) -> int:
         return 0
     t0 = time.perf_counter()
     w = worked(scene)
-    cells = RT.build(w, _look_of(scene)) if w is not None else {}
+    if cells is None:
+        cells = RT.build(w, _look_of(scene)) if w is not None else {}
     TIMES["build"] = time.perf_counter() - t0
     wide = MS.picture_width(scene)
     many = sum(int((c.points["kind"] == RT.TIE).sum()) for c in cells.values()) > VIEW_MANY
@@ -549,6 +550,11 @@ def put(scene, net_: N.Net | None) -> N.Worked | None:
             _PUTTING.pop()
     update(scene)
     return w
+
+
+def lay(scene, cells: dict) -> None:
+    """The tracks of a terrain that has their stamp already, drawn from what a thread worked out (a real place, task 0906b)."""
+    update(scene, cells=cells)
 
 
 def set_look(scene, track: str, **settings) -> RT.Look:

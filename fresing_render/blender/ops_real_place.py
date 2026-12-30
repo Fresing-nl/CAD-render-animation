@@ -25,7 +25,7 @@ from . import longjob
 from . import make_place as MP
 from . import maker_window
 from . import place_fetch as F
-from . import units_fields
+from . import place_rails, units_fields
 
 S: dict = {}                       # scene uid -> what the page shows (see ``state``)
 _H: list = []
@@ -142,7 +142,7 @@ def fetch(scene, agree: bool = False, again: bool = False, on_done=None):
     st.update(error="", sure=[])
     try:
         sq = square(scene)
-        want = place_store.wants(sq, F.policy())
+        want = place_rails.wants(scene, sq, F.policy())
         if agree:
             F.agree(want)
         return F.start(scene, sq, want, again=again, on_done=lambda j: _fetched(j, on_done))
@@ -218,6 +218,7 @@ def show_picture(scene, wait: bool | None = None) -> None:
     st, k = state(scene), kept(scene)
     if k is None:
         return
+    place_rails.look(scene, k)
     st["frame"] = place_picture.Frame(0.0, 0.0, k.square.width, k.square.depth)
     if st["pic"] is not None and st["pic"].square == k.square:
         _look(scene)
@@ -362,7 +363,7 @@ def make(scene, sure: bool = False, on_done=None):
         return None
     try:
         level = water(scene)
-        return MP.start(scene, (lambda: k.make(level)) if k.coast is not None else k.make, k.square, country(scene), None, lambda j: _made(j, on_done),
+        return MP.start(scene, place_rails.making(scene, k, *((level,) if k.coast is not None else ())), k.square, country(scene), None, lambda j: _made(j, on_done),
                         k.credits())
     except MP.PlaceRefused as ex:
         st["error"] = str(ex)
@@ -967,8 +968,9 @@ MAKER_PROPS = {
         name="Depth", default=500.0, min=50.0, max=12000.0, subtype="DISTANCE", unit="LENGTH",
         description="How far the place reaches from south to north. Easier: drag the sides on the check picture"), "distance"),
     "place_country": EnumProperty(
-        name="Crossings", default="AUTO",
-        description="How crossings and roundabouts look where streets meet. Each can be changed afterwards in step Roads",
+        name="Country", default="AUTO", update=place_rails.country_changed,
+        description="How crossings and roundabouts look where streets meet, and which rails and sleepers a railway has. Each can be "
+                    "changed afterwards in the steps Roads and Railway tracks",
         items=[("AUTO", "By the place", "Dutch crossings in the Netherlands, plain ones elsewhere", 0),
                ("PLAIN", "Plain", "Corners and stop lines, no country's own markings", 1),
                ("NL", "Netherlands", "Red cycle paths and shark's teeth", 2),
