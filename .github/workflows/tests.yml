@@ -275,7 +275,7 @@ jobs:
           FR_SHARDS: ${{ matrix.group.shards }}
           WORKERS: ${{ matrix.group.workers }}         # files at a time: 4, 2 (long ones, task 1004) or 1
           PYTHONPATH: tools              # tools/ci_shard.py (-p ci_shard)
-          FR_JOB_MIN: ${{ matrix.group.timeout }}      # task 0791: a piece that stops says where, 90 s before the limit
+          FR_JOB_MIN: ${{ (matrix.group.name == '3' || matrix.group.name == '60') && 8 || matrix.group.timeout }}      # TRIAL 1022. task 0791: a piece that stops says where, 90 s before the limit
           FR_AFTER_MIN: ${{ matrix.group.selftest && '4' || '0' }}     # task 1022: time kept for the packaged self-test
           FR_LEFT_TO: ${{ runner.temp }}/left          # task 1022: what this piece has no time for (tools/ci_rest.py)
           FR_PIECE: ${{ matrix.group.name }}
@@ -491,7 +491,7 @@ jobs:
           PCC: ${{ matrix.group.pcc }}
           FR_REACH_PARTS: ${{ needs.precheck.outputs.mode == 'full' && vars.FR_REACH != 'off' && format('{0}/reach', runner.temp) || '' }}   # task 0877b
           FR_REACH_JOB: real app ${{ matrix.group.name }}
-          FR_JOB_MIN: ${{ matrix.group.timeout }}      # task 1022: it stops in time and hands over what is left
+          FR_JOB_MIN: ${{ (matrix.group.name == 'r3' || matrix.group.name == 'r1' || matrix.group.name == 'r40') && 8 || matrix.group.timeout }}      # TRIAL 1022. task 1022: it stops in time and hands over what is left
           FR_LEFT_TO: ${{ runner.temp }}/left
           FR_PIECE: ${{ matrix.group.name }}
           FR_ROUND: ${{ matrix.group.round }}
