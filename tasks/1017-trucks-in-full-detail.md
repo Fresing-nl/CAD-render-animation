@@ -159,3 +159,27 @@ Briefed by the lead when they can start. **g** builds on `tasks/0911/GAME-EXPORT
 ---
 
 ## Reports
+
+### 1017b3 · Bunks, lockers and curtains · 30 Dec 2026
+
+**Branch** `task/1017b3-sleeper` from 1017a at `ff759d29f`. The running row alone went to main. The [40-row study](1017/full/REF-b3.md) went to this branch first. It links to 22 opened photographs, including close views of trim and controls. The measurements and hidden fittings are estimates.
+
+**For review** — [19 views of the three sets and how to try them](1017_page/b3/README.md). Work truck uses the sleeper roof, Comfort the high roof and Show truck the extra high roof. The views use Cycles at 1600 × 1000. The grey views and the view into storage have the front seats removed. Warm fill at the reading light and blue fill light the night pictures.
+
+**What changed**
+
+- Each of the seven places offers three independent choices and a trim colour. The old work bed keeps its saved identity. The two beds have separate frames, slats, quilted pads, piping and wall hinges. The upper one has a net, straps, ledges and roof bar. The lower one lifts to reach the bin and sealed cooler. The shallow drawer over the tunnel has its own runners and pull.
+- The front and rear cupboards have hinged doors and moving catches. The back wall has fitted lining, a pocket, keys and a reading lamp. The blinds and divider have guides, stops and handles or ties. The two cloth positions use different folds. Sliding a carrier moves the finished folds as one piece.
+- Dimensions come from the cab's own slots. The short bonnet sleeper screens its rear window so the bed can lift. Handed fittings change sides with the steering wheel. A day cab has blinds and no bed.
+
+**Checks**
+
+- The independent choice test failed before the build. The local Blender tests cover 19 sizes × two driving sides × three sets, mixed choices after saving and reopening, movement, mounting faces, closed meshes, triangle limits and the unchanged lower levels. In all, 229 distinct local tests passed. The longer run covered 132 room, 40 Full cab and the first sleeper test. After the last fitting changes I ran the full 29-test sleeper file again. The 25 light tests and 3 selected vehicle app tests also passed. The local function-list check was clean.
+- On all three long-round roofs the app's 1.75 m figure fits on each available mattress. On both driving sides the seated figure clears the sleeper fittings in a sideways sweep through the door outline, with the palms within 50 mm of the wheel rim. This tests the space reserved by b3. The final climb, seat travel, exact hand and foot contacts and combined lighting depend on b1, b2 and b4.
+- At Full detail the extra-high Show fittings total 92,458 triangles. The largest slot there is the upper bed at 26,138 of 45,000. The lower pad measures 2,048 × 560 mm in this size and the upper 1,968 × 571 mm.
+- I ran the 1023a checker from `ccce9b7a8` on all three `long_round` roofs, `site/sleeper_low` and `electric/high` with the Full shell and standard fittings. No finding named a b3 part in the closed, halfway or open positions. A separate mesh check across slots at five positions in all 19 sizes found only intended contacts after fixes to the roof bar, curtain track, short-cab pillow and drawer. The cab light tests check the shell for gaps.
+- The independent photo reviewer `photo_check` compared the frames with the references. The gathered curtains, recessed lockers and bedside reading light were close. I reworked the upper net and supports, the mattress seams and the pillow underside. Seven revised views passed the second look. The mesh spacing is coarser than in the photos.
+
+**Guide text for the existing Full detail section** — In a sleeper choose **Inside the cab** and pick **Work truck**, **Comfort** or **Show truck** for each piece. Then choose its **Trim colour**. Under **Curtains and blinds**, choose **Drawn** to screen the bed or **Tied back** to see it through the door. The [illustrated guide](1017_page/b3/README.md#try-it-in-the-truck-maker) and [What's new](../changes/1017b3.md) are on this branch. The shared guide section is left for the lead when combining the cab parts.
+
+**Handoff** — Requested model and effort were GPT-6.3 Astra · High. The session identifies itself as GPT-6 Codex and does not expose a more precise picker label or effort. High was appropriate for the geometry and motion checks. One final push requests `[full run]`. Git access here does not expose the Actions result. No queue, merge or version change.
