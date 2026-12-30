@@ -185,6 +185,41 @@ The way of b with `SHIP-WAY.md`, the kinds of families 3, 4 and 5 (the lead spli
 Everything that differs can be chosen (`tasks/answers/2026-12-28.md`, start of the evening part, and section 0890b: what he missed on the first ship, right here at once). In the order given; when the session grows long, stop after a finished ship and name the rest. **Public repository:** invented ships only, no owner's or employer's ship, and **no
 cable-laying equipment** on any deck (CLAUDE.md section 6). Page for his OK, then "WAITING FOR YOU:".
 
+## Report 0890d (29 Dec 2026): the cargo ships – his OK on 29 Dec
+
+Page: https://claude.ai/artifact/HDV7frFwLZ8gqU3u7CKjje (`tasks/0890_page/d/`)
+
+**Seven kinds, each in several lengths** (`core/boats/designs/`): inland ship 38 – 135 m · container ship 120 – 300 m · large container ship 290 – 400 m · general cargo ship 60 – 150 m · tanker 85 – 335 m · bulk carrier 90 – 300 m · gas ship 95 – 300 m (one long cover, or balls). Not in the menus yet (0890g).
+- **Parts:** one hull for all sea-going ones, one for the inland ship; the white house with its funnel on one foot; anchor winches, breakwater, lifeboat on its slide; container cells with lashing bridges; hatches that roll or fold; cranes with hook or grab; tank decks; the inland ship's own. `tasks/layout/0890d.md` says where.
+- **Containers** hang together by owner and port of unloading: blocks, not a mix of colours; the front bay and the sides are lower. Part full and empty too.
+- **Inland ship:** wheelhouse up and down, car on the roof with its crane, covers that slide over each other, sand, containers, tank pipes. Her lamps follow the Rhine police rules 3.08 (edition of 1 Dec 2026, read at the source).
+- **What he missed on the first ship, here at once:** ropes through the middle of their openings, cranes that lift and turn through their whole range, lifeboats with their small parts, bridges with things and people in them, walls that are not bare. The ropes and the cranes have tests.
+- **Three rounds** against photos (outside the repository); the last list came from a subagent that did not build her: 25 points, 22 mended, the rest is on the page ("Still less than real").
+- **Found by the frame's own tests** (0890a), after the pictures looked right: rooms smaller than what stands in them (deck pipes, ways from house to casing, open windows); vents that would have stood in the goods stowed over them; deck pipes over the edge at a narrow bow; three lengths of the large container ship with a bay too many. All mended. And in the lettering (all ships): the digit 1 lost half its stem. From the page's own pictures: a small ship's name half under water, signs painted across names, and the sign "bulb under the water" that was never painted on any ship (its outline ran the wrong way round: it shows on the ships of 0890b too now); the lifting ram of the inland ship's wheelhouse went through her bottom (now a telescope in two stages, each with its own slider); her name on the stern was in pieces. A gas ship with a narrow machine house could not be drawn at all (found by 0969's fifty random ships). At Light the inland wheelhouse's doors, radars and search lights lost their joints (0969's rule). A crash of the frame when a deck without a breadth (car decks, say) stands between many things.
+
+**Sizes** against real ships and triangles: on the page (`d/numbers.json`). Triangles, the largest: close-up 327,586 (limit 400,000), normal 73,457 (80,000), light 6,706 (8,000), far 399 (400). Every length measured is within 1.4 m of the real one; the coaster of 87 m is 1.6 m narrower than the real ship she was compared with.
+
+**Changed in shared code:** `ship_space.deck` (the crash), `heavy_hull.word` (L before V and the like stand closer), `heavy_hull.bulb_sign`, `ship_form.One` (`tuck`, `corner`: other ships unchanged), `heavy_gear.foremast`, `heavy_hull.lettering` (the 1), `hulls._bitts(fore=)`, `steel_house.columns`, fact `behind`.
+
+**Open**
+- The ropes and rams that hold a boom do not stretch when it is lifted with its slider; the choices "Boom lifted" and "Turned" draw them right. 0890f may drive them.
+- The booms of the bulk carrier rest on nothing one can see.
+- One size of lifeboat.
+- Ropes to a quay: as before, a function and in the pictures.
+- **For the lead:** 0890c, e1 and e2 change the same shared files (`ship_frame.py`, `ship_space.py`, `heavy_hull.py`, `looks.py`, `tools/ship_pictures.py`); tried on 29 Dec, each conflicts with this branch: whoever lands later settles them by hand, so one after the other, not in one train. `test_ship_frame.py` is cut: texts and refusals stand in `_b`, what fits in `_c`. It and `test_ship_carrier.py` may still be over 5 minutes on GitHub.
+
+**Test files cut** (over 5 minutes each): `test_ship_frame_b.py` and `_c.py` from `test_ship_frame.py`, `test_ship_cargo_cranes.py`, `_ropes.py` and `_names.py` from the new `test_ship_cargo.py`.
+
+**After his OK (review `0976/d`):** what she carries counts, for all seven kinds. A module says `cargo=` (tonnes, where the middle lies; loose or liquid down to its real floor), the layout counts it; new `core/boats/ship_goods.py`, the way in `tasks/0890/SHIP-API.md`, "What it carries" (for 0890c, e1, e2, c: a load on a hook counts at the boom's head).
+- 200 m bulk carrier: empty 14,157 t before ballast, rolls in 9.8 s · grain 58,783 t, 11.6 s · ore 66,790 t, 8.3 s. Tanker, gas ship and inland tanker got "In the tanks" (oil or petrol, natural gas or propane, nothing); a container ship has containers in her holds too.
+- 259 ships compared before and after (every size of the tests, both ends of every type, 140 random ones): no length, breadth, draught, place or look changed.
+- An empty ship is drawn as deep as a full one: her draught is a number one chooses, what is missing is ballast water. An empty ship that floats high by itself would be for 0890g or 0890i.
+- Sand in the inland ship lies as high as the ballast water it takes the place of: her weight differs, her roll does not.
+
+**Tested** on the 4-core web machine: all `test_ship_*` files, green; 270 random cargo ships made at every level. New: the cargo ships at 36 sizes and loads (nothing in the same place twice, nothing through the bottom, ropes, cranes, names and signs, the Rhine lamps).
+**Runs:** 52515569630 red: joints missing at Light on the inland ship and the narrow gas ship (both ours, against 0969, new on `main`); two pieces stopped at 15 minutes because new test files count as 30 s in the plan (their times are recorded now, the crane test builds only ships with cranes); a speed check on a busy machine (`test_nasty_rails`, 5.12 against 5.0) and a Windows machine that never began – not ours. Second run 52528598067: green, 17.6 minutes. Third, after his OK, with `main` merged and the cargo's weight: 52600290183 green, 43.6 minutes (GitHub was short of machines).
+**Subagent:** the reviewer of the pictures, once. **Opus · High** was right: new hull lines, stowage, tanks.
+
 # 0890f – What they do
 
 **Who:** worker · **Model:** Opus · effort High · **Status:** waits for b, and 0840b, 0889c on `main` · **Area:** new `core/ship_moves.py`, `blender/ship_moves.py`, steps in 6 Animation, tour, PC check, guide

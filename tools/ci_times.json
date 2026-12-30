@@ -974,7 +974,7 @@
   "tests/test_truck_cranes.py": 329.1,
   "tests/test_truck_closed.py": 59.4,
   "tests/test_truck_chassis.py": 82.9,
-  "tests/test_truck_frame.py": 337.1,
+  "tests/test_truck_frame.py": 346.8,
   "tests/test_truck_note.py": 0.0,
   "tests/test_truck_pieces.py": 164.9,
   "tests/test_van_break.py": 495.3,
@@ -1094,7 +1094,7 @@
   "tests/test_vehicle_paint.py": 25.1,
   "tests/test_vehicles_machines.py": 24.2,
   "tests/test_truck_uses.py": 86.3,
-  "tests/test_vehicle_sheet.py": 33.0,
+  "tests/test_vehicle_sheet.py": 11.6,
   "tests/test_area_pieces.py": 21.1,
   "tests/test_land_lay.py": 34.4,
   "tests/test_stale_panels_0875a.py": 12.1,
@@ -1137,7 +1137,7 @@
   "tests/test_places_height_break_0834c.py": 34.1,
   "tests/test_workshop_0820_independent.py": 7.8,
   "tests/test_item_path.py": 3.3,
-  "tests/test_ship_setup.py": 49.6,
+  "tests/test_ship_setup.py": 50.5,
   "tests/test_workshop_gen.py": 227.7,
   "tests/test_follow_more_breaker.py": 79.2,
   "tests/test_place_sun.py": 11.6,
@@ -1331,13 +1331,13 @@
   "tests/test_camera_small_parts_0835k.py": 3.8,
   "tests/test_workshop_crane_light.py": 187.4,
   "tests/test_rail_make.py": 2.6,
-  "tests/test_ship_scene.py": 64.4,
+  "tests/test_ship_scene.py": 154.5,
   "tests/test_real_rails.py": 17.6,
   "tests/test_merge_train_0912.py": 35.9,
   "tests/test_ci_precheck_0909_breaker.py": 31.7,
   "tests/test_ci_precheck_0909.py": 11.9,
   "tests/test_merge_train_breaker_0912.py": 58.5,
-  "tests/test_ship_frame.py": 594.2,
+  "tests/test_ship_frame.py": 507.3,
   "tests/test_rail_hand.py": 10.5,
   "tests/test_truck_bodies_special.py": 116.2,
   "tests/test_server_words.py": 0.0,
@@ -1413,9 +1413,9 @@
   "tests/test_parts_own.py": 28.5,
   "tests/test_parts_own_step.py": 164.4,
   "tests/test_ship_carrier.py": 375.1,
-  "tests/test_ship_cranes.py": 39.5,
-  "tests/test_ship_heavy.py": 131.5,
-  "tests/test_ship_ropes.py": 196.9,
+  "tests/test_ship_cranes.py": 46.2,
+  "tests/test_ship_heavy.py": 205.4,
+  "tests/test_ship_ropes.py": 386.5,
   "tests/test_swashplate.py": 85.0,
   "tests/test_swashplate_core.py": 1.5,
   "tests/test_swashplate_tail.py": 96.5,
@@ -1431,7 +1431,13 @@
   "tests/test_lifting_mixed_0926_b.py": 344.3,
   "tests/test_lifting_mixed_0926_app.py": 159.8,
   "tests/test_lifting_mixed_app.py": 179.5,
-  "tests/test_ship_moves.py": 199.2,
+  "tests/test_ship_cargo_cranes.py": 190.0,
+  "tests/test_ship_cargo_ropes.py": 235.0,
+  "tests/test_ship_frame_b.py": 258.8,
+  "tests/test_ship_frame_c.py": 22.3,
+  "tests/test_ship_moves.py": 364.8,
+  "tests/test_ship_cargo.py": 320.0,
+  "tests/test_ship_cargo_names.py": 170.0,
   "tests/test_render_server_0937.py": 1.2,
   "tests/test_film_stamp_0964.py": 55.7,
   "tests/test_vehicle_travels.py": 86.9,
@@ -1441,7 +1447,8 @@
   "tests/test_wet_sand.py": 10.1,
   "tests/test_queue_view_0952.py": 39.0,
   "tests/test_print_left_out.py": 18.5,
-  "tests/test_ship_levels.py": 218.3,
+  "tests/test_ship_levels.py": 400.0,
+  "tests/test_ship_goods.py": 8.0,
   "tests/test_vehicle_motion_kept.py": 65.8,
   "tests/test_wading_moved_0963.py": 155.5,
   "tests/test_lifting_today_0962_independent.py": 34.9,
@@ -7252,9 +7259,9 @@
    3.3
   ],
   "tests/test_ship_setup.py": [
-   49.6,
    36.2,
-   25.3
+   25.3,
+   50.5
   ],
   "tests/test_workshop_gen.py": [
    227.7,
@@ -8162,9 +8169,9 @@
    2.6
   ],
   "tests/test_ship_scene.py": [
-   64.4,
    30.5,
-   60.4
+   60.4,
+   154.5
   ],
   "tests/test_real_rails.py": [
    17.6,
@@ -8192,9 +8199,9 @@
    58.5
   ],
   "tests/test_ship_frame.py": [
-   594.2,
    493.9,
-   495.0
+   495.0,
+   507.3
   ],
   "tests/test_rail_hand.py": [
    8.2,
@@ -8470,6 +8477,18 @@
    82.2,
    135.4,
    179.5
+  ],
+  "tests/test_ship_cargo_cranes.py": [
+   190.0
+  ],
+  "tests/test_ship_cargo_ropes.py": [
+   235.0
+  ],
+  "tests/test_ship_frame_b.py": [
+   258.8
+  ],
+  "tests/test_ship_frame_c.py": [
+   22.3
   ],
   "tests/test_lifting_mixed_check.py": [
    21.5,
@@ -8767,24 +8786,24 @@
    162.7
   ],
   "tests/test_ship_carrier.py": [
-   278.0,
    375.1,
-   292.4
+   292.4,
+   355.2
   ],
   "tests/test_ship_cranes.py": [
-   39.5,
    21.3,
-   13.6
+   13.6,
+   46.2
   ],
   "tests/test_ship_heavy.py": [
-   131.5,
    67.7,
-   68.1
+   68.1,
+   205.4
   ],
   "tests/test_ship_ropes.py": [
-   196.9,
    81.2,
-   80.2
+   80.2,
+   386.5
   ],
   "tests/test_wading_app.py": [
    313.5,
@@ -8903,7 +8922,14 @@
   ],
   "tests/test_ship_moves.py": [
    199.2,
-   117.6
+   117.6,
+   364.8
+  ],
+  "tests/test_ship_cargo.py": [
+   320.0
+  ],
+  "tests/test_ship_cargo_names.py": [
+   170.0
   ],
   "tests/test_spmt_note.py": [
    1.5,
@@ -8958,7 +8984,11 @@
   ],
   "tests/test_ship_levels.py": [
    218.3,
-   210.4
+   210.4,
+   400.0
+  ],
+  "tests/test_ship_goods.py": [
+   8.0
   ],
   "tests/test_vehicle_motion_kept.py": [
    35.9,
