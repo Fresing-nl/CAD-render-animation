@@ -182,6 +182,11 @@ def test_a_path_checked_before_these_rows_asks_once_more(path):
     sc, c, ld, a, LP = path
     LP.check(sc, c, ld)
     d = json.loads(sc.fresing.lifting.path_result)
+    # A result from before the full search has the same inputs but no sea check revision.
+    key = json.loads(d["key"])
+    key.remove("1013a")
+    sc.fresing.lifting.path_result = json.dumps(dict(d, key=json.dumps(key)))
+    assert LP.stale(sc)
     d["sees"] = 2
     sc.fresing.lifting.path_result = json.dumps(d)
     assert LP.stale(sc) and LP.older_words(sc) == LP.OLDER_SHIP_WORDS
@@ -432,16 +437,23 @@ def test_new_chain_size_counts_on_the_sea_chart_before_hanging_again(SR, steel_l
     assert "(104 %) Tj" in chart and "(73 %) Tj" not in chart
 
 
-def test_calm_uses_the_next_column_even_within_five_centimetres(SR):
+def test_calm_uses_the_next_column_even_within_five_centimetres(SR, tmp_path):
+    from fresing_render.blender import lifting_plan as PL
+    pdfium = pytest.importorskip("pypdfium2")
     sc = W.on_deck("CALM")
     c, ld = W.crane(sc), box_on(sc, mass=0.9)
     c.sea_daf = 1.5
     assert 1.02 < SR.sea(sc).hs < 1.03
-    for hs in (1.03, 1.0, 1.5):
+    for hs in (1.0, 1.5, 1.03):
         c.hs = hs
         rows = live(sc, ld)
         assert rows["C1"].status == (L.NOT_CHECKED if hs == 1.0 else L.RED)
         assert rows["C11"].status == L.RED and rows["C11"].use == pytest.approx(1.03347, abs=0.0001)
+    doc = pdfium.PdfDocument(PL.write_pdf(sc, str(tmp_path / "over.pdf"), with_picture=False)["path"])
+    text = " ".join(" ".join(p.get_textpage().get_text_range() for p in doc).split())
+    assert "Crane use red 103 %" in text and "Chart at sea red 103 %" in text
+    assert "in waves of 1.03 m" in text and "Hs column 1.50 m" in text
+    assert "0.90 t load + 0.03 t rigging + 0.10 t hook block" in text
 
 
 def test_the_sea_chart_includes_the_block_on_the_printed_plan(SR, tmp_path, monkeypatch):
@@ -457,7 +469,8 @@ def test_the_sea_chart_includes_the_block_on_the_printed_plan(SR, tmp_path, monk
     doc = pdfium.PdfDocument(PL.write_pdf(sc, str(tmp_path / "sea.pdf"), with_picture=False)["path"])
     text = " ".join(" ".join(p.get_textpage().get_text_range() for p in doc).split())
     assert "0.90 t load + 0.03 t rigging" in text
-    assert "+ 0.10 t hook block" not in text
+    assert "+ 0.10 t hook block" not in text and "chart includes the hook block" in text
+    assert "Chart at sea amber 93 % 0.93 t 1.00 t" in text
     assert "Hs 1.03 m" in text and "Hs column 1.50 m" in text
     assert rows["C11"].use == pytest.approx(0.93347, abs=0.0001)
 
