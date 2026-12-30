@@ -15,7 +15,7 @@ from ..core.shipyard import looks
 from . import build
 from .lamps import _N
 
-VERSION = 3                         # of the materials: raise it when they change
+VERSION = 4                         # of the materials: raise it when they change
 WATER, GROWN, TAG = "fr_yard_water", "fr_yard_grown", "fr_yard"
 PAINTED = ("blue", "yellow", "red", "green", "grey", "white", "dock_wall", "dock_side", "orange")
 MURK = (.010, .034, .036)
@@ -137,7 +137,7 @@ def material(key: str):
     slime = _mix(b, b.step(b.m("SUBTRACT", grown, z), .15, 1.5), (.050, .072, .022), (.046, .043, .026))
     slime = _mix(b, b.step(_noise(b, world, 38.0, 3.0, .6), .58, .66), slime, (.24, .23, .20))
     if key not in ("gel_white", "gel_navy", "antifoul", "antifoul_blue", "teak", "glass"):
-        c = _mix(b, b.m("MULTIPLY", g, .88), c, slime)
+        c = _mix(b, b.m("MULTIPLY", g, .30 if key in ("oak", "softwood", "timber", "old_timber") else .55 if key == "precast" else .88), c, slime)      # blocks are scrubbed and changed
         r = _num(b, g, r, .8)
         metal = b.m("MULTIPLY", b.m("SUBTRACT", 1.0, g), metal) if not isinstance(metal, (int, float)) or metal else 0
     wet = b.m("SUBTRACT", 1.0, b.step(b.m("ADD", b.m("SUBTRACT", z, w), b.m("MULTIPLY", rag, .3)), .05, .32))

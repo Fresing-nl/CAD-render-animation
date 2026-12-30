@@ -142,32 +142,40 @@ def _poppets(b, boat, at, A, E, yw, z0, w, k, node):
         got = [near(y, x) for y in (-yw, 0.0, yw)]
         if got[1] is None or got[1] < z0 + .95:
             continue
-        z1 = got[1]
         half = min(yw + w * .8, boat.beam * .46)
-        # a saddle cut to her: strips of timber on a steel plate that follows her frame there
-        ys = [y for y in np.linspace(-half, half, 17) if near(y, x) is not None]
-        lie, up = [near(y, x) for y in ys], []
-        for (y0, a0), (y1, a1) in zip(zip(ys, lie), list(zip(ys, lie))[1:]):         # the strips lie against her where she bulges between two of them
-            sag = max([0.0] + [a0 + (a1 - a0) * v - h for v in (.25, .5, .75) if (h := near(y0 + (y1 - y0) * v, x)) is not None])
-            fall = .205 * math.hypot(1, (a1 - a0) / (y1 - y0)) + sag + .012
-            up.append((y0, a0 - fall, y1, a1 - fall))
-        up = [(ys[0], up[0][1]), *((p[2], min(p[3], q[1])) for p, q in zip(up, up[1:])), (up[-1][2], up[-1][3])] if up else []
-        foot = min(z for _y, z in up) if up else 0
-        up = [q for q in up if q[1] < foot + 5.0 + k]                                 # it holds her bottom; her sides need nothing
-        if len(up) < 5:
+        # a saddle cut to her, in steps along her: strips of timber on a steel plate that follows her frame there
+        parts, lg = [], ll / 4
+        for m_ in range(4):
+            xm = x - ll / 2 + (m_ + .5) * lg
+            at_ = lambda y, xm=xm: near(y, xm, lg - .2)                              # noqa: E731
+            ys = [y for y in np.linspace(-half, half, 17) if at_(y) is not None]
+            lie, up = [at_(y) for y in ys], []
+            for (y0, a0), (y1, a1) in zip(zip(ys, lie), list(zip(ys, lie))[1:]):     # the strips lie against her where she bulges between two of them
+                sag = max([0.0] + [a0 + (a1 - a0) * v - h for v in (.25, .5, .75) if (h := at_(y0 + (y1 - y0) * v)) is not None])
+                fall = .205 * math.hypot(1, (a1 - a0) / (y1 - y0)) + sag + .012
+                up.append((y0, a0 - fall, y1, a1 - fall))
+            up = [(ys[0], up[0][1]), *((p[2], min(p[3], q[1])) for p, q in zip(up, up[1:])), (up[-1][2], up[-1][3])] if up else []
+            foot = min((z for _y, z in up), default=0)
+            up = [q for q in up if q[1] < foot + 3.0 + k]                             # it holds her bottom; her sides need nothing
+            if len(up) >= 5:
+                parts.append((xm, up))
+        base = min((z for _x, up in parts for _y, z in up), default=0)
+        parts = [q for q in parts if min(z for _y, z in q[1]) < base + 1.5]          # not out where she rises away from it
+        if len(parts) < 2:
             continue
-        low = min(z for _y, z in up) - .9 - .6 * k
-        low = max(low, z0 + .30)
-        up = [(y, max(z, low + .3)) for y, z in up]
-        b.holds += [(round(float(x + v - at[0]), 4), round(float(y - at[1]), 4)) for y, _z in up for v in (-ll / 2, 0, ll / 2)]
-        o = [(up[0][0], low), (up[-1][0], low), *up[::-1]]
-        for d in np.linspace(-ll / 2, ll / 2, 4):
-            b.add(S.plate("SADDLE WEB", "yellow", o, S.FRONT, x + d - .03, x + d + .03), node=node)
-        for (y0, a0), (y1, a1) in zip(up, up[1:]):
-            m = (y0 + y1) / 2, (a0 + a1) / 2
-            L = math.hypot(y1 - y0, a1 - a0)
-            R = rotation((1, 0, 0), math.degrees(math.atan2(a1 - a0, y1 - y0)))
-            b.add(S.box("SADDLE PLATE", "yellow", (ll + .3, L + .02, .04), (0, 0, .02)).moved(R, (x, *m)), S.box("CRUSH TIMBER", "softwood", (ll + .1, L - .02, .15), (0, 0, .115)).moved(R, (x, *m)), node=node)
+        x, ll = (parts[0][0] + parts[-1][0]) / 2, parts[-1][0] - parts[0][0] + lg    # as long as what is left
+        low = max(min(z for _x, up in parts for _y, z in up) - .9 - .6 * k, z0 + .30)
+        for xm, up in parts:
+            up = [(y, max(z, low + .3)) for y, z in up]
+            b.holds += [(round(float(xm + v - at[0]), 4), round(float(y - at[1]), 4)) for y, _z in up for v in (-lg / 2, lg / 2)]
+            o = [(up[0][0], low), (up[-1][0], low), *up[::-1]]
+            for d in (-lg / 2 + .04, lg / 2 - .04):
+                b.add(S.plate("SADDLE WEB", "yellow", o, S.FRONT, xm + d - .02, xm + d + .02), node=node)
+            for (y0, a0), (y1, a1) in zip(up, up[1:]):
+                m = (y0 + y1) / 2, (a0 + a1) / 2
+                L = math.hypot(y1 - y0, a1 - a0)
+                R = rotation((1, 0, 0), math.degrees(math.atan2(a1 - a0, y1 - y0)))
+                b.add(S.box("SADDLE PLATE", "yellow", (lg - .01, L + .02, .04), (0, 0, .02)).moved(R, (xm, *m)), S.box("CRUSH TIMBER", "softwood", (lg - .06, L - .02, .15), (0, 0, .115)).moved(R, (xm, *m)), node=node)
         b.add(S.box("SADDLE BEAM", "yellow", (ll + .3, 2 * half, .30), (x, 0, low + .10), .02), node=node)
         for q in (1, -1):
             gap = low - .05 - z0
@@ -177,7 +185,15 @@ def _poppets(b, boat, at, A, E, yw, z0, w, k, node):
             if fore:
                 b.add(S.disc("ROCKER", "steel", (x, y, z0 + gap * .62), min(gap * .36, .5), w * .9, n=32), S.K.plate("ROCKER SEAT", "red", [(x - ll * .42, z0), (x + ll * .42, z0), (x + .34, z0 + gap * .62), (x - .34, z0 + gap * .62)], S.SIDE, y - w * .40, y + w * .40), S.box("ROCKER HEAD", "red", (1.1, w * .8, gap * .38), (x, y, low - .05 - gap * .19), .02), node=node)
             else:
-                b.add([S.bar("POPPET LEG", "yellow", (x + d, y, z0), (x + d * .7, y, low), .34, .34) for d in (-ll * .35, ll * .35)], node=node)
+                t = max(.34, .10 * gap, min(w * .8, .30 + .55 * k))                       # as thick as their height and her weight ask, braced both ways
+                b.add([S.bar("POPPET LEG", "yellow", (x + d, y, z0), (x + d * .8, y, low), t, t) for d in (-ll * .36, 0, ll * .36)],
+                      [S.box("LEG SHOE", "yellow", (t * 1.5, min(w * .95, t * 1.4), .10), (x + d, y, z0 + .05), .01) for d in (-ll * .36, 0, ll * .36)],
+                      S.bar("POPPET SILL", "yellow", (x - ll * .5, y, z0 + .28), (x + ll * .5, y, z0 + .28), t * .8, .36), node=node)
+                if gap > 2.0:
+                    b.add([S.bar("LEG BRACE", "yellow", (x + e * ll * .34, y, z0 + .4), (x, y, low - .3), t * .5, t * .5) for e in (1, -1)], node=node)
+                    if q > 0:
+                        b.add([S.bar("CROSS BRACE", "yellow", (x + e * ll * .33, -y, z0 + .4), (x + e * ll * .30, y, low - .3), t * .5, t * .5) for e in (1, -1)],
+                              [S.bar("CROSS BRACE", "yellow", (x + e * ll * .33, y, z0 + .4), (x + e * ll * .30, -y, low - .3), t * .5, t * .5) for e in (1, -1)], node=node)
         b.add([S.rod("POPPET TIE", "steel", (x + d, -yw, z0 + .25), (x + d, yw, z0 + .25), .05, 10) for d in (-ll * .3, ll * .3)], node=node)
 
 
