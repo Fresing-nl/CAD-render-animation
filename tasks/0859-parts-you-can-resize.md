@@ -512,3 +512,34 @@ Study 0827 (how a part is kept, "Own parts"; row L9) and `tasks/0859/PARTS-API.m
 5. **A test that goes over all kinds by itself:** each has a guide row, a search word and a tour stop.
 
 **Done when:** the lesson runs through in all three ways in the real app · every kind on `main` is in the guide's table · one green `[full run]`, `changes/0859j.md`, report with the list of point 1, queued.
+
+## Report 0859j (28 Dec 2026)
+
+**Model and effort:** Sonnet · Medium – right. No subagents. GitHub: two full runs (the first had three red tests from my
+own change: a new saved key not listed, the Learn window's order, one search question; fixed).
+
+**Done**
+- Lesson **Parts you can resize** (`blender/lessons/parts.py`, 13 steps) on the test crane, View · Show me · Build it
+  yourself make the same project (`tests/test_lessons.py`). In the real app (4-core web machine): Show me all 13 steps and
+  Build it yourself with the beam and the bolts by real clicks, 44 of 44 checks (`tools/ui_test_lesson_parts.py`).
+- Tour set "parts": a stop per group (fasteners, steel and stairs, pipes, drives, controls, ship and quay) beside the two
+  there were. Clash check on the lesson's motor and gears over a full turn: 0 clashes.
+- Guide: table and picture of all 80 kinds made from the code (`tools/parts_guide.py`), how-tos for bolts in holes, a pipe
+  and a motor; a guide question per group; search words.
+- `tests/test_parts_guide.py`: every kind has a guide row, is found by Find, has a tour stop for its group. PC check line
+  `structure.parts` also checks the bolt in every hole (2 of 2 parts lines OK here).
+
+**Fault found and mended (outside the brief's area, in `blender/parts_put.py`):** 0859c's "a bolt in every hole" had no
+click in the app. Now a click inside one hole with **Bolts for a hole pattern** fills every hole of that pattern. Test added.
+
+**Where the lesson differs from the brief:** the bent pipe is **Pipe with flanges** (a pipe along a line has no flanges);
+motor and gearbox couple by themselves, so **Make it turn** is shown on a gear pair.
+
+**Where I stopped as a new user (point 1)**
+1. The Parts tab shows all 80 kinds as one long list, no groups: only **Find** helps. Guide says so.
+2. A bolt takes a hole only when the mouse is right inside it; near the rim it lands on the face. Guide says so.
+3. A coupling or gearbox takes a shaft only when the mouse is on or very near the shaft; a little beside, it lands on the floor. Guide says so.
+4. A bolt in every hole could not be done at all (mended).
+5. The window's pictures are made one by one the first time.
+
+**Left open (for the lead):** group filter or group headings in the Parts tab (1); a wider catch round a hole and a shaft (2, 3).

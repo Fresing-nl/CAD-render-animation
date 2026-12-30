@@ -95,6 +95,9 @@ def draw_page(layout, context) -> None:
             row.operator("fresing.xv_realistic_cancel", text="", icon="CANCEL")
         else:
             row.label(text=freeways.summary(scene, v), icon="SORT_ASC")
+        text, icon = freeways.touch_line(scene, v)               # task 1000a: these two are always drawn too
+        box.label(text=text, icon=icon)
+        box.operator("fresing.xv_start", text=freeways.start_text(scene, v), icon="TRIA_DOWN_BAR")
     layout.prop(st, "shown", text="Shown", slider=True)
     row = layout.row(align=True)                                # task 0480h: trail lines (always drawn: panel stays still)
     row.prop(v, "trail", text="Trail lines", toggle=True, icon="IPO_LINEAR")

@@ -379,9 +379,18 @@ class FRESING_OT_part_keep(_One, bpy.types.Operator):
         except (RuntimeError, parts.PartError) as exc:
             self.report({"ERROR"}, str(exc))
             return {"CANCELLED"}
+        _lesson_mark(context.scene, "parts.kept")
         text = core.say(f"Kept: '{os.path.splitext(os.path.basename(path))[0]}' stands in Add a part… under My own", lost)
         self.report({"WARNING"} if lost else {"INFO"}, text)
         return {"FINISHED"}
+
+
+def _lesson_mark(scene, key: str) -> None:
+    """Task 0859j: the lesson "Parts you can resize" counts Keep this part… and Save as STEP… by a mark (they write a file, nothing
+    the scene could be read for). Only while a lesson runs."""
+    from . import lesson
+    if lesson.running():
+        lesson.mark(scene, key)
 
 
 # ---- Save as STEP… ------------------------------------------------------------------------------------------------------------------------------
@@ -390,13 +399,20 @@ STATE: dict = {"task": None, "share": 0.0, "text": "", "stop": False}
 APART = 100.0                             # mm between parts written side by side
 
 
-def _rigid(M) -> list:
+def _placement(M) -> list:
     """A place as 4 x 4 numbers in mm, its turn exact (a scene's numbers have 7 digits: a STEP file wants a true rotation)."""
+    # A STEP placement can carry one scale. Check the axes too: a parent can shear a turned part.
+    axes = np.array(M.to_3x3(), float)
+    scale = np.linalg.norm(axes[:, 0])
+    if not scale or np.linalg.det(axes) <= 0 or np.max(np.abs(axes.T @ axes / scale**2 - np.eye(3))) > 2e-6:
+        raise parts.PartError("Use the same positive scale in all directions, without mirroring or skewing the part.")
     q = np.array(M.to_quaternion(), float)
     w, x, y, z = q / np.linalg.norm(q)
     out = np.eye(4)
     out[:3, :3] = ((1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)), (2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)),
                    (2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)))
+    if abs(scale - 1) > 1e-6:
+        out[:3, :3] *= scale
     out[:3, 3] = [round(v / parts.MM, 4) for v in M.translation]
     return out.tolist()
 
@@ -411,7 +427,7 @@ def _poses(root) -> dict:
         asm = k.split("/")[0]
         M = (W[asm] if "/" in k and asm in W else top).inverted() @ M
         if max(abs(M[i][j] - (i == j)) for i in range(4) for j in range(4)) > 1e-6:
-            out[k] = _rigid(M)
+            out[k] = _placement(M)
     return out
 
 
@@ -426,7 +442,7 @@ def job_of(roots, in_place: bool, name: str) -> dict:
         if parts.is_old(root):
             raise parts.PartError(f"'{parts._name(root)}' has an older shape: press Take the new shape first, then write it")
         if in_place:
-            row["at"], row["poses"] = _rigid(logic.world(root)), _poses(root)
+            row["at"], row["poses"] = _placement(logic.world(root)), _poses(root)
         elif len(roots) > 1:
             lo, hi = PF.box_of(kind, s)
             row["at"] = [[1, 0, 0, x - lo[0]], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]
@@ -577,6 +593,7 @@ class FRESING_OT_part_step(_One, bpy.types.Operator):
         if t.error:
             self.report({"ERROR"}, f"No STEP file: {t.error}")
             return {"CANCELLED"}
+        _lesson_mark(context.scene, "parts.step")
         self.report({"INFO"}, core.say(f"STEP file written: {t.path} ({plural(t.result['bodies'], 'solid')})",
                                        f"{plural(self._left, 'other part')} left out: only parts of the library" if self._left else ""))
         return {"FINISHED"}

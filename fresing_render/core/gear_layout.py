@@ -54,10 +54,10 @@ def roots(g) -> list:
     return starts + [i for i in ids if i not in starts]
 
 
-def cap(g, nid: str) -> int:
+def cap(g, nid: str, lookup=None) -> int:
     """How many pieces may hang below a node (4 when its item does not say)."""
     n = g.node(nid)
-    c = LS._max_outs(g, n) if n is not None else None
+    c = LS._max_outs(g, n, lookup=lookup) if n is not None else None
     return 4 if c is None else c
 
 
@@ -214,25 +214,26 @@ def is_leg(kind: str) -> bool:
     return kind in LS.LEGS
 
 
-def decide(g, target: str, kind: str | None = None, moving: str | None = None, extra=()) -> Decision:
+def decide(g, target: str, kind: str | None = None, moving: str | None = None, extra=(), lookup=None) -> Decision:
     """What a drop of a NEW piece of ``kind`` – or of the node ``moving`` with everything below it – on ``target`` does.
     The rules of the lead's mock-up (owner's pick 4 Dec) and 0478's refusals, in G1's terms. ``extra``: the kinds of
-    everything below a pasted piece (task 0604b: a pasted branch with round parts or lift points in it)."""
-    d = _decide(g, target, kind, moving)
+    everything below a pasted piece (task 0604b: a pasted branch with round parts or lift points in it).
+    ``lookup``: reads a spreader kept in the project (task 0926), else the library's."""
+    d = _decide(g, target, kind, moving, lookup)
     if not d.ok or d.how == "same":
         return d
-    why = _wraps_refused(g, d, kind if moving is None else g.kind(moving), moving, extra)
+    why = _wraps_refused(g, d, kind if moving is None else g.kind(moving), moving, extra, lookup)
     return Decision(False, target=target, message=why) if why else d
 
 
-def _wraps_refused(g, d: Decision, kind: str, moving: str | None, extra=()) -> str:
+def _wraps_refused(g, d: Decision, kind: str, moving: str | None, extra=(), lookup=None) -> str:
     """Task 0655b: the set after the drop, tried on a copy – a set with round parts that cannot be hung is refused in
     ``lifting_set``'s words (two spreaders, some of its ends under a spreader and some not –
     ``lifting_set.wrap_refusals``). Lift points beside round parts are fine since task 0656a."""
     kinds = {n.get("kind") for n in g.nodes} | {kind} | set(extra)
     if LS.ROUND_PART not in kinds:
         return ""
-    before = set(LS.wrap_refusals(g))
+    before = set(LS.wrap_refusals(g, lookup=lookup))
     t = LS.Graph({"nodes": copy.deepcopy(g.nodes), "links": copy.deepcopy(g.links), "next": g.next})
     try:
         nid = apply(t, d, kind=None if moving is not None else kind, moving=moving)
@@ -241,11 +242,11 @@ def _wraps_refused(g, d: Decision, kind: str, moving: str | None, extra=()) -> s
     for k in extra:                                    # a pasted branch: its own pieces below the new top
         if k in LS.END_KINDS:
             t.link(nid, t.add(k))
-    after = LS.wrap_refusals(t)
+    after = LS.wrap_refusals(t, lookup=lookup)
     return next((w for w in after if w not in before), "")
 
 
-def _decide(g, target: str, kind: str | None = None, moving: str | None = None) -> Decision:
+def _decide(g, target: str, kind: str | None = None, moving: str | None = None, lookup=None) -> Decision:
     if moving is not None:
         kind = g.kind(moving)
         if target == moving or target in below(g, moving):
@@ -270,13 +271,13 @@ def _decide(g, target: str, kind: str | None = None, moving: str | None = None) 
                         "a shackle or a master link between them.")
     if kind == LS.HEAVE_UNIT and any(g.kind(x) in LS.SLINGS + ("spreader",) for x in LS.path_up(g, target)):
         return Decision(False, target=target, message=LS.UNIT_PLACE)
-    if (is_leg(kind) or kind == "spreader") and pk not in LS.END_KINDS and len(kids(g, target)) >= cap(g, target) \
+    room = cap(g, target, lookup)
+    if (is_leg(kind) or kind == "spreader") and pk not in LS.END_KINDS and len(kids(g, target)) >= room \
             and any(g.kind(x) == LS.HEAVE_UNIT for c in kids(g, target) for x in below(g, c) | {c}):
         return Decision(False, target=target, message=LS.UNIT_PLACE)       # it would end up above the unit
     if moving is not None and moving in kids(g, target):
         return Decision(True, "same", target)
     have = [c for c in kids(g, target) if c != moving]
-    room = cap(g, target)
     if kind == LS.HEAVE_UNIT and have:                     # task 0858g: it goes into the line, never beside it
         if len(have) == 1 and (moving is None or not kids(g, moving)):
             return Decision(True, "between", target, have[0])
@@ -503,7 +504,7 @@ def copy_branch(g, nid: str) -> dict:
             "top": nid}
 
 
-def paste_branch(g, data: dict, target: str) -> tuple[Decision, str | None]:
+def paste_branch(g, data: dict, target: str, lookup=None) -> tuple[Decision, str | None]:
     """A copied branch hung below ``target`` by the drop rules (Ctrl+V): new ids, lift points renamed when taken.
     (decision, the new top id or None)."""
     nodes = {n["id"]: n for n in data.get("nodes", [])}
@@ -511,7 +512,7 @@ def paste_branch(g, data: dict, target: str) -> tuple[Decision, str | None]:
     if top not in nodes:
         return Decision(False, target=target, message="Nothing to paste."), None
     kind = nodes[top].get("kind")
-    d = decide(g, target, kind, extra=tuple(n.get("kind") for i, n in nodes.items() if i != top))
+    d = decide(g, target, kind, extra=tuple(n.get("kind") for i, n in nodes.items() if i != top), lookup=lookup)
     if d.ok and d.how == "between" and len(nodes) > 1:
         d = Decision(False, target=target, message=f"The {word(g.kind(target))} is full: a copied piece with gear "
                      "below it does not go in between. Paste it on a node with a free place below.")

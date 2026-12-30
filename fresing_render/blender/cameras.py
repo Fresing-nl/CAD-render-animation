@@ -102,7 +102,10 @@ def _points(scene) -> np.ndarray:
         got = surroundings_first.place_points(scene)
         if got is not None:
             return got
-    parts = machine_parts(scene)
+    return _part_points(scene, machine_parts(scene))
+
+
+def _part_points(scene, parts):
     pts = []
     for ob in parts:
         if ob.type != "MESH" or ob.data is None:
@@ -335,7 +338,7 @@ def _see_far_enough(scene) -> None:
         print("Fresing Render: camera clipping not set:", exc)
 
 
-def selection_points(scene) -> np.ndarray | None:
+def selection_points(scene, *, brochure=False) -> np.ndarray | None:
     """Corners of the selected parts (a selected subassembly counts with all its parts), or None."""
     from . import logic
     selected = [ob for ob in scene.objects if ob.select_get() and ob.get(build.PROP_KIND) in build.MODEL_KINDS]
@@ -349,6 +352,8 @@ def selection_points(scene) -> np.ndarray | None:
                 parts.update(d for d in logic.descendants(ob, tree) if d.get(build.PROP_KIND) == "part")
     pts = []
     for ob in parts:
+        if brochure and not _brochure_part(ob):
+            continue
         if ob.type != "MESH" or ob.data is None or not ob.visible_get():
             continue
         mw = np.array(ob.matrix_world)
@@ -357,17 +362,102 @@ def selection_points(scene) -> np.ndarray | None:
     return np.concatenate(pts) if pts else None
 
 
-def prop_points(scene) -> np.ndarray:
+def prop_points(scene, *, people_only=False) -> np.ndarray:
     """Task 0362 (0440 row 9): box corners of the props for scale that are shown (Fit and a new camera count them)."""
     from . import surroundings
     pts = []
     for ob in surroundings.props(scene):
+        if people_only and ob.get(surroundings.PROP_TAG) != "PERSON":
+            continue
         if ob.type != "MESH" or ob.data is None or ob.hide_render or not ob.visible_get():
             continue
         mw = np.array(ob.matrix_world)
         bb = np.array([list(c) + [1.0] for c in ob.bound_box])
         pts.append((mw @ bb.T).T[:, :3])
     return np.concatenate(pts) if pts else np.zeros((0, 3))
+
+
+def _brochure_part(ob):
+    return not (ob.hide_render or is_surroundings(ob) or WORKSHOP_TAG in ob or "fr_wcrane_part" in ob)
+
+
+def _inside_room(room, position):
+    from ..core import workshop
+    x, y, z = position
+    return (room.level < z < room.level + room.under(room.uv(x, y)[1])
+            and workshop._point_in(room.outline, x, y)
+            and not any(workshop._point_in(hole, x, y) for hole in room.holes))
+
+
+def _fit_people(cam, scene, direction, machine, people):
+    """Expand only for people who could cross a frame edge. A distant bystander mustn't shrink the machine."""
+    points = machine
+    remaining = list(people)
+    while True:
+        fit(cam, scene, direction, points=points)
+        bpy.context.view_layer.update()
+        if not remaining:
+            return points
+        # A box wholly outside any one view plane cannot appear. Include all other boxes, then check again
+        # because widening the picture can bring another person into it.
+        inv = np.array(cam.matrix_world.inverted())
+        frame = np.array(cam.data.view_frame(scene=scene))
+        slopes = frame[:, :2] / -frame[:, 2:3]
+        add, outside = [], []
+        for box in remaining:
+            local = box @ inv[:3, :3].T + inv[:3, 3]
+            depth = -local[:, 2:3]
+            if ((depth <= 0).all() or (local[:, :2] < depth * slopes.min(axis=0)).all(axis=0).any()
+                    or (local[:, :2] > depth * slopes.max(axis=0)).all(axis=0).any()):
+                outside.append(box)
+            else:
+                add.append(box)
+        if not add:
+            return points
+        points = np.concatenate([points, *add])
+        remaining = outside
+
+
+def fit_brochure(cam, scene, preset):
+    """Keep the subject in view from inside its hall, even when the runway spans the building."""
+    from ..core import workshop
+    from . import maker_workshop
+    bpy.context.view_layer.update()
+    machine = selection_points(scene, brochure=True)
+    selected = machine is not None
+    if not selected:
+        parts = [ob for ob in machine_parts(scene) if _brochure_part(ob)]
+        if not parts:
+            return None, "Select a visible machine for the brochure picture.", False
+        machine = _part_points(scene, parts)
+    target = (machine.min(axis=0) + machine.max(axis=0)) / 2
+    people = prop_points(scene, people_only=True).reshape(-1, 8, 3)
+    ws = maker_workshop.get(scene)
+    rooms = workshop.room_frames(ws).values() if ws else ()
+    rooms = [room for room in rooms if _inside_room(room, target)]
+    x, y, z = preset.direction
+    # Keep the chosen view first. Try a wider lens, then lower views from the other sides.
+    directions = [preset.direction, (x, y, .2), (-x, y, .2), (x, -y, .2), (-x, -y, .2),
+                  (1, 0, .15), (-1, 0, .15), (0, -1, .15), (0, 1, .15)]
+    cam.data.type = "PERSP"
+    cam.data.shift_x = cam.data.shift_y = 0
+    warning = ""
+    for direction in directions:
+        for lens in (preset.lens, 35, 24, 18):
+            cam.data.lens = lens
+            points = _fit_people(cam, scene, direction, machine, people)
+            position = cam.matrix_world.translation
+            warning = blocked_words(scene, [position], target)
+            if warning:
+                continue
+            if rooms and not any(_inside_room(room, position) for room in rooms):
+                warning = "The camera is outside the workshop. Bring it inside or select a smaller part."
+                continue
+            fitted = reach(cam, aspect_of(scene), points)
+            if fitted <= 1:
+                return fitted, "", selected
+            warning = "The picture cuts off the subject. Move the camera back or select a smaller part."
+    return None, warning, selected
 
 
 def frame_points(scene, frame: str = "MODEL"):

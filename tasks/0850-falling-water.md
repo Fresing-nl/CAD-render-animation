@@ -15,7 +15,7 @@
 
 # 0850a – The fall and the weir
 
-**Who:** worker · **Model:** Opus · effort High (new geometry, render time) · **Status:** running (23 Dec) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (new geometry, render time) · **Status:** done (30 Dec) · **Branch:** `claude/elegant-hypatia-8rd6o6`
 **Area:** new `core/falls.py` (no Blender), new `blender/maker_falls.py`, tests; `blender/maker_water.py` only its hook. No button yet, no version
 
 **First push:** `tasks/0631e/` of the branch above, to `main` (`[skip ci]`), so its scripts and findings are kept.
@@ -45,6 +45,71 @@
 
 **Pictures for the owner's OK before queueing** (`tasks/0850/`): fall 2 m and 6 m, foot close by, weir, a rapid, way 1 of the study beside each; **a 4-second clip** of fall and weir. Then `[full run]`, report, queue with `--no-version`. `FALLS-API.md` for b.
 
+## Report 0850a (23 Dec 2026)
+
+**Chat / date:** Claude Code on the web, Opus · High, 22 – 23 Dec 2026. The effort was right: new geometry, and the tester found faults that all of the
+author's tests had passed.
+
+**What changed**
+
+- `core/falls.py` (no Blender): works out rock, water surfaces and the start of every drop for a waterfall, a weir or a rapid from the river's own drop
+  (`water.Fall`), the terrain and a few choices. `blender/maker_falls.py`: puts them in the scene and follows the river. `blender/maker_falls_look.py`: the nodes
+  that play the drops, foam and mist from the scene's time, and the materials (the pool's and the falling water's patterns each worked out only where they show, plain for shadows). `maker_water.py`: three hooks and the hole in the river's own mesh.
+- **The even rain is gone:** thick torn ropes, thin places and holes that wander; the foot heaves and boils, splashes off the stones, foam rafts drift down the
+  river. The weir and its foam are one surface without a line between them.
+- Stones in the lip and at the foot, dark wet rock, concrete weir with side walls, a gate and piers (one per 6 m). Same number = same rocks.
+- Only the choices are saved (one short text). No bake, no file.
+- **A long slope is a rapid:** where the river runs down a slope instead of over a step (longer than 1.6 m and than half its height), white water is drawn on the
+  river's own surface, whatever kind was picked, and `words` says how to get a real step.
+- Hand-over for 0850b: `0850/FALLS-API.md`. No button, no version, no tour, no guide.
+
+**Second round, after the owner's "Improve further" (23 Dec)** – the author went over the pictures at full size:
+
+- Stones in the lip were balls on a shelf: now broken pieces of the ledge set into it. Bank stones sit in the ground; none hangs over it.
+- The foot is lower and more broken, with bursts of spray haze where the water lands (most at 6 m and 10 m high: the big foot is no longer quiet).
+- Drops from fine to big, the fine ones slowed by the air: before, one size looked like sprinkles. No sharp blue patches in the pool; whiter and greener tongues
+  run down with the water.
+- A fault found in the clip, on `main` never: a grey veil over the whole fall in 6 of 100 frames. The torn water had by chance the same number of points at the
+  two moments of a picture, and the motion blur took one moment's points for the other's. The numbers can no longer be equal (`_own_count`), with a test. The
+  still pictures and times are from just before this mend; none of them shows the veil.
+- The falls are worked out about twice as fast; Simple costs about 15 % less than it did at the start of this round.
+
+**Tested and measured** (web machine, 4 cores, no graphics card; Cycles, 1600 x 900, 32 samples, frame 40; second round)
+
+| Picture | Without falls | Detailed (goal) | Simple (goal) | Study |
+| --- | --- | --- | --- | --- |
+| Whole fall, 2 m | 232 s | 359 s = **1.6x** (2x) | 326 s = **1.4x** (1.5x) | 3.0x |
+| Weir (the 2 m fall in the back) | 151 s | 284 – 298 s = **1.9x** (2x) | 219 – 253 s = **1.6x** (1.5x; rounds 1.67, 1.45) | 2.5x |
+| Foot, close by | 343 s | 906 s = **2.6x** (3x) | 663 s = **1.9x** (2x) | 7.3x |
+
+  Ratios from processor time, the three kinds taking turns (weir 2 rounds, fall and foot 1): the machine's own speed drifts within an hour, so the seconds
+  are not comparable with other days. **Simple at the weir is just over its goal** (1.56x on average): a plain white surface instead of the water already
+  costs about 70 % of it, so the material has little left to save. Detailed beside Simple: `0850/simple_weir.jpg`.
+
+- Ready: 2 m x 5 m fall and 1 m weir together 2.6 – 3.5 s in the scene (Simple 1.9 – 3.3 s); 6 m x 8 m 3.0 s; the largest, 10 m x 30 m, 5.3 s – **just over the
+  5 s goal**.
+- EEVEE (drawn by the processor, 960 x 540, `fall_eevee.jpg`): nothing black, the water is not thin. Its speed is for the owner's PC.
+- Undo and redo in the real Blender after every step, a level dragged until the fall is gone and back, save and open: all right (`tests/falls_undo_child.py`),
+  plus random runs of 45 steps each: 9 by the tester on the first version, 2 more on the mended one, no fault.
+- New tests: `test_falls.py` 88, `test_maker_falls.py` 15.
+
+**Where it stops looking right:** 0.3 – 6 m high looks right close by and from afar. At 10 m x 30 m it is right from some 30 m away. Below 0.8 m it is always a rapid. Above 10 m or 30 m the app says so in words.
+
+**The independent tester** (a subagent that did not write the code) found eight things; mended, each with a test: a hole of 45 – 60 m² in a lake below a fall; a fall
+that jumped to the neighbouring drop when its own was dragged away; a wall of water on a long slope; an open slot beside a weir in a bend; the lower end
+standing above a steep river; rocks floating beyond the terrain's edge; a damaged text that raised an error. Its small ones: the corner at a bend is closed;
+two drops 1 – 2 m apart still show a water edge up to 23 cm high (was 75). Not changed: moving the river's first point works the falls out again
+(the ripples count from there).
+
+**Runs on GitHub, rounds 1 and 2:** lane runs only (8 finished: 7 green; 1 red – the widest 10 m fall had more drops than its test allows, now at most 450,000; 1 cancelled by a newer push). No `[full run]` yet: after the owner's OK.
+
+**Also mended:** `tests/water_undo_child.py` asked for the river to be drawn three times after an undo; it failed on `main` too.
+
+**Open points**
+- Plants are not kept off the rocks: a plant layer may put a tuft on a stone (0850b or the plants lane).
+- Cycles logs "closures exceeded" – the river alone does it too – and leaves the unbroken water sharp in motion blur (its mesh tears differently each moment). The
+  drops do blur.
+
 ---
 
 ## 0850a – third round: river and fall are one water (owner, 23 Dec 2026)
@@ -63,11 +128,64 @@
 
 **The owner's OK on these pictures, then** `[full run]`, report, queue.
 
+### Report of the third round (24 Dec 2026)
+
+**What changed** – all of it by itself, part of `MF.add`; standing falls get it (`core/falls.VERSION` 2, `maker_falls_look.VERSION` 5):
+- **Above the edge** the fall's own water now begins 6 m up a small river (more at a deeper one, never past another drop's share): it speeds up from the
+  river's speed, sinks up to 15 cm, draws together towards the gaps, bends over the edge smooth and dark, and tears 0.03 – 0.3 s after the edge – another moment everywhere.
+- **Below the foot**: boil, foam in lanes, waves that run out, over 14 m below the 2 m fall and 20 m or more below 6 m, longer with more water.
+- **One water**: the fall's water is the river's own material. Its separate "churned" colour is gone; the flow's ripples come in from 0 and go out to 0.
+- **One movement**: the pattern's time is added up from the water's speed, from the calm river to the calm river. A river with falls now runs at the speed of its calm
+  water (its drops were counted in: 3 m/s on the test site instead of 0.8).
+- **Banks**: the last centimetres thin out over the wet ground on an uneven line, in the river and beside the fall. Pale flecks that lay on the river like rain
+  (light through crests of a millimetre) are off on a river with falls.
+- **Round bends** the water follows its river; its hole in the river's mesh is a chain of four-cornered pieces (`core/falls.Frame`, `cut_mesh`). **Two falls close together**: the
+  upper one hands its foam, ripples and pattern to the lower one.
+- `maker_water.py`: two hooks more (`DRIFTS`, `LOOKS`). A river without a fall keeps its material and mesh (tested; also after its last fall is removed).
+
+**Measured at both seams** (`tests/test_falls.py`, 5 sizes x 2 speeds, waterfall, weir, rapid): height within 4 mm, slope within 0.02, white and the flow's ripples 0, speed within 6 %
+of the river's. The test found a gap of up to 3 cm where a wide fall's water began and a step in speed at the edge; both mended.
+
+**What it costs** (web machine, 4 cores, Cycles, 1600 x 900, 16 samples; processor time against the same picture with the river whole and no falling water):
+
+| | Detailed (goal) | Simple (goal) | round 2, Detailed / Simple |
+| --- | --- | --- | --- |
+| 2 m fall | 1.71x (2x) | 1.29x (1.5x) | 1.55x / 1.41x |
+| Weir | 1.79x (2x) | 1.54x (1.5x) | 1.93x / 1.56x |
+| Foot, close by | 2.18x (3x) | 1.57x (2x) | 2.64x / 1.93x |
+
+The rounds are not quite like for like: round 2's comparison picture had an empty river bed under the fall, this one has the river.
+
+**Ready in** 3.9 s for the 2 m fall and the weir together, 3.7 s for 6 m, 5.0 s for 10 m x 30 m (goal 5 s; round 2: 2.6 – 3.5 s for the two, 5.3 s for the largest). Another number of rocks: 1.2 – 2.8 s.
+
+**Pictures** (`tasks/0850/`): `round3_2m.jpg`, `round3_6m.jpg`, `round3_weir.jpg` (before | now, from upstream, the side, above, downstream), `clip_flight.mp4` (6 s, along with the river, over the edge and on),
+`round3_eevee.jpg` (nothing black or thin; its speed only on the owner's PC). Again: `pictures.py <view> … cam=up|side|top|down|flight`.
+
+**Runs on GitHub:** two lane runs: one red (two new data names not listed in `fields.json`), then green on the final app code. `[full run]` after the owner's OK. No independent tester this round: the seams are measured.
+
+**After the owner's OK (29 Dec): the merge with `main`** (30 Dec 2026)
+- **The falls' cut and moving water's holes (0862) are both in the river's mesh**, whichever is written again (`maker_water._write_body`). More was needed: a window of moving water also lay
+  over the fall's own water, two surfaces on each other. Now no moving water is drawn where a fall draws the water; at that border it is the river's to the last digit.
+- **Tested** (`test_maker_falls.py::test_moving_water_and_a_fall_never_lie_on_each_other`, fall first and pile first): one water surface over 99.5 % of 1,270 points and more, height at the border
+  within 5 mm, also after the fall or the pile's tick is taken away and put back. Pictures looked at: no line at the border; the 2 m fall as he approved it.
+- **What it leaves out:** a pile that stands in the falls' own water (up to 14 m below a 2 m fall) makes no waves there; the panel says so in one line. 0862f can carry them through.
+- `fr_a` **and** `fr_n` were in use on `main`: now `fr_fall_a`, `fr_fall_n`. Two undo tests in a real Blender (falls, water; skipped on GitHub) stopped on a missing library since `main` has the parts library: mended.
+- Times for the two new test files are recorded by hand in `tools/ci_times.json` (75 s, 105 s).
+- **Runs on GitHub:** one `[full run]` (52653782406), green. One piece needed a re-run: a time limit of the test tour (`test_tour_go_2.py`, 118 s of 114 allowed) on a slow machine; none of its projects has a waterfall, and the ones measured here take as long as on `main`.
+- **Queued with `--as-merged`:** the queue's check named five keys of `tests/data/compat/fields.json` (`fr_cable`, `fr_kind`, `fr_max`, `fr_min`, `fr_toolpath`). Nothing was taken out: the list
+  was written again from the merged code (`compat_fields.py --record`), which added files that `main`'s list lacks (`lifting_ship_rows.py`, `gear_slings.py`, `lifting_shapes.py`, `gcode.py`). Compared row by row: all of `main`'s are there.
+- Model and effort: Opus · High, right for the solver-like water; the merge alone was Medium work.
+
+**Open points of this round**
+- A river without a fall keeps the pale flecks and its too fast ripples: `maker_water`'s look, for its own task.
+- In the clip fine drops show as light dots over the smooth water at the edge for a moment, and the sun's glint there is drawn in small steps by motion blur.
+- The bank line is soft by a few centimetres; the wet band on the ground is the terrain's (12 cm above the water), on its 0.5 m grid.
+
 ---
 
 # 0850b – In the Water step
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0850a · **Area:** `ui_maker_water.py`, `ops_maker_water.py`, functions, places, tour, PC check, guide
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Area:** `ui_maker_water.py`, `ops_maker_water.py`, functions, places, tour, PC check, guide
 
 1. Where a river drops, a small mark in the view and a row: **Nothing · Rapid · Waterfall · Weir**. The app proposes; it never adds one by itself.
 2. First rows: kind, how much water, Simple / Detailed. The rest under More: stones, mist, gate open, Shuffle.

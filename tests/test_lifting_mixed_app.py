@@ -112,6 +112,8 @@ def test_put_on_and_hang(model, case, capsys):
     hole = np.array(beam.matrix_world @ Vector(tuple(ld.points[0].co)))
     V = np.array([sh.matrix_world @ v.co for v in sh.data.vertices])
     assert np.linalg.norm(V - hole, axis=1).min() < 0.03
+    leg = next(o for o in got.spreader if o.name.endswith("Leg 1") and "Top" not in o.name)
+    assert len(leg.data.materials) > 1, "a plain chain: no coupling link on its pin (task 0825b)"
     if os.environ.get("P0656_BLEND"):
         bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.environ["P0656_BLEND"], case + ".blend"), copy=True)
     GW.take_off(sc, ld)
@@ -226,6 +228,7 @@ def test_a_strap_on_a_padeye_hangs_off_level_and_says_what_levels_it(model):
     assert got.tilt > 1.0 and ld.points[0].length == pytest.approx(2.6)
     h, r = _hang(sc, c, ld)
     assert "would level it" in r["off_level"]
+    assert _vertical(r) == pytest.approx(r["mass"] * core.G, rel=0.01)
     inp = RT.of(ld)
     assert "off level" in inp.off_level and RT.verdict(inp, inp.rate())[1] in ("warn", "bad")
     assert "off level" in LP.gear_of(ld).summary                        # on the plan sheet
@@ -235,6 +238,7 @@ def test_a_strap_on_a_padeye_hangs_off_level_and_says_what_levels_it(model):
     ld.points[0].length = L
     h, r = _hang(sc, c, ld)
     assert r["tilt"] < 0.6 and r["off_level"] == ""
+    assert _vertical(r) == pytest.approx(r["mass"] * core.G, rel=0.01)
     assert RT.of(ld).not_checked and "own" in " ".join(RT.of(ld).not_checked)     # (not the set's own length: said)
 
 

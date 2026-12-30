@@ -1,11 +1,11 @@
-"""Real-app test, task 0860h: Generate a yard, quay or field… on the Surroundings maker's Outdoor tab, and step 10.
+"""Real-app test, task 0860h: Generate a yard, quay or field… on the Surroundings maker's Outdoor tab, and step 11.
 
 On a 1920 x 1080 screen: the test crane is imported, Fresing > Surroundings maker… opens on Outdoor. With mouse clicks:
 
 * the page opens; Yard and **Generate**: a yard stands round the crane, the crane never moved; **Again**, **Back**, Ctrl+Z;
 * the Quay tile and Generate: the sea comes; the Field tile and Generate: it goes again;
 * a fence is changed: Again asks in a box that names it, Esc leaves everything;
-* step 10: a surface and a fence drawn with clicks in the view, a gate clicked into the fence, the surface moved; one Ctrl+Z each;
+* step 11: a surface and a fence drawn with clicks in the view, a gate clicked into the fence, the surface moved; one Ctrl+Z each;
 * a hall of the user's own: Put this workshop on my terrain.
 
 The maker window's pictures go to $UITEST_OUT/img (UI scale 1 and 1.25).

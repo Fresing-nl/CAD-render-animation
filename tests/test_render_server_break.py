@@ -449,7 +449,9 @@ def lie(tmp_path, answers, files=None, jobs=None, key="k", **more):
         def any(self):
             self.rfile.read(int(self.headers.get("Content-Length") or 0))
             path, out = self.path, {}
-            if path == "/missing":
+            if path == "/hello":
+                out = {"user": "anna"}
+            elif path == "/missing":
                 out = []
             elif "/file/" in path:
                 out = files[unquote(path.split("/file/")[1].split("?")[0])]
@@ -762,11 +764,12 @@ def there(app, tmp_path, blend):
     run, said, full, k = tmp_path / "run", {}, {}, 0
     for row in rows["files"]:
         k += 1
-        for one in row["files"]:
-            to = run / "files" / str(k) / P.safe_name(os.path.basename(one))
+        named, names = P.safe_row(row["full"], row["files"])
+        for one, name in zip(row["files"], names):
+            to = run / "files" / str(k) / name
             to.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(one, to)
-        said[row["said"]] = f"files/{k}/{P.safe_tiled(row['full'])}"
+        said[row["said"]] = f"files/{k}/{named}"
         full.setdefault(P.pc_path(row["full"], rows["home"]), said[row["said"]])
     (run / "projects").mkdir(parents=True)
     shutil.copy(blend, run / "projects" / "p.blend")

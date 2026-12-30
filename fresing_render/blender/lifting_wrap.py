@@ -40,6 +40,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
+from ..core import gear_slings as GS
 from ..core import lifting_set as LS
 from ..core import lifting_shapes as SH
 from ..core import lifting_wrap as LW
@@ -375,9 +376,13 @@ def point_legs(scene, ld, hook, typed: bool = False) -> list:
         if typed:
             lengths[nid] = float(p.length)
     try:
-        return MX.point_legs(g, pts, lookup=RG.lookup(scene), lengths=lengths)
+        pls = MX.point_legs(g, pts, lookup=RG.lookup(scene), lengths=lengths)
     except LW.WrapError as exc:
         raise ValueError(str(exc)) from exc
+    for pl in pls:                                       # task 0926: no shackle on a box: the sling through its lug
+        if pl.shackle is None and gear_lug.normal(ld, ld.points[have[pl.node]]) is not None:
+            pl.point.hole, pl.point.plate = gear_lug.bore(ld)
+    return pls
 
 
 def typed_lengths(ld) -> bool:
@@ -515,12 +520,13 @@ def pieces(path, outline=None, seats=None) -> list:
 def mesh_of(name: str, parts, M=None) -> bpy.types.Mesh:
     """One Blender mesh of the pieces (``pieces``), moved by ``M`` (rest → the part's own coordinates): face
     attribute ``fr_lod`` (task 0155's levels), the slots as material indices, ``custom_normal`` and 0603's look
-    attributes ``fr_sling`` / ``fr_sling_w`` per point."""
+    attributes ``fr_sling`` / ``fr_sling_w`` per point, a wire rope's ``fr_cable`` (task 0825b)."""
     M = np.eye(4) if M is None else np.asarray(M, float)
     Vs, Ts, lods, slots, nrm, att, attw = [], [], [], [], [], [], []
     off = 0
     corners = any("corner" in m.attrs for _lv, _s, m in parts)
     sling = any(SH.SLING_ATTR in m.attrs for _lv, _s, m in parts)
+    cable = any(GS.CABLE in m.attrs for _lv, _s, m in parts)
     A = M[:3, :3]                                       # (across a stretched face the normal turns the other way)
     C = np.stack([np.cross(A[1], A[2]), np.cross(A[2], A[0]), np.cross(A[0], A[1])])
     for lv, slot, m in parts:
@@ -558,6 +564,8 @@ def mesh_of(name: str, parts, M=None) -> bpy.types.Mesh:
     rows = [("custom_normal", nv, "CORNER" if corners else "POINT")]
     if sling:
         rows += [(SH.SLING_ATTR, np.vstack(att), "POINT"), (SH.SLING_WIDTH, np.vstack(attw), "POINT")]
+    if cable:
+        rows.append((GS.CABLE, np.vstack([m.attrs.get(GS.CABLE, np.zeros((len(m.verts), 3))) for _lv, _s, m in parts]), "POINT"))
     for key, arr, domain in rows:
         a = me.attributes.new(key, "FLOAT_VECTOR", domain)
         a.data.foreach_set("vector", np.ascontiguousarray(arr, np.float32).reshape(-1))
@@ -591,9 +599,75 @@ def point_look(ld, leg) -> tuple:
         own if SS.is_colour(own) else SS.en_colour(round((num.wll or 1000.0) / 1000.0, 3)))
 
 
+def _rim(ld, q, p, top) -> float:
+    """Task 0926: how much steel lies over the hole of the lift point ``p`` towards ``top`` (rest frame, m), measured on
+    the part's mesh from the hole's edge out; where that finds none, or the hole lies deep in a part: 0.6 x the hole."""
+    hole = float(p.point.hole)
+    a = np.asarray(p.point.axis, float)
+    u = np.asarray(top, float) - np.asarray(p.point.centre, float)
+    u = u - a * float(u @ a)
+    n = float(np.linalg.norm(u))
+    if n < 1e-9 or q is None or q.obj is None:
+        return 0.6 * hole
+    u = u / n
+    V, T = mesh_world(q.obj, rest_world(ld, q.obj))
+    A, B, C = (V[T[:, k]] for k in range(3))
+    o = np.asarray(p.point.centre, float) + u * 0.25 * hole
+    e1, e2, s = B - A, C - A, o - A                       # (every triangle the line out of the hole goes through)
+    h = np.cross(u, e2)
+    det = np.einsum("ij,ij->i", e1, h)
+    with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+        f = 1.0 / det
+        x = f * np.einsum("ij,ij->i", s, h)
+        k = np.cross(s, e1)
+        y = f * (k @ u)
+        t = f * np.einsum("ij,ij->i", e2, k)
+        ok = (np.abs(det) > 1e-14) & (x >= -1e-6) & (y >= -1e-6) & (x + y <= 1 + 1e-6) & (t > 0)
+    hits = np.sort(t[ok]) - 0.25 * hole                   # from the hole's edge: in there, out again at the rim
+    out = hits[hits > 1e-3]
+    if not (np.abs(hits) < 1e-3).any() or not len(out) or out[0] > max(0.15, 3.0 * hole):
+        return 0.6 * hole
+    return float(out[0])
+
+
+def _in_hole(ld, p, rest, pin, axis, top):
+    """The ``lifting_hook.Bar`` a sling put straight on the lift point ``p`` hangs round (no shackle; task 0926), in the
+    frame of ``pin``, ``axis`` and ``top`` (``rest``: where its leg goes to with the load at rest)."""
+    from ..core import lifting_hook as LH
+    from . import gear_window as GW
+    q = GW.point_of(ld, p.node)
+    plate = float(p.point.plate) or 0.5 * float(p.point.hole)
+    return LH.in_hole(pin, top, axis, float(p.point.hole), plate, _rim(ld, q, p, rest))
+
+
+HOOK = "FR hook "        # task 0930b: a sling's own hook at a lift point, as Hang on the hook names it
+
+
+def _hook_node(ld, p) -> dict | None:
+    """The set's hook between the lift point ``p`` and its sling (task 0930b), or None."""
+    g = LS.flatten(_graph(ld))
+    up = LS.path_up(g, p.node)[1:]
+    n = next((x for x in up[:up.index(p.leg)] if g.kind(x) == "hook"), None) if p.leg in up else None
+    return g.node(n) if n is not None else None
+
+
+def _on_hook(ld, p, low, towards) -> tuple:
+    """(what the sling of ``p`` hangs round, the hook's level -> mesh or None): its hook's eye where the set has a hook
+    between the sling and the point (task 0930b), else ``low`` – the steel over the hole or the shackle's bow – itself."""
+    from ..core import lifting_hook as LH
+    from . import lifting_rig as RG
+    n = _hook_node(ld, p)
+    if n is None:
+        return low, None
+    wll = float(LS.numbers(n, RG.lookup()).wll or 1000.0) / 1000.0
+    size = LH.sling_hook_size(wll, float(p.point.hole) if p.shackle is None else 0.0)
+    mesh, eye = LH.hook_on(low, towards, size, p.kind == "chain")
+    return eye, mesh
+
+
 def _pins(ld, res) -> list:
     """Per lift point of ``res.mixed``: (its ``PointLeg``, the pin as hung (world), the hole's axis, the way out of the
-    face its lug is welded on or None, its shackle's sizes)."""
+    face its lug is welded on or None, its shackle's sizes – without one, those its box's lug is made for)."""
     from . import gear_lug, gear_window as GW
     from . import lifting_inhook as HK
     from . import lifting_rig as RG
@@ -611,29 +685,68 @@ def _pins(ld, res) -> list:
     return out
 
 
+def _weld_on(scene, ld, p, pin, axis, lug, size, F, coll, emp) -> None:
+    """A box's lug under a sling that has no shackle (task 0926); ``pin`` and the directions in the frame ``F``."""
+    from . import gear_lug
+    from . import lifting_inhook as HK
+    from . import lifting_rig as RG
+    if lug is not None:
+        parts = gear_lug.parts(size, gear_lug.place(pin, lug, axis, size))
+        HK.piece(scene, f"{RG.SHACKLE}{ld.name} {p.hang} lug", parts, HK.shackle_mats(), F, coll, emp, ld)
+
+
 def draw_points(scene, ld, res, coll, hook_ob, emp, held=None, bars=(), sp=None, S=None, lugs=()) -> None:
     """Task 0656a: Hang on the hook's drawing of the lift points beside slings round a part: a sling from its bar in the
     hook (``held``, ``bars``: ``in_hook``'s) or from its shackle in the spreader's padeye (``sp``, ``S``: its frame as
-    hung, ``lugs``), and the shackle at the point. Named as the lift points' rigging."""
+    hung, ``lugs``), and the shackle at the point – none where the set has none (task 0926): the sling's end then goes
+    through the hole itself. Named as the lift points' rigging."""
     from ..core import lifting_hook as LH
     from . import gear_lug
     from . import lifting_inhook as HK
     from . import lifting_rig as RG
     sm = HK.shackle_mats()
+    back = np.linalg.inv(np.asarray(res.hang.poses[0], float))
+
+    def rest(p):
+        return (back @ np.r_[np.asarray(res.mixed.leg(p.name).top, float), 1.0])[:3]
     for i, (p, pin, axis, lug, size) in enumerate(_pins(ld, res)):
         mat, own, colour = point_look(ld, p.leg)
         name = f"{RG.SLING}{ld.name} {p.hang}"
         if sp is not None:
             top = (S @ np.r_[np.asarray(sp.bottom[p.port], float), 1.0])[:3]
+            if p.shackle is None:
+                F, low = _shift(top), np.asarray(pin, float) - top
+                up = LH.shackle_at(np.zeros(3), low, lugs[p.port], S[:3, 1])
+                hole, hook = _on_hook(ld, p, _in_hole(ld, p, rest(p), low, axis, up.crown().top), up.crown().top)
+                HK.piece(scene, name, HK.leg_parts(mat, up.crown(), hole, own),
+                         HK.leg_mats(mat, colour), F, coll, hook_ob, ld)
+                if hook is not None:
+                    HK.piece(scene, f"{HOOK}{ld.name} {p.hang}", HK.both(hook), sm, F, coll, emp, ld)
+                HK.piece(scene, f"{RG.LUG_SHACKLE}{ld.name} {p.hang}", HK.both(up.mesh), sm, F, coll, hook_ob, ld)
+                _weld_on(scene, ld, p, low, axis, lug, size, F, coll, emp)
+                continue
             HK.draw_between(scene, ld, top, pin, lugs[p.port], size, S[:3, 1], axis, own, mat, colour, coll, hook_ob, emp,
-                            name, f"{RG.LUG_SHACKLE}{ld.name} {p.hang}", f"{RG.SHACKLE}{ld.name} {p.hang}", lug)
+                            name, f"{RG.LUG_SHACKLE}{ld.name} {p.hang}", f"{RG.SHACKLE}{ld.name} {p.hang}", lug,
+                            low_hook=(f"{HOOK}{ld.name} {p.hang}", lambda bar, to, p=p: _on_hook(ld, p, bar, to)))
             continue
         if i >= len(bars):
             continue
         R = held.F[:3, :3]
+        if p.shackle is None:
+            low = held.low(pin)
+            hole, hook = _on_hook(ld, p, _in_hole(ld, p, rest(p), low, R.T @ axis, bars[i].top), bars[i].top)
+            HK.piece(scene, name, HK.leg_parts(mat, bars[i], hole, own),
+                     HK.leg_mats(mat, colour), held.G, coll, hook_ob, ld)
+            if hook is not None:
+                HK.piece(scene, f"{HOOK}{ld.name} {p.hang}", HK.both(hook), sm, held.G, coll, emp, ld)
+            _weld_on(scene, ld, p, low, R.T @ axis, None if lug is None else R.T @ lug, size, held.G, coll, emp)
+            continue
         sh = LH.shackle_at(held.low(pin), bars[i].top, size, R.T @ axis)
-        HK.piece(scene, name, HK.leg_parts(mat, bars[i], sh.crown(), own), HK.leg_mats(mat, colour), held.G, coll,
+        eye, hook = _on_hook(ld, p, sh.crown(), bars[i].top)
+        HK.piece(scene, name, HK.leg_parts(mat, bars[i], eye, own), HK.leg_mats(mat, colour), held.G, coll,
                  hook_ob, ld)
+        if hook is not None:
+            HK.piece(scene, f"{HOOK}{ld.name} {p.hang}", HK.both(hook), sm, held.G, coll, emp, ld)
         welded = [] if lug is None else gear_lug.parts(sh.size, gear_lug.place(sh.pin_at, R.T @ lug, sh.axis, sh.size))
         HK.piece(scene, f"{RG.SHACKLE}{ld.name} {p.hang}", HK.both(sh.mesh) + welded, sm, held.G, coll, emp, ld)
 
@@ -662,7 +775,7 @@ def in_hook(scene, ld, res, held, coll=None, hook_ob=None, bars_out: list | None
     out: dict = {}
     links += _lie(rows, ends, bars, [held.plan] * len(rows), np.linalg.inv(to_hook), out)
     if links and hook_ob is not None:
-        mat = HK.shackle_mats() if held.plan.how == "hole" else [RG._mat("chain")] * len(HK.LH.SLOTS)
+        mat = [RG._mat("chain"), *(HK.shackle_mats() if held.plan.how == "hole" else HK.link_mats(HK.tag_colour(ld)))[1:]]
         HK.piece(scene, f"{RG.LINK}{ld.name}", links, mat, held.G, coll, hook_ob, ld)
     return out
 
@@ -682,7 +795,7 @@ def in_shackles(scene, ld, res, sp, S, lugs, coll, hook_ob) -> dict:
         top = M[:3, :3] @ np.asarray(path.data()["tops"][i]["point_rest"], float) + M[:3, 3]
         at.setdefault(min(range(len(eyes)), key=lambda e: float(np.linalg.norm(eyes[e] - top))), []).append(k)
     out: dict = {}
-    mat = HK.shackle_mats()
+    mat = [RG._mat("chain"), *HK.shackle_mats()[1:]]
     for e, ks in at.items():
         mine = [ends[k] for k in ks]
         path = rows[ks[0]][0]
@@ -710,6 +823,9 @@ def _chain_dia(d) -> float:
     return dia if dia > 1e-6 else float(d["thickness"]) / 3.35
 
 
+CHAIN_SLOT = "textile"         # a chain sling's coupling link among a shackle's or the hook's pieces: the chain's steel
+
+
 def _lie(rows, ends, bars, plans, to_rest, out: dict) -> list:
     """The tops of ``rows`` (``_leaves``) on their ``bars`` into ``out`` (``in_hook``'s answer; ``to_rest``: the bars'
     frame → the load's rest frame); returns what is drawn between: a chain sling's connecting links."""
@@ -723,13 +839,13 @@ def _lie(rows, ends, bars, plans, to_rest, out: dict) -> list:
         if path.kind == "chain":
             dia = _chain_dia(d)
             ring = LH._ring_on(bar, -pull, LH.connector(bar, dia))
-            links += LH._both(lambda lv, ring=ring: [("steel", ring.mesh(lv))])
+            links += LH._both(lambda lv, ring=ring, bar=bar, dia=dia: [(CHAIN_SLOT, ring.coupling(lv, 2 * bar.r, dia))])
             got["tops"][i] = to_rest[:3, :3] @ (ring.bottom + pull * 0.5 * dia) + to_rest[:3, 3]
             continue
         sw, th = float(d["strand_width"]), float(d["thickness"])
         size = LH.lie(sw, th, bar.R, bar.n) if path.kind == "round_sling" else (
             LH.loop_width(plan, bar.R, bar.n), 2.0 * th)
-        c, up, ax, rad = bar.bar(pull, *size)
+        c, up, ax, rad = bar.bar(pull, *size, path.kind == "web_sling")
         top = c + up * float(rad)
         if isinstance(rad, SH.SectionBar):
             rad = SH.SectionBar(rad.section, turn(rad.across), turn(rad.out))
@@ -770,6 +886,7 @@ def draw(scene, ld, res, parent=None, seats=None) -> list:
         ob[KEY] = json.dumps({"end": path.end, "hitch": path.hitch, **_held(ld, part, path.plane),
                               "angle": (path.choke or {}).get("angle"),
                               "hook": None if hook is None else [float(x) for x in hook],
+                              "line": _round_it(path),
                               **({"in": [path.name, _seat_data(at)]} if at else {})})
         ob.hide_select = True
         props_scale.ensure_modifier(ob, scene)
@@ -777,6 +894,13 @@ def draw(scene, ld, res, parent=None, seats=None) -> list:
         r.obj = ob
         out.append(ob)
     return out
+
+
+def _round_it(path) -> list:
+    """The middle line of what lies round the part (rest, m), without the legs up to the hook (task 0852m)."""
+    legs = [(s["first"], s["last"]) for s in path.stretches if s["what"] == "leg"]
+    keep = [i for i in range(len(path.points)) if not any(i == (b if a > 0 else a) for a, b in legs)]
+    return np.round(np.asarray(path.points, float)[keep], 4).tolist()
 
 
 def _seat_data(at: dict) -> dict:
@@ -835,6 +959,7 @@ def _plain(name: str, m, M, mat, part, scene, ld, info: dict):
     from . import gear_looks
     me = gear_looks.mesh(name, m, M, mat)
     ob = bpy.data.objects.new(name, me)
+    gear_looks.rope(ob, [(1, 0, m)])
     (part.users_collection[0] if part.users_collection else scene.collection).objects.link(ob)
     ob.parent = part
     ob.matrix_parent_inverse = Matrix.Identity(4)
@@ -854,6 +979,7 @@ def spreader_pieces(scene, ld, res) -> list:
     sh, plan = getattr(res, "spreader", None), getattr(res, "plan", None)
     if sh is None or plan is None or res.hang is None:
         return []
+    from . import lifting_inhook as HK
     from . import lifting_rig as RG
     R0 = np.linalg.inv(np.asarray(res.hang.poses[0], float))
     Ms = R0 @ np.asarray(sh.pose, float) @ np.asarray(sh.rest, float)          # the spreader's own frame → load's rest
@@ -871,10 +997,10 @@ def spreader_pieces(scene, ld, res) -> list:
         d = float(LS.numbers(node, look).diameter or d0) if node else d0
         a = (R0 @ np.r_[np.asarray(lg.bottom, float), 1.0])[:3]
         b = (R0 @ np.r_[np.asarray(lg.top, float), 1.0])[:3]
-        if kind == "chain":
-            piece = SH.chain_tube(float(np.linalg.norm(b - a)), d).moved(_z_frame(a, b))
+        if kind in ("chain", "wire"):                    # task 0825b: a real leg, its couplings / its eyes
+            piece = GS.whole([(s, m) for lv, s, m in HK.free_leg(kind, b, a, HK.size_of(kind, 0.0, d)) if lv == 1])
         else:
-            piece = SH.cyl(a, b, d / 2 if kind == "wire" else 0.45 * d, n=12)
+            piece = SH.cyl(a, b, 0.45 * d, n=12)
         out.append((f"Top leg {i + 1}", piece, "chain" if kind == "chain" else "wire" if kind == "wire" else "round"))
     if tops:
         hk = (R0 @ np.r_[np.asarray(tops[0].top, float), 1.0])[:3]
@@ -901,23 +1027,13 @@ def _fit_height(m, plan, wll_t: float) -> np.ndarray:
     return M
 
 
-def _z_frame(a, b) -> np.ndarray:
-    """4 x 4: z along a → b, the origin at a (a chain tube is made along z)."""
-    z = np.asarray(b, float) - np.asarray(a, float)
-    z = z / max(float(np.linalg.norm(z)), 1e-12)
-    x = np.cross([0.0, 1.0, 0.0], z) if abs(z[1]) < 0.9 else np.cross([1.0, 0.0, 0.0], z)
-    x = x / np.linalg.norm(x)
-    M = np.eye(4)
-    M[:3, 0], M[:3, 1], M[:3, 2], M[:3, 3] = x, np.cross(z, x), z, a
-    return M
-
-
 def point_pieces(scene, ld, res) -> list:
     """Task 0656a: [(name, mesh in the load's rest frame, material kind)] Put on the load draws for the lift points beside
     slings round a part: a shackle and a sling each, and the link on the hook (with a spreader ``spreader_pieces`` has it)."""
     mx = getattr(res, "mixed", None)
     if mx is None or res.hang is None:
         return []
+    from ..core import lifting_hook as LH
     from . import lifting_rig as RG
     from . import gear_lug
     g, look, out = LS.flatten(_graph(ld)), RG.lookup(scene), []
@@ -935,9 +1051,21 @@ def point_pieces(scene, ld, res) -> list:
         k = g.kind(p.leg)
         a = np.asarray(p.crown, float)
         b = (R0 @ np.r_[np.asarray(mx.leg(p.name).top, float), 1.0])[:3]
-        m = SH.chain_tube(float(np.linalg.norm(b - a)), d).moved(_z_frame(a, b)) if k == "chain" else \
-            SH.cyl(a, b, d / 2 if k == "wire" else 0.45 * d, n=12)
-        out.append((f"Leg {p.name}", m, "chain" if k == "chain" else "wire" if k == "wire" else "round"))
+        hooked = _hook_node(ld, p) is not None
+        # its end through the hole, as Hang on the hook (task 0926), or round the shackle's bow; a real leg (task 0825b)
+        mat, own, _colour = point_look(ld, p.leg)
+        low = _in_hole(ld, p, b, a, p.point.axis, b) if p.shackle is None else \
+            LH.Bar(a, -p.snap.frame[:3, 2], p.snap.frame[:3, 0], r=(p.shackle.bar or 0.85 * p.shackle.pin) / 2)
+        if p.shackle is None or hooked:
+            low, hook = _on_hook(ld, p, low, b)           # task 0930b: its hook between them
+            if hook is not None:
+                out.append((f"Hook {p.name}", hook(LH.NEAR), "shackle"))
+        u = LH._unit(b - low.top)
+        up = LH.Bar(b, u, LH._unit(np.cross(u, low.ax if abs(float(u @ low.ax)) < 0.9 else p.point.axis)),
+                    r=0.8 * d, R=3.6 * d)
+        leg = LH.leg(mat, up, low, own, LH.NEAR)
+        out.append((f"Leg {p.name}", GS.whole(leg) if k in ("chain", "wire") else SH.join(*[m for _s, m in leg]),
+                    "chain" if k == "chain" else "wire" if k == "wire" else "round"))
     if getattr(res, "spreader", None) is None:
         bar = max(0.012, 1.6 * d)
         link = SH.master_link(bar, 8 * bar, 4.5 * bar)

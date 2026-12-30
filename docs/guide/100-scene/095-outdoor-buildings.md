@@ -132,7 +132,7 @@ an ordinary piece: change the roads, buildings, plants and car park in their own
 <a id="outdoor-surfaces"></a>
 #### Surfaces, quays and fences
 
-Step **10 Surfaces, quays, fences**.
+Step **11 Surfaces, quays, fences**.
 
 1. **Surface…**: click its corners; the first one again, or **Enter**, closes it. The ground under it is made even.
 2. **Quay…**: click along its edge, press **Enter**, then click on the side of the water. The bed in front of it is dug.
