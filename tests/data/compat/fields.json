@@ -19733,11 +19733,23 @@
    ],
    "kind": "derived"
   },
+  "fr_cut_number": {
+   "files": [
+    "blender/ground_cut_marks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_cut_r": {
    "files": [
     "blender/bg_workshop.py",
     "blender/surroundings.py",
     "blender/web3d_around.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_cut_reach": {
+   "files": [
+    "blender/ground_cut_marks.py"
    ],
    "kind": "derived"
   },
