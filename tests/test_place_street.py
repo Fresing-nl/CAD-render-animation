@@ -213,3 +213,14 @@ def test_a_flooded_verge_and_a_reserved_polygon():
     pl.sea = None
     pieces = street.plan(pl, keep_clear=[[(-150, -11), (20, -11), (20, 11), (-150, 11)]])
     assert pieces and all(not -150 < p["place"][0] < 20 for p in pieces)
+
+
+def test_user_edit_cannot_reopen_a_closed_access_strip():
+    pl = straight()
+    lamp = of(street.build(pl), "lamp")[0]
+    reserved = [[(-5, -12), (-5, 12), (5, 12), (5, -12)]]
+    edits = {lamp["id"]: dict(lamp, place=[0, 7, 0])}
+    result = street.build(pl, edits=edits, keep_clear=reserved)
+    assert not any(p["id"] == lamp["id"] for p in result["pieces"])
+    assert {"id": lamp["id"], "why": "reserved"} in result["left"]
+    assert edits[lamp["id"]] in street.plan(pl, edits=edits)

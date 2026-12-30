@@ -69,14 +69,14 @@ class _Grid:
                 f = (i + 0.5)/n
                 self.add(_box(x+(u-x)*f, y+(v-y)*f, math.atan2(v-y, u-x), length/n+width, width), why)
 
-    def hit(self, poly, own=None):
+    def hit(self, poly, own=None, bay=None):
         x, y, u, v = bounds = _bounds(poly)
         a, b, c, d = self.rect
         if x < a or y < b or u > c or v > d:
             return "outside"
         for key in self.keys(bounds):
             for (l, h, r, k), other, why in self.cells.get(key, ()):
-                if why == own or x > r or y > k or u < l or v < h:
+                if why == own or why == bay or x > r or y > k or u < l or v < h:
                     continue
                 if not _apart(poly, other):
                     return why
@@ -280,9 +280,21 @@ class _Plan:
                     p = _gap(list(st.outline)+[st.outline[0]], at)
                     if p:
                         self.access(p, wide, "lowered kerb")
-            if isinstance(st, area_pieces.Fence):
+            # 1015a supplies these stamps. Keep the 0863c planner usable on its own.
+            if st.KIND == "garden":
+                g.add(st.outline, "garden")
+                for edge in st.edges:
+                    g.strip(edge, st.thick, "hedge")
+                if st.path:
+                    g.strip(st.path, st.path_wide, "garden path")
+                    self.access(st.path[-1], st.path_wide, "garden path")
+                elif st.door:
+                    self.access(st.door[:2], st.path_wide, "doorway")
+            if st.KIND in ("bridge", "tunnel_mouth"):
+                g.strip(st.points, 2*(st.half if st.KIND == "bridge" else st.road().edge+1), st.KIND)
+            if isinstance(st, area_pieces.Fence) or st.KIND == "barrier":
                 line = list(st.points) + ([st.points[0]] if st.closed else [])
-                g.strip(line, 0.5, "fence")
+                g.strip(line, getattr(st, "thick", 0.5), "fence")
                 for at, wide, *_ in st.gates:
                     p = _gap(line, at)
                     if p:
@@ -297,12 +309,20 @@ class _Plan:
             waters = water.sync(self.t)
         for body in waters.bodies:
             self.wet[body.win] |= body.wet
-        # Keep the user's pieces first, even if a rule would no longer propose them.
-        for key, piece in sorted(edits.items()):
-            if piece is not None:
-                x, y, _ = piece["place"]
-                self.pieces.append(dict(copy.deepcopy(piece), id=key))
-                g.add(_box(x, y, piece["turn"], *piece["size"][:2]), "edited piece")
+
+    def restore(self):
+        # Edits take precedence over suggestions, but cannot make a blocked route safe.
+        for key, piece in sorted(self.edits.items()):
+            if piece is None:
+                continue
+            x, y, _ = piece["place"]
+            poly = _box(x, y, piece["turn"], *piece["size"][:2])
+            hit = self.blocked(poly, piece["kind"], piece["road"], key)
+            if hit:
+                self.left.append(dict(id=key, why=str(hit)))
+                continue
+            self.pieces.append(dict(copy.deepcopy(piece), id=key))
+            self.grid.add(poly, ("bay", key) if piece["kind"] == "bay" else "edited piece")
 
     def nearest(self, p, reach=14):
         x, y = p
@@ -321,26 +341,29 @@ class _Plan:
         near = self.nearest(p, 40)
         self.grid.strip([p, near[1] if near else p], width+0.4, why)
 
-    def put(self, key, kind, r, xy, z, angle, size, why, source="guess", **more):
-        if key in self.edits:
-            return
-        x, y = xy
-        length, width, _ = size
-        poly = _box(x, y, angle, length+0.2, width+0.2)
+    def blocked(self, poly, kind, rid, key):
         on_road = kind in ("car", "van", "skip", "bay", "stop_line", "give_line")
-        hit = self.grid.hit(poly, ("road", r.id) if on_road else None)
+        hit = self.grid.hit(poly, ("road", rid) if on_road else None, ("bay", key+"/bay"))
         if not hit:
             ox, oy = self.t.origin
             step = self.t.step
             a, b, c, d = _bounds(poly)
             if self.wet[int((b-oy)/step):math.ceil((d-oy)/step)+1, int((a-ox)/step):math.ceil((c-ox)/step)+1].any():
                 hit = "water"
+        return hit
+
+    def put(self, key, kind, r, xy, z, angle, size, why, source="guess", **more):
+        if key in self.edits:
+            return False
+        x, y = xy
+        length, width, _ = size
+        poly = _box(x, y, angle, length+0.2, width+0.2)
+        hit = self.blocked(poly, kind, r.id, key)
         if hit:
             if source == "sure":
                 self.left.append(dict(id=key, why=str(hit)))
             return False
-        if kind != "bay":
-            self.grid.add(poly, "street piece")
+        self.grid.add(poly, ("bay", key) if kind == "bay" else "street piece")
         self.pieces.append(dict(id=key, kind=kind, road=r.id, place=[float(x), float(y), float(z)],
                                 turn=float(angle), size=list(size), why=why, source=source, **more))
         return True
@@ -410,6 +433,7 @@ class _Plan:
                     self.want(key, kind, r, p)
                     if kind == "stop_flag" and tags.get("shelter") != "no":
                         self.want(key, "shelter", r, p, source="sure" if tags.get("shelter") == "yes" else "guess")
+        self.restore()
         for rid, points in self.mapped.items():
             r = self.roads[rid]
             for key, p, tags, kind in points:
