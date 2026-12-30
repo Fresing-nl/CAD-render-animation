@@ -7332,8 +7332,9 @@ class FRPrint(bpy.types.PropertyGroup):
     inside: BoolProperty(name="Leave out what is hidden inside", default=True,
                          description="Parts nobody sees from outside (an engine in its house) are not printed")
     strip: BoolProperty(name="Gap test strip", default=True,
-                        description="Adds a small file with five discs and holes, gaps 0.1 to 0.5 mm: about half an hour of "
-                                    "printing that tells which gap your printer needs")
+                        description="Adds a small file with discs, a peg, your screws' own holes and a short slide, for gaps of "
+                                    "0.1 to 0.5 mm: one to one and a half hours of printing that tell which gap your "
+                                    "printer needs")
     base: BoolProperty(name="Base plate", default=False,
                        description="A plate under the model with its name, the scale and your logo")
     letters: EnumProperty(name="Letters", default="RAISED", items=[

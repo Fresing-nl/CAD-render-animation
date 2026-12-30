@@ -19,6 +19,8 @@ from fresing_render.core import print_files as files
 from fresing_render.core import print_fit as pf
 from fresing_render.core import print_joints as pj
 from fresing_render.core import print_model as pm
+from fresing_render.core import print_plate
+from fresing_render.core import print_solid as ps
 
 LOSS = 0.15
 
@@ -218,3 +220,44 @@ def test_a_slides_head_lies_on_something_at_every_gap(gap):
     assert m.hold[1] >= pf.HOLD
     assert any("washer" in w for w, _n in m.bought) == (pf.bears(1.05 + gap + LOSS, pf.SMALLEST_HEAD) < pf.HOLD)
     assert m.way[0] >= min(gap, pf.REACH) - 0.01 or gap < LOSS
+
+
+# ---- 7, 8: the test print, two colours ----------------------------------------------------------------------------
+
+def test_the_test_print_has_the_model_s_own_holes_and_slide():
+    res, _got, _folder = made("slide", 75)
+    names = [n for n, _m in print_plate.test_set(res["settings"], res["made"])]
+    assert names[:2] == ["Gap test strip", "Gap test peg"] and [n[:10] for n in names[2:]] == ["Slide test"] * 2
+    res, _got, _folder = made("upper", 75)
+    rows = dict(print_plate.test_set(res["settings"], res["made"]))
+    strip = rows["Screw test"]
+    lo, hi = ps.box_of(strip)
+    for i, r in enumerate([1 + g / 2 for g in print_plate.GAPS] + [pj.TAP_R]):           # what print_joints drills
+        x = lo[0] + 1 + 8.0 * (i + 0.5)
+        y = lo[1] + 4.5
+        inside = mf.Manifold.cylinder(10, r - 0.03, r - 0.03, 32).translate((x, y, lo[2] - 1))
+        round_ = mf.Manifold.cylinder(10, r + 0.05, r + 0.05, 32).translate((x, y, lo[2] - 1))
+        assert (strip ^ inside).volume() < 1e-3 < (strip ^ round_).volume(), i
+    every = list(rows.values())
+    for i, a in enumerate(every[2:], 2):
+        for b in every[:i]:
+            assert a.min_gap(b, 14.0) >= 5.9
+    p, c = (m for n, m in print_plate.slide_test(0.2))
+    assert len(p.decompose()) == len(c.decompose()) == 1
+
+
+def test_two_colours_solid_beds_and_their_names(tmp_path):
+    job, meshes = print_jobs.machine(print_jobs.upper, ratio=75, gap=0.2, how="GROUP", two=1)
+    res = pm.work(job, meshes)
+    colours = {p.colour for p in res["pieces"]}
+    assert len(colours) == 2
+    for k in range(res["beds"]):
+        on = [p for p in res["pieces"] if p.plate == k]
+        assert len({p.tone for p in on}) == 1 and len({p.full for p in on}) == 1
+        name = res["bed_names"][k]
+        assert name.startswith(on[0].tone) and ("solid" in name) == on[0].full
+        assert all(p.solid.volume() < 6000 for p in on) or not on[0].full
+    one = files.hex_colour(files.screen(next(p.colour for p in res["pieces"] if p.tone == "light")))
+    assert pm.tone_of((1, 1, 1)) == "light" and pm.tone_of((1, 1, 1), ["#FFFFFF"]) == "dark" and one
+    got = pm.write_set(res, str(tmp_path))
+    assert not got["wrong"] and any("solid.3mf" in f for f in got["files"])
