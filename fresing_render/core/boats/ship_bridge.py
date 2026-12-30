@@ -55,7 +55,7 @@ def chair(x, y, z) -> list:
     """The chair of whoever is on watch: on a rail, with arms."""
     out = [PL.rbox("CHAIR", "seat", (.52, .54, .13), (x, y, z + .74), .05, 2), PL.rbox("CHAIR", "seat", (.13, .52, .70), (x - .29, y, z + 1.14), .05, 2), PL.cyl("CHAIR FOOT", "steel", (x, y, z + .02), (x, y, z + .68), .055, 12), PL.slab("CHAIR RAIL", "steel", x - .8, x + .5, y - .06, y + .06, z, z + .03, 0)]
     if not PL.plain():
-        out += [PL.rbox("CHAIR HEAD", "seat", (.10, .30, .20), (x - .33, y, z + 1.62), .04, 2)] + [PL.rbox("CHAIR ARM", "dark", (.42, .08, .06), (x - .02, y + s * .33, z + 1.0), .02, 1) for s in (-1, 1)] + [PL.rbox("CHAIR ARM", "steel", (.05, .05, .26), (x - .16, y + s * .33, z + .87), 0, 0) for s in (-1, 1)]
+        out += [PL.rbox("CHAIR HEAD", "seat", (.10, .30, .20), (x - .33, y, z + 1.62), .04, 2), PL.rbox("CHAIR HEAD", "dark", (.02, .14, .14), (x - .33, y, z + 1.50), 0, 0)] + [PL.rbox("CHAIR ARM", "dark", (.42, .08, .06), (x - .02, y + s * .33, z + 1.0), .02, 1) for s in (-1, 1)] + [PL.rbox("CHAIR ARM", "steel", (.05, .05, .26), (x - .16, y + s * .33, z + .87), 0, 0) for s in (-1, 1)]
     return out
 
 
@@ -72,7 +72,7 @@ def chart_table(x, y, z) -> list:
     out = [PL.slab("CHART TABLE", "timber", x - .55, x + .55, y - .85, y + .85, z + .06, z + .90, .02), PL.slab("CHART TABLE TOP", LINING, x - .60, x + .60, y - .90, y + .90, z + .90, z + .94, .01), PL.slab("CHART", "white", x - .45, x + .40, y - .70, y + .60, z + .94, z + .946, 0)]
     if not PL.plain():
         out += [PL.slab("CHART DRAWER", LINING, x - .57, x - .545, y - .80, y + .80, z + .14 + .15 * k, z + .26 + .15 * k, 0) for k in range(5)]
-        out += [PL.tube("CHART LAMP", "black", [(x + .5, y - .75, z + .94), (x + .45, y - .72, z + 1.35), (x + .10, y - .45, z + 1.50)], .012, 5), PL.cyl("CHART LAMP", LAMP, (x + .08, y - .43, z + 1.47), (x + .06, y - .42, z + 1.44), .06, 12), PL.cyl("CHART RULE", "steel", (x - .2, y - .2, z + .955), (x + .1, y + .2, z + .955), .012, 6)]
+        out += [PL.tube("CHART LAMP", "black", [(x + .5, y - .75, z + .94), (x + .45, y - .72, z + 1.35), (x + .10, y - .45, z + 1.50), (x + .08, y - .43, z + 1.465)], .012, 5), PL.cyl("CHART LAMP", LAMP, (x + .08, y - .43, z + 1.47), (x + .06, y - .42, z + 1.44), .06, 12), PL.cyl("CHART RULE", "steel", (x - .2, y - .2, z + .955), (x + .1, y + .2, z + .955), .012, 6)]
     return out
 
 
@@ -106,11 +106,11 @@ def room(x0, x1, hf, hb, z, h, many, sill=.92, lean=.6) -> list:
             q.N = -q.N
             out.append(q)
         out += wheel_stand(xf - 1.95, 0, z) + chair(xf - 1.75, -min(1.35, .30 * wide + .1), z) + chair(xf - 1.75, min(1.35, .30 * wide + .1), z)
-        out += [PL.tube("HAND RAIL", "steel", [(xf - 1.02, a + .1, z + .80), (xf - 1.02, b - .1, z + .80)], .018, 6) for a, b in blocks]
+        out += [PL.tube("HAND RAIL", "steel", [(xf - 1.02, a + .1, z + .80), (xf - 1.02, b - .1, z + .80)], .018, 6) for a, b in blocks] + [PL.tube("HAND RAIL", "steel", [(xf - 1.02, q, z + .80), (xf - .93, q, z + .80)], .012, 5, caps=False) for a, b in blocks for q in (a + .2, b - .2)]
         rng = np.random.default_rng(7)
         for y in np.arange(-hf + .75, hf - .6, 1.5):                    # blinds, each as far down as the last man left it
             d = float(rng.choice([.08, .12, .30, .55]))
-            out.append(PL.slab("BLIND", "canvas" if d > .2 else "alu", x1 + lean * .80 - .10 - d * .22, x1 + lean * .80 - .08 - d * .22, y - .66, y + .66, zc - .06 - d, zc - .06, 0))
+            out.append(PL.slab("BLIND", "canvas" if d > .2 else "alu", x1 + lean * .80 - .10 - d * .22, x1 + lean * .80 - .08 - d * .22, y - .66, y + .66, zc - .06 - d, zc + .04, 0))
     if hf > 3.4:
         out += chart_table(x0 + 1.5, -.62 * hf, z)
     # along the back wall: cupboards, a door, a couch, a kettle
@@ -119,7 +119,7 @@ def room(x0, x1, hf, hb, z, h, many, sill=.92, lean=.6) -> list:
     if not PL.plain():
         out += [PL.slab("RACK", "gear", x, x + .55, -.45 * hb - .8, -.45 * hb + .8, z, z + 1.95, .02)] + [PL.slab("RACK SCREEN", DISPLAY, x + .555, x + .56, -.45 * hb - .65 + .7 * k, -.45 * hb - .05 + .7 * k, z + 1.05, z + 1.5, 0) for k in (0, 1)]
         out += [PL.slab("COUCH", "seat", x, x + .7, .30 * hb + 2.8, .30 * hb + 4.4, z + .1, z + .48, .05), PL.slab("COUCH", "seat", x, x + .18, .30 * hb + 2.8, .30 * hb + 4.4, z + .48, z + .95, .05)] if .30 * hb + 4.6 < hb else []
-        out += [PL.slab("NOTICE", "white", x, x + .01, y, y + .5, z + 1.3, z + 1.95, 0) for y in (.30 * hb + .3, .30 * hb + 1.2)] + [PL.slab("CLOCK", "white", x, x + .03, .62, .88, z + 2.0, z + 2.26, .01)]
+        out += [PL.slab("NOTICE", "white", x - .021, x + .01, y, y + .5, z + 1.3, z + 1.95, 0) for y in (.30 * hb + .3, .30 * hb + 1.2)] + [PL.slab("CLOCK", "white", x - .021, x + .03, .62, .88, z + 2.0, z + 2.26, .01)]
     if not PL.plain() and many is not None:
         w = min(1.35, .30 * wide + .1)
         many += [("person", {"pose": "PANEL", "look": 0}, [(xf - 1.42, min(hf - 1.4, wide / 2 + gap + .8), z, 0.0)]), ("person", {"pose": "STANDING", "look": 1}, [(xf - 1.45, -w - .85, z, -.35)])]

@@ -97,6 +97,8 @@ def stair(a, b, w=.9) -> list:
         for k in range(1, n):
             out += F.turned([rbox("STEP", "deck", (.24, w, .03), (0, 0, 0), 0, 0)], z=turn, t=a + d * k / n)
         out += [tube("STAIR RAIL", "rail", [a + k * s + E([0, 0, q]), b + k * s + E([0, 0, q])], .02, 3 if few else 5) for k in (-1, 1) for q in ((1.0,) if few else (.5, 1.0))]
+        m = max(1, round(float(np.linalg.norm(d)) / (3.2 if few else 1.5)))
+        out += [tube("STAIR RAIL", "rail", [a + k * s + d * t, a + k * s + d * t + E([0, 0, 1.0])], .02, 3 if few else 5, caps=False) for k in (-1, 1) for t in np.linspace(.03, .97, m + 1)]
     return out
 
 

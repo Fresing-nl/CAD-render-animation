@@ -543,9 +543,9 @@ def _blade(name, mat, line, size, k):
 def seat(at, turn=0.0, mat="seat", h=.48, k=1.0):
     """A sprung seat with arm rests on its post."""
     out = [cyl("SEAT POST", "black", (0, 0, 0), (0, 0, h - .06), .06, 10), rbox("SEAT", mat, (.48 * k, .50 * k, .12), (0, 0, h), .045, 2)]
-    out += turned([rbox("SEAT BACK", mat, (.11, .48 * k, .66), (0, 0, .36), .045, 2), rbox("SEAT HEAD", mat, (.09, .28 * k, .18), (0, 0, .80), .04, 2)], y=-9, t=(-.22 * k, 0, h))
+    out += turned([rbox("SEAT BACK", mat, (.11, .48 * k, .66), (0, 0, .36), .045, 2), rbox("SEAT HEAD", mat, (.09, .28 * k, .18), (0, 0, .80), .04, 2), rbox("SEAT HEAD", "dark", (.02, .14 * k, .10), (0, 0, .70), 0, 0)], y=-9, t=(-.22 * k, 0, h))
     if not light():
-        out += [rbox("SEAT ARM", "black", (.34, .06, .05), (.0, s * .29 * k, h + .24), .02, 1) for s in (-1, 1)]
+        out += [rbox("SEAT ARM", "black", (.34, .06, .05), (.0, s * .29 * k, h + .24), .02, 1) for s in (-1, 1)] + [rbox("SEAT ARM", "black", (.05, .04, .06), (-.17 * k, s * .245 * k, h + .24), 0, 0) for s in (-1, 1)]
     return turned(out, z=turn, t=at)
 
 

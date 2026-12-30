@@ -278,7 +278,7 @@ def dress(W, floors, high, seed, shut=(), first=0, least=4.0, thin=False) -> lis
                 if r < .34:                                            # a vent's cowl
                     out += [PL.cyl("WALL VENT", W.mat, at(s2, z, -.02), at(s2, z, .16), .14, 16), PL.cyl("WALL VENT", W.mat, at(s2, z, .16), at(s2, z, .22), .20, 16)]
                 elif r < .66:                                          # a box with its cable
-                    out += cabinet(tuple(at(s2, z - .2)), (.34, .16, .42), turn, "gear" if r < .5 else W.mat) + [PL.tube("CABLE", W.mat, [at(s2, z + .2, .03), at(s2, (q + 1) * high - .06, .03)], .014, 4)]
+                    out += cabinet(tuple(at(s2, z - .2)), (.34, .16, .42), turn, "gear" if r < .5 else W.mat) + [PL.tube("CABLE", W.mat, [at(s2, z + .2, .03), at(s2, (q + 1) * high - .33, .03)], .014, 4)]
         for s in np.arange(1.2, L - .4, 2.4):                              # eyes under the top for the painter's stage
             z = floors * high - .28
             if free(s, z, .1):

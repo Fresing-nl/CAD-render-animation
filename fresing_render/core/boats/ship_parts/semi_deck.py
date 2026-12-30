@@ -170,7 +170,7 @@ def _rigging(v):
         parts += [PL.slab("CRANE DOOR", "upper", x - .5, x + .5, -1.67, -1.62, z, z + 2.0, .01) for z in (.32, 2.94)] + [PL.slab("WORK LAMP", "white", x + .9, x + 1.2, -1.66, -1.58, z, z + .12, 0) for z in (2.3, 5.1)]
     # racks with slings
     for i, (x, y) in enumerate(((-9.0, 2.7), (-1.8, 2.7))):
-        parts += [PL.slab("SLING RACK", "yellow", x - 2.9, x + 3.3, y + g - .08, y + g + .08, .25, .42, .02) for g in (-1.3, 0, 1.3)] + [PL.slab("SLING RACK", "yellow", x + g - .08, x + g + .08, y - 1.4, y + 1.4, .08, .26, .02) for g in (-2.4, 0, 2.6)]
+        parts += [PL.slab("SLING RACK", "yellow", x - 2.9, x + 3.3, y + g - .08, y + g + .08, .25, .465, .02) for g in (-1.3, 0, 1.3)] + [PL.slab("SLING RACK", "yellow", x + g - .08, x + g + .08, y - 1.4, y + 1.4, .08, .26, .02) for g in (-2.4, 0, 2.6)]
         parts += _sling(x, y, .42, 2.3, 1.15, .11 + .03 * i, "rope" if i else "steel")
     # a spare hook block on its stand, a spreader, great shackles
     x, y = 6.4, -1.4
@@ -185,11 +185,11 @@ def _rigging(v):
     for i in range(6):
         parts += F.cylinder_bottle((11.2 + .30 * (i % 3), -3.2 + .32 * (i // 3), .12)) if hasattr(F, "cylinder_bottle") else [PL.cyl("GAS BOTTLE", ("red", "orange", "steel")[i % 3], (11.2 + .30 * (i % 3), -3.2 + .32 * (i // 3), .12), (11.2 + .30 * (i % 3), -3.2 + .32 * (i // 3), 1.62), .115, 12)]
     parts += [PL.slab("GAS CAGE", "yellow", 10.95, 12.05, -3.45, -2.65, 0, .12, .01)] + [PL.tube("GAS CAGE", "yellow", [(10.95, -3.45, z), (12.05, -3.45, z), (12.05, -2.65, z), (10.95, -2.65, z)], .025, 5, closed=True) for z in (.6, 1.2, 1.8)] + [PL.tube("GAS CAGE", "yellow", [(a, b, .1), (a, b, 1.8)], .025, 5) for a in (10.95, 12.05) for b in (-3.45, -2.65)]
-    parts += [PL.slab("PALLET", "timber", 10.9, 12.2, -.9, .4, 0, .15, .01)] + [PL.cyl("OIL DRUM", "hull", (11.22 + .62 * i, -.57 + .62 * j, .15), (11.22 + .62 * i, -.57 + .62 * j, 1.03), .29, 16) for i in (0, 1) for j in (0, 1)] + [PL.slab("TOOL CHEST", "red", 11.0, 12.4, 1.5, 2.2, .1, 1.05, .03)]
+    parts += [PL.slab("PALLET", "timber", 10.9, 12.2, -.9, .4, 0, .15, .01)] + [PL.cyl("OIL DRUM", "hull", (11.22 + .62 * i, -.57 + .62 * j, .15), (11.22 + .62 * i, -.57 + .62 * j, 1.03), .29, 16) for i in (0, 1) for j in (0, 1)] + [PL.slab("TOOL CHEST", "red", 11.0, 12.4, 1.0, 1.7, 0, .95, .03)]
     n = 14
-    parts += [PL.cyl("MAN BASKET", "orange", (13.8, -1.2, 0), (13.8, -1.2, .14), 1.0, 20)] + [PL.tube("MAN BASKET", "orange", [(13.8 + 1.0 * math.cos(a), -1.2 + 1.0 * math.sin(a), z) for a in np.linspace(0, 2 * math.pi, n + 1)[:-1]], .05, 5, closed=True) for z in (.6, 1.1)] + [PL.tube("MAN BASKET", "orange", [(13.8 + 1.0 * math.cos(a), -1.2 + 1.0 * math.sin(a), .1), (13.8 + .4 * math.cos(a), -1.2 + .4 * math.sin(a), 2.5)], .03, 4) for a in np.arange(6) * math.pi / 3]
+    parts += [PL.cyl("MAN BASKET", "orange", (13.8, -1.2, 0), (13.8, -1.2, .14), 1.0, 20)] + [PL.tube("MAN BASKET", "orange", [(13.8 + (1.025 - .25 * z) * math.cos(a), -1.2 + (1.025 - .25 * z) * math.sin(a), z) for a in np.linspace(0, 2 * math.pi, n + 1)[:-1]], .05, 5, closed=True) for z in (.6, 1.1)] + [PL.tube("MAN BASKET", "orange", [(13.8 + 1.0 * math.cos(a), -1.2 + 1.0 * math.sin(a), .1), (13.8 + .4 * math.cos(a), -1.2 + .4 * math.sin(a), 2.5)], .03, 4) for a in np.arange(6) * math.pi / 3]
     for i in range(5):
-        parts += [PL.slab("TIMBER", "timber", 12.2, 17.6, 2.0 + .42 * g, 2.0 + .42 * g + .36, .02 + i * .33, .02 + i * .33 + .30, 0) for g in range(5 - (i == 4) * 2)]
+        parts += [PL.slab("TIMBER", "timber", 12.2, 17.6, 2.0 + .42 * g, 2.0 + .42 * g + .36, i * .33, i * .33 + .328, 0) for g in range(5 - (i == 4) * 2)]
     many += [("person", {"pose": "POINTING", "look": 0}, [(3.9, .9, 0, .6)]), ("person", {"pose": "STANDING", "look": 1}, [(5.1, 1.5, 0, -2.4)]), ("person", {"pose": "WALKING", "look": 2}, [(-4.4, .6, 0, 2.9)])]
     if v.much == "short":                                              # the workshops and the first rack alone, about their own middle
         far = [q for q in parts if q.V[:, 0].max() < 1.6]
@@ -374,9 +374,9 @@ def _supplies(v):
             for i in range(4):
                 for j in range(2):
                     a = (x - 2.1 + 1.4 * i, y - .72 + 1.44 * j)
-                    parts += [PL.slab("PALLET", "timber", a[0] - .6, a[0] + .6, a[1] - .5, a[1] + .5, 0, .14, 0), PL.rbox("TOTE", "white", (1.08, .92, .92), (*a, .62), .06, 1)] + ([PL.tube("TOTE CAGE", "steel", [(a[0] + p * .57, a[1] + q * .48, z) for p, q in ((-1, -1), (1, -1), (1, 1), (-1, 1))], .012, 4, closed=True) for z in (.3, .6, .9, 1.1)] if not PL.plain() else [])
+                    parts += [PL.slab("PALLET", "timber", a[0] - .6, a[0] + .6, a[1] - .5, a[1] + .5, 0, .14, 0), PL.rbox("TOTE", "white", (1.08, .92, .92), (*a, .595), .06, 1)] + ([PL.tube("TOTE CAGE", "steel", [(a[0] + p * .57, a[1] + q * .48, z) for p, q in ((-1, -1), (1, -1), (1, 1), (-1, 1))], .012, 4, closed=True) for z in (.3, .6, .9, 1.1)] + [PL.tube("TOTE CAGE", "steel", [(a[0] + p * .57, a[1] + q * .48, .13), (a[0] + p * .57, a[1] + q * .48, 1.1)], .014, 3, caps=False) for p in (-1, 0, 1) for q in (-1, 1)] if not PL.plain() else [])
         else:
-            parts += [PL.slab("TIMBER", "timber", x - 2.4 + .05 * (g % 3), x + 2.4 - .06 * (h % 2), y - .85 + .43 * g, y - .85 + .43 * g + .38, .10 + h * .30, .10 + h * .30 + .27, 0) for h in range(4) for g in range(4 - (h == 3))] + [PL.slab("PALLET", "timber", x + d - .06, x + d + .06, y - .9, y + .9, 0, .10, 0) for d in (-1.8, 0, 1.8)]
+            parts += [PL.slab("TIMBER", "timber", x - 2.4 + .05 * (g % 3), x + 2.4 - .06 * (h % 2), y - .85 + .43 * g, y - .85 + .43 * g + .38, .10 + h * .30, .10 + h * .30 + .298, 0) for h in range(4) for g in range(4 - (h == 3))] + [PL.slab("PALLET", "timber", x + d - .06, x + d + .06, y - .9, y + .9, 0, .10, 0) for d in (-1.8, 0, 1.8)]
     if not K.light() and v.bed > 14:
         many += [("person", {"pose": "WALKING", "look": 2}, [(-.12 * v.bed, .4, 0, .3)]), ("person", {"pose": "POINTING", "look": 0}, [(.22 * v.bed, -.8, 0, 2.6)])]
     return PL.trimmed(Model(S._joined(parts), many=K.gather(many)))

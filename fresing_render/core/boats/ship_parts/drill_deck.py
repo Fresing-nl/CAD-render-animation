@@ -150,7 +150,7 @@ def _derrick(p, v, parts, lamps):
             for i in range(4 if PL.plain() else 9):
                 for j in range(3 if PL.plain() else 7):
                     x, y = p.x - .55 * a0 + i * (1.0 if PL.plain() else .42), s * (1.7 + j * (.9 if PL.plain() else .36))
-                    parts.append(PL.tube("PIPE STAND", "steel" if rng.random() < .8 else "rusty", [(x, y, z0 + .05), (x * 1.0 - (x - p.x) * .10, y * (.78 if abs(y) > r - .6 else .86), z0 + 28.2 if H > 44 else z0 + .58 * H)], .075, 5))
+                    parts.append(PL.tube("PIPE STAND", "steel" if rng.random() < .8 else "rusty", [(x, y, z0 - .01), (x * 1.0 - (x - p.x) * .10, y * (.78 if abs(y) > r - .6 else .86), z0 + 28.2 if H > 44 else z0 + .58 * H)], .075, 5))
         parts += [PL.slab("FINGER BOARD", "yellow", p.x - .62 * a0 + i * .84, p.x - .62 * a0 + i * .84 + .12, *sorted((s * 1.30, s * r)), fz - .2, fz - .05, 0) for i in range(6) for s in (-1, 1)]
     # what hangs in it: the block on its lines, the drive on its rails, the pipe that goes down into the floor
     zb = z0 + (.62 if v.pipes != "empty" else .30) * H
@@ -193,10 +193,10 @@ def _floor(p, v, parts, many):
         parts.append(PL.cyl("BOP", mat, (xb, yb, z0), (xb, yb, z0 + h), r, 22))
         if i in (2, 4):
             parts.append(PL.rbox("BOP RAM", mat, (2.7, .9, .7), (xb, yb, z0 + .45), .06, 1))
-    parts += [PL.tube("BOP FRAME", "white", [(xb + i * 1.45, yb + j * 1.4, .7), (xb + i * 1.45, yb + j * 1.4, 5.4)], .11, 8) for i in (-1, 1) for j in (-1, 1)] + [PL.tube("BOP FRAME", "white", [(xb + i * 1.45, yb + j * 1.4, q) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))], .09, 7, closed=True) for q in (2.6, 5.4)] + [PL.cyl("BOP BOTTLE", "steel", (xb + d, yb - 1.25, 1.1), (xb + d, yb - 1.25, 2.4), .15, 12) for d in np.arange(-1.05, 1.1, .42)]
+    parts += [PL.tube("BOP FRAME", "white", [(xb + i * 1.45, yb + j * 1.4, .7), (xb + i * 1.45, yb + j * 1.4, 5.4)], .11, 8) for i in (-1, 1) for j in (-1, 1)] + [PL.tube("BOP FRAME", "white", [(xb + i * 1.45, yb + j * 1.4, q) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))], .09, 7, closed=True) for q in (2.6, 5.4)] + [PL.slab("BOP BOTTLE RACK", "white", xb - 1.45, xb + 1.45, yb - 1.45, yb - 1.22, q, q + .08, 0) for q in (1.12, 2.1)] + [PL.cyl("BOP BOTTLE", "steel", (xb + d, yb - 1.25, 1.1), (xb + d, yb - 1.25, 2.4), .15, 12) for d in np.arange(-1.05, 1.1, .42)]
     # on the floor: rails, the table, the iron man, the driller's cabin, the winch behind
     many += K.guard([(p.x + f - .1, -f + .1, z), (p.x - f + .1, -f + .1, z), (p.x - f + .1, f - .1, z), (p.x + f - .1, f - .1, z), (p.x + f - .1, 2.4, z)]) + K.guard([(p.x + f - .1, -2.4, z), (p.x + f - .1, -f + .1, z)])
-    parts += [PL.rbox("IRON MAN", "yellow", (1.2, 1.1, 2.2), (p.x + 2.3, 1.7, z + 1.15), .06, 1), PL.slab("IRON MAN", "yellow", p.x + .5, p.x + 2.0, 1.2, 1.6, z + 1.2, z + 1.6, .03)]
+    parts += [PL.rbox("IRON MAN", "yellow", (1.2, 1.1, 2.2), (p.x + 2.3, 1.7, z + 1.09), .06, 1), PL.slab("IRON MAN", "yellow", p.x + .5, p.x + 2.0, 1.2, 1.6, z + 1.2, z + 1.6, .03)]
     L.table(p, parts, p.run)
     c0, c1 = p.x + p.legs - 4.2, p.x + p.legs - .5
     parts += [PL.slab("DRILLER CABIN", "upper", c0, c1, -4.7, -2.2, z + .1, z + .95, .03), PL.slab("DRILLER CABIN", "upper", c0 - .1, c1 + .1, -4.8, -2.0, z + 2.7, z + 2.9, .03), PL.slab("DRILLER CABIN", "upper", c0, c1, -4.7, -4.6, z + .9, z + 2.7, 0), PL.slab("CABIN GLASS", "glass", c0 + .05, c1 - .05, -4.6, -2.25, z + .95, z + 2.7, 0)]
@@ -267,7 +267,7 @@ def _racks(p, v, parts, many):
         if k == 0:
             parts.append(O._beam("PIPE SLIDE", (xs + .6, 0, .9), (xe, 0, p.z + .05), 2.0, .35, "body", "yellow"))
             if not light:
-                parts += [O._beam("PIPE SLIDE EDGE", (xs + .6, y, 1.2), (xe, y, p.z + .35), .14, .5, "body", "yellow") for y in (-.98, .98)] + [PL.tube("PIPES", "steel", [(xa + 1.5, .1, 1.35), (min(xa + 12.6, p.b / 2 - .1), .1, 1.35)], .14, 9)]
+                parts += [O._beam("PIPE SLIDE EDGE", (xs + .6, y, 1.2), (xe, y, p.z + .35), .14, .5, "body", "yellow") for y in (-.98, .98)] + [PL.tube("PIPES", "steel", [(xa + 1.5, .1, 1.29), (min(xa + 12.6, p.b / 2 - .1), .1, 1.29)], .14, 9)]
     if light:
         return
     many += [("worker", {"pose": "WALKING", "look": 2, "wears": "OFFSHORE"}, [(p.fore[0] + 6, -.7, 1.15, math.pi)])] if p.fore[1] - p.fore[0] > 10 else []
@@ -398,11 +398,11 @@ def _burner(v):
             if not light:
                 parts.append(PL.tube("BURNER BRACE", "crane", [at(u1, i, 0), at(u1, i, top(u1))], .04, 6))
         parts.append(PL.tube("BURNER BRACE", "crane", [at(u0, -1 if f else 1, 0), at(u1, 1 if f else -1, 0)], .045, 4 if light else 6))
-    parts += [PL.slab("BURNER FOOT", "crane", -1.5, 1.5, -.6, .85, 0, 1.6, .04), PL.cyl("BURNER HINGE", "steel", (0, .9, 1.2), (0, .9, 4.0), .22, 14)] + [O._beam("BURNER POST", (i * 1.2, -.1, 1.5), (0, -.1, 8.0), .3, .3, "body", "crane", (1.0, 0, 0)) for i in (-1, 1)]
+    parts += [PL.slab("BURNER FOOT", "crane", -1.5, 1.5, -.6, .85, 0, 1.6, .04), PL.cyl("BURNER HINGE", "steel", (0, .9, 1.59), (0, .9, 4.0), .22, 14)] + [O._beam("BURNER POST", (i * 1.2, -.1, 1.5), (0, -.1, 8.0), .3, .3, "body", "crane", (1.0, 0, 0)) for i in (-1, 1)]
     parts += [PL.tube("BURNER STAY", "steel", [(0, -.1, 7.9), at(u, i, top(u))], .035, 5) for u in (.55, .96) for i in (-1, 1)]
     e = at(1, 0, .3)
     if not light:
-        parts += [PL.tube("BURNER PIPE", mat, [at(0, i, .0), at(.012, i, .28), at(.97, i, .28), at(.978, i, .0)], r, 9) for i, r, mat in ((-.45, .11, "steel"), (-.1, .08, "orange"), (.2, .08, "red"), (.5, .06, "upper"))]
+        parts += [PL.tube("BURNER PIPE", mat, [at(-.018, .3 * i, .0), at(.002, i, .06), at(.012, i, .28), at(.97, i, .28), at(.978, i, .0)], r, 9) for i, r, mat in ((-.45, .11, "steel"), (-.1, .08, "orange"), (.2, .08, "red"), (.5, .06, "upper"))]
         q = [at(u, 0, .12) for u in U]
         parts += [O._beam("BURNER WALK", q[0], q[-1], .7, .05, "body", "gear", tuple(n))]
     for i in (-1, 0, 1):

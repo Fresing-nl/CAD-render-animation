@@ -44,7 +44,7 @@ def bend(n0, n1, s) -> float:
 
 
 def leg(name, a, ya, b, yb, rope, node, mat="wire"):
-    return PL.tube(name, mat, [(a[0], ya, a[1]), (b[0], yb, b[1])], rope, 4 if K.light() else 6, node, caps=False)
+    return PL.tube(name, mat, [(a[0], ya, a[1]), (b[0], yb, b[1])], rope, 4 if K.light() else 3 if PL.plain() else 6, node, caps=False)
 
 
 def lay(name, w: W, n, degrees, rope, node, mat="wire") -> list:
@@ -52,9 +52,9 @@ def lay(name, w: W, n, degrees, rope, node, mat="wire") -> list:
     if K.light() or abs(degrees) < .5:
         return []
     a0 = math.atan2(w.s * n[1], w.s * n[0])
-    m = max(1, math.ceil(abs(degrees) / (30 if PL.plain() else 15)))
+    m = max(1, math.ceil(abs(degrees) / (50 if PL.plain() else 15)))
     A = a0 - w.s * np.radians(np.linspace(0, degrees, m + 1))
-    return [PL.tube(name, mat, [(w.c[0] + w.r * math.cos(a), w.y, w.c[1] + w.r * math.sin(a)) for a in A], rope, 6, node, caps=False)]
+    return [PL.tube(name, mat, [(w.c[0] + w.r * math.cos(a), w.y, w.c[1] + w.r * math.sin(a)) for a in A], rope, 3 if PL.plain() else 6, node, caps=False)]
 
 
 def run(name, way, rope, node, mat="wire") -> tuple:
@@ -77,7 +77,7 @@ def wheel(name, w: W, half, rope, node, mat="gear", rim=None, hub="winch") -> li
     rim = rim or w.r + 1.1 * rope
     low = w.r - rope
     if K.light() or PL.plain():
-        return [PL.cyl(name, mat, (x, w.y - half, z), (x, w.y + half, z), w.r - .3 * rope, 10 if K.light() else 14, node)]
+        return [PL.cyl(name, mat, (x, w.y - half, z), (x, w.y + half, z), w.r - .3 * rope, 10 if K.light() else 12, node)]
     t = min(.9 * half, 1.35 * rope)
     P = [(.20 * rim, -half), (.86 * low, -.55 * half), (.90 * low, -half), (rim, -half), (rim, -t), (low, -.45 * t), (low, .45 * t), (rim, t), (rim, half), (.90 * low, half), (.86 * low, .55 * half), (.20 * rim, half)]
     q = kit.revolve(name, mat, P, 22, "y", 32, node, closed=True)

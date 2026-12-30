@@ -204,7 +204,7 @@ def boat(l=8.2, node="body", mat="orange", number=1, people=60) -> list:
             out += [PL.tube("LIFEBOAT RAIL", "steel", [B.at(x, 38.0) * [1, s, 1], r], .013 * k, 5, node=node) for x, r in zip(xr[1:-1], R[1:-1])]
             # what it slides on along a ship's side
             for x0 in (-.17 * l, .17 * l):
-                out.append(PL.tube("LIFEBOAT SKATE", "rubber", [(B.at(x0, a) + B.normal(x0, a) * .05 * k) * [1, s, 1] for a in np.linspace(100, 142, 6)], .038 * k, 6, node=node))
+                out.append(PL.tube("LIFEBOAT SKATE", "rubber", [(B.at(x0, a) + B.normal(x0, a) * .034 * k) * [1, s, 1] for a in np.linspace(100, 142, 6)], .038 * k, 6, node=node))
     # hooks, each in its well, and the heads of the falls on them
     for x0 in (-.405 * l, .385 * l):
         z = float(B.at(x0, 0.0)[2])
@@ -219,7 +219,7 @@ def boat(l=8.2, node="body", mat="orange", number=1, people=60) -> list:
         out += [PL.cyl("LIFEBOAT RING", mat, (xp - .13 * k, 0, zp), (xp + .13 * k, 0, zp), .34 * k, 8, node), PL.cyl("LIFEBOAT RING", "dark", (xp - .135 * k, 0, zp), (xp - .131 * k, 0, zp), .29 * k, 8, node)]
     out += [PL.slab("LIFEBOAT SKEG", mat, -.43 * l, xp + .14 * k, -.035 * k, .035 * k, zp - .06 * k, zp + .10 * k, .02, node), PL.slab("LIFEBOAT SKEG", mat, -.475 * l, -.36 * l, -.045 * k, .045 * k, zp - .42 * k, g - .55 * k, .03, node)]
     if fine:
-        out += [PL.slab("LIFEBOAT RUDDER", mat, xp - .34 * k, xp - .14 * k, -.02 * k, .02 * k, zp - .30 * k, zp + .30 * k, .01, node), PL.cyl("LIFEBOAT STOCK", "steel", (xp - .05 * k, 0, zp + .33 * k), (xp - .05 * k, 0, zp + .72 * k), .035 * k, 10, node=node)]
+        out += [PL.slab("LIFEBOAT RUDDER", mat, xp - .34 * k, xp - .03 * k, -.02 * k, .02 * k, zp - .30 * k, zp + .30 * k, .01, node), PL.cyl("LIFEBOAT STOCK", "steel", (xp - .05 * k, 0, zp + .20 * k), (xp - .05 * k, 0, zp + .72 * k), .035 * k, 10, node=node)]
         out += [PL.tube("LIFEBOAT SPRAY PIPE", "steel", [B.at(x, 0.0) + [0, 0, .034 * k] for x in np.linspace(-.12 * l, .34 * l, 12)], .016 * k, 6, node=node)]
         out.append(PL.cyl("LIFEBOAT EXHAUST", "steel", (-.462 * l, .30 * k, g + .10 * k), (-.492 * l, .30 * k, g + .06 * k), .045 * k, 12, node=node))
         out += [PL.tube("LIFEBOAT AERIAL", "white", [(-.30 * l, .36 * k, 1.90 * k), (-.32 * l, .36 * k, 2.55 * k)], .009, 4, node=node)]
@@ -285,5 +285,5 @@ def on_davits(l, x, y, s, zb, node, number=1, out=False) -> tuple:
         ys = y - s * (.163 * l + .09 if out else 1.36)
         parts += [PL.slab("BOAT STAGE", "deck", x - 1.7, x + 1.9, *sorted((ys - s * .62, ys + s * .0)), 3.28, 3.34, .01), PL.tube("BOAT STAGE EDGE", "yellow", [(x - 1.7, ys, 3.31), (x + 1.9, ys, 3.31)], .035, 6)]
         parts += [PL.tube("BOAT STAGE LEG", "crane", [(x + q, ys - s * .5, 0), (x + q, ys - s * .5, 3.28)], .05, 8) for q in (-1.5, 1.7)] + F.ladder((x + 1.2, ys - s * .66, .05), (x + 1.2, ys - s * .66, 4.2), .45)
-        parts += [PL.rbox("BOAT CARD", "white", (.6, .02, .42), (x - .9, ys - s * .53, 1.6), 0, 0)]
+        parts += [PL.rbox("BOAT CARD", "white", (.6, .02, .42), (x - .9, ys - s * .53, 1.6), 0, 0)] + [PL.slab("BOAT CARD POST", "white", x - .9 + q - .02, x - .9 + q + .02, *sorted((ys - s * .52, ys - s * .55)), 0, 1.8, 0) for q in (-.22, .22)]
     return parts, at

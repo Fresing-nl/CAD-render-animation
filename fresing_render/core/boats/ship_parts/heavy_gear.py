@@ -333,11 +333,11 @@ def _mast(v):
         else:
             parts.append(PL.tube("DOME FRAME", "crane", [(x, y, 0), (x, y, z)], .3, 5))
         parts += F.dome((x, y, z), rr, 2.0 * rr)
-    parts += F.horn((1.25, .8, .36 * h + .5))
+    parts += F.horn((1.25, .8, .36 * h + .5)) + [PL.tube("HORN STAY", "crane", [(.2, .5, .36 * h + .40), (1.15, .8, .36 * h + .43)], .04, 6)]
     lamps += [F.nav(parts, "masthead", "masthead", (.35, 0, .93 * h), d=.24, h=.3), F.nav(parts, "anchor", "round_white", (0, 0, h + .15), d=.2, h=.25)]
     for i, (kind, n) in enumerate((("round_red", "ram.low"), ("round_white", "ram.mid"), ("round_red", "ram.high"))):
         lamps.append(F.nav(parts, n, kind, (-.25, 2.1, .62 * h + .5 + .9 * i), function="ram", d=.18, h=.22))
-    parts.append(PL.tube("LAMP POLE", "crane", [(-.45, 2.1, .62 * h), (-.45, 2.1, .62 * h + 2.8)], .04, 5))
+    parts.append(PL.tube("LAMP POLE", "crane", [(-.43, 2.1, .62 * h), (-.43, 2.1, .62 * h + 2.8)], .04, 5))
     return PL.trimmed(Model(S._joined(parts), lamps=lamps, moves=moves))
 
 

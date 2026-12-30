@@ -87,7 +87,7 @@ def _block(v, parts, many):
     many += W.many
     if not K.light():                                                   # what hangs on the walls: pipes, trunks, boxes, a ladder, lamps
         for s in (-1, 1):
-            parts += S.pipes([(step - 1.1, s * (b + .10), 0), (step - 1.1, s * (b + .10), t - .5)], .07, 3, .22, "upper", (-1, 0, 0))
+            parts += S.pipes([(step - 1.1, s * (b + .06), 0), (step - 1.1, s * (b + .06), t - .5)], .07, 3, .22, "upper", (-1, 0, 0))
             parts += [PL.slab("PIPE CLAMP", "upper", step - 1.75, step - .95, s * (b + .05) - .05, s * (b + .05) + .05, z, z + .06, 0) for z in np.arange(1.5, t - 1, 2.4)]
             parts += S.cabinet((-l + 6.6, s * b, .9), (.8, .25, .9), 90 * s) + S.cabinet((-l + 7.9, s * b, .8), (.7, .3, 1.3), 90 * s, "white") + S.cabinet((l - 3.2, s * w, .9), (.8, .25, .9), 90 * s)
             many += [("hoop", {}, [(l - 6.2, s * w, FLOOR * .0 + 3 * i + .2, s * math.pi / 2) for i in range(int(t / 3))])]
@@ -166,7 +166,7 @@ def _side_work(v, parts, many):
             parts += [PL.tube("LADDER CHEEK", "upper", [(xa, s * (b + .55 + g), z - FLOOR + .05), (xb, s * (b + .55 + g), z)], .05, 5) for g in (0, .7)] + [PL.slab("LADDER STEP", "gear", xa + (xb - xa) * t - .11, xa + (xb - xa) * t + .11, *sorted((s * (b + .56), s * (b + 1.24))), z - FLOOR + .05 + (FLOOR - .05) * t - .015, z - FLOOR + .05 + (FLOOR - .05) * t + .015, 0) for t in np.arange(1, 12) / 12]
             parts += [PL.tube("LADDER RAIL", "rail", [(xa, s * (b + .55 + g), z - FLOOR + .9), (xb, s * (b + .55 + g), z + .9)], .022, 5) for g in (0, .7)]
         t = top(v)
-        parts += [PL.slab("TRUNK", "upper", step - 1.95, step - 1.35 - .4, *sorted((s * (b - .02), s * (b + .42))), 4.0 + .0, t - .4, .03)] + S.pipes([(-l + 1.1, s * (b + .10), 0), (-l + 1.1, s * (b + .10), t - .4)], .055, 4, .17, "upper", (-1, 0, 0))
+        parts += [PL.slab("TRUNK", "upper", step - 1.95, step - 1.35 - .4, *sorted((s * (b - .02), s * (b + .42))), 4.0 + .0, t - .4, .03)] + S.pipes([(-l + 1.1, s * (b + .05), 0), (-l + 1.1, s * (b + .05), t - .4)], .055, 4, .17, "upper", (-1, 0, 0))
         parts += [PL.slab("CABLE TRAY", "gear", x0 + .2, x1, *sorted((s * (b + .02), s * (b + .30))), 2.42, 2.50, 0), PL.tube("CABLE", "black", [(x0 + .2, s * (b + .14), 2.53), (x1, s * (b + .14), 2.53)], .05, 5), PL.tube("FIRE MAIN", "red", [(x0 + .2, s * (b + .12), 2.20), (x1, s * (b + .12), 2.20)], .06, 8)]
 
 
@@ -265,7 +265,7 @@ def _bridge(v, parts, many, lamps, moves, at=None):
     lamps.append(lp)
     moves.update(mv)
     if not K.light():
-        parts += F.horn((x1 - 1.3, .8, zr + .5)) + F.horn((x1 - 1.3, 1.1, zr + .5)) + [PL.cyl("HORN POST", "upper", (x1 - 1.4, .95, zr), (x1 - 1.4, .95, zr + .5), .05, 8)]
+        parts += F.horn((x1 - 1.3, .8, zr + .5)) + F.horn((x1 - 1.3, 1.1, zr + .5)) + [PL.cyl("HORN POST", "upper", (x1 - 1.4, .95, zr), (x1 - 1.4, .95, zr + .5), .05, 8), PL.slab("HORN POST", "upper", x1 - 1.46, x1 - 1.34, .72, 1.18, zr + .44, zr + .48, 0)]
         for y, h in ((-.80 * hb, 1.5), (-.68 * hb, .9), (.72 * hb, 1.2), (.84 * hb, .8), (-.3 * hb, .7)):
             parts += [PL.tube("SENSOR POST", "white", [(x1 - .7, y, zr), (x1 - .7, y, zr + h)], .03, 6), PL.cyl("SENSOR", "white", (x1 - .7, y, zr + h), (x1 - .7, y, zr + h + .16), .10, 12, bevel=.04)]
     for s in (-1, 1):

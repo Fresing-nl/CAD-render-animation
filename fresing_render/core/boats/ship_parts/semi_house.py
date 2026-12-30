@@ -233,7 +233,7 @@ def _make(v):
         for s in (-1, 1):
             parts += F.raft((xf - 4.0, s * (wu + 1.1), t0), 0) + F.raft((xf - 6.0, s * (wu + 1.1), t0), 0)
             parts += F.lifebuoy((xf - 9.0, s * (wu + .02), t0 + 1.3), (0, s, 0)) + S.cabinet((xf - 11.0, s * wu, t0 + .7), (.8, .28, 1.1), 90 * s, "red")
-            parts += S.pipes([(-l + 1.0, s * (w + .10), 0), (-l + 1.0, s * (w + .10), t0 - .4)], .07, 4, .20, "upper", (-1, 0, 0))
+            parts += S.pipes([(-l + 1.0, s * (w + .06), 0), (-l + 1.0, s * (w + .06), t0 - .4)], .07, 4, .20, "upper", (-1, 0, 0))
         parts += [PL.slab("CABLE TRAY", "gear", -l - .22, -l - .02, yt, yt + .5, .3, t0 - .3, 0), PL.slab("TRUNK", "upper", -l - .55, -l + .02, yt + .9, yt + 2.0, 3.4, t0 - .3, .03)]
     for s in (-1, 1):
         lamps.append(F.flood(parts, f"flood.deck.{s}", (-l - .15, s * .8 * w, t0 - .7), (-1, 0, -.7), .6, .45))

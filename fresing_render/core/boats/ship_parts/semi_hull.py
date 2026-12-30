@@ -195,7 +195,7 @@ def _bays(f, M, parts, many):
             if K.light():
                 continue
             many += K.door((x - wide / 2 + 1.0, y + s * .02, z + .03), s * math.pi / 2)
-            parts += [PL.slab("BAY LAMP", "tube_light", x - .7, x + .7, *sorted((y + s * 1.9, y + s * 2.1)), z + h - .12, z + h - .04, 0), PL.slab("BAY EDGE", "upper", x - wide / 2 - .16, x + wide / 2 + .16, *sorted((s * (w - .02), s * (w + .07))), z - .16, z - .02, .01)]
+            parts += [PL.slab("BAY LAMP", "tube_light", x - .7, x + .7, *sorted((y + s * 1.9, y + s * 2.1)), z + h - .12, z + h + .02, 0), PL.slab("BAY EDGE", "upper", x - wide / 2 - .16, x + wide / 2 + .16, *sorted((s * (w - .02), s * (w + .07))), z - .16, z - .02, .01)]
             wall, b = s * math.pi / 2, y + s * .02                     # what hangs on its back wall and stands in the corners
             many += [("hung_hose", {"tone": "red" if what == "fans" else "yellow"}, [(x - wide / 2 + 2.1, b, z + 1.75, wall)]), ("sign_boards", {}, [(x + wide / 2 - 1.2, b, z + 1.5, wall)])]
             if what == "store":
@@ -206,7 +206,7 @@ def _bays(f, M, parts, many):
                 reels = []
                 parts += drum_winch((x + .3, y + s * 1.3 - (.0 if s > 0 else 0) , z), .82, 1, 0, 90 * s if False else 90, reels)
                 many += [("rope_drum", {"size": .85}, [(x + .3 - .62, y + s * 1.3, z + .82, math.pi / 2)])]
-                parts += [PL.cyl("SIDE ROLLER", "gear", (x + d, s * (w - .25), z + .1), (x + d, s * (w - .25), z + 1.3), .16, 14) for d in (-1.1, -.5)]
+                parts += [PL.cyl("SIDE ROLLER", "gear", (x + d, s * (w - .25), z - .02), (x + d, s * (w - .25), z + 1.3), .16, 14) for d in (-1.1, -.5)]
             elif what == "store":
                 parts += [PL.rbox("DECK BOX", "yellow", (1.5, 1.0, 1.1), (x + .9, y + s * 1.0, z + .55), .04, 1)] + [PL.cyl("GAS BOTTLE", "red", (x - .5 - .3 * i, y + s * .4, z), (x - .5 - .3 * i, y + s * .4, z + 1.5), .12, 12) for i in range(3)]
             else:
@@ -284,14 +284,14 @@ def _box_side(f, v, parts, many):
         timbers += [(b[0] - .4, b[1] + .4) for b in v.busy if max(s * b[2], s * b[3]) > w + .2]      # nor under a boat or an arm that goes out over the side there
         for t in (-.42, .30) if s > 0 else (-.20, .42):                # hoses that hang ready for a supply ship: over the edge, past the gallery, a loop above the water, their ends tied up again
             x = t * n.box
-            x = next((q for q in x + E([0, 2.5, -2.5, 5, -5, 7.5, -7.5, 10, -10, 13, -13]) if not any(a < q + 1.1 and b > q for a, b in timbers) and not any(abs(q - k[0]) < k[1] / 2 + 1.4 for k in (*B, *_named(f))) and not any(abs(q - k) < 1.6 for k in _climbs(f))), None)
+            x = next((q for q in x + E([0, 2.5, -2.5, 5, -5, 7.5, -7.5, 10, -10, 13, -13]) if x0 + 1.0 < q < x1 - 2.4 and not any(a < q + 1.1 and b > q for a, b in timbers) and not any(abs(q - k[0]) < k[1] / 2 + 1.4 for k in (*B, *_named(f))) and not any(abs(q - k) < 1.6 for k in _climbs(f))), None)
             if x is None:
                 continue
             y, low = w + d + .18, max(2.5, n.wet - f.draught + 3.0)
             for i, (mat, r) in enumerate((("rubber", .10), ("orange", .075), ("rubber", .08))[:1 if PL.plain() else 3]):
                 q, e = x + .32 * i, low + .9 * i
                 parts.append(PL.tube("SUPPLY HOSE", mat, [(q, s * (w - .62), top + .02), (q, s * (w - .5), top + .30), (q, s * (w + .35), top + .45), (q, s * y, top - 1.2), (q, s * (y + .05), .5 * (top + e)), (q + .1, s * (y + .05), e + .8), (q + .6, s * (y + .06), e), (q + 1.1, s * (y + .05), e + .9), (q + 1.0, s * (y + .02), g - 1.0), (q + 1.0, s * (w + d - .08), g - .10)], r, *((4,) if PL.plain() else (7,)), spline=1 if PL.plain() else 3))
-            parts.append(PL.slab("HOSE SADDLE", "yellow", x - .3, x + 1.0, *sorted((s * (w - .1), s * (w + .30))), top + .02, top + .30, .04))
+            parts.append(PL.slab("HOSE SADDLE", "yellow", x - .3, x + 1.0, *sorted((s * (w - .1), s * (w + .30))), top - .02, top + .30, .04))
         shut = [(p[0] - p[1] / 2 - 2.4, p[0] + p[1] / 2 + 2.2) for p in B] + [(p - .7, p + .7) for p in _climbs(f)]
         D.gallery(np.arange(x0 + 2.0, x1 - 2, 3.4), s * (w + .03), s, g, many, shut)
     wires = _wires(f, v)
@@ -345,7 +345,9 @@ def _under(f, parts, holes=()):
     for s in (-1, 1):
         parts += [PL.tube("UNDER PIPE", mat, F._soft([E((q, s * (y - d), u)) for q, u in ((-b + 4, z + .02), (-b + 4, z - 1.05), (b - 4, z - 1.05), (b - 4, z + .02))], .3), r, 10) for mat, r, d in (("red", .15, 0), ("upper", .24, .8), ("gear", .12, 1.4), ("upper", .16, 1.9))]
         parts.append(PL.slab("TROLLEY RAIL", "yellow", -b + 6, b - 6, s * .28 * w - .12, s * .28 * w + .12, z - 1.15, z - .70, 0))
-    parts += [PL.slab("UNDER LAMP", "tube_light", x - .8, x + .8, s * .45 * w - .12, s * .45 * w + .12, z - .90, z - .78, 0) for x in np.linspace(-b + 9, b - 9, max(4, round(n.box / 22))) for s in (-1, 1)]
+        if not PL.plain():                                             # hangers it is bolted to, under every rib
+            parts += [PL.slab("TROLLEY HANGER", "topside", x - .14, x + .14, s * .28 * w - .10, s * .28 * w + .10, z - .72, z + .02, 0) for x in np.linspace(-b + 6.5, b - 6.5, max(3, round((2 * b - 13) / 4)))]
+    parts += [PL.slab("UNDER LAMP", "tube_light", x - .8, x + .8, s * .45 * w - .12, s * .45 * w + .12, z - .90, z + (.02 if not PL.plain() else -.78), 0) for x in np.linspace(-b + 9, b - 9, max(4, round(n.box / 22))) for s in (-1, 1)]
 
 
 def _figures(f, tree, x, s, ink):
@@ -380,7 +382,7 @@ def _columns(f, v, tree, parts, many):
             xl = x - .62 * flat
             many += _caged(_rungs(xl, s * w, z0 + .3, _levels(f)[0], s * math.pi / 2))
             g = _levels(f)[0]                                          # it comes up through a hatch in the gallery, whose lid leans against the wall
-            parts += [PL.slab("LADDER HATCH", "dark", xl - .42, xl + .42, *sorted((s * (w + .02), s * (w + .82))), z, z + .02, 0) for z in (g + .005, g - .13)] + [PL.slab("LADDER HATCH LID", "yellow", xl - .45, xl + .45, *sorted((s * w, s * (w + .05))), g + .04, g + .88, .01)]
+            parts += [PL.slab("LADDER HATCH", "dark", xl - .42, xl + .42, *sorted((s * (w + .02), s * (w + .82))), z, z + .02, 0) for z in (g + .005, g - .13)] + [PL.slab("LADDER HATCH LID", "yellow", xl - .45, xl + .45, *sorted((s * (w - .02), s * (w + .05))), g + .02, g + .88, .01)]
             for z in np.arange(z0 + 9.3, z1 - 3, 9.0):
                 parts += S.deck_plate([(xl + .45, s * (w - .02)), (xl + 2.3, s * (w - .02)), (xl + 2.3, s * (w + 1.0)), (xl + .45, s * (w + 1.0))], z, .08, "gear", "yellow", .03)
                 many += K.guard([(xl + .5, s * (w + .95), z), (xl + 2.25, s * (w + .95), z)])
@@ -412,7 +414,16 @@ def _columns(f, v, tree, parts, many):
                 ya, zc = y + 2 * g * (r + rope), zf + .35
                 zs = zb - .45
                 top = f.n.depth - T - 1.7
-                parts += [PL.tube("ANCHOR WIRE", "wire", [*[(e * n.box / 2 + e * (.02 + (.55 + rope) * math.sin(a)), y, top + (.55 + rope) * math.cos(a)) for a in np.linspace(-.3, 1.45, 3 if PL.plain() else 6)], (xw, y, zc + .6)], rope, 6)]
+                # under the box's edge it bends inward over a second wheel, so that it touches nothing on its way down
+                far = n.box / 2 + .02 + .55 + rope
+                lip, bow = (e * (far - .40 - rope), z1 - .62), 0.0
+                for _ in range(4):                                     # how far it lies round that wheel: until it points at the lower one
+                    q = (lip[0] + e * (.40 + rope) * math.cos(bow), lip[1] - (.40 + rope) * math.sin(bow))
+                    bow = math.atan2(e * (q[0] - xw), q[1] - zc - .6)
+                over = [(lip[0] + e * (.40 + rope) * math.cos(a), y, lip[1] - (.40 + rope) * math.sin(a)) for a in (np.linspace(0, bow, 3) if bow > .05 else ())]
+                parts += [PL.tube("ANCHOR WIRE", "wire", [*[(e * n.box / 2 + e * (.02 + (.55 + rope) * math.sin(a)), y, top + (.55 + rope) * math.cos(a)) for a in np.linspace(-.3, 1.45, 3 if PL.plain() else 6)], *over, (xw, y, zc + .6)], rope, 6)]
+                parts += [PL.cyl("ANCHOR SHEAVE", "gear", (lip[0], y - .13, lip[1]), (lip[0], y + .13, lip[1]), .40, 20), PL.cyl("ANCHOR SHEAVE PIN", "winch", (lip[0], y - .30, lip[1]), (lip[0], y + .30, lip[1]), .11, 10)]
+                parts += [PL.slab("ANCHOR SHEAVE FRAME", "rusty", lip[0] - .16, lip[0] + .16, y + q - .04, y + q + .04, lip[1] - .22, z1 + .02, .01) for q in (-.24, .24)]
                 parts += [PL.tube("ANCHOR WIRE", "wire", [(xw, y, zc + .62), *[(xw, y + g * (r + rope) * (1 - math.cos(a)), zc - (r + rope) * math.sin(a)) for a in np.linspace(0, math.pi, 5 if PL.plain() else 11)], (xw, ya, zs - .25)], rope, 6)]
                 parts += [PL.cyl("ANCHOR SHEAVE", "gear", (xw - .13, y + g * (r + rope), zc), (xw + .13, y + g * (r + rope), zc), r, 24), PL.cyl("ANCHOR SHEAVE PIN", "winch", (x - e * .1, y + g * (r + rope), zc), (xw + e * .32, y + g * (r + rope), zc), .16, 12)]
                 ym = y + g * (r + rope)

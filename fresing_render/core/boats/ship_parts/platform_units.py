@@ -98,7 +98,7 @@ def _bottles(v):
         for j in range(2):
             m = ("red", "steel", "white", "black", "orange", "steel")[(i + j) % 6]
             p = (-.70 + .28 * i, -.17 + .34 * j)
-            out += [cyl("GAS BOTTLE", m, (*p, .14), (*p, 1.52), .115, 12), cyl("GAS BOTTLE", m, (*p, 1.52), (*p, 1.64), .115, 12, r2=.045), cyl("BOTTLE CAP", "steel", (*p, 1.64), (*p, 1.76), .04, 8)]
+            out += [cyl("GAS BOTTLE", m, (*p, .14), (*p, 1.52), .115, 12), cyl("GAS BOTTLE", m, (*p, 1.52), (*p, 1.64), .115, 12, r2=.045), cyl("BOTTLE CAP", "steel", (*p, 1.62), (*p, 1.76), .04, 8)]
     return Model(out)
 
 
@@ -166,7 +166,7 @@ def _hydrant(v):
     out += [slab("SIGN", "red", .0, .012, .30, .64, 1.45, 1.79, 0), tube("SIGN POST", "red", [(-.01, .47, 1.1), (-.01, .47, 1.75)], .018, 5), slab("SIGN", "white", .013, .016, .38, .56, 1.53, 1.71, 0)]
     if not PL.plain():
         for y in (-.42, -.08):
-            out += [cyl("HYDRANT VALVE", "red", (0, y, .80), (.16, y, .76), .045, 10), cyl("HYDRANT CAP", "bronze", (.16, y, .76), (.20, y, .75), .055, 10), tube("VALVE WHEEL", "red", [(.07 * math.cos(t), y + .07 * math.sin(t), .93) for t in np.arange(8) * TWO / 8], .010, 4, closed=True), cyl("VALVE STEM", "steel", (0, y, .80), (0, y, .93), .012, 6)]
+            out += [cyl("HYDRANT VALVE", "red", (0, y, .80), (.16, y, .76), .045, 10), cyl("HYDRANT CAP", "bronze", (.16, y, .76), (.20, y, .75), .055, 10), tube("VALVE WHEEL", "red", [(.07 * math.cos(t), y + .07 * math.sin(t), .93) for t in np.arange(8) * TWO / 8], .010, 4, closed=True), tube("VALVE WHEEL", "red", [(-.07, y, .93), (.07, y, .93)], .008, 4, caps=False), cyl("VALVE STEM", "steel", (0, y, .80), (0, y, .93), .012, 6)]
     return Model(out)
 
 
