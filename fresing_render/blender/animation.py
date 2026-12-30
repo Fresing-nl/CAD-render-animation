@@ -1997,10 +1997,14 @@ def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool =
     track_ride.after_clear(scene)                  # a machine on track sets moves straight on its joint again (0868a)
     from . import transporter
     transporter.after_clear(scene)                 # a modular transporter, its bed and its load stand where they stood (0889c)
+    from . import ship_moves
+    ship_moves.after_clear(scene)                  # no water on a big ship's deck (task 0890f)
     from . import platforms
     platforms.after_clear(scene)                   # what the film asked of a platform's cylinders (task 0857e)
     from . import floaters
     floaters.after_clear(scene)                    # what floats lies on the water of the frame shown (task 0840b)
+    from . import water_edge
+    water_edge.after_clear(scene)                  # nothing has just come up out of the sea (task 0864a)
     gcode.after_clear(scene)                       # tool copies shown at tool changes (task 0026)
     from . import flex
     flex.after_clear(scene)                        # hoses and drag chains follow the parts live again (task 0058)
@@ -2837,6 +2841,8 @@ def _bake(scene, anim) -> dict:
 
     from . import transporter                  # task 0889c: beds, arms, wheels and loads, from where the steps drive them
     transporter.bake(k, f_end)
+    from . import ship_moves                   # task 0890f: big ships, with all that stands on them, their load, tugs and water
+    ship_moves.bake(k, f_end)
 
     # ---- write keys ----------------------------------------------------------
     want = set(okeys) | set(vkeys) | set(fkeys) | set(fxray)
@@ -2977,6 +2983,8 @@ def _bake(scene, anim) -> dict:
     for b in blocks:
         scene.timeline_markers.new("▸ " + block_label(b), frame=frame_of(anim, b.start))
     s.anim_baked = anim.name
+    from . import water_edge
+    warnings += water_edge.bake(scene, f_end)      # task 0864a: parts that dip into the sea come out wet
     if refined:
         from . import rebake
         rebake.cameras(scene)

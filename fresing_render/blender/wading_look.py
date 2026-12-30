@@ -47,10 +47,10 @@ def _link(mat):
     return ln
 
 
-def attach(mat) -> None:
-    """The foam's node in the sea's material."""
+def attach(mat, name: str = NODE, made=None) -> None:
+    """The foam's node in the sea's material (``name``, ``made()`` = another one's: ``ship_flood``)."""
     nt = mat.node_tree
-    if nt is None or nt.nodes.get(NODE) is not None:
+    if nt is None or nt.nodes.get(name) is not None:
         return
     from . import underwater
     inside = nt.nodes.get(underwater.NODE) is not None
@@ -60,7 +60,7 @@ def attach(mat) -> None:
     if ln is not None:
         here, to = ln.from_socket, ln.to_socket
         n = nt.nodes.new("ShaderNodeGroup")
-        n.name, n.node_tree = NODE, _foam_group()
+        n.name, n.node_tree = name, (made or _foam_group)()
         nt.links.new(here, n.inputs[0])
         nt.links.new(n.outputs[0], to)
     if inside:
@@ -68,10 +68,10 @@ def attach(mat) -> None:
             underwater.settings_changed(sc)
 
 
-def detach(mat) -> None:
+def detach(mat, name: str = NODE) -> None:
     """The water's own nodes as they were (before ``surroundings`` gives them new numbers)."""
     nt = getattr(mat, "node_tree", None)
-    n = nt.nodes.get(NODE) if nt is not None else None
+    n = nt.nodes.get(name) if nt is not None else None
     if n is None:
         return
     if n.inputs[0].is_linked:

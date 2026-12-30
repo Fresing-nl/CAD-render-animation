@@ -264,6 +264,8 @@ def quarter(C: Corner, v, M, parts, many, moves, lamps):
     out += _set(leaf(l2, w2, d, .34 * d, "ramp_2"), R2, t2) + _set(_hinge(w2, "ramp_2"), R2, t2 + R2 @ P2)
     t3 = t2 + R2 @ E([l2 + .05, 0, 0])
     out += _set(leaf(l3, w2, .32 * d, .05, "ramp_3", foot=True), R2, t3)
+    lip = lambda l, node: [PL.slab("RAMP FLAP", "steel", l - .12, l + .20, -w2 / 2 + .3, w2 / 2 - .3, .0, .022, 0, node)]                 # noqa: E731  (over the gap between two leaves, for the wheels)
+    out += A1(lip(l1, "ramp_1")) + _set(lip(l2, "ramp_2"), R2, t2)
     if not K.light():
         # the leg that holds the first leaf's end over the quay, a man's walk with a rail at its side, lamps along the beams
         z = (R1 @ E([l1 - 1.2, 0, -d]) + H)[2] - C.quay if down else 0
@@ -274,6 +276,9 @@ def quarter(C: Corner, v, M, parts, many, moves, lamps):
                 out += [PL.cyl("RAMP LEG", "casing", tuple(a + [0, 0, .3]), (a[0], a[1], C.quay + .1), .16, 12, "ramp_1"), PL.cyl("RAMP LEG FOOT", "steel", (a[0], a[1], C.quay + .02), (a[0], a[1], C.quay + .10), .38, 14, "ramp_1")]
             for x in np.arange(1.6, l1 - 1, 3.6):
                 out += A1([PL.slab("RAMP LAMP", "white", x, x + .22, *sorted((s * (w / 2 - .30), s * (w / 2 - .24))), .16, .24, 0, "ramp_1")])
+    if down:                                                            # the flap over the gap at the hinge: wheels roll over it (task 0890f)
+        V = E([(x, y, z + q) for x, z in ((-.30, C.z + .235), (.66, C.z + .125)) for y in (-w / 2 + .30, w / 2 - .30) for q in (-.03, 0)])
+        out.append(part("RAMP FLAP", "steel", *arrays(m3.Manifold.hull_points([tuple(p) for p in V])), 25))
     # what holds it: a frame round the doorway, two posts with sheaves over the top deck, a beam between them, winches behind
     g, zt = w / 2 + .75, C.top + max(2.7, .021 * v.length)
     if K.light():
@@ -499,7 +504,7 @@ def _fill(poly, x0, x1, b, C, Q, v, z, parts, many):
         t = tones[int(pick(int(x * 10), int(y * 10), 9) * len(tones))]
         got.setdefault((k, t), []).append((x, y, z, 0.0))
     many += [("parked_car", {"kind": k, "tone": t}, P_) for (k, t), P_ in got.items()]
-    if C is not None and v.cars != "none" and v.ramp == "down":         # one drives in
+    if C is not None and v.cars != "none" and v.ramp == "down" and v.wires == "yes":       # one drives in; in a film the ramp moves and others drive (task 0890f)
         q1, _q2 = C.angles()
         for d, k, t in ((6.0, "suv", "steel_blue"), (-6.0, "hatch", "white")):
             p = C.mid + C.out * d

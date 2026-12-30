@@ -330,6 +330,8 @@ def _background_changed(self, context):
             self.live_update = live
     level = self.water_level
     if not KEEP_LOOK[0]:
+        from . import water_edge             # task 0864a: a sea that is picked gets wet edges; an older project keeps its
+        water_edge.pick(self)
         from . import draught               # task 0851c: a hull gets a water level suggested on its first sea
         QUIET_LEVEL[0] = True
         try:
