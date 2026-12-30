@@ -9,12 +9,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 1000e · task/1000e-transporter-second-lot · 3efe7920aebfc2bc13178411daa164c172a01244 · run 52661655560 · queued 30 Dec 12:25
-task 1000f · task/1000f-axes-tool-first · 9ab0192e61888a8fffdfe530adb12b66f134bcd2 · run 52666797539 · queued 30 Dec 12:26
-task 0986 · task/0986-vehicles-keep-links · defa1c788c70e58ccaa07a2de77228983b1e9948 · run 52666708140 · queued 30 Dec 12:33
-task 0958 · task/0958-body-lamps-and-hatches · 0a99d7d69e9321034aa36ca492716b9ec36e7d6c · run 52666529206 · queued 30 Dec 12:34
-task 1013b · task/1013b-round-tanks · 873bf1de2a4f87a5d2769619a393d842ccf3a8d2 · run 52679321060 · queued 30 Dec 12:35
-task 0989 · task/0989-places-three · 9d7798b5f7355aacf21d1e52ea4ad1d6cbaa8188 · run 52779227352 · queued 30 Dec 12:52
 task 0987b · task/0987b-queue-keeps-what-was-queued · 252c0848fd6d37da07529bf3d22c3beb939c8d7d · run 52669209052 · queued 30 Dec 12:53
 task 0894f · claude/dreamy-mccarthy-cx5sft · 3f2513446a20403143f2194903b2e7273e8d54ea · run 52747724241 · queued 30 Dec 14:13
 task 0888d · claude/affectionate-franklin-0agikk · b751772689147b4889e1bd15697451e3bdccf553 · run 52752632276 · queued 30 Dec 14:16
@@ -31,6 +25,17 @@ task 0999a · task/0999a-checks-count-the-cable · 3f1f0048dec27f65f37a2f1f5178e
 task 0904f · claude/hopeful-brown-t9vzhl · 1e79689532e56f878a09bae2ef2e5b8dbe6fa43a · run 52787453420 · no version · queued 30 Dec 17:43
 task 0818c · claude/adoring-meitner-r1nkj3 · 5465e9edda37cf633826d07e18c4fbcf995b6500 · run 52787781176 · no version · queued 30 Dec 17:52
 task 0629f · claude/fervent-dirac-y9p7j6 · da0f7bf58dcace3d268edf8752bfc591c4ba722b · run 52793652686 · queued 30 Dec 18:18
+task 0886 · claude/affectionate-thompson-5ws5od · 540aa03b1b5491355f362332f246511157fe9054 · run 52801217846 · queued 30 Dec 18:43
+
+## On the train
+
+train 0.2.738 · train/0.2.738 · 8b225f9ad2f786eab4ae5e8dc9bf57c45546941e · tasks 1000e, 1000f, 0986, 0958, 1013b, 0989 · started 30 Dec 18:28
+task 1000e · task/1000e-transporter-second-lot · 3efe7920aebfc2bc13178411daa164c172a01244 · run 52661655560 · queued 30 Dec 12:25
+task 1000f · task/1000f-axes-tool-first · 9ab0192e61888a8fffdfe530adb12b66f134bcd2 · run 52666797539 · queued 30 Dec 12:26
+task 0986 · task/0986-vehicles-keep-links · defa1c788c70e58ccaa07a2de77228983b1e9948 · run 52666708140 · queued 30 Dec 12:33
+task 0958 · task/0958-body-lamps-and-hatches · 0a99d7d69e9321034aa36ca492716b9ec36e7d6c · run 52666529206 · queued 30 Dec 12:34
+task 1013b · task/1013b-round-tanks · 873bf1de2a4f87a5d2769619a393d842ccf3a8d2 · run 52679321060 · queued 30 Dec 12:35
+task 0989 · task/0989-places-three · 9d7798b5f7355aacf21d1e52ea4ad1d6cbaa8188 · run 52779227352 · queued 30 Dec 12:52
 
 ## Left the train
 
