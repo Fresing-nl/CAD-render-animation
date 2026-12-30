@@ -1,4 +1,4 @@
-# 1011a – The digging film together · 30 Dec 2026
+# 1011a – The digging film together · second AI, Codex GPT-6 · 30 Dec 2026
 
 **No. Faults need follow-up before the owner uses this film.**  
 0925 first through the train, then 1006c once 0925 lands.  
@@ -27,7 +27,7 @@ Keep the old tips off main. The new 1006g passed the local clash checks.
 
    At 480 × 270, project the evaluated bottom of the dimension with `world_to_camera_view`. Height above the lower edge is −3.0, −5.2, −8.3, −9.6 and −5.9 pixels at 668, 690, 707, 750 and 802. With the original **Beside it** camera the same points are 61, 58, 55, 53 and 56 pixels inside. This is separate from the missing dimension on bends. `blender/cable_run.py:1220–1246` and `core/run_film.py:361–391` set the camera from the box dimensions and terrain with no allowance for the line below. Keep **Beside it** for that shot or frame it yourself. A warning when an enabled mark falls outside the camera would help.
 
-5. **Changing a 10 s shot trims the requested view. The message gives the wrong reason.** Set piece two's From to 60 m, leaving piece one at 0–65. In the bottom information row, “the second one starts at 65 m, where the first one ends”. Its field still reads 60. The film planner actually starts that camera at 65.002 m and fits the rest into 10 s. `core/run_film.py:112–139` prints the previous end and trims to that value. `blender/ui_cable_run.py:173–190` shows it as information. Change piece one's To to 60 as well to get the intended camera from 60 m.
+5. **Changing a 10 s shot trims the requested view. The message hides the entered start.** Set piece two's From to 60 m, leaving piece one at 0–65. In the bottom information row, “the second one starts at 65 m, where the first one ends”. Its field still reads 60. The film planner actually starts that camera at 65.002 m and fits the rest into 10 s. `core/run_film.py:112–139` prints the previous end and trims to that value. `blender/ui_cable_run.py:173–190` shows it as information. Change piece one's To to 60 as well to get the intended camera from 60 m.
 
 ## What appears first
 
@@ -72,15 +72,18 @@ Linux, Blender Python 5.2.3, background, two concurrent processes pinned to disj
 | First Build | 275.1 s / 1,953 MiB | 282.5 s / 1,918 MiB |
 | Change 596–835, Build again | 234.1 s / 2,689 MiB | 243.4 s / 2,668 MiB |
 | After reopen, prepare the live ground and water for rendering | 242.3 s / 1,927 MiB | 239.7 s / 1,962 MiB |
+| Jump from 1 to 692, step back to 687 with water, measure all six | 241.5 s / 2,478 MiB | 244.2 s / 2,450 MiB |
 
 Both returned 1,440 frames (60 s at 24 fps). Lift steps end at 169 and 322. The run starts at 356. All 1,085 rows of positions, headings, times, distances, depths and shot indices agree exactly, also after reopening the first combined save and both edited saves. The camera field reopened as Behind it. Read the box and camera curves backwards over all 1,440 frames after the edit. The values agree exactly between the two versions.
 
+All 1,440 soil states were available in each case (184.7 MB of shared tile states counted once), with one moving water area. The six reverse readings agreed in both versions. Nearly four minutes of that row went into reaching 692. Both stacks sampled during the wait were stepping through earlier tides in `blender/moving_water.py:1507–1526`, `core/moving_water.py:1368–1390` and `core/wading.py:282`. Allow time to reach a late piece even if it is only a few frames long.
+
 ## Thirty geometry checks
 
-At the same 30 frames backwards in both edited saves the evaluated box, tool margins, camera, label, cable samples and caption agree. Comparing the combined film before and after the edit, **only camera frames 596–835 change** among the camera and box curves. No change in any box key value.
+At the same 30 frames in reverse order in both edited saves the evaluated box, tool margins, camera, label, cable samples and caption agree. Comparing the combined film before and after the edit, **only camera frames 596–835 change** among the camera and box curves. No change in any box key value.
 
 - The centre of the digging arm's lowest 20 mm, projected onto the cut's measured line, lies between the opening ends and sides **30/30**. Smallest end and side margins 0.784 and 0.502 m. At 1325 the raised tip is above the camera frame in the ends shot. This is a geometric test of the opening.
-- Arm below ground at 19 samples. Cable line present at 14. At each I recovered the two levels from the evaluated dimension vertices, removing the drawn offsets, and cast a separate vertical ray onto Cable 1 at that station and lateral offset. All 14 lower ends agree within 1 mm. Versus terrain over the cable, the largest difference is about 3 mm from measuring at the cut face. At 1240 that crosses rounding, 2.12 m on the face versus 2.11 m straight down. No line at 566 or 1001, 1050, 1100, 1150. The bend case is already 0933a #5. No line expected while the tool is up here.
+- Arm below ground at 19 samples. Cable line present at 14. At each I recovered the two levels from the evaluated dimension vertices, removing the drawn offsets, and cast a separate vertical ray onto Cable 1 at that station and lateral offset. All 14 lower ends agree within 1 mm. Versus terrain over the cable, the largest difference is about 3 mm from measuring at the cut face. At 1240 that crosses rounding, 2.12 m on the face versus 2.11 m straight down. No line at 566 or 1001, 1050, 1100, 1150. The bend case is already 0933a #5. The other 11 samples had the arm up. A dimension present in the mesh may still be cropped by the camera (finding 4).
 
 
 Measured the box's displacement along its heading and its yaw between neighbouring frames. Split the turn between the tracks at ±1.90 m. Divide by the run's elapsed seconds, since the film compresses the travel. No track caption during the five rack samples. Of the 25 drive samples, 21 speed pairs agree at one decimal. The caption holds 3.0/3.0 at 356 (measured 0.34/0.34), +49.7/−49.7 at 503 and 523 (about ±22.94 and ±24.87) and 2.5/2.5 at 1440 (0.22/0.22). At 513 the box does turn at ±49.74. This is the one-second sampling in 1002b #4, separate from the gap in finding 2.
@@ -121,6 +124,13 @@ Measured the box's displacement along its heading and its yaw between neighbouri
 | 1440 | up | – | end +151/+151 | 2.5/2.5 | 0.2/0.2 |
 
 The cables are still coming down just behind the guide. Do not treat all that clearance as a fault. Farther back the live soil can already be closing. I also compared the tube bottom to the **cut's own floor** (`gc_dug` interpolated at the ring station). At 1001, 1050, 1100, 1150 and 1198, 4.99–5.13 m back, both tubes were still **45–47 mm above** it. For example, at 1198 the cut goes 2.25 m down and the cable bottom about 2.20 m. Check the tool's actual height including settlement when mending finding 3. I did not isolate the effect of track pressure.
+
+## Scope and limits
+
+- Followed the guide's workflow through Blender's Python interface, including the example pick helpers and app settings. Read the panel's checks and returned notes. No manual mouse session, Windows or GPU available here.
+- The combined check covers the five tasks in this film. Two cables, one bend and the turn as asked in 1011a. No repeat of each branch's separate scale, random-route, depth or tour matrix. No extra shapes, private inputs or GitHub test run.
+- Checked reverse motion with the saved curves, jumps across the whole film and consecutive scene frames around the render. No real-time playback rate measured. The gap and overlap variants were checked in the planners only. I did not test a stop and resume.
+- The assignment names GPT-6.3 Astra · High. This session identifies itself as Codex GPT-6 without a finer model or effort readout. High was appropriate for the geometry and merge checks.
 
 ## For the owner
 
