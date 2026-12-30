@@ -12,6 +12,7 @@ from . import kit as S
 from .slipways import size
 from .spec import Field, Kind, Rest
 
+SETTLE = .07                    # m, how high the feet hang while she is driven
 GAP = .8                        # m between the quay and what lies before it
 
 
@@ -86,6 +87,10 @@ def _tower(l, w, h, long):
     return out
 
 
+def _hall_lamp(x, y, H):
+    return [S.box("HALL LAMP", "lamp", (.5, 1.8, .12), (x, y, H - 3.0)), *(S.rod("LAMP WIRE", "steel", (x, y + d, H - 2.95), (x, y + d, H), .012, 5) for d in (-.7, .7))]
+
+
 def hall(b, x, wide, high, deep=36.0, bays=1):
     """The building hall behind her: its end with the big door open, seen from the quay."""
     if not b.ground:
@@ -104,8 +109,8 @@ def hall(b, x, wide, high, deep=36.0, bays=1):
     frame = b.piece("hall frame", lambda: [*(S.beam("HALL COLUMN", "yellow", (0, q * (W - .9), 0), (0, q * (W - .9), H - .2), .8, .4, up=(0, 1, 0)) for q in (1, -1)), S.lattice("HALL GIRDER", "grey", (0, -W + .9, H - 1.6), (0, W - .9, H - 1.6), .7, 2.4, .10, .06)])
     for i in range(n):
         b.put(frame, (x + 1.5 + i * (deep - 3) / (n - 1), 0, 0), 0, "ground")
-        b.add([S.box("HALL LAMP", "lamp", (.5, 1.8, .12), (x + 3 + i * (deep - 5) / (n - 1), y, H - 3.0)) for y in np.linspace(-w * .7, w * .7, 4)], node="ground")
-    b.add([S.bar("CRANE BEAM", "yellow", (x + .6, q * (W - 1.9), H - 5.4), (x + deep - .6, q * (W - 1.9), H - 5.4), .4, .9) for q in (1, -1)], S.bar("HALL CRANE", "yellow", (x + 8, -W + 1.9, H - 4.3), (x + 8, W - 1.9, H - 4.3), .9, 1.2), node="ground")
+        b.add([p for y in np.linspace(-w * .7, w * .7, 4) for p in _hall_lamp(x + 3.6 + i * (deep - 5) / (n - 1), y, H)], node="ground")
+    b.add([S.bar("CRANE BEAM", "yellow", (x + .6, q * (W - 1.9), H - 5.4), (x + deep - .6, q * (W - 1.9), H - 5.4), .4, .9) for q in (1, -1)], [S.bar("BEAM CORBEL", "yellow", (x + 1.5 + i * (deep - 3) / (n - 1), q * (W - .7), H - 5.95), (x + 1.5 + i * (deep - 3) / (n - 1), q * (W - 2.2), H - 5.95), .3, .3) for i in range(n) for q in (1, -1)], [S.box("CRANE END", "yellow", (3.0, .5, .6), (x + 8, q * (W - 1.9), H - 4.67), .03) for q in (1, -1)], S.bar("HALL CRANE", "yellow", (x + 8, -W + 1.9, H - 4.3), (x + 8, W - 1.9, H - 4.3), .9, 1.2), node="ground")
     b.add(D.text("HALL 2", min(4.0, 3.4), (x - .01, 0, high + 3.0), (-1, 0, 0), mat="gel_navy"), node="ground")
     rib = S.box("SHEET RIB", "cladding", (.08, .06, H - .1))
     b.add(S.join([rib.moved(t=(x - .02, q * y, H / 2)) for y in np.arange(w + .4, W, .8) for q in (1, -1)], "SHEET RIBS"), node="ground")
@@ -156,13 +161,16 @@ def spmt(b, boat, s):
     gaps = [(a + e) / 2 for a, e in zip(ys, ys[1:])]
     legs = list(gaps)
     legs += [half - .35, -half + .35]
-    leg = b.piece("beam leg", lambda: [S.box("LEG", "yellow", (.40, .30, zb - hb - .10), (0, 0, (zb - hb) / 2 + .03), .02), S.box("LEG FOOT", "yellow", (.75, .46, .05), (0, 0, .055)), S.box("LEG TIMBER", "old_timber", (.8, .48, .03), (0, 0, .025)), *(S.K.plate("LEG GUSSET", "yellow", [(d * .20, zb - hb - .02), (d * .42, zb - hb - .02), (d * .20, zb - hb - .4)][::d], S.SIDE, -.02, .02) for d in (1, -1))])
+    leg = b.piece("beam leg", lambda: [S.box("LEG", "yellow", (.40, .30, (zb - hb) * .52), (0, 0, (zb - hb) * .74), .02), *(S.K.plate("LEG GUSSET", "yellow", [(d * .20, zb - hb - .02), (d * .42, zb - hb - .02), (d * .20, zb - hb - .4)][::d], S.SIDE, -.02, .02) for d in (1, -1)), S.box("LEG COLLAR", "yellow", (.46, .36, .06), (0, 0, (zb - hb) * .49), .006),
+                                       S.tube("LEG HOSE", "black", [(.20, .1, (zb - hb) * .56), (.30, .12, (zb - hb) * .60), (.28, .13, (zb - hb) * .8), (.20, .12, (zb - hb) * .95)], .014, 6, spline=3)])
+    ram = b.piece("beam leg foot", lambda: [S.box("LEG RAM", "chrome", (.28, .20, (zb - hb) * .60), (0, 0, SETTLE + (zb - hb) * .32)), S.box("LEG FOOT", "yellow", (.75, .46, .05), (0, 0, SETTLE + .055)), S.box("LEG TIMBER", "old_timber", (.8, .48, .03), (0, 0, SETTLE + .015))])
     n = 0
     for i, x in enumerate(X):
         b.put(beam, (x, 0, 0), 0, N)
         for y in legs:
             if abs(y) > half - .4 or min(abs(y - q) for q in ys) > WIDE / 2 + .2:
                 b.put(leg, (x, y, 0), 0, N)
+                b.put(ram, (x, y, 0), 0, "legs")
         if not S.light():
             for q in (1, -1):
                 b.add(D.text(f"B{i + 1}", hb * .5, (x, q * (half + .034), zb - hb / 2), (0, q, 0)), node=N)
@@ -181,12 +189,14 @@ def spmt(b, boat, s):
         c = (lay.x0 + lay.x1) / 2
         b.ride(dict(kind="spmt", lines=lines, height=bed, seed=3 + i % 2), (mid - (c if turn == 0 else -c), y, 0), turn, C_)
     go = mid - xm
-    _onto(b, boat, at, go, go + L + 12)
+    _onto(b, boat, at, go, go)
     b.move("pontoon", "pontoon")
     b.move(N, "drive", axis=(-1, 0, 0))
     b.move(N, "pontoon")
+    b.move(N, "back", table=((0, 0), (.4, 0), (.9, .04), (go, .04)))                  # the feet come down first and take her off the beds; then the transporters leave
+    b.move("legs", "back", table=((0, 0), (.4, -SETTLE), (.9, -SETTLE - .04), (go, -SETTLE - .04)), on=N)
     b.move(C_, "drive", axis=(-1, 0, 0))
-    b.move(C_, "back", axis=(1, 0, 0))
+    b.move(C_, "back", axis=(1, 0, 0), table=((0, 0), (.9, 0), (go, go)))
     b.rest = Rest(tuple(at), 0.0, N)
     B2 = facts["deck"][1] / 2
     x1 = x0 + boat.length / 2 + 14
@@ -229,12 +239,15 @@ def bogies(b, boat, s):
     e = .26 + .12 * q0
     n = 0
     base = b.piece("jacking bogie", lambda: _bogie(lb, wb, R, zh, each))
+    r_ = .16 + .16 * q0
+    ram = b.piece("bogie jack", lambda: [S.disc("JACK RAM", "chrome", (0, 0, zh - .16), r_, .24, "z", 28), S.box("JACK HEAD", "steel", (r_ * 3, r_ * 2.8, .05), (0, 0, zh - .025), .008)])
     wh = b.piece("bogie wheel", lambda: S.rail_wheel(R, .13))
     P = [(sx * (lb / 2 - R * 1.25 - j * R * 2.3)) for sx in (1, -1) for j in range(2)]
     half = yw * (1.15 if len(lines) == 3 else 1) + 1.6
     for i, x in enumerate(X):
         for j, y in enumerate(lines):
             b.put(base, (x, y, 0), 0, C_)
+            b.put(ram, (x, y, 0), 0, "jacks")
             for px in P:
                 for d in (e, -e):
                     b.put(wh, (x + px, y + d, R + zr), 0, C_, flip=d < 0)
@@ -244,21 +257,22 @@ def bogies(b, boat, s):
                 if i:                                                               # hoses and a cable hang from one to the next
                     u = X[i - 1] + lb / 2 - .1, x - lb / 2 + .1
                     v = (u[1] - u[0]) / 2
-                    b.small("bogie hoses", lambda v=v: [*(S.tube("BOGIE HOSE", "black", [(-v, d, .3), (-v * .5, d, -.02 - .04 * m), (v * .5, d, -.02 - .04 * m), (v, d, .3)], .020, 7, spline=4) for m, d in enumerate((-.22, -.15, .18))), S.rod("BOGIE LINK", "yellow", (-v - .1, 0, .1 - R), (v + .1, 0, .1 - R), .045, 10)], ((u[0] + u[1]) / 2, y, zr + 2 * R), 0, C_)
+                    b.small("bogie hoses", lambda v=v: [*(S.tube("BOGIE HOSE", "black", [(-v, d, .3), (-v * .5, d, -.02 - .04 * m), (v * .5, d, -.02 - .04 * m), (v, d, .3)], .020, 7, spline=4) for m, d in enumerate((-.22, -.15, .18))), S.rod("BOGIE LINK", "yellow", (-v - .1, 0, .12), (v + .1, 0, .12), .045, 10)], ((u[0] + u[1]) / 2, y, zr + 2 * R), 0, C_)
         b.add(S.beam("LIFT BEAM", "orange", (x, -half, zh + .16 + .10 * k), (x, half, zh + .16 + .10 * k), .32 + .20 * k, .5 + .2 * k, ribs=1.0), node=N)
         for y in (*lines, *([0.0] if len(lines) == 2 and len(boat.keel) == 1 else [])):
             n += C.stack(b, boat, at, x, y, zh + .32 + .20 * k, .9, 1.0 + .3 * k, N, ("oak", "softwood"), cap=.12, least=.10, name="SHIP TIMBER")
         for q in (1, -1):                                                            # she stands on these until the jacks lift her, and again aboard
             y = q * (half - .3)
-            b.put(b.piece("ship stool", lambda: [S.box("STOOL", "blue", (.7, .5, zh - .14), (0, 0, (zh - .14) / 2 + .02), .03), S.box("STOOL FOOT", "blue", (1.1, .9, .06), (0, 0, .05)), S.box("STOOL TIMBER", "oak", (.75, .55, .10), (0, 0, zh - .07)), *(S.K.plate("STOOL WEB", "blue", [(d * .35, .08), (d * .53, .08), (d * .35, .7)][::d], S.SIDE, -.02, .02) for d in (1, -1))]), (x, y, 0), 0, N)
+            b.put(b.piece("ship stool", lambda: [S.box("STOOL", "blue", (.7, .5, zh - .12 - SETTLE), (0, 0, (zh - .12 + SETTLE) / 2), .03), S.box("STOOL FOOT", "blue", (1.1, .9, .06), (0, 0, SETTLE + .03)), S.box("STOOL TIMBER", "oak", (.75, .55, .10), (0, 0, zh - .07)), *(S.K.plate("STOOL WEB", "blue", [(d * .35, SETTLE + .05), (d * .53, SETTLE + .05), (d * .35, .7)][::d], S.SIDE, -.02, .02) for d in (1, -1))]), (x, y, 0), 0, N)
     go = float((X[0] + X[-1]) / 2 - xm)
-    far = go + (X[-1] - X[0]) + lb + 8
-    _onto(b, boat, at, go, far)
+    _onto(b, boat, at, go, go)
     b.move("pontoon", "pontoon")
     b.move(N, "drive", axis=(-1, 0, 0))
     b.move(N, "pontoon")
+    b.move(N, "back", table=((0, 0), (.5, -SETTLE), (go, -SETTLE)))                   # the jacks let her down on the stools, then draw clear and roll away
     b.move(C_, "drive", axis=(-1, 0, 0))
-    b.move(C_, "back", axis=(1, 0, 0))
+    b.move(C_, "back", axis=(1, 0, 0), table=((0, 0), (.9, 0), (go, go)))
+    b.move("jacks", "back", table=((0, 0), (.5, -SETTLE), (.9, -SETTLE - .06), (go, -SETTLE - .06)), on=C_)
     b.rest = Rest(tuple(at), 0.0, N)
     B2 = facts["deck"][1] / 2
     x1 = x0 + boat.length / 2 + 14
@@ -297,7 +311,7 @@ def _bogie(l, w, R, zh, each):
             out += [S.box("WHEEL BOX", "orange", (R * .6, .06, R * 1.5), (x, q * (w / 2 - .06), R * 1.35), .01) for q in (1, -1)] + [S.disc("AXLE CAP", "yellow", (x, q * (w / 2 + .0), R), R * .42, .10, "y", 18) for q in (1, -1)]
             out += S.hexes("CAP BOLT", [(x + R * .26 * math.cos(a), w / 2 + .05, R + R * .26 * math.sin(a)) for a in np.arange(6) * math.pi / 3], (0, 1, 0), .012, .012)
     zt = zh - .30
-    out += [S.disc("JACK BODY", "orange", (0, 0, zt - .02), r * 1.5, .24, "z", 28), S.disc("JACK RING", "steel", (0, 0, zt + .11), r * 1.42, .03, "z", 28), S.disc("JACK RAM", "chrome", (0, 0, zt + .16), r, .22, "z", 28), S.box("JACK HEAD", "steel", (r * 3, r * 2.8, .05), (0, 0, zh - .025), .008)]
+    out += [S.disc("JACK BODY", "orange", (0, 0, zt - .02), r * 1.5, .24, "z", 28), S.disc("JACK RING", "steel", (0, 0, zt + .11), r * 1.42, .03, "z", 28)]
     if S.light():
         return out
     out += [S.box("VALVE BOX", "grey", (.36, .10, .22), (l * .10, q * (w / 2 + .03), z0 + .20), .01) for q in (1, -1)] + [S.disc("GAUGE", "white", (l * .10 + d, w / 2 + .09, z0 + .25), .045, .03, "y", 16) for d in (-.08, .08)]

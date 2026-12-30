@@ -21,6 +21,8 @@ def dry_dock(b, boat, s):
     xh = round(boat.length / 2 + 3 + 4 * k, 1)                                      # the head wall
     t = round(2.6 + 2.2 * k, 1)                                                    # the gate's thickness
     xg = -round(boat.length / 2 + 4 + 5 * k, 1)                                     # the gate's inner face
+    if s["gate"] == "leaves":
+        t = round((half + .12) / math.cos(math.radians(18)) + 1.3, 1)                  # the walls reach out as far as a leaf is long
     xq = xg - t - 1.2                                                              # the quay's face at the water
     n = max(2, int(-floor / 3.4)) if s["walls"] == "steps" else 0                  # altars: broad steps in the walls
     ds = .8 + .3 * k
@@ -33,13 +35,19 @@ def dry_dock(b, boat, s):
     yt = side[-1][0]                                                               # half the width at the ground
     out = yt + 9.5 + 4 * k                                                          # the cranes' lane belongs to the walls' block
     W = "basin"
+
+    def face(z):
+        """Half the basin's width at that height: its walls step back."""
+        a = next(i for i in range(len(side) - 1) if side[i + 1][1] >= z - 1e-9 and side[i + 1][1] > side[i][1])
+        (y0, z0_), (y1, z1_) = side[a], side[a + 1]
+        return y0 + (y1 - y0) * (z - z0_) / (z1_ - z0_)
     b.inside.append(W)
     for q in (1, -1):
         o = [(q * y, z) for y, z in side] + [(q * out, 0.0), (q * out, floor - 1.6), (q * half, floor - 1.6)]
         b.add(S.plate("DOCK WALL", "concrete", o if q > 0 else o[::-1], S.FRONT, xg, xh, 0.0), node=W)
         b.add(S.on("COPING", "precast", xg, xh, *sorted((q * yt, q * (yt + .7))), -.02, .10, .02), node="ground")
         b.add(S.handrail([(xg + .5, q * (yt + .35), .10), (xh - .3, q * (yt + .35), .10)], step=2.4), node="ground")
-    b.add(S.on("DOCK FLOOR", "concrete", xg - t - 1.2, xh, -half, half, floor - 1.6, floor), S.on("HEAD WALL", "concrete", xh, xh + 6, -out, out, floor - 1.6, 0.0), S.on("HEAD COPING", "precast", xh, xh + .7, -yt, yt, -.02, .10, .02), node=W)
+    b.add(S.on("DOCK FLOOR", "concrete", xg - .40 if s["gate"] == "flap" else xq, xg, -half - (1.45 if s["gate"] == "leaves" else .55), half + (1.45 if s["gate"] == "leaves" else .55), floor - 1.6, floor), S.on("DOCK FLOOR", "concrete", xg, xh, -half, half, floor - 1.6, floor), S.on("HEAD WALL", "concrete", xh, xh + 6, -out, out, floor - 1.6, 0.0), S.on("HEAD COPING", "precast", xh, xh + .7, -yt, yt, -.02, .10, .02), node=W)
     b.add(S.handrail([(xh + .35, -yt, .1), (xh + .35, yt, .1)], step=2.4), node="ground")
     for y in (-half + .5, half - .5):                                              # gutters along the floor
         b.add(S.on("GUTTER", "dark", xg + .5, xh - .5, y - .16, y + .16, floor, floor + .006), node=W)
@@ -56,21 +64,30 @@ def dry_dock(b, boat, s):
                 zz, yy = z1, side[min(2 * i + 2, len(side) - 1)][0]
         else:
             b.add(S.ladder((x, q * (half - .16), floor), (x, q * (half - .06), 1.0), .45, "yellow", (0, q)), node=W)
-    # the entrance: jambs with the groove the gate sits in
-    zc = .25
+    # the entrance: a shoulder all round, sides and bottom, that the gate bears on
+    zc, ledge = .25, .55
     jamb = half
+    pocket = 1.45 if s["gate"] == "leaves" else ledge                                # how far the walls stand back where the gate works
     for q in (1, -1):
-        b.add(S.on("JAMB", "concrete", xg - .35, xg, *sorted((q * jamb, q * out)), floor - 1.6, 0), S.on("GATE SEAL", "rubber", xg - .42, xg - .35, *sorted((q * jamb, q * (jamb + .5))), floor, -.3), node=W)
-        b.add(S.land([(xq, q * jamb), (xg - .35, q * jamb), (xg - .35, q * (out + 60)), (xq, q * (out + 60))], bottom=floor - 1.6), node="ground")
-        S.quay_wall(b, xq, *sorted((q * (jamb + .3), q * (out + 60))), wet, step=9, deep=wet - floor)
-        b.add(S.cylinder_fender(.45, 3.0)[0].moved(t=(xq - .2, q * (jamb + .05), wet + .8)), node="ground")
-    b.add(S.on("SILL", "precast", xg - .5, xg, -jamb, jamb, floor - .02, floor + .35), node=W)
-    gw, z0, z1 = jamb - .04, floor + (.02 if s["gate"] != "floating" else .05), zc
+        b.add(S.on("JAMB", "concrete", xg - .35, xg, *sorted((q * jamb, q * out)), floor - 1.6, 0), S.on("SEAT FACE", "steel", xg - .365, xg - .35, *sorted((q * jamb, q * (jamb + .45))), floor, -.2), node=W)
+        if s["gate"] != "leaves":
+            b.add(S.on("GATE SEAL", "rubber", xg - .42, xg - .365, *sorted((q * (jamb + .12), q * (jamb + .30))), floor + .12, -.3), node=W)
+            nose = [(xq, q * (jamb + pocket))]
+        else:                                                                      # the leaf folds away into the wall, behind the nose
+            nose = [(xq, q * jamb), (xq + .8, q * jamb), (xq + .8, q * (jamb + pocket))]
+        b.add(S.land([*nose, (xg - .35, q * (jamb + pocket)), (xg - .35, q * (out + 60)), (xq, q * (out + 60))][::q], bottom=floor - 1.6), node="ground")
+        S.quay_wall(b, xq, *sorted((q * (jamb + (.05 if s["gate"] == "leaves" else pocket + .05)), q * (out + 60))), wet, step=9, deep=wet - floor)
+        b.add(S.cylinder_fender(.45, 3.0)[0].moved(t=(xq - .5, q * (jamb + pocket + 1.2), wet + .8)), node="ground")
+    b.add(S.on("SILL", "precast", xg - .35, xg, -jamb, jamb, floor - .02, floor + .45), node=W)
+    if s["gate"] != "leaves":
+        b.add(S.on("SEAT FACE", "steel", xg - .365, xg - .35, -jamb, jamb, floor, floor + .45), S.on("GATE SEAL", "rubber", xg - .42, xg - .365, -jamb - .30, jamb + .30, floor + .10, floor + .28), node=W)
+    gw, z0, z1 = jamb + .45, floor + .02, zc
     mid = xg - .42 - t / 2
     if s["gate"] == "floating":
-        o = [(mid - t / 2, z0 + .8), (mid - t * .32, z0), (mid + t * .32, z0), (mid + t / 2, z0 + .8), (mid + t / 2, z1), (mid - t / 2, z1)]
+        o = [(mid - t / 2, z0 + .8), (mid - t * .32, z0), (mid + t / 2, z0), (mid + t / 2, z1), (mid - t / 2, z1)]
         G = [S.plate("GATE", "dock_side", o, S.SIDE, -gw, gw, 0.0), S.on("GATE DECK", "dock_deck", mid - t / 2, mid + t / 2, -gw, gw, z1, z1 + .02)]
-        G += [S.on("GATE WALE", "dock_side", mid + e * (t / 2 + .07) - .09, mid + e * (t / 2 + .07) + .09, -gw + .4, gw - .4, z - .14, z + .14) for e in (1, -1) for z in np.arange(z1 - .8, z0 + 1.2, -2.2)]
+        G += [S.on("GATE WALE", "dock_side", mid - (t / 2 + .07) - .09, mid - (t / 2 + .07) + .09, -gw + .4, gw - .4, z - .14, z + .14) for z in np.arange(z1 - .8, z0 + 1.2, -2.2)]
+        G += [S.on("GATE WALE", "dock_side", mid + t / 2 - .02, mid + t / 2 + .16, -jamb + .4, jamb - .4, z - .14, z + .14) for z in np.arange(z1 - .8, z0 + 1.2, -2.2)]
         G += [S.handrail([(mid + e * (t / 2 - .12), -gw + .2, z1 + .02), (mid + e * (t / 2 - .12), gw - .2, z1 + .02)]) for e in (1, -1)]
         for y in (-gw * .5, 0, gw * .5):
             G += [S.disc("VALVE POST", "red", (mid, y, z1 + .5), .07, 1.0, "z", 12), S.disc("VALVE WHEEL", "red", (mid, y, z1 + 1.0), .28, .05, "z", 24), S.box("HATCH", "grey", (.8, .8, .2), (mid + .2, y + 1.2, z1 + .12), .03)]
@@ -78,32 +95,48 @@ def dry_dock(b, boat, s):
         b.add(G, node="gate")
         up, away = 1.0, t + 5
         b.move("gate", "gate", table=((0, 0), (.15, up), (1, up)))
-        b.move("gate", "gate", axis=(1, 0, 0), table=((0, 0), (.15, 0), (.5, -away), (1, -away)))
+        b.move("gate", "gate", axis=(1, 0, 0), table=((0, 0), (.02, -.02), (.15, -.25), (.5, -away), (1, -away)))
         b.move("gate", "gate", axis=(0, 1, 0), table=((0, 0), (.5, 0), (1, 2 * jamb + 6)))
     elif s["gate"] == "flap":
-        G = [S.on("GATE", "dock_side", xg - .42 - 1.0, xg - .42, -gw, gw, z0 + .3, z1), S.on("GATE DECK", "dock_deck", xg - 1.45, xg - .40, -gw, gw, z1, z1 + .04)]
-        G += [S.on("GATE RIB", "dock_side", xg - 1.42 - .28, xg - 1.40, y - .05, y + .05, z0 + .4, z1 - .1) for y in np.linspace(-gw + .3, gw - .3, max(4, int(gw)))]
+        xp, zp, bed = xg - .95, z0 - .20, floor - 1.30                                # its pin, and the trench its heel and ribs lie down in
+        G = [S.on("GATE", "dock_side", xg - 1.42, xg - .42, -gw, gw, z0, z1), S.on("GATE DECK", "dock_deck", xg - 1.45, xg - .40, -gw, gw, z1, z1 + .04)]
+        G += [S.on("GATE RIB", "dock_side", xg - 1.70, xg - 1.40, y - .05, y + .05, z0 + .1, z1 - .1) for y in np.linspace(-gw + .3, gw - .3, max(4, int(gw)))]
         G += [S.on("GATE WALE", "dock_side", xg - 1.75, xg - 1.42, -gw + .2, gw - .2, z - .1, z + .1) for z in np.arange(z1 - .5, z0 + .5, -2.0)]
         G += [S.handrail([(xg - 1.35, -gw + .2, z1 + .04), (xg - 1.35, gw - .2, z1 + .04)])]
+        for y in (-gw * .7, 0, gw * .7):
+            G += [S.K.plate("HINGE EYE", "dock_side", [(xp - .22, z0 + .03), (xp - .12, zp - .10), (xp + .12, zp - .10), (xp + .22, z0 + .03)], S.SIDE, y - .16, y + .16)]
+            b.add(S.disc("HINGE PIN", "steel", (xp, y, zp), .10, .92, n=24), [S.K.plate("HINGE CHAIR", "rust", [(xp - .13, bed), (xp + .42, bed), (xp + .15, zp + .14), (xp - .13, zp + .14)], S.SIDE, y + e * .30 - .07, y + e * .30 + .07) for e in (1, -1)], S.on("CHAIR BASE", "rust", xp - .16, xp + .50, y - .48, y + .48, bed, bed + .05), node="ground")
         b.add(G, node="gate")
-        b.add([S.disc("HINGE", "rust", (xg - .9, y, z0 + .15), .26, .9) for y in (-gw * .7, 0, gw * .7)], S.on("GATE BED", "concrete", xg - .9 + z0 - z1 - 1, xq, -jamb - .6, jamb + .6, z0 - 2.8, z0 - 2.0), node="ground")
-        b.move("gate", "gate", "turn", (0, -1, 0), (xg - .9, 0, z0 + .15), 90)
-        for q in (1, -1):
-            b.rope("gate wire", (xg - 1.2, q * (jamb + .6), .5), (xg - 1.2, q * (gw - .3), z1 + .1), "", "gate", .022)
-            b.put(b.piece("gate winch", lambda: [*S.winch_frame(.3, .7, "green"), *(p.moved(t=(0, 0, S.winch_high(.3))) for p in S.drum(.3, .7, .022, "green"))]), (xg - 1.0, q * (jamb + 1.8), 0), 0, "ground", flip=q < 0)
+        b.add(S.on("GATE BED", "concrete", xp + zp - z1 - 1.2, xg - .40, -jamb - ledge, jamb + ledge, bed - .8, bed), node="ground")
+        b.move("gate", "gate", "turn", (0, -1, 0), (xp, 0, zp), 90)
+        for q in (1, -1):                                                          # a winch pays the wire out over a block at the quay's edge
+            yb, wd = q * (jamb + .38), q * (jamb + 2.6)
+            b.rope("gate wire", (xq - .20, yb, .84), (xg - 1.2, q * (gw - .5), z1 + .06), "", "gate", .022)
+            b.rope("gate wire", (xg - .2, wd, S.winch_high(.3) + .33), (xq - .20, yb, .84), "", "", .022)
+            b.add(S.box("FAIRLEAD BASE", "yellow", (.7, .7, .04), (xq + .55, q * (jamb + 1.25), .12), .01), S.bar("FAIRLEAD ARM", "yellow", (xq + .55, q * (jamb + 1.25), .12), (xq - .12, q * (jamb + .50), .72), .16, .16), S.disc("FAIRLEAD PIN", "steel", (xq - .20, yb, .70), .04, .30, "y", 14), [p.moved(t=(xq - .20, yb, .70)) for p in S.sheave(.14, .06, "yellow")], node="ground")
+            b.add(S.box("WIRE LUG", "steel", (.12, .04, .14), (xg - 1.2, q * (gw - .5), z1 + .09), .01), node="gate")
+            b.put(b.piece("gate winch", lambda: [*S.winch_frame(.3, .7, "green"), *(p.moved(t=(0, 0, S.winch_high(.3))) for p in S.drum(.3, .7, .022, "green"))]), (xg - .2, wd, 0), 0, "ground", flip=q < 0)
         b.facts["gate_room"] = round(z1 - z0 + 1.5, 1)
-    else:                                                                          # two leaves meet in a blunt point towards the sea
+    else:                                                                          # two leaves meet in a blunt point towards the sea, so the sea presses them shut
         lean = math.radians(18)
-        lg = gw / math.cos(lean)
+        yp, xp = jamb + .12, xg - .47
+        lg = yp / math.cos(lean) - .004
+        zb = floor + .12
+        b.add(S.plate("MITRE SILL", "precast", [(xg - .34, -jamb), (xg - .34, jamb), (xp + .035 - jamb * math.tan(lean), 0)], S.TOP, floor - .02, floor + .40, 0.0), node=W)
         for q, name in ((1, "gate leaf 1"), (-1, "gate leaf 2")):
-            R = S.rotation((0, 0, 1), 18 * q)
-            p = np.array([xg - .55, q * gw, 0])
-            leaf = [S.on("GATE LEAF", "dock_side", -.75, 0, *sorted((0, -q * lg)), z0 + .1, z1), S.on("LEAF WALK", "dock_deck", -.95, .1, *sorted((0, -q * lg)), z1, z1 + .05)]
-            leaf += [S.on("LEAF RIB", "dock_side", -.95, -.74, *sorted((-q * .1, -q * (lg - .1))), z - .10, z + .10) for z in np.arange(z1 - .6, z0 + .4, -1.7)]
-            leaf += [S.on("LEAF POST", "old_timber", -.80, .05, *sorted((-q * (lg - .28), -q * lg)), z0 + .1, z1 - .02), S.handrail([(-.88, -q * .2, z1 + .05), (-.88, -q * (lg - .2), z1 + .05)])]
+            R = S.rotation((0, 0, 1), -18 * q)
+            p = np.array([xp, q * yp, 0])
+            tip = [(0, -q * (lg - .30)), (0, -q * lg), (-.75, -q * (lg + .75 * math.tan(lean))), (-.75, -q * (lg - .30))]
+            leaf = [S.on("GATE LEAF", "dock_side", -.75, 0, *sorted((0, -q * (lg - .30))), zb, z1), S.on("LEAF WALK", "dock_deck", -.95, .0, *sorted((-q * .12, -q * (lg - .02))), z1, z1 + .05)]
+            leaf += [S.on("LEAF RIB", "dock_side", -.95, -.74, *sorted((-q * .1, -q * (lg - .32))), z - .10, z + .10) for z in np.arange(z1 - .6, zb + .4, -1.7)]
+            leaf += [S.plate("MEETING POST", "old_timber", tip[::-q], S.TOP, zb, z1 - .02, 0.0), S.handrail([(-.06, -q * .3, z1 + .05), (-.06, -q * (lg - .2), z1 + .05)])]
+            leaf += [S.on("HEEL STRIP", "rubber", -.10, .06, *sorted((-q * .02, -q * .16)), zb, z1 - .05), S.disc("HEEL PIN", "steel", (-.20, -q * .20, floor + .06), .14, .14, "z", 20), S.disc("STRUT POST", "yellow", (-.70, -q * lg * .34, z1 + .22), .07, .36, "z", 14)]
             b.add([[y.moved(R, p) for y in (e if isinstance(e, list) else [e])] for e in leaf], node=name)
-            b.move(name, "gate", "turn", (0, 0, 1), tuple(p), -70.0 * q)
-            b.put(b.piece("leaf motor", lambda: [S.rbox("RAM HOUSE", "green", (1.4, .8, .8), (0, 0, .4), .06, 2), S.disc("RAM GEAR", "grey", (.2, 0, .85), .35, .12, "z", 24)]), (xg - .8, q * (jamb + 1.4), 0), 0, "ground")
+            b.move(name, "gate", "turn", (0, 0, 1), tuple(p), -72.0 * q)
+            m_ = (xg - 1.2, q * (jamb + pocket + 1.6))
+            b.put(b.piece("leaf motor", lambda: [S.rbox("RAM HOUSE", "green", (1.4, .8, .34), (0, 0, .17), .04, 2), S.rbox("RAM MOTOR", "green", (.6, .5, .5), (.35, 0, .58), .05, 2), S.disc("RAM POST", "yellow", (-.35, 0, .50), .10, .34, "z", 18)]), (*m_, 0), 0, "ground")
+            tp = R @ np.array([-.70, -q * lg * .34, z1 + .36]) + p
+            b.rope("gate strut", (m_[0] - .35, m_[1], .61), tuple(tp), "", name, .06, "chrome")
     b.control("gate", "Gate open", 0, 1, 0.0, "", .004)
     b.control("water", "Water in the dock", floor - .1, wet, floor - .1, "m", .0006)
     # her blocks
@@ -120,7 +153,7 @@ def dry_dock(b, boat, s):
             b.add(S.on("CRANE RAIL SLOT", "dark", xg + 1, xh + 4, q * yc + d - .16, q * yc + d + .16, 0, .008), node="ground")
             S.rails(b, (xg + 1, q * yc + d, 0), (xh + 4, q * yc + d, 0), .12, pad=0)
         x = -boat.length * (.22 if i == 0 else -.16)
-        dock_crane(b, "crane" if i == 0 else "crane 2", (x, q * yc, .12), yc + boat.wide * .30, 7 + 4 * k, g, -90 * q, span=(xg + 6 - x, xh - 3 - x), k=.3 + .6 * k)
+        dock_crane(b, "crane" if i == 0 else "crane 2", (x, q * yc, .12), yc + boat.wide * .30, 7 + 4 * k, g, -90 * q, span=(xg + 6 - x, xh - 3 - x), k=.3 + .6 * k, over=floor + hb + boat.top - boat.bottom, low=floor + hb + boat.top - boat.bottom)
     ph = (xg + 5, out + 6)
     if b.ground:
         x1 = xh + 45
@@ -128,7 +161,7 @@ def dry_dock(b, boat, s):
             b.add(S.land([(xg - .35, q * out), (xh + 6, q * out), (xh + 6, q * (out + 60)), (xg - .35, q * (out + 60))], bottom=floor - 1.6), node="ground")
         b.add(S.land([(xh + 6, -out - 60), (x1, -out - 60), (x1, out + 60), (xh + 6, out + 60)], bottom=floor - 1.6), node="ground")
         b.put(b.piece("pump house", lambda: S.house(6.5, 9.0, 4.6, "cladding", windows=3)), (*ph, 0), 0, "ground")
-        b.add([S.tube("DISCHARGE PIPE", "green", [(ph[0] - 3.2, ph[1] + d, .75), (xq - .3, ph[1] + d, .75), (xq - .75, ph[1] + d, .45), (xq - .75, ph[1] + d, wet + .6)], .32, 20) for d in (-2.4, -1.2, 3.2)],
+        b.add([S.tube("DISCHARGE PIPE", "green", [(ph[0] - 3.2, ph[1] + d, .75), (xq - .3, ph[1] + d, .75), (xq - .95, ph[1] + d, .45), (xq - .95, ph[1] + d, wet + .6)], .32, 20) for d in (-2.4, -1.2, 3.2)],
               [S.box("PIPE STOOL", "precast", (.4, .8, .45), (x, ph[1] + d, .22), .02) for d in (-2.4, -1.2, 3.2) for x in (xq + 1.2, (xq + ph[0] - 3.2) / 2)], node="ground")
         for x in np.arange(xg + 8, xh, 16):
             for q in (1, -1):
@@ -151,11 +184,13 @@ def dry_dock(b, boat, s):
                 b.small("dock power", D.outlet, (x + 5, q * (yt + 1.5), 0), -90 * q, "ground")
             D.run_tray(b, (xg + 2, q * (yt + .95), 0), (xh - 1, q * (yt + .95), 0), w=.25)
             for i in range(1, int(-floor)):                                          # how deep the water stands
-                b.add(D.text(f"{i}", .42, (xg + 1.6, q * (half - .012), floor + i), (0, -q, 0), mat="black"), node=W)
+                f_ = [face(floor + i + v) for v in (-.30, .30)]
+                if abs(f_[0] - f_[1]) < .1:                                         # not over the edge of a step
+                    b.add(S.sheet("FIGURE BOARD", "white", [(xg + 1.35, q * (f_[0] - .004), floor + i - .30), (xg + 1.85, q * (f_[0] - .004), floor + i - .30), (xg + 1.85, q * (f_[1] - .004), floor + i + .30), (xg + 1.35, q * (f_[1] - .004), floor + i + .30)], .006), D.text(f"{i}", .42, (xg + 1.6, q * (min(f_) - .010), floor + i), (0, -q, 0), mat="black"), node=W)
             for x in np.arange(xg + 9, xh - 6, 18):                                   # hoses hang down the wall to where they work
-                b.small(f"wall hoses {yt - half:.1f}", lambda: [S.tube("WALL HOSE", m_, [(d, 1.2, .16), (d, -.1, .22), (d + .02, -(yt - half) * .4 - .12, -.8), (d - .1, -(yt - half) - .15, floor * .6), (d + .2, -(yt - half) - .35, floor + .04), (d + 1.6, -(yt - half) - .9 - d, floor + .04)], .024, 6, spline=3) for d, m_ in ((0, "black"), (.14, "red"), (.27, "blue"))], (x, q * yt, 0), 0 if q > 0 else 180, "ground")
+                b.small(f"wall hoses {yt - half:.1f}", lambda: [S.box("HOSE MANIFOLD", "red", (.60, .16, .30), (.15, 1.26, .17), .02)] + [S.tube("WALL HOSE", m_, [(d, 1.2, .16), (d, -.1, .22), (d + .02, -(yt - half) * .4 - .12, -.8), (d - .1, -(yt - half) - .15, floor * .6), (d + .2, -(yt - half) - .35, floor + .024), (d + 1.6, -(yt - half) - .9 - d, floor + .024)], .024, 6, spline=3) for d, m_ in ((0, "black"), (.14, "red"), (.27, "blue"))], (x, q * yt, 0), 0 if q > 0 else 180, "ground")
             for x in np.arange(xg + 4, xh - 2, 9):
-                b.small("wall ring", lambda: [S.tube("WALL RING", "rust", [(.15 * math.cos(a), -.06, .15 * math.sin(a)) for a in np.arange(12) * math.pi / 6], .02, 6, closed=True)], (x, q * half, floor * .3), 0 if q > 0 else 180, W)
+                b.small("wall ring", lambda: [S.tube("WALL RING", "rust", [(.15 * math.cos(a), -.06, .15 * math.sin(a)) for a in np.arange(12) * math.pi / 6], .02, 6, closed=True)], (x, q * (face(floor * .3) - .0), floor * .3), 0 if q > 0 else 180, W)
         for x in np.arange(xg + 7, xh - 4, 11):                                       # wet: pools stay on the floor
             b.small("puddle2", lambda: D.puddle(1.7, 5), (x, hw * (.5 if int(x) % 2 else -.55), floor), int(x) * 37 % 180, W)
         D.clutter(b, [("fire", xh + 2.4, yt - 1, 180), ("mast", xh + 9, -yt - 6, 90), ("mast", xh + 9, yt + 6, -90), ("skip", xh + 4, 0, 90), ("wire", xh + 3, -4, 0), ("weeds2", xg + 6, yt + 2.6, 0), ("puddle2", xh + 7, 5, 0), ("barrier", xh + 1.6, yt * .5, 0), ("barrier", xh + 1.6, yt * .5 + 2.4, 0)])

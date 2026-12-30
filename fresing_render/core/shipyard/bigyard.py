@@ -16,7 +16,7 @@ from .spec import Field, Kind, Rest, rotation
 CRANES = ((300, 80), (600, 105), (800, 120), (1000, 140), (1500, 165), (2000, 210))   # t it lifts, m between its rails at most
 
 
-def goliath(b, name, x, y0, y1, high, cap, run, words=""):
+def goliath(b, name, x, y0, y1, high, cap, run, words="", low=(-6.0, -6.0)):
     """The portal crane over a dock: rails along x at y0 (the stiff leg) and y1 (the hinged one); ``high`` = under its girder. Names: ``<name>``,
     ``<name> trolley 1 / 2``, ``<name> hook 1 / 2``."""
     span, k = y1 - y0, min(1.0, .45 + cap / 2700)
@@ -66,10 +66,10 @@ def goliath(b, name, x, y0, y1, high, cap, run, words=""):
             f = (q * (w / 2 + 1.32 * k), (y0 + y1) / 2, zg)
             b.add([p.moved(t=(x, 0, 0)) for p in D.text(words or f"SWL {cap:,} T".replace(",", " "), h * .56, f, (q, 0, 0), mat="white")], node=name)
         for v in np.arange(6):                                                       # red lamps on top
-            b.small("warning lamp", lambda: [S.rod("LAMP ROD", "galvanised", (0, 0, 0), (0, 0, .7), .03, 6), S.disc("WARNING LAMP", "red", (0, 0, .8), .12, .24, "z", 12)], (x + w * .5, y0 + span * v / 5, high + h + 1.2), 0, name)
+            b.small("warning lamp", lambda: [S.rod("LAMP ROD", "galvanised", (0, 0, -1.17), (0, 0, .7), .03, 6), S.disc("WARNING LAMP", "red", (0, 0, .8), .12, .24, "z", 12)], (x + w * .5 + 1.22 * k, y0 + .4 + (span - .8) * v / 5, high + h + 1.2), 0, name)
         n = 14                                                                      # the cables of the trolleys hang in loops under the girder
         P = [(x - w / 2 - 1.5 * k, y0 + 4 + (i + f) * (span * .5) / n, high - .3 - 2.6 * 4 * f * (1 - f)) for i in range(n) for f in np.linspace(0, 1, 7)[:6]]
-        b.add([S.tube("FESTOON", "black", [(px, py + d, pz) for px, py, pz in P], .045, 6) for d in (0, .12)], S.bar("FESTOON RAIL", "galvanised", (x - w / 2 - 1.5 * k, y0 + 3, high - .1), (x - w / 2 - 1.5 * k, y1 - 3, high - .1), .10, .14), node=name)
+        b.add([S.tube("FESTOON", "black", [(px, py + d, pz) for px, py, pz in P], .045, 6) for d in (0, .12)], S.bar("FESTOON RAIL", "galvanised", (x - w / 2 - 1.5 * k, y0 + 3, high - .1), (x - w / 2 - 1.5 * k, y1 - 3, high - .1), .10, .14), [S.bar("RAIL BRACKET", "galvanised", (x - w / 2 - 1.0 * k, v, high + .04), (x - w / 2 - 1.5 * k, v, high - .06), .08, .10) for v in np.arange(y0 + 5, y1 - 3, 6.0)], node=name)
     # two trolleys with a hoist each
     ys = (y0 + span * .30, y0 + span * .52)
     zh = high * .62
@@ -80,16 +80,21 @@ def goliath(b, name, x, y0, y1, high, cap, run, words=""):
     for i, y in enumerate(ys):
         tn, hn = f"{name} trolley {i + 1}", f"{name} hook {i + 1}"
         b.put(T, (x, y, zt), 0, tn)
+        e = 1 if i == 0 else -1                                                     # stops with rubber buffers on the corners that face each other keep the houses apart
+        for d in (1, -1):
+            b.add(S.box("TROLLEY STOP", "red", (.30, .56, .30), (x + d * w * .42, y + e * 3.92, zt + 1.1), .02), S.disc("STOP BUFFER", "rubber", (x + d * w * .42, y + e * 4.30, zt + 1.1), .125, .22, "y", 20), S.box("WARNING PANEL", "amber", (.5, .03, .3), (x + d * w * .42, y + e * 3.66, zt + 1.75), .005), S.box("PANEL ARM", "yellow", (.05, .05, .4), (x + d * w * .42, y + e * 3.70, zt + 1.42)), node=tn)
         b.put(hk, (x, y, zh), 0, hn)
-        for dx in (-.5, -.17, .17, .5):
-            for dy in (-.35, .35):
-                b.rope("hoist rope", (x + dx, y + dy, zt + 1), (x + dx, y + dy * .6, zh + .6), tn, hn, .024)
+        rs = .55 + .3 * k                                                           # two falls to each of the block's wheels
+        dy_ = (.055 + rs * .12) * 1.35
+        for dx in (-rs * .93, rs * .93):
+            for dy in (-1, 0, 1):
+                b.rope("hoist rope", (x + dx, y + dy * dy_, zt + 1), (x + dx, y + dy * dy_, zh), tn, hn, .024)
     b.control(name, name.capitalize() + " along", run[0], run[1], 0.0, "m", .5)
     b.move(name, name, axis=(1, 0, 0))
     for i, y in enumerate(ys):
         tn, hn = f"{name} trolley {i + 1}", f"{name} hook {i + 1}"
-        b.control(tn, f"Trolley {i + 1}", y0 + 4 - y if i == 0 else ys[0] + 9 - y, ys[1] - 9 - y if i == 0 else y1 - 4 - y, 0.0, "m", .4)
-        b.control(hn, f"Hook {i + 1}", -zh - 5, high - zh - 3.5, 0.0, "m", .15)
+        b.control(tn, f"Trolley {i + 1}", y0 + 4 - y if i == 0 else sum(ys) / 2 + 4.45 - y, sum(ys) / 2 - 4.45 - y if i == 0 else y1 - 4 - y, 0.0, "m", .4)
+        b.control(hn, f"Hook {i + 1}", low[i], high - zh - 3.5, 0.0, "m", .15)
         b.move(tn, tn, axis=(0, 1, 0), on=name)
         b.move(hn, hn, on=tn)
     return zh, ys
@@ -128,9 +133,12 @@ def building_dock(b, boat, s):
     x0 = -b.facts["floor"][0] / 2
     xe = -x0
     xc = -boat.length * .12
-    zh, ys = goliath(b, "portal crane", xc, y0, y1, high, int(cap), (x0 + 22 - xc, xe + 28 - xc))
+    foot, zh = high * .30 + 4, high * .62
+    kc = min(1.0, .45 + int(cap) / 2700)
+    zs = zh - 6.5 - 2 * kc - 4.6                                                     # under the section on the hooks
+    zh, ys = goliath(b, "portal crane", xc, y0, y1, high, int(cap), (x0 + 2.2 + foot + 4.7 - xc, xe + 42.8 - foot - 4.7 - xc), low=(boat.top + b.rest.at[2] + 4.5 - high * .62, .85 - zs))
     for y in (y0, y1):
-        S.rails(b, (x0 + 1, y, 0), (xe + 44, y, 0), .15, pad=0)
+        S.rails(b, (x0 + 1, y, -.15), (xe + 44, y, -.15), .15, pad=0)
         b.add([S.on("RAIL TRENCH", "dark", x0 + 1, xe + 44, y + q * .28 - .10, y + q * .28 + .10, 0, .006) for q in (1, -1)], node="ground")
         b.add([S.box("END STOP", "red", (1.0, .9, 2.0), (x, y, 1.0), .05) for x in (x0 + 1.4, xe + 43.6)], node="ground")
     # sections on the ground beside, one on the hooks
@@ -143,7 +151,7 @@ def building_dock(b, boat, s):
     while x < xe - 6 and b.ground:
         for y in lay:
             key, ll = A[int(dice.integers(3))]
-            if abs(x - xc) > 0 and dice.random() < .82:
+            if (abs(x - xc) > l * 1.3 or y < lay[1] - 1 and ys[1] - y > w * 1.3) and dice.random() < .82:
                 b.put(key, (x, y, 1.25), 180 * int(dice.integers(2)), "ground")
                 for sx in (-ll * .34, ll * .34):
                     for sy in (-w * .28, w * .28):
@@ -151,11 +159,10 @@ def building_dock(b, boat, s):
         x += l * 1.1 + 5
         i += 1
     hn = "portal crane hook 2"
-    zs = zh - 6.5 - 2 * k - 4.6
     b.put(A[1][0], (xc, ys[1], zs), 0, hn)
     for sx in (1, -1):
         for sy in (1, -1):
-            b.rope("lifting wire", (xc, ys[1], zh - 2.4 - .5 * k), (xc + sx * l * .8 * .34, ys[1] + sy * w * .9 * .36, zs + 4.6 + .7), hn, hn, .035)
+            b.rope("lifting wire", (xc, ys[1], zh - 2.4 - .5 * kc), (xc + sx * l * .8 * .34, ys[1] + sy * w * .9 * .36, zs + 4.6 + .7), hn, hn, .035)
     if not S.light() and b.ground:
         for m, xx in enumerate(np.arange(x0 + 14, xe, 40)):
             D.workplace(b, xx, xx + 14, lay[0] - w * .5 - 2.2, 1, every=14, seed=m)

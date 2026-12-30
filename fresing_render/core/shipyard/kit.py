@@ -27,6 +27,7 @@ class Bench:
         self.grown, self.inside, self.berths, self.wet = {}, [], [], True
         self.people, self.rides = [], []                            # who works here; vehicles that belong to it
         self.holds = []                                             # (x, y) in the boat's own numbers: what holds her from below
+        self.loose, self.gear = False, set()                        # pieces put down as loose things (``detail.loose``)
         self.lanes = []                                             # (from, to) along a quay: she or a truck passes here, nothing may stand there
         self.dry = []                                               # outlines the sea leaves out
         self.frame = np.eye(4)
@@ -70,6 +71,8 @@ class Bench:
     def small(self, key, make, at=(0, 0, 0), turn=0.0, node="ground", R=None, flip=False, stretch=(1, 1, 1)):
         """A thing one only sees close by: its shape once, put down many times; the light level leaves it out."""
         if not light():
+            if self.loose:
+                self.gear.add(key)
             self.put(self.piece(key, make), at, turn, node, R, flip, stretch)
 
     def person(self, pose, at, turn=0.0, node="ground", outfit="WORKSHOP", look=0):
@@ -447,7 +450,7 @@ def house(w, d, h, mat="cladding", door=(0, -1), windows=2, roof="roof"):
         for x in np.arange(-d / 2 + .12, d / 2 - .05, .25):
             ribs += [rib.moved(np.array([[0, 1, 0], [1, 0, 0], [0, 0, h]]), (x, s * (w / 2 + .012), h / 2)) for s in (1, -1)]
         out += [join(ribs, "SHEET RIBS"), rod("GUTTER", "grey", (-d / 2 - .27, -w / 2 - .2, h + .02), (-d / 2 - .27, w / 2 + .2, h + .02), .05, 8),
-                rod("DOWN PIPE", "grey", (-d / 2 - .09, w / 2 + .06, h), (-d / 2 - .09, w / 2 + .06, .02), .04, 8), box("DOOR LAMP", "lamp", (.10, .22, .12), (-d / 2 - .06, y0 + dw / 2, dh + .22), .02)]
+                rod("DOWN PIPE", "grey", (-d / 2 - .055, w / 2 - .10, h), (-d / 2 - .055, w / 2 - .10, .0), .04, 8), box("DOOR LAMP", "lamp", (.10, .22, .12), (-d / 2 - .035, y0 + dw / 2, dh + .22), .02)]
     return out
 
 
@@ -486,9 +489,15 @@ def capped(name, boat, at, lx, ly, top_boat, z0, mat="softwood", soft=.03):
     if np.isnan(H).all():
         return None
     H = np.where(np.isnan(H), np.nanmax(H), H)
-    fx, fy = (np.interp(np.arange(2 * n - 1) / 2, np.arange(n), q) for q in (xs, ys))              # where she bulges between two corners the cap gives way
+    fx, fy = (np.linspace(q[0], q[-1], 13) for q in (xs, ys))               # where she bulges between two corners the cap gives way
     fine = np.array([[np.nan if (h := top_boat(at[0] + x, at[1] + y)) is None else h for y in fy] for x in fx])
-    half_ = np.array([[(H[i // 2, j // 2] + H[(i + 1) // 2, j // 2] + H[i // 2, (j + 1) // 2] + H[(i + 1) // 2, (j + 1) // 2]) / 4 for j in range(2 * n - 1)] for i in range(2 * n - 1)])
+
+    def lies(i, j):                                                                 # the cap's top there: two flat faces between four corners
+        u, v = min(i / 6, n - 1 - 1e-9), min(j / 6, n - 1 - 1e-9)
+        p, q = int(u), int(v)
+        u, v, (a, d), (e, c) = u - p, v - q, H[p, q:q + 2], H[p + 1, q:q + 2]
+        return a + (e - a) * u + (c - e) * v if u >= v else a + (c - d) * u + (d - a) * v
+    half_ = np.array([[lies(i, j) for j in range(13)] for i in range(13)])
     H -= max(0.0, float(np.nanmax(half_ - fine)) - .004)
     H = np.minimum(H, np.nanmin(H) + max(lx, ly))
     H = np.maximum(H, z0 + .02)

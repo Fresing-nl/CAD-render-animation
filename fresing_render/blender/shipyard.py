@@ -258,10 +258,12 @@ class Yard:
         meshes = {k: mesh("FR yard " + k, ps) for k, ps in model.pieces.items()}
         for node in dict.fromkeys(["", *(p[1] for p in model.places), *(m.node for m in model.motions)]):
             self.nodes[node] = self._object("FR yard " + (node or "still"), None, self.root)
+        self.placed = []
         for key, node, M in model.places:
             ob = self._object(key, meshes[key], self.nodes[node])
             ob.matrix_basis = Matrix(M.tolist())
             ob[TAG] = node
+            self.placed.append(ob)
         self.ropes = [self._object("FR yard rope", _unit_rope(r.mat), self.root) for r in model.ropes]
         self.water = self._object("FR yard water", sheet("FR yard water", model.sea), self.root) if sea and model.sea else None
         self.basin = self._object("FR yard dock water", sheet("FR yard dock water", [model.sea[1]]), self.root) if model.rest.water else None
@@ -326,6 +328,9 @@ class Yard:
             ob[WATER] = self.z + (level if inside else m.water)
             g = m.grown.get(node, m.water + .12 if node in ("", "body", "ground") else None)
             ob[GROWN] = -1e4 if g is None else self.z + g + float((P.get(node, np.eye(4)) @ [0, 0, 0, 1])[2])
+        gone, off = m.cleared(values)
+        for ob, hide in (*((self.others[i], i in gone) for i in range(len(m.people))), *((ob, i in off) for i, ob in enumerate(self.placed))):
+            ob.hide_render = ob.hide_viewport = hide
         for ob in self.others:                                                      # nobody and no vehicle grows weed
             ob[GROWN] = -1e4
         for ob in self.boat.children_recursive:

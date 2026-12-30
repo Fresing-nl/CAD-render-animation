@@ -110,5 +110,5 @@ def make(kind, boat: Boat, level: str = "near", **choices) -> Model:
         b.pieces = {k: v for k, v in b.pieces.items() if k in used}
     b.facts = {k: _plain(v) for k, v in b.facts.items()}
     r = 12000.0 if boat.length > 40 else 3000.0
-    m = Model(b.pieces, b.places, b.controls, b.motions, b.ropes, b.rest, b.water, [[(-r, -r), (r, -r), (r, r), (-r, r)], *b.dry] if b.wet else [], b.notes, b.facts, boat, s, b.grown, b.berths, b.people, b.rides, sorted(set(b.holds)), tuple(b.inside))
+    m = Model(b.pieces, b.places, b.controls, b.motions, b.ropes, b.rest, b.water, [[(-r, -r), (r, -r), (r, r), (-r, r)], *b.dry] if b.wet else [], b.notes, b.facts, boat, s, b.grown, b.berths, b.people, b.rides, sorted(set(b.holds)), frozenset(b.gear), tuple(b.inside))
     return m

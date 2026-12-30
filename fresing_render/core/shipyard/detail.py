@@ -271,6 +271,19 @@ def gangway(b, a, e, node="body", w=1.0):
     b.add(out, node=node)
 
 
+def loose(f):
+    """What ``f`` puts down is carried off before the water comes (``Model.cleared``)."""
+    def go(b, *a, **k):
+        was, b.loose = b.loose, True
+        try:
+            return f(b, *a, **k)
+        finally:
+            b.loose = was
+    go.__doc__ = f.__doc__
+    return go
+
+
+@loose
 def clutter(b, spots, node="ground"):
     """A handful of a yard's loose things at ``spots`` = [(what, x, y, turn[, z])]."""
     make = {"lifebuoy": lifebuoy, "fire": extinguisher, "power": outlet, "bottles": bottles, "welder": welder, "timber": pallet, "wire": lambda: pallet("wire"), "skip": bin_, "trestle": trestle, "barrier": barrier, "mast": mast,
@@ -279,6 +292,7 @@ def clutter(b, spots, node="ground"):
         b.small(what, make[what], (x, y, z[0] if z else 0), turn, node)
 
 
+@loose
 def workplace(b, x0, x1, y, side, node="ground", z=0.0, every=13.0, high=0.0, seed=0, people=True):
     """People and their gear along a ship: groups every so many metres on the line ``y``, she lies towards ``side`` (+1 = +y). ``high`` = a scaffold tower's
     deck where there is room for one."""

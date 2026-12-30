@@ -163,6 +163,7 @@ class Model:
     people: list = field(default_factory=list)         # (pose, part, 4 x 4, outfit, look): who works here
     rides: list = field(default_factory=list)          # (choices of ``core/vehicles``, part, 4 x 4): vehicles that belong to it
     holds: list = field(default_factory=list)          # (x, y) in her own numbers: where something holds her from below
+    gear: frozenset = frozenset()                      # pieces that are loose things: carried off before the water comes
     inside: tuple = ()                                 # the parts that stand in the dock's own water (``rest.water``), not the sea's
 
     def values(self, values: dict | None = None) -> dict:
@@ -182,6 +183,15 @@ class Model:
         for _i, node, _m in self.places:
             out.setdefault(node, np.eye(4))
         return out
+
+    def cleared(self, values: dict | None = None) -> tuple:
+        """({numbers of ``people``}, {numbers of ``places``}) that are not there at these numbers: nobody stays, and no loose gear, where the water comes."""
+        P, sea, lock = self.pose(values), self.water, self.level(values)
+
+        def wet(node, M):
+            p = P.get(node, np.eye(4)) @ M[:, 3]
+            return p[2] < (lock if self.rest.water and node in self.inside else sea) - .02
+        return {i for i, (_p, node, M, *_o) in enumerate(self.people) if wet(node, M)}, {i for i, (key, node, M) in enumerate(self.places) if key in self.gear and wet(node, M)}
 
     def level(self, values: dict | None = None) -> float:
         """The water's height round the boat."""

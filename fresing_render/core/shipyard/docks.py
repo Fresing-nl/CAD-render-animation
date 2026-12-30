@@ -286,14 +286,25 @@ def floating_dock(b, boat, s):
         ya, ye = sorted((q * inside / 2, q * B / 2))
         slope = .5
         o = [(q * inside / 2, z0 - .05), (q * B / 2, z0 - .05), (q * B / 2, top), (q * (inside / 2 + slope * .4), top)]
-        b.add(S.plate("SIDE WALL", "dock_wall", o if q > 0 else o[::-1], S.FRONT, -L / 2 + 1.5, L / 2 - 1.5, 0.0), S.on("WALL DECK", "dock_deck", -L / 2 + 1.5, L / 2 - 1.5, ya + .1, ye, top, top + .02), node=W_)
+        b.add(S.plate("SIDE WALL", "dock_wall", o if q > 0 else o[::-1], S.FRONT, -L / 2 + 2.4, L / 2 - 2.4, 0.0), S.on("WALL DECK", "dock_deck", -L / 2 + 1.5, L / 2 - 1.5, ya + .1, ye, top, top + .02), node=W_)
+        yo = B / 2 + (PATH if s["crane"] == "both" or s["crane"] == "one" and q > 0 else 0.0)       # the crane's wall has the people's path outside it, out of its way
+        for e in (1, -1):
+            _wall_end(b, e, L / 2 - 2.4, q, inside / 2, ww, slope * .4, z0, top, W_)
+        if yo > B / 2:
+            pa, pe = sorted((q * B / 2, q * yo))
+            b.add(S.on("PATH GRATING", "galvanised", -L / 2 + 1.5, L / 2 - 1.5, pa, pe, top - .02, top + .02), S.bar("PATH EDGE", "yellow", (-L / 2 + 1.5, q * (yo - .02), top - .05), (L / 2 - 1.5, q * (yo - .02), top - .05), .05, .16), node=W_)
+            for x in np.linspace(-L / 2 + 2.8, L / 2 - 2.8, max(3, round(L / 2.4))):
+                b.put(b.piece("path knee", lambda: [S.sheet("PATH KNEE", "dock_side", [(0, 0, -.02), (0, PATH - .05, -.02), (0, PATH - .05, -.09), (0, 0, -.34)], .014), S.box("KNEE FLANGE", "dock_side", (.14, PATH - .05, .012), (0, (PATH - .05) / 2, -.026))]), (x, q * B / 2, top), 0, W_, flip=q < 0)
         yi = lambda z, q=q: q * (inside / 2 + slope * .4 * (z - z0) / (top - z0))    # noqa: E731
         for z in np.arange(z0 + 1.6, top - .5, 2.2 + k):                               # rubbing timbers inside, wales outside
             b.add(S.bar("WALL FENDER", "old_timber", (-L / 2 + 1.6, yi(z) - q * .08, z), (L / 2 - 1.6, yi(z) - q * .08, z), .16, .28), node=W_)
         for z in (top - .5, (top + z0) / 2):
             b.add(S.bar("WALE", "dock_side", (-L / 2 + 1.5, q * (B / 2 + .06), z), (L / 2 - 1.5, q * (B / 2 + .06), z), .14, .30), node=W_)
-        ry = q * (inside / 2 + slope * .4 + .22), q * (B / 2 - .16)
-        b.add([S.handrail([(-L / 2 + 1.7, y, top + .02), (L / 2 - 1.7, y, top + .02)], step=2.2) for y in ry], node=W_)
+        x_s = -q * (L / 2 - 9) + q * (top - z0) * 1.05 + q * .6                    # the stairs come up here
+        for y, gaps in ((q * (inside / 2 + slope * .4 + .03), [(x_s - .62, x_s + .62)]), (q * (yo - .06), [(-.66, .66)] if q < 0 else [])):
+            xs = [-L / 2 + 1.6, *(v for g_ in gaps for v in g_), L / 2 - 1.6]
+            b.add([S.handrail([(u, y, top + .02), (v, y, top + .02)], step=2.2) for u, v in zip(xs[::2], xs[1::2])], node=W_)
+        b.add([S.handrail([(e * (L / 2 - 1.6), q * (inside / 2 + slope * .4 + .03), top + .02), (e * (L / 2 - 1.6), q * (yo - .06), top + .02)], step=1.2) for e in (1, -1)], node=W_)
         # draught figures' boards, doors, valves, pumps
         for x in (-L / 2 + 3, L / 2 - 3):
             for i in range(int(high * .8)):
@@ -308,27 +319,27 @@ def floating_dock(b, boat, s):
         for x in (-L / 2 + 2.6, L / 2 - 2.6):
             b.add(S.ladder((x, yi(z0) - q * .14, z0), (x, yi(top) - q * .14, top + .9), .42, "yellow", (0, q)), node=W_)
         b.add(S.stairs((-q * (L / 2 - 9), q * (inside / 2 - .75), z0), (-q * (L / 2 - 9) + q * (top - z0) * 1.05, q * (inside / 2 - .75), top), .8, "grey"),
-              S.on("STAIR LANDING", "grey", *sorted((-q * (L / 2 - 9) + q * (top - z0) * 1.05, -q * (L / 2 - 9) + q * ((top - z0) * 1.05 + 1.2))), *sorted((q * (inside / 2 - 1.2), q * (inside / 2 + .3))), top - .08, top + .02), node=W_)
+              S.on("STAIR LANDING", "grey", *sorted((-q * (L / 2 - 9) + q * (top - z0) * 1.05, -q * (L / 2 - 9) + q * ((top - z0) * 1.05 + 1.2))), *sorted((q * (inside / 2 - 1.2), q * (inside / 2 + .44))), top - .08, top + .02), node=W_)
         capstan = b.piece("capstan", lambda: S.revolve("CAPSTAN", "green", [(0, 0), (.42, 0), (.42, .12), (.22, .22), (.18, .55), (.30, .78), (.30, .88), (0, .9)], 28, "z"))
-        for x in (-L / 2 + 4.6, 0, L / 2 - 4.6):
+        for x in (-L / 2 + 2.5, L / 2 - 2.5) if yo > B / 2 else (-L / 2 + 4.6, 0, L / 2 - 4.6):
             b.put(capstan, (x, q * (B / 2 - .7), top + .02), 0, W_)
         tyre = b.piece("tyre", S.tyre)
         for x in (np.arange(n) + .5) * L / n - L / 2:
             b.put(tyre, (x, q * (B / 2 + .24), z0 + .3), 90 if q > 0 else -90, W_, stretch=(1.2, 1.2, 1.2))
     for x in np.arange(1, n) * L / n - L / 2:                                          # the floor's joints between the sections
         b.add(S.on("SECTION JOINT", "dark", x - .05, x + .05, -inside / 2, inside / 2, z0, z0 + .004), node=W_)
-    b.put(b.piece("dock control", lambda: S.house(3.0, 3.4, 2.7, "white", windows=2)), (-L * .18, -(inside / 2 + ww * .5 + .1), top + .02), -90, W_)
+    b.put(b.piece("dock control", lambda: S.house(3.0, max(1.5, ww - 1.25), 2.7, "white", windows=2)), (-L / 2 + 5.0 if s["crane"] == "both" else -L * .18, -(inside / 2 + .42 + max(1.5, ww - 1.25) / 2), top + .02), -90, W_)
     at = np.array([-boat.mid, 0.0, z0 + hb - boat.bottom])
     nk = C.keel_blocks(b, boat, at, z0, 1.15 + .15 * k, .55 + .15 * k, 1.1 + .4 * k, W_)
     nb = C.bilge_blocks(b, boat, at, z0, 4.2, .8 + .2 * k, 1.0 + .3 * k, W_)
     # its crane runs on one wall
     if s["crane"] != "none":
-        g = ww - .7
+        g = ww - 1.0
         for i, q in enumerate((1, -1) if s["crane"] == "both" else (1,)):
-            yc = q * (inside / 2 + .2 + ww / 2)
+            yc = q * (B / 2 - .15 - g / 2)                                         # its outer rail over the wall's side, the inner one clear of the railing
             for d in (-g / 2, g / 2):
                 S.rails(b, (-L / 2 + 3, yc + d, top + .02), (L / 2 - 3, yc + d, top + .02), .10, W_, pad=0)
-            dock_crane(b, "crane" if i == 0 else "crane 2", (-L * .25 + i * L * .5, yc, top + .12), boat.wide * .75 + 6, 4.6 + 2 * k, g, -90 * q, W_, (-L * .25 + 6, L * .75 - 9) if i == 0 else (-L * .75 + 9, L * .25 - 6), k * .6)
+            dock_crane(b, "crane" if i == 0 else "crane 2", (-L * .25 + i * L * .5, yc, top + .12), boat.wide * .75 + 6, 4.6 + 2 * k, g, -90 * q, W_, (-L * .25 + 6, L * .75 - 9) if i == 0 else (-L * .75 + 9, L * .25 - 6), k * .6, over=z0 + hb + boat.top - boat.bottom, low=z0 + hb + boat.top - boat.bottom)
     # what holds it
     if b.ground:
         for x in (-L * .32, L * .32):
@@ -348,26 +359,81 @@ def floating_dock(b, boat, s):
         D.workplace(b, -L * .40, L * .40, -hw - .9, 1, W_, z0, high=min(8.0, max(2, hb + (boat.top - boat.bottom) * .5)), every=16)
         D.workplace(b, -L * .34, L * .40, hw + .9, -1, W_, z0, high=0, every=22, seed=1)
         for q in (1, -1):
-            for x in (-L / 2 + 6, 0, L / 2 - 6):
-                b.put(b.piece("lifebuoy", D.lifebuoy), (x, q * (inside / 2 + .55), top + .02), 90 * q, W_)
-            D.run_tray(b, (-L / 2 + 3, q * (B / 2 - .38), top + .02), (L / 2 - 3, q * (B / 2 - .38), top + .02), W_, .24)
+            path = B / 2 + PATH if s["crane"] == "both" or s["crane"] == "one" and q > 0 else 0.0
+            for x in (-L / 2 + 6, L * .1, L / 2 - 6):
+                b.put(b.piece("lifebuoy", D.lifebuoy), (x, q * (path - .22 if path else inside / 2 + .55), top + .02), -90 * q if path else 90 * q, W_)
+            yt_ = path - PATH + .24 if path else B / 2 - .38
+            for u, v in ((-L / 2 + 3, -.8), (.8, L / 2 - 3)) if q < 0 else ((-L / 2 + 3, L / 2 - 3),):
+                D.run_tray(b, (u, q * yt_, top + .02), (v, q * yt_, top + .02), W_, .24)
             h_ = min(2.6, high * .22)                                               # her name along her side
             b.add(D.text("DOCK 4", h_, (0, q * (B / 2 + .015), (top + z0) / 2 + .1), (0, q, 0)), node=W_)
-            for x in (-L / 2 + 1.48, L / 2 - 1.48):                                 # a hazard band on the walls' ends, a lamp over them
+            for x in (-L / 2 + 2.40, L / 2 - 2.40):                                 # a hazard band on the walls' ends, a lamp over them
                 s_ = 1 if x > 0 else -1
-                b.add([S.box("HAZARD BAND", ("red", "white")[i % 2], (.02, ww * .8, .5), (x + s_ * .012, q * (inside / 2 + ww / 2 + .05), z0 + 1.2 + i * .5)) for i in range(5)], node=W_)
+                b.add([S.box("HAZARD BAND", ("red", "white")[i % 2], (.02, ww * .18, .5), (x + s_ * .012, q * (inside / 2 + ww * .60), z0 + 1.2 + i * .5)) for i in range(5)], node=W_)
                 b.small("dock lamp", lambda: S.lamp_post(5.0), (x - s_ * .6, q * (B / 2 - .5), top + .02), 180 if x > 0 else 0, W_)
-            for x in np.arange(-L / 2 + 8, L / 2 - 6, 13):
+            for x in () if path else np.arange(-L / 2 + 8, L / 2 - 6, 13):
                 b.small("dock vent", lambda: [S.tube("VENT", "yellow", [(0, 0, 0), (0, 0, .7), (0, .11, .86), (0, .25, .80), (0, .27, .66)], .055, 12, spline=4)], (x, q * (B / 2 - .75), top + .02), 0, W_)
-        D.gangway(b, (0, -B / 2 - .1, top + .05), (2.0, -B / 2 - 6.6, .15), W_, 1.1)
         b.person("POINTING", (L * .22, -(inside / 2 + ww * .5), top + .02), 90, W_, look=1)
-        b.person("STANDING", (-L * .40, inside / 2 + ww * .5, top + .02), -90, W_, "OFFSHORE", 2)
+        b.person("STANDING", (-L * .40, inside / 2 + ww + (PATH * .5 if s["crane"] in ("one", "both") else -.8), top + .02), -90, W_, "OFFSHORE", 2)
     b.control("sink", "Sinks", -(sunk + free), 0.0, 0.0, "m", .0008)
+    if b.ground:
+        _way_ashore(b, -B / 2 - (PATH if s["crane"] == "both" else 0.0), top + .02, -(B / 2 + 6), sunk + free, W_)
     b.motions.insert(0, S.Motion(W_, "sink"))
     b.rest = Rest(tuple(at), 0.0, W_)
     b.grown[W_] = z0 - free + .15
     b.facts.update(size=(float(L), round(B, 1), float(high)), inside=inside, floor=hf, lifts=math.ceil(W * 1.05 / 50) * 50, own_weight=round(steel, -1), keel_blocks=nk, bilge_blocks=nb, sinks=round(sunk + free, 1), freeboard_sunk=round(top - (sunk + free) - wet, 1),
                    depth=round(hf + sunk + 1.0, 1), pumps=2 * max(2, round(L / 30)), tanks=2 * n)
+
+
+PATH = 1.0                                                                          # m, the path outside a wall with a crane on it
+
+
+def _wall_end(b, e, x, q, yi, ww, lean, z0, top, node):
+    """A side wall's end: the tank's skin stands back, webs with flanges carry on to the deck above, knees under it, a small door."""
+    y_ = lambda y, z: q * (yi + y + (lean * (z - z0) / (top - z0) if y < ww * .2 else 0))          # noqa: E731
+    d, h = .90, top - z0
+    for y in (.012, ww - .012):                                                     # its sides reach out to the end
+        b.add(S.sheet("END CHEEK", "dock_wall", [(x * e, y_(y, z0), z0 - .05), (e * (x + d), y_(y, z0), z0 - .05), (e * (x + d), y_(y, top), top - .02), (x * e, y_(y, top), top - .02)], .024), node=node)
+    b.add(S.box("END SKIN", "dock_wall", (.02, ww - lean - .06, h), (e * (x + .008), q * (yi + (ww + lean) / 2), z0 + h / 2)), node=node)
+    for i in range(4):
+        y = lean + .16 + (ww - lean - .32) * i / 3
+        b.add(S.box("END WEB", "dock_wall", (.18, .014, h - .10), (e * (x + .10), q * (yi + y), z0 + h / 2 - .02)), S.box("WEB FLANGE", "dock_wall", (.014, .11, h - .10), (e * (x + .19), q * (yi + y), z0 + h / 2 - .02)),
+              S.sheet("DECK KNEE", "dock_wall", [(e * (x + .19), q * (yi + y), top - .02), (e * (x + d - .03), q * (yi + y), top - .02), (e * (x + d - .03), q * (yi + y), top - .12), (e * (x + .19), q * (yi + y), top - .85)], .014),
+              S.box("RUST RUN", "rust", (.004, .05, .8), (e * (x + .199), q * (yi + y), top - 1.35)), node=node)
+    b.add(S.bar("END EDGE", "dock_wall", (e * (x + d - .06), q * (yi + lean + .06), top - .07), (e * (x + d - .06), q * (yi + ww - .06), top - .07), .12, .10), node=node)
+    yd = q * (yi + lean + .16 + (ww - lean - .32) * .5)
+    b.add(S.rbox("END DOOR", "dark", (.05, min(.62, (ww - lean) * .26), 1.05), (e * (x + .035), yd, top - 1.05), .10, 3), S.disc("DOOR WHEEL", "red", (e * (x + .09), yd, top - 1.05), .13, .03, "x", 18), S.rod("DOOR SPINDLE", "steel", (e * (x + .05), yd, top - 1.05), (e * (x + .10), yd, top - 1.05), .02, 8), node=node)
+
+
+def _way_ashore(b, y, z, yq, down, node):
+    """A bridge from the wall's deck to the quay: pinned to the dock, its wheels run on a plate ashore as the dock sinks and rises."""
+    r = .08
+    n, za = 17, r + .03
+    up = max(0.0, round(.42 - (z - down), 2))                                         # a stand under its pin, so it clears the quay's edge when the dock is down
+    if up:
+        m = max(1, round(up / .2))
+        b.add([S.box("STAND POST", "yellow", (.08, .08, up), (e * .56, y - .10 + f * .12, z + up / 2 - .02)) for e in (1, -1) for f in (0, 5.5)], S.on("STAND FLOOR", "galvanised", -.60, .60, y + .02, y + .62, z + up - .04, z + up),
+              [S.on("STAND STEP", "galvanised", -.45, .45, y + .62 + .24 * i, y + .88 + .24 * i, z + up * (m - i) / (m + 1) - .03, z + up * (m - i) / (m + 1)) for i in range(m)], [S.sheet("STEP SIDE", "yellow", [(e * .47, y + .62, z), (e * .47, y + .66 + .24 * m, z), (e * .47, y + .66 + .24 * m, z + up / (m + 1) * .8), (e * .47, y + .62, z + up)], .02) for e in (1, -1)], node=node)
+    z += up
+    L = max(8.0, z / math.sin(math.radians(36)), abs(z - down) / math.sin(math.radians(30)) if z - down < 0 else 0)
+    ang = lambda s_: math.degrees(math.asin(max(-1.0, min(1.0, (z + .12 - s_ - za) / L))))           # noqa: E731
+    G, a0 = "way ashore", ang(0)
+    reach = [L * math.cos(math.radians(ang(s_))) for s_ in np.linspace(0, down, n)]
+    if y - min(reach) > yq - .6:
+        L += (min(reach) - (y - yq + .6)) * -1.15
+        reach, a0 = [L * math.cos(math.radians(ang(s_))) for s_ in np.linspace(0, down, n)], ang(0)
+    H = np.array([0, y - .10, z + .12])
+    F = np.eye(4)
+    F[:3, :3] = S.rotation((1, 0, 0), a0)
+    F[:3, 3] = H
+    with b.tilted(F):                                                              # drawn along -y from its pin, as it lies when the dock is up
+        D.gangway(b, (0, .05, .13), (0, -L + .10, .13), G, 1.0)
+        for e in (1, -1):
+            b.add(S.box("BRIDGE LUG", "alu", (.03, .18, .20), (e * .50, 0, .04), .006), S.box("WHEEL CHEEK", "alu", (.02, .14, .22), (e * .50, -L, .05), .004), S.disc("BRIDGE WHEEL", "black", (e * .44, -L, 0), r, .07, "x", 24), S.rod("WHEEL PIN", "steel", (e * .38, -L, 0), (e * .53, -L, 0), .018, 10), node=G)
+    b.add([S.box("DOCK LUG", "yellow", (.03, .20, .24), (e * .555, H[1], z + .10), .006) for e in (1, -1)], [S.rod("BRIDGE PIN", "steel", (e * .46, H[1], H[2]), (e * .60, H[1], H[2]), .03, 14) for e in (1, -1)], S.box("LUG PLATE", "yellow", (1.24, .24, .03), (0, H[1] + .02, z - .035)), node=node)
+    ya, ye = H[1] - max(reach) - .7, min(yq - .15, H[1] - min(reach) + .5)
+    b.add(S.on("LANDING PLATE", "galvanised", -.80, .80, ya, ye, 0, .03), [S.on("WHEEL TRACK", "dark", e * .44 - .05, e * .44 + .05, ya + .2, ye - .1, .03, .032) for e in (1, -1)], [S.on("PLATE GUIDE", "yellow", e * .70 - .02, e * .70 + .02, ya, ye, .03, .09) for e in (1, -1)], node="ground")
+    b.move(G, "sink", "turn", (1, 0, 0), tuple(H), table=[(-s_, ang(s_) - a0) for s_ in np.linspace(down, 0, n)], on=node)
 
 
 KINDS = (
