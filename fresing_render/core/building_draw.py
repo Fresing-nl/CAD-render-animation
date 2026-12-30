@@ -824,10 +824,15 @@ def _shutters(h, sh, i, o, W, H, scale, head, level, things) -> None:
             continue
         if room < lw * scale[0] * .8:
             continue
-        a = math.radians(2 + 9 * h.number(o.slot + f"/ajar{side}") ** 3 * 2)
+        ajar = h.number(o.slot + f"/ajar{side}")
+        if level == CLOSE:
+            ajar = min(11, int(12*ajar)) / 11
+        a = math.radians(2 + 9 * ajar ** 3 * 2)
         ww = lw * scale[0]
         # Wall setback at the hinge and rise per metre along the open leaf.
-        mount = ((-out / math.cos(a), scale[0] * math.tan(a)),) if level == CLOSE else ()
+        # A pin embeds in the masonry. Allow for half a grid step of stretch
+        # across the pair without keying a different pin to every exact width.
+        mount = (((.006-out) / math.cos(a), math.tan(a)),) if level == CLOSE else ()
         if side > 0:                                                          # laid back to the left: its hinges at its right edge
             x0, y0 = o.x0 - .006 - ww * math.cos(a), out - ww * math.sin(a)
             h.one(sh, i, f"shutters/{word}", lw, high, -1, *mount, x=x0, z=o.z0 + ledge, y=y0, slot=o.slot, scale=scale, turn=a, level=level)

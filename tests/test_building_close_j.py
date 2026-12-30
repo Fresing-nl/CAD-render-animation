@@ -104,3 +104,20 @@ def test_no_masonry_between_bay_and_its_room():
     mid = (bay.at[0]+bay.key[1]/2, -.06, bay.at[2]+bay.key[2]/2)
     assert tree.ray_cast(mid, (0, 1, 0), .12)[0] is None
     assert tree.ray_cast((bay.at[0]-.12, -.06, mid[2]), (0, 1, 0), .12)[0] is not None
+
+
+def test_unfurnished_opening_still_has_a_back():
+    for width, use in [(.28, "home"), (1.3, "store")]:
+        p = P.opening("window", width, 1.4, P.CLOSE, {}, use=use)[1]
+        assert points(p.body, 'box')[:, 1].max() > points(p.body, 'glass')[:, 1].max()
+        assert not len(points(p.body, 'plants'))
+
+
+def test_context_preserves_original_keys():
+    for level in (P.BLOCK, P.LIGHT, P.FULL):
+        kw = dict(level=level, number=7, care="old", frame="steel")
+        k, _ = P.single("shutters/board", .5, 1.7, 1, **kw)
+        assert k == ("shutters/board", level, .5, 1.7, 1)
+        k, _ = P.opening("window", 1., 1.5, words={}, **kw)
+        assert k == ("window", 1., 1.5, level, "{}", (.3, .3), 0., "home", 1.)
+    assert piece(number=11) is piece(number=23)

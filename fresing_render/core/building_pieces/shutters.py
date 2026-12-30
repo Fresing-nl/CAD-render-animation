@@ -22,7 +22,8 @@ def _hardware(op, w, h, side, mount, board):
         m.tube([(x, -T-.008, z-.032), (x, -.014, z-.032), (end, y, z-.032)], .006, IRON, caps=(True, True))
         for d in (.024, min(.145, .55*w)):
             a = hinge+side*d
-            m.tube([(a, -T-.006, z), (a, -T-.010, z)], .005, ("frame", "steel dark"), caps=(False, True))
+            m.tube([(a, -T-.006, z), (a, -T-.010, z)], .006, ("frame", "steel grey"), n=6, caps=(False, True))
+            m.box(a-.003, a+.003, -T-.0105, -T-.010, z-.0007, z+.0007, IRON, skip="b")
     x = free-side*min(.025, .09*w)
     # The espagnolette turns in two guides, with its hooked grip at hand height.
     op.tag("handle")
@@ -40,8 +41,8 @@ def _hardware(op, w, h, side, mount, board):
     # Low turn button, with a round toe in front of the bottom rail.
     a = free-side*min(.09, w*.26)
     reach = mount[0] + abs(a-hinge)*mount[1]
-    m.tube([(a, reach, .026), (a, -T-.02, .026)], .006, IRON, caps=(True, True))
-    m.lathe([(.008, .015), (.012, .023), (.009, .036), (.014, .078), (.006, .085)],
+    m.tube([(a, reach, -.016), (a, -T-.016, -.016)], .006, IRON, caps=(True, True))
+    m.lathe([(.008, -.025), (.012, -.016), (.009, .002), (.014, .047), (.006, .055)],
             IRON, (a, -T-.016), n=8, caps=(True, True))
 
 

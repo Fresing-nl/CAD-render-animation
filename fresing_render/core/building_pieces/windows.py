@@ -1,6 +1,5 @@
 """Windows (task 1018c): the frame with its profile, casements and sashes, glazing bars, leaded lights, louvres and open bays
-(shop windows: ``shops.py``). Everything lies ``depth`` behind the wall's face; one pane per window stands behind all its bars, so 1018b's glass
-draws one room behind it."""
+(shop windows: ``shops.py``). At close the separate lights share a furnished recess. At other levels a single pane carries the room."""
 
 from __future__ import annotations
 
@@ -148,7 +147,7 @@ def _ironwork(op, a, b, lo, hi, y, depth, right):
         m.plank((x0, back), (x1, back+.032), -.005, .005, lo+.014, lo+.019, METAL)
         for xx, yy in ((x0, back), (x1, back+.032)):
             m.lathe([(.007, lo+.005), (.007, lo+.022)], METAL, (xx, yy), n=6, caps=(True, True))
-        m.box(x1-.014, x1+.014, back+.021, back+.043, lo-.002, lo+.005, METAL)
+        m.box(x1-.014, x1+.014, back+.021, back+.043, lo, lo+.005, METAL)
 
 
 def _casement(op, a, b, lo, hi, y, bars, across, leaded, moving=False, right=False):
@@ -176,7 +175,7 @@ def _casement(op, a, b, lo, hi, y, bars, across, leaded, moving=False, right=Fal
     putty = ("frame", "paint #cbc3a9") if old else FRAME
     m.ring(seat, inner, y+.014, g-.003, inside.MILK if repair else putty, y_front_in=y+.014+slope)
     m.ring(inner, aperture, g-.003, g, putty if old else RUBBER, y_front_in=g)
-    m.ring(edge, aperture, y+depth, y+depth, FRAME)
+    m.ring(edge[::-1], aperture[::-1], y+depth, y+depth, FRAME)
     end = g if old else g+.020
     for (x, z), (u, t) in zip(aperture, aperture[1:]+aperture[:1]):
         m.face([(x, end, z), (u, end, t), (u, y+depth, t), (x, y+depth, z)], FRAME)
@@ -206,14 +205,17 @@ def _rain(op, x0, x1, z0, z1, y, f):
     for p, q in zip(section, section[1:]):
         look = RUBBER if p[1] == q[1] == -.016 else FRAME
         m.face([(a, y+p[0], z+p[1]), (b, y+p[0], z+p[1]), (b, y+q[0], z+q[1]), (a, y+q[0], z+q[1])][::-1], look)
-    for x, shape in ((a, section[::-1]), (b, section)):
-        m.face([(x, y+u, z+v) for u, v in shape], FRAME)
+    # Three convex caps leave the channel open at the ends too.
+    section.extend([(-.032, -.016), (0, -.016)])
+    for ids in ((0, 1, 8, 9), (8, 2, 3, 4), (5, 6, 7, 9)):
+        for x, order in ((a, ids[::-1]), (b, ids)):
+            m.face([(x, y+section[i][0], z+section[i][1]) for i in order], FRAME)
     if _old(op):
         for i in range(1+op.number%3):
             x = a+(b-a)*(.09+.33*i)
             m.face([(x, y-.0323, z-.021), (x+.006, y-.0323, z-.021), (x+.003, y-.0323, z-.012)],
                    ("frame", "paint #716854"))
-    elif f >= .041 and b-a > .49 and op.number%3 != 1:
+    elif op.head == "flat" and f >= .041 and b-a > .49 and op.number%3 != 1:
         op.tag("vent")
         c, z = (a+b)/2, z1-.5*f
         m.box(c-.16, c+.16, y-.012, y, z-.012, z+.012, RUBBER, skip="b")

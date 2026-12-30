@@ -12,26 +12,36 @@ MILK = ("frame", "paint #d6ccba")
 IRON = ("frame", "steel dark")
 LEAF = ("plant", "leaf")
 CLAY = ("frame", "paint #a34f35")
-DRESSINGS = ("pair", "tied", "single", "cafe", "net", "roller", "venetian", "roman", "vertical", "pleated")
+DRESSINGS = ("tied", "pair", "single", "cafe", "net", "roller", "venetian", "roman", "vertical", "pleated")
 
 
 def _drape(m, x, w, y, z, h, cloth, side, tied, pitch, lean):
     """Pleats narrow towards the tie. Each panel falls from a straight rod."""
     count = max(3, round(w / pitch)) * 6
     rows = []
-    for t, pinch in ((0, .66), (.34, .29), (.7, .78), (1, 1)) if tied else ((0, 1), (.56, .96), (1, .9)):
+    tie = .35 + .024*side
+    waist = min(.56, .102/w)
+    for t in ((0, .14, tie-.085, tie-.025, tie, tie+.025, tie+.1, .61, .81, 1)
+              if tied else (0, .31, .68, 1)):
+        pinch = 1 - .09*t
+        if tied:
+            # From the loop the cloth first falls nearly straight, then fans out.
+            d = abs(t-tie)/(tie if t < tie else 1-tie)
+            pinch = waist + ((.67 if t < tie else 1) - waist)*d**1.45
         row = []
         for k in range(count + 1):
             u, a = k / count, k * math.pi / 3
-            row.append((x + side * w * u * pinch, y + .021 * math.sin(a + .6 * t) * pinch,
-                        z + h * t + (1 - t) * (lean * u + .004 * math.cos(a))))
+            wave = math.sin(a + .8*t + .42*math.sin(1.7*a + side))
+            sag = .009*math.sin(math.pi*u) + .005*math.cos(a)
+            row.append((x + side*w*u*pinch, y + .021*wave*pinch,
+                        z + h*t + (1-t)*(lean*u - sag)))
         rows.append(row if side > 0 else row[::-1])
     for low, high in zip(rows, rows[1:]):
         for a, b, c, d in zip(low, low[1:], high[1:], high):
             m.face([a, b, c, d], cloth, smooth=True)
     if tied:
-        x1 = x + side * w * .30
-        m.box(min(x, x1), max(x, x1), y - .009, y + .009, z + .34*h, z + .34*h + .025, cloth)
+        x1 = x + side*w*waist
+        m.box(min(x, x1), max(x, x1), y - .013, y + .013, z + tie*h - .013, z + tie*h + .013, cloth)
 
 
 def dressing(op, x, w, y, z, top):
@@ -47,6 +57,8 @@ def dressing(op, x, w, y, z, top):
     if kind == "cafe":
         top = z + h * .48
     m.box(x, x+w, y-.024, y+.024, top, top+.024, IRON)
+    if kind == "roller":
+        m.tube([(x, y, top), (x+w, y, top)], .019, cloth, caps=(True, True))
     if kind in DRESSINGS[:5]:
         if kind in ("net", "cafe"):
             cloth = ("cloth", "white")
@@ -54,7 +66,7 @@ def dressing(op, x, w, y, z, top):
             if side < 0 and kind == "single":
                 break
             width = drop if kind == "single" else .49 if kind == "net" else .18 + .032 * ((n + side) % 8)
-            _drape(m, x if side > 0 else x+w, width*w, y, z+.012, top-z-.012, cloth,
+            _drape(m, x if side > 0 else x+w, width*w, y, z+.021, top-z-.021, cloth,
                    side, kind == "tied", .038 if kind == "net" else .072, side*lean)
         return
     low = top - h*drop
@@ -123,7 +135,7 @@ def furniture(op, x, w, y, z, h):
     if kitchen:
         for i in range(3):
             m.lathe([(.04, t), (.04, t+.12+i*.02), (.027, t+.13+i*.02)], (MILK, CLAY, WOOD)[i],
-                    (a+(b-a)*.22+i*.099, y+.08))
+                    (a+(b-a)*.22+i*min(.099, .5*(b-a)/2), y+.08))
     elif n%3 == 0:
         m.lathe([(.068, t), (.068, t+.012), (.012, t+.035), (.008, t+.27)], IRON, (c, y+.083))
         m.lathe([(.123, t+.209), (.069, t+.38)], ("cloth", "cream"), (c, y+.083), caps=(True, True))
@@ -131,8 +143,6 @@ def furniture(op, x, w, y, z, h):
 
 def room(op, x, w, y, z, top):
     """y is the front of the inner sill. The returns carry the blind even in a bay."""
-    if w < .31 or top-z < .32 or op.use == "store":
-        return
     m, n = op.body, op.number
     op.tag("ledge")
     m.box(x, x+w, y, y+.27, z, z+.024, MILK)
@@ -144,9 +154,12 @@ def room(op, x, w, y, z, top):
     m.box(x, x+w, y, back, top, top+.012, MILK)
     m.face([(x, back, z), (x+w, back, z), (x+w, back, top), (x, back, top)], ("glass", op.use),
            pane=[(0, 0), (w, 0), (w, top-z), (0, top-z)], window=(w, top-z, 0.))
+    if w < .31 or top-z < .32 or op.use == "store":
+        return
     if w > .62 and top-z > .91 and op.use in ("home", "farm"):
         furniture(op, x, w, y+.37, z+.024, top-z)
         op.tag("plants")
+        centre = None
         if n%4 != 3:
             # Centre the pot under a light, away from the mullion.
             count = max(1, int(op.word("leaves", 1)))
@@ -154,7 +167,7 @@ def room(op, x, w, y, z, top):
             plant(m, x+w*centre, y+.114, z+.024, n)
         op.tag("ledge")
         a = x+w*(.72 if n%2 else .22)
-        if n%4 != 3 and abs(a-x-w*centre) < .24:
+        if centre is not None and abs(a-x-w*centre) < .24:
             a = x+.113 if centre >= .5 else x+w-.113
         if n%3 == 2:
             m.lathe([(.046, z+.024), (.068, z+.117), (.029, z+.172), (.029, z+.216)], CLAY, (a, y+.10))
