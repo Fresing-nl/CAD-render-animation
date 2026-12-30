@@ -26,6 +26,7 @@ STILL = 1e-7                 # m: no move
 STEPS = 48                   # two moves with different parts of the time line: this many straight bits per unit of it
 PUSHES = 6                   # so many pieces are parked further out for one that passes them
 DEEP = 0.01                  # two pieces drawn into each other: a point this share of the smaller one's size deep
+TRIES = 4                    # so often a shortened way is tested again
 KEEP = 0.25                  # the last resort: a piece that stops early still goes this share of its distance
 
 
@@ -84,6 +85,15 @@ def _one_way(moves, p, q) -> bool:
     return len({w for w in wins if w[0] < q - 1e-9 and w[1] > p + 1e-9}) <= 1
 
 
+def stuck(model, i: int, j: int, r) -> bool:
+    """Do pieces ``i`` and ``j`` stand in each other when ``i`` stands ``r`` from its CAD place as ``j`` sees it, though
+    they are not drawn so (a thread in its hole)?"""
+    if float(np.linalg.norm(r)) < STILL or not _box_meets(model, i, j, r, np.zeros(3)):
+        return False
+    a, b = model.meshes[i], model.meshes[j]
+    return (inside(a, b, r) or inside(b, a, -np.asarray(r))) and not (inside(a, b) or inside(b, a))
+
+
 def meet(model, i: int, j: int, mi, mj, ease=None, span=(0.0, 1.0), steps: float = STEPS) -> float | None:
     """When pieces ``i`` and ``j`` first meet while they play their moves (None: never). ``steps``: straight bits per
     unit of the time line where two moves do not run alike."""
@@ -108,12 +118,14 @@ def meet(model, i: int, j: int, mi, mj, ease=None, span=(0.0, 1.0), steps: float
     return None
 
 
-def inside(mesh_i, mesh_j) -> bool:
-    """Is piece ``i`` drawn well into piece ``j`` where they stand: points of it deep in the other (not a round face in a
+def inside(mesh_i, mesh_j, r=None) -> bool:
+    """Is piece ``i``, standing ``r`` from its CAD place as piece ``j`` sees it, well inside piece ``j``: points of it deep in the other (not a round face in a
     bore of other facets)? Tested from both sides by the caller."""
     pts = mesh_i.samples()
     if not len(pts) or not len(mesh_j.A):
         return False
+    if r is not None:
+        pts = pts + r
     pts = pts[np.all(pts > mesh_j.lo, axis=1) & np.all(pts < mesh_j.hi, axis=1)]
     deep = max(DEEP * min(mesh_i.diag, mesh_j.diag), 5e-4)
     for u in np.array(((0.31, 0.57, 0.76), (0.80, -0.55, 0.24), (-0.51, -0.61, 0.61))):
@@ -153,7 +165,10 @@ def touches(model, moves: list, ease=None, span=(0.0, 1.0), steps: float = STEPS
             near &= b != b[i]
         near[:i] &= ~going[:i]                         # (two that both go: once)
         for j in np.flatnonzero(near).tolist():
-            t = meet(model, i, j, moves[i], moves[j], ease, span, steps)
+            if stuck(model, i, j, place(moves[i], span[0], ease) - place(moves[j], span[0], ease)):
+                t = span[0]                            # (a step that starts at 30 %: it stands in the other already)
+            else:
+                t = meet(model, i, j, moves[i], moves[j], ease, span, steps)
             if t is not None:
                 out.append(Touch(i, j, t))
                 if len(out) >= limit:
@@ -272,14 +287,14 @@ class _Plan:
 
 
 def arrange(model, rounds: list, chosen: dict, dist, left_after, blocked: dict, shorts, need_of) -> tuple:
-    """(rounds, chosen ways, distances, the pieces no way was found for) of a take-apart that also holds while it is
+    """(rounds, chosen ways, distances, {piece no way was found for: the one it meets}) of a take-apart that also holds while it is
     played. ``rounds``, ``chosen`` = {piece: way number}, ``dist``: as ``freeways`` worked them out against the pieces
     in their place; ``left_after`` = the pieces that never leave; ``need_of(i, u, among)`` = (the least distance that
     clears what is round piece ``i`` among the pieces ``among``, the gap)."""
     P = _Plan(model)
     chosen = dict(chosen)
     out: list = []
-    failed: list = []
+    failed: dict = {}
     left = set(left_after) | {i for r in rounds for i in r}
     for i in shorts:
         P.reach[i] = model.reach(i, model.ways(i)[chosen[i]].u)
@@ -290,29 +305,28 @@ def arrange(model, rounds: list, chosen: dict, dist, left_after, blocked: dict, 
         for i in order:
             u = model.ways(i)[chosen[i]].u
             D = u * float(dist[i])
-            hit = P.first_hit(i, D, base)
-            tries = 0
             gap = need_of(i, u, left)[1]
-            while hit is not None and tries < PUSHES and P.push(hit[1], i, D, max(0.2 * gap, 1e-3)):
+
+            def clear(D, base, i=i, gap=gap, d0=float(dist[i])):
+                """(what it may go, clear of the pieces parked before round ``base``; the piece in its way or None)"""
                 hit = P.first_hit(i, D, base)
-                tries += 1
-            if hit is not None:
-                D, k, ok = _other(P, i, chosen[i], float(dist[i]), hit, left, base, blocked, need_of, i in P.reach)
+                tries = 0
+                while hit is not None and tries < PUSHES and P.push(hit[1], i, D, max(0.2 * gap, 1e-3)):
+                    hit = P.first_hit(i, D, base)
+                    tries += 1
+                if hit is None:
+                    return D, None
+                D, k, ok = _other(P, i, chosen[i], d0, hit, left, base, blocked, need_of, i in P.reach)
                 chosen[i] = k
-                if not ok:
-                    failed.append(i)
-            # with the pieces of its round when that is clear, else in a round after them
-            s = 0
-            for j in done:
-                sj = int(P.R[j]) - base
-                if sj < s or not _box_pair(P, i, D, j):
-                    continue
-                if sj == s and P.together(i, D, j, P.D[j]):
-                    continue
-                if sj > s and P.parked(j, P.D[j], i, D) is None:
-                    continue
-                s = sj + 1
-            s = _settle(P, i, D, done, base, s)
+                return D, None if ok else hit[1]
+            D, bad = clear(D, base)
+            # with the pieces of its round when that is clear, else in a round before or after them
+            s = _settle(P, i, D, done, base)
+            if s is None:                              # they stand parked in its way whatever the order
+                s = max(int(P.R[j]) for j in done) - base + 1
+                D, bad = clear(u * float(dist[i]) if bad is None else D, base + s)
+            if bad is not None:
+                failed[i] = bad
             P.D[i], P.R[i] = D, base + s
             while len(out) <= base + s:
                 out.append([])
@@ -323,6 +337,36 @@ def arrange(model, rounds: list, chosen: dict, dist, left_after, blocked: dict, 
     return [sorted(x) for x in out if x], chosen, dist, failed
 
 
+def settled(model, rounds, chosen, dist, left, blocked, shorts, need_of) -> tuple:
+    """``arrange``, and a piece no way was found for stays in its place, with what cannot leave past it then: rather one
+    piece less out than one through another. (rounds, ways, distances, pieces that go through one all the same,
+    {piece that stays: the one in its way})."""
+    held: dict = {}
+    for _ in range(len(model.pieces) + 1):
+        R, ways, D, failed = arrange(model, rounds, chosen, dist, set(left) | set(held), blocked, shorts, need_of)
+        if not failed:
+            return R, ways, D, [], held
+        held.update(failed)
+        chosen = {i: k for i, k in chosen.items() if i not in failed}
+        rounds, dist = [[i for i in r if i not in failed] for r in rounds], np.array(dist, float)
+        for r in rounds:                               # what left past it before
+            for i in list(r):
+                ways_i = model.ways(i)
+                limit = model.reach(i, ways_i[chosen[i]].u) if i in shorts else F.FAR
+                j = next((j for j in model.candidates(i, ways_i[chosen[i]].u, sorted(held))
+                          if j != i and model.bars(i, ways_i[chosen[i]], j, limit)), None)
+                if j is None:
+                    continue
+                held[i] = j
+                r.remove(i)
+                del chosen[i]
+        for i in held:
+            dist[i] = 0.0
+        shorts = {i for i in shorts if i not in held}
+        rounds = [r for r in rounds if r]
+    return R, ways, D, list(failed), held
+
+
 def _box_pair(P, i, D, j) -> bool:
     """May pieces ``i`` (going ``D``) and ``j`` meet at all, in whatever order they go?"""
     m = P.model
@@ -331,24 +375,20 @@ def _box_pair(P, i, D, j) -> bool:
     return bool(np.all(lo <= hj) and np.all(hi >= lj))
 
 
-def _settle(P, i, D, done, base, s) -> int:
-    """The first part ``s`` of the round, from the one given, in which piece ``i`` meets none of ``done``."""
-    last = max((int(P.R[j]) - base for j in done), default=-1)
-    while s <= last:
-        ok = True
-        for j in done:
+def _settle(P, i, D, done, base) -> int | None:
+    """The first part of the round in which piece ``i`` meets none of ``done``, or one more after them; None: it meets
+    one in every part."""
+    near = [j for j in done if _box_pair(P, i, D, j)]
+    for s in range(max((int(P.R[j]) - base for j in done), default=-1) + 2):
+        for j in near:
             sj = int(P.R[j]) - base
-            if not _box_pair(P, i, D, j):
-                continue
             if (sj == s and not P.together(i, D, j, P.D[j])) or \
                     (sj < s and P.parked(i, D, j, P.D[j]) is not None) or \
                     (sj > s and P.parked(j, P.D[j], i, D) is not None):
-                ok = False
                 break
-        if ok:
+        else:
             return s
-        s += 1
-    return s
+    return None
 
 
 def _other(P, i, k0, d0, hit, left, base, blocked, need_of, short) -> tuple:
@@ -359,7 +399,18 @@ def _other(P, i, k0, d0, hit, left, base, blocked, need_of, short) -> tuple:
     u0 = ways[k0].u
     need, gap = need_of(i, u0, left)
     room = max(0.1 * gap, 1e-3)
-    stop = hit[0] - room
+
+    def before(u, h) -> float:
+        """How far along ``u`` it gets when ``h`` stops it – tested again: the rays of a shorter way may find another."""
+        for _ in range(TRIES):
+            stop = h[0] - room
+            if stop <= STILL:
+                return 0.0
+            h = P.first_hit(i, u * stop, base)
+            if h is None:
+                return stop
+        return 0.0
+    stop = before(u0, hit)
     if stop >= need and stop > STILL:                  # clear of its place, before the parked one
         return u0 * stop, k0, True
     if not short:
@@ -367,15 +418,15 @@ def _other(P, i, k0, d0, hit, left, base, blocked, need_of, short) -> tuple:
             if k == k0 or blocked.get((i, k), set()) & left:
                 continue
             need, gap = need_of(i, w.u, left)
-            D = w.u * (need + gap)
-            h = P.first_hit(i, D, base)
+            far = need + gap
+            h = P.first_hit(i, w.u * far, base)
             if h is not None:
-                if h[0] - room < max(need, STILL):
+                far = before(w.u, h)
+                if far < max(need, STILL):
                     continue
-                D = w.u * (h[0] - room)
-            if any(m.blocks(i, w, j) for j in m.candidates(i, w.u, sorted(left))):
+            if any(m.bars(i, w, j) for j in m.candidates(i, w.u, sorted(left))):
                 continue
-            return D, k, True
+            return w.u * far, k, True
     if stop >= KEEP * d0:
         return u0 * stop, k0, True
     return u0 * d0, k0, False

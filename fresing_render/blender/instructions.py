@@ -267,7 +267,7 @@ class Picture:
         for it in self._items:
             if it.ob.name not in self._basis:
                 self._basis[it.ob.name] = it.ob.matrix_basis.copy()
-            xviews._set_basis(it.ob, it.at(lambda uid: shares.get(uid, 0.0)))
+            xviews._set_basis(it.ob, it.at(lambda uid: shares.get(uid, 0.0)), it.piece)
         bpy.context.view_layer.update()
         return drawn
 
@@ -304,6 +304,8 @@ class Picture:
                 xviews._S[k].update(v)
             else:
                 xviews._S[k] = v
+        for it in self._items or ():
+            xviews.hold(it.ob)
         bpy.context.view_layer.update()
         return False
 

@@ -79,7 +79,7 @@ def _views_home(k, scope) -> dict:
     names = {scope.name} | {o.name for o in k.tree.descendants(scope)}
     back = {u for u in left.at if left.mdl.by_uid[u].name in names}
     out = {}
-    for it in xview_places.items(left.mdl, "", left.plan(), left.spins(), kinds=left.kinds()):
+    for it in left.keep(xview_places.items(left.mdl, "", left.plan(), left.spins(), kinds=left.kinds())):
         if it.ob.name not in left.stand or not any(u in back for _v, u in it.steps):
             continue
         try:

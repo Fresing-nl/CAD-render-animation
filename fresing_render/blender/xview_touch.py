@@ -93,22 +93,12 @@ class Machine:
     share of its way a piece stands at (a film's frame), or ``off(object)`` = how far the window's view shows it away
     (``_shown``)."""
 
-    def __init__(self, scene, view, plan: dict, now=None, off=None):
+    def __init__(self, scene, view, steps: dict, now=None, off=None):
+        """``steps`` = {object name: ``xview_places.Item.steps``}: what is played is what is tested."""
         from . import freeways, xview_places, xviews
         mdl = self.mdl = xviews.model(scene)
         by = mdl.by_uid
-        self.way = {}                                  # uid -> its whole way in the world
-        for uid, (d, _why) in plan.items():
-            if uid in by and Vector(d).length > xview_places.TINY:
-                self.way[uid] = np.array(xview_places.turn_of(view.kind, by[uid]) @ Vector(d))
-        chain: dict = {}                               # object name -> the pieces it goes along with
-        for uid in self.way:
-            stack = [by[uid]]
-            while stack:
-                o = stack.pop()
-                chain.setdefault(o.name, []).append(uid)
-                if not xviews.is_merged(o):
-                    stack.extend(mdl.kids(o))
+        ways = xview_places.world_ways(steps)
         target = mdl.target(scene, view)
         inside = {target.name} | {o.name for o in mdl.tree.descendants(target)} if target is not None else set()
         objs = [o for o in by.values() if o.type == "MESH" and not o.get(build.PROP_EXCLUDED)]
@@ -119,31 +109,32 @@ class Machine:
         else:
             rows = np.array([mdl.row[o.name] for o in objs], int)
             W, bb = W.reshape(-1, 4, 4).transpose(0, 2, 1).astype(float)[rows], bb[rows]
+        way = [ways(o) for o in objs]                  # ((piece, its whole way in the world), …) of each
         for k, o in enumerate(objs):                   # where each stands without the view
-            for uid in chain.get(o.name, ()) if now is not None else ():
-                W[k, :3, 3] -= self.way[uid] * now(uid)
+            for uid, v in way[k] if now is not None else ():
+                W[k, :3, 3] -= v * now(uid)
             if off is not None:
                 W[k, :3, 3] -= off(o)
         c = np.einsum("nij,nkj->nki", W[:, :3, :3], bb) + W[:, None, :3, 3]
         lo, hi = c.min(axis=1), c.max(axis=1)
-        mine = np.array([o.name in chain for o in objs], bool)
+        mine = np.array([bool(w) for w in way], bool)
         sel = mine.copy()
         if mine.any():                                 # the parts near enough to be in the way of any piece
             a, z = lo.copy(), hi.copy()
             for k in np.flatnonzero(mine).tolist():
-                for uid in chain[objs[k].name]:
-                    a[k] += np.minimum(self.way[uid], 0.0)
-                    z[k] += np.maximum(self.way[uid], 0.0)
+                for _uid, v in way[k]:
+                    a[k] += np.minimum(v, 0.0)
+                    z[k] += np.maximum(v, 0.0)
             whole = (a[mine].min(axis=0), z[mine].max(axis=0))
             sel |= np.all(lo <= whole[1], axis=1) & np.all(hi >= whole[0], axis=1)
         idx = [k for k in np.flatnonzero(sel).tolist() if freeways._visible(objs[k])]
         self.objs = [objs[k] for k in idx]
-        self.W, self.chain = W[idx], [tuple(sorted(chain.get(objs[k].name, ()))) for k in idx]
+        self.W, self.way = W[idx], [way[k] for k in idx]
         self.inside = [objs[k].name in inside for k in idx]
         self.mid = lo[idx].mean(axis=0) if idx else np.zeros(3)
         self.model = P.Placed(lo[idx] - self.mid, hi[idx] - self.mid, self._piece)
         num: dict = {}
-        self.bodies = [[num.setdefault(c, len(num)) for c in self.chain]]
+        self.bodies = [[num.setdefault(tuple((u, id(v)) for u, v in w), len(num)) for w in self.way]]
         self.group = self._as_cad(target) if target is not None else None
         if _clean(scene, view):                        # what stands to each other as in the CAD file: known not to meet
             self.bodies.append(self.group)
@@ -187,7 +178,7 @@ class Machine:
 
     def key(self, moves, extra) -> int:
         """What the answer depends on, as one number."""
-        return hash((self.mdl.sig(), (np.round(self.W, 6) + 0.0).tobytes(), tuple(self.chain), tuple(o.name for o in self.objs),
+        return hash((self.mdl.sig(), (np.round(self.W, 6) + 0.0).tobytes(), tuple(o.name for o in self.objs),
                      tuple(tuple((tuple(np.round(v, 6).tolist()), w) for v, w in m) for m in moves), extra))
 
     def _piece(self, i: int) -> F.Piece:
@@ -204,7 +195,7 @@ class Machine:
         return F.Piece(ob.name, co @ M[:3, :3].T + M[:3, 3] - self.mid, tri, axis=axis, fastener=fast, name=name)
 
     def moves(self, move) -> list:
-        return [[(self.way[u] * s, w) for u in c for s, w in move(u)] for c in self.chain]
+        return [[(v * s, w) for u, v in way for s, w in move(u)] for way in self.way]
 
     def touches(self, moves, ease=None, span=(0.0, 1.0), steps=P.STEPS) -> list:
         """[``Meet``], earliest first. ``moves(move)``: ``move(uid)`` = that piece's part of the time line as [(share of
@@ -227,7 +218,12 @@ class Machine:
 def _key(scene, view) -> tuple:
     from . import xviews
     mdl = xviews.model(scene)
-    return (xviews._key(view, mdl, scene), tuple(round(joints.get_value(j), 6) for j in scene.fresing.joints))
+    return (xviews._key(view, mdl, scene), pose_key(scene))
+
+
+def pose_key(scene) -> tuple:
+    """How the joints stand (the answer is another one then)."""
+    return tuple(round(joints.get_value(j), 6) for j in scene.fresing.joints)
 
 
 def known(scene, view):
@@ -268,8 +264,8 @@ def _shown(scene, mdl):
 
 def of_view(scene, view) -> list:
     """The pairs of a Realistic ``view`` that meet over the slider (``Machine.touches``); another kind: []."""
-    from . import xviews
-    if view is None or view.kind != "REALISTIC":
+    from . import xview_places, xviews
+    if view is None or view.kind != "REALISTIC" or xviews.model(scene).target(scene, view) is None:
         return []
     got = known(scene, view)
     if got is not None:
@@ -281,7 +277,8 @@ def of_view(scene, view) -> list:
     mdl = xviews.model(scene)
     out, rays = [], 0
     if _round(mdl, mdl.target(scene, view)) or not _proven(scene, view, mdl):
-        m = Machine(scene, view, plan, off=_shown(scene, mdl))
+        its = xview_places.items(mdl, view.kind, plan, {})
+        m = Machine(scene, view, {it.ob.name: it.steps for it in its}, off=_shown(scene, mdl))
         out = m.touches(m.moves(lambda uid: [(1.0, wins.get(uid))]))
         rays = m.model.tests
     _C["key"], _C["touches"] = _key(scene, view), out
@@ -342,11 +339,11 @@ class Film:
     """One Explode to view step of a Realistic view: kept while the steps are built, looked at when the film is there
     (``check``: the machine as it stands at the step's first frame)."""
 
-    def __init__(self, view, label: str, plan: dict, wins: dict, frames: dict, a: float, z: float, f0, f1, go,
+    def __init__(self, view, label: str, steps: dict, wins: dict, frames: dict, a: float, z: float, f0, f1, go,
                  posed: bool):
-        """``frames``: window -> its first and last frame; ``go(share of the time) -> share of the way`` (the step's
+        """``steps``: {object name: ``Item.steps``}, the moves as they are keyed; ``frames``: window -> its first and last frame; ``go(share of the time) -> share of the way`` (the step's
         easing); ``posed``: earlier steps moved something – the machine is read at ``f0``, once it is built."""
-        self.view, self.label, self.plan, self.wins, self.frames = view.name, label, plan, wins, frames
+        self.view, self.label, self.steps, self.wins, self.frames = view.name, label, steps, wins, frames
         self.a, self.z, self.f0, self.f1, self.go, self.posed = a, z, f0, f1, go, posed
 
     def check(self, scene) -> list:
@@ -366,7 +363,7 @@ class Film:
         if not self.posed and not _round(mdl, mdl.target(scene, view)) and _proven(scene, view, mdl):
             STATS.update(film_rays=0)
             return []
-        m = Machine(scene, view, self.plan, now)
+        m = Machine(scene, view, self.steps, now)
         # tested the way the pieces leave, also when the step puts them together: a screw's thread is drawn into its
         # hole, and only a way out says which end leads
         back = self.z < self.a

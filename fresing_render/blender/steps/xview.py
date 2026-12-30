@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import contextlib
+
 from . import STATE, Kind, OnTimeLine
 
 
@@ -48,16 +50,19 @@ def bake(k, b, f0, f1) -> None:
     left = k.xviews_left = getattr(k, "xviews_left", None) or xview_places.Left(mdl)
     left.drop_moved(place_now, differs)
     stays = left.plan(without=plan)                    # (what an earlier view moved and this one does not: it stays there)
-    its = [it for it in xview_places.items(mdl, view.kind, {**stays, **plan}, {**left.spins(), **spins}, natural,
-                                           kinds={u: x for u, x in left.kinds().items() if u in stays})
-           if not it.ob.get(build.PROP_ROOT) and xview_places.moves(it) and any(u not in stays for _v, u in it.steps)]
+    with _as_it_stands(k, mdl):
+        its = left.keep(xview_places.items(mdl, view.kind, {**stays, **plan}, {**left.spins(), **spins}, natural,
+                                           kinds={u: x for u, x in left.kinds().items() if u in stays}))
+    its = [it for it in its if not it.ob.get(build.PROP_ROOT) and xview_places.moves(it)
+           and any(u not in stays for _v, u in it.steps)]
     frames = _frames([wins.get(u) for it in its for _v, u in it.steps if u not in stays], a, z, f0, max(f1, f0 + 1))
 
     def share_of(uid, at) -> float:
         return left.share(uid) if uid in stays else XV.share_at(wins.get(uid), at)
     film = None
     if view.kind == "REALISTIC" and its:
-        film = xview_touch.Film(view, block_label(b), plan, wins, frames, a, z, f0, max(f1, f0 + 1),
+        film = xview_touch.Film(view, block_label(b), {it.ob.name: [(d.copy(), u) for d, u in it.steps if u not in stays]
+                                                       for it in its}, wins, frames, a, z, f0, max(f1, f0 + 1),
                                 animation.ease_of(b), bool(k.jkeys or okeys))
     for it in its:
         ob = it.ob
@@ -86,9 +91,12 @@ def bake(k, b, f0, f1) -> None:
         else:
             # a key every frame, each at its eased place: a fastener that turns out along its thread (task 0480j), a
             # part with moves in more than one part of the slider (task 1000a: its own and its sub-assembly's)
-            nk = fb - fa if it.spin is None else min(
-                animation.XVIEW_TURN_KEYS, max(fb - fa, it.spin[2].turns * unscrew.STEPS_PER_TURN))
-            nk = max(1, int(math.ceil(nk)))
+            # – and on every whole frame: between two keys of a turn the part leaves its axis by as much as its own origin
+            # lies beside it (task 1000a: a nut swung 12 mm through its rod in the pictures)
+            m = 1
+            if it.spin is not None:
+                m = max(1, min(int(animation.XVIEW_TURN_KEYS / max(fb - fa, 1.0)),
+                               int(math.ceil(it.spin[2].turns * unscrew.STEPS_PER_TURN / max(fb - fa, 1.0)))))
             go = {p: animation.ease_of(b, (p[1] - p[0]) / fps) for p in parts}
 
             def share(uid, f):
@@ -98,12 +106,14 @@ def bake(k, b, f0, f1) -> None:
                 ga, gb = frames[w]
                 sa, sz = XV.share_at(w, a), XV.share_at(w, z)
                 return sa + (sz - sa) * (go[ga, gb](min(1.0, max(0.0, (f - ga) / (gb - ga)))) if (ga, gb) in go else 1.0)
-            at = sorted({fa + (fb - fa) * i / nk for i in range(nk)} | {f for p in parts for f in p if f < fb})
+            at = sorted({i / m for i in range(int(math.ceil(fa * m)), int(math.ceil(fb * m)))}
+                        | {f for p in parts for f in p if f < fb})
             for f in at:
                 _merge(keys, f, delta(lambda uid, f=f: share(uid, f)), "LINEAR", "AUTO")
         _merge(keys, fb, d1, "CONSTANT")
         ostate[ob.name] = left.stand[ob.name] = d1
         n += it.piece
+    left.played(its)
     for uid, (off, why) in plan.items():
         left.at[uid] = (off, why, spins.get(uid), view.kind, XV.share_at(wins.get(uid), z))
     if film is not None:                               # task 1000a: tested along the way as it is played
@@ -119,6 +129,30 @@ def bake(k, b, f0, f1) -> None:
     if not n:
         warnings.append(f"'{block_label(b)}': the view '{view.name}' moves no piece – press Explode in its "
                         "window")
+
+
+@contextlib.contextmanager
+def _as_it_stands(k, mdl):
+    """The joints for a moment as the steps before this one leave them: a sub-assembly on a raised boom leaves along the
+    boom as it stands then, as the Exploded views window shows it (task 1000a) – not as it stands at Build."""
+    import bpy
+
+    from .. import joints
+    was = {}
+    if mdl.carried():
+        for j in k.s.joints:
+            if not j.follows and j.name in k.jstate and abs(joints.get_value(j) - k.jstate[j.name]) > 1e-9:
+                was[j.name] = joints.get_value(j)
+                joints.set_value(j, k.jstate[j.name], use_limits=False)
+    if mdl.carried():                          # (the view put back a moment ago: its places are not worked out yet)
+        bpy.context.view_layer.update()
+    try:
+        yield
+    finally:
+        for name, v in was.items():
+            joints.set_value(k.s.joints[name], v, use_limits=False)
+        if was:
+            bpy.context.view_layer.update()
 
 
 def _together(k, b) -> list:

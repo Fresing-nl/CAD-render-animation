@@ -47,7 +47,7 @@ def summary(scene, view_name: str) -> tuple:
     view = scene.fresing.exploded_views.get(view_name) if view_name else None
     if view is None or view.kind != "REALISTIC":
         return 0, 0, instructions.no_order_words(view)
-    key = (xviews.model(scene).sig(), xviews._view_key(view))
+    key = _key(scene, view)
     got = _SUM.get(key)
     if got is not None:
         return got
@@ -64,10 +64,15 @@ def summary(scene, view_name: str) -> tuple:
     return got
 
 
+def _key(scene, view) -> tuple:
+    from . import xview_touch, xviews
+    return (xviews.model(scene).sig(), xviews._view_key(view), xview_touch.pose_key(scene))
+
+
 def meets(scene, view, steps) -> str:
     """The pairs that go through each other when the steps are played, each with its step ("" = none; task 1000a)."""
-    from . import freeways, xview_touch, xviews
-    key = (xviews.model(scene).sig(), xviews._view_key(view))
+    from . import freeways, xview_touch
+    key = _key(scene, view)
     if key in _MEET:
         return _MEET[key]
     piece = freeways._C["meta"].piece_of

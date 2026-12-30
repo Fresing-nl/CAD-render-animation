@@ -52,6 +52,8 @@ _S: dict = {
     "draw": None,            # draw handler
     "batch": {"key": None, "batch": None, "axis": None},
     "saved": None,           # round a save: what was shown
+    "lost": {},              # {uid: (name, touched, put)} – what an undo took out of the view (a redo brings it back)
+    "held": set(),           # names of the joints' holders a view held away in this project (HOME says which still are)
     "windows": {},           # {uid: (start, end)} – each piece's part of the slider (task 0480i: Realistic)
     "spins": {},             # {uid: Spin} – the fasteners that turn out along their thread (task 0480j)
 }
@@ -515,7 +517,55 @@ def _items(scene, p: dict, view, only: str | None = None) -> list:
 def _natural(ob) -> Matrix:
     """``ob``'s matrix_basis without the view: what it had before the view moved it, else what it has."""
     uid = uid_of(ob)
-    return _S["touched"][uid].copy() if uid in _S["touched"] and _ours(ob, uid) else ob.matrix_basis.copy()
+    if uid in _S["touched"] and _ours(ob, uid):
+        return _S["touched"][uid].copy()
+    m = ob.matrix_basis.copy()
+    was = _held(ob)
+    if was is not None:
+        m.translation = was
+    return m
+
+
+HOME = "fr_xv_home"          # task 1000a: on a joint's holder while a view shows: (its own location, the one the view gave it)
+
+
+def _held(ob):
+    """The own location of a joint's holder a view still holds away (None: no view does). Kept on the object, so Ctrl+Z
+    and redo bring it back together with the place itself (a redo left the holders off: 1.4 m on a luffing arm)."""
+    v = ob.get(HOME)
+    if v is None or len(v) != 6 or any(abs(ob.location[i] - v[3 + i]) > 1e-6 * (1.0 + abs(v[3 + i])) for i in range(3)):
+        return None
+    return Vector(v[:3])
+
+
+def _let_go(ob, back: bool = False) -> None:
+    """The view holds ``ob`` no more; ``back``: and it goes home."""
+    if HOME in ob:
+        was = _held(ob) if back else None
+        if was is not None:
+            ob.location = was
+        del ob[HOME]
+
+
+def hold(ob) -> None:
+    """``ob``'s ``HOME`` as the kept records say (after another view was shown for a moment)."""
+    uid = uid_of(ob)
+    if HOME not in ob:
+        return
+    if uid in _S["touched"] and _ours(ob, uid):
+        from . import idprops
+        idprops.store_array(ob, HOME, list(_S["touched"][uid].translation) + list(ob.location))
+    else:
+        del ob[HOME]
+
+
+def _let_all_go() -> None:
+    """Holders a view still holds away though nothing is known to be shown (a redo of a view that is not there now)."""
+    for name in list(_S["held"]):
+        ob = bpy.data.objects.get(name)
+        if ob is not None:
+            _let_go(ob, back=True)
+    _S["held"].clear()
 
 
 def _shares(shown: float):
@@ -881,12 +931,18 @@ def _object(mdl, uid: str):
     return ob if ob is not None else mdl.scene.objects.get(_S["names"].get(uid, uid))
 
 
-def _set_basis(ob, m: Matrix) -> None:
+def _set_basis(ob, m: Matrix, piece: bool = True) -> None:
+    """``piece``: a piece of the plan (its own place is the CAD file's); else a joint's holder or what goes along with
+    its sub-assembly: its own place is kept on it (``HOME``)."""
     uid = uid_of(ob)
     if uid not in _S["touched"] or not _ours(ob, uid):
-        _S["touched"][uid] = ob.matrix_basis.copy()      # where it stood before (CAD, or what moved it since)
-        _S["names"][uid] = ob.name
+        _S["touched"][uid] = _natural(ob) if not piece else ob.matrix_basis.copy()   # where it stood before (CAD, or
+        _S["names"][uid] = ob.name                                                   # what moved it since)
     _put_basis(ob, m)
+    if not piece:
+        from . import idprops
+        idprops.store_array(ob, HOME, list(_S["touched"][uid].translation) + list(ob.location))
+        _S["held"].add(ob.name)
     _S["put"][uid] = ob.matrix_basis.copy()                # as Blender keeps it (32-bit)
 
 
@@ -907,7 +963,7 @@ def show(scene, shown: float | None = None, view=None) -> int:
     # task 1000a: all worked out first, then placed – a joint's holders stand still, so nothing turns on the way
     for it, m in [(it, it.at(at)) for it in _items(scene, p, v)]:
         try:
-            _set_basis(it.ob, m)
+            _set_basis(it.ob, m, it.piece)
         except ReferenceError:
             continue
         now.add(it.uid)
@@ -918,6 +974,7 @@ def show(scene, shown: float | None = None, view=None) -> int:
             try:
                 if _ours(ob, uid):
                     _put_basis(ob, m)
+                _let_go(ob)
             except ReferenceError:
                 pass
         _S["put"].pop(uid, None)
@@ -938,6 +995,7 @@ def reset(scene) -> int:
         _S["names"].clear()
         _S["stand"] = None
         _S["batch"]["key"] = None
+        _let_all_go()
         return 0
     mdl = model(scene)
     n = 0
@@ -948,8 +1006,10 @@ def reset(scene) -> int:
                 if _ours(ob, uid):                     # moved by something else since: that place stays
                     _put_basis(ob, m)
                     n += 1
+                _let_go(ob)
             except ReferenceError:
                 pass
+    _let_all_go()
     _S["touched"].clear()
     _S["put"].clear()
     _S["names"].clear()
@@ -1110,7 +1170,7 @@ def move_piece(scene, uid: str, offset, store: bool = True, shown: float | None 
     p[uid] = (off.copy(), "moved")
     at = _shares(state().shown / 100.0 if shown is None else shown)
     for it, m in [(it, it.at(at)) for it in _items(scene, p, view, only=uid)]:
-        _set_basis(it.ob, m)                          # (task 1000a: the piece, and what a joint hangs on it)
+        _set_basis(it.ob, m, it.piece)                # (task 1000a: the piece, and what a joint hangs on it)
     if _S["plan"] is not None:
         if store:
             _S["key"] = _key(view, mdl, scene)
@@ -1405,6 +1465,8 @@ def _on_load(_dummy=None):
     _S["touched"].clear()
     _S["put"].clear()
     _S["names"].clear()
+    _S["held"].clear()
+    _S["lost"] = {}
     _S["stand"] = None
     _S["drag"] = None
     _S["outline"].clear()
@@ -1473,7 +1535,7 @@ def _on_undo(_dummy=None):
     _S["batch"]["key"] = None
     _S["drag"] = None
     _S["stand"] = None
-    if not _S["touched"]:
+    if not _S["touched"] and not _back_again():
         forget()
         STATS["undo"] = "nothing shown"
         return
@@ -1497,10 +1559,33 @@ def _on_undo(_dummy=None):
         STATS["undo_s"] = time.perf_counter() - t
 
 
+def _lose(uids) -> None:
+    """An undo took these pieces out of the view: a redo may bring them back (``_back_again``)."""
+    _S["lost"] = {uid: (_S["names"].get(uid, uid), _S["touched"][uid], _S["put"][uid]) for uid in uids
+                  if uid in _S["touched"] and uid in _S["put"]}
+
+
+def _back_again() -> bool:
+    """A redo put back what an undo had taken out of the view: the pieces are the view's again, each with its own place
+    (task 1000a: without this the exploded place was then taken for the piece's own)."""
+    lost = _S["lost"]
+    moved = [(name, put) for name, was, put in lost.values() if (was.translation - put.translation).length > 1e-6][:16]
+    if not any((o := bpy.data.objects.get(name)) is not None and _stands(o, put) for name, put in moved):
+        return False
+    obs = {o.name: o for o in bpy.data.objects} if len(lost) > 16 else bpy.data.objects
+    for uid, (name, was, put) in lost.items():
+        ob = obs.get(name)
+        if ob is not None and _stands(ob, put):
+            _S["touched"][uid], _S["put"][uid], _S["names"][uid] = was, put, name
+    _S["lost"] = {}
+    return True
+
+
 def _undo_relaid(scene, view) -> None:
     """The undo changed the view's rows or moved its pieces: which pieces stand where that moment's plan puts them."""
     forget()
     if view is None:                                       # the view is gone at that moment: nothing is the view's
+        _lose(_S["touched"])
         _S["touched"].clear()
         _S["put"].clear()
         _S["names"].clear()
@@ -1515,8 +1600,10 @@ def _undo_relaid(scene, view) -> None:
         win = 1.0
     from . import xview_places
     kept = _S["touched"]
-    its = xview_places.items(mdl, view.kind, p, _S["spins"], lambda ob: (kept[uid_of(ob)] if uid_of(ob) in kept
-                                                                         else ob.matrix_basis).copy())
+
+    def own(ob):
+        return kept[uid_of(ob)].copy() if uid_of(ob) in kept else _natural(ob)
+    its = xview_places.items(mdl, view.kind, p, _S["spins"], own)
     best, best_n, wi = None, 0, None
     for share in dict.fromkeys((win, _S.get("shown", 1.0), 1.0)):
         if share <= 0.0:
@@ -1528,17 +1615,17 @@ def _undo_relaid(scene, view) -> None:
     keep = set()
     if best is not None:
         for it in its:
-            new = it.uid not in kept                         # (redo of a move that placed it first)
-            if new and not it.piece:                         # a joint's holder: back by what the view moves it
-                kept[it.uid] = it.ob.matrix_basis @ it.at(wi).inverted_safe() @ it.ob.matrix_basis
-            elif not _stands(it.ob, it.at(wi)):
+            if not _stands(it.ob, it.at(wi)):
                 continue
-            elif new:
+            if it.uid not in kept:                           # (redo of a move that placed it first)
                 kept[it.uid] = it.base.copy()
             keep.add(it.uid)
             _S["names"][it.uid] = it.ob.name
             _S["put"][it.uid] = it.ob.matrix_basis.copy()
-    for uid in [u for u in _S["touched"] if u not in keep]:
+    gone = [u for u in _S["touched"] if u not in keep]
+    if gone:                                               # (looked at only once nothing of the view stands)
+        _lose(gone)
+    for uid in gone:
         _S["touched"].pop(uid, None)
         _S["put"].pop(uid, None)
         _S["names"].pop(uid, None)

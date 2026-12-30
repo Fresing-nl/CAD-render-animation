@@ -219,6 +219,7 @@ class Left:
         self.mdl = mdl
         self.at: dict = {}                 # piece -> (offset, why, spin, kind, share)
         self.stand: dict = {}              # object name -> the delta a view gave it
+        self.ways: dict = {}               # (object name, piece) -> the way as it was played
 
     def drop_moved(self, now, differs) -> None:
         """Pieces another step has moved since (Go to pose, a sequence) are no view's any more. ``now(ob)`` = the delta."""
@@ -226,6 +227,17 @@ class Left:
             ob = self.mdl.by_uid.get(uid)
             if ob is None or (ob.name in self.stand and differs(now(ob), self.stand[ob.name], 1e-7)):
                 del self.at[uid]
+
+    def keep(self, its: list) -> list:
+        """The ``Item``s with the ways of the pieces that stand away already as they were played: worked out again with a
+        joint moved since, a piece would jump."""
+        for it in its:
+            it.steps = [(self.ways.get((it.ob.name, u), d) if u in self.at and self.at[u][4] > 0.0 else d, u)
+                        for d, u in it.steps]
+        return its
+
+    def played(self, its: list) -> None:
+        self.ways.update({(it.ob.name, u): d.copy() for it in its for d, u in it.steps})
 
     def plan(self, without=()) -> dict:
         return {u: e[:2] for u, e in self.at.items() if u not in without}
@@ -244,12 +256,36 @@ def moves(it: Item) -> bool:
     return any(d.length > TINY for d, _u in it.steps)
 
 
-def world_offsets(its: list) -> dict:
-    """{object name: [(world vector at 100 %, uid)]} of the items – for the check along the way."""
-    out = {}
-    for it in its:
-        m = it.ob.matrix_parent_inverse.to_3x3()
-        if it.ob.parent is not None:
-            m = _rot(it.ob.parent) @ m
-        out[it.ob.name] = [(np.array(m @ d), u) for d, u in it.steps]
-    return out
+SAME = 1e-5                  # m: two moves are one (Blender's places are 32-bit numbers)
+
+
+def world_ways(steps: dict):
+    """object -> ((uid, world vector at 100 %), …): how the view moves it, its own steps and those of all it hangs on.
+    ``steps`` = {object name: ``Item.steps``}. For the check along the way: what is tested is what is played."""
+    got: dict = {}
+    one: dict = {}                         # uid -> the vectors met (parts that go as one get the very same)
+
+    def same(uid, v):
+        for w in one.setdefault(uid, []):
+            if np.abs(w - v).max() <= SAME:
+                return w
+        one[uid].append(v)
+        return v
+
+    def ways(ob) -> tuple:
+        if ob is None:
+            return ()
+        if ob.name in got:
+            return got[ob.name]
+        out = ways(ob.parent)
+        if ob.name in steps:
+            m = ob.matrix_parent_inverse.to_3x3()
+            if ob.parent is not None:
+                m = _rot(ob.parent) @ m
+            add = {u: v.copy() for u, v in out}
+            for d, u in steps[ob.name]:
+                add[u] = add.get(u, 0.0) + np.array(m @ d)
+            out = tuple(sorted(((u, same(u, v)) for u, v in add.items() if np.abs(v).max() > SAME), key=lambda x: x[0]))
+        got[ob.name] = out
+        return out
+    return ways
