@@ -946,7 +946,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1000b | **A parts list that counts everything**: light copies (0996c) | second AI | GPT-6.3 Astra · Medium | built, read by the lead: good, green (52618843917), **queued** 29 Dec – `task/1000b-parts-list-counts` | tasks/1000-what-the-evening-of-29-dec-found.md |
 | 1000c | **What goes to a customer: e-mail clip, brochure picture** (0996e, h) | second AI | GPT-6.3 Astra · Medium | built, read by the lead: good, green (52618614568), **queued** 29 Dec – `task/1000c-what-the-customer-gets` | tasks/1000-what-the-evening-of-29-dec-found.md |
 | 1000d | **Size and room of a vehicle with its load** (0996f) | second AI | GPT-6.3 Astra · Medium | built, read by the lead: good, green (52618717656), **queued** 30 Dec – `task/1000d-size-with-load` | tasks/1000-what-the-evening-of-29-dec-found.md |
-| 1000e | **Transporter and Remove set, second lot** (0998c) | worker (0999b's chat) | Opus · High | **open – can go on now** in 0999b's chat (30 Dec), from 0999b's finished branch `claude/affectionate-franklin-ifbdcm` (green, queued) – `tasks/answers/2026-12-30.md`, "From a finished branch" | tasks/1000-what-the-evening-of-29-dec-found.md |
 | 1000f | **CNC: the rotary table is no motor** (0996a) | second AI | GPT-6.3 Astra · Medium | built, one stored list and the report are missing – `tasks/answers/2026-12-30.md` – `task/1000f-axes-tool-first`; its chat goes on after the reset | tasks/1000-what-the-evening-of-29-dec-found.md |
 | 1000g | **Model update: moved and renamed keeps its work, and it is quick** (0996i, 0997d) | worker | Opus · High | open – after 0983 on `main` | tasks/1000-what-the-evening-of-29-dec-found.md |
 | 1000h | **A film that goes on: UV map, two folders, damaged notes, restart** (0998b, 0996k) | second AI | GPT-6.3 Astra · High | built, red by its own icon – `tasks/answers/2026-12-30.md` – `task/1000h-film-goes-on`; its chat goes on after the reset | tasks/1000-what-the-evening-of-29-dec-found.md |
@@ -997,6 +996,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1000e | **A scaled plate keeps its weight, a load with keys stays** (0998c) – open faces on a transporter count as 10 mm thick however they are scaled, so the overload warning stays; a load that follows a vehicle by one of Blender's own constraints stays at every frame when the vehicle or its set is removed, and the app names it; tasks/1000-what-the-evening-of-29-dec-found.md | train |
 | 0971 | **A film that goes on sees what is left** (0964's own list); tasks/0970-what-came-on-29-december.md | 0.2.729 |
 | 0985 | **Joints: a stroke or a turn that cannot be is said** (0977c); tasks/0982-what-the-large-reviews-found.md | 0.2.729 |
 | 0905d1 | **Passenger trains** – regional, intercity, double deck, high speed, coaches behind a locomotive, night train; seats, people and light inside; a train that swings out too far for its track in a bend is said; the owner's OK on the page 29 Dec; tasks/0905-trains-you-put-together.md | 0.2.729 |

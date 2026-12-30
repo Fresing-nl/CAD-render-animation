@@ -116,6 +116,6 @@ vehicle set, vehicle keep and machine load files, the guide's tests. Weighing 3,
 - On a moving ship a thing let loose that is no machine does not ride along any more, with keys or without. That was so before.
 - `boats._let_go` (a boat's part goes when the boat is changed) looks only at what hangs on the part, not at what follows it with a constraint. From reading the code, not tried; not this task's file.
 
-**Runs:** one `[full run]`, 52661655560.
+**Runs:** one `[full run]`, 52661655560 (commit 3efe7920): green on its first attempt, 21 min.
 
 **Model:** Opus · High, right for the constraints; the weight alone would have been Medium.
