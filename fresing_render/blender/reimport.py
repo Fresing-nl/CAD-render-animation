@@ -27,7 +27,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
-from ..core import places
+from ..core import places, ral
 from ..core.words import plural
 from . import build, faces, joints, logic, states, tree_maps
 from ..core import units_text as ut
@@ -89,6 +89,8 @@ def records(objs) -> list[dict]:
             "name": ob.get(build.PROP_NAME, ob.name),       # as it was (a kept object takes the new name later)
             "pos": pos,
             "centre": centre,
+            "turn": cad_matrix(ob).to_3x3(),
+            "mat": cad_matrix(ob),                      # task 1000g: places inside its assembly
         })
     return out
 
@@ -113,13 +115,77 @@ def _shape(ob):
     return (len(ob.data.polygons),) + tuple(round((b - a) * 10000) for a, b in zip(lo, hi))
 
 
+def _beside(o: dict, n: dict) -> float:
+    """How far apart two records are that have the same origin: their middles and how they are turned (task 0857g: blades or links
+    drawn as one part turned round the mast all have the origin on it, and were paired by the last bit of a number)."""
+    a, b = o.get("turn"), n.get("turn")
+    turned = 0.0 if a is None or b is None else sum((u - v).length_squared for u, v in zip(a, b)) ** 0.5
+    return (o.get("centre", o["pos"]) - n.get("centre", n["pos"])).length + turned
+
+
+PAIRS_AT_ONCE = 1_000_000       # up to here every pair is looked at (with numpy), above it the 8 nearest of each
+
+
+def _same_spot(olds: list[dict], news: list[dict], at: str) -> list[tuple[float, int, int]]:
+    """Task 1000g: the pairs that stand in exactly the same place, middle and turn – most of any group in most updates.
+    They come first in ``_candidates``' order (distance 0, nothing beside), the first free new one for each old one."""
+    def key(r):
+        turn = r.get("turn")
+        return (tuple(r.get(at, r["pos"])), tuple(r.get("centre", r["pos"])),
+                None if turn is None else tuple(v for row in turn for v in row))
+    free: dict = {}
+    for j in range(len(news) - 1, -1, -1):
+        free.setdefault(key(news[j]), []).append(j)
+    out = []
+    for i, o in enumerate(olds):
+        js = free.get(key(o))
+        if js:
+            out.append((0.0, i, js.pop()))
+    return out
+
+
+def _ranked(olds: list[dict], news: list[dict], at: str) -> list[tuple[float, int, int]]:
+    """Every pair, nearest first: the distance to 0.01 mm, then ``_beside``, then the exact distance and the order."""
+    n_o, n_n = len(olds), len(news)
+
+    def arr(recs, get):
+        return np.array([get(r) for r in recs], dtype=np.float32)
+
+    def apart(a, b):
+        d = (a[:, None, :] - b[None, :, :]).astype(np.float64)
+        return np.sqrt((d * d).sum(axis=2))
+    dist = apart(arr(olds, lambda r: tuple(r.get(at, r["pos"]))), arr(news, lambda r: tuple(r.get(at, r["pos"]))))
+    beside = apart(arr(olds, lambda r: tuple(r.get("centre", r["pos"]))),
+                   arr(news, lambda r: tuple(r.get("centre", r["pos"]))))
+    if all(r.get("turn") is not None for r in olds) and all(r.get("turn") is not None for r in news):
+        def turn(r):
+            return [v for row in r["turn"] for v in row]
+        beside = beside + apart(arr(olds, turn), arr(news, turn))
+    dist, beside = dist.reshape(-1), beside.reshape(-1)
+    order = np.lexsort((np.arange(n_o * n_n), dist, beside, np.round(dist, 5)))
+    return list(zip(dist[order].tolist(), (order // n_n).tolist(), (order % n_n).tolist()))
+
+
 def _candidates(olds: list[dict], news: list[dict], k: int = 8, at: str = "pos") -> list[tuple[float, int, int]]:
     """(distance, old index, new index) pairs, nearest first. Big groups (1,000 identical bolts)
-    use a k-d tree and only the k nearest neighbours instead of every pair. ``at``: which place is compared."""
+    use a k-d tree and only the k nearest neighbours instead of every pair. ``at``: which place is compared.
+
+    Task 1000g: what did not move is paired straight away (``_same_spot``); only the rest is ranked. (The k-d tree for
+    small groups too would be as quick, but it offers any 8 of 20 links drawn round one origin: task 0857g.)"""
+    first = _same_spot(olds, news, at)
+    if first:
+        used_o, used_n = {i for _d, i, _j in first}, {j for _d, _i, j in first}
+        io = [i for i in range(len(olds)) if i not in used_o]
+        jn = [j for j in range(len(news)) if j not in used_n]
+        if not io or not jn:
+            return first
+        return first + [(d, io[i], jn[j]) for d, i, j in
+                        _candidates([olds[i] for i in io], [news[j] for j in jn], k, at)]
+    if len(olds) * len(news) <= PAIRS_AT_ONCE:
+        return _ranked(olds, news, at)
+
     def p(r):
         return r.get(at, r["pos"])
-    if len(olds) * len(news) <= 40000:
-        return sorted(((p(o) - p(n)).length, i, j) for i, o in enumerate(olds) for j, n in enumerate(news))
     from mathutils.kdtree import KDTree
     tree = KDTree(len(news))
     for j, n in enumerate(news):
@@ -129,12 +195,17 @@ def _candidates(olds: list[dict], news: list[dict], k: int = 8, at: str = "pos")
     for i, o in enumerate(olds):
         for _co, j, dist in tree.find_n(p(o), min(k, len(news))):
             cand.append((dist, i, j))
-    cand.sort()
+    cand.sort(key=lambda c: (round(c[0], 5), _beside(olds[c[1]], news[c[2]]), *c))
     return cand
 
 
-def match(old: list[dict], new: list[dict], move_tolerance: float = 0.005) -> list[tuple[dict, dict]]:
-    """Pair old and new records. Returns [(old, new)]."""
+def match(old: list[dict], new: list[dict], move_tolerance: float = 0.005, answers: dict | None = None,
+          ask: list | None = None) -> list[tuple[dict, dict]]:
+    """Pair old and new records. Returns [(old, new)].
+
+    Task 1000g: ``answers`` – what the user said, {old part ID: new part ID, "" = gone} (without scope) – come first and
+    so decide what hangs on them. ``ask`` gets what still fits two new ones equally well and was not paired:
+    {"old": record, "new": [records]} (``own_place``)."""
     pairs: list[tuple[dict, dict]] = []
     used_old: set[int] = set()
     used_new: set[int] = set()
@@ -143,6 +214,18 @@ def match(old: list[dict], new: list[dict], move_tolerance: float = 0.005) -> li
         pairs.append((o, n))
         used_old.add(id(o))
         used_new.add(id(n))
+
+    if answers:
+        news_of = {build.unscoped(n["uid"] or ""): n for n in new}
+        for o in old:
+            to = answers.get(build.unscoped(o["uid"] or ""))
+            if to == "":
+                used_old.add(id(o))
+            elif to is not None and to in news_of and id(news_of[to]) not in used_new \
+                    and news_of[to]["kind"] == o["kind"]:
+                take(o, news_of[to])
+                if o["leaf"] != news_of[to]["leaf"]:
+                    o["renamed"] = "said"
 
     # 1. occurrence names
     def by(key, recs):
@@ -157,7 +240,7 @@ def match(old: list[dict], new: list[dict], move_tolerance: float = 0.005) -> li
     gb = by(lambda r: (r["kind"], r["key_a"]) if r["key_a"] else None, new)
     for k, olds in ga.items():
         news = gb.get(k, [])
-        if len(olds) == 1 and len(news) == 1:
+        if len(olds) == 1 and len(news) == 1 and id(olds[0]) not in used_old and id(news[0]) not in used_new:
             take(olds[0], news[0])
 
     # 1b. names the mesh reader made (piece numbers, "Node 3") shift when a piece is added or removed: those match
@@ -174,13 +257,29 @@ def match(old: list[dict], new: list[dict], move_tolerance: float = 0.005) -> li
         # an assembly whose own name the reader made ("Node 5") says nothing by its name, and its origin is mostly
         # the model's: "the same place" paired the wrong groups once one was added or removed (0147 row 3). Those
         # pair only through their parts (``_made_assemblies``).
-        return [r for r in recs if id(r) not in used and not (r.get("made_self") and r["kind"] != "part")]
+        return [r for r in recs if id(r) not in used and not (r.get("made_self") and r["kind"] != "part")
+                and (inside is None or id(r) not in inside.held)]
     def by_leaf(r):
         return (r["kind"], r["leaf"])
     leaf_old = _leaf_counts(old)
     leaf_new = _leaf_counts(new)
-    for key, tol in ((made, move_tolerance), (lambda r: (r["kind"], r["key_b"]), None),
-                     (by_leaf, move_tolerance), (renamed, move_tolerance)):
+    # task 1000g: assemblies first, then what is in each by its name and place inside it (an assembly that moved)
+    inside = None
+    open_: list = []
+    if all("ob" in x and "mat" in x for x in old + new):
+        from . import own_place
+        inside = own_place.Matcher(old, new, take, used_old, used_new, open_)
+
+    def path(r):
+        return r["kind"], r["key_b"]
+    for key, tol in ((made, move_tolerance), (path, None), (by_leaf, move_tolerance), (renamed, move_tolerance)):
+        if inside is not None and key is path:
+            inside.seed(pairs)
+            inside.assemblies()
+            inside.same_names()
+        elif inside is not None and key is renamed:
+            inside.seed(pairs)
+            inside.new_names()
         go = by(key, free(old, used_old))
         gn = by(key, free(new, used_new))
         for k, olds in go.items():
@@ -224,6 +323,11 @@ def match(old: list[dict], new: list[dict], move_tolerance: float = 0.005) -> li
     _split_pairs(old, new, take, used_old, used_new)
     _renamed_splits(old, new, pairs, take, used_old, used_new)
     _merged_pairs(old, new, take, used_old, used_new)
+    if ask is not None:
+        for q in open_:
+            left = [n for n in q["new"] if id(n) not in used_new]
+            if id(q["old"]) not in used_old and left:
+                ask.append({"old": q["old"], "new": left})
     return pairs
 
 
@@ -679,7 +783,7 @@ def _made_root(old_recs, new_root, pairs) -> list[tuple[dict, dict]]:
     if 2 * count <= under:
         return []                          # the new root's parts came from many groups: none of them is it
     ro = next(r for r in old_recs if id(r) == best)
-    return [(ro, {"ob": new_root, "kind": "assembly"})]
+    return [(ro, {"ob": new_root, "kind": "assembly", "mat": Matrix.Identity(4)})]      # (the root's place in the CAD pose)
 
 
 def _model_objects_of(root, tree) -> list:
@@ -762,6 +866,67 @@ def _node_obs(prep) -> tuple:
     return obs, root
 
 
+def _keep_unread(scene, prep, old_root, answers=None) -> None:
+    """Task 0983 (finding 6): parts of the new file the mesher could not read. The old part stays: its mesh stands for
+    the one that is missing, so the pair keeps its object like any unchanged part (it was made an empty and the old
+    shape deleted, reported as "kept"). ``RuntimeError`` when the old shape cannot stay by itself – it is in a
+    sub-assembly made one object, or split into its bodies: the update is refused before anything changed."""
+    from . import merged
+    if not prep.unread:
+        return
+    olds = _model_objects_of(old_root, logic.Tree(scene))
+    old_recs = records(olds)
+    nodes, _root = _node_obs(prep)
+    stuck = set()
+    inside = {build.unscoped(u) for r in old_recs if r.get("merged") for u in merged.member_uids(r["ob"])}
+    into = {k for mem in prep.plan.members.values() for k in mem} if prep.plan is not None else set()
+    had = {build.unscoped(r["uid"] or "") for r in old_recs}
+    for i in prep.unread:
+        uid = build.unscoped(prep.nodes[i]["uid"])
+        if uid in inside or (i in into and uid in had):
+            stuck.add(i)
+    for o, n in match(old_recs, records(nodes), answers=answers):
+        i = n["ob"].index
+        if i not in prep.unread:
+            continue
+        ob = o["ob"]
+        if o.get("from_bodies") or ob.get("fr_merged"):
+            stuck.add(i)
+        elif ob.type == "MESH" and ob.data is not None and i not in into:
+            prep.mesh_blocks.setdefault(prep.nodes[i]["mesh"], ob.data)
+            if not prep.nodes[i].get("color") and ob.get(build.PROP_COLOR):        # (the colour came from its faces)
+                prep.nodes[i] = dict(prep.nodes[i], color=ral.hex_to_rgb(ob[build.PROP_COLOR]))
+    if stuck:
+        names = sorted({prep.nodes[i]["name"] for i in stuck}, key=str.lower)
+        raise RuntimeError(f"{_some(names)} could not be read from the new file, and the old shape cannot stay on its "
+                           "own: it is part of a sub-assembly made one object, or split into its bodies (Import "
+                           "settings)")
+
+
+def _some(names: list) -> str:
+    return ", ".join(names[:SHOWN]) + (f" … and {len(names) - SHOWN} more" if len(names) > SHOWN else "")
+
+
+def _unread_report(prep, pairs, new_recs) -> tuple:
+    """Task 0983: (the part IDs that could not be read, how many of the pairs they are, notes that name them)."""
+    if not prep.unread:
+        return set(), 0, []
+    name_of = {build.scoped(prep.nodes[i]["uid"], prep.scope): prep.nodes[i]["name"] for i in prep.unread}
+    uids = set(name_of)
+    stayed = [r["ob"].get(build.PROP_UID) for r in new_recs         # (a new copy of it shows the old shape too)
+              if r["ob"].type == "MESH" and r["ob"].get(build.PROP_UID) in uids]
+    empty = [u for u in name_of if u not in set(stayed)]
+    paired = sum(1 for _o, n in pairs if n["kind"] == "part" and n["ob"].get(build.PROP_UID) in uids)
+    notes = []
+    for ids, what in ((stayed, (", the old one stays", ", the old ones stay")),
+                      (empty, (" and is not shown", " and are not shown"))):
+        names = sorted({name_of[u] for u in ids}, key=str.lower)
+        if names:
+            notes.append(f"{plural(len(ids), 'part')} could not be read from the new file{what[len(ids) > 1]}: "
+                         f"{_some(names)}. Update again to try once more")
+    return uids, paired, notes
+
+
 def _keepable(ob_old, node) -> bool:
     """May the old object stand for this node (task 0345)? A part when it keeps its very mesh (the build took it from
     the old revision: same shape, same faces – ``build._same_mesh``), an assembly when both are plain empties. Never a
@@ -825,6 +990,53 @@ def _kept(pairs, old_root, root_node) -> dict:
     return out
 
 
+# what an import, its sort and the eye write on a part – nothing of it belongs to the shape the part has
+_BARE_KEYS = {build.PROP_UID, build.PROP_NAME, build.PROP_KIND, build.PROP_COLOR, build.PROP_CAD_MATERIAL,
+              build.PROP_INSTANCE, build.PROP_CAD_BASIS, build.PROP_REST_BASIS, build.PROP_MADE_NAME, "fr_group",
+              "fr_group_manual", "fr_hidden", "fr_id"}
+
+
+def _reshaped(scene, pairs, keep: dict) -> dict:
+    """{node: old object} for parts with another shape that still keep their object (task 1000g): it gets the new mesh
+    (``_give_meshes``). Making a new object and deleting the old one leaves Blender some fifteen notices a part, and
+    every deletion walks them all: 7,500 of 25,000 parts took 90 s of the update's 120.
+
+    Only a **bare** part, one nothing hangs on but its group, its eye and its ID: no other property, nothing painted or
+    stuck on, no modifier, constraint, animation or child, and nothing in the project that points at it except its
+    collections and its row in 2 Structure. Everything else goes the way it went: a new object beside the old one, and
+    each module carries its own work from one to the other."""
+    taken = {ob.as_pointer() for ob in keep.values()}
+    todo = []
+    for o, n in pairs:
+        ob, node = o["ob"], n["ob"]
+        if (o["kind"] != "part" or not isinstance(node, _NodeOb) or node in keep or ob.as_pointer() in taken
+                or node.get(build.PROP_KIND) != "part" or node.data is None or ob.type != "MESH" or ob.data is None
+                or ob.library is not None or ob.data.library is not None or ob.data == node.data):
+            continue
+        if (not _BARE_KEYS.issuperset(ob.keys()) or len(ob.modifiers) or len(ob.constraints)
+                or ob.animation_data is not None or ob.data.shape_keys is not None or len(ob.vertex_groups)
+                or len(ob.fresing_decals) or len(ob.fresing_screens) or faces._worth_keeping(ob.data, [ob])):
+            continue
+        taken.add(ob.as_pointer())
+        todo.append((node, ob))
+    if not todo:
+        return {}
+    maps = tree_maps.Maps()
+    rows: dict = {}
+    for sc in bpy.data.scenes:
+        for it in sc.fresing.tree:
+            if it.obj is not None:
+                rows[it.obj.name] = rows.get(it.obj.name, 0) + 1
+    return {node: ob for node, ob in todo
+            if ob.users == len(maps.collections(ob)) + rows.get(ob.name, 0) and not maps.children(ob)}
+
+
+def _give_meshes(reshaped: dict) -> None:
+    for node, ob in reshaped.items():
+        ob.data = node.data
+        faces.link_slots(ob)
+
+
 def _plain(v):
     if hasattr(v, "to_dict"):
         return v.to_dict()
@@ -840,8 +1052,9 @@ class _Kept:
     name): whatever a step or another module's hook writes there. The review found two such keys outside a fixed
     list (``fr_file_basis``, exclusion)."""
 
-    def __init__(self, objs, root):
+    def __init__(self, objs, root, reshaped=()):
         self.rows = []
+        self.shapes = [(ob, ob.data, [(sl.link, sl.material) for sl in ob.material_slots]) for ob in reshaped]
         for ob in objs:
             props = {k: _plain(ob[k]) for k in ob.keys()}
             self.rows.append((ob, ob.parent, ob.matrix_parent_inverse.copy(), ob.matrix_basis.copy(),
@@ -867,6 +1080,17 @@ class _Kept:
         """The CAD matrix the kept object had before this update (None: not kept)."""
         v = self.by_ptr.get(ob.as_pointer(), {}).get(build.PROP_CAD_BASIS)
         return build.list_to_mat(v) if v is not None and len(v) == 16 else None
+
+    def shapes_back(self) -> None:
+        """Task 1000g: the parts that kept their object and got a new mesh take their old one again."""
+        for ob, me, slots in self.shapes:
+            if not _alive(ob) or not _alive(me):
+                continue
+            ob.data = me
+            for sl, (link, mat) in zip(ob.material_slots, slots):
+                sl.link = link
+                if link == "OBJECT":
+                    sl.material = mat
 
     def restore(self) -> None:
         flips = [(r[0], r[10]) for r in self.rows if _alive(r[0]) and r[10] is not None and r[0].hide_render != r[10]]
@@ -1016,6 +1240,10 @@ class _State:
         self.kept = None                       # task 0345: the old objects it keeps (``_Kept``), for a way back
         self.created: list = []                # task 0345: the objects it made
         self.gone = None                       # task 0345: the old objects it does not keep (``_Gone``)
+        self.family = None                     # task 1000g: which old part is in which (``own_place.Family``)
+        self.lives = set()                     # … assemblies that are gone while parts of theirs are still there
+        self.own: list = []                    # … what was on the parts that are gone (``update_losses.own_work``)
+        self.hanging: list = []                # … and what named them (``update_losses._hanging``)
 
 
 def _set_aside(scene, old_collections, old_names: set) -> list:
@@ -1097,13 +1325,14 @@ def keeps_objects(prep, old_root) -> bool:
             and getattr(old_root, "library", None) is None)
 
 
-def update_model(context, old_root, cache_dir: str, copies: bool = True) -> dict:
+def update_model(context, old_root, cache_dir: str, copies: bool = True, answers: dict | None = None) -> dict:
     """Replace ``old_root`` by the model in ``cache_dir``, keeping all work (``_update_model``). An exploded view shown
-    now is put aside first – its places are worked out, never the model's own (task 0480c) – and shown again after."""
+    now is put aside first – its places are worked out, never the model's own (task 0480c) – and shown again after.
+    ``answers`` (task 1000g): which old part is which new one, as the user picked it before (``update_ask``)."""
     from . import xviews
     shown = xviews.put_aside(context.scene)
     try:
-        out = _update_model(context, old_root, cache_dir, copies)
+        out = _update_model(context, old_root, cache_dir, copies, answers)
         from . import maker_cranes
         maker_cranes.machine_changed(context.scene)      # task 0834b: Lift and move ends over the new revision
         return out
@@ -1111,7 +1340,7 @@ def update_model(context, old_root, cache_dir: str, copies: bool = True) -> dict
         xviews.show_again(context.scene, shown)
 
 
-def _update_model(context, old_root, cache_dir: str, copies: bool = True) -> dict:
+def _update_model(context, old_root, cache_dir: str, copies: bool = True, answers: dict | None = None) -> dict:
     """Replace ``old_root`` by the model in ``cache_dir``, keeping all work. Returns a summary.
 
     Task 0293: a whole model that was copied (or a copy of one) updates the other models of its copy group too
@@ -1149,6 +1378,8 @@ def _update_model(context, old_root, cache_dir: str, copies: bool = True) -> dic
                              reuse=pool,
                              merge=import_settings.merge_for(cache_dir, import_settings.stored_dict(old_root)),
                              split=split)
+        _keep_unread(scene, prep, old_root, answers)      # task 0983: what could not be read keeps its old shape
+        read = prep
         if keeps_objects(prep, old_root):
             new_root = None                      # task 0345: the objects come once the old ones are paired
         else:                                    # every object new (as before 0345); in the scene once the old
@@ -1161,12 +1392,14 @@ def _update_model(context, old_root, cache_dir: str, copies: bool = True) -> dic
     clock.lap("build new" if new_root is not None else "meshes new")
     st = _State(old_root, new_root, before)
     st.prep = prep
+    st.read = read
     st.clock = clock
     from . import import_settings                # task 0340: the old model's import settings, read while it is there
     st.import_old = import_settings.stored_dict(old_root)
     if st.import_old and split.get("names") is not None:       # task 0760: a part split by hand, renamed: its choice
         st.import_old = dict(st.import_old, split_names=dict(split["names"]))     # under the new name too
     st.cache_dir = cache_dir
+    st.answers, st.ask = answers, []             # task 1000g
     from . import vessel_motion
     with vessel_motion.at_rest(scene):           # task 0085: joints are rebuilt from world places on a still sea
         try:
@@ -1204,9 +1437,18 @@ def _update_model(context, old_root, cache_dir: str, copies: bool = True) -> dic
         label = other.get(build.PROP_NAME, other.name)
         keep = [(x.text, x.uid) for x in scene.fresing.report_new], [(x.text, x.uid) for x in scene.fresing.report_missing], \
             [(x.text, x.uid) for x in scene.fresing.report_notes]
-        try:
-            update_model(context, other, cache_dir, copies=False)
+        own: list = []                           # task 0983: what the report says of this copy alone (its own
+        try:                                     # joints, labels, welds that lost their part; parts only it had)
+            update_model(context, other, cache_dir, copies=False, answers=answers)
             n = f"The copy '{label}' was updated too"
+            said = {text for text, _uid in keep[2]}
+            own = [x.text for x in scene.fresing.report_notes if x.text not in said]
+            for lines, was, word in ((scene.fresing.report_missing, keep[1], "missing"),
+                                     (scene.fresing.report_new, keep[0], "new")):
+                known = {(text, build.unscoped(uid)) for text, uid in was}
+                more = [x.text for x in lines if (x.text, build.unscoped(x.uid)) not in known]
+                if more:
+                    own.append(f"{plural(len(more), 'part')} {word}: {_some(more)}")
         except UpdateFailed as exc:
             n = f"The copy '{label}' could not follow: {exc}"
         s = scene.fresing                        # the report stays the first model's, with a line per copy
@@ -1222,9 +1464,10 @@ def _update_model(context, old_root, cache_dir: str, copies: bool = True) -> dic
         for text, uid in keep[2]:
             line = s.report_notes.add()
             line.text, line.uid = text, uid
-        s.report_notes.add().text = n
+        for n in [n] + [f"Copy '{label}': {line}" for line in own]:
+            s.report_notes.add().text = n
+            out["notes"].append(n)
         s.report_title = title
-        out["notes"].append(n)
     return out
 
 
@@ -1252,6 +1495,154 @@ def _merge_report(old_recs, new_recs, new_parts, missing) -> tuple:
     return new_parts, missing, notes
 
 
+def _hangs_on_gone(scene, st, old_recs, pairs, deltas) -> None:
+    """Task 1000g: right after the pairing, while the old model is whole: what is on the parts without a new one, for the
+    report (``_lost_notes``), and where the joints' axes go when only the parts of an assembly moved."""
+    from . import own_place, update_losses
+    st.family = own_place.Family(old_recs)
+    st.specs = _axes_along(st.specs, old_recs, pairs, st.family, st.old_root)
+    did = {id(o) for o, _n in pairs}
+    gone = [r for r in old_recs if id(r) not in did]
+    if not gone:
+        return
+    obs = [r["ob"] for r in gone]
+    st.lives = update_losses.with_living_parts(pairs, st.family)
+    st.own = update_losses.own_work(scene, obs, moved={r["ob"].name for r in gone if r["uid"] in deltas})
+    st.hanging = update_losses._hanging(scene, obs)
+
+
+def _axes_along(specs, old_recs, pairs, fam, root):
+    """Task 1000g: the joints' specs with their axes where the parts went, in two cases an axis used to stay behind:
+
+    * it sits on an assembly (or the model) whose own place stayed while what is in it went the same way: the export wrote
+      the move into the parts. Parts this joint does not move have to say so – a door that was moved in its cabinet is no
+      reason to move the hinge;
+    * the part it sits on is gone: the axis went with the parts it moves.
+
+    A part only counts with its shape unchanged and its middle gone the same way as its origin: an origin put elsewhere in
+    the CAD moves nothing."""
+    if not specs:
+        return specs
+    new_of = {id(o): n for o, n in pairs}
+    by_uid = {r["uid"]: r for r in old_recs}
+    top = root.get(build.PROP_UID)
+    here = root.matrix_world.copy()                       # the specs' places are the world's, the records' the model's own
+
+    def off(a, b) -> float:
+        return max(abs(x - y) for u, v in zip(a, b) for x, y in zip(u, v))
+
+    def went(parts):
+        """The one motion most of these parts – and every one still to be found – made, None: none, or not known."""
+        way, n_same = None, 0
+        for o in parts:
+            n = new_of.get(id(o))
+            if n is None or not o.get("shape") or n.get("shape") != o["shape"]:
+                continue
+            m = n["mat"] @ o["mat"].inverted_safe()
+            if (m @ o["centre"] - n["centre"]).length > own_place_tol or (
+                    (n["centre"] - o["centre"]).length <= own_place_tol and off(m, Matrix.Identity(4)) > 1e-5):
+                return None                               # its origin moved in the CAD, the part did not (so)
+            if way is not None and off(way, m) > 1e-4:
+                return None
+            way = way or m
+            n_same += 1
+        return way if 2 * n_same > len(parts) else None
+    from . import own_place
+    own_place_tol = own_place.TOL
+
+    def below(uids) -> list:
+        """The parts under these part IDs."""
+        out: dict = {}
+        for u in uids:
+            r = by_uid.get(u)
+            if r is not None:
+                for p in ([r] if r["kind"] == "part" else fam.parts(r)[0]):
+                    out[id(p)] = p
+        return list(out.values())
+
+    def moved_by(sp) -> list:
+        """What the joint moves, with the joints that ride on it."""
+        names, uids = {sp["name"]}, list(sp["members"])
+        while True:
+            more = [x for x in specs if x.get("base_joint") in names and x["name"] not in names]
+            if not more:
+                return below(uids)
+            for x in more:
+                names.add(x["name"])
+                uids += x["members"]
+    out = []
+    for sp in specs:
+        uid = sp.get("base") if not sp.get("base_joint") else None
+        base = by_uid.get(uid) if uid else None
+        if uid and (base is not None or uid == top):
+            whole = base is None or uid == top
+            nb = None if whole else new_of.get(id(base))
+            mine = moved_by(sp)
+            if nb is None and not whole:
+                way = went(mine) if mine else None
+                if way is not None and off(way, Matrix.Identity(4)) > 1e-5:
+                    way = here @ way @ here.inverted_safe()
+                    sp = dict(sp, world_was=sp["world"], world=build.mat_to_list(way @ build.list_to_mat(sp["world"])))
+            elif whole or base["kind"] == "assembly":
+                parts = fam.parts(None if whole else base)[0]
+                its = {id(p) for p in mine}
+                still = [p for p in parts if id(p) not in its]
+                a = Matrix.Identity(4) if whole else base["mat"]
+                b = Matrix.Identity(4) if whole else nb["mat"]
+                own = b @ a.inverted_safe()
+                way = went(still) if still else went(mine) if len(mine) >= 2 else None
+                if way is not None and off(way, own) > 1e-4 and (not mine or went(mine) is not None and
+                                                                 off(went(mine), way) <= 1e-4):
+                    local = b.inverted_safe() @ way @ a @ build.list_to_mat(sp["base_local"])
+                    sp = dict(sp, base_local_was=sp["base_local"], base_local=build.mat_to_list(local))
+        out.append(sp)
+    return out
+
+
+def _lost_notes(scene, st, old_recs, matched_old, missing: set, replaced: bool, said: list) -> list[str]:
+    """Task 1000g: what went with the parts nothing was found for and no other line of the report says – hidden parts that
+    show again, groups picked by hand, painted faces, poses, steps without their part –, and what fitted two new parts
+    equally well. Called with the new joints in place and the part IDs not yet changed over. ``said``: the other lines."""
+    from . import update_losses
+    gone = [r for r in old_recs if id(r) not in matched_old and (r["kind"] == "assembly" or r["uid"] in missing)]
+    if not gone:
+        return []
+    here = {r["ob"].name for r in gone}
+    work = update_losses.own_of(scene, [r["ob"] for r in gone], replaced, st.lives, st.own)
+    away = {sp["name"] for sp in st.specs or ()} - {j.name for j in scene.fresing.joints}
+    names = {r["uid"]: r["name"] for r in gone if r["uid"]}
+    def told(words: str, name: str) -> bool:             # a module's own line names it already
+        quoted = re.findall(r'"([^"]+)"', words)
+        if quoted:                                       # (its name in quotes, in a line about the same kind of thing)
+            kind = words.split()[0].lower()
+            return any(kind in t.lower() and any(f"'{q}'" in t or f'"{q}"' in t for q in quoted) for t in said)
+        keys = {"Painted faces": "painted", "Logos and stickers": "ecal", "Screens": "creen"}
+        return any(name in t and keys.get(words, words) in t for t in said)
+    out = update_losses.own_lines([(w, ob) for w, ob in work if w.startswith("Material group")
+                                   or w not in ("Painted faces", "Logos and stickers", "Screens")
+                                   or not told(w, update_losses._name(ob))])
+    by: dict = {}
+    for words, name in st.hanging:
+        if name in here and not told(words, name):
+            ob = bpy.data.objects.get(name)
+            by.setdefault(words, []).append(name if ob is None else update_losses._name(ob))
+    out += [f"{words}: was on {update_losses.some(ns)}" for words, ns in by.items()]
+    out += update_losses.step_lines(scene, names, away)
+    if st.ask:
+        used = {ob.name for _w, ob in work}
+        used |= {r["ob"].name for r in gone if r["uid"] in {u for sp in st.specs or () for u in sp["members"]}}
+        used |= {r["ob"].name for r in gone if r["uid"] in {b.target_uid for a in scene.fresing.animations for b in a.blocks}}
+        used |= {name for _w, name in st.hanging}
+        fam = st.family
+        for q in st.ask:
+            if any(r["ob"].name in used for r in [q["old"], *fam.parts(q["old"])[0]]):
+                news = [n["ob"].get(build.PROP_NAME, "") for n in q["new"]]
+                fits = f"fits {_some(news)} equally well" if len(news) > 1 else f"may be {_some(news)}, but nothing says so"
+                out.append(f"{q['old']['name']} {fits}: not guessed, its work was not carried over. Ctrl+Z, then Update to "
+                           "new revision… asks you which one it is")
+    return out
+
+
 def _set_up_hooks():
     from . import cylinders, gcode, linkages, machining, waycover
     return cylinders, gcode, linkages, machining, waycover
@@ -1268,10 +1659,18 @@ def _take_apart(scene, root) -> tuple:
     gcode.before_model_update(scene)             # CNC machine (task 0026): its marker and toolpath hang on parts
     from . import loops
     loop_specs = loops.before_model_update(scene, root)           # closed rings (task 0857f): before what they join
-    # cylinders (task 0013) first: their pins hang on parts the joints move
-    cyl_specs = cylinders.before_model_update(scene, root=root)
-    mech_specs = linkages.before_model_update(scene, root=root)   # mechanisms (task 0014): links back in place
-    specs = joints.dissolve_all(scene, root=root)       # joints of other models stay
+    # cylinders (task 0013) first: their pins hang on parts the joints move. Task 1000g: a project without any does not
+    # go through its CAD pose for them (each time every part's place worked out twice)
+    s = scene.fresing
+    cyl_specs, mech_specs, specs = [], [], []
+    if len(s.cylinders):
+        cyl_specs = cylinders.before_model_update(scene, root=root)
+    if len(s.mechanisms):
+        mech_specs = linkages.before_model_update(scene, root=root)   # mechanisms (task 0014): links back in place
+    if len(s.joints):
+        specs = joints.dissolve_all(scene, root=root)       # joints of other models stay
+    else:
+        bpy.context.view_layer.update()
     return cyl_specs, mech_specs, specs, loop_specs
 
 
@@ -1279,7 +1678,9 @@ def _put_together(scene, st, by_uid, mapping) -> list[str]:
     """Build joints, mechanisms and cylinders from the specs on the parts in ``by_uid``; the rest of the
     set-up follows. Returns notes for the report."""
     cylinders, gcode, linkages, machining, waycover = _set_up_hooks()
-    notes = joints.rebuild_from_specs(scene, st.specs or [], by_uid)
+    notes = []
+    if st.specs or len(scene.fresing.joints):            # (task 1000g: no CAD pose for a project without a joint)
+        notes = joints.rebuild_from_specs(scene, st.specs or [], by_uid)
     notes += linkages.rebuild_from_specs(scene, st.mech_specs or [], by_uid)  # after the joints: their input joint
     notes += cylinders.rebuild_from_specs(scene, st.cyl_specs or [], by_uid, new_revision=True)  # after the joints: drive mode needs them
     from . import loops
@@ -1309,6 +1710,8 @@ def _put_together(scene, st, by_uid, mapping) -> list[str]:
     notes += track_ride.after_model_update(scene, by_uid, mapping)           # machines on track sets (task 0868a)
     from . import platforms
     notes += platforms.after_model_update(scene, by_uid, mapping)            # platforms on cylinders (task 0857e)
+    from . import swashplate
+    notes += swashplate.after_model_update(scene, by_uid, mapping)           # swashplates (task 0857g)
     from . import maker_car_park
     notes += maker_car_park.after_model_update(scene, by_uid, mapping)       # bays on a part (task 0895c)
     return notes
@@ -1317,11 +1720,16 @@ def _put_together(scene, st, by_uid, mapping) -> list[str]:
 def _roll_back(scene, st) -> None:
     """A step failed: take apart what was built on the new model, delete it, rebuild on the old model. Task 0345:
     the objects the update kept get back what it changed on them (``_Kept``); only the objects it made are deleted."""
+    for sp in st.specs or []:                         # task 1000g: the axes where they were (``_axes_along``)
+        for k in ("world", "base_local"):
+            if k + "_was" in sp:
+                sp[k] = sp.pop(k + "_was")
     if st.rebuilding and st.new_root is not None:
         _take_apart(scene, st.new_root)
         _repoint(scene, {n.name: o for o, n in st.pairs if n is not o}, [])     # labels and sharp spots back
     if st.kept is not None:
         kept = {ob.as_pointer() for ob in st.kept.objects()}
+        st.kept.shapes_back()                         # (before the new meshes go: theirs are among them)
         _remove_new(st.before, None, extra=st.created, spare=kept)
         st.kept.restore()
         if st.gone is not None:
@@ -1408,18 +1816,19 @@ def changed_parts(pairs) -> list[tuple[str, str]]:
         if o["kind"] != "part" or "ob" not in n:
             continue
         if o.get("changed") or (o.get("shape") is not None and n.get("shape") is not None
-                                and o["shape"] != n["shape"]) or _other_points(o["ob"], n["ob"], memo):
+                                and o["shape"] != n["shape"]) \
+                or _other_points(o["ob"], n["ob"], memo, o.get("mesh")):
             ob = n["ob"]
             out.append((ob.get(build.PROP_NAME, ob.name), ob.get(build.PROP_UID, "")))
     out.sort(key=lambda t: (t[0].lower(), t[1]))
     return out
 
 
-def _other_points(ob_old, ob_new, memo: dict) -> bool:
+def _other_points(ob_old, ob_new, memo: dict, was=None) -> bool:
     """Same triangle count and size, yet another shape (a handrail's posts moved: 0380 row 13)? The meshes' points
     are compared as a set (rounded to 1 µm; the order of points may differ between two readings of the same part,
     and a colour change alone keeps them). A mesh the update kept from the old revision is the same object: no work."""
-    a, b = ob_old.data, ob_new.data
+    a, b = was or ob_old.data, ob_new.data                # (``was``: the mesh a kept object had, task 1000g)
     if ob_old.type != "MESH" or ob_new.type != "MESH" or a is None or b is None or a == b:
         return False
     key = (a.as_pointer(), b.as_pointer())
@@ -1437,8 +1846,7 @@ def _point_set(me) -> np.ndarray:
 
 def changed_line(names: list[str]) -> str:
     """"14 parts changed shape: SHEAVE, STIFFENER … and 8 more – their work is kept"."""
-    shown = ", ".join(names[:SHOWN]) + (f" … and {len(names) - SHOWN} more" if len(names) > SHOWN else "")
-    return (f"{plural(len(names), 'part')} changed shape: {shown} – "
+    return (f"{plural(len(names), 'part')} changed shape: {_some(names)} – "
             + ("its work is kept" if len(names) == 1 else "their work is kept"))
 
 
@@ -1489,11 +1897,12 @@ def _take_names(wanted) -> int:
     return n
 
 
-def _wanted_mesh_names(pairs_ob, before: set) -> list:
-    """[(new mesh, the name of the old mesh it replaces)] for changed parts (read while the old meshes are there)."""
+def _wanted_mesh_names(pairs_ob, before: set, was: dict) -> list:
+    """[(new mesh, the name of the old mesh it replaces)] for changed parts (read while the old meshes are there).
+    ``was``: {object pointer: the mesh it had} of the objects that stayed and got a new one (task 1000g)."""
     out, seen = [], set()
     for ob_old, ob_new in pairs_ob:
-        a = ob_old.data if ob_old.type == "MESH" else None
+        a = was.get(ob_old.as_pointer(), ob_old.data) if ob_old.type == "MESH" else None
         b = ob_new.data if ob_new.type == "MESH" else None
         if a is None or b is None or a == b or b.name in before or b.as_pointer() in seen or a.library is not None:
             continue
@@ -1583,11 +1992,20 @@ def _carry_over(context, st) -> dict:
         nodes, root_node = _node_obs(st.prep)
         new_recs = records(nodes)
         lap("records")
-        pairs = match(old_recs, new_recs)
+        pairs = match(old_recs, new_recs, answers=st.answers, ask=st.ask)
         pairs += _made_root(old_recs, root_node, pairs)
+        _hangs_on_gone(scene, st, old_recs, pairs, deltas)
+        for o, n in pairs:                       # task 0983: could not be read: each keeps its very own old mesh
+            if n["ob"].index in st.prep.unread and n["kind"] == "part" and o["ob"].type == "MESH":
+                n["ob"].data, n["shape"], o["changed"] = o["ob"].data, o["shape"], False
         _same_meshes(pairs, st.prep, nodes)
         keep = _kept(pairs, old_root, root_node)
-        st.kept = _Kept(keep.values(), old_root)
+        reshaped = _reshaped(scene, pairs, keep)     # task 1000g
+        keep.update(reshaped)
+        st.kept = _Kept(keep.values(), old_root, reshaped.values())
+        meshes_was = {ob.as_pointer(): me for ob, me, _slots in st.kept.shapes}
+        for o, _n in pairs:
+            o["mesh"] = meshes_was.get(o["ob"].as_pointer())
         if old_root in keep.values():
             root_was = _Was(old_root, st.kept.props_of(old_root))
         lap("match")
@@ -1595,6 +2013,7 @@ def _carry_over(context, st) -> dict:
         st.gone = _Gone([ob for ob in old_objs if ob.as_pointer() not in kept_ids])
         new_root = build.make_objects(st.prep, collection=old_collections[0] if old_collections else None,
                                       keep={node.index: ob for node, ob in keep.items()})
+        _give_meshes(reshaped)
         st.new_root = new_root
         real = st.prep.objects
         st.created = [ob for ob in real if ob is not None and ob.as_pointer() not in kept_ids]
@@ -1610,6 +2029,7 @@ def _carry_over(context, st) -> dict:
         lap("build new")
     else:
         kept_ids = set()
+        meshes_was = {}
 
     # 2. the new revision (built first, in update_model, outside the scene: taking the old model apart updates the
     #    scene again and again, and need not work out 10,000 new objects each time), placed where the old one was
@@ -1632,10 +2052,11 @@ def _carry_over(context, st) -> dict:
     if st.prep is None:
         new_recs = records(new_objs)
         lap("records")
-        pairs = match(old_recs, new_recs)
+        pairs = match(old_recs, new_recs, answers=st.answers, ask=st.ask)
         pairs += _made_root(old_recs, new_root, pairs)
-    renamed = [f"{o.get('name') or o['ob'].get(build.PROP_NAME, '')} is now called {n['ob'].get(build.PROP_NAME, '')}: same shape "
-               "and place, it kept its work" for o, n in pairs if o.get("renamed")]      # task 0117
+        _hangs_on_gone(scene, st, old_recs, pairs, deltas)
+    from . import own_place
+    renamed = own_place.notes(pairs)                                            # tasks 0117, 1000g
     renamed += _group_notes(pairs, 0.005)                                       # task 0237
     mapping = {_uid_was(old_root, st): new_root.get(build.PROP_UID)}
     by_uid_new = joints.PartLookup({_uid_was(old_root, st): new_root})
@@ -1677,8 +2098,14 @@ def _carry_over(context, st) -> dict:
         soil.carry_over(scene, ob_old, ob_new)
         from . import drive                      # task 0846c: what drives along a path drives on in the new revision
         drive.carry_over(scene, ob_old, ob_new)
+        from . import vehicle_combos             # task 0884c: … and stays coupled
+        vehicle_combos.carry_over(scene, ob_old, ob_new)
         from . import moving_water               # task 0862b: what moves the water goes on moving it
         moving_water.carry_over(scene, ob_old, ob_new)
+        from . import ground_cut                 # task 0869b
+        ground_cut.carry_over(scene, ob_old, ob_new)
+        from . import cable_lift                 # task 0870d: a rack, a crane, a cable on the rack
+        cable_lift.carry_over(scene, ob_old, ob_new)
         if ob_new is not new_root:
             from . import place                  # task 0292: a placed part stays placed in the new revision
             place.carry_over(ob_old, ob_new, st.kept.cad_was(ob_new) if st.kept is not None else None)
@@ -1727,6 +2154,8 @@ def _carry_over(context, st) -> dict:
     new_parts = [r["ob"] for r in new_recs if id(r) not in matched_new and r["kind"] == "part"]
     missing = [(r["ob"].get(build.PROP_NAME, r["ob"].name), r["uid"] or "")
                for r in old_recs if id(r) not in matched_old and r["kind"] == "part"]
+    unread, unread_kept, unread_notes = _unread_report(st.read, pairs, new_recs)      # task 0983
+    new_parts = [ob for ob in new_parts if ob.get(build.PROP_UID) not in unread]
     new_parts, missing, merge_notes = _merge_report(old_recs, new_recs, new_parts, missing)   # task 0341
     if splits or joins:                          # task 0760: the bodies of a split are not new, nor missing back
         btree = logic.Tree(scene)
@@ -1744,6 +2173,8 @@ def _carry_over(context, st) -> dict:
     lap("set aside")
     notes = _put_together(scene, st, by_uid_new, mapping)
     lap("joints and set-up")
+    lost_notes = _lost_notes(scene, st, old_recs, matched_old, {uid for _n, uid in missing}, bool(new_parts),
+                             notes + decal_notes + weld_notes + body_notes + renamed)
     st.pairs = pairs_ob
     _repoint(scene, {o.name: n for o, n in pairs_ob}, notes)
     from . import pattern                        # task 0798: a sub-assembly or part is the original of a pattern
@@ -1760,7 +2191,7 @@ def _carry_over(context, st) -> dict:
     _repoint(scene, {o.name: None for o in old_objs if o.name not in matched}, notes)   # their part is gone
     old_name = old_collections[0].name if old_collections else None
     wanted = _wanted_names(pairs_ob, new_objs)
-    wanted_meshes = _wanted_mesh_names(pairs_ob, st.before["meshes"])
+    wanted_meshes = _wanted_mesh_names(pairs_ob, st.before["meshes"], meshes_was)
     gone = [ob for ob in old_objs if ob.as_pointer() not in kept_ids]   # task 0345: only what is not kept
     if gone:
         bpy.data.batch_remove(gone)
@@ -1786,6 +2217,7 @@ def _carry_over(context, st) -> dict:
                                                      getattr(st, "cache_dir", ""))     # task 0340: before the sort
     logic.apply_rules(scene)
     import_settings.apply_picks(scene, new_root, picks)
+    mesh_import.release_materials()              # task 1000g: an object that kept its place showed the old one until now
     if kept_condition:                           # task 0807b: a worn machine stays worn, its new parts too
         from . import condition
         condition.set_machine(scene, new_root, kept_condition)
@@ -1824,7 +2256,11 @@ def _carry_over(context, st) -> dict:
     for name, uid in missing:
         line = s.report_missing.add()
         line.text, line.uid = name, uid
+    for n in unread_notes:                       # task 0983: first, it is what was not done
+        s.report_notes.add().text = n
     for n in notes:
+        s.report_notes.add().text = n
+    for n in lost_notes:                         # task 1000g
         s.report_notes.add().text = n
     for n in renamed:
         s.report_notes.add().text = n
@@ -1845,10 +2281,11 @@ def _carry_over(context, st) -> dict:
         line = s.report_notes.add()
         line.text = changed_line([name for name, _uid in changed])
         line.uid = CHANGED + "\n".join(uid for _name, uid in changed)
-    kept = sum(1 for o, _n in pairs if o["kind"] == "part")
+    kept = sum(1 for o, _n in pairs if o["kind"] == "part") - unread_kept
     no_faces = min(left_total, import_settings.LAST_NO_FACES[0]) if left_total else 0      # task 0759
     s.report_title = f"Model updated: {plural(kept, 'part')} kept, {len(new_parts)} new, {len(missing)} missing" + (
+        f", {len(unread)} could not be read" if unread else "") + (
         f", {left_total - no_faces} left out by the import settings" if left_total > no_faces else "") + (
         f", {no_faces} without faces left out" if no_faces else "")
-    return {"kept": kept, "left_out": left_total, "new": len(new_parts), "missing": len(missing), "changed": len(changed), "notes": notes,
-            "root": new_root}
+    return {"kept": kept, "left_out": left_total, "new": len(new_parts), "missing": len(missing),
+            "changed": len(changed), "unread": len(unread), "notes": unread_notes + notes, "root": new_root}

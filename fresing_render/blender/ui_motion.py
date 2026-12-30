@@ -1298,6 +1298,8 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
         row.active = s.anim_bars
         row.label(text="Drawn as")
         row.prop(s, "bars_view", expand=True)
+        from . import more_rows                               # task 0856f (it is in the time line's header too)
+        more_rows.button(layout, context, " on the time line")
 
         if 0 <= a.blocks_index < len(a.blocks):
             b = a.blocks[a.blocks_index]
@@ -1558,6 +1560,12 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
                 box.progress(factor=job.progress / 100.0, text=queue.left_words(scene, job))
             ui_server.draw_job(box, context, scene, job)            # task 0878b: nothing without a render server
             if job.status == "WAITING":
+                if own and job.kind == "ANIMATION":
+                    from . import email_clip
+                    clip = email_clip.find(scene)
+                    if clip is not None and job.animation == clip.name:
+                        for line in email_clip.card_lines(scene, clip=clip):
+                            wrap(box, context, line, inset=12)
                 wrap(box, context, queue.waiting_words(scene, job), icon="TIME", inset=12)
                 took = queue.expected_words(scene, job)         # task 0852g
                 if took:

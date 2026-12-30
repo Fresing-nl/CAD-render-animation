@@ -1,5 +1,5 @@
 <a id="moving-water"></a>
-### Moving water: a river, pond or lake that moves round your parts
+### Moving water: a river, pond, lake or sea that moves round your parts
 
 <img class="panel" src="img/panel_5_moving_water.png" alt="Moving water: the picked part, the tick Moves the water, the water it moves, the parts in all, More and the bar with the pictures worked out">
 
@@ -8,11 +8,14 @@ flows round it and foams behind it, also while the part moves.
 
 <img src="img/moving_water_view.jpg" alt="A river with a pile, a wheel that leaves foam behind it and a rock, the water moving round all three">
 
-You need water first: a river, a pond or a lake of the [Outdoor tab](#water-pond).
+Use a river, pond or lake from the [Outdoor tab](#water-pond). For the [sea](#drive-into-sea) you need **Detailed**
+surroundings and terrain under the water. The sea keeps its own waves too.
 
 1. Put the part in the water and select it. A sub-assembly or a prop works too.
 2. Open **5 Scene & Render > Moving water** and click **Moves the water**. The line under it names the water: "Moves River 1".
 3. Drag the part: the water follows while you drag. Or animate the part and press **Build & play**.
+
+Click **Moves the water** again to take the tick off.
 
 **The first time through** the app works out every picture of the film. The bar at the bottom shows how far it is ("Working:
 48 of 200"); you can go on working meanwhile, and the button beside it stops it. After that it plays and jumps freely. When
@@ -26,11 +29,27 @@ film has to be run through once to read the new movement – press the round arr
 - **Downstream**: how far behind the part the river still moves differently.
 - **Foam**: how much white water and how many drops. 0 is none. The foam is dense where the water breaks, tears into froth and
   fades while the current carries it off.
+- **Mud and wet parts**: a part that goes through a bed of soil, sand or mud stirs it up – brown water that clears downstream;
+  over rock or paving the water stays clear. And a part that stood in the water stays dark and shiny up to there, and dries
+  slowly from the top. Untick it for clean water and dry parts. In the sea a machine gets wet by its own setting,
+  see [Drive into the sea](#drive-into-sea).
+- **Show what the water sees**: draws the shapes the water flows round over the 3D view, never in a picture or video. **Red** is
+  a wall from the bed to above the water, **yellow** a raised bed under water, **blue** a part too thin for the cells: it only
+  slows the water.
+
+<img src="img/moving_water_seen.jpg" alt="The pile, the wheel and the rock in the river with the shapes the water sees drawn over them: red walls, yellow raised bed">
 
 **Good to know**
 
 - The water moves in a piece round the part's whole way. When that way is very long, the cells get coarser first; if it
   is still too long, only a part of it moves, and a line at the bottom of the panel says how much.
+- Small ripples ride on the water: drawn out where it runs fast, almost gone in the calm behind a part.
+- For a video tick motion blur: the drops then become short streaks, as in a photo.
+- The water sees a part as upright columns on its cells. Its edge is right to within one cell (10 cm on the processor, 5 cm on
+  a graphics card), also while it moves. The room under an overhang is seen as a raised bed, not as a gap.
+- A wheel is seen as a closed disc: water does not run through between its spokes. A thin hoop stays open.
+- An open pipe or sheet pile that stands in the bed holds the river up like a solid one. One that stands at a slant lets the
+  water through inside.
 - A hidden or faded part moves no water, nor does one in a hidden collection. A renamed part keeps its tick.
 - When you edit a part, its movement or the length of the film, the water is worked out again by itself a moment later.
 - A part that changes its shape in the film (it grows by a modifier) moves the water with its largest shape; the panel says so.
@@ -40,9 +59,8 @@ film has to be run through once to read the new movement – press the round arr
 
 **What it does not do.** It is made to look right. **It is no calculation**: don't read forces, levels or flow from it.
 
-- It moves the water of the Outdoor tab: rivers, ponds and lakes. The **sea** moves by itself and does not see your parts.
 - At a **waterfall** the water stays as it is drawn; the panel says so.
 - The surface has one height at each place: no wave that breaks over itself, no water flowing over a deck, into a tank or
   out of a bucket. Drops are drawn on top.
-- The part moves the water, the water does not move the part: nothing floats or drifts.
+- **Moves the water** alone leaves the part where it is. To make it bob or drift, use [**Let it float**](#let-it-float).
 - Parts thinner than 2 cm move no water, and one much smaller than the cells only a little.

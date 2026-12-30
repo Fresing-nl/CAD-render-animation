@@ -10,7 +10,7 @@ stops the program. The steps:
    the pose shown and named with the scale at which it would work;
 4. ``print_pieces.build`` – the pieces, their pockets, cuts and dowels;
 5. the joints are turned through their whole range once more, now with the **finished pieces**; ``stands`` = does it
-   tip over with the crane out or the digging boom down;
+   tip over with its booms out or down;
 6. every piece laid down and put on the beds, written as 3MF + STL, read back and checked, and the picture sheet.
 
 Sizes: mm on the print; the job's places are metres of the real machine.
@@ -18,6 +18,7 @@ Sizes: mm on the print; the job's places are metres of the real machine.
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import math
 import os
@@ -33,12 +34,14 @@ if __package__ in (None, ""):                                  # started as a pr
     __package__ = "core"
 
 from . import print_files as files                              # noqa: E402
+from . import print_fit as pf                                   # noqa: E402
 from . import print_joints as pj                                # noqa: E402
 from . import print_pieces as pp                                # noqa: E402
-from .print_solid import Rules, _mf, as_mesh, box_of, shape, union  # noqa: E402
+from . import print_set                                         # noqa: E402
+from .print_solid import Rules, _mf, as_mesh, box_of, shape, solid, union  # noqa: E402
 
 SCALES = (50, 100, 150, 200)
-JOB, MESHES, LIST = "job.json", "meshes.npz", "print.json"
+JOB, MESHES, LIST = "job.json", "meshes.npz", print_set.LIST
 
 
 # ---- printers ------------------------------------------------------------------------------------------------------
@@ -61,7 +64,7 @@ class Printer:
 PRINTERS = {
     "H2S": Printer("Bambu Lab H2S, 0.4 mm nozzle", (340.0, 320.0, 340.0), 0.8, 1.0, 0.2, 0.2, "FILAMENT",
                    ((172.0, 302.0, 233.0, 322.0),), "340 × 320 × 340 mm, one nozzle"),
-    "H2S_FINE": Printer("Bambu Lab H2S, 0.2 mm nozzle", (340.0, 320.0, 340.0), 0.4, 0.6, 0.15, 0.15, "FILAMENT",
+    "H2S_FINE": Printer("Bambu Lab H2S, 0.2 mm nozzle", (340.0, 320.0, 340.0), 0.4, 0.6, 0.15, 0.2, "FILAMENT",
                         ((172.0, 302.0, 233.0, 322.0),), "the same printer with the fine nozzle: for small parts, slower"),
     "FILAMENT": Printer("Filament printer, 0.4 mm nozzle", (220.0, 220.0, 250.0), 0.8, 1.0, 0.2, 0.25, "FILAMENT", (),
                         "a common size; set the build space of yours with Own numbers"),
@@ -70,12 +73,15 @@ PRINTERS = {
     "POWDER": Printer("Powder (SLS / MJF), from a print service", (300.0, 300.0, 300.0), 0.8, 1.0, 0.25, 0.4, "POWDER",
                       (), "strong nylon, no supports"),
 }
+ROOM_ON_BED = {"FILAMENT": 13.0}                                # the skirt runs 6 mm out, supports 5–6 (PrusaSlicer 2.7.2); else 3
 DENSITY = {"FILAMENT": (1.24, "PLA"), "RESIN": (1.15, "resin"), "POWDER": (1.01, "PA 12")}
 
 DEFAULTS = {
     "ratio": 100.0, "printer": "H2S", "space": None, "keep_off": None, "wall": None, "hole": None, "small": 2.0,
     "fit": None, "gap": None, "pin": "SCREW", "how": pp.GROUP, "name": "Model",
     "base": False, "letters": "RAISED", "ground": False, "trench": 20.0, "strip": True, "infill": 15.0,
+    "room": None,                                               # mm between the pieces on a bed and to its edge (ROOM_ON_BED)
+    "two": False, "swap": (),                                   # two colours at a time; the colours that go to the other one
     "inside": True,                                             # leave out what is hidden inside
 }
 
@@ -94,6 +100,8 @@ def settings(given: dict) -> dict:
     s["gap"], s["fit"] = max(0.05, float(s["gap"])), max(0.05, float(s["fit"]))
     s["name"] = files.clean(s["name"]) or "Model"
     s["kind"] = s.get("kind") or p.kind
+    if s["room"] is None:
+        s["room"] = ROOM_ON_BED.get(s["kind"], 3.0)
     s["printer_name"] = s.get("printer_name") or p.name
     return s
 
@@ -127,14 +135,21 @@ def size_words(size_m, ratio: float) -> str:
 
 # ---- 1: what goes in -----------------------------------------------------------------------------------------------
 
+def sides(box, at) -> np.ndarray:
+    """A copy's own three sides (m), smallest first: its mesh's box at the size this copy has."""
+    return np.sort(np.asarray(box, float) * np.linalg.norm(np.asarray(at, float)[:3, :3], axis=0))
+
+
+def crumb(size, bolt: bool, k: float, wall: float, small: float) -> bool:
+    """Is a copy of this ``size`` (``sides``, m) left out as too small? The window before Make asks the same (task 0949a)."""
+    return bool(size[1] * k < small if bolt else size[2] * k < max(small, wall))
+
+
 def wanted(parts: list, boxes: list, k: float, st: dict) -> tuple:
     """(rows of the parts that go in, [(name, how many)] of the ones too small). ``boxes``: a mesh's size (m)."""
     keep, out = [], {}
     for i, p in enumerate(parts):
-        M = np.asarray(p["at"], float)
-        s = np.sort(boxes[p["mesh"]] * np.linalg.norm(M[:3, :3], axis=0) * k)
-        crumb = s[1] < st["small"] if p.get("bolt") else s[2] < max(st["small"], st["wall"])
-        if crumb:
+        if crumb(sides(boxes[p["mesh"]], p["at"]), p.get("bolt"), k, st["wall"], st["small"]):
             out[p["name"]] = out.get(p["name"], 0) + 1
         else:
             keep.append(i)
@@ -178,6 +193,7 @@ class Shapes:
     def __init__(self, meshes, k: float, rules: Rules):
         self.meshes, self.k, self.rules = meshes, k, rules
         self.made: dict = {}
+        self.joints: dict = {}                                 # ``pj.make``'s memory: every joint once, over all rounds
 
     def get(self, mesh: int, M) -> tuple:
         """(the solid at its place, the Shape)."""
@@ -214,10 +230,13 @@ def link_of(j: dict, k: float) -> pj.Link:
         lo, hi = (min(-far, hi) if j["kind"] == "TURN" else min(0.0, hi) if hi > 0 else hi - far, hi) if lo is None \
             else (lo, max(far, lo) if j["kind"] == "TURN" else max(lo + far, 0.0))
     up = abs(j["axis"][2]) > 0.8 * float(np.linalg.norm(j["axis"]))
-    if j["kind"] == "TURN" and lo is None and (style in ("HINGE", "LOOSE") or style == "AUTO" and not up):
-        lo, hi, style = -FREE, FREE, "HINGE" if style == "AUTO" else style    # a boom without limits
+    if j["kind"] == "TURN" and lo is None and (style in ("HINGE", "LOOSE") or j.get("part_turn") and not up):
+        lo, hi, style = -FREE, FREE, "HINGE" if style == "AUTO" else style    # a boom without limits (task 1010: only when a full
+    #                                                                       turn was tried first and there is no way for it)
     if j["kind"] == "SLIDE" and lo is None and style != "THREAD":
         lo, hi = 0.0, 20.0 / k
+    if lo is not None and lo > hi:
+        lo, hi = hi, lo
     return pj.Link(j["name"], j["kind"], tuple(np.asarray(j["origin"], float) * k), tuple(j["axis"]), j["parent"],
                    j["child"], None if lo is None else lo * f, None if hi is None else hi * f, style, j.get("side", 0.0))
 
@@ -228,7 +247,8 @@ def _pass_box(link: pj.Link, C, room: float) -> tuple:
     cor = np.array([[x, y, z] for x in (a[0], b[0]) for y in (a[1], b[1]) for z in (a[2], b[2])])
     if link.kind == "SLIDE":
         d = np.asarray(link.axis, float) / np.linalg.norm(link.axis)
-        cor = np.concatenate([cor + d * v for v in (link.lo or 0.0, link.hi or 0.0)])
+        out = float(np.ptp(cor @ d)) + 10.0 if room > 2.0 else 0.0       # its way in goes past the end, on a long rail too
+        cor = np.concatenate([cor + d * v for v in ((link.lo or 0.0) - out, (link.hi or 0.0) + out)])
         return cor.min(0) - room, cor.max(0) + room
     M = pj.frame(link.origin, link.axis)
     q = (cor - M[:3, 3]) @ M[:3, :3]
@@ -302,8 +322,13 @@ def is_pin(m, link: pj.Link, most: float = 3.2) -> bool:
     return bool(np.ptp(along) >= slim * far and along.min() - far < 0 < along.max() + far)
 
 
-def joints(links: list, solids: dict, sz: pj.Sizes, say, notes: list, stiff=None) -> tuple:
-    """(what was made, body -> the body it is fused into, [(link, why, factor)] refused). ``solids`` is changed."""
+def lies(q: pj.Link) -> bool:
+    return abs(q.axis[2]) <= 0.8 * float(np.linalg.norm(q.axis))
+
+
+def joints(links: list, solids: dict, sz: pj.Sizes, say, notes: list, stiff=None, skip=None, memo=None) -> tuple:
+    """(what was made, body -> the body it is fused into, [(link, why, factor)] refused). ``solids`` is changed; ``skip``:
+    joint -> the ways to fasten it that did not work with the finished pieces."""
     into = {b: b for b in solids}
 
     def top(b):
@@ -335,15 +360,38 @@ def joints(links: list, solids: dict, sz: pj.Sizes, say, notes: list, stiff=None
             why = pj.TooSmall(stiff[q.name])
         elif P.is_empty() or C.is_empty():
             why = pj.TooSmall("nothing is left of " + ("the part it sits on" if P.is_empty() else "what it moves"))
+        elif link.kind == "TURN" and link.lo is not None and link.hi - link.lo < math.radians(0.5):
+            why = pj.TooSmall("its two limits are the same, so it has no way to turn. Give it its range in Joints & Moving Parts")
         else:
             if link.style == "AUTO" and rocks(link, C, lo, hi - lo):
                 link.style = "LOOSE"
                 link.side = link.side or math.radians(3.0)
             box = _pass_box(link, C, 6.0 if link.style != "THREAD" else 1000.0)
+            mine = {top(x) for x in _hangs_on(links, q.child)}
+            others = [(x, solids[x], int(x in mine)) for x in solids if x not in (a, b) and not solids[x].is_empty()]
+            others += [(d.link.name, h.solid, int((d.link.child if h.on else d.link.parent) in mine | {b}))
+                       for d in done for h in d.hard]           # another joint's screw is in the way like any part
+            full = link.style == "AUTO" and link.kind == "TURN" and link.lo is None and lies(link)
             try:
-                made, _p, c1 = pj.make(link, pj.cut_to(P, *box), C, sz)
+                try:
+                    made, _p, c1 = pj.make(link, pj.cut_to(P, *box), C, sz, others, (skip or {}).get(q.name, ()), memo)
+                    if full and (P - made.clear[a]).volume() < 0.9 * P.volume():
+                        raise pj.TooSmall("a full turn would cut too much off the fixed part")
+                except pj.TooSmall:
+                    if not full or pj.is_wheel(link, C):
+                        raise
+                    link.lo, link.hi, link.style = -FREE, FREE, "HINGE"          # a boom: part of a turn, and said
+                    made, _p, c1 = pj.make(link, pj.cut_to(P, *box), C, sz, others, (skip or {}).get(q.name, ()), memo)
+                    made.part_turn = True
             except pj.TooSmall as e:
                 why = e
+                if sz.pin == "PLACE" and link.kind == "TURN":   # no room for the printed cones: a screw
+                    try:
+                        made, _p, c1 = pj.make(link, pj.cut_to(P, *box), C, dataclasses.replace(sz, pin="SCREW", tongue=2.0), others,
+                                               (skip or {}).get(q.name, ()), memo)
+                        why, made.note = None, "no room to print it in place: a screw instead"
+                    except pj.TooSmall:
+                        pass
             except Exception as e:                              # a shape nobody thought of: said, never a stop
                 why = pj.TooSmall(f"it could not be worked out ({type(e).__name__})")
         if why is not None:
@@ -360,6 +408,17 @@ def joints(links: list, solids: dict, sz: pj.Sizes, say, notes: list, stiff=None
         solids[a], solids[b] = pj.finish(P, made, a), c1
         done.append(made)
     return done, {b: top(b) for b in into}, refused
+
+
+def _hangs_on(links: list, body) -> set:
+    out, todo = {body}, [body]
+    while todo:
+        b = todo.pop()
+        for q in links:
+            if q.parent == b and q.child not in out:
+                out.add(q.child)
+                todo.append(q.child)
+    return out
 
 
 def pose(M, link: pj.Link, v: float) -> np.ndarray:
@@ -382,7 +441,13 @@ def places(made: list, values: dict) -> dict:
         q = by_child.get(b)
         if q is None or n > 50:
             return np.eye(4)
+        if hung[b]:                                             # on a thread: it goes along and hangs straight down
+            A, o = at(q.parent, n + 1), np.asarray(q.origin, float)
+            T = np.eye(4)
+            T[:3, 3] = A[:3, :3] @ o + A[:3, 3] - o
+            return T
         return pose(at(q.parent, n + 1), q, values.get(q.name, 0.0))
+    hung = {m.link.child: m.style == "THREAD" for m in made}
     return {b: at(b) for b in set(by_child) | {m.link.parent for m in made}}
 
 
@@ -414,8 +479,9 @@ def recheck(made: list, bodies: dict) -> list:
     return out
 
 
-def bumps(made: list, bodies: dict, most: float = 1.0) -> list:
-    """Where the machine itself is in its own way: each joint through its range, against everything it does not sit on.
+def bumps(made: list, bodies: dict, most: float = 0.2) -> list:
+    """Where the machine itself is in its own way: each joint through its range, against everything it does not sit on, and
+    what it carries against what it sits on too, with the screws of the joints on it (task 1010).
     [(joint, 'at 40°')] – the CAD's own limits then reach too far for this pose of the others."""
     out = []
     light = {b: m.simplify(0.05) for b, m in bodies.items()}
@@ -423,9 +489,17 @@ def bumps(made: list, bodies: dict, most: float = 1.0) -> list:
         q = m.link
         mine = under(made, q.child)
         rest = [b for b in bodies if b not in mine and b != q.parent]
-        if not rest or q.lo is None or q.hi is None:
+        own = [(m2.link.child, m2.link.parent) for m2 in made if m2.style == "THREAD" and m2.link.child in mine]
+        far = [(c, q.parent) for c in mine if c != q.child and (c, q.parent) not in own]
+        screws = [(d.link.child if h.on else d.link.parent, h.solid) for d in made if d is not m for h in d.hard]
+        screws = [(b, h) for b, h in screws if b in mine]
+        if not (rest or own or far or screws):
             continue
-        for v in np.linspace(q.lo, q.hi, 9):
+        q_lo, q_hi = (-math.pi, math.pi) if q.lo is None or q.hi is None else (q.lo, q.hi)
+        own0 = {c: (light[c] ^ light[r]).volume() for c, r in own if c in light and r in light}
+        own += far
+        steps = int(min(73, max(9, math.ceil((q_hi - q_lo) / math.radians(5)) + 1))) if q.kind == "TURN" else 9
+        for v in np.linspace(q_lo, q_hi, steps):
             at = places(made, {q.name: float(v)})
             hit = 0.0
             for c in mine:
@@ -437,7 +511,21 @@ def bumps(made: list, bodies: dict, most: float = 1.0) -> list:
                     c0, c1 = box_of(light[r])
                     if (a < c1).all() and (b > c0).all():
                         w = X ^ light[r]
+                        if not w.is_empty() and most < w.volume() < 3.0:           # a little: on the real bodies
+                            w = pj.moved(bodies[c], at.get(c, np.eye(4))) ^ bodies[r]
                         hit = max(hit, 0.0 if w.is_empty() else w.volume())
+            for c, r in own:                                    # what hangs against what it hangs on
+                if c in light and r in light:
+                    X, Y = (pj.moved(light[x], at.get(x, np.eye(4))) for x in (c, r))
+                    w = X ^ Y
+                    hit = max(hit, 0.0 if w.is_empty() else w.volume() - own0.get(c, 0.0))
+            for c, h in screws:                                 # a head that scratches is as bad as a wall
+                X = pj.moved(h, at.get(c, np.eye(4)))
+                a, b = box_of(X)
+                for r in (*rest, q.parent):
+                    if r in light and (a < box_of(light[r])[1]).all() and (b > box_of(light[r])[0]).all():
+                        w = X ^ bodies[r]
+                        hit = max(hit, 0.0 if w.is_empty() or w.volume() < 0.1 else most + w.volume())
             if hit > most:
                 out.append((q.name, f"at {math.degrees(v):.0f}°" if q.kind == "TURN" else f"at {v:.0f} mm"))
                 break
@@ -525,11 +613,227 @@ def below_ground(made: list, bodies: dict, low: float) -> dict:
 
 def _fewer(m, tol: float):
     s = m.as_original().simplify(tol)                           # (without it the seams of earlier cuts are kept)
-    return m if s.is_empty() or abs(s.volume() - m.volume()) >= 0.01 * m.volume() else s
+    s = m if s.is_empty() or abs(s.volume() - m.volume()) >= 0.01 * m.volume() else s
+    cs = s.decompose()                                          # a hollow of nothing that is left of a seam is no body
+    whole = [c for c in cs if c.volume() > 1e-3]
+    return s if len(whole) == len(cs) or not whole else _mf().Manifold.compose(whole)
 
 
-def work(job: dict, meshes: list, say=None) -> dict:
-    """The job's pieces, joints, notes and numbers (nothing is written yet)."""
+def _parted(m):
+    """A body that touches itself along an edge reads as open once it is in a file: a groove of 0.06 mm along that edge; does
+    that not end it (a slit of nanometres inside), a bead, and last a thin layer over all of them."""
+    for how, half in (("cut", 0.03), ("add", 0.03), ("layer", 0.01)):
+        c = np.array([[x, y, z] for x in (-half, half) for y in (-half, half) for z in (-half, half)])
+        q = m
+        for _n in range(4):
+            e = files.bad_edges(*as_mesh(q))[:200]
+            if not len(e):
+                break
+            b = union([_mf().Manifold.hull_points((x[:, None] + c[None]).reshape(-1, 3)) for x in
+                       (e if how != "layer" else [e.reshape(-1, 3)])])
+            if how == "layer":                                  # only where the body is on both its sides: no skin over a hole
+                d = np.zeros(3)
+                d[int(np.argmin(np.subtract(*box_of(b)[::-1])))] = 0.05
+                b = b ^ m.translate(tuple(d)) ^ m.translate(tuple(-d))
+            q = _fewer(q - b if how == "cut" else q + b, 0.004)
+            if abs(q.volume() - m.volume()) > 0.01 * m.volume():
+                break
+            if files.writes(*as_mesh(q)):
+                return q
+    return m
+
+
+def _loops(parts: list, links: list) -> dict:
+    """joint -> the made loop that runs over wheels on both its sides: a printed loop is one stiff piece, so that joint
+    cannot move (task 1010). A loop whose wheels all sit on one moving part goes with that part."""
+    up = {q.child: q for q in links}
+
+    def chain(b):
+        out = []
+        while b in up and len(out) < 60:
+            out.append(up[b])
+            b = up[b].parent
+        return out
+    out: dict = {}
+    for p in parts:
+        on = sorted({int(b) for b in p.get("loop") or ()})
+        name = p.get("loop_name") or p["name"]
+        if len(on) == 1:
+            p["body"] = on[0]
+        elif on:
+            ways = [chain(b) for b in on]
+            shared = set.intersection(*({q.name for q in w} for w in ways))
+            for w in ways:
+                for q in w:
+                    if q.name not in shared:
+                        out.setdefault(q.name, name)
+            common = next((q.child for q in ways[0] if q.name in shared), None)
+            p["body"] = common if common is not None else ways[0][-1].parent if ways[0] else on[0]
+    return out
+
+
+def loop_costs(parts: list, rows: list) -> dict:
+    """{joint: loop} for the window, before anything is made: what ``work`` does with the same parts and joints."""
+    return _loops([dict(p) for p in parts if p.get("loop")], [link_of(j, 1.0) for j in rows])
+
+
+def trial_words(res: dict) -> dict:
+    """What a trial (``work(..., trial=True)``) says to the window: which joints move, which stay stiff and what helps."""
+    stiff = {q.name for q, _w, _f in res["refused"]}
+    text: dict = {}
+    for kind, name, t in res["notes"]:
+        if kind == "joint" and name in stiff:
+            text.setdefault(name, t)
+    return {"joints": [{k: j[k] for k in ("name", "style", "least", "warn")} for j in res["joints"]],
+            "stiff": [[n, text.get(n, f"{n}: printed stiff")] for n in sorted(stiff)],
+            "look": [t for kind, _n, t in res["notes"] if kind in ("deep", "bump")], "seconds": round(res["seconds"], 1)}
+
+
+def _joint_pieces(pieces: list, m, body: int) -> list:
+    """The pieces of a body its side of the joint is made of."""
+    add = m.add.get(body)
+    here = [p for p in pieces if p.body == body]
+    if add is None or not here:
+        return here
+    got = [(p, _shared(p.solid, add)) for p in here]
+    most = max(v for _p, v in got)
+    return [p for p, v in got if v > max(0.05 * most, 0.01)]
+
+
+GAP_WORDS = "is too small to put it together by hand"
+ROOM = pf.LOSS - 0.005             # mm: so much stays free on the way in, or it does not go in with a printer 0.15 mm off
+
+
+def put_together(m, pieces: list, whole: dict) -> tuple:
+    """(does it go together, what must be done before the other pieces are glued on). The whole sides first; then only the
+    pieces that carry the joint."""
+    q = m.link
+    if m.place or not m.ways:
+        return True, ""
+    back = np.linalg.inv(pj.frame(q.origin, q.axis))
+    P, C = (pj.moved(whole[b], back) for b in (q.parent, q.child))
+    m.way = pj.goes_in(q, m, P, C)
+    if m.way[0] >= ROOM:
+        return True, ""
+    few = [_joint_pieces(pieces, m, b) for b in (q.parent, q.child)]
+    p1, c1 = (pj.moved(union([p.solid for p in ps]), back) for ps in few)
+    names = [", ".join(p.name for p in ps) for ps in few]
+    for a, b, first in ((P, c1, (1,)), (p1, C, (0,)), (p1, c1, (0, 1))):
+        if all(len(few[i]) == sum(1 for p in pieces if p.body == (q.parent, q.child)[i]) for i in first):
+            continue                                            # nothing else is glued to them: the same as before
+        way = pj.goes_in(q, m, a, b)
+        if way[0] >= ROOM and _follow(m, pieces, [few[i] for i in first], back):
+            m.way = way
+            return True, "put it together first, with only " + " and ".join(names[i] for i in first) + \
+                ", then glue the other pieces on"
+    return False, ""
+
+
+def _follow(m, pieces: list, first: list, back) -> bool:
+    """Can the pieces that are glued on afterwards still get to their places?"""
+    q = m.link
+    held = {id(p) for ps in first for p in ps}
+    bodies = {ps[0].body for ps in first if ps}
+    all_ = [(p, pj.moved(p.solid, back)) for p in pieces if p.body in (q.parent, q.child)]
+    todo = [e for e in all_ if e[0].body in bodies and id(e[0]) not in held]
+    here = [e for e in all_ if e not in todo]
+    ways = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)]
+    start = m.ways[0][1]
+    pose = lambda p, s: s if p.body == q.parent else s.translate((0.0, 0.0, start)) if q.kind == "SLIDE" else pj.turned(s, start)
+    for _n in range(len(todo)):                                 # one that comes off frees the way for the next
+        for e in todo:
+            rest = union([pose(*x) for x in here + todo if x is not e])
+            own = [tuple(back[:3, :3] @ np.asarray(w, float)) for w in (e[0].way,) if len(w)]
+            if any(pf.pull(pose(*e), rest, d) > 0 for d in own + ways):
+                break
+        else:
+            return False
+        todo = [x for x in todo if x is not e]
+        if not todo:
+            break
+    return True
+
+
+def fastened(m, whole: dict, made: list) -> str:
+    """'' or what is in the way of a joint's screw, nut or screwdriver, with every finished part there."""
+    if not m.hard:
+        return ""
+    q = m.link
+    back_ = np.linalg.inv(pj.frame(q.origin, q.axis))
+    mine = under(made, q.child)
+    far = pj.FAR if q.kind == "SLIDE" else 12.0
+    sides: dict = {0: [], 1: []}
+    for b, s in whole.items():
+        s = pj.cut_to(pj.moved(s, back_), (-far, -far, -pj.FAR), (far, far, pj.FAR))
+        if not s.is_empty():
+            sides[int(b in mine)].append((b, s))
+    for d in made:
+        if d is not m:
+            for h in d.hard:
+                sides[int((d.link.child if h.on else d.link.parent) in mine)].append((d.link.name, pj.moved(h.solid, back_)))
+    poses, back = pj.seen(q, q.side if m.style == "LOOSE" else 0.0, m.neck)
+    hard = [pf.Hard(h.what, pj.moved(h.solid, back_), None if h.way is None else pj.moved(h.way, back_), h.on) for h in m.hard]
+    said, m.first = pf.trouble(hard, sides, poses, back, {q.parent, q.child})
+    if not said and q.kind == "TURN":
+        said = pf.loose_head(hard, sides)
+    m.no = [m.option]
+    if said:                                                    # what the other parts shut for the other ways too: in one go
+        rest = {k: [(n, s) for n, s in v if n not in (q.parent, q.child)] for k, v in sides.items()}
+        m.no += [o.name for o in m.options if o.name != m.option
+                 and pf.trouble(o.hard, rest, poses, back, {q.parent, q.child})[0]]
+    return said
+
+
+SPEND = 45.0                       # s: how long scales are tried for the joints that stay stiff
+
+
+def tried_scales(job: dict, meshes: list, refused: list, st: dict, spent: float, say) -> dict:
+    """joint -> the scale at which it really moves (the whole way tried as for the real one), or None: tried, stays stiff.
+    ``refused`` = [(joint, factor)]. Only the parts of the bodies these joints sit on are made, a few scales, for a while."""
+    names = {q.name for q, _f in refused}
+    js = [{k: v for k, v in j.items() if k not in ("stiff", "skip", "part_turn")} for j in job["joints"] if j["name"] in names]
+    on = {j["parent"] for j in js} | {j["child"] for j in js}
+    parts = [p for p in job["parts"] if int(p.get("body", 0)) in on or set(p.get("loop") or ()) & on]
+    if not parts:
+        return {}
+    out: dict = {}
+    alone: set = set()                                          # no time to try it with all the others
+    r = max(st["ratio"] / f if f > 1.0 else st["ratio"] * 0.9 for _q, f in refused)
+    t0, last = time.perf_counter(), None
+    for n in range(4):
+        scale = round_scale(min(r, 0.97 * st["ratio"]))
+        if scale == last or scale < st["ratio"] / 4:
+            break
+        last = scale
+        t1 = time.perf_counter()
+        say(n / 4, f"Trying 1 : {scale} for {', '.join(sorted(names - set(out)))}")
+        got = [j for j in js if j["name"] not in out]
+        try:
+            res = work({**job, "parts": parts, "joints": got, "settings": {**job["settings"], "ratio": float(scale)}}, meshes,
+                       None, trial=True, scales=False)
+            ok = {m.link.name for m in res["made"]}
+            if ok and len(js) < len(job["joints"]):             # with every other joint of the machine there too
+                if time.perf_counter() - t0 + 1.5 * spent > SPEND:
+                    alone |= ok
+                else:
+                    all_ = [next((x for x in js if x["name"] == j["name"]), j) for j in job["joints"]]
+                    res = work({**job, "joints": all_, "settings": {**job["settings"], "ratio": float(scale)}}, meshes,
+                               None, trial=True, scales=False)
+                    ok &= {m.link.name for m in res["made"]}
+            out.update({n: scale for n in ok})
+        except (ValueError, MemoryError):
+            pass
+        took = time.perf_counter() - t1
+        if len(out) == len(names) or time.perf_counter() - t0 + 2 * took > SPEND:
+            break
+        r = scale * 0.8
+    return {**{n: None for n in names}, **out, "": last, "alone": alone}
+
+
+def work(job: dict, meshes: list, say=None, trial: bool = False, scales: bool = True, kept=None) -> dict:
+    """The job's pieces, joints, notes and numbers (nothing is written yet). ``trial``: only as far as the joints are
+    known – the window asks this before Make, with the same functions, so both say the same. ``scales``: for a joint that
+    stays stiff, try the scales at which it may move; ``kept``: the closed parts of the round before this one."""
     say = say or (lambda share, text="": None)
     t0 = time.perf_counter()
     times: dict = {}
@@ -546,6 +850,7 @@ def work(job: dict, meshes: list, say=None) -> dict:
     parts = [{**p, **{n: files.clean(p[n]) for n in ("name", "group", "assembly") if p.get(n)}} for p in job["parts"]]
     parts = level(parts)
     boxes = [np.ptp(np.asarray(V, float), axis=0) if len(V) else np.zeros(3) for V, _t in meshes]
+    looped = _loops(parts, [link_of(j, k) for j in job.get("joints", [])])
     keep, small = wanted(parts, boxes, k, st)
     if st["inside"]:
         say(0.015, "Looking for parts nobody sees")
@@ -560,7 +865,7 @@ def work(job: dict, meshes: list, say=None) -> dict:
         notes.append(("left", name, f"{name}: {why}"))
     fine = 0.025 * min(2.4, max(1.0, len(keep) / 500))           # many parts: 0.06 mm at most, under a printer's layer
     rules = Rules(wall=st["wall"], hole=st["hole"], detail=min(1.0, st["small"]), smooth=fine)
-    shapes = Shapes(meshes, k, rules)
+    shapes = kept or Shapes(meshes, k, rules)
     items, thin, sheets, lost, holes, turned = [], {}, {}, {}, {}, {}
     for n, i in enumerate(keep):
         p = parts[i]
@@ -595,11 +900,6 @@ def work(job: dict, meshes: list, say=None) -> dict:
         notes.append(("mend", name, f"{name}: open or inside-out faces mended"))
     lap("bodies")
 
-    for j in job.get("joints", []):
-        if j.get("lo") is None and link_of(j, k).lo is not None:
-            notes.append(("joint", j["name"], f"{j['name']}: has no limits in the app – made for "
-                          + ("45° each way" if j["kind"] == "TURN" else "20 mm of travel")
-                          + ". Tick Limits on the joint for its own range"))
     links = through_empty([link_of(j, k) for j in job.get("joints", [])], {it.body for it in items})
     pins: list = []
     for q in links:
@@ -614,14 +914,23 @@ def work(job: dict, meshes: list, say=None) -> dict:
     solids = {b: union(ms) for b, ms in bodies.items()}
     sz = pj.Sizes(gap=st["gap"], pin=st["pin"], eye=1.4 if st["kind"] == "FILAMENT" else 1.2,
                   tongue=2.0 if st["pin"] != "PLACE" else 2.4, cheek=max(1.6, 2 * st["wall"]))
-    made, into, refused = joints(links, solids, sz, part_of(0.30, 0.55), notes,
-                                 {j["name"]: j["stiff"] for j in job.get("joints", []) if j.get("stiff")})
-    for q, why, f in refused:
-        text = f"{q.name}: fixed in the pose shown – {why}"
-        if f > 1.0:
-            text += f". It would work from about 1 : {round_scale(st['ratio'] / f)}"
-        notes.append(("joint", q.name, text))
+    stiff = {j["name"]: j["stiff"] for j in job.get("joints", []) if j.get("stiff")}
+    stiff.update({n: f"{loop} runs over wheels on both its sides and is printed as one stiff piece. Leave the loop out and "
+                     "buy one that fits, or leave this joint out" for n, loop in looped.items()})
+    made, into, refused = joints(links, solids, sz, part_of(0.30, 0.55), notes, stiff,
+                                 {j["name"]: j["skip"] for j in job.get("joints", []) if j.get("skip")}, shapes.joints)
     fixed = {q.name for q, _w, _f in refused}
+    partly = {m.link.name for m in made if m.part_turn}
+    for j in job.get("joints", []):
+        if j["name"] not in fixed and j.get("lo") is None and j.get("hi") is None and (j["name"] in partly or link_of(j, k).lo is not None):
+            notes.append(("joint", j["name"], f"{j['name']}: has no limits in the app – made for "
+                          + ("45° each way" if j["kind"] == "TURN" else "20 mm of travel")
+                          + ". Tick Limits on the joint for its own range"))
+        elif j["name"] not in fixed and (j.get("lo") is None) != (j.get("hi") is None) and j.get("style") != "THREAD":
+            q = link_of(j, k)
+            a, b, unit = (math.degrees(q.lo), math.degrees(q.hi), "°") if q.kind == "TURN" else (q.lo, q.hi, " mm on the print")
+            notes.append(("joint", j["name"], f"{j['name']}: has only a {'lower' if j.get('hi') is None else 'upper'} limit in the "
+                          f"app – made for {a:.0f} to {b:.0f}{unit}. Tick both limits on the joint for its own range"))
     items += [it for it, of in pins if of in fixed]              # a joint that stays stiff keeps the machine's own pin
     of_pin: dict = {}
     for it, of in pins:
@@ -637,12 +946,13 @@ def work(job: dict, meshes: list, say=None) -> dict:
     for m in made:
         for b in (m.link.parent, m.link.child):
             extras.append(pp.Extra(b, m.link.name, m.clear.get(b), m.add.get(b), m.holes.get(b), m.lie))
-    bed = pp.Bed(tuple(st["space"]), tuple(tuple(q) for q in st["keep_off"]))
+    bed = pp.Bed(tuple(st["space"]), tuple(tuple(q) for q in st["keep_off"]), min(st["room"], min(st["space"][:2]) / 8),
+                 st["room"])
     room = pp.room(bed)
     reach = max(0.15, 0.25 * st["wall"])
     how = pp.ONE if st["how"] == pp.SPACE else st["how"]
     moving = {m.link.child: m.link.name for m in made}
-    for it in items:                                            # "Track set 1 - Belts", "CHASSIS", "Crane boom"
+    for it in items:                                            # "Slew - Belts", "CRAWLER", "Boom"
         on = moving.get(it.body, "")
         if st["how"] == pp.GROUP:
             what = re.sub(r"\s*#[0-9A-Fa-f]{6}$", "", it.label)
@@ -660,44 +970,61 @@ def work(job: dict, meshes: list, say=None) -> dict:
     for p in pieces:
         whole.setdefault(p.body, []).append(p.solid)
     whole = {b: union(ms) for b, ms in whole.items()}
-    table, tight = [], []
+    table, tight, skips, stuck, empty = [], [], {}, [], []
     for m, least, where in recheck(made, whole):
         q = m.link
         row = {"name": q.name, "style": m.style, "least": least, "eye": m.eye, "was": m.was, "how": m.how,
-               "bought": m.bought, "lo": q.lo, "hi": q.hi, "kind": q.kind, "stops": m.stops, "note": m.note}
+               "bought": m.bought, "lo": q.lo, "hi": q.hi, "kind": q.kind, "stops": m.stops, "note": m.note,
+               "option": m.option, "hold": list(m.hold), "warn": m.warn, "way": m.way[0]}
+        if m.place and st["gap"] < 0.3 and not row["warn"]:
+            row["warn"] = "faces that lie above each other print together at this gap: choose at least 0.3 mm"
+        _amber(row)
         table.append(row)
         if least is not None and least < 0.35 * st["gap"]:
             tight.append(q.name)
-    if tight:                                                    # two joints in one place, say: made again with those stiff
-        js = [{**j, "stiff": j.get("stiff") or ("the finished pieces would touch on the way" if j["name"] in tight else "")}
-              for j in job["joints"]]
-        return work({**job, "joints": js}, meshes, say)
+            continue
+        if least is not None and least > 0.59 and st["gap"] < 0.55:             # nothing near it any more: that is no joint
+            empty.append(q.name)
+            continue
+        if q.kind == "TURN" and m.style in ("HINGE", "LOOSE", "TURNTABLE") and m.stops and q.lo is not None:
+            _no_stop(row, m, whole)
+        said = fastened(m, whole, made)
+        if said:                                                # another way to fasten it, with everything there now
+            skips.setdefault(q.name, []).extend(m.no)
+            continue
+        if m.first:
+            on = sorted({d.link.name for d in made for b in m.first if b in (d.link.child, d.link.name) and d is not m})
+            row["how"] = m.how = f"put its screw in before {' and '.join(on) or 'the others'} {'are' if len(on) > 1 else 'is'} put " \
+                f"together. {m.how[:1].upper()}{m.how[1:]}"
+        good, first = put_together(m, pieces, whole)
+        row["way"] = m.way[0]
+        if not good:
+            stuck.append(q.name)
+        elif first:
+            row["how"] = m.how = f"{first}. {m.how[:1].upper()}{m.how[1:]}"
+    if tight or skips or stuck or empty:                                  # two joints in one place, say: made again with that known
+        js = [{**j, "stiff": j.get("stiff") or ("the finished pieces would touch on the way" if j["name"] in tight else
+                                                "what holds it was cut away where two pieces are fitted into one another"
+                                                if j["name"] in empty else
+                                                f"a gap of {st['gap']:g} mm {GAP_WORDS}: choose 0.2 mm or more"
+                                                if j["name"] in stuck and st["gap"] <= ROOM else
+                                                "its two sides cannot be put together: there is no straight way in"
+                                                if j["name"] in stuck else ""),
+               "skip": list(j.get("skip") or ()) + skips.get(j["name"], [])} for j in job["joints"]]
+        return work({**job, "joints": js}, meshes, say, trial, scales, shapes)
+    _refused_words(job, meshes, refused, looped, st, notes, scales, time.perf_counter() - t0, part_of(0.86, 0.88))
     for name, where in bumps(made, whole):
         notes.append(("bump", name, f"{name}: runs against another part of the machine {where} (the others as shown now)"))
     stand = stands(made, whole, st) if whole else None
     deep = below_ground(made, whole, stand["low"]) if stand else {}
+    for name, text in _hanging_words(made, deep, whole, stand):
+        notes.append(("deep", name, text))
     lap("check")
+    if trial:
+        return {"settings": st, "made": made, "joints": table, "notes": list(dict.fromkeys(notes)), "refused": refused,
+                "times": times, "bodies": whole, "seconds": time.perf_counter() - t0}
 
-    for m in made:                                               # printed in place: both sides are one print
-        if not m.place:
-            continue
-        side = []
-        for b in (m.link.parent, m.link.child):
-            add = m.add.get(b)
-            here = [p for p in pieces if p.body == b or getattr(p, "with_", None) == b]
-            side.append(max(here, key=lambda p: _shared(p.solid, add)) if here and add is not None else None)
-        if None not in side and side[0] is not side[1]:
-            a, b = side
-            a.solid = union([a.solid, b.solid])
-            a.parts += b.parts
-            a.lies += b.lies
-            a.name = f"{a.name} + {b.name}"
-            b.became = [a]
-            for p in pieces:
-                if p.body == b.body and p is not b:
-                    p.with_ = b.body
-            a.with_ = b.body
-            pieces = [p for p in pieces if p is not b]
+    pieces = _in_place(made, pieces)
     base = _plate(job, st, whole, stand, deep, made, notes)
     say(0.90, "Laying the pieces on the printer")
     more = []
@@ -727,12 +1054,15 @@ def work(job: dict, meshes: list, say=None) -> dict:
     pp.number(pieces)
     for p in pieces:
         p.solid = _fewer(p.solid, 0.004)
-    beds = pp.pack(pieces, bed)
+    beds, names = _on_beds(pieces, bed, st, made)
     for p in pieces:                                            # until no two corners are one in the file's 32 bits
-        for tol in (0.006, 0.01, 0.02, 0.03):
+        for tol in (0.006, 0.01, 0.02, 0.03, 0.045):
             if files.sound(*as_mesh(pj.moved(p.solid, p.turn))):
                 break
             p.solid = _fewer(p.solid, tol)
+        m = pj.moved(p.solid, p.turn)
+        if not files.writes(*as_mesh(m)):
+            p.solid = pj.moved(_parted(m), np.linalg.inv(p.turn))
     lap("laying")
     bought: dict = {}
     for m in made:
@@ -745,8 +1075,141 @@ def work(job: dict, meshes: list, say=None) -> dict:
     _stand_words(stand, deep, st, notes, bool(base), made)
     notes = list(dict.fromkeys(notes))
     return {"settings": st, "pieces": pieces, "made": made, "joints": table, "notes": notes, "bought": bought,
-            "beds": beds, "stand": stand, "deep": deep, "times": times, "bodies": whole, "refused": refused,
-            "parts": len(parts), "printed": len(items), "seconds": time.perf_counter() - t0}
+            "beds": beds, "bed_names": names, "stand": stand, "deep": deep, "times": times, "bodies": whole, "refused": refused,
+            "parts": len(parts), "printed": len(items), "seconds": time.perf_counter() - t0,
+            "project": str(job.get("project") or "")}
+
+
+def tone_of(colour, swap=()) -> str:
+    """Which of two colours a piece gets: by how bright it is on the screen; ``swap`` = the colours the user sent to the other."""
+    c = files.screen(colour)
+    light = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] >= 0.5
+    return "light" if light != (files.hex_colour(c) in swap) else "dark"
+
+
+def _on_beds(pieces: list, bed, st: dict, made: list) -> tuple:
+    """(how many beds, their names). With two colours at a time each colour has beds of its own, and the small pieces that
+    carry a joint – arms, eyes – are printed solid on beds of their own; a bed's name says how it is printed."""
+    pp_names = []
+    if not st["two"]:
+        n = pp.pack(pieces, bed)
+        pp_names = [""] * n
+    else:
+        by: dict = {}
+        tones: dict = {}
+        for p in pieces:
+            p.tone = tone_of(p.colour, st["swap"])
+            p.full = bool(p.lies) and p.solid.volume() < 6000.0 or bool(p.sides)
+            by.setdefault((p.tone != "light", p.full), []).append(p)
+            t = tones.setdefault(p.tone, {})
+            t[p.colour] = t.get(p.colour, 0.0) + p.solid.volume()
+        n = 0
+        for (dark, full), ps in sorted(by.items()):
+            k = pp.pack(ps, bed)
+            for p in ps:
+                p.plate += n
+                p.colour = max(tones[p.tone].items(), key=lambda e: e[1])[0]
+            n += k
+            pp_names += [f"{'dark' if dark else 'light'}, " + ("solid" if full else f"{st['infill']:g} percent filling")] * k
+    for p in pieces:
+        m = pj.moved(p.solid, p.turn)
+        wide = max(pp.ceilings(m), key=lambda e: e[1], default=None)
+        if wide and wide[1] >= 12.0:
+            p.notes.append(f"a flat underside about {wide[1]:.0f} mm across, {wide[0]:.0f} mm above the bed: support it, or let "
+                           "it bridge the short way")
+        for q in made:
+            for b in (q.link.parent, q.link.child):
+                if q.style == "THREAD" or p.body != b or q.add.get(b) is None:
+                    continue
+                lo, hi = box_of(q.add[b])
+                near = pj.cut_to(p.solid, lo - 0.3, hi + 0.3)
+                if near.is_empty() or _shared(near, q.add[b]) < 0.3 * q.add[b].volume():
+                    continue
+                if any(z > 0.5 for z, _w in _roofs(pj.moved(near, p.turn))):
+                    p.notes.append(f"a slot of {q.link.name} may get supports inside: take them out from its open side and try the "
+                                   "pin before you put it together")
+                    break
+    return n, pp_names
+
+
+def _roofs(m) -> list:
+    """[(height, mm²)] of the undersides of a bit of a piece."""
+    V, T = as_mesh(m)
+    n = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]) / 2
+    low = V[:, 2].min()
+    z = V[T][:, :, 2].mean(1)
+    f = (n[:, 2] < -0.9 * np.linalg.norm(n, axis=1)) & (z > low + 0.3) & (z < V[:, 2].max() - 0.8)
+    return [(float((z[f] * -n[f, 2]).sum() / -n[f, 2].sum() - low), float(-n[f, 2].sum()))] if -n[f, 2].sum() > 4.0 else []
+
+
+def _in_place(made: list, pieces: list) -> list:
+    """Printed in place: the two pieces that carry the joint are **one print** from here on – one piece on the bed, in the
+    check and on the sheet, though its two sides never touch (task 1010)."""
+    for m in made:
+        if not m.place:
+            continue
+        got = []
+        for b in (m.link.parent, m.link.child):
+            add = m.add.get(b)
+            here = [(p, s) for p in pieces for n, s in (p.sides or [(p.body, p.solid)]) if n == b]
+            got.append(max(here, key=lambda e: _shared(e[1], add))[0] if here and add is not None else None)
+        a, b = got
+        if a is None or b is None or a is b:
+            continue
+        a.sides = (a.sides or [(a.body, a.solid)]) + (b.sides or [(b.body, b.solid)])
+        a.solid = _mf().Manifold.compose([s for _n, s in a.sides])
+        a.parts += b.parts
+        a.lies += b.lies
+        a.notes += b.notes
+        a.name = f"{a.name} + {b.name}"
+        a.also += ([(b.goal, "the side that moves")] if b.goal is not None else []) + b.also
+        a.notes.append("two sides that turn in each other, printed together: no glue in the gap between them")
+        b.became = [a]
+        pieces = [p for p in pieces if p is not b]
+    return pieces
+
+
+def _refused_words(job, meshes, refused, looped, st, notes, scales: bool, spent: float, say) -> None:
+    """Every joint that stays stiff: why, at which scale it was seen to move, what to buy instead."""
+    ask = [(q, f) for q, why, f in refused if q.name not in looped and q.style != "THREAD" and GAP_WORDS not in why]
+    at = tried_scales(job, meshes, ask, st, spent, say) if scales and ask else {}
+    for q, why, _f in refused:
+        text = f"{q.name}: fixed in the pose shown – {why}"
+        if q.name not in looped:
+            if at.get(q.name):
+                text += f". At 1 : {at[q.name]} it moves (tried{' on its own' if q.name in at.get('alone', ()) else ''})"
+            elif q.name in at and at.get(""):
+                text += f". Tried up to 1 : {at['']}: it stays fixed there too"
+            style = q.style if q.style in pj.BUY else "SLIDE" if q.kind == "SLIDE" else "AXLE" if q.lo is None else \
+                "TURNTABLE" if abs(q.axis[2]) > 0.9 else "HINGE"
+            text += f". Or {pj.BUY[style]}"
+        notes.append(("joint", q.name, text))
+
+
+def _hanging_words(made: list, deep: dict, whole: dict, stand) -> list:
+    """[(joint, words)]: from where on something that hangs on a thread lies on the table."""
+    out = []
+    hung = [m for m in made if m.style == "THREAD" and m.link.child in whole]
+    for m in made:
+        q = m.link
+        if m.style in ("LOOSE", "THREAD") or q.lo is None or q.hi is None or stand is None:
+            continue
+        for h in hung:
+            if h.link.child not in under(made, q.child):
+                continue
+            z0 = box_of(whole[h.link.child])[0][2]
+            fine = np.linspace(q.lo, q.hi, max(3, int(math.degrees(q.hi - q.lo) * 2) + 1 if q.kind == "TURN" else 41))
+            low = np.array([z0 + places(made, {q.name: float(v)})[h.link.child][2, 3] for v in fine])
+            down = low < stand["low"] - 0.05
+            if not down.any() or down.all():
+                continue
+            zero = int(np.argmin(np.abs(fine)))
+            hits = np.flatnonzero(down)
+            v = fine[hits[np.argmin(np.abs(hits - zero))]]
+            where = f"{math.degrees(v):.0f}°" if q.kind == "TURN" else f"{v:.0f} mm"
+            out.append((q.name, f"{q.name}: from {where} on, what hangs on {h.link.name} lies on the table, at the end "
+                                f"{stand['low'] - low.min():.0f} mm of thread too long. Raise the joint below it first, or stop there"))
+    return out
 
 
 def _shared(m, add) -> float:
@@ -816,20 +1279,91 @@ def _stand_words(stand, deep, st, notes, plate: bool, made=()) -> None:
 # ---- 6: the files --------------------------------------------------------------------------------------------------
 
 def write(res: dict, folder: str, say=None) -> dict:
-    """The files of ``work``'s result in ``folder``; each read back and checked. Returns the list for the app."""
+    """The files of ``work``'s result in ``folder``, in place of the set that is there – once the new one is whole
+    (``print_set``); stopped before that, the old one is untouched. Returns the list for the app, ``folder`` = where it is."""
+    new = print_set.fresh(folder)
+    try:
+        got = write_set(res, new, say)
+        to, words = print_set.put(new, folder, sound=not got["wrong"])
+    except BaseException:
+        print_set.drop(new)
+        raise
+    return {**got, "folder": to, "where": words}
+
+
+def _back_3mf(full: str, path: str, got: list, space) -> list:
+    """What is wrong with a written 3MF file, read back: [(piece, "3MF", words)]."""
+    back = files.read_3mf(full)
+    out = [(path, "3MF", "pieces are missing")] if len(back) != len(got) else []
+    for (nm, V, T, _c), (nm2, V2, T2, _c2) in zip(got, back):
+        bad = "its name changed" if nm != nm2 else files.check(V2, T2, V.max(0) - V.min(0), files.volume(V, T), space)
+        if bad:
+            out.append((nm, "3MF", bad))
+    return out
+
+
+def _put_back(written: dict, p, V, T) -> None:
+    """The triangles of a written piece at their place in the model again: body -> [solids]."""
+    m = solid(V, T)
+    if m is None:
+        return
+    m = pj.moved(m, np.linalg.inv(p.turn))
+    if len(p.sides) < 2:
+        written.setdefault(p.body, []).append(m)
+        return
+    for c in m.decompose():
+        b = max(p.sides, key=lambda e: _shared(c, e[1]))[0]
+        written.setdefault(b, []).append(c)
+
+
+def _on_the_files(res: dict, written: dict) -> list:
+    """The room in every joint, measured once more on the triangles as they were written; a joint that touches when the
+    printer makes its gaps ``pf.LOSS`` tighter is amber. Returns what is wrong."""
+    out = []
+    whole = {b: union(ms) for b, ms in written.items()}
+    for (m, least, _where), row in zip(recheck(res["made"], whole), res["joints"]):
+        if least is None:
+            continue
+        row["least"], row["tight"] = least, least - pf.LOSS
+        if least <= 0.01:
+            out.append((row["name"], "STL", "its two sides touch in the files"))
+        _amber(row)
+    return out
+
+
+def _no_stop(row: dict, m, bodies: dict) -> None:
+    """A joint without its stop at one end (the way in may take it) says so."""
+    q = m.link
+    if q.hi - q.lo > math.radians(300):
+        return
+    back = np.linalg.inv(pj.frame(q.origin, q.axis))
+    P, C = (pj.moved(bodies[b], back) for b in (q.parent, q.child))
+    P = pj.cut_to(P, *(np.array([[-1.0], [1.0]]) * np.append(np.repeat(float(np.abs(np.r_[box_of(C)]).max()) * 1.5 + 1, 2), 1e4)))
+    gone = [e for s, e in ((-1, q.lo), (1, q.hi))
+            if all((P ^ pj.turned(C, e + s * math.radians(d))).volume() < 0.02 for d in (5, 10, 15))]
+    if gone:
+        row["note"] = "; ".join(x for x in (row["note"], "nothing stops it at " + " and ".join(
+            f"{math.degrees(e):.0f}°" for e in gone) + ": do not turn it further by hand") if x)
+
+
+def _amber(row: dict) -> None:
+    """``warn`` = what the user must know before he prints; empty = the joint is free."""
+    if row["least"] is not None and row["least"] - pf.LOSS < 0.02:
+        words = f"it touches when the printer makes its gaps {pf.LOSS:g} mm tighter: choose a gap 0.1 mm bigger"
+        if words not in row["warn"]:
+            row["warn"] = "; ".join(x for x in (row["warn"], words) if x)
+
+
+def write_set(res: dict, folder: str, say=None) -> dict:
+    """The files of ``work``'s result in the empty ``folder``; each read back and checked. The list comes last."""
     from . import print_plate, print_sheet
     say = say or (lambda share, text="": None)
     st = res["settings"]
     os.makedirs(os.path.join(folder, "STL"), exist_ok=True)
-    before = []
-    try:
-        with open(os.path.join(folder, LIST), encoding="utf-8") as fh:
-            before = [str(f) for f in json.load(fh).get("files", [])]
-    except (OSError, ValueError, AttributeError):
-        pass
     name = files.plain_name(st["name"])
     out, wrong, table = [], [], []
     by_bed: dict = {}
+    written: dict = {}
     used: set = set()
     n = len(res["pieces"])
     dens = DENSITY[st["kind"]][0] / 1000.0
@@ -846,53 +1380,49 @@ def write(res: dict, folder: str, say=None) -> dict:
         used.add(f.lower())
         path = os.path.join("STL", f + ".stl")
         a = V.min(0)
-        files.write_stl(os.path.join(folder, path), V - a, T, p.name)
-        bad = files.check(*files.read_stl(os.path.join(folder, path)), size, p.solid.volume(), st["space"])
-        if not bad and len([c for c in p.solid.decompose() if c.volume() > 0.05]) > 1:
+        print_set.add(folder, path, lambda to: files.write_stl(to, V - a, T, p.name))
+        back = files.read_stl(os.path.join(folder, path))
+        bad = files.check(*back, size, p.solid.volume(), st["space"])
+        if p.body >= 0:
+            _put_back(written, p, back[0] + a, back[1])
+        if not bad and len([c for c in p.solid.decompose() if c.volume() > 0.05]) > max(1, len(p.sides)):
             bad = "it is more than one body"
         if bad:
             wrong.append((p.name, "STL", bad))
         out.append(path)
         by_bed.setdefault(p.plate, []).append((p.name, V, T, files.screen(p.colour)))
         table.append({"name": p.name, "file": path, "plate": p.plate + 1, "size": [round(float(x), 1) for x in size],
-                      "grams": round(grams(p.solid, st), 1), "solid": round(p.solid.volume() * dens, 1),
+                      "grams": round(grams(p.solid, {**st, "infill": 100.0} if p.full else st), 1), "solid": round(p.solid.volume() * dens, 1),
                       "colour": files.hex_colour(files.screen(p.colour)), "into": p.into, "notes": p.notes,
                       "parts": len(p.parts), "order": i + 1})
     for b, got in sorted(by_bed.items()):
-        path = f"{name} plate {b + 1}.3mf"
-        files.write_3mf(os.path.join(folder, path), got, f"{st['name']} 1:{st['ratio']:g} plate {b + 1}")
-        back = files.read_3mf(os.path.join(folder, path))
-        if len(back) != len(got):
-            wrong.append((path, "3MF", "pieces are missing"))
-        for (nm, V, T, _c), (nm2, V2, T2, _c2) in zip(got, back):
-            bad = "its name changed" if nm != nm2 else files.check(V2, T2, V.max(0) - V.min(0), files.volume(V, T), st["space"])
-            if bad:
-                wrong.append((nm, "3MF", bad))
+        kind = res["bed_names"][b] if b < len(res["bed_names"]) else ""
+        path = f"{name} plate {b + 1}" + (f" - {kind}" if kind else "") + ".3mf"
+        print_set.add(folder, path, lambda to: files.write_3mf(to, got, f"{st['name']} 1:{st['ratio']:g} plate {b + 1}"))
+        wrong += _back_3mf(os.path.join(folder, path), path, got, st["space"])
         out.append(path)
     if st["strip"]:
-        got = [(nm, *as_mesh(m.translate((10, 10, 0))), (0.95, 0.6, 0.1)) for nm, m in print_plate.gap_strip()]
-        files.write_3mf(os.path.join(folder, "Gap test - print this first.3mf"), got, "Gap test")
-        out.append("Gap test - print this first.3mf")
+        got = [(nm, *as_mesh(m.translate((14, 14, 0))), (0.95, 0.6, 0.1)) for nm, m in print_plate.test_set(st, res["made"])]
+        path = "Gap test - print this first.3mf"
+        print_set.add(folder, path, lambda to: files.write_3mf(to, got, "Gap test"))
+        out.append(path)
+        wrong += _back_3mf(os.path.join(folder, path), path, got, st["space"])
+    say(0.96, "Moving the joints of the written files")
+    wrong += _on_the_files(res, written)
     say(0.97, "Drawing the picture sheet")
     path = f"{name} - how to build it.pdf"
-    print_sheet.write(os.path.join(folder, path), res, table)
+    print_set.add(folder, path, lambda to: print_sheet.write(to, res, table))
     out.append(path)
+    with open(os.path.join(folder, path), "rb") as fh:
+        data = fh.read()
+    if not data.startswith(b"%PDF") or b"%%EOF" not in data[-64:]:
+        wrong.append((path, "PDF", "it is not whole"))
     listing = {"files": [f.replace(os.sep, "/") for f in out], "name": st["name"], "ratio": st["ratio"], "pieces": table,
                "joints": [{k: v for k, v in j.items() if k != "bought"} for j in res["joints"]],
                "bought": sorted(res["bought"].items()), "notes": [list(x) for x in res["notes"]], "wrong": wrong,
-               "beds": res["beds"], "times": res["times"], "parts": res["parts"], "printed": res["printed"],
-               "seconds": round(res["seconds"], 1)}
-    with open(os.path.join(folder, LIST), "w", encoding="utf-8") as fh:
-        json.dump(listing, fh, indent=1, default=float)
-    new = {f.lower() for f in listing["files"]}                  # (Windows: a name in other capitals is the same file)
-    for f in before:                                            # a piece of the last time that is no more
-        full = os.path.normpath(os.path.join(folder, f))
-        if f.lower() not in new and full.startswith(os.path.normpath(folder) + os.sep) and full.lower().endswith((".stl", ".3mf", ".pdf")):
-            try:
-                os.remove(full)
-            except OSError:
-                pass
-    return listing
+               "beds": res["beds"], "bed_names": res["bed_names"], "times": res["times"], "parts": res["parts"], "printed": res["printed"],
+               "seconds": round(res["seconds"], 1), "project": res.get("project", "")}
+    return print_set.seal(folder, listing)
 
 
 # ---- a program of its own ------------------------------------------------------------------------------------------
@@ -917,15 +1447,18 @@ def load_job(folder: str) -> tuple:
 
 def main(argv: list) -> int:
     """``python print_model.py <job folder> <out folder>`` – JSON lines on stdout: {"share", "text"} … {"done": listing}
-    or {"error": words}."""
+    or {"error": words}. ``--trial`` in place of the folder: the joints are only tried, nothing is written."""
     def tell(d):
         sys.stdout.write(json.dumps(d, default=float) + "\n")
         sys.stdout.flush()
     try:
         job, meshes = load_job(argv[0])
         say = (lambda share, text="": tell({"share": round(float(share), 4), "text": text}))
+        if argv[1] == "--trial":
+            tell({"done": trial_words(work(job, meshes, say, trial=True))})
+            return 0
         res = work(job, meshes, say)
-        got = write(res, argv[1], say)
+        got = write_set(res, argv[1], say)                       # an empty folder: the app puts it in its place
         tell({"done": got})
         return 0
     except ValueError as e:
@@ -933,6 +1466,10 @@ def main(argv: list) -> int:
         return 2
     except MemoryError:
         tell({"error": "the computer's memory is full: choose a bigger scale number or fewer parts"})
+        return 2
+    except OSError as e:
+        from .picture_file import words
+        tell({"error": f"its files could not be written ({words(e)})"})
         return 2
     except Exception as e:                                      # noqa: BLE001 – told to the user in words, the rest to the log
         import traceback

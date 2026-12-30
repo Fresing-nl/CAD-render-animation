@@ -239,6 +239,8 @@ def test_the_job_runs_beside_the_app_and_can_be_stopped(scene):
     job.start().thread.join(20)
     assert job.ended and job.result is None and not job.error and not os.path.isdir(folder)
     shore_maps._JOBS[scene.name] = job
+    assert shore_maps.words(scene) == "", "not said before the waves are known to be other ones"
+    job.working = True
     try:
         assert "worked out" in shore_maps.words(scene) and "old ones" in shore_maps.words(scene)
     finally:

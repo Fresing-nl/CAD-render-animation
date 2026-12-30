@@ -21,6 +21,10 @@ App "Fresing merge train"). A session queues and ends its turn. The order:
    it is refused with a `"next"`, a `changes/` file or a changed tour set). It needs the green run of the branch's
    green commit (the report push after it is fine) and a `changes/<task>.md` the land step can read, and writes one
    line in **`tasks/TRAIN.md`** on `main`: exit 0 = queued, 1 = not (it says why).
+   **A branch that holds other finished tasks too** (task 0915): `--also NNNN,NNNN`. They land with it: their `changes/` files
+   ride along, a task without one is named in brackets in the title of the queuing task's own `changes/` file ("… (with 0887a,
+   0891a)") – that heading is where the train finds its version. Each has one row under Done, version "train", and none left in
+   the open lists; `--queue` checks all of it, and names a `changes/` file that rides along for a task nobody named.
 4. **End the turn.** Nothing in the background, nothing pushed after the queue line: the train takes the branch as
    it is when it starts (seconds after the queue line), so a later push does not ride along.
 
@@ -35,7 +39,15 @@ App "Fresing merge train"). A session queues and ends its turn. The order:
    once (twice when only known flaky tests failed); then the tasks whose lane tests are the failing ones go back, or –
    no single task named – the next train takes half. A task that conflicts only with a fellow passenger (not with
    `main`) waits for the next train at the front; one that conflicts with `main` goes back ("merge main into your
-   branch"). **Before every new train it looks at `main`'s own run** (the newest commit of `main` that has one): red →
+   branch"). **First of all it looks whether `main` has all its files (task 0914):** `main` against the last commit known to be whole
+   (the last landed train, and `main`'s last green run when code came since). 50 or more files outside `tasks/` gone, and no green run that was
+   made without them (a moved file is not gone) → no train starts, **nobody goes back**, a riding train waits, the waiting
+   list stays; the step looks again for 5 minutes and names the commit in one line, `--queued` shows "NO TRAIN: main lost …"
+   first. Put the files back (a commit forward, no force, no `[skip ci]`: its run wakes the train) and it goes on by itself. A clean-up that landed by the train or
+   the claim path was tested without the files and stops nothing (largest so far: 38 files in one commit); one pushed straight
+   to `main` on purpose: Actions → Tests → Run workflow on `main`, green = the train goes on. The check, the merges and the
+   landing use the same commit.
+   **Before every new train it looks at `main`'s own run** (the newest commit of `main` that has one): red →
    its failed jobs are re-run once; still red → **no new train** (one line under "Left the train", `--queued` says "NO
    NEW TRAIN") until `main`'s run is green – the fix goes in by the claim path below.
    **It tries again by itself (task 0835j):** `main` moved while it took the claim or landed → once more in the same
@@ -66,14 +78,28 @@ App "Fresing merge train"). A session queues and ends its turn. The order:
    every merge of `main` on the branch: a row of either side that is gone stops them; **taken out on purpose** (two
    wordings of one question) → run the same command with `--as-merged` and say why in the report. A new list of this kind = a line in `LISTS`
    (+ `.gitattributes` for a row-by-row one), never a hand edit at every merge.
+   **Too many jobs (task 1004):** before it starts a run the train asks its merged tree how many jobs a full run has
+   (`tools/ci_layout.py --fits`); too many = it builds itself again with half the tasks, the others wait in front (a line "3 of 6
+   tasks taken" in the log). One task alone always rides; the way out then is `tools/ci_layout.py`.
    **No limit to raise any more:** the number of jobs is judged by a rule (`ci_precheck.layout_too_big`: three full runs
-   beside a claim must still fit GitHub's slots with one extra round, 178 jobs today; ~155 planned), guide questions by
+   beside a claim must still fit GitHub's slots with one extra round, 178 jobs today; ~155 planned – every branch's precheck
+   says how many are left), guide questions by
    a share of the guide's sections, a tour set's build by its own recorded seconds – a **new tour set adds its line to
    `tests/data/tour_set_seconds.json`**.
 6. **Sent back** (a line under "Left the train"; `python3 tools/merge_train.py --queued` shows it): the owner or the
    lead starts the task's session again ("… and continue task NNNN from its branch"); it fixes, pushes `[full run]`
    once more, its report push, and queues again (at the back).
 
+
+## A push of the task list
+
+**`python3 tools/push_tasks.py TASKS.md tasks/NNNN-x.md -m "…" [--trailer "…"]` (task 0914).** Edit the files in your
+checkout, do not commit them, run it: it takes `main` as it is on GitHub, puts in what you changed since your last commit
+(`--base <commit>`: since that one) and pushes only the named files. `TASKS.md` goes row by row; a row, cell or line somebody
+changed on `main` meanwhile is refused by name, never overwritten; a second change of your own row ("running", later "built")
+goes; `main` moved while it pushed → once more. Only `TASKS.md`
+and `tasks/`, never `TRAIN.md`, `MERGING.md`, `QUEUE.md`; it takes no file out. Your checkout keeps the edit: drop it (`git
+checkout -- <file>`) or commit it on your branch.
 
 ## For the lead
 

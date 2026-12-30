@@ -10,17 +10,22 @@ free runners (4 cores, no graphics card). A newer push to the same branch cancel
 run; runs on `main` always finish. **Since task 0583d (10 Dec 2026) a full run is ~125 short jobs ("pieces") that
 all start at once** – GitHub Enterprise gives the organization 500 jobs at a time – and takes about 11 minutes (10.7–10.8 measured, ~8 planned): as
 long as its longest piece plus the precheck (~1 min) and the verdict, on whatever runner that piece draws. The planner `tools/ci_layout.py` (run inside the precheck) packs
-every piece up to `TARGET_MIN` (6.5 since task 0848; 12 in task 0583a) minutes of plan from `tools/ci_times.json` and `tools/ci_layout_times.json`: pytest
-files (with pytest-xdist, `-n 4 --dist loadfile`; a file longer than the target is cut by test with the `ci_shard`
+every piece up to `TARGET_MIN` (8.8 since task 0870d; 8 in task 0915; 12 in task 0583a) minutes of plan from `tools/ci_times.json` and `tools/ci_layout_times.json`: pytest
+files (with pytest-xdist, `-n 4 --dist loadfile`; files too long for that, over ~3.5 min alone, two at a time and filled
+up with short ones, task 1004; a file longer than the target is cut by test with the `ci_shard`
 plugin), real-app tests, the PC check Full and Heavy and the test tour cut into pieces of lines / stops (each tour piece
 builds only the sets its stops use; a line that `requires=` another runs with it), and the Windows parts. Every matrix
 starts with its longest piece; every job's timeout is 15 minutes (20 in task 0583a; or 1.5 x a longer piece's plan; a real-app test 10; a Windows part
-+ 15 minutes, as it may wait that long for the build). `python3
+also holds its wait for the build, up to 60 + 26 minutes, while its own work keeps a limit of 15; + 4 minutes in every job for a
+checkout that hangs – task 0956). `python3
 tools/ci_layout.py --table` shows the plan at several targets; `python3 tools/ci_precheck.py` lists the jobs.
 The same job takes ~1.4 x longer on an AMD EPYC 7763 runner than on an Intel Xeon 6975P: the planner allows 1.5 x for
 that in the timeouts. **The runner sets the wall
 time** (task 0583d): the same real-app test took 194–407 s and ui1 173–293 s on different runs, so among ~125 jobs a
-few always draw a slow runner; the times file keeps each item's slowest of its last 3 runs. A target below 5 planned
+few always draw a slow runner; the times file keeps each item's slowest of its last 3 runs. **For the pytest files the planner takes the middle of
+the 3** (`ci_layout.usual`, task 1004: the slowest of every file at once added up to 1322 minutes, the runs themselves took
+1044 – 1088). **How many jobs a run may have:** 178 (`ci_precheck.layout_too_big`); the precheck of every branch says how
+many are left ("Room for new tests"). A target below 5 planned
 no shorter run (7.3 min planned at 5, 4.5 and 4: the Windows install part and single tests of ~5 min set it).
 **A run has more than 100 jobs:** read its jobs page by page, 50 a page (`ci_precheck.run_jobs`; 100 a page gave
 "HTTP 502" for such a run). **A test longer than the
@@ -94,6 +99,23 @@ they never fail a run. The precheck still refuses an old helper run (task 0466, 
 failed jobs"): the verdict runs again and, on `main`, the release jobs follow. A piece that is red because of the
 change is fixed and pushed as always.
 
+**A slow GitHub turns nothing red** (task 0956; 28 – 29 Dec 2026, ~26 full runs at once: 360 jobs ran, hundreds waited):
+- **The Windows pieces and the build.** Quiet: they start with the build and prepare meanwhile (job `windows`, saves ~1.5
+  min). The precheck sees GitHub short of machines (`ci_precheck.windows_after_build`: it waited over a minute itself, jobs
+  have waited that long, or this run does not fit beside the waiting ones): the job `windows-late` runs instead, the same
+  steps, after the build – no Windows machine stands idle. The precheck's summary says so ("Windows after the build").
+  The merge path counts no jobs and goes by the precheck's own wait alone. A piece that waits all the same gives the build
+  60 minutes to get a machine and 26 from its start (`ci_wait_build.py`); a build that failed is said at once.
+- **A checkout that hangs** is stopped after 2 minutes (it takes ~20 s, the longest of 4,000 took 76 s) and tried again, twice.
+  The steps stand once in `tests.yml` as YAML anchors (`&checkout_1` …); a new job takes them with `- *checkout_1` ….
+- **A push without a run:** `ci_status.py --wait` says "NO RUN" after 5 minutes (exit 1) and the command that
+  starts a full run of the branch's newest commit by hand. An empty commit starts none (`paths-ignore`, tried).
+- **By name:** the train and `merge_train.py --red <run>` call these "GitHub, not the task"; the train runs only the failed
+  pieces again, up to 3 times, and sends nobody back for them. A test that failed beside them is judged as always. After
+  three trains in a row red by GitHub alone no new one starts until a person starts a step by hand. A checkout that fails
+  within seconds is not among them (a file name Windows cannot write): red like any other.
+- **Every step of a Windows piece has its own `timeout-minutes`** (a test checks it): the job's limit holds the long wait.
+
 When the precheck fails, nothing else starts. On `main` with a new version, three release jobs follow (below):
 
 | Job | What it does | Time (run 42261621440) |
@@ -103,7 +125,7 @@ When the precheck fails, nothing else starts. On `main` with a new version, thre
 | Linux - test suite demo 1 | task 0145: the files that open the made demo project (they import `tests/demo_made.py`: `test_demo_project*.py`; task 0247: one group) run in a piece of their own (`ci_layout.DEMO_MAKE`). Each demo job first makes the demo (`python tests/demo_made.py <dir>`, ~1.5 min) and sets `FRESING_DEMO_MADE` (task 0383: the separate make job and its artifact were one more job for one group). On a chat machine the first demo file of a pytest session makes it, the others reuse it. A new demo check: a `test_demo_project_<topic>.py` with `from demo_made import made`, not a longer file | ~4 min (make ~1.5 + checks; the cable-lay demo took 3.7 + 4 x 6–10) |
 | Linux - real app r1 … rN (task 0583d: ~45 pieces; 0583a: ~20) | `tools/ci_real_app.py --only <tests> --pcc <pieces>`: whole real-app tests (`TESTS`, `MIN_CHECKS`, read from each script's `META`, task 0585a) packed by `tools/ci_layout.py` from `tools/ci_layout_times.json` `real_app`, and pieces of the PC check Full, the PC check Heavy (scaled down, task 0033) and the automatic test tour (mode Tour, task 0059): each piece runs its lines (`FRESING_PCCHECK_ONLY`, plus the lines they `requires=`), a tour piece builds only its stops' sets (`FRESING_TOUR_SETS`), judged by `tools/ci_check_pccheck.py`: every line id of the piece must be in the report (a whole run: every id the code declares, task 0585a) (`ci_layout_times.json` `pcc_linux` = each line's seconds). The precheck's cover check: every test, Full / Heavy line and tour stop in exactly one piece. Blender 5.2.3 under xvfb, each piece installs the extension itself; no pip cache (only `markdown` is installed) | ≤ ~5.3 planned (task 0583d: the queued videos of ui1, callouts, surroundings and video render in small frames – `tools/ui_queue_small.py`, the queue's `scale`; surroundings and start are two tests each; 0583a: ~11–13.7, ui1 alone the longest) |
 | Build the Windows installer zip | `tools/build_release.py`, as for a release, plus an "old" build (`--version-as 0.0.1 --template-from tests/data/old_app_template`); installer, old installer and the update listing go to the Windows job; mode docs: also `tooltip_report.py --strict`, `build_guide.py` and the documentation tests | 0.6 min |
-| Windows - install u / i / p1…pN / b1…bN (task 0583a; `-Part` of `tools/ci_windows_install.ps1`) | Each part starts with the precheck, prepares (checkout, Python, Blender's zip from the cache) while the build runs, then waits for the build (`tools/ci_wait_build.py`) and takes its artifacts: every part tests the one zip the build made. **u:** the old build installed with `Install.bat -UpdateUrl` (local listing in a folder with a space and an accent) updates itself in the app (`update_test_blender.py`: check, Update now, helper, restart). **i:** the current zip unzipped into a folder with a space and an accent, `LOCALAPPDATA` with a space and an accent, `Install.bat` unattended (install, then repair), files, shortcuts, icons, the toolbox, the self-test from its Start-menu shortcut, then `Uninstall.bat`. **p1…:** install once + the pack, then a piece of the Windows lines of the PC check Full from its shortcut (`-PcCheckOnly`). **b1…:** install once, a piece of the PC check Heavy (scaled down). Parts a / b / all of the script still work by hand.
+| Windows - install u / i / p1…pN / b1…bN (task 0583a; `-Part` of `tools/ci_windows_install.ps1`) | Each part starts with the precheck, prepares (checkout, Python, Blender's zip from the cache) while the build runs, then waits for the build (`tools/ci_wait_build.py`; when GitHub is short of machines it starts after the build: "A slow GitHub" below) and takes its artifacts: every part tests the one zip the build made. **u:** the old build installed with `Install.bat -UpdateUrl` (local listing in a folder with a space and an accent) updates itself in the app (`update_test_blender.py`: check, Update now, helper, restart). **i:** the current zip unzipped into a folder with a space and an accent, `LOCALAPPDATA` with a space and an accent, `Install.bat` unattended (install, then repair), files, shortcuts, icons, the toolbox, the self-test from its Start-menu shortcut, then `Uninstall.bat`. **p1…:** install once + the pack, then a piece of the Windows lines of the PC check Full from its shortcut (`-PcCheckOnly`). **b1…:** install once, a piece of the PC check Heavy (scaled down). Parts a / b / all of the script still work by hand.
 **Which PC-check lines run where (task 0063):** Linux runs all Full lines (in pieces); Windows runs all Full lines except `video.labels`, `video.multi_lift`, `queue.time_test`, `queue.video`, `scene.turntable`, `tour.make_1` … `tour.make_6` (task 0583d: the Learning hub's line in six), `looks.materials`, `milling.coolant`, `milling.toolpath`, `motion.fade` (task 0108) (long renders of the app's own code, `WINDOWS_SKIPS` in `tools/ci_pccheck_lines.py`) – the Windows-specific parts (install, start, import, CPU render, the queue's background Blender, update check, the launch from the shortcut, the report) stay | u ~2, i ~5, p / b ≤ ~5 planned each (task 0583a: ~7–12; before it A and B ~12 min each, after the build) |
 | Tests - verdict | sums up: full = every job above green, docs = build green, reuse = precheck green, lane / catchup = every planned job green (catchup: and the build); stale fails; the release jobs need it. Its summary lists every piece (task 0583a) | < 0.1 min |
 | Publish the release (only `main` with a new version, all tests green) | `tools/release_tools.py`: tag `v<version>`, installer, extension, `index.json` (names the zip beside it, task 0790), `changelog.json`, CHANGELOG section as text; not "latest" yet. The creation stays this job's LAST step: run again, it finds the release and publishes nothing | < 1 min |

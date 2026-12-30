@@ -249,29 +249,52 @@ def view_size_export(ctx):
     return f"5 000 × 3 000 × 500 mm; STL {n} triangles, OBJ and .glb with {len(doc['materials'])} colours, no pictures"
 
 
+def _print_set_changes(folder: str) -> None:
+    """Task 0935: the made set once more, put in the place of itself – first with a file of it open, as a slicer holds it."""
+    import shutil
+
+    from ...core import print_set as S
+
+    def again():
+        new = S.fresh(folder)
+        shutil.copytree(folder, new, dirs_exist_ok=True)
+        return S.put(new, folder)
+
+    def whole(f):
+        got = S.read(f)
+        return got is not None and all(os.path.isfile(os.path.join(f, n)) for n in got["files"])
+    with open(os.path.join(folder, S.read(folder)["files"][0]), "rb"):
+        to, words = again()
+    _check(whole(folder) and whole(to), f"a set is not whole while a file is open: {words}")
+    if os.name == "nt":
+        _check(to != folder and "stays as it was" in words, f"a set with an open file was replaced: {words}")
+    to, words = again()
+    _check(to == folder and whole(to) and "in place of the last one" in words, f"the last set was not replaced: {words}")
+    left = [n for n in os.listdir(os.path.dirname(folder)) if n.startswith("~")]
+    _check(not left, f"left behind: {left}")
+
+
 @line("view.print_model", "File > Model for 3D printing: the crane made as a model that moves", "0.2.666",
-      what="The invented tracked machine at 1 : 150, only its crane shown: the window's words, then Make in a program of its "
-           "own – every piece closed and read back, the crane slews, lifts and bends with room on its whole way, the hook on a "
-           "thread, 3MF, STL and the picture sheet written", order=915)
+      what="A plain crawler crane at 1 : 150: the window's words, the joints tried before Make, then Make in a program of its "
+           "own – every piece closed and read back, it slews, lifts and bends with room on its whole way, the hook on a "
+           "thread, 3MF, STL and the picture sheet written; a new set takes the place of the last one, and leaves it whole while a "
+           "file of it is open", order=915)
 def view_print_model(ctx):
     import bpy
 
-    from ...blender import build, ops_print_model, print_model
-    scene = ctx.fresh(os.path.join(DATA, "test_print.step"))
-    crane = ("Crane slew", "Crane boom", "Crane knuckle", "Hook")
-    print_model.set_up_test_model(scene, only=crane)
-    for o in list(scene.objects):
-        up, names = o, []
-        while up is not None:
-            names.append(str(up.get(build.PROP_NAME, "")))
-            up = up.parent
-        if o.type == "MESH" and not {"CRANE.ASM", "CHASSIS FRAME", "DECK PLATE"} & set(names):
-            o.hide_set(True)
+    from ...blender import ops_print_model, print_model
+    scene = ctx.fresh(os.path.join(DATA, "test_print_crane.step"))
+    crane = print_model.set_up_test_model(scene)
     s = scene.fresing.printing
     s.folder = os.path.join(ctx.work, "print model é")
     s.title, s.scale_pick = "Test crane é", "150"
     words = ops_print_model.before_words(scene, ops_print_model.reading(bpy.context, again=True))
     _check(any("DECK PLATE" in t for t in words["thick"]), "the window does not say that the deck gets thicker")
+    _check(words["gone"] == ["20 × BOLT M24x80"], f"the window does not say that the bolts are left out: {words['gone']}")
+    trial = print_model.Trial(*print_model.collect_joints(bpy.context))
+    while not trial.poll():
+        time.sleep(0.1)
+    _check(trial.result and not trial.result["stiff"], f"the joints tried before Make: {trial.error or trial.result['stiff']}")
     res = bpy.ops.fresing.print_model()
     _check(res == {"FINISHED"}, scene.fresing.last_message)
     got, folder = ops_print_model.STATE["result"], ops_print_model.STATE["folder"]
@@ -284,6 +307,7 @@ def view_print_model(ctx):
     missing = [f for f in got["files"] if not os.path.isfile(os.path.join(folder, f))]
     _check(not missing, f"not written: {missing}")
     _check(any(f.endswith(".pdf") for f in got["files"]), "no picture sheet")
+    _print_set_changes(folder)
     return f"{len(got['pieces'])} closed pieces, 4 joints with at least {min(v for v in room.values() if v is not None):.2f} mm"
 
 
@@ -1058,6 +1082,31 @@ def scene_float_hits(ctx):
     return said
 
 
+@line("scene.drive_ship", "A ship sails the way she is driven, her propellers and wake follow", "0.2.737",
+      what="A workboat (test model) sails a line in a bend with a Drive step: Build of the film; she keeps within 0.8 m of the drive, both "
+           "stern propellers turn, the wake is made for her speed. Then made keys drive her and everything goes back. One small picture "
+           "(processor, draft): judge a curved white trail behind the boat", order=1444)
+def scene_drive_ship(ctx):
+    from ...blender import animation, build, drive_sea
+    from ...blender.tour_sets import drive_sea as T
+    scene = ctx.fresh(os.path.join(DATA, "test_thrusters.step"))
+    root = build.model_roots(scene)[0]
+    a = drive_sea.set_up_test(scene, root)["animation"]
+    _small_output(scene.fresing)
+    from ...blender import float_example
+    float_example.camera(scene, "PC check ship", eye=(-20.0, -45.0, 45.0), at=(85.0, 35.0, 0.0), lens=28.0)
+    _update()
+    t0 = time.time()
+    r = animation.bake(scene, a)
+    ctx.metric("build", time.time() - t0, "s")
+    said = T.check_film(scene)
+    scene.frame_set(max(int(r["frames"] * 0.75), 1))
+    _cpu_still(ctx, scene, "drive_ship", "A ship in the bend she was driven through (processor, draft)", model_check=False)
+    animation.clear_keys(scene)
+    _update()
+    return f"{said}; {T._check_live(scene)}"
+
+
 @line("scene.wake", "The wake: live, through a stop, the Trail slider", "0.2.659",
       what="A workboat (test model) sails ahead at 10 knots and stops in the film: the water behind her keeps her trail "
            "(white, turquoise, a calm lane), her waves lie down after the stop, Trail works without a new Build, and a "
@@ -1110,7 +1159,8 @@ def scene_wake(ctx):
       what="A river with a pile and a rock in it and a wheel that drives through, all with Moves the water ticked, built "
            "and worked out: how high the water moves, how well it meets the river at its edge, the time per picture on "
            "the processor and – with a graphics card – on the card, and how far the two differ; rendered small "
-           "(processor, draft): judge foam and drops at the wheel and no line round the moving water", order=2645)
+           "(processor, draft): judge foam, drops and brown water at the wheel, the wet band on pile and rock, and no line "
+           "round the moving water", order=2645)
 def scene_moving_water(ctx):
     import bpy
 
@@ -1782,8 +1832,8 @@ def camera_path(ctx):
 
 @line("camera.moves", "Ready-made camera moves", "0.2.664",
       what="The crane's boom goes up while the camera pushes in on the trolley, goes round the crane and rises over it: the "
-           "machine in the picture, the camera above the floor. Then each of the ten moves is picked by name on the built "
-           "film: the camera follows at once, without a Build. The ten picture tiles are there, and a move added at the playhead "
+           "machine in the picture, the camera above the floor. Then each of the moves is picked by name on the built "
+           "film: the camera follows at once, without a Build. The picture tiles are there, and a move added at the playhead "
            "goes in", order=1565)
 def camera_moves_line(ctx):
     from ...blender import animation, camera_moves, tour
@@ -1818,7 +1868,41 @@ def camera_moves_line(ctx):
     scene.frame_set(animation.frame_of(a, animation.length_seconds(a)))
     bpy.ops.fresing.camera_move_add(move="CRANE_DOWN", part="")
     _check(len(a.blocks) == n + 1 and a.blocks[a.blocks_index].mv_kind == "CRANE_DOWN", "the + menu's move did not go in")
-    return note + f"; ten moves picked, the camera followed in {slowest * 1000:.0f} ms at most"
+    return note + f"; {len(cm.KINDS)} moves picked, the camera followed in {slowest * 1000:.0f} ms at most"
+
+
+@line("camera.more_moves", "Fly over, focus pull, follow and shake", "0.2.695",
+      what="The camera flies over the crane, changes the sharpness from the trolley to the pedestal, and goes along with the "
+           "boom, a little late and hand-held, while that goes up: never in the crane or under the floor, no swing, sharp on the "
+           "right part. Two pictures show the change of sharpness", order=1567)
+def camera_more_moves_line(ctx):
+    from ...blender import animation, render, tour
+    from .. import core, runner
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    tour._boom_joint(scene)
+    a = s.animations.add()
+    a.name, a.tail, a.fps = tour.MORE_MOVES_ANIM, 0.0, "25"
+    s.animations_index = len(s.animations) - 1
+    steps_ = tour.camera_more_moves_film(scene, a)
+    info = animation.bake(scene, a)
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    note = tour._check_more_moves(scene)
+    b = steps_[1]
+    frames = [animation.frame_of(a, b.start) + 1, animation.frame_of(a, animation.block_end(b)) - 1]
+    _small_output(s)
+    s.use_gpu = False
+    pics = []
+    for f in frames:
+        scene.frame_set(f)
+        path = os.path.join(ctx.work, f"focus_{f:03d}.png")
+        render.render_still(scene, s, "draft", filepath=path)
+        pics.append(runner.read_pixels(path))
+        bad = core.picture_problems(pics[-1], True)
+        _check(not bad, f"frame {f} is {'; '.join(bad)}")
+    ctx.picture_pixels(core.contact_sheet(pics, cols=2), "camera_focus_pull", "Focus pull: the trolley sharp, then the pedestal",
+                       width=760, settings=f"frames {', '.join(str(f) for f in frames)} (processor, draft)")
+    return note
 
 
 @line("camera.curve", "The camera path as a curve you drag", "0.2.388",
@@ -2678,6 +2762,108 @@ def maker_crane(ctx):
             f"{info['seconds']} s")
 
 
+@line("maker.jibs", "Surroundings maker: jib and gantry cranes in the workshop", "0.2.696",
+      what="Fresing > Surroundings maker…, Workshop, More, 6 Cranes: a made-up hall round the test mill with a pillar jib, a "
+           "wall jib, a gantry and a semi-gantry; each stands clear and has its Lift and move; the pillar jib is moved 1 m, "
+           "the wall jib along its wall, the gantry's span changed – the same joints stay; rendered small from under the roof "
+           "(processor, draft): judge four yellow cranes, an arm on a pillar beside the mill, an arm on the wall, a gantry on "
+           "two floor rails, one with a leg on the back wall's side", order=2580)
+def maker_jibs(ctx):
+    import bpy
+
+    from ...blender import maker_cranes as MC, maker_workshop as M, render, workshop_crane as WC
+    from ...core import workshop_stands as S
+    scene = ctx.fresh(MILL)
+    s = scene.fresing
+    _check(hasattr(bpy.ops.fresing, "ws_crane_place"), "the Workshop tab's Add crane has no clicks for a jib or gantry")
+    t0 = time.perf_counter()
+    got = MC.set_up_kinds(scene)
+    made = time.perf_counter() - t0
+    note = MC.check_kinds(scene)
+    names = {k: [WC.joint(scene, MC.roots(scene)[c], j).name for j in ("bridge", "trolley", "hoist")]
+             for k, (c, _lm) in got.items()}
+    at = {k: MC.roots(scene)[c].matrix_world.translation.copy() for k, (c, _lm) in got.items()}
+    e = next(x for x in M.get(scene).cranes if x["id"] == got["JIB_PILLAR"][0])
+    t0 = time.perf_counter()
+    MC.set_place(scene, e["id"], y=e["y"] + 1.0)
+    moved = time.perf_counter() - t0
+    e = next(x for x in M.get(scene).cranes if x["id"] == got["JIB_WALL"][0])
+    MC.set_place(scene, e["id"], at=e["at"] + 0.5)
+    MC.set_crane(scene, got["GANTRY"][0], 0, span=6.0)
+    bpy.context.view_layer.update()
+    for kind, far in (("JIB_PILLAR", 1.0), ("JIB_WALL", 0.5), ("GANTRY", 0.0)):
+        cid = got[kind][0]
+        root = MC.roots(scene)[cid]
+        way = (root.matrix_world.translation - at[kind]).length
+        _check(abs(way - far) < 0.01, f"the {MC.KIND_NAMES[kind].lower()} went {way:.2f} m, not {far:g} m")
+        _check([WC.joint(scene, root, j).name for j in ("bridge", "trolley", "hoist")] == names[kind],
+               f"the {MC.KIND_NAMES[kind].lower()} lost its joints")
+    _check(abs(WC.crane_of(MC.roots(scene)[got["GANTRY"][0]]).span - 6.0) < 1e-3, "the gantry's span did not change")
+    MC.check_kinds(scene)
+    _check(all(S.is_stand(x) for x in M.get(scene).cranes), "a crane lost its kind")
+    ctx.metric("maker_jibs.make", made, "s")
+    ctx.metric("maker_jibs.move", moved, "s")
+    _small_output(s)
+    s.use_gpu = False
+    for _c, lm in got.values():
+        next(m for m in s.lead_motions if m.name == lm.name).position = 50.0
+    scene.camera = MC.kinds_camera(scene)
+    _update()
+    path = os.path.join(ctx.work, "maker_jibs.png")
+    info = render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "maker_jibs", "Jib and gantry cranes in a hall (processor, draft)", model_check=False)
+    return f"{note}; made in {made:.2f} s, one moved in {moved:.2f} s; render {info['seconds']} s"
+
+
+@line("maker.small_cranes", "Surroundings maker: a light crane in a garage, and the other small cranes", "0.2.703",
+      what="Fresing > Surroundings maker…, Workshop, More, 6 Cranes: a garage round the test mill, too low for an overhead "
+           "crane; Add crane hangs a light crane under its roof with its Lift and move; the roof raised 1 m takes it along, "
+           "the same joints stay; then the single track, both on their own frame and the gantry on castors are put down in turn; "
+           "the garage rendered small (processor, draft): judge a yellow bridge under the roof between two grey tracks, "
+           "its hook over the mill", order=2580)
+def maker_small_cranes(ctx):
+    import bpy
+
+    from ...blender import maker_cranes as MC, maker_workshop as M, render, workshop_crane as WC
+    from ...core import workshop as W
+    scene = ctx.fresh(MILL)
+    s = scene.fresing
+    got = MC.set_up_garage(scene)
+    note, cid = MC.check_garage(scene), got["crane"]
+    root = MC.roots(scene)[cid]
+    names = [WC.joint(scene, root, j).name for j in ("bridge", "trolley", "hoist")]
+    _small_output(s)
+    s.use_gpu = False
+    got["lead_motion"].position = 60.0
+    scene.camera = MC.garage_camera(scene)
+    _update()
+    path = os.path.join(ctx.work, "maker_small_cranes.png")
+    info = render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "maker_small_cranes", "A light crane in a garage (processor, draft)", model_check=False)
+    was = WC.crane_of(root).height
+    ws = M.copy(scene)
+    ws.rooms[0].eaves += 1.0
+    M.rebuild(scene, ws, set(W.parts(ws)))
+    root = MC.roots(scene)[cid]
+    _check(WC.crane_of(root).height > was + 0.8, "the light crane did not go up with the roof")
+    _check([WC.joint(scene, root, j).name for j in ("bridge", "trolley", "hoist")] == names, "it lost its joints")
+    MC.remove(scene, cid)
+    x, y = (sum(p[i] for p in ws.nodes.values()) / len(ws.nodes) for i in (0, 1))
+    said = []
+    for kind, supports in (("MONORAIL", ""), ("LIGHT", "COLUMNS"), ("MONORAIL", "COLUMNS"), ("GANTRY_CASTORS", "")):
+        if kind == "MONORAIL" and not supports:
+            cid = MC.add_small(scene, ws.rooms[0].id, kind)
+        else:
+            cid = MC.add_stand(scene, kind, {"x": x, "y": y, "turn": 0.0}, **({"supports": supports} if supports else {}))
+        p = next(q for q in MC.placed(scene) if q.id == cid)
+        _check(p.made and cid in MC.roots(scene), f"{p.crane.name}: " + "; ".join(q.sentence() for q in p.problems))
+        said.append(p.crane.name.lower())
+        MC.remove(scene, cid)
+    bpy.context.view_layer.update()
+    ctx.metric("maker_small_cranes.add", got["added"], "s")
+    return f"{note}; added in {got['added']:.2f} s; also put down: {', '.join(said)}; render {info['seconds']} s"
+
+
 @line("maker.presets", "Surroundings maker: a ready-made hall, saved, used again and saved as an environment", "0.2.625",
       what="Fresing > Surroundings maker…, Workshop: the ready-made Assembly hall round the test mill (Simple, Start from "
            "A preset); Save as my workshop… into a test folder and used again in the same project (More, step 10): the "
@@ -3125,6 +3311,51 @@ def maker_terrain(ctx):
     return (f"{note}; a mouse point of a raise stroke {up.point:.1f} ms with its tiles (paint "
             f"{colour.point:.1f} ms); project {size:.1f} MB; "
             f"render {info['seconds']} s")
+
+
+@line("scene.beach_waves", "Waves on a beach and the wet sand", "0.2.709",
+      what="A beach of sand, gravel and rock under a North Sea: the waves worked out, the ground wet where the last ones were "
+           "and dry above, each ground in its own way; a brush stroke on dry land leaves the waves alone, one in the water works "
+           "them out again; rendered small (processor, draft): judge dark, shining sand beside the foam, pale sand higher up, "
+           "no hard line in the sand or in the water", order=2598)
+def scene_beach_waves(ctx):
+    import time as _time
+
+    import bpy
+
+    from ...blender import maker_coast, ops_maker_terrain as OT, render, shore, shore_example as X, shore_maps
+    scene = ctx.fresh(CRANE_A)
+    t0 = _time.perf_counter()
+    X.set_up(scene)
+    ctx.metric("beach_waves.set_up", _time.perf_counter() - t0, "s")
+    said = X.check(scene)
+    c = maker_coast.current(scene)
+    was = shore.INFO[scene.name]["maps"]
+    x, y = c.place("INLAND")
+    _check(OT.brush_stroke(scene, [(x, y), (x + 4.0, y)], "RAISE", 3.0, 0.3) > 0, "the stroke on dry land did nothing")
+    shore_maps.sync(scene)
+    _check(shore.INFO[scene.name]["maps"].key == was.key, "a stroke on dry land worked the waves out again")
+    x, y = c.place("IN_WATER")
+    OT.brush_stroke(scene, [(x - 6.0, y), (x + 6.0, y)], "RAISE", 6.0, 0.6)
+    t0 = _time.perf_counter()
+    shore_maps.sync(scene)
+    ctx.metric("beach_waves.again", _time.perf_counter() - t0, "s")
+    _check(shore.INFO[scene.name]["maps"].key != was.key, "a stroke in the water left the waves as they were")
+    X.check(scene)
+    t0 = _time.perf_counter()
+    for f in range(2, 8):
+        scene.frame_set(f)
+    ctx.metric("beach_waves.frame", 1000.0 * (_time.perf_counter() - t0) / 6, "ms")
+    scene.camera = X.camera(scene, "PC check beach waves")
+    scene.frame_set(110)
+    bpy.context.view_layer.update()
+    s = scene.fresing
+    _small_output(s)
+    s.use_gpu = False
+    pic = os.path.join(ctx.work, "beach_waves.png")
+    info = render.render_still(scene, s, "draft", filepath=pic)
+    ctx.picture(pic, "beach_waves", "Waves on sand, gravel and rock (processor, draft)", model_check=False)
+    return f"{said}; render {info['seconds']} s"
 
 
 @line("maker.beach", "Surroundings maker: a beach with dunes and the sea, the crane half in the water", "0.2.674",
@@ -3746,6 +3977,72 @@ def road_junctions_line(ctx):
     return f"{note}; moving the roundabout {drag:.2f} s; render {info['seconds']} s"
 
 
+@line("scene.road_interchange", "Outdoor > Roads: a motorway with an interchange, and a bridge", "0.2.729",
+      what="The Roads step (task 0629e) through its own functions, on the test crane's terrain, which grows for it: a diamond "
+           "put down (the time), a country road drawn on from its end, a lane drawn over the motorway (a bridge), the "
+           "interchange moved 15 m (the time) with its roads. No hole and no ground showing through; the free height under the "
+           "bridges; saved and opened again; rendered small (processor, draft): judge the motorway with its guard rails, the "
+           "concrete bridge, the two roundabouts and the slip roads, no green showing through a road", order=2597)
+def road_interchange_line(ctx):
+    import time as _time
+
+    import bpy
+
+    from ...blender import cameras, maker_roads as MR, maker_terrain as M, ops_maker_roads as OR, render
+    scene = ctx.fresh(CRANE_A)
+    M.set_up_test(scene)
+    t0 = _time.perf_counter()
+    iv = MR.set_up_interchange(scene)[0]
+    ctx.metric("roads.interchange", _time.perf_counter() - t0, "s")
+    lay = iv.layout()
+    ends = [p for p in lay.ports if p.motorway]
+    along = ends[1]
+    out = lambda a, b: (along.at[0] + along.out[0] * a - along.out[1] * b, along.at[1] + along.out[1] * a + along.out[0] * b)  # noqa: E731
+    t = M.current(scene)
+    room = min(max(0.0, t.rect[2] - along.at[0]) if along.out[0] > 0 else along.at[0] - t.rect[0], 400.0)
+    if room < 130.0:                                             # (the ground a little further that way)
+        M.make_room(scene, (along.at[0] - 10.0, along.at[1] - 140.0, along.at[0] + along.out[0] * 160.0, along.at[1] + 140.0)
+                    if along.out[0] > 0 else (along.at[0] - 160.0, along.at[1] - 140.0, along.at[0] + 10.0, along.at[1] + 140.0))
+    m = OR.draw(scene, "motorway", [along.at, out(150.0, 0.0)], iv.id)
+    lane = OR.draw(scene, "lane", [out(80.0, -125.0), out(80.0, 125.0)])
+    over = OR.road(scene, lane)
+    _check(over is not None and over.over == (m,), "the lane drawn over the motorway is no bridge")
+
+    def sound(when):
+        miss, up = MR.ground_missing(scene, most=2000), MR.ground_through(scene, 1500)
+        _check(miss == 0, f"{when} {miss} places have neither ground nor road (a hole)")
+        _check(up < 0.0, f"{when} the ground comes {up:.1f} mm above a road somewhere: it shows through")
+    sound("after drawing")
+    note = MR.check_interchange(scene)
+    under = OR.road(scene, m)
+    a, b, z = over.decks[0]
+    p = over.line().at([0.5 * (a + b)])[0]
+    free = z - float(under.z_centre(under.locate(p[:, 0], p[:, 1])[0])[0]) - 1.2
+    _check(free > 5.4, f"only {free:.2f} m are free under the lane's bridge")
+    x, y = iv.at
+    t0 = _time.perf_counter()
+    OR.change_interchange(scene, iv.id, at=(x + 9.0, y - 12.0))
+    drag = _time.perf_counter() - t0
+    ctx.metric("roads.interchange_move", drag, "s")
+    sound("after moving the interchange")
+    want = OR.snapshot(scene)
+    blend = os.path.join(ctx.work, "scene_road_interchange.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    scene = bpy.context.scene
+    _check(OR.snapshot(scene) == want, "the roads and the interchange differ after saving and opening")
+    _check(MR.ground_missing(scene, most=1000) == 0, "after opening the project the ground under a road has a hole")
+    cameras.add_camera(scene, "HIGH", 35.0, "PC check interchange", points=MR.interchange_view(scene))
+    s = scene.fresing
+    _small_output(s)
+    s.use_gpu = False
+    pic_path = os.path.join(ctx.work, "scene_road_interchange.png")
+    info = render.render_still(scene, s, "draft", filepath=pic_path)
+    ctx.picture(pic_path, "scene_road_interchange", "A motorway with a diamond interchange (processor, draft)",
+                model_check=False)
+    return f"{note}; {free:.1f} m free under the lane's bridge; moving it {drag:.1f} s; render {info['seconds']} s"
+
+
 @line("scene.screens", "Screens: a video plays on the control panel's screen face", "0.2.515",
       what="Fresing > 5 Scene & Render > Screens: a screen on the test mill's control panel (the recessed 340 x 270 mm "
            "face) playing the shipped test video, a made-up machine display with its frame number as 12 black and "
@@ -4217,12 +4514,26 @@ def scene_vehicle_lamps(ctx):
 @line("structure.parts", "Parts library: a beam, a bolt in a hole, a wheel on a turning pin, a pipe with a bend and gears put on the crane; a new size", "0.2.669",
       what="Five parts of the library put on the test crane as the mouse does it: the bolt takes its hole's size, the wheel its pin's and turns "
            "with it, the gears get their joints; a beam gets a size typed and an odd one with Make it anyway; the time of a size; saved and opened "
-           "again all still there; rendered small (processor, draft): judge the five parts, the wheel on the pin's end", order=2640)
+           "again all still there; one click in a hole of the foot puts a bolt in all four; rendered small (processor, draft): judge the five parts, "
+           "the wheel on the pin's end", order=2640)
 def structure_parts(ctx):
     import bpy
 
-    from ...blender import ops_parts as O, parts, parts_example as E, render
+    from mathutils import Vector
+
+    from ...blender import build, logic, ops_parts as O, parts, parts_example as E, parts_put as PP, render
+    from ...blender.lessons import parts as L
+    from ...core import parts as core
     scene = ctx.fresh(CRANE_A, quality="draft")
+    screws = [o for o in build.iter_parts(scene) if o.get(build.PROP_NAME, "").startswith(L.SCREWS)]
+    logic.set_hidden_many(screws, True)                    # empty holes in the yellow foot (task 0859j)
+    _update()
+    eye, at = (Vector(p) for p in L.HOLE_RAY)
+    k = core.get("bolt_set")
+    sp = PP.under(scene, bpy.context.evaluated_depsgraph_get(), eye, at - eye, k.id, k.settle({}).s)
+    _check(sp is not None and sp.how == "hole" and sp.s["n"] == 4, f"a bolt in every hole: {sp and (sp.how, sp.words, sp.note)}")
+    logic.set_hidden_many(screws, False)
+    _update()
     got = E.set_up_test(scene)
     _check(not E.faults(scene), "; ".join(E.faults(scene)))
     beam = got["beam"]
@@ -4252,6 +4563,159 @@ def structure_parts(ctx):
     render.render_still(scene, s, "draft", filepath=png)
     ctx.picture(png, "parts", "Five parts of the library on the crane (processor, draft)", model_check=False)
     return f"5 parts; a new size in {max(times):.2f} s"
+
+
+@line("structure.parts_own", "Parts library: a part kept as your own, placed again; parts saved as STEP and imported again", "0.2.701",
+      what="A beam of the library kept as a small file (in the check's own folder) and put down again from it with the same size; the beam and the "
+           "wheel saved as a STEP file where they stand, by the program beside the app; imported again: the same size within 0.01 mm, closed "
+           "solids; the time of the writing", order=2641)
+def structure_parts_own(ctx):
+    import bpy
+    from mathutils import Matrix, Vector
+
+    from ...blender import build, ops_parts as O, ops_parts_own as OWN, parts, parts_example as E, parts_put as PP
+    scene = ctx.fresh(CRANE_A, quality="draft")
+    got = E.set_up_test(scene)
+    t0 = time.perf_counter()
+    note = E.keep_and_write(scene, ctx.work)
+    ctx.metric("parts.step", time.perf_counter() - t0, "s")
+    own = OWN.load(os.path.join(ctx.work, "Own beam" + OWN.PF.EXT))
+    h = O.Hold(scene, own.kind, own=own)
+    h.spot = PP.Spot("floor", h.base, Matrix.Translation((6, 0, 0)), words="on the floor")
+    again, _msg = O.put_down(bpy.context, h)
+    _check(parts.settings(again) == parts.settings(got["beam"]) and parts._name(again).startswith("Own beam"), "the kept beam came back otherwise")
+    _update()
+
+    def size(roots):
+        P = [o.matrix_world @ Vector(c) for o in build.iter_parts(scene) if build.model_root_of(o) in roots for c in o.bound_box]
+        return [1000 * (max(p[i] for p in P) - min(p[i] for p in P)) for i in range(3)]
+    want, before = size([got["beam"], got["wheel"]]), {r.name for r in build.model_roots(scene)}
+    bpy.ops.fresing.import_step(filepath=os.path.join(ctx.work, "Beam and wheel.step"), quality="fine")
+    _update()
+    new = [r for r in build.model_roots(scene) if r.name not in before]
+    _check(len(new) == 1, f"{len(new)} models came in from the STEP file")
+    have = size(new)
+    _check(max(abs(a - b) for a, b in zip(want, have)) < 1.0, f"the STEP file came back as {have} mm instead of {want}")
+    beam = next((o for o in build.iter_parts(scene) if build.model_root_of(o) == new[0] and abs(max(o.dimensions) - 1.2) < 1e-5), None)
+    _check(beam is not None, "no beam of 1200 mm in the STEP file")
+    return note
+
+
+@line("scene.vehicles", "Vehicles: a queue in one go, one changed in place, Shuffle, saved and opened", "0.2.705",
+      what="A queue of vehicles is made with one button, one of them is changed in place, Shuffle makes the others anew and leaves that one alone; 60 "
+           "vehicles more with their time; saved and opened again all still there; a small picture (processor, draft): judge that every vehicle "
+           "stands on the ground and looks real", order=2650)
+def scene_vehicles(ctx):
+    import bpy
+
+    from ...blender import ops_vehicles as O, vehicle_sets as S, vehicles as B
+    from ...core.vehicles import many as M
+    scene = ctx.fresh(CRANE_A)
+    t0 = time.perf_counter()
+    got = O.set_up_test(scene)
+    ctx.metric("vehicles.first", time.perf_counter() - t0, "s")
+    _update()
+    _check(not O.faults(scene), "; ".join(O.faults(scene)))
+    before = {o.name: o[B.TEXT] for o in S.members(scene, got["set"])}
+    hand = scene.objects[got["changed"]]
+    text, at = hand[B.TEXT], tuple(hand.matrix_world.translation)
+    t0 = time.perf_counter()
+    S.shuffle(scene, got["set"])
+    ctx.metric("vehicles.shuffle", time.perf_counter() - t0, "s")
+    _update()
+    _check(hand[B.TEXT] == text and tuple(hand.matrix_world.translation) == at, "Shuffle changed the vehicle that was changed by hand")
+    _check({o[B.TEXT] for o in S.members(scene, got["set"])} != set(before.values()), "Shuffle made the same vehicles again")
+    _small_output(scene.fresing)
+    _update()
+    O.test_camera(scene, "Vehicles")                                    # after the size: a new shape of the picture moves a camera
+    _cpu_still(ctx, scene, "vehicles", "Vehicles of the app (processor, draft)", False)
+    design = S.wishes(scene, got["set"])["design"]
+    t0 = time.perf_counter()
+    sid, n, _w = S.make(scene, M.ask(way="QUEUE", seed=3, number=60, design=design, line=((-1200.0, 60.0), (0.0, 60.0))))
+    ctx.metric("vehicles.60_more", time.perf_counter() - t0, "s")
+    _check(n == 60, f"{n} of 60 vehicles were put there")
+    all_ = len(B.vehicles(scene))
+    blend = os.path.join(ctx.work, "vehicles.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    _check(len(B.vehicles(bpy.context.scene)) == all_, "vehicles were lost on saving")
+    return f"{all_} vehicles; saved and opened again all there"
+
+
+@line("scene.rail_tracks", "Railway tracks: a main line, a yard, a street across, one more point dragged", "0.2.737",
+      what="Fresing > Surroundings maker…, Outdoor > 10 Railway tracks through its own functions, beside the test crane on its terrain: two tracks of a main "
+           "line, a yard of four, a street that gives way; a bend put into the line and dragged (the time); saved and opened again; rendered small (processor, "
+           "draft): judge the rails and turnouts, no ground over the sleepers, the street stopping at the stones", order=2599)
+def scene_rail_tracks(ctx):
+    import bpy
+
+    from ...blender import cameras, maker_rails as M
+    from ...core import rail_draw as D
+    scene = ctx.fresh(CRANE_A)
+    _check(hasattr(bpy.ops.fresing, "rail_draw"), "Draw a track is missing on the Outdoor tab")
+    t0 = time.perf_counter()
+    M.example(scene)
+    ctx.metric("rail_tracks.make", time.perf_counter() - t0, "s")
+    note = M.check_example(scene)
+    _update()
+    blend = os.path.join(ctx.work, "tracks.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    scene = bpy.context.scene
+    _check(M.check_example(scene) == note, "the tracks are other ones after opening the project again")
+    scene.camera = cameras.add_camera(scene, "HIGH", 35.0, "PC check tracks", points=M.example_view(scene))
+    _small_output(scene.fresing)
+    info = _cpu_still(ctx, scene, "rail_tracks", "A main line, a yard, a street across (processor, draft)", model_check=False)
+    t = M.worked(scene).tracks["t6"]                                    # (the yard's outermost: its far end pulled 6 m aside)
+    h = next(h for h in reversed(D.handles(M.worked(scene), "t6")) if h.what in ("point", "end"))
+    t0 = time.perf_counter()
+    M.move(scene, "t6", h, (h.x, h.y + 6.0))
+    drag = time.perf_counter() - t0
+    ctx.metric("rail_tracks.move", drag, "s")
+    _check(abs(M.worked(scene).tracks["t6"].line.at(t.length)[0][1] - h.y) > 3.0, "a dragged point did not move the track")
+    return f"{note}; a point moved in {drag:.2f} s; render {info['seconds']} s"
+
+
+@line("scene.vehicles_own", "Own vehicles: one of every type saved as a file, read back and put down; the page's picture timed", "0.2.713",
+      what="A vehicle of every type is saved as Save as mine… does (in the check's own folder), read back the same, copied and renamed; one is put down "
+           "from its file; the time until the page shows another colour, another grille and another body", order=2650.5)
+def scene_vehicles_own(ctx):
+    from ...blender import ops_vehicles as O, vehicles as B
+    from ...core.vehicles import own as OW, picture as P, spec as SP
+    note = O.own_test(ctx.work)
+    scene = ctx.fresh(CRANE_A)
+    base = next(sp for _i, _n, sp in OW.ready("truck") if sp["design"] == "truck_town")
+    P.draw(P.shape(base, B._folder()), base, P.LIVE)
+    body = next(i for i in ("box", "curtain", "tipper", "flat") if i != base["body"] and not SP.why_not(base, "body", i))
+    grille = next(i for i in SP.field_of(base, "grille").ids() if i != SP.value(base, "grille") and not SP.why_not(base, "grille", i))
+    for name, sp in (("colour", {**base, "paint": {**base["paint"], "c1": "RAL 6018"}}), ("grille", SP.change(base, grille=grille)),
+                     ("body", SP.change(base, body=body))):
+        t0 = time.perf_counter()
+        P.draw(P.shape(sp, B._folder()), sp, P.LIVE)
+        took = time.perf_counter() - t0
+        ctx.metric(f"vehicles.page_{name}", took, "s")
+        _check(took < 90.0, f"another {name} took {took:.1f} s on the page")    # (it hangs; slower than last time is said by the metric)
+    path = OW.save(base, ctx.work, "Check truck", replace=True)
+    ob = B.add(scene, OW.load(path))
+    _update()
+    _check(ob is not None and B.spec(ob)["body"] == base["body"], "the vehicle from the file is another one")
+    return note
+
+
+@line("scene.vehicles_row", "Truck and trailer: put together, saved as one, put down coupled, the trailer changed", "0.2.728",
+      what="A truck gets a trailer on the vehicle page's rules, one paint over both; saved as one file and read back; put down coupled, with the time of the "
+           "first and the second one; another trailer behind it; rendered small (processor, draft): judge the gap between cab and trailer", order=2650.7)
+def scene_vehicles_row(ctx):
+    from ...blender import ops_vehicles as O, vehicle_trains as VT
+    scene = ctx.fresh(CRANE_A)
+    note = VT.trial(scene, ctx.work, (0.0, -40.0), lambda name, s: ctx.metric(f"vehicles.row_{name}", s, "s"))
+    _small_output(scene.fresing)
+    _update()
+    cam = O.test_camera(scene, "Truck and trailer")
+    cam.location.y, cam.data.lens = cam.location.y - 40.0, 62.0          # (they stand 40 m beside the test crane)
+    _update()
+    _cpu_still(ctx, scene, "vehicles_row", "Truck and trailer (processor, draft)", False)
+    return note
 
 
 @line("scene.car_parks", "Car parks: bays on a deck of your own model, a car park, a multi-storey", "0.2.686",

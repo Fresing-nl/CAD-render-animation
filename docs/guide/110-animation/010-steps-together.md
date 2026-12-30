@@ -45,11 +45,11 @@ Tell the app once how fast the machine's joints are, and the steps can take as l
 3. **Motion: Machine** moves as a real drive does: it speeds up evenly, keeps its speed and slows down evenly. **Ramp (s)**
    is how long each of the two takes: 15 % of the step until you type a time (type 0 to go back to that).
 
-Example: a boom that turns 28.6° at 20 °/s needs 1.43 s at a steady speed, and 1.69 s with its ramps.
+For a turn of 28.6° at 20 °/s the boom needs 1.43 s at a steady speed and 1.68 s with the usual 15 % ramps.
 
-The line under a step's label says **At real speed: 1.69 s (Boom)** – how long the machine needs and for which joint. Type a
-shorter time and it says, in amber, **Faster than real: Boom needs 1.69 s**. Nothing is refused: a film may be faster than the
-machine. Without a known speed the line is not there.
+The line under the step says **At real speed: 1.68 s (Boom)**. It turns amber only if the step is more than half a frame
+too short. At 25 frames a second, 1.67 s still passes. At 1.66 s you see **Faster than real: Boom needs 1.68 s**.
+You can still use that time. Without a known speed the line is not there.
 
 The other motions have a faster moment in the middle than a steady move: **Smooth** needs 2.25 s for the same boom. A
 **lifting plan** (Lifting > Propose) takes the crane's Real speeds too, where you gave them: its steps are then never faster
@@ -79,7 +79,17 @@ A press on a bar also selects its step in 6 Animation. **Esc** while dragging pu
 A built animation is built again at once, and your own keys go along with their steps; when that would move keys you
 set with I, press **Build & play** (it asks first). A click anywhere else on the time line does what it always did.
 
-The app's time line is short: when not every row fits, it says **Drag the time line's top edge up to see all … steps**
-– drag the line between the 3D view and the time line upwards. **6 Animation > Steps on the time line** switches the
-bars off.
+**6 Animation > Steps on the time line** switches the bars off.
+
+<a id="more-rows"></a>
+**More rows.** The app's time line is low, so not every row fits. Press **More rows** in the time line's header, beside **Add**: it becomes
+high enough for a row per track – labels, cards and music too –, at most half the window. The same button then says **Fewer
+rows** and puts back the height the time line had.
+
+- The app keeps your choice, for every project and the next start.
+- Do you drag the time line's top edge yourself? Then that height stays, until you press the button again.
+- A time line that is folded to its header opens as well. When it is gone altogether, press **More rows on the time line** in
+  **6 Animation**.
+- The button is grey while the film plays, during a build or a render, and in the Client view.
+- When a film has more rows than half the window can hold, the time line says how many steps there are: drag its top edge up.
 

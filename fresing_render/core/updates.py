@@ -24,6 +24,7 @@ import os
 import platform
 import re
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -38,6 +39,12 @@ URL_ENV = "FRESING_UPDATE_URL"           # tests (and special cases): another up
 URL_FILE = "fresing_update.json"         # in Blender's config folder: {"url": ...} written by Install.bat -UpdateUrl
 TIMEOUT = 20                             # seconds per network call
 SELF_UPDATING_SINCE = "0.2.16"           # the first version with Update now (older ones need the installer once)
+# Row 16 of 0483 B7; task 0520 (P8): the button "Allow online access" in Fresing Settings > Updates.
+ONLINE_OFF = ("Blender's online access is off. Allow online access in Fresing Settings > Updates (one button), "
+              "then check again.")
+# task 0944: an address somebody set is never replaced by GitHub
+ADDRESS_UNREADABLE = ("the update address set for this PC cannot be read (" + URL_FILE + " in the app's config folder), "
+                      "so nothing was asked. Run Install.bat -UpdateUrl again, or tell whoever looks after this PC")
 
 
 # ---------------------------------------------------------------------------
@@ -95,6 +102,8 @@ def archive_url(index_url: str, url: str) -> str:
     reads them); full addresses are kept. A web address may end on a query ("…/index.json?key=1"): it goes along."""
     if not url.startswith("./"):
         return url
+    if not index_url:                                   # an address that could not be read stays none (task 0944)
+        return ""
     base, query = index_url, ""
     if not local_path(index_url):
         base, mark, query = index_url.partition("?")
@@ -301,18 +310,49 @@ class _LocalFile:
         self._fh.close()
 
 
-def _open(url: str, version: str, timeout: float):
+class OfflineError(Exception):
+    """Online access is off: nothing was asked, or the download was stopped (task 0944)."""
+
+
+class AddressError(Exception):
+    """The update address is set, but cannot be read (``index_url_from`` gave '')."""
+
+
+def _ask_first(allowed) -> None:
+    """``allowed()`` – may the app go online at this moment? Asked right before every request (task 0944)."""
+    if allowed is not None and not allowed():
+        raise OfflineError(ONLINE_OFF)
+
+
+class _AskAtRedirect(urllib.request.HTTPRedirectHandler):
+    """A redirect is a request of its own (GitHub answers with two): asked before it is followed (task 0973)."""
+
+    def __init__(self, allowed):
+        self._allowed = allowed
+
+    def redirect_request(self, *args, **kwargs):
+        _ask_first(self._allowed)
+        return super().redirect_request(*args, **kwargs)
+
+
+def _open(url: str, version: str, timeout: float, allowed=None):
+    """The caller has asked ``allowed`` for this request; here it is asked for each redirect."""
+    if not url:
+        raise AddressError(ADDRESS_UNREADABLE)
     path = local_path(url)
     if path:
         try:
             return _LocalFile(path)
         except OSError as exc:
             raise urllib.error.URLError(exc) from exc
-    return urllib.request.urlopen(_request(url, version), timeout=timeout)      # noqa: S310 - update address
+    if allowed is None:
+        return urllib.request.urlopen(_request(url, version), timeout=timeout)      # noqa: S310 - update address
+    return urllib.request.build_opener(_AskAtRedirect(allowed)).open(_request(url, version), timeout=timeout)
 
 
-def fetch_json(url: str, version: str = "", timeout: float = TIMEOUT) -> dict:
-    with _open(url, version, timeout) as resp:
+def fetch_json(url: str, version: str = "", timeout: float = TIMEOUT, allowed=None) -> dict:
+    _ask_first(allowed)
+    with _open(url, version, timeout, allowed) as resp:
         data = resp.read(5_000_000)
     return json.loads(data.decode("utf-8-sig"))
 
@@ -336,6 +376,8 @@ def describe_error(exc: BaseException) -> str:
         return f"could not reach the update server ({reason}): check the internet connection or firewall"
     if isinstance(exc, (socket.timeout, TimeoutError)):
         return "no answer from the update server (time-out): check the internet connection"
+    if isinstance(exc, (OfflineError, AddressError)):
+        return str(exc)
     if isinstance(exc, ValueError):
         return "the update listing could not be read"
     return f"{type(exc).__name__}: {exc}"
@@ -356,7 +398,7 @@ def describe_download_error(exc: BaseException, info: dict, fresh: dict) -> str:
     ``fresh``: the update address asked once more right after the failure – it tells a newer version that took this
     one's place, a folder or server that is away, and a broken file in the folder apart."""
     version, state = info["version"], fresh.get("state")
-    if state == "error":
+    if state in ("error", "off"):
         return fresh.get("message") or describe_error(exc)
     if state == "needs_installer":
         return f"version {version} is not offered any more, and version {fresh['version']} needs a new installer"
@@ -372,22 +414,55 @@ def describe_download_error(exc: BaseException, info: dict, fresh: dict) -> str:
     return describe_error(exc)
 
 
+_OWN_RE = re.compile(r"^p(\d+)-")         # "p1234-fresing_render-0.2.16.zip": the download of process 1234
+
+
+def own_name(name: str) -> str:
+    """The file name this process downloads ``name`` under (task 0944): two Blenders that fetch the same version never
+    write, move or delete each other's file."""
+    return f"p{os.getpid()}-{name}"
+
+
+def clear_downloads(folder: str, now: float | None = None) -> None:
+    """Delete earlier downloads (zip, part) in ``folder`` – not those of another process that still runs, unless they
+    are more than a day old (the number then belongs to some other program)."""
+    from ..update_helper import pid_alive
+    now = time.time() if now is None else now
+    for name in os.listdir(folder):
+        if not name.endswith((".zip", ".part")):
+            continue
+        path = os.path.join(folder, name)
+        m = _OWN_RE.match(name)
+        try:
+            if m and int(m.group(1)) != os.getpid() and pid_alive(int(m.group(1))) and \
+                    now - os.path.getmtime(path) < 86400:
+                continue
+            os.remove(path)
+        except (OSError, OverflowError):
+            pass
+
+
 def download(url: str, dest: str, *, size: int = 0, sha256: str = "", version: str = "",
-             progress=None, should_stop=None, timeout: float = TIMEOUT) -> str:
-    """Download ``url`` to ``dest`` (through ``dest + '.part'``), check size and SHA-256.
+             progress=None, should_stop=None, timeout: float = TIMEOUT, allowed=None) -> str:
+    """Download ``url`` to ``dest`` (through a part file of this process's own beside it), check size and SHA-256.
 
     ``progress(done_bytes, total_bytes)`` is called now and then; ``should_stop()`` returning True
-    stops the download (DownloadError). Returns ``dest``."""
-    os.makedirs(os.path.dirname(os.path.abspath(dest)), exist_ok=True)
-    part = dest + ".part"
+    stops the download (DownloadError); ``allowed()`` returning False – before the first byte or at any later piece –
+    too (OfflineError). Returns ``dest``."""
+    from ..update_helper import _replace
+    _ask_first(allowed)
+    folder, name = os.path.split(os.path.abspath(dest))
+    os.makedirs(folder, exist_ok=True)
+    part = os.path.join(folder, (name if _OWN_RE.match(name) else own_name(name)) + ".part")
     digest = hashlib.sha256()
     done = 0
     try:
-        with _open(url, version, timeout) as resp, open(part, "wb") as fh:
+        with _open(url, version, timeout, allowed) as resp, open(part, "wb") as fh:
             total = size or int(resp.headers.get("Content-Length") or 0)
             while True:
                 if should_stop and should_stop():
                     raise DownloadError("stopped")
+                _ask_first(allowed)
                 chunk = resp.read(1 << 20)
                 if not chunk:
                     break
@@ -402,7 +477,7 @@ def download(url: str, dest: str, *, size: int = 0, sha256: str = "", version: s
             raise DownloadError(f"the file is not the one the update list names ({done} bytes instead of {size})")
         if sha256 and digest.hexdigest().lower() != sha256.lower():
             raise DownloadError("the download is damaged (its checksum does not match)")
-        os.replace(part, dest)
+        _replace(part, dest)                      # a virus scanner may hold the fresh file for a moment
     except BaseException:
         try:
             os.remove(part)
@@ -413,7 +488,7 @@ def download(url: str, dest: str, *, size: int = 0, sha256: str = "", version: s
 
 
 def check(index_url: str, installed: str, blender_version: tuple[int, int, int] | None = None,
-          platform_name: str | None = None, timeout: float = TIMEOUT) -> dict:
+          platform_name: str | None = None, timeout: float = TIMEOUT, allowed=None) -> dict:
     """Ask the update address whether there is a newer version.
 
     Returns a dict with ``state``:
@@ -421,13 +496,16 @@ def check(index_url: str, installed: str, blender_version: tuple[int, int, int] 
       "needs_installer"  the newer version needs a new installer (another Blender): version
       "none"             nothing newer (``version`` = newest published)
       "error"            ``message`` says why in plain words
+      "off"              ``allowed()`` said no before the first request: nothing was asked
     """
     path = local_path(index_url)
     if path and os.path.isdir(path):                   # the folder's address instead of its index.json
         index_url = sibling_url(index_url, INDEX_NAME)
     res = {"index_url": index_url, "installed": installed, "release_page": release_page("", index_url)}
     try:
-        index = fetch_json(index_url, installed, timeout)
+        index = fetch_json(index_url, installed, timeout, allowed)
+    except OfflineError as exc:
+        return dict(res, state="off", message=str(exc))
     except Exception as exc:  # noqa: BLE001 - any network or format problem is reported, never raised
         return dict(res, state="error", message=describe_error(exc))
     try:
@@ -449,7 +527,7 @@ def check(index_url: str, installed: str, blender_version: tuple[int, int, int] 
         return dict(res, state="error", message=f"the update listing has no checksum for version {version}")
     res.update(offer, state="available", changes=[], date="")
     try:
-        log = fetch_json(sibling_url(index_url, CHANGELOG_NAME), installed, timeout)
+        log = fetch_json(sibling_url(index_url, CHANGELOG_NAME), installed, timeout, allowed)
         entries = changes_between(log.get("versions", []), installed, best["version"])
         res["changes"] = entries
         res["date"] = next((e.get("date", "") for e in entries if e.get("version") == best["version"]), "")
@@ -464,7 +542,11 @@ def check(index_url: str, installed: str, blender_version: tuple[int, int, int] 
 
 def index_url_from(config_dir: str = "", env: dict | None = None) -> tuple[str, str]:
     """(update address, where it came from): the FRESING_UPDATE_URL environment variable, then
-    ``<config>/fresing_update.json`` (Install.bat -UpdateUrl), then GitHub."""
+    ``<config>/fresing_update.json`` (Install.bat -UpdateUrl), then GitHub.
+
+    '' as the address: one was set, but it cannot be read now (no permission, a half-written or empty file). It is never
+    replaced by GitHub – a company set it on purpose (task 0944); ``check`` and ``fetch_json`` then say so and ask
+    nothing."""
     env = os.environ if env is None else env
     if env.get(URL_ENV):
         return env[URL_ENV].strip(), "environment variable " + URL_ENV
@@ -472,17 +554,18 @@ def index_url_from(config_dir: str = "", env: dict | None = None) -> tuple[str, 
         path = os.path.join(config_dir, URL_FILE)
         try:
             with open(path, encoding="utf-8-sig") as fh:
-                url = str(json.load(fh).get("url") or "").strip()
-            if url:
-                return url, path
-        except (OSError, ValueError, AttributeError):
-            pass
+                return str(json.load(fh).get("url") or "").strip(), path
+        except (FileNotFoundError, NotADirectoryError):
+            pass                                        # none was set
+        except Exception:  # noqa: BLE001 - whatever is wrong with it, it was set
+            return "", path
     return DEFAULT_INDEX_URL, "GitHub"
 
 
 def release_page(version: str, index_url: str) -> str:
-    """The release page of a version on GitHub; for another update address its folder."""
-    if index_url == DEFAULT_INDEX_URL or is_ours(index_url):      # the old address (before task 0384) too
+    """The release page of a version on GitHub (a page for the user's browser, the app does not read it); for another
+    update address its folder."""
+    if not index_url or index_url == DEFAULT_INDEX_URL or is_ours(index_url):      # the old address (before task 0384) too
         return f"{RELEASES_PAGE}/tag/v{version}" if version else RELEASES_PAGE
     return sibling_url(index_url, "")
 

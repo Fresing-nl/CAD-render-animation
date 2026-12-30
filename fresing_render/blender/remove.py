@@ -127,6 +127,11 @@ def plan(scene, objs) -> dict:
     out["_platforms"] = [r.uid for r in going]
     for r in going:
         out["loses"].append(f"Platform '{r.name}' loses its set-up: its sliders and the cylinders made for it go")
+    from . import swashplate                 # task 0857g
+    going = swashplate.going(scene, names)
+    out["_swash"] = [r.uid for r in going]
+    for r in going:
+        out["loses"].append(f"Swashplate '{r.name}' loses its set-up: its sliders, rods and closed ring go")
 
     from . import pattern                    # task 0798: light copies show the original: they go with it
     for pt in pattern.patterns(scene):
@@ -257,7 +262,7 @@ def plan(scene, objs) -> dict:
         for b, blk in enumerate(anim.blocks):
             if _step_goes(blk, j_gone, cyl, mech, uids):
                 steps.append((a, b))
-            elif step_kinds.camera_mode(blk) and (blk.target_uid in uids or blk.aim_uid in uids):
+            elif step_kinds.camera_mode(blk) and (blk.target_uid in uids or blk.aim_uid in uids or blk.far_uid in uids):
                 loses.append(f"Camera step '{blk.name or anim.name}' looked at or rode on it: pick its part again")
     out["_steps"], out["steps"] = steps, len(steps)
     return out
@@ -303,6 +308,16 @@ def _take_off_items(scene, p: dict) -> None:
                 vehicle_rig.take_off(scene, vehicle_rig.by_uid(scene, uid))
             except Exception as exc:  # noqa: BLE001
                 print("Fresing Render: Remove: a vehicle's set-up not taken off:", exc)
+    if p.get("_swash"):                           # task 0857g: a swashplate's closed ring, joints, rods and row (its ring
+        from . import swashplate                  # first: the numbers of ``_loops`` are looked at again after it)
+        for uid in p["_swash"]:
+            try:
+                names = [t.name for t in s.loops]
+                want = {names[i] for i in p.get("_loops") or () if i < len(names)}
+                swashplate.take_off(scene, swashplate.by_uid(scene, uid))
+                p["_loops"] = [i for i, t in enumerate(s.loops) if t.name in want]
+            except Exception as exc:  # noqa: BLE001
+                print("Fresing Render: Remove: a swashplate's set-up not taken off:", exc)
     if p.get("_loops"):                           # task 0857f: a closed ring opens where a part or rod goes
         from . import loops
         for i in sorted(p["_loops"], reverse=True):
@@ -368,6 +383,8 @@ def _take_off_items(scene, p: dict) -> None:
     if p.get("_soil"):
         from . import soil
         soil.changed(scene)
+    from . import ground_cut                                 # task 0869b: its digging part or its cable may be gone
+    ground_cut.changed(scene)
     decals = [bpy.data.objects[n] for n in p.get("_decals", ()) if n in bpy.data.objects]
     if decals:
         bpy.data.batch_remove(decals)

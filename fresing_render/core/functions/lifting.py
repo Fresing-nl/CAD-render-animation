@@ -46,14 +46,18 @@ fn(id="lifting.rig", order=1790, short="Lift points", title="Rigging: lift point
    tour=("lifting_rig", "lifting_spreader"), pccheck=("lifting.hang",), since="0.2.192", workspaces=_LIFT)
 fn(id="lifting.hang", order=1800, short="Hang on the hook", title="Hang the load on the hook: tilt, leg angles and forces, C2–C4",
    family="lifting", panel="FRESING_PT_lifting_rigging", button="fresing.lifting_hang", guide="lifting-hang",
-   tour=("lifting_rig", "lifting_spreader"), pccheck=("lifting.hang", "lifting.ground", "lifting.in_hook", "lifting.gear_real"),
-   since="0.2.192", changed="0.2.665", workspaces=_LIFT)     # task 0825a: the gear as it is built, a lug on a box load
+   tour=("lifting_rig", "lifting_spreader"), pccheck=("lifting.hang", "lifting.ground", "lifting.in_hook", "lifting.gear_real", "lifting.slings_real"),
+   since="0.2.192", changed="0.2.728", workspaces=_LIFT)     # tasks 0825a / b: the gear and the slings as they are made
 fn(id="lifting.reeve", order=1810, short="Reeve the rope", title="The hoist rope in its falls over head and block sheaves, line pull",
    family="lifting", panel="FRESING_PT_lifting_equipment", button="fresing.lifting_reeve", guide="lifting-reeve",
    tour=("lifting_rig",), pccheck=("lifting.reeve",), since="0.2.192", changed="0.2.663", workspaces=_LIFT)
 fn(id="lifting.hook_choice", order=1812, short="Two hooks", title="A loader crane's two hooks: the rope's own and the one fixed "
    "to the boom's end, picked by the load", family="lifting", panel="FRESING_PT_lifting_equipment", prop="hook_choice",
    guide="lifting-two-hooks", tour=("lifting_two_hooks",), pccheck=("lifting.two_hooks",), since="0.2.663", workspaces=_LIFT)
+fn(id="lifting.load_swings", order=1811, short="Crane load swing", title="The load of a crane of the lifting plan swings when "
+   "the crane starts, stops or slews: None, Calm or Lively; the plan's numbers stay those of the still load", family="lifting",
+   panel="FRESING_PT_lifting_equipment", prop="load_swing", guide="lifting-load-swings", tour=("load_swings",),
+   pccheck=("lifting.load_swings",), since="0.2.702", workspaces=_LIFT)     # task 0803b (the tour shows it on an overhead crane)
 # task 0858b: cranes on a ship's deck
 fn(id="lifting.deck_crane", order=1813, short="Crane on a deck", title="A crane on a ship's deck: it stands on the vessel you "
    "click, moves with her and counts its angles from her stern; also a crane of the vessel's own model", family="lifting",
@@ -67,6 +71,18 @@ fn(id="lifting.no_go", order=1814, short="No-go areas", title="Slew and no-go ar
 fn(id="lifting.winch", order=1815, short="Winch numbers", title="A crane's winch: rope speed, acceleration, reaction time, its "
    "modes, off-lead and side-lead limits; charts per wave height", family="lifting", panel="FRESING_PT_lifting_equipment",
    prop="hs", guide="deck-crane-winch", pccheck=("lifting.deck_cranes",), since="0.2.685", workspaces=_LIFT)
+fn(id="lifting.winch_sea", order=1817, short="Winch at sea", title="A crane's winch against the ship's motion: Off, Passive, "
+   "Active or Constant tension, over the seabed or another deck", family="lifting", panel="FRESING_PT_lifting_equipment",
+   button="fresing.lifting_sea_mode", guide="winch-at-sea", tour=("winch_sea",), pccheck=("lifting.winch_sea",),
+   since="0.2.694", workspaces=_LIFT)
+fn(id="lifting.ship_checks", order=1819, short="Checks at sea", title="A ship crane's checks along the path: chart at sea, rope "
+   "lean, winch speed, left at the hook, peak weight, load's swing", family="lifting",
+   panel="FRESING_PT_lifting_path", button="fresing.lifting_path_check", guide="ship-crane-checks", tour=("ship_checks",),
+   pccheck=("lifting.ship_checks",), since="0.2.728", workspaces=_LIFT)
+fn(id="lifting.multi_sea", order=1818, short="Cranes at sea", title="A load on two cranes at sea: both on one vessel, or "
+   "on a vessel and a quay, with how far the two sides move against each other", family="lifting",
+   panel="FRESING_PT_lifting_rigging", button="fresing.multi_window", guide="multi-crane-sea", tour=("multi_sea",),
+   pccheck=("lifting.multi_sea",), since="0.2.704", workspaces=_LIFT)
 fn(id="lifting.a_frame", order=1816, short="A-frame", title="An A-frame: load per tilt angle, Hold the hook's height",
    family="lifting", panel="FRESING_PT_lifting_equipment", prop="hold", guide="a-frame",
    tour=("deck_cranes", "ship_own_cranes"), pccheck=("lifting.deck_cranes", "lifting.ship_own_cranes"), since="0.2.685",
@@ -94,15 +110,20 @@ fn(id="lifting.wrap_spreader", order=1823, short="From a spreader", title="Sling
    workspaces=_LIFT)   # tasks 0655a–d
 
 fn(id="lifting.sling_table", order=1826, short="Sling colours", title="A company's own sling colours and sizes: a table "
-   "of round and web slings saved in the Lifting equipment folder, the Size and Length picked in the Lifting gear window",
+   "of round and web slings, chains and wire ropes saved in the Lifting equipment folder, the Size and Length picked in the Lifting gear window",
    family="lifting", panel="FRESING_PT_lifting_rigging", button="fresing.sling_tables", guide="lifting-sling-table",
-   tour=("lifting_sling_table",), pccheck=("lifting.sling_table",), since="0.2.627", changed="0.2.644",
-   workspaces=_LIFT)   # tasks 0657a–d
+   tour=("lifting_sling_table", "lifting_steel"), pccheck=("lifting.sling_table", "lifting.steel_table"), since="0.2.627",
+   changed="0.2.736", workspaces=_LIFT)   # tasks 0657a–e
 
 fn(id="lifting.wrap_across", order=1824, short="Two padeyes", title="One sling under a part, its two ends on two padeyes of "
    "a spreader: a basket across two padeyes, level when both ends pull alike", family="lifting",
    panel="FRESING_PT_lifting_rigging", button="fresing.gear_window", guide="lifting-wrap-across",
    tour=("lifting_wrap_across",), pccheck=("lifting.wrap_across",), since="0.2.620", workspaces=_LIFT)   # task 0655e
+
+fn(id="lifting.wrap_mixed", order=1824.5, short="Padeye + sling", title="Lift points and slings round a part in one set: a "
+   "chain with a shackle on a padeye and a sling round a pipe, to one hook or under a spreader", family="lifting",
+   panel="FRESING_PT_lifting_rigging", button="fresing.gear_window", guide="lifting-wrap-mixed",
+   tour=("lifting_mixed", "lifting_mixed_beam"), pccheck=("lifting.mixed",), since="0.2.700", workspaces=_LIFT)   # tasks 0656a, b
 
 fn(id="lifting.own_gear", order=1825, short="My lifting gear", title="Make lifting gear: your own spreader, frame or yoke from "
    "its STEP file or from parts of the project – points proposed, the WLL typed, Use once or Save to my library",
@@ -118,14 +139,20 @@ fn(id="lifting.multi", order=1827, short="Multi-crane lift", title="Multi-crane 
 fn(id="lifting.path", order=1830, short="Lift path", title="Lift path: a set-down point, the proposed steps and every check along "
    "the path with its worst moment", family="lifting", panel="FRESING_PT_lifting_path",
    button="fresing.lifting_set_down_point", guide="lifting-path", tour=("lifting_path",), pccheck=("lifting.path",),
-   since="0.2.269", changed="0.2.689", workspaces=_LIFT)
+   since="0.2.269", changed="0.2.709", workspaces=_LIFT)
+fn(id="lifting.level", order=1832, short="Hang it level", title="Hang it level: the leg lengths with which the load hangs level, "
+   "worked out and set with one click", family="lifting", panel="FRESING_PT_lifting_rigging", button="fresing.lifting_level",
+   guide="lifting-level", tour=("lifting_ground",), pccheck=("lifting.standing",), since="0.2.709", workspaces=_LIFT)   # task 0852m
+fn(id="lifting.film_length", order=1834, short="Film length", title="Film length of a lift: one number, spread over the steps, never "
+   "faster than the crane can", family="lifting", panel="FRESING_PT_lifting_path", prop="lift_film_s",
+   guide="lifting-film-length", tour=("lifting_ground",), pccheck=("lifting.standing",), since="0.2.709", workspaces=_LIFT)
 fn(id="lifting.data_box", order=1840, short="Lift data box", title="Lift data box in renders and videos: load, radius, crane use, "
    "worst so far", family="lifting", panel="FRESING_PT_lifting_path", prop="data_box", guide="lifting-data-box",
    tour=("lifting_path",), pccheck=("lifting.path",), since="0.2.269", workspaces=_LIFT)
 
 fn(id="lifting.clearance", order=1850, short="Clearance", title="Clearance along the lift: the boom, the load and the rigging kept "
    "clear of everything else", family="lifting", panel="FRESING_PT_lifting_zones", prop="clearance_m",
-   guide="lifting-zones", tour=("lifting_zones",), pccheck=("lifting.zones",), since="0.2.275", changed="0.2.671",
+   guide="lifting-zones", tour=("lifting_zones",), pccheck=("lifting.zones",), since="0.2.275", changed="0.2.692",
    workspaces=_LIFT)
 fn(id="lifting.zones", order=1860, short="Lift zones", title="Reach rings, exclusion zone and ground footprint coloured by pressure",
    family="lifting", panel="FRESING_PT_lifting_zones", prop="show_zone", guide="lifting-zones",

@@ -25,6 +25,16 @@ def put_json(path: str, data) -> None:
     os.replace(tmp, path)
 
 
+def read_sure(path: str):
+    """What the file says, None when there is none. OSError: it cannot be read now (that says nothing about what is in
+    it); ValueError: it is damaged."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return json.load(fh)
+    except FileNotFoundError:
+        return None
+
+
 def read_json(path: str, other=None):
     try:
         with open(path, encoding="utf-8") as fh:

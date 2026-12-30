@@ -608,11 +608,12 @@ def with_spreader(mass: float, cog, points, bottom_lengths, sp_mass: float, sp_c
 
 def checks(h: Hang, mass: float, leg_wll: float | None = None, shackle_wll: float | None = None,
            mode: str = "rigid", spreader_wll: float | None = None, spreader_mass: float = 0.0,
-           limits: lifting.Limits = lifting.DEFAULT_LIMITS) -> list:
+           limits: lifting.Limits = lifting.DEFAULT_LIMITS, sides: dict | None = None) -> list:
     """The checks of study 0180 on the solved geometry (``lifting.two_leg`` / ``multi_leg`` / ``wll_use``): the legs
     that meet at the hook (C4 for one, C2 for two, C3 for three or four), with a spreader its WLL (C4) and each of its
     bottom legs (C4), and the shackles at the lift points (C4 with the force their leg is planned for). ``mass``: the
-    load's mass in kg (with contingency); the spreader's own mass is added for the legs above it."""
+    load's mass in kg (with contingency); the spreader's own mass is added for the legs above it.
+    ``sides`` (task 0833b): {leg: (degrees its shackle is pulled sideways, the share of its WLL left, its own WLL kg)}."""
     out = []
     hook_legs = [lg for lg in h.legs if lg.at_hook]
     spread = len(h.poses) > 1
@@ -637,8 +638,9 @@ def checks(h: Hang, mass: float, leg_wll: float | None = None, shackle_wll: floa
         for lg in h.legs:
             if spread and lg.at_hook:
                 continue
+            angle, share, own = (sides or {}).get(lg.name, (None, None, None))
             out.append(lifting.wll_use(design_force(h, lg, mass, mode), shackle_wll, item=f"shackle {lg.name}",
-                                       limits=limits))
+                                       side_angle=angle, share=share, own_wll=own, limits=limits))
     return out
 
 

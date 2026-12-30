@@ -107,7 +107,10 @@ def refresh_template() -> list[str]:
     dst = template_dir()
     if not (os.path.isdir(src) and dst):
         return []
-    changed = update_helper.copy_template(src, dst)
+    failed: list[str] = []
+    changed = update_helper.copy_template(src, dst, failed)
+    if failed:
+        print(f"Fresing Render: the app template could not be updated ({failed[0]}): {dst}")
     if changed:
         print("Fresing Render: app template updated:", ", ".join(changed))
     return changed
@@ -127,9 +130,13 @@ def _redraw() -> None:
                 area.tag_redraw()
 
 
-# Row 16 of 0483 B7; task 0520 (P8): the button "Allow online access" in Fresing Settings > Updates.
-ONLINE_OFF = ("Blender's online access is off. Allow online access in Fresing Settings > Updates (one button), "
-              "then check again.")
+ONLINE_OFF = core.ONLINE_OFF
+
+
+def may_ask() -> bool:
+    """May the app go online right now? ``core`` asks this before every request and at every piece of a download
+    (task 0944): switched off after the button was pressed counts too."""
+    return bool(bpy.app.online_access)
 
 
 def check_now(manual: bool = False, timeout: float = core.TIMEOUT) -> dict:
@@ -139,7 +146,7 @@ def check_now(manual: bool = False, timeout: float = core.TIMEOUT) -> dict:
         _check = {"state": "off", "message": ONLINE_OFF}
         return _check
     url, _src = index_url()
-    _check = core.check(url, INSTALLED, tuple(bpy.app.version), timeout=timeout)
+    _check = core.check(url, INSTALLED, tuple(bpy.app.version), timeout=timeout, allowed=may_ask)
     _check["checked_at"] = time.time()
     if manual:
         _ui["later"] = False
@@ -162,7 +169,7 @@ def check_in_background() -> bool:
     _pending.clear()
 
     def work():
-        _pending["result"] = core.check(url, INSTALLED, version)
+        _pending["result"] = core.check(url, INSTALLED, version, allowed=may_ask)
 
     _check = {"state": "checking"}
     _thread = threading.Thread(target=work, name="fresing-update-check", daemon=True)
@@ -180,6 +187,8 @@ def _poll_check():
                   checked_at=time.time())
     if _check.get("state") == "available":
         print(f"Fresing Render: update available: {_check.get('version')}")
+    elif _check.get("message") == core.ADDRESS_UNREADABLE:
+        print("Fresing Render: no update check:", core.ADDRESS_UNREADABLE)
     _redraw()
     return None
 
@@ -207,6 +216,10 @@ def preflight(context, downloaded: bool = False) -> str:
         return "This copy of Fresing Render was not installed with Install.bat, so it cannot update itself"
     if _dl.get("active") and not downloaded:
         return "The update is already being downloaded"
+    busy = update_helper.busy_helper(os.path.join(update_dir(), update_helper.BUSY_FILE))
+    if busy is not None:                          # task 0944: two at once take each other's version away
+        return (f"Fresing Render {busy.get('to', '')} is being installed right now: close this window, the app opens "
+                "again by itself")
     try:
         from . import ops_import
         job = ops_import._ACTIVE_JOB
@@ -225,6 +238,9 @@ def preflight(context, downloaded: bool = False) -> str:
                     "update when that queue has finished")
     except Exception:  # noqa: BLE001
         pass
+    writing = being_written()
+    if writing:
+        return f"{writing}: wait until it is in its folder, or cancel it (Esc), then press Update now"
     other = lock_holder()
     if other.startswith("you,"):
         return ("This project is also open in another Fresing Render window on this PC: close that window "
@@ -236,6 +252,27 @@ def preflight(context, downloaded: bool = False) -> str:
     if others:
         return (f"Another Fresing Render is still open ({len(others)} more Blender running: a second window, a "
                 "queued render or the PC check). Close it first, then press Update now")
+    if not downloaded and not may_ask():          # task 0944: switched off since the check (the zip is here: no matter)
+        return ONLINE_OFF
+    return ""
+
+
+def being_written() -> str:
+    """Files a program beside the app is making; the app itself puts them in their folder once that is done (task 0973):
+    closed before that, they are lost. '' = none."""
+    try:
+        from . import ops_print_model as pm
+        task = pm.STATE["task"]
+        if pm.STATE["running"] or task is not None and not task.done:
+            return "The model for 3D printing is being made"
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        from . import ops_parts_own
+        if ops_parts_own.STATE["task"] is not None:
+            return "A STEP file of library parts is being written"
+    except Exception:  # noqa: BLE001
+        pass
     return ""
 
 
@@ -483,7 +520,8 @@ def _download_worker(info: dict, dest: str) -> None:
 
     try:
         core.download(info["url"], dest, size=info.get("size", 0), sha256=info.get("sha256", ""),
-                      version=INSTALLED, progress=progress, should_stop=lambda: _dl.get("stop"))
+                      version=INSTALLED, progress=progress, should_stop=lambda: _dl.get("stop"),
+                      allowed=may_ask)
         _dl["path"] = dest
     except Exception as exc:  # noqa: BLE001
         if isinstance(exc, core.DownloadError) and str(exc) == "stopped":
@@ -491,21 +529,16 @@ def _download_worker(info: dict, dest: str) -> None:
             return
         # task 0790: the update address asked again here, in the download's own thread (the window stays free): Try again
         # then takes what is offered now. While the address cannot be reached the earlier offer stays.
-        fresh = core.check(info["index_url"], INSTALLED, info.get("app"))
-        if fresh["state"] != "error":
+        fresh = core.check(info["index_url"], INSTALLED, info.get("app"), allowed=may_ask)
+        if fresh["state"] not in ("error", "off"):
             _check = dict(fresh, checked_at=time.time())
         _dl["error"] = "" if _dl.get("stop") else "Download failed: " + core.describe_download_error(exc, info, fresh)
 
 
 def start_download(info: dict, blocking: bool = False, save: str = "SAVE") -> None:
     os.makedirs(update_dir(), exist_ok=True)
-    for old in os.listdir(update_dir()):                     # earlier, unfinished downloads
-        if old.endswith((".zip", ".part")):
-            try:
-                os.remove(os.path.join(update_dir(), old))
-            except OSError:
-                pass
-    dest = os.path.join(update_dir(), f"fresing_render-{info['version']}.zip")
+    core.clear_downloads(update_dir())                       # earlier, unfinished downloads
+    dest = os.path.join(update_dir(), core.own_name(f"fresing_render-{info['version']}.zip"))
     _dl.clear()
     _dl.update(active=True, version=info["version"], done=0, total=info.get("size", 0), error="", path="",
                stop=False, save=save)
@@ -526,7 +559,7 @@ def launch_helper(context, zip_path: str, version: str) -> dict:
     work = update_dir()
     os.makedirs(work, exist_ok=True)
     helper = os.path.join(work, "update_helper.py")
-    shutil.copy2(update_helper.__file__, helper)
+    update_helper.copy_whole(update_helper.__file__, helper)         # a stopped update is mended with it (task 0973)
     try:                                                  # keep the log short: the last runs only
         if os.path.getsize(log_path()) > 500_000:
             os.replace(log_path(), log_path() + ".old")
@@ -737,6 +770,11 @@ def _close_when_saved():
         _failed("The project could not be saved: save it yourself, then press Update now")
         _redraw()
         return None
+    problem = preflight(bpy.context, downloaded=True)            # something started since the save (task 0973)
+    if problem:
+        _failed(problem)
+        _redraw()
+        return None
     try:
         launch_and_quit(bpy.context)
     except Exception as exc:  # noqa: BLE001
@@ -773,7 +811,10 @@ def _poll_download():
             window_stage("cancelled")
         _redraw()
         return None
-    err = finish_update()
+    try:
+        err = finish_update()
+    except Exception as exc:  # noqa: BLE001 - the helper could not be started: the app stays open and says so
+        err = f"The update could not start ({exc})"
     if err:
         _failed(err)
         _redraw()
@@ -803,6 +844,67 @@ def _tell_window_again():
             tell_window()
     except Exception as exc:  # noqa: BLE001
         print("Fresing Render: could not tell the update window:", exc)
+    return None
+
+
+def after_stopped_update() -> str:
+    """Task 0973: an update was stopped before it was done (power cut, Task Manager): its note is still there. This
+    version whole -> the note and the safety copy go. Half -> the app closes, ``update_helper.mend`` puts the whole version
+    back and opens the app again. Returns what was found ('' = no note)."""
+    global _status
+    folder = update_dir()
+    note = update_helper.note_path(folder)
+    if not os.path.isfile(note) or update_helper.busy_helper(os.path.join(folder, update_helper.BUSY_FILE)) is not None:
+        return ""
+    data = update_helper.read_note(note)
+    if not data or not extension_repo():
+        return ""                                          # without words, or the app from its source: the next update looks
+    to = data.get("to") or ""
+    if other_blenders() or update_helper.installer_at_work(PKG_DIR):
+        # Blender's installer lives on when only the helper was ended: what stands now is not what will stand
+        if update_helper.standing(data, PKG_DIR, str(data.get("backup") or "")) == "mixed":
+            _status = {"ok": False, "whole": False, "to": to, "message": (
+                f"The update to {to} was stopped half-way and the app's files are not whole. Close every other Fresing "
+                "Render window: then this one puts the whole version back by itself.")}
+            _redraw()
+        return "others"
+    found = update_helper.standing(data, PKG_DIR, str(data.get("backup") or ""))
+    print(f"Fresing Render: the update to {to} was stopped; this version: {found}")
+    if found in ("old", "old+") or found == "new" and INSTALLED == to:
+        update_helper.forget(folder, data, PKG_DIR)
+        if not _status or _status.get("whole") is False:
+            _status = ({"ok": True, "message": f"Updated to {to}.", "from": data.get("old_version", ""), "to": to,
+                        "changes": _installed_changes(data.get("old_version", ""))} if found == "new" else
+                       {"ok": False, "message": f"The update to {to} was stopped before it was done.", "to": to})
+        _redraw()
+        return found
+    if found == "other":                                   # Install.bat was here since
+        return found
+    if project_dirty():
+        text = "Save your project and close Fresing Render: at the next start it puts the whole version back by itself."
+    elif update_helper.start_mend(folder, os.getpid(), INSTALLED, bpy.data.filepath, ext_dir=PKG_DIR,
+                                  template_dir=template_dir(), blender=bpy.app.binary_path):
+        print("Fresing Render: closing to put the whole version back; it opens again by itself")
+        quit_app(bpy.context, ask=False)
+        return "mending"
+    else:
+        text = "Run Install.bat to put it right: projects and settings stay."
+    _status = {"ok": False, "whole": False, "to": to,
+               "message": f"The update to {to} was stopped half-way and the app's files are not whole. {text}"}
+    _redraw()
+    return found
+
+
+AFTER_STOP_SECONDS = 1.0
+AFTER_STOP_AGAIN = 5.0                          # while another Blender of the install runs
+
+
+def _after_stop():
+    try:
+        if after_stopped_update() == "others":
+            return AFTER_STOP_AGAIN
+    except Exception as exc:  # noqa: BLE001 - never disturb the start of the app
+        print("Fresing Render: could not look after a stopped update:", exc)
     return None
 
 
@@ -1123,8 +1225,9 @@ class FRESING_PT_update(bpy.types.Panel):
             self.layout.label(text=f"Installing {_status.get('to', '')}…", icon="SORTTIME")
         elif kind == "status":
             ok = _status.get("ok")
-            self.layout.label(text=f"Updated to {_status.get('to')}" if ok else "The update did not work",
-                              icon="CHECKMARK" if ok else "ERROR")
+            part = " – not all of it" if _status.get("note") else ""               # task 0944
+            self.layout.label(text=f"Updated to {_status.get('to')}{part}" if ok else "The update did not work",
+                              icon="CHECKMARK" if ok and not part else "ERROR")
         elif kind == "download":
             self.layout.label(text=f"Updating to {_dl.get('version', '')}", icon="IMPORT")
         else:
@@ -1141,12 +1244,16 @@ class FRESING_PT_update(bpy.types.Panel):
             return
         if kind == "status":
             box = layout.box()
-            box.alert = not _status.get("ok")
-            if _status.get("ok"):
+            box.alert = not _status.get("ok") or bool(_status.get("note"))
+            if _status.get("ok") and _status.get("note"):
+                text = f"This is Fresing Render {_status.get('to')} now. {_status['note']}"
+            elif _status.get("ok"):
                 text = (f"Fresing Render was updated from {_status.get('from') or 'the old version'} to "
                         f"{_status.get('to')}. Everything else is as it was.")
             else:
-                text = _status.get("message", "") + f" You are still on {INSTALLED}; it works as before."
+                text = _status.get("message", "")
+                if _status.get("whole") is not False:        # task 0944: mixed files do not "work as before"
+                    text += f" You are still on {INSTALLED}; it works as before."
             wrap(box, context, text, inset=12)
             if _status.get("ok"):
                 body = fold(layout, "fresing_update_new", "What's new", icon="INFO", closed=True)
@@ -1156,7 +1263,7 @@ class FRESING_PT_update(bpy.types.Panel):
                     else:
                         body.label(text="See the release page")
             row = layout.row(align=True)
-            if not _status.get("ok"):
+            if not _status.get("ok") or _status.get("note"):
                 row.operator("fresing.update_show_log", icon="TEXT")
             if _status.get("to"):
                 row.operator("fresing.update_release_page", icon="URL")
@@ -1250,6 +1357,8 @@ def register():
     _add_help_entry()
     if not bpy.app.background and not bpy.app.timers.is_registered(_tell_window_again):
         bpy.app.timers.register(_tell_window_again, first_interval=TELL_AGAIN_SECONDS, persistent=True)
+    if not bpy.app.background and not bpy.app.timers.is_registered(_after_stop):
+        bpy.app.timers.register(_after_stop, first_interval=AFTER_STOP_SECONDS, persistent=True)
     if not bpy.app.background and not bpy.app.timers.is_registered(_startup_check):
         bpy.app.timers.register(_startup_check, first_interval=CHECK_DELAY, persistent=True)
 
@@ -1258,6 +1367,8 @@ def unregister():
     bpy.types.TOPBAR_MT_help.remove(_draw_help)
     if bpy.app.timers.is_registered(_startup_check):
         bpy.app.timers.unregister(_startup_check)
+    if bpy.app.timers.is_registered(_after_stop):
+        bpy.app.timers.unregister(_after_stop)
     if bpy.app.timers.is_registered(_tell_window_again):
         bpy.app.timers.unregister(_tell_window_again)
     _dl["stop"] = True

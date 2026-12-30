@@ -186,6 +186,8 @@ def test_the_switches_near_light_far_do_not_show(blender, tmp_path):
     from fresing_render.blender import maker_scatter as MS
     bpy.ops.wm.read_homefile(use_empty=True)
     sc = bpy.context.scene
+    sc.fresing.true_colours = False                 # (the limits below were measured in the colours before 0855a)
+    sc.view_settings.view_transform, sc.view_settings.look = "AgX", "None"
     plants = [p for p in PS.plants().values() if p.kind != "grass"]
     cell, n = 64, len(plants)
     sc.render.engine, sc.cycles.device, sc.cycles.samples, sc.cycles.use_denoising = "CYCLES", "CPU", 32, False

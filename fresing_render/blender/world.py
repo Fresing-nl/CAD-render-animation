@@ -283,6 +283,10 @@ def _env_branch(nt, kind: str, hdri_path: str, rotation_deg: float, strength: fl
 def apply(scene, settings) -> None:
     """Build world + floor from the scene's FR settings (see props.FRSceneSettings)."""
     s = settings
+    from . import view_colours
+    view_colours.settle(scene, s)            # task 0855a: a sunny place starts a stop darker (new projects)
+    if s.true_colours:
+        view_colours.apply(scene)            # … and the view shows the colours of the picture before the first render
     world = bpy.data.worlds.get(WORLD_NAME) or bpy.data.worlds.new(WORLD_NAME)
     try:
         world.use_nodes = True
@@ -335,6 +339,8 @@ def apply(scene, settings) -> None:
     _surroundings_and_after(scene, s)
     from . import soil
     soil.after_world(scene)                 # task 0861b: a floor just made makes room for the live ground's bed
+    from . import ground_cut
+    ground_cut.after_world(scene)           # task 0869b: … and is cut open where one looks into the ground
 
 
 def apply_sea(scene, settings) -> None:

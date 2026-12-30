@@ -8,7 +8,7 @@
 
 | Part | What | Model · effort | Waits for |
 | --- | --- | --- | --- |
-| **a** | Colours, main light and sky exposure | Opus · Medium | **now** |
+| **a** | Colours, main light and sky exposure | Opus · Medium | done |
 | **b** | Edges that catch the light | Opus · Medium | **now** |
 | **c** | A check of the grey CAD colours, run by the owner | Sonnet · Medium | a |
 
@@ -18,7 +18,7 @@ Parts without a section below are briefed by the lead when they can start; the s
 
 # 0855a – Colours, main light and sky exposure
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done · **Branch:** `claude/blissful-faraday-p2qj9g`
 **Area:** `blender/render.py`, `blender/world.py`, `core/studio.py`, `props.py` (defaults + one field), tests, guide
 
 1. **True paint colours (fix V):** the colour view becomes a stored choice of the project. New project: Khronos PBR Neutral. An older project keeps AgX and looks the same to the last bit; one tick "Use the new colours" changes it, and back.
@@ -30,6 +30,51 @@ Parts without a section below are briefed by the lead when they can start; the s
 
 **Pictures for the owner's OK before queueing:** test crane, test mill, ship on the sea, factory hall: before and after, side by side.
 **Done when:** an older project gives the same picture (test) · the list of places under 4 is checked one by one.
+
+
+## Report 0855a (done; the owner's OK on the pictures 29 Dec 2026)
+
+Branch `claude/blissful-faraday-p2qj9g`. Pictures `tasks/0855/sheet_*.jpg` (1280 x 720, Final, samples capped at 96, web machine, no
+graphics card), made by `tasks/0855/pictures.py`.
+
+- **How:** the settings' defaults stay the older projects' (AgX, Soft studio, 0); a new, empty project gets the new values
+  written (`blender/view_colours.py`). Nothing of an older project is converted; test: same picture bit for bit.
+- **Colour:** boom against its CAD colour #F9A800, CIEDE2000, middle of its pixels: 3.9 (before 11.0) in the picture; 3.7 (before
+  10.0) in the PC-check line `looks.true_colours`. Single highlights lie further off (one pixel in ten above 20).
+- **Exposure in the sun: −1**, the owner's pick in the study. **Open for the owner:** the ship's picture also showed −0.5, which
+  the worker finds better with the new colours (at −1 the ship and the shadows are dark). His OK named neither, so the
+  pick stays. To change it: `core/view_colours.GLARE`, one number, and the −1 in the light guide and the tests.
+- **After his OK (`tasks/answers/2026-12-29.md`, "Tenth part"):** `true_colours` and `exposure_auto` moved from `props.py` to
+  `SCENE_PROPS` in `blender/view_colours.py`; `queue.py` is `main`'s plus two lines; `main` (0.2.725) merged in.
+- **A project of 0.2.700 looks the same:** three projects made and saved by the real 0.2.700 (crane in the studio, under a sunny
+  sky, with Weather & time), opened in this version: every pixel the same (320 x 180, draft, web machine).
+  By hand: `tasks/0855/old_project.py`.
+- **Signal red, RAL 3020, white, black:** true and stronger; white is a little warmer. A glossy black top mirrors the Product
+  studio's rim light and looks grey there. **Lamps:** a bright one still goes pale, a little less than before.
+
+| Place (point 4) | Follows | How checked |
+| --- | --- | --- |
+| Render image, Render this view | yes | rendered |
+| Live preview | yes | the scene's own view setting; not seen on a graphics card |
+| Queue, video | yes | the queue runs the same render function; finished frames are joined without a second colour change (code read) |
+| Quick look, Material preview | yes | drawn with the scene's colours (code read) |
+| Quick look, Solid | no | Blender's Solid view has no light or paint of its own |
+| Thumbnails of materials | always the new colours, older projects too | 105 pictures made again |
+| 3D page | yes | page against render in a browser: mean 4.7 of 255 (old colours 4.6) |
+| Simple model-viewer page | as before | it has used this colour view already |
+| Client pack | – | not found in the app's code: nothing to change yet |
+
+- Fixed on the way: Weather & time no longer overrides an Exposure the user set.
+- Tests changed because their limits were measured in the old colours: fog, thick grille, plant switch, stand wall (they now
+  set the old colours). In the new colours the far Italian cypress is 1.31 x as bright as the near one (limit 1.22): open.
+- **Full runs: 3.** 51652396581 red (lessons whose step "pick Product studio" counted as done, and the tests above);
+  51657002771 green; 52603921716 after `main` was merged in: two jobs stopped for reasons outside this task (a runner that
+  could not reach Ubuntu's package server; Edge not answering in the PC check's `heavy.web3d_turn`), only those re-run: green.
+- **Queued with `--as-merged`**, four differences, all meant: `true_colours` and `exposure_auto` stand under another file in
+  `fields.json` (the move out of `props.py`), and two exposure curves of the steps dump ("Steps 0585g", "Afternoon to night,
+  Rotterdam") start 1 lower, at −0.95 (new projects start with less glare; they are new on `main`, so written again here).
+- Model and effort (Opus · Medium) were right. No subagents.
+- The PC check will flag changed pictures once after this update: expected.
 
 ---
 
@@ -45,3 +90,54 @@ Parts without a section below are briefed by the lead when they can start; the s
 5. An older project: off, with a tick to switch it on.
 
 **Pictures for the owner's OK before queueing:** at 100 %, before and after: crane, mill, a close-up of bolts, a painted cover.
+
+---
+
+# 0855c – Do your grey CAD colours mean bare metal? (brief 30 Dec, lead)
+
+**Who:** worker, then the owner · **Model:** Sonnet · effort Medium · **Status:** open – can start · **Branch:** the session's
+**Area:** new `tools/grey_check.py` and its test; `tasks/0855/`; nothing in the app, no version
+
+Study 0676, fix **M** and question Q2: light, neutral grey from CAD on plates and blocks became grey satin paint; on the test mill bare metal was right. Whether that is so on the owner's own models only they can say. **This part measures; it changes no rule.**
+1. A small script that the owner runs once on **a project he has open or a STEP file he picks**, on his PC. It writes one text file with **numbers only: no name of a part, a file, a folder or a person, no picture**. In it: for each neutral grey (how grey and how light: say the limits) how many parts, their kind by shape (plate, block, tube, profile, turned, fastener, casting), the CAD material by its class only (steel, aluminium, stainless, cast, plastic, none), the look the app gave them, the look M would give.
+2. He sees on the screen, in his own words, what the file holds before he sends it.
+3. Steps for him, click by click, and what he should see at the end. One double click, no typing.
+4. Tried on the test models and the public demo here; its text file for those in the report, with what one would conclude from each.
+**Test:** a model with made-up names nobody else has: none of them stands in the file.
+**Done when:** the script and the steps are ready, "WAITING FOR YOU:" with the steps. The rule, or nothing, is a task after his numbers.
+
+## Report 0855c (30 Dec 2026)
+
+Branch `claude/optimistic-gates-46l12j`. Nothing in the app, no version.
+
+- **What he runs:** `tasks/0855/GreyCheck.zip` (`Grey check.bat`, `grey_check.ps1`, `grey_check.py` = `tools/grey_check.py`);
+  his steps: `tasks/0855/grey/STEPS.md`. One double click and one file pick. It uses the installed app's own import and
+  sorting, writes `grey_check_numbers.txt` next to itself and opens it in Notepad. A STEP import goes into a temporary
+  cache that is removed; nothing is saved.
+- **Limits:** grey = R, G, B differ by at most 14 of 255; bands up to 59 / 109 / 175 / 215 / 255. The "look with M" column
+  is the study's rule: satin paint, grey 110 to 215, group "Plates, blocks & brackets" or "Colour #…"; aluminium from 176.
+- **Not looked at:** single painted faces, merged sub-assemblies (counted). The shape kind is worked out from the mesh;
+  "casting" only when the CAD material or the sorting says cast (a shape cannot show it).
+- **Tried on** (web machine, the zip's script in the real Blender; text files in `tasks/0855/grey/results/`):
+
+| Model | Parts | Grey | Would become metal | What one would conclude |
+| --- | --- | --- | --- | --- |
+| test_crane_a | 20 | 12 | 0 | the greys are very dark or already have a metal look |
+| test_mill / mill_cabinet | 44 / 51 | 38 / 45 | 4 / 4 | table and blocks: the case the study saw; metal is right there |
+| test_atc / 5axis / gantry | 100 / 47 / 32 | 92 / 41 / 27 | 4 / 3 / 2 | the same few machined pieces |
+| test_car / truck | 33 / 32 | 28 / 31 | 4 / 6 | light grey turned parts to aluminium |
+| test_weldment | 7 | 5 | 5 | a welded frame in mid grey would turn bare steel: probably wrong (painted) |
+| test_painted | 9 | 6 | 1 | the CAD material says steel; M picks aluminium by lightness: the material should decide first |
+| test_print_crane | 55 | 45 | 2 | small effect |
+| test_machine | 11 | 0 | 0 | no grey CAD colour |
+| demo wind park (STEP) | 764 | 178 | 14 | mostly plates in one mid grey: painted in reality, M would be wrong there (expectation) |
+| demo vessel (STEP) | 199 | 133 | 13 | the same for a ship's grey |
+
+- **First conclusion, before his numbers:** M is right on milled tables and blocks and doubtful on welded frames and ship
+  or park structures. None of the test models except one carries CAD materials; where his do, a rule should use them.
+  The demo was checked as its STEP files import, not as the built demo project.
+- **Independent check** (one Sonnet subagent, launcher and privacy): no name could be got into the text file. Fixed from
+  it: a left-over `.old` Blender folder could be picked; a STEP import stayed in the app's cache; the screen log stayed
+  in the temp folder. The `.bat` / `.ps1` were read, **not run on Windows**.
+- **Test:** `tests/test_grey_check.py` (made-up names in part, assembly, material, group, file and folder; none in the file).
+- Model and effort (Sonnet · Medium) were right. Full runs: 1.
