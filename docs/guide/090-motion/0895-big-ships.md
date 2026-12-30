@@ -60,6 +60,7 @@ They are ordinary steps in 6 Animation, of the kind **Big ship**. **What** says 
 - Another load, another height of the timber or another number of tugs: change it in 4 Motion > **Big ships** and press **Build & play**.
 - The load finds its way round her house and her towers by itself, also when it lies ahead of her bow. That takes a longer tow.
 - She does not go deeper than her shape allows. A step that asks more says so in red and stops there.
-- **The water** is your own sea. It comes over the edge that is lowest first: with **Stern first** that is her stern. It runs round the towers and the timber, and leaves the same way back. The sea at her sides swells as she sinks and dips as she rises. Untick **Water on the deck** and the sea simply lies flat over her.
+- **The water** is your own sea. It comes in at the lowest corner each time an edge dips under, even several times in one step. With **Bow up** and **Port side up** both positive, the right side of the stern goes under first. If the film ends halfway through a flood, the plates ahead of the water stay dry. The water runs round the towers and the timber and leaves the same way. The sea at her sides swells as she sinks and dips as she rises. Untick **Water on the deck** and the sea simply lies flat over her.
+- If **Fit surroundings to the model** or a change to the water level moves the sea after Build, **Big ships** warns you. Undo the change or press **Build & play** again. The app stops a render that would use the old water level.
 - This is a picture, not a stability calculation. For the real thing ask a naval architect.
 - **Remove** (the minus beside the list) takes the ship, her tugs and the timber out of the scene. The load stays.

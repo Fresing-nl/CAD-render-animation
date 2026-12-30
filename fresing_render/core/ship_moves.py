@@ -142,7 +142,7 @@ HEAD = .45                          # m of water that stands on the deck at the 
 SCUPPERS = .018                     # m/s of it that her scuppers and freeing ports take: without them the last of it would stand there for minutes
 
 
-def water(deck: float, S, free, fps: float) -> Water:
+def water(deck: float, S, free, fps: float, rim=None) -> Water:
     """What stands on the deck as it comes up, and how it runs over its edges as over a weir (1.7 h^1.5 m³/s per metre): half of it gone in 3 to 4 s."""
     x0, x1, y0, y1 = free
     C = np.array([[x, y, deck, 1.0] for x in (x0, x1) for y in (y0, y1)])
@@ -158,7 +158,11 @@ def water(deck: float, S, free, fps: float) -> Water:
         else:
             now = max(now - (.35 * now ** 1.5 + SCUPPERS) / fps, 0.0) if now > .006 else 0.0
         h[i], runs[i] = now, 1.7 * now ** 1.5
-    dip = np.maximum(-S[:, 2, 3], 0.0)                                  # the still water, on the ship
+    # The clear rectangle can stop at a tower, well short of the stern.
+    if rim is not None:
+        x, y = rim
+        low = (S[:, 2, :1] * x - np.abs(S[:, 2, 1:2]) * y).min(1) + S[:, 2, 2] * deck + S[:, 2, 3]
+    dip = np.maximum(deck - low / np.maximum(S[:, 2, 2], 1e-6), 0.0)
     wet = np.maximum.accumulate(dip)
     shine, left = np.zeros(n), 0.0
     for i in range(n):

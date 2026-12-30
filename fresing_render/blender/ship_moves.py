@@ -388,6 +388,34 @@ def step(k, b, f0: int, f1: int) -> None:
 
 # ------------------------------------------------------------------------------------------------- the waves
 
+def water_warning(scene) -> str:
+    """Compare the fitted sea with the datum used for Build, including after Undo and reopen."""
+    from . import ship_water, wading
+    if not scene.fresing.anim_baked or not items(scene):
+        return ""
+    sea = wading.sea_object(scene)
+    if sea is None:
+        return ""
+    level = float(sea.matrix_world.translation.z)
+    for it in items(scene):
+        root = top_of(scene, it)
+        if root is None:
+            continue
+        if ship_water.SEA not in root:
+            if it.water and any(o.get(HELP) == "FLOOD" for o in tree_maps.children(root)):
+                return f"'{it.name}' has water from an earlier version. Press Build & play again."
+            continue
+        if abs(root[ship_water.SEA] - level) > .001:
+            return f"The sea level changed for '{it.name}'. Undo the change or press Build & play again."
+    return ""
+
+
+def check_water(scene) -> None:
+    problem = water_warning(scene)
+    if problem:
+        raise RuntimeError(problem)
+
+
 def sea_moves(scene) -> bool:
     """Is there an open sea whose waves move ships?"""
     from . import surroundings
@@ -507,14 +535,25 @@ def _one(k, item, root, steps, n: int, later: list, taken: dict) -> None:
                 A = world if w is None else _partly(world, w)
                 _set(k, ob, A @ W)
         _part_keys(k, root, w_own, n)
-        water = M.water(lim.deck, S, lim.free, fps) if len(sinks) else None
+        water = None
+        level = float(home[2, 3]) if sea is None else sea
+        relative = S
+        if item.water and (sinks or (lim.sinks and not still)):
+            # Water uses the real sea as zero, even when Fit moved it since the ship was placed.
+            relative = home @ S
+            relative[:, 2, 3] -= level
+            a = lay.areas["main"]
+            rim = FL.rim(lay.form.edge, float(a.x0), float(a.x1), FL.spacing(lay.beam))
+            water = M.water(lim.deck, relative, lim.free, fps, rim)
+            if not sinks and water.out.min() >= -FL.LEAST:
+                water = None
         foot = load_info.pop("foot", None)
         def on_it(g, i):                                                # her deck as the sea finds it: timber lets it through slowly, a load that stands on the plates does not
             if foot is None:
                 return g
             box = [(foot["at"][0] - foot["size"][0] / 2, foot["at"][0] + foot["size"][0] / 2, foot["at"][1] - foot["size"][1] / 2, foot["at"][1] + foot["size"][1] / 2)]
             return FL.stood(g, slow=box) if foot["gap"] > .1 else FL.stood(g, solid=box) if load_info["rides"][i] else g
-        SW.keys(k, scene, item, root, lay, lim, water, S, n, fps, on_it)
+        SW.keys(k, scene, item, root, lay, lim, water, relative, n, fps, on_it, level)
     STATS[item.name] = {"down": float(down.max()), "up": float(up.max()), "aboard": [ob.name for ob, _W, _w in gone], "gangway_off": None, "said": list(said), "deck_under": float(-(lim.deck - down).min()), **load_info}
     k.warnings += [f"'{item.name}': {t}" for t in dict.fromkeys(said)]
     if any(q["does"] in ("REACH", "LET_GO") for q in steps):
