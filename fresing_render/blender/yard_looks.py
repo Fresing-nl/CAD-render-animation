@@ -225,17 +225,18 @@ def _heap(k, size):
     k.done(c, k.rough, 0.0, k.bump(h, .9, min(size, .03)), Specular_IOR_Level=.3)
 
 
-def _nets(k, _size):
-    """Netting in a heap: threads that cross in every direction, dark between them."""
-    q = k.vec("ADD", k.p, k.vec("MULTIPLY", k.t.node("ShaderNodeTexNoise", Scale=3.0, Vector=k.p).outputs["Color"], (.35, .35, .35)))
-    parts = k.t.node("ShaderNodeSeparateXYZ", Vector=q).outputs
-    one = k.m("ADD", parts[0], k.m("MULTIPLY", parts[2], .8))
-    two = k.m("ADD", parts[1], k.m("MULTIPLY", parts[2], -.7))
-    h = k.m("MAXIMUM", k.m("ABSOLUTE", k.m("SINE", k.m("MULTIPLY", one, 380.0))), k.m("ABSOLUTE", k.m("SINE", k.m("MULTIPLY", two, 350.0))))
-    h = k.m("POWER", h, 3.0)
-    c = k.shade(k.colour, k.num(h, .35, 1.1))
-    c = k.shade(c, k.num(k.ramp(k.noise(3, 4), .3, .7), .6, 1.2))
-    k.done(k.mix(k.m("MULTIPLY", k.wear, .45), c, _lin("#7a7665")), k.rough, 0.0, k.bump(h, .9, .008), Specular_IOR_Level=.2)
+def _nets(k, pitch):
+    """Netting in a heap: its diamonds pulled out of shape, layer on layer, dark between the threads."""
+    pull = k.m("MULTIPLY", k.m("SUBTRACT", k.noise(7, 3), .5), .16)
+    a = k.m("ADD", k.m("MULTIPLY", k.m("ADD", k.u, k.v), .7071), pull)
+    b = k.m("ADD", k.m("MULTIPLY", k.m("SUBTRACT", k.u, k.v), .7071), pull)
+    f = 3.14159 / pitch
+    top = k.m("MAXIMUM", *(k.m("POWER", k.m("ABSOLUTE", k.m("SINE", k.m("MULTIPLY", x, f))), 9.0) for x in (a, b)))
+    low = k.m("MULTIPLY", k.m("MAXIMUM", *(k.m("POWER", k.m("ABSOLUTE", k.m("SINE", k.m("MULTIPLY", x, f * w))), 7.0) for x, w in ((k.u, 1.23), (k.v, 1.31)))), .5)
+    h = k.m("MAXIMUM", top, low)
+    c = k.shade(k.colour, k.num(h, .22, 1.35))
+    c = k.shade(c, k.num(k.ramp(k.noise(5, 4), .3, .7), .6, 1.35))
+    k.done(k.mix(k.m("MULTIPLY", k.wear, .45), c, _lin("#7a7665")), k.rough, 0.0, k.bump(h, .8, .006), Specular_IOR_Level=.2)
 
 
 def _rubber(k, much):

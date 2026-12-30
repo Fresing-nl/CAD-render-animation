@@ -11,6 +11,7 @@ import os
 import sys
 
 import bpy
+import numpy as np
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -106,37 +107,60 @@ def grey(s) -> None:
     s.view_layers[0].material_override = m
 
 
-def family(s, name: str, part: int, wear: float) -> None:
-    """The things of a family in rows, the low ones in front, seen by somebody standing there."""
+def groups(name: str, wear: float) -> list:
+    """The things of a family, five or six to a picture: like sizes together."""
     import importlib
-    all_ = importlib.import_module(f"fresing_render.core.yard_things.{name}").THINGS
-    big = [t for t in all_ if max(t.size[0], t.size[-1]) > 4.3]
-    low = [t for t in all_ if t not in big]
-    group = (low[::2], low[1::2], big[: (len(big) + 1) // 2], big[(len(big) + 1) // 2:])[part]
     asks = []
-    for i, t in enumerate(group):
+    for i, t in enumerate(importlib.import_module(f"fresing_render.core.yard_things.{name}").THINGS):
+        if t.id == "lamp_mast":                                      # (12 m high: it is in the quay's picture)
+            continue
         asks.append(Y.ask(t.id, wear=wear, number=i))
         for k, vs in list(t.choices.items())[:1]:
-            if part < 2 and len(vs) > 1 and k in ("kind", "form", "what", "laid", "grown", "state", "way"):
-                asks.append(Y.ask(t.id, wear=wear, number=i + 3, **{k: vs[1]}))
-    info = [Y.info(a) for a in asks]
-    order = sorted(range(len(asks)), key=lambda i: info[i].height)
-    k = 3 if part < 2 else 2
-    ranks = [order[i * len(order) // k:(i + 1) * len(order) // k] for i in range(k)]
-    y, widest = 0.0, 0.0
-    for r in ranks:
-        gap = .5 if part < 2 else 1.6
-        w = sum(info[i].box[1][0] - info[i].box[0][0] + gap for i in r)
-        deep = max(info[i].box[1][1] - info[i].box[0][1] for i in r)
-        x = -w / 2
-        for i in r:
-            lo, hi = info[i].box
-            T.add(s, asks[i], (x + gap / 2 - lo[0], y + deep / 2 - (lo[1] + hi[1]) / 2, 0), -12 if part < 2 else 0)
-            x += hi[0] - lo[0] + gap
-        y += deep + (.9 if part < 2 else 2.2)
-        widest = max(widest, w)
-    back = widest * (.56 if part < 2 else .5) + (.6 if part < 2 else 2)
-    camera(s, (widest * .05, -back, 1.75 if part < 2 else 2.4), (0, y * .5, .85 if part < 2 else 2.2), 30)
+            if max(t.size) < 4.3 and k in ("kind", "form", "what", "laid", "grown", "way"):
+                asks += [Y.ask(t.id, wear=wear, number=i + 3 + n, **{k: v}) for n, v in enumerate(vs[1:3 if t.id != "bollard" else 5])]
+    asks.sort(key=lambda a: max(np.subtract(*reversed(Y.info(a).box))))
+    if name == "traces":
+        asks = [Y.ask(a["thing"], size=[min(x, m) for x, m in zip(a["size"], (1.5, 1.0, .2))], wear=wear, number=a["number"], **{k: a[k] for k in ("way", "grown") if k in a}) for a in asks]
+    large = [a for a in asks if max(np.subtract(*reversed(Y.info(a).box))) > 7]
+    small = [a for a in asks if a not in large]
+    out = []
+    for some, most in ((small, 8), (large, 4)):
+        n = math.ceil(len(some) / most)
+        out += [some[k * len(some) // n:(k + 1) * len(some) // n] for k in range(n)]
+    return out
+
+
+def family(s, name: str, part: int, wear: float) -> None:
+    """Things of a family in two rows, the low ones in front, seen by somebody standing there; nothing hides another."""
+    asks = groups(name, wear)[part]
+    info = {id(a): Y.info(a) for a in asks}
+    wide = lambda a: info[id(a)].box[1][0] - info[id(a)].box[0][0]
+    asks.sort(key=lambda a: info[id(a)].height)
+    front, back = asks[: len(asks) // 2], asks[len(asks) // 2:]
+    big = max(map(wide, asks))
+    gap = max(.25, .16 * big)
+    span = max(sum(map(wide, r)) + gap * (len(r) - 1) for r in (front, back))
+    y = 0.0
+    for r in (front, back):
+        deep = max(info[id(a)].box[1][1] - info[id(a)].box[0][1] for a in r)
+        room = (span - sum(map(wide, r))) / max(1, len(r) - 1) if len(r) > 1 else 0
+        x = -span / 2
+        for a in r:
+            lo, hi = info[id(a)].box
+            T.add(s, a, (x - lo[0], y - lo[1] + (deep - hi[1] + lo[1]) / 2, 0), 0)
+            x += hi[0] - lo[0] + room
+        y += deep + max(1.0, 1.5 * max(info[id(a)].height for a in front))
+    away = max(2.2, span * .75)                                       # the front row just fills the picture's width
+    lens = 36 / (span * 1.1) * away
+    if name == "traces":                                              # what lies on the ground is looked down on
+        camera(s, (0, -span * .55, 1.75), (0, y * .42, 0), 36 / (span * 1.25) * math.hypot(span * .55 + .4, 1.75))
+        s.render.resolution_y = int(s.render.resolution_x * .5)
+        return
+    tall = max(info[id(a)].height for a in back)
+    aim = min(.5 * tall, 2.6)
+    camera(s, (span * .04, -away, max(1.75, .25 * tall)), (0, y * .3, aim), lens)
+    lay = max(tall * away / (away + y * .6), .3) + .35 * span * .3     # as high as they need
+    s.render.resolution_y = int(min(max(s.render.resolution_x * lay / (span * 1.1), s.render.resolution_x * .32), s.render.resolution_x * .62))
 
 
 def close(s, words: str, wear: float) -> None:
@@ -186,6 +210,7 @@ def main(argv) -> None:
             close(s, rest, opt["--wear"])
         else:
             import yard_scenes
+            yard_scenes.GREY[0] = bool(flags)
             yard_scenes.SCENES[rest](s)
         if flags:
             grey(s)

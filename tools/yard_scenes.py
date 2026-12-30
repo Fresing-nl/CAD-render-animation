@@ -13,6 +13,7 @@ from fresing_render.core import yard_things as Y
 from yard_pictures import camera, ground
 
 COUNT = [0]
+GREY = [False]                           # a grey picture leaves out the marks: they are only a look
 
 
 def person(s, x, y, turn, look=0, pose="STANDING", height=1.78) -> None:
@@ -45,6 +46,8 @@ class Place:
 
     def done(self) -> None:
         COUNT[0] = len(self.rows)
+        if GREY[0]:
+            self.rows = [r for r in self.rows if not Y.things()[r[0]["thing"]].flat]
         ob = T.add_many(self.s, self.rows, "Yard")
         near = sum(Y.draw(a, "near").triangles for a, _, _ in self.rows)
         print(f"{len(self.rows)} things in one object, {near} triangles if all were near")
@@ -94,8 +97,8 @@ def quay(s) -> None:
     p("chain_heap", 19.0, -5.2, 0, size=(1.8, 1.6, .5))
     p("anchor", 21.4, -6.0, 30, kind="stockless")
     p("anchor", 24.2, -5.4, -50, kind="stock")
-    p("buoy", 27.0, -7.0, 20, kind="can", colour="green")
-    p("buoy", 29.8, -7.4, -20, kind="cone", colour="red")
+    p("buoy", 27.0, -7.0, 20, kind="can")
+    p("buoy", 29.8, -7.4, -20, kind="cone")
     p("quay_gangway", 32.0, -2.8, 0)
     p("office_box", 9.0, -11.6, 0, colour="white", number=1)
     p("sign", 5.8, -10.4, 0, kind="danger")

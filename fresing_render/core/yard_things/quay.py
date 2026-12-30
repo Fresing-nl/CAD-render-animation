@@ -258,12 +258,12 @@ def _lifebuoy_post(d: Draw, a) -> None:
     d.box("zinc", (.2, .2, .012))
     feet(d, .07, .07, .014, .03, .012)
     d.box("zinc", (.07, .07, 1.75), (0, .04, .012), r=.006)
-    d.box("sign_white", (.72, .012, .92), (0, -.002, .78), r=.002)
+    d.box("sign_white", (.72, .012, .98), (0, -.002, .74), r=.002)
     lifebuoy(d, .29, .05, (0, -.065, 1.2))
     if d.fine:
         for t in (-.25, .25):
             d.box("zinc", (.03, .08, .02), (t, -.04, 1.42))
-        d.text("ink", "SOS 112", .05, (0, -.0085, .80))
+        d.text("ink", "SOS 112", .05, (0, -.0085, .79))
         with d.put((.05, .1, 1.25), axis=(0, 1, 0)):
             coil(d, "rope_orange", .005, .13, 4, 3, a.rnd, tail=False)
     d.box("zinc", (.8, .2, .012), (0, -.03, 1.73), tip=-8)
@@ -434,39 +434,54 @@ def _rail_stop(d: Draw, a) -> None:                                    # a buffe
 # ----------------------------------------------------------------------------------------------------------- fishing
 
 
-def _net(d: Draw, a) -> None:                                          # a heap of net with its floats
-    ph = [a.rnd.random() * 6 for _ in range(6)]
-    m, k = (40, 90) if d.close else (12, 40) if d.near else (3, 9)     # from the middle out to its foot
+def _net(d: Draw, a) -> None:                                          # a heap of net, bunched and folded, with its floats
+    ph = [a.rnd.random() * 6 for _ in range(12)]
+
+    def edge(t):
+        return .86 + .08 * np.sin(2 * t + ph[0]) + .06 * np.sin(5 * t + ph[4])
+
+    def high(x, y):
+        """Two or three humps, and folds in it that run every way, sharp at their tops."""
+        q = np.clip(np.hypot(x, y) / edge(np.arctan2(y, x)), 0, 1)
+        z = (.62 + .38 * np.cos(2.6 * x + ph[1]) * np.cos(2.2 * y + ph[2])) * np.clip(1 - q ** 2, 0, 1) ** .55
+        u, v = x + .16 * np.sin(4 * y + ph[3]) + .05 * np.sin(11 * y + ph[7]), y + .16 * np.sin(4.4 * x + ph[5]) + .05 * np.sin(12 * x + ph[8])
+        fold = sum(w * (1 - np.abs(np.sin(f * (u * math.cos(c) + v * math.sin(c)) + e))) ** 1.6
+                   for w, f, c, e in ((.34, 5.2, ph[6], ph[9]), (.26, 7.5, ph[6] + 1.2, ph[10]), (.14, 14.0, ph[6] + 2.3, ph[11])))
+        return z * (.62 + fold) * a.h * .95
+
+    m, k = (60, 130) if d.close else (24, 64) if d.near else (3, 9)    # from the middle out to its foot
     q, t = np.meshgrid(np.linspace(0, 1, m) ** .8, np.linspace(0, 2 * PI, k), indexing="ij")
-    R = 1 - .06 + .05 * np.sin(3 * t + ph[0]) + .02 * np.sin(8 * t + ph[4])
-    x, y = q * R * np.cos(t), q * R * np.sin(t)
-    fold = .13 * np.sin(5 * x + 3 * y + ph[1]) + .1 * np.sin(-4 * x + 7 * y + ph[2]) + .07 * np.sin(11 * x - 6 * y + ph[3])
-    fold = fold + .05 * np.sin(23 * x + 9 * y + ph[5]) * np.sin(17 * y)
-    d.grid("net_heap", x * a.w / 2, y * a.d / 2, np.clip(1 - q ** 2.4, 0, 1) ** .6 * (1 + fold) * a.h * .8 - .004)
+    x, y = q * edge(t) * np.cos(t), q * edge(t) * np.sin(t)
+    d.grid("net_heap", x * a.w / 2, y * a.d / 2, high(x, y) - .004)
     if not d.fine:
         return
     rnd = a.rnd
-    for k in range(9):                                                # folds that lie over it
-        t0, s = rnd.random() * 6.28, rnd.uniform(.35, .8)
-        pts = []
-        for u in np.linspace(-1, 1, 6):
-            px = s * math.cos(t0) + .5 * u * -math.sin(t0) + rnd.uniform(-.08, .08)
-            py = s * math.sin(t0) + .5 * u * math.cos(t0) + rnd.uniform(-.08, .08)
-            pq = min(.97, math.hypot(px, py))
-            pts.append((px * a.w / 2 * .95, py * a.d / 2 * .95, max(.03, (1 - pq ** 2.4) ** .6 * a.h * .8 + .02)))
-        p = smooth_line(pts, 4)
-        d.tube("net_heap", p, [.02 + .045 * math.sin(PI * i / (len(p) - 1)) for i in range(len(p))], 7)
-    line = []
-    for k in range(16):
-        t = .5 + k * .36
-        q = .55 + .25 * math.sin(1.7 * k + ph[4])
-        px, py = q * math.cos(t), q * math.sin(t)
-        line.append((px * a.w / 2, py * a.d / 2, (1 - q ** 2.4) ** .6 * a.h * .8 + .06))
-    sl = smooth_line(line, 5)
+
+    def over(line, up):
+        return [(px * a.w / 2, py * a.d / 2, max(up, float(high(px, py)) + up)) for px, py in line]
+
+    for i in range(22 if d.close else 13):                             # strands of it pulled together, lying over the heap and out over the ground
+        t0, turn = 2 * PI * (i * .382 + rnd.uniform(-.05, .05)), rnd.uniform(-1.3, 1.3)
+        r0, long = rnd.uniform(.1, .75), rnd.uniform(.35, .7)
+        px, py, way, line = r0 * math.cos(t0), r0 * math.sin(t0), t0 + turn, []
+        for _ in range(7):
+            line.append((px, py))
+            way += rnd.uniform(-.5, .5)
+            px, py = px + long / 6 * math.cos(way), py + long / 6 * math.sin(way)
+            if math.hypot(px, py) > .98:
+                break
+        if len(line) < 4:
+            continue
+        P = smooth_line(over(line, .012), 4 if d.close else 2)
+        thick = rnd.uniform(.03, .055)
+        d.tube("net_heap", P, [.3 * thick + thick * math.sin(PI * (n + .5) / len(P)) ** .7 * (1 + .25 * math.sin(2.1 * n + i)) for n in range(len(P))], 8 if d.close else 5)
+    line = [(r * math.cos(t), r * math.sin(t)) for t, r in ((.4 + n * .42, .62 + .3 * math.sin(1.9 * n + ph[4])) for n in range(17))]
+    sl = smooth_line(over(line, .05), 6)                               # the line with its floats, from the top down onto the ground
     d.tube("rope_green", sl, .008, 6)
-    for i in range(2, len(sl) - 2, 4):
-        with d.put(sl[i], axis=np.asarray(sl[i + 1]) - sl[i - 1]):
-            d.turned("plastic_orange", [(.012, -.055), (.035, -.045), (.045, -.02), (.045, .02), (.035, .045), (.012, .055)], n=10)
+    for n in range(2, len(sl) - 2, 4):
+        if n % 28 < 20:
+            with d.put(sl[n], axis=np.asarray(sl[n + 1]) - sl[n - 1]):
+                d.turned("plastic_orange", [(.012, -.055), (.035, -.045), (.045, -.02), (.045, .02), (.035, .045), (.012, .055)], n=10)
 
 
 def fish_box(d: Draw, look: str, z: float, turn: float = 0.0, at=(0, 0)) -> None:
@@ -603,6 +618,11 @@ def _chain_heap(d: Draw, a) -> None:
     d.chain("steel", line, bar)
 
 
+def _buoy_colours(a: dict) -> tuple:
+    """As the marks of Europe's waters: the can red with even numbers, the cone green with odd ones; its light has the buoy's own colour."""
+    return {"can": ("red",), "cone": ("green",)}.get(a.get("kind", "can"), ("orange", "yellow", "white"))
+
+
 def _buoy(d: Draw, a) -> None:
     h, k = a.h, a["kind"]
     if k == "ball":
@@ -636,9 +656,9 @@ def _buoy(d: Draw, a) -> None:
         else:
             d.turned("paint", [(.42 * r, body), (.3 * r, .55 * h), (.16 * r, top - .28)], n=24)
         d.drum("plastic_black", .1, .1, (0, 0, top - .28), n=16)
-        d.turned("lens_red" if a.form % 2 else "lens_green", [(.075, top - .18), (.08, top - .08), (.05, top - .02), (0, top)], n=16)
+        d.turned("lens_own", [(.075, top - .18), (.08, top - .08), (.05, top - .02), (0, top)], n=16)
         if d.fine:
-            d.text("ink_white", f"{'AB'[a.form % 2]} {a.form * 2 + 3}", .11 * h, (0, -r - .003, .16 * h)) if k != "can" else d.text("ink_white", str(a.form * 2 + 3), .11 * h, (0, -.37 * r - .004, .7 * h))
+            d.text("ink_white", str(a.form * 2 + 1), .11 * h, (0, -r - .003, .16 * h), bow=-r) if k != "can" else d.text("ink_white", str(a.form * 2 + 2), .11 * h, (0, -.37 * r - .004, .7 * h))
 
 
 def _capstan(d: Draw, a) -> None:
@@ -746,7 +766,7 @@ THINGS = (
     Thing("crab_pots", "Crab and lobster pots", _crab_pots, (1.6, .6), choices={"kind": ("arched", "round"), "count": (6, 1, 3, 10, 16)}, on="any", colours=("black", "green", "blue", "orange"), forms=4, group=L, words="trap creel fishing"),
     Thing("anchor", "Anchor ashore", _anchor, (1.9, 1.2), (.7, .5), (5.0, 4.0), {"kind": ("stockless", "stock", "delta")}, on="any", colours=("black", "rust", "white", "primer"), group=S),
     Thing("chain_heap", "Heap of chain", _chain_heap, (1.4, 1.2, .4), (.6, .5, .15), (4.0, 3.5, 1.2), on="any", forms=4, group=M, words="anchor chain"),
-    Thing("buoy", "Buoy ashore", _buoy, (1.6, 1.6, 3.6), (.4, .4, .5), (3.2, 3.2, 6.5), {"kind": ("can", "cone", "ball")}, on="any", colours=("red", "green", "yellow", "orange"), forms=4, words="navigation mark float"),
+    Thing("buoy", "Buoy ashore", _buoy, (1.6, 1.6, 3.6), (.4, .4, .5), (3.2, 3.2, 6.5), {"kind": ("can", "cone", "ball")}, on="any", colours=_buoy_colours, forms=4, words="navigation mark float"),
     Thing("capstan", "Warping capstan", _capstan, (1.2, .85, .9), (.9, .7, .7), (1.8, 1.2, 1.3), colours=("grey", "green", "yellow", "blue"), group=M, words="winch"),
     Thing("lamp_mast", "Lamp mast", _lamp_mast, (1.0, 1.0, 12.0), (1.0, 1.0, 5.0), (3.0, 3.0, 30.0), {"heads": (2, 1, 4)}, group=S, words="light floodlight pole"),
     Thing("office_box", "Small office box", _office_box, (3.0, 2.4, 2.6), (2.0, 2.0, 2.4), (6.0, 2.5, 2.9), colours=("white", "blue", "grey", "cream"), forms=3, group=L, words="cabin gatehouse hut kiosk",

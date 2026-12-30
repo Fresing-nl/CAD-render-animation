@@ -108,6 +108,7 @@ def colour_of(a: dict) -> tuple:
     word = a.get("colour") or ""
     if not word:
         own = things()[a["thing"]].colours
+        own = own(a) if callable(own) else own
         word = own[(int(a.get("number", 0)) * 7919 + 13) // 5 % len(own)]
     h = COLOURS.get(word, word)
     s = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]

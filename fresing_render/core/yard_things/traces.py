@@ -9,7 +9,12 @@ import numpy as np
 from .base import Draw, Thing, smooth_line
 
 PI = math.pi
-LIFT = 0.004                    # m: a mark lies this far over the paving
+LIFT = 0.003                    # m: a mark lies this far over the paving
+
+
+def lift(a, step: int) -> float:
+    """No two kinds and no two forms lie at one height: where marks cross, one is on top (oil, then tyres, then water)."""
+    return LIFT + .0014 * step + .0003 * (a.form % 4)
 
 
 def blot(d: Draw, look: str, w: float, h: float, rnd, z: float = LIFT, rough: float = .16, n: int = 40) -> None:
@@ -27,7 +32,7 @@ def blot(d: Draw, look: str, w: float, h: float, rnd, z: float = LIFT, rough: fl
 
 
 def _oil(d: Draw, a) -> None:
-    blot(d, "oil", a.w, a.d, a.rnd)
+    blot(d, "oil", a.w, a.d, a.rnd, z=lift(a, 0))
     for _ in range(4 + a.form % 4 if d.fine else 0):
         r, t = a.rnd.uniform(.35, .48), a.rnd.random() * 2 * PI
         s = a.rnd.uniform(.04, .12)
@@ -50,7 +55,7 @@ def _tyre_marks(d: Draw, a) -> None:
         ln = np.hypot(1, dy)
         for q in ((-.17, .17) if a.form % 2 else (0,)):
             wide = .13 if a.form % 2 else .115
-            V = np.stack([np.stack([x + (q + s * wide) * dy / ln * -1, y + (q + s * wide) / ln, np.full(n, LIFT)], -1) for s in (-1, 1)], 1).reshape(-1, 3)
+            V = np.stack([np.stack([x + (q + s * wide) * dy / ln * -1, y + (q + s * wide) / ln, np.full(n, lift(a, 1) + .0001 * (q > 0))], -1) for s in (-1, 1)], 1).reshape(-1, 3)
             i = np.arange(n - 1)
             F = np.stack([2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1], -1)
             uv = np.stack([np.stack([x[i], x[i + 1], x[i + 1], x[i]], -1), np.broadcast_to((-1.0, -1.0, 1.0, 1.0), (n - 1, 4))], -1).reshape(-1, 2)
@@ -59,7 +64,7 @@ def _tyre_marks(d: Draw, a) -> None:
 
 
 def _puddle(d: Draw, a) -> None:
-    blot(d, "puddle", a.w, a.d, a.rnd, z=LIFT, rough=.24, n=56)
+    blot(d, "puddle", a.w, a.d, a.rnd, z=lift(a, 2), rough=.24, n=56)
 
 
 def _sand(d: Draw, a) -> None:

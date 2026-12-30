@@ -98,6 +98,12 @@ def test_what_is_wrong_is_said():
     assert Y.ask("bollard", size=(99, 99, 99))["size"] == list(T["bollard"].most)
 
 
+def test_a_buoy_is_marked_as_in_europe():
+    red, green = (Y.colour_of(Y.ask("buoy", kind=k, number=n)) for k, n in (("can", 3), ("cone", 2)))
+    assert red[0] > 3 * red[1] and green[1] > 2 * green[0]
+    assert not {"lens_red", "lens_green"} & set(Y.draw(Y.ask("buoy")).looks)          # the light is its own colour
+
+
 def test_the_word_closest():
     for word, tid in (("mooring ropes", "mooring_rope"), ("crab pot", "crab_pots"), ("traffic cones", "cone"), ("steel coils", "steel_coil"), ("weigh bridge", "weighbridge"), ("bollards", "bollard")):
         assert Y.nearest(word) == tid

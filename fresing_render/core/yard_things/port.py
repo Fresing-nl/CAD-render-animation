@@ -125,12 +125,15 @@ def _reel(d: Draw, a) -> None:
                 d.panel("dark", .14 * R, .14 * R, (0, 0, s * (W / 2 - .02)), (0, 0, s), up=(0, 1, 0))
     if a["stand"] == "cradle":
         for y in (-W / 2 + .06 * R, W / 2 - .06 * R):
-            d.bar("paint2", "I", (.2, .2, .012, .016), (-R * .75, y, .1), (R * .75, y, .1))
+            for q in (-.13, .13) if d.fine else (0,):                   # two beams, the rim between them
+                d.bar("paint2", "I", (.16, .14, .01, .014), (-R * .75, y + q, .08), (R * .75, y + q, .08))
+            xs = np.linspace(.3 * R, .62 * R, 6 if d.fine else 2)       # and blocks its round lies in
+            out = [(.3 * R, .01), (.62 * R, .01), *[(x, z - math.sqrt(R * R - x * x)) for x in xs[::-1]]]
             for s in (-1, 1):
-                V = [(s * R * .25, 0), (s * R * .72, 0), (s * R * .72, .2 * R)]
-                pts = [(x, y + u, .2 + zz) for u in (-.05, .05) for x, zz in V]
-                F = [[0, 1, 2], [5, 4, 3], [0, 3, 4, 1], [1, 4, 5, 2], [2, 5, 3, 0]]
-                d.add("paint2", pts, F if s > 0 else [f[::-1] for f in F], soft=False)
+                with d.put((0, y - .06 * s, 0), turn=0 if s > 0 else 180, tip=0):
+                    m = len(out)
+                    d.add("paint2", [(x, q, zz) for q in (0, .12) for x, zz in out],
+                          [list(range(m)), list(range(2 * m - 1, m - 1, -1)), *[[(k + 1) % m, k, m + k, m + (k + 1) % m] for k in range(m)]], soft=False)
         for x in (-R * .6, R * .6):
             d.bar("paint2", "I", (.16, .16, .01, .014), (x, -W / 2 + .1 * R, .1), (x, W / 2 - .1 * R, .1))
     else:
@@ -440,8 +443,8 @@ def _half_height(d: Draw, a) -> None:
     d.box("ply_grey", (L - .15, W - .12, .03), (0, 0, .13), r=0)
     if d.fine:
         pockets(d, W - .02, .0, 1.0)
-        d.box("paint", (1.15, .012, .4), (L * .3, -W / 2 + .004, H * .55 - .2), r=.002)
-        d.text("ink_white", f"HH {31 + 3 * a.form}", .22, (L * .3, -W / 2 - .0025, H * .55))
+        d.box("paint", (1.15, .012, .4), (L * .3, -W / 2 - .004, H * .55 - .2), r=.002)
+        d.text("ink_white", f"HH {31 + 3 * a.form}", .22, (L * .3, -W / 2 - .0105, H * .55))
         if a["load"] == "goods":
             cargo(d, a, L - .3, W - .3, H * .95)
     if a["load"] == "cover":

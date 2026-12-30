@@ -6,7 +6,7 @@ thing they stand on, and at wear 0 every one of them is clean."""
 LOOKS = {
     # painted steel: chips at the edges, rust that runs, a faded skin
     "paint": ("paint", "", .38, 1.0), "paint2": ("paint", "#4a4f54", .42, 1.0), "paint_red": ("paint", "#a3251f", .38, 1.0), "paint_yellow": ("paint", "#e0a512", .4, 1.0),
-    "paint_blue": ("paint", "#1f4e8c", .38, 1.0), "primer": ("paint", "#7c3b2c", .6, .6), "dark_steel": ("paint", "#26292c", .5, .8), "coated": ("paint", "#1c1d1f", .45, .3),
+    "paint_blue": ("paint", "#1f4e8c", .38, 1.0), "lens_own": ("paint", "", .12, 0.0), "primer": ("paint", "#7c3b2c", .6, .6), "dark_steel": ("paint", "#26292c", .5, .8), "coated": ("paint", "#1c1d1f", .45, .3),
     "render": ("concrete", "#c9c4b6", .9, .3), "brick": ("concrete", "#8c4a35", .9, .5),
     "tank": ("paint", "#dcdcd6", .35, .7), "bottle": ("paint", "#5c6268", .4, .8), "shoulder_white": ("paint", "#e4e4df", .4, .8), "shoulder_black": ("paint", "#1b1c1e", .4, .8),
     "shoulder_green": ("paint", "#2f6a3f", .4, .8), "shoulder_maroon": ("paint", "#6b2420", .4, .8), "hazard": ("stripes", "#e8b010", .45, .2), "hazard_red": ("stripes", "#e6e4df", .45, .2),

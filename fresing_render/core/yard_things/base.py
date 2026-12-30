@@ -47,7 +47,7 @@ class Thing:
     choices: dict = field(default_factory=dict)
     at_wall: str = "free"
     on: str = "hard"
-    colours: tuple = ("grey",)
+    colours: object = ("grey",)         # the usual ones, or fn(ask) -> them
     forms: int = 1
     group: str = "middle"
     free: object = None

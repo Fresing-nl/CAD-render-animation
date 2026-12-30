@@ -41,12 +41,12 @@ width on a side always stays. Each file's things: `THINGS = (…)` in `core/yard
 | `quay_gangway` | 6 × 1 × 2.6 ↔ | – | free | hard | 3,404 | 300 |
 | `rail_stop` | 0.9 × 2.2 ↔ | – | free | hard | 500 | 120 |
 | `hose_reel` | 0.9 × 1.1 × 1.05 | – | free | hard | 8,320 | 300 |
-| `fishing_net` | 2.6 × 2 × 0.8 ↔ | – | free | any | 6,176 | 32 |
+| `fishing_net` | 2.6 × 2 × 0.8 ↔ | – | free | any | 7,210 | 32 |
 | `fish_boxes` | 0.8 × 0.45 | `count`: 6, 3, 10, 14, 20 | free | any | 4,224 | 72 |
 | `crab_pots` | 1.6 × 0.6 | `kind`: arched, round; `count`: 6, 1, 3, 10, 16 | free | any | 5,508 | 384 |
 | `anchor` | 1.9 × 1.2 ↔ | `kind`: stockless, stock, delta | free | any | 380 | 120 |
 | `chain_heap` | 1.4 × 1.2 × 0.4 ↔ | – | free | any | 3,712 | 48 |
-| `buoy` | 1.6 × 1.6 × 3.6 ↔ | `kind`: can, cone, ball | free | any | 2,264 | 276 |
+| `buoy` | 1.6 × 1.6 × 3.6 ↔ | `kind`: can, cone, ball | free | any | 2,258 | 276 |
 | `capstan` | 1.2 × 0.85 × 0.9 ↔ | – | free | hard | 2,160 | 252 |
 | `lamp_mast` | 1 × 1 × 12 ↔ | `heads`: 2, 1, 4 | free | hard | 572 | 80 |
 | `office_box` | 3 × 2.4 × 2.6 ↔ | – | free | hard | 2,086 | 238 |
@@ -56,7 +56,7 @@ width on a side always stays. Each file's things: `THINGS = (…)` in `core/yard
 
 | Id | Usual size (m) | Choices (the usual one first) | Wall | Ground | Normal | Far |
 | --- | --- | --- | --- | --- | --- | --- |
-| `reel` | 3.2 × 2.2 × 3 ↔ | `load`: full, half, empty; `what`: cable, wire, hose; `stand`: cradle, chocks | free | hard | 12,328 | 396 |
+| `reel` | 3.2 × 2.2 × 3 ↔ | `load`: full, half, empty; `what`: cable, wire, hose; `stand`: cradle, chocks | free | hard | 12,496 | 400 |
 | `cable_drum` | 1.4 × 0.9 × 0.9 ↔ | `load`: full, half, empty; `laid`: upright, flat | free | any | 4,726 | 300 |
 | `pipe_rack` | 12 × 2.4 × 2 ↔ | `pipe`: 0.27, 0.11, 0.5, 0.76; `load`: full, half, empty | free | hard | 7,572 | 356 |
 | `pipe_bundle` | 6 × 1.2 × 0.9 ↔ | `pipe`: 0.22, 0.06, 0.11, 0.4, 0.76, 1.2; `what`: steel, coated, plastic, zinc, rusty; `stack`: heap, bundle | free | any | 2,844 | 232 |
