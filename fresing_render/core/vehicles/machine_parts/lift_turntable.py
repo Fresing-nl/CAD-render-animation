@@ -33,7 +33,7 @@ def look(**k):
 # pivot, stow, most: the boom's pin, its angle as it drives, its highest · r0, out: pin to level head, how far it slides · n: sections · h, w: the first one · u, c: the boom's middle and the head's pin over the boom's pin
 LOOKS = {
     "bent_11": look(wb=1.90, wide=1.50, top=1.98, zr=.63, ring=-.95, hood=[(-1.42, .70), (-.06, .70), (-.07, .99), (-.13, 1.08), (-.72, 1.25), (-.98, 1.355), (-1.34, 1.37), (-1.42, 1.30)], plan=[(-.05, .30), (-.26, .60), (-.62, .70), (-1.10, .70), (-1.38, .62), (-1.50, .40)],
-                    slot=(-.18, .31), skirt=(.66, .78), press=(-1.00, -.20, .84, 1.12), seams=(-1.04,), pane=(-.66, -.36, .84, 1.06), chassis=(-2.28, .28, .355, .165, .55), weight=(-1.80, -1.36, .70, 1.24), pivot=(-2.49, 1.96), stow=-24.5, most=74.0, low=-24.5, r0=3.58, out=2.00, n=2, h=.15, w=.12, q=.85, off=.24, gap=-.17, back=.12, loop=.20,
+                    slot=(-.18, .31), skirt=(.66, .78), press=(-1.00, -.20, .84, 1.12), seams=(-1.04,), pane=(-.66, -.36, .84, 1.06), chassis=(-2.28, .28, .355, .165, .55), weight=(-1.80, -1.36, .70, 1.24), pivot=(-2.49, 1.96), stow=-24.5, most=74.0, low=-24.5, r0=3.62, out=1.95, n=2, h=.15, w=.12, q=.85, off=.24, gap=-.17, back=.12, loop=.20,
                     basket=(1.16, .76), arms=dict(kind="one", y=.215, w=.07, h=.14, bar=.150, bar_w=.035, p0=.110, p1=.268, tb=.082, pins=(-.29, 1.95, -.36, 1.52), L=2.195, lo=-14.0, hi=52.0, piv=(-.07, .47), foot=(.04, -.45), s=1.25), axles="narrow", yaw=75.0, name="11 E", stripes=False),
     "bent_14": look(wb=2.03, wide=2.29, top=2.13, zr=.90, ring=-1.015, hood=[(-2.14, .96), (-.13, .96), (-.16, 1.78), (-.30, 1.86), (-.82, 2.01), (-2.02, 1.99), (-2.14, 1.88)], plan=[(-.14, .44), (-.34, .78), (-.76, .93), (-1.42, .93), (-1.88, .78), (-2.16, .44)],
                     slot=(-.24, .46), skirt=(.96, 1.14), press=(-1.74, -.34, 1.24, 1.80), seams=(-1.82,), pane=(-1.62, -1.24, 1.34, 1.72), chassis=(-2.36, .39, .34, .39, .82), weight=(-2.10, -1.84, .96, 1.62), pivot=(-1.50, 1.85), stow=-6.5, most=75.0, low=-12.0, r0=3.46, out=1.75, n=2, h=.21, w=.16, u=.10, c=.20, jib=1.42, jib_rest=-52.0,
@@ -1079,6 +1079,20 @@ def in_itself(rig, pose, boxes, wide=.10) -> bool:
     Q = C[0] + t[:, :1] * (C[2] - C[0]) + t[:, 1:] * (C[1] - C[0])
     Q = np.vstack([Q, Q + [0, 0, .5], Q + [0, 0, 1.1]])
     return any(((Q[:, 0] > x0 - .02) & (Q[:, 0] < x1 + .02) & (np.abs(Q[:, 1]) < h + .02) & (Q[:, 2] < z + .02)).any() for x0, x1, h, z in boxes)
+
+
+def on_its_chassis(rig, v, pose) -> bool:
+    """Does the lowered boom's end stand in the narrow one's box or a wheel, on its way round? ``rig`` hung on "body": the turn is done here."""
+    P, st, r = stood(v), rig.solve(pose), v.tyre_r
+    if P.s.axles != "narrow":
+        return False
+    Q = np.array([st.at(n, (x, y + f * .055, z)) for n, (x, y, z) in rig.marks if n in ("boom", "boom_2", "lift_level") for f in (-1, 0, 1)])
+    a = math.radians(pose.get("slew", 0.0))
+    x, y = Q[:, 0] - v.ring[0], Q[:, 1] - v.ring[1]
+    x, y, z = v.ring[0] + x * math.cos(a) - y * math.sin(a), v.ring[1] + x * math.sin(a) + y * math.cos(a), Q[:, 2]
+    blocks = [(P.x(P.s.chassis[0]), P.x(P.s.chassis[1]), 0.0, narrow_half(v), P.z(P.s.chassis[4]))]
+    blocks += [(c - r, c + r, half_track(v) - v.tyre_w / 2, half_track(v) + v.tyre_w / 2, 2 * r) for c in (0.0, -v.wheelbase)]
+    return any(((x > x0) & (x < x1) & (np.abs(y) > y0) & (np.abs(y) < y1) & (z < z1 - .005)).any() for x0, x1, y0, y1, z1 in blocks)
 
 
 def boxes(P) -> list:
