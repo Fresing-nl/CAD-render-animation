@@ -1,5 +1,7 @@
 # 1018m – At a shop window and under a parasol
 
+**Asked of j** · Please call `LI.at_opening(h, sh, i, o, words, ground)` under `if level == CLOSE and hasattr(LI, "at_opening"):` just before `W, H` in `_opening` in building_draw.py. Only there do we know the free plot depth, true ground, door piers, country and facing. 1018m supplies that function. The shared number, care and frame are sufficient for the pieces themselves.
+
 30 December 2026. Links open the source records. I looked at the photographs themselves, including the underside in Halle, the seams and the end cap, the pegs and the fan. Places include Belgium, Switzerland, the Netherlands, Italy, France, Austria and Croatia. No borrowed pictures here.
 
 Two maker sheets on Commons give scale. [West Coast Awnings section][a13] (uploaded 2008) shows the hood, separate cloth tracks, roller and folded arms. The 8¼ by 10¼ inch envelope is about 210 deep by 260 high. [Eastern Sunflex table][a15] gives projections in feet and shows where a third arm comes in. The [Thule sheet](https://www.roseawnings.co.uk/wp-content/uploads/2022/01/Thule-InfoTec-2024-01-Awnings_EN.pdf) is a cross-check from [0893](../../0893/REF-places.md), a vehicle application. I could not open the Glatz or markilux sites. Other sizes below are working estimates for a smaller street installation, using a 450 seat, a 2100 door and the existing openings as scales. Frequency means where to draw it, not a population survey. Various alternatives occupy the same space.
