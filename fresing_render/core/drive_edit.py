@@ -155,7 +155,15 @@ def stop_at(drive: D.Drive, i: int, j: int, seconds: float) -> tuple:
         return D.edit(drive, i + 1, wait=seconds), i, j
     k = _next_drive(drive, i)
     pieces, w = list(drive.pieces), len(_waits(drive, i, 1))
+    own = next((q for q in _waits(drive, i, 1) if q.extra), None)          # task 0843c: it lies against something here
     del pieces[i + 1:i + 1 + w]
+    if own is not None:
+        pieces.insert(i + 1, replace(own, seconds=seconds))
+        if k is not None:
+            pieces[i + 2] = replace(pieces[i + 2], wait=0.0)
+        out = replace(drive, pieces=pieces)
+        D.check(out)
+        return out, i, j
     out = replace(drive, pieces=pieces)
     if k is not None:
         return D.edit(out, i + 1, wait=seconds), i, j
