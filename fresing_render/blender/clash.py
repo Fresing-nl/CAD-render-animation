@@ -1392,10 +1392,31 @@ def _stale_timer():
     return None
 
 
+def _check_later():
+    if not bpy.app.timers.is_registered(_stale_timer):
+        bpy.app.timers.register(_stale_timer, first_interval=0.3)
+
+
+def after_build(scene) -> None:
+    """A joint's action can keep its id while its keys change. The render check and a check still
+    running need the new signature immediately, even when there are no saved rows. Leave the rows
+    and markers for the timer: a repeat of the same motion keeps its result."""
+    runtime(scene).pop("sig_key", None)
+    if settings(scene).checked:
+        _check_later()
+
+
+@persistent
+def _on_undo(*_args):
+    """Undo and redo can also restore different keys in the same actions. Touch only Python data."""
+    for rt in _RUNTIME.values():
+        rt.pop("sig_key", None)
+        rt.pop("watch", None)
+
+
 @persistent
 def _on_depsgraph(scene, depsgraph=None):
-    """A Build makes new actions: when the built keys may have changed, a timer compares the fingerprint (it may not
-    write data here)."""
+    """A change of actions, frame range or shapes outside Build also needs a check. Never write data here."""
     if depsgraph is None or scene is None or not hasattr(scene, "fresing"):
         return
     try:
@@ -1406,8 +1427,7 @@ def _on_depsgraph(scene, depsgraph=None):
         if rt.get("watch") == key:
             return
         rt["watch"] = key
-        if not bpy.app.timers.is_registered(_stale_timer):
-            bpy.app.timers.register(_stale_timer, first_interval=0.3)
+        _check_later()
     except Exception:  # noqa: BLE001
         pass
 
@@ -1424,14 +1444,20 @@ def _on_load(_dummy=None):
         pass
 
 
+_HANDLERS = (("depsgraph_update_post", _on_depsgraph), ("load_post", _on_load),
+             ("undo_post", _on_undo), ("redo_post", _on_undo))
+
+
 def register():
-    for lst, fn in ((bpy.app.handlers.depsgraph_update_post, _on_depsgraph), (bpy.app.handlers.load_post, _on_load)):
+    for name, fn in _HANDLERS:
+        lst = getattr(bpy.app.handlers, name)
         if fn not in lst:
             lst.append(fn)
 
 
 def unregister():
-    for lst, fn in ((bpy.app.handlers.depsgraph_update_post, _on_depsgraph), (bpy.app.handlers.load_post, _on_load)):
+    for name, fn in _HANDLERS:
+        lst = getattr(bpy.app.handlers, name)
         while fn in lst:
             lst.remove(fn)
     if bpy.app.timers.is_registered(_stale_timer):

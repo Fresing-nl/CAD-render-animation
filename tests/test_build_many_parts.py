@@ -147,6 +147,69 @@ def test_repeat_build(kind, tmp_path):
     assert not any(action.get(A.TAG) for action in bpy.data.actions)
 
 
+def test_changed_joint_cannot_reuse_clean_film_check(tmp_path):
+    """The same film, frame range and actions. Only the end of one arm changes."""
+    from fresing_render.blender import clash, film_check
+    from test_clash import arms, load
+    sc = load(tmp_path)
+    a = arms(sc)
+    b = a.blocks[1]
+    full = b.to_angle
+    b.to_angle = full / 2
+
+    def check():
+        job = film_check.Job(sc, [(a.name, (0, 0))], "", {})
+        for _ in film_check.work(sc, job):
+            pass
+        return job.result["n"]
+
+    assert check() == 0
+    actions = [act.session_uid for act in bpy.data.actions if act.get(A.TAG)]
+    b.to_angle = full
+    assert check() == 1
+    assert [act.session_uid for act in bpy.data.actions if act.get(A.TAG)] == actions
+    assert clash.state(sc)["checked"]
+    if bpy.app.timers.is_registered(clash._stale_timer):
+        bpy.app.timers.unregister(clash._stale_timer)
+    b.to_angle = full / 2
+    A.bake(sc, a)
+    assert clash.state(sc)["stale"] and film_check.record_of(sc, a.name, fresh=True) is None
+    assert bpy.app.timers.is_registered(clash._stale_timer)
+    clash._stale_timer()
+    assert not sc.fresing.clash.checked and not sc.fresing.clash.rows
+    assert not any(m.name.startswith(clash.MARK) for m in sc.timeline_markers)
+
+
+def test_late_clash_result_for_same_film_is_rejected(tmp_path):
+    from fresing_render.blender import clash
+    from test_clash import arms, load
+    sc = load(tmp_path)
+    a = arms(sc)
+    A.bake(sc, a)
+    pending = clash.check(sc, store=False)
+    assert not sc.fresing.clash.checked
+    a.blocks[1].to_angle *= .5
+    A.bake(sc, a)
+    assert not clash.save(sc, pending)
+
+
+def test_undo_redo_restore_the_clash_signature_of_the_keys():
+    from fresing_render.blender import clash
+    sc, a, _ = model("slide", 1)
+    A.bake(sc, a)
+    full = clash.build_signature(sc)
+    bpy.ops.ed.undo_push(message="Full slide")
+    a.blocks[0].to_dist *= .5
+    A.bake(sc, a)
+    bpy.ops.ed.undo_push(message="Half slide")
+    half = clash.build_signature(sc)
+    assert half != full
+    assert bpy.ops.ed.undo() == {"FINISHED"}
+    assert clash.build_signature(bpy.context.scene) == full
+    assert bpy.ops.ed.redo() == {"FINISHED"}
+    assert clash.build_signature(bpy.context.scene) == half
+
+
 def test_interrupted_rebuild_drops_unused_actions(monkeypatch):
     sc, a, _ = model("rotate")
     A.bake(sc, a)

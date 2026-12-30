@@ -2609,6 +2609,8 @@ def bake(scene, anim) -> dict:
         _BAKING[0] -= 1
         noted = _NOTED.pop()
         _discard_unused(noted["spare"])
+        from . import clash
+        clash.after_build(scene)                 # refilled actions keep their ids, also after a partial Build
         if (noted["obs"] or noted["cams"]) and BUILT not in scene:
             if CLEAN in scene:                     # (a Build that failed half way: the next clear looks everywhere)
                 del scene[CLEAN]
@@ -2698,7 +2700,7 @@ def _joints_only(scene, anim, light: bool, *, followers=False) -> bool:
     places while it is built). Then nothing is read from the scene's evaluated places before the keys are written:
     the update after the old keys came off (Build again) moves to the end – on a big model each such update is a whole
     relations rebuild (~2 s at 25k parts, ~4 s at 100k), done there once instead of twice. The update at the end still
-    runs the scene's update handlers with the new keys (the clash check's "no longer fits", ``clash._on_depsgraph``).
+    runs the scene's update handlers with the new keys.
     With ``followers``, also allow hoses and cables that read the places after the keys have been written."""
     if not light or anim.start_shot:
         return False
@@ -3168,8 +3170,7 @@ def _bake(scene, anim) -> dict:
             scene.frame_end = f_end
             seconds = (f_end - 1) / fps
     if late:
-        bpy.context.view_layer.update()   # (its handlers see the new keys: the clash check drops a result that no longer
-    #                                       fits, as after the update a Build does before its steps)
+        bpy.context.view_layer.update()   # the update handlers see the new keys
     scene.frame_set(1)
     from . import floor_ways
     floor_ways.after_build(scene)         # task 0866c: the ocean floor is free where parts and cables go in this film
