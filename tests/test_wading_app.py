@@ -325,3 +325,53 @@ def test_a_saved_film_is_the_same_film(film):
         return z, soil.dug(scene, np.full(len(y), s.matrix_world.translation.x), y, scene.frame_end), (s[WM.FILM], s[WM.HIGH])
     a, b = numbers(), numbers()
     assert np.array_equal(a[0], b[0]) and np.array_equal(a[1], b[1]) and a[2] == b[2]
+
+
+def test_a_pile_in_a_river_and_a_machine_in_the_sea_each_have_one_wet_look(film):
+    """Task 0862c: the river's wet band on the pile only, the sea's numbers ("FR wet") on the machine only; and a part that is wet
+    from the sea carries no band, at any picture, played or jumped to."""
+    import bpy
+
+    from fresing_render.blender import maker_terrain as MT
+    from fresing_render.blender import maker_water as WA
+    from fresing_render.blender import moving_water as MW
+    from fresing_render.blender import soil, wading
+    from fresing_render.blender import wading_machine as WM
+    from fresing_render.core import water as W
+    _scene, _got, folder = film
+    MW.forget()
+    soil._RUNS.clear()
+    bpy.ops.wm.open_mainfile(filepath=str(folder / "film.blend"))
+    scene = bpy.context.scene
+    from fresing_render.blender import maker_coast
+    x, y = maker_coast.current(scene).place("INLAND")
+    t = MT.current(scene)
+    W.add_body(t, W.fit_river(t, ((x - 25.0, y), (x, y + 2.0), (x + 25.0, y)), width=5.0, depth=0.8, rid="river 1"))
+    WA._changed(scene, t)
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.4, depth=6.0, location=(x, y + 2.0, float(t.height(x, y + 2.0))), vertices=24)
+    pile = bpy.context.object
+    pile.name = "Pile in the river"
+    MW.add(scene, [pile])
+    assert bpy.ops.fresing.anim_build() == {"FINISHED"}
+    scene = bpy.context.scene
+    pile = bpy.data.objects["Pile in the river"]
+
+    def bands(f):
+        rt = ready(scene, f)
+        assert {a.win.body for a in rt.areas} == {"river 1", wading.SEA}
+        who = {rt.parts[k].ob.name for a in rt.areas for k, w in zip(a.things, a.wets) if w is not None}
+        me = MW.objects(scene)["wet"].data
+        co = np.empty(3 * len(me.vertices), np.float32)
+        me.vertices.foreach_get("co", co)
+        return who, co.reshape(-1, 3)
+    who, co = bands(scene.frame_end)
+    assert who == {pile.name}
+    assert len(co) and np.hypot(co[:, 0] - x, co[:, 1] - y - 2.0).max() < 0.45          # (the band lies on the pile, nowhere else)
+    assert WM.FILM not in pile and WM.wet_from_sea(part(scene, "SHARE"), scene.frame_end)
+    # the pile, had it stood in the sea before: the sea's look alone, until that has dried
+    pile[WM.FILM] = 1.0
+    pile.keyframe_insert(f'["{WM.FILM}"]', frame=10)
+    pile[WM.FILM] = 0.0
+    pile.keyframe_insert(f'["{WM.FILM}"]', frame=30)
+    seen = [len(bands(f)[1]) for f in (5, 40, 5)]
+    assert seen[0] == seen[2] == 0 and seen[1] == len(co)

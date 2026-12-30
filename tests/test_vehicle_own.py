@@ -266,11 +266,11 @@ def test_what_a_file_says_that_cannot_be_used(tmp_path):
 
 
 def test_twelve_ready_trucks_two_of_each_type():
-    got = OW.ready("truck")
+    got = [r for r in OW.ready("truck") if not isinstance(r[2].get("trailer"), dict)]      # (the ten with a trailer: test_vehicle_trains.py)
     n = {}
     for i, name, sp in got:
         n[sp["design"]] = n.get(sp["design"], 0) + 1
-        assert not S.problems(sp) and name and not isinstance(sp.get("trailer"), dict), i
+        assert not S.problems(sp) and name, i
     assert len(got) == 12 and set(n.values()) == {2} and set(n) == {d.id for d in PG.designs("truck")}
     assert len({i for i, _n, _s in got}) == 12 and OW.ready("van") == []
 
@@ -285,7 +285,7 @@ def test_the_assets_window_lists_them(tmp_path):
     it = T.item(str(bad), "company", "Company")                         # listed, with what is wrong
     assert it.name == "Broken" and "damaged" in it.note and it.icon == "ERROR"
     items = T.ready_items("GPL")
-    assert len(items) == 12 and all(T.of_code(i.code) and i.size_m[0] > 5 for i in items)
+    assert len(items) == 22 and all(T.of_code(i.code) and i.size_m[0] > 5 for i in items)
 
 
 def test_the_pictures_of_options_differ(tmp_path_factory):

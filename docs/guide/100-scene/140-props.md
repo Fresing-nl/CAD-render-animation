@@ -178,11 +178,29 @@ saved the file. A vehicle you saved before this version has no logo in its file 
 greyed; **Back** brings yours again. **Random: only mine** picks
 from what you saved, **half mine** every second time. This works for every type of vehicle.
 
+<a id="truck-and-trailer"></a>
+**Truck and trailer together.** With a truck on the page, press **Add a trailer…** in the box at the top and pick one of the pictures. What does not fit now is
+grey; hold the mouse over it for the reason. Pick it anyway and the truck gives way where it can – its box goes, for example – and a line says what changed.
+
+<img class="shot" src="img/vehicles_row.jpg" alt="The page with a truck and its trailer: a row for each, the bend from above, both in one picture">
+
+- **Which one do you change?** Click its name in the box: the choices and the paint below are then for that one.
+- **Another…** swaps the trailer, **X** takes it off.
+- **Random** beside a name makes only that one anew; **Random: truck and trailer** makes both, always two that fit. The lock beside a name keeps that one as it is.
+- **Truck's paint on both** lets the truck's paint run on over the trailer. Paint the trailer, and it has its own again.
+- **The bend** is drawn from above beside it, with its size in words: the tightest circle it can drive, the road it needs for that, and whether it goes round the
+  ring that European law asks for (25 m across, 7.2 m of road).
+- **Save as mine…** keeps both as one; **Only the one I change** saves the truck or the trailer alone. Under **Ready-made** stand ten combinations to start from.
+
+**Place it** puts both down with one click, coupled and on their wheels, ready to [drive along a path](#drive-path). To change it later, click either of them and press
+**Change…**: also another trailer, or none. While it drives along a path only its paint, dirt and lamps can be changed. The first time a design is
+coupled on your PC its shapes are made first, up to a minute; the bar at the bottom shows it.
+
 **Change it later:** click the vehicle and press **Change…**. It keeps its place, its direction and its lamps; from here you can save it as yours too.
 **Another at random** changes it at once. With several selected, only what you choose on the page changes on each of them; **Give** gives them one whole
 group instead, for example all the paint, or everything. Tick **Each its own, at random** to make them all different.
-**Lamps** sets the lamps of everything selected. A truck with its trailer hung on stands on its axles, with joints: its paint, dirt and lamps can be
-changed, its shape cannot; Delete in the view removes it. Drag a vehicle over the ground as you drag a machine; **X** deletes it.
+**Lamps** sets the lamps of everything selected. A vehicle that stands on its axles with joints but has no trailer keeps its shape: its paint, dirt and lamps can be
+changed; Delete in the view removes it. Drag a vehicle over the ground as you drag a machine; **X** deletes it.
 
 Vehicles in a project stay as they were made. When a newer version of the app has a better shape of that design, the button **Newest shape** appears.
 

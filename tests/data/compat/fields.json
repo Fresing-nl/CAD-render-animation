@@ -7620,6 +7620,18 @@
    "of": "FRObjectRef",
    "type": "COLLECTION"
   },
+  "FRLiftCrane.sea_allowed": {
+   "default": 0.0,
+   "file": "blender/lifting_ship_rows.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRLiftCrane.sea_daf": {
+   "default": 0.0,
+   "file": "blender/lifting_ship_rows.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRLiftCrane.sea_mode": {
    "default": "OFF",
    "file": "blender/winch_sea.py",
@@ -7643,6 +7655,12 @@
    "file": "blender/winch_sea.py",
    "kind": "name",
    "type": "STRING"
+  },
+  "FRLiftCrane.sea_stiffness": {
+   "default": 0.0,
+   "file": "blender/lifting_ship_rows.py",
+   "kind": "choice",
+   "type": "FLOAT"
   },
   "FRLiftCrane.spread_from_pose": {
    "default": true,
@@ -8815,6 +8833,46 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRMaker.interchange_follow": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.interchange_form": {
+   "default": "DIAMOND",
+   "file": "blender/props.py",
+   "items": {
+    "CLOVERLEAF": 2,
+    "DIAMOND": 0,
+    "TRUMPET": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.interchange_height": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.interchange_speed": {
+   "default": "S80",
+   "file": "blender/props.py",
+   "items": {
+    "S100": 1,
+    "S120": 2,
+    "S80": 0
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.interchange_turn": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRMaker.junction_apron": {
    "default": 0.0,
    "file": "blender/props.py",
@@ -8849,6 +8907,7 @@
    "default": "CROSSING",
    "file": "blender/props.py",
    "items": {
+    "BRIDGE": 2,
     "CROSSING": 0,
     "ROUNDABOUT": 1
    },
@@ -9160,6 +9219,7 @@
    "items": {
     "farm": 5,
     "lane": 1,
+    "motorway": 6,
     "road": 2,
     "street": 3,
     "track": 4,
@@ -10437,6 +10497,18 @@
    "kind": "choice",
    "of": "FRMovingWaterPart",
    "type": "COLLECTION"
+  },
+  "FRMovingWater.seen": {
+   "default": false,
+   "file": "blender/moving_water_settings.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRMovingWater.traces": {
+   "default": true,
+   "file": "blender/moving_water_settings.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
   },
   "FRMovingWaterPart.name": {
    "default": "",
@@ -18590,6 +18662,8 @@
   },
   "fr_at": {
    "files": [
+    "blender/moving_water.py",
+    "blender/moving_water_look.py",
     "blender/soil_draw.py"
    ],
    "kind": "derived"
@@ -21761,6 +21835,12 @@
    ],
    "kind": "name"
   },
+  "fr_lifting_sea_limits": {
+   "files": [
+    "blender/ui_lifting_deck.py"
+   ],
+   "kind": "name"
+  },
   "fr_lifting_signoff": {
    "files": [
     "blender/ui_lifting.py"
@@ -22206,6 +22286,7 @@
   },
   "fr_moving_water": {
    "files": [
+    "blender/hover.py",
     "blender/moving_water.py",
     "blender/moving_water_look.py",
     "blender/swing.py"
@@ -23393,6 +23474,7 @@
   },
   "fr_s": {
    "files": [
+    "blender/moving_water_look.py",
     "blender/paths.py",
     "blender/paths_riders.py",
     "blender/weather_fx.py"
@@ -23422,6 +23504,13 @@
    ],
    "kind": "stamp",
    "why": "the old name of fr_app_version: read when the new one is missing, taken off at a save"
+  },
+  "fr_sc": {
+   "files": [
+    "blender/moving_water.py",
+    "blender/moving_water_look.py"
+   ],
+   "kind": "derived"
   },
   "fr_scale": {
    "files": [
@@ -24300,7 +24389,8 @@
   },
   "fr_t": {
    "files": [
-    "blender/machining.py"
+    "blender/machining.py",
+    "blender/moving_water_look.py"
    ],
    "kind": "derived"
   },
@@ -24850,7 +24940,9 @@
    "files": [
     "blender/lifting_around.py",
     "blender/maker_scatter.py",
-    "blender/maker_scatter_view.py"
+    "blender/maker_scatter_view.py",
+    "blender/moving_water.py",
+    "blender/moving_water_look.py"
    ],
    "kind": "derived"
   },
@@ -24932,6 +25024,8 @@
   },
   "fr_uv": {
    "files": [
+    "blender/moving_water.py",
+    "blender/moving_water_look.py",
     "blender/soil_draw.py"
    ],
    "kind": "derived"
@@ -25644,7 +25738,9 @@
     "blender/coolant.py",
     "blender/film_stamp.py",
     "blender/ground_looks.py",
-    "blender/maker_water.py"
+    "blender/maker_water.py",
+    "blender/moving_water.py",
+    "blender/moving_water_look.py"
    ],
    "kind": "derived"
   },

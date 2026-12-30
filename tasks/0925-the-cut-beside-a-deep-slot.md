@@ -48,8 +48,8 @@ The white surf band on the bottom of a slot dug below sea level on dry sand (087
 
 ## Report (filled in by the chat that did the task)
 
-**Built; the owner's OK on both clips (29 Dec); the three points of "Seventh part" are in; one commit on `main` 0.2.725 (0920 in it), its
-`[full run]` green; queued for the merge train.** The clips lie in the private repository `Fresing-nl/fresing-render-clips`, folder `0925/`.
+**Built; the owner's OK on both clips (29 Dec); the three points of "Seventh part" are in; sent back by train 0.2.729 for one test, mended; `main` 0.2.729 merged in,
+its `[full run]` is going, then: queue.** The clips lie in the private repository `Fresing-nl/fresing-render-clips`, folder `0925/`.
 
 **The three points of "Seventh part" (29 Dec)**
 
@@ -92,6 +92,12 @@ over the whole clip looked at, the sand stays under the water, names and depth w
 - *The "m" of "14 m" touches the side wall for 0.2 s (54 - 59)* while the ground slides open: left so.
 - *The cloud above the water:* the old clip; mended in the new one.
 
+**Train 0.2.729 was red on `test_no_splash_hangs_in_the_opening` (30 Dec): the test was wrong, not the app.** 0862c draws the drops as a mesh
+(large) and points (fine); the test asked for instances. The app looked at first: in the under-water film with its real splash (21 pictures of 303 - 423,
+0 - 8 drops each) the opening takes the drops in it away, large and fine alike, in six of them (for example 6 drops, 4 left), and leaves the others. No app code changed.
+The test now writes two drops the way the app does and counts the drawn points beside and in the opening, with and without the cut.
+A project saved before 0862c keeps its old drops (one instance each) until the drops are made anew: not this task.
+
 **The points of the brief**
 
 | Point | Before | After |
@@ -116,12 +122,19 @@ Open: by hand, without a film, the boom must be down when the cut is switched on
 Merged with `main` 0.2.699 (0861c, 0874, 0869b in it): conflicts only where two tasks added a line (PC check Heavy, the tour's count, the written lists).
 
 **Tests:** 6 new ones in `test_ground_cut_slot`; after the merge that file, `test_slot_app`, `test_soil_look`, `test_ground_cut` and the tour, PC-check and
-function lists green on the web machine. On 0.2.725 again: the cut in the app 21, the slot 8, the labels 4, dust, cut, saved fields and function list 103. The 12 test-bench pictures and the timings above are from before the merge.
+function lists green on the web machine. On 0.2.725 again: the cut in the app 21, the slot 8, the labels 4, dust, cut, saved fields and function list 103. On 0.2.728: the cut in the app and the labels 25; the slot, 0862c's look and wading 42; dust and cut 56; saved fields and function list 47. The 12 test-bench pictures and the timings above are from before the merge.
 
 **Runs on GitHub:** 52331214401 (8b5ef0b5): green in its second go, before the review. 52383828053 (dd085421): red on two unmarked fields (mended) and `heavy.slot`
 (0920's; it takes the best of three rounds now). 52409679373: cancelled while it waited, the example changes first. **The one `[full run]` after 0949: 52601816421** (a3930b78):
 everything green in its first go but "Windows - install i", stopped at its 15 minutes: the install steps before the self-test took 11.5 min on that machine (the whole job
-is planned at 6.3), the self-test had 2.7 min left; the uninstall errors in it follow from that. Only that job was run again: green (10.8 min).
+is planned at 6.3), the self-test had 2.7 min left; the uninstall errors in it follow from that. Only that job was run again: green (10.8 min). **52653591836** (82db2e43, after the train sent it back; `main` 0.2.728 merged in): all green but two
+speed limits: `test_rail_net` (2.24 s of 2.0; green when run again) and `test_tour_go_2::test_the_tour_builds_every_project[1]` (117, 114 and 136 s of 114, three goes).
+Not this task: the same eleven sets built side by side on the web machine take 63.9 s with 0925 and 64.2 s without. So no fourth go: `main` 0.2.729 deals the sets
+into other groups (0629e's new set); merged in, one new full run.
+
+**For the lead, the tour's build limit:** the test takes clock seconds while four test programs share the machine. `multi_window` (9 - 16 s) and
+`workshop_crane` have no line in `tests/data/tour_set_seconds.json`; `crane_setup` (5.3 written, 7 - 14 taken) and `lifting_mixed` (6.0, 15) take more than theirs. Which sets come
+together changes with every new set: it can turn any branch red. Nothing changed here.
 
 **For whoever merges here:** a clone with part of the history made a wrong merge of 0920 (old commits of `main` counted as new, ten false conflicts);
 `git fetch --unshallow` first.
