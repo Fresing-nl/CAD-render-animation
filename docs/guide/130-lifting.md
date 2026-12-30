@@ -724,10 +724,17 @@ block when they are odd. The AT-100's hook block hangs in 14 falls over 7 head a
 **What the plate says, the rope carries.** Every crane of the library has as many falls, a winch and a rope as a real crane
 of its size: falls x line pull, less the friction of the sheaves, is at least the load on the hook block's plate, and the
 rope breaks at 4.5 times the line pull or more. The largest hang on **two ropes** from two winches side by side: AT-500,
-CC-750 and CC-1600, each with 26 falls per rope (52 in all). On the boom's upper side the rope runs over guide rollers.
+CC-750 and CC-1600, each with 26 falls per rope (52 in all). As the boom moves, the rope leaves the
+current layer on the drum and follows the grooves of the guide rollers. On a loader crane a second roller at the
+tip brings the rope back to the head sheave when the arm folds.
 
-A crane placed with an older version keeps the rope it has; its line pull then reads "not checked". Remove it and place it
-again to get the new falls. (Cranes from before the reeving keep their rope in one piece until you press **Reeve the rope**
+**Saved cranes keep their wheels and rope.** To get the larger wheels and the moving contact points, remove the
+crane and place it again. **Reeve the rope** alone leaves the original wheels in place. Check the hook block
+has room to pass the carrier, truck bed and outriggers before lowering it. The hook can reach the ground
+in the drawing even where the truck stands in its way.
+
+If a crane was placed before its number of falls changed, its line pull reads "not checked". Remove it and
+place it again to get the new falls. (Cranes from before the reeving keep their rope in one piece until you press **Reeve the rope**
 under Equipment.)
 
 **Line pull (C10)** = gross load / (total falls × E). Work out the reeving efficiency E for **one rope**.

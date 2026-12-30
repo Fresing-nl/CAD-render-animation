@@ -73,3 +73,34 @@ The table counts M5 size findings **at rest**, per rope as reported. Two ropes c
 | KB-50 | 2 | 111 | 4 | – | – | – | – | – |
 | KB-100 | 4 | 103 | 6 | – | – | – | – | – |
 | KB-200 | 4 | 93 | 6 | – | – | – | – | – |
+
+## Before and after with the steelwork
+
+Each crane name opens its low and raised views. The paired drawings project the actual rope centreline and pitch circles in the plane of the boom. A red dot marks the drum departure. The scale is shared within each pair. The falls and the two lines of a twin winch overlap in this projection. Blue at the drum represents the wound layer for the pose, including in the old drawing where the line started at the first layer.
+
+The table counts **poses**, once per column even on a twin winch. Drum through jib foot count deviations above 10° before the repair. Fleet counts departures over 2° before. Every old pose also failed the wheel size check. After counts poses with a wheel, wrap, tangent, fleet, order, anchor or fall-count fault. The last two columns are the separate block obstructions. They occurred at precisely the same settings before and after.
+
+| Crane | Poses | Drum | Boom foot | Boom head | Jib foot | Fleet | After | Block touches truck | Under bed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [AT-40](AT-40.png) | 126 | 53 | 99 | 0 | 0 | 0 | 0 | 14 | 0 |
+| [AT-100](AT-100.png) | 121 | 64 | 88 | 0 | 0 | 0 | 0 | 10 | 0 |
+| [AT-250](AT-250.png) | 121 | 73 | 88 | 0 | 0 | 0 | 0 | 11 | 0 |
+| [AT-500](AT-500.png) | 121 | 94 | 88 | 0 | 0 | 121 | 0 | 7 | 0 |
+| [CC-100](CC-100.png) | 75 | 22 | 12 | 0 | 0 | 0 | 0 | 0 | 0 |
+| [CC-300](CC-300.png) | 75 | 22 | 12 | 0 | 0 | 0 | 0 | 0 | 0 |
+| [CC-750](CC-750.png) | 244 | 106 | 68 | 109 | 49 | 244 | 0 | 0 | 0 |
+| [CC-1600](CC-1600.png) | 244 | 106 | 68 | 109 | 49 | 244 | 0 | 0 | 0 |
+| [KB-20](KB-20.png) | 335 | 0 | 0 | 0 | 0 | 0 | 0 | 14 | 20 |
+| [KB-50](KB-50.png) | 293 | 0 | 0 | 0 | 0 | 0 | 0 | 14 | 12 |
+| [KB-100](KB-100.png) | 279 | 0 | 0 | 0 | 0 | 0 | 0 | 12 | 8 |
+| [KB-200](KB-200.png) | 263 | 0 | 0 | 0 | 0 | 0 | 0 | 19 | 0 |
+
+**Scope.** 2,297 distinct poses on each revision. Used the joint grid above and the full products in `lifting_model.rope_way.poses`. For each such product I used half the available lowering distance at 53° slew and full lowering at zero slew, capped at hoist travel. Included all three above-ground AT-40 cases at 61.5°. Skipped negative hook heights and duplicate settings. Each crane has one specified number of reeved falls. The four loader fixed hooks have no line. This samples travel, with no claim of continuous collision clearance.
+
+**Checks.** Used the mobile adapter's separate CAD parts, poses and contacts with the 1023a rope checks. Cached triangles per joint and transformed the rays back into each part's frame, including the cylinder halves aimed at their pins. Checked the centre and four points around the skin of every nonzero segment against the steel, omitting rope hardware, the block and the hidden fixed hook. Also checked the full assembled models at rest with `build_check.inspect` in detailed mode. The AT-40 went from 15 rows to zero. All four ATs and four KBs now have empty lists at rest. The crawler adapter previously picked the nearest auxiliary winch as the drum. Blender supplies the hoist drum on those cranes. The adapter now checks its working radius and matches only a named hoist drum to CAD.
+
+**Remaining rows.** Each CC has one unrelated unsupported pin at rest. CC-750 has JIB FOOT PIN, the others BOOM FOOT PIN. These are through pins on the pivot axes in bored lugs with running clearance (`lifting_model/crawler.py`, boom and jib foot assemblies). The support test misses that fit. No pin was changed. The new guide stands, wheels and extension parts also passed the maker's solid overlap check.
+
+**Blocked poses.** [The separate list](obstructed.csv) gives degrees, millimetres and the parts cut by the line. In 101 poses the triangulated hook assembly intersects the vehicle at the recorded position. In another 40 the assembly is already under the bed. The witness column gives the upward translation of the block alone that proves it intersects the load bed floor at the same horizontal position, sampled every 50 mm. Four folded poses would need more lift than the hoist has left to reach that witness. These offsets are geometric checks, not proposed joint settings. No falls or limits have been moved to conceal an obstruction.
+
+**Sizing.** The project's `core/flex_kinds.py` cites ISO 4308-1 / FEM 1.001, M5 (now ISO 16625). Minimum pitch diameter is 20 rope diameters on a roller or sheave and 18 on the drum. No exception was needed. The numerical tests measure the dot product at both ends of each span and the sense of each bend, including the new reverse bends.
