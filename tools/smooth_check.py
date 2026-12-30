@@ -351,8 +351,21 @@ def _light(mesh):
     return [((V[a[q]] + V[b[q]]) / 2, off[q], L[q] / 2) for q in np.flatnonzero((L > LONG) & (off > LIMIT["light"]))]
 
 
+def _dark(p, index):
+    """Points that say no way out at all (a black speck): [one fault for the piece]."""
+    T, L = np.unique(p.T), np.linalg.norm(p.N, axis=1)
+    bad = T[~(np.abs(L[T] - 1) < .01)]
+    if not len(bad):
+        return []
+    q = p.V[bad]
+    return [Fault("light", p.name, tuple(np.round(q[0], 4)), float(np.linalg.norm(np.ptp(q, 0))), 90.0, len(bad), index)]
+
+
 def look(p, step=STEP, index=0):
     """One piece -> its faults, each place once."""
+    dark = _dark(p, index)
+    if dark:
+        return dark
     size = np.ptp(p.V, 0)
     step = min(step, max(np.linalg.norm(size) / 14, .004))
     mesh = _mesh(p)
@@ -449,8 +462,11 @@ def _hidden(parts, faults):
 
 
 def parts_of(what, level="close", pose=None):
-    """A machine's id, a vehicle design's id, or ``package.module:function``."""
+    """A machine's id, ``frame:<start>`` = one put together from the frame's pieces (``frame:diesel_3_5t``), a vehicle design's id, or ``package.module:function``."""
     import bpy  # noqa: F401 - brings mathutils
+    if what.startswith("frame:"):
+        from fresing_render.core.vehicles import machine_frame
+        return machine_frame.make({**machine_frame.starts()[what[6:]][1], **(pose or {})}, level).parts
     if ":" in what:
         m, f = what.split(":")
         got = getattr(importlib.import_module(m), f)()
