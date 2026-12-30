@@ -1,5 +1,7 @@
 """Portable road works equipment."""
 
+import math
+
 from ..garden_things.base import disc, oblong
 from .fittings import DARK, GOLD, RED, SIDES, WHITE, button, hinges, street
 
@@ -13,16 +15,19 @@ def barrier(d, a):
             d.stick_square("paint", (x, 0.183 * t, 0.068), (x, 0, 0.98), (0.062, 0.065))
         d.bolt("steel", (x, -0.039, 0.944), 0.014, out="-y")
     for z in [0.842, 0.32] if style != "mesh" else [0.842, 0.146]:
-        d.box(WHITE, (1.98, 0.049, 0.189), (0, -0.063, z))
+        y_face = -0.21 if style == "fold" else -0.063
+        d.box(WHITE, (1.98, 0.049, 0.189), (0, y_face, z))
         for i in range(-4, 5):
-            d.plate(RED, [(-0.07, -0.091), (0.033, -0.091), (0.07, 0.091), (-0.033, 0.091)], 0.002, (i * 0.216, -0.089, z), "front")
+            d.plate(RED, [(-0.07, -0.091), (0.033, -0.091), (0.07, 0.091), (-0.033, 0.091)], 0.002, (i * 0.216, y_face - 0.026, z), "front")
         for s in SIDES:
-            d.bolt("steel", (s * 0.83, -0.091, z), out="-y")
+            y = -0.183 * (0.98 - z) / 0.912 if style == "fold" else 0
+            d.box("zinc", (0.052, abs(y - y_face) + 0.007, 0.071), (s * 0.83, (y + y_face) / 2, z))
+            d.bolt("steel", (s * 0.83, y_face - 0.028, z), out="-y")
     if style == "mesh":
         d.net("net#df651f", (-0.83, 0, 0.23), (1.66, 0, 0), (0, 0, 0.53))
     elif style == "picket":
         for i in range(-5, 6):
-            d.box("plastic", (0.065, 0.033, 0.433), (i * 0.14, 0, 0.576))
+            d.box("plastic", (0.065, 0.033, 0.433), (i * 0.14, -0.026, 0.576))
 
 
 def cone(d, a):
@@ -79,54 +84,50 @@ def road_plate(d, a):
 
 def bag(d, a):
     width, depth, h = a.w, a.d, a.h
-    d.soft("cloth", (0.82 * width, depth, h - 0.02), (-width * 0.075, 0, h * 0.5), r=h * 0.31, puff=0.01)
+    if d.far:
+        d.box("cloth", (0.81 * width, depth, h), (-width * 0.07, 0, h * 0.5))
+        d.stick("cloth", (0.306 * width, 0, h * 0.5), (0.48 * width, 0, h * 0.5), 0.041)
+        return
+    # Flatten the underside, then gather the canvas into a neck and flare out the loose end.
+    rings = [
+        (-0.495, 0.07, 0.07),
+        (-0.477, 0.55, 0.44),
+        (-0.431, 0.86, 0.75),
+        (-0.34, 0.99, 0.94),
+        (-0.21, 1, 1),
+        (-0.09, 0.98, 1),
+        (0.025, 0.96, 0.96),
+        (0.13, 0.91, 0.92),
+        (0.21, 0.76, 0.83),
+        (0.27, 0.54, 0.73),
+        (0.32, 0.33, 0.61),
+        (0.375, 0.137, 0.29),
+        (0.398, 0.135, 0.29),
+        (0.43, 0.23, 0.43),
+        (0.49, 0.36, 0.63),
+    ]
+
+    def point(t, x, r, b):
+        fold = math.sin(7 * t + 6 * x) * 0.067 + math.cos(11 * t - 3 * x) * 0.043
+        f = 1 + fold * max(0.15, (x - 0.14) * 3)
+        y = depth * 0.5 * r * math.cos(t) * f
+        z = max(0.001, h * (0.466 + 0.524 * b * math.sin(t) * f))
+        return (width * x, y, z)
+
+    n = d.n(64, 28)
+    surface = [[point(i * 2 * math.pi / n, *row) for row in rings] for i in range(n + 1)]
+    d.grid("cloth", surface, thick=0.002)
+    for i in (0, n // 2):
+        d.tube("cloth", surface[i], 0.003)
+    mid = h * 0.466
+    d.stick("cloth", (-0.496 * width, 0, mid), (-0.47 * width, 0, mid), 0.017)
+    d.stick("canvas#6a5036", (0.378 * width, 0, mid), (0.41 * width, 0, mid), 0.035)
     d.tube(
-        "cloth",
-        [
-            (x * width, y * depth, h * 0.47)
-            for x, y in (
-                (-0.45, -0.35),
-                (-0.42, -0.49),
-                (0.24, -0.49),
-                (0.32, -0.34),
-                (0.32, 0.34),
-                (0.24, 0.49),
-                (-0.42, 0.49),
-                (-0.47, 0.36),
-            )
-        ],
-        0.005,
-        closed=True,
+        "canvas#6a5036",
+        [(width * 0.4, -0.023, mid), (width * 0.39, -0.06, mid - 0.011), (width * 0.46, -0.08, 0.005), (width * 0.49, -0.122, 0.004)],
+        0.003,
+        spline=2,
     )
-    mid = h * 0.54
-    d.turned(
-        "cloth",
-        [
-            (0.063, 0.21 * width),
-            (0.081, 0.29 * width),
-            (0.024, 0.394 * width),
-            (0.062, 0.486 * width),
-            (0.051, 0.49 * width),
-            (0.02, 0.4 * width),
-        ],
-        (0, 0, mid),
-        axis="x",
-        n=d.n(23, 11, 5),
-    )
-    d.stick("canvas#6a5036", (0.378 * width, 0, mid), (0.41 * width, 0, mid), 0.031)
-    if not d.far:
-        d.tube(
-            "canvas#6a5036",
-            [(width * 0.4, -0.023, mid), (width * 0.39, -0.06, mid - 0.011), (width * 0.46, -0.08, 0.005), (width * 0.52, -0.122, 0.004)],
-            0.003,
-            spline=2,
-        )
-        for i in range(-2, 3):
-            d.tube(
-                "cloth",
-                [(0.25 * width, 0.026 * i, mid + 0.055), (0.32 * width, 0.019 * i, mid + 0.062), (0.385 * width, 0.006 * i, mid + 0.022)],
-                0.004,
-            )
 
 
 def hut(d, a):
