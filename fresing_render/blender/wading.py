@@ -102,8 +102,10 @@ def names(scene) -> set:
     from . import drive, moving_water
     if getattr(scene.fresing, "background", None) != "SEA" or maker_terrain.collection(scene) is None:
         return set()
-    out = {drive.thing_of(scene, it) for it in drive.items(scene)} | set(moving_water.nodes(scene))
-    return {o.name for o in out if o is not None}
+    ring = moving_water.ringed(scene)                    # task 0862e: a vessel on the open sea keeps her ring, one in a harbour not
+    ticked = [o for o in moving_water.nodes(scene) if o.name not in ring]
+    out = {drive.thing_of(scene, it) for it in drive.items(scene)} | set(ticked)
+    return {o.name for o in out if o is not None} | moving_water.hull_names(scene, ticked)
 
 
 def water(scene):

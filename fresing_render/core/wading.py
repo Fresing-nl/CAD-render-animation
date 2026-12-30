@@ -351,16 +351,14 @@ def raised(t, shore) -> np.ndarray:
 def lay(t, shore, waves: Waves, rect, dx: float, **kw) -> SeaPatch:
     """The sea's patch over the window ``rect`` on the terrain's own grid lines (as ``moving_water.lay``)."""
     s = float(t.step)
-    dx = s / max(int(round(s / dx)), 1)
-    X0, Y0, X1, Y1 = t.rect
-    line = lambda v, o, top: min(max(o + round((v - o) / s) * s, o), top)          # noqa: E731
-    x0, y0, x1, y1 = line(rect[0], X0, X1), line(rect[1], Y0, Y1), line(rect[2], X0, X1), line(rect[3], Y0, Y1)
+    x0, y0, x1, y1, dx = MW._on_lines(t.rect, s, rect, dx)
+    X0, Y0 = t.rect[:2]
     nx, ny = int(round((x1 - x0) / dx)), int(round((y1 - y0) / dx))
     if nx < 4 or ny < 4:
         raise W.WaterError("The sea: the window for moving water lies outside the ground or is too small")
     XC, YC = np.meshgrid(x0 + (np.arange(nx) + 0.5) * dx, y0 + (np.arange(ny) + 0.5) * dx)
     H = raised(t, shore)
-    p = SeaPatch(x0, y0, dx, MW._on_mesh(H, X0, Y0, s, XC, YC), waves, **kw)
+    p = SeaPatch(x0, y0, dx, MW.bed_of(H, X0, Y0, s, XC, YC, dx, float(shore.level)), waves, **kw)
     p.water_id, p.rect = SEA, (x0, y0, x1, y1)
     return p
 

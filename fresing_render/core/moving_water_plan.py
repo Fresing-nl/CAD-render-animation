@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from . import moving_water_hulls as MH
 from . import water as W
 
 FINE_CARD, FINE_PLAIN = 0.05, 0.10          # m: the cells when nothing is chosen, on the card / on the processor
@@ -37,6 +38,16 @@ class Window:
     dx: float
     parts: list
     left: list = field(default_factory=list)      # words
+    size: tuple | None = None     # a hull's window that goes along in ``rect`` (task 0862e): cells in x, in y …
+    free: float = 0.0             # … and the metres kept round her
+    hull: bool = False
+
+
+@dataclass
+class Size:
+    """A hull among ``windows``' parts (task 0862e): her length and beam (m)."""
+    length: float
+    beam: float
 
 
 def title(body_id: str) -> str:
@@ -227,16 +238,74 @@ def _cut(t, rect, dx, most, spots):
     return best[0], best[1] / max(len(P), 1)
 
 
-def windows(waters: Waters, parts, fine: float = 0.0, down: float = 0.0, card: bool = False, before=()) -> tuple:
+def _hull_ways(length: float, boxes) -> tuple:
+    """Her largest box over the way (m in x, in y)."""
+    B = boxes[np.isfinite(boxes).all(1)]
+    return float((B[:, 3] - B[:, 0]).max()), float((B[:, 4] - B[:, 1]).max())
+
+
+def _wet_share(t, body, rect) -> float:
+    """How much of ``rect`` this water covers (only that is drawn)."""
+    x0, y0, _x1, _y1 = t.win_rect(body.win)
+    s = float(t.step)
+    a, b = max(int((rect[0] - x0) / s), 0), max(int((rect[1] - y0) / s), 0)
+    c, d = max(int(math.ceil((rect[2] - x0) / s)), 0), max(int(math.ceil((rect[3] - y0) / s)), 0)
+    wet = float(np.asarray(body.wet)[b:d + 1, a:c + 1].sum()) * s * s
+    return min(max(wet / max(_area(rect), 1e-9) * 1.1, 0.05), 1.0)
+
+
+def _hull_window(t, body, rect, hulls, alone: bool, want: float, card: bool, mid, dx=None) -> Window:
+    """The window for ``hulls`` ([(Size, boxes in the water)]): one that goes along for a hull ``alone``, else one that lies still
+    round the whole way of all of them. ``dx``: the cells it had (kept)."""
+    long, small = max(h.length for h, _b in hulls), min(h.beam for h, _b in hulls)
+    cells_ = [dx] if dx else MH.hull_cell(t.step, small, want)
+    if not dx and want <= 0 and not alone:                       # (far apart: as coarse as the largest one bears)
+        cells_ = sorted({*cells_, *MH.hull_cell(t.step, max(h.beam for h, _b in hulls))})
+    budget = MH.WINDOW_CARD if card else MH.WINDOW_PLAIN
+    share = _wet_share(t, body, rect)
+    sheet = MH.SHEET / max(share, MH.SHEET / MH.MOST_SHEET)
+    left, size, free = [], None, 0.0
+    for d in cells_:
+        n = cells(rect, d)
+        if n <= budget:
+            return Window(body.id, rect, d, [], left, hull=True)
+        if not alone or body.kind == "sea":
+            continue
+        free = MH.margin(small, long, d)
+        whole = (int(round((rect[2] - rect[0]) / d)), int(round((rect[3] - rect[1]) / d)))
+        size = MH.window_of(d, _hull_ways(long, hulls[0][1]), whole, free, long, budget)
+        if n <= sheet and size is not None:
+            return Window(body.id, rect, d, [], left, size, free, True)
+    d = cells_[-1]
+    most = MOST_CARD if card else MOST_PLAIN
+    if size is None and cells(rect, d) <= most:                  # (large, but it can be done: slower)
+        return Window(body.id, rect, d, [], left, hull=True)
+    whole = max(rect[2] - rect[0], rect[3] - rect[1])
+    small_rect, _part = _cut(t, rect, d, sheet if size is not None else most, mid)
+    left.append(f"{title(body.id)}: the way is too long for these cells – the water moves in "
+                f"{max(small_rect[2] - small_rect[0], small_rect[3] - small_rect[1]):.0f} of {whole:.0f} m")
+    if size is None:
+        return Window(body.id, small_rect, d, [], left, hull=True)
+    whole = (int(round((small_rect[2] - small_rect[0]) / d)), int(round((small_rect[3] - small_rect[1]) / d)))
+    size = MH.window_of(d, _hull_ways(long, hulls[0][1]), whole, free, long, budget) or whole
+    return Window(body.id, small_rect, d, [], left, size, free, True)
+
+
+def windows(waters: Waters, parts, fine: float = 0.0, down: float = 0.0, card: bool = False, before=(), skip=(),
+            roomy: bool = False) -> tuple:
     """(windows, {number of a part: why it moves no water}). ``parts`` = [(name, boxes (frames, 6))]; ``fine`` = the
     cells (m, 0 = by itself), ``down`` = metres of river behind a part (0 = by itself); ``before`` = [(body, rect, dx)] as
-    they lay until now."""
+    they lay until now. A hull's entry has her ``Size`` as a third item (task 0862e). ``skip`` = {(number of a part, body)} not
+    looked at (a hull on the open sea). ``roomy`` = a hull that is moved by hand: more water round her, so she is not laid anew at every pull."""
     t = waters.t
     found, no = [], {}
-    for k, (name, boxes) in enumerate(parts):
+    hulls = {k: p[2] for k, p in enumerate(parts) if len(p) > 2 and p[2] is not None}
+    for k, (name, boxes) in enumerate((p[0], p[1]) for p in parts):
         B = np.asarray(boxes, float).reshape(-1, 6)
         seen = False
         for b in waters.bodies:
+            if (k, b.id) in skip:
+                continue
             on = waters.touches(b, B)
             if not on.any():
                 continue
@@ -250,6 +319,11 @@ def windows(waters: Waters, parts, fine: float = 0.0, down: float = 0.0, card: b
             free = min(max(3.0 * wide, FREE_MIN), FREE_MAX)
             tight = (float(Q[:, 0].min()), float(Q[:, 1].min()), float(Q[:, 3].max()), float(Q[:, 4].max()))
             metres = down if down > 0 else DOWN + min(wide, FREE_MAX)
+            if k in hulls:
+                h = hulls[k]
+                wide = h.beam
+                free = MH.margin(h.beam, h.length, MH.hull_cell(t.step, h.beam, fine)[0]) + (min(2 * h.length, 150.0) if roomy else 0)
+                metres = down if down > 0 else DOWN + min(1.5 * h.length, 80.0)
             full = _grow(tight, free)
             mid = np.stack([(Q[:, 0] + Q[:, 3]) / 2, (Q[:, 1] + Q[:, 4]) / 2], 1)
             for c in mid[np.unique(np.linspace(0, len(mid) - 1, 24).astype(int))]:
@@ -259,7 +333,7 @@ def windows(waters: Waters, parts, fine: float = 0.0, down: float = 0.0, card: b
                     full = _union(full, (D[:, 0].min() - r, D[:, 1].min() - r, D[:, 0].max() + r, D[:, 1].max() + r))
             shore = _grow(waters.box(b), getattr(b, "shore", SHORE))
             full = waters.trim(b, _clip(full, shore))
-            found.append([b, full, _clip(_grow(tight, free / 2), full), [k], mid])
+            found.append([b, full, _clip(_grow(tight, free / 2), full), [k], mid, [(hulls[k], Q)] if k in hulls else []])
         if seen:
             no.pop(k, None)
         elif k not in no:
@@ -273,12 +347,12 @@ def windows(waters: Waters, parts, fine: float = 0.0, down: float = 0.0, card: b
                 a, c = found[i], found[j]
                 if a[0] is c[0] and _overlap(snap(t, a[1]), snap(t, c[1])):
                     a[1], a[2] = _union(a[1], c[1]), _union(a[2], c[2])
-                    a[3], a[4] = a[3] + c[3], np.concatenate([a[4], c[4]])
+                    a[3], a[4], a[5] = a[3] + c[3], np.concatenate([a[4], c[4]]), a[5] + c[5]
                     del found[j]
                     again = True
     out = []
     old = list(before)
-    for b, full, need, ks, mid in found:
+    for b, full, need, ks, mid, ships in found:
         rect = snap(t, full)
         if rect[2] - rect[0] < 4 * t.step:
             rect = snap(t, (rect[0] - 2 * t.step, rect[1], rect[2] + 2 * t.step, rect[3]))
@@ -294,6 +368,13 @@ def windows(waters: Waters, parts, fine: float = 0.0, down: float = 0.0, card: b
                 rect[2] - rect[0], rect[3] - rect[1]))):
             rect, dx = tuple(kept[1]), float(kept[2])
         else:
+            kept = None
+        if ships:
+            win = _hull_window(t, b, rect, ships, len(ks) == 1, fine, on_card, mid, kept[2] if kept is not None else None)
+            win.parts = sorted(set(ks))
+            out.append(win)
+            continue
+        if kept is None:
             dx = _cell(t, rect, fine, on_card)
             if cells(rect, dx) > most:
                 whole = max(rect[2] - rect[0], rect[3] - rect[1])
@@ -305,7 +386,7 @@ def windows(waters: Waters, parts, fine: float = 0.0, down: float = 0.0, card: b
     for i in range(len(out)):
         for j in range(len(out) - 1, i, -1):
             if out[i].body == out[j].body and _overlap(out[i].rect, out[j].rect):
-                return windows(waters, parts, fine, down, card, ()) if old else (_joined(t, out, card), no)
+                return windows(waters, parts, fine, down, card, (), skip, roomy) if old else (_joined(t, out, card), no)
     return out, no
 
 
@@ -328,4 +409,4 @@ def none_words(name: str, why: str) -> str:
     return why or f"'{name}' reaches no water of the Outdoor tab: a pond, a lake, a river or the sea on its ground"
 
 
-__all__ = ["Waters", "Window", "windows", "boxes_of", "title", "W"]
+__all__ = ["Waters", "Window", "Size", "windows", "boxes_of", "title", "W"]

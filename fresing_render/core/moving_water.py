@@ -110,7 +110,7 @@ class Patch:
     CARD = False            # the twin on the graphics card says True
 
     def __init__(self, x0, y0, dx, bed, surf, u0=None, v0=None, fps=24.0, manning=0.035, psi=None, vmax=4.0, edge=None,
-                 waves=True, seed=1, closed=False, foam=1.0, spray=1.0):
+                 waves=True, seed=1, closed=False, foam=1.0, spray=1.0, fades=None):
         self.x0, self.y0, self.dx, self.fps = float(x0), float(y0), float(dx), float(fps)
         if not (self.fps > 0 and self.dx > 0 and math.isfinite(self.fps + self.dx + self.x0 + self.y0)):
             raise ValueError("The water needs a place, a cell size above 0 and pictures per second above 0")
@@ -123,6 +123,7 @@ class Patch:
         self.n2 = F(G * manning ** 2)
         self.closed, self.seed = bool(closed), int(seed)
         self.foam_gain, self.spray_gain = float(foam), float(spray)
+        self.fades = FADE if fades is None else float(fades)     # (a hull's foam lasts longer: task 0862e)
         self.s0 = np.maximum(self.app, self.b0)
         self.h0 = self.s0 - self.b0
         self.u0 = np.zeros((ny, nx + 1), F) if u0 is None else np.array(u0, F)
@@ -175,6 +176,7 @@ class Patch:
         self.full = {}                                           # the same -> its holds and how full they are (``Dip.holds``)
         self.wins = {}                                           # the same -> the cells it stood in
         self.marks = []
+        self.hulls = (False, ())
         self.nsub = 0
 
     # ------------------------------------------------------------------------------------------ the app's own water
@@ -221,7 +223,8 @@ class Patch:
     def key(self) -> str:
         """The water this patch lies in, as text: another one when the river, its bed or the window changed."""
         m = hashlib.sha1(repr((self.x0, self.y0, self.dx, self.fps, float(self.n2), self.closed, self.seed,
-                               self.foam_gain, self.spray_gain, self.waves is not None, self.CARD)).encode())
+                               self.foam_gain, self.spray_gain, self.waves is not None, self.CARD,
+                               *(() if self.fades == FADE else (self.fades,)))).encode())
         for a in (self.b_ref, self.app, self.u0, self.v0, self.edge_app):
             if a is not None:
                 m.update(str(a.shape).encode() + a.tobytes())
@@ -278,6 +281,7 @@ class Patch:
         shape = (self.ny, self.nx)
         T, lift, block, cover, drag, ux, uy, pier = (np.zeros(shape) for _ in range(8))
         self.marks = []
+        self.hulls = (False, ())
         waves = self._crest()
         fast = 0.0
         dips, wins, holds = {}, {}, {}
@@ -317,6 +321,9 @@ class Patch:
             pier[w] = np.minimum(pier[w] + d.pier, 1.0)
             self.marks.append((thing, d))
         self._dips, self.wins, self.full, self.pier = dips, wins, holds, pier.astype(F)
+        # (task 0862e) nothing but hulls in the water?, and the cells they stand in: what is drawn depends on it, so it is kept
+        ship = [getattr(t, "hull", False) for t, _d in self.marks]
+        self.hulls = (bool(ship) and all(ship), tuple(d.win for (_t, d), h in zip(self.marks, ship) if h and d.T.any()))
         return tuple(a.astype(F) for a in (T, lift, block, cover, drag, ux, uy)), fast
 
     def _soften(self, T):
@@ -324,6 +331,9 @@ class Patch:
         thing that stands on the bed stays as sharp as it is)."""
         if not T.any():
             return T
+        if any(getattr(t, "hull", False) for t, _d in self.marks):               # a hull that comes cell by cell would drum
+            from . import moving_water_hulls                                     # on the water (task 0862e)
+            T = moving_water_hulls.eased(self, T)
         room = np.where(T > 0, np.maximum(self.h0 - T, 0), 0)
         r = min(0.5 * float((room * np.minimum(T / F(0.02), 1)).max()) / self.dx, min(self.nx, self.ny) / 8)
         if r < 0.05:
@@ -613,6 +623,9 @@ class Patch:
         if self.waves is not None and self.awake:
             self.waves.frame(Tw0, self.Tw, dtf)
         self._surface(dtf)
+        if any(getattr(t, "hull", False) for t, _d in self.marks):
+            from . import moving_water_hulls
+            self.foam = moving_water_hulls.white(self, dtf)
         if spray:
             self.drops.frame(dtf)
         self.k += 1
@@ -634,7 +647,13 @@ class Patch:
                 v2 = max(v2, float((((self.u0c[w] - vx) ** 2 + (self.v0c[w] - vy) ** 2) * (T > 0)).max()))
         less = 1 - FULL * self.al
         low = self.s0 - F(DIP * v2 / (2 * G)) - F(0.02)
-        lack = (self.h / less + self.B < low) & (self.h0 > 0.05) & (self.al < 0.5)
+        self._even(dt, (self.h / less + self.B < low) & (self.h0 > 0.05) & (self.al < 0.5), low, less, 1)
+        if any(getattr(t, "hull", False) for t, _d in self.marks):           # … and before a bow it is no higher than that speed
+            high = self.s0 + F(v2 / (2 * G))                                  # lifts it (task 0862e): it runs off to the sides
+            self._even(dt, (self.h / less + self.B > high) & (self.h0 > 0.05) & (self.al < 0.5), high, less, -1)
+
+    def _even(self, dt, lack, low, less, sign):
+        """Water runs into (``sign`` 1) the cells ``lack`` that lie under ``low``, or out of (-1) those that stand over it."""
         if not lack.any():
             return
         n = int(min(max(math.ceil(WELL * dt / (0.2 * self.dx ** 2)), 1), 24))
@@ -646,7 +665,7 @@ class Patch:
         rx, ry = np.minimum(room[:, 1:], room[:, :-1]) * share, np.minimum(room[1:], room[:-1]) * share
         for _ in range(n):
             s = h / less + B
-            w = np.clip((low - s) * F(20), 0, 1)
+            w = np.clip((low - s) * F(20 * sign), 0, 1)
             fx = rx * np.maximum(w[:, 1:], w[:, :-1]) * (s[:, :-1] - s[:, 1:])
             fy = ry * np.maximum(w[1:], w[:-1]) * (s[:-1] - s[1:])
             fx = np.clip(fx, -F(0.2) * h[:, 1:], F(0.2) * h[:, :-1])          # (a cell never gives more than it has)
@@ -746,7 +765,7 @@ class Patch:
         else:
             jump = F(0)
         if self.awake or self.foam.any():
-            f = self._read(self.foam, bk) * F(FADE ** dt)
+            f = self._read(self.foam, bk) * F(self.fades ** dt)
             self.foam = np.clip(f + jump * (1 - f) * F(dt * JE * self.foam_gain), 0, 1) * (1 - self.lead)
         for p in (0, 1):
             c = np.zeros_like(self.c[p]) if new[p] else self._read(self.c[p], bk)
@@ -836,7 +855,7 @@ class Patch:
     # ------------------------------------------------------------------------------------------ keep / put back
 
     ARRAYS = ("h", "u", "v", "T", "al", "Tw", "cover", "pier", "foam", "cloud", "settled", "b0")
-    PLAIN = ("k", "t", "mix", "border", "cloud_out", "awake", "calm", "empty", "nsub")
+    PLAIN = ("k", "t", "mix", "border", "cloud_out", "awake", "calm", "empty", "nsub", "hulls")
 
     def state(self) -> dict:
         """Everything the next picture depends on. Its arrays are never written into again: they are shared, not copied."""
@@ -907,12 +926,15 @@ def _under(d, wet, T, passes=5):
 class Waves:
     """Small waves with water's true speed for every wave length (deep or shallow), one Fourier pair per picture."""
 
-    def __init__(self, patch):
+    def __init__(self, patch, deep=None):
+        """``deep`` = (depth, the river's speed x, y) they run with; None: the patch's own."""
         p = self.p_ = patch
         ny, nx, dx = p.ny, p.nx, p.dx
-        deep = p.h0 > 0.05
+        given, deep = deep, p.h0 > 0.05
         self.H = float(np.median(p.h0[deep])) if deep.any() else 0.5
         self.U, self.V = (float(p.u0c[deep].mean()), float(p.v0c[deep].mean())) if deep.any() else (0.0, 0.0)
+        if given is not None:
+            self.H, self.U, self.V = (float(v) for v in given)
         KX, KY = np.meshgrid(2 * np.pi * np.fft.rfftfreq(nx, dx), 2 * np.pi * np.fft.fftfreq(ny, dx))
         K = np.hypot(KX, KY)
         g = K * np.tanh(np.minimum(K * self.H, 50))
@@ -994,7 +1016,7 @@ class Drops:
         top = p.level()
         for thing, d in p.marks:
             fast = d.speed + float(np.hypot(p.uc, p.vc)[d.win].max(initial=0))
-            if fast < 1.0:
+            if fast < 1.0 or (getattr(thing, "hull", False) and p.dx > 0.15):    # (drops of millimetres beside a ship: not seen)
                 continue
             j0, i0 = max(d.win[0].start - 1, 0), max(d.win[1].start - 1, 0)
             r = (slice(j0, min(d.win[0].stop + 1, p.ny)), slice(i0, min(d.win[1].stop + 1, p.nx)))
@@ -1109,6 +1131,49 @@ def _on_mesh(Z, x0, y0, step, x, y):
     return np.where(fx >= fy, a + (b - a) * fx + (c - b) * fy, a + (d - a) * fy + (c - d) * fx)
 
 
+def _on_lines(area, s, rect, dx) -> tuple:
+    """(x0, y0, x1, y1, dx): ``rect`` on the terrain's grid lines (``s`` apart, over ``area``), ``dx`` a whole share of them –
+    or, for a large hull (task 0862e), a whole number of them."""
+    X0, Y0, X1, Y1 = area
+    line = lambda v, o, top: min(max(o + round((v - o) / s) * s, o), top)          # noqa: E731
+    x0, y0, x1, y1 = line(rect[0], X0, X1), line(rect[1], Y0, Y1), line(rect[2], X0, X1), line(rect[3], Y0, Y1)
+    many = int(round(dx / s))
+    if many < 2:
+        return x0, y0, x1, y1, s / max(int(round(s / dx)), 1)
+    dx = many * s
+
+    def whole(a, b, o, top):                                     # as many whole cells as cover it, inside the terrain
+        n = max(int(math.ceil((b - a) / dx - 1e-6)), 1)
+        n = min(n, int((top - o) / dx + 1e-6))
+        a = min(a, top - n * dx)
+        a = o + round((a - o) / s) * s
+        return a, a + n * dx
+    (x0, x1), (y0, y1) = whole(x0, x1, X0, X1), whole(y0, y1, Y0, Y1)
+    return x0, y0, x1, y1, dx
+
+
+def bed_of(H, X0, Y0, s, x, y, dx, surface=None):
+    """The ground at the cells' middles. A cell wider than the terrain's own is its mean – but a wall of dry ground in it (a quay)
+    that takes up a third of it closes it: no water runs through a quay thinner than the cells (task 0862e)."""
+    if dx < 1.5 * s:
+        return _on_mesh(H, X0, Y0, s, x, y)
+    n = max(int(round(dx / s)) * 2, 2)
+    at = ((np.arange(n) + 0.5) / n - 0.5) * dx
+    total, dry, high = np.zeros(x.shape), np.zeros(x.shape), np.full(x.shape, -np.inf)
+    level = None if surface is None else np.asarray(surface, np.float64)
+    top = (X0 + (H.shape[1] - 1) * s, Y0 + (H.shape[0] - 1) * s)
+    for a in at:
+        for b in at:
+            X, Y = np.clip(x + a, X0, top[0]), np.clip(y + b, Y0, top[1])
+            z = _on_mesh(H, X0, Y0, s, X, Y)
+            total += z
+            if level is not None:
+                w = z > (_on_mesh(level, X0, Y0, s, X, Y) if level.ndim else level)
+                dry += w
+                high = np.where(w, np.maximum(high, z), high)
+    return np.where(dry >= n * n / 3, np.maximum(high, total / (n * n)), total / (n * n))
+
+
 def lay(t, water, water_id: str, rect, dx: float, cls=Patch, **kw) -> Patch:
     """A patch over one water of the terrain ``t`` (``core/terrain.py``; ``water`` = ``core/water.sync(t)``): ``rect`` (x0,
     y0, x1, y1) is moved onto the terrain's own grid lines, ``dx`` onto a whole share of its step, so sand (0861) and water
@@ -1122,10 +1187,8 @@ def lay(t, water, water_id: str, rect, dx: float, cls=Patch, **kw) -> Patch:
         raise W.WaterError("The window for moving water has no place")
     if not (np.isfinite(dx) and dx > 0):
         raise W.WaterError("The water's cells need a size above 0")
-    dx = s / max(int(round(s / dx)), 1)
-    X0, Y0, X1, Y1 = t.rect
-    line = lambda v, o, top: min(max(o + round((v - o) / s) * s, o), top)          # noqa: E731
-    x0, y0, x1, y1 = line(rect[0], X0, X1), line(rect[1], Y0, Y1), line(rect[2], X0, X1), line(rect[3], Y0, Y1)
+    x0, y0, x1, y1, dx = _on_lines(t.rect, s, rect, dx)
+    X0, Y0 = t.rect[:2]
     nx, ny = int(round((x1 - x0) / dx)), int(round((y1 - y0) / dx))
     if nx < 4 or ny < 4:
         raise W.WaterError(f"{water_id}: the window for moving water lies outside the ground or is too small")
@@ -1143,7 +1206,7 @@ def lay(t, water, water_id: str, rect, dx: float, cls=Patch, **kw) -> Patch:
     XE, YE = np.meshgrid(x0 + np.arange(nx + 1) * dx, y0 + np.arange(ny + 1) * dx)
     if body.kind == "river" and hasattr(st, "speed"):
         kw.setdefault("psi", psi_of(st.flow(XE, YE)[1], st.width, st.speed() * 2 / 3 * st.width * st.depth))
-    p = cls(x0, y0, dx, _on_mesh(H, X0, Y0, s, XC, YC), _on_mesh(SZ, X0, Y0, s, XC, YC),
+    p = cls(x0, y0, dx, bed_of(H, X0, Y0, s, XC, YC, dx, SZ), _on_mesh(SZ, X0, Y0, s, XC, YC),
             edge=_on_mesh(SZ, X0, Y0, s, XE, YE), **kw)
     p.water_id = water_id
     p.rect = (x0, y0, x1, y1)

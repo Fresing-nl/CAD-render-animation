@@ -311,6 +311,25 @@ Read first: `tasks/0862/APP-API.md`, `WATER-API.md` (3, 5, 7), `tasks/0874/WADIN
 **An independent tester** who did not write it: a hull as wide as the canal, one that runs aground, two that pass, a 400 m ship, a rowing boat, a hull without a deck, undo, a line changed after Build.
 **Done when:** test vessel and harbour made from plain shapes (a box hull and a plain barge: no vessel equipment, `CLAUDE.md` 6) as a tour stop and PC-check line · a clip of 12 s: a barge comes up a river, turns before the quay and moors, from above and from the quay, **for the owner's OK** (private clips repository, the four lines of `tasks/OWNER-PAGES.md`) · then `[full run]`, report, queued · `tasks/0862/APP-API.md` gets a section "Hulls".
 
+## Design 0862e (30 Dec 2026)
+
+Measured first (4-core web machine, one core used; box hull 90 × 11.4 m, 2.5 m deep in 4 m of water, window 250 × 70 m): a picture
+costs 14 ms at 1 m cells, 23 ms at 0.75 m, 42 ms at 0.5 m (reading the hull 0.1 s, once). Drawing: the points of a sheet cost
+0.14 ms per 1,000 whatever changed, the UV layers next to nothing.
+
+- **One window that goes along, over one sheet for the whole way.** The water, the ground and the push that holds the river are laid once
+  for the whole trip (`rect`, one hole in the river, one mesh: no seam can come). Worked out is a window of a fixed size in it that the
+  hull pushes along (`core/moving_water_hulls.going`): it moves only when she would come nearer than a margin to its side, so astern she goes
+  back through her own wake. Several windows in a row would each start from still water (a jump in the wake) and cut the river again
+  at every change. The window's place is part of a kept state: a jump gives what playing gives.
+- **Cells by the hull** (`hull_cell`): about a 20th of her beam, 0.1 … 1 m, coarser until the window and the sheet fit the budget.
+- **The hull = one body** (`core.Hull`): per upright column her lowest skin; all above it up to her rail counts as hull. So an
+  open barge stays dry, plates and frames inside cost nothing, and rolling and pitching need no new reading.
+- **Which parts** (`blender/moving_water_hulls.py`): the vessel's fixed parts (`VS._members`, `_fixed`) that reach down to the water. A
+  vessel = one of the vessels' list, a boat of the app, what floats or drives level; anything else by the choice "One hull".
+- **Open sea or harbour** = `core.moving_water_hulls.harbour(…)`, the only place.
+- Two hulls whose ways meet: one still window round both, coarser cells.
+
 # 0862d – Wheels and tracks in water, wet tyres (brief 29 Dec, lead)
 
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** open – starts when 0862e is on `main` (same file `blender/moving_water.py`) · **Branch:** the session's
