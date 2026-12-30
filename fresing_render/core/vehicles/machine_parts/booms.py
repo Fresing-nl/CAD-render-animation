@@ -383,7 +383,8 @@ def gooseneck(m, v, mat):
     u = way_ / np.linalg.norm(way_)
     out = np.array((-u[1], u[0]))
     q = -out if where == 2 else out                                     # the side it opens to
-    free = cross(np.array([A - u * (rr * 2.6) + q * rr * 1.5, A - u * (rr * 2.6) - q * rr * 1.7, P + u * .4 - q * rr * 1.7, P + u * .4 + q * 9, A + way_ * .24 + q * rr * 1.7]))
+    more = .055 if rr >= .045 else 0.0                                 # room for the valve on its cap (``shapes.ram_tube``)
+    free = cross(np.array([A - u * (rr * 2.6) + q * rr * 1.5, A - u * (rr * 2.6) - q * rr * 1.7, P + u * .4 - q * rr * 1.7, P + u * .4 + q * 9, A + way_ * .24 + q * (rr * 1.7 + more), *((A + u * rr * .5 + q * (rr * 1.6 + more), A + u * rr * .5 + q * rr * 1.55) if more else ())]))
     core = cross(o).offset(-.010, K.m3.JoinType.Miter, 4.0)
     rest = core - cross(K.circle(*P, lever + .065, 32))              # (the carriage's lever swings there)
     m.add(solid("BOOM NOSE", mat, prism(rest if where == 1 else rest - free, SIDE, -half + .021, half - .021), 34))
