@@ -3957,9 +3957,10 @@ def _make_sea(s, col, root, level: float, machine_size: float, kind: str, outlin
         ob[_work().LAYOUT_KEY] = _work().layout_json(work)
     elif _work().LAYOUT_KEY in ob:
         del ob[_work().LAYOUT_KEY]
-    from . import tagged
+    from . import tagged, wake_fast
     tagged.bump()
-    _work().sync(scene)
+    with wake_fast.held():                         # (task 0838d: at the end, when the sea is whole)
+        _work().sync(scene)
     if abs(ob.location.z - level) > 1e-9:
         ob.location.z = level
     if kind == "QUAY" and ob.location.y != 0.0:
@@ -3976,6 +3977,7 @@ def _make_sea(s, col, root, level: float, machine_size: float, kind: str, outlin
             mod.node_group = ng
     _shore().put_on(scene, ob, col, root, {"rows": own + swell_rows, "near": near, "chop": chop, "moving": moving,
                                            "fine": fine, "detailed": detailed})      # task 0842b
+    wake_fast.sync(scene, moves=False)             # the hollow behind a fast boat, after the waves
     if outline is None:
         for k in ("fr_wake", "fr_wake_flip", "fr_wake_v"):
             if k in ob:

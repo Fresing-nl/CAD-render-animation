@@ -36,7 +36,7 @@ LESS = "less"                        # 1 - Trail: missing (a project not synced 
 FILM = "fr_wk_film"                  # scene: the built film draws a map; what it was made from (JSON)
 NODE = "fr_wake_node"                # the group node in the water's material
 GROUP = "FR wake"
-VERSION = 2                          # of the trees below: raise it when their nodes change
+VERSION = 3                          # of the trees below: raise it when their nodes change
 CACHE = "wake"
 KEEP = 20                            # maps kept in the cache folder
 
@@ -50,6 +50,11 @@ LACE_FROM = (0.36, 0.64)
 # task 0838c: the two foam lines beside her as loose patches, never a stripe: patches so long and wide (m), how fast they
 # change, white where the noise is above a level that falls from … to … as the line grows, how sharp, how white
 ARM_LACE = {"cell": (7.0, 2.2), "speed": 0.12, "level": (0.68, 0.45), "edge": (0.03, 0.09), "white": 0.75}
+# task 0838d: the white behind a fast boat: streaks so long and wide (x half beam), how fast they change, white where the noise
+# is above a level that falls from … to … as the white grows, how sharp, how white; how much of the wake's own foam the bare
+# hollow behind the transom has not got yet; her two foam lines begin over this way (x half beam)
+FAST_LACE = {"cell": (2.6, 0.55), "speed": 0.5, "level": (0.72, 0.30), "edge": 0.09, "white": 0.95, "bare": 0.85,
+             "arms": 4.0}
 WOBBLE_CELL = 0.4                    # the edges wander in cells of half beam / this
 STREAK = (1.0 / 90.0, 1.0 / 3.5, 0.45)        # streaks along the way: 1/m along, across, how much they take away
 PATCH = (0.035, 0.55)                # patches in the turquoise: 1/m, how much they take away
@@ -358,7 +363,7 @@ def arm_patches(b, f: dict, t):
                   b.ramp(n, b.math("SUBTRACT", level, A["edge"][0]), b.math("ADD", level, A["edge"][1]), 0.0, 1.0))
 
 
-def wake_nodes(b, ins: dict, m: dict | None = None, plain: bool = False) -> dict:
+def wake_nodes(b, ins: dict, m: dict | None = None, plain: bool = False, fast: bool = False) -> dict:
     """The four outputs as sockets. ``m``: the map (None: the closed form). ``plain`` (the tests): the fields before the
     texture – ``core.fields``' ``foam``, ``bubbles``, ``slick``, ``arms``, ``kelvin``."""
     hull = hull_sockets(b, ins)
@@ -376,7 +381,11 @@ def wake_nodes(b, ins: dict, m: dict | None = None, plain: bool = False) -> dict
             f["white"] = _mul(b, b.ramp(f["foam"], 0.0, 0.8, 0.0, 1.0),
                               b.ramp(lace, b.math("ADD", f["late"], LACE_FROM[0]), b.math("ADD", f["late"], LACE_FROM[1]),
                                      0.0, 1.0))
-            f["white"] = b.math("MAXIMUM", f["white"], arm_patches(b, f, t))
+            lines = arm_patches(b, f, t)
+            if fast:                            # (they grow out of the white water beside her)
+                lines = b.math("MULTIPLY", lines, b.ramp(f["xs"], 0.0, b.math("MULTIPLY", hull["hb"], FAST_LACE["arms"]),
+                                                         0.0, 1.0, smooth=True))
+            f["white"] = b.math("MAXIMUM", f["white"], lines)
     last = layers[0]
     out = {k: last[k] for k in ("foam", "bubbles", "slick", "arms", "white") if k in last}
     w = {k: last[k] for k in ("d", "xs", "s", "U", "lead", "reach", "cx", "cy")}
@@ -399,24 +408,50 @@ def wake_nodes(b, ins: dict, m: dict | None = None, plain: bool = False) -> dict
     streak = b.ramp(streak, 0.3, 0.7, 1.0 - STREAK[2], 1.0)
     patch = b.ramp(_noise(b, here, PATCH[0], 1.0, 0.6), 0.3, 0.7, 1.0 - PATCH[1], 1.0)
     far = b.ramp(ins["Distance"], FAR[0], FAR[1], 1.0, FAR[2])
+    if fast:
+        out, slope = fast_nodes(b, out, slope, last, hull["hb"], t)
     return {"White": out["white"], "Turquoise": _mul(b, out["bubbles"], patch, b.math("MULTIPLY_ADD", streak, 0.5, 0.5)),
             "Calm": _mul(b, out["slick"], streak, far), "Slope X": slope[0], "Slope Y": slope[1]}
+
+
+def fast_nodes(b, out: dict, slope, f: dict, hb, t) -> tuple:
+    """The hollow and the rooster tail of a fast boat (task 0838d), as the sea's shape wrote them into its points
+    (``wake_fast.ATTR``: slope along x and y, white, smooth): (the outputs, slope) with them. White water in streaks along
+    her way, as fine as she is small; in the bare hollow behind the transom neither foam nor bubbles yet."""
+    from . import wake_fast
+    n = b.new("ShaderNodeAttribute", attribute_type="GEOMETRY", attribute_name=wake_fast.ATTR)
+    v = b.new("ShaderNodeSeparateColor")
+    b.put(v.inputs[0], n.outputs["Color"])
+    F = FAST_LACE
+    at = b.comb(b.math("DIVIDE", f["s"], b.math("MULTIPLY", hb, F["cell"][0])),
+                b.math("DIVIDE", f["d"], b.math("MULTIPLY", hb, F["cell"][1])), 0.0)
+    lace = _noise(b, at, 1.0, 7.0, 0.68, b.math("MULTIPLY", t, F["speed"]))
+    level = b.ramp(v.outputs[2], 0.0, 1.0, *F["level"])
+    more = b.math("MULTIPLY", b.ramp(v.outputs[2], 0.02, 0.25, 0.0, F["white"]),
+                  b.ramp(lace, b.math("SUBTRACT", level, F["edge"]), b.math("ADD", level, F["edge"]), 0.0, 1.0))
+    bare = b.math("MULTIPLY_ADD", n.outputs["Alpha"], -F["bare"], 1.0)
+    out = {"white": b.math("MAXIMUM", b.math("MULTIPLY", out["white"], bare), more),
+           "bubbles": b.math("MULTIPLY", out["bubbles"], bare), "slick": out["slick"]}
+    return out, [b.math("ADD", s, v.outputs[k]) for k, s in enumerate(slope)]
 
 
 # ---------------------------------------------------------------------------
 # the group node in the water's material
 # ---------------------------------------------------------------------------
 
-def _tree(kind: str, m: dict | None = None) -> bpy.types.NodeTree:
-    """The node group of ``kind`` ("none", "straight", "map"): made once; the map's gets its new numbers in place."""
+def _tree(kind: str, m: dict | None = None, fast: bool = False) -> bpy.types.NodeTree:
+    """The node group of ``kind`` ("none", "straight", "map"): made once; the map's gets its new numbers in place.
+    ``fast``: with what the sea's shape says of a fast boat (``fast_nodes``) – "straight" has a tree without and one with."""
     from . import surroundings as S
-    name = f"{GROUP} {kind}"
-    ng = next((g for g in bpy.data.node_groups if g.library is None and g.get("fr_wake_tree") == kind), None)
+    name = f"{GROUP} {kind}{' fast' if fast and kind != 'map' else ''}"
+    ng = next((g for g in bpy.data.node_groups if g.library is None and g.get("fr_wake_tree") == kind
+               and (kind == "map" or bool(g.get("fr_wake_fast")) == fast)), None)
     if ng is not None and ng.get("fr_wake_v") == VERSION and m is None:
         return ng
     if ng is None:
         ng = bpy.data.node_groups.new(name, "ShaderNodeTree")
         ng["fr_wake_tree"] = kind
+        ng["fr_wake_fast"] = fast
         for sock in INPUTS:
             ng.interface.new_socket(sock, in_out="INPUT", socket_type="NodeSocketFloat")
         for sock in OUTPUTS:
@@ -426,7 +461,7 @@ def _tree(kind: str, m: dict | None = None) -> bpy.types.NodeTree:
         b = S._NB(nt)
         gin, gout = b.new("NodeGroupInput"), b.new("NodeGroupOutput")
         ins = {k: gin.outputs[i] for i, k in enumerate(INPUTS)}
-        got = {k: 0.0 for k in OUTPUTS} if kind == "none" else wake_nodes(b, ins, m)
+        got = {k: 0.0 for k in OUTPUTS} if kind == "none" else wake_nodes(b, ins, m, fast=fast)
         for i, k in enumerate(OUTPUTS):
             b.put(gout.inputs[i], got[k])
     S._build_tree(ng, ng, build)
@@ -510,11 +545,18 @@ def kind_now(scene) -> str:
 def show(scene) -> str:
     """The water shows the right one of the three trees (nothing is written when it does already)."""
     kind = kind_now(scene)
+    fast = kind == "straight" and _is_fast(scene)
     for n in _sea_nodes():
         has = n.node_tree
-        if has is None or has.get("fr_wake_tree") != kind or has.get("fr_wake_v") != VERSION:
-            n.node_tree = _tree(kind) if kind != "map" else _map_tree() or _tree("none")
+        if has is None or has.get("fr_wake_tree") != kind or has.get("fr_wake_v") != VERSION \
+                or kind == "straight" and bool(has.get("fr_wake_fast")) != fast:
+            n.node_tree = _tree(kind, fast=fast) if kind != "map" else _map_tree() or _tree("none")
     return kind
+
+
+def _is_fast(scene) -> bool:
+    from . import wake_fast
+    return wake_fast.boat(scene) is not None
 
 
 def shown(scene) -> str:
@@ -549,6 +591,9 @@ def sync(scene) -> None:
     if f is not None and f.get("on") != _stands_on(scene, f):
         make(scene, int(f["end"]), float(f["fps"]))
     show(scene)
+    from . import wake_fast                    # task 0838d: how a fast boat lies, the hollow behind her
+    if wake_fast.sync(scene):
+        show(scene)
 
 
 # ---------------------------------------------------------------------------
@@ -578,7 +623,8 @@ def _stands_on(scene, f: dict) -> list:
     """What the map depends on besides the film's own keys (as text, kept with the project)."""
     from . import vessel_work
     lay = vessel_work.stored_layout(scene) or {}
-    return [W.VERSION, VERSION, _long(scene), [lay.get(k) for k in ("mid", "sign", "hl", "hb", "cur", "trail")]]
+    return [W.VERSION, VERSION, _long(scene), [lay.get(k) for k in ("mid", "sign", "hl", "hb", "cur", "trail")],
+            _is_fast(scene)]
 
 
 def _ahead_curve(scene):
@@ -636,12 +682,12 @@ def _picture(layer: str, path: str) -> bpy.types.Image:
     return im
 
 
-def _install(p: W.Passages) -> None:
+def _install(scene, p: W.Passages) -> None:
     m = p.map
     h, w = m.shape
     _tree("map", {"images": {k: _picture(k, path) for k, path in m.files.items()}, "x0": m.x0, "y0": m.y0,
                   "texel": m.texel, "angle": m.angle, "w": w, "h": h, "reach": m.reach, "beam": m.beam,
-                  "lead": m.lead})
+                  "lead": m.lead}, fast=_is_fast(scene))
 
 
 def _passages(scene, end: int, fps: float):
@@ -672,7 +718,7 @@ def make(scene, end: int, fps: float) -> bool:
         if FILM in scene:
             del scene[FILM]
         return False
-    _install(p)
+    _install(scene, p)
     frames = np.arange(1, max(int(end), 1) + 1)
     t = frames / float(fps)
     sx, sy = p.shift_at(t)
@@ -724,7 +770,7 @@ def refresh(scene) -> bool:
         return False
     p = _passages(scene, int(f["end"]), float(f["fps"]))
     if p is not None:
-        _install(p)
+        _install(scene, p)
     return True
 
 

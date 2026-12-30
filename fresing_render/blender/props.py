@@ -2730,7 +2730,7 @@ class FRAnimBlock(bpy.types.PropertyGroup):
                ("DP", "Sideways", "Pushed sideways by its thrusters (DP, holding or shifting its place): tunnel "
                                   "thrusters and azimuths push to one side, white jets beside the hull"),
                ("TURN", "Turning", "Turns on the spot: the bow thrusters push one way, the stern thrusters the other")])
-    vw_speed: FloatProperty(name="Speed", default=8.0, min=0.0, max=20.0, precision=1,
+    vw_speed: FloatProperty(name="Speed", default=8.0, min=0.0, max=45.0, soft_max=20.0, precision=1,
                             description="Speed ahead (knots) at the end of the step: the wake, the bow wave and the "
                                         "propellers follow it. A cable-lay vessel lays at walking pace or slower")
     vw_side: EnumProperty(
@@ -6385,11 +6385,12 @@ class FRWeather(bpy.types.PropertyGroup):
         name="Flag", default=False, update=_weather_changed,
         description="A flag on a pole at the stern (or the back of the machine) that flies in the wind")
     vessel_speed: FloatProperty(
-        name="Vessel speed", default=0.0, min=0.0, max=20.0, precision=1, update=_weather_changed,
+        name="Vessel speed", default=0.0, min=0.0, max=45.0, soft_max=20.0, precision=1, update=_weather_changed,
         description="How fast the vessel sails (knots): a wake with its wave pattern behind the stern, a bow wave, "
                     "the propellers turn, the seabed under a cable into the sea set to this speed sails by (5 Scene & "
                     "Render > Vessel at work: Ahead). 0 for a vessel that lays cable "
-                    "(walking pace or slower) or lies still")
+                    "(walking pace or slower) or lies still. Up to 45 knots: a boat fast for her length lifts her "
+                    "bow and leaves a hollow behind the transom")
     bow: EnumProperty(
         name="Bow", default="AUTO", update=_weather_changed,
         items=(("AUTO", "From the hull", "The end where the hull is narrower at the waterline is the bow (a hull "
