@@ -79,6 +79,27 @@ class Line:
         q = xy - self.points[k]
         return np.stack([self.s[k] + (q * self.dir[k]).sum(1), (q * self.left[k]).sum(1)], 1)
 
+    def near(self, xy, room: float) -> np.ndarray:
+        """The numbers of the pieces that can be the nearest one of any place within ``room`` metres of ``xy``."""
+        q = np.asarray(xy, np.float64) - self.points[:-1]
+        t = np.clip((q * self.dir).sum(1), 0.0, self.long)
+        d = np.hypot(*(q - t[:, None] * self.dir).T)
+        return np.flatnonzero(d <= d.min() + 2.0 * room + 1e-9)
+
+    def along(self, xy) -> np.ndarray:
+        """``to_su(xy)[:, 0]`` of places that lie together (a part): only the pieces near them are asked."""
+        xy = np.asarray(xy, np.float64).reshape(-1, 2)
+        mid = 0.5 * (xy.min(0) + xy.max(0))
+        k = self.near(mid, float(np.hypot(*(xy - mid).T).max()))
+        xy = xy - mid                                                 # (small numbers: nothing is lost in the squares)
+        a = xy @ self.dir[k].T - ((self.points[k] - mid) * self.dir[k]).sum(1)
+        if len(k) == 1:
+            return self.s[k[0]] + a[:, 0]
+        b = xy @ self.left[k].T - ((self.points[k] - mid) * self.left[k]).sum(1)
+        past = a - np.clip(a, 0.0, self.long[k])
+        n = np.argmin(past * past + b * b, 1)
+        return self.s[k[n]] + a[np.arange(len(xy)), n]
+
     def at(self, s, u=0.0) -> np.ndarray:
         """The world places (n, 2) of ``s`` and ``u``."""
         s, u = np.broadcast_arrays(np.asarray(s, np.float64), np.asarray(u, np.float64))
@@ -158,6 +179,31 @@ def stations(line: Line, step: float = 0.25, most: int = MOST) -> np.ndarray:
     return np.linspace(0.0, line.length, n + 1)
 
 
+def fan(line: Line, s_at, most: float) -> tuple:
+    """((n, 2) which way "towards the one who looks" is at every station, how far one can go that way – ``most`` at most –
+    before the ground there belongs to another place of the line). Inside a bend the ways to the viewer run together: a strip
+    drawn wider than the bend's radius folds over itself, and nothing can be cut with it."""
+    s_at = np.asarray(s_at, np.float64)
+    e = 2.0 * STEP                                                    # (the pieces' own directions jump at every corner)
+    d = line.at(np.minimum(s_at + e, line.length)) - line.at(np.maximum(s_at - e, 0.0))
+    d /= np.maximum(np.hypot(*d.T), 1e-9)[:, None]
+    hand = float(np.sign(line.dir[0, 0] * line.left[0, 1] - line.dir[0, 1] * line.left[0, 0]))
+    side = np.stack([-d[:, 1], d[:, 0]], 1) * hand
+    far = np.full(len(s_at), float(most))
+    if len(line.dir) < 2 or most <= 1.0:
+        return side, far
+    k = np.unique(np.linspace(0, len(s_at) - 1, min(len(s_at), 400)).round().astype(int))
+    u = np.geomspace(1.0, most, max(int(math.log(most) / math.log(1.12)), 1) + 1)
+    p = line.at(s_at[k])[:, None] + side[k][:, None] * u[None, :, None]
+    got = line.to_su(p.reshape(-1, 2))[:, 0].reshape(len(k), len(u))
+    longest = float(np.minimum(line.long, 4.0 * STEP).max())
+    off = np.abs(got - s_at[k][:, None]) > longest + 0.02 * u[None]
+    free = np.where(off.any(1), 0.85 * u[np.maximum(off.argmax(1) - 1, 0)], most)
+    few = np.concatenate([free[:1], free, free[-1:]])
+    free = np.minimum(np.minimum(few[:-2], few[2:]), free)
+    return side, np.interp(s_at, s_at[k], free)
+
+
 # ---------------------------------------------------------------------------------------------------- what is dug
 
 def underside(x, z) -> tuple:
@@ -176,21 +222,39 @@ def underside(x, z) -> tuple:
     return q[:, 0], q[:, 1]
 
 
+def _low_ones(x, z, bins: int = 48) -> np.ndarray:
+    """Which of many points can be on ``underside``: those not above the lower edge of a few of them (nothing is lost: a point
+    above the lower edge of some is above that of all)."""
+    lo, far = float(x.min()), float(np.ptp(x))
+    if len(x) < 200 or far < 1e-9:
+        return np.arange(len(x))
+    b = np.minimum(((x - lo) * (bins / far)).astype(np.int64), bins - 1)
+    least = np.full(bins, np.inf)
+    np.minimum.at(least, b, z)
+    some = np.flatnonzero((z == least[b]) | (x == lo) | (x == x.max()))
+    ex, ez = underside(x[some], z[some])
+    return np.flatnonzero(z <= np.interp(x, ex, ez) + 1e-9)
+
+
 def digging(line: Line, s_at, tops, hull, places) -> tuple:
     """(low, reached): the lowest height the digging part comes to at every station over all pictures – nowhere over
     ``tops``, the ground before –, and per picture how far the slot is finished (m along the line; ``NOWHERE`` before it
-    is). ``hull`` (n, 3) = the corners of the part's convex shape in its own axes, ``places`` (pictures, 4, 4)."""
+    is). ``hull`` (n, 3) = the corners of the part's convex shape in its own axes – (pictures, n, 3) for one that changes: a
+    boom that slides out –, ``places`` (pictures, 4, 4)."""
     s_at, tops = np.asarray(s_at, np.float64), np.asarray(tops, np.float64)
-    low, when = tops.copy(), np.full(len(s_at), -1)
+    low, noted, when = tops.copy(), tops.copy(), np.full(len(s_at), -1)
     hull, places = np.asarray(hull, np.float64), np.asarray(places, np.float64)
     step = float(s_at[1] - s_at[0]) if len(s_at) > 1 else 1.0
     was = None
+    high = tops.max()
     for k, M in enumerate(places):
-        w = hull @ M[:3, :3].T + M[:3, 3]
-        if w[:, 2].min() > tops.max():                                # (it is up in the air)
+        w = (hull if hull.ndim == 2 else hull[k]) @ M[:3, :3].T + M[:3, 3]
+        if w[:, 2].min() > high:                                # (it is up in the air)
             was = None
             continue
-        x, z = underside(line.to_su(w[:, :2])[:, 0], w[:, 2])
+        x, z = line.along(w[:, :2]), w[:, 2]
+        few = _low_ones(x, z)
+        x, z = underside(x[few], z[few])
         now = np.interp(s_at, x, z, left=np.inf, right=np.inf)
         if len(x) == 1:
             now[int(np.argmin(np.abs(s_at - x[0])))] = z[0]
@@ -200,7 +264,8 @@ def digging(line: Line, s_at, tops, hull, places) -> tuple:
                 now = np.minimum(now, np.interp(s_at - (1 - f) * (was[0] - x[0]), x, z + (1 - f) * (was[1] - z.min()),
                                                 left=np.inf, right=np.inf))
         was = (x[0], z.min())
-        when[now < low - 0.004] = k
+        more = now < noted - 0.004                                    # (since the last time noted, not since the last picture: a tool
+        when[more], noted[more] = k, now[more]                        # that sinks 2 mm a picture was never noted, its slot there at once)
         low = np.minimum(low, now)
     dug = low < tops - 0.02
     if not dug.any():

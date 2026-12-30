@@ -6,6 +6,7 @@ The plain rules first (core/libraries.py, core/locations.py), then the Blender s
 
 import json
 import os
+import threading
 import zipfile
 
 import pytest
@@ -336,10 +337,23 @@ def _library(app, tmp_path, name="Supplier"):
 
 
 @needs_bpy
-def test_mine_has_the_two_folders(app, tmp_path):
+def test_mine_has_the_two_folders(app, tmp_path, monkeypatch):
     from fresing_render.blender import locations
-    for k, sub in (("environments", "Environments"), ("props", "Props")):
-        assert [os.path.basename(p) for p in locations.paths(k)] == [sub]
+    # Hold a redundant disk check until after the first list, as on a busy PC.
+    release = threading.Event()
+
+    def slow(path):
+        release.wait(5)
+        return os.path.isdir(path)
+
+    monkeypatch.setattr(locations.REACH, "_look", slow)
+    try:
+        for k, sub in (("environments", "Environments"), ("props", "Props")):
+            folder = tmp_path / "Docs" / "Fresing Render" / "Library" / sub
+            assert folder.is_dir()
+            assert locations.paths(k) == [str(folder)]
+    finally:
+        release.set()
 
 
 @needs_bpy

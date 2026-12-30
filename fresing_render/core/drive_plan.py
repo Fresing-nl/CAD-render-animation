@@ -994,7 +994,8 @@ def _piloted(p: Piece, ctx: Ctx):
         ctx.notes.append(ctx.tag + f"it cannot keep to the angle asked everywhere: it turns up to {math.degrees(turned_off):.0f}° away from it.")
     rows = log.done(s, Controls(), along, off)
     far = np.abs(rows.a[:, R["off"]])
-    ctx.notes.append(ctx.tag + f"it keeps within {D.length_text(far.max())} of the path (on average {D.length_text(far.mean())}).")
+    if far.max() > D.tolerance(model):                             # (less nobody sees on a thing of this size)
+        ctx.notes.append(ctx.tag + f"it keeps within {D.length_text(far.max())} of the path (on average {D.length_text(far.mean())}).")
     ctx.state = s
     return [rows]
 

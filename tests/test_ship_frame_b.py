@@ -74,6 +74,8 @@ def test_names_lie_on_the_plating(part):
         names = [q for q in m.parts if q.name in ("NAME", "DRAUGHT MARKS")]
         assert names, design
         tree = fit.tree_of(*m.hull) if m.hull and p.module.family != "tube" else None         # (the rubber tube is no part of it)
+        plate = [q for q in m.parts if q.name in ("BULWARK", "BULWARK HULL")]                 # (a bulwark that stands free is plating too)
+        also = fit.tree_of(np.concatenate([q.V for q in plate]), np.concatenate([q.T + sum(len(r.V) for r in plate[:k]) for k, q in enumerate(plate)])) if plate else None
         for q in names:
             e = np.linalg.norm(q.V[q.T] - q.V[q.T[:, (1, 2, 0)]], axis=2)
             assert e.max() < 2.2, (design, q.name, e.max())
@@ -82,6 +84,8 @@ def test_names_lie_on_the_plating(part):
                 if off >= .05:                                         # (find_nearest is centimetres off on long thin triangles: ask straight at the plate)
                     hits = [tree.ray_cast([v[0], v[1] + d, v[2]], [0, -d, 0])[0] for d in (-1, 1)]
                     off = min([abs(h[1] - v[1]) for h in hits if h is not None], default=off)
+                if off >= .05 and also:
+                    off = min(off, also.find_nearest(v)[3])
                 assert off < .05, (design, q.name, v)
 
 

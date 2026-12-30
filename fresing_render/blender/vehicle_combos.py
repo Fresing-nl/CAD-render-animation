@@ -329,9 +329,18 @@ def _swap(scene, root, new) -> None:
             new.parent_vertices = root.parent_vertices
             new.matrix_parent_inverse = root.matrix_parent_inverse
         new.matrix_basis = root.matrix_basis
+        # An empty's visibility is not inherited by its meshes. Follow the animated
+        # switch in both directions, including when we coupled on a hidden frame.
+        animated = {path for path in ("hide_render", "hide_viewport") if vehicles._moves(root, path)}
         for o in vehicle_loads.split(new)[0]:
-            if root.hide_render:
-                o.hide_render = True
+            for path in ("hide_render", "hide_viewport"):
+                if o != new and path in animated and not vehicles._moves(o, path):
+                    driver = o.driver_add(path).driver
+                    driver.type = "AVERAGE"
+                    target = driver.variables.new().targets[0]
+                    target.id, target.data_path = new, path
+                elif getattr(root, path):
+                    setattr(o, path, True)
             for col in list(o.users_collection) if cols else ():
                 col.objects.unlink(o)
             for col in cols if o != new else ():
@@ -349,31 +358,11 @@ def _swap(scene, root, new) -> None:
 
 def _keys_over(old, new) -> None:
     """The keys, the drivers and the tracks of ``old`` on ``new`` too."""
-    a = old.animation_data
-    if a is None:
+    if old.animation_data is None:
         return
-    b = new.animation_data_create()
-    for t in a.nla_tracks:
-        track = b.nla_tracks.new()
-        for s in t.strips:
-            if s.type != "CLIP" or s.action is None:
-                continue
-            strip = track.strips.new(s.name, int(s.frame_start), s.action)
-            for p in ("action_slot", "action_frame_start", "action_frame_end", "scale", "repeat", "frame_start_raw", "frame_end_raw", "extrapolation", "blend_type",
-                      "use_auto_blend", "blend_in", "blend_out", "use_reverse", "mute", "influence"):
-                setattr(strip, p, getattr(s, p))
-        for p in ("name", "mute", "lock"):
-            setattr(track, p, getattr(t, p))
-        if t.is_solo:
-            track.is_solo = True
-    if a.action is not None:
-        b.action = a.action
-        if a.action_slot is not None:
-            b.action_slot = a.action_slot
-    for p in ("action_extrapolation", "action_blend_type", "action_influence", "use_nla"):
-        setattr(b, p, getattr(a, p))
-    for d in a.drivers:
-        b.drivers.from_existing(src_driver=d)
+    # Blender copies the complete AnimData, including strip control curves, modifiers and drivers.
+    with bpy.context.temp_override(active_object=old, selected_editable_objects=[old, new]):
+        bpy.ops.object.make_links_data(type="ANIMATION")
 
 
 def meshes(top) -> list:
@@ -462,7 +451,15 @@ def why_not(scene, puller_rig, trailer_rig) -> str:
         s = np.linalg.norm(np.array(logic.world(rig.top), float)[:3, :3] @ np.array(VR.frame(rig), float)[:3, :3], axis=0)
         if np.abs(s - 1.0).max() > 2e-3:
             return f"'{rig.name}' is scaled in the scene: two vehicles are coupled at their own size"
-    return C.meets(coupling(puller_rig), hitch(trailer_rig), puller_rig.name, trailer_rig.name)
+    why = C.meets(coupling(puller_rig), hitch(trailer_rig), puller_rig.name, trailer_rig.name)
+    from . import vehicles
+    from ..core.vehicles import trailer_space
+    if not why and vehicles.is_vehicle(puller_rig.top) and vehicles.is_vehicle(trailer_rig.top):
+        a, b = vehicles.spec(puller_rig.top), vehicles.spec(trailer_rig.top)
+        da, db = vehicles.SP.design_of(a), vehicles.SP.design_of(b)
+        if a["kind"] == "truck" and da and da.frame and db and db.frame and (vehicles.SP.trait(b, "hitch") or (None,))[0] == "fifth_wheel":
+            return trailer_space.pin_limit(da.frame.layout(a), db.frame.layout(b))
+    return why
 
 
 def _up(scene, ob) -> list:

@@ -9,7 +9,7 @@ from ..core import drive_models, drive_take
 from ..core.words import plural
 from . import drive as DR
 from . import drive_dots as DD
-from . import ops_test_drive, units_fields, vehicle_drive
+from . import drive_sea, ops_test_drive, units_fields, vehicle_drive
 from .ui import _Panel, big, gap, header_status, hint, list_rows, split_props, steps, where, wrap
 
 
@@ -31,10 +31,24 @@ class FRESING_MT_drive_kind(bpy.types.Menu):
     bl_label = "Kind of vehicle"
 
     def draw(self, context):
+        sea = drive_sea.at_sea(context.scene)
+        if sea:
+            self.layout.menu("FRESING_MT_drive_vessel", icon="MOD_OCEAN")
         for kind in drive_models.for_all():
+            if kind == drive_sea.KIND:
+                continue
             for preset in drive_models.presets(kind):
                 op = self.layout.operator("fresing.drive_kind", text=preset or drive_models.title(kind))
                 op.kind, op.preset = kind, preset
+
+
+class FRESING_MT_drive_vessel(bpy.types.Menu):
+    bl_label = "Vessel"
+
+    def draw(self, context):
+        for preset in drive_models.presets(drive_sea.KIND):
+            op = self.layout.operator("fresing.drive_kind", text=preset)
+            op.kind, op.preset = drive_sea.KIND, preset
 
 
 class FRESING_PT_drive(_Panel, bpy.types.Panel):
@@ -109,8 +123,13 @@ class FRESING_PT_drive(_Panel, bpy.types.Panel):
         col.prop(item, "speed_shown", text=f"Speed ({unit})")
         if drive.kind == "glide":
             units_fields.prop(col, item, "radius", "Bend radius")
-        col.prop(item, "ride", text="On the ground")
-        layout.operator("fresing.drive_front", icon="LOOP_BACK")
+        land = drive.kind != drive_sea.KIND                            # (a vessel floats; her bow is set in Vessel motion)
+        row = col.row()
+        row.enabled = land
+        row.prop(item, "ride", text="On the ground")
+        row = layout.row()
+        row.enabled = land
+        row.operator("fresing.drive_front", icon="LOOP_BACK")
 
         # -- the picked dot (always drawn, so nothing moves when one is clicked)
         gap(layout)
@@ -187,5 +206,5 @@ def draw_step(context, box, col, scene, a, b) -> None:
     hint(box, context, vehicle_blur.why(scene, item, animation.fps_of(a)), inset=12)
 
 
-CLASSES = (FRESING_UL_drives, FRESING_UL_drive_takes, FRESING_MT_drive_kind)
+CLASSES = (FRESING_UL_drives, FRESING_UL_drive_takes, FRESING_MT_drive_vessel, FRESING_MT_drive_kind)
 PANELS = (FRESING_PT_drive,)

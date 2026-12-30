@@ -1468,6 +1468,7 @@ def apply(st: Stop, scene=None) -> list[str]:
             return [f"the animation '{st.animation}' is missing"]
         s.animations_index = list(s.animations).index(a)
         if s.anim_baked != a.name:
+            states.remember_seen(scene)         # (what the set's last stop left is no change of the user's: no note of it)
             r = animation.bake(scene, a)
             from . import paths_sea                 # (task 0531: the moving model's 0.5 m sheave under its cable's
             warnings += paths_sea.without_default_mbr(r["warnings"])   # 10 x Ø MBR – the stop sea_bends shows it)

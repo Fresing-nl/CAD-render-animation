@@ -400,7 +400,7 @@ templates, rule sets, workspaces, brand kits, lifting equipment, sea presets, ve
   sub-folders as before); nothing is moved.
 - **Environments** (a `.blend` with one collection – a yard, a workshop, a quay the machine stands in) and **Props**
   (a `.blend` with objects – things for scale) are two kinds of their own: `…\Library\Environments` and
-  `…\Library\Props` are made at the next start, nothing else moves. Each such folder is also a Blender **asset
+  `…\Library\Props` are ready to use as soon as the app makes them at the next start. Nothing moves. Each such folder is also a Blender **asset
   library** ("Fresing Mine Props" …), so Blender's own Asset Browser sees the files in it that carry an asset mark.
   Items you add with [+ Add my own…](#add-my-own) or **Keep…** each get a folder of their own with an `asset.json` beside
   them – where they came from and their licence (a company can search its share for `"pass_on": false`).

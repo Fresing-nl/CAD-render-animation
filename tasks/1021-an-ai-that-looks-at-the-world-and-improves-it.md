@@ -1,0 +1,64 @@
+# 1021 – An AI that looks at the generated world and improves it
+
+**Started by:** owner, 30 Dec 2026: "Connect AI to it and have it look at the results and edit it using the Fresing tools. It will look at the generated results and edit the world, maybe place different material on a building to make it fit the actual real building, other objects and such."
+**Goes on from:** 0774 and 0780 (the helper's tools and their cards: built), 0776 – 0779 (review), 0781 and 0782 (the link to the user's own AI app), 1020 (the world without AI, and its check).
+
+## How it works, in one picture
+
+**look → compare → propose → check → look again.** The AI gets small pictures from good places and a list of what stands there; beside it, when there is one, a photo of the real place. It answers only with the app's own tools: "this house: brick, dark red, roof slate, three storeys". **The app** does the work, checks it (1020a), shows before and after. The user takes all, some, or none.
+
+## Decided by the lead (the owner may still change it)
+
+1. **It edits, it does not generate.** No picture or shape made by an AI goes into the world; only pieces, looks and numbers the app has. So everything stays editable, sharp at any distance and Fresing's own.
+2. **Edits are a layer of their own** over the made place, one row each: which piece (a name that lasts), what, from, to, why, how sure, which run. Make the place again: they are laid on again; what no longer fits is named. One run can be taken back whole.
+3. **Two ways, his choice for each run** (0774's levels): every step on a card, or "stops when in doubt". A limit for rounds, changes and pictures, shown before it starts.
+4. **The project's AI level holds:** No AI · Text only · Text and pictures. Looking needs pictures. A customer's model is never in the picture without that level: a tick "hide my model" is on from the start.
+5. **No key in the app:** the user's own AI app through 0781 / 0782. **Until that is there, the workbench** (c): a worker chat plays the AI on a project file and hands back a list of edits that the app opens as cards.
+6. **What the real place looks like** comes only from sources whose terms allow it: the user's own photos, the photo from above (0863f), open pictures with a free licence. **Not** street pictures of map services whose terms forbid it; p reads the terms.
+7. An AI's word is a guess: each edit says "seen on photo", "from above", "usual here". Never told as measured.
+
+| Part | What | Model · effort | Starts when |
+| --- | --- | --- | --- |
+| **p** | Tried by hand first: what an AI sees, what it changes well, where it is wrong; sources of photos and their terms (findings only) | GPT-6.3 Astra · High | **now** |
+| **a** | The edits as a layer, and the world's tools (no Blender) | Opus · High | **now**, from 0863c's finished branch |
+| **b** | In Blender: the tools on the open place, the looking, cards on the map | Opus · High | a; 0863d, f, 0820c, 1015a on `main` |
+| **c** | The workbench, and the proof with a real model on five places | Opus · High | b, 1020a |
+| **d** | The page "Improve with AI" in the app | Opus · High | c; 0781 on `main` |
+
+---
+
+# 1021p – Tried by hand first (findings only)
+
+**Who:** second AI · no code changed, no branch · **File:** `tasks/1021/REF-ai-eye.md`, to `main` with `[skip ci]` early and again as it grows
+You are the AI this is about. Take 0863c's branch in a detached copy, make six invented places (`tools/make_test_places.py`), take pictures.
+1. **Look:** from which places, how many pictures, how large, with which list beside them, do you see the most for the least? Try 1, 4, 9 and 16 pictures of 512 and 1,024 pixels; from above, from the street, a row of fronts taken flat. What do you miss, what do you see that is not there?
+2. **Compare:** make one place twice, the second time with 30 known differences (storeys, roof, wall, colour, windows, trees, fences, things). The first plays "generated", the pictures of the second play "the real photo". Find and name the differences **as edits**. How many right, wrong, missed, by kind and by picture? Three places, all rows shown.
+3. **Improve without a photo:** 20 edits for each of the six places that make it look more real. Do them by hand through the app's functions, look again, and say honestly which helped. **Another agent that does not know which is which** picks the better picture of each pair.
+4. **When to stop:** does round 2, 3, 4 still help, or does it turn in circles?
+5. **The words of the tools:** a list of 15 – 25 tools with name, arguments and the sentence a model reads, from what you needed and used. 0750 found that these sentences steer the model more than anything else.
+6. **Photos of real places:** which sources may be shown to an AI and used to change a model that is sold as a picture? User's photos, national photo from above, Mapillary, KartaView, Wikimedia Commons, Google and Apple street pictures, city archives. **Read each one's terms at the source;** opened or not opened; yes, no, or "ask". Faces and number plates.
+7. Pictures, words and rounds for one village: the size of it, for a user on a Claude or ChatGPT plan. Measured or guess.
+
+# 1021a – The edits as a layer, and the world's tools
+
+**Who:** worker · **Status:** open – can start · **Branch:** the session's, from 0863c's finished branch `claude/exciting-shannon-ssw60e`
+**Area:** new `core/world_edits.py`, new `core/world_tools.py`, tests, `tasks/1021/WORLD-API.md`. Pure Python; no version (`--no-version`). **Not:** `helper_tools.py` beyond the one line with which it finds the new tools; `make_place.py`, `place_fit.py`, `real_*.py` (five tasks work there): what you need there goes as a list into the note for b.
+
+**First, within the first third: `WORLD-API.md` on `main` (`[skip ci]`).**
+1. **Names that last:** every house, street, tree group, fence, yard and thing of a place gets a name from what it is and where it lies (map number, else outline and place), the same after "Make again", after a reload and when its neighbour is deleted. Two that are alike and near: told apart, or said that it cannot be done.
+2. **The layer:** rows as in "Decided" 2; to data and back; laid over a place in a fixed order; what the user changed by hand **always wins** over an AI's row; taken back by run, by kind, one by one; a row whose piece is gone or has changed is kept aside and named.
+3. **What can be edited** (the first lot): of a building – style and kind (1018's names, `tasks/1018/BUILDING-API.md`; until they are in: 0863c's plain houses), storeys, roof kind and pitch, wall and roof look with colour, window rhythm, shop front, age and care; of the ground – kind, wear; of a street – surface, markings, things along it; plants – kind, height, density, take one away; things – put, move, turn, take away; fences and hedges; **an area made again with another number.** Not: heights of the ground, the way of a street, water: later.
+4. **The tools** in 0774's form (`READ`, `TRY`, `CHANGE`; strict arguments; proposals): what is this place · what stands near a point, along a street, in a picture's view · one building in words with sure / guess · which styles, looks and things there are and fit here · look (place, direction, size; the picture itself is b's) · what the world check says (1020a's list; an empty stand-in until it is there) · the changes of point 3 · **the same change for many** ("all houses of this street") as one proposal · what became of it · take back. Names and sentences from 1021p's file when it is there.
+5. **Guarded:** every change goes through the place's own rules (nothing in a street, a door that can be reached). Refused with a sentence and what would fit. At most so many changes a call; nonsense, unknown names, 10,000 rows, endless loops.
+6. **The list as a file** (`.frworld`, plain text): the workbench's way back; checked as if from a stranger.
+
+**An independent tester** (a subagent that did not write it): places made again with changed maps, 5,000 rows by chance, a hostile list.
+**Done when:** note, tests · the names stay for 0863a's six places under 200 small changes of the map · 1,000 edits laid over 1 km² of town in under 1 s · one green `[full run]`, report, queue.
+
+# 1021b, c, d
+
+Briefed by the lead when they can start. **c's proof:** a real model improves five invented places from a list of known differences and from nothing; an agent that knows nothing picks the better of each pair; the owner sees before and after on one page, with what it cost in pictures and minutes.
+
+---
+
+## Reports

@@ -381,3 +381,51 @@ def test_a_made_chain_with_one_tick_while_its_boom_tilts_and_slides_out(tmp_path
     assert not r.refused and not r.fault
     held = sum(int((t[3] != 0).sum()) for t in r.sim.f.slots.values()) * r.sim.f.cell ** 2
     assert held > 0.7                                                                      # m2 of open slot
+
+
+def test_1000i_set_down_over_a_slot():
+    from test_lifting_rigging import _crane
+    from fresing_render.blender import build, lifting, lifting_landing as landing
+
+    tool = blade(slot_hold=30.)
+    sc = bpy.context.scene
+    bpy.ops.mesh.primitive_cube_add(size=.2, location=(1, 0, .1))
+    part = bpy.context.object
+    part[build.PROP_KIND] = "part"
+    load = lifting.new_load(sc, [part], "Cube")
+    crane = _crane(sc, at=(1, 8, 0))
+    bpy.context.view_layer.update()
+
+    def check():
+        it = landing._Load(sc, crane, load, legs=False)
+        return landing._look(it, landing._Under(sc, load), np.eye(4))
+
+    before = check()
+    assert abs(before["gap"]) < .01
+    data = {"put": {"poses": [[1, 0, 0, 0, 0, 0, 0]], "look": dict(before, what=None)}}
+    assert not landing._look_at(sc, crane, load, data, "put", 100)
+    dig(tool, to=4., deep=4., step=.5)
+    assert check()["gap"] == pytest.approx(4, abs=.05)
+    assert "above" in landing._look_at(sc, crane, load, data, "put", 100)[0]["words"]
+
+
+def test_1000i_dust_follows_camera_on_same_frame():
+    from types import SimpleNamespace
+    from fresing_render.blender import soil_air
+    from fresing_render.core import soil_air as air
+
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    sc.fresing.soil.dust = 50
+    bpy.ops.object.camera_add(location=(0, 0, 3))
+    sc.camera = bpy.context.object
+    dust = soil_air.Dust(sc, "Dry sand")
+    born = {0: np.array([[0, 0, .2, .05, 1], [32, 0, .2, .05, 2]], np.float32)}
+    dust.air = air.Air("Dry sand", 25., born, water=None, dust=50., sight=2.)
+    run = SimpleNamespace(shift=lambda: .05)
+    for x in (0, 32, 0):
+        sc.camera.location.x = x
+        bpy.context.view_layer.update()
+        dust.draw(sc, run, 0, True)
+        left = dust.ob.location.x
+        assert left <= x < left + air.MOST * dust.ob.scale.x

@@ -42,6 +42,7 @@ import zipfile
 from dataclasses import dataclass, field
 
 from . import assets_pack as ap
+from .picture_file import _NO_FLUSH
 from .repo import REPO as _REPO                         # task 0384
 
 LISTING = "assets.json"
@@ -54,7 +55,7 @@ PART = ap.FOLDER + ".part"                    # unpacking, + "-<process>" (a fol
 COPYING = ".fresing-part"                     # ending of an own file while it is copied (then renamed)
 PART_RE = re.compile(re.escape(PART) + r"(-\d+)?")      # only this name is an unpack folder of ours
 READY = "fresing_ready.json"                  # written into NEW once every file is checked: {"version", "sha256", "files": pack.json's}
-UNPACKING = "fresing_unpacking.txt"           # in PART while it is unpacked: the names the zip holds, a tab, the size
+UNPACKING = "fresing_unpacking.txt"           # in PART while it is unpacked: the zip's files – name, size, (time), sha256, by tabs
 OWN_DIR = "Own files from Fresing Assets"     # Documents\Fresing Render\<this>: own files the uninstaller keeps
 VERSION_RE = re.compile(r"^\d+\.\d+\.\d+$")
 SHA_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -72,7 +73,7 @@ TEXT_NOT_INSTALLED = "This copy of Fresing Render was not installed with Install
 TEXT_ENV = "The Fresing assets pack is set by FRESING_ASSETS (tests, developers): nothing is offered"
 TEXT_STAGED = "Fresing assets {version} is ready: it is put in place when you start Fresing Render again"
 TEXT_SWAPPED = "Fresing assets {version} is in place (it was downloaded last time)"
-TEXT_DAMAGED = ("The downloaded Fresing assets {version} cannot be used ({why}) and was removed: nothing else changed. "
+TEXT_DAMAGED = ("The downloaded Fresing assets {version} cannot be used ({why}) and was removed: the pack in use stays. "
                 "Download it again")
 TEXT_STAYS = "{n} of yours stay{s} in {folder}: {names}"
 
@@ -335,29 +336,34 @@ def _clear(root: str, goes: dict, look: Look, last: tuple = ()) -> bool:
     return not os.path.lexists(root)
 
 
-def _sizes_in(path: str) -> dict | None:
-    """{name, lower-case: size} of an unpack folder's own list (None: no list, or it cannot be read)."""
+def _list_in(path: str) -> dict | None:
+    """{name, lower-case: its entry (bytes, sha256)} of an unpack folder's own list. None: no list, it cannot be read, or it
+    has no checksums (written before task 0990a) – a size alone does not say whose a file is."""
     try:
         with open(path, encoding="utf-8") as f:
             rows = [line.rstrip("\n").split("\t") for line in f if line.strip()]
     except (OSError, UnicodeDecodeError):
         return None
-    return {r[0].lower(): int(r[1]) for r in rows if len(r) > 1 and r[1].isdigit()} or None
+    return {r[0].lower(): {"bytes": int(r[1]), "sha256": r[3]} for r in rows if len(r) > 3 and r[1].isdigit()} or None
 
 
-def _clear_part(part: str, cur: str = "") -> bool:
-    """Clear an unpack folder: the files its own list says the zip holds; without that list the files that are as its
-    pack.json says. Something else in it goes to the pack in use ``cur``, or stays. True when the folder is gone."""
+def _clear_part(part: str, cur: str = "", came: list | None = None) -> bool:
+    """Clear an unpack folder: the files that are, by their checksum, what its own list says the zip holds; without that list
+    the files that are as its pack.json says. Something else in it goes to the pack in use ``cur`` (its names there are added
+    to ``came``), or stays. True when the folder is gone."""
     if not os.path.lexists(part):
         return True
-    if not os.path.isdir(part) or _is_link(part):
+    if not os.path.isdir(part) or _is_link(part) or cur and _overlap(part, cur):
         return False
-    look, sizes = _look(part), _sizes_in(os.path.join(part, UNPACKING))
-    own = own_files(part, look) if sizes is None else [
-        f for f, s in look.files.items() if not _mine(f) and (s is None or sizes.get(f.lower()) != s[0])]
+    look, listed = _look(part), _list_in(os.path.join(part, UNPACKING))
+    own = own_files(part, look) if listed is None else [
+        f for f in look.files if not _mine(f) and not _as_listed(_full(part, f), listed.get(f.lower()))]
     goes = {f: s for f, s in look.files.items() if f not in set(own)}
     if own and cur and os.path.isdir(cur):
-        goes.update(_carry(part, cur, own, [])[2])
+        done, _failed, safe = _carry(part, cur, own, [])
+        goes.update(safe)
+        if came is not None:
+            came += done
     return _clear(part, goes, look, last=(UNPACKING, ap.PACK_JSON))
 
 
@@ -398,9 +404,16 @@ def stage(zip_path: str, install_dir: str, want: dict, app_version: str, progres
         try:
             with zipfile.ZipFile(zip_path) as zf:
                 members = _safe_names(zf)
+                rows = []                                     # what tells the zip's files from the user's after a stop
+                for info, rel, is_dir in members:
+                    go_on()
+                    if not is_dir:
+                        with zf.open(info) as src:
+                            rows.append(f"{rel}\t{info.file_size}\t\t{hashlib.file_digest(src, 'sha256').hexdigest()}\n")
                 os.makedirs(part, exist_ok=True)
-                with open(os.path.join(part, UNPACKING), "w", encoding="utf-8") as f:
-                    f.write("".join(f"{rel}\t{info.file_size}\n" for info, rel, is_dir in members if not is_dir))
+                with open(os.path.join(part, UNPACKING), "w", encoding="utf-8", newline="\n") as f:
+                    f.write("".join(rows))
+                    _flush(f)                                 # (on the disk before the first file is)
                 for info, rel, is_dir in members:
                     go_on()
                     dest = os.path.join(part, *rel.split("/"))
@@ -538,17 +551,48 @@ def _same(a: str, b: str) -> bool:
         return False
 
 
-def _place_for(src: str, want: str) -> tuple[str, bool]:
-    """(the path ``src`` goes to, it is there already): ``want``, or with " (own)", " (own 2)" … before its ending
-    when another file has the name – never one that is in use."""
-    stem, ext = os.path.splitext(want)
-    to, n = want, 0
-    while os.path.lexists(to):
-        if _same(src, to):
-            return to, True
-        n += 1
-        to = f"{stem} (own{'' if n == 1 else f' {n}'}){ext}"
-    return to, False
+def _overlap(a: str, b: str) -> bool:
+    """The two folders are one, or one lies in the other, once every link is followed."""
+    a, b = (os.path.join(os.path.normcase(os.path.realpath(p)), "") for p in (a, b))
+    return a.startswith(b) or b.startswith(a)
+
+
+def _is_copy(src: str, to: str) -> bool:
+    """``to`` is a file of its own with the content of ``src`` – not a link, not another name of ``src`` itself."""
+    try:
+        return not _is_link(to) and not os.path.samefile(src, to) and _same(src, to)
+    except OSError:
+        return False
+
+
+def _place_for(src: str, root: str, rel: str) -> tuple[str, bool]:
+    """(the path in ``root`` that ``src`` goes to as ``rel``, a copy of it is there already): with " (own)", " (own 2)" …
+    in the name where something else has it – a file that is another one, and for a folder on the way anything that is no
+    folder, or a link (task 0990a: what lies behind a link may be ``src`` itself)."""
+    at, names = root, rel.split("/")
+    for i, name in enumerate(names):
+        folder = i < len(names) - 1
+        stem, ext = (name, "") if folder else os.path.splitext(name)
+        to, n = os.path.join(at, name), 0
+        while os.path.lexists(to):
+            if folder and os.path.isdir(to) and not _is_link(to):
+                break
+            if not folder and src and _is_copy(src, to):
+                return to, True
+            n += 1
+            to = os.path.join(at, f"{stem} (own{'' if n == 1 else f' {n}'}){ext}")
+        at = to
+    return at, False
+
+
+def _flush(f) -> None:
+    """What was written to ``f`` is on the disk (a power cut a moment later leaves it whole)."""
+    f.flush()
+    try:
+        os.fsync(f.fileno())
+    except OSError as e:
+        if e.errno not in _NO_FLUSH:                          # (a share that knows no flush)
+            raise
 
 
 def _copy_whole(src: str, dest: str, tries: int = 5) -> tuple:
@@ -562,6 +606,9 @@ def _copy_whole(src: str, dest: str, tries: int = 5) -> tuple:
             os.makedirs(os.path.dirname(dest), exist_ok=True)
             _remove(part)                                     # (one that was cut off; a read-only file's is read-only)
             shutil.copy2(src, part)
+            if os.access(part, os.W_OK):
+                with open(part, "rb+") as f:
+                    _flush(f)
             if was is None or not _same(src, part) or _stamp(src) != was:
                 raise PermissionError("not copied whole, or saved meanwhile")
             os.rename(part, dest)
@@ -574,25 +621,25 @@ def _copy_whole(src: str, dest: str, tries: int = 5) -> tuple:
 
 
 def _carry(old: str, new: str, own: list, links: list) -> tuple[list[str], list[str], dict]:
-    """(copied, not copied, {name: (size, time)} of the files of ``old`` that are in ``new`` now)."""
+    """(copied: their names in ``new``, not copied, {name: (size, time)} of the files of ``old`` that are in ``new`` now)."""
     done, failed, safe = [], [], {}
     for rel in own:
         src = _full(old, rel)
         was = _stamp(src)
-        dest, there = _place_for(src, _full(new, rel))
+        dest, there = _place_for(src, new, rel)
         try:
             if not there:
                 was = _copy_whole(src, dest)
-                done.append(rel)
+                done.append(os.path.relpath(dest, new).replace(os.sep, "/"))
             safe[rel] = was
         except OSError:
             failed.append(rel)
     for rel in links:
-        dest = _place_for("", _full(new, rel))[0]
+        dest = _place_for("", new, rel)[0]
         try:
             os.makedirs(os.path.dirname(dest), exist_ok=True)
             os.rename(_full(old, rel), dest)
-            done.append(rel)
+            done.append(os.path.relpath(dest, new).replace(os.sep, "/"))
         except OSError:
             failed.append(rel)
     return done, failed, safe
@@ -611,11 +658,14 @@ def _drop(old: str, cur: str) -> tuple[list[str], list[str]]:
     """Carry ``old``'s own files into ``cur`` and remove ``old``: the pack's files as they were at the one look, the user's as
     they were when they were copied. Nothing goes when a file could not be copied or a folder not be read (the next start
     tries again); without a pack ``cur`` the user's files stay where they are. pack.json goes last: a removal that was
-    stopped still tells them apart. A pack folder that is a link: its files are copied, only the link goes.
+    stopped still tells them apart. A pack folder that is a link: its files are copied, only the link goes. The two are one
+    folder, or one lies in the other (a link): no file goes.
     Returns (copied, what stays)."""
     if not os.path.isdir(old):
         return [], []
     link, look = _is_link(old), _look(old)
+    if os.path.isdir(cur) and _overlap(old, cur):
+        return [], [] if link and not _is_link(cur) and _remove(old) else ["."]
     own = own_files(old, look)
     goes = {f: s for f, s in look.files.items() if f not in set(own)}
     if os.path.isdir(cur):
@@ -645,6 +695,14 @@ def _stays(folder: str, names: list) -> str:
     more = f" and {len(names) - 5} more" if len(names) > 5 else ""
     n = f"{len(names)} file{'s' if len(names) != 1 else ''} or folder{'s' if len(names) != 1 else ''}"
     return TEXT_STAYS.format(n=n, s="" if len(names) != 1 else "s", folder=folder, names=", ".join(names[:5]) + more)
+
+
+def _came(names: list) -> str:
+    """The line about the user's files that moved to the pack in use, by the names they have there ('' = none)."""
+    if not names:
+        return ""
+    more = f" and {len(names) - 5} more" if len(names) > 5 else ""
+    return f"{len(names)} file{'s' if len(names) != 1 else ''} of yours came along: {', '.join(names[:5])}{more}"
 
 
 def _names(folder: str) -> list[str]:
@@ -684,38 +742,46 @@ def swap(install_dir: str, app_version: str) -> dict:
     the new one is in place. A swap that was stopped is finished or taken back first (task 0943)."""
     cur, new, old = (os.path.join(install_dir, n) for n in (ap.FOLDER, NEW, OLD))
     notes = []                                                # what stays beside the pack, in words
+    came = []                                                 # the user's files that moved into it
+
+    def put_away(folder):
+        done, stay = _drop(folder, cur)
+        came.extend(done)
+        notes.append(_stays(folder, stay))
+
+    def line(*first):
+        return " – ".join(filter(None, [*first, _came(came), *notes]))
     for n in _names(install_dir):
         if PART_RE.fullmatch(n):
             part = os.path.join(install_dir, n)               # an unpack that was cut off
-            if not _clear_part(part, cur) and os.path.isdir(part) and not _is_link(part):
+            if not _clear_part(part, cur, came) and os.path.isdir(part) and not _is_link(part):
                 left = _look(part)
                 notes.append(_stays(part, [f for f in left.files if not _mine(f)] + left.links + [u or "." for u in left.unread]))
     if os.path.isdir(old) and not os.path.lexists(cur):
         try:
             _replace(old, cur)                                # stopped between its two moves: the pack goes back
         except OSError as e:
-            return {"state": "later", "line": f"in use ({e.strerror or e})"}
+            return {"state": "later", "line": line(f"in use ({e.strerror or e})")}
     if os.path.isdir(old) and os.path.isdir(cur):
-        notes.append(_stays(old, _drop(old, cur)[1]))         # left from a swap whose clean-up was stopped or refused
+        put_away(old)                                         # left from a swap whose clean-up was stopped or refused
     if os.path.isfile(os.path.join(cur, READY)):
         _remove(os.path.join(cur, READY))
     v = staged(install_dir)
     if not v:
         if os.path.isdir(new):
-            notes.append(_stays(new, _drop(new, cur)[1]))     # not a complete, checked pack
-        return {"state": "none", "line": " – ".join(filter(None, notes))}
+            put_away(new)                                     # not a complete, checked pack
+        return {"state": "none", "line": line()}
     have = installed_version(cur)
     if not newer(v, have):
-        notes.append(_stays(new, _drop(new, cur)[1]))
-        return {"state": "dropped", "version": v, "line": " – ".join(filter(None, notes))}
+        put_away(new)
+        return {"state": "dropped", "version": v, "line": line()}
     if os.path.isdir(cur) and os.path.lexists(old):
         return {"state": "later", "version": v,
-                "line": " – ".join(filter(None, [f"{OLD} is still there (in use, or files of yours)"] + notes))}
+                "line": line(f"{OLD} is still there (in use, or files of yours)")}
     why = damage(new, app_version)
     if why:
-        notes.append(_stays(new, _drop(new, cur)[1]))
-        return {"state": "damaged", "version": v,
-                "line": " – ".join(filter(None, [TEXT_DAMAGED.format(version=v, why=why)] + notes))}
+        put_away(new)
+        return {"state": "damaged", "version": v, "line": line(TEXT_DAMAGED.format(version=v, why=why))}
     moved_old = False
     try:
         if os.path.isdir(cur):
@@ -728,16 +794,13 @@ def swap(install_dir: str, app_version: str) -> dict:
                 _replace(old, cur)                            # the pack in use goes back where it was
             except OSError:
                 pass
-        return {"state": "later", "version": v, "line": f"in use ({e.strerror or e})"}
+        return {"state": "later", "version": v, "line": line(f"in use ({e.strerror or e})")}
     try:
         os.remove(os.path.join(cur, READY))
     except OSError:
         pass
     carried, failed = _drop(old, cur) if moved_old else ([], [])
-    line = TEXT_SWAPPED.format(version=v)
-    if carried:
-        line += f" – {len(carried)} file{'s' if len(carried) != 1 else ''} of yours came along"
+    came += carried
     if failed:
         notes.append(_stays(old, failed))
-    line = " – ".join(filter(None, [line] + notes))
-    return {"state": "swapped", "version": v, "carried": carried, "failed": failed, "line": line}
+    return {"state": "swapped", "version": v, "carried": carried, "failed": failed, "line": line(TEXT_SWAPPED.format(version=v))}

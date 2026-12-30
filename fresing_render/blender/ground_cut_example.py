@@ -31,9 +31,9 @@ def add_joints(scene) -> list:
 def set_up(scene, length: float = 11.0) -> None:
     """The choices: the chain digs, the cable is what the depth line shows."""
     s = scene.fresing.ground_cut
-    s["digger"], s["length"] = named(scene, "CHAIN"), length
+    s.digger, s["length"] = named(scene, "CHAIN"), length
     s["staff_at"], s["mark_at"] = 28.0, 62.0                          # (both in the picture of ``camera_place``)
-    s["mark_part"], s["mark_text"] = named(scene, "CABLE 1"), "Cable"
+    s.mark_part, s["mark_text"] = named(scene, "CABLE 1"), "Cable"
     s.on = True
 
 

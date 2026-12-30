@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import glob
+import hashlib
 import json
 import os
 import re
@@ -132,16 +133,22 @@ FILE_LIST = "installer_files/fresing_render.files.txt"     # $ExtensionList in t
 
 
 def write_file_list(stage: str) -> str:
-    """The extension's own files with their sizes (task 0960): the installer and the uninstaller tell a file somebody put
-    into the extension's folder by it. In the extension itself, so it always fits the installed version. A copy goes beside Install.ps1, for an installed version that has none."""
-    rows = []
+    """The extension's own files with their sizes (task 0960) and, in remarks at the end, their checksums (0990a: the scripts
+    of an older version read the sizes only): the installer and the uninstaller tell a file somebody put into the extension's
+    folder, or saved over one of its files, by it. In the extension itself, so it always fits the installed version. A copy
+    goes beside Install.ps1, for an installed version that has none."""
+    rows, sums = [], []
     for base, _dirs, names in os.walk(stage):
         for n in names:
             full = os.path.join(base, n)
-            rows.append(f"{os.path.relpath(full, stage).replace(os.sep, '/')}\t{os.path.getsize(full)}")
+            rel = os.path.relpath(full, stage).replace(os.sep, "/")
+            with open(full, "rb") as fh:
+                sums.append((rel, hashlib.file_digest(fh, "sha256").hexdigest()))
+            rows.append(f"{rel}\t{os.path.getsize(full)}")
     path = os.path.join(stage, *FILE_LIST.split("/"))
     with open(path, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write("# the extension's own files and their sizes (tools/build_release.py)\n" + "\n".join(sorted(rows)) + "\n")
+        fh.write("# the extension's own files, their sizes and checksums (tools/build_release.py)\n" + "\n".join(
+            sorted(rows) + [f"#sha256\t{s}\t{rel}" for rel, s in sorted(sums)]) + "\n")
     return path
 
 

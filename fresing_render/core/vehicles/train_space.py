@@ -604,7 +604,7 @@ class Layout:
         inside = (a * a + p * p) / (8 * radius)
         return max(0.0, inside), max(0.0, *(self.off(e, radius) for e in ("front", "rear")))
 
-    def needs(self, radius: Optional[float] = None) -> float:
+    def required_width(self, radius: Optional[float] = None) -> float:
         """The width of the room it takes, the track's middle line in its middle, metres: in a bend its middle goes inwards, the ends of its bodywork outwards."""
         if radius is None:
             return self.outline(raised=False)[0]

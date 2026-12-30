@@ -168,7 +168,7 @@ class FRESING_PT_transporters(_Panel, bpy.types.Panel):
             r.operator("fresing.transporter_unload", text="", icon="X").index = i
         if not len(it.loads):
             hint(box, context, "Nothing yet: select a thing in the view")
-        lead = T.get(scene, it.with_) or it
+        lead = L.together(scene, it)[0]                                 # (its weight is the one that counts)
         got = _reading(scene)
         row = split_props(box)
         row.prop(lead, "load_t", text="Weight (t)")

@@ -81,9 +81,14 @@ fn(id="poses.exploded_views", order=850, task_ws=('animator', 'reviewer'), headl
    manual_estimate=("part", 20, "move each part out along its own direction"))   # task 0480c
 fn(id="poses.realistic", order=860, title="Realistic take-apart: each piece its own way out, in an order that works",
    family="motion", panel="TOPBAR_MT_fresing", button="fresing.xv_window", guide="realistic-take-apart",
-   tour=("exploded_realistic", "realistic_mill"), pccheck=("motion.realistic",), lesson="mill:14", since="0.2.402",
+   tour=("exploded_realistic", "realistic_mill", "lift_apart"), pccheck=("motion.realistic", "motion.apart_on_the_way"),
+   lesson="mill:14", since="0.2.402", changed="0.2.735",
    workspaces=("offshore", "product", "education"), short="Take apart",
-   manual_estimate=("part", 60, "find each part's way out and the order, then key each one"))   # task 0480i
+   manual_estimate=("part", 60, "find each part's way out and the order, then key each one"))   # task 0480i; 1000a: tested as it plays
+fn(id="poses.starts_with", order=865, short="Starts with", title="Starts with: the piece a realistic take-apart leaves standing "
+   "(step 1 of the assembly instructions)", family="motion", panel="TOPBAR_MT_fresing", button="fresing.xv_start",
+   guide="starts-with", tour=("lift_apart",), pccheck=("motion.apart_on_the_way",), since="0.2.735",
+   workspaces=("offshore", "product", "education"))   # task 1000a
 fn(id="poses.unscrew", order=870, short="Unscrew", title="Screws and nuts unscrew along their thread as an exploded view plays",
    family="motion", panel="TOPBAR_MT_fresing", button="fresing.xv_window", guide="unscrew-fasteners",
    tour=("bolts_unscrew",), pccheck=("motion.realistic",), since="0.2.449", changed="0.2.540",
@@ -214,6 +219,12 @@ fn(id="motion.drive_live_wheels", order=2329.5, task_ws=('animator', 'builder', 
    panel="FRESING_PT_drive", button="fresing.drive_live", text="Drive it yourself…", guide="drive-live-wheels",
    tour=("vehicle_drive_live",), pccheck=("motion.drive_live_wheels",), since="0.2.691",
    manual_estimate=("use", 600, "drive a box, build, look whether the wheels fit, and drive again"))
+# task 0843b
+fn(id="motion.drive_ship", order=2329.55, task_ws=('animator', 'builder', 'video'), short="Drive a ship", headline=True,
+   title="Drive a ship: along a line or with the arrow keys; her propellers, the white water and her wake follow", family="motion",
+   panel="FRESING_PT_drive", button="fresing.drive_kind", text="Drives as", guide="drive-ship",
+   tour=("drive_ship", "drive_ship_live"), pccheck=("scene.drive_ship",), since="0.2.737",
+   manual_estimate=("use", 5400, "key her way, how she slides through a bend, every propeller and the wake by hand"))
 fn(id="motion.drive_takes", order=2329.6, task_ws=('animator', 'builder', 'video'), short="Drive takes",
    title="Takes of a drive: keep several, pick one, drive a stretch again from any place on the line", family="motion",
    panel="FRESING_PT_drive", button="fresing.drive_live", text="Drive again from this dot…", guide="drive-takes", tour=("drive_live",),

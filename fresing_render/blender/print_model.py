@@ -25,6 +25,7 @@ import threading
 
 import bpy
 import numpy as np
+from bpy.props import BoolProperty, FloatProperty, StringProperty
 from mathutils import Vector
 
 from ..core import print_model as core
@@ -135,11 +136,32 @@ def left_out(scene, bodies: Bodies) -> dict:
              False)                                             # (its rod may have a ticked joint of its own)
     for f in s.flex:
         ends("the chain" if f.kind == "CHAIN" else "the hose", f.name, f.a_part, f.b_part, [f.part, *[r.obj for r in f.links]])
+    if s.print_loops_out:
+        for t, name, obs, on in loops(scene, bodies):
+            if len(on) > 1:
+                for ob in obs:
+                    out[ob.name] = f"{name} runs over wheels that move apart: left out, buy one that fits"
     for c in s.cables:
         # the wheels it runs over, what its two ends go with (task 0935: a guide, a boom), and the things that ride on it
         on = [k.carrier or k.part for k in c.contacts] + [c.a_part, c.b_part]
         between(on, [c.part], f"the cable {c.name} runs over parts that move: left out (use a thread)")
         between(on, [p.part for r in c.riders for p in r.parts], f"it rides on the cable {c.name}, which is left out")
+    return out
+
+
+def loops(scene, bodies: Bodies) -> list:
+    """[(track, its name, its objects, the bodies its wheels are on)] of the chains and belts that are switched on. One the
+    app makes itself is one object; one from the CAD file is its links."""
+    from . import chain_make, tracks
+    out = []
+    for t in scene.fresing.tracks:
+        if not t.enabled:
+            continue
+        obs = [t.run] if chain_make.is_made(t) else tracks.parts_of(scene, t)
+        obs = [ob for ob in obs if ob is not None]
+        on = {bodies.body(w.part) for w in t.wheels if w.part is not None}
+        if obs and on:
+            out.append((t, t.name, obs, on))
     return out
 
 
@@ -245,6 +267,10 @@ def parts(context, meshes: Meshes, bodies: Bodies, left: dict) -> tuple:
     from .sequence import is_fastener
     out, gone = [], {}
     bolts: dict = {}
+    round_: dict = {}
+    for _t, name, some, on in loops(context.scene, bodies):
+        for ob in some:
+            round_[ob.name] = {"loop": sorted(on), "loop_name": name}
     obs = shown(context)
     for ob in obs:
         name = str(ob.get(build.PROP_NAME, ob.name))
@@ -261,7 +287,7 @@ def parts(context, meshes: Meshes, bodies: Bodies, left: dict) -> tuple:
         out.append({"name": name, "mesh": i, "at": np.array(ob.evaluated_get(meshes.dg).matrix_world, float),
                     "group": str(ob.get(build.PROP_GROUP) or (mat.name if mat is not None else "Model")),
                     "path": _path(ob), "colour": [round(float(c), 5) for c in look_numbers(mat)[0][:3]],
-                    "bolt": bolts[name], "body": bodies.body(ob)})
+                    "bolt": bolts[name], "body": bodies.body(ob), **round_.get(ob.name, {})})
     return out, [[n, (f"{plural(k, 'part')}, " if inside else f"{k} × " if k > 1 else "") + why]
                  for (n, why, inside), k in gone.items()], Seen(obs)
 
@@ -273,6 +299,16 @@ def ratio(s, longest: float) -> float:
     return float(s.scale_own) if s.scale_pick == "OWN" else float(s.scale_pick)
 
 
+def swapped(scene) -> list:
+    """The colours (#RRGGBB) the user sent to the other one of the two."""
+    return [c for c in scene.fresing.print_swap.split() if c]
+
+
+def tones(scene, r) -> list:
+    """[(#RRGGBB, what has it, "light" or "dark")] for two colours at a time, the most used first."""
+    return [(c, names, core.tone_of(colour, swapped(scene))) for c, (colour, names) in r.colours.items()]
+
+
 def title(scene) -> str:
     from . import locations
     return scene.fresing.printing.title.strip() or locations.project_name(scene) or "Model"
@@ -282,7 +318,10 @@ def settings(scene, longest: float) -> dict:
     s = scene.fresing.printing
     out = {"ratio": round(ratio(s, longest), 2), "printer": s.printer, "small": s.small, "how": s.how, "pin": s.pin,
            "name": title(scene), "base": s.base, "letters": s.letters, "ground": s.ground, "trench": s.trench,
-           "strip": s.strip, "infill": s.infill, "inside": s.inside}
+           "strip": s.strip, "infill": s.infill, "inside": s.inside, "two": scene.fresing.print_two,
+           "swap": swapped(scene)}
+    if scene.fresing.is_property_set("print_room"):
+        out["room"] = round(scene.fresing.print_room, 1)
     if s.own_gap:
         out["gap"] = round(s.gap, 3)
     if s.printer == "OWN":
@@ -389,6 +428,16 @@ class Reading:
         self.up = {j.name: (n, bodies.parent(j)) for n, j in enumerate(bodies.joints, 1)      # names: a joint kept is a crash
                    if n in wanted}
         self.count = len(rows_)
+        self.loops = core.loop_costs(rows_, joint_rows(scene, bodies, wanted))          # {joint: the chain that holds it}
+        self.has_loop = bool(self.loops) or any(len(on) > 1 for _t, _n, _o, on in loops(scene, bodies))
+        used: dict = {}
+        for r in rows_:
+            c = core.files.hex_colour(core.files.screen(r["colour"]))
+            q = used.setdefault(c, [tuple(r["colour"]), {}, 0])
+            q[1][r["group"]] = q[1].get(r["group"], 0) + 1
+            q[2] += 1
+        self.colours = {c: (q[0], ", ".join(sorted(q[1], key=lambda g: -q[1][g])[:2]))
+                        for c, q in sorted(used.items(), key=lambda e: -e[1][2])}
         box = [np.ptp(V, axis=0) if len(V) else np.zeros(3) for V, _t in me.data]
         self.copies: dict = {}                                 # (name, mesh, its own scale, bolt) -> [thickness m, sides m, how many]
         body: dict = {}
@@ -460,8 +509,8 @@ def eye_needed(st: dict) -> float:
 
 # ---- the job -------------------------------------------------------------------------------------------------------
 
-def collect(context) -> tuple:
-    """(job, meshes) for ``core/print_model.work``."""
+def collect_joints(context) -> tuple:
+    """(job, meshes) with all the joints need: what a trial works with. Nothing in the project is made or changed."""
     from . import logic
     scene = context.scene
     with logic.awake(scene):
@@ -473,8 +522,13 @@ def collect(context) -> tuple:
         raise ValueError("nothing is shown: show the parts first")
     lo, hi = spread(rows_, me.data)
     st = settings(scene, float((hi - lo).max()))
-    s = scene.fresing.printing
-    job = {"parts": rows_, "joints": js, "settings": st, "left": left + stay_put(scene, seen)}
+    return {"parts": rows_, "joints": js, "settings": st, "left": left + stay_put(scene, seen)}, me.data
+
+
+def collect(context) -> tuple:
+    """(job, meshes) for ``core/print_model.work``, with the plate's letters and logo."""
+    job, data = collect_joints(context)
+    s, st = context.scene.fresing.printing, job["settings"]
     if s.base:
         job["texts"] = [letters(st["name"]), letters(f"1 : {st['ratio']:g}")]
         if s.logo.strip():
@@ -482,7 +536,7 @@ def collect(context) -> tuple:
                 job["logo"] = logo_mask(s.logo).astype(int)
             except RuntimeError:
                 job["left"].append(["Logo", "its picture could not be read"])
-    return job, me.data
+    return job, data
 
 
 def folder(scene) -> str:
@@ -611,8 +665,32 @@ class Task:
             except (OSError, ValueError) as e:
                 from ..core.picture_file import words
                 self.result, self.error = None, f"its files could not be put in their folder ({words(e)})"
-        print_set.drop(self.new)
-        self.where = print_set.kept_words(self.out, self.marks)
+        stays = print_set.drop(self.new)
+        self.where = ". ".join(filter(None, [print_set.kept_words(self.out, self.marks), stays, print_set.leftovers(self.out, self.new)]))
+
+
+class Trial(Task):
+    """The joints tried in a program of its own before Make (task 1010): the same functions, nothing is written."""
+
+    def __init__(self, job: dict, meshes: list):
+        self._begin("fresing_print_try_")
+        try:
+            core.save_job(self.tmp, job, meshes)
+            self._start([core.__file__, self.tmp, "--trial"])
+        except BaseException:
+            shutil.rmtree(self.tmp, ignore_errors=True)
+            raise
+
+
+# What only the plate, the files or the beds need changes nothing about the joints.
+NOT_THE_JOINTS = ("name", "base", "letters", "ground", "trench", "strip", "infill", "printer_name", "two", "swap", "room")
+
+
+def trial_key(scene, r: Reading) -> str:
+    """What the joints depend on: another key, another trial."""
+    st = {k: v for k, v in settings(scene, r.longest).items() if k not in NOT_THE_JOINTS}
+    js = [(j.name, j.print_moves, j.print_style, j.use_limits, *(round(float(v), 5) for v in joints.limits(j))) for j in rows(scene)]
+    return json.dumps([id(r), st, js, scene.fresing.print_loops_out], sort_keys=True, default=str)
 
 
 def summary(got: dict) -> str:
@@ -624,7 +702,27 @@ def summary(got: dict) -> str:
     return out + (f"; {plural(len(got['wrong']), 'file')} did not pass the check" if got["wrong"] else "")
 
 
-__all__ = ["Bodies", "Meshes", "Reading", "Task", "collect", "eye_needed", "folder", "joint_rows", "left_out", "letters",
+SCENE_PROPS = {                                               # task 1010; the window's other choices: props.FRPrint
+    "print_loops_out": BoolProperty(
+        name="Leave these chains out", default=False,
+        description="A chain or belt over wheels that move apart is printed as one stiff piece and holds the joint between "
+                    "them. On: it is not printed, the joint moves, and you buy a chain or a rubber belt that fits. A chain "
+                    "whose wheels stay together is always printed"),
+    "print_two": BoolProperty(
+        name="Two colours at a time", default=False,
+        description="For a printer with two spools: every piece is printed light or dark, each on beds of its own. Small "
+                    "arms and eyes get beds of their own too, printed solid; a bed's name says how. Off: every colour of "
+                    "the machine, together on the beds"),
+    "print_swap": StringProperty(default=""),                  # the colours sent to the other one, "#RRGGBB #RRGGBB"
+    "print_room": FloatProperty(
+        name="Room between pieces (mm)", default=13.0, min=1.0, max=60.0, precision=0,
+        description="How far pieces lie from each other and from the edge of the bed. 13 mm leaves room for the skirt and "
+                    "the supports your slicer adds; with a wide brim take more. Resin and powder get 3 mm until you type "
+                    "a number"),
+}
+
+
+__all__ = ["Bodies", "Meshes", "Reading", "Task", "Trial", "collect", "collect_joints", "eye_needed", "folder", "joint_rows", "left_out", "letters",
            "logo_mask", "marks", "moves_by_itself", "ratio", "rows", "set_up_test_model", "settings", "summary", "ticked", "title",
            "why_not"]
 

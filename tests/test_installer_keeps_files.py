@@ -43,6 +43,8 @@ def _sums(folder):
     for base, _d, names in os.walk(str(folder)):
         for n in names:
             p = os.path.join(base, n)
+            if os.path.islink(p):                          # (a link holds nothing itself)
+                continue
             out[os.path.relpath(p, str(folder)).replace(os.sep, "/")] = hashlib.sha256(open(p, "rb").read()).hexdigest()
     return out
 
@@ -119,12 +121,26 @@ def _aged(folder, files):
 # the extension: its files and the list of them that every zip holds (tools/build_release.py write_file_list)
 EXT = "extensions/user_default/fresing_render/"
 EXTENSION = {"blender_manifest.toml": 'version = "1"', "data/test.blend": "shipped", "core/x.py": "py",
-             "licenses/third-party/zlib.txt": "x", "app_template_files/splash.png": "splash"}
+             "licenses/third-party/zlib.txt": "x", "app_template_files/splash.png": "splash",
+             "app_template_files/__init__.py": "tpl"}
+
+
+def _ext_list(files, sums=True):
+    """The extension's list of its files: with checksums (0990a), or with sizes only (0960)."""
+    return "".join([f"{k}\t{len(v.encode())}\n" for k, v in sorted(files.items())] +
+                   [f"#sha256\t{hashlib.sha256(v.encode()).hexdigest()}\t{k}\n" for k, v in sorted(files.items()) if sums])
+
+
+def _unpack_list(files):
+    """The list in an unpack folder, as the app writes it (core/assets_install.stage)."""
+    return "".join(f"{k}\t{len(v.encode())}\t\t{hashlib.sha256(v.encode()).hexdigest()}\n" for k, v in files.items())
+
+
 SETTINGS = {"config/userpref.blend": "prefs", "config/fresing_settings.json": '{"settings": {"a": 1}}',
             "config/recent-files.txt": "a", "config/.fresing_locations-1.tmp": "{}", "cache/kernels/k.bin": "k",
             "config/fresing_pccheck/pictures/quick/p.png": "png", "config/fresing_queue/runs/1/log.txt": "log",
             **{EXT + k: v for k, v in EXTENSION.items()},
-            EXT + "installer_files/fresing_render.files.txt": "".join(f"{k}\t{len(v)}\n" for k, v in EXTENSION.items()),
+            EXT + "installer_files/fresing_render.files.txt": _ext_list(EXTENSION),
             "scripts/startup/bl_app_templates_user/fresing_render/__init__.py": "tpl",
             "scripts/startup/bl_app_templates_user/fresing_render/splash.png": "splash"}
 
@@ -146,10 +162,12 @@ def _install(folder, listed=True, pack=None):
             _put(folder, {f"{BL}.files.txt": _list_text(SHIPPED, sizes=listed != "names")})
         if listed != True:  # noqa: E712
             _put(folder, {f"{BL}/portable/{EXT}installer_files/{BL}.files.txt": _list_text(SHIPPED)})
-            with open(os.path.join(str(folder), BL, "portable", EXT, "installer_files", "fresing_render.files.txt"), "a") as fh:
-                fh.write(f"installer_files/{BL}.files.txt\n")
+            with open(os.path.join(str(folder), BL, "portable", EXT, "installer_files", "fresing_render.files.txt"), "w") as fh:
+                fh.write(_ext_list({**EXTENSION, f"installer_files/{BL}.files.txt": _list_text(SHIPPED)}, sums=listed == "shipped"))
     for name, files in (pack or {}).items():
         _pack(os.path.join(str(folder), name), files)
+    os.remove(os.path.join(str(folder), "installed.txt"))        # (the last file of an install)
+    _put(folder, {"installed.txt": "x"})
 
 
 def _pack(root, files, version="1.0.0"):
@@ -214,8 +232,8 @@ def test_uninstall_without_files_of_the_users_leaves_nothing(tmp_path, uninstall
     _install(inst, listed, {"Fresing Assets": {"a.blend": "a", "m/b.png": "b"}})
     _pack(inst / "Fresing Assets.new", {"x.blend": "x"})
     _put(inst, {"_unpack/" + BL + "/blender.exe": "exe", "desktop.ini": "x", BL + "/portable/config/desktop.ini": "x",
-                "Fresing Assets.part-12/y.blend": "y", "Fresing Assets.part-12/fresing_unpacking.txt": "y.blend\t1\nz.blend\t9\n",
-                "_unpack2/a/b.exe": "x", "_unpack2/_.fresing-part": "x", "_unpack2/fresing_unpacking.txt": "a/b.exe\t1\r\na/c.exe\t2\r\n"})
+                "Fresing Assets.part-12/y.blend": "y", "Fresing Assets.part-12/fresing_unpacking.txt": _unpack_list({"y.blend": "y", "z.blend": "z"}),
+                "_unpack2/a/b.exe": "x", "_unpack2/_.fresing-part": "x", "_unpack2/fresing_unpacking.txt": _unpack_list({"a/b.exe": "x", "a/c.exe": "cc"})})
     _aged(inst / "_unpack" / BL, ["blender.exe"])
     (inst / BL / "empty" / "er").mkdir(parents=True)
     said = uninstall(inst)
@@ -472,8 +490,7 @@ def test_every_build_lists_the_extensions_own_files(tmp_path):
     _put(tmp_path, {**EXTENSION, "installer_files/Uninstall-FresingRender.ps1": "ps"})
     build_release.write_file_list(str(tmp_path))
     text = (tmp_path / build_release.FILE_LIST).read_text(encoding="utf-8")
-    assert {tuple(r.split("\t")) for r in text.splitlines()[1:]} == {
-        **{k: str(len(v)) for k, v in EXTENSION.items()}, "installer_files/Uninstall-FresingRender.ps1": "2"}.items()
+    assert text.splitlines()[1:] == _ext_list({**EXTENSION, "installer_files/Uninstall-FresingRender.ps1": "ps"}).splitlines()
     assert f'$ExtensionList = "{build_release.FILE_LIST}"' in INSTALL
     build = _text("tools/build_release.py")
     assert build.index("write_file_list(stage)  ") < build.index("os.makedirs(DIST, exist_ok=True)")

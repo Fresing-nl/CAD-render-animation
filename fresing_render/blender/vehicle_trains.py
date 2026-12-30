@@ -117,11 +117,19 @@ def change(scene, names: list, whole: dict) -> tuple:
     if _same([B.spec(r) for r in roots], whole):
         return S.change_all(scene, list(zip(roots, [sp for sp, _x in parts])))
     vehicle_ahead.ensure([sp for sp, _x in parts], parts=True)
-    for n in reversed(names):                                            # off their wheels, the rear one first
-        _off(scene, scene.objects[n])
+    # Only a different shape needs new joints. Keep the other rigs (tyres, ride,
+    # steering and the user's own adjustments), even when their neighbour changes.
+    from . import vehicle_combos as VC
+    for i in reversed(range(len(roots))):
+        root = roots[i]
+        if i >= len(parts) or SP.shape_key(B.spec(root)) != SP.shape_key(parts[i][0]):
+            _off(scene, root)
+        else:
+            for name in [c.name for c in VC.living(scene) if c.puller == root]:
+                VC.remove(scene, VC.get(scene, name))
     bpy.context.view_layer.update()
     keep = min(len(names), len(parts))
-    done, words = S.change_all(scene, [(scene.objects[n], sp) for n, (sp, _x) in zip(names[:keep], parts)])
+    done, words = S.change_all(scene, [(r, sp) for r, (sp, _x) in zip(roots, parts) if B.spec(r) != sp])
     for n in names[keep:]:
         B.remove(scene, scene.objects[n])
     ground = S.ground_of(scene)

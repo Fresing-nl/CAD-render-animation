@@ -120,6 +120,12 @@ def _across(scene, j, p, d) -> float:
     return 2.0 * far
 
 
+def _driven(scene) -> bool:
+    """A Drive step moves a vessel (task 0843b, ``drive_sea``)."""
+    from . import drive_sea
+    return drive_sea.carrier(scene)[0] is not None
+
+
 def _both_ways(scene, ths) -> list:
     """The tunnels (their numbers) that push to port and to starboard somewhere: in the panel or a step of an animation.
     Each has two streams, one per opening."""
@@ -129,6 +135,8 @@ def _both_ways(scene, ths) -> list:
         for i, t in enumerate(ths):
             if t.kind == "TUNNEL" and c.loads[i] > 0.0:
                 way.setdefault(i, set()).add(math.sin(c.jets[i]) > 0.0)
+    if _driven(scene):                                          # task 0843b: whoever drives her pushes both ways
+        way.update((i, {True, False}) for i, t in enumerate(ths) if t.kind == "TUNNEL")
     return sorted(i for i, w in way.items() if len(w) == 2)
 
 
@@ -152,6 +160,13 @@ def layout(scene, outline=None, bow_sign: float | None = None, level: float | No
     mid = (np.asarray(mn, float) + np.asarray(mx, float)) / 2
     half = np.maximum((np.asarray(mx, float) - np.asarray(mn, float)) / 2, 0.5)
     origin = _root_xy(scene)
+    from . import drive_sea
+    hers = drive_sea.frame(scene)                 # task 0843b: a vessel that is driven lies where and how she was put
+    psi = 0.0 if sign > 0 else math.pi
+    if hers is not None:
+        mid, psi, half = np.array(hers[:2], float) - origin, hers[2], np.array(hers[3:], float)
+        sign = 1.0 if math.cos(psi) >= 0.0 else -1.0
+    ca, sa = math.cos(psi), math.sin(psi)
     th = []
     for r in rows(scene):
         j = _joint(scene, r.joint)
@@ -162,7 +177,9 @@ def layout(scene, outline=None, bow_sign: float | None = None, level: float | No
         dia = min(_across(scene, j, p, d), 0.7 * float(half[1]))          # (a joint that turns more than a propeller)
         root = surroundings.root_object()
         deep = 0.0 if level is None or root is None else max(float(root.location.z) + level - float(p[2]), 0.0)
-        th.append([r.kind, round(sign * x, 3), round(sign * y, 3), round(dia, 2), round(deep, 2)])
+        th.append([r.kind, round(ca * x + sa * y, 3) + 0.0, round(ca * y - sa * x, 3) + 0.0, round(dia, 2), round(deep, 2)])
+    if not th and hers is not None:
+        th = drive_sea.own_thrusters(scene)
     out = {"mid": [round(float(mid[0]), 3), round(float(mid[1]), 3)], "sign": sign,
            "hl": round(float(half[0]), 3), "hb": round(float(half[1]), 3), "thrusters": th}
     both = _both_ways(scene, [core.Thruster(*t) for t in th])
@@ -233,14 +250,14 @@ def _steps(scene):
 
 def may_sail(scene) -> bool:
     """The vessel sails ahead somewhere: in the panel or in a step of any animation."""
-    if speed_now(scene) > 0.0:
+    if speed_now(scene) > 0.0 or _driven(scene):
         return True
     return any(core.effective_mode(block_setting(b)) == "AHEAD" for b in _steps(scene))
 
 
 def may_push(scene) -> bool:
     """A thruster runs somewhere (ahead, sideways or turning)."""
-    if core.effective_mode(setting(scene)) != "STILL":
+    if core.effective_mode(setting(scene)) != "STILL" or _driven(scene):
         return True
     return any(core.effective_mode(block_setting(b)) != "STILL" for b in _steps(scene))
 
@@ -257,6 +274,11 @@ def sea_key(scene) -> dict:
         both = _both_ways(scene, [core.Thruster(r.kind) for r in rs])      # (tunnels: their places do not matter)
         if both:
             out["both"] = both
+    from . import drive_sea
+    hers = drive_sea.sea_key(scene)                  # task 0843b
+    if hers is not None:
+        out.update(drive=hers, ws=wash.VERSION)
+        out.setdefault("thr", [["OWN", hers["as"]]])
     cur = _current_layout(scene, _bow_sign(scene))   # task 0403: the current turns the wake (a still vessel's trail)
     if out or cur.get("trail"):
         out.update(cur)
@@ -400,8 +422,8 @@ def key_streams(scene, end: int, fps: float) -> bool:
     scene[FILM] = json.dumps({"end": int(end), "fps": float(fps), "on": layout_json(lay) if lay else ""})
     if lay is None or not lay.get("thrusters"):
         return True
-    at = _frame_of(lay)
-    pose = None if tr is None else (np.interp(seconds, tr.t, tr.x), np.interp(seconds, tr.t, tr.y),
+    at = _frame_of(lay)                             # (the track lies in the water, the streams start over the ground)
+    pose = None if tr is None else (np.interp(seconds, tr.t, tr.x - tr.ox), np.interp(seconds, tr.t, tr.y - tr.oy),
                                     np.interp(seconds, tr.t, np.unwrap(tr.psi)))
     m = wash.moves(seconds, commands, pose=pose, **at)
     cb = animation._channelbag(scene, "SCENE")
@@ -639,7 +661,9 @@ def _bake(scene, anim, blocks, frame_of, jkeys: dict, jstate: dict, f_end: int, 
     for b in sorted(blocks, key=lambda x: x.start):
         f0, f1 = frame_of(b.start), frame_of(b.start + b.duration)
         steps.append((b, f0, f1, animation.ease_of(b, (f1 - f0) / fps)))
-    if not steps and core.effective_mode(base) == "STILL":
+    from . import drive_sea
+    driven = drive_sea.commands(scene, f_end, fps, lay)      # task 0843b: a vessel that is driven: her engine decides
+    if driven is None and not steps and core.effective_mode(base) == "STILL":
         return warnings
     c_base = core.command(base, ths)
 
@@ -656,11 +680,11 @@ def _bake(scene, anim, blocks, frame_of, jkeys: dict, jstate: dict, f_end: int, 
         return c
 
     frames = list(range(1, max(f_end, 1) + 1))
-    cmds = [at(f) for f in frames]
+    cmds = [at(f) for f in frames] if driven is None else driven
     # ---- channels: keyed while they change
-    if steps:
+    if steps or driven is not None:
         ch_rows = {n: [core.channels(c)[n] for c in cmds] for n in core.CHANNEL_NAMES}
-        write_channels(scene, core.channels(c_base))
+        write_channels(scene, core.channels(c_base if driven is None else cmds[0]))
         cb = None
         for n, vals in ch_rows.items():
             if max(vals) - min(vals) < 1e-9:
@@ -674,7 +698,7 @@ def _bake(scene, anim, blocks, frame_of, jkeys: dict, jstate: dict, f_end: int, 
         scene[STEP_TAG] = True
     # ---- joints
     if not rs:
-        if any(core.effective_mode(block_setting(b)) != "STILL" for b, _f0, _f1, _ease in steps):  # (lying still turns none)
+        if driven is None and any(core.effective_mode(block_setting(b)) != "STILL" for b, _f0, _f1, _ease in steps):  # (lying still turns none)
             warnings.append("Vessel at work: no thrusters in 5 Scene & Render > Vessel at work, so no propeller turns "
                             "(Find thrusters)")
         return warnings

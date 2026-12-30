@@ -1,0 +1,9 @@
+# 1024g · Railway bridges and tunnels beside the real ones
+
+## What cannot work as drawn
+
+Detached `claude/determined-brown-3yiers` at `a047d7872`, for 0904i. O = opened (picture, document or source), W = worked out from it, S = search only, G = guess for drawing. Dimensions below the rail top are positive depths. B = `fresing_render/core/rail_bridge_shapes.py`, R = `rail_works.py` in the same folder. Measurements, no test run.
+
+1. **Two trusses occupy the same steel at a pier.** W · Straight, level 120 m truss, span 60, clear ground well below. R378–396 puts the pier at 60. B51–54 leaves 20 mm either side, but B445–460,557 extends each bottom chord 250 mm past its node. At either truss face the two chords coincide from 59.770 to 60.230 m, **460 mm**. End floor beam flanges (340 wide along track, B463–465) also overlap by **300 mm**. Start from two bearing axes, draw the end steel inwards from the joint, keep a free gap through the full section.
+2. **The load stops above the shoes.** W · Same span, B171–183,226–227,446–464,550–579. Let the top of the bearing be zero. Lower node +420 mm. The end floor beam bottom is +100 (1,350 − 1,250). Even that beam misses the shoe in plan at the pier (ends 190 mm from centre, top plate starts at 190). For a chord width parameter of 460 mm the chord bottom is +190 (section up points sideways), side gusset bottom +162.4. No end stool carries the chord down. Draw an end diaphragm with a full-width sole plate on each shoe. Check the end seats too.
+3. **Road clearance can read 24 mm too large.** W · Level plate girder, road at midspan. R163–174,399–406 uses the bottom flange. B307–308 adds a 24 mm thick plate centred 12 mm below it over 22–78% of beam length. Where the calculated air is exactly 4.700 m the drawing gives **4.676 m**. Take the lowest local steel including covers.

@@ -1,0 +1,8 @@
+# 1024f – Metro and trams, inside and underneath · for 0905h
+
+## What cannot work as drawn
+
+Detached `claude/confident-fermat-21tvd9` at `b0cd7c67d`. Paths below start at `fresing_render/core/vehicles/trains/`. Millimetres, bogie centre x = 0, forward positive, y across, z above rail. Standard gauge, Close-up unless stated. O = opened and seen, W = worked out from the stated evidence, S = search only, G = guess or drawing proposal.
+
+1. **The low-floor tram's track brake passes through both crossmembers.** W · Section `gear_city.py:138–147,188–191` at x = ±416.25 (0.45 × 925), y = ±717.5. BOGIE MIDDLE spans z 140–270, MAGNET BRAKE 105–215. Four solid crossings, **75 deep** at rest. Same at Normal. Wheel rotation and whole-bogie steering cannot clear this. Even lowering the shoe its entire 75 to the rail leaves zero nominal clearance at the centreline. For a proposed vertical stroke d = 0…75, interference there is 75 − d. The branch draws it parked. Give the magnet a clear vertical well and carry each crossmember over or around it before adding brake detail.
+2. **Four free discs on the unpowered low-floor bogie.** W · Select undriven `tram`. Section through x = ±925, z = 300. `gear_loco.py:49–50` ends each Ø140 stub at |y| = 980. `gear_city.py:120–125,170–174` puts AXLE DISC at 1120, bore Ø160, inner bore edge 1105. That is **125 past the shaft end** and 10 radial clearance even if extended. Even the fixed cover ends at 1075. No rotating hat or caliper. This holds through 360°. Retain the clear aisle established in 0905d2. Take torque through an outboard hub on each side, with the caliper reacting on the carrier.

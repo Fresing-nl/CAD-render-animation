@@ -194,3 +194,25 @@ def test_angle_can_still_be_drawn_by_the_example_hand(crane):
     root = L.put(crane, "angle", "L 100 x 10 x 1200", *L.PIPE_RAYS[:2])
     s = P.settings(root)
     assert (s["a"], s["t"], s["length"]) == (100, 10, 2000)
+
+
+@pytest.mark.parametrize("scale", [(1, 1, 2.2), (1, 2, 1)])
+def test_1000i_bolts_fit_the_narrowest_width(crane, scale):
+    plate = next(o for o in crane.objects if o.get(build.PROP_NAME) == "PEDESTAL" and o.type == "MESH")
+    before = plate.matrix_world.inverted()
+    plate.scale = [a * b for a, b in zip(plate.scale, scale)]
+    bpy.context.view_layer.update()
+    eye, at = [plate.matrix_world @ before @ Vector(p) for p in L.HOLE_RAY]
+    bolt = PP.under(crane, bpy.context.evaluated_depsgraph_get(), eye, at - eye, "bolt", core.get("bolt").settle({}).s)
+    assert bolt.how == "hole" and bolt.s["d"] == 24
+    hand = O.Hold(crane, "bolt_set")
+    for c in "M30":
+        hand.type(c)
+    hand.take()
+    hand.aim(crane, bpy.context.evaluated_depsgraph_get(), eye, (at - eye).normalized())
+    assert hand.spot.how == "hole" and hand.spot.s["n"] == 4
+    preview = " ".join(hand.rows())
+    assert hand.click()
+    _, message = O.put_down(bpy.context, hand)
+    for words in (preview, message):
+        assert "30 mm" in words and "26 mm" in words
