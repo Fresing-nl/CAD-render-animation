@@ -31,14 +31,8 @@ task 0855c · claude/optimistic-gates-46l12j · a1261fe88a4ad6340c7ccc986c7bea42
 task 0904c · claude/practical-ride-yhx22i · 37370491d98d395d7dd2cb5068135cd80d9d84cc · run 52682659487 · queued 30 Dec 06:18
 task 1000g · claude/wonderful-rubin-p3mzqh · a389f7960017a408ed54ccf592d2144685c3a365 · run 52695570303 · queued 30 Dec 08:17
 
-## On the train
-
-train 0.2.734 · train/0.2.734 · 8c7289f018df501cd0da77e85958c490094bc9e6 · tasks 0888d · started 30 Dec 10:41 · re-runs 1
-task 0888d · claude/affectionate-franklin-0agikk · 8abc1dea2014fbf8d25bd4832b39c1e13f9b1696 · run 52618794759 · queued 29 Dec 23:54
-
 ## Left the train
 
-- 29 Dec 12:54 task 0952 sent back: a conflict with main in fresing_render/server/farm.py – merge main into your branch, push, queue again
 - 29 Dec 13:14 train 0.2.719 landed on main: tasks 0962 (600ed4a)
 - 29 Dec 17:35 train 0.2.720 landed on main: tasks 0967 (37cacb2)
 - 29 Dec 17:59 train 0.2.721 landed on main: tasks 0961, 0948, 0947 (fe19af2)
@@ -68,3 +62,4 @@ task 0888d · claude/affectionate-franklin-0agikk · 8abc1dea2014fbf8d25bd4832b3
 - 30 Dec 09:20 train 0.2.733 landed on main: tasks 0999b (09dfb29)
 - 30 Dec 10:01 train 0.2.734 (tasks 0888d, 0990a, 1003, 1000d, 1006d, 1006b) red in run 52711692601 (tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target, tests/test_truck_frame.py::test_no_two_things_stand_in_one_place), no single task named: the next train takes at most 3
 - 30 Dec 10:40 train 0.2.734 (tasks 0888d, 0990a, 1003) red in run 52717792771 (tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target, tests/test_truck_frame.py::test_no_two_things_stand_in_one_place), no single task named: the next train takes at most 1
+- 30 Dec 11:20 task 0888d sent back: train 0.2.734 (tasks 0888d) red in run 52723862669 (tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target, tests/test_truck_frame.py::test_no_two_things_stand_in_one_place) – fix, push, wait for green, queue again
