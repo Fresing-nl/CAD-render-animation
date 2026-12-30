@@ -163,3 +163,11 @@ Same views and setup functions as 0997f, first truck position, terrain before th
 - Separate manual checks removing a hall and yard in either order, changing the paving, and removing terrain or plants restored the starting counts by ID type and name.
 
 **Handoff.** TASKS assigned GPT-6.3 Astra · High. The session identifies itself as GPT-6 Codex and does not expose the exact picker variant or effort. High was appropriate given the risk of deleting shared work. No subagents. One `[full run]` requested on `task/1006i-nothing-stays-behind` for the lead to read.
+
+#### 30 December, afternoon follow-up to run 52744165648
+
+Reproduced both failures on ea9df9749. The colour inventory flagged the generated image pixels read by `maker_cleanup.py`. I added its entry in `tools/colour_inventory.py`. That read checks a texture for edits and draws nothing in the interface.
+
+The same clicks left 79 objects in Client view and 78 with full access. I isolated the extra object, the workshop's off-scene lamp. Only the Client view mark, selection lock and transform locks changed. Cleanup mistook the temporary locks for an edit. A read-only helper in `lock.py` now supplies the original settings for the fingerprint. The lamp stays locked throughout the comparison. The new lamp test failed before the fix. Its other cases protect a user's selection lock, a single rotation lock and a custom property.
+
+Both named tests now pass. The independent workspace and Client view lock suites passed all 71 cases, and colour inventory and 1006i passed all 20. The strict colour scan passed. A separate bpy probe tried all 1,024 lock combinations on both existing and new objects. All 2,048 reads matched the settings before locking, left the live lock intact and agreed with the subsequent unlock. One further `[full run]` requested for the lead.

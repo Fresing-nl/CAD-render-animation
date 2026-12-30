@@ -52,7 +52,14 @@ def _tree(nt):
 
 
 def _signature(block):
-    state = [block.name, tuple(block.items())]
+    props = dict(block.items())
+    original = {}
+    if isinstance(block, bpy.types.Object):
+        from . import lock
+        original = lock.before_client_lock(block)
+        if original:
+            del props[lock.MARK]
+    state = [block.name, tuple(props.items())]
     if isinstance(block, bpy.types.Image):
         state.extend((block.filepath, block.source, block.colorspace_settings.name, block.alpha_mode,
                       block.packed_file is not None, block.is_dirty))
@@ -63,7 +70,7 @@ def _signature(block):
     elif isinstance(block, bpy.types.Collection):
         state.extend((block.hide_render, block.hide_viewport, block.hide_select, tuple(block.instance_offset)))
     else:
-        state.extend(_settings(block))
+        state.extend((key, original.get(key, value)) for key, value in _settings(block))
         if isinstance(block, bpy.types.NodeTree):
             state.extend(_tree(block))
         elif getattr(block, "node_tree", None) is not None:

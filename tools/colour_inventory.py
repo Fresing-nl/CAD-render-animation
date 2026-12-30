@@ -448,6 +448,8 @@ PLACES = {
         "Task 0549a P2: palette().under under its lines and texts (none in Dark / Blender Light). Was: The discs have their dark ring; the texts need palette().under."),
     B + "ui_maker_generate.py": row("The kinds' pictures on the Generate… page (preview) + alert", "icon/picture", "no", OUT_, "Pictures of content."),
     B + "ops_maker_presets.py": row("A ready-made hall's picture from above (preview) + alert", "icon/picture", "no", OUT_, "Pictures of content."),
+    B + "maker_cleanup.py": row("Checks generated image pixels for edits before cleanup", "n/a", "no", OUT_,
+        "Task 1006i. Reads image data without drawing anything in the interface."),
     B + "maker_plan.py": row("The workshop's plan picture (image pixels)", "icon/picture", "no", OUT_, "Content: a picture of the plan."),
     B + "own_gear.py": row("Previews of an own lifting item (icon_pixels_float)", "icon/picture", "no", OUT_, "Pictures of content."),
     B + "workshop_crane.py": row("Workshop crane picture (image pixels)", "icon/picture", "no", OUT_, "Content."),

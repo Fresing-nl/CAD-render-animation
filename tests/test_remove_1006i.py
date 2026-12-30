@@ -152,6 +152,43 @@ def test_workshop_and_its_lamp_go_together():
     assert Counter((x.id_type, x.name) for x in bpy.data.all_ids) == have
 
 
+@pytest.mark.parametrize("edit", ["none", "selection", "rotation", "custom"])
+def test_client_view_keeps_only_real_edits_to_the_lamp(edit):
+    from fresing_render.blender import lock
+
+    bpy.ops.wm.read_homefile(use_empty=True)
+    sc = bpy.context.scene
+    workspaces.use_all(sc)
+    if edit == "none":
+        workspaces.switch(sc, "Client view")  # the background makes the lamp while locked
+    try:
+        lamp = workshop._lamp_light().objects[0]
+        if edit == "selection":
+            lamp.hide_select = True
+        if edit == "rotation":
+            lamp.lock_rotation[1] = True
+        if edit == "custom":
+            lamp["note"] = "Keep this light"
+        if edit != "none":
+            workspaces.switch(sc, "Client view")
+        bpy.context.view_layer.update()
+        assert lock.MARK in lamp and lamp.hide_select and all(lamp.lock_rotation)
+        workshop._release_light()
+        if edit == "none":
+            assert workshop.LAMP_LIGHT not in bpy.data.collections
+        else:
+            assert bpy.data.collections[workshop.LAMP_LIGHT].objects[0] == lamp
+            assert lock.MARK in lamp and all(lamp.lock_location)
+    finally:
+        workspaces.switch(sc, "Full access")
+    if edit == "selection":
+        assert lamp.hide_select
+    if edit == "rotation":
+        assert tuple(lamp.lock_rotation) == (False, True, False)
+    if edit == "custom":
+        assert lamp["note"] == "Keep this light"
+
+
 def test_last_plant_layer():
     sc = ground()
     have = blocks()

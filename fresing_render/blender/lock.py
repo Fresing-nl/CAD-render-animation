@@ -171,6 +171,19 @@ def _lock_object(ob, new: bool = False) -> None:
     ob[MARK] = bits
 
 
+def before_client_lock(ob) -> dict:
+    """The settings under the Client view lock, without unlocking the object (maker cleanup, 1006i)."""
+    bits = ob.get(MARK)
+    if not isinstance(bits, int):
+        return {}
+    values = {"hide_select": ob.hide_select and not (bits & 1)}
+    bits >>= 1
+    for attr in _LOCKS:
+        values[attr] = tuple(value and not (bits & (1 << i)) for i, value in enumerate(getattr(ob, attr)))
+        bits >>= 3
+    return values
+
+
 def _unlock_object(ob) -> None:
     bits = ob.get(MARK)
     if bits is None:
