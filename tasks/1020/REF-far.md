@@ -28,7 +28,7 @@ All three pairs use the same 50 m cameras and clear sky. A includes all four joi
 
 ## What 0863d already does
 
-Read in detached `9d21d357b`, [report](../0863d-the-far-land.md) and [layout](../layout/0863d.md). Line numbers below refer to that revision of [core/place_far.py](https://github.com/Fresing-nl/CAD-render-animation/blob/9d21d357b/fresing_render/core/place_far.py).
+Read in detached `9d21d357b`, [report](https://github.com/Fresing-nl/CAD-render-animation/blob/9d21d357bdd59e0db29ec4e294915c4f0fa366f8/tasks/0863d-the-far-land.md) and [layout](https://github.com/Fresing-nl/CAD-render-animation/blob/9d21d357bdd59e0db29ec4e294915c4f0fa366f8/tasks/layout/0863d.md). Line numbers below refer to that revision of [core/place_far.py](https://github.com/Fresing-nl/CAD-render-animation/blob/9d21d357bdd59e0db29ec4e294915c4f0fa366f8/fresing_render/core/place_far.py).
 
 - **Shape** (432–455, 475–510, 533–554, 640–702). Rings already spread out from the square. Its border hands over heights, colour and water levels. The height correction spreads further for a larger edit. A matched height can still leave a kink in the slope. Keep the shared edge and refresh after sculpting.
 - **Pattern** (627–637, 819–862). The edge colour is averaged along the rim and fades from 5 to 130 m. A line painted into that average loses its width and direction. The fields outside come from a different parcel rule. The optional photo can replace the dry colour, including any old lighting in it.
@@ -53,7 +53,7 @@ Here the **town** runs out first. The port and polder both reach the same 2,600-
 
 ## Where to look in the 72 views
 
-Each row below links to **12 views** and a real photograph for comparison. Read the cells left to right as clear / haze / low sun / overcast. Each letter gives my first **far** giveaway in that frame. The first letter is not a score for the photo. Look beyond the deliberately simple foreground.
+Each row below links to **12 views** and a real photograph for comparison. Read the cells left to right as clear / haze / low sun / overcast. Each letter gives my first **far** giveaway in that frame. Look beyond the deliberately simple foreground.
 
 | Study and reference | Eye 1.7 m | 30 m | 150 m | What to compare in the photo |
 |---|---|---|---|---|
@@ -90,3 +90,38 @@ Square centred on zero, north edge at y = 500 m. Look north from y = 220 m, x = 
 For i, measure along both sides after sculpt, reload and sea-level edits, including corners. Apply its ≤10 mm step and ≤1.5 percentage point slope-change checks, gap and overlap checks, then compare the materials under low sun and grey sky. Verify the change from matching eye and 10 m views and a travelling shot. The studies here change the **visible** join only and do not certify those tolerances.
 
 **Trial sizes.** In these two views the simple study geometry, including the foreground, went from 123,316 / 122,378 triangles at 01 to 131,170 / 122,698 at A, then **112,063 / 87,416** at B and C (polder / port). The savings are from dropping whole areas of generic houses in this experiment. A real map has to retain known buildings and budget the other directions too. Illustrative CPU raster time at 1,000 × 500 for A, B, C respectively was 0.51 / 0.46 / 0.61 s for polder and 0.47 / 0.48 / 0.45 s for port. Single draws, scene already assembled, no inference about Blender speed.
+
+## Twenty background objects
+
+**Starting guesses for invented places.** Sizes in metres, counts per km² of the **matching use only**, including the zeros. Examples of eligible ground are a freight terminal within a port and a turbine site within farmland. Do not scatter these rates over the 2,827 km² disc. Apply line spacing and clearances first, subtract mapped and hand-placed objects and cap by visibility and cost. A range starting at zero often means leave the entire district empty. A named landmark needs evidence in real-place mode.
+
+Forms read left to right with camera distance **0–0.8 / 0.8–3 / 3–10 / 10–30 km**. Dash means omit. “Paint” means merge into ground or block colour. Keep a mapped skyline if it still projects large enough. At 1,920 px across 60°, a 10 m house is 5.5 px at 3 km and 1.7 px at 10 km. A 150 m rotor tip height still spans 8.3 px at 30 km before curvature, occlusion and haze. Use actual lens, frame width and depth. Remove tiny trim below 2 px, keep a silhouette above 4 px and use different in/out thresholds to prevent flicker.
+
+| Object | Typical size | Where and how many | Forms by distance | Available in 0863d checkout |
+|---|---|---|---|---|
+| 1 House | 9 × 13, ridge 9 | suburb 400–1,200 | outline + roof / paired gables / roof band / paint | Yes H, far gables too |
+| 2 Barn | 18 × 42 × 10 | farming 1–8 | roof + annex / two pitches / light ridge / — | Yes H, barn use |
+| 3 Warehouse | 55 × 110 × 14 | logistics 20–65 | bays + parapet / long hall / slab / paint | Yes H |
+| 4 Church tower | 8 × 8 × 38 | village centre 0–2 | belfry + spire / shaft + cap / spire / — | Partial H, church use and roof, need steeple |
+| 5 Roof chimney | 0.8 × 0.8 × 2 above roof | older housing 150–650 | prism / roof notch / — / — | Need separate far detail |
+| 6 Industrial stack | Ø5 × 90 | process industry 0–6 | tapered bands / shaft / stripe / line | Need |
+| 7 Silo | Ø9 × 26 | grain terminal 5–40 | group + cones / cylinders / scalloped block / — | Yes H, tank family |
+| 8 Storage tank | Ø35 × 17 | tank farm 12–90 | drum + rim / drum / oval group / paint | Yes H |
+| 9 Water tower | Ø16 head, 36 high | settled district 0–1 | legs + bowl / stem + head / profile / — | Partial H, tank only |
+| 10 Radio mast | 65 high, 2 wide | developed land 0–2 | lattice + aerials / taper / line / — | Need |
+| 11 Turbine | 95 hub, Ø110 rotor | wind farm 1–5 | tower + nacelle + blades / tapered rotor / moving profile / sparse rotor | Demo T, simplify |
+| 12 Power pylon and span | 42 high, 14 arms, 300 span | corridor crossing 2–5 | lattice + sag / frame + cable / fork / — | Need grid type, rail wires differ |
+| 13 Quay crane | 85 high, 60 outreach | container berth 3–14 | legs + trolley / open frame / boom / profile | Partial G, need ship-to-shore outline |
+| 14 Cargo ship | 185 × 30, bridge 32 high | occupied basin 0–4 | hull + bridge / deck blocks / hull stripe / — | Yes S, simplify |
+| 15 Container stack | 12 × 2.44 × 2.6 each, 3–5 high | box yard 300–1,800 stacks | boxes / bands / coloured yard / paint | Partial S, cargo boxes |
+| 16 Yard light | 20 high, head 3 | work yard 12–50 | post + rack / post + dot / night point / — | Partial L, taller rack needed |
+| 17 Avenue tree | 14 high, Ø8 crown | lanes 40–180 | trunk + crown / clump / broken row / paint | Yes V, far tree too |
+| 18 Wood edge tree | 12–22 high | woodland 300–1,500 exposed crowns | irregular crown / crown group / canopy / paint | Yes V and far canopy |
+| 19 Van or car | 4.7 × 1.9 × 1.6 | active roads 5–80 at once | body / box + lamp pair / night point / — | Yes C |
+| 20 Rail support | 8 high, 55 span | electrified corridor 12–36 | pole + arm + wire / pole / — / — | Need. R has power tags and a generic bar helper |
+
+**Where to look**, relative to `fresing_render/` at the study revision. “Yes” means an existing source shape or builder. Only the cases marked far are already in the far maker. “Need” means I found no matching ready far shape. A different crane type or a tag alone does not qualify.
+
+- **H** · `core/real_houses.py` 63–149, 252–268, 330–343 and `core/real_tables.py` 204–210 give outlines, uses, roofs and round tanks. Respect yards and holes. The real-place maker has these inputs inside the square. Far cover alone has none of the footprint detail.
+- **T, G, S** · `demo_model/turbine.py` 115–153 and blade sections, `core/workshop_crane_kinds.py` 1–52, `core/boats/designs/container_ship.py`, `core/boats/ship_parts/cargo_boxes.py` 33–128. Take dimensions or a cheap silhouette. Never load a full detailed fleet in the distance.
+- **L, V, C, R** · `core/road_look.py` 824, `core/car_parks.py` 110, `core/plant_shapes.py` 409 and 588–778, `core/quay_place.py` 217–292, `core/car_park_cars.py` 267, `core/real_rails.py` 148–186 and `core/rail_shapes.py` 134. The rail helper draws round bar along points.
