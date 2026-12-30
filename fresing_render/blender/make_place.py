@@ -18,6 +18,7 @@ from __future__ import annotations
 import ctypes
 import json
 import math
+import re
 import textwrap
 import threading
 import time
@@ -762,13 +763,34 @@ def credit(scene, photo: bool = True) -> list:
     return []
 
 
-def note(lines, width: int, height: int, above: float = 0.0) -> tuple:
+NOTE_MOST = 511                        # bytes Blender writes into a picture, whatever the field holds (seen in 5.2.3: the rest is cut)
+_LINK = re.compile(r" \((?!openstreetmap|docs\.3dbag)[^()\s]+\.[a-z]{2,}[^()\s]*\)$")  # (those two ask for their address beside the name)
+
+
+def note(lines, width: int, height: int, above: float = 0.0, own=()) -> tuple:
     """(text, letter size in px) of the credit in a picture of that size: small, whole, on as many lines as it takes;
-    ``above`` = this much of the picture's top is taken (a logo in that corner)."""
+    ``above`` = this much of the picture's top is taken (a logo in that corner). ``own`` = the user's own words before it. When
+    that is more than Blender writes (``NOTE_MOST``), the longest web addresses go first (the place's folder has them all),
+    then the end of the user's own words: never whose data it is."""
     px = max(8, min(64, round(min(width, height) / 95)))
     room = max(20, int(width * 0.96 / (0.62 * px)))           # (Blender's own letters, all equally wide)
-    out = [w for line in lines for w in textwrap.wrap(line, room)]
-    return "\n" * int(math.ceil(above * height / (1.25 * px))) + "\n".join(out), px
+    top = "\n" * int(math.ceil(above * height / (1.25 * px)))
+    lines, own = list(lines), [w for line in own for w in textwrap.wrap(line, room)]
+
+    def text() -> str:
+        return top + "\n".join(own + [w for line in lines for w in textwrap.wrap(line, room)])
+    while len(text().encode()) > NOTE_MOST:
+        links = [(len(m.group()), k) for k, line in enumerate(lines) if (m := _LINK.search(line))]
+        if links:
+            k = max(links)[1]
+            lines[k] = _LINK.sub("", lines[k])
+        elif own:
+            own.pop()
+        elif top:
+            top = top[1:]
+        else:
+            break
+    return text(), px
 
 
 _KEEP = ("use_stamp", "use_stamp_note", "stamp_note_text", "stamp_font_size", "use_stamp_labels", "stamp_foreground",
@@ -858,12 +880,14 @@ def sign(scene, *_args) -> None:
     share = r.resolution_percentage / 100.0
     w, h = int(r.resolution_x * share), int(r.resolution_y * share)
     above = _logo_above(scene) * w / max(h, 1)
-    text, px = note([*own, *lines], w, h, above)
+    text, px = note(lines, w, h, above, own)
     render._set(r, "stamp_note_text", text)
     render._set(r, "stamp_font_size", px)
     render._set(r, "use_stamp_note", True)
     render._set(r, "use_stamp", True)
-    was.update(wrote=_text_settings(r), words=note(own, w, h)[0])
+    theirs = note(own, w, h)[0].split("\n") if own else []
+    fitted = [a for a, b in zip(theirs, text.strip("\n").split("\n")) if a == b]     # (as much of them as found room)
+    was.update(wrote=_text_settings(r), words="\n".join(fitted))
     kept = json.dumps(was)
     if scene.get(SIGNED) != kept:
         scene[SIGNED] = kept

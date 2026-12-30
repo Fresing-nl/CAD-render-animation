@@ -469,3 +469,17 @@ def test_a_square_out_at_sea_is_sea():
                                                        cover=np.full(t.h.shape, 80)), P.Square.of(54.5, 3.0, side))
     assert scene().fresing.background == "SEA" and any("open water" in n for n in got["notes"])
     assert float(MT.current(scene()).h.max()) < maker_water.sea_level(scene()) - 1.0
+
+
+def test_every_source_is_named_whole_in_a_picture():
+    """Task 0863f: Blender writes 511 bytes of the text and no more – with six sources the photo's maker was cut off."""
+    from fresing_render.core import place_store as P
+    for keys in ([s for s in P.ALL_KEYS if s not in P.COAST], [s for s in P.ALL_KEYS if s not in ("heights", "nl_land")]):
+        lines = P.credit_lines([{"credit": P.BY_KEY[k].credit, "link": P.BY_KEY[k].link} for k in keys])
+        for w, h, above, own in ((1400, 788, 0.0, ()), (1920, 1080, 0.18, ()), (320, 180, 0.1, ()), (3840, 2160, 0.0, ["My words " * 30])):
+            text = MP.note(lines, w, h, above, own)[0]
+            assert len(text.encode()) <= MP.NOTE_MOST
+            flat = " ".join(text.split())
+            assert all(P.BY_KEY[k].credit in flat for k in keys), flat
+            assert "openstreetmap.org/copyright" in flat and "docs.3dbag.nl/en/copyright" in flat
+    assert MP.note(["My words"], 1920, 1080)[0] == "My words"
