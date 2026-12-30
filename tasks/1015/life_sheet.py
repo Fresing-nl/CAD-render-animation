@@ -10,7 +10,7 @@ INK, SEA, PAPER = "#203a38", "#236a70", "#faf8f0"
 PLAY, WORK, WOOD, LEAF = "#ef794c", "#e7ae4c", "#c5a17c", "#6a9366"
 ZONE = {"bed": "#98b383", "terrace": "#e6dac5", "lawn": "#d2e1b8", "worn": "#bb986d",
         "drive": "#d9d4c7", "path": PAPER, "apron": "#d7c6ad", "aisle": PAPER, "rail": "#829c9e",
-        "walk": "#abbdb9", "coping": "#a7c7c7", "swept": PAPER}
+        "walk": "#abbdb9", "coping": "#a7c7c7", "swept": PAPER, "unfinished": "#d9bc8b", "overgrown": "#83985b", "slab": "#c7c5b8"}
 svg = ['<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1680" viewBox="0 0 1920 1680">',
        '<title>Linden Lane · 40 gardens and three working yards</title>',
        '<g font-family="DejaVu Sans, sans-serif" stroke-linejoin="round" stroke-linecap="round">']

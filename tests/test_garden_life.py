@@ -188,3 +188,43 @@ def test_legacy_shed_roof_is_kept_clear():
         p = life.from_piece(piece, house, number=i)
         for t in p["things"]:
             assert t["kind"] != "shed" and (life._region(t["outline"]) ^ roof).area() < 1e-7
+
+
+def test_household_traces_and_services():
+    for way, mark in [("half finished", "unfinished"), ("animals", "worn"), ("neglected", "overgrown")]:
+        p = life.garden(PLOT, way=way, number=12)
+        assert any(z["kind"] == mark for z in p["zones"])
+    p = life.garden(PLOT, way="garden lover", tap=(2, 0), downpipe=(10, 0))
+    assert any(t["kind"] == "hose_reel" and math.dist(t["place"], (2, 0)) <= .6 for t in p["things"])
+    assert any(t["kind"] == "water_butt" and math.dist(t["place"], (10, 0)) <= .6 for t in p["things"])
+    p = life.garden(PLOT, way="garden lover")
+    assert not any(t["kind"] in {"hose_reel", "water_butt"} for t in p["things"])
+
+
+def test_collection_and_access():
+    p = life.garden(PLOT, collection=True, way="very tidy", number=4)
+    due, = [t for t in p["things"] if t["why"] == "collection at gate"]
+    assert .86 < math.dist(due["place"], (6, 18)) < 2.5
+    for z in p["zones"]:
+        if z["kind"] in ("door", "gate", "path", "drive"):
+            reserved = life.Region(z["rings"], life.FillRule.EvenOdd)
+            for t in p["things"]:
+                assert (life._region(t["outline"]) ^ reserved).area() < 1e-7
+
+
+def benchmark():
+    """Run separately from pytest so the speed check has the machine to itself."""
+    from time import perf_counter
+    start = perf_counter()
+    plans = []
+    ways = []
+    for i in range(1000):
+        x = i*13
+        ring = [(x, 0), (x+12, 0), (x+12, 18), (x, 16+i%3)]
+        p = life.garden(ring, number=i, street="Oak", previous=ways, frontage=ring[:2],
+                        door=(x+4, 0), gate=(x+12, 14))
+        ways.append(p["household"]["way"])
+        plans.append(p)
+    elapsed = perf_counter()-start
+    print(f'{len(plans)} gardens, {sum(len(p["things"]) for p in plans)} objects, {elapsed:.3f} s')
+    assert elapsed < 5

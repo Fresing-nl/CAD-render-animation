@@ -473,6 +473,7 @@ def garden(outline, *, door=None, gate=None, house=(), home="house", country="NL
     plot.zone("lawn", lawn)
     _furnish(plot, ring, house, fences, door, gate, turn, route, lawn, terrace, rng, family, local,
              amount, height, tap, collection or day == family["collection_day"], downpipe)
+    _traces(plot, lawn, beds, family["way"])
     return plot.out
 
 
@@ -621,6 +622,21 @@ def _play(plot, lawn, kind, key, rng, wear, turn, height, route):
     return None
 
 
+def _traces(plot, lawn, beds, way):
+    """Traces belong to the objects that caused them, including after a move."""
+    for t in plot.out["things"]:
+        kind, p, a = t["requested"], t["place"], t["turn"]
+        if kind in ("dog_house", "rabbit_hutch"):
+            strip = _box(_at(p, a, 0, -1.7), a, .45, 3.4)
+            plot.zone("worn", strip ^ plot.free ^ (lawn + beds))
+        elif kind == "sand_heap" and way == "half finished":
+            plot.zone("unfinished", _box(p, a, 5, 3.5) ^ (lawn + beds))
+        elif kind in ("tyres", "broken_chair", "washing_machine") and way == "neglected":
+            plot.zone("overgrown", Region.circle(1.35, 11).translate(p) ^ (lawn + beds))
+        elif kind == "barbecue":
+            plot.zone("slab", _box(p, a, 1.4, 1.) ^ (lawn + beds))
+
+
 def _furnish(plot, ring, house, fences, door, gate, turn, route, lawn, terrace, rng, family, local, amount, height, tap, collection, downpipe):
     if amount <= 0:
         return
@@ -658,6 +674,8 @@ def _furnish(plot, ring, house, fences, door, gate, turn, route, lawn, terrace, 
     kinds += ["wheelie_bin"] * min(3, round(amount*family["bins"]))
     if tap is not None:
         kinds.insert(0, "hose_reel")
+    if downpipe is not None:
+        kinds.insert(0, "water_butt")
     if area < 30:
         kinds = kinds[:1] + [k for k in kinds[1:] if max(SIZE[k][:2]) <= .8][:2]
     elif area < 60:
@@ -674,7 +692,7 @@ def _furnish(plot, ring, house, fences, door, gate, turn, route, lawn, terrace, 
         index = count.get(kind, 0)
         count[kind] = index+1
         key = f"{kind}/{index}"
-        if key in plot.edits or index and kind in ("trampoline", "swing", "hose_reel", "greenhouse"):
+        if key in plot.edits or index and kind in ("trampoline", "swing", "hose_reel", "water_butt", "greenhouse"):
             continue
         size = SIZE[kind]
         w, d, _ = size
@@ -695,12 +713,17 @@ def _furnish(plot, ring, house, fences, door, gate, turn, route, lawn, terrace, 
                         plot.out["things"][-1].update(start=start, seam=rng.randrange(360))
                         break
             continue
+        due = kind == "wheelie_bin" and collection and index == 0
         if kind.endswith("_bike"):
             choices = _along(supports, w, d, 0, rng, gate)
             why = "leaning on wall or fence"
         elif kind == "wheelie_bin":
-            due = collection and index == 0
-            choices = _along(boundary if due else supports, w, d, .12, rng, gate if due else door)
+            if due:
+                edge = _near_edge(gate, ring)
+                direction = _inward(ring, edge)
+                choices = [(_at(gate, direction, x, d/2+.12), direction) for x in (-1.25, 1.25, -2, 2)]
+            else:
+                choices = _along(supports, w, d, .12, rng, door)
             why = "collection at gate" if due else "side return"
         elif kind in ("hose_reel", "water_butt"):
             pipe = tap if kind == "hose_reel" else downpipe
@@ -708,6 +731,10 @@ def _furnish(plot, ring, house, fences, door, gate, turn, route, lawn, terrace, 
                 continue
             choices = [(_at(pipe, a, offset, d/2+.04), a) for _, _, a in walls for offset in (0, .3, -.3)]
             why = "service wall"
+        elif way == "neglected" and discarded and kind in ("tyres", "leaves", "rubble_bag", "broken_chair"):
+            choices = [(_at(discarded, rng.randrange(360), rng.uniform(.7, 1.5), 0),
+                        turn+rng.uniform(-spread, spread)) for _ in range(12)]
+            why = "by activity"
         elif kind in ("sandpit", "slide", "tricycle", "bucket", "scooter", "bowl", "tools", "leaves", "fire_bowl"):
             near = anchor or discarded or ((x+u)/2, (y+v)/2)
             if kind == "sandpit":
@@ -724,7 +751,7 @@ def _furnish(plot, ring, house, fences, door, gate, turn, route, lawn, terrace, 
                 near = discarded
             choices = _along(boundary, w, d, gap, rng, near)
             why = "along boundary"
-        grouped = kind in ("pot", "wheelie_bin", "raised_bed") and not (kind == "wheelie_bin" and due)
+        grouped = kind in ("pot", "wheelie_bin", "raised_bed") and not due
         if grouped and kind in groups:
             spot, direction = groups[kind]
             gap = .6 if kind == "raised_bed" else .12
