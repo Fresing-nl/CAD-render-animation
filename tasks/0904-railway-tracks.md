@@ -186,7 +186,7 @@ Road over track makes one by itself: the road's height meets the rails without a
 
 # 0904f – Beside and above the track
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** part 1 built (28 Dec), its pictures wait for his OK; part 2 is 0904f2 below
+**Who:** worker · **Model:** Opus · effort High · **Status:** part 1 done, his OK 30 Dec; the masts in more detail and part 2 are 0904f2 below
 
 1. **Overhead line** by itself along a track: masts at their real distances, arms for straight and bend, contact wire at its height in its zigzag, carrying wire with its sag and droppers, tension weights, over turnouts and through stations on portals; third rail. **A pantograph can touch the wire at any metre** (a number for 0905e).
 2. Signals that change, boards, balises, cabinets, cable troughs, kilometre posts · platforms with edge, tactile strip, shelter, lamps, stairs · buffer stops, fences, noise walls. Placed by themselves by use, each moved or removed with a click.
@@ -194,7 +194,7 @@ Road over track makes one by itself: the road's height meets the rails without a
 **Lead, 28 Dec – can start from `main` (his OK on 0904b is there):** new files only; read `RAIL-API.md`, `LOOK-API.md`, `REF-track.md` part 3, and `core/rail_drive.py`'s way of asking for the wire (`tasks/0905/DRIVE-API.md`). f1 first; when the session grows long, stop after f1 and name f2 as its own task. He wants all options and
 does not know the names: a plain name, one sentence and a picture for each, for 0904c's page; the buttons come with 0904c. Hand-over note `tasks/0904/BESIDE-API.md`. Beside you runs 0904d. Pictures for his OK, then "WAITING FOR YOU:".
 
-**Report (28 Dec 2026).** Part 1 is built: overhead line and third rail. The pictures and a clip wait for his OK: `tasks/0904_page/f/index.html`
+**Report (28 Dec 2026).** Part 1 is built: overhead line and third rail. **His OK: 30 Dec** ("The masts could probably get some more details": point 1 of 0904f2). Pictures and clip: `tasks/0904_page/f/index.html`
 (online: https://claude.ai/artifact/T1ajSAJpJLqbEuDc9ccjKJ). How the next tasks use it: `tasks/0904/BESIDE-API.md`. Nothing to see in the app yet (0904c makes the buttons): no version, guide, tour or PC-check line.
 
 - **Drawn:** 11 kinds of overhead line (NL three, DE, BE, FR, GB, US, two for trams, a plain one) and 2 third rails, each with a plain name and a
@@ -213,7 +213,11 @@ does not know the names: a plain name, one sentence and a picture for each, for 
 - **Changed in 0904b's `rails.py`:** it tells who follows the tracks (`FOLLOW`, `READY`), and gives its weathering per key.
 - **Not done:** no real photo was laid beside the pictures; he judges by eye. Many sizes are estimates, marked in the rows. The 3D web page says the line
   stays behind. No independent tester: the brief asked for none.
-- **Model:** Opus, High: right for the solver. **Runs:** one full run, green at once (1a70e586e; 178 pieces, 51 min, GitHub was short of machines).
+- **Model:** Opus, High: right for the solver. **Runs:** two full runs: 1a70e586e, green at once; 1e7968953 (after the merge of `main`), still going when this was written.
+- **Merged with `main` on 30 Dec** (0904c, the tracks' page, was new): the line now goes along into a terrain made after the tracks; tested with the page's own
+  drawing, dragging, yard and removing, and looked at on its example. The picture test had leaned on the start look (0855a changed it) and has its own sky now.
+- **The second AI on the clip** (`tasks/0904f/CLIP-2nd.md`): the contact holds; the wires jump where the clip starts again. That is the loop of a
+  4-second clip, not the line; the clip stays as he saw it.
 
 # 0904f2 – Masts in more detail, signals, platforms, buffer stops, fences
 
