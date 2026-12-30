@@ -280,6 +280,29 @@ Water over the deck looks right (0862's or the sea's own means; say what was use
 5. **Tests:** at 20 moments of the film, over the whole deck: water only where a front has come; never water inside the hull; the front starts at an edge. One that fails with today's code.
 6. Seen by eye from the side, from above and at deck height, at the first second, half way and full; then **a new clip** with all three, to the clips repository under the same name. "WAITING FOR YOU:".
 
+## Report 0890f, round 2 (30 Dec 2026)
+
+**Built.** The sea comes in over her lowest edge as a front with foam, runs over the deck from both sides (from the stern when she is trimmed), round the towers, the timber and a load that stands on the plates, and meets in the middle. Before a front has reached a place the sea is kept under her plates there, and out of her hull. Coming up it is the other way round: off to the edges, the middle last, the rest out of the scuppers. In the example film the front starts at picture 146 and meets in the middle at about 300: 6 s at the film's usual speed.
+- **How fast (the rule):** speed = √(g · h), h = the height of the sea over the plates at that place; timber slows it. It is the speed of a long wave in shallow water. The dam-break theory (Ritter 1892) gives twice that for the very tip on a smooth dry bed; measured tips are slower because of friction (Dressler 1952; Lauber and Hager 1998), so the simple long-wave speed was taken. That the height of the sea over the deck edge is the head to use is the usual way for water on ships' decks. **Only search results and summaries were read for this, not the papers' own numbers:** https://people.eng.unimelb.edu.au/imarusic/proceedings/20/720%20Paper.pdf , https://discovery-pp.ucl.ac.uk/10101632/1/Huang_1-s2.0-S0029801820305308-main.pdf , https://eprints.soton.ac.uk/424636 , https://arxiv.org/pdf/1308.0115 .
+- **She pushes water away:** long waves run out from her sides as she sinks and in as she rises (worked out at Build on a coarse grid from the volume she pushes aside, at most 0.8 m high), eddies at the towers' corners, foam that drifts.
+- **Wet band:** 0864a's now also on the tugs' hulls; the load had it; the ship and her towers have their own.
+- **The second AI's points on the first clip:** the towlines go slack before they are let go; each shot says what it shows, also that it is the same moment again; the shots stand in the order of the film; the lift is seen from the side until the timber is out of the water.
+
+**0864a must be on `main` first:** its finished branch (4a8c4a3dbe, green, waits for the owner's OK) is merged into this one, as the brief says.
+
+**Tests:** `tests/test_ship_flood.py`, 9. `test_twenty_moments_of_a_film` looks at the sea as it is drawn at 20 pictures over the whole deck (no water before a front, none in the hull, the front starts at an edge) and, with the flood switched off as before this round, finds water in the deck's middle before any front. One fault found on the way and mended: a sea added after Build was taken metres too low.
+
+**Measured (4-core test machine, no graphics card, the example film of 1571 pictures):** Build 7.7 s; one picture in the view about 125 ms, of which about 70 the flood and about 25 0864a's edge (31 ms with both off); the project 12.8 MB. So playing it in the view is slower than before.
+
+**What 1026 should bring** (for every object in the sea): the outline at the waterline and the volume under it per picture for any object, one shared field of long waves they all push at (here: one per ship), one shared field of foam that drifts, and the sea kept out of any hollow hull. `core/ship_flood.swell` is one ship's version of the first two.
+
+**Not done / not tested:** nobody else has tried this round (no independent tester); real app window; Windows; a graphics card. 0890d's new bulk carrier has hatches that the **Hatches open** step cannot open (it does not name them the way `MOVES-API.md` asks), so What's new says heavy-lift ships only.
+
+**Clip:** being rendered (37 s, 800 × 450); goes to `0890f/clip.mp4` in the private clips repository.
+
+**Runs:** one, 52825884864 (commit ac1f620), still running when this was written.
+**Model and effort:** Opus · High was right (the front, the waves, the sea's own nodes).
+
 # 0890g – Random by use, on the page
 
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for b and two of c – e · **Area:** use table for ships, the page (0836g's and 0883m's words; ships beside vehicles), Things around, starter set, tour, PC check, guide
