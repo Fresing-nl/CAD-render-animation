@@ -24,7 +24,7 @@ def deg(a):
 
 # --------------------------------------------------------------------------------------------- the sizes
 def look(**k):
-    return SimpleNamespace(**{"exhaust": (), "ribs": (), "press": (), "stripes": True, "square": False, "u": 0.0, "c": 0.0, "q": 1.0, "low": -10.0, "back": .17, "arms": {}, "mid": (), "out_most": 0.0, "jib": 0.0, "jib_rest": 0.0, "jib_up": 76.0, "jib_down": -62.0,
+    return SimpleNamespace(**{"exhaust": (), "ribs": (), "press": (), "soft": .050, "stripes": True, "square": False, "u": 0.0, "c": 0.0, "q": 1.0, "low": -10.0, "back": .17, "arms": {}, "mid": (), "out_most": 0.0, "jib": 0.0, "jib_rest": 0.0, "jib_up": 76.0, "jib_down": -62.0,
                               "off": -.03, "gap": .21, "name": "", "least": (.13, .10), "far": False, "axles": "box", "mast": (), "foot": (), "yaw": 80.0, **k})
 
 
@@ -39,7 +39,7 @@ LOOKS = {
                     slot=(-.24, .46), skirt=(.96, 1.14), press=(-1.74, -.34, 1.24, 1.80), seams=(-1.82,), pane=(-1.62, -1.24, 1.34, 1.72), chassis=(-2.36, .39, .34, .39, .82), weight=(-2.10, -1.84, .96, 1.62), pivot=(-1.50, 1.85), stow=-6.5, most=75.0, low=-12.0, r0=3.46, out=1.75, n=2, h=.21, w=.16, u=.10, c=.20, jib=1.42, jib_rest=-52.0,
                     basket=(1.83, .76), arms=dict(kind="two", y=.335, w=.10, h=.16, bar=.235, bar_w=.045, p0=.195, p1=.402, tb=.105, x0=-1.58, x1=1.48, low=(1.17, 1.34), high=(2.04, 1.86), hi=60.0, foot=(.27, -.45), s=1.40, d=(1.20, .20)), exhaust=(-1.62, -.55), name="14 J"),
     "bent_18": look(wb=2.49, wide=2.49, top=2.54, zr=1.00, ring=-1.245, hood=[(-2.46, 1.08), (-.07, 1.08), (-.11, 2.02), (-.28, 2.16), (-.95, 2.30), (-2.30, 2.36), (-2.46, 2.22)], plan=[(-.06, .42), (-.24, .82), (-.72, 1.10), (-1.30, 1.17), (-1.85, 1.07), (-2.26, .80), (-2.46, .42)],
-                    slot=(-.27, .52), skirt=(1.08, 1.40), press=(-1.94, -.32, 1.48, 2.02), seams=(-2.02,), pane=(-1.77, -1.37, 1.55, 1.92), chassis=(-2.84, .35, .42, .41, .92), weight=(-2.42, -2.10, 1.08, 1.19), pivot=(-2.24, 2.18), stow=-5.7, most=66.5, low=-20.0, r0=6.20, out=4.00, n=2, h=.27, w=.20, u=.12, c=.25, jib=1.50, jib_rest=-56.0,
+                    slot=(-.27, .52), skirt=(1.08, 1.40), soft=.075, press=(-1.94, -.46, 1.48, 2.02), seams=(-2.02,), pane=(-1.77, -1.37, 1.55, 1.92), chassis=(-2.84, .35, .42, .41, .92), weight=(-2.42, -2.10, 1.08, 1.19), pivot=(-2.24, 2.18), stow=-5.7, most=66.5, low=-20.0, r0=6.20, out=4.00, n=2, h=.27, w=.20, u=.12, c=.25, jib=1.50, jib_rest=-56.0,
                     basket=(2.44, .91), arms=dict(kind="two", y=.375, w=.11, h=.18, bar=.268, bar_w=.05, p0=.222, p1=.448, tb=.128, x0=-2.30, x1=.70, low=(1.32, 1.51), high=(2.42, 2.22), hi=76.0, foot=(.02, -.50), s=1.50, d=(1.50, .20)), exhaust=(-1.90, -.62), name="18 J", yaw=90.0),
     "straight_14": look(wb=2.46, wide=2.49, top=2.51, zr=.98, ring=-1.23, hood=[(-3.33, 1.02), (-.66, 1.02), (-.70, 1.76), (-.86, 1.85), (-1.70, 2.05), (-3.18, 2.02), (-3.33, 1.90)], plan=[(-.66, .62), (-1.00, 1.05), (-1.80, 1.10), (-3.16, 1.10), (-3.34, .88)],
                         slot=(-.30, .30), skirt=(1.02, 1.22), press=(-2.88, -.90, 1.32, 1.86), seams=(-2.96,), pane=(-2.72, -2.30, 1.43, 1.82), chassis=(-2.80, .34, .36, .42, .92), weight=(-3.30, -2.98, 1.02, 1.66), pivot=(-2.85, 2.38), stow=-17.0, most=75.0, low=-17.0, r0=6.35, out=3.45, n=2, h=.26, w=.20, jib=1.42, jib_rest=2.0,
@@ -489,7 +489,7 @@ def hoods(m, v, P):
         press, deep, soft = [rounded(rect(big[1] + .05, P.z(z) - .040, big[0] + .1, P.z(z) + .040, .01, 2), .035, 4) for z in s.ribs], -.012, .022
     else:                                                                    # a field pressed in, as such covers have it
         x1_, x0_ = P.x(s.press[1]), P.x(s.press[0])
-        press, deep, soft = [rounded([(x0_, P.z(s.press[2])), (x1_, P.z(s.press[2])), (x1_ - .02, P.z(s.press[3]) - .14), (x1_ - .24, P.z(s.press[3]) - .03), (x0_, P.z(s.press[3]))], .13, 8)], .014, .050
+        press, deep, soft = [rounded([(x0_, P.z(s.press[2])), (x1_, P.z(s.press[2])), (x1_ - .02, P.z(s.press[3]) - .14), (x1_ - .24, P.z(s.press[3]) - .03), (x0_, P.z(s.press[3]))], .13, 8)], .014, s.soft
     skins, line = {}, roof_line(side, top)
     if not m.light:
         S3, press = [Flat(o, .003 if s.square else .004) for o in (side_o, plan_o, front_o)], [Flat(o, .003) for o in press]
