@@ -49,6 +49,7 @@ def bridge(v) -> tuple:
 def _windows(W, v, k0):
     n = len(W.P)
     b, w, _step, _r = main(v)
+    tidy = getattr(v, "tidy", False)                                   # (a cargo ship's: windows in columns, no door without a landing)
     l = v.long / 2
     hung = [(l, -.30 * w), (l, .66 * w), (l, -.62 * w), *((x, s * y) for s in (-1, 1) for x, y in ((-l + 4.4, b), (-l + 6.6, b), (-l + 7.9, b), (l - 3.2, w)))]
     for i in range(n):
@@ -63,11 +64,13 @@ def _windows(W, v, k0):
             if abs(nn[1]) > .9 and L > 3 and _galleries(v):
                 shut.append((_step - 1.4, math.copysign(b, nn[1])))     # the pipes
             at = L * (.5 if not aft else .36)
-            if nn[0] < .5 and L > 3 and (q < 3 or not aft):
+            if tidy and nn[0] > .9 and q in getattr(v, "words", ()):
+                shut += [((o + u * s)[0], (o + u * s)[1]) for s in np.arange(L / 2 - 6.6, L / 2 + 6.7, .9)]
+            if nn[0] < .5 and L > 3 and ((aft or q == 0 or q in _galleries(v) and v.walks) if tidy else (q < 3 or not aft)):
                 shut.append(tuple((o + u * at)[:2]))
                 W.door(i, at, q * FLOOR + .04)
             big = getattr(v, "panes", "small") == "large"
-            W.row(i, z, k0 + 31 * i + 7 * q, shut, (.95, .82) if big else (), step=(2.7 if big else 2.5) if not aft else 3.4)
+            W.row(i, z, k0 + 31 * i + 7 * q, shut, (.95, .82) if big else (), S.columns if tidy else S.rows, step=(2.7 if big else 2.5) if not aft else 3.4)
     return hung
 
 
@@ -77,7 +80,7 @@ def _block(v, parts, many):
     P = [(-l, -b), (step, -b), (step, -w), (l, -w), (l, w), (step, w), (step, b), (-l, b)]
     W = S.Walls(P, 0, t - .27)                                          # its top ends under the bridge's deck: two faces in one plane come out black
     hung = _windows(W, v, 3)
-    aft = next(i for i in range(8) if W.edge(i)[2][0] < -.9 and W.edge(i)[3] > 5)
+    aft = next(i for i in range(8) if W.edge(i)[2][0] < -.9 and W.edge(i)[3] > min(5, 1.9 * b))
     for s, z in ((.16, 1.0), (.84, 1.0), (.62, FLOOR + .7), (.74, 2 * FLOOR + .7)):
         W.louvre(aft, s * 2 * b, z, 2.2, 1.7)
     parts += W.parts()
@@ -103,7 +106,7 @@ def _boat_decks(v, parts, many, moves, lamps):
     """Beside the block, a floor up: a deck on pillars with its rail, rafts and boxes under it, stairs; outside it the boats."""
     b, w, step, r = main(v)
     l, z = v.long / 2, FLOOR
-    out = min(b + 4.4, r - 4.2)
+    out = r - 4.2 if getattr(v, "tidy", False) else min(b + 4.4, r - 4.2)      # (a cargo ship's hang over her side)
     x1 = step - .8
     if out < b + 1.4:
         return

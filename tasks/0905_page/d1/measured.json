@@ -1,0 +1,467 @@
+{
+ "sizes": {
+  "rail_regional_end": [
+   [
+    "Length",
+    21680,
+    21680,
+    0,
+    "O",
+    true
+   ],
+   [
+    "Width",
+    2880,
+    2868,
+    -12,
+    "O",
+    true
+   ],
+   [
+    "Height over the roof units",
+    4300,
+    4300,
+    0,
+    "O",
+    true
+   ],
+   [
+    "Floor at the doors",
+    760,
+    760,
+    0,
+    "O",
+    true
+   ],
+   [
+    "Axles in a bogie apart",
+    2300,
+    2300,
+    0,
+    "O",
+    true
+   ],
+   [
+    "Wheel",
+    850,
+    850,
+    0,
+    "O",
+    true
+   ],
+   [
+    "Wheels, back to back",
+    1360,
+    1360,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Wheel rim, width",
+    135,
+    135,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Head lamps apart",
+    [
+     1000,
+     9999
+    ],
+    2210,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Head lamps above the rail",
+    [
+     1500,
+     2000
+    ],
+    1715,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Top lamp above the low ones",
+    [
+     600,
+     9999
+    ],
+    1871,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Coupler middle above the rail",
+    1025,
+    1025,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Door, free width",
+    1300,
+    1300,
+    0,
+    "O",
+    true
+   ],
+   [
+    "Door, height",
+    [
+     1900,
+     2100
+    ],
+    2013,
+    0,
+    "P",
+    true
+   ],
+   [
+    "Door button above the floor",
+    [
+     800,
+     1200
+    ],
+    965,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Window, lower edge above the floor",
+    [
+     650,
+     900
+    ],
+    750,
+    0,
+    "P",
+    true
+   ]
+  ],
+  "rail_double_mid": [
+   [
+    "Length",
+    27000,
+    27000,
+    0,
+    "O",
+    true
+   ],
+   [
+    "Width",
+    3020,
+    3002,
+    -18,
+    "O",
+    true
+   ],
+   [
+    "Height",
+    4670,
+    4670,
+    0,
+    "O",
+    true
+   ],
+   [
+    "Axles in a bogie apart",
+    2500,
+    2500,
+    0,
+    "O",
+    true
+   ],
+   [
+    "Wheel",
+    920,
+    920,
+    0,
+    "O",
+    true
+   ],
+   [
+    "Wheels, back to back",
+    1360,
+    1360,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Wheel rim, width",
+    135,
+    135,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Door, free width",
+    1300,
+    1300,
+    0,
+    "O",
+    true
+   ],
+   [
+    "Door, height",
+    [
+     1900,
+     2100
+    ],
+    2013,
+    0,
+    "P",
+    true
+   ],
+   [
+    "Door button above the floor",
+    [
+     800,
+     1200
+    ],
+    969,
+    0,
+    "S",
+    true
+   ]
+  ],
+  "rail_fast_end": [
+   [
+    "Length",
+    25835,
+    25835,
+    0,
+    "O",
+    true
+   ],
+   [
+    "Width",
+    2950,
+    2938,
+    -12,
+    "O",
+    true
+   ],
+   [
+    "Height",
+    3890,
+    3890,
+    0,
+    "O",
+    true
+   ],
+   [
+    "Bogie middles apart",
+    17375,
+    17375,
+    0,
+    "O",
+    true
+   ],
+   [
+    "Axles in a bogie apart",
+    2500,
+    2500,
+    0,
+    "O",
+    true
+   ],
+   [
+    "Wheel",
+    920,
+    920,
+    0,
+    "O",
+    true
+   ],
+   [
+    "Wheels, back to back",
+    1360,
+    1360,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Wheel rim, width",
+    135,
+    135,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Head lamps apart",
+    [
+     1000,
+     9999
+    ],
+    1580,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Head lamps above the rail",
+    [
+     1500,
+     2000
+    ],
+    1690,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Top lamp above the low ones",
+    [
+     600,
+     9999
+    ],
+    1730,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Coupler middle above the rail",
+    1025,
+    1025,
+    0,
+    "S",
+    true
+   ]
+  ],
+  "rail_coach": [
+   [
+    "Length",
+    26400,
+    26400,
+    0,
+    "O",
+    true
+   ],
+   [
+    "Width",
+    2825,
+    2815,
+    -10,
+    "O",
+    true
+   ],
+   [
+    "Height",
+    4050,
+    4050,
+    0,
+    "O",
+    true
+   ],
+   [
+    "Bogie middles apart",
+    19000,
+    19000,
+    0,
+    "O",
+    true
+   ],
+   [
+    "Axles in a bogie apart",
+    2500,
+    2500,
+    0,
+    "O",
+    true
+   ],
+   [
+    "Wheel",
+    920,
+    920,
+    0,
+    "O",
+    true
+   ],
+   [
+    "Wheels, back to back",
+    1360,
+    1360,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Wheel rim, width",
+    135,
+    135,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Windows on a side",
+    [
+     11,
+     14
+    ],
+    14,
+    0,
+    "O",
+    true
+   ],
+   [
+    "Window, lower edge above the floor",
+    [
+     650,
+     900
+    ],
+    750,
+    0,
+    "P",
+    true
+   ]
+  ]
+ },
+ "triangles": {
+  "rail_regional_end": [
+   187098,
+   36971,
+   1984
+  ],
+  "rail_intercity_end": [
+   223758,
+   43211,
+   2062
+  ],
+  "rail_double_end": [
+   205884,
+   39851,
+   2571
+  ],
+  "rail_fast_end": [
+   207749,
+   39679,
+   2096
+  ],
+  "rail_coach": [
+   164865,
+   35254,
+   1860
+  ],
+  "rail_sleeper": [
+   163476,
+   35281,
+   1804
+  ]
+ }
+}

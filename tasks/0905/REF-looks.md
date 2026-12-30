@@ -1,4 +1,4 @@
-# What the trains are drawn from (task 0905b)
+# What the trains are drawn from (tasks 0905b, 0905d1)
 
 Links and numbers only: no maker's picture, drawing, badge, name or railway colours stand in this repository. Our face, lamps, grille, badge and lettering are our own on purpose.
 **[O]** published · **[S]** a standard · **[P]** measured by us in the photos below (± 50 mm; the length over buffers and the wheel give the scale) · **[E]** our estimate.
@@ -51,3 +51,26 @@ Held beside it: [a wagon of this kind from the side](https://commons.wikimedia.o
 
 What the photos taught: the frame is **three times as deep between the bogies**, with one long soft bend, not a slope; the bogies are nearly black, the frame has the colour; a **tall yellow pole** at the corner
 where a shunter gets on; large handwheels at the side; the pins stand **where containers' feet can be**, in pairs, not at even distances; numbers on a container follow its folds and break up when seen along the wall.
+
+## The passenger trains (task 0905d1)
+
+Held beside them: [regional train from the corner](https://commons.wikimedia.org/wiki/File:Zutphen_SNG_(CAF)_2710_-_Flickr_-_Rob_Dammers_(2).jpg) · [the same kind from the side](https://commons.wikimedia.org/wiki/File:Sprinter%20Nieuwe%20Generatie%20-%20NS%20-%202018%2001.jpg) · [double deck train](https://commons.wikimedia.org/wiki/File:VIRMm_8736_27-12-22.jpg).
+Published sizes of all kinds with their sources: `REF-trains.md`, family 3. Only one photo of each could be opened in our web session (the photo site limits automatic downloads).
+
+| What | mm | From |
+| --- | --- | --- |
+| Regional: width · height with roof units · floor at the doors · wheel | 2,880 · 4,300 · 760 · 850 | O |
+| Regional: axles of an end bogie · of a shared bogie | 2,300 · 2,600–2,800 | O |
+| Double deck: length · width · height | about 27,000 · 3,020 · 4,670 | O |
+| High speed: end car · middle car · bogie middles · width · height | 25,835 · 24,775 · 17,375 · 2,950 · 3,890 | O |
+| Coach: length · bogie middles · width · height | 26,400 · 19,000 · 2,825 · 4,050 | O |
+| Axles in a bogie · wheel, long-distance cars | 2,500 · 920 | O |
+| Door, free width · height · button above the floor | 1,300 · 1,900–2,100 · 800–1,200 | O · P · S (TSI PRM) |
+| Windows, lower edge above the floor | 650–900 | P |
+| Lamps: two white low, one white high, two red | as the locomotive's | S (TSI LOC&PAS) |
+| Automatic coupler, middle above the rail | 1,025 | S |
+| Seat: width · height of the back · rows facing · rows behind one another | 460 · 1,200 · 1,750 · 860 | E |
+| The curves of all five noses, the bogies' small parts, the inside | – | E: drawn by eye, no maker's nose |
+
+What the photos taught: the **dark cap** over the screen runs into the roof on nearly every new train; the lower edge is **stepped**, low between the bogies and high over them; doors are grey, not in the train's
+colour, and stand **in the low part**; one sees **through** a car, window to window, by day, and its lit ceiling from dusk on; the roof is full.

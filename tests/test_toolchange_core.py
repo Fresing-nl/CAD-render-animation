@@ -246,3 +246,14 @@ def test_reader_keeps_the_offset_in_force():
     assert [(c.old, c.tool, c.h_old, c.h) for c in s.changes if c.length > 0] == [
         (1, 2, 1, 2), (2, 3, 2, 2), (3, 1, 2, 1), (1, 2, 1, 2)]
     assert s.first_h == 1
+
+
+def test_zero_approach_at_first_station():
+    # LinuxCNC 2.9.4 §11.6.6.2 M6. Even if the spindle is already at its station the
+    # exchange occurs. The old tool drops before the new one goes in.
+    ch = TC.Changer(atc=True, start_tool=1, pockets={1: 1, 2: 2},
+                    stations={1: (0, 0, 0), 2: (50, 0, 0)}, approach=0)
+    sch = G.Schedule(G.read("T2 M6\nG0 X1\nM30"), G.Timing(changer=ch))
+    c, = sch.changes
+    assert c.drop == c.start and c.swap > c.drop
+    assert c.point_at(c.swap, (0, 0, 0))[0] == 50
