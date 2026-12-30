@@ -19,12 +19,13 @@
 
    Measured in the film and MP4 planners, without rendering this variant. `blender/cable_run.py:139–142,1265–1287` ends the label at 24.79167 s. Pass `video.captions_of` to `core/brand.plan` for the whole 1,497 frames. `core/brand.py:325–348` stretches it to 1.5 s, frames 572–607. `core/run_film.py:261–292` marks the intervening rows −1. `blender/queue.py:3154–3197,3225–3254` renders the whole range and uses those captions. A **From – to** check beginning at frame 596 drops that same label as expired (`blender/video.py:278–281`). A proof of that piece can therefore look clean. Use adjoining pieces or queue the pieces individually.
 
-3. **Changing a 10 s shot can silently trim the requested view after a misleading message.** Set piece two's From to 60 m, leaving piece one at 0–65. In the bottom information row, “the second one starts at 65 m, where the first one ends”. Its field still reads 60. The film planner actually starts that camera at 65.002 m and fits the rest into 10 s. `core/run_film.py:112–139` prints the previous end and trims to that value. `blender/ui_cable_run.py:173–190` shows it as information. Change piece one's To to 60 as well to get the intended camera from 60 m.
+3. **Changing a 10 s shot trims the requested view. The message gives the wrong reason.** Set piece two's From to 60 m, leaving piece one at 0–65. In the bottom information row, “the second one starts at 65 m, where the first one ends”. Its field still reads 60. The film planner actually starts that camera at 65.002 m and fits the rest into 10 s. `core/run_film.py:112–139` prints the previous end and trims to that value. `blender/ui_cable_run.py:173–190` shows it as information. Change piece one's To to 60 as well to get the intended camera from 60 m.
 
 ## What appears first
 
 - Before marking the spot turn the panel finds an 8.3 m bend at 44 m requiring 64.1 m. **Round it** and **Lift, turn, lower** are beside the error. With the turn marked the tick **Everything goes through** concerns the route. Two notes below still flag the tool going down at 3 and 4 m. See `blender/ui_cable_run.py:93–117,173–190`.
 - Give the inland section zero depth. The panel says there is no pit, the tool is up and to give that section a depth. Set the second piece to 145–145 m. It says it has no length and will be left out. A 65 m start clears the overlap message.
+- The tick stays separate from the Build notes. Both first Builds returned the same 15 warnings. The first says Cable 1 misses its path over the quadrant by 177 mm at 34.7 m. It suggests lifting higher, holding farther apart, adding length or time. Cable 2 misses by 195 mm. Other notes include both slings losing contact, tight bends, and the cables up to 0.21 m above the floor at frame 362. The guide bend warnings give actual and minimum radii at 365 without a remedy. Neither lift was skipped. Treat this as a test of a warning case, not approval of a lift.
 
 ## Snapshot
 
@@ -51,6 +52,16 @@ Guide sections **Beach**, **Cables and paths**, **Lift a cable over**, **Cable r
 - Detailed beach, 240 m along, 70 wide, 110 sea, 170 land, slope 1 in 25, high tide, no bars, gap, North Sea force 2. Level start 50 m seaward of the waterline and 44 m left of the gap. Pad at −3 m, margin 30 m, slope 12 m. Lower the box 45 mm. Start the rack at the same pad offset, crane 3 m ahead and 11 m to the side. Up before 10 m. First two rack picks, two slings, 2 s to each and 3 s over, 14.8 s with the hook's stops and return. Rehearsal times only.
 - Drive east 44 m, **Lift, turn, lower** 90° towards land. Straight through the gap into the example's wide bend (42°, radius 95 m, 25 m transitions, starts 12 m before the back of the dunes). Total 325.15 m. Sections start at 0, 94.8, 125.8, 187.6 m. Depths 2.4, 2.4, 2.4, 2.2 m. Wet sand, **Moves the water**, pit on. Travelling opening 16 m, Beach, Bold for film, **Depth line to** Cable 1.
 - 24 fps, no tail, track captions and the run's camera on. Five consecutive pieces end at 65, 145, 315.4485, 318.4485 and 325.1485 m. From above 10 s, Beside it 10 s, Beside it 17.2 s, Where the cables end 4 s, Into the pit 4 s. Change only the second piece to Behind it for the rebuild.
+
+## Before and after
+
+Linux, Blender Python 5.2.3, background, two concurrent processes pinned to disjoint pairs of CPUs on a four-CPU quota. Same saved input, scene and settings. Before = 0925 + 0879b + 1006c, after = those three + 1006g + 1006h. Wall seconds in Build alone, process peak resident memory through that point in MiB. One run each, shared host. A few per cent either way does not establish a speed change.
+
+| Stage | Before | After |
+| --- | ---: | ---: |
+| First Build | 275.1 s / 1,953 MiB | 282.5 s / 1,918 MiB |
+
+Both returned 1,440 frames (60 s at 24 fps). Lift steps end at 169 and 322. The run starts at 356. All 1,085 rows of positions, headings, times, distances, depths and shot indices agree exactly, also after reopening the first combined save.
 
 ## Fix rows
 
