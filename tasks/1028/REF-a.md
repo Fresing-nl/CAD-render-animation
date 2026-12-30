@@ -2,8 +2,16 @@
 
 These are drawing sizes in mm. Each link points to a photo I opened for the indicated feature or a related part.
 The cabinet pictures show the inside. For works plates and warning lamps the picture gives road context only.
-The estimates below use the 1020b envelopes, the photos and the following product dimensions recorded in earlier research.
-I could not reopen the makers' sites from this machine.
+The estimates below use the 1020b envelopes, the photos and earlier product readings.
+I also checked the following original sheets in scanned manufacturers’ catalogues after drawing.
+These give scale and construction, not a design to copy.
+
+* [Clow p. 9](https://commons.wikimedia.org/wiki/File:Illustrated_catalogue_of_James_B._Clow_%26_sons_(IA_illustratedcatal01clow).pdf#page=21) shows a 17 × 17 × 42 inch lamp, about 432 × 432 × 1067 mm, above a separate cast post. Our six-sided old lantern has a 422 mm wide pane assembly and a shorter cap and base.
+* [Clow p. 35](https://commons.wikimedia.org/wiki/File:Illustrated_catalogue_of_James_B._Clow_%26_sons_(IA_illustratedcatal01clow).pdf#page=47) shows the internal valve stem, flanges, and one to three 2½ inch hose outlets (63.5 mm nominal). The 90 mm in the table allows for the outside of a branch, with a larger cap over it.
+* [Rundle-Spence p. 417](https://commons.wikimedia.org/wiki/File:Catalogue_%22J%22_(IA_gri_33125000174371).pdf#page=445) gives 26 inches (660 mm) over the top of a manhole frame and 39 inches (991 mm) over the buried flange. We draw the exposed part. The 24 inch catch basin cover is 610 mm across.
+* [Clow p. 15](https://commons.wikimedia.org/wiki/File:Illustrated_catalogue_of_James_B._Clow_%26_sons_(IA_illustratedcatal01clow).pdf#page=27) shows the difference between a solid and perforated lid, the flange underneath and a separate rectangular drain mouth 12 inches (305 mm) wide.
+
+Other scale checks from the project's earlier notes. I could not reopen these external sites here.
 
 * [Remondis](https://www.remondis-industrie-service.de/fileadmin/user_upload/ris_2020/download_neu/datenblaetter/ASK-Mulden_Datenblatt_REMONDIS-Industrie-Service2023.pdf) and [FES](https://www.fes-frankfurt.de/en/services/container-configurator/faq-container-data) via [0883h](../0883/REF-h.md) give the 3500 × 1750 × 1500 skip reference.
 * [Dometic](https://www.dometic.com/en/outdoor/rv-and-van/rv-windows-and-blinds/rv-frame-windows/dometic-s4-24831) windows 350 × 500 to 1450 × 700 and [Thule](https://www.roseawnings.co.uk/wp-content/uploads/2022/01/Thule-InfoTec-2024-01-Awnings_EN.pdf) awnings 1920–5020 wide and 1400–2500 out via [0893a](../0893/REF-places.md) give a scale for the hut and stall.
