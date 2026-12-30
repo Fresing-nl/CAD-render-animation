@@ -8392,6 +8392,40 @@
 "short": "Railway tracks"
 },
 {
+"id": "scene.rail_turnouts",
+"title": "Railway turnouts and crossings: made where a track ends on another one or lies across it, changed with one pick",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "rail_row",
+"guide": "railway-turnouts",
+"tour": [
+"rail_tracks"
+],
+"pccheck": [
+"scene.rail_tracks"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+7200,
+"work out a turnout's bend, frog and long sleepers and model them where the tracks part"
+],
+"headline": false,
+"short": "Railway turnouts"
+},
+{
 "id": "scene.rail_yard",
 "title": "Yard…: a ladder of railway tracks from one track, in two clicks",
 "family": "scene",

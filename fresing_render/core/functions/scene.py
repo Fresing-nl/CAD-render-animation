@@ -282,6 +282,11 @@ fn(id="scene.rail_tracks", order=1518.35, title="Railway tracks: drawn with clic
    tour=("rail_tracks",), pccheck=("scene.rail_tracks",), since="next", short="Railway tracks",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 14400, "look up rails, sleepers and turnouts, model them and lay them along a curve on the ground"))  # task 0904c
+fn(id="scene.rail_turnouts", order=1518.355, title="Railway turnouts and crossings: made where a track ends on another one or lies across it, changed with one pick",
+   family="scene", panel="FRESING_PT_maker_window", prop="rail_row", guide="railway-turnouts",
+   tour=("rail_tracks",), pccheck=("scene.rail_tracks",), since="next", short="Railway turnouts",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 7200, "work out a turnout's bend, frog and long sleepers and model them where the tracks part"))  # task 0904c
 fn(id="scene.rail_yard", order=1518.36, title="Yard…: a ladder of railway tracks from one track, in two clicks",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.rail_yard", guide="railway-yard",
    tour=("rail_tracks",), pccheck=("scene.rail_tracks",), since="next", short="Railway yard",
