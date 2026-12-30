@@ -25,3 +25,12 @@
 ---
 
 ## Reports
+
+### 1016a – Lorries on bridges
+
+- Each planned road place keeps the lane and metres to its front axle. The wheel search starts at that lane's height, including the slope across the lane. The two visits to a point on a loop use different distances. A queue that follows a lane uses its profile too. Free queues, bays and the quay keep their previous placement.
+- No new saved fields. Existing pictures use the saved vehicle positions. **Shuffle** or change the set to place it again. Vehicles changed by hand stay put. The interchange's own through lanes and slips are still outside **Along a road** (1011d finding 6). The loop test uses a line that crosses itself.
+- Blender 5.2.3 on Linux. Before the fix a truck on B stood at 0.005 m. With the review's road names and draw 5, checked both roads at (1051.75, −7.7103) by changing the saved set from B to A1 (2). Heights within 2 cm of 6.86125 m and 0.005 m respectively.
+- 38 local tests passed. On Diamond, Trumpet and Cloverleaf crossings, 200 randomly selected trucks in Blender gave 1,062 wheel positions, worst difference 6.7 mm from the road including the 5 mm ribbon lift. The shorter repeatable test samples 200 positions with one truck layout, 800 wheel positions, worst 0.36 mm. Guide built.
+- One [full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52764737639) on d9c835f95 passed in 24.9 minutes. No queue or merge.
+- Codex, GPT-6. The brief specified GPT-6.3 Astra · Medium. The exact picker label and effort were not visible in this session. Medium looks suitable for this change.
