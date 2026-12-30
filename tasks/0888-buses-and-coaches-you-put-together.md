@@ -189,9 +189,9 @@ gloss of the paint (shared by all vehicles). In the striped sky one spike of 2°
 
 The way of b with `BUS-WAY.md`. **c:** regional with the step up in floor and window line behind the second door; articulated with a bellows of real folds that bends and tips, and its turntable below. **d:** double-decker as coach and as city bus, stairs seen through the glass, upper screen; the old one with flat or two-part screen in rubber, windows in frames with sliding tops, riveted or ribbed sides, tired paint, as city bus and as coach.
 
-**For c, from d (29 Dec):** merge `main` once d is on it, then raise `CODE` in `core/vehicles/bake.py` to 7: 0888d and 0979 both raised it to 6, so shapes stored between the two would stay old. The wheels are mended in the shared files.
+**For c, from d (30 Dec):** merge `main` once d is on it; the wheels are mended in the shared files, nothing to raise.
 
-### Report 0888d (29 Dec 2026)
+### Report 0888d (29 and 30 Dec 2026)
 
 **What there is now.** The double-decker as coach (`double_coach`) and as city bus (`double_city`, with a taller body only for driving on the left), and a city bus and a coach of about 1990 (`old_city`, 12 and 18 m; `old_coach`, 10 and 12 m), drawn as real ones, each at two lengths. His OK: 29 Dec, no remark.
 Page: `tasks/0888_page/d/index.html` (68 pictures, glass tables, outlines ours / real). Nothing is on offer in the app yet (`offered=False`): that is 0888g.
@@ -228,14 +228,24 @@ A dragged vehicle was set on the lowest corner of its tyres, so it now stood 12 
 - Known and left: the middle door of the double-decker opens in front of an open luggage flap; mud flaps and exhaust are plain; the inside is simple (0888e).
 - **A transporter's wheels (0889) at Normal** have 18 corners and stand 6 mm over the road; at Close-up, Traffic and Far they touch it. Its grooves lie on those flat sides, so I left it.
 - **0888c, 0903, 0836e:** merge `main` after this one: wheels are mended in the shared files, nothing to do in yours. A new kind of vehicle goes into `KINDS` of `test_wheels_on_road.py`.
-- **0979 and this one both raise `bake.CODE` from 5 to 6.** When they land in different trains, vehicles used in the app between the two keep their old Far and Traffic wheels. So the next task that changes vehicle shapes (0888c) raises it to 7; its brief says so. Merged together here, both tasks' tests pass (20).
+- **0979 and this one both raise `bake.CODE` from 5 to 6.** Mended here: a second mark (`w1`) stands behind the number, so stored shapes are made again whichever lands first.
 - **Bus tests:** each shape was drawn two or three times; now once per file (`tests/bus_shapes.py`): 590 s → 260 s for the files changed. The ends' limits are checked on the real buses only (`bus_shapes.over`), no longer a second time in `test_bus_frame.py` (479 s on GitHub → about 90 s, estimated from 32 s here).
 - **`tests/queue_wait.py` (shared):** `test_video`'s queue test was red twice in run 52527852859: the renderer was ended after 300 s in total beside four heavy files (262 s in the run before, 88 s alone here). The 300 s now count from the last thing it wrote, 540 s at most; one test for that.
-- **Task 1004 (the full run's size):** target 8.8 → 8.9 min here, 177 jobs on `main` of 29 Dec 22:30; the limit is 178. My own files' times are recorded, other tasks' new files are not.
+- **The full run's size:** `TARGET_MIN` is `main`'s 8.8 again; `ci_times.json` is `main`'s with my own files' times. With `main` of 30 Dec 13:00: 160 jobs, 10.0 min.
 - **Two crashes of Blender, not from this task:** `soil` in the real app (also 0835k, 25 Dec) and `test_stale_panels_0875a` (also 0887a, 26 Dec), each once in run 52602823062 and green in the next. `soil` has now been seen twice.
 
+**30 Dec: sent back by the train, closed truck bodies in the tyres** (number 207 of `test_truck_frame.py`; box, furniture, refrigerated, curtain, drinks, livestock)
+
+- **Cause:** on a low frame, tyres of 315/80 reach 98 mm over the frame, the body's edge began 40 mm over it. The fault stood in the bodies before; the test only saw it when 0893d's narrower shell and my wheels came together.
+- **Mended:** the edge rail is cut out over each tyre and the cross bearers are flat there, 20 mm clear. On other trucks the body stays as it was and stays one shape for every wheelbase (168 stored fingerprints equal; the curtain's strap hooks sit 45 mm higher on all).
+- **Brothers found with a sharper measure** (the drawn surface against the round tyre): the step of a side door hung 31 cm in a wheel (now beside it, or none); the curtain's hem, rail and hooks; the drinks body's wall; a lifted axle under a low frame came through the floor (that choice is now refused, in a sentence).
+- **Tested:** `tests/test_body_over_tyres.py` (15 tests), number 207, all 500 of the old test, and 2,001 further trucks by chance (375 with a closed body): no closed body in a tyre.
+
+**For the lead, from those 2,000 (all on `main` without this task too, not mended here):** a container's body in the rear tyres on a low frame (1136, 1909); a tank in the swap body (641, 2264); the sweeper's gear in the hydrogen tanks (625, 861); a crane in the tipper (1114) and in the container (2378). Numbers are seeds of `test_truck_frame.wild`. And: twin tyres of 385 mm can be chosen; there are none in reality, and the inner ones stand in the body's beams.
+**1006a:** six bodies and `bake.CODE`'s mark changed here: its list `vehicle_shapes.json` needs them.
+
 **Runs:** 7, too many. 52495162974, 52508249654, 52515129807: my bus tests too long (two pieces over 15 min), runners lost. 52522282900: the plan one job too large. 52527852859: the video queue test. 52602823062: the dragged vehicle (mine), the plan (10.1 of 10 min), the two crashes above, one piece stopped at its 19 min.
-52618794759 (the last): all green but one Windows piece, where Edge gave no answer to the web 3D page's check (`heavy.web3d_turn`, nothing of this task); that piece alone was run again.
+52618794759: all green but one Windows piece, where Edge gave no answer to the web 3D page's check (`heavy.web3d_turn`, nothing of this task); that piece alone was run again. The train then turned red five times on number 207 and on the plan. 30 Dec: one more `[full run]`, 52747227637, after both were mended.
 
 **Model:** Opus, High: right for the four fronts and the measuring; the page, the pictures and the test times would have done with Medium. The session grew very long: two types per session would have been better.
 
