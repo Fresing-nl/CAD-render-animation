@@ -1,4 +1,4 @@
-"""Nothing of a closed truck body stands in a tyre (task 0888d, number 207 of ``test_truck_frame.py``): on a low frame the tyres reach up beside its low edge, under a lifted axle too.
+"""Nothing of a closed truck body stands in a tyre, nor does the sill of the gas truck (task 0888d, number 207 of ``test_truck_frame.py``): on a low frame the tyres reach up beside its low edge, under a lifted axle too.
 Measured on the drawn surface against the tyre as a round body, not on boxes round the parts."""
 from __future__ import annotations
 
@@ -50,7 +50,7 @@ def in_tyres(sp, level="near") -> dict:
 
 def trucks(body):
     """Trucks with this body whose tyres reach up to it: a low and a usual frame, a lifted axle, every large tyre, its looks, its doors and its side open in turn."""
-    n, looks = 0, itertools.product(*([(f"body_{f.id}", o.id) for o in f.options] for f in F.module("body", body).fields if f.id in ("look", "open", "side_door", "side_doors")))
+    n, looks = 0, itertools.product(*([(f"body_{f.id}", o.id) for o in f.options] for f in F.module("body", body).fields if f.id in ("look", "open", "side_door", "side_doors", "style")))
     looks = itertools.cycle([dict(q) for q in looks])
     for height, lift, pairs in (("low", "down", ("4x2", "8x4")), ("normal", "up", ("6x2",)), ("normal", "down", ("4x2",))):
         for tyre in TYRES:
@@ -74,7 +74,7 @@ def test_nothing_of_a_closed_body_stands_in_a_tyre(body):
     for sp in trucks(body):
         got = in_tyres(sp)
         if got:
-            seen[sp["axles"], sp["tyre"], sp["height"], sp.get("body_look"), sp["body_open"]] = got
+            seen[sp["axles"], sp["tyre"], sp["height"], sp.get("body_look"), sp.get("body_open")] = got
     assert not seen, "\n".join(f"{k}: {v}" for k, v in seen.items())
 
 
@@ -111,3 +111,9 @@ def test_no_lifted_axle_under_a_floor_that_low():
     assert V.problems(sp) == []
     sp.update(height="low", tyre="315/80R22.5")
     assert any("no axle can be lifted" in t for t in V.problems(sp))
+
+
+def test_the_sill_of_the_gas_truck_clears_the_tyres():
+    """(Its cabinet at the tail is not asked here: on a long wheelbase it reaches over the last axle, see the report of task 0888d.)"""
+    got = [(sp["axles"], sp["tyre"], sp["height"], {k: d for k, d in in_tyres(sp).items() if k.startswith(("SIDE SILL", "SILL ARM", "CONTOUR", "SIDE MARKER"))}) for sp in trucks("tank_gas")]
+    assert not [g for g in got if g[-1]], got

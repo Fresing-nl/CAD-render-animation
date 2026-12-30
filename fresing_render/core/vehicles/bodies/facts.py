@@ -21,6 +21,11 @@ def tyres_up(lay) -> tuple:
     return tuple(sorted(out))
 
 
+def over_tyres(lay) -> float:
+    """How high above the frame something in one piece along the side has to begin to clear every tyre (below 0: under the frame's edge)."""
+    return round(max(lay.wheel_z(k) for k in range(len(lay.xs))) + lay.tyre[0] + AIR - lay.frame_z, 3)
+
+
 def side_steps(lay) -> tuple:
     """The steps under a closed body's usual side doors: ((wall, "usual" / "deep" / "slim", from, to), …): the usual one where no wheel is below it, else what room there is beside the wheel, or none."""
     if lay.board is None or lay.own("body", lay.body).get("places") is not None:          # (doors set by hand carry their own)
@@ -36,6 +41,7 @@ def side_steps(lay) -> tuple:
 
 FACTS = {
     "tyres_up": Fact("a closed body: where a tyre reaches up beside its low edge: ((from, to, clear up to), …)", tyres_up, ()),
+    "clear_from": Fact("how high above the frame something along the whole side has to begin to clear the tyres", over_tyres, -.05),
     "side_steps": Fact("a closed body: the steps under its usual side doors: ((wall, kind, from, to), …)", side_steps, ()),
     "floor": Fact("the body's loading floor above the frame", lambda lay: lay.floor_at, .18),
     "rear_open": Fact("does the body stand open at the rear (its own choice ``open`` is \"rear\" or \"all\")", lambda lay: lay.own("body", lay.body).get("open") in ("rear", "all"), False)}
