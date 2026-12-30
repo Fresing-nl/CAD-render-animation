@@ -32,14 +32,8 @@ task 0925 · claude/eager-edison-kjqjri · 274e1ac83c290afdf1f071272f0bddbd44151
 task 0855c · claude/optimistic-gates-46l12j · a1261fe88a4ad6340c7ccc986c7bea4202c50c06 · run 52670506603 · no version · queued 30 Dec 05:26
 task 0904c · claude/practical-ride-yhx22i · 37370491d98d395d7dd2cb5068135cd80d9d84cc · run 52682659487 · queued 30 Dec 06:18
 
-## On the train
-
-train 0.2.732 · train/0.2.732 · c07201416c28c433f1ce52915322e52ed762edab · tasks 1000c · started 30 Dec 07:10 · re-runs 1
-task 1000c · task/1000c-what-the-customer-gets · 794f883748c4200987e1e2ea334629d05bb95bec · run 52618614568 · queued 29 Dec 23:48
-
 ## Left the train
 
-- 29 Dec 09:59 train 0.2.715 landed on main: tasks 0939, 0930a, 0946 (cd1876a)
 - 29 Dec 10:38 train 0.2.716 landed on main: tasks 0944, 0870d, 0905b, 0953 (5afa91c)
 - 29 Dec 11:52 task 0945 sent back: tests/test_render_server_0945.py::test_the_steps_that_make_a_film_longer_are_known fails on main with this task alone, and passes on main without it «AssertionError: assert {'cable_lift....le_combos.py'} == {'drive.py', ...le_combos.py'}» (train 0.2.717, run 52493645103, search 52504366394) – merge main into your branch, fix, push, wait for green, queue again
 - 29 Dec 11:52 train 0.2.717: tasks 0930b wait again in front, together
@@ -69,3 +63,4 @@ task 1000c · task/1000c-what-the-customer-gets · 794f883748c4200987e1e2ea33462
 - 30 Dec 05:56 train 0.2.731 landed on main: tasks 0994g, 1000b (89e1af0)
 - 30 Dec 06:34 train 0.2.732 (tasks 1000c, 0999b, 0888d, 0990a, 1003, 1000d) red in run 52683550505 (tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target, tests/test_truck_frame.py::test_no_two_things_stand_in_one_place), no single task named: the next train takes at most 3
 - 30 Dec 07:09 train 0.2.732 (tasks 1000c, 0999b, 0888d) red in run 52688199326 (tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target, tests/test_truck_frame.py::test_no_two_things_stand_in_one_place), no single task named: the next train takes at most 1
+- 30 Dec 07:43 train 0.2.732 landed on main: tasks 1000c (f936b3b)
