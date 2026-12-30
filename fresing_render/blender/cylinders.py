@@ -126,10 +126,14 @@ def _update(scene=None) -> None:
 # ---------------------------------------------------------------------------
 
 def length_now(c) -> float:
-    """Pin-to-pin length as the view shows it now (m)."""
+    """Pin-to-pin length in the cylinder’s own metres, like its closed length and stroke."""
     if c.frame is None or c.pin is None:
         return 0.0
-    return (c.frame.matrix_world.translation - c.pin.matrix_world.translation).length
+    frame = c.frame.matrix_world
+    delta = c.pin.matrix_world.translation - frame.translation
+    # The frame was rigid when the cylinder was made. Undo subsequent model scaling
+    # on the difference, without subtracting two large transformed coordinates.
+    return (frame.to_3x3().inverted_safe() @ delta).length
 
 
 def length_cad(c) -> float:

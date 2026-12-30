@@ -54,6 +54,10 @@ class Unreachable(Exception):
     """The mechanism cannot be put together at that input value."""
 
 
+class BetweenSamples(Unreachable):
+    """The input crossed an impossible position on the way to its next sample."""
+
+
 class SetupError(ValueError):
     """The links and pins do not make a mechanism that moves with one input."""
 
@@ -415,6 +419,50 @@ def residual(c, poses) -> list[float]:
 # the solver
 # ---------------------------------------------------------------------------
 
+def _closure_extrema(lk, st):
+    """Inputs at which a directly driven loop has its least room to close.
+
+    Two pin centres are nearest/furthest when lined up with the pivot. For a
+    track the critical radius is perpendicular to the line. Work relative to
+    the guide if it is the one turning. A slide has just a closest approach.
+    """
+    line = None
+    if st.kind == "dyad_pp":
+        _, left, right = st.data
+        a, b = left[1], right[1]
+        first, second = a[2], b[2]
+        p, q = a[3], b[3]
+    elif st.kind == "pt":
+        a, b = st.data
+        first, second = a[2], b[3]
+        p, q = a[3], b[4]
+    elif st.kind in ("pl", "dyad_pl"):
+        if st.kind == "pl":
+            a, b = st.data
+        else:
+            _, left, right = st.data
+            a, b = left[1], right[2]
+        first, second = a[2], b[2]
+        p, line = a[3], b[4]
+    else:
+        return
+    if {first, second} != {0, lk.input_link}:
+        return
+    _, index = lk.input
+    if not lk.is_turning():
+        if line is None:  # signed distance to a track is linear: its extremes are at the ends
+            d = lk.slides[index].d
+            yield _dot(_sub(q, p) if first else _sub(p, q), d)
+        return
+    centre = lk.pins[index].p
+    target = _angle(line) + math.pi / 2 if line is not None else _angle(_sub(q, centre))
+    angle = target - _angle(_sub(p, centre))
+    if not first:
+        angle = -angle
+    yield angle
+    yield angle + math.pi
+
+
 class Solver:
     """Places every link for an input value, never jumping to another assembly mode.
 
@@ -434,6 +482,7 @@ class Solver:
         self.poses = self._place(0.0, mode="cad")
         self.cad_signs = list(self.signs)
         self._check_leftover(self.poses, setup=True)
+        self.gaps = tuple(self._gaps())
         self.step = ROT_STEP if lk.is_turning() else SLIDE_STEP_SHARE * lk.size
         moves = False
         for v in (self.step, -self.step):
@@ -444,6 +493,18 @@ class Solver:
                 pass
         if not moves:
             raise SetupError("It cannot move: too many pins or tracks lock it (check the pins it found)")
+
+    def _gaps(self):
+        # Test each extremum once with the same tolerances as the actual solve.
+        # Never put a probe into the history that keeps the assembly on its branch.
+        poses = list(self.poses)
+        for k, st in enumerate(self.steps):
+            for v in _closure_extrema(self.lk, st):
+                poses[self.lk.input_link] = self.lk.input_pose(v)
+                try:
+                    self._do(k, st, poses, "cad", list(self.signs), {})
+                except Unreachable as exc:
+                    yield v, str(exc)
 
     # -- state ------------------------------------------------------------------
     def copy(self) -> "Solver":
@@ -495,6 +556,12 @@ class Solver:
         for i in range(1, n + 1):
             v = start + delta * i / n
             try:
+                for peak, why in self.gaps:
+                    offset = (peak - self.value) * direction
+                    if self.lk.is_turning():
+                        offset %= FULL_TURN
+                    if 0 < offset < abs(v - self.value):
+                        raise BetweenSamples(why)
                 poses = self._place(v, mode="track")
             except Unreachable:
                 self.hist = {}

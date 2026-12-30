@@ -962,7 +962,7 @@ class _Gear:
     """The drawn objects of one set and what each of them follows."""
 
     def __init__(self, scene, item, work: Work):
-        from . import clash, props_scale
+        from . import clash, gear_looks, props_scale
         col = _collection(scene)
         n = len(work.turns[0].off0)
         self.rows = []                                      # (object, kind "leg" | "end", which leg, which cable or -1 = empty)
@@ -983,6 +983,7 @@ class _Gear:
         if item.gear == "GRIP":
             r = max(work.radii)
             put("FR grip rope", _leg_mesh("FR grip rope", leg - r - 0.09, 0.02, True), "leg", 0, None)
+            gear_looks.rope_look(self.rows[-1][0], WIRE)
             for i, rad in enumerate(work.radii):
                 put(f"FR cable grip {i + 1}", _grip_mesh(f"FR cable grip {i + 1}", rad), "end", 0, i)
             return
