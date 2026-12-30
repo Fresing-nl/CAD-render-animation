@@ -18,14 +18,15 @@ others come out. Each section is smaller than the one it slides in, and enough o
 | ``bpz`` | that pin above the road, lowered |
 | ``bhx`` ``bhz`` | from that pin to the forks' front face · to their underside |
 | ``bback`` ``bdump`` | the forks tipped back · forward, against a boom that lies right down |
-| ``btilt`` | the tipping cylinder: 0 inside the head, 1 on top of it |
+| ``btilt`` | the tipping cylinder: 0 inside the head, 1 on top of it, 2 behind it, over the front axle |
 | ``bneck`` | the head's height where it leaves the last section, as a share of that |
 | ``btone`` | 0 the inner sections grey and the head black, 1 all painted, 2 the inner sections grey and the head painted |
 | ``brams`` ``br`` ``bry`` | lifting cylinders: how many (1 or 2) · their radius · two: each this far from the boom's middle |
 | ``bfx`` ``bfz`` ``btx`` ``btz`` | its foot and its upper pin, ahead of (x) and above (z) the boom's pin, the boom level |
 | ``bout`` | the cylinder that pushes the sections out: 0 inside, 1 on top, 2 below |
-| ``bcar`` | half the carriage's width |
+| ``bcar`` ``bmid`` | half the carriage's width · 1: the carriage stands on the machine's middle, however far the boom is beside it |
 | ``bpipes`` | the side its pipes and hoses run on: 1 left, -1 right (usual), 0 none |
+| ``bhoses`` | 0: no hoses beside its foot (they run inside), 1 usual |
 | ``bname`` | 1: "FR 4017" on its sides (4.0 t, 17 m) |
 """
 from __future__ import annotations
@@ -155,15 +156,16 @@ def lift_pins(v, q, h, s) -> tuple:
 def tipping(v, q, h, rr) -> tuple:
     """The tipping cylinder: (its upper pin from the end of the last section (x, z; z from the boom's pin line), its lower pin from the carriage's pin, how far the
     carriage turns against the boom, back and forward). One cylinder, never pulling straight at the pin."""
-    low, on_top = own(v, "blow", 0.0), own(v, "btilt", 0)
+    low, where = own(v, "blow", 0.0), own(v, "btilt", 0)
     B, D = q["pin"], q["drop"]
-    A = (.05, -low + h * .5 + .035) if on_top else (rr * 1.15 + .012, -low - h * .10)
+    A = (.05, -low + h * .5 + .035) if where == 1 else (max(rr * 1.15 + .012, .26 * B), -low + h * .22) if where == 2 else (rr * 1.15 + .012, -low - h * .10)
     d = np.subtract(A, (B, -D))
     far = float(np.hypot(*d))
     r = min(.24 * far, .115 + .12 * h)
     back = 12.0 - down(v) if own(v, "bback", None) is None else own(v, "bback", 12.0) - down(v)
     front = min(TURNS + 2 - back, own(v, "bdump", 999.0) + down(v))
-    a = math.degrees(math.atan2(d[1], d[0])) - max(DEAD, (180 - back - front) * .45) - back
+    a, free = math.degrees(math.atan2(d[1], d[0])), max(DEAD, (180 - back - front) * .45)
+    a = a + free + front if where == 2 else a - free - back
     return A, (round(r * math.cos(math.radians(a)), 4), round(r * math.sin(math.radians(a)), 4)), back, front
 
 
@@ -195,7 +197,7 @@ def rig(v, base) -> Rig:
     nodes.append(Node("head", "Head", last, pin, "y", lambda p, at: max(-front, min(back, p["tip"] - p["raise"]))))
     fx, fz = own(v, "bhx", .30), -under(v)                              # from the pin to the forks' face and underside, level
     half = own(v, "bcar", hooks_at(v)[0] + .06)
-    puts.append(Put("fork_head", {"wide": round(ww, 4), "high": round(hooks_at(v)[2] + .06, 3), "long": round(fx - back_of(v), 4), "bend": round(half, 3), "sizes": (*lever, round(fz, 4), tone, round(hooks_at(v)[1], 4), round(s, 3), own(v, "btilt", 0))}, "head", pin, "arm"))
+    puts.append(Put("fork_head", {"wide": round(ww, 4), "high": round(hooks_at(v)[2] + .06, 3), "long": round(fx - back_of(v), 4), "bend": round(half, 3), "sizes": (*lever, round(fz, 4), tone, round(hooks_at(v)[1], 4), round(s, 3), round(-y, 4) if own(v, "bmid", 0) else 0.0)}, "head", pin, "arm"))
     (fx_, fz_), (tx, tz) = lift_pins(v, q, h, s)
     r, two = own(v, "br", .075 * s), own(v, "brams", 1) == 2
     side = own(v, "bry", w * .5 + r * 1.6)
@@ -214,11 +216,11 @@ def rig(v, base) -> Rig:
             puts.append(Put("ram_ears", {"r": round(ro, 4), "high": round((abs(zc - z) - h_ / 2), 4), "wide": round(w, 4), "part": 0, "sizes": (0.0, up_)}, node, (xx, y, zc), "arm"))
     lines = []
     g = pipes or -1
-    lines += [hose(f"boom_hose_{k + 1}", "Hose to the boom", base, (base, (x + .16, y + g * (w * .5 + .13 + .03 * k), z - h * .5 - .30 * s)), (-.6, 0, 1), ("boom", (x + .55, y + g * (w * .5 + .13 + .03 * k), z - h * .15)), (-1, 0, 0), .012, 1.10) for k in range(2)]
+    lines += [hose(f"boom_hose_{k + 1}", "Hose to the boom", base, (base, (x + .16, y + g * (w * .5 + .13 + .03 * k), z - h * .5 - .30 * s)), (-.6, 0, 1), ("boom", (x + .55, y + g * (w * .5 + .13 + .03 * k), z - h * .15)), (-1, 0, 0), .012, 1.10) for k in range(2) if own(v, "bhoses", 1)]
     hy = max(ww / 2 + .035, ww * .4 + .085)
     lines += [hose(f"head_hose_{k + 1}", "Hose to the head", last, (last, (pin[0] - .02 - .10 * q["pin"], y + hy * (1 - 2 * k), pin[2] + max(.34, min(.60, .62 * q["drop"])))), (.3, 0, -1), ("head", (pin[0], y + hy * (1 - 2 * k), pin[2] + .20)), (-.5, 0, 1), .010, 1.10) for k in range(2)]
     moves = [Move("raise", "Boom at", down(v), up(v), "°", .5, down(v)), Move("extend", "Boom out", 0.0, round(out, 2), "m", .05), Move("tip", "Forks tipped up", max(MOVES[2].lo, -math.floor(front - 45.0)), round(back + down(v)), "°", 1.0)]
-    return Rig(moves, nodes, puts, rams, lines, ("head", (pin[0] + fx, y, pin[2] + fz)), marks)
+    return Rig(moves, nodes, puts, rams, lines, ("head", (pin[0] + fx, 0.0 if own(v, "bmid", 0) else y, pin[2] + fz)), marks)
 
 
 def ram_r(v, ww, s) -> float:
@@ -321,7 +323,7 @@ def rear_end(m, v, mat, low):
 def gooseneck(m, v, mat):
     """The bent head: two cheeks, what closes it in front and behind, a boss at the pin, the ears or the slot of its cylinder."""
     L, h, w, B, D = v.long, v.high, v.wide, v.bend, v.drop
-    ax, az, on_top, neck, rr, lever = v.sizes[7:13]
+    ax, az, where, neck, rr, lever = v.sizes[7:13]
     pts, r = neck_line(L, h, B, D, neck)
     n = 8 if m.close else 4
     o = rounded(pts, r, n) if not m.light else np.array(pts)
@@ -337,11 +339,12 @@ def gooseneck(m, v, mat):
     way_ = P - A
     u = way_ / np.linalg.norm(way_)
     out = np.array((-u[1], u[0]))
-    free = cross(np.array([A - u * (rr * 2.6) + out * rr * 1.5, A - u * (rr * 2.6) - out * rr * 1.7, P + u * .4 - out * rr * 1.7, P + u * .4 + out * 9, A + way_ * .24 + out * rr * 1.7]))
+    q = -out if where == 2 else out                                     # the side it opens to
+    free = cross(np.array([A - u * (rr * 2.6) + q * rr * 1.5, A - u * (rr * 2.6) - q * rr * 1.7, P + u * .4 - q * rr * 1.7, P + u * .4 + q * 9, A + way_ * .24 + q * rr * 1.7]))
     core = cross(o).offset(-.010, K.m3.JoinType.Miter, 4.0)
     rest = core - cross(K.circle(*P, lever + .065, 32))              # (the carriage's lever swings there)
-    m.add(solid("BOOM NOSE", mat, prism(core if on_top else rest - free, SIDE, -half + .021, half - .021), 34))
-    if not on_top:                                                     # beside the cylinder it is closed too
+    m.add(solid("BOOM NOSE", mat, prism(core if where == 1 else rest - free, SIDE, -half + .021, half - .021), 34))
+    if where != 1:                                                     # beside the cylinder it is closed too
         m.two(solid("BOOM NOSE", mat, prism(rest ^ free, SIDE, gap, half - .021), 34)) if half - .021 - gap > .006 else None
         m.add(K.pin((A[0], -half - .012, A[1]), (A[0], half + .012, A[1]), max(.018, rr * .5)))
     else:
@@ -358,8 +361,8 @@ def gooseneck(m, v, mat):
 @drawn("arm")
 def head(m, v):
     """The carriage from its pin at 0: what turns on the pin, a lever for the cylinder, the frame the tool hangs on. What holds the tool ends at x = ``long``, ``bend``
-    to each side; ``sizes`` = the lever's pin (x, z), the forks' underside, colours, the lower hook, the class's scale, the cylinder on top."""
-    lx, lz, z, tone, low, s, _on_top = v.sizes
+    to each side of its middle; ``sizes`` = the lever's pin (x, z), the forks' underside, colours, the lower hook, the class's scale, how far that middle is to the left."""
+    lx, lz, z, _tone, low, s, mid = v.sizes
     x, W, H, half = v.long, v.bend, v.high, v.wide * .40
     mat = "blackpaint"
     n = 5 if m.close else 2
@@ -382,16 +385,16 @@ def head(m, v):
         m.add(K.pin((lx, -ys - .004, lz), (lx, ys + .004, lz), .024))
     # ---- the frame: two bars where the hooks grip, a plate at each end, a sheet between the arms
     R = .034
-    m.add(tube("COUPLER BAR", "worn", [(x - R, -W, zu), (x - R, W, zu)], R, 24 if m.close else 12 if m.near else 6), rbox("COUPLER FOOT", mat, (.045, 2 * W, .085), (x - .0225, 0, zl), .006, 2 if m.close else 1))
+    m.add(tube("COUPLER BAR", "worn", [(x - R, mid - W, zu), (x - R, mid + W, zu)], R, 24 if m.close else 12 if m.near else 6), rbox("COUPLER FOOT", mat, (.045, 2 * W, .085), (x - .0225, mid, zl), .006, 2 if m.close else 1))
     if m.near:
         e = rounded([(x - .085, zl - .055), (x + .001, zl - .055), (x + .001, zu + .012), (x - .02, zu + .046), (x - .060, zu + .046), (x - .085, zu)], [.02, .004, .02, .02, .03, .04], n)
-        m.two(slab("CARRIAGE END", mat, e, SIDE, W - .016, W, .003))
-        inner = y + .014
-        if W - inner > .16:                                             # a stay from the arm to the end
-            m.two(rbox("CARRIAGE STAY", mat, (.014, W - inner - .014, .06), (x - .030, (W - .016 + inner) / 2, (zu + zl) / 2), .003, 1))
+        for q in (1, -1):
+            m.add(slab("CARRIAGE END", mat, e, SIDE, *sorted((mid + q * (W - .016), mid + q * W)), .003), tube("LOCK PIN", "zinc", [(x - .052, mid + q * (W - .02), zl + .075), (x - .052, mid + q * (W + .022), zl + .075)], .010, 10))
+            a, c = q * (y + .014), mid + q * (W - .016)
+            if q * (c - a) > .14:                                       # a stay from the arm to the end
+                m.add(rbox("CARRIAGE STAY", mat, (.014, abs(c - a), .06), (x - .030, (a + c) / 2, (zu + zl) / 2), .003, 1))
         m.add(rbox("CARRIAGE SHEET", mat, (.012, 2 * y - .022, max(zu - zl - .12, .05)), (x - .024, 0, (zu + zl) / 2), .003, 1))
-        m.two(tube("LOCK PIN", "zinc", [(x - .052, W - .02, zl + .075), (x - .052, W + .022, zl + .075)], .010, 10))
-    m.box(x - .07, x, W, zl - .04, zu + .03)
+    m.box(x - .07, x, W, zl - .04, zu + .03, mid)
 
 
 @drawn("arm")
