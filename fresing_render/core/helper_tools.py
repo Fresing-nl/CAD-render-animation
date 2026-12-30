@@ -281,6 +281,13 @@ def _fill_enums():
 _fill_enums()
 BY_NAME = {t.name: t for t in TOOLS}
 
+
+def family(name: str):
+    """A further set of tools in this form, in a module of its own: ``"world"`` = ``core/world_tools.py`` (task 1021a)."""
+    from importlib import import_module
+    return import_module({"world": ".world_tools"}[name], __package__)
+
+
 SYSTEM = """You are the helper inside Fresing Render, an app that makes photo-realistic pictures and animations of \
 machines from STEP files. The user is a machine designer, not a programmer: answer in plain, short words.
 
