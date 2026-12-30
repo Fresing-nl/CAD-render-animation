@@ -125,3 +125,39 @@ Forms read left to right with camera distance **0–0.8 / 0.8–3 / 3–10 / 10�
 - **H** · `core/real_houses.py` 63–149, 252–268, 330–343 and `core/real_tables.py` 204–210 give outlines, uses, roofs and round tanks. Respect yards and holes. The real-place maker has these inputs inside the square. Far cover alone has none of the footprint detail.
 - **T, G, S** · `demo_model/turbine.py` 115–153 and blade sections, `core/workshop_crane_kinds.py` 1–52, `core/boats/designs/container_ship.py`, `core/boats/ship_parts/cargo_boxes.py` 33–128. Take dimensions or a cheap silhouette. Never load a full detailed fleet in the distance.
 - **L, V, C, R** · `core/road_look.py` 824, `core/car_parks.py` 110, `core/plant_shapes.py` 409 and 588–778, `core/quay_place.py` 217–292, `core/car_park_cars.py` 267, `core/real_rails.py` 148–186 and `core/rail_shapes.py` 134. The rail helper draws round bar along points.
+
+## What the smaller trials changed
+
+These are isolated numerical or image studies on the same CPU. Timings are single observations. They exclude app integration, file downloads, acceleration structures and GPU upload.
+
+### Keep a line even when a height sample misses it
+
+- The north midpoint of the first ring came out at y = 512.879 m. Raising the whole flat polder border by 0.30 / 1 / 3 m and calling `heights_of` left **zero** sampled step. The first outward grade against a level approach was −0.244 / −0.624 / −1.020%. The 2.3% example above illustrates a risk without smoothing. These three actual cases stayed inside i’s slope target.
+- Slide a 7 m wide ditch, 4 m flat bottom, depth 0.65 m, across a regular cross-section grid in half-metre offsets. At 4 m spacing all 8 phases see the bottom. At 13 m only 13 of 26 phases even see a depression and 9 see bottom. At 32 m the counts are 13 and 9 of 64. Use explicit bank and bed lines in the join, then a water stripe. More noise cannot restore a missed channel.
+- Sampled six nested 97² grids at 10, 20, 40, 80, 160 and 320 m on the invented hills. Height evaluation took 8 ms, float heights 0.226 MB. A full inner level and five levels with 48² central cells removed need 87,552 triangles **before** stitching. Reach is only ±15.36 km. Another level adds 13,824. A wholesale switch costs more than the present 85,728 ground triangles even before attaching to the square. For flight, move a small area of extra detail over the fixed mesh and retire detail behind it.
+
+![Mountain relief and haze comparison](g/relief.jpg)
+
+At left are the original samples. In the middle I displaced only higher ground using ridged 135 m noise, easing in away from the border. A separate 8 m sampling grid from 0.5 to 7 km north took 18 ms, zero change below 55 m, up to 74 m elsewhere. **Reject that amplitude.** It sharpens the triangular teeth and invents spurs. Try rock normals first, then small drainage-aligned cuts limited by local relief, zero at measured points, ridges that define the skyline, water, buildings and earthworks. At right the upper slopes keep more contrast. That helps more than the extra teeth.
+
+### Separate colour from illumination
+
+On a synthetic 2048 × 1024 single-channel tile I used two crop reflectances (0.09, 0.18), fine stripes, a 30% gain jump and diagonal shadows at 36% brightness. Normalising each half by its per-crop median took the mean absolute error from 0.02855 to 0.01300. Fading dark outliers back to cover and retaining 55% of the remaining variation gave **0.00440**. Mean jump across the centre columns fell from 0.04633 to 0.00050. Both steps together took 0.13 s. This deliberately favourable experiment knows the true cover and tile split. A dark crop can look like a shadow. Use overlapping same-cover samples, confidence and a neutral fallback. Never promise recovery of occluded detail.
+
+On a horizontal 10 km ray the existing 40 km clear-air coefficient transmits 38% of the contrast. Trial optical depth scaled by exp(−mean height / 1,200 m) left 42% at 150 m, 76% at 1,500 m. A factor up to 1.58 towards the sun took those to 26% and 64%. These are example weights, not a calibration. Integrate along a sloping path for production. The low-sun proxy can glow through the mountain. Check sun visibility first.
+
+### Can trees turn with the camera?
+
+![A wood clump midway between baked views. Mixing gives two transparent edges.](g/wood.jpg)
+
+13 overlapping ellipsoids, seed 411, 160 × 160 × 80 density cells. Sum extinction along the view and exponentiate to give light passing through. At 22.5° compare with the fine projection. Mean absolute transmission error over the full frame was **0.106** for the nearest of eight directions, **0.093** mixing its two neighbours, **0.036** for a 40 × 40 × 20 averaged volume. The mixed image has two ghosts. The coarse volume loses the small holes. Eight 160 × 80 float masks took 0.79 s to make and 0.41 MB. One coarse projection took 2.5 ms, density 0.128 MB. This measures a clump against itself, without multiple scattering or actual foliage. Keep solid crowns with small gaps on exposed edges. Use the existing canopy inside.
+
+### Buildings, movement and the long view
+
+- **Footprints.** Passed 400 invented 10 × 14 m map-shaped rectangles, 20 per row, first row y = 487…501 m then every 32 m, through `core/real_houses.py:63–102` and `height_of`. At square half-widths 500 / 850 / 1,200 m the counts kept were **0 / 220 / 400** in 0.011 / 0.191 / 0.341 s. The two-metre margin rightly rejects cut buildings. A separate far pass starting at the edge would lose the straddlers twice. Clean complete outlines in a padded area once, give each a single owner by ID, then simplify. A bigger rectangle alone cannot supply absent data. B uses invented rectangular footprints, grouped roofs, chimneys and a tower. It does not retrieve real outlines.
+- **Water.** For air into water at index 1.33, unpolarised Fresnel reflection is 2.0% straight down, 34.7% at 10° above the surface and 89.6% at 1°. Preserve the reflected sky and dark hull at grazing angles. C mirrors the geometry about a nominal flat plane and jitters the sample. The study cannot settle ripple scale, sea-level accuracy or ray noise.
+
+![Low sun, rotor movement and lit window accents](g/turn.jpg)
+
+- **Motion.** At 12 rpm a half-second advances 36°. At 24 fps and 1,920 px across 60°, a 50 m blade tip at 1.5 km can move 2.9 px/frame. A two-second projection of 80 vehicle points at 14 m/s across the view at 1 km, 32 smoke samples drifting 4 m/s and rising 2.5 m/s at 2.2 km, and 18 bird points at 12 m/s with a small bob at 850 m gave mean shifts 0.97 / 0.15 / 0.99 px per frame. Coordinates for 49 frames took 0.102 MB and under 1 ms total. Only the rotors and window accents were drawn. Tiny points can flicker. Start with rotors and paired vehicle lights at dusk. Leave smoke and birds opt-in.
+- **Panorama.** Projected the invented hills from eight headings 45° apart into a 2,048 × 128 cylindrical RGB strip. 1.05 s and 0.79 MB, a sampling exercise without seam repair or export. At this resolution only 341 samples span 60°. Use around 12k horizontally for a 1,920 px shot. A fixed panorama misses sideways motion near the image centre by roughly focal length in pixels × travel / depth. For a 10 m move the errors at 0.5 / 3 / 10 / 30 km are 33 / 5.5 / 1.7 / 0.55 px. Reprojecting or actually drawing the nearer 3 km fixes the first example. The first frozen layer can still slip 5.5 px. A 100 m flight makes every error ten times larger. Bake for a locked viewpoint, keep geometry for travel.
