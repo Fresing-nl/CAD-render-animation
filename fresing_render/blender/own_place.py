@@ -20,6 +20,7 @@ have rules of their own in ``reimport`` and are left alone here.
 from __future__ import annotations
 
 import numpy as np
+from mathutils import Vector
 
 from . import build
 
@@ -48,6 +49,9 @@ class Family:
         self._parts: dict = {}
         self._single: dict = {}
         self._often = None
+        for r in recs:                             # where an assembly is, its parts say: the three links of a rotor drawn
+            if r["kind"] == "assembly" and self.parts(r)[0]:       # in the machine's own coordinates share one origin
+                r["centre"] = Vector(_middle(self.parts(r)[0]))
 
     def of(self, asm) -> list:
         return self.kids.get(id(asm) if asm is not None else ROOT, [])
@@ -126,7 +130,7 @@ def _shape(r):
 
 def assign(olds, news, m: np.ndarray, key=_shape, at: str = "centre", tol: float = TOL) -> dict:
     """{index in ``olds``: index in ``news``}: each old one with the new one of the same ``key`` that stands where the
-    motion ``m`` puts it, nearest first (then the one turned the same way), each once."""
+    motion ``m`` puts it, nearest first (then the one turned the same way, the one with its middle there), each once."""
     gn = _groups(news, key)
     out: dict = {}
     for k, io in _groups(olds, key).items():
@@ -141,8 +145,9 @@ def assign(olds, news, m: np.ndarray, key=_shape, at: str = "centre", tol: float
         i, j = hits[:, 0], hits[:, 1]
         dist = np.linalg.norm(pa[i] - pb[j], axis=1)
         turned = np.linalg.norm((m[:3, :3] @ _turns(a))[i] - _turns(b)[j], axis=(1, 2))
+        beside = dist if at == "centre" else np.linalg.norm(_go(m, _points(a))[i] - _points(b)[j], axis=1)
         used: set = set()
-        for n in np.lexsort((j, i, dist, np.round(turned, 3), np.round(dist, 5))):
+        for n in np.lexsort((j, i, dist, np.round(beside, 4), np.round(turned, 3), np.round(dist, 5))):
             if io[i[n]] not in out and int(j[n]) not in used:
                 used.add(int(j[n]))
                 out[io[i[n]]] = jn[j[n]]
@@ -324,6 +329,11 @@ def _middle(parts) -> tuple:
     return tuple(_points(parts).mean(axis=0)) if parts else (0.0, 0.0, 0.0)
 
 
+def _apart(p: np.ndarray) -> bool:
+    """Does each of these points stand by itself?"""
+    return len(np.unique(np.round(p / TOL), axis=0)) == len(p)
+
+
 def which(olds, news, way: np.ndarray, middle_old=None, middle_new=None) -> tuple:
     """Several equal ones (index lists fit each other): which is which, by where they stand. ({i: j}, still open?).
 
@@ -334,6 +344,7 @@ def which(olds, news, way: np.ndarray, middle_old=None, middle_new=None) -> tupl
     pn = [_points(news, "pos"), _points(news) if middle_new is None else np.array(middle_new, dtype=np.float64)]
     out: dict = {}
     io, jn = list(range(len(olds))), list(range(len(news)))
+    tell = (0, 1) if _apart(po[0]) and _apart(pn[0]) else (1,)       # one origin for several says nothing
 
     def hits(m, k) -> dict:
         got, used = {}, set()
@@ -348,11 +359,11 @@ def which(olds, news, way: np.ndarray, middle_old=None, middle_new=None) -> tupl
                     used.add(j)
         return got
     while io and jn:
-        main = max((hits(way, k) for k in (0, 1)), key=len)
+        main = max((hits(way, k) for k in tell), key=len)
         tried: list = []
         best: list = []
         second = 0                                  # what the best motion that says something else explains
-        for k in (0, 1):
+        for k in tell:
             a, b = _go(way, po[k][io]), pn[k][jn]
             for x in range(min(len(a), TRIES)):
                 for y in range(min(len(b), TRIES)):
@@ -503,16 +514,16 @@ def _lot(io, jn, olds, news, fo, fn, way_of, partner) -> tuple:
     free = [j for j in jn if j not in used]
     if not left or not free:
         return pairs, []
-    at = _points([news[j] for j in free], "pos")
+    at = _points([news[j] for j in free])
     stuck = []
     for i in left:
-        d = np.linalg.norm(at - _go(way_of(olds[i]), _points([olds[i]], "pos")), axis=1)
+        d = np.linalg.norm(at - _go(way_of(olds[i]), _points([olds[i]])), axis=1)
         stuck += [(i, free[k]) for k in np.argsort(d, kind="stable")[:ASKED]]
     return pairs, stuck
 
 
 def _at(o, n, way) -> bool:
-    return float(np.linalg.norm(_go(way, _points([o], "pos")) - _points([n], "pos"))) <= TOL
+    return float(np.linalg.norm(_go(way, _points([o])) - _points([n]))) <= TOL
 
 
 def _kin_ways(sign, fo: Family, partner: dict, most: int = 3) -> list:

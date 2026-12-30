@@ -315,3 +315,19 @@ def test_nothing_lost_no_window(scene, tmp_path):
     root = build.build(a)
     assert not update_ask.first(Op(root), bpy.context, root, Job(b))
     assert not update_ask.STATE
+
+
+@pytest.mark.parametrize("new_name, longer", [("LINK", 0.006), ("LINK", 0.0), ("ROD", 0.0)])
+def test_links_drawn_round_one_origin_are_told_apart_by_where_they_are(scene, tmp_path, new_name, longer):
+    """Three links of a rotor drawn in the machine's own coordinates: their assemblies have one and the same origin."""
+    at = {0: (1.0, 0.0), 1: (-0.5, 0.87), 2: (-0.5, -0.87)}
+
+    def model(name, order, d):
+        return um.asm("M", um.box("FRAME", (3, 3, 0.1), tag="f"), *[um.asm(
+            name, um.box("END A", (0.05, 0.05, 0.05 + d), at=(*at[t], 0), tag=(t, 0)),
+            um.box("END B", (0.04, 0.05, 0.05 + d), at=(*at[t], 0.4 + d), tag=(t, 1)), tag=t) for t in order])
+    a, ia = make(tmp_path, "a", model("LINK", (0, 1, 2), 0.0))
+    b, ib = make(tmp_path, "b", model(new_name, (2, 0, 1), longer))
+    ask = []
+    got = pairs_of(a, b, ask=ask)
+    assert not ask and right(ia, ib, got) == set()

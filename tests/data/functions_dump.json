@@ -2305,11 +2305,12 @@
 "pccheck": [
 "model.update",
 "model.update_keeps",
+"model.update_look",
 "model.update_safe"
 ],
 "lesson": "",
 "since": "0.2.0",
-"changed": "0.2.341",
+"changed": "next",
 "workspaces": [],
 "manual_estimate": [
 "use",
