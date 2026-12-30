@@ -80,3 +80,73 @@ def test_real_hole_water_house_and_road_cut_through_the_field():
         px, py = p["place"]
         cols = np.linspace(-0.5, 0.5, 100) * p["size"][0] + px
         assert cells[land.P.Grid.of(pl.terrain).cell(cols, py)].all()
+
+
+def test_meadow_gate_fits_its_fence_and_opens_onto_worn_ground():
+    from fresing_render.core import area_pieces
+    pl, m = plot(landuse="meadow")
+    plan = land.plan(pl, m)
+    fences = pieces(plan, "fence")
+    assert len(fences) == 4
+    gate, = [f for f in fences if f["gates"]]
+    for f in fences:
+        area_pieces.Fence(**land.fence_settings(f)).check()
+    a, b = np.array(land.fence_settings(gate)["points"])
+    y, x = land.P.Grid.of(pl.terrain).cell(*((a+b)/2))
+    assert land.mask(pl.terrain, pieces(plan, "worn_way")[0])[y, x]
+
+
+@pytest.mark.parametrize("use,role", [("orchard", "fruit_tree"), ("vineyard", "vine_row")])
+def test_rotated_rows_and_stable_names(use, role):
+    pl, m = make(lambda m: m.area(m.box(0, 0, 112, 52, 0.41), landuse=use))
+    a = land.plan(pl, m, seed=7)
+    assert a == land.plan(pl, m, seed=7)
+    rows = pieces(a, role)
+    assert len(rows) >= 5 and len({p["id"] for p in a}) == len(a)
+    for p in rows:
+        assert p["turn"] == pytest.approx(0.41, abs=0.001)
+        x, y = p["place"]
+        assert abs(x * math.cos(0.41) + y * math.sin(0.41)) < 56
+        assert abs(y * math.cos(0.41) - x * math.sin(0.41)) < 26
+
+
+def test_wood_has_separate_edges_a_ride_and_a_clearing():
+    pl, m = plot(natural="wood", leaf_type="needleleaved")
+    plan = land.plan(pl, m)
+    masks = {r: land.mask(pl.terrain, pieces(plan, r)[0])
+             for r in ("wood", "edge_shrubs", "edge_grass", "ride", "felled")}
+    assert pieces(plan, "wood")[0]["plant"] == "douglas_fir"
+    assert np.max(sum(masks.values())) == 1
+    assert min(a.sum() for a in masks.values()) > 10
+    assert masks["wood"].sum() > masks["edge_shrubs"].sum()
+    assert land.plan(pl, m, seed=45) != plan
+
+
+def test_heath_and_reed_only_on_the_bank():
+    def draw(m):
+        m.area(m.box(0, 0, 120, 110), natural="heath")
+        m.area(m.box(0, 0, 56, 32), natural="water")
+    pl, m = make(draw)
+    a = land.plan(pl, m)
+    assert pieces(a, "heath")[0]["plant"] == "heather"
+    reed, = pieces(a, "reed")
+    x, y = pl.terrain.grid(pl.terrain.whole())
+    shore = np.maximum(abs(x)-28, abs(y)-16)[land.mask(pl.terrain, reed)]
+    assert shore.min() >= 0 and shore.max() <= 5
+    assert not pieces(land.plan(*plot(natural="heath")), "reed")
+
+
+def test_one_boundary_per_pair_even_when_order_reverses():
+    def draw(m):
+        for x in (-48, 48):
+            m.area(m.box(x, 0, 96, 100), landuse="farmland")
+    pl, m = make(draw, 210)
+    seen = set()
+    for seed in range(12):
+        result = land.plan(pl, m, seed=seed)
+        edge, = [p for p in result if p["role"] in ("hedge", "ditch", "tree_row")]
+        assert abs(edge["place"][0]) < 5
+        seen.add(edge["role"])
+        m.things.reverse()
+        assert result == land.plan(pl, m, seed=seed)
+    assert seen == {"hedge", "ditch", "tree_row"}

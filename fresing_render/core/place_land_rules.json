@@ -24,5 +24,8 @@
     "rice": [5, 10], "sugar_beet": [3, 10], "potato": [4, 9], "sunflower": [4, 9],
     "soy": [5, 10], "rapeseed": [9, 7], "default": [4, 9]
   },
+  "rows": {"orchard": [6.5, 5.5], "vineyard": [3.0, 1.4]},
+  "boundary": ["hedge", "ditch", "tree_row"],
+  "wood": {"fringe": 2.5, "edge": 6, "ride": 5, "fell_above": 2500},
   "field": {"headland": 6, "passes": 18, "track": 1.8, "wheel": 0.4}
 }

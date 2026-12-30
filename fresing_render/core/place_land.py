@@ -17,7 +17,20 @@ import numpy as np
 from . import geo, real_place, real_roads, real_shapes as P, real_water
 
 RULES = json.loads(Path(__file__).with_name("place_land_rules.json").read_text(encoding="utf-8"))
-USES = {"farmland": "field"}
+USES = {"farmland": "field", "meadow": "meadow", "pasture": "meadow", "orchard": "orchard",
+        "vineyard": "vineyard", "forest": "wood", "wood": "wood", "heath": "heath", "wetland": "wetland"}
+FARMS = {"field", "meadow", "orchard", "vineyard"}
+
+
+def fence_settings(piece):
+    """Arguments for an area_pieces.Fence after a move, rotation or resize."""
+    c, s = math.cos(piece["turn"]), math.sin(piece["turn"])
+    x, y = piece["place"]
+    length, _, height = piece["size"]
+    return dict(id=piece["id"], height=height,
+                points=[(x + c*d, y + s*d) for d in (-length/2, length/2)],
+                gates=[(length * fraction, width, style, opened)
+                       for fraction, width, style, opened in piece["gates"]])
 
 
 def _runs(a):
@@ -131,6 +144,11 @@ class _Ground:
             if th.what in USES:
                 self.plots[i] = (key, USES[th.what], th.tags, max(rings, key=lambda q: abs(P.area(q))), r, c)
         self.owner[busy | self.wet] = -1
+        self.bank = None
+        if self.wet.any():
+            d = P.distance_in(~self.wet, g.step, 6)
+            self.bank = (d > g.step * 0.75) & (d <= 4) & ~busy
+            self.owner[self.bank] = -1
 
 
 def _angle(ring, tags):
@@ -149,6 +167,8 @@ class _Plot:
     def __init__(self, ground, i, seed):
         key, self.use, self.tags, ring, self.r, self.c = ground.plots[i]
         self.g = ground.g
+        self.ring = ring if P.area(ring) > 0 else ring[::-1]
+        self.index = i
         self.key = "land/" + key
         self.rng = random.Random(zlib.crc32(f"{seed}/{key}".encode()))
         self.pieces = []
@@ -224,20 +244,159 @@ class _Plot:
                                  (length, row["wheel"], 0), "Wheel track", shares={"mud": 1.0})
 
 
+    def rows(self):
+        between, along = RULES["rows"][self.use]
+        vine = self.use == "vineyard"
+        species = "olive" if "olive" in self.tags.get("trees", "") else "cherry"
+        n = int(self.width / 2 / between)
+        step = 0.5 if vine else along
+        u = np.arange(-int(self.length / 2 / step), int(self.length / 2 / step) + 1) * step
+        for k in range(-n, n+1):
+            v = k * between
+            clear = self.at(u, v)
+            if vine:
+                for j, (a, b) in enumerate(_runs(clear > 2.5)):
+                    if b-a > 6:
+                        self.add("vine_row", f"{k}/{j}", "scatter", (u[a]+u[b-1])/2, v,
+                                 (u[b-1]-u[a], 1, 1.2), "Low shrubs stand in for vines",
+                                 plant="bramble", spacing=along)
+            else:
+                for j in np.flatnonzero(clear > 3.5):
+                    self.add("fruit_tree", f"{k}/{j-len(u)//2}", "plant", u[j], v,
+                             (4, 4, self.rng.uniform(4.5, 5.8)), "Orchard row", plant=species,
+                             variant=self.rng.randrange(4))
+
+    def wood(self):
+        rules = RULES["wood"]
+        needle = self.tags.get("leaf_type") == "needleleaved" or self.tags.get("wood") == "coniferous"
+        # Let both edges of the ride wander together, keeping a clear passage.
+        centre = self.width * self.rng.uniform(-0.15, 0.15)
+        ride = self.free & (self.width >= 24) & (abs(self.v - centre - 1.6*np.sin(self.u/18)) <= rules["ride"]/2)
+        d = self.clear
+        if ride.any():
+            d = np.minimum(d, P.distance_in(~ride, self.g.step, 10))
+        inner = d > rules["edge"]
+        felled = np.zeros_like(inner)
+        if inner.any() and self.free.sum()*self.g.step**2 >= rules["fell_above"]:
+            candidates = np.flatnonzero(d == d.max())
+            k = self.rng.choice(candidates)
+            a, b = self.u.flat[k], self.v.flat[k]
+            radius = min(28, self.width * 0.17)
+            felled = inner & (((self.u-a)/1.4)**2 + (self.v-b)**2 < radius**2 * (1 + 0.18*np.sin(self.u)))
+        self.patch("wood", "scatter", inner & ~felled, "Trees away from the edge",
+                   plant="douglas_fir" if needle else "beech", spacing=6)
+        self.patch("ride", "paint", ride, "Forestry access", shares={"grass": 0.55, "mud": 0.45})
+        self.patch("felled", "paint", felled, "Cleared ground", shares={"grass": 0.3, "mud": 0.7})
+        self.patch("edge_shrubs", "scatter", (d > rules["fringe"]) & ~inner,
+                   "Low cover under the first trees", plant="hazel", spacing=2.4)
+        self.patch("edge_grass", "scatter", (d > 0) & (d <= rules["fringe"]),
+                   "Grass along the wood and ride", plant="meadow", spacing=0.45)
+
+    def edges(self, ground):
+        """Walk an inset outline. Split at roads and water. Look across the
+        original edge for another farm, even across a narrow unmapped verge."""
+        meadow = self.use == "meadow"
+        inset = max(1.5 if meadow else 2.5, 1.5*self.g.step)
+        if len(self.ring) > 2000:
+            return
+        ring = P.inset(self.ring, inset)
+        if ring is None:
+            return
+        candidates = []
+        for e, (a, b) in enumerate(zip(ring, np.roll(ring, -1, 0))):
+            for segment, _ in P.clip_line(np.array([a, b]), self.g.rect):
+                start, end = segment[0], segment[-1]
+                length = math.dist(start, end)
+                if length < 2:
+                    continue
+                dx, dy = (end - start)/length
+                angle = math.atan2(dy, dx)
+                along = np.linspace(0, length, math.ceil(length*2)+1)
+                x, y = start[0]+dx*along, start[1]+dy*along
+                ok = ground.owner[self.g.cell(x, y)] == self.index
+                if not meadow:
+                    neighbour = np.zeros(len(x), int)
+                    for reach in (inset+1.5, inset+4, inset+8, inset+11):
+                        other = ground.owner[self.g.cell(x+dy*reach, y-dx*reach)]
+                        neighbour = np.where(neighbour == 0, other, neighbour)
+                    # Only one side builds the boundary.
+                    for k in np.unique(neighbour):
+                        if k <= self.index or k not in ground.plots or ground.plots[k][1] not in FARMS:
+                            ok[neighbour == k] = False
+                for j, (lo, hi) in enumerate(_runs(ok)):
+                    span = along[hi-1]-along[lo]
+                    if span < (1 if meadow else 12):
+                        continue
+                    mid = (along[hi-1]+along[lo])/2
+                    xx, yy = start[0]+dx*mid, start[1]+dy*mid
+                    u, v = xx*self.cos+yy*self.sin-self.u0, yy*self.cos-xx*self.sin-self.v0
+                    slot = f"{e}/{j}"
+                    if meadow:
+                        f = self.add("fence", slot, "fence", u, v, (span, 0.1, 1.15),
+                                     "Meadow boundary", turn=angle, gates=[])
+                        if span >= 6:
+                            candidates.append(f)
+                    else:
+                        role = self.rng.choice(RULES["boundary"])
+                        if role == "ditch":
+                            self.add(role, slot, "ditch", u, v, (span, 2, 0.45),
+                                     "Drain between fields", turn=angle)
+                        else:
+                            hedge = role == "hedge"
+                            self.add(role, slot, "scatter", u, v, (span, 1.4, 1.8 if hedge else 8),
+                                     "Shelter between fields", turn=angle, plant="hazel" if hedge else "pollard_willow",
+                                     spacing=1.2 if hedge else 9)
+        if candidates:
+            gate = max(candidates, key=lambda p: p["size"][0])
+            gate["gates"] = [[0.5, 3.6, "swing", 0]]
+            x, y = gate["place"]
+            dx, dy = math.cos(gate["turn"]), math.sin(gate["turn"])
+            a, b = self.x[None, :] - x, self.y[:, None] - y
+            along, left = a*dx+b*dy, b*dx-a*dy
+            way = (left >= -1) & (left < 12) & (abs(along - 0.01*left**2) < 1.4)
+            self.patch("worn_way", "paint", way & self.free, "Worn approach inside the gate",
+                       shares={"mud": 0.8, "grass": 0.2})
+
+
 def plan(pl, m, *, country="", month=6, seed=1, edits=None):
     """Return JSON-ready records. edits maps stable ids to changed fields or None for deletion."""
     if month not in range(1, 13):
         raise ValueError("Choose a month from 1 to 12")
     if pl.lat < 0:
         month = (month + 5) % 12 + 1
+    from importlib.util import find_spec
+    if find_spec(__package__ + ".place_region"):
+        from . import place_region
+        country = place_region.for_country(country)["profile"]
     ground = _Ground(pl, m)
     out = []
     for i, (_, use, _, _, r, c) in ground.plots.items():
         if not (ground.owner[r, c] == i).any():
             continue
         p = _Plot(ground, i, seed)
-        p.field(country.upper(), month)
+        if use == "field":
+            p.field(country.upper(), month)
+        elif use == "meadow":
+            p.patch("meadow", "paint", p.free, "Mapped pasture", source="sure", shares={"grass": 1.0})
+        elif use in ("orchard", "vineyard"):
+            p.rows()
+        elif use == "wood":
+            p.wood()
+        elif use == "heath":
+            p.patch("heath", "scatter", p.free, "Heath cover", plant="heather", spacing=0.9)
+        elif use == "wetland":
+            p.patch("wetland", "scatter", p.free, "Wet ground", plant="reed", spacing=0.6)
+        if use in FARMS:
+            p.edges(ground)
         out.extend(p.pieces)
+    if ground.bank is not None and ground.bank.any():
+        g = ground.g
+        x0, y0, x1, y1 = g.rect
+        x, y = (x0+x1)/2, (y0+y1)/2
+        out.append(dict(id="land/banks/reed", role="reed", kind="scatter", place=[x, y], turn=0,
+                        size=[x1-x0, y1-y0, 0], frame=[x, y, 0, x1-x0, y1-y0],
+                        runs=_patch(ground.bank, 0, 0), plant="reed", spacing=0.6,
+                        source="guess", why="Reeds on the dry side of the water"))
     if edits:
         out = [p | edits.get(p["id"], {}) for p in out if edits.get(p["id"], {}) is not None]
     return out
