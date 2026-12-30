@@ -115,7 +115,9 @@ def real_look(s) -> bool:
 
 def _own_ground(scene) -> bool:
     """A place of the user's own is the ground: an environment from the asset picker, a house with its plot."""
-    from . import asset_use, house_import
+    from . import asset_use, house_import, place_far
+    if place_far.stands(scene):                     # task 0863d
+        return True
     col = bpy.data.collections.get(asset_use.ENV_COLLECTION)
     if col is not None and len(col.all_objects):
         return True
@@ -1052,12 +1054,12 @@ def fix_view_clip(scene=None, far: float | None = None) -> None:
 
 def _terrain_reach(scene) -> float:
     """Twice the corner-to-corner length of the Surroundings maker's terrain (m); 0 without one."""
-    from . import maker_terrain
+    from . import maker_terrain, place_far
     t = maker_terrain.current(scene) if maker_terrain.collection(scene) is not None else None
     if t is None:
         return 0.0
     x0, y0, x1, y1 = t.rect
-    return 2.0 * ((x1 - x0) ** 2 + (y1 - y0) ** 2) ** 0.5
+    return place_far.reach(scene) or 2.0 * ((x1 - x0) ** 2 + (y1 - y0) ** 2) ** 0.5
 
 
 def fix_clip(scene, far: float | None = None) -> None:

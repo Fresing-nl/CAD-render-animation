@@ -24,6 +24,7 @@ from ..core import geo, place_nl, place_picture, place_store, units
 from . import longjob
 from . import make_place as MP
 from . import maker_window
+from . import place_far as PL
 from . import place_fetch as F
 from . import units_fields
 
@@ -40,7 +41,7 @@ def state(scene) -> dict:
     shown), ``sure`` (what a new Make would replace: asked), ``put`` (the click tool runs)."""
     return S.setdefault(scene.session_uid, {
         "open": False, "choices": (), "message": "", "error": "", "pic": None, "tex": None, "kept": None, "frame": None,
-        "view": False, "sure": [], "drawing": False, "saved_view": None, "looked": False})
+        "view": False, "sure": [], "drawing": False, "saved_view": None, "looked": False, "far_error": ""})
 
 
 def forget(scene=None) -> None:
@@ -136,13 +137,19 @@ def fits(scene) -> bool:
         return False
 
 
+def wants(scene, sq) -> tuple:
+    """The sources of this square, with those of the far land when it is ticked."""
+    mk = scene.fresing.maker
+    return place_store.wants(sq, F.policy(), mk.place_far, mk.place_far and mk.place_photo)
+
+
 def fetch(scene, agree: bool = False, again: bool = False, on_done=None):
     """Get what is missing of the square. ``agree`` = the user pressed "Yes, fetch it" under the table."""
     st = state(scene)
     st.update(error="", sure=[])
     try:
         sq = square(scene)
-        want = place_store.wants(sq, F.policy())
+        want = wants(scene, sq)
         if agree:
             F.agree(want)
         return F.start(scene, sq, want, again=again, on_done=lambda j: _fetched(j, on_done))
@@ -363,10 +370,69 @@ def make(scene, sure: bool = False, on_done=None):
     try:
         level = water(scene)
         return MP.start(scene, (lambda: k.make(level)) if k.coast is not None else k.make, k.square, country(scene), None, lambda j: _made(j, on_done),
-                        k.credits())
+                        k.credits(), _far(scene, k))
     except MP.PlaceRefused as ex:
         st["error"] = str(ex)
         return None
+
+
+def _far(scene, k):
+    """What the far land is made from, None = not ticked or not fetched."""
+    mk = scene.fresing.maker
+    return (k, mk.place_photo) if mk.place_far and "far_heights" in k.far else None
+
+
+# ----------------------------------------------------------------------------------------- the far land (task 0863d)
+
+def far_wants(scene, sq) -> tuple:
+    """What the far land needs, and no more: the place's own files stay as they are."""
+    return ("map", *(k for k in wants(scene, sq) if k in place_store.FAR))
+
+
+def far_there(scene, sq) -> bool:
+    """All of that is kept already."""
+    return bool(F.folder(scene)) and place_store.look(F.folder(scene), sq, far_wants(scene, sq))
+
+
+def far_land(scene, agree: bool = False, on_done=None):
+    """The one button: what is missing is fetched, then the far land is made round the place that stands."""
+    st = state(scene)
+    st.update(error="", far_error="")
+    try:
+        sq = square(scene)
+        if far_there(scene, sq):
+            return PL.start(scene, scene.fresing.maker.place_photo, on_done)
+        want = far_wants(scene, sq)
+        if agree:
+            F.agree(want)
+        return F.start(scene, sq, want, on_done=lambda j: _fetched(j, lambda _j: _far_fetched(j, on_done)))
+    except (F.Refused, place_store.PlaceStoreError, PL.L.FarError) as ex:
+        st["far_error"] = str(ex)
+        return None
+
+
+def _far_fetched(j, on_done) -> None:
+    scene = next((s for s in bpy.data.scenes if s.session_uid == j.scene_uid), None)
+    if scene is None:
+        return
+    st = state(scene)
+    if not bpy.app.background:
+        hide_picture(scene)
+    if j.kept is None or "far_heights" not in j.kept.far:
+        st["far_error"] = j.note or "The heights of the far land did not come: try again later"
+        return
+    try:
+        PL.start(scene, scene.fresing.maker.place_photo, on_done)
+    except PL.L.FarError as ex:
+        st["far_error"] = str(ex)
+
+
+def far_changed(self, context) -> None:
+    """The tick taken off takes the far land away."""
+    scene = self.id_data
+    if not self.place_far and PL.stands(scene) and not PL.busy():
+        PL.remove(scene)
+    maker_window.redraw()
 
 
 def _made(j, then=None) -> None:
@@ -611,7 +677,7 @@ class FRESING_OT_place_cancel(_Op, bpy.types.Operator):
     fr_client_view = "only stops what runs: nothing in the project changes"
 
     def execute(self, context):
-        if not (F.cancel() if F.busy() else MP.cancel()):
+        if not (F.cancel() if F.busy() else PL.cancel() if PL.busy() else MP.cancel()):
             return {"CANCELLED"}
         maker_window.redraw()
         return {"FINISHED"}
@@ -647,6 +713,26 @@ class FRESING_OT_place_make(_Op, bpy.types.Operator):
         if make(context.scene, self.sure) is None:
             if st["error"]:
                 self.report({"WARNING"}, st["error"])
+            maker_window.redraw()
+            return {"CANCELLED"}
+        return {"FINISHED"}
+
+
+class FRESING_OT_place_far(_Op, bpy.types.Operator):
+    """The real hills, woods, fields, towns and water behind the place, out to the horizon. Gets only what is missing, then makes it round the place that stands; the place itself stays as it is. Ctrl+Z takes it away again"""
+    bl_idname = "fresing.place_far"
+    bl_label = "Get the far land"
+    agree: BoolProperty(options={"HIDDEN", "SKIP_SAVE"}, description="The list was agreed to")
+
+    @classmethod
+    def description(cls, context, properties):
+        if properties.agree:
+            return "Sends what the list above says to its server and nothing else. The app remembers this yes on this PC"
+        return " ".join(cls.__doc__.split())
+
+    def execute(self, context):
+        if far_land(context.scene, self.agree) is None:
+            self.report({"WARNING"}, state(context.scene)["far_error"])
             maker_window.redraw()
             return {"CANCELLED"}
         return {"FINISHED"}
@@ -811,7 +897,7 @@ class FRMAKER_OT_place_drag(bpy.types.Operator):
     @classmethod
     def poll(cls, context):
         return context.scene is not None and maker_window.is_view(context) and shown(context.scene) \
-            and not F.busy() and not MP.busy()
+            and not F.busy() and not MP.busy() and not PL.busy()
 
     def invoke(self, context, event):
         st = state(context.scene)
@@ -989,11 +1075,19 @@ MAKER_PROPS = {
     "place_level": units_fields.shown_in(FloatProperty(
         name="Level above NAP", default=0.0, min=-5.0, max=6.0, subtype="DISTANCE", unit="LENGTH",
         description="Where the sea stands, above the Dutch zero level (NAP). Below it is minus"), "distance"),
+    "place_far": BoolProperty(
+        name="Land to the horizon", default=True, update=far_changed,
+        description="Behind the square the real hills, woods, fields, towns and water go on for 30 km. It is fetched and made "
+                    "with the place. Taking the tick off takes the far land away"),
+    "place_photo": BoolProperty(
+        name="Satellite photo on it", default=False,
+        description="The far land takes its colours from a satellite photo of 2021; off: from what grows there. The app asks "
+                    "before it gets the photo (10 to 25 MB). The ground close by never shows it"),
 }
 
 
 CLASSES = (FRESING_OT_place_page, FRESING_OT_place_paste, FRESING_OT_place_choose, FRESING_OT_place_get, FRESING_OT_place_files,
-           FRESING_OT_place_metres, FRESING_OT_place_cancel, FRESING_OT_place_picture, FRESING_OT_place_make,
+           FRESING_OT_place_metres, FRESING_OT_place_cancel, FRESING_OT_place_picture, FRESING_OT_place_make, FRESING_OT_place_far,
            FRESING_OT_place_hold, FRESING_OT_place_keep, FRESING_OT_place_put, FRMAKER_OT_place_drag)
 HANDLERS = (("load_post", _on_load), ("undo_post", _on_undo), ("redo_post", _on_undo))
 

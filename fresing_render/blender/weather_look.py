@@ -393,6 +393,10 @@ def wrap(mat) -> bool:
 def _see_through(nt, shader, node) -> None:
     """A look with an Alpha (a decal's Principled BSDF): its clear parts get no film or snow, or the decal would
     show as a dark, glossy or white square on the part."""
+    near = shader.outputs.get("Near") if shader.bl_idname == "ShaderNodeGroup" else None
+    if near is not None:                               # task 0863d: the far land, under its own haze
+        nt.links.new(near, node.inputs["Alpha"])
+        return
     a = shader.inputs.get("Alpha") if shader.bl_idname == "ShaderNodeBsdfPrincipled" else None
     if a is None:
         return

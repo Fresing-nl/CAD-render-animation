@@ -40,7 +40,7 @@ import bpy
 from bpy.app.handlers import persistent
 
 from ..core import geotiff, mapdata, place_nl, place_store
-from ..core.place_store import ALL_KEYS, KEYS, PlaceStoreError, Square
+from ..core.place_store import EVERY, FAR, KEYS, ROW, PlaceStoreError, Square
 from ..core.repo import REPO_URL
 
 ENV = "FRESING_PLACE_FILE"              # tests: the file with the user's yes
@@ -63,7 +63,8 @@ WAIT_MOST = 180.0                       # longer than this is not waited for: th
 FILES = "or take a downloaded file with From files…"
 
 _NAMES = {"map": "map server", "heights": "server for the heights", "cover": "server for the land cover",
-          "coast_land": "server for the Dutch land heights", "coast_bed": "server for the Dutch sea bed"}
+          "coast_land": "server for the Dutch land heights", "coast_bed": "server for the Dutch sea bed",
+          "far_heights": "server for the heights", "far_cover": "server for the land cover", "photo": "server for the satellite photo"}
 _BIG = threading.Lock()                 # one request at a time, also when a stopped one still hangs
 _JOB: list = [None]
 _PARTS: dict = {}                       # what came whole of the last square: {(square key, source, server): Got}
@@ -131,7 +132,7 @@ def question(sq: Square, want=KEYS) -> dict:
     """What the page shows before anything is sent: ``ask`` = the yes is still needed, ``rows`` = what goes where
     (``place_store.table``), ``never``, ``expect`` = the size line, ``off`` = the sentence when it may not be fetched."""
     pol = policy()
-    known = agreed()
+    known, want = agreed(), tuple(dict.fromkeys(ROW.get(k, k) for k in want))
     return {"ask": pol.use == "ask" and any((k, pol.base(k)) not in known for k in want),
             "rows": place_store.table(pol, want), "never": place_store.NEVER_SENT,
             "expect": place_store.expect(sq, want), "off": _off(pol)}
@@ -140,7 +141,7 @@ def question(sq: Square, want=KEYS) -> dict:
 def agree(want=KEYS) -> None:
     """The user's yes to the table shown, kept on this PC for this user."""
     pol = policy()
-    _keep_yes(agreed() | {(k, pol.base(k)) for k in want})
+    _keep_yes(agreed() | {(ROW.get(k, k), pol.base(k)) for k in want})
 
 
 def take_back() -> None:
@@ -274,7 +275,7 @@ class Job:
 
     def __init__(self, scene, sq: Square, want, folder: str, pol, have: str, again: bool, may_ask: bool, on_done=None,
                  own=None):
-        self.square, self.want, self.folder, self.policy = sq, tuple(k for k in ALL_KEYS if k in want), folder, pol
+        self.square, self.want, self.folder, self.policy = sq, tuple(k for k in EVERY if k in want), folder, pol
         self.have, self.again, self.on_done = have, again, on_done
         self.may_ask = may_ask                      # the yes, the company's word and the online switch at the start
         self.own = own                              # "From files…": what ``place_store.from_files`` takes; nothing is asked
@@ -406,10 +407,11 @@ class Job:
                 before = {s["key"]: place_store.Got(s["key"], {f["name"]: d["bytes"][f["name"]] for f in s["files"]}, s)
                           for s in d["sources"] if not (self.again and s["key"] in self.want)}
         gots, known, new = [], None, False
-        weight = {"map": 0.6, "heights": 0.25, "cover": 0.1, "coast_land": 0.15, "coast_bed": 0.1}
+        weight = {"map": 0.6, "heights": 0.25, "cover": 0.1, "coast_land": 0.15, "coast_bed": 0.1, "far_heights": 0.12,
+                  "far_cover": 0.05, "photo": 0.4}
         whole, at = sum(weight[k] for k in self.want), 0.0
         shore = None                                # is there a shore in the square? the map says it (task 0863c)
-        for key in ALL_KEYS:
+        for key in EVERY:
             self._check()
             if key in before:                       # there already (also one that was not asked for now: it stays)
                 gots.append(before[key])
@@ -433,10 +435,11 @@ class Job:
                     g, m = _map(self, share) if key == "map" else (
                         _coast_land(self, share) if key == "coast_land" else _parts(self, key, share), None)
                 except Refused as ex:
-                    if key not in place_store.COAST:
+                    if key not in place_store.COAST + FAR:
                         raise
                     # the place can be made without it: said, and asked for again the next time
                     self.note = (self.note + " " if self.note else "") + f"{str(ex).split(': try')[0].split(', or take')[0]}. " + (
+                        "The far land's button asks for it again." if key in FAR else
                         "The shore is made without it: Get it again tries once more.")
                     continue
                 known = m or known
@@ -744,14 +747,15 @@ def _coast_land(job, share) -> place_store.Got:
 def _parts(job, key: str, share) -> place_store.Got:
     """The heights, the land cover or the Dutch sea bed: of each file only the parts the square needs."""
     sq, base = job.square, job.policy.base(key)
-    what = {"heights": "heights", "cover": "land cover"}.get(key, "Dutch sea bed")
+    what = {"heights": "heights", "cover": "land cover", "far_heights": "heights of the far land", "photo": "satellite photo",
+            "far_cover": "land cover of the far land"}.get(key, "Dutch sea bed")
     bed = place_store.coast_plan(sq) if key == "coast_bed" else None
     todo = place_store.files_of(sq, key) if bed is None else [(f"{key}.zip", place_nl.BED_SOURCE.address.rsplit("/", 1)[1], None)]
     files, sizes, empty, came = {}, {}, [], 0
     for i, (name, path, corner) in enumerate(todo):
         of = f" ({i + 1} of {len(todo)})" if len(todo) > 1 else ""
         job._say(f"The {what}{of}…", share[0] + (share[1] - share[0]) * i / len(todo))
-        ask = place_store.request(sq, key) if bed is None else bed.bed()
+        ask = place_store.request(sq, key, corner=corner) if bed is None else bed.bed()
         pieces, tag, there = place_store.Pieces(), None, True
         while there and (needs := _reading(job, key, ask.needs)):
             for start, n in needs:
@@ -783,9 +787,9 @@ def _parts(job, key: str, share) -> place_store.Got:
         if there:
             _reading(job, key, ask.raster)         # it can be read: only then is it kept
             files[name], sizes[name] = pieces.to_bytes(), pieces.size
-    if not files and job.policy.own(key):
+    if not files and job.policy.own(key) and key not in FAR:
         raise Refused(f"{_server(job, key)} has no file for this square: it lies out at sea, or the address is wrong (ask your IT), {FILES}")
-    origin = place_store.OWN_SERVER if job.policy.own(key) else place_store.BY_KEY[key].to
+    origin = place_store.OWN_SERVER if job.policy.own(key) else place_store.row(key).to
     return place_store.got(key, files, origin=origin, sizes=sizes, empty=empty)
 
 
@@ -969,7 +973,7 @@ def start(scene, sq: Square, want=KEYS, again: bool = False, on_done=None) -> Jo
     from . import compat
     if why := compat.blocked(scene):
         raise Refused(why)
-    want = tuple(k for k in ALL_KEYS if k in want or k == "map")        # without the map there is no place
+    want = tuple(k for k in EVERY if k in want or k == "map")        # without the map there is no place
     have, pol = find(scene, sq, want), policy()
     off, ask = _off(pol), question(sq, want)["ask"]
     if again or not place_store.look(have, sq, want):                # something must be asked for

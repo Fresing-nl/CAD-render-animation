@@ -60,6 +60,7 @@ class Job:
         self.state, self.words, self.share, self.error = "running", "Starting", 0.0, ""
         self.ready: PF.Ready | None = None
         self.result: dict = {}
+        self.far = self.land = None             # task 0863d: what the far land is made from; it
         self.t0 = time.perf_counter()
         self.ticked = 0.0                                # when the last step ended (``tick``)
         self._stop = False
@@ -99,6 +100,7 @@ class Job:
         end, error = "failed", ""
         try:
             self.ready = PF.work_out(self.make, self.country, self.region, self._say, lambda: self._stop)
+            self._far_land()
             end = "ready"
         except PF.Stopped:
             end = "stopped"
@@ -108,6 +110,19 @@ class Job:
             error = _sentence(ex)
         self.error = self.error or error
         self._end = end
+
+    def _far_land(self) -> None:
+        """What lies behind the square (task 0863d); without it the place is made all the same."""
+        if not self.far:
+            return
+        from . import place_far
+        self.words = "The far land"
+        try:
+            self.land = place_far.with_place(*self.far, self.ready.place, self.ready.water, lambda: self._stop)
+        except place_far.L.Stopped:
+            raise PF.Stopped from None
+        except Exception as ex:  # noqa: BLE001
+            self.ready.notes.append("the far land is not there: " + place_far.sentence(ex))
 
     def _finish(self, state: str) -> None:
         if self.state != "running":
@@ -155,21 +170,22 @@ def _check(scene) -> None:
         raise PlaceRefused("This is the Client view: nothing in the project can be changed")
 
 
-def start(scene, make, square=None, country=None, region=None, on_done=None, credit=()) -> Job:
+def start(scene, make, square=None, country=None, region=None, on_done=None, credit=(), far=None) -> Job:
     """Make a place in the background; ``make()`` gives the ``Place`` (``place_store.Kept.make``). ``PlaceRefused`` when it
-    may not start. ``on_done(job)`` in the main thread when it stands."""
+    may not start. ``on_done(job)`` in the main thread when it stands. ``far`` = (``place_store.Kept``, with the photo?): the far land too."""
     _check(scene)
     TIMES.clear()
     j = _JOB[0] = Job(scene, make, square, country, region, on_done, credit)
+    j.far = far
     j._thread.start()
     if not bpy.app.background and not bpy.app.timers.is_registered(tick):
         bpy.app.timers.register(tick, first_interval=TICK)
     return j
 
 
-def make_now(scene, make, square=None, country=None, region=None, credit=()) -> dict:
+def make_now(scene, make, square=None, country=None, region=None, credit=(), far=None) -> dict:
     """The same in one go; returns the job's result. ``PlaceRefused`` in words when it could not."""
-    j = start(scene, make, square, country, region, None, credit)
+    j = start(scene, make, square, country, region, None, credit, far)
     j._thread.join()
     while j.running:
         step(j)
@@ -548,6 +564,9 @@ def _after(scene, j: Job):
         "credit": list(j.credit),
         "words": j.result["words"], "notes": (j.result["warnings"] + j.result["notes"])[:40],
         "stamp": _stamp(scene)})
+    if j.land is not None:
+        from . import place_far
+        do("The far land", place_far.put, scene, j.land, j.far[0].far_credits(j.land.photo))
     do("The ground round the place", surroundings.refresh_ground, scene, t.tile_ids())
     yield words, 1.0
 
@@ -725,7 +744,8 @@ def credit(scene) -> list:
         return []
     for coll in _parts(scene):
         if coll.get(PART) is not None and not coll.hide_render and any(not o.hide_render for o in coll.objects):
-            return lines
+            from . import place_far
+            return list(dict.fromkeys(lines + place_far.credit(scene)))
     return []
 
 
@@ -901,6 +921,8 @@ HANDLERS = (("undo_pre", _undo_pre), ("redo_pre", _undo_pre), ("save_pre", _save
 
 
 def register():
+    from . import place_far
+    place_far.register()
     for name, fn in HANDLERS:
         lst = getattr(bpy.app.handlers, name)
         if fn not in lst:
@@ -908,6 +930,8 @@ def register():
 
 
 def unregister():
+    from . import place_far
+    place_far.unregister()
     cancel()
     for name, fn in HANDLERS:
         lst = getattr(bpy.app.handlers, name)

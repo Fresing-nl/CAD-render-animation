@@ -16,7 +16,8 @@ request, a file on disk), until it needs no more::
     put_on(terrain, ground)
 
 **What is read:** TIFF and BigTIFF, both byte orders; tiles and strips; no compression, deflate, LZW, PackBits; the
-three predictors; whole numbers of 8 / 16 / 32 bits and 32 / 64-bit floats, one value per point; the no-data value,
+three predictors; whole numbers of 8 / 16 / 32 bits and 32 / 64-bit floats, one value per point (``bands=3``: a colour
+picture's first three, task 0863d); the no-data value,
 SCALE / OFFSET, the smaller copies ("overviews") in the file, the position from the file's own tags. And the PNG height
 tiles of the web map ("terrarium": ``web_tiles``, ``web_raster``).
 
@@ -299,6 +300,7 @@ class _Level:
     predictor: int
     offsets: _Tag
     counts: _Tag
+    layers: int = 1             # values per point
 
     @property
     def across(self) -> int:
@@ -317,13 +319,18 @@ class Request:
       from a wrong place.
     - ``cover=True``: a file of kinds (land cover), not heights: the nearest point's number, never a mean.
     - ``size``: the file's length in bytes when it is known (then a cut-off file is found before anything is fetched).
+    - ``bands=n``: a colour picture with at least n values per point: its first n, as they are (0 in all = nothing there).
+    - ``rough=True``: heights for a view of far hills: the smaller copies are used also when the file does not mark its empty
+      places (the world heights do not; they have none); what cannot be a height on earth is left empty.
+    - ``held=True``: nothing more is asked for: what was not brought is left empty.
 
     ``needs()`` → [(start, length), …] still to bring, [] when all is there. ``feed(start, data)`` takes the whole
     answer to one of them (fewer bytes than asked = the file ends there; the whole file at 0 is fine too).
     ``raster()`` → the piece, for ``Heights.add`` / ``Cover.add``."""
 
     def __init__(self, area: Area, to_file, crs, *, cover: bool = False, size: int | None = None, gap: int = GAP,
-                 metres: bool = False):
+                 metres: bool = False, bands: int = 0, held: bool = False, rough: bool = False):
+        self.bands, self.held, self.rough = int(bands), bool(held), bool(rough)
         self.area, self.to_file, self.cover, self.gap = area, to_file, cover, max(0, int(gap))
         self.metres = bool(metres)                      # the user's answer to a HeightUnitUnknown
         self.crs = tuple(crs) if isinstance(crs, (tuple, list, set)) else (int(crs),)
@@ -373,14 +380,17 @@ class Request:
                 try:
                     got[r] = self._numbers(tag, r * lev.across + a, b - a)
                 except _Missing as m:
+                    got[r] = np.zeros(b - a, np.int64)             # (``held``: as if left out by the writer)
                     miss += m.ranges
             lists.append(got)
-        if miss:
+        if miss and not self.held:
             raise _Missing(miss)
         blocks = []
         for r in rows:
             for k in range(b - a):
                 at, n = int(lists[0][r][k]), int(lists[1][r][k])
+                if self.held and not (at and n):
+                    continue
                 if at == 0 or n == 0:
                     if at or n:
                         raise HeightFileError("This file is damaged: a tile has a place but no length")
@@ -391,8 +401,10 @@ class Request:
                     self._b.get(at, n)
                 except _Missing as m:
                     miss += m.ranges
+                    if self.held:
+                        continue
                 blocks.append((r, a + k, at, n))
-        if miss:
+        if miss and not self.held:
             raise _Missing(miss)
         self._blocks = blocks
 
@@ -492,7 +504,7 @@ class Request:
             out.append((lev, _Lattice(where.x + where.dx * (fx - 1) / 2, where.y + where.dy * (fy - 1) / 2,
                                       where.dx * fx, where.dy * fy, lev.width, lev.height, where.period)))
         values = self._values(first, full)
-        if values["none"] is None and not self.cover:
+        if values["none"] is None and not self.cover and not self.bands and not self.rough:
             # A smaller copy is a mean of points; where the file does not say which number means "nothing here", -9999 and
             # its like were averaged into the ground. Only the full picture can tell them apart.
             values["unsaid"] = len(out) > 1
@@ -505,7 +517,12 @@ class Request:
         if not (0 < w < 2 ** 31 and 0 < h < 2 ** 31):
             raise HeightFileError("This file is damaged: its picture has no sensible size")
         layers = one(tags, 277, 1)
-        if layers != 1:
+        if self.bands:
+            if layers < self.bands:
+                raise HeightFileError("This is not a colour picture: it holds too few values per point")
+            if layers > 1 and one(tags, 284, 1) != 1:
+                raise HeightFileError("This file keeps its colours in separate pictures, which cannot be read")
+        elif layers != 1:
             raise HeightFileError(f"This file holds {layers} values per point (a colour picture?); a height or "
                                   f"land-cover file holds one")
         bits, fmt = one(tags, 258, 1), one(tags, 339, 1)
@@ -532,7 +549,7 @@ class Request:
                 raise HeightFileError("This file is damaged: its tiles have no sensible size")
         else:
             bw, bh = w, min(one(tags, 278, h) or h, h)
-        if bw * bh * (bits // 8) > MAX_BLOCK:
+        if layers > 64 or bw * bh * layers * (bits // 8) > MAX_BLOCK:
             raise HeightFileError(f"This file is stored in pieces of {bw:,} x {bh:,} points; that is too large to read "
                                   f"a part of it")
         lists = []
@@ -543,7 +560,7 @@ class Request:
             if t.count < -(-w // bw) * -(-h // bh):
                 raise HeightFileError("This file is damaged: its list of tiles is too short")
             lists.append(t)
-        return _Level(tags, w, h, bw, bh, tiled, dtype, packed, pred, *lists)
+        return _Level(tags, w, h, bw, bh, tiled, dtype, packed, pred, *lists, layers)
 
     def _position(self, tags: dict, full: _Level) -> _Lattice:
         keys = self._whole(tags, 34735, "u")
@@ -609,7 +626,7 @@ class Request:
                     scale, offset = (v, offset) if role == "scale" else (scale, v)
                 elif role == "unittype":
                     unit = m[2].strip()
-        if not self.cover:
+        if not self.cover and not self.bands:
             self._unit(unit)
         return dict(none=none, scale=scale, offset=offset)
 
@@ -641,7 +658,7 @@ class Request:
 
     # ---- which picture, which part -----------------------------------------------------------------------------------
     def _block_bytes(self, lev: _Level) -> int:
-        return lev.block_w * lev.block_h * lev.dtype.itemsize
+        return lev.block_w * lev.block_h * lev.dtype.itemsize * lev.layers
 
     def _choose(self):
         """(picture, its lattice, window (c0, r0, c1, r1) or None when the file does not reach the area)."""
@@ -684,19 +701,19 @@ class Request:
             raise HeightFileError("Not all of this file's pieces have been brought yet") from None
         lev, lat, win = self._plan
         if win is None:
-            a = np.zeros((0, 0), np.uint8 if self.cover else np.float32)
+            a = np.zeros((0, 0, self.bands) if self.bands else (0, 0), np.uint8 if self.cover else np.float32)
             return Raster(a, 0, 0, lat, self.to_file, self.cover)
         c0, r0, c1, r1 = win
         none, scale, offset = (self._levels[k] for k in ("none", "scale", "offset"))
-        a = np.zeros((r1 - r0, c1 - c0), np.uint8) if self.cover else \
-            np.full((r1 - r0, c1 - c0), np.nan, np.float32)
+        a = np.zeros((r1 - r0, c1 - c0, self.bands), np.float32) if self.bands else \
+            np.zeros((r1 - r0, c1 - c0), np.uint8) if self.cover else np.full((r1 - r0, c1 - c0), np.nan, np.float32)
         for r, c, at, n in self._blocks:
             rows = lev.block_h if lev.tiled else min(lev.block_h, lev.height - r * lev.block_h)
             block = _unpack(self._b.get(at, n), lev, rows)
             y, x = r * lev.block_h, c * lev.block_w
             ya, yb, xa, xb = max(y, r0), min(y + rows, r1), max(x, c0), min(x + lev.block_w, c1)
             part = block[ya - y:yb - y, xa - x:xb - x]
-            a[ya - r0:yb - r0, xa - c0:xb - c0] = \
+            a[ya - r0:yb - r0, xa - c0:xb - c0] = part[..., :self.bands] if self.bands else \
                 _kinds(part, none) if self.cover else _metres(part, none, scale, offset)
         return Raster(a, c0, r0, lat, self.to_file, self.cover)
 
@@ -739,8 +756,9 @@ _TILE_SIZE = "This file is damaged: one of its tiles has the wrong length"
 
 def _unpack(data: bytes, lev: _Level, rows: int) -> np.ndarray:
     size = lev.dtype.itemsize
-    want = rows * lev.block_w * size
-    most = lev.block_h * lev.block_w * size                          # a last strip may be written at full height
+    wide = lev.block_w * lev.layers                                  # numbers in a row
+    want = rows * wide * size
+    most = lev.block_h * wide * size                          # a last strip may be written at full height
     if lev.packed in (8, 32946):
         d = zlib.decompressobj()
         try:
@@ -758,11 +776,13 @@ def _unpack(data: bytes, lev: _Level, rows: int) -> np.ndarray:
     if not want <= len(raw) <= most:
         raise HeightFileError(_TILE_SIZE)
     if lev.predictor == 3:                                            # the numbers' bytes in planes, highest first
+        if lev.layers > 1:
+            raise HeightFileError("This colour picture is packed in a way that cannot be read")
         b = np.frombuffer(raw, np.uint8, want).reshape(rows, lev.block_w * size)
         b = np.cumsum(b, axis=1, dtype=np.uint8).reshape(rows, size, lev.block_w)
         out = np.ascontiguousarray(b.transpose(0, 2, 1)).reshape(-1).view(f">f{size}")
         return out.reshape(rows, lev.block_w).astype(f"=f{size}")
-    a = np.frombuffer(raw, lev.dtype, rows * lev.block_w).reshape(rows, lev.block_w)
+    a = np.frombuffer(raw, lev.dtype, rows * wide).reshape(rows, lev.block_w, *((lev.layers,) if lev.layers > 1 else ()))
     a = a.astype(lev.dtype.newbyteorder("="), copy=False)
     if lev.predictor == 2:
         u = np.dtype(f"=u{size}")
