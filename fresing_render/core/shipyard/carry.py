@@ -103,8 +103,26 @@ def stand(b, boat, at, x, side, z0, node="body", mat="blue", spread_=.0):
     k = min(.52, max(.30, high * .34))
     feet = [head * (1, 1, 0) + (math.cos(a) * k, side * math.sin(a) * k, z0) for a in (math.pi / 2, math.pi * 7 / 6, math.pi * 11 / 6)]
     b.add([S.rod("STAND LEG", mat, head + (0, 0, .05), f + (0, 0, .02), .021, 10) for f in feet], [S.rod("STAND TIE", mat, (feet[i] + head) / 2, (feet[i - 1] + head) / 2, .010, 6) for i in range(3)],
-          [S.box("STAND FOOT", mat, (.11, .11, .012), f + (0, 0, .006)) for f in feet], S.rod("STAND SLEEVE", mat, head - (0, 0, .10), head + (0, 0, .10), .058, 14), node=node)
-    return float(x), float(y)
+          S.rod("CHAIN TIE", mat, feet[1] + (head - feet[1]) * (.30 / max(.31, head[2] - z0)), feet[2] + (head - feet[2]) * (.30 / max(.31, head[2] - z0)), .012, 8), [S.box("STAND FOOT", mat, (.11, .11, .012), f + (0, 0, .006)) for f in feet], S.rod("STAND SLEEVE", mat, head - (0, 0, .10), head + (0, 0, .10), .058, 14), node=node)
+    t = .30 / max(.31, head[2] - z0)
+    return float(x), float((feet[1] + (head - feet[1]) * t)[1])
+
+
+def chain(b, a, e, low, node):
+    """A chain from the tab on one stand to the tab on the other: links one sees at both ends, a plain run on the ground between."""
+    a, e = np.asarray(a, float), np.asarray(e, float)
+    s = np.sign(e[1] - a[1])
+    P = [a, a + (0, s * .10, (low - a[2]) * .55), a + (0, s * .24, low - a[2]), e + (0, -s * .24, low - e[2]), e + (0, -s * .10, (low - e[2]) * .55), e]
+    b.add(S.tube("STAND CHAIN", "galvanised", P, .007 if not S.light() else .011, 5), node=node)
+    for q, d in ((a, s), (e, -s)):
+        b.add(S.box("CHAIN TAB", "galvanised", (.010, .08, .05), q + (0, -d * .02, .02)), node=node)
+        if not S.light():
+            for k in range(5):                                                      # links, each a quarter turn on
+                c = q + (np.array((0, d * .10, (low - q[2]) * .55))) * (k + .5) / 5
+                t = np.array((0, d * .10, (low - q[2]) * .55))
+                t /= np.linalg.norm(t)
+                w = np.array((1.0, 0, 0)) if k % 2 else np.cross(t, (1, 0, 0))
+                b.add(S.tube("CHAIN LINK", "galvanised", [c + t * .025 * math.cos(v) + w * .014 * math.sin(v) for v in np.linspace(0, 2 * math.pi, 9)[:-1]], .0045, 5, closed=True), node=node)
 
 
 def stands(b, boat, at, z0, step, node="body", mat="blue"):
@@ -116,7 +134,7 @@ def stands(b, boat, at, z0, step, node="body", mat="blue"):
         n += sum(g is not None for g in got)
         if all(got):
             (x0, y0), (_x, y1) = got
-            b.add(S.tube("STAND CHAIN", "galvanised", [(x0, y0 + (y1 - y0) * t, z0 + .20 - .13 * 4 * t * (1 - t)) for t in np.linspace(0, 1, 9)], .011, 5), node=node)
+            chain(b, (x0, y0 - .02, z0 + .30), (x0, y1 + .02, z0 + .30), z0 + .035, node)
     return n
 
 

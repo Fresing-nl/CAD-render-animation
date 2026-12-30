@@ -64,6 +64,7 @@ def extinguisher():
         out += [S.revolve("EXTINGUISHER", "red", [(0, .10), (.075, .10), (.082, .14), (.082, .52), (.05, .60), (.022, .62), (.022, .68), (0, .68)], 20, "z").moved(t=(-.05, y, .08)),
                 S.box("VALVE", "black", (.10, .03, .03), (-.07, y, .78)), S.tube("NOZZLE HOSE", "black", [(-.05, y + .02, .76), (-.10, y + .10, .70), (-.10, y + .10, .40)], .011, 6, spline=3), S.box("LABEL", "white", (.004, .09, .16), (-.133, y, .42))]
     a = np.linspace(0, 6 * math.pi, 40)
+    out += [S.box("HOSE HOOK", "red", (.07, .12, .13), (-.03, 0, 1.38), .01)]
     out += [S.tube("HOSE ROUND", "red", [(-.02 - .02 * (i % 2), (.26 - .008 * t) * math.cos(t), 1.18 + (.26 - .008 * t) * math.sin(t)) for i, t in enumerate(a)], .014, 6)]
     return out
 

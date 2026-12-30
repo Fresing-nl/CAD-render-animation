@@ -27,6 +27,7 @@ class Bench:
         self.grown, self.inside, self.berths, self.wet = {}, [], [], True
         self.people, self.rides = [], []                            # who works here; vehicles that belong to it
         self.holds = []                                             # (x, y) in the boat's own numbers: what holds her from below
+        self.lanes = []                                             # (from, to) along a quay: she or a truck passes here, nothing may stand there
         self.dry = []                                               # outlines the sea leaves out
         self.frame = np.eye(4)
 
@@ -41,6 +42,13 @@ class Bench:
 
     def at(self, p):
         return (self.frame @ [*p, 1.0])[:3]
+
+    def aside(self, v, room=.8):
+        """``v`` along a quay, moved out of the lanes."""
+        for a, e in self.lanes:
+            if a - room < v < e + room:
+                v = a - room if v < (a + e) / 2 else e + room
+        return v
 
     def add(self, *parts, node="body"):
         F = self.frame
@@ -575,13 +583,14 @@ def quay_wall(b, x, y0, y1, water, top=0.0, fenders="tyre", step=6.0, look=180, 
     for k in range(n):
         v = y0 + (k + .5) * L / n
         if key:
+            v = b.aside(v, .6)
             b.put(key, M(-.46 if fenders == "tyre" else -.72, v, max(water + .55, top - 1.1) if fenders == "tyre" else top - 1.6), turn, "ground")
     if not light():
         _quay_small(b, x, y0, y1, water, top, turn, M, wall, max(3.0, step))
     b.piece("bollard", bollard)
     for k in range(max(1, round(L / (2 * step)))):
         v = y0 + (k + .5) * L / max(1, round(L / (2 * step)))
-        b.put("bollard", M(.55, v + step * .3, top), 0, "ground")
+        b.put("bollard", M(.55, b.aside(v + step * .3), top), 0, "ground")
 
 
 def _quay_small(b, x, y0, y1, water, top, turn, M, wall, step):
@@ -599,7 +608,7 @@ def _quay_small(b, x, y0, y1, water, top, turn, M, wall, step):
     lad = b.piece(f"quay ladder {down:.2f}", lambda: [ladder((-.16, 0, -down), (-.16, 0, .02), .42, "yellow", (1, 0), cage=False), *(tube("LADDER GRIP", "yellow", [(-.16, q * .21, 0), (-.10, q * .23, .55), (.35, q * .23, .62), (.62, q * .23, .06)], .020, 8, spline=3) for q in (1, -1))])
     m = max(1, round(L / 28))
     for k in range(m):
-        v = y0 + (k + .5) * L / m + step * .45
+        v = b.aside(y0 + (k + .5) * L / m + step * .45, 2.0)
         if y0 + 1 < v < y1 - 1:
             b.put(lad, M(0, v, top + .03), turn, "ground")
             b.put(b.piece("lifebuoy", D.lifebuoy), M(1.15, v + 1.0, top), turn, "ground")
@@ -607,7 +616,7 @@ def _quay_small(b, x, y0, y1, water, top, turn, M, wall, step):
         b.put(b.piece("mooring ring", lambda: [box("RING PLATE", "rust", (.03, .22, .22), (-.18, 0, -.30)), tube("MOORING RING", "rust", [(-.24, .15 * math.cos(a), -.42 + .15 * math.sin(a)) for a in np.arange(14) * math.pi / 7], .017, 7, closed=True)]), M(0, y0 + (k + .3) * L / max(1, int(L / 9)), top), turn, "ground")
         s = 1 + int(dice.integers(3))
         b.put(b.piece(f"weeds {s}", lambda s=s: D.weeds(s)), M(.56, y0 + dice.uniform(.03, .97) * L, top), turn + 90, "ground", stretch=(1, 1, dice.uniform(.6, 1.3)))
-    b.put(b.piece("rope coil", lambda: D.coil(.55, .035, 5)), M(1.5, y0 + L * .62, top), 30, "ground")
+    b.put(b.piece("rope coil", lambda: D.coil(.55, .035, 5)), M(1.5, b.aside(y0 + L * .62, 1.2), top), 30, "ground")
 
 
 def hose(a, b, down=.3, r=.02, mat="black"):
