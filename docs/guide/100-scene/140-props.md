@@ -163,7 +163,8 @@ a few minutes. The pictures of a van's choices also take a while the first time.
 hinged, double or sliding door, a roller shutter, a hatch, a flap, a window, a vent, a lamp, a ladder, an awning or a step. It takes a free place by itself. Then set
 its **Wall**, how far **From the front** it stands (in the rear and front wall: from the left), its size and how far it is **Open**; the X takes it out. Up to 16 in one body. What cannot stand there is refused, and the line
 under the picture says why. For things in the rear choose **Closed wall** at **Rear** first; for a window above the cab the body must be higher than the cab. **More of the body** has the lashing
-rails, lamps inside, a partition, a second floor and a roof that lets light in.
+rails, lamps inside, a partition, a second floor and a roof that lets light in. Inside lamps move clear of roof openings.
+With **Sheets between posts**, posts move clear of work lamps. If there is too little room, move a fitting or choose fewer posts.
 
 **Paint.** The button beside **Scheme** shows your vehicle in every scheme: one colour, stripes, a swoosh to the rear, two colours that fade … Each
 colour can be typed as a RAL number or picked. Give it a **company name** that exists nowhere, or **your logo**: the logo of a brand kit, or a picture file,
