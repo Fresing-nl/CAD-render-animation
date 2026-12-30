@@ -815,7 +815,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1017b3 | **Inside the cab: bunks, lockers, back wall, curtains** – pictures for his OK | second AI | GPT-6.3 Astra · High | **running (second AI)** – `task/1017b3-sleeper` | tasks/1017-trucks-in-full-detail.md |
 | 1017b4 | **Inside the cab: floor, pedals, levers, linings, lamps, small things** – pictures for his OK | second AI | GPT-6.3 Astra · High | **running (second AI)** – `task/1017b4-floor-controls` | tasks/1017-trucks-in-full-detail.md |
 | 1017c1 | **Behind the front of the cab: hatch, grille, lamps, bumper** – pictures for his OK | second AI | GPT-6.3 Astra · High | **open – can start** from 1017a's branch (30 Dec, night) | tasks/1017-trucks-in-full-detail.md |
-| 1017c2 | **Behind doors, roof and steps** – pictures for his OK | second AI | GPT-6.3 Astra · High | **open – can start** from 1017a's branch (30 Dec, night) | tasks/1017-trucks-in-full-detail.md |
+| 1017c2 | **Behind doors, roof and steps** – pictures for his OK | second AI | GPT-6.3 Astra · High | **running (second AI)** from 1017a's branch (30 Dec, night) | tasks/1017-trucks-in-full-detail.md |
 | 1017d | **On and under the frame: engine whole, air, brakes, steering, cables** – pictures for his OK | worker | Opus · High | open – after 1019c and 1019a on `main` | tasks/1017-trucks-in-full-detail.md |
 | 1017e | **The other five cabs, 16 sizes** – pictures for his OK | worker | Opus · High | open – after his OK on 1017b, c; brief later (lead) | tasks/1017-trucks-in-full-detail.md |
 | 1017f | **Accessories fixed for real, sets, Random** – line-up for his OK | worker | Opus · Medium | open – after 1017b, c, 0883f and 0903b; brief later (lead) | tasks/1017-trucks-in-full-detail.md |
