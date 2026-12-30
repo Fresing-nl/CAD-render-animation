@@ -125,15 +125,33 @@ def frame(m, v, outline, rounds, back=None, belly=(.0, -1.0, .3, .5), t=.024, tu
     m.parts = [_right_way(p) for p in m.parts]
     x0, x1, z0, z1 = belly
     ya, yb = max(hy - s - .002, -v.clear + .025), min(hy + s + .002, v.clear - .025)
-    m.add(rbox("BELLY", mat if mat == "body" else "blackpaint", (abs(x1 - x0), yb - ya, z1 - z0), ((x0 + x1) / 2, (ya + yb) / 2, (z0 + z1) / 2), .012 if m.near else 0, 4 if m.close else 1 if m.near else 0))
+    iron = mat if mat == "body" else "blackpaint"
+    big = 1.10 if v.look.startswith("tele_h") else 1.0
+    if not m.near:
+        m.add(rbox("BELLY", iron, (abs(x1 - x0), yb - ya, z1 - z0), ((x0 + x1) / 2, (ya + yb) / 2, (z0 + z1) / 2), 0, 0))
+    else:                                                               # open round the axles; the shaft runs in a lane under it
+        (b0, b1, _u), (f0, f1, _w) = sorted(bays(v, big))
+        r = max(v.tyre_r, v.rear_r) * .155 * big
+        top = min(v.tyre_r * .985 + .8 * r, z1 - .010)
+        lane = [(ya, z0), (hy - .8 * r, z0), (hy - .8 * r, top), (hy + .8 * r, top), (hy + .8 * r, z0), (yb, z0), (yb, z1), (ya, z1)]
+        for a, b, o in ((max(b1, min(x0, x1)), f0, lane), (f1, max(x0, x1), [lane[0], lane[5], lane[6], lane[7]]), (min(x0, x1), b0, [lane[0], lane[5], lane[6], lane[7]])):
+            if b - a > .04:
+                m.add(slab("BELLY", iron, soft(o, .010) if m.close else o, FRONT, a, b, .006 if m.close else 0))
     if m.near:
         m.add(*(tube("CROSS TUBE", mat, [(x, hy - s - .002, z), (x, hy + s + .002, z)], r, 28 if m.close else 12) for x, z, r in tubes))
     lo, hi = np.min(outline, 0), np.max(outline, 0)
     if m.near and own(v, "bfx", None) is not None:                      # what the lifting cylinder stands on
         fx, fz, a, b = hx + own(v, "bfx", 0), hz + own(v, "bfz", 0), own(v, "br", .05) + .008, own(v, "bry", 0) if own(v, "brams", 1) > 1 else 0
         e, pl = 1.35 * own(v, "br", .05), .009 if own(v, "br", .05) < .05 else .015
-        for c in {hy + b, hy - b}:
-            m.add(*(side("CYLINDER FOOT", mat, rounded([(fx - 1.25 * e, z0 + .02), (fx + 1.25 * e, z0 + .02), (fx + e, max(fz, z1)), (fx + .7 * e, fz + e), (fx - .7 * e, fz + e), (fx - e, max(fz, z1))], .02, 3), c + q * a, c + q * (a + pl), .003) for q in BOTH), tube("CYLINDER FOOT PIN", "zinc", [(fx, c - a - 1.5 * pl, fz), (fx, c + a + 1.5 * pl, fz)], e * .45, 20 if m.close else 8))
+        if own(v, "brams", 1) == 1 and all((cross(o_) ^ cross(circle(fx, fz, .8 * e, 12))).area() > .97 * cross(circle(fx, fz, .8 * e, 12)).area() for o_ in (left, smooth(*right, even) if right else left)):
+            n = 24 if m.close else 10                                    # its pin goes from one plate to the other, a boss on each, a ring that keeps the eye in the middle
+            m.add(tube("CYLINDER FOOT PIN", "zinc", [(fx, hy - s - t - .006, fz), (fx, hy + s + t + .006, fz)], e * .45, n))
+            for q in BOTH:
+                m.add(revolve("CYLINDER FOOT", mat, [(e * .44, a), (e * .70, a), (e * .70, s - .022), (e * .95, s - .016), (e * .95, s + .002), (e * .44, s + .002)], n, "y", closed=True).moved(np.diag([1, q, 1.0]), (fx, hy, fz)),
+                      side("CYLINDER FOOT", mat, circle(fx, fz, e * .85, n), hy + q * (s + t - .002), hy + q * (s + t + .010), .003))
+        else:
+            for c in {hy + b, hy - b}:
+                m.add(*(side("CYLINDER FOOT", mat, rounded([(fx - 1.25 * e, z0 + .02), (fx + 1.25 * e, z0 + .02), (fx + e, max(fz, z1)), (fx + .7 * e, fz + e), (fx - .7 * e, fz + e), (fx - e, max(fz, z1))], .02, 3), c + q * a, c + q * (a + pl), .003) for q in BOTH), tube("CYLINDER FOOT PIN", "zinc", [(fx, c - a - 1.5 * pl, fz), (fx, c + a + 1.5 * pl, fz)], e * .45, 20 if m.close else 8))
     m.box(lo[0], hi[0], (yb - ya) / 2, z0, max(z1, v.deck - .05), (ya + yb) / 2)
     return s + t
 
@@ -204,8 +222,8 @@ def tow(m, v, zs, half, t, jaw=False):
 
 
 def hub_out(R, w):
-    """How far the middle of a hub's end is from the wheel's own middle: at the wheel's disc."""
-    return .4 * w - (.05 if R < .5 else .10) - .030 + .008
+    """How far the middle of a hub's end is from the wheel's own middle: at the back of the wheel's disc (``dish``), which turns round the end of the axle's yoke."""
+    return .25 * w - .016
 
 
 def steers_by(look, k=1.0):
@@ -213,8 +231,26 @@ def steers_by(look, k=1.0):
     def link(ahead, y, R, w):
         r, rim = R * .155 * k, WHEELS.get(look, {}).get("rim", R * .56)
         beam, c = r * .82, .062 * R
-        return Link(round(.10 * R, 4), round(beam + c + .003, 4), round(c, 4), round(hub_out(R, w), 4), round(r * .74, 4), round(beam, 4), round(math.sqrt(rim * rim - (beam + c) ** 2) - .012, 4), round(.46 * R, 4))
+        high = max(beam + c + .003, r * 1.02 + c * .84 + .005)         # the ends of its rod pass over the yokes
+        return Link(round(.10 * R, 4), round(high, 4), round(c, 4), round(hub_out(R, w), 4), round(r * .74, 4), round(beam, 4), round(math.sqrt(rim * rim - high ** 2) - .012, 4), round(.46 * R, 4))
     return link
+
+
+def gear(R, k=1.0):
+    """An axle's gear, seen along the machine: [(radius, how far from the axle towards the machine's middle)], from the lid with its bolts to the shaft's flange."""
+    r = R * .155 * k
+    return [(a * r, b * r) for a, b in ((0, .16), (1.24, .16), (1.36, .28), (1.38, .60), (1.24, 1.05), (.94, 1.60), (.66, 2.10), (.62, 2.60), (0, 2.60))]
+
+
+def bays(v, k=1.0):
+    """What the frame leaves free at each axle, for the gear, the steering cylinder and its valve: [(x, x, up to z)]."""
+    out = []
+    for x, _y, _front, _steer, _driven, _twin in four(v):
+        R, w, g = *((v.tyre_r, v.tyre_w) if x > -.1 else (v.rear_r, v.rear_w)), 1 if x > -.1 else -1
+        q = steers_by(v.look, k)(g, v.width / 2, R, w)
+        a, b = x - g * (gear(R, k)[-1][1] + .02), x + g * (q.rod + q.r * 1.3 + .02)
+        out.append((min(a, b), max(a, b), R * .985 + q.high + 1.95 * q.r + .015))
+    return out
 
 
 def axles(m, v, k=1.0):
@@ -230,25 +266,27 @@ def axles(m, v, k=1.0):
         n, r = 40 if m.close else 18, R * .155 * k
         P = [(0, -e), (r * .82, -e), (r * .86, -e * .62), (r * 1.0, -.26), (r * 1.06, 0), (r * 1.0, .26), (r * .86, e * .62), (r * .82, e), (0, e)]
         m.add(revolve("AXLE", "castiron", P, n, "y").moved(t=(x, 0, z)))
-        # the gear's housing: flat to the cylinder, a dome and the shaft's flange towards the machine's middle
-        c = [(0, r * .16), (r * 1.62, r * .16), (r * 1.78, r * .30), (r * 1.80, r * .60), (r * 1.55, r * 1.10), (r * 1.05, r * 1.75), (r * .66, r * 2.15), (r * .62, r * 2.75), (0, r * 2.75)]
-        m.add(turned("AXLE HOUSING", "castiron", c, n).moved(np.array([[0, 0, -g], [0, 1.0, 0], [g, 0, 0]], float), (x, .03 * g, z)))
-        back.append((x - g * r * 2.75, .03 * g, z, r))
+        # the gear's housing: flat to the cylinder, a dome and the shaft's flange towards the machine's middle, under the boom
+        c, F, mid = gear(R, k), np.array([[0, -g, 0], [g, 0, 0], [0, 0, 1.0]], float), v.arm[1]
+        m.add(turned("AXLE HOUSING", "castiron", c, n).moved(F, (x, mid, z)))
+        back.append((x - g * r * 2.60, mid, z, r))
         if m.near:
-            m.add(turned("AXLE FLANGE", "castiron", [(0, 0), (r * .92, 0), (r * .92, r * .22), (r * .45, r * .26), (r * .42, r * .9), (0, r * .9)], n // 2).moved(np.array([[0, 0, -g], [0, 1.0, 0], [g, 0, 0]], float), (x - g * r * 2.75, .03 * g, z)))
+            m.add(turned("AXLE FLANGE", "castiron", [(0, 0), (r * .92, 0), (r * .92, r * .22), (r * .45, r * .26), (r * .42, r * .9), (0, r * .9)], n // 2).moved(F, (x - g * r * 2.60, mid, z)))
         if m.close:
             for q in range(10):
                 t = math.tau * (q + .5) / 10
-                p = (x - g * r * .14, .03 * g + r * 1.60 * math.cos(t), z + r * 1.60 * math.sin(t))
-                m.add(tube("AXLE BOLT", "zinc", [p, (p[0] - g * r * .34, p[1], p[2])], r * .10, 6) if abs(math.sin(t)) > .5 else None)
+                p = (x - g * r * .17, mid + r * 1.13 * math.cos(t), z + r * 1.13 * math.sin(t))
+                m.add(tube("AXLE BOLT", "zinc", [p, (p[0] + g * r * .14, p[1], p[2])], r * .085, 6) if abs(math.sin(t)) > .9 else None)
         t, o = r * .74, r * 1.02                                       # the yoke's ears: from inside to outside
         for s in BOTH:
             if not steer:
                 m.add(revolve("AXLE END", "castiron", [(0, e - .02), (r * .82, e - .02), (r * 1.25, e + .02), (r * 1.25, y + .02), (r * .95, y + .05), (r * .95, y + hub_out(R, w)), (0, y + hub_out(R, w))][::1], n, "y").moved(t=(x, 0, z)) if s > 0 else
                       revolve("AXLE END", "castiron", [(0, -y - hub_out(R, w)), (r * .95, -y - hub_out(R, w)), (r * .95, -y - .05), (r * 1.25, -y - .02), (r * 1.25, -e - .02), (r * .82, -e + .02), (0, -e + .02)], n, "y").moved(t=(x, 0, z)))
                 continue
-            c = [(e - .05, -r * .80), (e + .01, -o), (y + r * .55, -o), (y + r * .75, -o + .010), (y + r * .75, -t), (y - r * 1.05, -t), (y - r * 1.20, -t * .72), (y - r * 1.20, t * .72), (y - r * 1.05, t), (y + r * .75, t), (y + r * .75, o - .010), (y + r * .55, o), (e + .01, o), (e - .05, r * .80)]
+            c = [(e - .05, -r * .80), (e + .01, -o), (y, -o), (y, -t), (y - r * 1.05, -t), (y - r * 1.20, -t * .72), (y - r * 1.20, t * .72), (y - r * 1.05, t), (y, t), (y, o), (e + .01, o), (e - .05, r * .80)]
             m.add(slab("AXLE YOKE", "castiron", [(s * a, b + z) for a, b in c][::s], FRONT, x - r * .66, x + r * .66, .008 if m.close else 0, seg=2))
+            for a, b in ((-o, -t), (t, o)):                            # the ears' ends are round: the wheel's disc turns past them
+                m.add(revolve("AXLE YOKE", "castiron", [(0, a), (r * .70, a), (r * .72, a + .004), (r * .72, b - .004), (r * .70, b), (0, b)], n, "z").moved(t=(x, s * y, z)))
             for u in BOTH:
                 m.add(tube("AXLE PIN", "castiron", [(x, s * y, z + u * (o - .004)), (x, s * y, z + u * (o + r * .06))], r * .52, 24 if m.close else 10))
     if m.near and len(back) == 2:                                      # the shaft from one gear to the other
@@ -540,13 +578,12 @@ def dish(m, rim, W, nuts=8, mat="wheelpaint", hub=.34, out=.10, cap="castiron"):
     """A dished steel rim, its disc with ``nuts`` nuts, the hub's round cap ``out`` before the disc."""
     b, r = W / 2, rim
     n = 48 if m.close else 32 if m.near else 9
-    d = b * .30                                                        # the disc's face
+    d = b * .50                                                        # the disc's face: so far out that the axle's yoke has room behind it
     m.add(turned("DISC", mat, [(0, d), (r * .60, d), (r * .70, d + .010), (r * .80, d + .012), (r * .86, d - .002), (r * .86, d - .016), (0, d - .016)], n, 18))
     if m.light:
         return
     m.add(turned("RIM", mat, [(r * .84, d - .006), (r * .90, d + .012), (r * .925, b * .72), (r * .985, b * .79), (r * 1.045, b * .86), (r * 1.055, b * .835), (r * 1.03, b * .76), (r * .965, b * .68), (r * .955, -b * .8), (r * .89, -b * .8), (r * .89, d - .03), (r * .84, d - .022)], 56 if m.close else n, 20),
           turned("HUB", cap, [(0, d + out), (r * hub * .74, d + out), (r * hub * .86, d + out * .92), (r * hub * .93, d + out * .75), (r * hub, d + .012), (r * hub * 1.10, d + .006), (r * hub * 1.10, d - .006), (0, d - .006)], 36 if m.close else 26))
-    m.add(turned("HUB CARRIER", "castiron", [(r * .30, d - .015), (r * .42, d - .02), (r * .40, -.02), (r * .30, -.05), (r * .22, -.055), (r * .22, d - .015)], 28 if m.close else 12))
     p = r * .62 if hub < .5 else r * .74
     nut = [revolve("WHEEL NUT", "zinc", [(0, .026), (.007, .026), (.0085, .023), (.0085, .018), (.015, .017), (.017, .014), (.017, 0)], 6, "y", 20)] if m.close else [revolve("WHEEL BOLT", "zinc", [(0, .022), (.017, .018), (.017, 0)], 4, "y", 20)]
     m.add(K.around([q.moved(t=(p, d + .001, 0)) for q in nut], nuts))
@@ -681,7 +718,9 @@ def tail_box(m, v, o, r, yl, yr, slot, floor, end, corner=.10, mat="body", rnd=.
     plan = smooth([(x1 + .01, yr), (x1 + .01, yl), (x0, yl), (x0, yr)][::-1], [corner, corner, .002, .002], .025)
     y = v.arm[1]
     hole = ([(end, y - slot), (x1 + .5, y - slot), (x1 + .5, y + slot), (end, y + slot)], TOP, floor, 9)
-    _box(m, "TAIL", mat, [(smooth(o, r, .03), SIDE, -3, 3, 0), (plan, TOP, 0, 4, 0)], rnd, holes=[hole])
+    a, b, up = min(bays(v, 1.10 if v.look.startswith("tele_h") else 1.0))       # open below for the rear axle
+    bay = ([(a, -.5), (b, -.5), (b, up - .04), (b - .04, up), (a + .04, up), (a, up - .04)], SIDE, -3, 3)
+    _box(m, "TAIL", mat, [(smooth(o, r, .03), SIDE, -3, 3, 0), (plan, TOP, 0, 4, 0)], rnd, holes=[hole, bay] if m.near else [hole])
 
 
 def pod(m, v, o, r, sec, sr, plan=None, split=None, grille=None, handle=None, name="ENGINE", rnd=.03, mats=("body", "body")):
@@ -743,7 +782,7 @@ def small_side(m, v):
     frame(m, v, q([(.33, .26), (.385, .46), (.34, .64), (.10, .70), (-.55, .70), (-1.50, .80), (-2.02, 1.10), (-2.30, 1.12), (-2.30, .50), (-1.95, .30), (-1.50, .24), (-.70, .24), (-.45, .30), (.05, .27)]),
           [.05, .08, .10, .1, .3, .4, .12, .03, .03, .2, .1, .1, .2, .2], belly=(q.x(.30), q.x(-2.60), q.z(.25), q.z(.46)), t=.020, tubes=((q.x(.33), q.z(.40), .034),), gap=.034)
     tail = q([(-1.955, .64), (-1.967, 1.150), (-2.30, 1.185), (-2.814, 1.226), (-2.950, 1.222), (-2.985, 1.16), (-2.985, .62), (-2.915, .37), (-2.80, .335), (-2.60, .36), (-2.30, .50)])
-    tail_box(m, v, tail, [.05, .06, .6, .3, .05, .08, .12, .08, .06, .1, .1], yl + .004, yr - .004, v.arm_wide / 2 + .032, q.z(.52), hx - .20, .11)
+    tail_box(m, v, tail, [.05, .06, .6, .3, .05, .08, .12, .08, .06, .1, .1], yl + .004, yr - .004, v.arm_wide / 2 + .032, min(q.z(.52), hz + own(v, "bfz", -.5) - 1.8 * own(v, "br", .05)), hx - .20, .11)
     # ---- the engine: a tub under a round hood, over the right rear wheel at its back
     side_ = q(SIDE_HOOD)
     sec = [(yr - .002, q.z(.25)), (yr - .002, q.z(1.20)), (-w + .20, q.z(1.20)), (-w + .055, q.z(1.10)), (-w + .012, q.z(.92)), (-w + .012, q.z(.42)), (-w + .06, q.z(.25))]
@@ -756,7 +795,7 @@ def small_side(m, v):
     weight_bar(m, v, back, [.03, .03, .04, .05, .08, .04], w - .10, .10)
     tail_lamps(m, (q.x(-3.003), w - .29, q.z(.755)), w=.21, h=.080)
     # ---- left: the oil tank that slants up behind the door, its cap; the step under the door
-    tank = q([(-1.545, .300), (-2.215, 1.075), (-2.255, 1.055), (-2.20, .80), (-2.00, .54), (-1.955, .275), (-1.60, .245)])
+    tank = q([(-1.545, .300), (-2.215, 1.075), (-2.255, 1.055), (-2.14, .85), (-1.93, .60), (-1.90, .275), (-1.60, .245)])
     _box(m, "OIL TANK", "plastic", [(smooth(tank, [.04, .03, .04, .15, .15, .06, .05], .035), SIDE, yl + .003, w - .075, .016)], .018)
     if m.near:
         x, z = q.x(-2.205), q.z(1.055)

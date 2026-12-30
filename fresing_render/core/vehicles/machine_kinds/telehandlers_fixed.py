@@ -18,7 +18,7 @@ def numbers(wheelbase, width, top, rear, r, w, face, pin, lift, **more):
 
 
 SMALL = Klass("1_8", "1.8 t, 4 m", 1.8, numbers(1.90, 1.56, 1.97, -2.52, .383, .264, .860, (-2.02, -.30, 1.135), 4.0, eye=.08, under=.27, floor=.40, deck=.95, seat=-.90,
-                                               bh=.250, bw=.200, bstep=.040, bwall=.010, bform=0, bdown=-3.0, bup=62.0, bnose=.13, bpin=.36, bpz=.400, bhx=.32, bhz=.33, bback=20, bdump=115, btilt=2, btone=1, brams=1, br=.045, bfx=.42, bfz=-.62, btx=1.20, btz=-.165, bcar=.36, bmid=1, bhoses=0, bneck=1.25,
+                                               bh=.250, bw=.200, bstep=.040, bwall=.010, bform=0, bdown=-3.0, bup=62.0, bnose=.13, bpin=.36, bpz=.400, bhx=.32, bhz=.33, bback=20, bdump=115, btilt=2, btone=1, brams=1, br=.045, bfx=.45, bfz=-.62, btx=1.20, btz=-.165, bcar=.36, bmid=1, bhoses=0, bneck=1.25,
                                                ex=-1.36, ey=.62, ez=1.33), 2)
 
 MIDDLE = Klass("2_5", "2.5 t, 6 m", 2.5, numbers(2.39, 1.84, 1.89, -2.995, .40, .305, 1.02, (-2.74, -.175, 1.055), 6.0, eye=.08, under=.22, floor=.29, deck=1.16, seat=-1.40, bh=.300, bw=.235, bstep=.045, bwall=.012, bform=0, bdown=-2.6, bup=67.0, bnose=.14, bpin=.24, bpz=.400,
@@ -40,11 +40,11 @@ def compact(g) -> Plan:
                 solids=((-g.wheelbase - g.r1, g.r1, W / 2, 0.0, 2 * g.r1, False), (g.seat - .58, g.seat + .55, W / 2, g.floor, top, False)))
 
 FARM = (Klass("3_1", "3.1 t, 7 m", 3.1, numbers(2.75, 2.23, 2.49, -3.762, .617, .394, 1.228, (-3.42, -.055, 1.555), 7.0, under=.40, floor=1.00, deck=1.60, seat=-1.80, bh=.320, bw=.290, bstep=.050, bwall=.014, bform=0, bdown=-3.2, bup=70.0, bnose=.30, bpin=.56, bpz=.350,
-                                               bhx=.24, bhz=.30, bback=12, bdump=120, btilt=1, btone=1, brams=1, br=.065, bfx=.66, bfz=-.74, btx=2.05, btz=-.21, bcar=.46, bmid=1, bhoses=0, bname=0, ex=-3.12, ey=-.42, ez=1.62), 3),
+                                               bhx=.24, bhz=.30, bback=12, bdump=120, btilt=1, btone=1, brams=1, br=.065, bfx=.66, bfz=-.64, btx=2.05, btz=-.21, bcar=.46, bmid=1, bhoses=0, bname=0, ex=-3.12, ey=-.42, ez=1.62), 3),
         Klass("4_2", "4.2 t, 7 m", 4.2, numbers(2.75, 2.34, 2.49, -3.762, .626, .460, 1.228, (-3.42, -.055, 1.555), 7.0, under=.40, floor=1.00, deck=1.60, seat=-1.80, bh=.350, bw=.310, bstep=.052, bwall=.016, bform=0, bdown=-3.2, bup=70.0, bnose=.30, bpin=.56, bpz=.350,
-                                               bhx=.24, bhz=.30, bback=10, bdump=120, btilt=1, btone=1, brams=1, br=.075, bfx=.66, bfz=-.74, btx=2.05, btz=-.23, bcar=.50, bmid=1, bhoses=0, bname=0, ex=-3.12, ey=-.42, ez=1.62), 3),
+                                               bhx=.24, bhz=.30, bback=10, bdump=120, btilt=1, btone=1, brams=1, br=.075, bfx=.66, bfz=-.64, btx=2.05, btz=-.23, bcar=.50, bmid=1, bhoses=0, bname=0, ex=-3.12, ey=-.42, ez=1.62), 3),
         Klass("3_8", "3.8 t, 9.5 m", 3.8, numbers(2.75, 2.36, 2.49, -3.762, .626, .400, 1.45, (-3.42, -.055, 1.555), 9.5, under=.40, floor=1.00, deck=1.60, seat=-1.80, bh=.360, bw=.320, bstep=.052, bwall=.015, bform=0, bdown=-3.2, bup=70.0, bnose=.30, bpin=.56, bpz=.350,
-                                                 bhx=.24, bhz=.30, bback=12, bdump=120, btilt=1, btone=1, brams=1, br=.075, bfx=.66, bfz=-.74, btx=2.05, btz=-.235, bcar=.50, bmid=1, bhoses=0, bname=0, ex=-3.12, ey=-.42, ez=1.62), 2))
+                                                 bhx=.24, bhz=.30, bback=12, bdump=120, btilt=1, btone=1, brams=1, br=.075, bfx=.66, bfz=-.64, btx=2.05, btz=-.235, bcar=.50, bmid=1, bhoses=0, bname=0, ex=-3.12, ey=-.42, ez=1.62), 2))
 
 OLD = (Klass("2_5", "2.5 t, 6.7 m", 2.5, numbers(2.54, 2.36, 2.62, -3.45, .617, .394, 1.20, (-2.985, -.075, 2.045), 6.7, under=.42, floor=1.03, deck=1.45, seat=-1.45, bh=.310, bw=.290, bstep=.050, bwall=.014, bform=0, bdown=-11.0, bup=68.0, bnose=.22, bpin=.30, bpz=.400,
                                                  bhx=.36, bhz=.34, bback=18, bdump=105, btilt=0, btone=1, brams=1, br=.062, bfx=.32, bfz=-1.13, btx=1.90, btz=-.205, bcar=.46, bmid=1, bhoses=1, bname=0, ex=-1.72, ey=-.52, ez=1.42, pipe=.036), 3),
@@ -74,7 +74,7 @@ def big(i, label, t, wheelbase, width, top, rear, r, w, face, lift, often, k, **
     """A heavy one: its boom's numbers grow with ``k``, the 12 t one is 1."""
     return Klass(i, label, t, numbers(wheelbase, width, top, rear, r, w, face, (rear + .275 * k, 0.0, 0.0), lift, **{**dict(
         k=k, bh=round(.44 * k, 3), bw=round(.40 * k, 3), bstep=round(.070 * k, 3), bwall=round(.018 * k, 4), bform=0, bdown=-6.5, bup=62.0, bnose=.30, bneck=1.15, bpin=round(.36 * k, 3), bhx=round(.42 * k, 3), bhz=round(.46 * k, 3), bpz=round(.53 * k, 3), bback=14, bdump=105, btilt=0,
-        btone=0, brams=1, br=round(.088 * k, 3), bfx=round(.62 * k, 3), bfz=round(-1.02 * k, 3), btx=round(2.35 * k, 3), btz=round(-.30 * k, 3), bcar=round(.75 * k, 3), bhoses=0, bname=0, eye=round(.15 * k, 3), pipe=round(.05 * k, 3)), **more}), often)
+        btone=0, brams=1, br=round(.088 * k, 3), bfx=round(.67 * k, 3), bfz=round(-1.02 * k, 3), btx=round(2.35 * k, 3), btz=round(-.30 * k, 3), bcar=round(.75 * k, 3), bhoses=0, bname=0, eye=round(.15 * k, 3), pipe=round(.05 * k, 3)), **more}), often)
 
 
 HEAVY = (big("12", "12 t, 9.6 m", 12.0, 3.30, 2.50, 2.90, -4.72, .745, .445, 1.22, 9.6, 3, 1.0, under=.44), big("18", "18 t, 9.7 m", 18.0, 3.65, 2.50, 2.93, -5.27, .745, .445, 1.33, 9.7, 2, 1.06, under=.44),

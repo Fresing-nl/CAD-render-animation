@@ -403,7 +403,7 @@ class Layout:
         up, r = z + k.high, round(k.r * S.ROD, 4)
         own = f"steer_rod_{mark}"
         nodes = [Node(own, f"Steering cylinder's rod, {front}", on, (x + ahead * q.rod, 0.0, up), "slide", lambda pose, here: now(pose, here)[0] * now(pose, here)[2], (0.0, 1.0, 0.0))]
-        half = round(q.end - q.stroke - k.r * 1.3, 3)
+        half = round(q.end - q.stroke - k.r * 1.75, 3)                    # the rod's thick ends stay out of it
         puts = [Put("steer_barrel", {"half": half, "r": k.r, "back": round(q.rod, 4), "drop": round(k.high - k.beam * .8, 4), "ahead": ahead}, on, (x + ahead * q.rod, 0.0, up), "axle"),
                 Put("steer_rod", {"end": round(q.end, 4), "r": r}, own, (x + ahead * q.rod, 0.0, up), "axle")]
         rods = self.rods[mark] = {"rack": own}
