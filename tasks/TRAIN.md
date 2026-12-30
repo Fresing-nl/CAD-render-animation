@@ -9,6 +9,12 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0657e · claude/zealous-maxwell-enivmg · 3da862a88c93ebd0d957c5f32d143cb7ebd69e0e · run 52656913430 · queued 30 Dec 03:06
+task 0850a · claude/elegant-hypatia-8rd6o6 · c8e1f4885b2433283828ae23f4579d842346c1b8 · run 52653782406 · no version · queued 30 Dec 03:10
+task 0894e · claude/funny-gates-heschy · 4b335244423619a3287ed8b5a279b36a21b36514 · run 52662985338 · queued 30 Dec 04:05
+task 0843b · claude/stoic-knuth-5iv1sc · ab5fc1b2a951ef96e679b928a07ee3424953a4bb · run 52666860309 · queued 30 Dec 05:14
+task 0925 · claude/eager-edison-kjqjri · 274e1ac83c290afdf1f071272f0bddbd441517cd · run 52668794552 · queued 30 Dec 05:22
+task 0855c · claude/optimistic-gates-46l12j · a1261fe88a4ad6340c7ccc986c7bea4202c50c06 · run 52670506603 · no version · queued 30 Dec 05:26
 task 0904c · claude/practical-ride-yhx22i · 37370491d98d395d7dd2cb5068135cd80d9d84cc · run 52682659487 · queued 30 Dec 06:18
 task 1000g · claude/wonderful-rubin-p3mzqh · a389f7960017a408ed54ccf592d2144685c3a365 · run 52695570303 · queued 30 Dec 08:17
 task 1010 · claude/quirky-pascal-nt81zr · 3fe1ca4e93d041d0b9b3586120b4fce74a048ed3 · run 52681216211 · queued 30 Dec 12:24
@@ -23,17 +29,10 @@ task 0987b · task/0987b-queue-keeps-what-was-queued · 252c0848fd6d37da07529bf3
 
 ## On the train
 
-train 0.2.736 · train/0.2.736 · 2b0463fea49517266031a7088f60818bb4fba90a · tasks 0657e, 0850a, 0894e, 0843b, 0925, 0855c · started 30 Dec 12:57 · re-runs 1
-task 0657e · claude/zealous-maxwell-enivmg · 3da862a88c93ebd0d957c5f32d143cb7ebd69e0e · run 52656913430 · queued 30 Dec 03:06
-task 0850a · claude/elegant-hypatia-8rd6o6 · c8e1f4885b2433283828ae23f4579d842346c1b8 · run 52653782406 · no version · queued 30 Dec 03:10
-task 0894e · claude/funny-gates-heschy · 4b335244423619a3287ed8b5a279b36a21b36514 · run 52662985338 · queued 30 Dec 04:05
-task 0843b · claude/stoic-knuth-5iv1sc · ab5fc1b2a951ef96e679b928a07ee3424953a4bb · run 52666860309 · queued 30 Dec 05:14
-task 0925 · claude/eager-edison-kjqjri · 274e1ac83c290afdf1f071272f0bddbd441517cd · run 52668794552 · queued 30 Dec 05:22
-task 0855c · claude/optimistic-gates-46l12j · a1261fe88a4ad6340c7ccc986c7bea4202c50c06 · run 52670506603 · no version · queued 30 Dec 05:26
+next train: at most 3 tasks (a red train named no task)
 
 ## Left the train
 
-- 29 Dec 19:34 train 0.2.723 landed on main: tasks 0949a (329765a)
 - 29 Dec 20:03 train 0.2.724 landed on main: tasks 0972, 0974, 0980, 0978a, 0978b, 0928 (0a8cfa2)
 - 29 Dec 20:06 task 0966 sent back: a conflict with main in fresing_render/server/sender.py – merge main into your branch, push, queue again
 - 29 Dec 20:48 train 0.2.725 landed on main: tasks 0978d, 0920, 0978c (91f13c2)
@@ -63,3 +62,4 @@ task 0855c · claude/optimistic-gates-46l12j · a1261fe88a4ad6340c7ccc986c7bea42
 - 30 Dec 12:28 task 0988 sent back: tests/test_0988.py::test_each_card_waits_for_its_own_answer fails on main with this task alone, and passes on main without it «AssertionError: ('The 3D page with the Film', 'The step was done, but the project does not show it yet')» (train 0.2.735, run 52734317689, search 52739378457) – merge main into your branch, fix, push, wait for green, queue again
 - 30 Dec 12:28 train 0.2.735: tasks 1006j, 0994a, 1000i, 1000a, 0890e2 wait again in front, together
 - 30 Dec 12:56 train 0.2.735 landed on main: tasks 1006j, 0994a, 1000i, 1000a, 0890e2, 0892b (a212a06)
+- 30 Dec 13:30 train 0.2.736 (tasks 0657e, 0850a, 0894e, 0843b, 0925, 0855c) red in run 52745737978 (realapp:loops), no single task named: the next train takes at most 3
