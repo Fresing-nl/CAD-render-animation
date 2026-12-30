@@ -1324,3 +1324,189 @@ B uses the **rear** kind and the fraction of rated payload (rated mass less kerb
 - **Air.** B `chassis/axle.py` 67–78 puts the front seat top at axle −67.5. The bag foot is at −10, leaving **57.5** clear on T (`springs.py` 240). Behind, the four feet meet their seats. In `chassis/_steel.py` 166–181 the rigid piston reaches 0.80 of rest height, the bag comes down to 0.30. Front / rear four / rear two stand 270 / 262 / 282 high. Even at full droop their vertical overlaps are 35 / 31 / 31. At full bump the piston passes the nominal bag top by **26 / 27.6 / 23.6**. The rubber should roll and change shape. On independent suspension the foot follows the lower arm while the upper plate stays level. The drawn inboard wishbone eye is 15 outboard of the nominal pivot along its axis (`springs.py` 509–536).
 - **Dampers.** Eyes stay at the designated low and high pivots on the beam example. The two axes separate because the rotation about x ignores the 100 fore/aft offset. T rear rest length √(100² + 10² + 470²) = 480.6. Lower reach 0.60 and upper reach 0.58 give at most 567.2 together. Droop needs 578.8, leaving at least **11.6** daylight even if aligned. Nominal radial room at the lip is just 0.12 × 34 = 4.1. B `_steel.py` 207–215. Hydraulic struts have more overlap (rod begins at 0.20, barrel ends at 0.60 plus 28). Their hoses and levelling lever do not solve the stroke with them (`springs.py` 471–504).
 
+
+## Rods and spring units at rest
+
+**Opened and worked out** B `chassis/`, same units and coordinates as the pipe ledger. From/to here are **joint centres** or bag foot and top. For the drag link they are the actual tube caps. Last two distances are unsigned centre to nearest candidate **support surface** on rails or axles, excluding the rod's own eyes. Targets without defined mates are guesses. A pin inside an eye can give its radius, fork cheeks give half their spacing. Thus 43 to an ear with a 75 wide bush means 5.5 each side, a reasonable fork, not a 43 gap. Compare `_steel.py` 198–225 and `springs.py` 176–184. For travel use the table above.
+
+B-T is the 3500 tractor. B-S is site steel. B-E here is B's electric **6×2**, driven at −3650 with an extra tag at −5020, electric final drive. Other keys are long_round flat with the indicated change. Repeated installations with identical endpoints and clearances in the supplemental cases are listed once. For example the second steer on an 8×2 repeats the single beam pattern translated by −1995. Near and distant simplified copies of a run are counted with their Close-up original.
+
+|B case|File and line, part|From|To|First support, mm|Second support, mm|Real path and finding|
+|---|---|---|---|---|---|---|
+|T|springs 240 bellows|0,385,485|0,385,755|spring seat 57|chassis rail 2|beam → rail, foot in air|
+|T|springs 248 suspension arm|660,385,625|30,385,365|spring hanger pin 16|front axle 10|frame pin → beam, eye drifts|
+|T|springs 240 bellows|0,-385,485|0,-385,755|spring seat 57|chassis rail 2|beam → rail, foot in air|
+|T|springs 248 suspension arm|660,-385,625|30,-385,365|spring hanger pin 16|front axle 10|frame pin → beam, eye drifts|
+|T|springs 170 stabiliser link|-360,370,425|-360,370,700|stabiliser 11|stabiliser pin 9|bar → hanger, seated, end arm drifts|
+|T|springs 170 stabiliser link|-360,-370,425|-360,-370,700|stabiliser 11|stabiliser pin 9|bar → hanger, seated, end arm drifts|
+|T|springs 209 damper|-200,490,475|-300,480,945|damper bracket 5|damper pin 12|axle → tower, eyes follow, tube skews|
+|T|springs 209 damper|-200,-490,475|-300,-480,945|damper bracket 5|damper pin 12|axle → tower, eyes follow, tube skews|
+|T|springs 263 bellows|-3060,405,471|-3060,405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, seated, overtravels|
+|T|springs 263 bellows|-3940,405,471|-3940,405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, seated, overtravels|
+|T|springs 268 radius rod|-2815,405,525|-3230,405,365|spring hanger pin 16|spring beam 14|hanger → beam, eye drifts|
+|T|springs 263 bellows|-3060,-405,471|-3060,-405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, seated, overtravels|
+|T|springs 263 bellows|-3940,-405,471|-3940,-405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, seated, overtravels|
+|T|springs 268 radius rod|-2815,-405,525|-3230,-405,365|spring hanger pin 16|spring beam 14|hanger → beam, eye drifts|
+|T|springs 192 v-stay|-2780,330,860|-3470,35,770|cross member 48|v-stay seat 10|frame ears → crown, frame fork missing|
+|T|springs 192 v-stay|-2780,-330,860|-3470,-35,770|cross member 48|v-stay seat 10|frame ears → crown, frame fork missing|
+|T|springs 170 stabiliser link|-4140,370,425|-4140,370,700|stabiliser 20|stabiliser pin 9|bar → hanger, seated, end arm drifts|
+|T|springs 170 stabiliser link|-4140,-370,425|-4140,-370,700|stabiliser 20|stabiliser pin 9|bar → hanger, seated, end arm drifts|
+|T|springs 209 damper|-3300,490,475|-3200,480,945|damper bracket 5|damper pin 12|axle → tower, eyes follow, tube skews|
+|T|springs 209 damper|-3300,-490,475|-3200,-480,945|damper bracket 5|damper pin 12|axle → tower, eyes follow, tube skews|
+|T|axle 139 track rod|-200,-810,405|-200,810,405|steering arm 0|steering arm 0|right → left arm, meets straight, slips turning|
+|T|axle 149 drag link|486,681,629|-36,853,606|drop arm 31|knuckle arm 8|drop arm → knuckle, open at box|
+|S|springs 170 stabiliser link|-420,370,456|-420,370,731|stabiliser 7|stabiliser pin 9|bar → hanger, seated, end arm drifts|
+|S|springs 170 stabiliser link|-420,-370,456|-420,-370,731|stabiliser 7|stabiliser pin 9|bar → hanger, seated, end arm drifts|
+|S|springs 209 damper|-200,490,506|-300,480,976|damper bracket 5|damper pin 12|axle → tower, eyes follow, tube skews|
+|S|springs 209 damper|-200,-490,506|-300,-480,976|damper bracket 5|damper pin 12|axle → tower, eyes follow, tube skews|
+|S|springs 170 stabiliser link|-2415,370,456|-2415,370,731|stabiliser 7|stabiliser pin 9|bar → hanger, seated, end arm drifts|
+|S|springs 170 stabiliser link|-2415,-370,456|-2415,-370,731|stabiliser 7|stabiliser pin 9|bar → hanger, seated, end arm drifts|
+|S|springs 209 damper|-2195,490,506|-2295,480,976|damper bracket 5|damper pin 12|axle → tower, eyes follow, tube skews|
+|S|springs 209 damper|-2195,-490,506|-2295,-480,976|damper bracket 5|damper pin 12|axle → tower, eyes follow, tube skews|
+|S|springs 393 torque rod|-5685,492,346|-5080,492,326|bogie bracket 43|rod bracket 43|centre bracket → axle fork, eye drifts|
+|S|springs 411 torque rod|-5685,160,769|-5080,160,796|bogie member 35|rod bracket 43|member → axle fork, eye drifts|
+|S|springs 393 torque rod|-5685,-492,346|-5080,-492,326|bogie bracket 43|rod bracket 43|centre bracket → axle fork, eye drifts|
+|S|springs 411 torque rod|-5685,-160,769|-5080,-160,796|bogie member 35|rod bracket 43|member → axle fork, eye drifts|
+|S|springs 393 torque rod|-5885,492,346|-6490,492,326|bogie bracket 43|rod bracket 43|centre bracket → axle fork, eye drifts|
+|S|springs 411 torque rod|-5885,160,769|-6490,160,796|bogie member 35|rod bracket 43|member → axle fork, eye drifts|
+|S|springs 393 torque rod|-5885,-492,346|-6490,-492,326|bogie bracket 43|rod bracket 43|centre bracket → axle fork, eye drifts|
+|S|springs 411 torque rod|-5885,-160,769|-6490,-160,796|bogie member 35|rod bracket 43|member → axle fork, eye drifts|
+|S|axle 139 track rod|-200,-810,436|-200,810,436|steering arm 0|steering arm 0|right → left arm, meets straight, slips turning|
+|S|axle 149 drag link|486,681,660|-36,853,637|drop arm 31|knuckle arm 9|drop arm → knuckle, open at box|
+|S|axle 139 track rod|-2195,-810,436|-2195,810,436|steering arm 0|steering arm 0|right → left arm, meets straight, slips turning|
+|E|springs 240 bellows|0,385,485|0,385,755|spring seat 57|chassis rail 2|beam → rail, foot in air|
+|E|springs 248 suspension arm|660,385,625|30,385,365|spring hanger pin 16|front axle 10|frame pin → beam, eye drifts|
+|E|springs 240 bellows|0,-385,485|0,-385,755|spring seat 57|chassis rail 2|beam → rail, foot in air|
+|E|springs 248 suspension arm|660,-385,625|30,-385,365|spring hanger pin 16|front axle 10|frame pin → beam, eye drifts|
+|E|springs 170 stabiliser link|-360,370,425|-360,370,700|stabiliser 11|stabiliser pin 9|bar → hanger, seated, end arm drifts|
+|E|springs 170 stabiliser link|-360,-370,425|-360,-370,700|stabiliser 11|stabiliser pin 9|bar → hanger, seated, end arm drifts|
+|E|springs 209 damper|-200,490,475|-300,480,945|damper bracket 5|damper pin 12|axle → tower, eyes follow, tube skews|
+|E|springs 209 damper|-200,-490,475|-300,-480,945|damper bracket 5|damper pin 12|axle → tower, eyes follow, tube skews|
+|E|springs 263 bellows|-3210,405,471|-3210,405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, seated, overtravels|
+|E|springs 263 bellows|-4090,405,471|-4090,405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, seated, overtravels|
+|E|springs 268 radius rod|-2965,405,525|-3380,405,365|spring hanger pin 16|spring beam 14|hanger → beam, eye drifts|
+|E|springs 263 bellows|-3210,-405,471|-3210,-405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, seated, overtravels|
+|E|springs 263 bellows|-4090,-405,471|-4090,-405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, seated, overtravels|
+|E|springs 268 radius rod|-2965,-405,525|-3380,-405,365|spring hanger pin 16|spring beam 14|hanger → beam, eye drifts|
+|E|springs 192 v-stay|-2930,330,860|-3620,35,770|cross member 48|v-stay seat 10|frame ears → crown, frame fork missing|
+|E|springs 192 v-stay|-2930,-330,860|-3620,-35,770|cross member 48|v-stay seat 10|frame ears → crown, frame fork missing|
+|E|springs 170 stabiliser link|-4290,370,425|-4290,370,700|stabiliser 20|stabiliser pin 9|bar → hanger, seated, end arm drifts|
+|E|springs 170 stabiliser link|-4290,-370,425|-4290,-370,700|stabiliser 20|stabiliser pin 9|bar → hanger, seated, end arm drifts|
+|E|springs 209 damper|-3450,490,475|-3350,480,945|damper bracket 5|damper pin 12|axle → tower, eyes follow, tube skews|
+|E|springs 209 damper|-3450,-490,475|-3350,-480,945|damper bracket 5|damper pin 12|axle → tower, eyes follow, tube skews|
+|E|springs 263 bellows|-4580,405,471|-4580,405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, seated, overtravels|
+|E|springs 263 bellows|-5460,405,471|-5460,405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, seated, overtravels|
+|E|springs 268 radius rod|-4335,405,525|-4750,405,365|spring hanger pin 16|spring beam 14|hanger → beam, eye drifts|
+|E|springs 263 bellows|-4580,-405,471|-4580,-405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, seated, overtravels|
+|E|springs 263 bellows|-5460,-405,471|-5460,-405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, seated, overtravels|
+|E|springs 268 radius rod|-4335,-405,525|-4750,-405,365|spring hanger pin 16|spring beam 14|hanger → beam, eye drifts|
+|E|springs 200 panhard rod|-5140,-400,525|-5140,340,765|rear axle beam 56|chassis rail 13|tag beam → rail, missing forks|
+|E|springs 170 stabiliser link|-5660,370,425|-5660,370,700|stabiliser 20|stabiliser pin 9|bar → hanger, seated, end arm drifts|
+|E|springs 170 stabiliser link|-5660,-370,425|-5660,-370,700|stabiliser 20|stabiliser pin 9|bar → hanger, seated, end arm drifts|
+|E|springs 209 damper|-4820,490,475|-4720,480,945|damper bracket 5|damper pin 12|axle → tower, eyes follow, tube skews|
+|E|springs 209 damper|-4820,-490,475|-4720,-480,945|damper bracket 5|damper pin 12|axle → tower, eyes follow, tube skews|
+|E|springs 577 bellows|-4495,405,560|-4495,405,733|lift arm 3|air spring bracket 0|lift lever → frame, no supply|
+|E|springs 577 bellows|-4495,-405,560|-4495,-405,733|lift arm 3|air spring bracket 0|lift lever → frame, no supply|
+|E|axle 139 track rod|-200,-810,405|-200,810,405|steering arm 0|steering arm 0|right → left arm, meets straight, slips turning|
+|E|axle 149 drag link|486,681,629|-36,853,606|drop arm 31|knuckle arm 8|drop arm → knuckle, open at box|
+|air_two|springs 306 bellows|-5590,405,451|-5590,405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, seated, overtravels|
+|air_two|springs 306 bellows|-5590,-405,451|-5590,-405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, seated, overtravels|
+|air_two|springs 192 v-stay|-4430,330,860|-5120,35,770|cross member 48|v-stay seat 10|frame ears → crown, frame fork missing|
+|air_two|springs 192 v-stay|-4430,-330,860|-5120,-35,770|cross member 48|v-stay seat 10|frame ears → crown, frame fork missing|
+|air_two|springs 170 stabiliser link|-5790,370,425|-5790,370,700|stabiliser 20|stabiliser pin 9|bar → hanger, seated, end arm drifts|
+|air_two|springs 170 stabiliser link|-5790,-370,425|-5790,-370,700|stabiliser 20|stabiliser pin 9|bar → hanger, seated, end arm drifts|
+|air_two|springs 209 damper|-4950,490,475|-4850,480,945|damper bracket 5|damper pin 12|axle → tower, eyes follow, tube skews|
+|air_two|springs 209 damper|-4950,-490,475|-4850,-480,945|damper bracket 5|damper pin 12|axle → tower, eyes follow, tube skews|
+|air_two|springs 300 spring arm|-4465,405,525|-5050,405,365|spring hanger pin 16|spring arm 22|hanger → clamped half, split opens|
+|air_two|springs 300 spring arm|-4465,-405,525|-5050,-405,365|spring hanger pin 16|spring arm 22|hanger → clamped half, split opens|
+|6×4 leaves|springs 170 stabiliser link|-420,370,425|-420,370,740|stabiliser 7|stabiliser pin 9|bar → hanger, seated, end arm drifts|
+|6×4 leaves|springs 170 stabiliser link|-420,-370,425|-420,-370,740|stabiliser 7|stabiliser pin 9|bar → hanger, seated, end arm drifts|
+|6×4 leaves|springs 209 damper|-200,490,475|-300,480,985|damper bracket 5|damper pin 12|axle → tower, eyes follow, tube skews|
+|6×4 leaves|springs 209 damper|-200,-490,475|-300,-480,985|damper bracket 5|damper pin 12|axle → tower, eyes follow, tube skews|
+|6×4 leaves|springs 393 torque rod|-4785,492,315|-4180,492,295|bogie bracket 43|rod bracket 43|centre bracket → axle fork, eye drifts|
+|6×4 leaves|springs 411 torque rod|-4785,160,738|-4180,160,765|bogie member 35|rod bracket 43|member → axle fork, eye drifts|
+|6×4 leaves|springs 393 torque rod|-4785,-492,315|-4180,-492,295|bogie bracket 43|rod bracket 43|centre bracket → axle fork, eye drifts|
+|6×4 leaves|springs 411 torque rod|-4785,-160,738|-4180,-160,765|bogie member 35|rod bracket 43|member → axle fork, eye drifts|
+|6×4 leaves|springs 393 torque rod|-4985,492,315|-5590,492,295|bogie bracket 43|rod bracket 43|centre bracket → axle fork, eye drifts|
+|6×4 leaves|springs 411 torque rod|-4985,160,738|-5590,160,765|bogie member 35|rod bracket 43|member → axle fork, eye drifts|
+|6×4 leaves|springs 393 torque rod|-4985,-492,315|-5590,-492,295|bogie bracket 43|rod bracket 43|centre bracket → axle fork, eye drifts|
+|6×4 leaves|springs 411 torque rod|-4985,-160,738|-5590,-160,765|bogie member 35|rod bracket 43|member → axle fork, eye drifts|
+|6×4 leaves|axle 149 drag link|486,681,668|-33,852,608|drop arm 31|knuckle arm 11|drop arm → knuckle, open at box|
+|6×4 rubber|springs 170 stabiliser link|-420,370,425|-420,370,700|stabiliser 7|stabiliser pin 9|bar → hanger, seated, end arm drifts|
+|6×4 rubber|springs 170 stabiliser link|-420,-370,425|-420,-370,700|stabiliser 7|stabiliser pin 9|bar → hanger, seated, end arm drifts|
+|hydraulic|springs 491 radius rod|-4465,405,525|-5050,405,365|spring hanger pin 16|spring beam 40|hanger → beam, eye drifts|
+|hydraulic|springs 491 radius rod|-4465,-405,525|-5050,-405,365|spring hanger pin 16|spring beam 40|hanger → beam, eye drifts|
+|hydraulic|springs 471 strut|-200,490,475|-200,480,945|cylinder bracket 15|damper pin 12|beam → frame, pins follow, axes skew|
+|hydraulic|springs 471 strut|-200,-490,475|-200,-480,945|cylinder bracket 15|damper pin 12|beam → frame, pins follow, axes skew|
+|hydraulic|springs 471 strut|-4950,490,475|-4950,480,945|cylinder bracket 15|damper pin 12|beam → frame, pins follow, axes skew|
+|hydraulic|springs 471 strut|-4950,-490,475|-4950,-480,945|cylinder bracket 15|damper pin 12|beam → frame, pins follow, axes skew|
+|independent|springs 535 bellows|-205,575,550|-205,575,850|spring foot 5|air spring bracket 9|lower arm → bracket, plates follow separately|
+|independent|springs 535 bellows|-205,-575,550|-205,-575,850|spring foot 5|air spring bracket 9|lower arm → bracket, plates follow separately|
+|independent|springs 209 damper|70,530,375|70,490,965|lower arm web 37|damper pin 12|lower arm → tower, aligned straight|
+|independent|springs 209 damper|70,-530,375|70,-490,965|lower arm web 37|damper pin 12|lower arm → tower, aligned straight|
+|independent|springs 263 bellows|-4710,405,471|-4710,405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, seated, overtravels|
+|independent|springs 263 bellows|-5590,405,471|-5590,405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, seated, overtravels|
+|independent|springs 268 radius rod|-4465,405,525|-4880,405,365|spring hanger pin 16|spring beam 14|hanger → beam, eye drifts|
+|independent|springs 263 bellows|-4710,-405,471|-4710,-405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, seated, overtravels|
+|independent|springs 263 bellows|-5590,-405,471|-5590,-405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, seated, overtravels|
+|independent|springs 268 radius rod|-4465,-405,525|-4880,-405,365|spring hanger pin 16|spring beam 14|hanger → beam, eye drifts|
+|independent|springs 546 tie rod|335,330,390|335,795,390|rack boot 28|steering arm 17|rack → upright, follows straight stroke|
+|independent|springs 546 tie rod|335,-330,390|335,-795,390|rack boot 28|steering arm 17|rack → upright, follows straight stroke|
+|steered tag|springs 263 bellows|-3760,405,471|-3760,405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, seated, overtravels|
+|steered tag|springs 263 bellows|-4640,405,471|-4640,405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, seated, overtravels|
+|steered tag|springs 268 radius rod|-3515,405,525|-3930,405,365|spring hanger pin 16|spring beam 14|hanger → beam, eye drifts|
+|steered tag|springs 263 bellows|-3760,-405,471|-3760,-405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, seated, overtravels|
+|steered tag|springs 263 bellows|-4640,-405,471|-4640,-405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, seated, overtravels|
+|steered tag|springs 268 radius rod|-3515,-405,525|-3930,-405,365|spring hanger pin 16|spring beam 14|hanger → beam, eye drifts|
+|steered tag|springs 192 v-stay|-3480,330,860|-4170,35,770|cross member 48|v-stay seat 10|frame ears → crown, frame fork missing|
+|steered tag|springs 192 v-stay|-3480,-330,860|-4170,-35,770|cross member 48|v-stay seat 10|frame ears → crown, frame fork missing|
+|steered tag|springs 170 stabiliser link|-4840,370,425|-4840,370,700|stabiliser 20|stabiliser pin 9|bar → hanger, seated, end arm drifts|
+|steered tag|springs 170 stabiliser link|-4840,-370,425|-4840,-370,700|stabiliser 20|stabiliser pin 9|bar → hanger, seated, end arm drifts|
+|steered tag|springs 209 damper|-4000,490,475|-3900,480,945|damper bracket 5|damper pin 12|axle → tower, eyes follow, tube skews|
+|steered tag|springs 209 damper|-4000,-490,475|-3900,-480,945|damper bracket 5|damper pin 12|axle → tower, eyes follow, tube skews|
+|steered tag|springs 263 bellows|-5130,405,471|-5130,405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, seated, overtravels|
+|steered tag|springs 263 bellows|-6010,405,471|-6010,405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, seated, overtravels|
+|steered tag|springs 268 radius rod|-4885,405,525|-5300,405,365|spring hanger pin 16|spring beam 14|hanger → beam, eye drifts|
+|steered tag|springs 263 bellows|-5130,-405,471|-5130,-405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, seated, overtravels|
+|steered tag|springs 263 bellows|-6010,-405,471|-6010,-405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, seated, overtravels|
+|steered tag|springs 268 radius rod|-4885,-405,525|-5300,-405,365|spring hanger pin 16|spring beam 14|hanger → beam, eye drifts|
+|steered tag|springs 200 panhard rod|-5690,-400,525|-5690,340,765|rear axle beam 56|chassis rail 13|tag beam → rail, missing forks|
+|steered tag|springs 170 stabiliser link|-6210,370,425|-6210,370,700|stabiliser 20|stabiliser pin 9|bar → hanger, seated, end arm drifts|
+|steered tag|springs 170 stabiliser link|-6210,-370,425|-6210,-370,700|stabiliser 20|stabiliser pin 9|bar → hanger, seated, end arm drifts|
+|steered tag|springs 209 damper|-5370,490,475|-5270,480,945|damper bracket 5|damper pin 12|axle → tower, eyes follow, tube skews|
+|steered tag|springs 209 damper|-5370,-490,475|-5270,-480,945|damper bracket 5|damper pin 12|axle → tower, eyes follow, tube skews|
+|steered tag|springs 577 bellows|-5045,405,560|-5045,405,733|lift arm 3|air spring bracket 0|lift lever → frame, no supply|
+|steered tag|springs 577 bellows|-5045,-405,560|-5045,-405,733|lift arm 3|air spring bracket 0|lift lever → frame, no supply|
+|steered tag|axle 139 track rod|-5770,-832,405|-5770,832,405|steering arm 0|steering arm 0|right → left arm, meets straight, slips turning|
+|pusher|springs 263 bellows|-3340,405,471|-3340,405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, seated, overtravels|
+|pusher|springs 263 bellows|-4220,405,471|-4220,405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, seated, overtravels|
+|pusher|springs 268 radius rod|-3095,405,525|-3510,405,430|spring hanger pin 16|spring beam 6|hanger → beam, eye drifts|
+|pusher|springs 263 bellows|-3340,-405,471|-3340,-405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, seated, overtravels|
+|pusher|springs 263 bellows|-4220,-405,471|-4220,-405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, seated, overtravels|
+|pusher|springs 268 radius rod|-3095,-405,525|-3510,-405,430|spring hanger pin 16|spring beam 6|hanger → beam, eye drifts|
+|pusher|springs 200 panhard rod|-3900,-400,525|-3900,340,765|spring beam 80|chassis rail 13|tag beam → rail, missing forks|
+|pusher|springs 170 stabiliser link|-4420,370,425|-4420,370,700|stabiliser 20|stabiliser pin 9|bar → hanger, seated, end arm drifts|
+|pusher|springs 170 stabiliser link|-4420,-370,425|-4420,-370,700|stabiliser 20|stabiliser pin 9|bar → hanger, seated, end arm drifts|
+|pusher|springs 209 damper|-3580,490,475|-3480,480,945|damper bracket 5|damper pin 12|axle → tower, eyes follow, tube skews|
+|pusher|springs 209 damper|-3580,-490,475|-3480,-480,945|damper bracket 5|damper pin 12|axle → tower, eyes follow, tube skews|
+|pusher|springs 577 bellows|-3255,405,560|-3255,405,733|lift arm 3|air spring bracket 0|lift lever → frame, no supply|
+|pusher|springs 577 bellows|-3255,-405,560|-3255,-405,733|lift arm 3|air spring bracket 0|lift lever → frame, no supply|
+|pusher|springs 192 v-stay|-4430,330,860|-5120,35,770|cross member 8|v-stay seat 10|frame ears → crown, frame fork missing|
+|pusher|springs 192 v-stay|-4430,-330,860|-5120,-35,770|cross member 8|v-stay seat 10|frame ears → crown, frame fork missing|
+|pusher|axle 139 track rod|-3980,-832,405|-3980,832,405|steering arm 0|steering arm 0|right → left arm, meets straight, slips turning|
+|steel|springs 170 stabiliser link|-5570,370,425|-5570,370,740|stabiliser 20|stabiliser pin 9|bar → hanger, seated, end arm drifts|
+|steel|springs 170 stabiliser link|-5570,-370,425|-5570,-370,740|stabiliser 20|stabiliser pin 9|bar → hanger, seated, end arm drifts|
+|steel|springs 209 damper|-4950,490,475|-4850,480,985|damper bracket 5|damper pin 12|axle → tower, eyes follow, tube skews|
+|steel|springs 209 damper|-4950,-490,475|-4850,-480,985|damper bracket 5|damper pin 12|axle → tower, eyes follow, tube skews|
+|4×4 steel/leaves|springs 170 stabiliser link|-420,370,425|-420,370,825|stabiliser 7|stabiliser pin 9|bar → hanger, seated, end arm drifts|
+|4×4 steel/leaves|springs 170 stabiliser link|-420,-370,425|-420,-370,825|stabiliser 7|stabiliser pin 9|bar → hanger, seated, end arm drifts|
+|4×4 steel/leaves|springs 209 damper|-200,490,475|-300,480,1070|damper bracket 5|damper pin 12|axle → tower, eyes follow, tube skews|
+|4×4 steel/leaves|springs 209 damper|-200,-490,475|-300,-480,1070|damper bracket 5|damper pin 12|axle → tower, eyes follow, tube skews|
+|4×4 steel/leaves|springs 170 stabiliser link|-5320,370,425|-5320,370,825|stabiliser 20|stabiliser pin 9|bar → hanger, seated, end arm drifts|
+|4×4 steel/leaves|springs 170 stabiliser link|-5320,-370,425|-5320,-370,825|stabiliser 20|stabiliser pin 9|bar → hanger, seated, end arm drifts|
+|4×4 steel/leaves|springs 209 damper|-4700,490,475|-4600,480,1070|damper bracket 5|damper pin 12|axle → tower, eyes follow, tube skews|
+|4×4 steel/leaves|springs 209 damper|-4700,-490,475|-4600,-480,1070|damper bracket 5|damper pin 12|axle → tower, eyes follow, tube skews|
+|4×4 steel/leaves|axle 149 drag link|487,681,750|-20,847,616|drop arm 31|knuckle arm 20|drop arm → knuckle, open at box|
+
+B `axle.py` 139–149 puts the cross tube 45 below the arm ends and stops 30 inside each ball centre. Its two sockets rise from axle −156 to −86, reaching the arms. The drag link has no corresponding pair of articulated sockets. Its Ø48 cap is 31 from the drop arm. Independent ties stop 20 inside both nominal centres and use a boot and outer end (`springs.py` 545–552). The V's two inner eyes are at x +30, y ±35 relative to the axle centre. Their distance to the central boss axis is 46.1 against a 62 outer radius. The missing frame-side support matters even where the axle end overlaps the boss. The Panhard needs an axle ear too, e.g. B-E 56 to beam skin versus a 36 eye radius. These are geometry checks, not proof of load-bearing joints.
+
