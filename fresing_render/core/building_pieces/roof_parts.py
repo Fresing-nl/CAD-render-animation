@@ -12,7 +12,6 @@ ZINC = ("gutter", "zinc grey")
 STEEL = ("frame", "steel dark")
 DARK = ("dark", "")
 RUST = ("gutter", "iron #724832")
-GUTTER = ("gutter", "{gutter}")
 STONE = ("sill", "stone grey")
 CAPS = (True, True)
 
@@ -144,7 +143,6 @@ def pipe(sh, i, x, o, z, look, square):
 # real tile the plain ceramic of a ridge, so the shader cannot add a second grid.
 COURSES = {"tiles_flat": (.165, .10), "tiles_pan": (.20, .30), "tiles_barrel": (.23, .36),
            "tiles_concrete": (.30, .335), "tiles_interlock": (.30, .335), "slate": (.25, .21)}
-CLAY = ("ridge", "{roof}")
 
 
 def profile(kind):
@@ -200,6 +198,49 @@ def _tile(m, at, shape, x, y, w, gauge, wave, look, thin):
                    [uv[j - 1], uv[j], (uv[j][0], v + thin), (uv[j - 1][0], uv[j - 1][1] + thin)])
 
 
+def _palette(name, kind, care):
+    colour = looks.hex_of(looks.choice("roof", name)[1]) or "#655e59"
+    rgb = [int(colour[k:k + 2], 16) for k in (1, 3, 5)]
+    def shade(amount):
+        hex_ = "".join(f"{min(255, round(v * amount)):02x}" for v in rgb)
+        return ("ridge", f"{kind} #{hex_}")
+    spread = .13 if care in ("old", "run down") else .028 if care == "new" else .075
+    batch = [shade(1 + i * spread / 2) for i in range(-2, 3)]
+    fresh = shade(1.31)
+    return batch, fresh
+
+
+def _strip(op, kind, name, care, rise, gauge, variant, count):
+    """Only whole tiles. Cut ends and pieces around openings stay in the house mesh."""
+    if not op.close:
+        return
+    op.tag("tiles")
+    width = COURSES[kind][0]
+    wave = profile(kind)
+    thin = thickness(kind)
+    batch, fresh = _palette(name, kind, care)
+    rng = random.Random(variant)
+    run = math.sqrt(max(0, 1 - rise * rise))
+
+    def at(x, y, h):
+        return x, y * run, y * rise + h / run
+
+    for j in range(count):
+        x = j * width
+        y = 0 if care == "new" else rng.uniform(-.003, .003)
+        high = gauge * 1.24
+        l, r = x + .001, x + width - .001
+        shape = [(l, y), (r, y), (r, high), (l, high)]
+        _tile(op.shared, at, shape, x, y, width, gauge, wave, rng.choice(batch), thin)
+
+
+PIECES = {"roof/course": _strip}
+
+
+def thickness(kind):
+    return .007 if kind == "slate" else .011 if kind == "tiles_flat" else .014
+
+
 def courses(sh, c, f, pts, uv, u, up, normal, valleys):
     """Lay in true slope coordinates. The vertical offset preserves the plan cut at each hip."""
     name = sh.house.look(sh.p, "roof")
@@ -208,7 +249,7 @@ def courses(sh, c, f, pts, uv, u, up, normal, valleys):
         return
     width, gauge = COURSES[kind]
     wave = profile(kind)
-    thin = .007 if kind == "slate" else .011 if kind == "tiles_flat" else .014
+    thin = thickness(kind)
     ux, vy = uv[0]
     ax, ay, az = pts[0]
     slope = 1 / normal[2]
@@ -248,20 +289,17 @@ def courses(sh, c, f, pts, uv, u, up, normal, valleys):
     rng = random.Random(sh.house.number(f"{sh.p.id}/course/{f.edge}/{f.stage}"))
     worn = old(sh)
     repair = 0 if sh.b.care == "new" else .008 if worn else .003
-    colour = looks.hex_of(looks.choice("roof", name)[1]) or "#655e59"
-    rgb = [int(colour[k:k + 2], 16) for k in (1, 3, 5)]
-    def shade(amount):
-        hex_ = "".join(f"{min(255, round(v * amount)):02x}" for v in rgb)
-        return ("ridge", f"{kind} #{hex_}")
-    spread = .13 if worn else .028 if sh.b.care == "new" else .075
-    batch = [shade(1 + i * spread / 2) for i in range(-2, 3)]
-    fresh = shade(1.31)
+    batch, fresh = _palette(name, kind, sh.b.care)
     x0 = min(p[0] for p in shape)
     y0, last = min(p[1] for p in shape), max(p[1] for p in shape)
     count = max(1, round((last - y0) / gauge))
     gauge = (last - y0) / count
     if gauge < .03:
         return
+    # A straight, unbroken run on the wall's own slope is an instance. Eight tiles
+    # per piece keeps the point count down even on a school or an entire block.
+    i = f.edge
+    share = (i >= 0 and sh.p.taper == 1 and math.dist(sh.d[i], u[:2]) < 1e-6 and len(shape) <= 8)
     for j in range(count):
         y = y0 + j * gauge
         row = clip(clip(shape, 1, y - .025, False), 1, y + gauge * 1.24, True)
@@ -269,8 +307,32 @@ def courses(sh, c, f, pts, uv, u, up, normal, valleys):
             continue
         left, right = min(a for a, _ in row), max(a for a, _ in row)
         start = x0 - (width / 2 if len(wave) == 2 and j % 2 else 0)
-        for k in range(math.floor((left - start) / width), math.ceil((right - start) / width)):
+        k = math.floor((left - start) / width)
+        while k < math.ceil((right - start) / width):
             x = start + k * width
+            if share and j and j + 1 < count:
+                # A rectangle lies within a convex face if its least favourable
+                # corner is on the inside of every edge. For a concavity the
+                # test is conservative and the tiles there are clipped below.
+                for size in (8, 4):
+                    end = x + size * width
+                    if end > right or any(h[0] < end and h[1] > x and h[2] < y + gauge * 1.24 and h[3] > y - .005 for h in holes):
+                        continue
+                    if all((b - a) * ((y - .005 if b > a else y + gauge * 1.24) - v)
+                           >= (w - v) * ((end if w > v else x) - a)
+                           for (a, v), (b, w) in zip(shape, shape[1:] + shape[:1])):
+                        px, py, pz = at(x, y, 0)
+                        a, b = sh.edges[i][0]
+                        sh.house.one(sh, i, "roof/course", kind, name, sh.b.care, round(up[2], 7), round(gauge, 7),
+                                     rng.randrange(16), size, x=x - sh.run[i], z=pz,
+                                     y=(a - px) * sh.out[i][0] + (b - py) * sh.out[i][1], slot=sh.p.id)
+                        k += size
+                        break
+                else:
+                    size = 0
+                if size:
+                    continue
+            k += 1
             chance = rng.random()
             slip = .020 if worn and chance < .004 else rng.uniform(-.003, .003) if sh.b.care != "new" else 0
             toe = y - slip
