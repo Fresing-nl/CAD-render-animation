@@ -131,6 +131,9 @@ def _combination(name, got):
     if any(r.rot for _k, r, _o in got):
         lean = [_turned(r.rot).to_euler("XYZ") if r.rot else (0.0, 0.0, 0.0) for _k, r, _o in got]
         me.attributes.new("lean", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.array(lean, "f4").ravel())
+    for i in range(4) if any(r.says for _k, r, _o in got) else ():        # what is written on this one thing (``core/vehicles/words.py``)
+        a = np.array([r.says[i] if r.says else (0.0, 0.0, 0.0) for _k, r, _o in got], "f4")
+        me.attributes.new(f"fr_v_z{i + 1}", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", a.ravel())
     me.attributes.new("fr_lamp_n0", "FLOAT", "POINT").data.foreach_set("value", np.array([r.first for _k, r, _o in got], "f4"))
     me.update()
     ob = bpy.data.objects.new(name, me)

@@ -5,6 +5,7 @@ photo, all outside the project."""
 import glob
 import json
 import os
+import shutil
 import sys
 import time
 
@@ -269,6 +270,69 @@ def test_the_pc_finishes_what_the_server_began(both, project, monkeypatch):
     assert np.array_equal(pixels(str(folder / "frame_0002.png")), pixels(str(pc / "frame_0002.png")))
 
 
+@pytest.mark.parametrize("where", ["there", "pc"])
+def test_a_picture_with_other_content_begins_anew(both, project, monkeypatch, where):
+    """Task 0937 (0933d 3): stopped after 3 of 6 pictures, then a picture file holds another picture – same name, as large,
+    as old. The film came out half with the old picture, half with the new one."""
+    tmp, job, _rows, _left, _qdir = both
+    folder, board = next((tmp / where).glob(f"*_{job}")), project / "library elsewhere é" / "row" / "no_002.png"
+    old = {f: (folder / f"frame_{f:04d}.png").stat().st_mtime_ns for f in (1, 2, 3)}
+    was = pixels(str(folder / "frame_0002.png"))
+    for f in range(4, FRAMES + 1):
+        os.remove(folder / f"frame_{f:04d}.png")
+    data, st = board.read_bytes(), board.stat()
+    im = bpy.data.images.load(str(board), check_existing=False)
+    a = pixels(str(board)).reshape(-1, 4)
+    im.pixels.foreach_set(a[:, [2, 0, 1, 3]].ravel())            # its colours changed places
+    im.file_format = "PNG"
+    im.save()
+    assert board.read_bytes() != data
+    os.utime(board, ns=(st.st_atime_ns, st.st_mtime_ns))
+    small_frames(monkeypatch, 0.25)
+    sc = open_project(project, tmp, tmp / where)
+    server_link.set_on(where == "there")
+    try:
+        assert server_link.goes_there(queue.start(bpy.context, only=[job])) == (where == "there")
+        wait(sc)
+    finally:
+        server_link.set_on(True)
+        board.write_bytes(data)
+    assert sc.fresing.queue[0].status == "DONE", sc.fresing.queue[0].message
+    assert len(list(folder.glob("frame_*.png"))) == FRAMES
+    assert [f for f, t in old.items() if (folder / f"frame_{f:04d}.png").stat().st_mtime_ns == t] == []
+    assert not np.array_equal(pixels(str(folder / "frame_0002.png")), was)       # (rendered twice alike otherwise)
+
+
+def test_a_project_with_a_new_name_takes_its_pictures_along(both, project, monkeypatch):
+    """Task 0952: stopped, saved under another name, started again: the server made every picture once more, into a folder of
+    the new name. Now it makes the missing one, and the older folder is left as it is."""
+    tmp, job, _rows, _left, _qdir = both
+    first = next((tmp / "pc").glob(f"*_{job}"))
+    old = tmp / "renamed" / first.name
+    shutil.copytree(first, old)
+    small_frames(monkeypatch, 0.25)
+    sc = open_project(project, tmp, tmp / "renamed")
+    server_link.set_on(False)                                     # (as another test may have left them: this film's)
+    queue.start(bpy.context, only=[job])
+    wait(sc)
+    server_link.set_on(True)
+    os.remove(old / "frame_0003.png")
+    before = {p.name: p.stat().st_mtime_ns for p in old.iterdir()}
+    bpy.ops.wm.save_as_mainfile(filepath=str(project / "Test crane, second.blend"))
+    sc = bpy.context.scene
+    sc.fresing.queue[0].status = "WAITING"
+    qdir = queue.start(bpy.context, only=[job])
+    assert server_link.goes_there(qdir)
+    wait(sc)
+    assert sc.fresing.queue[0].status == "DONE", sc.fresing.queue[0].message
+    new = [p for p in (tmp / "renamed").glob(f"*_{job}") if p != old]
+    assert len(new) == 1 and new[0].name.startswith("Test_crane_second") or new[0].name.startswith("Test crane, second"), new
+    names = sorted(p.name for p in new[0].glob("frame_*.png"))
+    assert len(names) == FRAMES
+    assert [n for n in names if not (old / n).exists() or not os.path.samefile(old / n, new[0] / n)] == ["frame_0003.png"]
+    assert {p.name: p.stat().st_mtime_ns for p in old.iterdir()} == before
+
+
 # ---------------------------------------------------------------------------------------------------------------------
 # the app's queue with a stand-in for the server's Blender
 # ---------------------------------------------------------------------------------------------------------------------
@@ -309,6 +373,30 @@ def test_stop_now_stops_the_job_there_the_others_wait(fake, tmp_path):
     wait(sc, 60)
     assert [j.status for j in sc.fresing.queue] == ["DONE", "DONE"], [j.message for j in sc.fresing.queue]
     assert len(RF.frames(tmp_path, a)) == len(RF.frames(tmp_path, b)) == RF.N
+
+
+def test_stop_now_twice_while_the_server_is_away(fake, tmp_path):
+    """Task 0937: the second press ended the program that would have told the server; it rendered the job to its end."""
+    sc, farm = fake
+    a = queue.add_job(sc, "ANIMATION", animation="Boom up").job_id
+    queue.start(bpy.context)
+    RF.until(lambda: len(RF.frames(tmp_path, a)) >= 2)
+    run = farm.runs()[0]
+    farm.off()
+    queue.kill(sc)
+    queue.kill(sc)
+    wait(sc, 30)
+    assert sc.fresing.queue[0].status == "STOPPED"
+    left = os.path.join(os.path.dirname(server_link.state_path()), "fresing_server_left.json")
+    assert [row["id"] for row in json.load(open(left))] == [os.path.basename(run)]
+    farm.on()
+    b = queue.add_job(sc, "ANIMATION", animation="Boom up").job_id           # another job: the next contact
+    queue.start(bpy.context)
+    wait(sc, 60)
+    assert sc.fresing.queue[-1].status == "DONE" and len(RF.frames(tmp_path, b)) == RF.N
+    assert json.load(open(left)) == []
+    assert not os.path.isdir(run) or os.path.exists(os.path.join(run, "stop_now"))
+    assert len(RF.frames(tmp_path, a)) < RF.N
 
 
 def test_the_pc_was_off_the_app_goes_on_with_the_run(fake, tmp_path):

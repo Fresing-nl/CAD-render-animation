@@ -82,6 +82,11 @@ def picture_icon(item) -> int:
             return pc[key].icon_id
         except Exception:  # noqa: BLE001 - a picture Blender cannot read: the icon instead
             pass
+    if item.kind == "vehicle" and item.code:     # task 0883m: as on the vehicle page
+        from . import ops_truck_page, vehicle_pictures
+        sp = ops_truck_page.of_code(item.code)
+        icon = vehicle_pictures.icon_id(sp) if sp is not None else 0
+        return icon or builtin_icon(item.icon)
     if item.code and (item.builtin and item.kind in ("environment", "prop", "part") or item.code.startswith("own:")):
         from . import asset_pictures             # Fresing's own: a small drawing of the app's model, cached per PC
         icon = asset_pictures.icon_id(item.kind, item.code)
@@ -101,7 +106,7 @@ def source_items(context) -> list:
             if it.source == "department" and it.source_label not in depts:
                 depts.append(it.source_label)
         shown = libraries.picker_sources()
-        if kind == "part":                             # task 0859i: the library and what was kept from it; no online source has parts
+        if kind in ("part", "vehicle"):                # task 0859i: the library and what was kept from it; no online source has parts
             words = {"mine": "My own"}
             shown, libs = [(k, words.get(k, w)) for k, w in shown if k == "pack" or k in AP.LEVEL_SOURCES], []
         rows = AP.source_rows(items, shown, libs, depts)
@@ -134,7 +139,7 @@ def forget_used() -> None:
 
 
 def use_op(item) -> str:
-    return {"hdri": "fresing.asset_use_photo", "part": "fresing.part_use"}.get(item.kind, "fresing.asset_use")
+    return {"hdri": "fresing.asset_use_photo", "part": "fresing.part_use", "vehicle": "fresing.veh_asset_use"}.get(item.kind, "fresing.asset_use")
 
 
 # ---------------------------------------------------------------------------------------------- the window's tabs
@@ -353,7 +358,7 @@ def _details(col, context, st, kind: str) -> None:
     b.enabled = not offline_new and not (dl is not None and dl.get("state") == "running")
     if kind == "material":
         text = "Use for the group"
-    elif kind == "part":
+    elif kind in ("part", "vehicle"):
         text = "Put it in the view"
     else:
         text = "Use" if it.on_pc else "Download and use"

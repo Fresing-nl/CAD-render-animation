@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import glob
+import hashlib
 import json
 import os
 import re
@@ -128,6 +129,29 @@ def stage_extension(stage: str, *, template_src: str = TEMPLATE, version: str = 
     return stage
 
 
+FILE_LIST = "installer_files/fresing_render.files.txt"     # $ExtensionList in the installer's and the uninstaller's scripts
+
+
+def write_file_list(stage: str) -> str:
+    """The extension's own files with their sizes (task 0960) and, in remarks at the end, their checksums (0990a: the scripts
+    of an older version read the sizes only): the installer and the uninstaller tell a file somebody put into the extension's
+    folder, or saved over one of its files, by it. In the extension itself, so it always fits the installed version. A copy
+    goes beside Install.ps1, for an installed version that has none."""
+    rows, sums = [], []
+    for base, _dirs, names in os.walk(stage):
+        for n in names:
+            full = os.path.join(base, n)
+            rel = os.path.relpath(full, stage).replace(os.sep, "/")
+            with open(full, "rb") as fh:
+                sums.append((rel, hashlib.file_digest(fh, "sha256").hexdigest()))
+            rows.append(f"{rel}\t{os.path.getsize(full)}")
+    path = os.path.join(stage, *FILE_LIST.split("/"))
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write("# the extension's own files, their sizes and checksums (tools/build_release.py)\n" + "\n".join(
+            sorted(rows) + [f"#sha256\t{s}\t{rel}" for rel, s in sorted(sums)]) + "\n")
+    return path
+
+
 def add_licence_files(source: str, target: str) -> None:
     """The licence files at the top of the installer folder (task 0206): ``LICENSE``, ``THIRD-PARTY-NOTICES.md``,
     ``COMPANY-USE.md`` and the folder ``licenses/third-party`` with the texts of the libraries. The same files ship
@@ -217,6 +241,7 @@ def main() -> None:
     for _, _, fname in WHEELS:
         shutil.copy2(os.path.join(WHEEL_CACHE, fname), os.path.join(stage, "wheels", fname))
     guide = os.path.join(stage, "guide", "user_guide.html")
+    write_file_list(stage)                                              # task 0960: last, once every file is there
 
     os.makedirs(DIST, exist_ok=True)
     for old in glob.glob(os.path.join(DIST, "fresing_render-*.zip")):
@@ -232,6 +257,9 @@ def main() -> None:
     shutil.copy2(ext_zip, rel)
     for f in ("Install.bat", "Install-FresingRender.ps1", "Uninstall.bat", "Uninstall-FresingRender.ps1"):
         shutil.copy2(os.path.join(ROOT, "installer", f), rel)
+    # task 0960: Blender's files by name, and this version's own (for an installed version from before its list)
+    for f in glob.glob(os.path.join(stage, "installer_files", "*.files.txt")):
+        shutil.copy2(f, rel)
     pin = read_pin()
     if pin is not None:                                                 # task 0358: Install.bat fetches this pack
         shutil.copy2(PIN, os.path.join(rel, "assets_pin.json"))

@@ -23,8 +23,8 @@ The keys are those of [Drive it yourself](#drive-live), and two more:
 | **H** | Back to the start |
 | **V** | Another vehicle on the same ground |
 
-The panel has the same two as **Back to the start** and **Another vehicle…**. Another vehicle comes in a new project; when you kept a
-drive in this one, you are asked first whether to save it.
+The panel has the same two as **Back to the start** and **Another vehicle…**. Another vehicle comes in a new project; you are asked first
+whether to save this one.
 
 **Keep a drive:** press **Enter**, then **Add to animation** and **Build & play**, as with every drive.
 

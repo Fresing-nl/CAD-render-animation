@@ -78,8 +78,12 @@ App "Fresing merge train"). A session queues and ends its turn. The order:
    every merge of `main` on the branch: a row of either side that is gone stops them; **taken out on purpose** (two
    wordings of one question) → run the same command with `--as-merged` and say why in the report. A new list of this kind = a line in `LISTS`
    (+ `.gitattributes` for a row-by-row one), never a hand edit at every merge.
+   **Too many jobs (task 1004):** before it starts a run the train asks its merged tree how many jobs a full run has
+   (`tools/ci_layout.py --fits`); too many = it builds itself again with half the tasks, the others wait in front (a line "3 of 6
+   tasks taken" in the log). One task alone always rides; the way out then is `tools/ci_layout.py`.
    **No limit to raise any more:** the number of jobs is judged by a rule (`ci_precheck.layout_too_big`: three full runs
-   beside a claim must still fit GitHub's slots with one extra round, 178 jobs today; ~155 planned), guide questions by
+   beside a claim must still fit GitHub's slots with one extra round, 178 jobs today; ~155 planned – every branch's precheck
+   says how many are left), guide questions by
    a share of the guide's sections, a tour set's build by its own recorded seconds – a **new tour set adds its line to
    `tests/data/tour_set_seconds.json`**.
 6. **Sent back** (a line under "Left the train"; `python3 tools/merge_train.py --queued` shows it): the owner or the

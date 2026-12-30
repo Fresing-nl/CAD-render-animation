@@ -24,8 +24,9 @@ Click a thing in the list to see its settings below it:
   takes that moment from the step picked in 6 Animation, for example the one that lowers it.
 - **Line**: keeps it near its place, like a buoy: it drifts no farther than this. 0: it drifts freely. The line is not drawn.
 
-**Foam and wet band** draws a small ring of foam round each thing and a dark, wet band just above the water. With more than
-20 things they are left out, so the pictures stay quick.
+**Foam and wet band** draws a small ring of foam round each thing and a dark, wet band just above the water. If more than
+80,000 triangles of one thing reach below the top of the band, only its band is left out. With more than 20 things
+the app leaves out both the foam and the bands.
 
 The line at the bottom says what the film costs in the project ("4 things: 889 keys, 64 kB"). When you change the sea, the
 weight or the moment it is let go after a Build, it says so: press **Build & play** again. The same settings always give the

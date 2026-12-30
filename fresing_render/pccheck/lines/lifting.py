@@ -570,6 +570,8 @@ def lifting_mixed(ctx):
         t_all = time.time() - t0
         _check(not put.blocked, "Put on the load was stopped by a red check")
         _check(put.rating.rating > 0, "Put on the load gave no rating")
+        _check(put.rating.rating >= TM.MIX_MASS * 1000.0 - 1e-6,
+               f"the set is rated for {put.rating.rating:.0f} kg, the spool weighs {TM.MIX_MASS * 1000.0:.0f} kg")
         return scene, TM._check_hung(scene, beam), t_all
 
     scene, msg, t_hook = hung(False)
@@ -935,6 +937,37 @@ def lifting_winch_sea(ctx):
     return msg
 
 
+@line("lifting.ship_checks", "Lifting plan: a ship crane's checks at sea", "0.2.728",
+      what="The same three small cranes in a rough sea, each lift checked along its path: the ship's six rows are there, the hook "
+           "with the winch Off moves too much (red), with Active it does not; Crane use on a chart for still water is not green, "
+           "a dynamic factor or a hook motion that is not entered is not checked; the time of one full check", order=271)
+def lifting_ship_checks(ctx):
+    from ...blender import animation, lifting, lifting_path as LP, winch_sea_example as X, workspaces
+    import bpy
+    bpy.ops.wm.read_homefile(use_empty=True)
+    scene = bpy.context.scene
+    workspaces.use_all(scene)
+    names = X.set_up(scene)
+    X.limits(scene)
+    a = scene.fresing.animations.add()
+    a.name, a.fps, a.tail = "Checks at sea", "25", 8.0
+    X.add_lift(scene, a, names)
+    animation.bake(scene, a)
+    try:
+        msg, took = X.check_summary(scene, a.name)
+    except ValueError as exc:
+        _check(False, str(exc))
+    ctx.metric("One full check, a film of 14 s", round(took, 2), "s")
+    c = lifting.crane_named(scene, names["ACTIVE"])
+    c.sea_allowed = c.sea_daf = 0.0
+    ld = next(x for x in lifting.plan(scene).loads if x.hung_on == c.name)
+    by = {r.id: r for r in LP.live_rows(scene, c, ld, force=True)}
+    for cid in ("C14", "C15"):
+        _check(by[cid].status == "not_checked", f"{by[cid].title} without its number is {by[cid].status}")
+    animation.clear_keys(scene)
+    return msg
+
+
 @line("lifting.multi_sea", "Lifting plan: two cranes on one load at sea", "0.2.704",
       what="A beam of 2.4 t on two small cranes in a rough sea, once both on the app's own vessel and once one on her and one on a "
            "quay: in both films each hook stays within 5 mm over the load while it hangs, Check says how the two sides move "
@@ -1040,7 +1073,7 @@ def lifting_path(ctx):
             _check(r["use"] >= e["use"] - 1e-6,
                    f"{r['title']}: the search found {r['use']:.3f}, frame by frame {e['use']:.3f}")
     scene.frame_set(int(out["frames"][1]))
-    _check(abs(LP.load_bottom(ld) - pt[2]) < 0.02, "the skid does not end on the set-down point")
+    _check(abs(LP.load_bottom(ld, shown=True) - pt[2]) < 0.02, "the skid does not end on the set-down point")
     c1 = next(r for r in out["rows"] if r["id"] == "C1")
     _check(LP.go_to(scene, "C1") is not None and scene.frame_current == int(c1["t"]), "Go there did not go there")
     L.data_box = True
@@ -1052,6 +1085,63 @@ def lifting_path(ctx):
     worst = core.worst_status(r["status"] for r in out["rows"])
     return (f"{len(pr.steps)} steps, {len(out['rows'])} checks, {out['evaluations']} moments against "
             f"{out['every']['evaluations']} frames; worst {worst}")
+
+
+@line("lifting.standing", "Lifting plan: the lift starts and ends on the ground, Hang it level, Film length", "0.2.709",
+      what="The pump skid hung on the AT-40 with one leg 30 cm short: Hang it level finds leg lengths with which it hangs "
+           "level; the proposed lift starts and ends with the skid standing and the chains slack, never in the ground "
+           "between; Film length 60 s makes the film that long, 5 s gives the shortest and says so; a picture of the "
+           "skid standing with slack chains", order=275)
+def lifting_standing(ctx):
+    import bpy
+    import numpy as np
+    from ...blender import build, cameras, lifting, lifting_film, lifting_level, logic, render, lifting_path as LP, lifting_rig
+    scene = ctx.fresh(LOADS)
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", lifting.EXAMPLE_CRANE), (1.0, 7.6, 0.0), math.pi)
+    lifting.apply_pose(scene, c, "Set up")
+    part = next(o for o in logic.descendants(build.model_roots(scene)[0]) if o.get(build.PROP_NAME) == "PUMP SKID.ASM")
+    ld = lifting.new_load(scene, [part], "Pump skid")
+    ld.mass_mode, ld.mass_t, ld.source = "ENTERED", 6.0, "ESTIMATE"
+    lifting_rig.find_named(scene, ld)
+    ld.leg_length = 4.0
+    ld.points[0].length = 3.7
+    a = lifting.hook_to(scene, c, lifting.above_load(scene, ld, rigging=True, crane=c), ld)
+    _check(a.ok, f"Hook to here: {a.reason}")
+    lifting_rig.hang(scene, c, ld)
+    off = lifting_level.tilt_of(ld)
+    _check(off > 2.0, f"with one leg 30 cm short the skid hangs only {off:.1f} degrees off level")
+    lifting_level.level(scene, c, ld)
+    tilt = lifting_level.tilt_of(ld)
+    _check(tilt <= lifting_level.SAID, f"Hang it level left the skid {tilt:.1f} degrees off level")
+    scene.fresing.lift_film_s = 60.0
+    hook = lifting.hook_world(scene, c)
+    pr = LP.propose(scene, point=(hook[0] + 3.0, hook[1] - 4.0, 0.0))
+    _check(pr.ok, f"Propose: {pr.reason}")
+    anim = LP.path_anim(scene)
+    long = lifting_film.numbers(anim)[2]
+    _check(abs(long - 60.0) < 0.5, f"Film length 60 s gave {long:.1f} s")
+    LP.check(scene)
+    worst = 0.0
+    for f in np.linspace(scene.frame_start, scene.frame_end, 25):
+        scene.frame_set(int(f))
+        g = lifting_rig.ground_gap(scene, ld, pose=lifting_rig.rest_matrix(ld))
+        if g is not None:
+            worst = min(worst, g["gap"])
+            if int(f) in (scene.frame_start, scene.frame_end):
+                _check(abs(g["gap"]) < 0.01, f"at frame {int(f)} the skid is {g['gap'] * 1000:.0f} mm off the ground")
+    _check(worst > -0.02, f"the skid goes {-worst * 1000:.0f} mm into the ground")
+    scene.frame_set(scene.frame_start)
+    scene.camera = cameras.add_camera(scene, "FRONT", 35.0, "PC check lift from the ground", points=np.vstack(
+        [lifting_rig.load_points(ld), np.array([lifting.hook_world(scene, c)])]))
+    _small_output(scene.fresing, 640, 360)
+    scene.fresing.use_gpu = False
+    path = os.path.join(ctx.work, "lifting_standing.png")
+    render.render_still(scene, scene.fresing, "draft", filepath=path)
+    ctx.picture(path, "lifting_standing", "The pump skid stands on the ground at the first frame, its chains hang slack")
+    scene.fresing.lift_film_s = 5.0
+    words, short = lifting_film.state(scene)
+    _check(short and "shortest" in words, f"5 s is too short, but Film length says: {words}")
+    return f"{off:.1f} degrees off level, {tilt:.1f} after Hang it level; 60 s asked, {long:.1f} s; {words}"
 
 
 @line("lifting.zones", "Lifting plan: clearance, reach rings, exclusion zone, ground footprint, plan sheet", "0.2.275",
@@ -1747,6 +1837,52 @@ def lifting_sling_table(ctx):
         lifting.library(force=True)
 
 
+@line("lifting.steel_table", "A company's own chains and wire ropes: a table saved to a folder, the legs given its sizes, "
+      "hung on the hook", "0.2.736",
+      what="Task 0657e: the invented table 'Example Lifting Ltd chains' saved as the table window saves it into a temporary "
+           "Lifting equipment folder and read from there; the pump skid of test_loads.step on four of its 13 mm grade 10 "
+           "chains, hung on the AT-40 with the blue tag drawn, the IBC on two of its 10 mm wire ropes; a set of two legs is "
+           "rated at the tag's number, never above it; a small picture (processor, draft)", order=2601)
+def lifting_steel_table(ctx):
+    import bpy
+
+    from ...blender import cameras, lifting, sling_tables
+    from ...blender.tour_sets import lifting_steel as TS
+    from ...core import lifting_set as LS
+    from ...core import sling_draft as SD
+    from ..checks import _cpu_still, _small_output
+    lib = os.path.join(ctx.work, "Company chains", "Lifting equipment")
+    os.makedirs(lib, exist_ok=True)
+    SD.from_standard(TS.steel_table()).save(lib)
+    old = lifting.user_folders, sling_tables.chosen
+    try:
+        lifting.user_folders = lambda: [lib]
+        sling_tables.chosen = lambda: ""
+        lifting.library(force=True)
+        table = sling_tables.table_for("chain")
+        _check(table.name == TS.STEEL_TABLE["name"], f"the table in use is '{table.name}'")
+        _check(sling_tables.table_for("round_sling").builtin, "a table without round slings offers no EN 1492 sizes")
+        scene = ctx.fresh(LOADS)
+        c = lifting.place(bpy.context, os.path.join(DATA, "lifting", TS.STEEL_CRANE), (*TS.STEEL_CRANE_AT, 0.0), math.pi)
+        lifting.apply_pose(scene, c, "Set up")
+        lifting._update()
+        TS.set_up_example(scene, c, table)
+        msg = TS._check_steel(scene)
+        two = LS.template("2 legs", diameter=13, grade=10)
+        two.nodes = [sling_tables.stamped(n, "chain", std=table, grade=10, diameter=13) if n["kind"] == "chain" else n
+                     for n in two.nodes]
+        two.touch()
+        got = LS.rate(two, 30).rating
+        _check(got <= TS.CHAIN["wll2"] * 1000.0 + 1e-6, f"two chains are rated {got:.0f} kg, above the tag's 9.4 t")
+        _small_output(scene.fresing)
+        scene.camera = cameras.add_camera(scene, "ISO_LEFT", 35.0, "PC check chains", points=TS._points(scene))
+        _cpu_still(ctx, scene, "lifting_steel", "A pump skid on a company's 13 mm chains, an IBC on its wire ropes (processor, draft)")
+        return msg
+    finally:
+        lifting.user_folders, sling_tables.chosen = old
+        lifting.library(force=True)
+
+
 @line("lifting.crawlers", "Lifting plan: a crawler crane up close", "0.2.656",
       what="Task 0807c: the CC-750 with its luffing jib placed from the library: boom and jib in pinned sections, the tracks' "
            "shoes, rollers and sprockets, the cab with its glass, both winches; steepest and flattest boom: every pendant "
@@ -1829,3 +1965,70 @@ def lifting_crawlers(ctx):
                 "and lattice boom, track frames with rollers between dark shoes")
     n = sum(len(o.data.polygons) for obs in by.values() for o in obs)
     return f"{sum(len(v) for v in by.values())} parts, {n:,} triangles"
+
+
+@line("lifting.slings_real", "Lifting plan: wire ropes, chains, round and web slings as they are made", "0.2.728",
+      what="Task 0825b: the smallest and the largest leg of the app's list in each material between two round bars: every eye "
+           "lies on its bar (at most 1 mm in it), few triangles far away; a box on four wire ropes: strands, thimbles, "
+           "ferrules and the set's tag on its link; a picture of the legs in the link", order=2627)
+def lifting_slings_real(ctx):
+    import bpy
+    import numpy as np
+    from mathutils import Vector
+
+    from ...blender import cable_looks, cameras, lifting, render
+    from ...blender import lifting_inhook as HK
+    from ...blender import lifting_rig as RG
+    from ...core import lifting_gear as GR
+    from ...core import lifting_hook as LH
+
+    legs = [i.data for i in GR.builtins() if i.kind == "sling" and i.data["rigging"]["legs"] == 1]
+    sizes = {m: [HK.size_of(m, 1000.0 * i["wll"], i["rigging"]["diameter"] / 1000.0) for i in legs
+                 if i["rigging"]["material"] == m] for m in ("chain", "wire")}
+    sizes["round"] = [HK.size_of("round", 1000.0 * w, 0.0) for w, *_ in GR.ROUND_LAY]
+    sizes["web"] = [HK.size_of("web", 1000.0 * w, 0.0) for w, *_ in GR.WEB_SLINGS]
+    up, y, most, deep = np.array([0.0, 0.0, 1.0]), np.array([0.0, 1.0, 0.0]), 0, 0.0
+    for name, kind in sizes.items():
+        _check(len(kind) > 1, f"{name}: no sizes in the app's list")
+        for size in (kind[0], kind[-1]):
+            r = min(0.4 * size["d"], 0.075) if "kind" in size else 0.7 * size["d"]
+            a, b = LH.Bar(0 * up, up, y, r), LH.Bar(-2.5 * up, -up, y, r)
+            near, far = (sum(m.triangles for _s, m in LH.leg(name, a, b, size, lv)) for lv in (LH.NEAR, LH.FAR))
+            _check(far < 0.4 * near, f"{name} {size['d'] * 1000:g} mm: {far} triangles far, {near} near")
+            most = max(most, near)
+            for _slot, m in LH.leg(name, a, b, size, LH.NEAR):
+                for bar in (a, b):                      # the way of every point to the bar's own middle line
+                    v = m.verts - (bar.top - bar.out * r)
+                    deep = max(deep, r - float(np.hypot(v[:, 0], v[:, 2]).min()))
+    _check(deep < 0.001, f"an eye stands {1000 * deep:.1f} mm in the steel it hangs on")
+
+    scene = ctx.fresh(LOADS)
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", "AT-40"), (0.0, 40.0, 0.0), 0.0)
+    lifting.apply_pose(scene, c, "Set up")
+    ld = lifting.new_box(scene, (3.0, 2.0, 1.2), 8.0, location=(6.0, 40.0, 0.0), name="Box on ropes")
+    lifting._update()
+    for i, j in ((-1.3, -0.8), (1.3, -0.8), (1.3, 0.8), (-1.3, 0.8)):
+        RG.add_point(scene, ld, ld.box, (6.0 + i, 40.0 + j, 1.2))
+    ld.leg_length = 3.0
+    ld.sling = next(i.path for i in GR.builtins() if i.kind == "sling" and i.data["rigging"]["material"] == "wire"
+                    and i.data["rigging"]["legs"] == 4 and i.data["wll"] >= 8.0)
+    a = lifting.hook_to(scene, c, lifting.above_load(scene, ld, rigging=True, crane=c), ld)
+    _check(a.ok, a.reason)
+    h = RG.hang(scene, c, ld)
+    bpy.context.view_layer.update()
+    ropes = [r.obj for r in ld.rig_objects if r.obj is not None and cable_looks.LOOK in r.obj]
+    _check(len(ropes) == 4, f"{len(ropes)} of the 4 wire ropes have their strands")
+    at = Vector([float(x) for x in np.mean([leg.top for leg in h.legs], axis=0)])
+    bpy.ops.fresing.light_look(look="PRODUCT")
+    cam = scene.camera = cameras.add_camera(scene, "ISO", 50.0, "PC check slings")
+    pos, target = at + Vector((0.45, -1.05, 0.12)), at + Vector((0.0, 0.0, -0.08))
+    M = (target - pos).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    M.translation = pos
+    cam.matrix_world = M
+    path = os.path.join(ctx.work, "lifting_slings_real.png")
+    _small_output(scene.fresing, 560, 480)
+    scene.fresing.use_gpu = False
+    render.render_still(scene, scene.fresing, "draft", filepath=path)
+    ctx.picture(path, "lifting_slings_real", "Four wire ropes with strands, each round a grooved steel thimble in a link, a bright "
+                "pressed ferrule under it; the set's tag beside the big link")
+    return f"8 sizes in 4 materials, at most {most:,} triangles a leg, eyes at most {1000 * max(deep, 0):.1f} mm in their steel"

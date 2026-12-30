@@ -189,6 +189,26 @@ def test_a_truck_from_before_keeps_its_cab_on_the_frame(scene):
     assert not VC.has(rig) and not any(k.startswith("cab.") for k in VR.joints_of(scene, rig)) and "no cab on springs" in VC.why_not(scene, rig)
 
 
+def test_another_shape_keeps_the_cab_and_its_springs(scene):
+    """A truck in parts that becomes another cab size or design keeps its cab as the same thing, and the new springs and hoses follow it (0968's way)."""
+    sp = B.SP.new("truck", design="truck_long_round")
+    root = B.add(scene, sp, parts=True, lights=False)
+    cab, links = own(root)["cab"], own(root)["cab_links"]
+    for choices in ({"design": "truck_town"}, {"design": "truck_long_round"}):
+        B.change(scene, root, **choices)
+        parts, pivots = own(root), B.meta_of(B._library(B.spec(root), True))["pivots"]
+        assert parts["cab"] == cab and parts["cab_links"] == links
+        rest, me = points(links)
+        ties = tie(me)
+        assert len(rest) and np.abs(rest - CM.follow(rest, ties, np.eye(4))).max() < 1e-4              # hangs as it was made
+        home = cab.location.copy()
+        cab.location.z += .03
+        S, M = np.array(Matrix.Translation(pivots["cab_links"])), np.array(Matrix.Translation((0, 0, .03)))
+        assert np.abs(points(links)[0] - CM.follow(rest, ties, np.linalg.inv(S) @ M @ S)).max() < 1e-4
+        cab.location = home
+        assert not any(m.name.startswith(VC.GROUP) and m != links.modifiers[VC.GROUP] for m in links.modifiers)
+
+
 def test_a_van_has_no_such_cab(scene):
     van = B.add(scene, B.SP.new("van"), parts=True, lights=False)
     assert "cab" not in B.rig(van) and "cab" not in own(van)

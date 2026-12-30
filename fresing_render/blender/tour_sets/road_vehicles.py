@@ -6,7 +6,7 @@ from ...core import places
 from ..tour import Build, LOOK, _check, _shot, stop, tour_set
 
 
-@tour_set("road_vehicles", "Vehicles of the app", added="0.2.705", order=490.5)
+@tour_set("road_vehicles", "Vehicles of the app", added="0.2.705", changed="0.2.728", order=490.5)
 def build_road_vehicles(b: Build):
     """Task 0836g: a queue made in one go, one of it changed by hand, and one that was put down alone."""
     from .. import ops_vehicles
@@ -24,6 +24,39 @@ def _check_vehicles(scene):
 
 stop("road_vehicles", LOOK, "road_vehicles", "Vehicles: pick, change, many",
      "A queue of vehicles and one that stands alone with its hazard lamps on. Try it: click the one that stands alone and press Change…: a page "
-     "with a picture of every design opens; pick another one, or press Random, then Change. It keeps its place and its lamps (a design that is new on this PC takes up to a minute first: the bar at the bottom shows it). Shuffle makes other "
+     "opens; press the button beside Body and pick one of the pictures, or press Random, then Change. It keeps its place and its lamps (a design that is new on this PC takes up to a minute first: the bar at the bottom shows it). Shuffle makes other "
      "vehicles of the whole queue.",
      where=places.where("FRESING_PT_road_vehicles") + " > Add vehicle…", since="0.2.705", check=_check_vehicles, order=291)
+
+
+def _check_own(scene):
+    from .. import ops_vehicles
+    return ops_vehicles.own_test()
+
+
+stop("vehicle_own", LOOK, "road_vehicles", "Vehicles: save your own",
+     "Try it: click the vehicle that stands alone and press Change…. Under Paint press the button beside Scheme and pick a picture, then Save as mine…: give it a "
+     "name. It stands under Mine on the page, and first in the Assets window's tab Vehicles, in every project. The arrow beside its name renames, "
+     "copies or deletes it. The check saves one vehicle of every type in a temporary folder and reads it back.",
+     where=places.where("FRESING_PT_road_vehicles") + " > Change… > Save as mine…", since="0.2.713", shot="Vehicles: pick, change, many", check=_check_own, order=291.5)
+
+
+def _check_row(_scene):
+    from ...core.vehicles import combination as C, own as OW, page as PG, spec as SP
+    ready = [sp for i, _n, sp in OW.ready("truck") if len(C.row(sp)) > 1]
+    _check(len(ready) == 10 and not any(SP.problems(sp) for sp in ready), "the ready combinations are not all there")
+    p = PG.Page(PG.sample(SP.design("truck_town")))
+    t = PG.sample(SP.design("semi_curtain_long"))
+    _check("fifth wheel" in p.does_not_hang(1, t), "a trailer behind a truck with a box is not grey")
+    _check(p.hang(1, t) and p.whole["body"] == "tractor" and bool(p.said), "the truck did not give way for its trailer")
+    p.random(3, all_=True)
+    _check(len(p.row) == 2 and not SP.problems(p.whole), "Random made two that do not fit")
+    b = C.bend(p.whole)
+    return f"truck and trailer, {C.size_words(p.whole)}; tightest circle {2 * b.outer:.1f} m across"
+
+
+stop("vehicle_row", LOOK, "road_vehicles", "Vehicles: truck and trailer",
+     "Try it: press Add vehicle…, then Trucks, then Add a trailer… and pick a picture. The box at the top shows truck and trailer, a row each, and the bend they need "
+     "from above. Click a name to change that one; try Random: truck and trailer, and Truck's paint on both. Then Place it: one click puts both down, coupled. "
+     "The check puts a pair together on the page's rules, without the scene.",
+     where=places.where("FRESING_PT_road_vehicles") + " > Add vehicle… > Trucks > Add a trailer…", since="0.2.728", shot="Vehicles: pick, change, many", check=_check_row, order=291.7)

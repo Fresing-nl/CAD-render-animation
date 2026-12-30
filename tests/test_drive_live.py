@@ -142,7 +142,7 @@ def test_live_it_leans_on_a_ramp_as_build_has_it():
 def test_every_kind_drives_and_is_kept_as_what_it_is():
     scene, _ = fresh()
     ob = trolley(scene)
-    for kind in drive_models.kinds():
+    for kind in (k for k in drive_models.kinds() if k != "vessel"):       # (a ship: test_drive_sea.py)
         live = L.Live(scene, ob, kind=kind)
         for held in (("UP",), ("UP", "LEFT"), ("SPACE",), ("DOWN",)):
             go(live, 2.5, *held)

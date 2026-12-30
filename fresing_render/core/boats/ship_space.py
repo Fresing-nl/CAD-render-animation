@@ -50,6 +50,11 @@ class Put:
         h = self.module.high(self.v) or self.module.size(self.v)[2] / 2
         return self.at[0], self.at[1], self.at[2] + h
 
+    @property
+    def cargo(self) -> tuple:
+        """What it carries, in the ship's coordinates."""
+        return tuple(replace(c, at=F.turned(c.at, self), floor=None if c.floor is None else self.at[2] + c.floor) for c in self.module.cargo(self.v))
+
 
 def m1(x: float) -> str:
     return f"{x:.1f} m"
@@ -147,7 +152,7 @@ class Layout:
 
     def facts(self, **more) -> dict:
         return {"length": self.length, "beam": self.beam, "depth": self.depth, "draught": self.draught, "name": str(self.sp.get("name", "")), "port": str(self.sp.get("port", "")), "side": 0, "gap": 0.0,
-                "eye": (), "bed": self.length, "wide": self.beam, "place": "", "tall": 0.0, "roof": 0.0, "up": 0.0, **more}
+                "eye": (), "bed": self.length, "wide": self.beam, "place": "", "tall": 0.0, "roof": 0.0, "up": 0.0, "behind": 0, **more}
 
     def own(self, role: str, m, facts: dict) -> dict:
         """The module's own choices: chosen, as the type usually has them, or worked out."""
@@ -323,7 +328,7 @@ class Layout:
                 """Its values and its place within ``lim``."""
                 wide = self.beam
                 for n in range(24):                                     # its breadth follows the deck where it stands, and that its place
-                    fa = self.facts(bed=round(lim[1] - lim[0], 2), wide=round(max(1.0, .36 * self.beam if aside else wide - 2 * sides), 2), place=place)
+                    fa = self.facts(bed=round(lim[1] - lim[0], 2), wide=round(max(1.0, .36 * self.beam if aside else wide - 2 * sides), 2), place=place, behind=int(behind))
                     v = values(m, self.own("house", m, fa), fa)
                     l, w, _h = m.size(v)
                     x = self.num("house_x")
@@ -367,9 +372,10 @@ class Layout:
                     if x - l / 2 < q[0] < x + l / 2:
                         x = q[0] - l / 2 - .05
             else:
-                x = self.seat((-l / 2, l / 2), w / 2 + .3, self.lim["main"], "aft")
+                x = self.usual("funnel_back")                          # (a type may keep room for cargo behind it)
+                x = self.seat((-l / 2, l / 2), w / 2 + .3, self.lim["main"], "aft") if x is None else round(x + l / 2, 3)
                 x = self.form.stern + l if x is None else x
-            fa = self.facts(tall=round(self.level(x - l / 2, x + l / 2), 3), up=round(m.size(self.home.v)[2], 2) if self.home else 0.0)
+            fa = self.facts(tall=round(self.level(x - l / 2, x + l / 2), 3), up=round(m.size(self.home.v)[2], 2) if self.home else 0.0, behind=int(behind))
             fv = values(fu, self.own("funnel", fu, fa), fa)
             self.put(fu, fv, (x, y, self.level(x - l / 2, x + l / 2)), field="funnel")
 
@@ -496,8 +502,9 @@ class Layout:
                 continue
             fa = self.facts(bed=round(b - a, 2), wide=round(y1 - y0, 2), tall=round(self.areas["main"].z, 3))
             own = self.own("deck", m, fa) if m else {}
-            if m and own.get("across", 0) > fa["wide"] - .6 and self.sp.get("deck_across") is None:        # as wide as what stands beside it leaves
-                own["across"] = self.said["deck_across"] = max(next(f.lo for f in m.fields if f.id == "across"), round(fa["wide"] - .6, 1))
+            least = next((f.lo for f in m.fields if f.id == "across"), None) if m else None
+            if least is not None and own.get("across", 0) > fa["wide"] - .6 and self.sp.get("deck_across") is None:        # as wide as what stands beside it leaves
+                own["across"] = self.said["deck_across"] = max(least, round(fa["wide"] - .6, 1))
             v = values(m, own, fa) if m else None
             z = self.level(a, b)
             p = self.put(m, v, ((a + b) / 2, (y0 + y1) / 2, z), field="deck") if m else None
@@ -543,7 +550,7 @@ class Layout:
                 same = [j for j, q in enumerate(mine_now) if q[3] == stand and q[2].get("x") is None]
                 m, v = self.thing(i, mine, gap=round((x1 - x0) / max(1, len(same)), 2), side=side, tall=round(self.areas["main"].z, 3))
                 l, w, _h = m.size(v)
-                want = x if x is not None else x0 + (x1 - x0) * (same.index(n) + .5) / len(same)
+                want = x if x is not None else x0 + (x1 - x0) * (m.likes if len(same) == 1 else (same.index(n) + .5) / len(same))
                 trial = []
                 for q in [0] if x is not None else [s * j * self.length / 60 for j in range(60) for s in ((1, -1) if j else (1,))]:
                     at = want + q
@@ -734,7 +741,11 @@ class Layout:
         for p in self.puts:
             t = p.tonnes
             W, M, X = W + t, M + t * (p.middle[2] + self.draught), X + t * p.at[0]
-        self.light = W
+        own = W - sum(p.tonnes for p in self.puts if p.module.role == "load")
+        self.goods = self.stowed(W)
+        for c in self.goods:
+            W, M, X = W + c.tonnes, M + c.tonnes * (c.at[2] + self.draught), X + c.tonnes * c.at[0]
+        self.light, self.laden = own, W
         rest = self.weight - W
         self.too_heavy = 0.0
         if rest < 0:
@@ -753,12 +764,21 @@ class Layout:
             self.clash(f"She would fall over: her stability (GM) is {self.gm:.2f} m, she needs {GM:.2f} m", *(self.about(high) if high else ()), "load", "cranes", "beam", "house_floors", "draught", "depth", entry=high.entry if high else None)
 
         # cranes and cargo at one side: ballast at the other holds her upright, as far as she can still carry it
-        side = sum(p.tonnes * p.at[1] for p in self.puts)
+        side = sum(p.tonnes * p.at[1] for p in self.puts) + sum(c.tonnes * c.at[1] for c in self.goods)
         over = abs(side) - max(0, rest) * .3 * self.beam
         lean = math.degrees(math.atan2(over, max(self.weight, W) * max(self.gm, GM))) if over > 0 else 0.0
         if lean > 3:
-            far = max(self.puts, key=lambda p: p.tonnes * p.at[1] * (1 if side > 0 else -1))
+            far = max(self.puts, key=lambda p: (p.tonnes * p.at[1] + sum(c.tonnes * c.at[1] for c in p.cargo)) * (1 if side > 0 else -1))
             self.clash(f"She would lean {lean:.0f} degrees to {'port' if side > 0 else 'starboard'}, also with all the ballast she can carry", *self.about(far), "cranes", "load", "beam", "draught", entry=far.entry)
+
+    def stowed(self, before: float) -> tuple:
+        """What she carries in holds and tanks and on her hooks: of what is loose or liquid no more than she can bear at her draught beside the ``before`` tonnes that are there."""
+        deck = [c for p in self.puts if p.module.role != "load" for c in p.cargo]
+        full = any(c.floor is not None for c in deck)                  # (her holds are full already: no containers in them too)
+        got = deck + [c for p in self.puts if p.module.role == "load" for c in p.cargo if c.floor is None or not full]
+        fixed, loose = (sum(c.tonnes for c in got if (c.floor is None) == q) for q in (True, False))
+        q = min(1.0, max(0.0, (self.weight - before - fixed) * .96 / loose)) if loose > 0 else 1.0        # (the rest is fuel, stores and water)
+        return tuple(c.share(q) for c in got if c.tonnes > 0)
 
     # ------------------------------------------------------------------ what follows
     def free_deck(self) -> tuple:
@@ -776,7 +796,7 @@ class Layout:
         """Numbers to read: metres, tonnes, seconds."""
         d = self.free_deck()
         return {"length": self.length, "beam": self.beam, "draught": self.draught, "freeboard": round(self.depth - self.draught, 2), "air_draught": round(self.top_of(), 1), "weight": round(self.weight, 1),
-                "own_weight": round(self.light, 1), "carries": round(self.weight - self.light, 1), "gm": round(float(self.gm), 2), "roll_period": round(self.floats().roll_period, 1),
+                "own_weight": round(self.light, 1), "carries": round(self.weight - self.light, 1), "cargo": round(self.laden - self.light, 1), "ballast": round(max(0.0, self.weight - self.laden), 1), "gm": round(float(self.gm), 2), "roll_period": round(self.floats().roll_period, 1),
                 "deck_long": round(d[1] - d[0], 1) if d else 0.0, "deck_wide": round(d[3] - d[2], 1) if d else 0.0}
 
     def size(self) -> Size:

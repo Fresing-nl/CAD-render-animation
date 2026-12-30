@@ -66,14 +66,14 @@ def _guards(f, v):
     return many, main
 
 
-def _bitts(f, v, many):
-    """Bollards along both sides: more on a longer ship."""
+def _bitts(f, v, many, fore=28):
+    """Bollards along both sides: more on a longer ship; ``fore`` = metres of raised bow for each pair."""
     if K.light():
         return
     h = float(np.clip(.0035 * v.length + .25, .4, .9))
     P = []
     for a in f.areas():
-        n = max(1, round(a.length / 28))
+        n = max(1, round(a.length / (fore if a.id == "fore" else 28)))
         for x in a.x0 + (np.arange(n) + .5) / n * a.length:
             for s in (-1, 1):
                 for d in (0, 2, -2, 4, -4, 6, -6, 9, -9):              # as near as something else leaves room
@@ -104,14 +104,14 @@ def _anchor(f, v, k):
     return F.both([p.moved(R, (x, y0, z)) for p in P])
 
 
-def _tunnels(f, v, M):
-    """Bow thrusters: tubes right through her."""
+def _tunnels(f, v, M, first=None):
+    """Bow thrusters: tubes right through her. ``first`` = where the first may stand at most (behind a bulb)."""
     r = min(.17 * f.draught, 1.5)
     n, parts = int(v.tunnels), []
     if not n:
         return M, parts
     z = -.62 * f.draught
-    x, got = float(f.front(.38 * f.draught)) - 1.0, []
+    x, got = float(f.front(.38 * f.draught)) - 1.0 if first is None else first, []
     while len(got) < n and x > .1 * f.length:
         if f.side(x + r, z) > 1.2 * r and f.under(x, 0) < z - 1.25 * r and f.side(x, z) < .46 * f.beam:
             got.append(x)

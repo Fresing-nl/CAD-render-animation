@@ -18,14 +18,29 @@ It changes only what changed; call `soon(scene)` after anything that may matter,
 
 ## 3. The look (0862c)
 - `moving_water.LAYERS`: what goes onto each corner, two numbers a **UV layer**: `fr_df` = depth (m), foam 0 … 1; `fr_c1`, `fr_c2` = the
-  two drifts (m) and `fr_mix` = the first one's share, which carry the foam's pattern. Add `("fr_sc", "stir", "cloud")` when the look
-  reads it; ~1 ms each a picture. **Never `mesh.attributes[…].data.foreach_set` or `mesh.update()` per picture**: Blender then goes over every object of
+  two drifts (m) and `fr_mix` = the first one's share, which carry the foam's pattern. `fr_mix`'s second = how much
+  the water differs from the river (`stir`); `fr_uv` = its speed (m/s: ripples); `fr_sc` = stirred-up soil (kg/m2), share of mud
+  in the bed (written only while there is some). ~1 ms each a picture. **Never `mesh.attributes[…].data.foreach_set` or `mesh.update()` per picture**: Blender then goes over every object of
   the scene (11,500 objects: +80 ms a picture; UV layers and `vertices.foreach_set("co")`: +12 ms).
 - Read a layer in a material with an Attribute node (GEOMETRY), **Vector**, Separate XYZ: X = the first number, Y = the second.
 - `look.water(river material, name)` = a copy of the river's own material with foam over it (`FROTH` = its numbers, `_pattern`, `_foam`: item 1 of
   0862c's brief is done). Raise `LOOK` when it
   changes. `fr_flow` (along, across, m) is on the points, written once per window.
-- `look.drops(ob)`: three points a drop – its place, its speed (m/s), its size (m, in x; 0 = none).
+- `look.drops(ob)`: three points a drop – its place, its speed (m/s), its size (m, in x; 0 = none) and the shutter (s, in y; 0
+  with motion blur on). One lump + `FINER` finer drops each; `velocity` on them is what motion blur goes by.
+- `core/moving_water_look.py` (NumPy only): `edge` = the white edge at a thing, `Stirs` = the soil a thing stirs up (`Film(cloud=)`; a
+  bed of its own – 0861's – gives its own cloud instead), `Skin` + `Wet` = the wet band: a thing's surface round the water, the
+  water's height round it in 48 directions per picture, and per point how far it lies under the wet line. A jump gives what playing
+  gives. All bands lie in one object, tag `fr_moving_water` = "wet"; clicks go through it (`hover.through_wet`).
+- **0850a (falls):** where a waterfall, weir or rapid draws the water (6 m above the edge to 14 m and more below the foot) it is the fall's own and
+  no moving water is drawn. `maker_water.cut_out(scene, id)` = its pieces (four corners each), `Patch.leave(pieces)`: at their
+  border moving water is the river's to the last digit (`lead`, `show`, as at the window's border), `core/moving_water.beside` puts the cells across that
+  border onto it. Foam and waves of a pile that stands there or just below are not seen inside the pieces; a line in the panel says so.
+- **One wet look per part:** what stands in the sea is wetted by `wading_machine` ("FR wet") only; the band is for things in rivers,
+  ponds and lakes, never for a track (one hull in the water) or a wheel. A part that comes out of the sea into a river shows no band until
+  the sea's film has dried (`wading_machine.wet_from_sea`, read from its keys).
+- **Mud in rivers:** `wading.Bed` lies under every water and gives no cloud (None): then `Stirs` does it, except in the sea.
+- **0862d (wet tyres):** the band turns with the wheel already and dries by `DRIES`; tracks on the ground are not there.
 
 ## 4. Wheels and cars (0862d)
 `_wheels` reads a vehicle's wheels (0847's `spec`), `_turning` a round part on a lying Rotate joint. Both give `Thing(wheel=radius,
