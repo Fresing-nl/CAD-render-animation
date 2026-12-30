@@ -1,4 +1,5 @@
 """Task 1006d. Check the actual triangles a slicer receives."""
+import manifold3d as mf
 import numpy as np
 import pytest
 
@@ -121,3 +122,30 @@ def test_packing_reserves_space_even_when_the_centre_is_free():
     assert pp.pack(pieces, bed) == 1
     a, b = [pp.moved(p.solid, p.turn) for p in pieces]
     assert a.min_gap(b, 10) >= bed.apart
+
+
+@pytest.mark.parametrize("far", (1.0, 1e-5))
+def test_two_flat_triangles_back_to_back_leave_no_flat_one(far):
+    """Task 1010: an edge with a lens of two flat triangles on it (GitHub's machine wrote "2 flat triangles", an eye of a track
+    set), as long as the edge or in a knot of a few nanometres."""
+    V = [[x, y, z] for x in (0.0, 10.0) for y in (0.0, 10.0) for z in (0.0, 10.0)]
+    T = np.asarray(mf.Manifold.cube((10, 10, 10)).to_mesh().tri_verts).tolist()
+    V = np.asarray(mf.Manifold.cube((10, 10, 10)).to_mesh().vert_properties)[:, :3].astype(float).tolist()
+    a, b, c = T[0]
+    n = next(i for i, t in enumerate(T) if i and any((t[k], t[(k + 1) % 3]) == (b, a) for k in range(3)))
+    d = next(v for v in T[n] if v not in (a, b))
+    A, B = np.array(V[a]), np.array(V[b])
+    V += [(A + s * far * (B - A)).tolist() for s in (0.25, 0.5, 1.0)]
+    p, r, e = 8, 9, 10
+    rest = [t for i, t in enumerate(T) if i not in (0, n)]
+    if far == 1.0:
+        lens = [(a, p, c), (p, b, c), (b, r, d), (r, a, d), (a, r, b), (a, b, p)]
+    else:                                                       # the lens reaches from a to e, the rest of the edge is real
+        lens = [(a, p, c), (p, e, c), (e, b, c), (b, e, d), (e, r, d), (r, a, d), (a, r, e), (a, e, p)]
+    T2 = np.array(rest + lens)
+    V2 = np.array(V)
+    V2 = np.delete(V2, e, 0) if far == 1.0 else V2
+    assert closed(V2, T2)
+    X, q = pf.tidy(V2.astype(np.float32), T2)
+    assert closed(X, q) and np.all(pf._areas(X, q) > pf.FLAT)
+    assert abs(pf.volume(X, q) - 1000.0) < 0.01

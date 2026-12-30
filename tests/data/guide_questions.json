@@ -452,6 +452,7 @@
  ["shadows on a certain date and time", ["real-sun"]],
  ["print the machine with a 3d printer", ["print-model", "print-window"]],
  ["which gap does my printer need", ["print-gap"]],
+ ["what do i buy for the printed model", ["print-week"]],
  ["make a scale model that moves", ["print-model", "print-joints"]],
  ["parts that hold each other in a ring", ["closed-rings"]],
  ["let the app work out the other joints", ["closed-rings"]],
