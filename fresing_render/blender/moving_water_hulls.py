@@ -28,6 +28,14 @@ DEEPER = 1.0                     # m above her water: parts that reach down to t
 LONGEST = 4.0                    # m: shorter things that float are no vessel by themselves
 
 
+SAME = 1e-4                      # m: a hull whose parts stand as near as this to where they stood is the same hull
+_LAST: dict = {}                 # (scene, her key) -> how she was made the last time
+
+
+def forget() -> None:
+    _LAST.clear()
+
+
 class Whole:
     """One vessel: ``parts`` (the first stands for all of them), ``rel`` = her own frame in the first part's, ``tops`` = the
     names she hangs under."""
@@ -173,11 +181,16 @@ def whole(scene, node, body: str = "AUTO", who=None, made_from=None) -> Whole | 
     w.top = max(float(size[k][1][2]) for k in deep)
     w.water = water
     w.box = (np.min([size[k][0] for k in deep], 0), np.max([size[k][1] for k in deep], 0))
-    h = hashlib.blake2b(digest_size=16)
-    for ob, M in zip(w.parts, w.rels):
-        h.update((made_from(ob) if made_from is not None else ob.data.name).encode() + np.round(inv @ M, 5).tobytes())
-    h.update(repr((round(w.top, 4), water)).encode())
+    made = tuple(made_from(ob) if made_from is not None else ob.data.name for ob in w.parts)
+    now = np.array([inv @ M for M in w.rels])
+    old = _LAST.get((scene.name, key))
+    if old is not None and old[0] == made and old[1].shape == now.shape and np.abs(old[1] - now).max() < SAME:
+        w.rels, w.home, w.rel, w.top, w.box, w.mark = old[2:]        # (no number is the same to the last bit at two frames: she is)
+        return w
+    h = hashlib.blake2b(repr((made, round(w.top, 4), water)).encode() + np.round(now, 5).tobytes(), digest_size=16)
     w.mark = h.hexdigest()
+    if made_from is not None:
+        _LAST[scene.name, key] = (made, now, w.rels, w.home, w.rel, w.top, w.box, w.mark)
     return w
 
 

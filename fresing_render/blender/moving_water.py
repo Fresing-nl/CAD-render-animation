@@ -1276,7 +1276,7 @@ def hull_names(scene, tops) -> set:
     """What the vessels hang under that ``tops`` (ticked objects) stand for as one hull."""
     if not tops:
         return set()
-    wholes, _aboard = MH.find(scene, None, tops, lambda ob: "")
+    wholes, _aboard = MH.find(scene, None, tops, None)
     return {n for w in wholes.values() for n in w.tops}
 
 
@@ -1922,8 +1922,14 @@ def after_build(scene) -> list:
         return []
     rt = runtime(scene)
     rt.paused = False
+    ring = ringed(scene)
     with live_made.updating():
         plan(scene, read=True)
+    if ringed(scene) != ring:                           # (task 0862e) her new way: the sea draws her ring of foam again, or no longer
+        from . import surroundings
+        if surroundings.outline_again(scene):
+            with live_made.updating():
+                plan(scene)
     rt.mode = "film"
     wake(scene)
     return list(dict.fromkeys(rt.left))
@@ -2084,6 +2090,7 @@ def forget() -> None:
     _RT.clear()
     _THINGS.clear()
     _SAID.clear()
+    MH.forget()
 
 
 _HANDLERS = (("frame_change_pre", _on_frame_pre), ("depsgraph_update_post", _on_depsgraph), ("undo_post", _on_undo_post),

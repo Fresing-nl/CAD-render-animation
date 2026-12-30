@@ -88,6 +88,19 @@ def test_a_jump_gives_what_playing_gives_and_building_twice_too(film):
     assert np.abs(b["z"] - e["z"]).max() < 1e-3                       # (read anew from the keys: 0.05 mm)
 
 
+def test_playing_reads_her_way_once(film):
+    """Every picture read the whole film again: her place in her own frame differed in the last bit from frame to frame."""
+    MW, _MB, _MH = mods()
+    scene, _d = film
+    picture(scene, 20)
+    reads, looks = MW.STATS["reads"], {MW._look(scene, MW.runtime(scene))[3]}
+    for f in range(21, 60):
+        scene.frame_set(f)
+        looks.add(MW._look(scene, MW.runtime(scene))[3])
+    picture(scene, 60)
+    assert len(looks) == 1 and MW.STATS["reads"] == reads
+
+
 def test_no_water_in_her_hold_and_her_wash_where_she_is(film):
     MW, MB, _MH = mods()
     scene, d = film
@@ -231,3 +244,58 @@ def test_a_vessel_on_the_open_sea_says_so():
     assert remark and text == "Open sea: her wake is drawn there already"
     assert not MW.runtime(scene).areas
     assert {o.name for o in bpy.data.objects if o.get("fr_env") == "hull_foam"} == before
+
+
+def test_her_propellers_push_a_river_but_not_the_app_s_sea():
+    """The sea draws their churn itself (0838)."""
+    from fresing_render.blender import build, maker_terrain as MT, maker_water, vessel_work as VW, wading
+    from fresing_render.core import water as W
+    scene, MW, _MB, _MH = fresh()
+    assert bpy.ops.fresing.import_step(filepath=os.path.join(HERE, "data", "test_thrusters.step"), quality="draft") == {"FINISHED"}
+    VW.set_up_test_model(scene)
+    v = scene.fresing.vessel_work
+    v.side, v.thrust, v.mode = "PORT", 0.8, "DP"
+    bpy.context.view_layer.update()
+    level = next(o for o in bpy.data.objects if o.get("fr_env") == "sea").matrix_world.translation.z
+    t = MT.make(scene, 160, 90, 1.0, centre=(20, 0))
+    MT.take_the_floor(scene)
+    W.add_body(t, W.River(id="river 1", points=((-55.0, 0.0), (95.0, 0.0)), levels=(level, level - 0.001), width=50.0, depth=9.0, bank=2.0))
+    MT.update(scene)
+    maker_water._changed(scene, t)
+    hull = next(o for o in scene.objects if o.get(build.PROP_NAME) == "HULL")
+    MW.add(scene, [hull])
+    scene.frame_start, scene.frame_end = 1, 30
+    MW.prepare(scene)
+    rt = MW.runtime(scene)
+    a = next(a for a in rt.areas if a.win.body == "river 1")
+    assert sum(rt.parts[k].jet is not None for k in a.things) == 3
+    assert all(rt.parts[k].jet is None for x in rt.areas if x.win.body == wading.SEA for k in x.things)
+    scene.frame_set(30)
+    MW.sync(scene)
+    p = a.patch
+    j = slice(int((6.5 - p.y0) / p.dx), int((9 - p.y0) / p.dx)), slice(int((0 - p.x0) / p.dx), int((36 - p.x0) / p.dx))
+    k = slice(int((-9 - p.y0) / p.dx), int((-6.5 - p.y0) / p.dx)), j[1]
+    push = max(float(np.abs(p.vc[q]).max()) for q in (j, k))
+    assert push > 0.3
+    v.mode = "STILL"
+    MW.prepare(scene)
+    a = next(a for a in MW.runtime(scene).areas if a.win.body == "river 1")
+    scene.frame_set(30)
+    MW.sync(scene)
+    assert max(float(np.abs(a.patch.vc[q]).max()) for q in (j, k)) < 0.5 * push
+
+
+def test_the_ring_of_foam_goes_when_she_moves_the_sea_and_comes_back(coast):
+    MW, _MB, _MH = mods()
+    from fresing_render.blender import surroundings
+    scene, hull, at = coast
+    hull.animation_data_clear()
+    hull.location = at
+    MW.prepare(scene)
+    assert not MW.ringed(scene)
+    scene.fresing.moving_water.parts[0].body = "PARTS"
+    MW.prepare(scene)
+    assert not MW.ringed(scene) and not MW.runtime(scene).hulls
+    scene.fresing.moving_water.parts[0].body = "HULL"
+    MW.prepare(scene)
+    assert MW.runtime(scene).hulls and surroundings.root_object() is not None
