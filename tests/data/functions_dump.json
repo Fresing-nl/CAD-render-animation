@@ -566,6 +566,7 @@
 "motion.drive_device",
 "motion.drive_live",
 "motion.drive_live_wheels",
+"motion.drive_ship",
 "motion.drive_step",
 "motion.drive_takes",
 "motion.drive_wheels",
@@ -950,6 +951,7 @@
 "motion.drive_device",
 "motion.drive_live",
 "motion.drive_live_wheels",
+"motion.drive_ship",
 "motion.drive_step",
 "motion.drive_takes",
 "motion.drive_wheels",
@@ -1106,6 +1108,7 @@
 "motion.drive_device",
 "motion.drive_live",
 "motion.drive_live_wheels",
+"motion.drive_ship",
 "motion.drive_step",
 "motion.drive_takes",
 "motion.drive_wheels",
@@ -1822,7 +1825,7 @@
 ],
 "lesson": "",
 "since": "0.2.482",
-"changed": "",
+"changed": "0.2.735",
 "workspaces": [],
 "manual_estimate": [
 "use",
@@ -2306,11 +2309,12 @@
 "pccheck": [
 "model.update",
 "model.update_keeps",
+"model.update_look",
 "model.update_safe"
 ],
 "lesson": "",
 "since": "0.2.0",
-"changed": "0.2.341",
+"changed": "0.2.737",
 "workspaces": [],
 "manual_estimate": [
 "use",
@@ -4120,14 +4124,16 @@
 "guide": "realistic-take-apart",
 "tour": [
 "exploded_realistic",
-"realistic_mill"
+"realistic_mill",
+"lift_apart"
 ],
 "pccheck": [
-"motion.realistic"
+"motion.realistic",
+"motion.apart_on_the_way"
 ],
 "lesson": "mill:14",
 "since": "0.2.402",
-"changed": "",
+"changed": "0.2.735",
 "workspaces": [
 "offshore",
 "product",
@@ -4140,6 +4146,34 @@
 ],
 "headline": false,
 "short": "Take apart"
+},
+{
+"id": "poses.starts_with",
+"title": "Starts with: the piece a realistic take-apart leaves standing (step 1 of the assembly instructions)",
+"family": "motion",
+"panel": "TOPBAR_MT_fresing",
+"fold": "",
+"button": "fresing.xv_start",
+"text": "",
+"prop": "",
+"guide": "starts-with",
+"tour": [
+"lift_apart"
+],
+"pccheck": [
+"motion.apart_on_the_way"
+],
+"lesson": "",
+"since": "0.2.735",
+"changed": "",
+"workspaces": [
+"offshore",
+"product",
+"education"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Starts with"
 },
 {
 "id": "poses.unscrew",
@@ -8383,6 +8417,108 @@
 "short": "Slots here"
 },
 {
+"id": "scene.rail_tracks",
+"title": "Railway tracks: drawn with clicks, 34 kinds, turnouts and crossings that fit, trams in a street",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.rail_draw",
+"text": "",
+"prop": "",
+"guide": "railway-tracks",
+"tour": [
+"rail_tracks"
+],
+"pccheck": [
+"scene.rail_tracks"
+],
+"lesson": "",
+"since": "0.2.737",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+14400,
+"look up rails, sleepers and turnouts, model them and lay them along a curve on the ground"
+],
+"headline": false,
+"short": "Railway tracks"
+},
+{
+"id": "scene.rail_turnouts",
+"title": "Railway turnouts and crossings: made where a track ends on another one or lies across it, changed with one pick",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "rail_row",
+"guide": "railway-turnouts",
+"tour": [
+"rail_tracks"
+],
+"pccheck": [
+"scene.rail_tracks"
+],
+"lesson": "",
+"since": "0.2.737",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+7200,
+"work out a turnout's bend, frog and long sleepers and model them where the tracks part"
+],
+"headline": false,
+"short": "Railway turnouts"
+},
+{
+"id": "scene.rail_yard",
+"title": "Yard…: a ladder of railway tracks from one track, in two clicks",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.rail_yard",
+"text": "",
+"prop": "",
+"guide": "railway-yard",
+"tour": [
+"rail_tracks"
+],
+"pccheck": [
+"scene.rail_tracks"
+],
+"lesson": "",
+"since": "0.2.737",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+7200,
+"work out where each turnout of the ladder lies and lay every track"
+],
+"headline": false,
+"short": "Railway yard"
+},
+{
 "id": "scene.moving_water",
 "title": "Moves the water: a river, pond or lake moves round a part, also while it moves",
 "family": "scene",
@@ -9883,7 +10019,7 @@
 },
 {
 "id": "lifting.sling_table",
-"title": "A company's own sling colours and sizes: a table of round and web slings saved in the Lifting equipment folder, the Size and Length picked in the Lifting gear window",
+"title": "A company's own sling colours and sizes: a table of round and web slings, chains and wire ropes saved in the Lifting equipment folder, the Size and Length picked in the Lifting gear window",
 "family": "lifting",
 "panel": "FRESING_PT_lifting_rigging",
 "fold": "",
@@ -9892,14 +10028,16 @@
 "prop": "",
 "guide": "lifting-sling-table",
 "tour": [
-"lifting_sling_table"
+"lifting_sling_table",
+"lifting_steel"
 ],
 "pccheck": [
-"lifting.sling_table"
+"lifting.sling_table",
+"lifting.steel_table"
 ],
 "lesson": "",
 "since": "0.2.627",
-"changed": "0.2.644",
+"changed": "0.2.736",
 "workspaces": [
 "lifting"
 ],
@@ -11519,11 +11657,12 @@
 "play_view"
 ],
 "pccheck": [
-"anim.xview"
+"anim.xview",
+"motion.apart_on_the_way"
 ],
 "lesson": "",
 "since": "0.2.392",
-"changed": "",
+"changed": "0.2.735",
 "workspaces": [
 "offshore",
 "product",
@@ -12159,6 +12298,35 @@
 "short": "Live wheels"
 },
 {
+"id": "motion.drive_ship",
+"title": "Drive a ship: along a line or with the arrow keys; her propellers, the white water and her wake follow",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.drive_kind",
+"text": "Drives as",
+"prop": "",
+"guide": "drive-ship",
+"tour": [
+"drive_ship",
+"drive_ship_live"
+],
+"pccheck": [
+"scene.drive_ship"
+],
+"lesson": "",
+"since": "0.2.737",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+5400,
+"key her way, how she slides through a bend, every propeller and the wake by hand"
+],
+"headline": true,
+"short": "Drive a ship"
+},
+{
 "id": "motion.drive_takes",
 "title": "Takes of a drive: keep several, pick one, drive a stretch again from any place on the line",
 "family": "motion",
@@ -12557,7 +12725,7 @@
 ],
 "lesson": "",
 "since": "0.2.666",
-"changed": "next",
+"changed": "0.2.737",
 "workspaces": [
 "cnc",
 "offshore",

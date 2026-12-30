@@ -1056,6 +1056,10 @@ def _joint_motor_changed(self, context):
         return
     _BUSY.add(key)
     try:
+        # A manual edit takes ownership, even if Motor is turned off and on again.
+        # The spindle's automatic tick uses joints.set_motor without this callback.
+        if "fr_auto_spindle_limits" in self:
+            del self["fr_auto_spindle_limits"]
         if self.is_motor and self.kind != "ROTATE":
             self.is_motor = False
         joints.set_motor(context.scene, self, self.is_motor)
@@ -7602,6 +7606,8 @@ class FRExplodedView(bpy.types.PropertyGroup):
                                       "twice as far). Press Explode to see it – pieces you moved stay where you put "
                                       "them")
     parts: CollectionProperty(type=FRExplodedPart)
+    start: StringProperty(name="Starts with", default="",      # task 1000a (Realistic; '' = filled in by the app)
+                          description="The ID of the piece the assembly starts with ('' = what the machine stands on)")
     # task 0480h: trail lines (additions only)
     trail: BoolProperty(name="Trail lines", default=False, update=_xv_trail_changed,
                         description="Draws a thin line from where each piece stands in its parent to where this view "

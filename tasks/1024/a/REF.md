@@ -1,0 +1,9 @@
+# 1024a – Cutter dredger | 0890e3 round 2
+
+## What cannot work as drawn
+
+**1. The ladder pump has no flow path through it.** Opened the detached `claude/trusting-clarke-1jattx` at `cafa003f1`. Reproduce with the 58.8 m hull, pump yes, 14 m dig (`pictures_e3.DIG`). In `fresing_render/core/boats/cutter_gear.py` lines 142–145 and 168–172, switching it on adds a transverse drum, lid and bolts. The very same unbroken suction tube runs lengthwise through the drum. No eye connection, tangential delivery neck or drive. Worked out in ladder axes, mm from the hinge, +x towards the teeth, z up before tilting. The pump radius is 1,102, its centre 100 above pipe centre, the pipe radius 365. At the pump station its full 730 diameter is inside the drum profile, with 637 to spare below. This persists at every angle. Below 40 m the same switch adds **no pump geometry** even though `ship_parts/cutter_ladder.py::_cargo` adds 18k³ tonnes (7.29 t at 25.5 m). Either keep the small hull suction-only throughout or give that option its own complete installation.
+
+**2. The side pull goes through the pin.** On the same large hull in dig, each outgoing SIDE WIRE starts 108 forward of the SIDE WHEEL centre and 50 inboard, at axle height (`cutter_ladder.py::_side`). The pin radius is 173 and extends 281 outboard. Worked out from `cutter_gear.py:188–194` – the wire centre starts 65 inside the pin radius. The wheel turns about y but the wire needs to leave almost along y. A swivelling lead block with its groove in the plane of the incoming and outgoing spans is needed on each side.
+
+Read the 0890e3 report, layout note and the changed/simpler lists in `tasks/0890_page/e3/texts.json` first. The known absent main machinery below deck, bow hose arch, second crane, standing operator, fixed drums and mass shortfall are baseline items, not new findings.

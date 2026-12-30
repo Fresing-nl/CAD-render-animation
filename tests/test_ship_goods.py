@@ -1,11 +1,14 @@
 """What a ship carries counts in how she floats and rolls (task 0890d, review 0976d): each of the seven kinds of cargo ship, loaded and empty; and a thing on a turned crane where it hangs."""
 import dataclasses
+from types import SimpleNamespace
 
 import bpy  # noqa: F401  (mathutils)
+import numpy as np
 import pytest
 
 from fresing_render.core import boats as B
 from fresing_render.core.boats import ship_frame as F, ship_goods as SG
+from fresing_render.core.boats.ship_parts import cargo_tanks, inland_hold
 
 SPLIT_FROM = "test_ship_cargo"  # a lane run that picks that file picks this one too
 
@@ -73,3 +76,65 @@ def test_a_load_counts_where_it_hangs():
         there = F.turned((0.0, p.v.reach, p.v.high + 6), p)              # where a lamp at that place would be drawn
         assert c.at == pytest.approx(there)
         assert got[q].kg > plain[q].kg and got[q].figures()["cargo"] == 40
+
+
+def test_part_filled_balls_can_put_the_ship_below_the_stability_limit():
+    choices = dict(length=290, beam=51.8, depth=30, draught=11.4, deck_kind="balls", deck_tanks=4, deck_across=46.8, deck_inside="lpg")
+    # Read the exact choices before the maker has a chance to change anything to make them fit.
+    start = B.new("cargo", design="gas_carrier")
+    sp = {**start, **choices}
+    ship = F.FRAME.layout(sp)
+    assert ship.gm == pytest.approx(-.26106, abs=.0001)
+    assert any("stability (GM)" in reason and "0.15 m" in reason for reason in B.problems(sp))
+    assert len(ship.goods) == 4
+    for c in ship.goods:
+        assert c.tonnes == pytest.approx(21608.93, abs=.01)
+        assert c.at[2] - c.floor == pytest.approx(19.0171, abs=.0001)
+    changed, reasons = B.change_said(start, **choices)
+    assert any("stability (GM)" in reason for reason in reasons)
+    assert not B.problems(changed) and F.FRAME.layout(changed).gm >= .15
+
+
+def check_slices(cargo, density, floor, top, area):
+    """Weigh 200,000 horizontal slices independently, taking only the filled part of the last one."""
+    dz = (top - floor) / 200_000
+    z = floor + (np.arange(200_000) + .5) * dz
+    dv = area(z) * dz
+    volume = np.r_[0., dv.cumsum()]
+    moment = np.r_[0., (dv * z).cumsum()]
+    assert cargo.tonnes == pytest.approx(density * volume[-1], rel=1e-5)
+    assert cargo.floor == pytest.approx(floor)
+    for q in (0., .0001, .001, .01, .05, .1, .2, .3, .4, .5, .6, .7, .7980523, .8, .9, .95, .98, .99, .9999, 1.):
+        part = cargo.share(q)
+        v = q * volume[-1]
+        middle = np.interp(v, volume, moment) / v if v else floor
+        assert part.tonnes == pytest.approx(q * cargo.tonnes)
+        assert part.at[:2] == cargo.at[:2]
+        assert part.at[2] == pytest.approx(middle, abs=.001), q
+    assert cargo.share(.8).share(.5).at == pytest.approx(cargo.share(.4).at)
+
+
+def test_ball_against_slices():
+    tank, = SG.ball("lpg", -8., 7., 22.6)
+    check_slices(tank, .56, -15.6, 29.6, lambda z: np.pi * (22.6 ** 2 - (z - 7) ** 2))
+
+
+@pytest.mark.parametrize("across", [24., 37.])
+def test_gas_trunk_against_slices(across):
+    v = SimpleNamespace(inside="lng", kind="trunk", bed=160.6, wide=42., depth=24., across=across)
+    tank, = cargo_tanks._gas_cargo(v)
+    height = .125 * across + .9
+
+    def area(z):
+        # The straight box below deck, limited above deck by both sides and both ends of the cover.
+        up = np.maximum(0., (z - .28 * height) / .72)
+        width = np.where(z < 0, 35.28, np.minimum(35.28, across - 1.9 * up))
+        return (160 - 1.6 * up) * width
+
+    check_slices(tank, .45, -21.2, height - 1., area)
+
+
+def test_river_tanker_against_slices():
+    v = SimpleNamespace(inside="oil", bed=70.7, wide=10., beam=11.4, depth=4., high=1.)
+    tank, = inland_hold._liquid(v)
+    check_slices(tank, .86, -3.2, .8, lambda z: (70 - .8 * np.maximum(z, 0.)) * 8.4)
