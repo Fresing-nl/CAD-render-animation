@@ -944,7 +944,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1000d | **Size and room of a vehicle with its load** (0996f) | second AI | GPT-6.3 Astra · Medium | built, read by the lead: good, green (52618717656), **queued** 30 Dec – `task/1000d-size-with-load` | tasks/1000-what-the-evening-of-29-dec-found.md |
 | 1000e | **Transporter and Remove set, second lot** (0998c) | worker (0999b's chat) | Opus · High | built, full run green (52661655560, 30 Dec); **READY, waits for 0999b on `main`**, then `--queue` – `task/1000e-transporter-second-lot` | tasks/1000-what-the-evening-of-29-dec-found.md |
 | 1000f | **CNC: the rotary table is no motor** (0996a) | second AI | GPT-6.3 Astra · Medium | built, one stored list and the report are missing – `tasks/answers/2026-12-30.md` – `task/1000f-axes-tool-first`; its chat goes on after the reset | tasks/1000-what-the-evening-of-29-dec-found.md |
-| 1000g | **Model update: moved and renamed keeps its work, and it is quick** (0996i, 0997d) | worker | Opus · High | **running** (30 Dec, branch `claude/wonderful-rubin-p3mzqh`) | tasks/1000-what-the-evening-of-29-dec-found.md |
 | 1000h | **A film that goes on: UV map, two folders, damaged notes, restart** (0998b, 0996k) | second AI | GPT-6.3 Astra · High | built, red by its own icon – `tasks/answers/2026-12-30.md` – `task/1000h-film-goes-on`; its chat goes on after the reset | tasks/1000-what-the-evening-of-29-dec-found.md |
 | 1000i | **Five small sums**: hole in a scaled plate, SAMPLE chart, slot under a load, dust (0998b, e) | second AI | GPT-6.3 Astra · Medium | built, read by the lead: good, green (52633727600), **queued** 30 Dec – `task/1000i-five-small` | tasks/1000-what-the-evening-of-29-dec-found.md |
 | 1000j | **Print: one project never takes another's set** (0998d, 0996j) | second AI | GPT-6.3 Astra · Medium | open – after 1010 (same files) | tasks/1000-what-the-evening-of-29-dec-found.md |
@@ -995,6 +994,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1000g | **Model update: moved and renamed keeps its work, and it is quick** (0996i, 0997d); tasks/1000-what-the-evening-of-29-dec-found.md | train |
 | 0994c | (no row in the list) | 0.2.730 |
 | 0994e | (no row in the list) | 0.2.730 |
 | 0855a | **Pictures that look real with no set-up: Colours, main light and sky exposure**; tasks/0855-looks-with-no-set-up.md | 0.2.730 |
