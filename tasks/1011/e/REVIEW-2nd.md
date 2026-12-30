@@ -49,3 +49,26 @@ The separate 0888d check passed all 500 test_truck_frame.wild cases, including 6
 - Seeds 0–199 unrestricted and again holding kind=truck. All 400 layouts built, with 18 and 62 attached trailers respectively. No identical piece key at an identical position and turn within a layout. All 80 trailers had current stamps. All separately placed wheel meshes stayed in the ground band at all four distances. The 73 unrestricted trucks passed in_one_place, the held series found 174.
 - Full four-distance meshes for **200/200 Random trucks**, six designs. With mirrors excluded, five exceeded the stated width by more than 30 mm at Close and Near (8 and 10). At Light only 115 still did. Another 68 had smaller excesses over 1 mm at Near, e.g. seed 55, 26 mm across the lashing rings. Far was over 30 mm narrower than stated on 84 trucks. Do not use Far for clearance. Measured from the placed vertices, with the recorder's Far shell, omitting textures.
 - All four tests in test_size_with_load.py (1000d) and all 72 in test_transporter_second_lot_1000e.py passed together on the combined code across two runs. Only the moving deck case needed a retry after installing the missing pinned OpenCascade module.
+
+### The whole shape list (6)
+Remade locally, without replacing the checked-in JSON. Used 1006a's measure, mesh, entry and check_version. For the train budget only, retained len(T) after hashing and collected all refusals instead of stopping at the first. Recomputed the entries against the final merged sources. Linux, Python 3.13, bpy 5.2.3, NumPy 2.5.4, manifold3d 3.5.4. The list includes hidden designs. Close falls back to Near where that is how the recorder works.
+
+| Compared with ab11ae8698 | Designs |
+| --- | ---: |
+| Same stamp and shape | 33 |
+| New stamp and changed shape | 90 |
+| **Changed shape with same stamp** | **23** |
+| New (0891d) | 12 |
+| Removed | 0 |
+| Total now | 158 |
+
+- All **632** distance entries built. Recorder digest of the candidate list **e3b0851941bc03c89f2f**, source ddf9a5e173b56c3a48b2. This is diagnostic only. The 23 refusals are against the branch table, not proof that all those stamps shipped.
+- Close, Near and Light differ at unchanged stamp for truck_long_round, truck_town, truck_long_square, truck_site, truck_electric, truck_old_bonnet, bus_articulated, telehandler_site, forklift_heavy_16t.
+- Close and Near differ for forklift_diesel_cab, forklift_electric_round, forklift_gas_old, telehandler_compact, telehandler_rotating, van_city, van_large, van_medium, van_large_old, van_electric, van_old, truck_draft, van_draft, spmt. No same-stamp Far changes.
+- Keep one list, regenerated after the fixes using PYTHONPATH=. python tests/test_vehicle_shapes.py --record. A new disk code alone does not satisfy check_version. Do not copy one side's JSON over the other. The 1006a wheel revision 2 distinguishes the first correction, but a second shape under that stamp needs a fresh affected module or design number. For a shared wheel fix after wheels.2 use 3. For spmt and both drafts, currently 1, use 2 if the changed geometry stays.
+
+### Other kinds measured
+11. **The straight-track check accepts less room than the train occupies.** With core.vehicles.consist as c, c.fits(c.Row(c.new("electric")), c.Track(outline=(3.0,10))) gives no warning. The outline returns 2.900 m, but both door rails together span 3.0238 / 3.018 / 3.022 / 2.900 m from Close to Far. For metro_tube, a 2.75 m opening passes despite 2.7768 Close and 2.7708 Near. Control widths 2.8 and 2.55 respectively do warn. The rails can clip the structure while the check reads clear.
+   - **Rail chat 1006b · M** — consist.py:473–478 and train_space.py:607–638 use an outline that omits projecting fittings. Include the rails (trains/cab_box.py:265, cab_rail.py:381) and exercise both straight and curved track.
+12. **Far tracks lift off, and a transporter floats at Near.** Default machine_digger and machine_rope_crawler touch at Near and Light. Read the minimum z of assembly.put_together(...).far["V"] after placement, +23 and +28 mm respectively. machine_parts/runs.py:73 centres a box of height 1.9r at r. Separately, on default spmt, lowest z of the first wheel pair at Close/Near/Light is 0 / +5.72 / 0 mm (modular.spun of pair_1_1L), Far 0. No part touches at Near. Wheel-only tests skip the pair and track modules.
+   - **0888d with the machine and transporter chats · S** — seat the track boxes and the 18-sided Near tyre including grooves (heavy_parts/pairs.py:27–40). Cover both in test_wheels_on_road.py.
