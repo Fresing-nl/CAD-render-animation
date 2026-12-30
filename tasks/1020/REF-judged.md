@@ -243,3 +243,49 @@ The Station maker warned that one building reached into a street. The invented s
 ## Independent checks
 
 The detached combination passed **120 tests** in `tests/test_nasty_maps.py` and `tests/test_place_extras_break.py::test_the_ten_nasty_maps` together. These test results are separate from the 120 picture judgements. No change to a test or generator. The checks do not certify visual quality.
+
+### Old town centre · [comparison photo](https://commons.wikimedia.org/wiki/File:Oude_Langendijk_Delft.jpg)
+
+| View | From → towards (m) | First second | By ten seconds |
+|---|---|---|---|
+| E1 | -52,-42 → 52,-42 | **F** Tall walls at the crossing are blank | **E** A dark spill crosses the left paving |
+| E2 | 0,42 → -28,45 | **R** The row is a repeated gable cutout | **F** The ground floor shows no shops |
+| E3 | 52,0 → 18,0 | **F** No opening in the church towards the market | **S** The whole square is vacant |
+| E4 | -52,15 → -52,-45 | **S** Empty centre road despite tight frontage | **G** Weeds show through the right-hand pavement |
+| E5 | 18,-13 → -18,0 | **F** The church reads as a wall of boards | **W** There is no tread or wear approaching it |
+| E6 | 90,42 → 52,42 | **S** Nothing along either side of the living street | **F** Even the corner building has no public face |
+| 30·1 | 45,-70 → 0,-25 | **S** The paved square holds no stalls or gathering places | **R** Identical roof caps step across the foreground |
+| 30·2 | -50,50 → -5,0 | **F** The landmark has two sealed sides | **E** Dark patches frame the wall on the street side |
+| 150·1 | 0,-133 → 0,18 | **R** Regular teeth encircle the block | **L** One grey material runs from square to outer plots |
+| 150·2 | 124,92 → -8,0 | **S** The square looks abandoned | **L** Retail land has the same finish as the open centre |
+
+### Building site at the town edge · [comparison photo](https://commons.wikimedia.org/wiki/File:Construction_site_in_Cologne%2C_Germany_%282017%29.jpg)
+
+| View | From → towards (m) | First second | By ten seconds |
+|---|---|---|---|
+| E1 | -75,0 → 0,0 | **G** Grass through both walks at the last houses | **S** Kerbs give no hint of residents or works traffic |
+| E2 | 0,0 → 95,0 | **L** One undifferentiated green verge and meadow | **G** Grass projects across the shoulders |
+| E3 | 90,0 → 90,90 | **U** Open gate with no equipment in sight | **W** Even the entrance has no continuous wheel tread |
+| E4 | 90,60 → 142,100 | **U** The mapped crane position is empty | **W** The ground reads as weedy mud without circulation |
+| E5 | 90,105 → 14,160 | **U** Nothing stored around the haul road end | **W** Grass grows right across the turning area |
+| E6 | 0,80 → 40,38 | **G** Tall grass stands on the street paving | **U** Only a dark shed breaks the long fenced plot |
+| 30·1 | -10,52 → 56,52 | **U** A single hut in a huge empty plot | **E** Grey and brown meet in oversized patches |
+| 30·2 | 142,0 → 90,66 | **W** A straight pale strip has no turning or unloading traces | **U** No work areas either side |
+| 150·1 | -112,-82 → 84,53 | **U** The site reads as a mottled rectangle cut out of a field | **A** The perimeter road stops at the tile edge |
+| 150·2 | 144,162 → 20,47 | **U** One shed and a line in the mud opposite the houses | **R** Parallel rows repeat the same small roof |
+
+## For 1021 · where the eye earns its keep
+
+Keep missing lane lines, masked paths, clearance, object density, clipping and mapped bridges in the generator and its checks. Send these choices to the eye once the basics pass. Each proposal should name an editable piece, give the visual reason and show the same camera before and after. Keep uncertain choices as guesses.
+
+| Camera pair | What needs a judgement | When to leave it alone |
+|---|---|---|
+| Terrace E1 and 30·2 | Does this read as one housing scheme or as copied sheds? Try keeping the common ridge and changing just one end, lintel or porch family. | The fronts have individual thresholds and a common builder still reads clearly. |
+| Village E2 and 30·2 | Can the church be found from the street? Pick the silhouette, masonry and accent that give the destination the right weight. | A real reference shows an ordinary low building. A landmark need not be tall. |
+| Old centre E1 and 30·1 | Which corner should draw the eye into the square? Compare one warm shopfront against an entire bright row. | The approach already leads to the square, or the reference shows closed shops. |
+| Port 30·1 and Site 150·1 | Does the pattern of clear and occupied ground tell a credible story of a shift or a building phase? Choose a coherent group of loads and wear. | An apron kept clear for a lift, a fresh pour or a quiet shift explains the gap. |
+| Coast 30·2 and Hills 150·1 | Does the vegetation suggest exposure, shelter and local character? Pick a few wind-shaped patches or one tree that helps the scale. | The open view is characteristic. A density target alone could spoil it. |
+| River E4 and 30·1 | Is the bend still legible after adding bank growth? Keep a glimpse of open water from the road. | A photograph supports a screened bank, or extra reeds obscure the crossing. |
+| Station E2 and 30·1 | Which material, canopy and cluster of bikes make the entrance unmistakable from the approach? | A first-time visitor can already pick out the entrance in the small picture. |
+
+A check can flag repetition, count objects or measure a sight line. The decision to preserve a rhythm, an intentional void or a particular local character needs context. A generic comparison photo is no evidence for a particular address.
