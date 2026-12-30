@@ -38,6 +38,7 @@ from .words import plural, verb
 ASK_FROM = 4.0                 # km²: from here on the user is warned (owner's choice: never a block)
 NOTE_FROM = 1.0
 HEAVY_FROM = 25.0
+LAT_MOST = 85.0                 # degrees north or south: the maps of the world end there, and a square round a pole has no box
 SIZE_MOST = 12_000.0           # m a side: more is no longer one flat map
 FINE_TO = 4.0                  # km² with a ground point every metre; 2 m above
 SPAN_MOST = 20.0               # m: a road runs over a narrower river as its own deck; over a wider one it is a bridge
@@ -131,6 +132,8 @@ def _checked(lat, lon, width, depth, step):
         loc = geo.Local(lat, lon)
     except (TypeError, ValueError) as e:
         raise PlaceError(str(e) or "This is no place on the earth") from None
+    if abs(loc.lat0) > LAT_MOST:
+        raise PlaceError(f"This is too near the {'North' if loc.lat0 > 0 else 'South'} Pole: the maps end at {LAT_MOST:g} degrees")
     return loc, width, depth, step
 
 
@@ -148,8 +151,8 @@ def box_of(lat, lon, width: float, depth: float, step: float | None = None, marg
     date line west is bigger than east, as the map service wants it."""
     loc, width, depth, step = _checked(lat, lon, width, depth, step)
     x0, y0, x1, y1 = rect_of(width, depth, step)
-    x = np.array([x0 - margin, x1 + margin, x0 - margin, x1 + margin])
-    y = np.array([y0 - margin, y0 - margin, y1 + margin, y1 + margin])
+    # its corners and the middle of its sides: far north a parallel bends, and the top's middle lies further north than its ends
+    x, y = (g.ravel() for g in np.meshgrid([x0 - margin, 0.0, x1 + margin], [y0 - margin, 0.0, y1 + margin]))
     lats, lons = loc.ll(x, y)
     off = (lons - loc.lon0 + 180.0) % 360.0 - 180.0        # (round the date line: the west side's number is the bigger one)
     west, east = ((loc.lon0 + v + 180.0) % 360.0 - 180.0 for v in (float(off.min()), float(off.max())))

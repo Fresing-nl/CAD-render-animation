@@ -755,6 +755,39 @@ def _logo_above(scene) -> float:
     return max(sizes) + 0.03 if sizes else 0.0
 
 
+def _text_settings(r) -> dict:
+    """Every setting of Blender's line of text, as plain data."""
+    return {k: list(v) if hasattr(v, "__len__") and not isinstance(v, str) else v
+            for k in (*_KEEP, *("use_stamp_" + x for x in _STAMPS)) for v in [getattr(r, k)]}
+
+
+def _own_words(text: str, wrote: str, words: str) -> str:
+    """The user's own part of the text the app wrote (``words`` = their part then, as it stood in it): what they typed
+    since, without the lines that say whose data it is."""
+    lines = wrote.strip("\n").split("\n")
+    ours = {ln.strip() for ln in (lines[words.count("\n") + 1:] if words else lines)}
+    return "\n".join(ln for ln in text.split("\n") if ln.strip() and ln.strip() not in ours)
+
+
+def _their_changes(scene, was: dict) -> dict:
+    """``was`` with what the user changed in Blender's own fields since the app last wrote there: their newest word counts,
+    in the picture and when the place is gone."""
+    wrote = was.get("wrote")
+    if not isinstance(wrote, dict):
+        return was
+    now, new = _text_settings(scene.render), dict(was)
+    for k, v in now.items():
+        if k != "stamp_note_text" and k in wrote and v != wrote[k]:
+            new[k] = v
+    if now["stamp_note_text"] != wrote.get("stamp_note_text"):
+        own = _own_words(now["stamp_note_text"], str(wrote.get("stamp_note_text", "")), str(was.get("words", "")))
+        if own != was.get("words", ""):
+            new["stamp_note_text"] = own
+            if own:                                  # (typed while it showed: they want it, with what stands beside it now)
+                new.update({k: v for k, v in now.items() if k not in ("stamp_note_text", "stamp_font_size")})
+    return new
+
+
 def _users(scene) -> dict:
     try:
         got = json.loads(scene.get(SIGNED, "") or "{}")
@@ -772,28 +805,35 @@ def sign(scene, *_args) -> None:
     lines = credit(scene)
     if not lines:
         if SIGNED in scene:
-            for k, v in _users(scene).items():
-                setattr(r, k, v)
+            for k, v in _their_changes(scene, _users(scene)).items():
+                if k not in ("wrote", "words"):
+                    setattr(r, k, v)
             del scene[SIGNED]
         return
     if SIGNED not in scene:
-        scene[SIGNED] = json.dumps({k: list(v) if hasattr(v, "__len__") and not isinstance(v, str) else v
-                                    for k in (*_KEEP, *("use_stamp_" + x for x in _STAMPS)) for v in [getattr(r, k)]})
+        was = _text_settings(r)
         if not r.use_stamp:
             for k in _STAMPS:
                 render._set(r, "use_stamp_" + k, False)
             r.use_stamp_labels = False
             r.stamp_foreground, r.stamp_background = (1.0, 1.0, 1.0, 1.0), (0.0, 0.0, 0.0, 0.5)
-    was = _users(scene)
+    else:
+        was = _their_changes(scene, _users(scene))
+    own = []
     if was.get("use_stamp") and was.get("use_stamp_note") and was.get("stamp_note_text"):
-        lines = [str(was["stamp_note_text"]), *lines]         # (the user's own line in the picture stays above it)
+        own = [ln for ln in str(was["stamp_note_text"]).split("\n") if ln.strip()]    # (theirs stays, above ours)
     share = r.resolution_percentage / 100.0
     w, h = int(r.resolution_x * share), int(r.resolution_y * share)
-    text, px = note(lines, w, h, _logo_above(scene) * w / max(h, 1))
+    above = _logo_above(scene) * w / max(h, 1)
+    text, px = note([*own, *lines], w, h, above)
     render._set(r, "stamp_note_text", text)
     render._set(r, "stamp_font_size", px)
     render._set(r, "use_stamp_note", True)
     render._set(r, "use_stamp", True)
+    was.update(wrote=_text_settings(r), words=note(own, w, h)[0])
+    kept = json.dumps(was)
+    if scene.get(SIGNED) != kept:
+        scene[SIGNED] = kept
 
 
 # ------------------------------------------------------------------------------------------------------ handlers

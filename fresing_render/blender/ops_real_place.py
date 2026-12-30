@@ -4,7 +4,7 @@ move its square, make the place (``make_place``) and put the machine on it with 
 
 Plain functions do the work (``read_text``, ``fetch``, ``make``, ``put_at`` …): the buttons, the tour, the PC check and the
 tests call the same ones. What is open, the check picture and its square live in memory only (``S``); the project keeps the
-typed text, the size and the choices (``MAKER_FIELDS`` in props.py), nothing is remembered outside it.
+typed text, the size and the choices (``MAKER_PROPS``), nothing is remembered outside it.
 
 **The square on the check picture** is moved with no button first: press inside it and drag, press a corner or a side to make
 it larger or smaller (``frmaker.place_drag`` in the "3D View" keymap; it lets every other press pass).
@@ -18,13 +18,14 @@ import threading
 import bpy
 import numpy as np
 from bpy.app.handlers import persistent
-from bpy.props import BoolProperty, CollectionProperty, IntProperty, StringProperty
+from bpy.props import BoolProperty, CollectionProperty, EnumProperty, FloatProperty, IntProperty, StringProperty
 
 from ..core import geo, place_nl, place_picture, place_store, units
 from . import longjob
 from . import make_place as MP
 from . import maker_window
 from . import place_fetch as F
+from . import units_fields
 
 S: dict = {}                       # scene uid -> what the page shows (see ``state``)
 _H: list = []
@@ -948,6 +949,47 @@ def _on_undo(*_args) -> None:
             st.update(kept=None, looked=False, pic=None, tex=None, view=False)
         elif st["kept"] is None and said:                     # (a redo brought it back)
             st["looked"] = False
+
+
+# the page's own settings (task 0880b: they stand on ``scene.fresing.maker``)
+MAKER_PROPS = {
+    "place_text": StringProperty(
+        name="Place", default="", update=text_changed,
+        description="Where the place is: a link copied from OpenStreetMap, Google Maps, Bing or Apple Maps, or coordinates "
+                    "such as 53.5373 N 9.918 E. It is read here; nothing is sent"),
+    "place_at": StringProperty(
+        name="Picked spot", default="", options={"HIDDEN"}, description="The spot that was read: latitude, longitude"),
+    "place_width": units_fields.shown_in(FloatProperty(
+        name="Width", default=500.0, min=50.0, max=12000.0, subtype="DISTANCE", unit="LENGTH",
+        description="How far the place reaches from west to east. From 2 km on the ground is coarser and it takes minutes to "
+                    "make. Easier: drag the sides on the check picture"), "distance"),
+    "place_depth": units_fields.shown_in(FloatProperty(
+        name="Depth", default=500.0, min=50.0, max=12000.0, subtype="DISTANCE", unit="LENGTH",
+        description="How far the place reaches from south to north. Easier: drag the sides on the check picture"), "distance"),
+    "place_country": EnumProperty(
+        name="Crossings", default="AUTO",
+        description="How crossings and roundabouts look where streets meet. Each can be changed afterwards in step Roads",
+        items=[("AUTO", "By the place", "Dutch crossings in the Netherlands, plain ones elsewhere", 0),
+               ("PLAIN", "Plain", "Corners and stop lines, no country's own markings", 1),
+               ("NL", "Netherlands", "Red cycle paths and shark's teeth", 2),
+               ("DE", "Germany", "Block give-way lines", 3),
+               ("GB", "United Kingdom", "Traffic on the left", 4),
+               ("FR", "France", "Block give-way lines, red lorry strip", 5),
+               ("US", "United States", "Stop lines all round, wide corners", 6)]),
+    "place_stand": EnumProperty(
+        name="The machine stands", default="LEVEL",
+        description="How the machine stands on ground that is not flat",
+        items=[("LEVEL", "Level", "Upright, on its lowest parts", 0),
+               ("SLOPE", "With the slope", "Leaning with the ground, resting on at least three places", 1)]),
+    "place_water": EnumProperty(
+        name="Water", default="MEAN",
+        description="Where the sea stands on a Dutch shore: averages of the nearest tide gauge. Press Make it again after a change",
+        items=[("LOW", "Low", "Average low tide: the most beach", 0), ("MEAN", "Mean", "The average sea level", 1),
+               ("HIGH", "High", "Average high tide", 2), ("OWN", "Own", "A level you type", 3)]),
+    "place_level": units_fields.shown_in(FloatProperty(
+        name="Level above NAP", default=0.0, min=-5.0, max=6.0, subtype="DISTANCE", unit="LENGTH",
+        description="Where the sea stands, above the Dutch zero level (NAP). Below it is minus"), "distance"),
+}
 
 
 CLASSES = (FRESING_OT_place_page, FRESING_OT_place_paste, FRESING_OT_place_choose, FRESING_OT_place_get, FRESING_OT_place_files,

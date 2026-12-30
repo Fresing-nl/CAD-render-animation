@@ -362,6 +362,71 @@ def test_the_users_own_stamp_comes_back_whole():
     assert (r.use_stamp, r.use_stamp_note, r.stamp_note_text, r.stamp_font_size, r.use_stamp_date) == (True, True, "Concept 12", 21, True)
 
 
+def no_place(sc):
+    MT.remove(sc)
+    if MS.collection(sc) is not None:
+        MP._drop_collections([MS.collection(sc)])
+    if MW.has_workshop(sc):
+        MW.remove(sc)
+    MP.sign(sc)
+
+
+@pytest.mark.parametrize("typed", ["only their line", "in the whole text", "all replaced"])
+def test_a_stamp_changed_since_counts(typed):
+    """Task 0976h: signed with "Concept 12", then changed to "Concept 13" – 12 came back, in the picture and afterwards."""
+    sc = scene()
+    r = sc.render
+    r.use_stamp, r.use_stamp_note, r.stamp_note_text = True, True, "Concept 12"
+    make()
+    MP.sign(sc)
+    r.stamp_note_text = {"only their line": "Concept 13\n" + r.stamp_note_text.split("\n", 1)[1],
+                         "in the whole text": r.stamp_note_text.replace("12", "13"), "all replaced": "Concept 13"}[typed]
+    r.stamp_foreground = (1.0, 0.0, 0.0, 1.0)
+    for _ in range(2):
+        MP.sign(sc)
+        assert r.stamp_note_text.startswith("Concept 13\n©") and "12" not in r.stamp_note_text
+        assert r.stamp_note_text.count("OpenStreetMap") == 1
+    no_place(sc)
+    assert (r.use_stamp, r.stamp_note_text, tuple(r.stamp_foreground)) == (True, "Concept 13", (1.0, 0.0, 0.0, 1.0))
+
+
+def test_a_stamp_first_typed_or_taken_out_under_the_credit():
+    sc = scene()
+    r = sc.render
+    assert not r.use_stamp
+    make()
+    MP.sign(sc)
+    r.stamp_note_text = "Offer A – a long line that has to go round the corner of a small picture, twice even\n" + r.stamp_note_text
+    r.resolution_x, r.resolution_y = 320, 180
+    MP.sign(sc)
+    MP.sign(sc)
+    assert r.stamp_note_text.startswith("Offer A") and r.stamp_note_text.replace("\n", " ").count("twice even") == 1
+    lines = [ln for ln in r.stamp_note_text.split("\n") if "©" in ln]
+    r.stamp_note_text = r.stamp_note_text[r.stamp_note_text.index(lines[0]):]            # their line taken out again
+    MP.sign(sc)
+    assert "Offer" not in r.stamp_note_text and "OpenStreetMap" in r.stamp_note_text
+    r.stamp_note_text = ""                                                              # the credit itself cannot be left out
+    r.use_stamp = False
+    MP.sign(sc)
+    assert "OpenStreetMap" in r.stamp_note_text and r.use_stamp
+    no_place(sc)
+    assert r.stamp_note_text == "" and not r.use_stamp and MP.SIGNED not in sc
+
+
+def test_a_place_over_a_beach():
+    """0873a's beach goes with everything of it when a place is made over it, and a beach over a place is no place."""
+    from fresing_render.blender import maker_coast
+    sc = scene()
+    make("port", 300.0)
+    no_place(sc)
+    crane()
+    maker_coast.set_up_test(sc)
+    assert not MP.stands(sc) and MP.credit(sc) == []
+    beach = maker_coast._collection(sc).name
+    make("port", 300.0)
+    assert MP.stands(sc) and maker_coast.current(sc) is None and beach not in bpy.data.collections
+
+
 def test_an_own_terrain_afterwards_is_no_place():
     sc = scene()
     make()

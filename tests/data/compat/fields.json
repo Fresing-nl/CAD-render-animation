@@ -8835,13 +8835,13 @@
   },
   "FRMaker.interchange_follow": {
    "default": false,
-   "file": "blender/props.py",
+   "file": "blender/ops_maker_roads.py",
    "kind": "derived",
    "type": "BOOLEAN"
   },
   "FRMaker.interchange_form": {
    "default": "DIAMOND",
-   "file": "blender/props.py",
+   "file": "blender/ops_maker_roads.py",
    "items": {
     "CLOVERLEAF": 2,
     "DIAMOND": 0,
@@ -8852,13 +8852,13 @@
   },
   "FRMaker.interchange_height": {
    "default": 0.0,
-   "file": "blender/props.py",
+   "file": "blender/ops_maker_roads.py",
    "kind": "derived",
    "type": "FLOAT"
   },
   "FRMaker.interchange_speed": {
    "default": "S80",
-   "file": "blender/props.py",
+   "file": "blender/ops_maker_roads.py",
    "items": {
     "S100": 1,
     "S120": 2,
@@ -8869,7 +8869,7 @@
   },
   "FRMaker.interchange_turn": {
    "default": 0.0,
-   "file": "blender/props.py",
+   "file": "blender/ops_maker_roads.py",
    "kind": "derived",
    "type": "FLOAT"
   },
@@ -9165,13 +9165,13 @@
   },
   "FRMaker.place_at": {
    "default": "",
-   "file": "blender/props.py",
+   "file": "blender/ops_real_place.py",
    "kind": "choice",
    "type": "STRING"
   },
   "FRMaker.place_country": {
    "default": "AUTO",
-   "file": "blender/props.py",
+   "file": "blender/ops_real_place.py",
    "items": {
     "AUTO": 0,
     "DE": 3,
@@ -9186,19 +9186,19 @@
   },
   "FRMaker.place_depth": {
    "default": 500.0,
-   "file": "blender/props.py",
+   "file": "blender/ops_real_place.py",
    "kind": "choice",
    "type": "FLOAT"
   },
   "FRMaker.place_level": {
    "default": 0.0,
-   "file": "blender/props.py",
+   "file": "blender/ops_real_place.py",
    "kind": "choice",
    "type": "FLOAT"
   },
   "FRMaker.place_stand": {
    "default": "LEVEL",
-   "file": "blender/props.py",
+   "file": "blender/ops_real_place.py",
    "items": {
     "LEVEL": 0,
     "SLOPE": 1
@@ -9208,13 +9208,13 @@
   },
   "FRMaker.place_text": {
    "default": "",
-   "file": "blender/props.py",
+   "file": "blender/ops_real_place.py",
    "kind": "choice",
    "type": "STRING"
   },
   "FRMaker.place_water": {
    "default": "MEAN",
-   "file": "blender/props.py",
+   "file": "blender/ops_real_place.py",
    "items": {
     "HIGH": 2,
     "LOW": 0,
@@ -9226,7 +9226,7 @@
   },
   "FRMaker.place_width": {
    "default": 500.0,
-   "file": "blender/props.py",
+   "file": "blender/ops_real_place.py",
    "kind": "choice",
    "type": "FLOAT"
   },
@@ -20619,6 +20619,7 @@
    "files": [
     "blender/anim_bars.py",
     "blender/models_listing.py",
+    "blender/open_check_run.py",
     "blender/sea_settings.py",
     "core/compat.py",
     "core/compat_fields.py"
