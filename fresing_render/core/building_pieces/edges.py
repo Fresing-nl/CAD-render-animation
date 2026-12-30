@@ -6,7 +6,7 @@ from __future__ import annotations
 import math
 
 from .. import building_shape as S
-from . import WHAT, find
+from . import WHAT, find, roof_parts as RP
 from .shell import free
 
 TRIM = ("trim", "{trim}")
@@ -89,6 +89,9 @@ def e_gutter(sh, c, i, E, ze, left, right, look=GUTTER) -> None:
         c.gutter[i] = (o, z - r)
     if not sh.near:
         return
+    if RP.close(sh):
+        RP.gutter(sh, i, E, o, z, left, right, look)
+        return
     if sh.full:
         n = 6
         skin = [(o - r * math.cos(math.pi * k / n), z - r * math.sin(math.pi * k / n)) for k in range(n + 1)]
@@ -141,6 +144,8 @@ def e_box(sh, c, i, E, ze, left, right) -> None:
         sh.sweep(i, prof[:5], BOARD, left=left, right=right, closed=False)
         sh.sweep(i, prof[4:], LEAD, left=left, right=right, closed=False)
     _ends(sh, i, [*prof, (0.0, zt - .09 if sh.full else zt)], left, right, BOARD)
+    if RP.close(sh):
+        RP.box_details(sh, c, i, E, o, zt, zb)
 
 
 def e_cornice(sh, c, i, E, ze, left, right) -> None:
@@ -155,6 +160,8 @@ def e_cornice(sh, c, i, E, ze, left, right) -> None:
     l2, r2 = (left if left == "mitre" else min(left, .06)), (right if right == "mitre" else min(right, .06))
     sh.tag("eaves", sh.p.id)
     _moulding(sh, i, o, zt, h, l2, r2)
+    if RP.close(sh):
+        e_gutter(sh, c, i, o, zt - c.lift, l2, r2)
 
 
 def e_brackets(sh, c, i, E, ze, left, right) -> None:
@@ -265,6 +272,12 @@ def downpipes(sh, c, blocked) -> None:
     for i, (o, z) in sorted(c.gutter.items()):
         L = sh.n[i]
         if L < 2.2 or sh.role[i] in ("party", "joint"):
+            continue
+        if RP.close(sh):
+            x = RP.outlet(sh, i)
+            if x is not None:
+                sh.tag("downpipe", f"{sh.p.id}/{i}")
+                RP.pipe(sh, i, x, o, z, look, word == "square")
             continue
         for x in (.14, L - .14, .3, L - .3):
             if not any(a - .07 < x < b + .07 for a, b, _z0, _z1 in blocked.get(i, ())):
