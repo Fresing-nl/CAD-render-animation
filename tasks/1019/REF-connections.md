@@ -1891,3 +1891,63 @@ M `bodies/fifth_wheel.py` 50–52, 100–110 and B `truck_rig.py` 49–59. The f
 
 The lower two probes at z −18 have no leads. Do not count this unit and the simple truck silencer as successive treatment stages. The installed model has the latter. The former shows the missing connections a truck installation would need.
 
+
+## Steering across the axle sets
+
+**Worked out** with the B flat trucks in the shaft table and the same 0.1/m left curve as the tractor example. B `core/vehicle_rig.py` 153–163 uses the mean station of the unsteered axles as the turning line. Steering is calculated at the wheel centre after it swings round the inclined pin, lines 228–241. Read each cell in degrees left wheel / right wheel, counting axles from the front. All omitted axles have 0/0. These are geometric demands, not certified lock limits.
+
+|B set|Turning line x|First steering axle|Second front|Steered pusher or tag|
+|---|---:|---|---|---|
+|4x2|−5150|29.33/25.42|—|—|
+|4x4|−4900|28.13/24.34|—|—|
+|6x2|−4885|28.06/24.27|—|—|
+|6x2_steered|−4200|24.62/21.19|—|3 · −8.52/−7.19|
+|6x2_pusher|−5150|29.33/25.42|—|2 · 8.52/7.19|
+|6x4|−4885|28.06/24.27|—|—|
+|6x6|−4885|28.06/24.27|—|—|
+|8x2|−5785|32.26/28.10|22.47/19.28|—|
+|8x4|−5785|32.26/28.10|22.47/19.28|—|
+|8x4_three|−4385|25.57/22.03|—|4 · −12.67/−10.72|
+|8x4_pusher|−4885|28.06/24.27|—|2 · 12.67/10.72|
+|10x4|−4985|28.54/24.71|18.07/15.43|5 · −12.67/−10.72|
+|8x6|−5285|29.97/26.00|19.75/16.89|—|
+|8x8|−5135|29.26/25.36|18.91/16.16|—|
+|10x8|−5135|29.26/25.36|18.91/16.16|5 · −12.67/−10.72|
+|4x2 independent|−5150|29.26/25.48|—|—|
+
+B `truck_rig.py` 37–44, `core/vehicle_rig.py` 688–755. Include the rack parts in the plan. On the independent front, the **outer** balls stay on the uprights. The two **inner** tie centres want to move left 167 and 141, while the averaged rack slides 154. Distances from the corresponding moved rack points are 14.6 / 14.2 at normal height, 15.7 / 15.5 with both wheels down 100, 15.5 / 15.0 up 90. For a common rack, both inner balls should follow the same stroke. Solve the steering angles from that stroke with the upright position at the current ride height.
+
+## Evidence and limits
+
+- **Opened** means read in the linked repository revision. [M vehicle files](https://github.com/Fresing-nl/CAD-render-animation/tree/497ed1621/fresing_render/core/vehicles) · [A drive files](https://github.com/Fresing-nl/CAD-render-animation/tree/7e86ea74f/fresing_render/core/vehicles/drivelines) · [B chassis files](https://github.com/Fresing-nl/CAD-render-animation/tree/45445612d/fresing_render/core/vehicles/chassis). Same filenames can mean different parts. A is `claude/clever-cerf-oazsuk`, B is `claude/modest-gauss-jo8um1`. No combined truck was available at these revisions.
+- **Worked out** covers measurements from drawings, geometry and joint arithmetic, plus the functional paths inferred from component names and engineering principles. **Search** figures have their own note under sizes. **Guess** covers unmarked service assignments, plausible missing fittings, visibility and effort. A line ending inside a casting cannot prove a drilled passage. A missing target means absent in the inspected assembly, not absent in every catalogue option.
+- **Not proved.** No manufacturer-specific plumbing diagrams, allowable shaft angles, spline engagement, hose bend radii, pressure, torque capacity, complete swept clearances, loaded stress or film/export comparison. A motion sample can expose a collision and cannot certify clearance between samples. No tests run. Numerical readings use the existing drawing and placement functions in memory. Whole Close-up is the reference. Reduced levels intentionally omit parts. Individual ranges, mirrored or repeated installations and changed options are sampled as identified, without a Cartesian product of every possible build.
+- **Task setting in the brief** · GPT-6.3 Astra · High. High effort was warranted for the placement and travel measurements. In particular, reading the leads before the final motor translation gave a false fault on E, corrected here using the placed parts.
+
+## Build priorities
+
+**Guess** for a visible underframe or tilted cab. H = obvious, M = visible when looking for it, L = usually hidden. Game assumes normal road camera and moving wheels, with the noted exceptions. Effort per item for one implementer including local verification, assuming shared attachment definitions. S ≈ half to one day, M ≈ 2–3 days, L ≈ 4–7 days, XL more than a week. Rows share work. File and line evidence is in the readings above.
+
+|Fault to address|File and line|Arm's length|5 m|Game|Effort|
+|---|---|:---:|:---:|:---:|:---:|
+|Tyres through plastic guards from 40 up|B chassis/guards.py 31–45, 59–65|H|H|H|M|
+|Fan blades and ring in hoses, including electric ring|A drivelines/cooling.py 73–94, electric.py 202|H|M|L|L|
+|Shaft slide, fixed forks and tilted flange faces|A drivelines/shafts.py 44–56, B chassis/_steel.py 267–282, core/vehicle_rig.py 649–686|H|M|H|XL|
+|Through output missing on A, transfer routing and 5–20 mm face errors|A truck_drive.py 217–229, B chassis/axle.py 52–60, 189–210, driven.py 74–79, 148–176|H|M|M|L|
+|Rods lose their eyes, packs and rocker move separately|B chassis/springs.py 73–108, 186–200, 325–455, core/vehicle_rig.py 649–686|H|M|H|XL|
+|Front bag above seat, rear pistons pass plates|B chassis/axle.py 67–78, springs.py 240–248, 263–306, _steel.py 166–181|H|M|M|M|
+|Dampers pull apart, struts skew, height linkage fixed|B chassis/_steel.py 207–215, springs.py 203–218, 471–504|H|M|M|L|
+|Fixed steering gear, drag and cross rod share motion, missing relay and rack errors|B chassis/axle.py 133–152, springs.py 543–555, core/vehicle_rig.py 688–778|H|M|H|XL|
+|Cab lines stretch, spring mounts jump and cylinder lacks stroke|M cab_kit.py 903–933, 980–1006, 1438–1473|H|H|H tilted|L|
+|Orange leads open or on gear case, axle cooling skipped|A truck_drive.py 217–237, drivelines/electric.py 87, 165, 214, 247–260, B chassis/driven.py 138–141|H|H|M|L|
+|Traction packs, fuel cell rack and thermal circuits lack onward feeds|M chassis/on_frame.py 163–164, behind_cab.py 147–157, A drivelines/electric.py 150–167, 202–214|H|H|M|L|
+|Exhaust absent or joined to bend, no complete treatment route|A truck_drive.py 197–210, drivelines/exhaust_run.py 19–21, M chassis/on_frame.py 212–218, behind_cab.py 44|H|H|M|L|
+|Air cleaner duct, charge necks, thermostat, vent and retarder water|A drivelines/inline.py 409–413, 470–474, cooling.py 73–94, gears.py 144|H|M|L|L|
+|Brake hoses and ABS wires cut steel or stay behind, no air distribution|M chassis/rails.py 157–187, B chassis/axle.py 95–129, driven.py 94–110|H|M|M|XL|
+|No crank to road speed coupling, locks or retarder response|A parts.py 292–297, drivelines/gears.py 52–59, B core/vehicle_rig.py 813–836|H|M|H|L|
+|16 belt crosses itself, fan drive missing, pulley lips rub|A drivelines/inline.py 444–479, _draw.py 227–232, 248–290|H|L|L|M|
+|PTO pump hoses end free, steering and hub assist lack feeds|A drivelines/gears.py 236–247, B chassis/axle.py 152, driven.py 190–202|H|M|M|L|
+|Fuel, gas, urea and leak-off lines do not form circuits|M chassis/on_frame.py 76–77, 142, 315, A drivelines/inline.py 329, 367–369|H|M|L|L|
+|Starter, alternator, grounds, controller plugs and rear lights open|A drivelines/inline.py 418–435, M chassis/on_frame.py 114, at_rear.py 28|H|L|L|L|
+|Tail lift and fifth wheel controls, grease and trailer jumpers|M chassis/tail_lift.py 106–134, bodies/fifth_wheel.py 50–52, 100–110|H|M|M|L|
+|Review body space and sheet variants before resizing|M chassis/on_frame.py 17, 394–398, B chassis/springs.py 44, 67, 345, A drivelines/gears.py 19, inline.py 44–50|M|M|L|M|
