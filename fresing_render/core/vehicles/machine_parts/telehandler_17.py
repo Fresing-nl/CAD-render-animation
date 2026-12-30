@@ -18,7 +18,7 @@ from .forklift_35 import named
 
 LOOK = "telehandler_17"
 WEARS = (LOOK, "tele_turning")          # the looks that have its wheels, axles and lamps
-MOST = {"body": (48000, 10500, 1250), "cab": (47000, 10300, 1300), "wheel": (7500, 1800, 130), "axle": (3400, 420, 30), "outer": (11800, 2900, 200), "inner": (5200, 900, 60), "head": (8200, 2100, 90),
+MOST = {"body": (48000, 10500, 1250), "cab": (47000, 9300, 1300), "wheel": (7500, 1650, 130), "axle": (3400, 420, 30), "outer": (11800, 2700, 200), "inner": (5200, 900, 60), "head": (8200, 2000, 90),
         "carriage": (7800, 1900, 160), "forks": (5400, 1500, 60), "leg": (5200, 1500, 110), "lamp": (1300, 330, 40), "sign": (420, 420, 0)}
 FLOOR = {"close": 160, "near": 60, "light": 24}
 WB, FACE, REAR, WIDE, TOP, NOSE = 2.75, 1.94, -4.325, 2.44, 2.69, 1.0                     # as drawn
@@ -49,7 +49,9 @@ def group(name: str, level: str) -> Model:
 def thin(parts: list, level: str, kind: str) -> list:
     from .. import machine_kit as K
     with kit.at_level("light" if level == "light" else "near"), kit.flats_keep():
-        return K.fewer(parts, MOST[kind][("close", "near", "light").index(level)], FLOOR[level])
+        whole = [p for p in parts if p.name == "BOOM"]                                                  # (a box with a wall inside and out: thinned, the one comes through the other)
+        parts = [p for p in parts if p.name != "BOOM"]
+        return whole + K.fewer(parts, MOST[kind][("close", "near", "light").index(level)] - kit.triangles(whole), FLOOR[level])
 
 
 class Fit:
@@ -390,12 +392,12 @@ def _tube(T, v, S, k, n, mat):
     (w, h, off, s0, s1), r = S[k], [.075 - .036 * k / (n - 1)] * 2 + [.040 - .018 * k / (n - 1)] * 2
     mid = T.AXIS + off
     box = lambda g: [(-w + g, mid - h + g), (w - g, mid - h + g), (w - g, mid + h - g), (-w + g, mid + h - g)]                      # noqa: E731
-    o = T.soft(box(0), r, 5.0 if T.close() or not k else 8.0)
+    o = T.soft(box(0), r, 5.0 if T.close() else 11.0 if not k else 15.0)
     if k == 0:
         s0 = -.10
     if T.light():
         return [T.slab("BOOM", mat, o, kit.FRONT, s0, s1, 0)]
-    bore, cuts = T.soft(box(I.WALL), [max(q - I.WALL, .008) for q in r], 9.0 if T.close() else 15.0), I.slots(S, T.AXIS, k)
+    bore, cuts = T.soft(box(I.WALL), [max(q - I.WALL, .008) for q in r], 9.0 if T.close() else 22.5), I.slots(S, T.AXIS, k)
     nose, heel = [c for c in cuts if c[1] == s1], [c for c in cuts if c[1] != s1]
     a, b = max([c[1] for c in heel], default=s0), min([c[0] for c in nose], default=s1)
     ps = [T.slab("BOOM", mat, o, kit.FRONT, a, b, 0 if nose else .0025, holes=[bore], seg=1)]

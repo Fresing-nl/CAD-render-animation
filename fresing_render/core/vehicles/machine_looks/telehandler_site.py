@@ -304,7 +304,7 @@ def traction_tyre():
             fall = lambda v: .10 * b * (abs(v) / b) ** 2.6                                                              # noqa: E731
             H = R - .322
             half_ = [(.322, b * .78), (.352, b * .865), (.322 + .3 * H, b * .97), (.322 + .55 * H, b), (.322 + .82 * H, b * .955)] + [(R - .040 - fall(v * b), v * b) for v in (.86, .45)]
-            ps[0] = _kit._revolved("TYRE", "solid_rubber", [(r, -y) for r, y in half_] + half_[::-1], 36, 50)
+            ps[0] = _kit._revolved("TYRE", "solid_rubber", [(r, -y) for r, y in half_] + half_[::-1], 30, 50)
             for o in ([lug[k] for k in (0, 2, 3, 4, 5, 6)], [other[k] for k in (0, 1, 2, 3, 4, 6)]):
                 q = _kit.slab("TYRE BLOCK", "solid_rubber", np.array(o) * [P, b], FLAT, -.012, .040, 0)
                 q.T = q.T[~(q.V[q.T][:, :, 2] < -.0119).all(1)]
@@ -347,7 +347,7 @@ def rim_24():
 
 def _mudguard(x0, a0, a1, end=.030):
     """A black guard over a wheel: a bent sheet with rolled edges, its ends drawn out."""
-    a = np.radians(np.linspace(a0, a1, 34 if close() else 20 if not light() else 7))
+    a = np.radians(np.linspace(a0, a1, 40 if close() else 20 if not light() else 7))
     r = .698 + np.where(np.degrees(a) > (a0 + a1) / 2, end, .030) * ease((np.abs(np.degrees(a) - (a0 + a1) / 2) - abs(a1 - a0) / 2 + 30) / 60)
     P = np.stack([x0 + r * np.cos(a), 0 * a, R + r * np.sin(a)], 1)
     out = np.stack([np.cos(a), 0 * a, np.sin(a)], 1)
@@ -593,14 +593,14 @@ def shell(m, pose):
         m.parts.append(rbox("ROOF BAR", "blackpaint", (.028, .74, .050), (x, MID - .01, 2.640), .008, 1))
     # a rail to hold on to, left of the door and behind it
     m.parts += [tube("GRIP", "rubber", bent([(-2.215, _wall(1.92) - .01, 1.905), (-2.185, _wall(1.95) + .055, 1.96), (-2.075, _wall(2.35) + .055, 2.30), (-2.090, _wall(2.4) - .01, 2.385)], .04), .013, 12)]
-    m.parts += [tube("GRAB RAIL", "blackpaint", bent([(-.700, _wall(1.26) - .01, 1.262), (-.672, _wall(1.3) + .055, 1.300), (-.622, _wall(1.5) + .055, 1.500), (-.636, _wall(1.7) + .055, 1.700), (-.678, _wall(1.86) + .055, 1.852), (-.706, _wall(1.88) - .01, 1.878)], .035), .014, 14)]
+    m.parts += [tube("GRAB RAIL", "blackpaint", bent([(-.700, _wall(1.26) - .01, 1.262), (-.672, _wall(1.3) + .055, 1.300), (-.622, _wall(1.5) + .055, 1.500), (-.636, _wall(1.7) + .055, 1.700), (-.678, _wall(1.86) + .055, 1.852), (-.706, _wall(1.88) - .01, 1.878)], .035), .014, 14 if close() else 6)]
 
 
 def pane_in(name, outline, *a, **k):
     """``machine_kit.pane_in``, close up with the bends of its edge in steps of .25 mm: three rings of rubber follow each point."""
-    if close():
-        q = max(_cross(outline).simplify(.0005).to_polygons(), key=len)
-        outline, k = (q, {**k, "fine": True}) if len(q) < len(outline) else (outline, k)
+    if not light():
+        q = max(_cross(outline).simplify(.0005 if close() else .0025).to_polygons(), key=len)
+        outline, k = (q, {**k, "fine": True} if close() else k) if len(q) < len(outline) else (outline, k)
     ps = _kit.pane_in(name, outline, *a, **k)
     for p in ps:                                                                                                          # the black print: only the face one sees through the glass from both sides
         if p.name.endswith(" PRINT") and close():
@@ -617,7 +617,7 @@ def panes(m, pose):
     D = soft(DOOR, DOOR_R)
     up, low = soft(UPPER, UPPER_R), soft(LOWER, LOWER_R)
     left = [laid(sheet("CAB DOOR", "blackpaint", _cross(seen_left(D)) - _cross(seen_left(up)) - _cross(seen_left(low)), FLAT, -.045, .006, .011), P)]
-    left.append(laid(slab("DOOR SEAL", "seal", seen_left(grown(D, .012)), FLAT, -.056, -.044, 0, holes=[seen_left(grown(D, -.022))]), P))
+    left += few(laid(slab("DOOR SEAL", "seal", seen_left(grown(D, .012)), FLAT, -.056, -.044, 0, holes=[seen_left(grown(D, -.022))]), P))
     V = left_plane(-.006)
     left += pane_in("DOOR PANE", seen_left(up), V, rubber=.013, deep=.022) + pane_in("DOOR PANE", seen_left(low), V, rubber=.013, deep=.022)
     # handle in its dish, hinges on the middle post
@@ -626,7 +626,7 @@ def panes(m, pose):
              laid(slab("DOOR HANDLE LEVER", "greypaint", seen_left(soft([(hx + .020, hz + .060), (hx - .002, hz - .070), (hx - .028, hz - .066), (hx - .016, hz + .060)], .010)), FLAT, .012, .026, .005), P)]
     left += few(laid(revolve("LOCK", "zinc", [(0, .006), (.007, .006), (.009, .003), (.009, 0)], 14, "z").moved(t=(-hx + .012, hz - 1.20 + .108, .006)), P))
     for z in (2.535, 1.845, 1.250):
-        left.append(laid(slab("DOOR HINGE", "blackpaint", seen_left(rounded([(-1.632, z - .050), (-1.632, z + .050), (-1.712, z + .050), (-1.712, z - .050)], .012, 2)), FLAT, .002, .020, .005, seg=1), P))
+        left.append(laid(slab("DOOR HINGE", "blackpaint", seen_left(rounded([(-1.632, z - .050), (-1.632, z + .050), (-1.712, z + .050), (-1.712, z - .050)], .012, 2)), FLAT, .002, .020, .005 if close() else 0, seg=1), P))
         left += seen(laid(tube("DOOR HINGE", "blackpaint", [(1.672, z - 1.20 - .060, .018), (1.672, z - 1.20 + .060, .018)], .013, 14), P))
         left += few([laid(q, P) for u in (1.645, 1.700) for v in (-.028, .028) for q in bolt((u, z - 1.20 + v, .020), (0, 0, 1), .008, washer=False)])
     for p in left:
@@ -957,7 +957,7 @@ def head(m, pose):
         ps += both([slab("FORK", "chassis", prof, SIDE, y - w, y + w, 0, n)])
     else:
         plan = rounded([(F0 - .1, y - w), (FACE + 1.10, y - w), (FACE + 1.202, y - .036), (FACE + 1.202, y + .036), (FACE + 1.10, y + w), (F0 - .1, y + w)], [0, .10, .022, .022, .10, 0], 8)
-        f = meet(ext(prof, SIDE, y - w, y + w, 0), ext(plan, TOP, -1, 2, 0), .0055)
+        f = meet(ext(prof, SIDE, y - w, y + w, 0), ext(plan, TOP, -1, 2, 0), .0075)
         eye = less(rod((1.856, y - w + .006, .548), (1.856, y + w - .006, .548), .056, .005), rod((1.856, y - 1, .548), (1.856, y + 1, .548), .033, 0), .003)
         f = join(f, eye, .016)
         f = less(f, rod((1.856, y - 1, .548), (1.856, y + 1, .548), .033, 0), .002)
@@ -1053,7 +1053,7 @@ def _true(p, least=.72):
 
 def lean(p, least=250, body=(.0002, 2.5), rest=(.0004, 4.5)):
     """A finished piece without the triangles that neither its shape (.3 mm) nor its shine needs: they pay for what one does see."""
-    if p is None or len(p.T) < least or p.uv is not None or p.name.startswith(("FORK", "HEAD")):       # (black and glossy: their light shows every step)
+    if p is None or len(p.T) < least or p.uv is not None or p.name.startswith(("FORK", "HEAD")) or p.name == "TANK":       # (black and glossy: their light shows every step)
         return p
     if p.name in ("CAB", "CAB SKIRT", "MIRROR"):
         most = {"CAB": 12600, "MIRROR": 760}.get(p.name, 2500)

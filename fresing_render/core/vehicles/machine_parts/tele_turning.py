@@ -12,11 +12,11 @@ from ..machine_arm import Node, Put, Ram, Rig, hose  # noqa: F401
 from ..machine_frame import Legs, Mount, Move, Number, Plan, Shape, Body
 from . import telehandler_17 as T17
 from ._kit import math
-from ._lift import FRONT, SIDE, TOP, K, Lamp, badge, bolt, boxy, cover, cross, drawn, few, prism, rbox, rect, rounded, seam, signs, slab, solid, tube, turned, vents  # noqa: F401
+from ._lift import FRONT, SIDE, TOP, K, Lamp, badge, bolt, boxy, cover, cross, drawn, few, prism, rect, rounded, seam, signs, solid, tube, turned, vents  # noqa: F401
 
 LOOK = "tele_turning"
 UP, AHEAD = .36, 1.48                   # the site cab stands this much higher here; its front is this far ahead of the ring's middle
-MOST = {"upper": (32500, 5500, 1350), "lower": (34500, 5500, 1350), "beam": (2600, 1300, 80)}
+MOST = {"upper": (32500, 4900, 1350), "lower": (34500, 4900, 1350), "beam": (2600, 1300, 80)}
 END0, END1 = .685, 1.105                # the crossed legs' housing: from here to here ahead of the front axle
 PIVOT, HIGH0 = .52, .59                 # a leg's pin: this far on the other side, this high
 ROOT, BOX = -.20, 1.49                  # its box, from the pin
@@ -65,7 +65,19 @@ def mounts(v) -> dict:
 def shell(*args, h=.009, **kw):
     """``_lift.shell``; from some way off its skin is not evened (that took 40 s): its shine is the true one all the same."""
     from . import _lift
-    return _lift.shell(*args, h=h, **kw) if K.close() else _lift.shell(*args, h=max(h, .016), even=0, **{"tol": 2.4, **kw})
+    return _lift.shell(*args, h=h, **kw) if K.close() else _lift.shell(*args, h=max(h, .016), even=0, **{"tol": 3.4, **kw})
+
+
+def slab(name, mat, outline, frame, w0, w1, r=.003, holes=(), **kw):
+    """``machine_kit.slab``; from some way off without the rounding of its edges, its bends in steps of 1 mm: then nothing has to be thinned, which spoils a thin plate."""
+    if K.close() or K.light():
+        return K.slab(name, mat, outline, frame, w0, w1, r, holes=holes, **kw)
+    plain = lambda o: max(cross(o).simplify(.0010).to_polygons(), key=len)                                                    # noqa: E731
+    return K.slab(name, mat, plain(outline), frame, w0, w1, 0, holes=[plain(h)[::-1] for h in holes], **kw)
+
+
+def rbox(name, mat, size, at=(0, 0, 0), r=.01, seg=2, **kw):
+    return K.rbox(name, mat, size, at, *((r, seg) if K.close() or K.light() else (0, 0)), **kw)
 
 
 def leaned(fn):
@@ -133,7 +145,7 @@ def housing(m, v, s, wb):
         return
     xo, to = X(END1), (s, 0, 0)
     m.add([p for p in vents((X(END1 - .018), 0, 1.125), to, (0, 1, 0), .70, .19, 9 if m.close else 5)])
-    for y, z, r in ((PIVOT, HIGH0, .072), (RAM[0], RAM[1], .042)):
+    for y, z, r in ((PIVOT, HIGH0, .072), (RAM[0], RAM[1], .042))[:2 if m.close else 1]:
         for q in (1, -1):
             ring = turned("PIVOT BOSS", "body", [(.040 if r > .05 else .022, 0), (.040 if r > .05 else .022, .012), (r - .005, .012), (r, .007), (r, 0)], 32 if m.close else 18)
             m.add(ring.moved(np.array([[0, s, 0], [-s, 0, 0], [0, 0, 1.0]]), (xo - s * .001, q * y, z)))
@@ -181,13 +193,13 @@ def chassis(m, v):
         m.add(rbox("TANK BRACKET", "chassis", (x1 - x0 - .30, y0 - .39, .10), ((x0 + x1) / 2, q * (y0 + .41) / 2, 1.20), .006, 1))
     if m.near:
         for k, h in enumerate((.42, .70)):
-            m.add(rbox("STEP", "zinc", (.40, .165, .020), (x1 - .41, W - .098, h), .004, 1), *(rbox("STEP EDGE", "zinc", (.38, .008, .030), (x1 - .41, W - y, h), .002, 1) for y in (.022, .175)))
+            m.add(rbox("STEP", "zinc", (.40, .165, .020), (x1 - .41, W - .098, h), .004, 1), *few([rbox("STEP EDGE", "zinc", (.38, .008, .030), (x1 - .41, W - y, h), .002, 1) for y in (.022, .175)]))
         xs = x0 + .13
         m.add(tube("FILLER CAP", "black", [(x0 + .17, W - .014, .98), (x0 + .17, W + .020, .98)], [.052, .046], 28 if m.close else 14))
         lid = rounded([(xs, .50), (x1 - .16, .50), (x1 - .075, 1.02), (x1 - .075, 1.27), (xs - .055, 1.27), (xs - .055, 1.02)], .03, n)
         m.add(cover("SIDE LID", "body", lid, W, -1, .007, .003))
         for h in (.62, 1.10):
-            m.add(K.hinge((xs - .055 + .004, -W - .004, h), (0, 0, 1), (0, -1, 0)))
+            m.add(*few(K.hinge((xs - .055 + .004, -W - .004, h), (0, 0, 1), (0, -1, 0))))
         m.add(slab("LATCH", "black", rect(-.03, -.045, .03, .045, .012, 4) + [x1 - .17, 1.12], SIDE, -W - .012, -W + .002, .003))
         signs(m, [(f"FR {code(v)}", .115, ((x0 + x1) / 2 + .02, W, 1.19), (0, 1, 0)), (f"FR {code(v)}", .115, ((x0 + x1) / 2, -W - .008, 1.17), (0, -1, 0)), ("warn", .085, (x0 + .30, W, .80), (0, 1, 0))])
     for x, s in ((0.0, 1), (-wb, -1)):
@@ -381,7 +393,7 @@ def leg(m, v):
     ps = slab("LEG BOX" if v.part == 0 else "LEG BEAM", mat, o, XZ, a, b, .003, holes=ring if m.near and v.part < 2 else ())
     m.add(ps)
     if v.part == 0:
-        m.add(turned("LEG BOSS", mat, [(.041, -w / 2 - .012), (.041, w / 2 + .012), (.088, w / 2 + .012), (.088, -w / 2 - .012), (.041, -w / 2 - .012)], 32 if m.close else 14).moved(ACROSS))
+        m.add(turned("LEG BOSS", mat, [(.041, -w / 2 - .012), (.041, w / 2 + .012), (.088, w / 2 + .012), (.088, -w / 2 - .012), (.041, -w / 2 - .012)], 32 if m.close else 10).moved(ACROSS))
         if m.near:
             c = slab("LEG COLLAR", mat, K.grown(co, .010), XZ, b - .10, b, .003 if m.close else 0, holes=[K.grown(co, -.002)] if m.close else (), seg=1)
             m.add(c)

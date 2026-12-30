@@ -6,6 +6,7 @@ import manifold3d as m3
 import numpy as np
 import pytest
 import machine_hits as TS
+from test_machine_hose_ends import loose
 from test_machine_telescopes import SITE, TT, TURNING, lay
 
 from fresing_render.core.vehicles import machine_frame as F, modular as M
@@ -107,3 +108,39 @@ def test_the_stabilisers_sole_reaches_under_both_its_ears():
 def test_the_solids_the_room_is_measured_with_are_solids():
     a = m3.Manifold.cube([1, 1, 1])
     assert abs((a ^ a.translate([.5, 0, 0])).volume() - .5) < 1e-6 and math.isclose(a.volume(), 1.0)
+
+
+@pytest.mark.parametrize("i, out", (("site_17m", 0.0), ("site_12m", .6), ("rotating_16m", .6), ("rotating_30m", 0.0)))
+def test_every_hose_ends_on_something(i, out):
+    m = {q.id: q for q in F.FRAME.layout(F.starts()[i][1]).rig.moves}
+    assert not loose(i, {"to_raise": m["raise"].share(.3), "to_extend": m["extend"].share(out)})
+
+
+@pytest.mark.parametrize("i", SITE)
+def test_the_pads_rub_where_they_stand(i):
+    """The lane on a section's flank lies from the pad's place with the boom out to its place with it in, thinner than the play beside the pad."""
+    q = lay(i)
+    S = T17.sections(T17._V(next(p.v for p in q.pieces() if p.module.id == "tele17_outer")), int(q.v("arm").sections))
+    for k in range(1, len(S)):
+        w, _h, _o, s0, _s1 = S[k]
+        lane = [p for p in T17.lanes(T, S, k) if p.name == "RUB LANE"]
+        assert lane and max(np.abs(p.V[:, 1]).max() for p in lane) - w < I.PAD
+        x = np.concatenate([p.V[:, 0] for p in lane])
+        assert x.min() > s0 and abs(x.max() - S[k - 1][4]) < .02 and np.ptp(x) > .5 * (S[k - 1][4] - s0)
+
+
+def test_the_steel_box_keeps_its_wall_from_some_way_off():
+    """Thinned with the rest, a section's inner skin came out through the outer one: the chains then "stood in the steel"."""
+    for pc in lay("site_17m").pieces():
+        if pc.module.id in ("tele17_outer", "tele17_inner"):
+            vol = [sum(TS.solid(p).volume() for p in M.model_of(pc, level, False, F.BUDGET).parts if p.name == "BOOM") for level in ("close", "near")]
+            assert abs(vol[1] / vol[0] - 1) < .03, (pc.node, vol)
+
+
+@pytest.mark.parametrize("i", TURNING[:2])
+def test_a_shoes_sole_is_what_stands_on_the_ground(i):
+    feet = [M.placed(M.model_of(pc, "near", False, F.BUDGET), pc) for pc in lay(i, to_legs=100.0).pieces() if pc.module.id == "cross_foot"]
+    assert len(feet) == 4
+    for f in feet:
+        low = {n: min(p.V[:, 2].min() for p in f.parts if p.name == n) for n in ("FOOT SOLE", "FOOT PLATE")}
+        assert abs(low["FOOT SOLE"]) < .002 and .010 < low["FOOT PLATE"] - low["FOOT SOLE"] < .020
