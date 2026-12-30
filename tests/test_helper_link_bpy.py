@@ -208,6 +208,54 @@ def test_busy(link, crane, monkeypatch):
     assert not ask(r, "find_parts", words="boom")["error"]                  # reading goes on
 
 
+def test_what_the_app_is_busy_with(link, crane, monkeypatch):
+    from types import SimpleNamespace as N
+
+    from fresing_render.blender import hover, ops_add_drag
+    assert helper_link.busy(crane) == ""
+    ob = N(mode="OBJECT")
+    win = N(modal_operators=[N(bl_idname="FRESING_OT_add_drag")], view_layer=N(objects=N(active=ob)))
+    monkeypatch.setattr(helper_link, "_windows", lambda: [win])
+    monkeypatch.setitem(ops_add_drag.WATCH, "held", False)
+    assert helper_link.busy(crane) == ""                                    # the watch that runs all the time
+    for name in ("FRESING_OT_place_mouse", "TRANSFORM_OT_translate", "FRMAKER_OT_grab"):
+        win.modal_operators[1:] = [N(bl_idname=name)]
+        assert "mouse" in helper_link.busy(crane)
+    del win.modal_operators[1:]
+    ob.mode = "EDIT"
+    assert "editing" in helper_link.busy(crane)
+    ob.mode = "OBJECT"
+    monkeypatch.setattr(hover, "active", lambda: True)
+    assert "picking" in helper_link.busy(crane)
+
+
+def test_an_ai_app_that_goes_round_in_circles(link, crane, monkeypatch):
+    monkeypatch.setattr(helper_link, "MAX_WAITING", 2)
+    r = Raw(link)
+    for part in ("COVER", "BASE"):
+        assert "waiting" in ask(r, "hide_parts", parts=[part])
+    m = ask(r, "hide_parts", parts=["BOOM"])
+    assert "2 changes wait" in text(m)["refused"] and len(P.waiting()) == 2
+
+
+def test_an_answer_about_another_window_is_known(link, crane):
+    """The AI app was answered by another window: this one says once that another project is open here."""
+    r = Raw(link, False)
+    from test_helper_link import info
+    r.say({"hello": info(link)["code"], "client": "claude-desktop", "knows": "1-7"})
+    assert r.get()["ok"]
+    assert "Another project" in text(ask(r, "hide_parts", parts=["COVER"]))["refused"]
+    assert "waiting" in ask(r, "hide_parts", parts=["COVER"])
+
+
+def test_a_picture_that_fails_names_no_folder(crane, monkeypatch, capsys):
+    from fresing_render.blender import helper as he
+    run = H.Run("x", helper="mcp:claude-desktop")
+    monkeypatch.setattr(he.H.Session, "call", lambda *_a: (_ for _ in ()).throw(OSError("/home/somebody/x.png")))
+    assert "somebody" not in he.call(he.session(crane, run), "view_picture")["refused"]
+    assert "somebody" in capsys.readouterr().out
+
+
 def test_a_fault_in_a_tool_is_one_sentence_without_the_inside(link, crane, monkeypatch, capsys):
     def broken(*_a):
         raise RuntimeError("C:/Users/somebody/secret.blend")
@@ -317,3 +365,31 @@ def test_a_model_of_a_customers_project_brings_the_mark(crane, made, tmp_path):
     ai_level.write(H.NO_AI, True, "")
     p = copy.bring(bpy.context.scene, theirs)                               # never opened further by it
     assert ai_level.of_project() == H.NO_AI
+
+
+def test_the_saved_list_of_models_holds_the_mark(crane, made, tmp_path):
+    assert ai_level.of_file(made) is None                                   # nobody chose anything there
+    ai_level.write(H.TEXT, True, YES)
+    path = str(tmp_path / "theirs.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path, copy=True)
+    assert ai_level.of_file(path) == (H.TEXT, True, YES)
+    ai_level.write(H.NO_AI, True, "")                                       # nothing but the level changed: saved again
+    bpy.ops.wm.save_as_mainfile(filepath=path, copy=True)
+    assert ai_level.of_file(path) == (H.NO_AI, True, "")
+    assert ai_level.of_file(str(tmp_path / "none.blend")) is None
+
+
+def test_a_customers_project_used_as_a_prop(crane, made, tmp_path):
+    from fresing_render.blender import asset_use
+    ai_level.write(H.NO_AI, True, "")
+    path = str(tmp_path / "prop.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    bpy.ops.wm.open_mainfile(filepath=made)
+    ai_level.write(H.PICTURES, False, "")
+    assert asset_use._append(path, "objects")
+    assert ai_level.of_project() == H.NO_AI and "customer's model came in" in asset_use._AI_SAID[0]
+
+
+def test_a_date_no_answer_can_have():
+    for odd in ("9999-12-31", "0001-01-01", "2019-12-31"):
+        assert A.effective(H.PICTURES, True, odd) == H.NO_AI

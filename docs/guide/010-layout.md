@@ -383,8 +383,10 @@ A project starts at **Text only**. The app itself refuses anything above the lev
 
 - The level and the date are saved in the project, so a colleague who opens it has the same.
 - <kbd>Ctrl</kbd>+<kbd>Z</kbd> does not change the level.
-- **Bring in a model from a customer's project** (copy and paste, or **Add model from project…**) and this project becomes a
-  customer's model too, at the lower level of the two. A STEP file says nothing about its customer: tick the box yourself.
+- **Bring in something from a customer's project** (a model or a workshop with copy and paste or **Add model from project…**, or
+  the project as a prop) and this project becomes a customer's model too, at the lower level of the two.
+- **Look at AI: … yourself** after a STEP import, after Blender's own **File > Append**, with a crane, place or workshop you saved
+  to your own library, and when you go back to an older backup: these do not say that a model is a customer's.
 - Projects from older versions open as before and are not marked as a customer's model.
 - In the Client view the level shows, and cannot be changed.
 

@@ -24,6 +24,7 @@ from ..core.settings_pages import Section
 FOLDER = "fresing_ai_link"                 # in this user's settings folder
 SETTING = "ai_apps"
 IDLE_S, BUSY_S = 0.25, 0.05                # how often the door is looked at: nobody connected / somebody is
+MAX_WAITING = 60                           # cards: an AI app that goes round in circles does not fill the list
 NEW_RUN_S = 600.0                          # asked again after so long: a request of its own in the review list
 S: dict = {"door": None, "error": "", "asked": "", "folder": ""}
 
@@ -75,8 +76,16 @@ def busy(scene) -> str:
         return "the demo project is being made"
     if backups._playing():
         return "the animation is playing"
-    if any(op.bl_idname.startswith("TRANSFORM_OT_") for win in _windows() for op in win.modal_operators):
-        return "the user is moving something with the mouse"
+    from . import hover, ops_add_drag
+    if hover.active():
+        return "the user is picking something in the 3D view"
+    for win in _windows():
+        for op in ops_add_drag.others(win):                  # (its own watch runs all the time)
+            if op.startswith(("TRANSFORM_OT_", "FRESING_OT_", "FRMAKER_OT_")):
+                return "the user is working with the mouse in the app"
+        ob = win.view_layer.objects.active if win.view_layer else None
+        if ob is not None and ob.mode != "OBJECT":
+            return "a part is open in Blender's own editing"
     return ""
 
 
@@ -89,7 +98,8 @@ class Link(core.App):
     """The open project, as the door asks for it."""
 
     def __init__(self):
-        self.sessions: dict = {}                              # connection -> {"ses", "opened", "scene", "t"}
+        self.sessions: dict = {}                              # connection -> {"ses", "there", "t"}
+        self.last: dict = {}                                  # an AI app's name -> the project it was answered about
 
     # ---------------------------------------------------------------- the gate
     def gate(self, name: str) -> str:
@@ -107,19 +117,36 @@ class Link(core.App):
         return {"tools": [dict(t.for_client(), annotations={"readOnlyHint": t.kind != H.CHANGE}) for t in there],
                 "instructions": H.SYSTEM, "why": "" if there else self.gate("")}
 
+    def project(self) -> str:
+        from . import helper
+        return f"{os.getpid()}-{helper._OPENED[0]}"
+
+    def knows(self, who: int, client: str, project: str) -> None:
+        if project:
+            self._note(client, project)
+
+    def _note(self, client: str, project: str) -> None:
+        self.last.pop(client, None)
+        self.last[client] = project
+        while len(self.last) > 50:
+            del self.last[next(iter(self.last))]
+
     # ---------------------------------------------------------------- a call
     def _session(self, who: int, client: str, scene) -> dict:
         from . import helper
         kept, now = self.sessions.get(who), time.monotonic()
-        there = (helper._OPENED[0], scene.session_uid)
-        if kept is not None and kept["there"][0] != there[0]:
-            del self.sessions[who]
+        there, now_open = (helper._OPENED[0], scene.session_uid), self.project()
+        # (without a session: a new connection, yet the same AI app may still speak of the project before)
+        if kept is not None and kept["there"][0] != there[0] or kept is None and self.last.get(client, now_open) != now_open:
+            self.sessions.pop(who, None)
+            self._note(client, now_open)
             raise H.Refused("Another project is open in Fresing Render now. What you know is about the one before: look "
                             "again first (parts, joints, names), then go on with this one.")
         if kept is None or kept["there"] != there or now - kept["t"] > NEW_RUN_S:
             run = H.Run(f"asked at {time.strftime('%H:%M')}", helper=f"mcp:{client}")
             kept = self.sessions[who] = {"ses": helper.session(scene, run), "there": there, "t": now}
         kept["t"] = now
+        self._note(client, now_open)
         return kept
 
     def call(self, who: int, client: str, name: str, args: dict) -> tuple:
@@ -130,6 +157,7 @@ class Link(core.App):
 
     def _call(self, who: int, client: str, name: str, args: dict) -> dict:
         from . import ai_level, helper
+        from . import review_proposals as P
         S["asked"] = f"{_by(client)}, {time.strftime('%H:%M')}"
         try:
             no = self.gate(name)                              # before anything of the project is said or read
@@ -145,6 +173,9 @@ class Link(core.App):
                 if doing:
                     return {"refused": f"Fresing Render is busy: {doing}. Nothing changed; try this again when that is "
                                        "done."}
+            if tool.kind == H.CHANGE and len(P.waiting()) >= MAX_WAITING:
+                return {"refused": f"{MAX_WAITING} changes wait for the user already. Tell the user to look at them (Review > "
+                                   "Proposed), and propose nothing more until then."}
             ses.ai_level = ai_level.of_project()
             with _in_the_view():
                 out = helper.call(ses, name, args)

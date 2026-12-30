@@ -11,7 +11,7 @@ The log and pictures go to $UITEST_OUT (default ~/fresing_ui_test_ai_link). Linu
 
 META = {
     "key": "ailink",
-    "checks": 24,
+    "checks": 25,
     "run": "app",
     "about": ("Real app: the user's AI app – off from the start and no port, on: a second program reads, proposes a change "
               "that Enter accepts and Ctrl+Z takes back, a test move, a customer's model at No AI and Text only "
@@ -203,6 +203,7 @@ def s_on():
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(WORK, "crane_ai.blend"))
     setattr(mod("blender.prefs").get(), H().SETTING, True)
     check("on: a port on this PC only, and its file", H().S["door"] is not None and len(files()) == 1, str(files()))
+    check("at rest nothing is said to be in the way", H().busy(bpy.context.scene) == "", H().busy(bpy.context.scene))
     guard = mod("blender.addon_guard")
     check("the add-on guard says nothing about the app's own port", guard.check() == "", guard.FOUND["text"])
     SNAP["o"] = Other()

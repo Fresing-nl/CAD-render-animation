@@ -27,7 +27,8 @@ def iso(text: str) -> str:
     if not isinstance(text, str) or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", text):
         return ""
     try:
-        return datetime.date.fromisoformat(text).isoformat()
+        day = datetime.date.fromisoformat(text)
+        return text if FIRST_YEAR <= day.year < 2100 else ""
     except ValueError:
         return ""
 

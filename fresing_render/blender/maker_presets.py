@@ -451,7 +451,10 @@ def bring_from_project(scene, path: str, entry: dict, how: str = "replace", wher
                     bpy.data.images.remove(got)
             for lib in [x for x in bpy.data.libraries if x not in before]:
                 bpy.data.libraries.remove(lib)
-    return use(scene, saved, how=how, where=where)
+    from . import ai_level
+    line = use(scene, saved, how=how, where=where)
+    said = ai_level.bring_along(path)                         # task 0781: a customer's workshop brings the mark
+    return f"{line}. {said}" if said else line
 
 
 def _png(data: bytes) -> bool:

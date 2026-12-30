@@ -226,7 +226,7 @@ def put_aside(folder: str) -> str:
 
 def clean(text, limit: int = MAX_TEXT) -> str:
     """One line of plain text: control characters out, spaces folded, cut at ``limit``."""
-    s = "".join(ch if ch >= " " and ch != "\x7f" and unicodedata.category(ch) not in ("Cc", "Cf") else " "
+    s = "".join(ch if ch >= " " and ch != "\x7f" and unicodedata.category(ch) not in ("Cc", "Cf", "Cs") else " "
                 for ch in str(text))
     return " ".join(s.split())[:limit]
 

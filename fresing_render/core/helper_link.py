@@ -36,6 +36,7 @@ import os
 import re
 import secrets
 import socket
+import threading
 import time
 
 VERSION = 1
@@ -45,6 +46,7 @@ WAIT_S = 60.0                             # a change waits this long for Accept 
 HELLO_S = 5.0                             # a connection that did not say the code by then is closed
 STUCK_S = 30.0                            # answers nobody reads for this long: closed
 MAX_CONNS = 8
+MAX_LINES = 256                           # messages of one connection in one round
 MAX_HELLO = 1024                          # bytes before the code was said
 MAX_LINE = 1 << 20                        # bytes of one message
 MAX_OUT = 64 << 20                        # bytes waiting to be read
@@ -117,6 +119,13 @@ class App:
     def pictures(self) -> bool:
         """May a picture of the open project leave the PC?"""
 
+    def project(self) -> str:
+        """A word for the project that is open now: another one after another project was opened. No name in it."""
+        return ""
+
+    def knows(self, who: int, client: str, project: str) -> None:
+        """This connection's AI app was last answered about ``project`` (maybe through another connection or window)."""
+
     def gone(self, who: int) -> None:
         """This connection has ended."""
 
@@ -125,7 +134,10 @@ class App:
 
 def _alive(pid: int) -> bool:
     from ..update_helper import pid_alive
-    return pid_alive(pid)
+    try:
+        return pid_alive(pid)
+    except OverflowError:                                   # no number of a program
+        return False
 
 
 def open_apps(folder: str, alive=_alive) -> list:
@@ -143,7 +155,7 @@ def open_apps(folder: str, alive=_alive) -> list:
                 d = json.load(fh)
             row = {"pid": int(d["pid"]), "port": int(d["port"]), "code": str(d["code"]), "answer": str(d["answer"]),
                    "used": float(d["used"]), "v": int(d["v"])}
-        except (OSError, ValueError, KeyError, TypeError, RecursionError):
+        except (OSError, ValueError, KeyError, TypeError, RecursionError, OverflowError):
             continue
         if name == f"{row['pid']}.json" and 0 < row["port"] < 65536 and alive(row["pid"]):
             out.append(row)
@@ -157,7 +169,7 @@ def sweep(folder: str, alive=_alive) -> None:
     except OSError:
         return
     for name in names:
-        m = re.fullmatch(r"([0-9]+)\.json(\.[0-9a-f]+\.tmp)?", name)
+        m = re.fullmatch(r"([0-9]{1,10})\.json(\.[0-9a-f]+\.tmp)?", name)
         if m and not alive(int(m[1])):
             try:
                 os.remove(os.path.join(folder, name))
@@ -187,7 +199,7 @@ def _is_id(v) -> bool:
 class _Conn:
     def __init__(self, who: int, sock, now: float):
         self.who, self.sock, self.since = who, sock, now
-        self.ok, self.client = False, ""
+        self.ok, self.client, self.full = False, "", False
         self.buf, self.out = b"", bytearray()
         self.moved = now                                    # when something of ``out`` was read last
         self.todo: list = []                                # messages not begun yet
@@ -205,7 +217,7 @@ class Door:
         self.conns: dict = {}
         self._n = 0
         self._used, self._wrote = 0.0, -1.0e9
-        self._dirty = False
+        self._dirty, self._open = False, 0
 
     # ------------------------------------------------------------------------------------------------ open and close
     def start(self) -> "Door":
@@ -258,6 +270,7 @@ class Door:
     def _write(self) -> None:
         """The file, whole or not at all. Windows refuses to replace a file somebody reads just then: tried again at the
         next poll (``_dirty`` stays)."""
+        os.makedirs(self.folder, mode=0o700, exist_ok=True)     # (tidied away by somebody while the app runs)
         tmp = f"{self._file()}.{secrets.token_hex(4)}.tmp"
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         try:
@@ -292,6 +305,7 @@ class Door:
             except OSError:
                 pass
         self._accept()
+        self._open = 0                                      # how many apps are open: counted once a round at most
         for c in list(self.conns.values()):
             self._read(c)
         for c in list(self.conns.values()):
@@ -312,11 +326,8 @@ class Door:
             if addr[0] != HOST:
                 sock.close()
                 continue
-            if len(self.conns) >= MAX_CONNS:                # full: the oldest that never said the code makes room
-                idle = [c for c in self.conns.values() if not c.ok]
-                if not idle:
-                    sock.close()
-                    continue
+            idle = [c for c in self.conns.values() if not c.ok]
+            if len(idle) >= MAX_CONNS:                      # a crowd: the oldest that never said the code makes room
                 self._drop(idle[0])
             sock.setblocking(False)
             self._n += 1
@@ -328,10 +339,16 @@ class Door:
             return
         c.sock.close()
         c.todo.clear()
-        for w in list(c.waits.values()):
-            self.app.take_down(w["card"], c.client)
-        c.waits.clear()
+        waits, c.waits = list(c.waits.values()), {}
+        for w in waits:
+            self._take_down(w["card"], c.client)
         self.app.gone(c.who)
+
+    def _take_down(self, card: str, client: str) -> None:
+        try:
+            self.app.take_down(card, client)
+        except Exception as exc:  # noqa: BLE001 - one card that cannot go never keeps the others, or the connection
+            print(f"Fresing Render (AI link): a card was not taken down: {exc!r}")
 
     def _read(self, c: _Conn) -> None:
         got = 0
@@ -347,8 +364,13 @@ class Door:
                 return
             got += len(data)
             c.buf += data
-        while b"\n" in c.buf:
-            raw, c.buf = c.buf.split(b"\n", 1)
+        *lines, c.buf = c.buf.split(b"\n")
+        if len(lines) > MAX_LINES:                          # nobody means so many at once: the app would stand still
+            self._drop(c)
+            return
+        for raw in lines:
+            if c.full:
+                return
             if not c.ok:
                 if not self._hello(c, raw):
                     return
@@ -368,6 +390,10 @@ class Door:
         if not isinstance(code, str) or not hmac.compare_digest(code.encode("utf-8", "replace"), self.code.encode()):
             self._drop(c)
             return False
+        if sum(x.ok for x in self.conns.values()) >= MAX_CONNS:
+            c.full = True                                   # (it goes when it has heard so: ``_send``)
+            self._say(c, {"ok": False, "full": True})
+            return True
         answer = self.answer
         self._new_code()                                    # one time: the next connection needs the new code
         try:
@@ -375,6 +401,8 @@ class Door:
         except OSError:
             pass                                            # (at the next round)
         c.ok, c.client = True, clean(msg.get("client"))
+        if isinstance(msg.get("knows"), str):
+            self.app.knows(c.who, c.client, msg["knows"][:80])
         self._say(c, {"ok": True, "answer": answer, "v": VERSION})
         return True
 
@@ -390,7 +418,7 @@ class Door:
             c.todo = [m for m in c.todo if m["id"] != msg["cancel"]]
             w = c.waits.pop(msg["cancel"], None)
             if w is not None:
-                self.app.take_down(w["card"], c.client)
+                self._take_down(w["card"], c.client)
             return True
         mid, args = msg.get("id"), msg.get("args")
         if not _is_id(mid) or "tools" not in msg and not isinstance(msg.get("call"), str) \
@@ -439,10 +467,10 @@ class Door:
 
     def _answer(self, c: _Conn, mid, out: dict, card: str = "") -> None:
         blocks, error = content(out, self.app.pictures())
-        msg = {"id": mid, "content": blocks, "error": error}
+        msg = {"id": mid, "content": blocks, "error": error, "project": self.app.project()}
         if card:
             msg["card"] = card
-        n = len(open_apps(self.folder, self.alive))
+        self._open = n = self._open or len(open_apps(self.folder, self.alive)) or 1
         if n > 1:
             msg["note"] = f"{n} Fresing Render windows are open: this went to the one the user used last."
             blocks.append({"type": "text", "text": msg["note"]})
@@ -465,7 +493,7 @@ class Door:
                 return
             del c.out[:n]
             c.moved = self.clock()
-        if len(c.out) > MAX_OUT or c.out and self.clock() - c.moved > STUCK_S:
+        if c.full or len(c.out) > MAX_OUT or c.out and self.clock() - c.moved > STUCK_S:
             self._drop(c)
 
 
@@ -478,6 +506,8 @@ class NoApp(Exception):
 NOT_OPEN = ("Fresing Render is not open on this PC, or it does not let AI apps in: open it and switch on Settings > General > "
             "AI apps > Let AI apps on this PC use Fresing Render.")
 CLOSED = ("Fresing Render was closed, or no longer lets AI apps in. A change that was not accepted by then was not made.")
+FULL = "Fresing Render has too many connections from AI apps: close one of them, then try again."
+STOPPED = "This was stopped. A change that was not accepted by then was not made."
 FROZEN = "Fresing Render does not answer: it is busy with something long. Nothing was changed by this; try again later."
 
 
@@ -495,6 +525,10 @@ def knock(port: int, data: bytes, within: float = 10.0) -> bytes | None:
             return b""
 
 
+class _Stopped(Exception):
+    """The call was cancelled from another thread."""
+
+
 class Client:
     """The other end, for the bridge (0782) and the tests: one connection to the app that was used last. Waits, so never
     on Blender's own thread."""
@@ -502,19 +536,24 @@ class Client:
     def __init__(self, folder: str, name: str, answer_s: float = 20.0, alive=_alive):
         self.folder, self.name, self.answer_s, self.alive = folder, name, answer_s, alive
         self.sock, self.buf, self.n, self.app = None, b"", 0, None
+        self.project = ""                                   # what the last answer was about: said at the next hello
+        self._off: set = set()                              # calls cancelled
+        self._out = threading.Lock()                        # ``cancel`` comes from another thread
 
     def connect(self) -> "Client":
         """To the app used last; one that does not know its own answer, or is gone, is passed over. The code may have
         been used up a moment ago: the files are read three times."""
-        frozen = False
-        for go in range(3):
+        frozen = full = False
+        for _go in range(3):
             for app in open_apps(self.folder, self.alive):
                 try:
                     self.sock = socket.create_connection((HOST, app["port"]), timeout=self.answer_s)
                     self.buf, self.app = b"", app
-                    self._send({"hello": app["code"], "client": self.name})
-                    if hmac.compare_digest(str(self._line(self.answer_s).get("answer")).encode(), app["answer"].encode()):
+                    self._send({"hello": app["code"], "client": self.name, "knows": self.project})
+                    said = self._line(self.answer_s)
+                    if hmac.compare_digest(str(said.get("answer")).encode("utf-8", "replace"), app["answer"].encode()):
                         return self
+                    full = full or said.get("full") is True
                 except TimeoutError:
                     frozen = True
                     self.close()
@@ -525,24 +564,35 @@ class Client:
             if frozen:
                 break
             time.sleep(0.2)
-        raise NoApp(FROZEN if frozen else NOT_OPEN)
+        raise NoApp(FROZEN if frozen else FULL if full else NOT_OPEN)
 
     def close(self) -> None:
-        if self.sock is not None:
-            self.sock.close()
-        self.sock = None
+        sock, self.sock = self.sock, None
+        if sock is not None:
+            sock.close()
 
     def _send(self, msg: dict) -> None:
-        self.sock.sendall(json.dumps(msg).encode("ascii") + b"\n")
+        with self._out:
+            if self.sock is None:
+                raise NoApp(CLOSED)
+            self.sock.sendall(json.dumps(msg).encode("ascii") + b"\n")
 
-    def _line(self, within: float) -> dict:
+    def _line(self, within: float, mid=None) -> dict:
+        """The next message. Looks up every quarter of a second: cancelled, or closed, from another thread?"""
         end = time.monotonic() + within
         while b"\n" not in self.buf:
-            left = end - time.monotonic()
+            sock, left = self.sock, end - time.monotonic()
+            if mid in self._off:
+                raise _Stopped
+            if sock is None:
+                raise NoApp(CLOSED)
             if left <= 0:
                 raise TimeoutError
-            self.sock.settimeout(left)
-            data = self.sock.recv(1 << 16)
+            try:
+                sock.settimeout(min(left, 0.25))
+                data = sock.recv(1 << 16)
+            except TimeoutError:
+                continue
             if not data:
                 raise NoApp(CLOSED)
             self.buf += data
@@ -563,14 +613,17 @@ class Client:
         try:
             self._send(dict(msg, id=mid))
             while True:
-                got = self._line(within)
+                got = self._line(within, mid)
                 if got.get("id") != mid:
                     continue                                # the late answer of a call given up
                 if "waiting" not in got:
+                    self.project = str(got.get("project") or self.project)
                     return got
                 within = float(got["up_to_s"]) + self.answer_s
                 if on_wait is not None:
                     on_wait(got["waiting"])
+        except _Stopped:
+            return {"id": mid, "content": [{"type": "text", "text": json.dumps({"refused": STOPPED})}], "error": True}
         except TimeoutError:
             self.cancel(mid)
             raise NoApp(FROZEN) from None
@@ -588,7 +641,9 @@ class Client:
         return self.ask({"call": name, "args": args or {}}, on_wait)
 
     def cancel(self, mid) -> None:
+        """The user stopped call ``mid`` in the AI app: its card goes, and the thread that waits for it hears so."""
+        self._off.add(mid)
         try:
             self._send({"cancel": mid})
-        except OSError:
+        except (OSError, NoApp):
             self.close()

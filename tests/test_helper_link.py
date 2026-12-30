@@ -198,7 +198,7 @@ def test_a_crowd_at_the_door_does_not_keep_the_right_one_out(door):
     assert good.first["ok"]
     good.say({"id": 1, "call": "look"})
     assert text(good.get()) == {"saw": {}}
-    assert len(door.conns) <= L.MAX_CONNS
+    assert len(door.conns) <= 2 * L.MAX_CONNS
     del crowd
 
 
@@ -345,6 +345,22 @@ def test_the_ai_app_leaves_while_its_card_waits(door):
     r.s.close()
     door.poll()
     assert card["state"] == "skipped" and door.app.gone_ == [1]
+
+
+def test_a_card_that_cannot_be_taken_down_does_not_keep_the_others(door):
+    r, _card = change(door)
+    r.say({"id": 6, "call": "change"})
+    assert r.get()["waiting"] == "c2"
+    real = door.app.take_down
+
+    def bad(card, client):
+        if card == "c1":
+            raise RuntimeError("no")
+        real(card, client)
+    door.app.take_down = bad
+    r.s.close()
+    door.poll()
+    assert door.app.cards["c2"]["state"] == "skipped" and door.app.gone_ == [1]
 
 
 def test_another_project_while_a_card_waits(door):

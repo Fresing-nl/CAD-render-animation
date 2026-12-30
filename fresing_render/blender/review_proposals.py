@@ -80,7 +80,10 @@ def _write_held(scene) -> None:
             raise RS.Refused("This project is open to look at only: the change list is not written")
         store = R.store(scene)                  # (never another project's folder: refused in words, task 0835h)
         while S["held"]:
-            store.append(*S["held"][0])
+            try:
+                store.append(*S["held"][0])
+            except UnicodeError as exc:         # no file can ever hold it: it never stands in the way of the next lines
+                print("Fresing Render: a line of the change list was not written:", exc)
             S["held"].pop(0)
         S["folder"] = ""
     except (RS.Refused, OSError) as exc:
@@ -378,6 +381,7 @@ class Sink:
         for p in proposals:
             if tuple(p) != H.PROPOSAL_KEYS:
                 raise ValueError(f"a proposal holds only {H.PROPOSAL_KEYS}: {sorted(p)}")
+        proposals = [dict(p, title=RS.clean(p["title"]), why=RS.clean(p["why"])) for p in proposals]
         recs = _records(scene, proposals)
         checks = _pre_checks(scene, recs)
         if run.id not in S["runs"]:

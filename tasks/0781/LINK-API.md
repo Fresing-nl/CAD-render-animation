@@ -26,15 +26,19 @@ c.close()                                   # a card that waits goes; what was a
 
 | To the app | From the app |
 | --- | --- |
-| `{"hello": code, "client": name}` first, within 5 s | `{"ok": true, "answer": …, "v": 1}` or the connection closes |
+| `{"hello": code, "client": name, "knows": "<project of the last answer>"}` first, within 5 s | `{"ok": true, "answer": …, "v": 1}`; `{"ok": false, "full": true}`; or the connection closes |
 | `{"id": 7, "tools": true}` | `{"id": 7, "tools": […], "instructions": …, "why": …}` |
-| `{"id": 8, "call": "add_joint", "args": {…}}` | maybe `{"id": 8, "waiting": card, "up_to_s": 60}`, then one `{"id": 8, "content": […], "error": …}` |
+| `{"id": 8, "call": "add_joint", "args": {…}}` | maybe `{"id": 8, "waiting": card, "up_to_s": 60}`, then one `{"id": 8, "content": […], "error": …, "project": …}` |
 | `{"cancel": 8}` | nothing; a card that waits goes |
 
-Limits: 8 connections, 32 calls at once, 1 MiB per message in, 64 MiB of answers nobody reads. Anything that is no message ends the
+Limits: 8 connections, 32 calls at once, 256 messages in one round (50 ms), 1 MiB per message in, 64 MiB of answers nobody reads. Anything that is no message ends the
 connection.
 
 **A new tool** needs nothing here: an entry in `core/helper_tools.TOOLS` with its `kind` and `level` is offered, gated and passed on.
 A tool that is not `READ`, or sends a picture, is refused while the app is busy (`blender/helper_link.busy`).
 
-**A new way to bring another project's models in** reads `ai_level._stored(their scene)` and calls `ai_level.take_over(…)`.
+- `project` = a word for the project that is open there now. `Client` says it at the next hello (`knows`): opened another project, or
+  went to another window, and the first call is refused once with "Another project is open …".
+- `c.cancel(…)` ends the waiting call at once, in the thread that waits.
+
+**A new way to bring something of another project in** calls `ai_level.bring_along(path)` when it is in, and shows the line it returns.

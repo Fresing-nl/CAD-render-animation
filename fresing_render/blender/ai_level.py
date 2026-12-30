@@ -47,9 +47,14 @@ def _stored(scene) -> tuple | None:
 
 def choices() -> tuple:
     """(level, customer, date) of the open project: what holds, whichever scene says it."""
-    got = [t for t in map(_stored, bpy.data.scenes) if t is not None]
+    return chosen(bpy.data.scenes) or (core.START, False, "")
+
+
+def chosen(scenes) -> tuple | None:
+    """``choices`` of these scenes; None when nobody chose anything in them."""
+    got = [t for t in map(_stored, scenes) if t is not None]
     if not got:
-        return core.START, False, ""
+        return None
     level = core.strictest(core.effective(*t) for t in got)
     mine = [t for t in got if t[1]]
     date = next((core.iso(t[2]) for t in mine if core.effective(*t) == level), "")
@@ -69,6 +74,42 @@ def write(level: str, customer: bool, date: str) -> None:
             continue
         s.ai_level, s.ai_customer, s.ai_answer = level, customer, date
     _redraw()
+
+
+def spread() -> None:
+    """Every scene says what the project says – also one made after it was chosen: whichever scene is taken to another
+    project brings it along (before a save, and before the clipboard's file)."""
+    mine = [s for s in bpy.data.scenes if s.library is None and getattr(s, "fresing", None) is not None]
+    now = chosen(mine)
+    if now is not None and any(_stored(s) != now for s in mine):
+        write(*now)
+
+
+def of_file(path: str) -> tuple | None:
+    """What the project at ``path`` says (its saved list of models holds it: one small text is read); None: nothing."""
+    from . import models_listing
+    try:
+        got = models_listing.read(path)
+    except (OSError, RuntimeError):
+        return None
+    got = got.get("ai") if got else None
+    if got is None:
+        return None
+    if isinstance(got, list) and len(got) == 3 and isinstance(got[1], bool) and all(isinstance(x, str) for x in got[::2]):
+        return tuple(got)
+    return H.NO_AI, True, ""                                # damaged: closed
+
+
+def bring_along(path: str, *more) -> str:
+    """Something of the project at ``path`` came in: this one becomes as closed (``take_over``). ``more``: what else is
+    known of it (a scene's ``_stored``)."""
+    new = [t for t in (of_file(path), *more) if t is not None]
+    if not new:
+        return ""
+    theirs = new[0]
+    for t in new[1:]:
+        theirs = core.together(theirs, t)
+    return take_over(theirs)
 
 
 def take_over(theirs: tuple | None) -> str:
@@ -183,7 +224,15 @@ def _after_undo(*_args) -> None:
         write(*kept)
 
 
-_HANDLERS = (("undo_pre", _before_undo), ("redo_pre", _before_undo), ("undo_post", _after_undo),
+@persistent
+def _before_save(*_args) -> None:
+    try:
+        spread()
+    except Exception as exc:  # noqa: BLE001 - a save never fails for it
+        print("Fresing Render (AI level):", exc)
+
+
+_HANDLERS = (("save_pre", _before_save), ("undo_pre", _before_undo), ("redo_pre", _before_undo), ("undo_post", _after_undo),
              ("redo_post", _after_undo))
 
 

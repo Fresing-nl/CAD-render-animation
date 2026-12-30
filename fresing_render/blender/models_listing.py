@@ -158,7 +158,20 @@ def listing(scenes=None, stamp=None) -> dict:
             if ws:
                 entry["workshop"] = ws          # prep P0625: the scene's workshop, listed and brought from here
             out.append(entry)
-    return {"version": VERSION, "format": stamp[0], "app": stamp[1], "scenes": out}
+    got = {"version": VERSION, "format": stamp[0], "app": stamp[1], "scenes": out}
+    ai = _ai(scenes)
+    if ai is not None:
+        got["ai"] = ai                          # task 0781: what AI may see goes along with a model or a workshop
+    return got
+
+
+def _ai(scenes):
+    """[level, customer, date] as the project says it, None when nobody chose anything (or the add-on is off here)."""
+    if not any(hasattr(sc, "fresing") for sc in scenes):
+        return None
+    from . import ai_level
+    got = ai_level.chosen(scenes)
+    return list(got) if got is not None else None
 
 
 _KEPT: dict = {"key": None, "body": None}
@@ -188,7 +201,8 @@ def write(stamp=None, key=None) -> None:
         scenes = [sc for sc in bpy.data.scenes if sc.library is None]
         # task 0625a: the workshops ride in the listing too – their settings texts and plans join the key (a few KB
         # per scene: compared, never worked out)
-        key = (key, stamp if stamp is not None else stamp_of(scenes), _workshop_key(scenes))
+        key = (key, stamp if stamp is not None else stamp_of(scenes), _workshop_key(scenes),
+               str(_ai(scenes)))
         if _KEPT["key"] == key and txt is not None and _KEPT["body"] is not None and \
                 txt.as_string() == _KEPT["body"]:
             STATS["kept"] += 1
@@ -197,7 +211,7 @@ def write(stamp=None, key=None) -> None:
     _KEPT["key"] = _KEPT["body"] = None
     got = listing(stamp=stamp)
     if txt is None:
-        if not got["scenes"]:
+        if not got["scenes"] and "ai" not in got:
             return
         txt = bpy.data.texts.new(NAME)
         txt.use_fake_user = True            # (a text nothing uses is saved only with a fake user)

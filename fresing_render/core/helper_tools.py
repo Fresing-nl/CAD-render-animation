@@ -364,7 +364,8 @@ def offered(ai_level: str, client_view: bool) -> list:
 
 
 # ------------------------------------------------------------------------------------------------ arguments
-_CTRL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
+# (half a character cannot be written to any file; the marks that turn the reading order would make a card read otherwise)
+_CTRL = re.compile("[\x00-\x08\x0b-\x1f\x7f\ud800-\udfff\u200e\u200f\u202a-\u202e\u2066-\u2069]")
 MAX_TEXT = 400
 
 
@@ -780,7 +781,7 @@ class Session:
             lo, hi = (_to_user(j["kind"], x) for x in j["limits"])
             value = min(max(value, lo), hi)
         raw = self.project.try_joint(joint, _to_app(j["kind"], value))
-        out = {"did": f"Test move: '{joint}' to {_fmt(value)}{unit}, then back to 0 (nothing kept).",
+        out = {"did": f"Test move: '{joint}' to {_fmt(value)}{unit}, then back where it stood (nothing kept).",
                "parts_moved_mm": raw.get("moved_mm")}
         if asked != value:
             out["limited"] = (f"{_fmt(asked)}{unit} is beyond the joint's limits {self._limits_words(j)}: it stopped "

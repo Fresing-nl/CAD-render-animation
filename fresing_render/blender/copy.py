@@ -1833,7 +1833,7 @@ def bring(scene, path: str, uids=None, scene_name: str = "", beside: bool = Fals
         raise RuntimeError(f"bringing the model failed ({exc or type(exc).__name__}); nothing was added") from exc
     got.close()                              # (a plan without copies never reached take_away)
     p["beside"] = bool(beside)
-    said = ai_level.take_over(ai)
+    said = ai_level.bring_along(path, ai)
     if said:
         p["notes"].append(said)
     LAST_BRING.update(p)

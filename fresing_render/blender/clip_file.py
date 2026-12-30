@@ -76,7 +76,8 @@ def write(scene, objs, what: str = "", where: str | None = None, project: str = 
 
 
 def _write_blend(scene, objs, note: dict, where: str) -> None:
-    from . import review_try
+    from . import ai_level, review_try
+    ai_level.spread()                           # task 0781: the scene that is written says what the project says
     path = core.blend_path(note, where)
     with review_try.taken_out():                # task 0835h: written later than Copy – a value tried since stays here
         # (task 0881d: the own Blender materials are kept by name only – named here, or the file leaves them out)
