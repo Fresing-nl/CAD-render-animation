@@ -181,8 +181,10 @@ def for_jobs(rows: dict, jobs: list[dict]) -> dict:
         if kind in ("ANIMATION", "TEST"):
             uses.update(("build:" + film, "finish:" + film, "world:" + info["starts"].get(film, "")))
             piece = job.get("piece")
-            if kind == "ANIMATION" and (not piece or piece[0] <= 1 or film in info.get("keep_cards", ())):
-                uses.add("movie:" + film)
+            if kind == "ANIMATION":
+                uses.add("encode:" + film)
+                if not piece or piece[0] <= 1 or film in info.get("keep_cards", ()):
+                    uses.add("movie:" + film)
         else:
             shot = job.get("shot", "") if kind == "STILL" else ""
             uses.add("world:" + shot)
@@ -193,7 +195,7 @@ def for_jobs(rows: dict, jobs: list[dict]) -> dict:
                 uses.update(("build:" + film, "world:" + info["starts"].get(film, "")))
             elif info["baked"]:
                 uses.add("build:" + info["baked"])
-        if job.get("watermark"):
+        if job.get("watermark") and (kind == "STILL" or film in info.get("mp4", ())):
             uses.add("watermark")
     files = [r for r in rows["files"] if not uses.isdisjoint(r["uses"])]
     # One path may be used both as a still and as the first of a sequence, with different relative spellings.

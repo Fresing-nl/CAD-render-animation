@@ -186,7 +186,7 @@ def make_queue(tmp, name="q", app="1.0", tell=None, content=b"project " * 100000
         rows.append({"said": "//tell.json", "full": str(q / "tell.json"), "files": [str(q / "tell.json")]})
     for row in rows:
         row["uses"] = ["*"]
-    inputs = {"starts": {}, "frames": {}, "baked": "", "seas": []}
+    inputs = {"starts": {}, "frames": {}, "baked": "", "mp4": []}
     (q / "p é.blend.outside.json").write_text(json.dumps({"home": str(q), "files": rows, "cache": [], "refuse": "",
                                                          "inputs": inputs}), encoding="utf-8")
     base = {"id": "job1", "kind": "ANIMATION", "animation": "A", "shot": "", "camera": "", "quality": "draft",

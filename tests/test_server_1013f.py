@@ -68,9 +68,13 @@ def test_same_copy_different_jobs(app, tmp_path):
     assert inputs(app, tmp_path, film, still) == {"Two.hdr", "own.ttf", "own.png", "Two.wav", "TwoTrue.png", "One.hdr"}
     a.music_on = False
     assert "Two.wav" not in inputs(app, tmp_path, film)
+    a.fin_logo = "NONE"
     a.video = "PNG"
     assert inputs(app, tmp_path, film) == {"Two.hdr"}
     s.wm_kind = "KIT_LOGO"
+    assert inputs(app, tmp_path, dict(film, watermark=True)) == {"Two.hdr"}
+    a.video = "MP4"
+    assert inputs(app, tmp_path, dict(film, kind="TEST")) == {"Two.hdr"}
     assert inputs(app, tmp_path, dict(still, watermark=True)) == {"One.hdr", "own.ttf", "own.png"}
     s.still_logo = "TR"
     assert inputs(app, tmp_path, still) == {"One.hdr", "own.ttf", "own.png"}

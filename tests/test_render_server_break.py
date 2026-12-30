@@ -545,7 +545,7 @@ def test_one_missing_file_fails_its_own_job_only(farm, state, tmp_path):
     gone = str(tmp_path / "gone.png")
     with open(two + ".outside.json", "w") as fh:
         json.dump({"home": q, "files": [{"said": gone, "full": gone, "files": [gone], "uses": ["*"]}],
-                   "cache": [], "refuse": "", "inputs": {"starts": {}, "frames": {}, "baked": "", "seas": []}}, fh)
+                   "cache": [], "refuse": "", "inputs": {"starts": {}, "frames": {}, "baked": "", "mp4": []}}, fh)
     with open(os.path.join(q, "queue.json"), encoding="utf-8") as fh:
         data = json.load(fh)
     data["jobs"][1]["blend"] = two

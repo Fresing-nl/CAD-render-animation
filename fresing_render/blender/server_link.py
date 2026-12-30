@@ -605,14 +605,15 @@ def _inputs(scene, take):
 
     s = scene.fresing
     starts, frames, kits, seas = {}, {}, {}, {}
-    stills, keep_cards = {"": scene.frame_current}, []
+    stills, keep_cards, mp4 = {"": scene.frame_current}, [], []
+    labels = callouts.any_labels(scene)
     if liquid.asked(scene):
         take(scene.get(liquid.CACHE_PROP), "*", beds=True)
     if ground_cut.wanted(scene) and ground_cut.settings(scene).brand:
         take(s.brand_font, "*")
     if s.still_logo in brand.CORNERS:
         take(s.brand_logo, "still")
-    if s.still_logo in brand.CORNERS or callouts.any_labels(scene):
+    if s.still_logo in brand.CORNERS or labels:
         take(s.brand_font, "still")
     if s.wm_kind == "KIT_LOGO":
         take(s.brand_logo, "watermark")
@@ -659,7 +660,7 @@ def _inputs(scene, take):
                     take(kit.font, use)
 
     for a in s.animations:
-        starts[a.name] = a.start_shot
+        starts[a.name] = a.start_shot if a.start_shot in stills else ""
         build = "build:" + a.name
         for b in a.blocks:
             if b.enabled and b.kind == "GCODE" and b.gcode_file:
@@ -668,10 +669,14 @@ def _inputs(scene, take):
                     take(gcode.file_path(s.cnc.tool_table, s.cnc.get(gcode.TABLE_ABS, "")), build, said=s.cnc.tool_table)
         if a.video != "MP4":
             continue
+        mp4.append(a.name)
         finish, movie = "finish:" + a.name, "movie:" + a.name
         if a.get("fr_email"):
             keep_cards.append(a.name)
-        take(s.brand_font, finish)
+        # MP4 loads the font in build_sequence. A time test only finishes a picture with an overlay.
+        overlay = labels or a.fin_logo in brand.CORNERS or (a.fin_lift and any(
+            b.enabled and b.kind == "LEAD" for b in a.blocks))
+        take(s.brand_font, finish if overlay else "encode:" + a.name)
         if a.fin_logo in brand.CORNERS:
             take(s.brand_logo, finish)
         if a.fin_title_on or a.fin_end_on:
@@ -682,7 +687,7 @@ def _inputs(scene, take):
             if card.enabled and card.path and video.C.is_picture(card.path):
                 take(card.path, movie)
     return {"starts": starts, "frames": frames, "baked": s.anim_baked,
-            "stills": stills, "keep_cards": keep_cards}, _sea_bakes(scene, seas)
+            "stills": stills, "keep_cards": keep_cards, "mp4": mp4}, _sea_bakes(scene, seas)
 
 
 def _in_scene(owner, scene, users, *, through_world=True):
