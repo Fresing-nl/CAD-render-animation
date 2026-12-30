@@ -1,6 +1,6 @@
 # 1007k – The sea, all of it together
 
-**Verdict – faults, follow-up needed before 1026a.** Give the inside of a hull to one effect. Check the actual wake before releasing the harbour effect. In a harbour the two cuts pushed the water 19 m below the flooded deck (1). Even alone, the ship lost the sea on the fourth descent (2).
+**Verdict – faults, follow-up needed before 1026a.** In a harbour the two cuts pushed water 19 m below the flooded deck (1). Even alone, the ship lost the sea on the fourth descent (2). Give the inside of a hull to one effect. Check the actual wake before releasing the harbour effect (6).
 
 Second AI · 30 Dec 2026 · assigned GPT-6.3 Astra · High. High suits a fault that looks like a successful Build. The session identifies GPT-6. I cannot independently verify the picker suffix or effort.
 
@@ -16,7 +16,7 @@ The deck was at −3 m. The 38,139 sea vertices in the middle 40 × 20 m average
 
 **Control.** Return to 225 on the same keys, sync, switch off only Moves in the viewport. The same 38,139 points are now at world z = −1.402 to −0.643 m, median **1.838 m above** the deck. This isolates the second lowering. The solution must keep the harbour ripples outside.
 
-`blender/ship_flood.py:313–354` finishes the front. `blender/moving_water.py:1119–1133` and `core/moving_water_hulls.py:578–592` still lower covered columns under a hull. `blender/wading.py:139–154,168–174,339–344` insists on going last and adds that offset to the finished deck. The corrected sea-level datum alone cannot arbitrate between these two cuts.
+`blender/ship_flood.py:313–354` finishes the front. `blender/moving_water.py:1119–1133` and `core/moving_water_hulls.py:578–594` still lower covered columns under a hull. `blender/wading.py:139–154,168–174,339–344` insists on going last and adds that offset to the finished deck. The corrected sea-level datum alone cannot arbitrate between these two cuts.
 
 ### 2. The fourth sinking leaves a dry hole in the sea
 
@@ -57,7 +57,7 @@ Build the standard float-on with sea and four tugs (`blender/ship_example.py:60�
 
 Fit finished with the animation still marked built. The maximum arrival flag remained 1 despite the sea now lying metres below the plates. A 2,024-vertex hull strip appeared around the pontoon. I reproduced the change twice with `ensure(replace=True)` and rendered before and after. Undo of the operator restored all 55,825 coordinates.
 
-Moving the surroundings is intentional. Keeping two different sea levels for the same shot is the fault. `blender/ops_surroundings.py:23–30` and `blender/surroundings.py:727–748,876–896` fit to the lowest model parts. The front is reattached (444) with the old timings. `blender/ship_water.py:417–424` stored the ship's level at Build. `blender/ship_moves.py:455–457` checks separation at the next Build. Flag stale water as soon as the levels separate.
+Moving the surroundings is intentional. Keeping two different sea levels for the same shot is the fault. `blender/ops_surroundings.py:23–30` and `blender/surroundings.py:727–748,876–896` fit to the lowest model parts. The front is reattached (445) with the old timings. `blender/ship_water.py:417–424` stored the ship's level at Build. `blender/ship_moves.py:455–457` checks separation at the next Build. Flag stale water as soon as the levels separate.
 
 ### 6. A short departure loses both ends of a harbour shot
 
@@ -71,11 +71,20 @@ Make a 100 × 80 m flat patch, grid 2 m, bed −3 m. Use Detailed sea, Beaufort 
 
 Request 10 kn. Build correctly warns there is room for 4.8. At frame 35 she has gone 3.262 m. “Sails 5 knots: the sea draws her wake itself”. There **is** a hull strip (1,221 vertices), three edge marks and a wake node. Its group is **FR wake none**, with only Horizon and Waves on the sea and no harbour window. This case has a valid outline. It is independent of the Drive exclusion in 1011c.
 
-Clear the keys and Build at **2 kn**. No warning. At 35 she has gone 1.399 m. One harbour window, Horizon → Waves → Moves, no hull strip, no wake group, the same three edge marks. Peak `fr_df.y` = 0.148. The slow side has one source of disturbance.
+Clear the keys and Build at **2 kn**. No warning. At 35 she has gone 1.399 m. One harbour window, Horizon → Waves → Moves, no hull strip, no wake group, the same three edge marks. Peak `fr_df.y` = 0.148. The slow side has one source of hull disturbance.
+
+**Separate the depth change from speed.** To exercise the decision directly, use `blender/moving_water_hulls.place` and `outside` on a 200 × 80 m grid at 2 m, sea 0, bed −12 m for x < 0 and −3 m elsewhere, no dry land. Give the 24 × 6 m barge a 1.1 m draught. Translate along x at 1 m/s, 24 fps for 70 s. The first 10 s alone give open sea and the last 10 s alone give harbour on both routes.
+
+| Way | Median depth used | Answer for the whole trip, also in reverse |
+|---|---:|---|
+| −45 to +25 m | 12 m | Open sea even at +25 |
+| −25 to +45 m | 3 m | Harbour even at −25 |
+
+Both ways cover the same 50 m in the middle. Extending one end changes who draws the water along that entire shared stretch. I tested the route decision directly.
 
 ### 7. The edge foam stays where the hand-keyed barge started
 
-Same two trips. Measure the x extent of sea points with length of `fr_edge.xy` below 0.45 m and `fr_edge.z` above 0.9. At 1 it spans −12.44 to 12.44 m. At 37 it spans **−12.45 to 12.41 m** with the centre of the barge at +4 m. Even in the slow case the span stays −12.45 to 12.45 m at +0.55 m. The wet material rides on the hull while the contact strip stays behind. In `tests/test_moving_water_hulls_app.py:215–235`, enable the edge, move by 8 m from frame 1 to 40 and Fit there. Change the end to 1.5 m, prepare at 1 and sync at 40. The mean x of the same 489 nearby points moved from 2.912 to 10.912 m, following the last Fit, a full 8 m.
+Use the 4 m and 0.55 m hand-keyed trips in 6. Measure the x extent of sea points with length of `fr_edge.xy` below 0.45 m and `fr_edge.z` above 0.9. At 1 it spans −12.44 to 12.44 m. At 37 it spans **−12.45 to 12.41 m** with the centre of the barge at +4 m. Even in the slow case the span stays −12.45 to 12.45 m at +0.55 m. The wet material rides on the hull while the contact strip stays behind. In `tests/test_moving_water_hulls_app.py:215–235`, enable the edge, move by 8 m from frame 1 to 40 and Fit there. Change the end to 1.5 m, prepare at 1 and sync at 40. The mean x of the same 489 nearby points moved from 2.912 to 10.912 m, following the last Fit, a full 8 m.
 
 `blender/water_edge.py:347–365,417–453,543–568` takes the prop into a static skin in this case. Moving skins depend on the built flag, ride and part type. Preparing the moving water alone does not recut that skin. At 19 on the slow trip, **229 of 1,292** nearby points also had `fr_df.y` above 0.01. This proves overlapping inputs. The shader also reads distance and noise (`blender/water_edge.py:473–499`), so the count cannot tell how many pixels are white twice.
 
@@ -83,7 +92,7 @@ Same two trips. Measure the x extent of sea points with length of `fr_edge.xy` b
 
 To the Detailed 25 kn example below add the barge from 6 at (0, 9, sea level). Fit. Changing speed 6 → 25 → 35 → 25 restores Horizon → Waves → Wake waves → Fast boat → Water's edge. Now call `water_edge.sync`, `wake_waves.sync`, `wake_fast.sync`, `water_edge.sync` on that scene. **Fast boat is now after Water's edge.** Fit restores the original order. The 60,403 coordinates matched throughout at 25 in this placement. This is a repeatable ordering fault in the helpers, with no visible fault established here.
 
-`blender/wake_waves.py:197–200` aims one from last with Fast boat present. `blender/wake_fast.py:260–270` wants last. `blender/water_edge.py:690–694,711–724` wants last before the view cut but returns on a cache hit. `blender/ship_flood.py:147–149` enforces only Flood before Water's edge. Moves takes last on the next active write (1). See also `blender/surroundings.py:442–446,4034–4045` for the two stages of creation.
+`blender/wake_waves.py:197–200` aims one from last with Fast boat present. `blender/wake_fast.py:260–270` wants last. `blender/water_edge.py:690–694,711–724` wants last before the view cut but returns on a cache hit. `blender/ship_flood.py:147–149` enforces only Flood before Water's edge. Moves takes last on the next active write (1). See also `blender/surroundings.py:442–446,4034–4047` for the two stages of creation.
 
 ## Do they merge?
 
@@ -110,18 +119,18 @@ There is a separate local check on the generated steps. Running settle on the fi
 
 ## Checks that held and their limits
 
-Local Blender 5.2.3 LTS (bpy, Linux CPU). All meshes here are from evaluated objects. All render comparisons used 200 × 128, two samples, CPU Cycles.
+Local Blender 5.2.3 LTS (bpy, Linux CPU). Sea vertex counts refer to evaluated meshes. All render comparisons used 200 × 128, two samples, CPU Cycles.
 
 - **Simple sea, undo works.** Use `tests/test_wake_waves.py:27–42`, quarter scale at 6, 25 and 40 kn. Push undo states, undo twice and redo. The sea has 1,441 / 3,139 / 1,503 vertices. The coordinates came back byte for byte at 25 and 6, then at 25 after redo, save/open, Fit surroundings, 26 → 25. One hull strip and one wake group. Fast boat leaves at 6 kn. Simple has no 0864a skin even with the tick on (`blender/water_edge.py:73`).
-- **1026p's height warning was taken up.** At this 0862e tip `core/moving_water_hulls.py:582–592` subtracts the drawn sea before lowering the interior. Keep the distinction between a river's world height and a sea offset. The −5, 0, +5 m wave cases and harbour boundary cases in `tests/test_moving_water_hulls.py` passed locally. The thin-side exception in 0862e's report is separate.
-- **The border is one decision for the entire take.** `blender/moving_water_hulls.py:402–437`, `core/moving_water_hulls.py:620–628`. Maximum half-second horizontal speed above 1.5 m/s rules out harbour water even during a long stop. Otherwise median depth up to 3 draughts or nearest dry ground within max(length, 10 m) admits it for the whole way. Vertical sinking alone never trips the speed limit. A saved ring name alone does not establish a rendered bow wave.
+- **1026p's height warning was taken up.** At this 0862e tip `core/moving_water_hulls.py:582–594` subtracts the drawn sea before lowering the interior. Keep the distinction between a river's world height and a sea offset. The −5, 0, +5 m wave cases and harbour boundary cases in `tests/test_moving_water_hulls.py` passed locally. The thin-side exception in 0862e's report is separate.
+- **The border is one decision for the entire take.** `blender/moving_water_hulls.py:402–437`, `core/moving_water_hulls.py:625–633`. Maximum half-second horizontal speed above 1.5 m/s rules out harbour water even during a long stop. Otherwise median depth up to 3 draughts or nearest dry ground within max(length, 10 m) admits it for the whole way. Vertical sinking alone never trips the speed limit. A saved ring name alone does not establish a rendered bow wave.
 
 - **Detailed at 25 kn.** In that same quarter-scale scene switch to Detailed, camera at (−14, −7, 11) looking at (0, 0, 1). The 60,403 sea vertices matched exactly after 25 → 35 → 25, undo twice, redo twice and reopen. Eleven objects marked for 0864a. The pictures at 25 before and after reopening and after Fit matched at every RGB pixel.
 
 - **Float-on by itself.** Use `blender/ship_example.py:60–75` with sea on, four tugs. Both Builds gave 1,571 frames without warnings. Frames 145 → 146 → 147 → 180 → 300 → 500 → 180, second Build, undo, redo and reopen all returned the same 55,825 vertex coordinates at 180. Undoing the first Build removed Flood 1 and its material node. The picture after reopening matched every RGB pixel. Queue preparation baked 1,571 again with identical sea coordinates at 180. Clear keys removed Flood 1. The built order was Horizon → Waves → Flood 1 → Water's edge. The 43 parts with ship wetness and the five with edge wetness (four tug bodies and the pontoon hull) were disjoint. See `blender/ship_water.py:417–424`, `blender/ship_looks.py:45–67`, `blender/water_edge.py:342–365`.
 - **Missing data control.** Remove only “Flood, deck” from a disposable copy of 2 after opening, call surroundings.ensure and render 1,126 directly. Horizon and Waves remained, the flood node disappeared and Cycles still finished (`blender/ship_flood.py:38–47,125–140`). This was forced damage. The normal animation queue rebuilds, so this alone does not demonstrate a broken queued video.
 
-- **Slow harbour trip in 7.** One edge material, one Moves and no hull strip. The 70,954 sea vertices at 19 matched after the reverse jump, undoing the change to 4 m and reopening with prepare. The two rendered pictures at 19 were RGB identical. This also reproduces the misplaced line.
+- **Slow harbour trip in 7.** One edge-marked object, one Moves and no hull strip. The 70,954 sea vertices at 19 matched after the reverse jump, undoing the change to 4 m and reopening with prepare. The two rendered pictures at 19 were RGB identical. This also reproduces the misplaced line.
 
 ## What 1026a needs before starting
 
@@ -139,7 +148,7 @@ Use part 4 of `tasks/1026/REF-room.md` with these changes from the merged scene.
 
 - I stepped consecutive frames, jumped and reversed in background Blender. I did not time interactive Play, its 45 ms fallback or Windows GPU output. The broad local test selection was stopped after 18 passes in 16 minutes to concentrate on the combined scenes. No full-suite result. No GitHub run.
 - I ran the animation job setup and rendered individual frames locally. No remote queue, full movie, motion blur or production-quality comparison. The job-prepared pictures at 180 and 1,576 differed in RGB from the direct renders. The coordinates matched and the dry fourth deck remained visible. I did not isolate the pixel differences from the changed render settings.
-- Counts of strips, groups and attributes cannot establish one visible crest, one white pixel or one wet band everywhere, especially in overlapping wakes. I tested a hand-keyed stop and departure and separate sailing speeds. No continuous voyage from deep water through a harbour, sinking and back in a single Build. No private models or clips. The proposed 1026a cases are future checks.
+- Counts of strips, groups and attributes cannot establish one visible crest, one white pixel or one wet band everywhere, especially in overlapping wakes. I tested a hand-keyed stop and departure, separate sailing speeds and the depth crossing at the route decision. No continuous voyage from deep water through a harbour, sinking and back in a single Build. No private models or clips. The proposed 1026a cases are future checks.
 
 ## Fix rows
 
