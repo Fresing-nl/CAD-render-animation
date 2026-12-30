@@ -12,6 +12,7 @@ import sys
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 REPO, WORK = argv[0], argv[1]
 sys.path.insert(0, REPO)
+sys.path += argv[2:]                             # (the test's own packages: the library parts need manifold3d)
 
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
@@ -96,8 +97,11 @@ def main():
     bpy.ops.ed.undo()
     check("undo_lake", shapes() == s0, {k: shapes().get(k) == v for k, v in s0.items()})
     check("undo_band", wets() == w0)
-    check("undo_core", MW.water(sc()) is not None and [len(v) for v in MW._DRAWN.values()] == [3]
-          and MW.refresh(sc(), new=False) == 0 and shapes() == s0)      # (reading the ground back draws the water: 0628b)
+    # the terrain read back writes its tiles, plants and – since task 0628b's hooks – the water by itself: all three bodies
+    # once, the same shapes, and nothing is left to write (this said "3 written now" and was never run on GitHub: 0862b)
+    drawn = MW.water(sc()) is not None and [sorted(d) for d in MW._DRAWN.values()] == [["lake 1", "pond 1", "river 1"]]
+    left = MW.refresh(sc(), new=False)
+    check("undo_core", drawn and left == 0 and shapes() == s0, (drawn, left))
     bpy.ops.ed.redo()
     check("redo_lake", shapes() == s1)
     check("redo_band", wets() == w1)

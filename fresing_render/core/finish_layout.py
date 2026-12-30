@@ -93,6 +93,14 @@ def bg(fin: brand.Finishing) -> tuple:
     return brand.hex_to_rgb(fin.color1)
 
 
+def card_fg(fin: brand.Finishing) -> tuple:
+    return brand.hex_to_rgb(fin.card2 or fin.color2, brand.DEFAULT_COLOR_2)
+
+
+def card_bg(fin: brand.Finishing) -> tuple:
+    return brand.hex_to_rgb(fin.card1 or fin.color1)
+
+
 def title_lines(fin: brand.Finishing) -> list[tuple[str, float, float]]:
     """[(text, size factor of the height, y 0..1 from the bottom)] of the title card."""
     return [(fin.title, *TITLE_LINES[0]), (fin.subtitle, *TITLE_LINES[1])]
@@ -113,19 +121,19 @@ def _card_texts(fin, size, lines) -> list:
     out = []
     for text, factor, y in lines:
         if text:
-            out.append(Text(text, 0.5 * width, y * height, brand.card_font_size(height, factor), fg(fin),
+            out.append(Text(text, 0.5 * width, y * height, brand.card_font_size(height, factor), card_fg(fin),
                             wrap=TEXT_WRAP))
     return out
 
 
 def title_card(fin: brand.Finishing, size) -> list:
     width, height = size
-    return [Rect(0, 0, width, height, bg(fin))] + _card_texts(fin, size, title_lines(fin))
+    return [Rect(0, 0, width, height, card_bg(fin))] + _card_texts(fin, size, title_lines(fin))
 
 
 def end_card(fin: brand.Finishing, size, logo_wh=None) -> list:
     width, height = size
-    out = [Rect(0, 0, width, height, bg(fin))]
+    out = [Rect(0, 0, width, height, card_bg(fin))]
     if fin.logo_file and logo_wh:
         out.append(Image(fin.logo_file, *end_logo_box(width, height, *logo_wh)))
     return out + _card_texts(fin, size, end_lines(fin))

@@ -282,6 +282,7 @@ def on_bed(tr: Asm, t, zf: float, top: float) -> None:
                 K.put(tr, Part("CONE BAND TAPE", _band(z0, z1), (0.85, 0.85, 0.86)), g.T(x + 200.0, 0.0, zf + 1.0))
         remote_control(tr, (x + 200.0, -yo + 0.5 * ln, zf + h + 0.5))
         x += max(dep, lt) + 60.0
+    t.free = (x + 60.0, W / 2 - 330.0 - 60.0 * n)
     # lashing rings in the floor along both sides
     ring = K.one(g.box(-45.0, -30.0, 0.0, 90.0, 60.0, 5.0), g.box(-30.0, -12.0, 0.0, 60.0, 24.0, 14.0),
                  g.xform(g.cut(g.cyl(38.0, 9.0), g.cyl(27.0, 11.0, (0, 0, -1.0))), g.T(0.0, 32.0, 4.0)))

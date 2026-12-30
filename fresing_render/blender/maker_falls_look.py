@@ -9,7 +9,7 @@ queue; no bake, no driver, no Python):
   holes that wander. Only what the camera sees is made; far away fewer, larger drops.
 - ``MIST``: few large soft cards that face the camera.
 - ``WATER``: the unbroken water. It reads the **same** gate, so its holes are the drops' holes; it works out per mesh
-  point how whole and how white the water is there (``fr_a``) and where its pattern has moved to (``fr_p``) – the
+  point how whole and how white the water is there (``fr_fall_a``) and where its pattern has moved to (``fr_p``) – the
   material only adds the fine grain, which keeps it cheap.
 
 **The water's material** is a copy of the river's own with foam and holes in front of its output, so the river's colour
@@ -287,8 +287,8 @@ def water_tree():
     foam = n.m("ADD", foam, n.m("MULTIPLY", n.m("MULTIPLY", n.m("SUBTRACT", thread, 0.5), 0.9), n.m("MINIMUM", n.m("MULTIPLY", rope, 8.0), 1.0)))
     foam = n.m("ADD", foam, n.m("MULTIPLY", n.m("MULTIPLY", n.m("SUBTRACT", broad, 0.52), 2.0), n.m("MULTIPLY", n.m("MINIMUM", n.m("MULTIPLY", rope, 8.0), 1.0), n.m("MINIMUM", white, 1.0))))
     geo = n.store(gi.outputs[0], "fr_p", n.vec(c1, along, n.m("MULTIPLY", t, 0.35)), "FLOAT_VECTOR")
-    geo = n.store(geo, "fr_a", n.vec(whole, foam, n.m("MINIMUM", n.m("MULTIPLY", rope, 8.0), 1.0)), "FLOAT_VECTOR")
-    left = n("GeometryNodeDeleteGeometry", geo, n.less(n.xyz(n.at("fr_a"))[0], -0.30))        # wholly torn away
+    geo = n.store(geo, "fr_fall_a", n.vec(whole, foam, n.m("MINIMUM", n.m("MULTIPLY", rope, 8.0), 1.0)), "FLOAT_VECTOR")
+    left = n("GeometryNodeDeleteGeometry", geo, n.less(n.xyz(n.at("fr_fall_a"))[0], -0.30))        # wholly torn away
     n.put(go.inputs[0], _own_count(n, n("GeometryNodeSetPosition", left, ins={"Offset": off}), whole=geo))
     return ng
 
@@ -440,14 +440,14 @@ def _there(n):
 
 def _joined(nt, n: "N", few) -> None:
     """The river's own surface made fit for water that bends, runs and heaves: its normals follow the shape, and where the
-    flow ripples (``fr_n``) small ripples carried along by the water take over from the river's own – at 0, at both ends of
+    flow ripples (``fr_fall_n``) small ripples carried along by the water take over from the river's own – at 0, at both ends of
     a fall's water, it is the river's surface to the last digit."""
     geo = n.node("ShaderNodeNewGeometry").outputs["Normal"]
     for k in [k for k in nt.nodes if k.bl_idname == "ShaderNodeVectorMath" and k.operation == "SUBTRACT"
               and not k.inputs[0].links and tuple(round(v, 6) for v in k.inputs[0].default_value) == (0.0, 0.0, 1.0)]:
         nt.links.new(geo, k.inputs[0])
     lean = {q.inputs["Normal"].links[0].from_socket for q in nt.nodes if q.bl_idname == "ShaderNodeBsdfPrincipled" and q.inputs["Normal"].links}
-    amount = n.attr("fr_n")
+    amount = n.attr("fr_fall_n")
     for sock in lean:
         users = [q.inputs["Normal"] for q in nt.nodes if q.bl_idname == "ShaderNodeBsdfPrincipled"
                  and q.inputs["Normal"].links and q.inputs["Normal"].links[0].from_socket == sock]
@@ -457,7 +457,7 @@ def _joined(nt, n: "N", few) -> None:
             nt.links.new(n.m("MULTIPLY", was, n.m("SUBTRACT", 1.0, n.m("MINIMUM", amount, 1.0))), own)
         _x, y, w = n.xyz(n.attr("fr_p", vector=True))
         flat = n.vec(n.xyz(n.attr("fr_c", vector=True))[2], n.m("MULTIPLY", y, 0.17), n.m("MULTIPLY", w, 0.6))
-        churned = n.ramp(n.xyz(n.attr("fr_a", vector=True))[1], 0.0, 0.25, 0.022, 0.060)
+        churned = n.ramp(n.xyz(n.attr("fr_fall_a", vector=True))[1], 0.0, 0.25, 0.022, 0.060)
         h = n.m("MULTIPLY", n.m("MULTIPLY", n.noise(flat, 4.6, few(5.0), 0.58), amount), churned)
         more = n("ShaderNodeBump", ins={"Height": h, "Distance": 1.0, "Strength": 1.0, "Normal": sock})
         for u in users:
@@ -486,7 +486,7 @@ def water(river_mat, key: str, name: str, simple: bool = False):
     for out in [o for o in nt.nodes if o.bl_idname == "ShaderNodeOutputMaterial" and o.inputs["Surface"].links]:
         own = out.inputs["Surface"].links[0].from_socket
         p = n.attr("fr_p", vector=True)
-        whole, foam, rope = n.xyz(n.attr("fr_a", vector=True))
+        whole, foam, rope = n.xyz(n.attr("fr_fall_a", vector=True))
         x, y, w = n.xyz(p)
 
         def side(under, cover, h, tone, trans):

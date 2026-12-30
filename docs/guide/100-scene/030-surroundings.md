@@ -57,9 +57,12 @@ Their settings appear under the choice:
   too.
 - **More** (the fold): **Floor lower by** lowers the floor a little; **Show in the view** hides the
   surroundings while you work (renders always include them); **Fit surroundings to the model** after the
-  machine changed (a new revision, parts removed in Clean-up). Importing another model leaves the surroundings
-  where they are; if it sticks out, a note offers the same button. Parts you only hide do not move the
-  floor.
+  machine changed or went somewhere else (a new revision, parts removed in Clean-up, a vehicle you drove away).
+  The place is worked out when you pick a background: the ground touches the machine's lowest point, also when a
+  wheel, a drum or a boom is turned. After that no setting moves it – only this button, or picking a background
+  again. Importing another model leaves the surroundings where they are; if it sticks out, a note offers the same
+  button. Parts you only hide do not move the floor. **An older project** with a gap under its tyres opens as you
+  left it: click the button once.
 
 <a id="outdoor-look"></a>
 #### Outdoors: Real or Plain
@@ -162,6 +165,21 @@ Pick it under **Background** and a complete workshop stands round the machine: a
 a bigger machine, its floor at the machine's lowest point. In it an overhead crane (5, 10, 20 or 32 t, by the
 machine's size; its hook comes at least 2 m over the machine), welding bays behind red curtains, a rack with steel,
 plates, gas bottles and workbenches. The big door at the end stands open to a yard. The machine is not moved.
+
+<img src="img/scene_bg_workshop.jpg" alt="The test mill in the workshop under the yellow crane, the sky seen through the open end door">
+
+<img class="panel" src="img/panel_5_bg_workshop.png" alt="The workshop's settings: Detail, Floor, the hall's size and the button to change it">
+
+Under the choice:
+
+- **Detail**: **Detailed** puts more on the welding bays, racks and benches; the building itself stays the same.
+- **Floor**: **Used** (a workshop that is worked in) or **Clean** (as new).
+- A line says what stands now, for example "A 30 by 15 m hall, 10 t crane.", or that your own workshop or your
+  changes stay.
+- **Change in the Surroundings maker…** opens the maker on its Workshop tab.
+
+The hall is lit by its own lamps and by the sky, which also shows through the open door: **Weather** (Sun or
+Overcast), **Sun height** and **Turn sun** are under **Light**, as on the sea.
 
 - **Move the crane:** top bar, **Lead motions ▾** → **Lift and move**: the hook goes from inside the open door to over the
   machine. It starts at 0 %. Its three joints are in **4 Motion → Joints**.
@@ -278,8 +296,11 @@ seaweed: what you see in the cut-away looks like a real one. New projects have i
 
 <img src="img/view_ocean_floor.jpg" alt="Stones and boulders on the seabed under a cable" width="700">
 
-You don't have to clear anything away: a strip under a cable stays free and flat, as wide as the cable needs, and so does
-the ground round every part that stands on the seabed. A pile gets the hollow the current digs round it. While a ship
+You don't have to clear anything away: a strip under a cable stays free and flat, as wide as the cable needs, also when the
+ship moves on the waves. So does the ground under every part that stands on the seabed or hangs just above it. Put a part
+down or move it and the floor makes room a moment after you let go; where it stood, the same stones come back. In a built
+animation the whole way of a part that goes over the seabed is free from the first frame on (after **Build & play**).
+A pile gets the hollow the current digs round it. While a ship
 lays cable, new ground keeps coming in ahead; it never repeats, and the same film looks the same every time you render it.
 
 The ground changes every few metres: tongues of smooth sand, ripples that fade out, gravel, shell banks, dark patches and
@@ -293,7 +314,63 @@ each kind grows as deep as the light allows: short green turf to about 10 m (33 
 
 The deeper the water, the dimmer and bluer the seabed – also with the switch off, where the sand used to glow. The 3D
 view shows the ground and the boulders; the small things come in the Rendered view and in renders. The web 3D model keeps
-its own plain sand. Without the cut-away you see no seabed, so the switch changes nothing then.
+its own plain sand. Without the cut-away the switch changes nothing: a camera under water sees the ground in the floor's look, but no stones or plants.
+
+<a id="under-water"></a>
+**A camera under water.** Put a camera under the surface – with the mouse, by typing its height, or along a path in a
+film – and it sees the sea from inside, by itself:
+
+<img class="wide" src="img/under_water.jpg" alt="Under the hull: the surface overhead, the hull mirrored in it, dancing light">
+
+- the water has the ocean type's colour and hides what is far away; it gets darker the deeper you go, and at night it
+  is black except where your work lights shine;
+- the surface from below is bright straight above (the sky) and a mirror round that: you see the hull twice;
+- small bits float in the water, and the foam round the hull lets light through;
+- with the lens in the surface you see both: the sky and the ship above, the hull and the thrusters below.
+
+**Look under water** (under Water clarity) gives the picture a style, on top of the ocean type. Pick the one that fits
+your film:
+
+<img class="wide" src="img/under_water_looks.jpg" alt="The same view in the six looks">
+
+| Look | What you see | Good for |
+| --- | --- | --- |
+| **As the ocean type** | what a diver sees in this sea: its own colour and clarity | films that must be true to the place |
+| **Clear** | the sea's colour, three times as far to see, hardly anything floating | product films and stills |
+| **Deep blue** | dark blue below, bright above, sunbeams, strong dancing light, many floating bits | a trailer, an opening shot, a slow ride |
+| **Bright turquoise** | sunny shallow water, whatever the ocean type | cheerful company and website films |
+| **Murky green** | green-brown harbour water full of floating bits; only what is near shows | inspection and diving scenes |
+| **Plain** | calm, light grey-blue; true part colours, no bits, no dancing light, not darker with depth | explaining how something works |
+
+The grey line under **Water clarity** says how far you can still make out a hull, for example "A hull shows up to
+8 m away". It counts the look too. Is your picture too murky? Pick **Clear**, raise the clarity, or go closer with a wide lens (15–20 mm).
+
+A picture under water takes about twice as long as one of the same view above it. The fast renderer (EEVEE) draws the
+colour, the fading and the surface from below, but not the bend of the light, the mirrored hull or the dancing light. The view from inside follows the **scene's camera**: turning the 3D view under the surface without a
+camera shows the sea's sheet from below as before. Inside the box of **Cut-away behind the stern** it stays dry.
+
+<a id="under-water-sliders"></a>
+**Adjust the look under water** (a fold further down) has a slider for everything a look does. Picking a look puts
+them where it wants them; then move them. A live 3D view through the camera follows while you drag.
+
+| Slider | What it does |
+| --- | --- |
+| **See further** | 100 % is Water clarity as it stands, 200 % twice as far |
+| **Brightness** | how light the water itself is |
+| **Contrast** | how much brighter the water is above than below; 0 is even light |
+| **Green – blue** | left greener, right bluer; 0 is the look's own colour |
+| **Colour strength** | 0 is grey water |
+| **Dark at depth** | 0 is as light deep down as at the surface |
+| **Glow of the sun** | the bright place in the water towards the sun |
+| **Sunbeams** | beams from the surface, best seen looking towards the sun; a hull stops them. 0 is none |
+| **Dancing light** | the net of bright lines on the ground and the hull, strongest in the first 10 m. 0 is none |
+| **Floating bits** | small bits near the camera. 0 is none |
+
+The fold says "changed" when a slider stands elsewhere than the look has it; **Back to the look as made** puts them all back.
+Under an overcast sky there is no glow, no beam and no dancing light.
+
+A **saved scene keeps its look and its sliders**, so one film can use several: an opening in Deep blue, the explanation in
+Plain. Pictures from above the water stay the same in every look, and take no longer.
 
 <a id="fine-sea"></a>
 **The fine sea (Quality).** **Low** draws the waves and the shader's small ripples – nothing to make, the fastest.

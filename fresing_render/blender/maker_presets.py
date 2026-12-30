@@ -36,6 +36,7 @@ import numpy as np
 
 from ..core import workshop as W
 from ..core import workshop_presets as P
+from ..core import workshop_site as S
 from . import maker_workshop as MW
 
 KIND = "surroundings"               # the Locations kind (core/locations.py, already there since 0619)
@@ -341,6 +342,31 @@ def source_of(scene) -> dict | None:
     return src
 
 
+def _to_the_floor(scene, ws: W.Workshop, adding: bool, where: str) -> None:
+    """Task 0834c: the whole of a ready-made or saved workshop goes up or down (rooms and yards together), so the hall
+    round the machine has its floor where the machine stands – and one put beside the workshop there has its main hall on
+    that workshop's floor. Without a machine and a workshop: as it was saved."""
+    from . import machine_floor as MF
+    from . import maker_site as MS
+    main = S.main_building(ws)
+    if main is None:
+        return
+    to = None
+    if where == "beside" and adding:
+        there = MS.buildings(scene)
+        first = next((b for b in there if MS.machines_in(scene, b)), max(there, key=lambda b: b.area, default=None))
+        to = first.level if first is not None else None
+    else:
+        inside = MF._holds(main, [(r, p) for r, p in MS._machine_points(scene) if r in MF.roots(scene)])
+        if inside:
+            try:
+                to = MF.level_for(MF.heights(scene, inside).values(), main.level)
+            except Exception as e:  # noqa: BLE001 – a machine that cannot be measured: as it was saved
+                print(f"Fresing Render: the machine's height was not found ({e})")
+    if to is not None and abs(to - main.level) > 1e-6:
+        S.lift(ws, to - main.level)
+
+
 def use(scene, saved: P.Saved | W.Workshop, how: str = "replace", where: str = "model", plan: bool = True) -> str:
     """Put a saved workshop (or a plain one: a built-in hall) into the project. Returns the line to show."""
     t0 = time.perf_counter()
@@ -355,6 +381,7 @@ def use(scene, saved: P.Saved | W.Workshop, how: str = "replace", where: str = "
             move = (mid[0] - a[0], mid[1] - a[1], 0.0)
     notes = []
     adding = how == "add" and MW.get(scene) is not None
+    _to_the_floor(scene, ws, adding, where)              # task 0834c: a hall saved with a raised floor
     if where == "beside" and adding:                    # task 0625b: to the right of the workshop there
         ws = P.placed(ws, to=P.beside(MW.get(scene), ws), about=(0.0, 0.0))
     if adding:
@@ -371,7 +398,7 @@ def use(scene, saved: P.Saved | W.Workshop, how: str = "replace", where: str = "
                  "sha256": str(src.get("sha256") or "")}
         scene.fresing.maker.source = json.dumps(stamp, separators=(",", ":"))
     t1 = time.perf_counter()
-    MW.new_from(scene, ws)                               # (the project's own Shell / Full is kept – DESIGN §3)
+    MW.new_from(scene, ws, MW.get(scene) if adding else None)     # (the project's own Shell / Full is kept – DESIGN §3)
     t2 = time.perf_counter()
     if plan and isinstance(saved, P.Saved) and saved.plan and saved.plan_bytes and not adding:
         try:

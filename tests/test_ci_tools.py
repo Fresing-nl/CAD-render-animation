@@ -1052,7 +1052,7 @@ def test_workflow_real_pack_job_tags_and_by_hand_check():
     assert '    branches: ["**"]\n    tags-ignore: ["assets-*"]\n    paths-ignore:' in on and "    tags:" not in on
     job = text[text.index("\n  real-pack:\n"):text.index("\n  verdict:\n")]
     assert "    needs: precheck\n    if: ${{ needs.precheck.outputs.realpack == 'true' }}\n" in job
-    assert "needs: [precheck, suite, demo, real-app, build, windows, real-pack]" in text
+    assert "needs: [precheck, suite, demo, real-app, build, windows, windows-late, real-pack]" in text
     assert "realpack: ${{ steps.pre.outputs.realpack }}" in text
     assert "rp_ok && ok=true ;;" in text
     assert "secrets." not in job and "fresing-assets-src" not in job          # no secret, nothing private
@@ -1484,8 +1484,12 @@ def test_claim_frees_a_merged_claim_and_tells_the_old_holder(tmp_path, monkeypat
     assert "freed" in capsys.readouterr().out
 
 
-def test_claude_md_has_the_claim_expiry_rule():
-    text = open(os.path.join(ROOT, "CLAUDE.md"), encoding="utf-8").read()
+def test_the_claim_expiry_rule_is_written_down():
+    """Task 0880a: the claim path stands in docs/dev/merge-train.md, CLAUDE.md sends the reader there."""
+    claude = open(os.path.join(ROOT, "CLAUDE.md"), encoding="utf-8").read()
+    assert "docs/dev/merge-train.md" in claude and "never take it over" not in claude
+    text = open(os.path.join(ROOT, "docs", "dev", "merge-train.md"), encoding="utf-8").read()
+    assert "A claim runs out by itself" in text
     assert "never take it over" not in text and "ci_status.py --check" in text and "--unclaim --force" in text
 
 
@@ -2029,8 +2033,9 @@ def test_wait_build_goes_by_the_build_job():
 
     def broken():
         raise OSError("api down")
-    assert W.wait(broken, 60, sleep=lambda s: t.__setitem__(0, t[0] + s), clock=lambda: t[0], say=said.append) == 1
-    assert "did not finish" in said[-1]
+    assert W.wait(broken, 60, sleep=lambda s: t.__setitem__(0, t[0] + s), clock=lambda: t[0], say=said.append,
+                  queue_s=120) == 1
+    assert "could not be read" in said[-1]
 
 
 def test_pieces_lists_failed_first_and_says_how_to_run_one_again():
@@ -2089,10 +2094,11 @@ def test_wait_build_reads_every_page_and_waits_less_than_the_windows_jobs_live()
     jobs = W.jobs_of("1", "o/r", "t", get=get)
     assert asked == [1, 2] and W.state(jobs) == ("queued", "")
     L = _layout()
-    wait = float(re.search(r"ci_wait_build\.py --timeout-min (\d+)", _workflow_text()).group(1))
-    assert wait == L.WIN_BUILD_WAIT
+    queue, wait = map(float, re.search(r"ci_wait_build\.py --queue-min (\d+) --timeout-min (\d+)", _workflow_text()).groups())
+    assert (queue, wait) == (L.WIN_QUEUE_WAIT, L.WIN_BUILD_WAIT) and queue == W.QUEUE_MIN
+    assert int(_field(_wf_job(_workflow_text(), "build")[0], "timeout-minutes").split()[0]) < wait     # its end is heard
     for w in L.plan()["windows"]:
-        assert w["timeout"] >= wait + L.SETUP["win"] + w["minutes"], w
+        assert w["timeout"] >= queue + wait + w["work"] and w["work"] >= L.SLOW_RUNNER * (L.SETUP["win"] + w["minutes"]), w
 
 
 def test_tour_stops_that_lean_on_each_other_never_share_a_piece(monkeypatch):
@@ -2121,15 +2127,76 @@ def test_xdist_pieces_list_their_files_longest_first_and_fit_on_four_workers():
     import json as _json
     L = _layout()
     assert "--no-loadscope-reorder" in _workflow_text()
-    secs = _json.load(open(os.path.join(ROOT, "tools", "ci_times.json"), encoding="utf-8"))["pytest_files"]
+    times = _json.load(open(os.path.join(ROOT, "tools", "ci_times.json"), encoding="utf-8"))
+    secs = L.usual(times["pytest_files"], times["pytest_history"])
+    big = L.usual(L.load()["pytest_big"], L.load()["_history"]["pytest_big"])
     for g in L.plan()["pytest"]:
         fs = [f for f in g["files"].split() if not g["shards"] or f not in _json.loads(g["shards"])]
-        big = L.load()["pytest_big"]
         t = [max(secs.get(f, _groups().NEW_FILE_SECS), sum(v for n, v in big.items() if n.split("::")[0] == f))
              for f in fs]
         assert t == sorted(t, reverse=True), g["label"]
     assert L._xdist_span([5.0, 5.0, 5.0, 5.0]) == max(5.0 * L.XDIST_WORKERS / L.XDIST_SPEEDUP, 5.0 * L.XDIST_SLOWDOWN)
     assert L._xdist_span([4.0, 4.0, 4.0, 4.0, 4.0]) > L._xdist_span([4.0, 4.0, 4.0, 4.0])   # a fifth file waits
+
+
+def test_long_files_run_two_at_a_time():
+    """Task 1004 (29 Dec 2026: a train of 180 jobs, two over the limit): a file too long for a piece of four ran alone on
+    four cores though it uses 1.35 of them; now two at a time. A file that measures time still runs by itself, and so
+    does one too long even for two at a time."""
+    L = _layout()
+    assert "-n $WORKERS --dist loadfile" in _workflow_text() and 'each -n "$WORKERS"' in _workflow_text()
+    p = L.plan()
+    longest = L.TARGET_MIN - L.PYTEST_START
+    duo = [g for g in p["pytest"] if g["workers"] == L.DUO_WORKERS]
+    assert len(duo) >= 10
+    for g in p["pytest"] + p["demo"]:
+        assert g["workers"] in (1, 2, 4) and g["xdist"] == (g["workers"] > 1), g
+    for g in duo:
+        assert not g["selftest"] and not any(L.plain_reason(f) for f in g["files"].split()), g
+        assert g["minutes"] <= round(L.TARGET_MIN, 1), g
+    assert L._xdist_span([4.0, 4.0], 2) == max(4.0 * 2 / L.DUO_SPEEDUP, 4.0 * L.DUO_SLOWDOWN)
+    assert L._xdist_span([4.0, 4.0, 1.0], 2) > L._xdist_span([4.0, 4.0], 2)           # a third file waits
+    # made-up times: which file goes where
+    root_files = _groups().test_files()
+    free = [f for f in root_files if not L.plain_reason(f) and f not in _groups().demo_files(root_files)][:4]
+    mins = [longest / L.XDIST_SLOWDOWN - 0.1, longest / L.XDIST_SLOWDOWN + 0.1, longest / L.DUO_SLOWDOWN - 0.1,
+            longest / L.DUO_SLOWDOWN + 0.1]
+    times = {"pytest_files": {f: m * 60 for f, m in zip(free, mins)}}
+    got = L.plan(times=times, lt={}, pick={"pytest": free})["pytest"]
+    assert [next(g["workers"] for g in got if f in g["files"].split()) for f in free] == [4, 2, 2, 1]
+
+
+def test_times_of_a_piece_count_how_many_files_ran_at_a_time():
+    """Task 1004: a log names its WORKERS; one from before says XDIST only (four or one)."""
+    S = _status()
+    L = _layout()
+    assert [S.workers_of(t) for t in ("  XDIST: true\n  WORKERS: 2\n", "  XDIST: true\n", "  XDIST: false\n",
+                                      "  XDIST: false\n  WORKERS: 1\n", "  WORKERS: 4\n")] == [2, 4, 1, 1, 4]
+    jobs = [{"id": 1, "name": "Linux - test suite 1", "conclusion": "success"}]
+    text = "  XDIST: true\n  WORKERS: 2\n  95.00s call     tests/test_a.py::test_x"
+    got = S.layout_times_of(jobs, lambda j: text)["pytest_big"]
+    assert got == {"tests/test_a.py::test_x": round(95.0 * L.DUO_SPEEDUP / 2, 1)}
+    assert L.one_core(95.0, 1) == 95.0
+
+
+def test_the_planner_counts_the_middle_of_three_runs():
+    """Task 1004: the slowest of three for every file at once added up to 22 % more than any run took."""
+    L = _layout()
+    assert L.usual({"a": 90.0, "b": 50.0, "c": 7.0}, {"a": [30.0, 90.0, 40.0], "b": [50.0, 20.0], "gone": [5.0], "c": []}) \
+        == {"a": 40.0, "b": 50.0, "c": 7.0}
+    f = next(f for f in _groups().test_files() if not L.plain_reason(f))
+    slow = {"pytest_files": {f: 300.0}, "pytest_history": {f: [60.0, 300.0, 60.0]}}
+    got = L.plan(times=slow, lt={}, pick={"pytest": [f]})["pytest"]
+    assert len(got) == 1 and got[0]["workers"] == 4 and got[0]["minutes"] < 3
+
+
+def test_the_precheck_says_how_many_jobs_are_left():
+    """Task 1004: each branch reads the room before the limit; the train found out after an hour."""
+    P = _pre()
+    most = max(n for n in range(100, 400) if not P.layout_too_big(n))
+    assert P.room_line(most - 15) == f"a full run has {most - 15} jobs, room for 15 more (at most {most})"
+    assert "room for 0 more" in P.room_line(most)
+    assert "too many" in P.room_line(most + 1) and "TARGET_MIN" in P.room_line(most + 1)
 
 
 def test_times_measured_under_xdist_are_recorded_as_one_core_times():
@@ -2206,6 +2273,15 @@ def test_the_start_and_surroundings_tests_are_two_tests_each_and_clean_up():
                                                                 encoding="utf-8").read()
     runner = open(os.path.join(tools, "ci_real_app.py"), encoding="utf-8").read()
     assert 'if key in ("start", "startupdate"):' in runner and '"fresing_start.json"' in runner
+
+
+def test_the_locations_test_starts_with_the_first_starts_own_folders():
+    """Task 0819: "liftingmake" makes its test folder the user's own; packed before "locations" in one job, that test
+    found it instead of the ready-made folders and failed on every run (51620925012, twice)."""
+    with open(os.path.join(ROOT, "tools", "ci_real_app.py"), encoding="utf-8") as fh:
+        runner = fh.read()
+    at = runner.index('if key == "locations":')
+    assert '"fresing_locations.json"' in runner[at:runner.index("if key ==", at + 10)]
 
 
 def test_learning_hub_pc_check_line_is_six_lines_over_every_stop():
@@ -2783,3 +2859,27 @@ def test_0752_usage_report_tells_held_back_from_waiting():
     buf = io.StringIO()
     U.jobs_at_once_report([run("claude/x", wip), run("main", main)], buf)
     assert "| Held back by us then |" in buf.getvalue() and "| 15 Dec 21h | 40 | 0 | 0 | 21:30 |" in buf.getvalue()
+
+
+def test_0877a_the_pieces_of_a_cut_file_run_with_it():
+    """Task 0877a: a long test file is cut into several; each names its origin (``SPLIT_FROM``), so a lane run that
+    picks the file picks the pieces too – and every marker names a file that is there."""
+    G = _groups()
+    texts = {"tests/test_a.py": "", "tests/test_a_b.py": 'SPLIT_FROM = "test_a"  # x\n', "tests/test_c.py": ""}
+    assert G.with_pieces({"tests/test_a.py"}, texts) == {"tests/test_a.py", "tests/test_a_b.py"}
+    assert G.with_pieces({"tests/test_c.py"}, texts) == {"tests/test_c.py"}
+    assert G.with_pieces({"tests/test_a_b.py"}, texts) == {"tests/test_a_b.py"}
+    real = {f: G._read(ROOT, f) for f in G.test_files()}
+    named = {m.group(1) for m in (G.SPLIT_MARK.search(t) for t in real.values()) if m}
+    assert named and [n for n in sorted(named) if f"tests/{n}.py" not in real] == []
+    lane = G.lane_plan(["fresing_render/blender/ops_tour.py"])
+    assert {f"tests/test_tour_go_{i}.py" for i in range(1, 11)} <= _plan_files(lane)
+
+
+def test_0877a_a_file_cut_into_jobs_records_the_sum():
+    """Task 0877a: a file that ran in several jobs took the sum of their seconds, not the last job's."""
+    import ci_status
+    files: dict = {}
+    ci_status.add_file_times(files, {"tests/test_a.py": 100.0})
+    ci_status.add_file_times(files, {"tests/test_a.py": 50.25, "tests/test_b.py": 1.0})
+    assert files == {"tests/test_a.py": 150.2, "tests/test_b.py": 1.0}

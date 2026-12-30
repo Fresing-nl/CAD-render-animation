@@ -322,6 +322,7 @@ def used_functions(scene) -> dict:
     # machine motion
     for coll, word, fid in ((s.cylinders, "cylinder", "machines.cylinder"),
                             (s.mechanisms, "mechanism", "machines.mechanism"),
+                            (s.loops, "closed ring", "machines.loops"),
                             (s.waycovers, "way cover", "machines.waycover"), (s.tracks, "track", "machines.tracks")):
         n = sum(1 for x in coll if not mine(getattr(x, "name", "")))
         if n:

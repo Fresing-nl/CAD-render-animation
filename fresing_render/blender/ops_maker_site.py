@@ -19,6 +19,7 @@ import bpy
 from bpy.props import EnumProperty, FloatProperty, StringProperty
 
 from ..core import workshop_site as S
+from . import machine_floor as MF
 from . import maker_site as MS
 from . import maker_window
 from . import ops_maker_water as OW
@@ -69,15 +70,16 @@ def field_set(scene, setting: str, value) -> None:
         return
     try:
         words = ""
-        if kind == "bld" and setting == "level":
-            MS.set_level(scene, it.id, float(value))
-        elif kind == "bld" and setting in ("x", "y"):
-            words = MS.place(scene, it.id, **{setting: float(value)})
-        elif kind == "bld" and setting == "turn":
-            words = MS.place(scene, it.id, turn=math.degrees(float(value)))
-        elif kind == "yard" and setting == "surface":
-            MS.set_surface(scene, it["id"], SURFACES[int(value)])
-        say(scene, words, bool(words))
+        with MF.film(scene) as film:
+            if kind == "bld" and setting == "level":
+                MS.set_level(scene, it.id, float(value))
+            elif kind == "bld" and setting in ("x", "y"):
+                words = MS.place(scene, it.id, **{setting: float(value)})
+            elif kind == "bld" and setting == "turn":
+                words = MS.place(scene, it.id, turn=math.degrees(float(value)))
+            elif kind == "yard" and setting == "surface":
+                MS.set_surface(scene, it["id"], SURFACES[int(value)])
+        say(scene, film.add(words), bool(words))
     except MS.ERRORS as exc:
         say(scene, str(exc), bad=True)
     maker_window.redraw()
@@ -129,8 +131,8 @@ class FRESING_OT_site_fit(bpy.types.Operator):
     def poll(cls, context):
         sc = context.scene
         kind, it = MS.picked(sc) if sc is not None else ("", None)
-        if kind == "bld" and MS.machines_in(sc, it):
-            cls.poll_message_set("The machine stands in this building: its floor stays at 0")
+        if kind == "bld" and MS.machines_in(sc, it) and not MF.off_floor(sc, it):
+            cls.poll_message_set("The machine stands in this building: its floor stays under it")
             return False
         return it is not None
 
@@ -138,9 +140,11 @@ class FRESING_OT_site_fit(bpy.types.Operator):
         sc = context.scene
         kind, it = MS.picked(sc)
         try:
-            words = MS.fit(sc, it.id) if kind == "bld" else "The yard " + MS.fit_yard(sc, it["id"])
+            with MF.film(sc) as film:
+                words = MS.fit(sc, it.id) if kind == "bld" else "The yard " + MS.fit_yard(sc, it["id"])
         except MS.ERRORS as exc:
             return _refuse(self, context, exc)
+        words = film.add(words)
         say(sc, words)
         self.report({"INFO"}, words)
         maker_window.redraw()
@@ -162,10 +166,11 @@ class FRESING_OT_site_turn(bpy.types.Operator):
     def execute(self, context):
         sc = context.scene
         try:
-            words = MS.move(sc, MS.picked(sc)[1].id, 0.0, 0.0, self.degrees)
+            with MF.film(sc) as film:
+                words = MS.move(sc, MS.picked(sc)[1].id, 0.0, 0.0, self.degrees)
         except MS.ERRORS as exc:
             return _refuse(self, context, exc)
-        say(sc, words, bool(words))
+        say(sc, film.add(words), bool(words))
         maker_window.redraw()
         return {"FINISHED"}
 
@@ -203,14 +208,17 @@ class FRESING_OT_site_remove(bpy.types.Operator):
         sc = context.scene
         kind, it = MS.picked(sc)
         try:
-            if kind == "bld":
-                name = MS.remove(sc, it.id)
-            else:
-                name = MS.yard_name(it)
-                MS.remove_yard(sc, it["id"])
+            with MF.film(sc) as film:
+                if kind == "bld":
+                    name = MS.remove(sc, it.id)
+                else:
+                    name = MS.yard_name(it)
+                    MS.remove_yard(sc, it["id"])
         except MS.ERRORS as exc:
             return _refuse(self, context, exc)
-        say(sc, f"{name} was removed")
+        say(sc, film.add(f"{name} was removed"))
+        if film.words:
+            self.report({"INFO"}, film.words)
         maker_window.redraw()
         return {"FINISHED"}
 
@@ -296,7 +304,8 @@ class FRESING_OT_site_add(OW._WaterTool, bpy.types.Operator):
         sc, h = context.scene, self._hold
         x, y = h.middle_now()
         try:
-            bid = MS.add(sc, self.kind, x, y, h.placed.turn)
+            with MF.film(sc) as film:
+                bid = MS.add(sc, self.kind, x, y, h.placed.turn)
         except MS.ERRORS as exc:
             h.busy = False
             say(sc, str(exc), bad=True)
@@ -304,7 +313,10 @@ class FRESING_OT_site_add(OW._WaterTool, bpy.types.Operator):
             return {"RUNNING_MODAL"}
         _push("Add building")
         b = MS.building(sc, bid)
-        say(sc, f"{b.name} added: floor at {MS._show(b.level)}, {MS.FIT_WORDS.get(b.stamp_id, '')}")
+        more = "" if MS.machines_in(sc, b) else MS.FIT_WORDS.get(b.stamp_id, "")
+        say(sc, film.add(f"{b.name} added: floor at {MS._show(b.level)}" + (f", {more}" if more else "")))
+        if film.words:
+            self.report({"INFO"}, film.words)
         return self.finish("FINISHED")
 
 

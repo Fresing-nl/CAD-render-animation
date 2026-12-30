@@ -1,0 +1,4 @@
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/057026957399/scratchpad/old_film/f3_product_video_then_film.py", line 3, in <module>
+    from fresing_render.blender.tour_sets import film_shots as F
+ImportError: cannot import name 'film_shots' from 'fresing_render.blender.tour_sets' (/tmp/claude-0/s/057026957399/scratchpad/before/fresing_render/blender/tour_sets/__init__.py)

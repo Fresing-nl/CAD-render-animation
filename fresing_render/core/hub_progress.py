@@ -6,6 +6,7 @@ The card itself (drawing, clicks) is ``blender/hub_progress.py``; the build's ow
 from __future__ import annotations
 
 STEP = 30.0                  # seconds: the time left is shown in steps of this size and moves slowly
+PRIOR = 8                    # projects: how much the expected time weighs against what was measured so far
 
 
 def fraction(done: int, total: int) -> float:
@@ -29,18 +30,24 @@ def button_text(done: int, total: int) -> str:
     return f"Learning hub still being made – {min(max(int(done), 0), total)} of {total}"
 
 
-def seconds_left(done: int, total: int, elapsed: float, expected_total: float) -> float:
-    """What is left, from the time per project so far; before the first project is ready, from the expected total."""
+def seconds_left(done: int, total: int, elapsed: float, expected_total: float, first: tuple = (0.0, 0)) -> float:
+    """What is left, from the time per project made so far; before one is made, from the expected total.
+    ``first`` = (elapsed, done) when the build first said how far it was: the start of its Blender is no project's
+    time (task 0852f). The first ``PRIOR`` projects' worth of the expectation steadies the first few."""
     total = max(total, 1)
-    if done <= 0 or elapsed <= 0:
+    made = done - first[1]
+    if made <= 0 or elapsed <= first[0]:
         return max(0.0, expected_total - max(elapsed, 0.0))
-    return max(0.0, elapsed / done * (total - done))
+    per = (PRIOR * expected_total / total + elapsed - first[0]) / (PRIOR + made)
+    return max(0.0, per * (total - done))
 
 
 def settle(new: float, previous: float | None) -> float:
-    """The number to show: in steps of ``STEP`` and only ever going down (B1 row 11: "about 1 min left" grew to 2)."""
+    """The number to show: in steps of ``STEP`` and going down (B1 row 11: "about 1 min left" grew to 2). It goes up
+    only when what was shown is far off – by half and two minutes –, else it would stand still until the build has
+    caught up with it (task 0852f: "about 3 minutes" for ten)."""
     new = STEP * -(-max(new, 0.0) // STEP)                 # round up to a step
-    if previous is None:
+    if previous is None or (new >= previous * 1.5 and new - previous >= 120.0):
         return new
     return min(new, previous)
 

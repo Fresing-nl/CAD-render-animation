@@ -45,8 +45,8 @@ background let sessions end their turn while they held the version claim (0389 s
 Prints the mode of the run (full / docs / reuse, chosen by the precheck job, task 0036), each job with its
 time, the run's total, a flag for a job that took more than 1.5 x its planned minutes (task 0583a: the precheck's
 PLAN_MINUTES line; else its recorded time), and for a failed job
-the failing step, the error annotations and the last lines of its log. Exit code: 0 = all jobs passed, 1 = something failed, 2 = still running
-or no run found, 3 = this branch's task lost the version claim (task 0438). Uses the `gh` command (set up in the chats); only the GitHub API paths for runs,
+the failing step, the error annotations and the last lines of its log. Exit code: 0 = all jobs passed, 1 = something failed
+(--wait: or GitHub started no run in 5 minutes, task 0956), 2 = still running or no run found, 3 = this branch's task lost the version claim (task 0438). Uses the `gh` command (set up in the chats); only the GitHub API paths for runs,
 jobs, job logs and annotations are needed.
 """
 
@@ -161,6 +161,7 @@ def still_running_note() -> str:
             f"{WAIT_CALL_MIN:g} min). Do not end your turn while you hold the version claim (CLAUDE.md section 2).")
 
 
+NO_RUN_S = 5 * 60                                # task 0956: --wait says after this long that GitHub started no run
 TASK_LIST_GRACE = 90                             # s: --wait looks this long for a run before "task list only: no run"
 TIMES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ci_times.json")
 LAYOUT_TIMES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ci_layout_times.json")
@@ -264,6 +265,7 @@ def show(run, log_filter: str | None) -> int:
             if not log_filter:
                 lines = [ln for ln in _log(job["id"]).splitlines() if ln.strip()]
                 errors = [i for i, ln in enumerate(lines) if "##[error]" in ln]
+                errors = [i for i in errors if "has timed out after" not in lines[i]] or errors   # 0956: a checkout tried again
                 end = errors[0] + 1 if errors else len(lines)      # the lines that lead to the first error
                 tail = lines[max(0, end - 40):end]
                 print("         --- the log up to the first error ---")
@@ -328,11 +330,18 @@ DURATION = re.compile(r"^\s*(?P<secs>\d+(?:\.\d+)?)s (?P<when>call|setup|teardow
 BIG_SECS = 20.0                                   # single pytest tests this long are kept (pytest_big: cutting a file)
 LAYOUT_KINDS = ("real_app", "pcc_linux", "pcc_windows", "pytest_big")
 XDIST_ON = re.compile(r"^\s*XDIST: true\s*$", re.M)   # the env line of an xdist piece's pytest step
+WORKERS_LINE = re.compile(r"^\s*WORKERS: (\d+)\s*$", re.M)      # task 1004: how many files at a time
 
 
-def _one_core(secs: float) -> float:
+def workers_of(text: str) -> int:
+    """How many test files a pytest piece ran at a time, by the env lines of its log (before task 1004: 4 or 1)."""
+    m = WORKERS_LINE.search(text)
+    return int(m.group(1)) if m else 4 if XDIST_ON.search(text) else 1
+
+
+def _one_core(secs: float, workers: int) -> float:
     import ci_layout
-    return ci_layout.one_core(secs)
+    return ci_layout.one_core(secs, workers)
 
 
 def layout_times_of(jobs, log) -> dict:
@@ -345,7 +354,7 @@ def layout_times_of(jobs, log) -> dict:
                                                                         "Windows - install")):
             continue
         text = log(j["id"])
-        xd = XDIST_ON.search(text) is not None
+        n = workers_of(text)
         for line in text.splitlines():
             line = line.strip()
             if line.startswith("REALAPP_SECS "):
@@ -357,7 +366,7 @@ def layout_times_of(jobs, log) -> dict:
             elif (m := DURATION.match(line)) and m.group("when") != "teardown":
                 node = m.group("node")
                 secs = float(m.group("secs"))
-                out["pytest_big"][node] = round(out["pytest_big"].get(node, 0.0) + (_one_core(secs) if xd else secs), 1)
+                out["pytest_big"][node] = round(out["pytest_big"].get(node, 0.0) + _one_core(secs, n), 1)
     out["pytest_big"] = {k: v for k, v in out["pytest_big"].items() if v >= BIG_SECS}
     return out
 
@@ -405,6 +414,13 @@ def merge_layout_times(lt: dict, new: dict, ran_files=None) -> None:
         hist[kind] = dict(sorted(h.items()))
 
 
+def add_file_times(files: dict, got: dict) -> None:
+    """Add one job's seconds per file: a file cut into several jobs (tools/ci_shard.py) took the sum of them (task 0877a:
+    the last job's time overwrote the others)."""
+    for name, secs in got.items():
+        files[name] = round(files.get(name, 0.0) + secs, 1)
+
+
 def merge_file_times(times: dict, files: dict) -> None:
     """Add one run's seconds per test file. `pytest_history` keeps the last HISTORY values per file and
     `pytest_files` (what tools/ci_groups.py balances by) is the slowest of them, so one fast run (or a runner that
@@ -442,11 +458,11 @@ def record(run, fresh=()) -> int:
     for j in jobs:
         if j["name"].startswith("Linux - test suite") and j.get("conclusion") == "success":
             text = _log(j["id"])
-            xd = XDIST_ON.search(text) is not None         # task 0583a: times under xdist -> one-core times
+            n = workers_of(text)                           # task 0583a: times under xdist -> one-core times
             for line in text.splitlines():
                 if line.startswith("PYTEST_FILE_SECS "):
                     got = json.loads(line[len("PYTEST_FILE_SECS "):])
-                    files.update({k: round(_one_core(v), 1) if xd else v for k, v in got.items()})
+                    add_file_times(files, {k: _one_core(v, n) for k, v in got.items()})
             if j["name"].endswith("packaged self-test"):
                 steps = [s for s in j["steps"] if s["name"].startswith("Packaged self-test")]
                 m = _minutes(steps[0].get("started_at"), steps[0].get("completed_at")) if steps else None
@@ -628,8 +644,14 @@ def _released() -> set[str]:
     return {r["tag_name"][1:] for r in rels if r["tag_name"].startswith("v") and "rehearsal" not in r["tag_name"]}
 
 
-def _main_text(path: str) -> str:
-    r = subprocess.run(["git", "show", f"origin/main:{path}"], capture_output=True, text=True)
+def _main_text(path: str, cwd: str | None = None) -> str:
+    """The file on main ('' = none). A file under tasks/ – the claim, the queue, the train's list – that somebody's push
+    took out (task 0914): as it was last there, never "the claim is free" or "nobody waits"."""
+    run = lambda *a: subprocess.run(["git", *a], capture_output=True, text=True, encoding="utf-8", cwd=cwd)
+    r = run("show", f"origin/main:{path}")
+    if r.returncode and path.startswith("tasks/"):
+        last = run("log", "-1", "--format=%H", "--diff-filter=AM", "origin/main", "--", path).stdout.strip()
+        r = run("show", f"{last}:{path}") if last else r
     return r.stdout if r.returncode == 0 else ""
 
 
@@ -830,9 +852,11 @@ def _current_task(branch: str) -> str:
     return task_of_branch(branch)
 
 
-def push_claim(new_text: str | None, message: str, extra: dict | None = None) -> tuple[bool, str]:
-    """Commit tasks/MERGING.md = new_text (None: leave it) and the files in ``extra`` (path -> text; task 0584b: the
-    queue) on top of origin/main in a worktree of its own, as ONE commit, and push it to main."""
+def push_claim(new_text: str | None, message: str, extra: dict | None = None, base: str = "origin/main") -> tuple[bool, str]:
+    """Commit tasks/MERGING.md = new_text (None: leave it) and the files in ``extra`` (path -> text or bytes; task 0584b:
+    the queue; task 0914: tools/push_tasks.py) on top of origin/main in a worktree of its own, as ONE commit, and push it
+    to main. ``base``: the commit of main the texts were made from – with it a fetch by anybody else in this clone in between
+    cannot put them on top of a newer main (GitHub refuses the push then). Only the named files are staged, and a commit that holds anything else is not pushed (task 0914)."""
     files = dict(extra or {})
     if new_text is not None:
         files[MERGING] = new_text
@@ -840,17 +864,21 @@ def push_claim(new_text: str | None, message: str, extra: dict | None = None) ->
     tmp = tempfile.mkdtemp(prefix="fr-claim-")
     wt = os.path.join(tmp, "main")
     try:
-        r = subprocess.run(["git", "worktree", "add", "-q", "--detach", wt, "origin/main"], capture_output=True, text=True)
+        r = subprocess.run(["git", "worktree", "add", "-q", "--detach", wt, base], capture_output=True, text=True)
         if r.returncode:
             return False, r.stderr.strip()
         for path, text in files.items():
-            with open(os.path.join(wt, path), "w", encoding="utf-8", newline="\n") as fh:
-                fh.write(text)
-        for cmd in (["git", "-C", wt, "add", *files], ["git", "-C", wt, "commit", "-q", "-m", message],
-                    ["git", "-C", wt, "push", "-q", "origin", "HEAD:main"]):
-            r = subprocess.run(cmd, capture_output=True, text=True)
+            os.makedirs(os.path.dirname(os.path.join(wt, path)), exist_ok=True)      # main may have lost the folder
+            with open(os.path.join(wt, path), "wb") as fh:
+                fh.write(text if isinstance(text, bytes) else text.encode("utf-8"))
+        for cmd in (["add", "--sparse", "--", *files], ["commit", "-q", "-m", message],
+                    ["diff", "--name-only", "--no-renames", "-z", "HEAD^", "HEAD"], ["push", "-q", "origin", "HEAD:main"]):
+            r = subprocess.run(["git", "-C", wt, *cmd], capture_output=True, text=True)
             if r.returncode:
                 return False, (r.stderr or r.stdout).strip()
+            more = set(r.stdout.split("\0")) - {""} - set(files) if cmd[0] == "diff" else ()
+            if more:
+                return False, f"not pushed: the commit would change {len(more)} other file(s) too ({', '.join(sorted(more)[:3])})"
         return True, ""
     finally:
         subprocess.run(["git", "worktree", "remove", "--force", wt], capture_output=True)
@@ -1315,7 +1343,37 @@ def main() -> int:
     return wait(args)
 
 
+def on_github(sha: str) -> bool:
+    """Has GitHub this commit? (False only when it says no.)"""
+    try:
+        gh(f"repos/{REPO}/commits/{sha}")
+    except RuntimeError as exc:
+        return not any(w in str(exc) for w in ("404", "422", "Not Found", "No commit found"))
+    return True
+
+
+SKIP_WORDS = ("[skip ci]", "[ci skip]", "[no ci]", "[skip actions]", "[actions skip]")      # GitHub starts no run for these
+
+
+def no_run_note(sha: str, minutes: float) -> str:
+    """Task 0956: what --wait says when GitHub has started no run (seen 29 Dec 2026, task 0883m, dbf2a72a)."""
+    if not on_github(sha):
+        return f"No run for {sha[:8]}: this commit is not on GitHub – push it, then wait again."
+    subject = _git("log", "-1", "--format=%B", sha)
+    skip = next((w for w in SKIP_WORDS if w in subject), "")
+    if skip:
+        return f"No run for {sha[:8]}, and none will come: its commit message holds {skip}."
+    # an empty commit starts none either (tried 29 Dec 2026, d5116d2e0): paths-ignore skips a push that changes no file
+    branch = _git("rev-parse", "--abbrev-ref", "HEAD")
+    return (f"NO RUN: GitHub has started no run for {sha[:8]} in {minutes:.0f} min; calling again does not help "
+            "(it lost the push, or the push brought only task-list files: those get none). An older commit's run does "
+            "not count for this one, and an empty commit starts none. Start a full run of the branch's newest commit "
+            "by hand, then wait again:\n"
+            f"  gh api -X POST repos/{REPO}/actions/workflows/{WORKFLOW}/dispatches -f ref={branch}")
+
+
 def wait(args) -> int:
+    asked = time.time()
     end = time.time() + 60 * (args.wait_min if args.wait_min is not None else WAIT_CALL_MIN)
     grace = time.time() + TASK_LIST_GRACE
     while True:
@@ -1330,6 +1388,9 @@ def wait(args) -> int:
                   "tests skip. The run of the commit before it counts.")
             return 0
         if run is None:
+            if args.wait and not args.run and time.time() - asked >= NO_RUN_S:
+                print(no_run_note(commit_of(args), (time.time() - asked) / 60))
+                return 1
             if args.wait and time.time() < end:
                 time.sleep(15)
                 continue

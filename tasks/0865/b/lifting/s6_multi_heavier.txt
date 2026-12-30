@@ -1,0 +1,21 @@
+
+two cranes placed in 3.5 s
+proposed + checked: load mass (12000.0, 'estimate') x 1 | bars old: False | problems: []
+     West - most over the lift: share 6000 kg, use 0.566 , colour amber
+     East - most over the lift: share 6000 kg, use 0.566 , colour amber
+     stored check bands: ([], [])
+asked for a new table: False
+load made heavier: load mass (20000.0, 'estimate') x 1 | bars old: False | problems: []
+     West - most over the lift: share 6000 kg, use 0.566 , colour amber
+     East - most over the lift: share 6000 kg, use 0.566 , colour amber
+     stored check bands: ([], [])
+the panel's own look says: ([], '6ad08662c4a8e852')
+Check pressed again: load mass (20000.0, 'estimate') x 1 | bars old: False | problems: []
+     West - most over the lift: share 6000 kg, use 0.566 , colour amber
+     East - most over the lift: share 6000 kg, use 0.566 , colour amber
+     stored check bands: ([], [])
+sheet refused: ''
+table made again: load mass (20000.0, 'estimate') x 1 | bars old: False | problems: []
+     West - most over the lift: share 10000 kg, use 0.889 , colour amber
+     East - most over the lift: share 10000 kg, use 0.889 , colour amber
+     stored check bands: ([], [])

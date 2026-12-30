@@ -53,7 +53,7 @@ def frame(sup: Asm, c, L, light: bool) -> dict:
     wx, wz, wr = p["winch"]
     body = g.box(x0, -fw, tt, x1 - x0, 2 * fw, ft - tt)
     # a well for the hoist winch: the rope's upper layers reach under the frame's top
-    ra = wr + 0.45 * wr + 60.0
+    ra = p["winch_full"] + 30.0
     a, b = max(x0 + 60.0, wx - ra), min(wx + ra, xp - foot - 15.0)
     tools = [g.box(a, -(ly + 25.0), tt + 40.0, b - a, 2 * (ly + 25.0), 400.0)] if b - a > 100.0 else []
     if not light:
@@ -356,18 +356,10 @@ class Boom:
         hi = min(0.6 * c.boom_h - 0.2 * shrink, 0.49 * c.boom_w)
         self.r1 = min(max(lk.round_boom * c.boom_w, lo), max(hi, lo))
         self.rt = min(0.05 * c.boom_w, 30.0)
-        self.xp, self.zp = L.pts["xp"], L.pts["zp"]
-        self.secs = [dict(s) for s in secs]
-        # the head needs room behind the head sheaves' axle: every mouth steps back until it is clear
-        s = self.spec = H.spec_of(c)
-        self.clear = s.head_r + 1.6 * s.rope_d + 12.0            # the rope's fixed end, hanging plumb
-        self.clear = max(self.clear, L.pts["sheave_r"] + 12.0)
-        self.plate = 30.0                                           # the head's back plate
-        a_tip = c.L0 - self.clear - self.plate
-        back = max(0.0, self.secs[-2]["a1"] - (a_tip - 6.0)) if n > 1 else 0.0
-        for q in self.secs[:-1]:
-            q["a1"] -= back
-        self.secs[-1]["a1"] = a_tip
+        self.xp, self.zp = L.pts["xp"], L.pts["zb"]                # (the box's middle: its underside is on the pin's line)
+        self.secs = [dict(s) for s in secs]                         # their mouths step back for the falls (``classes``)
+        self.spec = H.spec_of(c)
+        self.plate = 30.0                                           # the head's back plate, on the tip section
 
     def prism(self, k: int, a0: float, a1: float, out: float = 0.0):
         """Section k's outline (1 = base) as a solid from a0 to a1 along the boom, ``out`` mm bigger all round."""
@@ -401,23 +393,32 @@ def boom(sup: Asm, c, L, f: dict, lk: Look, light: bool) -> Asm:
         a0, a1 = s["a0"], s["a1"]
         outer = [B.prism(k, a0, a1)]
         if k == 1:
-            outer += K.lug_pair(rpin, (0, 0, 1), e["w"] + 10.0, 40.0, e["lug"], zp - c.boom_h / 2 - rpin[2] + B.r1 * 0.6, e["pin"] + 1.0)
+            outer += K.lug_pair(rpin, (0, 0, 1), e["w"] + 10.0, 40.0, e["lug"], zp - rpin[2] + B.r1 * 0.6, e["pin"] + 1.0)
+            # the foot round the luff pin, under the box (``classes.foot_outline``)
+            pr, h1 = f["pin_r"], c.boom_h
+            outer.append(D.across(D.convex(D.ring(2.1 * pr, (xp, zp)) + [(xp - 0.20 * h1, zp + 0.02 * h1), (xp - 0.20 * h1, zp + 0.30 * h1),
+                                                                               (xp + 0.75 * h1, zp + 0.30 * h1), (xp + 0.75 * h1, zp + 0.02 * h1)]),
+                                  -c.boom_w / 2, c.boom_w / 2))
             if not light:
                 outer += [B.prism(1, u, v, 22.0) for u, v in _rings(c, B, e)]
         elif not last and not light:                                # a collar before the next bigger section's mouth
             outer.append(B.prism(k, a1 - 38.0, a1, B.q))
         shape = g.fuse(*outer)
-        hollow = a0 - 1.0 if k > 1 else min(2.6 * f["pin_r"], B.secs[1]["a0"] - 12.0)     # its foot is solid
+        hollow = a0 - 1.0 if k > 1 else B.secs[1]["a0"] - 25.0     # its foot is solid
         shape = g.cut(shape, B.prism(k, hollow, a1 + 1.0, -c.wall))
         if k == 1:
-            top = B.secs[0]["h"] / 2                                # the foot: its upper rear corner cut away
-            shape = g.cut(shape, D.across([(xp + a0 - 5, zp + 0.10 * top), (xp + a0 + 0.55 * abs(a0), zp + top + 5), (xp + a0 - 5, zp + top + 5)],
+            h1 = c.boom_h                                           # its upper rear corner cut away
+            shape = g.cut(shape, D.across([(xp - 0.20 * h1 - 5, zp + 0.35 * h1 - 8), (xp + 0.25 * h1 + 8, zp + h1 + 5), (xp - 0.20 * h1 - 5, zp + h1 + 5)],
                                           -c.boom_w, c.boom_w), K.pin_across((xp, 0, zp), f["pin_r"] + 2.0, ly))
         K.put(a, Part("BOOM BASE SECTION" if k == 1 else f"BOOM SECTION {k}", K.largest(shape), K.BOOM_YELLOW))
         if not last and not light:
             _slide_blocks(a, B, k, a1)
         if k == 1:
             _on_base(a, c, L, B, lk, e, rpin, light)
+            top = zp + c.boom_h
+            K.guide_rollers(a, p, "Luff", B.spec.rope_d, lambda q: [(max(q["at"][0] - q["r"], xp + 0.28 * c.boom_h), top - 5.0),
+                                                                          (max(q["at"][0], xp + 0.28 * c.boom_h) + 1.5 * q["r"], top - 5.0)],
+                            B.spec.ropes, light)
     head(a, c, L, B, light)
     return a
 
@@ -457,7 +458,7 @@ def _on_base(a: Asm, c, L, B: Boom, lk: Look, e: dict, rpin, light: bool) -> Non
     ph = min(0.34 * h, 420.0)
     text = H.load_words(c.rated)
     pw = min(ph * (0.40 + 0.80 * D.text_width(text, 1.0)), 0.25 * c.L0)
-    at = 0.62 * c.L0 if not lk.jib else 0.86 * c.L0 - pw / 2 - 750.0
+    at = 0.62 * c.L0 if not lk.jib else min(0.86 * c.L0 - 750.0, B.secs[0]["a1"] - 750.0) - pw / 2
     zs = zp + 0.14 * h
     for q in D.load_plate(text, pw, ph, 2.0, light, "BOOM"):
         q = Part(q.name, g.xform(q.shape, outside(0.0, 0.0, 0.0, 1.0)), q.color)
@@ -465,7 +466,7 @@ def _on_base(a: Asm, c, L, B: Boom, lk: Look, e: dict, rpin, light: bool) -> Non
             both_sides(a, q, xp + at, sy, w / 2, zs)
     if not light:                                                  # the reel of the head's cable: past the cab's front when the boom luffs
         r = min(0.24 * h, 230.0)
-        cab = math.hypot(330.0 + (1750.0, 1800.0, 1850.0, 1900.0)[lk.size] + 130.0, max(0.0, L.pts["turn_top"] + 75.0 + 1850.0 + 160.0 - zp))
+        cab = math.hypot(330.0 + (1750.0, 1800.0, 1850.0, 1900.0)[lk.size] + 130.0, max(0.0, L.pts["turn_top"] + 75.0 + 1850.0 + 160.0 - L.pts["zp"]))
         x = _between(max(cab + r + 80.0, 0.27 * c.L0), r + 5.0, _rings(c, B, e))
         if x + r < B.secs[0]["a1"] - 200.0:
             for q, m in S.cable_reel(r):
@@ -570,51 +571,47 @@ def _guy(a: Asm, c, B: Boom, light: bool) -> None:
 
 
 def head(a: Asm, c, L, B: Boom, light: bool) -> None:
-    """The boom head: a back plate on the tip section, two cheeks outside the sheaves and the rope's fixed end, the
-    sheaves on their pin, guard bars over them, the hook with its rope."""
+    """The boom head: a back plate on the tip section, two cheeks outside the sheaves and the rope's fixed ends down to
+    the sheaves' pin, a guard bar over them, the lead's roller above, the hook with its rope. Task 0833e: the sheaves stand
+    in front of and under the tip section, so that the falls hang free of it at every boom angle."""
     p = L.pts
     s = B.spec
     sh = np.array(p["sheave"])
     xs, zs = float(sh[0]), float(sh[2])
-    rs = p["sheave_r"]
+    rs = p["head_sheave_r"]
     w, h, _r = B.size(c.sections)
     d = s.rope_d
-    stack = (s.heads - 1) / 2 * s.head_pitch + 0.45 * s.head_pitch
-    gi = max(stack + 8.0, (s.heads + 1) / 2 * s.head_pitch + 3.3 * d)
-    tp = max(20.0, 0.055 * rs)
-    gi = max(gi, w / 2 - tp)                                      # a slim stack: the cheeks go on along the tip's sides
+    end = (s.heads - 1) / 2 * s.head_pitch + s.dead + 3.0 * d + 8.0                     # the fixed end with its link
+    tp = max(20.0, 0.055 * rs, 0.022 * c.boom_w)
+    gi = max(end, w / 2 - tp)                                     # a slim stack: the cheeks go on along the tip's sides
     xb = B.xp + B.secs[-1]["a1"]
     half = gi + tp
-    hb = h
+    zu = B.zp - h / 2                                              # the tip's underside
+    xe = xb + B.plate
     # the back plate, its outline the section's own when that is wide enough
     if half <= w / 2 + 0.5:
-        back = B.prism(c.sections, B.secs[-1]["a1"], B.secs[-1]["a1"] + B.plate)
+        back = B.prism(c.sections, B.secs[-1]["a1"], xe - B.xp)
     else:
-        back = g.prism(section_profile(2 * half, hb, min(0.28 * hb, 0.6 * half), 25.0), B.plate, D._face((xb, 0, zs)))
-    xe = xb + B.plate
-    # open for the ropes: the falls on the boom's side go down through it when the boom is up, the lead rope comes along
-    # over the sheaves from behind; what stays is the two sides and, where there is room, a strip along the top
-    ys, zt = (s.heads - 1) / 2 * s.head_pitch + 1.2 * d, zs + s.head_r + 3.0 * d
-    if zs + hb / 2 - zt < 35.0:
-        ys = min(ys, w / 2 - c.wall - 12.0)
-        zt = zs + hb
-    ys = min(ys, gi - 3.0)
-    back = g.cut(back, g.box(xb - 5.0, -ys, zs - hb, B.plate + 10.0, 2 * ys, zt - zs + hb))
-    ro = max(0.56 * rs, 0.30 * h)
-    tie = (xs + (rs + 48.0) * math.cos(math.radians(24)), zs + (rs + 48.0) * math.sin(math.radians(24)))
+        back = g.prism(section_profile(2 * half, h, min(0.28 * h, 0.6 * half), 25.0), B.plate, D._face((xb, 0, B.zp)))
+    ro = max(0.62 * rs, 3.2 * 0.12 * rs, 0.10 * h)
+    far = rs + 48.0
+    # in front: the rope's fixed end hangs plumb, so on a steep boom it turns over the top of the sheaves (task 0833e)
+    tie = (xs + far * math.cos(math.radians(30)), zs + far * math.sin(math.radians(30)))
     rt = max(12.0, 0.055 * rs)
-    prof = [(xe - 1.0, zs - 0.40 * hb), (xs + 0.25 * ro, zs - 0.97 * ro), (xs + 0.95 * ro, zs - 0.35 * ro), (tie[0] + 2.2 * rt, tie[1] - 1.5 * rt),
-            (tie[0] + 1.6 * rt, tie[1] + 2.2 * rt), (xs - 0.10 * rs, zs + 0.42 * hb), (xe - 1.0, zs + 0.44 * hb)]
-    cheeks = [D.across(prof if light else D.rounded(prof, [0, 0.3 * ro, 0.3 * ro, rt, 1.5 * rt, 0.3 * ro, 0]), y, y + tp) for y in (gi, -gi - tp)]
+    prof = D.convex([(xe - 1.0, zu + 0.06 * h), (xe - 1.0, zu + 0.62 * h)] + D.ring(ro, (xs, zs)) + D.ring(2.0 * rt, tie, 12))
+    cheeks = [D.across(prof, y, y + tp) for y in (gi, -gi - tp)]
     pin_r = 0.12 * rs
     if not light:
         cheeks += [g.cyl(2.0 * pin_r, 14.0, (xs, y, zs), (0, 1, 0)) for y in (half - 1.0, -half - 13.0)]
     bars = [g.cyl(rt, 2 * half - 4.0, (tie[0], -half + 2.0, tie[1]), (0, 1, 0))]
+    # nothing of the plates where the falls hang (the boom's angle turns them between the pin and the tip's underside)
     solid = g.cut(K.one(back, *cheeks, *bars), g.cyl(pin_r + 0.5, 2 * half + 100.0, (xs, -half - 50.0, zs), (0, 1, 0)))
     K.put(a, Part("BOOM HEAD", solid, K.BOOM_YELLOW))
-    zm = min(0.20 * hb, 0.42 * hb - 62.0)                          # the wind meter and the red lamp, beside the head
-    for q, m in S.head_mast(max(0.44 * hb + 330.0, 0.5 * c.boom_h + 130.0) - zm, light):
-        both_sides(a, q, max(xe + 55.0, xs - 2.0 * pin_r - 75.0), -1.0, half + 0.3, zs + zm)
+    K.guide_rollers(a, p, p["head_joint"], d, lambda q: [(xe - 5.0, q["at"][1] - 0.30 * h), (xe - 5.0, min(q["at"][1], zu + h - 30.0))], s.ropes, light)
+    zm = 0.30 * h                                                  # the wind meter and the red lamp, beside the head
+    wide = [B.xp + q["a1"] + 172.0 for q in B.secs[:-1] if q["w"] / 2 + 25.0 > half]      # (its arm behind a wider mouth)
+    for q, m in S.head_mast(0.70 * h + 360.0, light):
+        both_sides(a, q, max([xe + 55.0] + [min(x, xe + 90.0) for x in wide if x < xe + 200.0]), -1.0, half + 0.3, zu + zm)
     e = half + (14.0 if not light else 0.0) + 16.0
     K.put(a, Part("HEAD SHEAVE PIN", _pin((xs, 0, zs), pin_r, e, light), K.STEEL))
     one = Part("HEAD SHEAVE", H.sheave_shape(s.head_r, d, 0.82 * s.head_pitch, pin_r + 0.5, 6, light, tip=s.head_r + 0.84 * d), K.STEEL)

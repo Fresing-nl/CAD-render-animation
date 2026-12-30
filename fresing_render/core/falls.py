@@ -973,7 +973,7 @@ def _ring(stones, X, Y):
 def _surface(x, y, z, gate, along, place, white, tear, rope, heave, age=0.0, ripple=0.0, lanes=0.0):
     """A water mesh on a grid with what the nodes read: ``fr_c`` = (place across the lip that feeds it, travel time x
     ``RATE``, place across the river its pattern keeps), ``fr_w`` = (how white 0 … 1.2, how torn 0 … 1, water there),
-    ``fr_h`` = (rope relief m, heave m, age: seconds since the edge, 9 below the fall), ``fr_n`` = how high the flow's own
+    ``fr_h`` = (rope relief m, heave m, age: seconds since the edge, 9 below the fall), ``fr_fall_n`` = how high the flow's own
     small ripples stand (0: the river's alone), ``fr_l`` = how much its foam lies in lanes."""
     n = z.size
 
@@ -982,7 +982,7 @@ def _surface(x, y, z, gate, along, place, white, tear, rope, heave, age=0.0, rip
     return {"V": np.stack([flat(x), flat(y), z.ravel()], 1).astype(np.float32), "F": _grid_faces(*z.shape),
             "fr_c": np.stack([flat(gate), flat(along), flat(place)], 1).astype(np.float32),
             "fr_w": np.stack([flat(white), flat(tear[0]), flat(tear[1])], 1).astype(np.float32),
-            "fr_h": np.stack([flat(rope), flat(heave), flat(age)], 1).astype(np.float32), "fr_n": flat(ripple).astype(np.float32),
+            "fr_h": np.stack([flat(rope), flat(heave), flat(age)], 1).astype(np.float32), "fr_fall_n": flat(ripple).astype(np.float32),
             "fr_l": flat(lanes).astype(np.float32)}
 
 
@@ -1126,7 +1126,7 @@ def _tail(o: Out, y, water: dict, shape) -> dict | None:
     if not o.joins:
         return None
     row = slice(-shape[1], None)
-    return dict(y=np.asarray(y, float), white=water["fr_w"][row, 0].astype(float), ripple=water["fr_n"][row].astype(float),
+    return dict(y=np.asarray(y, float), white=water["fr_w"][row, 0].astype(float), ripple=water["fr_fall_n"][row].astype(float),
                 lanes=float(water["fr_l"][-1]), along=float(water["fr_c"][-1, 1]))
 
 
@@ -1762,12 +1762,12 @@ def to_world(made: Made, fall, river, t):
         V[:, 0], V[:, 1] = np.clip(V[:, 0], x_lo, x_hi), np.clip(V[:, 1], y_lo, y_hi)
         depth = np.maximum(V[:, 2] - h, 0.0)                          # over the rock it is dark water, not its shallow edge
         depth = np.where(m["fr_h"][:, 2] < 5.0, np.maximum(depth, 0.6 * sstep(made.straight[0] - 1.5, made.straight[0] + 0.5, x)), depth)
-        parts.append((V, F + off, C, m["fr_w"], m["fr_h"], m["fr_n"], m["fr_l"], depth.astype(np.float32),
+        parts.append((V, F + off, C, m["fr_w"], m["fr_h"], m["fr_fall_n"], m["fr_l"], depth.astype(np.float32),
                       np.stack([along, across], 1).astype(np.float32)))
         off += len(V)
     if not parts:
         return solids, None, points, fr.holes(made.edge)
-    names = ("V", "F", "fr_c", "fr_w", "fr_h", "fr_n", "fr_l", "fr_depth", "fr_flow")
+    names = ("V", "F", "fr_c", "fr_w", "fr_h", "fr_fall_n", "fr_l", "fr_depth", "fr_flow")
     water = {n: np.concatenate([p[i] for p in parts]) for i, n in enumerate(names)}
     used = np.zeros(len(water["V"]), bool)
     used[water["F"]] = True

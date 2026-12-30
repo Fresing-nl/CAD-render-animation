@@ -136,7 +136,7 @@ def test_what_a_crawler_crane_has(cranes):
         for w in ("BOOM", "JIB"):
             assert f"{w} PENDANT BAR {side}" in names and f"{w} PENDANT ROD {side}" in names
     # sheaves for every loop of the rope at the jib's head, and none of the hoist drum: the app draws that
-    assert sum(n == "JIB HEAD SHEAVE" for n in names) == 10
+    assert sum(n == "JIB HEAD SHEAVE" for n in names) == 26         # 52 falls on two ropes (task 0833e)
     assert not [n for n in names if "HOIST WINCH" in n]
 
 
@@ -220,7 +220,8 @@ def test_the_apps_drum_has_its_place(cranes, name):
     assert hit == []
     d = E.reeving(c)                                     # and the app reads that size from the crane's file
     rv = RV.from_data(d, c.hook_falls)
-    assert (rv.drum_r * 1000.0, rv.drum_w * 1000.0) == pytest.approx((0.22 * c.boom_w, 0.9 * c.boom_w), abs=0.2)
+    wide = 0.9 * c.boom_w if rv.ropes == 1 else (0.9 * c.boom_w - 100.0) / 2      # two winches on one shaft (task 0833e)
+    assert (rv.drum_r * 1000.0, rv.drum_w * 1000.0) == pytest.approx((0.22 * c.boom_w, wide), abs=0.2)
 
 
 @pytest.mark.parametrize("name", list(C.CLASSES))

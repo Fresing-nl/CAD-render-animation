@@ -9,6 +9,7 @@ or, with Blender as a Python module (tests):
 import importlib
 import json
 import os
+import re
 import sys
 import time
 import traceback
@@ -47,6 +48,7 @@ def main() -> int:
         pkg.register()
     queue = importlib.import_module(package + ".blender.queue")
     qs = importlib.import_module(package + ".core.queue_store")
+    qw = importlib.import_module(package + ".core.queue_words")
     words = importlib.import_module(package + ".core.picture_file").words
 
     with open(os.path.join(qdir, "queue.json"), encoding="utf-8") as fh:
@@ -129,21 +131,32 @@ def main() -> int:
             st["message"] = "Waiting"
 
     write()
+    # task 0852g: Stop stops the job that renders (or is about to: none has begun yet); the others stay "waiting"
+    begun = should_stop()                # stopped while it waited for its time: nothing had begun, all stay waiting
+
+    def left(job, st):
+        nonlocal begun
+        if begun:
+            st.update(status="WAITING", progress=0.0, message="Waiting")
+        else:
+            st.update(status="STOPPED", message=qw.stopped_words(job.get("kind", "")))
+        begun = True
+        write()
+        to_store(job["id"], st)
+
     for job in q["jobs"]:
         st = status["jobs"][job["id"]]
         if should_stop():
-            st.update(status="STOPPED", message="Stopped")
-            to_store(job["id"], st)
+            left(job, st)
             continue
         if os.path.exists(os.path.join(qdir, "skip_" + job["id"])):     # taken out of the list in the app
             st.update(status="STOPPED", message="Removed from the queue")
             write()
             continue
         if stopped_alone(job["id"]):
-            st.update(status="STOPPED", message="Stopped (start the queue again to continue)")
-            write()
-            to_store(job["id"], st)
+            left(job, st)
             continue
+        begun = True
         project = job.get("project") or ""
         blend = job.get("blend") or q.get("blend") or ""
         name = job.get("name") or qs.project_name(project)
@@ -163,16 +176,17 @@ def main() -> int:
                 write()
                 to_store(job["id"], st)
                 continue
-        st.update(status="RUNNING", message="Opening project", progress=0.0)
+        st.update(status="RUNNING", message=qw.OPENING, progress=0.0)
         write()
-        last = [0.0]
+        last = [0.0, qw.OPENING]
 
         def progress(pct, msg, st=st):
             st["progress"] = round(float(pct), 1)
             st["message"] = msg
             print(f"[{job['label']}] {pct:.0f}% {msg}", flush=True)
-            if time.time() - last[0] > 1.0:
-                last[0] = time.time()
+            kind = re.sub(r"[\d.]+", "", msg)     # task 0852g: another kind of line shows at once (the first picture)
+            if time.time() - last[0] > 1.0 or kind != last[1]:
+                last[:] = time.time(), kind
                 write()
 
         try:
@@ -197,7 +211,7 @@ def main() -> int:
             st.update(status="DONE", progress=100.0, message=msg, output=out)
             note_done(job["id"], out, msg)
         except queue.Stopped as exc:                 # task 0849: with its reason when the disk is full
-            st.update(status="STOPPED", message=str(exc) or "Stopped (start the queue again to continue)")
+            st.update(status="STOPPED", message=str(exc) or qw.stopped_words(job.get("kind", "")))
             if str(exc):
                 print(f"[{job['label']}] {exc}", flush=True)
         except Exception as exc:
@@ -292,7 +306,8 @@ def _when_done(q, qs, status, should_stop) -> str:
         return "nothing"
     if data is not None:
         mine = {j.get("id") for j in q.get("jobs", [])} | set(status["jobs"])
-        if any(j.get("status") == "WAITING" and j.get("id") not in mine for j in data.get("jobs", [])):
+        if any(j.get("status") == "WAITING" and j.get("id") not in mine for j in data.get("jobs", [])) or any(
+                st.get("status") == "WAITING" for st in status["jobs"].values()):
             print("When the queue is done: other jobs still wait in the render queue – the PC stays on", flush=True)
             return "nothing"
     return what

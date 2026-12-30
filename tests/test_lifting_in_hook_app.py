@@ -169,7 +169,10 @@ def test_a_leg_is_as_long_as_it_says_from_what_it_hangs_in(name, n):
     low = top - 3.0 * math.cos(math.radians(want))
     box = ld.box
     z = max((box.matrix_world @ v.co).z for v in box.data.vertices)
-    assert z == pytest.approx(low, abs=0.01), pins
+    from fresing_render.blender import gear_lug            # task 0825a: the leg ends in the hole of the lug on the box
+    from fresing_render.core import gear_hardware as HW
+    lug = HW.lug_height(gear_lug._shackle(ld)[0])
+    assert 0.015 < lug < 0.04 and z == pytest.approx(low - lug, abs=0.01), pins
     assert (r["drop"] > 0.05) == (r["how"] != "eye")
 
 
@@ -397,3 +400,29 @@ def test_hanging_a_load_stays_quick(hung):
     t = min(took) * steady.Y_REF / min(yard)
     print(f"\nhang: {t * 1000:.0f} ms on the web machine")
     assert t < 0.30
+
+
+def test_the_lugs_weld_shows_its_ripples_through_the_paint():
+    """Task 0825a (the owner: the welds did not look good): the weld round a lug has a material of its own – the box's
+    lug paint with the ripples of the app's welds – and says at every corner where on the weld it lies."""
+    from fresing_render.blender import lifting_rig as RG, weld_looks
+    sc, c = crane_scene("KB-20")
+    ld = box_under(sc, c, 2, "chain", 1, 5)
+    RG.hang(sc, c, ld)
+    drawn = 0
+    for r in ld.rig_objects:
+        me = r.obj.data if r.obj is not None and r.obj.type == "MESH" else None
+        k = [i for i, m in enumerate(me.materials) if weld_looks.is_weld_material(m)] if me is not None else []
+        if not k:
+            continue
+        drawn += 1
+        mat = me.materials[k[0]]
+        assert mat[weld_looks.SRC] == weld_looks.source_signature(RG._mat("spreader"))
+        which = np.zeros(len(me.polygons), int)
+        me.polygons.foreach_get("material_index", which)
+        uv = np.zeros(2 * len(me.loops))
+        me.uv_layers[weld_looks.UV].data.foreach_get("uv", uv)
+        uv = uv.reshape(-1, 3, 2)
+        assert (which == k[0]).sum() > 100
+        assert np.ptp(uv[which == k[0]][:, :, 0]) > 0.05 and not uv[which != k[0]].any()
+    assert drawn == 2

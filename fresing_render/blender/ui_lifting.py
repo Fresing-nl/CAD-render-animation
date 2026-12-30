@@ -8,6 +8,7 @@ from __future__ import annotations
 import os
 
 import bpy
+import numpy as np
 
 from . import units_fields as UF
 from ..core import lifting as core
@@ -16,7 +17,7 @@ from ..core import lifting_zones as Z
 from ..core import units_text as ut
 from ..core.words import plural
 from . import lifting
-from .ui import _Panel, big, fold, gap, header_status, hint, missing, primary, split_props, steps, wrap
+from .ui import BIG, _Panel, big, fold, gap, header_status, hint, missing, primary, split_props, steps, wrap
 
 STATUS_ICON = {core.OK: "STRIP_COLOR_04", core.AMBER: "STRIP_COLOR_02", core.RED: "STRIP_COLOR_01",
                core.NOT_CHECKED: "STRIP_COLOR_09"}
@@ -40,6 +41,9 @@ def cog_line(cog) -> str:
 
 def readout_lines(ro, kept: bool = False) -> list:
     """The readout box's two lines: radius + hook height, then the boom (+ jib or knuckle)."""
+    if getattr(ro, "tilt", None):                            # task 0858b: an A-frame
+        return [f"Hook {ut.m(abs(ro.radius), 2)} {'outside' if ro.radius >= 0 else 'inside'} the hinges · height "
+                f"{ut.m(ro.height, 2)}", f"Frame tilted to {ut.deg(ro.boom_angle, 1)} (0° = upright)"]
     line = f"Boom {ut.m(ro.boom, 2)}{' (kept)' if kept else ''} at {ut.deg(ro.boom_angle, 1)}"
     if ro.jib:
         line += f" · jib {ut.dist(ro.jib)} at {ut.deg(ro.second_angle, 1)} to the boom"
@@ -277,21 +281,71 @@ def _draw_crane(layout, context, scene, c):
                 sp = lifting.setup(scene, c).get("outriggers")
                 if sp is not None:
                     hint(layout, context, f"The pose gives {ut.m(sp, 2)}.")
+    from . import ui_lifting_deck                    # task 0858b: what it stands on, waves, no-go areas, the winch
+    ui_lifting_deck.draw(layout, context, scene, c)
     gap(layout)
     from . import lifting_rope
+    from . import lifting_hook_choice as HC
+    old = lifting.old_rope(c)
+    if HC.fixed_block(c) is not None and not old:                  # task 0833e: a loader crane's two hooks
+        layout.label(text=HC.words(c), icon="PINNED")
+        layout.row(align=True).prop(c, "hook_choice", expand=True)
     if lifting_rope.is_reeved(c):
-        layout.label(text=f"Hoist rope: {plural(c.falls, 'fall')}, reeved", icon="CON_FOLLOWPATH")
+        n = lifting_rope.ropes_of(lifting.item_at(lifting.path_of(c)).data) if not old else 1
+        layout.label(text=f"Hoist rope: {plural(c.falls, 'fall')}{' on two ropes' if n > 1 else ''}, reeved",
+                     icon="CON_FOLLOWPATH")
+        if old:
+            wrap(layout, context, old + ".", icon="INFO")
     else:
         hint(layout, context, "The hoist rope is one piece: Reeve the rope runs it in its falls.")
         layout.operator("fresing.lifting_reeve", text="Reeve the rope", icon="CON_FOLLOWPATH")
     gap(layout)
+    _draw_swing(layout, context, scene, c)
+    gap(layout)
+    from . import vehicle_presets                    # task 0847b
+    if vehicle_presets.road_layout(c) is not None:
+        layout.operator("fresing.crane_road", icon="AUTO")
+        gap(layout)
     from . import ops_condition                      # task 0807b: New, Slightly worn, Worn out
-    ops_condition.draw_crane(layout, c)
+    if not c.in_ship:                                 # (a crane of the ship's own model wears with her: 3 Looks)
+        ops_condition.draw_crane(layout, c)
     gap(layout)
     row = layout.row(align=True)
-    row.operator("fresing.lifting_move", text="Move…", icon="ORIENTATION_GLOBAL")
+    sub = row.row(align=True)
+    sub.active = not c.in_ship
+    sub.operator("fresing.lifting_move", text="Move…", icon="ORIENTATION_GLOBAL")
     row.operator("fresing.lifting_remove", text="Remove", icon="TRASH")
     said(layout, context, "equip", lines=2)
+
+
+# task 0803b: what stands under the row Load swings
+HANGS = "The film shows the load hanging straight. Calm or Lively lets it swing when the crane starts, stops or slews."
+PINNED = "In the film this load hangs straight, whatever is picked here: it hangs on the fixed hook, without a rope."
+TOGETHER = "In the film this load hangs straight, whatever is picked here: more than one crane holds it."
+
+
+def _draw_swing(layout, context, scene, c):
+    """Load swings: None, Calm, Lively. The words under it take the same number of lines for every choice, so that the rows
+    below stay where they are."""
+    import textwrap
+
+    from . import swing
+    from ..core import lifting_sheet
+    from .ui import _chars_per_line
+    j = swing.crane_hoist(scene, c)
+    shared = swing.shared(scene, c)
+    layout.label(text="Load swings")
+    row = layout.row(align=True)
+    pinned = swing.fixed(c)
+    row.active = j is not None and not shared and not pinned
+    row.prop(c, "load_swing", expand=True)
+    n = _chars_per_line(context, 0)
+    texts = [textwrap.wrap(x, n) for x in (HANGS, TOGETHER, PINNED, lifting_sheet.SWINGS)]
+    now = texts[1 if shared else 2 if pinned else 3 if swing.swings(scene, c) else 0]
+    col = layout.column(align=True)
+    col.active = False
+    for i in range(max(len(x) for x in texts)):
+        col.label(text=now[i] if i < len(now) else "")
 
 
 def _draw_library(layout, context, L):
@@ -322,7 +376,10 @@ def _draw_library(layout, context, L):
             layout.template_icon(icon_value=icon, scale=6.0)
         if picked.sample:
             wrap(layout, context, core.SAMPLE_PAGE_MARK, icon="ERROR", alert=True)
-        if not picked.builtin:                        # task 0533 (user tests L1): the chart of your own crane
+        if picked.kind == "a_frame":
+            from ..core.lifting_library import FRAME_CHART
+            hint(layout, context, FRAME_CHART)
+        elif not picked.builtin:                      # task 0533 (user tests L1): the chart of your own crane
             col = layout.column(align=True)
             col.operator("fresing.lifting_chart_template", text="Save an empty chart (CSV for Excel)…",
                          icon="EXPORT").item = picked.path or ""
@@ -406,6 +463,8 @@ class FRESING_PT_lifting_load(_Panel, bpy.types.Panel):
         by_hand = lifting.cog_by_hand(ld)
         if cog is not None:
             col = layout.column(align=True)
+            from . import lifting_rig as RG
+            cog = (RG.to_still(ld) @ np.append(cog, 1.0))[:3]           # task 0803b: of the load as it hangs still
             col.label(text="CoG " + ("set by hand" if by_hand else "computed"), icon="PIVOT_MEDIAN")
             col.label(text=cog_line(cog), icon="BLANK1")
         row = layout.row(align=True)
@@ -512,7 +571,7 @@ class FRESING_PT_lifting_rigging(_Panel, bpy.types.Panel):
             from . import lifting_rig as RG
             n = len(RG.wrap_ends(ld))                   # task 0604e: slings round a part instead of lift points
             header_status(self.layout, plural(n, "sling") if n and not ld.points else    # ('2 slings': 14 letters)
-                          plural(len(ld.points), "lift point"))
+                          plural(RG.supports(ld), "support") if n else plural(len(ld.points), "lift point"))
 
     def draw(self, context):
         from . import lifting_rig as RG
@@ -538,10 +597,10 @@ class FRESING_PT_lifting_rigging(_Panel, bpy.types.Panel):
             col = layout.column(align=True)
             for i, p in enumerate(ld.points):
                 part = p.obj.get("fr_name", p.obj.name) if p.obj is not None else "(part gone)"
-                col.label(text=f"{p.name}: {part}", icon="DOT")
-                row = col.row(align=True)
-                UF.prop(row, p, "length", text="Leg")
+                row = col.row(align=True)          # task 0852o: the X beside the point's name, not its leg
+                row.label(text=f"{p.name}: {part}", icon="DOT")
                 row.operator("fresing.lifting_point_remove", text="", icon="X").index = i
+                UF.prop(col, p, "length", text="Leg")
             hint(layout, context, "Leg 0 = the sling set's leg length.")
         wr = RG.wrap_rows(scene, ld)                    # task 0604e: a row per sling round a part
         if wr:
@@ -558,8 +617,12 @@ class FRESING_PT_lifting_rigging(_Panel, bpy.types.Panel):
             n = len(GP.numbered(gset))
             nw = len(RG.wrap_ends(ld))
             what = plural(nw, "sling") + " round a part" if nw and not n else plural(n, "lift point")
+            if nw and n:                           # task 0656a: both in one set
+                what += " + " + plural(nw, "sling")
             row.label(text=f"Set of the Lifting gear window · {what}", icon="NODETREE")
             row.operator("fresing.gear_stop", text="", icon="X")
+            if nw and n and nw + n >= 3 and RG.spreader_of(ld) is None:
+                split_props(layout).prop(ld, "leg_mode", text="3 / 4 legs")
         else:
             for op, title, path, empty in (("fresing.lifting_sling", "Sling", ld.sling, "picked when hung"),
                                            ("fresing.lifting_shackle", "Shackles", ld.shackle, "picked when hung"),
@@ -604,8 +667,9 @@ def _draw_hang(layout, context, scene, ld):
         return
     gap(layout)
     if RG.stale(scene, ld):
-        wrap(layout, context, "The mass, the gear or the lift points changed since it was hung: Hang on the hook "
-                              "again.", icon="ERROR", alert=True)
+        wrap(layout, context, "Hung by an older version, with older rules: Hang on the hook again."
+             if RG.older(ld) else "The mass, the gear or the lift points changed since it was hung: Hang on the hook "
+                                  "again.", icon="ERROR", alert=True)
     box = layout.box()
     col = box.column(align=True)
     from . import lifting_path as LP
@@ -625,18 +689,31 @@ def _draw_hang(layout, context, scene, ld):
         row.label(text=word)
         if ld.rig_state == "HUNG":
             row.operator("fresing.lifting_leg_go", text="", icon="VIEWZOOM").leg = lg.get("sling", lg["name"])
+    if ld.rig_state == "HUNG":                     # task 0852m
+        col.operator("fresing.lifting_level", icon="MOD_OFFSET")
     for p in r["problems"]:
         wrap(layout, context, p, icon="ERROR", alert=True)
+    if r.get("off_level"):                         # task 0656a: allowed, said with the length that would level it
+        wrap(layout, context, r["off_level"], icon=STATUS_ICON[core.AMBER])
     for n in r["notes"]:
         wrap(layout, context, n, icon="INFO")
     gap(layout)
+    old = RG.stale(scene, ld)                      # task 0930b: never a green tick for what no longer hangs there
     for chk in r["checks"]:
         rows = chk["parts"] or [chk]
+        if chk["title"] == RG.WHOLE_SET:           # (one line: its worst piece; the window and the sheet list them all)
+            worst = max(rows, key=lambda x: (core._RANK.get(x["status"], 1), x.get("use") or 0.0))
+            rows = [dict(worst, title=f"{RG.WHOLE_SET}, {worst['title']}")]
         for x in rows:
             row = layout.row()
             row.alert = x["status"] == core.RED
             use = f" {x['use'] * 100:.0f} %" if x.get("use") is not None else ""
-            row.label(text=f"{chk['check']} {x['title']}:{use}", icon=STATUS_ICON[x["status"]])
+            shown = core.NOT_CHECKED if old and x["status"] == core.OK else x["status"]
+            row.label(text=f"{chk['check']} {x['title']}:{use}", icon=STATUS_ICON[shown])
+            if x.get("side"):                           # task 0833b: "pulled 42° sideways: carries 70 %"
+                row = layout.row()
+                row.alert = x["status"] == core.RED
+                row.label(text=x["side"][:1].upper() + x["side"][1:], icon="BLANK1")
     hint(layout, context, f"Limits: amber from {core.DEFAULT_LIMITS.rigging * 100:.0f} % of a WLL, red above 100 %. "
                           "Within the entered gear and limits only.")
 
@@ -661,6 +738,8 @@ class FRESING_PT_lifting_hook(_Panel, bpy.types.Panel):
         ro = lifting.readout(context.scene, c, lifting.active_load(context.scene))
         if isinstance(ro, str):
             header_status(self.layout, "–")
+        elif ro.gross is None:
+            header_status(self.layout, "not checked", alert=ro.status == core.RED)
         elif ro.use is not None:
             header_status(self.layout, f"{ro.use * 100:.0f} %", icon=STATUS_ICON[ro.status],
                           alert=ro.status == core.RED)
@@ -699,11 +778,14 @@ class FRESING_PT_lifting_hook(_Panel, bpy.types.Panel):
         for line in readout_lines(ro, bool(lifting.boom_kept(c))):
             col.label(text=line)
         gap(layout)
-        if ro.chart is not None:
+        if ro.chart is not None or (ro.tilt and ro.chart_note and ro.capacity is not None):
             wrap(layout, context, ro.chart_note, icon="INFO")
-        if ro.capacity is not None:
+        if ro.gross is None:
+            wrap(layout, context, ro.words, icon=STATUS_ICON[ro.status], alert=ro.status == core.RED)
+        elif ro.capacity is not None:
             col = layout.column(align=True)
-            col.label(text=f"Chart row {ut.dist(ro.row)} (next longer radius)")
+            col.label(text=f"Chart row {ut.dist(ro.row)} (next longer radius)" if not ro.tilt else
+                      f"Load row {ut.angle(ro.row)} tilt")
             col.label(text=f"Capacity {_t(ro.capacity)} · gross load {_t(ro.gross)}")
             row = layout.row()
             row.scale_y = 1.4
@@ -715,12 +797,18 @@ class FRESING_PT_lifting_hook(_Panel, bpy.types.Panel):
             row.alert = red
             row.label(text=f"Gross load {_t(ro.gross)}: {ro.words}", icon=STATUS_ICON.get(ro.status, "INFO"))
             wrap(layout, context, ro.reason, icon="ERROR" if red else "INFO", alert=red)
+        from . import lifting_hook_choice as HC
         lp = lifting.line_pull(scene, c, ro.gross)
-        row = layout.row()
-        row.alert = lp.status == core.RED
-        row.label(text=f"Line pull {_t(lp.value)} ({plural(int(lp.inputs['falls']), 'fall')})"
-                       + (f": {lp.use * 100:.0f} %" if lp.use is not None else ""),
-                  icon=STATUS_ICON[lp.status])
+        why = lp.details.get("why")
+        if ro.gross is None:
+            wrap(layout, context, "Line pull not checked – " + why, icon=STATUS_ICON[lp.status])
+        else:
+            row = layout.row()
+            row.alert = lp.status == core.RED
+            row.label(text=("Line pull: not checked" + (" (fixed hook)" if HC.in_use(c) else " (old rope)")) if why else
+                      f"Line pull {_t(lp.value)} ({plural(int(lp.inputs['falls']), 'fall')})"
+                      + (f": {lp.use * 100:.0f} %" if lp.use is not None else ""),
+                      icon=STATUS_ICON[lp.status])
         if ro.sample:
             _sample_line(layout, context, [c.name])
         hint(layout, context, f"Limits: amber from {core.DEFAULT_LIMITS.crane * 100:.0f} % of the chart, red above "
@@ -753,7 +841,7 @@ class FRESING_PT_lifting_path(_Panel, bpy.types.Panel):
             header_status(self.layout, "not checked")
             return
         w = core.worst_status(r.status for r in rs)
-        header_status(self.layout, f"worst: {LP.P.COLOUR[w]}", icon=STATUS_ICON[w], alert=w == core.RED)
+        header_status(self.layout, LP.P.headline(rs, short=True), icon=STATUS_ICON[w], alert=w == core.RED)
 
     def draw(self, context):
         from . import lifting_path as LP
@@ -765,20 +853,31 @@ class FRESING_PT_lifting_path(_Panel, bpy.types.Panel):
             missing(layout, context, "No crane yet: place one under Equipment.")
             return
         ld = lifting.active_load(scene)
-        steps(layout, context, ["Pick: the load where it hangs now (Rigging > Hang on the hook)",
-                                "Set-down point: click where the load goes – the app proposes the steps (hoist "
-                                "clear, slew, luff / telescope, travel, lower) as an animation you can change in 6 "
-                                "Animation; or use one of your own animations",
+        steps(layout, context, ["Pick: the load where it hangs now (Rigging > Hang on the hook). The film starts with it "
+                                "on the ground, its slings slack",
+                                "Set-down point: click where the load goes – the app proposes the steps (take the load, "
+                                "hoist clear, slew, luff / telescope, travel, lower, set down) as an animation you can "
+                                "change in 6 Animation; or use one of your own animations",
                                 "Check along the path: every check at the keys and between them, each with its worst "
                                 "moment; Go there shows it"],
               key="fr_how_lifting_path", used=bool(L.path_anim))
         gap(layout)
         if ld is not None:
             hung = ld.rig_state == "HUNG" and ld.hung_on == c.name
-            layout.label(text=f"Pick: {ld.name} – " + ("on the hook" if hung else "not hung: the hook alone"),
-                         icon="PACKAGE")
+            from . import lifting_level as LV
+            row = layout.row(align=True)
+            tilt = LV.tilt_of(ld)
+            row.label(text=f"Pick: {ld.name} – " + ((f"hangs {ut.deg(tilt, 1)} off level" if tilt > LV.SAID else "on the hook")
+                                                     if hung else "not hung: the hook alone"), icon="PACKAGE")
+            layout.operator("fresing.lifting_level", icon="MOD_OFFSET").where = "path"
         col = split_props(layout)
         UF.prop(col, L, "path_clearance", text="Hoist clear")
+        from . import lifting_film as LF
+        col.prop(scene.fresing, "lift_film_s", text="Film length")
+        words, short = LF.state(scene)
+        row = col.row()
+        row.alert = short
+        row.label(text=words, icon="ERROR" if short else "BLANK1")
         big(layout, "fresing.lifting_set_down_point", "Set-down point…", icon="TRIA_DOWN_BAR")
         row = layout.row(align=True)
         row.operator("fresing.lifting_path_propose", text="Propose again", icon="FILE_REFRESH")
@@ -796,24 +895,42 @@ class FRESING_PT_lifting_path(_Panel, bpy.types.Panel):
         col.prop(L, "allowable_kpa", text="Allowable (kPa)")
         col.prop(L, "mat_size", text="Mat (m)")
         gap(layout)
-        big(layout, "fresing.lifting_path_check", "Check along the path", icon="VIEWZOOM")
+        if LP.RUN["on"]:                                    # task 0858e: in the button's own place
+            row = layout.row(align=True)
+            row.scale_y = BIG
+            row.label(text=f"The ship's motion … {LP.RUN['progress'] * 100:.0f} %", icon="SORTTIME")
+            row.operator("fresing.lifting_path_cancel", icon="CANCEL")
+        else:
+            big(layout, "fresing.lifting_path_check", "Check along the path", icon="VIEWZOOM")
         r = LP.result(scene)
         stale = LP.stale(scene)
         if r is None:
             state = "Not checked yet."
         elif stale:
-            state = "Changed since the check: check again."
+            state = {LP.OLDER_SEA_WORDS: "Check again: the ship's motion counts now.",
+                     LP.OLDER_SHIP_WORDS: "Check again: the ship has rows of her own now."}.get(
+                         LP.older_words(scene), "Check again: ship and quay count now.") if LP.older(scene) else \
+                "Changed since the check: check again."
         else:
-            state = f"Checked: {r['evaluations']} moments."
+            words = LP.P.headline(LP.rows(scene))           # task 0852l: "Not entered: ground pressure", not "grey"
+            state = f"Checked: {r['evaluations']} moments." if words.startswith("worst: ") else f"{words[0].upper()}{words[1:]}."
         row = layout.row()
         row.alert = stale
         row.label(text=state, icon="ERROR" if stale else "INFO")
         if r is not None:
             _draw_rows(layout, context, LP.rows(scene), go=True, stale=stale)
+        if LP.SEA.on(scene):                                # task 0833d
+            from . import lifting_ship_rows as SHIP
+            wrap(layout, context, SHIP.said(scene, c), icon="INFO")
+        else:
+            from . import lifting_ship_rows as SHIP
+        text = SHIP.line(scene, c)                          # task 0858e
+        if text:
+            hint(layout, context, text)
         gap(layout)
         live = LP.live_rows(scene)
         body = fold(layout, "fr_lifting_live", "Now (the pose shown)", icon="TIME", closed=True,
-                    state=LP.P.COLOUR[LP.P.worst_of(live)] if isinstance(live, list) else "–")
+                    state=LP.P.headline(live, short=True).removeprefix("worst: ") if isinstance(live, list) else "–")
         if body is not None:
             if isinstance(live, str):
                 wrap(body, context, live, icon="ERROR", alert=True)
@@ -844,7 +961,7 @@ class FRESING_PT_lifting_zones(_Panel, bpy.types.Panel):
         if row is None or row.status == core.NOT_CHECKED:
             header_status(self.layout, "not checked")
             return
-        header_status(self.layout, f"clearance {row.value}", icon=STATUS_ICON[row.status],
+        header_status(self.layout, row.value.replace("more than ", "> "), icon=STATUS_ICON[row.status],
                       alert=row.status == core.RED)
 
     def draw(self, context):
@@ -894,6 +1011,7 @@ class FRESING_PT_lifting_zones(_Panel, bpy.types.Panel):
         col.prop(L, "show_zone")
         col.prop(L, "show_footprint")
         col.prop(L, "show_outlines")
+        col.prop(L, "show_sectors")
         col = split_props(layout)
         UF.prop(col, L, "zone_margin", text="Zone margin")
         d = LZ.live_view(scene) if L.show_ground else None

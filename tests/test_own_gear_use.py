@@ -390,7 +390,8 @@ def test_no_own_gear_keeps_an_old_load_s_hang_key(scene):
     from fresing_render.blender import lifting_rig as RG
     ld = BL.new_box(scene, (2.0, 1.0, 1.0), 1.0, location=(6.0, 0.0, 0.0), name="Box")
     key = RG._key(scene, ld)
-    assert len(key) == 10 and json.loads(json.dumps(key))[5] == ""
+    assert key[-1] == ["rules", RG.RULES]                       # task 0962: the rules it was hung by, always last
+    assert len(key) == 11 and json.loads(json.dumps(key))[5] == ""
 
 
 def test_an_item_without_a_model_keeps_the_boxes(scene):

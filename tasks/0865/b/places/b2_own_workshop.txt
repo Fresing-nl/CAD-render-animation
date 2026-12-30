@@ -1,0 +1,7 @@
+own workshop, no crane                               COLOR           hall True cranes 0 leads 0  line: 
+background picked                                    WORKSHOP_CRANE  hall True cranes 1 leads 1  line: Your workshop from the Surroundings maker stays: the backgro
+another background                                   SKY             hall True cranes 1 leads 1  line: 
+   own workshop as it was before: False
+picked again                                         WORKSHOP_CRANE  hall True cranes 1 leads 1  line: Your workshop from the Surroundings maker stays: the backgro
+the user removes the crane in the maker              WORKSHOP_CRANE  hall True cranes 0 leads 0  line: Your workshop from the Surroundings maker stays: the backgro
+Detail row changed                                   WORKSHOP_CRANE  hall True cranes 1 leads 1  line: Your workshop from the Surroundings maker stays: the backgro

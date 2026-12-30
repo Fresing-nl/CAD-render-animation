@@ -1,0 +1,8 @@
+models: ['TEST.BODIES', 'TEST.BODIES (2)'] | split units: 4 | joints: ['Arm of the copy']
+window on the first model's unit:
+    What is on the sub-assembly (joints, cables, place, poses, steps) goes to the one part; painted faces and logos go back onto it, labels too. Its bodies' own names and looks from the sorting rules go: the part is sorted as one again
+    Every copy of it becomes one part again (2 copies)
+    Nothing hangs on one body alone: nothing of your work is lost
+losses(): []
+after: split units 0 | joints: [] | group My red parts: 0
+message: SUPPLIER UNIT is one part again. Ctrl+Z brings the split back

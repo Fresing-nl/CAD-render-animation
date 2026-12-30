@@ -10,7 +10,7 @@ from . import auto_joints as A
 from .ops_free_way import tick
 from .ui import fold, gap, hint, wrap
 
-KIND_ICONS = {AJ.SLIDE: "EMPTY_SINGLE_ARROW", AJ.TURN: "CON_ROTLIKE", AJ.CYLINDER: "MESH_CYLINDER",
+KIND_ICONS = {F.BALL: "MESH_UVSPHERE", AJ.SLIDE: "EMPTY_SINGLE_ARROW", AJ.TURN: "CON_ROTLIKE", AJ.CYLINDER: "MESH_CYLINDER",
               AJ.MECHANISM: "LINKED"}
 PER_PAGE = 30                       # rows drawn at once: a big model gives hundreds
 _PAGE = [0]

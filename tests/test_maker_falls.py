@@ -22,6 +22,7 @@ from fresing_render.core import water as W  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
+PACKAGES = os.path.dirname(np.__path__[0])          # a bare Blender has no manifold3d
 BLENDER = os.path.expanduser("~/blender-5.2.3/blender-5.2.3-linux-x64/blender")
 
 
@@ -321,7 +322,7 @@ def test_only_the_choices_are_saved(tmp_path):
 @pytest.mark.skipif(not os.path.exists(BLENDER), reason="no real Blender here")
 def test_undo_redo_in_a_real_blender(tmp_path):
     r = subprocess.run([BLENDER, "-b", "--factory-startup", "--python-exit-code", "7", "--python", os.path.join(HERE, "falls_undo_child.py"),
-                        "--", REPO, str(tmp_path)], capture_output=True, text=True, timeout=400)
+                        "--", REPO, str(tmp_path), PACKAGES], capture_output=True, text=True, timeout=400)
     text = r.stdout + r.stderr
     assert r.returncode == 0 and "DONE 0" in text, text[-4000:]
 
@@ -342,3 +343,90 @@ def test_a_fall_that_cannot_be_made_leaves_the_river(monkeypatch):
     monkeypatch.setattr(MF().F, "build", lambda st: (_ for _ in ()).throw(RuntimeError("no")))
     MF().add(sc, MF().places(sc)[0].fall, seed=4711)
     assert len(MW().objects(sc)) == 1 and not MF().objects(sc)
+
+
+def layers(sc, xy):
+    """Per point how many water surfaces lie over it: the river's own, the moving water's and the falls'."""
+    from fresing_render.blender import moving_water as M
+    n = np.zeros(len(xy), int)
+    obs = [MW().objects(sc)["river 1"], *(ob for (_c, part), ob in MF().objects(sc).items() if part == "water")]
+    sheet = M.objects(sc).get("river 1")
+    for ob in obs + ([sheet] if sheet is not None else []):
+        me = ob.data
+        me.calc_loop_triangles()
+        T = np.zeros(3 * len(me.loop_triangles), np.int32)
+        me.loop_triangles.foreach_get("vertices", T)
+        A, B, C = np.moveaxis(points(ob).astype(float)[T.reshape(-1, 3)][:, :, :2], 1, 0)
+        d = (B[:, 0] - A[:, 0]) * (C[:, 1] - A[:, 1]) - (B[:, 1] - A[:, 1]) * (C[:, 0] - A[:, 0])
+        ok = np.abs(d) > 1e-12
+        A, B, C, d = A[ok], B[ok], C[ok], d[ok]
+        for k, (x, y) in enumerate(xy):
+            u = ((x - A[:, 0]) * (C[:, 1] - A[:, 1]) - (y - A[:, 1]) * (C[:, 0] - A[:, 0])) / d
+            v = ((B[:, 0] - A[:, 0]) * (y - A[:, 1]) - (B[:, 1] - A[:, 1]) * (x - A[:, 0])) / d
+            n[k] += bool(((u > 0) & (v > 0) & (u + v < 1)).any())
+    return n
+
+
+@pytest.fixture()
+def moving():
+    from fresing_render.blender import moving_water as M
+    M.forget()
+    M.register()
+    yield M
+    M.forget()
+    M.unregister()
+
+
+@pytest.mark.parametrize("first", ["fall", "water"])
+def test_moving_water_and_a_fall_never_lie_on_each_other(first, moving):
+    """A pile below a fall, its window over the fall's own water: one surface everywhere, whichever came first, and
+    each one's cut stays when the other is written again or taken away (0850a's cut and 0862's hole in one mesh)."""
+    sc, _t = site(drops=((-6.0, 2.0),))
+    sc.frame_start, sc.frame_end = 1, 3
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.35, depth=6.0, location=(8.0, 0.4, 1.0), vertices=16)
+    pile = bpy.context.object
+    pile.name = "Pile"
+    if first == "fall":
+        MF().add(sc, MF().places(sc)[0].fall)
+    moving.settings(sc)
+    assert moving.add(sc, [pile]) == [pile]
+    moving.prepare(sc)
+    if first == "water":
+        MF().add(sc, MF().places(sc)[0].fall)
+        moving.prepare(sc)
+    sc.frame_set(2)
+    rt = moving.runtime(sc)
+    patch = rt.areas[0].patch
+    pieces = MW().cut_out(sc, "river 1")
+    assert patch.cut and patch.pieces == tuple(tuple(tuple(map(float, c)) for c in q) for q in pieces)
+    assert any("waterfall" in w for w in rt.left)
+    rng = np.random.default_rng(3)
+    xy = np.stack([rng.uniform(-30, 30, 1500), rng.uniform(-1.9, 1.9, 1500)], 1)
+    from fresing_render.core import moving_water as CM
+    # the way down itself is no single surface seen from above: rocks stand in it, the sheet bends over
+    off = (xy[:, 0] < -9.0) | (xy[:, 0] > 0.5)
+    n = layers(sc, xy[off])
+    assert (n == 1).mean() > 0.995, np.unique(n, return_counts=True)
+    ends = np.array([(CM.outside(q, xy[:, 0], xy[:, 1])) for q in pieces]).min(0)
+    x0, _y0, x1, _y1 = patch.rect
+    near = (np.abs(ends) < 0.15) & (xy[:, 0] > x0) & (xy[:, 0] < x1)
+    assert off[near].all()
+    # at the seam the moving water is the river's own height: no step
+    sheet = points(moving.objects(sc)["river 1"])
+    at = np.abs(np.array([CM.outside(q, sheet[:, 0], sheet[:, 1]) for q in pieces]).min(0)) < 1e-4
+    river = MW().bodies(sc)[0]
+    assert at.sum() > 10 and np.abs(sheet[at, 2] - river.surface(sheet[at, 0], sheet[at, 1])).max() < 0.005
+    # the river written again for one keeps the other's cut
+    whole = area(MW().objects(sc)["river 1"])
+    MW().cut(sc, "river 1")
+    assert abs(area(MW().objects(sc)["river 1"]) - whole) < 1e-3
+    MF().remove(sc, "fall 1")
+    moving.prepare(sc)
+    sc.frame_set(3)
+    assert not moving.runtime(sc).areas[0].patch.cut
+    assert (layers(sc, xy[off]) == 1).mean() > 0.995
+    MF().add(sc, MF().places(sc)[0].fall)
+    moving.remove(sc, [pile])
+    moving.plan(sc)
+    assert moving.objects(sc) == {} or not len(moving.objects(sc)["river 1"].data.polygons)
+    assert (layers(sc, xy[off]) == 1).mean() > 0.995

@@ -71,6 +71,7 @@ def test_one_sheet_per_crane_and_a_combined_one_with_a_drawing_page_per_event(tw
             assert pdf.Document.to_bytes(doc).startswith(b"%PDF")
         comb = S.combined_pdf(d)
         assert len(comb.pages) == 1 + len(d.events)
+        assert "Not checked here: the clearance to a ship" in _all(comb).replace("\n", " ")      # task 0852l
         for i, (_at, name, _id, _t) in enumerate(d.events):
             assert f"Event {i + 1} of {len(d.events)}: {name}" in S.texts(comb, 1 + i)
         a3 = S.combined_pdf(d, paper="A3")

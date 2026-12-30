@@ -463,7 +463,7 @@ def test_no_jump_at_either_seam(kind, height, width, drift):
         assert np.abs(p["V"][:, 2] - level).max() < 0.004                                          # the same height …
         assert np.abs((q["V"][:, 2] - p["V"][:, 2]) / (q["V"][:, 0] - p["V"][:, 0])).max() < 0.02      # … and flat, as the river
         assert p["fr_w"][:, 0].max() < 0.01 and p["fr_w"][:, 1].max() < 0.01                       # no white, no hole
-        assert p["fr_n"].max() < 0.01 and p["fr_h"][:, 1].max() < 1e-3                             # the river's own ripples
+        assert p["fr_fall_n"].max() < 0.01 and p["fr_h"][:, 1].max() < 1e-3                             # the river's own ripples
         assert _speed(p, q) == pytest.approx(drift, rel=0.06)
 
 
@@ -479,7 +479,7 @@ def test_the_water_speeds_up_and_slows_down_without_a_step(kind, height, width):
         go = np.linalg.norm(np.diff(g["V"], axis=0), axis=2)[:, mid] / np.diff(g["fr_c"][:, mid, 1], axis=0) * F.RATE
         v = np.median(go, axis=1)
         assert (v > 0.3).all() and np.abs(np.diff(np.log(v))).max() < 0.45
-        assert np.abs(np.diff(g["fr_n"][:, mid], axis=0)).max() < 0.30
+        assert np.abs(np.diff(g["fr_fall_n"][:, mid], axis=0)).max() < 0.30
         if name != "sheet":
             continue
         white, age = g["fr_w"][..., 0][:, mid], g["fr_h"][..., 2][:, mid]
@@ -521,7 +521,7 @@ def test_two_falls_close_together_share_the_water_between(gap, below):
     q, _q = _rows(b.water["sheet" if below == "waterfall" else "slope"], True)
     k = np.interp(q["fr_c"][:, 2], p["V"][:, 1], p["fr_w"][:, 0])
     assert np.abs(q["fr_w"][:, 0] - k).mean() < 0.04
-    assert abs(np.median(p["fr_n"]) - np.median(q["fr_n"])) < 0.05
+    assert abs(np.median(p["fr_fall_n"]) - np.median(q["fr_fall_n"])) < 0.05
     assert abs(np.median(p["fr_c"][:, 1]) - np.median(q["fr_c"][:, 1])) < 0.02                      # the pattern runs on
 
 
@@ -542,7 +542,7 @@ def test_round_a_bend_the_water_stays_in_its_river():
     far = wa["fr_h"][:, 2] > 8.5
     assert np.abs(off).max() < r.width / 2 + 1.2                                                   # inside its banks all the way
     x = m.water["pool"]["V"][:, 0]
-    end = far & (np.abs(wa["fr_w"][:, 0]) < 1e-3) & (wa["fr_n"] < 1e-3) & (np.abs(off) < 2)
+    end = far & (np.abs(wa["fr_w"][:, 0]) < 1e-3) & (wa["fr_fall_n"] < 1e-3) & (np.abs(off) < 2)
     assert end.any() and np.abs(V[end, 2] - z[end]).max() < 0.06 and x.max() > 5
     for h in holes:                                                                               # its hole: whole pieces, no folded one
         q = np.array(h)

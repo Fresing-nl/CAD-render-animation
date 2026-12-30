@@ -678,14 +678,14 @@ def _out_of_picture(scene, anim, cam, at: float) -> bool:
 def to_film(scene, anim) -> tuple:
     """The proposed shots as Camera steps of ``anim`` that cut where they fit (``rules.cuts``); its Camera steps from
     before go. Returns (the cuts [(s, camera)], a warning or '')."""
-    from . import animation
+    from . import animation, steps
     shots = film_shots(scene)
     close = _close_joint(scene, shots["detail"]) if "detail" in shots else ""
     moves = [(float(b.start), float(animation.block_end(b)), bool(close) and close in _step_joints(scene, b))
              for b in _film_steps(anim)]
     plan = rules.cuts(moves, animation.length_seconds(anim), tuple(shots))
     for i in range(len(anim.blocks) - 1, -1, -1):
-        if anim.blocks[i].kind == "CAMERA":
+        if steps.camera_mode(anim.blocks[i]):
             anim.blocks.remove(i)
     for t, kind in plan:
         b = anim.blocks.add()
@@ -894,7 +894,8 @@ class FRESING_OT_shots_to_film(bpy.types.Operator):
 
     @staticmethod
     def _cameras_in(anim) -> int:
-        return sum(b.kind == "CAMERA" for b in anim.blocks)
+        from . import steps
+        return sum(bool(steps.camera_mode(b)) for b in anim.blocks)
 
     @staticmethod
     def _why_not(scene) -> str:

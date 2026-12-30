@@ -62,12 +62,14 @@ def test_the_commands_are_the_workflows(plan, tmp_path):
         assert flag in wf
     opts = type("O", (), {"workers": 4, "real_timeout_min": 10, "gpu": False})()
     ps = LR.pieces_of(plan)
-    xd = next(x for x in ps if x["kind"] == "pytest" and x["spec"]["xdist"])
+    xd = next(x for x in ps if x["kind"] == "pytest" and x["spec"]["workers"] == 4)
+    duo = next(x for x in ps if x["kind"] == "pytest" and x["spec"]["workers"] == 2)       # task 1004: long files
     plain = next(x for x in ps if x["kind"] == "pytest" and not x["spec"]["xdist"])
     st = next(x for x in ps if x["kind"] == "pytest" and x["spec"]["selftest"])
     steps = LR.steps_of(xd, str(tmp_path), opts)
     cmd = " ".join(steps[0][1])
     assert "-n 4 --dist loadfile --no-loadscope-reorder" in cmd and "-p ci_shard" in cmd and "--junitxml=" in cmd
+    assert "-n 2 --dist loadfile" in " ".join(LR.steps_of(duo, str(tmp_path), opts)[0][1])
     assert steps[0][2]["PYTHONPATH"] == "tools" and steps[0][2]["FR_SHARDS"] == xd["spec"]["shards"]
     assert steps[1][0] == "verdict" and str(xd["spec"]["skips"]) in steps[1][1]
     assert "-n" not in LR.steps_of(plain, str(tmp_path), opts)[0][1]
@@ -201,6 +203,22 @@ def test_the_setup_installs_web_setups_packages(monkeypatch):
     for fn in ("do_blender", "do_venv", "do_wheels"):           # the parts --setup calls by name
         assert f"{fn}()" in sh
     assert 'if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then main; fi' in sh     # sourcing it runs nothing
+
+
+def test_the_setup_asks_xdotool_on_a_screen(monkeypatch):
+    """0876a: even "xdotool version" wants a screen; without one --setup said "NOT ready" on every machine without a monitor."""
+    asked = []
+    real = LR.subprocess.run
+
+    def run(cmd, *a, **k):
+        if "xdotool" in cmd and "version" in cmd:
+            asked.append(cmd)
+        return real([sys.executable, "-c", ""], capture_output=True, text=True)
+    monkeypatch.setattr(LR.subprocess, "run", run)
+    monkeypatch.setattr(LR.shutil, "which", lambda n: "/usr/bin/" + n)
+    monkeypatch.setattr(LR, "yardstick", lambda py: 1.0)
+    LR.setup()
+    assert asked == [["xvfb-run", "-a", "xdotool", "version"]], asked
 
 
 def _fake_plan():

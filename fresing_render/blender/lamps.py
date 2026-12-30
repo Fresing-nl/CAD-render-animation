@@ -38,7 +38,7 @@ AIR = "fr_lamp_air"                 # Cycles' extra pass with the light of glows
 SCENE = "fr_lamps_here"             # on a scene with lamps
 HELPER_KIND = "cnc"                 # fr_kind: not a part of the CAD tree (logic.Tree leaves it out)
 COLLECTION = "FR Lamps"
-VERSION = 1                         # raise when a material here changes: an older project's lamps are drawn anew
+VERSION = 2                         # raise when a material here changes: an older project's lamps are drawn anew
 WATT = 0.03                         # a real light's power per candela of its beam (tried at night beside the floodlights)
 HALO = 0.0021                       # the glow's radius per metre of distance (about 6 pixels in a 1920 picture)
 BEAM_LIGHT = 0.12                   # how strongly a beam shows in the air
@@ -138,6 +138,11 @@ def _across(b: _N, q, aim, strip):
     return b.v("SUBTRACT", q, b.v("SCALE", axis, scale=t))
 
 
+def _number(b: _N, own):
+    """The lamp's number on the vehicle: its number in the shape, after the lamps of the shapes before it (``vehicle_pieces.py``)."""
+    return b.m("ADD", own, b.attr("INSTANCER", "fr_lamp_n0"))
+
+
 def _bit(b: _N, prop: str, number):
     """1 when the lamp ``number`` is in the object's mask ``prop``."""
     x, y, z = b.split(b.attr("INSTANCER", prop, "Vector"))
@@ -167,6 +172,7 @@ def _group(kind: str, function: str):
     ng["fr_v"] = VERSION
     b = _N(ng)
     number, radius, strip = b.split(b.attr("GEOMETRY", "fr_lamp_i", "Vector"))
+    number = _number(b, number)
     mid, aim = b.attr("GEOMETRY", "fr_lamp_o", "Vector"), b.attr("GEOMETRY", "fr_lamp_d", "Vector")
     # -- the level of its function, by hand first
     lv = b.attr("INSTANCER", core.prop(function))
@@ -269,6 +275,8 @@ def material(kind: str, role: str, function: str = "", colour=None):
     out = b.new("ShaderNodeOutputMaterial")
     m.cycles.emission_sampling = "NONE"
     m.diffuse_color = (*(k.lens or (0.7, 0.72, 0.74)), 1.0) if role != "housing" else (0.02, 0.02, 0.022, 1.0)
+    if role in ("glow", "beam"):
+        m.diffuse_color = (*m.diffuse_color[:3], 0.0)                    # the solid view knows no light: nothing hangs before the lamps there
     if role == "housing":
         p = _principled(b, Base_Color=(0.016, 0.017, 0.018), Roughness=0.45)
         nt.links.new(p.outputs[0], out.inputs[0])
@@ -359,7 +367,7 @@ def _retro(b: _N, k, tint):
 
 def _window(b: _N, k, tint, lit, dim):
     """A lit room behind glass: each window a little different, brighter at its top where the lamps are."""
-    number = b.split(b.attr("GEOMETRY", "fr_lamp_i", "Vector"))[0]
+    number = _number(b, b.split(b.attr("GEOMETRY", "fr_lamp_i", "Vector"))[0])
     wn = b.new("ShaderNodeTexWhiteNoise", noise_dimensions="2D")
     c = b.new("ShaderNodeCombineXYZ")
     b.put(c.inputs[0], number)
@@ -607,7 +615,12 @@ def _glow_mesh(me, lamps):
     return gm
 
 
+LOOSE: dict = {}                     # "col": where new glows, lights and beams go while many are made (``vehicles.apart``)
+
+
 def _collection(scene):
+    if LOOSE:
+        return LOOSE["col"]
     col = bpy.data.collections.get(COLLECTION)
     if col is None:
         col = bpy.data.collections.new(COLLECTION)
@@ -631,12 +644,11 @@ def _rays(ob) -> None:
 def _family(ob) -> list:
     """``ob`` and everything below it."""
     from . import tree_maps
-    out, todo = [], [ob]
-    with tree_maps.operation():
-        while todo:
-            o = todo.pop()
-            out.append(o)
-            todo += tree_maps.children(o)
+    out, todo, maps = [], [ob], tree_maps.reading()                    # (one map for many, inside ``operation(reads=True)``)
+    while todo:
+        o = todo.pop()
+        out.append(o)
+        todo += maps.children(o)
     return out
 
 
@@ -649,13 +661,15 @@ def _with_glow(root) -> list:
     return [o for o in _family(root) if o.type == "MESH" and o.data.get(LAMPS)]
 
 
-def add(scene, root, state: str = "AUTO", sea: bool = False, seed: float | None = None, lights: bool = True) -> list:
+def add(scene, root, state: str = "AUTO", sea: bool = False, seed: float | None = None, lights: bool = True, family=None) -> list:
     """Bring the lamps at and below ``root`` to life in ``scene``: their glow, their state, their real light. Call it
     once after the model stands there (its meshes went through ``dress`` or ``mesh_of``). ``lights`` False: call
-    ``refresh(scene)`` yourself after the last of many. Returns the objects with lamps."""
+    ``refresh(scene)`` yourself after the last of many. ``family``: ``root`` and all below it, when the caller knows (one look through the
+    whole project less for each of many). Returns the objects with lamps."""
     col = _collection(scene)
-    got = carriers(root)
-    have = {o.parent for o in _family(root) if GLOW in o}
+    family = list(family or _family(root))
+    got = [o for o in family if o.type == "MESH" and o.data.get(LAMPS) and GLOW not in o]
+    have = {o.parent for o in family if GLOW in o}
     for ob in got:
         if ob in have:
             continue
@@ -668,16 +682,18 @@ def add(scene, root, state: str = "AUTO", sea: bool = False, seed: float | None 
         _rays(g)
         g.hide_viewport, g.hide_render = ob.hide_viewport, ob.hide_render
         col.objects.link(g)
+        family.append(g)
     if seed is None:
         import zlib
         seed = (zlib.crc32(root.name.encode()) % 997) / 997.0
-    for o in _with_glow(root):
+    lit = [o for o in family if o.type == "MESH" and o.data.get(LAMPS)]
+    for o in lit:
         o[core.SEED] = float(seed)
-    set_state(root, state, sea)
+    set_state(root, state, sea, lit)
     scene[SCENE] = 1
     _steps(scene)
     if lights:
-        refresh(scene)
+        refresh(scene, got)
     return got
 
 
@@ -729,11 +745,11 @@ def after_weather(scene) -> None:
 # states
 # ---------------------------------------------------------------------------
 
-def set_state(root, state: str, sea: bool = False) -> None:
+def set_state(root, state: str, sea: bool = False, lit=None) -> None:
     """Put a vehicle (everything below ``root``) in a state: ``core.STATES``, or ``core.SEA_STATES`` for a ship."""
     levels = core.state_levels(state, sea)
     root[STATE] = state
-    for o in _with_glow(root):
+    for o in _with_glow(root) if lit is None else lit:
         used = {p.fn for p in lamps_of(o)}
         for fn, v in levels.items():
             if fn in used:
@@ -815,9 +831,14 @@ def _scene_carriers(scene) -> list:
     return [o for o in scene.objects if o.type == "MESH" and GLOW not in o and o.data.get(LAMPS)]
 
 
-def clear_lights(scene) -> None:
-    """Take every real light and beam of the lamps away (the lamps themselves stay)."""
-    gone = [o for o in bpy.data.objects if (LIGHT in o or BEAM in o) and scene.name in {s.name for s in o.users_scene}]
+def clear_lights(scene, only=None) -> None:
+    """Take every real light and beam of the lamps away (the lamps themselves stay); ``only`` = those of these objects."""
+    if only is None:
+        gone = [o for o in scene.objects if LIGHT in o or BEAM in o]
+    else:
+        from . import tree_maps
+        with tree_maps.operation(reads=True):
+            gone = [o for ob in only for o in _family(ob) if LIGHT in o or BEAM in o]
     data = {o.data for o in gone}
     if gone:
         bpy.data.batch_remove(gone)
@@ -826,29 +847,34 @@ def clear_lights(scene) -> None:
         bpy.data.batch_remove(data)
 
 
-def refresh(scene) -> int:
-    """Make the real lights anew for every lamp in the scene at its setting. Returns how many there are."""
-    clear_lights(scene)
+def refresh(scene, only=None) -> int:
+    """Make the real lights anew for every lamp in the scene at its setting; ``only`` = for these objects with lamps, the others keep theirs
+    (one truck among 200: 0.1 s instead of 17). Returns how many were made."""
+    clear_lights(scene, only)
     for m in [m for m in bpy.data.materials if m.get("fr_lamp") and m.get("fr_v") != VERSION]:
         d = json.loads(m["fr_lamp"])                              # a project from before a change here
         material(d["kind"], d["role"], d["function"], d["colour"])
-    obs = _scene_carriers(scene)
-    if not obs:
+    obs = _scene_carriers(scene) if only is None else only
+    if not obs and only is None:
         scene.pop(SCENE, None)
         return 0
     scene[SCENE] = 1
     col, n = _collection(scene), 0
     plans: dict = {}
-    for ob in obs:
-        if ob.hide_render:
-            continue
-        reals = plans.get(ob.data.name)
-        if reals is None:
-            lamps = lamps_of(ob)
-            reals = plans[ob.data.name] = [(r, lamps) for r in core.real_lights(lamps, setting(scene))]
-        for r, lamps in reals:
-            n += 1
-            _light(scene, col, ob, r, lamps)
+    HERE.update(scene=scene, eye=_eye(scene))
+    try:
+        for ob in obs:
+            if ob.hide_render:
+                continue
+            reals = plans.get(ob.data.name)
+            if reals is None:
+                lamps = lamps_of(ob)
+                reals = plans[ob.data.name] = [(r, lamps) for r in core.real_lights(lamps, setting(scene))]
+            for r, lamps in reals:
+                n += 1
+                _light(scene, col, ob, r, lamps)
+    finally:
+        HERE.clear()
     after_weather(scene)
     return n
 
@@ -873,7 +899,7 @@ def _light(scene, col, ob, r, lamps) -> None:
     lob["fr_lamp_reach"] = float(r.reach)
     _helper(lob, ob)
     X, Y, _Z = (Vector(v) for v in core.frame(r.aim))
-    ahead = 0.04 + 0.25 * lamps[r.lamps[0]].radius
+    ahead = max(0.04 + 0.25 * lamps[r.lamps[0]].radius, *(lamps[i].ahead for i in r.lamps))
     if k.blink == "BEACON":
         # it turns about the lamp's own upright line, clockwise seen from above (R65 5.4); its middle points a little down
         rot = Matrix.Rotation(math.radians(90.0 + bm.tilt), 4, "X")
@@ -893,16 +919,22 @@ def _light(scene, col, ob, r, lamps) -> None:
         rot = Matrix((x, y, z)).transposed().to_4x4()
         lob.matrix_basis = Matrix.Translation(Vector(r.at) + X * ahead) @ rot
     tw, th = math.tan(math.radians(min(bm.half_w, 89.0))), math.tan(math.radians(min(bm.half_h, 89.0)))
-    lob.scale = (tw / max(tw, th), th / max(tw, th), 1.0)
+    # as small as this Blender draws no cone of lines in the view; both engines light the same (measured, task 0836g)
+    lob.scale = (.001 * tw / max(tw, th), .001 * th / max(tw, th), .001)
     col.objects.link(lob)
     _drive(lob, ob)
     if r.cone and k.beam.candela >= 3000.0:
         _cone(scene, col, ob, r, lamps)
 
 
+HERE: dict = {}                      # while ``refresh`` runs: its scene and that scene's "FR lamp eye" (else looked for at every light)
+
+
 def _eye(scene):
     """An empty that stands where the scene's camera is, whichever camera that is: what lamps measure their distance
     to."""
+    if HERE.get("scene") == scene and HERE.get("eye") is not None:
+        return HERE["eye"]
     old = next((o for o in scene.objects if EYE in o), None)
     if old is not None:
         return old
@@ -922,6 +954,8 @@ def _eye(scene):
 
 
 def _scene_of(ob):
+    if HERE:
+        return HERE["scene"]
     for s in ob.users_scene:
         return s
     return bpy.context.scene
