@@ -331,3 +331,21 @@ def test_saved_and_opened(scene, tmp_path):
     s = bpy.context.scene
     assert rails.text(s) == text and OR.picked(s) == "t1" and OR.point_of(s) == 1
     assert not [k for k in s.fresing.maker.keys() if k.startswith("rail_") and k not in ("rail_pick", "rail_point")]
+
+
+def test_plants_make_room_and_come_back(scene):
+    from fresing_render.blender import maker_scatter as MS, ops_maker_scatter as P
+    MT.make(scene, 160, 160, 0.5)
+    lid = MS.add_layer(scene, "bush").id
+    P.plants_stroke(scene, lid, [(0.0, y) for y in range(-20, 21, 4)], radius=12.0, strength=1.0)
+    first = MS.count(scene, lid)
+    ids = W.draw(scene, [(-70, 0), (70, 0)], D.Want("side"))
+    MS._write_pending()
+    w = track(scene)
+    from fresing_render.core import rail_bed
+    p = MS.layer_points(scene, lid)
+    _m, o, _p = w.line.locate(np.asarray(p["x"]), np.asarray(p["y"]), far=60.0)
+    assert 0 < len(o) < first and np.abs(o).min() > rail_bed.section(w).half
+    W.remove(scene, ids[0])
+    MS._write_pending()
+    assert MS.count(scene, lid) == first
