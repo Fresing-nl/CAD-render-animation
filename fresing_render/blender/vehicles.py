@@ -934,8 +934,7 @@ def become(scene, root, sp: dict, last: bool = True) -> dict:
     ``lamps.refresh(scene, <all their carriers>)`` and ``tidy()`` after the last of many. Returns its whole text of choices."""
     old = spec(root)
     _check(sp)
-    same = SP.shape_key(sp) == SP.shape_key(old)
-    shown = same and SP.is_full(sp) == SP.is_full(old)
+    same = SP.shape_key(sp) == SP.shape_key(old) and SP.is_full(sp) == SP.is_full(old)
     if any(o.get(PART) == "wheels" for o in lamps._family(root)):
         from . import transporter
         if not same and sp["kind"] == old["kind"]:
@@ -944,21 +943,21 @@ def become(scene, root, sp: dict, last: bool = True) -> dict:
             transporter.machine({TEXT: SP.write(sp)})
         return transporter.become(scene, root, sp)
     split = root.type != "MESH"
-    if not same and split and any(o.get(build.PROP_KIND) in build.JOINT_KINDS for o in lamps._family(root)):
+    if SP.shape_key(sp) != SP.shape_key(old) and split and any(o.get(build.PROP_KIND) in build.JOINT_KINDS for o in lamps._family(root)):
         raise ValueError("Remove this vehicle's joints first: its parts are made anew")
     # Finish every mesh (including the last logo) and resolve the choices before touching the old objects.
     lib = _library(sp, split)
     text, vals = SP.write(sp), numbers(sp, lib)
-    marks = not shown or any(sp.get(k) != old.get(k) for k in ("paint", "mark", "word"))
+    marks = not same or any(sp.get(k) != old.get(k) for k in ("paint", "mark", "word"))
     logos = list(_logo_shapes(sp, lib)) if marks else []
-    if not shown and split:
+    if not same and split:
         _other_parts(scene, root, old, sp, lib)
-    elif not shown:
+    elif not same:
         level = _slot(root.modifiers[GROUP], "Level").value
         _show_all([(root, lib["near"], lib["light"], lib["far"])], level)
         root.data = _own_mesh(lib)
     _apply_paint(root, vals)
-    if not shown:
+    if not same:
         family, gone = lamps._family(root), []
         for i in range(len(family) - 1, -1, -1):
             if any(k in family[i] for k in (lamps.GLOW, lamps.LIGHT, lamps.BEAM)):

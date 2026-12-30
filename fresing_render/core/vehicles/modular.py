@@ -374,7 +374,7 @@ def joined(pieces: list, axles: list, level: str, split: bool, budget: dict) -> 
 
 
 def piece_file(p: Piece, level: str, split: bool, code: int, what: str) -> str:
-    h = hashlib.sha256(f"{code}|{level_of(p.module, level) if level == FULL else level}|{int(split)}|{p.key}".encode()).hexdigest()[:16]
+    h = hashlib.sha256(f"{code}|{level}|{int(split)}|{p.key}".encode()).hexdigest()[:16]
     return f"{what}_{p.kind}_{p.module.id}_{h}.npz"
 
 

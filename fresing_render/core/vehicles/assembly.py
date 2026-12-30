@@ -58,14 +58,16 @@ def _lamps_of(data) -> list:
 
 def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: str = "", split: bool = False, top: str = "near") -> Whole:
     """``top`` = "full": the best level is the one above Close-up (task 1017a); its arrays are called "near:…" all the same, and there is no far shape."""
+    def _shape(*a):
+        return _shape_at(*a, top)
     shapes, rows, lamps, seen, doors, pivots, steer, logo, places, placed, every, along = {}, {"body": []}, {"body": []}, set(), {}, {"body": [0.0, 0.0, 0.0]}, (), [], [], [], [], {}
     spots, first = [], {}
-    pieces = modular.fair(pieces, lambda p: counted(_shape(first, p, budget, far_budget, folder, split, top)[0].data), budget) if budget.get("whole") else pieces
+    pieces = modular.fair(pieces, lambda p: counted(_shape(first, p, budget, far_budget, folder, split)[0].data), budget) if budget.get("whole") else pieces
     for p in pieces:
-        s, own = _shape(shapes, p, budget, far_budget, folder, split, top)
+        s, own = _shape(shapes, p, budget, far_budget, folder, split)
         if own and p.turn[0] * p.turn[1] < 0 and any(q.function in ("left", "right") for q in own):
             p = replace(p, mirrored=True, turn=(p.turn[0], -p.turn[1]))
-            s, own = _shape(shapes, p, budget, far_budget, folder, split, top)
+            s, own = _shape(shapes, p, budget, far_budget, folder, split)
         placed.append((p, s))
         if isinstance(p, Posed):                                       # on something that moves: a boom, a mast, a turning upper part
             steer = _posed(p, s, own, split, rows, lamps, seen, pivots, doors) or steer
@@ -163,7 +165,7 @@ def counted(data: dict) -> dict:
     return out
 
 
-def _shape(shapes, p, budget, far_budget, folder, split, top="near"):
+def _shape_at(shapes, p, budget, far_budget, folder, split, top):
     level = modular.level_of(p.module, top)
     key = p.key if level == "near" else f"{p.key} {level}"             # what draws no more at Full is the same shape as ever
     s = shapes.get(key)

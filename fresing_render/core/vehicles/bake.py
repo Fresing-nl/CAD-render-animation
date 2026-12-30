@@ -197,7 +197,8 @@ def cached_piece(p, budget: dict, far_limit: int, folder: str = "", split: bool 
 
 
 def piece_path(p, folder: str, split: bool, levels) -> str:
-    from .modular import piece_file
+    from .modular import FULL, level_of, piece_file
+    levels = [level_of(p.module, q) if q == FULL else q for q in levels]          # (what draws no more at Full is its Close-up's file)
     return os.path.join(folder, piece_file(p, "+".join(levels), split, CODE, "part")) if folder else ""
 
 

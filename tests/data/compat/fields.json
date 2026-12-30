@@ -25315,6 +25315,12 @@
    ],
    "kind": "choice"
   },
+  "fr_vehicle_carry": {
+   "files": [
+    "blender/vehicle_pieces.py"
+   ],
+   "kind": "derived"
+  },
   "fr_vehicle_logo": {
    "files": [
     "blender/vehicles.py"

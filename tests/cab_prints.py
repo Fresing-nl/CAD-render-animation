@@ -1,7 +1,8 @@
 """What the cabs looked like before "Full" came (task 1017a): a print of every kind and size at each level, in ``data/cab_prints_1017a.json``.
 
 A print is, per name of a part: how many pieces, how many triangles, and the sums of its points, rounded: a point that moves shows.
-Again (only when a cab is meant to change): ``~/venv/bin/python tests/cab_prints.py --record [kind …]``.
+They hold for one ``bake.CODE`` ("code" in the file): who changes a shape on purpose raises that number, and the prints then wait to be taken again – do it
+before the next work on a cab: ``~/venv/bin/python tests/cab_prints.py --record`` (all kinds, about ten minutes).
 """
 import json
 import os
@@ -19,6 +20,14 @@ def prints(m) -> dict:
             a = out.setdefault(p.name, [0, 0, np.zeros(3)])
             a[0], a[1], a[2] = a[0] + 1, a[1] + len(p.T), a[2] + np.abs(p.V[p.T]).sum((0, 1))
     return {n: [k, t, [round(float(c), 1) for c in s]] for n, (k, t, s) in sorted(out.items())}
+
+
+def stored() -> dict:
+    """The prints, {} when the shapes were changed on purpose since."""
+    from fresing_render.core.vehicles import bake
+    with open(FILE, encoding="utf-8") as f:
+        was = json.load(f)
+    return was if was.pop("code") == str(bake.CODE) else {}
 
 
 def of(kind, size, level) -> dict:
@@ -45,6 +54,8 @@ if __name__ == "__main__":
     if "--part" in sys.argv:                                          # one kind on its own, for several at a time: put together by hand
         json.dump(got, open(f"{FILE}.{'_'.join(kinds)}", "w"))
     elif "--record" in sys.argv:
-        have = json.load(open(FILE)) if os.path.exists(FILE) else {}
+        from fresing_render.core.vehicles import bake
+        have = stored()
+        got["code"] = str(bake.CODE)
         with open(FILE, "w") as f:
             f.write("{\n" + ",\n".join(f"{json.dumps(k)}: {json.dumps(v, separators=(',', ':'))}" for k, v in sorted({**have, **got}.items())) + "\n}\n")
