@@ -68,6 +68,14 @@ def picture(parts):
     return (np.round(255 * np.clip(col, 0, 1)).astype(np.uint8), np.round(255 * out[..., 3:]).astype(np.uint8)), views, lo
 
 
+def octagon(r: float) -> np.ndarray:
+    """A wheel from far away: eight corners (x, z) about its middle, the flat side it stands on drawn down to the road (task 0888d: it hung 1 – 4 cm over it)."""
+    a = np.radians(np.arange(8) * 45 + 22.5)
+    C = r * np.stack([np.cos(a), np.sin(a)], 1)
+    C[5:7, 1] = -r
+    return C
+
+
 def shell(m: Model, limit: int, wheel: float = 0.0):
     """The skin with very few triangles + boxes + eight-sided wheels -> corners (n, 3, 3) and their normals."""
     out, wheels = [], [(a, s) for a in m.axles for s in (1, -1)]
@@ -96,8 +104,7 @@ def shell(m: Model, limit: int, wheel: float = 0.0):
     if wheel:                                                # one wheel about its own middle, the left one: no face on its inner side
         V = np.concatenate([p.V for p in m.parts])
         y0, y1 = V[:, 1].min(), V[:, 1].max()
-        a = np.radians(np.arange(8) * 45 + 22.5)
-        c = np.stack([wheel * np.cos(a), 0 * a, wheel * np.sin(a)], 1)
+        c = np.insert(octagon(wheel), 1, 0.0, axis=1)
         i, j = np.arange(8), (np.arange(8) + 1) % 8
         T = np.concatenate([np.stack([0 * i[1:-1], i[1:-1], i[2:]], 1), np.stack([i, 8 + i, 8 + j], 1), np.stack([i, 8 + j, j], 1)])
         q = part("w", "rubber", np.concatenate([c + [0, y1, 0], c + [0, y0, 0]]), T[:, ::-1], 50)
@@ -105,8 +112,7 @@ def shell(m: Model, limit: int, wheel: float = 0.0):
     i = np.arange(8)
     j = (i + 1) % 8
     for a, s in wheels:
-        t = np.radians(i * 45 + 22.5)
-        c = np.stack([a.x + a.r * np.cos(t), 0 * t, a.r * .98 + a.r * np.sin(t)], 1)
+        c = np.insert(octagon(a.r), 1, 0.0, axis=1) + [a.x, 0.0, .98 * a.r]
         V = np.concatenate([c + [0, s * (a.y + a.w / 2), 0], c + [0, s * (a.y - a.w / 2), 0]])
         T = np.concatenate([np.stack([0 * i[1:-1], i[1:-1], i[2:]], 1), np.stack([i, 8 + i, 8 + j], 1), np.stack([i, 8 + j, j], 1), np.stack([0 * i[1:-1] + 8, i[2:] + 8, i[1:-1] + 8], 1)])
         q = part("w", "rubber", V, T if s < 0 else T[:, ::-1], 50)

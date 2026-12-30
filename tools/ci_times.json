@@ -11,9 +11,9 @@
   "tests/test_auto_contacts.py": 0.6,
   "tests/test_auto_joints.py": 245.0,
   "tests/test_auto_joints_score.py": 33.7,
-  "tests/test_bus_frame.py": 139.7,
-  "tests/test_bus_frame_d.py": 215.9,
-  "tests/test_bus_frame_b.py": 165.0,
+  "tests/test_bus_frame.py": 90.0,
+  "tests/test_bus_frame_d.py": 151.3,
+  "tests/test_bus_frame_b.py": 90.7,
   "tests/test_bus_note.py": 0.1,
   "tests/test_bus_pieces.py": 141.9,
   "tests/test_cabs_0883c.py": 96.4,
@@ -1222,9 +1222,9 @@
   "tests/test_spmt_break.py": 34.3,
   "tests/test_spmt_frame.py": 47.9,
   "tests/test_spmt_note.py": 1.5,
-  "tests/test_bus_frame_c.py": 172.0,
+  "tests/test_bus_frame_c.py": 62.8,
   "tests/test_bus_look.py": 34.3,
-  "tests/test_bus_open.py": 149.2,
+  "tests/test_bus_open.py": 248.2,
   "tests/test_print_cables.py": 43.2,
   "tests/test_print_set.py": 39.6,
   "tests/test_camera_move_step_b.py": 54.2,
@@ -1484,6 +1484,10 @@
   "tests/test_notice_files_updates.py": 0.0,
   "tests/test_notice_files_server.py": 0.0,
   "tests/test_update_stops_0973.py": 26.9,
+  "tests/test_bus_frame_f.py": 292.1,
+  "tests/test_bus_old_double.py": 101.7,
+  "tests/test_wheels_on_road.py": 20.6,
+  "tests/test_body_over_tyres.py": 150.0,
   "tests/test_ground_cut_labels.py": 230.0
  },
  "jobs": {
@@ -8364,9 +8368,7 @@
    143.7
   ],
   "tests/test_bus_frame_b.py": [
-   162.0,
-   160.1,
-   165.0
+   90.7
   ],
   "tests/test_joint_sets.py": [
    21.9,
@@ -8399,14 +8401,10 @@
    0.1
   ],
   "tests/test_bus_frame.py": [
-   100.0,
-   139.7,
-   136.9
+   90.0
   ],
   "tests/test_bus_frame_d.py": [
-   200.0,
-   215.9,
-   206.3
+   151.3
   ],
   "tests/test_more_rows.py": [
    0.0,
@@ -8837,9 +8835,7 @@
    14.2
   ],
   "tests/test_bus_frame_c.py": [
-   168.3,
-   172.0,
-   140.1
+   62.8
   ],
   "tests/test_bus_look.py": [
    22.6,
@@ -8847,9 +8843,7 @@
    34.3
   ],
   "tests/test_bus_open.py": [
-   104.0,
-   77.6,
-   149.2
+   248.2
   ],
   "tests/test_print_cables.py": [
    36.0,
@@ -9145,6 +9139,18 @@
   ],
   "tests/test_update_stops_0973.py": [
    26.9
+  ],
+  "tests/test_bus_frame_f.py": [
+   292.1
+  ],
+  "tests/test_bus_old_double.py": [
+   101.7
+  ],
+  "tests/test_wheels_on_road.py": [
+   20.6
+  ],
+  "tests/test_body_over_tyres.py": [
+   150.0
   ],
   "tests/test_ground_cut_labels.py": [
    230.0

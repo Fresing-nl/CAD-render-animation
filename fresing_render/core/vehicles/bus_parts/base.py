@@ -71,9 +71,19 @@ def floor(v):
 
 
 def deck(v):
-    """The upper deck's floor and the ceiling under it."""
-    b, L, z = Bench(v), v.length, v.upper_z
-    b.add(rbox("FLOOR", "grey", (L, 2 * v.half - .10, .06), (-L / 2, 0, z - .03), 0, 0) if b.near else flat("FLOOR", "grey", [(0, -1.2, z), (0, 1.2, z), (-L, 1.2, z), (-L, -1.2, z)]))
+    """The upper deck's floor and the ceiling under it, open over the stairs (they are on the driver's side = the left)."""
+    b, L, z, w = Bench(v), v.length, v.upper_z, v.half - .05
+    cut = [0.0, *(q for h in v.hole for q in h), -L]
+    parts = [(x0, x1, .47 if n % 2 else w) for n, (x0, x1) in enumerate(zip(cut, cut[1:])) if x0 - x1 > .001]
+    for x0, x1, y in parts:
+        if b.near:
+            b.add(rbox("DECK FLOOR", "grey", (x0 - x1, y + w, .06), ((x0 + x1) / 2, (y - w) / 2, z - .03), 0, 0))
+            b.add(flat("CEILING", "headliner", [(x0, y, z - .061), (x1, y, z - .061), (x1, -w, z - .061), (x0, -w, z - .061)][::-1]))
+        else:
+            b.add(flat("DECK FLOOR", "grey", [(x0, -w, z), (x0, y, z), (x1, y, z), (x1, -w, z)]))
+        if y < w and b.near:                                           # a wall with a rail along the opening
+            b.add(rbox("STAIR WALL", "interior", (x0 - x1, .025, .62), ((x0 + x1) / 2, .455, z + .31), 0, 0))
+            b.rail("GRAB BAR", "alu", [(x0, .455, z + .84), (x1, .455, z + .84)], .016, 8)
     return b.done()
 
 
@@ -116,6 +126,6 @@ def wheel(v):
 
 
 MODULES = (
-    Shape("roof", "Roof", roof, asks=("length", "half", "edge", "roof_z", "fairing")), Shape("floor", "Floor", floor, asks=("length", "floor_z", "skirt")), Shape("deck", "Upper deck", deck, asks=("length", "half", "upper_z")),
+    Shape("roof", "Roof", roof, asks=("length", "half", "edge", "roof_z", "fairing")), Shape("floor", "Floor", floor, asks=("length", "floor_z", "skirt")), Shape("deck", "Upper deck", deck, asks=("length", "half", "upper_z", "hole")),
     Shape("axle", "Axle", axle, asks=("axle_z", "driven", "twin", "track")), Shape("wheel", "Wheel", wheel, asks=("tyre_r", "tyre_w", "rim_r", "rim", "tread", "twin")),
 )

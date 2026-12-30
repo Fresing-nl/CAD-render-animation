@@ -202,6 +202,17 @@ def test_a_vehicle_is_dragged_as_a_prop_and_stands_on_its_wheels(scene):
     assert r.matrix_world.translation.z == pytest.approx(1.0, abs=.01)
 
 
+@pytest.mark.parametrize("kind", ("bus", "truck", "van", "trailer_car", "forklift"))
+def test_a_dragged_vehicle_stands_on_the_road_not_on_its_lowest_corner(scene, kind):
+    """Task 0888d: its tyres go up to 12 mm into the road; the drag took their lowest point for its feet and set it down that much too high."""
+    d = next(d for d in V.designs_of(kind, False) if d.frame is not None)
+    r = T.put(scene, V.new(kind, design=d.id), 0, 0)
+    slab(scene, 60, 0, 1.0, 40)
+    bpy.context.view_layer.update()
+    ground_drag.drag_to(scene, [r], 60, 0, "", 5.0)
+    assert r.matrix_world.translation.z == pytest.approx(1.0, abs=.001)
+
+
 def test_the_newest_shape_only_when_asked(scene):
     r = T.put(scene, curtain(), 0, 0)
     sp = B.spec(r)

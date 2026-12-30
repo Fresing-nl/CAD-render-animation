@@ -66,4 +66,4 @@ def says(v):
 
 
 MODULE = Body("box", "Box", make, version=3, weight=5, fields=FIELDS, length=(3.8, 9.6, .05, 6.2), high=lambda v: SUB + high(v) + S.tops(v), width=lambda v: W, floor_at=FLOOR, bearing=bearing,
-              gives=("floor", "closed"), mass=lambda v: .45 + .22 * v.bed + I.heavier(v), asks=("bed",), usual=REAR, check=check, walls=walls, stands=stands, short=("side_door",), says=says)
+              gives=("floor", "closed"), mass=lambda v: .45 + .22 * v.bed + I.heavier(v), asks=("bed", "tyres_up", "side_steps"), over_tyres=.10, usual=REAR, check=check, walls=walls, stands=stands, short=("side_door",), says=says)

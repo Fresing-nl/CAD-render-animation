@@ -16,9 +16,10 @@ import numpy as np
 from . import kit, lettering, looks, spec
 from .far import LIMIT, far
 
-CODE = 5
+CODE = 6
 NEAR, LIGHT = 60000, 6000
 FAR_LAMPS = ("dipped", "daytime", "indicator", "stop", "tail", "beacon")       # what still shows from far away
+CODE = f"{CODE}.w1"                     # w1: the wheels stand on the road (0888d; beside the number, because 0979 raised that one at the same time)
 
 
 def _spray(V, N, axles):

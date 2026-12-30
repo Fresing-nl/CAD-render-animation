@@ -209,12 +209,12 @@ def cold_works(b, v, g, c, L, z0, z1):
 
 def aside(b, v, g):
     """Along the frame: a sill with tape, locker, extinguishers."""
-    d0, d1 = .15, g.c - .05
-    b.beam("SIDE SILL", "body", (d0, 1.16, -.01), (d1, 1.16, -.01), .05, .08, .010, both=True)
+    d0, d1, up = .15, g.c - .05, max(0.0, v.clear_from + .05)                                # (it hangs 5 cm below the frame's edge where the tyres leave room)
+    b.beam("SIDE SILL", "body", (d0, 1.16, -.01 + up), (d1, 1.16, -.01 + up), .05, .08, .010, both=True)
     for d in np.linspace(d0 + .3, d1 - .3, 4) if b.near else ():
-        b.beam("SILL ARM", "chassis", (d, .46, -.01), (d, 1.14, -.01), .05, .06, .004, both=True)
-    b.tape(d0 + .03, d1 - .03, 1.187, -.01, .05)
-    b.side_markers(1.19, -.05, .4, d1 - .3)
+        b.beam("SILL ARM", "chassis", (d, .46, -.01 + up), (d, 1.14, -.01 + up), .05, .06, .004, both=True)
+    b.tape(d0 + .03, d1 - .03, 1.187, -.01 + up, .05)
+    b.side_markers(1.19, -.05 + up, .4, d1 - .3)
     if b.near:
         b.extinguisher(.30, .98, .04)
 
@@ -290,4 +290,4 @@ MODULE = Body("tank_gas", "Gas in bulk", make, weight=1, length=(4.6, 8.4, .05, 
                       Field("pose", "Stands", (O("road", "On the road", 9), O("work", "Delivering, hose out", 0))), Field("doors", "Doors at the tail", (O("shut", "Shut", 9), O("open", "Open", 0))),
                       Field("signs", "Danger signs", (O("yes", "Yes", 9), O("none", "None", 1))),
                       Field("used", "Dirt of the road", (O("worked", "Some", 5), O("new", "None: new", 5), O("dirty", "Much", 1)))),
-              mass=lambda v: (1.0 + .52 * v.bed) if v.style == "propane" else 1.6 + .72 * v.bed, asks=("bed", "frame_z"))
+              mass=lambda v: (1.0 + .52 * v.bed) if v.style == "propane" else 1.6 + .72 * v.bed, asks=("bed", "frame_z", "clear_from"))

@@ -129,6 +129,7 @@ class Bus(Module):
     colour: str = "RAL 9016"
     about: str = ""
     often: float = 1.0
+    build: str = ""                     # how its sides are made: "" (worked out from the belt), "coach" | "city" (two decks), "riveted" | "ribbed" (old ones: panes in frames)
     role = "bus"
 
     def __post_init__(self):
@@ -237,7 +238,8 @@ FACTS = {
     "decks": "1 or 2", "upper_z": "the upper deck's floor, 0 = none", "driver_z": "the driver's floor", "power": "diesel, gas, hybrid, battery, hydrogen", "energy_at": "roof, rear, floor, \"\" = in a tank", "side": "1 left, -1 right",
     "tyre_r": "the tyre's outer radius", "tyre_w": "its width", "rim_r": "the rim's radius", "rim": "the rim's style", "tread": "the tyre's tread", "twin": "two tyres on each side", "driven": "is this axle driven",
     "steered": "… steered", "track": "the middle of the wheel", "axle_z": "the wheels' middle above the road", "arch_r": "the wheel arch's radius", "outline": "hull: ((from x, to x, from z, to z, material), …) of the door side", "wheels": "hull: ((x, tyre's radius, rim's radius), …)", "ends": "hull: has it the bus's front, has it a rear window",
-    "bumper": "how the bumpers look: parts, dark, body, strips", "shell": "mirrors: black, body", "sweep": "a coach's side: how high the black of its front ends at the front of this bay, 0 = none here", "vent": "the engine breathes through this bay", "last": "the last window of a coach's side: its black ends in a slant", "foot": "mirrors: where an arm is bolted on, x from the front face", "room": "a room behind a cover: from x, to x, from y, to y, from z, to z", "nth": "… the how manieth of its kind (batteries: how many packs)",
+    "bumper": "how the bumpers look: parts, dark, body, strips", "shell": "mirrors: black, body", "sweep": "a coach's side: how high the black of its front ends at the front of this bay, 0 = none here", "vent": "the engine breathes through this bay", "last": "the last window of a coach's side: its black ends in a slant", "build": "how the sides are made (``Bus.build``)", "fore": "two decks: the black round the front reaches this far back into the panel between the decks, 0 = not here",
+    "hole": "the upper deck: the opening over the stairs, ((from x, to x), …) on the driver's side", "foot": "mirrors: where an arm is bolted on, x from the front face", "room": "a room behind a cover: from x, to x, from y, to y, from z, to z", "nth": "… the how manieth of its kind (batteries: how many packs)",
     "words": "what is written there", "plane": "where: its middle, where it looks, up", "wide": "metres at most", "high": "metres of a capital", "pitch": "metres from lamp to lamp", "sign_colour": "amber, white, green",
     "lamp": "the sign's name among the lamps", **O.FACTS}
 
