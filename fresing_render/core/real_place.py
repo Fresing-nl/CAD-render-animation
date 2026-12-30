@@ -41,7 +41,7 @@ HEAVY_FROM = 25.0
 LAT_MOST = 85.0                 # degrees north or south: the maps of the world end there, and a square round a pole has no box
 SIZE_MOST = 12_000.0           # m a side: more is no longer one flat map
 FINE_TO = 4.0                  # km² with a ground point every metre; 2 m above
-SPAN_MOST = 20.0               # m: a road runs over a narrower river as its own deck; over a wider one it is a bridge
+SPAN_MOST = 20.0               # m: cutoff for inferred spans only; a mapped bridge also spans a narrow river
 STEEP = 0.78                   # rise per metre (38 degrees): steeper ground is rock
 PORTS = {"port", "harbour", "industrial", "commercial", "depot", "works", "retail"}
 
@@ -416,7 +416,11 @@ class _Maker:
             if th.what == "farmland":
                 f = _digits(th.id) * 7919 % 10_007 % len(TB.FIELDS)      # the same field, the same ground
                 shares, key = TB.FIELDS[f], ("farmland", f)
-                self.fields += 1
+                crop = th.tags.get("crop", "").strip()
+                if crop and crop not in ("yes", "no", "unknown"):
+                    self.fact("fields", "crop", crop, "map", "the crop named on the map", th.id)
+                else:
+                    self.fields += 1
             if shares is None:
                 continue
             s = th.tags.get("surface", "")
@@ -430,7 +434,7 @@ class _Maker:
             self.leave(f"land marked '{what}': no ground of its own", n)
         if self.fields:
             self.fact("fields", "ground", "grass or ploughed", "guess",
-                      f"{self.fields} fields: the map does not say what grows on them")
+                      f"{plural(self.fields, 'field')} where the map does not say what grows")
 
     def shares(self, d: dict) -> np.ndarray:
         v = np.zeros(T.SLOTS)
@@ -710,8 +714,7 @@ class _Maker:
             self.leave("the rails themselves (their gravel bed is drawn)", len(rails), metres)
 
     def bridges(self, spans: list, under: list) -> None:
-        """Bridges over a street, a railway or standing water are left open and listed; one over a brook or over nothing
-        the map knows is a street like any other."""
+        """Leave the span open for a deck where there is something to cross."""
         self.kept_spans = []
         if not spans:
             return
@@ -785,6 +788,20 @@ class _Maker:
                     b_ = self.w.bodies[no - 1]
                     over.add(b_.row.words if not b_.things else b_.things[0].tags.get("name") or b_.row.words)
                     need = max(need, b_.level + TB.BRIDGE_CLEAR["water"])
+                # A layer alone is weak evidence. For an explicit bridge check the actual channel too, without
+                # changing the wide-water mask shared with the railways or rasterising every small stream.
+                if th.tags.get("bridge", "no") not in ("no", ""):
+                    for river in self.w.rivers:
+                        if river.width >= SPAN_MOST:
+                            continue
+                        left, bottom, right, top = river.bounds()
+                        if x1 < left or x0 > right or y1 < bottom or y0 > top:
+                            continue
+                        d, _, _, level = river._sn(m[:, 0], m[:, 1], river.width / 2)
+                        hit = d <= river.width / 2
+                        if hit.any():
+                            over.add(river.id)
+                            need = max(need, float(level[hit].max()) + TB.BRIDGE_CLEAR["water"])
                 for no in np.unique(self.wide[j, i]).tolist():
                     if no:
                         over.add(self.w.rivers[no - 1].id)

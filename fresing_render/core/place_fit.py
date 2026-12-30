@@ -283,7 +283,8 @@ def missing(pl) -> list:
         rows = sorted(pl.left_out.items(), key=lambda kv: -kv[1][0])
         out.append("Not made: " + ", ".join(_some(n, what) if n else what for what, (n, _m) in rows[:8])
                    + (" …" if len(rows) > 8 else ""))
-    guessed = len({f.piece for f in pl.facts if f.what == "height" and f.source == "guess"})
+    decks = {b.id for b in pl.bridges}
+    guessed = len({f.piece for f in pl.facts if f.what == "height" and f.source == "guess"} - decks)
     if guessed:
         out.append(f"The height of {plural(guessed, 'building')} is a guess: the map does not say it")
     return out

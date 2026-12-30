@@ -661,7 +661,9 @@ def _settings(way: Way, step: float) -> tuple:
     oneway = tags.get("oneway") in ("yes", "1", "true", "-1") or way.what in ("motorway", "motorway_link")
     s["lanes"] = lanes or (1 if way.width < 4.5 or oneway and way.what not in ("motorway", "trunk") else 2)
     if kind in ("road", "street"):
-        if oneway or way.width < 5.0:
+        if way.what in ("motorway", "motorway_link") and s["lanes"] == 2:
+            s["markings"] = "edges_centre"
+        elif oneway or way.width < 5.0:
             s["markings"] = "edges" if way.what in ("motorway", "trunk", "primary", "motorway_link") else "none"
         elif way.what in ("residential", "unclassified", "living_street"):
             s["markings"] = "none"
