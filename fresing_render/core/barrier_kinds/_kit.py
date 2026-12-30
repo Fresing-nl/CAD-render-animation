@@ -81,12 +81,13 @@ _SIDES = np.array([(4, 5, 6, 7), (1, 0, 3, 2), (5, 1, 2, 6), (0, 4, 7, 3), (7, 6
 
 
 class Run:
-    def __init__(self, M, no, t, line: Line, s0, s1, h, wide, age, season, seed, level, free=(True, True)):
+    def __init__(self, M, no, t, line: Line, s0, s1, h, wide, age, season, seed, level, free=(True, True), gates=(False, False)):
         self.M, self.no, self.t, self.line = M, no, t, line
         self.s0, self.s1, self.h, self.wide = float(s0), float(s1), float(h), float(wide)
         self.age, self.season, self.level = float(age), season, level
         self.close, self.far = level == CLOSE, level == FAR
         self.free = free                                    # its start and its end stand free (not on to the first point)
+        self.gates = gates                                  # ... and are the posts of a gate, which ``gate`` draws
         p = np.round(line.xy(np.array([s0, s1])), 2)
         self.rng = np.random.default_rng((zlib.crc32(p.tobytes()), int(seed) & 0xFFFFFFFF))
         self.flip = float(self.rng.random())
@@ -311,9 +312,10 @@ class Run:
         UV = np.stack([q[..., 0] + q[..., 1] + tone[:, None] * 9.0, q[..., 2] + q[..., 1] * 0.5 + tone[:, None] * 13.0], -1)
         self._put(P, UV, look, tone, age, np.zeros(P.shape[:2]) + (0.5 if up is None else np.asarray(up)[:, None]), F)
 
-    def leaves(self, P, N, long, look, broad: float = 0.55, tone=None, age=None, up=None, droop: float = 0.35, spread: float = 0.9) -> None:
+    def leaves(self, P, N, long, look, broad: float = 0.55, tone=None, age=None, up=None, droop: float = 0.35, spread: float = 0.9,
+               plain: bool = False) -> None:
         """Leaves on ``P`` (n x 3) looking along ``N`` (n x 3), ``long`` m each (a number or n): one folded face each, at CLOSE two
-        with a bend."""
+        with a bend; ``plain``: a triangle (half the cost, for the many of a hedge)."""
         n = len(P)
         if not n:
             return
@@ -330,6 +332,9 @@ class Run:
             q = np.array([(0, 0, 0), (0.28, 0.44, 0.10), (0.66, 0.36, 0.08), (1, 0, -0.10), (0.66, -0.36, 0.08), (0.28, -0.44, 0.10),
                           (0.30, 0, 0.0), (0.68, 0, 0.0)])
             F = np.array([(0, 6, 1), (6, 7, 2), (6, 2, 1), (7, 3, 2), (0, 5, 6), (5, 4, 7), (5, 7, 6), (4, 3, 7)])
+        elif plain:
+            q = np.array([(0.12, -0.5, 0.05), (1, 0, -0.04), (0.12, 0.5, 0.05)])
+            F = np.array([(0, 1, 2)])
         else:
             q = np.array([(0, 0, 0), (0.45, -0.5, 0.08), (1, 0, -0.04), (0.45, 0.5, 0.08)])
             F = np.array([(0, 1, 2, 3)])
@@ -338,7 +343,7 @@ class Run:
         tone = self.tones(n) if tone is None else np.broadcast_to(np.asarray(tone, float), (n,))
         UV = np.broadcast_to(q[None, :, 1::-1] + [0.5, 0.0], (n, len(q), 2))
         self._put(V, UV, look, tone, age, np.broadcast_to(np.asarray(1.0 if up is None else up, float).reshape(-1, 1), (n, len(q))), F,
-                  self.close)
+                  self.close or plain)
 
     # -------------------------------------------------------------------------------------------- what time does to all
     def grown(self, side_off: float, share: float | None = None, high: float = 0.28) -> None:
@@ -347,7 +352,7 @@ class Run:
         if self.far or a < 0.15:
             return
         L = self.s1 - self.s0
-        n = int(L * (90 if self.close else 26) * a)
+        n = int(L * (190 if self.close else 55) * a)
         s = self.s0 + L * self.rng.random(n)
         keep = noise(np.column_stack([s, s * 0, s * 0]), 1.3, self.flip) > 0.55 - 1.3 * a
         s = s[keep]
@@ -358,10 +363,10 @@ class Run:
         P = self.xy(s, sg * (side_off + 0.05 * self.rng.random(n)))
         P = np.column_stack([P, self.z(P) - 0.02])
         t = high * (0.35 + a) * self.rng.uniform(0.5, 1.2, n)
-        w = self.rng.uniform(0.008, 0.016, n) * (1.0 if self.close else 1.8)
+        w = self.rng.uniform(0.0022, 0.0050, n) * (1.0 if self.close else 1.35)
         q = self.rng.uniform(0, 2 * math.pi, n)
         c = np.stack([np.cos(q), np.sin(q)], -1)
-        out = self.rng.normal(0, 0.28, (n, 2)) * t[:, None]
+        out = np.clip(self.rng.normal(0, 0.28, (n, 2)) * t[:, None], -0.12, 0.12)
         V = np.stack([np.column_stack([P[:, :2] - c * w[:, None], P[:, 2]]), np.column_stack([P[:, :2] + c * w[:, None], P[:, 2]]),
                       np.column_stack([P[:, :2] + out * 0.4 + c * w[:, None] * 0.7, P[:, 2] + t * 0.6]),
                       np.column_stack([P[:, :2] + out, P[:, 2] + t])], 1)
@@ -463,15 +468,23 @@ def gate(run: Run, K, g) -> None:
     if K.leaf == "none" or w > LEAF_MOST or w < 0.7:
         return
     if how == "slide" and far_open > 0.5 and (run.wide > 0.25 or w <= 1.8):
-        how = "swing"                                       # (nothing slides along a thick hedge: it stands swung open)
+        return                                              # (nothing slides along a thick hedge, no garden gate does: posts only)
     lh = min(h - 0.04, 1.25 if K.family != "fence" or w > 1.8 else 2.0)
     if K.leaf in ("bars", "frame", "iron") and w > 1.8:
         lh = min(h, 1.3 if K.leaf == "bars" else 2.2)
     n = 2 if w > 3.0 and how == "swing" else 1
     wide = (L - 0.04) / n
     if how == "swing":
+        f = np.array([0.4, 0.7, 1.0])
         a = 0.5 * math.pi * min(max(far_open, 0.0), 1.0)
         left = np.array([-d[1], d[0]])
+        for side in (left, -left) if a > 0.05 else (left,):     # it opens to its left; never out over a street
+            tips = np.concatenate([p + (e * math.cos(a) + side * math.sin(a)) * wide * f[:, None] for p, e in ((P[0], d), (P[1], -d))[:n]])
+            if a <= 0.05 or not _on_street(run.t, tips):
+                left = side
+                break
+        else:
+            return
         for k in range(n):
             hinge = P[0] + d * 0.02 if k == 0 else P[1] - d * 0.02
             way = (d if k == 0 else -d) * math.cos(a) + left * math.sin(a)
@@ -485,12 +498,26 @@ def gate(run: Run, K, g) -> None:
         _leaf(run, Bays(s[None], d[None], np.array([wide]), z[:1], z[1:], np.zeros(1), one), K, wide, lh)
 
 
+def _on_street(t, P) -> bool:
+    from .. import roads
+    lo, hi = P.min(0), P.max(0)
+    for r in roads.roads(t):
+        x0, y0, x1, y1 = r.bounds()
+        if x0 <= hi[0] and x1 >= lo[0] and y0 <= hi[1] and y1 >= lo[1]:
+            _s, o, a, near = r.locate(P[:, 0], P[:, 1], far=r.edge + 1.0)
+            if (near & (a <= 0.0) & (np.abs(o) < r.edge)).any():
+                return True
+    return False
+
+
 def _leaf(run: Run, G: Bays, K, w: float, h: float) -> None:
     look = K.post[0] if K.family == "fence" and K.leaf != "iron" else "bw_green" if K.leaf == "boards" else "bw_iron"
     lo = 0.07
     one = np.zeros(1, int)
     if K.leaf in ("frame", "iron", "sheet"):
         look = "bw_iron" if K.leaf == "iron" else "bw_zinc"
+        if K.leaf != "iron" and K.post[0] in ("bw_moss", "bw_grey"):   # coated as its posts
+            look = K.post[0]
         r = 0.021
         ring = [(r, lo, 0), (w - r, lo, 0), (w - r, h, 0), (r, h, 0), (r, lo, 0)]
         for a, b in zip(ring[:-1], ring[1:]):
@@ -503,14 +530,14 @@ def _leaf(run: Run, G: Bays, K, w: float, h: float) -> None:
         elif K.leaf == "sheet":
             run.box(G, one, 0.02, w - 0.02, lo, h, -0.004, 0.004, "bw_sheet", grain="v")
         else:
-            mesh_panel(run, G, one, 0.03, w - 0.03, lo, h, 0.05, 0.05, 0.002, "bw_zinc")
+            mesh_panel(run, G, one, 0.03, w - 0.03, lo, h, 0.05, 0.05, 0.002, look)
         return
     if K.leaf == "bars":                                     # a field gate: five bars, a brace
         for v in np.linspace(lo + 0.12, h - 0.04, 5):
             run.box(G, one, 0, w, v - 0.045, v + 0.045, -0.015, 0.015, look, bottom=True)
         for u in (0.0, w - 0.09):
             run.box(G, one, u, u + 0.09, lo, h + 0.06, -0.035, 0.035, look, bottom=True)
-        run.box(G, one, 0.05, math.hypot(w, h) - 0.1, lo + 0.05, lo + 0.14, 0.015, 0.035, look, turn=math.atan2(h - 0.25, w), about=(0.05, lo + 0.1),
+        run.box(G, one, 0.08, math.hypot(w, h) - 0.2, lo + 0.05, lo + 0.14, 0.016, 0.031, look, turn=math.atan2(h - 0.25, w), about=(0.05, lo + 0.1),
                 bottom=True)
         return
     for v in (lo + 0.16, h - 0.2):                           # two ledges and boards on them

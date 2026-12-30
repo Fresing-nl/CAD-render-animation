@@ -18918,6 +18918,12 @@
    ],
    "kind": "derived"
   },
+  "fr_barrier": {
+   "files": [
+    "blender/barrier_looks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_bases_ok": {
    "files": [
     "blender/joints.py"

@@ -83,7 +83,7 @@ def test_the_pages_buttons():
 def test_a_fence_becomes_a_wall_with_the_same_gate_and_a_quay_loses_its_bollards():
     sc = scene()
     MT.make(sc, 80.0, 60.0, 0.5, centre=(0.0, 0.0))
-    MX.add(sc, A.Fence(points=((-20, 0), (20, 0)), style="mesh", gates=((10.0, 3.0, "swing", 0.0),), id="fence 1"))
+    MX.add(sc, A.Fence(points=((-20, 0), (20, 0)), style="mesh", gates=((10.0, 3.0, "swing", 1.0),), id="fence 1"))
     OX.select(sc, "fence 1")
     assert bpy.ops.fresing.extra_change("EXEC_DEFAULT", style="stone", height=1.3) == {"FINISHED"}
     st = OX.picked(sc)

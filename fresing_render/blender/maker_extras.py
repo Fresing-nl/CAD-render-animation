@@ -121,21 +121,6 @@ def _uv(nt):
     return n.outputs[0]
 
 
-def _hedge(nt):
-    """Clipped leaves: dark between them, single light ones, brown twigs low down."""
-    noise, ramp, times, _s, bump = _nodes(nt)
-    p = _place(nt)
-    b = nt.nodes["Principled BSDF"]
-    leaf = nt.nodes.new("ShaderNodeTexVoronoi")
-    leaf.inputs["Scale"].default_value = 26.0
-    nt.links.new(p, leaf.inputs["Vector"])
-    one = ramp(leaf.outputs["Distance"], (0.05, (0.13, 0.20, 0.055)), (0.32, (0.055, 0.105, 0.026)), (0.62, (0.010, 0.022, 0.006)))
-    wide = ramp(noise(p, 1.1, 5.0), (0.3, (0.55, 0.58, 0.5)), (0.7, (1.0, 1.0, 1.0)))
-    nt.links.new(times(one, wide), b.inputs["Base Color"])
-    b.inputs["Roughness"].default_value = 0.7
-    bump(leaf.outputs["Distance"], 0.9, 0.045, True)
-
-
 def _wood(tint, boards: float = 0.0):
     """Weathered wood, its grain along the piece's height (``boards`` m: planks laid across instead)."""
     def build(nt):
@@ -157,36 +142,6 @@ def _wood(tint, boards: float = 0.0):
         nt.links.new(out, b.inputs["Base Color"])
         b.inputs["Roughness"].default_value = 0.82
         bump(grain, 0.25, 0.004)
-    return build
-
-
-def _courses(c1, c2, joint, wide, high, gap, rough):
-    """Masonry on the piece's own metres: bricks or stones in level courses."""
-    def build(nt):
-        noise, ramp, times, stretch, bump = _nodes(nt)
-        b = nt.nodes["Principled BSDF"]
-        uv = _uv(nt)
-        if high > 0.12:                                    # field stones: the courses wander
-            bend = nt.nodes.new("ShaderNodeVectorMath")
-            bend.operation = "MULTIPLY_ADD"
-            n = nt.nodes.new("ShaderNodeTexNoise")
-            n.inputs["Scale"].default_value = 2.6
-            nt.links.new(uv, n.inputs["Vector"])
-            nt.links.new(n.outputs["Color"], bend.inputs[0])
-            bend.inputs[1].default_value = (0.22, 0.13, 0.0)
-            nt.links.new(uv, bend.inputs[2])
-            uv = bend.outputs[0]
-        w = nt.nodes.new("ShaderNodeTexBrick")
-        for k, c in (("Color1", c1), ("Color2", c2), ("Mortar", joint)):
-            w.inputs[k].default_value = (*c, 1.0)
-        for k, v in (("Scale", 1.0), ("Brick Width", wide), ("Row Height", high), ("Mortar Size", gap), ("Mortar Smooth", 0.3)):
-            w.inputs[k].default_value = v
-        nt.links.new(uv, w.inputs["Vector"])
-        p = _place(nt)
-        nt.links.new(times(w.outputs["Color"], ramp(noise(p, 0.8, 6.0), (0.28, (0.5, 0.5, 0.48)), (0.7, (1.0,) * 3))),
-                     b.inputs["Base Color"])
-        b.inputs["Roughness"].default_value = rough
-        bump(w.outputs["Fac"], 0.5, 0.008, True)
     return build
 
 
@@ -253,8 +208,6 @@ def _wire(size: float, thick: float, colour, upright=False):
 
 _BUILD = {
     "steel": _metal((0.45, 0.46, 0.46), 0.45, 0.6), "planks": _wood(_COLOURS["planks"], 0.145), "wood": _wood(_COLOURS["wood"]),
-    "hedge": _hedge, "brick": _courses((0.27, 0.095, 0.06), (0.37, 0.16, 0.10), (0.33, 0.31, 0.28), 0.22, 0.0625, 0.010, 0.88),
-    "stone": _courses((0.38, 0.355, 0.31), (0.23, 0.215, 0.19), (0.15, 0.145, 0.13), 0.42, 0.21, 0.022, 0.9),
     "slabs": MR._tiles((0.40, 0.385, 0.355), (0.32, 0.31, 0.29), (0.12, 0.11, 0.09), 0.4, 0.4, 0.4),
     "felt": _metal((0.075, 0.075, 0.08), 0.95), "dark": _dark, "sheet_pile": _sheet,
     "fence_wire": _wire(0.05, 0.004, (0.42, 0.50, 0.45)), "fence_pales": _wire(0.15, 0.07, (0.36, 0.40, 0.42), True),
@@ -285,15 +238,15 @@ def looks(shapes) -> None:
 
 # ------------------------------------------------------------------------------------------------------------- drawing
 
-def _key(t: T.Terrain, st) -> str:
-    """What a piece is drawn from: its settings and the ground under it."""
+def _key(t: T.Terrain, st, level: str = "") -> str:
+    """What a piece is drawn from: its settings, the ground under it, and how finely (``X.levels``)."""
     win = t.window(*st.bounds())
     ground = 0
     if win is not None:
         ground = zlib.crc32(np.round(t.h[win], 3).tobytes())
         if isinstance(st, X.TunnelMouth):
             ground = zlib.crc32(np.round(t.base[win], 3).tobytes(), ground)
-    return f"{zlib.crc32(json.dumps(st.to_data(), sort_keys=True, default=str).encode()):08x}{ground:08x}"
+    return f"{zlib.crc32(json.dumps(st.to_data(), sort_keys=True, default=str).encode()):08x}{ground:08x}{'' if level in ('', 'NORMAL') else level}"
 
 
 def _origin(st) -> tuple:
@@ -347,7 +300,7 @@ def new_object(coll, t, st, s: X.Shape):
     ob.hide_select = True
     ob.location = _origin(st)
     _fill(ob, s, True)
-    ob[KEY] = _key(t, st)
+    ob[KEY] = _key(t, st, s.level)
     coll.objects.link(ob)
     return ob
 
@@ -364,14 +317,16 @@ def write(scene, ids=None, new: bool = True) -> int:
         return 0
     have = {str(ob.get(TAG)): ob for ob in coll.objects if ob.get(TAG) is not None}
     n = 0
+    fine = X.levels(t)
     for st in show:
         ob = have.get(st.id)
         if ids is not None and st.id not in ids or ob is None and not new:
             continue
-        key = _key(t, st)
+        level = fine.get(st.id, "NORMAL")
+        key = _key(t, st, level)
         if ob is not None and ob.get(KEY) == key and len(ob.data.vertices):
             continue
-        s = X.shape(t, st)
+        s = X.shape(t, st, level)
         if s is None:
             if ob is not None:
                 ob.data.clear_geometry()

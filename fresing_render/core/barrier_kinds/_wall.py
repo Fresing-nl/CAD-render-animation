@@ -123,7 +123,7 @@ def piers(run, B, h, thick, look, every: float = 3.0, cap: float = 0.06, over: f
         if keep[k] or s[k] - last >= every - 0.05:
             keep[k] = True
             last = s[k]
-    keep[0], keep[-1] = ends and run.free[0], ends and run.free[1]
+    keep[0], keep[-1] = ends and run.free[0] and not run.gates[0], ends and run.free[1] and not run.gates[1]
     i, u = i[keep], u[keep]
     if not len(i):
         return

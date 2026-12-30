@@ -74,8 +74,9 @@ def _surface(run, sp: Spec, s, m: int, inset: float, bare: bool):
     end = 0.62 + 0.38 * np.sqrt(1 - (1 - np.clip(end, 0, 1)) ** 2)                   # rounded ends
     wild = 0.35 * age + sp.loose
     high = run.h * (1 - 0.06 * (1 - end)) + (sp.top + 0.10 * wild) * _kit.noise(one, 1.6, run.flip) + 0.04 * wild * _kit.noise(one, 0.5, 3)
-    hole = np.clip((_kit.noise(one, 0.8, run.flip + 5) - 0.62 + 0.75 * max(0.0, age - 0.3)) * 3.0, 0, 1) if not run.far else np.zeros(n)
-    low = sp.foot * (0.6 + 0.8 * (0.5 + 0.5 * _kit.noise(one, 0.5, 9))) + hole * min(0.55, 0.42 * run.h) * min(1.0, 0.35 + age)
+    hole = np.clip((_kit.noise(one, 0.8, run.flip + 5) - 0.62 + 0.75 * max(0.0, age - 0.3)) * 1.8, 0, 1) if not run.far else np.zeros(n)
+    hole = hole * hole * (3 - 2 * hole)
+    low = sp.foot * (0.6 + 0.8 * (0.5 + 0.5 * _kit.noise(one, 0.5, 9))) + hole * min(0.34, 0.26 * run.h) * min(1.0, 0.35 + age)
     half = run.wide / 2 * end
     v = low[:, None] + (high - low)[:, None] * o[None, :, 1]
     x = half[:, None] * o[None, :, 0]
@@ -139,14 +140,14 @@ def draw(run, sp: Spec) -> None:
     s = _way(run, 0.12 if run.close else 0.30)
     m = 17 if run.close else 11
     P, N, v, thin = _surface(run, sp, s, m, 0.0, bare)
-    B, _n, vb, _t = _surface(run, sp, s, m, (0.07 if run.close else 0.035) + 0.03 * sp.loose, bare)
+    B, _n, vb, _t = _surface(run, sp, s, m, (0.07 if run.close else 0.05) + 0.03 * sp.loose, bare)
     _body(run, B, vb, s, "bw_inside" if run.close and not bare else fill)
     ends = [k for k, free in ((0, run.free[0]), (len(s) - 1, run.free[1])) if free]
     _stems(run, sp, bare)
     # leaves: as large as they are at CLOSE, larger and fewer from afar; hardly any in a thin place
-    size = sp.size if run.close else max(1.7 * sp.size, 0.065)
-    one = 0.5 * size * size * sp.broad
-    many = (min(5200.0, 1.5 / one) if run.close else min(150.0, 0.42 / one)) * sp.many
+    size = sp.size if run.close else max((1.2 if sp.size < 0.07 else 0.88) * sp.size, 0.05)
+    one = (0.5 if run.close else 0.44) * size * size * sp.broad
+    many = (min(5200.0, 1.5 / one) if run.close else min(330.0, 0.70 / one)) * sp.many
     if bare:
         many *= 0.03
     Q, M, u, t = _sample(run, P, N, v, thin, many)
@@ -164,7 +165,7 @@ def draw(run, sp: Spec) -> None:
     out = rg.normal(-0.012, 0.018 + 0.03 * sp.loose, n) * (1.6 if run.close else 1.0) + 0.35 * size * rg.random(n)
     # young leaves are pale and stand outside; the shade of a lump is darker
     tone = np.clip(0.42 + 0.30 * rg.normal(0, 1, n) + 6.0 * out + 0.18 * _kit.noise(Q, 0.6, 7), 0, 1)
-    run.leaves(Q + M * out[:, None], M, size, leaf, sp.broad, tone=tone, up=u, droop=sp.droop, spread=0.95 + 0.4 * sp.loose)
+    run.leaves(Q + M * out[:, None], M, size, leaf, sp.broad, tone=tone, up=u, droop=sp.droop, spread=0.95 + 0.4 * sp.loose, plain=True)
     if bare or thin.max() > 0.3 or sp.loose > 0.3:
         _twigs(run, P, N, v, thin, bare)
     if sp.bloom and run.season == "summer":
@@ -211,7 +212,7 @@ def _stems(run, sp: Spec, bare: bool) -> None:
 
 
 def _twigs(run, P, N, v, thin, bare: bool) -> None:
-    Q, M, u, t = _sample(run, P, N, v, thin, (900.0 if run.close else 150.0) if bare else (260.0 if run.close else 55.0))
+    Q, M, u, t = _sample(run, P, N, v, thin, (900.0 if run.close else 62.0) if bare else (260.0 if run.close else 55.0))
     if not bare:
         k = run.rng.random(len(Q)) < 0.25 + t
         Q, M, u = Q[k], M[k], u[k]
@@ -223,8 +224,11 @@ def _twigs(run, P, N, v, thin, bare: bool) -> None:
     long = run.rng.uniform(0.07, 0.17, n)[:, None]
     a = Q - d * long * 0.75 - M * 0.02
     e = Q + d * long * 0.45
-    run.tube(np.stack([a, (a + e) / 2 + run.rng.normal(0, 0.008, (n, 3)), e], 1), np.array([1.0, 0.8, 0.45])[None] * (0.0030 if run.close else 0.0048), "bw_twig", 3,
-             up=np.repeat(u[:, None], 3, 1))
+    if run.close:
+        run.tube(np.stack([a, (a + e) / 2 + run.rng.normal(0, 0.008, (n, 3)), e], 1), np.array([1.0, 0.8, 0.45])[None] * 0.0030, "bw_twig", 3,
+                 up=np.repeat(u[:, None], 3, 1))
+    else:                                                     # straight, fewer and thicker
+        run.tube(np.stack([a - d * 0.03, e + d * 0.05], 1), np.array([[1.0, 0.5]]) * 0.0062, "bw_twig", 3, up=np.repeat(u[:, None], 2, 1))
 
 
 def _shoots(run, sp: Spec, P, N, v, leaf, size, bare: bool) -> None:
@@ -259,7 +263,8 @@ def _litter(run, sp: Spec, size) -> None:
     fallen = 0.06 + 0.75 * run.age + (0.8 if run.season == "winter" and sp.winter != "keep" else 0.0)
     n = int((run.s1 - run.s0) * (90 if run.close else 14) * fallen)
     s = run.s0 + (run.s1 - run.s0) * run.rng.random(n)
-    side = run.rng.normal(0, run.wide * 0.5 + 0.10, n)
+    most = run.wide / 2 + 0.16                              # (not out on the street)
+    side = np.clip(run.rng.normal(0, run.wide * 0.35 + 0.08, n), -most, most)
     Q = run.xy(s, side)
     Q = np.column_stack([Q, run.z(Q) + 0.012])
     run.leaves(Q, np.tile([0.0, 0.0, 1.0], (n, 1)), size, "bw_litter", sp.broad, up=np.full(n, 0.01), spread=0.35, droop=0.0)

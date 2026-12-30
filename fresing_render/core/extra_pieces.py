@@ -30,9 +30,6 @@ LOOKS = (
     ("steel", "railing, galvanised steel", (0.45, 0.46, 0.46)),
     ("planks", "planks of a jetty or a footbridge", (0.30, 0.25, 0.20)),
     ("wood", "wooden fence or shed", (0.27, 0.19, 0.12)),
-    ("hedge", "hedge", (0.055, 0.10, 0.028)),
-    ("brick", "garden wall, brick", (0.30, 0.12, 0.075)),
-    ("stone", "wall of field stones", (0.33, 0.31, 0.27)),
     ("cement", "wall, concrete", (0.42, 0.41, 0.39)),
     ("coping", "coping of a wall", (0.47, 0.46, 0.43)),
     ("slabs", "garden path", (0.40, 0.385, 0.355)),
@@ -70,6 +67,7 @@ class Shape:
     mark: np.ndarray | None = None
     wear: np.ndarray | None = None
     tint: np.ndarray | None = None
+    level: str = BK.NORMAL
 
 
 BK_LOOKS = frozenset(k for k, *_ in BK.looks())              # (their flat faces share no points: smooth shading leaves them flat)
@@ -572,7 +570,8 @@ def _barrier(t: T.Terrain, b, level: str = BK.NORMAL) -> Shape | None:
 class Garden(A.Piece):
     """A house's garden: ``outline`` (its lawn), ``edges`` (the lines of its hedge or fence, ``style`` / ``height``; "none" = open),
     ``path`` from the street to the door ``path_wide`` m wide (() = none), ``shed`` = (x, y, turn in degrees, wide, deep) or ().
-    ``door`` = (x, y, dx, dy): where the house's front door is and which way it looks."""
+    ``door`` = (x, y, dx, dy): where the house's front door is and which way it looks. ``age``, ``season``: of its edge, as a
+    ``Barrier`` has them."""
     outline: tuple = ()
     edges: tuple = ()
     style: str = "hedge"
@@ -582,6 +581,8 @@ class Garden(A.Piece):
     shed: tuple = ()
     door: tuple = ()
     slot: int = 0
+    age: float = BK.AGE
+    season: str = "summer"
     id: str = "garden 1"
     order = 95
     WORDS = "garden"
@@ -626,6 +627,8 @@ class Garden(A.Piece):
         self.edges = tuple(_tuples(e, "A garden's hedge", 2, 2) for e in self.edges)
         self.style = A._choice(self.style, "A garden's edge", (*STYLES, "none"))
         self.height = A._num(self.height, "A garden's hedge", 0.3, 5.0)
+        self.age = A._num(self.age, "How old it looks", 0.0, 1.0)
+        self.season = A._choice(self.season, "The season", BK.SEASONS)
         self.path = _tuples(self.path, "A garden's path", 2, 0)
         if len(self.path) == 1:
             raise A.AreaError("A garden's path needs two points")
@@ -651,7 +654,7 @@ def _garden(t: T.Terrain, g: Garden, level: str = BK.NORMAL) -> Shape | None:
     M = D.Mesh()
     if g.style != "none":
         for e in g.edges:
-            BK.draw(M, _NO, t, e, False, g.style, g.height, g.thick, level=level)
+            BK.draw(M, _NO, t, e, False, g.style, g.height, g.thick, (), g.age, g.season, level=level)
     if len(g.path) > 1:
         line = AS._Line(g.path, False)
         s = _along(line, 0.0, line.length, 0.5)
@@ -723,6 +726,32 @@ def pieces(t: T.Terrain) -> list:
     return [s for s in t.stamps if isinstance(s, DRAWN)]
 
 
+MOST = 6_000_000                 # triangles all fences, walls and hedges of a place may take at Normal
+EACH = {"hedge": 2200.0, "wall": 400.0, "fence": 420.0}         # about how many a metre of its usual height takes (measured, 1015f)
+
+
+def levels(t: T.Terrain) -> dict:
+    """{id: ``barrier_kinds`` level} of the pieces with a fence, wall or hedge: Normal from the middle of the place outwards until
+    ``MOST`` triangles are spent, Far beyond."""
+    found = []
+    for st in t.stamps:
+        if isinstance(st, Barrier):
+            lines = [st.line]
+        elif isinstance(st, Garden) and st.style != "none":
+            lines = st.edges
+        else:
+            continue
+        k = BK.kinds()[st.style]
+        x0, y0, x1, y1 = st.bounds()
+        far = math.hypot((x0 + x1) / 2, (y0 + y1) / 2)
+        found.append((round(far, 1), st.id, sum(float(BK_line(p)[-1]) for p in lines) * EACH[k.family] * min(2.0, max(0.5, st.height / k.high))))
+    out, spent = {}, 0.0
+    for _far, i, cost in sorted(found):
+        spent += cost
+        out[i] = BK.NORMAL if spent <= MOST else BK.FAR
+    return out
+
+
 def shape(t: T.Terrain, st, level: str = BK.NORMAL) -> Shape | None:
     """What a piece looks like on this ground; None when there is nothing to draw. ``level`` (``barrier_kinds.LEVELS``): how
     finely a fence, a wall, a hedge or a garden's edge is drawn; the rest has one form."""
@@ -730,10 +759,11 @@ def shape(t: T.Terrain, st, level: str = BK.NORMAL) -> Shape | None:
         return _bridge(t, st)
     if isinstance(st, TunnelMouth):
         return _mouth(t, st)
-    if isinstance(st, Barrier):
-        return _barrier(t, st, level)
-    if isinstance(st, Garden):
-        return _garden(t, st, level)
+    if isinstance(st, (Barrier, Garden)):
+        m = _barrier(t, st, level) if isinstance(st, Barrier) else _garden(t, st, level)
+        if m is not None:
+            m.level = level
+        return m
     m = AS.mesh(t, st)
     if m is None:
         return None

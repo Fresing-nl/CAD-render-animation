@@ -11,6 +11,7 @@ import numpy as np
 from bpy.props import BoolProperty, EnumProperty, FloatProperty
 
 from ..core import area_pieces as A
+from ..core import barrier_kinds as BK
 from ..core import extra_pieces as X
 from ..core import terrain as T
 from ..core.words import plural
@@ -20,10 +21,22 @@ from . import maker_window
 from . import ops_real_place as OP
 from . import units_fields
 
-STYLES = (("hedge", "Hedge", "Clipped green"), ("wood", "Wooden fence", "Upright boards between posts"),
-          ("brick", "Brick wall", "A garden wall with a coping"), ("stone", "Stone wall", "Field stones with a coping"),
-          ("concrete", "Concrete wall", "Plain, cast in place"), ("mesh", "Wire fence", "Steel mesh between posts"),
-          ("palisade", "Steel fence", "Upright steel bars"))
+
+
+def _kinds(plain: bool) -> list:
+    """The kinds of fences, walls and hedges for a list, under three headings; ``plain``: with the two of the page Yard & park."""
+    out = []
+    for family, name in (("fence", "Fences"), ("wall", "Walls"), ("hedge", "Hedges")):
+        out.append(("", name, ""))
+        out += [(k.id, k.name, k.about) for k in BK.kinds().values() if k.family == family]
+        if family == "fence" and plain:
+            out += [("mesh", "Wire fence, plain", "Steel mesh between posts, as on the page Yard & park"),
+                    ("palisade", "Steel fence, plain", "Upright steel bars, as on the page Yard & park")]
+    return out
+
+
+STYLES = _kinds(True)
+EDGES = [*_kinds(False), ("none", "Open", "No hedge or fence")]
 
 
 def picked(scene):
@@ -70,14 +83,17 @@ def pick(scene, origin, way) -> str:
     return next((st.id for st in MX.pieces(scene) if isinstance(st, X.Garden) and X._inside(x, y, st.outline)[0]), "")
 
 
-def restyle(scene, pid: str, style: str, height: float) -> None:
-    """A fence, wall or hedge made another one along the same line, with the same gates and the same name."""
+def restyle(scene, pid: str, style: str, height: float, **more) -> None:
+    """A fence, wall or hedge made another one along the same line, with the same gates and the same name. ``more``: ``age`` and
+    ``season`` (not of a plain wire or steel fence)."""
     st = MT.current(scene).stamp(pid)
     want = A.Fence if style in A.FENCES else X.Barrier
+    if want is A.Fence:
+        more = {}
     if isinstance(st, want):
-        MX.change(scene, pid, style=style, height=height)
+        MX.change(scene, pid, style=style, height=height, **more)
         return
-    new = want(points=st.points, closed=st.closed, style=style, height=height, gates=st.gates, id=st.id)
+    new = want(points=st.points, closed=st.closed, style=style, height=height, gates=st.gates, id=st.id, **more)
     T._checked(new)
 
     def swap(t):
@@ -152,12 +168,17 @@ class FRESING_OT_extra_change(_Piece, bpy.types.Operator):
     bl_idname = "fresing.extra_change"
     bl_label = "Change…"
     fr_form = "popup"      # two to four choices of one piece (task 1015a)
-    style: EnumProperty(name="Kind", items=[(*s, i) for i, s in enumerate(STYLES)], options={"SKIP_SAVE"},
+    style: EnumProperty(name="Kind", items=STYLES, options={"SKIP_SAVE"},
                         description="What it is made of. Its line and its gates stay")
-    edge: EnumProperty(name="Edge", items=[(*s, i) for i, s in enumerate((*STYLES[:5], ("none", "Open", "No hedge or fence")))],
+    edge: EnumProperty(name="Edge", items=EDGES,
                        options={"SKIP_SAVE"}, description="What stands round the garden")
     height: FloatProperty(name="Height", min=0.3, max=5.0, default=1.4, subtype="DISTANCE", unit="LENGTH", options={"SKIP_SAVE"},
                                                 description="How high it stands over the ground")
+    age: FloatProperty(name="Age", min=0.0, max=1.0, default=BK.AGE, subtype="FACTOR", options={"SKIP_SAVE"},
+                       description="0 is new. Higher: grey wood, rust and moss, a leaning post, a board off, a hedge with holes. 1 is neglected")
+    season: EnumProperty(name="Season", items=[("summer", "Summer", "Leaves on every hedge"),
+                                               ("winter", "Winter", "Beech turns brown, hawthorn and flowering hedges stand bare")],
+                         options={"SKIP_SAVE"}, description="What its leaves look like")
     railing: BoolProperty(name="Railing", options={"SKIP_SAVE"}, description="A steel railing along both sides")
     depth: FloatProperty(name="Deck depth", min=0.1, max=5.0, default=1.0, subtype="DISTANCE", unit="LENGTH", options={"SKIP_SAVE"},
                                                description="How deep the deck is at least. Over wide spans it is deeper by itself")
@@ -169,7 +190,7 @@ class FRESING_OT_extra_change(_Piece, bpy.types.Operator):
 
     def invoke(self, context, event):
         st = picked(context.scene)
-        for k in ("height", "railing", "depth"):
+        for k in ("height", "railing", "depth", "age", "season"):
             if hasattr(st, k):
                 setattr(self, k, getattr(st, k))
         if isinstance(st, X.Garden):
@@ -198,9 +219,9 @@ class FRESING_OT_extra_change(_Piece, bpy.types.Operator):
             return {"CANCELLED"}
         try:
             if isinstance(st, (A.Fence, X.Barrier)):
-                restyle(scene, st.id, self.style, self.height)
+                restyle(scene, st.id, self.style, self.height, age=self.age, season=self.season)
             elif isinstance(st, X.Garden):
-                MX.change(scene, st.id, style=self.edge, height=self.height, path=st.path if self.path else (),
+                MX.change(scene, st.id, style=self.edge, height=self.height, age=self.age, season=self.season, path=st.path if self.path else (),
                           shed=st.shed if self.shed else ())
             elif isinstance(st, A.Quay):
                 far = {"bollards": 20.0, "fenders": 10.0, "ladders": 30.0}
@@ -220,9 +241,9 @@ units_fields.twins(FRESING_OT_extra_change, "distance", None, "height", "depth")
 def fields(st) -> tuple:
     """What of the form a piece has ("()" = it can only be removed)."""
     if isinstance(st, (A.Fence, X.Barrier)):
-        return ("style", "height")
+        return ("style", "height", "age", "season")
     if isinstance(st, X.Garden):
-        return ("edge", "height", *(("path",) if st.path else ()), *(("shed",) if st.shed else ()))
+        return ("edge", "height", "age", "season", *(("path",) if st.path else ()), *(("shed",) if st.shed else ()))
     if isinstance(st, A.Quay):
         return ("bollards", "fenders", "ladders")
     return ("railing", "depth") if isinstance(st, X.Bridge) else ()

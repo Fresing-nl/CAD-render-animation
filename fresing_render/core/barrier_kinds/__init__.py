@@ -81,7 +81,7 @@ def draw(M, no: dict, t, points, closed: bool, kind: str, high: float, wide: flo
     for a, b in [*stops, (line.length, None)]:
         if a - s > 0.05:
             K.draw(_kit.Run(M, no, t, line, s, a, high, wide, age, season, seed, level,
-                            (s > 0 or not closed or bool(gates), b is not None or not closed or bool(gates))))
+                            (s > 0 or not closed or bool(gates), b is not None or not closed or bool(gates)), (s > 0, b is not None)))
         s = b
     for g in gates:
         _kit.gate(_kit.Run(M, no, t, line, g[0] - g[1] / 2, g[0] + g[1] / 2, high, wide, age, season, seed, level, (True, True)), K, g)

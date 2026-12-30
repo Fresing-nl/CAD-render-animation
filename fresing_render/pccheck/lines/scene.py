@@ -3467,7 +3467,7 @@ def maker_real_place(ctx):
 
 
 @line("maker.place_pieces", "Bridges, quays, fences and gardens of a real place", "next",
-      what="The invented village again, 300 x 300 m: its gardens drawn, a hedge made a brick wall and one garden removed (the page "
+      what="The invented village again, 300 x 300 m: its gardens drawn, a hedge made an old dry stone wall and one garden removed (the page "
            "must say so before a new Make), an invented bridge on piers and a quay wall with bollards put on its meadow; rendered "
            "small (processor, draft): judge the hedges, fences, paths and sheds behind the brick houses", order=2598)
 def maker_place_pieces(ctx):
@@ -3484,7 +3484,9 @@ def maker_place_pieces(ctx):
     _small_output(scene.fresing)
     info = _cpu_still(ctx, scene, "maker_place_pieces", "Gardens behind the village's houses (processor, draft)", model_check=False)
     g = [s for s in MX.pieces(scene) if isinstance(s, X.Garden) and s.style == "hedge"]
-    MX.change(scene, g[0].id, style="brick")
+    MX.change(scene, g[0].id, style="dry_stone", age=0.8)
+    ob = next(o for o in MX.objects(scene) if o[MX.TAG] == g[0].id)
+    _check(any("bw_" in m.name for m in ob.data.materials) and "fr_barrier" in ob.data.attributes, "the dry stone wall has not its own look")
     MX.remove(scene, g[1].id)
     _check(MP.changes(scene) == ["2 bridges, quays, fences or gardens"], f"the page would say: {MP.changes(scene)}")
     x, y = O.TEST_MACHINE

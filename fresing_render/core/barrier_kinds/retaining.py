@@ -18,6 +18,10 @@ def draw(run):
     if not run.far:
         n = max(1, int(round((h - c) / STONE[1])))
         p = (h - c) / n
+        j = np.nonzero((np.diff(B.leg) > 0) & (B.d[:-1, 0] * B.d[1:, 1] - B.d[:-1, 1] * B.d[1:, 0] > 0.05))[0] + 1        # corners seen from outside
+        for r in range(-1, n) if len(j) else ():
+            e = w / 2 + 0.016 + 0.004 * (r % 2)
+            run.box(B, j, -e, 0.006, r * p + 0.006, (r + 1) * p - 0.006, 0.0, e, "bw_ashlar", bottom=True, grain="u")
         for r in range(-1, n):
             i, u, b = W.units(run, B, STONE[0], 0.012)
             if r % 2:                                                               # half bond: every second course begins with half a stone
@@ -44,7 +48,7 @@ def draw(run):
     for k, (o, f) in enumerate(((far, 1.0), ((far + w / 2) / 2, 0.5), (w / 2 - 0.01, 0.0))):
         P[:, k, :2] = run.xy(s, -o)
         P[:, k, 2] = np.minimum(z, run.ground(s) + h - 0.06) if f < 1 else z
-    run.skin(P, "bw_soil", P[..., :2], 0.5, turn=False)
+    run.skin(P, "bw_soil", P[..., :2], 0.5, turn=True)
     if run.far:
         return
     run.grown(w / 2 + 0.01)

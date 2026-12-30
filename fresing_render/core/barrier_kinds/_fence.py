@@ -27,10 +27,11 @@ def posts(run, B, thick, over, look, deep: float = 0.3, round_: bool = False, of
         run.wire(B, i, way, thick / 2, look, 12 if run.close else 6 if not run.far else 4, cap=not run.far)
         return
     k = thick / 2
-    run.box(B, i, u - k, u + k, -deep, hp, off - k, off + k, look, turn=tilt, about=(u, np.zeros(n)), slant=tilt * hp * run.rng.uniform(-1, 1, n))
+    slant = tilt * hp * run.rng.uniform(-1, 1, n)
+    run.box(B, i, u - k, u + k, -deep, hp, off - k, off + k, look, turn=tilt, about=(u, np.zeros(n)), slant=slant)
     if cap and not run.far:                                 # a small roof on each
         run.box(B, i, u - k - 0.012, u + k + 0.012, hp, hp + 0.022, off - k - 0.012, off + k + 0.012, look, turn=tilt, about=(u, np.zeros(n)),
-                slant=tilt * hp, bottom=True)
+                slant=slant, bottom=True)
 
 
 def share(run, B, wide: float, gap: float, u0=0.0, u1=0.0) -> tuple:

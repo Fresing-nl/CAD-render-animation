@@ -176,9 +176,9 @@ def _metal(T, colour, metallic, rough):
     base = T.mix(1.0, colour, T.grey(big, 0.80, 1.12, 0.3, 0.7), "MULTIPLY")
     run = T.noise(T.at, 1.0, 4.0, 0.6, (24.0, 24.0, 1.4))      # streaks run down
     much = T.op("ADD", T.op("MULTIPLY", big, 0.45), T.op("ADD", T.op("MULTIPLY", run, 0.35), T.op("MULTIPLY", fine, 0.20)))
-    rust = T.part(T.op("ADD", much, T.op("ADD", T.op("MULTIPLY", T.age, 0.30), T.part(T.up, 0.25, 0.0, 0.0, 0.04))), 0.70, 0.76)
+    rust = T.part(T.op("ADD", much, T.op("ADD", T.op("MULTIPLY", T.age, 0.235), T.part(T.up, 0.25, 0.0, 0.0, 0.04))), 0.72, 0.80)
     rust = T.op("MULTIPLY", rust, T.part(T.age, 0.28, 0.5))
-    c = T.mix(rust, base, T.ramp(fine, (0.090, 0.030, 0.012), (0.330, 0.125, 0.042), 0.3, 0.7))
+    c = T.mix(rust, base, T.ramp(fine, (0.060, 0.024, 0.012), (0.260, 0.105, 0.042), 0.3, 0.7))
     T.done(T.mix(T.part(T.age, 0.2, 1.0, 0.0, 0.22), c, (0.16, 0.15, 0.12)), T.part(rust, 0.0, 1.0, rough, 0.88),
            Metallic=T.part(rust, 0.0, 1.0, metallic, 0.0))
 
@@ -236,7 +236,7 @@ def _brick(T, bond):
     face = T.part(ragged, j / 2 - 0.0012, j / 2 + 0.0016)
     c = T.mix(face, T.mix(T.part(T.age, 0.1, 0.9), (0.36, 0.34, 0.295), (0.20, 0.185, 0.155)), _clay(T, one))
     white = T.part(T.op("ADD", T.noise(T.at, 1.3, 5.0, 0.65), T.op("MULTIPLY", T.age, 0.12)), 0.66, 0.80, 0.0, 0.35)      # lime that came out
-    c = T.mix(white, c, (0.46, 0.43, 0.39))
+    c = T.mix(white, c, (0.42, 0.36, 0.30))
     T.bump(T.op("ADD", face, T.op("MULTIPLY", T.op("ADD", one, T.noise(T.at, 70.0, 3.0)), 0.18)), 0.65, 0.006)
     T.done(T.green(c), 0.88)
 
@@ -244,7 +244,7 @@ def _brick(T, bond):
 def _clay(T, one):
     """A brick's own colour by a number of its own."""
     c = T.mix(T.part(one, 0.0, 0.75), (0.165, 0.055, 0.036), (0.355, 0.135, 0.075))
-    c = T.mix(T.part(one, 0.86, 0.90), c, (0.115, 0.052, 0.045))                     # one burnt darker here and there
+    c = T.mix(T.part(one, 0.92, 0.95, 0.0, 0.7), c, (0.130, 0.055, 0.045))                     # one burnt darker here and there
     return T.mix(1.0, c, T.grey(T.noise(T.at, 34.0, 5.0, 0.7), 0.72, 1.16, 0.3, 0.7), "MULTIPLY")
 
 
@@ -261,7 +261,7 @@ def _rubble(T, high, long, joint, gap, dark=(0.165, 0.155, 0.135), pale=(0.40, 0
     m = T.N.new("ShaderNodeVectorMath")
     m.operation = "MULTIPLY_ADD"
     T.L.new(bend.outputs["Color"], m.inputs[0])
-    m.inputs[1].default_value = (0.10, 0.06, 0.0)
+    m.inputs[1].default_value = (0.09, 0.05, 0.0)
     T.L.new(T.uv, m.inputs[2])
     s = T.N.new("ShaderNodeVectorMath")
     s.operation = "MULTIPLY"
@@ -271,6 +271,7 @@ def _rubble(T, high, long, joint, gap, dark=(0.165, 0.155, 0.135), pale=(0.40, 0
     for feature in ("F1", "DISTANCE_TO_EDGE"):
         n = T.N.new("ShaderNodeTexVoronoi")
         n.voronoi_dimensions, n.feature = "2D", feature
+        n.inputs["Scale"].default_value = 1.0
         n.inputs["Randomness"].default_value = 0.72
         T.L.new(s.outputs[0], n.inputs["Vector"])
         cells.append(n)
@@ -381,8 +382,8 @@ def _fill(T, dark, pale, size):
     d = T.op("ADD", n.outputs["Distance"], T.op("MULTIPLY", col.outputs[0], 0.35))
     c = T.ramp(d, pale, dark, 0.12, 0.85)
     c = T.mix(1.0, c, T.grey(T.noise(T.at, 1.4, 5.0), 0.55, 1.15, 0.3, 0.68), "MULTIPLY")
-    T.bump(T.op("SUBTRACT", 1.0, n.outputs["Distance"]), 0.9, size)
-    T.done(c, 0.75)
+    T.bump(T.op("SUBTRACT", 1.0, n.outputs["Distance"]), 0.5, 0.4 * size)
+    T.done(c, 0.8)
 
 
 def _soil(T):
