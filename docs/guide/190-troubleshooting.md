@@ -264,8 +264,9 @@ and **Settings… > Assets** say "Online access is off" with a button:
   export place ([Exports](#export-places)) wins: everything goes there, as before.
 - Videos: an MP4 file (finished: in the customer folder) and a folder with the single frames (in Renders).
 - A picture was rendered but you cannot find it: the picture's window says where it went, or why it was not saved
-  ([Save picture…](#save-picture)). The app also writes a line per picture into `fresing_pictures.log` in its settings
-  folder; send that file along when you ask for help.
+  ([Save picture…](#save-picture)). For help, choose **Help > Last picture for support…**. Check the time and
+  the message, then click **Copy** and paste those two lines into your request. The app leaves out names and paths.
+  Keep the full `fresing_pictures.log` private. It can name other customers. Check any attachments before sending.
 - Quickest: **Show in folder** under Render image, on a finished job in the queue, or in the Web 3D panel.
 
 <a id="whole-model"></a>

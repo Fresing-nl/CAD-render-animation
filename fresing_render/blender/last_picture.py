@@ -17,6 +17,7 @@ ended, when and where it was saved, or what refused it.
 from __future__ import annotations
 
 import os
+import re
 import time
 
 import bpy
@@ -158,6 +159,92 @@ def log(text: str) -> None:
             f.write("\n".join(old + [time.strftime("%Y-%m-%d %H:%M:%S ") + " ".join(text.split())]) + "\n")
     except (OSError, TypeError, ValueError):
         pass
+
+
+def _support_message(message: str) -> str:
+    """Rebuild the diagnostic from known words and numbers. Even a bare name can be private."""
+    from ..core import picture_file
+    saved = re.match(r"saved in ([0-9]{1,8}\.[0-9]) s, ([0-9]{1,8}\.[0-9]) s after the render: ", message)
+    if saved:
+        return f"saved in {saved[1]} s, {saved[2]} s after the render: [file]"
+    if message.startswith("saved by hand: "):
+        return "saved by hand: [file]"
+    if message.startswith("Save picture… to "):
+        return "Save picture… to [file] failed: [details removed]"
+    if message.startswith("Stopped – nothing saved"):
+        return "Stopped – nothing saved ([file])"
+    if message.startswith("Not saved: "):
+        known = (*picture_file._ERRNO, *picture_file._WINDOWS, "the render ended before it was done",
+                 "the render did not start", "the PC refused to write there")
+        why = next((w for w in known if message.startswith(f"Not saved: {w} (")), "[details removed]")
+        return f"Not saved: {why} ([file])"
+    if message.startswith("the scene is gone: not saved"):
+        return "the scene is gone: not saved ([file])"
+    if message.startswith("no logo, labels or watermark on it: "):
+        return "no logo, labels or watermark on it: [details removed]"
+    if " was refused" in message:
+        return "[file] was refused: [details removed]"
+    if message.startswith(("the timer that saves", "no timer came")):
+        return "the save timer was late or missing"
+    if message.startswith("Blender did not tell that the render was done"):
+        return "Blender did not signal the end of the render"
+    return ""
+
+
+def support_excerpt() -> str:
+    """Only the last log entry. Never look further back for a readable one."""
+    try:
+        with open(os.path.join(bpy.utils.user_resource("CONFIG"), LOG_FILE), encoding="utf-8", errors="replace") as f:
+            last = next(reversed(f.read().splitlines()), "")
+    except (OSError, TypeError, ValueError):
+        return ""
+    match = re.fullmatch(r"([0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}) (.+)", last)
+    if not match:
+        return ""
+    message = _support_message(match[2])
+    return f"{match[1]}\n{message}" if message else ""
+
+
+def _picture_help(self, context):
+    row = self.layout.row()
+    row.operator_context = "INVOKE_DEFAULT"
+    row.operator("fresing.picture_support", text="Last picture for support…", icon="COPYDOWN")
+
+
+class FRESING_OT_picture_support(bpy.types.Operator):
+    """Shows the last picture log entry with names, paths and private details removed.
+    Check it and click Copy to put just these lines on the clipboard. Nothing is sent"""
+
+    bl_idname = "fresing.picture_support"
+    bl_label = "Last picture for support"
+    bl_options = {"INTERNAL"}
+    fr_form = "popup"  # two lines to check before copying
+
+    def invoke(self, context, event):
+        self._excerpt = support_excerpt()
+        if not self._excerpt:
+            self.report({"WARNING"}, "There is no readable last picture entry to copy")
+            return {"CANCELLED"}
+        return context.window_manager.invoke_props_dialog(self, width=480, confirm_text="Copy")
+
+    def draw(self, context):
+        for line in self._excerpt.splitlines():
+            self.layout.label(text=line)
+
+    def execute(self, context):
+        if not getattr(self, "_excerpt", ""):
+            return {"CANCELLED"}
+        context.window_manager.clipboard = self._excerpt
+        self.report({"INFO"}, "Last picture details copied")
+        return {"FINISHED"}
+
+    @classmethod
+    def register(cls):
+        bpy.types.TOPBAR_MT_help.append(_picture_help)
+
+    @classmethod
+    def unregister(cls):
+        bpy.types.TOPBAR_MT_help.remove(_picture_help)
 
 
 # ---------------------------------------------------------------------------
@@ -348,4 +435,4 @@ class FRESING_OT_save_picture(bpy.types.Operator, ExportHelper):
         _on_load()
 
 
-CLASSES = (FRESING_OT_save_picture,)
+CLASSES = (FRESING_OT_save_picture, FRESING_OT_picture_support)

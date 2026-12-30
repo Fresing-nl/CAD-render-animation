@@ -9,13 +9,22 @@ or, with Blender as a Python module (tests):
 ``<folder>``: the folder that holds the package (``tools/material_pictures.py`` runs it from the repository).
 job.json = {"items": [{"out", "base", "changes"} | {"out", "blend", "material"}, …]}; each finished picture is
 reported on a line "PICTURE <seconds> <out>", a failed one "FAILED <out>: <reason>"; status.json next to the job
-says how far it got."""
+says how far it got. The app sends one item and gets only an exit code, never a log or status file."""
 
 import importlib
 import json
 import os
 import sys
 import traceback
+
+# Private single-picture jobs. Keep material names, paths and Blender errors out of the parent log.
+MISSING = 10
+DENIED = 11
+REASONS = {
+    MISSING: "the material file is missing",
+    DENIED: "access was denied",
+    1: "Blender could not make the picture",
+}
 
 
 def _args():
@@ -83,6 +92,19 @@ def main() -> int:
     pictures = importlib.import_module(package + ".blender.material_pictures")
     with open(job, encoding="utf-8") as fh:
         items = json.load(fh)["items"]
+    if os.environ.get("FRESING_PARENT_PID"):
+        item, = items
+        try:
+            pictures.make(item)
+        except PermissionError:
+            return DENIED
+        except Exception:  # noqa: BLE001 - a Blender error can include the entire path
+            if item.get("blend") and not os.path.isfile(item["blend"]):
+                return MISSING
+            return 1
+        return 0
+
+    # The command-line tool builds a batch of public library thumbnails and reads these lines.
     done, failed = [], []
     for item in items:
         try:

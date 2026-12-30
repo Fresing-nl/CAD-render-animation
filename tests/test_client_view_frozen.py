@@ -115,7 +115,7 @@ FROZEN_POPUPS = [
     "fresing.lifting_chart_settings",  # task 0946: confirm hook block and wind before importing a CSV
     "fresing.lifting_understand", "fresing.loc_setup_changes", "fresing.loc_setup_update",
     "fresing.model_rename", "fresing.multi_event_name", "fresing.multi_offer",    # task 0611: a name each
-    "fresing.open_app_layout", "fresing.pattern_remove", "fresing.rule_set_switch", "fresing.save_as",
+    "fresing.open_app_layout", "fresing.pattern_remove", "fresing.picture_support", "fresing.rule_set_switch", "fresing.save_as",
     "fresing.save_picture",        # task 0835b: that name is there already – Keep both / Replace it
     "fresing.search_do",           # task 0852f: the question in the search window, narrow enough for it
     "fresing.toolbox_arrived", "fresing.travel_ask", "fresing.units_rename", "fresing.units_save_as", "fresing.update_install", "fresing.usage_clear",
