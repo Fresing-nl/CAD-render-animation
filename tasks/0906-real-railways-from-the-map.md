@@ -69,6 +69,31 @@
 
 **Who:** worker · **Model:** Opus · effort Medium · A tick "Railways" in Real place with what was found in words ("3 tracks, 1,500 V, 14 turnouts; sleepers: guess, concrete"); then ordinary tracks of 0904c. One button gives trains that fit the place (0905g) when they are there. Pictures of invented places for his OK.
 
+## Report 0906b (30 Dec 2026)
+
+**Real place has a tick "Railways" (on): the map's railways and trams come as ordinary tracks of step 10.** Pictures for his OK, all four places
+invented: `tasks/0906_page/b/sheet.jpg` (the page: `page.jpg`). Modules: `tasks/layout/0906b.md`.
+- **Words before and after:** "12 tracks (2.9 km), 1,500 V overhead line, 10 turnouts. Sleepers: a guess, concrete, as usual in the
+  Netherlands". Another country picked on the page changes them.
+- **The tracks can be picked, changed and taken away;** the page then names "the railway tracks" before it makes the place again. Cancel at any
+  moment, Ctrl+Z, saving and opening: tested. A brush stroke on the ground leaves the tracks where the map has them.
+- **Measured on the 4-core web machine:** half a station of 12 tracks (360 x 270 m) 9 s, of which the railway is put down in 1.1 - 1.4 s; its longest
+  single step 0.6 s (the window stands still that long).
+- **Put right in 0904b / c:** a turntable of a map stopped the drawing ("There is no track") and had an odd name in the list. The red marks of
+  tight bends are not drawn over the page Real place.
+- **Named as open by the app:** bridges and tunnel mouths (0904g) · level crossings: the street stops at the tracks, no boards or barriers (0904e) ·
+  the overhead line. In the guide too: buffer stops.
+- **Not built: the button for trains that fit the place** - 0905g is not on `main`. Platforms are only pale strips. The 3D web page has no tracks.
+- **Seen in the pictures:** the foot of the stones is a little jagged against the ground (points 1 m apart); a map's own bends can be tighter than the
+  rules allow: step 10 marks them red, as for tracks drawn by hand.
+- **For whoever merges later:** 0906c: `place_rails.wants` asks for ProRail by itself once `place_store.RAIL_NL` exists. 0904f / g: a place's tracks
+  are put down by `rails.lay`, not `rails.put` - their own drawing has to be called there too.
+- **Tests:** 25 of my own (`tests/test_place_rails.py`), the real app 27 of 27, a tour stop, a PC-check line. No independent tester ran. Not tried on Windows by
+  hand or on a graphics card.
+- **Runs:** two full runs: the first had a tour title that was too long and, by chance, two files that each always skip a test in one piece
+  (`test_print_files.py` is on the list for that now); the texts on level crossings were corrected in between.
+- **Model:** Opus, Medium - right.
+
 # 0906c – The Netherlands
 
 **Who:** worker · **Model:** Opus · effort High · Tracks, turnouts, crossings, platforms and masts of the overhead line from ProRail's open data in place of the map's, at their true places; the credit shown as the licence asks; a row in `place_store.SOURCES`, the question and `docs/COMPANY-USE.md`; asked only after his yes, kept beside the project. Heights as 0863f / 0873b.
