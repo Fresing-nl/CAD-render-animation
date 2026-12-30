@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-CSS = (HERE.parent / "b" / "page.css").read_text("utf-8") + ":root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}"
+CSS = (HERE.parent / "b" / "page.css").read_text("utf-8") + ":root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}.four{margin:.4rem 0 1rem;padding-left:1.1rem;max-width:62rem}.four li{margin:.15rem 0}"
 JS = (HERE.parent / "b" / "page.js").read_text("utf-8").replace('"0904b"', '"0904g"')
 e = html.escape
 
@@ -16,9 +16,32 @@ def pic(name, words):
             f"<figcaption>{e(words)}</figcaption></figure>")
 
 
+def lines(meant, reached, without, after):
+    """The owner's four lines (tasks/OWNER-PAGES.md)."""
+    rows = (("Meant to reach", meant), ("Reached", reached), ("Not part of it", without), ("Next", after))
+    return '<ul class="four">' + "".join(f"<li><b>{k}:</b> {v}</li>" for k, v in rows) + "</ul>"
+
+
+FOUR = {
+    1: ("a bridge for the most usual case, over a road or a dip.", "that, for one track or several side by side. The app lifts a track that lies too low over a street.",
+        "a road that goes over the track.", "it goes in as it is after your OK."),
+    2: ("an older steel bridge on beams.", "that, in two sorts: open on timbers, or closed with stones.", "rivets and bolts one by one.", "it goes in as it is after your OK."),
+    3: ("a big steel bridge the train drives through, for wide water.", "that, short and long. It reaches past a river's banks by itself.",
+        "a bridge that lifts or turns. If you drag an end back into a river's bank, the track hangs in the air there.", "the lifting or turning one, as a task of its own, when you want it."),
+    4: ("a tunnel the train goes into, into the dark.", "that, for one or two tracks, in stone, brick or concrete, with its hill cut open for it.", "lamps, signs and niches inside.",
+        "it goes in as it is after your OK."),
+    5: ("upright walls where a slope has no room.", "that, beside a track in a cutting and on a dam, on one side or both.", "walls away from a track.", "it goes in as it is after your OK."),
+    6: ("a dam or a cutting that is not bare grass.", "drains at the foot and stairs down the slope.", "bushes and fences beside the track.", "it goes in as it is after your OK."),
+    7: ("a track in a workshop hall, with a pit and spare wheels.", "that, and a door where the track goes through the wall.",
+        "the pit opens only the floor of the app's own hall or studio, not of your own model. Lifting jacks are not there.", "it goes in as it is after your OK."),
+    8: ("a quay with tracks and the rails of a port crane.", "the rails with their stops, at the distance you set, beside tracks in paving.", "the port crane itself.",
+        "it goes in as it is after your OK."),
+}
+
+
 def part(n, title, text, *pics):
     return (f'<section class="d" id="p{n}"><label class="h"><input type="checkbox" value="{n}" data-id="{e(title)}"><h2>{n} · {e(title)}</h2></label>'
-            f'<p>{text}</p><div class="two">{"".join(pic(*p) for p in pics)}</div>'
+            f'<p>{text}</p>{lines(*FOUR[n])}<div class="two">{"".join(pic(*p) for p in pics)}</div>'
             f'<input type="text" data-n="{n}" placeholder="A remark on {n} (optional)" aria-label="A remark on {n}, {e(title)}"></section>')
 
 
@@ -55,10 +78,14 @@ NUMBERS = f"""<section><h2>What it costs</h2><p>Measured on the 4-core test mach
 <li>Not in this task: a bridge that lifts or turns, and a road over a track.</li>
 <li>The pit opens the floor of the app's own hall or studio. It does not cut your own model.</li>
 <li>Most sizes are estimates; no search gave them. The list says which: <code>tasks/0904/REF-track.md</code>, part 7. No strength is worked out.</li></ul></section>"""
+TOP = lines("a railway that can cross roads and water, go through a hill, and end in a hall or on a quay.",
+            "all eight parts below can be put on a track with one click and changed afterwards.",
+            "a bridge that lifts or turns, a road over a track, the port crane. Most sizes are estimates: no search gave them.",
+            "after your OK it goes into the next version. What you remark on is mended first.")
 page = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Railway bridges and tunnels</title><meta name="claude:search" content="Pictures of eight things a railway track can get in a rendering app: concrete, steel beam and lattice bridges, tunnel, retaining walls, drains and stairs, a hall with an inspection pit, a quay with a port crane's rails. A person ticks what looks right, writes remarks and copies the line. A review page with large pictures, coloured and grey."><meta name="viewport" content="width=device-width,initial-scale=1"><style>{CSS}</style></head><body>
 <header class="band top"><div class="in"><h1>Railway bridges, tunnels, hall and quay</h1><p>Eight things a track can get. Tick what looks right to you, write a remark where something is off,
 press <b>Copy my picks</b> and paste the line in the chat. Click a picture to see it large.</p></div></header>
-<main class="band"><div class="in">{''.join(parts)}{NUMBERS}</div></main>
+<main class="band"><div class="in"><section>{TOP}</section>{''.join(parts)}{NUMBERS}</div></main>
 <div id="bar"><div class="in"><div id="out" aria-live="polite"></div><input type="text" id="note" placeholder="Anything else (optional)" aria-label="Anything else"><button id="copy" type="button">Copy my picks</button></div></div>
 <script>{JS}</script></body></html>"""
 (HERE / "index.html").write_text(page, "utf-8")
