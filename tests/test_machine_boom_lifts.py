@@ -70,7 +70,7 @@ def refused(size, pose):
     return [c.text for c in layout(size, **{"to_" + k: v for k, v in pose.items()}).clashes]
 
 
-@pytest.mark.parametrize("level,most", (("close", 200_000), ("near", 60_000), ("light", 6_000)))
+@pytest.mark.parametrize("level,most", (("near", 60_000), ("light", 6_000)))
 @pytest.mark.parametrize("start", STARTS)
 def test_light_enough(start, level, most):
     lay = F.FRAME.layout(F.starts()[start][1])
@@ -172,9 +172,11 @@ def test_whole_at_any_pose(kind, seed):
 
 
 @pytest.mark.parametrize("start", STARTS)
-def test_smooth_close_up(start):
+def test_smooth_and_light_enough_close_up(start):
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(__file__)), "tools"))
     import smooth_check as SC
-    faults, _left = SC.check(SC.parts_of(start))
+    parts = SC.parts_of(start)
+    assert kit.triangles(parts) <= 200_000
+    faults, _left = SC.check(parts)
     assert len(faults) < 20, "\n".join(f.text() for f in faults)
-    assert not [f.text() for f in faults if f.piece in ("HOOD", "BOOM", "RISER BOOM", "JIB BOOM", "TURNTABLE") and f.kind != "edge" and f.much > 10]
+    assert not [f.text() for f in faults if f.piece in ("HOOD", "BOOM", "RISER BOOM", "JIB BOOM", "TURNTABLE", "CHASSIS", "COUNTERWEIGHT", "RIM") and f.kind != "edge" and f.much > 10]
