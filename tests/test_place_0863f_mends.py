@@ -120,6 +120,33 @@ def pages(srv, counts, whole):  # noqa: F811
     srv.play["nl_roofs"] = out
 
 
+def test_the_roofs_are_asked_for_once_and_only_where_there_are_houses(srv):  # noqa: F811
+    sq = srv.polder()
+    fetch(P.wants(sq, F.policy()), sq)
+    n = len(srv.paths("nl_roofs"))
+    F.question(sq, P.wants(sq, F.policy(), air=True))                    # the page, and the photo's tick: not asked again
+    fetch(P.wants(sq, F.policy(), air=True), sq)
+    assert n == 1 and len(srv.paths("nl_roofs")) == n and srv.paths("nl_photo")
+    F._PARTS.clear()
+    for how, times in ((("code", 500), 1), (("code", 404), 1), (("code", 503), F.TRIES)):
+        srv.play["nl_roofs"] = [how] * times
+        n = len(srv.paths("nl_roofs"))
+        fetch(P.wants(sq, F.policy()), sq, again=(P.ROOFS,))
+        assert len(srv.paths("nl_roofs")) == n + times, "only a busy server is asked again by itself"
+
+
+def test_a_square_without_a_house_asks_for_no_roofs(srv):  # noqa: F811
+    sq = srv.polder()
+    d = json.loads(srv.map)
+    d["elements"] = [e for e in d["elements"] if "building" not in e.get("tags", {})]
+    srv.map = json.dumps(d).encode()
+    want = P.wants(sq, F.policy())
+    j = fetch(want, sq)
+    assert j.state == "done" and not j.note and P.ROOFS in want and not srv.paths("nl_roofs")
+    k = P.load(j.kept.folder)
+    assert not k.missing(want) and k.make().counts.get("buildings", 0) == 0 and not any("roofs" in n for n in k.make().notes)
+
+
 def test_a_total_that_the_next_page_leaves_out_still_counts(srv):  # noqa: F811
     sq = srv.polder()
     pages(srv, [(5, 10), (1, None)], 6)

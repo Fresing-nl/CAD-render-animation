@@ -99,6 +99,20 @@ Today there are five: hedge, brick, stone, concrete, wood, each one swept shape.
 6. Close-up, Normal and Far; a kilometre of each at Normal measured.
 **Page for his OK:** every kind at eye height and close, new and old, a street with six different neighbours; a grey picture. Then "WAITING FOR YOU:". After it one `[full run]`, report, queue.
 
+# 1015g – Gardens, yards and fences fit together (core)
+
+**Who:** second AI · **Model:** GPT-6.3 Astra · High · **Branch:** `task/1015g-gardens-fit-together`, from `task/1015e-who-lives-here`, then merge `claude/lucid-planck-w4062d` (c), `claude/bold-planck-75ps5z` (d), `claude/gracious-lovelace-wxykr0` (f) · **Area:** `core/garden_life.py`, `core/garden_life_rules.json`, `core/yard_life.py`, `core/garden_things/__init__.py`, `bikes.py`, `mess.py`, `core/yard_things/__init__.py`, `core/barrier_kinds/` only its list of names and countries, tests. **No other shape changes:** c, d and f wait for his look at their pictures
+**GitHub is short of test machines (30 Dec: 1,000 pieces waiting).** Every push carries `[skip ci]`; only the last one, when all is done, carries `[full run]` instead.
+**From** `tasks/1007/i/REVIEW-2nd.md`, faults 2, 7 – 11 and "What merges" (how each clash is settled stands there). Repeat each first.
+1. **Two shelves, two doors:** gardens find garden things, yards find yard things; both can be loaded together; the reel that is there twice gets two names.
+2. **Bikes** lean once and stand on their tyres, at the wall, not in it.
+3. **A fence is handed over as what it is:** kind, the side that is free, its thickness, gates, season, a number that stays. Things stand against its inner face, not on its middle line. One word for the same fence on both sides; an unknown word is said, never "none".
+4. **A guessed shed stands before no window and no door;** a mapped one stays where it is. Its wood, roof and door differ from garden to garden, and stay with the garden.
+5. **Bins by country** (Netherlands, Britain, Italy have their own streams and colours; others the nearest, said so), by household.
+6. **The number of a garden comes from the place on the map,** not from the scene's origin: moved 100 m the same garden is the same.
+7. A street of 40 with gardens and backs, made whole by one call, drawn once with c's, d's and f's pieces; times; pictures at eye height on your branch, 1600 wide, `tasks/1015_page/g/`.
+Tests that failed before, one `[full run]`, report, "READY FOR THE LEAD: 1015g". Lands after c, d, e and f.
+
 # 1015b – Fronts of houses (when 0820c and 0863f are on `main`)
 
 Windows, doors, sills, gutters, chimneys and house numbers on the plain buildings of a place, by kind, age and country, from a number so that it stays the same. Near: real depth; far: a picture. Ten looks for the owner to pick from first. The lead completes this brief when it can start.

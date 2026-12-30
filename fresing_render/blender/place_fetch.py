@@ -440,6 +440,12 @@ class Job:
                 gots.append(place_store.got(key, {}, origin="not asked: the shore's heights are the same ones"))
                 new = True
                 continue
+            if key == place_store.ROOFS:
+                known = known or mapdata.read(list(gots[0].files.values()))
+                if not known.of("building"):
+                    gots.append(place_store.got(key, {}, origin="not asked: no building in this square"))
+                    new = True
+                    continue
             part = (sq.key, key, self.policy.base(key))
             if part in _PARTS and not self._anew(key):   # came whole before another server failed
                 g = _PARTS[part]

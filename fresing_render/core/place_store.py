@@ -998,7 +998,7 @@ def assemble(sq: Square, gots, folder: str = "", known_map: mapdata.MapData | No
             raise PlaceStoreError(f"{ex}: get the place again") from None
         if not k.roofs.over(np.array([[-sq.width, -sq.depth], [sq.width, sq.depth]]) / 2.0):
             k.roofs = None
-    if k.roofs is None and (ROOFS in by or "nl_land" in by):
+    if k.roofs is None and (ROOFS in by or "nl_land" in by) and k.map.of("building"):
         why = by[ROOFS].about.get("failed") if ROOFS in by else ""
         k.notes.append(f"The true roofs did not come, the roofs are a guess. {why}." if why else
                        "The true roofs' data has no building in this square: the roofs are a guess." if ROOFS in by else
