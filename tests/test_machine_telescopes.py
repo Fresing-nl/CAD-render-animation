@@ -113,3 +113,17 @@ def test_its_surfaces_stay_smooth(i):
     painted = [q for q in got if P[q.index].mat == "body"]
     # the paint is the bar; the rest is dark trim round the cab's panes, 149 and 110 small places when it was drawn
     assert len(painted) <= 20 and len(got) <= 160, "\n".join(q.text() for q in [*painted, *got][:20])
+
+
+@pytest.mark.parametrize("i", ("site_12m", "site_14m", "site_17m"))
+def test_its_forks_tip_forward_as_far_as_their_links_can(i):
+    """The independent tester's: tipped further, the links of its carriage lay in the boom's head."""
+    at = lambda tip: F.FRAME.layout({**STARTS[i][1], "to_raise": 73.0, "to_tip": tip})                     # noqa: E731
+    assert "tip forward" in "; ".join(str(c) for c in at(-45.0).clashes)
+    assert at(-33.0).clashes == [] and H.hits(at(-33.0)) == []
+
+
+@pytest.mark.parametrize("i", ("site_17m", "rotating_30m"))
+def test_a_road_broom_in_front_stays_within_the_limit(i):
+    sp = V.change(STARTS[i][1], tool="road")
+    assert kit.triangles(F.make(sp, "near").parts) <= 60000

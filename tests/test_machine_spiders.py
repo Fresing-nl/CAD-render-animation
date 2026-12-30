@@ -108,6 +108,29 @@ def test_the_basket_stands_on_nothing_of_its_own():
     assert "The basket would stand" in refused("trailer_15m", to_legs=100.0, to_riser=-7.5, to_raise=-6.0, to_extend=0.0, to_jib=-60.0, to_slew=0.0)
 
 
+@pytest.mark.parametrize("i, no, yes", (("trailer_15m", {"riser": -7.5, "raise": -6.0}, {"riser": -7.5, "raise": 0.0}), ("trailer_12m", {"riser": -7.0, "raise": -6.0}, {"riser": 20.0, "raise": -10.0}),
+                                        ("spider_30m", {"riser": 0.0, "reach": 2.55, "raise": -12.0, "jib": 0.0}, {"riser": 0.0, "reach": 0.0, "raise": -6.0, "jib": 0.0}),
+                                        ("spider_17m", {"riser": 0.0, "reach": 1.4, "raise": 15.5, "jib": -86.0, "slew": 180.0}, {"riser": 0.0, "slew": 90.0, "raise": 0.0, "jib": 0.0})))
+def test_the_boom_does_not_lie_in_the_lower_arm(i, no, yes):
+    """The independent tester's: each was let through with the boom up to 8 cm inside the arm below it."""
+    at = lambda d: F.FRAME.layout({**STARTS[i][1], "to_legs": 100.0, "to_extend": 0.0, **{"to_" + k: v for k, v in d.items()}})                     # noqa: E731
+    assert "in the lower arm" in "; ".join(str(c) for c in at(no).clashes) and H.hits(at(no))
+    assert at(yes).clashes == [] and H.hits(at(yes)) == []
+
+
+@pytest.mark.parametrize("i", ("trailer_12m", "trailer_15m"))
+def test_the_name_lies_on_the_paint(i):
+    from fresing_render.core.vehicles.machine_parts import _lift as K
+    m = drawn(i, "near")
+    paint = type("Paint", (), {"parts": [p for p in m.parts if p.mat == "body"]})
+    names = [p for p in m.parts if p.name.startswith("LETTER")]
+    assert names
+    for p in names:
+        n = np.array([0, np.sign(p.V[:, 1].mean()), 0.0])
+        over = K._under(K._ground(paint, p.V.mean(0), n, .4), n, np.vstack([p.V, p.V[p.T].mean(1)]), .05)      # (also between its corners)
+        assert np.nanmax(over) < .0005, p.name
+
+
 @pytest.mark.parametrize("i", SHEET)
 def test_the_floor_and_the_head_stay_level(i):
     for one in (dict(UP), {**UP, "to_riser": 40.0, "to_raise": 20.0, "to_extend": .5, "to_jib": -30.0}):

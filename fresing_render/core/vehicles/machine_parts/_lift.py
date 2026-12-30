@@ -222,6 +222,29 @@ def flush(m, at, to, w, h, up=(0, 0, 1), what=""):
     return at, to, 1.0
 
 
+def finer(p, long):
+    """The same thin sheet with no edge much longer than ``long``: longer ones are cut in the middle, in every triangle that has them."""
+    V, T = np.asarray(p.V, float), np.asarray(p.T, int)
+    for _ in range(6):
+        e = np.sort(np.stack([T, np.roll(T, -1, 1)], 2), 2)                 # (triangles, 3, 2): its edges 0–1, 1–2, 2–0
+        cut = np.linalg.norm(V[e[..., 0]] - V[e[..., 1]], axis=2) > long
+        if not cut.any():
+            break
+        key, at = np.unique(e[cut], axis=0, return_inverse=True)
+        mid = np.full(cut.shape, -1)
+        mid[cut] = len(V) + at.ravel()
+        V = np.vstack([V, V[key].mean(1)])
+        new = []
+        for t, m in zip(T.tolist(), mid.tolist()):
+            k = sum(q >= 0 for q in m)
+            j = next((j for j in range(3) if (k == 1 and m[j] >= 0) or (k == 2 and m[j] < 0)), 0)
+            (a, b, c), (u, v, w) = t[j:] + t[:j], m[j:] + m[:j]
+            new += [(a, b, c)] if k == 0 else [(a, u, c), (u, b, c)] if k == 1 else [(a, b, v), (a, v, w), (w, v, c)] if k == 2 else [(a, u, w), (u, b, v), (w, v, c), (u, v, w)]
+        T = np.array(new)
+    q = K.part(p.name, p.mat, V, T, 30)
+    p.V, p.T, p.N = q.V, q.T, q.N
+
+
 def signs(m, rows, node="body"):
     """Stickers and names: [(kind or text, size, at, to, up), …], each laid flat on what is there (``flush``)."""
     if m.light:
@@ -240,6 +263,10 @@ def signs(m, rows, node="body"):
             for q in ps:
                 foot = q.V - ((q.V - at) @ n)[:, None] * n
                 d = _under(ground, n, foot, .030)
+                if np.isfinite(d).any() and np.nanmax(d) - np.nanmin(d) > .0005:         # on a bulge: enough points to follow it between its corners
+                    finer(q, size * .22)
+                    foot = q.V - ((q.V - at) @ n)[:, None] * n
+                    d = _under(ground, n, foot, .030)
                 q.V = q.V + np.where(np.isnan(d), 0, d)[:, None] * n
         for q in ps:
             q.node = node

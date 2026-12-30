@@ -141,8 +141,6 @@ def test_the_floor_stays_level_and_every_cylinder_and_hose_keeps_its_measure(kin
 def test_slid_out_sections_still_hold_each_other(kind):
     """With everything out each section keeps a tenth of its length in the one before."""
     for s in sizes(kind):
-        if (kind, s) in (("spider", "17"), ("trailer_lift", "12")):              # (reported: .09 of 2.4 m and .27 of 2.9 m)
-            continue
         sp = new(kind, s)
         ways = moves(lay(sp))
         L = lay(sp, extend=ways["extend"].hi)                                     # (lying as it drives: taken or not, the lengths are the same)
