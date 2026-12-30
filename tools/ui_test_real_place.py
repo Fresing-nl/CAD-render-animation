@@ -3,14 +3,14 @@ its new ground – with a small server of its own on this machine (nothing reach
 
 The page opened, a link typed, the list of what goes where, "Yes, fetch it", the check picture; its square dragged by a side
 with the mouse (no button first), Esc and Ctrl+Z; the place made – cancelled in the middle first, with nothing changed –,
-Ctrl+Z / Ctrl+Shift+Z of the whole place, the machine put down with a click, a changed building asked about before a new Make.
+Ctrl+Z / Ctrl+Shift+Z of the whole place, the machine put down with a click, a changed building asked about before a new Make. Task 1015a: a garden picked with a click, removed, brought back.
 
 Pictures (the whole 1920 x 1080 screen) go to $UITEST_OUT/img.
 """
 
 META = {
     "key": "real_place",
-    "checks": 24,
+    "checks": 28,
     "run": "app",
     "about": ("Real app: Real place (task 0863c) on a 1920 x 1080 screen – a link typed, the list of servers and the yes, the "
               "check picture with its square dragged by hand, Cancel in the middle, the place made and undone, the machine "
@@ -520,9 +520,52 @@ def s_putted():
 
 
 @step
-def s_change():
+def s_pick():
+    """Task 1015a: a garden's hedge clicked in the view, made a wall, taken away, brought back."""
     sc = bpy.context.scene
     check("Esc ends the click tool", OP().FRESING_OT_place_put.RUNNING["op"] is None)
+    mod("blender.ui").fold_set("fr_place_pieces", True)
+    X, MX = mod("core.extra_pieces"), mod("blender.maker_extras")
+    g = [st for st in MX.pieces(sc) if isinstance(st, X.Garden) and st.shed and st.style == "hedge"]
+    S["garden"] = min(g, key=lambda st: abs(st.shed[0]) + abs(st.shed[1]))
+    with ov("TOOLS"):
+        bpy.ops.fresing.extra_pick("INVOKE_DEFAULT")
+    return 0.6
+
+
+@step
+def s_pick2():
+    g = S["garden"]
+    click(*view_xy(tuple(g.shed[:2])))
+    return 0.8
+
+
+@step
+def s_picked():
+    sc = bpy.context.scene
+    st = mod("blender.ops_extras").picked(sc)
+    check("a click on a garden picks it", st is not None and st.id == S["garden"].id, str(st and st.id))
+    shot("rp_6_pieces")
+    esc(view_xy(tuple(S["garden"].shed[:2])))
+    return 0.5
+
+
+@step
+def s_piece_gone():
+    OX = mod("blender.ops_extras")
+    check("Esc ends the picking", OX.FRESING_OT_extra_pick.RUNNING["op"] is None)
+    r = fres("extra_remove")
+    gone = S["garden"].id not in {st.id for st in mod("blender.maker_extras").pieces(bpy.context.scene)}
+    check("Remove takes the garden away", r == {"FINISHED"} and gone, str(r))
+    undo()
+    return 0.8
+
+
+@step
+def s_change():
+    sc = bpy.context.scene
+    MX = mod("blender.maker_extras")
+    check("Ctrl+Z brings the garden back", S["garden"].id in {ob[MX.TAG] for ob in MX.objects(sc)})
     MS = mod("blender.maker_site")
     MS.remove(sc, MS.buildings(sc)[0].id)
     r = fres("place_make")

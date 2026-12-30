@@ -277,7 +277,7 @@ fn(id="scene.real_place", order=1519, title="Real place: a spot on the map made 
    manual_estimate=("use", 28800, "find heights and a map of the site, model the ground, streets and buildings from them"))  # task 0863c
 fn(id="scene.place_pieces", order=1519.5, title="A real place's bridges, tunnels, quays, fences, hedges and gardens, changed one by one",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.extra_change", guide="real-place-pieces",
-   tour=("real_place_pieces",), pccheck=("maker.place_pieces",), since="next", short="Bridges and gardens",
+   tour=("real_place_pieces",), pccheck=("maker.place_pieces",), since="next", short="Place pieces",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 14400, "model the bridges, quay walls, fences and gardens of a site and fit them to its ground"))  # task 1015a
 fn(id="scene.car_parks", order=1518.2, title="Car parks: bays, lanes, trees, lamps and barriers, multi-storeys with ramps, filled with vehicles",
