@@ -6659,6 +6659,35 @@
 "short": "Own vehicles"
 },
 {
+"id": "scene.vehicles_row",
+"title": "Truck and trailer together: what fits, the bend it needs, one paint, saved as one",
+"family": "scene",
+"panel": "FRESING_PT_road_vehicles",
+"fold": "",
+"button": "fresing.veh_hang",
+"text": "",
+"prop": "",
+"guide": "truck-and-trailer",
+"tour": [
+"vehicle_row"
+],
+"pccheck": [
+"scene.vehicles_row"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Truck + trailer"
+},
+{
 "id": "animation.people",
 "title": "People walk, carry and meet",
 "family": "animation",
