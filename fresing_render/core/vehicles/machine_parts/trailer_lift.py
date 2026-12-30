@@ -9,7 +9,7 @@ from ..machine_frame import Body, Run, Shape
 from . import fold_lift as F
 from . import lift_services as S
 from . import lift_turntable as T
-from ._lift import BOTH, FRONT, SIDE, TOP, Lamp, K, badge, bent, bolt, circle, drawn, rbox, rect, revolve, rounded, signs, slab, tube, turned, vents
+from ._lift import BOTH, FRONT, SIDE, TOP, Lamp, K, badge, bent, bolt, circle, cross, drawn, prism, rbox, rect, revolve, rounded, signs, slab, solid, tube, turned, vents
 from ._people import lower_controls
 from .lift_bent import hull, pins
 
@@ -111,7 +111,7 @@ def saddle_post(m, P):
     R, t = np.array([[c, 0, -si], [0, 1.0, 0], [si, 0, c]]), (x, 0, zc)                                    # leaning as the arm lies
     b, yo = -h - .015, w + .021                                              # the V about the arm's lower edges, y and z; a cheek stands on each of its arms
     zo = lambda y, up=0.0: b - .058 + (y - .020) * .85 + up                                              # noqa: E731
-    m.add(slab("SADDLE", "body", [(-.020, zo(.020)), (.020, zo(.020)), (yo, zo(yo)), (yo, zo(yo, .0125)), (.014, zo(.014, .0125)), (-.014, zo(.014, .0125)), (-yo, zo(yo, .0125)), (-yo, zo(yo))], FRONT, -.050, .050, .001).moved(R, t),
+    m.add(solid("SADDLE", "body", prism(cross([(-.020, zo(.020)), (.020, zo(.020)), (yo, zo(yo)), (yo, zo(yo, .0125)), (.014, zo(.014, .0125)), (-.014, zo(.014, .0125)), (-yo, zo(yo, .0125)), (-yo, zo(yo))]), FRONT, -.050, .050), 20).moved(R, t),
           *(rbox("SADDLE", "body", (.100, .008, .058), (0, e * (yo - .004), b + .034), .002, 1).moved(R, t) for e in BOTH))
     if m.near:
         for e in BOTH:                                                       # rubber under and beside both edges

@@ -229,6 +229,17 @@ def test_a_trailer_lifts_its_arm_out_of_the_saddle_before_it_turns():
     assert not F.FRAME.layout(V.change(sp, to_legs=100.0, to_riser=20.0, to_raise=20.0, to_slew=174.0)).clashes
 
 
+def test_a_basket_turns_only_when_the_legs_are_down():
+    """On the road it lies between the raised rear legs: turned there it went through one."""
+    sp = F.starts("trailer_lift")["trailer_15m"][1]
+    said = ""
+    try:
+        said = " ".join(c.text for c in F.FRAME.layout(V.change(sp, to_legs=0.0, to_turn=60.0)).clashes)
+    except ValueError as e:
+        said = str(e)
+    assert "legs down first" in said
+
+
 @pytest.mark.parametrize("seed", range(3))
 def test_whole_at_any_pose_close_up(seed):
     """Random ones of all kinds: nothing in each other in the finest drawing either."""

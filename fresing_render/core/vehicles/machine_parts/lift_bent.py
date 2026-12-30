@@ -63,7 +63,7 @@ def riser(P, base) -> tuple:
         nodes = [Node("riser", "Lower arm", base, at(A), "y", turn), Node("riser_bar", "Lower arm's link", base, at(B), "y", turn), Node("lift_tower", "Head of the lower arm", "riser", at(t), "y", lambda p, at: p["riser"])]
         L = a["L"]
         d = .95
-        puts = [Put("lift_riser", {"long": L, **arm, "back": round(L - d, 4), "up": -e, "r": rr, "sizes": (0.0, round(a["h"] / 2 + .034, 4), ONE[5])}, "riser", at(t, a["y"]), "arm"), Put("lift_riser", {"long": L, **bar, "back": 0.0, "up": 0.0, "r": 0.0, "sizes": ()}, "riser_bar", at(b, a["bar"]), "arm")]
+        puts = [Put("lift_riser", {"long": L, **arm, "back": round(L - d, 4), "up": -e, "r": rr, "sizes": (0.0, round(a["h"] / 2 + .034, 4), .12, ONE[5])}, "riser", at(t, a["y"]), "arm"), Put("lift_riser", {"long": L, **bar, "back": 0.0, "up": 0.0, "r": 0.0, "sizes": ()}, "riser_bar", at(b, a["bar"]), "arm")]
         rams = [Ram("riser", "Lifting cylinder of the lower arm", (base, r((A[0] - .16, a["y"], foot_z(P)))), ("riser", r((A[0] - d, a["y"], A[1] - e))), rr)]
     else:
         (A, B), (k0, k1, k2, k3), (t, b) = q["base"], q["knee"], q["tower"]
@@ -174,12 +174,12 @@ def arm(m, v):
         from ._tele import ears
         ears(m, v.back, v.up, v.r * 1.12 + .010, .012, .040, .016, g * (h / 2 - .008), "body", wide=.085, name="RISER EAR", up=g)
     if len(v.sizes) and m.near:                                                # the pipes along it, from bundle to bundle
-        y, z, d = v.sizes
+        y, z, d, c = v.sizes if len(v.sizes) == 4 else (*v.sizes, v.sizes[2])
         if z:                                                                # on top of the arm
-            S.pair(m, [(d, 0, z), (L - d, 0, z)], pitch=.018)
+            S.pair(m, [(d, 0, z), (L - c, 0, z)], pitch=.018)
             S.union(m, (d - .011, 0, z), (1, 0, 0), pitch=.018)
-            S.union(m, (L - d + .011, 0, z), (1, 0, 0), pitch=.018)
-            for x in np.linspace(d + .06, L - d - .06, max(3, round((L - 2 * d) / .55) + 1)):
+            S.union(m, (L - c + .011, 0, z), (1, 0, 0), pitch=.018)
+            for x in np.linspace(d + .06, L - c - .06, max(3, round((L - c - d) / .55) + 1)):
                 S.saddle(m, x, 0, z, .046, (0, 0, h / 2 - z), .026)
         else:
             S.under_bar(m, d, L - d, (1 if y > 0 else -1) * w / 2, y, 0.0)
@@ -271,9 +271,10 @@ def base(m, v, P):
         m.box(F[0] - .05, A[0] + .12, (y1 - y0) / 2, z0, A[1] + .07, (y0 + y1) / 2)
         if m.near:
             root = way_up(P, v.ring[2])["root"]                                 # on the front of the mast's web
-            m.add(rbox("UNION BRACKET", "zinc", (.044, .060, .008), (root[0] - .002, root[1], root[2]), .002, 1))
+            xw = A[0] + .130
+            m.add(rbox("UNION BRACKET", "zinc", (root[0] + .020 - xw, .060, .008), ((root[0] + .020 + xw) / 2, root[1], root[2]), .002, 1))
             S.union(m, root, (0, 0, 1), .008, pitch=.018)
-            S.pair(m, [(root[0], root[1], root[2] - .012), (root[0], root[1], z0 + .10), (root[0] + .03, root[1], z0 + .012)], bend=.03, pitch=.018)
+            S.pair(m, [(root[0], root[1], root[2] - .012), (root[0], root[1], z0 + .10), (root[0] - .06, root[1], z0 + .008)], bend=.03, pitch=.018)
         return
     o = hull([(*A, .075), (*B, .065), (A[0] - .16, z0 + .03, .03), (A[0] + .22, z0 + .03, .03)], n)
     for y in (y0, y1):

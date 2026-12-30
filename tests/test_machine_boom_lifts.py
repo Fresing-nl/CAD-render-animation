@@ -106,8 +106,10 @@ def test_the_basket_stays_level_and_the_cylinders_follow(size):
         s = lay.rig.solve(pose)
         for r in lay.rig.rams:
             long[r.id].append(float(np.linalg.norm(np.array(s.at(*r.a)) - np.array(s.at(*r.b)))))
+    tubes = {r.id: len(lay.rig.tubes(r)) - 1 for r in lay.rig.rams}
     for i, d in long.items():
-        assert max(d) / min(d) < 1.90, i                         # one stroke: a rod no longer than its tube
+        assert tubes[i] == 1 or i == "extend", i                   # only the long one inside a boom has tubes in tubes
+        assert max(d) / min(d) < 1 + .90 * tubes[i], i             # each stroke: a tube no longer than the one it comes out of
     for a in lay.axles:
         assert a.r * .985 == pytest.approx(a.r, abs=.02)
 
