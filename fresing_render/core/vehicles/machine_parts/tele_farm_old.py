@@ -21,6 +21,14 @@ def ys(v):
 TOWER = [(.40, .46), (.45, .72), (.38, .90), (-.70, .98), (-1.75, 1.16), (-2.12, 1.40), (-2.76, 2.10), (-2.90, 2.185), (-3.06, 2.185), (-3.18, 2.06), (-3.26, 1.30), (-3.26, .60), (-2.86, .54), (-.60, .46)]
 
 
+HOOD = [(-.74, .76), (-.70, 1.20), (-.77, 1.26), (-1.78, 1.455), (-1.90, 1.40), (-1.90, .76)]
+
+
+def spot(v):
+    """Where something may stand on the hood."""
+    return S.spot(fit(v), HOOD, -1.40, .32 - v.width / 2, ys(v)[1] - .02)
+
+
 @drawn("body", limits=S.MOST["body"])
 def farm_old(m, v):
     """The tower, the weight, the engine's box, tank and steps, four mudguards."""
@@ -37,7 +45,7 @@ def farm_old(m, v):
     S._box(m, "COUNTERWEIGHT", "body", [(smooth(back, [.01, .03, .08, .08, .08, .05], .035), SIDE, -3, 3, 0), (smooth(plan, [.01, .10, .10, .10, .10, .01], .04), TOP, 0, 4, 0)], .022)
     S.tail_lamps(m, (q.x(-3.452), w - .56, q.z(.90)), w=.24, h=.10)
     # ---- the engine: a folded box, higher at the back, a tub in grey under it
-    hood = q([(-.74, .76), (-.70, 1.20), (-.77, 1.26), (-1.78, 1.455), (-1.90, 1.40), (-1.90, .76)])
+    hood = q(HOOD)
     sec = [(yr - .002, q.z(.7)), (yr - .002, q.z(1.52)), (-w + .30, q.z(1.52)), (-w + .115, q.z(1.35)), (-w + .100, q.z(.7))]
     S._box(m, "ENGINE HOOD", "body", [(smooth(hood, [.02, .04, .05, .05, .04, .02], .03), SIDE, -3, 3, 0), (smooth(sec, [.002, .002, .06, .06, .01], .03), S.FRONT, -9, 3, 0)], .018)
     tub = q([(-.80, .47), (-.775, .752), (-1.86, .752), (-1.83, .47)])

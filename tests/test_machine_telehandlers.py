@@ -34,6 +34,18 @@ def lay(i, **choices):
     return F.FRAME.layout(V.change(sp, **{k: max(moves[k].lo, min(moves[k].hi, v)) for k, v in choices.items() if k in moves}))
 
 
+def on_top(p, x, y):
+    """How high the part is at x, y."""
+    A, B, C = (p.V[p.T[:, k]] for k in range(3))
+    d = (B[:, 1] - C[:, 1]) * (A[:, 0] - C[:, 0]) + (C[:, 0] - B[:, 0]) * (A[:, 1] - C[:, 1])
+    ok = np.abs(d) > 1e-12
+    A, B, C, d = A[ok], B[ok], C[ok], d[ok]
+    u = ((B[:, 1] - C[:, 1]) * (x - C[:, 0]) + (C[:, 0] - B[:, 0]) * (y - C[:, 1])) / d
+    v = ((C[:, 1] - A[:, 1]) * (x - C[:, 0]) + (A[:, 0] - C[:, 0]) * (y - C[:, 1])) / d
+    has = (u >= 0) & (v >= 0) & (u + v <= 1)
+    return float((u * A[:, 2] + v * B[:, 2] + (1 - u - v) * C[:, 2])[has].max(initial=0.0))
+
+
 def loose(q):
     return [a for a in H.loose(q) if a[0] != "BEACON FOOT / BEACON"]
 
@@ -59,6 +71,51 @@ def test_the_size_holds_what_is_drawn(i, size):
     q = lay(i, size=size, things=[])
     s, P = q.size(), [p for pc in q.pieces() if pc.kind in ("body", "cab") for p in M.placed(M.model_of(pc, "near", False, F.BUDGET), pc).parts]
     assert min(p.V[:, 0].min() for p in P) > s.rear - .005 and s.height - .035 < max(p.V[:, 2].max() for p in P) < s.height + .008
+
+
+def on_the_hood(i, size, **own):
+    """The machine with everything small standing on its hood: its driver's place has no room on the roof."""
+    place = F.FRAME.layout(STARTS[i][1]).has["place"]
+    was = place.mounts
+    object.__setattr__(place, "mounts", lambda v: {n: m for n, m in was(v).items() if not n.startswith("roof")})
+    try:
+        return F.FRAME.layout({**V.change(STARTS[i][1], size=size), **own})
+    finally:
+        object.__setattr__(place, "mounts", was)
+
+
+@SIZES
+def test_what_stands_on_the_hood_stands_on_it(i, size):
+    """The smallest and the largest that this size may be: just in the skin of the hood, over all of the place's width."""
+    n = dict(lay(i, size=size).facts["n"])
+    for a, b, c in ((.89, .89, .94), (1.11, 1.11, 1.06)):
+        q = on_the_hood(i, size, things=["beacon"], wheelbase=round(n["wheelbase"] * a, 2), width=round(n["width"] * b, 2), top=round(n["top"] * c, 2))
+        assert "beacon" in {pc.module.id for pc in q.pieces()}, [t.text for t in q.clashes]
+        mt, body = q.plan.mounts["hood"], next(pc for pc in q.pieces() if pc.kind == "body")
+        P = [p for p in M.placed(M.model_of(body, "light", False, F.BUDGET), body).parts if p.name in ("ENGINE HOOD", "BONNET")]
+        assert mt.half > .08
+        for y in (-mt.half, 0.0, mt.half):
+            for x in (-.05, .05):
+                top = max(on_top(p, mt.at[0] + x, mt.at[1] + y) for p in P)
+                assert -.008 < top - mt.at[2] < .018, (a, b, c, x, y, round(top - mt.at[2], 4))
+
+
+OWN_SIZES = [("compact_6m", "2_5", dict(width=2.05)), ("compact_4m", "1_8", dict(width=1.38, to_steer=15.0)), ("heavy_23t", "23", dict(coupler="quick")), ("heavy_23t", "30", dict(coupler="quick", tool="pipe_grab"))]
+
+
+@pytest.mark.parametrize("i, size, own", OWN_SIZES)
+def test_own_sizes_hold_together(i, size, own):
+    """A wide one's step, a narrow one's pedals and boom pin, the lock's sign and the grab's posts on a wide carriage."""
+    q = F.FRAME.layout({**V.change(STARTS[i][1], size=size), **own})
+    assert q.clashes == [] and H.hits(q) == [] and loose(q) == []
+
+
+@pytest.mark.parametrize("i", MINE)
+def test_the_small_things_hang_on_the_hood(i):
+    for things in (["beacon", "tail"], ["work_rear"], ["camera"]):
+        q = on_the_hood(i, STARTS[i][1].get("size"), things=things)
+        assert {*things} <= {pc.module.id for pc in q.pieces()}, [c.text for c in q.clashes]
+        assert loose(q) == [] and H.hits(q) == [], (things, [c.text for c in q.clashes])
 
 
 NARROWEST = [("compact_4m", "1_8", 1.40, 1.72), ("compact_6m", "2_5", 1.65, 2.15), ("compact_6m", "3", 1.78, 2.05), ("farm_7m", "3_1", 1.97, 2.45), ("farm_9m", "3_8", 2.08, 2.45), ("farm_old_6m", "2_5", 2.08, 2.26), ("heavy_23t", "23", 2.35, 3.65), ("heavy_23t", "23", 2.35, 3.23),

@@ -53,6 +53,12 @@ class Fit:
         return [(self.x(x), self.z(z)) for x, z in P]
 
 
+def spot(q, line, x, y0, y1):
+    """The place on a hood where small things stand: at ``x`` of its drawing, just in its skin; between ``y0`` and ``y1`` it is flat. (x, y, z), half of its width."""
+    z = max(a[1] + (x - a[0]) * (b[1] - a[1]) / (b[0] - a[0]) for a, b in zip(line, line[1:] + line[:1]) if min(a[0], b[0]) <= x <= max(a[0], b[0]) and a[0] != b[0])
+    return (q.x(x), (y0 + y1) / 2, q.z(z) - .006), (y1 - y0) / 2
+
+
 def flowing(P, r, even):
     """A closed outline whose bend rises and falls evenly (as ``telehandler_site.flowing``, its points twice as close): the way it goes, along the line, without
     everything shorter than ``even``."""
@@ -107,6 +113,8 @@ def frame(m, v, outline, rounds, back=None, belly=(.0, -1.0, .3, .5), t=.024, tu
             m.add(side("BOOM PIN PLATE", mat, circle(hx, hz, R * 1.35, 36 if m.close else 18), hy + q * (s + t - .002), hy + q * (s + t + .014), .004))
             m.add(turned("BOOM PIN BUSH", "blackpaint", [(R * .50, 0), (R * .50, .012), (R * .86, .012), (R * .90, .007), (R * .90, 0)], 32).moved(np.diag([1, q, 1.0]), (hx, hy + q * (s + t + .013), hz)),
                   revolve("BOOM PIN", "greased", [(0, .018), (R * .36, .018), (R * .44, .012), (R * .48, .003), (R * .48, 0)], 28 if m.close else 12, "y").moved(np.diag([1, q, 1.0]), (hx, hy + q * (s + t + .013), hz)))
+            if gap > .05:                                                # the pin runs in a ring where the plates stand wide
+                m.add(revolve("BOOM PIN SPACER", "blackpaint", [(R * .60, s - gap + .040), (R * .85, s - gap + .040), (R * .85, s + .002), (R * .60, s + .002)], 28 if m.close else 14, "y", closed=True).moved(np.diag([1, q, 1.0]), (hx, hy, hz)))
     m.parts = [_right_way(p) for p in m.parts]
     x0, x1, z0, z1 = belly
     ya, yb = max(hy - s - .002, -v.clear + .025), min(hy + s + .002, v.clear - .025)
@@ -125,7 +133,7 @@ def frame(m, v, outline, rounds, back=None, belly=(.0, -1.0, .3, .5), t=.024, tu
 
 def _right_way(p):
     """A mirrored piece's triangles face out again."""
-    if not len(p.T) or p.name not in ("BOOM PIN BUSH", "BOOM PIN"):
+    if not len(p.T) or p.name not in ("BOOM PIN BUSH", "BOOM PIN", "BOOM PIN SPACER"):
         return p
     A = p.V[p.T]
     g = np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0])
@@ -377,9 +385,9 @@ def cab(m, v, c: Cabin):
     m.box(min(x) + .1, max(x) - .15, (c.y1 - c.y0) / 2, min(q[1] for q in c.line), max(q[1] for q in c.line), c.mid)
 
 
-def driver(m, c: Cabin, floor, at, wheel, dash, k=1.0, stick=True):
+def driver(m, c: Cabin, floor, at, wheel, dash, k=1.0, stick=True, feet=0.0):
     """Floor, seat, steering wheel, dash and the console with the boom's lever. ``at`` = x of the seat, z of its foot; ``wheel`` = x, z of the wheel's middle;
-    ``dash`` = the board's side view."""
+    ``dash`` = the board's side view; ``feet`` = how far the pedals stand beside the wheel, to the inside."""
     y = c.mid - .01
     x0, x1 = floor[0], floor[1]
     w = (c.y1 - c.y0) / 2 - .058
@@ -393,7 +401,7 @@ def driver(m, c: Cabin, floor, at, wheel, dash, k=1.0, stick=True):
     m.add(poured("DASH", "plastic", d, .013 if m.close else .02, tol=2, even=4))
     x, z = wheel
     m.add(slab("CLOCKS", "gloss", rect(-.10, -.045, .10, .045, .012, 4), FLAT, 0, .004, .001).moved(*_facing((x + .235, y, z - .09), (-.80, 0, .60)))) if m.close else None
-    m.add(pedals((x + .16, y, floor[2] + .012)))
+    m.add(pedals((x + .16, y - feet, floor[2] + .012)))
     if stick:
         xs, yb = at[0] + .20, c.y0 + .040
         m.add(poured("CONSOLE", "plastic", ext(smooth([(xs + .16, floor[2] + .01), (xs + .18, at[1] + .22 * k), (xs + .10, at[1] + .31 * k), (xs - .40, at[1] + .30 * k), (xs - .40, floor[2] + .01)], [.02, .06, .05, .03, .02], .014), SIDE, yb, yb + .105, .018), .012, tol=2, even=4))
@@ -564,6 +572,11 @@ def small_fit(v):
 SMALL_TOP = [(-1.225, .80), (-1.262, 1.322), (-1.423, 1.338), (-1.755, 1.357), (-2.136, 1.314), (-2.361, 1.206), (-2.459, 1.050), (-2.500, .960), (-2.500, .80)]
 
 
+def small_spot(v):
+    """Where something may stand on the bonnet."""
+    return spot(small_fit(v), SMALL_TOP, -1.70, v.arm[1] + v.arm_wide / 2 + .11, v.width / 2 - .20)
+
+
 @drawn("body", limits=MOST["body"])
 def small_rear(m, v):
     """The frame, the round bonnet over the engine, the low box on the right, the bumper that runs round the back, guards over the wheels."""
@@ -657,10 +670,18 @@ def side_fit(v):
     return Fit(v, 2.39, .40, -2.995, 1.899)
 
 
+SIDE_HOOD = [(-.47, .30), (-.44, .78), (-.50, 1.00), (-.66, 1.12), (-1.20, 1.165), (-2.10, 1.165), (-2.46, 1.10), (-2.60, .98), (-2.60, .885), (-2.08, .885), (-1.955, .68), (-1.86, .30)]
+
+
 def side_ys(v):
     """Where the frame's plates end beside the boom: left, right."""
     s = v.arm_wide / 2 + .034 + .020
     return v.arm[1] + s, v.arm[1] - s
+
+
+def side_spot(v):
+    """Where something may stand on the hood beside the boom."""
+    return spot(side_fit(v), SIDE_HOOD, -1.98, .195 - v.width / 2, side_ys(v)[1] - .01)
 
 
 @drawn("body", limits=MOST["body"])
@@ -673,7 +694,7 @@ def small_side(m, v):
     tail = q([(-1.955, .64), (-1.967, 1.150), (-2.30, 1.185), (-2.814, 1.226), (-2.950, 1.222), (-2.985, 1.16), (-2.985, .62), (-2.915, .37), (-2.80, .335), (-2.60, .36), (-2.30, .50)])
     tail_box(m, v, tail, [.05, .06, .6, .3, .05, .08, .12, .08, .06, .1, .1], yl + .004, yr - .004, v.arm_wide / 2 + .032, q.z(.52), hx - .20, .11)
     # ---- the engine: a tub under a round hood, over the right rear wheel at its back
-    side_ = q([(-.47, .30), (-.44, .78), (-.50, 1.00), (-.66, 1.12), (-1.20, 1.165), (-2.10, 1.165), (-2.46, 1.10), (-2.60, .98), (-2.60, .885), (-2.08, .885), (-1.955, .68), (-1.86, .30)])
+    side_ = q(SIDE_HOOD)
     sec = [(yr - .002, q.z(.25)), (yr - .002, q.z(1.20)), (-w + .20, q.z(1.20)), (-w + .055, q.z(1.10)), (-w + .012, q.z(.92)), (-w + .012, q.z(.42)), (-w + .06, q.z(.25))]
     pod(m, v, side_, [.05, .12, .14, .16, .5, .5, .16, .06, .03, .10, .14, .06], sec, [.004, .004, .12, .12, .16, .10, .06], split=q([(-.2, .735), (-1.60, .735), (-1.80, .93), (-2.9, .93)]),
         grille=(q.x(-1.12), -w + .010, q.z(.60), .52, .19, 7), handle=(q.x(-1.15), -w + .012, q.z(.83)))
@@ -691,7 +712,7 @@ def small_side(m, v):
         F = np.stack([[.76, 0, .65], [-.65, 0, .76], [0, -1.0, 0]], 1)
         m.add(turned("TANK CAP", "black", [(0, .050), (.034, .050), (.040, .044), (.042, .012), (.036, .008), (.036, -.03), (0, -.03)], 28).moved(F, (x, w - .20, z)))
         step = q([(-.80, .240), (-1.50, .240), (-1.50, .222), (-.82, .222)])
-        m.add(slab("STEP", "blackpaint", soft(step, .006), SIDE, w - .30, w - .055, .004), *(rbox("STEP STAY", "blackpaint", (.05, .30, .012), (x, w - .44, q.z(.246)), .003, 1) for x in (q.x(-.95), q.x(-1.35))))
+        m.add(slab("STEP", "blackpaint", rounded(step, .004, 3), SIDE, w - .30, w - .055, .004), *(rbox("STEP STAY", "blackpaint", (.05, w - .28 - yl, .012), (x, (w - .28 + yl) / 2, q.z(.24) + .001), .003, 1) for x in (q.x(-.95), q.x(-1.35))))
     for x, rr, ww, a, b in ((0, v.tyre_r, v.tyre_w, 34, 146), (-v.wheelbase, v.rear_r, v.rear_w, 58, 168)):
         z = q.z(.62)
         fender(m, x, rr, a, b, w - ww - .015, w - .004, .062, stays=((98, [(x - .06, yl - .012, z), (x - .06, yl + .02, 2 * rr + .035)]),) if x > -.1 else ((70, [(q.x(-2.15), yl - .02, 2 * rr + .02), (q.x(-2.15), yl + .04, 2 * rr + .03)]),))
@@ -789,7 +810,7 @@ def small_cab(m, v):
     q, c = small_fit(v), small_cabin(v)
     cab(m, v, c)
     driver(m, c, (q.x(-.52), q.x(-1.10), q.z(.40)), (q.x(-.93), q.z(.62)), (q.x(-.47), q.z(1.20)),
-           (q([(-.06, .92), (-.10, 1.06), (-.24, 1.13), (-.33, 1.09), (-.30, 1.0), (-.34, .90), (-.30, .87)]), [.03, .04, .06, .03, .05, .04, .03]), .84)
+           (q([(-.06, .92), (-.10, 1.06), (-.24, 1.13), (-.33, 1.09), (-.30, 1.0), (-.34, .90), (-.30, .87)]), [.03, .04, .06, .03, .05, .04, .03]), .84, feet=.38 * max(1.56 - v.width, 0.0))
     yy = c.wall(q.z(1.4))
     mirror(m, (q.x(-.08), yy + .16, q.z(1.42)), (-1, -.25, 0), .13, .24, [(q.x(-.12), yy - .012, q.z(1.30)), (q.x(-.06), yy + .10, q.z(1.30)), (q.x(-.05), yy + .16, q.z(1.34)), (q.x(-.05), yy + .16, q.z(1.42))])
     if m.near:
