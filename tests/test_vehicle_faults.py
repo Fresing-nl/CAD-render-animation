@@ -135,3 +135,22 @@ def test_mixer_turns_in_place():
             # Blender gets the axis through JSON, as a list.
             angles = scene.turned(json.loads(json.dumps(d.how)), d.far, f)
             np.testing.assert_allclose(Euler(angles).to_matrix(), R, atol=2e-6)
+
+
+@pytest.mark.parametrize("level,n", [("near", 14), ("light", 8)])
+@pytest.mark.parametrize("axis", "xyz")
+def test_thinning_keeps_both_ends_of_a_turned_part(level, n, axis):
+    from fresing_render.core.vehicles.trains import _look
+
+    # The locomotive aerial has a rounded top and a flat base. Check a moved,
+    # mirrored copy so the test cannot pass by protecting world Z alone.
+    profile = [(0, .105), (.030, .100), (.058, .078), (.078, .040), (.088, 0), (.088, -.05), (0, -.05)]
+    rotation = np.array(Euler((.3, .7, .5)).to_matrix())
+    direction = rotation[:, "xyz".index(axis)] * [1, -1, 1]
+    with kit.at_level(level):
+        p = kit.revolve("DOME", "blackpaint", profile, n, axis).moved(rotation, (1, 2, 3)).mirrored()
+        rail, = _look.thinned([p], 20, level)
+        for q in (rail, kit.thinned(p, .2), kit.thinned(rail, .6)):
+            assert 0 < len(q.T) < len(p.T)
+            before, after = p.V @ direction, q.V @ direction
+            np.testing.assert_allclose([after.min(), after.max()], [before.min(), before.max()], atol=1e-7, rtol=0)

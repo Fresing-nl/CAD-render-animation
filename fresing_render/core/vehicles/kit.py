@@ -173,13 +173,25 @@ class Part:
     lamp: str = ""                           # "dipped:lens": the lamp it belongs to and its role there (core.lamps.ROLES)
     zone: int = 0                            # paint: 0 = the cab, 1 = the body behind it, 2 = its rear (hatching), 3 = a crane, 4 = a drum or tank in a colour of its own, 5 = its second colour, 6 = the working part
     uv: np.ndarray | None = None             # per point, only the number plate: 0 … 1 across and up
+    spin_axis: tuple = ()                    # capped surface of revolution, for thinning after placement
 
     def moved(self, R=None, t=(0, 0, 0), name=None, node=None):
         R = np.eye(3) if R is None else np.asarray(R, float)
         V, N, T = self.V @ R.T + np.asarray(t, float), self.N @ R.T, self.T
         if np.linalg.det(R) < 0:
             T = T[:, ::-1]
-        return Part(name or self.name, self.mat, V, T, N, node or self.node, self.lamp, self.zone, self.uv)
+        axis = tuple(R @ self.spin_axis) if self.spin_axis else ()
+        return Part(name or self.name, self.mat, V, T, N, node or self.node, self.lamp, self.zone, self.uv, axis)
+
+    def end_rings(self, vertices):
+        """A point on an end ring may go onto another on that ring, never down the slope. A pole stays put."""
+        if not self.spin_axis or not len(vertices):
+            return ()
+        along = vertices @ self.spin_axis
+        ends = np.zeros(len(vertices), np.int8)
+        ends[along <= along.min() + 1e-7] = -1
+        ends[along >= along.max() - 1e-7] = 1
+        return tuple(ends.tolist())
 
     def mirrored(self, node=None, name=None):
         """The same on the other side (y -> -y); a left lamp's face becomes the right one's."""
@@ -587,7 +599,7 @@ def _normals(V, T):
     return np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
 
 
-def decimate(V, T, want, rounds=60, shine=None, until=0.0, turn=-1.0, smear=0.0, rim_least=0.0):
+def decimate(V, T, want, rounds=60, shine=None, until=0.0, turn=-1.0, smear=0.0, rim_least=0.0, rings=()):
     """About ``want`` triangles, the flat places thinned first (quadric edge collapse, many far-apart edges at once). A
     border keeps its line (points on a straight stretch of it go); no triangle turns over; points are left out, never moved.
     ``shine`` = (normal of every point, metres): how far the normals turn away from the full shape's counts too, as that many metres a radian (quadrics of
@@ -598,6 +610,7 @@ def decimate(V, T, want, rounds=60, shine=None, until=0.0, turn=-1.0, smear=0.0,
     draw its light far into the flat field beside it. ``rim_least`` = metres: a border's pieces weigh as if they were at least this long."""
     V, T = np.asarray(V, float), np.asarray(T, np.int64).copy()
     n = len(V)
+    ends = np.asarray(rings)
     fn = _normals(V, T)
     ar = np.linalg.norm(fn, axis=1)
     pl = np.concatenate([fn, -np.einsum("ij,ij->i", fn, V[T[:, 0]])[:, None]], 1) / np.maximum(ar, 1e-15)[:, None]
@@ -657,6 +670,9 @@ def decimate(V, T, want, rounds=60, shine=None, until=0.0, turn=-1.0, smear=0.0,
         if until:
             cost /= np.sqrt(area[E[:, 0]] + area[E[:, 1]] + 1e-9)[:, None]
         cost[(rim[E] > 0) & ~((cnt == 1)[:, None] & (rim[E] == 2))] = np.inf          # a border point only along its border
+        if ends.size:
+            pair = ends[E]
+            cost[(pair != 0) & (pair != pair[:, ::-1])] = np.inf
         if turn > -1:
             over = np.einsum("ij,ij->i", NN[E[:, 0]], NN[E[:, 1]]) < turn
             cost[over] = np.inf
@@ -768,7 +784,10 @@ def revolve(name, mat, prof, n=48, axis="y", angle=30.0, node="body", closed=Fal
     elif axis == "z":
         V = V[:, [0, 2, 1]] * [1, -1, 1]
     V, T = weld(V, T, 1e-7)
-    return part(name, mat, V, T, angle, node)
+    p = part(name, mat, V, T, angle, node)
+    if not closed and P[0, 0] == P[-1, 0] == 0:
+        p.spin_axis = {"x": (1, 0, 0), "y": (0, 1, 0), "z": (0, 0, 1)}[axis]
+    return p
 
 
 def rbox(name, mat, size, at=(0, 0, 0), r=0.01, seg=2, node="body", taper=None):
@@ -901,9 +920,9 @@ def manifold(p: Part):
 def thinned(p: Part, ratio, angle=35):
     """A finished shape with fewer triangles, its shine taken from the full one."""
     V, T = weld(p.V, p.T, 1e-6)
-    V, T = decimate(V, T, int(ratio * len(T)))
+    V, T = decimate(V, T, int(ratio * len(T)), rings=p.end_rings(V))
     q = part(p.name, p.mat, V, T, angle, p.node)
-    q.lamp, q.zone = p.lamp, p.zone
+    q.lamp, q.zone, q.spin_axis = p.lamp, p.zone, p.spin_axis
     near = BVHTree.FromPolygons(p.V.tolist(), p.T.tolist()).find_nearest
     t = p.T[[near(v)[2] for v in q.V.tolist()]]
     w = 1 / (np.linalg.norm(p.V[t] - q.V[:, None], axis=2) + 1e-6)

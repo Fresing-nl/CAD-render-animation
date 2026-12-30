@@ -60,7 +60,7 @@ def within(parts, limit, drop=()):
     least = next((n for n in (120, 60, 24) if sum(q - n for q in sizes if q > n) * .55 > triangles(parts) - limit), 12)
     for p in parts:
         fixed = len(p.T) <= least or p.uv is not None or (getattr(p, "even", False) or p.name.startswith(KEEP + KEEP_CLOSE * M.close())) and M.DETAIL[0] != "light"
-        todo.append((p, None if fixed else coarse.once(seen, p.V, cab_kit._one(p.V)[p.T], np.zeros(len(p.T), int), first, last, grow=1.7)))
+        todo.append((p, None if fixed else coarse.once(seen, p.V, cab_kit._one(p.V)[p.T], np.zeros(len(p.T), int), first, last, grow=1.7, rings=p.end_rings(p.V))))
     off = first
     while sum(len(p.T) if k is None else len(coarse.pick(k, off, whole=True)[2]) for p, k in todo) > limit and off < 2.5 * last:
         off *= 1.07
@@ -72,7 +72,7 @@ def within(parts, limit, drop=()):
                 if not len(F):
                     continue
                 q = M.part(p.name, p.mat, P, F, 40, p.node)
-                q.lamp, q.zone = p.lamp, p.zone
+                q.lamp, q.zone, q.spin_axis = p.lamp, p.zone, p.spin_axis
                 p = q
         out.append(p)
     return out
