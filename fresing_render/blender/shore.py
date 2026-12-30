@@ -656,6 +656,9 @@ class Shade:
     def foam(self, co, time):
         """White water 0 … 1 in the picture: the boiling front, the net of foam it leaves, the rim on the sand."""
         b = self.b
+        if self.about.get("calm"):
+            self.thick = self.lumps = none = b.math("MULTIPLY", self.rim, 0.0)
+            return none
         roll = self._noise(b.comb(b.math("MULTIPLY", self.ahead, 0.7), self.along, 0.0), 1.1, 5.0,
                            b.math("MULTIPLY", time, 0.9))
         front = b.ramp(b.math("MULTIPLY_ADD", b.math("SUBTRACT", roll, 0.5), 1.5, self.roller), 0.22, 0.55, smooth=True)
@@ -810,7 +813,13 @@ def about(scene) -> str:
         mat = ob.data.materials[0] if ob is not None and ob.data.materials else None
         return str(mat.get("fr_shore", "")) if mat is not None else ""
     return json.dumps({"v": VERSION, "rect": [round(v, 3) for v in rect(info)], "short": info["atlas"].short,
-                       "n": len(info["rows"])})
+                       "n": len(info["rows"]), **({"calm": 1} if _calm(scene) else {})})
+
+
+def _calm(scene) -> bool:
+    """A quay's water with the sea's Foam off: no white patches before the wall and on the bank beside it (task 0860h)."""
+    from . import maker_coast
+    return not scene.fresing.sea_foam and "shore" in maker_coast._data(scene)
 
 
 def put_on(scene, sea_ob, col, root, sea: dict) -> None:

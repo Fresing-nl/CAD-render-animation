@@ -467,7 +467,14 @@ def _machine(scene) -> tuple | None:
 
 def _things(scene) -> list:
     from . import surroundings as SU
-    return [ob for ob in SU.props(scene) if ob.get(MINE)]
+    return [ob for ob in SU.props(scene) if ob.get(MINE)] + _driven_in(scene)
+
+
+def _driven_in(scene) -> list:
+    """The vehicles and the ship of the area (their top objects): they are no props."""
+    from . import boats, vehicles
+    own = [vehicles._collection(scene), boats._collection(scene)] if bpy.data.collections else []
+    return [ob for c in own for ob in c.objects if ob.get(MINE) and ob.parent is None]
 
 
 def _marks(scene) -> dict:
@@ -558,8 +565,17 @@ def _clear(scene, keep_workshop: bool) -> None:
     from . import maker_car_park, maker_workshop as MW
     r = record(scene) or {}
     _clear_plants(scene)
-    for ob in _things(scene):
-        _drop(ob)
+    from . import boats, maker_area_use, vehicles, yard_goods
+    out = _driven_in(scene)
+    ships = [ob for ob in out if ob.get(maker_area_use.BOAT)]
+    for ob in ships:
+        boats.remove(scene, ob)
+    if len(out) > len(ships):
+        vehicles.remove(scene, *[ob for ob in out if ob not in ships], shapes=False)
+    obs = _things(scene)
+    shapes = {ob.data for ob in obs if ob.data is not None}
+    bpy.data.batch_remove(obs)                             # (one by one each of them looks through the whole project)
+    bpy.data.batch_remove([me for me in shapes if me.users == 0 and not me.get(yard_goods.STAMP)])     # (the next place shows many of them again)
     for pid in r.get("parks", []):
         if maker_car_park.park(scene, pid) is not None:
             maker_car_park.remove(scene, pid)
@@ -590,18 +606,31 @@ def _box_of(scene, machine, keep: bool) -> tuple:
     return (rect[2] - rect[0], rect[3] - rect[1]), ((rect[0] + rect[2]) / 2, (rect[1] + rect[3]) / 2), z
 
 
-def generate(scene, kind: str, size: str, number: int, fixed: dict | None = None, keep_workshop: bool = False, rules: int = G.RULES) -> dict:
-    """The area round the machine: {"said": words, "left_out": …}. Everything of the last one goes, what the user has and
-    ``keep_workshop`` names stays. Nothing is changed when it cannot be made (``AreaGenError``)."""
-    from . import maker_car_park, maker_coast, maker_roads, maker_scatter as MS, maker_workshop as MW
-    t0 = time.perf_counter()
+_NEXT: dict = {"key": None, "plan": None}
+
+
+def planned(scene, kind: str, size: str, number: int, fixed=None, keep_workshop: bool = False, rules: int = G.RULES) -> tuple:
+    """(the plan ``generate`` would lay out now, the middle of the machine's place, its height). The last one is kept: the vehicles' shapes are
+    asked for before the place is made."""
     was = record(scene)
-    machine = _machine(scene)
-    box, at, z = _box_of(scene, machine, keep_workshop)
+    box, at, z = _box_of(scene, _machine(scene), keep_workshop)
     if at is None:
         at, z = (was["at"][:2], was["at"][2]) if was is not None else ((0.0, 0.0), 0.0)
     spot = G.spot_for(size, box)
-    plan = G.make(kind, size, number, spot, fixed, rules)
+    key = json.dumps([kind, size, number, spot, fixed or {}, rules])
+    if _NEXT["key"] != key:
+        _NEXT.update(plan=G.make(kind, size, number, spot, fixed, rules), key=key)
+    plan = _NEXT["plan"]
+    return G.Plan(json.loads(json.dumps(plan.data)), list(plan.left_out)), at, z
+
+
+def generate(scene, kind: str, size: str, number: int, fixed: dict | None = None, keep_workshop: bool = False, rules: int = G.RULES) -> dict:
+    """The area round the machine: {"said": words, "left_out": …}. Everything of the last one goes, what the user has and
+    ``keep_workshop`` names stays. Nothing is changed when it cannot be made (``AreaGenError``)."""
+    from . import maker_area_use, maker_car_park, maker_coast, maker_roads, maker_scatter as MS, maker_workshop as MW, vehicles, yard_goods
+    t0 = time.perf_counter()
+    was = record(scene)
+    plan, at, z = planned(scene, kind, size, number, fixed, keep_workshop, rules)
     p = plan.data
     place = (round(float(at[0]), 4), round(float(at[1]), 4), round(float(z), 6))
     b = G.build(p, place, workshop=False)
@@ -662,6 +691,9 @@ def generate(scene, kind: str, size: str, number: int, fixed: dict | None = None
     if b.shore is not None:
         maker_coast.take_shore(scene, b.shore, sea_was)
     TIMES["things"] = time.perf_counter() - t1
+    TIMES.update(maker_area_use.put(scene, p, place, _ground_at(scene, kind, place)))
+    yard_goods.tidy()
+    vehicles.tidy()
     coll = MT.collection(scene)
     rec = {"rules": rules, "kind": kind, "size": size, "number": number, "fixed": p["fixed"], "own": bool(keep_workshop), "at": list(place),
            "spot": p["spot"], "buildings": built if p["halls"] else [], "parks": parks}
@@ -778,6 +810,14 @@ def _put_things(scene, rows) -> None:
         ob.location = (q["x"], q["y"], q["z"])
         ob.rotation_euler = (0.0, 0.0, math.radians(q["turn"]))
         ob.hide_render = ob.hide_viewport = not show
+
+
+def _ground_at(scene, kind: str, at):
+    """z(x, y) of what one stands on there: the slab is level, a field's gravel lies on its ground."""
+    if kind != "field":
+        return lambda x, y: np.full(np.shape(x), at[2] + G.TOP)
+    t = MT.current(scene)
+    return lambda x, y: np.array([t.height(float(a), float(b)) for a, b in zip(np.ravel(x), np.ravel(y))])
 
 
 def words(scene, out: dict) -> str:

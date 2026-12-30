@@ -24,6 +24,6 @@ stop("maker_area", LOOK, "maker_area", "A generated yard",
      "The orange test crane stands on a fenced concrete yard that one button made: a hall, a store, containers, light masts, a gate on "
      "the road, a gravel car park and trees outside. Open Fresing > Surroundings maker…, tab Outdoor, and press Generate a yard, quay "
      "or field…. Press Again: another yard stands round the crane, and the crane stays where it is; Back brings this one back. Click Quay "
-     "and press Generate: the crane stands on a quay by the sea. In step 10 Surfaces, quays, fences pick the fence and change "
+     "and press Generate: the crane stands on a quay by the sea. In step 11 Surfaces, quays, fences pick the fence and change "
      "Mesh to Steel pales. Ctrl+Z takes one step back at a time.",
      where="Fresing > Surroundings maker… (Outdoor, Generate a yard, quay or field…)", since="next", check=_check, models=ALL, order=298.8)

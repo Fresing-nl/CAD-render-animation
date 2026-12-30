@@ -70,6 +70,7 @@ def generate(layout, context) -> None:
             cell.template_icon(icon_value=icon, scale=TILE)
         cell.operator("fresing.area_kind", text=SHORT[k], depress=OA.FORM["kind"] == k).kind = k
     col.row(align=True).prop(mk, "area_size", expand=True)
+    col.prop(mk, "area_busy", slider=True)
     inner = fold(col, "FRESING_FOLD_maker_area", "Hold what matters", state=OA.held_words())
     if inner is not None:
         c = inner.column(align=False)

@@ -12,12 +12,16 @@ import math
 import numpy as np
 import pytest
 
+pytest.importorskip("bpy")                                 # (the things' shapes and the vehicles' use its vectors)
+
 from fresing_render.core import area_gen as G
 from fresing_render.core import area_pieces as A
+from fresing_render.core import area_work as WK
 from fresing_render.core import roads as R
 from fresing_render.core import terrain as T
 from fresing_render.core import workshop as W
 from fresing_render.core import workshop_site as S
+from fresing_render.core import yard_goods as Y
 
 SIZES = ("S", "M", "L")
 
@@ -63,7 +67,7 @@ def test_a_thousand_numbers_are_never_wrong(kind, part):
 
 
 def _sq(t):
-    L, B = {"CONTAINER": G.BOX[:2], "LAMP_MAST": (0.62, 0.62), "PALLET": (1.2, 0.8), "IBC": (1.2, 1.0), "GAS_RACK": (1.1, 0.5)}[t["kind"]]
+    L, B = Y.GOODS[t["good"]].size[:2] if "good" in t else (0.62, 0.62)
     a = math.radians(t["turn"])
     c, s = math.cos(a), math.sin(a)
     return [(t["x"] + c * u * L / 2 - s * v * B / 2, t["y"] + s * u * L / 2 + c * v * B / 2) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
@@ -83,7 +87,7 @@ def test_looked_at_another_way_nothing_stands_where_it_must_not(kind):
     for n in range(2001, 2121):
         d = plan(kind, SIZES[n % 3], n).data
         lx, ly = d["spot"]
-        for t in d["things"]:
+        for t in d["things"] + [g for g in d["goods"] if g["good"] not in Y.FEET and Y.GOODS[g["good"]].family != "ground"]:
             for x, y in _sq(t):
                 assert not (abs(x) < lx / 2 and abs(y) < ly / 2), (n, t)
                 assert not any(_inside([tuple(q) for q in w], x, y) for h in d["halls"] for w in h["ways"]), (n, t)
@@ -92,15 +96,23 @@ def test_looked_at_another_way_nothing_stands_where_it_must_not(kind):
                     assert (y - d["shore"]["y"]) * (1 if d["shore"]["y"] < 0 else -1) > 0, (n, t)
 
 
+BOXES = ("c20", "c40", "reefer", "tank20")
+
+
 def test_what_is_held_comes_whatever_the_number():
     for n in range(1, 40):
         d = plan("yard", "M", n, hall="warehouse", store=False, fence=False, parking=False, containers=0, trees="none").data
         assert d["halls"][0]["kind"] == "warehouse" and len(d["halls"]) == 1 and d["parking"] is None
-        assert not any(s["kind"] == "fence" for s in d["pieces"]) and not any(t["kind"] == "CONTAINER" for t in d["things"])
+        assert not any(s["kind"] == "fence" for s in d["pieces"]) and not any(t["good"] in BOXES for t in d["goods"])
         assert not d["plants"].get("trees")
         assert plan("field", "S", n, pond=False).data["pond"] is None
-    with pytest.raises(G.AreaGenError):
-        plan("yard", "M", 1, containers=99)
+    for kind in G.KINDS:
+        for use in G.uses_for(kind):
+            assert plan(kind, "M", 5, **{"use_" + kind: use}).data["use"] == use
+    assert plan("quay", "M", 5, ship=False).data["ship"] is None and plan("quay", "M", 5, ship=True).data["ship"]
+    for bad in ({"containers": 99}, {"busy": 101}, {"busy": True}, {"use_yard": "farm"}):
+        with pytest.raises(G.AreaGenError):
+            plan("yard", "M", 1, **bad)
     with pytest.raises(G.AreaGenError):
         G.make("yard", "M", 1, rules=G.RULES + 1)
     with pytest.raises(G.AreaGenError):
@@ -136,7 +148,7 @@ def test_built_on_its_ground(kind, size, n):
         assert not [q for q in A.problems(t, s.id) if "outside" in str(q)], s.id
     assert len(S.buildings(b.ws)) == len(p["halls"]) and not [q for q in W.check(b.ws) if q.stops]
     for q in b.things:
-        if q["kind"] == "CONTAINER" and not q["up"]:
+        if q["kind"] == "LAMP_MAST":
             assert abs(q["z"] - float(t.height(q["x"], q["y"]))) < 0.05
 
 
@@ -224,3 +236,85 @@ def test_the_slab_covers_its_outline_and_nothing_else(kind):
         tris = [list(q) for q in AS._ears(ol)]
         assert abs(sum(area(q) for q in tris) - abs(area(ol))) < 0.01, n
         assert all(area(q) > 0 and _inside(ol, sum(p[0] for p in q) / 3, sum(p[1] for p in q) / 3) for q in tris), n
+
+
+# ---- round 2: laid out for work
+
+@pytest.mark.parametrize("kind", G.KINDS)
+def test_quiet_and_busy_are_the_same_place(kind):
+    """The slider changes vehicles and people only, and more of it never means less."""
+    for n in (3, 8, 21):
+        got = [plan(kind, SIZES[n % 3], n, busy=b, **({"ship": True} if kind == "quay" else {})).data for b in (0, 30, 60, 100)]
+        same = [{k: v for k, v in d.items() if k not in ("vehicles", "people", "fixed")} for d in got]
+        assert same[0] == same[1] == same[2] == same[3], n
+        assert not got[0]["vehicles"] and not got[0]["people"]
+        cars, men = [len(d["vehicles"]) for d in got], [len(d["people"]) for d in got]
+        assert cars == sorted(cars) and men == sorted(men) and cars[3] >= 3 and men[3] >= 4, (n, cars, men)
+
+
+@pytest.mark.parametrize("kind", G.KINDS)
+def test_many_different_things_and_none_twice_in_one_pose(kind):
+    seen = set()
+    for n in range(1, 31):
+        d = plan(kind, SIZES[n % 3], n).data
+        seen |= {t["good"] for t in d["goods"]}
+        stands = [(t["good"], t["seed"], round(t["turn"]), t["look"]) for t in d["goods"]
+                  if not t["z"] and Y.GOODS[t["good"]].family not in ("ground", "containers", "quay", "site", "waste") and Y.GOODS[t["good"]].seeds > 1]
+        most = max((stands.count(q) for q in set(stands)), default=0)
+        assert most <= 6, (n, max(set(stands), key=stands.count), most)
+    assert len(seen) >= 60, len(seen)
+
+
+def test_the_uses_look_different():
+    stored = {i for row in WK.POOLS.values() for i in row}
+    for kind in G.KINDS:
+        sets = [stored & {t["good"] for n in (4, 9) for t in plan(kind, "M", n, **{"use_" + kind: u}).data["goods"]} for u in G.uses_for(kind)]
+        for i, a in enumerate(sets):
+            for b in sets[:i]:
+                assert len(a & b) <= 0.8 * min(len(a), len(b)), (kind, a & b)
+
+
+@pytest.mark.parametrize("kind", G.KINDS)
+def test_a_truck_with_its_trailer_drives_in_round_and_out(kind):
+    """The way of 0884b's swept path: a trailer drawn step by step behind its truck, at its own axles, meets nothing."""
+    for n in range(1, 13):
+        d = plan(kind, SIZES[n % 3], n).data
+        solid = [q for what, q, a, b in G.standing(d) if b > 0.03 and a < 4.0] + [[tuple(q) for q in h["box"]] for h in d["halls"]]
+        lo, hi = np.array([np.min(q, 0) for q in solid]), np.array([np.max(q, 0) for q in solid])
+        for way in d["ways"]:
+            P = np.array(way)
+            s = np.r_[0.0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]
+            at = np.arange(0.0, s[-1], 0.25)
+            X = np.stack([np.interp(at, s, P[:, 0]), np.interp(at, s, P[:, 1])], 1)
+            h = np.arctan2(P[1, 1] - P[0, 1], P[1, 0] - P[0, 0])
+            u = np.array([math.cos(h), math.sin(h)])
+            rear, tail = X[0] - 3.8 * u, X[0] - 3.2 * u - 7.7 * u
+            for k, x in enumerate(X):
+                e = (x - rear) / np.linalg.norm(x - rear)
+                rear = x - 3.8 * e
+                pin = x - 3.2 * e
+                f = (pin - tail) / np.linalg.norm(pin - tail)
+                tail = pin - 7.7 * f
+                if k % 4:
+                    continue
+                for o, w, a, b in ((x, e, 1.55, -5.4), (pin, f, 1.6, -11.9)):
+                    v = np.array([-w[1], w[0]]) * 1.25
+                    q = np.array([o + a * w + v, o + a * w - v, o + b * w - v, o + b * w + v])
+                    for i in np.nonzero((lo < q.max(0)).all(1) & (hi > q.min(0)).all(1))[0]:
+                        assert WK._near(q, solid[i]) > -0.02, (kind, n, k)
+        for x, y, t in d["stands"]:
+            assert any(np.min(np.hypot(*(np.array(w) - (x, y)).T)) < 1.1 for w in d["ways"]), "a lorry's place lies on its way"
+
+
+@pytest.mark.parametrize("kind", G.KINDS)
+def test_the_ground_is_no_single_slab(kind):
+    for n in range(1, 13):
+        d = plan(kind, SIZES[n % 3], n).data
+        looks = {m[1] for m in d["marks"]}
+        assert len(looks) >= (8 if kind != "field" else 5), (n, looks)
+
+
+def test_halls_differ_in_looks():
+    for kind in G.KINDS:
+        looks = [d["look"] for n in range(1, 25) for d in plan(kind, "M", n).data["halls"][:1]]
+        assert len(set(looks)) >= 3 and max(looks.count(k) for k in looks) < 18, kind

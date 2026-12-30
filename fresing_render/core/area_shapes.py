@@ -18,7 +18,7 @@ from . import workshop as W
 
 KINDS = (
     ("concrete", "concrete paving", (0.62, 0.61, 0.58)),
-    ("asphalt", "asphalt paving", (0.20, 0.21, 0.22)),
+    ("asphalt", "asphalt paving", (0.33, 0.335, 0.34)),
     ("slab_edge", "the side of a slab", (0.50, 0.49, 0.47)),
     ("drain", "drain channel with its grating", (0.12, 0.12, 0.13)),
     ("kerb", "kerb stones and edging", (0.70, 0.69, 0.66)),

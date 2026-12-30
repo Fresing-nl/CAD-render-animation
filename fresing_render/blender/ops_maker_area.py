@@ -78,7 +78,7 @@ def _number(text) -> int:
 
 
 def fixed() -> dict:
-    keys = {w.key for w in G.wishes(FORM["kind"])}
+    keys = {w.key for w in G.wishes(FORM["kind"])} | {"busy"}
     out = {k: v for k, v in FORM["fixed"].items() if k in keys}
     if "hall" in out and out["hall"] not in G.halls_for(FORM["kind"]):
         del out["hall"]
@@ -86,7 +86,7 @@ def fixed() -> dict:
 
 
 def held_words() -> str:
-    n = len(fixed())
+    n = len([k for k in fixed() if k != "busy"])
     return f"{plural(n, 'wish', 'wishes')} held" if n else "all as they come"
 
 
@@ -133,6 +133,23 @@ def again(scene) -> str:
     if r is None:
         raise G.AreaGenError("Press Generate first: there is no generated area to go on from.")
     return generate(scene, r["number"] % G.NUMBERS[1] + 1)
+
+
+def vehicles_of(scene, which: str) -> list:
+    """The vehicles that Generate, Again or Back would put there: their shapes are made before anything is changed."""
+    from . import maker_area_use
+    _fill(scene)
+    try:
+        if which == "back":
+            r = back_to(scene) or {}
+            ask = r["kind"], r["size"], r["number"], r["fixed"], r["own"] and bool(M.own_buildings(scene)), r["rules"]
+        else:
+            r = M.record(scene)
+            n = r["number"] % G.NUMBERS[1] + 1 if which == "again" and r is not None else _number(number_now(scene))
+            ask = FORM["kind"], FORM["size"], n, fixed(), keeps(scene)
+        return [q[0] for q in maker_area_use.specs(M.planned(scene, *ask)[0].data)]
+    except (*ERRORS, KeyError):                            # (the work itself says what is wrong)
+        return []
 
 
 def back_to(scene):
@@ -294,6 +311,9 @@ MAKER_PROPS = {
                               **_over(lambda _s: G.SIZES.index(FORM["size"]), lambda _s, i: FORM.update(size=G.SIZES[i]))),
     "area_number": StringProperty(name="Number", maxlen=12, description="The area's number: the same number with the same kind, size and wishes gives the same area on "
                                   "every PC. Type one and press Generate", **_over(number_now, lambda _s, v: FORM.update(text=v.strip() or None))),
+    "area_busy": IntProperty(name="Quiet to busy", min=0, max=100, subtype="PERCENTAGE", description="How much is going on: lorries, forklifts and people at work. "
+                             "The place itself stays the same. 0 = nobody is there. Press Generate to see it",
+                             **_over(lambda _s: int(FORM["fixed"].get("busy", 50)), lambda _s, v: FORM["fixed"].update(busy=int(v)))),
     "area_keep": BoolProperty(name="Keep my workshop", description="The buildings you made stay where they are, and the area is laid round them. Off: the area's "
                               "own buildings take their place", **_over(lambda _s: bool(FORM["keep"]), lambda _s, v: FORM.update(keep=bool(v)))),
     **{"area_w_" + w.key: _wish_field(w) for w in G.WISHES},
@@ -319,6 +339,21 @@ MAKER_PROPS = {
 # =====================================================================================================================
 
 def _run(op, context, work) -> set:
+    """Generate, Again or Back; shapes of vehicles this PC has never made come first, with their progress in the bar at the bottom."""
+    from . import vehicle_ahead
+    specs = vehicles_of(context.scene, work.__name__)
+    late = bool(specs) and not bpy.app.background and bool(vehicle_ahead.ahead.missing(specs, vehicle_ahead.folder()))
+
+    def now(op, context) -> set:
+        done = _now(op, context, work)
+        if late and "FINISHED" in done:                    # (from the bar's own operator: no undo step comes with it)
+            from .ops_panels import undo_step
+            undo_step("Generate a place")
+        return done
+    return vehicle_ahead.when_ready(op, context, specs, now, "vehicles")
+
+
+def _now(op, context, work) -> set:
     try:
         line = work(context.scene)
     except ERRORS as exc:
@@ -369,9 +404,9 @@ class FRESING_OT_area_kind(bpy.types.Operator):
 
     @classmethod
     def description(cls, context, properties):
-        return {"yard": "An industrial yard: a hall, sometimes a store, a fenced concrete yard with a gate on the road, containers, light masts and parking",
-                "quay": "A quay: the sea, a quay wall with bollards and fenders, a concrete apron, a hall, containers and a road in",
-                "field": "Open country: hills, a road, a shed on its own ground with a track to its door, clumps of trees and sometimes a pond",
+        return {"yard": "An industrial yard: a hall, sometimes a store, a fenced concrete yard with a gate on the road, a store, bays, vehicles and people at work",
+                "quay": "A quay: the sea, a quay wall with bollards and fenders, a crane on rails or room for heavy lifts, a hall, a ship alongside and a road in",
+                "field": "Open country with a gravel place in it: a building site, a lay-down area or a farm, hills, a road and trees round it",
                 }.get(getattr(properties, "kind", ""), "") + ". Then press Generate"
 
     def execute(self, context):

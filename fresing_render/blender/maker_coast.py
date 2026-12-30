@@ -200,7 +200,7 @@ def _remember_sea(scene, c: C.Coast) -> None:
     if "sea_was" not in _data(scene):
         _keep(scene, c, sea_was={"background": s.background, "water_level": round(float(s.water_level), 4),
                                  "sea_depth": round(float(s.sea_depth), 4),
-                                 "level_set": bool(s.is_property_set("water_level"))})
+                                 "sea_foam": bool(s.sea_foam), "level_set": bool(s.is_property_set("water_level"))})
 
 
 def _sea(scene, c: C.Coast) -> None:
@@ -210,6 +210,8 @@ def _sea(scene, c: C.Coast) -> None:
         values["background"] = "SEA"
         if not s.is_property_set("sea_state"):
             values["sea_state"] = "CALM"
+        if not isinstance(c, C.Coast):               # a harbour's water: no white caps before the quay
+            values["sea_foam"] = False
     _level(scene, c, values)
 
 
@@ -268,7 +270,7 @@ def _put_back(scene, put_back: bool) -> None:
     s = scene.fresing
     if not was or s.background != "SEA":
         return
-    MT._set_world(scene, {k: was[k] for k in ("background", "sea_depth", "water_level") if k in was})
+    MT._set_world(scene, {k: was[k] for k in ("background", "sea_depth", "water_level", "sea_foam") if k in was})
     if not was.get("level_set", True):
         s.property_unset("water_level")
 
