@@ -425,16 +425,16 @@ def deck_out(m, v):
     m.two(few(p for q in (ups[1], y - .010) for z in (.060, .130) for p in bolt((x1, q, z), (1, 0, 0), .010)))
     by = -y + .165
     bow(m, -.150, by, .235, top)
-    P.control_box(m, (-.175, by, top - .216), 0.0, .185, .185, .105, 1, guard="", feet=False)
+    P.control_box(m, (-.175, by, top - .216), 0.0, .185, .185, .105, 1, guard="", feet=False, pendant=True)
     lead(m, v, (-.066, by - .030), (-.0825, top - .185), top - .195, zf, .026)
     # the papers' box, the plate with the load, on the front railing
     m.add(rbox("PAPER BOX BRACKET", "body", (.005, 2 * ups[1] + .05, .030), (xp - .017, 0, z), .001, 1) for z in (.70, .86))
     m.add(rbox("PAPER BOX", "trim", (.046, .250, .295), (-.055, .02, .7675), .010, 3), rbox("PAPER BOX LID", "trim", (.052, .262, .028), (-.056, .02, .925), .006, 2), few(rbox("PAPER BOX CLIP", "plastic", (.006, .030, .036), (-.083, .02, .905), .002, 1)))
+    P.paper_mark(m, (-.0781, .02, .775), (-1, 0, 0))
     signs(m, [("load", .085, (x1 + .0002, .0, .100), (1, 0, 0)), ("warn", .055, (x1 + .0002, -.16 if not wide else -.32, .100), (1, 0, 0))])
     badge(m, (x1 + .0002, .165 if not wide else .32, .100), (1, 0, 0), .055)
-    for q in (-1,) if not wide else BOTH:
-        P.anchor(m, (-.42, q * (y - .070), zf + .001), (1, 0, 0), back=.0045)
-        P.hook_mark(m, (-.42, q * (y + .0228), .085), (0, -q, 0))
+    P.anchor(m, (-.42, -(y - .070), zf + .001), (1, 0, 0), back=.0045)           # (on the right: the cable's loop runs under the left)
+    P.hook_mark(m, (-.42, -(y + .0228), .085), (0, 1, 0))
     Q.lock(m, v.ahead, -lock_y(y), zf)
 
 

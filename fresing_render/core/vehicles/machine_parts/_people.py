@@ -83,9 +83,10 @@ def grating(m, x0, x1, y0, y1, z, node="body", mat="galv"):
     m.add(*(rbox("GRATING", mat, (.005, y1 - y0, .010), (x, (y0 + y1) / 2, z - .005), 0, 0, node) for x in np.linspace(x0 + .03, x1 - .03, k)))
 
 
-def control_box(m, at, turn=0.0, w=.38, d=.22, h=.17, sticks=2, node="body", mat="plastic", guard="body", feet=True):
+def control_box(m, at, turn=0.0, w=.38, d=.22, h=.17, sticks=2, node="body", mat="plastic", guard="body", feet=True, pendant=False):
     """The driver's box on the rail: ``at`` = the middle of its underside, ``turn`` = degrees to the left it is turned (0 = the driver looks along +x, stands
-    behind it). A slanting face with levers in rubber boots, a red button, switches, a bow that keeps the levers from being pushed."""
+    behind it). A slanting face with levers in rubber boots, a red button, switches, a bow that keeps the levers from being pushed. ``pendant`` = a small lift's: one stick
+    with a trigger before it and a rocker for the thumb, a turning switch between two arrows, keys with their pictures, the charge as a row of lights."""
     a = math.radians(turn)
     R = np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1.0]])
     n0 = len(m.parts)
@@ -108,11 +109,48 @@ def control_box(m, at, turn=0.0, w=.38, d=.22, h=.17, sticks=2, node="body", mat
         m.add(stand(revolve("LEVER BOOT", "rubber", [(0, 0), (.026, 0), (.024, .006), (.017, .012), (.018, .017), (.012, .024), (.012, .030), (0, .030)], 20, "z", node=node)),
               stand(revolve("LEVER", "plastic", [(0, .028), (.0085, .028), (.0085, .060), (.014, .068), (.016, .092), (.012, .104), (0, .107)], 16, "z", node=node)))
     m.add(revolve("STOP BUTTON", "gasred", [(0, 0), (.010, 0), (.010, .010), (.019, .012), (.020, .019), (.014, .024), (0, .025)], 20, "z", node=node).moved(face[0], q(.02 * w, .020)))
-    m.add(*(p for k in range(5) for p in few(revolve("SWITCH", "zinc" if k % 2 else "plastic", [(0, 0), (.007, 0), (.007, .004), (.0035, .006), (.003, .018), (0, .020)], 10, "z", node=node).moved(face[0], q((-.18 + .09 * k) * w, -.052)))))
+    if pendant:
+        keys(m, face, w, long, node)
+    m.add(*(p for k in range(0 if pendant else 5) for p in few(revolve("SWITCH", "zinc" if k % 2 else "plastic", [(0, 0), (.007, 0), (.007, .004), (.0035, .006), (.003, .018), (0, .020)], 10, "z", node=node).moved(face[0], q((-.18 + .09 * k) * w, -.052)))))
     if guard:
         g = [q(-w / 2 + .03, .062, -.02), q(-w / 2 + .03, .070, .125), q(w / 2 - .03, .070, .125), q(w / 2 - .03, .062, -.02)]
         m.add(tube("LEVER GUARD", guard, bent(g, .045, 5), .008, 10 if m.close else 6, node))
     m.parts[n0:] = [p.moved(R, at) for p in m.parts[n0:]]
+
+
+def keys(m, face, w, long, node="body"):
+    """What a small lift's box has on its face (``face`` = how it lies) besides the stick and the red button."""
+    s = lambda p, u, v, z=.0012: laid(p.moved(t=(u, v, z)), face).moved(node=node)                                            # noqa: E731
+    mark = lambda o, u, v, mat="white": s(slab("KEY MARK", mat, o, FLAT, 0, .0004, 0), u, v)                                  # noqa: E731
+    u0 = -.28 * w
+    m.add(*(s(revolve("STICK BELLOWS", "rubber", [(0, z), (r_, z), (r_ + .0035, z + .003), (r_, z + .006), (0, z + .006)], 18 if m.close else 9, "z"), u0, .012) for z, r_ in ((0, .024), (.006, .020), (.012, .016))),
+          s(rbox("STICK TRIGGER", "gasred", (.012, .007, .055), (0, -.0165, .070), .003, 1), u0, .012), few(s(rbox("THUMB ROCKER", "signal", (.016, .009, .005), (0, 0, .1085), .002, 1), u0, .012)))
+    x1, y1 = .34 * w, long * .24
+    m.add(few([s(revolve("SELECTOR", "black", [(0, .012), (.009, .012), (.011, .009), (.011, 0), (0, 0)], 18, "z"), x1, y1), s(rbox("SELECTOR", "white", (.002, .016, .001), (0, 0, .0124), 0, 0), x1, y1),
+               mark([(-.005, 0), (.005, 0), (0, .009)], x1 - .020, y1 + .006), mark([(-.0017, -.010), (.0017, -.010), (.0017, .001), (-.0017, .001)], x1 - .020, y1 + .006),                                 # up
+               mark([(0, -.005), (.009, 0), (0, .005)], x1 + .018, y1 - .002), mark([(-.008, -.0017), (.001, -.0017), (.001, .0017), (-.008, .0017)], x1 + .018, y1 - .002)]))                             # and along
+    for k in range(3):
+        u, v = (.02 + .16 * k) * w, -long * .28
+        m.add(few([s(rbox("KEY PAD", "greypaint", (.019, .019, .004), (0, 0, .002), .002, 1), u, v)]))
+        if k == 0:                                                     # the horn
+            m.add(few([mark([(-.006, -.002), (-.002, -.002), (.003, -.006), (.003, .006), (-.002, .002), (-.006, .002)], u, v + .017)]))
+        elif k == 1:                                                   # slowly
+            m.add(few([mark(K.arc(0, 0, .006, 10, 170, 9), u, v + .013), mark([(.005, 0), (.010, 0), (.010, .004), (.006, .003)], u, v + .013)]))
+        else:                                                          # the lamp
+            m.add(few([mark(circle(0, 0, .0045, 12), u, v + .017)]))
+    m.add(few([s(slab("CHARGE LIGHT", "ink", rounded([(-.026, -.005), (.026, -.005), (.026, .005), (-.026, .005)], .002, 2), FLAT, 0, .0015, 0), .18 * w, -.001 - long * .02 - .010),
+               *(s(rbox("CHARGE LIGHT", "signal" if k < 4 else "greypaint", (.0075, .006, .0006), (-.0195 + .0098 * k, 0, .0017), 0, 0), .18 * w, -.001 - long * .02 - .010) for k in range(5))]))
+
+
+def paper_mark(m, at, to, w=.065, h=.095):
+    """The sign for the papers on the lid of their box: a white sheet with lines on a dark film."""
+    if not m.close:
+        return
+    F = against(at, to)
+    box = lambda x0, y0, x1, y1: [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]                                                      # noqa: E731
+    put = lambda o, mat, a: laid(slab("PAPER MARK", mat, o, FLAT, a, a + .0004, 0), F)                                         # noqa: E731
+    a, b = w * .30, h * .36
+    m.add(put(rounded(box(-w / 2, -h / 2, w / 2, h / 2), .006, 3), "ink", 0), put([(-a, -b), (a, -b), (a, b - a * .7), (a * .3, b), (-a, b)], "white", .0004), *(put(box(-a * .7, y, a * (.7 if k else .2), y + .0035), "ink", .0008) for k, y in enumerate((-b * .75, -b * .35, b * .05, b * .45))))
 
 
 def lower_controls(m, at, to, w=.30, h=.22, node="body"):
@@ -180,8 +218,8 @@ def fleet_plate(m, at, to, text, w=.180, h=.110):
     F = against(at, to)
     o = rounded([(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)], .010, 3)
     m.add(laid(slab("FLEET PLATE", "white", o, FLAT, -.001, .0009, .0004), F), few(laid(slab("FLEET PLATE", "ink", K.grown(o, -.005), FLAT, .0009, .0011, 0, holes=[K.grown(o, -.0072)]), F)))
-    s = min(.046, (w - .040) / K.wide(text, 1.0))
-    m.add(few([laid(p.moved(t=(-K.wide(text, s) / 2, -s / 2 + .012, .0009)), F) for p in K.letters(text, s, "ink", .16, .0004)]), few(laid(slab("FLEET PLATE", "ink", [(-w * .30, -h * .32), (w * .30, -h * .32), (w * .30, -h * .28), (-w * .30, -h * .28)], FLAT, .0009, .0011, 0), F)))
+    s = min(.42 * h, (w - .040) / K.wide(text, 1.0))
+    m.add(few([laid(p.moved(t=(-K.wide(text, s) / 2, -s / 2 + .11 * h, .0009)), F) for p in K.letters(text, s, "ink", .16, .0004)]), few(laid(slab("FLEET PLATE", "ink", [(-w * .30, -h * .32), (w * .30, -h * .32), (w * .30, -h * .28), (-w * .30, -h * .28)], FLAT, .0009, .0011, 0), F)))
 
 
 def service_panel(m, at, to, w=.245, h=.145, node="body"):
@@ -211,7 +249,6 @@ def diagonal(m, a, b, mat="body", w=.030, t=.020):
     """A brace of flat tube between two rails, a sleeve with a bolt at each end where the railing folds."""
     a, b = np.asarray(a, float), np.asarray(b, float)
     u = unit(*(b - a))
-    s = [(-w / 2, -t / 2), (w / 2, -t / 2), (w / 2, t / 2), (-w / 2, t / 2)]
     side = np.array([0, 1.0, 0])
     R = np.stack([np.cross(side, u), side, u], 1)
     n = float(np.linalg.norm(b - a))
@@ -220,9 +257,40 @@ def diagonal(m, a, b, mat="body", w=.030, t=.020):
         m.add(*(rbox("DIAGONAL SLEEVE", mat, (w + .008, t + .008, .050), (0, 0, z), .003, 1).moved(R, a) for z in (.034, n - .034)), few([bolt(a + u * z + side * q * (t / 2 + .004), side * q, .008, washer=False) for z in (.034, n - .034) for q in (1, -1)]))
 
 
-def basket(m, W, D, node="body", mat="body", floor="galv", gate="side", box=True, sticks=2, high=HIGH, x0=0.0, z0=0.0):
+def lift_bar(m, s0, s1, y, z, node="body"):
+    """The bar across a way in, 45 mm inside its posts at ``s0`` and ``s1`` (x) of the side ``y``: it slides up on two bright rods, 400 long, held to the posts top and bottom;
+    black bushes, a rubber under each; one ducks in under the top rail."""
+    yi, n = y - .045, 12 if m.close else 7
+    xs = (s0 + .036, s1 - .036)
+    m.add(tube("BASKET GATE", "signal", [(xs[0], yi, z), (xs[1], yi, z)], R_MID * .95, n, node), few(tube("GATE GRIP", "black", [((s0 + s1) / 2 - .07, yi, z), ((s0 + s1) / 2 + .07, yi, z)], R_MID * .95 + .003, 14, node)))
+    for x, p in zip(xs, (s0, s1)):
+        m.add(tube("GATE ROD", "stainless", [(x, yi, z - .070), (x, yi, z + .330)], .008, n, node), tube("GATE BUSH", "black", [(x, yi, z - .026), (x, yi, z + .026)], .0195, n, node),
+              *(rbox("ROD CLAMP", "zinc", (.040, .058, .022), ((x + p) / 2, y - .029, h), .003, 1, node) for h in (z - .062, z + .322)), few([tube("GATE RUBBER", "rubber", [(x, yi, h), (x, yi, h + .016)], .0135, 14, node) for h in (z - .050, z + .294)]),
+              few([p_.moved(node=node) for h in (z - .062, z + .322) for p_ in bolt(((x + p) / 2, y - .058, h), (0, -1, 0), .007, washer=False)]))
+
+
+def swing_gate(m, s0, s1, y, z0, z1, open_=0.0, mat="body", node="body"):
+    """A small door in a side, between the posts at ``s0`` and ``s1`` (x) of the side ``y``: a frame of tube on two hinges, a toe plate, a coloured handle on a sprung catch. It opens inwards only."""
+    c, n = R_TOP + .012, 12 if m.close else 7
+    xh, x1, n0, r = s0 + c, s1 - c - .004, len(m.parts), R_MID
+    a, b, lo = xh + .016, x1, z0 + .13
+    ps = bent([(a, y, (lo + z1) / 2), (a, y, z1), (b, y, z1), (b, y, lo), (a, y, lo), (a, y, (lo + z1) / 2)], .050, 5)
+    zm = z0 + (z1 - z0) * .5
+    m.add(tube("BASKET GATE", mat, ps, r, n, node), tube("BASKET GATE", mat, [(a, y, zm), (b, y, zm)], r * .85, n, node), rbox("GATE TOE PLATE", mat, (b - a + .024, .004, .110), ((a + b) / 2, y - .008, z0 + .062), .001, 1, node), *(rbox("GATE TOE PLATE", mat, (.024, .004, .090), (x, y - .006, z0 + .135), .001, 0, node) for x in (a + .02, b - .02)),
+          tube("GATE HANDLE", "signal", bent([(b - .005, y - .010, zm + .15), (b - .005, y - .055, zm + .16), (b - .005, y - .055, zm + .27), (b - .005, y - .010, zm + .28)], .02, 4), .008, n, node), few(tube("GATE HANDLE", "worn", [(b - .005, y - .055, zm + .19), (b - .005, y - .055, zm + .24)], .0083, 12, node)),
+          rbox("GATE CATCH", "zinc", (.034, .012, .030), (b + .012, y - .012, zm + .10), .002, 1, node))
+    if open_:
+        t = -math.radians(open_)
+        m.parts[n0:] = [p.moved(np.array([[math.cos(t), -math.sin(t), 0], [math.sin(t), math.cos(t), 0], [0, 0, 1.0]]), np.array([xh, y, 0]) - np.array([math.cos(t) * xh - math.sin(t) * y, math.sin(t) * xh + math.cos(t) * y, 0]), node=node) for p in m.parts[n0:]]
+    m.add(*(tube("GATE HINGE", "zinc", [(xh, y, z - .035), (xh, y, z + .035)], .011, n, node) for z in (z0 + .24, z1 - .16)), *(rbox("GATE HINGE", "zinc", (.022, .005, .050), (xh - .010, y, z), .001, 0, node) for z in (z0 + .24, z1 - .16)),
+          rbox("CATCH PLATE", "zinc", (.020, .006, .070), (s1 - .012, y + .002, zm + .10), .001, 0, node), few(tube("GATE SPRING", "zinc", [(xh, y, z0 + .28), (xh, y, z0 + .40)], .0125, 14, node)))
+
+
+def basket(m, W, D, node="body", mat="body", floor="galv", gate="side", box=True, sticks=2, high=HIGH, x0=0.0, z0=0.0, eyes="ring", open_=0.0):
     """A boom lift's basket, 0 = the middle of its rear edge at the floor's underside: ``W`` across, ``D`` forward. The floor's frame, a grating, the railing all
-    round with its toe board, a way in (``gate`` "side" = on the left under a sliding bar, "rear" = a small door), the control box on the front rail, two eyes."""
+    round with its toe board, a way in (``gate`` "side" = on the left under a sliding bar, "rear" = a small door), the control box on the front rail, two eyes.
+    Ways in that work (0891d, round 2): "bar" = on the left under a bar that slides up two rods inside the unbroken top rail; "swing" = on the left through a small door on hinges,
+    the top rail ends at its posts; ``open_`` = degrees it stands open, inwards. ``eyes`` "saddle" = eyes bolted through the floor to the frame's rear tube."""
     f, y = z0 + .055, W / 2 - .022
     a, b = x0 + .022, x0 + D - .022
     frame = [(x0 + .02, -y), (x0 + D - .02, -y), (x0 + D - .02, y), (x0 + .02, y)]
@@ -233,11 +301,18 @@ def basket(m, W, D, node="body", mat="body", floor="galv", gate="side", box=True
         railing(m, corners, z0 + .04, mat=mat, node=node, closed=True, high=high, mid=high * .5, bend=0)
         return
     inner = [(a, y * .33), (a, -y * .33), (b, y * .33), (b, -y * .33)] if W > 1.4 else [(b, 0)]
-    if gate == "side":                                                # the opening in the left side, a bar that slides up across it
+    side = gate in ("side", "bar", "swing")
+    if side:                                                          # the opening in the left side, a bar that slides up across it
         s0, s1 = x0 + D * .5 - min(.30, D * .36), x0 + D * .5 + min(.30, D * .36)
-        rail(m, [(*p, z0 + .04 + high) for p in (((a + b) / 2, y), corners[3], corners[0], corners[1], corners[2], ((a + b) / 2, y))], R_TOP, mat, node, .07)
+        ends = ((s0, y), (s1, y)) if gate == "swing" else (((a + b) / 2, y),) * 2
+        rail(m, [(*p, z0 + .04 + high) for p in (ends[0], corners[3], corners[0], corners[1], corners[2], ends[1])], R_TOP, mat, node, .07)
         rail(m, [(*p, z0 + .04 + high * .5) for p in ((s0, y), corners[3], corners[0], corners[1], corners[2], (s1, y))], R_MID, mat, node, .07)
-        m.add(tube("BASKET GATE", "signal", [(s0 - .02, y, z0 + .04 + high * .5), (s1 + .02, y, z0 + .04 + high * .5)], R_MID * .8, 10, node))
+        if gate == "bar":
+            lift_bar(m, s0, s1, y, z0 + .04 + high * .5, node)
+        elif gate == "swing":
+            swing_gate(m, s0, s1, y, z0 + .058, z0 + .04 + high, open_, mat, node)
+        else:
+            m.add(tube("BASKET GATE", "signal", [(s0 - .02, y, z0 + .04 + high * .5), (s1 + .02, y, z0 + .04 + high * .5)], R_MID * .8, 10, node))
         inner += [(s0, y), (s1, y)]
     else:                                                             # a small door in the rear, on the left
         g0, g1 = y - .06, y - .62
@@ -248,12 +323,16 @@ def basket(m, W, D, node="body", mat="body", floor="galv", gate="side", box=True
         inner = [q for q in inner if not (q[0] == a and g1 - .05 < q[1])] + [(a, g1)]
     for p in [(x + (.02 if x == a else -.02), q - math.copysign(.02, q)) for x, q in corners] + inner:
         m.add(tube("RAILING", mat, [(*p, z0 + .04), (*p, z0 + .04 + high)], R_TOP * .92, 12 if m.close else 7, node))
-    line = [(s0, y), corners[3], corners[0], corners[1], corners[2], (s1, y)] if gate == "side" else [(a, y - .66), corners[0], corners[1], corners[2], corners[3]]
+    line = [(s0, y), corners[3], corners[0], corners[1], corners[2], (s1, y)] if side else [(a, y - .66), corners[0], corners[1], corners[2], corners[3]]
     t = .024                                                          # the toe board stands just inside the posts
     mid = np.array([(a + b) / 2, 0.0])
     toe(m, [mid + (np.array(p) - mid) * [1 - t / (D / 2), 1 - t / (W / 2)] for p in line], z0 + .058, mat, node)
     if box:
         control_box(m, (b - .125, -y * .30, z0 + .04 + high - .10), 0, min(.42, W * .4), node=node, sticks=sticks, guard=mat)
         m.add(*(rbox("BOX BRACKET", "blackpaint", (.10, .030, .008), (b - .035, -y * .30 + e, z0 + .04 + high + .012), .002, 1, node) for e in (-.10, .10)))
+    if eyes == "saddle":
+        for q in (1, -1):
+            anchor(m, (a + .062, q * (y - .10), f + .0125), (1, 0, 0), back=.0255, node=node)
+        return
     eye(m, (a + .05, y - .10, z0 + .10), (1, 0, 0), node=node)
     eye(m, (a + .05, -y + .10, z0 + .10), (1, 0, 0), node=node)

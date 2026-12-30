@@ -17,7 +17,7 @@ from . import scissor_cable as C
 from ._kit import Arm, Body, Run, Shape
 from ._lift import FRONT, K, SIDE, bolt, circle, drawn, few, rbox, rounded, signs, slab, tube
 from ._people import revolve
-from .scissor_electric import BODY, BOTH, OUTR, chassis_fit, eyes, lead, lock_y, pocket, rails_far, under_floor
+from .scissor_electric import BODY, BOTH, OUTR, chassis_fit, eyes, lock_y, pocket, rails_far, under_floor
 from .scissors import DECK, HOW, LIFT, STANDS, geo
 
 BODY_MOST = (30000, 9000, 850)
@@ -100,8 +100,9 @@ def tub(m, v):
     for s in BOTH:
         for x in (x0 + .050, x1 - .050):
             P.hazard(m, (x, s * (w + .004), (za + zt) / 2), (0, s, 0))
-        signs(m, [(t, .115, ((xm + xa) / 2, s * (yo + .0055), za - .155), (0, s, 0)), ("warn", .06, (xa - .11, s * (yo + .0055), z0 + .075), (0, s, 0)), ("load", .045, (xa - .20, s * (yo + .0055), z0 + .070), (0, s, 0))])
-    signs(m, [(t, .070, (x1 + .012, 0, zu + .125), (1, 0, 0)), ("warn", .06, (x0 - .012, -.38, zu + .22), (-1, 0, 0))])
+        P.fleet_plate(m, ((xm + xa) / 2, s * (yo + .0060), za - .155), (0, s, 0), t, .230, .140)
+        signs(m, [("warn", .06, (xa - .11, s * (yo + .0055), z0 + .075), (0, s, 0)), ("load", .045, (xa - .20, s * (yo + .0055), z0 + .070), (0, s, 0))])
+    signs(m, [("warn", .06, (x0 - .012, -.38, zu + .22), (-1, 0, 0))])
 
 
 def switches(m, at, to, w, h, n):

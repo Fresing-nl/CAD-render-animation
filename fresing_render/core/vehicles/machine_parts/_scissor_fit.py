@@ -11,7 +11,7 @@ from .scissor_cable import KEEP, TAIL
 UPRIGHT = [[1, 0, 0], [0, 0, 1], [0, -1, 0]]
 
 
-def ways_fixed(m, y, top, zb, x_pad=-.265):
+def ways_fixed(m, y, top, zb, x_pad=-.265, mat="body"):
     """On the fixed floor, for an end whose side sheet stands at ``y`` (its outer face) with its upper edge at ``top`` and whose floor's underside is ``zb`` high: a roller a side at
     the front edge that carries it, a shoe over the sheet further back that holds it down – so far apart that they take what someone out on the end weighs."""
     if m.light:
@@ -21,15 +21,15 @@ def ways_fixed(m, y, top, zb, x_pad=-.265):
     m.two(revolve("SLIDE ROLLER", "poly_black", [(0, .011), (r * .9, .011), (r, .008), (r, -.008), (r * .9, -.011), (0, -.011)], 18 if m.close else 9, "z").moved(UPRIGHT, (-.026, yr, r + .0006)), tube("SLIDE PIN", "zinc", [(-.026, yr - .018, r + .0006), (-.026, yr + .018, r + .0006)], .004, 8 if m.close else 5),
           *(rbox("SLIDE CHEEK", "zinc", (.030, .003, zb - .004), (-.026, yr + q * .0155, (zb - .004) / 2), .001, 0) for q in (1, -1)))
     h = top + .0145
-    m.two(rbox("SLIDE SHOE", "white", (.080, .013, .010), (x_pad, y + .0025, top + .0056), .002, 1), rbox("SHOE BRACKET", "body", (.090, .004, h), (x_pad, y + .0095, h / 2), .001, 0), rbox("SHOE BRACKET", "body", (.090, .0155, .004), (x_pad, y + .00375, top + .0126), .001, 0),
-          rbox("SHOE BRACKET", "body", (.090, .022, .004), (x_pad, y + .0205, .002), .001, 0), few([bolt((x_pad + q, y + .0025, top + .0146), (0, 0, 1), .005) for q in (-.026, .026)]), few([bolt((x_pad + q, y + .022, .004), (0, 0, 1), .006, washer=False) for q in (-.034, .034)]))
+    m.two(rbox("SLIDE SHOE", "white", (.080, .013, .010), (x_pad, y + .0025, top + .0056), .002, 1), rbox("SHOE BRACKET", mat, (.090, .004, h), (x_pad, y + .0095, h / 2), .001, 0), rbox("SHOE BRACKET", mat, (.090, .0155, .004), (x_pad, y + .00375, top + .0126), .001, 0),
+          rbox("SHOE BRACKET", mat, (.090, .022, .004), (x_pad, y + .0205, .002), .001, 0), few([bolt((x_pad + q, y + .0025, top + .0146), (0, 0, 1), .005) for q in (-.026, .026)]), few([bolt((x_pad + q, y + .022, .004), (0, 0, 1), .006, washer=False) for q in (-.034, .034)]))
 
 
-def sheets(m, y, S, z0, top, t=.003):
+def sheets(m, y, S, z0, top, t=.003, keep=KEEP, mat="body"):
     """The two side sheets of a sliding end, ``y`` = their outer face: they go on behind its floor, so that they still stand under their shoes when it is out; pads that slide."""
-    m.two(slab("DECK SLIDE", "body", [(y, z0), (y, top), (y - t, top), (y - t, z0)], FRONT, -(S + TAIL + KEEP), 0.0, .0008 if m.close else 0))
+    m.two(slab("DECK SLIDE", mat, [(y, z0), (y, top), (y - t, top), (y - t, z0)], FRONT, -(S + TAIL + keep), 0.0, .0008 if m.close else 0))
     if m.near:
-        x = -(S + TAIL + KEEP) + .050
+        x = -(S + TAIL + keep) + .050
         m.two(rbox("SLIDE PAD", "white", (.065, .0045, .030), (a, y + .0020, (z0 + top) / 2 - .015), .0015, 1) for a in (x, x + .30))
         m.two(few([bolt((a + q, y + .0043, (z0 + top) / 2 - .015), (0, 1, 0), .004, washer=False) for a in (x, x + .30) for q in (-.022, .022)]))
 
@@ -54,12 +54,12 @@ def lock_strip(m, S, y, end=0.0):
         m.parts[n0:] = [p.moved(np.diag([-1.0, -1.0, 1.0]), (end, 0, 0)) for p in m.parts[n0:]]
 
 
-def lock(m, S, y, zf):
+def lock(m, S, y, zf, mat="body"):
     """On the end that slides: a yellow pedal over a sprung dog that drops into the strip's holes."""
     if m.light:
         return
     x, n = lock_x(S), 16 if m.close else 8
-    m.add(rbox("LOCK GUIDE", "body", (.060, .044, .005), (x, y, zf + .0025), .001, 1), tube("LOCK GUIDE", "body", [(x, y, zf), (x, y, zf + .030)], .0125, n), tube("LOCK DOG", "worn", [(x, y, .004), (x, y, zf + .062)], .007, n),
+    m.add(rbox("LOCK GUIDE", mat, (.060, .044, .005), (x, y, zf + .0025), .001, 1), tube("LOCK GUIDE", mat, [(x, y, zf), (x, y, zf + .030)], .0125, n), tube("LOCK DOG", "worn", [(x, y, .004), (x, y, zf + .062)], .007, n),
           rbox("LOCK PEDAL", "signal", (.066, .052, .005), (x + .012, y, zf + .064), .0015, 1).moved(), rbox("LOCK PEDAL", "signal", (.005, .052, .020), (x + .045, y, zf + .055), .0015, 1))
     turns = np.linspace(0, 2 * np.pi * 4, 4 * 9 + 1)
     m.add(few([tube("LOCK SPRING", "zinc", np.stack([x + .0105 * np.cos(turns), y + .0105 * np.sin(turns), np.linspace(zf + .031, zf + .060, len(turns))], 1), .0013, 5), *(bolt((x + a, y + b, zf + .005), (0, 0, 1), .005, washer=False) for a in (-.024, .024) for b in (-.015, .015)),

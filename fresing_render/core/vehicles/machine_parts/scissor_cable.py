@@ -14,7 +14,7 @@ import math
 import numpy as np
 
 from ._kit import Line, Shape
-from ._lift import FLAT, K, SIDE, TOP, bent, bolt, circle, drawn, few, rbox, rounded, slab, tube
+from ._lift import K, SIDE, TOP, bent, bolt, circle, drawn, few, rbox, rounded, slab, tube
 from ._people import revolve
 
 OIL = .007                                                             # the radius of the hose to the cylinders
@@ -87,11 +87,11 @@ def clamp(S) -> float:
     return round(-(S + TAIL) + .078, 4)
 
 
-def loop_line(x1, zf, yb, S) -> Line:
-    """The loop as a line of the rig: ``x1``, ``zf`` = the platform's front edge and floor with all joints at zero."""
+def loop_line(x1, zf, yb, S, side=1) -> Line:
+    """The loop as a line of the rig: ``x1``, ``zf`` = the platform's front edge and floor with all joints at zero; ``side`` -1 = on the right."""
     def path(at, p):
         s = float(at("deck_out", (0, 0, 0), "platform")[0])
-        return [(x1 + x, y, zf + z) for x, y, z in rolling(yb, S, s)]
+        return [(x1 + x, side * y, zf + z) for x, y, z in rolling(yb, S, s)]
     return Line("cable_deck", "Cable to the end that slides out", "platform", path, "hose", {"r": LEAD})
 
 
@@ -135,7 +135,7 @@ def valve(m, at, d, r, y):
 
 
 def box_under(m, yb, web, rc):
-    """On the fixed floor: the box the thick cable ends in, bolted under the edge of the floor; the elbow the thin lead comes up in; the arm that holds the still leg."""
+    """On the fixed floor: the box the thick cable ends in, bolted under the edge of the floor, and the elbow over it."""
     if m.light:
         return
     a, _b, _c = lanes(yb)
@@ -143,6 +143,14 @@ def box_under(m, yb, web, rc):
     zb = -.012 - .043
     m.add(rbox("CABLE BOX", "plastic", (.060, y1 - y0, .043), (BOX + .042, (y0 + y1) / 2, zb / 2 - .006), .004, 2 if m.close else 1),
           tube("CABLE GLAND", "black", [(BOX + .030, yb, -.066), (BOX + .030, yb, zb + .002)], rc + .0045, 12 if m.close else 6), few(bolt((BOX + x, y1 - .008, zb), (0, 0, -1), .006, washer=False) for x in (.022, .062)))
+    elbow(m, yb)
+
+
+def elbow(m, yb):
+    """On the fixed floor: where the lead comes up through it and lies down as the loop's still leg, held by an arm from outside."""
+    if m.light:
+        return
+    a, _b, _c = lanes(yb)
     m.add(rbox("CABLE ELBOW", "plastic", (.036, .046, .0185), (XG, yb - .002, .0098), .004, 2 if m.close else 1), few(bolt((XG + q, yb + .013, .0188), (0, 0, 1), .005, washer=False) for q in (-.010, .010)))
     line = bent([(XG, yb - .020, ZC), (XG, a, ZC), (XF, a, ZC)], .0445, 6 if m.close else 3)
     m.add(tube("CABLE", "hose", line, LEAD, 8 if m.close else 5))

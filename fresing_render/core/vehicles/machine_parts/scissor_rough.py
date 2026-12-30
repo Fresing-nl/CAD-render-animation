@@ -73,12 +73,13 @@ def trays(m, v, g, n, h, zu):
             xl = (a + .060) if k > 0 else (b - .060)
             m.add(slab("LATCH", "black", rounded([(xl - .036, .80), (xl + .036, .80), (xl + .036, .92), (xl - .036, .92)], .010, 4), SIDE, *sorted((s * (y1 + .008), s * (y1 + .015))), .002), rbox("LATCH", "zinc", (.026, .008, .080), (xl, s * (y1 + .017), .86), .003, 1))
         m.add(slab("TRAY LIP", blk, rounded([(xb + .01, z1 - .026), (xa - .01, z1 - .026), (xa - .01, z1 - .016), (xb + .01, z1 - .016)], .003, 1), SIDE, *sorted((s * (y1 - .01), s * (y1 + .008))), .002))
-        signs(m, [(f"FR {round(n['lift'] * 3.2808)}", .135, ((c + .205 + xa) / 2 - .012, s * (y1 + .0105), 1.10), (0, s, 0)), ("warn", .085, ((xb + c - .205) / 2, s * (y1 + .0105), 1.155), (0, s, 0)), ("load", .075, ((c + .205 + xa) / 2 + .02, s * (y1 + .0105), .56), (0, s, 0))])
+        P.fleet_plate(m, ((c + .205 + xa) / 2 - .010, s * (y1 + .0110), 1.10), (0, s, 0), f"FR {round(n['lift'] * 3.2808)}", .260, .160)
+        signs(m, [("warn", .085, ((xb + c - .205) / 2, s * (y1 + .0105), 1.155), (0, s, 0)), ("load", .075, ((c + .205 + xa) / 2 + .02, s * (y1 + .0105), .56), (0, s, 0))])
     if m.near:
         yr = -(y1 + .0105)
         m.add(D.vents(((xb + c - .205) / 2, yr, .76), (0, -1, 0), (1, 0, 0), .33, .42, 11, "black"), D.vents(((c + .205 + xa) / 2 + .03, yr, .80), (0, -1, 0), (1, 0, 0), .20, .17, 6, "black"))
         # the ground controls between the engine's doors; its exhaust comes out behind
-        P.lower_controls(m, (c, -(y1 + .0005), 1.06), (0, -1, 0), .30, .24)
+        P.service_panel(m, (c, -(y1 + .0005), 1.06), (0, -1, 0), .30, .20)
         m.add(tube("EXHAUST", "worn", D.bent([(xb + .03, -(y1 - .11), 1.16), (xb - .055, -(y1 - .11), 1.16), (xb - .085, -(y1 - .11), 1.06)], .04, 5), .027, 18 if m.close else 9), few(tube("EXHAUST", "dark", [(xb - .0835, -(y1 - .11), 1.066), (xb - .0862, -(y1 - .11), 1.0565)], .023, 14)))
         yl = y1 + .0105
         m.add(revolve("TANK CAP", "black", [(0, .030), (.040, .030), (.046, .024), (.046, 0), (0, 0)], 26, "z").moved(OUTR, ((xb + c - .205) / 2 + .02, yl, .98)), rbox("TANK GAUGE", "signal", (.030, .008, .22), ((xb + c - .205) / 2 + .02, yl, .74), .004, 1), few(rbox("TANK GAUGE", "white", (.012, .010, .19), ((xb + c - .205) / 2 + .02, yl, .74), .003, 1)))
@@ -91,6 +92,15 @@ def trays(m, v, g, n, h, zu):
     for k, z in enumerate(np.arange(zu + .085, zl - .18, .258)):
         m.add(rbox("STEP", "galv", (2 * xl - .012, .085 if z < z1 else .055, .006), (c, yl + (.055 if z < z1 else .070), z), .001, 1 if m.near else 0), rbox("STEP", "body", (2 * xl - .012, .006, .045), (c, yl + .099, z - .016), .002, 1 if m.near else 0))
         m.add(few(rbox("STEP RIB", "galv", (2 * xl - .04, .006, .003), (c, yl + d, z + .004), 0, 0) for d in ((.025, .055, .080) if z < z1 else ())))
+        if z > zl - .18 - 2 * .258:                                    # the two upper treads: an edge with teeth, bright where the boots go, mud at the back
+            teeth = [q for i in range(12) for q in ((-xl + .020 + i * .0275, .055), (-xl + .020 + i * .0275 + .0137, .062))]
+            zz, y0 = z + .003, yl + (.0425 if z < z1 else .044)
+            m.add(slab("STEP NOSING", "galv", [(c + a, y0 + b) for a, b in [(-xl + .020, 0), (xl - .020, 0), *teeth[::-1]]], TOP, zz, zz + .005, 0), rbox("STEP NOSING", "galv", (2 * xl - .040, .004, .022), (c, y0 + .056, zz - .008), .001, 0),
+                  few([rbox("NOSING WEAR", "worn", (.17, .034, .0008), (c, y0 + .034, zz + .0052), 0, 0), rbox("NOSING MUD", "earth", (2 * xl - .050, .010, .004), (c, y0 + .001, zz + .003), .002, 1), *(bolt((c + q, y0 + .012, zz + .005), (0, 0, 1), .008, washer=False) for q in (-xl + .045, xl - .045))]))
+    for s in BOTH:                                                     # a bent tube on each side goes on over the threshold: something to hold while one steps across
+        x = c + s * (xl + .017)
+        m.add(tube("LADDER HANDLE", "signal", D.bent([(x, yl + .088, zl - .26), (x, yl + .088, zl + .25), (x, yl + .022, zl + .25), (x, yl + .022, zl - .22)], .032, 6 if m.close else 3), .016, 14 if m.close else 7),
+              few([bolt((x + s * .016, yl + b, z), (s, 0, 0), .010) for b, z in ((.088, zl - .10), (.088, zl - .22), (.022, zl - .18))]))
     m.box(c - xl, c + xl, .05, zu, zl, yl + .05)
 
 
@@ -294,6 +304,7 @@ def deck_out(m, v):
             lead(m, v, (-.092, by - .06), (-.1155, top - SQ - .19), top - SQ - .20, zf, .030)
             m.add(rbox("PAPER BOX BRACKET", "body", (.008, .70, .032), (-.0505, 0, z), .001, 1) for z in (.70, .87))
             m.add(rbox("PAPER BOX", "trim", (.053, .300, .33), (-.0785, .16, .785), .012, 3), rbox("PAPER BOX LID", "trim", (.060, .312, .030), (-.079, .16, .960), .006, 2))
+            P.paper_mark(m, (-.1051, .16, .80), (-1, 0, 0))
     if v.part == 2:
         m.parts[:] = [p.moved(FLIP) for p in m.parts]
         m.boxes[:] = [(s, (-c[0], -c[1], c[2])) for s, c in m.boxes]

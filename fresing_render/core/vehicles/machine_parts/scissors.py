@@ -13,7 +13,7 @@ import numpy as np
 
 from . import scissor_cable as C
 from ._kit import Arm, Move, Node, Number, Put, Ram, Rig, Shape, hose
-from ._lift import K, SIDE, circle, drawn, few, rbox, rounded, slab, tube
+from ._lift import K, SIDE, drawn, few, rbox, rounded, slab, tube
 from ._people import revolve
 
 MOST = 68.5                             # degrees the arms stand at when it is all the way up
