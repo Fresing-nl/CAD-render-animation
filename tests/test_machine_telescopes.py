@@ -57,7 +57,7 @@ def test_the_limit_close_up(i):
     assert kit.triangles(drawn(i, "close").parts) <= 200000
 
 
-ENDS = [dict(), dict(to_steer=36.0), dict(to_steer=-36.0, to_legs=100.0), dict(to_raise=90.0), dict(to_raise=90.0, to_extend=99.0, to_tip=10.0), dict(to_extend=99.0, to_raise=20.0), dict(to_raise=30.0, to_tip=-70.0), dict(to_legs=45.0)]
+ENDS = [dict(), dict(to_steer=99.0), dict(to_steer=-99.0, to_legs=100.0), dict(to_raise=90.0), dict(to_raise=90.0, to_extend=99.0, to_tip=10.0), dict(to_extend=99.0, to_raise=20.0), dict(to_raise=30.0, to_tip=-70.0), dict(to_legs=45.0)]
 
 
 @pytest.mark.parametrize("pose", ENDS, ids=lambda p: "-".join(f"{k[3:]}{v:g}" for k, v in p.items()) or "rest")
@@ -69,14 +69,14 @@ def test_nothing_through_each_other_and_nothing_in_the_air(i, pose):
 
 
 CHOICES = [("site_17m", dict(place="canopy", drive="electric")), ("site_17m", dict(tool="bucket")), ("site_12m", dict(wheelbase=2.95, width=2.55, top=2.8)), ("site_14m", dict(coupler="quick")), ("site_14m", dict(arm_height=11.0)),
-           ("rotating_25m", dict(drive="electric", doors="open")), ("rotating_25m", dict(wheelbase=2.80, width=2.55, top=3.2)), ("rotating_21m", dict(tool="basket")), ("rotating_30m", dict(tool="winch")), ("rotating_25m", dict(legs_out=4.2, to_legs=100.0))]
+           ("rotating_25m", dict(drive="electric", doors="open")), ("rotating_25m", dict(wheelbase=2.80, width=2.55, top=3.2)), ("rotating_21m", dict(tool="basket")), ("rotating_30m", dict(tool="winch")), ("site_12m", dict(steer="front", to_steer=-38.0)), ("rotating_16m", dict(steer="front", to_steer=38.0)), ("rotating_25m", dict(legs_out=4.2, to_legs=100.0))]
 
 
 @pytest.mark.parametrize("i, choices", CHOICES, ids=lambda c: c if isinstance(c, str) else "-".join(c))
 def test_it_keeps_its_look_with_every_other_piece(i, choices):
     q = lay(i, **choices)
     assert q.clashes == [] and q.plan.look in (T17.LOOK, TT.LOOK)
-    assert H.hits(q) == []
+    assert H.hits(q) == [] and [a for a in H.loose(q) if a[0] != "BEACON FOOT / BEACON"] == []
     assert kit.triangles(F.make(V.change(STARTS[i][1], **choices), "near").parts) <= 60000
 
 

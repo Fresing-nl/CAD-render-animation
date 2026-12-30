@@ -11,11 +11,11 @@ from ..machine_arm import Node, Put, Ram, Rig, hose  # noqa: F401
 from ..machine_frame import Legs, Mount, Move, Number, Plan, Shape, Body
 from . import telehandler_17 as T17
 from ._kit import math
-from ._lift import FRONT, SIDE, TOP, K, Lamp, badge, bolt, boxy, cover, cross, drawn, few, prism, rbox, rect, rounded, seam, shell, signs, slab, solid, tube, turned, vents  # noqa: F401
+from ._lift import FRONT, SIDE, TOP, K, Lamp, badge, bolt, boxy, cover, cross, drawn, few, prism, rbox, rect, rounded, seam, signs, slab, solid, tube, turned, vents  # noqa: F401
 
 LOOK = "tele_turning"
 UP, AHEAD = .36, 1.48                   # the site cab stands this much higher here; its front is this far ahead of the ring's middle
-MOST = {"upper": (40000, 11000, 1400), "lower": (40000, 11000, 1400), "beam": (4200, 1300, 90)}
+MOST = {"upper": (40000, 7000, 1400), "lower": (40000, 7000, 1400), "beam": (4200, 1300, 90)}
 END0, END1 = .685, 1.105                # the crossed legs' housing: from here to here ahead of the front axle
 PIVOT, HIGH0 = .52, .59                 # a leg's pin: this far on the other side, this high
 ROOT, BOX = -.20, 1.49                  # its box, from the pin
@@ -36,7 +36,7 @@ def plan(g) -> Plan:
     x0, x1 = f.one((-2.33, 0, 0))[0], f.one((-.62, 0, 0))[0]
     mounts = {"back": Mount((g.rear - .002, 0.0, 1.86), (-1, 0, 0), .62), "hood": Mount((c - 1.60, -.74, 2.225), (0, 0, 1), .30), "side_l": Mount((c, g.width / 2 - .002, 1.24), (0, 1, 0), .30)}
     return Plan(g.rear, e, .375, 1.165 + UP, 1.60, X[:2], (x1 - x0, .92), (g.rear + b.get("pin", .26), 0.0, b.get("pinz", 2.40)), .45, g.face, ring=(c, 0.0, 1.44), legs=((END0, END1), (-g.wheelbase - END1, -g.wheelbase - END0)), leg_z=HIGH0,
-                mounts=mounts, look=LOOK, exhaust=(g.rear + 1.22, -.63, 2.215), solids=((-g.wheelbase - e, e, g.width / 2, 0.0, 1.42, False), (g.rear, c + .9, g.width / 2 - .05, 1.47, 2.1, True), (x0, x1, g.width / 2, 1.47, g.top, True)))
+                mounts=mounts, look=LOOK, angle={"all": 30.0, "crab": 30.0}, exhaust=(g.rear + 1.22, -.63, 2.215), solids=((-g.wheelbase - e, e, g.width / 2, 0.0, 1.42, False), (g.rear, c + .9, g.width / 2 - .05, 1.47, 2.1, True), (x0, x1, g.width / 2, 1.47, g.top, True)))
 
 
 class Fit(T17.Fit):
@@ -61,6 +61,12 @@ def mounts(v) -> dict:
 
 
 # --------------------------------------------------------------------------------------------- the chassis
+def shell(*args, h=.009, **kw):
+    """``_lift.shell``; from some way off its skin is not evened (that took 40 s): its shine is the true one all the same."""
+    from . import _lift
+    return _lift.shell(*args, h=h, **kw) if K.close() else _lift.shell(*args, h=max(h, .016), even=0, **{"tol": 2.4, **kw})
+
+
 def _n(m):
     return 9 if m.close else 5
 
@@ -336,7 +342,7 @@ def fits(v) -> list:
 @drawn("leg", limits=MOST["beam"])
 def leg(m, v):
     """The left leg lying to the left from its pin at 0. ``part`` 0 = the box with its cylinder's ear, 1 and 2 = what slides out."""
-    n = 6 if m.close else 3
+    n = 6 if m.close else 1
     h, w = ((.215, .105), (.170, .080), (.128, .056))[v.part]
     a, b = ((ROOT, BOX), (.08, BOX + .035), (.13, TUCK - .055))[v.part]
     mat = "body" if v.part == 0 else "blackpaint"
@@ -348,18 +354,18 @@ def leg(m, v):
     if v.part == 0:
         m.add(turned("LEG BOSS", mat, [(.041, -w / 2 - .012), (.041, w / 2 + .012), (.088, w / 2 + .012), (.088, -w / 2 - .012), (.041, -w / 2 - .012)], 32 if m.close else 14).moved(ACROSS))
         if m.near:
-            c = slab("LEG COLLAR", mat, K.grown(o, .010), XZ, b - .10, b, .003, holes=[K.grown(o, -.002)])
+            c = slab("LEG COLLAR", mat, K.grown(o, .010), XZ, b - .10, b, .003 if m.close else 0, holes=[K.grown(o, -.002)] if m.close else ())
             m.add(c)
             q = v.side                                               # the cylinder's fork stands out on this side
             y0, z0 = EYE
             m.add(tube("LEG EAR PIN", "castiron", [(q * (w / 2 - .004), y0, z0), (q * (v.ahead + .040), y0, z0)], .020, 18 if m.close else 10),
-                  slab("LEG EAR", mat, K.circle(y0, z0, .042, 24), YZ, *sorted((q * (w / 2 - .002), q * (w / 2 + .008))), .002))
+                  slab("LEG EAR", mat, K.circle(y0, z0, .042, 24 if m.close else 12), YZ, *sorted((q * (w / 2 - .002), q * (w / 2 + .008))), .002))
     elif v.part == 1 and m.near:
-        m.add(slab("LEG COLLAR", mat, K.grown(o, .006), XZ, b - .03, b, .002, holes=[K.grown(o, -.002)]))
+        m.add(slab("LEG COLLAR", mat, K.grown(o, .006), XZ, b - .03, b, .002 if m.close else 0, holes=[K.grown(o, -.002)] if m.close else ()))
     if v.part == 2:                                                   # its end: two cheeks round the foot's pin
         for q in (1, -1):
             e = rounded([(b - .12, -h / 2), (TUCK, -.050), (TUCK + .045, 0), (TUCK, .050), (b - .12, h / 2)], [.004, .05, .045, .05, .004], n)
-            m.add(slab("LEG CHEEK", mat, e, YZ, *sorted((q * .016, q * .030)), .003))
+            m.add(slab("LEG CHEEK", mat, e, YZ, *sorted((q * .016, q * .030)), .003 if m.close else 0))
         m.add(tube("FOOT PIN", "castiron", [(-.075, TUCK, 0), (.075, TUCK, 0)], .022, 18 if m.close else 8))
 
 
@@ -371,14 +377,14 @@ ACROSS = np.array([[0.0, 1.0, 0], [-1.0, 0, 0], [0, 0, 1.0]])
 @drawn("leg", limits=MOST["beam"])
 def foot(m, v):
     """The foot under its pin at 0: a sole with turned-up edges, two slanting ears."""
-    n = 5 if m.close else 2
+    n = 5 if m.close else 1
     m.add(slab("FOOT PLATE", "body", rect(-.17, -.16, .17, .16, .03, n), TOP, -FOOT, -FOOT + .018, .005))
     e = rounded([(-.135, -FOOT + .016), (-.045, .020), (0, .040), (.045, .020), (.135, -FOOT + .016)], [.004, .03, .035, .03, .004], n)
     for q in (1, -1):
-        m.add(slab("FOOT EAR", "body", e, YZ, *sorted((q * .040, q * .056)), .003))
+        m.add(slab("FOOT EAR", "body", e, YZ, *sorted((q * .040, q * .056)), .003 if m.close else 0))
     if m.near:
         for q in (1, -1):
-            m.add(rbox("FOOT RIB", "body", (.085, .012, .055), (q * .098, 0, -FOOT + .045), .003, 1))
+            m.add(rbox("FOOT RIB", "body", (.085, .012, .055), (q * .098, 0, -FOOT + .045), .003, 1 if m.close else 0))
 
 
 SIZES = ("wheelbase", "width", "tyre_r", "tyre_w", "rear", "arm", "n", "lifts")

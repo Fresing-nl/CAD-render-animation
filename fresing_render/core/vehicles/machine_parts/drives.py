@@ -76,4 +76,4 @@ def electric(v):
 REAL = ("look", "wheelbase", "width", "top", "n")                          # the finished look and its measures
 MODULES = (Drive("diesel", "Diesel", diesel, version=2, weight=5, asks=("flap", "exhaust", "lifts", *REAL), gives=("engine",)),
            Drive("gas", "Gas", gas, weight=2, asks=("flap", "bottle"), gives=("engine", "bottle"), needs=(("-place:walk", "A machine to walk behind does not run on gas"),)),
-           Drive("electric", "Electric", electric, version=2, weight=4, asks=("flap", *REAL), gives=("battery",)))
+           Drive("electric", "Electric", electric, version=2, weight=4, asks=("flap", "exhaust", *REAL), gives=("battery",)))

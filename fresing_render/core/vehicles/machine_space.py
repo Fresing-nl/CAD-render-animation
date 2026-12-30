@@ -217,7 +217,7 @@ class Layout:
             rig = rig.add(Rig([F.SLEW], [Node("upper", "Upper part", self.under, p.ring, "z", lambda q, at: q["slew"])]))
         self.steer_move = None
         if not run.tracks and self.steer not in ("skid", "each"):
-            most = run.angle.get(self.steer, 35.0)
+            most = self.turns_to()
             self.steer_move = replace(F.STEER, lo=-most, hi=most)
             rig.moves.append(self.steer_move)
         if self.bends:
@@ -294,13 +294,17 @@ class Layout:
         mid = sum(fixed) / len(fixed) if fixed else sum(xs) / max(len(xs), 1)
         return mid, max((abs(x - mid) for x in steered), default=1.0) or 1.0
 
+    def turns_to(self) -> float:
+        """How far it steers, degrees: what the plan says (a short machine with fat tyres), else – and until there is a plan – what its wheels can."""
+        return (self.plan.angle if hasattr(self, "plan") else {}).get(self.steer, self.has["run"].angle.get(self.steer, 35.0))
+
     def swing(self) -> None:
         """How far its steered wheels really turn – the inner one more than the middle –, and what they leave free between them."""
         run, (mid, far), t = self.has["run"], self.way_of(), self.tyre
         a, free = 0.0, []
         for x, y, front, steer, _d, _t in self.rows:
             r, w = (t["tyre_r"], t["tyre_w"]) if front else (t["rear_r"], t["rear_w"])
-            b = math.atan2(abs(x - mid), max(far / math.tan(math.radians(run.angle.get(self.steer, 35.0))) - y, 1e-6)) if steer and not run.pair else 0.0
+            b = math.atan2(abs(x - mid), max(far / math.tan(math.radians(self.turns_to())) - y, 1e-6)) if steer and not run.pair else 0.0
             a, c = max(a, b), min(b, math.atan2(2 * r, w))            # (its corner comes in farthest at ``c``)
             free.append(y - r * math.sin(c) - w / 2 * math.cos(c))
         self.facts.update(swing=round(math.degrees(a), 2), clear=round(max(min(free, default=self.width / 2 - t["tyre_w"]), .05), 4))

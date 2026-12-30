@@ -202,6 +202,8 @@ def axle(v) -> Model:
     if v.near:
         stub = kit.revolve("STEERING PIN", "castiron", [(0, y - PIVOT_IN - .05), (.024, y - PIVOT_IN - .05), (.024, y - .395), (.060, y - .33), (.060, y - .11), (0, y - .09)], v.pick(20, 12, 5), "y")
         out += [stub, stub.mirrored()]
+    if not v.steered:                                                  # its wheels turn with nothing: their hubs are the axle's own
+        out += [q for p in spindle(v).parts for q in (p.moved(t=(0, y, 0)), p.moved(t=(0, y, 0)).mirrored())]
     return Model(out)
 
 
