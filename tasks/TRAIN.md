@@ -34,7 +34,7 @@ task 0904c · claude/practical-ride-yhx22i · 37370491d98d395d7dd2cb5068135cd80d
 
 ## On the train
 
-train 0.2.732 · train/0.2.732 · c07201416c28c433f1ce52915322e52ed762edab · tasks 1000c · started 30 Dec 07:10
+train 0.2.732 · train/0.2.732 · c07201416c28c433f1ce52915322e52ed762edab · tasks 1000c · started 30 Dec 07:10 · re-runs 1
 task 1000c · task/1000c-what-the-customer-gets · 794f883748c4200987e1e2ea334629d05bb95bec · run 52618614568 · queued 29 Dec 23:48
 
 ## Left the train
