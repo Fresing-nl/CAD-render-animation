@@ -36,8 +36,9 @@ from ..core.words import plural
 from . import build, rails, vehicles
 
 MARK = "fr_train"                    # on a vehicle: JSON [train, place in it, turned, set]
-TOL = 0.0007                         # m between a keyed vehicle or bogie and where it really is, each way
-TURN = 0.00004                       # … of its turn (half radians): 1 mm at 12 m
+TOL = 0.0007                         # m between a keyed bogie or wheelset and where it really is, along each axis
+TURN = 0.0003                        # … of its turn (half radians): under 1 mm at a wheel
+BODY, NODS = 0.001, 0.0001           # the same of a vehicle's body: 2 mm at its ends. (Its bogies are keyed against the body as it is keyed)
 ROLL = 0.006                         # rad of a wheel: 3 mm on its tread
 SNAP = 0.35                          # m a wheel gauge may differ from the track's and still be meant for it
 READY = (                            # what "Put a train on the track" offers; every one of them is drawn, none is a plain box
@@ -874,18 +875,20 @@ def bake(k, b, f0: int, _f1: int) -> None:
         for v, ob in enumerate(tops):
             p, A = f.body(v)
             mine_.add(ob.name)
-            _keep(rows, ob, "QUATERNION", at, *_seen(np.linalg.inv(_carrier(ob)), p, A))
+            back = np.linalg.inv(_carrier(ob))
+            q, Q = _keep(rows, ob, "QUATERNION", at, *_seen(back, p, A), BODY, NODS)
+            q, B0 = _seen_back(back, q, Q)                 # (where its keys have it)
             roll, mine = f.roll(v), nodes[ob.name]
-            for node, (q, B) in f.under(v).items():
+            for node, (g, B) in f.under(v).items():
                 part = mine.get(node)
                 if part is None:
                     continue
                 mine_.add(part.name)
-                q, B = np.einsum("nji,nj->ni", A, q - p), np.einsum("nji,njk->nik", A, B)
+                g, B = np.einsum("nji,nj->ni", B0, g - q), np.einsum("nji,njk->nik", B0, B)
                 if node in roll:
-                    _keep(rows, part, "YXZ", at, q, K.wheel(B, roll[node]))
+                    _keep(rows, part, "YXZ", at, g, K.wheel(B, roll[node]))
                 else:
-                    _keep(rows, part, "QUATERNION", at, q, RP.quats(B))
+                    _keep(rows, part, "QUATERNION", at, g, RP.quats(B))
             k.driven[ob.name].append((f0, last, label, p[-1], A[-1, :2, 0] * ride.train.vehicles[v].way))
     item.home = True
     k.last_key = max(k.last_key, last)
@@ -902,49 +905,69 @@ def _seen(back, p, A) -> tuple:
     return p, RP.quats(A)
 
 
-def _keep(rows: dict, ob, mode: str, at, p, turn) -> None:
-    """One object's places and turns of one step as few keys: ``at`` frames, metres, quaternions or angles."""
+def _seen_back(back, p, q) -> tuple:
+    """The other way: places and quaternions of a carrier's child in the world, as Blender has them -> (places, axes)."""
+    q = q / np.linalg.norm(q, axis=1)[:, None]
+    w, x, y, z = q.T
+    A = np.stack([1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y), 2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x),
+                  2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)], 1).reshape(-1, 3, 3)
+    if np.abs(back - np.eye(4)).max() > 1e-12:
+        W = np.linalg.inv(back)
+        p, A = p @ W[:3, :3].T + W[:3, 3], (W[:3, :3] / np.linalg.norm(W[:3, :3], axis=0)) @ A
+    return p, A
+
+
+def _keep(rows: dict, ob, mode: str, at, p, turn, tol: float = TOL, nods: float = TURN) -> tuple:
+    """One object's places and turns of one step as few keys: ``at`` frames, metres, quaternions or angles -> both as the keys give them back."""
     quat = mode == "QUATERNION"
     path = "rotation_quaternion" if quat else "rotation_euler"
     ob.rotation_mode = mode
-    have = rows.get((ob.name, path))
-    if quat and have and float(have[1][-1] @ turn[0]) < 0.0:
+    have = [rows.get((ob.name, path, i)) for i in range(4)] if quat else ()
+    if quat and have[0] and float(sum(h[1][-1] * turn[0, i] for i, h in enumerate(have))) < 0.0:
         turn = -turn
-    for what, v, tol in (("location", p, TOL), (path, turn, TURN if quat else (2.0 * TURN, ROLL, 2.0 * TURN))):
-        i = K.blocks(v, tol)
-        f, x = at[i], v[i]
-        old = rows.get((ob.name, what))
-        if old is not None:                                # an earlier step of this film: held until this one begins
-            m = old[0] < at[0]
-            f, x = np.r_[old[0][m], at[0] - 1, f] if at[0] - 1 > old[0][m][-1] else np.r_[old[0][m], f], \
-                np.vstack([old[1][m], old[1][m][-1:], x]) if at[0] - 1 > old[0][m][-1] else np.vstack([old[1][m], x])
-        rows[(ob.name, what)] = (f, x, ob)
+    out = []
+    for what, v, near in (("location", p, (tol,) * 3), (path, turn, (nods,) * 4 if quat else (2.0 * nods, ROLL, 2.0 * nods))):
+        got = np.empty_like(v)
+        for c in range(v.shape[1]):
+            i = K.curve(v[:, c], near[c])
+            f, x = at[i], v[i, c]
+            got[:, c] = np.interp(at, f, x)
+            old = rows.get((ob.name, what, c))
+            if old is not None:                            # an earlier step of this film: held until this one begins
+                m = old[0] < at[0]
+                f0, x0 = old[0][m], old[1][m]
+                if len(f0):
+                    held = at[0] - 1 > f0[-1]
+                    f, x = np.concatenate([f0, [at[0] - 1] if held else [], f]), np.concatenate([x0, [x0[-1]] if held else [], x])
+            rows[(ob.name, what, c)] = (f, x, ob)
+        out.append(got)
+    return tuple(out)
 
 
 def _lay(rows: dict) -> None:
     """The collected keys become curves, whole arrays at a time."""
     from . import animation
     line, auto = animation._INTERP["LINEAR"], animation._AUTO_CLAMPED
-    for (_name, path), (f, x, ob) in rows.items():
-        cb = animation._channelbag(ob, "OBJECT")
+    bags: dict = {}
+    for (name, path, i), (f, x, ob) in rows.items():
+        if name not in bags:
+            bags[name] = animation._channelbag(ob, "OBJECT").fcurves
+        curves = bags[name]
         n = len(f)
-        STATS["keys"] += n * x.shape[1]
+        STATS["keys"] += n
         co = np.empty(2 * n, np.float32)
-        co[0::2] = f
-        kind, handle = np.full(n, line, np.int32), np.full(n, auto, np.int32)
-        for i in range(x.shape[1]):
-            old = cb.fcurves.find(path, index=i)
-            if old is not None:
-                cb.fcurves.remove(old)
-            fc = cb.fcurves.new(path, index=i)
-            pts = fc.keyframe_points
-            pts.add(n)
-            co[1::2] = x[:, i]
-            pts.foreach_set("co", co)
-            pts.foreach_set("interpolation", kind)
-            pts.foreach_set("handle_left_type", handle)
-            pts.foreach_set("handle_right_type", handle)
-            pts.handles_recalc()
+        co[0::2], co[1::2] = f, x
+        old = curves.find(path, index=i)
+        if old is not None:
+            curves.remove(old)
+        pts = curves.new(path, index=i).keyframe_points
+        pts.add(n)
+        pts.foreach_set("co", co)
+        pts.foreach_set("interpolation", np.full(n, line, np.int32))
+        handle = np.full(n, auto, np.int32)
+        pts.foreach_set("handle_left_type", handle)
+        pts.foreach_set("handle_right_type", handle)
+        pts.handles_recalc()
 
 
 def _bake_own(k, item, ob, f, f0: int, label: str) -> None:
@@ -956,7 +979,8 @@ def _bake_own(k, item, ob, f, f0: int, label: str) -> None:
     W = G @ np.linalg.inv(np.array(json.loads(item.fit), float).reshape(4, 4))
     rest = np.array(build.rest_basis(ob), float)
     delta = drive._as_keyed(ob, rest, np.linalg.inv(_carrier(ob) @ rest) @ W)
-    few = K.blocks(np.c_[p, RP.quats(A)], [TOL] * 3 + [TURN] * 4)
+    q = RP.quats(A)
+    few = np.unique(np.concatenate([K.curve(p[:, i], TOL) for i in range(3)] + [K.curve(q[:, i], NODS / 2.0) for i in range(4)]))
     keys = k.okeys.setdefault(ob.name, [])
     keys[:] = [q for q in keys if q[0] < f0]
     rows = [(f0 + int(i), Matrix(delta[i].tolist()), "LINEAR", "AUTO") for i in few]

@@ -5,29 +5,28 @@ import numpy as np
 from fresing_render.core import rail_keys as K
 
 
-def _between(rows, keep):
-    t = np.arange(len(rows))
-    return np.column_stack([np.interp(t, keep, rows[keep, c]) for c in range(rows.shape[1])])
+def _off(v, keep):
+    return float(np.abs(np.interp(np.arange(len(v)), keep, np.asarray(v)[keep]) - v).max())
 
 
-def test_blocks_stay_within():
+def test_curves_stay_within():
     rng = np.random.default_rng(1)
     for n in (1, 2, 3, 4, 5, 17, 64, 65, 1000, 4097, 5003):
         t = np.arange(n)
-        rows = np.column_stack([np.sin(t / 40.0), t * 0.3, np.where(t > n // 2, 1.0, 0.0), rng.normal(0, 2e-4, n)])
-        tol = np.array([1e-3, 1e-3, 1e-3, 5e-4])
-        keep = K.blocks(rows, tol)
-        assert keep[0] == 0 and keep[-1] == n - 1 and (np.diff(keep) > 0).all()
-        assert (np.abs(_between(rows, keep) - rows) <= tol * (1 + 1e-9)).all()
+        for v in (np.sin(t / 40.0), t * 0.3, np.where(t > n // 2, 1.0, 0.0), rng.normal(0, 2e-3, n), np.cumsum(rng.normal(0, 1e-3, n))):
+            keep = K.curve(v, 1e-3)
+            assert keep[0] == 0 and keep[-1] == n - 1 and (np.diff(keep) > 0).all()
+            assert _off(v, keep) <= 1e-3 * (1 + 1e-9)
 
 
-def test_blocks_are_few():
+def test_curves_have_few_keys():
+    from fresing_render.core import thin_keys
     t = np.arange(5000)
-    assert len(K.blocks(np.zeros((5000, 7)), 1e-3)) == 2
-    assert len(K.blocks(np.column_stack([t * 0.88, t * 0.0]), 1e-3)) < 14
-    slow = K.blocks(np.column_stack([1000.0 * np.sin(t / 5000.0)]), 1e-3)
-    assert len(slow) < 1700
-    assert len(K.blocks(np.r_[np.zeros(4999), 1.0], 1e-3)) < 16
+    assert len(K.curve(np.zeros(5000), 1e-3)) == 2
+    assert len(K.curve(t * 0.88, 1e-3)) < 9
+    assert len(K.curve(np.r_[np.zeros(4999), 1.0], 1e-3)) < 9
+    v = 30.0 * np.sin(t / 500.0) + 0.01 * np.sin(t / 4.0)
+    assert len(K.curve(v, 1e-3)) < 1.9 * len(thin_keys.thin(t, v, 1e-3))
 
 
 def test_wheel_angles():
