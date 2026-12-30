@@ -22,6 +22,7 @@ may miss pictures or cache files that the project names relative to its own fold
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -153,6 +154,12 @@ def free_name(folder: str, name: str, when: datetime, label: str = "") -> str:
         if os.path.basename(path).casefold() not in files and not os.path.lexists(path):
             return path
         n += 1
+
+
+def checksum(path: str) -> bytes:
+    """Compare the bytes as saved, including compressed projects, in bounded memory."""
+    with open(path, "rb") as stream:
+        return hashlib.file_digest(stream, "sha256").digest()
 
 
 def copy_new(src: str, dst: str) -> str:

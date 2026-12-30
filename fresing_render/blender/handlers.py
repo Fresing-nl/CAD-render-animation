@@ -14,7 +14,7 @@ from __future__ import annotations
 import bpy
 from bpy.app.handlers import persistent
 
-from . import backups, build, logic, panel_cache
+from . import backups, build, logic, models_listing, panel_cache
 
 _OWNER = object()
 _IGNORE: set[str] = set()
@@ -205,6 +205,7 @@ def _upgrade_steps():
 
 @persistent
 def _on_load(_dummy=None):
+    models_listing.forget()
     from . import tagged
     tagged.bump()                            # task 0555: a loaded file may hold other stamped objects
     logic.drop_tree_cache()
@@ -259,6 +260,7 @@ def _on_load(_dummy=None):
 
 @persistent
 def _after_undo(_dummy=None):
+    models_listing.forget()
     from . import tagged
     tagged.bump()                            # task 0555
     logic.drop_tree_cache()
