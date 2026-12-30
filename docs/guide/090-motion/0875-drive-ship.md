@@ -35,6 +35,8 @@ Select her and press **Drive it yourself…** The view goes with her, and everyt
 
 **Good to know**
 
+- She gathers way and brakes like a real ship. On a short line she does not reach the speed you set: draw a longer one to see
+  her at full speed.
 - Before a drive she lies at its start, after it at its end. Two Drive steps after each other are one voyage: draw the second line
   from the end of the first.
 - With thrusters set up in [Vessel at work](#vessel-work) those propellers turn and steer. Without them the white water comes from
