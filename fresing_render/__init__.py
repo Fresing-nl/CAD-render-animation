@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.714"
+__version__ = "0.2.734"
 
 _modules = []
 
@@ -128,6 +128,8 @@ def register():
     highlight.register()                     # task 0062: what a lesson points with (nothing runs until one points)
     from .blender import lesson
     lesson.register()                        # task 0230: the lessons (nothing runs until one is started)
+    from .blender import view_colours
+    view_colours.register()                  # task 0855a: a new project starts with the new colours and light
     lock.register()                          # task 0062: the Client view's lock (keys, new objects)
     from .blender import addon_guard
     addon_guard.register()                   # task 0783: the line when a code add-on is on
@@ -177,6 +179,8 @@ def register():
     ops_ground_drag.register()               # task 0797: press on a selected machine or prop and drag it over the ground
     from .blender import drive, drive_dots, drive_view
     drive.register()                         # task 0846c: the kinds of vehicles, a load forgets what was worked out
+    from .blender import cable_lift
+    cable_lift.register()                    # task 0870d: a load forgets the films
     from .blender import vehicle_ride
     vehicle_ride.register()                  # task 0847c: a vehicle on its wheels rides over the ground it drives on
     from .blender import vehicle_tyres
@@ -656,6 +660,8 @@ def unregister():
     drive_live.unregister()                  # task 0846d
     drive_dots.unregister()                  # task 0846c
     drive_view.unregister()
+    from .blender import cable_lift
+    cable_lift.unregister()                  # task 0870d
     from .blender import vehicle_combos
     vehicle_combos.unregister()              # task 0884c
     from .blender import vehicle_drive
@@ -726,6 +732,8 @@ def unregister():
     addon_guard.unregister()
     ui_left.unregister()
     lock.unregister()
+    from .blender import view_colours
+    view_colours.unregister()
     from .blender import lesson
     lesson.unregister()
     from .blender import highlight

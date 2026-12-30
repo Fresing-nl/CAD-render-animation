@@ -25,6 +25,7 @@ The lead read the lines of the ones marked •; the others are the second AI's w
 
 # 0952 – The queue renders what the view shows
 
+**Starts from** `claude/youthful-wright-2bzrhs` (0870d, green, on its way to `main`): when it is not on `main` yet, merge that branch into yours first; queue only when it is.
 **Files:** `blender/queue.py`, `core/queue_store.py`, `blender/states.py`, `blender/paths_ground.py` (not the clash check: 0948), `docs/guide/120-queue.md`, `090-motion/060-cables.md`; their tests.
 1. **0950a 3, the worst: Current view moves a cable.** A picture of the current view at a built frame clears the film and works the cable out again from the pose as it stands: its buried end moved by 1.5 m, and the picture shows something nobody saw. The queued picture is the view's, for everything Build made: cable, soil, water, chain, load that hangs. Look for others that `states.apply_shot` works out again.
 2. **0950a 1 •:** the folder's name comes from the file's name, so the first save (or Save As) after a start sends Render again to a new folder and all finished pictures are made again. The job knows its folder. A copy of a project saved under another name may still never write into the first one's folder.
@@ -87,3 +88,91 @@ The full operator includes Blender updates. Times vary with machine load. The ch
 **Checks.** GPT-6, one worker. The work fit one session. Ran 220 focused tests covering joints, clicks, groups, guide source, panels, cache invalidation and Condition. All passed. Built and checked the guide. Local prechecks passed. The desktop Blender download returned HTTP 403. No desktop or Windows measurements here.
 
 **For the lead.** Move selected to group… also reported eight for four on ARM.ASM. Its operator is in `blender/ops_panels.py`, outside the listed files. It passes overlapping lists to `finder.put_in_group`. It can reuse `ops_main._selected_group_parts` in a follow-up. One branch push with `[full run]`. Git access here does not include Actions results. Check the verdict before queueing.
+
+### 0953 – A scale model leaves out what it says
+
+All three happened on `main` of 29 Dec. The 11 new tests (`tests/test_print_left_out.py`) all fail there.
+
+- **Cylinders.** A part is left out when it, or the sub-assembly it stands in, is a left-out cylinder, hose, chain link,
+  cable or thing on a cable. One line per sub-assembly: "CYL.BARREL: 3 parts, cylinder Lift 1 joins two parts that move …".
+  What a ticked joint of its own moves stays, as before. Brother found: a cable drawn as a sub-assembly with all its ends
+  on one body now goes with that body, with its parts.
+- **Flat triangles.** Both writers now join the corners their own rounding brings together. The 3MF rounds coarser (0.1 µm)
+  than the check for the STL looked at, so most were there. The check looks by place, also in the gap test (only
+  counted before).
+- **Hidden joints.** A joint with nothing shown under it is not in the job: no line, no row on the sheet, not in "too
+  small" in the window. A hidden boom that carries something shown stays. Brothers: hidden joints of a mechanism no longer get
+  a "left out" line, and a joint printed stiff is no longer also "made for 20 mm of travel". The tick list in the window
+  still shows every joint.
+
+**Measured** (Linux, 4 cores): `test_cylinder_a.step` at 1 : 100, −5° to 0°, telescope hidden, made with the button: the arm's joint
+is free, both cylinders left out by themselves and named, every file read back without a flat triangle. The tracked
+machine, all files read back, triangles with two equal corners / on one line, before → after:
+
+| Print | Before | After | Triangles |
+| --- | ---: | ---: | ---: |
+| Crane 1 : 100, by sub-assembly | 4 / 0 | 0 / 0 | 27,414 |
+| Whole machine 1 : 150 with ground plate | 2 / 2 | 0 / 0 | 65,924 |
+| Whole machine 1 : 100, by colour | 74 / 2 | 0 / 0 | 92,872 |
+
+**Open:** a hose from the chassis to a left-out cylinder is still printed (it moves with neither), so it ends in the air
+where the cylinder was. Not tried in a slicer or on a printer. No subagents. Opus · Medium was right.
+
+**Runs:** one `[full run]` (52477125937), green after one job was run again. "Linux - test suite 6" had stopped at its 15 minutes
+in `test_two_cranes_agree_0936_b.py`, nothing of this task; the second time it took 12.1 of 8.7 planned. **For the lead:** that
+piece is packed too full. `test_gear_rating_0833a_app.py` took 68–104 s a case against 23–29 s recorded in
+`tools/ci_layout_times.json`, and `test_made_cc_crane_in_the_app[3]` took 323 s.
+
+### 0952 – The queue renders what the view shows
+
+All four points happened on `main` of 29 December. The new tests (`tests/test_queue_view_0952.py`, 9; `tests/test_queue_folder_0952.py`, 5;
+one in `test_render_server_app.py`): 12 of the 15 fail there; the chain, the waves and the floor's rule were right before and are kept by theirs.
+
+- **Current view is the film's own frame.** The hidden scene of a queued picture now names the built film; the renderer shows that
+  film's frame with its keys instead of taking the film off. A film taken off since is built again. Looks, hidden parts,
+  cuts, weather or size changed since are put back, only where they differ. When the steps were changed, the parts stand as
+  they did then, as before, and the job says that what follows them is worked out for that pose alone.
+- **Others found by looking for them** (every example film of the test tour, one frame each): cars, trucks and trailers on a
+  path stood 13 to 55 m elsewhere (the place of a whole machine is in no pose), dug ground, floating things, swinging loads, winch
+  ropes, marks and cooling liquid on a workpiece, and films whose weather changes. "Every weather" had the same fault.
+- **A film goes on after a save under a new name.** A job remembers every folder it was started into. Frames that show the same
+  come into the folder of the new name as a second name of the same file (no room; a copy where the drive cannot). The old
+  folder is only read, so a copy of a project never writes into the first one's. The same on the server; frames that are here
+  are not sent back.
+- **An old frame that cannot be removed** is tried for about 2 s, then the job stops and names file and folder.
+  `fingerprint.txt` is written only after the last old one is gone. Brothers: broken frames, frames past the end, frames from the server.
+- **Guide:** which subassemblies to select for the slide joint; the three points above under 7 Render queue.
+
+**Measured** (Linux, 4 cores, no graphics card; Render image against Current view, 128 × 72, the same light samples):
+
+| Five frames each | Before: pixels that differ | After |
+| --- | ---: | ---: |
+| Cables in the ground | 1,180 – 1,838 (cables up to 29 m off) | 0 |
+| Cables that hang on a crane | 262 – 1,431 (the slings gone) | 0, and 321 in the last frame: the floor only (below) |
+| Waves, a ship at sea | 0 – 1 (its cable up to 2.4 m off, hardly in the picture) | 0 |
+| Chain | 0 | 0 |
+
+The new test compares another 20 (four films; the load there swings on the workshop crane) point by point, without rendering:
+before, the ground cables and the swinging load differ, now nothing by more than 1 mm.
+Over the test tour, one frame each, the floor left out: before, 47 of the 104 films measured differed; after, none of 121 (one film
+of a car driven into the sea keeps 9 pixels of noise in the wet ground – Render image has them too after the project is opened again).
+Start, save, close, open, go on: PC queue 0 of 2 frames made twice, Save As 0 of 4, server 0 of 5 (5 before).
+
+**Left as it is, for the lead.** The floor: 100-light.md says a picture's floor lies under the model as shown, a video's (and Current
+view's) under the model as it starts (0060). So Render image and Current view differ where a part goes below the start
+(dug ground, a ramp onto a barge). The old way of working that floor out covered a road with it; that is gone.
+**Files outside the list:** `ops_motion.py`, `sales.py` (one call each), `core/picture_file.py`, `server/sender.py`, `server/farm.py`.
+`paths_ground.py` needed no change. Not tried on Windows by hand; second names of files on a real network drive are not tried either.
+
+**Runs:** one `[full run]` (52500043022), green after two jobs were run again: "Linux - test suite 87" and "92" were stopped at 15 minutes
+on slow machines, no test had failed (`test_demo_vessel.py` 545 s, `test_soil_app.py` 561 s there). Before it one lane run of the same
+code, stopped by the next push: a merge of `main` that brings only task files starts no run, so its `[full run]` did not count.
+No subagents. Opus · High was right for the first point; the other three were Medium work.
+
+**Sent back once by the train** (29 Dec 12:54: a conflict with 0945 in `server/farm.py`), queued again after a merge of `main` (0.2.721).
+0945's rules stand as they were: what cannot be read is held and said, "Saved" only when all is here. On top: only the folder the cards render
+into goes back to the PC, and nothing of the film while the server cannot read which folder that is. New test where both meet:
+`test_render_server_0945.py::test_which_folder_is_the_films_cannot_be_read` (fails without that line). Looked at too: 0945 sends of a
+picture row only the numbers a render shows; the two frames Current view looks at are among them. Locally all tests of the render server
+and the queue's folders green (Linux, 4 cores).
+Its `[full run]` (52572063148) was green the first time, 178 jobs.

@@ -4,7 +4,8 @@
   ``m:colorgroup``: Bambu Studio reads a piece's colour from the object's ``pid`` / ``pindex`` and gives every
   different colour a filament of its own (its source, ``bbs_3mf.cpp``), PrusaSlicer and trimesh read the same file.
 * **STL** – one binary file per piece, in mm, lying as it is printed.
-* ``check`` – every triangle's edge is met by exactly one other the opposite way (= closed, faces outwards), the size
+* ``tidy`` – corners that a file's rounding makes one are one before it is written, and no triangle is left flat (task 0953).
+* ``check`` – every triangle has area, every triangle's edge is met by exactly one other the opposite way (= closed, faces outwards), the size
   and the volume are the piece's own, and it lies inside the build space. Nothing is believed that was only written.
 * ``picture`` – a plain shaded picture in NumPy (no graphics card), for the sheet (``core/pdf``).
 """
@@ -20,6 +21,8 @@ import zipfile
 from xml.sax.saxutils import escape, quoteattr
 
 import numpy as np
+
+from .words import plural
 
 CORE = "http://schemas.microsoft.com/3dmanufacturing/core/2015/02"
 MATERIAL = "http://schemas.microsoft.com/3dmanufacturing/material/2015/02"
@@ -43,15 +46,97 @@ def clean(s) -> str:
 
 def sound(V, T) -> bool:
     """Is it still closed when its corners are rounded as an STL file rounds them (32 bits)?"""
+    if not len(T):
+        return False
     V = np.asarray(V, float)
     W = (V - V.min(0)).astype(np.float32)
-    _u, at = np.unique(W, axis=0, return_inverse=True)
+    points, at = np.unique(W, axis=0, return_inverse=True)
     q = at.ravel()[np.asarray(T)]
-    if ((q[:, 0] == q[:, 1]) | (q[:, 1] == q[:, 2]) | (q[:, 2] == q[:, 0])).any():
+    if np.any(_areas(points.astype(float), q) <= FLAT):
         return False
-    e = np.concatenate([q[:, [0, 1]], q[:, [1, 2]], q[:, [2, 0]]]).astype(np.int64)
-    k = e[:, 0] * (int(q.max()) + 1) + e[:, 1]
-    return len(np.unique(k)) == len(k)
+    return not open_edges(q)
+
+
+FLAT = 1e-9                        # mm²: twice the area of a triangle whose corners lie on one line (0.1 µm steps give 1e-8)
+
+
+def two_corners(q) -> np.ndarray:
+    """Which triangles name one corner twice."""
+    return (q[:, 0] == q[:, 1]) | (q[:, 1] == q[:, 2]) | (q[:, 2] == q[:, 0])
+
+
+def _areas(V, q) -> np.ndarray:
+    return np.linalg.norm(np.cross(V[q[:, 1]] - V[q[:, 0]], V[q[:, 2]] - V[q[:, 0]]), axis=1)
+
+
+def _no_folds(q) -> np.ndarray:
+    """Without the pairs that lie on each other back to back: what is left of a sliver whose corners came together."""
+    if not len(q):
+        return q
+    s = np.sort(q, axis=1)
+    odd = ((q[:, 0] < q[:, 1]).astype(int) + (q[:, 1] < q[:, 2]) + (q[:, 2] < q[:, 0])) == 2       # which way round
+    _u, at, n = np.unique(s, axis=0, return_inverse=True, return_counts=True)
+    at = at.ravel()
+    if n.max() < 2:
+        return q
+    keep = np.ones(len(q), bool)
+    for g in np.nonzero(n > 1)[0]:
+        rows = np.nonzero(at == g)[0]
+        a, b = rows[odd[rows]], rows[~odd[rows]]
+        m = min(len(a), len(b))
+        keep[a[:m]] = keep[b[:m]] = False
+    return q[keep]
+
+
+def tidy(V, T) -> tuple:
+    """(V, T) as a file holds them: ``V`` is already rounded as that file rounds. Corners in one place become one, a triangle
+    with two equal corners goes (its neighbours then share the edge: closed stays closed), and one whose three corners lie on
+    a line gives its long edge up: the triangle beyond is cut in two there instead. The surface stays where it was."""
+    V, T = np.asarray(V), np.asarray(T, np.int64)
+    W, at = np.unique(V, axis=0, return_inverse=True)
+    W = W.astype(float)
+    q = at.ravel()[T]
+    q = _no_folds(q[~two_corners(q)])
+    flat = _areas(W, q) <= FLAT
+    if flat.any() and not open_edges(q):
+        _split_edges(W, q, flat)
+    some, at = np.unique(q, return_inverse=True)
+    return W[some], at.reshape(-1, 3)
+
+
+def _split_edges(W, q, flat):
+    """Peel a chain from the non-flat side. Flipping between two flat faces can cycle forever."""
+    edge = {}
+
+    def record(t):
+        a, b, c = q[t].tolist()
+        edge[a, b], edge[b, c], edge[c, a] = (t, c), (t, a), (t, b)
+
+    for t in range(len(q)):
+        record(t)
+    todo = np.flatnonzero(flat).tolist()
+    while todo:
+        t = todo.pop()
+        if not flat[t]:
+            continue
+        tri = q[t].tolist()
+        long = max(range(3), key=lambda i: np.linalg.norm(W[tri[i]] - W[tri[(i + 1) % 3]]))
+        a, b, mid = tri[long], tri[(long + 1) % 3], tri[(long + 2) % 3]
+        n, far = edge.get((b, a), (None, None))
+        if n is None or flat[n] or (mid, far) in edge or (far, mid) in edge:
+            continue
+        pair = np.array([(a, far, mid), (far, b, mid)])
+        if np.any(_areas(W, pair) <= FLAT):
+            continue
+        del edge[a, b], edge[b, a]
+        q[t], q[n] = pair
+        flat[t] = False
+        record(t)
+        record(n)
+        # Both short sides now border a real triangle. Revisit their neighbours.
+        for key in ((a, mid), (mid, b)):
+            if key in edge:
+                todo.append(edge[key][0])
 
 
 def plain_name(s: str) -> str:
@@ -83,8 +168,17 @@ def write_3mf(path: str, pieces: list, title: str = "", dz: float = 0.0) -> None
         mid = np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]])
         w(f'  <object id="{i}" type="model" name={quoteattr(name)} pid="1" pindex="{colours.index(hex_colour(c))}">\n'
           "   <mesh>\n    <vertices>\n")
-        w("".join('     <vertex x="%.*f" y="%.*f" z="%.*f"/>\n' % (DIGITS, x, DIGITS, y, DIGITS, z)
-                  for x, y, z in (V - mid).tolist()))
+        local = V - mid
+        digits = DIGITS
+        V, faces = tidy(np.round(local, digits) + 0.0, T)
+        # Rounding both sides of a narrow gap together can make a four-face edge.
+        # Keep the original separation where 3MF allows it. STL has fixed precision.
+        if len(V) < len(local) and (not len(faces) or open_edges(faces)):
+            digits = 7
+            V, faces = tidy(np.round(local, digits) + 0.0, T)
+        T = faces
+        w("".join('     <vertex x="%.*f" y="%.*f" z="%.*f"/>\n' % (digits, x, digits, y, digits, z)
+                  for x, y, z in V.tolist()))
         w("    </vertices>\n    <triangles>\n")
         w("".join('     <triangle v1="%d" v2="%d" v3="%d"/>\n' % tuple(t) for t in np.asarray(T).tolist()))
         w("    </triangles>\n   </mesh>\n  </object>\n")
@@ -115,7 +209,7 @@ def read_3mf(path: str) -> list:
     colours = [e.get("color") for e in root.iter(m + "color")]
     objects = {}
     for o in root.iter(c + "object"):
-        V = np.array([(e.get("x"), e.get("y"), e.get("z")) for e in o.iter(c + "vertex")], float)
+        V = np.array([(e.get("x"), e.get("y"), e.get("z")) for e in o.iter(c + "vertex")], float).reshape(-1, 3)
         T = np.array([(e.get("v1"), e.get("v2"), e.get("v3")) for e in o.iter(c + "triangle")], int)
         objects[o.get("id")] = (o.get("name"), V, T, colours[int(o.get("pindex"))])
     out = []
@@ -123,11 +217,52 @@ def read_3mf(path: str) -> list:
         name, V, T, col = objects[it.get("objectid")]
         M = np.array(it.get("transform").split(), float).reshape(4, 3)
         out.append((name, V @ M[:3] + M[3], T, col))
+    _check_plate(out)
     return out
 
 
+def _solid(V, T):
+    import manifold3d as mf
+    return mf.Manifold(mf.Mesh64(np.ascontiguousarray(V, float), np.asarray(T, np.uint64)))
+
+
+def _check_plate(objects):
+    """Two individually sound pieces can meet after placement and rounding."""
+    bounds = sorted(((i, V.min(0), V.max(0)) for i, (_, V, _, _) in enumerate(objects) if len(V)),
+                    key=lambda row: row[1][0])
+    solids = {}
+    for pos, (i, lo, hi) in enumerate(bounds):
+        for index in range(pos + 1, len(bounds)):
+            j, low, high = bounds[index]
+            if low[0] > hi[0] + 1e-9:
+                break
+            if (hi < low - 1e-9).any() or (high < lo - 1e-9).any():
+                continue
+            for k in (i, j):
+                if k not in solids:
+                    solids[k] = _solid(*objects[k][1:3])
+            if solids[i].min_gap(solids[j], 0.001) <= 1e-9 or not (solids[i] ^ solids[j]).is_empty():
+                raise ValueError(f"{objects[i][0]} touches or overlaps {objects[j][0]} on the plate")
+
+
+def _shells(V, T):
+    """The gap test has several separate bodies. Check each one's direction and where it lies."""
+    shells = _solid(V, T).decompose()
+    if not shells:
+        return "it is not a closed solid"
+    for i, body in enumerate(shells):
+        if body.volume() <= 0:
+            return "a shell points inwards"
+        for other in shells[:i]:
+            if body.min_gap(other, 0.001) <= 1e-9:
+                return "two shells touch"
+            if not (body ^ other).is_empty():
+                return "one shell lies inside another"
+    return ""
+
+
 def write_stl(path: str, V, T, name: str = "") -> None:
-    V, T = np.asarray(V, np.float32), np.asarray(T)
+    V, T = tidy(np.asarray(V, np.float32), T)
     P = V[T]
     n = np.cross((P[:, 1] - P[:, 0]).astype(float), (P[:, 2] - P[:, 0]).astype(float))
     n /= np.maximum(np.linalg.norm(n, axis=1), 1e-30)[:, None]
@@ -148,20 +283,19 @@ def read_stl(path: str) -> tuple:
 
 
 def open_edges(T) -> int:
-    """Edges not met by as many triangles the other way (0 = closed, all faces the same way round)."""
+    """Edges without exactly one triangle in each direction."""
     T = np.asarray(T, np.int64)
     T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 2] != T[:, 0])]
     if not len(T):
         return 0
     f, t = np.concatenate([T[:, 0], T[:, 1], T[:, 2]]), np.concatenate([T[:, 1], T[:, 2], T[:, 0]])
     n = int(T.max()) + 1
-    a, ca = np.unique(f * n + t, return_counts=True)
-    b, cb = np.unique(t * n + f, return_counts=True)
-    keys = np.union1d(a, b)
-    x, y = np.zeros(len(keys), int), np.zeros(len(keys), int)
-    x[np.searchsorted(keys, a)] = ca
-    y[np.searchsorted(keys, b)] = cb
-    return int(np.abs(x - y).sum() // 2)
+    keys, counts = np.unique(np.minimum(f, t) * n + np.maximum(f, t), return_counts=True)
+    forward = np.sort((f * n + t)[f < t])
+    if np.array_equal(keys, forward):
+        return int(np.count_nonzero(counts != 2))
+    directions = np.bincount(np.searchsorted(keys, forward), minlength=len(keys))
+    return int(np.count_nonzero((counts != 2) | (directions != 1)))
 
 
 def volume(V, T) -> float:
@@ -174,12 +308,23 @@ def check(V, T, size, vol: float, space=None, slack: float = 0.02) -> str:
     """'' when a piece that was read back is right, else what is wrong with it."""
     if not len(T):
         return "it is empty"
+    V, at = np.unique(np.asarray(V, float), axis=0, return_inverse=True)
+    T = at.ravel()[np.asarray(T)]
+    n = int(two_corners(T).sum())
+    if n:
+        return f"{plural(n, 'triangle')} with two corners in one place"
+    n = int(np.count_nonzero(_areas(V, T) <= FLAT))
+    if n:
+        return plural(n, "flat triangle")
     n = open_edges(T)
     if n:
-        return f"{n} open edges"
+        return plural(n, "open edge")
     v = volume(V, T)
     if v <= 0:
         return "its faces point inwards"
+    bad = _shells(V, T)
+    if bad:
+        return bad
     if abs(v - vol) > max(0.05, 0.002 * vol):
         return f"its volume is {v:.2f} mm³, not {vol:.2f}"
     s = V.max(0) - V.min(0)

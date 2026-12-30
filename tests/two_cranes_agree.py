@@ -91,7 +91,7 @@ def one(sc, it, kind, rnd, bad) -> dict:
             if abs(share - m.share[k]) > 0.01 * fresh.mass + 1.0 or \
                     (math.isnan(use) != math.isnan(w) or not math.isnan(w) and abs(use - w) > 0.01):
                 say("bars", p, k, share, m.share[k], use, w)
-            if status != T._status(m, k) and p in (0.0, 50.0):
+            if status != T._status(m, k) and (p in (0.0, 50.0) or T._status(m, k) == "red"):
                 say("bars' colour", p, k, status, T._status(m, k))
     # 2 the check, the sheets, the panel
     ck = ML.check(sc, it)

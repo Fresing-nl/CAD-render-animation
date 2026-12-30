@@ -31,6 +31,7 @@ STEP = 0.8                       # m: the waves are asked at points this far apa
 SHORE = 14.0                     # m of beach beside the water a window may take in (waves run up, a trench goes on)
 FAST = 0.8                       # the water of a wave never runs faster than this x the speed of a wave there
 WASH = (0.8, 0.25, 3.0)          # foam at a wall: per m/s of the wave there, from this much on, how fast
+SPLASH = 0.05                    # m: a wave's last sheet stands at most so much higher than the swash's own edge
 CALMS = (0.012, 0.35)            # how strongly the patch goes back to the sea by itself: in deep water, on the wet sand
 
 
@@ -60,6 +61,14 @@ class Waves:
     def most(self) -> float:
         """No wave of the open sea is higher than this over the still level (m): the crests of all its rows at once."""
         return float(sum(abs(r[0]) for r in self.sea.rows))
+
+    def wash(self, x, y):
+        """How high over the still level the water can stand on dry ground there (m), at any time: up a beach the most of the
+        swash (``surf.drawn``: the set-up, half the swash, the last waves' sheet), 0 out of its reach. Cheap: one look at the maps."""
+        if self.atlas is None:
+            return np.full(np.shape(x), self.most())
+        up, half = self.F.tile(self.atlas.groups + 2, np.asarray(x, float) - self.place[0], np.asarray(y, float) - self.place[1])[:2]
+        return np.where(half > 0.0, up + half + SPLASH, 0.0)
 
     def _open(self, x, y, t, depth):
         """The open sea: height and the mean speed over the depth, so that what flows in is what rises."""
@@ -471,10 +480,12 @@ class Deep:
 
 
 def how_deep(places, deck, ground, waves: Waves, minutes: float = 5.0, stops: int = 24, most: int = 9,
-             feet=None) -> Deep:
+             feet=None, strand=None) -> Deep:
     """The way of a machine through the sea, from its shapes only. ``places`` (n, 4, 4) = its places; ``deck`` (m, 3) = points
     of its deck's underside in the same coordinates (or None); ``ground(x, y)`` = the bed (world); ``feet`` (m, 3) =
-    where it stands, in the same coordinates (its deepest foot counts; None: its own middle)."""
+    where it stands, in the same coordinates (its deepest foot counts; None: its own middle). Ground over the still water
+    counts for the deck too while a wave of these minutes lies on it (task 0963); ``strand(x, y)`` -> where the sea can run up
+    to (False: low ground behind a dune), None: everywhere."""
     M = np.asarray(places, float)
     M = M[np.isfinite(M).all((1, 2))]
     if not len(M):
@@ -493,6 +504,14 @@ def how_deep(places, deck, ground, waves: Waves, minutes: float = 5.0, stops: in
     B = np.asarray(ground(P[..., 0].ravel(), P[..., 1].ravel()), float).reshape(P.shape[:2])
     # what lies higher than any wave of this sea can come (all its rows at once, and as much again on the beach) is not asked
     near = (B < waves.level - 0.02) & (P[..., 2] < waves.level + 2.0 * waves.most())
+    # … and up the beach only the strip a wave can run over, and there only what hangs lower than its water
+    low = np.flatnonzero((B >= waves.level - 0.02) & (np.maximum(B, P[..., 2]) < waves.level + 2.0 * waves.most() + 1.0))
+    if len(low):
+        x, y, top = P[..., 0].ravel()[low], P[..., 1].ravel()[low], np.maximum(B, P[..., 2]).ravel()[low]
+        on = top < waves.level + np.maximum(waves.wash(x, y), 0.0)
+        if strand is not None and on.any():
+            on[on] = strand(x[on], y[on])
+        near.ravel()[low[on]] = True
     times = np.arange(0.0, 60.0 * minutes, 0.45) if waves.moving else np.zeros(1)
     if not near.any() or not len(times):
         return out
@@ -505,9 +524,11 @@ def how_deep(places, deck, ground, waves: Waves, minutes: float = 5.0, stops: in
         at = near[ks]
         Q = P[ks]
         high = waves.highest(Q[..., 0][at], Q[..., 1][at], times, B[ks][at])
-        out.crest = max(out.crest, float(high.max()))
+        wet = high + waves.level > B[ks][at]                      # (else the ground there stays dry: no water to touch it)
+        if wet.any():
+            out.crest = max(out.crest, float(high[wet].max()))
         hit = np.zeros(at.shape, bool)
-        hit[at] = high + waves.level >= Q[..., 2][at]
+        hit[at] = wet & (high + waves.level >= Q[..., 2][at])
         hit = np.flatnonzero(hit.any(1))
         return int(ks[hit[0]]) if len(hit) else None
     # a few places evenly along the way, then every one before the first that is reached: a short dip counts too
@@ -526,7 +547,8 @@ def how_deep(places, deck, ground, waves: Waves, minutes: float = 5.0, stops: in
 def deep_words(d: Deep, sea: str = "") -> str:
     """One plain line."""
     if d.water <= 0.01:
-        return "Stays on dry ground"
+        return "Stays on dry ground" if d.touch is None else \
+            f"Stays out of the still water · a wave reaches the deck after {d.touch:.0f} m"
     text = f"Deepest water {d.water:.1f} m"
     if d.room is None:
         return text

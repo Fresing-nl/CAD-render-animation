@@ -159,6 +159,9 @@ def _check_hung(scene, beam: bool) -> str:
     _check({"Lift points", "Slings round a part"} <= titles, f"Rigging's checks: {sorted(titles)}")
     _check(not [c for c in s["checks"] if c.get("status") == "red"],
            f"a red check: {[c for c in s['checks'] if c.get('status') == 'red']}")
+    whole = next((p for c in s["checks"] for p in c.get("parts") or [] if p.get("title") == "the whole set"), None)
+    _check(whole is not None and whole.get("use") is not None, "Rigging has no row for the whole set against its rating")
+    _check(whole["use"] <= 1.0, f"the set carries {whole['use'] * 100:.0f} % of its rating")       # task 0930b
     return f"a chain on the padeye and a sling round the pipe, tilt {s['tilt']:.1f}°"
 
 

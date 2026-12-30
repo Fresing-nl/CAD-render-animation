@@ -39,7 +39,8 @@ SAID = 1.0                           # degrees off level that are said
 EYE = 0.10                           # m: a sling's end this long keeps its shape
 PLACES = 500                         # places of the load's underside looked at, and of what is under it, about
 
-LAST: dict = {}                      # what the last bake did (tests)
+LAST: dict = {}                      # what the last bake did (tests); "seen": what ``look_again`` found in it
+_SEEN: dict = {}                     # what the live row found last at an end of the built lift
 _JOB: dict = {}                      # between ``prepare`` and ``bake`` of one Build
 
 STEP_PROPS = {                       # on the first step of a proposed lift, plain data
@@ -60,6 +61,8 @@ class _Under:
         self.scene = scene
         self.water = surroundings.waterline(scene)
         self.ignore = lifting_rig.ignored(scene, load) | swing._water(scene)
+        self.place = swing.Still(scene, ground=False)          # task 0928: another crane's load, where it hangs still
+        self.hanging = lifting_rig.Hanging(scene, lifting_rig.on_other_hooks(scene, self.ignore))
         self.ground = lifting_rig.ground_z(scene) if self.water is None else -math.inf
         self._boxes, self._at = None, {}
         self._edges: dict = {}
@@ -67,15 +70,25 @@ class _Under:
     def one(self, x, y, z_from: float):
         """(height, object or None) of the first thing below."""
         from . import lifting_rig
-        got = lifting_rig.hit_below(self.scene, (x, y), z_from, self.ignore)
+        got = lifting_rig.hit_below(self.scene, (x, y), z_from, self.ignore, self.hanging)
         if got is not None:
             return got
         return (self.ground if self.ground <= z_from else -math.inf), None
 
-    def heights(self, z_from: float):
+    def what(self, at, z: float):
+        """The object whose surface lies at the height ``z`` under or over the place ``at``; None: the ground, nothing drawn."""
+        for ob in self.near(np.r_[at[:2] - 0.01, z - 0.01], np.r_[at[:2] + 0.01, z + 0.01]):
+            got = self._parts(np.array([at[:2]]), z + 0.005, [ob])
+            if abs(float(got[0]) - z) < 0.005 and self.ground != z:
+                return ob
+        got, ob = self.one(at[0], at[1], z + 0.005)
+        return ob if abs(got - z) < 0.01 else None
+
+    def heights(self, z_from: float, there: bool = False):
         """(n x 2) -> n heights: rays at the parts under the places only (a ray through the whole scene costs 0.1 ms and more, on a big
         model far more) – unless that and the scene's own rays differ at some of the first places: something drawn there is
-        no part of its own (a copy a node tree or a collection makes)."""
+        no part of its own (a copy a node tree or a collection makes). ``there``: the load may stand on the places now (task
+        0962): a scene ray that goes on under it starts under what it stands on, so the higher of both answers counts."""
         way: list = []
 
         def surface(xy):
@@ -83,8 +96,11 @@ class _Under:
             if not way:
                 k = np.unique(np.linspace(0, len(xy) - 1, min(len(xy), 40)).astype(int))
                 a, b = self._parts(xy[k], z_from), self._scene(xy[k], z_from)
-                far = 1.0 if a is None else (np.abs(np.maximum(a, -1e5) - np.maximum(b, -1e5)) > 1e-3).mean()
-                way.append(self._scene if far > 0.1 else self._parts)      # (one right on an edge may go either way)
+                off = None if a is None else np.maximum(b, -1e5) - np.maximum(a, -1e5)
+                far = 1.0 if off is None else ((off if there else np.abs(off)) > 1e-3).mean()
+                both = there and a is not None
+                way.append(self._parts if far <= 0.1 else (lambda p, z: np.maximum(self._higher(p, z), self._scene(p, z)))
+                           if both else self._scene)                       # (one right on an edge may go either way)
             z = way[0](xy, z_from)
             if z is None:
                 z = self._scene(xy, z_from)
@@ -94,16 +110,20 @@ class _Under:
     def _scene(self, xy, z_from: float) -> np.ndarray:
         return np.array([self.one(x, y, z_from)[0] for x, y in xy])
 
-    def _parts(self, xy, z_from: float):
+    def _higher(self, xy, z_from: float) -> np.ndarray:
+        z = self._parts(xy, z_from)
+        return np.full(len(xy), -math.inf) if z is None else z
+
+    def _parts(self, xy, z_from: float, found: list | None = None):
         """The same from the parts whose boxes lie under the places; None: too many of them."""
         z = np.full(len(xy), self.ground if self.ground <= z_from else -math.inf)
-        found = self.near(np.r_[xy.min(axis=0), -math.inf], np.r_[xy.max(axis=0), z_from], 201)
+        found = found if found is not None else self.near(np.r_[xy.min(axis=0), -math.inf], np.r_[xy.max(axis=0), z_from], 201)
         if len(found) > 200:
             return None
         dg = bpy.context.evaluated_depsgraph_get()
         for ob in found:
             lo, hi = self.box(ob)
-            W = np.array(logic.world(ob))
+            W = self.place(ob)
             if abs(np.linalg.det(W[:3, :3])) < 1e-12:
                 continue
             Wi = np.linalg.inv(W)
@@ -129,7 +149,7 @@ class _Under:
             obs, B = [], []
             for ob in self.scene.objects:
                 if ob.type == "MESH" and ob.name not in self.ignore and ob.data is not None and len(ob.data.vertices):
-                    b = LD.on(np.array(logic.world(ob)), np.array(ob.bound_box))
+                    b = LD.on(self.place(ob), np.array(ob.bound_box))
                     obs.append(ob)
                     B.append((b.min(axis=0), b.max(axis=0)))
             self._boxes = obs, np.array(B, float).reshape(-1, 2, 3)
@@ -149,7 +169,7 @@ class _Under:
                 co, ed = np.empty(len(me.vertices) * 3, np.float32), np.empty(len(me.edges) * 2, np.int32)
                 me.vertices.foreach_get("co", co)
                 me.edges.foreach_get("vertices", ed)
-                self._edges[ob.name] = LD.on(np.array(logic.world(ob)), co.reshape(-1, 3)), ed.reshape(-1, 2)
+                self._edges[ob.name] = LD.on(self.place(ob), co.reshape(-1, 3)), ed.reshape(-1, 2)
             V, E = self._edges[ob.name]
             out.append(V[((V >= lo) & (V <= hi)).all(axis=1)])
             A, B = V[E[:, 0]], V[E[:, 1]]
@@ -189,11 +209,11 @@ def _held_among(it, under) -> bool:
     for ob in under.near(lo, hi):
         if ob.get(build.PROP_KIND) not in ("part", None):
             continue
-        W = np.array(ob.matrix_world)
+        W = under.place(ob)
         B = LD.on(W, np.array(ob.bound_box))
         ev = ob.evaluated_get(dg)
         size = max(1e-9, float(np.linalg.norm(W[:3, 0])))
-        inv = ob.matrix_world.inverted_safe()
+        inv = Matrix(W.tolist()).inverted_safe()
         near = pts[((pts > B.min(axis=0) - STANDS) & (pts < B.max(axis=0) + STANDS)).all(axis=1)]
         for p in near:
             try:
@@ -214,7 +234,7 @@ def _bodies(load) -> list:
 
 
 class _Load:
-    def __init__(self, scene, crane, load):
+    def __init__(self, scene, crane, load, legs: bool = True):
         from . import lifting_rig as RG
         Ei = np.linalg.inv(RG.rest_matrix(load))
         self.bodies, rows = [], []                         # [(object, rest -> its own coordinates, its box at rest)]
@@ -231,7 +251,7 @@ class _Load:
         self.P = np.concatenate(rows) if rows else np.zeros((0, 3))
         self.cog = np.asarray(RG.rest_cog(load), float)
         self.E = RG.still_matrix(load)
-        self.legs = _legs(scene, crane, load)              # [(name, top, bottom)]
+        self.legs = _legs(scene, crane, load) if legs else []      # [(name, top, bottom)]
         low = LD.under(self.P)
         hung = LD.under(self.P @ self.E[:3, :3].T)
         self.low = self.P[np.unique(np.r_[low, hung])]     # its corners that can touch the ground, level or as it hangs
@@ -418,6 +438,7 @@ class End:
         top = float((LD.on(E, it.P))[:, 2].max())
         self.slack, self.ways, self.through = _slack(load, it.legs, self.ride, E, self.ride.touch, float(hook[2]) - top)
         self.tight = self.free + float(self.ride.drop[0])
+        self.look: dict = {}
 
     def data(self) -> dict:
         rows = []
@@ -426,7 +447,8 @@ class End:
             rows.append(np.round([*q, *M[:3, 3]], 6).tolist())
         return {"free": round(self.free, 5), "xy": np.round(self.hook[:2], 4).tolist(),
                 "drop": np.round(self.ride.drop, 6).tolist(), "poses": rows, "slack": round(self.slack, 4),
-                "ways": {n: np.round(w, 5).tolist() for n, w in self.ways.items()}, "on": _names(self.support)}
+                "ways": {n: np.round(w, 5).tolist() for n, w in self.ways.items()}, "on": _names(self.support),
+                "look": {k: round(v, 5) if isinstance(v, float) else v for k, v in self.look.items() if k != "what"}}
 
 
 class Ends:
@@ -570,6 +592,194 @@ def _say(load, st: LD.Stand, verb: str, ends: Ends) -> None:
         ends.notes.append(f"{load.name} {verb} {ut.deg(st.tilt, 1)} off level: the ground there is not flat.")
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# what it stands on is looked at again (task 0962)
+
+def _top(ob) -> float | None:
+    """How high the part ``ob`` reaches (world z, m)."""
+    return None if ob is None else float(LD.on(np.array(logic.world(ob)), np.array(ob.bound_box))[:, 2].max())
+
+
+def _carried(xy, c) -> bool:
+    """Does ``c`` lie between the places ``xy`` it touches at (to 1 cm)? Said without ``settle``: that goes by a tenth of a
+    micrometre, and a place kept in the project is rounded coarser than that."""
+    way = np.linspace(0.0, 2.0 * math.pi, 72, endpoint=False)
+    return bool((np.column_stack([np.cos(way), np.sin(way)]) @ (np.asarray(xy) - c).T).max(axis=1).min() > -0.01)
+
+
+def _look(it, under, stand, rose: float = 0.0) -> dict:
+    """How the load stands at ``stand`` (rest -> there) with what is under it now: ``gap`` (m; below 0: inside it), ``what``
+    is there (an object or None), whether it ``tips`` there and how far it would move to stand (``off``, m). ``rose``: how
+    much higher what carries it reaches since the lift was proposed (then it is looked for from that much higher)."""
+    Q = LD.on(stand, it.P)
+    low = float(Q[:, 2].min())
+    z = max(float(Q[:, 2].max()), low + 0.5) + max(rose, 0.0)
+    surf = under.heights(z, there=True)
+    P = np.concatenate([it.faces, it.touching(under, surf, [stand])])
+    Q = LD.on(stand, P)
+    over = surf(Q[:, :2]) - Q[:, 2]
+    i = int(np.argmax(over))
+    out = {"gap": -float(over[i]), "what": under.what(Q[i], Q[i, 2] + float(over[i])), "tips": False, "off": 0.0}
+    if abs(out["gap"]) <= 2 * STANDS and not _carried(Q[over > over[i] - STANDS / 2, :2], LD.on(stand, it.cog)[:2]):
+        st, _P = _settled(it, under, surf, stand)
+        out.update(tips=bool(st.tips), off=0.0 if st.tips else
+                   float(np.abs(LD.on(st.pose, it.low) - LD.on(stand, it.low)).max()))
+    return out
+
+
+def _keep_look(ends: Ends, load) -> None:
+    """How the load stands at both ends as proposed: what a later look is held against."""
+    for e in (ends.start, ends.end):
+        if e is not None:
+            e.look = _look(ends.it, ends.under, e.stand.pose)
+            e.look["top"] = _top(e.support)
+    e = ends.end
+    if e is not None and e.look["gap"] > STANDS and not _on_water(ends.under, e.look):
+        ends.notes.append(f"{load.name} ends {_above(e.look)}: nothing carries it at the set-down point.")
+
+
+def _on_water(under, seen: dict) -> bool:
+    """Over the sea with nothing under it: let down into the water, not onto something."""
+    return under.water is not None and seen["gap"] > 1e3
+
+
+def _above(seen: dict) -> str:
+    if seen["gap"] > 1e3:
+        return "in the air, over nothing"
+    return f"{ut.m(abs(seen['gap']), 2)} {'above' if seen['gap'] > 0 else 'inside'} {_words(seen['what'])}"
+
+
+def _wrong(load, k: str, seen: dict, was: dict | None, it, under) -> tuple | None:
+    """(value, sentence) when the load does not stand where the film shows it standing; None: it does, or it stands there
+    as it did when the lift was proposed (``was``; None: proposed before this was kept)."""
+    gap = seen["gap"]
+    old = (was or {}).get("gap", 0.0)
+    if k == "take" and gap > STANDS and (was is None or old > STANDS):
+        if _held_among(it, under):                             # (it hangs in its machine in the project)
+            return None
+        if was is not None:
+            return _above(seen), (f"{load.name} starts {_above(seen)}: what held it there in the project is gone or moved – "
+                                  "Propose again")
+    moved = abs(gap - old) > STANDS
+    again = "Propose again" if k == "take" else "click the Set-down point on it once more, then Propose again"
+    verb = "starts" if k == "take" else "ends"
+    if k == "put" and not moved and gap > STANDS:
+        if _on_water(under, seen):
+            return None
+        return _above(seen), (f"{load.name} {verb} {_above(seen)}: nothing carries it there – click the Set-down point on what "
+                              "it goes onto, then Propose again")
+    if moved and abs(gap) > STANDS:
+        return _above(seen), (f"{load.name} {verb} {_above(seen)}: what it stands on moved since the lift was proposed – {again}")
+    if (seen["tips"] and (moved or not (was or {}).get("tips"))) or seen["off"] - (was or {}).get("off", 0.0) > 2 * STANDS:
+        how = "nothing carries it under its centre of gravity" if seen["tips"] else "it would stand otherwise"
+        return "does not stand as shown", (f"{load.name} does not stay where it {verb}: {how} – what it stands on moved since "
+                                           f"the lift was proposed – {again}")
+    return None
+
+
+def _others_move(anim) -> bool:
+    """Has the animation steps of its own beside the lift's? Then what carries the load may be somewhere else at its end."""
+    from .lifting_path import PREFIX
+    return any(b.enabled and not b.name.startswith(PREFIX) for b in anim.blocks)
+
+
+def _column(scene, load, e: dict) -> dict:
+    """What lies under and beside the place the load stands at (not the crane's rope over it), as the scene is shown now: {name: its box}."""
+    stand = np.array(Matrix.LocRotScale(Vector(e["poses"][0][4:]), Quaternion(e["poses"][0][:4]), None))
+    it, under = _Load(scene, None, load, legs=False), _Under(scene, load)
+    if not len(it.P):
+        return {}
+    Q = LD.on(stand, it.P)
+    lo, hi = np.r_[Q[:, :2].min(axis=0) - 0.05, -math.inf], Q.max(axis=0) + 0.05
+    return {ob.name: np.concatenate(under.box(ob)) for ob in under.near(lo, hi, 2000)}
+
+
+def _same_place(a: dict, b: dict) -> bool:
+    return a.keys() == b.keys() and all(np.abs(a[n] - b[n]).max() < STANDS / 4 for n in a)
+
+
+def look_again(scene, crane, load, anim, frames: int | None = None, ends=None) -> list:
+    """[{"end", "value", "words", "t"}] – the ends of the built lift at which the load does not stand as its film shows it:
+    its ground went down, up or aside since it was proposed. ``ends``: those that stand in the film (None: as built)."""
+    from . import lifting_sea, swing
+    d = ground_of(anim)
+    if d is None or crane is None or d["crane"] != crane.name or load is None or d["load"] != load.name:
+        return []
+    if ends is None:
+        ends = [k for k, f in zip(("take", "put"), span(scene, crane)) if f is not None]
+    last = int(scene.frame_end if frames is None else frames)
+    out, here, sub = [], scene.frame_current, scene.frame_subframe
+    a, b = span(scene, crane)
+    up = max(1, int(((a or 1.0) + (b or last)) / 2.0))       # the load is in the air, not in the way (also before it is built)
+    go = _others_move(anim)
+    with swing._quiet():
+        try:
+            for k in ends:
+                f = 1 if k == "take" else last
+                if scene.frame_current != f:
+                    scene.frame_set(f)
+                if not go and up != f:      # what is there moves by keys or drivers of its own: as it is then
+                    with lifting_sea.level(scene):
+                        then = _column(scene, load, d[k])
+                    scene.frame_set(up)
+                    with lifting_sea.level(scene):
+                        same = _same_place(then, _column(scene, load, d[k]))
+                    if not same:
+                        scene.frame_set(f)
+                with lifting_sea.level(scene):
+                    out += _look_at(scene, crane, load, d, k, 1.0 if k == "take" else float(last))
+        finally:
+            if scene.frame_current != here or scene.frame_subframe != sub:
+                scene.frame_set(here, subframe=sub)
+    return out
+
+
+def _look_at(scene, crane, load, d: dict, k: str, t: float) -> list:
+    e = d[k]
+    it, under = _Load(scene, crane, load, legs=False), _Under(scene, load)
+    if not len(it.P):
+        return []
+    r, was = e["poses"][0], e.get("look")
+    stand = np.array(Matrix.LocRotScale(Vector(r[4:]), Quaternion(r[:4]), None))
+    top, then = _top(_support(scene, e.get("on"))), (was or {}).get("top")
+    seen = _look(it, under, stand, 0.0 if top is None or then is None else top - then)
+    got = _wrong(load, k, seen, was, it, under)
+    rows = [] if got is None else [{"end": k, "value": got[0], "words": got[1], "t": t}]
+    from . import lifting_zones
+    _SEEN[k] = {"key": _seen_key(scene, load, d), "around": lifting_zones.fingerprint(scene, crane, load), "rows": rows}
+    return rows
+
+
+def _seen_key(scene, load, d: dict) -> tuple:
+    return scene.name, load.name, json.dumps(d, sort_keys=True)
+
+
+def look_live(scene, load, around=None) -> list:
+    """``look_again`` for the end the built film shows now, kept until what stands round the lift changes (``around``: its
+    key; None: the caller has none, the last answer stands). At sea what Build or Check found: a drawing cannot lay the
+    ship level."""
+    from . import lifting_path, lifting_sea
+    d = ground_of(lifting_path.path_anim(scene))
+    if d is None or d["load"] != load.name:
+        return []
+    crane = next((c for c in lifting.plan(scene).cranes if c.name == d["crane"]), None)
+    a, b = span(scene, crane) if crane is not None else (None, None)
+    k = "take" if a is not None and scene.frame_current + scene.frame_subframe <= a + 1.0 else "put"
+    if crane is None or (a if k == "take" else b) is None or k not in d:
+        return []
+    got = _SEEN.get(k)
+    if got is not None and got["key"] != _seen_key(scene, load, d):
+        got = None
+    if lifting_sea.on(scene):
+        return got["rows"] if got is not None else []
+    if got is not None and (around is None or got["around"] == around):
+        return got["rows"]
+    rows = _look_at(scene, crane, load, d, k, 1.0 if k == "take" else float(scene.frame_end))
+    if around is not None:
+        _SEEN[k]["around"] = around
+    return rows
+
+
 def work_out(scene, crane, load, rig, point, plan) -> tuple:
     """(proposal, ``Ends``). ``plan(values, target, least)`` -> ``core.lifting_path.Proposal`` with this crane; ``point``: where
     the load goes (world, m)."""
@@ -622,6 +832,7 @@ def work_out(scene, crane, load, rig, point, plan) -> tuple:
         after = last
     else:
         ends.end = en
+    _keep_look(ends, load)
     pr.end = last
     out = P.with_ground(rig, pr, before, free, after, speeds)
     least_s = P.least_seconds(rig, out.steps, {**now, **before}, speeds)
@@ -717,6 +928,8 @@ def prepare(scene, anim, frames: int) -> list[str]:
         out[k] = {**e, "span": span, "S": S, "dh": h[:, 2] - e["free"], "rows": rows, "drop": np.array(e["drop"])}
     if out:
         _JOB.update(scene=scene.name, crane=crane.name, load=load.name, joint=j.name, M=M, frames=frames, ends=out)
+        LAST["seen"] = look_again(scene, crane, load, anim, frames, list(out))       # task 0962
+        notes += [x["words"] for x in LAST["seen"]]
     return notes
 
 

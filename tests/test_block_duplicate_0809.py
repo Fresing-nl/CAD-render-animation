@@ -11,7 +11,7 @@ import fresing_render  # noqa: E402
 from fresing_render.blender import animation, steps  # noqa: E402
 
 # what a copy must not share with its step, or gets anew on purpose
-OWN = {"SEQUENCE": {"seq_id", "seq_preview"}, "CAMERA": {"path_obj"}}
+OWN = {"SEQUENCE": {"seq_id", "seq_preview"}, "CAMERA": {"path_obj"}, "CABLE_LIFT": {"cable_lift"}}     # (a set of its own, 0870d)
 ALWAYS = {"rna_type", "start", "start_typed", "start_rule"}     # the copy starts at a time: where its step ends
 
 

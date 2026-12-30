@@ -68,7 +68,9 @@ def test_test_the_connection_tells_the_server_too(farm, state, tmp_path, capsys)
     RF.until(lambda: len(RF.frames(tmp_path)) >= 3)
     p.kill()
     p.wait()
-    assert S.leave(q, state) and S.read_json(S.left_file(state), []) == [S.read_json(os.path.join(q, S.RUN), {})["id"]]
+    assert S.leave(q, state)
+    note = S.read_json(os.path.join(q, S.RUN), {})
+    assert S.read_json(S.left_file(state), []) == [{"id": note["id"], "destination": note["destination"]}]
     run = farm.runs()[0]
     assert not os.path.exists(os.path.join(run, "stop_now"))
     assert S.hello(state) == 0 and "cards" in capsys.readouterr().out
@@ -101,3 +103,99 @@ def test_marks_of_files(tmp_path):
     assert file_marks.of_files(paths, str(tmp_path / "no folder" / "x.json"))[paths[1]] == first[paths[1]]
 
 
+@pytest.mark.parametrize("switch", ["server", "user"])
+def test_stop_waits_for_its_server_and_user(farm, state, tmp_path, switch):
+    """0966: both connections share the PC's settings file. Only the original one may take the stop."""
+    other = RF.Farm(tmp_path / "other") if switch == "server" else farm
+    try:
+        q = RF.make_queue(tmp_path)
+        p = RF.send(state, q)
+        try:
+            RF.until(lambda: len(RF.frames(tmp_path)) >= 2)
+        finally:
+            p.kill()
+            p.wait()
+        run = farm.runs()[0]
+        if switch == "server":
+            assert S.leave(q, state)
+            other.state_file(tmp_path)
+        else:
+            other.state_file(tmp_path, "bert")  # changed even before the second press of Stop now
+            assert S.leave(q, state)
+        waiting = S.read_json(S.left_file(state), [])
+        assert waiting and S.hello(state) == 0
+        assert S.read_json(S.left_file(state), []) == waiting
+        assert not os.path.exists(os.path.join(run, "stop_now"))
+        farm.state_file(tmp_path)
+        assert S.hello(state) == 0
+        assert not os.path.isdir(run) or os.path.exists(os.path.join(run, "stop_now"))
+        assert S.read_json(S.left_file(state), None) == []
+    finally:
+        if other is not farm:
+            other.off()
+
+
+def test_same_run_id_and_a_replaced_key(farm, state, tmp_path):
+    """Only the account that answered may clear a missing run. A bare id from an older app stays unclaimed."""
+    path = S.left_file(state)
+    assert S.write_json(path, ["older"])
+    rows = []
+    for user in ("anna", "bert"):
+        server = S.Server(S.read_json(farm.state_file(tmp_path, user), {}))
+        target = S.destination(server, server.ask("GET", "/hello"))
+        row = {"id": "same", "destination": target}
+        rows.append(row)
+        assert S.note_left(path, row) and S.note_left(path, row)
+    assert S.read_json(path, []) == ["older", *rows]
+    farm.state_file(tmp_path, key=farm.new_key("anna"))
+    assert S.hello(state) == 0
+    assert S.read_json(path, []) == ["older", rows[1]]
+    farm.state_file(tmp_path, "bert")
+    assert S.hello(state) == 0
+    assert S.read_json(path, []) == ["older"]
+
+
+def test_next_render_only_clears_its_own_stops(farm, state, tmp_path):
+    """The sender can also leave a stop itself. The next render must make the same choice as Test the connection."""
+    q = RF.make_queue(tmp_path)
+    sender = S.Sender(q, state)
+    sender.note = {"id": "missing", "destination": S.destination(sender.server, sender.server.ask("GET", "/hello"))}
+    sender.leave()
+    path = S.left_file(state)
+    assert S.read_json(path, []) == [sender.note]
+    for user, remaining in (("bert", [sender.note]), ("anna", [])):
+        farm.state_file(tmp_path, user)
+        other = RF.make_queue(tmp_path, user, jobs=[{"kind": "STILL"}])
+        RF.send(state, other, wait=True)
+        assert RF.job(other)["status"] == "DONE"
+        assert S.read_json(path, None) == remaining
+
+
+def test_restart_keeps_frame_folders_and_stops_the_original_server(farm, state, tmp_path, capsys):
+    """0952 and 0966 share one run note. The settings can change while the sender is down."""
+    old = tmp_path / "out" / "old_job1"
+    old.mkdir(parents=True)
+    (old / "fingerprint.txt").write_text("same")
+    (old / "frame_0001.png").write_bytes(RF.png(1))
+    q = RF.make_queue(tmp_path, tell={"slow": 0.3})
+    other = RF.Farm(tmp_path / "other")
+    try:
+        first = S.Sender(q, state)
+        target = S.destination(first.server, first.server.ask("GET", "/hello"))
+        assert first.send(target)
+        assert "folders" not in capsys.readouterr().out
+        run = farm.runs()[0]
+        other.state_file(tmp_path)
+        restarted = S.Sender(q, state)
+        assert restarted.note["folders"] == {"job1": [str(old)]}
+        assert restarted.note["destination"] == target
+        restarted.leave()
+        assert S.hello(state) == 0
+        assert S.read_json(S.left_file(state), []) == [{"id": os.path.basename(run), "destination": target}]
+        assert not os.path.exists(os.path.join(run, "stop_now"))
+        farm.state_file(tmp_path)
+        assert S.hello(state) == 0
+        assert not os.path.isdir(run) or os.path.exists(os.path.join(run, "stop_now"))
+        assert S.read_json(S.left_file(state), None) == []
+    finally:
+        other.off()
