@@ -164,6 +164,84 @@ def test_the_block_holds_the_puffs(heard):
     assert SA.box(P[:0], 0.14, 1.0, 1.0) is None
 
 
+def test_no_dust_is_lost_for_a_source_that_lies_deep():
+    """0861c's review: a dry source at 0.2 m beside one 6 m deep in the sea – the render's finer block ended under the dry one."""
+    born = {0: np.array([[0, 0, 0.2, 0.05, 1], [5, 0, -6, 0.05, 2]], np.float32)}
+    a = SA.Air("Dry sand", 25.0, born, water=0.0, dust=50.0, sight=2.0)
+    P = a.at(0)
+    assert len(P) == 2
+    for cell, most in ((0.14, 96), (0.28, 48)):
+        c = SA.cell_of(P, cell)
+        assert c == cell
+        B, o = SA.box(P, c, SA.sees(50.0), 1.5, None, most, 0.0)
+        z = o[2] + c * np.arange(len(B))
+        assert B[z > 0.0].sum() > 0 and B[z < -5.0].sum() > 0
+    # deeper than a block can be: larger cells, nothing lost
+    P = P.copy()
+    P[1, 2] = -30.0
+    c = SA.cell_of(P, 0.14)
+    B, o = SA.box(P, c, SA.sees(50.0), 1.5, None, 96, 0.0)
+    z = o[2] + c * np.arange(len(B))
+    assert c == 0.56 and B[z > 0.0].sum() > 0 and B[z < -29.0].sum() > 0
+
+
+@pytest.mark.parametrize("cam", [(60.0, -60.0), (10.0, -4.0), (2.0, 12.0)])
+def test_the_block_lies_where_the_dust_is_not_where_the_camera_is(cam):
+    """Two sources farther apart than a block, the camera beside a corner with nothing in it: the picture was empty."""
+    born = {0: np.array([[0, 0, 0.2, 0.05, 1], [16, 14, 0.2, 0.05, 2]], np.float32)}
+    P = SA.Air("Dry sand", 25.0, born, water=None, dust=50.0, sight=2.0).at(0)
+    for cell, most in ((0.14, 96), (0.28, 48)):
+        c = SA.cell_of(P, cell, cam, most)
+        got = SA.box(P, c, SA.sees(50.0), 1.5, cam, most)
+        assert got is not None
+        B, o = got
+        x = o[0] + c * np.arange(B.shape[2])
+        sums = B.sum((0, 1))
+        if max(cam) > 50:                                                        # (far away: both, in larger cells)
+            assert c > cell and sums[x < 4].sum() > 0 and sums[x > 12].sum() > 0
+        else:                                                                    # (near by: as fine as before)
+            assert c == cell
+
+
+def test_a_block_in_storeys_is_the_block_worked_out_whole(heard):
+    P = air(heard, water=4.0).at(59)
+    whole, o = SA.box(P, 0.14, 0.0, 1.5)
+    far = P.copy()
+    far[:, 2] -= 7.0
+    both, o2 = SA.box(np.concatenate([P, far]), 0.14, 0.0, 1.5)
+    at = int(round((o[2] - o2[2]) / 0.14))
+    top = both[at:at + len(whole)]
+    assert np.abs(top[2:-2] - whole[2:len(top) - 2]).max() < 1e-3
+
+
+@pytest.mark.parametrize("cell", [0.14, 0.28])
+def test_the_cloud_never_comes_out_of_the_water(cell):
+    """0861c's review: clay 5 cm under water – 25 of 32 middles over it at birth, a quarter of what was drawn over it later."""
+    born = {0: np.array([[0, 0, -0.05, 0.001, i] for i in range(32)], np.float32)}
+    a = SA.Air("Clay", 25.0, born, water=0.0, dust=0.0, sight=2.0, ground=lambda x, y: np.full(len(x), -1.5))
+    seen = 0.0
+    for k in range(0, 60):
+        P = a.at(k)
+        assert P[:, 2].max() < 0.0, k
+        for surface in (0.0, lambda x, y: 0.25 * np.sin(1.3 * x + 0.1 * k)):
+            got = SA.box(P, cell, 0.0, 1.5, None, 96, surface)
+            if got is None:
+                continue
+            B, o = got
+            z, y, x = np.meshgrid(*(o[i] + cell * np.arange(n) for i, n in ((2, len(B)), (1, B.shape[1]), (0, B.shape[2]))), indexing="ij")
+            top = surface(x, y) if callable(surface) else surface
+            seen += B.sum()
+            assert B[z + cell > top + 0.02].sum() == 0.0, k                      # (it runs on to the next cell's middle)
+    assert seen > 1.0
+
+
+def test_dust_over_the_sea_stays_over_it():
+    born = {0: np.array([[0, 0, 0.1, 0.01, i] for i in range(14)], np.float32)}
+    a = SA.Air("Dry sand", 25.0, born, wind=(5.0, 0.0), water=0.0, dust=50.0, sight=0.0, ground=lambda x, y: np.where(x > 1, -3.0, 0.1))
+    P = a.at(80)
+    assert len(P) and P[:, 0].min() > 1 and P[:, 2].min() > 0.0
+
+
 # ---- in Blender --------------------------------------------------------------------------------------------------------
 
 bpy = pytest.importorskip("bpy")
@@ -334,3 +412,126 @@ def test_a_growing_cloud_never_softens_all_at_once():
         before = big
     c = np.array(changes[2:])
     assert c.sum() > 50 and c.max() < 0.05 * c.sum(), np.round(c, 2)            # (it was a third of it all in one picture)
+
+
+def test_one_low_puff_does_not_cut_the_cloud_off():
+    """Task 0925: beside a slot 4 m deep the block was too low for all of it and went up from the LOWEST puff: one that sank by a hair took the
+    cloud over it away, for that picture. And a pit too deep for any block: the block lies where the soil is."""
+    rng = np.random.default_rng(925)
+    P = np.zeros((2000, 8), np.float32)
+    P[:, :3] = rng.normal((0, 0, -0.5), (1.5, 1.5, 0.4), (2000, 3))
+    P[:, SA.M], P[:, SA.WIDE], P[:, SA.WET] = 1e-4, 0.05, 1.0
+    for low in (-4.2, -5.0, -9.0, -30.0):
+        sums = []
+        for z in np.linspace(low, low - 0.6, 7):
+            P[0, :3] = 0.0, 0.0, z
+            P[0, SA.M] = 1e-6
+            c = SA.cell_of(P, 0.14)                                          # (as the app does: larger cells for a deep block)
+            sums.append(float(SA.box(P, c, 0.3, 1.0)[0].sum()) * c ** 3)
+        assert min(sums) > 0.98 * max(sums) and min(sums) > 0.1, (low, sums)
+
+
+def test_a_cloud_too_thin_to_see_costs_nothing(monkeypatch):
+    """Task 0925: the block was worked out whole before it said "nothing to see"."""
+    rng = np.random.default_rng(3)
+    P = np.zeros((3000, 8), np.float32)
+    P[:, :3] = rng.uniform((-5, -5, -3), (5, 5, -2), (3000, 3))
+    P[:, SA.WIDE], P[:, SA.WET] = rng.uniform(0.02, 0.6, 3000), 1.0
+    seen = 0
+    for mass in np.geomspace(1e-9, 1e-3, 19):                                 # it never takes away what would be seen
+        P[:, SA.M] = mass
+        sure = SA.nothing(P, 0.14, 0.3, 1.0)
+        with monkeypatch.context() as m:
+            m.setattr(SA, "nothing", lambda *_a: False)
+            got = SA.box(P, 0.14, 0.3, 1.0)
+        assert not (sure and got is not None)
+        seen += got is not None
+    assert 0 < seen < 19
+    P[:, SA.M] = 1e-9
+    monkeypatch.setattr(SA, "_blur", lambda *_a: pytest.fail("the cloud was worked out"))
+    assert SA.box(P, 0.14, 0.3, 1.0) is None
+    P[:, SA.M] = 1.0
+    assert SA.box(P, 0.14, 0.3, 0.0) is None                                 # (the cloud is switched off)
+
+
+def test_the_cheap_cloud_is_the_same_cloud():
+    """Task 0920: ``box`` blurs only the cells the puffs reach, with one matrix a side. Here the slow way: every puff's eight cells over the whole
+    block, three boxes a side."""
+    rng = np.random.default_rng(920)
+
+    def boxes(a, w):
+        for ax in range(3):
+            for _ in range(3):
+                a = np.apply_along_axis(lambda v: np.convolve(np.pad(v, w), np.full(2 * w + 1, 1.0 / (2 * w + 1)), "valid"), ax, a)
+        return a
+    for trial in range(4):
+        n = 25
+        P = np.zeros((n, 8), np.float32)
+        P[:, :2], P[:, 2] = rng.normal(0, 1.2, (n, 2)), rng.uniform(-3.0 * (trial % 2), 1.0, n)
+        P[:, SA.M], P[:, SA.WIDE], P[:, SA.WET] = rng.uniform(1e-4, 3e-3, n), rng.uniform(0.005, 0.8, n), rng.random(n) < 0.5 * (trial > 1)
+        cell = 0.2
+        got, o = SA.box(P, cell, 0.9, 1.1)
+        want = np.zeros(got.shape)
+        have = [r * (r + 1.0) for r in SA.SOFT]
+        for wet, thick in ((False, 0.9), (True, 1.1)):
+            total = np.zeros(got.shape)
+            for p in P[(P[:, SA.WET] > 0.5) == wet]:
+                w2 = min(max(float(p[SA.WIDE]) / cell ** 2, have[0]), have[-1])
+                k = max(i for i in range(len(have) - 1) if have[i] <= w2)
+                up = (w2 - have[k]) / (have[k + 1] - have[k])
+                g = (p[:3] - o) / cell
+                b = np.floor(g).astype(int)
+                one = np.zeros(got.shape)
+                for c in np.ndindex(2, 2, 2):
+                    i = b + c
+                    if (i >= 0).all() and (i < got.shape[::-1]).all():
+                        one[i[2], i[1], i[0]] += float(np.where(c, g - b, 1 - (g - b)).prod()) * float(p[SA.M]) / cell ** 3
+                for level, share in ((k, 1 - up), (k + 1, up)):
+                    if share > 0:
+                        total += share * boxes(one, SA.SOFT[level])
+            want += SA.CAP * thick * (1 - np.exp(-total * SA.THICK[wet] / SA.CAP))
+        seen = want > 0.005
+        seen[-1] = False
+        assert seen.sum() > 100 and np.abs(got - want)[seen].max() < 1e-4
+
+
+def test_a_cloud_over_a_deep_slot_does_not_jump():
+    """Task 0920: a chain moves soil anywhere between the top and the bottom of a slot 13 m deep. What one puff does in its first picture
+    must not change the size of the cells nor where the block starts: the cloud became twice as coarse in single pictures."""
+    rng = np.random.default_rng(3)
+    born = {k: np.column_stack([rng.normal(0, 0.4, (14, 2)), rng.uniform(-13.0 if k % 3 else -9.0, -0.5, 14), np.full(14, 0.002),
+                                14 * k + np.arange(14)]).astype(np.float32) for k in range(80)}
+    a = SA.Air("Dry sand", 25.0, born, water=3.0, dust=0.0, sight=2.0, ground=lambda x, y: np.zeros(len(x)))
+    seen = []
+    for k in range(50, 80):
+        P = a.at(k)
+        c = SA.cell_of(P, 0.14)
+        B, o = SA.box(P, c, 0.0, 1.5, None, SA.MOST, 3.0)
+        seen.append((c, o[2], float(B.sum() * c ** 3)))
+        assert P[:, 2].min() >= 0.03 - 1e-5, k                                           # (it hangs over the slot, not 13 m down in it)
+    cells, starts, soil = zip(*seen)
+    assert set(cells) == {0.14}
+    assert max(abs(p - q) for p, q in zip(starts, starts[1:])) < 0.15
+    assert max(abs(p / q - 1) for p, q in zip(soil, soil[1:])) < 0.05
+
+
+@pytest.mark.parametrize("deep", (1.0, 7.0))
+def test_no_cloud_stands_over_the_water(deep):
+    """Task 0920: the cloud ends at the sea's surface, however wide it spread; below it stays, a little thinner just under the surface. Dust in the air stays."""
+    rng = np.random.default_rng(4)
+    P = np.zeros((400, 8), np.float32)
+    P[:, :2], P[:, 2] = rng.normal(0, 0.8, (400, 2)), rng.uniform(-2.1 - deep, -2.18, 400)
+    P[:, SA.M], P[:, SA.WIDE], P[:, SA.WET] = 4e-3, 0.6, 1.0
+    free, a = SA.box(P, 0.14, 0.0, 1.5)
+    assert free[a[2] + 0.14 * np.arange(len(free)) > -2.1].sum() > 0.01 * free.sum()       # (what it was)
+    got, o = SA.box(P, 0.14, 0.0, 1.5, None, SA.MOST, -2.1)
+    z, za = o[2] + 0.14 * np.arange(len(got)), a[2] + 0.14 * np.arange(len(free))
+    assert got[z > -2.1].max(initial=0.0) == 0.0 and got[(z > -2.4) & (z < -2.2)].max() > 0.05
+    same = [(k, int(np.argmin(np.abs(za - h)))) for k, h in enumerate(z) if h < -2.3 and k >= 8 and np.abs(za - h).min() < 1e-6]
+    same = [(k, q) for k, q in same if z[k] > -2.9]                                        # (a block lacks what spreads in from below it)
+    assert len(same) > 1
+    for k, q in same:
+        assert np.abs(got[k] - free[q]).max() < 0.1 * free.max()
+    dry = P.copy()
+    dry[:, SA.WET] = 0.0
+    assert np.array_equal(SA.box(dry, 0.14, 1.0, 1.5)[0], SA.box(dry, 0.14, 1.0, 1.5, None, SA.MOST, -2.1)[0])

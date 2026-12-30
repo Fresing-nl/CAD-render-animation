@@ -205,6 +205,9 @@ class Rails(T.Stamp):
             gaps.setdefault(tid, []).append((float(min(a, b)), float(max(a, b))))
         for tid, a, b in _passes(w):
             gaps.setdefault(tid, []).append((a, b))
+        for i, t in w.tracks.items():                       # task 0904c: on a floor
+            if t.track.floor:
+                gaps[i] = [(-1.0, t.length + 1.0)]
         self._beds = [_Bed(t, sorted(gaps.get(i, ()))) for i, t in w.tracks.items() if "/" not in i]
         self._tables = tables(w)
         self._worked, self._text = w, key

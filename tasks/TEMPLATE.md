@@ -20,7 +20,8 @@ What is known already: measurements, earlier attempts, links to code, decisions 
 - [ ] (tour or functions changed) version fields: `since="next"` on new entries / stops / PC-check lines, `added="next"`
       on a new tour set; a changed set's `changed=` is written by the merge train (task 0584c / 0584e)
 - [ ] (a task with a version) What's new in `changes/NNNN.md` (`# <title>`, then the lines – `changes/README.md`)
-- [ ] (a clip for the owner's OK) it lies on the branch as `tasks/NNNN/clip.mp4`: the second AI looks at it first (`tasks/CLIP-REVIEW.md`)
+- [ ] (a page, pictures or a clip for the owner's OK) it starts with **Meant to reach · Reached · Not part of it · Next**, short, in his words (`tasks/OWNER-PAGES.md`)
+- [ ] (a clip for the owner's OK) it lies in the private repository `Fresing-nl/fresing-render-clips` as `NNNN/clip.mp4`, never here: the second AI looks at it first (`tasks/CLIP-REVIEW.md`)
 - [ ] Report below filled in and pushed to the task's branch, then queued for the merge train
       (`python3 tools/merge_train.py --queue`, CLAUDE.md section 2) – no pull request
 

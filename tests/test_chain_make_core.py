@@ -123,3 +123,15 @@ def test_a_wanted_size_is_met_as_near_as_whole_links_go():
     for want in (0.09, 0.14, 0.21):
         m = C.solve(C.Spec(pitch=want, width=0.5), [(0, 0), (3, 0)], [0.4, 0.35], 0.2)
         assert abs(m.pitch / want - 1.0) < 0.06 and m.spec.width == 0.5
+
+
+def test_a_speed_that_falls_on_the_links():
+    """Task 0920: at one link a picture a chain seems to stand still; the speed that is offered does not."""
+    import numpy as np
+    frames = np.arange(50) / 25.0
+    p = 0.21
+    assert C.strobes(frames * p * 25.0, p) and C.strobes(-frames * p * 25.0 * 1.95, p)
+    assert not C.strobes(frames * 1.5, p) and not C.strobes(frames * 0.05, p) and not C.strobes(frames * 0.0, p)
+    for v in (5.25, 2.0, 0.3):
+        good = C.clear_speed(v, p, 25.0)
+        assert 0.0 < good <= v and not C.strobes(frames * good, p)

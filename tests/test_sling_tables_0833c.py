@@ -83,16 +83,18 @@ def test_a_wll_that_cannot_be_right_for_its_unit_is_refused(unit, wll, ask):
 
 
 def test_every_real_size_makes_sense_in_every_unit_and_a_factor_1000_never_does():
-    for kind, rows in SS.the_builtin().rows.items():
+    for kind, rows in SS.the_builtin().rows.items():             # (task 0657e: the chains and wire ropes too)
         for r in rows:
+            def one(f, unit, r=r, kind=kind):
+                d = table([], {"mass": unit, "length": "m"})
+                x = r.to_data(kind)
+                x.update({k: x[k] * f for k in ("wll", "wll2", "wll4") if k in x})
+                d["slings"] = {kind: {"rows": [x]}}
+                return SS.problems(d)
             for unit, f in (("t", 1.0), ("kg", 1000.0), ("lb", 1000 / 0.45359237)):
-                d = table([], {"mass": unit, "length": "m"})
-                d["slings"] = {kind: {"rows": [row(r.wll * f, width=r.width, thickness=r.thickness)]}}
-                assert SS.problems(d) == []
+                assert one(f, unit) == []
             for unit, f in (("t", 1000.0), ("kg", 1.0), ("lb", 1.0)):
-                d = table([], {"mass": unit, "length": "m"})
-                d["slings"] = {kind: {"rows": [row(r.wll * f, width=r.width, thickness=r.thickness)]}}
-                assert SS.problems(d), (kind, r.wll, unit)
+                assert one(f, unit), (kind, r.wll, unit)
 
 
 def test_lengths_are_judged_in_their_unit_and_a_number_of_400_figures_is_a_sentence():

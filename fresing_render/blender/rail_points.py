@@ -17,6 +17,7 @@ import numpy as np
 from mathutils import Matrix
 
 from . import maker_scatter as MS
+from ..core import rail_meet as RM
 
 MOVE = "move"
 AT = "fr_rail_at"                 # on the object: how it stands
@@ -282,8 +283,16 @@ def value(scene, node: str, drive: int = 0) -> float:
 
 
 def stand(scene) -> dict:
-    """{(turnout, drive): how it stands now} – what a ride needs to begin with (a bridge: rad or m)."""
-    return {k: value(scene, *k) for k in objects(scene)}
+    """{(turnout, drive): how it stands now} – what a ride needs to begin with: 0 or 1, a bridge the number of the track it lies nearest to
+    (either end of it)."""
+    out = {}
+    for k, ob in objects(scene).items():
+        v = value(scene, *k)
+        if is_bridge(ob):
+            off = np.array(places(ob)) - v
+            v = int(np.argmin(np.abs(off - np.pi * np.round(off / np.pi) if ob["fr_rail_bridge"] == "table" else off)))
+        out[k] = v if is_bridge(ob) else int(round(v))
+    return out
 
 
 def set_at(scene, node: str, drive: int = 0, at: float = 0.0) -> None:
@@ -323,8 +332,8 @@ def _curve(ob, prop: str):
 
 
 def key(scene, node: str, drive: int, keys, clear: bool = True) -> int:
-    """Keys on the time line: ``keys`` = [(frame, position)], straight lines between them; ``clear``: those it had go. On its joint when it has
-    one. How many were written."""
+    """Keys on the time line: ``keys`` = [(frame, position)], straight lines between them, or [(frame, position, how it goes on from there)]
+    (``core/rail_meet``: ``LINE``, ``SOFT``, ``HOLD``); ``clear``: those it had go. On its joint when it has one. How many were written."""
     ob = find(scene, node, drive)
     j = joint_of(scene, ob)
     from . import joints as J
@@ -332,7 +341,7 @@ def key(scene, node: str, drive: int, keys, clear: bool = True) -> int:
     fc = _curve(who, prop)
     if clear and fc is not None:
         fc.keyframe_points.clear()
-    keys = sorted((float(f), float(v) * k) for f, v in keys)
+    keys = sorted(((float(f), float(v) * k, *(how or (RM.LINE,))) for f, v, *how in keys), key=lambda q: q[0])
     if not keys:
         return 0
     if fc is None:
@@ -342,28 +351,31 @@ def key(scene, node: str, drive: int, keys, clear: bool = True) -> int:
         fc.keyframe_points.clear()
     n = len(fc.keyframe_points)
     fc.keyframe_points.add(len(keys))
-    for p, (f, v) in zip(list(fc.keyframe_points)[n:], keys):
-        p.co, p.interpolation = (f, v), "LINEAR"
+    new = list(fc.keyframe_points)[n:]
+    for i, (p, (f, v, how)) in enumerate(zip(new, keys)):
+        p.co, p.interpolation = (f, v), {RM.LINE: "LINEAR", RM.HOLD: "CONSTANT", RM.SOFT: "BEZIER"}[how]
+        # flat handles a third of the way: just the curve a train on a turntable is driven with (``rail_drive.Move.share``)
+        before, after = (keys[max(i - 1, 0)][0], keys[min(i + 1, len(keys) - 1)][0])
+        p.handle_left_type = p.handle_right_type = "FREE"
+        p.handle_left, p.handle_right = (f - (f - before) / 3.0, v), (f + (after - f) / 3.0, v)
     fc.update()
     who.update_tag(refresh={"OBJECT", "DATA"})
     return len(keys)
 
 
-def ride_keys(scene, ride, frame_of) -> int:
-    """What a train's trip (``core/rail_drive``: ``.blades``, ``.bridges``) asks of the turnouts, as keys. ``frame_of(second)`` -> frame. Those it does
-    not meet stay as they are."""
-    n = 0
-    for (node, drive), rows in ride.blades.items():
-        if (node, drive) in objects(scene):
-            n += key(scene, node, drive, [(frame_of(t), p) for t, p in rows])
-    by: dict = {}
-    for t0, t1, node, before, after in ride.bridges:
-        by.setdefault(node, []).extend([(t0, before), (t1, after)])
-    for node, rows in by.items():
-        ob = find(scene, node)
-        where = places(ob)
-        n += key(scene, node, 0, [(frame_of(t), float(np.interp(p, np.arange(len(where)), where))) for t, p in rows])
-    return n
+def ride_keys(scene, trips) -> list:
+    """What the trains' trips ask of the turnouts, turntables and traversers, as keys; the keys these had go, the others stay as they are.
+    ``trips`` = [(ride, second of it -> frame)]: **all trains of the film at once** – one trip alone does not know that another train still
+    stands on the blades. Returns what the user should know, in words (two trains in the same place)."""
+    from . import rails
+    w, have = rails.worked(scene), objects(scene)
+    if w is None:
+        return []
+    keys, words = RM.together(w, trips, {node: places(ob) for (node, _d), ob in have.items() if is_bridge(ob)})
+    for (node, drive), rows in keys.items():
+        if (node, drive) in have:
+            key(scene, node, drive, rows)
+    return words
 
 
 def joint(scene, node: str, drive: int = 0):

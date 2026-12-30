@@ -12,6 +12,7 @@ import numpy as np
 import pytest
 
 import rail_nets as R
+from fresing_render.core import rail_ballast as B
 from fresing_render.core import rail_bed as RB
 from fresing_render.core import rail_inlay as I
 from fresing_render.core import rail_kinds as RK
@@ -135,6 +136,22 @@ def test_a_turntable_lies_in_a_pit():
     assert float(np.ravel(t.height(8.0, -8.0))[0]) > q[0].z - 0.6       # beside it: the ground, no pit
     RB.take_out(t)
     assert float(np.ravel(t.height(4.0, 4.0))[0]) == 0.0
+
+
+def test_the_stones_run_into_the_ground():
+    """The rim of a turnout's stones ends well under the ground, also beside a dam and on a terrain with a point every metre."""
+    def net(q):
+        return q if isinstance(q, N.Worked) else N.work(q)
+    for w in (net(simple()), net(three_way()), net(R.crossed("double slip 1:9"))):
+        for g in I.Inlay(w, RTR.usual_look).groups:
+            co, F = g["surface"]["co"], g["surface"]["F"]
+            side = np.stack([F, np.roll(F, -1, 1)], -1).reshape(-1, 2)
+            _u, at, n = np.unique(np.sort(side, 1), axis=0, return_index=True, return_counts=True)
+            rim = np.unique(side[at[n == 1]])
+            top = float(np.ravel(g["track"].height(1.0)[0])[0])                  # (these nets lie flat)
+            assert len(rim) and co[rim, 2].max() < top + B.section(g["track"].type).down - 0.35
+            up = np.cross(co[F[:, 1]] - co[F[:, 0]], co[F[:, 2]] - co[F[:, 0]])
+            assert (up[:, 2] > 0).mean() > 0.99                                  # … and it is seen from above
 
 
 def test_quick_enough():

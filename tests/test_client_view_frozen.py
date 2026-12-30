@@ -72,7 +72,9 @@ FROZEN_ALLOWED = [
     "fresing.shot_apply", "fresing.shot_save", "fresing.show_in_folder", "fresing.show_panel",
     "fresing.space_key", "fresing.text_size", "fresing.text_size_pick", "fresing.time_test_esc",
     "fresing.toolbox_not_now", "fresing.toolbox_report", "fresing.turntable", "fresing.units_copy", "fresing.units_delete", "fresing.units_rename",
-    "fresing.units_save", "fresing.units_save_as", "fresing.units_tip", "fresing.units_use", "fresing.user_guide",
+    "fresing.units_save", "fresing.units_save_as", "fresing.units_tip", "fresing.units_use",
+    "fresing.update_look",         # task 1000g: what a model update would lose, before anything changes
+    "fresing.user_guide",
     "fresing.view_home", "fresing.view_menu", "fresing.view_pivot", "fresing.view_turn", "fresing.view_whole",
     "fresing.welcome", "fresing.welcome_answer", "fresing.weld_list", "fresing.weld_list_csv", "fresing.whats_new",
     "fresing.whats_new_guide", "fresing.xv_slide",
@@ -100,9 +102,11 @@ FROZEN_WINDOWS = [
     "fresing.sling_tables",    # task 0657c
     "fresing.split_bodies",    # task 0760
     "fresing.terrain_grow", "fresing.terrain_hills", "fresing.test_drive", "fresing.text_size",    # terrain: task 0627b
-    "fresing.tour_make", "fresing.tour_note", "fresing.usage_export", "fresing.usage_tidy",
+    "fresing.tour_make", "fresing.tour_note",
+    "fresing.update_look",         # task 1000g
+    "fresing.usage_export", "fresing.usage_tidy",
     "fresing.use_setup_on",    # task 0769
-    "fresing.veh_many", "fresing.veh_page",    # task 0836g
+    "fresing.veh_many", "fresing.veh_own_rename", "fresing.veh_page", "fresing.veh_save",    # tasks 0836g, 0883m
     "fresing.vehicle_preset_save", "fresing.vehicle_preset_use",
     "fresing.vis_save",
     "fresing.weld_list", "fresing.workspace_rename", "fresing.workspace_save", "fresing.ws_environment_save", "fresing.ws_preset_save", "fresing.xv_window",
@@ -111,8 +115,9 @@ FROZEN_POPUPS = [
     "fresing.backup_offer", "fresing.cable_end_off",    # task 0532g: the metres, one number
     "fresing.client_pin_set", "fresing.client_unlock", "fresing.close_ask", "fresing.colleague_workspace", "fresing.family_toggle",
     "fresing.gear_leg_length", "fresing.gear_unit_numbers", "fresing.gpu_how", "fresing.gpu_notice", "fresing.library_add_own_kind",
-    "fresing.library_add_texture_size",
-    "fresing.library_keep", "fresing.lifting_understand", "fresing.loc_setup_changes", "fresing.loc_setup_update",
+    "fresing.library_add_texture_size", "fresing.library_keep",
+    "fresing.lifting_chart_settings",  # task 0946: confirm hook block and wind before importing a CSV
+    "fresing.lifting_understand", "fresing.loc_setup_changes", "fresing.loc_setup_update",
     "fresing.model_rename", "fresing.multi_event_name", "fresing.multi_offer",    # task 0611: a name each
     "fresing.open_app_layout", "fresing.pattern_remove", "fresing.rule_set_switch", "fresing.save_as",
     "fresing.save_picture",        # task 0835b: that name is there already – Keep both / Replace it

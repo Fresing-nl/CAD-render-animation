@@ -3,8 +3,8 @@
 
 <img src="img/film_things.png" alt="The time line drawn as States: the keys of the film, and under them a row with a title card, a picture card, a label and the music as bars">
 
-These groups stand at the end of **Add to the animation**. They work like the poses: click in the time line for the
-moment, then click the row.
+In **All functions**, open **Add to the animation** in the left panel. **Saved scenes** is just below **Poses**.
+Click in the time line for the moment, then click the row you want.
 
 **Saved scenes** – a scene you saved in **5 Scene & Render** arrives **whole** at that moment: its pose, its camera, its
 exploded view, what is shown and hidden, its weather and how the vessel moves. You get a key for each. Either all of it

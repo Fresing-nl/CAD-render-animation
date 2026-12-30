@@ -162,22 +162,54 @@ def test_a_bridge_takes_along_what_stands_on_it(scene, row):
             assert abs(abs(float(np.array(ob.matrix_world.col[0])[:2] @ tan)) - 1.0) < 1e-5
 
 
-def test_a_trips_keys(scene):
-    class Ride:
-        blades = {("w1", 0): [(0.0, 0.0), (2.0, 0.0), (5.0, 1.0)]}
-        bridges = []
-    rails.put(scene, simple())
-    assert RP.ride_keys(scene, Ride, lambda t: 1 + 24 * t) == 3
-    scene.frame_set(1 + 24 * 5)
-    assert RP.find(scene, "w1")[RP.AT] == pytest.approx(1.0)
+@pytest.mark.parametrize("joined", [False, True])
+def test_two_trains_in_a_row(scene, joined):
+    """The second train's way moves the blades after the first one has gone, not under it."""
+    from fresing_render.core import rail_drive as D
+    from test_rail_drive import LOCO
+    w = rails.put(scene, N.Net("NL", (N.Track("a", ((0, 0), (200, 0)), use="side"), N.Track("b", ((130, 9),), start="w1", use="side")), (N.Points("w1", "1:9", "a", 60.0),)))
+    straight, branch = (D.drive(w, D.Trip(LOCO, N.Place("a", 22.0), (g,), wait=30.0)) for g in (D.Goal("a", 150.0), D.Goal("b", 38.0)))
+    if joined:
+        RP.joint(scene, "w1")
+    gone = straight.passes[0][1]
+    trips = [(straight, lambda s: 1 + 24 * s), (branch, lambda s: 1 + 24 * (s + gone))]
+    assert RP.ride_keys(scene, trips) == []
+    seen = set()
+    for ride, of in trips:
+        for a, b, _node, _drive, pos in ride.passes:
+            for f in np.linspace(of(a), of(b), 7):
+                scene.frame_set(int(f), subframe=float(f % 1.0))
+                assert RP.value(scene, "w1") == pytest.approx(pos, abs=1e-4)
+            seen.add(pos)
+    assert seen == {0, 1}
 
-    class Turned:
-        blades = {}
-        bridges = [(1.0, 9.0, "d1", 0, 3)]
-    rails.put(scene, R.table("turntable", 5))
-    assert RP.ride_keys(scene, Turned, lambda t: 1 + 24 * t) == 2
-    scene.frame_set(1 + 24 * 9)
-    assert RP.find(scene, "d1")[RP.AT] == pytest.approx(RP.places(RP.find(scene, "d1"))[3])
+
+@pytest.mark.parametrize("kind,joined", [("turntable", False), ("turntable", True), ("traverser", False)])
+def test_a_bridge_goes_with_the_train_on_it(scene, kind, joined):
+    """The driven train stands still on the turning bridge, at any moment: the same curve, the same way round."""
+    from fresing_render.core import rail_drive as D
+    from test_rail_drive import LOCO
+    w = rails.put(scene, R.table(kind, 5))
+    port = dict(w.nodes["d1"].ports)
+    far = {t: w.tracks[t].length - 1.0 if port[t] == "start" else 1.0 for t in port}
+    ride = D.drive(w, D.Trip(LOCO, N.Place("t0", far["t0"], 1 if port["t0"] == "start" else -1), (D.Goal("t3", far["t3"]),)))
+    if joined:
+        RP.joint(scene, "d1")
+    assert RP.ride_keys(scene, [(ride, lambda s: 1 + 24 * s)]) == []
+    move = next(q.move for q in ride.stretches if q.move is not None)
+    t = np.linspace(move.t0 + 0.01, move.t1 - 0.01, 9)
+    p, A = ride.on(t).body(0)
+    on = []
+    for k, s in enumerate(t):
+        f = 1 + 24 * s
+        scene.frame_set(int(f), subframe=float(f % 1.0))
+        bpy.context.view_layer.update()
+        M = np.array(RP.find(scene, "d1").matrix_world.inverted())
+        on.append([*(M[:3, :3] @ p[k] + M[:3, 3])[:2], *(M[:3, :3] @ A[k][:, 0])[:2]])
+    assert np.ptp(on, axis=0).max() < 0.01
+    scene.frame_set(int(1 + 24 * ride.seconds) + 1)
+    where = RP.places(RP.find(scene, "d1"))
+    assert where[RP.stand(scene)["d1", 0]] == pytest.approx(where[3])           # (a traverser may lie before two tracks at once)
 
 
 def test_the_nets_word_counts_when_it_is_new(scene):

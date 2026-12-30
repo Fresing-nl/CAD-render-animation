@@ -12,7 +12,7 @@ rails.set_points(scene, "w1", drive="hand", lantern=True)      # what stands the
 RP.set_at(scene, "w1", 0, 1.0)                                 # over to the other side, now (nothing keyed)
 RP.key(scene, "w1", 0, [(25, 0.0), (55, 1.0)])                 # on the time line: over between frames 25 and 55
 RP.joint(scene, "w1")                                          # one of the app's own joints: 0 – 100 mm = 0 – 100 %
-RP.ride_keys(scene, ride, frame_of)                            # every turnout and turntable of a train's trip by itself
+words = RP.ride_keys(scene, [(ride, frame_of), …])             # ALL trains of the film at once: every turnout and turntable of their trips by itself
 RP.carry(scene, "d1", [loco])                                  # stands on a turntable or traverser and moves with it
 ```
 
@@ -36,7 +36,11 @@ RP.carry(scene, "d1", [loco])                                  # stands on a tur
 - **No Python while a film plays or renders**: a driver hands the value to a node group (blades, rods, lever, lantern) or to the object's place (bridges).
 - With a joint, the joint's value leads and `set_at` / `key` / `value` go to it by themselves. `RP.let_go(scene)` takes the joints away; `rails.take_out`
   calls it. A joint is a user's choice: do not make one for every turnout of a yard.
-- `ride.blades` rows `(second, position)` and `ride.bridges` rows go straight into `ride_keys`; other turnouts stay as they are.
+- **Trains (0905e2, 0905f): hand all trips of the film over in one call** (`ride_keys(scene, [(ride, second -> frame), …])`; the sum is `core/rail_meet.together`).
+  Called once per train the second call would take the first one's keys away and move the blades under it (found by the second AI, 29 Dec). It returns words,
+  e.g. two trains at the same place at the same time. Turnouts no train meets stay as they are.
+- A turntable turns **with** the train: by the angle of `rail_drive.Move` (a train that leaves forwards turns the long way, up to 180°) and with its soft start and
+  stop. So it may end with its other end before the track. `RP.stand(scene)` gives a bridge's track number, as `rail_drive` counts it; `RP.value` rad or m.
 - `rails.update(new=False)` (a hook, undo, loading) never makes or removes an object.
 
 ## Numbers for others

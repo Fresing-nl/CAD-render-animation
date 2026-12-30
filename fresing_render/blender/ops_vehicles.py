@@ -5,6 +5,7 @@ Place – then a click in the view, ``vehicle_hold.py`` – and Change alter the
 their sort and knows no type by name (``tasks/0836/PAGE.md`` for who adds to it)."""
 from __future__ import annotations
 
+import os
 import random
 import time
 
@@ -13,7 +14,7 @@ from bpy.props import BoolProperty, EnumProperty, FloatProperty, FloatVectorProp
 
 from ..core import ral
 from ..core import vehicles as core
-from ..core.vehicles import many as M, page as PG, paint, spec as SP
+from ..core.vehicles import combination as C, many as M, page as PG, paint, spec as SP
 from ..core.words import plural
 from . import vehicle_ahead, vehicle_pictures as VP, vehicle_sets as S, vehicles as B
 from .ops_parts import _quiet_scene, wait_cursor
@@ -61,8 +62,15 @@ def ready() -> None:
         return
     declare_numbers(p.sp)
     if not bpy.app.background:
-        VP.ask(p.sp, live=True)
-        VP.warm(p.sp)
+        VP.letters()
+        pt = p.sp.get("paint") or {}
+        for q in p.row:                                                  # (each one's own logo)
+            if (q.get("paint") or {}).get("kit"):
+                VP.logo(str(q["paint"]["kit"]), paint.name_colour(q))
+        for k in {pt.get("kit"), *([k.name for k in kits()] if (PAGE.get("show") or {}).get("what") == "logo" else ())} - {None, ""}:
+            VP.logo(str(k), paint.name_colour(p.sp))
+        VP.ask(p.whole, live=True)
+        VP.warm(p.whole)
     from . import ops_setup
     ops_setup.redraw_all()
 
@@ -77,6 +85,8 @@ def prop_of(path: str) -> str:
 
 def _declare(path: str, f) -> None:
     name = prop_of(path)
+    if f.sort == "text":
+        return _declare_text(name, path, f)
     sign = (f.lo, f.hi, f.step, f.unit, f.label)
     if NUMBERS.get(name) == sign:
         return
@@ -100,14 +110,37 @@ def _declare(path: str, f) -> None:
     NUMBERS[name] = sign
 
 
+def _declare_text(name: str, path: str, f) -> None:
+    sign = ("text", f.most, f.label, f.blank)
+    if NUMBERS.get(name) == sign:
+        return
+
+    def get(_self):
+        p = page()
+        try:
+            v = p.sub_value(path)[0] if "." in path else SP.value(p.sp, path)
+        except (AttributeError, IndexError, StopIteration, TypeError, ValueError):
+            v = None
+        return v if isinstance(v, str) else ""
+
+    def put(_self, v):
+        if page() is not None and (f.tidy(v) or "") != get(None):
+            page().choose(path, v)
+            ready()
+    setattr(bpy.types.WindowManager, name, StringProperty(
+        name=f.label, description=f"{f.label}: {f.range()}. It is written on the vehicle at once; an empty field " + (
+            "leaves its place empty, Auto brings back what stood there" if f.blank else "leaves it as it comes"), maxlen=80, get=get, set=put))
+    NUMBERS[name] = sign
+
+
 def declare_numbers(sp: dict) -> None:
     for f in core.fields(sp):
-        if f.sort == "number":
+        if f.sort in ("number", "text"):
             _declare(f.id, f)
         elif f.sort == "several":
             for i, (_id, _own, o) in enumerate(PG.entries(sp, f.id)):
                 for g in o.fields if o is not None else ():
-                    if g.sort == "number":
+                    if g.sort in ("number", "text"):
                         _declare(f"{f.id}.{i}.{g.id}", g)
 
 
@@ -121,11 +154,28 @@ def _dirt_set(_self, v):
         ready()
 
 
+COLOURS = {"c1": "Colour 1", "c2": "Colour 2", "c3": "Colour 3", "vessel": "Its colour", "second": "Its second colour", "works": "The working part's colour"}
+
+
+def _name_get(_self):
+    return str((page().sp.get("paint") or {}).get("kit") or "") if page() is not None else ""
+
+
+def _name_set(_self, t):
+    if page() is not None:
+        page().logo(t.strip()[:40])
+        ready()
+
+
 def _colour(which: str):
     def get(_self):
         p = page()
-        c = (p.sp.get("paint") or {}).get(which) if p else None
-        return paint.linear(c or "RAL 9010")
+        pt = (p.sp.get("paint") or {}) if p else {}
+        c = pt.get(which)
+        if p and not c and which in ("vessel", "second", "works"):           # not chosen: what it shows then
+            n = paint.numbers(p.sp)
+            return tuple(v - 1 for v in n["cs"]) if which == "second" and paint.given(n["cs"]) else n["b"]
+        return paint.linear(PG.shown_colour(pt, which) if which in ("c1", "c2", "c3") else c or "RAL 7037")
 
     def put(_self, v):
         from .materials import _srgb_hex
@@ -139,6 +189,9 @@ def _colour(which: str):
 
     def typed(_self, t):
         if page() is None or not t.strip():
+            if page() is not None and which not in ("c1", "c2", "c3"):
+                page().set_paint(**{which: None})                        # (a part's own colour: empty = as usual)
+                ready()
             return
         got = PG.colour_of(t)
         if got:
@@ -169,17 +222,27 @@ def selected(context) -> list:
 
 def open_page(roots=(), group: str = "") -> PG.Page:
     """Start the page: for a new vehicle, or for those that are to be changed."""
+    from . import ops_truck_page
+    ops_truck_page.look_up()
+    PAGE["show"] = None
+    TOLD.clear()
     if roots:
+        from . import vehicle_trains as VT
         sp = B.spec(roots[0])
         if SP.design_of(sp) is None:
             raise ValueError(SP.problems(sp)[0])
-        PAGE["page"] = PG.Page(sp, [r.name for r in roots])
+        whole, at, names = VT.read(roots[0].users_scene[0] if roots[0].users_scene else bpy.context.scene, roots[0])
+        if all(r.name in names for r in roots):                          # one vehicle, or a truck with what is coupled behind it
+            PAGE["page"] = PG.Page(whole, names[:1], at)
+            PAGE["placed"] = names
+        else:
+            PAGE["page"], PAGE["placed"] = PG.Page(sp, [r.name for r in roots]), []
     else:
         there = M.groups()
         if not there:
             raise ValueError("There are no vehicles to choose yet")
         old = page()
-        if old is not None and not old.change and not group and SP.design_of(old.sp) is not None:
+        if old is not None and not old.change and not group and SP.design_of(old.whole) is not None:
             old.said = []                                                # the last one again: a second like it is two clicks
         else:
             PAGE["page"] = PG.Page(PG.first(group if group in there else there[0]))
@@ -188,8 +251,8 @@ def open_page(roots=(), group: str = "") -> PG.Page:
 
 
 class FRESING_OT_veh_page(_Base, bpy.types.Operator):
-    """Choose a vehicle: first its type, then the design you like from the pictures, then its colour, length and what is on it. Random
-    makes one for you. Then click in the 3D view where it goes"""
+    """Choose a vehicle: first its type, then the design you like from the pictures, then everything on it, from pictures. Random
+    makes one for you. Save as mine… keeps it for every project. Then click in the 3D view where it goes"""
     bl_idname = "fresing.veh_page"
     bl_label = "Add vehicle…"
     bl_options = set()                                                   # the click that puts it down, and Change, are the undo steps
@@ -216,8 +279,8 @@ class FRESING_OT_veh_page(_Base, bpy.types.Operator):
         except ValueError as exc:
             self.report({"WARNING"}, str(exc))
             return {"CANCELLED"}
-        n = len(roots)
-        return form_window.open(self, context, width=1180, height=850, min_width=560, icon="AUTO",
+        n = len(page().change) if roots else 0
+        return form_window.open(self, context, width=1240, height=1000, min_width=560, icon="AUTO",
                                 title=f"Change {plural(n, 'vehicle')}" if n > 1 else "Change this vehicle" if n else "Add vehicle",
                                 confirm=(f"Change {plural(n, 'vehicle')}" if n > 1 else "Change") if n else "Place it: click where it goes")
 
@@ -230,7 +293,7 @@ class FRESING_OT_veh_page(_Base, bpy.types.Operator):
         if p is None:
             self.report({"WARNING"}, "Open the page first: Add vehicle…")
             return {"CANCELLED"}
-        bad = SP.problems(p.sp)
+        bad = SP.problems(p.whole)
         if bad:
             self.report({"ERROR"}, bad[0])
             return {"CANCELLED"}
@@ -242,6 +305,9 @@ class FRESING_OT_veh_page(_Base, bpy.types.Operator):
         if not roots:
             self.report({"WARNING"}, "The vehicles are not there any more")
             return {"CANCELLED"}
+        placed = [n for n in PAGE.get("placed") or p.change if n in context.scene.objects]
+        if len(p.change) == 1 and (len(p.row) > 1 or len(placed) > 1):
+            return _train_changed(self, context, placed, dict(p.whole))
         jobs, words = [], []
         for i, r in enumerate(roots):
             try:
@@ -251,12 +317,32 @@ class FRESING_OT_veh_page(_Base, bpy.types.Operator):
         return _changed(self, context, jobs, words)
 
 
+TOLD: dict = {}                          # what was said to be lost -> when
+
+
+def _not_told(lines: list) -> list:
+    """``lines`` when the user has not just read them, else []."""
+    now, last = time.monotonic(), TOLD.get(tuple(lines))
+    TOLD.clear()
+    if not lines or last is not None and now - last < 120:
+        return []
+    TOLD[tuple(lines)] = now
+    return lines
+
+
 def _changed(op, context, jobs, words) -> set:
     names = [(r.name, sp) for r, sp in jobs]                              # (time may go by before ``now``)
 
     def now(op, context) -> set:
         jobs = [(r, sp) for r, sp in ((context.scene.objects.get(n), sp) for n, sp in names) if r is not None and B.is_vehicle(r)]
         with wait_cursor(context):
+            gone = _not_told(B.lost(jobs))
+            if gone:                                                     # said before, not after: the second press does it
+                line = f"{gone[0]}{f' (and {len(gone) - 1} more)' if len(gone) > 1 else ''}. Nothing is changed yet: press it again to go on"
+                if page() is not None and page().change:
+                    page().said = [line]
+                op.report({"WARNING"}, line)
+                return {"CANCELLED"}
             n, more = S.change_all(context.scene, jobs)
         said = words + more
         if not n:
@@ -268,6 +354,32 @@ def _changed(op, context, jobs, words) -> set:
         return {"FINISHED"}
 
     return vehicle_ahead.when_ready(op, context, [sp for _n, sp in names], now, plural(len(names), "vehicle"))
+
+
+def _train_changed(op, context, names: list, whole: dict) -> set:
+    """A placed truck with its trailers becomes the one on the page (also: a truck gets one, or loses it)."""
+    from . import vehicle_trains as VT
+
+    def now(op, context) -> set:
+        scene = context.scene
+        if any(n not in scene.objects or not B.is_vehicle(scene.objects[n]) for n in names):
+            op.report({"WARNING"}, "The vehicles are not there any more")
+            return {"CANCELLED"}
+        why = VT.why_not(scene, names, whole)
+        gone = [] if why else _not_told(VT.lost(scene, names, whole))
+        if why or gone:
+            line = why or f"{gone[0]}{f' (and {len(gone) - 1} more)' if len(gone) > 1 else ''}. Nothing is changed yet: press it again to go on"
+            if page() is not None and page().change:
+                page().said = [line]
+            op.report({"WARNING"}, line)
+            return {"CANCELLED"}
+        with wait_cursor(context):
+            n, said = VT.change(scene, names, whole)
+        from .ops_panels import undo_step
+        undo_step("Change vehicle")
+        op.report({"WARNING"} if said else {"INFO"}, f"{plural(n, 'vehicle')} changed" + (f". {said[0]}" if said else ""))
+        return {"FINISHED"}
+    return vehicle_ahead.when_ready(op, context, [q for q, _dx in C.apart(whole)], now, plural(len(C.row(whole)), "vehicle"), parts=True)
 
 
 class FRESING_OT_veh_pick(_Page, bpy.types.Operator):
@@ -310,7 +422,7 @@ class FRESING_OT_veh_set(_Page, bpy.types.Operator):
         f = SP.field_of(p.sp, name) if p is not None else None
         if f is None or "." in properties.path:
             return cls.__doc__
-        why = SP.why_not(p.sp, name, properties.value)
+        why = p.why_not(name, properties.value)
         what = PG.label(f, properties.value)
         if why:
             return f"{what} does not fit now: {why}. Pick it anyway and the other choice gives way where it can"
@@ -345,11 +457,27 @@ class FRESING_OT_veh_random(_Page, bpy.types.Operator):
     bl_idname = "fresing.veh_random"
     bl_label = "Random"
 
+    heading: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+    all: BoolProperty(options={"SKIP_SAVE", "HIDDEN"})
+    at: IntProperty(default=-1, options={"SKIP_SAVE", "HIDDEN"})
+
+    @classmethod
+    def description(cls, context, properties):
+        if properties.all:
+            return "Another truck and another trailer at random that fit each other. What you locked stays, and so does a whole vehicle with a lock beside its name"
+        if properties.at >= 0:
+            return "Another one at random in this place that fits the others. What you locked on it stays"
+        return f"Other {properties.heading.lower()} at random, as often as you like; everything else stays" if properties.heading else " ".join(cls.__doc__.split())
+
     def execute(self, context):
+        from . import ops_truck_page
+        p, was = page(), page().at
         try:
-            page().random(_new_seed())
+            p.at = min(self.at, len(p.row) - 1) if self.at >= 0 else was
+            page().random(_new_seed(), self.heading, ops_truck_page.specs(), self.all)
         except ValueError as exc:
             page().said = [str(exc)]
+        p.at = min(was, len(p.row) - 1)
         return self.done()
 
 
@@ -362,11 +490,20 @@ class FRESING_OT_veh_paint(_Page, bpy.types.Operator):
     which: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
     colour: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
     kit: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+    ready: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+    logo: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+    where: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
 
     @classmethod
     def description(cls, context, properties):
         if properties.colour:
             return f"Paints it in {properties.colour}"
+        if properties.ready:
+            return "Paints cab, frame and body in these colours together. Every colour can be changed after that"
+        if properties.logo:
+            return "Takes the logo and the name off" if properties.logo == NO_LOGO else "Puts this brand kit's logo on. The paint stays as it is"
+        if properties.where:
+            return "Puts the logo or the name here too, or takes it off here"
         if properties.kit:
             return "Paints it in this brand kit's two colours, with its logo on both sides"
         return f"{paint.SCHEMES[properties.scheme][0]}. The colours are below" if properties.scheme in paint.SCHEMES else cls.__doc__
@@ -376,12 +513,22 @@ class FRESING_OT_veh_paint(_Page, bpy.types.Operator):
         if self.kit:
             k = next((k for k in kits() if k.name == self.kit), None)
             if k is not None:
-                p.paint({"scheme": "company", "c1": PG.colour_of(k.color1) or "RAL 9016", "c2": PG.colour_of(k.color2) or "RAL 5010", "kit": k.name})
+                stay = {n: v for n, v in p.sp["paint"].items() if n not in ("scheme", "c1", "c2", "c3", "name")}
+                p.paint({**stay, "scheme": "company", "c1": PG.colour_of(k.color1) or "RAL 9016", "c2": PG.colour_of(k.color2) or "RAL 5010", "kit": k.name})
+        elif self.ready:
+            p.take_ready(self.ready)
+        elif self.logo:
+            p.logo("" if self.logo == NO_LOGO else self.logo)
+        elif self.where:
+            p.logo_on(self.where)
         elif self.colour:
             p.colour(self.which or "c1", self.colour)
         elif self.scheme in paint.SCHEMES:
             p.scheme(self.scheme)
         return self.done()
+
+
+NO_LOGO = "-"
 
 
 def kits() -> list:
@@ -393,28 +540,6 @@ def kits() -> list:
 # ---------------------------------------------------------------------------
 # menus of the page
 # ---------------------------------------------------------------------------
-
-class FRESING_MT_veh_options(bpy.types.Menu):
-    bl_label = "Choose"
-    bl_description = "What can be chosen. A greyed one does not fit the vehicle's other choices: its tooltip says why"
-
-    def draw(self, context):
-        p = page()
-        path, act = getattr(context, "fr_vpath", ""), getattr(context, "fr_vact", "SET")
-        if p is None or not path:
-            return
-        if "." in path:
-            now, f = p.sub_value(path)
-            rows = [(o, "") for o in f.options]
-        else:
-            f, now = SP.field_of(p.sp, path), SP.value(p.sp, path)
-            rows = [(o, SP.why_not(p.sp, path, o.id)) for o in f.options]
-        for o, why in rows:
-            row = self.layout.row()
-            row.active = not why
-            op = row.operator("fresing.veh_set", text=o.label, icon="CHECKMARK" if act == "SET" and o.id == now else "ADD" if act == "ADD" else "BLANK1")
-            op.path, op.value, op.act = path, o.id, act
-
 
 class FRESING_MT_veh_colours(bpy.types.Menu):
     bl_label = "Colours"
@@ -438,6 +563,29 @@ class FRESING_MT_veh_kits(bpy.types.Menu):
         got = kits()
         for k in got:
             self.layout.operator("fresing.veh_paint", text=k.name).kit = k.name
+        if not got:
+            self.layout.label(text="No brand kit yet: make one in 6 Animation > Product video")
+
+
+class FRESING_MT_veh_ready(bpy.types.Menu):
+    bl_label = "Ready paints"
+    bl_description = "Colours for cab, frame and body that go together"
+
+    def draw(self, context):
+        p = page()
+        for r in p.ready() if p is not None else ():
+            self.layout.operator("fresing.veh_paint", text=r.label).ready = r.id
+
+
+class FRESING_MT_veh_logos(bpy.types.Menu):
+    bl_label = "Logo"
+    bl_description = "The logo of one of your brand kits on this vehicle, in any paint"
+
+    def draw(self, context):
+        self.layout.operator("fresing.veh_paint", text="None").logo = NO_LOGO
+        got = kits()
+        for k in got:
+            self.layout.operator("fresing.veh_paint", text=k.name).logo = k.name
         if not got:
             self.layout.label(text="No brand kit yet: make one in 6 Animation > Product video")
 
@@ -473,8 +621,14 @@ class _Selected(_Base):
 
 def _another(sp: dict, locks, several: bool) -> dict:
     """One at random in its place; of several, vans take the few bodies that ``many`` has (each new one takes a while)."""
-    seed = _new_seed()
-    new = PG.another(sp, seed, locks)
+    seed, p = _new_seed(), page()
+    if p is not None and (p.mine == "ONLY" or p.mine == "HALF" and seed % 2):
+        from . import ops_truck_page
+        new = PG.another_of(ops_truck_page.specs(), sp, seed, locks)
+        if new is not None:
+            return {**C.alone(new), "state": sp.get("state", "AUTO")}
+    new = PG.another(sp, seed, locks, *((p.use, p.place) if p is not None else ()))
+    new = C.alone(new)                                                   # (what stands there stays one vehicle)
     return M.few(new, seed) if several and set(locks) <= {"group", "design"} else new
 
 
@@ -791,6 +945,30 @@ class FRESING_OT_veh_set_remove(_Set, bpy.types.Operator):
 # for tests, the tour and the PC check
 # ---------------------------------------------------------------------------
 
+def own_test(folder: str = "") -> str:
+    """Task 0883m, the tour's and the PC check's: a vehicle of every type saved as Save as mine… does, read back the same, copied, renamed, deleted."""
+    import shutil
+    import tempfile
+
+    from ..core.vehicles import own as OW
+    from .. import __version__
+    tmp = tempfile.mkdtemp(prefix="fr_own_", dir=folder or None)
+    try:
+        app, groups = __version__, M.groups()
+        for g in groups:
+            sp = SP.random_spec(5, {"group": g})
+            path = OW.save(sp, tmp, f"Mine {g}", app)
+            if SP.write(OW.load(path, app)) != SP.write({**sp, "state": "AUTO"}):
+                raise RuntimeError(f"a saved vehicle ({g}) came back as another one")
+            again = OW.rename(OW.copy(path, app=app), f"Copy {g}")
+            OW.delete(again)
+        if len(os.listdir(tmp)) != len(groups):
+            raise RuntimeError(f"{len(os.listdir(tmp))} files instead of {len(groups)}")
+        return f"{plural(len(groups), 'type')} saved and read back; {plural(len(OW.ready()), 'ready-made vehicle')}"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def set_up_test(scene) -> dict:
     """The tour's and the PC check's vehicles: a queue on a level floor, one of them made another by hand, and one put down alone."""
     d = SP.design("truck_town")                                          # (one cab for all of them: it is there after about 15 s, once per PC)
@@ -838,7 +1016,7 @@ def told(scene) -> str:
     return f"{plural(len(B.vehicles(scene)), 'vehicle')}, one with its hazard lamps on, one changed by hand"
 
 CLASSES = (FRESING_OT_veh_page, FRESING_OT_veh_pick, FRESING_OT_veh_set, FRESING_OT_veh_lock, FRESING_OT_veh_random,
-           FRESING_OT_veh_paint, FRESING_MT_veh_options, FRESING_MT_veh_colours, FRESING_MT_veh_kits, FRESING_MT_veh_lamps,
+           FRESING_OT_veh_paint, FRESING_MT_veh_colours, FRESING_MT_veh_kits, FRESING_MT_veh_ready, FRESING_MT_veh_logos, FRESING_MT_veh_lamps,
            FRESING_OT_veh_another, FRESING_OT_veh_newest, FRESING_OT_veh_state, FRESING_OT_veh_remove, FRESING_OT_veh_swap_quay,
            FRESING_OT_veh_many, FRESING_OT_veh_shuffle, FRESING_OT_veh_set_select, FRESING_OT_veh_set_remove)
 
@@ -847,17 +1025,24 @@ def register() -> None:
     WM = bpy.types.WindowManager
     WM.fr_v_dirt = FloatProperty(name="Dirt", min=0.0, max=100.0, precision=0, subtype="PERCENTAGE", get=_dirt_get, set=_dirt_set,
                                  description="How dirty it is: 0 = just washed, 25 = as most on the road, 100 = off a building site")
-    for i, w in enumerate(("c1", "c2", "c3")):
+    WM.fr_v_name = StringProperty(name="Name", get=_name_get, set=_name_set, description="A name or a brand kit's name: the kit's logo, or these letters, go on the vehicle")
+    for w, label in COLOURS.items():
         get, put, text, typed = _colour(w)
-        setattr(WM, f"fr_v_{w}", FloatVectorProperty(name=f"Colour {i + 1}", size=3, subtype="COLOR", min=0.0, max=1.0, get=get, set=put,
+        setattr(WM, f"fr_v_{w}", FloatVectorProperty(name=label, size=3, subtype="COLOR", min=0.0, max=1.0, get=get, set=put,
                                                      description="Any colour you like. Click it to pick one"))
-        setattr(WM, f"fr_v_{w}_ral", StringProperty(name=f"RAL {i + 1}", get=text, set=typed,
+        setattr(WM, f"fr_v_{w}_ral", StringProperty(name=f"{label}, RAL", get=text, set=typed,
                                                     description="Type a RAL number, such as 5010, or a colour as #1A2B3C"))
 
 
+    from . import ops_truck_page
+    ops_truck_page.register()
+
+
 def unregister() -> None:
-    PAGE["page"] = None
-    for name in ("fr_v_dirt", *(f"fr_v_c{i}{e}" for i in (1, 2, 3) for e in ("", "_ral")), *NUMBERS):
+    from . import ops_truck_page
+    ops_truck_page.unregister()
+    PAGE["page"], PAGE["show"] = None, None
+    for name in ("fr_v_dirt", "fr_v_name", *(f"fr_v_{w}{e}" for w in COLOURS for e in ("", "_ral")), *NUMBERS):
         try:
             delattr(bpy.types.WindowManager, name)
         except AttributeError:

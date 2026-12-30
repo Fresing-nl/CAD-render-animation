@@ -19,6 +19,7 @@ from dataclasses import dataclass, replace
 from typing import Optional
 
 from . import slots as SL, spec as SP, truck_frame as F
+from .body_places import Board
 from .kit import Axle
 from .modular import Clash, Piece, Values, first, pack, small, strange, values
 from .spec import Size, entry
@@ -91,6 +92,7 @@ class Layout:
         self.sides()
         self.cab_things()
         self.rear_things()
+        self.on_body()
         self.needs()
         self.weigh()
         self.trailer()
@@ -199,9 +201,11 @@ class Layout:
             x -= room + .04
         tail = room + .04 if place == "rear" else 0.0
         middle = room + .04 if place == "middle" else 0.0
-        front = self.body_front = round(x - GAP, 4)
+        front = self.body_front = round(x - GAP - (0.0 if self.tractor else self.body.clear), 4)
         last = A.rear[-1][0]
         lo, hi = A.wheelbase
+        if self.body.over and A.short and not self.tractor:
+            lo = A.short
         least, share, most = A.overhang
         if self.body.hangs and not self.tractor:                      # the last wheel stands clear of what hangs down at the body's rear end
             least = max(least, round(self.body.hangs + tail + self.tyre[0] + ROUND, 3))
@@ -225,7 +229,8 @@ class Layout:
                 self.clash(f"Behind the last axle of a tractor the frame is at most 1.45 m long, not {m2(ov)}", "overhang", "body")
         else:
             l0, l1, step, usual = self.body.length
-            fixed = front - tail - middle
+            over = self.body.over
+            fixed = front - tail - middle + over                       # (a body that reaches ``over`` metres behind the frame)
 
             def ends(w, o):
                 return fixed - (-w + last - o)                         # the body's length with this wheelbase and overhang
@@ -233,19 +238,22 @@ class Layout:
             if L is None and wb is None:
                 L = min(max(usual, l0, ends(lo, least)), l1, ends(hi, min(top, share * hi)))
                 if self.sp.get("permit") != "yes":
-                    L = min(L, SP.LEGAL["length"] + self.cab.longer - (s.front - fixed) - self.rear_room())
+                    L = min(L, SP.LEGAL["length"] + self.cab.longer - (s.front - fixed) - max(over, self.rear_room()))
                 n = max(0, math.floor((L - l0) / step + 1e-6), math.ceil((min(l1, ends(lo, least)) - l0) / step - 1e-6))
                 L = l0 + n * step
             if L is not None:
                 need = L - fixed + last                                # wheelbase + overhang
                 if wb is None:
-                    want = need - ov if ov is not None else need / (1 + SHARE)
+                    want = need - ov if ov is not None else need - max(least, self.tyre[0] + .30) if over else need / (1 + SHARE)
                     wb = min(hi, max(lo, round(want / .05) * .05))
                     if ov is None and need - wb < least:
                         wb = max(lo, math.floor((need - least) / .05 + 1e-6) * .05)
                     if ov is None and need - wb > min(most, share * wb):
                         wb = min(hi, math.ceil(need / (1 + share) / .05 - 1e-6) * .05)
                 ov2 = need - wb
+                back = min(over, least - ov2) if over and ov is None else 0.0        # a short one stands further forward over its frame
+                if back > 0:
+                    over, fixed, ov2 = over - back, fixed - back, ov2 + back
                 if ov is not None and abs(ov2 - ov) > .051:
                     self.clash(f"A {small(self.body.label)} of {m2(L)} ends {behind(ov2)} the last axle, the frame {m2(ov)} behind it", "overhang", "body_length", "wheelbase", "axles")
                 ov = ov2
@@ -271,6 +279,7 @@ class Layout:
         if self.tractor and crane and place != "behind_cab":
             self.clash("A tractor carries its crane behind the cab", "crane_at", "crane", "body")
         self.wb, self.ov, self.end = round(wb, 4), round(ov, 4), round(end, 4)
+        self.over = 0.0 if self.tractor else round(max(0.0, self.end + tail - self.body_front + self.bed + middle), 4) if self.body.over else 0.0
         self.xs = [(x, True, A.front_driven, False, False) for x in A.front] + [(round(-wb + x, 4), st, dr, tw, li) for x, dr, st, tw, li in A.rear]
         low = None if self.tractor else self.body.over_tyres
         if low is not None and max(self.wheel_z(k) for k in range(len(self.xs))) + self.tyre[0] > self.frame_z + low + .02:
@@ -437,6 +446,35 @@ class Layout:
             taken.update({s: t for s in t.slots})
             self.puts.append(Put(t, "rear", k, own, (self.end, 0.0, self.frame_z)))
 
+    # ------------------------------------------------------------------ what is set on the body's walls
+    def on_body(self) -> None:
+        """Doors, windows … in their places (``board``); what cannot stand where it was put, in a sentence each."""
+        self.board, f = None, self.f.get("body_places")
+        if f is None or self.body.walls is None or self.tractor:
+            return
+        v, said = self.body_values(), self.sp.get("body_places")
+        said = said if f.takes(said) else None
+        self.board = Board(self.body.walls(v, self), self.body.stands(v) if said is None else said)
+        if said is not None:
+            for k, why in self.board.faults.items():
+                self.clash(why, "body_places", entry=("body_places", k))
+
+    def beside_frame(self, sign: int, a: float, e: float) -> tuple:
+        """Under the floor beside the frame, metres behind the body's front wall from ``a`` to ``e``: ((from, to, nothing hangs there?), …) without a wheel."""
+        x0, out = self.body_front, []
+        hang = [(x0 - p.at[0], x0 - p.at[0] + p.length) for p in self.puts if p.field == ("left" if sign > 0 else "right")]
+        for x, y in self.free:
+            d0, d1 = max(a, x0 - x), min(e, x0 - y)
+            if d1 - d0 > .1:
+                full, at = [], d0
+                for h0, h1 in sorted(hang):
+                    if h0 - .03 > at:
+                        full.append((at, min(d1, h0 - .03)))
+                    at = max(at, h1 + .03)
+                full.append((at, d1))
+                out += [(round(d0, 3), round(d1, 3), False), *((round(p, 3), round(q, 3), True) for p, q in full if q - p > .3)]
+        return tuple(out)
+
     # ------------------------------------------------------------------ what must be there
     def needs(self) -> None:
         tags = {*self.body.gives, *self.axles.gives, *self.cab.gives, *self.parts.gives(), *(self.crane.gives if self.crane else ()), *(g for p in self.puts for g in p.thing.gives),
@@ -555,12 +593,14 @@ class Layout:
     def body_values(self, length=None):
         L = self.bed if length is None else length
         own = self.own("body", self.body)
+        if getattr(self, "board", None) is not None and own.get("places") is not None:
+            own["places"] = tuple(i.data() for i in self.board.items)  # every number worked out: equal ones are one shape
         facts = self.facts(load=self.num("load") or 0.0, side=1)
         v = values(self.body, own, {**facts, "bed": L})
         return Values(self.body, {**v._got, "length": round(L, 4)})
 
     def size(self) -> Size:
-        rear, top, wide = self.end - .05, self.top, max(2.5, self.seam.width)
+        rear, top, wide = self.end - max(.05, self.over), self.top, max(2.5, self.seam.width)
         for p in self.puts:
             if p.field == "rear":
                 rear = min(rear, self.end - p.thing.room(values(p.thing, p.own, self.facts())))
@@ -601,6 +641,10 @@ class Layout:
         if name in self.said and self.num(name) is None:
             return self.said[name]
         f = self.f.get(name)
+        if f is not None and f.sort == "number" and name.startswith("body_") and self.num(name) is None:
+            return self.body.says(self.body_values()).get(name[5:])
+        if f is not None and name == "body_places":
+            return self.board.said_now() if self.board else []
         if f is not None and f.sort == "several":
             seen, out = set(), []
             for p in self.puts:
@@ -612,6 +656,8 @@ class Layout:
 
     def listed(self, name: str) -> list:
         """The things of a list as they were chosen, the usual ones that found a place when nobody chose: to choose one more, or one less."""
+        if name == "body_places":
+            return self.board.listed() if self.board else []
         got, chosen = self.many(name)
         if chosen:
             return list(self.sp[name])

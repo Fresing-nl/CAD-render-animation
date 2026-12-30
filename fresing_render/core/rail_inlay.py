@@ -445,7 +445,7 @@ class Inlay:
         if not len(xy):
             return
         c = B.section(t.type)
-        pad = c.foot - c.end + 0.3
+        pad = c.foot - c.end + 0.6
         turn = float(h[len(h) // 2]) - 0.5 * math.pi
         ax = np.array([math.cos(turn), math.sin(turn)])
         ay = np.array([-ax[1], ax[0]])
@@ -534,7 +534,7 @@ class Inlay:
                     ends = np.minimum(m - a if a > 0.01 else 99.0, b - m if b < tt.length - 0.01 else 99.0)
                     down = np.where(here, np.minimum(down, np.clip(ends / 1.5, 0.0, 1.0)), down)
             Z = Z - B.LOW * down
-        live = far < c.foot - c.end + 0.12
+        live = far < c.foot - c.end + 0.45
         # plain track goes on: there its own bays lie
         for tid, (tt, o, past, inside, _m) in found.items():
             k = B.section(tt.type)
@@ -566,6 +566,7 @@ class Inlay:
             a, b = np.abs(r @ np.array([way[1], -way[0]])), r @ way
             deep = np.clip((0.26 - a) / 0.09, 0.0, 1.0) * np.clip((b - n0 + 0.1) / 0.1, 0, 1) * np.clip((n1 + 0.1 - b) / 0.1, 0, 1)
             H = H - 0.105 * deep * (far <= 0.4)
+        H = H - 0.9 * np.clip(far - (c.foot - c.end), 0.0, 0.6)             # past the slope's foot into the ground, as plain track's
         # squares of stones
         qu, qv = np.arange(0.5 * STEP, (nu - 1) * GRID, STEP), np.arange(0.5 * STEP, (nv - 1) * GRID, STEP)
         U, V = np.meshgrid(qu, qv, indexing="ij")
@@ -610,7 +611,9 @@ class Inlay:
         used, F = np.unique(F, return_inverse=True)
         co = co.reshape(-1, 3)[used]
         pl = np.stack([self._across(g, co[:, :2]), np.zeros(len(co)), np.zeros(len(co))], 1)
-        g["surface"] = dict(co=co, F=F.reshape(-1, 4), place=pl, sink=np.full(len(co), B.FLOOR - 0.012))
+        sink = np.full(len(co), B.FLOOR - 0.012)
+        co, F, pl, sink = _run_out(co, F.reshape(-1, 4), pl, sink)
+        g["surface"] = dict(co=co, F=F, place=pl, sink=sink)
 
     def _across(self, g, xy) -> np.ndarray:
         """How far places lie from the middle of the nearest track (for dust and oil)."""
@@ -1046,6 +1049,29 @@ def _tube(p, out, up, half, high) -> dict:
     i, j = np.meshgrid(np.arange(n - 1), np.arange(4), indexing="ij")
     a, b = (i * 4 + j).ravel(), (i * 4 + (j + 1) % 4).ravel()
     return dict(co=ring.reshape(-1, 3), F=np.stack([a, b, b + 4, a + 4], 1))
+
+
+OUT, DEEP = 0.55, 0.85                                     # m the stones run on past their edge, and how far down there
+
+
+def _run_out(co, F, place, sink) -> tuple:
+    """The surface with its rim drawn on outwards and down into the ground: beside a dam the ground falls away, and a terrain's points lie a
+    metre apart: without it the edge hangs in the air."""
+    n = len(co)
+    a, b = np.stack([F, np.roll(F, -1, 1)], -1).reshape(-1, 2).T                     # (every side as its face goes round it)
+    one = ~np.isin(a * n + b, b * n + a)
+    a, b = a[one], b[one]
+    d = co[b, :2] - co[a, :2]
+    out = np.zeros((n, 2))
+    for k in (a, b):
+        np.add.at(out, k, np.stack([d[:, 1], -d[:, 0]], 1))
+    rim, at = np.unique(np.concatenate([a, b]), return_inverse=True)
+    o = out[rim] / np.maximum(np.linalg.norm(out[rim], axis=1), 1e-9)[:, None]
+    foot = np.concatenate([co[rim, :2] + OUT * o, co[rim, 2:] - DEEP], 1)
+    at = n + at.reshape(2, -1)
+    return (np.concatenate([co, foot]), np.concatenate([F, np.stack([b, a, at[0], at[1]], 1)]), np.concatenate([place, place[rim] + [[OUT, 0.0, 0.0]]]),
+            np.concatenate([sink, np.zeros(len(rim))]))
+
 
 
 class _Moving:

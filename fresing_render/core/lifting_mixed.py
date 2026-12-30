@@ -38,7 +38,6 @@ TILT_SAID = 1.0                # degrees: a load further off level is said, with
 LEVEL_OK = 0.3                 # degrees: near enough to level to stop looking for a better length
 LEVEL_TRIES = 4                # hangs to find that length
 SHORTEST = 0.10                # m: no shorter sling is proposed
-FINER = 6                      # how many decimals more than the user's a length is said with, when it takes them
 SLACK = "slack – it carries nothing"         # (the words of a lift point's row in Rigging, at Check and on the sheet)
 RULE = 2                       # of that row as it is stored: 2 = a slack sling is amber, a length said was tried (0926)
 HALF_UNDER = "Hang every sling of the set from the spreader, or none of them."
@@ -363,6 +362,21 @@ def _point_problems(res, pls) -> None:
 # ---------------------------------------------------------------------------------------------------------------------
 # off level (the owner's answer of 22 Dec 2026: allowed, amber, with the length that would level it)
 
+def _length_steps():
+    """Extra digits for ut.finer, through the first step of a millimetre or less in the user's units."""
+    ch = units.current()
+    u = ch.unit("distance")
+    if u.key == "ft_in":
+        step, divisor = units.IN / ch.preset.fraction, 2
+    else:
+        step, divisor = u.factor / 10 ** ch.preset.decimals.get("distance", u.decimals), 10
+    for more in itertools.count():
+        yield more
+        if step <= 0.001:
+            return
+        step /= divisor
+
+
 def _levels(job, mx) -> tuple:
     """({point name: the length (m) that levels the load}, {point name: its words}, whether only the chain's links are in
     the way). A length is written in the user's units, READ BACK out of those words and hung to be sure: the load then
@@ -405,7 +419,7 @@ def _levels(job, mx) -> tuple:
         exact[p.name] = _links(p, L) if chain else L
     made = {p.name for p in mx.points if p.pitch > 0 and exact[p.name] <= p.nominal + 1e-9}
     tried = set()
-    for more in range(FINER):
+    for more in _length_steps():
         words = {n: ut.finer(L, 2, more) for n, L in exact.items()}
         keep = {n for n in exact if words[n] == ut.finer(now[n], 2, more) or abs(exact[n] - now[n]) < 1e-6}
         read = {n: now[n] if n in keep else units.read(words[n], "distance") for n in exact}
