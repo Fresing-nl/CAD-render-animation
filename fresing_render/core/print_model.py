@@ -873,8 +873,7 @@ def write_set(res: dict, folder: str, say=None) -> dict:
         used.add(f.lower())
         path = os.path.join("STL", f + ".stl")
         a = V.min(0)
-        print_set.note(folder, path)
-        files.write_stl(os.path.join(folder, path), V - a, T, p.name)
+        print_set.add(folder, path, lambda to: files.write_stl(to, V - a, T, p.name))
         bad = files.check(*files.read_stl(os.path.join(folder, path)), size, p.solid.volume(), st["space"])
         if not bad and len([c for c in p.solid.decompose() if c.volume() > 0.05]) > 1:
             bad = "it is more than one body"
@@ -888,21 +887,18 @@ def write_set(res: dict, folder: str, say=None) -> dict:
                       "parts": len(p.parts), "order": i + 1})
     for b, got in sorted(by_bed.items()):
         path = f"{name} plate {b + 1}.3mf"
-        print_set.note(folder, path)
-        files.write_3mf(os.path.join(folder, path), got, f"{st['name']} 1:{st['ratio']:g} plate {b + 1}")
+        print_set.add(folder, path, lambda to: files.write_3mf(to, got, f"{st['name']} 1:{st['ratio']:g} plate {b + 1}"))
         wrong += _back_3mf(os.path.join(folder, path), path, got, st["space"])
         out.append(path)
     if st["strip"]:
         got = [(nm, *as_mesh(m.translate((10, 10, 0))), (0.95, 0.6, 0.1)) for nm, m in print_plate.gap_strip()]
         path = "Gap test - print this first.3mf"
-        print_set.note(folder, path)
-        files.write_3mf(os.path.join(folder, path), got, "Gap test")
+        print_set.add(folder, path, lambda to: files.write_3mf(to, got, "Gap test"))
         out.append(path)
         wrong += _back_3mf(os.path.join(folder, path), path, got, st["space"])
     say(0.97, "Drawing the picture sheet")
     path = f"{name} - how to build it.pdf"
-    print_set.note(folder, path)
-    print_sheet.write(os.path.join(folder, path), res, table)
+    print_set.add(folder, path, lambda to: print_sheet.write(to, res, table))
     out.append(path)
     with open(os.path.join(folder, path), "rb") as fh:
         data = fh.read()

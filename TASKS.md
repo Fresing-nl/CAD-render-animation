@@ -988,7 +988,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0987b | **What is queued is rendered as it was queued** (0977f, a) | second AI | GPT-6.3 Astra · Medium | **running (second AI)** `task/0987b-queue-keeps-what-was-queued` (29 Dec), after 1000h in the same chat, from its branch | tasks/0982-what-the-large-reviews-found.md |
 | 0988 | **Lessons and demo never cost work** (0977h) | second AI | GPT-6.3 Astra · Medium | built, read by the lead: good, green (52607017021), **queued** 30 Dec – `task/0988-lessons-cost-nothing` | tasks/0982-what-the-large-reviews-found.md |
 | 0989 | **Places: three small ones** (0977g) | second AI | GPT-6.3 Astra · Medium | built, read by the lead: good, green (52616098148), **queued** 29 Dec – `task/0989-places-three` | tasks/0982-what-the-large-reviews-found.md |
-| 0990a | **Assets, Uninstall and a print set never cost a file** (0975b) | worker | Opus · High | **running** (29 Dec) – `claude/nice-ritchie-6jqam1` | tasks/0982-what-the-large-reviews-found.md |
 | 0990b | **Render server: every picture arrives before anything is deleted** (0975b) | second AI | GPT-6.3 Astra · High | running (second AI) – `task/0990b-server-every-picture` | tasks/0982-what-the-large-reviews-found.md |
 | 0991 | **Tasks that start by themselves** (owner 29 Dec) – the lead starts them after his yes; the run pushes only to its own branch | lead | – | **being tried** (29 Dec) | tasks/SELF-START.md |
 | 0992 | **Pictures that wait for the owner, beside real photos** (a – n, findings) | second AI | GPT-6.3 Astra · Medium | **open – can start** (29 Dec; which parts are done: the files in `tasks/0992/`) | tasks/0992-more-for-the-second-ai.md |
@@ -1003,6 +1002,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0990a | **Assets, Uninstall and a print set never cost a file** (0975b) – only what the app made is deleted, by its checksum and never through a link; what is not certain stays and is named; tasks/0982-what-the-large-reviews-found.md | train |
 | 0966 | **Stop reaches the right render server** (0959); tasks/0960-what-the-night-review-found.md | 0.2.728 |
 | 0890d | **Cargo ships: containers, bulk, tanker, gas, general cargo, inland** – seven kinds from 38 to 400 m, in any length; what they carry counts in how they float and roll (the way for the other ships: `tasks/0890/SHIP-API.md`); not in the menus yet (0890g); tasks/0890-big-ships-you-put-together.md | 0.2.728 |
 | 0858e | **Cranes on a ship's deck: the lift's checks and the plan** – 8 Lifting plan > Lift path & checks has six more rows for a crane on a ship (Chart at sea, Rope lean, Winch speed, Left at the hook, Peak weight, Load's swing), live and at the worst moment of the path in ten minutes of the scene's sea; a number that is missing stays grey with its field; progress and Cancel; the plan sheet shows how each row came about, slew range and no-go areas; one check 2.4 – 6.5 s on the test machine; an independent tester found eleven faults, all mended; tasks/0858-cranes-on-ships.md | 0.2.728 |

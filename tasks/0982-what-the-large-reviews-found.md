@@ -91,6 +91,54 @@ The rule behind all twelve: **delete only what this app made, after the copy tha
 **a – assets, Uninstall, print set** · **Who:** worker · **Model:** Opus · effort High · **Files:** `core/assets_install.py`, `installer/`: Install and both Uninstall scripts, `core/print_set.py`, `core/print_model.py`; tests. Findings **1 first (the only copy of a project can go)**, 2, 6, 7, 4, 5, 8. **Not:** `core/updates.py`, `update_helper.py` (0973).
 **Done when** also: an independent helper who did not write it tries links, same sizes, names in capitals, a stop at every step · 300 random installs and 200 print folders, a list of all files before and after: only our own are gone.
 
+## Report – 0990a (29 Dec, branch `claude/nice-ritchie-6jqam1`)
+
+**Result:** all seven findings happened on `main` of 29 December and are fixed, each with a test that failed before. The app, the
+installer and Uninstall now delete a file only when its name or its checksum says that the app wrote it, and never through a link.
+
+| Finding | What happened | Now |
+| --- | --- | --- |
+| 1 – link back counts as a copy | the only copy of the project went | a copy is another file, read back and byte for byte the same; a linked pack folder is left alone |
+| 2 – Uninstall deletes what Make kept | names beginning like the app's went | the app's files by their whole name; the rest stays and is named |
+| 6 – same size after a stopped unpacking | the saved-over file went | size **and** SHA-256 in the list; an older list also needs the times to fit |
+| 7 – Repair loses the start picture | gone when the extension was damaged | kept first, as `splash (own).png` |
+| 4 – Make empties a linked STL folder | both STLs in the linked folder went | nothing is taken through a link |
+| 5 – a stopped print claims later edits | the edit went | the journal holds size and checksum; a name in use is the user's |
+| 8 – a damaged print replaces the good one | the good set went | read back before the change; the good set stays |
+
+**The independent helper** (one subagent, did not write the code, ~14 minutes) stopped the work at every step (uninstall 151, pack
+56, extension 49, repair 79 sampled, print set 27) and lost nothing by that, but found ten more ways to lose a file, all fixed and
+tested here except one (first line of "Open"): Uninstall took other add-ons, licence texts written in by the user, shortcuts of
+another install, files in the Toolbox folder, and walked through a Windows junction; a file **copied** into the extension kept its
+old time and passed for the app's; the installer wrote through links; files with a new name were not said. After the fixes its
+stop scripts ran again, sampled (uninstall every 4th step, extension every 3rd, pack every 5th) and lost nothing.
+
+**Tested on the 4-core test machine (Linux, PowerShell 7.4):** 300 random installs and starts with links and same-size edits, 200
+random print folders, all files listed before and after: only our own were gone. 845 tests that name the changed files pass.
+Uninstall on a copy of a made-up real install left none of the app's settings; it had also been leaving the app's cached
+pictures (sea, gear, looks), now taken. **On GitHub's Windows machine:** install, repair, uninstall and nine of the
+keep-files cases in Windows PowerShell 5.1.
+
+**Files outside the section, and why** (no running task has them): `tools/build_release.py` (checksums in the extension's list),
+`blender/print_model.py` (shows what stays), `tools/ci_windows_install.ps1` (the new cases on Windows), guide `050-start.md`.
+
+**Open**
+- A file saved in the extension's folder in the seconds while Blender replaces it can still go.
+- A file **moved** (not copied) into the extension of an install made before this version, as big as the app's file of that name and
+  older than the install, cannot be told from the app's. New installs have checksums.
+- `core/demo_kits.add` removes a kit's folder whole, also with a file of the user's in it (another section's file).
+- **Question for the owner:** Uninstall takes the app's settings, with the set-ups and presets saved in it; the window now says so
+  first. Should saved set-ups stay instead?
+
+**Runs:** three `[full run]`s. The first was red in two pieces, both by this change: a real-app test no longer found the installer's
+preference step (a line moved), and Uninstall on Windows left one system file of a library (`msvcp140-….dll`). The second was red
+on that file again: the first repair took the library's own list for what stands on the PC. In fact Blender 5.2.3 spoils that row when
+it moves the file (the checksum is lost). Now the file goes by the checksum in its own name; found and tested with the four real Windows
+libraries, unpacked by Blender's own code. (Also red there: `test_mine_has_the_two_folders`, known to fail at random.)
+The third was green (23 min), with `main` merged in: task 0973 had landed, and Uninstall now knows the two names it added (`mend.json`,
+the safety copy `kept`).
+**Model · effort:** Opus · High, right: the installer rules and the helper's findings needed it.
+
 **b – the render server** (the second AI builds) · **Branch:** `task/0990b-server-every-picture`. **Files:** `server/sender.py`, `farm.py`, `share.py`, `receiver.py`, `blender/server_link.py`; tests. Findings 9, 10, 11, 3, 12. **Also** `tasks/0998/b/REVIEW-2nd.md` **1**: only the earlier pictures this job and this range need go to the server. The server throws a run away only after the PC has said, picture by picture with checksums, that it has them; that holds over a restart of either side.
 **Done when** also: 100 films with a stop of either side at a random moment, a full disk and an unreadable picture: every picture right on the PC, or the run still on the server with the reason on the screen.
 
