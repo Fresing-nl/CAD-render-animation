@@ -39,6 +39,13 @@ class Shell:
         self.c = S.centre(p.outline)
         self.full = self.level >= FULL
         self.close = self.level >= CLOSE
+        if self.close:
+            from .stone import wear
+            # The drawing owns its word dictionaries. Keep the variants finite
+            # so doors and balconies with the same wear can still be instanced.
+            for letter, opening in self.b.openings.items():
+                if opening.kind in ("door", "balcony"):
+                    house.words(letter)["_masonry"] = (wear(self.b), int(house.number("stone/" + letter) * 6))
         self.near = self.level >= LIGHT
         self.run = []                            # where the wall's pattern starts, so it goes on round the corners
         k = 0
@@ -117,6 +124,9 @@ class Shell:
         """A flat band ``e`` metres proud, broken at ``gaps`` [(x0, x1)]."""
         n = self.long(i, z0)
         prof = [(0.0, z0), (e, z0), (e, z1 - slope), (0.0, z1)]
+        if self.close and self.m.tag % STEP == WHAT["band"] and z1 - z0 > .04:
+            prof = [(0, z0), (e - .004, z0), (e, z0 + .004), (e, z1 - slope - .004),
+                    (e - .004, z1 - slope), (0, z1)]
         for a, b in free(0.0, n, gaps):
             if b - a < least:
                 continue
@@ -205,9 +215,15 @@ def raise_wall(sh: Shell, i, polys, holes, zones, looks, breaks, top) -> None:
     r = sh.run[i]
     tapered = sh.p.taper != 1.0
 
+    detail = sh.close and not tapered and sh.p.body == "walls" and sh.role[i] not in ("party", "joint")
+    if detail:
+        from . import stone
+
     def put(q, drip=None):
         z = sum(p[1] for p in q) / len(q)
         what, look = looks(z)
+        if detail and sh.house.look(sh.p, look[0]).startswith("stone_"):
+            look = stone.BED
         sh.tag(what, f"{sh.p.id}/{i}")
         pts = [sh.on(i, x, 0.0, z) for x, z in q] if not tapered else [_flat(sh, i, x, z) for x, z in q]
         m.face(pts, look, [(r + x, z) for x, z in q], top=top, smooth=smooth, drip=drip)
@@ -220,6 +236,8 @@ def raise_wall(sh: Shell, i, polys, holes, zones, looks, breaks, top) -> None:
         for za, zb in zip(cut, cut[1:]):
             q = [(a, za), (b, za), (b, zb), (a, zb)]
             put(q, [((x - a) / (b - a), head - z, 1.0) for x, z in q])
+    if detail:
+        stone.facing(sh, i, polys, holes, looks, breaks)
 
 
 def _flat(sh, i, x, z):
