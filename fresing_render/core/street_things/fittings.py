@@ -1,4 +1,6 @@
 """Common mounting hardware, clearances and small painted letters."""
+import math
+
 from ..garden_things.base import Thing, oblong
 
 DARK = "paint#273039"
@@ -55,7 +57,7 @@ GLYPHS = {
     "K":"0006 400446", "L":"000646", "M":"0600234046", "N":"06004640", "O":"103041453616050110",
     "P":"06003041423303", "Q":"103041453616050110 2446", "R":"06003041423303 2346",
     "S":"41301001023344453606", "T":"0040 2026", "U":"000516364540", "V":"002640",
-    "W":"0016233640", "X":"0046 4006", "Y":"002340 2326", "Z":"004046",
+    "W":"0016233640", "X":"0046 4006", "Y":"002340 2326", "Z":"00400646",
 }
 
 
@@ -70,4 +72,6 @@ def letters(d, word, x, y, z, height, look=WHITE):
         for line in GLYPHS.get(ch, "").split():
             pts = [(cx+(int(u)-2)*unit, y, z+(3-int(v))*unit) for u, v in zip(line[::2], line[1::2])]
             for p, q in zip(pts, pts[1:]):
-                d.stick_square(look, p, q, (.002, width), r=0)
+                dx, dz = q[0]-p[0], q[2]-p[2]
+                d.box(look, (math.hypot(dx, dz)+width*.65, .001, width),
+                      ((p[0]+q[0])*.5, y, (p[2]+q[2])*.5), ry=-math.degrees(math.atan2(dz, dx)), r=0)

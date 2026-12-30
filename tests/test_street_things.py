@@ -7,7 +7,7 @@ import pytest
 
 from fresing_render.core import garden_things as G
 
-STREET = "street_bench shelter stop_flag timetable stop_bin poster board".split()
+STREET = "street_bench shelter stop_flag timetable stop_bin poster board name speed parking direction traffic_light lamp".split()
 
 
 def test_street_list():
