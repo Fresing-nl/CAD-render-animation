@@ -1,0 +1,128 @@
+"""Task 0838d, round 2: a vessel's waves are real height in the sea's mesh – the core's, at every speed of the slider without a
+build –, the modifier comes and goes with her wake, stands between the sea's own waves and a fast boat's hollow and leaves no
+crack."""
+
+from __future__ import annotations
+
+import math
+
+import numpy as np
+import pytest
+
+bpy = pytest.importorskip("bpy")
+from mathutils import Matrix  # noqa: E402
+
+import sail_scenes as S  # noqa: E402
+from fresing_render.core import wake as W  # noqa: E402
+
+
+@pytest.fixture(scope="module", autouse=True)
+def app():
+    import fresing_render
+    fresing_render.register()
+    yield
+    fresing_render.unregister()
+
+
+def scene(size=1.0, kn=10.0, level=4.0):
+    sc = S.empty()
+    root = S.model()
+    root.matrix_basis = Matrix.Scale(size, 4) @ root.matrix_basis
+    S.update()
+    sc.fresing.weather.bow = "POS_X"
+    S.sea(sc, level=level * size)
+    sc.fresing.vessel_work.mode = "AHEAD"
+    sc.fresing.weather.vessel_speed = kn
+    eye = bpy.data.objects.new("Eye", bpy.data.cameras.new("Eye"))
+    eye.location = (-40.0 * size, 0.0, 40.0 * size)
+    sc.collection.objects.link(eye)
+    sc.camera = eye
+    S.update()
+    return sc
+
+
+def sea():
+    return next(o for o in bpy.data.objects if o.type == "MESH" and o.modifiers.get("Horizon"))
+
+
+def points():
+    ob = sea()
+    me = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
+    co = np.empty(3 * len(me.vertices), np.float32)
+    me.vertices.foreach_get("co", co)
+    share = None
+    if "fr_ww" in me.attributes:
+        share = np.empty(len(me.vertices), np.float32)
+        me.attributes["fr_ww"].data.foreach_get("value", share)
+    ob.to_mesh_clear()
+    return co.reshape(-1, 3), share
+
+
+def flat(sc, on):
+    """Only her waves: the sea's own and the hollow switched off."""
+    from fresing_render.blender import wake_fast, wake_waves
+    for m in sea().modifiers:
+        m.show_viewport = m.name == "Horizon" or on and m.name == wake_waves.MOD
+    assert wake_fast.MOD != wake_waves.MOD
+    S.update()
+
+
+@pytest.mark.parametrize("size, kn, least", [(1.0, 8.0, 0.03), (1.0, 14.0, 0.15), (0.25, 30.0, 0.1)])
+def test_the_mesh_has_the_cores_waves(size, kn, least):
+    from fresing_render.blender import vessel_work, wake_waves
+    sc = scene(size, 6.0)
+    mod = sea().modifiers[wake_waves.MOD]
+    ng = mod.node_group
+    sc.fresing.weather.vessel_speed = kn                       # the slider: no build, no new nodes
+    S.update()
+    assert sea().modifiers[wake_waves.MOD].node_group == ng
+    flat(sc, True)
+    co, share = points()
+    lay = vessel_work.stored_layout(sc)
+    hull = W.Hull(length=2 * lay["hl"], hb=lay["hb"])
+    p = W.passages(W.ahead([0.0], [kn], 0.0, *lay["mid"]), hull)
+    want = W.fields(p, co[:, 0].astype(float), co[:, 1].astype(float), 0.0, hull)["kelvin"]
+    whole = share > 0.9999
+    assert whole.sum() > 1000 and np.abs(want[whole]).max() > least
+    assert np.abs(co[whole, 2] - want[whole]).max() < 0.003
+    near = np.hypot(co[:, 0], co[:, 1]) < 400.0               # (farther out the sea curves down with the earth)
+    off = np.where(near, np.abs(co[:, 2]) - np.abs(want), 0.0)
+    i = int(np.argmax(off))
+    assert off[i] <= 0.02, (co[i], want[i], share[i], off[i])
+    flat(sc, False)
+    co, _none = points()
+    assert np.abs(co[np.hypot(co[:, 0], co[:, 1]) < 400.0, 2]).max() < 0.05
+
+
+def test_it_comes_and_goes_with_her_wake_and_stands_in_its_place():
+    from fresing_render.blender import wake_fast, wake_waves
+    sc = scene(0.25, 30.0)
+    names = [m.name for m in sea().modifiers]
+    assert names.index(wake_waves.MOD) == names.index(wake_fast.MOD) - 1 == len(names) - 2
+    n = len(bpy.data.node_groups)
+    sc.fresing.vessel_work.mode = "STILL"
+    S.update()
+    assert sea().modifiers.get(wake_waves.MOD) is None
+    ad = sea().animation_data
+    assert ad is None or not [d for d in ad.drivers if wake_waves.MOD in d.data_path]
+    sc.fresing.vessel_work.mode = "AHEAD"
+    S.update()
+    assert sea().modifiers.get(wake_waves.MOD) is not None and len(bpy.data.node_groups) <= n + 1
+
+
+def test_its_edge_leaves_no_crack():
+    """The faces that are cut finer lie beside others: along their edge the water has its old height."""
+    sc = scene(1.0, 12.0)
+    flat(sc, True)
+    ob = sea()
+    me = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    rim = [v for e in bm.edges if e.is_boundary for v in e.verts]
+    r = np.array([math.hypot(v.co.x, v.co.y) for v in rim])
+    z = np.array([v.co.z for v in rim])
+    bm.free()
+    ob.to_mesh_clear()
+    near = r < 2000.0                                          # (the far edge of the sea is one too)
+    assert near.sum() > 50 and np.abs(z[near]).max() < 0.02

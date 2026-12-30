@@ -3,6 +3,7 @@ The sails are the study's (tasks/0597/wake/scenarios.py), its NumPy tests are he
 
 import json
 import math
+import re
 import os
 
 import numpy as np
@@ -200,7 +201,7 @@ def test_the_picture_is_turned_along_a_slanting_course_and_never_too_big():
     t = np.arange(0.0, 60.0, 0.5)
     v = 10 * KN
     m = made(W.track(t, v * t * math.cos(a), v * t * math.sin(a), a, v, 0.0)).map
-    assert m.shape[0] < 170 and m.angle == pytest.approx(a, abs=1e-6)
+    assert m.shape[0] < 250 and m.angle == pytest.approx(a, abs=1e-6)
     r = m.read(50 * math.cos(a) - 7 * math.sin(a), 50 * math.sin(a) + 7 * math.cos(a))
     assert r.d == pytest.approx(7.0, abs=1e-3) and r.s == pytest.approx(50 + HL, abs=1e-2)
     fast = made(W.ahead([0, 60], [45, 45]), W.Hull(length=24.0, hb=3.0, trail=2.0)).map
@@ -241,7 +242,7 @@ def test_the_closed_form_and_the_map_give_the_same_water(knots, heading, current
 
 
 def test_the_slider_works_live_without_a_build():
-    """One key, one speed: the water in the scene stands still behind the vessel at any time, and is today's pattern."""
+    """One key, one speed: the water in the scene stands still behind the vessel at any time."""
     for kn in (3.0, 10.0, 14.0):
         p = W.passages(W.ahead([0.0], [kn], 0.0, 5.0, 2.0), SHIP)
         assert p.kind == W.STRAIGHT
@@ -250,7 +251,7 @@ def test_the_slider_works_live_without_a_build():
         for k in W.FIELDS:
             assert np.allclose(a[k], b[k], atol=1e-6), k
         assert np.allclose(a["xs"], 5.0 - HL - x, atol=1e-6)
-        want = VW.kelvin(5.0 + HL - x, 7.0, kn)
+        want = W.kelvin(5.0 + HL - x, 7.0, kn * W.KNOT, SHIP)
         assert np.abs(a["kelvin"] - want * W.kelvin_now(kn))[np.abs(x) < 1e9].max() < 1e-6
 
 
@@ -449,12 +450,21 @@ def test_trail_scales_the_lifetimes_never_the_strength_at_the_stern():
     assert np.array_equal(W.churn(6.5, x, 1.0, long), W.churn(6.5, x, 1.0, none))
 
 
-def test_the_waves_are_todays_below_froude_045_and_narrow_above():
+def test_the_waves_start_at_bow_and_stern_below_froude_045_and_are_narrow_above():
     rng = np.random.default_rng(2)
     xb, y = rng.uniform(-20, 900, 3000), rng.uniform(-200, 200, 3000)
-    top = 0.45 * math.sqrt(W.G * SHIP.length) / KN
-    for kn in (0.05, 0.09, 0.3, 1.0, 3.0, 10.0, 0.999 * top):
-        assert np.abs(W.kelvin(xb, y, kn * KN, SHIP) - VW.kelvin(xb, y, kn)).max() < 1e-9, kn
+    L, tan = SHIP.length, math.tan(W.KELVIN)
+    for kn in (3.0, 8.0, 14.0):
+        z = np.abs(W.kelvin(xb, y, kn * KN, SHIP))
+        assert z[(xb < 0.0) | (np.abs(y) > xb * tan + 1e-6)].max() == 0.0, kn
+        (a, one), (b, two) = W.trains(xb, kn * KN, SHIP)
+        assert np.allclose(a - b, W.STERN[0] * L) and one == 1.0 and two == W.STERN[1]
+    # how high (``core.wave_high``): a RIB of 9 m at 30 knots some 0.2 … 0.6 m ten lengths behind, a bulk carrier's 0.2 … 1 m
+    rib, bulk = W.Hull(9.0, 1.4), W.Hull(230.0, 16.0)
+    for h, kn, back, lo, hi in ((rib, 30.0, 90.0, 0.2, 0.6), (bulk, 16.0, 1150.0, 0.1, 0.6)):
+        X, Y = np.meshgrid(np.linspace(0.8 * back, 1.2 * back, 400), np.linspace(0.0, 0.35 * back, 500))
+        Z = W.kelvin(X, Y, kn * KN, h)
+        assert lo < np.ptp(Z) < hi, (h, np.ptp(Z))
     assert math.degrees(W.wake_angle(0.15)) == pytest.approx(math.degrees(W.KELVIN), abs=1e-6)
     for length, fr, deg in ((9.0, 1.369, 8.35), (24.0, 0.838, 13.63)):
         f = 25 * KN / math.sqrt(W.G * length)
@@ -551,7 +561,8 @@ def test_tidy_takes_old_left_overs_and_a_bad_head_is_made_anew(tmp_path):
     assert {f.name for f in tmp_path.iterdir()} == {head.name, "wake_cc_last.exr", "other.exr"} | {
         os.path.basename(f) for f in m.files.values()}
     text = head.read_text()
-    for a, b in (('"texel": 2.0', '"texel": 0.0'), ('"reach": 150.0', '"reach": NaN')):
+    reach = re.search(r'"reach": [\d.]+', text).group(0)
+    for a, b in (('"texel": 2.0', '"texel": 0.0'), (reach, '"reach": NaN')):
         assert a in text
         head.write_text(text.replace(a, b))
         assert W.read_map(str(tmp_path), W.fingerprint(tr, SHIP)) is None

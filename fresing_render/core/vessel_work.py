@@ -85,6 +85,7 @@ KELVIN_SEEN = (13.0, 35.0)                  # pixels a wave in the picture: gone
 TAN_MIN = 1e-3
 
 BOW_REACH = 0.6                             # the bow wave reaches this much further out than the hull foam
+BOW_BACK = (0.90, 1.0, 0.75)                # … but not ahead of her stem: from … to this place (``u``) it is that much narrower
 JET_BOIL = 0.25                             # m: how high the boiling water heaves (bump) at full load
 
 # in a current (task 0403)
@@ -339,7 +340,7 @@ def bow_wave(u, knots: float):
     u = np.asarray(u, float)
     s = smoothstep(0.5, 8.0, max(float(knots), 0.0))
     bow = smoothstep(0.75, 1.0, u)
-    return s * (0.55 + 0.45 * bow), 1.0 + BOW_REACH * bow * s
+    return s * (0.55 + 0.45 * bow), (1.0 + BOW_REACH * bow * s) * (1.0 - BOW_BACK[2] * smoothstep(*BOW_BACK[:2], u) * s)
 
 
 # ---------------------------------------------------------------------------

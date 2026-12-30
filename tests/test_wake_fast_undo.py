@@ -15,9 +15,12 @@ BLENDER = os.environ.get("FRESING_TEST_BLENDER",
 def test_undo_and_redo_of_a_fast_boats_speed(tmp_path):
     if not os.path.isfile(BLENDER):
         pytest.skip("no real Blender here")
+    manifold3d = pytest.importorskip("manifold3d")
     env = dict(os.environ, BLENDER_USER_RESOURCES=str(tmp_path / "user"))
     r = subprocess.run([BLENDER, "-b", "--factory-startup", "--python", os.path.join(HERE, "wake_fast_undo_child.py"), "--",
-                        os.path.dirname(HERE)], capture_output=True, text=True, timeout=300, env=env)
+                        os.path.dirname(HERE), os.path.dirname(os.path.dirname(manifold3d.__file__))
+                        if os.path.basename(manifold3d.__file__).startswith("__init__") else os.path.dirname(manifold3d.__file__)],
+                       capture_output=True, text=True, timeout=300, env=env)
     out = r.stdout + r.stderr
     done = re.search(r"^DONE (\d+)", out, re.M)
     assert done is not None, out[-3000:]

@@ -909,6 +909,8 @@ def hull_nodes(b, u_attr, k_static):
     bow = _smooth(b, u_attr, 0.75, 1.0)
     strength = b.math("MAXIMUM", k_static, b.math("MULTIPLY", s, b.math("MULTIPLY_ADD", bow, 0.45, 0.55)))
     reach = b.math("MULTIPLY_ADD", b.math("MULTIPLY", bow, s), core.BOW_REACH, 1.0)
+    reach = b.math("MULTIPLY", reach, b.math("MULTIPLY_ADD", b.math("MULTIPLY", _smooth(b, u_attr, *core.BOW_BACK[:2]), s),
+                                             -core.BOW_BACK[2], 1.0))
     return strength, reach
 
 

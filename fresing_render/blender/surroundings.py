@@ -50,7 +50,7 @@ PROPS_COLLECTION = "FR Props"
 MAT_PREFIX = "FR_env "
 TAG = "fr_env"                     # on every object made here (value: its role)
 PROP_TAG = "fr_prop"               # on props (value: prop kind)
-HULL_FOAM_V = 3                    # of the hull foam's nodes; 2: ragged and narrow (task 0838c, the owner's pick)
+HULL_FOAM_V = 4                    # of the hull foam's nodes; 2: ragged and narrow (task 0838c, the owner's pick)
 HULL_FOAM = {"narrow": 1.7,        # x: the strip's own reach, so a belt this much narrower than the strip
              "lace": (0.55, 0.66), # noise scale 1/m, roughness: the holes in it
              "full": 0.9,          # the foam is this dense where the holes are fewest …

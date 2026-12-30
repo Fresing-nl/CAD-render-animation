@@ -1,13 +1,14 @@
 """Task 0838d: REAL undo of a fast boat's Speed in a real Blender (background; Blender as a Python module keeps no undo stack).
-Started by ``tests/test_wake_fast_undo.py``:  blender -b --factory-startup --python tests/wake_fast_undo_child.py -- <repo>
+Started by ``tests/test_wake_fast_undo.py``:  blender -b --factory-startup --python tests/wake_fast_undo_child.py -- <repo> <site-packages>
 
 Prints one "CHECK <name> ok|FAIL <why>" line per check and "DONE <n failed>" at the end."""
 
 import os
 import sys
 
-REPO = sys.argv[sys.argv.index("--") + 1]
+REPO, LIBS = sys.argv[sys.argv.index("--") + 1:][:2]
 sys.path.insert(0, REPO)
+sys.path.append(LIBS)                               # (the test's own packages: the vehicles need manifold3d)
 
 import bpy  # noqa: E402
 from mathutils import Matrix  # noqa: E402

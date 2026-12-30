@@ -99,7 +99,7 @@ var FRWake = (function () {
     '  float over = max(fr - K_HIGH_SHIP.x, 0.0);',
     '  float ship = mix(K_HIGH_SHIP.y, K_HIGH_SHIP.z, wkUp(K_BLUNT.x, K_BLUNT.y, L)) * over * over * pow(L, 1.0 / 3.0) / K_G;',
     '  float boat = K_HIGH_BOAT.x * pow(U, K_HIGH_BOAT.y) * pow(L, K_HIGH_BOAT.z) * pow(K_DRAUGHT * uWkHull.x, K_HIGH_BOAT.w);',
-    '  float amp = 0.5 * min(U * U * max(ship, K_HIGH_LEAST), boat) * mix(K_NEAR.x, K_NEAR.y, narrow) * wkUp(K_KELVIN_NOW.x, K_KELVIN_NOW.y, uWkNow.z) *',
+    '  float amp = 0.5 * min(U * U * max(ship, K_HIGH_LEAST), boat) * mix(mix(K_NEAR.x, K_NEAR.y, wkUp(K_NEAR_FR.x, K_NEAR_FR.y, fr)), K_NEAR.z, narrow) * wkUp(K_KELVIN_NOW.x, K_KELVIN_NOW.y, uWkNow.z) *',
     '              wkDown(K_EDGE * uWkReach, uWkReach, y);',
     '  vec2 s = wkTrain(xb - narrow * K_FAST_FROM * L, y, U, fr, narrow, px);',
     '  if (narrow < 1.0) s += K_STERN.y * (1.0 - narrow) * wkTrain(xb - K_STERN.x * L, y, U, fr, narrow, px);',

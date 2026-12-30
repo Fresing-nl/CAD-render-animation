@@ -187,11 +187,25 @@ def test_closed_form_and_map_are_one_water():
 
 
 @pytest.mark.parametrize("length", [5.0, 24.0, 120.0])
-def test_below_froude_045_the_waves_are_todays(length):
+def test_below_froude_045_the_waves_are_kelvins(length):
+    """On her way, behind her, a slow vessel's waves are one wave of the length a ship of that speed makes (2 pi U^2 / g); all
+    of them lie in the wedge; the taller the faster (up to a hull's hump), never taller than a seventh of their length."""
     h = W.Hull(length, length / 8)
-    x, y = np.meshgrid(np.linspace(-10, 600, 150), np.linspace(-150, 150, 61))
-    for U in np.linspace(0.3, 0.4499 * math.sqrt(9.81 * length), 8):
-        assert np.abs(W.kelvin(x, y, U, h) - VW.kelvin(x, y, U / W.KNOT)).max() < 1e-4
+    before = 0.0
+    for U in np.linspace(0.12, 0.44, 5) * math.sqrt(9.81 * length):
+        lam = 2 * math.pi * U * U / 9.81
+        x = np.linspace(1.2 * length, 1.2 * length + 6 * lam, 1500)
+        z = W.kelvin(x, 0.0, U, h)
+        k = 2 * math.pi / lam
+        A = np.stack([f(n * k * x) for n in (1, 2) for f in (np.cos, np.sin)], axis=1)     # (narrower crests: twice k)
+        A = np.concatenate([A, A * ((x - x.mean()) / np.ptp(x))[:, None]], axis=1)         # (they get lower)
+        left = z - A @ np.linalg.lstsq(A, z, rcond=None)[0]
+        assert np.std(left) < 0.08 * np.std(z), U
+        X, Y = np.meshgrid(np.linspace(0.1, 6 * length, 120), np.linspace(0.0, 4 * length, 90))
+        Z = np.abs(W.kelvin(X, Y, U, h))
+        assert Z[Y > X * math.tan(math.asin(1 / 3)) + 1e-6].max() == 0.0
+        assert Z.max() < lam / 7 and (Z.max() > before or U > 0.3 * math.sqrt(9.81 * length))
+        before = Z.max()
 
 
 def test_a_current_that_turns_carries_the_wake():

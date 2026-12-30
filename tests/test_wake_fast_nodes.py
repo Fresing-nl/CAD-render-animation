@@ -38,7 +38,7 @@ def evaluated(boat, kn, X, Y, sign=1.0, mid=(0.0, 0.0), rig=None):
     mod = ob.modifiers.new(WF.MOD, "NODES")
     mod.node_group = WF.group()
     ids = WF._ids(mod.node_group)
-    for name, v in zip(WF.DRIVEN + WF.FIXED, (h.depth, h.long, h.tail, h.wet, h.beam, h.vee, *mid, sign, boat.stern, boat.side)):
+    for name, v in zip(WF.DRIVEN + WF.FIXED, (h.depth, h.long, h.tail, h.wet, h.beam, h.vee, *mid, sign, 0.0, boat.stern, boat.side)):
         WF._put(mod, ids[name], float(v))
     if rig is not None:
         WF._put(mod, ids["Vessel"], rig)

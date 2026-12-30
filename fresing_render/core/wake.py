@@ -118,7 +118,8 @@ DRAUGHT = 0.4            # D = this x half her beam
 HIGH_SHIP = (0.1, 1.0, 6.0)   # a ship: V^2/g x B (Fr - a)^2 (L/y)^1/3, Kriebel & Seelig 2005, in deep water;
 #                          B from b to c between hulls of ``BLUNT`` metres (from memory: 1 … 9, by how blunt the bow is)
 BLUNT = (30.0, 120.0)
-NEAR = (1.7, 2.1)        # x that for a slow vessel, a fast boat: the measured ones are means, well off her way (by eye)
+NEAR = (2.6, 1.5, 2.1)   # x that for a slow vessel, a quick ship, a fast boat: the measured ones are means, well off her
+NEAR_FR = (0.18, 0.32)   #                          way (by eye); Froude number: from slow … to quick
 HIGH_LEAST = 0.018       # … and never under this x V^2: a slow ship's waves would be a few cm, not to be seen (by eye)
 WAVE_FADE = (400.0, 60.0)  # m, m a knot: e-fold on top of that along her way (80 + 30 kn: gone after a few lengths)
 DIVERGENT = 0.6          # a slow vessel: the share of the waves that run out to the sides (by eye: it was 0.4)
@@ -136,6 +137,7 @@ MID = (0.30, 1.25)       # the propellers' own band between them: x hb, white in
 MID_FADE = (4.0, 0.5)     # x length: the closed white tears; how much is left of it
 MID_WIDER = 0.012        # … m wider a m
 MID_FORK = (0.32, 0.8, 5.0, 16.0)   # it forks: a gap x hb wide, how much of it, open between these x hb behind her
+BENT = (-0.4, 0.4)       # the longest and shortest the way beside her counts in a bend
 BEND = 3.0               # in a bend the band outside is that much thicker (x how much longer the way is there)
 HULL_FORE = 0.18         # x length: the hull has its full beam from here on
 ROWS = (0.80, 0.98, 0.70, 1.2)    # a ship's short rows of breaking waves: from … to this share of the wedge's rim, x length:
@@ -451,6 +453,7 @@ class Reading(NamedTuple):
     U: np.ndarray
     beam: np.ndarray
     lead: np.ndarray
+    bend: np.ndarray | float = 0.0    # how much longer the way is there than hers: outside of a bend > 0 (``BENT``)
 
 
 @dataclass
@@ -517,7 +520,11 @@ class PassageMap:
             k = slice(0, 2) if layer == "last" else slice(2, 4)
             two = np.where(meet, self.wide[ny, nx][..., k], smooth(self.wide)[..., k])
             beam, lead = two[..., 0], two[..., 1]
-        return Reading(val[..., 0], val[..., 1], val[..., 2], val[..., 3], beam, lead)
+        s = img[..., 2]
+        gx = (s[cy0, cx1] - s[cy0, cx0]) * (1 - ay[..., 0]) + (s[cy1, cx1] - s[cy1, cx0]) * ay[..., 0]
+        gy = (s[cy1, cx0] - s[cy0, cx0]) * (1 - ax[..., 0]) + (s[cy1, cx1] - s[cy0, cx1]) * ax[..., 0]
+        bend = np.clip(self.texel / np.maximum(np.hypot(gx, gy), 0.1 * self.texel) - 1.0, *BENT)
+        return Reading(val[..., 0], val[..., 1], val[..., 2], val[..., 3], beam, lead, np.where(meet[..., 0], 0.0, bend))
 
 
 def _nowhere(shape, reach, beam, lead) -> Reading:
@@ -1370,7 +1377,8 @@ def wave_high(U, hull: Hull):
     fr0, lo, hi = HIGH_SHIP
     blunt = lo + (hi - lo) * float(smoothstep(*BLUNT, hull.length))
     ship = blunt * np.maximum(hull.froude(U) - fr0, 0.0) ** 2 * hull.length ** (1.0 / 3.0) / G
-    return np.minimum(U * U * np.maximum(ship, HIGH_LEAST), boat) * (NEAR[0] + (NEAR[1] - NEAR[0]) * narrow(U, hull))
+    near = NEAR[0] + (NEAR[1] - NEAR[0]) * smoothstep(*NEAR_FR, hull.froude(U))
+    return np.minimum(U * U * np.maximum(ship, HIGH_LEAST), boat) * (near + (NEAR[2] - near) * narrow(U, hull))
 
 
 def kelvin_now(knots_now):
@@ -1488,7 +1496,7 @@ def of_reading(r: Reading, t: float, way: float, knots_now: float, hull: Hull, l
             "bubbles": bubbles(r.d, age, r.U, hull, wob, r.beam, reach),
             "slick": slick(r.d, age, r.U, hull, wob, r.beam, reach),
             "arms": arms(r.d, xs, age, r.U, hull, r.beam, reach) * fast_arms(r.U, hull),
-            "outer": outer(r.d, xs, r.lead, age, r.U, hull) * near * sail,
+            "outer": outer(r.d, xs, r.lead, age, r.U, hull, r.bend) * near * sail,
             "rows": rows(r.d, xs, r.lead, r.U, hull) * near * sail * kelvin_now(knots_now),
             "threads": threads(r.d, xs, r.lead, r.U, hull) * near * sail * kelvin_now(knots_now),
             "kelvin": kelvin(xs + r.lead, r.d, r.U, hull) * near * kelvin_now(knots_now),

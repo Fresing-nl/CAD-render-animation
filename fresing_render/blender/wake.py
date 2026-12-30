@@ -56,12 +56,13 @@ ARM_LACE = {"cell": (7.0, 2.2), "speed": 0.12, "level": (0.68, 0.45), "edge": (0
 # white it is where it is thin … closed, how fast it changes. ``bare``: how much of the wake's own foam the hollow behind the
 # transom has not got yet. ``gaps``: larger holes that tear a band as it gets older: x the cell, how much they take
 FOAM = {"cell": (0.34, 0.30, 1.8), "bend": 0.85, "fine": 3.1, "edge": 0.09, "white": (0.42, 1.0), "speed": 0.10, "bare": 0.85,
-        "gaps": (7.0, 0.55), "crest": 0.55, "level": (0.88, 0.14), "heaps": 0.62}
+        "gaps": (7.0, 0.55), "crest": 0.3, "level": (0.88, 0.14), "heaps": 0.62, "ship": 0.72}
 ROWS = (0.72, 0.2)                   # the rows of breaking waves beside a ship: how much they cover, on which part of a crest
 # … the threads along a ship's side: their cell along, across (x half beam), how thin, how broken
-THREADS = {"cell": (1.8, 0.36), "thin": 0.13, "broken": (0.35, 0.50)}
+THREADS = {"cell": (1.8, 0.36), "thin": 0.10, "broken": (0.35, 0.50)}
 WOBBLE_CELL = 0.4                    # the edges wander in cells of half beam / this
-STREAK = (1.0 / 90.0, 1.0 / 3.5, 0.45)        # streaks along the way: 1/m along, across, how much they take away
+STREAK = (1.0 / 90.0, 1.0 / 3.5, 0.45)        # the 3D page only: streaks along the way: 1/m along, across, how much they take away
+MOTTLE = (0.22, 0.40)                # the milky water and the calm lane are never even: 1/m, how much that takes away
 PATCH = (0.035, 0.55)                # patches in the turquoise: 1/m, how much they take away
 CALM = {"ripples": 0.92, "gloss": 0.55, "tiles": 0.9}   # what the calm lane takes away
 CAPS_GONE = (0.08, 0.4)              # … and its white caps: gone where the lane is this strong
@@ -186,8 +187,9 @@ def high_nodes(b, U, fr, hull: dict):
     over = m("MAXIMUM", m("SUBTRACT", fr, fr0), 0.0)
     ship = _mul(b, b.ramp(hull["length"], *W.BLUNT, lo, hi, smooth=True), over, over, m("POWER", hull["length"], 1.0 / 3.0),
                 1.0 / W.G)
-    return _mul(b, m("MINIMUM", _mul(b, U, U, m("MAXIMUM", ship, W.HIGH_LEAST)), boat),
-                b.ramp(fr, *W.FAST, 0.5 * W.NEAR[0], 0.5 * W.NEAR[1], smooth=True))
+    near = b.ramp(fr, *W.NEAR_FR, 0.5 * W.NEAR[0], 0.5 * W.NEAR[1], smooth=True)
+    near = _lerp(b, near, 0.5 * W.NEAR[2], _up(b, fr, *W.FAST))
+    return _mul(b, m("MINIMUM", _mul(b, U, U, m("MAXIMUM", ship, W.HIGH_LEAST)), boat), near)
 
 
 def kelvin_nodes(b, xb, d, U, hull: dict, reach, knots_now, dist, slow: bool = True):
@@ -313,7 +315,8 @@ def _reader(b, m: dict, x, y):
     """A picture of the map read as ``PassageMap.read``: worked out from its four nearest points (so a close camera sees no
     steps, whatever the graphics card's own smoothing), and the nearest point's own numbers where two passages meet.
     Returns read(image, weights=None) -> (colour vector, alpha, weights, course): ``course`` = the way she went there,
-    square to where d grows (no waves in the one point where two passages meet)."""
+    square to where d grows (no waves in the one point where two passages meet), and how much longer the way is there than
+    hers (``core.Reading.bend``)."""
     c, s = math.cos(m["angle"]), math.sin(m["angle"])
     fx = b.math("DIVIDE", b.math("SUBTRACT", b.math("MULTIPLY_ADD", x, c, b.math("MULTIPLY", y, s)),
                                  m["x0"] + 0.5 * m["texel"]), m["texel"])
@@ -352,7 +355,13 @@ def _reader(b, m: dict, x, y):
             grow = b.vec("NORMALIZE", b.comb(b.math("MULTIPLY_ADD", gx, c, b.math("MULTIPLY", gy, -s)),
                                              b.math("MULTIPLY_ADD", gx, s, b.math("MULTIPLY", gy, c)), 0.0))
             grow = b.sep(b.vec("SCALE", grow, scale=b.math("SUBTRACT", 1.0, meet)))
-            course = grow["Y"], b.math("MULTIPLY", grow["X"], -1.0)
+            q = [b.sep(col)["Z"] for col, _a in p]
+            sx = _lerp(b, b.math("SUBTRACT", q[1], q[0]), b.math("SUBTRACT", q[3], q[2]), ay)
+            sy = _lerp(b, b.math("SUBTRACT", q[2], q[0]), b.math("SUBTRACT", q[3], q[1]), ax)
+            steep = b.math("MAXIMUM", b.vec("LENGTH", b.comb(sx, sy, 0.0)), 0.1 * m["texel"])
+            bend = b.math("MINIMUM", b.math("MAXIMUM", b.math("SUBTRACT", b.math("DIVIDE", m["texel"], steep), 1.0),
+                                            W.BENT[0]), W.BENT[1])
+            course = grow["Y"], b.math("MULTIPLY", grow["X"], -1.0), b.math("MULTIPLY", bend, b.math("SUBTRACT", 1.0, meet))
         rgb = smooth([col for col, _a in p], *weights, lambda q, r, f: _mix(b, q, r, f))
         return rgb, smooth([a for _c, a in p], *weights, lambda q, r, f: _lerp(b, q, r, f)), weights, course
     return read
@@ -377,7 +386,7 @@ def map_nodes(b, ins: dict, hull: dict, m: dict) -> tuple:
             beam, lead = (wide["X"], wide["Y"]) if i == 0 else (wide["Z"], alpha)
         out.append({"d": c["X"], "age": b.math("SUBTRACT", now, c["Y"]), "xs": b.math("SUBTRACT", way, c["Z"]),
                     "s": c["Z"], "U": U, "beam": beam, "lead": lead, "reach": m["reach"],
-                    "cx": course[0], "cy": course[1]})
+                    "cx": course[0], "cy": course[1], "bend": course[2]})
     return out, (x, y), channel(b, "kn")
 
 
@@ -538,6 +547,8 @@ def wake_nodes(b, ins: dict, m: dict | None = None, plain: bool = False, fast: b
         if not plain:
             grown = b.math("MULTIPLY", wob, b.ramp(f["xs"], 0.0, b.math("MULTIPLY", hull["hb"], 8.0), 0.15, 1.0))
             f["cover"] = b.math("SUBTRACT", b.ramp(f["foam"], 0.0, 0.7, 0.0, 1.0), f["late"])
+            if not fast:                           # (a ship's screw: churned, not closed)
+                f["cover"] = b.math("MULTIPLY", f["cover"], FOAM["ship"])
             if fast:                               # her propellers' band between the outer two: dark, smooth water beside it
                 mid = middle_nodes(b, dict(f, d=b.math("ADD", f["d"], grown)), hull)
                 f["cover"], f["bubbles"] = b.math("MULTIPLY", f["cover"], mid), b.math("MULTIPLY", f["bubbles"], mid)
@@ -553,9 +564,7 @@ def wake_nodes(b, ins: dict, m: dict | None = None, plain: bool = False, fast: b
              for p, q in (("cx", b.math("MULTIPLY", w["cy"], -1.0)), ("cy", w["cx"]))]
     if plain:
         return dict(out, kelvin=height(), slope=slope)
-    streak = _noise(b, b.comb(b.math("MULTIPLY", w["s"], STREAK[0]), b.math("MULTIPLY", w["d"], STREAK[1]), 0.0), 1.0,
-                    1.0, 0.55)
-    streak = b.ramp(streak, 0.3, 0.7, 1.0 - STREAK[2], 1.0)
+    streak = b.ramp(_noise(b, here, MOTTLE[0], 3.0, 0.6), 0.3, 0.7, 1.0 - MOTTLE[1], 1.0)
     patch = b.ramp(_noise(b, here, PATCH[0], 1.0, 0.6), 0.3, 0.7, 1.0 - PATCH[1], 1.0)
     far = b.ramp(ins["Distance"], FAR[0], FAR[1], 1.0, FAR[2])
     if fast:
