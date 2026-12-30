@@ -19089,6 +19089,13 @@
    "kind": "derived",
    "why": "marks the camera a brochure preset made, so the next preset replaces it (task 0517)"
   },
+  "fr_c": {
+   "files": [
+    "blender/maker_falls_look.py",
+    "core/falls.py"
+   ],
+   "kind": "derived"
+  },
   "fr_c0": {
    "files": [
     "blender/tracks.py"
@@ -19120,7 +19127,9 @@
     "blender/joints.py",
     "blender/paths.py",
     "blender/same_setup.py",
-    "blender/setup_crane.py"
+    "blender/setup_crane.py",
+    "core/gear_slings.py",
+    "core/lifting_shapes.py"
    ],
    "kind": "derived"
   },
@@ -19361,6 +19370,7 @@
   },
   "fr_card": {
    "files": [
+    "blender/maker_falls_look.py",
     "blender/web3d.py"
    ],
    "kind": "derived"
@@ -19912,6 +19922,7 @@
   },
   "fr_deep": {
    "files": [
+    "blender/maker_falls_look.py",
     "blender/surroundings.py"
    ],
    "kind": "derived"
@@ -19931,8 +19942,10 @@
   },
   "fr_depth": {
    "files": [
+    "blender/maker_falls_look.py",
     "blender/maker_water.py",
     "blender/moving_water_look.py",
+    "core/falls.py",
     "core/water.py"
    ],
    "kind": "derived"
@@ -20141,6 +20154,7 @@
   "fr_fade": {
    "files": [
     "blender/fade.py",
+    "blender/maker_falls_look.py",
     "blender/shore.py",
     "blender/web3d.py"
    ],
@@ -20153,6 +20167,55 @@
     "blender/weld_looks.py"
    ],
    "kind": "derived"
+  },
+  "fr_fall": {
+   "files": [
+    "blender/maker_falls.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_fall_a": {
+   "files": [
+    "blender/maker_falls_look.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_fall_choices": {
+   "files": [
+    "blender/maker_falls.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_fall_key": {
+   "files": [
+    "blender/maker_falls.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_fall_n": {
+   "files": [
+    "blender/maker_falls_look.py",
+    "core/falls.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_falls": {
+   "files": [
+    "blender/maker_falls.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_falls_river": {
+   "files": [
+    "blender/maker_falls_look.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_falls_ver": {
+   "files": [
+    "blender/maker_falls_look.py"
+   ],
+   "kind": "stamp"
   },
   "fr_far": {
    "files": [
@@ -20478,6 +20541,7 @@
   "fr_flow": {
    "files": [
     "blender/moving_water.py",
+    "core/falls.py",
     "core/water.py"
    ],
    "kind": "derived"
@@ -20618,7 +20682,9 @@
   },
   "fr_g": {
    "files": [
-    "blender/coolant.py"
+    "blender/coolant.py",
+    "blender/maker_falls_look.py",
+    "core/falls.py"
    ],
    "kind": "derived"
   },
@@ -20897,7 +20963,9 @@
   },
   "fr_h": {
    "files": [
-    "blender/float_wet.py"
+    "blender/float_wet.py",
+    "blender/maker_falls_look.py",
+    "core/falls.py"
    ],
    "kind": "derived"
   },
@@ -21508,7 +21576,9 @@
   },
   "fr_k": {
    "files": [
-    "blender/float_wet.py"
+    "blender/float_wet.py",
+    "blender/maker_falls_look.py",
+    "core/falls.py"
    ],
    "kind": "derived"
   },
@@ -21547,6 +21617,7 @@
     "blender/lamps_bench.py",
     "blender/lifting_around.py",
     "blender/lifting_deck.py",
+    "blender/lifting_ship_rows.py",
     "blender/lock.py",
     "blender/models_listing.py",
     "blender/place.py",
@@ -21577,6 +21648,13 @@
     "blender/kinds.py"
    ],
    "kind": "choice"
+  },
+  "fr_l": {
+   "files": [
+    "blender/maker_falls_look.py",
+    "core/falls.py"
+   ],
+   "kind": "derived"
   },
   "fr_labels_": {
    "files": [
@@ -22163,6 +22241,7 @@
   "fr_max": {
    "files": [
     "blender/bg_workshop.py",
+    "blender/lifting_ship_rows.py",
     "blender/ship.py",
     "blender/surroundings.py",
     "blender/vessel_motion.py",
@@ -22262,6 +22341,7 @@
   "fr_min": {
    "files": [
     "blender/bg_workshop.py",
+    "blender/lifting_ship_rows.py",
     "blender/ship.py",
     "blender/surroundings.py",
     "blender/vessel_motion.py",
@@ -22657,7 +22737,8 @@
   },
   "fr_p": {
    "files": [
-    "blender/float_wet.py"
+    "blender/float_wet.py",
+    "blender/maker_falls_look.py"
    ],
    "kind": "derived"
   },
@@ -23051,7 +23132,9 @@
   },
   "fr_r": {
    "files": [
-    "blender/weather_fx.py"
+    "blender/maker_falls_look.py",
+    "blender/weather_fx.py",
+    "core/falls.py"
    ],
    "kind": "derived"
   },
@@ -23385,6 +23468,12 @@
   "fr_ripples": {
    "files": [
     "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rnd": {
+   "files": [
+    "blender/maker_falls_look.py"
    ],
    "kind": "derived"
   },
@@ -24156,6 +24245,7 @@
    "files": [
     "blender/asset_use.py",
     "blender/coolant.py",
+    "blender/maker_falls_look.py",
     "blender/maker_scatter.py",
     "blender/maker_scatter_view.py"
    ],
@@ -24655,6 +24745,7 @@
   "fr_time": {
    "files": [
     "blender/float_wet.py",
+    "blender/maker_falls_look.py",
     "blender/shore_sand.py",
     "blender/surroundings.py",
     "blender/underwater.py"
@@ -24700,6 +24791,7 @@
   },
   "fr_toolpath": {
    "files": [
+    "blender/gcode.py",
     "blender/toolpath.py"
    ],
    "kind": "derived"
@@ -25181,13 +25273,15 @@
    "files": [
     "blender/boats.py",
     "blender/lamps.py",
+    "blender/maker_falls_look.py",
     "blender/outdoor_looks.py",
     "blender/shore_sand.py",
     "blender/underwater.py",
     "blender/vehicle_paint.py",
     "blender/vehicles.py",
     "blender/weather_fx.py",
-    "blender/weather_sky.py"
+    "blender/weather_sky.py",
+    "core/falls.py"
    ],
    "kind": "derived"
   },
@@ -25515,6 +25609,13 @@
   "fr_vw_step": {
    "files": [
     "blender/vessel_work.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_w": {
+   "files": [
+    "blender/maker_falls_look.py",
+    "core/falls.py"
    ],
    "kind": "derived"
   },
@@ -25859,9 +25960,11 @@
     "blender/coolant.py",
     "blender/film_stamp.py",
     "blender/ground_looks.py",
+    "blender/maker_falls_look.py",
     "blender/maker_water.py",
     "blender/moving_water.py",
-    "blender/moving_water_look.py"
+    "blender/moving_water_look.py",
+    "core/falls.py"
    ],
    "kind": "derived"
   },
