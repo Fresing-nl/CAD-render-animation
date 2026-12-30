@@ -88,7 +88,8 @@ fn(id="animation.back_to_cad", order=2260, task_ws=('animator', 'video'), title=
 # task 0480f: an exploded view played by a step (P1); a saved scene / the turntable show one at a %; a sequence ends in one
 fn(id="animation.xview_step", order=2270, task_ws=('animator', 'video'), short="Play a view", title="Play an exploded view (Explode to view step)",
    family="animation", panel="FRESING_PT_animation", prop="xview", guide="play-exploded-view", tour=("play_view",),
-   pccheck=("anim.xview",), since="0.2.392", workspaces=("offshore", "product", "education"))
+   pccheck=("anim.xview", "motion.apart_on_the_way"), since="0.2.392", changed="next",
+   workspaces=("offshore", "product", "education"))
 # task 0480e: ready-made groups of steps in the + (0480 pick B)
 fn(id="animation.ready_made", order=2280, task_ws=('animator', 'video'), short="Ready-made steps", title="Ready-made steps: take apart, explode, turn around, fly "
    "through the cameras in one click", family="animation", panel="FRESING_PT_animation", button="fresing.anim_ready",

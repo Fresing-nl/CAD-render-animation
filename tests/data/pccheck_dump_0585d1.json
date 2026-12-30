@@ -2738,6 +2738,22 @@
    "code": "005d9ad0a56879f1"
   },
   {
+   "id": "motion.apart_on_the_way",
+   "title": "Take-apart: joints stand still, nothing goes through anything on the way",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A scissor lift on its mechanism (test model), a Realistic take-apart played 0 -> 100 % and back: no joint moves while the view plays, every piece comes home, Build names no pair; a pin pushed sideways through its bracket is named with the frame by Build and in the window; Starts with: the app fills in the base, another piece picked is the one that stays",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_apart_on_the_way",
+   "code": "e0f43fccb1310680"
+  },
+  {
    "id": "model.update",
    "title": "Model update A → B keeps the work",
    "since": "0.2.0",
@@ -8846,6 +8862,7 @@
   "model_update",
   "model_update_keeps",
   "model_update_safe",
+  "motion_apart_on_the_way",
   "motion_cable_lift",
   "motion_doublearm",
   "motion_drawn",
@@ -9235,6 +9252,7 @@
    "anim.xview",
    "anim.presets",
    "motion.realistic",
+   "motion.apart_on_the_way",
    "model.update",
    "model.update_keeps",
    "model.update_safe",
@@ -9895,6 +9913,7 @@
     "anim.xview",
     "anim.presets",
     "motion.realistic",
+    "motion.apart_on_the_way",
     "model.update",
     "model.update_keeps",
     "model.update_safe",
@@ -10321,6 +10340,7 @@
     "tour.ready_joints",
     "tour.digging_chain_make",
     "tour.mechanism",
+    "tour.lift_apart",
     "tour.ring_lift",
     "tour.swashplate",
     "tour.waycover",
@@ -10740,6 +10760,7 @@
    "anim.xview",
    "anim.presets",
    "motion.realistic",
+   "motion.apart_on_the_way",
    "model.update",
    "model.update_keeps",
    "model.update_safe",
