@@ -19621,6 +19621,12 @@
    ],
    "kind": "derived"
   },
+  "fr_close_member": {
+   "files": [
+    "core/building_looks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_close_section": {
    "files": [
     "core/building_looks.py"

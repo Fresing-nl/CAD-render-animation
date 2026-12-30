@@ -479,10 +479,11 @@ def _bond(t: H, u, v, p):
 def _mineral(t, col, h, depth, stretch=1.0):
     """Sand, open pores and the occasional bright grain. Coarser than the subpixel dust."""
     grain = t.cloud(275.0 / stretch, 310.0, 1.0, 0.6, 201.0)
-    pit = t.rng(grain, 0.36, 0.21)
+    pit = t.rng(grain, 0.27, 0.12)
     fleck = t.m("SUBTRACT", grain, pit)
     col = t.scale_col(col, t.rng(fleck, -0.5, 0.77, 0.45, 1.15))
-    return col, t.m("MULTIPLY_ADD", fleck, depth, h)
+    patch = t.rng(t.cloud(4, 6, 2, 0.61, 207), 0.26, 0.72, depth * 0.16, depth * 0.62)
+    return col, t.m("MULTIPLY_ADD", fleck, patch, h)
 
 
 def _arris(t, distance, age):
@@ -606,7 +607,8 @@ def r_render(t: H, lk, c, p, age):
         h = t.m("ADD", t.m("MULTIPLY", h, t.m("SUBTRACT", 1.0, off)), t.m("MULTIPLY", t.m("SUBTRACT", 1.0, off), 0.014))
         h = t.m("ADD", h, t.m("MULTIPLY", bh, off))
     if t.close:
-        col, h = _mineral(t, col, h, p["grain"] * 0.46)
+        h = t.m("MULTIPLY", h, t.rng(slow, 0.28, 0.73, 0.32, 0.79))
+        col, h = _mineral(t, col, h, p["grain"] * 0.35)
     return t.bsdf(col, _rough(t, 0.80, dirt, 0.12), 0.0, t.bump(h))
 
 
@@ -834,17 +836,24 @@ def _rings(t, end, grain):
     dx = t.m("SUBTRACT", x, t.rng(a, 0, 1, -0.02, 0.08))
     dy = t.m("SUBTRACT", y, t.rng(b, 0, 1, -0.04, 0.06))
     r = t.m("SQRT", t.m("MULTIPLY_ADD", dx, dx, t.m("MULTIPLY", dy, dy)))
-    phase = t.m("MULTIPLY_ADD", r, t.rng(c, 0, 1, 185, 335), grain)
+    # Slow and fast years. Perturb the radius once across an entire growth band.
+    growth = t.flat_noise(t.m("MULTIPLY", r, 46), a, 1, 0.45)
+    phase = t.m("MULTIPLY_ADD", r, t.rng(c, 0, 1, 185, 285), grain)
+    phase = t.m("MULTIPLY_ADD", growth, 2.2, phase)
     rings = t.m("SINE", t.m("MULTIPLY", phase, 6.283185))
     return t.m("MULTIPLY", end, t.rng(rings, -0.3, 0.92, 0.10, 0.55))
 
 
-def _coat(t, c, age, grain, film, low):
+def _coat(t, c, age, grain, salt, low):
     rim, wet, end = _member(t)
     if low is not None:
         wet = t.m("MAXIMUM", wet, t.rng(low, 0, 0.095, 1, 0))
     seed = t.three(BL.HOUSE)[2]
-    repair = t.rng(t.draws(seed, 0, 211.0)[0], 0.85, 0.91, 1, 0.16)
+    # The drawing repeats local UVs on each louvre of the same shutter.
+    member = t.attr(BL.MEMBER).outputs["Fac"]
+    u = t.m("MULTIPLY_ADD", member, 3.298, t.uv()[0])
+    film = t.cloud(7, 6, 2, 0.6, 8 + salt, u)
+    repair = t.rng(t.draws(seed, member, 211.0)[0], 0.85, 0.91, 1, 0.16)
     a = t.m("MULTIPLY", _worn(t, age), repair)
     col = _bleach(t, lin(c), a, 0.64)
     brush = t.cloud(9, 420, 1.0, 0.55, 222.0)
@@ -860,7 +869,7 @@ def _coat(t, c, age, grain, film, low):
     # Some stretches keep their coat even at an edge. Failure spreads along the grain.
     patch = t.rng(film, 0.43, 0.62, 0.18, 1.0)
     stress = t.m("MULTIPLY", stress, t.m("MULTIPLY", patch, a))
-    flakes = t.cloud(96, 142, 2.0, 0.68, 210.0)
+    flakes = t.cloud(96, 142, 2.0, 0.68, 210.0, u)
     loss = t.m("MULTIPLY_ADD", stress, 0.55, t.m("MULTIPLY", flakes, 0.65))
     loss = t.m("MULTIPLY_ADD", grain, 0.15, loss)
     primer = t.m("MULTIPLY", t.rng(loss, 0.55, 0.69), t.rng(stress, 0.07, 0.25))
@@ -878,7 +887,7 @@ def _paint(t: H, c, age, along, across, salt=0.0, low=None):
     r = t.three(BL.HOUSE)[2]
     g = _grain(t, along, across, r, salt, 60.0)
     if t.close:
-        return _coat(t, c, age, g, t.cloud(7, 6, 2, 0.6, 8 + salt), low)
+        return _coat(t, c, age, g, salt, low)
     a = _worn(t, age)
     col = _bleach(t, t.scale_col(lin(c), t.rng(r, 0.0, 1.0, 0.94, 1.05)), a, 0.32)
     film = t.cloud(6.0, 6.0, 2.0, 0.65, 8.0 + salt)
@@ -1356,12 +1365,17 @@ def r_canvas(t, lk, c, p, age):
     if age > 0.3:
         faded = t.n("ShaderNodeHueSaturation", Color=col, Saturation=0.46, Value=1.38)
         col = t.mix(t.m("MULTIPLY", crest, _worn(t, age)), col, faded.outputs[0])
+    # Irregular bundles of threads stay visible where individual yarns are unresolved.
+    bundles = t.m("ADD", t.cloud(325, 29, 1, 0.5, 226), t.cloud(24, 301, 1, 0.5, 227))
+    bundles = t.m("MULTIPLY", t.m("SUBTRACT", bundles, 1), t.near(0.008))
+    col = t.scale_col(col, t.m("MULTIPLY_ADD", bundles, 0.51, 1.0))
     # Over one, under one. Suppress unresolved yarns before they alias.
     warp = t.m("SINE", t.m("MULTIPLY", u, 3.141593 / p["warp"]))
     weft = t.m("SINE", t.m("MULTIPLY", v, 3.141593 / p["weft"]))
     weave = t.m("MULTIPLY", t.m("MULTIPLY", warp, weft), t.near(0.0021))
     col = t.scale_col(col, t.m("MULTIPLY_ADD", weave, 0.22, 1.0))
     h = t.m("MULTIPLY_ADD", weave, 0.00015, t.m("MULTIPLY", bow, 0.011))
+    h = t.m("MULTIPLY_ADD", bundles, 0.00023, h)
     fabric = t.bsdf(col, 0.86, 0.0, t.bump(h), Sheen_Weight=0.22)
     return t.mix_shader(0.3, fabric, t.n("ShaderNodeBsdfTranslucent", Color=col).outputs[0])
 
@@ -1369,14 +1383,19 @@ def r_canvas(t, lk, c, p, age):
 def _brushed(t, col, rough, metallic, zinc=False, age=0.0, height=0.0):
     # Narrow scratches parallel to the rolling direction, wider bands on oxidised zinc.
     brush = t.cloud(9, 570, 1, 0.58, 232.0)
-    col = t.scale_col(col, t.rng(brush, 0.25, 0.75, 0.84, 1.12))
-    rough = t.m("ADD", rough, t.rng(brush, 0.25, 0.75, -0.07, 0.08), clamp=True)
+    col = t.scale_col(col, t.rng(brush, 0.25, 0.75, 0.94, 1.05))
+    rough = t.m("ADD", rough, t.rng(brush, 0.25, 0.75, -0.04, 0.04), clamp=True)
     if zinc and age > 0.3:
-        cloud = t.cloud(24, 16, 3, 0.7, 233.0)
-        bloom = t.m("MULTIPLY", t.rng(cloud, 0.51, 0.67), _worn(t, age), clamp=True)
+        u, v, _ = t.uv()
+        xy = t.vec(t.m("ADD", u, t.shift(234)), v)
+        cells = t.n("ShaderNodeTexVoronoi", _voronoi_dimensions="2D", Vector=xy, Scale=108.0)
+        facet = t.n("ShaderNodeSeparateColor", Color=cells.outputs["Color"]).outputs[0]
+        col = t.scale_col(col, t.rng(facet, 0, 1, 0.91, 1.08))
+        cloud = t.m("MULTIPLY_ADD", facet, 0.18, t.cloud(24, 16, 3, 0.7, 233.0))
+        bloom = t.m("MULTIPLY", t.rng(cloud, 0.62, 0.81), _worn(t, age), clamp=True)
         col = t.mix(bloom, col, lin((0.71, 0.75, 0.76)))
         rough = t.m("MULTIPLY_ADD", bloom, 0.26, rough, clamp=True)
-    height = t.m("MULTIPLY_ADD", brush, 0.00009, height)
+    height = t.m("MULTIPLY_ADD", brush, 0.000035, height)
     return t.bsdf(col, rough, metallic, t.bump(height), Anisotropic=0.46)
 
 
@@ -1485,6 +1504,11 @@ def _sections(me, members):
     shared = np.zeros(len(me.edges), np.float32)
     np.maximum.at(shared, ei[idx], longest)
     section[quad, 2] = (shared[ei[idx]] > 1.5 * longest).sum(axis=1) >= 2
+    # Break up repeated rails inside one opening without depending on polygon order.
+    anchors = np.zeros(len(counts), np.float32)
+    anchors[quad] = q.min(axis=1) @ np.array((0.79, 0.41, 1), np.float32)
+    attr = me.attributes.get(BL.MEMBER) or me.attributes.new(BL.MEMBER, "FLOAT", "FACE")
+    attr.data.foreach_set("value", anchors)
     _write(me, BL.LOCAL, "CORNER", local, n)
     _write(me, BL.SECTION, "FACE", section, len(counts))
 

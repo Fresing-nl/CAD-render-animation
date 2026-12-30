@@ -136,3 +136,10 @@ def test_old_paint_breaks_at_the_actual_sides(tmp_path):
     # 1 mm pixels. Compare above the wet foot, excluding the outside antialiasing pixel.
     assert grey[:, 1:4].mean() < grey[:, 40:120].mean() - .02
     assert grey[:, -4:-1].mean() < grey[:, 40:120].mean() - .02
+
+
+def test_same_shutter_different_slats(tmp_path):
+    # A single placed shutter has many slats with the very same UVs and piece number.
+    pixels = _colour_sample(tmp_path, "frame", "frame_timber green", "old", 12, .12, .048, 0., 120)
+    edges = pixels[1:5].transpose(1, 0, 2, 3).reshape(12, -1)
+    assert np.unique(edges.round(2), axis=0).shape[0] >= 7
