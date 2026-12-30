@@ -2227,5 +2227,20 @@ def measured(i: str, seed: int = 0) -> tuple:
 FEET = {"portal_crane": ((0, -5.0, 9.8, .7), (0, 5.0, 9.8, .7)), "gantry": ((0, -7.0, 3.4, .5), (0, 7.0, 3.4, .5))}
 
 
+# how high each shape of a thing that is stacked really is, where it is lower than ``size`` says (a test measures them)
+TALL = {"tubes_square": (0.414, 0.394, 0.334),
+        "kerbs": (0.565, 0.81),
+        "pavers": (0.464, 0.624),
+        "plywood": (0.551, 0.341, 0.32),
+        "insulation": (1.0, 1.305),
+        "crate": (1.1, 1.092, 1.092, 1.09, 1.092, 1.09)}
+
+
+def tall(i: str, seed: int = 0) -> float:
+    """Where the next one on top of it stands."""
+    h = TALL.get(i)
+    return h[seed % len(h)] if h else GOODS[i].size[2]
+
+
 def feet(i: str) -> tuple:
     return FEET.get(i) or ((0.0, 0.0, GOODS[i].size[0], GOODS[i].size[1]),)

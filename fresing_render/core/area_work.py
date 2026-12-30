@@ -429,7 +429,7 @@ def rows(z: Zone, pool, thin: float = .12, first: float = .35):
             for k in range(1, top):
                 if not r.chance(.45):
                     break
-                z.put(i, x + r.between(-.03, .03), yy + r.between(-.02, .02), t + j + r.between(-.8, .8), k * h, seed, look, False)
+                z.put(i, x + r.between(-.03, .03), yy + r.between(-.02, .02), t + j + r.between(-.8, .8), k * Y.tall(i, seed), seed, look, False)
         n += 1
         y -= deep + (r.between(.5, .9) if n % 2 else r.between(2.7, 3.4))
     return n

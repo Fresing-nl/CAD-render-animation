@@ -1105,7 +1105,7 @@ def standing(p: dict) -> list:
         a = math.radians(t["turn"])
         c, s = math.cos(a), math.sin(a)
         for fx, fy, L, B in Y.feet(t["good"]):
-            out.append((g.label.lower(), quad(t["x"] + c * fx - s * fy, t["y"] + s * fx + c * fy, L, B, t["turn"]), t["z"], t["z"] + g.size[2] if g.family != "ground" else 0.0))
+            out.append((g.label.lower(), quad(t["x"] + c * fx - s * fy, t["y"] + s * fx + c * fy, L, B, t["turn"]), t["z"], t["z"] + Y.tall(t["good"], t["seed"]) if g.family != "ground" else 0.0))
     return out
 
 

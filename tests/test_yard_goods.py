@@ -7,6 +7,7 @@ import pytest
 
 pytest.importorskip("bpy")
 
+from fresing_render.core import area_gen as G
 from fresing_render.core import area_work as WK  # noqa: E402
 from fresing_render.core import yard_goods as Y  # noqa: E402
 
@@ -57,3 +58,25 @@ def test_a_vehicles_place_in_a_plan_is_as_big_as_the_vehicle():
                 assert abs(y) < 1e-6
                 f, b, w = f + [x + size.front], b + [x + size.rear], w + [size.width / 2]
             assert front - .35 <= max(f) <= front + .06 and rear - .1 <= min(b) <= rear + .8 and half - .25 <= max(w) <= half + .1, (what, seed, max(f), min(b), max(w))
+
+
+def test_nothing_stacked_hangs_in_the_air_or_sinks_in():
+    for i, g in Y.GOODS.items():
+        for seed in range(g.seeds if g.stack > 1 else 0):
+            top = Y.measured(i, seed)[1][2]
+            assert abs(top - Y.tall(i, seed)) < .02, (i, seed, top, Y.tall(i, seed))
+
+
+def test_every_upper_thing_of_a_plan_stands_on_one_below_it():
+    seen, low = 0, 0
+    for kind in G.KINDS:
+        for n in range(1, 25):
+            goods = G.make(kind, "SML"[n % 3], n).data["goods"]
+            for t in goods:
+                if t["z"] > .02:
+                    under = [abs(o["z"] + Y.tall(o["good"], o["seed"]) - t["z"]) for o in goods
+                             if o["z"] < t["z"] and abs(o["x"] - t["x"]) < 1 and abs(o["y"] - t["y"]) < 1]
+                    assert under and min(under) < .03, (kind, n, t)
+                    seen += 1
+                    low += Y.tall(t["good"], t["seed"]) < Y.GOODS[t["good"]].size[2] - .05
+    assert seen > 200 and low > 5, (seen, low)
