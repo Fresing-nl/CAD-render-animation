@@ -330,6 +330,8 @@ def register():
     maker_scatter.register()                 # task 0628b: the plants' save / load / undo handlers, after the terrain's
     from .blender import rails
     rails.register()                         # task 0904b: railway tracks, after the terrain's own handlers
+    from .blender import maker_rails
+    maker_rails.register()                   # task 0904c: tracks laid over changed ground again, after the roads
     from .blender import soil
     soil.register()                          # task 0861b: the live ground's timer and handlers, after the terrain's
     from .blender import ground_cut
@@ -343,6 +345,8 @@ def register():
     maker_site_view.register()               # task 0630b: a building taken hold of in the view (hover, drag, drawing)
     from .blender import maker_roads_view
     maker_roads_view.register()              # task 0629c: a road's points taken hold of in the view
+    from .blender import maker_rails_view
+    maker_rails_view.register()              # task 0904c: … and a railway track's
     from .blender import maker_looks
     maker_looks.register()                   # task 0621a: the workshop's looks in 0620's LOOKS / AFTER hooks
     from .blender import maker_simple
@@ -538,7 +542,9 @@ def unregister():
     maker_coast.unregister()
     from .blender import maker_roads
     maker_roads.unregister()
-    from .blender import rails
+    from .blender import maker_rails, rails, ui_maker_rails
+    ui_maker_rails.unregister()
+    maker_rails.unregister()
     rails.unregister()
     from .blender import ocean_floor
     ocean_floor.unregister()
@@ -551,6 +557,8 @@ def unregister():
     maker_site_view.unregister()
     from .blender import maker_roads_view
     maker_roads_view.unregister()
+    from .blender import maker_rails_view
+    maker_rails_view.unregister()
     maker_site.unregister()
     from .blender import maker_looks
     maker_looks.unregister()

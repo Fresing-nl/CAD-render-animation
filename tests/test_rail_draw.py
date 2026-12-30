@@ -343,6 +343,38 @@ def test_heights_over_hills_and_a_crossing_there():
     assert len(n.points) == 2 and not [p for p in N.work(n).problems if p.kind == "height"], words(n)
 
 
+def test_a_yard_as_long_as_it_is_dragged():
+    for both in (False, True):
+        for way, m in ((1, 100.0), (-1, 800.0)):
+            n, ids = D.yard_to(main(), "t1", m, 4, 500.0, "left", way, both)
+            w = N.work(n)
+            far = max((abs(q.m - m) for q in w.nodes.values() if q.track == "t1"), default=0.0) if both else \
+                max(abs(w.tracks[i].line.end[0] - m) for i in ids)
+            assert far == pytest.approx(500.0, abs=2.0), (both, way)
+
+
+def test_a_height_typed():
+    n, (a,) = lay(N.Net("NL"), ((0, 0), (900, 0)), Want("side"))
+    z = N.work(n).tracks[a].height(0)[0]
+    m = D.settle(D.set_height(n, a, 450.0, z + 2.0), (a,), flat)
+    w = N.work(m)
+    assert w.tracks[a].height(450.0)[0] == pytest.approx(z + 2.0, abs=2e-3) and w.tracks[a].height(5.0)[0] == pytest.approx(z, abs=0.01)
+    assert not m.track(a).follow and not w.problems
+    m = D.set_height(n, a, 0.0, z + 50.0)
+    assert N.work(m).tracks[a].height(0.0)[0] == pytest.approx(z + 50.0)
+    for at in (10.0, 200.0, 880.0):                         # near an end, on a short track
+        k = lay(N.Net("NL"), ((0, 0), (900, 0)), Want("main"))[0]
+        assert N.work(D.set_height(k, a, at, z + 5.0)).tracks[a].height(at)[0] == pytest.approx(z + 5.0, abs=5e-3)
+    # a branch goes along, and a track that crosses it
+    n, (b,) = lay(n, ((400, 0), (650, 30), (850, 30)), start=Hit(a, 400.0))
+    n, (c,) = lay(n, ((500, -300), (560, 300)), Want("side"))
+    m = D.settle(D.set_height(n, a, 450.0, z + 1.0), (a,), flat)
+    w = N.work(m)
+    ma, mb, _turn = w.nodes["x1"].mid
+    assert not [p for p in w.problems if p.kind == "height"] and w.tracks[a].height(ma)[0] > z + 0.1
+    assert w.tracks[c].height(mb)[0] == pytest.approx(w.tracks[a].height(ma)[0], abs=0.01)
+
+
 # ---- anything at random: never a crash, never a net that cannot be worked out, only refusals in words
 
 @pytest.mark.parametrize("seed", range(12))

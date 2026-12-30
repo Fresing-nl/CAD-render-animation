@@ -6,7 +6,7 @@ A refusal is a ``RailError`` with a plain sentence.
 * ``hit`` – what a click lands on: a track's free end (the new track goes on from it) or a place along it (a turnout there);
 * ``lay`` – a track through clicks, with the turnouts at its ends that fit, and others side by side;
 * ``handles`` / ``move`` / ``insert`` / ``delete`` / ``radius_of`` / ``set_radius`` – a track's points and bends;
-* ``split``, ``loose``, ``remove``, ``set_kind``, ``set_row``, ``yard``;
+* ``split``, ``loose``, ``remove``, ``set_kind``, ``set_row``, ``set_height``, ``yard``, ``yard_to``;
 * ``settle`` – after any of them: crossings where tracks cross, heights over the ground, names. **Always call it last.**
 
 A track's points are its corners: the bend lies inside the corner. ``R[i]`` below = the radius at point ``i``, 0 = the app's."""
@@ -32,9 +32,10 @@ BRIDGE = 2.0                # m of height between two tracks: more is a bridge, 
 SHIFT = 40.0                # m a turnout is moved along its track to where there is room
 LINK = 12.0                 # m: two tracks this near and side by side: a click on each makes a crossover
 CROSS_NEAR = 30.0           # m a crossing may have moved and still be the same one
+YARD_LEAST = 20.0           # m of straight on a yard's shortest track, at least
 BEND_LEAST = 5.0            # m, the smallest radius that can be typed
 EASY = {"room", "bend", "turnout", "overlap", "s_bend"}         # what another turnout may do better
-GROUP_SIMPLE, GROUP_CROSS = ("simple",), ("diamond", "single_slip", "double_slip")
+GROUP_CROSS = ("diamond", "single_slip", "double_slip")
 
 
 @dataclass(frozen=True)
@@ -443,6 +444,21 @@ def yard(net, on: str, m: float, tracks: int, length: float, side: str, way: int
     raise said
 
 
+def yard_to(net, on: str, m: float, tracks: int, reach: float, side: str, way: int = 1, both: bool = False, want: Want = Want()) -> tuple:
+    """``yard`` whose far end lies ``reach`` metres along the track from ``m`` (or as near as its turnouts allow)."""
+    w = _w(net)
+    new, ids = yard(w, on, m, tracks, YARD_LEAST, side, way, both, want)
+    small = N.work(only(new, ids))
+    ln = w.tracks[on].line
+    if both:                                               # (the turnout that brings them back)
+        ends = [n.m for n in small.nodes.values() if n.track == on]
+    else:
+        ends = [float(ln.locate(*small.tracks[i].line.end[:2])[0]) for i in ids]
+    got = max((e - m) * way for e in ends)
+    more = float(reach) - got
+    return (new, ids) if more < 1.0 else yard(w, on, m, tracks, YARD_LEAST + more, side, way, both, want)
+
+
 # --------------------------------------------------------------------------------------------------------------------
 # changing one
 # --------------------------------------------------------------------------------------------------------------------
@@ -652,6 +668,46 @@ def set_radius(net, tid: str, i: int, r: float) -> N.Net:
     p, _r, tr, c = rows[i]
     rows[i] = (p, float(r), tr, c)
     return _edit(w, tid, **_packed(t, rows))
+
+
+def set_height(net, tid: str, m: float, z: float) -> N.Net:
+    """The rails' tops at metre ``m`` at height ``z``; from there the track goes back to the heights it had as steeply as its use
+    allows. It follows the ground no more."""
+    w = _w(net)
+    t = w.net.track(tid)
+    if t.beside:
+        raise RailError(f"{_name(w.net, tid)} lies beside {_name(w.net, t.beside[0])} and is as high as that one")
+    m, z = min(max(float(m), 0.0), w.tracks[tid].length), float(z)
+    out, to = w.net, z
+    for _k in range(3):                                    # (a hill is rounded: its corner lies over its top)
+        out = _with_height(w, tid, m, to)
+        got = float(N.work(only(out, (tid,))).tracks[tid].height(m)[0])
+        if abs(got - z) < 1e-3:
+            break
+        to += z - got
+    return out
+
+
+def _with_height(w: N.Worked, tid: str, m: float, z: float) -> N.Net:
+    t, lies = w.net.track(tid), w.tracks[tid]
+    dz = z - float(lies.height(m)[0])
+    far = 1.25 * abs(dz) / lies.use.slope + 0.1
+
+    def at(k: float, off: float) -> float:                 # what is left of the change ``off`` metres away
+        return float(lies.height(k)[0]) + dz * max(1.0 - off / far, 0.0)
+    if lies.closed:
+        half = min(far, 0.5 * lies.length)
+        rows = {float(a): float(h) for a, h in t.heights if min(abs(a - m), lies.length - abs(a - m)) > half}
+        rows.update({e % lies.length: at(e % lies.length, half) for e in (m - half, m + half)})
+    else:
+        rows = {float(a): float(h) for a, h in t.heights if a < m - far or a > m + far}
+        for e, end, joined in ((m - far, 0.0, t.start), (m + far, lies.length, t.end)):
+            if 0.0 < e < lies.length:
+                rows[float(e)] = at(e, far)
+            elif not joined:                               # (a joined end has the height of what it is joined to)
+                rows[end] = at(end, abs(end - m))
+    rows[m] = z
+    return w.net.put(replace(t, heights=tuple(sorted(rows.items())), follow=False))
 
 
 def loose(net, tid: str) -> N.Net:
@@ -905,7 +961,11 @@ def crossings(net, changed) -> N.Net:
 def follow(net, changed, ground) -> N.Net:
     """The tracks ``changed`` that follow the ground, and those that hang on them, laid over it again (``ground(x, y)`` -> heights)."""
     raw = net.net if not isinstance(net, N.Net) else net
-    ids = [i for i in hang_on(raw, changed) if raw.track(i).follow and not raw.track(i).beside]
+    ids = hang_on(raw, changed)
+    held = {i for i in ids if not raw.track(i).follow}
+    if held:                                               # (what crosses a track with heights of its own goes along)
+        ids |= hang_on(raw, {b for p in raw.points if p.other for a, b in ((p.on, p.other), (p.other, p.on)) if a in held})
+    ids = [i for i in ids if raw.track(i).follow and not raw.track(i).beside]
     return M.fit_heights(raw, ground, tuple(ids)) if ids else raw
 
 
