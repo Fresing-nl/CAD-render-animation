@@ -39,6 +39,33 @@ A function that goes over a made place and gives a list: **what · where (point)
 4. Each kind has a limit that can be set, a test place that has the fault and one like it that has not. **Few false ones count more than finding all:** on 0863a's six places at most 5 % false, looked at one by one.
 5. 1 km² of town in under 10 s on the 4-core machine, beside 25,000 parts.
 
+## Report 1020a – The world check
+
+**Branch** `task/1020a-world-check`, from 0863c `f3de48ce5` with the brief from main. [How to call it and what each limit means](1020/CHECK-API.md). The lead queues it. No change to the panel, guide, version or task list.
+
+**Built.** The same read-only check takes a Place, a worked-out place or the current Blender scene. It covers 12 physical faults, eight signs of repetition or emptiness and a street comparison. Each finding names the piece and gives a point, severity, view and remedy. Extra pieces can include 1020b/c's planned solids and wires. The 100 seeded street samples give visible counts by kind within 10, 50 and 200 m. The comparison uses the lower ends of [1020p's estimates](https://github.com/Fresing-nl/CAD-render-animation/blob/12efe6261d15c49c5ad376b2a14f862ef6d43f8d/tasks/1020/REF-judged.md), marked as guesses.
+
+**Individual check.** I looked at all 56 findings, one local plan per finding, with the piece data, lengths, finishes and counts. These were the six invented 0863a maps made with 0863c, 600 street samples in total. Numbers below follow `python tests/world_check_places.py` in the test venv.
+
+| Place | Findings checked in order |
+| --- | --- |
+| Village | 1 six matching roofs. 2–11 little street furniture even where there are houses. |
+| Port | 1–6 long clear edges. 7 bare paving at (445, 276). 8–13 no street items in sight. |
+| Industrial | 1–8 clear edges. 9 unmarked parking area. 10 bare paving at (359, 28). 11–18 no street items in sight. |
+| River | 1, 2, 4–6 matching roofs. 3 and 7 matching walls. 8–9 clear edges. 10–12 little street furniture. |
+| Coast | 1 clear edge along Dune Street. 2 no street items in sight. |
+| Farmland | No findings. An unlit country lane can be right. |
+
+I counted port 7 and industrial 10 against the check. Both really are bare, but there may be good reason to keep working space clear. **2 of 56, or 3.6%**, on these examples after tuning. This is a judgement on the six test places. The earlier pass treated bushes around tree trunks as clashes and some farm drives like access to a factory. Both are corrected.
+
+**Tests and time.** 136 local tests passed, including a bad and a near-good case per rule, changed limits, a real Blender edit, and all 110 nasty-map tests with the check also called after each successful make. Local precheck passed. On Linux, Blender 5.2.3 as a Python module, four CPU cores available, `python tests/world_check_places.py --town` gave **2.186 s and 2.043 s** for the check alone, identical results. 1 km², 1,150 buildings, 71 roads, 206 trees, 5,312 bushes and 25,000 additional linked mesh objects, 32,411 objects in all. The added parts all used one cube mesh.
+
+**GitHub.** Two runs. The [first code push](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52802911716) ran broadly with 0863c in the branch. Only the Windows installer job failed, on “Render server on this PC” after 60 s. The [final full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52808041191) on `e82ad7388` passed, including that Windows job. No installer or server changes.
+
+**Limits.** It checks local access, sight lines to representative points, building and object footprints, trunk heights and supplied surfaces. It can miss a way round an obstruction, a crown grazing a roof or detail hidden in a mesh. Suggested eyes can need adjusting. A moved or reshaped footprint changes its geometry key. Incoming plan ids are kept. Real place does not yet make every kind of piece, so paired tests supply the rest.
+
+**Model and effort.** The brief specifies GPT-6.3 Astra · High. This session identifies itself as Codex, GPT-6, without a verifiable picker label or effort setting. High was appropriate for the geometry, timing and false-alarm checks. No subagents.
+
 # 1020b – Along the street
 
 **Who:** second AI · **Branch:** `task/1020b-along-the-street`, from 0863c's finished branch · **Area:** new `core/place_street.py`, `core/place_street_rules.json`, tests, `tasks/1020/STREET-API.md`
