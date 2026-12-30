@@ -61,6 +61,7 @@ def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: st
     spots, first = [], {}
     pieces = modular.fair(pieces, lambda p: counted(_shape(first, p, budget, far_budget, folder, split)[0].data), budget) if budget.get("whole") else pieces
     for p in pieces:
+        p = p.for_instance()
         s, own = _shape(shapes, p, budget, far_budget, folder, split)
         if own and p.turn[0] * p.turn[1] < 0 and any(q.function in ("left", "right") for q in own):
             p = replace(p, mirrored=True, turn=(p.turn[0], -p.turn[1]))

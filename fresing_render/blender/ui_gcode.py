@@ -3,6 +3,8 @@ Same layout rules as ui.py."""
 
 from __future__ import annotations
 
+import math
+
 import bpy
 
 from . import units_fields as UF
@@ -73,11 +75,11 @@ class FRESING_PT_cnc(_Panel, bpy.types.Panel):
         s = scene.fresing
         cnc = gcode.settings(scene)
         why = gcode.problem(scene)
-        steps(layout, context, ["Make slide joints for X, Y and Z (and a rotate joint with Motor ticked for "
-                                f"the spindle) in {where('motion')}",
-                                "Find the axes (or pick them below)",
-                                "Click the tool in the spindle, press Tool; click the workpiece, press "
-                                "Workpiece",
+        steps(layout, context, [f"Make slide joints for X, Y and Z in {where('motion')} and an optional rotate "
+                                "joint for the spindle",
+                                "Click the cutter in the spindle and press Tool",
+                                "Press Find the axes and check Spindle. Leave it empty for a rotary table alone",
+                                "Click the workpiece and press Workpiece",
                                 "Pick the work zero, as in your CAM set-up",
                                 f"In {where('animation')} add the step 'Run G-code program' and pick the program "
                                 "file, then press Build & play"],
@@ -742,8 +744,21 @@ def draw_step(context, box, scene, anim, b) -> None:
         col.prop(b, "gcode_factor", text="Times faster")
     elif b.gcode_speed == "FIT":
         col.prop(b, "gcode_fit", text="Seconds")
+        from . import animation
+        fps = animation.fps_of(anim)
+        # Build starts at frame 1 and encodes the end frame too.
+        count = animation.frame_of(anim, animation.length_seconds(anim))
+        # A final program key between pictures extends Build to the next picture.
+        for step in anim.blocks:
+            if step.enabled and step.kind == "GCODE" and step.gcode_file:
+                last = animation.frame_of(anim, step.start) + step.duration * fps
+                count = max(count, math.ceil(last - 1e-6))
+        wrap(box, context, f"Whole film with {anim.tail:g} s hold at end: {plural(count, 'picture')}, "
+             f"{count / fps:.2f} s at {fps} fps", icon="TIME", inset=12)
+        col = split_props(box)
     col.prop(b, "gcode_rapid", text="Rapids faster")
-    wrap(box, context, f"In the video: {gcode.fmt_time(info['video_s'])}", icon="TIME", inset=12)
+    label = "Program step" if b.gcode_speed == "FIT" else "In the video"
+    wrap(box, context, f"{label}: {gcode.fmt_time(info['video_s'])}", icon="TIME", inset=12)
     if info.get("air"):
         wrap(box, context, info["air"], icon="FORCE_WIND", inset=12)
     from . import ui_coolant

@@ -27,9 +27,14 @@ opening is still narrow the depth line moves aside for the scale and its names, 
 
 **Where it opens** (under **More**)
 
-- **Along**: the machine's way, also round a bend, or a line whose two ends you type. A line needs no machine.
+- **Along** follows **The machine's way** through turns on the spot and back beside an earlier stretch.
+  Lowering the boom can swing the tool back along the same stretch. That leaves the line as it was.
+  For a fixed line select **A line** and type both ends. A line needs no machine.
 - **Opening**: it goes along with the machine, stays in one place, or is the whole way. **Length** says how long it is, and
   **Ahead** how far it goes on in front of the digging part.
+  With **Goes along**, **Build & play** names the first frame where even the fully open cut would miss the tool.
+  Increase **Length** for more room behind it or **Ahead** for more room in front. If it misses at the side,
+  check **Cut** and **In front**.
   When a cable goes back into the ground at the opening's end, make **Length** larger until it comes out in the open.
 - **Slot**: as deep as the digging part goes, a depth and width you type, or none.
 - **In front**: the ground nearer to you. **A pit** takes away only a strip; with **Taken away** you look straight at the cut.

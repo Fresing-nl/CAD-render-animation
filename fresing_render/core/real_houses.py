@@ -254,6 +254,19 @@ def height_of(h: House) -> None:
     def facts(_id, what, value, source, words, _thing):
         h.told.append((what, value, source, words))
 
+    def height_fact(mapped, drawn, source, why):
+        # Compare before rounding to centimetres so unit conversions keep their source.
+        if mapped and not math.isclose(drawn, mapped):
+            source = "guess"
+            why = f"The map gives {mapped:g} m. The height drawn is {h.height:g} m."
+            if h.eaves == W.EAVES_RANGE[1]:
+                why += f" The walls reach {h.eaves:g} m, the most the tool builds."
+            elif h.eaves == W.EAVES_RANGE[0]:
+                why += f" The walls need at least {h.eaves:g} m."
+            else:
+                why += " The roof needs more room."
+        facts(h.id, "height", f"{h.height:.1f} m", source, why, h.thing.id)
+
     h.told = []
     tags = h.thing.tags
     what = h.thing.what
@@ -266,9 +279,8 @@ def height_of(h: House) -> None:
         guess = min(TB.TANKS.get(what, 1.2) * r, TB.TANK_MOST if what != "silo" else 30.0)
         h.height = min(max(v or guess, W.EAVES_RANGE[0]), W.EAVES_RANGE[1])
         h.eaves, h.roof = h.height, "flat"
-        facts(h.id, "height", f"{h.height:.1f} m", "map" if v else "guess",
-              "the map's height" + (f" is {v:g} m: drawn as high as a wall can be here" if abs(h.height - v) > 0.05 else "")
-              if v else f"{what.replace('_', ' ')} {2 * r:.0f} m across", h.thing.id)
+        why = "the map's height" if v else f"{what.replace('_', ' ')} {2 * r:.0f} m across"
+        height_fact(v, h.height, "map" if v else "guess", why)
         return
     row = TB.BUILDINGS.get(what)
     known = row is not None
@@ -321,7 +333,7 @@ def height_of(h: House) -> None:
         hwhy += f"; drawn {hi:g} m high, the most the tool builds"
     eaves = min(max(eaves, lo), hi)
     h.eaves, h.roof, h.pitch, h.height = round(eaves, 2), roof, round(pitch, 1), round(eaves + rise, 2)
-    facts(h.id, "height", f"{h.height:.1f} m", hfrom, hwhy, h.thing.id)
+    height_fact(v, eaves + rise, hfrom, hwhy)
     facts(h.id, "roof", W.ROOF_WORDS[roof], rfrom, rwhy, h.thing.id)
 
 

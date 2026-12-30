@@ -84,7 +84,12 @@ def _signature(scene, eevee: bool, gpu: bool, video: bool) -> tuple:
             shown += 1
             faces += len(ob.data.polygons) if ob.data is not None else 0
     cam = scene.camera
-    where = tuple(round(x, 2) for x in cam.matrix_world.translation) if cam is not None else ()
+    where = ()
+    if cam is not None:
+        data = cam.data
+        where = (tuple(x for row in cam.matrix_world for x in row), data.type, data.lens, data.ortho_scale,
+                 data.sensor_fit, data.sensor_width, data.sensor_height, data.shift_x, data.shift_y,
+                 data.clip_start, data.clip_end)
     from . import queue
     try:
         looks = hash(repr(sorted((k, str(v)) for k, v in queue._scene_settings(scene.fresing))))
@@ -267,6 +272,8 @@ def video_seconds(scene, a, quality: str | None = None, resolution: str | None =
     fps, frames = _film(a)
     if piece is None:
         piece = queue.piece_of(a)
+    if piece and piece[0] and not queue.piece_fits(*piece, frames):
+        return None
     n = (piece[1] - piece[0] + 1) if piece and piece[0] else frames
     per = _test_per_frame(scene, a, q, w, h, piece if piece and piece[0] else (0, 0))
     if per is not None:

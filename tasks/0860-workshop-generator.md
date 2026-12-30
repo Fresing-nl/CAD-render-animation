@@ -119,7 +119,8 @@ bank began right against a quay's back on a 1 m grid, a basin kept a hump in its
 **Measured** (4-core web machine, 300 × 300 m of hills, 0.5 m grid, one run): surface 50 ms, pad 30 ms, quay of 240 m 112 ms, fence
 22 ms, moving a surface 108 ms, all meshes 84 ms.
 
-**Runs:** two full runs. The first was red in one job only: the new test file left out 9 combinations as "skipped" and a piece may skip
+**Runs:** three full runs: the hanging packs were found in the final pictures while the first one ran; the second was red in three places (the search "draw a
+yard", twice, and the railway page's test that wanted to be the last step), all from this branch and mended; the third has `main` of 30 Dec in it.
 one; every test had passed. The combinations are now listed, none is skipped.
 
 **Sent back once by the merge train (24 Dec):** the real-app test `liftdrawing` was red (12 of 13), not through this task. Its check "the
@@ -265,7 +266,8 @@ owner's PC should be quicker; that is an expectation, Heavy `heavy.generate` wil
    version line; the next section there needs a longer look (`tests/test_user_guide.py`).
 
 **Model and effort:** Opus · Medium, right for it. No subagents; the second AI's review after the merge is the independent check.
-**Runs:** one, a full run (51658550151; the precheck chose full by itself as a shared file changed). One piece of it, the test tour's, was
+**Runs:** three full runs: the hanging packs were found in the final pictures while the first one ran; the second was red in three places (the search "draw a
+yard", twice, and the railway page's test that wanted to be the last step), all from this branch and mended; the third has `main` of 30 Dec in it.
 stopped at its 15 minutes on a slow runner, in the middle of an ordinary import; run once more: 7.0 min, green.
 
 
@@ -332,15 +334,13 @@ ran across a car park; the view looked at the hall only, now at the whole area.
 quay; the sea's light foam patches in calm water beside the quay; the lamps behind a hall's high windows are bright by day. Drydock and portal crane:
 not in this task.
 
-**Runs:** three full runs. The first was red for my own colour list and for my real-app test (a car park it had left before the hall's door: the app rightly
+**Runs:** three full runs: the hanging packs were found in the final pictures while the first one ran; the second was red in three places (the search "draw a
+yard", twice, and the railway page's test that wanted to be the last step), all from this branch and mended; the third has `main` of 30 Dec in it.
 refused the road), and for one PC-check piece on a slow machine (over 10 minutes). The second had one red job, `cameradoors`: its arrow keys in the
 camera tiles went one too far, depending on the test that ran before it (red on three other branches today). 0836g had just mended it on its branch;
 the same change is taken here. The third (52358741205) is green; two of its jobs hung while GitHub fetched
 the repository, before any test, and were run once more.
 **Model:** Opus · Medium, right for this task (long, but no going in circles).
-
----
-
 
 ---
 
@@ -362,3 +362,53 @@ The owner, 30 Dec: "Not yet – more details and variability in the object could
 
 Two looks at it yourself before you show it: at eye height in five places of each, and from above; what is still bare is named in the report.
 **Page for his OK:** each kind in three numbers, eye height first, Quiet and Busy, two close by. Then "WAITING FOR YOU:".
+
+## Report – 0860h, round 2 (30 Dec 2026)
+
+**Built.** Each place is laid out for work now, by what it is used for: a yard for steel, cable and pipe, containers, building material or repairs; a quay
+for heavy lifts, containers (cranes on rails) or bulk; a field that is a building site, a lay-down area or a farm's yard. A gate with lodge and barrier,
+a one-way round, marked places for lorries, bays and hatched fields before the doors, stores with aisles, waste, fuel, charging, bicycles, a smoking
+shelter, the staff's car park. The ground is asphalt, concrete, gravel and pavers of different age with repairs, sealed cracks, drains, puddles, tyre marks,
+oil, weeds and painted lines (none on loose gravel). The quay has rails, bollards with ropes, shore power and a ship alongside; its sea is calm, without
+foam patches. The halls' looks come from the workshop's own sets, one a hall. New on the page: **Quiet to busy**, and under *Hold what matters*: **Used
+for** and **Ship**.
+
+**Things:** 155 different ones, 340 shapes; 147 of them came up in 30 numbers of each kind. A place has 75 – 251 (yard), 76 – 337 (quay), 47 – 192 (field) of
+them, 25 – 68 different. None twice in the same pose while another one is left (`Shelf`); in a big store the same kind of crate can come back.
+
+**Never wrong:** 1,000 numbers a kind through the generator's own checks, 0 faults (also with a use held and at 100 % busy). A separate check drives a
+truck with its trailer step by step round every place and measures its strip against everything that stands there (own formula in the test, the trailer
+steered by its axles; 36 places). Quiet and busy are the same place: only vehicles and people differ.
+
+**Measured** (4-core web machine, no graphics card, nothing else running; Medium yards 1 – 8 after each other in one project, seconds from Generate):
+
+| | number 1, first in the project | numbers 2 – 8, average | range |
+| --- | --- | --- | --- |
+| Round 1 | 16.5 | 9.8 | 7.8 – 12.2 |
+| Now | 32.4 | 11.9 | 10.3 – 14.7 |
+
+So a later yard takes about 1.2 x the time, inside the 1.5 x asked for; **the first one in a project takes about 2 x and is outside it.** About 5 s of that is
+Blender making the paint and lamp materials of the project's first truck (`vehicle_paint`, `lamps`: about 4,400 nodes; any first vehicle in the app pays it).
+That is shared code of the vehicles' lane: a task there could halve it. On a PC that never made these vehicles their shapes are made first, with progress
+at the bottom and Esc (under a minute on the test machine). The scene's update after one object moved: 0.2 ms without, 6.6 ms with a Medium yard
+(round 1: 1.4 – 3.1 ms).
+**Not measured:** the 3D view on a graphics card.
+
+**Tested:** new `tests/test_area_work.py`, `test_yard_goods.py`, `test_maker_area_use.py`, `test_area_many_yard/quay/field.py`; `test_area_gen.py`, `test_maker_area.py`,
+the real app with mouse clicks (12 of 12), PC check, tour stop, guide.
+
+**Mended on the way:** a palisade fence crashed the build; Remove of the terrain left stores, people and lorries in the air; the vehicles' lamps drew 40 m
+lines over the plan (their lights are hidden in the 3D view, not in pictures); a sea made for a quay keeps the project's own foam choice for later.
+
+**Still bare or plain:** the lamps behind a hall's high windows are too bright by day (the workshop's own lamps); the ship's hatch covers are one white
+surface; the hedges on the horizon repeat; nothing hangs on the quay's crane; the drains do not make the ground fall towards them where the machine stands.
+No houses or offices: 1018 brings them.
+
+**Look:** two rounds at eye height in five places of each kind and from above, about 20 places. After them: more stores in small and medium places, plastic tanks
+that looked like granite, tyre marks too hard, paint on gravel, fresh asphalt that looked like
+holes, the same crate and drum side by side in the container stores, upper packs that hung in the air over a low one (now a test).
+
+**Runs:** three full runs: the hanging packs were found in the final pictures while the first one ran; the second was red in three places (the search "draw a
+yard", twice, and the railway page's test that wanted to be the last step), all from this branch and mended; the third has `main` of 30 Dec in it.
+
+**Model:** Opus · High, right for this round.
