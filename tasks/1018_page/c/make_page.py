@@ -31,7 +31,7 @@ def street(s):
 
 def house(s, words):
     return [pic(f"{s}_house", "From across the street"), pic(f"{s}_house_grey", "The same house in grey"), pic(f"{s}_3m", "The same house at 3 m"), pic(f"{s}_back", words),
-            pic(f"{s}_more1", "Another one"), pic(f"{s}_more2", "And another one")]
+            pic(f"{s}_more1", "The front of that one"), *([pic(f"{s}_more2", "And another one")] if s != "it_old_town" else [])]
 
 
 def levels(s, far, near):
@@ -44,7 +44,7 @@ def levels(s, far, near):
 FAR, MID = "158", "1,150"
 
 PARTS = [
-    part("nl", "1. A Dutch street of the thirties", "Rows of brick houses with steep tiled roofs, wide windows, dormers and hedges. No two neighbours are alike unless they stand in one row.",
+    part("nl", "1. A Dutch street of the thirties", "Rows of brick houses with steep tiled roofs, bay windows, balconies, dormers and hedges. Houses of one row are alike, as in real life, each with its own door and care.",
          ("", "two", street("nl_thirties"))),
     part("it", "2. An old Italian street", "Tall plastered houses with shutters, balconies, washing and shops, closed side by side.", ("", "two", street("it_old_town"))),
     part("gb", "3. A British street of the thirties", "Pairs of houses with bay windows, arched porches and tall chimneys. A helper drew this style from my notes alone, to see whether the notes are enough for the next styles.",
@@ -53,7 +53,7 @@ PARTS = [
          ("Dutch", "two", house("nl_thirties", "Another house from behind, with its extension and garage")),
          ("Italian", "two", house("it_old_town", "Another house from behind, with its extension")),
          ("British", "two", house("gb_thirties", "Another house from behind, with its extension and garage"))),
-    part("levels", "5. Three drawings of the same house", "A big street stays fast because houses far away are drawn with less. You should not see where one changes into the other.",
+    part("levels", "5. Three drawings of the same house", "A big street stays fast because houses far away are drawn with less. The pairs show what is lost at the distance each one is made for. The pictures at 120 m are taken through a long lens, so you see more than your eye would.",
          *levels("nl_thirties", FAR, MID), ("The Italian and the British house", "two", [pic("it_old_town_levels", "Far, middle, near"), pic("gb_thirties_levels", "Far, middle, near")])),
 ]
 LINES = (HERE / "lines.html").read_text(encoding="utf-8")
