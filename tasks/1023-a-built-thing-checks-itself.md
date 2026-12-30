@@ -56,3 +56,40 @@ It takes what a maker hands out before it is joined to one mesh (parts with name
 **Travel and tests.** The AT-40 sweep covered 406 states including all two-control grids. With Luff 61.5° and Hoist 19,359.6 mm the falls pass through the carrier deck and a front outrigger beam. The grid includes hook positions below ground, so check the operating envelope before treating a travel hit as a build fault. Also checked the telehandler at 40° and 2 m out. The five-list precision figures cover the reference poses. The final focused suite passed 17 tests. A wider run during development passed 51 tests including the then-current 12, `test_flex_kinds.py`, `test_lifting_reeve.py` and `test_lifting_rope_way.py`, with Blender deprecation warnings. Local CI precheck passed with the release lookup unavailable. One `[full run]` push at [1f2579e9b](https://github.com/Fresing-nl/CAD-render-animation/commit/1f2579e9bd2739075317a7ddf633ba12b6e123c3). The cloud permits Git over HTTPS only for this repository and blocks GitHub API calls. The Actions verdict remains unverified.
 
 **Open points.** The solid filters favour precision and can miss unrecognised names, small penetrations or already joined parts. Steering from axle flags is approximate. Full groove, order, fall and tangent checks require the reeving data available on the lifting model. Unlabelled ship and vehicle lines get geometric checks only. The D/d figures use the project's M5 rule and the angle limits are drawing checks. At 160 m the detached platform maker itself failed in `boats/ship_parts/semi_dress.py` line 154 with a reversed range for the roof fittings. Used the 201.6 m model for proof and left the maker untouched.
+
+### 1023g · The checker sees more and cries less · 30 Dec 2026
+
+**960 → 285 rows on ten drawings.** I examined the first 50 of each, or all if fewer. **149 of 156 confirmed (95.5%)** against the placed geometry and the project's rope rules. Every drawing cleared 90%. Seven uncertain rows count against the result. The remaining 129 platform rows are ungraded. No allowances in the comparison. A row is a witness, so several rows can describe one repair.
+
+The first five are the [1023a examples](1023/FOUND-first.md) at the same revisions. For the other five I chose defaults from 1023b covering the two largest sources of noise, cab access, a mast and boom pendants. Both passes used the same Close-up parts at rest. The base is `ccce9b7a8`. The branch is `task/1023g-checker-better`. No app shapes or versions changed.
+
+| Drawing | Before | After | Confirmed / read | Check s |
+| --- | ---: | ---: | ---: | ---: |
+| Truck with M loader | 12 | 16 | 16 / 16 | 1.358 |
+| Compact 6 m telehandler | 3 | 5 | 5 / 5 | 0.555 |
+| Cutter dredger | 23 | 24 | 23 / 24 | 0.590 |
+| AT-40 | 15 | 15 | 15 / 15 | 0.414 |
+| Crane platform | 153 | 179 | 46 / 50 | 8.596 |
+| Long round tractor | 48 | 15 | 14 / 15 | 0.774 |
+| Work boat 2 | 681 | 12 | 11 / 12 | 1.113 |
+| CC-100 | 21 | 12 | 12 / 12 | 0.589 |
+| Diesel cab forklift | 2 | 5 | 5 / 5 | 0.112 |
+| Rope crawler | 2 | 2 | 2 / 2 | 0.071 |
+
+**What the rows showed.** Numbers below are ranks in this run. For tube folds I also joined coincident vertices and counted intersecting face pairs with no shared vertex. For separate pieces I checked the actual faces and the location of the witness.
+
+- **Loader.** 1 is the tank in the slew cylinder. 2, 15 and 16 are the tank and both straps through the 35 mm base plate (104, 76 and 80 triangle pairs). 3–8 and 10–14 are the eleven gaps in the first list. 9 is the charge pipe in the belt (32 pairs).
+- **Compact.** 1–3 are the steering rod ends. 4–5 are the two head hoses folding across spans 2 and 14, with 64 and 65 face pairs.
+- **Cutter.** 1–4 are the boom ends, 5–7 oil pipes, 8–9 and 12–13 hoses, 14–17 stay ears. 10 is the oil pipe through the ladder plate (372 pairs). 11, the simplified lead to the frame head, remains uncertain. 18–19 and 21–24 are falls through the jib and booms. 20 is the floating hook.
+- **AT-40.** 1–3 are rollers at D/d 8, 4–12 and 15 the ten sheaves at 19.49 against 20. 13–14 are the drum and first roller at 12.8° and 28.2° off tangent.
+- **Platform.** 1, 14, 19 and 28 are the four uncertain third-boom stay terminals. 2–9 are the eight wire gaps. 10–13, 15–18 and 20–27 are the sixteen under-pipe ends. 29–39 are eleven bent tank vents in `platform_units.py`, each with 12 intersecting face pairs at a bend. 40–47 and 50 are supply hose gaps. 48–49 are the two wire pairs crossing at the crane frames.
+- **Tractor.** 1–6 and 13–15 are brake, lamp and steering gaps. 7–10 are two air hoses and two trailer cables with 240 face pairs each, one row per run. 11 is the tunnel and rear beam, 76 pairs but possibly a welded fit, counted uncertain. 12 is the charge pipe against the belt. Both door probes now reach the floor at 1.635 m.
+- **Work boat.** 1 is the mast cable above its lamp, 46 mm clear. 2–3 are the stored rope cutting the sloping deck. Its tail reaches 63 mm below the surface. 4 is a cable just entering the roof, possibly a feed, counted uncertain. 5–6 and 11–12 are four folded hoses (9, 6, 25 and 12 pairs). 7–10 are the boom in the ram, rod, ram collar and lever (56, 81, 8 and 14 pairs). All 663 turn-on-turn reports disappeared.
+- **CC-100.** 1–2 are the two rollers at D/d 8 and 3–12 the ten sheaves at 19.48. The shared lead wheel counts once. The auxiliary drum and the pin with running clearance are gone from the list.
+- **Forklift.** 1 and 5 are the 60 mm fender clashes. 2–4 are the three hoses folding at the mast top with two face pairs each. **Crawler.** 1–2 are the two 243 mm pendant gaps.
+
+**Controls.** Replayed the hoist drawings only for the 12 classes and four poses each in 1023b, using its seeds, control order and hook-height limit. Same-line head-wheel crossings **393 → 0**. All five deliberate 80 mm changes in the first list still register. Tested Full on the long round flat truck with 1017a `efa1d9dbf` (1,631 parts), a seeded Normal rope crawler and Close-up on the legacy site telehandler with 1023f `8f2f71596` (229 parts). The older base still has the legacy tyre maker failure at Close-up. A checkout without 1017a warns when Full shares Close-up. I tested the signed spin interface from 0896a separately, without combining the conflicting truck branches.
+
+**For 1023c.** [The note](layout/1023a.md) gives the one-call interface, maker rules and all 36 Normal times. On four Linux cores with Python 3.13.5, checking existing parts took 6.113 → 9.134 s total, 0.016–1.201 s each with the new checks. Making them took another 276 s. Reuse the drawing in each test. Normal rows went from 707 to 256. Those are raw totals, outside the precision sample. The city bus merits a look at the air tanks and straps through its floor and wheelchair plate. Without a declared destination the checker cannot tell similar outlets apart. Tube recovery needs the kit's cap and strip layout. Very small, rotated or simplified sheet cuts can escape the grid.
+
+**Tests and handoff.** The first 14 added cases failed on 1023a. All 39 final checker cases passed. A wider run during development passed 70 tests including the then-current 31 checker cases, flex kinds, reeving and rope way, with Blender deprecation warnings. Local CI precheck passed with the release lookup unavailable. One final `[full run]` push. GitHub Actions status is unavailable under this environment's Git-only access. No queue or merge. Second AI, Codex GPT-6. The brief requested GPT-6.3 Astra · High. The exact picker label and effort are unavailable here. High was appropriate for the geometry and precision checks.

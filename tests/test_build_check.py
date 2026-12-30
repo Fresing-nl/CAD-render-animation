@@ -210,3 +210,196 @@ def test_stored_turns_can_touch_but_a_wire_still_crosses_the_coil():
     point = (path[0] + path[1]) / 2
     wire = kit.tube("WIRE", "steel", [point - (0, 0, .5), point + (0, 0, .5)], .01)
     assert any(f.kind == "crossed lines" and set(f.parts) == {0, 1} for f in check.inspect([coil, wire]))
+
+
+def test_spin_uses_signed_ratio_axis_pivot_and_parent():
+    shaft = box("WEIGHT", (2, 1, 0), node="shaft")
+    model = kit.Model([shaft], doors={
+        "base": kit.Door((0, 0, 0), "slide", (2, 0, 0)),
+        "shaft": kit.Door((2, 0, 0), "spin", (-2., 1., 0., 0.), "base")})
+    moves = check.joints(model)
+    assert (moves["shaft"].lo, moves["shaft"].hi) == (0, 1)
+    turned, = check.posed(model.parts, moves, {"shaft": .125, "base": .5})
+    assert np.allclose(turned.V.mean(0), (3, 0, -1))
+    assert np.allclose(shaft.V.mean(0), (2, 1, 0))
+
+
+@pytest.mark.parametrize("name", ["SUPPLY HOSE", "PIPE 3", "RED +", "CABLE"])
+def test_one_self_crossing_per_run_even_with_an_unusual_name(name):
+    t = np.linspace(0, 6*np.pi, 91)
+    def helix(pitch):
+        return kit.tube(name, "black", np.c_[.2*np.cos(t), .2*np.sin(t), 1+pitch*t/(2*np.pi)], .01, 8)
+    def hits(p):
+        return [f for f in check.inspect([p], detailed=True) if f.kind == "self crossing"]
+    assert not hits(helix(.025))
+    tight = helix(.011)
+    assert len(hits(tight)) == 1
+    assert len(hits(kit.join([tight, tight.moved(t=(0, 1, 0))]).mirrored())) == 2
+
+
+def test_stored_hanging_turns_are_not_bad_bends_or_loose_ends():
+    from fresing_render.core.boats import boat_kit
+    coil, = boat_kit.coil((0, 0, 0), .17, 5, .034, tail=False)
+    coil = coil.moved([[1, 0, 0], [0, 0, -1], [0, 1.25, 0]], (0, 0, 1))
+    assert not check.inspect([coil])
+
+
+@pytest.mark.parametrize("name", ["FAN BLADE", "BELT", "FLOOR"])
+def test_hose_cuts_thin_obstacles_even_at_a_waypoint(name):
+    hose = kit.tube("RETURN", "black", [(0, 0, 0), (0, 0, .5), (0, 0, 1)], .02)
+    sheet = box(name, (0, 0, .5), (1, 1, .003))
+    def hits(p):
+        return [f for f in check.inspect([hose, p], detailed=True) if f.kind == "through steel"]
+    hit, = hits(sheet)
+    assert hit.names == ("RETURN", name) and abs(hit.point[2]-.5) < .002
+    assert not hits(sheet.moved(t=(.53, 0, 0)))
+
+
+def test_tank_through_floor_and_touching_sheet():
+    tank = box("WATER TANK", (0, 0, .5))
+    floor = box("FLOOR", (0, 0, .5), (2, 2, .002))
+    def hits(p):
+        return [f for f in check.inspect([tank, p], detailed=True) if f.kind == "overlap"]
+    hit, = hits(floor)
+    assert hit.depth == pytest.approx(.002, abs=1e-6)
+    assert not hits(floor.moved(t=(0, 0, .501)))
+
+
+def test_high_cab_floor_and_a_step_outside():
+    door = box("CAB DOOR", (0, 1, 1.774), (.9, .06, 2))
+    floor = box("FLOOR", (0, .5, 1.615), (1, 1, .04))
+    assert not check.inspect([door, floor], detailed=True)
+    assert any(f.kind == "no floor" for f in check.inspect([door, floor.moved(t=(0, 1, 0))]))
+
+
+def test_maker_end_targets_and_unused_allowance():
+    hose = kit.tube("RETURN", "black", [(0, 0, .5), (1, 0, .5)], .01)
+    wall = box("WALL", (1.05, 0, .5), (.1, 1, 1))
+    model = kit.Model([hose, wall])
+    model.build_ends = {("RETURN", -1): "PUMP"}
+    model.build_allowed = {("PUMP", "FRAME"): "the feet sit in the frame"}
+    rows = check.check(model, "normal")
+    wrong, = [f for f in rows if f.kind == "wrong end"]
+    assert wrong.parts == (0, 1) and "WALL" in wrong.detail and "PUMP" in wrong.detail
+    unused, = [f for f in rows if f.kind == "unused allowance"]
+    assert unused.names == ("PUMP", "FRAME") and "feet" in unused.detail
+    model.parts.append(wall.moved(name="PUMP"))
+    assert not any(f.kind == "wrong end" for f in check.check(model, "normal"))
+
+
+def test_checker_accepts_a_vehicle_spec_and_the_makers_reason():
+    from fresing_render.core import vehicles
+    from tools import build_check as tool
+    sp = vehicles.new("forklift", design="forklift_diesel_cab")
+    assert check.check(sp, "normal") == tool.check(sp, "near")
+    model = kit.Model([box("TANK", (0, 0, .5)), box("LOAD", (.9, 0, .5))])
+    model.build_allowed = {("LOAD", "TANK"): "test seat"}
+    assert not check.check(model, "normal")
+    model.parts[1] = model.parts[1].moved(t=(1, 0, 0))
+    assert [f.kind for f in check.check(model, "normal")] == ["unused allowance"]
+
+
+def test_cli_design_seed_level_choices_and_real_machine(monkeypatch):
+    from fresing_render.core import vehicles
+    from tools import build_check as tool
+    sp = tool.specification("truck", design="truck_long_round", seed=0, choices={"body": "flat"})
+    assert sp["design"] == "truck_long_round" and sp["body"] == "flat"
+    assert sp == vehicles.change(vehicles.random_spec(0, {"design": "truck_long_round", "kind": "truck"}), body="flat")
+    calls = []
+    def make(spec, level, split):
+        calls.append((spec, level, split))
+        return kit.Model([])
+    from dataclasses import replace
+    from fresing_render.core.vehicles import modular
+    monkeypatch.setattr(modular, "FULL", "full", raising=False)
+    fake = replace(vehicles.design_of(sp), make=make)
+    original = vehicles.design_of
+    monkeypatch.setattr(vehicles, "design_of", lambda item: fake if item == sp else original(item))
+    tool.maker("truck", sp, level="full")
+    assert calls == [(sp, "full", True)]
+    m = tool.specification("machine", design="machine_rope_crawler")
+    limits, state = tool.maker("machine", m, level="normal")
+    assert limits and state({})[0]
+
+
+def test_same_head_lane_is_one_wheel_and_auxiliary_is_not_the_drum():
+    from fresing_render.lifting_model import classes, equipment
+    from tools import build_check as tool
+    layout = classes.layout("CC-100")
+    parts = [box("AUXILIARY WINCH DRUM", (0, 0, .5))]
+    ropes = tool._reeve(layout, equipment.reeving("CC-100"), classes.CLASSES["CC-100"].hook_falls,
+                        classes.motions(layout, {}), parts)
+    assert ropes[0].contacts[0][0].part is None
+    rows = check.inspect(parts, ropes=ropes, detailed=True)
+    assert sum(f.kind == "small wheel" for f in rows) == 12
+    assert not any(f.kind in ("crossed lines", "misplaced wheel") for f in rows)
+
+
+def test_lug_clearance_and_detached_pin():
+    pin = kit.tube("BOOM FOOT PIN", "steel", [(0, -1, 1), (0, 1, 1)], .1, 32)
+    lug = kit.revolve("BOOM FOOT LUG", "steel", [(.101, -.05), (.2, -.05), (.2, .05), (.101, .05)],
+                      32, closed=True).moved(t=(0, 0, 1))
+    assert not check.inspect([pin, lug], detailed=True)
+    assert any(q.names == ("BOOM FOOT PIN",) and q.kind == "unsupported"
+               for q in check.inspect([pin, lug.moved(t=(0, 1.2, 0))], detailed=True))
+
+
+def test_end_contacts_use_the_faces_and_accept_a_part_number():
+    line = kit.tube("BRAKE HOSE", "black", [(0, -1, 1), (0, 0, 1)], .01)
+    tyre = kit.revolve("TYRE", "black", [(.25, -.1), (.5, -.1), (.5, .1), (.25, .1)], 20).moved(t=(0, 0, 1))
+    assert not any(f.kind == "wrong end" for f in check.inspect([line, tyre]))
+    belt = box("BELT", (0, .02, 1), (.1, .04, .1))
+    rows = check.inspect([line, belt])
+    assert any(f.kind == "wrong end" and "BELT" in f.detail for f in rows)
+    socket = box("SOCKET", (0, .02, 1), (.1, .04, .1))
+    rows = check.inspect([line, socket], ends={(0, -1): 1})
+    assert not any(f.point == (0, 0, 1) for f in rows)
+
+
+def test_allowance_through_travel_and_report_without_geometry(tmp_path):
+    import json
+    from tools import build_check as tool
+    allowed = {("A", "B"): "sliding seat", ("C", "D"): "removed bracket"}
+    used = set()
+    for x in (2, .8, 2):
+        assert not check.inspect([box("A", (0, 0, .5)), box("B", (x, 0, .5))], allowed=allowed, used=used)
+    row, = check.unused(allowed, used)
+    assert row.names == ("C", "D")
+    tool.report(tmp_path, [(row, {}, {})], {})
+    assert "C / D" in (tmp_path / "findings.txt").read_text()
+    item, = json.loads((tmp_path / "findings.json").read_text())["findings"]
+    assert item["detail"] == "removed bracket" and not item["picture"]
+
+
+def test_starter_cable_reversal_and_wire_return():
+    # 1007j, 830 mm inline engine. The third and fourth points reverse.
+    starter = kit.tube("STARTER", "red_hose", [(.34, -.075, .095), (.42, -.070, .080), (.52, -.040, .034),
+                                              (.498, -.036, .036), (.59, -.030, .040), (.67, -.01, .09)], .009, 7, spline=4)
+    grip = kit.tube("PULL WIRE", "steel", [(0, 0, 1), (0, .1, 1), (0, .1, .4), (.04, .1, .36),
+                                          (-.04, .1, .36), (0, .1, .4)], .005, 6)
+    hits = [f for f in check.inspect([starter, grip]) if f.kind == "self crossing"]
+    assert [f.names for f in hits] == [("STARTER", "STARTER")]
+
+
+def test_open_sheet_needs_a_real_face():
+    tank = box("TANK", (0, 0, .5))
+    sheet = kit.part("SHEET", "steel", [(-2, -2, .8), (2, -2, .8), (0, 2, .8)], [(0, 1, 2)])
+    assert any(q.kind == "overlap" for q in check.inspect([tank, sheet], detailed=True))
+    assert not any(q.kind == "overlap" for q in check.inspect([tank, sheet.moved(t=(2, 0, 0))], detailed=True))
+
+
+def test_maker_rule_from_the_machine_file(monkeypatch):
+    import sys
+    from fresing_render.core import vehicles
+    from fresing_render.core.vehicles import machine_frame
+    sp = vehicles.new("rope_crawler")
+    maker = sys.modules[machine_frame.machine_of(sp).plan.__module__]
+    monkeypatch.setattr(maker, "build_allowed", lambda s: {("OLD", "SEAT"): s["design"]}, raising=False)
+    assert any(f.kind == "unused allowance" and f.detail == sp["design"] for f in check.check(sp, "Normal"))
+
+
+def test_arbitrary_name_and_mixed_join_do_not_hide_a_crossing():
+    path = [(-1, -1, 1), (1, 1, 1), (1, -1, 1), (-1, 1, 1)]
+    tube = kit.tube("ARM", "black", path, .01)
+    p = kit.join([box("ARM", (4, 0, .5)), tube])
+    assert [f.kind for f in check.inspect([p])] == ["self crossing"]

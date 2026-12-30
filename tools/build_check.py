@@ -1,4 +1,4 @@
-"""Inspect a Close-up maker result. Run with the project's bpy Python.
+"""Inspect a maker result before baking. Run with the project's bpy Python.
 
     python tools/build_check.py truck --out /tmp/truck
     python tools/build_check.py mobile --pose '{"Luff":45,"Slew":90}'
@@ -20,7 +20,7 @@ import bpy  # noqa: F401 – mathutils
 import numpy as np
 
 if __name__ != "__main__":
-    from fresing_render.core import build_check as check
+    from fresing_render.core import build_check as core_check
 
 
 def _mobile(name):
@@ -91,7 +91,7 @@ def _reeve(layout, data, falls, motions, parts):
     dh = H[:3, :3].T @ (D[:3, 3]-H[:3, 3])
     hd = D[:3, :3].T @ (H[:3, 3]-D[:3, 3])
     wheels = [(i, (p.V.min(0) + p.V.max(0))/2) for i, p in enumerate(parts)
-              if p.name.endswith(("SHEAVE", "GUIDE ROLLER", "WINCH DRUM"))]
+              if p.name.endswith(("SHEAVE", "GUIDE ROLLER", "WINCH DRUM")) and not p.name.startswith(("AUXILIARY ", "GUY "))]
     ropes = []
     for k in range(spec.ropes):
         drawing = rv.path(spec, dh, hd, rope=k)
@@ -123,72 +123,85 @@ def _reeve(layout, data, falls, motions, parts):
             else:
                 r, y = getattr(spec, key + "_r"), next(lanes[key])
             centre = M[:3, 3] + y*M[:3, 1] if r else target
-            index = min(wheels, key=lambda pair: np.linalg.norm(centre-pair[1]))[0] if wheels and r else None
-            wheel = check.Wheel(name, tuple(centre), tuple(M[:3, 1]), r, role, index)
+            # A crawler's main drum is drawn separately by the app. A
+            # nearby auxiliary drum or roller is not its physical support.
+            matches = [(np.linalg.norm(centre-at), i) for i, at in wheels
+                       if parts[i].name.endswith("WINCH DRUM") == (role == "drum")]
+            index = min(matches)[1] if matches and r else None
+            wheel = core_check.Wheel(name, tuple(centre), tuple(M[:3, 1]), r, role, index)
             contacts.append((wheel, start, len(path)-1))
         order = ("drum", *(g.name for g in spec.guides),
                  *("head" if i % 2 == 0 else "block" for i in range(spec.falls)), "dead end")
-        ropes.append(check.Rope(len(parts), np.array(path), spec.rope_d, tuple(contacts), order, falls//spec.ropes))
+        ropes.append(core_check.Rope(len(parts), np.array(path), spec.rope_d, tuple(contacts), order, falls//spec.ropes))
         parts.append(kit.tube(f"HOIST LINE {k+1}", "steel", path, spec.rope_d/2, 8))
     return ropes
 
 
-def maker(name, options):
+def specification(name, *, design=None, kind=None, seed=None, choices=None, options=None):
+    """Keep the original named examples, or ask the normal picker for any design."""
     from fresing_render.core import boats, vehicles
-    from fresing_render.core.boats import bake, ship_frame
-    from fresing_render.core.vehicles import kit, machine_frame, modular, spec, truck_frame
+    from fresing_render.core.vehicles import machine_frame
+    options = dict(options or {})
+    if name == "mobile":
+        return {"class": design or options.get("class", "AT-40")}
+    water = name in ("boat", "ship", "cutter", "platform")
+    family = boats if water else vehicles
+    if "fmt" in options:
+        if design or kind or seed is not None:
+            raise ValueError("Use either a complete spec or picker arguments")
+        return family.change(options, **choices) if choices else options
+    if name == "tele" and not design and seed is None:
+        sp = machine_frame.starts("telehandler_compact")["compact_6m"][1]
+    else:
+        design = design or options.pop("design", None)
+        kind = kind or options.pop("kind", None)
+        if name == "truck":
+            kind = "truck"
+            if not design and seed is None:
+                design = "truck_site"
+                example = dict(body="flat", axles="6x4", crane="loader", crane_size="m", crane_tool="winch")
+                options = {**example, **options}
+        if name in ("cutter", "platform") and not design:
+            design, length = ("cutter_dredger", 49.3) if name == "cutter" else ("crane_platform", 201.6)
+            options.setdefault("length", length)
+        if design:
+            d = family.design(design)
+            if d is None or kind and d.kind != kind:
+                raise ValueError(f"Unknown design {design!r} for {kind or name}")
+            kind = d.kind
+        if seed is not None:
+            hold = {"kind": kind} if kind else {}
+            if design:
+                hold["design"] = design
+            elif name == "machine":
+                hold["group"] = "machine"
+            sp = family.random_spec(seed, hold)
+        elif kind:
+            sp = family.new(kind, **({"design": design} if design else {}))
+        else:
+            raise ValueError(f"{name} needs --design, --kind, --seed or a full spec in --options")
+    if options:
+        sp = family.change(sp, **options)
+    return family.change(sp, **choices) if choices else sp
+
+
+def maker(name, options, level="close", *, rules=None):
     if name == "mobile":
         return _mobile(options.get("class", "AT-40"))
-    if name == "truck":
-        choices = dict(body="flat", axles="6x4", crane="loader", crane_size="m", crane_tool="winch")
-        sp = vehicles.change(vehicles.new("truck", design="truck_site"), **{**choices, **options})
-        model = truck_frame.make(sp, "close", True)
-    elif name in ("machine", "tele"):
-        if name == "tele":
-            sp = machine_frame.starts("telehandler_compact")["compact_6m"][1]
-            if options:
-                sp = vehicles.change(sp, **options)
-        else:
-            sp = options
-        lay = machine_frame.FRAME.layout(sp)
-        limits = {q.id: (q.lo, q.hi) for q in lay.rig.moves}
-        cache = {}
+    sp = specification(name, options=options)
+    limits, state, own = core_check.prepare(sp, level)
+    if rules is not None:
+        rules.update(own)
+    return limits, state
 
-        def machine(values):
-            # Solve all dependent rams and redraw flexible lines at this pose.
-            from copy import copy
-            placed = copy(lay)
-            placed.state = lay.rig.solve({**lay.pose, **values})
-            parts, doors = [], {}
-            for p in placed.pieces():
-                if p.key not in cache:
-                    cache[p.key] = modular.model_of(p, "close", True, machine_frame.BUDGET)
-                item = modular.spun(cache[p.key], p)
-                parts.extend(item.parts)
-                doors.update(item.doors)
-            return parts, check.joints(kit.Model(parts, doors=doors))
 
-        parts, moves = machine({})
-        limits.update({k: (m.lo, m.hi) for k, m in moves.items()})
-
-        def state(values):
-            ps, hinges = machine(values) if values else (parts, moves)
-            return check.posed(ps, hinges, values), []
-        return limits, state
-    elif name == "vehicle":
-        with kit.at_level("close"):
-            model = spec.design_of(options).make(options, "close", True)
-    elif name == "boat":
-        model = bake.model(options, "close")
-    else:
-        if name == "cutter":
-            options = boats.new("offshore", **{"design": "cutter_dredger", "length": 49.3, **options})
-        if name == "platform":
-            options = boats.new("platform", **{"design": "crane_platform", "length": 201.6, **options})
-        model = ship_frame.joined(ship_frame.FRAME.layout(options), "close", units=True)
-    moves = check.joints(model)
-    limits = {check.control(k, m): (m.lo, m.hi) for k, m in moves.items()}
-    return limits, lambda values: (check.posed(model.parts, moves, values), [])
+def check(thing, level="normal", **options):
+    """As core.check, plus the lifting classes (one CAD level)."""
+    if isinstance(thing, str) or isinstance(thing, dict) and "class" in thing:
+        _, state = _mobile(thing if isinstance(thing, str) else thing["class"])
+        parts, ropes = state({})
+        return core_check.check(parts, level, ropes=ropes, **options)
+    return core_check.check(thing, level, **options)
 
 
 def picture(parts, fault, file):
@@ -222,16 +235,18 @@ def report(folder, results, metrics):
     folder.mkdir(parents=True, exist_ok=True)
     records, text, groups = [], [], {}
     for number, (fault, pose, parts) in enumerate(sorted(results, key=lambda row: row[0].rank()), 1):
-        filename = f"{number:04}.png"
-        picture(parts, fault, folder / filename)
+        filename = f"{number:04}.png" if fault.parts else ""
+        if filename:
+            picture(parts, fault, folder / filename)
         rows = [f"#{i} {parts[i].node}/{parts[i].name}" for i in fault.parts]
         records.append(dict(asdict(fault), pose=pose, picture=filename, pieces=rows))
         measurement = f"{fault.depth*1000:.1f} mm" if fault.depth else ""
         if fault.area:
             measurement += f", ~{fault.area:.4g} m²"
-        line = " · ".join(filter(None, (filename, "visible" if fault.visible else "hidden", fault.kind,
-                                         " / ".join(rows), measurement, fault.detail,
-                                         str(tuple(round(x, 4) for x in fault.point)), str(pose) if pose else "")))
+        visibility = ("visible" if fault.visible else "hidden") if fault.parts else ""
+        point = str(tuple(round(x, 4) for x in fault.point)) if fault.point else ""
+        line = " · ".join(filter(None, (filename, visibility, fault.kind, " / ".join(rows or fault.names),
+                                         measurement, fault.detail, point, str(pose) if pose else "")))
         text.append(line)
         groups.setdefault((fault.kind, fault.names), []).append(line)
     summary = [f"{len(lines)} × {lines[0]}" for lines in groups.values()]
@@ -243,9 +258,17 @@ def report(folder, results, metrics):
 
 def run(args):
     started = time.perf_counter()
-    limits, state = maker(args.model, args.options)
-    poses = itertools.chain([{}], check.poses(limits) if args.travel else ())
-    allowed = {(a, b): reason for a, b, reason in args.allow}
+    options = specification(args.model, design=args.design, kind=args.kind, seed=args.seed,
+                            choices=args.choices, options=args.options)
+    rules = {}
+    level = core_check.maker_level(options, args.level) if args.model != "mobile" else "CAD"
+    limits, state = maker(args.model, options, args.level, rules=rules)
+    poses = itertools.chain([{}], core_check.poses(limits) if args.travel else ())
+    allowed = dict(rules.get("allowed", {}))
+    allowed.update({(a, b): reason for a, b, reason in args.allow})
+    ends = dict(rules.get("ends", {}))
+    ends.update({(a, end): target for a, end, target in args.ends})
+    used = set()
     saved, times = {}, []
     for pose in poses:
         values = {**args.pose, **pose}
@@ -271,7 +294,7 @@ def run(args):
             parts[r.part] = kit.tube(parts[r.part].name, "steel", path, r.diameter/2, 8)
         before = time.perf_counter()
         opened = {key for key, value in values.items() if value}
-        faults = check.inspect(parts, detailed=True, ropes=ropes, allowed=allowed, opened=opened)
+        faults = core_check.inspect(parts, detailed=True, ropes=ropes, allowed=allowed, opened=opened, ends=ends, used=used)
         times.append(time.perf_counter()-before)
         counts = {}
         for fault in faults:
@@ -281,8 +304,10 @@ def run(args):
             key = (*key, counts[key])
             if key not in saved or fault.rank() < saved[key][0].rank():
                 saved[key] = fault, values, {i: parts[i] for i in fault.parts}
+    for fault in core_check.unused(allowed, used):
+        saved[fault.names] = fault, {}, {}
     elapsed = time.perf_counter()-started
-    metrics = dict(model=args.model, options=args.options, controls=limits, states=len(times),
+    metrics = dict(model=args.model, options=options, level=level, requested_level=args.level, controls=limits, states=len(times),
                    shift=args.shift, lift_end=args.lift_end, seconds=elapsed, check_seconds=times, parts=len(parts))
     states = "1 state" if len(times) == 1 else f"{len(times)} states"
     print(f"{len(parts)} parts, {states}, {sum(times):.3f} s checking, {elapsed:.3f} s including maker")
@@ -294,6 +319,12 @@ def main():
     parser.add_argument("model", choices=("cutter", "platform", "truck", "tele", "mobile",
                                           "vehicle", "machine", "boat", "ship"))
     parser.add_argument("--source", type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument("--design")
+    parser.add_argument("--kind")
+    parser.add_argument("--level", default="close", help="Traffic, Normal, Close-up or Full")
+    parser.add_argument("--number", "--seed", dest="seed", type=int)
+    parser.add_argument("--choices", type=json.loads, default={}, help="JSON choices applied after the draw")
+    parser.add_argument("--ends", type=json.loads, default=[], help="JSON list of [line, 0 or -1, target]")
     parser.add_argument("--options", type=json.loads, default={})
     parser.add_argument("--pose", type=json.loads, default={})
     parser.add_argument("--allow", type=json.loads, default=[], help="JSON list of [name, name, reason]")
@@ -304,9 +335,15 @@ def main():
     args = parser.parse_args()
     sys.path.insert(0, str(args.source.resolve()))
     import fresing_render.core as core
-    core.__path__.append(str(Path(__file__).resolve().parents[1] / "fresing_render/core"))
-    global check
-    from fresing_render.core import build_check as check
+    # Select this checker even if the detached maker has an older copy.
+    import importlib.util
+    path = Path(__file__).resolve().parents[1] / "fresing_render/core/build_check.py"
+    global core_check
+    spec = importlib.util.spec_from_file_location(core.__name__ + ".build_check", path)
+    core_check = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = core_check
+    spec.loader.exec_module(core_check)
+    args.level = core_check.detail(args.level)
     run(args)
 
 
