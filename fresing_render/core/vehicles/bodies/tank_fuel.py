@@ -404,7 +404,7 @@ READY = (
 )
 
 O = Option
-MODULE = Body("tank_fuel", "Tank for fuel", make, weight=0, version=2, hangs=WORKS, length=(4.6, 8.8, .05, 6.6), high=high, gives=("closed", "tank", "fuel"), usual=usual, letters=letters, ready=READY,
+MODULE = Body("tank_fuel", "Tank for fuel", make, weight=2, version=2, hangs=WORKS, length=(4.6, 8.8, .05, 6.6), high=high, gives=("closed", "tank", "fuel"), usual=usual, letters=letters, ready=READY,
               painted={"vessel": "Tank", "second": "Second colour", "works": "Panel and cabinet"},
               fields=(Field("style", "Shape", (O("flat", "Low and wide", 6), O("oval", "Oval", 4))),
                       Field("finish", "Outside", (O("paint", "Painted", 7), O("bright", "Bare aluminium", 3))),

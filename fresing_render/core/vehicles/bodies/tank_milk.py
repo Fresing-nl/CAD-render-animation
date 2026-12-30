@@ -295,7 +295,7 @@ READY = (
 )
 
 O = Option
-MODULE = Body("tank_milk", "Tank for milk", make, weight=0, version=2, hangs=WORKS, length=(4.6, 8.8, .05, 7.0), high=high, gives=("closed", "tank"), usual=REAR, letters=letters, ready=READY,
+MODULE = Body("tank_milk", "Tank for milk", make, weight=1, version=2, hangs=WORKS, length=(4.6, 8.8, .05, 7.0), high=high, gives=("closed", "tank"), usual=REAR, letters=letters, ready=READY,
               painted={"vessel": "Tank", "second": "Band", "works": "Lockers and cabinet"},
               fields=(Field("style", "Shape", (O("oval", "Oval", 6), O("round", "Round", 4))),
                       Field("finish", "Outside", (O("bright", "Stainless steel", 8), O("paint", "Painted", 2))),

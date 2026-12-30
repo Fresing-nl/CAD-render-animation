@@ -413,7 +413,7 @@ READY = (
 )
 
 O = Option
-MODULE = Body("vacuum", "Vacuum and sewer truck", make, weight=0, version=2, length=(5.6, 7.6, .05, 6.4), high=high, width=lambda v: 2.50, usual=BARE, gives=("closed", "tank"), least=lambda v: 5.0,
+MODULE = Body("vacuum", "Vacuum and sewer truck", make, weight=1, version=2, length=(5.6, 7.6, .05, 6.4), high=high, width=lambda v: 2.52, usual=BARE, gives=("closed", "tank"), least=lambda v: 5.0,
               standing=lambda v: v.pose != "road", check=check, letters=letters, ready=READY, painted={"vessel": "Tank and panels", "second": "Band or lockers", "works": "Boom and frames"},
               fields=(Field("style", "Made for", (O("sewer", "Sewers, with a high-pressure reel", 6), O("suction", "Suction only", 4))),
                       Field("sides", "Sides", (O("open", "Round tank in sight, lockers below", 6), O("panel", "Panels to the top", 5))),

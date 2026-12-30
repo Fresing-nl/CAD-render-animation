@@ -165,10 +165,10 @@ def side_box(b, v, g):
     b.sheet("CONTAINER END", "body", [tuple(p) for p in o], "front", a, a + .008)
     if v.style == "ribs":
         for d in g.ribs[1:-1]:
-            k = (o - [0, (S_FL + S_T) / 2]) * [1 + .034 / S_W, 1 + .034 / 1.05] + [0, (S_FL + S_T) / 2]
+            k = (o - [0, (S_FL + S_T) / 2]) * [1 + .020 / S_W, 1 + .034 / 1.05] + [0, (S_FL + S_T) / 2]
             b.sheet("SIDE RIB", "body", [tuple(p) for p in k], "front", d - .035, d + .035, holes=[[tuple(p) for p in o * [.995, 1]]] if b.near else ())
     for d in (a + .05, c - .06):
-        k = (o - [0, (S_FL + S_T) / 2]) * [1 + .036 / S_W, 1 + .036 / 1.05] + [0, (S_FL + S_T) / 2]
+        k = (o - [0, (S_FL + S_T) / 2]) * [1 + .023 / S_W, 1 + .036 / 1.05] + [0, (S_FL + S_T) / 2]
         b.sheet("END FRAME", "body", [tuple(p) for p in k], "front", d - .05, d + .05, holes=[[tuple(p) for p in o * [.995, 1]]] if b.near else ())
     b.box("SIDE SILL", "body", (a, c), (S_W - .09, S_W + .010), (S_FL - .06, S_FL + .11), .014, 2, both=True)
     b.box("SILL END", "body", (a - .012, a + .10), (S_W - .26, S_W + .012), (S_FL - .06, S_FL + .22), .012, 2, both=True)
@@ -178,8 +178,8 @@ def side_box(b, v, g):
     if b.near:
         b.sheet("SERVICE PLATE", "body", rounded(rect(a + .22, S_FL + .16, a + .82, S_FL + .44, 0), .04, 3), "side", S_W, S_W + .010, .003, both=True)
         for q in (a + .28, a + .76):
-            b.lathe("PLATE LOCK", "steel", [(0, 0), (.020, 0), (.020, .016), (0, .018)], (q, S_W + .008, S_FL + .30), (0, 1, 0), 12)
-            b.lathe("PLATE LOCK", "steel", [(0, 0), (.020, 0), (.020, .016), (0, .018)], (q, -S_W - .008, S_FL + .30), (0, -1, 0), 12)
+            b.lathe("PLATE LOCK", "steel", [(0, 0), (.020, 0), (.020, .016), (0, .018)], (q, S_W + .006, S_FL + .30), (0, 1, 0), 12)
+            b.lathe("PLATE LOCK", "steel", [(0, 0), (.020, 0), (.020, .016), (0, .018)], (q, -S_W - .006, S_FL + .30), (0, -1, 0), 12)
         b.box("SIGN", "yellow_hose", (a + .92, a + 1.06), (S_W + .001, S_W + .004), (S_FL + .24, S_FL + .38), 0, both=True)
         b.box("SIGN MARK", "black", (a + .945, a + 1.035), (S_W + .003, S_W + .006), (S_FL + .27, S_FL + .29), 0, both=True)
     # the hopper: its wall at the kerb steps in to leave room for the arm; the other one rises to a hood
@@ -208,7 +208,7 @@ def side_box(b, v, g):
     with b.move("rear_door", (c + .02, 0, S_T + .05), "y", 95.0, 66.0 if g.up else 0.0):
         G, M = b.pressed(o, c + .06, 1, .20)
         b.add(Part("REAR DOOR", "body", *auto_smooth(G.reshape(-1, 3), facing(G.reshape(-1, 3), wrapped(*G.shape[:2]), M.reshape(-1, 3)), 50)))
-        k = (o - [0, cz]) * [1 + .036 / S_W, 1 + .036 / 1.05] + [0, cz]
+        k = (o - [0, cz]) * [1 + .023 / S_W, 1 + .036 / 1.05] + [0, cz]
         b.sheet("DOOR FRAME", "body", [tuple(p) for p in k], "front", c + .002, c + .085, holes=[[tuple(p) for p in (o - [0, cz]) * .93 + [0, cz]]])
         for y in (-.62, .62):
             b.sheet("DOOR ARM", "body", rounded([(c - .06, S_T + .02), (c + .10, S_T - .03), (c + .10, S_T + .06), (c + .02, S_T + .12), (c - .06, S_T + .10)], .03, 3), "side", y - .02, y + .02)
@@ -348,7 +348,7 @@ SIDE_READY = (
     _ready("yellow_grey", "Yellow cab and hopper, grey container", "RAL 1023", "RAL 7035", "RAL 1023", "RAL 7016", "hopper", frame="RAL 7016", style="ribs"),
     _ready("blue", "Blue, a white band", "RAL 5005", "RAL 5005", "RAL 9016", "RAL 9016", "band", frame="RAL 7021"),
 )
-SIDE = Body("refuse_side", "Refuse, side loader with arm", side_make, weight=0, length=(5.4, 7.8, .05, 6.6), high=lambda v: S_T + .57, width=lambda v: 2.55, usual=GUARDED, gives=("closed", "refuse"), least=lambda v: 4.0,
+SIDE = Body("refuse_side", "Refuse, side loader with arm", side_make, weight=1, length=(5.4, 7.8, .05, 6.6), high=lambda v: S_T + .57, width=lambda v: 2.55, usual=GUARDED, gives=("closed", "refuse"), least=lambda v: 4.0,
             standing=lambda v: v.pose != "road", letters=side_letters, ready=SIDE_READY, painted={"vessel": "Container", "second": "Second colour", "works": "The arm's foot"},
             fields=(Field("kerb", "The arm is at", (O("right", "The right: traffic keeps right", 7), O("left", "The left: traffic keeps left", 3))),
                     Field("pose", "Stands", (O("road", "On the road", 9), O("grab", "Arm out, takes a bin", 0), O("lift", "Emptying a bin", 0), O("tipped", "Tipped, rear door up", 0))),
@@ -548,7 +548,7 @@ def front_check(v, lay):
     return ()
 
 
-FRONT = Body("refuse_front", "Refuse, front loader", front_make, weight=0, length=(5.8, 8.2, .05, 7.0), high=lambda v: max(F_T + .52, front_shape(v).over + .15), width=lambda v: 2.55, usual=GUARDED, gives=("closed", "refuse"), least=lambda v: 4.0,
+FRONT = Body("refuse_front", "Refuse, front loader", front_make, weight=1, length=(5.8, 8.2, .05, 7.0), high=lambda v: max(F_T + .52, front_shape(v).over + .15), width=lambda v: 2.55, usual=GUARDED, gives=("closed", "refuse"), least=lambda v: 4.0,
              standing=lambda v: v.pose != "road", letters=front_letters, check=front_check, ready=FRONT_READY, painted={"vessel": "Container", "second": "Second colour", "works": "The steel container it lifts"},
              fields=(Field("pose", "Stands", (O("road", "On the road", 9), O("grab", "Forks in a container", 0), O("lift", "Emptying it over the cab", 0), O("tipped", "Rear door up, emptied", 0))),
                      Field("style", "Sides", (O("round", "Curved", 6), O("ribs", "Flat, with ribs", 4))), Field("livery", "Paint", (O("plain", "One colour", 6), O("band", "A band along the sides", 4), O("arms", "Arms in the second colour", 4))),
@@ -612,6 +612,8 @@ def crane_make(b, v):
             rng = np.random.default_rng(5)
             for q in range(12 if b.close else 5):
                 bag(b, (rng.uniform(a + .3, e - .25), rng.uniform(-w + .35, w - .35), zt - .22 + rng.uniform(0, .12)), rng.uniform(.13, .20), 70 + q, ("black", "linen", "black", "mark_blue")[q % 4])
+    c = RF.FOOT + .5
+    b.boxes = [((g.seam(g.T) - g.d0, g.W, g.H), (-(g.seam(g.T) + g.d0) / 2, 0, g.z0 + g.H / 2)), ((c, 2 * g.w, 2.3), (-(g.L - c / 2), 0, g.T - 1.2)), ((e - a, 2 * w, zt + .36 - z0), (-(a + e) / 2, 0, (z0 + zt + .36) / 2))]
     if v.pose == "work":
         d, y, z = v.hook
         drop = max(.66, z - (g.ft + .14 + sum(BANK["pit"])))                                      # let down until its open floor just clears the funnel
@@ -647,7 +649,7 @@ CRANE_READY = (
     _ready("green", "All green", "RAL 6018", "RAL 6018", "RAL 6018", "RAL 6018", frame="RAL 7021"),
     _ready("grey_lime", "Grey, lime frames", "RAL 7016", "RAL 7035", "RAL 6018", "RAL 7016", "frames", frame="RAL 7016"),
 )
-CRANE = Body("refuse_crane", "Refuse, with crane for underground containers", crane_make, weight=0, hangs=.05, over=RF.OVER, length=(5.0, 7.0, .05, 6.0), high=lambda v: crane_place(v)[1].ft + .39, width=lambda v: 2.55,
+CRANE = Body("refuse_crane", "Refuse, with crane for underground containers", crane_make, weight=1, hangs=.05, over=RF.OVER, length=(5.0, 7.0, .05, 6.0), high=lambda v: crane_place(v)[1].ft + .39, width=lambda v: 2.55,
              usual={"left": ("side_guard",), "right": ("side_guard",)}, gives=("refuse", "low_tail"), needs=OVER_THE_REAR, least=lambda v: 3.0, standing=lambda v: v.pose != "road", check=crane_check, ready=CRANE_READY,
              letters=lambda v: RF.letters(crane_place(v)[0]), painted={"vessel": "Container", "second": "Frames", "works": "Tail and hopper"},
              fields=(Field("pose", "Stands", (O("road", "On the road", 9), O("work", "Emptying an underground container with its crane", 0), O("tipped", "Tail up, emptied", 0))),
@@ -769,7 +771,7 @@ DRUM_READY = (
     _ready("green_cream", "Green, cream drum", "RAL 6005", "RAL 9001", "RAL 6005", "RAL 6005", "frames", frame="RAL 6005"),
     _ready("brown", "Cream, a brown ring: kitchen waste", "RAL 9001", "RAL 9001", "RAL 8002", "RAL 8002", "ring", frame="RAL 7021"),
 )
-DRUM = Body("refuse_drum", "Refuse, turning drum", drum_make, weight=0, hangs=.05, over=RF.OVER, length=(5.0, 8.0, .05, 7.0), high=lambda v: max(RF.high(drum_place(v)[0]), 2.63), width=lambda v: 2.55,
+DRUM = Body("refuse_drum", "Refuse, turning drum", drum_make, weight=1, hangs=.05, over=RF.OVER, length=(5.0, 8.0, .05, 7.0), high=lambda v: max(RF.high(drum_place(v)[0]), 2.63), width=lambda v: 2.55,
             usual={"left": ("side_guard",), "right": ("side_guard",)}, gives=("closed", "refuse", "low_tail"), least=lambda v: 4.0, standing=lambda v: v.pose != "road", ready=DRUM_READY,
             check=lambda v, lay: RF.check(rear_own(v), lay), letters=lambda v: [], painted={"vessel": "Drum", "second": "Second colour", "works": "Tail"},
             fields=(Field("pose", "Stands", (O("road", "On the road", 9), O("lift", "Lifting bins", 0), O("tipped", "Tail up, emptied", 0))), Field("livery", "Paint", (O("plain", "One colour", 6), O("ring", "A ring round the drum", 4), O("frames", "Frames in the second colour", 3))),

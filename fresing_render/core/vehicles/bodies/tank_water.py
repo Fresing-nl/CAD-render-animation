@@ -204,7 +204,7 @@ def make(b, v):
         b.tape(g.a + .05, g.c - .05, 1.2415, SUB + .055, .045)
     if v.used != "new":
         worn(b, v, g)
-    b.boxes = [((g.c - g.a, g.W * .94, g.H * .9), (-(g.a + g.c) / 2, 0, g.zm))]
+    b.boxes = [((g.c - g.a, g.W * .94, g.H * .9), (-(g.a + g.c) / 2, 0, g.zm)), ((DECK, 1.9, .75), (-(g.L - DECK / 2), 0, SUB + .40))]            # the tank, and the pump's platform
     b.logo = [(s, -(g.a + g.c) / 2, g.zm + .1, .6 * (g.c - g.a), .32 * g.H, g.W / 2 + .002) for s in (1, -1)]
     return zones(b.done(1), [("TANK STRIPE", 5), ("TANK END STRIPE", 5), ("TANK WELD STRIPE", 5), ("TANK HOOP", 5 if v.hoops == "second" else 4), ("TANK", 4), ("", 6)])
 
@@ -258,7 +258,7 @@ READY = (
 )
 
 O = Option
-MODULE = Body("tank_water", "Tank for water", make, weight=0, version=2, hangs=.30, length=(3.8, 7.6, .05, 5.0), high=high, gives=("closed", "tank"), usual=REAR, letters=letters, ready=READY,
+MODULE = Body("tank_water", "Tank for water", make, weight=1, version=2, hangs=.30, length=(3.8, 7.6, .05, 5.0), high=high, gives=("closed", "tank"), usual=REAR, letters=letters, ready=READY,
               painted={"vessel": "Tank", "second": "Second colour", "works": "Platform and racks"},
               fields=(Field("style", "Shape", (O("round", "Round", 6), O("oval", "Oval", 5))),
                       Field("livery", "Tank's paint", (O("plain", "One colour", 6), O("band", "A band along it", 4), O("slash", "Two colours, slanting", 2))),

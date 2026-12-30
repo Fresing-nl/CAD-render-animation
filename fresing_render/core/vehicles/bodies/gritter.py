@@ -366,7 +366,7 @@ READY = (
 O = Option
 PL = (O("left", "Throws to the left", 1), O("right", "Throws to the right", 6), O("straight", "Straight", 2))
 MODULES = (
-    Body("gritter", "Gritter", make, weight=0, version=2, hangs=.62, length=(3.4, 5.6, .05, 4.4), high=lambda v: RIM + .30, width=lambda v: 2.45, usual={"front": ("plough",)}, gives=("closed", "winter", "low_tail"), least=lambda v: 5.0, reach=lambda v: .55,
+    Body("gritter", "Gritter", make, weight=1, version=2, hangs=.62, length=(3.4, 5.6, .05, 4.4), high=lambda v: RIM + .30, width=lambda v: 2.45, usual={"front": ("plough",)}, gives=("closed", "winter", "low_tail"), least=lambda v: 5.0, reach=lambda v: .55,
          letters=letters, ready=READY, painted={"vessel": "Hopper", "works": "Frames and rear"},
          fields=(Field("carries", "Salt", (O("salt", "Full", 6), O("empty", "Empty", 3))), Field("top", "On top", (O("grid", "Grid", 6), O("cover", "Cover", 4))),
                  Field("finish", "Hopper", (O("paint", "Painted", 6), O("stainless", "Stainless steel", 5))),

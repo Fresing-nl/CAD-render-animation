@@ -142,7 +142,8 @@ def test_what_belongs_together_is_asked_for():
     assert "silo" in V.why_not(sp, "left", "blower")
 
 
-LIKED = {"mixer"}                       # made again and found good by the owner (0894b): Random draws them
+LIKED = {"mixer", "tank_fuel", "tank_milk", "tank_water", "silo", "vacuum", "sweeper", "gritter", "suction_dig", "glass_bank", "food_waste", "feed", "tank_gas",
+         "refuse_side", "refuse_front", "refuse_crane", "refuse_drum"}                       # made again and found good by the owner (0894b, 0894e): Random draws them
 
 
 def test_random_never_picks_them():

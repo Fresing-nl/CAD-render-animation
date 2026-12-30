@@ -96,7 +96,7 @@ def glass(b, v, g):
         rng = np.random.default_rng(20 + q)
         broken(b, "SPLINTER", mat, (a + .04, e - .04), (-W + .10, W - .10), top, (420 if seen else 120) if b.close else 70, .055 if b.close else .09, q + 3)
         for k in range((64 if seen else 14) if b.close else 5):
-            d, y = rng.uniform(a + .20, e - .20), rng.uniform(-W + .25, W - .25)
+            d, y = rng.uniform(a + .20, e - .20), rng.uniform(-W + .37, W - .37)
             t = rng.uniform(0, 2 * math.pi)
             bottle(b, mat, (d, y, float(top(d, y)) + .03), (math.cos(t), math.sin(t), rng.uniform(-.3, .3)), 1.0, k % 4 == 3)
 
@@ -137,7 +137,7 @@ def tub(b, v, g):
             for z in (FL + .5, FL + 1.0) if b.near else ():
                 b.box("WALL RIB", "body", (d - .03, d + .03), (-W + .07, W - .07), (z - .03, z + .03), .006)
         b.box("WALL LATCH", "steel", (d - .07, d + .07), (W - .004, W + .012), (FL + .06, FL + .15), .008, both=True) if b.near else None
-        b.lathe("WALL PIN", "steel", [(0, 0), (.036, 0), (.036, .02), (.030, .028), (0, .028)], (d, W - .001, RIM - .02), "y", 14, both=True) if b.near else None
+        b.lathe("WALL PIN", "steel", [(0, 0), (.036, 0), (.036, .02), (.030, .028), (0, .028)], (d, W - .005, RIM - .02), "y", 14, both=True) if b.near else None
 
 
 def gate(b, v, g):
@@ -358,7 +358,7 @@ READY = (
     _ready("yellow_black", "Yellow, black frames", "RAL 1023", "RAL 1023", "RAL 9005", "RAL 6029", "frame", "ribs", frame="RAL 9005"),
 )
 O = Option
-MODULE = Body("glass_bank", "Glass and bottle banks", make, weight=0, length=(4.4, 6.8, .05, 5.6), high=lambda v: RIM + .64, width=lambda v: 2.55, usual=GUARDED, gives=("open", "tips"),
+MODULE = Body("glass_bank", "Glass and bottle banks", make, weight=1, length=(4.4, 6.8, .05, 5.6), high=lambda v: RIM + .64, width=lambda v: 2.55, usual=GUARDED, gives=("open", "tips"),
               needs=OVER_THE_REAR, least=lambda v: 5.0, standing=lambda v: v.pose != "road", letters=letters, check=check, ready=READY, painted={"vessel": "Tub", "second": "Second colour", "works": "The bank on the hook"},
               fields=(Field("chambers", "Chambers", (O("three", "Three: green, brown, white", 6), O("two", "Two: coloured, white", 4))), Field("carries", "Glass", (O("glass", "Loaded", 7), O("empty", "Empty", 3))),
                       Field("sides", "The tub's sides", (O("ribs", "Ribs in sight", 6), O("smooth", "Smooth", 4))),

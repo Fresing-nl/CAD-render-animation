@@ -206,7 +206,7 @@ def room(b, v, g):
         b.pipe("LEVEL TUBE", "clear", [(F - .07, W + .02, .50), (F - .07, W + .02, 1.62)], .012, 8)
         for z in (.50, 1.62):
             b.pipe("LEVEL ELBOW", "brass", [(F - .07, W - .01, z), (F - .07, W + .022, z)], .015, 8)
-        b.camlock((F - .20, -W - .012, .22), (0, -1, 0), .036, "mark_blue", "alu")
+        b.camlock((F - .20, -W + .018, .22), (0, -1, 0), .036, "mark_blue", "alu")
 
 
 def under(b, v, g):
@@ -338,7 +338,7 @@ READY = (
 
 O = Option
 MODULES = (
-    Body("sweeper", "Road sweeper", within(make_sweeper), weight=0, version=2, length=(4.2, 6.0, .05, 5.2), high=high, width=lambda v: 2.45, asks=("bed", "frame_z"), letters=letters, ready=READY,
+    Body("sweeper", "Road sweeper", within(make_sweeper), weight=1, version=2, length=(4.2, 6.0, .05, 5.2), high=high, width=lambda v: 2.45, asks=("bed", "frame_z"), letters=letters, ready=READY,
          usual=usual, gives=("closed", "sweeps"), least=lambda v: 4.0, standing=lambda v: v.pose == "tipped",
          painted={"vessel": "Hopper", "second": "Foot or front", "works": "Frames and brushes"},
          fields=(Field("style", "Hopper", (O("sloping", "Round, sloping rear", 6), O("upright", "Square, upright rear", 4))),

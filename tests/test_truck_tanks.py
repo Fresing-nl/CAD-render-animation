@@ -104,3 +104,37 @@ def test_tipped_goes_up_and_clears_the_road(i):
     pose = next(o.id for f in m.fields if f.id == "pose" for o in f.options if o.id in ("tipped", "tip"))
     down, up = (span(draw(m, own, m.length[3], "near")[1]) for own in ({}, {"pose": pose}))
     assert up[1][2] > down[1][2] + .8 and up[0][2] > -1.05
+
+
+# ---------------------------------------------------------------- the second AI's findings (0976/b)
+KINDS = ("tank_fuel", "tank_milk", "tank_water", "silo", "vacuum", "sweeper", "gritter", "suction_dig", "glass_bank", "food_waste", "feed", "tank_gas",
+         "refuse_side", "refuse_front", "refuse_crane", "refuse_drum", "refuse")
+
+
+def the_body(kind):
+    from fresing_render.core import vehicles as V
+    from fresing_render.core.vehicles import truck_frame as F
+    from truck_special_sheet import spec
+    lay = F.FRAME.layout(spec(kind)[0])
+    return F, V, next(p for p in lay.pieces() if p.kind == "body")
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_the_body_stands_there_far_away_too(kind):
+    """The refuse truck with crane was a bare chassis at Far. A few boxes: at most 44 triangles."""
+    from fresing_render.core.vehicles import bake
+    F, _V, p = the_body(kind)
+    got = bake.bake_piece(p, F.BUDGET, F.FAR["body"], levels=("near",))
+    assert "far" in got, "nothing is left of it far away"
+    assert 12 <= len(got["far"]["V"]) // 3 <= F.FAR["body"] == 44
+    far = np.asarray(got["far"]["V"], float).reshape(-1, 3)
+    assert np.ptp(far[:, 0]) > .75 * p.v.length and np.ptp(far[:, 1]) > 1.4 and np.ptp(far[:, 2]) > .9              # nearly as long as it is, and no plate
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_on_the_road_nothing_is_wider_than_the_body_says(kind):
+    """The suction excavator's feet stood 2.63 m wide; levers and bolts of the rear loaders stood out too."""
+    F, V, p = the_body(kind)
+    m = F.module("body", kind)
+    wide = {q.name: round(2 * float(np.abs(q.V[:, 1]).max()), 3) for q in V.modular.model_of(p, "close", False, F.BUDGET).parts}
+    assert m.width(p.v) <= 2.55 and {n: w for n, w in wide.items() if w > m.width(p.v) + .008} == {}

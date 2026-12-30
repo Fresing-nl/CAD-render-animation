@@ -180,7 +180,7 @@ def lifter(b, v, g):
     if b.near:
         for s in (1, -1):
             b.box("LIFT CONTROL", "yellow_hose", (g.c - .02, g.c + .12), (s * (W + .012) - .02, s * (W + .012) + .06 * s) if s > 0 else (-W - .07, -W - .002), (FL + .52, FL + .80), .012)
-            b.push_buttons(g.c + .05, s * (W + .074), FL + .70, "y" if s > 0 else "-y", 3, 1) if b.close else None
+            b.push_buttons(g.c + .05, s * (W + .059), FL + .70, "y" if s > 0 else "-y", 3, 1) if b.close else None
             b.hose([(A[0] - .02, s * (W - .24), A[2] - .06), (g.c + .10, s * (W - .30), g.lip - .28), (g.c + .02, s * .62, FL + .05), (g.c - .15, s * .44, SUB)], .011, "rubber", 6)
 
 
@@ -268,7 +268,7 @@ READY = (
     _ready("blue_white", "Blue cab, white tub", "RAL 5015", "RAL 9010", "RAL 5015", "hoops", "open", frame="RAL 7021"),
 )
 O = Option
-MODULE = Body("food_waste", "Food waste, tipping", make, weight=0, hangs=.10, length=(2.5, 4.0, .05, 3.2), high=high, width=lambda v: 2.15, usual=GEARED, gives=("closed", "refuse"), least=lambda v: 1.5,
+MODULE = Body("food_waste", "Food waste, tipping", make, weight=1, hangs=.10, length=(2.5, 4.0, .05, 3.2), high=high, width=lambda v: 2.2, usual=GEARED, gives=("closed", "refuse"), least=lambda v: 1.5,
               standing=lambda v: v.pose != "road", letters=letters, ready=READY, painted={"vessel": "Tub", "second": "Second colour"},
               fields=(Field("style", "Kind", (O("open", "Open tub", 6), O("closed", "With a lid, hopper at the rear", 5))), Field("cover", "Over the open tub", (O("sheet", "A sheet", 6), O("none", "Nothing", 4))),
                       Field("livery", "Paint", (O("plain", "One colour", 6), O("band", "A band in the second colour", 3), O("hoops", "Hoops in the second colour", 3), O("lid", "Lid in the second colour", 2))),

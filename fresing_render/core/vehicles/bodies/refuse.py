@@ -27,7 +27,7 @@ def shape(v):
     z0 = SUB + .02
     T = z0 + H
     seam = lambda z: L - FOOT - (z - z0) * LEAN                                     # noqa: E731
-    return SimpleNamespace(L=L, H=H, W=W, h=W / 2, w=W / 2 - .085, z0=z0, T=T, seam=seam, d0=.34, hinge=(seam(T) - .02, 0.0, T + .045), top=T - .43 if v.tail == "slant" else T - .03)
+    return SimpleNamespace(L=L, H=H, W=W, h=W / 2, w=W / 2 - .097, z0=z0, T=T, seam=seam, d0=.34, hinge=(seam(T) - .02, 0.0, T + .045), top=T - .43 if v.tail == "slant" else T - .03)
 
 
 def cubes(v):
@@ -286,9 +286,9 @@ def tail(b, v, g):
     if b.near:
         b.box("TROUGH RIB", "body", (L - .06, L - .012), (-w + .07, w - .07), (-.115, -.075), .008)
         b.box("SILL TAPE", "lens_red", (L - .011, L - .009), (.03, w - .10), (.005, .055), 0, both=True)
-        b.lathe("DRAIN", "steel", [(0, 0), (.036, 0), (.036, .07), (0, .07)], (L - .98, w, -.27), "y", 12)
-        b.tap((L - .98, w + .075, -.27), (0, 1, 0), .022, "red_hose")
-        b.pipe("DRAIN HOSE", "rubber", [(L - .98, w + .05, -.30), (L - .98, w + .05, -.44)], .022, 8)
+        b.lathe("DRAIN", "steel", [(0, 0), (.036, 0), (.036, .03), (0, .03)], (L - .98, w, -.27), "y", 12)
+        b.tap((L - .98, w + .031, -.27), (0, 1, 0), .022, "red_hose")
+        b.pipe("DRAIN HOSE", "rubber", [(L - .98, w + .033, -.30), (L - .98, w + .033, -.44)], .022, 8)
     if getattr(g, "packs", True):                                           # the drum has its own mouth there (``refuse_more``)
         packer(b, v, g)
     if b.near:                                                              # inside: the sides' ribs, white and soiled
@@ -392,7 +392,7 @@ def corners(b, v, g):
         if v.lifter == "none":                                              # a column of plastic round the whole post, as town trucks have it
             column(b, v, g, s)
         elif b.near:
-            b.push_buttons(L - .60, s * (w + .092), .83, "y" if s > 0 else "-y", 4, 2, "dark", .042)
+            b.push_buttons(L - .60, s * (w + .080), .83, "y" if s > 0 else "-y", 4, 2, "dark", .042)
         else:
             b.box("CONTROL BOX", "black", (L - .67, L - .53), tuple(sorted((s * w, s * (w + .08)))), (.70, .96), 0)
         if v.step == "yes":
@@ -405,18 +405,18 @@ def column(b, v, g, s):
     L, w = g.L, g.w
     y = lambda q: s * (w + q)                                              # noqa: E731
     rings = []
-    for z, d1, k in ((.16, .255, .050), (.22, .27, .080), (.34, .27, .085), (.86, .27, .085), (1.00, .20, .055), (g.top - .16, .17, .045), (g.top - .10, .15, .030)):
+    for z, d1, k in ((.16, .255, .050), (.22, .27, .070), (.34, .27, .075), (.86, .27, .075), (1.00, .20, .055), (g.top - .16, .17, .045), (g.top - .10, .15, .030)):
         rings.append([(-(L - .012), y(0), z), (-(L - .004), y(k * .8), z), (-(L - .03), y(k), z), (-(L - d1 + .02), y(k), z), (-(L - d1), y(k * .5), z), (-(L - d1), y(0), z)])
     b.add(loft("COLUMN", "van_trim", [np.array(q if s < 0 else q[::-1], float) for q in rings], True, 28))
     if b.near:
         for i in range(5):
             for j in range(2):
-                at = (L - .11 - .07 * j, y(.085), .76 - .062 * i)
+                at = (L - .11 - .07 * j, y(.075), .76 - .062 * i)
                 with b.set_at(at, turn("z", 90 * s)):
                     b.add(up_lathe("BUTTON COLLAR", "black", [(0, .008), (.018, .008), (.020, 0), (0, 0)], 14 if b.close else 6))
                     if b.close:
                         b.add(up_lathe("BUTTON", ("mark_green", "red_hose", "yellow_hose", "black", "black", "plate_white", "black", "black", "mark_blue", "black")[2 * i + j], [(0, .014), (.012, .013), (.0135, .008), (0, .008)], 12))
-        with b.set_at((L - .145, y(.085), .42), turn("z", 90 * s)):
+        with b.set_at((L - .145, y(.075), .42), turn("z", 90 * s)):
             b.add(up_lathe("STOP RING", "yellow_hose", [(0, .004), (.036, .004), (.037, 0), (0, 0)], 20 if b.close else 8))
             b.add(up_lathe("STOP BUTTON", "red_hose", [(0, .046), (.022, .044), (.028, .036), (.028, .028), (.014, .022), (.014, 0), (0, 0)], 18 if b.close else 8))
 
@@ -583,7 +583,7 @@ def lifter(b, v, g):
                     c = np.array([A[0], A[2]]) + e * a
                     n = np.array([-e[1], e[0]]) / np.linalg.norm(e)
                     b.beam("SHIELD SLOT", "black", (*(c - n * wide * .5)[:1], y + s * .0655, (c - n * wide * .5)[1]), (*(c + n * wide * .5)[:1], y + s * .0655, (c + n * wide * .5)[1]), .005, .026, .002)
-                b.lathe("ARM BOLT", "steel", [(0, .016), (.024, .014), (.026, 0), (0, 0)], (A[0], y + s * .064, A[2]), (0, s, 0), 12)
+                b.lathe("ARM BOLT", "steel", [(0, .016), (.024, .014), (.026, 0), (0, 0)], (A[0], y + s * .060, A[2]), (0, s, 0), 12)
         b.lathe("COMB AXLE", paint, [(0, -yo), (.042, -yo), (.042, yo), (0, yo)], (C[0], 0, C[2]), "y", 16)
         with b.move("comb", C, "y", 140.0, tip):
             comb(b, v, g, C, yb, paint, up)
@@ -823,7 +823,7 @@ READY = (
 )
 
 O = Option
-MODULE = Body("refuse", "Refuse collector", make, weight=0, version=2, hangs=.05, over=OVER, length=(5.0, 8.0, .05, 7.0), high=high, width=lambda v: BROAD[v.broad], gives=("closed", "refuse", "low_tail"), least=lambda v: 4.0,
+MODULE = Body("refuse", "Refuse collector", make, weight=0, version=3, hangs=.05, over=OVER, length=(5.0, 8.0, .05, 7.0), high=high, width=lambda v: BROAD[v.broad] + .05, gives=("closed", "refuse", "low_tail"), least=lambda v: 4.0,
               fields=(Field("pose", "Stands", (O("road", "On the road", 9), O("lift", "Lifting bins", 0), O("tipped", "Tail up, emptied", 0))),
                       Field("style", "Sides", (O("round", "Smooth", 7), O("square", "With ribs", 3))),
                       Field("tall", "Height", (O("usual", "Usual", 6), O("low", "Low", 2), O("high", "High", 2))),

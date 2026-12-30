@@ -282,7 +282,7 @@ READY = (
     _ready("cold_blue", "Liquid nitrogen: blue cab and ring", "RAL 5005", "RAL 9010", "RAL 5005", "RAL 5005", "ring", "cold", frame="RAL 7021"),
 )
 O = Option
-MODULE = Body("tank_gas", "Gas in bulk", make, weight=0, length=(4.6, 8.4, .05, 5.8), high=high, width=lambda v: 2.5, usual=GUARDED, gives=("closed",), least=lambda v: 4.0, standing=lambda v: v.pose != "road" or v.doors == "open",
+MODULE = Body("tank_gas", "Gas in bulk", make, weight=1, length=(4.6, 8.4, .05, 5.8), high=high, width=lambda v: 2.5, usual=GUARDED, gives=("closed",), least=lambda v: 4.0, standing=lambda v: v.pose != "road" or v.doors == "open",
               reach=lambda v: 0.0, letters=letters, ready=READY, painted={"vessel": "Tank", "second": "Second colour", "works": "Sills"},
               fields=(Field("style", "Kind", (O("propane", "Propane, a pressure tank", 7), O("cold", "Liquid nitrogen, double skin", 4))),
                       Field("livery", "Paint", (O("plain", "One colour", 5), O("band", "A band along the tank", 4), O("ring", "A ring round the tank", 3), O("tail", "Tail in the second colour", 3))),

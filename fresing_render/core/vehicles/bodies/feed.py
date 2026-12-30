@@ -254,7 +254,7 @@ READY = (
     _ready("blue", "Blue, white at the top", "RAL 5005", "RAL 5005", "RAL 9016", "RAL 5005", "top", "paint", frame="RAL 7021"),
 )
 O = Option
-MODULE = Body("feed", "Feed in chambers", make, weight=0, length=(5.0, 8.6, .05, 7.2), high=high, width=lambda v: 2.55, usual=GUARDED, gives=("closed",), least=lambda v: 6.0, standing=lambda v: v.pose != "road",
+MODULE = Body("feed", "Feed in chambers", make, weight=1, length=(5.0, 8.6, .05, 7.2), high=high, width=lambda v: 2.55, usual=GUARDED, gives=("closed",), least=lambda v: 6.0, standing=lambda v: v.pose != "road",
               letters=letters, ready=READY, painted={"vessel": "Box", "second": "Second colour", "works": "Rear beam and auger"},
               fields=(Field("unload", "Unloads with", (O("auger", "An auger that swings out", 6), O("blower", "A blower and a hose", 5))),
                       Field("chambers", "Chambers", (O("five", "Five", 6), O("three", "Three", 3), O("four", "Four", 4), O("six", "Six", 3))),

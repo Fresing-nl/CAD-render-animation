@@ -361,7 +361,7 @@ READY = (
 )
 
 O = Option
-MODULE = Body("silo", "Silo for powder", make, weight=0, version=2, length=(5.4, 8.8, .05, 7.2), high=high, gives=("closed", "tank", "silo"), usual={"rear": ("lamps", "underrun"), "left": ("blower",)},
+MODULE = Body("silo", "Silo for powder", make, weight=1, version=2, length=(5.4, 8.8, .05, 7.2), high=high, gives=("closed", "tank", "silo"), usual={"rear": ("lamps", "underrun"), "left": ("blower",)},
               standing=lambda v: v.pose == "tipped", check=check, letters=letters, ready=READY, painted={"vessel": "Tank", "second": "Band or top", "works": "Panels and frames"},
               fields=(Field("style", "Shape", (O("cones", "Lying, cones under it", 6), O("tipping", "Tipping, one cone", 3))),
                       Field("finish", "Outside", (O("paint", "Painted", 6), O("bright", "Bare aluminium", 4))),

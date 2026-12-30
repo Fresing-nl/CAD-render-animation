@@ -148,7 +148,7 @@ def legs(b, v, g):
             b.box("LEG BOX", "body", (d - w, d + w), (y0, y1), (LOW - .02, 1.05), .010, 2)
             with b.move(f"leg_{k + 1}" + (".L" if s > 0 else ".R"), (d, s * W, 0), "slide", (0, 0, -far), now):
                 b.box("LEG", "galv", (d - w + .015, d + w - .015), (y0 + .015, y1 - .015), (-.03, 1.0), .006)
-                b.lathe("FOOT PLATE", "steel", [(0, 0), (.115, 0), (.125, .008), (.125, .020), (.05, .035), (.035, .07), (0, .07)], (d, .5 * (y0 + y1), -.09), "z", 18)
+                b.lathe("FOOT PLATE", "steel", [(0, 0), (.115, 0), (.125, .008), (.125, .020), (.05, .035), (.035, .07), (0, .07)], (d, s * (W - .066), -.09), "z", 18)                  # set inwards: on the road it stays within the truck's width
 
 
 def trunk(b, v, g):
@@ -320,7 +320,7 @@ READY = (
     _ready("red", "Red, black arm", "RAL 3020", "RAL 3020", "RAL 9005", "RAL 9005", "plain", "ribs", frame="RAL 9005"),
 )
 O = Option
-MODULE = Body("suction_dig", "Suction excavator", make, weight=0, length=(5.6, 7.6, .05, 6.3), high=high, width=lambda v: 2.55, usual=BARE, gives=("closed",), least=lambda v: 6.0,
+MODULE = Body("suction_dig", "Suction excavator", make, weight=1, length=(5.6, 7.6, .05, 6.3), high=high, width=lambda v: 2.55, usual=BARE, gives=("closed",), least=lambda v: 6.0,
               standing=lambda v: v.pose != "road", letters=letters, ready=READY, painted={"vessel": "Box and house", "second": "Second colour", "works": "Arm, legs, rear"},
               fields=(Field("sides", "The box's sides", (O("ribs", "Ribs in sight", 6), O("smooth", "Smooth panels", 5))),
                       Field("livery", "Paint", (O("plain", "One colour", 6), O("band", "A band under the box", 3), O("low", "Lockers in the second colour", 3), O("house", "Behind the cab in the second colour", 2))),
