@@ -177,3 +177,33 @@ Use the same tool's empty Map with seed 1020, nominal side 500 m and level 5 m g
 | 30·2 | -132,-68 → -210,-134 | **E** Road margin comes to repeated points along the quay | **W** No service wear at either pier approach |
 | 150·1 | 280,-216 → 135,90 | **Y** The two water cuts have acres of idle concrete | **A** Inland road grid stops at water on a straight line |
 | 150·2 | -310,220 → -55,0 | **Y** The centre finger has one shed and almost nothing else | **R** Twin broad white boxes repeat beside the basin |
+
+### Terrace suburb · [comparison photo](https://commons.wikimedia.org/wiki/File:Houses_on_N_end_of_Newton_St%2C_Macclesfield.jpg)
+
+| View | From → towards (m) | First second | By ten seconds |
+|---|---|---|---|
+| E1 | -90,0 → -12,0 | **R** Sawtooth silhouettes mirror one another | **F** No front door along either shaded wall |
+| E2 | -52,0 → -45,12 | **F** The two paved leads face solid brick | **G** Grass divides the paving from the walk |
+| E3 | 0,-50 → 0,45 | **S** Even at the crossing the cycle lanes are deserted | **H** Low green bars terminate both rows |
+| E4 | 104,0 → 146,34 | **S** An elaborate crossing serves an empty foreground | **L** The park behind is rough grass dotted with trees |
+| E5 | 58,64 → 0,64 | **R** The row casts identical pointed shadows | **F** No sill or recess interrupts the yellow wall |
+| E6 | -104,-64 → -27,-46 | **R** Same repeated gable in both directions | **S** Past the island the entire kerb is unoccupied |
+| 30·1 | -70,-10 → -20,7 | **R** Two ruler-straight staircases of roofs | **H** Garden dividers form a dark comb |
+| 30·2 | 120,56 → 75,27 | **H** Garden edges are hollow boxes | **R** Every attached unit has its own peaked cap |
+| 150·1 | 0,-138 → 0,26 | **R** The roof rhythm survives all the colour changes | **H** Repeated clipped partitions make a second grid |
+| 150·2 | 135,132 → -20,-35 | **A** Parallel roads stop at the edge of a square | **R** Each block repeats the same toothed roof silhouette |
+
+### Hills with wood · [comparison photo](https://commons.wikimedia.org/wiki/File:Netherlands%2C_Veluwe_%283%29%2C_Heerde%2C_Renderklippen.jpg)
+
+| View | From → towards (m) | First second | By ten seconds |
+|---|---|---|---|
+| E1 | -140,-40 → -70,-15 | **G** Tufts project into the approach | **T** Full crowns start abruptly left of the bend |
+| E2 | -70,-15 → 0,-16 | **L** One green bank all the way to the skyline | **G** Grass stands inside the right shoulder |
+| E3 | 0,-16 → -20,60 | **P** The uphill track disappears where the asphalt ends | **G** Clumps cover the mouth |
+| E4 | -20,60 → -70,120 | **P** Faint stones barely locate the mapped track | **L** Grass continues through the apparent wheel line |
+| E5 | 70,-35 → 180,-25 | **G** The crest has grass standing in both edges | **L** Same green slope to either side |
+| E6 | -170,50 → -170,125 | **G** The cut is lined with grass on the asphalt | **T** Tree crowns stop in two sharp ranks at its lips |
+| 30·1 | 55,-85 → 8,4 | **P** A pointed stub becomes a green clearing | **T** Tall trees begin directly beside the cleared line |
+| 30·2 | -154,64 → -78,86 | **T** A clearing is edged mainly by full crowns | **L** Little change in understorey across the slope |
+| 150·1 | -30,-152 → 15,66 | **P** An opening leads uphill but has no readable track bed | **A** Woodland ends against the distant ground plane |
+| 150·2 | 130,138 → -42,-35 | **A** The road runs into a cut hillside edge | **L** The entire left slope has one cover |
