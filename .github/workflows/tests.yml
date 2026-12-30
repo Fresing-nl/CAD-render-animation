@@ -18,7 +18,7 @@ name: Tests
 #   Width (task 0400; 0583a): runs on main and the claim holder's catch-up run every job at once; every other run too
 #   when that many of the 500 slots are free beyond a reserve, else what is free (output par -> max-parallel).
 #   (Task 0466's helper runs are gone since task 0583a.)
-#   - Linux: the test suite in pieces (pytest-xdist, 4 workers), one of them also the packaged self-test
+#   - Linux: the test suite in pieces (pytest-xdist, 4 or 2 workers), one of them also the packaged self-test
 #   - Linux: the real app on a virtual screen in pieces: simulated clicks, the accented-paths test, the in-app update,
 #     the PC check (Full, Heavy) and the test tour cut into pieces of lines (each tour piece builds only its sets)
 #   - Windows: the installer zip is built; the Windows jobs start with it and prepare (Python, Blender from the cache)
@@ -168,7 +168,7 @@ jobs:
         run: |
           awk -v s="$(( $(date +%s) - JOB_T0 ))" 'BEGIN { printf "⏱️ Precheck: %.1f min\n", s / 60 }' | tee -a "$GITHUB_STEP_SUMMARY"
 
-  # Task 0583a: a piece of the test suite – its files on 4 workers (pytest-xdist, --dist loadfile: a file's tests stay
+  # Task 0583a: a piece of the test suite – its files on 4 workers, long ones on 2 (pytest-xdist, --dist loadfile: a file's tests stay
   # together), a file longer than the target cut into pieces by test (tools/ci_shard.py, FR_SHARDS)
   suite:
     name: Linux - test suite ${{ matrix.group.label }}
@@ -265,6 +265,7 @@ jobs:
           LABEL: ${{ matrix.group.label }}
           FR_SHARDS: ${{ matrix.group.shards }}
           XDIST: ${{ matrix.group.xdist }}
+          WORKERS: ${{ matrix.group.workers }}         # files at a time: 4, 2 (long ones, task 1004) or 1
           PYTHONPATH: tools              # tools/ci_shard.py (-p ci_shard)
           FR_JOB_MIN: ${{ matrix.group.timeout }}      # task 0791: a piece that stops says where, 90 s before the limit
         run: |
@@ -272,12 +273,11 @@ jobs:
           # runs again only when something it uses has changed": every test still runs). Switch it off for every run:
           # the repository variable FR_REACH = off (Settings > Secrets and variables > Actions > Variables)
           if [ "$FR_REACH" = on ]; then
-            N=1; if [ "$XDIST" = true ]; then N=4; fi
-            python tools/test_reach.py each -n $N --junit test-results/pytest.xml --out "$RUNNER_TEMP/reach" \
+            python tools/test_reach.py each -n "$WORKERS" --junit test-results/pytest.xml --out "$RUNNER_TEMP/reach" \
               --job "test suite $LABEL" $FILES -- -p ci_shard -q -rfE --durations=0 --durations-min=20 --disable-warnings
             exit
           fi
-          N=""; if [ "$XDIST" = true ]; then N="-n 4 --dist loadfile --no-loadscope-reorder"; fi   # files longest first (ci_layout)
+          N=""; if [ "$XDIST" = true ]; then N="-n $WORKERS --dist loadfile --no-loadscope-reorder"; fi   # files longest first (ci_layout)
           python -m pytest $FILES $N -p ci_shard -q -rfE --durations=0 --durations-min=20 --disable-warnings \
             -p no:cacheprovider --junitxml=test-results/pytest.xml
 

@@ -31,9 +31,22 @@ def test_adjacent_pins_report_actual_heights_after_reload():
     for ground in (t, terrain.Terrain.from_data(*t.to_data())):
         r = ground.stamp(road.id)
         z = roads.surface_z(r, 0, 0)
-        if abs(z - 1) > 0.02:
-            assert any("point 2" in w and f"{z:.2f} m" in w and "1.00 m" in w
-                       for w in roads.problems(ground, r)), z
+        assert abs(z - 1) > 0.02
+        assert (f"The height pinned at point 2 is not kept ({z:.2f} m, requested 1.00 m). "
+                "Move the pins further apart or change their heights") in roads.problems(ground, r)
+
+
+@pytest.mark.parametrize("kind, obstacle", [("road", "crossing or roundabout"), ("motorway", "bridge")])
+def test_existing_pin_warns_which_obstacle_to_move_away_from(kind, obstacle):
+    t = terrain.Terrain.new(800, 800, step=2)
+    roads.add(t, roads.new(kind, [(-340, 0), (340, 0)], id="A"))
+    roads.add(t, roads.new("road", [(0, -340), (0, 5), (0, 340)], id="B", pins=((1, 12.0),)), cross=True)
+    road = t.stamp("B")
+    point, _ = road.pins[0]
+    z = roads.surface_z(road, 0, 5)
+    assert abs(z - 12) > 0.02
+    assert (f"The height pinned at point {point + 1} is not kept ({z:.2f} m, requested 12.00 m). "
+            f"Move the point away from the {obstacle}") in roads.problems(t, road)
 
 
 @pytest.mark.parametrize("kind", ["building", "tank"])

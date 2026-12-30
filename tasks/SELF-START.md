@@ -30,6 +30,6 @@ He makes two tasks once at claude.ai/code/routines, repository `Fresing-nl/CAD-r
 | # | What | Result |
 | --- | --- | --- |
 | 1 | 29 Dec, 20:22: a tiny task that writes one file | **Worked, no click.** Started within a minute, repository there, own branch pushed 63 seconds after the start; Opus 5.6, 2 cores, Blender's download site can be reached; no `~/venv` and no Blender yet |
-| 2 | 29 Dec: 0899a finished by itself (merge, one mend, full run, report) | running |
+| 2 | 29 Dec: 0899a finished by itself (merge, one mend, full run, report) | **Worked, whole.** 38 minutes from start to end: own branch, merge, a good mend with four tests (it found the same fault in a third lift by itself), one full run, green, report, row and last line. The lead read it and queued it |
 
 **Not known yet:** the effort a run gets (it cannot be set from the lead chat), and whether 2 cores are enough for a task with many renders. A task made by the owner at claude.ai/code/routines has a choice of model, effort and environment ("CAD-render-animation", 4 cores): the next step when test 2 shows a need for it.

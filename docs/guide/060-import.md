@@ -363,7 +363,8 @@ the right of the file window choose:
   model**. Below it you read how many shown parts go in. Nothing selected: the whole model is picked for you.
 - **Units**: mm or m. STL starts in mm, OBJ and glTF in m (glTF always counts in metres; other programs expect that).
 - **One file per part** (STL only): a folder named after the file, with one STL per part (`BASE.stl`, `BOLT.stl`,
-  `BOLT 2.stl` …).
+  `BOLT 2.stl` …). Each export gets a new folder. If `parts` exists, look for `parts 2`, then `parts 3` and so on.
+  The message names the folder to send, even for one part. Earlier folders keep their files.
 
 Only what the view shows goes in: hidden and left-out parts stay out, fasteners and welds go along as they show,
 hoses, cables and tracks as they are drawn, every part where it stands at the frame shown. Stickers stay out. The

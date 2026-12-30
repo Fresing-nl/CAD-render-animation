@@ -185,7 +185,7 @@ def draw_unit(layout, context, ld, g, nid) -> None:
     r = box.row()
     r.enabled = not GN.lock_on()
     r.operator("fresing.gear_unit_numbers", text="Type own numbers…", icon="GREASEPENCIL").node = nid
-    hint(box, context, "Only a heavy link on land: how much it softens is not checked")
+    hint(box, context, "Counted as a heavy link: how the load moves under it is not checked")
 
 
 def draw_sling(layout, context, ld, g, nid) -> None:
