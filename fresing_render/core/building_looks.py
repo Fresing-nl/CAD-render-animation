@@ -283,7 +283,7 @@ def lit(hour: float, sun_el: float) -> tuple:
 # Only these need another material when the drawing asks for close-up (1018n).
 CLOSE_RECIPES = frozenset({"brick", "render", "limewash", "ashlar", "rubble", "cast", "painted_wood",
                            "board_leaf", "louvre", "door_panel", "wood_piece", "metal", "sheet_seam", "alu", "steel",
-                           "canvas", "glass_room", "glass_frosted", "glass_dark"})
+                           "boards", "canvas", "glass_room", "glass_frosted", "glass_dark"})
 
 # Distances in metres on the real faces, written only on a close copy.
 LOCAL = "fr_close_local"       # corner: x and y along the two sides, height on uprights, 1 elsewhere

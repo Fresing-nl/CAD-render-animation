@@ -741,6 +741,14 @@ def r_boards(t: H, lk, c, p, age):
     col = t.mix(dark, col, t.scale_col(col, 0.12))
     cup = t.m("MULTIPLY", t.m("SUBTRACT", r[1], 0.5), 0.004 * (0.4 + age))
     h = t.m("ADD", rel, cup)
+    if t.close:
+        # Saw marks run with each board. Water darkens both cut ends at a butt.
+        fibres = _grain(t, along, across, r[0], 218.0, 378.0)
+        col = t.scale_col(col, t.rng(fibres, 0.3, 0.7, 0.78, 1.12))
+        dist = t.m("MULTIPLY", _from_edge(t, x, 1.0), p["length"])
+        end = t.m("MULTIPLY", t.rng(dist, 0.0, 0.026, 1.0, 0.0), t.rng(fibres, 0.32, 0.68))
+        col = t.mix(t.m("MULTIPLY", end, 0.48 * age), col, t.scale_col(col, 0.23))
+        h = t.m("MULTIPLY_ADD", fibres, 0.00055, h)
     return t.bsdf(col, _rough(t, 0.66, dirt, 0.2), 0.0, t.bump(h, strength=near))
 
 
@@ -1315,14 +1323,14 @@ def r_glass_frosted(t: H, lk, c, p, age):
     ev = t.attr(weather_core.prop("exposure"), "VIEW_LAYER").outputs["Fac"]
     k = t.m("MULTIPLY", t.m("MULTIPLY", on, t.rng(_dusk(t), 0.0, 1.0, 0.10, 0.7)), t.m("POWER", 2.0, t.m("MULTIPLY", ev, -1.0)))
     light = t.scale_col((1.0, 0.78, 0.52), t.m("MULTIPLY", k, t.rng(y, 0.0, 1.6, 0.55, 1.0)))
-    dots = t.flat_noise(t.m("MULTIPLY", x, 70.0), t.m("MULTIPLY", y, 70.0), 0.0, 0.5)
-    seen = t.scale_col(lin((0.42, 0.45, 0.45)), t.rng(dots, 0.3, 0.7, 0.85, 1.1))
     if t.close:
         fine = t.cloud(245, 245, 1, 0.55, 243, x, y)
         seen = t.scale_col(lin((0.42, 0.45, 0.45)), t.rng(fine, 0.3, 0.7, 0.88, 1.07))
         seen, haze = _pane_dirt(t, seen, y, age)
         normal = t.bump(t.m("MULTIPLY", t.cloud(3, 2, 2, 0.61, 244, x, y), 0.002))
         return _glass_out(t, seen, light, light, normal, t.m("ADD", 0.19, haze))
+    dots = t.flat_noise(t.m("MULTIPLY", x, 70.0), t.m("MULTIPLY", y, 70.0), 0.0, 0.5)
+    seen = t.scale_col(lin((0.42, 0.45, 0.45)), t.rng(dots, 0.3, 0.7, 0.85, 1.1))
     return _glass_out(t, seen, light, light, t.bump(t.m("MULTIPLY", dots, 0.0015)), 0.22)
 
 

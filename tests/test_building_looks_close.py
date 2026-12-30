@@ -14,7 +14,7 @@ def empty():
 
 
 @pytest.mark.parametrize("word", ["brick", "brick_english", "brick_flemish", "stone_rubble",
-                                  "stone_ashlar", "render_rough", "render_smooth", "limewash", "sill_stone"])
+                                  "stone_ashlar", "boards_up", "boards_lying", "render_rough", "render_smooth", "limewash", "sill_stone"])
 def test_close_surface(word):
     look = BL.LOOK[word]
     args = look.fits[0], word, "old"
