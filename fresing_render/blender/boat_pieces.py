@@ -12,11 +12,12 @@ from dataclasses import dataclass, field
 import bpy
 import numpy as np
 
-from ..core.boats import bake
+from ..core.boats import bake, pose
 from ..core.lamps import Lamp
 
 SHAPE = "fr_boat_shape"             # on a shared mesh, and on the object of a repeated shape: its key
 GROUP = "FR boat units"
+FOLLOW = "FR follow"                 # the constraints of a part that follows another
 VERSION = 1
 
 
@@ -29,6 +30,9 @@ class Want:
     on: str = ""
     unit: object = None             # the repeated shape its points show
     move: dict = field(default_factory=dict)
+    turn: object = None             # the axes its mesh is drawn in (what aims at another part: its y points there)
+    to: str = ""                    # the part it follows (``model.Move``)
+    reach: tuple = ()               # where that one's zero is at rest
 
 
 def wanted(lay, level: str, folder: str = "") -> list:
@@ -52,7 +56,8 @@ def wanted(lay, level: str, folder: str = "") -> list:
         while todo:                                                        # a part after the one it rides on
             for n in [n for n, q in todo.items() if q["on"] not in todo]:
                 q = todo.pop(n)
-                out.append(Want(node[n], _mesh(key, n, got, q["at"]) if n in got else None, tuple(a + b for a, b in zip(p.at, q["at"])), node[q["on"]] if q["on"] in meta["moves"] else "body", move=q))
+                R = pose.frame(q["at"], meta["moves"][q["to"]]["at"]) if q["how"] in ("aim", "reach") else None
+                out.append(Want(node[n], _mesh(key, n, got, q["at"], R) if n in got else None, tuple(a + b for a, b in zip(p.at, q["at"])), node[q["on"]] if q["on"] in meta["moves"] else "body", move=q, turn=R, to=node.get(q["to"], "") if q["to"] else "", reach=tuple(a + b for a, b in zip(p.at, meta["moves"][q["to"]]["at"])) if q["to"] else ()))
         for i, own, P in meta["many"]:
             many.setdefault((i, json.dumps(own, sort_keys=True)), []).append(np.array(P, float).reshape(-1, 4) + [*p.at, 0])
     for (i, own), P in sorted(many.items()):
@@ -62,11 +67,36 @@ def wanted(lay, level: str, folder: str = "") -> list:
     return out
 
 
+def follow(ob, w: Want, made: dict) -> None:
+    """What follows by itself (``core/boats/pose.py`` has the same sums) does so by plain constraints: they work in every render, without a script."""
+    for c in [c for c in ob.constraints if c.name.startswith(FOLLOW)]:
+        ob.constraints.remove(c)
+    if not w.to:
+        return
+    to, how = made[w.to], w.move["how"]
+
+    def add(kind, **own):
+        c = ob.constraints.new(kind)
+        c.name, c.target = FOLLOW, to
+        for k, v in own.items():
+            setattr(c, k, v)
+    if how == "plumb":
+        add("COPY_ROTATION")
+    elif how == "aim":
+        add("DAMPED_TRACK", track_axis="TRACK_Y")
+    elif how == "reach":
+        add("STRETCH_TO", rest_length=float(np.linalg.norm(np.subtract(w.reach, w.at))), volume="NO_VOLUME", keep_axis="SWING_Y")
+    elif how == "under":
+        own = {"owner_space": "CUSTOM", "target_space": "CUSTOM", "space_object": made[w.on]}
+        add("COPY_LOCATION", use_z=False, **own)
+        add("FLOOR", floor_location="FLOOR_NEGATIVE_Z", offset=-float(w.move["gap"]), **own)
+
+
 def _letters(key: str) -> str:
     return hashlib.sha256(key.encode()).hexdigest()[:16]
 
 
-def _mesh(key: str, node: str, got: dict, at):
+def _mesh(key: str, node: str, got: dict, at, turn=None):
     """The shared mesh of one part of a shape, made when the project has none yet."""
     from . import boats
     key = f"{boats.VERSION}|{key}|{node}"
@@ -78,7 +108,7 @@ def _mesh(key: str, node: str, got: dict, at):
         me = bpy.data.meshes.new(name)
     else:
         lamps = [Lamp(**{k: tuple(v) if isinstance(v, list) else v for k, v in q.items()}) for q in got["meta"]["lamps"]]
-        me = boats.mesh_of(name, got[node], got["meta"]["names"][node], lamps, at or (0, 0, 0))
+        me = boats.mesh_of(name, got[node], got["meta"]["names"][node], lamps, at or (0, 0, 0), turn)
     me[SHAPE] = key
     return me
 

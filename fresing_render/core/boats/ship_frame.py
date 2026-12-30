@@ -470,7 +470,7 @@ def placed(m: Model, p: Piece, taken: set, lamps: set) -> Model:
         lo, hi = q.lo, q.hi
         if flip and q.how == "turn":                                   # mirrored: a turn goes the other way about the mirrored axis
             ax = -ax
-        moves[node[n]] = replace(q, at=turned(q.at, p), axis=tuple(ax), lo=lo, hi=hi, on=node.get(q.on, q.on))
+        moves[node[n]] = replace(q, at=turned(q.at, p), axis=tuple(ax), lo=lo, hi=hi, on=node.get(q.on, q.on), to=node.get(q.to, q.to))
     many = []
     for i, own, P in m.many:
         Q = np.array(P, float).reshape(-1, 4).copy()

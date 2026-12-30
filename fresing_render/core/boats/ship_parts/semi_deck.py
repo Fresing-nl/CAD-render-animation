@@ -10,7 +10,7 @@ import numpy as np
 from .. import fit as F, plain as PL, ship_kit as K, steel_house as S
 from ..model import Model, Move
 from ..ship_frame import Field, Load, Number, Option, Thing
-from . import offshore_crane as O
+from . import crane_wires as CW, offshore_crane as O
 
 E = np.array
 G = "Cranes"
@@ -33,7 +33,7 @@ def post(v):
     p.top = E([-1.35 * p.k, 0, p.floor + 8.2 * p.k])
     p.foot = p.pin[0] + .72 * p.L
     p.drop = 2.0 * p.k if p.lies else max(3.0, .45 * p.at(1)[2])
-    return p
+    return CW.small_numbers(p)
 
 
 def _post_crane(v):
@@ -73,7 +73,7 @@ def _post_crane(v):
     for y in (-1, 1):
         up += [O._beam("CRANE FRAME", (-3.0 * k, y * 1.35 * k, z + 2.5 * k), p.top + [0, y * .75 * k, 0], .30 * k, .34 * k), O._beam("CRANE FRAME", (.7 * k, y * 1.45 * k, z - .05), p.top + [.2 * k, y * .75 * k, 0], .32 * k, .40 * k)]
         up += [PL.slab("CRANE EAR", "crane", p.pin[0] - .45 * k, p.pin[0] + .40 * k, y * p.w(0) / 2 + e * .30 * k - .06 * k, y * p.w(0) / 2 + e * .30 * k + .06 * k, z - .02, p.pin[2] + .35 * k, .02, SLEW) for e in (-1, 1)]
-    up += [O._beam("CRANE FRAME HEAD", p.top + [.1 * k, -.95 * k, 0], p.top + [.1 * k, .95 * k, 0], .7 * k, .35 * k, up=(0, 0, 1.0))] + [PL.cyl("CRANE SHEAVE", "gear", p.top + [.1 * k, y - .05, .3 * k], p.top + [.1 * k, y + .05, .3 * k], .42 * k, 16, SLEW) for y in ((0.0,) if light else np.linspace(-.6, .6, 6) * k)]
+    up += [O._beam("CRANE FRAME HEAD", p.top + [.1 * k, -.95 * k, 0], p.top + [.1 * k, .95 * k, 0], .7 * k, .35 * k, up=(0, 0, 1.0))]
     if not light:
         f = E([.35, .7])
         up += [O._beam("CRANE FRAME BEAM", (-3.0 * k + (p.top[0] + 3.0 * k) * t, -(1.35 - .6 * t) * k, z + 2.5 * k + (p.top[2] - z - 2.5 * k) * t), (-3.0 * k + (p.top[0] + 3.0 * k) * t, (1.35 - .6 * t) * k, z + 2.5 * k + (p.top[2] - z - 2.5 * k) * t), .2 * k, .2 * k, up=(0, 0, 1.0)) for t in f]
@@ -89,10 +89,8 @@ def _post_crane(v):
         up += [PL.tube("CRANE BOOM BRACE", "crane", q, .055 * k, 4 if light else 6, BOOM) for i in (-1, 1) for q in ([c(u0, i, -f), c(u1, i, f)], [c(u0, -f, i), c(u1, f, i)])]
     up += [PL.cyl("CRANE PIN", "steel", p.pin + [0, y * p.w(0) / 2 - .5 * k, 0], p.pin + [0, y * p.w(0) / 2 + .5 * k, 0], .17 * k, 14, BOOM) for y in (-1, 1)]
     up += [O._beam("CRANE BOOM HEAD", p.at(.965, y * .30 * k), p.at(1.0, y * .30 * k) + p.d * .5 * k, 1.0 * k, .12 * k, BOOM, "red", up=(0, 0, 1.0)) for y in (-1, 1)]
-    tip = p.at(1.0) + p.d * .35 * k
-    up += O._hook(p, tip, p.drop, .42 * k, 2, 1) + O._hook(p, p.at(.90, 0, -p.h(.9) / 2 - .35 * k), p.drop, .55 * k, 3, 1)
-    a, b = p.top + E([.1 * k, 0, .3 * k]), p.at(.93, 0, p.h(.93) / 2 + .1 * k)
-    up += [PL.tube("CRANE STAY WIRE", "steel", [a + [0, y * k, .4 * k], b + [0, y * .6 * k, 0]], .032, 4, SLEW) for y in ((0.0,) if light else (-.6, -.36, -.12, .12, .36, .6))]
+    ropes, follow = CW.small(p)
+    up += ropes
     # the post the boom lies on
     if v.tower == "yes" or p.lies:
         x, zb = p.foot, p.pin[2] - p.h(.72) / 2 - .12 * k
@@ -103,7 +101,7 @@ def _post_crane(v):
             out += [O._beam("BOOM REST BRACE", (x + e * .85 * k, 0, .1), (x + e * .26 * k, 0, 1.6 * k), .10, .10, "body", "crane") for e in (-1, 1)] + O._ladder((x - .5 * k, 0, .15), (x - .5 * k, 0, zb + .4), "body")
     red = [F.nav(up, "frame", "round_red", tuple(p.top + E([.1 * k, 0, 1.4 * k])), d=.2, h=.26)]
     for q in up:
-        if q.lamp or q.name.startswith("LAMP"):
+        if (q.lamp or q.name.startswith("LAMP")) and q.node == "body":
             q.node = SLEW
     pin, axis = E(p.pin), E([0, -1.0, 0])
     if p.turn:
@@ -112,8 +110,9 @@ def _post_crane(v):
         cc, ss = math.cos(math.radians(p.turn)), math.sin(math.radians(p.turn))
         R = E([[cc, -ss, 0], [ss, cc, 0], [0, 0, 1.0]])
         red, pin, axis = [replace(q, at=tuple(R @ E(q.at))) for q in red], R @ pin, R @ axis
+        follow = {n: replace(q, at=tuple(R @ E(q.at))) for n, q in follow.items()}
     lo, hi = (0.0, 180.0) if p.side > 0 else (-180.0, 0.0)
-    moves = {SLEW: Move((0, 0, H + .4 * k), (0, 0, 1), "turn", lo - p.turn, hi - p.turn, title="Deck crane: slew"), BOOM: Move(tuple(pin), tuple(axis), "turn", 0.0 if p.lies else 4.0 - p.angle, 80.0 - p.angle, on=SLEW, title="Deck crane: boom")}
+    moves = {SLEW: Move((0, 0, H + .4 * k), (0, 0, 1), "turn", lo - p.turn, hi - p.turn, title="Deck crane: slew"), BOOM: Move(tuple(pin), tuple(axis), "turn", 0.0 if p.lies else 4.0 - p.angle, 80.0 - p.angle, on=SLEW, title="Deck crane: boom"), **follow}
     return PL.trimmed(Model(S._joined([*out, *up]), lamps=red, moves=moves))
 
 

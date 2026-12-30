@@ -16,6 +16,7 @@ from mathutils import Matrix, Vector
 
 from ..core import boats as core
 from ..core.boats import bake, looks, spec as SP
+from ..core.boats.model import FOLLOWS
 from . import boat_pieces as pieces, build, lamps
 from .lamps import _N
 
@@ -234,10 +235,11 @@ def mesh(name, parts, all_lamps, at=(0, 0, 0)):
     return mesh_of(name, *bake.arrays(parts), all_lamps, at)
 
 
-def mesh_of(name, a, names, all_lamps, at=(0, 0, 0)):
-    """The same from ``bake.arrays``."""
+def mesh_of(name, a, names, all_lamps, at=(0, 0, 0), turn=None):
+    """The same from ``bake.arrays``; ``turn`` = the axes it is drawn in (a part that aims at another)."""
     from dataclasses import replace
-    me = build._new_mesh(name, a["V"] - np.asarray(at, "f4"), a["N"], a["T"])
+    V, N = a["V"] - np.asarray(at, "f4"), a["N"]
+    me = build._new_mesh(name, *((V, N) if turn is None else ((V @ turn).astype("f4"), (N @ turn).astype("f4"))), a["T"])
     me.materials.clear()
     have, slot = np.unique(a["mat"], return_inverse=True)
     for i in have:
@@ -382,10 +384,17 @@ def _put(scene, root, sp, level) -> None:
             if (ob.parent is None or PART in ob.parent or ob.parent == root) and ob.parent != up:
                 ob.parent = up
                 ob.matrix_parent_inverse = Matrix.Identity(4)
+        if w.move and w.move["how"] in FOLLOWS:                            # nobody moves these: they stand as they are drawn
+            ob.location = rest
+            ob.rotation_mode = "XYZ"
+            ob.rotation_euler = Matrix(np.eye(3) if w.turn is None else w.turn).to_euler()
         ob[REST] = tuple(rest)
         if w.unit is not None:
             pieces.show(ob, w.unit)
         made[w.part] = ob
+    for w in want:
+        if w.move:
+            pieces.follow(made[w.part], w, made)
     root[LEVEL] = level
     gone = [m for m in old if isinstance(m, bpy.types.Mesh) and m.users == 0]
     if gone:

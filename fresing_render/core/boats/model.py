@@ -7,7 +7,12 @@ from dataclasses import dataclass, field
 @dataclass(frozen=True)
 class Move:
     """A part that moves: about the line through ``at`` along ``axis`` (``how`` = "turn", degrees) or along it ("slide", metres), from ``lo``
-    to ``hi``; ``on`` = the part it rides on ("body" = the boat). ``free``: it goes round without end (propeller, radar)."""
+    to ``hi``; ``on`` = the part it rides on ("body" = the boat). ``free``: it goes round without end (propeller, radar).
+
+    Parts that follow by themselves (task 0890c round 3; worked out in ``pose.py``, in Blender plain constraints), ``to`` = the part they look at:
+    "fixed" rides along and nothing else (a pin others aim at) · "plumb" rides along but stays turned as ``to`` is (what hangs in a boom's head) ·
+    "aim" turns about ``at`` towards ``to`` (the rope round a wheel, a ram) · "reach" does so and is drawn out to end there (a bank of wires) ·
+    "under" slides along ``axis`` as ``on`` does, straight under ``to`` (a hook block: it keeps its height while the boom moves)."""
     at: tuple
     axis: tuple = (0, 0, 1)
     how: str = "turn"
@@ -16,6 +21,11 @@ class Move:
     on: str = "body"
     free: bool = False
     title: str = ""
+    to: str = ""
+    gap: float = 0.0                                        # "under": it never comes closer to ``to`` than this, m
+
+
+FOLLOWS = ("fixed", "plumb", "aim", "reach")                # nobody moves these by hand
 
 
 @dataclass

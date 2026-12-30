@@ -25,8 +25,9 @@ SHIP = {"shell": "hull", "belly": "under", "topside": "hull", "upper": "house", 
         "silver": "", "anthracite": "", "night_blue": "", "steel_blue": "", "tube_light": "",
         "workgear": "crane", "workpipe": "", "sand": "", "muddy": "",    # task 0890e2: a crane's paint where ropes and sand wear it, a pipe that sand runs through and that drags over the ground, wet sand, the brown water over it
         "box_brown": "", "box_blue": "", "box_sky": "", "box_green": "", "box_grey": "", "box_sand": "", "box_red": "", "box_white": "", "heap_sand": "", "heap_coal": "", "heap_stone": "", "gas_white": "", "heap_grain": "", "heap_ore": "",
-        "net": "", "room_lamp": "", "leg": "house", "leg_wet": "under", "deckbox": "hull"}
-FLAT = {"lining": ((.62, .60, .54), .55), "skin": ((.46, .26, .17), .55), "hair": ((.035, .022, .014), .7), "cloth": ((.018, .024, .045), .9), "shirt": ((.56, .60, .64), .85),
+        "net": "", "room_lamp": "", "leg": "house", "leg_wet": "under", "deckbox": "hull",
+        "wire": ""}                                                         # task 0890c round 3: a crane's steel rope, dark with grease
+FLAT = {"wire": ((.070, .068, .064), .40), "lining": ((.62, .60, .54), .55), "skin": ((.46, .26, .17), .55), "hair": ((.035, .022, .014), .7), "cloth": ((.018, .024, .045), .9), "shirt": ((.56, .60, .64), .85),
         "silver": ((.42, .43, .44), .28), "anthracite": ((.045, .047, .052), .25), "night_blue": ((.012, .030, .085), .25), "steel_blue": ((.075, .16, .27), .25),
         "box_brown": ((.165, .040, .022), .55), "box_blue": ((.012, .045, .15), .5), "box_sky": ((.07, .22, .38), .5), "box_green": ((.018, .11, .055), .55), "box_grey": ((.27, .28, .28), .5), "box_sand": ((.42, .32, .19), .55),
         "box_red": ((.33, .022, .016), .5), "box_white": ((.62, .63, .62), .45), "heap_sand": ((.36, .25, .13), .95), "heap_coal": ((.013, .013, .014), .7), "heap_stone": ((.20, .19, .18), .95), "gas_white": ((.66, .67, .65), .5), "heap_grain": ((.50, .33, .12), .9), "heap_ore": ((.16, .048, .026), .95)}       # what one sees through a bridge's glass

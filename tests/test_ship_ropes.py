@@ -1,132 +1,139 @@
-"""The ropes of a ship at a quay (task 0890b): from a bollard on deck, through an opening, to a bollard on the quay; none touches the ship anywhere else. And what one sees of
-her bridge, her boat and her crane."""
-import bpy  # noqa: F401  (mathutils)
+"""The cranes' ropes on a platform (task 0890c round 3; owner, 30 Dec 2026: "check how the cables run for the cranes"): from drum to hook without a gap, on their wheels, with the boom down, up and
+turned; what hangs stays plumb and level; Blender puts every part where our own sums say."""
+import math
+
 import numpy as np
 import pytest
 
-from fresing_render.core import boats as B
-from fresing_render.core.boats import mooring as MO, ship_frame as F, ship_lifeboat as LB
-from fresing_render.core.vehicles import kit
+bpy = pytest.importorskip("bpy")
 
-QUAY = 3.6
+from mathutils.bvhtree import BVHTree  # noqa: E402
 
+from fresing_render.core import boats as B  # noqa: E402
+from fresing_render.core.boats import pose, ship_frame as F  # noqa: E402
+from fresing_render.core.boats.ship_parts import crane_wires as CW  # noqa: E402
+from fresing_render.core.vehicles import kit  # noqa: E402
+from tests.test_ship_scene import app, scene  # noqa: E402, F401
 
-def _at_the_quay(side=1, level="near", **kw):
-    L = F.FRAME.layout(B.new(B.design(kw["design"]).kind if "design" in kw else "heavy", **kw))
-    h = L.hull_put
-    m = F.joined(L, level)
-    X = [L.form.stern - 12 + 24 * i for i in range(int(L.length / 24) + 5)]
-    return L, m, h.module.fairleads(h.v), MO.ropes(L.form, h.module.fairleads(h.v), m, (side * (L.beam / 2 + 4.1), QUAY), X, side)
+RING = 12                                                               # the points of a rope's round, each twice (its faces are flat)
 
 
-def _apart(P, tri):
-    """From points to triangles by brute force: against the sampled triangles, another way than ``mooring.distance`` goes."""
-    u = np.array([(a, b) for a in np.linspace(0, 1, 9) for b in np.linspace(0, 1, 9) if a + b <= 1])
-    S = tri[:, 0, None] + u[None, :, :1] * (tri[:, 1] - tri[:, 0])[:, None] + u[None, :, 1:] * (tri[:, 2] - tri[:, 0])[:, None]
-    S = S.reshape(-1, 3)
-    return min(float(np.linalg.norm(S - p, axis=1).min()) for p in P)
+def _cranes(design, **own):
+    L = F.FRAME.layout(B.new("platform", design=design, **own))
+    assert not L.clashes
+    return [p for p in L.puts if p.module.id in ("offshore_crane", "post_crane")]
 
 
-@pytest.mark.parametrize("own", [{"design": "heavy_transport", "length": n} for n in (142, 159, 173, 190, 217, 240, 265, 288)] + [{"design": "heavy_transport_open", "length": n} for n in (222, 250, 275, 299)]
-                         + [{"design": "hopper_dredger", "length": n} for n in (72, 92.1, 128, 201, 225)], ids=lambda o: f"{o['design'][15:] or o['design'][:6]}{o['length']}")
-@pytest.mark.parametrize("side", (1, -1))
-def test_no_rope_touches_the_ship_but_in_its_opening(own, side):
-    L, m, leads, got = _at_the_quay(side, **own)
-    assert len(got) >= 4, "too few ropes"
-    ends = [r.lead.at[0] for r in got]
-    assert max(ends) > .2 * L.length and min(ends) < -.15 * L.length            # some at the bow, some at the stern
-    for r in got:
-        o, d, n = (np.array(q, float) for q in (r.lead.at, r.lead.along, r.lead.out))
-        k = int(np.argmin(np.linalg.norm(r.path - o, axis=1)))
-        assert np.linalg.norm(r.path[k] - o) < 1e-6, "not through the middle of its opening"
-        assert abs(np.hypot(*(r.path[0] - r.post[:3])[:2]) - r.post[4] - MO.R) < 1e-6 and r.post[2] < r.path[0][2] < r.post[2] + r.post[3], "not fast on its bollard"
-        assert abs(r.path[-1][1]) > L.beam / 2 + 3 and abs(r.path[-1][2] - QUAY) < 1e-6
-        straight = r.path[k + 1] + (r.path[-1] - r.path[k + 1]) * np.linspace(0, 1, len(r.path) - k - 1)[:, None]
-        sag = (straight - r.path[k + 1:])[:, 2].max()
-        long = np.linalg.norm(r.path[-1] - r.path[k + 1])                       # (a share of its length: a short rope hangs through less)
-        assert .02 * long < sag < min(2.5, .05 * long), (sag, long)
-        Q = MO._along(r.path, .1)
-        w = Q - o
-        inside = (np.abs(w @ n) < .45) & (np.abs(w @ d) < max(r.lead.free, r.lead.wide / 2) + .25)
-        fast = np.hypot(Q[:, 0] - r.post[0], Q[:, 1] - r.post[1]) < r.post[4] + MO.R + .30
-        Q = Q[~inside & ~fast]
-        hull = MO.near([p for p in m.parts if not p.name.startswith("LAMP")], Q.min(0) - .5, Q.max(0) + .5)
-        assert MO.distance(Q, hull).min() > 2 * MO.R, (r.lead.at, "nearer than its own thickness")
-
-
-def test_the_distance_is_measured_right():
-    rng = np.random.default_rng(3)
-    for _ in range(20):
-        t, p = rng.uniform(-1, 1, (6, 3, 3)), rng.uniform(-1.4, 1.4, (1, 3))
-        a, b = float(MO.distance(p, t)[0]), _apart(p, t)
-        assert a <= b + 1e-9 and b - a < .15
-
-
-def test_a_rope_that_would_cut_the_plate_is_not_given():
-    """The opening closed: no rope runs through the plate beside it."""
-    L, m, leads, got = _at_the_quay(design="heavy_transport", length=217)
-    lead = next(r.lead for r in got if r.lead.at[2] > 15)
-    wall = kit.rbox("PLATE", "hull", (3.0, 3.0, 3.0), tuple(np.array(lead.at) + np.array(lead.out) * 1.9), 0, 0)
-    X = [L.form.stern - 12 + 24 * i for i in range(14)]
-    again = MO.ropes(L.form, leads, type(m)([*m.parts, wall], many=m.many), (L.beam / 2 + 4.1, QUAY), X)
-    assert all(r.lead.at != lead.at for r in again)
-
-
-def test_ropes_hold_close_by_too():
-    _L, m, _leads, got = _at_the_quay(design="heavy_transport", length=217, level="close")
-    for r in got:
-        assert MO.clear(r.path, r.lead, r.post, m.parts) > .04, r.lead.at
-
-
-def test_a_lifeboat_has_what_a_real_one_has():
+def _ropes(p):
+    """(numbers, raw parts, moves with the crane's own two)"""
+    from fresing_render.core.boats.ship_parts import offshore_crane as O, semi_deck as D
+    great = p.module.id == "offshore_crane"
+    v = p.v.at("close", False)
+    q = (O.plan if great else D.post)(v)
     with kit.at_level("close"):
-        P = LB.boat()
-    names = {p.name for p in P}
-    assert {"LIFEBOAT HATCH", "LIFEBOAT WINDOW", "LIFEBOAT CABIN", "LIFEBOAT RAIL", "LIFEBOAT LINE", "LIFEBOAT RUDDER", "NOZZLE", "LIFEBOAT HOOK", "LIFEBOAT TAPE", "LIFEBOAT NUMBER"} <= names
-    V = np.concatenate([p.V for p in P if p.name == "LIFEBOAT"])
-    assert abs(V[:, 1].min() + V[:, 1].max()) < .01 and 2.4 < np.ptp(V[:, 1]) < 2.8
-    body = LB.Body(8.2)                                                  # what is laid on it lies on it
-    for p in P:
-        if p.name in ("LIFEBOAT TAPE", "LIFEBOAT HATCH"):
-            x, y, z = p.V.T
-            q = np.degrees(np.arctan2(np.abs(y), z - LB.GUNWALE))
-            near = min(np.linalg.norm(body.at(np.full(181, x[0]), np.linspace(0, 180, 181)) * [1, np.sign(y[0]), 1] - p.V[0], axis=1))
-            assert near < .08, (p.name, near, q[0])
+        parts, moves = (CW.great if great else CW.small)(q)
+    from fresing_render.core.boats.model import Move
+    moves = {CW.SLEW: Move((0, 0, 0)), CW.BOOM: Move(tuple(q.pin), (0, -1.0, 0), on=CW.SLEW), **moves}
+    return q, parts, moves
 
 
-@pytest.mark.parametrize("own", [{"design": "heavy_transport", "length": 217}, {"design": "heavy_transport_open", "length": 275}], ids=("fore", "open"))
-def test_the_bridge_is_not_empty(own):
-    m = F.joined(F.FRAME.layout(B.new("heavy", **own)), "close")
-    names = [p.name for p in m.parts]
-    for n in ("CONSOLE", "SCREEN", "CHAIR", "WHEEL", "CHART TABLE", "CEILING LAMP", "BLIND", "DESK LID"):
-        assert any(q.startswith(n) for q in names), n
-    assert sum(len(P) for i, _own, P in m.many if i == "person") == 2
-    assert {p.mat for p in m.parts if p.name == "SCREEN"} == {"display"} and all(p.mat in ("ceiling_lamp",) for p in m.parts if p.name == "CEILING LAMP")
+def _ends(p):
+    return p.V[:RING].mean(0), p.V[-RING:].mean(0), float(np.linalg.norm(p.V[0] - p.V[:RING].mean(0)))
 
 
-@pytest.mark.parametrize("module", ("bow_house", "casing"))
-def test_no_two_walls_lie_in_one_plane(module):
-    """Two faces on top of each other come out black (the top of the house under the bridge's deck did)."""
-    from mathutils import Vector
-    from mathutils.bvhtree import BVHTree
-    p = next(p for p in F.FRAME.layout(B.new("heavy", design="heavy_transport", length=217)).pieces() if p.module.id == module)
-    with kit.at_level("close"):
-        P = [q for q in p.module.make(p.v.at("close", False)).parts if q.name in ("HOUSE", "DECK", "DECK EDGE", "PARAPET", "PARAPET CAP", "STRINGER", "COAMING", "EYEBROW", "BRIDGE ROOF", "WING GIRDER", "TOWER RIB")]
-    V, o = np.concatenate([q.V for q in P]), np.cumsum([0, *[len(q.V) for q in P]])
-    T, who = np.concatenate([q.T + k for q, k in zip(P, o)]), np.repeat(np.arange(len(P)), [len(q.T) for q in P])
-    a, b, c = (V[T[:, i]] for i in range(3))
-    n = np.cross(b - a, c - a)
-    A = np.linalg.norm(n, axis=1) / 2
-    n /= np.maximum(1e-12, 2 * A)[:, None]
-    tree, rng, bad = BVHTree.FromPolygons(V.tolist(), T.tolist()), np.random.default_rng(1), {}
-    for t in np.flatnonzero(A > .05):
-        for _ in range(4):
-            u, v = sorted(rng.random(2))
-            x = a[t] * u + b[t] * (v - u) + c[t] * (1 - v)
-            if x[2] < .05:
-                continue
-            for _co, _n, i, _d in tree.find_nearest_range(Vector(x), .001):
-                if who[i] != who[t] and n[i] @ n[t] > .999:
-                    k = tuple(sorted((P[who[i]].name, P[who[t]].name)))
-                    bad[k] = bad.get(k, 0) + 1
-    assert max(bad.values(), default=0) < 6, bad
+@pytest.mark.parametrize("design, length", [("crane_platform", 201.6), ("crane_platform", 137), ("drill_platform", 112), ("living_platform", 106)])
+def test_every_rope_goes_on_without_a_gap_whatever_the_boom_does(design, length):
+    for p in {q.module.id: q for q in _cranes(design, length=length)}.values():
+        q, parts, moves = _ropes(p)
+        for angle in np.linspace(max(q.angle, 4), 80, 6) if q.lies else (4, 22, 45, 62, 80):
+            P = pose.places(moves, {CW.BOOM: angle - q.angle, CW.SLEW: 40})
+            now = [r.moved(*P[r.node]) for r in parts]
+            ropes = [r for r in now if r.name in ("CRANE WIRE", "CRANE STAY WIRE")]
+            hold = [r for r in now if r.name in ("CRANE ROPE DRUM", "WIRE SOCKET", "CRANE HOOK BALL", "CRANE SWIVEL")]
+            C, own = [], []
+            for k, r in enumerate(ropes):
+                M = r.V.reshape(-1, RING, 3).mean(1)
+                C.append(np.concatenate([M[:-1] + (M[1:] - M[:-1]) * t for t in (0, .5, 1)]))
+                own += [k] * len(C[-1])
+            C, own = np.concatenate(C), np.array(own)
+            H = np.concatenate([r.V for r in hold])
+            W = [r for r in now if "SHEAVE" in r.name]                 # (what lies round a wheel may end in its groove: it is as long as the boom's whole way needs)
+            o = np.cumsum([0] + [len(r.V) for r in W])
+            groove = BVHTree.FromPolygons(np.concatenate([r.V for r in W]).tolist(), np.concatenate([r.T + i for r, i in zip(W, o)]).tolist())
+            for k, r in enumerate(ropes):
+                a, b, t = _ends(r)
+                for e in (a, b):
+                    d = min(np.linalg.norm(C[own != k] - e, axis=1).min() - t, np.linalg.norm(H - e, axis=1).min() - 1.6 * q.k ** .5 * .1)
+                    if len(r.V) > 2 * RING:
+                        d = min(d, groove.find_nearest(e.tolist())[3] - t)
+                    assert d < max(1.2 * t, .05), (p.module.id, angle, r.name, r.node, e.round(2), round(float(d), 3))
+
+
+@pytest.mark.parametrize("own", [{"lifted": 80, "carries": "module"}, {"lifted": 45, "carries": "module", "turned": 90}, {}])
+def test_what_hangs_stays_plumb_and_level_and_out_of_the_deck(own):
+    p = next(q for q in _cranes("crane_platform", length=201.6, cranes=[["offshore_crane", {"stand": "port", "tower": "yes" if not own else "no", **own}]]) if q.module.id == "offshore_crane")
+    with kit.at_level("near"):
+        m = F.model_of(p, "near")
+    b = m.moves[CW.BOOM]
+    for v in np.linspace(b.lo, b.hi, 7):
+        P = pose.places(m.moves, {CW.BOOM: v})
+        for n in ("crane_main", "crane_aux", "crane_whip"):
+            assert np.allclose(P[n][0], np.eye(3), atol=1e-9), n        # neither tilted nor turned
+            top = P[n + "_top"][0] @ m.moves[n + "_top"].at + P[n + "_top"][1]
+            at = P[n][0] @ m.moves[n].at + P[n][1]
+            assert np.allclose(top[:2], at[:2], atol=1e-6) and top[2] - at[2] > .5, n
+        low = min((q.V @ P[q.node][0].T + P[q.node][1])[:, 2].min() for q in m.parts if q.node == "crane_main")
+        assert low > 1.0, (v, low)
+
+
+def _seen(scene, root):  # noqa: F811
+    from fresing_render.blender import boats as BB
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    out = {}
+    for o in BB._own(root)[0]:
+        if o.type == "MESH" and len(o.data.vertices) and not o[BB.PART].startswith("many"):
+            V = np.empty(3 * len(o.data.vertices), "f4")
+            o.data.vertices.foreach_get("co", V)
+            M = np.array(o.evaluated_get(dg).matrix_world)
+            out[o[BB.PART]] = V.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]
+    return out
+
+
+@pytest.mark.parametrize("design, cranes", [("crane_platform", [["offshore_crane", {"stand": "port", "lifted": 60, "turned": 90, "carries": "module"}], ["offshore_crane", {"stand": "starboard"}]]), ("drill_platform", None), ("living_platform", None)])
+def test_blender_puts_every_part_where_the_sums_say(scene, design, cranes):  # noqa: F811
+    from mathutils import Matrix
+    from fresing_render.blender import boats as BB
+    from fresing_render.core.boats import bake
+    sp = B.new("platform", design=design, **({"cranes": cranes} if cranes else {}))
+    root = BB.add(scene, sp, at=(30, -12, 1), heading=.4, level="light", lights=False)
+    root.rotation_euler = (.03, .02, .4)
+    m = F.joined(F.FRAME.layout(sp), "light")
+    have = {o[BB.PART]: o for o in BB._own(root)[0]}
+    assert set(m.moves) <= set(have)
+    values = {}
+    for n, q in m.moves.items():
+        if n.startswith("crane_slew"):
+            values[n] = .3 * q.lo + .1 * q.hi
+        elif n.startswith("crane_boom"):
+            values[n] = .75 * q.hi
+        elif n.startswith(("crane_main", "crane_aux", "crane_whip")) and q.how in ("slide", "under"):
+            values[n] = -3.0
+    for n, v in values.items():
+        q = m.moves[n]
+        have[n].matrix_basis = have[n].matrix_basis @ (Matrix.Rotation(math.radians(v), 4, q.axis) if q.how == "turn" else Matrix.Translation(np.array(q.axis) * v))
+    seen = _seen(scene, root)
+    W = np.array(root.matrix_world)
+    P = pose.places(m.moves, values)
+    del bake
+    done = 0
+    for n in m.moves:
+        mine = [p for p in m.parts if p.node == n]
+        if not mine or n not in seen:
+            continue
+        V = np.concatenate([p.V for p in mine]) @ P[n][0].T + P[n][1]
+        V = V @ W[:3, :3].T + W[:3, 3]
+        for f in (np.min, np.max, np.mean):
+            assert np.allclose(f(V, 0), f(seen[n], 0), atol=.02), (n, f.__name__, f(V, 0), f(seen[n], 0))
+        done += 1
+    assert done > 15
