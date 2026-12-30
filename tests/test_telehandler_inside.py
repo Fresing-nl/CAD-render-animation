@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 import machine_hits as TS
 from test_machine_hose_ends import loose
+from test_machine_round2_tester import cut
 from test_machine_telescopes import SITE, TT, TURNING, lay
 
 from fresing_render.core.vehicles import machine_frame as F, modular as M
@@ -173,3 +174,19 @@ def test_the_lifting_cylinder_lies_under_the_boom(i):
                 elif p.name == "BOOM":
                     floor.append(float((p.V @ up).min()))
     assert max(top)[0] < min(floor) - .004, max(top)
+
+
+@pytest.mark.parametrize("i, level", [("site_17m", "close"), ("rotating_30m", "near")])
+def test_no_closed_piece_is_inside_out(i, level):
+    """The lever's rubber boot showed its inside (found by the round's tester on another machine)."""
+    bad = {}
+    for pc in lay(i).pieces():
+        for p in M.placed(M.model_of(pc, level, False, F.BUDGET), pc).parts:
+            for v, t in cut(p.V, p.T) if len(p.T) else ():
+                k, e = len(v), np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]])
+                if np.array_equal(np.unique(e[:, 0] * k + e[:, 1]), np.unique(e[:, 1] * k + e[:, 0])):
+                    B = v[t] - v.mean(0)
+                    vol = float(np.einsum("ij,ij->i", np.cross(B[:, 0], B[:, 1]), B[:, 2]).sum() / 6)
+                    if vol < -1e-9:
+                        bad[p.name] = round(vol * 1e6, 1)
+    assert not bad, bad
