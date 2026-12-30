@@ -143,11 +143,15 @@ def homes(style, half=70.0, sides=(1, -1)):
     return s.buildings, wide, pave, soft
 
 
+CLOSE = 0.0                                   # --close: up to how many metres from the camera a house is drawn for 1 m
+
+
 def level_of(b, eye, near=16.0, far=70.0):
     """Which level a building gets from here."""
+    from fresing_render.blender import buildings as BL
     from fresing_render.core import building as B
     d = min(math.dist(eye[:2], q) for o in B.outline(b) for q in o)
-    return "full" if d < near else "light" if d < far else "block"
+    return BL.level_at(d, CLOSE, near, far)
 
 
 def do_street(sc, style, eye, near=16.0, far=90.0):
@@ -173,7 +177,7 @@ def one(kind, number, style, level="full", at=(0, 0), turn=0.0, **fixed):
     from fresing_render.core import building_gen as G
     b = G.make(kind, number, style=style, fixed=fixed or None)
     b.at, b.turn = list(at), turn
-    BL.add(b, level, f"Building {kind} {style} {number}")
+    BL.add(b, "close" if CLOSE and level == "full" else level, f"Building {kind} {style} {number}")
     return b
 
 
@@ -302,7 +306,9 @@ if __name__ == "__main__":
     ap.add_argument("--out", required=True)
     ap.add_argument("--scale", type=float, default=1.0)
     ap.add_argument("--samples", type=int, default=64)
+    ap.add_argument("--close", type=float, default=0.0, metavar="METRES", help="houses up to so far from the camera at the level close; single houses too")
     a = ap.parse_args()
+    CLOSE = a.close
     os.makedirs(a.out, exist_ok=True)
     if a.names == ["measure"]:
         measure(a)

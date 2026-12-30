@@ -10,7 +10,7 @@ import math
 
 from .. import building as B
 from .. import building_shape as S
-from . import FULL, LIGHT, STEP, WHAT
+from . import CLOSE, FULL, LIGHT, STEP, WHAT
 from .mesh import Mesh
 
 FOOT = 0.3                                       # m: how far a wall goes into the ground
@@ -38,6 +38,7 @@ class Shell:
         self.foot = p.base - (.05 if p.on else p.base + FOOT)
         self.c = S.centre(p.outline)
         self.full = self.level >= FULL
+        self.close = self.level >= CLOSE
         self.near = self.level >= LIGHT
         self.run = []                            # where the wall's pattern starts, so it goes on round the corners
         k = 0

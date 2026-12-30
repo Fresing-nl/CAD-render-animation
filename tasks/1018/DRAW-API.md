@@ -6,7 +6,7 @@
 
 ```python
 from fresing_render.core import building_draw as D
-d = D.draw(b, "full")                    # "block" far away · "light" across the street · "full" from 3 m on
+d = D.draw(b, "full")                    # "block" far away · "light" across the street · "full" from 3 m on · "close" from 1 m on
 d.mesh, d.puts                           # its own faces (a Pack) · the pieces it shares ([Put])
 d.whole()                                # both as one Pack: V (corners x y z), N (corners a face), look (per face, into looks), UV …
 d.place(tag)                             # ("main/0/2/1", "glass"): the place of the building a face belongs to, and what it is
@@ -14,11 +14,11 @@ d.said                                   # sentences: a word of the style nobody
 
 from fresing_render.blender import buildings as BL
 BL.add(b, "full")                        # objects at b.at / b.turn / b.level: [its mesh, its shared pieces]
-BL.street(list_of_buildings, "light")    # or level=lambda b: "full" if near(b) else "light"
+BL.street(list_of_buildings, "light")    # or level=lambda b: BL.level_at(metres_to(b), close=6)
 BL.place(ob, face_index)                 # as d.place, for a face of the object (or a point of its pieces)
 ```
 
-- **The three levels have the same outline and the same places.** Most triangles: `MOST` (200 / 4,000 / 60,000). Too many? The
+- **The four levels have the same outline and the same places.** Most triangles: `MOST` (200 / 4,000 / 60,000). Too many? The
   drawing leaves out by itself: at *full* the upper storeys get the *light* windows, at *light* lintels, sills and the bars of railings
   go first (the bars become a look on a sheet, `panel bars`), then stone round the windows, then what people added; at *block* frames and
   shutters, then the windows of a front become one sheet with the windows drawn on it (look field `grid`). A building of more than 53
@@ -38,6 +38,7 @@ BL.place(ob, face_index)                 # as d.place, for a face of the object 
 | `core/building_pieces/mesh.py` | `Mesh`: face, box, slab, plank, tube, lathe, ring; `Pack` |
 | `…/shell.py` | a part's walls: corners, runs round a corner (`sweep`, `strip`), walls with holes |
 | `…/roofs.py`, `edges.py` | roofs, gables, dormers, chimneys · eaves, gutters, bands, corners, timber |
+| `…/awnings.py`, `shops.py` | sunshades · shop windows (cut out of `around.py` and `windows.py` for 1018m) |
 | `…/windows.py doors.py around.py balconies.py boxes.py shutters.py` | the openings, one file a family |
 | `…/gb.py` | what only the British thirties have – the example of a style's own file (written from this note alone) |
 | `…/life.py fences.py` | what people add · what stands along the street |
@@ -82,6 +83,19 @@ flat roof) – the same call with 1018i's list, a piece `life/<its word>` each, 
 
 **Rules every piece keeps:** no two faces in one plane on the same spot (stand 3 mm off); nothing open that can be seen into; light
 level: a window about 25 triangles, no bevels; full level: a window under 1,200.
+
+## 3a. The level "close" (1018j – n)
+
+- **`op.close`** in an opening's piece or a piece of its own, **`sh.close`** in a wall's, roof's or chimney's, `house.close` elsewhere. `op.full` is
+  true there as well: a piece that knows nothing of close draws what it draws at full. So: `if op.close: … elif op.full: … else: …`.
+- **Block, light and full stay to the triangle what they are:** `~/venv/bin/python tools/building_same.py --write` before you begin, and without
+  `--write` after every change (every kind in every style, about 20 s).
+- **Limits:** a house 400,000 triangles in its own mesh, shared pieces not counted (`MOST[CLOSE]`); above that the upper storeys go back to full, at last the
+  whole house. One shared piece 40,000 (`SHARED_MOST`); a heavier one is drawn as at full and says so in `Drawn.said` (the tests want `said` empty).
+- **Put in `op.shared` what can be shared,** or 400,000 is soon gone. A piece that comes out the same at close and full is one mesh for both by itself.
+- An arched head has `op.arc` corners (`ARC`: 6 · 12 · 24): use it for whatever lies round the arch, or slits open beside the hole.
+- Pictures: `tools/building_picture.py <names> --out <folder> --close 6` (houses up to 6 m from the camera at close, single houses too).
+- What one file uses of another by name (`around._wide`, `windows.glazing`, `balconies.railing`) keeps its name and its arguments.
 
 ## 4. Traps
 

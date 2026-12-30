@@ -31,12 +31,12 @@ def test_every_kind_at_every_level(style):
     for n, kind in enumerate(K.KINDS):
         b = G.make(kind, n, style=style)
         before = copy.deepcopy(b)
-        for level in ("block", "light", "full"):
+        for level in D.LEVELS:
             d = D.draw(b, level)
             most = D.MOST[D.LEVELS[level]]
             if level == "light":
                 most = max(most, D.WINDOW * windows(b))
-            assert 10 < d.triangles() <= most, (kind, level, d.triangles())
+            assert 10 < (d.mesh if level == "close" else d).triangles() <= most, (kind, level, d.triangles())
             assert not d.said, (kind, level, d.said)
             w = d.whole()
             assert np.isfinite(w.V).all() and np.isfinite(w.UV).all() and len(w.UV) == len(w.V) == w.N.sum()
@@ -71,8 +71,8 @@ def back_faces(b, level, rays=900):
 @pytest.mark.parametrize("style, kinds", (("nl_thirties", ("row", "farm", "school")), ("it_old_town", ("row", "church", "flats")),
                                           ("gb_thirties", ("semi", "detached", "shop")), ("plain", ("station", "barn", "office"))))
 def test_closed_and_the_right_way_round(style, kinds):
-    bad = [x for kind in kinds for level in ("block", "light", "full") for x in back_faces(G.make(kind, 6, style=style), level)]
-    assert len(bad) <= 9 * .9 * 3, bad                                   # of 8,100 rays: a ray through a seam now and then
+    bad = [x for kind in kinds for level in D.LEVELS for x in back_faces(G.make(kind, 6, style=style), level)]
+    assert len(bad) <= 12 * .9 * 3, bad                                  # of 10,800 rays: a ray through a seam now and then
 
 
 def test_every_opening_is_drawn_where_it_is():
@@ -207,3 +207,58 @@ def B_slot(b, slot) -> bool:
 def test_a_drawing_is_plain_numbers():
     d = D.draw(G.make("semi", 2, style="gb_thirties"), "light")
     json.dumps([d.slots, sorted(d.said), [list(p.at) for p in d.puts], [float(p.own) for p in d.puts]])
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# the fourth level: 1 m away
+# ----------------------------------------------------------------------------------------------------------------------
+
+def test_close_has_the_places_of_full_and_shares_its_pieces():
+    b = G.make("row", 24, style="nl_thirties")
+    full, close = D.draw(b, "full"), D.draw(b, "close")
+    assert close.level == D.CLOSE and full.slots == close.slots and not close.said
+    assert {p.key for p in close.puts} & {p.key for p in full.puts}                    # one mesh for both
+
+
+@pytest.fixture
+def piece(monkeypatch):
+    """A piece of a test: ``piece(name, fn)``."""
+    P.pieces()
+    monkeypatch.setattr(P, "_kept", {})
+    return lambda name, fn: monkeypatch.setitem(P._found, name, fn)
+
+
+def test_a_piece_draws_more_at_close_and_only_there(piece):
+    def peg(op):
+        op.shared.box(0, 1, 0, 1, 0, 1, ("frame", "iron black"))
+        if op.close:
+            op.shared.box(2, 3, 0, 1, 0, 1, ("frame", "iron black"))
+    piece("life/test peg", peg)
+    got = {lv: P.single("life/test peg", level=lv) for lv in (D.LIGHT, D.FULL, D.CLOSE)}
+    assert got[D.CLOSE][1].shared.triangles() == 2 * got[D.FULL][1].shared.triangles()
+    assert len({k for k, _p in got.values()}) == 3
+    assert P.single("life/test peg", level=D.CLOSE)[0] == got[D.CLOSE][0]
+
+
+def test_a_piece_too_heavy_for_close_is_the_full_one_and_says_so(piece):
+    def heavy(op):
+        for k in range(D.SHARED_MOST // 12 + 1 if op.close else 1):
+            op.shared.box(k, k + .5, 0, 1, 0, 1, ("frame", "iron black"))
+    piece("life/test heavy", heavy)
+    for _ in range(2):
+        got = P.single("life/test heavy", level=D.CLOSE)[1]
+        assert got.shared.triangles() == P.single("life/test heavy")[1].shared.triangles()
+        assert "test heavy" in " ".join(got.said) and not P.single("life/test heavy")[1].said
+
+
+def test_a_house_too_heavy_for_close_falls_back(monkeypatch):
+    b = G.make("row", 24, style="nl_thirties")
+    monkeypatch.setitem(D.MOST, D.CLOSE, 100)
+    d = D.draw(b, "close")
+    assert d.level == D.FULL and d.triangles() == D.draw(b, "full").triangles()
+
+
+def test_the_level_for_a_distance():
+    from fresing_render.blender import buildings as BL
+    assert [BL.level_at(m, close=6) for m in (1, 6, 40, 200)] == ["close", "full", "light", "block"]
+    assert BL.level_at(1) == "full"
