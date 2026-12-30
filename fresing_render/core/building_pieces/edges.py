@@ -89,7 +89,7 @@ def e_gutter(sh, c, i, E, ze, left, right, look=GUTTER) -> None:
         c.gutter[i] = (o, z - r)
     if not sh.near:
         return
-    if RP.close(sh):
+    if sh.close:
         RP.gutter(sh, i, E, o, z, left, right, look)
         return
     if sh.full:
@@ -144,7 +144,7 @@ def e_box(sh, c, i, E, ze, left, right) -> None:
         sh.sweep(i, prof[:5], BOARD, left=left, right=right, closed=False)
         sh.sweep(i, prof[4:], LEAD, left=left, right=right, closed=False)
     _ends(sh, i, [*prof, (0.0, zt - .09 if sh.full else zt)], left, right, BOARD)
-    if RP.close(sh):
+    if sh.close:
         RP.box_details(sh, c, i, E, o, zt, zb)
 
 
@@ -160,7 +160,7 @@ def e_cornice(sh, c, i, E, ze, left, right) -> None:
     l2, r2 = (left if left == "mitre" else min(left, .06)), (right if right == "mitre" else min(right, .06))
     sh.tag("eaves", sh.p.id)
     _moulding(sh, i, o, zt, h, l2, r2)
-    if RP.close(sh):
+    if sh.close:
         e_gutter(sh, c, i, o, zt - c.lift, l2, r2)
 
 
@@ -273,7 +273,7 @@ def downpipes(sh, c, blocked) -> None:
         L = sh.n[i]
         if L < 2.2 or sh.role[i] in ("party", "joint"):
             continue
-        if RP.close(sh):
+        if sh.close:
             x = RP.outlet(sh, i)
             if x is not None:
                 sh.tag("downpipe", f"{sh.p.id}/{i}")

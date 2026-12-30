@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import math
 
-from . import FULL
 from .mesh import Mesh
 from .shell import free
 
@@ -14,10 +13,6 @@ RUST = ("gutter", "iron #724832")
 GUTTER = ("gutter", "{gutter}")
 STONE = ("sill", "stone grey")
 CAPS = (True, True)
-
-
-def close(sh):
-    return getattr(sh, "close", False) or getattr(sh.house, "close", False) or sh.level > FULL
 
 
 def old(sh):
