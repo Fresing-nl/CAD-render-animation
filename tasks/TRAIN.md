@@ -9,12 +9,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0994g · task/0994gh-notice · 45e7b83f3abd94d54f357d0018a35281689d3f93 · run 52612461804 · no version · queued 29 Dec 23:35
-task 0989 · task/0989-places-three · 1d93c5a0267575f383337995f7b898610c441c4a · run 52616098148 · queued 29 Dec 23:47
-task 1000b · task/1000b-parts-list-counts · 04e3a94be816dc7df0980ab430c3372a4f90fae7 · run 52618843917 · queued 29 Dec 23:48
-task 1000c · task/1000c-what-the-customer-gets · 794f883748c4200987e1e2ea334629d05bb95bec · run 52618614568 · queued 29 Dec 23:48
-task 0999b · claude/affectionate-franklin-ifbdcm · 30d11f12733b75685fcf3886f4c82deb9ceebe6c · run 52611822480 · queued 29 Dec 23:48
-task 0888d · claude/affectionate-franklin-0agikk · 8abc1dea2014fbf8d25bd4832b39c1e13f9b1696 · run 52618794759 · queued 29 Dec 23:54
 task 0990a · claude/nice-ritchie-6jqam1 · 9cee954959b5c24d96054fecee607c62ec2d9f18 · run 52627876007 · queued 29 Dec 23:55
 task 1003 · task/1003-steady-stress-test · 98bc810e4c598e1f85e80b6c479d12d1fbed91ae · run 52634248249 · no version · queued 30 Dec 01:17
 task 1000d · task/1000d-size-with-load · 875c992d9b11478800bec814bdec87f8c0929545 · run 52618717656 · queued 30 Dec 01:49
@@ -30,21 +24,19 @@ task 0890e2 · claude/relaxed-lovelace-22gc93 · 188856f1c3578337c4cdec7d4d08067
 task 0892b · claude/focused-volta-1xodbn · 1d4f41cbab7e96ff170fd51ef2487feb64b08871 · run 52655162689 · queued 30 Dec 03:02
 task 0657e · claude/zealous-maxwell-enivmg · 3da862a88c93ebd0d957c5f32d143cb7ebd69e0e · run 52656913430 · queued 30 Dec 03:06
 task 0850a · claude/elegant-hypatia-8rd6o6 · c8e1f4885b2433283828ae23f4579d842346c1b8 · run 52653782406 · no version · queued 30 Dec 03:10
+task 0894e · claude/funny-gates-heschy · 4b335244423619a3287ed8b5a279b36a21b36514 · run 52662985338 · queued 30 Dec 04:05
 
 ## On the train
 
-train 0.2.730 · train/0.2.730 · b45187a9b910dbc039d01f83090fe0c6bc446d31 · tasks 0983, 0949b, 0838c, 0855a, 0994c, 0994e · started 30 Dec 03:19
-task 0983 · claude/pensive-bohr-htymfd · bc32450ecb437e72f7f12f08938bec444309d10a · run 52652818722 · queued 29 Dec 22:53
-task 0949b · claude/ecstatic-meitner-fzll8g · f2efd49a114ef9d591007cd603e69c0cc4b1be15 · run 52608124813 · queued 29 Dec 23:03
-task 0838c · claude/optimistic-dirac-nyyi2f · 9ba6ff2c20b7b2bd7bb3d9fdb75aad137e4ee57d · run 52603002780 · queued 29 Dec 23:05
-task 0855a · claude/blissful-faraday-p2qj9g · 6bcc5bc266ad54efa92b2d0e106d00fcad697b51 · run 52603921716 · queued 29 Dec 23:12
-task 0994c · task/0994cd-notice · f61e90f5cadc04f92dbbe33dab5567f77a11062e · run 52612245439 · no version · queued 29 Dec 23:34
-task 0994e · task/0994ef-notice · 43946686761d59297168215c7b59d5b13790d8a5 · run 52612252855 · no version · queued 29 Dec 23:34
+train 0.2.731 · train/0.2.731 · 065e782e9a8ad9ef3e2de62fe6a3fb8affcab05e · tasks 0994g, 1000b, 1000c, 0999b, 0888d · started 30 Dec 04:02
+task 0994g · task/0994gh-notice · 45e7b83f3abd94d54f357d0018a35281689d3f93 · run 52612461804 · no version · queued 29 Dec 23:35
+task 1000b · task/1000b-parts-list-counts · 04e3a94be816dc7df0980ab430c3372a4f90fae7 · run 52618843917 · queued 29 Dec 23:48
+task 1000c · task/1000c-what-the-customer-gets · 794f883748c4200987e1e2ea334629d05bb95bec · run 52618614568 · queued 29 Dec 23:48
+task 0999b · claude/affectionate-franklin-ifbdcm · 30d11f12733b75685fcf3886f4c82deb9ceebe6c · run 52611822480 · queued 29 Dec 23:48
+task 0888d · claude/affectionate-franklin-0agikk · 8abc1dea2014fbf8d25bd4832b39c1e13f9b1696 · run 52618794759 · queued 29 Dec 23:54
 
 ## Left the train
 
-- 29 Dec 04:53 task 0870d sent back: a conflict with main in tools/ci_layout.py – merge main into your branch, push, queue again
-- 29 Dec 04:53 task 0944 waits for the next train: a conflict with task(s) 0935, 0943 in docs/COMPANY-USE.md, fresing_render/licenses/COMPANY-USE.md, which are not on main yet
 - 29 Dec 05:27 train 0.2.712 landed on main: tasks 0935, 0943, 0937 (8f5c90b)
 - 29 Dec 05:29 task 0944 sent back: a conflict with main in docs/COMPANY-USE.md, fresing_render/licenses/COMPANY-USE.md – merge main into your branch, push, queue again
 - 29 Dec 05:47 train 0.2.713 landed on main: tasks 0883m (4a96629)
@@ -73,3 +65,5 @@ task 0994e · task/0994ef-notice · 43946686761d59297168215c7b59d5b13790d8a5 · 
 - 30 Dec 02:36 train 0.2.729 landed on main: tasks 0971, 0985, 0629e, 0893d, 0905d1, 0891b (d1b5db2)
 - 30 Dec 03:17 task 0979 sent back: tests/test_vehicle_faults.py::test_forklift_doors_clear_the_sides fails on main with this task alone, and passes on main without it «assert np.float64(0.42888582660859353) >= (np.float64(0.5331330771943971) - 0.005)» (train 0.2.730, run 52656725927, search 52660941003) – merge main into your branch, fix, push, wait for green, queue again
 - 30 Dec 03:17 train 0.2.730: tasks 0983, 0949b, 0838c, 0855a, 0994c wait again in front, together
+- 30 Dec 03:59 train 0.2.730 landed on main: tasks 0983, 0949b, 0838c, 0855a, 0994c, 0994e (ed82d0f)
+- 30 Dec 04:02 task 0989 sent back: a conflict with main in fresing_render/core/roads.py – merge main into your branch, push, queue again

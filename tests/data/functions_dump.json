@@ -5544,7 +5544,7 @@
 ],
 "lesson": "ship_at_sea:4",
 "since": "0.2.127",
-"changed": "0.2.659",
+"changed": "0.2.730",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -6472,11 +6472,35 @@
 "pccheck": [],
 "lesson": "ws_quick:2",
 "since": "0.2.12",
-"changed": "",
+"changed": "0.2.730",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "scene.true_colours",
+"title": "Use the new colours: paint comes out in its own CAD colour",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "true_colours",
+"guide": "true-colours",
+"tour": [
+"true_colours"
+],
+"pccheck": [
+"looks.true_colours"
+],
+"lesson": "",
+"since": "0.2.730",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "True colours"
 },
 {
 "id": "scene.props",
@@ -14962,11 +14986,12 @@
 ],
 "pccheck": [
 "backups.makes_one",
-"backups.after_a_crash"
+"backups.after_a_crash",
+"backups.opens_first"
 ],
 "lesson": "basics_app:6",
 "since": "0.2.187",
-"changed": "0.2.545",
+"changed": "0.2.730",
 "workspaces": [
 "cnc",
 "offshore",

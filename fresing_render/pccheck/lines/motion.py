@@ -3720,9 +3720,9 @@ def motion_soil_look(ctx):
 
 
 @line("motion.wading", "Into the sea: a machine drives from the beach into the water and digs there", "0.2.698", (F,),
-      what="The invented machine on its tracks drives from the app's beach into the sea: the tracks stay on the ground under water, "
-           "the sea moves round them, the tool leaves a trench on the sea bed, what came under water is wet, and the line says how "
-           "deep it gets and how much room is left under the deck; a jump shows what playing shows; the cut-away is put round "
+      what="A plain box on two tracks drives from the app's beach into the sea: the tracks stay on the ground under water, "
+           "the sea moves round them, the share leaves a trench on the sea bed, what came under water is wet, and the line says how "
+           "deep it gets and how much room is left under its lid; a jump shows what playing shows; the cut-away is put round "
            "the machine; rendered small (processor, draft): judge that the water shows no edge round the machine", order=935)
 def motion_wading(ctx):
     import bpy

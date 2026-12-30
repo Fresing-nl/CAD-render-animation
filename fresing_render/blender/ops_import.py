@@ -329,7 +329,10 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
                                                                                        "INCLUDE"),
                                     skip=list(have.get("skip") or ()))
                         data["leave"] = import_settings.leave_of(data)
-            if entry is not None and entry.state != "changed":   # unchanged or moved: the stored copy, nothing read
+            from ..importer.runner import unread_parts
+            hole = entry is not None and entry.state == "ok" and entry.kind != "mesh" \
+                and bool(unread_parts(entry.folder))         # task 0983: stored without a part the mesher stopped on
+            if entry is not None and entry.state != "changed" and not hole:   # unchanged or moved: the stored copy
                 self._job = _Stored(entry)
                 self.quality = entry.quality if entry.quality in ("draft", "normal", "fine") else self.quality
                 if entry.state == "moved" and not self._note:
@@ -338,7 +341,8 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
             if entry is not None:
                 self.filepath = entry.source
                 self.quality = entry.quality if entry.quality in ("draft", "normal", "fine") else self.quality
-                self._note = " (the file had changed since it was stored: read again)"
+                self._note = (" (read again: a part of it could not be read the last time)" if hole else
+                              " (the file had changed since it was stored: read again)")
         path = self._path()
         if not packed.isfile(path):
             # task 0444 (B3 row 19): Import with a folder and no file picked – a plain line, no red box over Import
@@ -456,6 +460,11 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
         placed = surroundings_first.after_import(context.scene, first)   # task 0746: its pad, where it stands
         if placed:
             s.last_message += ". " + placed
+        from ..importer.runner import unread_parts
+        holes = unread_parts(job.cache_dir)        # task 0983: said, never a silent hole in the model
+        if holes:
+            s.last_message += (f". Could not be read from the file: {', '.join(holes[:6])}"
+                               + (" …" if len(holes) > 6 else "") + ". Import it again to try once more")
         _redraw_panel()
         self.report({"INFO"}, s.last_message)
         from . import rule_sets

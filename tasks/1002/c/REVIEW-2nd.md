@@ -1,6 +1,6 @@
 # 1002c – The eight together (second AI, 29 Dec 2026)
 
-**Verdict so far** – Hold 0884m for lost settings and the turning claim, 0893d for wrong body widths, 0629e for lane placement, 0905d1 for the cab check and missing bogies, and 0888d for stale wheels. All eight merge without a hand edit to code.
+**Verdict so far** – Hold 0884m for lost settings and the turning claim, 0893d for wrong body widths and tyre clearance, 0629e for lane placement, 0905d1 for the cab check and missing bogies, and 0888d for stale wheels. Wait on 0925 for a test update to match the spray already on 0.2.727. No reason found so far to hold 0855a or 0985. All eight merge without a hand edit to code.
 
 ## Faults
 
@@ -21,14 +21,22 @@
 5. **0905d1 accepts an incompatible locomotive cab.** In `fresing_render/core/vehicles/train_space.py:95,441–448,607–611`, the new `Layout.needs(radius=None)` replaces the method that checks module requirements. Building a layout now asks for a width and throws the answer away. In `core/vehicles/trains/cab_box.py:451` the upright cab still requires a long box.
    - With `core.vehicles.spec` as `S`, take `S.new("rail_loco", design="rail_diesel_hood")` and change `head` to `loco_cab`. The hood gives only `hood`. Both `S.why_not` and `S.problems` are clear, the change succeeds and `consist.Row(...).faults()` is empty. Same on `rail_shunter_three` and `rail_diesel_middle`. A builder can save a combination the old layout rejected. The same hood in 0.2.727 raises “This cab needs a locomotive with one long box” at consist creation. Passenger stock is still behind the scenes.
 
-6. **0905d1 drops the running gear at Far.** Add a default `rail_coach` in Blender with `vehicles.add` at zero and set Far. Read the lowest vertex of its Far mesh. All 144 vertices are at least **1.090 m** above the rail. The same coach in 0.2.727 had 180 vertices, lowest at 0.410 m. A wide shot loses both bogies.
+6. **0893d × 0888d break tyre clearance together.** Run `tests/test_truck_frame.py::test_no_two_things_stand_in_one_place`. One of 500 fails. Take `sp, _ = wild(207)` and `in_one_place(sp)` from that file. Low 8×4 site truck, air springs, furniture body, 6.1 m wheelbase. `V.problems` is clear. The outer tyres on both rear axles intersect the side sills.
+   - 0893d moves the sill inward 25.5 mm (`core/vehicles/bodies/_closed.py:23,40,155–162`). 0888d turns the ten-sided Light tyre so a corner meets the ground. The opposite corner now reaches higher (`core/vehicles/kit.py:746–751`, `wheels.py:31–32`).
+   - Left outer rear tyre and sill, bounding-box overlap across × vertically at Light, in mm. 0.2.727 **40 × 26.5**, 0893d tip **65.5 × 26.5**, 0888d tip **40 × 52.8**, together **65.5 × 52.8**. Both tips separately give zero complaints on this truck. The local merge immediately before adding 0888d gives zero, immediately after gives four, also with all eight.
+   - Blender's BVH confirms intersecting faces at Light, Near and Close even on 0.2.727. What is new is going past the 40 mm test on all four (`tests/test_truck_frame.py:65–79,234–266`). Keep the narrower shell and grounded wheels. Give them room under the body.
+
+7. **0905d1 drops the running gear at Far.** Add a default `rail_coach` in Blender with `vehicles.add` at zero and set Far. Read the lowest vertex of its Far mesh. All 144 vertices are at least **1.090 m** above the rail. The same coach in 0.2.727 had 180 vertices, lowest at 0.410 m. A wide shot loses both bogies.
    - `core/vehicles/trains/gear_coach.py:36–44,84–86` adds the Far boxes only while making Light. `core/vehicles/bake.py:152–153,174–175` looks for them on Near. Wheelsets have no Far budget of their own (`train_frame.py:30`). This is visible on the whole coach, independent of the rail solver.
 
-7. **0888d reuses old wheels on newly added vehicles.** Save a 0.2.727 project with default `semi_reefer_town` and `trailer_centre_box`. Open in the combined app and add the same two again. Both new ones share their predecessor's mesh. Lowest Far vertex **+28.496 mm** for each. Start an empty project on the same build and add them again. Both give **−12.000 mm**. With `trailer_car_flat` it is +11.902 vs −12.000 mm.
+8. **0888d reuses old wheels on newly added vehicles.** Save a 0.2.727 project with default `semi_reefer_town` and `trailer_centre_box`. Open in the combined app and add the same two again. Both new ones share their predecessor's mesh. Lowest Far vertex **+28.496 mm** for each. Start an empty project on the same build and add them again. Both give **−12.000 mm**. With `trailer_car_flat` it is +11.902 vs −12.000 mm.
    - `core/vehicles/bake.py:19` advances the disk cache to 6 for the new tyres (`far.py:71–76,107`). All three designs still say `made=1`. The library in the project finds the old shape first (`blender/vehicles.py:413–425`, `core/vehicles/spec.py:658–668`). `blender/ops_vehicles.py:663–671` says they are current, so Newest shape cannot refresh them. Keep old instances as saved, give new ones their new wheels.
 
-8. **0893d takes a three-axle refrigerated truck over the Close-up limit.** With `s = S.new("truck", design="truck_site", body="reefer")` count `kit.triangles(S.design_of(s).make(s, "close", False).parts)`. No special options, no crane, no problems reported. **301,394**, up from **284,254** on 0.2.727. Near is 59,731 and Light 8,582.
+9. **0893d takes a three-axle refrigerated truck over the Close-up limit.** With `s = S.new("truck", design="truck_site", body="reefer")` count `kit.triangles(S.design_of(s).make(s, "close", False).parts)`. No special options, no crane, no problems reported. **301,394**, up from **284,254** on 0.2.727. Near is 59,731 and Light 8,582.
    - `tasks/0885-simple-and-detailed-vehicles.md:38` caps the truck at 300,000. `core/vehicles/truck_frame.py:23–27,301–303` budgets pieces only. `tests/test_truck_frame.py:176–187` checks the whole at Near and Light. Small overrun, no slowdown measured. Close-up is still a builder level here. This alone need not hold the train.
+
+10. **0925 still tests spray as separate instances. The changed water on 0.2.727 breaks that check.** Run `tests/test_ground_cut_slot.py::test_no_splash_hangs_in_the_opening` in a fresh process. At lines 302–304 it expects the surviving drop near (−12.061, 87.466). It reads the instance at (0, 0), with or without the cut. The test function passed on the 0925 tip with the same saved slot.
+    - 0862c on the base turns the drops into mesh and point cloud (`blender/moving_water_look.py:328–349`). `blender/ground_cut_draw.py:655–672` cuts each. Read `ob.evaluated_get(dg).evaluated_geometry()` on the test's two drops. With the cut off, 42 mesh vertices and 16 fine points around **each**. With it on, 42 and 16 around the outside drop, **zero** around the inside one. The visible geometry does what the test asks. The obsolete check would stop a green run.
 
 ## Checks so far
 
@@ -42,9 +50,11 @@
 
 ## Local tests so far
 
-- Main run in progress. 181 files together, including all 41 changed test modules. Linux, Python with bpy 5.2.3, `pytest -n 3 --dist loadfile -q -ra --tb=short --durations=12`, one OpenBLAS and OMP thread, `FRESING_SELFTEST_NO_GPU=1`.
+- First run finished in 2 h 35 min. **5,450 passed, 6 skipped, 5 failed, 693 setup errors**. 181 files together, including all 41 changed test modules. Linux, Python with bpy 5.2.3, `pytest -n 3 --dist loadfile -q -ra --tb=short --durations=12`, one OpenBLAS and OMP thread, `FRESING_SELFTEST_NO_GPU=1`.
+- The furniture truck test also fails on its own with the eight and passes on 0.2.727. The terrain save took 6.37 s against 5 s. On its own 7.09 s, with 7.31 s on 0.2.727. The joint stress test could not write `/proc/self/clear_refs` in the sandbox. On rerun with access, its correctness checks passed on 11,228 parts and extra memory was 119 MB. It missed the scaled 10 s target at 12.05 s. Repeating the test's measurement on the same cache gave 13.22 s on 0.2.727 and 11.24 s with the eight. Neither timing failure establishes a new regression.
+- The other two failures and all 693 errors were duplicate `FRMaterialGroup` registration. Rerunning affected files in fresh processes. Confirmed the known order effects in 0975c and the 0905d1 report. Run either `test_bus_open.py::test_the_page_and_its_fields_take_what_is_typed` or `test_train_texts.py::test_what_stands_on_the_side_in_the_scene` before `test_lamps.py::test_no_weather_is_day`. The latter errors in both cases. Put the lamp test first, then bus and train, and all three pass.
 - Supplemental run, 14 files together covering rail drives and hand control, keeping animation edits, film stamps, queue fixes, stacked joints, step kinds and light workshop cranes. **438 passed, 3 skipped**. Playwright's browser was absent and system Chromium blocks local file links.
-- Separately loaded the generated pages into system Chromium in memory. With software drawing and the test's 300 ms wait, even 0.2.727 could still show the previous pose. Waiting for the next drawn frame at 480 × 320, all three crane cases matched Blender at frames 0, 30, 62 and 100 within 5.04 mm (limit 6 mm). Four workshop door positions within 0.069 mm (limit 1 mm). The camera returned to its saved position.
+- Separately loaded the generated pages into system Chromium in memory. With software drawing and the test's 300 ms wait, even 0.2.727 could still show the previous pose. Waiting for the next drawn frame at 480 × 320, all three crane cases matched Blender at frames 0, 30, 62 and 100 within 5.04 mm (limit 6 mm). Four workshop door positions within 0.069 mm (limit 1 mm). The camera returned to its saved position. Sea and rain detail increased across Phone, Balanced and Best. On both builds the sea page stayed at Best past the test's 7 s auto-reduction deadline. At 900 × 600 the browser had drawn just two or three frames by then.
 
 ## What I put together
 
@@ -63,7 +73,7 @@ In a detached copy, combine main `495adace7` with train 0.2.727 `69d09a1b1`. Use
 
 ## Limits so far
 
-- Linux with bpy 5.2.3. The rail trips used the core solver and saved consist text. I opened the individual vehicles in Blender. There is no passenger train drive page in these tips. I tested vehicle operations directly. The separate mouse scripts need a matching standalone Blender and display, unavailable here.
+- Linux with bpy 5.2.3. The rail trips used the core solver and saved consist text. I opened the individual vehicles in Blender. There is no passenger train drive page in these tips. I tested vehicle operations directly. The separate mouse scripts need a matching standalone Blender and display, unavailable here. The six main-run skips were four real Blender undo checks (roads, terrain, water and trailers) and two browser checks (workshop doors and camera).
 - Checked the changed file list and sampled sources and examples for private equipment. No private model file spotted. I did not verify every picture's origin.
 - Reviewer model exposed here as Codex (GPT-6). The brief specifies GPT-6.3 Astra · High. I cannot verify the picker name or actual effort setting. High was appropriate for the geometry and saved projects.
 
@@ -76,6 +86,8 @@ In a detached copy, combine main `495adace7` with train 0.2.727 `69d09a1b1`. Use
 | Show actual clearance separately from any legal allowance. Test the inner edge at 12.5 m | core/vehicles/combination.py, tests/test_vehicle_combination.py, docs/guide/100-scene/140-props.md | S |
 | Identify the shoulder lane for both road kinds. Place trucks on left- and right-hand motorways | blender/vehicle_sets.py, core/roads.py, tests/test_vehicle_sets.py | S |
 | Give the bend width and the module check separate names. Test both on the same layout | core/vehicles/train_space.py, core/vehicles/consist.py, tests/test_train_frame.py | S |
+| Clear the rear tyres with the low furniture body. Keep seed 207 as a regression case | core/vehicles/bodies/_closed.py, core/vehicles/bodies/furniture.py, tests/test_truck_frame.py | M |
 | Keep bogies on Far coaches and check the whole silhouette | core/vehicles/trains/gear_coach.py, core/vehicles/train_frame.py, tests/test_coach_looks.py | S |
 | Version the in-project wheel geometry and check new placements beside old ones | core/vehicles/modular.py, core/vehicles/spec.py, blender/vehicle_pieces.py, tests/test_vehicle_sets.py | M |
 | Check whole trucks at Close and trim the refrigerated combination to its limit | core/vehicles/truck_frame.py, core/vehicles/bodies/reefer.py, tests/test_truck_frame.py | S |
+| Check both spray components inside and outside the opening on the current water | tests/test_ground_cut_slot.py | S |
