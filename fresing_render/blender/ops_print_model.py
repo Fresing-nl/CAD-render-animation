@@ -151,7 +151,7 @@ def trial_line(scene, r) -> tuple:
         look = sum(1 for j in t.got["joints"] if j["warn"])
         if bad or look:
             return f"Tried: {n - look} of {n + bad} joints move freely", "ERROR", False
-        return ("Tried: the joint goes together and moves" if n == 1 else f"Tried: all {n} joints go together and move"), "CHECKMARK", False
+        return ("Tried: the joint moves freely" if n == 1 else f"Tried: all {n} joints move freely"), "CHECKMARK", False
     if t is not None and t.error:
         return f"Could not be tried: {t.error}", "ERROR", False
     if t is not None and t.task is not None:

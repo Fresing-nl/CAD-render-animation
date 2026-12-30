@@ -399,7 +399,7 @@ sheet** (PDF) with every piece, every joint, what to buy and how it goes togethe
 6. **What moves**: every joint has a tick. Leave **The app picks** as it is, or choose how a joint is made (below).
    The line under **Own gap** says whether the joints work: a moment after your last change the app **tries them**, with
    the same work as Make – can the two sides be put together by hand, does the screwdriver reach the screw, does the joint
-   run its whole way. **Tried: all 4 joints go together and move** is what you want to read. On a big machine (more than 400
+   run its whole way. **Tried: all 4 joints move freely** is what you want to read. On a big machine (more than 400
    parts) press **Try the joints** yourself.
 7. Read **At this size** at the bottom: which joint **cannot move**, why, at which scale it did move when the app tried it and
    what you can buy instead; which one moves but needs your eye; which joints

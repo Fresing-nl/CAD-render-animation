@@ -87,6 +87,17 @@ last code (87 joints, 47 made): one collision of 0.23 mm³ was not named, mended
 **Also changed:** the 0.2 mm nozzle starts at a gap of 0.2 instead of 0.15 (at 0.15 every joint was amber); the bore round a bought pin
 is at least 0.17 mm wide each side, so it does not bind when 0.15 is lost.
 
-OPEN_POINTS
+**Open, worst first**
+
+1. Nothing is printed yet: strength of eyes and cheeks after fifty handlings, and the 0.15 mm a printer takes, are numbers, not trials.
+   First print the gap test, then one joint.
+2. Of the random joints about four in ten stay stiff (each with a reason and what to buy): mostly a gap of 0.1, no room for a tongue and
+   two cheeks, or parts too small. When a turntable and the next joint want the same place, the turntable is refused, not the other.
+3. A stop can still be missing at one end where the way in takes it: said on the sheet, not mended.
+4. Joints are moved one at a time, the others as shown; two at once are not tried. Whether glued pieces go on in the sheet's order is
+   tried only where the text says "put it together first".
+5. A stubborn small machine (three joints on each other that hardly fit) takes one to two minutes instead of ten seconds: every way to
+   fasten it is tried, then other scales for at most about 45 s.
+6. Not tried: powder printers beyond one joint, the picture sheet's PDF text by the tester.
 
 RUNS
