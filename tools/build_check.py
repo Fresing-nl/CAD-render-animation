@@ -19,6 +19,9 @@ import time
 import bpy  # noqa: F401 – mathutils
 import numpy as np
 
+if __name__ != "__main__":
+    from fresing_render.core import build_check as check
+
 
 def _mobile(name):
     from fresing_render.demo_model import geom
@@ -94,8 +97,17 @@ def _reeve(layout, data, falls, motions, parts):
         drawing = rv.path(spec, dh, hd, rope=k)
         path, contacts = [], []
         side = -1 if spec.ropes > 1 and k == 0 else 1
-        lanes = {role: iter(rv.rope_ys(spec, n, pitch, k)) for role, n, pitch in
+        # Derive the anchor from the hardware, independently of the drawn end.
+        lanes = {role: rv.rope_ys(spec, n, pitch, k) for role, n, pitch in
                  (("head", spec.head, spec.head_pitch), ("block", spec.block, spec.block_pitch))}
+        if spec.dead_end == "head":
+            lateral = lanes["head"][-1] + side * (spec.dead or spec.head_pitch)
+            anchor = (-spec.head_r, lateral, 0)
+        else:
+            lateral = lanes["block"][-1] + spec.block_pitch if spec.block else 0
+            anchor = (spec.block_r, lateral, 0)
+        target = (frames[spec.dead_end] @ np.r_[anchor, 1])[:3]
+        lanes = {name: iter(ys) for name, ys in lanes.items()}
         for key, group in itertools.groupby(drawing, key=lambda pair: pair[0]):
             M = frames[key]
             start = len(path)
@@ -110,7 +122,7 @@ def _reeve(layout, data, falls, motions, parts):
                 role, name, r, y = "anchor", "dead end", 0., 0.
             else:
                 r, y = getattr(spec, key + "_r"), next(lanes[key])
-            centre = M[:3, 3] + y*M[:3, 1] if r else path[-1].copy()
+            centre = M[:3, 3] + y*M[:3, 1] if r else target
             index = min(wheels, key=lambda pair: np.linalg.norm(centre-pair[1]))[0] if wheels and r else None
             wheel = check.Wheel(name, tuple(centre), tuple(M[:3, 1]), r, role, index)
             contacts.append((wheel, start, len(path)-1))
@@ -243,11 +255,23 @@ def run(args):
         parts, ropes = state(values)
         if args.shift:
             index, *delta = args.shift
+            if not index.is_integer() or not 0 <= index < len(parts):
+                raise ValueError(f"Expected a part number from 0 to {len(parts)-1}")
             i = int(index)
             parts[i] = parts[i].moved(t=delta)
             ropes = [replace(r, path=r.path+delta) if r.part == i else r for r in ropes]
+        if args.lift_end:
+            if not ropes:
+                raise ValueError("--lift-end needs a reeved hoist")
+            from fresing_render.core.vehicles import kit
+            r = ropes[0]
+            path = r.path.copy()
+            path[-1, 2] += args.lift_end
+            ropes[0] = replace(r, path=path)
+            parts[r.part] = kit.tube(parts[r.part].name, "steel", path, r.diameter/2, 8)
         before = time.perf_counter()
-        faults = check.inspect(parts, detailed=True, ropes=ropes, allowed=allowed)
+        opened = {key for key, value in values.items() if value}
+        faults = check.inspect(parts, detailed=True, ropes=ropes, allowed=allowed, opened=opened)
         times.append(time.perf_counter()-before)
         counts = {}
         for fault in faults:
@@ -259,8 +283,9 @@ def run(args):
                 saved[key] = fault, values, {i: parts[i] for i in fault.parts}
     elapsed = time.perf_counter()-started
     metrics = dict(model=args.model, options=args.options, controls=limits, states=len(times),
-                   shift=args.shift, seconds=elapsed, check_seconds=times, parts=len(parts))
-    print(f"{len(parts)} parts, {len(times)} states, {sum(times):.3f} s checking, {elapsed:.3f} s including maker")
+                   shift=args.shift, lift_end=args.lift_end, seconds=elapsed, check_seconds=times, parts=len(parts))
+    states = "1 state" if len(times) == 1 else f"{len(times)} states"
+    print(f"{len(parts)} parts, {states}, {sum(times):.3f} s checking, {elapsed:.3f} s including maker")
     report(args.out, saved.values(), metrics)
 
 
@@ -273,6 +298,7 @@ def main():
     parser.add_argument("--pose", type=json.loads, default={})
     parser.add_argument("--allow", type=json.loads, default=[], help="JSON list of [name, name, reason]")
     parser.add_argument("--shift", type=float, nargs=4, metavar=("INDEX", "DX", "DY", "DZ"))
+    parser.add_argument("--lift-end", type=float, default=0., help="lift the first hoist rope's free end by this many metres")
     parser.add_argument("--travel", action="store_true")
     parser.add_argument("--out", type=Path, default=Path("build-check"))
     args = parser.parse_args()

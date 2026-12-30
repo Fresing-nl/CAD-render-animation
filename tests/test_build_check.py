@@ -118,7 +118,6 @@ def test_real_hoist_path_moved_wheel_and_lifted_end():
     from dataclasses import replace
     from fresing_render.lifting_model import classes, equipment
     from tools import build_check as tool
-    tool.check = check
     layout = classes.layout("AT-40")
     data = equipment.reeving("AT-40")
     for pose in ({}, {"Luff": 41, "Slew": -90}, {"Luff": 82, "Slew": 135, "Telescope": 7000}):
@@ -149,3 +148,42 @@ def test_output_keeps_names_location_and_picture(tmp_path):
     assert item["names"] == ["A", "B"] and item["pose"] == {"angle": 45}
     assert (tmp_path / item["picture"]).read_bytes().startswith(b"\x89PNG")
     assert "80.0 mm" in (tmp_path / "findings.txt").read_text()
+
+
+def test_mates_and_visibility():
+    for name, other in (("PIPE", "FLANGE"), ("PIN", "EYE"), ("BOLT", "HOLE"), ("WELD", "BEAM")):
+        assert not check.inspect([box(name, (0, 0, .5)), box(other, (.9, 0, .5))])
+    hidden = [box("TANK", (0, 0, .5)), box("LOAD", (.9, 0, .5)), box("HOUSING", (0, 0, 1), (4, 4, 4))]
+    visible = [box("TYRE", (6, 0, .5)), box("DOOR PANEL", (6.92, 0, .5))]
+    a, b = check.inspect(hidden + visible, detailed=True)
+    assert a.visible and not b.visible and a.depth < b.depth
+
+
+def test_cab_needs_floor_inside_and_stationary():
+    door = box("CAB DOOR", (0, 1, 2), (.9, .06, 2), node="leaf")
+    step = box("STEP", (0, 1.3, .95), (1, .5, .1))
+    floor = box("FLOOR", (0, .5, 1.15), (1, 1, .1))
+    def missing(parts, **kwargs):
+        return any(f.kind == "no floor" for f in check.inspect(parts, **kwargs))
+    assert missing([door, step])
+    assert not missing([door, step, floor])
+    assert not missing([door, step], opened={"leaf"})
+
+
+def test_wrong_drawn_dead_end_is_not_used_as_anchor(monkeypatch):
+    from fresing_render.core import lifting_reeve
+    from fresing_render.lifting_model import classes, equipment
+    from tools import build_check as tool
+    draw = lifting_reeve.path
+
+    def broken(*args, **kwargs):
+        points = draw(*args, **kwargs)
+        points[-1][1][2] += .08
+        return points
+
+    monkeypatch.setattr(lifting_reeve, "path", broken)
+    layout = classes.layout("AT-40")
+    parts = []
+    ropes = tool._reeve(layout, equipment.reeving("AT-40"), 10, classes.motions(layout, {}), parts)
+    assert any(f.kind == "off anchor" and f.depth == pytest.approx(.08)
+               for f in check.inspect(parts, ropes=ropes))

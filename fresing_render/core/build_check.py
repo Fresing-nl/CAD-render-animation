@@ -214,21 +214,27 @@ def _access(a, world):
         if any(b is not a and b.touches(point, .42) and "RUNG" not in b.words
                for b in world.around(point, .42)):
             return
-    for sign in (-1, 1):
+    # Cab skins extend below the sill. Look inside, up to the cab floor.
+    cab = a.name == "CAB DOOR"
+    signs = (-np.sign(point[k]),) if cab and point[k] else (-1, 1)
+    for sign in signs:
         above = point.copy()
         above[k] += sign * (a.size[k] / 2 + .12)
-        above[2] += .35 if ladder else .1
-        for b in world.around(above, .75):
+        above[2] += .7 if cab else .1
+        for b in world.around(above, 1.):
             if b is a or np.any(above[:2] < b.lo[:2]) or np.any(above[:2] > b.hi[:2]):
                 continue
-            hit, normal, _, _ = b.tree.ray_cast(above, (0, 0, -1), .75 if ladder else .4)
+            hit, normal, _, _ = b.tree.ray_cast(above, (0, 0, -1), 1. if cab else .45 if ladder else .4)
             if hit is not None and abs(normal.z) > .8:
                 return
     return _fault("short ladder" if ladder else "no floor", (a,), point)
 
 
-def _loose(a, world, ground, detailed):
-    if a.name in ("DOOR", "LADDER", "LADDER SIDE", "DOOR LEAF") and a.size[2] > .8 and min(a.size[:2]) < .6:
+def _loose(a, world, ground, detailed, opened=()):
+    if (a.name in ("DOOR", "CAB DOOR", "STORE DOOR", "LADDER", "LADDER SIDE", "DOOR LEAF")
+            and a.size[2] > .8 and min(a.size[:2]) < .6):
+        if "DOOR" in a.words and a.p.node in opened:
+            return  # check the threshold with the leaf closed
         fault = _access(a, world)
         if fault:
             yield fault
@@ -272,7 +278,7 @@ def _loose(a, world, ground, detailed):
         yield _fault("unsupported", (a,), a.mid)
 
 
-def inspect(parts, *, allowed=None, ground=0., detailed=False, ropes=()):
+def inspect(parts, *, allowed=None, ground=0., detailed=False, ropes=(), opened=()):
     """One state. allowed maps an unordered pair of maker names to a reason."""
     ignore = set()
     for names, reason in (allowed or {}).items():
@@ -291,7 +297,7 @@ def inspect(parts, *, allowed=None, ground=0., detailed=False, ropes=()):
     world = _World(placed)
     out.extend(_routing(world, ropes))
     for a in placed:
-        out.extend(_loose(a, world, ground, detailed))
+        out.extend(_loose(a, world, ground, detailed, opened))
     return sorted((replace(f, visible=world.seen(f)) for f in out
                    if len(f.names) != 2 or frozenset(f.names) not in ignore), key=Fault.rank)
 
@@ -509,7 +515,7 @@ def _routing(world, ropes):
                     continue
                 hit, _, _, s = b.tree.ray_cast(start, end-start, length)
                 if hit is not None and 2*radius < s < length - 2*radius:
-                    yield _fault("through steel", (a, b), hit, radius*2)
+                    yield _fault("through steel", (a, b), hit, radius*2, detail="line diameter at crossing")
             spans.append((lo, hi, a, i, path, start, end, radius))
     live = []
     for lo, hi, a, i, path, start, end, radius in sorted(spans, key=lambda x: x[0][0]):
