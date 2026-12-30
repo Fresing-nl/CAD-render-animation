@@ -53,3 +53,7 @@ Started on 0982 and brought in its 30 December fixes. No transporter files chang
 #### Verification
 
 The four original regression cases failed before the fixes. Five now pass including set-down. On the combined branch 25 selected cases passed, including the 0982 follow-up, two independent drawing comparisons, the seven rules fixtures and the drag test. The earlier 16-case run also covered the three cable gear choices and the plan exports. Linux, Blender 5.2.3 as a Python module. Guide built. Precheck passed with the release lookup unavailable locally. No local Windows or physical lift test. Saved the unfinished branch without CI on resuming, then requested one [full run] on the finished branch. Codex GPT-6, requested GPT-6.3 Astra · High. Exact picker and effort unavailable. High suits the risk. No subagents.
+
+#### Follow-up to run 52666522557
+
+Suites 18 and 38 passed a small plan containing only side pull or rigging ratings to the row reader. The reader expected every plan to have the new hook_fit field. Reproduced the exception in the unchanged side-pull test and made the warning optional. The test still checks the exact 38° sideways pull and 108% use. The actual hook mismatch still prints red. After the fix 33 side-pull, path and 0999a tests passed, then 34 mixed-rigging and own-gear tests passed. The owner limited the branch to one full run. The local CI planner would turn even an unmarked repair push into another full run, so the repair uses [skip ci].

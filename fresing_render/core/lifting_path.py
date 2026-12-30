@@ -557,6 +557,7 @@ class Checks:
             return [grey("C2", "the load is not hung on this crane's hook (8 Lifting plan > Rigging > Hang on the "
                                "hook)")]
         out = []
+        fit = getattr(p, "hook_fit", "")
         by: dict = {}                                   # one row per check: the worst of its items (each shackle …)
         for chk in p.rig_checks or []:
             cid = str(chk.get("check", ""))
@@ -588,18 +589,18 @@ class Checks:
                              f"{_limit_words(row.status, p.limits.rigging)}.")
             else:
                 row.words = f"{what}: {(worst.get('message') or worst.get('words') or '').rstrip('.')}."
-            if cid == "C4" and p.hook_fit:
+            if cid == "C4" and fit:
                 row.title = "Shackles, gear (WLL)"
                 row.words += " Hook fit is checked separately."
             missing = [x["message"] for x in parts if x is not worst and x.get("title") == "Not checked"]
             if missing:
                 row.words += " Not checked: " + "; ".join(missing) + "."
             out.append(row)
-        if p.hook_fit:
+        if fit:
             if p.rig_stale:
-                out.append(grey("FIT", (p.rig_reason or "the gear changed") + " – Hang on the hook again."))
+                out.append(grey("FIT", (getattr(p, "rig_reason", "") or "the gear changed") + " – Hang on the hook again."))
             else:
-                out.append(Row("FIT", TITLES["FIT"], lifting.RED, words=p.hook_fit))
+                out.append(Row("FIT", TITLES["FIT"], lifting.RED, words=fit))
         if not out:
             out.append(grey("C2", "the hang has no checks"))
         return out
