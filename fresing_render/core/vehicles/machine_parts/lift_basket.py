@@ -61,8 +61,8 @@ def gate(m, s0, s1, y, z0, top, mid):
     """A small door between the two posts, flush with the rails and hung on the rear one by two barrel hinges; it opens inward only: a stop on the other post. A sprung catch, a grip in the colour one looks for."""
     a, b, r = s0 + .040, s1 - .036, .0145
     z1, z2 = z0 + .20, top - .012
-    o = bent([((a + b) / 2, y, z1), (a, y, z1), (a, y, z2), (b, y, z2), (b, y, z1), ((a + b) / 2, y, z1)], .045, 5)
-    m.add(tube("BASKET GATE", "body", o, r, 10 if m.close else 7), tube("BASKET GATE", "body", [(a, y, mid), (b, y, mid)], r * .9, 10 if m.close else 6))
+    o = bent([((a + b) / 2, y, z1), (a, y, z1), (a, y, z2), (b, y, z2), (b, y, z1), ((a + b) / 2, y, z1)], .045, 7)
+    m.add(tube("BASKET GATE", "body", o, r, 16 if m.close else 7), tube("BASKET GATE", "body", [(a, y, mid), (b, y, mid)], r * .9, 16 if m.close else 6))
     m.add(rbox("GATE TOE BOARD", "body", (b - a + .010, .004, .110), ((a + b) / 2, y - .012, z0 + .127), .001, 1), *(rbox("GATE TOE BOARD", "body", (.030, .006, .075), (x, y - .013, z0 + .197), .001, 0) for x in (a + .02, b - .02)))
     for z in (z0 + .33, top - .20):                                          # hinges: a barrel round a pin that stands on two tabs of the post
         x = (s0 + a) / 2 + .001
@@ -158,8 +158,8 @@ def console(m, at, w, sticks=2, guard=True, d=.22, h=.17):
     else:
         rb = min(.034, w * .078)
         u0, u1 = -w * .33, w * .33
-        grip = [(0, .030), (.010, .030), (.010, .052), (.0150, .062), (.0165, .090), (.0150, .118), (.0175, .132), (.0165, .150), (0, .154)]
-        m.add(put(boot(rb), u0, .012), put(revolve("LEVER", "plastic", grip, n, "z"), u0, .012), put(boot(rb * .9), u1, .012), put(revolve("LEVER", "plastic", [(0, .030), (.008, .030), (.008, .052), (.017, .062), (.019, .076), (.014, .090), (0, .094)], n, "z"), u1, .012))
+        grip = [(0, .030), (.010, .030), (.010, .052), (.0155, .062), (.0155, .065), (.0155, .115), (.0155, .118), (.0175, .132), (.0165, .150), (0, .154)]
+        m.add(put(boot(rb), u0, .012), put(revolve("LEVER", "plastic", grip, 32 if m.close else n, "z"), u0, .012), put(boot(rb * .9), u1, .012), put(revolve("LEVER", "plastic", [(0, .030), (.008, .030), (.008, .052), (.017, .062), (.019, .076), (.014, .090), (0, .094)], n, "z"), u1, .012))
         m.add(*few([put(rbox("LEVER SWITCH", "signal", (.010, .020, .005), (0, 0, 0), .002, 1), u0, .012, .1560)]))           # the rocker on the tall one steers
         if m.close:                                                          # the ways each one moves, printed round its boot
             for u, turns in ((u0, (0, 180)), (u1, (90, -90))):

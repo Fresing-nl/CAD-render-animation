@@ -4,6 +4,8 @@ slides in it, the bright lanes they rub, the stops, the cylinder inside that pus
 Every pad is worked out from the BORE: it sits on the inside of the outer section with its shim and ends ``CLEAR`` before the inner one. ``pads`` gives the numbers, ``mouth`` draws them."""
 from __future__ import annotations
 
+import numpy as np
+
 from ._lift import BOTH, FRONT, bolt, cross, few, prism, rbox, rounded, slab, solid
 from ._tele import collar, shape
 
@@ -110,7 +112,19 @@ def box(m, name, x0, x1, h, w, t, form="box", front=.05, rear=0.0, r=None, mat="
             M = M - prism(i, FRONT, max(x1 - front, x0 + .001), x1 + .01)
         if rear:
             M = M - prism(i, FRONT, x0 - .01, min(x0 + rear, x1 - .001))
-    m.add(solid(name, mat, M, 40 if m.light else 24, "body"))
+    m.add(even(solid(name, mat, M, 40 if m.light else 24, "body")))
+
+
+def even(p):
+    """A straight bar shines the same from end to end: along each of its long edges one direction (by the triangles alone the two ends differ, and a round corner looks twisted)."""
+    k = np.round(p.V[:, 1:], 5)
+    side = np.abs(p.N[:, 0]) < .2
+    _u, of = np.unique(np.concatenate([k, np.round(p.N[:, 1:] * 4)], 1)[side], axis=0, return_inverse=True)
+    of = of.ravel()
+    n = np.stack([np.bincount(of, p.N[side][:, j] * (j > 0)) for j in range(3)], 1)
+    p.N = p.N.copy()
+    p.N[side] = (n / np.linalg.norm(n, axis=1, keepdims=True))[of]
+    return p
 
 
 # --------------------------------------------------------------------------------------------- the cylinder inside
@@ -121,8 +135,8 @@ def push_r(h, w, most=.055) -> float:
 
 
 def push_long(way, r) -> float:
-    """From pin to pin when it is in: long enough that its rod stays held at the end of its ``way``."""
-    return round((way + .03 + 2.4 * r) / .9 + .02, 4)
+    """From pin to pin when it is in: long enough that its rod stays held at the end of its ``way``. The biggest booms' would be over 12 m from pin to pin when it is out: shorter, with two or three tubes in each other."""
+    return round(min((way + .03 + 2.4 * r) / .9 + .02, 11.9 - way), 4)
 
 
 def yoke(m, x, h, w, t, r, form="box"):

@@ -153,7 +153,7 @@ def rig(v, base) -> Rig:
     return Rig(moves, [*nodes, *n2], [*puts, *p2, *p3], rams, lines, None, marks).add(T.front_end(s, P.name, end, tip, lambda p: p["raise"], T.level_at(s, tip), s.low, s.most))
 
 
-UPS = {"riser": .6, "reach": .02, "raise": .6, "extend": .02}
+UPS = {"riser": .6, "reach": .02, "raise": .6, "extend": .02, "turn": 2.0}
 _KEPT: dict = {}
 
 

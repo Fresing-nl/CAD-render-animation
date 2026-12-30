@@ -94,7 +94,7 @@ def hitch_gear(m, x0, x1, front, ax):
     m.add(slab("OVERRUN LEVER", "zinc", rounded([(xl - .016, .345), (xl + .016, .345), (xl + .020, .432), (xl - .020, .432)], .006, 3), SIDE, -.005, .005, .001), tube("OVERRUN LEVER", "zinc", [(xl, -.040, .412), (xl, .040, .412)], .008, 12), *(rbox("OVERRUN LEVER", "castiron", (.035, .008, .045), (xl, e * .030, .412), .002, 1) for e in BOTH),
           tube("BRAKE ROD", "zinc", [(xl + .02, 0, .362), (ax + .10, 0, .362)], .005, 10), rbox("BRAKE ROD", "zinc", (.030, .020, .018), (xl, 0, .362), .002, 1), rbox("BRAKE EQUALISER", "zinc", (.012, .11, .030), (ax + .10, 0, .362), .002, 1),
           rbox("BRAKE ROD GUIDE", "body", (.012, .16, .035), (front - .06, 0, .362), .002, 1), *(tube("BRAKE CABLE", "hose", [(ax + .10, e * .045, .362), (ax - .02, e * .045, .362)], .005, 8) for e in BOTH))
-    m.add(rbox("HANDBRAKE", "castiron", (.050, .030, .060), (b - .10, -.078, .490), .004, 1), tube("HANDBRAKE", "zinc", bent([(b - .10, -.078, .505), (b - .10, -.078, .56), (b - .24, -.078, .575)], .03, 4), .008, 10), tube("HANDBRAKE", "signal", [(b - .21, -.078, .5715), (b - .34, -.078, .583)], .013, 14))
+    m.add(rbox("HANDBRAKE", "castiron", (.050, .030, .060), (b - .10, -.078, .490), .004, 1), tube("HANDBRAKE", "zinc", bent([(b - .10, -.078, .505), (b - .10, -.078, .56), (b - .24, -.078, .575)], .03, 8), .008, 10), tube("HANDBRAKE", "signal", [(b - .21, -.078, .5715), (b - .34, -.078, .583)], .013, 14))
     w = bent([(b - .10, -.094, .515), (b + .02, -.100, .47), (b + .16, -.075, .40), (x1 - .02, -.052, .43), (x1 + .03, -.040, .4705)], .06, 5)      # hangs in a bow, long enough for the hitch's stroke
     m.add(tube("BREAKAWAY WIRE", "gasred", w, .004, 8), rbox("BREAKAWAY RING", "zinc", (.022, .012, .022), (x1 + .03, -.035, .4705), .003, 1), rbox("BREAKAWAY RING", "zinc", (.020, .010, .020), (b - .10, -.094, .515), .002, 1))
     xs, y = b - .30, .065                                                      # the lead in clips along the bar, round a bow and into the socket it is parked in
@@ -109,13 +109,15 @@ def saddle_post(m, P):
     _d, x, zc, lo = F.saddle_at(P)
     c, si, h, w = np.cos(lo), np.sin(lo), a["h"] / 2, a["w"] / 2
     R, t = np.array([[c, 0, -si], [0, 1.0, 0], [si, 0, c]]), (x, 0, zc)                                    # leaning as the arm lies
-    b = -h - .015                                                            # the V about the arm's lower edges, y and z
-    V_ = [(-.020, b - .058), (.020, b - .058), (w + .006, b - .004), (.090, b + .034), (.083, b + .041), (w - .002, b + .006), (.014, b - .046), (-.014, b - .046), (-w + .002, b + .006), (-.083, b + .041), (-.090, b + .034), (-w - .006, b - .004)]
-    m.add(slab("SADDLE", "body", V_, FRONT, -.050, .050, .001).moved(R, t))
+    b, yo = -h - .015, w + .021                                              # the V about the arm's lower edges, y and z; a cheek stands on each of its arms
+    zo = lambda y, up=0.0: b - .058 + (y - .020) * .85 + up                                              # noqa: E731
+    m.add(slab("SADDLE", "body", [(-.020, zo(.020)), (.020, zo(.020)), (yo, zo(yo)), (yo, zo(yo, .0125)), (.014, zo(.014, .0125)), (-.014, zo(.014, .0125)), (-yo, zo(yo, .0125)), (-yo, zo(yo))], FRONT, -.050, .050, .001).moved(R, t),
+          *(rbox("SADDLE", "body", (.100, .008, .058), (0, e * (yo - .004), b + .034), .002, 1).moved(R, t) for e in BOTH))
     if m.near:
-        for e in BOTH:                                                       # rubber under both edges, held by the V's arm
-            o = [(e * (w - .038), b - .030), (e * (w - .002), b + .005), (e * .083, b + .041), (e * .076, b + .049), (e * (w + .001), b + .0145), (e * (w - .038), b + .0145)]
-            m.add(slab("SADDLE LINER", "rubber", o[::int(e)], FRONT, -.048, .048, .001).moved(R, t))
+        for e in BOTH:                                                       # rubber under and beside both edges
+            y0, y1 = w - .038, yo - .008
+            o = [(y0, zo(y0, .012)), (y1, zo(y1, .012)), (y1, b + .056), (w + .002, b + .056), (w + .002, b + .0145), (y0, b + .0145)]
+            m.add(slab("SADDLE LINER", "rubber", [(e * y, z) for y, z in o][::int(e)], FRONT, -.048, .048, 0).moved(R, t))
     top = zc + (b - .050) * c
     m.add(rbox("SADDLE POST", "body", (.060, .040, top - .505), (x, 0, (top + .505) / 2), .005, 1), rbox("SADDLE POST", "body", (.150, .120, .010), (x, 0, .5155), .002, 1))
     g = [(x + .028, .515), (x + .072, .515), (x + .028, top - .12)]
