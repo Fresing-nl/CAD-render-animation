@@ -30,8 +30,8 @@ KINDS = [
      [("JCB 535-125, 12 m", LYNCH + "Lynch_Telehandlers-JCB-535-125.pdf"), ("JCB 540-170, 17 m", "https://d1d8ii8cvb88ki.cloudfront.net/pktrucks/product-specsheets/Q00534-jcb-540-170-4x4-telehandler-brochure.pdf")]),
     ("turning", "Telehandler with a turning upper part, 16 to 30 m", "Cab, engine and boom turn over the wheels; four legs cross under it and lift it off its wheels.",
      usual("rotating_25m", "rotating_30m", [("Legs in, wheels turned", {"to_steer": 30}, "corner"), ("Legs down, turned, boom up and out", {"to_legs": 100, "to_raise": 60, "to_extend": 99, "to_slew": 60}, "corner")],
-           [("Two legs, one above the other", "1.7 0 .75;1 .35 .25;3.0")], [("The smallest, 16 m", "rotating_16m", {}, FRONT, False)], second=REAR),
-     [("Wheelbase (25 m)", "3,050", "3,050"), ("Width", "2,490", "2,490"), ("Height", "3,050", "3,050"), ("Over the legs", "5,555", "5,520"), ("Lifts to", "15,700 / 20,900 / 24,700 / 29,800", "the same")],
+           [("Two legs, one above the other", "-4.7 0 .75;-1 .35 .25;3.0")], [("The smallest, 16 m", "rotating_16m", {}, FRONT, False)], second=REAR),
+     [("Wheelbase (25 m)", "3,050", "3,050"), ("Width", "2,490", "2,490"), ("Height", "3,050", "3,050"), ("Over the legs", "5,555", "5,520"), ("Lifts to (16 / 21 / 25 / 30 m)", "15,700 / 20,900 / 24,700 / 29,800", "15,900 / 21,100 / 24,900 / 30,000")],
      [("Manitou MRT 2150 / 2550", "https://www.colle.eu/media/8161/manitou-mrt2150-en.pdf"), ("Magni RTH 6.30", "https://www.colle.eu/media/11661/rth-630_en.pdf"), ("Manitou MRT 1645", "https://www.manitou.com/en-DK/our-machines/rotating-telehandlers/mrt-1645-115")]),
     ("compact", "Compact telehandler, 1.8 to 3 t", "Small enough for a barn door: the engine across the back or in a box on the right, the boom low beside the cab.",
      usual("compact_4m", "compact_6m", [("Boom down and in, wheels turned", {"to_steer": 30}, "corner"), ("Boom up and out, forks tipped", {"to_raise": 60, "to_extend": 99, "to_tip": -25}, "corner")]),
@@ -51,42 +51,50 @@ KINDS = [
      [("Manitou MHT 10120", "https://www.colle.eu/media/2825/manitou-mht-10120-en.pdf"), ("Magni HTH", "https://magni.kellytractor.com/src/download-resource/HTH/HTH%20Full%20Range.pdf")]),
     ("scissor", "Scissor lift, electric, 6 to 12 m", "The narrow one goes through a door; the wide ones have a ladder and a gate at the rear. The platform's end slides out.",
      usual("scissor_6m", "scissor_10m", [("Down, wheels turned", {"to_steer": 70}, "corner"), ("Up, the platform slid out", {"to_lift": 99, "to_deck": 99}, "corner")], more=[("The wide one, up", "scissor_10m", {"to_lift": 99, "to_deck": 99}, "corner", False)], second=REAR),
-     [("Height with railing (6 / 10 m)", "2,000 / 2,390", "2,010 / 2,410"), ("Length", "1,880 / 2,410", "1,890 / 2,420"), ("Width", "810 / 1,170", "810 / 1,170"), ("Floor goes up to", "5,640 / 9,750", "5,640 / 9,750")],
+     [("Height with railing (6 / 10 m)", "2,000 / 2,390", "2,010 / 2,410"), ("Length", "1,880 / 2,410", "1,910 / 2,430"), ("Width", "810 / 1,170", "810 / 1,170"), ("Floor goes up to", "5,640 / 9,750", "5,640 / 9,750")],
      [("Genie GS-1932", "https://www.genielift.com/docs/default-source/product-specifications/slab-scissor-lifts-%28ansi%29-or-electric-and-bi-energy-lifts-%28ce%29/en-au/2024/next-generation/gs-1932-product-specifications-2024.pdf"), ("Genie GS-2646 to 3246", "https://www.colle.eu/media/12855/genie-gs3246_eng.pdf")]),
     ("scissor_old", "Scissor lift, an old one", "About 1990, 8 m. Only its main sizes could be read; the rest follows photographs.",
      [("Front", "scissor_old_8m", {}, FRONT, False), ("The same, grey: only the shape", "scissor_old_8m", {}, FRONT, True), ("Rear", "scissor_old_8m", {}, REAR, False), ("Up, the platform slid out", "scissor_old_8m", {"to_lift": 99, "to_deck": 99}, "corner", False)],
-     [("Height with railing", "2,120", "2,140"), ("Length", "2,350", "2,360"), ("Width", "1,220", "1,220"), ("Floor goes up to", "7,900", "7,920")],
+     [("Height with railing", "2,120", "2,120"), ("Length", "2,350", "2,360"), ("Width", "1,220", "1,220"), ("Floor goes up to", "7,900", "7,920")],
      [("UpRight X26", "https://codeready.org/scissor-lifts/upright-scissor-lifts/upright-x26-scissor-lift")]),
     ("scissor_rough", "Scissor lift for rough ground, 10 to 16 m", "Engine on one side, tanks on the other, four legs, a platform that slides out at both ends.",
      usual("scissor_rough_13m", "scissor_rough_16m", [("Down, wheels turned", {"to_steer": 30}, "corner"), ("Up on its legs, slid out at both ends", {"to_legs": 100, "to_lift": 99, "to_deck": 99, "to_deck_rear": 99}, "corner")], second=REAR),
-     [("Height with railing (13 / 16 m)", "2,930 / 3,150", "2,920 / 3,140"), ("Length over the legs", "4,880", "4,850"), ("Width", "2,360", "2,360"), ("Floor goes up to", "13,110 / 16,150", "13,110 / 16,150")],
+     [("Height with railing (13 / 16 m)", "2,930 / 3,150", "2,910 / 3,130"), ("Length over the legs", "4,880", "4,840"), ("Width", "2,360", "2,360"), ("Floor goes up to", "13,110 / 16,150", "13,110 / 16,150")],
      [("Genie GS-3390 to 5390", "https://www.genielift.com/docs/default-source/product-specifications/rough-terrain-scissor-lifts/ja/spec-sheet-gsbcbf1eb8626e48a5bf6c9a829b64fef0.pdf")]),
     ("mast", "Mast lift, 4.5 and 6 m", "A tiny one for shops and halls: a mast of sections behind the platform.",
      [("Front", "mast_6m", {}, FRONT, False), ("The same, grey: only the shape", "mast_6m", {}, FRONT, True), ("Rear", "mast_6m", {}, REAR, False), ("Up, the platform slid out", "mast_6m", {"to_lift": 99, "to_deck": 99}, "corner", False)],
-     [("Height", "1,980", "1,980"), ("Width", "800", "800"), ("Length", "1,350", "1,410"), ("Floor goes up to", "6,020", "6,020")],
+     [("Height", "1,980", "1,980"), ("Width", "800", "800"), ("Length", "1,350", "1,470"), ("Floor goes up to", "6,020", "6,020")],
      [("Genie GR-15 / GR-20", "https://www.genielift.com/docs/default-source/product-specifications/vertical-mast-lifts/en-au/2025/gr-15-and-gr-20-product-specifications-2025.pdf?sfvrsn=a657c70_1")]),
     ("bent", "Boom lift, bent, 11 to 18 m", "Arms that fold, a boom that slides out, a basket that stays level: up and over things.",
      usual("bent_14m", "bent_11m", [("Folded, wheels turned", {"to_steer": 34}, "corner"), ("Up and over, the upper part turned", {"to_riser": 60, "to_raise": 30, "to_extend": 99, "to_jib": 40, "to_slew": 50}, "corner")], more=[("The largest, 18 m", "bent_18m", {}, FRONT, False)], second=REAR),
-     [("Length (14 / 11 m)", "6,650 / 4,170", "6,650 / 4,260"), ("Width", "2,290 / 1,500", "2,290 / 1,500"), ("Height", "2,130 / 1,980", "2,130 / 2,010"), ("Floor goes up to", "13,860 / 10,000", "13,860 / 10,000")],
+     [("Length (14 / 11 m)", "6,650 / 4,170", "6,650 / 4,220"), ("Width", "2,290 / 1,500", "2,290 / 1,500"), ("Height", "2,130 / 1,980", "2,160 / 2,030"), ("Floor goes up to", "13,860 / 10,000", "13,650 / 9,820")],
      [("Genie Z-45/25J", "https://www.colle.eu/media/5999/z4525-rt-eng.pdf"), ("Genie Z-33/18", "https://www.colle.eu/media/3603/genie-z-33-18-en.pdf"), ("Genie Z-62/40", "https://www.colle.eu/media/6003/z6240_eng.pdf")]),
     ("straight", "Boom lift, straight, 14 to 40 m", "One long boom. The 40 m one slides its axles out before it goes up.",
      usual("straight_20m", "straight_40m", [("Folded, wheels turned", {"to_steer": 34}, "corner"), ("Up and out, the upper part turned", {"to_raise": 55, "to_extend": 99, "to_jib": 30, "to_slew": 50}, "corner")], second=REAR),
-     [("Length (20 / 40 m)", "9,760 / 14,250", "9,860 / 14,300"), ("Width", "2,490", "2,490"), ("Height", "2,810 / 3,050", "2,820 / 2,990"), ("Floor goes up to", "19,810 / 38,100", "19,810 / 38,100")],
+     [("Length (20 / 40 m)", "9,760 / 14,250", "9,870 / 14,310"), ("Width", "2,490", "2,490"), ("Height", "2,810 / 3,050", "2,830 / 3,000"), ("Floor goes up to", "19,810 / 38,100", "19,410 / 37,810")],
      [("Genie S-65 XC", "https://www.colle.eu/media/13239/genie-s65xc-en.pdf"), ("Genie SX-125 XC", "https://www.colle.eu/media/6045/sx125xc_eng.pdf")]),
     ("boom_old", "Boom lift, an old one", "About 1990, 12 m: square covers, ribs pressed into the sheet.",
      [("Front", "boom_old_12m", {}, FRONT, False), ("The same, grey: only the shape", "boom_old_12m", {}, FRONT, True), ("Rear", "boom_old_12m", {}, REAR, False), ("Up and out, the upper part turned", "boom_old_12m", {"to_raise": 50, "to_extend": 99, "to_slew": 50}, "corner", False)],
-     [("Length", "7,390 to 7,670", "7,540"), ("Width", "2,300 to 2,410", "2,300"), ("Height", "2,390 to 2,490", "2,520"), ("Floor goes up to", "12,190", "12,190")],
+     [("Length", "7,390 to 7,670", "7,550"), ("Width", "2,300 to 2,410", "2,300"), ("Height", "2,390 to 2,490", "2,530"), ("Floor goes up to", "12,190", "12,120")],
      [("Genie S-40 (an older one)", "https://www.colle.eu/media/6040/s-40_eng.pdf")]),
     ("spider", "Spider lift on tracks, 17 to 30 m", "It drives through a narrow gate, then swings four long legs out and stands on them. Nothing goes up before all four are down.",
      usual("spider_17m", "spider_23m", [("On its legs, the arms still folded", {"to_legs": 100}, "corner"), ("All the way up", {"stand": "up"}, "corner")], more=[("The largest, 30 m", "spider_30m", {}, FRONT, False)], second=REAR),
-     [("Length (17 / 23 / 30 m)", "4,480 / 6,200 / 7,200", "4,510 / 6,240 / 7,250"), ("Width without the basket", "790 / 980 / 1,580", "790 / 980 / 1,580"), ("Height", "1,990 / 1,970 / 1,980", "1,950 / 1,930 / 1,940"), ("Floor goes up to", "14,900 / 21,000 / 28,000", "14,900 / 20,900 / 27,800")],
+     [("Length (17 / 23 / 30 m)", "4,480 / 6,200 / 7,200", "4,590 / 6,250 / 7,250"), ("Width without the basket", "790 / 980 / 1,580", "790 / 980 / 1,580"), ("Height", "1,990 / 1,970 / 1,980", "2,030 / 2,010 / 2,020"), ("Floor goes up to", "14,900 / 21,000 / 28,000", "14,920 / 21,240 / 28,290")],
      [("Hinowa Goldlift 17.80", "https://www.hinowa.de/wp-content/uploads/2018/07/Technische-Daten-Goldlift-1780-IIIS.pdf"), ("Teupen Leo 30 T", "https://www.luibl.eu/wp-content/uploads/2022/10/teupen_leo_30_t_datenblatt.pdf")]),
     ("trailer", "Lift on a trailer, 12 and 15 m", "Towed behind a van; its basket rides behind the axle.",
      usual("trailer_15m", "trailer_12m", [("On its legs, the arms still folded", {"to_legs": 100}, "corner"), ("All the way up", {"stand": "up"}, "corner")], second=REAR),
-     [("Length (15 m)", "7,160", "7,220"), ("Width", "1,680", "1,680"), ("Height", "2,080", "2,050"), ("Between the feet", "4,370", "4,350"), ("Floor goes up to (15 / 12 m)", "15,090 / 10,360", "14,900 / 10,200")],
+     [("Length (15 / 12 m)", "7,160 / 5,500", "7,230 / 5,620"), ("Width", "1,680 / 1,450", "1,680 / 1,470"), ("Height", "2,080 / 1,940", "2,140 / 1,950"), ("Between the feet", "4,370", "4,350"), ("Floor goes up to (15 / 12 m)", "15,090 / 10,360", "14,980 / 10,150")],
      [("Genie TZ-50", "https://www.genielift.com/docs/default-source/product-specifications/trailer-mountain-booms/en-au/tz-50-product-specifications-2019.pdf")]),
 ]
 LEFT_OUT = ("Telehandlers over 35 t", "Boom lifts over 45 m", "Scissor lifts on tracks", "Platforms that climb a wall or a mast on a building", "Platforms for glass panes", "Lifts on a van or truck (road vehicles, not these machines)")
+
+
+def within(start: str, choices: dict) -> dict:
+    """The choices with every pose held to what this machine can do (99 = as far as it goes), its legs first."""
+    from fresing_render.core.vehicles import machine_frame as F
+    moves = {"to_" + m.id: m for m in F.FRAME.layout(F.starts()[start][1]).rig.moves}
+    out = {k: moves[k].on_step(max(moves[k].lo, min(moves[k].hi, v))) if k in moves else v for k, v in choices.items()}
+    return dict(sorted(out.items(), key=lambda q: q[0] != "to_legs"))
 
 
 def page() -> str:
@@ -129,7 +137,7 @@ def main(argv=None) -> int:
         only, (k, n) = [q for q in a.only.split(",") if q], (int(q) for q in a.part.split("/"))
         for i, _t, _a, shots, _s, _l in [q for q in KINDS if not only or q[0] in only][k - 1::n]:
             for grey in (False, True):
-                todo = [(f"{i}_{m}", q[1], q[2], q[3]) for m, q in enumerate(shots, 1) if q[4] == grey and not (a.missing and os.path.exists(os.path.join(img, f"{i}_{m}.jpg")))]
+                todo = [(f"{i}_{m}", q[1], within(q[1], q[2]), q[3]) for m, q in enumerate(shots, 1) if q[4] == grey and not (a.missing and os.path.exists(os.path.join(img, f"{i}_{m}.jpg")))]
                 if todo:
                     T.shoot(todo, img, a.width, a.samples, grey)
     with open(os.path.join(a.out, "index.html"), "w", encoding="utf-8") as f:

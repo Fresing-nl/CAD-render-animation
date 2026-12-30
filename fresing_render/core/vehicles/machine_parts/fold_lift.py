@@ -120,6 +120,8 @@ def poses(v, pose):
     s = P.s
     rest = {"riser": s.arms["lo"], "raise": s.stow}
     out = []
+    if P.name.startswith("spider") and v.top < s.top - .012:            # its cylinder would lie in the turntable
+        return [(f"This lift does not get lower than {s.top:.2f} m: its arms lie as close as they can", ("top", "door"))]
     if pose.get("legs", 100.0) < 99.5:
         moved = [k for k, most in UPS.items() if abs(pose.get(k, 0.0) - rest.get(k, 0.0)) > most]
         if abs(pose.get("slew", 0.0) - s.slew) > .6 and abs(pose.get("slew", 0.0) + s.slew) > .6:

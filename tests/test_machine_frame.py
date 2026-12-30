@@ -15,7 +15,7 @@ from fresing_render.core.vehicles.machine_arm import length             # noqa: 
 
 # the seven of 0836f1 as measured (the 3.5 t of 0891b and the telehandlers of 0891d after their data sheets): back, forks' tip, width, top of the cab or guard, wheelbase
 SEVEN = {"electric_2t": (-1.61, 1.47, 1.15, 2.06, 1.25), "diesel_3_5t": (-2.539, 1.712, 1.446, 2.414, 2.03), "gas_3t": (-2.21, 1.64, 1.24, 2.17, 1.70), "heavy_16t": (-4.62, 3.32, 2.54, 2.98, 3.60),
-         "compact_6m": (-2.995, 2.120, 1.84, 1.89, 2.39), "site_17m": (-4.325, 3.140, 2.44, 2.69, 2.75), "rotating_25m": (-4.70, 4.335, 2.49, 3.05, 3.05)}
+         "compact_6m": (-3.075, 2.120, 1.84, 1.89, 2.39), "site_17m": (-4.420, 3.140, 2.44, 2.69, 2.75), "rotating_25m": (-4.70, 4.335, 2.49, 3.05, 3.05)}
 STARTS = F.starts()
 TYPES = [d.id for d in F.designs()]
 
@@ -127,7 +127,7 @@ def test_a_mast_s_chains_keep_their_length_and_the_forks_are_where_it_says(free,
 
 def test_a_boom_reaches_what_it_says_and_the_forks_stay_level():
     for sections, height in (("2", 6.0), ("3", 12.0), ("4", 17.0), ("5", 17.0)):
-        sp = new("telehandler", size="4" if height > 8 else "3_5", arm_height=height, arm_sections=sections, arm="boom")
+        sp = new("telehandler" if height > 8 else "telehandler_compact", size="4" if height > 8 else "2_5", arm_height=height, arm_sections=sections, arm="boom")
         q = lay(sp)
         assert q.clashes == [], q.clashes
         out = next(m for m in q.rig.moves if m.id == "extend")
@@ -203,7 +203,7 @@ def test_wheels_steer_about_one_point():
     ("forklift", {"size": "2", "run": "twin"}, "between them"),
     ("forklift", {"size": "8", "arm_stages": "4"}, "up to 5 t"),
     ("forklift", {"size": "3_5", "arm_stages": "2", "arm_height": 7.0}, "at most 5 m"),
-    ("telehandler", {"size": "2_5", "arm_height": 17.0, "arm_sections": "2"}, "do not reach 17 m"),
+    ("telehandler_compact", {"size": "2_5", "arm_height": 17.0, "arm_sections": "2"}, "do not reach 17 m"),
     ("digger", {"size": "22", "arm_stick": 1.0}, "stick of"),
     ("digger", {"size": "50", "arm_offset": "yes"}, "up to 10 t"),
     ("wheel_loader", {"size": "5", "arm_height": 6.0}, "lift the bucket's pin"),

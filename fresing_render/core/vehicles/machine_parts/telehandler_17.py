@@ -92,7 +92,7 @@ def plan(g) -> Plan:
     y = f.one((0, T.MID, 0))[1]
     mounts = {"hood": Mount(f.one((-1.30, -.72, 1.60)), (0, 0, 1), .34), "back": Mount(f.one((REAR + .06, 0, 1.30)), (-1, 0, 0), .60), "side_l": Mount(f.one((-1.25, 1.215, .92)), (0, 1, 0), .24)}
     r = g.r1
-    return Plan(x(REAR), x(NOSE), .40, 1.165, 1.62, (x(-1.42), y), (x(-.62) - x(-2.33), .92), (x(T.PIVOT[0]), 0.0, T.PIVOT[1]), .60, g.face, legs=((x(.70), x(1.0) + .13),), leg_z=T.HINGE[1], mounts=mounts, look=LOOK, carriage=1.42,
+    return Plan(x(REAR) - .095, x(NOSE), .40, 1.165, 1.62, (x(-1.42), y), (x(-.62) - x(-2.33), .92), (x(T.PIVOT[0]), 0.0, T.PIVOT[1]), .60, g.face, legs=((x(.70), x(1.0) + .13),), leg_z=T.HINGE[1], mounts=mounts, look=LOOK, carriage=1.42,        # (with the eye for a trailer)
                 solids=((x(REAR), x(NOSE), .30, .42, .95, False), (-g.wheelbase - r, r, g.width / 2, 0.0, 2 * r, False), (x(-2.33), x(-.62), g.width / 2, 1.1, g.top, False)))
 
 
