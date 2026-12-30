@@ -77,7 +77,7 @@ def farm(m, v):
         m.add(tube("TOW PIN", "zinc", [(q.x(-3.83), 0, q.z(.62)), (q.x(-3.83), 0, q.z(.88))], .020, 14), *(slab("TOW EYE", "blackpaint", rounded([(q.x(-3.72), -.08), (q.x(-3.90), -.08), (q.x(-3.90), .08), (q.x(-3.72), .08)], .04, 4), TOP, z, z + .020, .003) for z in (q.z(.66), q.z(.80))))
         name = f"FR {int(round(v.lifts * 10))}.{int(round(S.own(v, 'lift', 7) * 10))}"
         S.names(m, name, (q.x(-2.92), yl, q.z(1.50)), .120, sides=(1,))
-        S.names(m, name, (q.x(-1.75), -w + .06, q.z(1.42)), .130, sides=(-1,))
+        S.names(m, name, (q.x(-1.75), -w + .06, q.z(1.275)), .115, sides=(-1,))
 
 
 def cabin(v) -> Cabin:
