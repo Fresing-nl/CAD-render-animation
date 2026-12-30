@@ -1126,6 +1126,61 @@ def scene_wake(ctx):
     return "live, a stop, Trail and Clear keys all show the right water"
 
 
+@line("scene.fast_boat", "A fast boat: bow up, the hollow behind her, 45 knots", "next",
+      what="The workboat (test model) at a quarter of its size, a 10 m boat: at 6 knots she lies as before, at 25 knots she "
+           "lifts her bow and leaves a hollow, a hump and white water behind her, at 45 knots the panel says that such a hull "
+           "does not go that fast. One small picture at 25 knots (processor, draft): judge the hollow right behind the boat",
+      order=1446)
+def scene_fast_boat(ctx):
+    import math
+
+    import bpy
+    from mathutils import Matrix, Vector
+
+    from ...blender import build, vessel_motion, vessel_work, wake_fast
+    scene = ctx.fresh(os.path.join(DATA, "test_thrusters.step"))
+    s = scene.fresing
+    root = build.model_roots(scene)[0]
+    root.matrix_basis = Matrix.Scale(0.25, 4) @ root.matrix_basis
+    bpy.context.view_layer.update()
+    s.water_level, s.background, s.weather.bow = 1.0, "SEA", "POS_X"
+    s.vessel_work.mode, s.weather.vessel_speed = "AHEAD", 6.0
+    _check(wake_fast.boat(scene) is None and vessel_motion.rig("vessel") is None, "at 6 knots she is treated as a fast boat")
+    t0 = time.time()
+    s.weather.vessel_speed = 25.0
+    bpy.context.view_layer.update()
+    ctx.metric("Speed from 6 to 25 knots", time.time() - t0, "s")
+    p = wake_fast.now(scene)
+    up = math.degrees(math.asin(max(min((root.matrix_world.to_3x3().normalized() @ Vector((1.0, 0.0, 0.0))).z, 1.0), -1.0)))
+    _check(up > 1.0 and abs(up - math.degrees(p.trim)) < 0.1, f"the bow is {up:.1f} degrees up, not {math.degrees(p.trim):.1f}")
+    on = wake_fast._sea().modifiers[wake_fast.MOD]
+    times = {}
+    for show in (False, True):
+        on.show_viewport = show
+        t0 = time.time()
+        for f in range(20, 32):
+            scene.frame_set(f)
+        times[show] = (time.time() - t0) / 12 * 1000
+    ctx.metric("the hollow, per frame while playing", max(times[True] - times[False], 0.0), "ms")
+    s.weather.vessel_speed = 45.0
+    _check(any("Faster than" in w for w in wake_fast.words(scene)), "at 45 knots the panel does not say it is fast for her")
+    s.weather.vessel_speed = 25.0
+    lay = vessel_work.stored_layout(scene)
+    o = wake_fast._origin(wake_fast._sea())
+    mid = Vector((o.x + lay["mid"][0], o.y + lay["mid"][1], o.z))
+    cam = bpy.data.objects.new("PC check fast boat", bpy.data.cameras.new("PC check fast boat"))
+    scene.collection.objects.link(cam)
+    at, look = mid + Vector((-27.0, -12.0, 9.0)), mid + Vector((-8.0, 0.0, 0.0))
+    cam.matrix_world = Matrix.Translation(at) @ (look - at).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    cam.data.lens, cam.data.clip_end = 32.0, 5000.0
+    scene.camera = cam
+    _small_output(s)
+    _cpu_still(ctx, scene, "fast_boat", "A 10 m boat at 25 knots (processor, draft)", model_check=False)
+    s.weather.vessel_speed = 6.0
+    _check(wake_fast._sea().modifiers.get(wake_fast.MOD) is None, "slow again, the hollow stayed")
+    return f"bow up {up:.1f} degrees at 25 knots, a hollow of {p.depth:.1f} m, gone again at 6 knots"
+
+
 @line("scene.moving_water", "Water that moves round parts", "0.2.674",
       what="A river with a pile and a rock in it and a wheel that drives through, all with Moves the water ticked, built "
            "and worked out: how high the water moves, how well it meets the river at its edge, the time per picture on "

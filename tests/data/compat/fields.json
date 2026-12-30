@@ -8835,13 +8835,13 @@
   },
   "FRMaker.interchange_follow": {
    "default": false,
-   "file": "blender/props.py",
+   "file": "blender/ops_maker_roads.py",
    "kind": "derived",
    "type": "BOOLEAN"
   },
   "FRMaker.interchange_form": {
    "default": "DIAMOND",
-   "file": "blender/props.py",
+   "file": "blender/ops_maker_roads.py",
    "items": {
     "CLOVERLEAF": 2,
     "DIAMOND": 0,
@@ -8852,13 +8852,13 @@
   },
   "FRMaker.interchange_height": {
    "default": 0.0,
-   "file": "blender/props.py",
+   "file": "blender/ops_maker_roads.py",
    "kind": "derived",
    "type": "FLOAT"
   },
   "FRMaker.interchange_speed": {
    "default": "S80",
-   "file": "blender/props.py",
+   "file": "blender/ops_maker_roads.py",
    "items": {
     "S100": 1,
     "S120": 2,
@@ -8869,7 +8869,7 @@
   },
   "FRMaker.interchange_turn": {
    "default": 0.0,
-   "file": "blender/props.py",
+   "file": "blender/ops_maker_roads.py",
    "kind": "derived",
    "type": "FLOAT"
   },
@@ -19035,7 +19035,9 @@
     "blender/joints.py",
     "blender/paths.py",
     "blender/same_setup.py",
-    "blender/setup_crane.py"
+    "blender/setup_crane.py",
+    "core/gear_slings.py",
+    "core/lifting_shapes.py"
    ],
    "kind": "derived"
   },
@@ -19954,6 +19956,7 @@
     "blender/vehicle_sets.py",
     "blender/vessel_work.py",
     "blender/wake.py",
+    "blender/wake_fast.py",
     "blender/weather_fx.py",
     "blender/weather_look.py",
     "blender/weather_sky.py",
@@ -20072,6 +20075,24 @@
   "fr_far": {
    "files": [
     "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_fast": {
+   "files": [
+    "blender/wake_fast.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_fast_tree": {
+   "files": [
+    "blender/wake_fast.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_fast_v": {
+   "files": [
+    "blender/wake_fast.py"
    ],
    "kind": "derived"
   },
@@ -20412,6 +20433,13 @@
   "fr_foam_k": {
    "files": [
     "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_foam_off": {
+   "files": [
+    "blender/surroundings.py",
+    "blender/wake_fast.py"
    ],
    "kind": "derived"
   },
@@ -21462,6 +21490,7 @@
     "blender/lamps_bench.py",
     "blender/lifting_around.py",
     "blender/lifting_deck.py",
+    "blender/lifting_ship_rows.py",
     "blender/lock.py",
     "blender/models_listing.py",
     "blender/place.py",
@@ -22078,6 +22107,7 @@
   "fr_max": {
    "files": [
     "blender/bg_workshop.py",
+    "blender/lifting_ship_rows.py",
     "blender/ship.py",
     "blender/surroundings.py",
     "blender/vessel_motion.py",
@@ -22177,6 +22207,7 @@
   "fr_min": {
    "files": [
     "blender/bg_workshop.py",
+    "blender/lifting_ship_rows.py",
     "blender/ship.py",
     "blender/surroundings.py",
     "blender/vessel_motion.py",
@@ -22892,7 +22923,8 @@
   },
   "fr_q": {
    "files": [
-    "blender/paths_riders.py"
+    "blender/paths_riders.py",
+    "blender/wake_fast.py"
    ],
    "kind": "derived"
   },
@@ -24579,6 +24611,7 @@
   },
   "fr_toolpath": {
    "files": [
+    "blender/gcode.py",
     "blender/toolpath.py"
    ],
    "kind": "derived"
@@ -25385,6 +25418,12 @@
    ],
    "kind": "derived"
   },
+  "fr_vw_fast": {
+   "files": [
+    "blender/wake_fast.py"
+   ],
+   "kind": "derived"
+  },
   "fr_vw_layout": {
    "files": [
     "blender/vessel_work.py"
@@ -25425,6 +25464,12 @@
   "fr_wake": {
    "files": [
     "blender/surroundings.py",
+    "blender/wake.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wake_fast": {
+   "files": [
     "blender/wake.py"
    ],
    "kind": "derived"

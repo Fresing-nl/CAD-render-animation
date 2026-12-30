@@ -3666,6 +3666,22 @@
    "code": "f9f414d6c1e937c6"
   },
   {
+   "id": "scene.fast_boat",
+   "title": "A fast boat: bow up, the hollow behind her, 45 knots",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The workboat (test model) at a quarter of its size, a 10 m boat: at 6 knots she lies as before, at 25 knots she lifts her bow and leaves a hollow, a hump and white water behind her, at 45 knots the panel says that such a hull does not go that fast. One small picture at 25 knots (processor, draft): judge the hollow right behind the boat",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_fast_boat",
+   "code": "b30a44595f9272da"
+  },
+  {
    "id": "scene.hall",
    "title": "Surroundings: CNC hall",
    "since": "0.2.12",
@@ -8918,6 +8934,7 @@
   "scene_blur",
   "scene_camera_names",
   "scene_car_parks",
+  "scene_fast_boat",
   "scene_float",
   "scene_float_hits",
   "scene_format_fit",
@@ -9258,6 +9275,7 @@
    "scene.float",
    "scene.float_hits",
    "scene.wake",
+   "scene.fast_boat",
    "scene.hall",
    "scene.bg_workshop",
    "scene.hall_floor",
@@ -9916,6 +9934,7 @@
     "scene.float",
     "scene.float_hits",
     "scene.wake",
+    "scene.fast_boat",
     "scene.hall",
     "scene.bg_workshop",
     "scene.hall_floor",
@@ -10758,6 +10777,7 @@
    "scene.float",
    "scene.float_hits",
    "scene.wake",
+   "scene.fast_boat",
    "scene.hall",
    "scene.bg_workshop",
    "scene.hall_floor",

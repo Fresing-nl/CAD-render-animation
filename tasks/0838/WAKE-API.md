@@ -137,8 +137,9 @@ The propellers' water (ahead, holding place, turning) is `core/wash.py` since 08
   `blender/wake.py` together: `tests/test_wake_nodes.py` compares them.
 - **0839b (a vessel that sails):** put `fn(scene, frames, seconds) -> Track` (in the sea object's coordinates) into
   `blender/wake.TRACKS`; Build then makes the map from it. Per hull more than one wake (0839d): one group node each.
-- **0838d (hollow, rooster tail):** `fields` has them; add an output to `OUTPUTS`, raise `VERSION`
-  in `blender/wake.py`. **0844 (3D page):** `core/wake` gives the map; nothing of the wake goes on the page yet.
+- **0838d (hollow, rooster tail; done):** real shape in the sea's mesh, from `core/wake_fast.py` (`shape`), not from `fields`'
+  `trough` and `rooster` – those were by eye and nothing draws them. For 0839d: one boat a sea now (the scene's own vessel);
+  her speed is the channel `fr_vw_ahead`, `wake_fast.source` is the one place that says so. **0844 (3D page):** `core/wake` gives the map; nothing of the wake goes on the page yet.
 
 ## What 0838c added: the propellers' streams (`core/wash.py`, `blender/vessel_work.py`)
 

@@ -50,7 +50,7 @@ PROPS_COLLECTION = "FR Props"
 MAT_PREFIX = "FR_env "
 TAG = "fr_env"                     # on every object made here (value: its role)
 PROP_TAG = "fr_prop"               # on props (value: prop kind)
-HULL_FOAM_V = 2                    # of the hull foam's nodes; 2: ragged and narrow (task 0838c, the owner's pick)
+HULL_FOAM_V = 3                    # of the hull foam's nodes; 2: ragged and narrow (task 0838c, the owner's pick)
 HULL_FOAM = {"narrow": 1.7,        # x: the strip's own reach, so a belt this much narrower than the strip
              "lace": (0.55, 0.66), # noise scale 1/m, roughness: the holes in it
              "full": 0.9,          # the foam is this dense where the holes are fewest …
@@ -3451,6 +3451,9 @@ def _hull_foam_material(cut: bool = False) -> bpy.types.Material:
     level = b.ramp(have, 0.0, H["full"], *H["holes"])
     alpha = b.math("MULTIPLY", b.ramp(lace.outputs["Fac"], b.math("SUBTRACT", level, H["edge"][0]),
                                       b.math("ADD", level, H["edge"][1]), 0.0, 1.0), b.ramp(have, 0.0, 0.35, 0.0, 1.0))
+    # task 0838d: a boat that planes has no belt of foam (driven; not there on any other: 0)
+    off = b.new("ShaderNodeAttribute", attribute_type="OBJECT", attribute_name="fr_foam_off").outputs["Fac"]
+    alpha = b.math("MULTIPLY", alpha, b.math("SUBTRACT", 1.0, off))
     foam = _principled(t, sea_core.FOAM, 0.6)
     clear = t.node("ShaderNodeBsdfTransparent")
     mix = t.node("ShaderNodeMixShader", Fac=alpha)

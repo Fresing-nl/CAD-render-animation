@@ -34,12 +34,16 @@ GROUP = "FR fast boat"
 SHAPE = "FR fast boat shape"
 VERSION = 1                          # of the node groups
 ATTR = "fr_fast"                    # a colour: slope along x, along y, white, smooth
-CUT = 0.034                          # the cut finer: cells of beam x this …
+CUT = 0.055                          # the cut finer: cells of beam x this …
 LEVELS = 6                           # … at most cut so often
+VIEW_LESS = 2                        # … and that many levels fewer in the 3D view (each one: a quarter of the cells)
 GRID = (72, 31)                      # soundings along and across
 DRIVEN = ("Depth", "Long", "Tail", "Wet")
 BIAS = 2.0                           # (``joints.BIAS``: Blender 5.2.3 writes 0 for a small driver result)
 _HELD = [0]
+BELT = "fr_foam_off"                 # on the hull foam: 0 … 1, how much of it a planing boat has no more
+SHEET = {"n": (110, 26), "layers": 3, "level": (0.34, 0.60), "white": 0.9}      # the sheet of water off the chines
+SPRAY = "fast_spray"                 # ``fr_env`` of the drops' object
 FIXED = ("Beam", "Vee", "Middle X", "Middle Y", "Sign", "Transom", "Side")
 
 
@@ -176,8 +180,8 @@ def sync(scene, moves: bool = True) -> bool:
             ob[KEY] = text
         put_on(scene, ob, core.from_dict(have["boat"]), lay)
     done = ob.get(KEY) != was
-    if done and moves:
-        from . import vessel_motion
+    from . import vessel_motion
+    if moves and (done or ob.get(KEY) and len(vessel_motion.settings(scene).ships)):     # (theirs have no drivers for it)
         vessel_motion.sync(scene)
     if ob.modifiers.get(MOD) is not None:
         _rig_in(ob)
@@ -185,6 +189,12 @@ def sync(scene, moves: bool = True) -> bool:
 
 
 def take_off(ob) -> None:
+    for o in _sprays():
+        bpy.data.objects.remove(o)
+    for o in _others("hull_foam"):
+        if BELT in o:
+            _undrive(o, f'["{BELT}"]')
+            del o[BELT]
     mod = ob.modifiers.get(MOD)
     if mod is not None:
         for p in _paths(mod).values():
@@ -241,6 +251,50 @@ def put_on(scene, ob, b: core.Boat, lay: dict) -> None:
         new.append(drive(ob, f'modifiers["{MOD}"].properties.inputs.{ids[n]}.value', -1, scene, kn, vals))
     if any(new):
         ob.update_tag()
+    put_spray(scene, ob, b, lay, kn)
+    for o in _others("hull_foam"):
+        if BELT not in o:
+            o[BELT] = 0.0
+        drive(o, f'["{BELT}"]', -1, scene, kn, [core.running(b, k).planes for k in kn])
+
+
+def _others(role: str) -> list:
+    from . import surroundings
+    col = bpy.data.collections.get(surroundings.COLLECTION)
+    return [o for o in col.objects if o.get("fr_env") == role] if col is not None else []
+
+
+def _sprays() -> list:
+    return _others(SPRAY)
+
+
+def put_spray(scene, sea_ob, b: core.Boat, lay: dict, kn) -> None:
+    """The drops beside her: an object of its own beside the sea."""
+    from . import surroundings as S
+    have = _sprays()
+    ob = have[0] if have else None
+    if ob is None:
+        me = bpy.data.meshes.new("FR Sea: fast spray")
+        me.materials.append(spray_material())
+        ob = S._new_object("FR Sea: fast spray", me, SPRAY, S._collection(scene), sea_ob.parent)
+        ob.visible_shadow = ob.visible_glossy = False
+    if tuple(ob.location) != tuple(sea_ob.location):
+        ob.location = sea_ob.location
+    mod = ob.modifiers.get(MOD) or ob.modifiers.new(MOD, "NODES")
+    ng = spray_group()
+    if mod.node_group != ng:
+        mod.node_group = ng
+    ids = _ids(ng)
+    fixed = {"Beam": b.beam, "Vee": math.tan(math.radians(b.deadrise)), "Middle X": lay["mid"][0],
+             "Middle Y": lay["mid"][1], "Sign": lay["sign"], "Transom": b.stern, "Side": b.side}
+    new = [_put(mod, ids[n], float(v)) for n, v in fixed.items()]
+    sp = [core.spray(b, k) for k in kn]
+    runs = [core.running(b, k) for k in kn]
+    for n, vals in (("Much", [s[0] for s in sp]), ("Aft", [s[1] for s in sp]), ("Out", [s[2] for s in sp]),
+                    ("Wet", [p.wet for p in runs])):
+        new.append(drive(ob, f'modifiers["{MOD}"].properties.inputs.{ids[n]}.value', -1, scene, kn, vals))
+    if any(new):
+        ob.update_tag()
 
 
 def drive(ob, path: str, index: int, scene, kn, vals) -> bool:
@@ -283,10 +337,11 @@ def drive(ob, path: str, index: int, scene, kn, vals) -> bool:
 def _rig_in(ob) -> None:
     """The hollow goes where she goes: the vessel's rig in the modifier (none: she lies where she was built)."""
     from . import vessel_motion
-    mod = ob.modifiers.get(MOD)
     rig = vessel_motion.rig("pivot")
-    if _put(mod, _ids(mod.node_group)["Vessel"], rig):
-        ob.update_tag()
+    for o in [ob] + _sprays():
+        mod = o.modifiers.get(MOD)
+        if mod is not None and _put(mod, _ids(mod.node_group)["Vessel"], rig):
+            o.update_tag()
 
 
 # ---------------------------------------------------------------------------
@@ -308,6 +363,23 @@ def pose(scene, p) -> dict | None:
             "turn": [round(-sign * q.trim, 6) for q in ps]}
 
 
+def lies(scene, ahead: float, frames=None) -> tuple:
+    """(lift in m of a point ``ahead`` of her middle, trim in rad) now, or at ``frames`` of the built film; (0, 0): no fast
+    boat."""
+    from . import vessel_work, wake
+    b = boat(scene)
+    if b is None:
+        return 0.0, 0.0
+    if frames is None:
+        p = core.running(b, vessel_work.speed_now(scene))
+        return core.rise_at(b, p, ahead), p.trim
+    fc = wake._ahead_curve(scene)
+    at = [fc.evaluate(float(f)) for f in frames] if fc is not None else [vessel_work.speed_now(scene)] * len(frames)
+    kn = core.speeds(core.TOP, b.length)
+    ps = [core.running(b, k) for k in kn]
+    return (np.interp(at, kn, [core.rise_at(b, p, ahead) for p in ps]), np.interp(at, kn, [p.trim for p in ps]))
+
+
 def _origin(ob) -> Vector:
     """The sea object's place in the world (its own numbers: ``matrix_world`` is stale just after it was made)."""
     return ob.location + (ob.parent.location if ob.parent is not None else Vector())
@@ -318,6 +390,18 @@ def now(scene) -> core.Pose:
     from . import vessel_work
     b = boat(scene)
     return core.running(b, vessel_work.speed_now(scene)) if b is not None else core.Pose()
+
+
+def work_words(scene, said: str) -> str:
+    """``vessel_work.words`` with the angle her waves really spread at: narrower the faster she goes for her length."""
+    from . import vessel_work
+    from ..core import units_text as ut
+    from ..core import wake as W
+    lay = vessel_work.stored_layout(scene)
+    if not lay or vessel_work.setting(scene).mode != "AHEAD":
+        return said
+    fr = core.froude(vessel_work.speed_now(scene), 2.0 * float(lay["hl"]))
+    return said.replace(ut.deg(19.5, 1), ut.deg(math.degrees(float(W.wake_angle(fr))), 1))
 
 
 def words(scene) -> list[str]:
@@ -372,8 +456,8 @@ def shape_nodes(b, x, y, h: dict) -> tuple:
              m("EXPONENT", m("MULTIPLY", s, -0.45)))
     out = m("MULTIPLY", m("MAXIMUM", m("MULTIPLY_ADD", h["wet"], 0.5, x), 0.0), C.SIDE[1])
     side = m("DIVIDE", m("SUBTRACT", ay, m("MULTIPLY_ADD", bm, 0.5 * C.SIDE[0], out)),
-             m("MULTIPLY_ADD", bm, C.SIDE[2], m("MULTIPLY", out, 0.5)))
-    side = m("MULTIPLY", _exp2(b, side), m("EXPONENT", m("MULTIPLY", s, -0.8)))
+             m("MULTIPLY_ADD", bm, C.SIDE[2], m("MULTIPLY", out, C.SIDE[4])))
+    side = m("MULTIPLY", _exp2(b, side), m("EXPONENT", m("MULTIPLY", s, -C.SIDE[5])))
     white = m("MULTIPLY", m("MULTIPLY_ADD", edge, 0.9, m("MULTIPLY", wash, 1.25)), begin)
     white = m("MINIMUM", m("MULTIPLY_ADD", m("MULTIPLY", side, beside), C.SIDE[3], white), 1.0)
     on = m("MINIMUM", m("DIVIDE", h["depth"], 0.15), 1.0)
@@ -474,8 +558,7 @@ def group() -> bpy.types.NodeTree:
         size = b.math("SQRT", b.new("GeometryNodeInputMeshFaceArea").outputs[0])
         more = b.math("MULTIPLY", size, 1.6)
         back = b.math("MULTIPLY", i["Long"], core.END)
-        wide = b.math("MULTIPLY_ADD", back, core.RIDGE["out"],
-                      b.math("MULTIPLY", i["Beam"], 0.5 * core.RIDGE["at"] + 3.0 * core.RIDGE["wide"]))
+        wide = b.math("MULTIPLY_ADD", back, core.WIDE[1], b.math("MULTIPLY", i["Beam"], core.WIDE[0]))
         there = b.math("MULTIPLY", b.math("MULTIPLY", b.math("LESS_THAN", off, b.math("ADD", wide, more)),
                                           b.math("LESS_THAN", aft, b.math("ADD", back, more))),
                        b.math("MULTIPLY", b.math("GREATER_THAN", b.math("ADD", i["Wet"], aft),
@@ -484,13 +567,22 @@ def group() -> bpy.types.NodeTree:
         part = b.new("GeometryNodeSeparateGeometry", domain="FACE")
         b.put(part.inputs["Geometry"], geo)
         b.put(part.inputs["Selection"], there)
-        # one level for all of them (levels that meet would tear): from their mean size, worked out at every frame
-        stat = b.new("GeometryNodeAttributeStatistic", data_type="FLOAT", domain="FACE")
+        # one level for all of them (levels that meet would tear): from the size of those in the hollow, at every frame. The
+        # sea's faces are long and narrow away from the camera: their longest edge counts
+        ends = b.new("GeometryNodeInputMeshEdgeVertices")
+        edge = b.vec("LENGTH", b.vec("SUBTRACT", ends.outputs["Position 1"], ends.outputs["Position 2"]))
+        mid = b.math("MULTIPLY", b.math("LESS_THAN", off, b.math("MULTIPLY", i["Beam"], 0.8)),
+                     b.math("MULTIPLY", b.math("LESS_THAN", aft, i["Long"]), b.math("GREATER_THAN", aft, 0.0)))
+        stat = b.new("GeometryNodeAttributeStatistic", data_type="FLOAT", domain="EDGE")
         b.put(stat.inputs["Geometry"], part.outputs["Selection"])
-        b.put(next(s for s in stat.inputs if s.name == "Attribute" and s.enabled), size)
-        mean = next(s for s in stat.outputs if s.name == "Mean" and s.enabled)
+        b.put(stat.inputs["Selection"], mid)
+        b.put(next(s for s in stat.inputs if s.name == "Attribute" and s.enabled), edge)
+        mean, spread = (next(s for s in stat.outputs if s.name == k and s.enabled) for k in ("Mean", "Standard Deviation"))
+        mean = b.math("ADD", mean, spread)
         often = b.math("LOGARITHM", b.math("MAXIMUM", b.math("DIVIDE", mean, b.math("MULTIPLY", i["Beam"], CUT)), 1.0), 2.0)
-        level = b.math("MINIMUM", b.math("ROUND", often), float(LEVELS))
+        # (while playing coarser: ~30 ms a frame at the render's fineness, measured in tasks/0838)
+        often = b.math("SUBTRACT", often, b.math("MULTIPLY", b.new("GeometryNodeIsViewport").outputs[0], float(VIEW_LESS)))
+        level = b.math("MINIMUM", b.math("MAXIMUM", b.math("ROUND", often), 0.0), float(LEVELS))
         whole = b.new("FunctionNodeFloatToInt")
         b.put(whole.inputs[0], level)
         cut = b.new("GeometryNodeSubdivideMesh")
@@ -515,4 +607,130 @@ def group() -> bpy.types.NodeTree:
         b.put(join.inputs[0], part.outputs["Inverted"])
         b.put(o.inputs[0], join.outputs[0])
     return _group(GROUP, [("Geometry", "Geometry"), ("Vessel", "Object")] + [(n, "Float") for n in names],
+                  [("Geometry", "Geometry")], write)
+
+
+# ---------------------------------------------------------------------------
+# spray
+# ---------------------------------------------------------------------------
+
+def spray_material() -> bpy.types.Material:
+    """Torn white water: streaks that fly out with it, opener the longer it flies (``fr_q``: along the chine, m; age; s)."""
+    from . import surroundings as S
+    mat = next((m for m in bpy.data.materials if m.get("fr_env") == SPRAY and m.library is None), None)
+    if mat is not None and mat.get("fr_fast_v") == VERSION:
+        return mat
+    if mat is None:
+        mat = bpy.data.materials.new(S.MAT_PREFIX + "fast spray")
+        mat["fr_env"] = SPRAY
+    mat.use_nodes = True
+    t = S._NT(mat)
+    b = S._NB(t.nt)
+    q = b.sep(b.new("ShaderNodeAttribute", attribute_type="GEOMETRY", attribute_name="fr_q").outputs["Vector"])
+    # one place on the water that flies: when it left (Z = now - age) and where (X, in beams)
+    at = b.comb(b.math("MULTIPLY", q["X"], 7.0), b.math("MULTIPLY", q["Z"], 24.0), b.math("MULTIPLY", q["Y"], 2.2))
+    n = b.new("ShaderNodeTexNoise", noise_dimensions="3D")
+    b.put(n.inputs["Vector"], at)
+    n.inputs["Scale"].default_value = 1.0
+    n.inputs["Detail"].default_value = 8.0
+    n.inputs["Roughness"].default_value = 0.78
+    level = b.ramp(q["Y"], 0.0, 1.0, *SHEET["level"])
+    alpha = b.math("MULTIPLY", b.ramp(n.outputs[0], b.math("SUBTRACT", level, 0.05), b.math("ADD", level, 0.13), 0.0, 1.0),
+                   b.ramp(q["Y"], 0.45, 1.0, SHEET["white"], 0.0))
+    foam = S._principled(t, S.sea_core.FOAM, 0.6)
+    clear, mix = t.node("ShaderNodeBsdfTransparent"), t.node("ShaderNodeMixShader", Fac=alpha)
+    t.link(clear.outputs[0], mix.inputs[1])
+    t.link(foam, mix.inputs[2])
+    t.link(mix.outputs[0], t.node("ShaderNodeOutputMaterial").inputs["Surface"])
+    mat["fr_fast_v"] = VERSION
+    return mat
+
+
+def spray_group() -> bpy.types.NodeTree:
+    """The water her chines throw aside: a few thin sheets on each side, every point of them on the path a drop takes that left
+    the chine there (closed form: no simulation, any frame first), torn open by the material. They start at the still water
+    beside her, wherever she sails (her way and heading; not her trim)."""
+    names = ("Much", "Aft", "Out", "Wet") + FIXED
+
+    def write(b):
+        g, o = b.new("NodeGroupInput").outputs, b.new("NodeGroupOutput")
+        i = {n: g[k + 2] for k, n in enumerate(names)}
+        m = b.math
+        t = b.new("GeometryNodeInputSceneTime").outputs["Seconds"]
+        # where she is now: the place of her middle and which way her bow points, level
+        rig = b.new("GeometryNodeObjectInfo", transform_space="ORIGINAL")
+        b.put(rig.inputs["Object"], g[1])
+        me = b.new("GeometryNodeObjectInfo", transform_space="ORIGINAL")
+        b.put(me.inputs["Object"], b.new("GeometryNodeSelfObject").outputs[0])
+
+        def through(mat, v, back=False):
+            if back:
+                n = b.new("FunctionNodeInvertMatrix")
+                b.put(n.inputs[0], mat)
+                mat = n.outputs[0]
+            n = b.new("FunctionNodeTransformPoint")
+            b.put(n.inputs["Vector"], v)
+            b.put(n.inputs["Transform"], mat)
+            return n.outputs[0]
+
+        def now(v):
+            return through(me.outputs["Transform"], through(rig.outputs["Transform"], through(me.outputs["Transform"], v)),
+                           True)
+        mid = now(b.comb(i["Middle X"], i["Middle Y"], 0.0))
+        bow = b.vec("SUBTRACT", now(b.comb(m("ADD", i["Middle X"], i["Sign"]), i["Middle Y"], 0.0)), mid)
+        bow = b.sep(b.vec("NORMALIZE", b.vec("MULTIPLY", bow, (1.0, 1.0, 0.0))))
+        at = b.sep(mid)
+
+        def noise(x, y, seed, detail=1.5):
+            n = b.new("ShaderNodeTexNoise", noise_dimensions="3D")
+            b.put(n.inputs["Vector"], b.comb(x, y, seed))
+            n.inputs["Scale"].default_value = 1.0
+            n.inputs["Detail"].default_value = detail
+            return n.outputs[0]
+        join = b.new("GeometryNodeJoinGeometry")
+        nx, ny = SHEET["n"]
+        for side in (1.0, -1.0):
+            for layer in range(SHEET["layers"]):
+                share = (layer + 1.0) / SHEET["layers"]
+                net = b.new("GeometryNodeMeshGrid")
+                net.inputs["Size X"].default_value = net.inputs["Size Y"].default_value = 1.0
+                net.inputs["Vertices X"].default_value, net.inputs["Vertices Y"].default_value = nx, ny
+                uv = b.sep(net.outputs["UV Map"])
+                q, a = uv["X"], uv["Y"]                               # along the chine, how long it has flown (0 … 1)
+                x0 = m("MULTIPLY", i["Wet"], m("SUBTRACT", m("MULTIPLY", q, 0.95), 0.95))
+                vy0 = m("MULTIPLY", i["Out"], 0.25 + 0.75 * share)
+                rise = m("MULTIPLY", vy0, m("ADD", i["Vee"], 0.05 + 0.18 * share))
+                fly = m("DIVIDE", m("MULTIPLY", m("MAXIMUM", rise, 0.2), 2.0), 9.81)
+                age = m("MULTIPLY", m("MULTIPLY", a, fly), 1.15)
+                left = m("SUBTRACT", t, age)                          # when it left the chine
+                xb = m("DIVIDE", x0, i["Beam"])
+                push = b.ramp(noise(m("MULTIPLY", xb, 2.2), m("MULTIPLY", left, 5.0), 3.0 * side + layer), 0.3, 0.7, 0.45, 1.05)
+                push = m("MULTIPLY", push, b.ramp(q, 0.0, 0.12, 0.2, 1.0, smooth=True))
+                x = m("MULTIPLY_ADD", m("MULTIPLY", i["Aft"], 0.9), age, x0)
+                y = m("MULTIPLY_ADD", m("MULTIPLY", vy0, push), age, m("MULTIPLY", i["Beam"], 0.47))
+                z = m("SUBTRACT", m("MULTIPLY", m("MULTIPLY", rise, push), age), m("MULTIPLY", m("MULTIPLY", age, age), 4.905))
+                u = m("SUBTRACT", i["Transom"], x)
+                v = m("MULTIPLY_ADD", y, side, i["Side"])
+                px = m("ADD", m("SUBTRACT", m("MULTIPLY", bow["X"], u), m("MULTIPLY", bow["Y"], v)), at["X"])
+                py = m("ADD", m("MULTIPLY_ADD", bow["Y"], u, m("MULTIPLY", bow["X"], v)), at["Y"])
+                keep = b.new("GeometryNodeStoreNamedAttribute", data_type="FLOAT_VECTOR", domain="POINT")
+                b.put(keep.inputs["Geometry"], net.outputs["Mesh"])
+                keep.inputs["Name"].default_value = "fr_q"
+                b.put(next(s for s in keep.inputs if s.name == "Value" and s.enabled),
+                      b.comb(m("ADD", xb, 11.0 * layer + 5.0 * side), a, left))
+                put = b.new("GeometryNodeSetPosition")
+                b.put(put.inputs["Geometry"], keep.outputs[0])
+                b.put(put.inputs["Position"], b.comb(px, py, z))
+                b.put(join.inputs[0], put.outputs[0])
+        drop = b.new("GeometryNodeDeleteGeometry", domain="POINT")
+        b.put(drop.inputs["Geometry"], join.outputs[0])
+        fell = m("LESS_THAN", b.sep(b.new("GeometryNodeInputPosition").outputs[0])["Z"], -0.3)      # (it is gone by then)
+        b.put(drop.inputs["Selection"], m("MAXIMUM", m("LESS_THAN", i["Much"], 0.05), fell))
+        look = b.new("GeometryNodeSetMaterial")
+        smooth = b.new("GeometryNodeSetShadeSmooth")
+        b.put(smooth.inputs["Mesh"], drop.outputs[0])
+        b.put(look.inputs["Geometry"], smooth.outputs[0])
+        look.inputs["Material"].default_value = spray_material()
+        b.put(o.inputs[0], look.outputs[0])
+    return _group(f"{GROUP} spray", [("Geometry", "Geometry"), ("Vessel", "Object")] + [(n, "Float") for n in names],
                   [("Geometry", "Geometry")], write)

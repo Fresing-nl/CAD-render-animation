@@ -5575,6 +5575,30 @@
 "short": "Trail"
 },
 {
+"id": "offshore.fast_boat",
+"title": "A fast boat lifts her bow and leaves a hollow, up to 45 knots",
+"family": "offshore",
+"panel": "FRESING_PT_vessel_work",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "mode",
+"guide": "vessel-work-fast",
+"tour": [
+"vessel_work"
+],
+"pccheck": [
+"scene.fast_boat"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Fast boat"
+},
+{
 "id": "offshore.float",
 "title": "Let it float: things ride on the waves",
 "family": "offshore",

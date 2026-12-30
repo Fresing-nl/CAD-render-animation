@@ -23,8 +23,8 @@ surroundings). Without a sea the panel shows one line and the button **Use the O
 2. Pick what the vessel does:
    - **Still**: no wake, no jets, the propellers stop.
    - **Ahead** at **Speed (kn)** (the same vessel speed as in Weather & time): a wake behind the stern (**Trail**,
-     below), the waves of a ship – a wedge of about 19.5° each side behind the bow, their crests
-     2πV²/g apart (about 10 m at 8 knots) – white water rolling off the bow and along the sides,
+     below), the waves of a ship – a wedge of about 19.5° each side behind the bow, narrower behind a
+     [fast boat](#vessel-work-fast), their crests 2πV²/g apart (about 10 m at 8 knots) – white water rolling off the bow and along the sides,
      as wide as suits the size of the hull. The propellers
      push, the azimuths point aft: each leaves its own stream of white water right behind the stern, whiter and longer
      the harder it pushes; further back they run together. A narrow, ragged belt of foam lies along the
@@ -47,6 +47,20 @@ it is as real: white water for about half a minute, a milky grey-green for one t
 about ten minutes, far behind her. Lower it to make the wake behind the ship shorter, 0% shows none,
 200% doubles it. It works at once, also after **Build & play**. In a video where the vessel slows down, stops or sails on, the water behind her stays as it was
 left: the trail no longer grows after a stop, and her waves lie down.
+
+<a id="vessel-work-fast"></a>
+**A fast boat:** set **Speed** up to 45 knots. A small, light hull at that speed no longer pushes through the water but
+slides over it. The app reads her hull (length, beam, draught, weight, the V of her bottom) and works out how she lies:
+she rises, her bow comes up a few degrees, and behind her transom the water stands open as a hollow that closes into a
+hump of white water. Thin sheets of water fly out beside her, and the wedge of her waves gets narrower the faster she
+goes. It works at once when you move **Speed**, with **Vessel motion** on or off, and in a video whose **Vessel at work**
+step changes the speed. A long ship is not a fast boat at any speed she can reach: nothing changes for her.
+
+- The lines under the buttons say how far her bow is up and how deep the hollow is. When a hull like hers does not
+  usually go that fast, a line says so; she sails at that speed all the same.
+- Put the **water level** where the boat really floats: too low, and she stands on her outboards.
+- While you play the video in the 3D view the hollow is drawn coarser than in a render, to keep it quick.
+- The 3D web page shows the narrow wedge, not the hollow.
 
 <a id="vessel-work-step"></a>
 **In a video:** add a **Vessel at work** step in 6 Animation. It starts from what the vessel did before it (the

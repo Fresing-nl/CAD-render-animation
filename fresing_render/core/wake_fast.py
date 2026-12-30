@@ -40,8 +40,10 @@ TAIL = {"high": 0.55, "at": 1.10, "front": 0.26, "back": 0.62, "wide": 0.24}    
 NARROW = 0.55                    # the hollow is this much narrower where it closes
 WALL = 0.30                      # its walls: x half beam
 RIDGE = {"high": 0.30, "at": 1.14, "out": 0.10, "wide": 0.17, "back": 1.1}        # x depth, x half beam, m per m, x beam
-SIDE = (1.15, 0.13, 0.16, 0.75)    # the white water beside her: x half beam, m per m, x beam, how white
+SIDE = (1.15, 0.12, 0.16, 0.75, 0.3, 1.1)       # the white water beside her: x half beam, m per m, x beam, how white, … its
+#                                                 width grows with this share of the m per m, goes with the length (exp)
 UNDER = (0.55, 0.25)             # x beam ahead of the transom: the hollow begins under her
+WIDE = (1.08, 0.20)              # x beam, x how far back it goes: outside this to a side there is nothing
 END = 3.0                        # x length: all of it has gone here
 TAIL_MAX = 1.6                   # m
 
@@ -144,7 +146,7 @@ def hollow(boat: Boat, knots: float) -> Hollow:
 def reach(h: Hollow) -> tuple[float, float, float]:
     """(m ahead of the transom, m behind it, m to each side): outside, ``shape`` is nothing."""
     back = END * h.long
-    return max(h.wet, UNDER[0] * h.beam), back, h.beam * (0.5 * RIDGE["at"] + 3.0 * RIDGE["wide"]) + RIDGE["out"] * back
+    return max(h.wet, UNDER[0] * h.beam), back, h.beam * WIDE[0] + WIDE[1] * back
 
 
 def shape(x, y, h: Hollow):
@@ -173,10 +175,23 @@ def shape(x, y, h: Hollow):
     edge = np.exp(-(((ay - half) / (0.10 * b)) ** 2)) * (0.35 + 0.65 * s1) * np.where(s < 1.0, 1.0, 0.0)
     wash = smoothstep(0.15, 0.8, s) * np.exp(-(ay / (0.30 * b * (1.0 + 0.5 * s))) ** 2) * np.exp(-0.45 * s)
     side = np.exp(-(((ay - (0.5 * SIDE[0] * b + SIDE[1] * np.maximum(x + 0.5 * h.wet, 0.0)))
-                     / (SIDE[2] * b + 0.5 * SIDE[1] * np.maximum(x + 0.5 * h.wet, 0.0))) ** 2)) * np.exp(-0.8 * s)
+                     / (SIDE[2] * b + SIDE[4] * SIDE[1] * np.maximum(x + 0.5 * h.wet, 0.0))) ** 2)) * np.exp(-SIDE[5] * s)
     white = np.clip((0.9 * edge + 1.25 * wash) * begin + SIDE[3] * side * beside, 0.0, 1.0) * end * on
     glass = fill * wall * begin * on
     return z, white, glass
+
+
+def spray(boat: Boat, knots: float) -> tuple[float, float, float]:
+    """(how much 0 … 1, m/s aft past the boat, m/s to a side) of the water off her chines. The jet of a planing V leaves
+    it as fast as she goes, at twice the angle between her keel and the line where her bottom meets the water
+    (Savitsky 1964, from memory: tan = pi / 2 · tan(trim) / tan(deadrise)); air and chines take a third of it."""
+    p = running(boat, knots)
+    if p.planes <= 0.0:
+        return 0.0, 0.0, 0.0
+    U = abs(float(knots)) * KNOT
+    vee = math.tan(math.radians(max(boat.deadrise, 6.0)))
+    a = min(2.0 * math.atan(0.5 * math.pi * math.tan(max(p.trim, 0.01)) / vee), math.radians(60.0))
+    return p.planes, 0.8 * U * math.cos(a), min(0.60 * U * math.sin(a), 5.0)
 
 
 def speeds(top: float, length: float) -> np.ndarray:
@@ -237,9 +252,13 @@ def guess(hl: float, hb: float, draught: float) -> Boat:
 
 
 def usual_top(boat: Boat) -> tuple[float, str]:
-    """(kn, name) the nearest of the app's kinds of vessel reaches."""
+    """(kn, name) the nearest of the app's kinds of vessel reaches; a small hull with a V under her stern is one of the two
+    that plane."""
     from . import vessel_kinds as VK
-    k = VK.BY_KEY[VK.nearest(boat.length, boat.beam, boat.draught, boat.hulls)[0]]
+    keys = VK.nearest(boat.length, boat.beam, boat.draught, boat.hulls)
+    if boat.length < 40.0 and (boat.deadrise >= 8.0 or boat.hulls == 2):
+        keys = [k for k in keys if k in ("RIB", "CTV")]
+    k = VK.BY_KEY[keys[0]]
     return float(k.top), k.name
 
 

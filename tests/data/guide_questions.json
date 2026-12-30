@@ -380,6 +380,7 @@
  ["move a pose to another time on the time line", ["keys-on-the-time-line"]],
  ["what are the diamonds on the time line", ["keys-on-the-time-line"]],
  ["make the wake behind the ship shorter", ["vessel-work-trail", "vessel-work"]],
+ ["speedboat that planes with its bow up", ["vessel-work-fast"]],
  ["make a cam lift a valve", ["follow-curve"]],
  ["planetary gear", ["follow-curve"]],
  ["a joint that stops at its limit while the other goes on", ["follow-curve"]],
