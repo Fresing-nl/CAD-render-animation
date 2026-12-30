@@ -350,7 +350,9 @@ def _share_rigging(it, load, cranes, holds) -> None:
         for h in holds:
             if h.crane in kg:
                 kg[h.crane] += h.length * per_m + each
-        shared = RG.rigging_mass(load) - sum(kg.values())
+        # Leave out unused legs even if only some of the points are held.
+        legs = sum(length * per_m + each for length in RG.lengths(load, sling))
+        shared = max(0.0, RG.rigging_mass(load) - legs)
         for k in kg:
             kg[k] += shared / len(kg)
     for c in cranes:

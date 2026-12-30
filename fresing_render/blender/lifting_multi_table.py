@@ -566,6 +566,7 @@ def _write(scene, it, xs, Ms, bars, k: str | None = None) -> None:
     _BARS[it.uid] = (np.asarray(xs, float), bars, k if k is not None else key(scene, it))
     write_drivers(scene, it, xs, Ms)
     attach(scene, it)
+    _S["errors"].pop(it.uid, None)
 
 
 def drive(scene, it, lift: MM.Lift, pr: MM.Proposal | None = None, inline: bool | None = None,
@@ -655,7 +656,11 @@ def _lift_of(scene, it):
     from . import lifting_multi as ML
     try:
         lift = ML.core_lift(scene, it)
-    except MM.LiftError:
+    except MM.LiftError as exc:
+        # An incomplete reassignment cannot produce a replacement table.
+        # Keep the drivers, but never show the previous hooks' checks.
+        forget(it.uid)
+        _S["errors"][it.uid] = str(exc)
         return None
     if lift.plan is None:
         return None

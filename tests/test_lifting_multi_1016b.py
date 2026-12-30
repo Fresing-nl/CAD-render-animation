@@ -104,10 +104,30 @@ def test_heavy_leg_alone_crosses_the_tandem_limit(reverse):
     assert m.row(heavy, "TANDEM").status == "red", m.row(heavy, "TANDEM")
     for c in lift.cranes:
         _check_crane(c, m, 4.5 * (9 if c.key == heavy else 0.78), 0.16)
+    # Exactly 3072 kg is permitted. A gram more on the same hook is over.
+    crane = lift.by[heavy]
+    for extra, expected in [(0, "ok"), (0.001, "red")]:
+        share = 3072 - 1000 - 40.5 + extra
+        chart = next(r for r in crane.rows(m.values[heavy], share) if r.id == "C1")
+        assert lift.tandem_row(crane, chart, share).status == expected
     for k, share, use, _, status in table.readout(sc, it, 50):
         assert use == pytest.approx((share + 1000 + (40.5 if k == heavy else 3.51)) / 3072)
         if k == heavy:
             assert status == "red"
+
+
+def test_unassigned_start_cannot_leave_the_last_percentages_on_screen():
+    from fresing_render.blender import lifting_multi_table as table
+    _, _, _, S = fixtures._mods()
+    sc, _, it, _ = _played()
+    west = it.cranes[0].start
+    assert len(table.readout(sc, it, 50)) == 2
+    S.give_start(it, "West", "")
+    assert table.refresh_if_stale(sc, it)
+    assert not table.readout(sc, it, 50) and "West" in table.error(it)
+    S.give_start(it, "West", west)
+    assert table.refresh_if_stale(sc, it)
+    assert len(table.readout(sc, it, 50)) == 2 and not table.error(it)
 
 
 def test_spreader_is_already_in_the_played_shares():
@@ -139,6 +159,18 @@ def test_assigned_points_without_named_starts_keep_their_own_legs():
     ML.hold(it, ld.points[1].name, "West")
     lift = ML.core_lift(sc, it, with_motions=False)
     assert [c.plan.rigging_kg for c in lift.cranes] == pytest.approx([4.5 * 0.78, 4.5 * 9])
+
+    from fresing_render.blender import lifting_multi_gear as gear, lifting_multi_table as table
+    before = gear.made_for(it, ld), table.key(sc, it)
+    ld.points[0].node, ld.points[1].node = ends[::-1]
+    again = ML.core_lift(sc, it, with_motions=False)
+    assert [c.plan.rigging_kg for c in again.cranes] == pytest.approx([4.5 * 9, 4.5 * 0.78])
+    assert gear.made_for(it, ld) != before[0] and table.key(sc, it) != before[1]
+
+    # Losing a point must not silently put half the chain back on the wire hook.
+    ld.points[1].node = ""
+    with pytest.raises(MM.LiftError, match="lift point"):
+        ML.core_lift(sc, it, with_motions=False)
 
 
 @pytest.mark.parametrize("three", [False, True])
@@ -208,3 +240,19 @@ def test_level_and_tilted_with_plumb_hooks(three, spreader):
         assert list(m.share.values()) == pytest.approx([west_kg, east_kg] + ([4000] if three else []), abs=0.5)
         for c, kg in zip(lift.cranes, gear):
             _check_crane(c, m, kg, 0.75)
+
+
+def test_propose_compares_boom_positions_with_the_gear_on_the_hook(monkeypatch):
+    from test_lifting_multi import crane
+    c = crane("West", "AT-100", (-6, -10), rigging_kg=4.5 * 9, hook_block_kg=1000)
+    gross = []
+    compare = MM.lifting.crane_use
+
+    def record(*args, **kwargs):
+        result = compare(*args, **kwargs)
+        gross.append(result.details["gross"])
+        return result
+
+    monkeypatch.setattr(MM.lifting, "crane_use", record)
+    c.hook_to((-4, 1.5, 6), c.start, load_kg=2040)
+    assert gross and all(kg == pytest.approx(2040 + 40.5 + 1000) for kg in gross)

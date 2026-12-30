@@ -309,13 +309,15 @@ def rigging_by_crane(it, load) -> dict | None:
         kind = node["kind"]
         if kind in LS.STARTS + LS.END_KINDS or (starts and kind == "spreader"):
             continue
-        # A direct lift can have gear with no point assigned to it yet. Keep
-        # that weight in the total until its owner is known.
-        keys = owners.get(node["id"]) or kg.keys()
-        if keys:
-            each = LS.numbers(node, _look).mass / len(keys)
-            for k in keys:
-                kg[k] += each
+        mass = LS.numbers(node, _look).mass
+        if not mass:
+            continue
+        keys = owners.get(node["id"])
+        if not keys or not keys.issubset(kg):
+            raise MM.LiftError(f"The {g.title(node['id'])} has no crane to carry it: "
+                               "assign its lift point or give each crane a start.")
+        for k in keys:
+            kg[k] += mass / len(keys)
     return kg
 
 

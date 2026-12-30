@@ -71,6 +71,8 @@ def made_for(it, load) -> str:
     starts = sorted((r.crane, r.start) for r in it.cranes if r.start)
     if starts:
         d.append(starts)
+    if load.get(RG.SET_KEY):
+        d.append([(p.name, p.node) for p in load.points])
     if gear_lug.any_on(load):
         d.append("lugs")                                 # task 0825a: a lift from before it ended in the box's face
     return hashlib.sha1(json.dumps(d, default=str).encode()).hexdigest()[:12]
