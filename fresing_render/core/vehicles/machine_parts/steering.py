@@ -115,9 +115,9 @@ def barrel(v) -> Model:
     b_.add(revolve("STEERING CYLINDER", "blackpaint", [(i, -h), (r * .80, -h), (r * .92, -h + .004), (r * 1.10, -h + .010), (r * 1.10, -h + r * .9), (r, -h + r * .95), (r, h - r * .95), (r * 1.10, h - r * .9), (r * 1.10, h - .010), (r * .92, h - .004), (r * .80, h), (i, h)], n, "y", closed=True))
     for s in (1, -1):
         y = s * h * .62
-        b_.add(rbox("STEERING CYLINDER FOOT", "castiron", (r * 2.5, r * 1.1, v.drop), (-g * b * .4, y, -v.drop / 2), .006 if v.close else 0, 2 if v.close else 1))
+        b_.add(rbox("STEERING CYLINDER FOOT", "castiron", (r * 2.5, r * 1.1, v.drop), (-g * b * .4, y, -v.drop / 2), .006 if v.close else 0, 1))
         if v.close:
-            b_.add(rbox("STEERING CYLINDER CLAMP", "castiron", (r * 2.5, r * 1.0, r * .5), (0, y, r * .95), .005, 2), *(tube("STEERING CYLINDER BOLT", "zinc", [(q * r * 1.08, y, r * 1.1), (q * r * 1.08, y, r * 1.38)], r * .18, 6) for q in (1, -1)))
+            b_.add(rbox("STEERING CYLINDER CLAMP", "castiron", (r * 2.5, r * 1.0, r * .5), (0, y, r * .95), .005, 1), *(tube("STEERING CYLINDER BOLT", "zinc", [(q * r * 1.08, y, r * 1.1), (q * r * 1.08, y, r * 1.38)], r * .18, 6) for q in (1, -1)))
     z = r * 1.02                                                      # the hoses run on top of the barrel from the block in its middle to the ports
     b_.add(rbox("STEERING VALVE", "zinc", (r * 1.1, r * 1.7, r * 1.0), (0, 0, z + r * .3), .004 if v.close else 0, 1))
     if v.close:

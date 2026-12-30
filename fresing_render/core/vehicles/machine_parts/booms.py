@@ -230,10 +230,15 @@ def rig(v, base) -> Rig:
             puts.append(Put("ram_ears", {"r": round(ro, 4), "high": round((abs(zc - z) - h_ / 2), 4), "wide": round(w, 4), "part": 0, "sizes": (0.0, up_)}, node, (xx, y, zc), "arm"))
     lines = []
     g = pipes or -1
-    lines += [hose(f"boom_hose_{k + 1}", "Hose to the boom", base, (base, (x + (.36 if v.ring else .16), y + g * (w * .5 + .13 + .03 * k), z - h * .5 - .30 * s)), (-.1 if v.ring else -.6, 0, 1), ("boom", (x + .55, y + g * (w * .5 + .13 + .03 * k), z - h * .15)), (-1, 0, 0), .012, 1.10) for k in range(2) if own(v, "bhoses", 1)]
+    if own(v, "bhoses", 1):                                            # to the boom beside its foot: from an angle on the chassis to one on the boom's cheek
+        a, b = (x + (.36 if v.ring else .16), y, z - h * .5 - .30 * s), (x + .55, y, z - h * .15)
+        lines += [hose(f"boom_hose_{k + 1}", "Hose to the boom", base, (base, (a[0], y + g * (w * .5 + .13 + .03 * k), a[2])), (-.1 if v.ring else -.6, 0, 1), ("boom", (b[0], y + g * (w * .5 + .13 + .03 * k), b[2])), (-1, 0, 0), .012, 1.10) for k in range(2)]
+        for node, p, way, foot in ((base, a, "z", .0 if v.ring else .066), ("boom", b, "x", -.002)):
+            puts.append(Put("ram_ears", {"r": .012, "high": 0.0, "wide": round(w, 4), "part": 3, "sizes": (round(w * .5 + foot, 4), round(w * .5 + .13, 4), .03, g, way)}, node, p, "arm"))
     cx, cz = on_cheek(q["pin"], q["drop"] - low)
     hy = ww * .4 + T.TIP[1]
-    lines += [hose(f"head_hose_{k + 1}", "Hose to the head", last, (last, (pin[0] + cx + T.TIP[0], y + hy * (1 - 2 * k), pin[2] + cz)), (1, 0, -.4), ("head", (pin[0], y + max(ww / 2 + .035, ww * .4 + .085) * (1 - 2 * k), pin[2] + .20)), (-.5, 0, 1), .010, 1.10) for k in range(2)]
+    px, py, pz = parked_at(fx - back_of(v), ww * .4, fz + hooks_at(v)[2])
+    lines += [hose(f"head_hose_{k + 1}", "Hose to the head", last, (last, (pin[0] + cx + T.TIP[0], y + hy * (1 - 2 * k), pin[2] + cz)), (1, 0, -.4), ("head", (pin[0] + px, y + py * (1 - 2 * k), pin[2] + pz)), (-.6, 0, 1), .010, 1.12) for k in range(2)]
     moves = [Move("raise", "Boom at", down(v), up(v), "°", .5, down(v)), Move("extend", "Boom out", 0.0, round(out, 2), "m", .05), Move("tip", "Forks tipped up", max(MOVES[2].lo, -math.floor(front - 45.0)), round(back + down(v)), "°", 1.0)]
     return Rig(moves, nodes, puts, rams, lines, ("head", (pin[0] + fx, 0.0 if own(v, "bmid", 0) else y, pin[2] + fz)), marks)
 
@@ -272,6 +277,12 @@ def on_cheek(B, D) -> tuple:
     far = math.hypot(B - kx, D)
     f = min(.78, max(.50, .36 / far))
     return -(B - kx) * f, D * f
+
+
+def parked_at(x, half, zu) -> tuple:
+    """Where the hoses for the tool end on the carriage, from its pin: on a block on the outside of each arm (``x`` = the frame, ``half`` = the boom's cheek, ``zu`` = the
+    upper hook)."""
+    return x - .125, half + .081, zu + .040
 
 
 def neck_line(L, h, B, D, neck=1.0) -> list:
@@ -416,6 +427,13 @@ def head(m, v):
         ys = yl
         m.two(slab("TIP LEVER", mat, e, SIDE, ys - min(.018, w0 * .8), ys, .003))
         m.add(K.pin((lx, -ys - .004, lz), (lx, ys + .004, lz), .024))
+    # ---- where the hoses for the tool are plugged in: a block on the outside of each arm, its stub on top
+    if m.near:
+        a, b, c_ = parked_at(x, half, zu)
+        for q in (1, -1):
+            m.add(rbox("TOOL BLOCK", "zinc", (.055, .064, .060), (a, q * (y + .012 + .032), c_ - .048), .003 if m.close else 0, 1), tube("COUPLING", "steel", [(a, q * b, c_ - .020), (a, q * b, c_ + .004)], .015, 14 if m.close else 7))
+            if m.close:
+                m.add(*(K.bolt((a + d, q * (y + .076), c_ - .048), (0, q, 0), .008) for d in (-.015, .015)))
     # ---- the frame: two bars where the hooks grip, a plate at each end, a sheet between the arms
     R = .034
     m.add(tube("COUPLER BAR", "worn", [(x - R, mid - W, zu), (x - R, mid + W, zu)], R, 24 if m.close else 12 if m.near else 6), rbox("COUPLER FOOT", mat, (.045, 2 * W, .085), (x - .0225, mid, zl), .006, 2 if m.close else 1))
@@ -435,6 +453,19 @@ def ears(m, v):
     """What holds a cylinder's pin (at 0): ``part`` 1 = two ears under the boom, their feet ``high`` above; 2 = one beam right through under the boom, a cylinder on each
     side; 0 = a pair for the cylinder that slides it out, on top (``sizes[1]`` 1) or below (-1) of the boom, their feet ``high`` away."""
     r, H = v.r, v.high
+    if v.part == 3:                                                    # an angle that stands out from a wall, two hoses screwed on it: ``sizes`` = where it starts and the first hose is (across), their pitch, the side, which way the hoses look
+        a, b, gap, g, way = v.sizes
+        if m.near:
+            c, wide_ = b + gap + .030 - a, .060
+            one, two_ = ((c, wide_), (wide_, c))
+            mid = g * (a + c / 2)
+            m.add(rbox("SERVICE BRACKET", "blackpaint", (.006, *one) if way == "x" else (*two_, .006), (.016, mid, 0) if way == "x" else (0, mid, -.016), .001, 1))
+            m.add(rbox("SERVICE BRACKET", "blackpaint", (wide_, .006, wide_), (.016 - wide_ / 2 if way == "x" else 0, g * (a + .003), 0 if way == "x" else -.016 - wide_ / 2), .001, 1))
+            for k in range(2):
+                yk = g * (b + gap * k)
+                P = [(-.002, yk, 0), (.030, yk, 0)] if way == "x" else [(0, yk, -.030), (0, yk, .002)]
+                m.add(tube("SERVICE UNION", "zinc", P, r * 1.25, 6))
+        return
     if v.part == 0:
         up_ = v.sizes[1]
         q = max(r * 1.5, .05)
@@ -460,4 +491,4 @@ MODULES = (
         stands={"half": {"raise": .45, "extend": .3}, "up": {"raise": .95, "extend": 1.0}, "out": {"raise": .35, "extend": .85}},
         fields=(Field("sections", "Sections", (Option("auto", "As many as it needs", 9), *(Option(str(k), WORDS[k], 1) for k in range(2, 8)))), Number("height", "Lifts to", 4.0, 35.0, .1))),
     Shape("boom_section", "Boom section", section, version=2, asks=("long", "high", "wide", "thick", "part", "drop", "bore", "bend", "sizes")), Shape("fork_head", "Boom head", head, version=2, asks=("wide", "high", "long", "bend", "sizes")),
-    Shape("ram_ears", "Cylinder ears", ears, version=2, asks=("r", "high", "wide", "part", "sizes")))
+    Shape("ram_ears", "Cylinder ears", ears, version=3, asks=("r", "high", "wide", "part", "sizes")))

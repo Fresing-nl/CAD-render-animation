@@ -42,6 +42,13 @@ def section(m, name, mat, x0, x1, h, w, t=.010, form="box", at=(0.0, 0.0), node=
     m.add(solid(name, mat, M, 24, node))
 
 
+def side_pads(h, w, form) -> tuple:
+    """Where a section ``h`` high runs on the pads beside it: near its flank's upper and lower end, ((height over its middle, how high), …)."""
+    low = {"box": .15 * min(h, w), "eight": .24 * min(h, w), "u": .36 * w}[form]
+    b = .11 * h
+    return (h / 2 - .15 * min(h, w) - .6 * b, b), (-h / 2 + low + .7 * b, b)
+
+
 def collar(m, x, h, w, mat="body", form="box", at=(0.0, 0.0), node="body", long=.09, grow=.012, inner=None, r=None, pads=True):
     """The thick ring round a section's mouth, ending at ``x``; ``inner`` = (h, w) of the next section: wear pads fill what lies between, their screws outside."""
     n = 2 if m.light else 6 if m.close else 4
@@ -52,14 +59,17 @@ def collar(m, x, h, w, mat="body", form="box", at=(0.0, 0.0), node="body", long=
     m.add(solid("BOOM COLLAR", mat, M, 24, node))
     if m.light or inner is None or not pads:
         return
+    if m.close:                                                        # the paint is gone from the rim the next section comes out of
+        rim = lambda e: cross(shape(h - .004 + e, w - .004 + e, form, r, n) + np.asarray(at, float))                       # noqa: E731
+        m.add(solid("COLLAR EDGE", "worn", prism(rim(.007) - rim(0), FRONT, x - .0004, x + .0006), 24, node))
     hi, wi = inner
     for s in (1, -1):
         gz, gy = (h - hi) / 2, (w - wi) / 2
         for q in (1, -1):
             if gz > .004:
                 m.add(rbox("WEAR PAD", "plastic", (.05, w * .16, gz * .96), (x - .018, at[0] + q * w * .22, at[1] + s * (hi / 2 + gz / 2)), .002, 1, node))
-        if gy > .004:
-            m.add(rbox("WEAR PAD", "plastic", (.05, gy * .96, h * .18), (x - .018, at[0] + s * (wi / 2 + gy / 2), at[1] + h * .12), .002, 1, node))
+        for zz, b in side_pads(hi, wi, form) if gy > .004 else ():
+            m.add(rbox("WEAR PAD", "plastic", (.05, gy * .96, b), (x - .018, at[0] + s * (wi / 2 + gy / 2), at[1] + zz), .002, 1, node))
         for q in (.30, -.30):
             m.add(*bolt((x - long / 2, at[0] + q * w * .75, at[1] + s * (h / 2 + grow)), (0, 0, s), .012, node=node))
             m.add(*bolt((x - long / 2, at[0] + s * (w / 2 + grow), at[1] + h * .12 + q * h * .4), (0, s, 0), .012, node=node))
@@ -99,18 +109,14 @@ def keeper(m, at, side, r, turn=0.0, mat="blackpaint", node="body"):
         m.add(*bolt((e(a, 0)[0], y + side * .012, e(a, 0)[1]), (0, side, 0), .009, node=node))
 
 
-def lanes(m, x0, x1, h, w, form="box", wide=.065, node="body", mat="worn"):
-    """Where the pads of the section before have rubbed the paint off: two lanes low on the flanks, two under it, from its rear to where it stays in sight."""
+def lanes(m, x0, x1, h, w, form="box", node="body", mat="worn"):
+    """Where the pads of the section before (``collar``) have rubbed the paint off: narrow lanes along the flanks and the underside, from its rear to where it stays in sight."""
     if not m.near or x1 - x0 < .3:
         return
-    low = {"box": .30, "eight": .24, "u": .10}[form] * h                # the flank's straight part begins about here
-    b = min(wide, .22 * h) / 2
     for s in (1, -1):
-        m.add(rbox("RUB LANE", mat, (x1 - x0, .0008, 2 * b), ((x0 + x1) / 2, s * (w / 2 + .0002), -h / 2 + low + b), 0, 1, node))
-    c = {"box": .30, "eight": .17, "u": .10}[form] * w
-    b = min(wide, .12 * w) / 2
-    for s in (1, -1):
-        m.add(rbox("RUB LANE", mat, (x1 - x0, 2 * b, .0008), ((x0 + x1) / 2, s * (c - (0 if form == "box" else b * .2)), -h / 2 - .0002), 0, 1, node))
+        for z, b in side_pads(h, w, form):
+            m.add(rbox("RUB LANE", mat, (x1 - x0, .0008, .62 * b), ((x0 + x1) / 2, s * (w / 2 + .0002), z), 0, 1, node))
+        m.add(rbox("RUB LANE", mat, (x1 - x0, (.10 if form == "box" else .06) * w, .0008), ((x0 + x1) / 2, s * w * (.22 if form == "box" else .10), -h / 2 - .0002), 0, 1, node))
 
 
 TIP = (.074, .038)                      # from a coupling's foot to where the tool's hose is put on: forward, out

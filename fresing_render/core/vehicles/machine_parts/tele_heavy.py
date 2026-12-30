@@ -30,7 +30,10 @@ def spot(v):
     return S.spot(fit(v), HOOD, -1.60, (.40 / 2.50 - .5) * v.width, ys(v)[1] - .03)
 
 
-@drawn("body", limits=S.MOST["body"])
+MOST = {"body": (68000, 18000, 900), "cab": (56000, 16000, 900)}         # triangles: close up, near, light
+
+
+@drawn("body", limits=MOST["body"])
 def heavy(m, v):
     """The frame and its tail, the weight with the slits behind the wheels, the engine's cover, filter and decks over the rear wheels, the box with the steps, the guards."""
     q, w, (hx, hy, hz) = fit(v), v.width / 2, v.arm
@@ -104,7 +107,7 @@ def cabin(v) -> Cabin:
         roof=(q.x(-1.18), q.x(-1.86)), hinge=q.x(-1.724), handle=(q.x(-.800), q.z(1.955)), bars=0, even=.038, band=q([(-.606, 1.900), (-.608, 1.955), (-.640, 2.020), (-1.686, 2.075), (-1.686, 1.912), (-1.100, 1.872), (-.606, 1.835)]))
 
 
-@drawn("cab", limits=S.MOST["cab"])
+@drawn("cab", limits=MOST["cab"])
 def cab(m, v):
     """The drop-shaped cab: large panes, a band in the machine's colour across the door, a hood of steel over its roof that comes up behind it."""
     q, c = fit(v), cabin(v)
@@ -130,4 +133,4 @@ def mounts(v):
     return M
 
 
-MODULES = (Body("tele_heavy", "Tail that curls up round the boom's pin", heavy, asks=(*BODY, "lifts"), budget=S.MOST["body"]), Place("tele_heavy_cab", "Drop-shaped cab under a steel hood", cab, asks=(*BODY, "doors"), budget=S.MOST["cab"], mounts=mounts, gives=("roof", "door")))
+MODULES = (Body("tele_heavy", "Tail that curls up round the boom's pin", heavy, asks=(*BODY, "lifts"), budget=MOST["body"]), Place("tele_heavy_cab", "Drop-shaped cab under a steel hood", cab, asks=(*BODY, "doors"), budget=MOST["cab"], mounts=mounts, gives=("roof", "door")))
