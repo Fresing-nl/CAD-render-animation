@@ -28,4 +28,4 @@ def make(v):
     return Model(out)
 
 
-MODULE = Inner("plain_bunk", "Plain bunk", make, slot="in_bunk_low", wide=(1.70, 2.40), deep=(.48, .80), high=(.24, 9.0), weight=.5)
+MODULE = Inner("plain_bunk", "Plain bunk", make, slot="in_bunk_low", wide=(1.70, 2.40), deep=(.44, .80), high=(.25, 9.0), weight=.5)

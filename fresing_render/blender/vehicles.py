@@ -417,8 +417,12 @@ def _library(sp, split=False) -> dict:
     got = {level: bpy.data.objects.get(n) for level, n in KNOWN.get(key, {}).items()}
     if not got or not all(o is not None and o.get(SHAPE) == key and o.get(PART + "_level") == level for level, o in got.items()):
         got = _made(sp, split) or _make(sp, key, split)
+    if not any(k.partition(":")[0] == "near" for k in got) and not SP.is_full(sp):     # opened with this one in full detail only: Blender saves what is in use
+        got = {**got, **pieces.library(sp, key, split, got)}
     if SP.is_full(sp) and not any(k.partition(":")[0] == "full" for k in got):         # beside the others: the light and the far one stay in use
         got = {**got, **pieces.full_library(sp, key, split, got)}
+    if SP.is_full(sp):
+        got = {**got, **pieces.carried(key, got)}
     KNOWN[key] = {level: o.name for level, o in got.items()}
     return _best(sp, got)
 
@@ -442,7 +446,7 @@ def _make(sp, key, split) -> dict:
         return pieces.library(sp, key, split)
     data = bake.cached(sp, _folder(), split)
     meta, title = data["meta"], SP.design_of(sp).title
-    every = _lamps(meta)
+    every, got = _lamps(meta), {}
     for level, a in data.items():
         if level == "meta":
             continue

@@ -21,7 +21,7 @@ typed; a new cab that calls `c.inside(…)` has its room. Metres; x forward from
 | Number | What |
 | --- | --- |
 | `floor`, `tunnel_half`, `tunnel_top` | the floor's upper side; the engine tunnel |
-| `doors` | `{"door_fl": {outline, low, high, front, rear, hinge, how, far}}`, a crew cab `door_rl` too: `low` = where one steps in |
+| `doors` | `{"door_fl": {outline, low, high, front, rear, hinge, how, far}}`, a crew cab `door_rl` too: `low` = the foot of the door's outline, .06 – .86 m under the floor |
 | `screen_low`, `screen_high`, `screen_half`, `windows` | the glass; `windows` = (name, "side" or "back", outline) |
 | `dash`, `dash_top` | x of the dashboard's edge towards the driver, z of its top |
 | `front_wall`, `back_wall`, `back` | ((z, x), …) of the inside on the middle line; the furthest-forward x of the back wall |
@@ -33,6 +33,12 @@ typed; a new cab that calls `c.inside(…)` has its room. Metres; x forward from
 What a driver measures (hip above the heel .43, eye .655 above the hip, reach .64 …) stands in ONE place: `cab_room.DRIVER`. When `tasks/1017/REF-inside.md` says
 other numbers, change them there. **A part never reads the room.** It gets its slot's numbers.
 
+**What the room does not say** (measured by the independent tester, 30 Dec): `ahead` measures the cab's body, not the hatch before it: just under the screen the hatch's upper edge
+lies up to 126 mm inside the dashboard's room (long_square; site 124, town 106, electric 74, long_round 24) – hidden from both sides. · The drawn `FLOOR` ends .13 – .41 m before the
+front wall, so pedals stand over a hole until a part fills `in_floor` (its room goes all the way); in electric/low_entry the frame comes up to 15 cm through it, just at the heel,
+in town 7 cm. · The pedals' room is only .16 m wide in old_bonnet (the engine tunnel): three pedals need a tunnel that is narrower there. · Close-up's simple steering wheel leans the
+wrong way (its top towards the driver), at every level but Full; not changed here.
+
 ## 3. The slots
 
 `places(room)` -> `{slot: Place}`. `Place`: `at` = the slot's zero, `wide` (across), `deep` (along), `high`, `box` = the room from the zero, `says` = more numbers, `pair` = the
@@ -42,17 +48,17 @@ same once more on the right, mirrored, `on` = what it moves with. Sizes are roun
 
 | Slot | Zero | Asks |
 | --- | --- | --- |
-| `in_dashboard` | its edge towards the driver, middle, top; the part hangs down | `front`, `driver_y`, `knee`, `tunnel_half`, `tunnel_high`, `hand` |
+| `in_dashboard` | its edge towards the driver, middle, top; the part hangs down, a cowl or a screen may stand .18 over it | `front`, `driver_y`, `knee`, `tunnel_half`, `tunnel_high`, `hand` |
 | `in_instruments` | the same edge, before the driver | `hand` |
 | `in_screen` | the same edge, .10 m on the driver's side | `hand` |
-| `in_wheel` | middle of the wheel | `lean`, `floor`. Its parts have the node `steer`, and the model says `steer=((0,0,0), axis)` |
+| `in_wheel` | middle of the wheel | `lean`, `floor`, `dash` (where its column ends). What turns has the node `steer`, and the model says `steer=((0,0,0), axis)`: see `plain_wheel.py` |
 | `in_stalks` | on the column, just under the wheel | `lean` |
 | `in_levers` | on the tunnel beside the driver | `hand` |
 | `in_pedals` | the heel | `wall` |
-| `in_driver_seat`, `in_passenger_seat` | on the floor, under the hip | `hip_high`, `back`, `tunnel_half` |
+| `in_driver_seat`, `in_passenger_seat` | on the floor, under the hip | `hip_high`, `back` (free behind the hip up to the bunk, the second row or the wall: .18 – .64), `foot` (half the width beside the engine tunnel, .08 – .26: **what is lower than `tunnel_high` stays within it**) |
 | `in_rear_seats` | on the floor at the back wall (crew cab) | `hip_high`, `tunnel_half` |
 | `in_floor`, `in_tunnel` | the floor at the back wall | `profile`, `tunnel_half`, `tunnel_high` |
-| `in_linings` | the same | `profile` ((z, half the width), …), `openings` (windows and doors) |
+| `in_linings` | the same | `profile` ((z, half the width), …) in the middle, `skin` = the same at five places along the cab, `openings` (windows and doors) |
 | `in_roof` | the lowest point of the roof at the back wall | `roof`, `fall` |
 | `in_lockers_front` | the locker's rear edge over the screen; not in low cabs | `front` |
 | `in_lockers_rear` | under the roof at the back wall; not where there is an upper bunk | |
@@ -60,18 +66,18 @@ same once more on the right, mirrored, `on` = what it moves with. Sizes are roun
 | `in_under_bunk` | the floor at the back wall | |
 | `in_back_wall` | the same | `wall`, `openings` |
 | `in_curtains` | the rail beside the seats, over the windows | `front` |
-| `in_lamps` | the roof over the seats | |
+| `in_lamps` | the roof over the seats | `roof`, `fall` |
 | `in_things` | the dashboard's top | `driver_y` |
 
 **Behind** (folder `cab_behind/`)
 
 | Slot | Zero | Asks |
 | --- | --- | --- |
-| `behind_engine_wall` | the wall's furthest-forward point, at its foot | `wall`, `floor` |
+| `behind_engine_wall` | the wall's furthest-forward point, at its foot; the room lies behind that point, so follow `wall` | `wall`, `floor` |
 | `behind_hatch` | the same wall at the hatch's foot. `deep` = the room up to the closed hatch: 3 – 7 cm, a bonnet 1.5 m | `outline`, `hinge`, `wall` |
 | `behind_grille`, `behind_lamps` (pair) | on the nose at the opening's foot; the room begins .10 behind it | `outline`, `half` |
 | `behind_bumper` | on the bumper's nose at its foot | `front` |
-| `behind_door` (pair) | on the skin at the door's hinge; `on` = `door_fl` | `outline`, `hinge`, `openings` |
+| `behind_door` (pair) | on the skin at the door's hinge; `on` = `door_fl` | `wall` ((z, y), …: the door's outside where it lies furthest in – stand 25 – 55 mm behind it), `outline`, `hinge`, `openings` |
 | `behind_roof` | between roof and lining at the back | `roof` |
 | `behind_steps` (pair) | on the outside at the steps' foot | `outline` |
 
@@ -97,25 +103,27 @@ MODULE = Inner("comfort_seat", "Comfort seat", make, slot="in_driver_seat", fami
 - `wide`, `deep`, `high` = the room it can be made to, from – to. Below "from" the **next smaller one of the same `family`** comes; when none is small enough the choice is
   refused in a sentence ("… it needs 0.60 m, this cab has 0.52 m there (wide)"). More room than "to" stays empty.
 - **What the user chooses is the family.** A slot with two families gets its list by itself (group "Inside the cab"); the most common one (`weight`) is the standard.
-  `fields=(…)` = choices of its own. `takes=("in_instruments",)` = it brings those itself.
+  `fields=(…)` = choices of its own: on the page once its slot has a second family and the user has picked this one (as with the slots outside); a part that is alone in its slot
+  shows none. `takes=("in_instruments",)` = it brings those itself. `plain_dashboard` does so with instruments and screen: give your own dashboard more weight, or take the plain one out,
+  before a separate `in_instruments` part can stand.
 - `version`: raise it when a shape gets better; `kit`'s shapes and `cab_kit.soft_box`, `sheet`, `both_y` may be used.
-- Look at `cab_inside/plain_dashboard.py` (follows the screen, pieces between), `plain_seat.py` (a family of two), `plain_bunk.py` (repeats).
+- Look at `cab_inside/plain_dashboard.py` (follows the screen, pieces between), `plain_seat.py` (a family of two, for two slots), `plain_bunk.py` (repeats), `plain_wheel.py` (what turns).
 
 **It grows, it is never stretched.** `spread(total, [(name, width), …], (least, most))` gives real sizes to the named pieces and fills the rest with plain ones; `repeats(total,
 size, least_gap)` says how many of a thing go in, and their gap; `loft(name, mat, rings)` draws what follows a front or a wall. Buttons, screws, screens, belts and hoses keep
 their real size.
 
-**Left and right.** `hand` = 1 or -1. Turn what belongs to the driver with it (`y = hand * …`); never mirror a whole part: writing would be the wrong way round.
+**Left and right.** `hand` = 1 or -1. (A cab says "left" / "right"; a truck's choice `drive` says "standard" / "right".) Turn what belongs to the driver with it (`y = hand * …`); never mirror a whole part: writing would be the wrong way round.
 
 **Every part of the model:** closed or with both its sides (`cab_kit.two_sided(part)` for a sheet) · what moves has a node of its own and a `Door` (its hinge) in the model's
 `doors`, `far` = how far it goes · names in capitals, plain, and different for what is different: `SEAT BELT`, `SEAT LEVER`; the node's name in the truck gets the slot before it:
-`in_driver_seat.arm_rest`.
+`in_driver_seat.arm_rest`; the right one of a pair `behind_lamps_r.cap`. On a door: `behind_door.latch`, and it goes along with the door by itself.
 
 ## 5. Panels with two sides
 
 At Full every panel cut from the skin is a closed piece: outer sheet, the rolled edge, the fold (1.5 mm) and an inner sheet at 60 % of the edge's depth: 15 mm behind the skin,
 20 mm at a door. Glass stays one sheet. `cab_kit.panels(model.parts, model.doors, model.hatch)` -> `[Panel(name, part, node, zero)]`: the skin as single closed panels, each with a
-name no other one has ("CAB DOOR LEFT") and its hinge or middle as zero (for g, and for an exploded view). The dark back of the joints lies at 34.5 mm, the lining at 40 mm, so **what stands behind a panel starts at 40 mm** (the slots' rooms do).
+name no other one has ("CAB DOOR LEFT") and its hinge or middle as zero (for g, and for an exploded view). The dark back of the joints lies at 34.5 mm, the lining at 40 mm, so what stands behind a panel of the front starts at 40 mm; **in a door the room is 25 – 55 mm** behind its outside, between its inner sheet and the lining. The rooms of the engine wall and the steps begin at their zero.
 
 **Open doors.** `doors="driver"` of a truck, or doors as pieces of their own (`split`): at Full the dark back of the joints is cut out of the opening, and the opening gets its
 rubber, sill, riser and handles, the door its rim, arm rest and pocket (`cab_kit.doorways`; a cab that draws none gets them by itself, from its floor and its belt line).
@@ -132,7 +140,8 @@ like that: `kit.true_sides(part)` turns what is inside out and mends the normals
 ## 6. Tests for a part
 
 `tests/test_cab_room.py` takes every part that is on the shelf, in every cab and size, driven from the left and from the right:
-- `cab_room.misplaced(part, place, room)` – it stays in its place and out of the walls;
+- `cab_room.misplaced(part, place, room)` – it stays in its place, out of the walls and the engine tunnel, and behind the skin;
+- seats, dashboard, wheel and bunk do not touch each other; all inside ≤ 350,000, all behind ≤ 250,000 triangles;
 - closed, known materials, names in capitals, within its limit.
 
 To look at one: `~/venv/bin/python tools/cab_inside_sheet.py --slot in_driver_seat --out <folder>` (all 19 cabs on one sheet).

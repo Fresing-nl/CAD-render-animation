@@ -181,5 +181,81 @@ def test_refusals_of_a_room():
         R.room("town", "extra_high")
 
 
+@pytest.mark.parametrize("drive", ("left", "right"))
+def test_what_stands_in_a_cab_keeps_out_of_each_other(drive):
+    """Seat, wheel, dashboard and bunk of one cab: none stands in another one, and the seats stand beside the engine tunnel."""
+    from mathutils.bvhtree import BVHTree
+    for kind, size in ALL:
+        r = R.room(kind, size, drive)
+        there = {st.place.slot: [(p.V + st.place.at, p.T) for p in st.part.make(st.v.at("full", False)).parts] for st in R.filled(r)[0]}
+        assert {"in_dashboard", "in_wheel", "in_driver_seat", "in_passenger_seat"} <= set(there)
+        tree = {i: BVHTree.FromPolygons(np.concatenate([V for V, _T in q]).tolist(), np.concatenate([T + n for (_V, T), n in zip(q, np.cumsum([0] + [len(V) for V, _T in q]))]).tolist()) for i, q in there.items()}
+        for seat in ("in_driver_seat", "in_passenger_seat"):
+            for other in {"in_dashboard", "in_wheel", "in_bunk_low"} & set(tree):
+                assert not tree[seat].overlap(tree[other]), (kind, size, seat, other)
+        assert tree["in_wheel"].overlap(tree["in_dashboard"]), (kind, size, "the column ends in the air")
+
+
+def test_the_room_does_not_ask_for_the_gap_behind_the_cab():
+    """Before a truck's lengths are known: the first part chosen by hand in a cab that nobody measured yet."""
+    from fresing_render.core.vehicles import spec as SP, truck_frame as F
+    box = lambda v: Model([rbox("A BOX", "trim", (.1, .1, .1), (0, 0, .5), .005, 1)])                                      # noqa: E731
+    m = R.Inner("test_seat_b", "Seat B", box, slot="in_driver_seat", family="test_seat_b", weight=.1)
+    R.SHELF.add(m)
+    try:
+        for d in ("truck_long_round", "truck_long_square", "truck_electric", "truck_town"):
+            R._OF.clear()
+            F._clear()
+            assert SP.change(SP.new("truck", design=d, seed=2), in_driver_seat="test_seat_b")["in_driver_seat"] == "test_seat_b"
+    finally:
+        R.SHELF.drop(m.role, m.id)
+
+
+def test_a_place_that_does_not_exist_is_refused():
+    for kw in ({"slot": "in_dashbord"}, {"slot": "in_things", "takes": ("in_nothing",)}):
+        with pytest.raises(ValueError, match="there is no place"):
+            R.Inner("x", "X", lambda v: None, **kw)
+    with pytest.raises(ValueError, match="in_floor has no 'knee'"):
+        R.values_at(R.Inner("x", "X", lambda v: None, slot="in_floor", asks=("knee",)), R.places(R.room("town"))["in_floor"], R.room("town"))
+
+
+@pytest.mark.parametrize("stands", ("closed", "driver"))
+def test_what_moves_in_a_part_goes_along_with_its_door(stands):
+    """A latch in a door, a cap behind a lamp: left and right are two, each with a hinge of its own, and on an open door the latch is where the door is."""
+    from fresing_render.core.vehicles import spec as SP, truck_frame as F
+
+    def door(v):
+        x = min(q for q, _z in v.outline) + .15
+        return Model([rbox("TEST BEAM", "steel", (.10, .02, .06), (x, -.035, .75), .004, 1), rbox("TEST LATCH", "steel", (.05, .02, .05), (x, -.035, .95), .003, 1, "latch")],
+                     doors={"latch": kit.Door((x, -.035, .95), "y", 25)})
+
+    def lamp(v):
+        return Model([rbox("TEST CAP", "black", (.01, .05, .05), (-.115, 0, v.high / 2), .002, 1, "cap")], doors={"cap": kit.Door((-.115, .025, v.high / 2), "z", 90)})
+    mine = [R.Inner("test_latch", "Test latch", door, slot="behind_door", asks=("outline",), weight=9), R.Inner("test_cap", "Test cap", lamp, slot="behind_lamps", weight=9)]
+    for m in mine:
+        R.SHELF.add(m)
+    try:
+        m = F.make(SP.new("truck", design="truck_long_round", seed=2, quality="full", doors=stands), "full")
+        latches, caps = [p for p in m.parts if p.name == "TEST LATCH"], [p for p in m.parts if p.name == "TEST CAP"]
+        assert {p.node for p in latches} == {"behind_door.latch", "behind_door_r.latch"} and {p.node for p in caps} == {"behind_lamps.cap", "behind_lamps_r.cap"}
+        assert m.doors["behind_door.latch"].on == "door_fl" and m.doors["behind_door_r.latch"].on == "door_fr"
+        assert m.doors["behind_lamps.cap"].pivot[1] == pytest.approx(-m.doors["behind_lamps_r.cap"].pivot[1]) and m.doors["behind_lamps.cap"].far == -m.doors["behind_lamps_r.cap"].far
+        for side in (1, -1):
+            a, b = (next(p for p in m.parts if p.name == n and np.sign(p.V[:, 1].mean()) == side) for n in ("TEST BEAM", "TEST LATCH"))
+            assert np.linalg.norm(a.V.mean(0) - b.V.mean(0)) == pytest.approx(.20, abs=.002)                               # together, wherever the door is
+    finally:
+        for m in mine:
+            R.SHELF.drop(m.role, m.id)
+
+
+def test_what_stands_in_a_cab_keeps_to_its_limit():
+    """All of it together (each slot has a limit of its own, but 23 of those would be too much)."""
+    for kind, size in ALL:
+        n = {"in_": 0, "behind_": 0}
+        for st in R.filled(R.room(kind, size))[0]:
+            n["in_" if st.place.slot in R.INSIDE else "behind_"] += (2 if st.place.pair else 1) * kit.triangles(st.part.make(st.v.at("full", False)).parts)
+        assert n["in_"] <= 350_000 and n["behind_"] <= 250_000, (kind, size, n)
+
+
 if __name__ == "__main__":
     sys.exit(pytest.main([os.path.abspath(__file__), "-q"]))

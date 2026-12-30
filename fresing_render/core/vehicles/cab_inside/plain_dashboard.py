@@ -46,12 +46,18 @@ def make(v):
             out.append(rbox("DASHBOARD LID", "interior", (.012, w - .03, -low - .11), (.012, c, (low - .064) / 2 + .005), .005, 2))
             out.append(rbox("DASHBOARD LATCH", "black", (.010, .07, .018), (.003, c, -.090), .003, 1))
         elif name == "MIDDLE":
-            for k in range(2):
+            for k in range(1 + (low < -.235)):
                 out.append(rbox("DASHBOARD TRAY", "black", (.008, w - .06, .055), (-.002, c, -.105 - .085 * k), .003, 1))
+            out.append(rbox("DASHBOARD SCREEN", "gloss", (.018, w - .10, .15), (.045, c, .070), .006, 1))        # it stands on the pad, on a foot
+            out.append(rbox("DASHBOARD SCREEN FOOT", "dark", (.030, .12, .060), (.062, c, .015), .006, 1))
+        elif name == "HOOD":
+            far = min(.17, min(on(ya), on(yb)) - .05)                  # a shallow one gets a shallow cowl: the screen leans back over it
+            out.append(rbox("DASHBOARD COWL", "dark", (far, w - .02, .11 if far > .16 else .08), (.015 + far / 2, c, .045 if far > .16 else .032), .035, v.pick(3, 2, 1)))
+            out.append(rbox("DASHBOARD DIAL", "gloss", (.012, w - .12, .085 if far > .16 else .060), (.014, c, .045 if far > .16 else .034), .005, 1))
         elif not name and w > VENT * .8:
             out.append(rbox("DASHBOARD VENT", "black", (.010, VENT * .8, .060), (.012, c, -.115), .008, 2))
             out += [rbox("DASHBOARD VENT", "dark", (.012, VENT * .72, .005), (.008, c, -.115 + q), 0, 0) for q in np.linspace(-.020, .020, v.pick(4, 3, 1))]
     return Model(out)
 
 
-MODULE = Inner("plain_dashboard", "Plain dashboard", make, slot="in_dashboard", wide=(1.60, 2.40), deep=(.16, .60), high=(.30, 9.0), asks=("front", "driver_y", "knee", "hand"), weight=0.5)
+MODULE = Inner("plain_dashboard", "Plain dashboard", make, slot="in_dashboard", takes=("in_instruments", "in_screen"), wide=(1.60, 2.40), deep=(.16, .60), high=(.30, 9.0), asks=("front", "driver_y", "knee", "hand"), weight=0.5)

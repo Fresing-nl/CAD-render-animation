@@ -66,15 +66,16 @@ def node_group():
     return ng
 
 
-def library(sp, key: str, split: bool) -> dict:
-    """What ``vehicles._library`` answers for a vehicle put together: {"near", "light", "far"}, in parts {"near:<part>", "light:<part>", …}."""
+def library(sp, key: str, split: bool, there=()) -> dict:
+    """What ``vehicles._library`` answers for a vehicle put together: {"near", "light", "far"}, in parts {"near:<part>", "light:<part>", …} – without
+    what is ``there`` already."""
     from . import vehicles as B
     d = SP.design_of(sp)
     lay = d.frame.layout(sp)
     drawn = d.frame.drawn(sp, split)
     w = assembly.put_together(drawn.pieces(), lay.axle_list(), lay.size(), *d.frame.limits, B._folder(), split)
-    out, title = _levels(w, ("near", "light"), split, d.title), d.title
-    if not split:
+    out, title = _levels(w, ("near", "light"), split, d.title, there=there), d.title
+    if not split and "far" not in there:
         out["far"] = bpy.data.objects.new(f"FR {title} far", _far(f"FR {title} far", w))
     if split and hasattr(drawn, "hinges"):                              # the hinges of a machine's moving parts
         w.meta["doors"] = {**drawn.hinges(), **w.meta["doors"]}
@@ -107,16 +108,37 @@ def full_library(sp, key: str, split: bool, lib: dict) -> dict:
         me.name = f"FR {d.title} {name}"
         lamps._store(me, w.lamps[node]) if w.lamps[node] else None
         out[name] = bpy.data.objects.new(me.name, me)
+        me[CARRY] = name
+    for k, ob in out.items():
+        if k.startswith("full"):
+            ob[CARRY] = json.dumps([n for n in out if n.startswith("carry")])
     return _named(out, key, w.meta)
 
 
-def _levels(w, levels, split: bool, title: str, called: str = "") -> dict:
+CARRY = "fr_vehicle_carry"             # on a mesh with the lamps only Full has: its name in the library; on the shapes of Full: all of them
+
+
+def carried(key: str, lib: dict) -> dict:
+    """The ``carry`` objects of a library that lost them: a project keeps only what is in use, and in use are their meshes, on the vehicles themselves."""
+    from . import vehicles as B
+    first = next((o for k, o in lib.items() if k.startswith("full")), None)
+    out = {}
+    for n in json.loads(first.get(CARRY, "[]")) if first is not None else ():
+        me = None if n in lib else next((m for m in bpy.data.meshes if m.get(CARRY) == n and m.get(B.SHAPE) == key and m.library is None), None)
+        if me is not None:
+            out[n] = bpy.data.objects.new(me.name, me)
+    return _named(out, key, json.loads(first["fr_vehicle_meta"])) if out else {}
+
+
+def _levels(w, levels, split: bool, title: str, called: str = "", there=()) -> dict:
     """The combinations of a vehicle put together, in no scene yet: {"near:<part>": object, …}. ``called`` = the level's name in the project."""
     from . import vehicles as B
     have = {(o[PIECE], o[B.PART + "_level"]): o for o in bpy.data.objects if PIECE in o and o.library is None}
     out = {}
     for node, rows in w.rows.items():
         for level in levels:
+            if (f"{level}:{node}" if split else level) in there:
+                continue
             got = []
             for r in rows:
                 s = w.shapes[r.shape]
@@ -172,7 +194,7 @@ def _combination(name, got):
     letter = "".join(sorted({k for k, _r, _o in got}))
     cname = "FR shapes " + hashlib.sha256(f"{letter}|{got[0][2]['fr_vehicle_part_level']}".encode()).hexdigest()[:16]
     col = bpy.data.collections.get(cname)
-    if col is None or col.library is not None:
+    if col is None or col.library is not None or len(col.objects) != len(order):       # (somebody deleted its shapes)
         col = bpy.data.collections.new(cname)
         for _n, o in order:
             col.objects.link(o)

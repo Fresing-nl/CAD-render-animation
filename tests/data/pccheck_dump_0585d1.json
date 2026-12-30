@@ -7134,6 +7134,22 @@
    "code": "a0830930c0e61ee8"
   },
   {
+   "id": "scene.vehicles_full",
+   "title": "A truck in full detail: made, back to Automatic, the one beside it unchanged",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "One of two equal trucks gets Quality > Full detail as on the vehicle page, goes back to Automatic and gets it again, with the times; saved and opened; rendered small (processor, draft): judge the open driver's door: floor, seat, dashboard and the door's inside, no dark wall behind it",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_vehicles_full",
+   "code": "6465fde9f186d5cf"
+  },
+  {
    "id": "heavy.scene",
    "title": "Big test machine is made",
    "since": "0.2.29",
@@ -9016,6 +9032,7 @@
   "scene_under_water",
   "scene_vehicle_lamps",
   "scene_vehicles",
+  "scene_vehicles_full",
   "scene_vehicles_own",
   "scene_vehicles_row",
   "scene_vessel_motion",
@@ -9536,7 +9553,8 @@
    "scene.moving_water",
    "scene.vehicles",
    "scene.vehicles_own",
-   "scene.vehicles_row"
+   "scene.vehicles_row",
+   "scene.vehicles_full"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -10198,7 +10216,8 @@
     "scene.moving_water",
     "scene.vehicles",
     "scene.vehicles_own",
-    "scene.vehicles_row"
+    "scene.vehicles_row",
+    "scene.vehicles_full"
    ],
    "heavy": [
     "heavy.scene",
@@ -10291,6 +10310,7 @@
     "tour.road_vehicles",
     "tour.vehicle_own",
     "tour.vehicle_row",
+    "tour.vehicle_full",
     "tour.maker_plan",
     "tour.maker_workshop",
     "tour.outdoor_terrain",
@@ -11047,7 +11067,8 @@
    "scene.moving_water",
    "scene.vehicles",
    "scene.vehicles_own",
-   "scene.vehicles_row"
+   "scene.vehicles_row",
+   "scene.vehicles_full"
   ]
  }
 }

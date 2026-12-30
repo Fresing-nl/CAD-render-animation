@@ -10,7 +10,7 @@ import numpy as np
 from ..cab_room import Inner
 from ..kit import Model, Part, box_cage, rbox, smooth, thinned, tris, tube, vertex_normals
 
-CUSHION = .16                                                          # its thickness; the hip lies .09 over it, pressed in
+CUSHION = .13                                                          # its thickness; the hip lies .09 over it, pressed in
 
 
 def pad(name, size, at, lean=0.0, dish=.0, level=1, n=(4, 5, 3)):
@@ -33,20 +33,22 @@ def make(v):
     level = v.pick(2, 1, 0)
     lean = math.radians(min(14.0, max(4.0, (v.back - .22) * 90)))       # it leans as far as there is room
     base = top - CUSHION
+    foot = min(wide - .10, 2 * v.foot)                                  # beside the engine tunnel: a narrow cab gets a narrow foot
+    thick = .10 if "narrow" in v._module.id else .13
     out = [pad("SEAT CUSHION", (.54, wide, CUSHION), (.17, 0, base + CUSHION / 2), -.09, .016, level),
-           pad("SEAT BACK", (.13, wide - .02, .60), (-.10 - .30 * math.sin(lean), 0, top + .30 * math.cos(lean)), -lean, 0, level, (3, 5, 5)),
-           pad("SEAT HEAD REST", (.10, .28, .19), (-.10 - .72 * math.sin(lean), 0, top + .74 * math.cos(lean)), -lean, 0, level)]
+           pad("SEAT BACK", (thick, wide - .02, .70), (-.085 - .28 * math.sin(lean), 0, top + .27 * math.cos(lean)), -lean, 0, level, (3, 5, 5)),
+           pad("SEAT HEAD REST", (.09, .28, .19), (-.085 - .72 * math.sin(lean), 0, top + .74 * math.cos(lean)), -lean, 0, level)]
     if v.near:
         for y in (.07, -.07):
-            a = np.array([-.10 - .56 * math.sin(lean), y, top + .56 * math.cos(lean)])
+            a = np.array([-.085 - .56 * math.sin(lean), y, top + .56 * math.cos(lean)])
             out.append(tube("SEAT ROD", "steel", [a, a + [-.12 * math.sin(lean), 0, .12 * math.cos(lean)]], .007, 8))
     # the base: a foot on the floor, a bellows of plain rings that repeats, a frame under the cushion
-    out += [rbox("SEAT FOOT", "dark", (.46, wide - .10, .035), (.12, 0, .0175), .008, 1), rbox("SEAT FRAME", "dark", (.48, wide - .06, .045), (.14, 0, base - .015), .010, 1)]
+    out += [rbox("SEAT FOOT", "dark", (.46, foot, .035), (.12, 0, .0175), .008, 1), rbox("SEAT FRAME", "dark", (.48, foot, .035), (.14, 0, base - .010), .010, 1)]
     a, b = .035, base - .035
     n = max(1, round((b - a) / .035)) if v.near else 1
     for k in range(n):
         h = (b - a) / n
-        out.append(rbox("SEAT BELLOWS", "rubber", (.36, wide - .18, h * 1.02), (.12, 0, a + h * (k + .5)), h * .42, v.pick(2, 1, 0)))
+        out.append(rbox("SEAT BELLOWS", "rubber", (.36, max(.10, foot - .08), h * 1.02), (.12, 0, a + h * (k + .5)), h * .42, v.pick(2, 1, 0)))
     if v.near:
         out.append(rbox("SEAT LEVER", "black", (.12, .018, .022), (.28, wide / 2 - .012, base + .01), .006, 1))
     if not v.close:
@@ -54,6 +56,6 @@ def make(v):
     return Model(out)
 
 
-ASKS = ("hip_high", "back")
+ASKS = ("hip_high", "back", "foot")
 MODULES = tuple(Inner(f"plain_seat{who}{size}", f"Plain seat{', narrow' if size else ''}", make, slot=slot, family="plain_seat", wide=(w, 9.0), deep=(d, 9.0), high=(h, 9.0), asks=ASKS, weight=.5)
-                for slot, who in (("in_driver_seat", ""), ("in_passenger_seat", "_passenger")) for size, w, d, h in (("", .60, .70, 1.20), ("_narrow", .48, .64, 1.12)))
+                for slot, who in (("in_driver_seat", ""), ("in_passenger_seat", "_passenger")) for size, w, d, h in (("", .60, .64, 1.20), ("_narrow", .48, .56, 1.17)))

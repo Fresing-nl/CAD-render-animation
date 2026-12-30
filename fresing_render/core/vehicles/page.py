@@ -508,6 +508,8 @@ class Page:
             if back is not None:
                 new, said = back[0], [*back[1], *(w for w in said if not w.startswith("The trailer went"))]
         new, more = settled(new)
+        if new.get("quality", "") is None:                               # (back to automatic: as if it was never said)
+            new = {k: v for k, v in new.items() if k != "quality"}
         if "paint" in choices and combo.runs_on(self.sp):                # (it has a paint of its own from now on)
             new = {**new, "paint": {k: v for k, v in new["paint"].items() if k != "on"}}
         if "state" in choices:                                           # (one set of lamps for the row)

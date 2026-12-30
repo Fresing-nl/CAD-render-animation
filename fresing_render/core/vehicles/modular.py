@@ -70,7 +70,7 @@ class Values:
     def __init__(self, module: Module, got: dict, level="near", split=False):
         self.__dict__.update(got)
         self._module, self._got = module, got
-        self.level, self.split, self.close, self.near, self.full = level, split, level in ("close", FULL), level != "light", level == FULL
+        self.level, self.split, self.close, self.near, self.full = level, split, level in ("close", FULL), level != "light", got.get("full", level == FULL)      # (a ship's hull has a choice of that name: its own)
 
     def __getattr__(self, name):
         if name.startswith("__"):
@@ -149,7 +149,7 @@ class Shelf:
         bad = [a for a in m.asks if a not in self.facts]
         if bad:
             raise ValueError(f"{m.role} '{m.id}' asks for '{bad[0]}': there is no such fact")
-        if {f.id for f in m.fields} & (set(m.asks) | {"close", "near", "full", "split", "level", "pick", "key", "at"}):
+        if {f.id for f in m.fields} & (set(m.asks) | {"close", "near", "split", "level", "pick", "key", "at"} | ({"full"} if m.full else set())):
             raise ValueError(f"{m.role} '{m.id}': a choice of its own has the name of a fact")
         got[m.id] = m
         self.clear()

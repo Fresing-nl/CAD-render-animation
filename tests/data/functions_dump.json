@@ -6742,6 +6742,35 @@
 "short": "Truck + trailer"
 },
 {
+"id": "scene.vehicles_full",
+"title": "A truck in full detail: everything inside the cab, panels with both their sides",
+"family": "scene",
+"panel": "FRESING_PT_road_vehicles",
+"fold": "",
+"button": "fresing.veh_quality",
+"text": "",
+"prop": "",
+"guide": "full-detail",
+"tour": [
+"vehicle_full"
+],
+"pccheck": [
+"scene.vehicles_full"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Full detail"
+},
+{
 "id": "animation.people",
 "title": "People walk, carry and meet",
 "family": "animation",

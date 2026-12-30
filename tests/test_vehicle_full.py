@@ -102,11 +102,13 @@ def test_in_parts_the_same_objects_stay(scene):
     assert was.items() <= now.items()
     assert abs(door.rotation_euler.z - .7) < 1e-6 and door.animation_data.action is not None
     for o in B._own_objects(root):
-        if o[B.PART] in at and o != door:
+        if o[B.PART] in at and o != door and o[B.PART] != "steer":               # (the wheel stands where the driver holds it, its hinge with it)
             assert np.allclose(at[o[B.PART]], np.array(o.matrix_basis), atol=1e-5), o[B.PART]
     B.rig(root)
     B.change(scene, root, quality=None)
     assert {o[B.PART]: o.name for o in B._own_objects(root)} == was
+    wheel = next(o for o in B._own_objects(root) if o[B.PART] == "steer")
+    assert np.allclose(at["steer"], np.array(wheel.matrix_basis), atol=1e-5)
 
 
 def test_saved_and_opened(scene, tmp_path):
@@ -123,13 +125,39 @@ def test_saved_and_opened(scene, tmp_path):
     assert len(bpy.data.objects) == n                                            # found again, not made again
 
 
+@pytest.mark.parametrize("how", ("back", "beside", "parts"))
+def test_opened_with_only_a_full_one(scene, tmp_path, how):
+    """Blender saves what is in use: of the usual shapes only the light and the far one are there then."""
+    usual = B.add(scene, town(), name="U", parts=how == "parts")
+    want = shown(scene)
+    B.remove(scene, usual)
+    B.add(scene, town(quality="full"), name="A", parts=how == "parts")
+    path = str(tmp_path / "a.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    bpy.ops.wm.open_mainfile(filepath=path)
+    scene = bpy.context.scene
+    assert "near" not in levels()
+    if how == "beside":
+        full = shown(scene)
+        B.add(scene, town(), (12, 0, 0), name="B")
+        assert shown(scene) == full + want
+    B.change(scene, scene.objects["A"], quality=None)
+    assert shown(scene) == want * (2 if how == "beside" else 1) and levels() <= {"near", "light", "far"}
+
+
+def test_only_known_qualities():
+    for wrong in ("FULL", 7, ["full"]):
+        with pytest.raises(ValueError, match="Quality: there is no"):
+            town(quality=wrong)
+
+
 def test_shapes_ahead(tmp_path):
     usual, full = (len(ahead.missing([sp], str(tmp_path / "none"))) for sp in (town(), town(quality="full")))
     assert full > usual
     assert ahead.missing([town(), town(quality="full")], str(tmp_path / "none"))
 
 
-def test_a_lamp_only_full_has(scene):
+def test_a_lamp_only_full_has(scene, tmp_path):
     """A lamp in the cab (1017b's): the truck carries it at Full, the others do not."""
     from fresing_render.core.lamps import Lamp
     from fresing_render.core.vehicles.kit import Model, rbox
@@ -145,6 +173,13 @@ def test_a_lamp_only_full_has(scene):
         from fresing_render.blender import lamps as L
         names = [{q.name for q in L.lamps_of(o)} for o in (a, b)]
         assert {n for n in names[0] - names[1]} and all("cab_lamp" in n for n in names[0] - names[1])
+        B.remove(scene, b)
+        path = str(tmp_path / "lamp.blend")
+        bpy.ops.wm.save_as_mainfile(filepath=path)
+        bpy.ops.wm.open_mainfile(filepath=path)
+        scene = bpy.context.scene
+        c = B.add(scene, town(quality="full"), (12, 0, 0), name="C")
+        assert "cab_lamp" in {q.name for q in L.lamps_of(c)}                      # the second one after opening has it too
     finally:
         R.SHELF.drop(m.role, m.id)
 
@@ -155,7 +190,7 @@ def test_on_the_page():
     p.random(4)
     assert SP.is_full(p.sp)                                                      # how it is shown is not what it is
     p.pick_design("truck_site")
-    assert SP.is_full(p.sp) and p.quality("") and not SP.is_full(p.sp)
+    assert SP.is_full(p.sp) and p.quality("") and not SP.is_full(p.sp) and "quality" not in p.sp
     assert "quality" not in json.loads(SP.write(p.sp))
 
 

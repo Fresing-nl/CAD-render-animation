@@ -583,6 +583,8 @@ def change_said(sp: dict, **choices) -> tuple:
     be however the rest gives way."""
     k = get(sp["kind"])
     choices = copy.deepcopy(choices)                                  # (a list that the caller changes later is not the vehicle's)
+    if choices.get("quality") not in (None, FULL):
+        raise ValueError(f"Quality: there is no '{str(choices['quality'])[:40]}', only full detail or automatic")
     if choices.get("trailer") is not None:
         wrong = behind_it({**sp, "trailer": choices["trailer"]})
         if wrong:
