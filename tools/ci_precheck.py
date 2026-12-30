@@ -1288,9 +1288,10 @@ def untimed(event: str, ref: str, sha: str, mode: str, message: str | None = Non
     branch = event == "push" and ref.startswith("refs/heads/") and ref != "refs/heads/main" and not ref.startswith("refs/heads/train/")
     message = git("log", "-1", "--format=%B", sha) if message is None else message
     if new is None:
-        new = git("diff", "--name-only", "--diff-filter=AR", f"origin/main...{sha}").split() if branch else []
-        if branch and not new and not git("merge-base", "origin/main", sha):
-            new = names                                    # git cannot say whose they are: this branch's, to be safe
+        # what main has is not the branch's: asked of main's newest commit alone (a short clone knows no common past; the
+        # first way blamed a branch for five files other tasks had landed). No main at all = nobody is blamed.
+        there = set(git("ls-tree", "-r", "--name-only", "origin/main", "--", "tests", "tools").split()) if branch else set()
+        new = [n for n in names if n not in there] if there else []
     mine = [n for n in names if n in new] if branch and "[full run]" in message else []
     rest = [n for n in names if n not in mine]
     return ([f"no time known for {', '.join(mine)}: run `python3 tools/ci_status.py --time {' '.join(mine)}` – it runs them here, "

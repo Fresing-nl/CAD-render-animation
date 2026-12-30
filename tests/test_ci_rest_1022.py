@@ -442,6 +442,14 @@ def test_a_new_file_without_a_time_is_named(tmp_path, monkeypatch):
         faults, words = ask(ref, msg, new)
         assert not faults and "tests/test_c.py" in words[0], (ref, msg)
     assert ask("refs/heads/task/1", "done [full run]", ["tests/test_c.py"], "lane") == ([], [])
+    # whose file it is: what main's newest commit has is not the branch's; a clone without main blames nobody
+    said = {}
+    monkeypatch.setattr(P, "git", lambda *a, **k: said.get(a[0], ""))
+    assert ask("refs/heads/task/1", "done [full run]", None)[0] == []
+    said["ls-tree"] = "tests/test_a.py\ntests/test_c.py"
+    assert ask("refs/heads/task/1", "done [full run]", None)[0] == []
+    said["ls-tree"] = "tests/test_a.py"
+    assert "tests/test_c.py" in ask("refs/heads/task/1", "done [full run]", None)[0][0]
 
 
 def test_a_file_states_its_time(tmp_path):
