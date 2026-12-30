@@ -21,7 +21,7 @@ from .runs import ROWS, four
 from .steering import Link
 from .truck_small_hidden import skin
 
-MOST = {"body": (82000, 18000, 900), "cab": (62000, 16000, 900)}         # triangles: close up, near, light
+MOST = {"body": (66500, 18000, 900), "cab": (57000, 16000, 900)}         # triangles: close up, near, light
 
 
 def own(v, name, usual):

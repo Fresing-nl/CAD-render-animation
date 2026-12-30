@@ -97,6 +97,10 @@ def within(start: str, choices: dict) -> dict:
     return dict(sorted(out.items(), key=lambda q: q[0] != "to_legs"))
 
 
+SAID = "More details, look at real ones."                              # the owner on the first page, 30 Dec 2026
+NEW: dict = {}                                                        # {kind: [what is new since then, a line each]}
+
+
 def page() -> str:
     import vehicle_sheet as VS
     e = html.escape
@@ -105,7 +109,7 @@ def page() -> str:
         figs = "".join(f'<figure><a href="img/{i}_{n}.jpg"><img loading="lazy" src="img/{i}_{n}.jpg" width="760" height="570" alt="{e(title)}: {e(q[0])}"></a><figcaption>{e(q[0])}</figcaption></figure>' for n, q in enumerate(shots, 1))
         rows = "".join(f"<tr><th>{e(a)}</th><td>{e(b)}</td><td>{e(c)}</td></tr>" for a, b, c in sizes)
         src = " · ".join(f'<a href="{e(u)}">{e(t)}</a>' for t, u in links)
-        out.append(f'<section class="d" id="{i}"><label class="h"><input type="checkbox" data-id="{i}" value="{k}"><h2>{k}. {e(title)}</h2></label><p>{e(about)}</p><div class="two">{figs}</div>'
+        out.append(f'<section class="d" id="{i}"><label class="h"><input type="checkbox" data-id="{i}" value="{k}"><h2>{k}. {e(title)}</h2></label><p>{e(about)}</p>{"<p><b>New since your last look</b></p><ul>" + "".join(f"<li>{e(q)}</li>" for q in NEW[i]) + "</ul>" if NEW.get(i) else ""}<div class="two">{figs}</div>'
                    f'<div class="wide"><table><thead><tr><th>mm</th><th>Real</th><th>Ours</th></tr></thead><tbody>{rows}</tbody></table></div>{f"<p class=src>Real ones to compare with: {src}</p>" if src else ""}'
                    f'<label>Anything to change? <input type="text" data-n="{k}" placeholder="Leave empty when it is good"></label></section>')
     if LEFT_OUT:
@@ -113,7 +117,7 @@ def page() -> str:
     style = VS.STYLE + (":root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}.two{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px;margin-bottom:14px}"
                         "figure{margin:0}figcaption{font-size:.88em;opacity:.8;margin-top:3px}.two img{width:100%;height:auto;display:block}.wide{overflow-x:auto}table{border-collapse:collapse;font-size:.92em}td,th{text-align:left;padding:3px 14px 3px 0}.src{font-size:.88em}.src a{color:inherit}")
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Telehandlers and work platforms (0891d)</title><meta name="claude:search" content="Fifteen kinds of telehandlers and lifts for people, drawn after real ones: pictures from the front, the rear and at both ends of what moves, real and drawn sizes side by side. Tick what is good, write what to change, copy the picks."><meta name="claude:search" content="Picture sheet of the telehandlers and work platforms drawn for Fresing Render, each from several sides, in grey, at both ends of what moves, beside real sizes. Tick what is good, write remarks, copy the picks."><style>{style}</style></head><body>'
-            f'<div class="band top"><div class="in"><h1>Telehandlers and work platforms</h1><p>{len(KINDS)} kinds, each with what moves at both ends and a second look. Tick what is good; write what should be different. Then press Copy my picks and paste it in the chat. '
+            f'<div class="band top"><div class="in"><h1>Telehandlers and work platforms</h1><p>You said: <b>“{e(SAID)}”</b> Under each kind stands what is new.</p><p>{len(KINDS)} kinds, each with what moves at both ends and a second look. Tick what is good; write what should be different. Then press Copy my picks and paste it in the chat. '
             'Our own shapes, no make. Pictures, not load charts.</p></div></div><main class="band"><div class="in">' + "".join(out) +
             '</div></main><div id="bar"><div class="in"><input type="text" id="note" placeholder="A note about all of them"><button id="copy">Copy my picks</button><div id="out"></div></div></div>'
             f'<script>{VS.SCRIPT.replace("__TASK__", json.dumps("0891d"))}</script></body></html>')

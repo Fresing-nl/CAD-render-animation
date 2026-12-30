@@ -78,6 +78,10 @@ def ram_tube(v):
     out = [revolve("CYLINDER", "chassis", [(0, s), (r, s), (r, e - r * .18), (r * 1.10, e - r * .16), (r * 1.10, e), (i, e), (i, s + r * .4), (0, s + r * .4)], n, "x", 35),
            revolve("CYLINDER GLAND", "steel", [(i, g), (i, e), (r * 1.0, e), (r * 1.0, L - .006), (r * .96, L - .002), (b * 1.16, L - .002), (b * 1.10, L), (b, L), (b, g)], n, "x", 35, closed=True),
            pinned(v, "CYLINDER EYE", (0, 0, 0), r * .9, r * 1.0), rbox("CYLINDER PORT", "steel", (r * .8, r * .9, r * .62), (s + r * .75, 0, r * 1.18), .003, 1)]
+    if v.close and r >= .045:                                          # the valve block that holds the load when a hose bursts, on two screws; its two inserts look out to the side
+        x, zb = s + r * .75, r * 1.18 + r * .31
+        out += [rbox("HOLDING VALVE", "zinc", (.090, .055, .030), (x + .012, 0, zb + .013), .003, 1), tube("HOLDING VALVE INSERT", "steel", [(x + .030, -.020, zb + .014), (x + .030, -.052, zb + .014)], .011, 6),
+                *(tube("HOLDING VALVE SCREW", "steel", [(x + .012 + d, .012, zb + .026), (x + .012 + d, .012, zb + .034)], .006, 6) for d in (-.030, .030))]
     if v.close and L - s > 5 * r:
         z, w = r * 1.24, r * .12
         out += [tube("CYLINDER GLAND", "black", [(L - .001, 0, 0), (L + .003, 0, 0)], b * 1.09, 20), rbox("CYLINDER PORT", "steel", (r * .5, r * .5, r * .5), (e - r * .85, 0, r * 1.18), .003, 1),
