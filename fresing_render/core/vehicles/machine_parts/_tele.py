@@ -93,19 +93,20 @@ def ears(m, x, z, y, thick, r, pin, foot, mat="body", node="body", wide=None, na
     m.add(K.pin((x, -y - thick / 2 - .012, z), (x, y + thick / 2 + .012, z), pin, node=node))
 
 
-def keeper(m, at, side, r, turn=0.0, mat="blackpaint", node="body"):
-    """What stops a pin from turning and walking out: a flat plate let into its head, two bolts beside it; and the thrust washer under the head. ``at`` = where the pin leaves the plate on the side ``side`` (+1 left)."""
+def keeper(m, at, side, r, turn=0.0, mat="blackpaint", node="body", most=9.0):
+    """What stops a pin from turning and walking out: a flat plate let into its head, two bolts beside it; and the thrust washer under the head. ``at`` = where the pin leaves the plate on the side ``side`` (+1 left); ``most`` = how far the plate may reach."""
     if not m.near:
         return
     x, y, z = at
     c, s = math.cos(turn), math.sin(turn)
     e = lambda a, b: (x + a * c - b * s, z + a * s + b * c)                                                              # noqa: E731
     m.add(tube("PIN WASHER", "worn", [(x, y, z), (x, y + side * .004, z)], r * 1.65, 24 if m.close else 12, node))
-    o = rounded([e(r * .55, -.020), e(r * 1.9 + .062, -.020), e(r * 1.9 + .062, .020), e(r * .55, .020)], .008, 3)
+    far = min(r * 1.9 + .062, most)
+    o = rounded([e(r * .55, -.020), e(far, -.020), e(far, .020), e(r * .55, .020)], .008, 3)
     if not m.close:
         return
     m.add(slab("PIN KEEPER", mat, o, SIDE, *sorted((y + side * .004, y + side * .012)), .0015, node))
-    for a in (r * 1.9 + .012, r * 1.9 + .046):
+    for a in [q for q in (far - .050, far - .016) if q > r * 1.65 + .008] or [far - .014]:
         m.add(*bolt((e(a, 0)[0], y + side * .012, e(a, 0)[1]), (0, side, 0), .009, node=node))
 
 

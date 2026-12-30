@@ -72,3 +72,31 @@ def test_a_cylinder_is_hollow_and_its_piston_fits(foot):
     for out in (.97, 1.3, 1.84):                                 # in, half way, out: the rod's eye from the barrel's
         for w in wall:
             assert all((w ^ i.translate((out, 0, 0))).volume() < 1e-9 for i in inner), out
+
+
+@pytest.mark.parametrize("start", LINKED)
+def test_a_machine_that_drives_takes_its_rods_along(start):
+    """The app's own drive steers every wheel as the ground wants it, the rod goes to where both tie rods fit best: they come within 12 mm of it at half lock and 24 mm at full, inside the ball's housing."""
+    from fresing_render.core import vehicle_rig as V
+    lay = F.FRAME.layout(F.starts()[start][1])
+    axles = []
+    for k, (x, y, _front, steer, _d, _t) in enumerate(lay.rows):
+        r, w, m = lay.tyre["tyre_r"], lay.tyre["tyre_w"], "f" if k == 0 else "r"
+        a = {"name": "", "steered": bool(steer), "suspension": "SIMPLE", "sides": {
+            s: {"wheel": {"parts": [f"w{m}{s}"], "at": [x, y * g, r * .985], "r": r, "w": w, "axis": [0, 1, 0]}} for s, g in (("L", 1), ("R", -1))}}
+        if m in lay.rods:
+            q = lay.rods[m]
+            a["rack"] = {"parts": [q["rack"]]}
+            for s in "LR":
+                a["sides"][s].update(knuckle=[f"k{m}{s}"], tie_rod=[q[s]["tie_rod"]], points={p: list(map(float, q[s][p])) for p in ("tie_in", "tie_out")})
+        axles.append(a)
+    sp = {"format": 1, "name": "", "max_steer": math.radians(40), "axles": axles}
+    assert not V.problems(sp) and {q["rack"] for q in lay.rods.values()} <= V.all_parts(sp)
+    plan = V.tidy(V.plan(sp))
+    for a in np.radians(np.linspace(-40, 40, 9)):
+        at = V.place(plan, {"steer": float(a)})
+        for i, ax in enumerate(axles):
+            for s in "LR" if "rack" in ax else "":
+                p = np.append(ax["sides"][s]["points"]["tie_in"], 1.0)
+                far = np.linalg.norm((at[V.key(i, "", "rack")] @ p - at[V.key(i, s, "tie_rod.height")] @ p)[:3])
+                assert far < (.012 if abs(a) < .4 else .024), (i, s, round(math.degrees(a)), round(far * 1000, 1))

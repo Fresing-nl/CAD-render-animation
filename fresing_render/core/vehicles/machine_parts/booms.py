@@ -383,7 +383,7 @@ def gooseneck(m, v, mat):
     u = way_ / np.linalg.norm(way_)
     out = np.array((-u[1], u[0]))
     q = -out if where == 2 else out                                     # the side it opens to
-    more = .055 if rr >= .045 else 0.0                                 # room for the valve on its cap (``shapes.ram_tube``)
+    more = .055 if rr >= .045 else .012                               # room for the valve on its cap (``shapes.ram_tube``)
     free = cross(np.array([A - u * (rr * 2.6) + q * rr * 1.5, A - u * (rr * 2.6) - q * rr * 1.7, P + u * .4 - q * rr * 1.7, P + u * .4 + q * 9, A + way_ * .24 + q * (rr * 1.7 + more), *((A + u * rr * .5 + q * (rr * 1.6 + more), A + u * rr * .5 + q * rr * 1.55) if more else ())]))
     core = cross(o).offset(-.010, K.m3.JoinType.Miter, 4.0)
     rest = core - cross(K.circle(*P, lever + .065, 32))              # (the carriage's lever swings there)
@@ -486,7 +486,7 @@ def ears(m, v):
     o = rounded([(-2.1 * r, H + .004), (-.95 * r, -.55 * r), (0, -1.05 * r), (.95 * r, -.55 * r), (2.1 * r, H + .004)], [0, .03, .04, .03, 0], 4)
     m.two(slab("CYLINDER EAR", "body", o, SIDE, y - .012, y + .012, .003))
     m.add(K.pin((0, -y - .02, 0), (0, y + .02, 0), r * .5))
-    T.keeper(m, (0, y + .012, 0), 1, r * .5, math.pi * .5)
+    T.keeper(m, (0, y + .012, 0), 1, r * .5, math.pi * .5, most=H - .003)
 
 
 MODULES = (

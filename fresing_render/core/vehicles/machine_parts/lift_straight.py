@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import numpy as np
 
-from ..machine_arm import Move, Ram, Rig, hose
+from ..machine_arm import Move, Ram, Rig
 from ..machine_frame import Arm
-from . import lift_turntable as T
+from . import lift_services as S, lift_turntable as T
 from .lift_bent import ASKS
 
 
@@ -17,9 +17,11 @@ def rig(v, base) -> Rig:
     nodes, puts, last, tip = T.sections(s, P.name, pin, base, lambda p, at: p["raise"], lambda p: p["extend"])
     along, down = T.lift_pin(s)
     rams = [Ram("raise", "Lifting cylinder", (base, (round(P.x(s.foot[0]), 5), 0.0, round(P.z(s.foot[1]), 5))), ("boom", (pin[0] + along, 0.0, pin[2] - down)), T.ram_r(s))]
-    p3, lines = T.track(s, pin)
-    y = -s.w / 2 - .075
-    lines += [hose(f"boom_hose_{k + 1}", "Hoses to the boom", base, (base, (pin[0] + .10, y - .028 * k, pin[2] - .55)), (-.5, 0, 1), ("boom", (pin[0] + .55, y - .028 * k, pin[2])), (-1, 0, 0), .012, 1.10) for k in range(2)]
+    rams.append(T.push(s, pin))
+    p3, lines = S.tracks(s, pin)
+    root, behind = T.mast_ports(P, pin, v.ring[2])
+    G = S.layout(s)["root"]
+    lines += [S.tied("boom_hose", "Hoses to the boom", base, (base, root), (-.5, 0, 1), ("boom", (pin[0] + G[0], G[1], pin[2] + s.u)), (-1, 0, 0), .010, 1.10), *T.push_hose(s, base, pin, behind)]
     moves = [Move("raise", "Boom at", P.low, s.most, "°", .5, P.stow), Move("extend", "Boom out", 0.0, s.out, "m", .05)]
     steer, more = T.steering(v)
     out = Rig(moves, nodes, [*puts, *p3, *steer], [*rams, *more], lines, None, [*(("boom", (pin[0] - s.back, 0.0, pin[2] + s.u + e * s.h / 2)) for e in (1, -1))])
