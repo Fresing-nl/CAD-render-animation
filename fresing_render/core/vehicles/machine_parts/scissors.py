@@ -56,7 +56,7 @@ def low(v, n) -> float:
 
 
 def high(v) -> float:
-    return low(v, work(v)[0]["pairs"]) + 1.13
+    return low(v, work(v)[0]["pairs"]) + 1.118
 
 
 def rams_of(n: int) -> tuple:
@@ -102,13 +102,13 @@ def rig(v, base) -> Rig:
     puts += [Put(deck, {**plain, "part": 0}, "platform", (x1, 0.0, zf), "arm"), Put(front, {**plain, "part": 1}, "deck_out", (x1, 0.0, zf), "arm")]
     moves = [Move("lift", "Platform up", 0.0, most, "m", .05), Move("deck", "End slid out", 0.0, slide, "m", .01)]
     half = plain["wide"] / 2
-    marks = [("platform", (x1 - Lp, half * q, zf + 1.13)) for q in (1, -1)] + [("deck_out", (x1 + .01, 0.0, zf + 1.13))]
+    marks = [("platform", (x1 - Lp, half * q, zf + 1.118)) for q in (1, -1)] + [("deck_out", (x1 + .01, 0.0, zf + 1.118))]
     if back:
         far = g.n["slide_rear"]
         nodes.append(Node("deck_back", "Platform's rear end that slides out", "platform", (x1 - Lp, 0.0, zf), "slide", lambda p, at: p["deck_rear"], (-1.0, 0.0, 0.0)))
         puts.append(Put(back, {**plain, "part": 2, "ahead": far}, "deck_back", (x1 - Lp, 0.0, zf), "arm"))
         moves.append(Move("deck_rear", "Rear end slid out", 0.0, far, "m", .01))
-        marks.append(("deck_back", (x1 - Lp - .01, 0.0, zf + 1.13)))
+        marks.append(("deck_back", (x1 - Lp - .01, 0.0, zf + 1.118)))
     # the cylinders
     for i, j in enumerate(at_ram):
         for s in sides:
@@ -194,7 +194,7 @@ def link(m, v):
         for x in (0, -L / 2, -L):
             m.two(tube("LINK PIN", "zinc", [(x, a, 0), (x, b, 0)], r, 20 if m.close else 10))
             m.two(few(revolve("LINK PIN", "zinc", [(0, .007), (r * .55, .007), (r * .72, .004), (r * .95, .004), (r * .95, 0)], 20, "z").moved([[1, 0, 0], [0, 0, 1], [0, -1, 0]], (x, b, 0))), few(rbox("LINK PIN KEEPER", "zinc", (.046, .004, .014), (x + (.030 if x > -L / 2 else -.030), b - .004, 0), .002, 1)))
-        for s in ([.20 * L, .945 * L] if not s2 else [.945 * L]):
+        for s in ([.42 * L] if s1 and s2 else [.20 * L, .42 * L] if s1 else [.58 * L, .945 * L] if s2 else [.20 * L, .945 * L]):       # (none where the cylinder sweeps through)
             m.add(tube("LINK CROSS TUBE", paint, [(-s, -y + t / 2 - .003, 0), (-s, y - t / 2 + .003, 0)], .27 * h if h < .12 else .032, 18 if m.close else 10))
         w = y - t / 2                                                  # the plates that hold the cylinder, against the arms' inner faces
         for s, d, q in ((s1, d1, -1), (s2, d2, 1)):
@@ -205,7 +205,7 @@ def link(m, v):
             seat = [w - .006] if not off else [w - .006, off + .5 * r + .052, off - .5 * r - .052]
             m.two(*(slab("LINK RAM EAR", paint, top, SIDE, a - .006, a + .006, .002) for a in seat))
             m.add(tube("LINK PIN", "zinc", [(-s, -w + .004, q * d), (-s, w - .004, q * d)], r * .95, 20 if m.close else 10))
-            m.add(tube("LINK CROSS TUBE", paint, [(-s - (.14 * d + .02) * 0, -w + .002, q * (h * .20)), (-s, w - .002, q * (h * .20))], h * .22, 16 if m.close else 8))
+            m.two(tube("LINK EAR", paint, [(-s, w + .004, q * d), (-s, max(seat[-1], off + .5 * r + .052) if off else .5 * w + .030, q * d)], r * 1.5, 20 if m.close else 10))
             if m.close:
                 m.two(revolve("RAM SPACER", "zinc", [(r, 0), (r + .012, 0), (r + .012, .010), (r, .010)], 16, "z").moved([[1, 0, 0], [0, 0, 1], [0, -1, 0]], (-s, off + r + .030, q * d)))
     if cable:                                                          # the platform's cable, clipped along the arm on its left side
