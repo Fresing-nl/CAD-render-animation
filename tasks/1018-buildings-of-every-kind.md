@@ -92,7 +92,23 @@ Read 0755's report whole, then take what is good from `tasks/0755/proto/` and wr
 
 **Page for his OK,** then "WAITING FOR YOU:"; after it one `[full run]`, report, queue.
 
-# 1018c – h
+# 1018c – Drawing a building at three levels, the first two styles
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – when 1018a's full run is green (starts from its finished branch `claude/sleepy-lovelace-fmrxl8`; queue only when it is on `main`) · **Branch:** the session's
+**Area:** new `core/building_draw.py` with `core/building_pieces/` (one file a piece family), new `blender/buildings.py`, tests, `tasks/1018/DRAW-API.md`, page `tasks/1018_page/c/`. **Not:** 1018a's files beyond a fault found, `core/workshop*.py`, `make_place.py`, a button
+
+Read `tasks/1018/BUILDING-API.md` whole, 0755's report (B2), 1018p's `REF-styles.md`, 1018b's branch (`claude/modest-brahmagupta-es99dw`: the looks; take them when they are in, else the nearest there is).
+1. **Three levels from one building,** the same outline and place: *block* (roof and body, under 200 triangles), *light* (street: depth of bays, balconies, dormers, eaves; windows recessed; under 4,000), *full* (3 m from the camera: frames with a profile, sills, lintels, gutters with brackets and pipes, ridge and edge tiles, door with step, handle and bell, chimney with pots, shutters with hinges; under 60,000).
+2. **Every letter and kind of opening** of the note, every roof form, party walls, yards, posts, tapers. A piece is found by its name; a style that names one that is missing gets the plain one and says so.
+3. **The two styles** `nl_thirties` and `it_old_town` complete: from the street they must be known at once. Then the third one, by whoever did not write the core, only from the notes.
+4. **What people add** (`building_life`): blinds, dishes, plants, washing, solar panels, scaffolding: at light as a shape, at full in detail. Curtains and lamps behind the glass by 1018b's look.
+5. **Shared:** the same window is one mesh for a whole street. 200 houses at light: time, triangles, memory, a picture's time; 1,000 at block. The drawn mesh has clean faces, right normals, no two in one plane, closed where it must be.
+6. Every drawn thing can be traced back to its letter (for picking, for 1021's names).
+
+**An independent tester** with 1018a's 20,000 buildings by chance: nothing outside its own outline, no hole in a roof, no window in a chimney.
+**Page for his OK** (`tasks/OWNER-PAGES.md`): a street of each style at eye height, day and dusk, before anything else; from above; one house at 3 m; a grey one of each; the three levels side by side at their distances. Then "WAITING FOR YOU:".
+
+# 1018d – h
 
 Briefed by the lead when they can start, from 0755's B2 – B9 and a's note.
 
