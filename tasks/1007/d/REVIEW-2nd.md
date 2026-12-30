@@ -214,3 +214,25 @@ Short controls passed before and after. km, off, feet and metres are `test_lifti
 * **One stale wait.** `pccheck/checks.py:136` still sleeps 1.05 s per call to prevent a same-second folder collision. `blender/queue.py:1541–1547` now appends a random suffix and refuses reuse. In a temporary root I called new_queue_dir 100 times in one second and got 100 distinct directories. Check two actual immediate starts and their output names before removing that sleep.
 * **Pixels.** `ui_queue_small.py:1–27` already quarters animation dimensions for ui1, callouts and surroundings. `paths_test_blender.py:44–62` checks status and existence only. Try the same helper for its animation, keeping the accented path, still, actual MP4 and update. 960 × 540 → 240 × 136 cuts 93.7% of pixels, with an unknown time gain. Preserve 960 × 540 in `test_video_labels.py:489,508–519` (decoded card and box pixels), HD in 35, and the >2048 texture in `test_web3d_own_bake.py:133–165`. The Heavy run already scales down (`pccheck/heavy.py:35–41`).
 
+
+## A finished queue result can fool the last-frame check (32, 35, 38, 43)
+
+At `pccheck/lines/animation.py:1156–1172`, a reported successful job with a **missing MP4 and six surviving PNGs** still gives a frame rate and picture. The sibling Heavy check and the labels line both rejected that job. This is a gap in independent verification. The encoder already checks its temporary file at `blender/queue.py:3617–3624` before moving it. This experiment bypassed the encoder and cannot establish that the real queue loses a movie.
+
+Repeat locally with bpy, the draft crane from `test_video_labels._scene`, and a queue result substituted at `_queue_job`. Use six 320 × 180 PNGs of a dark rectangle moving 22 pixels a frame on grey, H.264 at 24 fps with 0.25 s of AAC, expected count six. Use different stills for labels off and on, `runner.read_pixels` and `core.picture_problems` for the final picture with no GPU exemption, and the scaled `heavy._check_video` (:743) for the video part of 32. Clean controls passed at both ends. The production Heavy duration on CI has its own expected count. These are isolated result checks, not EEVEE renders.
+
+| Fault after the job said DONE | 32 Heavy | 38 queue.eevee | 43 video.labels |
+|---|---|---|---|
+| Movie absent, 3 bytes, 1,500 bytes of junk, or .mov instead of .mp4 (four trials) | rejects all | passes all | rejects all |
+| No saved PNGs | rejects | fails at last-frame indexing | rejects |
+| Last two PNGs gone | rejects | passes | passes |
+| Third PNG gone | passes | passes | passes |
+| Last PNG black | rejects | picture flagged¹ | passes |
+| Same picture six times | rejects | passes | passes |
+| Only two frames in the MP4 | rejects | passes | rejects |
+| Additional control, labels-on still identical to labels-off | passes | passes | rejects |
+
+¹ Real `runner.py:427–450` records picture problems and can waive them for an expected missing GPU. Do not equate that flag to a CI failure on every host. The one-frame tolerance in Heavy and the 0.15 s audio tolerance in labels both matter. Inspect the final file and compare the actual count with the animation, never infer movie health from a PNG. Keep the sound test and the motion test.
+
+For 35, substitute a TEST result with the same good PNG, a valid rough-time log and “Time 3.2 s per frame” as the control. Compare `render_eevee` and `queue_time_test` (:885,1178). Empty message, “no data”, comma decimal and “3.2 ms per frame” all failed both. **Zero, −1, nan and inf** followed by “ s per frame” all passed both. Bare “3.2” passed only EEVEE. Removing the PNG failed only EEVEE. `pccheck/checks.py:164–168` accepts whatever float parses before the separator, even when the separator is absent. Check the unit and a finite positive measurement before reporting it.
+
