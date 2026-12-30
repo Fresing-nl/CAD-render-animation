@@ -240,6 +240,8 @@ def test_a_grip_and_an_undrawn_cable(files):
     scene.frame_set(f)
     shown = [o for o in CB.gear_of(scene) if not o.hide_render]
     assert sorted(o.name for o in shown) == ["FR cable end 1", "FR cable grip 1", "FR grip rope"]
+    from fresing_render.blender import cable_looks as CK
+    assert next(o for o in shown if o.name == "FR grip rope")[CK.LOOK][1:3], "the rope has no strands (task 0825b)"
     grip = np.array(next(o for o in shown if "cable grip" in o.name).matrix_world)
     line = PG.pack_of(scene, paths.find(scene, "Cable 1")).at(f - 1)[0]
     d = np.diff(line, axis=0)

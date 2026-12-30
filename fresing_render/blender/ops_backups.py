@@ -101,11 +101,13 @@ class FRESING_OT_backup_now(bpy.types.Operator):
 
 
 class FRESING_OT_backup_restore(bpy.types.Operator):
-    """Puts this backup back: your work as it is now is first kept as a backup itself, then the backup replaces the
-    project file and opens. A project that was never saved opens as a new file in Documents\\Fresing Render\\Recovered
+    """Puts this backup back: your work as it is now is first kept as a backup itself, then the backup is opened as a
+    check, replaces the project file and opens – not while saving is off (read-only, someone else has it open). A
+    project that was never saved opens as a new file in Documents\\Fresing Render\\Recovered
     projects: save it where you want with File > Save As"""
 
     bl_idname = "fresing.backup_restore"
+    fr_try_gate = "writes the project to a file"  # task 0777
     bl_label = "Restore this backup"
     bl_options = {"INTERNAL"}
 
@@ -177,6 +179,9 @@ class FRESING_OT_backup_offer(bpy.types.Operator):
     autosave: StringProperty(options={"HIDDEN", "SKIP_SAVE"}, subtype="FILE_PATH",
                              description="Task 0706: Blender's own autosave of the session that stopped, newer than "
                                          "the app's backup")
+    autosave_project: StringProperty(options={"HIDDEN", "SKIP_SAVE"}, subtype="FILE_PATH",
+                                     description="Task 0983: the project that autosave certainly holds; empty when it "
+                                                 "is not certain (it then opens as a new file)")
     closed_at: FloatProperty(options={"HIDDEN", "SKIP_SAVE"},
                              description="Task 0706: when the app closed by itself (seconds since the epoch)")
     choice: EnumProperty(name="Open", options={"SKIP_SAVE"},
@@ -188,8 +193,8 @@ class FRESING_OT_backup_offer(bpy.types.Operator):
                                  "File > Save As"),
                                 ("AUTOSAVE", "Blender's own copy (newest)",
                                  "Opens Blender's autosave, made after the app's last backup: the project that was "
-                                 "open with it (the saved file is kept as a backup first), or work never saved as a "
-                                 "new file – its first Save asks where")])
+                                 "open with it (the saved file is kept as a backup first), or – work never saved, or "
+                                 "not certain which project it is – as a new file: its first Save asks where")])
 
     @staticmethod
     def _read(path):
@@ -232,8 +237,9 @@ class FRESING_OT_backup_offer(bpy.types.Operator):
             return
         if auto is not None:                     # task 0706 (0663): Blender's autosave is the newest copy
             col.label(text=core.closed_text(self.closed_at or auto.mtime, auto.mtime), icon="ERROR")
-            if self.project:
-                col.label(text=f"It holds {os.path.basename(self.project)} as it was then (newer than its saved file).")
+            if self.autosave_project:
+                col.label(text=f"It holds {os.path.basename(self.autosave_project)} as it was then (newer than its saved "
+                               "file).")
             sources = [("AUTOSAVE", auto)] + [(k, x) for k, x in (("PROJECT", pb), ("UNSAVED", b)) if x is not None]
             if len(sources) > 1:
                 col.separator()
@@ -242,7 +248,7 @@ class FRESING_OT_backup_offer(bpy.types.Operator):
                     row.prop_enum(self, "choice", key)
                     row.label(text=core.hm(x.mtime))
             col.label(text="Open the backup: " + ("the project opens with it (the saved one is kept as a backup)."
-                                                  if self.project else "it opens as a new file; Save asks where."))
+                                                  if self.autosave_project else "it opens as a new file; Save asks where."))
             col.label(text="Cancel: open nothing now. The app's backups stay in Fresing > Restore a backup….")
             return
         project = bpy.data.filepath
@@ -267,46 +273,52 @@ class FRESING_OT_backup_offer(bpy.types.Operator):
             col.label(text="Open the backup: it opens as a new file; save it with File > Save As.")
             col.label(text="Cancel: not now. It stays in Fresing > Restore a backup… while no project is open.")
 
-    def _handled(self, names) -> None:
-        names = [n for n in names if n]
-        if names:
-            try:
-                core.mark_handled(backups.state_path(), names)
-            except OSError:
-                pass
-
     def execute(self, context):
         auto = self._autosave()
+        path, pb = self.path, self._project_backup()             # (read now: a project that opens ends the window)
+        project, project_backup = self.project, self.project_backup
+        auto_key = core.autosave_key(auto.path, auto.mtime) if auto is not None else ""
         if auto is not None and self.choice == "AUTOSAVE":
-            self._handled([self.path, self.project_backup if self.project else ""])
+            holds = self.autosave_project
             try:
-                backups.open_autosave(auto.path, self.project)
+                kept = backups.keep_open_work()          # task 0983: work begun before the question was answered
+                backups.open_autosave(auto.path, holds)
             except Exception as exc:  # noqa: BLE001
                 self.report({"ERROR"}, f"Could not open Blender's copy: {exc}")
                 return {"CANCELLED"}
+            backups._mark([kept, path, project_backup if project else ""])
             _tell(f"Opened your work from {core.hm(auto.mtime)} (Blender's own copy)"
-                  + ("" if self.project else ": Save asks where to keep it"))
+                  + ("" if holds else ": Save asks where to keep it") + _kept_text(kept))
             return {"FINISHED"}
-        if auto is not None:
-            self._handled([core.autosave_key(auto.path, auto.mtime)])
-        pb = self._project_backup()
         take_project = pb is not None and (self.choice == "PROJECT" or self._backup() is None)
-        self._handled([self.path] if take_project else ([self.project_backup] if pb is not None else []))
+        kept = ""
         try:
             if take_project:
-                backups.restore_project(self.project, self.project_backup)
+                kept = backups.keep_open_work()
+                backups.restore_project(project, project_backup)
+            elif backups.is_unsaved_backup(path):
+                kept = backups.keep_open_work()
+                backups.open_unsaved(path)
             else:
-                backups.restore(self.path)
+                backups.restore(path)
         except Exception as exc:  # noqa: BLE001
             self.report({"ERROR"}, f"Could not open the backup: {exc}")
             return {"CANCELLED"}
+        if kept:
+            _tell("Opened the backup" + _kept_text(kept))
+        backups._mark([kept, auto_key, path if take_project else (project_backup if pb is not None else "")])
         return {"FINISHED"}
 
     def cancel(self, context):
         if not bpy.data.filepath:                # turned down: neither is asked again (both stay in Restore …)
             auto = self._autosave()
-            self._handled([self.path, self.project_backup if self.project else "",
+            backups._mark([self.path, self.project_backup if self.project else "",
                            core.autosave_key(auto.path, auto.mtime) if auto is not None else ""])
+
+
+def _kept_text(kept: str) -> str:
+    """Where the work that was open and not saved went ("" = there was none)."""
+    return f". The work that was open is kept as {kept}" if kept else ""
 
 
 def _tell(text: str) -> None:
@@ -321,39 +333,64 @@ def _tell(text: str) -> None:
 class FRESING_OT_recover_last(bpy.types.Operator):
     """Opens your work of the last session: Blender's own copy when the app was closed the usual way, else the newest
     autosave or backup the app finds (a backup of the project that was open, or work never saved), with a line saying
-    which. Work never saved opens as a new file: Save asks where to keep it"""
+    which. Work never saved, and work whose project is not certain, opens as a new file: Save asks where to keep it.
+    What is open now and not saved is kept as a backup first"""
 
     bl_idname = "fresing.recover_last"
+    fr_try_gate = "opens another project"  # task 0777, 0983
     bl_label = "Recover Last Session"
     bl_options = {"INTERNAL"}
 
     def execute(self, context):
-        quit_file = os.path.join(backups.temp_base(), core.QUIT)
-        if os.path.isfile(quit_file):            # closed the usual way: Blender's own copy of the last session
+        quit_at = backups.saved_mtime(os.path.join(backups.temp_base(), core.QUIT))
+        works = backups.last_works()
+        found = works[0] if works else None
+        crashed = not (backups._S.get("prev") or {}).get("ended", True)
+        if quit_at is None and found is None:
+            self.report({"INFO"}, "Nothing to recover: there is no copy of the last session, no autosave and no "
+                                  "backup of it")
+            return {"CANCELLED"}
+        try:
+            kept = backups.keep_open_work()
+        except Exception as exc:  # noqa: BLE001
+            self.report({"ERROR"}, f"Nothing was opened: {exc}")
+            return {"CANCELLED"}
+        # closed the usual way: Blender's own copy of the last session (task 0983: not one from before a crash)
+        if quit_at is not None and not (crashed and found is not None and found[3] > quit_at):
             try:
-                return bpy.ops.wm.recover_last_session()
+                res = backups.recover_quit()
+                backups._mark([kept])
+                if kept:
+                    _tell("Recovered your last session" + _kept_text(kept))
+                return res
             except RuntimeError as exc:
                 print("Fresing Render (backups): Blender's Recover Last Session:", exc)
-        found = backups.last_work()
         if found is None:
             self.report({"INFO"}, "Nothing to recover: there is no copy of the last session, no autosave and no "
                                   "backup of it")
             return {"CANCELLED"}
-        kind, path, project, mtime = found
-        try:
-            if kind == "autosave":
-                backups.open_autosave(path, project)
-            elif kind == "project":
-                backups.restore_project(project, path)
-            else:
-                backups.restore(path)
-        except Exception as exc:  # noqa: BLE001
-            self.report({"ERROR"}, f"Could not open the last session's work: {exc}")
+        wrong = ""
+        for kind, path, project, mtime in works:         # task 0983: a damaged one does not hide the next
+            try:
+                if kind == "autosave":
+                    backups.open_autosave(path, project)
+                elif kind == "project":
+                    backups.restore_project(project, path)
+                else:
+                    backups.open_unsaved(path)
+                break
+            except Exception as exc:  # noqa: BLE001
+                wrong = wrong or str(exc)
+        else:
+            self.report({"ERROR"}, f"Could not open the last session's work: {wrong}")
             return {"CANCELLED"}
+        backups._mark([kept])
         what = {"autosave": "Blender's autosave", "project": "the app's backup of " + os.path.basename(project),
                 "unsaved": "the app's backup"}[kind]
-        text = f"Recovered your work from {core.hm(mtime)} ({what})" + ("" if kind == "project" else
-                                                                        ": Save asks where to keep it")
+        text = f"Recovered your work from {core.hm(mtime)} ({what})" + ("" if project else ": Save asks where to keep it")
+        text += _kept_text(kept)
+        if wrong:
+            text += f". A newer copy could not be opened ({wrong})"
         _tell(text)
         self.report({"INFO"}, text)
         return {"FINISHED"}

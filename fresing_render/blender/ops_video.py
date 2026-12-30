@@ -442,11 +442,14 @@ class FRESING_OT_make_smaller(bpy.types.Operator):
 # task 0514: Short clip for e-mail (V5)
 # ---------------------------------------------------------------------------
 
+CLIP_PENDING = "An e-mail clip is already in the queue: wait for it, or remove it in 7 Render queue"
+
+
 class FRESING_OT_email_clip(bpy.types.Operator):
     """Makes a 5-second video small enough to send by e-mail (960 × 540, about 4 MB): the model turning once round, or
     the first 5 s of your film, with the brand kit's title card, end card and logo. The camera is fitted so the whole
-    model stays in the picture. It says how long it takes first – when that is long, Half size makes it 480 × 270 –
-    then renders in the background (7 Render queue)"""
+    model stays in the picture. Check the title and contact before Start. Half size renders at 480 × 270.
+    The clip renders in the background (7 Render queue)"""
     bl_idname = "fresing.email_clip"
     fr_client_view = "makes a small clip to send – changes nothing in the model"
     bl_label = "Short clip for e-mail"
@@ -477,6 +480,9 @@ class FRESING_OT_email_clip(bpy.types.Operator):
     def invoke(self, context, event):
         from ..core import email_clip as EC
         from . import email_clip, estimate
+        if email_clip.pending(context.scene):
+            self.report({"WARNING"}, CLIP_PENDING)
+            return {"CANCELLED"}
         if self.mode == "ASK" and email_clip.film_of(context.scene) is not None:
             def draw(menu, _context):                    # one question: turn round, or the start of the film
                 layout = menu.layout
@@ -495,15 +501,13 @@ class FRESING_OT_email_clip(bpy.types.Operator):
         make = estimate.Make("EMAIL", self.bl_idname, {"mode": mode})
         if not estimate.before(self, context, make):
             return {"CANCELLED"}
-        try:
-            info = email_clip.make(context.scene, mode, keep_build=self._locked(context))
-        except RuntimeError as exc:
-            self.report({"WARNING"}, str(exc))
-            return {"CANCELLED"}
-        return self._queue(context, info)
+        return self.execute(context)
 
     def execute(self, context):
         from . import email_clip
+        if email_clip.pending(context.scene):
+            self.report({"WARNING"}, CLIP_PENDING)
+            return {"CANCELLED"}
         try:
             info = email_clip.make(context.scene, self._mode(context), keep_build=self._locked(context))
         except RuntimeError as exc:
@@ -518,10 +522,6 @@ class FRESING_OT_email_clip(bpy.types.Operator):
         a = info["animation"]
         s.rendered_once = True
         took = estimate.said(self.bl_idname)
-        if any(j.animation == a.name and j.status in ("WAITING", "RUNNING") for j in s.queue):
-            self.report({"WARNING"}, "An e-mail clip is already in the queue: wait for it, or remove it in "
-                                     "7 Render queue")
-            return {"CANCELLED"}
         turntable.drop_unfinished_jobs(scene, a)
         job_id = queue.add_job(scene, "ANIMATION", animation=a.name).job_id
         msg = email_clip.summary(info) + (f" – {took}" if took else "")

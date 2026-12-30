@@ -3,7 +3,7 @@ and through a camera fitted to a photo, for the comparison ``tasks/0890/SHIP-WAY
 
     ~/venv/bin/python tools/ship_pictures.py --design heavy_transport --out <folder> --shots bow,side,stern --width 1200
     … --shots all | --set '{"load": "jacket", "length": 173}' | --level near | --scheme BLUE | --samples 32 | --size 0.5 (a quick look)
-    … --cam '{"at": [180, 60, 45], "aim": [60, 0, 15], "lens": 45, "roll": 0}' --name fit
+    … --cam '{"at": [180, 60, 45], "aim": [60, 0, 15], "lens": 45, "roll": 0}' --name fit     (several at once: {"<name>": {…, "look": "dusk"}, …})
 
 A shot = (place, aim, lens in mm, look, what she carries or shows): ``SHOTS`` by the ship's own sizes. Water, foam and sky are this tool's own, not the app's sea.
 """
@@ -133,6 +133,77 @@ def platform_shots(s, lay):
     return out
 
 
+def sand_shots(s, lay):
+    """The same for a ship that carries sand: she lies low and is all pipes and gantries, so one stands closer and higher."""
+    L, a, b, w, k = s.length, lay.form.stern, lay.form.bow, lay.beam / 2, s.length / 200
+    A = {q.id: q for q in lay.areas.values()}
+    d, fore, h = A["main"].z, A["fore"].z, lay.home
+    hx, hf, hz = h.at[0], h.at[0] + h.v.long / 2, h.at[2] + h.module.size(h.v)[2]
+    p = next((q for q in lay.puts if q.module.id == "suction_pipe"), None)
+    y, x0, x1 = (p.at[1], p.at[0] - p.v.long / 2, p.at[0] + p.v.long / 2) if p else (-w, -.2 * L, .2 * L)
+    e = 1 if y > 0 else -1
+    return {
+        "bow": ((b + .40 * L, .36 * L, 6), (.12 * L, 0, 5 * k), 48, "day"), "side": ((0, -1.62 * L, 10), (0, 0, 9 * k), 53, "day"), "stern": ((a - .34 * L, -.36 * L, 9), (-.10 * L, 0, 9 * k), 42, "day"),
+        "above": ((b + .16 * L, -.46 * L, .40 * L), (-.02 * L, 0, 0), 38, "day"), "mid": ((x1 + .10 * L, e * (w + .16 * L), d + .10 * L), (.35 * x1, .3 * e * w, d + 1), 34, "day"),
+        "pipe": ((x1 + 14 * k, e * (w + 24 * k), d + 9 * k), (x1 - 22 * k, e * w, d + 2 * k), 30, "day"), "head": ((x0 - 12 * k, e * (w + 20 * k), d + 7 * k), (x0 + 12 * k, e * w, d + 2.4 * k), 34, "day"),
+        "hopper": ((hf + 3, .1 * w, d + 15 * k + 4), (hf + 52 * k, 0, d - 1), 26, "day"), "sand": ((.05 * L, .62 * w, d + 9 * k), (-.10 * L, -.1 * w, d - 2), 28, "day"),
+        "bridge": ((hf + 26, w + 20, hz + 5), (hf - 6, 0, hz - 6), 38, "day"), "house_side": ((hx - 6, w + 48 * k + 8, hz - 2), (hx - 1, 0, hz - 13 * k), 36, "day"), "house_aft": ((a - 26 * k - 6, .5 * w + 20 * k, d + 13 * k + 3), (a + 11 * k, 0, d + 7 * k), 32, "day"), "bridge_dusk": ((hf + 28, -(w + 12), hz + 1), (hf - 7, 0, hz - 5), 38, "dusk"),
+        "anchor": ((b + 20 * k, w + 20 * k, fore - 1), (b - 15 * k, .5 * w, fore - 3 * k), 42, "day"), "foredeck": ((b + 16 * k, -(w + 8 * k), fore + 12 * k), (b - 16 * k, 0, fore + 1.5 * k), 34, "day"), "bow_pipe": ((b + 13 * k, -11 * k, fore + 7 * k), (b - 2 * k, 0, fore + 3 * k), 38, "day"),
+        "dry_bow": ((b + .34 * L, .36 * L, 2.2 - s.deep), (.18 * L, 0, 0), 38, "dry"), "dry_stern": ((a - .22 * L, .24 * L, 2.0 - s.deep), (a + .10 * L, 0, 0), 38, "dry"), "low": ((x0 - 30 * k, e * (w + 58 * k), -.55 * s.deep), (.1 * x0, e * w, -.5 * s.deep), 26, "dry"),
+        "grey": ((b + .34 * L, .40 * L, .14 * L), (.11 * L, 0, 5 * k), 40, "grey"), "grey_pipe": ((x1 + 14 * k, e * (w + 24 * k), d + 9 * k), (x1 - 22 * k, e * w, d + 2 * k), 30, "grey"), "grey_house": ((hf + 30, w + 26, hz + 3), (hf - 9, 0, hz - 10 * k), 36, "grey"),
+        "dusk": ((b + .32 * L, -.40 * L, 12), (.09 * L, 0, 6 * k), 42, "dusk"), "scale": ((b + 18, w + 30, QUAY + 1.7), (b - 30, w - 6, 8 * k + 2), 28, "quay"),
+    }
+
+
+def inland_shots(s, lay):
+    """The same for a ship on a river: small, low, her house aft."""
+    L, a, b, w = s.length, lay.form.stern, lay.form.bow, lay.beam / 2
+    k = L / 110
+    h = lay.home
+    hx, hf, hz = h.at[0], h.at[0] + h.v.long / 2, h.at[2]
+    ha = hx - h.v.long / 2
+    fz = max(q.z for q in lay.areas.values())
+    dz = lay.areas["main"].z
+    return {
+        "bow": ((b + .36 * L, .36 * L, 4.8), (.20 * L, 0, .6), 42, "day"), "side": ((0, 1.70 * L, 5.0), (0, 0, 1.0), 57, "day"), "stern": ((a - .22 * L, .22 * L, 5.6), (a + .16 * L, 0, 1.3), 36, "day"),
+        "above": ((b + .12 * L, -.50 * L, .50 * L), (-.02 * L, 0, 0), 36, "day"), "house": ((ha - 9 * k, w + 15 * k, 6.5), (hx + 1.5 * k, 0, 2.4), 34, "day"), "house_side": ((hx + 2, w + 21 * k, 4.6), (hx + 1, 0, 2.6), 34, "day"),
+        "wheelhouse": ((hf + 5.5 * k, -(w + 2.2), hz + 5.2), (hf - 3.2 * k, -.2, hz + 3.0), 30, "day"), "wheelhouse_dusk": ((hf + 8 * k, w + 1.5, hz + 4.6), (hf - 3.0 * k, 0, hz + 2.9), 32, "dusk"),
+        "car": ((ha - 2.5, w + 5.5, hz + 6.2), (ha + 4.3 * k, -.4, hz + 3.1), 30, "day"), "foredeck": ((b + 2.2, w + 3.6, fz + 4.2), (b - 5.5 * k, 0, fz + .5), 26, "day"), "anchor": ((b + 7 * k, w + 7 * k, 2.4), (b - 3 * k, .6 * w, .8), 40, "day"),
+        "hold": ((hf + 1.5, -.75 * w, dz + 8.5), (.10 * L, .15 * w, dz), 24, "day"), "gangway": ((-.05 * L, w - .30, dz + 1.7), (.30 * L, w - .55, dz + .9), 26, "day"), "sterndeck": ((a - 5.5 * k, -(w + 2), dz + 4.6), (a + 4 * k, 0, dz + .6), 30, "day"),
+        "manifold": ((-.02 * L - 7 * k, -(w + 3), dz + 5.2), (.06 * L, .1 * w, dz + 1.2), 30, "day"), "dry_bow": ((b + .22 * L, .24 * L, 1.0 - s.deep), (.32 * L, 0, -.8), 38, "dry"), "dry_stern": ((a - .11 * L, .12 * L, .7 - s.deep), (a + .05 * L, 0, -1.0), 36, "dry"),
+        "grey": ((b + .32 * L, .34 * L, .10 * L), (.18 * L, 0, 0), 40, "grey"), "grey_house": ((ha - 9 * k, w + 15 * k, 6.5), (hx + 1.5 * k, 0, 2.4), 34, "grey"), "dusk": ((a - .16 * L, -.24 * L, 4.2), (a + .19 * L, 0, 1.4), 36, "dusk"),
+        "loaded": ((b + .26 * L, -.33 * L, .12 * L), (.10 * L, 0, 1.2), 36, "day"), "scale": ((b + 11, -(w + 15), 5.6), (b - 11, w + 2, 1.4), 30, "quay"), "ropes": ((b + 5, w + 9, 5.2), (b - 5, .6 * w, 1.6), 38, "quay"),
+    }
+
+
+def cargo_shots(s, lay):
+    """The same for a sea-going cargo ship: containers, bulk, oil, gas, general cargo."""
+    L, a, b, w = s.length, lay.form.stern, lay.form.bow, lay.beam / 2
+    h = lay.home
+    hx, hz = h.at[0], h.at[2]
+    hf, ha = hx + h.v.long / 2, hx - h.v.long / 2
+    fu = next((p for p in lay.puts if p.field == "funnel"), None)
+    dz, fz = lay.areas["main"].z, max(q.z for q in lay.areas.values())
+    from fresing_render.core.boats.ship_parts import cargo_house as CH
+    br = hz + CH._bridge_at(h.v)[4]                                      # the bridge's floor
+    top = max(br + 8, dz + 12)
+    fa = fu.at[0] - fu.v.long / 2 if fu else ha
+    scale = ((b + 16, -(w + 24), 15.0), (b - 12, w + 4, 2.2), 30, "quay") if dz < 3 else ((b + 26, w + 34, QUAY + (1.7 if dz > 7 else 9.5)), (b - 30, w - 6, .42 * top), 28, "quay")         # (a low one is seen from the water, before the quay)
+    return {
+        "bow": ((b + .50 * L, .56 * L, QUAY + 2.0), (.14 * L, 0, .28 * top), 46, "day"), "bow_low": ((b + .30 * L, -.22 * L, 7), (.22 * L, 0, .32 * top), 36, "day"), "side": ((0, 2.2 * L, 12), (0, 0, .34 * top), 74, "day"),
+        "stern": ((a - .36 * L, .46 * L, QUAY + 5), (-.14 * L, 0, .26 * top), 40, "day"), "above": ((b + .22 * L, -.62 * L, .62 * L), (-.01 * L, 0, .1 * top), 40, "day"),
+        "house": ((hf + 1.1 * top, -(w + 1.0 * top), br + 9), (hx, 0, dz + .50 * (br - dz)), 34, "day"), "house_aft": ((fa - 1.0 * top, w + .9 * top, br + 4), (hx - 6, 0, dz + .50 * (br - dz)), 34, "day"),
+        "bridge": ((hf + 15, -(.55 * w), br + 3.2), (hf - 4, .06 * w, br + 1.5), 34, "day"), "bridge_dusk": ((hf + 17, .60 * w, br + 2.6), (hf - 4, 0, br + 1.6), 34, "dusk"),
+        "funnel": ((fa - 14, -(w + 16), br + 6), ((fu.at[0] if fu else hx), 0, br - 3), 36, "day"), "foredeck": ((b + 5, w + 12, fz + 10), (b - .055 * L, 0, fz + 1), 28, "day"), "anchor": ((b + .11 * L, w + .10 * L, 6), (b - .035 * L, .5 * w, .5 * fz), 42, "day"),
+        "sterndeck": ((a - 15, -(w + 11), dz + 10), (a + 9, 0, dz + 1.4), 30, "day"), "boat": ((a - 13, w + 6, dz + 7.5), (a + .8, 0, dz + 4.0), 36, "day"),
+        "deck": ((hf + 1, -.35 * w, br + 4.0), (.34 * L, .10 * w, dz + 3), 30, "day"), "deck_low": ((hf + .10 * L, w - .9, dz + 1.75), (hf + .30 * L, w - 2.6, dz + 2.2), 26, "day"), "deck_near": ((hf + .12 * L, -(w + .8 * w), dz + 1.0 * w), (hf + .19 * L, .1 * w, dz + 1.5), 30, "day"),
+        "midships": ((.10 * L, -(w + 16), dz + 9), (.0, -.1 * w, dz + 1.5), 32, "day"), "load": ((.20 * L + 24, w + 30, dz + 14), (.10 * L, 0, dz + 7), 34, "day"),
+        "dry_bow": ((b + .28 * L, .30 * L, 1.7 - s.deep), (.34 * L, 0, .0), 38, "dry"), "dry_stern": ((a - .16 * L, .15 * L, 1.7 - s.deep), (a + .05 * L, 0, -.15 * s.deep), 38, "dry"),
+        "grey": ((b + .42 * L, .46 * L, .11 * L), (.12 * L, 0, .2 * top), 40, "grey"), "grey_house": ((hf + 1.1 * top, -(w + 1.0 * top), br + 9), (hx, 0, dz + .50 * (br - dz)), 34, "grey"), "dusk": ((a - .30 * L, -.40 * L, QUAY + 3), (-.12 * L, 0, .24 * top), 38, "dusk"),
+        "scale": scale, "ropes": ((b + 11, w + 12, QUAY + 5), (b - 9, .5 * w, .75 * fz), 34, "quay"), "ropes_aft": ((a - 13, w + 13, QUAY + 5), (a + 8, .5 * w, .8 * dz), 34, "quay"),
+    }
+
+
 # --------------------------------------------------------------------------------------------- the sea
 def _material(name):
     import bpy
@@ -143,7 +214,7 @@ def _material(name):
     return m, _N(m.node_tree)
 
 
-def sea(scene, hull, foam=1.0):
+def sea(scene, hull, foam=1.0, calm=False):
     """Water about her: waves of about a metre (Blender's ocean), a line of foam where it laps at the plates, broken water along her side."""
     import bpy
     import numpy as np
@@ -200,7 +271,7 @@ def sea(scene, hull, foam=1.0):
         got = tree.find_nearest((P[i, 0], P[i, 1], -.2))
         if got[0] is not None:
             d[i] = got[3]
-    P[:, 2] *= 1 - .45 * np.exp(-(d / 14) ** 2)
+    P[:, 2] *= (1 - .45 * np.exp(-(d / 14) ** 2)) * (.10 if calm else 1.0)
     me = bpy.data.meshes.new("sea")
     me.vertices.add(n)
     me.loops.add(4 * len(F_))
@@ -229,7 +300,7 @@ def sea(scene, hull, foam=1.0):
     lace = b.m("MULTIPLY", b.step(ridge(noise(.34, 5, .64, swirl)), .80, .97), b.step(noise(1.6, 5, .7), .36, .60))
     fade = b.m("SUBTRACT", 1.0, b.step(b.m("ADD", off, b.m("MULTIPLY", noise(.09, 3, .6), 7.0)), 3.5, 13.0))
     close = b.m("SUBTRACT", 1.0, b.step(b.m("ADD", off, b.m("MULTIPLY", noise(.33, 5, .7), 3.4)), 1.3, 2.9))
-    f = b.m("MULTIPLY", b.m("MAXIMUM", b.m("MULTIPLY", close, b.step(noise(2.2, 6, .75), .40, .58)), b.m("MULTIPLY", b.m("MULTIPLY", lace, fade), .50)), b.m("MULTIPLY", foam, b.m("ADD", .16, b.m("MULTIPLY", b.m("ADD", b.step(b.split(pos)[0], head - 26, head - 4), b.m("SUBTRACT", 1.0, b.step(b.split(pos)[0], tail - 6, tail + 10))), .84))), clamp=True)       # she makes hardly any way: foam at bow and stern, a thin line between
+    f = b.m("MULTIPLY", b.m("MAXIMUM", b.m("MULTIPLY", close, b.step(noise(2.2, 6, .75), .40, .58)), b.m("MULTIPLY", b.m("MULTIPLY", lace, fade), .50)), b.m("MULTIPLY", foam * (.25 if calm else 1), b.m("ADD", .16, b.m("MULTIPLY", b.m("ADD", b.step(b.split(pos)[0], head - 26, head - 4), b.m("SUBTRACT", 1.0, b.step(b.split(pos)[0], tail - 6, tail + 10))), .84))), clamp=True)       # she makes hardly any way: foam at bow and stern, a thin line between
     crest = ridge(noise(1.0, 5, .62, b.v("ADD", b.v("MULTIPLY", pos, (.62, .36, 1.0)), b.v("SCALE", noise(.25, 2, .5, out=1), scale=1.1))))
     rip = ridge(noise(1.0, 4, .62, b.v("MULTIPLY", pos, (2.6, 1.5, 1.0))))
     small = b.m("ADD", b.m("MULTIPLY", b.m("POWER", crest, 2.2), .24), b.m("ADD", b.m("MULTIPLY", b.m("POWER", rip, 1.8), .055), b.m("MULTIPLY", noise(8.0, 3, .6), .012)))
@@ -238,7 +309,7 @@ def sea(scene, hull, foam=1.0):
     b.put(bp.inputs["Height"], b.m("ADD", small, b.m("MULTIPLY", b.m("MULTIPLY", f, noise(4.0, 5, .75)), .25)))
     p, col = b.new("ShaderNodeBsdfPrincipled"), b.new("ShaderNodeMix", data_type="RGBA")
     b.put(col.inputs[0], f)
-    b.put(col.inputs[6], (.006, .030, .040))
+    b.put(col.inputs[6], (.030, .040, .026) if calm else (.006, .030, .040))
     b.put(col.inputs[7], (.70, .74, .74))
     b.put(p.inputs["Base Color"], col.outputs[2])
     b.put(p.inputs["Roughness"], b.m("ADD", .06, b.m("MULTIPLY", f, .75)))
@@ -253,6 +324,23 @@ def sea(scene, hull, foam=1.0):
     b.nt.links.new(mix.outputs[0], b.new("ShaderNodeOutputMaterial").inputs[0])
     me.materials.append(m)
     return ob
+
+
+def bank(scene, s):
+    """The river's other side: stones, grass, a line of trees far enough to be only shapes."""
+    import random
+    r, out, P = random.Random(5), [], []
+    from fresing_render.core.vehicles import kit
+    for sd, y in ((-1, s.width / 2 + 95), (1, 235.0)):
+        for n, a, b, h, c in (("stones", 0, 6, .7, (.16, .155, .14)), ("grass", 5, 60, 1.6, (.085, .125, .035)), ("field", 50, 1500, 3.2, (.10, .135, .045))):
+            out.append(slab(scene, n, (-3000, 3000, *sorted((sd * (y + a), sd * (y + b))), -3, h), c))
+        for k in range(330):
+            x, h = -2000 + 12 * k + r.uniform(-4, 4), r.uniform(7, 15)
+            if r.random() < .8:                                                 # (a crown of a few round heaps)
+                for q, (g, t) in enumerate(((1.0, .0), (.66, .3), (.6, -.34))):
+                    P.append(kit.revolve("TREE", "deck", [(0, .1 * h), (.20 * h * g, .20 * h), (.30 * h * g, .45 * h), (.24 * h * g, .74 * h * g), (0, .95 * h * g)], 8, "z", 60).moved(t=(x + t * h, sd * (y + 68 + r.uniform(0, 30)), 3.0)))
+    drawn(scene, P, "trees", (.035, .060, .020))
+    return [*(o for o in out if o is not None), scene.objects["trees"]]
 
 
 def sky(scene, look, sun_turn):
@@ -368,7 +456,7 @@ def quay(scene, s, lay):
     import bpy
     from fresing_render.blender import props_scale, vehicles
     v = lay.hull_put.v
-    sd, QUAY = (-1, v.quay) if hasattr(v, "quay") else (1, globals()["QUAY"])
+    sd, QUAY = (-1, v.quay) if hasattr(v, "quay") else (1, 1.9 if lay.hull_module.id == "river" else min(globals()["QUAY"], max(1.6, lay.areas["main"].z + .4)))
     y = (lay.beam if sd < 0 else s.width) / 2 + 3.0
 
     def slab(sc, name, box, colour):
@@ -432,18 +520,20 @@ def render(a):
     if lay.clashes:
         raise SystemExit(str(lay.clashes))
     s = lay.size()
-    todo = (car_shots if hasattr(lay.hull_put.v, "side_ramp") else platform_shots if lay.hull_put.module.id == "semi" else shots)(s, lay)
+    todo = (car_shots if hasattr(lay.hull_put.v, "side_ramp") else sand_shots if lay.hull_put.module.id == "dredger" else platform_shots if lay.hull_put.module.id == "semi" else inland_shots if lay.hull_module.id == "river" else cargo_shots if lay.hull_module.id == "cargo" else shots)(s, lay)
     if a.cam:
         q = json.loads(a.cam)
-        todo["fit"] = (q["at"], q["aim"], q["lens"], a.look or "day", q.get("roll", 0))
-    names = ["fit"] if a.cam else list(todo) if a.shots == "all" else a.shots.split(",")
+        q = {a.name or "fit": q} if "at" in q else q                   # one camera, or several by name: {"left": {"at": …, "aim": …, "lens": …, "look": "dusk"}, …}
+        todo.update({n: (c["at"], c["aim"], c["lens"], c.get("look") or a.look or "day", c.get("roll", 0)) for n, c in q.items()})
+    names = list(q) if a.cam else list(todo) if a.shots == "all" else a.shots.split(",")
     names.sort(key=lambda n: todo[n][3])
     water = floor = kade = root = None
+    shore = []
     lit = None
     for n in names:
         t = time.time()
         at, aim, lens, look, *roll = todo[n]
-        look = a.look or look
+        look = a.look if a.look and not a.cam else look
         scene["fr_wx_sun_el"] = -4.0 if look == "dusk" else 40.0                      # (what the lamps go by)
         if root is None or lit != (look == "dusk"):
             if root:
@@ -456,12 +546,14 @@ def render(a):
             hull = (np.asarray(G.vert_properties)[:, :3], np.asarray(G.tri_verts))
         greyed(look == "grey")
         if look in ("day", "dusk", "quay") and water is None:
-            water = sea(scene, hull)
+            water = sea(scene, hull, calm=lay.hull_module.id == "river")
+            if lay.hull_module.id == "river":
+                shore = bank(scene, s)
         if look in ("dry", "grey") and floor is None:
             floor = slab(scene, "floor", (-3000, 3000, -3000, 3000, -s.deep - 1, -s.deep - .02), (.36, .36, .35))
         if look == "quay" and kade is None:
             kade = quay(scene, s, lay)
-        for o, on in ((water, look in ("day", "dusk", "quay")), (floor, look in ("dry", "grey")), *((o, look == "quay") for o in kade or ())):
+        for o, on in ((water, look in ("day", "dusk", "quay")), (floor, look in ("dry", "grey")), *((o, look in ("day", "dusk", "quay")) for o in shore), *((o, look == "quay") for o in kade or ())):
             if o is not None:
                 o.hide_render = not on
         turn = math.atan2(at[1] - aim[1], at[0] - aim[0])

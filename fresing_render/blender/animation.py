@@ -1749,6 +1749,7 @@ def has_keys(scene) -> bool:
 STALE = "fr_anim_stale"            # on the scene: a step of the built animation got another start, length or motion
 #                                    since its Build (task 0422, 0456 row 4): "changed – Build & play"
 TEST_OLD = "fr_test_old"           # on an animation: the id of its time test made before such a change (it goes)
+BUILDS: list = []                    # the names of the animations Build works on now (task 0843b: what their steps drive)
 _BAKING = [0]                      # Build itself sets the length of G-code and sequence steps: no change of the user's
 
 
@@ -2468,6 +2469,7 @@ def bake(scene, anim) -> dict:
     from . import review_try
     review_try.gate(scene, "Build")              # task 0777: a tried value never goes into the film's keys
     _BAKING[0] += 1
+    BUILDS.append(anim.name)
     _NOTED.append({"obs": set(), "cams": set()})
     from . import chain_make, clamps
     try:
@@ -2476,6 +2478,7 @@ def bake(scene, anim) -> dict:
         info["warnings"] += moved
         clamps.after_bake(scene, anim, info)     # task 0558: a value cut by its joint's limit, said in words
         from . import moving_water
+        info["warnings"] += chain_make.after_build(scene, info["frames"])          # task 0920: a chain that digs but stands still
         info["warnings"] += moving_water.after_build(scene)     # task 0862b: the parts' way through the water
         from . import sea_cut
         sea_cut.after_build(scene, info)         # task 0532d: the sea's cut-away fitted to the animation's camera
@@ -2487,6 +2490,7 @@ def bake(scene, anim) -> dict:
     finally:
         clamps.drop_pending()
         _BAKING[0] -= 1
+        BUILDS.pop()
         noted = _NOTED.pop()
         if (noted["obs"] or noted["cams"]) and BUILT not in scene:
             if CLEAN in scene:                     # (a Build that failed half way: the next clear looks everywhere)
@@ -2797,7 +2801,8 @@ def _bake(scene, anim) -> dict:
     if wx_blocks or s.weather.enabled:      # (task 0299: lightning flashes also without a Weather & time step)
         from . import weather
         warnings += weather.bake(scene, anim, wx_blocks, lambda t: frame_of(anim, t), f_end)
-    if vw_blocks or len(s.vessel_work.thrusters):
+    from . import drive_sea
+    if vw_blocks or len(s.vessel_work.thrusters) or drive_sea.steps(scene):
         from . import vessel_work            # task 0154: the propellers turn, the channels follow the steps
         warnings += vessel_work.bake(scene, anim, vw_blocks, lambda t: frame_of(anim, t), jkeys, jstate,
                                      f_end, fps)
@@ -3182,7 +3187,9 @@ def _mechanism_keys(scene, jkeys: dict, f_end: int) -> list[str]:
             try:
                 sol.solve(v)
             except K.Unreachable as exc:
-                stuck = stuck or f"frame {f}: {exc}"
+                where = (f"between frames {f - 1} and {f}" if f > 1 and isinstance(exc, K.BetweenSamples)
+                         else f"frame {f}")
+                stuck = stuck or f"{where}: {exc}"
             rows.append((f, list(sol.poses)))
         if stuck:
             warnings.append(f"Mechanism '{m.name}' cannot follow its drive joint everywhere ({stuck}); it stops at "

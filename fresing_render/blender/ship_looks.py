@@ -114,6 +114,41 @@ def fill(b, key: str, out) -> None:
         col = _mix(b, b.step(mid, .57, .66), _mix(b, _noise(b, rest, .7, 2.0), (.20, .21, .215), (.29, .30, .30)), _mix(b, mid, *RUST))
         link(_surface(b, col, .55, normal=_bump(b, _noise(b, rest, 30.0, 3.0), .3, .002)), out)
         return
+    if key == "workgear":                                               # a crane's paint, dirty from grease and sand, rust where ropes and pins rub
+        mid, fine = _noise(b, rest, .8, 6.0, .66), _noise(b, rest, 7.0, 4.0, .6)
+        runs = _noise(b, b.v("MULTIPLY", rest, (3.2, 3.2, .30)), 1.0, 4.0, .6)
+        col = _mix(b, b.m("MULTIPLY", b.step(runs, .48, .72), .40), _paint(b, looks.SHIP[key]), (.16, .105, .050))
+        rust = b.step(b.m("ADD", b.m("MULTIPLY", mid, .65), b.m("MULTIPLY", fine, .35)), .575, .635)
+        col = _mix(b, b.m("MULTIPLY", rust, .80), col, _mix(b, fine, *RUST))
+        link(_surface(b, col, b.m("ADD", .42, b.m("MULTIPLY", rust, .35)), normal=_bump(b, fine, .15, .002)), out)
+        return
+    if key == "workpipe":                                               # black paint that sand and ground took off: bare steel on what sticks out, rust round it
+        mid, fine = _noise(b, rest, 1.1, 6.0, .66), _noise(b, rest, 9.0, 4.0, .6)
+        drag = _noise(b, b.v("MULTIPLY", rest, (.35, 5.0, 5.0)), 1.0, 5.0, .62)
+        col = _mix(b, _noise(b, rest, .35, 3.0), (.030, .030, .031), (.070, .062, .056))
+        rust = b.step(b.m("ADD", b.m("MULTIPLY", mid, .7), b.m("MULTIPLY", fine, .3)), .49, .60)
+        col = _mix(b, b.m("MULTIPLY", rust, .85), col, _mix(b, fine, (.085, .034, .016), (.21, .095, .040)))
+        bare = b.step(b.m("ADD", b.m("MULTIPLY", drag, .75), b.m("MULTIPLY", fine, .25)), .57, .63)
+        col = _mix(b, b.m("MULTIPLY", bare, .55), col, (.23, .215, .20))
+        link(_surface(b, col, b.m("SUBTRACT", .72, b.m("MULTIPLY", bare, .28)), normal=_bump(b, fine, .3, .004)), out)
+        return
+    if key == "sand":                                                   # wet sand, darker where the water stands in it, small runs on its slopes
+        big, fine = _noise(b, rest, .22, 5.0, .6), _noise(b, rest, 18.0, 5.0, .7)
+        runs = _noise(b, rest, 1.5, 6.0, .68)
+        col = _mix(b, b.step(big, .34, .68), (.165, .112, .066), (.33, .245, .155))
+        col = _mix(b, b.m("MULTIPLY", b.step(runs, .50, .66), .45), col, (.125, .085, .052))
+        col = _mix(b, b.m("MULTIPLY", fine, .35), col, (.40, .31, .21))
+        wet = b.step(big, .60, .36)
+        h = b.m("ADD", b.m("MULTIPLY", runs, .050), b.m("MULTIPLY", fine, .010))
+        link(_surface(b, col, b.m("SUBTRACT", .92, b.m("MULTIPLY", wet, .42)), normal=_bump(b, h, 1.0, 1.0)), out)
+        return
+    if key == "muddy":                                                  # water full of sand
+        wave = b.m("ADD", b.m("MULTIPLY", _noise(b, rest, .9, 3.0), .06), b.m("MULTIPLY", _noise(b, rest, 5.0, 3.0), .010))
+        foam = b.step(b.m("ADD", b.m("MULTIPLY", _noise(b, rest, .5, 4.0, .6), .6), b.m("MULTIPLY", _noise(b, rest, 7.0, 5.0, .7), .4)), .575, .63)
+        col = _mix(b, _noise(b, rest, .16, 4.0, .6), (.105, .070, .040), (.21, .150, .092))
+        col = _mix(b, b.m("MULTIPLY", foam, .5), col, (.42, .36, .28))
+        link(_surface(b, col, b.m("ADD", .08, b.m("MULTIPLY", foam, .5)), normal=_bump(b, wave, 1.0, 1.0)), out)
+        return
     if key in ("timber", "rusty"):
         if key == "timber":
             grain = _noise(b, b.v("MULTIPLY", rest, (9.0, 1.2, 14.0)), 1.0, 5.0, .65)

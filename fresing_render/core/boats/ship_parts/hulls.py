@@ -66,14 +66,14 @@ def _guards(f, v):
     return many, main
 
 
-def _bitts(f, v, many):
-    """Bollards along both sides: more on a longer ship."""
+def _bitts(f, v, many, fore=28):
+    """Bollards along both sides: more on a longer ship; ``fore`` = metres of raised bow for each pair."""
     if K.light():
         return
     h = float(np.clip(.0035 * v.length + .25, .4, .9))
     P = []
     for a in f.areas():
-        n = max(1, round(a.length / 28))
+        n = max(1, round(a.length / (fore if a.id == "fore" else 28)))
         for x in a.x0 + (np.arange(n) + .5) / n * a.length:
             for s in (-1, 1):
                 for d in (0, 2, -2, 4, -4, 6, -6, 9, -9):              # as near as something else leaves room
