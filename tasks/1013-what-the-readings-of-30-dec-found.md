@@ -64,3 +64,21 @@ After 1010, 1000a, 1006j and 1006e: names of left-out parts in the print folder 
 ---
 
 ## Reports
+
+### 1013a – Lifting at sea · 30 Dec 2026
+
+`task/1013a-no-wrong-green-at-sea` from main `81467f07e`, with 0999a and 0982 at `6760b4199`. Code and tests at `54c3b3f56`. The lead queues it. No change to the multi-crane files.
+
+Repeated 1007a findings 1, 2 and 4 before the fixes.
+
+- **Wave height.** Calm with the 0.90 t box gave green at 74% on 1.00 m. The scene has 1.027638 m. With 1.03 m entered, both rows in the exported PDF now give red at 103% on 1.00 t. The sheet shows Hs 1.03 m and the 1.50 m column. The higher of the scene and the entry counts. Only a chart height stored as the same Blender float counts as an exact entry. If rounding in Crane use crosses a step, it cannot stay green.
+- **Every frame.** In the 3,001-pose example the old search picked frame 901 at 71.7%. Frame 1501 reaches 14.00010 m and takes 8.60 t against 8.00 t, red at 107.5%. All six rows now check every pose in batches of up to 600. Rounding no longer combines tips 0.2 mm apart or different boom and tilt rows. If a batch comes back with a pose or row missing, the check stops and the rows go grey. Cancel leaves the unfinished rows grey. Saved sea checks from before the fix ask to be run again.
+- **Hook block.** With the block included in the chart the printed sum now gives 0.90 t load plus 0.03 t rigging, amber at 93%. The 0.10 t block still counts for lifting off. Also checked the still-water fallback and charts with different block rules on the same lift.
+
+**Independent chart checks.** The committed test reads the next wave column and radius and adds the masses at every pose of 300 seeded lifts. A second local run used 300 more lifts of 3,001 to 3,400 poses each, seed 3071013, a heaving deck, two boom charts, a single change of boom and heights up to and beyond the last column. All 959,131 poses counted. The worst uses and colours matched, 165 green, 70 amber, 65 red. These are chart tests with short sea samples. The separate motion tests compare the six rows with individual pose calculations.
+
+**Five minutes at 25 fps.** On the Linux Cloud machine (AMD EPYC 9V74, four-core quota, one OpenBLAS thread, no other local tests running), `SP.run(SP.worst(...))` took 37.6 s before for 3,020 poses and 81.1 s after for all 7,500, an extra 43.4 s. Same public CV-95 Calm motion, 0.04 s steps, ten minutes to settle and ten counted, active winch, `way(7500, hs=1.03)` from the path test. This measures the six rows only, excluding building the film, clearance and PDF export. All six worst frames agreed on that smooth path.
+
+**Checks.** Linux, Python 3.13, Blender 5.2.3 LTS as a module. All 300 tests in the six `tests/test_lifting_ship*.py` files passed together on the final code. Guide built and checked, precheck passed. No physical lift or local Windows test. The task table specifies GPT-6.3 Astra · High. High was appropriate for the chart boundaries and independent checks. The session identifies itself as GPT-6 Codex and does not expose a more precise model or effort setting.
+
+**GitHub.** One explicit [full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52805626730) on `54c3b3f56`, green on attempt 2. On attempt 1 all six jobs containing ship tests passed. Job 44 passed pytest but ran out of its 19 minutes during the packaged self-test. On retry it passed in 16.7 minutes and the verdict passed. The first stage push had also triggered a broad run (52803308670), superseded by the final push.
