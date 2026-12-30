@@ -27,19 +27,8 @@ task 0818c · claude/adoring-meitner-r1nkj3 · 5465e9edda37cf633826d07e18c4fbcf9
 task 0629f · claude/fervent-dirac-y9p7j6 · da0f7bf58dcace3d268edf8752bfc591c4ba722b · run 52793652686 · queued 30 Dec 18:18
 task 0886 · claude/affectionate-thompson-5ws5od · 540aa03b1b5491355f362332f246511157fe9054 · run 52801217846 · queued 30 Dec 18:43
 
-## On the train
-
-train 0.2.738 · train/0.2.738 · 8b225f9ad2f786eab4ae5e8dc9bf57c45546941e · tasks 1000e, 1000f, 0986, 0958, 1013b, 0989 · started 30 Dec 18:28
-task 1000e · task/1000e-transporter-second-lot · 3efe7920aebfc2bc13178411daa164c172a01244 · run 52661655560 · queued 30 Dec 12:25
-task 1000f · task/1000f-axes-tool-first · 9ab0192e61888a8fffdfe530adb12b66f134bcd2 · run 52666797539 · queued 30 Dec 12:26
-task 0986 · task/0986-vehicles-keep-links · defa1c788c70e58ccaa07a2de77228983b1e9948 · run 52666708140 · queued 30 Dec 12:33
-task 0958 · task/0958-body-lamps-and-hatches · 0a99d7d69e9321034aa36ca492716b9ec36e7d6c · run 52666529206 · queued 30 Dec 12:34
-task 1013b · task/1013b-round-tanks · 873bf1de2a4f87a5d2769619a393d842ccf3a8d2 · run 52679321060 · queued 30 Dec 12:35
-task 0989 · task/0989-places-three · 9d7798b5f7355aacf21d1e52ea4ad1d6cbaa8188 · run 52779227352 · queued 30 Dec 12:52
-
 ## Left the train
 
-- 30 Dec 01:28 train 0.2.728 landed on main: tasks 0899a, 0858e, 0890d, 0884m, 0825b, 0966 (7cd19c7)
 - 30 Dec 02:09 task 0925 sent back: tests/test_ground_cut_slot.py::test_no_splash_hangs_in_the_opening fails on main with this task alone, and passes on main without it «AssertionError: ([array([0., 0., 0.], dtype=float32)], array([[-10.15148 , 86.87312 , 0.5 ],» (train 0.2.729, run 52646865151, search 52651469016) – merge main into your branch, fix, push, wait for green, queue again
 - 30 Dec 02:09 train 0.2.729: tasks 0971, 0985, 0629e, 0893d, 0905d1 wait again in front, together
 - 30 Dec 02:36 train 0.2.729 landed on main: tasks 0971, 0985, 0629e, 0893d, 0905d1, 0891b (d1b5db2)
@@ -69,3 +58,4 @@ task 0989 · task/0989-places-three · 9d7798b5f7355aacf21d1e52ea4ad1d6cbaa8188 
 - 30 Dec 16:24 train 0.2.738 (tasks 0979, 1000e, 1000f, 0986, 0958, 1013b) red in run 52771620729 (tests/test_train_frame.py::test_a_sort_is_drawn_inside_its_size_and_its_limits), no single task named: the next train takes at most 3
 - 30 Dec 17:23 train 0.2.738 (tasks 0979, 1000e, 1000f) red in run 52780939813 (tests/test_train_frame.py::test_a_sort_is_drawn_inside_its_size_and_its_limits, Linux - test suite 45 + packaged self-test stopped at its 19 minutes), no single task named: the next train takes at most 1
 - 30 Dec 18:27 task 0979 sent back: train 0.2.738 (tasks 0979) red in run 52791605380 (tests/test_train_frame.py::test_a_sort_is_drawn_inside_its_size_and_its_limits) – fix, push, wait for green, queue again
+- 30 Dec 19:03 train 0.2.738 landed on main: tasks 1000e, 1000f, 0986, 0958, 1013b, 0989 (23b9e13)
