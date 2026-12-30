@@ -301,9 +301,9 @@ def test_a_cylinder_that_cannot_be_built_is_a_sentence():
     from fresing_render.core.vehicles.machine_arm import Rig
     r = type("R", (), {"r": .05})()
     assert Rig.rods(r, 1.0, 1.6) >= 1 and Rig.rods(r, .10, 3.0) == 0
-    for size in ("2_5", "4"):                                             # every length a boom may be asked for: right, or refused in words
+    for kind, size in (("telehandler_compact", "2_5"), ("telehandler", "4")):                    # every length a boom may be asked for: right, or refused in words
         for h in np.arange(4.0, 18.1, 1.0):
-            q = lay({**new("telehandler", size=size), "arm_height": float(h)})
+            q = lay({**new(kind, size=size), "arm_height": float(h)})
             assert all(H.sentence(c.text) for c in q.clashes)
             assert q.clashes or q.pieces()
 

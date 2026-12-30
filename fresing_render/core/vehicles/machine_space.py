@@ -514,13 +514,14 @@ class Layout:
     def rolls(rig) -> bool:
         return any(q.id == "roll" for q in rig.moves)
 
-    def corners(self) -> np.ndarray:
-        """The tool's box now: its eight corners in the world."""
+    def corners(self, on="") -> np.ndarray:
+        """The tool's box now: its eight corners in the world; ``on`` = the part of the tool it moves with, when that turns by itself (a broom swung aside)."""
         tool = self.has.get("tool")
         if tool is None or self.tool_at is None:
             return np.zeros((0, 3))
         lo, hi = (np.asarray(a, float) for a in tool.box(self.v("tool")))
         node, at = self.tool_at
+        node = on if on in self.rig.nodes else node
         return np.array([self.state.at(node, np.add(at, [(lo, hi)[i][0], (lo, hi)[j][1], (lo, hi)[k][2]])) for i in (0, 1) for j in (0, 1) for k in (0, 1)])
 
     def touches(self) -> None:
@@ -679,8 +680,7 @@ class Layout:
         P += [s.at(n, a) for n, a in self.rig.marks]
         for c in self.rig.rams:
             P += [s.at(*q) + d for q in (c.a, c.b) for d in np.vstack([np.eye(3), -np.eye(3)]) * c.r * 1.05]
-        C = self.corners()
-        P = np.concatenate([np.array(P), C])
+        P = np.concatenate([np.array(P), self.corners("swing")])
         top = max(self.tallest + s.value.get("raised", 0.0), P[:, 2].max(), *([self.low] if "arm" in self.has and not self.rig.marks else []))
         return Size(round(float(P[:, 0].min()), 4), round(float(P[:, 0].max()), 4), round(float(2 * np.abs(P[:, 1]).max()), 4), round(float(top), 4), special=True)
 
