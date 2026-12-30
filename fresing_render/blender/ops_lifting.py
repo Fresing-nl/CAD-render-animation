@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import math
 import os
+import time
 
 import bpy
 import numpy as np
@@ -15,6 +16,9 @@ from ..core import lifting as core
 from ..core import picture_file
 from ..core import units_text as ut
 from . import build, hover, lifting, logic
+
+
+SLICE = 0.1                          # s of a check between two redraws of the panel (task 0858e)
 
 
 def _redraw(context=None) -> None:
@@ -1061,10 +1065,14 @@ class FRESING_OT_lifting_path_use(bpy.types.Operator):
 
 class FRESING_OT_lifting_path_check(bpy.types.Operator):
     """Builds the lift path and works out every check along it – at the keys and between them – with each check's
-    worst moment: the table shows the worst value, the limit, the status and the frame. Go there shows that moment"""
+    worst moment: the table shows the worst value, the limit, the status and the frame. Go there shows that moment. For a
+    crane on a vessel the ship's motion follows in the background: ten minutes of the sea of the scene, Esc cancels that"""
     bl_idname = "fresing.lifting_path_check"
     bl_label = "Check along the path"
     bl_options = {"REGISTER", "UNDO"}
+
+    _timer = None
+    _gen = None
 
     @classmethod
     def poll(cls, context):
@@ -1073,6 +1081,9 @@ class FRESING_OT_lifting_path_check(bpy.types.Operator):
             return False
         if lifting_path.path_anim(context.scene) is None:
             cls.poll_message_set("Propose the steps or pick one of your animations first")
+            return False
+        if lifting_path.RUN["on"]:
+            cls.poll_message_set("The check is running")
             return False
         return True
 
@@ -1084,8 +1095,89 @@ class FRESING_OT_lifting_path_check(bpy.types.Operator):
             lifting.say(context.scene, str(exc), "path", warn=True)
             self.report({"WARNING"}, str(exc))
             return {"CANCELLED"}
+        return self._done(context)
+
+    def _done(self, context):
         _redraw()
         self.report({"INFO"}, lifting.plan(context.scene).message)
+        return {"FINISHED"}
+
+    def _refused(self, context, exc):
+        lifting.say(context.scene, str(exc), "path", warn=True)
+        self.report({"WARNING"}, str(exc))
+        return {"CANCELLED"}
+
+    def invoke(self, context, event):
+        """The click (task 0858e): what the lift does on a still sea at once, the ship's motion in slices of a timer."""
+        from . import lifting_path as LP
+        self._gen = LP.check_steps(context.scene)
+        try:
+            LP.RUN.update(cancel=False, progress=next(self._gen))
+        except StopIteration:                              # (on land: that was all)
+            return self._done(context)
+        except (ValueError, lifting.LR.ReachError) as exc:
+            return self._refused(context, exc)
+        LP.RUN["on"] = True
+        bpy.ops.ed.undo_push(message=self.bl_label)        # (the film is built, the rows of a still sea are there)
+        wm = context.window_manager
+        self._timer = wm.event_timer_add(0.01, window=context.window)
+        wm.modal_handler_add(self)
+        _redraw()
+        return {"RUNNING_MODAL"}
+
+    def _stop(self, context) -> None:
+        from . import lifting_path as LP
+        LP.RUN.update(on=False, cancel=False, progress=0.0)
+        if self._gen is not None:
+            self._gen.close()
+            self._gen = None
+        if self._timer is not None:
+            context.window_manager.event_timer_remove(self._timer)
+            self._timer = None
+        _redraw()
+
+    def cancel(self, context):                             # (Blender closes, another project opens)
+        self._stop(context)
+
+    def modal(self, context, event):
+        from . import lifting_path as LP
+        from . import longjob
+        if longjob.swallow_undo(self, context, event, "check"):
+            return {"RUNNING_MODAL"}
+        if event.type == "ESC" and event.value == "PRESS" or LP.RUN["cancel"]:
+            self._stop(context)
+            text = "Check cancelled: the ship's motion is not looked at"
+            lifting.say(context.scene, text + ".", "path", warn=True)
+            self.report({"INFO"}, text)
+            return {"FINISHED"}                            # (what was checked stays, as an undo step)
+        if event.type != "TIMER":
+            return {"PASS_THROUGH"}
+        L, t0 = lifting.plan(context.scene), time.perf_counter()
+        kept = L.path_result
+        try:
+            while time.perf_counter() - t0 < SLICE and L.path_result == kept:
+                LP.RUN["progress"] = next(self._gen)
+        except StopIteration:
+            self._stop(context)
+            return self._done(context)
+        except Exception as exc:  # noqa: BLE001 - say what went wrong, never leave the panel "running"
+            self._stop(context)
+            self.report({"ERROR"}, f"Check along the path failed: {exc}")
+            return {"FINISHED"}
+        if L.path_result != kept:
+            bpy.ops.ed.undo_push(message=self.bl_label)
+        _redraw()
+        return {"RUNNING_MODAL"}
+
+
+class FRESING_OT_lifting_path_cancel(bpy.types.Operator):
+    """Stops looking at the ship's motion. The rows of the lift on a still sea stay, the ship's rows are not checked"""
+    bl_idname = "fresing.lifting_path_cancel"
+    bl_label = "Cancel"
+
+    def execute(self, context):
+        from . import lifting_path
+        lifting_path.RUN["cancel"] = True
         return {"FINISHED"}
 
 
@@ -1147,7 +1239,7 @@ CLASSES = (FRESING_OT_lifting_understand, FRESING_OT_lifting_library, FRESING_OT
            FRESING_OT_lifting_load_leave_out,
            FRESING_OT_lifting_cog_move, FRESING_OT_lifting_cog_back, FRESING_OT_lifting_hook_here,
            FRESING_OT_lifting_hook_above, FRESING_OT_lifting_set_down_point, FRESING_OT_lifting_path_propose,
-           FRESING_OT_lifting_path_use, FRESING_OT_lifting_path_check, FRESING_OT_lifting_path_go,
+           FRESING_OT_lifting_path_use, FRESING_OT_lifting_path_check, FRESING_OT_lifting_path_cancel, FRESING_OT_lifting_path_go,
            FRESING_OT_lifting_plan_sheet)
 from .ops_lifting_plan import CLASSES as _PLAN_CLASSES  # noqa: E402 - task 0412: registered with this module's
 CLASSES = CLASSES + _PLAN_CLASSES

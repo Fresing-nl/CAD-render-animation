@@ -449,7 +449,7 @@ def _steps(scene, crane=None, load=None) -> tuple:
                      nearest=_nearest(clr, vals) if clr is not None else None, required=_required(clr, vals, L),
                      searched=float(clr.need) if clr is not None else None,
                      kind="pose" if frame is None else ("pick" if i == 0 else "step"),
-                     pads=d["patches"], zone=d["zone"], rings=d["rings"],
+                     pads=d["patches"], zone=d["zone"], rings=d["rings"], sectors=d.get("sectors"),
                      path=[tuple(map(float, p)) for p in (path or [])],
                      readout={"radius": ro.radius, "height": ro.height, "use": ro.use, "status": ro.status,
                               "capacity": ro.capacity, "gross": ro.gross, "boom": ro.boom,
@@ -636,6 +636,7 @@ def info(scene, crane, load, words: str, steps: list | None = None) -> LS.Info:
     from .. import __version__ as version
     from . import lifting_path as LP
     from . import lifting_zones as LZ
+    from . import lifting_ship_rows as SHIP
     L = lifting.plan(scene)
     rig = lifting.rig_of(crane)
     vals = lifting.values(scene, crane)
@@ -663,7 +664,8 @@ def info(scene, crane, load, words: str, steps: list | None = None) -> LS.Info:
              ("Steps drawn", words),
              ("Checked", (f"along '{r.get('anim')}', frames {r['frames'][0]:g}–{r['frames'][1]:g} "
                           f"({r['evaluations']} moments)") if fresh else "the pose shown"),
-             *([("At sea", LZ.SEA.said(scene).removeprefix("At sea: "))] if LZ.SEA.on(scene) else []),
+             *([("At sea", SHIP.said(scene, crane).removeprefix("At sea: "))] if LZ.SEA.on(scene) else []),
+             *([("The ship", off)] if (off := SHIP.line(scene, crane)) and not LZ.SEA.on(scene) else []),
              ("Clearance needed", LZ.needed_line(scene, u)),
              ("Not checked for clearance", LZ.unseen_line(scene, crane, load)),
              ("Exclusion zone margin", LD.length_text(float(L.zone_margin), u)),
@@ -694,7 +696,23 @@ def info(scene, crane, load, words: str, steps: list | None = None) -> LS.Info:
                    crane=crane.name, load=(f"{load.name}, {LD.mass_text(core.tonnes(m), u)}" if load else "none"),
                    rigging=rig_words, date=datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), version=version,
                    lines=lines, rows=rows, notes=notes, sample=sample, units=u, signoff=signoff(scene), gear=gear,
-                   hung=hung, legs=legs, legs_note=legs_note, at_sea=LZ.SEA.said(scene))
+                   hung=hung, legs=legs, legs_note=legs_note, at_sea=SHIP.said(scene, crane), ship=SHIP.sheet(scene, crane, load, rows,
+                                                                                 _ship_how(scene, r, u, fresh)))
+
+
+def _ship_how(scene, r, out, fresh: bool) -> dict:
+    """How the ship's rows came about (task 0858e), in the sheet's units ``out``."""
+    from ..core import units as U
+    from ..core import units_text as UT
+    from . import lifting_ship_rows as SHIP
+    from . import units_choice as UC
+    if fresh:
+        src, how = UC.screen_choice(), (r.get("ship") or {}).get("how") or {}
+        if isinstance(r.get("units"), dict):
+            src = U.output_choice(r["units"], src)
+    else:
+        src, how = UC.screen_choice(), SHIP.live_how()
+    return how if U.same(src, out) else {k: UT.retext(v, src, out) for k, v in how.items()}
 
 
 def sheet_rows(scene, crane, load, out, fresh: bool) -> list:

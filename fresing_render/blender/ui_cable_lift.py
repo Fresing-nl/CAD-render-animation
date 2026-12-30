@@ -39,6 +39,9 @@ def draw_step(context, box, col, scene, a, b) -> None:
     side.operator("fresing.cable_lift_order", text="", icon="TRIA_DOWN").up = False
     r = item.rows[min(max(item.rows_index, 0), len(item.rows) - 1)]
     sub = split_props(box)
+    cable = paths.find(scene, r.name)
+    if cable is not None:
+        sub.prop(cable, "sea_weight", text="In water (kg/m)")
     UF.prop(sub, r, "clear", text="Goes over by")
     sub.prop(r, "fetch", text="To the cable (s)")
     sub.prop(r, "lift", text="Lift it over (s)")
@@ -50,8 +53,8 @@ def draw_step(context, box, col, scene, a, b) -> None:
     if why:
         wrap(box, context, why[0].upper() + why[1:], icon="ERROR", alert=True, inset=12)
     else:
-        hint(box, context, f"{plural(len(item.rows), 'cable')} in {cable_lift.seconds(item):.0f} s. It looks right; it is no calculation of "
-             "forces: check the load in Lifting", inset=12)
+        hint(box, context, f"{plural(len(item.rows), 'cable')} in {cable_lift.seconds(item):.0f} s. "
+             "Lifting estimates the hanging weight in air. At 0 kg/m the load is unchecked.", inset=12)
     if r.problem:
         wrap(box, context, r.problem, icon="ERROR", alert=True, inset=12)
 

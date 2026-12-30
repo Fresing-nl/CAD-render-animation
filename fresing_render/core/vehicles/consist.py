@@ -35,7 +35,8 @@ class Track:
     axle: Optional[float] = None        # tonnes an axle may weigh
     platform: Optional[float] = None    # the platform's length
     edge: Optional[float] = None        # its height above the rail
-    outline: Optional[tuple] = None     # (width, height) a vehicle may have
+    outline: Optional[tuple] = None     # (width, height) of the room there is, the track in its middle; in a bend a long vehicle takes more of it
+    wider: float = 0.0                  # metres more of it on each side in this bend, where one knows it (a real track has some in tight bends)
     grade: Optional[float] = None       # the steepest climb, metres a kilometre
     wire: Optional[bool] = None         # is there a wire above it
 
@@ -107,9 +108,17 @@ def cars_of(item) -> list:
 
 def _numbered(cars: list, k: int) -> list:
     most = max((c["set"] for c in cars), default=0)
-    if k:                                                               # several of the same: each has the next number (0905b)
-        cars = [{**c, "v": {**c["v"], "number": words.counted(_number(c["v"]), k)}} if SP.field_of(c["v"], "number") is not None else c for c in cars]
-    return [{**c, "set": c["set"] + k * most if c["set"] else 0} for c in cars]
+    out = []
+    for c in cars:
+        sp = c["v"]
+        f = SP.field_of(sp, "number") if k else None
+        if f is not None:
+            number = words.counted(_number(sp), k)
+            if not f.takes(number):
+                raise ValueError(f"{f.label}: {f.why(number)}. Shorten the first number before repeating it")
+            sp = {**sp, "number": number}
+        out.append({**c, "v": sp, "set": c["set"] + k * most if c["set"] else 0})
+    return out
 
 
 def add(t: dict, item, at: Optional[int] = None, turned: bool = False) -> dict:
@@ -465,6 +474,8 @@ def fits(row: Row, track: Track) -> list:
             w, h = lay.outline(raised=False)
             if w > track.outline[0] + 1e-6:
                 out.append(Say(f"{c.name}: {w:.2f} m wide, this track has room for {track.outline[0]:.2f} m", (c.k,)))
+            elif track.radius is not None and (width := lay.required_width(track.radius)) > track.outline[0] + 2 * track.wider + 1e-6:
+                out.append(Say(f"{c.name}: {w:.2f} m wide, but in this bend of {track.radius:.0f} m it swings out and needs {width:.2f} m, there is room for {track.outline[0] + 2 * track.wider:.2f} m", (c.k,)))
             if h > track.outline[1] + 1e-6:
                 out.append(Say(f"{c.name}: {h:.2f} m high, this track has room for {track.outline[1]:.2f} m", (c.k,)))
         if track.wire is False and lay.power > 0 and only_wire(lay):

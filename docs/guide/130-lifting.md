@@ -264,7 +264,12 @@ checks below it, green / amber / red against your rigging limit (amber from 90 %
   shackle's pin goes through the lug's hole. The leg ends at that hole, so the box hangs a few centimetres lower.
 
 A link or an eye too small for the hook's steel is shown in the next size that fits, and the box says that this hook needs
-a longer link or a shackle. Close to the camera you see every chain link and strand, further away a light shape.
+a longer link or a shackle. Close to the camera you see every chain link, further away a light shape.
+
+**What the slings look like.** They are drawn as they are made: a **wire rope** shows its strands and lies in a steel thimble with a
+pressed ferrule at each end (over thick steel: a soft eye, the bare rope). A **chain** leg starts and ends with a coupling link (two forged halves on a pin); a set of
+two legs and more has a shortening claw on each leg. A chain or wire rope set carries a **tag** on its link with its legs and their
+WLL, such as "4 x 3.15 t". A **round sling** shows its cover's folds, its sewn joint and its label, a **web sling** its sewn eyes.
 
 **The ground.** Before it hangs a load, the app looks straight down under it (the ground, a deck, a truck bed – the
 crane, the load and its rigging are looked through): a load that would hang **into the ground** is refused, with how
@@ -377,8 +382,9 @@ stands. **Type own numbers…** takes a real unit's: smallest and largest load, 
 period or its gas volume and piston diameter. The words under the canvas say when the load is below or above the
 range, or the rod stands on an end.
 
-The unit's own mass is counted with the gear, on everything above it and on the crane. **On land it is only a heavy
-link:** how much it softens a ship's motion is not said here, and the plan's row *Heave unit* says *not checked*.
+The unit's own mass is counted with the gear, on everything above it and on the crane. **It counts as a
+heavy link:** how the load moves under it is not worked out, on land or on a ship. The plan's row *Heave unit* says *not checked*, and
+on a ship *Peak weight* does too.
 
 <a id="lifting-wrap"></a>
 #### Slings round a part (choke, basket)
@@ -505,10 +511,10 @@ What the words may say:
 <a id="lifting-sling-table"></a>
 ### A company's own colour code and sizes
 
-<img src="img/sling_table_window.png" alt="The window Sling colours and sizes: the table's name, the choice Round slings or Web slings, a row for each size with its WLL, colour and width, the picked row's fields, the lengths and Save to">
+<img src="img/sling_table_window.png" alt="The window Sling colours and sizes: the table's name, the choice Round slings, Web slings, Chains or Wire ropes, a row for each size with its WLL, colour and width, the picked row's fields, the lengths and Save to">
 
 Out of the box, slings are drawn in the EN 1492 colour code. A company with its own colours or sizes writes them down
-once, in a table.
+once, in a table. The same table holds its **chains** and **wire ropes**.
 
 **Make the table.** Fresing Settings > General > **Sling colours and sizes** > **Edit…** (or, in the Lifting gear window,
 the last line of a sling's **Size** list).
@@ -521,6 +527,21 @@ the last line of a sling's **Size** list).
 4. Type the **Lengths** you keep, like 1, 2, 3, 4, 6.
 5. **Save to** Company (if you may write there), Department or Mine, then **Save**. A company hands the folder to its
    people with a set-up file, as the other lifting gear.
+
+**Chains and wire ropes.** Pick **Chains** or **Wire ropes** above the list. A new table has none yet; as long as that
+is so, the Lifting gear window offers the app's own sizes. To start, click **Fill with usual sizes**: grade 8 chains with
+the loads of EN 818-4, or planning sizes of wire rope. Take out what your company does not keep, and **check every WLL
+against your maker's certificates** – above all for wire rope, where it depends on the rope's build. Each row has:
+
+- **Diameter**, and for a chain its **Grade** (8 or 10). The leg is drawn in that size.
+- **WLL**: what one leg carries straight down.
+- **WLL, 2 legs** and **WLL, 3–4 legs**: what the tag says for such a sling up to 45°. The app never rates the set higher
+  than that. Leave them at 0 when you do not know them; the app then counts 1.4 and at most 2.1 times one leg.
+- **Tag colour**: the colour of the tag on the ring in the hook. No standard asks for one; empty is a plain metal tag.
+
+<img src="img/sling_table_chains.png" alt="The window Sling colours and sizes on its page Chains: three rows of grade 10 chain with the WLL of one leg, of 2 legs and of 3 to 4 legs, and the picked row's fields">
+
+An app older than this function refuses a table that holds chains or wire ropes: let everyone update first.
 
 **Nothing is lost without a question.** **Save** looks in the folder first. When another table or other lifting gear
 has that name there, or somebody saved your table after you opened it, the window says what is there, from when, and –
@@ -541,10 +562,10 @@ row that is wrong is marked in red and nothing is saved until it is right.
 **Which table is used.** The same Settings row: **Automatic** takes your company's table, then your department's, then
 your own, else EN 1492 – the first one in that list when a folder holds more than one; or choose one table.
 
-**Pick a sling.** In the Lifting gear window, click a round or web sling: its **Size** and **Length** rows list the
+**Pick a sling.** In the Lifting gear window, click a round or web sling, a chain leg or a wire rope leg: its **Size** and **Length** rows list the
 table's sizes and lengths, and the grey line under them says where its colour comes from ("From: Example Lifting Ltd
 slings v1"). The pencil beside Length takes any other length; it is then marked "not in your list". Each change is one
-Ctrl+Z.
+Ctrl+Z. Alike legs drawn as one with "× 4" all change together.
 
 <img src="img/sling_table_size.png" alt="The Lifting gear window with a sling picked: the Size row says 3.2 t, blue, 62 mm, under it the Length row and the line From: Example Lifting Ltd slings v1">
 
@@ -733,6 +754,7 @@ place or set up now starts at **Calm**; the cranes in your older projects stay a
 - **The plan does not change.** Crane use, clearances, the height above the ground and the plan sheet are always for a load
   that hangs still, also while a film is shown in which it swings. The panel and the plan sheet then say: *The film shows
   the load swinging. All numbers on this plan are for a load that hangs still.*
+  That goes for loads on other cranes that pass below too, and for a winch that works against the waves.
 - **The last metre above the ground is guided by hand**: the load is set down without swinging.
 - **More than one crane on a load:** it hangs straight, whatever you picked. The Multi-crane lift window says so.
 - **On a loader crane's fixed hook** (see below) the load hangs straight too: there is no rope to swing on.
@@ -818,7 +840,11 @@ you do not know at 0**: the app then says **not checked** and never fills in a n
 `radius; still water; Hs 1.0 m; Hs 1.5 m`
 
 Then pick the wave height of the day under the crane: the capacity comes from the next higher column. Above the highest column
-the app gives no capacity.
+the app gives no capacity. With Vessel motion on, a button takes over the height of the sea in the scene.
+
+**Limits at sea** (a fold under the crane) holds what is allowed in this lift: how far the **hook may move** up and down, the
+**dynamic factor** the slings and shackles were planned with, and how much the **crane and rope give**. The
+[checks at sea](#ship-crane-checks) compare with them. Leave at 0 what you do not know: that row then stays grey.
 
 <a id="winch-at-sea"></a>
 #### Winch at sea: the hook holds still while the ship moves
@@ -920,10 +946,44 @@ angle**, standing still and while tilting.
 stands on her deck rides along and keeps its distance, a quay, a platform or another ship does not. The row gives the
 smallest gap of the whole film and its frame. The waves go on after a short film: the closest poses are also held over
 2 minutes of the same waves; when that comes closer the row says so, and when it gives a worse colour the row takes it.
-**Nothing else has the motion in it**: the crane's chart, the line pull, the slings, the gear and the ground pressure are
-those of a still sea. The panel, the plan sheet and the gear list say so in one line: *"At sea: the ship's motion is not
-in these loads (crane use, line pull, slings and gear). An offshore lift needs its own calculation by a competent
-person."*
+The rope a [winch at sea](#winch-at-sea) pays out is in it too. The crane use, the line pull, the slings, the gear and the ground
+pressure are those of a still sea; the panel, the plan sheet and the gear list say so in one line.
+
+<a id="ship-crane-checks"></a>
+**A crane on a ship: six more rows.** When the crane stands on a vessel and Vessel motion is on, the table gets six rows more, live
+for the pose you see and at the worst moment along the path:
+
+<img class="panel" src="img/panel_8_ship_checks.png" alt="Lift path & checks of a crane on a ship: under the rows you know stand Chart at sea, Rope lean, Winch speed, Left at the hook, Peak weight and Load's swing, each with its colour, value and frame">
+
+| Row | What it compares |
+| --- | --- |
+| **Chart at sea** | the load with the crane's chart **for the wave height of the scene**. Without such a chart the chart for still water is read with the weight for a moment in the load |
+| **Rope lean** | how far the rope leans off the crane's own upright, in the boom's direction and across it, with the off-lead and side-lead limits |
+| **Winch speed** | the rope speed and acceleration the winch needs to follow the ship (Active, Tension), the hoist's own speed added |
+| **Left at the hook** | how far the hook still goes up and down, with **Hook may move** |
+| **Peak weight** | how many times its weight the load pulls for a moment, with your **dynamic factor**; lifting off a quay or another deck counts too |
+| **Load's swing** | the time of one swing of the load with the time in which the ship rolls, pitches and heaves. Amber: they are near each other and the swing can build up |
+
+- **Which sea:** the one in the scene, for **ten minutes**, however short your film is. The line above the table names it, with the
+  wave height (Hs) and where the waves come from. The app looks for the worst moment itself.
+- **Grey = a number is missing.** The row's sentence names the field: **Winch and leads** and **Limits at sea** in Equipment.
+- **Waves, Hs** lower than the sea of the scene: the sea counts, and the row says so. Vessel motion on less than 100 % makes all six grey.
+- **Crane use is not green** as long as its chart is for still water or lower waves than the sea has.
+- **What the load stands on:** at the pose shown the app looks under the load. Along the path it knows it from **Propose steps**; with an
+  animation of your own *Peak weight* stays grey there. When the load stands on another deck or a quay and the winch holds against
+  something else, pick that at **Holds still against**: until then the rows of that moment stay grey.
+- **On the crane's own deck with the winch on** *Left at the hook* and *Peak weight* are grey: the hook then moves against that deck as much
+  as the boom's end does, and that moment is not looked at. The numbers are for the load hanging free.
+- **Another ship that sails** in the film is not looked at either: the rows stay grey when the load is lifted off her or set down on her.
+- **A crane that does not stand upright** while the ship lies still (a list, a trim): *Rope lean* and *Chart at sea* are not green, the lean of
+  the crane is not in them.
+- **The hoist's own speed** counts along the path, and at the pose shown when that is a frame of the built film. At any other pose the row
+  *Winch speed* says that it is not in it.
+- **Not in these rows:** the load in the **splash zone** (waves that push on it), wind, the swing itself, tag lines, starting and stopping the
+  hoist, two cranes on one load. The plan sheet lists per row what it leaves out. An offshore lift needs its own calculation by a competent person.
+
+The check of a long film takes a few seconds: the button shows how far it is, with **Cancel** beside it. After Cancel the rows that were
+not looked at stay grey. You can go on working meanwhile; when you change something of the lift, the line above the table says **Changed since it was checked**.
 
 **The table** – one row per check, its colour, its worst use in % and the **frame** of that moment; the magnifier
 (**Go there**) puts the timeline on it, so the crane and the load stand where it is worst. **In words** says each in
@@ -1060,6 +1120,9 @@ The plan to print and the drawings for CAD are in **Plan and drawings**, the nex
   views the step's numbers and the pads' sizes, loads, pressures and use. **Every page** has a title block: project,
   lift, crane, load, rigging, date, sheet k of n, the scales, "Prepared with Fresing Render" and the **Approved by**
   name. A SAMPLE chart prints its mark on every page.
+  For a [crane on a ship](#ship-crane-checks) a part **Ship and winch** follows: the sea with its wave height and direction, the length of
+  time looked at, the winch's mode and numbers, your limits, and per row how its number came about and what it leaves out. The plan views, also in
+  the DXF (layer SECTORS), show the **slew range** and the **no-go areas**.
 - **The gear list.** For a load with a set from the Lifting gear window, page 1 names the set (the card's or the saved
   set's name – never a file path or a code) and lists it: one row per kind of item – **Item, WLL, Use, Count, Mass** –
   with repeats counted (four chain legs are one row with a 4). **Use** is the rating at the legs' angles and the load,

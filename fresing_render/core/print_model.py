@@ -10,7 +10,7 @@ stops the program. The steps:
    the pose shown and named with the scale at which it would work;
 4. ``print_pieces.build`` – the pieces, their pockets, cuts and dowels;
 5. the joints are turned through their whole range once more, now with the **finished pieces**; ``stands`` = does it
-   tip over with the crane out or the digging boom down;
+   tip over with its booms out or down;
 6. every piece laid down and put on the beds, written as 3MF + STL, read back and checked, and the picture sheet.
 
 Sizes: mm on the print; the job's places are metres of the real machine.
@@ -128,14 +128,21 @@ def size_words(size_m, ratio: float) -> str:
 
 # ---- 1: what goes in -----------------------------------------------------------------------------------------------
 
+def sides(box, at) -> np.ndarray:
+    """A copy's own three sides (m), smallest first: its mesh's box at the size this copy has."""
+    return np.sort(np.asarray(box, float) * np.linalg.norm(np.asarray(at, float)[:3, :3], axis=0))
+
+
+def crumb(size, bolt: bool, k: float, wall: float, small: float) -> bool:
+    """Is a copy of this ``size`` (``sides``, m) left out as too small? The window before Make asks the same (task 0949a)."""
+    return bool(size[1] * k < small if bolt else size[2] * k < max(small, wall))
+
+
 def wanted(parts: list, boxes: list, k: float, st: dict) -> tuple:
     """(rows of the parts that go in, [(name, how many)] of the ones too small). ``boxes``: a mesh's size (m)."""
     keep, out = [], {}
     for i, p in enumerate(parts):
-        M = np.asarray(p["at"], float)
-        s = np.sort(boxes[p["mesh"]] * np.linalg.norm(M[:3, :3], axis=0) * k)
-        crumb = s[1] < st["small"] if p.get("bolt") else s[2] < max(st["small"], st["wall"])
-        if crumb:
+        if crumb(sides(boxes[p["mesh"]], p["at"]), p.get("bolt"), k, st["wall"], st["small"]):
             out[p["name"]] = out.get(p["name"], 0) + 1
         else:
             keep.append(i)
@@ -643,7 +650,7 @@ def work(job: dict, meshes: list, say=None) -> dict:
     reach = max(0.15, 0.25 * st["wall"])
     how = pp.ONE if st["how"] == pp.SPACE else st["how"]
     moving = {m.link.child: m.link.name for m in made}
-    for it in items:                                            # "Track set 1 - Belts", "CHASSIS", "Crane boom"
+    for it in items:                                            # "Slew - Belts", "CRAWLER", "Boom"
         on = moving.get(it.body, "")
         if st["how"] == pp.GROUP:
             what = re.sub(r"\s*#[0-9A-Fa-f]{6}$", "", it.label)
@@ -866,8 +873,7 @@ def write_set(res: dict, folder: str, say=None) -> dict:
         used.add(f.lower())
         path = os.path.join("STL", f + ".stl")
         a = V.min(0)
-        print_set.note(folder, path)
-        files.write_stl(os.path.join(folder, path), V - a, T, p.name)
+        print_set.add(folder, path, lambda to: files.write_stl(to, V - a, T, p.name))
         bad = files.check(*files.read_stl(os.path.join(folder, path)), size, p.solid.volume(), st["space"])
         if not bad and len([c for c in p.solid.decompose() if c.volume() > 0.05]) > 1:
             bad = "it is more than one body"
@@ -881,21 +887,18 @@ def write_set(res: dict, folder: str, say=None) -> dict:
                       "parts": len(p.parts), "order": i + 1})
     for b, got in sorted(by_bed.items()):
         path = f"{name} plate {b + 1}.3mf"
-        print_set.note(folder, path)
-        files.write_3mf(os.path.join(folder, path), got, f"{st['name']} 1:{st['ratio']:g} plate {b + 1}")
+        print_set.add(folder, path, lambda to: files.write_3mf(to, got, f"{st['name']} 1:{st['ratio']:g} plate {b + 1}"))
         wrong += _back_3mf(os.path.join(folder, path), path, got, st["space"])
         out.append(path)
     if st["strip"]:
         got = [(nm, *as_mesh(m.translate((10, 10, 0))), (0.95, 0.6, 0.1)) for nm, m in print_plate.gap_strip()]
         path = "Gap test - print this first.3mf"
-        print_set.note(folder, path)
-        files.write_3mf(os.path.join(folder, path), got, "Gap test")
+        print_set.add(folder, path, lambda to: files.write_3mf(to, got, "Gap test"))
         out.append(path)
         wrong += _back_3mf(os.path.join(folder, path), path, got, st["space"])
     say(0.97, "Drawing the picture sheet")
     path = f"{name} - how to build it.pdf"
-    print_set.note(folder, path)
-    print_sheet.write(os.path.join(folder, path), res, table)
+    print_set.add(folder, path, lambda to: print_sheet.write(to, res, table))
     out.append(path)
     with open(os.path.join(folder, path), "rb") as fh:
         data = fh.read()

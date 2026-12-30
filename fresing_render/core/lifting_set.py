@@ -47,6 +47,10 @@ data and writes it back; G3 puts hoists into assemblies. Nothing here is stored 
   ``{"id", "name", "version"}`` of the table (none for the built-in EN code). Only the look reads them – ``numbers`` and
   the ratings read WLL and length as before – so a project keeps its look without the company's folder, and a newer
   table changes nothing by itself. An older app reads such a set and ignores the extra keys.
+* **A chain's or wire rope's size from a table** (task 0657e, only additions): the leg's own ``diameter`` / ``grade`` /
+  ``wll`` (as before 0657e) are the row's, with ``wll2`` / ``wll4`` (t: what the company marks on a sling of 2 and of 3 or 4
+  legs up to 45°), ``colour`` (its TAG's colour) and ``std``. ``rate`` reads ``wll2`` / ``wll4`` as a ceiling: such a sling is
+  never rated higher than its tag. A leg without them is rated as ever; an older app leaves the ceiling out.
 * Several start nodes are allowed in the format (two hoists or two cranes on one load); ``problems`` with
   ``solving=True`` says "two starts: multi-crane lifts come next" (tandem is its own task).
 
@@ -833,6 +837,8 @@ class Numbers:
     diameter: float = 0.0         # m
     grade: int = 0
     pitch: float = 0.0            # m, a chain's link pitch (3 d)
+    wll2: float = 0.0             # kg marked on a sling of 2 such legs up to 45° (task 0657e; 0 = not said)
+    wll4: float = 0.0             # … of 3 or 4 legs
     problems: list = field(default_factory=list)
 
 
@@ -921,6 +927,8 @@ def _leg_numbers(k: str, d: dict, out: Numbers, LG) -> None:
         out.wll = w * 1000.0
         out.mass_per_m = float(d.get("mass_per_m", round(0.12 + 0.14 * w, 3)))
         out.diameter = float(d.get("diameter", 28 + 6 * w)) / 1000.0
+    if k in ("chain", "wire"):                       # task 0657e: what a company's table marks on 2 and on 3 or 4 legs
+        out.wll2, out.wll4 = (max(0.0, float(d.get(x) or 0.0)) * 1000.0 for x in ("wll2", "wll4"))
     L = float(d.get("length", LG.DEFAULT_LENGTH))
     if not L > 0:
         raise ValueError("the leg's length must be above 0")
@@ -1328,6 +1336,8 @@ def rate(graph, angles=0.0, method: str | None = None, load: float | None = None
     lg = leg_groups(g)
     shackled = _shackled_groups(g)
     hitch_words = []
+    # task 0657e: {leg: (2 legs, 3 or 4 legs)} marked by the company's table, × the leg's own straight WLL
+    marked = {i: (nm.wll2 / nm.wll, nm.wll4 / nm.wll) for i, nm in nums.items() if nm.wll and (nm.wll2 or nm.wll4)}
     for leg_id, end, f in _wrapped_legs(g, hitch):
         if f is None:
             return Rating(None, method, leg_id, "A chain sling is not used in a basket here.", problems=[
@@ -1387,6 +1397,16 @@ def rate(graph, angles=0.0, method: str | None = None, load: float | None = None
             if f is not None and fm is not None and fm < f - 1e-12:
                 two.append(parent)
             f = fm
+        tag = 0.0
+        if f is not None and part is None and len(legs) >= 2:       # task 0657e: never more than the sling's own tag
+            col = 0 if len(legs) == 2 else 1
+            tag = min((marked[x][col] for y in legs for x in [y] + line.get(y, []) if x in marked and marked[x][col]),
+                      default=0.0)
+            if tag and tag < f - 1e-12:
+                f = tag
+                two = [p for p in two if p != parent]
+            else:
+                tag = 0.0
         if f is not None and part is not None and g.kind(parent) != "spreader":
             f *= math.cos(math.radians(max(0.0, b)))        # a leg by itself in one of 3 or more ways: its pull
         wl = [nums[x].wll for x in legs]
@@ -1423,7 +1443,9 @@ def rate(graph, angles=0.0, method: str | None = None, load: float | None = None
             notes.append(f"Legs of different WLL under the {g.title(parent)} ("
                          + ", ".join(ut.t(w / 1000) for w in sorted(set(wl))) + "): the smallest counts.")
         how = (f"{f:.3g} × {ut.t(smallest / 1000)} ({len(legs)} {'leg' if len(legs) == 1 else 'legs'} up to {ut.deg(b, 0)}")
-        if parent in two:
+        if tag:
+            how += ", as your table marks it)"
+        elif parent in two:
             how += ", " + ({"rigid": TWO_CARRY, "equalised": "equal share (equalisers fitted, as the plan's C3)",
                             "dnv": "equal share × 1.25 (as the plan's C3)"}[multi]) + ")"
         else:

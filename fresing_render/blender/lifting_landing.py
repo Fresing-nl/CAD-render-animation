@@ -61,17 +61,19 @@ class _Under:
         self.scene = scene
         self.water = surroundings.waterline(scene)
         self.ignore = lifting_rig.ignored(scene, load) | swing._water(scene)
+        self.place = swing.Still(scene, ground=False)          # task 0928: another crane's load, where it hangs still
+        self.hanging = lifting_rig.Hanging(scene, lifting_rig.on_other_hooks(scene, self.ignore))
         self.ground = lifting_rig.ground_z(scene) if self.water is None else -math.inf
         self._boxes, self._at = None, {}
         self._edges: dict = {}
 
-    def one(self, x, y, z_from: float):
+    def one(self, x, y, z_from: float, *, fallback=True):
         """(height, object or None) of the first thing below."""
         from . import lifting_rig
-        got = lifting_rig.hit_below(self.scene, (x, y), z_from, self.ignore)
+        got = lifting_rig.hit_below(self.scene, (x, y), z_from, self.ignore, self.hanging)
         if got is not None:
             return got
-        return (self.ground if self.ground <= z_from else -math.inf), None
+        return (self.ground if fallback and self.ground <= z_from else -math.inf), None
 
     def what(self, at, z: float):
         """The object whose surface lies at the height ``z`` under or over the place ``at``; None: the ground, nothing drawn."""
@@ -95,18 +97,20 @@ class _Under:
                 k = np.unique(np.linspace(0, len(xy) - 1, min(len(xy), 40)).astype(int))
                 a, b = self._parts(xy[k], z_from), self._scene(xy[k], z_from)
                 off = None if a is None else np.maximum(b, -1e5) - np.maximum(a, -1e5)
-                far = 1.0 if off is None else ((off if there else np.abs(off)) > 1e-3).mean()
+                far = 1.0 if off is None else (np.abs(off) > 1e-3).mean()
                 both = there and a is not None
                 way.append(self._parts if far <= 0.1 else (lambda p, z: np.maximum(self._higher(p, z), self._scene(p, z)))
                            if both else self._scene)                       # (one right on an edge may go either way)
             z = way[0](xy, z_from)
             if z is None:
                 z = self._scene(xy, z_from)
-            return np.where(np.isfinite(z), z, z_from - 1e4)
+            # The crane's level fills empty space only. A real hit can be below it.
+            fallback = self.ground if -math.inf < self.ground <= z_from else z_from - 1e4
+            return np.where(np.isfinite(z), z, fallback)
         return surface
 
     def _scene(self, xy, z_from: float) -> np.ndarray:
-        return np.array([self.one(x, y, z_from)[0] for x, y in xy])
+        return np.array([self.one(x, y, z_from, fallback=False)[0] for x, y in xy])
 
     def _higher(self, xy, z_from: float) -> np.ndarray:
         z = self._parts(xy, z_from)
@@ -114,14 +118,14 @@ class _Under:
 
     def _parts(self, xy, z_from: float, found: list | None = None):
         """The same from the parts whose boxes lie under the places; None: too many of them."""
-        z = np.full(len(xy), self.ground if self.ground <= z_from else -math.inf)
+        z = np.full(len(xy), -math.inf)
         found = found if found is not None else self.near(np.r_[xy.min(axis=0), -math.inf], np.r_[xy.max(axis=0), z_from], 201)
         if len(found) > 200:
             return None
         dg = bpy.context.evaluated_depsgraph_get()
         for ob in found:
             lo, hi = self.box(ob)
-            W = np.array(logic.world(ob))
+            W = self.place(ob)
             if abs(np.linalg.det(W[:3, :3])) < 1e-12:
                 continue
             Wi = np.linalg.inv(W)
@@ -147,7 +151,7 @@ class _Under:
             obs, B = [], []
             for ob in self.scene.objects:
                 if ob.type == "MESH" and ob.name not in self.ignore and ob.data is not None and len(ob.data.vertices):
-                    b = LD.on(np.array(logic.world(ob)), np.array(ob.bound_box))
+                    b = LD.on(self.place(ob), np.array(ob.bound_box))
                     obs.append(ob)
                     B.append((b.min(axis=0), b.max(axis=0)))
             self._boxes = obs, np.array(B, float).reshape(-1, 2, 3)
@@ -167,7 +171,7 @@ class _Under:
                 co, ed = np.empty(len(me.vertices) * 3, np.float32), np.empty(len(me.edges) * 2, np.int32)
                 me.vertices.foreach_get("co", co)
                 me.edges.foreach_get("vertices", ed)
-                self._edges[ob.name] = LD.on(np.array(logic.world(ob)), co.reshape(-1, 3)), ed.reshape(-1, 2)
+                self._edges[ob.name] = LD.on(self.place(ob), co.reshape(-1, 3)), ed.reshape(-1, 2)
             V, E = self._edges[ob.name]
             out.append(V[((V >= lo) & (V <= hi)).all(axis=1)])
             A, B = V[E[:, 0]], V[E[:, 1]]
@@ -207,11 +211,11 @@ def _held_among(it, under) -> bool:
     for ob in under.near(lo, hi):
         if ob.get(build.PROP_KIND) not in ("part", None):
             continue
-        W = np.array(ob.matrix_world)
+        W = under.place(ob)
         B = LD.on(W, np.array(ob.bound_box))
         ev = ob.evaluated_get(dg)
         size = max(1e-9, float(np.linalg.norm(W[:3, 0])))
-        inv = ob.matrix_world.inverted_safe()
+        inv = Matrix(W.tolist()).inverted_safe()
         near = pts[((pts > B.min(axis=0) - STANDS) & (pts < B.max(axis=0) + STANDS)).all(axis=1)]
         for p in near:
             try:

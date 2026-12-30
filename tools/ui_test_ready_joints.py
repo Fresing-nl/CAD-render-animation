@@ -336,17 +336,18 @@ def s_ball_again():
     check("Ctrl+Shift+Z brings all of it back", len(sets()) == 1)
     selected("HOOK.ASM")
     redraw()
-    wiggle()
+    # Position the pointer before invoking Turn so this move is not part of the drag.
+    win, area, region, sb = ui()
+    x, y = region.x + 600, region.y + 500
+    win.event_simulate(type="MOUSEMOVE", value="NOTHING", x=x, y=y)
+    STATE["at"] = (x, y)
     return 1.0
 
 
 @step
 def s_turn_start():
     sidebar_shot("03_ball", 1500)
-    win, area, region, sb = ui()
-    x, y = region.x + 600, region.y + 500
-    win.event_simulate(type="MOUSEMOVE", value="NOTHING", x=x, y=y)
-    STATE["at"] = (x, y)
+    STATE["rest"] = named("HOOK").matrix_world.to_quaternion()
     r = start("fresing.ball_turn")
     check("Turn by hand runs", r == {"RUNNING_MODAL"}, r)
     return 0.5
@@ -362,15 +363,21 @@ def drag(dx, dy, **kw):
 
 @step
 def s_turn_move():
-    STATE["rest"] = named("HOOK").matrix_world.to_quaternion()
     drag(100, 60)
     return 0.8
 
 
+def hook_angle():
+    bpy.context.view_layer.update()
+    off = STATE["rest"].rotation_difference(named("HOOK").matrix_world.to_quaternion()).angle
+    return min(off, 2 * math.pi - off)
+
+
 @step
 def s_turn_moved():
-    off = STATE["rest"].rotation_difference(named("HOOK").matrix_world.to_quaternion())
-    turned = min(off.angle, 2 * math.pi - off.angle)
+    if ui_wait.more("the drag moves the hook", lambda: hook_angle() > 1e-3):
+        return "again"
+    turned = hook_angle()
     check("the mouse turns the hook (100 + 60 px: about 47°)", 0.5 < turned < 1.1, round(math.degrees(turned), 1))
     shot("04_turned")
     win = ui()[0]
@@ -381,9 +388,12 @@ def s_turn_moved():
 
 @step
 def s_turn_back():
-    now = named("HOOK").matrix_world.to_quaternion()
-    off = STATE["rest"].rotation_difference(now).angle
-    check("Esc puts it back", min(off, 2 * math.pi - off) < 1e-3, off)
+    # A slow screenshot can use up this step's delay before Esc even enters the queue.
+    if ui_wait.more("Esc ends Turn by hand", lambda: not any(
+            op.bl_idname.endswith("ball_turn") for op in ui()[0].modal_operators)):
+        return "again"
+    off = hook_angle()
+    check("Esc puts it back", off < 1e-3, off)
     start("fresing.ball_turn")
     drag(0, 90)
     return 0.8

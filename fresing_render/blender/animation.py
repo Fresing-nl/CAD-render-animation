@@ -2476,6 +2476,7 @@ def bake(scene, anim) -> dict:
         info["warnings"] += moved
         clamps.after_bake(scene, anim, info)     # task 0558: a value cut by its joint's limit, said in words
         from . import moving_water
+        info["warnings"] += chain_make.after_build(scene, info["frames"])          # task 0920: a chain that digs but stands still
         info["warnings"] += moving_water.after_build(scene)     # task 0862b: the parts' way through the water
         from . import sea_cut
         sea_cut.after_build(scene, info)         # task 0532d: the sea's cut-away fitted to the animation's camera
@@ -3182,7 +3183,9 @@ def _mechanism_keys(scene, jkeys: dict, f_end: int) -> list[str]:
             try:
                 sol.solve(v)
             except K.Unreachable as exc:
-                stuck = stuck or f"frame {f}: {exc}"
+                where = (f"between frames {f - 1} and {f}" if f > 1 and isinstance(exc, K.BetweenSamples)
+                         else f"frame {f}")
+                stuck = stuck or f"{where}: {exc}"
             rows.append((f, list(sol.poses)))
         if stuck:
             warnings.append(f"Mechanism '{m.name}' cannot follow its drive joint everywhere ({stuck}); it stops at "

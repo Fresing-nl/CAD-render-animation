@@ -29,7 +29,7 @@ import time
 
 import numpy as np
 
-from . import web3d
+from . import view_colours, web3d
 from .outputs import PAGE_FORMAT, PAGE_FORMAT_SEA
 
 THREE_VERSION = "0.180.0"
@@ -637,6 +637,11 @@ def agx(rgb: np.ndarray, exposure: float = 1.0) -> np.ndarray:
     return tone(rgb, exposure).astype(np.float32)
 
 
+def shown(rgb: np.ndarray, exposure: float = 1.0, true_colours: bool = False) -> np.ndarray:
+    """``agx``, or the project's new colours (task 0855a: ``view_colours.neutral``, three's own Khronos PBR Neutral)."""
+    return view_colours.neutral(rgb, exposure).astype(np.float32) if true_colours else agx(rgb, exposure)
+
+
 def agx_three(rgb: np.ndarray, exposure: float = 1.0) -> np.ndarray:
     """three.js's own AgX (r180), the page's tone mapping before task 0369 -> linear sRGB 0 … 1 (tests, the fit)."""
     c = np.asarray(rgb, np.float64)[..., :3] * exposure
@@ -735,7 +740,8 @@ def _read(name: str, marked: tuple = ()) -> str:
         text = fh.read()
     if name not in (PAGE_FILE, PLAYER_FILE):
         return text
-    out = [m for m in (HALL_LINE, BENT_LINE, SEA_LINE, RIDE_LINE, TWO_LINE, AROUND_LINE, WAKE_LINE, SAIL_LINE)
+    out = [m for m in (HALL_LINE, BENT_LINE, SEA_LINE, RIDE_LINE, TWO_LINE, AROUND_LINE, WAKE_LINE, SAIL_LINE,
+                       TRUE_LINE)
            if m not in marked]
     return "".join(line for line in text.splitlines(keepends=True) if not any(m in line for m in out))
 
@@ -868,6 +874,7 @@ TWO_LINE = "// [two]"                # ... only one with a part that follows two
 AROUND_LINE = "// [around]"          # ... only one with the quay, the ground, a hall round the machine (0852n) needs
 WAKE_LINE = "// [wake]"              # ... only one with the water behind the vessel (core/web3d_wake.py, 0844a) needs
 SAIL_LINE = "// [sail]"              # ... only one with vessels that sail or things that float (0844b) needs
+TRUE_LINE = "// [true]"              # ... only a project with the new colours (task 0855a) needs
 SEA_LINE = "// [sea]"                # ... only one with the project's own ocean type (core/web3d_sea.py, 0407) needs
 
 
@@ -878,13 +885,15 @@ def page_script(st: dict) -> str:
     ``RIDE_LINE`` and fr_ride.js only with a cable, hose or chain between two things that move apart (``st["ride"]``),
     ``TWO_LINE`` only with a part that follows two joints, ``AROUND_LINE`` only with ``st["around"]`` (task 0852n),
     ``WAKE_LINE`` and fr_wake.js only with ``st["wake"]`` (task 0844a), ``SAIL_LINE`` and fr_sail.js only with
-    ``st["sail"]`` (task 0844b; a line with two marks, each written with its own ``//``, needs both) – any other page is what it was before tasks 0736, 0407, 0866a and 0857b."""
+    ``st["sail"]`` (task 0844b; a line with two marks, each written with its own ``//``, needs both), ``TRUE_LINE`` only
+    with the new colours (``st["sky"]["colours"]``, task 0855a) – any other page is what it was before tasks 0736, 0407, 0866a and 0857b."""
     ocean = bool((st.get("sea") or {}).get("rows"))
     two = any("sum" in e for e in (st.get("lead") or {}).get("joints") or ())      # task 0857b
     text = _read(PAGE_FILE, ((HALL_LINE,) if st.get("hall") else ()) + ((BENT_LINE,) if st.get("bent") else ())
                  + ((SEA_LINE,) if ocean else ()) + ((RIDE_LINE,) if st.get("ride") else ())
                  + ((TWO_LINE,) if two else ()) + ((AROUND_LINE,) if st.get("around") else ())
-                 + ((WAKE_LINE,) if st.get("wake") else ()) + ((SAIL_LINE,) if st.get("sail") else ()))
+                 + ((WAKE_LINE,) if st.get("wake") else ()) + ((SAIL_LINE,) if st.get("sail") else ())
+                 + ((TRUE_LINE,) if (st.get("sky") or {}).get("colours") else ()))
     if st.get("ride"):
         text = _read(RIDE_FILE) + "\n" + text
     if st.get("wake"):                                           # task 0844a

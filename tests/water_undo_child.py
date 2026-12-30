@@ -12,6 +12,7 @@ import sys
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 REPO, WORK = argv[0], argv[1]
 sys.path.insert(0, REPO)
+sys.path += argv[2:]                             # (the test's own packages: the library parts need manifold3d)
 
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
