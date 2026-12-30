@@ -75,3 +75,21 @@ def test_shop_in_a_real_front():
     p = P.opening('shop', 2.8, 2.55, P.CLOSE, {'opens': 'fixed'})[1]
     assert ('panel', 'glass') in p.body.looks
     assert p.shared.V[:, 1].max() > .48
+
+
+@pytest.mark.parametrize('name,args', [
+    ('flower box', (1.55, 1)), ('aircon', (0,)), ('washing', (2., 1.2, 1)),
+    ('dish', (1,)), ('sign', (2., 2)), ('chairs', (2., 1.2, 1)), ('plants', (2., 1.2, 2))])
+def test_fittings(name, args):
+    def make(level):
+        p = P.single('life/'+name, *args, level=level)[1]
+        assert not p.said
+        return p.shared
+    close = make(P.CLOSE)
+    check(close)
+    assert close.triangles() > make(P.FULL).triangles()
+    if name == 'washing':
+        cord = close.V[(close.V[:, 1] < -1.25) & (close.V[:, 2] > .94)]
+        assert cord[:, 2].max() > 1.05
+    if name == 'aircon':
+        assert close.V[:, 1].min() < -.40
