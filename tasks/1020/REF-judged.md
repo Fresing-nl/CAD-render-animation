@@ -118,3 +118,19 @@ Coordinates in metres east,north from the invented centre. E1–6 stand 1.65 m a
 | 30·2 | -150,80 → -240,0 | **E** Long smooth-edged stains follow the ridge | **L** Dots of scrub with no wind-shaped belts |
 | 150·1 | -80,-210 → 65,110 | **A** The sea appears behind the inland corner | **N** No wet run-up follows the bay |
 | 150·2 | 298,250 → 134,-27 | **N** The shore is a thin line beside the breakwater | **E** Crisp isolated green islands repeat in sand |
+
+## Three controls behind the views
+
+- **Lost path, Coast E1–2.** On an otherwise empty 120 m square with farmland heights, run a north–south `highway=path, surface=sand` through x=0 on the 1 m grid. The reader keeps a 1.2 m strip. At (0,0) the final terrain shares are **67% grass, 33% sand**. One metre sideways gives the same answer. The centre of the path has lost its material before the blades are added. Follow `core/real_place.py:1087–90,1107–09` from the strip mask into the blur. Protect a tread down the middle, soften the sides. Recheck it both on and halfway between grid lines.
+- **Missing road guidance, Industrial E6 and Junction E2.** One straight `motorway, lanes=2, oneway=yes` across that square gives a 6.5 m road, 2 lanes, `edges`. At `core/real_roads.py:661–668` the one-way test wins over the lane count. Style 2 has no middle dashes (`blender/maker_roads.py:76,176–185`). Separate lanes travelling the same way. Leave a single-lane ramp clear. The unpainted strip between two lanes is visible from the street.
+- **Wrong note, outside the picture score.** Junction reports “0 buildings” and “The height of 1 building is a guess”. The 20 m canal control above says the same. `core/real_place.py:902–903` records a guessed height for a bridge. `core/place_fit.py:295–297` counts every guessed height as a building. Separate the two kinds in the summary.
+
+## What to compare in the photographs
+
+These are counts in the linked frames, with no assumed street length, time or scale. They explain what to look for when testing the guesses above.
+
+- [Marken village street](https://commons.wikimedia.org/wiki/File:Calle_principal_Marken.JPG) has one conspicuous parked car and a cycle at the right edge. The repeated peaks work because each front has its own trim and threshold. The Noordwijk corner linked under Village has over 20 short bollards in two converging rows. Clustering matters more than a street-wide average.
+- In the Macclesfield terrace photo at least four chimney stacks repeat above the run. In Delft two red no-entry signs and a cluster of bicycles carry the corner. Keep shared architecture. Vary what a household or shop controls.
+- Rotterdam has a loaded trailer and an empty one with room to move. Trier has planted strips between the large roofs. In Cologne the route loops round the stack of materials and the crane. The bare curve carries as much information as the stock.
+- At Stingsloot a low fence leads to a small white bridge. At Grave there are two separate bands of vegetation between camera and river. [Zuid-Kennemerland dunes](https://commons.wikimedia.org/wiki/File:Duinen_in_Nationaal_Park_Zuid-Kennemerland.jpg) have scrub masses, open slopes and a narrow pale trail. Noordwijk shows how a dense roof line sits inland.
+- In the Kleinpolderplein photo look at the long hatched split. In Amersfoort the clock, projecting canopy, tree and bollards lead to one opening. On the Veluwe a single pale trunk and a darker low tree stand well ahead of the distant treeline.
