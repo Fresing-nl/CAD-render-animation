@@ -760,6 +760,8 @@ def _opening(h: _House, sh, i, o: Hole, all_: list, here, top) -> None:
     things = [t.what for t in h.things.get(o.slot, ())]
     if "awning" in things and words.get("over", "none") == "none" and h.thin <= 2:
         words["over"], words["over_d"] = "awning", .9
+    if level == CLOSE:
+        LI.at_opening(h, sh, i, o, words, ground)
     W, H = max(GRID, round(ww / GRID) * GRID), max(GRID, round(hh / GRID) * GRID)
     scale = (ww / W, 1.0, hh / H)
     for k in ("leaf_x",):

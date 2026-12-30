@@ -58,3 +58,20 @@ def test_shade_retracts(kind):
         assert b[2] < a[2] - 1
     else:
         assert b[1] < a[1] - .44
+
+
+def test_shop_in_a_real_front():
+    from fresing_render.core import building_draw as D, building_gen as G
+    b = G.make("shop", 2, "nl_thirties")
+    b.plot["front"] = 4.5
+    def names(level):
+        d = D.draw(b, level)
+        assert not d.said
+        return {p.key[0] for p in d.puts}
+    assert {"life/terrace", "life/address"} <= names("close")
+    assert not {"life/terrace", "life/address"} & names("full")
+    b.plot["front"] = 1.5
+    assert "life/terrace" not in names("close")
+    p = P.opening('shop', 2.8, 2.55, P.CLOSE, {'opens': 'fixed'})[1]
+    assert ('panel', 'glass') in p.body.looks
+    assert p.shared.V[:, 1].max() > .48

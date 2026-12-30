@@ -430,3 +430,84 @@ def on_front(sh, i, t, blocked) -> None:
 PIECES = {"life/flower box": flower_box, "life/aircon": aircon, "life/boarded": boarded, "life/broken pane": broken, "life/washing": washing, "life/plants": plants,
           "life/chairs": chairs, "life/dish": dish, "life/sign": sign}
 __all__ = ("PIECES", "on_slope", "on_flat", "on_front", "single")
+
+
+def at_opening(h, sh, i, o, words, ground):
+    """Close only. Choose before sharing the opening. Place street pieces at true grade, before grid rounding."""
+    seed = int(h.number(o.slot + "/shop") * 120)
+    care = h.b.care
+    age = 0 if care in ("new", "renovated") else 1 if care == "lived in" else 2
+    if words.get("over") == "awning" or o.q.kind == "shop":
+        words.update(shade_seed=seed, patina=age)
+        form = "folding" if o.x1-o.x0 >= 1.65 else "drop"
+        if h.b.style == "nl_thirties" and seed % 3 == 0:
+            form = "hood"
+        elif o.q.kind == "window" and seed % 3 == 1:
+            form = "roller"
+        elif seed % 4 == 2:
+            form = "drop"
+        words["shade"] = form
+    if not ground or sh.role[i] != "front" or sh.lean[i]:
+        return
+    if o.q.letter == "D" and words.get("over") != "porch":
+        room = max(o.left, o.right)
+        trim = float(words.get("surround_w", 0)) if words.get("surround", "none") != "none" else 0
+        if room > .24 + trim:
+            wide = room > .43 + trim
+            x = (o.x0 - trim - (.22 if wide else .12) if o.left >= o.right
+                 else o.x1 + trim + (.22 if wide else .12))
+            h.one(sh, i, "life/address", 1+int(h.number("address")*198), wide, age, x=x, z=o.z0, slot=o.slot)
+    if o.q.kind != "shop" or words.get("opens") == "leaf" or sh.p is not h.b.parts[0]:
+        return
+    width = o.x1-o.x0
+    if width >= 2.4 and h.b.plot.get("front", 0) >= 4.3 and sh.out[i][1] < -.95 and len(h.b.parts) == 1:
+        h.one(sh, i, "life/terrace", round(width, 2), seed % 10, age == 2, x=o.x0, slot=o.slot)
+    if width > 1.6 and seed % 3 == 1:
+        h.one(sh, i, "life/bin", age, x=o.x0+.28, y=-.54, slot=o.slot)
+
+
+def address(op, number, wide, age):
+    """Enamel plaque with raised digits. Keep the low fittings off narrow piers."""
+    from .terrace import BLACK, CAPS
+    if not op.close:
+        return
+    m = op.shared
+    op.tag("sign")
+    paint = ("frame", ("steel black", "steel blue", "steel green")[age])
+    m.box(-.098, .098, -.015, 0, 1.53, 1.665, paint, skip="b")
+    segments = ((0, 2, 1, 2), (1, 2, 1, 1), (1, 1, 1, 0), (1, 0, 0, 0), (0, 0, 0, 1), (0, 1, 0, 2), (0, 1, 1, 1))
+    digits = ("012345", "12", "01643", "01623", "5612", "05623", "054326", "012", "0123456", "012356")
+    for j, digit in enumerate(str(number)):
+        x = (j-len(str(number))/2)*.052+.008
+        for line in digits[int(digit)]:
+            a, b, c, d = segments[int(line)]
+            m.tube([(x+.036*u, -.017, 1.554+.042*v) for u, v in ((a, b), (c, d))], .004, WHITE, n=6, caps=CAPS)
+    for x in (-.088, .088):
+        m.tube([(x, -.014, 1.597), (x, -.02, 1.597)], .005, GREY, caps=CAPS)
+    if not wide:
+        return
+    m.box(-.155, .155, -.112, 0, .66, 1.01, paint, skip="b")
+    m.box(-.149, .149, -.118, -.112, .667, .93, paint)
+    m.box(-.13, .13, -.125, -.112, .942, .984, BLACK)
+    m.tube([(-.134, -.133, .981), (.134, -.133, .981)], .013, GREY, caps=CAPS)
+    m.tube([(0, -.116, .877), (0, -.125, .877)], .012, GREY, caps=CAPS)
+    op.tag("bell")
+    m.box(-.029, .029, -.023, 0, 1.15, 1.26, paint)
+    for z, r in ((1.24, .004), (1.17, .004), (1.205, .016)):
+        m.tube([(0, -.023, z), (0, -.03, z)], r, GREY, n=12, caps=CAPS)
+    m.tube([(0, -.03, 1.205), (0, -.038, 1.205)], .011, WHITE, n=14, caps=CAPS)
+
+
+def waste_bin(op, age):
+    from .terrace import BLACK
+    if op.close:
+        op.tag("chairs")
+        op.shared.lathe([(.135, 0), (.145, .025), (.158, .61), (.17, .618), (.17, .65), (.145, .664),
+                         (.136, .655), (.132, .54)], GREY if age else BLACK, n=28)
+        op.shared.lathe([(.133, .543), (.133, .558)], BLACK, n=28)
+        for j in range(20):
+            a = math.tau*j/20
+            op.shared.tube([(r*math.cos(a), r*math.sin(a), z) for r, z in ((.145, .03), (.158, .61))], .006, BLACK, n=5)
+
+
+PIECES.update({"life/address": address, "life/bin": waste_bin})
