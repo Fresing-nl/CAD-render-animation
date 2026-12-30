@@ -33,7 +33,7 @@ task 1000g · claude/wonderful-rubin-p3mzqh · a389f7960017a408ed54ccf592d214468
 
 ## On the train
 
-train 0.2.734 · train/0.2.734 · 8c7289f018df501cd0da77e85958c490094bc9e6 · tasks 0888d · started 30 Dec 10:41
+train 0.2.734 · train/0.2.734 · 8c7289f018df501cd0da77e85958c490094bc9e6 · tasks 0888d · started 30 Dec 10:41 · re-runs 1
 task 0888d · claude/affectionate-franklin-0agikk · 8abc1dea2014fbf8d25bd4832b39c1e13f9b1696 · run 52618794759 · queued 29 Dec 23:54
 
 ## Left the train
