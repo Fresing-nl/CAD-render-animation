@@ -9,12 +9,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0657e · claude/zealous-maxwell-enivmg · 3da862a88c93ebd0d957c5f32d143cb7ebd69e0e · run 52656913430 · queued 30 Dec 03:06
-task 0850a · claude/elegant-hypatia-8rd6o6 · c8e1f4885b2433283828ae23f4579d842346c1b8 · run 52653782406 · no version · queued 30 Dec 03:10
-task 0894e · claude/funny-gates-heschy · 4b335244423619a3287ed8b5a279b36a21b36514 · run 52662985338 · queued 30 Dec 04:05
-task 0843b · claude/stoic-knuth-5iv1sc · ab5fc1b2a951ef96e679b928a07ee3424953a4bb · run 52666860309 · queued 30 Dec 05:14
-task 0925 · claude/eager-edison-kjqjri · 274e1ac83c290afdf1f071272f0bddbd441517cd · run 52668794552 · queued 30 Dec 05:22
-task 0855c · claude/optimistic-gates-46l12j · a1261fe88a4ad6340c7ccc986c7bea4202c50c06 · run 52670506603 · no version · queued 30 Dec 05:26
 task 0904c · claude/practical-ride-yhx22i · 37370491d98d395d7dd2cb5068135cd80d9d84cc · run 52682659487 · queued 30 Dec 06:18
 task 1000g · claude/wonderful-rubin-p3mzqh · a389f7960017a408ed54ccf592d2144685c3a365 · run 52695570303 · queued 30 Dec 08:17
 task 1010 · claude/quirky-pascal-nt81zr · 3fe1ca4e93d041d0b9b3586120b4fce74a048ed3 · run 52681216211 · queued 30 Dec 12:24
@@ -26,6 +20,16 @@ task 0958 · task/0958-body-lamps-and-hatches · 0a99d7d69e9321034aa36ca492716b9
 task 1013b · task/1013b-round-tanks · 873bf1de2a4f87a5d2769619a393d842ccf3a8d2 · run 52679321060 · queued 30 Dec 12:35
 task 0989 · task/0989-places-three · b2603e8b1e84ebc1594b00bc3af84c693e4d6f12 · run 52667803358 · queued 30 Dec 12:52
 task 0987b · task/0987b-queue-keeps-what-was-queued · 252c0848fd6d37da07529bf3d22c3beb939c8d7d · run 52669209052 · queued 30 Dec 12:53
+
+## On the train
+
+train 0.2.736 · train/0.2.736 · 2b0463fea49517266031a7088f60818bb4fba90a · tasks 0657e, 0850a, 0894e, 0843b, 0925, 0855c · started 30 Dec 12:57
+task 0657e · claude/zealous-maxwell-enivmg · 3da862a88c93ebd0d957c5f32d143cb7ebd69e0e · run 52656913430 · queued 30 Dec 03:06
+task 0850a · claude/elegant-hypatia-8rd6o6 · c8e1f4885b2433283828ae23f4579d842346c1b8 · run 52653782406 · no version · queued 30 Dec 03:10
+task 0894e · claude/funny-gates-heschy · 4b335244423619a3287ed8b5a279b36a21b36514 · run 52662985338 · queued 30 Dec 04:05
+task 0843b · claude/stoic-knuth-5iv1sc · ab5fc1b2a951ef96e679b928a07ee3424953a4bb · run 52666860309 · queued 30 Dec 05:14
+task 0925 · claude/eager-edison-kjqjri · 274e1ac83c290afdf1f071272f0bddbd441517cd · run 52668794552 · queued 30 Dec 05:22
+task 0855c · claude/optimistic-gates-46l12j · a1261fe88a4ad6340c7ccc986c7bea4202c50c06 · run 52670506603 · no version · queued 30 Dec 05:26
 
 ## Left the train
 
