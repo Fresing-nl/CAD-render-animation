@@ -78,6 +78,16 @@ def within(parts, limit, drop=()):
     return out
 
 
+def thinned(parts, limit, level: str):
+    """``within`` for a finished shape, at its level: a whole vehicle over its limit takes a little from every piece (``modular.fair``)."""
+    was, M.DETAIL[0] = M.DETAIL[0], level
+    try:
+        with flats_keep():
+            return within(parts, limit)
+    finally:
+        M.DETAIL[0] = was
+
+
 class Look(Bench):
     """``Bench`` with a limit of its own. ``both(ps)`` = also on the other side."""
     def __init__(self, v, limits, zone=0, drop=()):

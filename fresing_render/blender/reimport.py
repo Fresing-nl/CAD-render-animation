@@ -27,7 +27,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
-from ..core import places
+from ..core import places, ral
 from ..core.words import plural
 from . import build, faces, joints, logic, states, tree_maps
 from ..core import units_text as ut
@@ -772,6 +772,67 @@ def _node_obs(prep) -> tuple:
     return obs, root
 
 
+def _keep_unread(scene, prep, old_root) -> None:
+    """Task 0983 (finding 6): parts of the new file the mesher could not read. The old part stays: its mesh stands for
+    the one that is missing, so the pair keeps its object like any unchanged part (it was made an empty and the old
+    shape deleted, reported as "kept"). ``RuntimeError`` when the old shape cannot stay by itself – it is in a
+    sub-assembly made one object, or split into its bodies: the update is refused before anything changed."""
+    from . import merged
+    if not prep.unread:
+        return
+    olds = _model_objects_of(old_root, logic.Tree(scene))
+    old_recs = records(olds)
+    nodes, _root = _node_obs(prep)
+    stuck = set()
+    inside = {build.unscoped(u) for r in old_recs if r.get("merged") for u in merged.member_uids(r["ob"])}
+    into = {k for mem in prep.plan.members.values() for k in mem} if prep.plan is not None else set()
+    had = {build.unscoped(r["uid"] or "") for r in old_recs}
+    for i in prep.unread:
+        uid = build.unscoped(prep.nodes[i]["uid"])
+        if uid in inside or (i in into and uid in had):
+            stuck.add(i)
+    for o, n in match(old_recs, records(nodes)):
+        i = n["ob"].index
+        if i not in prep.unread:
+            continue
+        ob = o["ob"]
+        if o.get("from_bodies") or ob.get("fr_merged"):
+            stuck.add(i)
+        elif ob.type == "MESH" and ob.data is not None and i not in into:
+            prep.mesh_blocks.setdefault(prep.nodes[i]["mesh"], ob.data)
+            if not prep.nodes[i].get("color") and ob.get(build.PROP_COLOR):        # (the colour came from its faces)
+                prep.nodes[i] = dict(prep.nodes[i], color=ral.hex_to_rgb(ob[build.PROP_COLOR]))
+    if stuck:
+        names = sorted({prep.nodes[i]["name"] for i in stuck}, key=str.lower)
+        raise RuntimeError(f"{_some(names)} could not be read from the new file, and the old shape cannot stay on its "
+                           "own: it is part of a sub-assembly made one object, or split into its bodies (Import "
+                           "settings)")
+
+
+def _some(names: list) -> str:
+    return ", ".join(names[:SHOWN]) + (f" … and {len(names) - SHOWN} more" if len(names) > SHOWN else "")
+
+
+def _unread_report(prep, pairs, new_recs) -> tuple:
+    """Task 0983: (the part IDs that could not be read, how many of the pairs they are, notes that name them)."""
+    if not prep.unread:
+        return set(), 0, []
+    name_of = {build.scoped(prep.nodes[i]["uid"], prep.scope): prep.nodes[i]["name"] for i in prep.unread}
+    uids = set(name_of)
+    stayed = [r["ob"].get(build.PROP_UID) for r in new_recs         # (a new copy of it shows the old shape too)
+              if r["ob"].type == "MESH" and r["ob"].get(build.PROP_UID) in uids]
+    empty = [u for u in name_of if u not in set(stayed)]
+    paired = sum(1 for _o, n in pairs if n["kind"] == "part" and n["ob"].get(build.PROP_UID) in uids)
+    notes = []
+    for ids, what in ((stayed, (", the old one stays", ", the old ones stay")),
+                      (empty, (" and is not shown", " and are not shown"))):
+        names = sorted({name_of[u] for u in ids}, key=str.lower)
+        if names:
+            notes.append(f"{plural(len(ids), 'part')} could not be read from the new file{what[len(ids) > 1]}: "
+                         f"{_some(names)}. Update again to try once more")
+    return uids, paired, notes
+
+
 def _keepable(ob_old, node) -> bool:
     """May the old object stand for this node (task 0345)? A part when it keeps its very mesh (the build took it from
     the old revision: same shape, same faces – ``build._same_mesh``), an assembly when both are plain empties. Never a
@@ -1159,6 +1220,8 @@ def _update_model(context, old_root, cache_dir: str, copies: bool = True) -> dic
                              reuse=pool,
                              merge=import_settings.merge_for(cache_dir, import_settings.stored_dict(old_root)),
                              split=split)
+        _keep_unread(scene, prep, old_root)      # task 0983: what could not be read keeps its old shape
+        read = prep
         if keeps_objects(prep, old_root):
             new_root = None                      # task 0345: the objects come once the old ones are paired
         else:                                    # every object new (as before 0345); in the scene once the old
@@ -1171,6 +1234,7 @@ def _update_model(context, old_root, cache_dir: str, copies: bool = True) -> dic
     clock.lap("build new" if new_root is not None else "meshes new")
     st = _State(old_root, new_root, before)
     st.prep = prep
+    st.read = read
     st.clock = clock
     from . import import_settings                # task 0340: the old model's import settings, read while it is there
     st.import_old = import_settings.stored_dict(old_root)
@@ -1214,9 +1278,18 @@ def _update_model(context, old_root, cache_dir: str, copies: bool = True) -> dic
         label = other.get(build.PROP_NAME, other.name)
         keep = [(x.text, x.uid) for x in scene.fresing.report_new], [(x.text, x.uid) for x in scene.fresing.report_missing], \
             [(x.text, x.uid) for x in scene.fresing.report_notes]
-        try:
+        own: list = []                           # task 0983: what the report says of this copy alone (its own
+        try:                                     # joints, labels, welds that lost their part; parts only it had)
             update_model(context, other, cache_dir, copies=False)
             n = f"The copy '{label}' was updated too"
+            said = {text for text, _uid in keep[2]}
+            own = [x.text for x in scene.fresing.report_notes if x.text not in said]
+            for lines, was, word in ((scene.fresing.report_missing, keep[1], "missing"),
+                                     (scene.fresing.report_new, keep[0], "new")):
+                known = {(text, build.unscoped(uid)) for text, uid in was}
+                more = [x.text for x in lines if (x.text, build.unscoped(x.uid)) not in known]
+                if more:
+                    own.append(f"{plural(len(more), 'part')} {word}: {_some(more)}")
         except UpdateFailed as exc:
             n = f"The copy '{label}' could not follow: {exc}"
         s = scene.fresing                        # the report stays the first model's, with a line per copy
@@ -1232,9 +1305,10 @@ def _update_model(context, old_root, cache_dir: str, copies: bool = True) -> dic
         for text, uid in keep[2]:
             line = s.report_notes.add()
             line.text, line.uid = text, uid
-        s.report_notes.add().text = n
+        for n in [n] + [f"Copy '{label}': {line}" for line in own]:
+            s.report_notes.add().text = n
+            out["notes"].append(n)
         s.report_title = title
-        out["notes"].append(n)
     return out
 
 
@@ -1449,8 +1523,7 @@ def _point_set(me) -> np.ndarray:
 
 def changed_line(names: list[str]) -> str:
     """"14 parts changed shape: SHEAVE, STIFFENER … and 8 more – their work is kept"."""
-    shown = ", ".join(names[:SHOWN]) + (f" … and {len(names) - SHOWN} more" if len(names) > SHOWN else "")
-    return (f"{plural(len(names), 'part')} changed shape: {shown} – "
+    return (f"{plural(len(names), 'part')} changed shape: {_some(names)} – "
             + ("its work is kept" if len(names) == 1 else "their work is kept"))
 
 
@@ -1597,6 +1670,9 @@ def _carry_over(context, st) -> dict:
         lap("records")
         pairs = match(old_recs, new_recs)
         pairs += _made_root(old_recs, root_node, pairs)
+        for o, n in pairs:                       # task 0983: could not be read: each keeps its very own old mesh
+            if n["ob"].index in st.prep.unread and n["kind"] == "part" and o["ob"].type == "MESH":
+                n["ob"].data, n["shape"], o["changed"] = o["ob"].data, o["shape"], False
         _same_meshes(pairs, st.prep, nodes)
         keep = _kept(pairs, old_root, root_node)
         st.kept = _Kept(keep.values(), old_root)
@@ -1745,6 +1821,8 @@ def _carry_over(context, st) -> dict:
     new_parts = [r["ob"] for r in new_recs if id(r) not in matched_new and r["kind"] == "part"]
     missing = [(r["ob"].get(build.PROP_NAME, r["ob"].name), r["uid"] or "")
                for r in old_recs if id(r) not in matched_old and r["kind"] == "part"]
+    unread, unread_kept, unread_notes = _unread_report(st.read, pairs, new_recs)      # task 0983
+    new_parts = [ob for ob in new_parts if ob.get(build.PROP_UID) not in unread]
     new_parts, missing, merge_notes = _merge_report(old_recs, new_recs, new_parts, missing)   # task 0341
     if splits or joins:                          # task 0760: the bodies of a split are not new, nor missing back
         btree = logic.Tree(scene)
@@ -1842,6 +1920,8 @@ def _carry_over(context, st) -> dict:
     for name, uid in missing:
         line = s.report_missing.add()
         line.text, line.uid = name, uid
+    for n in unread_notes:                       # task 0983: first, it is what was not done
+        s.report_notes.add().text = n
     for n in notes:
         s.report_notes.add().text = n
     for n in renamed:
@@ -1863,10 +1943,11 @@ def _carry_over(context, st) -> dict:
         line = s.report_notes.add()
         line.text = changed_line([name for name, _uid in changed])
         line.uid = CHANGED + "\n".join(uid for _name, uid in changed)
-    kept = sum(1 for o, _n in pairs if o["kind"] == "part")
+    kept = sum(1 for o, _n in pairs if o["kind"] == "part") - unread_kept
     no_faces = min(left_total, import_settings.LAST_NO_FACES[0]) if left_total else 0      # task 0759
     s.report_title = f"Model updated: {plural(kept, 'part')} kept, {len(new_parts)} new, {len(missing)} missing" + (
+        f", {len(unread)} could not be read" if unread else "") + (
         f", {left_total - no_faces} left out by the import settings" if left_total > no_faces else "") + (
         f", {no_faces} without faces left out" if no_faces else "")
-    return {"kept": kept, "left_out": left_total, "new": len(new_parts), "missing": len(missing), "changed": len(changed), "notes": notes,
-            "root": new_root}
+    return {"kept": kept, "left_out": left_total, "new": len(new_parts), "missing": len(missing),
+            "changed": len(changed), "unread": len(unread), "notes": unread_notes + notes, "root": new_root}

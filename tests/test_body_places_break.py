@@ -254,10 +254,13 @@ def test_older_texts_give_the_same_body(n):
     for node in {q.node for q in m.parts}:
         qs = [q for q in m.parts if q.node == node]
         got[node] = (sum(len(q.T) for q in qs), *np.min([q.V.min(0) for q in qs], 0), *np.max([q.V.max(0) for q in qs], 0))
-    assert got.keys() == parts.keys() and all(got[k][0] == parts[k][0] and np.allclose(got[k][1:], parts[k][1:], atol=2e-3) for k in parts)
+    # (task 0893d drew the bodies in more detail on purpose: the triangles differ, and hinges, locks and frame brackets stand a little further out; places and sizes stay. Its width is counted over the hinges since: the shell, and
+    # with it the doors' hinges, stands 2.55 cm further in, and the grab handle is folded)
+    assert got.keys() == parts.keys() and all(np.allclose(got[k][1:], parts[k][1:], atol=.040) or k == "body" and np.allclose(got[k][1:], parts[k][1:], atol=[.040, .060, .11, .040, .060, .040]) for k in parts)
     assert m.doors.keys() == doors.keys()
     for k, d in m.doors.items():
-        assert np.allclose(d.pivot, doors[k][:3], atol=2e-3) and d.how == doors[k][3] and abs(abs(d.far) - doors[k][4]) < .2
+        x, y, z = doors[k][:3]
+        assert np.allclose(d.pivot, (x, y - np.sign(y) * .0255, z), atol=2e-3) and d.how == doors[k][3] and abs(abs(d.far) - doors[k][4]) < .2
 
 
 def test_random_vehicles_are_as_before():
@@ -308,7 +311,7 @@ def piece(sp):
 HALF = {"box": 1.275, "reefer": 1.3, "furniture": 1.275}
 HIGH = {"box": 2.5, "reefer": 2.65, "furniture": 2.8}
 OF_THINGS = ("SIDE DOOR", "DOOR ", "GRAB", "SLID", "SHUTTER", "SIDE FLAP", "FLAP", "GAS", "WINDOW", "VENT", "WORK LAMP", "LAMP BR", "LADDER", "AWNING", "STEP", "ROOF VENT", "CORNER POST")
-SKIN = {"BOX WALL", "BOX LINING", "BOX WALL INNER", "BOX SIDE RIBS", "BOX FRONT", "ROOF SHEET", "ROOF BOW", "REAR WALL"}
+SKIN = {"BOX WALL", "BOX LINING", "BOX WALL INNER", "BOX SIDE RIBS", "BOX FRONT", "ROOF SHEET", "ROOF LINING", "ROOF BOW", "REAR WALL"}
 
 
 def flat(X, wall, L, h, top):

@@ -8,7 +8,7 @@
 
 # 0999a – The lift's checks count the load that hangs
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for 0858e · **Branch:** `task/0999a-checks-count-the-cable` · **Lead review before merge: yes**
+**Who:** second AI (lead, 29 Dec 23:5x), in the chat of 0982, right after it: the same files · **Model:** GPT-6.3 Astra · High · **Status:** open, after 0982 is built · **Branch:** `task/0999a-checks-count-the-cable`, starts from `task/0982-lifting-no-wrong-green` · **Lead review before merge: yes**
 **Area:** `blender/lifting_path.py`, `lifting_rig.py`, `lifting.py`, `ui_lifting.py`; tests; guide where a sentence changes
 
 1. **Number 2:** the chart adds the hanging cable, the live checks (C1, C10) and the lift path do not: 60.65 t against 12.80 t stands red while C1 stays at 0.45 t and green. One function gives the load at a frame; chart, live rows, path, sheet and plan all ask it. Search every other reader of the load for the same gap and list them in the report.

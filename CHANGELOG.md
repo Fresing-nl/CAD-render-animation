@@ -5,6 +5,161 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.731 – 30 Dec 2026 – The parts list counts pattern copies (task 1000b)
+
+- **Make > Parts list (CSV)…** counts light copies and their mass. Working copies share a row with the original part from the same file. Before and after saving you can see how many parts went in and how many were hidden or outside your selection.
+- **2 Structure** includes light copies in the total at the top.
+
+## 0.2.730 – 30 Dec 2026 – The propellers' water (0838c) · True paint colours, and a better light to start with (0855a) · Driving into the sea: a plainer example (0949b) · Work that can no longer be lost (0983)
+
+### The propellers' water (task 0838c)
+
+- **5 Scene & Render > Vessel at work > Ahead**: every propeller leaves its own stream of white water behind the stern, whiter and longer the harder it pushes. Further back they run together into the wake.
+- **Sideways and Turning**: each thruster's water goes where the thruster points. It slows down, spreads, breaks up into patches and turns milky and fades, no longer one straight band. A current bends it over and carries it away.
+- In a video nothing jumps: a thruster that stops leaves its white water to fade, one that swings round starts a new stream beside the old one. It is right at any frame, without a Build too.
+- The milky water behind a vessel is paler, a grey-green like the North Sea's, no longer a bright turquoise.
+- The foam along a hull is ragged white with holes in it and lies closer to the hull, where it was a smooth grey haze. The two straight white lines beside the wake are loose patches now, on the web 3D page too.
+- The belt of foam round a hull is as wide on a vessel that lies at an angle as on one that lies straight. A boat turned by 45 degrees had a belt up to half as wide again.
+
+### True paint colours, and a better light to start with (task 0855a)
+
+- **Paint comes out in its own colour.** A new project shows the yellow of your CAD file as that yellow; strong colours used to come out pale. It holds for Render image, the Live preview, the render queue, videos, Quick look in Material preview and the 3D page.
+- **Your older projects look exactly as they did.** To change one: **5 Scene & Render > Light > Use the new colours**. Untick it and the old colours are back.
+- A new project starts with the **Product studio**: its main light comes from the camera's side.
+- In a new project, sky, sea, deck and quay in the sun start with **Exposure** at −1, so the sun does not wash the paint out. An Exposure you set yourself stays.
+- The small pictures of the ready-made materials are made again in the new colours.
+
+### Driving into the sea: a plainer example (task 0949b)
+
+- The example of **Into the sea** (test tour, PC check, user guide) is now a plain box on two long tracks with an air pipe that stays above the water and a simple share behind it. The functions are the same.
+
+### Work that can no longer be lost (task 0983)
+
+- **Restore a backup** opens the chosen backup as a check first: one that does not open is refused and your project stays as it was. It is also refused wherever Save is off (read-only, a colleague has the project open, a project from a newer app).
+- **Recover Last Session** and the question after a crash never write work into a project it does not certainly belong to: it opens as a new file and Save asks where. Work that is open and not saved is kept as a backup first, and the message names it.
+- **A colleague saved your project while you had it open?** Your next Save first keeps their version as a backup, marked "before Save". What a Save or a Restore puts aside stays for the kept days and no longer goes after five newer backups.
+- **A full disk**: a save or a backup that could not be written whole is now noticed. The app says NOT SAVED, the project file stays as you saved it last, and "Save changes before closing?" no longer goes on as if it had worked. Your work is kept as a backup in Documents meanwhile.
+- **Work never saved**: another new project's backups no longer push it out, and saving in one window no longer hides the other window's work.
+- **A backup you open straight from its folder** asks where to keep it at its first Save, so it is never cleaned up with your work in it.
+- **A colleague's project** stays safe when Blender left an unfinished save beside it: that file is moved aside and named in the message.
+- **Backups** made in quick succession each get their own name, and the one just made is never the one cleaned up.
+- **Update to new revision…**: a part that could not be read from the new file is named, and the old one stays. The report also says what each copy of the model lost.
+- **Add model from project…** shows what was left out for every scene you bring, not only the last one.
+
+## 0.2.729 – 30 Dec 2026 – Motorways, bridges and interchanges (0629e) · Truck boxes with real hinges, locks and rubbers (0893d) · Passenger trains in full detail, behind the scenes (0905d1) · Picking up a film after an edit (0971) · When a joint cannot make the move (0985)
+
+### Motorways, bridges and interchanges (task 0629e)
+
+- **Surroundings maker, Outdoor, 6 Roads**: **Add road › Motorway** draws a motorway with two lanes each way, hard shoulders and
+  guard rails.
+- A road drawn over a motorway goes on a **bridge** with railings, and the banks rise to it. A crossing of two ordinary roads can be
+  made a bridge too, and back.
+- **Interchange** puts a whole motorway interchange down with two clicks: a **diamond**, a **trumpet** or a **cloverleaf**, with its
+  bridge, slip roads, lines and guard rails. The ground is made larger for it when needed.
+- Drag its middle to move it, pick another shape or speed, and draw your own roads on from its ends. **Country** changes it
+  too: driving on the left in the United Kingdom.
+
+### Truck boxes with real hinges, locks and rubbers (task 0893d)
+
+- **Closed truck bodies** (box, refrigerated, furniture) look right from close by: hinges with pins, lock bars with bearings, cams, keepers and handles, door rubbers, screws and rivets, joints between the wall sheets, cast corners, a gutter along the roof.
+- **Things in a wall** have their own fittings, open and shut: doors, sliding doors on rollers, roller shutters with guides, drum and strap, hatches and flaps with gas springs, windows, vents, lamps, ladders, awnings and steps.
+- **Inside**: a refrigerated body with a flat white roof and a ribbed aluminium floor; elsewhere plywood floor and walls with grain, lashing rails with holes, kick plates, floor rings, lamps, and a cooling unit with fans. Outside: a cooling unit with grille and pipes, a tail lift with arms, cylinders and a real platform.
+- **As wide as it says:** a closed body is 2.55 m wide (refrigerated 2.60 m) over its hinges, locks and holders. The holders of the rear doors and the grab handle beside a door fold flat for the road and come out when the door opens.
+- Trucks you saved keep every choice; only the look changes.
+
+### Passenger trains in full detail, behind the scenes (task 0905d1)
+
+- Behind the scenes: regional, intercity, double-deck and high speed trains, coaches and a sleeping car in full detail, with seats, people and light inside. You can choose them once trains are finished.
+- Behind the scenes: whether a train fits a track now counts how far a long car swings out in a bend, and a car with two cabs on four bogies no longer gets heavier than a vehicle may be.
+- Four bogies at one end of a very heavy wagon now carry the weight of that end, also when the other end stands on its neighbour's bogie.
+
+### Picking up a film after an edit (task 0971)
+
+- The render queue checks camera switches, animation timing, drivers and changes to what a part moves with. It also checks point order, vertex weights, geometry node inputs, unsaved picture edits and scenes used inside the film. If one of these changes, it renders the earlier frames again too.
+- The queue now combines image layers on the processor for CPU renders and on Linux render servers. This keeps a film with a compositor running when the server has no graphics display. The project keeps its compositor setting.
+
+### When a joint cannot make the move (task 0985)
+
+- **Move cylinder** shows the stroke the rod reaches when the joint, the arm or the cylinder stops it short. Switching between **Drives the arm** and **Follows the arm** keeps the same reading on a scaled model.
+- **Build** warns when a four-bar cannot turn through a position between two frames.
+- If the model has different scales along its axes, adding a joint stops with an explanation and leaves the parts in place.
+
+## 0.2.728 – 30 Dec 2026 – Slings, chains and wire ropes look like the real thing (0825b) · A ship crane's checks (0858e) · Truck and trailer together (0884m) · Cargo ships: containers, bulk, oil, gas, general cargo, inland (groundwork) (0890d) · Stop now remembers the render server (0966)
+
+### Slings, chains and wire ropes look like the real thing (task 0825b)
+
+- **8 Lifting plan > Rigging**: a **wire rope** shows its strands and lies in a steel thimble with a pressed ferrule at each
+  end; a **chain** leg starts and ends with a coupling link (two forged halves on a pin), a set of two legs and more has a shortening claw on each leg and
+  a **tag** on its link with the legs and their WLL ("4 x 3.15 t"); a **round sling** shows its folds, sewn joint and label.
+- The same shapes stand in the **Lifting gear window**, under a spreader above slings round a part, and in the gear pictures (made
+  again by themselves).
+- Eyes now lie on the steel they hang on, also when the legs hang nearly straight down: wide web slings (8 t) no longer lie in
+  the link. Lengths, angles and forces stay the same.
+
+### A ship crane's checks (task 0858e)
+
+- **8 Lifting plan > Lift path & checks** has six more rows for a crane that stands on a ship: Chart at sea, Rope lean, Winch speed,
+  Left at the hook, Peak weight and Load's swing. Live for the pose you see, and at the worst moment along the path, for
+  ten minutes of the sea in your scene. For a crane on land nothing changes.
+- What is not entered stays grey, and the row says which field to fill in. New under the crane: **Limits at sea** (how far the hook may
+  move, the dynamic factor, crane and rope give). **Waves, Hs** has a button that takes the wave height of the scene.
+- **Crane use** is no longer green at sea when its chart is for still water or for lower waves.
+- The **clearance** along the path now goes with the rope a winch at sea pays out.
+- A longer check runs in the background: the button shows how far it is, with **Cancel** beside it.
+- The **plan sheet** has a part Ship and winch: the sea, the winch, your limits, how each row came about and what it leaves out. The plan
+  views (PDF and DXF) show the slew range and the no-go areas.
+
+### Truck and trailer together (task 0884m)
+
+- **5 Scene & Render > Vehicles > Add vehicle…**: with a truck on the page, **Add a trailer…** shows all twenty trailers behind it. What does not fit is grey and says why;
+  pick it anyway and the truck gives way where it can, with a line that says what changed.
+- Truck and trailer have a row each: click a name to change that one, **Another…** swaps the trailer, **X** takes it off. **Random** for one of them or for both, with a lock beside each.
+- **Truck's paint on both** lets the paint run on over the trailer.
+- The **bend it needs** is drawn from above, with the size of its tightest circle and the road it takes.
+- **Save as mine…** keeps truck and trailer as one, or only one of them. Ten combinations stand under **Ready-made** and in the Assets window.
+- **Place it** puts both down with one click, coupled. Click either of them and press **Change…** for another trailer, or none.
+- A trailer's choices stand in seven clear groups: Kind, Length and bed, Axles and steering, Front, Things, Load, Condition (and Paint).
+- Repaired: a vehicle put down after the project's first joint was made kept its wheels in the wrong place when its joints were taken off.
+
+### Cargo ships: containers, bulk, oil, gas, general cargo, inland (groundwork) (task 0890d)
+
+- Groundwork for the ships that are coming: seven **cargo ships**, drawn to be seen from close by. Not in the menus yet; the pages follow.
+- **Container ships** from 120 to 400 m: containers in stacks that hang together by owner and port, lashing bridges and rods, or empty. From 290 m the bridge stands forward and the funnel aft.
+- **Bulk carrier** and **general cargo ship**: hatch covers that are shut or open – rolled to the sides or folded up – with grain, coal or ore in the holds. The bulk carrier has cranes with a hook or a grab; they lift and turn, or are drawn at work.
+- **Tanker** and **gas ship**: pipes, valves and hose connections amidships, a walkway, a crane for the hoses, tanks under one long cover or as balls.
+- **Inland ship** from 38 to 135 m: a wheelhouse that goes down for bridges, a car on the roof with its crane, sliding covers, sand, containers or tank pipes; her lamps stand where the Rhine rules want them.
+- Any length in between: a longer ship gets more holds, plates, windows and containers, nothing is stretched. Every rope runs through the middle of its opening, and every crane can lift and turn without touching anything.
+- What a cargo ship carries counts in how she floats and rolls: with ore she is stiff and rolls quickly, with grain slowly, empty in between.
+
+### Stop now remembers the render server (task 0966)
+
+- **Render queue** – When a server is offline, testing another server or changing users keeps the stop waiting
+  for the original server and user.
+
+## 0.2.727 – 29 Dec 2026 – Moving water looks like water (0862c) · Milling checks the spindle’s travel through tool changes (0984b) · Safer 3D pages, STL folders and assembly instructions (0987a)
+
+### Moving water looks like water (task 0862c)
+
+- Water that moves round your parts (5 Scene & Render > Moving water) has a white edge where it breaks, small ripples that are drawn out where it runs fast, and much finer spray that streaks with motion blur.
+- A wheel or leg that goes through soil, sand or mud stirs it up: brown water that clears downstream.
+- A part that stood in the water stays dark and shiny up to there and dries slowly. "Mud and wet parts" under More switches both off.
+- An open pipe pile now holds the river up like a solid one.
+- The water meets rocks, wheels and overhangs where they really are: a wheel no longer lets the river through its dish, and the foam lies right at the stone.
+- "Show what the water sees" under More draws the shapes the water flows round over the 3D view.
+
+### Milling checks the spindle’s travel through tool changes (task 0984b)
+
+- **4 Motion > CNC machine** checks arc peaks, the trip to the changer and the extra height of a longer tool. Small overruns stay visible. A partial travel check says what it missed.
+- Build reads changed subroutines, keeps tool table sizes when comments repeat and handles a zero lift at the first pocket. Full circles work without an end point. Helices respect the third axis speed and inch settings keep rotary feeds in degrees.
+- **Milling > Chips** counts the material swept by the cutter rim along a ramp.
+
+### Safer 3D pages, STL folders and assembly instructions (task 0987a)
+
+- **Hide part names** also keeps part labels, custom group names and Film text out of the web page.
+- The web export leaves an unverified zip alone and tells you which file to send.
+- **One file per part** puts the STLs in a fresh folder each time and names it in the message.
+- The parts list in assembly instructions wraps long part numbers and carries them onto the next sheet when needed.
+
 ## 0.2.726 – 29 Dec 2026 – Safe updates (0973) · Move selected to group counts each part once (0981) · Make toolpath checks the program before writing (0984a)
 
 ### Safe updates (task 0973)

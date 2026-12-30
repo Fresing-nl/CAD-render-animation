@@ -819,6 +819,8 @@ def _fit_parts(root, sp, lib, col, have: dict, was: dict) -> None:
         if ob.parent != on:
             ob.parent = on
             ob.matrix_parent_inverse = Matrix.Identity(4)
+        if build.PROP_CAD_BASIS in ob:                                                  # (else a joint taken off later puts it where the old shape had it)
+            build.set_mat(ob, build.PROP_CAD_BASIS, Matrix.Translation(loc) @ Euler(turn).to_matrix().to_4x4())
         if new or node not in was:
             ob.location, ob.rotation_euler = loc, turn
             continue
