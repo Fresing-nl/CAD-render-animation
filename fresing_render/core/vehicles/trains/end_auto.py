@@ -39,7 +39,7 @@ def coupler(s, v, z, X):
     s.put(M.slab("COUPLER STAY", "chassis", rounded([(X, z - .28), (X + .05, z - .28), (X + .17, z - .115), (X + .17, z - .085), (X, z - .085)], .015, 2), SIDE, -.045, .045, v.pick(.004, 0, 0), seg=1))
     # above: two air pipes with their rubber rings; below: the contacts' box behind a flap, on two rods
     for y, r in ((-.055, .026), (.055, .020)):
-        s.put(tube("AIR PIPE", "zinc", [(-.24, y, z + .175), (-.10, y, z + .205), (-.002, y, z + .205)], r, v.pick(16, 9, 5)), M.turned("AIR RING", "rubber", [(r * .5, -.01), (r * 1.3, -.01), (r * 1.3, .006), (r * .5, .006)], v.pick(18, 10, 6)).moved(_x(), (0, y, z + .205)))
+        s.put(tube("AIR PIPE", "zinc", [(X + .012, y, z + .175), (-.24, y, z + .175), (-.10, y, z + .205), (-.002, y, z + .205)], r, v.pick(16, 9, 5)), M.turned("AIR RING", "rubber", [(r * .5, -.01), (r * 1.3, -.01), (r * 1.3, .006), (r * .5, .006)], v.pick(18, 10, 6)).moved(_x(), (0, y, z + .205)))
     s.put(M.slab("AIR HOLDER", G, rounded([(-.10, z + .165), (.10, z + .165), (.09, z + .245), (-.09, z + .245)], .02, 2), FRONT, -.050, -.018, v.pick(.004, 0, 0), seg=1))
     s.put(M.slab("COUPLER CONTACTS", "chassis", rounded([(-.195, z - .385), (.195, z - .385), (.195, z - .215), (-.195, z - .215)], .022, 3), FRONT, -.260, -.050, v.pick(.005, 0, 0), seg=1),
           M.slab("CONTACTS FLAP", "alu", rounded([(-.180, z - .372), (.180, z - .372), (.180, z - .228), (-.180, z - .228)], .018, 2), FRONT, -.050, -.034, v.pick(.003, 0, 0), seg=1), tube("FLAP HINGE", "zinc", [(-.185, 0, 0), (.185, 0, 0)], .010, v.pick(8, 5, 4)).moved(np.array([[0, -1.0, 0], [1.0, 0, 0], [0, 0, 1.0]]), (-.040, 0, z - .218)))

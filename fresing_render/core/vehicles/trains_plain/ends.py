@@ -42,10 +42,14 @@ def head(w, h, mat="steel", cover=False):
 def bar(v):
     s, z = Bench(v), v.end_z
     s.box("FIXED BAR", "chassis", (-v.reach, 0), (-.06, .06), (z - .06, z + .06), .02)
+    # The draw pocket hangs from the end cross beam.
+    s.box("DRAW POCKET", "chassis", (-v.reach - .085, -v.reach + .025), (-.11, .11),
+          (min(z - .075, v.floor - .16), max(z + .075, v.floor - .08)), .008, 1)
     return s.ready()
 
 
 A = dict(asks=("end_z", "reach"), close=False)
+BAR = dict(asks=("end_z", "reach", "floor"), close=False)
 MODULES = (
     End("screw", "Buffers and screw coupling", buffers(.45), weight=9, kinds=MAIN, joins=("screw",), heads=.45, mass=.55, **A),
     End("screw_wide", "Buffers with wide heads and screw coupling", buffers(.65), weight=2, kinds=MAIN, joins=("screw",), heads=.65, mass=.65, **A),
@@ -56,9 +60,9 @@ MODULES = (
     End("tram", "Tram coupler behind a flap", None, weight=3, kinds=("rail_tram",), joins=("tram",), height=(.45, .6, .5), apart=.03, reach=.05, mass=.1),
     End("knuckle", "American knuckle coupler", head(.36, .34, "castiron"), weight=1, kinds=MAIN, joins=("knuckle",), height=(.80, .876, .838), apart=.08, reach=.55, mass=.6, **A),
     End("sa3", "Russian automatic coupler", head(.40, .36, "castiron"), weight=.3, kinds=MAIN, joins=("sa3",), height=(.98, 1.08, 1.05), apart=.1, reach=.5, mass=.6, **A),
-    End("link", "Link and pin, field railway", bar, weight=.1, kinds=("rail_loco", "rail_wagon"), joins=("link",), height=(.25, .45, .35), apart=.1, reach=.15, mass=.02, **A),
+    End("link", "Link and pin, field railway", bar, weight=.1, kinds=("rail_loco", "rail_wagon"), joins=("link",), height=(.25, .45, .35), apart=.1, reach=.15, mass=.02, **BAR),
     # ---- inside a unit
-    End("bar", "Fixed bar to the next one", bar, weight=1, kinds=ALL, joins=("bar",), height=(.4, 1.1, .8), apart=1.0, reach=.35, mass=.15, **A),
+    End("bar", "Fixed bar to the next one", bar, weight=1, kinds=ALL, joins=("bar",), height=(.4, 1.1, .8), apart=1.0, reach=.35, mass=.15, **BAR),
     End("shared", "On a bogie shared with the next one", None, weight=1, kinds=("rail_wagon", "rail_coach", "rail_metro", "rail_tram"), joins=("joint",), height=(.3, 1.2, .8), apart=1.0, reach=.35, support="shared"),
     End("rests", "Rests on the next one", None, weight=1, kinds=("rail_wagon", "rail_coach", "rail_metro", "rail_tram"), joins=("joint",), height=(.3, 1.2, .8), apart=1.0, reach=.35, support="rests"),
     End("carries", "Carries the next one's end", None, weight=1, kinds=("rail_wagon", "rail_coach", "rail_metro", "rail_tram"), joins=("joint",), height=(.3, 1.2, .8), apart=1.0, reach=.35, support="carries"),
