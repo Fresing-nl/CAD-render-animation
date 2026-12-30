@@ -126,3 +126,15 @@ def test_its_edge_leaves_no_crack():
     ob.to_mesh_clear()
     near = r < 2000.0                                          # (the far edge of the sea is one too)
     assert near.sum() > 50 and np.abs(z[near]).max() < 0.02
+
+
+def test_a_sea_made_again_by_itself_has_them_and_a_creeping_ship_costs_no_points():
+    from fresing_render.blender import surroundings, vessel_work, wake_waves
+    sc = scene(1.0, 12.0)
+    n = len(points()[0])
+    surroundings._rebuild_sea(sc, sc.fresing, sc.fresing.background, surroundings._root(sc))        # (another ocean type, the fine sea)
+    assert sea().modifiers.get(wake_waves.MOD) is not None
+    assert len(points()[0]) == n
+    sc.fresing.weather.vessel_speed = 0.4
+    S.update()
+    assert vessel_work.stored_layout(sc) and len(points()[0]) < n

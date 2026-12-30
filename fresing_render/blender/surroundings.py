@@ -4017,6 +4017,8 @@ def _make_sea(s, col, root, level: float, machine_size: float, kind: str, outlin
             mod.node_group = ng
     _shore().put_on(scene, ob, col, root, {"rows": own + swell_rows, "near": near, "chop": chop, "moving": moving,
                                            "fine": fine, "detailed": detailed})      # task 0842b
+    from . import wake_waves
+    wake_waves.sync(scene)                         # her waves' height, after the sea's own
     wake_fast.sync(scene, moves=False)             # the hollow behind a fast boat, after the waves
     if outline is None:
         for k in ("fr_wake", "fr_wake_flip", "fr_wake_v"):

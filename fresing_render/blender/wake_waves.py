@@ -19,9 +19,10 @@ from ..core import wake as W
 from . import wake
 
 MOD = "Wake waves"
-VERSION = 1
+VERSION = 2
 CUT = (2, 1)                         # how often a face is cut in two each way: in a render, in the 3D view
 FACES = 6.0                          # so many faces a wave at least; half as many: no height at all
+SLOW = 0.8                           # m/s: below it her waves are ripples of some cm; the sea stays as it is
 FIXED = ("Middle X", "Middle Y", "Sign", "Half length", "Half beam", "Current ahead", "Current to port", "Still trail")
 LIVE = {"straight": (VW.PREFIX + "ahead",), "map": tuple(wake.PREFIX + n for n in wake.KEYED)}
 
@@ -94,7 +95,8 @@ def _write(ng, names, m) -> None:
     open_ = b.math("MINIMUM", 0.36, b.math("MULTIPLY_ADD", b.math("SUBTRACT", 1.0, narrow), 1.0, b.math("MULTIPLY", tp, 2.4)))
     near = b.math("LESS_THAN", ad, b.math("ADD", more, b.math("MULTIPLY", b.math("MAXIMUM", xb, 0.0), open_)))
     there = wake._mul(b, near, b.math("GREATER_THAN", b.math("ADD", xb, more), 0.0), b.math("LESS_THAN", share, 2.0),
-                      b.math("LESS_THAN", ad, w["reach"]), b.math("GREATER_THAN", w["U"], 0.3))
+                      b.math("LESS_THAN", ad, w["reach"]), b.math("GREATER_THAN", w["U"], SLOW),
+                      b.math("GREATER_THAN", b.math("ABSOLUTE", knots), W.KELVIN_NOW[0]))
     # (how much height a face can carry goes with it to the finer points)
     mark = b.new("GeometryNodeStoreNamedAttribute", data_type="FLOAT", domain="POINT")
     b.put(mark.inputs["Geometry"], g[0])

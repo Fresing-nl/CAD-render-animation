@@ -19448,6 +19448,7 @@
     "blender/ops_import.py",
     "blender/reimport.py",
     "blender/tour_sets/import.py",
+    "blender/update_losses.py",
     "pccheck/stress.py"
    ],
    "kind": "derived"
@@ -21116,6 +21117,7 @@
     "blender/build.py",
     "blender/lessons/mill.py",
     "blender/props.py",
+    "blender/reimport.py",
     "blender/tour_sets/marks.py",
     "pccheck/lines/milling.py"
    ],
@@ -21145,6 +21147,7 @@
     "blender/tour_sets/finishes.py",
     "blender/tour_sets/flex_drawn.py",
     "blender/ui.py",
+    "blender/update_losses.py",
     "blender/workshop_crane.py",
     "pccheck/lines/looks.py"
    ],
@@ -21188,6 +21191,12 @@
    ],
    "kind": "derived"
   },
+  "fr_her": {
+   "files": [
+    "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
   "fr_hidden": {
    "files": [
     "blender/context_menu.py",
@@ -21195,6 +21204,7 @@
     "blender/lessons/basics.py",
     "blender/logic.py",
     "blender/pattern.py",
+    "blender/reimport.py",
     "blender/review_proposals.py",
     "blender/soil.py",
     "blender/tree.py",
@@ -21627,7 +21637,8 @@
     "blender/lightbake.py",
     "blender/linkages.py",
     "blender/reimport.py",
-    "blender/review_things.py"
+    "blender/review_things.py",
+    "blender/update_losses.py"
    ],
    "kind": "derived",
    "why": "a late id review links go by (task 0776) and a light bake's; without it a link finds its thing by name and asks"
@@ -22474,6 +22485,7 @@
     "blender/merged.py",
     "blender/reimport.py",
     "blender/ui_xviews.py",
+    "blender/update_losses.py",
     "blender/xviews.py"
    ],
    "kind": "derived"
@@ -25890,6 +25902,18 @@
    ],
    "kind": "derived"
   },
+  "fr_waves_tree": {
+   "files": [
+    "blender/wake_waves.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_waves_v": {
+   "files": [
+    "blender/wake_waves.py"
+   ],
+   "kind": "derived"
+  },
   "fr_way": {
    "files": [
     "blender/ocean_floor.py"
@@ -25908,6 +25932,7 @@
   },
   "fr_wcrane_part": {
    "files": [
+    "blender/cameras.py",
     "blender/logic.py",
     "blender/web3d_drawn.py",
     "blender/workshop_crane.py"
@@ -26222,6 +26247,12 @@
    ],
    "kind": "derived"
   },
+  "fr_wk_along": {
+   "files": [
+    "blender/wake.py"
+   ],
+   "kind": "derived"
+  },
   "fr_wk_film": {
    "files": [
     "blender/wake.py"
@@ -26477,6 +26508,12 @@
     "blender/maker_looks.py"
    ],
    "kind": "stamp"
+  },
+  "fr_ww": {
+   "files": [
+    "blender/wake_waves.py"
+   ],
+   "kind": "derived"
   },
   "fr_wx_": {
    "files": [

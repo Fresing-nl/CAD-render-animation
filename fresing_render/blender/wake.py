@@ -54,9 +54,11 @@ ARM_LACE = {"cell": (7.0, 2.2), "speed": 0.12, "level": (0.68, 0.45), "edge": (0
 # task 0838d, round 2: the white of the wake is grain that lies on the water. Its cells: x the vessel's half beam (never less
 # than the first, never more than the last, m); how far they are bent, how much finer the grain is, how soft its edge, how
 # white it is where it is thin … closed, how fast it changes. ``bare``: how much of the wake's own foam the hollow behind the
-# transom has not got yet. ``gaps``: larger holes that tear a band as it gets older: x the cell, how much they take
-FOAM = {"cell": (0.34, 0.30, 1.8), "bend": 0.85, "fine": 3.1, "edge": 0.09, "white": (0.42, 1.0), "speed": 0.10, "bare": 0.85,
-        "gaps": (7.0, 0.55), "crest": 0.12, "level": (0.88, 0.14), "heaps": 0.62, "ship": 0.72}
+# transom has not got yet. ``gaps``: larger holes that tear a band as it gets older: x the cell, how much they take. ``film``:
+# right behind a ship's propellers the water between the foam is whitish too: from … to this cover, how white
+FOAM = {"cell": (0.34, 0.30, 1.3), "bend": 0.85, "fine": 3.1, "edge": 0.09, "white": (0.42, 1.0), "speed": 0.10, "bare": 0.85,
+        "gaps": (7.0, 0.55), "crest": 0.12, "level": (0.88, 0.14), "heaps": 0.62, "ship": 0.72,
+        "film": (0.25, 0.70, 0.62)}
 ROWS = (0.72, 0.2)                   # the rows of breaking waves beside a ship: how much they cover, on which part of a crest
 # … the threads along a ship's side: their cell along, across (x half beam), how thin, how broken
 THREADS = {"cell": (1.8, 0.36), "thin": 0.10, "broken": (0.35, 0.50)}
@@ -497,6 +499,11 @@ class Grain:
         bright = b.math("MULTIPLY_ADD", self.heaps, F["heaps"], b.ramp(cover, 0.1, 0.8, F["white"][0], F["white"][1] - F["heaps"]))
         return _mul(b, on, bright, b.ramp(cover, 0.02, 0.10, 0.0, 1.0))
 
+    def film(self, cover):
+        """The whitish water between a ship's foam right behind her, uneven as smoke."""
+        lo, hi, much = FOAM["film"]
+        return _mul(self.b, self.b.ramp(cover, lo, hi, 0.0, much, smooth=True), self.b.math("MULTIPLY_ADD", self.heaps, 0.7, 0.3))
+
     def threads(self, f, much, hb, t):
         """Thin lines along her side, torn: where a bent noise passes its middle."""
         b, T, m = self.b, THREADS, self.b.math
@@ -572,6 +579,7 @@ def wake_nodes(b, ins: dict, m: dict | None = None, plain: bool = False, fast: b
     else:                                          # the first of the waves beside her break, in short rows
         rows = b.math("MULTIPLY", b.ramp(out["rows"], 0.0, 0.45, 0.0, ROWS[0]), b.ramp(crest(), ROWS[1], 1.0, 0.0, 1.0))
         white, bubbles = grain.white(b.math("MAXIMUM", out["cover"], rows)), out["bubbles"]
+        white = b.math("MAXIMUM", white, grain.film(out["cover"]))
         white = b.math("MAXIMUM", white, grain.threads(last, out["threads"], hull["hb"], t))
     return {"White": white, "Turquoise": _mul(b, bubbles, patch, b.math("MULTIPLY_ADD", streak, 0.5, 0.5)),
             "Calm": _mul(b, out["slick"], streak, far), "Slope X": slope[0], "Slope Y": slope[1]}
