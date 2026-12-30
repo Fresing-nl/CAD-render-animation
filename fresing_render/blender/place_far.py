@@ -32,7 +32,8 @@ PICTURE = "FR far land"
 VERSION = 1                       # of the looks
 KEYS = {"land": "FR far land", "woods": "FR far woods", "trees": "FR far trees", "houses": "FR far houses"}
 SHOWN_COLOURS = {"land": (0.11, 0.15, 0.05), "woods": (0.03, 0.055, 0.017), "water": (0.02, 0.05, 0.07), "fields": (0.15, 0.15, 0.06),
-                 "town": (0.18, 0.165, 0.15), "bare": (0.26, 0.23, 0.18), "snow": (0.80, 0.83, 0.87)}
+                 "town": (0.18, 0.165, 0.15), "bare": (0.26, 0.23, 0.18), "snow": (0.80, 0.83, 0.87),
+                 "haze": (0.36, 0.41, 0.46)}
 WORDS = {"read": "Reading the far land", "ground": "The far hills", "picture": "Their colours", "woods": "Far woods and houses"}
 TIMES: dict = {}
 _JOB: list = [None]

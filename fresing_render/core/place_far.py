@@ -596,7 +596,7 @@ class Land:
         return sum(p.triangles for p in (self.ground, self.woods, self.trees, self.town) if p is not None)
 
 
-SHOWN = ("land", "woods", "water", "fields", "town", "bare", "snow")
+SHOWN = ("land", "woods", "water", "fields", "town", "bare", "snow", "haze")        # (haze: the last ring, which stands up)
 _SHOWN = {TREES: 1, MANGROVE: 1, WATER: 2, CROPS: 3, TOWN: 4, BARE: 5, SNOW: 6}
 
 
@@ -694,8 +694,10 @@ def work_out(source: Source, border: Border, sea: float | None = None, photo: bo
     left -= sum(p.triangles for p in (woods, trees) if p is not None)
     source._check()
     town = _town(source, rays, zero, sea, border.rect, left)
+    shown = table[kd[face[:, 0]]]
+    shown[-RAYS:] = SHOWN.index("haze")
     land = Land(g, woods, trees, town, pic, n, wall, np.stack([corner_u, corner_t], -1).astype(np.float32), float(zero), sea, float(rays.round),
-                table[kd[face[:, 0]]], bool(photo and source.photo and source.photo_used))
+                shown, bool(photo and source.photo and source.photo_used))
     heights_of(land, border)
     return land
 

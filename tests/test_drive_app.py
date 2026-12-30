@@ -334,7 +334,7 @@ def test_every_kind_of_vehicle_drives_the_same_path_and_the_panel_draws_it():
     """Task 0846b's vehicles come into the panel by themselves (``drive_models.kinds``)."""
     from unittest.mock import MagicMock
     from fresing_render.blender import panels, ui_drive
-    kinds = drive_models.kinds()
+    kinds = [k for k in drive_models.kinds() if k != "vessel"]                # (a ship: test_drive_sea.py)
     assert {"glide", "car", "truck"} <= set(kinds)
     for kind in kinds:
         scene, _ = fresh()
