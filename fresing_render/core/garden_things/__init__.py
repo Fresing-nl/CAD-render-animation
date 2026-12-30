@@ -12,7 +12,7 @@ import os
 from . import base
 from .base import COLOURS, LEVELS, LIMITS, LOOKS, Info, Thing, rgb  # noqa: F401  (what callers use)
 
-FOLDERS = ("garden_things", "yard_things")
+FOLDERS = ("garden_things", "yard_things", "street_things")
 NOT_FAMILIES = ("__init__", "base")
 
 
