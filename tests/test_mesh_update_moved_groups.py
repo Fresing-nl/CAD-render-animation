@@ -95,6 +95,20 @@ def test_only_group_b_left_keeps_its_work(tmp_path, move):
     assert [o.name for o in joints.members(sc.fresing.joints["Work joint"])] == [b1.name]
 
 
+def test_the_look_before_knows_group_b_too(tmp_path, monkeypatch):
+    """Task 1000g: "What the update would lose" names nothing the update keeps: the work on B is on the new root."""
+    from fresing_render.blender import reimport, update_losses
+    seen = []
+    real = reimport.update_model
+
+    def look_first(context, root, cache_dir, **kw):
+        seen.append(update_losses.preview(context.scene, root, cache_dir).lines)
+        return real(context, root, cache_dir, **kw)
+    monkeypatch.setattr(reimport, "update_model", look_first)
+    _run(tmp_path, ("B",))
+    assert len(seen) == 1 and not [t for t in seen[0] if t.startswith(("Hidden", "Step"))], seen
+
+
 def test_match_an_own_name_in_a_made_group_pairs_anywhere_once_unique():
     """The name rule on its own: a part named in the file ("b1") inside a made-name group pairs by name 0.1 m away;
     a second "b1" (not unique), a piece number (its own name made) and a part outside a made group do not."""

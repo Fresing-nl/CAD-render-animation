@@ -3,6 +3,7 @@ on the app's own kinds, and what the study's ship could not: wind, holding withi
 standstill to standstill, astern and sideways, what each propeller does, a take that is edited and driven again."""
 
 import math
+import os
 from dataclasses import replace
 
 import numpy as np
@@ -12,6 +13,7 @@ from fresing_render.core import drive as D, drive_fit as F, drive_models as DM, 
 from fresing_render.core import vessel_kinds as VK, vessel_work as VW
 from fresing_render.core.drive_controls import Controls
 
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 KN = V.KNOT
 DRIVEN = [k.key for k in V.drivable()]
 HOLDS = ["PSV", "CLV", "JACKUP"]
@@ -337,8 +339,20 @@ def test_a_take_is_played_as_driven_edited_and_driven_again():
         DM._KINDS.pop("vessel", None)
 
 
-def test_ships_are_not_offered_on_land_yet():
-    assert "vessel" not in DM.kinds()
+def test_the_distance_to_the_line_is_said_only_when_it_shows():
+    m = V.Vessel(VK.BY_KEY["CTV"])
+    assert not [n for n in course(m, [(0, 0), (300, 0)], 4.0).notes if "keeps within" in n]
+    corner = course(m, [(0, 0), (60, 0), (60, 60)], 8.0, Sea((1.0, 0.0)))
+    assert [n for n in corner.notes if "keeps within" in n], corner.notes
+
+
+def test_the_core_alone_offers_no_ships():
+    """Ships join the kinds when the app starts (``blender/drive_sea.py``), and are offered only at sea (test_drive_sea.py)."""
+    import subprocess
+    import sys
+    code = "from fresing_render.core import drive_models as M; print('vessel' in M.kinds())"
+    out = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True, timeout=60)
+    assert out.stdout.strip().endswith("False"), out.stdout + out.stderr
 
 
 # ---- her propellers

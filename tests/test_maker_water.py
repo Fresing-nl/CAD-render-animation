@@ -26,6 +26,7 @@ from fresing_render.core import water as W  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
+PACKAGES = os.path.dirname(np.__path__[0])          # a bare Blender has no manifold3d
 BLENDER = os.path.expanduser("~/blender-5.2.3/blender-5.2.3-linux-x64/blender")
 
 
@@ -430,7 +431,7 @@ def test_real_undo_redo_and_open_in_a_real_blender(tmp_path):
     if not os.path.isfile(BLENDER):
         pytest.skip("no real Blender here")
     r = subprocess.run([BLENDER, "-b", "--factory-startup", "--python", os.path.join(HERE, "water_undo_child.py"),
-                        "--", REPO, str(tmp_path)], capture_output=True, text=True, timeout=400)
+                        "--", REPO, str(tmp_path), PACKAGES], capture_output=True, text=True, timeout=400)
     out = r.stdout + r.stderr
     done = re.search(r"^DONE (\d+) ?(.*)$", out, re.M)
     assert done is not None, out[-3000:]
