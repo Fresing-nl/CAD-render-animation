@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.730"
+__version__ = "0.2.737"
 
 _modules = []
 
@@ -314,6 +314,8 @@ def register():
     maker_map.register()                     # task 0627b: the Map view's drawing and its hook on the terrain
     from .blender import maker_water
     maker_water.register()                   # task 0631b: the water's save / load / undo handlers, its hooks
+    from .blender import maker_falls
+    maker_falls.register()                   # task 0850a: waterfalls, weirs and rapids on the rivers (hooks of the water)
     from .blender import moving_water
     moving_water.register()                  # task 0862b: water that moves round parts, after the water's own handlers
     from .blender import wading
@@ -367,6 +369,8 @@ def register():
     track_ride.register()                    # task 0868a: machines on track sets hook into drives along a path
     from .blender import transporter
     transporter.register()                   # task 0889c: modular transporters do too
+    from .blender import drive_sea
+    drive_sea.register()                     # task 0843b: vessels drive over the sea
     from .blender import review_things
     review_things.register()                 # task 0776: lasting ids given at save, put back after an undo
     from .blender import review_try
@@ -506,6 +510,8 @@ def unregister():
     maker_doors.unregister()
     from .blender import maker_workshop
     maker_workshop.unregister()
+    from .blender import maker_falls
+    maker_falls.unregister()
     from .blender import moving_water, wading
     wading.unregister()
     moving_water.unregister()
@@ -524,6 +530,8 @@ def unregister():
     track_ride.unregister()                  # task 0868a
     from .blender import transporter
     transporter.unregister()                 # task 0889c
+    from .blender import drive_sea
+    drive_sea.unregister()                   # task 0843b
     from .blender import place_fetch
     place_fetch.unregister()                 # task 0863b: a fetch under way ends
     from .blender import vehicle_rig

@@ -2321,13 +2321,13 @@
     "full"
    ],
    "requires": [],
-   "what": "A plain crawler crane at 1 : 150: the window's words, then Make in a program of its own – every piece closed and read back, it slews, lifts and bends with room on its whole way, the hook on a thread, 3MF, STL and the picture sheet written; a new set takes the place of the last one, and leaves it whole while a file of it is open",
+   "what": "A plain crawler crane at 1 : 150: the window's words, the joints tried before Make, then Make in a program of its own – every piece closed and read back, it slews, lifts and bends with room on its whole way, the hook on a thread, 3MF, STL and the picture sheet written; a new set takes the place of the last one, and leaves it whole while a file of it is open",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "view_print_model",
-   "code": "545750ea5644577b"
+   "code": "74d61c9ecd4ab698"
   },
   {
    "id": "motion.lead_motion",
@@ -2738,6 +2738,22 @@
    "code": "005d9ad0a56879f1"
   },
   {
+   "id": "motion.apart_on_the_way",
+   "title": "Take-apart: joints stand still, nothing goes through anything on the way",
+   "since": "0.2.735",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A scissor lift on its mechanism (test model), a Realistic take-apart played 0 -> 100 % and back: no joint moves while the view plays, every piece comes home, Build names no pair; a pin pushed sideways through its bracket is named with the frame by Build and in the window; Starts with: the app fills in the base, another piece picked is the one that stays",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_apart_on_the_way",
+   "code": "e0f43fccb1310680"
+  },
+  {
    "id": "model.update",
    "title": "Model update A → B keeps the work",
    "since": "0.2.0",
@@ -2768,6 +2784,22 @@
    "limit": 0.0,
    "fn": "model_update_keeps",
    "code": "ff1a8664587e38bd"
+  },
+  {
+   "id": "model.update_look",
+   "title": "Model update says first what would be lost, and finds what moved with new names",
+   "since": "0.2.737",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "An invented machine: a unit that moved and whose parts have new names keeps its hidden cover, two equal clamps are asked about, not guessed, and the picked one keeps its joint; the look before changes nothing",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "model_update_look",
+   "code": "2985d4e92a6378d4"
   },
   {
    "id": "model.update_safe",
@@ -3648,6 +3680,22 @@
    "limit": 0.0,
    "fn": "scene_float_hits",
    "code": "b987e4cc75d921f8"
+  },
+  {
+   "id": "scene.drive_ship",
+   "title": "A ship sails the way she is driven, her propellers and wake follow",
+   "since": "0.2.737",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A workboat (test model) sails a line in a bend with a Drive step: Build of the film; she keeps within 0.8 m of the drive, both stern propellers turn, the wake is made for her speed. Then made keys drive her and everything goes back. One small picture (processor, draft): judge a curved white trail behind the boat",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_drive_ship",
+   "code": "ba607074a5939800"
   },
   {
    "id": "scene.wake",
@@ -6800,7 +6848,7 @@
   {
    "id": "scene.rail_tracks",
    "title": "Railway tracks: a main line, a yard, a street across, one more point dragged",
-   "since": "next",
+   "since": "0.2.737",
    "modes": [
     "full"
    ],
@@ -6860,6 +6908,22 @@
    "limit": 0.0,
    "fn": "lifting_sling_table",
    "code": "5d01e96aff4e4b9f"
+  },
+  {
+   "id": "lifting.steel_table",
+   "title": "A company's own chains and wire ropes: a table saved to a folder, the legs given its sizes, hung on the hook",
+   "since": "0.2.736",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0657e: the invented table 'Example Lifting Ltd chains' saved as the table window saves it into a temporary Lifting equipment folder and read from there; the pump skid of test_loads.step on four of its 13 mm grade 10 chains, hung on the AT-40 with the blue tag drawn, the IBC on two of its 10 mm wire ropes; a set of two legs is rated at the tag's number, never above it; a small picture (processor, draft)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_steel_table",
+   "code": "47d114152c2c02fd"
   },
   {
    "id": "looks.words",
@@ -8411,11 +8475,11 @@
    ],
    "what": "The project with the model, its joints and animation saved as a .blend file, then opened again",
    "expected": 5,
-   "shows": "Save and open times of a big project and how big its file gets",
+   "shows": "Save and open times, file size and memory before and after switching to a small project",
    "not_shown": "A slow network drive",
    "limit": 15,
    "fn": "stress_save",
-   "code": "70a7b520e9bde9e7"
+   "code": "492072dc49a24055"
   },
   {
    "id": "stress.backup",
@@ -8809,6 +8873,7 @@
   "lifting_sling_table",
   "lifting_slings_real",
   "lifting_standing",
+  "lifting_steel_table",
   "lifting_truck_cranes",
   "lifting_two_hooks",
   "lifting_user_tests",
@@ -8877,7 +8942,9 @@
   "model_two_copies",
   "model_update",
   "model_update_keeps",
+  "model_update_look",
   "model_update_safe",
+  "motion_apart_on_the_way",
   "motion_cable_lift",
   "motion_doublearm",
   "motion_drawn",
@@ -8985,6 +9052,7 @@
   "scene_blur",
   "scene_camera_names",
   "scene_car_parks",
+  "scene_drive_ship",
   "scene_float",
   "scene_float_hits",
   "scene_format_fit",
@@ -9269,8 +9337,10 @@
    "anim.xview",
    "anim.presets",
    "motion.realistic",
+   "motion.apart_on_the_way",
    "model.update",
    "model.update_keeps",
+   "model.update_look",
    "model.update_safe",
    "model.two_copies",
    "project.reopen",
@@ -9326,6 +9396,7 @@
    "scene.vessel_work",
    "scene.float",
    "scene.float_hits",
+   "scene.drive_ship",
    "scene.wake",
    "scene.hall",
    "scene.bg_workshop",
@@ -9520,6 +9591,7 @@
    "scene.rail_works",
    "app.client_pin",
    "lifting.sling_table",
+   "lifting.steel_table",
    "looks.words",
    "lifting.hooks",
    "lifting.in_hook",
@@ -9931,8 +10003,10 @@
     "anim.xview",
     "anim.presets",
     "motion.realistic",
+    "motion.apart_on_the_way",
     "model.update",
     "model.update_keeps",
+    "model.update_look",
     "model.update_safe",
     "model.two_copies",
     "project.reopen",
@@ -9988,6 +10062,7 @@
     "scene.vessel_work",
     "scene.float",
     "scene.float_hits",
+    "scene.drive_ship",
     "scene.wake",
     "scene.hall",
     "scene.bg_workshop",
@@ -10182,6 +10257,7 @@
     "scene.rail_works",
     "app.client_pin",
     "lifting.sling_table",
+    "lifting.steel_table",
     "looks.words",
     "lifting.hooks",
     "lifting.in_hook",
@@ -10361,6 +10437,7 @@
     "tour.ready_joints",
     "tour.digging_chain_make",
     "tour.mechanism",
+    "tour.lift_apart",
     "tour.ring_lift",
     "tour.swashplate",
     "tour.waycover",
@@ -10434,6 +10511,7 @@
     "tour.lifting_heave",
     "tour.lifting_wrap",
     "tour.lifting_sling_table",
+    "tour.lifting_steel",
     "tour.lifting_wrap_spreader",
     "tour.multi_lift_page",
     "tour.lifting_page",
@@ -10488,9 +10566,11 @@
     "tour.soil",
     "tour.drive_device",
     "tour.soil_hand",
+    "tour.drive_ship",
     "tour.ground_cut",
     "tour.soil_look",
     "tour.test_drive",
+    "tour.drive_ship_live",
     "tour.deep_slot",
     "tour.remove",
     "tour.copy",
@@ -10780,8 +10860,10 @@
    "anim.xview",
    "anim.presets",
    "motion.realistic",
+   "motion.apart_on_the_way",
    "model.update",
    "model.update_keeps",
+   "model.update_look",
    "model.update_safe",
    "model.two_copies",
    "project.reopen",
@@ -10837,6 +10919,7 @@
    "scene.vessel_work",
    "scene.float",
    "scene.float_hits",
+   "scene.drive_ship",
    "scene.wake",
    "scene.hall",
    "scene.bg_workshop",
@@ -11031,6 +11114,7 @@
    "scene.rail_works",
    "app.client_pin",
    "lifting.sling_table",
+   "lifting.steel_table",
    "looks.words",
    "lifting.hooks",
    "lifting.in_hook",

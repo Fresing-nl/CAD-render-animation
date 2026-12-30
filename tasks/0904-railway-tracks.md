@@ -221,3 +221,16 @@ steel), `rail_draw` (works come along), `maker_rails`, `maker_roads.holes` (the 
 - **Not done, on purpose:** a bridge that lifts or turns; a road over a track; the port crane itself; the pit does not cut the user's own model. A bridge's end dragged back into a river's bank leaves
   the track in the air there. Most sizes are estimates.
 - **Model:** Opus · High was right (new geometry). No subagent: the brief asks for none.
+
+---
+
+# 0904f2 – first point, new (owner, 30 Dec, on 0904f; the rest of the brief comes to `main` with 0904f)
+
+"The masts could probably get some more details." Today's masts beside photos of the same kinds, from close by and from 20 m: foot with its concrete, base plate, bolts and earth strap; the lattice's or beam's real pieces with their welds; arm with tubes, clamps, insulators with sheds, ties, pulleys, weights with their guide and guard; number plate, warning sign, bird guard, switches with their rod; rust streaks, zinc, paint. Three levels as in 0885, so that 25 km cost what they cost today. These pictures come first on the page for his OK.
+
+# 0904h – Turnouts, crossings and track as each part of the world has them
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – after 0904d is on `main` · **Area:** data files and pieces beside 0904b's and 0904d's; no new geometry core
+
+Owner, 30 Dec, on 0904d: "now or later more variations for different areas of the world to make them fit in." The country on the page (0904c) decides what a turnout looks like: sleepers, rail foot and fastening, blades and their drive (box beside the track, lever with weight, hand wheel, in the sleeper), heating, signs and lamps at the blades, frog, guard rails, the stones, crossing surfaces. **Start:** Netherlands, Germany, France, United Kingdom, Scandinavia, North America, Japan, plus desert and heavy-haul lines; tram and port track where they differ. A country without its own takes its neighbour's and says so. Each row with its source; a guess says so. Angles and lengths of 0904d stay where no source says otherwise.
+**Page for his OK** (`tasks/OWNER-PAGES.md`): the same turnout and the same crossing in all of them side by side, from 2 m and from 15 m. Then "WAITING FOR YOU:".
