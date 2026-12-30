@@ -162,6 +162,8 @@ def step(fn):
 def s_esc():
     S["overlap"] = bpy.context.preferences.system.use_region_overlap      # put back at the end: Blender saves
     bpy.context.preferences.system.use_region_overlap = False             # changed preferences when it closes
+    p = mod("blender.prefs").get()
+    S["ctrl_click"] = p.knows_ctrl_click if p is not None else False      # (its hint line moves every row under it: ui_test_loops drags one)
     win, _area, region, _sb = ui()
     win.event_simulate(type="ESC", value="PRESS", x=region.x + 300, y=region.y + 300)
     return 0.4
@@ -593,6 +595,9 @@ def s_finish():
     LOG.close()
     shutil.rmtree(S["tmp"], ignore_errors=True)
     bpy.context.preferences.system.use_region_overlap = S.get("overlap", True)
+    p = mod("blender.prefs").get()
+    if p is not None:
+        p.knows_ctrl_click = S.get("ctrl_click", False)
     bpy.ops.wm.quit_blender()
     return None
 

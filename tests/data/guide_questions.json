@@ -474,5 +474,9 @@
  ["make a trencher chain with teeth", ["make-digging-chain"]],
  ["the paint looks pale in the picture", ["true-colours"]],
  ["get the old colours back", ["true-colours"]],
+ ["railway track", ["railway-tracks"]],
+ ["tram in a street", ["railway-tracks"]],
+ ["railway turnout", ["railway-turnouts"]],
+ ["shunting yard", ["railway-yard"]],
  ["steer a ship with the arrow keys", ["drive-ship"]]
 ]
