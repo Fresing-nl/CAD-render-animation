@@ -417,6 +417,7 @@
     "SCREEN": 17,
     "SEQUENCE": 11,
     "SHOW": 3,
+    "TRAIN": 23,
     "VESSEL": 14,
     "WEATHER": 12,
     "XVIEW": 16
@@ -1157,6 +1158,12 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "FLOAT"
+  },
+  "FRAnimBlock.train": {
+   "default": "",
+   "file": "blender/rail_drive.py",
+   "kind": "choice",
+   "type": "STRING"
   },
   "FRAnimBlock.use_from": {
    "default": true,
@@ -14068,6 +14075,39 @@
    "kind": "derived",
    "type": "INT"
   },
+  "FRSceneSettings.train_kind": {
+   "default": "GOODS",
+   "file": "blender/rail_drive.py",
+   "items": {
+    "DOUBLE": 4,
+    "FAST": 5,
+    "GOODS": 0,
+    "GOODS_LONG": 1,
+    "INTERCITY": 3,
+    "LOCO": 6,
+    "REGIONAL": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRSceneSettings.train_wagons": {
+   "default": 6,
+   "file": "blender/rail_drive.py",
+   "kind": "choice",
+   "type": "INT"
+  },
+  "FRSceneSettings.trains": {
+   "file": "blender/rail_drive.py",
+   "kind": "choice",
+   "of": "FRTrain",
+   "type": "COLLECTION"
+  },
+  "FRSceneSettings.trains_index": {
+   "default": 0,
+   "file": "blender/rail_drive.py",
+   "kind": "derived",
+   "type": "INT"
+  },
   "FRSceneSettings.transporters": {
    "file": "blender/transporter_settings.py",
    "kind": "choice",
@@ -16701,6 +16741,112 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "FLOAT"
+  },
+  "FRTrain.cars": {
+   "file": "blender/rail_drive.py",
+   "kind": "choice",
+   "of": "FRTrainCar",
+   "type": "COLLECTION"
+  },
+  "FRTrain.fit": {
+   "default": "",
+   "file": "blender/rail_drive.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRTrain.goal": {
+   "default": -1,
+   "file": "blender/rail_drive.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRTrain.goal_speed": {
+   "default": 0.0,
+   "file": "blender/rail_drive.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRTrain.goal_stops": {
+   "default": false,
+   "file": "blender/rail_drive.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRTrain.goal_wait": {
+   "default": 0.0,
+   "file": "blender/rail_drive.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRTrain.hand": {
+   "default": "",
+   "file": "blender/rail_drive.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRTrain.home": {
+   "default": false,
+   "file": "blender/rail_drive.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRTrain.name": {
+   "default": "Train",
+   "file": "blender/rail_drive.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRTrain.own": {
+   "default": "",
+   "file": "blender/rail_drive.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRTrain.plays": {
+   "default": "TRIP",
+   "file": "blender/rail_drive.py",
+   "items": {
+    "HAND": 1,
+    "TRIP": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRTrain.speed": {
+   "default": 0.0,
+   "file": "blender/rail_drive.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRTrain.sway": {
+   "default": 0.0,
+   "file": "blender/rail_drive.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRTrain.trip": {
+   "default": "",
+   "file": "blender/rail_drive.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRTrain.wait": {
+   "default": 0.0,
+   "file": "blender/rail_drive.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRTrainCar.name": {
+   "default": "",
+   "file": "blender/rail_drive.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRTrainCar.thing": {
+   "file": "blender/rail_drive.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
   },
   "FRTransporter.height": {
    "default": 1.5,
@@ -24956,6 +25102,12 @@
    ],
    "kind": "derived"
   },
+  "fr_train": {
+   "files": [
+    "blender/rail_drive.py"
+   ],
+   "kind": "derived"
+  },
   "fr_transporter_home": {
    "files": [
     "blender/transporter.py"
@@ -25730,6 +25882,7 @@
   },
   "fr_wcrane_part": {
    "files": [
+    "blender/cameras.py",
     "blender/logic.py",
     "blender/web3d_drawn.py",
     "blender/workshop_crane.py"

@@ -61,9 +61,8 @@ def draw(layout, context) -> None:
     col.prop(item, "sway")
     _stop(body, item, unit)
     gap(body)
-    row = body.row(align=True)
-    row.operator("fresing.train_turn", icon="FILE_REFRESH")
-    row.operator("fresing.train_add_step", icon="RENDER_ANIMATION")
+    body.operator("fresing.train_turn", icon="FILE_REFRESH")
+    body.operator("fresing.train_add_step", icon="RENDER_ANIMATION")
     line = T.SAID[0] or (notes[0] if notes else "")
     if line:
         wrap(body, context, line, icon="INFO")
@@ -80,7 +79,7 @@ def _stop(body, item, unit) -> None:
     op.what, op.picked = "DELETE", True
     col = split_props(body)
     col.enabled = g is not None
-    col.prop(item, "goal_speed", text=f"Speed to here ({unit})")
+    col.prop(item, "goal_speed", text=f"To here ({unit})")
     col.prop(item, "goal_wait", text="Stands here (s)")
     col.prop(item, "goal_stops")
 

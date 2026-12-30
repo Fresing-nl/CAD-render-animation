@@ -31,7 +31,6 @@ from ..core import rail_hand as H
 from ..core import rail_keys as K
 from ..core import rail_pose as RP
 from ..core.rail_net import Place
-from ..core.vehicles import consist
 from ..core.words import plural
 from . import build, rails, vehicles
 
@@ -259,6 +258,7 @@ def is_rail(ob) -> bool:
 
 def train_of(scene, item) -> RP.Train:
     """The train as it runs. ValueError in words."""
+    from ..core.vehicles import consist
     obs = cars(scene, item)
     if not obs:
         raise ValueError(f"The vehicles of '{item.name}' are no longer in the scene")
@@ -430,6 +430,7 @@ def add_step(scene, item) -> tuple:
 
 def ready_cars(kind: str, wagons: int) -> list:
     """The vehicles of a ready train."""
+    from ..core.vehicles import consist
     row = next(r for r in READY if r[0] == kind)[3]
     if kind in WAGONS:
         row = (row[0], (row[1][0], max(int(wagons), 1)))
@@ -466,6 +467,7 @@ def settled(w, train, place: Place) -> Place:
 
 def put(scene, cars_: list, place: Place, name: str = ""):
     """A train of these vehicles with its front at ``place`` -> its item. ValueError in words: then nothing was made."""
+    from ..core.vehicles import consist
     w = worked(scene)
     train = R.train_of(consist.write({"fmt": consist.FORMAT, "cars": cars_}))
     place = settled(w, train, place)
@@ -572,19 +574,21 @@ def take(scene, ob, place: Place | None = None):
 
 
 def _take_vehicles(scene, top, place):
+    from ..core.vehicles import consist
     t = mark(top)[0]
     row = sorted((o for o in scene.objects if t and MARK in o and mark(o)[0] == t and is_rail(o)), key=lambda o: mark(o)[1]) if t else [top]
     row = _coupled(row, top)
     if place is None:
         place = _under(scene, row[0], _long(row[0]), mark(row[0])[2])
     mine, out = t or _free_mark(scene), []
+    marks = [mark(o) if t else ("", 0, False, 0) for o in row]
     for i, o in enumerate(row):
         if o.type == "MESH":                               # one mesh (task 0905g): in moving parts from now on
             from . import vehicle_combos
             new = vehicles.add(scene, vehicles.spec(o), name=o.name, parts=True, lights=False)
             vehicle_combos._swap(scene, o, new)
             o = new
-        _t, _i, turned, unit = mark(row[i]) if t else ("", 0, False, 0)
+        _t, _i, turned, unit = marks[i]
         o[MARK] = json.dumps([mine, i, int(turned), unit])
         out.append(o)
     from . import lamps, logic
@@ -1050,6 +1054,75 @@ def cleared(scene) -> None:
             stand(scene, it)
         except (ValueError, IndexError):                   # (its tracks are gone meanwhile: it stays where it is)
             pass
+
+
+# ------------------------------------------------------------------------------------------------- the example
+
+def set_up_test(scene, wagons: int = 3, away: float = 0.0):
+    """For the test tour, the PC check, the guide: a line of 420 m with a yard of three tracks beside it, a goods train that goes into the yard, stands
+    there and comes out again. (item, animation, step). ``away``: how far beside the scene's middle the line lies."""
+    from ..core import rail_make as M
+    from ..core import rail_net as N
+    if not rails.text(scene):
+        net = N.Net("NL", (N.Track("t1", ((-170.0, away), (250.0, away)), use="side"),))
+        net = M.yard(net, "t1", 105.0, 3, 90.0)[0]
+        rails.put(scene, net)
+    w = worked(scene)
+    far = [i for i, t in w.tracks.items() if "/" not in i and i != "t1"][-1]
+    it = put(scene, ready_cars("GOODS", wagons), Place("t1", 98.0, 1))
+    write(scene, it, R.Trip(at=read(it).at, goals=(R.Goal(far, w.tracks[far].length - 12.0, wait=2.0), R.Goal("t1", 60.0))))
+    a, b = add_step(scene, it)
+    return it, a, b
+
+
+def test_check(scene, item, frames: int = 12) -> dict:
+    """A built film looked at: the farthest any wheel stands beside its rail and over it (m), how far the rolling is from the way (rad), the wheels
+    looked at. Measured on the objects Blender moves, against the net's own rails."""
+    from . import animation
+    a = animation.active(scene)
+    b = next(x for x in a.blocks if x.kind == "TRAIN" and x.train == item.name)
+    ride, w, fps = ride_of(scene, item), worked(scene), animation.fps_of(a)
+    tracks = {}
+    for tid in {g[0] for q in ride.stretches if q.move is None for g in q.line.legs}:
+        at = w.tracks[tid].at(np.linspace(0.0, w.tracks[tid].length, int(w.tracks[tid].length / 0.1) + 2))
+        tracks[tid] = (at.left_rail, at.right_rail, w.tracks[tid].apart)
+    nodes, out = _nodes(scene, cars(scene, item)), {"beside": 0.0, "over": 0.0, "rolled": 0.0, "wheels": 0}
+    f0 = animation.frame_of(a, b.start)
+    for f in np.unique(np.linspace(f0, f0 + int(ride.seconds * fps), frames).astype(int)):
+        scene.frame_set(int(f))
+        now = ride.on([(f - f0) / fps])
+        for k, ob in enumerate(cars(scene, item)):
+            v, roll = ride.train.vehicles[k], now.roll(k)
+            radius = {n: r for u in v.unders for n, r in zip(u.sets, u.r)}
+            for n, turned in roll.items():
+                part = nodes[ob.name].get(n)
+                if part is None or n not in radius:
+                    continue
+                M = np.array(part.matrix_world, float)
+                y = M[:3, 1] / np.linalg.norm(M[:3, 1])
+                up = np.array([0.0, 0.0, 1.0]) - y * y[2]
+                up /= np.linalg.norm(up)
+                spin = math.atan2(-float(M[:3, 0] @ up), float(np.cross(y, up) @ M[:3, 0]))
+                out["rolled"] = max(out["rolled"], abs((spin - float(turned[0]) + math.pi) % (2.0 * math.pi) - math.pi))
+                for side in (1.0, -1.0):
+                    best = (9.0, 9.0)
+                    for left, right, apart in tracks.values():
+                        p = M[:3, 3] - radius[n] * up + side * 0.5 * apart * y
+                        for rail in (left, right):
+                            best = min(best, _beside(rail, p))
+                    out["beside"], out["over"], out["wheels"] = max(out["beside"], best[0]), max(out["over"], best[1]), out["wheels"] + 1
+    return out
+
+
+def _beside(rail, p) -> tuple:
+    """(m beside, m over or under) of a place against a line."""
+    i = int(((rail[:, :2] - p[:2]) ** 2).sum(1).argmin())
+    best = (9.0, 9.0)
+    for a, b in ((rail[max(i - 1, 0)], rail[i]), (rail[i], rail[min(i + 1, len(rail) - 1)])):
+        e = b - a
+        c = p - a - min(max(float((p - a) @ e / max(float(e @ e), 1e-12)), 0.0), 1.0) * e
+        best = min(best, (math.hypot(c[0], c[1]), abs(float(c[2]))))
+    return best
 
 
 @bpy.app.handlers.persistent

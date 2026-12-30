@@ -475,5 +475,8 @@
  ["railway track", ["railway-tracks"]],
  ["tram in a street", ["railway-tracks"]],
  ["railway turnout", ["railway-turnouts"]],
- ["shunting yard", ["railway-yard"]]
+ ["shunting yard", ["railway-yard"]],
+ ["let a train drive over the tracks", ["train-send", "trains"]],
+ ["drive a train myself", ["train-live"]],
+ ["my own crane on rails", ["train-own"]]
 ]

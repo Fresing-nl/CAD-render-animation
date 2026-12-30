@@ -201,7 +201,7 @@ class _Click:
             return {"CANCELLED"}
         if context.area != area or context.region != region:       # pressed in a panel: it runs in the view
             with context.temp_override(window=win, area=area, region=region):
-                r = getattr(bpy.ops.fresing, self.bl_idname.partition(".")[2])("INVOKE_DEFAULT")
+                r = getattr(bpy.ops.fresing, type(self).__name__.partition("_OT_")[2])("INVOKE_DEFAULT", True)
             return {"FINISHED"} if "FINISHED" in r else {"CANCELLED"}
         try:
             self.tool = self._tool(context, area, region)

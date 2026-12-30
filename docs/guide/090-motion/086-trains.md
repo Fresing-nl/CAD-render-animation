@@ -1,0 +1,65 @@
+<a id="trains"></a>
+### Trains on tracks
+
+A train goes over your tracks: pick it, click where it goes, and it finds the way through the turnouts. Every bogie follows the rails, every
+wheel turns, and it starts and brakes as heavy as it is. First draw the tracks: [Railway tracks](#railway-tracks).
+
+<img class="panel" src="img/panel_trains.png" alt="Trains on tracks: the ready-made trains, Put it on the track, Send it along the track, the list, Drive it yourself, the speed and the picked stop">
+
+**Put a train on a track**
+
+1. In 4 Motion > **Drive along a path**, open **Trains on tracks**. Pick a **Train** and how many **Wagons** it has.
+2. Press **Put it on the track…** and move the mouse over a track. The outline shows the whole train. **R** turns it round.
+3. Click. The train stands on the rails. When it is too long for the place, it moves along the track until it fits, or the text says why it cannot.
+
+<a id="train-send"></a>
+**Send it, in three clicks**
+
+1. Select the train and press **Send it along the track…**. Without a selection, click the train first.
+2. Click where it goes. The way, its length and its time show before you click. A place the train cannot reach is said in words.
+3. Press **Enter**. The train is in your animation: press **Build & play**.
+
+Click more places before Enter and it stops at each of them. It turns round by itself where the way needs it. **Backspace** takes the last
+click back, **Esc** stops.
+
+<img class="wide" src="img/view_trains.png" alt="A goods train and its way into the yard: yellow dots at the turnouts, a red dot where it ends, a box with metres and seconds">
+
+**Change it in the view**
+
+You need no button first, only the panel open or the train selected.
+
+| Do this | It does |
+|---|---|
+| Press on the green dot and drag | The train starts somewhere else |
+| Press on a stop and drag | The stop moves, also to another track |
+| Press on the line and drag | A new stop there |
+| Click a yellow dot, or turn the wheel over it | The train goes the other way at that turnout |
+| Turn the wheel over a stop | How long it stands there |
+| **X** over a stop | Takes the stop away |
+
+Every change is one Ctrl+Z. Click a stop and the panel shows it: **To here** (its
+speed on the way there; 0 = as fast as the train and the track allow), **Stands here**, and **Stops here**, which you switch off
+when the train only has to pass. The blades of a turnout do not move with the train yet.
+
+<a id="train-live"></a>
+**Drive it yourself**
+
+Press **Drive it yourself…**. **↑** goes, **↓** brakes and goes back, **Space** stops. **←** and **→** set the next turnout ahead; its way
+is drawn on the track. A game controller works too. **Backspace** takes the last 5 s back, **Enter** keeps the drive, **Esc** throws it away.
+Then pick what the film plays: the trip you clicked, or your drive.
+
+A train is heavy: it needs time to get going and a long way to stop. It stops by itself at the end of a track.
+
+<a id="train-own"></a>
+**Your own crane or machine on rails**
+
+Press **Send it along the track…** and click your model instead of a train. It is put on the track under it. Its wheels are found and turn with
+the way; a machine without wheels stands on its length. If the wheels are not the right ones, set them in 4 Motion >
+[On its wheels](#vehicles-on-wheels) first. A crane on its own rails goes the same way: draw a track of the kind **Crane rail**.
+
+<a id="train-step"></a>
+**In the animation**
+
+The **Train** step is as long as the trip, so it has no **Lasts** row: change the speeds or the stops instead, and build again. Two trains that
+would meet are said when you build. **Sway** is how much the bodies rock and nod
+over joints and turnouts; 0 keeps them still.

@@ -277,3 +277,5 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | traffic, cars on the road, traffic jam, parked cars, car park, parking bays | #many-vehicles |
 | why is the sand wet, wet sand, surf, breaking waves, breakers, swash, wash, waves on the shore, waves run up, branding, nat zand, golven op het strand | #beach-waves |
 | lift cables, hoist a cable, cable rack, cable over the machine, quadrant, crane lays a cable, slings on a cable, cable grip, load the machine | #cable-lift |
+| train, goods train, freight train, locomotive, wagons, animate a train, train animation, trein, goederentrein, Zug, Güterzug, bogies turn, set the points, turnout position | #trains |
+| gantry crane on rails, portal crane on rails, rail crane, machine on rails, kraan op rails, Kran auf Schienen | #train-own |

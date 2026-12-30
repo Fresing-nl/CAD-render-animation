@@ -2582,3 +2582,60 @@ def heavy_slot(ctx):
     _memory(ctx)
     return (f"a picture takes {on:.0f} ms with a slot 10 m deep, {plain:.0f} ms with a furrow 1 m deep, {off:.0f} ms without the ground; "
             f"{n} pictures worked out in {made:.1f} s ({made1:.1f} s without the slot)")
+
+
+@line("heavy.train", "Big machine: a goods train of 60 wagons goes 5 km beside it", "next", (H,), requires=("heavy.import",), expected=60,
+      what="Task 0905e2: a curved line of 7 km beside the 3,000-part machine, a goods train of 60 wagons (1 km long) put on it and sent 5 km along; "
+           "Build, then the film played",
+      shows="How long Build takes for a long train, how many keys it makes and what its 430 moving parts cost in a picture. Build may take at most 60 s",
+      not_shown="What the graphics card draws (the check runs without a window)")
+def heavy_train(ctx):
+    import numpy as np
+
+    from ..blender import animation, logic, rail_drive as T, rails
+    from ..core import rail_drive as R
+    from ..core import rail_net as N
+    scene = ctx.scene_of("heavy.import")
+    lo, hi = logic.cached_bounds(scene)
+    wagons, far = (4, 300.0) if small() else (60, 5000.0)
+    first, span = scene.frame_start, (scene.frame_start, scene.frame_end)
+    x = np.arange(0.0, far + 2400.0, 200.0)
+    y = float(hi[1]) + 40.0 + 80.0 * (1.0 - np.cos(x / 700.0))
+    net = N.Net("NL", (N.Track("t1", tuple((float(lo[0]) + float(a), float(b)) for a, b in zip(x, y)), use="main"),))
+    item = a = None
+    try:
+        rails.put(scene, net)
+        t0 = time.perf_counter()
+        item = T.put(scene, T.ready_cars("GOODS", wagons), N.Place("t1", 1300.0 if wagons > 10 else 200.0, 1))
+        put = time.perf_counter() - t0
+        trip = T.read(item)
+        T.write(scene, item, R.Trip(at=trip.at, goals=(R.Goal("t1", trip.at.m + far),)))
+        a, _b = T.add_step(scene, item)
+        t0 = time.perf_counter()
+        said = animation.bake(scene, a)["warnings"]
+        made, keys = time.perf_counter() - t0, T.STATS["keys"]
+        _check(not said, "Build says: " + "; ".join(said))
+        out = []
+        for f in range(first + 100, first + 160):
+            t0 = time.perf_counter()
+            scene.frame_set(f)
+            out.append(1000.0 * (time.perf_counter() - t0))
+        got = T.test_check(scene, item, 2)
+    finally:
+        if a is not None:
+            animation.clear_keys(scene)
+            s = scene.fresing
+            s.animations.remove(next(i for i, q in enumerate(s.animations) if q == a))
+        if item is not None:
+            T.remove(scene, item, vehicles_too=True)
+        rails.put(scene, None)
+        scene.frame_start, scene.frame_end = span
+        scene.frame_set(first)
+        _update()
+    ctx.metric("train put down", put, "s")
+    ctx.metric("Build with the train", made, "s")
+    ctx.metric("a played picture with the train", float(np.median(out)), "ms")
+    _check(got["beside"] < 0.003 and got["over"] < 0.003, f"a wheel stands {1000 * got['beside']:.1f} mm beside its rail")
+    _check(made < 60.0, f"Build took {made:.0f} s")
+    _memory(ctx)
+    return f"{wagons} wagons over {far / 1000:g} km: put down in {put:.1f} s, Build {made:.1f} s with {keys:,} keys, a picture {np.median(out):.0f} ms"

@@ -194,6 +194,26 @@ class Live:
             L.RUN["live"] = None
 
 
+TEST_KEYS = ((0.3, ("LEFT",)), (22.0, ("UP",)), (4.0, ("SPACE",)))      # the turnout ahead to the left, go, stop
+
+
+def test_check(scene, item) -> dict:
+    """The train driven with made keys and thrown away (the test tour, the PC check): m, s, did it take the turnout to the left, ms a tick, how far
+    it stands beside its old place afterwards."""
+    ob = T.cars(scene, item)[0]
+    was = np.array(ob.matrix_world)
+    live = Live(scene, item)
+    try:
+        ticks = L.drive_with(live, TEST_KEYS, 1.0 / 30.0)
+        legs = {str(g[0]).partition("/")[0] for g in live.rec.state.own["line"].legs}
+        got = {"seconds": live.seconds, "metres": live.metres, "branch": len(legs) > 1, "ms": 1000.0 * float(np.median(ticks)), "head": live.head()}
+    finally:
+        live.close()
+    L._update(scene)
+    got["back"] = float(np.abs(np.array(ob.matrix_world) - was).max())
+    return got
+
+
 _O = OL.FRESING_OT_drive_live
 
 

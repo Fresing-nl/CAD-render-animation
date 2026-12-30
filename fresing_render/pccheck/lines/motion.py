@@ -3508,6 +3508,64 @@ def motion_drive_live(ctx):
     return f"{words}; {off * 1000.0:.0f} mm beside the drive at most, {ms:.2f} ms a tick"
 
 
+@line("motion.train", "Trains on tracks: a goods train into a yard and back out, a stop moved, driven with made keys", "next", (F,),
+      what="A made line with a yard of three tracks: a goods train goes over the turnouts into the last one, stands there 2 s and comes out; every "
+           "wheel is measured against the rails and against the way it rolled; a stop dragged to another track; Stop puts it back; made keys drive "
+           "it over the turnout to the left; rendered small close at a bogie (processor, draft): judge the wheels on the rails", order=931.5)
+def motion_train(ctx):
+    import time as _t
+
+    import bpy
+    import numpy as np
+    from mathutils import Matrix, Vector
+
+    from ...blender import animation, cameras, rail_drive as T, rail_drive_view as TV, rail_live, render
+    bpy.ops.wm.read_homefile(use_empty=True)
+    scene = bpy.context.scene
+    t0 = _t.perf_counter()
+    item, a, _b = T.set_up_test(scene)
+    ctx.metric("train.put", _t.perf_counter() - t0, "s")
+    _update()
+    front = T.cars(scene, item)[0]
+    home = np.array(front.matrix_world)
+    t0 = _t.perf_counter()
+    said = animation.bake(scene, a)["warnings"]
+    ctx.metric("train.build", _t.perf_counter() - t0, "s")
+    _check(not said, "Build says: " + "; ".join(said))
+    got = T.test_check(scene, item)
+    _check(got["beside"] < 0.003 and got["over"] < 0.003, f"a wheel stands {1000 * got['beside']:.1f} mm beside and {1000 * got['over']:.1f} mm over its rail")
+    _check(got["rolled"] < 0.02, f"a wheel is turned {got['rolled']:.3f} rad beside the way it rolled")
+    ride, fps = T.ride_of(scene, item), animation.fps_of(a)
+    toe = T.worked(scene).tracks["t1"].at(np.array([105.0])).mid[0]
+    way = np.array([ride.on([t]).body(0)[0][0] for t in np.arange(0.0, 40.0, 0.25)])
+    scene.frame_set(1 + int(0.25 * fps * int(np.linalg.norm(way - toe, axis=1).argmin())))
+    s = scene.fresing
+    _small_output(s)
+    s.use_gpu = False
+    look = Vector(toe) + Vector((5.5, 0.0, 0.7))
+    eye = look + Vector((-2.5, -5.5, 1.0))
+    cam = cameras.add_camera(scene, "FRONT", 35.0, "PC check train")
+    cam.matrix_world = Matrix.LocRotScale(eye, (look - eye).to_track_quat("-Z", "Y"), None)
+    pic = os.path.join(ctx.work, "train.png")
+    render.render_still(scene, s, "draft", filepath=pic)
+    ctx.picture(pic, "train", "The locomotive's bogie on the first turnout (processor, draft)", model_check=False)
+    animation.clear_keys(scene)
+    _update()
+    _check(np.abs(np.array(front.matrix_world) - home).max() < 1e-4, "Stop did not put the train back where it stood")
+    ln = TV.line_of(scene, item, True)
+    w = TV.SOURCE.work(bpy.context, ln)
+    dot = next(d for d in ln.dots if d.id == ("goal", 0))
+    at = T.worked(scene).tracks["t3"].at(np.array([150.0])).mid[0]
+    w.move(dot, tuple(float(c) for c in at))
+    w.keep(bpy.context)
+    _check(T.read(item).goals[0].track == "t3", "the stop did not move to the other track")
+    live = rail_live.test_check(scene, item)
+    ctx.metric("train.tick", live["ms"], "ms")
+    _check(live["metres"] > 5.0 and live["branch"] and live["back"] < 1e-5, f"made keys: {live['metres']:.1f} m, turnout {live['branch']}")
+    return (f"{T.summary(scene, item)}; {got['wheels']} wheels, at most {1000 * got['beside']:.1f} mm beside the rail; by hand {live['metres']:.0f} m, "
+            f"{live['ms']:.1f} ms a tick")
+
+
 SOIL = os.path.join(DATA, "test_soil.step")
 
 

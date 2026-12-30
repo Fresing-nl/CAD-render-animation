@@ -227,6 +227,25 @@ fn(id="motion.wading_cut", order=2329.98, task_ws=('animator', 'builder', 'video
    title="Cut the sea open round a machine: its tracks, its tool and the slot show under water", family="motion",
    panel="FRESING_PT_drive", button="fresing.wading_cut", guide="drive-into-sea-cut", tour=("into_the_sea",),
    pccheck=("motion.wading",), since="0.2.698")
+# task 0905e2: trains on tracks
+fn(id="motion.train", order=2329.65, task_ws=("animator", "builder", "video"), short="Send a train", headline=True,
+   title="A train goes along its tracks in three clicks: it finds the way through the turnouts, its bogies follow the rails, its wheels turn",
+   family="motion", panel="FRESING_PT_drive", fold="trains", button="fresing.train_send", guide="train-send", tour=("train", "train_way"),
+   pccheck=("motion.train",), since="next",
+   manual_estimate=("use", 5400, "key every wagon and bogie along the rails and turn every wheel by hand"))
+fn(id="motion.train_put", order=2329.66, task_ws=('animator', 'builder', 'video'), short="Put a train down",
+   title="Put a train on a track with a click: goods trains, trainsets, a locomotive, with bogies and wheels that turn", family="motion",
+   panel="FRESING_PT_drive", fold="trains", button="fresing.train_put", guide="trains", tour=("train",), pccheck=("motion.train",), since="next")
+fn(id="motion.train_live", order=2329.67, task_ws=('animator', 'builder', 'video'), short="Drive a train", headline=True,
+   title="Drive a train yourself: heavy as it is, with keys or a game controller; left and right set the turnout ahead", family="motion",
+   panel="FRESING_PT_drive", fold="trains", button="fresing.train_live", guide="train-live", tour=("train_live",), pccheck=("motion.train",),
+   since="next")
+fn(id="motion.train_own", order=2329.68, task_ws=('animator', 'builder', 'video'), short="Own on rails",
+   title="Your own crane or machine on rails: its wheels are found and turn with the way", family="motion",
+   panel="FRESING_PT_drive", fold="trains", button="fresing.train_send", guide="train-own", tour=("train_way",), pccheck=("motion.train",), since="next")
+fn(id="motion.train_step", order=2329.69, task_ws=('animator', 'builder', 'video'), short="Train step",
+   title="The Train step: a train on its trip in the animation, as long as its way, its speeds and its stops take", family="motion",
+   panel="FRESING_PT_drive", fold="trains", button="fresing.train_add_step", guide="train-step", tour=("train",), pccheck=("motion.train",), since="next")
 fn(id="motion.drive_device", order=2329.8, task_ws=('animator', 'builder', 'video'), short="Drive controller",
    title="Drive with a game controller: sticks, triggers and buttons beside the arrow keys; which does what in Fresing Settings > "
    "Controllers", family="motion", panel="TOPBAR_MT_fresing", button="fresing.settings", guide="drive-controller",

@@ -122,6 +122,8 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
   ground_cut_panel  the panel 4 Motion > Look into the ground (panel_ground_cut; as "panels", on the invented cable
                 trencher, task 0869b).
   ground_cut    the ground cut open beside it, rendered (render_ground_cut.jpg, task 0869b; as "render").
+  trains_panel   the fold Trains on tracks there, with a train and its trip (panel_trains; as "drive_panel", task 0905e2). The picture in the
+      view (view_trains) is 2_send.png of tools/ui_test_rail_drive.py, cropped.
   drive_panel   the panel 4 Motion > Drive along a path (panel_drive; as "panels", on the test crane, task 0846c).
   trailer_panel   its fold Trailer with a coupled trailer, steered by hand (panel_trailer; as "panels", task 0884c).
   moving_water_panel   5 Scene & Render > Moving water (panel_5_moving_water; as "panels", the pile, rock and wheel in the test
@@ -1571,7 +1573,7 @@ elif MODE == "update":
 
 elif MODE in ("cable_lift_panel", "moving_water_panel", "vehicle_presets_panel", "waycover", "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
               "spools_panel", "tracks_panel", "sea_panel", "vessel_work_panel", "welds_panel", "weld_cad_panel",
-              "second_end_panel", "drive_panel", "trailer_panel", "vehicle_panel", "transporter_panel", "float_panel", "parts_panel", "soil_panel",
+              "second_end_panel", "drive_panel", "trains_panel", "trailer_panel", "vehicle_panel", "transporter_panel", "float_panel", "parts_panel", "soil_panel",
               "wading_panel", "ground_cut_panel"):
     # task 0044: panels that had no picture yet. Each run uses its own generic test model.
     #   waycover: Way covers panel with two covers + the covers in the view (test_waycover_c.step, task 0035)
@@ -1593,7 +1595,7 @@ elif MODE in ("cable_lift_panel", "moving_water_panel", "vehicle_presets_panel",
                 "soil_panel": os.path.join(DATA, "test_soil.step"),
                 "tracks_panel": os.path.join(DATA, "test_tracks.step"),
                 "sea_panel": os.path.join(DATA, "test_sea.step"),
-                "second_end_panel": os.path.join(DATA, "test_lay.step"), "drive_panel": CRANE, "trailer_panel": CRANE, "parts_panel": CRANE,
+                "second_end_panel": os.path.join(DATA, "test_lay.step"), "drive_panel": CRANE, "trains_panel": CRANE, "trailer_panel": CRANE, "parts_panel": CRANE,
                 "vehicle_panel": os.path.join(DATA, "test_truck.step"), "transporter_panel": CRANE,
                 "vehicle_presets_panel": os.path.join(DATA, "test_truck.step"),
                 "wading_panel": os.path.join(DATA, "test_sea_box.step"),
@@ -1929,6 +1931,22 @@ elif MODE in ("cable_lift_panel", "moving_water_panel", "vehicle_presets_panel",
             return 1.0
         step(_drive_setup)
         _grab("panel_drive", [("FRESING_PT_drive", False, True)])
+
+    elif MODE == "trains_panel":
+        # task 0905e2: Trains on tracks in 4 Motion > Drive along a path, a goods train with its trip, a stop picked
+        def _trains_setup():
+            sc = bpy.context.scene
+            tr = mod("blender.rail_drive")
+            with override():
+                item, _a, _b = tr.set_up_test(sc, away=-60.0)
+            tr.pick(sc, item, 0)
+            sc.fresing.train_wagons = 3
+            mod("blender.ui").fold_set("trains", True)
+            sc.fresing.last_message = ""
+            select_only()
+            return 1.0
+        step(_trains_setup)
+        _grab("panel_trains", [("FRESING_PT_drive", False, True)])
 
     elif MODE == "wading_panel":
         # task 0874: the fold "In the sea" under a drive whose way ends in the water

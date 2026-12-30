@@ -49,7 +49,9 @@ class FRESING_PT_drive(_Panel, bpy.types.Panel):
         scene = context.scene
         n = len(DR.items(scene))
         gone = sum(1 for it in DR.items(scene) if DR.thing_of(scene, it) is None)
-        header_status(self.layout, f"{gone} without a thing" if gone else plural(n, "path") if n else "none",
+        t = len(scene.fresing.trains)                      # (task 0905e2: trains on tracks, in the fold below)
+        header_status(self.layout, f"{gone} without a thing" if gone else ", ".join(
+            [plural(k, w) for k, w in ((n, "path"), (t, "train")) if k]) or "none",
                       icon="ERROR" if gone else "NONE", alert=bool(gone))
 
     def draw(self, context):
