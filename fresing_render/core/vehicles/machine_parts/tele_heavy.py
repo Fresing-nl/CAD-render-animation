@@ -34,11 +34,11 @@ def heavy(m, v):
     # ---- the weight behind the wheels: its sides stand back above, the slits of the cooler in its rear
     back = q([(-4.130, .80), (-4.080, 1.10), (-4.150, 1.52), (-4.330, 1.640), (-4.610, 1.620), (-4.700, 1.45), (-4.660, 1.20), (-4.700, .98), (-4.620, .790), (-4.400, .745)])
     half = w - .30 * k
-    S.weight_bar(m, v, back, [.08, .3, .20, .12, .10, .12, .2, .12, .10, .2], half, .20, rnd=.040)
+    S.weight_bar(m, v, back, [.08, .3, .20, .12, .10, .12, .2, .12, .10, .2], half, .20, rnd=.040, holes=[([(q.x(-4.44), hy - v.arm_wide / 2 - .042), (q.x(-3.9), hy - v.arm_wide / 2 - .042), (q.x(-3.9), hy + v.arm_wide / 2 + .042), (q.x(-4.44), hy + v.arm_wide / 2 + .042)], S.TOP, q.z(1.02), 9)])
     if m.near:
         for z, wd in ((1.29, .92), (1.07, .92)):
             m.add(vents((q.x(-4.676 if z > 1.2 else -4.682), 0, q.z(z)), (-1, 0, .0), (0, 1, 0), wd * k, .17 * k, 5))
-        badge(m, (q.x(-4.705), 0, q.z(1.475)), (-1, 0, 0), .10)
+        badge(m, (q.x(-4.696) + .003, 0, q.z(1.475)), (-1, 0, 0), .10)
         m.add(tube("TOW PIN", "zinc", [(q.x(-4.79), 0, q.z(.77)), (q.x(-4.79), 0, q.z(1.04))], .026, 16), *(slab("TOW EYE", "blackpaint", S.rounded([(q.x(-4.60), -.11), (q.x(-4.87), -.11), (q.x(-4.87), .11), (q.x(-4.60), .11)], .055, 5), S.TOP, z, z + .026, .004) for z in (q.z(.80), q.z(.95))))
     S.tail_lamps(m, (q.x(-4.690), half - .22 * k, q.z(1.475)), w=.26, h=.105)
     # ---- the engine's cover

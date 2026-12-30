@@ -597,11 +597,11 @@ def pod(m, v, o, r, sec, sr, plan=None, split=None, grille=None, handle=None, na
         m.add(rbox("HOOD HANDLE", "black", (.13, .012, .046), (x, y + f * .004, z), .010, 2 if m.close else 1), rbox("HOOD HANDLE", "blackpaint", (.085, .012, .016), (x, y + f * .012, z + .006), .004, 1))
 
 
-def weight_bar(m, v, o, r, half, corner=.12, mat="body", rnd=.024, name="COUNTERWEIGHT"):
+def weight_bar(m, v, o, r, half, corner=.12, mat="body", rnd=.024, name="COUNTERWEIGHT", holes=()):
     """The cast weight across the back, behind the rear wheels: its side view, ``half`` its width, round corners."""
     x0, x1 = min(q[0] for q in o), max(q[0] for q in o)
     plan = smooth([(x1 + .01, half), (x0, half), (x0, -half), (x1 + .01, -half)], [.002, corner, corner, .002], .03)
-    _box(m, name, mat, [(smooth(o, r, .02), SIDE, -3, 3, 0), (plan, TOP, 0, 4, 0)], rnd)
+    _box(m, name, mat, [(smooth(o, r, .02), SIDE, -3, 3, 0), (plan, TOP, 0, 4, 0)], rnd, holes=holes)
 
 
 def side_fit(v):

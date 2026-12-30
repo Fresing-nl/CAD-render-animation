@@ -16,6 +16,7 @@ from ._kit import math
 from .forklift_35 import named
 
 LOOK = "telehandler_17"
+WEARS = (LOOK, "tele_turning")          # the looks that have its wheels, axles and lamps
 MOST = {"body": (47000, 13200, 1250), "cab": (45000, 13200, 1300), "wheel": (8000, 2000, 130), "axle": (3400, 420, 30), "outer": (9800, 2900, 200), "inner": (2700, 900, 60), "head": (8200, 2100, 90),
         "carriage": (6800, 1900, 160), "forks": (5400, 1500, 60), "leg": (5200, 1500, 110), "lamp": (1700, 330, 40), "sign": (420, 420, 0)}
 FLOOR = {"close": 160, "near": 60, "light": 24}
@@ -94,8 +95,8 @@ def plan(g) -> Plan:
                 solids=((x(REAR), x(NOSE), .30, .42, .95, False), (-g.wheelbase - r, r, g.width / 2, 0.0, 2 * r, False), (x(-2.33), x(-.62), g.width / 2, 1.1, g.top, False)))
 
 
-def mounts(v) -> dict:
-    T, f = drawn(), Fit(v)
+def mounts(v, f=None) -> dict:
+    T, f = drawn(), f or Fit(v)
     return {"roof_front": Mount(f.one((-.960, T.MID, 2.610)), (0, 0, 1), .42), "roof_rear": Mount(f.one((-2.060, T.MID, 2.645)), (0, 0, 1), .42), "post_rear": Mount(f.one((-2.15, 1.225, 1.30)), (0, 1, 0), .10)}
 
 
@@ -125,10 +126,10 @@ def body(v) -> Model:
 SCREENS = ("WINDSCREEN", "REAR WINDOW", "QUARTER PANE", "SIDE PANE", "WIPER")
 
 
-def place(v, sort="cabin") -> Model:
-    """The cab with its seat, mirrors and door; ``canopy`` = the same without panes and door."""
-    level, f = v.level, Fit(v)
-    ps = named(group("shell", level), but=OF_FRAME) + named(group("inside", level)) + named(group("weight+rest", level), "MIRROR")
+def place(v, sort="cabin", f=None, but=OF_FRAME) -> Model:
+    """The cab with its seat, mirrors and door; ``canopy`` = the same without panes and door. ``f`` = where it stands, ``but`` = what of it stays away."""
+    level, f = v.level, f or Fit(v)
+    ps = named(group("shell", level), but=but) + named(group("inside", level)) + named(group("weight+rest", level), "MIRROR")
     ps = [replace(p, node="steer") if p.name.startswith("STEERING") else p for p in ps]
     doors, panes = {}, group("panes", level)
     if sort == "cabin":
@@ -201,6 +202,8 @@ def axle(v) -> Model:
     if v.near:
         stub = kit.revolve("STEERING PIN", "castiron", [(0, y - PIVOT_IN - .05), (.024, y - PIVOT_IN - .05), (.024, y - .395), (.060, y - .33), (.060, y - .11), (0, y - .09)], v.pick(20, 12, 5), "y")
         out += [stub, stub.mirrored()]
+    if not v.steered:                                                  # its wheels turn with nothing: their hubs are the axle's own
+        out += [q for p in spindle(v).parts for q in (p.moved(t=(0, y, 0)), p.moved(t=(0, y, 0)).mirrored())]
     return Model(out)
 
 

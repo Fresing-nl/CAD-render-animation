@@ -2,8 +2,8 @@
 ``tasks/0836/REFERENCES-f1.md``."""
 from __future__ import annotations
 
-from ..machine_frame import Klass, Machine, Mount, Plan
-from ..machine_parts import telehandler_17
+from ..machine_frame import Klass, Machine
+from ..machine_parts import tele_turning, telehandler_17
 
 
 def n(wheelbase, width, top, face, rear, r, w, hinge, lift, tip, **more):
@@ -16,29 +16,16 @@ def site(width, top, face, lift, front, back):
 
 
 SITE = (Klass("3_5", "3.5 t, 12 m", 3.5, site(2.35, 2.59, 1.62, 12.3, .90, -4.225), 3), Klass("4_14", "4 t, 14 m", 4.0, site(2.35, 2.59, 1.94, 13.8, 1.0, -4.30), 4), Klass("4", "4 t, 17 m", 4.0, site(2.44, 2.69, 1.94, 16.7, 1.0, -4.325), 5))
-TURNING = (Klass("4", "4 t, 16 m", 4.0, n(2.60, 2.35, 2.90, 2.90, -3.50, .56, .40, (-2.85, 2.42), 16.0, 0), 2), Klass("5", "5 t, 25 m", 5.0, n(3.05, 2.48, 3.05, 3.8417, -4.07, .575, .43, (-3.38, 2.52), 25.0, 0), 3))
+def round_(wheelbase, width, top, face, rear, r, w, lift, feet, **more):
+    """One whose upper part turns. ``feet`` = its outriggers' feet apart (their pins); the boom's numbers: ``machine_parts/booms.py``."""
+    boom = dict(bh=.48, bw=.36, bstep=.044, blow=.31, bdown=-2.0, bup=80.0, bnose=.50, bpin=.33, bpz=.70, bhx=.39, bhz=.66, brams=1, bfx=1.60, bfz=-.73, btx=4.10, btz=-.64, br=.085, bneck=.92, btone=0, bpipes=-1)
+    return n(wheelbase, width, top, face, rear, r, w, (0, 0), lift, 0, feet=feet, **{**boom, **more})
 
 
-def turning(g) -> Plan:
-    wb, W, r = g.wheelbase, g.width, g.r1
-    dx = -(wb - BASE["t" + g.id])
-    under = .62 * r + .10
-    ring = (round(-.53 * wb, 3), 0.0, round(2 * r + .06, 3))
-    floor, deck = ring[2] + .12, ring[2] + .72
-    rear = g.rear + dx
-    room = (1.45, .38 * W)
-    seat = (ring[0] + .55, W / 2 - room[1] / 2 - .03)
-    bw = .32 * max(.75, min(1.7, (g.lifts / 4.0) ** .4))
-    y = min(0.0, seat[1] - room[1] / 2 - bw / 2 - .16)
-    mounts = {"back": Mount((rear - .002, 0.0, floor + .30), (-1, 0, 0), W * .22), "hood": Mount((rear + .45, 0.0, deck - .04), (0, 0, 1), W * .30)}
-    xh = seat[0] - room[0] / 2 - .06
-    x0 = rear + .8
-    return Plan(rear, r + .20, under, floor, deck, seat, room, (g.hx + dx, y, g.hz), bw + .02, g.face, ring=ring, legs=((r + .14, r + .52), (-wb - r - .39, -wb - r - .05)), leg_z=under + .16, mounts=mounts,
-                flap=(x0, max(xh - .05, x0 + .3), W * .48, floor + .05, deck - .05), exhaust=(x0 + .15, -.32 * W, deck),
-                solids=((-wb - r, r, W / 2, 0.0, ring[2] - .1, False), (rear, seat[0] + room[0] / 2, W / 2, floor, deck - .1, True), (seat[0] - room[0] / 2, seat[0] + room[0] / 2, W / 2, floor, g.top, True)))
-
-
-BASE = {**{"t" + k.id: k.n["wheelbase"] for k in TURNING}}
+TURNING = (Klass("4", "4.5 t, 16 m", 4.5, round_(2.43, 2.42, 3.04, 2.665, -3.715, .575, .445, 15.7, 3.70, bh=.46, bw=.35, btx=3.70), 2),
+           Klass("5_21", "5 t, 21 m", 5.0, round_(3.05, 2.49, 3.05, 2.67, -4.20, .575, .445, 20.9, 5.14), 3),
+           Klass("5", "5 t, 25 m", 5.0, round_(3.05, 2.49, 3.05, 3.135, -4.70, .575, .445, 24.7, 5.14), 4),
+           Klass("6", "6 t, 30 m", 6.0, round_(3.30, 2.53, 3.12, 3.05, -4.75, .575, .445, 29.8, 5.50, bh=.54, bw=.40, bstep=.046), 3))
 TOOLS = ("forks", "forks_move", "forks_turn", "bucket", "clamp_bale", "bale_spikes", "pipe_grab", "jib", "hook", "winch", "basket", "broom", "plough")
 MODULES = (
     Machine("telehandler", "Telehandler", None, version=2, kind=("telehandler", "Telehandler"), sizes=SITE, plan=telehandler_17.plan, steers=("all", "front", "crab"), tyres=("air", "foam"),
@@ -46,7 +33,8 @@ MODULES = (
             usual={"size": "4", "things": ("beacon", "work_front", "work_rear")}, colour="RAL 5021", about="A forklift with a boom that slides out, for building sites.", often=2.0,
             starts={"site_17m": ("Building site, 4 t, 17 m", dict(size="4", arm_height=16.7, arm_sections="4", legs="fold", tool_long=1.20)), "site_14m": ("Building site, 4 t, 14 m", dict(size="4_14", arm_height=13.8, arm_sections="3", legs="fold", tool_long=1.20)),
                     "site_12m": ("Building site, 3.5 t, 12 m", dict(paint={"scheme": "one", "c1": "RAL 1028"}, size="3_5", arm_height=12.3, arm_sections="3", tool_long=1.20))}),
-    Machine("telehandler_turning", "Telehandler that turns", None, kind=("telehandler", "Telehandler"), sizes=TURNING, plan=turning, steers=("all", "front"), tyres=("air", "foam"), gives=("turns",),
-            has={"body": ("house",), "weight": ("block",), "drive": ("diesel", "electric"), "run": ("four",), "place": ("cabin",), "arm": ("boom",), "coupler": ("", "quick"), "tool": TOOLS, "legs": ("slide",)},
-            usual={"size": "5", "things": ("beacon", "work_front", "mirror_l")}, colour="RAL 3020", about="Its cab and boom turn all the way round on four outriggers.", often=1.0,
-            starts={"rotating_25m": ("Turning, 5 t, 25 m", dict(size="5", arm_height=25.0, tool_long=1.20, things=["beacon", "work_front", "mirror_l"]))}))
+    Machine("telehandler_turning", "Telehandler that turns", None, version=2, kind=("telehandler", "Telehandler"), sizes=TURNING, plan=tele_turning.plan, steers=("all", "front", "crab"), tyres=("air", "foam"), gives=("turns",),
+            has={"body": ("turret",), "drive": ("diesel", "electric"), "run": ("four",), "place": ("cabin",), "arm": ("boom",), "coupler": ("", "quick"), "tool": TOOLS, "legs": ("cross",)},
+            usual={"size": "5", "things": ("beacon", "work_front")}, colour="RAL 3020", about="Its cab and boom turn all the way round on four crossed outriggers.", often=1.0,
+            starts={"rotating_25m": ("Turning, 5 t, 25 m", dict(size="5", arm_height=24.7, tool_long=1.20)), "rotating_21m": ("Turning, 5 t, 21 m", dict(paint={"scheme": "one", "c1": "RAL 2004"}, size="5_21", arm_height=20.9, tool_long=1.20)), "rotating_30m": ("Turning, 6 t, 30 m", dict(paint={"scheme": "one", "c1": "RAL 1003"}, size="6", arm_height=29.8, tool_long=1.20)),
+                    "rotating_16m": ("Turning, 4.5 t, 16 m", dict(paint={"scheme": "one", "c1": "RAL 6018"}, size="4", arm_height=15.7, tool_long=1.20))}))

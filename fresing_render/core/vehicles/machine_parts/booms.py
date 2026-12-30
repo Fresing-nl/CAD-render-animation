@@ -230,7 +230,7 @@ def rig(v, base) -> Rig:
             puts.append(Put("ram_ears", {"r": round(ro, 4), "high": round((abs(zc - z) - h_ / 2), 4), "wide": round(w, 4), "part": 0, "sizes": (0.0, up_)}, node, (xx, y, zc), "arm"))
     lines = []
     g = pipes or -1
-    lines += [hose(f"boom_hose_{k + 1}", "Hose to the boom", base, (base, (x + .16, y + g * (w * .5 + .13 + .03 * k), z - h * .5 - .30 * s)), (-.6, 0, 1), ("boom", (x + .55, y + g * (w * .5 + .13 + .03 * k), z - h * .15)), (-1, 0, 0), .012, 1.10) for k in range(2) if own(v, "bhoses", 1)]
+    lines += [hose(f"boom_hose_{k + 1}", "Hose to the boom", base, (base, (x + (.36 if v.ring else .16), y + g * (w * .5 + .13 + .03 * k), z - h * .5 - .30 * s)), (-.1 if v.ring else -.6, 0, 1), ("boom", (x + .55, y + g * (w * .5 + .13 + .03 * k), z - h * .15)), (-1, 0, 0), .012, 1.10) for k in range(2) if own(v, "bhoses", 1)]
     hy = max(ww / 2 + .035, ww * .4 + .085)
     lines += [hose(f"head_hose_{k + 1}", "Hose to the head", last, (last, (pin[0] - .02 - .10 * q["pin"], y + hy * (1 - 2 * k), pin[2] + max(.34, min(.60, .62 * q["drop"])))), (.3, 0, -1), ("head", (pin[0], y + hy * (1 - 2 * k), pin[2] + .20)), (-.5, 0, 1), .010, 1.10) for k in range(2)]
     moves = [Move("raise", "Boom at", down(v), up(v), "°", .5, down(v)), Move("extend", "Boom out", 0.0, round(out, 2), "m", .05), Move("tip", "Forks tipped up", max(MOVES[2].lo, -math.floor(front - 45.0)), round(back + down(v)), "°", 1.0)]

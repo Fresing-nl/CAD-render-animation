@@ -64,6 +64,7 @@ class Plan:
     flap: tuple = ()                    # the engine's or battery's cover on the side: (x from, x to, y, z from, z to)
     tool_wide: float = 0.0              # how wide what hangs in front may be, 0 = as wide as the machine
     look: str = ""                      # the finished look these places are for ("forklift_35"): the modules that have it draw it, the others are as ever
+    angle: dict = field(default_factory=dict)       # {steer: degrees}: how far this one steers, where that is less than its wheels can
     solids: tuple = ()                  # what a tool may not go into: ((x0, x1, half width – or (half width, ) = outside it: legs –, z0, z1, turns with the upper part), …)
 
 

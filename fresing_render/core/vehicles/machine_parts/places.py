@@ -5,7 +5,7 @@ from ..forklifts import low_seat
 from ..kit import Model
 from ..machines import levers, pane, post, rail
 from ..parts import steering
-from . import forklift_35 as F35, telehandler_17 as T17
+from . import forklift_35 as F35, tele_turning as TT, telehandler_17 as T17
 from ._kit import SIDE, TOP, Bench, Mount, Place, bar, frame_of, math, np, plate, rbox, rounded, tube  # noqa: F401
 
 ASKS = ("seat", "room", "floor", "deck", "top", "width", "under", "tyre_r")
@@ -152,6 +152,8 @@ def cabin(v):
     """A cabin of its own on the floor: posts, panes, a lower panel, a door on the left."""
     if v.look == T17.LOOK:
         return T17.place(v)
+    if v.look == TT.LOOK:
+        return TT.place(v)
     from ..kit import Door
     b = Bench(v)
     x0, x1, w, y = frame_of(v)
@@ -242,8 +244,8 @@ def roofs(v) -> dict:
 
 
 def cabin_mounts(v) -> dict:
-    if v.look == T17.LOOK:
-        return T17.mounts(v)
+    if v.look in T17.WEARS:
+        return (T17 if v.look == T17.LOOK else TT).mounts(v)
     x0, x1, w, y = frame_of(v)
     h = v.top - v.floor
     return {"roof_front": Mount((x1 - .16 * h - .04, y, v.top - .002), (0, 0, 1), w - .06), "roof_rear": Mount((x0 + .10, y, v.top - .002), (0, 0, 1), w - .06),
@@ -251,8 +253,8 @@ def cabin_mounts(v) -> dict:
 
 
 def canopy_mounts(v) -> dict:
-    if v.look == T17.LOOK:
-        return T17.mounts(v)
+    if v.look in T17.WEARS:
+        return (T17 if v.look == T17.LOOK else TT).mounts(v)
     x0, x1, w, y = frame_of(v)
     return {"roof_front": Mount((x1 - .08, y, v.top - .002), (0, 0, 1), w - .06), "roof_rear": Mount((x0 + .08, y, v.top - .002), (0, 0, 1), w - .06)}
 
