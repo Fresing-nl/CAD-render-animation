@@ -134,3 +134,15 @@ def test_a_house_wears_few_materials_and_carries_what_the_looks_read():
     L.put(b.data, (0.5, 3.0, 0.0))                                  # written again in place
     b.data.attributes[BL.HOUSE].data.foreach_get("vector", v)
     assert np.allclose(v[::3], 0.5)
+
+
+def test_a_look_stays_light():
+    """Every noise and cell pattern of a look is 2D: a third axis cost rubble stone a third more render time."""
+    from fresing_render.blender import building_looks as L
+    from fresing_render.core import building_looks as BL
+    for lk in BL.LOOKS:
+        for n in L.material(lk.fits[0], lk.id, "old").node_tree.nodes:
+            if n.type == "TEX_VORONOI":
+                assert n.voronoi_dimensions == "2D", lk.id
+            elif n.type == "TEX_NOISE":
+                assert n.noise_dimensions in ("1D", "2D"), (lk.id, n.name)
