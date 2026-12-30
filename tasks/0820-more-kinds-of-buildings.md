@@ -260,3 +260,37 @@ board and tie distances and the perforation: they are my own choice of usual siz
 - On sandwich panels the corner flashings are anthracite whatever the panels' colour (0621a); a set's hall has them in the
   walls' colour, a hall dressed by hand stays as it was.
 - Nothing here was measured on a graphics card.
+
+## Report – 0820c
+
+**State 30 Dec 2026, 17:00 UTC: built, waits for the owner's OK on the pictures.** Page: https://claude.ai/artifact/AB22cWLZAmhHjLTXP2sBwU
+(private). Still to do after it: the one `[full run]`, the report push, the queue – only when 0863c is on `main` (its commit f3de48c is
+merged into this branch).
+
+**What changed.** From 8 buildings on, a building nobody stands in is one object with its doors drawn in place (`blender/maker_far.py`,
+`core/workshop_far.py`); a machine or crane in it, or "Open the doors", makes it all parts again. One change makes only that building
+again. The lamps: a hall's inside is lit by that hall's lamps only, lamps far from the camera take a cheaper way
+(`blender/maker_lamps.py`). PC check, Heavy: "200 halls on the ground round it". Notes: `tasks/layout/0820c.md`.
+
+**Measured** (4-core web machine, no graphics card; test machine of 3,050 objects + 1 km² ground; `tasks/0820c/measure.py`):
+
+| | before | after |
+| --- | --- | --- |
+| 1 hall: make · change eaves / door / move | 2.6 s · 0.12 / 0.19 / 0.21 s | 3.1 s · 0.14 / 0.18 / 0.21 s |
+| 20 halls: make · change | 22.8 s · 11.9 / 11.6 / 10.9 s | 14.3 s · 0.15 / 0.17 / 0.25 s |
+| 200 halls: make · change | 209 s · 133 / 139 / 127 s | 35 s · 0.21 / 0.32 / 0.37 s |
+| 200 halls: objects (doors too) · file · peak memory | 7,689 · 435 MB · 2,781 MB | 201 · 409 MB · 2,168 MB |
+| 200 halls: turning the view, against machine + ground alone | 1.23 x | 1.04 x |
+| picture 960 x 540: site from above (32 samples) · a hall's front (24) | 220 s · 227 s | 75 s · 66 s |
+| picture inside a hall of 200 (24 samples), two halls | 357 s · 483 s | 23 s · 39 s |
+| one hall alone, inside: time for the same grain | 1 | 0.53 (1.9 x faster), 1 % brighter |
+
+**Aims.** Turning: reached. Inside picture: reached. One change under 0.2 s: **not** at 200 halls (0.2 – 0.4 s); the rest is the ground
+under the hall written again, a look over the whole site and storing the settings; one hall alone takes about 0.2 s already.
+**Same picture:** from outside yes (a Cycles picture of both ways is a test now). **Inside a hall on a big site no: brighter**, two halls
+measured 11 % and 45 %. Checked: with the render's clamp off old and new agree (0.9673 / 0.9679); with it on the old way lost 34 %, the
+new one 4 %. **Left out:** roof steel and lamps taken away where no camera sees in – measured, it saves nothing. Area lamps: noise like the
+new way, but they shine only down.
+
+**Open.** Nothing measured on a graphics card. An old project's looks draw one shade per joined building until its looks are made new.
+**Runs so far:** 1 (52777046853, a plain push: 7 failing tests, all from this change, fixed). Subagents: none. Opus · High: right.
