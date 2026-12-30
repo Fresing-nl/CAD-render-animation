@@ -41,7 +41,7 @@ def front(house) -> Mesh | None:
         a, c = max(x0 + .1, min(a, c) - e), min(x1 - .1, max(a, c) + e)
         gaps.append((a, c))
         foot = wall - (.45 if kind == "door" else .05)
-        n = max(1, round((foot - (y - .06)) / .5)) if house.full else 1
+        n = max(1, round((foot - (y - .06)) / .5)) if house.full and len(doors) < 4 else 1
         for k in range(n):
             ya, yb = y - .06 + (foot - y + .06) * k / n, y - .06 + (foot - y + .06) * (k + 1) / n
             g = .008 if house.full else 0.0
@@ -107,15 +107,16 @@ def iron(m, h, a, b, y, *_ends) -> None:
     m.box(a, b, y, y + .18, -.15, .28, STONE, skip="d")
     for z in (.42, 1.1):
         m.box(a, b, y + .075, y + .105, z, z + .035, look)
-    step = .13 if h.full else .3
+    if not h.full:
+        for y1, p, q in ((y + .08, a, b), (y + .1, b, a)):
+            m.face([(p, y1, .28), (q, y1, .28), (q, y1, 1.26), (p, y1, 1.26)], ("panel", "bars iron black"), [(0, 0), (b - a, 0), (b - a, 1), (0, 1)])
+        return
+    step = .13
     n = max(1, round((b - a - .06) / step))
     for k in range(n + 1):
         x = a + .03 + (b - a - .06) * k / n
-        if h.full:
-            m.box(x - .009, x + .009, y + .081, y + .099, .28, 1.2, look, skip="ud")
-            m.lathe([(.02, 1.2), (0.0, 1.3)], look, (x, y + .09), 4, smooth=False)
-        else:
-            m.box(x - .012, x + .012, y + .08, y + .1, .28, 1.26, look, skip="d")
+        m.box(x - .009, x + .009, y + .081, y + .099, .28, 1.2, look, skip="ud")
+        m.lathe([(.02, 1.2), (0.0, 1.3)], look, (x, y + .09), 4, smooth=False)
 
 
 def timber(m, h, a, b, y, *_ends) -> None:

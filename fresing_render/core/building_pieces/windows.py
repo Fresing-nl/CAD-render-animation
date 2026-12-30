@@ -184,6 +184,8 @@ def window(op) -> None:
         glazing(op)
     else:
         arched(op)
+    if op.word("over") not in ("none", "fanlight"):
+        op.draw("over", op.word("over"))
     if op.word("rail") != "none" and not op.word("balcony", None):
         from .balconies import railing
         op.tag("rail")

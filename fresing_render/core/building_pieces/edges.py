@@ -107,6 +107,15 @@ def e_gutter(sh, c, i, E, ze, left, right, look=GUTTER) -> None:
         sh.sweep(i, [(E, z), (E + .02, z - r), (E + .1, z - r), (E + .125, z), (E, z)], look, left=left, right=right)
 
 
+def _far(sh, i, o, E, zb, zt, left, right, look) -> None:
+    """The board under the eaves as it is seen from far away, while there are triangles for it."""
+    if sh.house.thin < 2:
+        sh.tag("eaves", sh.p.id)
+        prof = [(0.0, zb), (o, zb), (o, zt), (E, zt)]
+        sh.sweep(i, prof, look, left=left, right=right, closed=False)
+        _ends(sh, i, [*prof, (0.0, zt)], left, right, look)
+
+
 def e_box(sh, c, i, E, ze, left, right) -> None:
     """The wide box gutter on boards that a Dutch house of the thirties has."""
     o = max(sh.p.roof.overhang, E + .16)
@@ -117,6 +126,7 @@ def e_box(sh, c, i, E, ze, left, right) -> None:
     zb = zt - h
     c.gutter[i] = (o * .5, zb)
     if not sh.near:
+        _far(sh, i, o, E, zb, zt, left, right, BOARD)
         return
     if left != "mitre" and left > 0:
         left = max(left, .04)
@@ -140,6 +150,7 @@ def e_cornice(sh, c, i, E, ze, left, right) -> None:
     zt = ze + c.lift - .02
     c.gutter[i] = (o * .5, zt - h * .5)
     if not sh.near:
+        _far(sh, i, o, E, zt - h, zt, left, right, TRIM)
         return
     l2, r2 = (left if left == "mitre" else min(left, .06)), (right if right == "mitre" else min(right, .06))
     sh.tag("eaves", sh.p.id)
@@ -157,7 +168,7 @@ def e_brackets(sh, c, i, E, ze, left, right) -> None:
     _ends(sh, i, [(0.0, ze - .04), (e, ze - .04), (e, ze - .004), (0.0, sh.eaves - .002)], left, right, TRIM)
     sh.sweep(i, [(0.0, ze - .34), (.03, ze - .34), (.03, ze - .04), (0.0, ze - .04)], TRIM, left="mitre" if left == "mitre" else 0.0, right="mitre" if right == "mitre" else 0.0)
     L = sh.n[i]
-    k = max(2, round(L / .75))
+    k = max(2, round(L / (.75 if sh.full else 1.5)))
     for j in range(k):
         x = L * (j + .5) / k
         w = .05
@@ -350,7 +361,7 @@ def _corners(sh, i, word, left, right, slot) -> None:
             sh.sweep(i, [(0.0, a), (e, a), (e, b), (0.0, b)], look, n - w if end else None, w if not end else None, left, right)
         if word == "quoins":
             k = max(2, round((z1 - z0) / .3))
-            for j in range(k):
+            for j in range(0 if sh.full else (1 + end) % 2, k, 1 if sh.full else 2):          # from across the street the long ones only
                 put(.42 if (j + end) % 2 else .24, z0 + (z1 - z0) * j / k + .004, z0 + (z1 - z0) * (j + 1) / k - .004, .02)
         elif word == "pilasters":
             put(.45, z0, z1, .05)

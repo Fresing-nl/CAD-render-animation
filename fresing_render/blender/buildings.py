@@ -116,6 +116,15 @@ def _panel(t, mat, field, choice) -> None:
         t.out(t.bsdf(t.mix(line, (.010, .013, .026), (.16, .17, .18)), .12))
         mat.diffuse_color = (.02, .025, .05, 1.0)
         return
+    if choice.startswith("bars"):                                         # upright bars 11 cm apart, nothing between them
+        words = choice.split()[1:]
+        c = _rgb(LK._colour(words, LK.WOOD if words[:1] == ["timber"] else LK.METAL, "black"))
+        u, _v = _uv(t)
+        f = t.m("ABSOLUTE", t.m("SUBTRACT", t.m("FRACT", t.m("DIVIDE", u, .11)), .5))
+        clear = t.n("ShaderNodeBsdfTransparent").outputs[0]
+        t.out(t.mix_shader(t.m("LESS_THAN", f, .085), clear, t.bsdf(c, .5)))
+        mat.diffuse_color = (*c, .4)
+        return
     t.out(t.bsdf((.62, .66, .68), .25))
     mat.diffuse_color = (.62, .66, .68, 1.0)
 
