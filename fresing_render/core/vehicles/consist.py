@@ -35,7 +35,8 @@ class Track:
     axle: Optional[float] = None        # tonnes an axle may weigh
     platform: Optional[float] = None    # the platform's length
     edge: Optional[float] = None        # its height above the rail
-    outline: Optional[tuple] = None     # (width, height) a vehicle may have
+    outline: Optional[tuple] = None     # (width, height) of the room there is, the track in its middle; in a bend a long vehicle takes more of it
+    wider: float = 0.0                  # metres more of it on each side in this bend, where one knows it (a real track has some in tight bends)
     grade: Optional[float] = None       # the steepest climb, metres a kilometre
     wire: Optional[bool] = None         # is there a wire above it
 
@@ -473,6 +474,8 @@ def fits(row: Row, track: Track) -> list:
             w, h = lay.outline(raised=False)
             if w > track.outline[0] + 1e-6:
                 out.append(Say(f"{c.name}: {w:.2f} m wide, this track has room for {track.outline[0]:.2f} m", (c.k,)))
+            elif track.radius is not None and lay.needs(track.radius) > track.outline[0] + 2 * track.wider + 1e-6:
+                out.append(Say(f"{c.name}: {w:.2f} m wide, but in this bend of {track.radius:.0f} m it swings out and needs {lay.needs(track.radius):.2f} m, there is room for {track.outline[0] + 2 * track.wider:.2f} m", (c.k,)))
             if h > track.outline[1] + 1e-6:
                 out.append(Say(f"{c.name}: {h:.2f} m high, this track has room for {track.outline[1]:.2f} m", (c.k,)))
         if track.wire is False and lay.power > 0 and only_wire(lay):

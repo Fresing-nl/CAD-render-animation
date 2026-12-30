@@ -1072,7 +1072,7 @@ def _in_hook(held) -> dict:
     return {"how": held.plan.how, "drop": held.plan.drop}
 
 
-UNIT_ROW = ("Only a heavy link on land: how much it softens the motion is worked out with a ship – not checked.")
+UNIT_ROW = ("Counted as a heavy link: how the load moves under it, on land or on a ship, is not worked out – not checked.")
 
 
 def _unit_rows(held) -> list:
@@ -1852,7 +1852,7 @@ def _mat(kind: str, colour: str = ""):
         if kind == "chain":
             return materials.ensure_material("Chain sling", "steel_raw", "")
         if kind == "wire":
-            return materials.ensure_material("Wire rope sling", "galvanized", "")
+            return materials.ensure_material("Wire rope sling", "wire_rope_galv", "")
         if kind in ("round", "web"):
             hexv = SS.screen_hex(colour) or SS.NAMES["blue"]
             word = "Web sling" if kind == "web" else "Round sling"

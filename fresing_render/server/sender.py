@@ -11,6 +11,7 @@ everything is here. It can be ended and started again on the same folder at any 
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import sys
@@ -109,30 +110,54 @@ def left_file(state: str) -> str:
     return os.path.join(os.path.dirname(os.path.abspath(state)), LEFT)
 
 
-def note_left(path: str, rid) -> None:
-    if P.is_id(rid):
-        rows = [r for r in read_json(path, []) or [] if r != rid]
-        write_json(path, (rows + [rid])[-50:])
+def destination(server, hello: dict) -> str:
+    """Identify the account even after a new key. Keep addresses, names and keys out of the run folder."""
+    user = hello.get("user")
+    if not P.is_user(user):
+        raise Refused("The render server did not give a user name")
+    return hashlib.sha256(json.dumps([server.host.lower(), server.port, user]).encode()).hexdigest()
+
+
+def edit_left(path: str, change) -> bool:
+    """The app and several senders can change the same list. Never hold the lock over a server call."""
+    try:
+        lock = qs._lock(path)
+        if not lock:
+            return False
+        try:
+            rows = read_json(path, None) if os.path.exists(path) else []
+            return isinstance(rows, list) and write_json(path, change(rows))
+        finally:
+            os.remove(lock)
+    except OSError:
+        return False
+
+
+def note_left(path: str, note: dict) -> bool:
+    rid, target = note.get("id"), note.get("destination")
+    if not P.is_id(rid) or not P.is_sha(target):
+        return False
+    row = {"id": rid, "destination": target}
+    return edit_left(path, lambda rows: rows if row in rows else rows + [row])
 
 
 def leave(qdir: str, state: str) -> bool:
-    """For the app, when it ends this program at once (Stop now a second time, task 0937): the server is told at the next
-    contact to stop the run. True: there is a run to stop."""
-    note = read_json(os.path.join(qdir, RUN), {}) or {}
-    note_left(left_file(state), note.get("id"))
-    return P.is_id(note.get("id"))
+    """Stop now a second time. Settings may already point elsewhere, so use the sender's saved destination."""
+    return note_left(left_file(state), read_json(os.path.join(qdir, RUN), {}) or {})
 
 
-def stop_left(server, path: str) -> None:
-    rows = read_json(path, []) or []
-    for rid in rows:
-        if P.is_id(rid):
+def stop_left(server, path: str, target: str) -> None:
+    # Old bare ids have no known owner. Never guess which account they belong to.
+    done = []
+    for row in read_json(path, []) or []:
+        if isinstance(row, dict) and row.get("destination") == target and P.is_id(row.get("id")):
             try:
-                server.ask("POST", f"/runs/{rid}/stop_now")
+                server.ask("POST", f"/runs/{row['id']}/stop_now")
             except Gone:
                 pass
-    if rows:
-        write_json(path, [r for r in read_json(path, []) or [] if r not in rows])
+            done.append(row)
+    if done:
+        edit_left(path, lambda rows: [r for r in rows if r not in done])
 
 
 class Sender:
@@ -323,7 +348,7 @@ class Sender:
                 out[base] = (folder, [P.FINGERPRINT, *names])
         return out
 
-    def send(self) -> bool:
+    def send(self, target: str) -> bool:
         """Everything the server needs, and the start of the run. False: no job is left to render."""
         t0 = time.time()
         self.say("Asking the server")
@@ -336,7 +361,7 @@ class Sender:
         if not m["jobs"]:
             return False
         m["id"] = os.urandom(16).hex()
-        self.note = {"id": m["id"], "started": False, "got": {}, "folders": self.folders}
+        self.note = {"id": m["id"], "destination": target, "started": False, "got": {}, "folders": self.folders}
         self.save_note()                                 # before the server knows it: never a run nobody knows
         sent = 0
         for _ in range(5):                               # (a part can get lost there between the two questions)
@@ -657,7 +682,7 @@ class Sender:
 
     def leave(self) -> None:
         """The server does not answer and this run is given up here: it is told so at the next contact."""
-        note_left(self.left_file, self.note.get("id"))
+        note_left(self.left_file, self.note)
 
     def not_deleted(self) -> None:
         """Everything is here, but the server could not delete all of its own copy: said, it goes on trying."""
@@ -696,7 +721,10 @@ class Sender:
             if self.refused:
                 raise self.refused
             awake(True)
-            stop_left(self.server, self.left_file)
+            target = destination(self.server, self.server.ask("GET", "/hello"))
+            stop_left(self.server, self.left_file, target)
+            if self.note.get("destination", target) != target:
+                raise Refused("This render belongs to another server or user")
             if self.note.get("id"):                      # this program was ended before; the run went on without it
                 try:
                     self.server.ask("GET", f"/runs/{self.note['id']}?since=0")
@@ -706,7 +734,7 @@ class Sender:
                         raise Refused("The server does not have this render any more. The frames that are here stay – "
                                       f"{qw.AGAIN} goes on where it stopped") from exc
                     self.note = {}
-            if not self.note.get("id") and not self.send():
+            if not self.note.get("id") and not self.send(target):
                 return
             awake(False)
             self.follow()
@@ -738,7 +766,7 @@ def hello(state: str) -> int:
         server = Server(read_json(state, {}) or {}, give_up=lambda: time.time() - start > 5.0)
         out = server.ask("GET", "/hello", wait=10)
         try:
-            stop_left(server, left_file(state))
+            stop_left(server, left_file(state), destination(server, out))
         except (Refused, OSError):
             pass
     except Away:
