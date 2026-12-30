@@ -28,6 +28,7 @@ NAME = "FR web around"
 FAR = 3                              # the plants' far form (``maker_scatter`` sources: detailed, light, view, far)
 QUIET = ("photo_dome", "photo_ground", "sea", "root")
 GROUND_KIND = "GROUND"
+FALL_TRIS = {"rock": 15000, "water": 30000}      # a fall on the page (one 2 m fall in the app is 420,000: over the page's limit)
 
 
 def _sur():
@@ -37,6 +38,11 @@ def _sur():
 
 def _tris(me) -> int:
     return max(len(me.loops) - 2 * len(me.polygons), 0)
+
+
+def _fall_tris(ob) -> int:
+    from . import maker_falls
+    return min(_tris(ob.data), FALL_TRIS.get(str(ob[maker_falls.TAG]).rsplit("/", 1)[1], 10 ** 9))
 
 
 def _shown(ob) -> bool:
@@ -143,7 +149,8 @@ def cost_of(scene, src: dict, tick: str) -> dict:
     g = src["ground"]
     plain = [ob for ob in g["objects"] if not _is_floor(ob)] + g["water"] + g["falls"]
     tiles = len(g["terrain"])
-    tris = sum(_tris(ob.data) for ob in g["objects"] + g["water"] + g["falls"] + g["roads"]) + _tile_step(tiles)[1] * tiles
+    tris = sum(_tris(ob.data) for ob in g["objects"] + g["water"] + g["roads"]) + _tile_step(tiles)[1] * tiles \
+        + sum(_fall_tris(ob) for ob in g["falls"])
     sheets = sum(1 for ob in g["objects"] if _is_floor(ob)) + bool(tiles) + bool(g["roads"])
     plants = _plant_count(scene, g["plants"])
     return core.cost(tris + plants, _looks(plain) + (6 if plants else 0), sheets, size)
@@ -357,7 +364,7 @@ class Around:
                 new = self._object(me)
                 new.matrix_world = ob.matrix_world
                 _copy_props(ob, new)
-                new[role] = ob[role]
+                new[role] = ob.get(role, "")
                 plain[plain.index(ob)] = new
         self.items += [(ob, self._part(ob)) for ob in plain]
         self.floor = bool(floors or terrain or any(ob.get(role) == "floor" for ob in plain))
@@ -376,21 +383,21 @@ class Around:
 
     def _falls(self, obs: list) -> list:
         """Waterfalls, weirs and rapids as they are at the project's frame (task 0850b): rock, wall and gate as they stand,
-        the water's shape at that moment in three looks – the river's own, water with air in it, foam. Its drops and mist
-        are left out: they only are something while they move."""
+        the water's shape at that moment in four looks – the river's own, water with a little and with
+        much air in it, foam. Its drops and mist are left out: they only are something while they move. Rock and water in at most ``FALL_TRIS`` triangles."""
         from . import maker_falls, maker_water
         rivers = maker_water.objects(self.scene)
         of = {p.choice.id: rivers.get(p.fall.river) for p in maker_falls.places(self.scene) if p.choice is not None}
         dg = bpy.context.evaluated_depsgraph_get()
-        out, air, foam = [], None, None
+        out, whiter = [], []
         for ob in obs:
             cid, part = str(ob[maker_falls.TAG]).rsplit("/", 1)
             river = of.get(cid)
             if part != "water" or river is None or not len(river.data.materials):
-                out.append(ob)
+                out.append(self._lighter(ob, _fall_tris(ob)))
                 continue
-            if air is None:
-                air, foam = self._plain_material((0.30, 0.40, 0.38)), self._plain_material((0.78, 0.81, 0.82))
+            if not whiter:
+                whiter = [self._plain_material(c) for c in ((0.09, 0.125, 0.115), (0.24, 0.31, 0.29), (0.78, 0.81, 0.82))]
             me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg), depsgraph=dg)
             new = self._object(me)
             new.matrix_world = ob.matrix_world
@@ -402,11 +409,31 @@ class Around:
             me.polygons.foreach_get("loop_start", f)
             me.loops.foreach_get("vertex_index", corner)
             white = np.add.reduceat(n[1::3][corner], f) / np.diff(np.append(f, len(corner))) if len(f) else np.empty(0)
-            _set_materials(me, [river.data.materials[0], air, foam])
-            me.polygons.foreach_set("material_index", ((white > 0.18).astype(np.int32) + (white > 0.45)))
+            _set_materials(me, [river.data.materials[0], *whiter])
+            me.polygons.foreach_set("material_index", np.digitize(white, (0.15, 0.30, 0.48)).astype(np.int32))
             me.update()
-            out.append(new)
+            out.append(self._lighter(new, _fall_tris(ob)))
         return out
+
+    def _lighter(self, ob, most: int):
+        """``ob``, or a copy of it with at most about ``most`` triangles."""
+        n = _tris(ob.data)
+        if n <= most:
+            return ob
+        tmp = self._object(ob.data)                         # (its mesh stays the project's: only the object is ours)
+        self.ids.pop()
+        tmp.matrix_world = ob.matrix_world
+        m = tmp.modifiers.new("lighter", "DECIMATE")
+        m.ratio = most / n
+        self.scene.collection.objects.link(tmp)
+        try:
+            dg = bpy.context.evaluated_depsgraph_get()
+            me = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg), depsgraph=dg)
+        finally:
+            self.scene.collection.objects.unlink(tmp)
+        new = self._object(me)
+        new.matrix_world = ob.matrix_world
+        return new
 
     def _near(self, obs: list, budget: int) -> list:
         """The things of ``obs`` the page has room for, the nearest first."""

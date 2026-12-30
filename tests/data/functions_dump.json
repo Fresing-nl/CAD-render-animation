@@ -8250,6 +8250,74 @@
 "short": "Fill a lake"
 },
 {
+"id": "scene.falling_water",
+"title": "Falling water: a waterfall, a weir or a rapid where a river drops",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.fall_kind",
+"text": "",
+"prop": "",
+"guide": "water-falls",
+"tour": [
+"falling_water"
+],
+"pccheck": [
+"scene.falling_water"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+14400,
+"model a rock ledge or a weir and simulate the water that falls over it"
+],
+"headline": true,
+"short": "Waterfall, weir"
+},
+{
+"id": "scene.water_drop",
+"title": "Water: make a drop in a river, as high as you like",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.fall_drop",
+"text": "",
+"prop": "",
+"guide": "water-drop",
+"tour": [
+"falling_water"
+],
+"pccheck": [
+"scene.falling_water"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+900,
+"cut a step into the river's bed and level the water on both sides"
+],
+"headline": false,
+"short": "Make a drop"
+},
+{
 "id": "scene.water_shore",
 "title": "Water: a wet edge on the ground round it, up the beach with a sea",
 "family": "scene",

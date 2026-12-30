@@ -104,7 +104,7 @@ def draw(col, context, number, more: bool) -> None:
     if st is not None:
         box = col.box().column()
         draw_settings(box, context, st, more)
-        box.operator("fresing.water_remove", icon="TRASH")
+        box.operator("fresing.water_remove", text="Remove the river" if isinstance(st, W.River) else "Remove", icon="TRASH")
     text, bad = message(scene, st)                      # always drawn: the panel stays still
     row = col.row()
     row.alert = bad

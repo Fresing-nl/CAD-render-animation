@@ -1,13 +1,14 @@
 """Task 0850b: the drops of a river on the Water step (blender/ops_maker_falls.py, ui_maker_falls.py, maker_falls_view.py) –
 what is listed and picked, Nothing · Rapid · Waterfall · Weir, the settings as a few buttons each, Make a drop with
 made-up clicks (one undo step each), the page in Simple and More, and the falls on the 3D web page as a still. The real
-app's clicks: ``tools/ui_test_maker_falls.py``. Blender as a Python module.
+app's clicks: ``tools/ui_test_maker_water.py``. Blender as a Python module.
 
     ~/venv/bin/python -m pytest -q tests/test_maker_falls_step.py
 """
 
 from __future__ import annotations
 
+import os
 from types import SimpleNamespace
 
 import numpy as np
@@ -237,10 +238,31 @@ def test_the_3d_page_takes_a_still_of_the_water():
     for w in waters:
         slot = np.zeros(len(w.data.polygons), np.int32)
         w.data.polygons.foreach_get("material_index", slot)
-        assert w.data.materials[0] == river and set(np.unique(slot)) == {0, 1, 2}       # river, air in it, foam
+        assert w.data.materials[0] == river and set(np.unique(slot)) == {0, 1, 2, 3}    # river, a little air, much, foam
         assert not any(A.reads_shape(m) for m in w.data.materials[1:])
-    for i in around.ids:
-        {bpy.types.Object: bpy.data.objects, bpy.types.Mesh: bpy.data.meshes}.get(type(i), bpy.data.materials).remove(i)
+    assert all(A._tris(g.data) <= 1.05 * A.FALL_TRIS["water"] for g in got)          # light enough for the page's limit
+    around.close()
     w = sc.fresing.web3d
     w.env_mode, w.env_ground = "PROJECT", True
     assert any("stands still" in t for t in A.left_out(sc))
+
+
+def test_a_whole_3d_page_carries_the_falls(tmp_path, monkeypatch):
+    """The export itself, not only its falls: a sound file under the page's limit, nothing of it left in the project."""
+    from fresing_render.core import web3d as core
+    from fresing_render.core import web3d_around as CA
+    monkeypatch.setenv("FRESING_WEB3D_TIMES", str(tmp_path))
+    sc = stream(("WATERFALL", "WEIR"))
+    web3d, env = _m("web3d"), _m("web3d_env")
+    assert bpy.ops.fresing.import_step(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "test_crane_a.step"),
+                                       quality="draft") == {"FINISHED"}
+    w = sc.fresing.web3d
+    w.env_mode, w.env_ground = "PROJECT", True
+    before = {k: len(getattr(bpy.data, k)) for k in ("objects", "meshes", "materials", "images")}
+    out = web3d.export(sc, str(tmp_path / "m.glb"), size=256, surroundings=env.choice(sc), light="LIVE")
+    assert {k: len(getattr(bpy.data, k)) for k in before} == before
+    data = (tmp_path / "m.glb").read_bytes()
+    assert core.problems(data) == [] and out["triangles"] < CA.LIMIT_TRIANGLES
+    colours = [m["pbrMetallicRoughness"].get("baseColorFactor", [1, 1, 1, 1])[:3] for m in core.read_glb(data)[0]["materials"]]
+    print("page:", out["triangles"], "triangles", round(os.path.getsize(out["html"]) / 1e6, 1), "MB")
+    assert any(np.allclose(c, (0.78, 0.81, 0.82), atol=0.02) for c in colours), colours             # the falls' foam

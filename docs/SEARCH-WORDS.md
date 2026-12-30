@@ -61,6 +61,8 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | rotary, traffic circle, ring road, splitter island, give way, rotonde, kreisverkehr | #roads-roundabouts |
 | cycle path, cycle lane, bike lane, fietspad, zebra, crosswalk, shark teeth, haaientanden, road signs, drive on the left, left-hand traffic, Netherlands, Germany, United Kingdom, France, United States | #roads-country |
 | pond, pool, river, stream, canal, lake, reservoir, shore, wet edge, water on the ground | #water-pond, #water-river, #water-lake, #water-shore |
+| cascade, dam, barrage, sluice, sluice gate, white water, waterfalls, spray, falls | #water-falls |
+| step in the river, river falls, height of the waterfall | #water-drop, #water-falls |
 | moving water, water round a part, splash, spray, bow wave, water follows, water simulation, fluid, foam behind a part, muddy water, wet parts, spray drops | #moving-water |
 | shed, store, office, warehouse, buildings, yard, apron, levelling, move a building, place a building | #outdoor-buildings |
 | open the garage door in the animation, garage door | #maker-doors |

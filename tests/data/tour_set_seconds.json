@@ -127,5 +127,6 @@
  "road_vehicles": 9.0,
  "parts": 3.0,
  "made_chains": 6.0,
- "vehicle_drive": 9.0
+ "vehicle_drive": 9.0,
+ "falls": 7.0
 }

@@ -168,6 +168,8 @@ def set_up_test(scene, kinds=("WATERFALL", "WEIR")) -> list:
     X, Y = t.grid(t._all())
     up = np.clip((cx + 26.0 - X) / 52.0, 0.0, 1.0) * 4.0           # 4 m over 52 m, behind the machine only
     k = np.clip((Y - cy - 8.0) / 8.0, 0.0, 1.0)
+    beside = np.abs(Y - np.interp(X, (cx - 38.0, cx - 8.0, cx + 38.0), (cy + 21.0, cy + 19.0, cy + 21.0)))
+    up = up + np.clip((beside - 2.0) * 0.3, 0.0, 1.2)              # in a shallow valley, as a stream lies
     t.base += (up * k * k * (3.0 - 2.0 * k)).astype(np.float32)
     t._changed(t._all())
     MT.update(scene)

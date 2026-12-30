@@ -34,7 +34,7 @@ def draw(col, context, river, more: bool) -> None:
             icon="SORT_ASC")
     row = c.row(align=True)
     row.operator("fresing.fall_drop", icon="ADD", depress=OW.running() and OW._TOOL.get("kind") == "DROP")
-    UF.prop(row, mk, "fall_height", text="")
+    UF.prop(row, mk, "fall_height", text="Height")
     if p is None:
         return
     lst = col.column(align=True)
