@@ -37,7 +37,8 @@ def buildings():
 def parts(drawing):
     for pack, name in [(drawing.mesh, "body"), *((p.placed(), p.key[0]) for p in drawing.puts)]:
         triangles = pack.fan()
-        tags = np.repeat(pack.tag, pack.N-2)
+        # Pack.fan groups triangles by polygon size, then by fan index.
+        tags = np.repeat(pack.tag, pack.N)[triangles[:, 0]]
         for tag in np.unique(tags):
             slot, what = drawing.place(tag)
             ix, local = np.unique(triangles[tags == tag].reshape(-1), return_inverse=True)
