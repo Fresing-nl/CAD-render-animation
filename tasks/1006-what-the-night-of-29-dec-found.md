@@ -116,3 +116,28 @@ Then: what the maker made for something goes with it, when nothing else uses it 
 ---
 
 ## Reports
+
+### 1006h – Live ground, rain and water
+
+Branch `task/1006h-ground-per-picture`, from main `b6ede0efb` with 0879b `8ac139fb6` merged first. Kept the landed 0920 fixes and both the cable lift's length override and the cable run's end calculation. After the requested checkpoint push `d35cd9a5e`, checked the 30 December answers and fetched both dependencies. 0879b was still at that tip. Merged 0925 `ad7b57975` in `643cc952e` and regenerated the shared lists. 1006h leaves the dust code alone. The change to `core/soil_air.py` comes from 0925.
+
+**The large cost was dust.** I reproduced the delay. Hiding all the ground tiles still took 3.58 s against 3.63 s with them. On the example without the extra cubes, Cycles' render progress spent 3.72 s of a 3.85 s frame at “Evaluating density for FR live ground dust”. Even repeating frame 16 took over 4 s. With dust and crumbs out for diagnosis and tiles back, 0.08 s. 1006h keeps the original volume, light, simulation and detail. The timings below include normal machine variation. The tile change alone cannot account for the difference at 25k.
+
+**Median seconds per picture** on one Linux AMD EPYC 9V74, four CPU quota, bpy 5.2.3. As in 0997f, a fresh process per case, shared cubes in groups of 100, Cycles CPU with persistent data, 96 × 54, one sample, no denoising. Frame 14 warmed the scene. Frames 15–19 include the queue's PNG check and rename. The timed comparison includes 0879b and predates the 0925 merge.
+
+| Scene | 2,000 before → after | 10,000 | 25,000 |
+| --- | ---: | ---: | ---: |
+| Live ground, 2 s at 25 fps | 2.535 → 2.515 | 2.754 → 2.768 | 3.603 → 3.060 |
+| Rain at 1, Preview | 0.400 → 0.177 | 0.848 → 0.452 | 1.232 → 0.765 |
+| Detailed sea | 0.100 → 0.095 | 0.351 → 0.361 | 0.696 → 0.615 |
+
+- All 42 decoded RGB comparisons matched for ground and sea (14–20 at each size). At 25k on the sea, four water updates took 0.017 → 0.001 s and two trail cleanups 0.020 → under 0.001 s. The idle handlers cost less here than in the review.
+- Four tests failed first. Restoring equal arrays wrote 42 tiles, an empty trail render walked six lists, a dry scene searched for the sea, and Preview kept all 69,478 visible drops. The tests count work. A tile is checked against its own current float image, all three bands, with one 80,688-byte buffer per pool. New occupants are always written. Empty trail renders skip both walks. A partial build still cleans up. A camera over water uses the scene's own surroundings and can reuse only the exact last wave query.
+- Preview uses the same seeds and a quarter of the amount for drops and both kinds of splash. No change to the weather keys, wetness, viewport or snow. Extra files needed were `render.py` for the job's actual quality, `ui_weather.py` for the note by Rain, and the weather guide. The installed Python module is 5.2.3. The standalone app is 4.3.2 and Blender's download returned HTTP 403, so the existing guide picture lacks the new line.
+- Final rain also matched the original seven decoded RGB frames at 2k. Switching Preview → EEVEE initially retained the lighter rain when the same setup was reused. A regression test covers this and a weather rebuild. The underwater suite caught cleanup between removing the old sea and placing the new one. The update now waits for the sea to return, and all 20 water tests passed.
+- Compared 60 frames each of the trencher and digging chain (dry, 6 m, 4 s, no cables, starting 20 frames in). The reference sends every candidate. Each run checked every bit of every tile image, evaluated local vertex and tile position, forwards, backwards and with a stop and re-prepare halfway. The tiny Blender scale toggle that refreshes a changed image is deliberately skipped on equal data. In normal forward playback this avoided 7 of 1,475 and 6 of 569 candidate writes respectively.
+- **300 pictures** in the queue, live ground with 2,000 parts, 12 s at 25 fps. Linux resident memory in MiB was 696 prepared, 901 at frame 1, 936 at 100, 978 at 200, 994 at 300. Active tiles grew from 24 to 57. All samples held 64 tile objects, 74 images and 31 meshes. This includes Cycles caches.
+- The guide built. The Chromium command-line dump stalled, so I ran the same browser assertions with Playwright reading Chromium's DOM after eight seconds. They passed. Two crane sets gave different key counts from the stored record when regenerated here. Unmodified main and the merged tree generated the same counts, so I kept the incoming 0925 record with the main updates.
+- Local tests before the merge covered 144 area tests (143 passed first time, then the whole underwater file passed after the fix), 9 new tests and 25 guide and render checks including the browser rerun. After merging 0925 all 56 tests in the focused run passed (`test_ground_per_picture`, `test_soil_look`, `test_ground_cut_slot` and the animation frame settings check).
+- After merging 0925 I compared the merged tree with a copy that had only the 1006h patch reversed. All 21 decoded RGB frames matched at 2k (14–20, live ground, detailed sea and Final rain). The merged precheck passed at 0.2.729. The cable run's new tour stamp is for landing.
+- Codex, GPT-6. The row asks for GPT-6.3 Astra · High. The exact picker label and effort are unavailable here. High fits the risk of stale pictures during jumps and rebuilds. One full run requested on the branch for the lead to read.
