@@ -793,7 +793,7 @@ def test_put_back_over_what_is_left_of_a_half_done_swap(tmp_path, monkeypatch):
     (ext / "wheels").mkdir()
     (ext / "wheels" / "a.whl").write_bytes(b"old")
     plan = {"ext_dir": str(ext), "backup_dir": str(tmp_path / "upd" / "backup" / "fresing_render"),
-            "log_file": str(tmp_path / "log.txt")}
+            "log_file": str(tmp_path / "log.txt"), "zip": _ext_zip(tmp_path / "dl.zip", "0.2.15", "# new\n")}
     old = pathlib.Path(plan["backup_dir"])
     old.mkdir(parents=True)
     (old / "stale.txt").write_text("an older backup", encoding="utf-8")

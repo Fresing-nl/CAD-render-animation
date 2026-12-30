@@ -543,6 +543,8 @@ def lied(tmp_path, name, data, sha=None, size=None):
 
     def answer(do, path):
         asked.append(path)
+        if path == "/hello":
+            return {"user": "anna"}
         if path == "/missing":
             return []
         if path == "/frames":

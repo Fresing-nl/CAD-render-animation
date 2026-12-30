@@ -378,8 +378,8 @@
   },
   "moving_water": {
    "added": "0.2.674",
-   "changed": "0.2.685",
-   "fp": "09c456e2f1e461c7"
+   "changed": "0.2.727",
+   "fp": "2200c6a488a22678"
   },
   "multi_lift": {
    "added": "0.2.575",
@@ -453,8 +453,8 @@
   },
   "print_model": {
    "added": "0.2.666",
-   "changed": "",
-   "fp": "ba8bc10fd62297a1"
+   "changed": "0.2.723",
+   "fp": "c1a76cee509c445b"
   },
   "productvideo": {
    "added": "0.2.81",
@@ -483,8 +483,8 @@
   },
   "road_vehicles": {
    "added": "0.2.705",
-   "changed": "0.2.713",
-   "fp": "a3f98d82fb996bac"
+   "changed": "0.2.728",
+   "fp": "1303eb4d1de0a052"
   },
   "rotary4": {
    "added": "0.2.52",
@@ -540,6 +540,11 @@
    "added": "0.2.543",
    "changed": "0.2.685",
    "fp": "6ac8191b81d0646f"
+  },
+  "slot": {
+   "added": "0.2.725",
+   "changed": "",
+   "fp": "1e135a031ac29d10"
   },
   "soil": {
    "added": "0.2.676",
@@ -698,8 +703,8 @@
   },
   "winch_sea": {
    "added": "0.2.694",
-   "changed": "",
-   "fp": "2af6dd4e7485d9dd"
+   "changed": "0.2.728",
+   "fp": "80720e060a22ea36"
   },
   "workshop_crane": {
    "added": "0.2.465",

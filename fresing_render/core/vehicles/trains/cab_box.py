@@ -13,7 +13,7 @@ import numpy as np
 from .. import machine_kit as M, words
 from ..cab_kit import Body, Cab, side_line, sym
 from ..parts import front_line as _front_line
-from ..kit import FRONT, SIDE, TOP, cutter, part, plate, rbox, rect, revolve, rounded, tube
+from ..kit import FRONT, SIDE, TOP, both, cutter, part, plate, rbox, rect, revolve, rounded, tube
 from ..parts import Lamp, bar, bowl, fr_badge, tagged
 from ..modular import Values
 from ..train_frame import SHELF, Field, Head, Option
@@ -92,6 +92,14 @@ def _head(v):
     seam, frame_ = q.seam, q.frame                              # soft things in the joints: as many corners as one sees from there, none in traffic
     q.seam = lambda *a, n=110, **k: seam(*a, n=v.pick(int(n * .62), 24, 0), **k) if v.near else None
     q.frame = lambda *a, n=100, **k: frame_(*a, n=v.pick(int(n * .7), 28, 0), **k) if v.near else None
+    # The shared truck cutter ends at 1.60 m. Both doors and their glass need to clear this cab's sides.
+    def sides_cut(outline, side=0, inner=.55):
+        outer = c.w + .15
+        if side:
+            return cutter(outline, SIDE, *((inner, outer) if side > 0 else (-outer, -inner)))
+        return both(outline, SIDE, inner, outer)
+
+    q.s2 = sides_cut
     s.skin = q.S
     z, w = c.z, c.w
     q.room("MACHINE ROOM", cutter(rect(-1.0, .5, 0, z(3.33), 0), SIDE, -2, 2))
@@ -187,7 +195,8 @@ def face(s, q, c, v, mouth):
     P, N = front_line(q.S, [(0, z(2.165))])
     s.put(fr_badge(P[0], N[0], .175, v.close))
     skin = lambda P: front_line(q.S, [(y, h) for _x, y, h in P])                                                                       # noqa: E731
-    s.put(words.strip("number", .088, .74, (P[0][0], .300, z(2.169)), (1, 0, 0), left=True, name="FRONT NUMBER", lift=.0125, on=skin, bends=v.pick(10, 5, 1)))     # the locomotive's number beside the badge
+    span = min(.74, 1.04 * k - .300)                               # keep the badge clear, finish before the corner on narrow cabs
+    s.put(words.strip("number", .088, span, (P[0][0], .300, z(2.169)), (1, 0, 0), left=True, name="FRONT NUMBER", lift=.0125, on=skin, bends=v.pick(10, 5, 1)))     # the locomotive's number beside the badge
     if v.close:                                                   # the sign that warns of the wire, on the roof's edge
         for x, h in ((.30, 3.40), (1.92, 3.40)):
             P, N = side_line(q.S, [(x, z(h))])
@@ -439,5 +448,5 @@ def low_tap(s, v, y, z, x, colour):
 
 LAMP_SORTS = Field("lamps", "Lamps", (Option("round", "Round, one above the other"), Option("slim", "A slim bar of light")))
 MODULES = (
-    Head("loco_cab", "Cab, upright", head, version=3, says=("number", "name"), fields=(LAMP_SORTS,), weight=5, kinds=("rail_loco",), long=lambda v: LONG, mass=2.6, needs=(("box", "This cab needs a locomotive with one long box"),), asks=("wide", "floor", "high", "end")),
+    Head("loco_cab", "Cab, upright", head, version=4, says=("number", "name"), fields=(LAMP_SORTS,), weight=5, kinds=("rail_loco",), long=lambda v: LONG, mass=2.6, needs=(("box", "This cab needs a locomotive with one long box"),), asks=("wide", "floor", "high", "end")),
 )

@@ -1072,7 +1072,7 @@ def _in_hook(held) -> dict:
     return {"how": held.plan.how, "drop": held.plan.drop}
 
 
-UNIT_ROW = ("Only a heavy link on land: how much it softens the motion is worked out with a ship – not checked.")
+UNIT_ROW = ("Counted as a heavy link: how the load moves under it, on land or on a ship, is not worked out – not checked.")
 
 
 def _unit_rows(held) -> list:
@@ -1484,16 +1484,71 @@ def ground_z(scene) -> float:
     return 0.0
 
 
-def surface_at(scene, xy, z_from: float, ignore=frozenset(), ground: float | None = None) -> tuple[float, str]:
-    """The highest surface under a point of the plan (looked for from ``z_from`` down): (its z, what it is)."""
-    got = hit_below(scene, xy, z_from, ignore)
+def on_other_hooks(scene, ignore) -> list:
+    """[(object, its box's corners in its own coordinates)] of the parts on hooks whose load the film shows swinging, without
+    those named in ``ignore`` (task 0928): one pass over the scene, none in a film without a swing. Kept no longer than
+    ``logic.cached_tree`` keeps its objects (an undo makes them new)."""
+    off = swing.shown_off(scene)
+    if not off:
+        return []
+    carried, out = swing._hangs_on(scene), {}
+    for name in off:
+        for o in swing._below(carried, bpy.data.objects[name]):
+            if o.type == "MESH" and o.name not in ignore and o.name not in out:
+                # (a modifier may draw past the mesh: such a part is always asked)
+                out[o.name] = o, np.array(o.bound_box, dtype=float) if not len(o.modifiers) else np.full((8, 3), np.nan)
+    return list(out.values())
+
+
+class Hanging:
+    """Task 0928: what hangs on the other hooks, where it hangs still – a ray looks at it there, not where the film shows it
+    swinging. A load the film shows on the ground stays on it. ``parts``: ``on_other_hooks``."""
+
+    def __init__(self, scene, parts):
+        self.names, self.obs, self.dg = {ob.name for ob, _c in parts}, [ob for ob, _c in parts], None
+        if parts:
+            upright = swing.Still(scene, ground=False)
+            self.W = np.array([upright(ob) for ob in self.obs])
+            c = np.einsum("nij,nkj->nki", self.W[:, :3, :3], np.array([c for _o, c in parts])) + self.W[:, None, :3, 3]
+            self.lo, self.hi = c.min(axis=1) - 1e-6, c.max(axis=1) + 1e-6
+
+    def below(self, xy, z_from: float) -> tuple | None:
+        """(z, the object) of the first of them below a point of the plan; None: none."""
+        best, xy = None, np.asarray(xy, float)
+        # (not "outside", so a box that is not known counts)
+        out = (self.lo[:, :2] > xy).any(axis=1) | (self.hi[:, :2] < xy).any(axis=1) | (self.lo[:, 2] > z_from)
+        for i in np.flatnonzero(~out):
+            ob, W = self.obs[i], self.W[i]
+            if best is not None and self.hi[i, 2] <= best[0] or not ob.visible_get() or abs(np.linalg.det(W[:3, :3])) < 1e-18:
+                continue
+            self.dg = self.dg or bpy.context.evaluated_depsgraph_get()
+            Wi = np.linalg.inv(W)
+            o, d = Wi[:3, :3] @ (xy[0], xy[1], z_from) + Wi[:3, 3], -Wi[:3, 2]
+            try:
+                hit, at, _n, _f = ob.ray_cast(Vector(o), Vector(d), depsgraph=self.dg)
+            except RuntimeError:                              # a mesh without faces
+                continue
+            z = float(W[2, :3] @ np.array(at) + W[2, 3]) if hit else 0.0
+            if hit and (best is None or z > best[0]):
+                best = z, ob
+        return best
+
+
+def surface_at(scene, xy, z_from: float, ignore=frozenset(), ground: float | None = None, hanging=None) -> tuple[float, str]:
+    """The highest surface under a point of the plan (looked for from ``z_from`` down): (its z, what it is). ``hanging``: as
+    in ``hit_below``."""
+    got = hit_below(scene, xy, z_from, ignore, hanging)
     if got is not None:
         return got[0], _what(got[1])
     return (ground_z(scene) if ground is None else ground), "the ground"
 
 
-def hit_below(scene, xy, z_from: float, ignore=frozenset()) -> tuple | None:
-    """(z, the object) of the first thing drawn below a point of the plan; None: nothing."""
+def hit_below(scene, xy, z_from: float, ignore=frozenset(), hanging: Hanging | None = None) -> tuple | None:
+    """(z, the object) of the first thing drawn below a point of the plan; None: nothing. ``hanging``: what hangs on other
+    hooks counts where it hangs still (task 0928)."""
+    if hanging is not None and hanging.names:
+        a, b = hit_below(scene, xy, z_from, set(ignore) | hanging.names), hanging.below(xy, z_from)
+        return b if a is None or b is not None and b[0] > a[0] else a
     dg = bpy.context.evaluated_depsgraph_get()
     o, d = Vector((float(xy[0]), float(xy[1]), z_from)), Vector((0.0, 0.0, -1.0))
     for _ in range(64):
@@ -1524,10 +1579,11 @@ LIVE_MOST = 8              # rays at most for the live row (redraws while a join
 def ground_gap(scene, load, pose=None, base=None, most: int = MOST) -> dict | None:
     """How far the load's lowest point is above what is under it (m; below 0: inside it): {"gap", "what", "at"}.
     ``pose``: the load moved from its rest place by this 4 x 4 (the hang worked out, before it is put in the scene);
-    None: as it stands now, a swinging load as it hangs still (task 0803b). ``base``: (rest points, ignored names) kept by the caller (the live row: reading them
+    None: as it stands now, a swinging load as it hangs still (task 0803b), and so does what hangs on another hook (0928).
+    ``base``: (rest points, ignored names, ``on_other_hooks``) kept by the caller (the live row: reading them
     cost 2 ms of a 4 ms look); ``most``: rays at most. None when the load has no parts."""
     if base is not None:
-        R, ign = base
+        R, ign, others = base
         M = np.asarray(still_matrix(load) if pose is None else pose, float)
         P = R @ M[:3, :3].T + M[:3, 3] if len(R) else R
     elif pose is None:
@@ -1542,10 +1598,12 @@ def ground_gap(scene, load, pose=None, base=None, most: int = MOST) -> dict | No
     top = float(P[:, 2].max()) + 0.05
     if base is None:
         ign = ignored(scene, load)
+        others = on_other_hooks(scene, ign)
+    hanging = Hanging(scene, others) if others else None
     gz = ground_z(scene)
     best = None
     for p in _lowest(P)[:most]:
-        z, what = surface_at(scene, p[:2], max(top, float(p[2]) + 0.05), ign, gz)
+        z, what = surface_at(scene, p[:2], max(top, float(p[2]) + 0.05), ign, gz, hanging)
         g = float(p[2]) - z
         if best is None or g < best["gap"]:
             best = {"gap": g, "what": what, "at": [float(x) for x in p]}
@@ -1794,7 +1852,7 @@ def _mat(kind: str, colour: str = ""):
         if kind == "chain":
             return materials.ensure_material("Chain sling", "steel_raw", "")
         if kind == "wire":
-            return materials.ensure_material("Wire rope sling", "galvanized", "")
+            return materials.ensure_material("Wire rope sling", "wire_rope_galv", "")
         if kind in ("round", "web"):
             hexv = SS.screen_hex(colour) or SS.NAMES["blue"]
             word = "Web sling" if kind == "web" else "Round sling"
