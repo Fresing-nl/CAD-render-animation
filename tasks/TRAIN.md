@@ -9,12 +9,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0971 · task/0971-film-stamp-the-rest · 4b97b7dc83ce1f72bb02babd247b760291e8127c · run 52588228681 · queued 29 Dec 22:07
-task 0985 · task/0985-joints-say-it · f354deb690d633df67fad1a4ea230fd6086fca3d · run 52598290853 · queued 29 Dec 22:08
-task 0629e · claude/zealous-lovelace-6tem3w · f5028b93297521f0a1ddee117383c07aae42161b · run 52601869098 · queued 29 Dec 22:09
-task 0893d · claude/keen-gauss-cwfjim · 302deb437681528556aeebe1a6315abe1b46dd2d · run 52602732478 · queued 29 Dec 22:23
-task 0925 · claude/eager-edison-kjqjri · a3930b78b988c52efd27e9d09c1d0564223b0948 · run 52601816421 · queued 29 Dec 22:39
-task 0905d1 · claude/hopeful-edison-hgd7n3 · 3956a8410fda272f2b6a038188534514152c91f4 · run 52604612232 · queued 29 Dec 22:41
 task 0891b · claude/blissful-goodall-75q6rt · 26c469bf878b3eaf60161ea1f36263670a8c4256 · run 52606716328 · no version · queued 29 Dec 22:52
 task 0983 · claude/pensive-bohr-htymfd · 14982f9dd5af7f44dadff791eb22e9bf0536b100 · run 52608010354 · queued 29 Dec 22:53
 task 0949b · claude/ecstatic-meitner-fzll8g · f2efd49a114ef9d591007cd603e69c0cc4b1be15 · run 52608124813 · queued 29 Dec 23:03
@@ -31,6 +25,16 @@ task 0999b · claude/affectionate-franklin-ifbdcm · 30d11f12733b75685fcf3886f4c
 task 0888d · claude/affectionate-franklin-0agikk · 8abc1dea2014fbf8d25bd4832b39c1e13f9b1696 · run 52618794759 · queued 29 Dec 23:54
 task 0990a · claude/nice-ritchie-6jqam1 · 9cee954959b5c24d96054fecee607c62ec2d9f18 · run 52627876007 · queued 29 Dec 23:55
 task 1003 · task/1003-steady-stress-test · 98bc810e4c598e1f85e80b6c479d12d1fbed91ae · run 52634248249 · no version · queued 30 Dec 01:17
+
+## On the train
+
+train 0.2.729 · train/0.2.729 · 5f8bbaf67ae97ae75f859fdb79190c1c5ca9aaee · tasks 0971, 0985, 0629e, 0893d, 0925, 0905d1 · started 30 Dec 01:30
+task 0971 · task/0971-film-stamp-the-rest · 4b97b7dc83ce1f72bb02babd247b760291e8127c · run 52588228681 · queued 29 Dec 22:07
+task 0985 · task/0985-joints-say-it · f354deb690d633df67fad1a4ea230fd6086fca3d · run 52598290853 · queued 29 Dec 22:08
+task 0629e · claude/zealous-lovelace-6tem3w · f5028b93297521f0a1ddee117383c07aae42161b · run 52601869098 · queued 29 Dec 22:09
+task 0893d · claude/keen-gauss-cwfjim · 302deb437681528556aeebe1a6315abe1b46dd2d · run 52602732478 · queued 29 Dec 22:23
+task 0925 · claude/eager-edison-kjqjri · a3930b78b988c52efd27e9d09c1d0564223b0948 · run 52601816421 · queued 29 Dec 22:39
+task 0905d1 · claude/hopeful-edison-hgd7n3 · 3956a8410fda272f2b6a038188534514152c91f4 · run 52604612232 · queued 29 Dec 22:41
 
 ## Left the train
 
