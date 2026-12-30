@@ -106,21 +106,17 @@ def signals(d, a):
     d.box(DARK, (width, 0.22, height), (0, -0.15, z), r=0.025)
     if a["style"] == "border":
         d.box(WHITE, (width + 0.1, 0.027, height + 0.1), (0, -0.05, z))
-    for j, c in enumerate(("red", "amber", "green")):
+    lenses = (
+        ("red", "plastic#fe2116", "plastic#4d1210"),
+        ("amber", "plastic#ffb108", "plastic#422c0d"),
+        ("green", "plastic#10de68", "plastic#0c3924"),
+    )
+    for j, (c, active, inactive) in enumerate(lenses):
         x = (1 - j) * 0.315 if horizontal else 0
         h = z if horizontal else z + (1 - j) * 0.306
         lit = a["signal"] == c
         button(d, "rubber", x, -0.255, h, 0.132, 0.026)
-        button(
-            d,
-            "plastic" + (("#fe2116", "#ffb108", "#10de68") if lit else ("#4d1210", "#422c0d", "#0c3924"))[j],
-            x,
-            -0.281,
-            h,
-            0.103,
-            0.015,
-            d.n(48, 20, 7),
-        )
+        button(d, active if lit else inactive, x, -0.281, h, 0.103, 0.015, d.n(48, 20, 7))
         if not d.far:
             d.grid(
                 DARK,

@@ -15,12 +15,12 @@ def produce(d, x, y, z, i):
                 for t in SIDES:
                     d.bolt("steel", (0.253 * t, 0.214 * s, h), 0.003, out="y" if s > 0 else "-y")
         if not d.far:
+            fruit = ("plastic#bc3921", "plastic#8eae42", "plastic#f89423", "plastic#774632")[i % 4]
             for j in range(5):
                 for k in range(4):
-                    colour = ("#bc3921", "#8eae42", "#f89423", "#774632")[i % 4]
                     xx = 0.094 * (j - 2) + d.a.rnd.uniform(-0.005, 0.005)
                     yy = 0.092 * (k - 1.5)
-                    d.ball("plastic" + colour, 0.047, (xx, yy, 0.061), n=d.n(14, 7), squash=0.91 + i * 0.046)
+                    d.ball(fruit, 0.047, (xx, yy, 0.061), n=d.n(14, 7), squash=0.91 + i * 0.046)
                     if d.close:
                         d.stick("wood#704632", (xx, yy, 0.098), (xx + 0.004, yy, 0.116), 0.002)
         else:
