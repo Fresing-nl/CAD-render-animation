@@ -47,11 +47,11 @@ MODULES = (
             about="It lifts people up and over things: arms that fold, a boom that slides out, a basket that stays level.",
             starts={"bent_11m": ("Bent, 11 m, electric and narrow", dict(size="11", tyre="solid", paint=paint("RAL 5015", "RAL 7044", "RAL 5015", "RAL 7044"))),
                     "bent_14m": ("Bent, 14 m", dict(size="14", paint=paint("RAL 2009", "RAL 9002", "RAL 7021", "RAL 9002"))),
-                    "bent_18m": ("Bent, 18 m", dict(size="18", paint=paint("RAL 5012", "RAL 7035", "RAL 7021", "RAL 7004")))}),
+                    "bent_18m": ("Bent, 18 m", dict(size="18", paint=paint("RAL 3020", "RAL 7035", "RAL 7021", "RAL 7035")))}),
     Machine("boom_lift_straight", "Boom lift, straight", None, kind=("boom_lift", "Boom lift"), sizes=STRAIGHT, plan=plan_of("straight"), steers=STEERS, tyres=("foam",), gives=("turns",), has={**HAS, "run": ("lift_four", "lift_wide"), "arm": ("lift_straight",)}, usual={"size": "20", "things": ()}, colour="RAL 1007", often=2.0,
             about="It reaches farthest out: one long boom that slides out, a jib and a basket that stays level.",
             starts={"straight_20m": ("Straight, 20 m", dict(size="20", paint=paint("RAL 1007", "RAL 7016", "RAL 7021", "RAL 1007"))),
                     "straight_40m": ("Straight, 40 m", dict(size="40", steer="all", paint=paint("RAL 5010", "RAL 7035", "RAL 7021", "RAL 9002")))}),
     Machine("boom_lift_old", "Boom lift, about 1990", None, kind=("boom_lift", "Boom lift"), sizes=OLD, plan=plan_of("old"), steers=("rear",), tyres=("air", "foam"), gives=("turns",), has={**HAS, "arm": ("lift_straight",)}, usual={"size": "12", "things": ()}, colour="RAL 2002", often=.6,
             about="An older one: square hoods, a plain square boom, no jib.",
-            starts={"boom_old_12m": ("About 1990, 12 m", dict(size="12", paint=paint("RAL 1014", "RAL 2002", "RAL 2002", "RAL 9002", wear="faded")))}))
+            starts={"boom_old_12m": ("About 1990, 12 m", dict(size="12", paint=paint("RAL 1013", "RAL 1005", "RAL 7022", "RAL 9002", wear="faded")))}))

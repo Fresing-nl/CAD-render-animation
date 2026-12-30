@@ -1,5 +1,5 @@
 """Task 0891d: the site telehandler (12, 14 and 17 m) and the ones whose upper part turns (16 to 30 m), put together from the frame's pieces: the sheets' sizes,
-nothing through each other and nothing in the air at both ends of everything that moves, the limits, the smooth look."""
+nothing through each other and nothing in the air at both ends of everything that moves, the smooth look (the limits: test_machine_levels_a to _d)."""
 import functools
 import math
 import os
@@ -44,17 +44,6 @@ def test_the_sheets_sizes(i):
     up = lay(i, to_raise=90.0, to_extend=99.0)
     node, at = up.tool_at
     assert abs(up.state.at(node, at)[2] - lift) < .12
-
-
-@pytest.mark.parametrize("i", SHEET)
-def test_the_limits(i):
-    for level, most in (("near", 60000), ("light", 6000)):
-        assert kit.triangles(F.make(STARTS[i][1], level).parts) <= most
-
-
-@pytest.mark.parametrize("i", ("site_17m", "rotating_25m", "rotating_30m"))
-def test_the_limit_close_up(i):
-    assert kit.triangles(drawn(i, "close").parts) <= 200000
 
 
 ENDS = [dict(), dict(to_steer=99.0), dict(to_steer=-99.0, to_legs=100.0), dict(to_raise=90.0), dict(to_raise=90.0, to_extend=99.0, to_tip=10.0), dict(to_extend=99.0, to_raise=20.0), dict(to_raise=30.0, to_tip=-70.0), dict(to_legs=45.0)]

@@ -13,11 +13,11 @@ def wheel(v):
     r, w, solid = v.tyre_r, v.tyre_w, v.tyre == "solid"
     if solid and v.look == F35.LOOK:
         return F35.wheel(v)
-    if not solid and v.look in T17.WEARS:
+    if not solid and getattr(v, "look", "") in T17.WEARS:
         return T17.wheel(v)
     q = r * (.52 if solid else .56 if r < .5 else .50)
     if not v.near:
-        return Model([revolve("TYRE", "rubber", [(q, -w / 2), (r * .96, -w / 2), (r, -w * .3), (r, w * .3), (r * .96, w / 2), (q, w / 2), (q, w * .3), (0, w * .3)], 10, angle=50)])
+        return Model([revolve("TYRE", "rubber", [(q, -w / 2), (r * .96, -w / 2), (r, -w * .3), (r, w * .3), (r * .96, w / 2), (q, w / 2), (q, w * .3), (0, w * .3)], 8, angle=50)])
     ps = [tyre(r, w, q + .012, v.pick(56, 28, 10), True, truck=True, block=.006 if solid else .012 if r < .5 else .030), *rim(q, w, .05 if r < .5 else .10, 10 if r > .5 else 6)]
     if v.tyre == "foam":                                              # no valve: a plug where it was
         ps.append(rbox("FOAM PLUG", "seat", (.03, .012, .03), (q * .82, w * .30, 0), .004, 1))
