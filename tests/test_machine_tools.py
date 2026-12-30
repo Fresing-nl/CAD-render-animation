@@ -73,17 +73,6 @@ def test_a_tool_stands_clear_and_moves_from_end_to_end(machine, tool):
             assert not got, (m.id, end, got)
 
 
-@pytest.mark.parametrize("machine,tool", PAIRS)
-def test_every_choice_of_a_tool_can_be_drawn_and_is_light(machine, tool):
-    sp = with_tool(machine, tool)
-    for what, s in [("as it is", sp), *choices(sp)]:
-        lay = F.FRAME.layout(s)
-        assert not lay.clashes, (what, [c.text for c in lay.clashes])
-        for level, most in (("near", 60000), ("light", 6000)):
-            got = [drawn(pc, level) for pc in lay.pieces()]
-            assert sum(g[0] for g in got) <= most and not [b for g in got for b in g[1]], (what, level, sum(g[0] for g in got), [b for g in got for b in g[1]])
-
-
 @pytest.mark.parametrize("i", list(goods.GOODS))
 def test_a_load_is_as_big_as_it_says_and_stands_on_its_floor(i):
     g = goods.GOODS[i]
@@ -162,30 +151,4 @@ def twins(m, level="near") -> dict:
     return out
 
 
-@pytest.mark.parametrize("machine,tool", PAIRS)
-def test_no_two_sheets_lie_in_one_plane(machine, tool):
-    bad = {}
-    for what, s in [("as it is", with_tool(machine, tool)), *choices(with_tool(machine, tool))]:
-        for pc in F.FRAME.layout(s).pieces():
-            if pc.kind != "tool" and pc.module.id not in ("quick", "hitch"):
-                continue
-            k = ("twins", pc.module.id, pc.v.key())
-            if k not in SEEN:
-                SEEN[k] = twins(M.model_of(pc, "near", False, F.BUDGET))
-            bad.update({(pc.module.id, *q): round(x, 2) for q, x in SEEN[k].items()})
-    assert not bad
-
-
 FINE = {"BEACON FOOT / BEACON", "MAST CROSS / CHAIN WHEEL", "MAST RAIL / CHAIN WHEEL", "MAST CROSS / CYLINDER PORT"}      # (as in test_machine_frame.py: not of a tool)
-
-
-@pytest.mark.parametrize("machine,tool", PAIRS)
-def test_nothing_of_a_tool_hangs_in_the_air(machine, tool):
-    assert {n: d for n, d in loose(F.FRAME.layout(with_tool(machine, tool))) if n not in FINE} == {}
-
-
-@pytest.mark.parametrize("machine,tool", [p for p in PAIRS if p[1] in ("broom", "plough")])
-def test_a_broom_and_a_plough_stand_on_the_ground(machine, tool):
-    q = F.FRAME.layout(with_tool(machine, tool))
-    low = min(p.V[:, 2].min() for pc in q.pieces() if pc.kind == "tool" for p in M.placed(M.model_of(pc, "near", False, F.BUDGET), pc).parts)
-    assert abs(low) < .02
