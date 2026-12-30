@@ -72,3 +72,16 @@ def test_the_pdf_has_a_cover_page_and_a_page_per_step():
     assert data.startswith(b"%PDF") and data.count(b"/Type /Page ") == 1 + len(steps)
     data2 = S.build(steps, bill, info, per_page=2).to_bytes()
     assert data2.count(b"/Type /Page ") == 1 + (len(steps) + 1) // 2
+
+
+def test_parts_list_keeps_long_identifiers():
+    bill = [(i, I.Line(1, "X" * 100 + str(i)), [1]) for i in range(1, 61)]
+    doc = S.build([], bill, S.Info())
+    names = []
+    for page in doc.pages:
+        for op in page.ops:
+            if op.endswith(") Tj") and "X" in op:
+                row = op[1:-4].removeprefix("1 x ")
+                assert S.pdf.text_width(row, 8.5) <= page.w - 2 * S.M - 22
+                names.append(row)
+    assert "".join(names) == "".join(line.name for _, line, _ in bill)
