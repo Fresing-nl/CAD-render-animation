@@ -395,3 +395,41 @@ a node group gets no repeat breaker, as before.
 **Runs:** two `[full run]`s. 51670441757 was red from this change (the two new saved keys were not classified in
 `fields.json`; an older test expected the red message on one line). 51673115195: green.
 
+
+## Report 0834i – No ground through a road (30 Dec 2026)
+
+**What was wrong** (finding repeated first, `tasks/0829/b/site`): a building's or yard's ground bent the road beside it, and
+the ground came up to 28 mm through the drawn road. Neither page said a word.
+
+**What changed:**
+- **Where there is room**, the building's and yard's ground leaves the road's own strip as it is; the bank lies between
+  the two. Roads, crossings and roundabouts.
+- **Where there is no room** (under 3 ground cells between road and wall, or one over the other), the drawn road is lifted
+  just over the ground, and Buildings and Roads both say who is in whose way and what to do: a building on a road, a door's
+  paved strip on a road, a yard that hides over 5 m of it, a wall right beside a road at another height. At most 4 lines,
+  then "N more places". Nothing is refused.
+- "Stands on" goes by the road as drawn (bends, pavements, crossings, roundabouts).
+- Nothing new is saved. Files outside the brief's list: `real_place.py` (its houses follow the same rule),
+  `maker_roads.py`, `maker_site.py`, `ops_maker_roads.py`, and two speed-ups (`roads.Road.line`, `real_shapes.area`).
+
+**Measured** (web machine, 4 cores, no graphics card):
+- 31 cases (store or yard; lane or street; flat and sloping; crossing and roundabout; 0–16 m): the app's own check gives
+  −2.9 mm or lower in every one. That is also its value for a road with no building near.
+- Adding a building with 10 roads there, before → after (median of 5): beside with room 0.40 → 0.39 s, no room
+  0.34 → 0.41 s, on a road 0.35 → 0.34 s. The list of problems the first time: 3 → 6–9 ms.
+- A square kilometre of town (1,000+ buildings) from map data: as fast as before (8.2 s both). The first version was
+  1–3 s slower and broke that test's 10 s limit; the limit is unchanged.
+
+**Tested:** `tests/test_roads_beside_0834i.py`, 21 tests. Locally 40 test files of the area, 1,695 tests, green.
+Not looked at in the running app or on Windows by hand.
+
+**Open:**
+- Without room the road still tilts there, as before; it is said when the two differ by more than 20 cm. The largest lift
+  of a drawn road was 14 cm (a pavement by a crossing, the store 0.3 m away and 0.55 m lower), a case that is said.
+- Interchanges are said, and get their strip back where there is room; where there is none they are not lifted.
+- An older project gets the new ground beside its roads at the next change of the ground there; until then it is drawn as saved.
+
+**Model · effort:** Opus · Medium, as in the brief; right. No subagents.
+**Runs:** one `[full run]`, 52817593525, green. Its job "test suite 45 + packaged self-test" was cut off at its 19-minute
+limit (`tests/test_train_frame.py` alone took 17 minutes on a slow runner; all 33 files of the piece were green) and was
+run again by itself.
