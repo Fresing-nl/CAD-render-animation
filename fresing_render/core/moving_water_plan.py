@@ -254,12 +254,12 @@ def _wet_share(t, body, rect) -> float:
     return min(max(wet / max(_area(rect), 1e-9) * 1.1, 0.05), 1.0)
 
 
-def _hull_window(t, body, rect, hulls, alone: bool, want: float, card: bool, mid, dx=None) -> Window:
+def _hull_window(t, body, rect, hulls, alone: bool, want: float, card: bool, mid) -> Window:
     """The window for ``hulls`` ([(Size, boxes in the water)]): one that goes along for a hull ``alone``, else one that lies still
-    round the whole way of all of them. ``dx``: the cells it had (kept)."""
+    round the whole way of all of them. Its cells follow from who is in it now, never from what was there before."""
     long, small = max(h.length for h, _b in hulls), min(h.beam for h, _b in hulls)
-    cells_ = [dx] if dx else MH.hull_cell(t.step, small, want)
-    if not dx and want <= 0 and not alone:                       # (far apart: as coarse as the largest one bears)
+    cells_ = MH.hull_cell(t.step, small, want)
+    if want <= 0 and not alone:                       # (far apart: as coarse as the largest one bears)
         cells_ = sorted({*cells_, *MH.hull_cell(t.step, max(h.beam for h, _b in hulls))})
     budget = MH.WINDOW_CARD if card else MH.WINDOW_PLAIN
     share = _wet_share(t, body, rect)
@@ -370,7 +370,7 @@ def windows(waters: Waters, parts, fine: float = 0.0, down: float = 0.0, card: b
         else:
             kept = None
         if ships:
-            win = _hull_window(t, b, rect, ships, len(ks) == 1, fine, on_card, mid, kept[2] if kept is not None else None)
+            win = _hull_window(t, b, rect, ships, len(ks) == 1, fine, on_card, mid)
             win.parts = sorted(set(ks))
             out.append(win)
             continue

@@ -16,7 +16,7 @@ import math
 
 import bpy
 import numpy as np
-from mathutils import Matrix
+from mathutils import Euler, Matrix, Quaternion
 
 from ..core import moving_water_hulls as H
 from ..core import moving_water_plan as P
@@ -78,9 +78,38 @@ def _entry(scene, node):
     return next((it for it in scene.fresing.moving_water.parts if it.part == node), None)
 
 
+def _at_start(scene, node) -> np.ndarray:
+    """``node``'s place with what is keyed on it and above it as at the first picture: what is up in her must not hang on the frame shown."""
+    from . import moving_water as MW
+    M, o, n = Matrix.Identity(4), node, 0
+    while o is not None and n < 200:
+        B, keys = o.matrix_basis, [fc for fc in MW._curves(o) if fc.data_path.startswith(("rotation", "location")) and not fc.mute]
+        if keys:
+            loc, rot, size = B.decompose()
+            for fc in keys:
+                if fc.data_path == "location":
+                    loc[fc.array_index] = fc.evaluate(scene.frame_start)
+            name = {"QUATERNION": "rotation_quaternion", "AXIS_ANGLE": "rotation_axis_angle"}.get(o.rotation_mode, "rotation_euler")
+            r = list(getattr(o, name))
+            for fc in keys:
+                if fc.data_path == name:
+                    r[fc.array_index] = fc.evaluate(scene.frame_start)
+            if name == "rotation_euler":
+                rot = Euler(r, o.rotation_mode).to_quaternion()
+            elif name == "rotation_quaternion":
+                rot = Quaternion(r).normalized()
+            else:
+                rot = Quaternion(r[1:], r[0])
+            B = Matrix.LocRotScale(loc, rot, size)
+        M = o.matrix_parent_inverse @ B @ M
+        o, n = o.parent, n + 1
+    return np.array(M, float)
+
+
 def _upright(W) -> tuple:
     """(which own axis is up, which is the long way's first try): from a matrix, one of the thing's own axes."""
     R = np.asarray(W, float)[:3, :3]
+    R = R / np.maximum(np.linalg.norm(R, axis=0), 1e-12)
     up = int(np.argmax(np.abs(R[2])))
     return up, 1.0 if R[2, up] >= 0 else -1.0
 
@@ -129,26 +158,39 @@ def _level_at(scene, x, y, z) -> float | None:
     return None
 
 
-def _own_frame(node, parts, rels) -> np.ndarray:
+def _own_frame(scene, node, parts, rels) -> np.ndarray:
     """A frame along the thing's own axes: up the one that points up, x the longer of the other two, in the middle of its box."""
-    up, sign = _upright(np.array(logic.world(node), float))
+    from . import moving_water as MW
+    W = _at_start(scene, node) if any(MW._animated(o) for o in MW._above(node)) else np.array(logic.world(node), float)
+    up, sign = _upright(W)
+    scale = np.maximum(np.linalg.norm(W[:3, :3], axis=0), 1e-12)
     lo, hi = np.full(3, np.inf), np.full(3, -np.inf)
     for ob, M in zip(parts, rels):
         X = np.array(ob.bound_box, float) @ M[:3, :3].T + M[:3, 3]
         lo, hi = np.minimum(lo, X.min(0)), np.maximum(hi, X.max(0))
     a, b = (k for k in range(3) if k != up)
-    k = a if (hi - lo)[a] >= (hi - lo)[b] else b
+    size = (hi - lo) * scale                                     # (her own axes may be scaled each by itself)
+    k = a if size[a] >= size[b] * (1 - 1e-6) else b
     Z, X = np.eye(3)[up] * sign, np.eye(3)[k]
     out = np.eye(4)
-    scale = 1.0 / max(abs(np.array(node.matrix_world.to_scale(), float)).max(), 1e-12)
-    out[:3, :3] = np.stack([X, np.cross(Z, X), Z], 1) * round(scale, 9)
+    out[:3, :3] = np.stack([X, np.cross(Z, X), Z], 1) / np.round(scale, 9)[:, None]
     out[:3, 3] = np.round((lo + hi) / 2, 6)
     return out
 
 
+def _turns(ob, top) -> bool:
+    """Does it move by itself on her: a rudder, a hatch, with keys or a driver between it and her?"""
+    from . import moving_water as MW
+    while ob is not None and ob != top:
+        if any(p.startswith(("location", "rotation", "scale", "delta")) for p, _i in MW._animated(ob)):
+            return True
+        ob = ob.parent
+    return False
+
+
 def whole(scene, node, body: str = "AUTO", who=None, made_from=None) -> Whole | None:
     """The hull a ticked ``node`` stands for, or None: it moves the water part by part. ``who`` = ``vessel_sail.assign``."""
-    from . import moving_water as MW, tree_maps, vessel_sail as VS
+    from . import boats, moving_water as MW, tree_maps, vessel_sail as VS
     got = _tops_of(scene, node, body, who)
     if got is None:
         return None
@@ -156,23 +198,27 @@ def whole(scene, node, body: str = "AUTO", who=None, made_from=None) -> Whole | 
     below, seen = tree_maps.Maps(), {}
     for top, basis in tops:
         for ob in MW.meshes_of(scene, top, below):
-            if ob.name not in seen and not (ob.hide_render and not MW._shown_curves(ob)):
+            if ob.name not in seen and not (ob.hide_render and not MW._shown_curves(ob)) and not boats._helps(ob):
                 seen[ob.name] = (ob, top, basis)
     keep = VS._fixed(scene, [ob for ob, _t, _b in seen.values()])
+    keep = [ob for ob in keep if not _turns(ob, seen[ob.name][1])] or keep
     rows = [(ob, _place_in(ob, seen[ob.name][1], seen[ob.name][2])) for ob in keep]
     if not rows:
         return None
-    if home is None:
-        home = _own_frame(node, [r[0] for r in rows], [r[1] for r in rows])
-    inv = np.linalg.inv(home)
-    size = []
-    for ob, M in rows:
-        X = np.array(ob.bound_box, float) @ (inv @ M)[:3, :3].T + (inv @ M)[:3, 3]
-        size.append((X.min(0), X.max(0)))
-    if water is not None:
-        deep = [k for k, (lo, _hi) in enumerate(size) if lo[2] < water + DEEPER]
-    else:
-        deep = list(range(len(rows)))
+    def sizes(home):
+        inv, out = np.linalg.inv(home), []
+        for ob, M in rows:
+            X = np.array(ob.bound_box, float) @ (inv @ M)[:3, :3].T + (inv @ M)[:3, 3]
+            out.append((X.min(0), X.max(0)))
+        return out
+    if home is None:                                             # (no path, no vessel: the water she lies in at the first picture)
+        home = _own_frame(scene, node, [r[0] for r in rows], [r[1] for r in rows])
+        F, size = _at_start(scene, node) @ home, sizes(home)
+        level = _level_at(scene, F[0, 3], F[1, 3], F[2, 3] + min(float(lo[2]) for lo, _hi in size))
+        rows = [r for r, (lo, _hi) in zip(rows, size) if level is None or lo[2] < level - F[2, 3] + DEEPER] or rows
+        home = _own_frame(scene, node, [r[0] for r in rows], [r[1] for r in rows])      # (her length is her hull's, not her boom's)
+    inv, size = np.linalg.inv(home), sizes(home)
+    deep = [k for k, (lo, _hi) in enumerate(size) if water is None or lo[2] < water + DEEPER]
     if not deep:
         return None
     deep.sort(key=lambda k: (-round(float(np.prod(size[k][1] - size[k][0] + 1e-3)), 3), rows[k][0].name))
@@ -199,7 +245,7 @@ def shape(w: Whole, dg) -> tuple:
     from . import moving_water as MW
     inv, V, T, n = np.linalg.inv(w.home), [], [], 0
     for ob, M in zip(w.parts, w.rels):
-        if dg is not None and not MW._changes_shape(ob):
+        if dg is not None:                                       # (with her mirror and her smoothing, as drawn)
             v, t = MW._shape(ob, dg)
         else:
             ob.data.calc_loop_triangles()
@@ -261,9 +307,13 @@ def carrier(scene, node):
 
 
 def floats(scene, node) -> bool:
-    """Does this thing, as it stands now, float in a river, a lake or the sea: long, out of the water above, clear of the ground?"""
-    from . import moving_water as MW, wading
+    """Does this thing, as it stands now, float in a river, a lake or the sea: long, out of the water above, clear of the ground?
+    Never what drives over the bed: on tracks, or along a path that follows the ground."""
+    from . import drive, moving_water as MW, tracks, wading
     if node.get(MW.TAG) is not None:
+        return False
+    it = drive.drive_of(scene, node)
+    if it is not None and it.ride != drive.LEVEL:
         return False
     t = maker_terrain.current(scene)
     w = wading.water(scene) if t is not None else None
@@ -275,7 +325,8 @@ def floats(scene, node) -> bool:
     if b is None:
         return False
     wet, s, ground = waters._at(b, np.array([(box[0] + box[3]) / 2]), np.array([(box[1] + box[4]) / 2]))
-    return bool(wet[0] and box[2] < s[0] < box[5] and box[2] > ground[0] + 0.15)
+    return bool(wet[0] and box[2] < s[0] < box[5] and box[2] > ground[0] + 0.15) \
+        and not any(o.get(tracks.TAG) for o in MW.meshes_of(scene, node))
 
 
 # ---------------------------------------------------------------------------------------------------- her propellers

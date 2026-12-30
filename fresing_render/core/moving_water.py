@@ -49,6 +49,8 @@ COMES_TO_REST = 25.0   # s: what a ship set going in a basin fades in this time 
 FULL = F(0.85)         # a cell closed all over still counts this much less water: it never becomes a hammer
 CD = 1.2               # drag of a thin round thing across the flow
 JA, JB, JC, JD, JE = 0.30, 0.7, 1.6, 0.45, 2.0     # foam: water running together, water running up a step, how fast
+DIP_HULL = 0.4         # x a ship's draught: the hollow behind her is never deeper
+WELL_HULL = 1.0        # x a ship's speed x her beam: the same behind her stern (m2/s)
 DIP, WELL = 1.3, 0.8   # a hollow behind a part: v2 / 2g it may go down by itself; m2/s: how fast deeper ones fill from beside
 FADE = 0.30            # share of the foam left after 1 s (after 2 s: 9 %)
 FILLS = 1.0            # s: how long a hold takes to run full once its rim is under water
@@ -650,18 +652,23 @@ class Patch:
                 vx, vy = (float((a * T).sum()) / much for a in (d.vx, d.vy))
                 v2 = max(v2, float((((self.u0c[w] - vx) ** 2 + (self.v0c[w] - vy) ** 2) * (T > 0)).max()))
         less = 1 - FULL * self.al
-        low = self.s0 - F(DIP * v2 / (2 * G)) - F(0.02)
-        self._even(dt, (self.h / less + self.B < low) & (self.h0 > 0.05) & (self.al < 0.5), low, less, 1)
+        deep = DIP * v2 / (2 * G)
+        if self.hulls[0]:                                        # (task 0862e: no pit behind a stern, it went down to the bed)
+            deep = min(v2 / (2 * G), DIP_HULL * max((float(d.T.max(initial=0)) for _t, d in self.marks), default=0.0))
+        low = self.s0 - F(deep) - F(0.02)
+        wide = max((min(t.length, t.beam) for t, _d in self.marks if getattr(t, "beam", 0)), default=0.0)
+        well = max(WELL, WELL_HULL * math.sqrt(v2) * wide)       # (behind a ship it has further to go in the same time: task 0862e)
+        self._even(dt, (self.h / less + self.B < low) & (self.h0 > 0.05) & (self.al < 0.5), low, less, 1, well)
         if any(getattr(t, "hull", False) for t, _d in self.marks):           # … and before a bow it is no higher than that speed
             high = self.s0 + F(v2 / (2 * G))                                  # lifts it (task 0862e): it runs off to the sides
             self._even(dt, (self.h / less + self.B > high) & (self.h0 > 0.05) & (self.al < 0.5), high, less, -1)
 
-    def _even(self, dt, lack, low, less, sign):
+    def _even(self, dt, lack, low, less, sign, well=WELL):
         """Water runs into (``sign`` 1) the cells ``lack`` that lie under ``low``, or out of (-1) those that stand over it."""
         if not lack.any():
             return
-        n = int(min(max(math.ceil(WELL * dt / (0.2 * self.dx ** 2)), 1), 24))
-        share = F(min(WELL * dt / (n * self.dx ** 2), 0.2))
+        n = int(min(max(math.ceil(well * dt / (0.2 * self.dx ** 2)), 1), 24))
+        share = F(min(well * dt / (n * self.dx ** 2), 0.2))
         j, i = np.nonzero(lack)
         q = (slice(max(j.min() - n, 0), j.max() + n + 1), slice(max(i.min() - n, 0), i.max() + n + 1))
         h, B, less, low = self.h[q].copy(), self.B[q], less[q], low[q]

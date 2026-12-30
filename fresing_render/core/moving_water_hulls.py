@@ -69,6 +69,39 @@ def _filled(there, small: int):
     return out
 
 
+def _skirt(P, tri, x0, y0, d, nx, ny):
+    """The lowest point of the skin in every cell, upright plates too (a ray from below misses those); inf = none."""
+    low = np.full(nx * ny, np.inf)
+    a, b, c = P[tri[:, 0]], P[tri[:, 1]], P[tri[:, 2]]
+    for p, q in ((a, b), (b, c), (c, a)):
+        n = np.clip(np.ceil(2 * np.abs(q - p)[:, :2].max(1) / d), 1, 4000).astype(np.int64)
+        for k in range(0, len(n), CHUNK):
+            m = n[k:k + CHUNK] + 1
+            t = np.repeat(np.arange(len(m)), m)
+            f = (np.arange(len(t)) - np.repeat(np.cumsum(m) - m, m)) / (m[t] - 1)
+            X = p[k:k + CHUNK][t] + f[:, None] * (q - p)[k:k + CHUNK][t]
+            i, j = np.floor((X[:, 0] - x0) / d).astype(np.int64), np.floor((X[:, 1] - y0) / d).astype(np.int64)
+            np.minimum.at(low, np.clip(j, 0, ny - 1) * nx + np.clip(i, 0, nx - 1), X[:, 2])
+    return low.reshape(ny, nx)
+
+
+def _closed_below(L, roof, skirt, top: float):
+    """``L`` where a deck lies over a hull without bottom plates, or with a hole in them: as deep there as the skin all round it."""
+    deep = np.pad(np.maximum(top - np.minimum(L, skirt), 0.0), 1)              # (0 = open water)
+    F_ = np.full(deep.shape, deep.max())
+    F_[0], F_[-1], F_[:, 0], F_[:, -1] = 0.0, 0.0, 0.0, 0.0
+    for _ in range(50):                                          # (as rain fills a bowl: up to the lowest place of its rim)
+        was = F_.copy()
+        for A, B in ((F_, deep), (F_.T, deep.T)):
+            for i in range(1, len(A)):
+                np.maximum(np.minimum(A[i], A[i - 1]), B[i], out=A[i])
+            for i in range(len(A) - 2, -1, -1):
+                np.maximum(np.minimum(A[i], A[i + 1]), B[i], out=A[i])
+        if np.array_equal(was, F_):
+            break
+    return np.where(roof, np.minimum(L, top - F_[1:-1, 1:-1]), L)
+
+
 def read_hull(P, tri, s_want: float, top: float) -> Columns:
     """The hull as columns of about ``s_want``: from the lowest skin that lies under ``top`` up to ``top``."""
     c = Columns()
@@ -83,12 +116,16 @@ def read_hull(P, tri, s_want: float, top: float) -> Columns:
     d = s / sub
     c.s, c.shape, c.n = s, (ny, nx), 0
     N = nx * ny
-    low = np.full(N * sub * sub, np.inf)
+    low, roof = np.full(N * sub * sub, np.inf), np.zeros(N * sub * sub, bool)
     for a in range(0, len(tri), max(CHUNK // 4, 1)):
         ray, z, _sign = _rays(P, tri[a:a + max(CHUNK // 4, 1)], x0 + d * 0.50013, y0 + d * 0.49991, d, nx * sub, ny * sub)
         ok = z < top
+        roof[ray] = True
         np.minimum.at(low, ray[ok], z[ok])
-    L = low.reshape(ny * sub, nx * sub)
+    L, roof = low.reshape(ny * sub, nx * sub), roof.reshape(ny * sub, nx * sub)
+    if roof.any():
+        L = _closed_below(L, roof, _skirt(P, tri, x0, y0, d, nx * sub, ny * sub), top)
+        L = np.where(L < top - 1e-6, L, np.inf)
     there = np.isfinite(L)
     if there.any():
         full = _filled(there, max(int((2 * sub) ** 2), 4))
@@ -122,7 +159,7 @@ class Hull(Thing):
     def __init__(self, points, triangles, top: float, name: str = ""):
         P, T = np.asarray(points, np.float64).reshape(-1, 3), np.asarray(triangles, np.int64).reshape(-1, 3)
         if len(T):
-            T = T[(P[T][..., 2].min(1) < top)]
+            T = T[(P[T][..., 2].min(1) < top + 1e-3)]
         used, at = np.unique(T, return_inverse=True)
         super().__init__(P[used], at.reshape(-1, 3), name)
         self.top = float(top)
