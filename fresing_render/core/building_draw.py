@@ -1,8 +1,8 @@
-"""Draws a building of 1018a's form (task 1018c): walls, windows, doors, bays, balconies, roofs, what people added – at three
+"""Draws a building of 1018a's form (task 1018c): walls, windows, doors, bays, balconies, roofs, what people added – at four
 levels from the same settings. Pure Python and numpy, no Blender; ``blender/buildings.py`` turns it into objects. The hand-over
 note: ``tasks/1018/DRAW-API.md``.
 
-    d = draw(b, FULL)            BLOCK (far away) · LIGHT (across the street) · FULL (3 m away)
+    d = draw(b, FULL)            BLOCK (far away) · LIGHT (across the street) · FULL (3 m away) · CLOSE (1 m away)
     d.mesh                       the building's own faces: walls, roof, panes – one Pack
     d.puts                       [Put]: pieces it shares with other buildings (window frames, doors, shutters, railings)
     d.whole()                    all of it as one Pack
@@ -24,7 +24,7 @@ from . import building_kinds as K
 from . import building_life as L
 from . import building_shape as S
 from . import building_styles as ST
-from .building_pieces import BLOCK, FULL, LIGHT, STEP, WHAT, WHATS, Pack, opening, single
+from .building_pieces import ARC, BLOCK, CLOSE, FULL, LIGHT, SHARED_MOST, STEP, WHAT, WHATS, Pack, opening, single
 from .building_pieces import boxes as PB
 from .building_pieces import edges as ED
 from .building_pieces import fences as FE
@@ -34,9 +34,9 @@ from .building_pieces import roofs as RO
 from .building_pieces import shell as SH
 from .building_pieces.mesh import Mesh, outline, rise
 
-MOST = {BLOCK: 200, LIGHT: 4000, FULL: 60000}            # triangles
+MOST = {BLOCK: 200, LIGHT: 4000, FULL: 60000, CLOSE: 400000}    # triangles; at CLOSE without the shared pieces (each of them: SHARED_MOST)
 WINDOW = 75                                              # … at the light level a building of more than 53 openings may take this many for each
-LEVELS = {"block": BLOCK, "light": LIGHT, "full": FULL}
+LEVELS = {"block": BLOCK, "light": LIGHT, "full": FULL, "close": CLOSE}
 FALLBACK = {"ground": "wall", "gable": "wall", "base": "wall", "chimney": "wall", "flat": "bitumen dark", "roof": "tiles_concrete dark", "wall": "render_smooth white",
             "frame": "timber white", "door": "timber oak", "shutter": "timber green", "gutter": "zinc grey", "rail": "steel black", "trim": "stone grey"}
 AWNINGS = ("striped red", "striped green", "cream", "striped blue", "yellow", "red", "green")
@@ -98,7 +98,7 @@ class Hole:
 class _House:
     def __init__(self, b: B.Building, level: int, thin: int = 0, near: float = 1e9):
         self.b, self.level, self.thin, self.near = b, level, thin, near
-        self.full = level >= FULL
+        self.full, self.close = level >= FULL, level >= CLOSE
         self.det = ST.details(b)
         self.use = K.spec(b.kind, *ST._style_of(b))["use"]
         if self.use not in ("home", "shop", "work", "public", "farm", "store"):
@@ -241,6 +241,12 @@ def draw(b: B.Building, level=FULL) -> Drawn:
     """The building at one level. Never more triangles than ``MOST``: a large one gets simpler windows, from the top down."""
     level = LEVELS.get(level, level)
     most = MOST[level]
+    if level == CLOSE:                                                    # too much: the upper storeys as from 3 m, at last all of it
+        for near in (1e9, 13.0, 9.0, 6.0, 3.0, 0.0):
+            d = _House(b, level, 0, near).draw()
+            if d.mesh.triangles() <= most:
+                return d
+        level, most = FULL, MOST[FULL]
     if level == FULL:
         for near, thin in ((1e9, 0), (13.0, 0), (9.0, 0), (6.0, 0), (3.0, 0), (0.0, 0), (0.0, 1), (0.0, 2)):
             d = _House(b, level, thin, near).draw()
@@ -340,7 +346,7 @@ def _part(h: _House, sh) -> None:
         for i, line in crowns.items():
             RO.raise_gable(sh, i, line, f"{p.id}/{i}")
         ED.eaves(sh, c)
-        if h.full and h.thin == 0 and sh.eaves < h.near:
+        if h.full and h.thin == 0 and (h.close or sh.eaves < h.near):
             for i in c.tan:
                 if sh.role[i] not in ("party", "joint") and p.body == "walls" and p.roof.type != "spire" and p.taper == 1.0:
                     ED.eaves_course(sh, c, i)
@@ -715,7 +721,7 @@ def _sheet(h, sh, i, row, step, n, y) -> None:
 
 def _opening(h: _House, sh, i, o: Hole, all_: list, here, top) -> None:
     p, q, w = sh.p, o.q, o.words
-    level = h.level if not (h.full and o.z0 > h.near) else LIGHT
+    level = h.level if not (h.full and o.z0 > h.near) else h.level - 1
     ground = p.base < .01 + max(0.0, p.base) and not p.on and q.storey == 0
     words = {k: v for k, v in w.items() if k not in ("kind", "w", "h", "sill", "share", "else", "beside", "recess", "shutters")}
     floor = 0.0
@@ -767,7 +773,7 @@ def _opening(h: _House, sh, i, o: Hole, all_: list, here, top) -> None:
     head = words.get("head", "flat")
     if rise(W, H, head) > 1e-6:                                              # the wall between the arch and the straight hole
         sh.tag(here[0], o.slot)
-        arc = outline(W, H, head, 0.0, None, 12 if level >= FULL else 6)
+        arc = outline(W, H, head, 0.0, None, ARC[level])
         SH.spandrels(sh, i, o.x0, o.z0, [(x * scale[0], z * scale[2]) for x, z in arc], here[1], top)
     _shutters(h, sh, i, o, W, H, scale, head, level, things)
     if q.kind == "balcony" and b and b.get("form") == "gallery" and h.thin < 3:
@@ -919,4 +925,4 @@ def _posts(sh) -> None:
             sh.m.lathe([(r + .12, low), (r + .12, p.base + .04), (r, p.base + .04)], ("plinth", "concrete grey"), (x, y), 16, smooth=False, caps=(False, False))
 
 
-__all__ = ("BLOCK", "LIGHT", "FULL", "LEVELS", "MOST", "WINDOW", "draw", "Drawn", "Put", "WHAT", "WHATS", "STEP", "Mesh")
+__all__ = ("BLOCK", "LIGHT", "FULL", "CLOSE", "LEVELS", "MOST", "SHARED_MOST", "WINDOW", "draw", "Drawn", "Put", "WHAT", "WHATS", "STEP", "Mesh")

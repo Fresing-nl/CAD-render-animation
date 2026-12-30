@@ -294,7 +294,7 @@ def _points(name, puts, age, known):
 # ----------------------------------------------------------------------------------------------------------------------
 
 def add(b, level="full", name: str = "", collection=None, joined: bool = False, known: dict | None = None) -> list:
-    """A building as objects, at its place in the world: [its mesh, its shared pieces]."""
+    """A building as objects, at its place in the world: [its mesh, its shared pieces]. ``level``: "block", "light", "full", "close"."""
     d = D.draw(b, level)
     age = AGE.get(b.care, "lived")
     name = name or f"Building {b.name or b.kind}"
@@ -317,8 +317,13 @@ def add(b, level="full", name: str = "", collection=None, joined: bool = False, 
     return out
 
 
+def level_at(metres: float, close: float = 0.0, full: float = 16.0, light: float = 70.0) -> str:
+    """The level for a building so far from the camera. ``close`` = from where on it is drawn for 1 m (0 = never, 6 is plenty)."""
+    return "close" if metres < close else "full" if metres < full else "light" if metres < light else "block"
+
+
 def street(buildings, level="light", name: str = "Building", collection=None, joined: bool = False) -> list:
-    """Many buildings: [their objects], every shared piece made once."""
+    """Many buildings: [their objects], every shared piece made once. ``level`` = one for all, or a function of the building (``level_at``)."""
     known = {} if joined else _known()
     out = []
     for k, b in enumerate(buildings):
@@ -333,4 +338,4 @@ def place(ob, index: int) -> tuple:
     return slots[tag // D.STEP], D.WHATS[tag % D.STEP]
 
 
-__all__ = ("add", "street", "place", "material", "mesh", "library", "group")
+__all__ = ("add", "street", "level_at", "place", "material", "mesh", "library", "group")

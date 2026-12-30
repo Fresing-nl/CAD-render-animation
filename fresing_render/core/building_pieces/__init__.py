@@ -16,9 +16,13 @@ import importlib
 import json
 import pkgutil
 
+import numpy as np
+
 from .mesh import Mesh, Pack, outline, rise
 
-BLOCK, LIGHT, FULL = 0, 1, 2
+BLOCK, LIGHT, FULL, CLOSE = 0, 1, 2, 3
+SHARED_MOST = 40000                          # triangles of one shared piece at CLOSE; a heavier one is drawn as at FULL
+ARC = {BLOCK: 6, LIGHT: 6, FULL: 12, CLOSE: 24}     # corners of an arched head: the hole and all that lies round it take the same
 
 # what a face belongs to; the building's place (``main/0/2/1``) is kept beside it. New ones at the end
 WHATS = ("wall", "gable", "plinth", "reveal", "glass", "frame", "door", "handle", "bell", "step", "ledge", "lintel", "surround", "shutter",
@@ -65,13 +69,14 @@ class Op:
         self.up = up                         # free wall above it, up to the next opening or the eaves
         self.wall_h = wall_h
         self.use = use
-        self.full = level >= FULL
+        self.full = level >= FULL            # 3 m away and nearer
+        self.close = level >= CLOSE          # 1 m away: a piece without a drawing of its own for it is the full one
         self.said = said if said is not None else set()
         self.shared, self.body = Mesh(), Mesh()
         self.head = words.get("head", "flat")
         self.depth = float(words.get("depth", 0.1))
         self.f = float(words.get("frame", 0.06))
-        self.arc = (12 if self.full else 6)
+        self.arc = ARC[level]
 
     def word(self, key, default="none"):
         return self.words.get(key, default)
@@ -98,6 +103,14 @@ class Piece:
     def __init__(self, op: Op):
         self.shared, self.body, self.said = op.shared.pack(), op.body.pack(), frozenset(op.said)
 
+    def same(self, other) -> bool:
+        return all(a.looks == b.looks and all(_equal(getattr(a, k), getattr(b, k)) for k in Pack.KEYS)
+                   for a, b in ((self.shared, other.shared), (self.body, other.body)))
+
+
+def _equal(a, b) -> bool:
+    return a is b or a is not None and b is not None and np.array_equal(a, b)
+
 
 _kept: dict = {}
 KEEP_MOST = 6000
@@ -107,34 +120,49 @@ def key_of(kind, w, h, level, words, room, floor, use, up) -> tuple:
     return kind, w, h, level, json.dumps(words, sort_keys=True), room, floor, use, up
 
 
+def _drawn(key_at, level: int, draw) -> tuple:
+    """(key, Piece), kept. ``key_at(level)`` = its key, ``draw(level)`` = its Op. At CLOSE a piece that looks no different from the full
+    one **is** the full one (one mesh for both); one heavier than ``SHARED_MOST`` is drawn as at FULL and says so."""
+    key = key_at(level)
+    got = _kept.get(key)
+    if got is not None:
+        return got
+    got = key, Piece(draw(level))
+    if level >= CLOSE:
+        full, mine = _drawn(key_at, FULL, draw), got[1]
+        many = mine.shared.triangles()
+        if mine.same(full[1]):                                       # a railing along a whole front can be too much as it is
+            got = full if many <= SHARED_MOST else _drawn(key_at, LIGHT, draw)
+        elif many > SHARED_MOST:
+            mine = Piece(draw(FULL))
+            mine.said |= {f"{key[0]} has {many} triangles close by, more than {SHARED_MOST}: it is drawn as from 3 m."}
+            got = key, mine
+    if len(_kept) > KEEP_MOST:
+        _kept.clear()
+    _kept[key] = got
+    return got
+
+
 def opening(kind, w, h, level, words, room=(0.3, 0.3), floor=0.0, use="home", up=1.0) -> tuple:
     """(key, Piece) – made once for every size and words, however many windows want it."""
-    key = key_of(kind, w, h, level, words, room, floor, use, up)
-    got = _kept.get(key)
-    if got is None:
-        op = Op(kind, w, h, level, words, room, floor, use=use, up=up)
+    def draw(lv):
+        op = Op(kind, w, h, lv, words, room, floor, use=use, up=up)
         op.draw("kind", kind)
-        if len(_kept) > KEEP_MOST:
-            _kept.clear()
-        got = _kept[key] = Piece(op)
-    return key, got
+        return op
+    return _drawn(lambda lv: key_of(kind, w, h, lv, words, room, floor, use, up), level, draw)
 
 
 def single(name: str, *args, level: int = FULL) -> tuple:
     """(key, Piece) of a piece that is no opening: a shutter's leaf, a dish, a chair. ``args`` = plain numbers and words."""
-    key = (name, level, *args)
-    got = _kept.get(key)
-    if got is None:
-        op = Op(name, 1.0, 1.0, level, {})
+    def draw(lv):
+        op = Op(name, 1.0, 1.0, lv, {})
         fn = pieces().get(name)
         if fn is None:
             op.said.add(f"Nobody has drawn {name!r} yet: it is left out.")
         else:
             fn(op, *args)
-        if len(_kept) > KEEP_MOST:
-            _kept.clear()
-        got = _kept[key] = Piece(op)
-    return key, got
+        return op
+    return _drawn(lambda lv: (name, lv, *args), level, draw)
 
 
-__all__ = ("BLOCK", "LIGHT", "FULL", "WHATS", "WHAT", "STEP", "PLAIN", "Op", "Piece", "Pack", "pieces", "find", "opening", "single")
+__all__ = ("BLOCK", "LIGHT", "FULL", "CLOSE", "SHARED_MOST", "ARC", "WHATS", "WHAT", "STEP", "PLAIN", "Op", "Piece", "Pack", "pieces", "find", "opening", "single")
