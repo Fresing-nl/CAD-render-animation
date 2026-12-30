@@ -145,7 +145,7 @@ def raise_gable(sh: Shell, i, line, slot) -> None:
         s = math.dist(a, b)
         if abs(a[0] - b[0]) < 1e-4:                                              # an upright edge of a step
             f = [sh.on(i, a[0], 0, a[1]), sh.on(i, b[0], 0, b[1]), sh.on(i, b[0], t, b[1]), sh.on(i, a[0], t, a[1])]
-            sh.m.face(f[::-1] if (b[1] > a[1]) == (a[0] < n / 2) else f, look)
+            sh.m.face(f[::-1], look)
             continue
         h, w = .07, .035
         for y0, y1, z0, z1, side in ((-w, t + w, h, h, "u"), (-w, -w, -.01, h, "f"), (t + w, t + w, -.01, h, "b"), (-w, t + w, -.01, -.01, "d")):
@@ -241,14 +241,14 @@ def sloped(sh: Shell, faces, raised) -> Cover:
                 got.append(i)
         return got
     ce = S.centre([a for a in A[:len(p.outline)]]) if pyramid else None
-    away = min(abs((A[i][0] - ce[0]) * sh.out[i][0] + (A[i][1] - ce[1]) * sh.out[i][1]) for i in range(len(p.outline))) if pyramid else 1.0
+    away = max(1e-6, min(abs((A[i][0] - ce[0]) * sh.out[i][0] + (A[i][1] - ce[1]) * sh.out[i][1]) for i in range(len(p.outline)))) if pyramid else 1.0
 
     def moved(k, q, G) -> tuple:
         """The corner of face k drawn out over the walls ``G``."""
         if not G:
             return q
         if pyramid:
-            s = 1 + max(E) / away
+            s = 1 + min(max(E) / away, 1.42 * max(E) / max(math.dist(ce, q[:2]), 1e-6))     # a bay's wall may run close to the middle
             x, y = ce[0] + (q[0] - ce[0]) * s, ce[1] + (q[1] - ce[1]) * s
             return x, y, z_of(k, x, y)
         if len(G) > 1:
@@ -334,8 +334,12 @@ def sloped(sh: Shell, faces, raised) -> Cover:
             if len(under) > 2:
                 sh.m.face(under, ("frame", "{gutter}") if sh.det.get("eaves") != "rafters" else ("beam", "timber dark"))
             s = math.dist(a1, b1)
+            up, along = (b1[2] - a1[2]) / s, math.dist(a1[:2], b1[:2]) / s
+            if side and g in raised:                                     # behind the raised gable's own face, not in it
+                ox, oy = sh.out[g][0] * .002, sh.out[g][1] * .002
+                a1, b1 = (a1[0] - ox, a1[1] - oy, a1[2]), (b1[0] - ox, b1[1] - oy, b1[2])
             sh.m.face([a1, b1, (b1[0], b1[1], b1[2] + lift), (a1[0], a1[1], a1[2] + lift)], RIDGE if not (side and board) else FRAME,
-                      [(0, 0), (s, 0), (s, lift), (0, lift)], smooth=smooth)
+                      [(0, 0), (s, 0), (s + up * lift, along * lift), (up * lift, along * lift)], smooth=smooth)
             if side and sh.near and E[g] > 0 and sh.role[g] not in ("party", "joint"):
                 _verge(sh, g, a1, b1, lift, verge, N)
     if sh.near:
@@ -460,12 +464,20 @@ def _cap(sh, p, q, left, right, up, word) -> None:
             r = math.sin(math.pi * f)
             prof.append(tuple(base[i] + up[i] * (lift + (.075 - hi) * r ** .7) for i in range(3)))
     n = 1 if not sh.full or word == "cap" else max(1, round(s / .36))
-    side = _dot3(normal([p, q, tuple(q[i] + prof[-1][i] for i in range(3))]), up)
+    party = [(sh.edges[i][0], sh.out[i]) for i in range(len(sh.edges)) if sh.role[i] == "party"]
+
+    def here(c):
+        """Not past a shared wall."""
+        for a, o in party:
+            e = (c[0] - a[0]) * o[0] + (c[1] - a[1]) * o[1]
+            if 0 < e < .2:
+                c = (c[0] - o[0] * e, c[1] - o[1] * e, c[2])
+        return c
     for k in range(n):
         t0, t1 = s * k / n - (.02 if k else -.004), s * (k + 1) / n - (.004 if k == n - 1 else 0.0)       # not in one plane with the verge
         g0, g1 = (1.10, 1.0) if n > 1 else (1.0, 1.0)
-        A = [tuple(p[i] + d[i] * t0 + c[i] * g0 for i in range(3)) for c in prof]
-        C = [tuple(p[i] + d[i] * t1 + c[i] * g1 for i in range(3)) for c in prof]
+        A = [here(tuple(p[i] + d[i] * t0 + c[i] * g0 for i in range(3))) for c in prof]
+        C = [here(tuple(p[i] + d[i] * t1 + c[i] * g1 for i in range(3))) for c in prof]
         run = 0.0
         for j in range(len(prof) - 1):
             r = math.dist(prof[j], prof[j + 1])
@@ -486,7 +498,6 @@ def _cap(sh, p, q, left, right, up, word) -> None:
             if _dot3(normal(f), d) < 0:
                 f.reverse()
             m.face(f, RIDGE)
-    del side
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -595,7 +606,8 @@ def _coping(sh: Shell, i, a, b, z, t) -> None:
         d = sh.d[i]
         o = sh.out[i]
         w = .03 if sh.near else 0.0
-        A, C = (a[0] - o[0] * w + d[0] * w, a[1] - o[1] * w + d[1] * w, z), (b[0] - o[0] * w - d[0] * w, b[1] - o[1] * w - d[1] * w, z)
+        t0, t1 = (w * max(-3.0, min(3.0, math.tan(sh.turn(i, end) / 2))) for end in (False, True))      # its mitres
+        A, C = (a[0] - o[0] * w + d[0] * t0, a[1] - o[1] * w + d[1] * t0, z), (b[0] - o[0] * w - d[0] * t1, b[1] - o[1] * w - d[1] * t1, z)
         if math.dist(A, C) < .02 or (C[0] - A[0]) * d[0] + (C[1] - A[1]) * d[1] < 0:
             A, C = inn
         m.face([p0, p1, (*p1[:2], z + h), (*p0[:2], z + h)], look, [(0, 0), (s, 0), (s, h), (0, h)])
@@ -630,7 +642,7 @@ def _dormer(sh, c, k, d, i, tan) -> None:
     w, h, form, e = float(d["w"]), float(d["h"]), d.get("form", "flat"), sh.eaves
     x0, x1 = d["at"] - w / 2, d["at"] + w / 2
     z0, z1 = e + .35, e + .35 + h
-    s = .35 / tan
+    s = max(.02, .35 / tan - (.05 if tan > 2 else 0.0))                  # on a steep roof the pane stays in front of the tiles
     lift = c.lift
 
     def back(z):                                                          # where a height meets the roof
@@ -662,7 +674,7 @@ def _dormer(sh, c, k, d, i, tan) -> None:
     # the front: a window in a frame
     fw, fz = .09, .06
     ww, hh = w - 2 * fw, z1 - z0 - fz - .08
-    P = [(x0, zf), (x1, zf), (x1, z1), *([(cx, z1 + rise * .97)] if form in ("gable", "hip") else []), *([(cx + w / 2 * math.cos(math.pi * a / 6), z1 + rise * .93 * math.sin(math.pi * a / 6)) for a in range(1, 6)] if form == "round" else []), (x0, z1)]
+    P = [(x0, zf), (x1, zf), (x1, z1), *([(cx, z1 + rise * .97)] if form == "gable" else []), *([(cx + w / 2 * math.cos(math.pi * a / 6), z1 + rise * .93 * math.sin(math.pi * a / 6)) for a in range(1, 6)] if form == "round" else []), (x0, z1)]
     look = ("frame", "{frame}") if side[0] == "frame" or form == "flat" else side
     if ww > .25 and hh > .25 and near:
         from .shell import cells
@@ -700,7 +712,7 @@ def _dormer(sh, c, k, d, i, tan) -> None:
         far = max(back(z1 + (rise if form != "flat" else 0)), .5)
         if form in ("gable", "hip"):                                       # v up the slope, u along the ridge
             v0, v1 = (0.0, n) if j == 0 else (n, 0.0)
-            uv = [(yof(j, 0), v0), (yof(j + 1, 0), v1), (far, v1), (back(A[1]), v0)]
+            uv = [(yof(j, 0), v0), (yof(j + 1, 0), v1), (back(C[1]), v1), (back(A[1]), v0)]
         else:
             uv = [(run, 0), (run + n, 0), (run + n, far), (run, far)]
         m.face(top, cover, uv, top=n if form in ("gable", "hip") else 99.0, smooth=form == "round")
@@ -713,7 +725,8 @@ def _dormer(sh, c, k, d, i, tan) -> None:
         a, b, A, C = under[0], under[2], over[0], over[2]
         ap = sh.on(i, over[1][0], yof(1, 0), over[1][1])
         n = math.dist(A, C)
-        m.face([sh.on(i, A[0], yf, A[1]), sh.on(i, C[0], yf, C[1]), ap], cover, [(0, 0), (n, 0), (n / 2, .8 * n)], top=n)
+        v = math.hypot(over[1][1] - A[1], yof(1, 0) - yf)
+        m.face([sh.on(i, A[0], yf, A[1]), sh.on(i, C[0], yf, C[1]), ap], cover, [(0, 0), (n, 0), (n / 2, v)], top=n)
         m.face([sh.on(i, a[0], yf, a[1]), sh.on(i, b[0], yf, b[1]), sh.on(i, C[0], yf, C[1]), sh.on(i, A[0], yf, A[1])], trim)
         m.face([sh.on(i, b[0], yf, b[1]), sh.on(i, a[0], yf, a[1]), sh.on(i, under[1][0], yof(1, 0), under[1][1])], trim)
     for (x, za), zb, flip in ((under[0], over[0][1], False), (under[-1], over[-1][1], True)):

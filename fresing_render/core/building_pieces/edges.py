@@ -24,7 +24,7 @@ def eaves(sh, c) -> None:
     """The edge under every slope, and its gutter."""
     word = sh.det.get("eaves", "gutter")
     mine = {i for i in c.tan if sh.role[i] not in ("party", "joint") and c.E[i] > 0 and sh.p.body != "round"}
-    if sh.p.body == "round" or sh.p.roof.type == "spire":
+    if sh.p.body == "round" or sh.p.roof.type == "spire" or sh.p.taper != 1.0:      # a mill's cap has no gutter
         return
     fn = find("eaves", word, sh.house.said)
     if fn is None:
@@ -360,7 +360,7 @@ def _corners(sh, i, word, left, right, slot) -> None:
         def put(w, a, b, e):
             sh.sweep(i, [(0.0, a), (e, a), (e, b), (0.0, b)], look, n - w if end else None, w if not end else None, left, right)
         if word == "quoins":
-            k = max(2, round((z1 - z0) / .3))
+            k = max(2, round((z1 - z0) / (.3 if sh.house.thin < 2.5 else .6)))
             for j in range(0 if sh.full else (1 + end) % 2, k, 1 if sh.full else 2):          # from across the street the long ones only
                 put(.42 if (j + end) % 2 else .24, z0 + (z1 - z0) * j / k + .004, z0 + (z1 - z0) * (j + 1) / k - .004, .02)
         elif word == "pilasters":

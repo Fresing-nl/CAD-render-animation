@@ -268,7 +268,7 @@ def opening(op) -> None:
         a, b = pts[i], pts[(i + 1) % n]
         s = math.dist(a, b)
         if d - op.depth > .01:
-            m.face([(a[0], op.depth, a[1]), (b[0], op.depth, b[1]), (b[0], d, b[1]), (a[0], d, a[1])], look, [(0, 0), (s, 0), (s, d), (0, d)])
+            m.face([(a[0], op.depth, a[1]), (b[0], op.depth, b[1]), (b[0], d, b[1]), (a[0], d, a[1])], look, [(0, 0), (s, 0), (s, d - op.depth), (0, d - op.depth)])
     m.face([(x, d, z) for x, z in pts], ("dark", ""), [(x, z) for x, z in pts])
     if op.word("rail") != "none":
         from .balconies import railing

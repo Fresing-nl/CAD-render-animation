@@ -116,13 +116,17 @@ class Mesh:
             a, b, c, d = outer[i], outer[j], inner[j], inner[i]
             s = math.dist(a, b)
             if i not in open_:
-                w = math.dist(a, d)
+                w, ud, uc = math.dist(a, d), 0.0, s
+                if s > 1e-6:                                             # the mitres as they are, in metres
+                    tx, tz = (b[0] - a[0]) / s, (b[1] - a[1]) / s
+                    ud, uc = (d[0] - a[0]) * tx + (d[1] - a[1]) * tz, (c[0] - a[0]) * tx + (c[1] - a[1]) * tz
+                    w = abs((d[0] - a[0]) * tz - (d[1] - a[1]) * tx)
                 if s > 1e-6 or math.dist(c, d) > 1e-6:
                     self.face([(a[0], y0, a[1]), (b[0], y0, b[1]), (c[0], yf, c[1]), (d[0], yf, d[1])], look,
-                              [(run, 0), (run + s, 0), (run + s, w), (run, w)])
+                              [(run, 0), (run + s, 0), (run + uc, w), (run + ud, w)])
                     if yb - yf > 1e-6 and math.dist(c, d) > 1e-6:
                         self.face([(d[0], yf, d[1]), (c[0], yf, c[1]), (c[0], yb, c[1]), (d[0], yb, d[1])], look,
-                                  [(run, w), (run + s, w), (run + s, w + yb - yf), (run, w + yb - yf)])
+                                  [(run + ud, w), (run + uc, w), (run + uc, w + yb - yf), (run + ud, w + yb - yf)])
                     if out and s > 1e-6:
                         self.face([(a[0], y1, a[1]), (b[0], y1, b[1]), (b[0], y0, b[1]), (a[0], y0, a[1])], look,
                                   [(run, y1 - y0), (run + s, y1 - y0), (run + s, 0), (run, 0)])
@@ -143,10 +147,21 @@ class Mesh:
         """A round bar along points; ``r`` = its radius or one per point. n = 3 or 4 makes a square-ish one."""
         rad = list(r) if isinstance(r, (list, tuple)) else [r] * len(path)
         rows, along, run = [], None, 0.0
+        way = [_unit(tuple(b - a for a, b in zip(p, q))) for p, q in zip(path, path[1:])]
         for k, p in enumerate(path):
-            q = path[min(k + 1, len(path) - 1)]
-            o = path[max(k - 1, 0)]
-            t = _unit((q[0] - o[0], q[1] - o[1], q[2] - o[2]))
+            a, b = way[max(k - 1, 0)], way[min(k, len(way) - 1)]
+            t = _unit(tuple(u + v for u, v in zip(a, b))) if _dot(a, b) > -.99 else b
+            if k and _dot(a, t) > .4:                                    # the last ring pushed along the bar to the mitre: flat faces
+                run += math.dist(path[k - 1], p)
+                o, s = path[k - 1], rad[k] / max(rad[k - 1], 1e-9)
+                row = []
+                for c in rows[-1][0]:
+                    c = tuple((u - v) * s for u, v in zip(c, o))
+                    d = _dot(c, t) / _dot(a, t)
+                    row.append(tuple(u + v - w * d for u, v, w in zip(p, c, a)))
+                along = _unit(tuple(sum(math.cos(2 * math.pi * (i + 0.5) / n) * (row[i][x] - p[x]) for i in range(n)) for x in range(3))) if rad[k] > 1e-6 else along
+                rows.append((row, run))
+                continue
             side = _unit(_cross(t, (0.0, 0.0, 1.0) if abs(t[2]) < 0.9 else (0.0, 1.0, 0.0)))
             if along is not None and _dot(side, along) < 0:
                 side = tuple(-v for v in side)
@@ -355,12 +370,13 @@ class Pack:
 
 def rise(w: float, h: float, head: str) -> float:
     """How high the arch of an opening goes above the straight sides."""
+    most = max(.04, h - .2)                                              # a low one keeps upright sides for its frame
     if head == "round":
-        return min(w / 2, h * 0.8)
+        return min(w / 2, h * 0.8, most)
     if head == "segment":
-        return min(w * 0.14, h * 0.4)
+        return min(w * 0.14, h * 0.4, most)
     if head == "pointed":
-        return min(w * 0.80, h * 0.6)
+        return min(w * 0.80, h * 0.6, most)
     return 0.0
 
 
@@ -373,7 +389,7 @@ def outline(w: float, h: float, head: str = "flat", inset: float = 0.0, foot: fl
     if s <= 1e-6:
         return [(i, f), (w - i, f), (w - i, h - i), (i, h - i)]
     out = [(i, f), (w - i, f)]
-    if head == "pointed":
+    if head == "pointed" and s >= w / 2:                                 # a lower one is a flat arch
         r = (w * w / 4 + s * s) / w
         cz = h - s
         for left in (False, True):

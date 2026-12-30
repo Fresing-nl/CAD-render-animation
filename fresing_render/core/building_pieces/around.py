@@ -31,7 +31,8 @@ def reveal(op) -> None:
             out = 1 if a[0] > op.w / 2 else -1
             uv = [(a[0], a[1]), (b[0], b[1]), (b[0] + out * op.depth, b[1]), (a[0] + out * op.depth, a[1])]
         else:
-            uv = [(a[0], a[1]), (b[0], b[1]), (b[0], b[1] + op.depth), (a[0], a[1] + op.depth)]
+            u, v = (b[1] - a[1]) / s * op.depth, (a[0] - b[0]) / s * op.depth
+            uv = [(a[0], a[1]), (b[0], b[1]), (b[0] + u, b[1] + v), (a[0] + u, a[1] + v)]
         look = ("sill", "stone grey") if i == 0 and op.kind in ("door", "gate", "balcony") else WALL
         op.body.face([(a[0], 0, a[1]), (b[0], 0, b[1]), (b[0], op.depth, b[1]), (a[0], op.depth, a[1])], look, uv, top=0.0)
         run += s

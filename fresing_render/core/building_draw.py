@@ -342,7 +342,7 @@ def _part(h: _House, sh) -> None:
         ED.eaves(sh, c)
         if h.full and h.thin == 0 and sh.eaves < h.near:
             for i in c.tan:
-                if sh.role[i] not in ("party", "joint") and p.body == "walls" and p.roof.type != "spire":
+                if sh.role[i] not in ("party", "joint") and p.body == "walls" and p.roof.type != "spire" and p.taper == 1.0:
                     ED.eaves_course(sh, c, i)
         RO.dormers(sh, c)
     RO.chimneys(sh, c)
@@ -437,6 +437,8 @@ def _holes(h: _House, sh, i, crown=None) -> list:
             o.x1 += c
             o.left -= a
             o.right -= c
+            w = o.words["balcony"]                                       # not as deep as the way to the corner: the next wall has its own
+            o.words["balcony"] = {**w, "d": round(min(float(w.get("d", 1.2)), max(.45, min(o.x0, n - o.x1))), 2)}
             g = min(.25, max(0.0, o.up - .15))
             o.z1 += g
             o.up -= g
@@ -482,7 +484,7 @@ def _wall(h: _House, sh, i, holes, gable, crown, gone, gaps) -> None:
         z0 = min(z0, p.base) if p.on else 0.0
     polys = [SH.shape_of(sh, i, z0, e0)]
     par = p.roof.parapet
-    if p.roof.type == "flat" and par > .05 and p.taper == 1.0:
+    if p.roof.type == "flat" and par > .05:
         polys = [SH.shape_of(sh, i, z0, e0 + par)]
     if crown:
         polys.append([(0.0, e0), (sh.n[i], e0), *crown])
@@ -702,7 +704,8 @@ def _sheet(h, sh, i, row, step, n, y) -> None:
     x0, x1 = max(.01, c - bay / 2), min(sh.n[i] - .01, c + bay * (k - .5))
     tall = step if n > 1 else t
     z0, z1 = a.z0, a.z0 + (n - 1) * step + (tall if n > 1 else t)
-    z1 = min(z1, sh.eaves - .05)
+    if a.q.storey >= 0:
+        z1 = min(z1, sh.eaves - .05)
     sh.tag("grid", f"{sh.p.id}/{i}")
     q = [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]
     use = {"work": "office", "shop": "shop"}.get(h.use, "home")

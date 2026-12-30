@@ -56,7 +56,7 @@ def aircon(op, which) -> None:
     if op.full:
         c, r = (.31, .27), .21
         ring = [(c[0] + r * math.cos(2 * math.pi * (k + .5) / 16), c[1] + r * math.sin(2 * math.pi * (k + .5) / 16)) for k in range(16)]
-        m.face([(x, -.3802, z) for x, z in ring], ("dark", ""))
+        m.face([(x, -.382, z) for x, z in ring], ("dark", ""))
         for k in range(1, 6):
             rr = r * k / 5.5
             m.tube([(c[0] + rr * math.cos(2 * math.pi * j / 16), -.385, c[1] + rr * math.sin(2 * math.pi * j / 16)) for j in range(17)], .003, WHITE, n=3, smooth=False)
@@ -350,7 +350,7 @@ def on_flat(sh, c, t) -> None:
         a, b, w = (B.place_number(n, f"{sh.p.id}/vent{k}{s}") for s in "xyz")
         x, y = x0 + (x1 - x0) * a, y0 + (y1 - y0) * b
         k += 1
-        if not ok(x, y, .5) or any(math.dist((x, y), q) < 1.9 for q in there):
+        if not ok(x, y, .5) or any(math.dist((x, y), q) < 1.9 for q in there) or any(abs(x - q[0]) < q[2] / 2 + .6 and abs(y - q[1]) < q[3] / 2 + .6 for q in sh.p.roof.chimneys):
             continue
         there.append((x, y))
         if w < .55:
