@@ -117,7 +117,6 @@ def test_a_waterfall_or_rapid_of_the_users_own_is_named_before_the_place_is_made
     assert "waterfalls or rapids" in MP.changes(sc)
 
 
-@pytest.mark.skipif(not os.path.exists(BLENDER), reason="no real Blender here")
 def test_a_picked_piece_is_let_go_when_another_place_stands_there():
     """The numbers start again with every place: "garden 1" of the new one is another garden, and Remove must not take it."""
     sc = scene()
@@ -163,6 +162,7 @@ def test_every_choice_of_gardens_and_far_land(gardens, far):
         OP.check_far(sc)
 
 
+@pytest.mark.skipif(not os.path.exists(BLENDER), reason="no real Blender here")
 def test_undo_redo_save_and_open_in_a_real_blender(tmp_path):
     packages = os.path.dirname(np.__path__[0])          # a bare Blender has no manifold3d
     r = subprocess.run([BLENDER, "-b", "--factory-startup", "--python-exit-code", "7", "--python", str(ROOT / "tests" / "extras_undo_child.py"),
