@@ -65,7 +65,7 @@ LOOKS = {
     "bw_fill_laurel": ("laurel from afar", (0.036, 0.100, 0.018), "fill", {"dark": (0.007, 0.021, 0.004), "pale": (0.068, 0.170, 0.028), "size": 0.12}),
     "bw_fill_thorn": ("hawthorn from afar", (0.048, 0.095, 0.022), "fill", {"dark": (0.010, 0.020, 0.005), "pale": (0.080, 0.145, 0.030), "size": 0.05}),
     "bw_fill_ivy": ("ivy from afar", (0.024, 0.062, 0.018), "fill", {"dark": (0.005, 0.014, 0.004), "pale": (0.046, 0.104, 0.028), "size": 0.08}),
-    "bw_fill_bare": ("bare twigs from afar", (0.080, 0.066, 0.050), "fill", {"dark": (0.018, 0.014, 0.010), "pale": (0.125, 0.105, 0.080), "size": 0.045}),
+    "bw_fill_bare": ("bare twigs from afar", (0.080, 0.066, 0.050), "twiggy", {"dark": (0.045, 0.034, 0.024), "pale": (0.150, 0.118, 0.085)}),
     "bw_leaf_privet": ("privet leaves", (0.080, 0.150, 0.034), "leaf", {"dark": (0.056, 0.127, 0.026), "pale": (0.163, 0.267, 0.058), "gloss": 0.45}),
     "bw_leaf_box": ("box leaves", (0.046, 0.100, 0.022), "leaf", {"dark": (0.034, 0.088, 0.017), "pale": (0.101, 0.189, 0.039), "gloss": 0.40}),
     "bw_leaf_beech": ("beech leaves", (0.095, 0.175, 0.032), "leaf", {"dark": (0.075, 0.163, 0.026), "pale": (0.189, 0.312, 0.057), "gloss": 0.42}),

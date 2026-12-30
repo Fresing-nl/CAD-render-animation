@@ -394,6 +394,16 @@ def _fill(T, dark, pale, size):
     T.done(c, 0.8)
 
 
+def _twiggy(T, dark, pale):
+    """A bare hedge: twigs drawn as thin winding lines, air between them (its shells stand behind each other)."""
+    def lines(scale, stretch, wide):
+        n = T.noise(T.at, scale, 3.0, 0.55, stretch)
+        return T.op("LESS_THAN", T.op("ABSOLUTE", T.op("SUBTRACT", n, 0.5)), wide)
+    on = T.op("MAXIMUM", T.op("MAXIMUM", lines(7.0, (1.0, 1.0, 0.45), 0.016), lines(11.0, (1.0, 1.0, 0.8), 0.018)), lines(15.0, (1.0, 1.0, 0.35), 0.024))
+    T._in(T.b, "Alpha", on)
+    T.done(T.ramp(T.noise(T.at, 9.0, 4.0), dark, pale, 0.3, 0.7), 0.85)
+
+
 def _soil(T):
     p = T.noise(T.at, 14.0, 6.0, 0.7)
     c = T.mix(T.part(T.noise(T.at, 2.2, 5.0, 0.65), 0.40, 0.56), T.ramp(p, (0.040, 0.028, 0.018), (0.125, 0.090, 0.058), 0.3, 0.7),
@@ -403,7 +413,7 @@ def _soil(T):
 
 
 _RECIPES = {"wood": _wood, "reed": _reed, "boards": _boards, "metal": _metal, "net": _net, "brick": _brick, "clay": _clay_one, "rubble": _rubble,
-            "stone": _stone, "plain": _plain, "cast": _cast, "block": _block, "render": _render, "leaf": _leaf, "fill": _fill, "soil": _soil}
+            "stone": _stone, "plain": _plain, "cast": _cast, "block": _block, "render": _render, "leaf": _leaf, "fill": _fill, "twiggy": _twiggy, "soil": _soil}
 
 
 def builder(look: str):

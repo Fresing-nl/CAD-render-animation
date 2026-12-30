@@ -127,13 +127,17 @@ def piers(run, B, h, thick, look, every: float = 3.0, cap: float = 0.06, over: f
             keep[k] = True
             last = s[k]
     keep[0], keep[-1] = ends and run.free[0] and not run.gates[0], ends and run.free[1] and not run.gates[1]
-    i, u = i[keep], u[keep]
+    t = thick / 2
+    if keep[0]:                                               # (its end is the wall's end: nothing stands past the line)
+        u[0] += min(t + 0.012, B.L[0] / 2)
+    if keep[-1]:
+        u[-1] -= min(t + 0.012, B.L[-1] / 2)
+    i, u, first, last = i[keep], u[keep], np.flatnonzero(keep) == 0, np.flatnonzero(keep) == len(keep) - 1
     if not len(i):
         return
-    t = thick / 2
     run.box(B, i, u - t, u + t, -0.4, h, -t, t, look, tone=np.full(len(i), run.flip))
     if cap:
-        run.box(B, i, u - t - over, u + t + over, h, h + cap, -t - over, t + over, "bw_cope", bottom=True)
+        run.box(B, i, np.where(first, u - t - 0.006, u - t - over), np.where(last, u + t + 0.006, u + t + over), h, h + cap, -t - over, t + over, "bw_cope", bottom=True)
 
 
 def bricks(run, B, h, wide, bond: str) -> None:

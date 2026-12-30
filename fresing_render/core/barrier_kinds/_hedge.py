@@ -142,6 +142,10 @@ def draw(run, sp: Spec) -> None:
     P, N, v, thin = _surface(run, sp, s, m, 0.0, bare)
     B, _n, vb, _t = _surface(run, sp, s, m, (0.07 if run.close else 0.05) + 0.03 * sp.loose, bare)
     _body(run, B, vb, s, "bw_inside" if run.close and not bare else fill)
+    if bare:                                                  # twigs behind twigs
+        for deep in (0.4,):
+            I, _n, vi, _t = _surface(run, sp, s, m, deep * run.wide / 2, bare)
+            _body(run, I, vi, s, fill)
     ends = [k for k, free in ((0, run.free[0]), (len(s) - 1, run.free[1])) if free]
     _stems(run, sp, bare)
     # leaves: as large as they are at CLOSE, larger and fewer from afar; hardly any in a thin place
@@ -214,7 +218,7 @@ def _stems(run, sp: Spec, bare: bool) -> None:
 
 
 def _twigs(run, P, N, v, thin, bare: bool) -> None:
-    Q, M, u, t = _sample(run, P, N, v, thin, (900.0 if run.close else 62.0) if bare else (1500.0 if run.close else 55.0))
+    Q, M, u, t = _sample(run, P, N, v, thin, (900.0 if run.close else 56.0) if bare else (1500.0 if run.close else 55.0))
     if not bare:
         k = run.rng.random(len(Q)) < (0.06 if run.close else 0.25) + t
         Q, M, u = Q[k], M[k], u[k]
