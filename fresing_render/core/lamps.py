@@ -250,6 +250,9 @@ _K = (
          lens=(0.95, 0.36, 0.03), arc=(-180.0, 180.0), beam=Beam(1800, 16.0, 12.0, -4.0, 0.9, 0.04)),
     Kind("cab", "Cab light", "cab", WARM, "app", "work", rank=2, glow=0.0, bright=1.5, facing=0.5,
          beam=Beam(25, 80.0, 80.0, 0.0, 0.9, 0.08)),
+    Kind("sign", "Destination sign", "pos", AMBER, "app: letters of light on a bus (0888b)", glow=0.1, bright=1.6, lens=(0.80, 0.30, 0.02), facing=0.5),
+    Kind("sign_white", "Destination sign, white", "pos", WHITE, "app: letters of light on a bus (0888b)", glow=0.1, bright=1.6, facing=0.5),
+    Kind("sign_green", "Destination sign, green", "pos", (0.25, 1.0, 0.10), "app: letters of light on a bus (0888b)", glow=0.1, bright=1.4, lens=(0.25, 0.75, 0.12), facing=0.5),
     # -- sea: COLREG
     Kind("masthead", "Masthead light", "mast", WHITE, "COLREG 21(a), 23(a)", "sea", (-112.5, 112.5), glow=1.4,
          bright=3.5),
@@ -271,6 +274,9 @@ _K = (
     Kind("search", "Search light", "search", WHITE, "app", "sea", rank=1, glow=1.6, bright=7.0, facing=12.0,
          beam=Beam(250000, 2.6, 2.6, 0.0, 0.35, 0.12)),
     Kind("window", "Lit window", "window", WARM, "app", "sea", glow=0.0, bright=0.8, facing=0.3),
+    # -- inside a car people ride in (task 0905d1): bright enough to light the room under it by itself, no light of its own to count
+    Kind("inside", "Light inside", "pos", (1.0, 0.86, 0.68), "app", glow=0.0, bright=9.0, facing=0.3),
+    Kind("sign", "Lit letters", "pos", (1.0, 0.36, 0.04), "app", glow=0.0, bright=1.6, facing=1.0),
 )
 KINDS = {k.id: k for k in _K}
 CUT_OFF = (-0.010, -0.015)      # R48 6.2.6.1.2: how far a dipped beam's edge falls per metre (headlamps below 0.8 m)
@@ -301,6 +307,8 @@ class Lamp:
     colour: tuple | None = None     # None = the kind's
     round: bool = True
     power: float = 1.0              # x the kind's beam
+    ahead: float = 0.0              # m its real light stands before the glass at least: two headlamps shine as one light
+    #                                 between them, which must not stand inside a curved nose (task 0836b)
 
     @property
     def spec(self) -> Kind:

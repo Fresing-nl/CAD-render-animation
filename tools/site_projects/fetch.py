@@ -8,8 +8,10 @@ exported in Fusion): ``FRESING_IEA15_STEP`` (a path) wins, then the copy in the 
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 
 SOURCES = {
     "thor": {"url": "https://github.com/AngelLM/Thor.git", "commit": "286b081fe6f056d87c379b884781ef77ff6a0159",
@@ -104,6 +106,14 @@ def available(model: str) -> bool:
         os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN"))
 
 
+def _ready(repo: str, folder: str, commit: str) -> bool:
+    stamp = os.path.join(repo, ".fresing_commit")
+    if not (os.path.isdir(folder) and os.path.isfile(stamp)):
+        return False
+    with open(stamp) as fh:
+        return fh.read().strip() == commit
+
+
 def fetch(model: str, cache: str = "") -> str:
     """The source folder of ``model`` (cloned once, at the pinned commit). Returns the folder with the files; for a
     model made from the owner's STEP (STEP_ASSETS), the STEP's path."""
@@ -113,18 +123,28 @@ def fetch(model: str, cache: str = "") -> str:
     cache = cache or default_cache()
     repo = os.path.join(cache, model)
     folder = os.path.join(repo, *src["folder"].split("/"))
-    stamp = os.path.join(repo, ".fresing_commit")
-    if os.path.isdir(folder) and os.path.isfile(stamp) and open(stamp).read().strip() == src["commit"]:
+    if _ready(repo, folder, src["commit"]):
         return folder
     os.makedirs(cache, exist_ok=True)
-    if not os.path.isdir(os.path.join(repo, ".git")):
-        _git("clone", "--filter=blob:none", "--no-checkout", "--sparse", src["url"], repo)
-    _git("sparse-checkout", "set", src["folder"], cwd=repo)
+    # Task 0877a: several test files fetch at the same time: each clones into a folder of its own and moves it in place
+    work = tempfile.mkdtemp(prefix=f".{model}.", dir=cache)
     try:
-        _git("checkout", "--quiet", src["commit"], cwd=repo)
-    except subprocess.CalledProcessError:          # a shallow or older clone: get the commit first
-        _git("fetch", "--quiet", "origin", src["commit"], cwd=repo)
-        _git("checkout", "--quiet", src["commit"], cwd=repo)
-    with open(stamp, "w") as fh:
-        fh.write(src["commit"])
+        _git("clone", "--filter=blob:none", "--no-checkout", "--sparse", src["url"], work)
+        _git("sparse-checkout", "set", src["folder"], cwd=work)
+        try:
+            _git("checkout", "--quiet", src["commit"], cwd=work)
+        except subprocess.CalledProcessError:          # a shallow or older clone: get the commit first
+            _git("fetch", "--quiet", "origin", src["commit"], cwd=work)
+            _git("checkout", "--quiet", src["commit"], cwd=work)
+        with open(os.path.join(work, ".fresing_commit"), "w") as fh:
+            fh.write(src["commit"])
+        if not _ready(repo, folder, src["commit"]):
+            shutil.rmtree(repo, ignore_errors=True)    # an older commit, or a clone that broke off
+            try:
+                os.replace(work, repo)
+            except OSError:                            # another one got there first
+                if not _ready(repo, folder, src["commit"]):
+                    raise
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
     return folder

@@ -146,8 +146,7 @@ def program_path() -> tuple[str, str]:
         d = os.path.dirname(bpy.path.abspath(bpy.data.filepath))
         name = os.path.splitext(os.path.basename(bpy.data.filepath))[0] + FILE_SUFFIX
         return os.path.join(d, name), "//" + name
-    d = os.path.join(tempfile.gettempdir(), "Fresing Render")
-    os.makedirs(d, exist_ok=True)
+    d = tempfile.mkdtemp(prefix="Fresing-toolpath-")
     p = os.path.join(d, "Project" + FILE_SUFFIX)
     return p, p
 
@@ -166,7 +165,7 @@ def save_copy(scene, path: str) -> str:
     _a, b = step(scene)
     if b is None:
         raise FileNotFoundError("no toolpath made yet")
-    text, _note = gcode.program_text(b.gcode_file, b.get(gcode.PROGRAM_ABS, ""))
+    text, _note = gcode.program_text(b.gcode_file, b.get(gcode.PROGRAM_ABS, ""), settings(scene).program_sig)
     if not os.path.splitext(path)[1]:
         path += ".ngc"
     with open(path, "w", encoding="utf-8", newline="\n") as fh:
@@ -187,28 +186,52 @@ def step(scene):
     return None, None
 
 
+def conflict(scene, path=""):
+    """Identify the actual destination and the exact contents a user can approve."""
+    if not path:
+        if not bpy.data.filepath:
+            return None  # a fresh private directory on every unsaved Make
+        path, _stored = program_path()
+    path = os.path.normpath(path)
+    if not os.path.lexists(path):
+        return None
+    if os.path.islink(path) or not os.path.isfile(path):
+        raise core.ToolpathError(f"Cannot replace {path}. Choose a regular program file")
+    with open(path, encoding="utf-8", errors="replace", newline="") as fh:
+        found = sig(fh.read())
+    if path == os.path.normpath(program_file(scene)) and found == settings(scene).program_sig:
+        return None
+    return path, found
+
+
 def edited_by_hand(scene) -> str:
-    """The program's path when its file was changed since the app wrote it, else ''."""
-    _a, b = step(scene)
-    t = settings(scene)
-    if b is None or not t.program_sig:
-        return ""
-    path = gcode.file_path(b.gcode_file, b.get(gcode.PROGRAM_ABS, ""))
-    try:
-        with open(path, encoding="utf-8", errors="replace") as fh:
-            text = fh.read()
-    except OSError:
-        return ""
-    return path if sig(text) != t.program_sig else ""
+    hit = conflict(scene)
+    return hit[0] if hit else ""
 
 
-def write(scene, res: core.Result, path: str = "") -> tuple:
-    """Write the program and put it in its step (a new one in the animation shown in 6 Animation, or the step made
-    before). ``path``: where (else next to the project). Returns (animation, step, path)."""
+def write(scene, res: core.Result, path: str = "", *, approved=None) -> tuple:
+    """Replace only our unchanged program or the exact file the user confirmed."""
     from . import animation
     path, stored = (path, path) if path else program_path()
-    with open(path, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(res.text)
+    exists = os.path.lexists(path)
+    hit = conflict(scene, path)
+    if hit and hit != approved:
+        raise core.ToolpathError(f"Program already exists or changed. Confirm replacement of {path}")
+    if exists:
+        # Keep the original intact on a short write. Never write through a link.
+        fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path))
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
+                fh.write(res.text)
+            if conflict(scene, path) != hit:
+                raise core.ToolpathError(f"Program changed during Make. Check {path}")
+            os.replace(tmp, path)
+        finally:
+            if os.path.exists(tmp):
+                os.unlink(tmp)
+    else:
+        with open(path, "x", encoding="utf-8", newline="\n") as fh:
+            fh.write(res.text)
     t = settings(scene)
     t.program_sig = sig(res.text)
     s = scene.fresing
@@ -295,7 +318,8 @@ def result_lines(scene) -> list:
 class Job:
     """One making of the toolpath: ``steps()`` yields the progress (0 … 1) and the text; then ``finish()``."""
 
-    def __init__(self, scene, path: str = ""):
+    def __init__(self, scene, path: str = "", *, approved=None):
+        self.approved = approved
         self.scene = scene
         self.path = path
         self.part, self.stock, self.rough, self.finish_spec, self.st = inputs(scene)
@@ -317,7 +341,7 @@ class Job:
         return self.finish()
 
     def finish(self) -> dict:
-        a, b, path = write(self.scene, self.res, self.path)
+        a, b, path = write(self.scene, self.res, self.path, approved=self.approved)
         out = save_result(self.scene, self.res, b)
         out.update(animation=a.name, path=path)
         return out

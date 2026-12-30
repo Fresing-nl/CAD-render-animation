@@ -814,6 +814,7 @@ class FRESING_OT_key_render(bpy.types.Operator):
     bl_options = {"INTERNAL"}
 
     animation: BoolProperty(options={"SKIP_SAVE", "HIDDEN"})
+    film_ok: BoolProperty(options={"SKIP_SAVE", "HIDDEN"})        # task 0852h: the film was checked for clashes
 
     @classmethod
     def poll(cls, context):
@@ -829,6 +830,12 @@ class FRESING_OT_key_render(bpy.types.Operator):
         """Ctrl+F12 asks first when another project's queue of this session still renders (one graphics card)."""
         from . import queue
         if self.animation and not queue.is_running(context.scene):
+            s = context.scene.fresing
+            if len(s.animations):                            # task 0852h: clashes are seen before the render
+                from . import film_check
+                a = s.animations[min(s.animations_index, len(s.animations) - 1)]
+                if not film_check.before(self, context, [(a.name, queue.piece_of(a))], {"animation": True}):
+                    return {"CANCELLED"}
             note = queue.describe_others(context.scene)
             if note:
                 return context.window_manager.invoke_confirm(self, event, title="Start a second render queue?",
@@ -948,7 +955,7 @@ def render_animation(op, context) -> set:
         except (RuntimeError, OSError) as exc:
             op.report({"ERROR"}, str(exc))
             return {"CANCELLED"}
-        others = sum(1 for j in s.queue if j.job_id not in new and j.status in ("WAITING", "STOPPED", "FAILED"))
+        others = sum(1 for j in s.queue if j.job_id not in new and j.status == "WAITING")
         msg = f"Rendering {a.name} in the background"
         if others:
             from ..core.words import plural
@@ -1069,7 +1076,7 @@ def _editors(on: bool) -> None:
 # ---------------------------------------------------------------------------
 
 LOOK_PROPS = ("background", "background_color", "lighting", "sky_weather", "hdri_path", "light_hdri_path",
-              "light_rotation", "light_strength", "sun_elevation", "exposure", "floor", "floor_offset",
+              "light_rotation", "light_strength", "sun_elevation", "exposure", "exposure_auto", "floor", "floor_offset",
               "floor_use_own_color", "floor_color")        # what a light look / the background rows write
 _OWN = {}                    # scene name -> the project's own look when the lock went on (never saved to the file)
 _TRIED = {}                  # scene name -> the look shown, while a save puts the project's own one in the file

@@ -126,10 +126,14 @@ def _update(scene=None) -> None:
 # ---------------------------------------------------------------------------
 
 def length_now(c) -> float:
-    """Pin-to-pin length as the view shows it now (m)."""
+    """Pin-to-pin length in the cylinder’s own metres, like its closed length and stroke."""
     if c.frame is None or c.pin is None:
         return 0.0
-    return (c.frame.matrix_world.translation - c.pin.matrix_world.translation).length
+    frame = c.frame.matrix_world
+    delta = c.pin.matrix_world.translation - frame.translation
+    # The frame was rigid when the cylinder was made. Undo subsequent model scaling
+    # on the difference, without subtracting two large transformed coordinates.
+    return (frame.to_3x3().inverted_safe() @ delta).length
 
 
 def length_cad(c) -> float:
@@ -265,6 +269,9 @@ def arm_joint(scene, c):
             return None, f"'{j.name}' (drives '{mech.name}') follows '{j.follows}': it cannot be driven by the cylinder"
         if joints.is_motor(j):
             return None, f"'{j.name}' (drives '{mech.name}') is a motor: it cannot be driven by a cylinder"
+        from . import loops
+        if loops.is_worked(j):                # task 0857f
+            return None, loops.why_not(scene, j) + ": this cylinder only follows"
         return j, ""
     mover = _mover_above(c.pin.parent)
     if mover is None:
@@ -279,6 +286,9 @@ def arm_joint(scene, c):
         return None, "The joint that moves the rod's pin is broken: remove it and add it again"
     if j.follows:
         return None, f"'{j.name}' follows '{j.follows}': it cannot be driven by the cylinder too"
+    from . import loops
+    if loops.is_worked(j):                    # task 0857f
+        return None, loops.why_not(scene, j) + ": this cylinder only follows"
     if joints.is_motor(j):
         return None, f"'{j.name}' is a motor: it cannot be driven by a cylinder"
     if _mover_above(c.frame.parent) is not _mover_above(j.frame.parent):
@@ -971,6 +981,9 @@ def rename(scene, c, old: str) -> None:
         for b in anim.blocks:
             if b.cylinder == old:
                 b.cylinder = c.name
+    for t in scene.fresing.loops:                        # task 0857f: a rod in a closed ring
+        if t.rod == old:
+            t.rod = c.name
 
 
 def show(scene, visible: bool) -> None:

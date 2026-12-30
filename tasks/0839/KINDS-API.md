@@ -19,6 +19,9 @@ ship = vk.ship(k)                                       # vessel_track.Ship (SI)
 resp = vm.response(k.length, k.beam, k.roll_setting)    # NOT k.roll_period, see below
 g = vk.from_model(points, triangles, weight=7000.0)     # g.kind (key "OWN"), g.read, g.order (nearest first), g.z, g.notes
 vk.problems(k)                                          # [] or plain sentences for the panel
+low, high = vk.sizes(k); q = vk.scaled(k, 24.0)         # every length from low to high passes problems()
+props = tuple(((1 + t.ahead) * k.lwl / 2, t.port * k.beam / 2, t.diameter)      # for wake.Hull(k.lwl, k.bwl / 2, props)
+              for t in k.thrusters if t.kind != "TUNNEL")
 path = vk.save(folder, kind); kind, notes = vk.load(path)
 ```
 
@@ -26,13 +29,27 @@ path = vk.save(folder, kind); kind, notes = vk.load(path)
 
 - **`roll_period` or `roll_setting`.** `vessel_motion.natural_periods` shortens the panel's Roll period for a hull narrower
   than 28 m. `roll_setting` is the value to put into that setting so that she rolls at `roll_period`.
-- **`draught` is the hull body's**; `below` = a keel, a skeg or thrusters under it; `deepest` = both. Water resistance,
-  the wake and "touches the ground" need different ones.
-- **Stability:** `gm` is stored, the roll period follows. 0840b's boxes take `gm` directly.
+- **`draught` is the hull body's**; `below` = a keel, a skeg, thrusters or a jack-up's legs under it; `deepest` = both. Water
+  resistance, the wake and "touches the ground" need different ones.
+- **`Hull.at_draught`** (task 0866e) looks for every waterline this draught fits and takes the one that carries most: a
+  jack-up's hull, not her legs alone. `Water.others` = (z, t) of each other one that carries at least a tenth of it; then
+  `from_model`'s `notes` name both. What hangs below has at most a quarter of her plan. `Hull.deck`, `Hull.bottom` =
+  the hull's own, without house, crane and legs.
+- **`block` can pass 1:** legs, a skeg or pontoons count in her water but not in the box `lwl x bwl x draught`.
+- **One list of limits** (task 0866e): `limits(kind)`, from `CONTROLS`' ranges, `CHOICES`, the texts and the thrusters.
+  `problems` begins with it, `save` raises `KindError` with its sentences, and `read` takes exactly what it lets pass:
+  what is fine comes back as it was saved. A hand-made file with a number outside gets the base kind's, with a note.
+- **`scaled`** keeps speeds and ship lengths, except that a small boat's circle and stopping way grow, in her lengths, to
+  what the water gives grip for (`HARDEST_TURN`, `HARDEST_STOP`, 15 % kept in hand).
+- **Stability:** `gm` is stored, the roll period follows. The floating boxes of 0840b (`core/floaters.py`) do **not** take
+  `gm`: a body there rights itself by its cells and its centre of gravity (`cg`, from the box's
+  middle). For a kind's GM: `cg` z = KB + BM - GM - half the box's height, for a box KB = T/2, BM = B²/(12 T).
 - **Under tow** (BARGE): `accel_s`, `stop_lengths`, `turn_lengths`, `spin`, `side` are 0 and `thrusters` is empty.
   `ship()` then gives `vessel_track`'s usual values; sail her with `drive_plan.towed` behind `towed_by`.
 - **Thrusters:** `Thruster(kind, ahead, port, kw)`, places as shares of half the length / half the beam. Kinds AZIMUTH,
   TUNNEL, SHAFT as in `core/vessel_work.py`, **plus JET and OUTBOARD**, which that file does not have.
+  **`Thruster.diameter` is a guess** (m, a usual propeller for the power; not in the file and not in the panel): no kind says
+  her propeller's size, and `wake.Hull` asks for it. From the pairs below; a jet's has no source at all.
 - **`ship().decel`** is half a crash stop's, so for a stop on her line she takes twice `stop_lengths`.
 - **Own kinds** in Blender: `locations.items("vessels", (vk.EXT,))` lists them, `locations.save_folder("vessels")` is where
   `save` writes, then `locations.made(folder)` (as `blender/sea_settings.py` does). The buttons are 0839e's.
@@ -67,3 +84,15 @@ damping, and GM except the tug's. They are held to: her thrusters could do it (`
 turn of at most 5 and a stop of at most 15 lengths
 ([IMO MSC.137(76)](https://www.wartsila.com/encyclopedia/term/manoeuvring-criteria); a planing RIB turns in 8), a centre
 of gravity that lies inside the ship, and DP vessels that hold against 1 m/s from the side.
+
+**The hardest turn of a planing boat, 0.7 g** (task 0866e): [MAIB's trials of an 8 m RIB](https://assets.publishing.service.gov.uk/media/547c6f30e5274a4290000011/Milly.pdf)
+(1.8.4, 1.8.5): in tight turns she banked 25 - 30°, at 35 - 40° her stern lost its grip and she spun (1.2 - 1.3 g for a
+moment, at about 20 kn). tan 35° = 0.7. No page with measured turning circles of boats of 5 - 8 m could be opened from
+the test machine, so the circle in metres is worked out from this limit; it is not a trial's.
+
+**Propellers against power** (search results; the makers' pages could not be opened): azimuth 330 kW 1.05 m
+([Rolls-Royce](https://www.scribd.com/document/408482982/propulsors-pdf)), 1,800 - 2,500 kW 2.3 - 2.8 m
+([Kongsberg](https://www.kongsberg.com/contentassets/e65e71bfc91f4031bc2e86cb256fefe1/23.azimuth-2p-11.06.19.pdf)); tunnel 200 kW
+0.9 m, 500 kW 1.3 m ([DEC](https://www.deccrane.com/en/thrusters/tunnel-thrusters-1)); shaft in a nozzle 2 x 1,920 kW 2.7 m
+([Damen](https://media.damen.com/image/upload/services/dms/2022_09_20_dms_corporate_brochure.pdf)); outboard 200 hp and more
+15 1/4 inch ([Yamaha](https://yamahaoutboards.com/en-us/home/propellers/all/propeller-families)). Jet: own estimate.

@@ -206,6 +206,10 @@ def problems(scene, it, fp: str | None = None) -> list:
         out.append("A crane's lead motion of the lift was changed by hand: Propose again to have it worked out.")
     if slider_of(scene, it) is None:
         out.append("The lift's slider joint is gone: Propose again.")
+    from . import lifting_multi_sea                             # task 0858f: cranes on different things, a vessel that sails
+    no = lifting_multi_sea.refused(scene, it)
+    if no:
+        out.append(no + ".")
     from . import lifting_multi_gear
     if lifting_multi_gear.changed(it, _load(scene, it)):        # task 0813
         out.append("The load's slings, leg lengths or lift points were changed: Propose again, the slings are drawn "
@@ -326,7 +330,7 @@ def core_holds(scene, it, load) -> list:
         if h.point not in by_name:
             raise MM.LiftError(f"The lift point “{h.point}” is no longer on {load.name}: pick it again in Rigging.")
         p, length = by_name[h.point]
-        w = RG.point_world(p)
+        w = RG.pin_world(load, p)
         w = (inv @ np.r_[w, 1.0])[:3]
         out.append(MM.Hold(h.crane, tuple(w), float(length), p.name))
     return out
@@ -658,6 +662,8 @@ def check(scene, it) -> MM.Checked:
     lift = core_lift(scene, it)
     if lift.plan is None:
         raise MM.LiftError("Propose the lift first: there is nothing to check yet.")
+    from . import lifting_multi_sea
+    lift.sea = lifting_multi_sea.sea_of(scene, it)
     ck = lift.check()
     have = {e.event: e.name for e in it.events}
     it.events.clear()

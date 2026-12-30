@@ -1,0 +1,7 @@
+Info: Imported test_crane_a.step (from cache: file unchanged since last import)
+joints: ['Roller door o1', 'Roller door o2', 'Personnel door o3', 'Roller door o4', 'Workshop crane bridge', 'Workshop crane trolley', 'Workshop crane hoist']
+set       {'Workshop crane bridge': 1.563, 'Workshop crane trolley': 0.0, 'Workshop crane hoist': 0.0}
+messages  []
+back once  {'Workshop crane bridge': 0.0, 'Workshop crane trolley': 0.0, 'Workshop crane hoist': 4.656}
+messages  []
+back twice {'Workshop crane bridge': 1.563, 'Workshop crane trolley': 0.0, 'Workshop crane hoist': 0.0}

@@ -90,6 +90,46 @@
 3. The hook never ends inside the machine (test with the case 8 → 6 m).
 4. The plate rounds down (4.996 t is not "5 t").
 
+## Report 0834b (25 Dec 2026)
+
+**What changed**
+1. **Lift and move is made again** when the hall, the crane or the machine changes, as long as it is still the app's own;
+   the slider keeps its place, and a film built on it is taken off and said so. One the user changed stays, and the crane's
+   page says it was made for the hall as it was; its button then reads **Make again**.
+2. **The words say where the hook really ends:** "over the machine" only when it gets there with the hook block, trolley
+   and bridge all clear on the way; else how far it stops short and why (outside the crane's reach, or too low to pass).
+3. **The hook never ends inside the machine.** Where it cannot pass above, it stops beside it; no room beside it either:
+   no motion is made, and the page says so. The review's case (eaves 8 → 6 m) is a test.
+4. **The plate rounds down:** 4.996 t reads 4.99 t, no longer 5 t.
+
+New: `core/crane_lift.py` (where the hook can end, no Blender); the record of what the app made lies on the lead motion
+(`fr_lift_made`). Notes for other tasks: `tasks/layout/0834b.md`.
+
+**Tested and measured** (4-core web machine, unless said)
+- The review's own script before the change: after a wall moved, the hook still ended at the old place. Now a test, with
+  the lower and the higher hall: `tests/test_lift_follows_0834b.py`.
+- Random halls, cranes and machines against the drawn shapes: seeds 1 – 7, 125 each. Seed 2 found one fault (the words, not
+  the place), fixed; seeds 2, 5, 6, 7 ran after that fix, seeds 1, 3, 4 only before it. 80 more run in the suite.
+- 68 related test files: 1,244 passed; the files touched after that run once more: 46 passed. Workshop animations: 0 clashes.
+- PC check `maker.crane`, `scene.overhead_crane` OK; the real app's crane test 12 of 12; both states of the page looked at.
+- 25,000 parts: making the motion again takes 0.21 s; a change of the eaves 0.55 s in all, moving the machine 0.5 s.
+- **Not tested:** Windows by hand, a graphics card, a real STEP model of the owner's.
+
+**Open**
+- A pendant (it hangs down to 1.25 m) is not checked against the machine. Several machines count as one box.
+- Jib and gantry cranes: only the hook is checked, not the arm or the legs.
+- A machine moved with Blender's own tools is not followed at once; the page says "Make again".
+- A motion from an older project that the app cannot recognise as its own is never overwritten, only marked.
+
+**GitHub:** one `[full run]`, green the first time (run 51690067007, 178 jobs, 34 min: GitHub was short of runners).
+
+**Sent back once by the merge train** (25 Dec, conflicts in `maker_cranes.py` and `place.py`) and merged by hand: the cranes
+now come before the doors (0860b), and what a change takes away is thrown out before the hook's way is worked out again.
+New test: Generate… six times over with a Lift and move standing. 20 affected test files: 295 passed.
+A second `[full run]` (run 51846829774, 180 jobs) is green; one job had hung in GitHub's own checkout and was run once more.
+
+**Model · effort:** Opus as the brief says; the session stood at effort Low, not Medium. It was enough. No subagents.
+
 # 0834c – Machine, building and ground keep one height
 
 **Who:** worker · **Model:** Opus · effort High (saved projects, several tools) · **Branch:** the session's · **Findings:** B1, B2, B3, B16, B19 and the suspected cables, drums and vessel motion · **Waits:** 0800 merged (`maker_terrain.py`)
@@ -151,6 +191,47 @@ the session stood at); it was enough. No subagents. Branch `claude/sleepy-dijkst
 2. Steel in front of a tall door, a deck through a deck, wall, corner or door, a stair through a deck: each a line in the problem list that names both things.
 3. No stair flight over the app's own 3 m, for every deck height in cm.
 4. A moved building takes its loose walls' doors along (B14): `changes` names every part that differs from a fresh build (1,600 random edits).
+
+### Report 0834e
+
+**Chat / date:** Claude Code on the web, 24 Dec 2026, Opus · effort High: right for the steel (part 1); Medium would have
+done for the rest. No subagents. Branch `claude/busy-darwin-x7j9eo`.
+
+**What changed**
+1. **Roof steel (B7):** in a room that is no plain rectangle, trusses, rafters and purlins are cut to its outline. At each
+   inner corner a girder runs on to the other side and carries what ends there; a column stands under the corner when the
+   room has columns. A crane's runway stands on the rows of columns as before, not on these.
+2. **In each other's way (B8, B9):** new lines in the problem list, each with both names: steel in front of a door or in
+   its way as it opens; a deck through a deck, or too little head room between two; a deck through a wall, an inner
+   corner or a room standing in the hall; a deck across a door; a stair through or too low under another deck; a stair
+   into a wall now names the wall. Those about doors are remarks (nothing is refused because of them). Everything is still
+   built. Add stair shows a stair through another deck in red and does not put it, as with a wall.
+3. **Stairs (B21):** one lower step more where a flight came out over 3 m. All other deck heights keep their stair.
+4. **Loose walls (B14):** a moved building's loose walls take doors, windows and flashings along. The longer random run
+   found two more parts that stayed behind: a mezzanine that stands in no room, and floor markings where a floor's edge
+   passes them. Both fixed.
+
+**An older project:** a plain rectangular hall is built exactly as before (441 halls and decks compared, part by part). An L, T or U
+shaped hall with roof steel gets the new steel, and a deck whose stair had a flight over 3 m the new stair, at its next rebuild.
+
+**Tested and measured** (4-core web machine)
+- New tests: `tests/test_workshop_0834e_steel.py` (22), `_decks.py` (19), `_loose.py` (5) and one in `test_maker_site.py` (in Blender).
+  On the old code 42 of these 47 fail; all pass now. The random halls are judged by the built meshes.
+- Flights: every cm from 1.80 to 12.00 m at three widths. Before, 14 of the 205 heights in steps of 5 cm were over 3 m.
+- Random edits: 1,600 in the test and 3,600 more with other seeds: 0 parts left behind.
+- The generator's workshops (2,940 numbers): the same settings, no new line in the problem list.
+- All 73 workshop and maker test files: green but one, `test_maker_water.py`'s undo in the real Blender. It fails the same
+  way on this machine without this task's changes, and is green on GitHub.
+- One `[full run]`, green at the first try (30 min: its jobs waited for runners).
+- One picture of an L-shaped hall looked at. Not tried by hand in the app's window.
+
+**Open points**
+- **Question for the owner:** all four ready-made halls, used wider than 15 m, start with trusses (his answer of 0624), and
+  their roller door stands in the gable right in front of the first one, so the new line shows at once: 30 x 20 x 6 m:
+  4.35 of 4.50 m stays free; 60 x 40 x 7 m: 4.00 of 5.50 m. Should they start with rafters? With those the line is gone,
+  but for the 60 x 40 x 7 m hall, where the door still rolls up into the rafter: that one needs a lower door too.
+- Not checked: steel through a tall room standing in the hall; a mezzanine's post or stair in front of a door.
+- A spiral stair and a ladder have no landings, whatever their height.
 
 # 0834f – An older project keeps its background
 
@@ -288,3 +369,29 @@ the test, the last one after its row 5011.
 **Runs:** two `[full run]`s. 51445517032 was red: two drawing tests and one ground test still held the old rule (mine: they
 were not among the tests I had picked locally), and "Lock it again" in `ui_test_move.py`, which looked after a fixed
 second; `main` without this task fails it the same way on a busy machine (3 of 3), it now waits for the popup. 51455383867: green.
+
+---
+
+## Report 0834h – A photo ground takes over the whole material (24 Dec 2026)
+
+**What changed** (`blender/ground_photo.py`):
+- Every node is copied with what was typed into it, Value and Colour nodes, curves (RGB, Float, Vector), colour ramps,
+  muted nodes and muted links, node groups.
+- A node that cannot be a ground is named in red under the swatch: a second shader mixed in, a shader read as a colour,
+  a repeat / simulation zone, a node group that places its picture by the object (seams at the tiles).
+- A ground made before keeps its look. Picking the photo again copies the material as it is now (also after the material
+  was changed). `maker_terrain.look_info` / `ui_maker_outdoor.draw_look`: the message wraps.
+
+**Tested** (web machine, no graphics card): the finding's script gives the material's own values on all four lines.
+`tests/test_ground_photo_copy_0834h.py`, 9 tests: one material of each kind, rendered 32 px as the material and as the
+ground's group, colour and roughness within 0.02; 8 of the 9 fail on the old code (the muted Bump one passed there).
+Real app `photo_ground` 12 of 12. Not tried by hand, on Windows or on a graphics card; the red line was not looked at
+in the panel.
+
+**Open:** downloaded textures (Poly Haven, ambientCG, a texture folder) use none of the lost settings. A picture inside
+a node group gets no repeat breaker, as before.
+
+**Model · effort:** Sonnet, as in the brief; right. No subagents.
+**Runs:** two `[full run]`s. 51670441757 was red from this change (the two new saved keys were not classified in
+`fields.json`; an older test expected the red message on one line). 51673115195: green.
+

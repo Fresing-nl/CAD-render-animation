@@ -24,8 +24,9 @@ under the mouse** – the slice of that part where the sling would go round it, 
 as a faint disc (``blender/lifting_wrap.preview``) – and a click on ANY face of a load part stores the end's spot
 (``lifting_wrap.pick``: ``FRLiftLoad.wraps``, never ``ld.points``), one undo step. A marker with the end's letter sits
 on the spot. **Put on the load** puts a set of round-part ends on through ``lifting_wrap.put_on``: only red checks stop
-it (pick 4), amber ones are said. A set mixing lift points and round parts, or round parts below a spreader, is refused
-in words (``gear_points.refusal``; the owner's answers of 11 Dec 2026).
+it (pick 4), amber ones are said. What cannot be hung – two spreaders, some ends below one and some not – is refused in
+words (``gear_points.refusal``). **Both in one set** (task 0656a): a click in a hole a shackle fits is the next lift
+point's, any other the next sling's; Put on writes the length of each lift point's sling as it hangs (``FRLiftPoint.length``).
 """
 from __future__ import annotations
 
@@ -397,21 +398,19 @@ def look_wrap(context, origin, direction, ld, nid, why=""):
 
 def look(context, origin, direction, ld):
     """What a click along this ray would do: (hover, why it is refused or '', the node it goes to or None)."""
-    from . import hover
     g0 = graph(ld)
+    h = None
     if has_wraps(g0):                                          # task 0604c: a set of slings round a part
-        nid, why = GP.target(g0, GN.selected(), taken(ld), wraps_taken(ld))
-        if nid is not None and not is_round(g0, nid):
-            pass                                               # (a lift point is the target: the holes below)
-        else:
-            return look_wrap(context, origin, direction, ld, nid, why)
-    h = hover.look(context.scene, context.evaluated_depsgraph_get(), origin, direction)
-    if h.kind != "hole" or h.part not in _load_objects(ld):
-        thru, t = _through_hole(context, origin, direction, ld)
-        if thru is not None:
-            _ob, _i, loc, _n = hover.cast(context.scene, context.evaluated_depsgraph_get(), origin, direction)
-            if loc is None or (Vector(loc) - Vector(origin)).length > t - 1e-4:
-                h = thru
+        pin = True
+        if GP.numbered(g0):                                    # task 0656a: with lift points too – a hole or not?
+            h = _look_hole(context, origin, direction, ld)
+            pin = _pin_hole(h, ld)
+        nid, why = GP.target(g0, GN.selected(), taken(ld), wraps_taken(ld), hole=pin)
+        mine = nid is not None and nid == GN.selected()
+        if (nid is None or is_round(g0, nid)) and not (pin and h is not None and not mine and _point_at(ld, h)):
+            return look_wrap(context, origin, direction, ld, nid, why)      # (else: a lift point – the holes below)
+    if h is None:
+        h = _look_hole(context, origin, direction, ld)
     if not h.part:
         return h, GP.NOT_HOLE, None
     if h.part not in _load_objects(ld):
@@ -419,17 +418,43 @@ def look(context, origin, direction, ld):
     if h.kind != "hole" or h.diameter <= 0:
         return h, GP.NOT_HOLE, None
     g = graph(ld)
-    ob = bpy.data.objects.get(h.part)
-    centre = _hole_of(ob, h)[0]
-    for nid, i in taken(ld).items():
-        p = ld.points[i]
-        if p.obj is not None and GP.same_hole(world_point(p), centre):
-            sel = GN.selected()
-            if sel == nid:
-                return h, "", nid                             # the same hole again for its own node: kept
-            return h, GP.already(GP.number_of(g, nid) or 0), None
+    nid = _point_at(ld, h)
+    if nid is not None:
+        if GN.selected() == nid:
+            return h, "", nid                                 # the same hole again for its own node: kept
+        return h, GP.already(GP.number_of(g, nid) or 0), None
     nid, why = GP.target(g, GN.selected(), taken(ld), wraps_taken(ld))
     return h, why, nid
+
+
+def _look_hole(context, origin, direction, ld):
+    """The face under a ray, or the hole of the load it goes through without touching its bore."""
+    from . import hover
+    h = hover.look(context.scene, context.evaluated_depsgraph_get(), origin, direction)
+    if h.kind != "hole" or h.part not in _load_objects(ld):
+        thru, t = _through_hole(context, origin, direction, ld)
+        if thru is not None:
+            _ob, _i, loc, _n = hover.cast(context.scene, context.evaluated_depsgraph_get(), origin, direction)
+            if loc is None or (Vector(loc) - Vector(origin)).length > t - 1e-4:
+                h = thru
+    return h
+
+
+def _pin_hole(h, ld) -> bool:
+    """The hovered face is a hole of the load a shackle's pin can go through (task 0656a: not a pipe's own bore)."""
+    if h.kind != "hole" or h.diameter <= 0 or h.part not in _load_objects(ld):
+        return False
+    _c, _a, hole, plate = _hole_of(bpy.data.objects.get(h.part), h)
+    return GP.pin_hole(hole, plate)
+
+
+def _point_at(ld, h) -> str | None:
+    """The set's lift point that has the hovered hole already."""
+    if h.kind != "hole" or h.part not in _load_objects(ld):
+        return None
+    centre = _hole_of(bpy.data.objects.get(h.part), h)[0]
+    return next((nid for nid, i in taken(ld).items() if ld.points[i].obj is not None
+                 and GP.same_hole(world_point(ld.points[i]), centre)), None)
 
 
 def _hole_of(ob, h):
@@ -763,7 +788,8 @@ def put_on_wraps(context, ld, g=None, t0=None) -> WrapPut:
     from . import lifting_wrap as LWB
     t0 = time.perf_counter() if t0 is None else t0
     g = graph(ld) if g is None else g
-    why = GP.refusal(g)
+    from . import lifting_rig as RG
+    why = GP.refusal(g, RG.lookup(context.scene))       # task 0926: a spreader kept in the project too
     if why:
         raise ValueError(why)
     have = wraps_taken(ld)
@@ -771,6 +797,11 @@ def put_on_wraps(context, ld, g=None, t0=None) -> WrapPut:
     if missing:
         raise ValueError("Pick the spot of sling " + ", ".join(missing)
                          + " on the load first (click the part it goes round, in the view on the right).")
+    at = taken(ld)
+    missing = [str(k) for k, nid in enumerate(GP.numbered(g), 1) if nid not in at]    # task 0656a: lift points beside them
+    if missing:
+        raise ValueError("Pick the hole of point " + ", ".join(missing)
+                         + " on the load first (click it in the view on the right).")
     _drop_put(ld)
     LWB.take_off(ld)
     lifting._update()
@@ -781,8 +812,9 @@ def put_on_wraps(context, ld, g=None, t0=None) -> WrapPut:
         words.insert(0, ("Not put on: a red check below – change the set or the spot and press again", "bad"))
     from . import gear_rating as RT                 # task 0833a: the same hang rates the window and the list
     kg = RT.design_kg(ld)
-    k = RT.key(ld)
-    RT._keep(k, RT.from_wrapped(ld, g, res, kg))
+    k = RT.key(ld)                                  # (task 0656a: with the lift points' lengths Put on just wrote)
+    if not (got["blocked"] and getattr(res, "mixed", None) is not None):    # (blocked: they were not written)
+        RT._keep(k, RT.from_wrapped(ld, g, res, kg))
     inp = RT.of(ld, g)
     rated = inp.rate()
     rating = float(rated.rating or 0.0)
@@ -844,6 +876,46 @@ def leg_pairs(placed) -> list:
 EXAMPLE_SHACKLE = 3.25            # t: a bow shackle whose pin (17.7 mm) fits the test IBC's 20 mm lifting eyes
 
 
+HEAVE_BOX = (2.0, 1.5, 1.0)          # m: the box of the heave unit's example (length, width, height)
+HEAVE_BOX_MASS = 5.0                  # t: inside the 3 .. 10 t of the smallest sample unit
+HEAVE_CHAIN = 2.5                     # m: the example's chain legs
+
+
+def set_up_heave(scene, at, name: str = "Heave box"):
+    """Task 0858g: a 5 t box at ``at`` as a load on the card '4 legs' with a passive heave unit (HU-10) snapped in
+    under the crane hook, its four top corners as lift points, Put on the load. Shared by the test tour's stop and the PC
+    check. Returns the load; ValueError with the plain reason."""
+    from mathutils import Vector
+
+    from . import lifting_rig
+    from ..core import gear_points as GP
+    ld = lifting.new_box(scene, HEAVE_BOX, HEAVE_BOX_MASS, location=at, name=name)
+    bpy.context.view_layer.update()
+    set_load(ld)
+    if bpy.ops.fresing.gear_card(card="4 legs") != {"FINISHED"}:
+        raise ValueError("The card '4 legs' did not start the set")
+    ld = the_load(scene)
+    g = graph(ld)
+    for n in g.nodes:
+        if n["kind"] == "chain":
+            n["length"] = HEAVE_CHAIN
+    GN.set_graph(ld, g, "numbers")
+    GN.select_node(next(n["id"] for n in g.nodes if n["kind"] == "crane_hook"))
+    got = GN.add("heave_unit", numbers={"ref": "builtin:HU-10"})
+    if not got.ok:
+        raise ValueError(f"The heave unit did not snap in: {got.message}")
+    ld = the_load(scene)
+    lx, wy, hz = HEAVE_BOX
+    corners = ((lx, wy), (-lx, wy), (-lx, -wy), (lx, -wy))
+    for nid, (x, y) in zip(GP.numbered(graph(ld)), corners):
+        lifting_rig.add_point(scene, ld, ld.box,
+                              np.array(ld.box.matrix_world @ Vector((x / 2.0, y / 2.0, hz))))
+        p = ld.points[len(ld.points) - 1]
+        p.node, p.hole, p.plate, p.axis = nid, 0.040, 0.020, (0.0, 1.0, 0.0)
+    put_on(bpy.context, ld)
+    return the_load(scene)
+
+
 def set_up_example(scene, part, name: str = "IBC", mass_t: float = 1.1):
     """The test IBC (``part``: its sub-assembly) as a load on a set made as a person makes it in the window – the card
     'Hoist + 2 legs', its two shackles set to 3.25 t, the hoist clicked and Swivel in the gear strip (it snaps in
@@ -902,18 +974,6 @@ def take_off(scene, ld) -> None:
     lifting._READ.clear()
 
 
-def _frame_z(a, b) -> np.ndarray:
-    """4 x 4 at ``a`` whose z points to ``b``."""
-    a, b = np.asarray(a, float), np.asarray(b, float)
-    z = b - a
-    z = z / max(1e-12, float(np.linalg.norm(z)))
-    x = np.cross([0.0, 0.0, 1.0], z) if abs(z[2]) < 0.95 else np.cross([1.0, 0.0, 0.0], z)
-    x = x / np.linalg.norm(x)
-    M = np.eye(4)
-    M[:3, 0], M[:3, 1], M[:3, 2], M[:3, 3] = x, np.cross(z, x), z, a
-    return M
-
-
 def _T(v) -> np.ndarray:
     M = np.eye(4)
     M[:3, 3] = v
@@ -923,7 +983,9 @@ def _T(v) -> np.ndarray:
 def _draw(scene, ld, g, placed, spread) -> None:
     """The gear on the load at rest, with G1's shapes: the shackles at their snap frames, the legs, the link at the
     meeting point, a spreader; drawn hung, then brought back with the load's own pose (it hangs only on the hook)."""
+    from ..core import gear_slings as GS
     from ..core import lifting_shapes as S
+    from . import lifting_inhook as HK
     from . import lifting_rig as RG
     tops = RG.top_objects(ld)
     if not tops:
@@ -945,12 +1007,11 @@ def _draw(scene, ld, g, placed, spread) -> None:
         d = float(LS.numbers(flat.node(leg), look).diameter or 0.016) if leg else d0
         k = flat.kind(leg) if leg else "chain"
         a, b = np.asarray(lg.bottom, float), np.asarray(lg.top, float)
-        L = float(np.linalg.norm(b - a))
-        if k == "chain":
-            m = S.chain_tube(L, d).moved(_frame_z(a, b))
+        if k in ("chain", "wire"):                      # task 0825b: a real leg, its couplings / its eyes
+            m = GS.whole([(s, x) for lv, s, x in HK.free_leg(k, b, a, HK.size_of(k, 0.0, d)) if lv == 1])
         else:
-            m = S.cyl(a, b, d / 2 if k == "wire" else 0.45 * d, n=12)
-        pieces.append((f"Leg {lg.name}", m, "chain" if k == "chain" else "wire" if k == "wire" else "round"))
+            m = S.cyl(a, b, 0.45 * d, n=12)
+        pieces.append((f"Leg {lg.name}", m, k if k in ("chain", "wire") else "round"))
     hk = np.asarray(placed.hook, float)
     up = LS.path_up(flat, placed.legs[0])
     meet = flat.kind(up[1]) if len(up) > 1 else ""
@@ -978,30 +1039,27 @@ def _draw(scene, ld, g, placed, spread) -> None:
         M = np.asarray(placed.hang.poses[1], float) @ _T(shift) if len(placed.hang.poses) > 1 else _T(shift)
         m = S.spreader(bottom, float(nd.get("wll") or (LS.numbers(sp, look).wll or 0.0) / 1000.0 or 5.0), nd.get("top"))
         pieces.append(("Spreader", m.moved(M), "spreader"))
+    from ..core import gear_swell as SW                  # task 0858g: the heave unit above the link, out as far as
+    for n in SW.find(flat):                              # the load pulls it
+        u = SW.unit_of(n, look)
+        if u.problems:
+            continue
+        kg, _src = lifting.load_mass(scene, ld)
+        long = SW.position(u, SW.carried(flat, n["id"], float(kg), look)).length
+        bar = 0.0 if spread else max(0.012, 1.6 * d0)
+        pieces.append(("Heave unit", SW.mesh(u, long).moved(_T(hk + np.array([0.0, 0.0, 8 * bar + long]))),
+                       "spreader"))
     coll = parent.users_collection[0] if parent.users_collection else scene.collection
     for name, m, mat in pieces:
-        _new_mesh(f"FR gear {ld.name} {name}", m.moved(R), coll, RG._mat(mat), parent, ld)
+        _new_mesh(f"FR gear {ld.name} {name}", m.moved(R), coll, mat, parent, ld)
 
 
 def _new_mesh(name, m, coll, mat, parent, ld):
+    from . import gear_looks
     from . import lifting_rig as RG
-    me = bpy.data.meshes.new(name)
-    v = np.asarray(m.verts, np.float32)
-    t = np.asarray(m.tris, np.int32)
-    me.vertices.add(len(v))
-    me.vertices.foreach_set("co", v.ravel())
-    me.loops.add(len(t) * 3)
-    me.loops.foreach_set("vertex_index", t.ravel())
-    me.polygons.add(len(t))
-    me.polygons.foreach_set("loop_start", np.arange(0, len(t) * 3, 3, dtype=np.int32))
-    me.update()
-    me.validate()
-    for poly in me.polygons:
-        poly.use_smooth = True
-    ob = bpy.data.objects.new(name, me)
+    ob = bpy.data.objects.new(name, gear_looks.mesh(name, m, np.eye(4), mat))
+    gear_looks.rope(ob, [(1, 0, m)])
     coll.objects.link(ob)
-    if mat is not None:
-        ob.data.materials.append(mat)
     ob.parent = parent
     ob.matrix_parent_inverse = parent.matrix_world.inverted()
     ob[RG.TAG] = ld.name

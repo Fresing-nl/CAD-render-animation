@@ -16,6 +16,7 @@ import numpy as np
 
 from ..core import drive as D
 from ..core import drive_edit as E
+from ..core import drive_take
 from . import drive as DR
 from . import drive_view as V
 from . import hover
@@ -115,7 +116,7 @@ def _dots(ln: DriveLine, drive: D.Drive, item) -> list:
             middle = wait is not None and 0 < j == len(p.points) - 1 and E._next_drive(drive, i) is not None
             stop = bool(wait) or middle
             row = row_of(ln, i, float(j))
-            label = f"stands {wait:.3g} s" if wait else "stops" if middle else ""
+            label = f"stands {wait:.3g} s" if wait and wait >= 0.1 else "stops" if middle else ""      # (a driven way stands for one row)
             out.append(V.Dot(("point", i, j), "stop" if stop else "point", V.place_at(ln.way, row), row, label,
                              f"Point {n}" + (f", it {label}" if label else "")))
         for kind in ("speed", "heading"):
@@ -417,10 +418,16 @@ class Drives(V.Source):
         out = []
         if dot is not None and dot.text:
             out.append(dot.text)
+        item = self._item(context, line)
+        i = dot.id[1] if dot is not None else at_of(line, row)[0]
+        hold = V.STATE["hold"]
+        drive = hold.work.drive if hold is not None and hold.line is line else DR.read(item)
+        if i < len(drive.pieces) and drive.pieces[i].samples is not None:      # task 0846d: said before it is changed
+            out.append(drive_take.stretch_words(drive.pieces[i]))
         t = _row_in_track(line, row)
         if t is not None:
             tr = line.track
-            one, unit = DR.unit_of(self._item(context, line))
+            one, unit = DR.unit_of(item)
             way = float(np.hypot(np.diff(tr.x[:t + 1]), np.diff(tr.y[:t + 1])).sum())
             v = math.hypot(tr.u[t], tr.v[t])
             out.append(f"{D.length_text(way)} · {tr.t[t]:.1f} s · {v / one:.3g} {unit}")
@@ -445,6 +452,8 @@ class Drives(V.Source):
             do("DELETE", "Delete it", "X")
         layout.separator()
         layout.operator_context = "INVOKE_DEFAULT"
+        op = layout.operator("fresing.drive_live", text="Drive again from here…", icon="LOOP_FORWARDS")
+        op.again, op.here = True, True
         layout.operator("fresing.drive_draw", text="Add to the end of the path…", icon="GREASEPENCIL").more = True
 
 

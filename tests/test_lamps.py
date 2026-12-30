@@ -318,6 +318,7 @@ def test_picture_a_beacon_turns_clockwise_with_its_light(scene, tmp_path):
     scene.frame_set(f)
     _sun(scene, -8.0)
     aim = lob.evaluated_get(bpy.context.evaluated_depsgraph_get()).matrix_world.to_3x3() @ Vector((0, 0, -1))
+    aim.normalize()                                                    # (a light is made very small: no cone of lines in the view)
     assert aim.y < -0.8                                                # from +x to the right: -y
     lob.hide_render = True
     right = _render(scene, (0, -4, 0), (0, 0, 0), tmp_path, "right", samples=4)[..., 0].max()

@@ -91,11 +91,12 @@ On Windows it opens where it was and as big as you left it. It also opens in the
 
 | Tab | What is there |
 | --- | --- |
-| **General** | The **text size** (100 / 125 / 150 %, kept over a restart), the default template, the default rule set, the workspace for new projects, the highlight while you pick on the model; **Graphics**: which GPU draws the window and which renders ([below](#graphics-card)) |
+| **General** | The **text size** (100 / 125 / 150 %, kept over a restart), the default template, the default rule set, the workspace for new projects, the highlight while you pick on the model; **Graphics**: which GPU draws the window and which renders ([below](#graphics-card)); **Render server**: a computer of your own that renders for this PC ([how](#render-server)) |
 | **Locations** | The folders the app reads from – STEP models, materials, logos, stickers, 360° photos, templates, rule sets, workspaces, brand kits, lifting equipment – of your company, your department and your own; set-up files ([below](#locations)) |
 | **Exports** | Where pictures, videos and 3D pages go; the default place; also a copy to a second place ([below](#export-places)) |
 | **Assets** | The Fresing assets pack on this PC: version, size, place, licence, **Check the pack**, and the switch for new projects ([below](#assets-pack)) |
 | **Keys** | Every key of the app in one list, Fresing's own keys changeable, a printable key sheet ([below](#keys)) |
+| **Controllers** | The [game controller](#drive-controller) you drive with: which stick, trigger or button does what, with bars that move with it |
 | **Side panel** | One function open at a time, Lines and shaded rows ([how the side panel looks](#side-look)), keep sections as I left them, keep How it works open, the favourites bar (on/off, how many buttons), the quiet questions about unused panels (hide, teach, after how many starts) and **Suggest what to learn next** |
 | **Look** | Dark, Fresing Light or Follow Windows; the app colour (Fresing Green, Blue, Violet, Blender blue or your own) and the highlight colour ([below](#colours)); **Show the Blender switch** at the top right ([the switch](#blender-switch)) |
 | **Lessons** | How a lesson shows the button, a folded section and a part; **Play on** (its colour is the highlight colour on **Look**) |
@@ -528,8 +529,9 @@ after the start the app asks the update address whether a newer pack is out (wit
    changes then.
 2. The box says *Fresing assets 1.1.0 is ready: it is put in place when you start Fresing Render again*. Until then the app
    keeps using the pack it has.
-3. Close Fresing Render and start it again: the new pack is in place (the box says so once). Files you put into the pack's
-   folder yourself go along. With another Fresing Render of this install still open it waits for a later start.
+3. Close Fresing Render and start it again: every file of the new pack is checked once more, then it is in place (the box
+   says so once). A pack that got damaged meanwhile is thrown away and the old one stays. Files you put into the pack's
+   folder yourself go along, also when a name is taken: yours becomes *name (own)*. With another Fresing Render of this install still open it waits for a later start.
 
 Your projects keep their looks – they hold their own copies. **Use the new Fresing looks** brings the newer looks into a
 project when you want them. A pack that needs a newer Fresing Render says so: update the app first. On a company PC whose
@@ -924,13 +926,21 @@ mark and Ctrl+Z stay as they were. The bottom line of the Fresing tab says **Bac
   too.
 - **How many:** the **last 5**, plus the **newest one of each of the last 7 days**. Older backups are deleted; the
   app deletes only files with exactly that name pattern – nothing else in the folder, never the project.
+  What a **Save** or a **Restore** put aside (labels **before Save**, **before Restore**) does not count among these: the
+  newest few of each stay for the kept days as well.
 - **When not:** in the **Client view**, while a render, the render queue, a clash check, a web 3D export, a House bake,
   a cable re-bake, an import or the animation is running (it tries again half a minute later), and when the disk has
   less than twice the project's size free (said once).
 - **Fresing > Restore a backup…** lists this project's backups (time, size, **newer than your saved project**).
-  **Restore** first keeps your work as it is now as a backup too, then the chosen backup replaces the project file and
-  opens – nothing is lost. The folder button opens the Backups folder with the file selected. A project that was never
-  saved opens as a new file in Documents\Fresing Render\Recovered projects. Its first **Save** (Ctrl+S) asks where
+  **Restore** first saves your current work as a backup marked **before Restore**. If it cannot save that copy,
+  it stops. Then it opens the chosen backup as a check, out of sight (a few seconds, longer for a big project): a
+  backup that does not open is refused with a message and your project stays as it was. Otherwise the backup replaces
+  the project file and opens; the project file as it was last saved is kept as well, when it is not the same as your
+  current work. **Not while saving is off:** in a project opened read-only, one a colleague has open or one from a
+  newer Fresing Render, Restore says why and changes nothing. The same for a backup that a newer Fresing Render made.
+  The folder button shows the backup in its folder. For a project you never saved, look for **before Restore** in
+  **Documents\Fresing Render\Backups\Unsaved projects**. The chosen backup opens as a new file in
+  Documents\Fresing Render\Recovered projects. Its first **Save** (Ctrl+S) asks where
   to keep it, as for a new project; until then its pictures and videos go where a new project's go, never next to
   the recovered copy.
 - **A question when you open a project:** when its newest backup is newer than the saved file (Blender or the PC
@@ -944,7 +954,10 @@ mark and Ctrl+Z stay as they were. The bottom line of the Fresing tab says **Bac
   once per start. When the welcome or What's new shows, the question waits until it is closed.
 - **Recover Last Session** on the start screen opens Blender's own copy of the last session when the app was closed
   the usual way; after a crash (no such copy) it opens the newest autosave or backup of that session instead and says
-  which, in one line. Work that was never saved opens as a new file: its first Save asks where. Blender's own
+  which, in one line. Work that was never saved opens as a new file: its first Save asks where. So does a copy that
+  does not say for certain which project it holds – it is never written into the project you had open last. Work that
+  is open and not saved is kept as a backup first, and the line names that file. A damaged copy is passed over for the
+  next one. What it opens counts as not saved: closing asks. Blender's own
   **File > Recover > Auto Save** works too – the file it opens also asks where at its first Save.
 - **Settings:** Fresing > Settings… > **Backups**: the switch (on), **Every
   (minutes)** 1–30 (a value set earlier above 30 is read as 30), **Keep the last** 1–50 and **One a day for (days)** 0–60. The box shows how much room this
@@ -960,10 +973,17 @@ mark and Ctrl+Z stay as they were. The bottom line of the Fresing tab says **Bac
   on the share.
 - **Labels:** every backup says why it was made – **automatic** (the timer), **saved** (Back up now), **before
   Restore**, **before model update** (updating a model with a new STEP file), **before new looks**, **before app
-  update** (Update without saving). The label is in the file's name, in brackets.
+  update** (Update without saving), **before Save** (a colleague's version: next point). The label is in the file's name, in brackets.
+- **Someone else saved the project while you had it open** (they opened it, saved and closed it, or your PC slept): your
+  next **Save** first keeps their version as a backup marked **before Save** and says so. When it cannot be kept, nothing
+  is saved and **Save As…** is offered.
+- **NOT SAVED … is the disk full?** – the project could not be written whole. The message says whether the
+  file is as it was before, and where your work was kept instead: as a backup in Documents (**Restore a backup…** lists it); make room and save again, or use **Save As…**. After **Save changes before closing?** the
+  app then stays open with your work. A backup that cannot be written whole is not kept, and the older ones stay.
 - **After a sudden stop** the question tells you how old the newest backup is ("from 14:35 (3 min old)").
 - Open a backup only through **Restore**: a backup keeps the project's own links to its files (cache, pictures), so
-  opened straight from the Backups folder it may miss them.
+  opened straight from the Backups folder it may miss them. Opened that way, its first **Save** asks where to keep it
+  (its project's folder is filled in); nothing is saved into the backup itself.
 
 <img class="panel" src="img/backups_window.png" alt="Fresing > Restore a backup…: this project's backups with their time and size, Restore and a folder button">
 
@@ -1048,8 +1068,8 @@ set-up file says to skip it (see `docs/COMPANY-USE.md`).
 ### The welcome window
 
 **Fresing > Welcome screen…** shows a short welcome: what the app is for, and the Learning hub with how long making
-it takes ("about 3 minutes" – measured on the 4-core test machine; once you have made the tour, the time it took on
-your PC). **Open the Learning hub** makes the tour in the background and offers to open it when it is ready. (Before
+it takes ("about 12 minutes" – measured on the 4-core test machine; once you have made the tour, the time it took on
+your PC). While it is made, the time left is worked out from the projects made so far. **Open the Learning hub** makes the tour in the background and offers to open it when it is ready. (Before
 0.2.235 this welcome showed at the first starts; the set-up above took its place.)
 
 <a id="whats-new-start"></a>

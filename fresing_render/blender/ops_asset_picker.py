@@ -169,6 +169,18 @@ class FRESING_OT_asset_pick(bpy.types.Operator):
         if lock.scene_locked(context) and it.kind != "hdri":
             self.report({"INFO"}, "Client view: only a 360° photo can be used here (the rest changes the model)")
             return {"CANCELLED"}
+        if it.kind == "part":                        # task 0859b: it hangs on the mouse in the 3D view; nothing is changed yet
+            from . import ops_parts
+            why = ops_parts.start_key(it.key)
+            if why:
+                self.report({"WARNING"}, why)
+            return {"CANCELLED"}
+        if it.kind == "vehicle":                     # task 0883m: the same
+            from . import ops_truck_page
+            why = ops_truck_page.start_key(it.key)
+            if why:
+                self.report({"WARNING"}, why)
+            return {"CANCELLED"}
         return run_use(context, self, it)
 
 

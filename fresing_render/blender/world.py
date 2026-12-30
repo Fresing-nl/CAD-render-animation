@@ -283,6 +283,10 @@ def _env_branch(nt, kind: str, hdri_path: str, rotation_deg: float, strength: fl
 def apply(scene, settings) -> None:
     """Build world + floor from the scene's FR settings (see props.FRSceneSettings)."""
     s = settings
+    from . import view_colours
+    view_colours.settle(scene, s)            # task 0855a: a sunny place starts a stop darker (new projects)
+    if s.true_colours:
+        view_colours.apply(scene)            # … and the view shows the colours of the picture before the first render
     world = bpy.data.worlds.get(WORLD_NAME) or bpy.data.worlds.new(WORLD_NAME)
     try:
         world.use_nodes = True
@@ -300,7 +304,7 @@ def apply(scene, settings) -> None:
     light_kind = s.lighting
     if bg_mode == "HDRI":
         light_kind = "HDRI"
-    elif bg_mode == "SKY" or bg_mode in env.SEA_KINDS:
+    elif bg_mode == "SKY" or bg_mode in env.SKY_LIT:
         light_kind = "SKY"
     if light_kind == "SKY" and s.sky_weather == "OVERCAST":
         light_kind = "OVERCAST"
@@ -333,6 +337,10 @@ def apply(scene, settings) -> None:
 
     scene.view_settings.exposure = s.exposure
     _surroundings_and_after(scene, s)
+    from . import soil
+    soil.after_world(scene)                 # task 0861b: a floor just made makes room for the live ground's bed
+    from . import ground_cut
+    ground_cut.after_world(scene)           # task 0869b: … and is cut open where one looks into the ground
 
 
 def apply_sea(scene, settings) -> None:
@@ -362,6 +370,8 @@ def _surroundings_and_after(scene, s) -> None:
             surroundings.ensure(scene, s)
     except Exception as exc:            # a broken surrounding must never stop a render
         print("Fresing Render: surroundings not built:", exc)
+    from . import underwater
+    underwater.settings_changed(scene)      # task 0841: a camera in the water sees the sea from inside
     update_floor(scene, s)
     try:                                    # task 0109: lamps, looks, rain and snow follow (or go when it is off)
         weather.after_world(scene)

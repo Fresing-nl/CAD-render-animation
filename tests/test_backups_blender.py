@@ -244,10 +244,38 @@ def test_restore_of_unsaved_work_opens_a_recovered_file(project):
     bpy.context.scene["mark"] = "lost work"
     backups._S["changes"] += 1
     path = backups.make()
+    _change("later edit")
     target = backups.restore(path)
     assert core.RECOVERED in target and bpy.data.filepath == target
     assert bpy.context.scene["mark"] == "lost work"
     assert os.path.isfile(path)                    # the backup itself stays
+
+    folder = core.unsaved_folder(backups.documents())
+    kept, = [b for b in core.listing(folder, None) if b.label == core.BEFORE_RESTORE]
+    assert _mark_in(kept.path) == "later edit"
+    assert core.unsaved_offer(core.listing(folder, None), time.time(),
+                              core.load_state(backups.state_path())["handled"]) is None
+
+
+def test_restore_reports_where_it_kept_unsaved_work(project):
+    bpy.ops.wm.read_homefile(app_template="")
+    path = backups.make(force=True)
+    bpy.ops.mesh.primitive_cube_add()
+    assert bpy.ops.fresing.backup_restore(path=path) == {"FINISHED"}
+    assert core.unsaved_folder(backups.documents()) in bpy.context.scene.fresing.last_message
+
+
+def test_restore_stops_if_the_unsaved_copy_is_cancelled(project, monkeypatch):
+    bpy.ops.wm.read_homefile(app_template="")
+    path = backups.make(force=True)
+    _change("still here")
+    from types import SimpleNamespace
+    wm = SimpleNamespace(save_as_mainfile=lambda **kw: {"CANCELLED"}, open_mainfile=bpy.ops.wm.open_mainfile)
+    monkeypatch.setattr(backups, "bpy", SimpleNamespace(data=bpy.data, context=bpy.context, ops=SimpleNamespace(wm=wm)))
+    with pytest.raises(RuntimeError, match="backup"):
+        backups.restore(path)
+    assert not bpy.data.filepath and bpy.context.scene["mark"] == "still here"
+    assert not os.path.exists(core.recovered_folder(backups.documents()))
 
 
 def test_the_menu_entry_and_the_client_view():
@@ -293,10 +321,10 @@ def test_a_failed_save_falls_back(project, monkeypatch):
     real = backups.write_copy
     backups._FAILED.clear()
 
-    def fail_next_to(p):
+    def fail_next_to(p, *_again):
         if os.sep + "Backups" + os.sep in p and "Documents" not in p:
             raise OSError("path too long")
-        real(p)
+        return real(p)
     monkeypatch.setattr(backups, "write_copy", fail_next_to)
     _change("f")
     path = backups.make()
@@ -339,7 +367,7 @@ def test_after_a_sudden_stop_one_question_offers_the_project_with_its_backup(pro
     kept = [b for b in backups.project_backups(project) if b.path != newer]
     assert any(_mark_in(b.path) == "saved" for b in kept), "the saved project kept as a backup"
     handled = core.load_state(backups.state_path())["handled"]
-    assert os.path.basename(unsaved) in handled, "the other one is not asked again at this start"
+    assert core.file_key(unsaved) in handled, "the other one is not asked again at this start"
     b, _mt = backups.offer()
     assert b is None, "the project's backup is not newer any more: no second question when it opens"
 

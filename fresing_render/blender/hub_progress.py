@@ -84,7 +84,7 @@ def begin(folder: str, only: str, expected_s: float) -> int:
     """The build started: show the card. Returns this card's generation (the modal ends when it changes)."""
     STATE["gen"] += 1
     STATE.update(mode="progress", hidden=False, start=time.time(), expected=max(30.0, expected_s), left=None, hub="",
-                 why="", log="", folder=folder, only=only, hover="", note="", seen=0)
+                 why="", log="", folder=folder, only=only, hover="", note="", seen=0, first=None)
     _add_handler()
     redraw()
     return STATE["gen"]
@@ -117,7 +117,10 @@ def numbers(data: dict) -> dict:
     done = min(done, total)
     STATE["seen"] = done
     elapsed = max(0.0, time.time() - STATE["start"])
-    left = words.settle(words.seconds_left(done, total, elapsed, STATE["expected"]), STATE["left"])
+    if STATE.get("first") is None and data.get("total"):              # the build has begun: its Blender started
+        STATE["first"] = (elapsed, done)
+    left = words.settle(words.seconds_left(done, total, elapsed, STATE["expected"], STATE.get("first") or (0.0, 0)),
+                        STATE["left"])
     STATE["left"] = left
     return {"total": total, "done": done, "fraction": words.fraction(done, total),
             "project": words.project_line(done, total, data.get("step", "")), "left": words.left_text(left)}

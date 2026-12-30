@@ -63,7 +63,7 @@ FAMILY_WORKSPACES = {
     "animation": _WORK + ("lifting",),
     "video": _WORK,
     "queue": _WORK + ("client", "lifting"),
-    "web": ("cnc", "offshore", "product"),
+    "web": ("cnc", "offshore", "product", "lifting"),
     "house": (),
     "lifting": ("lifting",),                 # task 0201: only its own workspace (and All functions, Full access)
     "help": _WORK + ("client", "lifting"),
@@ -119,6 +119,7 @@ READING = {
     "troubleshooting", "self-test", "updates-not-arriving", "renders-folder", "panel-gone", "import-problems",
     "render-problems", "lifting-equipment", "lifting", "usage", "remove",
     "cutaway",            # task 0220: the old anchor of the Slice section (old links still land)
+    "lifting-at-sea",     # task 0833d: what the lift's path check does with the ship's motion (reading)
     "web3d-colours",      # task 0369: why the page's colours are the renders' (reading, no function of its own)
     "real-place-credits",  # task 0863c: the line the app writes into pictures of a real place by itself (reading)
     "vessel-on-type", "vessel-work-current",   # task 0403: how the vessel / its wake follow an ocean type (reading)
@@ -127,12 +128,15 @@ READING = {
     "chain-cad-links",    # task 0376: what the panel says of a chain of CAD links (reading, part of flex.chain_types)
     "cable-cad-rope",     # task 0376: a CAD rope's measured Ø and the bend warning (reading, part of paths.cable_kinds)
     "make-a-library",     # task 0506: how a company makes a library by address (reading, part of settings.libraries)
+    "print-window", "print-gap", "print-joints", "print-pieces", "print-base",   # task 0871: parts of import.print_model
     "setup-assets",       # task 0507: the set-up file's "assets" block (reading, part of settings.locations)
     "setup-units",        # task 0536c: the set-up file's "units" block (reading, part of settings.locations)
     "sea-horizon",        # task 0405: the sea follows the camera, the curved horizon (reading: nothing to set)
     "own-gear-use",       # task 0607: own gear used in a plan (reading, part of lifting.own_gear)
     "learn-lay",          # task 0535: the Lay vessel sample's lesson (reading; its functions have their own sections)
     "learn-winch", "learn-film",   # task 0766: the Winch and A short film lessons (reading, as learn-lay)
+    "learn-parts",           # task 0859j: the Parts you can resize lesson (reading, as learn-lay)
+    "parts-kinds", "parts-holes", "parts-drive",   # task 0859j: all kinds, bolts in holes, a motor (structure.parts)
     "learn-drums", "learn-tensioner", "learn-into-sea", "learn-ship-at-sea",   # task 0771: the Cable lay lessons
     "learn-second-end", "learn-lay-film",                                        # task 0772
     # task 0537d: the "How do I …" chapter – every answer links to the reference sections (reading, no function of its own)

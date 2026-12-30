@@ -28,11 +28,13 @@ from __future__ import annotations
 
 import base64
 import contextlib
+import importlib
 import json
 import math
 import re
 import zlib
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 import numpy as np
 
@@ -133,10 +135,15 @@ def _dist(dx, dy):
     return np.sqrt(dx * dx + dy * dy)            # never np.hypot: libm's last bit differs per processor
 
 
-def _value_noise(x, y, seed: int):
+@lru_cache(maxsize=512)
+def _tables(seed: int) -> tuple:
+    """A seed's 256 places and values, made once (task 0873a: a large terrain asks thousands of times)."""
     rng = np.random.default_rng(seed)
-    perm = rng.permutation(256)
-    vals = rng.random(256) * 2.0 - 1.0
+    return rng.permutation(256), rng.random(256) * 2.0 - 1.0
+
+
+def _value_noise(x, y, seed: int):
+    perm, vals = _tables(seed)
     xi, yi = np.floor(x).astype(np.int64), np.floor(y).astype(np.int64)
     fx, fy = x - xi, y - yi
     u, v = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
@@ -169,6 +176,9 @@ def fbm(x, y, scale: float, octaves: int = 5, seed: int = 1, gain: float = 0.5):
 # --------------------------------------------------------------------------------------------------------------------
 
 STAMPS: dict[str, type] = {}
+STAMP_MODULES = {"ground_pad": "area_pieces", "surface": "area_pieces", "quay": "area_pieces", "fence": "area_pieces",
+                 "rails": "rail_bed"}
+#                 task 0860g: kinds whose module is loaded when a saved terrain names them (nobody has to import it first)
 
 
 def stamp_kind(kind: str):
@@ -247,6 +257,8 @@ def stamp_from_data(d: dict) -> Stamp:
         raise TerrainError("This terrain's stamps are damaged")
     d = dict(d)
     kind = d.pop("kind", "")
+    if isinstance(kind, str) and kind not in STAMPS and kind in STAMP_MODULES:
+        importlib.import_module("." + STAMP_MODULES[kind], __package__)
     cls = STAMPS.get(kind) if isinstance(kind, str) else None
     if cls is None:
         raise TerrainError(f"This terrain has a '{kind}' that this version of the app does not know")
@@ -1159,6 +1171,22 @@ class Terrain:
         self.h = self.base.copy()
         self.shares = self.paint.copy()
         self._work_out(self.tile_ids())
+
+    def coarser(self, step: float) -> "Terrain":
+        """Task 0629e: the same ground with less detail (``step`` = 2 x, 4 x … its own): every point it keeps has the height,
+        paint and channels it had, the stamps are the same. A new terrain; this one stays as it is."""
+        k = round(step / self.step)
+        if step not in STEPS or k < 1 or abs(k * self.step - step) > 1e-9:
+            raise TerrainError(f"A ground of {self.step:g} m detail cannot get {step:g} m")
+        tx0, ty0, tx1, ty1 = self.tiles
+        new = (math.floor(tx0 / k), math.floor(ty0 / k), math.ceil(tx1 / k), math.ceil(ty1 / k))
+        pad = (((ty0 - new[1] * k) * TILE, (new[3] * k - ty1) * TILE), ((tx0 - new[0] * k) * TILE, (new[2] * k - tx1) * TILE))
+        meta, _arrays = self.to_data()
+        arrays = {"base": np.pad(self.base, pad, mode="edge")[::k, ::k],
+                  "paint": np.pad(self.paint, ((0, 0),) + pad, mode="edge")[:, ::k, ::k]}
+        arrays.update({"c_" + n: np.pad(a, pad)[::k, ::k] for n, a in self.channels.items()})
+        meta.update(step=step, tiles=list(new))
+        return Terrain.from_data(meta, {n: np.ascontiguousarray(a) for n, a in arrays.items()})
 
     # ---- saving ------------------------------------------------------------------------------------------------------
     def to_data(self) -> tuple[dict, dict]:

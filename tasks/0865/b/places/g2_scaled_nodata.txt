@@ -1,0 +1,7 @@
+scale 1.0    stored   -9999 -> height nan
+scale 1.0    stored  -32768 -> height nan
+scale 0.1    stored   -9999 -> height -999.9000244140625
+scale 0.1    stored  -32768 -> height -3276.800048828125
+scale 0.01   stored   -9999 -> height -99.98999786376953
+scale 0.01   stored  -32768 -> height -327.67999267578125
+scale 0.001  stored   -9999 -> height -9.99899959564209

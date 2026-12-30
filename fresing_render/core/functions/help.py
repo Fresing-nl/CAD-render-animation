@@ -69,7 +69,7 @@ fn(id="help.tour_test", order=2690, short="Test the app",
    pccheck=("tour.go_shows",), since="0.2.370")
 fn(id="help.demo", order=2700, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="Demo project: Vessel in a wind park", family="help", panel="TOPBAR_MT_help",
    button="fresing.demo_project", guide="demo", tour=("demo",), pccheck=("demo.cancel",), since="0.2.68",
-   changed="0.2.329")
+   changed="0.2.685")
 fn(id="help.demo_kits", order=2710, title="Demo kits: add a demo project from a zip, make it, remove it", family="help",
    panel="TOPBAR_MT_help", button="fresing.demo_kit_add", guide="demo-kits", pccheck=("demo.kit",), since="0.2.178",
    workspaces=_WORK + ("lifting",))          # not in the Client view: a kit is code that runs in the app
@@ -251,7 +251,7 @@ fn(id="usage.profiles", short="Profiles", order=3100, common=True, task_ws=('ess
 
 fn(id="help.backups", order=3110, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), headline=True, short="Backups", title="Automatic backups every few minutes (1–30) next to the "
    "project or in a folder you pick, each labelled; Fresing > Restore a backup… puts one back", family="help", panel="TOPBAR_MT_fresing", button="fresing.backups_window",
-   guide="backups", tour=("backups",), pccheck=("backups.makes_one", "backups.after_a_crash"), lesson="basics_app:6", since="0.2.187", changed="0.2.545",
+   guide="backups", tour=("backups",), pccheck=("backups.makes_one", "backups.after_a_crash", "backups.opens_first"), lesson="basics_app:6", since="0.2.187", changed="0.2.730",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))     # not the Client view: greyed there
 fn(id="help.project_names", order=3120, short="Project names", title="Saving a new project proposes its first model's name; Save "
    "As proposes \"name (1)\", selected to type over", family="help", panel="TOPBAR_MT_file", button="fresing.save",

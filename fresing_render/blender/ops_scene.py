@@ -10,7 +10,7 @@ from bpy.props import BoolProperty, EnumProperty
 
 from ..core import studio
 from ..core import surroundings as env
-from . import build, cameras, hover, turntable, world
+from . import build, cameras, hover, turntable, view_colours, world
 
 
 def _redraw(context) -> None:
@@ -47,6 +47,7 @@ class FRESING_OT_light_look(bpy.types.Operator):
                     setattr(s, k, v)
         finally:
             s.live_update = live
+        view_colours.by_the_app(s)
         world.apply(scene, s)
         s.last_message = f"Light look: {studio.LOOKS[self.look][0]}"
         _redraw(context)
@@ -314,6 +315,7 @@ class FRESING_OT_path_from_cameras(bpy.types.Operator):
             self.report({"WARNING"}, "Save at least two cameras first (5 Scene & Render > Cameras)")
             return {"CANCELLED"}
         b.path_points.clear()
+        b.path_round = False                         # (a new path, no arc made a curve: task 0854d)
         for p in pts:
             b.path_points.add().co = p
         _after_path_change(context, b)
@@ -379,6 +381,7 @@ class FRESING_OT_path_clear(bpy.types.Operator):
     def execute(self, context):
         b = _path_step(context)
         b.path_points.clear()
+        b.path_round = False
         _after_path_change(context, b, self)
         return {"FINISHED"}
 

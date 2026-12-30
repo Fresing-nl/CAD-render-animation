@@ -41,6 +41,7 @@ from . import floor_looks
 from . import ocean_floor
 from . import outdoor_looks
 from . import sea_view_cut as view_cut
+from . import underwater, wading, wading_look
 from . import showroom_looks
 
 COLLECTION = "FR Surroundings"
@@ -49,6 +50,11 @@ PROPS_COLLECTION = "FR Props"
 MAT_PREFIX = "FR_env "
 TAG = "fr_env"                     # on every object made here (value: its role)
 PROP_TAG = "fr_prop"               # on props (value: prop kind)
+HULL_FOAM_V = 2                    # of the hull foam's nodes; 2: ragged and narrow (task 0838c, the owner's pick)
+HULL_FOAM = {"narrow": 1.7,        # x: the strip's own reach, so a belt this much narrower than the strip
+             "lace": (0.55, 0.66), # noise scale 1/m, roughness: the holes in it
+             "full": 0.9,          # the foam is this dense where the holes are fewest …
+             "holes": (0.72, 0.30), "edge": (0.05, 0.07)}     # … the lace shows above a level from … to; how sharp
 MAT_VERSION = 5                    # 4: the new sea (task 0109); 5: vessel at work (task 0154)
 TRANSPARENT_STEPS = 128
 # tests (task 0554): how many times the model was read for the waterline; seas set in place / made
@@ -232,6 +238,7 @@ def _layout_args(scene, s, kind: str, root) -> dict:
         return out
     if kind == "QUAY":
         out["things"] = s.env_things / 100.0
+        out["cars"] = bool(s.quay_cars)           # task 0836g: False once they became vehicles of the app
     x, y, z = root.location
     t = _terrain(scene)
     if t is not None:
@@ -266,6 +273,8 @@ def _settings_key(s, kind: str) -> dict:
         key["detail"] = s.env_detail
         if kind == "QUAY":                       # task 0815: how much stands on it
             key["things"] = int(s.env_things)
+            if not s.quay_cars:                  # (never in the key of a quay that has them: an older project's stands)
+                key["cars"] = 0
         if kind in SHIP_KINDS:                   # task 0837b: her shape; her colours are set in place
             shape = _ship().shape_key(s)
             if shape:
@@ -340,6 +349,11 @@ def _work():
     return vessel_work
 
 
+def _shore():
+    from . import shore
+    return shore
+
+
 def _wake():
     from . import wake
     return wake
@@ -386,7 +400,8 @@ def far_clip(scene) -> float:
 def ensure(scene, s, replace: bool = False) -> None:
     """Make the surroundings match the settings. Cheap when nothing changed.
 
-    ``replace``: read the model's size and position again (button 'Fit surroundings to the model')."""
+    ``replace``: read the model's size and position again (button 'Fit surroundings to the model'). Without it a
+    background that stands is made again where it is, wherever the model went since (task 0866b, ``_stands``)."""
     kind = wanted(s)
     root = root_object()
     if not kind:
@@ -411,17 +426,20 @@ def ensure(scene, s, replace: bool = False) -> None:
     if kind in SHIP_KINDS and not stale and _ship().paint_needs_build(scene, s, root):
         stale = True                             # task 0837b: her materials are from before they read a colour
     if stale:
-        _build(scene, s, kind, key, models)
+        _build(scene, s, kind, key, models, replace)
         root = root_object()
     _update_live(scene, s, root)
     _vessel().after_surroundings(scene)              # task 0085: the deck (maybe new) moves with the vessel
     from . import marine_looks
     marine_looks.sync(scene)                         # task 0136: marine growth follows the sea (water level, deck)
+    from . import shore_maps
+    shore_maps.after_surroundings(scene)             # task 0842b: a sea that meets the terrain's ground
 
 
 SEA_ONLY_KEYS = ("belt", "sea", "spec", "wind", "foam", "moving", "depth", "cut",      # what the sea's own build reads
                  "fine", "fade", "wcur", "bed", "wk")
-SEA_ROLES = ("sea", "hull_foam", "spray", "seabed", "stones", "soil", "sea_cut", "floor_ways")
+SEA_ROLES = ("sea", "hull_foam", "spray", "seabed", "stones", "soil", "sea_cut", "floor_ways",
+             "shore_net")
 
 
 def _sea_only(root, key: str, models: str, scene) -> bool:
@@ -544,7 +562,7 @@ def _sea_values(scene, s, kind: str, root, key: str) -> bool:
         want.add("hull_foam")
     if _spray_wind(s) is not None:
         want.add("spray")
-    if set(have) - set(UNDER_ROLES) != want:
+    if set(have) - set(UNDER_ROLES) - {"shore_net"} != want:
         return False
     if kind == "SEA" and "seabed" not in have:
         return False
@@ -605,6 +623,9 @@ def _only_added(root, key: str, models: str, replace: bool, scene) -> bool:
 def _note_misfit(scene, root, models: str) -> None:
     """Remember the new models and whether they stick out of the area the surroundings were laid for."""
     root["fr_models"] = models
+    if _deck_of_cranes(scene, root.get("fr_kind", "")) is not None:       # task 0858b: they stand on the deck as it is
+        root["fr_misfit"] = False
+        return
     with _vessel().at_rest(scene):
         mn, mx = _model_box(scene)
     p0, p1 = np.array(root.get("fr_min", mn), float), np.array(root.get("fr_max", mx), float)
@@ -713,7 +734,128 @@ def _model_box(scene) -> tuple[np.ndarray, np.ndarray]:
     if not parts:
         scene.fresing.bounds_valid = False
         return logic.cached_bounds(scene)
-    return build.world_bounds(parts)
+    return _box_on_lowest(parts)
+
+
+LOW_TOL = 1e-5             # m: a box this close to its part's lowest point is taken for it
+
+
+def _box_on_lowest(parts) -> tuple[np.ndarray, np.ndarray]:
+    """Task 0866b: ``build.world_bounds(parts)`` whose lowest z is that of the parts' own points. The box of a turned part
+    reaches below the part (a rolled wheel's by up to 0.41 x its radius: a driven car stood 8 – 22 cm above the ground),
+    so the points of a turned part are read – only where its box reaches below the lowest point found so far. (One pass
+    for both: each part read twice cost 0.1 s more at 11,000 parts.)"""
+    from . import build
+    boxes: dict = {}
+    points: dict = {}
+    obs, boxed, mats = [], [], []
+    for ob in build.without_scenery(parts):
+        me = ob.data
+        if ob.type != "MESH" or me is None:
+            continue
+        cad = bool(ob.get(build.BOUNDS_CAD)) and len(me.vertices) > 0
+        key = (me.as_pointer(), cad) if cad or not ob.modifiers else None
+        box = boxes.get(key) if key is not None else None
+        if box is None:
+            co = _mesh_points(me) if cad else np.array(ob.bound_box, dtype=np.float64).reshape(-1, 3)
+            box = (co.min(axis=0), co.max(axis=0))
+            if key is not None:
+                boxes[key] = box
+        obs.append((ob, key))
+        boxed.append(box)
+        mats.append(ob.matrix_world)
+    if not obs:
+        return np.zeros(3), np.ones(3)
+    m = np.array(mats, dtype=np.float64).reshape(-1, 4, 4)
+    b = np.array(boxed)
+    centre = np.einsum("nij,nj->ni", m[:, :3, :3], b.sum(axis=1) / 2) + m[:, :3, 3]
+    reach = np.abs(m[:, :3, :3]) * ((b[:, 1] - b[:, 0]) / 2)[:, None, :]
+    half = reach.sum(axis=2)
+    mn, mx = (centre - half).min(axis=0), (centre + half).max(axis=0)
+    if not (np.isfinite(mn).all() and np.isfinite(mx).all()):
+        return np.zeros(3), np.ones(3)
+    low = centre[:, 2] - half[:, 2]
+    # the face of the box that points down most holds a point of the part: it lies at most this much above the corner
+    loose = 2.0 * (half[:, 2] - reach[:, 2].max(axis=1))
+    found = float((low + loose).min())
+    for i in np.argsort(low):
+        if low[i] >= found - LOW_TOL:
+            break
+        z = float(low[i])
+        if loose[i] > LOW_TOL:
+            ob, key = obs[i]
+            co = points.get(key) if key is not None else None
+            if co is None:
+                co = _drawn_points(ob) if key is None else _mesh_points(ob.data)
+                if key is not None:
+                    points[key] = co
+            if co is not None and len(co):
+                z = float((co @ m[i, 2, :3]).min() + m[i, 2, 3])
+        found = min(found, z)
+    mn[2] = max(float(mn[2]), found)
+    return mn, mx
+
+
+def _mesh_points(me) -> np.ndarray:
+    co = np.empty(len(me.vertices) * 3, dtype=np.float32)
+    me.vertices.foreach_get("co", co)
+    return co.reshape(-1, 3).astype(np.float64)
+
+
+def _drawn_points(ob) -> np.ndarray | None:
+    """The points of an object with modifiers as it is drawn; None when they are not all of it (copies made by nodes)."""
+    ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    me = ev.to_mesh()
+    try:
+        co = _mesh_points(me) if me is not None and len(me.vertices) else None
+    finally:
+        ev.to_mesh_clear()
+    if co is None:
+        return None
+    box = np.array(ob.bound_box, dtype=np.float64).reshape(-1, 3)
+    same = np.allclose(co.min(axis=0), box.min(axis=0), atol=1e-4) and np.allclose(co.max(axis=0), box.max(axis=0), atol=1e-4)
+    return co if same else None
+
+
+def _stands(root, kind: str, models: str) -> tuple | None:
+    """Task 0866b: the model's box the standing background of this kind was laid for. A change of a setting makes it
+    again at that place, also when the model drove away since; it is worked out anew when a background is picked, when a
+    model was changed or removed, and by 'Fit surroundings to the model'. None: work it out."""
+    if root is None or root.get("fr_kind") != kind or root.get("fr_min") is None or root.get("fr_max") is None:
+        return None
+    try:
+        old, new = json.loads(root.get("fr_models", "[]")), json.loads(models)
+    except (TypeError, ValueError):
+        return None
+    if not old or any(o not in new for o in old):
+        return None
+    return np.array(root["fr_min"], float), np.array(root["fr_max"], float)
+
+
+_CRANE_COMES = [False]
+
+
+@contextlib.contextmanager
+def a_crane_comes():
+    """While a crane of the lifting plan is imported (its root is not marked as one yet): the vessel deck stays as it is."""
+    was, _CRANE_COMES[0] = _CRANE_COMES[0], True
+    try:
+        yield
+    finally:
+        _CRANE_COMES[0] = was
+
+
+def _deck_of_cranes(scene, kind: str):
+    """Task 0858b: the box the vessel deck there was made round, when nothing but cranes of the lifting plan stands in the
+    project – a crane put down on her stern does not make a new deck round itself. None in every other case."""
+    from . import build
+    root = root_object()
+    if kind != "DECK" or root is None or root.get("fr_kind") != "DECK" or "fr_min" not in root:
+        return None
+    models = build.model_roots(scene)
+    if not _CRANE_COMES[0] and not (any(r.get("fr_lifting") for r in models) and all(_is_crane(r) for r in models)):
+        return None
+    return np.array(root["fr_min"], float), np.array(root["fr_max"], float)
 
 
 def _is_crane(root) -> bool:
@@ -721,11 +863,16 @@ def _is_crane(root) -> bool:
     return root is not None and (bool(root.get("fr_lifting")) or _of_the_workshop(root))
 
 
-def _build(scene, s, kind: str, key: str, models: str) -> None:
+def _build(scene, s, kind: str, key: str, models: str, replace: bool = False) -> None:
+    root = root_object()
+    stood = None if replace else _stands(root, kind, models)
+    stays = _deck_of_cranes(scene, kind)            # task 0858b
+    came = stood is not None and root.get("fr_models") != models          # (a model came in with this change)
+    misfit_was = bool(stood is not None and root.get("fr_misfit"))
     clear(scene, kind)
     outline = None
     with _vessel().at_rest(scene):                  # task 0085: measured where it stands on a still sea
-        mn, mx = _model_box(scene)
+        mn, mx = stays or stood or _model_box(scene)
         size = np.maximum(mx - mn, 0.05)
         root = _root(scene)
         root["fr_min"] = [float(v) for v in mn]
@@ -780,6 +927,7 @@ def _build(scene, s, kind: str, key: str, models: str) -> None:
                 q = lay.quay
                 ob[outdoor_looks.QUAY] = (float(q.qx), float(q.edge), float(q.land))
                 ob[outdoor_looks.QUAY + "_b"] = (float(q.road_x), float(q.ditch_y), float(q.drain_y))
+                root["fr_quay_cars"] = json.dumps([[round(float(v), 3) for v in r[:3]] + [r[3]] for r in lay.cars])      # task 0836g
             if lay.pad is not None and role == "floor":     # task 0638: where the ground is gravel
                 ob[outdoor_looks.PAD] = (float(lay.pad[2]), float(lay.pad[3]), 0.0)
                 ob[outdoor_looks.PAD + "_at"] = (float(lay.pad[0]), float(lay.pad[1]), 0.0)
@@ -805,6 +953,10 @@ def _build(scene, s, kind: str, key: str, models: str) -> None:
     root["fr_key"] = json.dumps(_settings_key(s, kind), sort_keys=True) if root.get(BOW_KEY) is not None else key
     root["fr_models"] = models
     root["fr_far"] = far
+    if came:
+        _note_misfit(scene, root, models)
+    elif misfit_was:
+        root["fr_misfit"] = True
     _show_in_view(scene, s)
 
 
@@ -1315,10 +1467,18 @@ class _Replay:
     the n-th node of the last build (of the same kind, else ``_Mismatch``), and only the numbers the build writes
     into it change. The links are compared at the end (``finish``): the same links, no more, no fewer – else
     ``_Mismatch``, and the caller makes the tree new. Making ~700 shader nodes took ~4 s (the sea's water); writing
-    their numbers takes a few hundredths of that."""
+    their numbers takes a few hundredths of that.
 
-    def __init__(self, nt, order=None):
+    **Extra nodes** (``extra``, task 0842b): a part of the build that is there or not (the surf in the sea's water). Its
+    nodes go in between the others of the last build, or out again, and only the links that differ are written."""
+
+    def __init__(self, nt, order=None, extras=()):
         self.tree = nt
+        self.old_extras = set(extras)        # names: the last build's extra nodes
+        self.extras = []                     # this build's
+        self.at = 0                          # how far ``order`` is used up
+        self.unused = []                     # the last build's extra nodes this one has not
+        self.changed = False
         self.made = []
         self.wanted = {}                     # input socket (pointer) -> (output socket, input socket): links asked for
         self.order = None
@@ -1347,11 +1507,41 @@ class _Replay:
             return got[0] if got else None
         return sock.links[0].from_socket if sock.links else None
 
+    def take(self, kind, extra: bool = False):
+        """The node for the next ``nodes.new(kind)`` of a replay."""
+        if not extra:
+            while self.at < len(self.order) and self.order[self.at].name in self.old_extras:
+                self.unused.append(self.order[self.at])
+                self.at += 1
+        n = self.order[self.at] if self.at < len(self.order) else None
+        if n is not None and n.bl_idname == kind and (n.name in self.old_extras) == extra:
+            self.at += 1
+            self.made.append(n)
+            return _ReplayNode(n)
+        if not extra:
+            raise _Mismatch(f"node {len(self.made)} is not a {kind}")
+        n = self.tree.nodes.new(kind)
+        self.made.append(n)
+        self.changed = True
+        return n
+
     def finish(self) -> None:
         if self.order is None:
             return
-        if len(self.made) != len(self.order):
+        rest = self.order[self.at:]
+        if any(n.name not in self.old_extras for n in rest):
             raise _Mismatch("fewer nodes than the last build")
+        if self.changed or self.unused or rest:
+            for n in self.unused + rest:
+                self.tree.nodes.remove(n)
+            have = {link.to_socket.as_pointer(): link for link in self.tree.links}
+            for k in [k for k in have if k not in self.wanted]:
+                self.tree.links.remove(have[k])
+            have = {link.to_socket.as_pointer(): link.from_socket.as_pointer() for link in self.tree.links}
+            for k, (a, b) in self.wanted.items():
+                if have.get(k) != a.as_pointer():
+                    self.tree.links.new(a, b)
+            return
         have = {}
         for link in self.tree.links:
             have[link.to_socket.as_pointer()] = link.from_socket.as_pointer()
@@ -1374,11 +1564,7 @@ class _ReplayNodes:
             n = rp.tree.nodes.new(kind)
             rp.made.append(n)
             return n
-        i = len(rp.made)
-        if i >= len(rp.order) or rp.order[i].bl_idname != kind:
-            raise _Mismatch(f"node {i} is not a {kind}")
-        rp.made.append(rp.order[i])
-        return _ReplayNode(rp.order[i])
+        return rp.take(kind)
 
     def clear(self):
         if self.rp.order is None:
@@ -1389,6 +1575,26 @@ class _ReplayNodes:
 
     def __iter__(self):
         return iter(self.rp.tree.nodes)
+
+
+class _ExtraNodes:
+    """``nt`` for the nodes of a part that is there or not (``_Replay``)."""
+
+    def __init__(self, rp: _Replay):
+        self.rp, self.nodes, self.links = rp, self, rp.links
+
+    def new(self, kind):
+        rp = self.rp
+        if rp.order is not None:
+            n = rp.take(kind, True)
+        else:
+            n = rp.tree.nodes.new(kind)
+            rp.made.append(n)
+        rp.extras.append(n.name)
+        return n
+
+    def linked_from(self, sock):
+        return self.rp.linked_from(sock)
 
 
 class _ReplayLinks:
@@ -1406,6 +1612,7 @@ class _ReplayLinks:
         return getattr(self.rp.tree.links, k)
 
 
+EXTRA_KEY = "fr_extra"              # … and the names of those of a part that is there or not (``_Replay``)
 ORDER_KEY = "fr_order"              # on a material / node group: its nodes' names in the order the build made them
 
 
@@ -1416,9 +1623,12 @@ def _build_tree(owner, nt, build) -> bool:
     order = owner.get(ORDER_KEY)
     if order is not None and len(nt.nodes):
         try:
-            rp = _Replay(nt, list(order))
+            rp = _Replay(nt, list(order), list(owner.get(EXTRA_KEY) or ()))
             build(rp)
             rp.finish()
+            if rp.names != list(order):
+                owner[ORDER_KEY] = rp.names
+                _keep_extras(owner, rp)
             return True
         except _Mismatch:
             pass
@@ -1426,7 +1636,15 @@ def _build_tree(owner, nt, build) -> bool:
     rp = _Replay(nt)
     build(rp)
     owner[ORDER_KEY] = rp.names
+    _keep_extras(owner, rp)
     return False
+
+
+def _keep_extras(owner, rp: _Replay) -> None:
+    if rp.extras:
+        owner[EXTRA_KEY] = rp.extras
+    elif EXTRA_KEY in owner:
+        del owner[EXTRA_KEY]
 
 
 class _NT:
@@ -2519,12 +2737,15 @@ def _water_shader(t: _NT, mat):
     field = sea_core.foam_field(own, bft, toward) if (foam_on and own) else None
     height, F = None, None
     damp = _wake().damping(own + swell) if wk else [(0, 0.0)] * len(rows)
+    sh = _shore().Shade(_NB(_ExtraNodes(t.nt)), json.loads(mat["fr_shore"]), rows) if mat.get("fr_shore") else None       # task 0842b: the surf
     grads, strain = {}, None          # (task 0838b: one sum per group of rows: the calm lane damps the short waves)
     for i, row in enumerate(own + swell):
         a, dx, dy, k, ph = row[:5]
         p = _row_phase(b, P, row)
         c = b.math("COSINE", p)
         f = fade(2 * math.pi / k)
+        if sh is not None:
+            f = sh.slope(i, f)
         g = b.vec("MULTIPLY", (a * k * dx, a * k * dy, 0.0), b.math("MULTIPLY", c, f))
         grp = damp[i][0]
         grads[grp] = g if grp not in grads else b.vec("ADD", grads[grp], g)
@@ -2555,6 +2776,8 @@ def _water_shader(t: _NT, mat):
         normal = b.vec("NORMALIZE", b.vec("CROSS_PRODUCT", tx, ty))
     else:
         normal = b.vec("NORMALIZE", b.vec("SUBTRACT", (0.0, 0.0, 1.0), grad)) if grad is not None else None
+    if sh is not None and normal is not None:
+        normal = sh.normal(normal)
     tile_foam = None
     if fine:
         # task 0404: the short waves are the FFT tiles' (their heights as a bump; the noise ripples are not drawn)
@@ -2594,13 +2817,19 @@ def _water_shader(t: _NT, mat):
     # light through the thin top of a crest
     sig = math.sqrt(sum(r[0] ** 2 for r in own) / 2.0) if own else 1.0
     crest = b.ramp(height, 1.0 * sig, 3.0 * sig, 0.0, 0.55, smooth=True) if height is not None else 0.0
+    if sh is not None:
+        crest = sh.b.math("MULTIPLY", crest, sh.open)
     deep = tuple(mat.get("fr_deep", sea_core.DEEP))          # task 0402: an ocean type's water colour
     glow = tuple(mat.get("fr_scatter", sea_core.SCATTER))
     lit = tuple(d + s for d, s in zip(deep, glow))
     col = _mix_color(t, crest, deep, lit)
-    if wk:                            # task 0838b: the calm lane's tone, the milky turquoise of the bubbles
+    # tasks 0154, 0838c: the propellers' streams (white, the boil's height, the milky water round them)
+    wf, hj, hs, wm = _work().water_nodes(b, x, y, time, work, float(mat.get("fr_foam_fade", WAKE_FADE))) \
+        if work and foam_on else (None, None, None, None)
+    if wk or wm is not None:          # task 0838b: the calm lane's tone, the milky turquoise of the bubbles
         milky, lane = _wake().lane_colours(deep, glow)
-        col = _mix_color(t, wk["Turquoise"], _mix_color(t, calm, col, lane), milky)
+        much = wm if not wk else wk["Turquoise"] if wm is None else b.math("MAXIMUM", wk["Turquoise"], wm)
+        col = _mix_color(t, much, _mix_color(t, calm, col, lane) if wk else col, milky)
     foam = None
     if F is not None:
         th = _foam_threshold_socket(b, bft, weather, mat.get("fr_foam_th"))
@@ -2621,25 +2850,29 @@ def _water_shader(t: _NT, mat):
             b.put(n.inputs["Vector"], co)
             b.put(n.inputs["W"], b.math("MULTIPLY", time, 0.25))
             foam = b.math("MULTIPLY", caps, b.ramp(n.outputs["Fac"], 0.32, 0.68, 0.45, 1.0))
+    if sh is not None:                   # task 0842b: white caps out at sea, breakers on the shore
+        surf = sh.foam(co, time)
+        foam = surf if foam is None else sh.b.math("MAXIMUM", sh.b.math("MULTIPLY", foam, sh.open), surf)
+        col, normal = sh.colour(col, lit), sh.lumpy(normal)
     if wk:
         foam = wk["White"] if foam is None else b.math("MAXIMUM", foam, wk["White"])
-    if work and foam_on:                 # task 0154: the thrusters' jets
-        wf, hj = _work().water_nodes(b, x, y, time, work)
-        if wf is not None:
-            foam = wf if foam is None else b.math("MAXIMUM", foam, wf)
-            bump2 = b.new("ShaderNodeBump")
-            bump2.inputs["Distance"].default_value = 1.0
-            bump2.inputs["Strength"].default_value = 1.0
-            b.put(bump2.inputs["Height"], hj)
-            b.put(bump2.inputs["Normal"], normal)
-            normal = bump2.outputs["Normal"]
+    if wf is not None:
+        foam = wf if foam is None else b.math("MAXIMUM", foam, wf)
+        bump2 = b.new("ShaderNodeBump")
+        bump2.inputs["Distance"].default_value = 1.0
+        b.put(bump2.inputs["Strength"], hs)
+        b.put(bump2.inputs["Height"], hj)
+        b.put(bump2.inputs["Normal"], normal)
+        normal = bump2.outputs["Normal"]
     rough = b.ramp(dist, 20.0, 3000.0, *sea_core.ROUGHNESS)
     if wk:
         rough = b.math("MULTIPLY", rough, lie(_wake().CALM["gloss"]))
     if foam is not None:
-        col = _mix_color(t, foam, col, sea_core.FOAM)
+        col = _mix_color(t, foam, col, sea_core.FOAM if sh is None else sh.white(sea_core.FOAM))
         rough = b.ramp(foam, 0.0, 1.0, rough, 0.6)
     p = _principled(t, col, rough, normal=normal, IOR=1.333)
+    if sh is not None:
+        p = sh.clear(p, foam)
     return p
 
 
@@ -2669,7 +2902,7 @@ def _spare_water(foam: bool, moving: bool, weather: bool, wake: bool, cut: bool,
 def _water_material(scene, state: str, foam: bool, moving: bool, wind=None, swell=(), weather: bool = False,
                     wake: bool = False, cut: bool = False, work: dict | None = None, own=None, chop: float = 0.0,
                     spec_key: str = "", spec=None, fine: dict | None = None,
-                    foam_fade: float = WAKE_FADE) -> bpy.types.Material:
+                    foam_fade: float = WAKE_FADE, shore: str = "") -> bpy.types.Material:
     """``own`` / ``chop`` / ``spec_key`` (task 0401): a Spec's rows, crest push and hash; None = the sea state's.
     ``spec`` (task 0402): its colours, ripples and its own white caps' threshold. ``fine`` (task 0404, ``_fine``): the
     FFT tiles' bake; ``foam_fade``: the sea's Foam fade (s; the wake's foam fades with it)."""
@@ -2682,7 +2915,8 @@ def _water_material(scene, state: str, foam: bool, moving: bool, wind=None, swel
             f"{' wake2' if wake else ''}{' swell ' + _rows_hash(swell) if swell else ''}"
             f"{' work ' + _rows_hash(_work().layout_json(work)) if work else ''}{' cut' if cut else ''}"
             f"{' fine ' + fine['key'] if fine else ''}"
-            f"{f' fade {foam_fade:.1f}' if abs(foam_fade - WAKE_FADE) > 1e-6 else ''}")
+            f"{f' fade {foam_fade:.1f}' if abs(foam_fade - WAKE_FADE) > 1e-6 else ''}"
+            f"{' shore ' + _rows_hash(shore) if shore else ''}")
     mat = bpy.data.materials.get(name)
     if mat is not None and mat.get("fr_env_version") == MAT_VERSION and _kept("water", mat):
         return mat
@@ -2690,7 +2924,7 @@ def _water_material(scene, state: str, foam: bool, moving: bool, wind=None, swel
     if taken is not None:
         mat = taken
     elif mat is None:
-        sig = _water_sig(own, swell, bft, toward, foam, chop, bool(fine))
+        sig = _water_sig(own, swell, bft, toward, foam, chop, bool(fine)) + (" shore" if shore else "")
         mat = _spare_water(foam, moving, weather, wake, cut, bool(work), sig)
         if mat is not None:
             mat.name = name
@@ -2707,7 +2941,11 @@ def _water_material(scene, state: str, foam: bool, moving: bool, wind=None, swel
     mat["fr_n_own"] = len(own)
     mat["fr_chop"] = float(chop)
     mat["fr_moving"] = bool(moving)
-    mat["fr_sig"] = _water_sig(own, swell, bft, toward, foam, chop, bool(fine))
+    mat["fr_sig"] = _water_sig(own, swell, bft, toward, foam, chop, bool(fine)) + (" shore" if shore else "")
+    if shore:
+        mat["fr_shore"] = shore                                 # task 0842b
+    elif "fr_shore" in mat:
+        del mat["fr_shore"]
     mat["fr_fine"] = json.dumps(fine) if fine else ""           # task 0404
     mat["fr_foam_fade"] = float(foam_fade)
     for k in ("fr_deep", "fr_scatter", "fr_ripples", "fr_foam_th"):      # task 0402: an ocean type's look
@@ -2729,6 +2967,8 @@ def _water_material(scene, state: str, foam: bool, moving: bool, wind=None, swel
         _make("water", mat, nt)
         if cut:                                    # task 0081: see-through inside the cut-away box
             _add_box_cut(mat, from_below=True, nt=nt)
+    underwater.detach(mat)                         # task 0841: its look from inside is put back by underwater.sync
+    wading_look.detach(mat)                        # task 0874: the foam round machines (put back with the next picture)
     mat["fr_replayed"] = _build_tree(mat, mat.node_tree, build)
     mat["fr_env_version"] = MAT_VERSION
     mat["fr_env"] = "water"
@@ -2809,6 +3049,7 @@ def _waterline_key(scene, s, kind: str, root, level: float) -> str:
     try:
         still = sorted([m.uid, m.mode] for m in vessel_motion.settings(scene).still)
         still += [["float", it.uid] for it in scene.fresing.floating.items if it.uid]         # task 0840b
+        still += [["wades", n] for n in sorted(wading.names(scene))]                          # task 0874
     except Exception:
         still = []
     return json.dumps({"kind": kind, "level": round(float(level), 4), "frame": int(scene.frame_current),
@@ -2882,7 +3123,7 @@ def _still_names(scene) -> set:
     everything under them in the CAD structure): they do not float."""
     from . import floaters, vessel_motion
     try:
-        marks = floaters.names(scene)                  # task 0840b: what floats by itself has its own ring of foam
+        marks = floaters.names(scene) | wading.names(scene)        # task 0874: what drives through the sea; task 0840b: what floats by itself has its own ring of foam
         if len(vessel_motion.settings(scene).still):
             marks |= {n for n, mode in vessel_motion.marked(scene).items() if mode == "STILL"}
     except Exception:
@@ -3100,9 +3341,40 @@ def _fan(ring: np.ndarray, out: np.ndarray) -> tuple:
             np.column_stack([out[i, 0] * c - out[i, 1] * s, out[i, 0] * s + out[i, 1] * c]))
 
 
+def _long_axis(outline: np.ndarray) -> np.ndarray:
+    """Which way a hull lies (a unit vector, x >= 0): the long axis of the area its waterline encloses, or – a hull about as
+    wide as long – the side of the smallest rectangle round it. Within half a degree of x: x itself, so a hull that
+    lies along it keeps its numbers to the bit."""
+    p = np.asarray(outline, float) - np.mean(outline, axis=0)
+    q = np.roll(p, -1, axis=0)
+    k = p[:, 0] * q[:, 1] - q[:, 0] * p[:, 1]
+    area = k.sum() / 2.0
+    if abs(area) < 1e-6:
+        return np.array([1.0, 0.0])
+    c = ((p + q) * k[:, None]).sum(axis=0) / (6.0 * area)
+    xx, yy = (((p * p + p * q + q * q) * k[:, None]).sum(axis=0) / 12.0) / area - c * c
+    xy = ((p[:, 0] * q[:, 1] + 2 * p[:, 0] * p[:, 1] + 2 * q[:, 0] * q[:, 1] + q[:, 0] * p[:, 1]) * k).sum() / 24.0 / area - c[0] * c[1]
+    split = math.hypot(xx - yy, 2.0 * xy)
+    a = 0.5 * math.atan2(2.0 * xy, xx - yy)
+    if split < 0.12 * (xx + yy):
+        hull = _convex_hull(p)
+        edges = np.roll(hull, -1, axis=0) - hull
+        turn = np.mod(np.arctan2(edges[:, 1], edges[:, 0]), math.pi / 2)
+        turn = np.concatenate([[0.0], np.where(turn > math.pi / 4, turn - math.pi / 2, turn)])
+        co, si = np.cos(turn)[:, None], np.sin(turn)[:, None]
+        box = np.ptp(p[None, :, 0] * co + p[None, :, 1] * si, axis=1) * np.ptp(p[None, :, 1] * co - p[None, :, 0] * si, axis=1)
+        a = float(turn[np.argmin(np.where(np.arange(len(turn)) == 0, 0.999, 1.0) * box)])
+    if abs(math.sin(a)) < math.sin(math.radians(0.5)) and math.cos(a) > 0.0:
+        return np.array([1.0, 0.0])
+    out = np.array([math.cos(a), math.sin(a)])
+    return out if out[0] >= 0.0 else -out
+
+
 def _hull_foam_arrays(outline: np.ndarray, width: float, bow_sign: float = -1.0) -> tuple:
     """(points, quads, ``fr_d``, ``fr_u``) of the hull foam strip (``_hull_foam_mesh``)."""
-    length, beam = (float(v) for v in np.ptp(outline, axis=0))
+    ax = _long_axis(outline)                                        # task 0838c: along the hull, however she lies
+    along = outline @ ax if ax[1] else outline[:, 0]
+    length, beam = float(np.ptp(along)), float(np.ptp(outline @ (-ax[1], ax[0]) if ax[1] else outline[:, 1]))
     width = width * sea_core.hull_foam_share(length, beam)          # task 0804: each hull's own size (the shader only
     ring = _resample(outline, min(1.0, max(length, beam) / 40.0))   # reads the share of the reach, the same for all)
     n = len(ring)
@@ -3112,9 +3384,10 @@ def _hull_foam_arrays(outline: np.ndarray, width: float, bow_sign: float = -1.0)
     out /= np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-9)
     ring, out = _fan(ring, out)
     n = len(ring)
-    cx = (ring[:, 0].min() + ring[:, 0].max()) / 2
-    half = max((ring[:, 0].max() - ring[:, 0].min()) / 2, 1.0)
-    end = np.abs(ring[:, 0] - cx) / half
+    along = ring @ ax if ax[1] else ring[:, 0]
+    cx = (along.min() + along.max()) / 2
+    half = max((along.max() - along.min()) / 2, 1.0)
+    end = np.abs(along - cx) / half
     reach = width * (0.75 + 0.7 * end ** 6)
     rows = np.array([-0.8, -0.3, 0.0, 0.15, 0.32, 0.5, 0.7, 0.95, 1.25, 1.55, 1.8])
     verts, dvals = [], []
@@ -3126,7 +3399,7 @@ def _hull_foam_arrays(outline: np.ndarray, width: float, bow_sign: float = -1.0)
     i = np.arange(n)
     faces = np.concatenate([np.stack([j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i],
                                      axis=1) for j in range(len(rows) - 1)])
-    u = np.clip((ring[:, 0] - cx) / half * bow_sign * 0.5 + 0.5, 0.0, 1.0)
+    u = np.clip((along - cx) / half * bow_sign * 0.5 + 0.5, 0.0, 1.0)
     return (verts, faces, np.concatenate(dvals).astype(np.float32), np.tile(u, len(rows)).astype(np.float32))
 
 
@@ -3135,7 +3408,7 @@ def _hull_foam_material(cut: bool = False) -> bpy.types.Material:
     with ``cut``, task 0081)."""
     name = MAT_PREFIX + "hull foam" + (" cut" if cut else "")
     mat = bpy.data.materials.get(name)
-    if mat is not None and mat.get("fr_env_version") == MAT_VERSION:
+    if mat is not None and mat.get("fr_env_version") == MAT_VERSION and mat.get("fr_foam_v") == HULL_FOAM_V:
         return mat
     if mat is None:
         mat = bpy.data.materials.new(name)
@@ -3156,9 +3429,9 @@ def _hull_foam_material(cut: bool = False) -> bpy.types.Material:
     b.put(edge.inputs["W"], b.math("MULTIPLY", tv.outputs[0], 0.35))
     reach = b.math("MULTIPLY_ADD", b.math("SUBTRACT", edge.outputs["Fac"], 0.5), 0.9, d)
     lace = b.new("ShaderNodeTexNoise", noise_dimensions="4D")
-    lace.inputs["Scale"].default_value = 1.1
+    lace.inputs["Scale"].default_value = HULL_FOAM["lace"][0]
     lace.inputs["Detail"].default_value = 6.0
-    lace.inputs["Roughness"].default_value = 0.7
+    lace.inputs["Roughness"].default_value = HULL_FOAM["lace"][1]
     b.put(lace.inputs["Vector"], co)
     b.put(lace.inputs["W"], b.math("MULTIPLY", tv.outputs[0], 0.6))
     k = b.new("ShaderNodeAttribute", attribute_type="OBJECT", attribute_name="fr_foam_k").outputs["Fac"]
@@ -3172,8 +3445,12 @@ def _hull_foam_material(cut: bool = False) -> bpy.types.Material:
     scale = b.math("DIVIDE", wb, b.math("MAXIMUM", b.math("MULTIPLY", w_now, more), 0.1))
     has = b.math("GREATER_THAN", wb, 0.0)                     # (a strip without the numbers: as before)
     reach = b.math("MULTIPLY", reach, b.math("MULTIPLY_ADD", has, b.math("SUBTRACT", scale, 1.0), 1.0))
-    band = b.ramp(reach, 0.3, 1.1, 1.0, 0.0, smooth=True)
-    alpha = b.math("MULTIPLY", b.math("MULTIPLY", band, b.ramp(lace.outputs["Fac"], 0.28, 0.6, 0.3, 1.0)), k)
+    # task 0838c: solid white with holes that open towards its edge (never a see-through grey), as foam lies on water
+    H = HULL_FOAM
+    have = b.math("MULTIPLY", b.ramp(b.math("MULTIPLY", reach, H["narrow"]), 0.0, 1.15, 1.0, 0.0), k)
+    level = b.ramp(have, 0.0, H["full"], *H["holes"])
+    alpha = b.math("MULTIPLY", b.ramp(lace.outputs["Fac"], b.math("SUBTRACT", level, H["edge"][0]),
+                                      b.math("ADD", level, H["edge"][1]), 0.0, 1.0), b.ramp(have, 0.0, 0.35, 0.0, 1.0))
     foam = _principled(t, sea_core.FOAM, 0.6)
     clear = t.node("ShaderNodeBsdfTransparent")
     mix = t.node("ShaderNodeMixShader", Fac=alpha)
@@ -3184,6 +3461,7 @@ def _hull_foam_material(cut: bool = False) -> bpy.types.Material:
     if cut:
         _add_box_cut(mat)
     mat["fr_env_version"] = MAT_VERSION
+    mat["fr_foam_v"] = HULL_FOAM_V
     mat["fr_env"] = "hull_foam"
     return mat
 
@@ -3652,7 +3930,7 @@ def _make_sea(s, col, root, level: float, machine_size: float, kind: str, outlin
     sail = _work().sea_key(scene)                         # task 0154: the vessel sails / its thrusters run somewhere
     work = None
     if foam and outline is not None and sail:
-        work = _work().layout(scene, outline, bow_sign=-float(stern_side(s, outline)))
+        work = _work().layout(scene, outline, bow_sign=-float(stern_side(s, outline)), level=level)
         work["ahead"] = bool(sail.get("ahead"))
         if not sail.get("thr"):
             work["thrusters"] = []
@@ -3667,7 +3945,7 @@ def _make_sea(s, col, root, level: float, machine_size: float, kind: str, outlin
                           and outline is not None,
                           cut=cut,
                           work=work, own=own, chop=chop, spec_key=spec_key, spec=sea_spec(s),
-                          fine=fine, foam_fade=fade)
+                          fine=fine, foam_fade=fade, shore=_shore().about(scene) if detailed else "")
     if into:
         ob = into["sea"]
         if me.materials[0] != mat:
@@ -3696,6 +3974,8 @@ def _make_sea(s, col, root, level: float, machine_size: float, kind: str, outlin
         ng = _waves_group(label, own + swell_rows, chop, moving, near, fine)
         if mod.node_group != ng:
             mod.node_group = ng
+    _shore().put_on(scene, ob, col, root, {"rows": own + swell_rows, "near": near, "chop": chop, "moving": moving,
+                                           "fine": fine, "detailed": detailed})      # task 0842b
     if outline is None:
         for k in ("fr_wake", "fr_wake_flip", "fr_wake_v"):
             if k in ob:

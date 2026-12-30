@@ -113,7 +113,8 @@ class HouseBake:
         sc = self.scene
         r = sc.render
         self._saved = {
-            "state": weather.state(sc), "enabled": sc.fresing.weather.enabled, "background": sc.fresing.background,
+            "state": weather.state(sc), "enabled": sc.fresing.weather.enabled,
+            "took_on": sc.fresing.weather.real_took_on, "background": sc.fresing.background,
             "hide": {ob.name: (ob.hide_render, ob.hide_viewport) for ob in hi.parts(sc) + hi.lights(sc)},
             "shadow": {ob.name: ob.visible_shadow for ob in hi.parts(sc)},
             "camera": sc.camera, "res": (r.resolution_x, r.resolution_y, r.resolution_percentage),
@@ -170,6 +171,7 @@ class HouseBake:
         try:
             weather.put_state(sc, sv["state"])
             s.weather.enabled = sv["enabled"]
+            s.weather.real_took_on = sv["took_on"]           # task 0863e
             with props.keep_look():                  # task 0834f: a bake never changes the outdoor Look
                 s.background = sv["background"]
         finally:

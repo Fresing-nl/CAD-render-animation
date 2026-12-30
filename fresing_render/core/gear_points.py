@@ -16,9 +16,9 @@ one without a point) or why none (in words).
 
 **Slings round a part** (task 0604c, Lifting W3 P2; study 0504 picks 2 and 4): a "Round a part" end takes a click on
 ANY face of a load part – the spot the sling goes round. ``target`` gives it the click when its node is selected, or
-when no lift point is left free; the end is known by its letter ("A"), not by a number. A set that mixes lift points
-and round parts (``MIXED``) is refused in words for now (the owner's answer 1 of 11 Dec 2026; the same words as the
-canvas's, task 0604b); since task 0655b round parts may hang from a spreader's padeyes. ``as_gear`` reads a set as
+when no lift point is left free; the end is known by its letter ("A"), not by a number. A set may have both (task
+0656a): then a click in a hole a shackle's pin can go through (``pin_hole``) is the next lift point's, any other click
+the next sling's. Since task 0655b round parts may hang from a spreader's padeyes. ``as_gear`` reads a set as
 the gear today's Rigging works with (task 0232: a sling set, a shackle, a spreader), so Hang on the hook reads the set.
 """
 
@@ -37,7 +37,8 @@ EYE_WORDS = ("EYE BOLT", "EYEBOLT", "RING BOLT", "RINGBOLT", "LIFTING EYE NUT", 
 PLATE_MIN = 0.002            # m: a "plate" thinner than this is a sheet's edge, not a padeye – the round face is a rim
 NOT_PART = "Not the load – click a part of the load (the parts of 8 Lifting plan > Load)"
 NO_SECTION = "The cut through the part is not closed here – click on its body"
-MIXED = "Use lift points or slings round a part in one set, not both – for now"
+PIN_HOLE = 0.150             # m (planning, 0656): a wider hole is no shackle's – the largest shackle's pin is 73 mm (55 t)
+PIN_PLATE = 2.5              # a "plate" thicker than this times its hole is a bore (a pipe's own), not a padeye
 
 
 def already(n: int) -> str:
@@ -76,6 +77,16 @@ def full_wraps(n: int) -> str:
     return f"The set has {n} sling{'s' if n != 1 else ''} round a part – each has its spot; select one to move it"
 
 
+def full_both(n: int, w: int) -> str:
+    return (f"The set has {n} lift point{'s' if n != 1 else ''} and {w} sling{'s' if w != 1 else ''} round a part – each "
+            "has its place; select one to move it")
+
+
+def pin_hole(hole: float, plate: float) -> bool:
+    """A round hole (Ø and length along its axis, m) a shackle's pin can go through – not a pipe's own bore."""
+    return 0.0 < hole <= PIN_HOLE and plate <= PIN_PLATE * hole
+
+
 def picked_words(letter: str, part: str, hitch: str) -> str:
     """What the window says after a click put a sling's spot on a part."""
     return f"Sling {letter}: round {part}, {hitch} – Put on the load to see it"
@@ -103,18 +114,12 @@ def hitch_words(g, nid: str) -> str:
     return str((g.node(nid) or {}).get("hitch") or "choke") + (" across two padeyes" if LS.across(g, nid) else "")
 
 
-def refusal(g) -> str:
-    """Why a set with round-part ends cannot be picked or put on in this version ('' when it can): lift points and
-    round parts in one set. Round parts below a spreader are fine since task 0655b (what W4 does not hang – two
-    spreaders, some ends under it and some not – is said by ``lifting_set.problems``)."""
+def refusal(g, lookup=None) -> str:
+    """Why a set with round-part ends cannot be put on ('' when it can): what W4 does not hang – two spreaders, some
+    ends under it and some not (``lifting_set.wrap_refusals``). Lift points beside them are fine since task 0656a.
+    ``lookup``: the project's (``lifting_rig.lookup``) – without it a spreader kept in the project has no padeyes."""
     g = LS.as_graph(g)
-    if not round_parts(g):
-        return ""
-    flat = LS.flatten(g)
-    kinds = {n.get("kind") for n in flat.nodes}
-    if "lift_point" in kinds:
-        return MIXED
-    return ""
+    return next(iter(LS.wrap_refusals(g, lookup=lookup)), "") if round_parts(g) else ""
 
 
 def numbered(g) -> list:
@@ -136,31 +141,28 @@ def number_of(g, nid: str) -> int:
     return ids.index(nid) + 1 if nid in ids else 0
 
 
-def target(g, selected: str | None, taken: dict, wraps: dict | None = None) -> tuple:
+def target(g, selected: str | None, taken: dict, wraps: dict | None = None, hole: bool = True) -> tuple:
     """(node id, '') – the end a click gives its point to: the selected end (a lift point or a round part), else the
     first lift point without a point, else the first round part without a spot; (None, why) when there is none.
     ``taken`` / ``wraps`` = {node id: anything} of the lift points that have a point / the round parts that have a
-    spot (task 0604c)."""
+    spot (task 0604c). ``hole`` False (task 0656a, a set with both): the click is on no hole a shackle fits – a free
+    round part comes first."""
     g = LS.as_graph(g)
     wraps = wraps or {}
     ids = numbered(g)
     rounds = round_parts(g)
     if not g.nodes:
         return None, NO_SET
-    if rounds:
-        why = refusal(g)
-        if why:
-            return None, why
     if not ids and not rounds:
         return None, full(0)
     if selected in ids or selected in rounds:
         return selected, ""
-    free = [i for i in ids if i not in taken]
-    if free:
-        return free[0], ""
-    free = [i for i in rounds if i not in wraps]
-    if free:
-        return free[0], ""
+    points = [i for i in ids if i not in taken]
+    spots = [i for i in rounds if i not in wraps]
+    for i in points + spots if hole else spots + points:
+        return i, ""
+    if ids and rounds:
+        return None, full_both(len(ids), len(rounds))
     return None, full(len(ids)) if ids else full_wraps(len(rounds))
 
 
@@ -207,7 +209,7 @@ def as_gear(g, lookup=None):
     ends = [e for e in g.ends() if e.get("kind") == "lift_point"]
     sling.legs = max(1, min(4, len(ends) or 1))
     sling.master_link = sum(LS.numbers(n, lookup).mass for n in g.nodes
-                            if n.get("kind") in ("master_link", "quad_set", "swivel", "hook", "hoist"))
+                            if n.get("kind") in ("master_link", "quad_set", "swivel", "hook", "hoist", "heave_unit"))
     shackle = None
     sh = [n for n in g.nodes if n.get("kind") == "shackle"]
     if sh:

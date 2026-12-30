@@ -19,12 +19,18 @@ import numpy as np
 from . import sling_standard as _SS
 
 
+PER_CORNER = ("corner", "weld")               # the attributes with a row per triangle corner, not per vertex
+
+
 @dataclass
 class Mesh:
     verts: np.ndarray                         # (n, 3) float, m
     tris: np.ndarray                          # (m, 3) int
     points: dict = field(default_factory=dict)     # named points of the item (its own frame, m): seats, pins, ends
-    attrs: dict = field(default_factory=dict)      # per-vertex attributes (the chain tube's ``along``)
+    attrs: dict = field(default_factory=dict)      # per-vertex attributes (the chain tube's ``along``); "corner"
+    #                                           (task 0825a) = the normals per triangle corner, (3 m, 3);
+    #                                           "weld" = metres along a weld, 0 … 1 across it, (3 m, 2)
+    look: np.ndarray | None = None            # (m,) task 0825a: what each triangle is made of (``gear_hardware.BODY`` …)
 
     @property
     def triangles(self) -> int:
@@ -34,7 +40,15 @@ class Mesh:
         M = np.asarray(M, float)
         v = self.verts @ M[:3, :3].T + M[:3, 3]
         pts = {k: (M @ np.r_[np.asarray(p, float), 1.0])[:3] for k, p in self.points.items()}
-        return Mesh(v, self.tris.copy(), pts, {k: a.copy() for k, a in self.attrs.items()})
+        attrs = {k: a.copy() for k, a in self.attrs.items()}
+        T, look = self.tris.copy(), None if self.look is None else self.look.copy()
+        if "corner" in attrs:                 # (across a stretched face the normal turns the other way: the cofactors)
+            A = M[:3, :3]
+            flip = np.linalg.det(A) < 0
+            C = np.stack([np.cross(A[1], A[2]), np.cross(A[2], A[0]), np.cross(A[0], A[1])]) * (-1.0 if flip else 1.0)
+            n = attrs["corner"] @ C.T
+            attrs["corner"] = n / np.maximum(np.linalg.norm(n, axis=1), 1e-30)[:, None]
+        return Mesh(v, T, pts, attrs, look)
 
 
 def _mesh(verts, faces) -> Mesh:
@@ -59,7 +73,18 @@ def join(*parts: Mesh) -> Mesh:
         T.append(p.tris + off)
         off += len(p.verts)
         pts.update(p.points)
-    return Mesh(np.vstack(V), np.vstack(T), pts)
+    m = Mesh(np.vstack(V), np.vstack(T), pts)
+    if any(p.look is not None for p in parts):
+        m.look = np.concatenate([np.zeros(len(p.tris), np.int8) if p.look is None else p.look for p in parts])
+    if any("corner" in p.attrs for p in parts):        # task 0825a: a piece without its own normals gets them here
+        from . import gear_hardware as HW
+        m.attrs["corner"] = np.vstack([p.attrs["corner"] if "corner" in p.attrs else
+                                       HW.crisp(Mesh(p.verts, p.tris)).attrs["corner"] for p in parts])
+    if any("weld" in p.attrs for p in parts):
+        m.attrs["weld"] = np.vstack([p.attrs.get("weld", np.zeros((3 * len(p.tris), 2))) for p in parts])
+    if any("fr_cable" in p.attrs for p in parts):      # task 0825b: where on a wire rope a point lies, for its strands
+        m.attrs["fr_cable"] = np.vstack([p.attrs.get("fr_cable", np.zeros((len(p.verts), 3))) for p in parts])
+    return m
 
 
 def rot(axis, ang, at=(0.0, 0.0, 0.0)) -> np.ndarray:
@@ -199,42 +224,12 @@ def chain_tube(length: float, d: float, per_link: int = 4, n: int = 8) -> Mesh:
 # ---------------------------------------------------------------------------------------------------------------------
 # fittings
 
-def shackle(pin: float, jaw: float, inside: float, bar: float, style: str = "bow", pin_kind: str = "safety") -> Mesh:
+def shackle(pin: float, jaw: float, inside: float, bar: float, style: str = "bow", pin_kind: str = "safety",
+            lv: int = 1) -> Mesh:
     """A shackle in its own frame (m): x = the pin's axis (its middle at 0), z = towards the bow's crown (the leg).
     ``points``: "pin" (0), "crown" (the bow's inner crown – where the leg hangs)."""
-    xe = jaw / 2 + bar / 2
-    A = xe * (1.55 if style == "bow" else 1.0)
-    z1 = 0.45 * inside if style == "bow" else max(0.0, inside - xe)
-    path = [(-xe, 0.0, z1 * k / 6) for k in range(7)]
-    top = inside + bar / 2 - z1
-    for k in range(1, 25):
-        ang = math.pi - math.pi * k / 24
-        wdt = A if style == "bow" else xe
-        x = wdt * math.cos(ang)
-        z = z1 + top * math.sin(ang)
-        if style == "bow" and (k < 5 or k > 19):
-            t = (k if k < 5 else 24 - k) / 5
-            x = (xe + (A - xe) * t) * math.copysign(1, x)
-        path.append((x, 0.0, z))
-    path += [(xe, 0.0, z1 * k / 6) for k in range(6, -1, -1)]
-    eye_r = bar * 0.95
-    parts = [tube(path, bar / 2, n=10)]
-    for s in (-1, 1):
-        parts.append(tube([(s * xe, eye_r * math.cos(t), eye_r * math.sin(t))
-                           for t in np.linspace(0, 2 * math.pi, 17)[:-1]], bar * 0.4, n=8, closed=True))
-    ext = xe + bar * 0.9
-    parts.append(cyl((-ext, 0, 0), (ext, 0, 0), pin / 2))
-    if pin_kind == "safety":
-        parts.append(cyl((ext, 0, 0), (ext + pin * 0.7, 0, 0), pin * 0.75, n=6))
-        parts.append(cyl((ext + pin * 0.35, -pin * 0.9, 0), (ext + pin * 0.35, pin * 0.9, 0), pin * 0.1, n=6))
-        parts.append(cyl((-ext - pin * 0.35, 0, 0), (-ext, 0, 0), pin * 0.8, n=12))
-    else:
-        parts.append(cyl((-ext - pin * 0.5, 0, 0), (-ext, 0, 0), pin * 0.85, n=12))
-        parts.append(tube([(-ext - pin * 0.25, pin * 0.45 * math.sin(t), pin * 1.25 + pin * 0.45 * math.cos(t))
-                           for t in np.linspace(0, 2 * math.pi, 13)[:-1]], pin * 0.1, n=6, closed=True))
-    m = join(*parts)
-    m.points = {"pin": np.zeros(3), "crown": np.array([0.0, 0.0, inside])}
-    return m
+    from . import gear_hardware as HW                 # task 0825a: the shapes themselves
+    return HW.shackle(pin, jaw, inside, bar, style, pin_kind, lv)
 
 
 def shackle_of(wll_t: float, style: str = "bow", pin_kind: str = "safety") -> Mesh:
@@ -248,68 +243,35 @@ def shackle_of(wll_t: float, style: str = "bow", pin_kind: str = "safety") -> Me
 def master_link(bar: float, length_in: float, width_in: float) -> Mesh:
     """A master link (m), its middle at 0, long along z; ``points`` "top" / "bottom" = its inner ends (the hook's seat,
     where the legs hang)."""
-    m = stadium(length_in, width_in, bar, 12)
-    m.points = {"top": np.array([0.0, 0.0, length_in / 2]), "bottom": np.array([0.0, 0.0, -length_in / 2])}
-    return m
+    from . import gear_hardware as HW
+    return HW.master_link(bar, length_in, width_in)
 
 
 def quad_set(bar: float, length_in: float, width_in: float, link_bar: float, link_length: float,
              link_width: float) -> Mesh:
     """A master link + two intermediate links hanging from its bottom (m). ``points``: "top" (the hook's seat),
     "link 1" / "link 2" (each intermediate link's inner bottom: two legs each)."""
-    m = master_link(bar, length_in, width_in)
-    zb = -length_in / 2
-    parts = [m]
-    pts = {"top": m.points["top"]}
-    for i, s in enumerate((-1, 1)):
-        x = s * width_in * 0.28
-        c = (x, 0.0, zb - link_length / 2 + link_bar * 0.2)
-        parts.append(stadium(link_length, link_width, link_bar, 10).moved(rot((0, 0, 1), math.pi / 2, c)))
-        pts[f"link {i + 1}"] = np.array([x, 0.0, zb - link_length + link_bar * 0.2])
-    out = join(*parts)
-    out.points = pts
-    return out
+    from . import gear_hardware as HW
+    return HW.quad_set(bar, length_in, width_in, link_bar, link_length, link_width)
 
 
-def hook(size: float, latch: bool = True, style: str = "clevis_self_locking") -> Mesh:
+def hook(size: float, latch: bool = True, style: str = "clevis_self_locking", lv: int = 1) -> Mesh:
     """A hook (m): the load seat at 0, its eye / clevis up along z; ``size`` = the throat's radius scale."""
-    r = size
-    path = [(0.0, 0.0, 2.6 * r - 0.9 * r * k / 4) for k in range(5)]
-    for k in range(1, 23):
-        ang = math.pi / 2 + (math.pi * 1.55) * k / 22
-        path.append((0.9 * r * math.cos(ang), 0.0, 0.9 * r + 0.9 * r * math.sin(ang) - 0.09 * r))
-    parts = [tube(path, 0.32 * r, n=10, r_end=0.16 * r)]
-    if style.startswith("clevis"):
-        for s in (-1, 1):
-            parts.append(box((0, s * 0.22 * r, 3.05 * r), (0.5 * r, 0.12 * r, 0.9 * r)))
-        parts.append(cyl((0, -0.32 * r, 3.2 * r), (0, 0.32 * r, 3.2 * r), 0.12 * r, n=10))
-    else:
-        parts.append(stadium(0.6 * r, 0.6 * r, 0.25 * r).moved(rot((0, 0, 1), math.pi / 2, (0, 0, 3.25 * r))))
-    if latch:
-        parts.append(cyl((-0.1 * r, 0, 1.9 * r), (0.85 * r, 0, 1.25 * r), 0.06 * r, n=6))
-    m = join(*parts)
-    m.points = {"seat": np.zeros(3), "top": np.array([0.0, 0.0, 3.25 * r])}
-    return m
+    from . import gear_hardware as HW
+    return HW.hook(size, latch, style, lv)
 
 
 def eye_bolt(m: float) -> Mesh:
     """An eye bolt (DIN 580-like) for thread M (m in metres): the collar's underside at 0, the eye up along z in the
     y-z plane, the shank down. ``points`` "eye" = the eye's middle."""
-    ring = tube([(0.0, 1.0 * m * math.cos(t), 1.25 * m + 1.0 * m * math.sin(t))
-                 for t in np.linspace(0, 2 * math.pi, 25)[:-1]], 0.32 * m, n=10, closed=True)
-    out = join(ring, cyl((0, 0, 0), (0, 0, 0.18 * m), 1.0 * m), cyl((0, 0, -1.5 * m), (0, 0, 0), 0.5 * m))
-    out.points = {"eye": np.array([0.0, 0.0, 1.25 * m])}
-    return out
+    from . import gear_hardware as HW
+    return HW.eye_bolt(m)
 
 
 def swivel_point(m: float) -> Mesh:
     """A swivel lift point for thread M: a round base, a bow that turns about the bolt; ``points`` "eye"."""
-    base = cyl((0, 0, 0), (0, 0, 0.6 * m), 1.5 * m, n=20)
-    bow = tube([(1.2 * m * math.cos(t), 0.0, 0.6 * m + 1.4 * m * math.sin(t)) for t in np.linspace(0, math.pi, 17)],
-               0.3 * m, n=10)
-    out = join(base, bow, cyl((0, 0, -1.6 * m), (0, 0, 0), 0.5 * m))
-    out.points = {"eye": np.array([0.0, 0.0, 1.5 * m])}
-    return out
+    from . import gear_hardware as HW
+    return HW.swivel_point(m)
 
 
 def beam_clamp(flange_b: float, flange_t: float) -> Mesh:
@@ -392,21 +354,8 @@ def plate_ring(c, r_in: float, r_out: float, t: float, a0: float = 0.0, a1: floa
 def padeye(wll_t: float, base: bool = True) -> Mesh:
     """A welded padeye (m): a lug in the x-z plane with a round top and a hole, two cheek rings round the hole, on a
     base plate (``base``). The base's underside at 0, z up. ``points`` "eye" = the hole's middle (the shackle pin)."""
-    s = _wll_scale(wll_t)
-    r_hole = 0.62 * s * 1.1                    # the pin's hole, a little over the pin
-    R = 2.4 * s                                # the lug's round top
-    t = 1.3 * s                                # plate thickness
-    plate_t = 0.9 * s if base else 0.0
-    zc = plate_t + 3.0 * s                     # the hole's middle
-    parts = [plate_ring((0, 0, zc), r_hole, R, t, n=28),
-             # (a hair thinner than the round top: two faces on the same place render black – task 0813)
-             box((0, 0, plate_t + (zc - r_hole - plate_t) / 2), (1.998 * R, 0.98 * t, zc - r_hole - plate_t)),
-             plate_ring((0, 0, zc), r_hole, 1.55 * s, t + 1.2 * s, n=24)]          # cheeks round the hole
-    if base:
-        parts.append(box((0, 0, plate_t / 2), (4.0 * R, 2.4 * R, plate_t)))
-    m = join(*parts)
-    m.points = {"eye": np.array([0.0, 0.0, zc]), "base": np.zeros(3)}
-    return m
+    from . import gear_hardware as HW
+    return HW.padeye(wll_t, base)
 
 
 def crane_hook_block(wll_t: float, sheaves: int = 2) -> Mesh:
@@ -461,70 +410,33 @@ def fixed_point(wll_t: float, length: float | None = None) -> Mesh:
 def swivel(wll_t: float) -> Mesh:
     """An in-line swivel (m): an eye on top, a round bearing body, an eye below turned 90° (the lower eye turns freely).
     The top eye's inner top at 0, the swivel hanging down along -z. ``points`` "top", "bottom"."""
-    s = _wll_scale(wll_t)
-    bar = 1.0 * s
-    Li, Wi = 2.2 * s, 1.6 * s                          # each eye's inside
-    z_top_eye = -(Li / 2)
-    body_h = 2.6 * s
-    zb0 = -(Li + bar * 0.6)
-    zb1 = zb0 - body_h
-    z_bot_eye = zb1 - bar * 0.6 - Li / 2
-    parts = [stadium(Li, Wi, bar, 12).moved(rot((0, 0, 1), 0.0, (0, 0, z_top_eye))),
-             cyl((0, 0, zb0 + 0.2 * bar), (0, 0, zb0 - 0.35 * body_h), 1.55 * s, n=20),
-             cyl((0, 0, zb0 - 0.35 * body_h), (0, 0, zb1), 1.9 * s, n=20),           # the bearing housing
-             cyl((0, 0, zb1), (0, 0, zb1 - 0.25 * bar), 1.0 * s, n=16),
-             stadium(Li, Wi, bar, 12).moved(rot((0, 0, 1), math.pi / 2, (0, 0, z_bot_eye)))]
-    m = join(*parts)
-    m.points = {"top": np.zeros(3), "bottom": np.array([0.0, 0.0, z_bot_eye - Li / 2])}
-    return m
-
-
-def _teardrop(d: float, inside: float, n: int = 20) -> list:
-    """The middle line of a rope's eye round a thimble: a teardrop in the x-z plane, its point at 0, round end up."""
-    R = inside / 2 + d / 2
-    zc = inside * 1.05 + d
-    out = []
-    a0 = math.asin(min(0.95, R / zc))
-    for t in np.linspace(-(math.pi / 2 - a0), math.pi + (math.pi / 2 - a0), n):
-        out.append((R * math.cos(t), 0.0, zc + R * math.sin(t)))
-    return [(0.0, 0.0, 0.0)] + out + [(0.0, 0.0, 0.0)]
+    from . import gear_hardware as HW
+    return HW.swivel(wll_t)
 
 
 def wire_leg(diameter_mm: float, length: float) -> Mesh:
     """A wire rope leg (m): the rope along -z from a thimble eye on top to one at the bottom, a pressed ferrule at each
     eye. ``length`` = the inner top of the top eye to the inner bottom of the bottom eye (the leg's bearing length; at
     least the two eyes and their ferrules). ``points`` "top" (0, the top eye's inner top), "bottom"."""
-    d = diameter_mm / 1000.0
-    inside = 3.0 * d
-    eye = _teardrop(d, inside)                         # its point at 0 (in the ferrule), its round end up
-    th = _teardrop(d, inside, 20)
-    E = inside * 1.05 + d + inside / 2 + d / 2 - d / 2  # the teardrop's point to its eye's inner top
-    span = max(float(length) - 2 * E, 8.0 * d)         # ferrule point to ferrule point
-    parts = [tube(eye[1:-1], d / 2, n=10),
-             tube([(0.8 * x, y, 0.8 * z) for x, y, z in th[1:-1]], 0.28 * d, n=8),             # the thimble
-             cyl((0, 0, 0.2 * d), (0, 0, -4.0 * d), 0.95 * d, n=12),                         # ferrule
-             tube([(0, 0, -3.5 * d), (0, 0, -span + 3.5 * d)], d / 2, n=10),
-             cyl((0, 0, -span + 4.0 * d), (0, 0, -span - 0.2 * d), 0.95 * d, n=12),
-             tube([(x, y, -z - span) for x, y, z in eye[1:-1]], d / 2, n=10),
-             tube([(0.8 * x, y, -0.8 * z - span) for x, y, z in th[1:-1]], 0.28 * d, n=8)]
-    m = join(*parts).moved(rot((0, 0, 1), 0.0, (0, 0, -E)))
-    m.points = {"top": np.zeros(3), "bottom": np.array([0.0, 0.0, -(span + 2 * E)])}
+    from . import gear_slings as GS                    # task 0825b
+    parts, length = GS.wire_leg(max(diameter_mm, 0.1) / 1000.0, float(length))
+    m = GS.whole(parts)
+    m.points = {"top": np.zeros(3), "bottom": np.array([0.0, 0.0, -length])}
     return m
 
 
 def round_sling(wll_t: float, length: float) -> Mesh:
     """A round sling (m): an endless loop hanging in the x-z plane, ``length`` from the inner top to the inner bottom
-    (a sling's effective length), its round body pressed a little flat (wider than thick), with the label sewn on.
-    ``points`` "top", "bottom". The colour of its cover says its WLL (``core/lifting_pictures``)."""
-    d = (28.0 + 6.0 * float(wll_t)) / 1000.0           # the body (core/lifting_set._leg_numbers)
-    width_in = 0.5 * d
-    loop = stadium(length, width_in, d, n_arc=12, n=12)
-    v = loop.verts.copy()
-    c = (width_in + d) / 2                             # the middle line's x: flatten each side's section across y
-    v[:, 1] *= 0.55
-    loop = Mesh(v, loop.tris)
-    lab = box((c, 0.0, 0.0), (0.18 * d, 0.62 * d, 0.9 * d))          # the label on one side
-    m = join(loop, lab)
+    (a sling's effective length): a flat, folded band round a bar at each end, round in free air, its joint and its
+    label sewn on (task 0825b: as it is drawn on a load). ``points`` "top", "bottom". The colour of its cover says its
+    WLL (``core/lifting_pictures``)."""
+    from . import lifting_gear as GR
+    from . import lifting_hook as LH
+    q = GR.round_sling_lay(float(wll_t))
+    size = {"kind": "round_sling", "strand": q["strand_width"], "thick": q["thickness"], "d": q["diameter"]}
+    r, up, ax = 0.45 * q["diameter"], np.array([0.0, 0.0, 1.0]), np.array([0.0, 1.0, 0.0])
+    m = join_slings(*[x for _s, x in LH.leg("round", LH.Bar(up * length / 2, up, ax, r), LH.Bar(-up * length / 2, -up, ax, r),
+                                            size, LH.NEAR)])
     m.points = {"top": np.array([0.0, 0.0, length / 2]), "bottom": np.array([0.0, 0.0, -length / 2])}
     return m
 
@@ -583,13 +495,35 @@ def hand_chain(length: float, d: float, gap: float) -> Mesh:
     return join(*parts)
 
 
+def _links_to_pin(a, b, d: float, even: bool) -> tuple:
+    """Whole links from ``a`` (the first one's inside top) towards ``b``, the last one round a hook's clevis pin, square
+    to it: (the links, the pin's middle – as near to ``b`` as whole links come). ``even``: how many there must be."""
+    from . import gear_hardware as HW
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    L, p, rp = float(np.linalg.norm(b - a)), 3.0 * d, 0.15 * HW.hook_for(d)
+    z = (b - a) / max(L, 1e-12)
+    n = max(2 if even else 1, 2 * int(round(((L + rp) / p - (0 if even else 1)) / 2)) + (0 if even else 1))
+    links = [chain_link(d).moved(M) for M in chain_along(a, a + z * (n - 0.25) * p, d)]
+    return links, a + z * (n * p - rp)
+
+
 def chain_leg(diameter_mm: float, length: float, end: str = "hook") -> Mesh:
-    """A chain leg (m) for a picture: links from 0 down ``length``, a hook at the end (``end`` "hook" / "none")."""
-    d = diameter_mm / 1000.0
-    parts = [chain_link(d).moved(M) for M in chain_along((0, 0, 0), (0, 0, -length), d)]
+    """A chain leg (m) for a picture: its coupling link, then links from 0 down ``length``, a hook at the end (``end``
+    "hook" / "none")."""
+    from . import gear_hardware as HW
+    from . import gear_slings as GS
+    d = max(diameter_mm, 0.1) / 1000.0
+    Lc = 6.1 * d
+    parts = [GS.coupling(Lc, 2.1 * d, 1.2 * d, 1.6 * d, d).moved(_at(0, 0, -Lc / 2))]
+    a = np.array([0.0, 0.0, -Lc])                      # (the first link stands square to the coupling link)
+    quarter = rot((0, 0, 1), math.pi / 2)
     if end == "hook":
-        parts.append(hook(2.2 * d, True, "clevis_self_locking").moved(_at(0, 0, -length - 3.25 * 2.2 * d)))
-    return join(*parts)
+        links, pin = _links_to_pin(a, (0, 0, -max(length, Lc + 6 * d)), d, True)
+        h = HW.hook_for(d)
+        return join(*parts, *[m.moved(quarter) for m in links],
+                    hook(h, True, "clevis_self_locking").moved(_at(0, 0, pin[2] - 3.25 * h)))
+    n = max(1, int(round((length - Lc) / (3.0 * d))))
+    return join(*parts, *[chain_link(d).moved(quarter @ M) for M in chain_along(a, a - [0, 0, (3.0 * n - 0.7) * d], d)])
 
 
 def group_set(legs: int = 4, diameter_mm: float = 10.0, length: float = 0.30) -> Mesh:
@@ -606,12 +540,14 @@ def group_set(legs: int = 4, diameter_mm: float = 10.0, length: float = 0.30) ->
     top = top.moved(_at(0, 0, -5.0 * d))
     parts = [top]
     spread = 0.55 * length
+    from . import gear_hardware as HW
+    h = HW.hook_for(d)
     for i, p in enumerate(seats):
         a = np.asarray(p, float) + np.array([0, 0, -5.0 * d])
         f = (i - (n - 1) / 2) / max((n - 1) / 2, 1.0)
-        b = a + np.array([f * spread, 0.0, -length])
-        parts += [chain_link(d).moved(M) for M in chain_along(a, b, d)]
-        parts.append(hook(2.2 * d, True, "clevis_self_locking").moved(_at(*(b + np.array([0, 0, -3.25 * 2.2 * d])))))
+        links, b = _links_to_pin(a, a + np.array([f * spread, 0.0, -length]), d, f != 0)
+        parts += links
+        parts.append(hook(h, True, "clevis_self_locking", 2).moved(_at(*(b + np.array([0, 0, -3.25 * h])))))
     m = join(*parts)
     m.points = {"top": np.zeros(3)}
     return m
@@ -626,8 +562,8 @@ def items() -> dict:
         "chain tube 1 m, 10 mm": chain_tube(1.0, 0.010),
         "master link (10 mm chain)": master_link(0.016, 0.100, 0.056),
         "quad set (10 mm chain)": quad_set(0.019, 0.100, 0.056, 0.014, 0.060, 0.032),
-        "self-locking clevis hook (10 mm)": hook(0.022, True, "clevis_self_locking"),
-        "eye hook with latch (10 mm)": hook(0.022, True, "eye_latch"),
+        "self-locking clevis hook (10 mm)": hook(0.038, True, "clevis_self_locking"),
+        "eye hook with latch (10 mm)": hook(0.038, True, "eye_latch"),
         "eye bolt M20": eye_bolt(0.020),
         "swivel lift point M20": swivel_point(0.020),
         "beam clamp (150 mm flange)": beam_clamp(0.150, 0.016),
@@ -679,9 +615,9 @@ ZONE_BODY, ZONE_SLEEVE, ZONE_STITCH, ZONE_LABEL, ZONE_PAD = 0, 1, 2, 3, 4
 #: the two detail levels (study 0504's table): near = the sling in a close shot, far = a 40-sling set / a distant view
 DETAIL = {
     "near": dict(cap=5, flat=2, bcap=2, bflat=3, bend=math.radians(9.0), twist=math.radians(14.0), size=0.10,
-                 span=0.6, sag=0.0008, links=True),
+                 span=0.6, sag=0.0008, links=True, fittings=1),
     "far": dict(cap=2, flat=1, bcap=1, bflat=1, bend=math.radians(22.0), twist=math.radians(40.0), size=0.30,
-                span=2.5, sag=0.004, links=False),
+                span=2.5, sag=0.004, links=False, fittings=2),
 }
 #: planning numbers of the drawing (named in the report): how much of the leg's lean a choke's wrap follows, and the
 #: most it is drawn askew
@@ -2213,22 +2149,22 @@ CHAIN_LIE = 1.331        # x d: how far a link's middle lies off the part when t
 CHAIN_NEAR_BUDGET = 24000     # triangles of one chain sling's links at the near level (study 0504's table: 25k)
 
 
-def _link(d: float, count: int) -> Mesh:
+def _link(d: float, count: int, fine: bool = False) -> Mesh:
     """G1's link, a little lighter (there are many round a part), and lighter still on a long chain, so one sling's
-    links stay within ``CHAIN_NEAR_BUDGET``."""
-    for n_arc, n in ((7, 6), (6, 6), (6, 5), (5, 5), (4, 5), (4, 4), (3, 4)):
+    links stay within ``CHAIN_NEAR_BUDGET``. ``fine``: a straight leg's may be as round as G1's (task 0825b)."""
+    for n_arc, n in (((10, 8), (9, 7), (8, 6)) if fine else ()) + ((7, 6), (6, 6), (6, 5), (5, 5), (4, 5), (4, 4), (3, 4)):
         link = stadium(3.0 * d, 1.35 * d, d, n_arc=n_arc, n=n)
         if count * len(link.tris) <= CHAIN_NEAR_BUDGET:
             break
     return link
 
 
-def _links(line, Nc, d: float, start: float = 0.0):
+def _links(line, Nc, d: float, start: float = 0.0, fine: bool = False, pitch: float = 0.0):
     """G1's link at every pitch along a line, every other one turned 90° (±45° to the given normals, so each link
-    lies on the part): the mesh, with its own normals."""
+    lies on the part): the mesh, with its own normals. ``pitch``: from link to link, each a little longer for it."""
     T, N = _frames(line, Nc, False)
     s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]
-    p = 3.0 * d
+    p = pitch or 3.0 * d
     n = int(math.floor((s[-1] - start) / p + 1e-6))      # a line cut to whole links keeps its last one
     if n < 1:
         return None
@@ -2244,7 +2180,9 @@ def _links(line, Nc, d: float, start: float = 0.0):
     sg = np.where(np.arange(n) % 2 == 0, 1.0, -1.0)[:, None]
     x = _unit(nn * math.cos(math.pi / 4) + sg * bb * math.sin(math.pi / 4))
     y = np.cross(z, x)
-    link = _link(d, n)
+    link = _link(d, n, fine)
+    if pitch:
+        link.verts[:, 2] += np.sign(link.verts[:, 2]) * (pitch - 3.0 * d) / 2
     R = np.stack([x, y, z], axis=2)                       # (n, 3, 3): columns = the link's axes
     V = np.einsum("nij,vj->nvi", R, link.verts) + c[:, None, :]
     F = link.tris[None, :, :] + (np.arange(n) * len(link.verts))[:, None, None]
@@ -2274,12 +2212,14 @@ def _chain(w: _Wrap, seats, lvl: dict, part: "_Part | None" = None) -> tuple:
         M = np.eye(4)
         M[:3, 0], M[:3, 1], M[:3, 2] = xh, yh, zh
         M[:3, 3] = centre + zh * seat["drop"]
-        hk = hook(r).moved(M)
+        hk = hook(r, lv=lvl["fittings"]).moved(M)
         lift = np.zeros(3)
         if part is not None:                              # the hook as a whole off the part; the chain comes to it
-            clear = _clear_mesh(hk, part, rigid=len(hk.verts))
-            lift = clear.verts[0] - hk.verts[0]
-            hk = clear
+            e = np.concatenate([hk.tris[:, [0, 1]], hk.tris[:, [1, 2]], hk.tris[:, [2, 0]]])
+            e = hk.verts[e[e[:, 0] < e[:, 1]]]            # (between its points too: a long edge spans a part's corner)
+            q = np.vstack([hk.verts] + [e[:, 0] + f * (e[:, 1] - e[:, 0]) for f in (0.2, 0.4, 0.6, 0.8)])
+            lift = _clear_mesh(Mesh(q, hk.tris), part, rigid=len(q)).verts[0] - q[0]
+            hk = hk.moved(_at(*lift))
         fittings.append(hk)
         top_h = M[:3, 3] + lift + zh * 3.25 * r
         bend, tag = _fillets([P[b2], C + lift, w.tops[0]], [0.0, rho, 0.0])

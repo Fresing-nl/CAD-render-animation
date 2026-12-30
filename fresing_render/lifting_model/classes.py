@@ -181,6 +181,22 @@ def kind_of(name: str) -> str:
     return CLASSES[name].kind
 
 
+# How an all-terrain crane steers (task 0847b): all axles steer; on the road the front ones by the wheel, the rear ones held straight at
+# speed; 85 km/h. The published cranes behind it, with links: tasks/0847/CRANE-SOURCES.md.
+# Not published, chosen here: the wheel's largest angle, the crab angle, the speed on site.
+STEER_MOST, CRAB_MOST = 38.0, 20.0             # degrees
+ROAD_TOP, SITE_TOP, BACKWARDS = 85.0, 20.0, 7.0      # km/h
+
+
+def steering(L) -> dict:
+    """How a mobile crane's carrier steers, from its layout: ``axles`` (mm along x, front to back), ``wheelbase`` (mm, first
+    to last), ``road`` = how many axles from the front steer on the road (the group before the largest gap), ``site`` = all."""
+    xs = sorted((float(x) for x in L.pts["axles"]), reverse=True)
+    gaps = [a - b for a, b in zip(xs, xs[1:])]
+    return {"axles": xs, "wheelbase": xs[0] - xs[-1], "road": gaps.index(max(gaps)) + 1, "site": len(xs),
+            "most": STEER_MOST, "crab": CRAB_MOST}
+
+
 def names(kind: str | None = None) -> list[str]:
     return [n for n, c in CLASSES.items() if kind is None or c.kind == kind]
 

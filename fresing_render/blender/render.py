@@ -139,11 +139,8 @@ def apply_quality(scene, quality: str, use_gpu: bool = True) -> str:
     _set(c, "caustics_reflective", True)
     _set(c, "caustics_refractive", True)
     _set(scene.render, "resolution_percentage", pct)
-    _set(scene.view_settings, "view_transform", "AgX")
-    try:
-        _set(scene.view_settings, "look", "AgX - Medium High Contrast")
-    except TypeError:
-        pass
+    from . import view_colours
+    view_colours.apply(scene)                    # task 0855a: the project's own colour view
     return device
 
 
@@ -401,12 +398,22 @@ def prepare_still(scene, s, quality: str) -> tuple[str, str, str]:
     apply_output(scene, s)
     device = apply_quality(scene, quality, s.use_gpu)
     world.apply(scene, s)
+    from . import soil                               # task 0861b: the live ground at the frame shown
+    soil.sync_for_render(scene)
     from . import section                        # cut-away in step here, on the main thread (bug hunt 0118 row 15)
     section.sync_for_render(scene)
     from . import ground_pieces                      # task 0800: the terrain's tufts, stones, clods near the camera
     ground_pieces.sync_for_render(scene)
+    from . import rails                              # task 0904b: the stones of railway tracks near the camera
+    rails.sync_for_render(scene)
+    from . import shore_maps                         # task 0842b: the waves on the terrain's own coast
+    shore_maps.sync_for_render(scene)
+    from . import moving_water                       # task 0862b: the water at this frame worked out to the end
+    moving_water.sync(scene)
     from . import cameras
     cameras.update_blur(scene.camera, scene)   # the camera may have been moved by hand since
+    from . import vehicle_blur                       # task 0847e: a drive's motion blur, as its film has it at this frame
+    vehicle_blur.apply(scene, scene.frame_current)
     from ..core import customer as outputs
     final = output_path(scene, s, "" if quality == "final" else f"_{quality}",
                         finished=outputs.is_finished("STILL", quality))
@@ -623,6 +630,23 @@ def save_picture(scene, rcp: dict, final: str) -> tuple[str, str]:
     return path, why
 
 
+def write_frame(scene) -> None:
+    """Render a still or film frame without requiring a graphics context for CPU jobs."""
+    r = scene.render
+    # Cycles and the compositor pick devices independently. Even a compute card on a
+    # Linux server need not have EGL. Blender can abort before returning to Python.
+    cpu = r.engine == "CYCLES" and scene.cycles.device == "CPU"
+    fallback = (cpu or (bpy.app.background and sys.platform == "linux")) and (
+        scene.compositing_node_group is not None and r.use_compositing and r.compositor_device == "GPU")
+    if fallback:
+        r.compositor_device = "CPU"
+    try:
+        bpy.ops.render.render(write_still=True, scene=scene.name)
+    finally:
+        if fallback:
+            r.compositor_device = "GPU"
+
+
 def render_still(scene, s, quality: str = "final", filepath: str | None = None,
                  watermark: bool | None = None) -> dict:
     """Render the active camera to a file and wait for it (scripts, self-test, background mode)."""
@@ -634,7 +658,7 @@ def render_still(scene, s, quality: str = "final", filepath: str | None = None,
     t0 = time.time()
     r.filepath = target
     os.makedirs(os.path.dirname(os.path.abspath(final)), exist_ok=True)
-    bpy.ops.render.render(write_still=True, scene=scene.name)
+    write_frame(scene)
     final = finish_still(scene, s, target, final, watermark)
     from . import last_picture
     last_picture.ended(scene, "saved", saved_note(final), path=final)

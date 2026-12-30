@@ -305,7 +305,7 @@ def test_words():
 def test_the_strip_groups_and_my_items():
     groups = TD.strip_items()
     assert [t for t, _ in groups] == ["Hooks and fixed points", "Links and shackles", "Legs and slings",
-                                      "Hoists and swivels", "Spreaders", "Ends"]
+                                      "Hoists and swivels", "Heave units", "Spreaders", "Ends"]
     kinds = {k for _t, its in groups for k, _l, _n in its}
     assert kinds == set(LS.KINDS) - {"group"}
 
@@ -539,33 +539,31 @@ def test_no_connector_goes_between_a_sling_and_its_round_part():
     assert not d.ok and "is full" in d.message
 
 
-def test_a_set_mixing_lift_points_and_round_parts_is_refused():
-    words = "Use lift points or slings round a part in one set, not both – for now."
-    assert LS.MIXED_ENDS == words
-    g = LS.round_part_set(2)                               # round parts: a lift point is refused
+def test_lift_points_and_round_parts_go_in_one_set():
+    """Task 0656a (they were refused until then)."""
+    g = LS.round_part_set(2)                               # round parts: a lift point beside one
     TD.remove(g, _ids(g, "round_part")[1])
     leg = _ids(g, "round_sling")[1]
-    d = TD.decide(g, leg, "lift_point")
-    assert not d.ok and d.message == words
-    h = LS.template("2 legs")                              # lift points: a round part is refused
+    assert TD.decide(g, leg, "lift_point").ok
+    h = LS.template("2 legs")                              # lift points: a round part beside one
     TD.remove(h, _ids(h, "lift_point")[1])
     sh = _ids(h, "shackle")[1]
     d = TD.decide(h, sh, "round_part")
     assert not d.ok and "Put a sling above it" in d.message      # below a shackle – the plain rule first
     TD.remove(h, sh)
-    d = TD.decide(h, _ids(h, "chain")[1], "round_part")
-    assert not d.ok and d.message == words
+    assert TD.decide(h, _ids(h, "chain")[1], "round_part").ok
     # a pasted branch that brings the other kind of end
     data = TD.copy_branch(h, _ids(h, "chain")[0])
     d, new = TD.paste_branch(g, data, _ids(g, "crane_hook")[0])
-    assert not d.ok and d.message == words and new is None
+    assert d.ok and new is not None
     # the core says the same for a set made by hand
     k = LS.round_part_set(1)
     leg = _ids(k, "round_sling")[0]
     p = k.add("lift_point", name="Z")
-    k.link(_ids(k, "crane_hook")[0], p)
-    assert words in LS.problems(k, solving=True)
-    assert words in LS.wrap_refusals(k)
+    c = k.add("chain", grade=8, diameter=10, length=2.0, shorten_links=0)
+    k.link(_ids(k, "crane_hook")[0], c), k.link(c, p)
+    assert LS.wrap_refusals(k) == [] and leg
+    assert not any("not both" in w for w in LS.problems(k, solving=True))
 
 
 def test_round_parts_below_a_spreader_are_allowed():
@@ -652,6 +650,41 @@ def test_the_round_part_templates():
     assert all(p.endswith(": pick the spot on the part.") for p in LS.problems(b))
     # solving, a fresh card only asks for its spots – never one of the 0604b refusals
     assert all(p.endswith(": pick the spot on the part.") for p in LS.problems(LS.template("2 round part")))
+
+
+@pytest.mark.parametrize("source", ["builtin", "project", "own"])
+def test_two_padeyes_take_two_drops_even_on_a_copy(source):
+    from fresing_render.core import lifting_own as LO
+
+    beam = LS.default_lookup("builtin:SB-10")
+    items = {LO.project_ref("Yard beam"): LO.project_copy(beam)["item"], "my/beam": beam}
+    lookup = LS.chain_lookup(items.get, LS.default_lookup)
+    ref = {"builtin": "builtin:SB-10", "project": LO.project_ref("Yard beam"), "own": "my/beam"}[source]
+    g = LS.beam_round_part_set(ref)
+    [sp] = _ids(g, "spreader")
+    drop = TD.decide(g, sp, "chain", lookup=lookup)
+    assert not drop.ok and "takes 2 below" in drop.message
+    assert TD.cap(g, sp, lookup=lookup) == 2
+    assert LS.problems(g, solving=False, lookup=lookup) == []
+    branch = TD.copy_branch(g, g.children(sp)[0])
+    decision, added = TD.paste_branch(g, branch, sp, lookup=lookup)
+    assert not decision.ok and added is None and len(g.outs(sp)) == 2
+
+    # A set already over capacity is caught by the same rule, even without a drop.
+    g.link(sp, g.add("chain"), 2)
+    assert any("takes 2 links below it, not 3" in p for p in LS.problems(g, solving=False, lookup=lookup))
+
+
+def test_own_spreader_with_a_free_third_padeye_takes_a_chain():
+    g = LS.beam_round_part_set("my/three")
+    [sp] = _ids(g, "spreader")
+    bottom = [[x, 0, 0] for x in (-2, 2, 0)]
+    lookup = {"my/three": {"rigging": {"bottom": bottom}}}.get
+    assert TD.cap(g, sp, lookup=lookup) == 3
+    drop = TD.decide(g, sp, "chain", lookup=lookup)
+    assert drop.ok and drop.how == "add"
+    TD.apply(g, drop, "chain")
+    assert not TD.decide(g, sp, "chain", lookup=lookup).ok
 
 
 def test_an_old_set_that_already_mixes_ends_can_still_be_edited():

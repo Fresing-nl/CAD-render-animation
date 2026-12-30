@@ -31,7 +31,7 @@ def _light_look(scene, look: str) -> None:
 def apply_brochure(scene, bid: str, camera: bool = True) -> dict:
     """Set the weather (or the studio look) and a camera fitted to the whole model (``camera`` False: the light and
     weather only – the e-mail clip fits its own). Returns {"camera", "fitted"}. Raises RuntimeError in plain words."""
-    from . import animation, cameras, props, weather, world
+    from . import animation, cameras, props, view_colours, weather, world
     s = scene.fresing
     if s.model_count <= 0:
         raise RuntimeError("Import a model first")
@@ -53,6 +53,8 @@ def apply_brochure(scene, bid: str, camera: bool = True) -> dict:
                 setattr(s, k, v)
             if not s.weather.enabled:
                 s.weather.enabled = True         # (switched: starts from the project's own sky)
+            from . import place_sun
+            place_sun.end(s.weather)             # task 0863e: a brochure's light has an hour of its own
             st = core.brochure_weather(bid, weather.state(scene), size=model_size(scene))
             weather.put_state(scene, st)
             w = s.weather
@@ -62,6 +64,7 @@ def apply_brochure(scene, bid: str, camera: bool = True) -> dict:
             finally:
                 del w["_busy"]
             weather.write_channels(scene, weather.channels(scene))
+        view_colours.by_the_app(s)               # task 0855a
     finally:
         keep.__exit__(None, None, None)
         s.live_update = live
@@ -122,11 +125,7 @@ def queue_weathers(scene, presets) -> list:
     for name in presets:
         shot_name = states.unique_shot_name(scene, core.weather_shot_name(name))
         shot = states.save_shot(scene, shot_name, camera=cam)
-        shot[queue.QUEUE_ONLY] = True                 # hidden from the scene list, as Current view's
-        shot[queue.SHOT_FRAME] = scene.frame_current
-        floor_z = queue.animation_floor_z(scene)
-        if floor_z is not None:
-            shot[queue.FLOOR_PIN] = floor_z
+        queue.mark_view(scene, shot)                  # hidden from the scene list, as Current view's
         shot.world = core.weather_world(shot.world, name)
         jobs.append(queue.add_job(scene, "STILL", shot=shot_name).job_id)
     s.shots_index = keep_index

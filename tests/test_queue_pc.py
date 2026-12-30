@@ -153,7 +153,9 @@ def test_the_renderer_waits_for_the_start_when_the_app_closes(tmp_path, store):
     queue.refresh(sc)
     assert queue.is_running(sc)
     queue.kill(sc)
-    assert sc.fresing.queue[0].status == "STOPPED" and qs.read(store)["jobs"][0]["status"] == "STOPPED"
+    # task 0852g: nothing had begun – the job waits for the next Start queue
+    assert sc.fresing.queue[0].status == "WAITING" and qs.read(store)["jobs"][0]["status"] == "WAITING"
+    assert sc.fresing.queue[0].message == "Waiting"
 
 
 def test_a_change_to_a_waiting_job_of_this_project_reaches_the_pc_queue(tmp_path, store):

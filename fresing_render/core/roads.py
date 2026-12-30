@@ -118,8 +118,13 @@ KINDS = {k.id: k for k in (
     RoadKind("track", "Gravel track", 5.0, 1, 0.03, 0.0, 0.0, 0.5, "paint", "none", 10.0, 0.12, 1.5, 1.0, slot=1),
     RoadKind("farm", "Farm track", 3.0, 1, 0.02, 0.0, 0.0, 0.4, "paint", "none", 8.0, 0.15, 1.5, 1.0, slot=1,
              shoulder_slot=0, middle=0.9, middle_slot=0),
+    # task 0629e: two carriageways of two lanes with a hard shoulder, a green reserve and its guard rail between them; flat
+    # across; drawn by core/road_decks.py; no side roads, no crossings: interchanges and bridges
+    RoadKind("motorway", "Motorway", 26.2, 4, 0.0, 0.0, 0.0, 1.5, "ribbon", "none", 750.0, 0.05, 2.0, 2.0,
+             shoulder_slot=0, middle=3.6, middle_slot=0),
 )}
 KIND_ORDER = tuple(KINDS)
+MOTORWAY = "motorway"
 
 
 def kind_settings(kind: str) -> dict:
@@ -195,6 +200,9 @@ class Road(T.Stamp):
     middle_slot: int = 0
     country: str = ""                # task 0629d: whose lines it has (``road_look.COUNTRIES``; "" = white)
     cycle: bool = False              # a red cycle lane along both its edges
+    over: tuple = ()                 # task 0629e: the roads it passes over on a bridge
+    decks: tuple = ()                # … and those bridges: (from, to, height) along it (``bridges``)
+    dirs: tuple = ((), ())           # an end joined to an interchange: the road's direction there and the port's number
     id: str = "road 1"
 
     # ---- derived (not saved: leading underscore) -------------------------------------------------------------------
@@ -208,8 +216,11 @@ class Road(T.Stamp):
 
     def line(self) -> C.Line:
         key = tuple(tuple(float(v) for v in p) for p in self.points)
+        d0, d1 = (tuple(d[:2]) or None for d in self.dirs)
+        if d0 or d1:
+            key = (*key, d0, d1)
         if self._key != key:
-            self._line = C.Line(key, DENSE)
+            self._line = C.Line(key[:len(self.points)], DENSE, start_dir=d0, end_dir=d1)
             self._key = key
         return self._line
 
@@ -305,6 +316,15 @@ class Road(T.Stamp):
         self.nodes = tuple(tuple(_num(v, "A road's crossing") for v in n) for n in self.nodes)
         if any(len(n) != 8 or not 0 <= n[0] < len(self.points) for n in self.nodes):
             raise T.TerrainError("A road's crossing is a point, a plane and how far it reaches: 8 numbers")
+        if not all(isinstance(v, str) for v in self.over) or self.id in self.over:
+            raise T.TerrainError("A road passes over other roads, by their names")
+        self.over = tuple(self.over)
+        self.decks = tuple(tuple(_num(v, "A road's bridge") for v in d) for d in self.decks)
+        if any(len(d) != 3 or d[1] <= d[0] for d in self.decks):
+            raise T.TerrainError("A road's bridge is where it starts, where it ends and its height")
+        if len(tuple(self.dirs)) != 2 or any(len(d) not in (0, 3) for d in self.dirs):
+            raise T.TerrainError("A road's end on an interchange is a direction and that end's number")
+        self.dirs = tuple(tuple(_num(v, "A road's end on an interchange") for v in d) for d in self.dirs)
         if isinstance(self.tier, bool) or not isinstance(self.tier, int) or not 0 <= self.tier <= MAX_TIER:
             raise T.TerrainError(f"Side roads of side roads go {MAX_TIER} deep at most")
         for s in (self.slot, self.shoulder_slot, self.walk_slot, self.middle_slot):
@@ -459,6 +479,23 @@ class Road(T.Stamp):
             out |= (e >= -back) & (e <= ahead)
         return out
 
+    def on_deck(self, s):
+        """Task 0629e: the stations on a bridge (the ground there is not the road's)."""
+        out = np.zeros(np.shape(s), bool)
+        for a, b, _z in self.decks:
+            out |= (np.asarray(s, float) > a) & (np.asarray(s, float) < b)
+        return out
+
+    def _under(self, s, o, a, near, H, out):
+        """The ground at a bridge: as it was, but the slopes under the bridge's ends, and nothing higher than its deck."""
+        d = np.abs(o) - self.edge
+        for p0, p1, z in self.decks:
+            m = near & (a <= 0.0) & (s > p0) & (s < p1)
+            if m.any():
+                h = np.minimum(H[m], np.where(d[m] < 2.0, z - D.DECK - 0.1, np.inf))
+                out[m] = np.maximum(h, D.slope_under(z, np.minimum(s[m] - p0, p1 - s[m]), d[m]))
+        return out
+
     def _end_regions(self, X, Y, s, o, a):
         """Task 0629b: at a joined end (``ends[k]`` with the main road's edge, ``edge_in``) the corridor ends ON the main
         road's carriageway edge: ``in_main`` = points
@@ -497,6 +534,8 @@ class Road(T.Stamp):
             along = np.where(nr, ok & (at_end | (a <= 0.0)) & (a <= span), along)
         if self.nodes:
             along = along & ~self.in_node(s)
+        if self.decks:
+            along = along & ~self.on_deck(s)
         return out & along
 
     def _end_at(self, o):
@@ -577,6 +616,10 @@ class Road(T.Stamp):
     # ---- the stamp protocol ------------------------------------------------------------------------------------------
     def shape(self, X, Y, H):
         s, o, a, near = self.locate(X, Y)
+        if any(self.dirs):                                # task 0629e: past an end on an interchange the ground is its
+            for k, e in enumerate((0.0, self.line().length)):
+                if self.dirs[k]:
+                    near = near & ~((a > 0.0) & (s == e))
         if not near.any():
             return H
         H = np.asarray(H, float)
@@ -601,6 +644,8 @@ class Road(T.Stamp):
             out = self._main_band(X, Y, s, a, near, (inside | more) & (d <= self.half), H, out)
         if any(self.ends):
             out = self._mouth(X, Y, s, o, a, near, out)
+        if self.decks:
+            out = self._under(s, o, a, near, H, out)
         return out
 
     def _main_band(self, X, Y, s, a, near, own, H, out):
@@ -654,7 +699,10 @@ class Road(T.Stamp):
         s, o, a, near = self.locate(X, Y, far=self.outer + 1.0)
         d = np.abs(o)
         along = T.smoothstep(EDGE_SOFT, 0.0, a) * near
-        carr = T.smoothstep(self.half + EDGE_SOFT, self.half, d) * along
+        if self.decks:
+            along = along * ~self.on_deck(s)
+        to = self.half - (I.UNDER + EDGE_SOFT if self.kind == MOTORWAY else 0.0)
+        carr = T.smoothstep(to + EDGE_SOFT, to, d) * along
         mid = None
         if self.middle > 0:
             m2 = 0.5 * self.middle
@@ -762,7 +810,7 @@ def _hits(t: T.Terrain, road: Road, touch: bool = False) -> list:
     out = []
     js = J.junctions(t)
     for o in roads(t):
-        if o.id == road.id:
+        if o.id == road.id or o.id in road.over or road.id in o.over:
             continue
         x0, y0, x1, y1 = road.bounds()
         b = o.bounds()
@@ -788,7 +836,13 @@ def crossing(t: T.Terrain, road: Road) -> str | None:
     A = _thin(road)
     if len(_segments_cross(A, A, same=True)):
         return "A road cannot cross itself – draw it as two roads and join one to the other"
+    for iv in I.interchanges(t):
+        why = iv.blocks(road)
+        if why:
+            return why
     for o, _xy in _hits(t, road):
+        if MOTORWAY in (road.kind, o.kind):
+            return f"This road crosses '{o.id}': a motorway is crossed on a bridge – draw the road across it"
         return (f"This road crosses '{o.id}'. Roads that cross need a crossing: draw the road across it, or end this "
                 f"road on '{o.id}' to join it there")
     return None
@@ -862,7 +916,7 @@ def _pinned(road: Road, lv: np.ndarray) -> tuple:
     """The levels with every pinned height exact: a smooth bump round each pin, wide enough that it adds at most
     ``PIN_SLOPE`` of the steepest grade (never narrower than ``PIN_ROUND``)."""
     lv = np.asarray(lv, float).copy()
-    if road.nodes:
+    if road.nodes or road.decks:
         return _noded(road, lv)
     if road.pins:
         L = road.line().length
@@ -880,7 +934,9 @@ def _pinned(road: Road, lv: np.ndarray) -> tuple:
 
 
 def _node_z(road: Road, node, s) -> np.ndarray:
-    """A junction's plane under the road's centre at stations ``s`` (held at the junction's two ends)."""
+    """A junction's plane under the road's centre at stations ``s`` (held at the junction's two ends); a bridge's height."""
+    if len(node) == 3:
+        return np.full(np.shape(s), float(node[2]))
     i, z0, gx, gy, back, ahead, _fb, _fa = node
     sc = _pin_s(road, int(i))
     xy, _t, _k = road.line().at(np.clip(np.asarray(s, float), sc - back, sc + ahead))
@@ -899,6 +955,7 @@ def _noded(road: Road, lv: np.ndarray) -> tuple:
     for nd in road.nodes:
         sc = _pin_s(road, int(nd[0]))
         zones.append((nd, sc - nd[4], sc + nd[5]))
+    zones += [(d, d[0], d[1]) for d in road.decks]
     step = st[1] - st[0]
 
     def width(d):
@@ -910,7 +967,9 @@ def _noded(road: Road, lv: np.ndarray) -> tuple:
                 d = float(_node_z(road, nd, edge)) - float(_cr(lv, np.array([edge / L * (n - 1)]))[0])
                 away = (st - edge) * sign
                 room = min([(q[1] - edge if sign > 0 else edge - q[2]) for q in zones if q[0] is not nd and
-                            (q[1] >= edge if sign > 0 else q[2] <= edge)] + [np.inf])
+                            (q[1] >= edge if sign > 0 else q[2] <= edge)] +
+                           ([L - edge] if sign > 0 and road.joins[1] else [edge] if sign < 0 and road.joins[0] else []) +
+                           [np.inf])                                  # (task 0629e: a joined end keeps its height)
                 w = min(width(d), room)
                 lv = lv + np.where(away > 0, d * T.smoothstep(max(w, step), 0.0, away), 0.0)
         for nd, lo, hi in zones:                        # one level each side of it too: the curve through them is flat
@@ -948,11 +1007,12 @@ def profile(t: T.Terrain, road: Road, smooth_m: float = 15.0):
     pins = [(_pin_s(road, i), float(v), LANDING if (i == 0 and road.joins[0]) or (i == last and road.joins[1])
              else 0.0) for i, v in road.pins]
     g_max = road.max_grade
-    if road.nodes:                                      # task 0629d: a junction holds the road at its plane
+    if road.nodes or road.decks:                        # task 0629d: a junction holds the road at its plane
         held = []
         for nd in road.nodes:
             sc = _pin_s(road, int(nd[0]))
             held.append((sc - nd[4], sc + nd[5], _node_z(road, nd, s)))
+        held += [(d[0], d[1], _node_z(road, d, s)) for d in road.decks]   # (task 0629e: and a bridge at its height)
         pins = [(sp, v, flat) for sp, v, flat in pins if not any(a - 1.0 <= sp <= b + 1.0 for a, b, _z in held)]
         for gt in (PIN_TENT * g_max, g_max):
             lo = np.full(m, -np.inf)
@@ -1010,6 +1070,85 @@ def fit(t: T.Terrain, road: Road) -> dict:
             need = max(need, float(np.max(np.where(dz > 0, dz * road.cut, -dz * road.fill))))
     reach = min(REACH_MAX, max(3.0, need + 2.0))
     return {"levels": levels, "reach": round(reach, 2)}
+
+
+DECK_GAP = 15.0           # m: two bridges nearer than this are one
+
+
+def bridges(t: T.Terrain, road: Road) -> tuple:
+    """Task 0629e: (the roads it still passes over, ``Road.decks``) – a level deck over each place where it crosses one of the
+    roads in ``over`` (not where the two meet at a crossing), ``road_decks.UP`` over that road (or at the ground's height where
+    that is higher), long enough for the road below and the slopes under the deck's ends, down to that road. Refused in words
+    where the road is too short for one."""
+    names, hits = [], []
+    ln = road.line()
+    L = ln.length
+    js = J.junctions(t)
+    for name in road.over:
+        o = t.stamp(name)
+        if not isinstance(o, Road) or road.id in o.over:
+            continue
+        for h in _segments_cross(_thin(road), _thin(o)):
+            if any(tuple(j.at) in road.points and tuple(j.at) in o.points and
+                   math.dist(h, j.at) <= (j.radius if j.kind == "roundabout" else 1.5) for j in js):
+                continue
+            if name not in names:
+                names.append(name)
+            s, _o, _a, _n = road.locate(h[None, 0], h[None, 1], far=1e9)
+            so, _o, _a, _n = o.locate(h[None, 0], h[None, 1], far=1e9)
+            s, so = float(s[0]), float(so[0])
+            ta, tb = ln.at(np.array([s]))[1][0], o.line().at(np.array([so]))[1][0]
+            sin = abs(float(ta[0] * tb[1] - ta[1] * tb[0]))
+            if sin < 0.34:
+                raise T.TerrainError(f"'{road.id}' crosses '{name}' at too sharp an angle for a bridge "
+                                     f"({math.degrees(math.asin(sin)):.0f}°): 20° or more is needed")
+            cos = math.sqrt(max(1.0 - sin * sin, 0.0))
+
+            def low(far, o=o, so=so):                           # the road below, as far as the bridge lies over it
+                q = np.linspace(so - far, so + far, 17)
+                return o.z_centre(np.clip(q, 0.0, o.line().length))
+            hits.append([s, D.half_deck(o.outer, sin, road.edge), float(low((road.edge + o.edge * cos) / sin).max()) + D.UP,
+                         o, sin, cos, low])
+    got: list = []
+    for _ in range(6):                                          # longer where it lies higher, one height for bridges that meet
+        for h in hits:
+            s, half, z, o, sin, cos, low = h
+            q = np.linspace(max(s - half, 0.0), min(s + half, L), 9)
+            P = ln.at(q)[0]
+            h[2] = z = max(z, float(ground_under(t, road, P[:, 0], P[:, 1]).mean()))
+            h[1] = max(half, D.half_deck(o.outer, sin, road.edge, z - float(low(half * cos + road.edge / sin).min())))
+        was, got = got, []
+        for s, half, z, *_ in sorted(hits, key=lambda h: h[0] - h[1]):
+            if got and s - half - got[-1][1] < DECK_GAP:
+                got[-1] = (got[-1][0], max(s + half, got[-1][1]), max(z, got[-1][2]))
+            else:
+                got.append((s - half, s + half, z))
+        for h in hits:
+            h[2] = next(z for a, b, z in got if a <= h[0] <= b)
+        if got == was:
+            break
+    for s, half, _z, o, *_ in hits:
+        if s - half < LANDING or s + half > L - LANDING:
+            raise T.TerrainError(f"'{road.id}' is too short for a bridge over '{o.id}': it needs {half + LANDING:.0f} m on "
+                                 "each side of it, and as much again to climb – draw it further")
+    pins = dict(road.pins)
+    for k in (0, 1) if got else ():                              # a joined end so near that the road cannot come down to it
+        v = pins.get(0 if k == 0 else len(road.points) - 1)
+        if road.joins[k] and v is not None and road.max_grade > 0:
+            a, b, z = got[0] if k == 0 else got[-1]
+            room, need = (a if k == 0 else L - b) - LANDING, abs(z - v) / (STEEP * road.max_grade)
+            if room < need:
+                raise T.TerrainError(f"'{road.id}' cannot come down from its bridge to '{road.joins[k]}': it needs "
+                                     f"{need - room:.0f} m more between them")
+    for i, _z, _gx, _gy, back, ahead, _fb, _fa in road.nodes:
+        sc = _pin_s(road, int(i))
+        if any(a < sc + ahead + FADE_DECK and b > sc - back - FADE_DECK for a, b, _z2 in got):
+            raise T.TerrainError(f"'{road.id}' has a crossing or roundabout too near its bridge: move it further away")
+    return tuple(names), tuple((round(a, 3), round(b, 3), round(z, 4)) for a, b, z in got)
+
+
+STEEP = 2.0               # a bridge's way down to a joined end may be this much steeper than the road should be (it is said)
+FADE_DECK = 10.0          # m between a crossing and a bridge
 
 
 def _road(t: T.Terrain, rid: str) -> Road:
@@ -1086,6 +1225,10 @@ def _place(road: Road, k: int, main: Road, strict: bool, snap: bool = True) -> t
             raise T.TerrainError(words)
         return None
 
+    if any(d[0] - road.outer < s < d[1] + road.outer for d in main.decks):
+        return no(f"'{main.id}' is on a bridge there: a road cannot join it – end it further along")
+    if main.kind == MOTORWAY:
+        return no(f"'{main.id}' is a motorway: a road cannot end on it – put an interchange on the motorway")
     if a > 0.0 or s - road.outer < 0.0 or s + road.outer > L:
         return no(f"Join '{road.id}' along '{main.id}', not at or past its end – to make '{main.id}' longer, drag "
                   "its end")
@@ -1149,8 +1292,23 @@ def _with_joins(t: T.Terrain, s: dict, strict: bool, follow: bool = False) -> di
     pts = [tuple(p) for p in s["points"]]
     pins = dict((int(i), float(z)) for i, z in s.get("pins", ()))
     joins, ends = list(s.get("joins", ("", ""))), list(s.get("ends", ((), ())))
+    dirs = [(), ()]
     tier = 0
     for k in (0, 1):
+        iv = t.stamp(joins[k]) if joins[k] else None
+        if isinstance(iv, I.Interchange):                # task 0629e: on one of an interchange's ends
+            got = I.port_for(t, iv, trial, k, strict or follow, follow)
+            if got is None:
+                joins[k], ends[k] = "", ()
+                continue
+            i, n = (0, 1) if k == 0 else (len(pts) - 1, len(pts) - 2)
+            sg = 1.0 if k == 0 else -1.0
+            if (follow and not joins[1 - k] and not any(J.at_point(t, p) for p in pts)
+                    and sg * sum((pts[n][q] - got[0][q]) * got[3][q] for q in (0, 1)) < 5.0):
+                dx, dy = (got[0][q] - pts[i][q] for q in (0, 1))      # the end went past its next point: all of it goes along
+                pts = [(p[0] + dx, p[1] + dy) for p in pts]
+            pts[i], pins[i], ends[k], dirs[k] = got
+            continue
         main = _main_of(t, trial, k)
         if main is None:
             if joins[k]:
@@ -1172,7 +1330,7 @@ def _with_joins(t: T.Terrain, s: dict, strict: bool, follow: bool = False) -> di
         if not joins[k] and s.get("joins", ("", ""))[k]:
             pins.pop(0 if k == 0 else len(pts) - 1, None)
     return {**s, "points": tuple(pts), "pins": tuple(sorted(pins.items())), "joins": tuple(joins),
-            "ends": tuple(ends), "tier": tier}
+            "ends": tuple(ends), "tier": tier, "dirs": tuple(dirs)}
 
 
 @contextmanager
@@ -1184,18 +1342,19 @@ def _change(t: T.Terrain):
     if getattr(t, "_road_change", False):
         yield
         return
-    mine = (Road, J.Junction)
+    mine = (Road, J.Junction, I.Interchange)
+    whole = (J.Junction, I.Interchange)
     order = list(t.stamps)
     before = [(st, {k: v for k, v in vars(st).items() if k != "_t"}) for st in order if isinstance(st, mine)]
-    was = {id(st): (st.key(), st.areas()) for st in order if isinstance(st, J.Junction)}
-    t._road_change = True
+    was = {id(st): (st.key(), st.areas()) for st in order if isinstance(st, whole)}
+    t._road_change, t._road_lifts = True, {}
     try:
         yield
         rects = []
         now = {id(st) for st in t.stamps}
         old = {id(st) for st in order}
         for st, d in before:
-            if isinstance(st, J.Junction):
+            if isinstance(st, whole):
                 k, areas = was[id(st)]
                 if id(st) not in now:
                     rects += areas
@@ -1234,14 +1393,22 @@ def _settle_road(t: T.Terrain, road: Road, refit: bool, nodes: bool = True, pins
         road.nodes = J.nodes_of(t, road)
     elif road.nodes:
         road.nodes = ()
-    if road.own and (road.follow or not road.nodes):
+    if road.over or road.decks:                      # task 0629e: its bridges, at the heights the roads below ask
+        road.decks = ()
+        road.over, road.decks = bridges(t, road)
+        i = next((i for i, st in enumerate(t.stamps) if st is road), None)
+        last = max((q for q, st in enumerate(t.stamps) if st.id in road.over), default=-1) if i is not None else -1
+        if last > i if i is not None else False:         # over the roads below it: their banks would cut into its approach
+            t.stamps.insert(last, t.stamps.pop(i))
+    held = road.nodes or road.decks
+    if road.own and (road.follow or not held):
         road.levels, road.own = road.own, ()
-    if road.nodes and not road.follow:               # the junctions' heights go over the user's, never into them
+    if held and not road.follow:                     # the junctions' heights go over the user's, never into them
         road.own = road.own or tuple(road.levels)
         road.levels = _pinned(road, np.asarray(road.own, float))
     elif refit:
         _set(road, fit(t, road))
-    elif pins and (road.pins or road.nodes):
+    elif pins and (road.pins or held):
         road.levels = _pinned(road, np.asarray(road.levels, float))
 
 
@@ -1250,7 +1417,7 @@ def _commit(t: T.Terrain, rid: str | None, s: dict, refit: bool, strict: bool = 
     """The one path every change takes: the settings checked, joined ends on their main roads, the levels fitted
     (``refit``; else only the pins made exact again), crossings made (``cross``) or refused, then the side roads joined
     to it follow, the junctions and the other roads on them – all or nothing, the ground worked out once."""
-    held = bool(s.get("nodes"))                      # (its junctions are looked up again: ``settle``)
+    held = bool(s.get("nodes") or s.get("decks"))    # (its junctions are looked up again: ``settle``)
     s = {**s, "nodes": ()}
     first = Road(**s)
     T._checked(first)                                # wrong kinds and impossible values first, in words
@@ -1326,10 +1493,22 @@ def _follow(t: T.Terrain, rid: str) -> None:
         elif trial.pins:
             s = {**s, "levels": _pinned(trial, np.asarray((trial.own if trial.nodes else ()) or trial.levels, float))}
         _set(r, s)
+        if r.over:                                       # (its line changed: its bridges stand elsewhere along it)
+            _settle_road(t, r, r.follow)
         why = crossing(t, r)
         if why:
             raise T.TerrainError(f"'{r.id}' is joined to '{rid}' and would cross another road when it follows: {why}")
         _follow(t, r.id)
+    for r in roads(t):                                   # task 0629e: the bridges over it
+        if rid in r.over and bridges(t, r) != (r.over, r.decks):
+            lifts = getattr(t, "_road_lifts", {})
+            lifts[r.id] = lifts.get(r.id, 0) + 1
+            if lifts[r.id] > 9:
+                raise T.TerrainError(f"The bridges of '{rid}' and '{r.id}' lift each other higher and higher: they stand too "
+                                     "near each other in a ring – let one road pass under the others, or move them apart")
+            _settle_road(t, r, r.follow)
+            _follow(t, r.id)
+            lifts[r.id] -= 1
 
 
 def add(t: T.Terrain, road: Road, cross: bool = False) -> Road:
@@ -1369,6 +1548,9 @@ def remove(t: T.Terrain, rid: str) -> None:
         for r in sorted(roads(t), key=lambda r: r.tier):
             if rid in r.joins:
                 _unjoin(t, r, [k for k in (0, 1) if r.joins[k] == rid])
+            if rid in r.over:
+                _settle_road(t, r, r.follow)
+                _follow(t, r.id)
         J.settle(t)
 
 
@@ -1408,6 +1590,11 @@ def join(t: T.Terrain, rid: str, end: int, main_id: str) -> None:
     main = t.stamp(main_id)
     if main_id == rid:
         raise T.TerrainError("A road cannot join itself – draw a second road and join that one")
+    if isinstance(main, I.Interchange):
+        joins = list(road.joins)
+        joins[k] = main_id
+        move(t, rid, refit=True, joins=tuple(joins))
+        return
     if not isinstance(main, Road):
         raise T.TerrainError(f"There is no road '{main_id}' to join")
     if rid in _ancestors(t, main):
@@ -1431,6 +1618,9 @@ def pin(t: T.Terrain, rid: str, i: int, z: float) -> None:
         J.move(t, j.id, z=T._number(z, "A pinned height"))
         return
     sp = _pin_s(road, i)
+    if any(d[0] - 1.0 <= sp <= d[1] + 1.0 for d in road.decks):
+        raise T.TerrainError("This point lies on a bridge: its height follows from the road below – pin a point before or "
+                             "after the bridge instead")
     for nd in road.nodes:
         sc = _pin_s(road, int(nd[0]))
         if sc - nd[4] - 1.0 <= sp <= sc + nd[5] + 1.0:
@@ -1530,31 +1720,31 @@ def drag_point(t: T.Terrain, rid: str, i: int, xy, cross: bool = False) -> None:
 
 def state(t: T.Terrain) -> dict:
     """Every road's and junction's settings by name, in their order (task 0629d): what ``restore`` brings back."""
-    return {st.id: _settings(st) for st in t.stamps if isinstance(st, (Road, J.Junction))}
+    return {st.id: _settings(st) for st in t.stamps if isinstance(st, (Road, J.Junction, I.Interchange))}
 
 
 def restore(t: T.Terrain, was: dict) -> None:
     """The roads and junctions as they were in ``state``: changed ones back, new ones gone, gone ones made again."""
     with _change(t):
-        mine = [st for st in t.stamps if isinstance(st, (Road, J.Junction))]
+        mine = [st for st in t.stamps if isinstance(st, (Road, J.Junction, I.Interchange))]
         for st in mine:
             if st.id not in was:
                 t.stamps.remove(st)
         for sid, d in was.items():
             st = t.stamp(sid)
             if st is None:
-                st = (J.Junction if "at" in d else Road)(**d)
+                st = (I.Interchange if "form" in d else J.Junction if "at" in d else Road)(**d)
                 st.on_ground(t)
                 t.stamps.append(st)
             else:
                 _set(st, d)
         back = iter([t.stamp(sid) for sid in was])          # in their order: where two roads' banks meet it counts
-        t.stamps[:] = [next(back) if isinstance(st, (Road, J.Junction)) else st for st in t.stamps]
+        t.stamps[:] = [next(back) if isinstance(st, (Road, J.Junction, I.Interchange)) else st for st in t.stamps]
 
 
 def fit_stale(t: T.Terrain) -> list:
     """After a brush stroke: fit every road with ``follow`` that the stroke met again (their ids)."""
-    done = J.fit_stale(t)
+    done = I.fit_stale(t) + J.fit_stale(t)
     for st in sorted(roads(t), key=lambda r: r.tier):
         if st._stale:
             move(t, st.id, refit=True)
@@ -1738,6 +1928,8 @@ def mesh(road: Road, others=(), t: T.Terrain | None = None) -> dict | None:
     road's own surface."""
     if road.surface != "ribbon":
         return None
+    if road.kind == MOTORWAY:
+        return D.motorway(road, t)
     ln = road.line()
     n = max(2, int(math.ceil(ln.length / MESH_STEP)) + 1)
     s = np.linspace(0.0, ln.length, n)
@@ -1754,7 +1946,8 @@ def mesh(road: Road, others=(), t: T.Terrain | None = None) -> dict | None:
     s_lo, s_hi = road.end_mitre(0, offs), road.end_mitre(1, offs)    # a joined end ends on the main road's edge
     pre = np.arange(-MESH_STEP, float(s_lo.min()), -MESH_STEP)[::-1]   # rows of their own where it reaches past
     post = ln.length + np.arange(MESH_STEP, float(s_hi.max()) - ln.length, MESH_STEP)
-    s = np.concatenate([pre, s, post, _band_rows(road, offs)] + ([_node_rows(road)] if road.nodes else []))
+    s = np.concatenate([pre, s, post, _band_rows(road, offs)] + ([_node_rows(road)] if road.nodes else [])
+                       + ([np.array([v for d in road.decks for v in d[:2]])] if road.decks else []))
     mg = mouth_gaps(road, others, offs)                   # a side road's mouth: kerb top and pavement make way
     extra = [v for col in mg for g in col for v in g]
     s = np.unique(np.concatenate([s, np.clip(extra, 0.0, ln.length)]))
@@ -1790,6 +1983,8 @@ def mesh(road: Road, others=(), t: T.Terrain | None = None) -> dict | None:
                 if inn.any():
                     Q = road.place(sj[inn], np.full(int(inn.sum()), np.sign(o) * (h + 0.02)))
                     z[inn] = t.height_fine(Q[:, 0], Q[:, 1])
+            if road.decks:                                # task 0629e: on a bridge its own surface, the ground is below
+                z = np.where(road.on_deck(sj), road.section(sj, oo), z)
         V[:, j, 2] = z + LIFT
         UV[:, j, 0] = o
         UV[:, j, 1] = sj
@@ -1856,7 +2051,14 @@ def hidden_faces(t: T.Terrain, rds, tx: int, ty: int) -> np.ndarray:
         m = (X - g.C[0]) ** 2 + (Y - g.C[1]) ** 2 <= (g.core + 1.0) ** 2
         if m.any():
             inside[m] |= g.cover(X[m], Y[m], HIDE_IN)
-    return inside[:-1, :-1] & inside[1:, :-1] & inside[:-1, 1:] & inside[1:, 1:]
+    gap = None
+    for iv in I.interchanges(t):                          # task 0629e
+        if iv.meets((X[0, 0], Y[0, 0], X[0, -1], Y[-1, 0])):
+            cov, open_ = iv.hides(X, Y, HIDE_IN)
+            inside |= cov
+            gap = open_ if gap is None else gap | open_
+    out = inside[:-1, :-1] & inside[1:, :-1] & inside[:-1, 1:] & inside[1:, 1:]
+    return out if gap is None else out & ~gap
 
 
 def lane_offset(road: Road, lane: int = 1) -> float:
@@ -1874,6 +2076,8 @@ def lane_offset(road: Road, lane: int = 1) -> float:
         raise T.TerrainError(f"This road has {per_side} lane{'s' if per_side > 1 else ''} each way")
     lw = road.width / road.lanes
     off = (abs(lane) - 0.5) * lw                                    # from the centre, towards the driven side
+    if road.kind == MOTORWAY:                                       # (lane 1 = beside the hard shoulder, 2 = the fast one)
+        off = D.L1 + D.LANE * (per_side - abs(lane) + 0.5)
     right = -1.0 if road.drive == "right" else 1.0                  # the driven side of the drawn direction
     return off * right * (1.0 if lane > 0 else -1.0)
 
@@ -1909,11 +2113,11 @@ def problems(t: T.Terrain, road: Road) -> list:
                    + ("the heights you pinned need it" if road.pins else
                       "the crossings and roundabouts on it lie at different heights" if road.nodes else
                       "its ends need it"))
-    for i, v in road.pins if road.nodes else ():
+    for i, v in road.pins if road.nodes or road.decks else ():
         z = float(road.section(np.array([_pin_s(road, i)]), np.zeros(1))[0])
         if abs(z - v) > 0.02:
             out.append(f"The height pinned at point {i + 1} is not kept ({z:.2f} m, not {v:.2f} m): it lies too close to a "
-                       "crossing or roundabout – move the point further away")
+                       + ("crossing or roundabout" if road.nodes else "bridge") + " – move the point further away")
     if road.reach >= REACH_MAX - 1e-6:
         out.append(f"A bank would reach further than {REACH_MAX:g} m: it ends in a steep step there")
     x0, y0, x1, y1 = t.rect
@@ -1928,11 +2132,11 @@ def problems(t: T.Terrain, road: Road) -> list:
             out.append("The road crosses the machine's pad: the pad stays flat, so the road takes its height there")
             break
     for k2, j in enumerate(road.joins):
-        if j and not isinstance(t.stamp(j), Road):
+        if j and not isinstance(t.stamp(j), (Road, I.Interchange)):
             out.append(f"Its {'start' if k2 == 0 else 'end'} was joined to '{j}', which is gone")
     P = _thin(road)
     for o in roads(t):
-        if o.id == road.id:
+        if o.id == road.id or o.id in road.over or road.id in o.over:
             continue
         s, off, a, near = o.locate(P[:, 0], P[:, 1], far=o.outer + road.outer)
         on = near & (a <= 0.0) & (np.abs(off) < o.outer + road.outer - 0.5)
@@ -1944,8 +2148,40 @@ def problems(t: T.Terrain, road: Road) -> list:
                 on &= np.sqrt(((P - np.array(j.at)) ** 2).sum(1)) > (g.core if g else 0.0) + 1.0
         if on.any():
             out.append(f"It runs on top of '{o.id}' – move it further away, or join it to '{o.id}'")
+    return out + [f"It lies so near '{n}', at another height, that its bank cuts into that road – move it further away"
+                  for n in _digs(t, road)]
+
+
+def _digs(t: T.Terrain, road: Road) -> list:
+    """Task 0629e: the interchanges, and the roads beside a bridge's approach, into whose pavement ``road``'s banks reach."""
+    ln, out, far = road.line(), [], 30.0
+    s = np.arange(0.0, ln.length + 1e-6, 3.0)
+    P, z, up = ln.at(s)[0], road.z_centre(s), road.on_deck(s)
+
+    def deep(d, h):
+        return np.where(h > z, (h - z) * road.cut, (z - h) * road.fill) - 0.6 > np.maximum(d - road.outer, 0.0)
+    for iv in I.interchanges(t):
+        d, h = iv.layout().field(P[:, 0], P[:, 1], road.outer + far)
+        m = ~up & (d < road.outer + far)
+        for k, e in enumerate((P[0], P[-1])):
+            if road.joins[k] == iv.id:
+                m &= np.hypot(*(P - e).T) > 60.0
+        if (m & deep(d, h + iv.plane(P[:, 0], P[:, 1]))).any():
+            out.append(iv.id)
+    for o in roads(t):
+        if o is road or not (o.decks or road.decks):
+            continue
+        so, off, a, near = o.locate(P[:, 0], P[:, 1], far=o.half + road.outer + far)
+        m = near & (a <= 0.0) & ~up & ~o.on_deck(so) & ~road.in_node(s) & ~o.in_node(so)
+        for jp in _join_points(road, o):
+            m &= np.hypot(*(P - jp).T) > 60.0
+        d = np.abs(off) - o.half
+        if (m & (d > 0.0) & deep(d, o.section(so, np.sign(off) * o.half))).any():
+            out.append(o.id)
     return out
 
 
 from . import road_junctions as J  # noqa: E402 - task 0629d: after everything it needs from here (it imports this
 #                                    module); importing the roads brings the junction's stamp kind along
+from . import road_decks as D  # noqa: E402 - task 0629e: bridges and the motorway's drawing …
+from . import road_interchange as I  # noqa: E402 - … and the interchanges, with their stamp kind

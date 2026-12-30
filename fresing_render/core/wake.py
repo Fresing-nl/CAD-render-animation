@@ -81,7 +81,7 @@ SPEED_ON = (0.5, 2.0)    # knots: nothing below, everything above (the app's wak
 FOAM_BAND = (0.55, 1.0)  # x half width: white inside, gone outside (the app's wake band)
 FOAM_TAU = (23.33, 38.88, 2.0)   # s: e-fold at Foam fade 4 s = a + b / max(kn, c) = the app's (12 kn + 20 m) / U
 FOAM_LATE = (1.5, 0.18)  # the lace's threshold rises by b over a x the e-fold (the app's "late")
-FOAM_NEAR = (0.45, 6.0)  # the band's white right behind the stern (a) grows to full over b x beam: the propellers' two
+FOAM_NEAR = (0.30, 6.0)  # the band's white right behind the stern (a) grows to full over b x beam: the propellers' two
                          # streams stand out there (by eye)
 
 BUB_BAND = (0.30, 1.05)  # (by eye)
@@ -538,7 +538,7 @@ class Passages:
         if self.kind == MAP:                     # (a map ends with the film)
             over = over * 0.0
         side = np.where(t < self._t[0], 0, -1)
-        return tuple(np.interp(t, self._t, o) + over * w[side] for o, w in zip(self._o, self._w))
+        return tuple(np.interp(t, self._t, o) + over * np.asarray(w)[side] for o, w in zip(self._o, self._w))
 
     def read(self, x, y, layer: str = "last") -> Reading:
         """(d, T, s, U, beam, lead) at places in the water's frame."""
@@ -1285,6 +1285,14 @@ def kelvin(xb, y, U, hull: Hull):
     """Height (m) of the vessel's waves ``xb`` m behind her leading end along the way and ``y`` off it:
     ``core/vessel_work.kelvin`` below Froude number FAST[0]; above it the transverse waves fade and the divergent ones
     gather in the narrow V at ``wake_angle``."""
+    size, one, two, _tt, _td = kelvin_parts(xb, y, U, hull)
+    return np.where((np.asarray(xb, float) > 0.0) & (np.asarray(U, float) > 0.05), size * (one + two), 0.0)
+
+
+def kelvin_parts(xb, y, U, hull: Hull):
+    """``kelvin`` taken apart (task 0840c: what floats has to know which way each kind of wave runs): (size (m), the
+    transverse waves, the divergent ones (shares of it, with their crests), tan of the angle between her way and the way
+    each kind runs). A wave of either kind has k = g / U^2 (1 + tan^2)."""
     xb, y, U = np.asarray(xb, float), np.abs(np.asarray(y, float)), np.asarray(U, float)
     kn = U / KNOT
     k0 = G / np.maximum(U * U, 1e-4)
@@ -1302,8 +1310,7 @@ def kelvin(xb, y, U, hull: Hull):
     wd_slow = VW.DIVERGENT * smoothstep(VW.DIVERGENT_FROM[0], VW.DIVERGENT_FROM[1], ta * math.sqrt(8.0))
     z = np.minimum(np.abs(ta - tp) / (FAST_SIGMA * tp), 1e3)
     wd = wd_slow + (FAST_GAIN * np.exp(-z * z) - wd_slow) * narrow
-    h = kelvin_amp(U, hull) * fade * inside * (wt * np.cos(pt) + wd * np.cos(pd))
-    return np.where((xb > 0.0) & (U > 0.05), h, 0.0)
+    return kelvin_amp(U, hull) * fade * inside, wt * np.cos(pt), wd * np.cos(pd), tt, td
 
 
 def churn(d, xs, load, hull: Hull):
