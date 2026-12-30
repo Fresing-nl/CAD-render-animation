@@ -213,3 +213,15 @@ def test_the_opening_inside_a_bend_does_not_fold():
         assert ((q[1:] - q[:-1])[mid[1:]] * (line.at(at)[1:] - line.at(at)[:-1])[mid[1:]]).sum(1).min() > -1e-6
     side, far = G.fan(G.straight(0, 0, 30, 0), np.linspace(0, 30, 9), 400.0)
     assert (far == 400.0).all() and np.allclose(side, (0.0, 1.0))
+
+
+def test_where_the_tool_leaves_the_ground():
+    """Task 0941: how far a tool's front stands out, in the ground, half out of it, over it; never a division by zero."""
+    x, z = np.array([0.0, 1.0, 2.0]), np.array([0.0, -1.0, 1.0])
+    assert G.nose(x, z, 0.0, 0.5) == pytest.approx(1.0)                 # (half way up from -1 to 1)
+    assert G.nose(x, z, 5.0, 0.5) == pytest.approx(1.5)
+    assert G.nose(x, z, -3.0, 0.5) == pytest.approx(0.5)                # over the ground: its lowest place
+    assert G.nose([0.0, 2.0], [1.0, 1.0], 0.0, 1.0) == pytest.approx(1.0)      # a flat underside: its front
+    p = G.along_edges([[0, 0, 0], [0, 0, 0]], [[1, 0, 0], [0, 0.05, 0]], 0.25)
+    assert p[:, 0].tolist() == pytest.approx([0.25, 0.5, 0.75]) and not p[:, 1].any()
+    assert len(G.along_edges(np.zeros((0, 3)), np.zeros((0, 3)), 0.1)) == 0

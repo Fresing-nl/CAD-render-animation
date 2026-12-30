@@ -807,11 +807,12 @@ def _head(idb, kind: str, ids: dict) -> str:
 
 def _built_curves(scene) -> dict:
     """{curve key: (ID, F-curve)} of the keys Build wrote."""
+    from . import ground_cut
     ids = _joint_ids(scene)
     out = {}
     for kind, idb in _built_ids(scene):
         cb = _bag(idb)
-        if cb is None:
+        if cb is None or ground_cut.own_keys(idb):    # (task 0941: the look into the ground writes them after Build, and anew)
             continue
         head = _head(idb, kind, ids)
         for fc in cb.fcurves:
@@ -844,6 +845,12 @@ def _alt(scene, key: str, idb) -> str:
         if j.motion is not None and j.motion == idb:
             return f"N:{j.name}:{key.split(':', 2)[2]}"
     return ""
+
+
+def _window_key(key: str) -> bool:
+    """A kept edit of the look into the ground's own keys, from a project saved before task 0941: nobody made it."""
+    from . import ground_cut
+    return key.startswith(f"OB:{ground_cut.D.COLL} {ground_cut.WINDOW}")
 
 
 def _find(now: dict, aliases: dict, key: str, info: dict) -> str:
@@ -1164,6 +1171,7 @@ def _keep_edits(scene, kept: dict, warnings: list) -> list[str]:
     aliases = _aliases(scene, now)
     windows = _read_windows(scene)
     keep, lost = set(), {}
+    kept = {k: {key: v for key, v in (rows or {}).items() if not _window_key(key)} for k, rows in kept.items()}
     for key, (name, packed, was, *more) in (kept.get("edits") or {}).items():
         info = more[1] if len(more) > 1 and isinstance(more[1], dict) else {}
         now_key = _find(now, aliases, key, info)

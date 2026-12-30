@@ -75,7 +75,7 @@ class FRGroundCut(bpy.types.PropertyGroup):
                              unit="LENGTH", step=5, precision=2, update=_look_in_drawn,
                              description="How far behind the middle of the slot the face stands, as you look at it. Below 0: in "
                                          "front of it")
-    window: EnumProperty(name="Opening", default="TRAVELS", update=_look_in_drawn,
+    window: EnumProperty(name="Opening", default="TRAVELS", update=_look_in_changed,
                          items=[("TRAVELS", "Goes along", "The opening travels with the machine", 0),
                                 ("STAYS", "Stays", "The opening stays where the machine digs deepest", 1),
                                 ("WHOLE", "The whole way", "Open from one end to the other", 2)],

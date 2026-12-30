@@ -3793,6 +3793,7 @@ def motion_ground_cut(ctx):
     _check(abs(got["open"] - 11.0) < 0.5, f"the ground is {got['open']:.1f} m open, not 11 m")
     _check(got["over"] == 0 and got["cut"] > 20, f"{got['over']} pieces of the ground hang over the opening")
     _check(got["behind"] > 0.05, "the cut goes through a cable or the chain")
+    _check(1.7 < got["line"] < 1.9, f"the depth line says {got['line']:.2f} m for the cable, not about 1.8 m")
     _check(abs(got["deep"] + X.FOOT) < 0.06, f"the slot is {got['deep']:.2f} m deep, not {-X.FOOT:.2f} m")
     cam = cameras.add_camera(scene, "FRONT", 32.0, "PC check look into the ground")
     eye, look = X.camera_place()

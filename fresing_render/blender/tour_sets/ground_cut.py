@@ -43,6 +43,7 @@ def _check_film(scene):
     _check(1.8 < got["deep"] < 2.0, f"the slot is {got['deep']:.2f} m deep, not about 1.9 m")
     _check(got["over"] == 0 and got["cut"] > 20, f"{got['over']} pieces of the ground hang over the opening")
     _check(got["behind"] > 0.05, "the cut goes through a cable or the chain")
+    _check(1.7 < got["line"] < 1.9, f"the depth line says {got['line']:.2f} m for the cable, not about 1.8 m")
     _check(not got["words"], "; ".join(got["words"]))
     return f"open from 0 to {got['open']:.1f} m, slot {got['deep']:.2f} m deep, the cables and the chain whole in front"
 

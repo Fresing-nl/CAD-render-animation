@@ -84,7 +84,7 @@ def set_up_test(scene, seconds: float = 6.0):
 
 def result(scene) -> dict:
     """Numbers of the look into the ground now, read from what is drawn: ``open`` (m), ``deep`` = the slot (m), ``line`` =
-    the length of the depth line and scale (m), ``over`` = faces of the ground left in the opening, ``behind`` = how far the
+    how long the depth line is, without the scale (0: it is not there; m), ``over`` = faces of the ground left in the opening, ``behind`` = how far the
     cut face stands behind the nearest thing in the ground (m), ``words``."""
     import numpy as np
 
@@ -109,8 +109,12 @@ def result(scene) -> dict:
                      & (q[:, 1] < n["front"] - 0.03)).sum())
         cut += int((~flat).sum())
     me = C.part(scene, C.MARKS).evaluated_get(dg).data
-    z = np.empty(len(me.vertices) * 3, np.float32)
+    z, k = np.empty(len(me.vertices) * 3, np.float32), np.zeros(len(me.vertices), np.float32)
     me.vertices.foreach_get("co", z)
-    z = z[2::3]
+    v = np.zeros((len(k), 3), np.float32)
+    if "gm_k" in me.attributes:
+        me.attributes["gm_k"].data.foreach_get("value", k)
+        me.attributes["gm_p"].data.foreach_get("vector", v.reshape(-1))
+    z = (z[2::3] - v[:, 2])[np.abs(k - 1.0) < 0.1]                       # (its points without the arrowheads' own height)
     return {"open": n["s1"] - n["s0"], "deep": p.deep, "line": float(np.ptp(z)) if len(z) else 0.0, "over": over, "cut": cut,
             "behind": min((q[0] for q in p.found), default=0.0) - n["back"], "words": p.words}

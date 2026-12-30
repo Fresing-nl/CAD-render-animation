@@ -202,7 +202,17 @@ def commit(write: bool = True) -> str:
         except OSError as exc:
             why = f"Your units could not be saved ({exc.strerror or exc}): they hold until Blender closes"
     refresh()
+    _tell_marks()
     return why
+
+
+def _tell_marks() -> None:
+    """What stands written in the picture in the user's unit follows at once (task 0941)."""
+    from . import ground_cut_marks, live_made
+    with live_made.updating():
+        for scene in bpy.data.scenes:
+            if scene.library is None and hasattr(scene, "fresing"):
+                ground_cut_marks.unit_changed(scene)
 
 
 def refresh() -> None:

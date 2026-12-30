@@ -14,12 +14,13 @@ The opening goes along with the machine and slides open in the film.
 2. Click the part that digs, for example the chain. In 4 Motion > **Look into the ground** press the arrow beside **Digs**.
    When the part is ticked in Live ground already, the app knows it.
 3. Press **Cut the ground open**. Without a film yet? Lower the boom into the ground first.
-4. Click the cable and press the arrow beside **Depth line to**. The depth line now ends on the cable and shows its depth.
+4. Click the cable and press the arrow beside **Depth line to**. The depth line now ends on the cable and shows how deep its
+   top lies under the ground, wherever it lies across the slot. For a tool that sticks out of the ground it goes down to its foot.
 
 <img class="wide" src="img/render_ground_cut.jpg" alt="An invented trencher lays three cables in a slot: the ground beside it is cut open and shows its layers, a scale in metres and a line that says how deep the cable lies">
 
-The cut never goes through what is in the ground: it stays behind the chain, the guide and every cable. Want it somewhere
-else? Set **Cut** to **At a distance** and type it.
+The cut never goes through what is in the ground: it stays behind the chain, the guide, every cable and long parts that pass
+through. Want it somewhere else? Set **Cut** to **At a distance** and type it.
 
 **In a film.** In 6 Animation press **Add step > Cut the ground**. Type how far it is open at the start and at the end,
 0 % and 100 %. It slides open while the machine drives on. The depth line follows the cable while the tool goes down. While the

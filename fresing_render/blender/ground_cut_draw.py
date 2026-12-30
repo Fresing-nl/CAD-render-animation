@@ -28,7 +28,7 @@ from . import live_made
 COLL = "FR ground cut"
 TAG = "fr_ground_cut"              # on the collection: its scene's name; on objects: what they are
 MOD = "FR ground cut"              # the modifier on what is cut
-VERSION = 11
+VERSION = 12
 NUMS = ("s0", "s1", "back", "front", "bench", "stations", "step", "first", "columns", "u0", "du", "tool", "reach", "away")
 # the opening's two ends when all the ground in front is taken away: which way is "inside", which way they run, where they start
 ENDS = ("in0", "in1", "way0", "way1", "at0", "at1")
