@@ -7620,6 +7620,18 @@
    "of": "FRObjectRef",
    "type": "COLLECTION"
   },
+  "FRLiftCrane.sea_allowed": {
+   "default": 0.0,
+   "file": "blender/lifting_ship_rows.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRLiftCrane.sea_daf": {
+   "default": 0.0,
+   "file": "blender/lifting_ship_rows.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRLiftCrane.sea_mode": {
    "default": "OFF",
    "file": "blender/winch_sea.py",
@@ -7643,6 +7655,12 @@
    "file": "blender/winch_sea.py",
    "kind": "name",
    "type": "STRING"
+  },
+  "FRLiftCrane.sea_stiffness": {
+   "default": 0.0,
+   "file": "blender/lifting_ship_rows.py",
+   "kind": "choice",
+   "type": "FLOAT"
   },
   "FRLiftCrane.spread_from_pose": {
    "default": true,
@@ -21760,6 +21778,12 @@
   "fr_lifting_live": {
    "files": [
     "blender/ui_lifting.py"
+   ],
+   "kind": "name"
+  },
+  "fr_lifting_sea_limits": {
+   "files": [
+    "blender/ui_lifting_deck.py"
    ],
    "kind": "name"
   },

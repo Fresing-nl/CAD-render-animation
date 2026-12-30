@@ -711,6 +711,22 @@
    "code": "a96fe326e804db8d"
   },
   {
+   "id": "lifting.ship_checks",
+   "title": "Lifting plan: a ship crane's checks at sea",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The same three small cranes in a rough sea, each lift checked along its path: the ship's six rows are there, the hook with the winch Off moves too much (red), with Active it does not; Crane use on a chart for still water is not green, a dynamic factor or a hook motion that is not entered is not checked; the time of one full check",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_ship_checks",
+   "code": "72d2407ab7f3b7ac"
+  },
+  {
    "id": "lifting.standing",
    "title": "Lifting plan: the lift starts and ends on the ground, Hang it level, Film length",
    "since": "0.2.709",
@@ -8658,6 +8674,7 @@
   "lifting_plan",
   "lifting_reeve",
   "lifting_setup",
+  "lifting_ship_checks",
   "lifting_ship_own_cranes",
   "lifting_sling_table",
   "lifting_standing",
@@ -8990,6 +9007,7 @@
    "lifting.winch_sea",
    "lifting.multi_sea",
    "lifting.path",
+   "lifting.ship_checks",
    "lifting.standing",
    "lifting.zones",
    "lifting.plan",
@@ -9643,6 +9661,7 @@
     "lifting.winch_sea",
     "lifting.multi_sea",
     "lifting.path",
+    "lifting.ship_checks",
     "lifting.standing",
     "lifting.zones",
     "lifting.plan",
@@ -10272,6 +10291,7 @@
     "tour.deck_crane_areas",
     "tour.winch_sea",
     "tour.multi_sea",
+    "tour.ship_checks",
     "tour.lifting_path",
     "tour.lifting_ground",
     "tour.lifting_zones",
@@ -10477,6 +10497,7 @@
    "lifting.winch_sea",
    "lifting.multi_sea",
    "lifting.path",
+   "lifting.ship_checks",
    "lifting.standing",
    "lifting.zones",
    "lifting.plan",
