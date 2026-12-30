@@ -9,12 +9,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0983 · claude/pensive-bohr-htymfd · bc32450ecb437e72f7f12f08938bec444309d10a · run 52652818722 · queued 29 Dec 22:53
-task 0949b · claude/ecstatic-meitner-fzll8g · f2efd49a114ef9d591007cd603e69c0cc4b1be15 · run 52608124813 · queued 29 Dec 23:03
-task 0838c · claude/optimistic-dirac-nyyi2f · 9ba6ff2c20b7b2bd7bb3d9fdb75aad137e4ee57d · run 52603002780 · queued 29 Dec 23:05
-task 0855a · claude/blissful-faraday-p2qj9g · 6bcc5bc266ad54efa92b2d0e106d00fcad697b51 · run 52603921716 · queued 29 Dec 23:12
-task 0979 · task/0979-vehicle-faults · f252ea5c20878f561128fbedc4b864b28638f349 · run 52599075467 · queued 29 Dec 23:33
-task 0994c · task/0994cd-notice · f61e90f5cadc04f92dbbe33dab5567f77a11062e · run 52612245439 · no version · queued 29 Dec 23:34
 task 0994e · task/0994ef-notice · 43946686761d59297168215c7b59d5b13790d8a5 · run 52612252855 · no version · queued 29 Dec 23:34
 task 0994g · task/0994gh-notice · 45e7b83f3abd94d54f357d0018a35281689d3f93 · run 52612461804 · no version · queued 29 Dec 23:35
 task 0989 · task/0989-places-three · 1d93c5a0267575f383337995f7b898610c441c4a · run 52616098148 · queued 29 Dec 23:47
@@ -32,6 +26,16 @@ task 0988 · task/0988-lessons-cost-nothing · d4193e0dfa40d92790ca4b3a64bc489bf
 task 1006j · task/1006j-quick-hand-out · eb1a2661c7a049ba4b7e8361a9b07bc72be53bd1 · run 52635999870 · queued 30 Dec 01:51
 task 0994a · task/0994ab-notice · d410ce883f7eafb4cbc35edb994c722ffa8d1362 · run 52613455909 · no version · queued 30 Dec 01:52
 task 1000i · task/1000i-five-small · 598b13bc61c2bbe1a19a3a957210f05fdd911d64 · run 52633727600 · queued 30 Dec 02:01
+
+## On the train
+
+train 0.2.730 · train/0.2.730 · 0e38b25e9949d438e90b6cbde7adbb4933b402cc · tasks 0983, 0949b, 0838c, 0855a, 0979, 0994c · started 30 Dec 02:38
+task 0983 · claude/pensive-bohr-htymfd · bc32450ecb437e72f7f12f08938bec444309d10a · run 52652818722 · queued 29 Dec 22:53
+task 0949b · claude/ecstatic-meitner-fzll8g · f2efd49a114ef9d591007cd603e69c0cc4b1be15 · run 52608124813 · queued 29 Dec 23:03
+task 0838c · claude/optimistic-dirac-nyyi2f · 9ba6ff2c20b7b2bd7bb3d9fdb75aad137e4ee57d · run 52603002780 · queued 29 Dec 23:05
+task 0855a · claude/blissful-faraday-p2qj9g · 6bcc5bc266ad54efa92b2d0e106d00fcad697b51 · run 52603921716 · queued 29 Dec 23:12
+task 0979 · task/0979-vehicle-faults · f252ea5c20878f561128fbedc4b864b28638f349 · run 52599075467 · queued 29 Dec 23:33
+task 0994c · task/0994cd-notice · f61e90f5cadc04f92dbbe33dab5567f77a11062e · run 52612245439 · no version · queued 29 Dec 23:34
 
 ## Left the train
 
