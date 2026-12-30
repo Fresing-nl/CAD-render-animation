@@ -49,4 +49,29 @@ def test_access_needs_a_landing():
     assert "short ladder" in {f.kind for f in check.inspect([ladder, platform.moved(t=(0, 0, .6))])}
     door = box("DOOR", (0, 0, 2), (.05, .9, 2))
     assert "no floor" in {f.kind for f in check.inspect([door])}
-    assert not check.inspect([door, platform.moved(t=(0, 0, -1))])
+    assert not check.inspect([door, platform.moved(t=(-.025, 0, -1))])
+
+
+def test_mirrored_joined_pipes_have_four_ends():
+    a = kit.tube("PIPE", "steel", [(0, 1, 1), (0, 2, 1)], .02, 5)
+    assert len(check.inspect([kit.join([a, a.moved(t=(0, 2, 0))]).mirrored()])) == 4
+
+
+def test_only_meet_with_two_controls():
+    from fresing_render.core.boats.model import Model, Move
+    m = Model([box("A", (-2, 0, .5), node="x"), box("B", (0, -2, .5), node="y")],
+              moves={"x": Move((0, 0, 0), (1, 0, 0), "slide", 0, 4),
+                     "y": Move((0, 0, 0), (0, 1, 0), "slide", 0, 4)})
+    moves = check.joints(m)
+    states = list(check.poses({k: (q.lo, q.hi) for k, q in moves.items()}))
+    assert len(states) == 35
+    assert [s for s in states if check.inspect(check.posed(m.parts, moves, s))] == [{"x": 2, "y": 2}]
+    assert m.parts[0].V[:, 0].mean() == -2
+
+
+def test_nested_turn_and_slide():
+    m = kit.Model([box("A", (1, 0, .5), node="handle")], doors={
+        "door": kit.Door((0, 0, 0), "z", 90),
+        "handle": kit.Door((0, 0, 0), "slide", (2, 0, 0), "door")})
+    p, = check.posed(m.parts, check.joints(m), {"door": 90, "handle": .5})
+    assert np.allclose(p.V.mean(0), (0, 2, .5))

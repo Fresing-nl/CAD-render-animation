@@ -5,7 +5,7 @@ is edited. A finding is a witness, not a certificate that the rest fits.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cached_property
 import itertools
 import math
@@ -61,6 +61,8 @@ class _Part:
                 break
             if abs(normal[axis]) < 1e-4 or hit[axis] < o[axis] - .00005:
                 return ()
+            if normal[axis] * (1 if len(cuts) % 2 else -1) <= 0:
+                return ()
             cuts.append(hit[axis])
             o[axis] = max(o[axis], hit[axis]) + .0001
         if len(cuts) % 2:
@@ -79,22 +81,42 @@ def _pairs(parts, margin):
     """Sweep on the longest model axis. Keep the neighbours for end checks too."""
     k = np.ptp([p.mid for p in parts], axis=0).argmax()
     i, j = (k + 1) % 3, (k + 2) % 3
-    live = []
-    for p in sorted(parts, key=lambda a: a.lo[k]):
-        x, y, z = p.lo[k] - margin, p.lo[i] - margin, p.lo[j] - margin
-        u, v = p.hi[i] + margin, p.hi[j] + margin
-        live = [a for a in live if a.hi[k] >= x]
-        for a in live:
-            if a.hi[i] >= y and a.hi[j] >= z and a.lo[i] <= u and a.lo[j] <= v:
-                a.near.append(p)
-                p.near.append(a)
-                yield a, p
-        live.append(p)
+    ordered = sorted(parts, key=lambda a: a.lo[k])
+    lo = np.array([a.lo for a in ordered]).T.copy()
+    hi = np.array([a.hi for a in ordered]).T.copy()
+    stop = np.searchsorted(lo[k], hi[k] + margin, side="right")
+    for n, a in enumerate(ordered, 1):
+        block = slice(n, stop[n-1])
+        ok = ((lo[i, block] <= a.hi[i] + margin) & (hi[i, block] >= a.lo[i] - margin)
+              & (lo[j, block] <= a.hi[j] + margin) & (hi[j, block] >= a.lo[j] - margin))
+        for index in np.flatnonzero(ok) + n:
+            b = ordered[index]
+            a.near.append(b)
+            b.near.append(a)
+            yield a, b
 
 
 def _fault(kind, pieces, point, depth=0., area=0., detail=""):
     return Fault(kind, tuple(a.i for a in pieces), tuple(a.p.name for a in pieces),
                  tuple(map(float, point)), float(depth), float(area), detail)
+
+
+# On detailed models, many pieces stand for a hollow assembly or a portion
+# of a skin. Compare independently moving groups and unlike working parts.
+_MATES = set("PIN BOLT SHAFT BEARING HUB RIM LUG HINGE SOCKET COLLAR BOSS CLAMP BRACKET SEAL PAINT".split())
+_OBSTACLES = set("TANK TYRE BOOM FORK DOOR SPUD LADDER CAB DECK HULL PLATFORM LOAD COUNTERWEIGHT".split())
+
+
+def _candidate(a, b):
+    words = a.words | b.words
+    if words & _MATES or a.words & b.words:
+        return False
+    if a.p.node == b.p.node:
+        if {"BOOM", "CYLINDER"} <= words and words & {"EYE", "HEAD", "ROD"}:
+            return False
+        return any(p.words & _OBSTACLES and q.words & (_OBSTACLES | {"CYLINDER", "ENGINE", "WHEEL"})
+                   for p, q in ((a, b), (b, a)))
+    return bool(words & _OBSTACLES) and not ({"AXLE", "TYRE"} <= words or {"LADDER", "CUTTER"} <= words)
 
 
 def _overlap(a, b):
@@ -124,27 +146,63 @@ def _overlap(a, b):
         if d > best:
             best, point = d, q.copy()
             point[k] = mid
-    if best >= limit and count >= 2:
+    if best >= limit and count >= 2 and all(
+            any(r < point[axis] < t for r, t in p.spans(point, axis))
+            for p in (a, b) for axis in (i, j)):
         return _fault("overlap", (a, b), point, best, area * count)
 
 
-def _ends(p):
-    """Circular cap fans of kit.tube, including bent tubes and split normals."""
-    if len(p.T) < 12:
-        return
+def tubes(p):
+    """Recover kit.tube centre lines from the two cap fans and intervening
+    rings. Handles mirrored and joined tubes. Never pair caps across tubes."""
     tri = p.V[p.T]
-    n = np.count_nonzero(np.all(tri[:, 0] == tri[-1, 0], axis=1))
-    if n < 4 or 2 * n >= len(tri):
+    if len(tri) < 12:
         return
-    caps = tri[-2*n:].reshape(2, n, 3, 3)
-    for cap in caps:
-        if not np.all(cap[:, 0] == cap[0, 0]) or not np.allclose(cap[:, 1].mean(0), cap[0, 0]):
+    for faces in (tri, tri[:, ::-1]):
+        first = faces[:, 0]
+        breaks = np.r_[0, np.flatnonzero(np.any(np.diff(first, axis=0), axis=1)) + 1, len(first)]
+        sizes = np.diff(breaks)
+        start = 0
+        for k in np.flatnonzero((sizes[:-1] >= 3) & (sizes[:-1] == sizes[1:])):
+            n, end = sizes[k], breaks[k]
+            if end <= start or (end - start) % (2*n):
+                continue
+            caps = faces[end:end+2*n].reshape(2, n, 3, 3)
+            centres = caps[:, 0, 0]
+            if not np.allclose(caps[:, :, 1].mean(1), centres, atol=1e-6):
+                continue
+            rings = first[start:end].reshape(-1, 2, n, 3)
+            if not np.allclose(rings[:, 0], rings[:, 1]):
+                continue
+            path = np.vstack((rings[:, 0].mean(1), centres[1]))
+            yield path, float(np.linalg.norm(caps[0, 0, 1] - centres[0]))
+            start = end + 2*n
+        if start:
             return
-    return [(c[0, 0], np.linalg.norm(c[0, 1] - c[0, 0])) for c in caps]
 
 
-def _access(a, parts):
-    ladder = a.name == "LADDER"
+class _World:
+    def __init__(self, parts):
+        self.parts = parts
+        self.lo = np.array([a.lo for a in parts]).T.copy()
+        self.hi = np.array([a.hi for a in parts]).T.copy()
+
+    def around(self, point, margin):
+        x, y, z = point
+        ok = ((self.lo[0] <= x + margin) & (self.hi[0] >= x - margin)
+              & (self.lo[1] <= y + margin) & (self.hi[1] >= y - margin)
+              & (self.lo[2] <= z + margin) & (self.hi[2] >= z - margin))
+        return [self.parts[i] for i in np.flatnonzero(ok)]
+
+    def seen(self, fault):
+        """Sight lines from 3 m to the fault, ignoring the highlighted pieces."""
+        nearby = [a for a in self.around(fault.point, 3) if a.i not in fault.parts]
+        return any(not any(a.tree.ray_cast(fault.point, d, 3)[0] is not None for a in nearby)
+                   for d in (*_AXES, -_AXES[0], -_AXES[1], -_AXES[2]))
+
+
+def _access(a, world):
+    ladder = "LADDER" in a.words
     k = np.argmin(a.size[:2])
     point = a.mid.copy()
     point[2] = a.hi[2] if ladder else a.lo[2]
@@ -152,7 +210,7 @@ def _access(a, parts):
         above = point.copy()
         above[k] += sign * (a.size[k] / 2 + .12)
         above[2] += .35 if ladder else .1
-        for b in parts:
+        for b in world.around(above, .75):
             if b is a or np.any(above[:2] < b.lo[:2]) or np.any(above[:2] > b.hi[:2]):
                 continue
             hit, normal, _, _ = b.tree.ray_cast(above, (0, 0, -1), .75 if ladder else .4)
@@ -161,26 +219,48 @@ def _access(a, parts):
     return _fault("short ladder" if ladder else "no floor", (a,), point)
 
 
-def _loose(a, parts, ground):
-    if a.name in ("DOOR", "CAB DOOR", "LADDER") and a.size[2] > .8:
-        fault = _access(a, parts)
+def _loose(a, world, ground, detailed):
+    if a.name in ("DOOR", "LADDER", "LADDER SIDE", "DOOR LEAF") and a.size[2] > .8 and min(a.size[:2]) < .6:
+        fault = _access(a, world)
         if fault:
             yield fault
         return
-    if _LINE.search(a.name):
-        ends = _ends(a.p)
-        if ends:
-            for pt, radius in ends:
-                if pt[2] > ground + radius and not any(b.touches(pt, radius + .015) for b in a.near):
-                    yield _fault("loose end", (a,), pt)
+    if _LINE.search(a.name) and "EXHAUST" not in a.words:
+        lines = list(tubes(a.p))
+        if lines:
+            for path, radius in lines:
+                for pt in path[[0, -1]]:
+                    if pt[2] <= ground + radius:
+                        continue
+                    if any(b.touches(pt, radius + .025) for b in a.near):
+                        continue
+                    # A free handrail can overhang the last post a little.
+                    margin = .28 if "RAIL" in a.words else radius + .025
+                    if any(other is not path and np.linalg.norm(other - pt, axis=1).min() <= margin + r
+                           for other, r in lines):
+                        continue
+                    if "RAIL" in a.words and any(b is not a and b.touches(pt, margin) for b in world.around(pt, margin)):
+                        continue
+                    gap, nearest = .5, None
+                    for b in world.around(pt, gap):
+                        if b is a:
+                            continue
+                        _, _, _, dist = b.tree.find_nearest(pt, gap)
+                        if dist is not None and dist < gap:
+                            gap, nearest = dist, b
+                    if gap > margin:
+                        yield _fault("loose end", (a, nearest) if nearest else (a,), pt,
+                                     gap - radius, detail="to nearest face, less line radius" if nearest else "at least")
             return
     if a.lo[2] <= ground + .02 or a.size.max() < .15:
         return
-    if not a.near:
+    if not a.near or (not detailed or a.words & {"FOOT", "STAND", "LEG", "BASE"}) and not any(
+            b.tree.overlap(a.tree) or any(b.touches(pt, .02) for pt in a.p.V[::max(1, len(a.p.V)//32)])
+            for b in a.near):
         yield _fault("unsupported", (a,), a.mid)
 
 
-def inspect(parts, *, allowed=None, ground=0.):
+def inspect(parts, *, allowed=None, ground=0., detailed=False):
     """One state. allowed maps an unordered pair of maker names to a reason."""
     ignore = set()
     for names, reason in (allowed or {}).items():
@@ -192,10 +272,70 @@ def inspect(parts, *, allowed=None, ground=0.):
         return []
     out = []
     for a, b in _pairs(placed, .04):
-        if frozenset((a.p.name, b.p.name)) not in ignore:
+        if (not detailed or _candidate(a, b)) and frozenset((a.p.name, b.p.name)) not in ignore:
             f = _overlap(a, b)
             if f:
                 out.append(f)
+    world = _World(placed)
     for a in placed:
-        out.extend(_loose(a, placed, ground))
-    return sorted(out, key=Fault.rank)
+        out.extend(_loose(a, world, ground, detailed))
+    return sorted((replace(f, visible=world.seen(f)) for f in out), key=Fault.rank)
+
+
+def poses(limits):
+    """Five stations per independent control and the complete two-control grids."""
+    values = {k: np.linspace(lo, hi, 5).tolist() for k, (lo, hi) in limits.items() if lo != hi}
+    for k, xs in values.items():
+        for x in xs:
+            yield {k: x}
+    for a, b in itertools.combinations(values, 2):
+        for x, y in itertools.product(values[a], values[b]):
+            yield {a: x, b: y}
+
+
+def joints(model, steering=30):
+    """Boat Moves and vehicle Doors. One steering control for the steered axles."""
+    from .boats.model import Move
+    moves = dict(getattr(model, "moves", {}))
+    for name, d in getattr(model, "doors", {}).items():
+        if isinstance(d, dict):  # machine nodes are positioned by its Rig
+            continue
+        if d.how == "slide":
+            moves[name] = Move(d.pivot, d.far, "slide", 0, 1, d.on)
+        else:
+            moves[name] = Move(d.pivot, _AXES["xyz".index(d.how)], "turn", 0, d.far, d.on)
+    for axle in getattr(model, "axles", []):
+        if axle.steered:
+            for side, name in axle.wheels.items():
+                moves.setdefault(name, Move((axle.x, axle.y if side == "L" else -axle.y, axle.r),
+                                             lo=-steering, hi=steering, title="steering"))
+    return moves
+
+
+def control(name, move):
+    return "steering" if move.title == "steering" else name
+
+
+def posed(parts, moves, values):
+    """Apply local travel, including ancestors, to a copy of the affected parts."""
+    from .clash import rotation_about
+    motions = {}
+
+    def matrix(name):
+        if name not in moves:
+            return np.eye(4)
+        if name not in motions:
+            m = moves[name]
+            v = values.get(control(name, m), 0.)
+            axis = np.asarray(m.axis)
+            if m.how == "slide":
+                local = np.eye(4)
+                local[:3, 3] = axis * v
+            else:
+                local = rotation_about(np.array(m.at), axis / np.linalg.norm(axis), math.radians(v))
+            motions[name] = matrix(m.on) @ local
+        return motions[name]
+
+    for name in moves:
+        matrix(name)
+    return [p.moved(motions[p.node][:3, :3], motions[p.node][:3, 3]) if p.node in motions else p for p in parts]
