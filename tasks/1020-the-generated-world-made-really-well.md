@@ -59,3 +59,14 @@ A place on the earth gives: driving side, road markings, sign family, lamp and p
 ---
 
 ## Reports
+
+### 1020c – The land between · 30 Dec 2026
+
+**Core ready for the lead** on `task/1020c-the-land-between`, from 0863c `f3de48ce5` with the brief from main. [Land API](1020/LAND-API.md) covers the two inputs, editable records and missing pieces. Only this branch was pushed. No queue entry.
+
+- The planner reads the original map alongside the made place. It plans seasonal fields and shared boundaries, grazing land, fruit and vine rows, woods, heath, banks, park and play areas, sports grounds, allotments, cemetery plots, parking and school yards. It flags inferred gaps and distinguishes mapped crops and bearings from guesses. Changes and deletions are reapplied by id.
+- Existing assets only. The wanted list gives sizes and uses for troughs, benches, swings, goals, hoops, nets, grave markers, crops and vines. Ground paints stand in for crops and low shrubs for vines. No new shapes, looks or project fields.
+- **284 distinct tests passed locally** across `test_place_land` (29), `test_map_to_pieces` (93), `test_nasty_maps`, `test_make_place` and `test_place_parts` (162 together). The planner ran on all ten nasty maps without changing saved data. Checked edits, slopes, holes, plant and paint ids, fence, marking and parking settings. The six invented places produced 365, 1, 61, 43, 38 and 279 records in village, port, industrial, river, coast and farmland order. Local checks of test groups, functions, compatibility, counts, task list and stamps passed.
+- **1 km² town on four Linux cores** with 1,150 buildings and 71 roads. One `real_place.make` took 35.17 s. Adding the median of three paired runs of 1020b `f469757b6` and 1020c `f5237e7b1` gave 40.54 s, **1.153×** against the 1.2× limit. Used the same parsed map, NL, 1020d `332b755fc` available, other tests running. This town had 2,882 street pieces and just one land mask. The farmland plan alone took 1.26 s. Core timings exclude drawing.
+- **Open for the lead.** 1015a still awaits approval on main (`ffa97c41b`). The shared maker lines, **Land in detail** tick, app checks, guide and What's new follow that dependency. One `[full run]` requested on `f5237e7b1`. Its verdict is unverified here because the Cloud environment permits Git transport only and no workflow reader is available.
+- Second AI, Codex (GPT-6). The brief specifies GPT-6.3 Astra · High. The exact picker label and effort were unavailable to verify. High was appropriate for the geometry and repeatability checks. No subagents.
