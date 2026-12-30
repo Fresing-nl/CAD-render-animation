@@ -1,8 +1,30 @@
-**1011d · Roads and rails · 30 Dec 2026 · first merge check, review in progress**  
-Hold the combined sign-off until the geometry checks below are in.  
-1006b is already on main in 0.2.734. Keep it there.  
-Take 0904c before 0989 as queued in `tasks/TRAIN.md:15,24`.  
-0629f goes last and still needs the owner's picture approval and its full run.
+**1011d · Roads and rails · 30 Dec 2026 · faults, hold the combined sign-off.**  
+1006b landed in 0.2.734. Keep it and follow up on lorries placed under bridges.  
+0904c goes first in the queue. Require a joint rail and road check before relying on mixed scenes.  
+0989 can follow 0904c with the guide resolution below.  
+0629f goes last. Hold for pier and headroom checks, the owner's picture approval and the full run.
+
+## Findings
+
+**1. A pier passes through both rails with no warning.** On flat 1 m ground put a GB left-hand Stack at (0, 0), speed 80, 90°, “A railway below”. Add a straight side line from (−107.98, −38.905) to (72.02, −38.905), rail height 0.60 m. The single column of Left turn 1 at station 1045 is centred at (−17.980, −38.905). Its radius is 0.80 m. The rail centres are 0.7524 m either side. All 16 concrete sides survive `rail_ways.clip`, from −12.00 to +15.878 m. Both problem lists are empty. A train would run through concrete.
+
+`core/interchange_layout.py:727–746,800–820` tests only roads in its own layout. `core/road_decks.py:575–582` makes each side one tall face. Neither end is close enough in height for `core/rail_ways.py:93–98` to cut it. Cutting a column away would also leave the span unsupported.
+
+**2. “A railway below” promises 7.4 m but leaves 7.0 m.** On flat 1 m ground draw a GB motorway east from (−1270, 0) to (1270, 0). Place a Diamond at (0, 0), 80 km/h, default height, “A railway below”. Lay a side line parallel to the motorway from (−300, 18) to (300, 18) with rail tops at 0.60 m. At x = 0.1 and y = 18 ± 0.752425, rays on both drawn rails give 0.60107 m and the underside 7.600 m. Only 6.999 m for the overhead line. No interchange or rail warning.
+
+`blender/ops_maker_roads.py:641–643` quotes 7.4 m. `core/road_interchange.py:157–160,1191–1193` compares the layout allowance with the rule without measuring from the rails. This is an existing road deck over a track, independent of making new railway bridges.
+
+**3. Lorries on a bridge appear across the motorway underneath.** In the Diamond scene, before adding tracks, name the motorway A1. Draw ordinary road B north from (1050, −470) to (1050, 470) over it. Many at once → Along a road → B, trucks only, gap 30 m, draw 5. Take the planned truck nearest y = 0 through the same placement call as the set. Blender puts its front axle reference at (1051.75, −7.7103, 0.0050), heading south on the lower east–west carriageway. The selected lane is at 6.86125 m. A lorry appears across live traffic, 6.86 m too low.
+
+`blender/vehicle_sets.py:286–290,404–417,81–88,57–64` passes only XY and starts at terrain height for Road. The 0.4 m wheel search cannot reach the deck. Choosing the highest surface everywhere would put traffic from underneath on top.
+
+## Fix rows so far
+
+| Finding | Chat | Change | Files | Size |
+| --- | --- | --- | --- | --- |
+| 1 | 0629f with 0904c | Reserve space for tracks when placing piers. Check again after rail edits and flag an impossible span. | `interchange_layout.py`, `road_interchange.py`, `maker_rails.py` | L |
+| 2 | 0629f | Check the lowest concrete above each rail against its actual top. Name the shortfall at that span. | `road_interchange.py`, `road_decks.py`, `rail_ways.py` | M |
+| 3 | 1006b follow-up | Carry road identity and station to placement and start on that lane's surface. Test both levels at one XY. | `vehicle_sets.py`, `vehicles/many.py` | M |
 
 ## Merge notes
 
