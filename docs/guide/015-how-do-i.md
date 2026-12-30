@@ -208,10 +208,12 @@ plan](#lifting), [Equipment](#lifting-place), [Load](#lifting-load), [Plan and d
 #### How do I update the model to a new CAD revision and keep my work?
 
 1. In **1 Import**, click **Update to new revision…** under the model's name and pick the new STEP file.
-2. Wait for the report: only the changed parts are read again.
-3. Your joints, looks, labels, saved scenes and animations stay. The report lists parts that are **New** or
+2. If the window **What the update would lose** opens: pick which new part each old one is now, then **Update** (or
+   **Cancel**: nothing changes).
+3. Wait for the report: only the changed parts are read again.
+4. Your joints, looks, labels, saved scenes and animations stay. The report lists parts that are **New** or
    **Missing**.
-4. **Select new parts** selects the new ones, so you can give them a material.
+5. **Select new parts** selects the new ones, so you can give them a material.
 
 More: [Update to a new revision](#update-model).
 

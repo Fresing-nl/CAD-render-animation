@@ -2321,13 +2321,13 @@
     "full"
    ],
    "requires": [],
-   "what": "A plain crawler crane at 1 : 150: the window's words, then Make in a program of its own – every piece closed and read back, it slews, lifts and bends with room on its whole way, the hook on a thread, 3MF, STL and the picture sheet written; a new set takes the place of the last one, and leaves it whole while a file of it is open",
+   "what": "A plain crawler crane at 1 : 150: the window's words, the joints tried before Make, then Make in a program of its own – every piece closed and read back, it slews, lifts and bends with room on its whole way, the hook on a thread, 3MF, STL and the picture sheet written; a new set takes the place of the last one, and leaves it whole while a file of it is open",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "view_print_model",
-   "code": "545750ea5644577b"
+   "code": "74d61c9ecd4ab698"
   },
   {
    "id": "motion.lead_motion",
@@ -2784,6 +2784,22 @@
    "limit": 0.0,
    "fn": "model_update_keeps",
    "code": "ff1a8664587e38bd"
+  },
+  {
+   "id": "model.update_look",
+   "title": "Model update says first what would be lost, and finds what moved with new names",
+   "since": "0.2.737",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "An invented machine: a unit that moved and whose parts have new names keeps its hidden cover, two equal clamps are asked about, not guessed, and the picked one keeps its joint; the look before changes nothing",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "model_update_look",
+   "code": "2985d4e92a6378d4"
   },
   {
    "id": "model.update_safe",
@@ -3664,6 +3680,22 @@
    "limit": 0.0,
    "fn": "scene_float_hits",
    "code": "b987e4cc75d921f8"
+  },
+  {
+   "id": "scene.drive_ship",
+   "title": "A ship sails the way she is driven, her propellers and wake follow",
+   "since": "0.2.737",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A workboat (test model) sails a line in a bend with a Drive step: Build of the film; she keeps within 0.8 m of the drive, both stern propellers turn, the wake is made for her speed. Then made keys drive her and everything goes back. One small picture (processor, draft): judge a curved white trail behind the boat",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_drive_ship",
+   "code": "ba607074a5939800"
   },
   {
    "id": "scene.wake",
@@ -6814,6 +6846,22 @@
    "code": "977e92bb08bc3782"
   },
   {
+   "id": "scene.rail_tracks",
+   "title": "Railway tracks: a main line, a yard, a street across, one more point dragged",
+   "since": "0.2.737",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor > 10 Railway tracks through its own functions, beside the test crane on its terrain: two tracks of a main line, a yard of four, a street that gives way; a bend put into the line and dragged (the time); saved and opened again; rendered small (processor, draft): judge the rails and turnouts, no ground over the sleepers, the street stopping at the stones",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_rail_tracks",
+   "code": "8ddc7b56eeb0baeb"
+  },
+  {
    "id": "app.client_pin",
    "title": "Client view with a PIN: set, a wrong PIN stays locked, the right PIN leaves, none after leaving",
    "since": "0.2.585",
@@ -8894,6 +8942,7 @@
   "model_two_copies",
   "model_update",
   "model_update_keeps",
+  "model_update_look",
   "model_update_safe",
   "motion_apart_on_the_way",
   "motion_cable_lift",
@@ -9003,6 +9052,7 @@
   "scene_blur",
   "scene_camera_names",
   "scene_car_parks",
+  "scene_drive_ship",
   "scene_float",
   "scene_float_hits",
   "scene_format_fit",
@@ -9014,6 +9064,7 @@
   "scene_ocean_types",
   "scene_outdoor_look",
   "scene_props",
+  "scene_rail_tracks",
   "scene_render_view",
   "scene_render_view_window",
   "scene_sales",
@@ -9289,6 +9340,7 @@
    "motion.apart_on_the_way",
    "model.update",
    "model.update_keeps",
+   "model.update_look",
    "model.update_safe",
    "model.two_copies",
    "project.reopen",
@@ -9344,6 +9396,7 @@
    "scene.vessel_work",
    "scene.float",
    "scene.float_hits",
+   "scene.drive_ship",
    "scene.wake",
    "scene.hall",
    "scene.bg_workshop",
@@ -9534,6 +9587,7 @@
    "scene.road_interchange",
    "scene.beach_waves",
    "scene.car_parks",
+   "scene.rail_tracks",
    "app.client_pin",
    "lifting.sling_table",
    "lifting.steel_table",
@@ -9952,6 +10006,7 @@
     "motion.apart_on_the_way",
     "model.update",
     "model.update_keeps",
+    "model.update_look",
     "model.update_safe",
     "model.two_copies",
     "project.reopen",
@@ -10007,6 +10062,7 @@
     "scene.vessel_work",
     "scene.float",
     "scene.float_hits",
+    "scene.drive_ship",
     "scene.wake",
     "scene.hall",
     "scene.bg_workshop",
@@ -10197,6 +10253,7 @@
     "scene.road_interchange",
     "scene.beach_waves",
     "scene.car_parks",
+    "scene.rail_tracks",
     "app.client_pin",
     "lifting.sling_table",
     "lifting.steel_table",
@@ -10328,6 +10385,7 @@
     "tour.outdoor_beach",
     "tour.beach_waves",
     "tour.car_parks",
+    "tour.rail_tracks",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
     "tour.maker_sawtooth",
@@ -10508,9 +10566,11 @@
     "tour.soil",
     "tour.drive_device",
     "tour.soil_hand",
+    "tour.drive_ship",
     "tour.ground_cut",
     "tour.soil_look",
     "tour.test_drive",
+    "tour.drive_ship_live",
     "tour.deep_slot",
     "tour.remove",
     "tour.copy",
@@ -10803,6 +10863,7 @@
    "motion.apart_on_the_way",
    "model.update",
    "model.update_keeps",
+   "model.update_look",
    "model.update_safe",
    "model.two_copies",
    "project.reopen",
@@ -10858,6 +10919,7 @@
    "scene.vessel_work",
    "scene.float",
    "scene.float_hits",
+   "scene.drive_ship",
    "scene.wake",
    "scene.hall",
    "scene.bg_workshop",
@@ -11048,6 +11110,7 @@
    "scene.road_interchange",
    "scene.beach_waves",
    "scene.car_parks",
+   "scene.rail_tracks",
    "app.client_pin",
    "lifting.sling_table",
    "lifting.steel_table",
