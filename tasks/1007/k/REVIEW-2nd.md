@@ -4,6 +4,14 @@ Second AI · 30 Dec 2026 · faults, follow-up needed. Combined scene checks in p
 
 ## Faults
 
+### A. A harbour ship loses the water that just came aboard
+
+Use the 217 m Heavy transport ship on a flat 520 × 340 m terrain, grid 2 m, bed −20 m. Detailed North Sea at 0, Beaufort 2, no current. On the waves and automatic dip zero. Tick **Moves the water** on the ship. Sink 6.293 m in 5 s, wait 5 s, come up in 4 s at 25 fps. Build, prepare the water and go to 225. No warnings, a green check for the hull moving the sea, one window. The order was Horizon → Waves → Flood 1 → Moves.
+
+The deck was at −3 m. All 38,139 sea vertices in the middle 40 × 20 m had full front coverage (`fr_fl.y`), yet lay **18.834 to 19.292 m below the plates**, median 19.110 m below. That puts the surface even below the bed. The ship is being shown with dry space where water has already arrived.
+
+`blender/ship_flood.py:313–354` finishes the front. `blender/moving_water.py:1119–1133` and `core/moving_water_hulls.py:578–592` still lower covered columns under a hull. `blender/wading.py:139–154,168–174,339–344` insists on going last and adds that offset to the finished deck. The corrected sea-level datum alone cannot arbitrate between these two cuts.
+
 ### 1. The fourth sinking leaves a dry hole in the sea
 
 Put down **Heavy transport ship** in Detailed Sea, Beaufort 2, no current, On the waves and automatic dip zero. At 25 fps repeat these Big ship steps four times, starting at 0, 18, 36 and 54 s. Sink to 6.293 m in 6 s, hold for 4 s, return to 0 in 6 s. Build. I got 1,776 frames, **no warnings**. At 9 s into each cycle the deck was 3.000 m below still water. Count the evaluated sea vertices in the middle 40 × 20 m in ship coordinates.
@@ -63,3 +71,6 @@ Local Blender 5.2.3 LTS (bpy, Linux CPU). Paths below start in `fresing_render/`
 - **The border is one decision for the entire take.** `blender/moving_water_hulls.py:402–437`, `core/moving_water_hulls.py:620–628`. Maximum half-second horizontal speed above 1.5 m/s rules out harbour water even during a long stop. Otherwise median depth up to 3 draughts or nearest dry ground within max(length, 10 m) admits it for the whole way. Vertical sinking alone never trips the speed limit. A tick, a saved ring name and a rendered bow wave are three different things.
 
 - **Detailed at 25 kn.** In that same quarter-scale scene switch to Detailed, camera at (−14, −7, 11) looking at (0, 0, 1). The 60,403 sea vertices matched exactly after 25 → 35 → 25, undo twice, redo twice and reopen. Eleven objects marked for 0864a. The 200 × 128, two-sample CPU Cycles pictures at 25 before and after reopening matched at every RGB pixel.
+
+- **Float-on by itself.** Use `blender/ship_example.py:60–75` with sea on, four tugs. Both Builds gave 1,571 frames without warnings. Frames 145 → 146 → 147 → 180 → 300 → 500 → 180, second Build, undo, redo and reopen all returned the same 55,825 vertex coordinates at 180. Undoing the first Build removed Flood 1 and its material node. The picture after reopening matched every RGB pixel. One Flood 1 then Water's edge. The 43 parts with ship wetness and the five with edge wetness (four tug bodies and the pontoon hull) were disjoint. See `blender/ship_water.py:417–424`, `ship_looks.py:45–67`, `water_edge.py:342–365`.
+- **Missing data control.** Remove only “Flood, deck” from a disposable copy of 1 after opening, call surroundings.ensure and render 1,126 directly. Horizon and Waves remained, the flood node disappeared and Cycles still finished (`blender/ship_flood.py:38–47,125–140`). This was forced damage. The normal animation queue rebuilds, so this alone does not demonstrate a broken queued video.
