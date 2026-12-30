@@ -368,7 +368,7 @@ def _holes(v):
     return ((x0, x1, y0, y1, -14.0, .2),)
 
 
-MODULE = Deck("drill", "Drill floor, tower and pipes", _make, asks=("bed", "wide", "tall", "afloat"), weight=0, least=40, centred=True, whole=True, ships=(80, 200), fine=3.0, normal=3.7, size=lambda v: (v.bed, min(v.wide, 64.0), v.floor + v.derrick + 6), rooms=_rooms, holes=_holes, floor=lambda v: None,
+MODULE = Deck("drill", "Drill floor, tower and pipes", _make, asks=("bed", "wide", "tall", "afloat"), weight=0, least=40, centred=True, whole=True, ships=(80, 200), fine=3.0, normal=4.1, size=lambda v: (v.bed, min(v.wide, 64.0), v.floor + v.derrick + 6), rooms=_rooms, holes=_holes, floor=lambda v: None,
               mass=lambda v: 34.0 * v.derrick + .75 * v.bed * min(v.wide, 64.0) + 900, high=lambda v: 9.0,
               fields=(Number("floor", "Height of the drill floor", 6, 14, .5, "m", True, G), Number("derrick", "Height of the tower on it", 32, 70, 1, "m", True, G), Field("paint", "Colour of the tower", (Option("white", "White, red at the top"), Option("crane", "As the cranes")), True, G), Field("pipes", "Pipes on board", (Option("full", "Racks full"), Option("half", "Half of them"), Option("empty", "None")), True, G),
                       Field("riser", "Great pipes for the way to the sea bed behind the tower", (Option("yes", "Yes"), Option("no", "No, more casing")), True, G), Field("down", "Pipe down to the sea bed", (Option("auto", "When she is sunk to work"), Option("yes", "In place"), Option("no", "Not in place")), True, G)),

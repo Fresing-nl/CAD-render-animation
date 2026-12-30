@@ -47,7 +47,7 @@ def console(x, y0, y1, z, screens=None) -> list:
         out.append(q)
         if not PL.plain():
             out += [_slope(x - .90, z + .875, a, y - .22, y + .22, .20, "gear", "KEYBOARD", .012), _slope(x - .60, z + .945, a, y - .20, y + .02, .16, DISPLAY, "SCREEN", .018)]
-            out += [PL.cyl("KNOB", "steel", (x - .56 + .07 * k, y + .10, z + .955 + .017 * k), (x - .57 + .07 * k, y + .10, z + .985 + .017 * k), .014, 6) for k in range(3)]
+            out += [PL.cyl("KNOB", "steel", (x - .56 + .07 * k, y + .10, z + .955 + .017 * k), (x - .57 + .07 * k, y + .10, z + .985 + .017 * k), .014, 4) for k in range(3)]
     return out
 
 

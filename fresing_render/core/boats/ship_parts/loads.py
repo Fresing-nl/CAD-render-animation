@@ -132,7 +132,7 @@ def _block(v):
     for x in X:
         for y in Y:
             if abs(x) > l / 2 - 1 or abs(y) > w / 2 - 1:
-                parts.append(K.slab("COLUMN", "yellow", x - .4, x + .4, y - .4, y + .4, 1.2, h, 0))
+                parts.append(K.slab("COLUMN", "yellow", x - .4, x + .4, y - .4, y + .4, 1.2, h - .25, 0))
     if not K.light():
         for a, c in zip(z, z[1:]):
             for y in (Y[0], Y[-1]):

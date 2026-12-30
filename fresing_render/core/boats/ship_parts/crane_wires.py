@@ -22,7 +22,7 @@ def xz(q) -> tuple:
 def slab_at(name, mat, c, d, along, thick, deep, y, node, r=.02):
     """A plate standing in the plane of the wheels: its middle c (x, z), ``along`` long in direction d, ``deep`` the other way, ``thick`` in y."""
     d = E(d, float) / np.linalg.norm(d)
-    q = PL.slab(name, mat, -along / 2, along / 2, -thick / 2, thick / 2, -deep / 2, deep / 2, 0 if PL.plain() else r)
+    q = PL.slab(name, mat, -along / 2, along / 2, -thick / 2, thick / 2, -deep / 2, deep / 2, 0 if PL.plain() or node == BOOM else r)
     return q.moved(E([[d[0], 0, -d[1]], [0, 1.0, 0], [d[1], 0, d[0]]]), (c[0], y, c[1]), node=node)
 
 
@@ -39,7 +39,7 @@ def hooks(at, r, ys, k, prongs, node, mat="yellow", rope=.055, half=.17) -> list
         out.append(PL.slab("CRANE HOOK BLOCK", mat, x - .8 * r, x + .8 * r, y0, y1, z - .8 * r, z + .8 * r, 0, node))
     else:
         for y in ys:
-            out += RV.wheel("CRANE BLOCK SHEAVE", W(at, r, 1, y), half, rope, node)
+            out += RV.wheel("CRANE BLOCK SHEAVE", W(at, r, 1, y), half, rope, node, pack=True)
         for y in (y0, y1):                                             # the cheeks: plates with cut corners, their edge doubled, a pin's nut on each
             q = [(-.55 * r, 1.22 * r), (.55 * r, 1.22 * r), (1.12 * r, .55 * r), (1.12 * r, -.7 * r), (.62 * r, -1.55 * r), (-.62 * r, -1.55 * r), (-1.12 * r, -.7 * r), (-1.12 * r, .55 * r)]
             t = .09 * k
@@ -52,7 +52,7 @@ def hooks(at, r, ys, k, prongs, node, mat="yellow", rope=.055, half=.17) -> list
             out.append(PL.cyl("CRANE PIN", "winch", (x, y, z), (x, y + s * .16 * k, z), .24 * r, 12, node))
             if not PL.plain():
                 out += [PL.cyl("BOLT", "winch", (x + a, y, z + b), (x + a, y + s * .09 * k, z + b), .05 * k, 6, node) for a, b in ((-.45 * r, 1.05 * r), (.45 * r, 1.05 * r), (-.95 * r, -.6 * r), (.95 * r, -.6 * r))]
-                out += [slab_at("CRANE KEEPER", mat, (x + e * 1.10 * r, z + .25 * r), (0, 1.0), .10 * k, y1 - y0, .06 * k, ym, node) for e in (-1, 1)]       # bars that keep the rope in its groove
+                out += [slab_at("CRANE KEEPER", mat, (x + e * 1.10 * r, z + .25 * r), (0, 1.0), .10 * k, y1 - y0, .06 * k, ym, node, 0) for e in (-1, 1)]       # bars that keep the rope in its groove
         if not PL.plain():                                             # stripes on the cheeks
             out += [slab_at("BLOCK STRIPE", "black", (x + a, z - 1.05 * r), (.6, .8), .9 * r, .012, .16 * r, y, node, 0) for y in (y0 - .045 * k - .008, y1 + .045 * k + .008) for a in (-.35 * r, .05 * r, .45 * r)]
     zc = z - 1.42 * r - .25 * k
@@ -60,7 +60,7 @@ def hooks(at, r, ys, k, prongs, node, mat="yellow", rope=.055, half=.17) -> list
     c = E([x, ym, zc - .40 * k])
     out += [PL.cyl("CRANE SWIVEL", "winch", c, c - [0, 0, .22 * k], .52 * k, 20, node), PL.cyl("CRANE SWIVEL", "steel", c - [0, 0, .20 * k], c - [0, 0, .75 * k], .30 * k, 16, node)]
     c = c - [0, 0, 1.55 * k]
-    P = np.linspace(0, 3.55, 5 if light else 13)
+    P = np.linspace(0, 3.55, 5 if light else 8 if PL.plain() else 13)
     for i in range(prongs):
         for m in (1, -1) if prongs > 1 else (1,):
             g = math.pi / 2 * i
@@ -181,9 +181,9 @@ def great(p) -> tuple:
         out += RV.lay("CRANE WIRE", w1, n, min(50.0, turn), big, SLEW)
         out += RV.purchase("CRANE STAY WIRE", p.fan_a, p.fan_b, [s * y for y in fa], [s * y for y in fb], .0475 * k ** .5, (N["ra"], N["way"], N["rb"]), 65.0, 2 if light else 0)
         for y in fa[:5] if not light else (fa[2],):
-            out += RV.wheel("CRANE SHEAVE", W(p.fan_a.c, p.fan_a.r, 1, s * y), .12 * k, .0475 * k ** .5, SLEW)
+            out += RV.wheel("CRANE SHEAVE", W(p.fan_a.c, p.fan_a.r, 1, s * y), .12 * k, .0475 * k ** .5, SLEW, pack=True)
         for y in fb if not light else (fb[2],):
-            out += RV.wheel("CRANE SHEAVE", W(p.fan_b.c, p.fan_b.r, 1, s * y), .12 * k, .0475 * k ** .5, BOOM)
+            out += RV.wheel("CRANE SHEAVE", W(p.fan_b.c, p.fan_b.r, 1, s * y), .12 * k, .0475 * k ** .5, BOOM, pack=True)
         ax, az = p.fan_a.c
         z0 = p.top[2] + .7 * k
         for y in (1.55 * k, 3.48 * k):                                 # plates that carry the packs, their axles
@@ -215,7 +215,7 @@ def great(p) -> tuple:
         for w, u in ((g, None), (h, .17)):
             out += RV.wheel("CRANE SHEAVE", w, .12 * k, rope, SLEW if u is None else BOOM)
         for w in way[1:4]:
-            out += RV.wheel("CRANE ROLLER", w, .13 * k, rope, BOOM, "steel")
+            out += RV.wheel("CRANE ROLLER", w, .13 * k, rope, BOOM, "steel", pack=True)
         for w in way[4:-1]:
             out += RV.wheel("CRANE SHEAVE", w, .13 * k, rope, BOOM)
     if not light:
@@ -227,17 +227,17 @@ def great(p) -> tuple:
     aux = fall(out, moves, "crane_aux", p.aux_at, .75 * k, .65 * k, *aux_y, thin, p.drop[1] + 1.0 * k, 40, "Crane: second hook", 2.1 * k, 30, lies=p.lies)
     for s in (-1, 1):
         for y in ya[:7] if not light else (ya[3],):
-            out += RV.wheel("CRANE SHEAVE", W(p.main_at, 1.2 * k, 1, s * y), .16 * k, big, BOOM)
+            out += RV.wheel("CRANE SHEAVE", W(p.main_at, 1.2 * k, 1, s * y), .16 * k, big, BOOM, pack=True)
         out += hooks((p.main_at[0], p.main_at[1] - p.drop[0] - 1.5 * k), 1.05 * k, [s * y for y in (yb if not light else yb[2:5])], 1.3 * k, 2, main, rope=big, half=.16 * k)
     for y in aux_y[0][:4] if not light else (0.0,):
-        out += RV.wheel("CRANE SHEAVE", W(p.aux_at, .75 * k, 1, y), .11 * k, thin, BOOM)
+        out += RV.wheel("CRANE SHEAVE", W(p.aux_at, .75 * k, 1, y), .11 * k, thin, BOOM, pack=True)
     out += hooks((p.aux_at[0], p.aux_at[1] - p.drop[1] - 1.0 * k), .65 * k, aux_y[1] if not light else [0.0], .8 * k, 1, aux, rope=thin, half=.11 * k)
     # the hangers of both: plates down from the lower chords, an axle through them
     dq = xz(p.q)
-    for at, u, ys, wide, t in ((p.main_at, p.MAIN, (-4.33 * k, -.62 * k, .62 * k, 4.33 * k), 2.0 * k, .16 * k), (p.aux_at, p.AUX, (-.72 * k, 1.0 * k), 1.2 * k, .12 * k)):
+    for at, u, ys, wide, t, paint in ((p.main_at, p.MAIN, (-4.33 * k, -.62 * k, .62 * k, 4.33 * k), 2.0 * k, .16 * k, "crane"), (p.aux_at, p.AUX, (-.72 * k, 1.0 * k), 1.2 * k, .12 * k, "yellow")):
         top = E(xz(p.at(u, 0, -p.deep(u) / 2 + .25 * k)))
         low = E(at) - E(dq) * .35 * k
-        out += [slab_at("CRANE HANGER", "crane", (top + low) / 2, dq, float(np.linalg.norm(top - low)), t, wide, y, BOOM) for y in ys]
+        out += [slab_at("CRANE HANGER", paint, (top + low) / 2, dq, float(np.linalg.norm(top - low)), t, wide, y, BOOM) for y in ys]
         out.append(PL.cyl("CRANE AXLE", "steel", (at[0], ys[0] - .15 * k, at[1]), (at[0], ys[-1] + .15 * k, at[1]), .26 * k * (1 if at is p.main_at else .6), 14, BOOM))
         w = max(p.wide(u) + .3 * k, 2 * abs(ys[0]))
         out += [slab_at("CRANE HANGER", "crane", top + E(xz(p.d)) * e * wide * .5, xz(p.d), .45 * k, w, .55 * k, 0, BOOM) for e in (-1, 1)]       # two beams across, from chord to chord
@@ -308,7 +308,7 @@ def small(p) -> tuple:
         if not light:
             out += RV.wheel("CRANE SHEAVE", g, .055 * k, r, SLEW) + RV.wheel("CRANE SHEAVE", h, .055 * k, r, BOOM) + RV.wheel("CRANE SHEAVE", way[-2], .055 * k, r, BOOM)
             for w in way[1:-2]:
-                out += RV.wheel("CRANE ROLLER", w, .05 * k, r, BOOM, "steel")
+                out += RV.wheel("CRANE ROLLER", w, .05 * k, r, BOOM, "steel", pack=True)
     if not light:                                                      # what the wheels turn in
         t = 3.4 / 8.2
         w = (1.45 - .70 * t) * k
@@ -319,7 +319,7 @@ def small(p) -> tuple:
             s = float((E(w.c) - E(xz(p.pin))) @ E(dd)) / p.L
             base = E(xz(p.at(s, 0, p.h(s) / 2)))
             up = float((E(w.c) - base) @ E(dq))
-            out += [slab_at("CRANE ROLLER STAND", "crane", base + E(dq) * (up + .08 * k) / 2, dq, up + .08 * k, .03 * k, .2 * k, y, BOOM) for y in ys]
+            out += [slab_at("CRANE ROLLER STAND", "crane", base + E(dq) * (up + .08 * k) / 2, dq, up + .08 * k, .03 * k, .2 * k, y, BOOM, 0) for y in ys]
             out += [slab_at("CRANE ROLLER BEAM", "crane", base, xz(p.d), .22 * k, p.w(s), .16 * k, 0, BOOM), PL.cyl("CRANE AXLE", "steel", (w.c[0], ys[0] - .05 * k, w.c[1]), (w.c[0], ys[-1] + .05 * k, w.c[1]), .045 * k, 8, BOOM)]
     # under the head: the main hook on six parts, the small one on a single part at the nose
     ya, yb = lanes(-.24 * k, .16 * k, 4), lanes(-.16 * k, .16 * k, 3)
@@ -350,7 +350,7 @@ def _carriers(p, roll, lead, second) -> list:
         s = float((E(w.c) - E(xz(p.pin))) @ E(xz(p.d))) / p.L          # its own place along the boom
         base = E(xz(p.at(s, 0, p.deep(s) / 2)))
         h = float((E(w.c) - base) @ E(dq))
-        out += [slab_at("CRANE ROLLER STAND", "crane", base + E(dq) * (h + .20 * k) / 2, dq, h + .20 * k, .07 * k, .5 * k, y, BOOM) for y in ys]
+        out += [slab_at("CRANE ROLLER STAND", "crane", base + E(dq) * (h + .20 * k) / 2, dq, h + .20 * k, .07 * k, .5 * k, y, BOOM, 0) for y in ys]
         out.append(slab_at("CRANE ROLLER BEAM", "crane", base + E(dq) * .05 * k, xz(p.d), .55 * k, p.wide(s), .42 * k, 0, BOOM))
         out.append(PL.cyl("CRANE AXLE", "steel", (w.c[0], ys[0] - .1 * k, w.c[1]), (w.c[0], ys[-1] + .1 * k, w.c[1]), r * k, 10, BOOM))
     return out

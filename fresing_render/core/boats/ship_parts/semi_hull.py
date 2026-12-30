@@ -282,11 +282,13 @@ def _box_side(f, v, parts, many):
         parts.append(PL.slab("DECK EDGE BAR", "yellow", -b + 1.2, b - 1.2, *sorted((s * (w - .02), s * (w + .10))), top - .34, top - .16, .02))
         timbers = [(k - .32 * run, k + .5 * run) for k, run in zip(f.xs, f.runs)] if v.fenders == "timber" and n.shape == "square" else []
         timbers += [(b[0] - .4, b[1] + .4) for b in v.busy if max(s * b[2], s * b[3]) > w + .2]      # nor under a boat or an arm that goes out over the side there
+        hung = []
         for t in (-.42, .30) if s > 0 else (-.20, .42):                # hoses that hang ready for a supply ship: over the edge, past the gallery, a loop above the water, their ends tied up again
             x = t * n.box
-            x = next((q for q in x + E([0, 2.5, -2.5, 5, -5, 7.5, -7.5, 10, -10, 13, -13]) if x0 + 1.0 < q < x1 - 2.4 and not any(a < q + 1.1 and b > q for a, b in timbers) and not any(abs(q - k[0]) < k[1] / 2 + 1.4 for k in (*B, *_named(f))) and not any(abs(q - k) < 1.6 for k in _climbs(f))), None)
+            x = next((q for q in x + E([0, 2.5, -2.5, 5, -5, 7.5, -7.5, 10, -10, 13, -13, *(e * g for e in np.arange(.5, .5 * n.box, .5) for g in (1, -1))]) if all(abs(q - o) > 4.0 for o in hung) and x0 + 1.0 < q < x1 - 2.4 and not any(a < q + 1.1 and b > q for a, b in timbers) and not any(abs(q - k[0]) < k[1] / 2 + 1.4 for k in (*B, *_named(f))) and not any(abs(q - k) < 1.6 for k in _climbs(f))), None)
             if x is None:
                 continue
+            hung.append(x)
             y, low = w + d + .18, max(2.5, n.wet - f.draught + 3.0)
             for i, (mat, r) in enumerate((("rubber", .10), ("orange", .075), ("rubber", .08))[:1 if PL.plain() else 3]):
                 q, e = x + .32 * i, low + .9 * i
@@ -382,7 +384,7 @@ def _columns(f, v, tree, parts, many):
             xl = x - .62 * flat
             many += _caged(_rungs(xl, s * w, z0 + .3, _levels(f)[0], s * math.pi / 2))
             g = _levels(f)[0]                                          # it comes up through a hatch in the gallery, whose lid leans against the wall
-            parts += [PL.slab("LADDER HATCH", "dark", xl - .42, xl + .42, *sorted((s * (w + .02), s * (w + .82))), z, z + .02, 0) for z in (g + .005, g - .13)] + [PL.slab("LADDER HATCH LID", "yellow", xl - .45, xl + .45, *sorted((s * (w - .02), s * (w + .05))), g + .02, g + .88, .01)]
+            parts += [PL.slab("LADDER HATCH", "dark", xl - .42, xl + .42, *sorted((s * (w + .02), s * (w + .82))), z, z + .02, 0) for z in (g + .005, g - .13)] + [PL.slab("LADDER HATCH LID", "yellow", xl - .45, xl + .45, *sorted((s * (w - .02), s * (w + .05))), g + .02, g + .88, 0)]
             for z in np.arange(z0 + 9.3, z1 - 3, 9.0):
                 parts += S.deck_plate([(xl + .45, s * (w - .02)), (xl + 2.3, s * (w - .02)), (xl + 2.3, s * (w + 1.0)), (xl + .45, s * (w + 1.0))], z, .08, "gear", "yellow", .03)
                 many += K.guard([(xl + .5, s * (w + .95), z), (xl + 2.25, s * (w + .95), z)])
@@ -423,11 +425,11 @@ def _columns(f, v, tree, parts, many):
                 over = [(lip[0] + e * (.40 + rope) * math.cos(a), y, lip[1] - (.40 + rope) * math.sin(a)) for a in (np.linspace(0, bow, 3) if bow > .05 else ())]
                 parts += [PL.tube("ANCHOR WIRE", "wire", [*[(e * n.box / 2 + e * (.02 + (.55 + rope) * math.sin(a)), y, top + (.55 + rope) * math.cos(a)) for a in np.linspace(-.3, 1.45, 3 if PL.plain() else 6)], *over, (xw, y, zc + .6)], rope, 6)]
                 parts += [PL.cyl("ANCHOR SHEAVE", "gear", (lip[0], y - .13, lip[1]), (lip[0], y + .13, lip[1]), .40, 20), PL.cyl("ANCHOR SHEAVE PIN", "winch", (lip[0], y - .30, lip[1]), (lip[0], y + .30, lip[1]), .11, 10)]
-                parts += [PL.slab("ANCHOR SHEAVE FRAME", "rusty", lip[0] - .16, lip[0] + .16, y + q - .04, y + q + .04, lip[1] - .22, z1 + .02, .01) for q in (-.24, .24)]
-                parts += [PL.tube("ANCHOR WIRE", "wire", [(xw, y, zc + .62), *[(xw, y + g * (r + rope) * (1 - math.cos(a)), zc - (r + rope) * math.sin(a)) for a in np.linspace(0, math.pi, 5 if PL.plain() else 11)], (xw, ya, zs - .25)], rope, 6)]
-                parts += [PL.cyl("ANCHOR SHEAVE", "gear", (xw - .13, y + g * (r + rope), zc), (xw + .13, y + g * (r + rope), zc), r, 24), PL.cyl("ANCHOR SHEAVE PIN", "winch", (x - e * .1, y + g * (r + rope), zc), (xw + e * .32, y + g * (r + rope), zc), .16, 12)]
+                parts += [PL.slab("ANCHOR SHEAVE FRAME", "rusty", lip[0] - .16, lip[0] + .16, y + q - .04, y + q + .04, lip[1] - .22, z1 + .02, 0) for q in (-.24, .24)]
+                parts += [PL.tube("ANCHOR WIRE", "wire", [(xw, y, zc + .62), *[(xw, y + g * (r + rope) * (1 - math.cos(a)), zc - (r + rope) * math.sin(a)) for a in np.linspace(0, math.pi, 5 if PL.plain() else 9)], (xw, ya, zs - .25)], rope, 6)]
+                parts += [PL.cyl("ANCHOR SHEAVE", "gear", (xw - .13, y + g * (r + rope), zc), (xw + .13, y + g * (r + rope), zc), r, 20), PL.cyl("ANCHOR SHEAVE PIN", "winch", (x - e * .1, y + g * (r + rope), zc), (xw + e * .32, y + g * (r + rope), zc), .16, 12)]
                 ym = y + g * (r + rope)
-                parts += [PL.slab("ANCHOR SHEAVE FRAME", "rusty", *sorted((xw + e * .20, xw + e * .27)), ym - .32, ym + .32, zc - 1.15, zc + 1.15, .02)] + [PL.slab("ANCHOR SHEAVE FRAME", "rusty", *sorted((x - e * .1, xw + e * .27)), ym - .32, ym + .32, *sorted((zc + q * 1.05, zc + q * 1.15)), .01) for q in (-1, 1)]
+                parts += [PL.slab("ANCHOR SHEAVE FRAME", "rusty", *sorted((xw + e * .20, xw + e * .27)), ym - .32, ym + .32, zc - 1.15, zc + 1.15, 0)] + [PL.slab("ANCHOR SHEAVE FRAME", "rusty", *sorted((x - e * .1, xw + e * .27)), ym - .32, ym + .32, *sorted((zc + q * 1.05, zc + q * 1.15)), 0) for q in (-1, 1)]
                 parts += [PL.tube("ANCHOR SHACKLE", "rusty", [(xw, ya, zs - .32), (xw, ya, zs + .05)], .13, 8)]
                 # the rack: two bars out from the column, the anchor lies on them
                 parts += [PL.tube("ANCHOR RACK", "yellow", [(x - e * .2, ya + q, zb - 3.4), (x + e * (.3 + 2.0 * k), ya + q, zb - 3.4), (x + e * (.3 + 1.2 * k), ya + q, zb + 1.6), (x - e * .2, ya + q, zb + 1.6)], .16, 8) for q in (-1.25 * k, 1.25 * k)] + [PL.tube("ANCHOR RACK", "yellow", [(x + e * (.3 + 2.0 * k), ya - 1.25 * k, zb - 3.4), (x + e * (.3 + 2.0 * k), ya + 1.25 * k, zb - 3.4)], .16, 8)]

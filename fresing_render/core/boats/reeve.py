@@ -71,17 +71,19 @@ def run(name, way, rope, node, mat="wire") -> tuple:
     return out, first, was
 
 
-def wheel(name, w: W, half, rope, node, mat="gear", rim=None, hub="winch") -> list:
-    """A wheel with a groove the rope lies in; ``half`` = half its breadth."""
+def wheel(name, w: W, half, rope, node, mat="gear", rim=None, hub="winch", pack=False) -> list:
+    """A wheel with a groove the rope lies in; ``half`` = half its breadth; ``pack`` = one of many side by side, whose faces nobody sees."""
     x, z = w.c
     rim = rim or w.r + 1.1 * rope
     low = w.r - rope
     if K.light() or PL.plain():
-        return [PL.cyl(name, mat, (x, w.y - half, z), (x, w.y + half, z), w.r - .3 * rope, 10 if K.light() else 12, node)]
+        return [PL.cyl(name, mat, (x, w.y - half, z), (x, w.y + half, z), w.r + (rope if pack else -.3 * rope), 10 if K.light() else 12, node)]
     t = min(.9 * half, 1.35 * rope)
-    P = [(.20 * rim, -half), (.86 * low, -.55 * half), (.90 * low, -half), (rim, -half), (rim, -t), (low, -.45 * t), (low, .45 * t), (rim, t), (rim, half), (.90 * low, half), (.86 * low, .55 * half), (.20 * rim, half)]
-    q = kit.revolve(name, mat, P, 22, "y", 32, node, closed=True)
-    return [q.moved(t=(x, w.y, z), node=node), PL.cyl("CRANE AXLE", hub, (x, w.y - 1.25 * half, z), (x, w.y + 1.25 * half, z), .22 * rim, 10, node)]
+    P = [(.20 * rim, -.6 * half), (.88 * low, -.6 * half), (rim, -half), (rim, -t), (low, 0), (rim, t), (rim, half), (.88 * low, .6 * half), (.20 * rim, .6 * half)]
+    if pack:
+        P = [P[0], P[2], P[4], P[6], P[8]]
+    q = kit.revolve(name, mat, P, 20, "y", 32, node, closed=True)
+    return [q.moved(t=(x, w.y, z), node=node), PL.cyl("CRANE AXLE", hub, (x, w.y - 1.25 * half, z), (x, w.y + 1.25 * half, z), .22 * rim, 8, node)]
 
 
 def socket(name, at, d, y, rope, node, size=1.0) -> list:
@@ -126,12 +128,12 @@ def purchase(name, A, B, ya, yb, rope, nodes, back=60.0, few=0) -> list:
     m = len(yb)
     for i in range(m) if not few else np.unique(np.linspace(0, m - 1, few).round().astype(int)):
         a, b = W(A.c, A.r, A.s, ya[i]), W(B.c, B.r, B.s, yb[i])
-        if i == 0:
+        if i == 0 and not PL.plain():                                  # (at Normal the wheels of a pack are drawn as broad as the rope on them)
             out += lay(name, a, n0, -back, rope, ra)
         out.append(leg(name, p0, a.y, q0, b.y, rope, way))
-        out += lay(name, b, n0, turn_b, rope, rb)
+        out += lay(name, b, n0, turn_b, rope, rb) if not PL.plain() else []
         out.append(leg(name, p1, b.y, q1, ya[i + 1], rope, way))
-        if i < m - 1:
+        if i < m - 1 and not PL.plain():
             out += lay(name, W(A.c, A.r, A.s, ya[i + 1]), n1, turn_a, rope, ra)
     d = (E(q1) - p1) / np.linalg.norm(E(q1) - p1)
     return out + socket("WIRE SOCKET", q1, d, ya[m], rope, ra)
@@ -141,8 +143,8 @@ def coil(name, x, z, y0, y1, r, rope, node) -> list:
     """The rope on a drum: every turn shows close by."""
     if K.light() or PL.plain():
         return [PL.cyl(name, "wire", (x, y0, z), (x, y1, z), r, 12 if K.light() else 16, node)]
-    n = max(4, min(26, int((y1 - y0) / (2.1 * rope))))
+    n = max(4, min(16, int((y1 - y0) / (2.1 * rope))))
     p = (y1 - y0) / n
     P = [(.5 * r, y0)] + [q for i in range(n) for q in ((r - .75 * rope, y0 + i * p), (r, y0 + (i + .5) * p))] + [(r - .75 * rope, y1), (.5 * r, y1)]
-    q = kit.revolve(name, "wire", P, 22, "y", 60, node, closed=True)
+    q = kit.revolve(name, "wire", P, 18, "y", 60, node, closed=True)
     return [q.moved(t=(x, 0, z), node=node)]

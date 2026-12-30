@@ -73,7 +73,7 @@ def _piece(p) -> list:
     for sy in (-1, 1):
         for sx in (-1, 1):
             a, b = t + E([sx * .40 * l, sy * .42 * w, h]), eye + E([sx * .5 * p.k, sy * o, .25 * p.k])
-            out += [PL.tube("CRANE SLING", "rope", [a + [0, d, .9 * p.k], b], .13 * p.k, 5 if K.light() else 8, LOAD) for d in (-.22 * p.k, .22 * p.k)] + [PL.slab("LIFTING EYE", "yellow", a[0] - .7 * p.k, a[0] + .7 * p.k, a[1] - .15 * p.k, a[1] + .15 * p.k, a[2] - .05, a[2] + 1.2 * p.k, .03, LOAD)]
+            out += _sling(p, a, b)
     z = t[2] + h
     return out + rails([(t[0] - l / 2 + .1, -w / 2 + .1, z), (t[0] + l / 2 - .1, -w / 2 + .1, z), (t[0] + l / 2 - .1, w / 2 - .1, z), (t[0] - l / 2 + .1, w / 2 - .1, z), (t[0] - l / 2 + .1, -w / 2 + .1, z)], node=LOAD)
 
@@ -142,7 +142,7 @@ def _ladder(a, b, node=SLEW, way=None) -> list:
         ring = lambda u, g: a + d * u + t * .36 * math.cos(g) + w * (.05 + .70 * math.sin(g))                         # noqa: E731
         U = np.linspace(2.2, L - .05, max(2, round((L - 2.2) / 1.35) + 1))
         out = [PL.tube("LADDER CAGE", "rail", [ring(u, g) for g in arc], .022, 3, node, caps=False) for u in U] + [PL.tube("LADDER CAGE", "rail", [ring(U[0], g), ring(U[-1], g)], .016, 3, node, caps=False) for g in (.35, math.pi / 2, math.pi - .35)]
-    return out + [PL.tube("LADDER SIDE", "rail", [a + [0, s * .24, 0], b + [0, s * .24, 0]], .03, 4, node) for s in (-1, 1)] + [PL.tube("LADDER RUNG", "rail", [a + (b - a) * i / n + [0, -.24, 0], a + (b - a) * i / n + [0, .24, 0]], .018, 4, node) for i in range(1, n)]
+    return out + [PL.tube("LADDER SIDE", "rail", [a + [0, s * .24, 0], b + [0, s * .24, 0]], .03, 4, node) for s in (-1, 1)] + [PL.tube("LADDER RUNG", "rail", [a + (b - a) * i / n + [0, -.24, 0], a + (b - a) * i / n + [0, .24, 0]], .018, 3, node, caps=False) for i in range(1, n)]
 
 
 def _beam(name, a, b, w, h, node=SLEW, mat=C, up=(0, 1.0, 0)):
@@ -162,7 +162,7 @@ def _beam(name, a, b, w, h, node=SLEW, mat=C, up=(0, 1.0, 0)):
 def _tub(p, many) -> list:
     n = 14 if K.light() else 36 if PL.plain() else 72
     R, H, k = p.R, p.H, p.k
-    out = [PL.cyl("CRANE PEDESTAL", "topside", (0, 0, 0), (0, 0, H - .9 * k), 1.07 * R, n, r2=R), PL.cyl("CRANE FLANGE", "topside", (0, 0, H - .9 * k), (0, 0, H), 1.05 * R, n), PL.cyl("CRANE RING", "gear", (0, 0, H), (0, 0, p.bed), .99 * R, n)]
+    out = [PL.cyl("CRANE PEDESTAL", "topside", (0, 0, 0), (0, 0, H - .9 * k), 1.07 * R, n, r2=R), PL.cyl("CRANE FLANGE", "topside", (0, 0, H - .9 * k), (0, 0, H), 1.05 * R, n), PL.cyl("CRANE RING", "gear", (0, 0, H), (0, 0, p.bed), (.99 if n <= 36 else .93) * R, n)]
     if n > 20 and not PL.plain():
         out[0] = F.cyl("CRANE PEDESTAL", "topside", (0, 0, 0), (0, 0, H - .9 * k), 1.07 * R, n, r2=R)
     if K.light():
@@ -174,7 +174,9 @@ def _tub(p, many) -> list:
         out.append(_beam("CRANE PEDESTAL RIB", (1.075 * R * c, 1.075 * R * s, .05), (1.02 * R * c, 1.02 * R * s, H - .9 * k), .10, .34, "body", "topside", (-s, c, 0)))
         if PL.plain():
             continue
-        out.append(PL.cyl("CRANE RING ROLLER", "steel", (.96 * R * c, .96 * R * s, H + .62 * k), (1.03 * R * c, 1.03 * R * s, H + .62 * k), .42 * k, 14))
+        out.append(PL.cyl("CRANE RING ROLLER", "steel", (.92 * R * c, .92 * R * s, H + .65 * k), (.985 * R * c, .985 * R * s, H + .65 * k), .36 * k, 10))
+    if not PL.plain():                                                 # the two races they run between
+        out += [PL.cyl("CRANE RACE", "steel", (0, 0, a), (0, 0, b), .99 * R, n) for a, b in ((H, H + .30 * k), (H + 1.0 * k, p.bed))]
     z = H - 1.0 * k                                                     # a walk round it under the ring, on brackets
     q = np.linspace(0, 2 * math.pi, 37 if not PL.plain() else 25)
     ring = E([(1.21 * R * math.cos(a), 1.21 * R * math.sin(a)) for a in q[:-1]])
@@ -467,6 +469,57 @@ def _turned(q, p):
     return q.moved(E([[c, -s, 0], [s, c, 0], [0, 0, 1.0]]), (0, 0, 0), node=q.node)
 
 
+def _sling(p, a, b) -> list:
+    """One corner of the load: a doubled plate on its roof with a pin through it, a shackle over the plate, a sling laid double round the shackle's bow and over the hook, its ends spliced."""
+    k = p.k
+    out = [PL.slab("LIFTING EYE", "yellow", a[0] - .75 * k, a[0] + .75 * k, a[1] - .15 * k, a[1] + .15 * k, a[2] - .05, a[2] + 1.35 * k, .03, LOAD)]
+    if K.light():
+        return out + [PL.tube("CRANE SLING", "rope", [a + [0, 0, k], b], .2 * k, 5, LOAD)]
+    pin = a + E([0, 0, .85 * k])
+    d = (b - pin) / np.linalg.norm(b - pin)
+    y = E([0, 1.0, 0])
+    y = y - d * (y @ d)
+    y /= np.linalg.norm(y)
+    out += [PL.slab("LIFTING EYE", "yellow", a[0] - 1.25 * k, a[0] + 1.25 * k, a[1] - .55 * k, a[1] + .55 * k, a[2] - .02, a[2] + .10 * k, .02, LOAD)] + [PL.cyl("LIFTING EYE", "yellow", pin + [0, e * .14 * k, 0], pin + [0, e * .24 * k, 0], .46 * k, 20, LOAD) for e in (-1, 1)]
+    w = .40 * k
+    bow = [pin + E([0, -w, 0]), *[pin + d * (.95 * k + w * math.sin(t)) - y * w * math.cos(t) for t in np.linspace(0, math.pi, 4 if PL.plain() else 9)], pin + E([0, w, 0])]
+    out += [PL.tube("SHACKLE", "gear", bow, .13 * k, 10, LOAD), PL.cyl("SHACKLE PIN", "steel", pin + [0, -w - .26 * k, 0], pin + [0, w + .22 * k, 0], .15 * k, 14, LOAD)]
+    out += [PL.cyl("SHACKLE EAR", "gear", pin + [0, e * w - .12 * k, 0], pin + [0, e * w + .12 * k, 0], .26 * k, 14, LOAD) for e in (-1, 1)]
+    # the sling: down one side, round the bow, up the other side
+    r, x = .13 * k, np.cross(d, y)
+    low, turn = pin + d * (.95 * k + w), .24 * k
+    legs = [b + x * turn * 1.0, low + d * .55 * k + x * turn, *[low - d * (.0 * k + (.13 * k + r) * math.sin(t)) + x * turn * math.cos(t) for t in np.linspace(0, math.pi, 3 if PL.plain() else 7)], low + d * .55 * k - x * turn, b - x * turn * 1.0]
+    out.append(PL.tube("CRANE SLING", "rope", legs, r, 8, LOAD))
+    if not PL.plain():
+        out += [PL.tube("SLING SPLICE", "canvas", [low + d * u * k + x * e * turn, low + d * (u + 2.2) * k + x * e * turn], [1.05 * r, 1.45 * r], 9, LOAD) for u, e in ((1.0, 1), (1.6, -1))]
+    return out
+
+
+def _stops(p) -> list:
+    """What keeps the boom from falling over backwards: two spring buffers on the frame's leaning legs that its upper chords would meet beyond its steepest place."""
+    if K.light():
+        return []
+    k, a = p.k, math.radians(82.0)
+    d, q = E([math.cos(a), 0, math.sin(a)]), E([-math.sin(a), 0, math.cos(a)])
+    zt = p.top[2]
+    w0, w1, t = .74 * p.R, .40 * p.R, .30
+    foot = E([.66 * p.R + (p.top[0] + .5 * k - .66 * p.R) * t, 0, p.floor + (zt - p.floor) * t])
+    u = (foot[2] + .6 * k - p.pin[2]) / math.sin(a) / p.L
+    end = p.pin + d * u * p.L + q * (p.deep(u) / 2 + .40 * k)
+    out = []
+    for s in (-1, 1):
+        A, B = foot + [0, s * (w0 + (w1 - w0) * t), .2 * k], end + [0, s * p.wide(u) / 2, 0]
+        n = B - A
+        L = float(np.linalg.norm(n))
+        if L < 1.6 * k or n[0] < 0:
+            continue
+        n /= L
+        out += [PL.cyl("BOOM STOP", "crane", A, A + n * .62 * L, .30 * k, 16, SLEW), PL.cyl("BOOM STOP ROD", "steel", A + n * .60 * L, B - n * .30 * k, .19 * k, 14, SLEW)] + ([] if PL.plain() else [PL.cyl("BOOM STOP COLLAR", "gear", A + n * .58 * L, A + n * .64 * L, .36 * k, 16, SLEW)])
+        out += [_beam("BOOM STOP PAD", B - n * .34 * k, B - n * .16 * k, .9 * k, .7 * k, SLEW, "crane"), _beam("BOOM STOP PAD", B - n * .17 * k, B, .8 * k, .6 * k, SLEW, "rubber")]
+        out += [PL.slab("BOOM STOP EAR", "crane", A[0] - .5 * k, A[0] + .75 * k, A[1] + e * .42 * k - .07 * k, A[1] + e * .42 * k + .07 * k, A[2] - .6 * k, A[2] + .5 * k, .02, SLEW) for e in (-1, 1)] + [PL.cyl("CRANE PIN", "steel", A + [.25 * k, -.55 * k, 0], A + [.25 * k, .55 * k, 0], .13 * k, 10, SLEW)]
+    return out
+
+
 def _make(v):
     p = plan(v)
     ropes, follow = CW.great(p)
@@ -474,7 +527,7 @@ def _make(v):
     still, up, lamps = _tub(p, many), [], []
     if v.tower == "yes" or p.lies:
         still += _rest(p, v.clear, many)
-    up += _house(p, v) + _gear_on_bed(p, v) + _cabin(p) + _frame(p) + _boom(p) + ropes + (_piece(p) if p.piece else [])
+    up += _house(p, v) + _gear_on_bed(p, v) + _cabin(p) + _frame(p) + _stops(p) + _boom(p) + ropes + (_piece(p) if p.piece else [])
     # lamps: red at the top of the frame and at the boom's end; floodlights at the frame look down on the deck and the hook
     red = [F.nav(up, "frame", "round_red", tuple(p.top + E([-1.6 * p.k, 0, 5.3 * p.k])), d=.3, h=.4), F.nav(up, "boom", "round_red", tuple(p.at(1.0, 0, p.deep(1.0) / 2 + .8)), d=.3, h=.4)]
     if not K.light():
@@ -565,7 +618,7 @@ def _cargo(v):
 
 
 STAND = Field("stand", "Stands", (Option("starboard", "Starboard side"), Option("port", "Port side")), True, G)
-MODULE = Thing("offshore_crane", "Great offshore crane", _make, where="crane", most=2, near="aft", ways=lambda side: ((1, 1),), ships=(110, 260), over=True, weight=0, fine=2.6, normal=3.2, far="crane",
+MODULE = Thing("offshore_crane", "Great offshore crane", _make, where="crane", most=2, near="aft", ways=lambda side: ((1, 1),), ships=(110, 260), over=True, weight=0, fine=3.6, normal=3.2, far="crane",
                size=lambda v: (2.46 * radius(v), 2.46 * radius(v), v.high + v.mast), rooms=_rooms, mass=_mass, away=_away, cargo=_cargo, high=lambda v: v.high + 9 * radius(v) / 10.6,
                fields=(STAND, Number("x", "From the middle of the ship", -200, 200, .1, "m", True, G), Number("lift", "Lifts", 1500, 12000, 100, "t", True, G), Number("reach", "Boom", 60, 170, 1, "m", True, G), Number("high", "Height of the tub", 4, 25, .5, "m", True, G),
                        Number("mast", "Height of the frame that holds the boom", 20, 80, 1, "m", True, G), Number("lifted", "Boom lifted, 0 = in its rest", 0, 80, 1, "°", True, G), Number("turned", "Turned out over the side, when lifted", 0, 180, 5, "°", True, G),

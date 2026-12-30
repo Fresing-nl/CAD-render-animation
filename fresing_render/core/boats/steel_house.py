@@ -276,13 +276,13 @@ def dress(W, floors, high, seed, shut=(), first=0, least=4.0, thin=False) -> lis
                 if not (.5 < s2 < L - .5) or not free(s2, z, .45) or thin and n[0] < -.9:
                     continue
                 if r < .34:                                            # a vent's cowl
-                    out += [PL.cyl("WALL VENT", W.mat, at(s2, z, -.02), at(s2, z, .16), .14, 16), PL.cyl("WALL VENT", W.mat, at(s2, z, .16), at(s2, z, .22), .20, 16)]
+                    out += [PL.cyl("WALL VENT", W.mat, at(s2, z, -.02), at(s2, z, .16), .14, 12), PL.cyl("WALL VENT", W.mat, at(s2, z, .16), at(s2, z, .22), .20, 14)]
                 elif r < .66:                                          # a box with its cable
                     out += cabinet(tuple(at(s2, z - .2)), (.34, .16, .42), turn, "gear" if r < .5 else W.mat) + [PL.tube("CABLE", W.mat, [at(s2, z + .2, .03), at(s2, (q + 1) * high - .33, .03)], .014, 4)]
         for s in np.arange(1.2, L - .4, 2.4):                              # eyes under the top for the painter's stage
             z = floors * high - .28
             if free(s, z, .1):
-                out.append(PL.tube("STAGE EYE", W.mat, [at(s - .05, z, .0), at(s - .05, z, .07), at(s + .05, z, .07), at(s + .05, z, .0)], .012, 4))
+                out.append(PL.tube("STAGE EYE", W.mat, [at(s - .05, z, .0), at(s - .05, z, .07), at(s + .05, z, .07), at(s + .05, z, .0)], .012, 3, caps=False))
     return out
 
 
@@ -294,9 +294,9 @@ def _turn(deg):
 def cabinet(at, size, turn=0.0, mat="red") -> list:
     """A box on a wall, its door a little proud, with a handle."""
     w, d, h = size
-    out = [PL.slab("CABINET", mat, 0, d, -w / 2, w / 2, 0, h, .015), PL.slab("CABINET DOOR", mat, d, d + .02, -w / 2 + .04, w / 2 - .04, .04, h - .04, .006)]
+    out = [PL.slab("CABINET", mat, 0, d, -w / 2, w / 2, 0, h, .015), PL.slab("CABINET DOOR", mat, d, d + .02, -w / 2 + .04, w / 2 - .04, .04, h - .04, 0)]
     if not K.light():
-        out.append(PL.slab("CABINET LATCH", "steel", d + .02, d + .05, w / 2 - .14, w / 2 - .10, h * .42, h * .58, .004))
+        out.append(PL.slab("CABINET LATCH", "steel", d + .02, d + .05, w / 2 - .14, w / 2 - .10, h * .42, h * .58, 0))
     return F.turned(out, z=turn, t=at)
 
 

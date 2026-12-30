@@ -196,7 +196,7 @@ def boat(l=8.2, node="body", mat="orange", number=1, people=60) -> list:
             for a in xe:
                 q = B.round(a, -.13 * k)
                 p, n = B.at(a, q) * [1, s, 1], B.normal(a, q) * [1, s, 1]
-                out.append(PL.cyl("LIFEBOAT EYE", "steel", p - n * .01, p + n * .045 * k, .022 * k, 8, node=node))
+                out.append(PL.cyl("LIFEBOAT EYE", "steel", p - n * .01, p + n * .045 * k, .022 * k, 5, node=node))
             # a rail along the roof's edge to hold on to
             xr = np.linspace(-.10 * l, .33 * l, 7)
             R = E([B.at(x, 38.0) + B.normal(x, 38.0) * .12 * k for x in xr]) * [1, s, 1]
@@ -273,7 +273,7 @@ def on_davits(l, x, y, s, zb, node, number=1, out=False) -> tuple:
         back = [(xa, yh + s * rh, HEAD - HANG), *[(xa, yh + s * rh * math.cos(q), HEAD + rh * math.sin(q)) for q in np.linspace(0, 2.0, 5)], (xa, y - s * 1.42, 5.62), (xa, y - s * 1.92, 4.0), (xa, y - s * 2.06, .62), (x + i * -.55, y - s * 2.02, .72)]
         parts += [PL.tube("FALL", "steel", back, .013, 5)] + [PL.cyl("DAVIT ROLLER", "gear", (p[0] - .07, p[1], p[2] - .03), (p[0] + .07, p[1], p[2] - .03), .09, 10) for p in back[-4:-1]]
         parts += [PL.cyl("DAVIT RAM", "gear", (xa + .30, y - s * 1.62, .55), (xa + .30, y - s * 1.55, 2.2), .10, 14), PL.cyl("DAVIT ROD", "chrome", (xa + .30, y - s * 1.55, 2.2), (xa + .30, y - s * 1.50, 3.5), .055, 12)]
-        parts += [PL.slab("DAVIT EAR", "crane", xa + .12, xa + .36, *sorted((y - s * (1.62 + e), y - s * (1.42 + e))), z - .09, z + .09, .02) for z, e in ((.55, .10), (3.5, .0))]
+        parts += [PL.slab("DAVIT EAR", "crane", xa + .12, xa + .36, *sorted((y - s * (1.62 + e), y - s * (1.42 + e))), z - .09, z + .09, 0) for z, e in ((.55, .10), (3.5, .0))]
         parts += [PL.tube("GRIPE", "yellow", [(xa + i * .5, y - s * 1.38, 4.4), (xa + i * .5, y - s * .2, at[2] + 1.36 * k), (xa + i * .5, y + s * 1.30 * k, at[2] - .1), (xa + i * .5, y + s * .3, at[2] - 1.34 * k), (xa + i * .5, y - s * 1.45, 2.0)], .014, 4)] if not PL.plain() and False else []
     parts += [PL.tube("DAVIT TIE", "crane", [(x + A[0][0], y - s * 1.80, z), (x + A[1][0], y - s * 1.80, z)], .075, 10) for z in (4.05,)]
     # the winch between them: two grooved drums, a gear box, its motor, a hand brake
