@@ -1,6 +1,6 @@
 # 1002c – The eight together (second AI, 29 Dec 2026)
 
-**Verdict so far** – Hold 0884m for lost settings and the turning claim, 0893d for wrong body widths and tyre clearance, 0629e for lane placement, 0905d1 for the cab check and missing bogies, and 0888d for stale wheels. All eight merge without a hand edit to code.
+**Verdict so far** – Hold 0884m for lost settings and the turning claim, 0893d for wrong body widths and tyre clearance, 0629e for lane placement, 0905d1 for the cab check and missing bogies, and 0888d for stale wheels. Wait on 0925 for a test update to match the spray already on 0.2.727. No reason found so far to hold 0855a or 0985. All eight merge without a hand edit to code.
 
 ## Faults
 
@@ -34,6 +34,9 @@
 
 9. **0893d takes a three-axle refrigerated truck over the Close-up limit.** With `s = S.new("truck", design="truck_site", body="reefer")` count `kit.triangles(S.design_of(s).make(s, "close", False).parts)`. No special options, no crane, no problems reported. **301,394**, up from **284,254** on 0.2.727. Near is 59,731 and Light 8,582.
    - `tasks/0885-simple-and-detailed-vehicles.md:38` caps the truck at 300,000. `core/vehicles/truck_frame.py:23–27,301–303` budgets pieces only. `tests/test_truck_frame.py:176–187` checks the whole at Near and Light. Small overrun, no slowdown measured. Close-up is still a builder level here. This alone need not hold the train.
+
+10. **0925 still tests spray as separate instances. The changed water on 0.2.727 breaks that check.** Run `tests/test_ground_cut_slot.py::test_no_splash_hangs_in_the_opening` in a fresh process. At lines 302–304 it expects the surviving drop near (−12.061, 87.466). It reads the instance at (0, 0), with or without the cut. The test function passed on the 0925 tip with the same saved slot.
+    - 0862c on the base turns the drops into mesh and point cloud (`blender/moving_water_look.py:328–349`). `blender/ground_cut_draw.py:655–672` cuts each. Read `ob.evaluated_get(dg).evaluated_geometry()` on the test's two drops. With the cut off, 42 mesh vertices and 16 fine points around **each**. With it on, 42 and 16 around the outside drop, **zero** around the inside one. The visible geometry does what the test asks. The obsolete check would stop a green run.
 
 ## Checks so far
 
@@ -87,3 +90,4 @@ In a detached copy, combine main `495adace7` with train 0.2.727 `69d09a1b1`. Use
 | Keep bogies on Far coaches and check the whole silhouette | core/vehicles/trains/gear_coach.py, core/vehicles/train_frame.py, tests/test_coach_looks.py | S |
 | Version the in-project wheel geometry and check new placements beside old ones | core/vehicles/modular.py, core/vehicles/spec.py, blender/vehicle_pieces.py, tests/test_vehicle_sets.py | M |
 | Check whole trucks at Close and trim the refrigerated combination to its limit | core/vehicles/truck_frame.py, core/vehicles/bodies/reefer.py, tests/test_truck_frame.py | S |
+| Check both spray components inside and outside the opening on the current water | tests/test_ground_cut_slot.py | S |
