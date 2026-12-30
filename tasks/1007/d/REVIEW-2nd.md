@@ -111,3 +111,50 @@ Read `test_…` under tests/, UI scripts under tools/, PC paths under fresing_re
 **L.** `tests/lifting_said_lengths.py:19–24,85–125` tries 13 unit/precision choices, parses the offered words, hangs the load again, and checks refusals. It already caches repeated trial hangs and identical read-back lengths within a seed. `test_lifting_mixed_0926.py:32–85` has shorter examples. Different seeds need evidence before dropping any.
 
 **T.** `tests/test_site_projects.py:141–195`, `tests/clash_piece_child.py:37–69`. Each child checks a different interval with a common initial overlap reference. `test_clash_windows.py:31,47` proves splitting on a smaller example. It cannot catch contact confined to a Thor frame. Keep all 20 intervals.
+
+## 60 runs with a red attempt
+
+**This is a reconstruction.** Cloud allows Git for selected repositories and blocks the GitHub Actions API. I could not verify the last 60 in repository-wide order, retry logs or unreported failures. I excluded 0956’s deliberate workflow trial and runs cancelled by a newer push. I used unique run ids with evidence of a red attempt, including jobs subsequently rerun green. I counted a run once, even when two tasks were sent back. No frequency extrapolation. A missing matrix number stays missing. The plan moves tests between numbers.
+
+Sources are the named task reports at the review commit, plus `git log --first-parent -p -U0 -- tasks/TRAIN.md` (added log entries only, group by original run, ignore search ids and green queue entries). T means that history. P = Linux pytest, R = Linux real app including PC lines, W = Windows. Numbers after P or R identify a piece when recorded. These are historical failures, not new reports of open faults.
+
+| Run ids | Job and result | Evidence (task, line) |
+|---|---|---|
+| 52656725927 | P vehicle_faults, forklift door clearance failed with 0979 alone | T, 0.2.730 |
+| 52646865151 | P ground_cut_slot, splash left in opening with 0925 alone | T, 0.2.729 |
+| 52634650750 | P library_keep missing folder and W Heavy web3d_turn Edge timeout | 1004:46 |
+| 52634248249 | W update u, stop d note and lock, passed on retry | 1003 report at 6a571e8d7 |
+| 52618717656, 52618659105, 52574705856 | P library_keep missing folder, last P12 | 1008:6, 0976:166 |
+| 52613608700 | P46 ci_tools, combined plan exceeded the job cap | 1004:7 |
+| 52613075843, 52613001726, 52612600524 | P app_search top three, middle run also disagreed with the guide's first answer | 1005:13 |
+| 52611822480 | P auto_joints stress time and R readyjoints Esc reported against the same id. Reports disagree on “only” | 1003:6, 1008:7 |
+| 52607017021, 52603002780, 52599075467 | P auto_joints over scaled time limit | 1003:6, 0838:266 |
+| 52588736653 | Linux hook scale rounding and changed warning fixture | 0982:170–171 |
+| 52587236877 | P90 stale PC fingerprint | 0982:137 |
+| 52581990657 | P pccheck_split stale copy, R readyjoints Esc | 0972:133 |
+| 52515569630 | Light ship joints missing, P nasty_rails slow, two pieces timed out, W never started | 0890:220 |
+| 52504157347 | P library_keep and P27 timeout twice | 0960:236 |
+| 52494766806, 52494197800 | Checkout hung, R2 in the first | 0920:220, 0888:181 |
+| 52493645103 | P render_server_0945 list of steps that extend a film, isolated to 0945 | T, 0.2.717 |
+| 52482995997 | W Heavy slot 116 vs 71 ms, exceeded allowed delta of 40. Drawing work was reduced | 0920:81–88 |
+| 52476019190 | P render_server_break, R16 lesson and five timeouts | 0870:317 |
+| 52475663760 | R11/31 checkout, P26 time | 0943:127 |
+| 52442086077, 52424254719 | P61 exceeded limit twice, P14 timed out twice even with 715 passes | 0888:181 |
+| 52437314489 | Combined plan of 179 jobs, two more timeouts | 0888:181 |
+| 52433387402 | Checkout stall and long P lifting_mixed_0926, two timeouts | 0883:619 |
+| 52431425770 | P19 cleanup timeout after tests passed | 0943:123 |
+| 52423092207 | PC line snapshot stale | 0883:619 |
+| 52417232976 | 15 W waiting for build, three other pieces stopped before tests | 0931:52 |
+| 52417011396, 52416943792, 52416581449, 52416492360, 52415037032, 52415030742, 52415025290, 52412494926 | W waiting for installer, last also P14 timed out | 0956:10, 0888:181 |
+| 52416581157 | P queue_safety warning order and pccheck_split snapshot, W checkout/build wait and R35 checkout | 0943:119–123 |
+| 52416287760, 52415635853 | W build wait plus checkout and test timeouts | 0934:91,55 |
+| 52414855906, 52412536531 | Three timed out in first, checkout and late finish in second | 0905:116, 0934:132 |
+| 52413088960, 52411383995 | Precheck checkout hung | 0956:12 |
+| 52412272964 | P bus note and slow grille PC line | 0883:619 |
+| 52407597774, 52402059381 | P bus note ahead of code, second also PC time limit | 0934:91, 0929:58 |
+| 52398833398 | New test file and R tour.make_3 exceeded limits | 0931:48 |
+| 52390754225 | Two stale lists and a turned truck wheel penetrating its arch by 4.5 mm after a train change | 0905:114 |
+| 52389227031 | Guide search missed a truck save question, R PC piece 1 timeout | 0883:619 |
+| 52202954556, 52198791143, 52194956487, 52189068281 | R motion.exploded_views and P ci_tools plan limit together | T, 0.2.696–697 |
+| 52184754498 | R motion.exploded_views | T, 0.2.696 |
+| 52181563635 | P ci_tools plan limit | T, 0.2.696 |
