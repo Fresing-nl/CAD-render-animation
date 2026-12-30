@@ -6848,7 +6848,7 @@
   {
    "id": "lifting.steel_table",
    "title": "A company's own chains and wire ropes: a table saved to a folder, the legs given its sizes, hung on the hook",
-   "since": "next",
+   "since": "0.2.736",
    "modes": [
     "full"
    ],

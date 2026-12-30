@@ -5,6 +5,25 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.736 – 30 Dec 2026 – A company's own chains and wire ropes (0657e) · Tanks, cleaning and waste trucks (0894e)
+
+### A company's own chains and wire ropes (task 0657e)
+
+- **Sling colours and sizes** (Fresing Settings > General) now also holds your **chains** and **wire ropes**: the size, a chain's grade, the WLL of one leg, what the tag says for 2 and for 3–4 legs, the tag's colour, the lengths and a Default. **Fill with usual sizes** gives you a list to start from: EN 818-4 for grade 8 chain, planning sizes for wire rope – check each WLL against your maker's certificates.
+- **Lifting gear window**: a chain or wire rope leg has the same **Size** and **Length** lists as a sling. The leg is drawn in the size you pick, and the tag on the ring in the hook gets your colour.
+- A set is never rated above what your table says is on its tag. Sets that use no company table are rated as before.
+- **Fixed:** with alike legs drawn as one ("× 4"), a new Size or Length from the list changed only the first leg. Now it changes all of them, as the window says.
+- An older app refuses a table that holds chains or wire ropes: let everyone who shares the folder update first.
+
+### Tanks, cleaning and waste trucks (task 0894e)
+
+- **Trucks: fuel, milk, water, silo, vacuum and sewer truck, road sweeper, gritter with plough** are made again after real ones: welds, valves, hoses, cabinets with what is in them, brushes, dirt where it runs. More to choose on each (sides, paint, doors and lids open, at work, new to dirty) and at least six ready paints.
+- **Five new bodies:** suction excavator, glass and bottle banks (the truck's own crane empties a bell or an underground container), food waste (7.5 t), animal feed with auger or blower, gas in bulk (propane or cold liquid gas).
+- **Four more waste trucks:** side loader whose arm takes a bin from the kerb (left or right), front loader that swings a steel container over the cab, a rear loader with a crane for underground containers, and the turning drum.
+- A container under the crane that would not reach its hopper is refused in one sentence that says which height or reach it needs.
+- **Random draws all sixteen now**, each for its own work and place: milk, feed and heating gas on farm roads, sweepers, sewer and refuse trucks in town, water and suction excavators on building sites. Trucks drawn before by their number stay the same.
+- **Mended:** the refuse truck with crane keeps its body far away in the picture; the suction excavator's feet and the levers of the rear loaders stay within the truck's width on the road.
+
 ## 0.2.735 – 30 Dec 2026 – Hopper dredger, drawn to be seen from close by (groundwork) (0890e2) · A crew vessel and a steel work boat as they really look (groundwork) (0892b) · A take-apart never goes through steel (1000a) · Bolt sizes, SAMPLE charts, set-down checks, dust and memory (1000i) · Faster exports of large models (1006j)
 
 ### Hopper dredger, drawn to be seen from close by (groundwork) (task 0890e2)

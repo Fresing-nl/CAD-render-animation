@@ -1838,7 +1838,7 @@ def lifting_sling_table(ctx):
 
 
 @line("lifting.steel_table", "A company's own chains and wire ropes: a table saved to a folder, the legs given its sizes, "
-      "hung on the hook", "next",
+      "hung on the hook", "0.2.736",
       what="Task 0657e: the invented table 'Example Lifting Ltd chains' saved as the table window saves it into a temporary "
            "Lifting equipment folder and read from there; the pump skid of test_loads.step on four of its 13 mm grade 10 "
            "chains, hung on the AT-40 with the blue tag drawn, the IBC on two of its 10 mm wire ropes; a set of two legs is "

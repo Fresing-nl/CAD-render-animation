@@ -113,7 +113,7 @@ fn(id="lifting.sling_table", order=1826, short="Sling colours", title="A company
    "of round and web slings, chains and wire ropes saved in the Lifting equipment folder, the Size and Length picked in the Lifting gear window",
    family="lifting", panel="FRESING_PT_lifting_rigging", button="fresing.sling_tables", guide="lifting-sling-table",
    tour=("lifting_sling_table", "lifting_steel"), pccheck=("lifting.sling_table", "lifting.steel_table"), since="0.2.627",
-   changed="next", workspaces=_LIFT)   # tasks 0657a–e
+   changed="0.2.736", workspaces=_LIFT)   # tasks 0657a–e
 
 fn(id="lifting.wrap_across", order=1824, short="Two padeyes", title="One sling under a part, its two ends on two padeyes of "
    "a spreader: a basket across two padeyes, level when both ends pull alike", family="lifting",

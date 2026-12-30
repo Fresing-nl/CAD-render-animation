@@ -153,7 +153,7 @@ def _check_steel(scene, hung: bool = True):
     return "4 chains 13 mm grade 10 (6.7 t a leg, 14 t on the tag), 2 wire ropes 10 mm (1.05 t), from the company's table"
 
 
-@tour_set("lifting_steel", "Lifting plan, own chains and wire ropes", "test_loads.step", added="next", order=605.5)
+@tour_set("lifting_steel", "Lifting plan, own chains and wire ropes", "test_loads.step", added="0.2.736", order=605.5)
 def build_lifting_steel(b: Build):
     """Task 0657e: the skid on the company's chains on the AT-40's hook, the IBC on its wire ropes."""
     sc = b.scene
@@ -175,5 +175,5 @@ stop("lifting_steel", MOTION, "lifting_steel", "Lifting: own chains, ropes",
      "tag', the lists hold the table's sizes and lengths, and four alike legs change together. The set is never rated "
      "above what the table says is on the tag (here 14 t for four legs). A company fills in its chains and wire ropes in "
      "Fresing Settings > General > Sling colours and sizes > Edit…; without them the app offers its built-in sizes.",
-     where="8 Lifting plan > Rigging > Lifting gear…", since="next", check=_check_steel, setup=None, models=ALL,
+     where="8 Lifting plan > Rigging > Lifting gear…", since="0.2.736", check=_check_steel, setup=None, models=ALL,
      order=812.7)
