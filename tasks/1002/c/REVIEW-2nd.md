@@ -40,6 +40,12 @@
 - Nine trains through four 300 m bends over a rise in `test_rail_drive_breakers.bendy()`, including a locomotive with coach and sleeper, double-deck, both fast trains, metro and tram. Train text wrote back identically, axle sums matched mass. At eight times each, the biggest sideways or vertical wheel error against the rails was under 0.04 mm.
 - Lists after regeneration held 517 PC checks, 145 tour sets with 358 stops, 518 functions, 471 guide questions and 2,628 stored fields. The train's comparison flagged 11 curves in the two crane sets already noted by 0985. Rebuilding those sets on the untouched 0.2.727 base here reproduced all 11. All 882 curves agree between the local base and the eight using the repository's rounding rule. No new fault counted for that.
 
+## Local tests so far
+
+- Main run in progress. 181 files together, including all 41 changed test modules. Linux, Python with bpy 5.2.3, `pytest -n 3 --dist loadfile -q -ra --tb=short --durations=12`, one OpenBLAS and OMP thread, `FRESING_SELFTEST_NO_GPU=1`.
+- Supplemental run, 14 files together covering rail drives and hand control, keeping animation edits, film stamps, queue fixes, stacked joints, step kinds and light workshop cranes. **438 passed, 3 skipped**. Playwright's browser was absent and system Chromium blocks local file links.
+- Separately loaded the generated pages into system Chromium in memory. With software drawing and the test's 300 ms wait, even 0.2.727 could still show the previous pose. Waiting for the next drawn frame at 480 × 320, all three crane cases matched Blender at frames 0, 30, 62 and 100 within 5.04 mm (limit 6 mm). Four workshop door positions within 0.069 mm (limit 1 mm). The camera returned to its saved position.
+
 ## What I put together
 
 In a detached copy, combine main `495adace7` with train 0.2.727 `69d09a1b1`. Use the train's merge driver, task rows and shared lists. Take the six named in the waiting list in order, then the two outside it in brief order. Use branch tips including reports.

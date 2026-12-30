@@ -286,6 +286,8 @@ PLACES = {
     "fresing_render/blender/moving_water_gpu.py": row("Task 0862a: numbers worked out by compute shaders (water); nothing is drawn",
                                                        "n/a", "no", OUT_,
                                                        "numbers, no colour of the app's own"),
+    B + "moving_water_seen.py": row("Task 0862c: \"Show what the water sees\": the closed cells red, the raised bed amber, thin parts blue over the water",
+                                    "on the 3D view", "no", FINE, "Filled boxes with their own edges over river and ground, off by default."),
     "fresing_render/blender/quick_look.py": row("Quick look's pictures, read back from the 3D view", "n/a", "no", OUT_,
                                                 "The film's own picture: no colour of the app's own."),
     "fresing_render/blender/film_check.py": row("The clash check before a render: the question's row (alert)", "n/a", "no", FINE,

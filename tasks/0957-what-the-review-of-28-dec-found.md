@@ -70,3 +70,5 @@ Started from main at `59dabad3e` with 0893d at `b3c0b25a9` merged locally. Kept 
 **Checks.** Linux, Blender 5.2.3 Python module. 240 body tests plus 301 clearance and no-room tests passed. Seeds 0–299 each had a door, a roof hatch, inside lamps, a work lamp and a lift. Checked the three triangle limits for body and lift, roof and post clearance and intersections between the moving leaves, lamps and lift. Contacts inside assemblies (such as screws in a frame) are intentional and excluded. Local precheck passed. One branch push requesting a full run. The lead checks before queueing.
 
 GPT-6, default effort (picker details unavailable). Adequate for the three fixes. No subagents.
+
+**30 Dec, replacement run.** Merged main at `da0128772` after 0893d landed. The lamp, post and door code still fits the merged body files. All 541 body and clearance tests passed again. The three middle and close counts above were unchanged. Truck 207 also passed on this merge without 0888d. Run 52634466604 stalled at GitHub, so this merge requests the replacement authorised in the 30 Dec answers.

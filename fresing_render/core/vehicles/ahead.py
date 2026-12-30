@@ -13,44 +13,45 @@ from . import bake, spec
 LEVELS = ("near", "light")
 
 
-def _groups(sp: dict, levels) -> list:
+def _groups(sp: dict, levels, parts: bool = False) -> list:
     """[(pieces that are made in one go, the levels of each file)] of what takes long. A cab with a part swapped is cut into a core and pieces,
-    all out of one calculation; a swapped part (a bumper, a grille) is one by itself and is kept with both levels in one file."""
+    all out of one calculation; a swapped part (a bumper, a grille) is one by itself and is kept with both levels in one file.
+    ``parts``: as a vehicle whose wheels, doors … move (one that is coupled): cut out of one calculation, both levels in one file."""
     d = spec.design_of(sp)
     if d is None or d.frame is None:
         return []
-    got = d.frame.drawn(sp, False).pieces()
+    got = d.frame.drawn(sp, parts).pieces()
     cab = [p for p in got if p.kind == "cab"]
-    return [(cab, (level,)) for level in levels if cab] + [([p], LEVELS) for p in got if p.kind == "part"]
+    return [(cab, lv) for lv in ([LEVELS] if parts else [(level,) for level in levels]) if cab] + [([p], LEVELS) for p in got if p.kind == "part"]
 
 
-def _paths(pieces, levels, folder: str) -> list:
-    return [bake.piece_path(p, folder, False, levels) for p in pieces]
+def _paths(pieces, levels, folder: str, parts: bool = False) -> list:
+    return [bake.piece_path(p, folder, parts, levels) for p in pieces]
 
 
-def missing(specs, folder: str, levels=LEVELS) -> list:
-    """Jobs (vehicle as text, which of its groups, the levels asked for, folder), each shape once, the longest first."""
+def missing(specs, folder: str, levels=LEVELS, parts: bool = False) -> list:
+    """Jobs (vehicle as text, which of its groups, the levels asked for, folder, in moving parts), each shape once, the longest first."""
     out, seen, known = [], set(), set()
     for sp in specs if folder else ():
         k = spec.shape_key(sp)
         if k in known:
             continue
         known.add(k)
-        for i, (pieces, lv) in enumerate(_groups(sp, levels)):
-            new = [q for q in _paths(pieces, lv, folder) if q not in seen]
+        for i, (pieces, lv) in enumerate(_groups(sp, levels, parts)):
+            new = [q for q in _paths(pieces, lv, folder, parts) if q not in seen]
             seen.update(new)
             if not all(map(os.path.exists, new)):
-                out.append((spec.write(sp), i, tuple(levels), folder))
+                out.append((spec.write(sp), i, tuple(levels), folder, parts))
     return sorted(out, key=lambda j: j[1] >= len(levels))
 
 
 def job(_shared: dict, j: tuple):
     """Make one and keep it on the disk (a generator, as ``clash_pool`` wants it)."""
-    text, i, levels, folder = j
+    text, i, levels, folder, parts = j
     yield 0.0
     sp = spec.read(text)
     near, far = spec.design_of(sp).frame.limits
-    pieces, lv = _groups(sp, levels)[i]
+    pieces, lv = _groups(sp, levels, parts)[i]
     for p in pieces:
-        bake.cached_piece(p, near, far.get(p.kind, 0) if lv[0] == "near" else 0, folder, False, lv)
+        bake.cached_piece(p, near, far.get(p.kind, 0) if lv[0] == "near" else 0, folder, parts, lv)
     return True

@@ -330,11 +330,18 @@ DURATION = re.compile(r"^\s*(?P<secs>\d+(?:\.\d+)?)s (?P<when>call|setup|teardow
 BIG_SECS = 20.0                                   # single pytest tests this long are kept (pytest_big: cutting a file)
 LAYOUT_KINDS = ("real_app", "pcc_linux", "pcc_windows", "pytest_big")
 XDIST_ON = re.compile(r"^\s*XDIST: true\s*$", re.M)   # the env line of an xdist piece's pytest step
+WORKERS_LINE = re.compile(r"^\s*WORKERS: (\d+)\s*$", re.M)      # task 1004: how many files at a time
 
 
-def _one_core(secs: float) -> float:
+def workers_of(text: str) -> int:
+    """How many test files a pytest piece ran at a time, by the env lines of its log (before task 1004: 4 or 1)."""
+    m = WORKERS_LINE.search(text)
+    return int(m.group(1)) if m else 4 if XDIST_ON.search(text) else 1
+
+
+def _one_core(secs: float, workers: int) -> float:
     import ci_layout
-    return ci_layout.one_core(secs)
+    return ci_layout.one_core(secs, workers)
 
 
 def layout_times_of(jobs, log) -> dict:
@@ -347,7 +354,7 @@ def layout_times_of(jobs, log) -> dict:
                                                                         "Windows - install")):
             continue
         text = log(j["id"])
-        xd = XDIST_ON.search(text) is not None
+        n = workers_of(text)
         for line in text.splitlines():
             line = line.strip()
             if line.startswith("REALAPP_SECS "):
@@ -359,7 +366,7 @@ def layout_times_of(jobs, log) -> dict:
             elif (m := DURATION.match(line)) and m.group("when") != "teardown":
                 node = m.group("node")
                 secs = float(m.group("secs"))
-                out["pytest_big"][node] = round(out["pytest_big"].get(node, 0.0) + (_one_core(secs) if xd else secs), 1)
+                out["pytest_big"][node] = round(out["pytest_big"].get(node, 0.0) + _one_core(secs, n), 1)
     out["pytest_big"] = {k: v for k, v in out["pytest_big"].items() if v >= BIG_SECS}
     return out
 
@@ -451,11 +458,11 @@ def record(run, fresh=()) -> int:
     for j in jobs:
         if j["name"].startswith("Linux - test suite") and j.get("conclusion") == "success":
             text = _log(j["id"])
-            xd = XDIST_ON.search(text) is not None         # task 0583a: times under xdist -> one-core times
+            n = workers_of(text)                           # task 0583a: times under xdist -> one-core times
             for line in text.splitlines():
                 if line.startswith("PYTEST_FILE_SECS "):
                     got = json.loads(line[len("PYTEST_FILE_SECS "):])
-                    add_file_times(files, {k: _one_core(v) if xd else v for k, v in got.items()})
+                    add_file_times(files, {k: _one_core(v, n) for k, v in got.items()})
             if j["name"].endswith("packaged self-test"):
                 steps = [s for s in j["steps"] if s["name"].startswith("Packaged self-test")]
                 m = _minutes(steps[0].get("started_at"), steps[0].get("completed_at")) if steps else None

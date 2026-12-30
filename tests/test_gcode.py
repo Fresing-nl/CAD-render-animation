@@ -768,3 +768,40 @@ def test_spindle_runup_is_in_the_cycle_time_and_kept_through_a_save(scene, tmp_p
     a = sc.fresing.animations["Program"]
     gcode.step_changed(sc, a.blocks[0])
     assert a.blocks[0].duration == pytest.approx(plain, abs=1e-6)
+
+
+def test_external_subroutine_edit_on_next_build(scene, tmp_path):
+    # LinuxCNC 2.9.4 §11.7.9 Calling Files. Read the called file on each build.
+    set_up(scene)
+    c = scene.fresing.cnc
+    c.x_travel, c.x_travel_from, c.x_travel_to = True, -110, 99
+    sub = tmp_path / "pocket.ngc"
+    sub.write_text("o<pocket> sub\nG0 X020\no<pocket> endsub\n")
+    a, b = step(scene, program(tmp_path, "o<pocket> call\nM30\n"))
+    assert not animation.bake(scene, a)["warnings"]
+    sub.write_text("o<pocket> sub\nG0 X150\no<pocket> endsub\n")
+    assert any("51 mm" in t for t in animation.bake(scene, a)["warnings"])
+    sub.unlink()
+    assert gcode.read_program(scene, b)[0].problems
+
+
+def test_checked_spindle_with_longer_tool():
+    # LinuxCNC 2.9.4 §11.5.28 G43 Hn, tool length compensation affects the spindle.
+    from fresing_render.core import cnc_run, toolchange
+    text = "T1 M6\nG43 H1\nG0 Z10\nT2 M6\nG43 H2\nG0 Z40\nM30"
+    changer = toolchange.Changer(start_tool=1, lengths={1: 0, 2: 30})
+    sch = core.Schedule(core.read(text), core.Timing(changer=changer))
+    lift = gcode._lift(sch, {1: 0, 2: 0.030})
+    assert lift(sch.duration) == pytest.approx(30)
+    breaches = cnc_run.travel_breaches(sch.pieces, {2: (0, 50)}, lift=lift)
+    assert any(b.line == 6 and b.past == pytest.approx(20) for b in breaches)
+
+
+def test_build_says_when_travel_is_incomplete(scene, tmp_path):
+    set_up(scene)
+    c = scene.fresing.cnc
+    c.x_travel, c.x_travel_from, c.x_travel_to = True, -110, 99
+    a, _ = step(scene, program(tmp_path, "G0 X98 Y20\nG3 X98 Y20 I-98 J-20 F6000\no<missing> call\nM30"))
+    warnings = animation.bake(scene, a)["warnings"]
+    assert any("1.0 mm past its travel" in t for t in warnings)
+    assert any("Travel check incomplete" in t for t in gcode.travel_lines(scene))
