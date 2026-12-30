@@ -137,3 +137,90 @@ def test_blender_puts_every_part_where_the_sums_say(scene, design, cranes):  # n
             assert np.allclose(f(V, 0), f(seen[n], 0), atol=.02), (n, f.__name__, f(V, 0), f(seen[n], 0))
         done += 1
     assert done > 15
+
+
+def _open_ends(parts, name, hold):
+    """How far each end of these ropes is from the next rope or from what holds it: the rope's own thickness taken off."""
+    ropes = [r for r in parts if r.name == name]
+    C, own = [], []
+    for k, r in enumerate(ropes):
+        n = next(n for n in range(3, 40) if len(r.V) % n == 0 and np.ptp(np.linalg.norm(r.V[:n] - r.V[:n].mean(0), axis=1)) < 1e-6 and np.linalg.norm(r.V[:n].mean(0) - r.V[0]) < .2)
+        M = r.V[:len(r.V) // n * n].reshape(-1, n, 3).mean(1)
+        C.append(np.concatenate([M[:-1] + (M[1:] - M[:-1]) * t for t in np.linspace(0, 1, 9)]))
+        own += [k] * len(C[-1])
+    P, own = np.concatenate(C), np.array(own)
+    held = [r for r in parts if r.name.startswith(hold)]
+    o = np.cumsum([0] + [len(r.V) for r in held])
+    tree = BVHTree.FromPolygons(np.concatenate([r.V for r in held]).tolist(), np.concatenate([r.T + i for r, i in zip(held, o)]).tolist())
+    return [min(float(np.linalg.norm(P[own != k] - e, axis=1).min()), tree.find_nearest(e.tolist())[3]) for k, c in enumerate(C) for e in (c[0], c[-1])]
+
+
+@pytest.mark.parametrize("length", [92.0, 112.0, 135.0])
+def test_the_drilling_platforms_lines_run_without_a_gap(length):
+    """The drill line from its winch to its anchor, the wires that hold the great pipe from its ring to the rams."""
+    L = F.FRAME.layout(B.new("platform", design="drill_platform", length=length, afloat="works"))
+    p = next(q for q in L.puts if q.module.id == "drill")
+    from fresing_render.core.boats.ship_parts import drill_deck as DD
+    v = p.v.at("close", False)
+    with kit.at_level("close"):
+        parts, q = [], DD.Bed(v)
+        DD._derrick(q, v, parts, [])
+        DD._floor(q, v, parts, [])
+    gaps = _open_ends(parts, "DRILL LINE", ("DRAW WORKS ROPE", "LINE ANCHOR ROPE", "CROWN SHEAVE", "TRAVELLING BLOCK SHEAVE"))
+    assert len(gaps) >= 30 and max(gaps) < .05, max(gaps)
+    gaps = _open_ends(parts, "RISER WIRE", ("RISER RING", "WIRE SOCKET", "RISER WHEEL"))
+    assert len(gaps) >= 60 and max(gaps) < .05, max(gaps)
+
+
+@pytest.mark.parametrize("way", [{"out": "yes"}, {"out": "no"}])
+@pytest.mark.parametrize("length", [92.0, 106.0, 125.0])
+def test_the_gangway_never_slides_out_of_itself(length, way):
+    """However far it slides, 3 m of the inner bridge stay in the outer one, and its ropes and rams reach what they hold at every angle."""
+    stands = [["platform_gangway", {"side": "port", **way}]]
+    p = next(q for q in F.FRAME.layout(B.new("platform", design="living_platform", length=length, stands=stands)).puts if q.module.id == "platform_gangway")
+    from fresing_render.core.boats.ship_parts import semi_deck as D
+    q = D.bridge(p.v)
+    m = F.model_of(p, "close", 1.0)
+    t = next(k for k in m.moves if "slide" in k)
+    lift, turn = next(k for k in m.moves if "lift" in k), next(k for k in m.moves if k.endswith("turn"))
+    assert q.fixed - (q.tail + m.moves[t].hi) > 2.9
+    for s, u, a in ((m.moves[t].lo, m.moves[lift].lo, 0), (m.moves[t].hi, m.moves[lift].hi, 30), (0, 8, -20)):
+        P = pose.places(m.moves, {t: s, lift: u, turn: a})
+        now = [r.moved(*P[r.node]) for r in m.parts]
+        ram = {n: np.concatenate([r.V for r in now if r.node == n]) for n in ("gangway_ram", "gangway_rod")}
+        assert BVHTree.FromPolygons(ram["gangway_ram"].tolist(), [t_ for r, o in _shift(now, "gangway_ram") for t_ in (r.T + o).tolist()]).overlap(
+            BVHTree.FromPolygons(ram["gangway_rod"].tolist(), [t_ for r, o in _shift(now, "gangway_rod") for t_ in (r.T + o).tolist()])) or _along(ram) < 0, (s, u, a)
+
+
+def _shift(parts, node):
+    o = 0
+    for r in parts:
+        if r.node == node:
+            yield r, o
+            o += len(r.V)
+
+
+def _along(ram):
+    """How far the rod's end is from the ram's mouth along the ram; under 0 = it is in it."""
+    a, b = ram["gangway_ram"], ram["gangway_rod"]
+    d = b.mean(0) - a.mean(0)
+    d /= np.linalg.norm(d)
+    return float((b @ d).min() - (a @ d).max())
+
+
+@pytest.mark.parametrize("way", ["davits", "slides"])
+def test_a_lifeboat_goes_down_to_the_sea_and_touches_nothing(way):
+    """On its ropes straight down, or along its slide; the ropes go with it."""
+    L = F.FRAME.layout(B.new("platform", design="living_platform", stands=[["boat_row", {"side": "port", "boats": 3, "way": way}]]))
+    assert not L.clashes
+    p = next(q for q in L.puts if q.module.id == "boat_row")
+    m = F.model_of(p, "near", 1.0)
+    boats = [k for k, q in m.moves.items() if q.how == "slide" and k.startswith("lifeboat") and q.on in ("", "body", None)]
+    assert len(boats) == 3, sorted(m.moves)
+    for k in boats:
+        for share in (.5, 1.0):
+            P = pose.places(m.moves, {k: share * m.moves[k].hi})
+            mine = [r.moved(*P[r.node]) for r in m.parts if r.node == k]
+            rest = [r.moved(*P[r.node]) for r in m.parts if r.node != k and not r.name.startswith(("FALL", "DAVIT", "SLIDE", "LIFEBOAT SKATE"))]
+            tree = lambda ps: BVHTree.FromPolygons(np.concatenate([r.V for r in ps]).tolist(), np.concatenate([r.T + o for r, o in zip(ps, np.cumsum([0] + [len(r.V) for r in ps]))]).tolist())      # noqa: E731
+            assert not tree(mine).overlap(tree(rest)), (k, share)
