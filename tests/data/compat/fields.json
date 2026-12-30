@@ -9350,6 +9350,66 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRMaker.rail_work_deck": {
+   "default": "timber",
+   "file": "blender/ops_rail_works.py",
+   "items": {
+    "ballast": 1,
+    "timber": 0
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_work_from": {
+   "default": 0.0,
+   "file": "blender/ops_rail_works.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.rail_work_kind": {
+   "default": null,
+   "file": "blender/ops_rail_works.py",
+   "items": null,
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_work_look": {
+   "default": null,
+   "file": "blender/ops_rail_works.py",
+   "items": null,
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_work_new": {
+   "default": null,
+   "file": "blender/ops_rail_works.py",
+   "items": null,
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_work_side": {
+   "default": "both",
+   "file": "blender/ops_rail_works.py",
+   "items": {
+    "both": 0,
+    "left": 1,
+    "right": 2
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_work_span": {
+   "default": 0.0,
+   "file": "blender/ops_rail_works.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.rail_work_to": {
+   "default": 0.0,
+   "file": "blender/ops_rail_works.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRMaker.rail_yard_both": {
    "default": false,
    "file": "blender/ops_maker_rails.py",
@@ -23484,6 +23544,30 @@
    ],
    "kind": "derived"
   },
+  "fr_rail_work": {
+   "files": [
+    "blender/rail_works.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rail_work_key": {
+   "files": [
+    "blender/rail_works.py"
+   ],
+   "kind": "stamp"
+  },
+  "fr_rail_work_look": {
+   "files": [
+    "blender/rail_work_looks.py"
+   ],
+   "kind": "stamp"
+  },
+  "fr_rail_work_mat": {
+   "files": [
+    "blender/rail_work_looks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_rails": {
    "files": [
     "blender/rails.py"
@@ -23882,6 +23966,36 @@
     "blender/review_proposals.py"
    ],
    "kind": "stamp"
+  },
+  "fr_rw_age": {
+   "files": [
+    "blender/rail_work_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rw_at": {
+   "files": [
+    "blender/rail_work_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rw_low": {
+   "files": [
+    "blender/rail_work_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rw_paint": {
+   "files": [
+    "blender/rail_work_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rw_rust": {
+   "files": [
+    "blender/rail_work_looks.py"
+   ],
+   "kind": "derived"
   },
   "fr_s": {
    "files": [

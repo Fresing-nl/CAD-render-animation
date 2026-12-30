@@ -24,10 +24,12 @@ import numpy as np
 from ..core import rail_draw as D
 from ..core import rail_net as N
 from ..core.rail_line import RailError
+from . import maker_rail_works as K
 from . import maker_rails as W
 from . import maker_window
 from . import ops_maker_rails as OR
 from . import ops_maker_water as OW
+from . import ops_rail_works as OP
 from . import rails
 
 POINT_PX, LINE_PX, CLICK_PX = 12, 9, 4       # as the roads'
@@ -42,7 +44,8 @@ _SHAPE: dict = {}
 _H: list = []
 _KEYS: list = []
 WORDS = {"point": "Point {n} of {name}: drag to move it · X deletes it", "join": "The end of {name}: drag it along the track it joins, or off it",
-         "line": "Press on {name}'s line to put a point in, and drag it", "track": "Click to pick {name}", "node": "Click to pick {name}"}
+         "line": "Press on {name}'s line to put a point in, and drag it", "track": "Click to pick {name}", "node": "Click to pick {name}",
+         "end": "An end of {name}: drag it along the track"}
 DRAG = "Let go to keep it · Esc puts it back"
 
 
@@ -96,6 +99,10 @@ def shape(scene) -> dict:
             who.append(np.full(len(s), len(ids)))
             ids.append(k)
         nodes = []
+        for k in (w.net.works if w is not None else ()):
+            q = K.middle(scene, k.id)
+            if q is not None:
+                nodes.append((k.id, (q[0], q[1], q[2] + OR.LIFT)))
         for k, n in (w.nodes.items() if w is not None else ()):
             t = w.tracks[n.track]
             m = n.mid[0] if n.mid else n.m
@@ -105,7 +112,7 @@ def shape(scene) -> dict:
         _SHAPE.update(w=w, ids=ids, pts=np.vstack(pts) if pts else np.zeros((0, 3)), m=np.concatenate(ms) if ms else np.zeros(0),
                       who=np.concatenate(who) if who else np.zeros(0, int), nodes=nodes,
                       problems=[(p, _at(w, p)) for p in (w.problems if w is not None else ())])
-    _SHAPE.update(pick=i, line=[], handles=[], bends=[])
+    _SHAPE.update(pick=i, line=[], handles=[], bends=[], ends=[(*p[:2], p[2] + OR.LIFT) for p in K.ends(scene, i)] if w is not None else [])
     if w is not None and i in w.tracks:
         t = w.tracks[i]
         s = np.linspace(0.0, t.length, max(2, int(t.length / 2.0) + 1))
@@ -180,6 +187,12 @@ def find(context, event, area) -> tuple:
         i = int(np.argmin(off))
         if off[i] <= POINT_PX and not _behind(context, spot, sh["handles"][i][1]):
             return ("point", sh["handles"][i][0]), sh["handles"][i][1]
+    if sh["ends"]:
+        q, front = _pixels(area, sh["ends"])
+        off = np.where(front, np.hypot(q[:, 0] - x, q[:, 1] - y), np.inf)
+        i = int(np.argmin(off))
+        if off[i] <= POINT_PX:
+            return ("end", i), sh["ends"][i]
     if sh["nodes"]:
         q, front = _pixels(area, [p for _k, p in sh["nodes"]])
         off = np.where(front, np.hypot(q[:, 0] - x, q[:, 1] - y), np.inf)
@@ -217,7 +230,7 @@ def hover(context, event):
         elif was is None or was[0] != now[0] or now[0] != "line":
             net, i = rails.net(scene), OR.picked(scene)
             key = now[1].what if now[0] == "point" else now[0]
-            _say(WORDS[key].format(n=now[1].i + 1 if now[0] == "point" else "", name=OR.name(net, i if now[0] in ("point", "line") else now[1])))
+            _say(WORDS[key].format(n=now[1].i + 1 if now[0] == "point" else "", name=OR.name(net, i if now[0] in ("point", "line", "end") else now[1])))
         maker_window.redraw()
     return now
 
@@ -290,7 +303,7 @@ class Hold:
         try:
             net = self.net()
             self.changed = True
-            W.apply(self.scene, net, (self.tid,))
+            W.apply(self.scene, net, (self.tid,), old=self.base)
             self.bad = ""
         except OR.ERRORS as exc:
             self.bad = " ".join(str(exc).split())
@@ -345,7 +358,9 @@ def take(context, event, area):
         OR.say("")
         return "picked"
     i = OR.picked(scene)
-    if what[0] == "point":
+    if what[0] == "end":
+        h = OP.Hold(scene, i, what[1], p)
+    elif what[0] == "point":
         h = Hold(scene, i, what[1], p)
         if what[1].what == "point":
             OR.pick(scene, i, what[1].i)
@@ -524,6 +539,7 @@ def draw_view() -> None:
                 _dots([p for h, p in sh["handles"] if h.what == "join" and h != on], PINNED, 8.0)
                 _dots([p for h, p in sh["handles"] if h == on], WARM, 11.0)
             _dots([p for k, p in sh["nodes"] if k in (sh["pick"], on)], WARM, 10.0)
+            _dots(sh["ends"], LIGHT, 9.0)
             _dots([p for _p, p in sh["problems"][:200]], BAD, 7.0)
         gpu.state.blend_set("NONE")
     except Exception as exc:  # noqa: BLE001

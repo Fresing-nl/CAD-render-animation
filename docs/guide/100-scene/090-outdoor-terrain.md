@@ -395,7 +395,7 @@ On your own model – a deck, a quay, a hall's floor – click there: the track 
 when the machine moves.
 
 Terrain, plants, buildings and roads give way: the ground is levelled with banks beside the track, a road stops at the stones on both sides, and a tram
-in a street lies in its paving. A road goes over a track, or a track over a road, only with a bridge – that comes in a later update.
+in a street lies in its paving. A track goes over a road on a bridge: see below. A road over a track comes in a later update.
 
 It looks right in a picture. It is no design tool: a real track is worked out by a railway engineer.
 
@@ -429,3 +429,40 @@ row at the bottom says it too. The magnifier there goes to the place. Nothing is
 
 Every track of the yard is a normal one afterwards: drag it, change it, remove it. It needs a straight piece of track; the help line at the bottom
 says how long when it is too short.
+
+<a id="railway-bridges"></a>
+#### Railway bridges, tunnels, walls, drains and stairs
+
+<img src="img/rail_works.jpg" alt="A railway comes out of a hill through a tunnel portal, runs on a dam and crosses a street on a concrete bridge">
+
+1. Draw a track first. Under **Bridges, tunnels, walls and more** pick what you want; a picture and one sentence show what it is.
+2. Press **Put it on a track** and click on the track, where it should go. The app makes it as long as the ground, the road or the water there asks for.
+3. **Esc** puts the tool away. Click the thing in the view (or in the list) to pick it. Drag one of its two ends along the track, or type **From** and **To**.
+
+| Kind | What it is |
+| --- | --- |
+| **Concrete bridge** | The usual one, on piers, as long as you like |
+| **Steel beam bridge** | Two steel beams under the rails, on timbers or in stones |
+| **Steel lattice bridge** | The train drives through a steel frame, for wide water |
+| **Tunnel** | A portal at both ends and the dark between them; it needs a hill |
+| **Retaining walls** | Upright walls where there is no room for a slope |
+| **Drains and stairs** | The ditch and the stairs of a dam or a cutting |
+
+<img src="img/rail_bridge.png" alt="A concrete bridge picked under a track: its two ends are blue squares in the view, the page shows its picture, From, To, Look and Between piers">
+
+**Look** changes concrete, stone, brick or the steel's paint. Tracks that run side by side share one bridge or tunnel.
+
+Is the track too low over a road, water or another track? A track that follows the ground is lifted, and the page says by how much. A track you gave a height
+yourself is left alone; then the page says how much is missing. A long lift makes the track steeper: **slope … is too steep** means drag the track longer.
+
+A bridge stays where it stands when you change the track beside it. A bridge that lifts or turns comes in a later update. Strength is not worked out.
+
+<a id="railway-hall"></a>
+#### Track in a hall, port crane's rails
+
+- **Inspection pit**: a lit pit between the rails with steps at both ends. The floor of the hall or studio opens by itself; the floor of your own model does not.
+- **Wheelset stands**: racks with spare wheels and axles beside the track.
+- **Port crane's rails**: one thick rail on each side, for a crane that stands over the track. Set the distance **Between the rails**.
+- **Doors where it enters the hall** (on the picked track, when there is a Workshop): puts an open roller door, 4.4 m wide, into every wall of the Workshop the track goes through.
+
+Draw the track by clicking on the hall's floor or the quay first.

@@ -552,7 +552,8 @@ def unregister():
     maker_coast.unregister()
     from .blender import maker_roads
     maker_roads.unregister()
-    from .blender import maker_rails, rails, ui_maker_rails
+    from .blender import maker_rails, rails, ui_maker_rails, ui_rail_works
+    ui_rail_works.unregister()
     ui_maker_rails.unregister()
     maker_rails.unregister()
     rails.unregister()

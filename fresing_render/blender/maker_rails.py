@@ -21,12 +21,13 @@ from ..core import rail_draw as D
 from ..core import rail_make as M
 from ..core import rail_net as N
 from ..core import rail_types as RT
+from ..core import rail_works as RW
 from ..core.rail_line import RailError
 from . import maker_roads as MR
 from . import maker_terrain as MT
 from . import rails
 
-FLOOR_UP = 0.003                 # m the rails' tops lie over a floor that is not cut for them
+FLOOR_UP = 0.012                 # m the rails' tops lie over a floor that is not cut for them: its paving and the dirt in the joints lie on it
 OVER = 0.02                      # m a surface lies over the ground before it counts as a floor of its own
 WET = ("pond", "lake", "river")  # what digs the ground deeper than a track goes: a track passes over it
 _GROUND: dict = {}               # {"text": the net's, "z": the ground under the tracks that follow it when they were laid}
@@ -135,10 +136,11 @@ def put_back(scene, snap: tuple) -> None:
     _GROUND.clear()
 
 
-def apply(scene, net: N.Net, changed=(), like=None, cross: bool = True) -> N.Worked | None:
+def apply(scene, net: N.Net, changed=(), like=None, cross: bool = True, old: N.Worked | None = None) -> N.Worked | None:
     """The scene's tracks are ``net`` from now on; ``changed`` = the tracks that were made or moved. ``like`` {new track: old one}: it looks
-    like that one."""
+    like that one. ``old``: the tracks the bridges, tunnels … of ``net`` are measured along (task 0904g), the scene's when it is left out."""
     net = D.settle(net, changed, ground(scene), cross) if net.tracks else net
+    net = RW.carry(old if old is not None else worked(scene), net)
     was = snapshot(scene)
     c = rails.collection(scene)
     if c is not None:
@@ -193,7 +195,7 @@ def draw(scene, clicks, want: D.Want, start=None, end=None, closed: bool = False
     if want.floor:
         want = D.replace(want, heights=tuple(z + floor_lift(scene, want) for z in want.heights))
     net, ids = D.lay(base if base is not None else worked(scene), clicks, want, start, end, closed)
-    apply(scene, net, ids)
+    apply(scene, net, ids, old=base)
     return ids
 
 
@@ -206,17 +208,17 @@ def floor_lift(scene, want: D.Want) -> float:
 
 def yard(scene, on: str, m: float, tracks: int, reach: float, side: str, way: int, both: bool, want: D.Want, base=None) -> tuple:
     net, ids = D.yard_to(base if base is not None else worked(scene), on, m, tracks, reach, side, way, both, want)
-    apply(scene, net, ids)
+    apply(scene, net, ids, old=base)
     return ids
 
 
 def move(scene, tid: str, h: D.Handle, xy, on=None, base=None) -> None:
-    apply(scene, D.move(base if base is not None else worked(scene), tid, h, xy, on), (tid,))
+    apply(scene, D.move(base if base is not None else worked(scene), tid, h, xy, on), (tid,), old=base)
 
 
 def insert(scene, tid: str, m: float, xy, base=None) -> int:
     net, i = D.insert(base if base is not None else worked(scene), tid, m, xy)
-    apply(scene, net, (tid,))
+    apply(scene, net, (tid,), old=base)
     return i
 
 
@@ -267,8 +269,11 @@ def loose(scene, tid: str) -> None:
 
 
 def remove(scene, i: str) -> None:
-    """A track, or a turnout or crossing, away."""
+    """A track, a turnout or crossing, or a bridge, tunnel … away."""
     w = worked(scene)
+    if any(k.id == i for k in w.net.works):
+        apply(scene, D.replace(w.net, works=tuple(k for k in w.net.works if k.id != i)))
+        return
     if any(t.id == i for t in w.net.tracks):
         apply(scene, D.remove(w, i))
     else:

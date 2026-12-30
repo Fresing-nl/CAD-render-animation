@@ -213,9 +213,12 @@ the step's core with a scene of 0904a's; the button comes with 0904c. Hand-over 
 - **Tested here:** the rail tests, the page's 23 clicks in the real app, the PC-check line, guide and function list. The app's example picture in the guide is new.
 - **For 0904h's page** (second AI, 0992m, on the pictures): the four slips and crossovers from straight above at one scale; light on the drive-side blade; hand lever and rod in one picture;
   the grooves of a square crossing and a tram turnout from close by; buffer stops also from behind.
+- **With 0904g (bridges, tunnels, walls) on one track:** its finished, green branch is merged in here (it is ahead in the queue; both changed how a track is drawn). Looked at together: a
+  turnout's stones hung out under the deck, and on open timbers they floated. Now they stay in the trough, in the tunnel and behind the wall, and a steel bridge gets a deck with stones where
+  a turnout lies on it, with a sentence that says so (`rail_works.Site.stones`). Tested for every kind of bridge, tunnel and wall. **Queued only when 0904g is on `main`.**
 - **Runs:** four full runs in all. The third (52791880474), the merge with the mends: 170 of 171 jobs green at once, no test red. Piece 45 ran into its 19 minutes three times:
   `test_train_frame.py` alone takes 12 – 17 of them and was recorded as 2; it takes as long without this task's changes, and it stopped a train the same day. So it is cut into five files
-  under 3 minutes each (`test_train_drawn_1 … 4`; all 83 sorts still checked) with their times recorded: hence the fourth, together with `main` at 0.2.738.
+  under 3 minutes each (`test_train_drawn_1 … 4`; all 83 sorts still checked) with their times recorded: hence the fourth, with `main` and 0904g in it.
 
 # 0904e – Level crossings
 
@@ -235,9 +238,34 @@ does not know the names: a plain name, one sentence and a picture for each, for 
 
 # 0904g – Bridges, dams, tunnel mouths, workshop and port track
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for c
+**Who:** worker · **Model:** Opus · effort High · **Status:** running (30 Dec), from 0904c's finished branch
 
 Track over roads and water: steel girder, truss, concrete, with a lifting or turning one as "later" · dams and cuttings with drains and stairs · tunnel mouths (a tunnel: the train goes into the dark) · track in a hall with pit, wheel-set stands and doors on it · quay track under a port crane, crane rails · retaining walls.
+
+**Design (worker, 30 Dec).** One new thing in the net: a **work** (`rail_net.Work`): a kind, the track it is on, from metre – to metre, and a few choices. The tracks
+that run along beside it are found, so one bridge carries both. Saved is only that. Files: `core/rail_work_kinds.py` (rows: name, sentence, looks), `core/rail_works.py`
+(where it lies, what is under it, the ground it needs, heights for tracks that follow the ground), `core/rail_work_mesh.py` + `rail_bridge_shapes.py` + `rail_tunnel_shapes.py` +
+`rail_hall_shapes.py` (shapes), `blender/rail_works.py`, `rail_work_looks.py`, `ops_rail_works.py`, `ui_rail_works.py`. One line each in `rail_bed` (ground), `rail_track` (no stones on open
+steel), `rail_draw` (works come along), `maker_rails`, `maker_roads.holes` (the ground's faces in a tunnel mouth). Not touched: anything of 0905e2 (`rail_drive`, `rail_pose`, `rail_ways` through the net).
+
+**Report (30 Dec).** Built; the pictures wait for his OK: `tasks/0904_page/g/index.html`. How to call it: `tasks/0904/WORKS-API.md`; sizes and their sources: `tasks/0904/REF-track.md` part 7.
+
+- **In the app:** Surroundings maker…, Outdoor, step 10, "Bridges, tunnels, walls and more": pick a picture, **Put it on a track**, click on the track. Nine kinds: concrete bridge,
+  steel beam bridge, lattice bridge, tunnel, retaining walls, drains and stairs, inspection pit, wheelset stands, a port crane's rails. Ends dragged in the view; look, sides and distances on the
+  page. **Doors where it enters the hall** on a picked track. A track too low over a road is lifted, with words; a bridge stays in its place when its track changes.
+- **Brings along:** guide (two sections, three pictures), tour set and stop `rail_works`, PC-check line `scene.rail_works`, functions `scene.rail_works` and `scene.rail_hall`, 8 page fields (derived).
+- **Tested here:** 56 tests of the shapes and places, 11 in Blender, the older railway tests, the real app 28 of 28 (click, drag an end, undo twice). A full run happened at the first push because the
+  branch carries 0904c's shared files.
+- **GitHub, first push** (run 52753294348, everything ran): two tests failed. `test_colour_inventory` – the new page had no row in the colour list, added. `test_library_keep::
+  test_mine_has_the_two_folders` – not from this task: it reads a folder's "can be reached" before the helper thread has answered on a busy machine; passes alone (31 of 31). Not changed here.
+- **GitHub, second push** (run 52757027591): two red. `docs/img/rail_bridge.png` was 275 kB, 250 are allowed – now 210. `queue.server` on Windows ("no permission to write there") is not from this
+  task (the lead, 30 Dec). Then `main` merged, lists settled, one `[full run]`: 52787572362.
+- **The page** has the owner's four lines at the top and at every part (`tasks/OWNER-PAGES.md`).
+- **Found on the way, each with a test or a picture:** a river's bank cut the dam away beside the bridge (the bridge now reaches past it); two faces in one place rendered black at a tunnel's mouth.
+- **Measured** (4-core test machine, no graphics card, 25,000 simple parts): `tasks/0904_page/g/numbers.txt`.
+- **Not done, on purpose:** a bridge that lifts or turns; a road over a track; the port crane itself; the pit does not cut the user's own model. A bridge's end dragged back into a river's bank leaves
+  the track in the air there. Most sizes are estimates.
+- **Model:** Opus · High was right (new geometry). No subagent: the brief asks for none.
 
 ---
 

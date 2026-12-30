@@ -24,6 +24,7 @@ from . import rail_net as N
 from . import rail_profiles as P
 from . import rail_shapes as S
 from . import rail_types as RT
+from . import rail_works as RW
 
 VERSION = 1
 CELL = 512.0                # m
@@ -511,6 +512,8 @@ def build(w: N.Worked, look_of=None, chosen=None, moving=None) -> dict:
     total = sum(w.tracks[i].length for i in ids)
     level = "close" if total <= CLOSE_TO else "near" if total <= NEAR_TO else "far"
 
+    open_ = RW.bare(w)                                     # task 0904g: on an open steel bridge the rails lie on its own timbers
+
     def cells(key, type_id, look) -> Cell:
         k = (*key, type_id, look)
         if k not in out:
@@ -527,7 +530,7 @@ def build(w: N.Worked, look_of=None, chosen=None, moving=None) -> dict:
         most = {"NEW": 6.0, "SLIGHT": 2.5, "WORN": 1.6}[look.age] * (1.0 if total <= NEAR_TO else 1.6)
         n = max(1, math.ceil(t.length / PIECE))
         cuts = np.linspace(0.0, t.length, n + 1)
-        ties, gap = np.zeros(0), np.zeros(0)
+        ties, gap, works = np.zeros(0), np.zeros(0), open_.get(i, ())
         if t.type.bed != "street":
             if t.sleeper.long:
                 ties = inlay.ties[i] if inlay else w.own_sleepers(i)
@@ -539,8 +542,11 @@ def build(w: N.Worked, look_of=None, chosen=None, moving=None) -> dict:
             if len(d):
                 d = np.minimum(d, 1.15 * t.type.spacing)
                 gap = 0.5 * (np.concatenate([d[:1], d]) + np.concatenate([d, d[-1:]]))
+        for p, q in works:
+            on = ~t.within(ties, p, q)
+            ties, gap = ties[on], gap[on]
         bare = np.concatenate(inlay.bare[i]) if inlay and i in inlay.bare else np.zeros(0)
-        off, hidden = zones.get(i, ()), taken.get(i, ())
+        off, hidden = (*zones.get(i, ()), *works), taken.get(i, ())
         mids = t.line.at(0.5 * (cuts[1:] + cuts[:-1]))[0]
         for a, b, p in zip(cuts, cuts[1:], mids):
             key = tuple(int(math.floor(v / CELL + 0.5)) for v in p)

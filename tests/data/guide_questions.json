@@ -480,5 +480,8 @@
  ["tram in a street", ["railway-tracks"]],
  ["railway turnout", ["railway-turnouts"]],
  ["shunting yard", ["railway-yard"]],
- ["steer a ship with the arrow keys", ["drive-ship"]]
+ ["steer a ship with the arrow keys", ["drive-ship"]],
+ ["railway bridge over a road", ["railway-bridges"]],
+ ["train goes into a tunnel", ["railway-bridges"]],
+ ["inspection pit under a train", ["railway-hall"]]
 ]

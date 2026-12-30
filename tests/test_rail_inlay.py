@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import time
 
 import numpy as np
@@ -21,6 +22,7 @@ from fresing_render.core import rail_points_shapes as X
 from fresing_render.core import rail_shapes as S
 from fresing_render.core import rail_track as RTR
 from fresing_render.core import rail_types as RT
+from fresing_render.core import rail_works as RW
 from fresing_render.core import terrain as T
 
 
@@ -152,6 +154,33 @@ def test_the_stones_run_into_the_ground():
             assert len(rim) and co[rim, 2].max() < top + B.section(g["track"].type).down - 0.35
             up = np.cross(co[F[:, 1]] - co[F[:, 0]], co[F[:, 2]] - co[F[:, 0]])
             assert (up[:, 2] > 0).mean() > 0.99                                  # … and it is seen from above
+
+
+@pytest.mark.parametrize("kind", ["concrete", "girder", "truss", "tunnel", "wall", None])
+def test_on_a_bridge_the_stones_stay_in_its_trough(kind):
+    """With 0904g's works: no stone hangs beside or under the deck; a turnout never lies on open timbers."""
+    q = simple()
+    net = q.net if isinstance(q, N.Worked) else q
+    pt = net.points[0]
+    w = N.work(net)
+    m = w.nodes[pt.id].m
+    if kind:
+        w = N.work(dataclasses.replace(net, works=(N.Work("b1", kind, pt.on, max(m - 10.0, 1.0), m + 45.0),)))
+    worst, low = -9.0, 9.0
+    a = I.Inlay(w, RTR.usual_look)
+    site = RW.sites(w)[0] if kind else RW.Site(w, N.Work("b1", "concrete", pt.on, max(m - 10.0, 1.0), m + 45.0))
+    for g in a.groups:
+        for co in (g["surface"]["co"], g["patch"]["at"]):
+            on, off, top, _out = site.beyond(co[:, 0], co[:, 1])
+            worst, low = max(worst, off[on].max()), min(low, (co[on, 2] - top[on]).min())
+    if kind is None:                                                             # (on the ground they do run on)
+        assert worst > site.foot + 0.3 and low < -site.sec.down - 0.4
+        return
+    assert worst < site.foot + 0.10 + 0.5 * I.STEP and low > -site.sec.down - 0.14
+    if kind in ("girder", "truss"):
+        assert site.deck == "ballast" and not RW.bare(w) and any("deck with stones" in v for v in RW.problems(w, site))
+        far = N.work(dataclasses.replace(net, works=(N.Work("b1", kind, pt.on, m + 80.0, m + 110.0),)))
+        assert w.tracks[pt.on].length < m + 82.0 or RW.sites(far)[0].deck == "timber"
 
 
 def test_quick_enough():

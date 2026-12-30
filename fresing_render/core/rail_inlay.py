@@ -91,6 +91,8 @@ class Inlay:
         self.chosen = chosen or (lambda i: usual(w, i))
         self.rails = ST.strands(w, step=0.5 if level == "close" else 0.8)
         self.taken = self.rails.taken
+        from . import rail_works as RW
+        self.works = [s for s in RW.sites(w) if s.opens or s.kind.id == "wall"]
         self.zones: dict = {}                      # track -> [(from, to)]: its bed (or paving) is the group's
         self.ties = {i: w.own_sleepers(i) for i in w.tracks if "/" not in i}
         self.bare: dict = {}                       # track -> its sleepers that lie in a group's bed
@@ -567,6 +569,16 @@ class Inlay:
             deep = np.clip((0.26 - a) / 0.09, 0.0, 1.0) * np.clip((b - n0 + 0.1) / 0.1, 0, 1) * np.clip((n1 + 0.1 - b) / 0.1, 0, 1)
             H = H - 0.105 * deep * (far <= 0.4)
         H = H - 0.9 * np.clip(far - (c.foot - c.end), 0.0, 0.6)             # past the slope's foot into the ground, as plain track's
+        pull = np.zeros((nu, nv, 2))
+        held = np.zeros((nu, nv), bool)                    # on a bridge, in a tunnel, between walls: no further than plain track's stones there
+        for site in self.works:
+            on_it, off, top = (np.zeros((nu, nv)) for _ in range(3))
+            on_it[some], off[some], top[some], out = site.beyond(X, Y)
+            pull[some] -= (on_it[some] * np.maximum(off[some] - site.foot - 0.10, 0.0))[:, None] * out
+            on_it = on_it > 0.5
+            live &= ~(on_it & (off > site.foot + 0.10))
+            H = np.where(on_it, np.maximum(H, top - site.sec.down - 0.10), H)
+            held |= on_it
         # squares of stones
         qu, qv = np.arange(0.5 * STEP, (nu - 1) * GRID, STEP), np.arange(0.5 * STEP, (nv - 1) * GRID, STEP)
         U, V = np.meshgrid(qu, qv, indexing="ij")
@@ -601,18 +613,19 @@ class Inlay:
         # its own surface, coarser
         k = 3
         iu, iv = np.unique(np.append(np.arange(0, nu, k), nu - 1)), np.unique(np.append(np.arange(0, nv, k), nv - 1))
-        co = np.concatenate([G[np.ix_(iu, iv)], (H - 0.012)[np.ix_(iu, iv)][..., None]], -1)
-        lv = live | (far <= 0)
+        co = np.concatenate([(G + pull)[np.ix_(iu, iv)], (H - 0.012)[np.ix_(iu, iv)][..., None]], -1)
+        lv = live | (far <= 0) & ~held
         q = lv[np.ix_(iu, iv)]
         f = q[:-1, :-1] | q[1:, :-1] | q[1:, 1:] | q[:-1, 1:]         # (reaches a little under the plain track's own)
         x, y = np.nonzero(f)
         n = len(iv)
         F = np.stack([x * n + y, (x + 1) * n + y, (x + 1) * n + y + 1, x * n + y + 1], 1)
         used, F = np.unique(F, return_inverse=True)
+        ends = held[np.ix_(iu, iv)].reshape(-1)[used]
         co = co.reshape(-1, 3)[used]
         pl = np.stack([self._across(g, co[:, :2]), np.zeros(len(co)), np.zeros(len(co))], 1)
         sink = np.full(len(co), B.FLOOR - 0.012)
-        co, F, pl, sink = _run_out(co, F.reshape(-1, 4), pl, sink)
+        co, F, pl, sink = _run_out(co, F.reshape(-1, 4), pl, sink, ends)
         g["surface"] = dict(co=co, F=F, place=pl, sink=sink)
 
     def _across(self, g, xy) -> np.ndarray:
@@ -1054,9 +1067,9 @@ def _tube(p, out, up, half, high) -> dict:
 OUT, DEEP = 0.55, 0.85                                     # m the stones run on past their edge, and how far down there
 
 
-def _run_out(co, F, place, sink) -> tuple:
+def _run_out(co, F, place, sink, held) -> tuple:
     """The surface with its rim drawn on outwards and down into the ground: beside a dam the ground falls away, and a terrain's points lie a
-    metre apart: without it the edge hangs in the air."""
+    metre apart: without it the edge hangs in the air. ``held``: not where it lies in a trough."""
     n = len(co)
     a, b = np.stack([F, np.roll(F, -1, 1)], -1).reshape(-1, 2).T                     # (every side as its face goes round it)
     one = ~np.isin(a * n + b, b * n + a)
@@ -1067,7 +1080,8 @@ def _run_out(co, F, place, sink) -> tuple:
         np.add.at(out, k, np.stack([d[:, 1], -d[:, 0]], 1))
     rim, at = np.unique(np.concatenate([a, b]), return_inverse=True)
     o = out[rim] / np.maximum(np.linalg.norm(out[rim], axis=1), 1e-9)[:, None]
-    foot = np.concatenate([co[rim, :2] + OUT * o, co[rim, 2:] - DEEP], 1)
+    free = ~held[rim, None]
+    foot = np.concatenate([co[rim, :2] + OUT * free * o, co[rim, 2:] - np.where(free, DEEP, 0.02)], 1)
     at = n + at.reshape(2, -1)
     return (np.concatenate([co, foot]), np.concatenate([F, np.stack([b, a, at[0], at[1]], 1)]), np.concatenate([place, place[rim] + [[OUT, 0.0, 0.0]]]),
             np.concatenate([sink, np.zeros(len(rim))]))
