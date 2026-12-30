@@ -290,7 +290,9 @@ def alongside(model, start: tuple, b: Berth, seconds: float = 30.0, quays=(), ca
     fast = min(HARBOUR, model.cruise_speed)
     room = _shy(model, _room(model, b, 0.5 * B), quays)
     if model.side_speed <= 0.0 or model.spin_rate <= 0.0:
-        a, near = b.off(max(1.3 * B, 0.35 * L, 4.0)), b.off(0.45 * B + HAND)
+        wide = 0.5 * B + 0.15 * L if carried else 0.0                        # set onto it or off it: the last metres by hand
+        end = b.off(HAND + wide)
+        a, near = b.off(max(1.3 * B, 0.35 * L, 4.0) + wide), b.off(0.45 * B + HAND + wide)
         a = (a[0] - 3.0 * L * c, a[1] - 3.0 * L * s)
         first, start, way = _up_to(model, start, (*a, b.heading), room)
         pts = [*way, (near[0] - 1.2 * L * c, near[1] - 1.2 * L * s), end]
@@ -409,11 +411,24 @@ def _hermite(a: float, b: float, va: float, seconds: float, t):
     return x, np.where(t >= seconds, 0.0, v)
 
 
+def _near(model) -> float:
+    """m from where she would touch: nearer than this she comes up to it."""
+    return max(0.15 * model.length, min(1.2 * model.length, 15.0))
+
+
+def _overhang(model, h, b: Berth):
+    """m her corners reach nearer to the face at headings ``h`` than when she lies along it."""
+    L, B = model.length, model.vessel.beam
+    d = np.asarray(h, float) - b.out
+    ends = [(e - model.x_ref) * np.cos(d) - q * np.sin(d) for e in (-0.5 * L, 0.5 * L) for q in (-0.5 * B, 0.5 * B)]
+    return np.maximum(-np.min(ends, axis=0) - 0.5 * B, 0.0)
+
+
 def lie_against(p: Piece, ctx) -> P.Rows | object:
     """The planner's rows of a wait against something (``drive_plan.WAITS``)."""
     s, model, t = ctx.state, ctx.model, touches(p)
     far = math.dist((s.x, s.y), t["at"]) if t is not None else math.inf
-    if t is None or far > max(0.12 * model.length, 3.0) or abs(D.wrap(t["heading"] - s.heading)) > math.radians(15.0):
+    if t is None or far > _near(model) or abs(D.wrap(t["heading"] - s.heading)) > math.radians(50.0):
         if t is not None:
             ctx.notes.append(ctx.tag + f"she ends {D.length_text(far)} from where she would touch, so she just waits there. "
                              "Do the manoeuvre again, or drag the end back.")
@@ -424,7 +439,7 @@ def lie_against(p: Piece, ctx) -> P.Rows | object:
     to = D.nearest_turn(t["heading"], s.heading)
     ux, uy = ((t["at"][0] - s.x) / far, (t["at"][1] - s.y) / far) if far > 1e-6 else (0.0, 0.0)
     in_ = max(vx * ux + vy * uy, 0.0)
-    easy = max(1.5 * far / SOFT, abs(to - s.heading) / math.radians(0.5), 3.0)
+    easy = max(1.5 * far / min(SOFT + 0.07 * max(far - 1.0, 0.0), ASIDE), abs(to - s.heading) / math.radians(0.5), 3.0)
     if in_ > 1e-6:
         easy = max(min(easy, 3.0 * far / in_), 1.0)                                      # she does not go past it and back
     n = max(int(math.ceil(easy / 0.1)), 2)
@@ -434,6 +449,13 @@ def lie_against(p: Piece, ctx) -> P.Rows | object:
     x, gx = _hermite(s.x, t["at"][0], vx, easy, tt)
     y, gy = _hermite(s.y, t["at"][1], vy, easy, tt)
     h, r = _hermite(s.heading, to, s.r, easy, tt)
+    if t["how"] == "side":                                       # she comes in at an angle: her corners stay off it while she straightens up
+        b = Berth(*t["at"], to, float(p.extra.get("out", to + math.pi / 2.0)))
+        ox, oy = math.cos(b.out), math.sin(b.out)
+        more = np.maximum(_overhang(model, h, b) - (x - b.x) * ox - (y - b.y) * oy - 1e-3, 0.0)
+        if more.max() > 0.0:
+            x, y = x + more * ox, y + more * oy
+            gx, gy = np.gradient(x, tt), np.gradient(y, tt)
     a[:, 0], a[:, 1], a[:, 2], a[:, 3] = tt, x, y, h
     ch, sh = np.cos(h), np.sin(h)
     wx, wy = gx - f[0], gy - f[1]
@@ -462,7 +484,11 @@ def cut(p: Piece, rows: P.Rows, ctx) -> P.Rows:
     out = float(p.extra.get("out", h + math.pi / 2.0)) if t["how"] == "side" else h + math.pi
     dx, dy = a[:, 1] - t["at"][0], a[:, 2] - t["at"][1]
     left = dx * math.cos(out) + dy * math.sin(out)
-    there = np.nonzero((left < 0.45 * HAND) & (np.hypot(dx, dy) < max(0.12 * ctx.model.length, 3.0)))[0]
+    still = np.hypot(a[:, 1] - a[-1, 1], a[:, 2] - a[-1, 2]) < 0.3                        # (she can get no nearer by herself)
+    still &= np.logical_and.accumulate(still[::-1])[::-1] & (a[:, 0] < a[-1, 0] - 20.0)
+    if t["how"] == "side":                                                                # (her corners, when she comes in at an angle)
+        left = left - _overhang(ctx.model, a[:, 3], Berth(*t["at"], h, out))
+    there = np.nonzero(((left < 0.45 * HAND) | still) & (np.hypot(dx, dy) < _near(ctx.model)))[0]
     if not len(there) or there[0] < 2:
         return rows
     e = a[there[0]]
