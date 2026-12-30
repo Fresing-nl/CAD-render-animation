@@ -77,7 +77,7 @@ def own_work(scene, obs, moved=None) -> list:
         if ob.get("fr_group_manual"):
             out.append((f"Material group \"{ob['fr_group_manual']}\"", ob))
         me = ob.data if ob.type == "MESH" else None
-        if any(st.get("kind") != "cad" for st in (faces.get_sets(me) if me is not None else [])) or faces.get_copy(ob):
+        if any(st.get("kind") not in ("cad", "member") for st in (faces.get_sets(me) if me is not None else [])) or faces.get_copy(ob):
             out.append(("Painted faces", ob))
         for word, attr in (("Logos and stickers", "fresing_decals"), ("Screens", "fresing_screens")):
             if len(getattr(ob, attr, ())) or (me is not None and len(getattr(me, attr, ()))):
@@ -88,11 +88,8 @@ def own_work(scene, obs, moved=None) -> list:
     return out
 
 
-OWN_AFTER = {"Hidden": "shows again under its new name", "Left out": "shows again under its new name",
+OWN_AFTER = {"Hidden": "shows again", "Left out": "shows again",
              "Moved by hand": "back at its place in the file", "Material group": "the sorting rules decide again"}
-
-
-SAID = {"Painted faces", "Logos and stickers", "Screens"}      # the report has lines of its own for these
 
 
 def own_lines(work) -> list:
@@ -104,8 +101,7 @@ def own_lines(work) -> list:
     for words, names in by.items():
         after = next((v for k, v in OWN_AFTER.items() if words.startswith(k)), "")
         if after and len(names) > 1:
-            after = after.replace("shows again under its new name", "show again under their new names").replace(
-                "back at its place", "back at their places")
+            after = after.replace("shows again", "show again").replace("back at its place", "back at their places")
         out.append(f"{words}: {some(names)}" + (f" ({after})" if after else ""))
     return out
 
@@ -176,10 +172,49 @@ def _hanging(scene, obs) -> list:
     return out
 
 
-def losses(scene, gone, replaced: bool) -> tuple:
-    """(the lines, {object name: [words]} of the parts that carry work). ``gone``: the old objects without a new one.
-    ``replaced``: the new file has parts nothing was found for either – only then is a hidden part "lost": a part that is
-    really gone needs no hiding any more."""
+def still_there(gone, replaced: bool, lives) -> list:
+    """Those of ``gone`` whose own work (hidden, a group …) can be missed: a part that is really gone needs no hiding any
+    more. ``replaced``: the new file has parts nothing was found for, so any may be there under another name. ``lives``:
+    names of the assemblies that are gone while parts of theirs are still there – what hid them hides them no more."""
+    return [o for o in gone if replaced or o.name in lives]
+
+
+def own_of(scene, gone, replaced: bool, lives, work=None) -> list:
+    """``own_work`` of ``gone`` that can be missed (``still_there``). ``work``: read before."""
+    can = {o.name for o in still_there(gone, replaced, lives)}
+    if work is None:
+        work = own_work(scene, [o for o in gone if o.name in can])
+    # "left out" is written on every part of an assembly too: those still there stay left out by themselves
+    return [(w, o) for w, o in work if o.name in can and not (w == "Left out" and o.name in lives and not replaced)]
+
+
+def with_living_parts(pairs, fam) -> set:
+    """The names of the old assemblies that hold a part something was found for (``still_there``)."""
+    out: set = set()
+    for o, _n in pairs:
+        up = fam.up.get(id(o))
+        while up is not None and up["ob"].name not in out:
+            out.add(up["ob"].name)
+            up = fam.up[id(up)]
+    return out
+
+
+def lost_bases(scene, gone: set, away) -> dict:
+    """{joint: the part it sits on} of the joints that stay and lose what they sit on. ``gone``: object names."""
+    from . import joints
+    out = {}
+    for j in scene.fresing.joints:
+        if j.name in away or not joints.is_valid(j):
+            continue
+        base = j.frame.parent
+        if base is not None and base.name in gone:
+            out[j.name] = base
+    return out
+
+
+def losses(scene, gone, replaced: bool, lives=()) -> tuple:
+    """(the lines, {object name: [words]} of the parts that carry work). ``gone``: the old objects without a new one;
+    ``replaced``, ``lives``: ``still_there``."""
     names = {o.name for o in gone}
     on: dict = {}
     away, less = lost_joints(scene, names)
@@ -188,6 +223,9 @@ def losses(scene, gone, replaced: bool) -> tuple:
     for j, obs in [*away.items(), *less.items()]:
         for o in obs:
             on.setdefault(o.name, []).append(f"joint \"{j}\"")
+    for j, base in lost_bases(scene, names, away).items():
+        lines.append(f"Joint \"{j}\" loses the part it sits on, {_name(base)}: it then sits on the assembly around it")
+        on.setdefault(base.name, []).append(f"joint \"{j}\" sits on it")
     uids = {o.get(build.PROP_UID): _name(o) for o in gone if o.get(build.PROP_UID)}
     lines += step_lines(scene, uids, away)
     of_uid = {o.get(build.PROP_UID): o.name for o in gone if o.get(build.PROP_UID)}
@@ -201,11 +239,10 @@ def losses(scene, gone, replaced: bool) -> tuple:
         by.setdefault(words, []).append(_name(ob) if ob is not None else ob_name)
         on.setdefault(ob_name, []).append(words[:1].lower() + words[1:])
     lines += [f"{words}: on {some(ns)}" for words, ns in by.items()]
-    if replaced:
-        work = own_work(scene, gone)
-        lines += own_lines(work)
-        for words, ob in work:
-            on.setdefault(ob.name, []).append(words[:1].lower() + words[1:])
+    work = own_of(scene, gone, replaced, lives)
+    lines += own_lines(work)
+    for words, ob in work:
+        on.setdefault(ob.name, []).append(words[:1].lower() + words[1:])
     return lines, {k: list(dict.fromkeys(v)) for k, v in on.items()}
 
 
@@ -213,8 +250,9 @@ def losses(scene, gone, replaced: bool) -> tuple:
 # the pairs, without building anything
 # ---------------------------------------------------------------------------------------------------------------------
 
-def new_nodes(cache_dir: str, root) -> list:
-    """Stand-ins for the new revision's parts (``reimport._NodeOb``), with the import settings the update will use."""
+def new_nodes(cache_dir: str, root) -> tuple:
+    """(stand-ins for the new revision's parts (``reimport._NodeOb``), with the import settings the update will use; the
+    stored import's arrays)."""
     from . import hidden_check, import_settings, reimport
     hidden_check.confirm(cache_dir)
     split = import_settings.split_for(cache_dir, import_settings.stored_dict(root),
@@ -228,7 +266,92 @@ def new_nodes(cache_dir: str, root) -> list:
         for n in nodes:
             if n.index in prep.plan.members:         # one object now, a part of its own
                 n.props[build.PROP_KIND], n.props["fr_merged"] = "part", True
-    return nodes
+                n.data = _merged_outline(prep, n.index)
+                n.type = "EMPTY" if n.data is None else "MESH"
+    return nodes, prep.arrays
+
+
+def _merged_outline(prep, i: int):
+    """The outline of a sub-assembly made one object: its members' triangles and the box of their points in it."""
+    tris, lo, hi = 0, [], []
+    for k in prep.plan.members[i]:
+        mid = prep.nodes[k]["mesh"]
+        if mid < 0:
+            continue
+        tris += int(prep.meshes_meta[mid].get("tris") or 0)
+        pos = np.asarray(prep.arrays[f"p{mid}"], dtype=np.float64).reshape(-1, 3)
+        if len(pos):
+            m = np.array(prep.plan.rel[k], dtype=np.float64).reshape(4, 4)
+            pos = pos @ m[:3, :3].T + m[:3, 3]
+            lo.append(pos.min(axis=0))
+            hi.append(pos.max(axis=0))
+    return build.Outline({"tris": tris, "bbox": [np.min(lo, axis=0), np.max(hi, axis=0)]}, {}, -1) if lo else None
+
+
+class _Faces:
+    """A new part's mesh as ``faces.same_faces`` reads one, from the stored import – no mesh is made in the project."""
+
+    class _List:
+        def __init__(self, n: int, data):
+            self.n, self.data = n, data
+
+        def __len__(self) -> int:
+            return self.n
+
+        def foreach_get(self, _what, out) -> None:
+            out[:] = self.data.reshape(-1)
+
+    def __init__(self, arrays, mid: int):
+        self.pos = np.asarray(arrays[f"p{mid}"], dtype=np.float64).reshape(-1, 3)
+        self.tri = np.asarray(arrays[f"t{mid}"], dtype=np.int32).reshape(-1, 3)
+        self.vertices = self._List(len(self.pos), self.pos)
+        self.loops = self._List(self.tri.size, self.tri)
+        self.polygons = range(len(self.tri))
+        self.props = {}
+        if f"f{mid}" in arrays:
+            from .faces import PROP_STARTS
+            self.props[PROP_STARTS] = np.asarray(arrays[f"f{mid}"])
+
+    def __contains__(self, key) -> bool:
+        return key in self.props
+
+    def __getitem__(self, key):
+        return self.props[key]
+
+    def __setitem__(self, key, value) -> None:
+        self.props[key] = value
+
+
+def on_changed(pairs, arrays) -> list:
+    """The lines for work on the faces of parts that are found, but with other faces: painted faces, logos, screens
+    (``faces.carry_over``, ``decals.carry_over_items`` – by their own tests)."""
+    from ..core import decal_geometry
+    from . import faces
+    paint, off, done, read = [], [], set(), {}
+    for o, n in pairs:
+        ob, node = o["ob"], n["ob"]
+        mid = getattr(node, "mid", -1)
+        if ob.type != "MESH" or ob.data is None or mid < 0:
+            continue
+        me = ob.data
+        painted = me.name not in done and faces._worth_keeping(me, [ob])
+        stuck = [it for attr in ("fresing_decals", "fresing_screens")
+                 for it in [*(getattr(me, attr, ()) if me.name not in done else ()), *getattr(ob, attr, ())]]
+        done.add(me.name)
+        if (not painted and not stuck) or f"p{mid}" not in arrays:
+            continue
+        new = read.get(mid)
+        if new is None:
+            new = read[mid] = _Faces(arrays, mid)
+        if painted and not faces.same_faces(me, new):
+            paint.append(_name(ob))
+        for it in stuck:
+            if not it.lost and decal_geometry.locate(new.pos[new.tri], tuple(it.anchor), tuple(it.normal)) < 0:
+                off.append(f"\"{it.name}\" on {_name(ob)}")
+    out = [f"Painted faces: {some(paint)} (other faces in the new file: paint them again)"] if paint else []
+    if off:
+        out.append(f"Logos, stickers, screens: {some(off)} (the face is another one: off until placed again)")
+    return out
 
 
 def _same_place(o, n, fo, fn, pair_of) -> bool:
@@ -267,12 +390,13 @@ def preview(scene, root, cache_dir: str, answers: dict | None = None) -> Preview
     """What a model update of ``root`` to the stored import ``cache_dir`` would lose, and what the user can decide."""
     from . import copy as copy_mod
     from . import reimport
-    fresh = reimport.records(new_nodes(cache_dir, root))
-    first = _preview(scene, root, fresh, answers)
+    nodes, arrays = new_nodes(cache_dir, root)
+    fresh = reimport.records(nodes)
+    first = _preview(scene, root, fresh, answers, arrays)
     for other in copy_mod.others(scene, root):       # task 0293: a copied model's copies get the update too
         for r in fresh:                              # (match marks what it renames on the records)
             r.pop("renamed", None)
-        more = _preview(scene, other, fresh, answers)
+        more = _preview(scene, other, fresh, answers, arrays)
         name = other.get(build.PROP_NAME, other.name)
         first.lines += [f"Copy '{name}': {t}" for t in more.lines if t not in first.lines]
         have = {r.uid for r in first.rows}
@@ -280,7 +404,7 @@ def preview(scene, root, cache_dir: str, answers: dict | None = None) -> Preview
     return first
 
 
-def _preview(scene, root, fresh, answers) -> Preview:
+def _preview(scene, root, fresh, answers, arrays=None) -> Preview:
     from . import merged, reimport
     tree = logic.Tree(scene)
     old = reimport.records(reimport._model_objects_of(root, tree))
@@ -294,12 +418,15 @@ def _preview(scene, root, fresh, answers) -> Preview:
     split_up = {o["ob"].name for o, _n in pairs if o.get("from_bodies")}
     gone = [o for o in gone if not (o["ob"].parent is not None and o["ob"].parent.name in split_up)]
     parts_came = any(n["kind"] == "part" for n in came)
-    lines, on = losses(scene, [o["ob"] for o in gone], parts_came)
+    fo = own_place.Family(old)
+    lines, on = losses(scene, [o["ob"] for o in gone], parts_came, with_living_parts(pairs, fo))
+    if arrays is not None:
+        lines += on_changed(pairs, arrays)
     out = Preview(lines=lines, gone=sum(1 for o in gone if o["kind"] == "part"),
                   new=sum(1 for n in came if n["kind"] == "part"))
     if not on:
         return out
-    fo, fn = own_place.Family(old), own_place.Family(new)
+    fn = own_place.Family(new)
     pair_of = {id(o): id(n) for o, n in pairs}
     asked = {id(q["old"]): q["new"] for q in ask}
     under: dict = {}                                 # work on parts inside an assembly that is asked: on the assembly's row

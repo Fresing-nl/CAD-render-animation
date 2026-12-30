@@ -217,19 +217,54 @@ def _known(a, b, fo: Family, fn: Family) -> bool:
         _in_place(pa, pb, mat(b) @ np.linalg.inv(mat(a))), _in_place(pa, pb, np.eye(4))) >= KNOWN
 
 
-def _fit(a, b, fo: Family, fn: Family, paired: dict) -> tuple | None:
+def _spoken_for(pa, pb, paired: dict, fo: Family, fn: Family) -> tuple:
+    """``pa`` and ``pb`` without the parts in an assembly that is paired already with one outside the other side: a new
+    assembly around MOD A alone is not the MOD B that was deleted beside it."""
+    if not paired:
+        return pa, pb
+    back = {n: o for o, n in paired.items()}
+
+    def inner(parts, fam, pairs, other_side) -> list:
+        there = other_side
+        out = []
+        for r in parts:
+            up = fam.up[id(r)]
+            while up is not None and id(up) not in pairs:
+                up = fam.up[id(up)]
+            if up is None or pairs[id(up)] in there or not there:
+                out.append(r)
+        return out
+
+    def around(parts, fam) -> set:
+        """Every assembly the parts stand in, up to the model."""
+        out: set = set()
+        for r in parts:
+            up = fam.up[id(r)]
+            while up is not None and id(up) not in out:
+                out.add(id(up))
+                up = fam.up[id(up)]
+        return out
+    return inner(pa, fo, paired, around(pb, fn)), inner(pb, fn, back, around(pa, fo))
+
+
+def _fit(a, b, fo: Family, fn: Family, paired: dict, way=None) -> tuple | None:
     """How well the new assembly ``b`` stands for the old one ``a``: a tuple to compare, None = not at all. First the
     parts of the same shape at the same place inside it (or in the model), then the same shapes anywhere, the same
-    number of assemblies inside, its own name, its parent, its parts' names, its place in the model."""
+    number of assemblies inside, its own name, its parent, its parts' names. Which one of several equals it is, its place
+    says (``_which``). ``way``: how the assembly around it moved."""
     pa, na = fo.parts(a)
     pb, nb = fn.parts(b)
+    pa, pb = _spoken_for(pa, pb, paired, fo, fn)
     if not pa or not pb:
         return None
     ca, cb = _groups(pa, _shape), _groups(pb, _shape)
     same = _shared(ca, cb)
-    if 2 * same <= max(len(pa), len(pb)):          # many changed shapes: the names say as much
-        if 2 * max(same, _shared(_groups(pa, _leaf), _groups(pb, _leaf))) <= max(len(pa), len(pb)) \
-                and not _known(a, b, fo, fn):
+    most = max(len(pa), len(pb))
+
+    def enough(n: int) -> bool:                    # more than half; half of a few when it is no single part
+        return 2 * n > most or (2 * n == most and n >= 2)
+    if not enough(same):                           # many changed shapes: the names say as much
+        if not enough(_shared(_groups(pa, _leaf), _groups(pb, _leaf))) and not _known(a, b, fo, fn):
             return None
     own = _in_place(pa, pb, mat(b) @ np.linalg.inv(mat(a)))
     here = _in_place(pa, pb, np.eye(4))
@@ -237,14 +272,74 @@ def _fit(a, b, fo: Family, fn: Family, paired: dict) -> tuple | None:
     if 2 * inside <= same:                         # neither: did they all go the same way inside it?
         base = mat(b) @ np.linalg.inv(mat(a))
         inside = max([inside] + [_in_place(pa, pb, m) for m in shifts(pa, pb, base, 1)])
-    if 2 * inside <= max(len(pa), len(pb)) and not _known(a, b, fo, fn):
+    if not enough(inside) and not _known(a, b, fo, fn):
         return None
     names = len({r["leaf"] for r in pa} & {r["leaf"] for r in pb})
     ua, ub = fo.up[id(a)], fn.up[id(b)]
     kin = (ua is None and ub is None) or (ua is not None and ub is not None and paired.get(id(ua)) == id(ub))
-    stands = here if 2 * here > same else 0
-    sure = same >= 2 or names > 0 or stands > 0 or a["leaf"] == b["leaf"]
-    return (inside, same, -abs(na - nb), int(a["leaf"] == b["leaf"]), int(kin), names, stands), sure
+    sure = same >= 2 or names > 0 or 2 * here > same or a["leaf"] == b["leaf"] or (
+        way is not None and 2 * _in_place(pa, pb, way) > same)
+    return (inside, same, -abs(na - nb), int(a["leaf"] == b["leaf"]), int(kin), names), sure
+
+
+def _middle(parts) -> tuple:
+    return tuple(_points(parts).mean(axis=0)) if parts else (0.0, 0.0, 0.0)
+
+
+def which(olds, news, way: np.ndarray, middle_old=None, middle_new=None) -> tuple:
+    """Several equal ones (index lists fit each other): which is which, by where they stand. ({i: j}, still open?).
+
+    ``way``: where the assembly around them went. What stands where that puts it is it, when no other motion explains more
+    of them; one other motion that explains three or more, and the way less than half as many, is taken too. When both
+    explain a fair number – five posts moved one pitch: four of five stand where another one stood – nobody can say."""
+    po = [_points(olds, "pos"), _points(olds) if middle_old is None else np.array(middle_old, dtype=np.float64)]
+    pn = [_points(news, "pos"), _points(news) if middle_new is None else np.array(middle_new, dtype=np.float64)]
+    out: dict = {}
+    io, jn = list(range(len(olds))), list(range(len(news)))
+
+    def hits(m, k) -> dict:
+        got, used = {}, set()
+        a, b = _go(m, po[k][io]), pn[k][jn]
+        near = _near(a, b, TOL)
+        if len(near):
+            d = np.linalg.norm(a[near[:, 0]] - b[near[:, 1]], axis=1)
+            for n in np.argsort(d, kind="stable"):
+                i, j = io[near[n, 0]], jn[near[n, 1]]
+                if i not in got and j not in used:
+                    got[i] = j
+                    used.add(j)
+        return got
+    while io and jn:
+        if len(io) == len(jn) == 1 and out:         # the only one left on both sides
+            out[io[0]] = jn[0]
+            return out, False
+        main = max((hits(way, k) for k in (0, 1)), key=len)
+        tried: list = []
+        best: list = []
+        for k in (0, 1):
+            a, b = _go(way, po[k][io]), pn[k][jn]
+            for x in range(min(len(a), TRIES)):
+                for y in range(min(len(b), TRIES)):
+                    d = b[y] - a[x]
+                    if len(tried) >= 2 * TRIES or any(np.linalg.norm(d - e) <= TOL for e in tried):
+                        continue
+                    tried.append(d)
+                    got = hits(_shift(d) @ way, k)
+                    if not best or len(got) > len(best[0]):
+                        best = [got]
+                    elif len(got) == len(best[0]) and got not in best:
+                        best.append(got)
+        n = len(best[0]) if best else 0
+        if main and len(main) >= n:
+            take = main
+        elif n >= 3 and 2 * len(main) < n and len(best) == 1:
+            take = best[0]
+        else:
+            return out, True
+        out.update(take)
+        did = set(take.values())
+        io, jn = [i for i in io if i not in take], [j for j in jn if j not in did]
+    return out, False
 
 
 def best_first(score: dict) -> tuple:
@@ -277,8 +372,9 @@ def _count(items) -> dict:
     return out
 
 
-def by_content(olds, news, fo, fn, paired) -> tuple:
-    """([(old, new)], [(old, new)] that fit equally well or too weakly to say) for assemblies, by what they hold."""
+def by_content(olds, news, fo, fn, paired, way_of) -> tuple:
+    """([(old, new)], [(old, new)] that fit equally well or too weakly to say) for assemblies, by what they hold.
+    ``way_of(old)``: how the assembly around it moved."""
     hold: dict = {}
     for j, b in enumerate(news):
         for s in _marks(fn.parts(b)[0]):
@@ -298,7 +394,7 @@ def by_content(olds, news, fo, fn, paired) -> tuple:
             if js and len(js) <= COMMON:
                 there |= js
         for j in there:
-            f = _fit(a, news[j], fo, fn, paired)
+            f = _fit(a, news[j], fo, fn, paired, way_of(a))
             if f is None:
                 continue
             if f[1]:
@@ -306,9 +402,40 @@ def by_content(olds, news, fo, fn, paired) -> tuple:
             else:
                 weak.append((i, j))
     pairs, stuck = best_first(score)
+    more, stuck = _by_place(stuck, olds, news, fo, fn, way_of)
+    pairs = sorted(pairs + more, key=lambda ij: score[ij], reverse=True)       # the best first: they say most of the rest
     gi, gj = {i for i, _j in pairs}, {j for _i, j in pairs}
     stuck += [(i, j) for i, j in weak if i not in gi and j not in gj]
     return [(olds[i], news[j]) for i, j in pairs], [(olds[i], news[j]) for i, j in stuck]
+
+
+def _by_place(stuck, olds, news, fo, fn, way_of) -> tuple:
+    """The equals of ``best_first`` told apart by where they stand, each lot that belongs together by itself."""
+    pairs: list = []
+    left: list = []
+    todo = list(stuck)
+    while todo:
+        gi, gj = {todo[0][0]}, {todo[0][1]}
+        while True:
+            grow = [(i, j) for i, j in todo if (i in gi) != (j in gj)]
+            if not grow:
+                break
+            gi |= {i for i, _j in grow}
+            gj |= {j for _i, j in grow}
+        lot = {(i, j) for i, j in todo if i in gi}
+        todo = [ij for ij in todo if ij not in lot]
+        io, jn = sorted(gi), sorted(gj)
+        ways = [way_of(olds[i]) for i in io]
+        got, still = {}, True
+        if all(np.allclose(w, ways[0], atol=1e-6) for w in ways):
+            got, still = which([olds[i] for i in io], [news[j] for j in jn], ways[0],
+                               [_middle(fo.parts(olds[i])[0]) for i in io], [_middle(fn.parts(news[j])[0]) for j in jn])
+        got = {(io[a], jn[b]) for a, b in got.items() if (io[a], jn[b]) in lot}
+        pairs += sorted(got)
+        if still:
+            di, dj = {i for i, _j in got}, {j for _i, j in got}
+            left += [(i, j) for i, j in stuck if (i, j) in lot and i not in di and j not in dj]
+    return pairs, left
 
 
 def _marks(parts) -> set:
@@ -332,7 +459,7 @@ def _by_name(olds, news, m, fo, fn, paired, take) -> None:
     gone = set(hit.values())
     news = [n for j, n in enumerate(news) if j not in gone]
     if olds and news and len(olds) * len(news) <= 2500:
-        sure, _open = by_content(olds, news, fo, fn, paired)
+        sure, _open = by_content(olds, news, fo, fn, paired, lambda _o: m)
         for o, n in sure:
             take(o, n)
         did = {id(o) for o, _n in sure} | {id(n) for _o, n in sure}
@@ -377,6 +504,7 @@ class Matcher:
         self.pair_of: dict = {}              # id(old) -> id(new), everything
         self.asms: list = [(None, None)]     # paired assemblies, the model itself first
         self._take = take
+        self.partner: dict = {}              # id(old assembly) -> the new one's record
         self.motion: dict = {}               # id(old assembly) -> the way its parts went
         self.held: set = set()               # parts that must not be paired by a later rule: the user is asked
 
@@ -386,6 +514,7 @@ class Matcher:
             self.pair_of[id(o)] = id(n)
             if o["kind"] == n["kind"] == "assembly" and id(o) not in self.paired:
                 self.paired[id(o)] = id(n)
+                self.partner[id(o)] = n
                 self.asms.append((o, n))
 
     def take(self, o, n) -> None:
@@ -393,6 +522,7 @@ class Matcher:
         self.pair_of[id(o)] = id(n)
         if o["kind"] == "assembly":
             self.paired[id(o)] = id(n)
+            self.partner[id(o)] = n
             self.asms.append((o, n))
 
     def _free(self, recs, used, kind) -> list:
@@ -417,6 +547,12 @@ class Matcher:
             self.motion[key] = m
         return self.motion[key]
 
+    def _way_around(self, r) -> np.ndarray:
+        """How the assembly around ``r`` moved (not known yet: not at all)."""
+        up = self.fo.up[id(r)]
+        got = self.partner.get(id(up)) if up is not None else None
+        return np.eye(4) if got is None else self._way(up, got)
+
     # ---- assemblies --------------------------------------------------------------------------------------------------
 
     def assemblies(self) -> None:
@@ -436,21 +572,32 @@ class Matcher:
             news = self._free(self.new, self.used_new, "assembly")
             if not olds or not news:
                 return
-            hit = assign(olds, news, np.eye(4), key=lambda r: r["leaf"], at="pos")   # the same name in the same place
-            if hit:                                                                  # under another assembly now
+            sure, open_ = by_content(olds, news, self.fo, self.fn, self.paired, self._way_around)
+            asked = {id(o) for o, _n in open_}     # nobody can say which the assembly around it is: nor what is in it
+            sure = [(o, n) for o, n in sure if not any(id(u) in asked for u in self._above(o))]
+            if not sure:                           # the same name in the same place, under another assembly now. Not
+                olds = [o for o in olds if not any(id(u) in asked for u in self._above(o))]
+                hit = assign(olds, news, np.eye(4), key=_leaf, at="pos")   # before: the module next to it stands there
+                if not hit:                                                # when a line of them moved by one pitch
+                    self._hold(open_)
+                    return
                 for i, j in hit.items():
                     self.take(olds[i], news[j])
                 continue
-            sure, open_ = by_content(olds, news, self.fo, self.fn, self.paired)
-            if not sure:
-                self._hold(open_)
-                return
             top = min(self._depth(self.fo, o) for o, _n in sure)       # the outermost first: it says more of the inner
             for o, n in sure:
                 if self._depth(self.fo, o) == top:
+                    if self.paired and _fit(o, n, self.fo, self.fn, self.paired, self._way_around(o)) is None:
+                        continue                                   # what it holds went to one paired a moment ago
                     self.take(o, n)
                     if o["leaf"] != n["leaf"]:
                         o["renamed"] = "asm"
+
+    def _above(self, r):
+        r = self.fo.up[id(r)]
+        while r is not None:
+            yield r
+            r = self.fo.up[id(r)]
 
     @staticmethod
     def _depth(f: Family, r) -> int:
@@ -558,9 +705,13 @@ class Matcher:
         tried = [(m, assign(olds, news, m)) for m in ways]
         if 2 * max(len(hit) for _m, hit in tried) < min(len(olds), len(news)):
             tried += [(m, assign(olds, news, m)) for m in shifts(olds, news, own)]
+        most = max(len(hit) + with_it(m) for m, hit in tried)
+        if max(len(hit) for _m, hit in tried) < min(len(olds), len(news)):       # five posts one pitch on: four stand
+            tried += [(m, hit) for m, hit in ((m, assign(olds, news, m)) for m in shifts(olds, news, own))
+                      if len(hit) + with_it(m) > most]                           # where another stood, five went along
         score: dict = {}
         for m, hit in tried:
-            worth = len(hit) + with_it(m)
+            worth = min(len(hit) + with_it(m), most)                             # no better than that: asked
             for i, j in hit.items():
                 score[(i, j)] = max(score.get((i, j), 0), worth)
         # one choice only by an equally good one: the new part that stands where the old one stood is no better than the

@@ -297,6 +297,8 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
         return self.filepath
 
     def execute(self, context):
+        from . import update_ask
+        update_ask.begins()                          # task 1000g
         if self.update_root and _locked(self):
             return {"CANCELLED"}
         if self.ask and not self.again:              # task 0340: the file is picked – its settings before the import
@@ -753,6 +755,8 @@ class FRESING_OT_import_mesh(bpy.types.Operator, ImportHelper):
     _cleanup = FRESING_OT_import_step._cleanup
 
     def execute(self, context):
+        from . import update_ask
+        update_ask.begins()                          # task 1000g
         if self.update_root and _locked(self):
             return {"CANCELLED"}
         global _ACTIVE_JOB

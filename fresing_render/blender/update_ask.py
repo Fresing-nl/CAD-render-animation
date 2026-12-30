@@ -26,6 +26,7 @@ LINES = 14                       # losses listed
 NONE = "NONE"
 
 STATE: dict = {}                 # what the window is about: root, folder, call, answers, order, preview, items
+STARTING = [False]               # the import that is starting is the one the window's Update started
 SURE: dict = {}                  # after Update: {"root": name, "folder": path, "answers": {…}}
 
 
@@ -45,6 +46,13 @@ def taken(root, folder: str):
         return got
     SURE.clear()
     return None
+
+
+def begins() -> None:
+    """An import starts (both operators call it): answers of an earlier window that never got to its update – stopped, the
+    file gone – must not go into this one."""
+    if not STARTING[0]:
+        SURE.clear()
 
 
 def first(op, context, root, job) -> bool:
@@ -109,10 +117,13 @@ def _say(text: str) -> None:
 def _start(name: str, kw: dict) -> None:
     def go():
         try:
+            STARTING[0] = True
             _in_main(lambda: getattr(bpy.ops.fresing, name)("EXEC_DEFAULT", True, **kw))
         except Exception as exc:  # noqa: BLE001
             print("Fresing Render: the model update after its window did not start:", exc)
             _say(f"Model update failed: {exc}")
+        finally:
+            STARTING[0] = False
         return None
     bpy.app.timers.register(go, first_interval=0.05)
 

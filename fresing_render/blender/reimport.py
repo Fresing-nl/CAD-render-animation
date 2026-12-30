@@ -1240,6 +1240,10 @@ class _State:
         self.kept = None                       # task 0345: the old objects it keeps (``_Kept``), for a way back
         self.created: list = []                # task 0345: the objects it made
         self.gone = None                       # task 0345: the old objects it does not keep (``_Gone``)
+        self.family = None                     # task 1000g: which old part is in which (``own_place.Family``)
+        self.lives = set()                     # … assemblies that are gone while parts of theirs are still there
+        self.own: list = []                    # … what was on the parts that are gone (``update_losses.own_work``)
+        self.hanging: list = []                # … and what named them (``update_losses._hanging``)
 
 
 def _set_aside(scene, old_collections, old_names: set) -> list:
@@ -1491,30 +1495,108 @@ def _merge_report(old_recs, new_recs, new_parts, missing) -> tuple:
     return new_parts, missing, notes
 
 
-def _lost_notes(scene, st, old_recs, matched_old, missing: set, replaced: bool, deltas: dict) -> list[str]:
-    """Task 1000g: what went with the parts nothing was found for and no other line of the report says – hidden parts that
-    show again, groups picked by hand, steps without their part –, and what fitted two new parts equally well. Called with
-    the new joints in place and the part IDs not yet changed over."""
+def _hangs_on_gone(scene, st, old_recs, pairs, deltas) -> None:
+    """Task 1000g: right after the pairing, while the old model is whole: what is on the parts without a new one, for the
+    report (``_lost_notes``), and where the joints' axes go when only the parts of an assembly moved."""
     from . import own_place, update_losses
+    st.family = own_place.Family(old_recs)
+    st.specs = _axes_along(st.specs, old_recs, pairs, st.family)
+    did = {id(o) for o, _n in pairs}
+    gone = [r for r in old_recs if id(r) not in did]
+    if not gone:
+        return
+    obs = [r["ob"] for r in gone]
+    st.lives = update_losses.with_living_parts(pairs, st.family)
+    st.own = update_losses.own_work(scene, obs, moved={r["ob"].name for r in gone if r["uid"] in deltas})
+    st.hanging = update_losses._hanging(scene, obs)
+
+
+def _axes_along(specs, old_recs, pairs, fam):
+    """Task 1000g: the joints' specs with their axes where the parts went, in two cases an axis used to stay behind:
+
+    * it sits on an assembly whose own place stayed while everything in it went the same way (the export wrote the move
+      into the parts);
+    * the part it sits on is gone: the axis went with the parts it moves."""
+    if not specs:
+        return specs
+    new_of = {id(o): n for o, n in pairs}
+    by_uid = {r["uid"]: r for r in old_recs}
+
+    def went(recs):
+        """The one motion all of them made (None: they went different ways, or none is there)."""
+        way = None
+        for o in recs:
+            n = new_of.get(id(o))
+            if n is None:
+                continue
+            m = n["mat"] @ o["mat"].inverted_safe()
+            if way is None:
+                way = m
+            elif max(abs(a - b) for u, v in zip(way, m) for a, b in zip(u, v)) > 1e-4:
+                return None
+        return way
+    out = []
+    for sp in specs:
+        base = by_uid.get(sp.get("base")) if sp.get("base") and not sp.get("base_joint") else None
+        if base is not None:
+            nb = new_of.get(id(base))
+            if nb is None:
+                way = went([by_uid[u] for u in sp["members"] if u in by_uid])
+                if way is not None and max(abs(v - i) for u, w in zip(way, Matrix.Identity(4)) for v, i in zip(u, w)) > 1e-5:
+                    sp = dict(sp, world_was=sp["world"], world=build.mat_to_list(way @ build.list_to_mat(sp["world"])))
+            elif base["kind"] == "assembly":
+                parts = [r for r in fam.parts(base)[0] if id(r) in new_of]
+                own = nb["mat"] @ base["mat"].inverted_safe()
+                way = went(parts) if len(parts) >= 2 else None
+                if way is not None and max(abs(a - b) for u, v in zip(way, own) for a, b in zip(u, v)) > 1e-4:
+                    local = nb["mat"].inverted_safe() @ way @ base["mat"] @ build.list_to_mat(sp["base_local"])
+                    sp = dict(sp, base_local_was=sp["base_local"], base_local=build.mat_to_list(local))
+        out.append(sp)
+    return out
+
+
+def _lost_notes(scene, st, old_recs, matched_old, missing: set, replaced: bool, said: list) -> list[str]:
+    """Task 1000g: what went with the parts nothing was found for and no other line of the report says – hidden parts that
+    show again, groups picked by hand, painted faces, poses, steps without their part –, and what fitted two new parts
+    equally well. Called with the new joints in place and the part IDs not yet changed over. ``said``: the other lines."""
+    from . import update_losses
     gone = [r for r in old_recs if id(r) not in matched_old and (r["kind"] == "assembly" or r["uid"] in missing)]
     if not gone:
         return []
-    obs = [r["ob"] for r in gone]
-    work = update_losses.own_work(scene, obs, moved={r["ob"].name for r in gone if r["uid"] in deltas}) if replaced else []
+    here = {r["ob"].name for r in gone}
+    work = update_losses.own_of(scene, [r["ob"] for r in gone], replaced, st.lives, st.own)
     away = {sp["name"] for sp in st.specs or ()} - {j.name for j in scene.fresing.joints}
     names = {r["uid"]: r["name"] for r in gone if r["uid"]}
-    out = update_losses.own_lines([(w, ob) for w, ob in work if w not in update_losses.SAID])
+    text = "\n".join(said)
+
+    def told(words: str, name: str) -> bool:             # a module's own line names it already
+        quoted = re.findall(r'"([^"]+)"', words)
+        if quoted:
+            return any(q in text for q in quoted)
+        keys = {"Painted faces": "painted", "Logos and stickers": "ecal", "Screens": "creen"}
+        return any(name in t and keys.get(words, words) in t for t in said)
+    out = update_losses.own_lines([(w, ob) for w, ob in work if w.startswith("Material group")
+                                   or w not in ("Painted faces", "Logos and stickers", "Screens")
+                                   or not told(w, update_losses._name(ob))])
+    by: dict = {}
+    for words, name in st.hanging:
+        if name in here and not told(words, name):
+            ob = bpy.data.objects.get(name)
+            by.setdefault(words, []).append(name if ob is None else update_losses._name(ob))
+    out += [f"{words}: was on {update_losses.some(ns)}" for words, ns in by.items()]
     out += update_losses.step_lines(scene, names, away)
     if st.ask:
         used = {ob.name for _w, ob in work}
         used |= {r["ob"].name for r in gone if r["uid"] in {u for sp in st.specs or () for u in sp["members"]}}
         used |= {r["ob"].name for r in gone if r["uid"] in {b.target_uid for a in scene.fresing.animations for b in a.blocks}}
-        fam = own_place.Family(old_recs)
+        used |= {name for _w, name in st.hanging}
+        fam = st.family
         for q in st.ask:
             if any(r["ob"].name in used for r in [q["old"], *fam.parts(q["old"])[0]]):
-                out.append(f"{q['old']['name']} fits {_some([n['ob'].get(build.PROP_NAME, '') for n in q['new']])} equally "
-                           "well: not guessed, its work was not carried over. Ctrl+Z, then Update to new revision… asks "
-                           "you which one it is")
+                news = [n["ob"].get(build.PROP_NAME, "") for n in q["new"]]
+                fits = f"fits {_some(news)} equally well" if len(news) > 1 else f"may be {_some(news)}, but others fit it too"
+                out.append(f"{q['old']['name']} {fits}: not guessed, its work was not carried over. Ctrl+Z, then Update to "
+                           "new revision… asks you which one it is")
     return out
 
 
@@ -1595,6 +1677,10 @@ def _put_together(scene, st, by_uid, mapping) -> list[str]:
 def _roll_back(scene, st) -> None:
     """A step failed: take apart what was built on the new model, delete it, rebuild on the old model. Task 0345:
     the objects the update kept get back what it changed on them (``_Kept``); only the objects it made are deleted."""
+    for sp in st.specs or []:                         # task 1000g: the axes where they were (``_axes_along``)
+        for k in ("world", "base_local"):
+            if k + "_was" in sp:
+                sp[k] = sp.pop(k + "_was")
     if st.rebuilding and st.new_root is not None:
         _take_apart(scene, st.new_root)
         _repoint(scene, {n.name: o for o, n in st.pairs if n is not o}, [])     # labels and sharp spots back
@@ -1865,6 +1951,7 @@ def _carry_over(context, st) -> dict:
         lap("records")
         pairs = match(old_recs, new_recs, answers=st.answers, ask=st.ask)
         pairs += _made_root(old_recs, root_node, pairs)
+        _hangs_on_gone(scene, st, old_recs, pairs, deltas)
         for o, n in pairs:                       # task 0983: could not be read: each keeps its very own old mesh
             if n["ob"].index in st.prep.unread and n["kind"] == "part" and o["ob"].type == "MESH":
                 n["ob"].data, n["shape"], o["changed"] = o["ob"].data, o["shape"], False
@@ -1924,6 +2011,7 @@ def _carry_over(context, st) -> dict:
         lap("records")
         pairs = match(old_recs, new_recs, answers=st.answers, ask=st.ask)
         pairs += _made_root(old_recs, new_root, pairs)
+        _hangs_on_gone(scene, st, old_recs, pairs, deltas)
     from . import own_place
     renamed = own_place.notes(pairs)                                            # tasks 0117, 1000g
     renamed += _group_notes(pairs, 0.005)                                       # task 0237
@@ -2042,7 +2130,8 @@ def _carry_over(context, st) -> dict:
     lap("set aside")
     notes = _put_together(scene, st, by_uid_new, mapping)
     lap("joints and set-up")
-    lost_notes = _lost_notes(scene, st, old_recs, matched_old, {uid for _n, uid in missing}, bool(new_parts), deltas)
+    lost_notes = _lost_notes(scene, st, old_recs, matched_old, {uid for _n, uid in missing}, bool(new_parts),
+                             notes + decal_notes + weld_notes + body_notes + renamed)
     st.pairs = pairs_ob
     _repoint(scene, {o.name: n for o, n in pairs_ob}, notes)
     from . import pattern                        # task 0798: a sub-assembly or part is the original of a pattern
