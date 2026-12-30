@@ -260,12 +260,22 @@ def _gangway(v):
     turn += truss(0, p.fixed, 1.75, 2.45, 0, UP, "yellow", .085)
     slide += truss(p.tail, p.end, 1.30, 2.0, .22, OUT, "white", .065)
     tip = hinge + d * p.end + q * .29
-    slide += [PL.slab("GANGWAY TIP", "gear", tip[0] - .1, tip[0] + 1.3, -.95, .95, tip[2] - .22, tip[2] - .08, .02, OUT), PL.cyl("GANGWAY BUMPER", "rubber", tip + [1.35, -.95, -.2], tip + [1.35, .95, -.2], .24, 14, OUT)]
+    slide += [PL.slab("GANGWAY TIP", "gear", tip[0] - .1, tip[0] + 1.3, -.95, .95, tip[2] - .22, tip[2] - .08, .02, OUT), PL.cyl("GANGWAY BUMPER", "rubber", tip + [1.35, -1.02, -.2], tip + [1.35, 1.02, -.2], .24, 14, OUT)]
     at = lambda x, y, h: hinge + d * x + q * h + E([0, y, 0])            # noqa: E731
     if not light:                                                      # what carries the inner bridge in the outer one: wheels under it at the mouth, wheels at its tail against the top; a flap down to the outer floor
         turn += [PL.cyl("GANGWAY ROLLER", "winch", at(p.fixed + .16, y - .10, .035), at(p.fixed + .16, y + .10, .035), .115, 16, UP) for y in (-.65, .65)] + [O._beam("GANGWAY ROLLER BED", at(p.fixed - .05, y, -.12), at(p.fixed + .32, y, -.12), .34, .08, UP, "yellow") for y in (-.65, .65)]
         turn += [O._beam("GANGWAY ROLLER BED", at(p.fixed + .16, s_ * (.65 + .14), -.12), at(p.fixed + .16, s_ * (.65 + .14), .10), .14, .04, UP, "yellow", (0, 1.0, 0)) for s_ in (-1, 1)]
         slide += [PL.cyl("GANGWAY ROLLER", "winch", at(p.tail + .2, y - .06, 2.29), at(p.tail + .2, y + .06, 2.29), .07, 12, OUT) for y in (-.78, .78)] + [O._beam("GANGWAY ROLLER BED", at(p.tail + .2, y - .20 * np.sign(y), 2.29), at(p.tail + .2, y, 2.29), .05, .05, OUT, "yellow", (0, 0, 1.0)) for y in (-.78, .78)]
+        turn += [PL.cyl("GANGWAY ROLLER", "rubber", at(p.fixed + .16, y, .30), at(p.fixed + .16, y, .46), .10, 12, UP) for y in (-.82, .82)] + [O._beam("GANGWAY ROLLER BED", at(p.fixed - .06, y, .27), at(p.fixed + .26, y, .27), .05, .10, UP, "yellow", (-math.sin(p.up), 0, math.cos(p.up))) for y in (-.84, .84)] if not PL.plain() else []       # and one at each side
+        if not PL.plain():                                             # outside the outer bridge a tray with cables; at the landing two gates and a lamp that says "walk" or "wait"
+            y = -p.s * 1.02
+            turn += [O._beam("GANGWAY TRAY", at(.3, y, .55), at(p.fixed - .2, y, .55), .28, .05, UP, "steel", tuple(q))] + [PL.tube("GANGWAY CABLE", "black", [at(.3, y - p.s * .045, .47 + .07 * i), at(p.fixed - .2, y - p.s * .045, .47 + .07 * i)], .022, 5, UP, caps=False) for i in range(3)]
+            turn += [O._beam("GANGWAY TRAY EAR", at(x, -p.s * .86, .55), at(x, y, .55), .06, .06, UP, "yellow", tuple(q)) for x in np.arange(1.2, p.fixed - .5, 3.6)]
+            g0 = p.end + .05
+            for s_ in (-1, 1):
+                slide += [PL.tube("GANGWAY GATE", "yellow", [at(g0, s_ * .66, h_), at(g0 + .52, s_ * .74, h_)], .025, 6, OUT) for h_ in (.55, .90, 1.25)] + [PL.tube("GANGWAY GATE", "yellow", [at(g0 + e, s_ * (.66 + .154 * e), .20), at(g0 + e, s_ * (.66 + .154 * e), 1.28)], .032, 7, OUT) for e in (0, .52)]
+            slide += [PL.tube("SIGNAL POST", "white", [at(p.end, -.65, 2.18), at(p.end, -.65, 2.75)], .035, 7, OUT), PL.slab("SIGNAL BOX", "black", *(lambda c: (c[0] - .07, c[0] + .07, c[1] - .10, c[1] + .10, c[2] - .25, c[2] + .25))(at(p.end, -.65, 2.95)), .01, OUT)]
+            slide += [PL.cyl("SIGNAL GLASS", m, at(p.end + .06, -.65, 2.95 + h_), at(p.end + .09, -.65, 2.95 + h_), .065, 12, OUT) for m, h_ in (("red", .12), ("green", -.12))]
         slide.append(O._beam("GANGWAY FLAP", at(p.tail + .02, 0, .27), at(p.tail - 1.1, 0, .115), 1.05, .015, OUT, "gear"))
     # rams from the frame over the hinge that hold and lift it, each a tube and a rod that point at each other; two ropes over the frame's head down to the winch on the house
     foot, eye = E([.13, 0, z + 3.47]), at(5.2, 0, 2.30)

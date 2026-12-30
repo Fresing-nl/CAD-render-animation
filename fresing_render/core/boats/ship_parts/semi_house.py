@@ -69,6 +69,24 @@ def _gallery(x0, x1, y, s, z, d, parts, many, way="x"):
         V = E([[*a(p + e, r), h] for e in (-.03, .03) for r, h in ((0, z - .1), (d - .1, z - .1), (d - .1, z - .2), (0, z - .85))])
         T = [(0, 1, 2), (0, 2, 3), (4, 6, 5), (4, 7, 6)] + [t for i in range(4) for t in ((i, 4 + i, 4 + (i + 1) % 4), (i, 4 + (i + 1) % 4, (i + 1) % 4))]
         parts.append(F.outward(part("GALLERY BRACKET", "upper", V, E(T), 20)))
+    if PL.plain():
+        return
+    line = lambda name, mat, r, h, t, n: PL.tube(name, mat, [(*a(x0 + .15, r), z - h), (*a(x1 - .15, r), z - h)], t, n, caps=False)      # noqa: E731
+    parts += [line("GALLERY PIPE", "steel", d - .28, .275, .07, 8), line("GALLERY PIPE", "red", d - .46, .255, .05, 7)]                  # under it, on the brackets: two pipes and a tray with cables
+    parts += [O._beam("CABLE TRAY", (*a(x0 + .15, .42), z - .60), (*a(x1 - .15, .42), z - .60), .05, .24, "body", "steel", (0, 0, 1.0))]
+
+
+def _entrance(x, y, parts, many):
+    """Where the crew comes in from the deck, on the wall that looks aft: a roof over the door on two stays, a mat, a bench, a rack with boots, coats on hooks."""
+    if K.light():
+        return
+    parts += [PL.slab("CANOPY", "upper", x - 1.75, x + .02, y - 1.9, y + 1.9, 2.50, 2.58, 0), PL.slab("CANOPY EDGE", "upper", x - 1.81, x - 1.75, y - 1.96, y + 1.96, 2.42, 2.66, 0)] + [PL.tube("CANOPY STAY", "upper", [(x - 1.55, y + e * 1.7, 2.56), (x + .02, y + e * 1.7, 3.05)], .03, 6) for e in (-1, 1)]
+    if PL.plain():
+        return
+    parts += [PL.slab("DOOR MAT", "rubber", x - 1.5, x - .12, y - .55, y + .55, 0, .025, 0), PL.slab("BENCH", "box_blue", x - .52, x - .10, y + .85, y + 1.85, .42, .47, .01)] + [PL.slab("BENCH LEG", "steel", x - .50, x - .12, y + q, y + q + .04, 0, .43, 0) for q in (.95, 1.70)]
+    parts += [PL.slab("BOOT RACK", "red", x - .42, x - .04, y - 1.85, y - .85, z, z + .03, 0) for z in (.10, .42, .74)] + [PL.slab("BOOT RACK", "red", x - .42, x - .04, y + q, y + q + .03, 0, .90, 0) for q in (-1.88, -.85)]
+    parts += [PL.rbox("BOOT", "rubber" if i % 3 else "ochre", (.27, .09, .10), (x - .24, y - 1.74 + .115 * i, z + .08), .02, 1) for z in (.10, .42) for i in range(8) if (i + round(10 * z)) % 7]
+    parts += [PL.slab("COAT RAIL", "steel", x - .06, x + .02, y + .85, y + 1.85, 1.66, 1.72, 0)] + [PL.rbox("COAT", m, (.12, .26, .85), (x - .11, y + 1.02 + .30 * i, 1.26), .04, 1) for i, m in enumerate(("hivis", "orange", "hivis"))]
 
 
 def _stairway(x, y, s, z0, n, parts, many):
@@ -198,6 +216,7 @@ def _make(v):
         for s in (-1, 1):
             _gallery(-l + 1.0, l - .6 * c - 1.0, s * w, s, q * FLOOR, 1.25, parts, many)
     _stairway(-l, ys, 1, 0, n0, parts, many)
+    _entrance(-l, -.52 * w, parts, many)
     if not K.light():                                                  # what hangs beside the windows on the galleries; people who walk there
         for i in sides:
             o, u, n, _L = W.edge(i)

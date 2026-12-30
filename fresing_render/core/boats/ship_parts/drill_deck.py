@@ -151,7 +151,7 @@ def _derrick(p, v, parts, lamps):
                 for j in range(3 if PL.plain() else 7):
                     x, y = p.x - .55 * a0 + i * (1.0 if PL.plain() else .42), s * (1.7 + j * (.9 if PL.plain() else .36))
                     parts.append(PL.tube("PIPE STAND", "steel" if rng.random() < .8 else "rusty", [(x, y, z0 - .01), (x * 1.0 - (x - p.x) * .10, y * (.78 if abs(y) > r - .6 else .86), z0 + 28.2 if H > 44 else z0 + .58 * H)], .075, 5))
-        parts += [PL.slab("FINGER BOARD", "yellow", p.x - .62 * a0 + i * .84, p.x - .62 * a0 + i * .84 + .12, *sorted((s * 1.30, s * r)), fz - .2, fz - .05, 0) for i in range(6) for s in (-1, 1)]
+        parts += [PL.slab("FINGER BOARD", "yellow", p.x - .62 * a0 + i * .84, p.x - .62 * a0 + i * .84 + .12, *sorted((s * 1.30, s * (r + .16))), fz - .2, fz - .05, 0) for i in range(6) for s in (-1, 1)]
     # what hangs in it: the block on its lines, the drive on its rails, the pipe that goes down into the floor
     zb = z0 + (.62 if v.pipes != "empty" else .30) * H
     L.hoist(p, parts, zt, zb, p.run)
@@ -415,7 +415,7 @@ def _holes(v):
     return ((x0, x1, y0, y1, -14.0, .2),)
 
 
-MODULE = Deck("drill", "Drill floor, tower and pipes", _make, asks=("bed", "wide", "tall", "afloat"), weight=0, least=40, centred=True, whole=True, ships=(80, 200), fine=3.7, normal=4.4, size=lambda v: (v.bed, min(v.wide, 64.0), v.floor + v.derrick + 6), rooms=_rooms, holes=_holes, floor=lambda v: None,
+MODULE = Deck("drill", "Drill floor, tower and pipes", _make, asks=("bed", "wide", "tall", "afloat"), weight=0, least=40, centred=True, whole=True, ships=(80, 200), fine=4.0, normal=4.4, size=lambda v: (v.bed, min(v.wide, 64.0), v.floor + v.derrick + 6), rooms=_rooms, holes=_holes, floor=lambda v: None,
               mass=lambda v: 34.0 * v.derrick + .75 * v.bed * min(v.wide, 64.0) + 900, high=lambda v: 9.0,
               fields=(Number("floor", "Height of the drill floor", 6, 14, .5, "m", True, G), Number("derrick", "Height of the tower on it", 32, 70, 1, "m", True, G), Field("paint", "Colour of the tower", (Option("white", "White, red at the top"), Option("crane", "As the cranes")), True, G), Field("pipes", "Pipes on board", (Option("full", "Racks full"), Option("half", "Half of them"), Option("empty", "None")), True, G),
                       Field("riser", "Great pipes for the way to the sea bed behind the tower", (Option("yes", "Yes"), Option("no", "No, more casing")), True, G), Field("down", "Pipe down to the sea bed", (Option("auto", "When she is sunk to work"), Option("yes", "In place"), Option("no", "Not in place")), True, G)),
