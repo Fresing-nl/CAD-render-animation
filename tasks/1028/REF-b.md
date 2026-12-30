@@ -11,6 +11,12 @@ I opened the linked photos, including thumbnail views. Some show context only. F
 
 [P] [Seed potatoes from the same maker, scan 75](https://commons.wikimedia.org/wiki/File:Burpee%27s_1902_farm_annual_-_vegetable,_flower_and_farm_seeds_(IA_CAT31285480).pdf#page=75). One entry gives nearly 5 × 3½ × 1½ inches, about 127 × 89 × 38 mm. That sizes the tuber, not the height of the foliage.
 
+Additional scale checks after drawing from the 1922 Rundle-Spence catalogue, also cited by 1028a. These are historical examples. Load, flow and pressure are outside this scenery library.
+
+* [R1 · water pipe, p. 460](https://commons.wikimedia.org/wiki/File:Catalogue_%22J%22_(IA_gri_33125000174371).pdf#page=488). The nominal four-inch line is 4.500 inches outside and 4.026 inside (114.3 and 102.3 mm). The plastic field pipe here is 110 outside and 90 inside.
+* [R2 · water tanks, p. 545](https://commons.wikimedia.org/wiki/File:Catalogue_%22J%22_(IA_gri_33125000174371).pdf#page=573). The table runs from 24 to 48 inches in diameter (610–1219 mm), including a 36 inch × 6 foot tank (914 × 1829 mm). Those are riveted pressure vessels. The ribbed field tank is wider and has a top lid.
+* [R3 · manual pumps, p. 546](https://commons.wikimedia.org/wiki/File:Catalogue_%22J%22_(IA_gri_33125000174371).pdf#page=574). Curved spout, separate base, pivot over the rod. Closed-top cylinders range from 3 to 4½ inches (76–114 mm). [Lever, p. 547](https://commons.wikimedia.org/wiki/File:Catalogue_%22J%22_(IA_gri_33125000174371).pdf#page=575) gives a separate 24 inch (610 mm) example on a boiler pump. The chapel pump grip reaches 560 mm behind the pivot.
+
 | Thing | Size and pieces in mm | Photo |
 |---|---|---|
 | trough | 2200×800×650 • deep open vessel, 35 rolled rim, float guard | [photo](https://upload.wikimedia.org/wikipedia/commons/b/b3/Cattle_trough.jpg) |
@@ -24,9 +30,9 @@ I opened the linked photos, including thumbnail views. Some show context only. F
 | wrapped_bale | 1300 wide • rounded shoulders with overlapping film | [photo](https://upload.wikimedia.org/wikipedia/commons/0/0a/Wrapped_bales_3232.jpg) |
 | silage_heap | 6200×4400 • low shoulders, film folds and 620 tyre rings | [photo](https://upload.wikimedia.org/wikipedia/commons/9/9a/Feldpausch_Farms_005_%28Large%29.jpg) |
 | silage_clamp | 6000×4800 • concrete retaining panels 160 thick, open cut face | [photo](https://upload.wikimedia.org/wikipedia/commons/6/6c/MB_TRAC_rolling_silage.jpg) |
-| water_tank | 1700 diameter • ribs, 450 inspection cap, tap above foot | [photo](https://upload.wikimedia.org/wikipedia/commons/c/cd/Derelict_windpump_with_water_tank_in_the_foreground_next_to_the_Boorowa_railway_in_Galong_NSW_Australia.JPG) |
+| water_tank | 1700 diameter • ribs, 450 inspection cap, tap above foot [R2] | [photo](https://upload.wikimedia.org/wikipedia/commons/c/cd/Derelict_windpump_with_water_tank_in_the_foreground_next_to_the_Boorowa_railway_in_Galong_NSW_Australia.JPG) |
 | irrigation_reel | 1800 drum • flange, hub and coils of 75 hose on chassis | [photo](https://upload.wikimedia.org/wikipedia/commons/2/2a/TravellingSprinkler.JPG) |
-| irrigation_pipe | 3000 length • 110 pipe, socket collars and riser | [photo](https://upload.wikimedia.org/wikipedia/commons/e/ef/Crop_sprinklers_Rio_Vista_California_15_Jul_2004-002.jpg) |
+| irrigation_pipe | 3000 length • 110 pipe, socket collars and riser [R1] | [photo](https://upload.wikimedia.org/wikipedia/commons/e/ef/Crop_sprinklers_Rio_Vista_California_15_Jul_2004-002.jpg) |
 | beehive | 470×370 inside • 240 deep body, 170 super [H], recessed pulls and overhanging lid | [photo](https://upload.wikimedia.org/wikipedia/commons/b/bb/Beehives_in_Butte_County_%282025%29-104A8312.jpg) |
 | scarecrow | 1850 high • sleeves sag from 1450 crossbar, tied waist and hanging strips | [photo](https://upload.wikimedia.org/wikipedia/commons/7/76/Kakashi2.jpg) |
 | hay_rack | 1800 length • open V of spaced slats on legs | [photo](https://upload.wikimedia.org/wikipedia/commons/2/25/Livestock_trough_near_Empire_Ranch_Arizona_2007.jpg) |
@@ -55,7 +61,7 @@ I opened the linked photos, including thumbnail views. Some show context only. F
 | compost | 1200 bay • vented slats, heaped decomposing material | [photo](https://upload.wikimedia.org/wikipedia/commons/e/e5/Compost_site_germany.JPG) |
 | headstone | 700×250×900 • eased crown, plinth and irregular weathered edge | [photo](https://upload.wikimedia.org/wikipedia/commons/4/4f/Gravestone_of_Andrew_Drake.jpg) |
 | chapel_bench | 2100 long • shaped end cheeks, 450 seat, book rail | [photo](https://upload.wikimedia.org/wikipedia/commons/c/c2/ICS_traditional_church_pews.jpg) |
-| hand_pump | 1150 high • flanged column, swan neck spout, pinned lever | [photo](https://upload.wikimedia.org/wikipedia/commons/3/3c/Old_hand_water_pump.jpg) |
+| hand_pump | 1150 high • flanged column, swan neck spout, pinned lever [R3] | [photo](https://upload.wikimedia.org/wikipedia/commons/3/3c/Old_hand_water_pump.jpg) |
 | vine | 1400 bay • cordon, 3 wires and individual shoots | [photo](https://upload.wikimedia.org/wikipedia/commons/c/c8/Vineyard.jpg) |
 | orchard_row | 2400 bay • lateral branches tied to tiers on posts | [photo](https://upload.wikimedia.org/wikipedia/commons/b/b5/Horizontal_espalier.JPG) |
 | hop_poles | 5400 high • high wire and descending training strings | [photo](https://upload.wikimedia.org/wikipedia/commons/b/be/Yakima-Valley-Hop-Yard.jpg) |
