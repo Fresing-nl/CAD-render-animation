@@ -218,7 +218,8 @@ the step's core with a scene of 0904a's; the button comes with 0904c. Hand-over 
   a turnout lies on it, with a sentence that says so (`rail_works.Site.stones`). Tested for every kind of bridge, tunnel and wall. **Queued only when 0904g is on `main`.**
 - **Runs:** four full runs in all. The third (52791880474), the merge with the mends: 170 of 171 jobs green at once, no test red. Piece 45 ran into its 19 minutes three times:
   `test_train_frame.py` alone takes 12 – 17 of them and was recorded as 2; it takes as long without this task's changes, and it stopped a train the same day. So it is cut into five files
-  under 3 minutes each (`test_train_drawn_1 … 4`; all 83 sorts still checked) with their times recorded: hence the fourth, with `main` and 0904g in it.
+  under 3 minutes each (`test_train_drawn_1 … 4`; all 83 sorts still checked) with their times recorded: hence the fourth, with `main` and 0904g in it. The fourth (52816651677, 1a7a135472) is green; its real-app piece r42 ran into its limit
+  on a slow machine (the surroundings test over 10 minutes, 200 s here, 21 of 21) and was run once more alone.
 
 # 0904e – Level crossings
 
