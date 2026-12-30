@@ -1510,3 +1510,91 @@ B-T is the 3500 tractor. B-S is site steel. B-E here is B's electric **6×2**, d
 
 B `axle.py` 139–149 puts the cross tube 45 below the arm ends and stops 30 inside each ball centre. Its two sockets rise from axle −156 to −86, reaching the arms. The drag link has no corresponding pair of articulated sockets. Its Ø48 cap is 31 from the drop arm. Independent ties stop 20 inside both nominal centres and use a boot and outer end (`springs.py` 545–552). The V's two inner eyes are at x +30, y ±35 relative to the axle centre. Their distance to the central boss axis is 46.1 against a 62 outer radius. The missing frame-side support matters even where the axle end overlaps the boss. The Panhard needs an axle ear too, e.g. B-E 56 to beam skin versus a 36 eye radius. These are geometry checks, not proof of load-bearing joints.
 
+
+## Shaft ends and plunge
+
+**Opened and worked out** from the placed layouts and the axial profiles. Coordinates here are **frame relative**, z = 0 at rail top, x = 0 at first axle, y = 0 unless shown. The two distances are from joint centre to the mating face at its axis, before inclination of the two faces. At a carrier they are to the other shaft end. A zero there says nothing about alignment or fork phasing. Length is centre to centre. All values rounded to mm.
+
+A [shaft paths](https://github.com/Fresing-nl/CAD-render-animation/blob/7e86ea74f/fresing_render/core/vehicles/drivelines/shafts.py#L19-L59), `truck_drive.py` 187–196, 217–229, `drivelines/gears.py` 52–59, 250–271, `electric.py` 66–67, 106–108, `chassis/axle.py` 69–80. Gearbox face centre agrees with the specified start to rounding. The rear differential ends at 115 + 195 = 310, the front one at −310. Through drive needs a separate output. A's plain cover goes only 125 + 72 = 197 back, so the 315 start is **at least 118** from the cover, with no flange there. The S bearing sits about 137 ahead of the meeting point. A's 2600 split threshold and unequal spans allow pieces longer than the 1900 in the comment (S, H, V, O). Actual critical speed requires tube section, support and rpm.
+
+|A|From x,z|To x,z|Length|From / to distance|Real route and finding|
+|---|---|---|---:|---|---|
+|T|−1459,−279|−3185,−505|1741|0 / 5|box → pinion, short|
+|S|−1439,−282|−3435,−290|1996|0 / 0|retarder box → supported joint, centres meet|
+|S|−3435,−290|−4785,−505|1367|0 / 5|joint → through axle input, short|
+|S|−5415,−505|−6155,−505|740|∅ / 5|through output → last pinion, open|
+|E|−1460,−350|−3335,−505|1881|0 / 5|motor reduction → pinion, short|
+|X|—|—|—|—|motors → common axle gear, no propeller shaft needed|
+|H|−1460,−350|−3635,−505|2181|0 / 5|motor reduction → pinion, short|
+|G|−1459,−279|−3185,−505|1741|0 / 5|box → pinion, short|
+|5|−1379,−275|−3185,−505|1821|0 / 5|automatic → pinion, short|
+|9|−1379,−275|−3185,−505|1821|0 / 5|automatic → pinion, short|
+|11|−1519,−282|−3185,−505|1681|0 / 5|retarder box → pinion, short|
+|16|−1459,−279|−3185,−505|1741|0 / 5|box → pinion, short|
+|V|−1459,−234|−3535,−505|2094|0 / 5|box → pinion, short|
+|O|−1479,−280|−3485,−505|2019|0 / 5|manual → pinion, short|
+|P|−1634,−292|−3285,−505|1665|0 / 5|transfer high → through axle, short|
+|P|−3915,−505|−4655,−505|740|∅ / 5|through output → last pinion, open|
+|P|−1387,−270,−505|−320,−200,−505|1069|0 / 10|transfer low → front, offset 70 across, short|
+
+### All B axle sets
+
+**Opened and worked out.** Start long_round, change axles then body to flat, clear left, right, behind and rear in turn, use resulting wheelbase. [Axle sets](https://github.com/Fresing-nl/CAD-render-animation/blob/45445612d/fresing_render/core/vehicles/chassis/axle_sets.py#L14-L32) · `truck_space.py` 763–785 · `chassis/axle.py` 52–60, 189–210 · [through drive and transfer](https://github.com/Fresing-nl/CAD-render-animation/blob/45445612d/fresing_render/core/vehicles/chassis/driven.py#L60-L80) and 148–178 · `rails.py` 21, 112, 147. The stub on B's frame stops at −1450, 20 short of the start. Both single and hub noses stop at 310. The through flange reaches 315 exactly. The remote box's rear face is 318 behind its input, the shaft starts 305 behind it (13 inside). A carrier joins two pieces at their common centre. The front rig aims at −315, 5 off the drawn −320.
+
+All have steer at 0. The two-front sets (8x2, 8x4, 10x4, 8x6, 8x8, 10x8) steer also at −1995. Each driven rear centre is 315 behind its input below. Unpowered tag on 6x2 and 8x2 is 1370 behind drive. Steered tag on 6x2_steered, 8x4_three, 10x4 and 10x8 is 1370 behind last drive. Steered pusher on 6x2_pusher and 8x4_pusher is 1370 ahead of first rear drive. No shaft belongs on these lifting axles.
+
+|B set|From x,y,z|To x,y,z|Length|From / to distance|Real route and finding|
+|---|---|---|---:|---|---|
+|4x2|-1470,0,-270|-3485,0,-290|2015|20 / 0|box → carrier, short|
+|4x2|-3485,0,-290|-4835,0,-505|1367|0 / 5|carrier → rear input, short|
+|4x4|-1470,0,-270|-3235,0,-290|1765|20 / 0|box → carrier, short|
+|4x4|-3235,0,-290|-4585,0,-625|1391|0 / 5|carrier → rear input, short|
+|4x4|-1250,-200,-420|-320,-200,-625|952|0 / 10|transfer low → first front, short|
+|6x2|-1470,0,-270|-3885,0,-505|2426|20 / 5|box → rear input, short|
+|6x2_steered|-1470,0,-270|-3885,0,-505|2426|20 / 5|box → rear input, short|
+|6x2_pusher|-1470,0,-270|-3485,0,-290|2015|20 / 0|box → carrier, short|
+|6x2_pusher|-3485,0,-290|-4835,0,-505|1367|0 / 5|carrier → rear input, short|
+|6x4|-1470,0,-270|-3885,0,-505|2426|20 / 5|box → rear input, short|
+|6x4|-4515,0,-505|-5255,0,-505|740|0 / 5|through → last drive, short|
+|6x6|-1470,0,-270|-3885,0,-625|2441|20 / 5|box → rear input, short|
+|6x6|-4515,0,-625|-5255,0,-625|740|0 / 5|through → last drive, short|
+|6x6|-1250,-200,-420|-320,-200,-625|952|0 / 10|transfer low → first front, short|
+|8x2|-1470,0,-270|-3435,0,-290|1965|20 / 0|box → carrier, short|
+|8x2|-3435,0,-290|-4785,0,-505|1367|0 / 5|carrier → rear input, short|
+|8x4|-1470,0,-270|-3435,0,-290|1965|20 / 0|box → carrier, short|
+|8x4|-3435,0,-290|-4785,0,-505|1367|0 / 5|carrier → rear input, short|
+|8x4|-5415,0,-505|-6155,0,-505|740|0 / 5|through → last drive, short|
+|8x4_three|-1470,0,-270|-3385,0,-505|1929|20 / 5|box → rear input, short|
+|8x4_three|-4015,0,-505|-4755,0,-505|740|0 / 5|through → last drive, short|
+|10x4|-1470,0,-270|-3985,0,-505|2526|20 / 5|box → rear input, short|
+|10x4|-4615,0,-505|-5355,0,-505|740|0 / 5|through → last drive, short|
+|8x4_pusher|-1470,0,-270|-3885,0,-505|2426|20 / 5|box → rear input, short|
+|8x4_pusher|-4515,0,-505|-5255,0,-505|740|0 / 5|through → last drive, short|
+|8x6|-1470,0,-270|-2795,0,-270|1325|20 / 0|box → transfer, short|
+|8x6|-3100,0,-270|-4285,0,-625|1237|−13 / 5|transfer high → rear input, overlap then short|
+|8x6|-4915,0,-625|-5655,0,-625|740|0 / 5|through → last drive, short|
+|8x6|-2795,-200,-600|-2315,-200,-625|481|0 / 10|transfer low → second front, short|
+|8x8|-1470,0,-270|-2795,0,-270|1325|20 / 0|box → transfer, short|
+|8x8|-3100,0,-270|-4135,0,-625|1094|−13 / 5|transfer high → rear input, overlap then short|
+|8x8|-4765,0,-625|-5505,0,-625|740|0 / 5|through → last drive, short|
+|8x8|-2795,-200,-600|-2315,-200,-625|481|0 / 10|transfer low → second front, short|
+|8x8|-1680,-200,-625|-320,-200,-625|1360|0 / 10|second → first front, short|
+|10x8|-1470,0,-270|-2795,0,-270|1325|20 / 0|box → transfer, short|
+|10x8|-3100,0,-270|-4135,0,-625|1094|−13 / 5|transfer high → rear input, overlap then short|
+|10x8|-4765,0,-625|-5505,0,-625|740|0 / 5|through → last drive, short|
+|10x8|-2795,-200,-600|-2315,-200,-625|481|0 / 10|transfer low → second front, short|
+|10x8|-1680,-200,-625|-320,-200,-625|1360|0 / 10|second → first front, short|
+
+**Integration risk, worked out.** B's 8×6 feeds only front axle 2. A `truck_drive.py` 222–229 supplies one front destination referenced to axle 1. Carrying that over unchanged would be **1995** out on 8×6 and omit the extra front leg on 8×8 and 10×8. Likewise X's axle motors must replace the axle drive, not add a second pair. B electric final drive suppresses the rear shaft (`axle.py` 55, `driven.py` 128–146).
+
+**How much slide?** A dimensions with B travel, worked out as a requirement, not a merged build. Keep x fixed. For horizontal run d and vertical drop h, length = √(d² + h²), inclination = atan(h/d). Figures give rest → droop / bump. Angles are to horizontal, not the converter or pinion axis.
+
+|Leg|d, h|Required length|Inclination °|Minimum length range|
+|---|---|---|---|---|
+|T|1726, 226|1741 → 1757 / 1732|7.5 → 10.7 / 4.8|24.4|
+|S carrier to axle 3|1350, 215|1367 → 1391 / 1355|9.0 → 13.9 / 4.9|36.1|
+|E|1875, 155|1881 → 1892 / 1876|4.7 → 7.7 / 2.3|15.8|
+|S axle 3 up 100, axle 4 down 120|740, 0|740 → 772|0 → 16.6|32.0|
+
+With both sides of each axle moved together B's placed last end on S misses by **33** in that opposite-travel pose. On paired leaves +90/−110 it needs 767 and misses by 27. On rubber +80/−100 it needs 762 and misses by 22. Same calculation and rig as the suspension table. In B `chassis/_steel.py` 267–282 and A 270 onward the narrow 100 long section, forks and crosses belong to one rigid piece. **Available animated slide is zero.** There is no rated spline stroke, engagement, stop or permitted joint angle to compare with the demand. A visible neck length cannot establish a safe stroke. The faces also tilt with the tube. Even with coincident centres a 9° angle across an 80 radius gives about 12.5 of rim mismatch. The flange should remain square to its own stub, the crosses articulate, and a sliding member take the change in span.
+
