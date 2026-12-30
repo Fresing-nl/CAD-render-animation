@@ -13228,6 +13228,30 @@
    "kind": "derived",
    "type": "INT"
   },
+  "FRSceneSettings.print_loops_out": {
+   "default": false,
+   "file": "blender/print_model.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRSceneSettings.print_room": {
+   "default": 13.0,
+   "file": "blender/print_model.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSceneSettings.print_swap": {
+   "default": "",
+   "file": "blender/print_model.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRSceneSettings.print_two": {
+   "default": false,
+   "file": "blender/print_model.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRSceneSettings.printing": {
    "file": "blender/props.py",
    "kind": "choice",
@@ -18993,7 +19017,9 @@
     "blender/joints.py",
     "blender/paths.py",
     "blender/same_setup.py",
-    "blender/setup_crane.py"
+    "blender/setup_crane.py",
+    "core/gear_slings.py",
+    "core/lifting_shapes.py"
    ],
    "kind": "derived"
   },
@@ -21414,6 +21440,7 @@
     "blender/lamps_bench.py",
     "blender/lifting_around.py",
     "blender/lifting_deck.py",
+    "blender/lifting_ship_rows.py",
     "blender/lock.py",
     "blender/models_listing.py",
     "blender/place.py",
@@ -22030,6 +22057,7 @@
   "fr_max": {
    "files": [
     "blender/bg_workshop.py",
+    "blender/lifting_ship_rows.py",
     "blender/ship.py",
     "blender/surroundings.py",
     "blender/vessel_motion.py",
@@ -22129,6 +22157,7 @@
   "fr_min": {
    "files": [
     "blender/bg_workshop.py",
+    "blender/lifting_ship_rows.py",
     "blender/ship.py",
     "blender/surroundings.py",
     "blender/vessel_motion.py",
@@ -24531,6 +24560,7 @@
   },
   "fr_toolpath": {
    "files": [
+    "blender/gcode.py",
     "blender/toolpath.py"
    ],
    "kind": "derived"

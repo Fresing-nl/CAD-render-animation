@@ -7,7 +7,9 @@ import math
 
 import numpy as np
 
-from .print_joints import disc
+from . import print_joints as pj
+from .print_joints import TAP_R, disc
+from .print_pieces import lay, turn_up
 from .print_solid import _mf, box_of, union
 
 GAPS = (0.1, 0.2, 0.3, 0.4, 0.5)
@@ -36,6 +38,55 @@ def digit(ch: str, x: float, y: float, h: float, z0: float, z1: float, w: float 
         a, b, c, d = _SEG[q]
         out.append(box((x + a * s - w / 2, y + b * s - w / 2, z0), (x + c * s + w / 2, y + d * s + w / 2, z1)))
     return union(out)
+
+
+def screw_strip(pin: str = "SCREW") -> list:
+    """The holes the joints really have (task 1010: a 6 mm peg says little about a 2 mm screw), upright as they are printed:
+    for each gap the hole the pin goes through freely, and at the end the one it holds in – for a screw the hole it cuts its
+    own thread in. ``core/print_joints`` drills the same."""
+    r = 0.875 if pin == "FILAMENT" else 1.0
+    H, step = 4.5, 8.0
+    n = len(GAPS)
+    bar = box((0, 0, 0), ((n + 1) * step + 2, 13.0, H))
+    cut = [disc(r + g / 2, -1, H + 1).translate((1 + step * (i + 0.5), 4.5, 0)) for i, g in enumerate(GAPS)]
+    cut.append(disc(r + 0.05 if pin in ("FILAMENT", "ROD") else TAP_R, -1, H + 1).translate((1 + step * (n + 0.5), 4.5, 0)))
+    for i, g in enumerate(GAPS):
+        for k, ch in enumerate(f"0.{int(round(g * 10))}"):
+            cut.append(digit(ch, 1 + step * (i + 0.5) - 2.9 + (0.0, 2.6, 3.9)[k], 8.8, 2.8, H - 0.6, H + 1))
+    return [("Screw test" if pin in ("SCREW", "PLACE") else "Pin test", bar - union(cut))]
+
+
+def slide_test(gap: float, eye: float = 1.4) -> list:
+    """A short slide exactly as the model gets it, both sides as they lie on the bed: does it go in from the open end, run,
+    and does the screw's head hold it?"""
+    P, C = box((0, 0, 0), (34, 3, 13)), box((4, 3 + gap, 0), (18, 13, 13))
+    link = pj.Link("Slide test", "SLIDE", (11, 3, 6.5), (1, 0, 0), 0, 1, 0.0, 12.0)
+    made, p, c = pj.make(link, P, C, pj.Sizes(gap=gap, eye=eye))
+    out, x = [], 0.0
+    for name, m in (("Slide test, the side that stays", p), ("Slide test, the side that moves", c)):
+        up, _score = lay(m, [made.lie])
+        m = pj.moved(m, turn_up(up))
+        a, b = box_of(m)
+        out.append((name, m.translate((x - a[0], -a[1], -a[2]))))
+        x += (b - a)[0] + 14.0
+    return out
+
+
+def test_set(st: dict, made: list) -> list:
+    """All of the test print, laid out: the strip and its peg, the holes for the pins, and a slide when the model has one."""
+    rows = [gap_strip()]
+    if any(m.style not in ("THREAD", "SLIDE") for m in made) or not made:
+        rows.append(screw_strip(st["pin"]))
+    if any(m.style == "SLIDE" for m in made):
+        try:
+            rows.append(slide_test(st["gap"]))
+        except pj.TooSmall:
+            pass
+    out, y = [], 0.0
+    for row in rows:
+        out += [(n, m.translate((0, y - min(box_of(q)[0][1] for _n, q in row), 0))) for n, m in row]
+        y = max(box_of(m)[1][1] for _n, m in out) + 14.0
+    return out
 
 
 def gap_strip(pin: float = 6.0) -> list:
@@ -184,4 +235,4 @@ def _hull(P):
     return _mf().Manifold.hull_points(np.asarray(P, float))
 
 
-__all__ = ["GAPS", "gap_strip", "base_plate", "flat_from_mask", "flat_from_triangles", "box", "box_of"]
+__all__ = ["GAPS", "gap_strip", "screw_strip", "slide_test", "test_set", "base_plate", "flat_from_mask", "flat_from_triangles", "box", "box_of"]

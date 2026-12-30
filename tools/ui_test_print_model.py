@@ -1,7 +1,7 @@
 """Real-app test, task 0871: File > Model for 3D printing… with real keys.
 
 A plain crawler crane with its four joints. The window opens, says how big the model gets, what gets thicker and what is
-left out; 1 : 100 is changed to 1 : 150 and the words follow; Return starts the making,
+left out; 1 : 100 is changed to 1 : 150 and the words follow; the joints are tried before Make; Return starts the making,
 Esc cancels it (the program is gone, no temporary folder and no half set left); made again, the files are there and pass their check, the
 second window opens with the joints that work; Esc closes it. Guide pictures of both windows when GUIDE_OUT is set.
 
@@ -13,7 +13,7 @@ Screenshots and ui_test_print_model.log go to $UITEST_OUT (default ~/fresing_ui_
 
 META = {
     "key": "printmodel",
-    "checks": 23,
+    "checks": 24,
     "run": "app",
     "about": ("Real app: File > Model for 3D printing: the window's words follow the scale, Return makes, Esc cancels the "
               "making, made again the crane slews, lifts and bends and the files pass their check; the second window lists "
@@ -187,6 +187,21 @@ def s_window():
     name, what = ops().place_words(sc, 100.0)
     check("it says which folder it goes to", name.endswith("for 3D printing") and "nothing is replaced" in what, f"{name}: {what}")
     check("no joint is too small at 1 : 100", not w["joints"], str(w["joints"]))
+    redraw()
+    return 1.0
+
+
+def tried():
+    r = ops().reading(bpy.context)
+    line = ops().trial_line(bpy.context.scene, r)
+    return line[1] == "CHECKMARK" and "all 4 joints" in line[0]
+
+
+wait_until("the joints are tried before Make, by themselves", tried, 90)       # task 1010
+
+
+@step
+def s_drawn():
     redraw()
     return 1.0
 

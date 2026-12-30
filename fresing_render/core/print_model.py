@@ -73,12 +73,15 @@ PRINTERS = {
     "POWDER": Printer("Powder (SLS / MJF), from a print service", (300.0, 300.0, 300.0), 0.8, 1.0, 0.25, 0.4, "POWDER",
                       (), "strong nylon, no supports"),
 }
+ROOM_ON_BED = {"FILAMENT": 13.0}                                # the skirt runs 6 mm out, supports 5–6 (PrusaSlicer 2.7.2); else 3
 DENSITY = {"FILAMENT": (1.24, "PLA"), "RESIN": (1.15, "resin"), "POWDER": (1.01, "PA 12")}
 
 DEFAULTS = {
     "ratio": 100.0, "printer": "H2S", "space": None, "keep_off": None, "wall": None, "hole": None, "small": 2.0,
     "fit": None, "gap": None, "pin": "SCREW", "how": pp.GROUP, "name": "Model",
     "base": False, "letters": "RAISED", "ground": False, "trench": 20.0, "strip": True, "infill": 15.0,
+    "room": None,                                               # mm between the pieces on a bed and to its edge (ROOM_ON_BED)
+    "two": False, "swap": (),                                   # two colours at a time; the colours that go to the other one
     "inside": True,                                             # leave out what is hidden inside
 }
 
@@ -97,6 +100,8 @@ def settings(given: dict) -> dict:
     s["gap"], s["fit"] = max(0.05, float(s["gap"])), max(0.05, float(s["fit"]))
     s["name"] = files.clean(s["name"]) or "Model"
     s["kind"] = s.get("kind") or p.kind
+    if s["room"] is None:
+        s["room"] = ROOM_ON_BED.get(s["kind"], 3.0)
     s["printer_name"] = s.get("printer_name") or p.name
     return s
 
@@ -606,6 +611,7 @@ def _loops(parts: list, links: list) -> dict:
     out: dict = {}
     for p in parts:
         on = sorted({int(b) for b in p.get("loop") or ()})
+        name = p.get("loop_name") or p["name"]
         if len(on) == 1:
             p["body"] = on[0]
         elif on:
@@ -614,10 +620,27 @@ def _loops(parts: list, links: list) -> dict:
             for w in ways:
                 for q in w:
                     if q.name not in shared:
-                        out.setdefault(q.name, p["name"])
+                        out.setdefault(q.name, name)
             common = next((q.child for q in ways[0] if q.name in shared), None)
             p["body"] = common if common is not None else ways[0][-1].parent if ways[0] else on[0]
     return out
+
+
+def loop_costs(parts: list, rows: list) -> dict:
+    """{joint: loop} for the window, before anything is made: what ``work`` does with the same parts and joints."""
+    return _loops([dict(p) for p in parts if p.get("loop")], [link_of(j, 1.0) for j in rows])
+
+
+def trial_words(res: dict) -> dict:
+    """What a trial (``work(..., trial=True)``) says to the window: which joints move, which stay stiff and what helps."""
+    stiff = {q.name for q, _w, _f in res["refused"]}
+    text: dict = {}
+    for kind, name, t in res["notes"]:
+        if kind == "joint" and name in stiff:
+            text.setdefault(name, t)
+    return {"joints": [{k: j[k] for k in ("name", "style", "least", "warn")} for j in res["joints"]],
+            "stiff": [[n, text.get(n, f"{n}: printed stiff")] for n in sorted(stiff)],
+            "look": [t for kind, _n, t in res["notes"] if kind in ("deep", "bump")], "seconds": round(res["seconds"], 1)}
 
 
 def _joint_pieces(pieces: list, m, body: int) -> list:
@@ -830,7 +853,8 @@ def work(job: dict, meshes: list, say=None, trial: bool = False, scales: bool = 
     for m in made:
         for b in (m.link.parent, m.link.child):
             extras.append(pp.Extra(b, m.link.name, m.clear.get(b), m.add.get(b), m.holes.get(b), m.lie))
-    bed = pp.Bed(tuple(st["space"]), tuple(tuple(q) for q in st["keep_off"]))
+    bed = pp.Bed(tuple(st["space"]), tuple(tuple(q) for q in st["keep_off"]), min(st["room"], min(st["space"][:2]) / 8),
+                 st["room"])
     room = pp.room(bed)
     reach = max(0.15, 0.25 * st["wall"])
     how = pp.ONE if st["how"] == pp.SPACE else st["how"]
@@ -927,7 +951,7 @@ def work(job: dict, meshes: list, say=None, trial: bool = False, scales: bool = 
     pp.number(pieces)
     for p in pieces:
         p.solid = _fewer(p.solid, 0.004)
-    beds = pp.pack(pieces, bed)
+    beds, names = _on_beds(pieces, bed, st, made)
     for p in pieces:                                            # until no two corners are one in the file's 32 bits
         for tol in (0.006, 0.01, 0.02, 0.03, 0.045):
             if files.sound(*as_mesh(pj.moved(p.solid, p.turn))):
@@ -945,9 +969,71 @@ def work(job: dict, meshes: list, say=None, trial: bool = False, scales: bool = 
     _stand_words(stand, deep, st, notes, bool(base), made)
     notes = list(dict.fromkeys(notes))
     return {"settings": st, "pieces": pieces, "made": made, "joints": table, "notes": notes, "bought": bought,
-            "beds": beds, "stand": stand, "deep": deep, "times": times, "bodies": whole, "refused": refused,
+            "beds": beds, "bed_names": names, "stand": stand, "deep": deep, "times": times, "bodies": whole, "refused": refused,
             "parts": len(parts), "printed": len(items), "seconds": time.perf_counter() - t0,
             "project": str(job.get("project") or "")}
+
+
+def tone_of(colour, swap=()) -> str:
+    """Which of two colours a piece gets: by how bright it is on the screen; ``swap`` = the colours the user sent to the other."""
+    c = files.screen(colour)
+    light = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] >= 0.5
+    return "light" if light != (files.hex_colour(c) in swap) else "dark"
+
+
+def _on_beds(pieces: list, bed, st: dict, made: list) -> tuple:
+    """(how many beds, their names). With two colours at a time each colour has beds of its own, and the small pieces that
+    carry a joint – arms, eyes – are printed solid on beds of their own; a bed's name says how it is printed."""
+    pp_names = []
+    if not st["two"]:
+        n = pp.pack(pieces, bed)
+        pp_names = [""] * n
+    else:
+        by: dict = {}
+        tones: dict = {}
+        for p in pieces:
+            p.tone = tone_of(p.colour, st["swap"])
+            p.full = bool(p.lies) and p.solid.volume() < 6000.0 or bool(p.sides)
+            by.setdefault((p.tone != "light", p.full), []).append(p)
+            t = tones.setdefault(p.tone, {})
+            t[p.colour] = t.get(p.colour, 0.0) + p.solid.volume()
+        n = 0
+        for (dark, full), ps in sorted(by.items()):
+            k = pp.pack(ps, bed)
+            for p in ps:
+                p.plate += n
+                p.colour = max(tones[p.tone].items(), key=lambda e: e[1])[0]
+            n += k
+            pp_names += [f"{'dark' if dark else 'light'}, " + ("solid" if full else f"{st['infill']:g} percent filling")] * k
+    for p in pieces:
+        m = pj.moved(p.solid, p.turn)
+        wide = max(pp.ceilings(m), key=lambda e: e[1], default=None)
+        if wide and wide[1] >= 12.0:
+            p.notes.append(f"a flat underside about {wide[1]:.0f} mm across, {wide[0]:.0f} mm above the bed: support it, or let "
+                           "it bridge the short way")
+        for q in made:
+            for b in (q.link.parent, q.link.child):
+                if q.style == "THREAD" or p.body != b or q.add.get(b) is None:
+                    continue
+                lo, hi = box_of(q.add[b])
+                near = pj.cut_to(p.solid, lo - 0.3, hi + 0.3)
+                if near.is_empty() or _shared(near, q.add[b]) < 0.3 * q.add[b].volume():
+                    continue
+                if any(z > 0.5 for z, _w in _roofs(pj.moved(near, p.turn))):
+                    p.notes.append(f"a slot of {q.link.name} may get supports inside: take them out from its open side and try the "
+                                   "pin before you put it together")
+                    break
+    return n, pp_names
+
+
+def _roofs(m) -> list:
+    """[(height, mm²)] of the undersides of a bit of a piece."""
+    V, T = as_mesh(m)
+    n = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]) / 2
+    low = V[:, 2].min()
+    z = V[T][:, :, 2].mean(1)
+    f = (n[:, 2] < -0.9 * np.linalg.norm(n, axis=1)) & (z > low + 0.3) & (z < V[:, 2].max() - 0.8)
+    return [(float((z[f] * -n[f, 2]).sum() / -n[f, 2].sum() - low), float(-n[f, 2].sum()))] if -n[f, 2].sum() > 4.0 else []
 
 
 def _in_place(made: list, pieces: list) -> list:
@@ -988,7 +1074,8 @@ def _refused_words(job, meshes, refused, looped, st, notes, scales: bool, spent:
                 text += f". At 1 : {at[q.name]} it moves (tried)"
             elif q.name in at and at.get(""):
                 text += f". Tried up to 1 : {at['']}: it stays fixed there too"
-            style = q.style if q.style in pj.BUY else "SLIDE" if q.kind == "SLIDE" else "AXLE" if q.lo is None else "HINGE"
+            style = q.style if q.style in pj.BUY else "SLIDE" if q.kind == "SLIDE" else "AXLE" if q.lo is None else \
+                "TURNTABLE" if abs(q.axis[2]) > 0.9 else "HINGE"
             text += f". Or {pj.BUY[style]}"
         notes.append(("joint", q.name, text))
 
@@ -1184,16 +1271,17 @@ def write_set(res: dict, folder: str, say=None) -> dict:
         out.append(path)
         by_bed.setdefault(p.plate, []).append((p.name, V, T, files.screen(p.colour)))
         table.append({"name": p.name, "file": path, "plate": p.plate + 1, "size": [round(float(x), 1) for x in size],
-                      "grams": round(grams(p.solid, st), 1), "solid": round(p.solid.volume() * dens, 1),
+                      "grams": round(grams(p.solid, {**st, "infill": 100.0} if p.full else st), 1), "solid": round(p.solid.volume() * dens, 1),
                       "colour": files.hex_colour(files.screen(p.colour)), "into": p.into, "notes": p.notes,
                       "parts": len(p.parts), "order": i + 1})
     for b, got in sorted(by_bed.items()):
-        path = f"{name} plate {b + 1}.3mf"
+        kind = res["bed_names"][b] if b < len(res["bed_names"]) else ""
+        path = f"{name} plate {b + 1}" + (f" - {kind}" if kind else "") + ".3mf"
         print_set.add(folder, path, lambda to: files.write_3mf(to, got, f"{st['name']} 1:{st['ratio']:g} plate {b + 1}"))
         wrong += _back_3mf(os.path.join(folder, path), path, got, st["space"])
         out.append(path)
     if st["strip"]:
-        got = [(nm, *as_mesh(m.translate((10, 10, 0))), (0.95, 0.6, 0.1)) for nm, m in print_plate.gap_strip()]
+        got = [(nm, *as_mesh(m.translate((14, 14, 0))), (0.95, 0.6, 0.1)) for nm, m in print_plate.test_set(st, res["made"])]
         path = "Gap test - print this first.3mf"
         print_set.add(folder, path, lambda to: files.write_3mf(to, got, "Gap test"))
         out.append(path)
@@ -1211,7 +1299,7 @@ def write_set(res: dict, folder: str, say=None) -> dict:
     listing = {"files": [f.replace(os.sep, "/") for f in out], "name": st["name"], "ratio": st["ratio"], "pieces": table,
                "joints": [{k: v for k, v in j.items() if k != "bought"} for j in res["joints"]],
                "bought": sorted(res["bought"].items()), "notes": [list(x) for x in res["notes"]], "wrong": wrong,
-               "beds": res["beds"], "times": res["times"], "parts": res["parts"], "printed": res["printed"],
+               "beds": res["beds"], "bed_names": res["bed_names"], "times": res["times"], "parts": res["parts"], "printed": res["printed"],
                "seconds": round(res["seconds"], 1), "project": res.get("project", "")}
     return print_set.seal(folder, listing)
 
@@ -1238,13 +1326,16 @@ def load_job(folder: str) -> tuple:
 
 def main(argv: list) -> int:
     """``python print_model.py <job folder> <out folder>`` – JSON lines on stdout: {"share", "text"} … {"done": listing}
-    or {"error": words}."""
+    or {"error": words}. ``--trial`` in place of the folder: the joints are only tried, nothing is written."""
     def tell(d):
         sys.stdout.write(json.dumps(d, default=float) + "\n")
         sys.stdout.flush()
     try:
         job, meshes = load_job(argv[0])
         say = (lambda share, text="": tell({"share": round(float(share), 4), "text": text}))
+        if argv[1] == "--trial":
+            tell({"done": trial_words(work(job, meshes, say, trial=True))})
+            return 0
         res = work(job, meshes, say)
         got = write_set(res, argv[1], say)                       # an empty folder: the app puts it in its place
         tell({"done": got})

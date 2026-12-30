@@ -133,9 +133,11 @@ def write(path: str, res: dict, table: list) -> None:
     y = 60.0
     p.text(EDGE, y, "In this order", 10, True, colour=INK)
     y -= 6
-    steps = ["Print “Gap test” first. Turn each disc with a small screwdriver and try the peg in each hole. Type the "
-             "smallest gap that turns freely in the app's window and make the model again.",
-             f"Print the beds. Layer 0.12–0.16 mm, 3–4 walls, {st['infill']:g} % filling; small eyes and booms 100 %. "
+    steps = ["Print “Gap test” first (one to one and a half hours). Turn each disc with a small screwdriver, try the peg and your real screw or "
+             "pin in every hole. Type the smallest gap where all of them move freely in the app's window and make the model again. "
+             "Then one joint of the model, before the big pieces.",
+             ("Print the beds; a bed's name says its colour and its filling. Layer" if st["two"] else "Print the beds. Layer")
+             + f" 0.12–0.16 mm, 3–4 walls, {st['infill']:g} % filling; small eyes and booms 100 %. "
              "Supports only from the bed, and by hand where a slot must stay free." if st["kind"] == "FILAMENT" else
              "Print the pieces as they lie in the files.",
              "Try every joint without glue first, from the ground up: see the joints' page. Where it says so, put a joint "
