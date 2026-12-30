@@ -104,10 +104,12 @@ in it stopped the start. Added from its suspicions: at most 60 waiting cards.
 - Two windows of one app on two different scenes: the first 3D view's scene is asked.
 - With `manifold3d` missing from the plain Blender on the web machine, `tests/test_module_props.py`'s test in a real Blender fails there; not from this task.
 
-**Runs:** two full runs; the second (52821572321) was still waiting for free machines when this was written. The first was red in four of its pieces: the app's own copy of `COMPANY-USE.md` was not the new one; the Client
+**Runs:** two full runs. In the second (52821572321) one piece of 171 ran into its 19-minute limit with all its tests passed; that job was run again. The first was red in four of its pieces: the app's own copy of `COMPANY-USE.md` was not the new one; the Client
 view's function list offered the AI level (it only shows it in words there); the Lead motions test clicked the middle of all columns
 that moved, now the button beside it (the test clicks the button's left end now, the Measure test too); one check of the lesson test
 (`lessoni`) missed its moment on a slow runner – not from this task, 40 of 40 here.
 **Subagents:** one, the breaker. **Model · effort:** Opus · High – right for the link and what may leave a project; the breaker was worth it:
 the task's own 130 tests all passed before it found the 11 faults.
 **Independent check still to come:** the second AI's review after the merge.
+**For the lead, not from this task:** `tests/test_train_frame.py` takes 996 s on GitHub (563 s on the web machine) and stands with 131.5 s in
+`tools/ci_times.json`, so its piece is packed too full ("test suite 45 + packaged self-test"). Its real time wants recording, or the file a split.
