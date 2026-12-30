@@ -5,6 +5,14 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.733 – 30 Dec 2026 – Heavy transporters count the whole load (task 0999b)
+
+- **4 Motion > Heavy transporters**: the **Weight** you see is the weight that counts. A weight typed for a second transporter before it went along with the first was still used, out of sight, and could hide an overload. Now it does not count, and the panel and a Build say so.
+- Three or more transporters in a row, each going along with the next, show the same load and the same weight in the panel as in a Build.
+- A load made larger by a modifier (Array, Mirror, Solidify …) or a shape key is weighed as it stands there: six boxes made by an Array weigh six times one.
+- **Shuffle** keeps a vehicle whose shape you animate with shape keys.
+- **Remove**: a thing held by a vehicle that also has a parent of its own really stays where it was, at every frame, and still follows that parent.
+
 ## 0.2.732 – 30 Dec 2026 – Check the clip and the brochure picture before sending them (task 1000c)
 
 - **Short clip for e-mail** shows the title and contact line before Start and flags a title taken from the project file name. Asking again while the clip waits or renders leaves your edits alone.

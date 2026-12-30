@@ -225,6 +225,7 @@ something of yours – a load, a machine, a lamp, a camera – stays as well. **
 **What you put on a vehicle is yours.** Change the vehicle and it stays on it, in the same place. A part you gave movement, such as a mixer's drum that turns, keeps
 it with another paint or shape. Has the new vehicle no such part, the app says so first and changes nothing; press **Change** again to go on.
 Remove the vehicle or its whole set and what you put on it stays where it stood; one line tells you what was let loose.
+A thing that also has a parent of its own keeps it and still follows it: the app then leaves a small empty, "… stand", where the vehicle held it. Keep that empty.
 
 **Change the quay's plain vehicles** appears when the real quay has its simple vans and flat-beds: it makes them vehicles of this page, on the same
 places. Tick **Plain vehicles** to have the simple ones back.
