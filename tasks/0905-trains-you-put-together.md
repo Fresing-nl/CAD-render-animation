@@ -171,7 +171,7 @@ diesel or battery shunter · two-way loco for a yard · an old one. **c2 waits u
 - **Measured in the real app there (no graphics card):** a train of 4 put down in 5.3 s, 23 wagons on three yard tracks in 23.8 s, both with shapes made for the first time.
 - **For others:** `tasks/layout/0905g.md` (what 0905e2 and 0905f call). The lists of functions, check lines and stops were written again (`--write`).
 - **Found on the way:** `test_bus_open.py` and `test_train_texts.py` left the app switched on for the next test file in the same process (red in the lane run); both switch it off again now.
-- **Runs:** first `[full run]` 52679151741 red in one job of 159, twice: real-app `loops` after `panel`. Not the trains: `panel` leaves the Ctrl+click hint learned away, so the side panel is 47 px shorter and `loops` clicked beside the lever; the new real-app test only changed which tests share a job. Both tests now set the hint themselves (seen red, then green, in that order on the web machine). So a second `[full run]`.
+- **Runs:** first `[full run]` 52679151741 red in one job of 159, twice: real-app `loops` after `panel`. Not the trains: `panel` leaves the Ctrl+click hint learned away, so the side panel is 47 px shorter and `loops` clicked beside the lever; the new real-app test only changed which tests share a job. Both tests now set the hint themselves (seen red, then green, in that order on the web machine). So a second `[full run]`, 52684193901: **green**, 17.7 min. **Model · effort:** as in the row; right.
 - **Open:** trains do not drive in the app yet (0905e2). Nobody independent has tried it.
 
 ## Report 0905e, the core (26 Dec 2026) – the part in the app is still open, it waits for 0904c on `main`
