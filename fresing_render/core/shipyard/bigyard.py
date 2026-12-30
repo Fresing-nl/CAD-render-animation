@@ -10,7 +10,7 @@ from . import detail as D
 from . import kit as S
 from .cranes import flat
 from .dry_dock import dry_dock
-from .slipways import size
+from .slipways import haul, lug_block, size
 from .spec import Field, Kind, Rest, rotation
 
 CRANES = ((300, 80), (600, 105), (800, 120), (1000, 140), (1500, 165), (2000, 210))   # t it lifts, m between its rails at most
@@ -227,7 +227,7 @@ def side_slip(b, boat, s):
             b.put(car, (x, y0, .10 + zr), 0, N)
             for y in np.linspace(-half + R * 1.6, half - R * 1.6, 4):
                 for q in (1, -1):
-                    b.put(wh, (x + q * g, y0 + y, .10 + zr + R), 0, N, flip=q < 0)
+                    b.put(wh, (x + q * g, y0 + y, .10 + zr + R), 0, f"{N} axle {y:.2f}", flip=q < 0)
             if not S.light():
                 b.add(D.text(str(i + 1), hb * .6, (x, y0 + half + .06, zc + lift - hb * .5), (0, 1, 0)), D.text(str(i + 1), hb * .6, (x, y0 - half - .06, zc - hb * .5), (0, -1, 0)), node=N)
     # her blocks stand level (or with the slope) on the cradles
@@ -258,21 +258,23 @@ def side_slip(b, boat, s):
     way = F[:3, 1]
     b.control("cradle", "Cradles down the slope", 0, go, 0.0, "m", .06)
     b.move(N, "cradle", axis=tuple(way))
+    for y in np.linspace(-half + R * 1.6, half - R * 1.6, 4):
+        b.move(f"{N} axle {y:.2f}", "cradle", "turn", (-1, 0, 0), tuple(b_at(F, (0, y0 + y, .10 + zr + R))), math.degrees(1 / R), N)
     # the winches: one to each pair of cradles, all on one shaft of cable and one desk
     r = .34 + .30 * k
     yw = P(yt)[0] - 6.5
     fw, dr = b.piece("row winch", lambda: [q.moved(rotation((0, 0, 1), -90)) for q in S.winch_frame(r, .9 + .6 * k, "green")]), b.piece("row drum", lambda: [q.moved(rotation((0, 0, 1), -90)) for q in S.drum(r, .9 + .6 * k, .03, "green")])
-    zc_ = Zt + S.winch_high(r)
+    zc_, Rs = Zt + S.winch_high(r), .24 + .2 * k
     rows = X[:-1:2] + step / 2 if n > 5 else X
     for i, x in enumerate(rows):
         b.add(S.on("WINCH SLAB", "precast", x - 2.4 - 1.4 * k, x + 2.0 + 1.2 * k, yw - 2.2, yw + 2.2, Zt - .2, Zt + .14, .03), node="ground")
-        b.put(fw, (x, yw, Zt + .14), 0, "ground")
-        b.put(dr, (x, yw, zc_ + .14), 0, f"winch {i + 1}")
+        b.put(fw, (x + Rs, yw, Zt + .14), 0, "ground")
+        b.put(dr, (x + Rs, yw, zc_ + .14), 0, f"winch {i + 1}")
         b.move(f"winch {i + 1}", "cradle", "turn", (-1, 0, 0), (x, yw, zc_ + .14), math.degrees(1 / r) * 2)
-        e = b_at(F, (x, y0 - half - .4, .10 + zr + R * 1.7))
-        b.rope("haul rope", (x, yw + r * .95, zc_ + .14), tuple(e), "", N, .022 + .02 * k)
-        b.rope("haul rope", (x + .2, yw + r * .95, zc_ + .14), (e[0] + .2, e[1], e[2]), "", N, .022 + .02 * k)
-        b.put(b.piece("haul block across", lambda: [q.moved(rotation((0, 0, 1), 90) @ rotation((1, 0, 0), 90)) for q in S.tackle(.24 + .2 * k, 2)]), tuple(e), 0, N)
+        tip = (x, y0 - half - 2.6, .10 + zr + R * 1.7)
+        feet = [(q, y0 - half + .1, tip[2]) for q in ((X[2 * i] + g, X[2 * i + 1] - g) if n > 5 else (x - g, x + g))]
+        haul(b, F, tip, feet, N, (x + Rs, yw, zc_ + .14 + r * 1.02), (x - Rs, yw + 3.4, Zt + .62), Rs, .022 + .02 * k)
+        lug_block(b, (x - Rs, yw + 3.4, Zt), .62, (0, 1))
     b.put(b.piece("winch cabin", lambda: S.house(3.0, 4.2, 2.9, "white", windows=2)), (0 if n > 5 else rows[-1] + 6, yw - 7, Zt), -90, "ground")
     b.rest = Rest(tuple((fr @ [*at, 1])[:3]), 0.0, N, roll=0.0 if level else deg)
     b.grown["ground"] = wet + .12
@@ -302,7 +304,7 @@ def _car(g, half, R, hb, lift, top, k):
             for y in np.arange(-half + .6, half, 1.3):
                 h = lift * (y + half) / (2 * half)
                 out.append(S.box("CRADLE RIB", "yellow", (.12, .02, hb + h - .06), (q * (g + .17), y, top - hb / 2 + h / 2)))
-        out += [S.box("WHEEL BOX", "yellow", (.40, R * 1.5, R * 1.3), (q * g, y, R * 1.55), .03) for y in np.linspace(-half + R * 1.6, half - R * 1.6, 4)]
+        out += [S.box("WHEEL BOX", "yellow", (.05, R * 1.5, R * 1.3), (q * g + e * .13, y, R * 1.55), .008) for e in (1, -1) for y in np.linspace(-half + R * 1.6, half - R * 1.6, 4)]
     for y in np.linspace(-half + .3, half - .3, max(4, round(half / 1.4))):
         h = lift * (y + half) / (2 * half)
         out.append(S.box("CRADLE CROSS", "yellow", (2 * g, .14, (hb + h) * .7), (0, y, top + h - (hb + h) * .4)))

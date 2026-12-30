@@ -36,8 +36,45 @@ def winch(b, at, r, w, mat="blue", node="ground", drum_node="winch"):
     zc = S.winch_high(r)
     b.put(b.piece(f"winch frame {r:.2f} {w:.2f}", lambda: S.winch_frame(r, w, mat)), at, 0, node)
     b.put(b.piece(f"drum {r:.2f} {w:.2f}", lambda: S.drum(r, w, max(.012, r * .05), mat)), (at[0], at[1], at[2] + zc), 0, drum_node)
-    return at[0] - r * .95, at[1], at[2] + zc
+    return at[0], at[1], at[2] + zc + r * 1.02                                      # over the top of the drum: there it leaves straight
 
+
+def haul(b, F, tip, feet, node, drum, lug, R, r, thick=.24):
+    """What pulls cradles up: a yoke of two channels from their first frame (``feet``) to the pin of one big sheave at ``tip`` (all in the slope's frame
+    ``F``). One line comes from the ``drum``, goes round, and back to a ``lug`` that stands still (both in the yard)."""
+    tip, feet = np.asarray(tip, float), [np.asarray(q, float) for q in feet]
+    d = tip - np.mean(feet, 0)
+    d[2] = 0
+    d /= np.linalg.norm(d)
+    side, h = np.cross((0, 0, 1), d), .055 + r
+    back = tip - d * (R + .28)
+    with b.tilted(F):
+        for q in feet:
+            b.add(S.beam("TOW CHANNEL", "yellow", q, back + side * math.copysign(.10, (q - tip) @ side), thick, .11), S.box("YOKE SEAT", "yellow", (.22, .22, .26), q), node=node)
+        b.add([S.sheet("TOW CHEEK", "yellow", [back - d * .30 + side * .24 + (0, 0, e * h), tip - d * .1 + side * R * .62 + (0, 0, e * h), tip + d * R * .55 + side * R * .3 + (0, 0, e * h), tip + d * R * .55 - side * R * .3 + (0, 0, e * h), tip - d * .1 - side * R * .62 + (0, 0, e * h), back - d * .30 - side * .24 + (0, 0, e * h)], .04) for e in (1, -1)],
+              S.revolve("HAUL SHEAVE", "steel", [(0, -.05), (R, -.05), (R - r * .9, -r * .5), (R - r * .9, r * .5), (R, .05), (0, .05)], 32, "z").moved(t=tip), S.disc("TOW PIN", "steel", tip, R * .16, 2 * h + .12, "z", 16),
+              S.tube("ROPE TURN", "rope_wire", [tip + side * R * math.cos(v) - d * R * math.sin(v) for v in np.linspace(0, math.pi, 13)], r, 6),
+              S.box("YOKE LINK", "yellow", (.20, .20, 2 * h), back - d * .12), node=node)
+        s = np.sign((np.linalg.inv(b.frame) @ [*drum, 1])[:3] @ side - tip @ side) or 1
+        one, two = tuple(b.at(tip + side * R * s)), tuple(b.at(tip - side * R * s))
+    b.rope("haul rope", drum, one, "", node, r)
+    b.rope("return line", two, lug, node, "", r)
+    lug = np.asarray(lug, float)
+    out = np.asarray(two) - lug
+    out[2] = 0
+    out /= np.linalg.norm(out)
+    u = np.cross((0, 0, 1), out)
+    g = lug[2]                                                                       # the lug's height over the ground it stands on is given by its foot
+    b.add(S.rod("LUG PIN", "steel", lug - u * .16, lug + u * .16, .05, 12), node="ground")
+    return g
+
+
+def lug_block(b, at, z, way=(-1, 0)):
+    """A concrete block in the ground with the two plates that hold a rope's fixed end; ``at`` = its foot, ``z`` = the pin over it."""
+    x, y, z0 = at
+    t = math.degrees(math.atan2(way[1], way[0]))
+    b.put(b.piece(f"lug block {z:.2f}", lambda: [S.rbox("LUG BLOCK", "precast", (1.3, 1.0, .36), (-.15, 0, .13), .03, 1), *(S.sheet("LUG PLATE", "rust", [(-.55, q * .09, .30), (.22, q * .09, .30), (.16, q * .09, z + .10), (-.08, q * .09, z + .14)], .03) for q in (1, -1)),
+                                                 *S.hexes("LUG BOLT", [(a, e, .31) for a in (-.62, .35) for e in (-.30, .30)], r=.026, h=.04, mat="rust")]), (x, y, z0), t, "ground")
 
 def boat_ramp(b, boat, s):
     wet, w = b.water, boat.weight
@@ -52,7 +89,9 @@ def boat_ramp(b, boat, s):
     zk = zb + hb / 2 + .28                                                          # her keel over the slope
     half = max(.9, boat.beam * .42)
     gauge = half * .86 if railed else half + .22
-    wide = max(3.4, round(2 * gauge + 1.6, 1))
+    gp = max(half + .12, boat.beam / 2 + .16)                                       # the guide poles
+    side_ = gauge - .15 if railed else gauge * .84                                  # the cradle's long sides, inside its wheels
+    wide = max(3.4, round(2 * gauge + 1.6, 1), round(2 * gp + .9, 1))
     # her place at rest: the whole cradle above the water, near the top
     xs_ = C.spread(boat.x0 + .20 * boat.length - boat.mid, boat.x1 - .26 * boat.length - boat.mid, 3.0)
     x0 = -(boat.length / 2 + .8)                                                    # her middle, at rest at the top of the slope
@@ -74,23 +113,24 @@ def boat_ramp(b, boat, s):
         N = "cradle"
         X = xs_ + x0
         for q in (1, -1):
-            b.add(S.bar("CRADLE SIDE", "blue", (X[0] - .5, q * gauge * (1 if railed else .84), zb), (X[-1] + .5, q * gauge * (1 if railed else .84), zb), .10 + .05 * k, hb), node=N)
+            b.add(S.bar("CRADLE SIDE", "blue", (X[0] - .5, q * side_, zb), (X[-1] + .5, q * side_, zb), .10 + .05 * k, hb), node=N)
         for x in X:
             b.add(S.bar("CRADLE CROSS", "blue", (x, -half - .1, zb), (x, half + .1, zb), .10 + .05 * k, hb * .95), node=N)
-        key = b.piece("cradle wheel", (lambda: S.rail_wheel(R * .72, .09)) if railed else (lambda: [S.tyre(R, R * .62)[0].moved(S.rotation((0, 0, 1), 90)), S.disc("HUB", "white", (0, 0, 0), R * .58, R * .3)]))
+        key = b.piece("cradle wheel", (lambda: S.rail_wheel(R * .72, .07)) if railed else (lambda: [S.tyre(R, R * .62)[0].moved(S.rotation((0, 0, 1), 90)), S.disc("HUB", "white", (0, 0, 0), R * .58, R * .3)]))
         for i, x in enumerate((X[0] - .28, X[-1] + .28)):
             for q in (1, -1):
                 n = f"cradle wheels {i + 1}"
                 z = rail + R * .72 if railed else R
                 y = q * gauge
                 b.put(key, (x, y, z), 0, n, flip=q < 0)
-                b.add(S.disc("AXLE", "steel", (x, y - q * .12, z), R * .16, .30 if railed else .36, "y", 16), node=N)
+                b.add(S.disc("AXLE", "steel", (x, y - q * .02, z), R * .16, .24 if railed else .36, "y", 16), node=N)
                 b.add(S.box("WHEEL BRACKET", "blue", (.16, .04, max(.08, zb - z + .12)), (x, y - q * (.075 if railed else .20), (zb + z) / 2)), node=N)
         if boat.fin or not C.bunks(b, boat, at, zb + hb / 2, X[0] - .3, X[-1] + .3, N, "blue"):
             C.keel_blocks(b, boat, at, zb + hb / 2, .8, .3, .3, N, ("timber", "timber"))
             C.cradle_posts(b, boat, at, X, zb + hb / 2, half + .05, N, "blue", .28, .04)
+        b.add(S.bar("POLE ARM", "blue", (X[0] - .5, -gp, zb), (X[0] - .5, gp, zb), .07, .08), node=N)
         for q in (1, -1):                                                          # guide poles show where the cradle is under water
-            b.add(S.rod("GUIDE POLE", "red", (X[0] - .5, q * (half + .12), zb), (X[0] - .5, q * (half + .12), zk + boat.draught + 1.3), .035, 10), node=N)
+            b.add(S.rod("GUIDE POLE", "red", (X[0] - .5, q * gp, zb), (X[0] - .5, q * gp, zk + boat.draught + 1.3), .035, 10), node=N)
         b.add(S.bar("TOW BAR", "blue", (X[-1] + .45, -gauge * .8, zb), (X[-1] + .45, gauge * .8, zb), .10, .12), S.box("TOW EYE", "steel", (.16, .03, .16), (X[-1] + .55, 0, zb), .02), node=N)
         eye = b.at((X[-1] + .62, 0, zb))
         travel = run
@@ -109,10 +149,10 @@ def boat_ramp(b, boat, s):
     b.put(b.piece("cabinet", lambda: S.cabinet(.6, .35, 1.3)), (xw + .3, 1.7 + r * 3, 0), 0, "ground")
     if not S.light():
         with b.tilted(F):
-            for x in np.arange(-.6, x0 - boat.length * .2, -3.2):                    # rollers keep the rope off the concrete
-                b.small("rope roller", D.rope_roller, (x, 0, .0), 0) if x > x0 + boat.length * .5 + 1.2 else None
+            for x in np.arange(-.6, -run + X[-1] + .4, -3.2):                        # rollers keep the rope off the concrete, low enough for the cradle to pass
+                b.small("ramp roller", lambda: D.rope_roller(min(1.0, (zb - hb / 2 - .03) / .27)), (x, 0, .0), 0)
             for x in X:
-                b.small("cradle bolts", lambda: S.join(S.hexes("CRADLE BOLT", [(d, q * gauge * (1 if railed else .84) + e, hb * .5) for q in (1, -1) for d in (-.03, .03) for e in (-.03, .03)], r=.012, h=.012, mat="galvanised"), "CRADLE BOLTS"), (x, 0, zb), node="cradle")
+                b.small("cradle bolts", lambda: S.join(S.hexes("CRADLE BOLT", [(d, q * side_ + e, hb * .5) for q in (1, -1) for d in (-.03, .03) for e in (-.03, .03)], r=.012, h=.012, mat="galvanised"), "CRADLE BOLTS"), (x, 0, zb), node="cradle")
             for z in np.arange(-.5, wet - boat.draught * .6, -.5):                   # figures on the wall: how deep it is there
                 x = z / math.tan(a)
                 b.add(D.text(f"{-(z - wet) if z < wet else 0:.1f}", .16, (x / math.cos(a) if abs(x) < down else x, wide / 2 - .16, .35), (0, -1, 0), mat="black"), node="ground") if x > -down + 2 and z < wet + .1 else None
@@ -126,11 +166,12 @@ def boat_ramp(b, boat, s):
 
 
 # ------------------------------------------------------------------------------------------------ ships
-def bogies(b, boat, at, x, zr, gauge, half, node, k, mat="yellow", blocks=("old_timber", "softwood")):
-    """One cradle across the rails at ``x`` with a keel block and two bilge blocks; ``zr`` = the rails' top. -> the wheels' radius."""
+def bogies(b, boat, at, x, zr, gauge, half, node, k, mat="yellow", blocks=("old_timber", "softwood"), roll=None):
+    """One cradle across the rails at ``x`` with a keel block and two bilge blocks; ``zr`` = the rails' top. ``roll`` = [(control, 1 or -1)]: its wheels turn as it goes
+    along x. -> the wheels' radius."""
     R = .20 + .14 * k
-    zb = zr + R * 1.9 + .10
     hb = .34 + .26 * k
+    zb = zr + R * 2 + .04 + hb / 2                                                   # its beams clear the wheels
     w = 1.0 + .7 * k
 
     def base():
@@ -140,8 +181,8 @@ def bogies(b, boat, at, x, zr, gauge, half, node, k, mat="yellow", blocks=("old_
             out += [S.box("BOGIE FRAME", mat, (w * 1.35, .05, R * 1.5), (0, g + q * .14, R * 1.05), .03) for q in (1, -1)]
             if not S.light():
                 out += [S.join(S.hexes("PIN KEEPER", [(q * w * .40 + d * R * .3, g + e * .168, R) for q in (1, -1) for d in (1, -1)], (0, e, 0), .016, .014), "PIN KEEPERS") for e in (1, -1)] + [S.box("RAIL SWEEP", "black", (.03, .16, R * .7), (q * w * .72, g, R * .42)) for q in (1, -1)] + [S.box("SWEEP ARM", mat, (.10, .05, .05), (q * w * .69, g, R * .8)) for q in (1, -1)]
-                out += [S.box("SEAT WELD", mat, (w * .74, .40, .025), (0, g, R * 1.7 + .01), .004)]
-            out += [S.disc("AXLE PIN", "steel", (q * w * .40, g, R), R * .22, .40, "y", 14) for q in (1, -1)] + [S.box("BOGIE SEAT", mat, (w * .7, .34, max(.05, zb - zr - hb / 2 - R * 1.7)), (0, g, (zb - zr - hb / 2 + R * 1.7) / 2), .02)]
+                out += [S.box("SEAT WELD", mat, (w * .74, .40, .022), (0, g, R * 2 + .029), .004)]
+            out += [S.disc("AXLE PIN", "steel", (q * w * .40, g, R), R * .22, .40, "y", 14) for q in (1, -1)] + [S.box("BOGIE SEAT", mat, (w * .7, .07, R * .35 + .04), (0, g + q * .14, R * 1.865 + .02), .008) for q in (1, -1)]
         return out
     b.put(b.piece(f"cradle {half:.1f} {k:.2f} {mat}", base), (x, 0, zr), 0, node)
     if not S.light():                                                               # each has its number and what it carries painted on
@@ -150,9 +191,14 @@ def bogies(b, boat, at, x, zr, gauge, half, node, k, mat="yellow", blocks=("old_
             b.add(S.box("RED END", "red", (w * .72 + .34, .05, hb * 1.02), (x, q * (half + .02), zb), .01), D.text(str(nr), hb * .62, (x, q * (half + .046), zb), (0, q, 0)), node=node)
             b.small(f"cradle stripe {k:.2f}", lambda: [S.box("HAZARD BAND", "black", (.004, .13, hb * .96), (0, i * .26, 0)) for i in range(3)], (x + w * .36 + .115 + .04 * k, q * (half - .55) - .26, zb), 0, node)
     wh = b.piece(f"bogie wheel {R:.2f}", lambda: S.rail_wheel(R, .13))
-    for g in gauge:
-        for q in (1, -1):
-            b.put(wh, (x + q * w * .40, g, zr + R), 0, node, flip=g < 0)
+    for q in (1, -1):
+        axle = node
+        if roll:
+            axle = f"{node} axle {x + q * w * .40:.2f}"
+            for i, (c, way) in enumerate(roll):
+                b.move(axle, c, "turn", tuple(way * b.frame[:3, 1]), tuple(b.at((x + q * w * .40, 0, zr + R))), math.degrees(1 / R), node)
+        for g in gauge:
+            b.put(wh, (x + q * w * .40, g, zr + R), 0, axle, flip=g < 0)
     top = zb + hb / 2
     n = sum(C.stack(b, boat, at, x, q.y + at[1], top, w * .8, .7 + .5 * k, node, blocks) for q in boat.keel)
     if len(boat.keel) == 1:
@@ -165,7 +211,7 @@ def bogies(b, boat, at, x, zr, gauge, half, node, k, mat="yellow", blocks=("old_
 def cradle_high(k):
     """From the rails' top to a cradle's top, and to her keel."""
     R = .20 + .14 * k
-    t = R * 1.9 + .10 + (.34 + .26 * k) / 2
+    t = R * 2 + .04 + .34 + .26 * k
     return t, t + .62
 
 
@@ -226,16 +272,24 @@ def ship_slipway(b, boat, s):
             b.add(S.on("RAIL BED", "precast", -down + .5, 0, g - .45, g + .45, -.02, .10), node="ground")
             S.rails(b, (-down + .5, g, .10), (0, g, .10), rail)
             b.add(S.box("BUFFER", "red", (.5, .5, .9), (-.5, g, .55), .04), node="ground")
+        b.control("cradle", "Cradles down the slope", 0, run, 0.0, "m", .10)
+        b.move("cradle", "cradle", "slide", tuple(-F[:3, 0]))
         X = C.spread(keel[0] + 1.2 + at[0], keel[1] - 1.2 + at[0], (keel[1] - keel[0] - 2.4) / max(1, n - 1), n)[:n]
         blocks = 0
         for x in X:
-            R, _t, m = bogies(b, boat, at, x, zr, gauge, half, "cradle", k)
+            R, _t, m = bogies(b, boat, at, x, zr, gauge, half, "cradle", k, roll=[("cradle", -1)])
             blocks += m
         for g in (gauge[0], gauge[-1]):                                               # bars tie the cradles to one another
             b.add(S.bar("COUPLING BAR", "yellow", (X[0], g * .8, zr + R * 1.9), (X[-1], g * .8, zr + R * 1.9), .12, .16), node="cradle")
-        for q in (1, -1):
-            for x in (X[0], X[-1]):
-                b.add(S.rod("GUIDE POLE", "red", (x, q * half, zr + t), (x, q * half, zk + boat.draught + 1.6), .07, 12), [S.disc("POLE BAND", "white", (x, q * half, zr + t + .8 + j * 1.0), .076, .4, "z", 14) for j in range(int((zk + boat.draught) // 1.0))], node="cradle")
+        w_, yg = 1.0 + .7 * k, max(half + .5, boat.beam / 2 + .42)                   # frames beside her show where the cradle is under water
+        for x, d in ((X[0], 1), (X[-1], -1)):
+            for q in (1, -1):
+                foot, e = np.array([x, q * yg, zr + t]), np.array([0, 0, zk - zr - t + min(boat.draught, 3.0) + .8])
+                out = [S.beam("GUIDE ARM", "yellow", (x + v, q * (half - .1), zr + t - .12), (x + v, q * (yg + .12), zr + t - .12), .20, .16) for v in (-w_ * .36, w_ * .36)]
+                out += [S.bar("GUIDE TIE", "yellow", (x - w_ * .36, q * yg, zr + t - .10), (x + w_ * .36, q * yg, zr + t - .10), .14, .16), S.bar("GUIDE POLE", "red", foot - (0, 0, .1), foot + e, .14, .14), S.box("GUIDE TIMBER", "oak", (.16, .09, e[2] * .72), foot + e * .60 - (0, q * .115, 0)),
+                        S.bar("GUIDE BRACE", "red", foot + (d * 1.5, 0, 0), foot + e * .62, .10, .10), S.bar("GUIDE FOOT", "yellow", foot + (0, 0, -.06), foot + (d * 1.6, 0, -.06), .14, .12), S.bar("GUIDE STRUT", "red", (x, q * (half - .2), zr + t), foot + e * .22, .09, .09)]
+                out += [S.box("POLE BAND", "white", (.146, .146, .30), foot + (0, 0, h)) for h in np.arange(.9, e[2] - .2, .9)]
+                b.add(out, node="cradle")
         # side berths: rails across, blocks under the ships that stand there
         for q, y in lay:
             for x in X:
@@ -249,10 +303,9 @@ def ship_slipway(b, boat, s):
             M = np.eye(4)
             M[:3, 3] = (at[0], y, .9 - boat.bottom)
             b.berths.append(F @ M)
-        eyes = [b.at((X[-1] + 1.0, y, zr + R * 1.9)) for y in ((0,) if k < .45 else (-gauge[-1] * .6, gauge[-1] * .6))]
-        c = -F[:3, 0]
-    b.control("cradle", "Cradles down the slope", 0, run, 0.0, "m", .10)
-    b.move("cradle", "cradle", "slide", tuple(c))
+        Rs = .24 + .2 * k
+        tips = [(X[-1] + w_ / 2 + 1.7 + k, y, zr + R * 1.9) for y in ((0,) if k < .45 else (-gauge[-1] * .6, gauge[-1] * .6))]
+        eyes = [b.at(q) for q in tips]
     # the winch house stands open to the slope
     hd, hh, hw = 7.0 + 3 * k, 4.2 + 1.6 * k, 7.5 + 6 * k
     xw = 9.0
@@ -264,12 +317,10 @@ def ship_slipway(b, boat, s):
         rib = S.box("SHEET RIB", "cladding", (.05, .03, hh - .05))
         b.add(S.join([rib.moved(t=(x, q * (hw / 2 + .012), hh / 2)) for x in np.arange(xw - hd / 2 + .15, xw + hd / 2, .3) for q in (1, -1)], "SHEET RIBS"), [S.box("LAMP", "lamp", (.9, .16, .07), (xw, y, hh - .06)) for y in (-hw / 4, hw / 4)], node="ground")
     b.put(b.piece("control room", lambda: S.house(2.6, 3.4, 2.7, "white", windows=1)), (xw - hd / 2 - .2, hw / 2 + 2.2, 0), 0, "ground")
-    for eye in eyes:
-        y = float(eye[1])
-        p = winch(b, (xw + .4, y - (r * 1.2 if y > 0 else 0), 0), r, .9 + .8 * k, "green")
-        b.rope("haul rope", p, tuple(eye), "", "cradle", .016 + .02 * k)
-        sh = b.piece("haul block", lambda: [q.moved(S.rotation((1, 0, 0), 90)) for q in S.tackle(.24 + .2 * k, 2)])
-        b.put(sh, (float(eye[0]), y, float(eye[2])), 0, "cradle", S.rotation((0, 1, 0), -deg))
+    for (tx, y, tz), eye in zip(tips, eyes):
+        p = winch(b, (xw + .4, y + Rs, 0), r, .9 + .8 * k, "green")
+        haul(b, F, (tx, y, tz), [(X[-1] + w_ * .36 + .05, min((v for v in np.linspace(y - 1.9, y + 1.9, 77) if (v - y) * e > .45 and all(abs(v - g) > .42 for g in gauge) and abs(v) < half), key=lambda v: abs(abs(v - y) - 1.2)), zr + R * 2 + .20) for e in (1, -1)], "cradle", p, (1.3, y - Rs, .62), Rs, .016 + .02 * k)
+        lug_block(b, (1.3, y - Rs, 0), .62)
     b.move("winch", "cradle", "turn", (0, -1, 0), (xw + .4, 0, S.winch_high(r)), math.degrees(1 / r) * 2)
     if not S.light():
         with b.tilted(F):

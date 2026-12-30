@@ -447,7 +447,7 @@ def house(w, d, h, mat="cladding", door=(0, -1), windows=2, roof="roof"):
         for x in np.arange(-d / 2 + .12, d / 2 - .05, .25):
             ribs += [rib.moved(np.array([[0, 1, 0], [1, 0, 0], [0, 0, h]]), (x, s * (w / 2 + .012), h / 2)) for s in (1, -1)]
         out += [join(ribs, "SHEET RIBS"), rod("GUTTER", "grey", (-d / 2 - .27, -w / 2 - .2, h + .02), (-d / 2 - .27, w / 2 + .2, h + .02), .05, 8),
-                rod("DOWN PIPE", "grey", (-d / 2 - .09, w / 2 + .06, h), (-d / 2 - .09, w / 2 + .06, .1), .04, 8), box("DOOR LAMP", "lamp", (.10, .22, .12), (-d / 2 - .06, y0 + dw / 2, dh + .22), .02)]
+                rod("DOWN PIPE", "grey", (-d / 2 - .09, w / 2 + .06, h), (-d / 2 - .09, w / 2 + .06, .02), .04, 8), box("DOOR LAMP", "lamp", (.10, .22, .12), (-d / 2 - .06, y0 + dw / 2, dh + .22), .02)]
     return out
 
 
@@ -486,6 +486,10 @@ def capped(name, boat, at, lx, ly, top_boat, z0, mat="softwood", soft=.03):
     if np.isnan(H).all():
         return None
     H = np.where(np.isnan(H), np.nanmax(H), H)
+    fx, fy = (np.interp(np.arange(2 * n - 1) / 2, np.arange(n), q) for q in (xs, ys))              # where she bulges between two corners the cap gives way
+    fine = np.array([[np.nan if (h := top_boat(at[0] + x, at[1] + y)) is None else h for y in fy] for x in fx])
+    half_ = np.array([[(H[i // 2, j // 2] + H[(i + 1) // 2, j // 2] + H[i // 2, (j + 1) // 2] + H[(i + 1) // 2, (j + 1) // 2]) / 4 for j in range(2 * n - 1)] for i in range(2 * n - 1)])
+    H -= max(0.0, float(np.nanmax(half_ - fine)) - .004)
     H = np.minimum(H, np.nanmin(H) + max(lx, ly))
     H = np.maximum(H, z0 + .02)
     V = [(at[0] + x, at[1] + y, z0) for x in xs for y in ys] + [(at[0] + x, at[1] + y, H[i, j]) for i, x in enumerate(xs) for j, y in enumerate(ys)]

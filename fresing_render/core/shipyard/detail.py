@@ -334,10 +334,11 @@ def gutter(b, a, e, node="ground", w=.5):
         b.small(f"grating {L / n:.2f} {w:.2f}", lambda: hatch_grate(L / n - .01, w), a + (e - a) * (k + .5) / n, turn, node)
 
 
-def rope_roller():
+def rope_roller(k=1.0):
     """A roller on the ground that keeps a hauling rope off the concrete; the rope runs along x over 0.26 m."""
-    return [S.box("ROLLER FOOT", "rust", (.34, .62, .02), (0, 0, .01)), S.revolve("ROLLER", "rail_top", [(0, -.24), (.10, -.24), (.075, -.10), (.075, .10), (.10, .24), (0, .24)], 24).moved(t=(0, 0, .15)),
+    out = [S.box("ROLLER FOOT", "rust", (.34, .62, .02), (0, 0, .01)), S.revolve("ROLLER", "rail_top", [(0, -.24), (.10, -.24), (.075, -.10), (.075, .10), (.10, .24), (0, .24)], 24).moved(t=(0, 0, .15)),
             *(S.K.plate("ROLLER CHEEK", "rust", [(-.10, .02), (.10, .02), (.04, .21), (-.04, .21)], S.SIDE, q * .28 - .008, q * .28 + .008) for q in (1, -1)), S.disc("ROLLER PIN", "steel", (0, 0, .15), .022, .62, n=10), *S.hexes("ROLLER BOLT", [(x, y, .02) for x in (-.13, .13) for y in (-.26, .26)], r=.016)]
+    return out if k == 1 else [p.moved(np.eye(3) * k) for p in out]
 
 
 def desk():

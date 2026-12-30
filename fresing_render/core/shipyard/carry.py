@@ -242,6 +242,7 @@ def cradle_posts(b, boat, at, xs, z0, half, node="body", mat="yellow", pad=.34, 
             if p[2] - z0 < .25:
                 continue
             foot = np.array([x, y, z0])
+            b.holds += [(round(float(got[0][0] + u), 4), round(float(got[0][1] + v), 4)) for u in (-pad / 2, 0, pad / 2) for v in (-pad * .4, 0, pad * .4)]
             b.add(pad_post(foot, p, nr, mat, pad, r), S.box("ARM FOOT", mat, (r * 5, r * 5, .02), foot + (0, 0, .01)), node=node)
             if p[2] - z0 > .9:
                 q = foot + (p + nr * .1 - foot) * .55
