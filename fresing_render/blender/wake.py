@@ -31,13 +31,13 @@ from ..core import vessel_work as VW
 from ..core import wake as W
 
 PREFIX = "fr_wk_"                    # scene custom properties, read as View Layer attributes
-KEYED = ("way", "sx", "sy", "kn", "t")        # the film's numbers (map only)
+KEYED = ("way", "sx", "sy", "kn", "t", "local")        # the film's numbers (map only)
 ALONG = "fr_wk_along"                # the sea's fine water goes along with a driven vessel now
 LESS = "less"                        # 1 - Trail: missing (a project not synced yet) = 0 = Trail 100 %
 FILM = "fr_wk_film"                  # scene: the built film draws a map; what it was made from (JSON)
 NODE = "fr_wake_node"                # the group node in the water's material
 GROUP = "FR wake"
-VERSION = 5                          # of the trees below: raise it when their nodes change
+VERSION = 6                          # of the trees below: raise it when their nodes change
 CACHE = "wake"
 KEEP = 20                            # maps kept in the cache folder
 
@@ -228,6 +228,8 @@ def kelvin_nodes(b, xb, d, U, hull: dict, reach, knots_now, dist, slow: bool = T
     narrow = _up(b, fr, *W.FAST)
     tp = _angle(b, fr)
     high = high_nodes(b, safe, fr, hull)
+    if "outside" in hull:
+        high = m("MULTIPLY", high, hull["outside"])
     sharp = m("MULTIPLY_ADD", narrow, W.SHARP[1] - W.SHARP[0], W.SHARP[0])
     long = m("MULTIPLY_ADD", m("DIVIDE", safe, W.KNOT), -W.WAVE_FADE[1], -W.WAVE_FADE[0])
     rim = m("MULTIPLY_ADD", narrow, W.RIM, VW.KELVIN_EDGE)
@@ -313,6 +315,8 @@ def bow_nodes(b, xb, d, U, hull: dict) -> tuple:
     shape = m("MULTIPLY", r, bell)
     size = _mul(b, U, U, b.ramp(L, *W.BLUNT, 0.4, 1.0, smooth=True), high / (2.0 * W.G),
                 _down(b, m("MULTIPLY", U, hull["fr"]), *W.FAST))
+    if "outside" in hull:
+        size = m("MULTIPLY", size, hull["outside"])
     pull = m("DIVIDE", m("MULTIPLY", q, 2.0), m("MULTIPLY", hb, wide))                 # -d/dy of the bell, / itself
     leaves = m("MULTIPLY_ADD", fore, m("DIVIDE", m("MULTIPLY", hb, 2.0 / W.HULL_FORE), L), out)
     aft = m("MULTIPLY_ADD", m("MULTIPLY", shape, pull), leaves,
@@ -419,6 +423,8 @@ def _reader(b, m: dict, x, y):
 def map_nodes(b, ins: dict, hull: dict, m: dict) -> tuple:
     """([last passage, first passage], place in the water's frame, knots now) from the map's pictures ``m`` (``meta``)."""
     x, y = b.math("ADD", ins["X"], channel(b, "sx")), b.math("ADD", ins["Y"], channel(b, "sy"))
+    # Both Wake waves and the shader read these keys. Leave the true speed and distance alone.
+    hull["outside"] = b.math("SUBTRACT", 1.0, channel(b, "local"))
     way, now = channel(b, "way"), channel(b, "t")
     read = _reader(b, m, x, y)
     out = []
@@ -670,8 +676,10 @@ def wake_nodes(b, ins: dict, m: dict | None = None, plain: bool = False, fast: b
     turquoise = _mul(b, bubbles, patch, b.math("MULTIPLY_ADD", streak, 0.5, 0.5))
     if not fast:
         turquoise = b.math("MAXIMUM", turquoise, b.math("MINIMUM", b.math("MULTIPLY", film, 1.8), 1.0))
-    return {"White": white, "Turquoise": turquoise,
-            "Calm": _mul(b, out["slick"], streak, far), "Slope X": slope[0], "Slope Y": slope[1]}
+    calm = _mul(b, out["slick"], streak, far)
+    if "outside" in hull:
+        white, turquoise, calm = (b.math("MULTIPLY", v, hull["outside"]) for v in (white, turquoise, calm))
+    return {"White": white, "Turquoise": turquoise, "Calm": calm, "Slope X": slope[0], "Slope Y": slope[1]}
 
 
 def fast_nodes(b, out: dict, slope, grain, crest) -> tuple:
@@ -958,6 +966,10 @@ def _install(scene, p: W.Passages) -> None:
     look = {"images": {k: _picture(k, path) for k, path in m.files.items()}, "x0": m.x0, "y0": m.y0,
             "texel": m.texel, "angle": m.angle, "w": w, "h": h, "reach": m.reach, "beam": m.beam, "lead": m.lead}
     _tree("map", look, fast=_is_fast(scene))
+    # The map tree is rebuilt in place. A previous film can have fewer inputs.
+    for group in bpy.data.node_groups:
+        if group.library is None and group.get("fr_waves_tree") == "map" and PREFIX + "local" not in group.interface.items_tree:
+            group.interface.new_socket(PREFIX + "local", in_out="INPUT", socket_type="NodeSocketFloat")
     wake_waves.install(look)
 
 
@@ -990,6 +1002,7 @@ def make(scene, end: int, fps: float) -> bool:
             del scene[FILM]
         return False
     _install(scene, p)
+    _write(scene, "local", 0.0)
     frames = np.arange(1, max(int(end), 1) + 1)
     t = frames / float(fps)
     sx, sy = p.shift_at(t)
@@ -1001,9 +1014,76 @@ def make(scene, end: int, fps: float) -> bool:
         animation._write(cb, f'["{PREFIX + name}"]', 0, keys)
     scene[vessel_work.STEP_TAG] = True
     f = {"end": int(end), "fps": float(fps)}
+    from . import wake_fast
+    ship = wake_fast._driven(scene)
+    if ship is not None:
+        f["drive"] = ship.uid
     f["on"] = _stands_on(scene, f)
     scene[FILM] = json.dumps(f)
     return True
+
+
+def mapped(scene, ship, first, path):
+    """Where the *visible sea* can draw this vessel's wave. A shader group called 'none', an
+    unrelated ship's map and a speed on a sailing line are not a drive through the scene."""
+    from . import animation, drive_sea, vessel_sail, vessel_work, wading, wake_fast, wake_waves
+    f = film(scene)
+    if not f or ship is None or f.get("drive") != ship.uid:
+        return None
+    # This map belongs to her. If it cannot be used, mute its remaining outputs too.
+    unavailable = np.zeros(len(path), bool)
+    if not vessel_sail.is_keyed(ship) or not drive_sea.driven(ship) or not wake_fast.hers(scene, ship):
+        return unavailable
+    sea = wading.sea_object(scene)
+    mod = sea.modifiers.get(wake_waves.MOD) if sea is not None else None
+    mat = sea.active_material if sea is not None else None
+    node = mat.node_tree.nodes.get(NODE) if mat and mat.node_tree else None
+    bag = animation._bag(scene)
+    if (not mod or not mod.show_render or not mod.show_viewport or not mod.node_group
+            or mod.node_group.get("fr_waves_tree") != "map" or not node or node.mute or not node.node_tree
+            or node.node_tree.get("fr_wake_tree") != "map" or "fr_wake" not in sea
+            or not vessel_work.stored_layout(scene) or not bag or PREFIX + "local" not in scene):
+        return unavailable
+    keys = {k: bag.fcurves.find(f'["{PREFIX + k}"]') for k in KEYED if k != "local"}
+    if any(fc is None or fc.mute for fc in keys.values()):
+        return unavailable
+    images = [n.image for n in node.node_tree.nodes if n.type == "TEX_IMAGE"]
+    if not images or any(i is None or not (i.packed_file or os.path.isfile(bpy.path.abspath(i.filepath))) for i in images):
+        return unavailable
+    frames = np.arange(first, first + len(path))
+    fps = scene.render.fps / scene.render.fps_base
+    track = drive_sea.wake_track(scene, frames, frames / fps)
+    if track is None or len(track.t) != len(path) or not math.isclose(fps, f["fps"]):
+        return unavailable
+    knots = np.array([keys["kn"].evaluate(float(i)) for i in frames])
+    moving = np.linalg.norm(np.gradient(path[:, :2, 3], axis=0), axis=1) * fps if len(path) > 1 else np.zeros(len(path))
+    return ((frames >= 1) & (frames <= f["end"]) & (moving > 0.2) & (knots * W.KNOT > wake_waves.SLOW)
+            & (track.u > 0) & np.isfinite(path).all(axis=(1, 2)))
+
+
+def local_water(scene, first=1, share=None):
+    """Key the complement on the existing map action, once at planning time. No scene action
+    is created here. Removing the tick gives the whole wave back to the mapped wake."""
+    from . import animation
+    if PREFIX + "local" not in scene:
+        return
+    bag = animation._bag(scene)
+    if bag is None or not scene.animation_data.action.get(animation.TAG):
+        return
+    path = f'["{PREFIX}local"]'
+    fc = bag.fcurves.find(path)
+    if share is None or not np.any(share):
+        if fc is not None:
+            bag.fcurves.remove(fc)
+        _write(scene, "local", 0.0)
+        return
+    keys = [(int(first + k), float(share[k]), "LINEAR", "AUTO") for k in VW.thin(share, 1e-7)]
+    if fc is not None and len(fc.keyframe_points) == len(keys) and all(
+            pt.co.x == x and abs(pt.co.y - y) < 1e-6 for pt, (x, y, _, _) in zip(fc.keyframe_points, keys)):
+        return
+    animation._write(bag, path, 0, keys)
+    _write(scene, "local", share[min(max(scene.frame_current - first, 0), len(share) - 1)])
+    scene.update_tag()
 
 
 def bake(scene, end: int, fps: float) -> list[str]:

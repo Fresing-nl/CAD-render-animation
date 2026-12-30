@@ -76,8 +76,10 @@ behind her, waves that come back from the quay, and water that comes to rest whe
 - **On a long trip** the piece of moving water goes along with her. Its cells follow her size: 10 cm for a rowing boat, 25 cm for a
   6 m wide barge, 0.5 – 1 m for a ship.
 - **Does the first picture show her under way?** Then she has her wake already.
-- **In the app's sea** her hull moves the water when she lies or goes slowly (up to 3 knots), in shallow water or near a quay or a
-  shore. **On the open sea nothing changes**: her wake is drawn there already, and the panel says so in grey.
+- **In the app's sea with terrain**, a stopped ship keeps the water round her. When she sails slowly (up to about 3 knots)
+  in shallow water or near the shore, you see the harbour water too. In deep water away from shore or at higher speed,
+  the wake from **Drive** takes over in about a second and a half. It fades back as she comes in or stops.
+  If Drive has no wake for her, the harbour water follows her all the way, also when you move her by hand or along a sailing line.
 - **Her propellers** push the water in a river or a lake. They do so for the vessel that [Vessel at work](#vessel-work) is about. In
   the sea you see the white water that Vessel at work draws.
 - **Little water under her keel**: the water beside her sinks and runs faster. That a real ship sinks deeper then (squat) is **not**

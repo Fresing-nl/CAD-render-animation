@@ -247,7 +247,20 @@ def test_cells_and_window_by_the_size_of_the_hull():
 
 @pytest.mark.parametrize("length, draught, speed, depth, wall, moves", (
     (24, 1.1, 0.0, 3.0, 5.0, True), (24, 1.1, 1.4, 3.0, 500.0, True), (90, 6.0, 0.5, 40.0, 10.0, True),
-    (90, 6.0, 0.5, 40.0, 900.0, False), (90, 6.0, 6.0, 12.0, 10.0, False), (90, 6.0, 0.0, 40.0, math.inf, False)))
+    (90, 6.0, 0.5, 40.0, 900.0, False), (90, 6.0, 6.0, 12.0, 10.0, False), (90, 6.0, 0.0, 40.0, math.inf, True)))
 def test_the_border_to_the_open_sea(length, draught, speed, depth, wall, moves):
     ok, why = H.harbour(H.Place(length, draught, speed, depth, wall))
     assert ok is moves and bool(why) is not moves
+
+
+def test_only_the_hull_with_the_wake_hands_over_in_a_shared_window():
+    patch = basin(100, 60, 0.5, 4)
+    hull = barge()
+    carrier = H.HarbourHull(hull, np.array([0, 0.35, 1, 0.35, 0]))
+    moored = at(25, 22)
+    patch.start([(carrier, at(25, 8)), (hull, moored)])
+    initial = patch.Tw.copy()
+    for i, local in enumerate((0.65, 0, 0.65, 1), 1):
+        patch.frame([(carrier, at(25 + i * 0.5, 8)), (hull, moored)])
+        assert patch.Tw[:30].sum() == pytest.approx(local * initial[:30].sum(), abs=0.01)
+        np.testing.assert_array_equal(patch.Tw[30:], initial[30:])

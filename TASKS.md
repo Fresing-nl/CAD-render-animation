@@ -983,7 +983,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1026p | **The sea makes room: hulls and other things displace water. The reading** (owner 30 Dec; findings only) | second AI | GPT-6.3 Astra · High | done – findings (30 Dec), its conclusions read by the lead → 1026a, b: `tasks/1026/REF-room.md` | tasks/1026-the-sea-makes-room.md |
 | 1026c | **A deck floods every time, from the corner that goes under first** (1007k 2 – 5) | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1026-the-sea-makes-room.md |
 | 1026d | **One order for all that moves the sea; the white line goes along** (1007k 7, 8) | second AI | GPT-6.3 Astra · High | **open – can start** from 0890f's branch (30 Dec, night) | tasks/1026-the-sea-makes-room.md |
-| 1026e | **From harbour water to wake and back** (1007k 6) | second AI | GPT-6.3 Astra · High | **running (second AI)** `task/1026e-harbour-to-wake` from 0890f's branch with 0862e, 0838d (30 Dec, night) | tasks/1026-the-sea-makes-room.md |
 | 1026a | **… built** – clip for his OK | worker | Opus · High | waits: 0838d, 0862e, 0890f, 1026c – e on `main` (30 Dec) | tasks/1026-the-sea-makes-room.md |
 | 1026b | **The sea is pushed away and comes back: ring, dip, level, splash** (owner 30 Dec) – clip for his OK | worker | Opus · High | waits: 1026a | tasks/1026-the-sea-makes-room.md |
 | 0864a | **The water at the edge: The wet band and the lace of foam** | worker | Opus · High | **round 2 checked by the lead, waits for the owner's OK** (29 Dec; clip `0864a/clip.mp4` in the private clips repository), full run green (52416492360); before 0837a and 0839d – `claude/sharp-shannon-675uvx` | tasks/0864-water-at-the-edge.md |
@@ -1074,6 +1073,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1026e | **From harbour water to wake and back** (1007k 6) – one bow wave per hull through stops and depth changes. tasks/1026-the-sea-makes-room.md | train |
 | 0987b | **What is queued is rendered as it was queued** (0977f, a); tasks/0982-what-the-large-reviews-found.md | 0.2.739 |
 | 0990b | **Render server: every picture arrives before anything is deleted** (0975b); tasks/0982-what-the-large-reviews-found.md | 0.2.739 |
 | 1006c | **The digging film: the opening goes round the corner, the right reason is said** (1002b 1 – 3; needed by 2 Jan); tasks/1006-what-the-night-of-29-dec-found.md | 0.2.739 |

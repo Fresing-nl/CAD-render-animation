@@ -55,3 +55,39 @@ Proposals B and a small D of the reading: what goes down lifts the water round i
 ---
 
 ## Reports
+
+### 1026e – From harbour water to wake and back
+
+Branch `task/1026e-harbour-to-wake`, with 0890f (including 0864a), 0862e and 0838d. Only the running row went to main.
+The assignment says **GPT-6.3 Astra · High**. This Codex session identifies itself as GPT-6 and does not expose the picker suffix or effort. High fits this work. A convincing ring of foam can hide the absence of a bow wave.
+
+**What changed.** Build and preparation check which vessel owns the Drive map, the actual sea outline, shader and wave modifier, the pictures and keys, and the movement at each frame. With no usable map a ticked hull keeps its local water. With a map, speed, depth, draught and distance to land near each position decide. The choice blends over 1.5 s, with a full return to local water by a stop or a gap. The scene keys and the harbour solver use complementary shares. Only this hull fades in a shared sea window. No new playback handler, route search or map checks during play. The existing nodes read one more keyed value.
+
+**1007k, fault 6.** Repeated the review's three cases on the combined base. The hand keys and the sailing line lost their water there. The two depth routes gave opposite answers for the whole trip. All three regression tests failed on that base.
+
+- **Hand keys.** Flat −3 m bed, public 24 × 6 m barge, 4 m in 12 frames. Before, “Sails 16 knots” even at rest, zero windows, no map. Now one window and Moves at 1, 19, 37 and back at 19. Peak `fr_df.y` is 0, 0.712, 0.373, 0.712. The two frame 19 height arrays agree exactly. With 0.55 m the window stays, peak at 19 goes from 0.311 to 0.312.
+- **Sailing line.** Public `test_thrusters.step`, −8 m bed, sea at −1.15 m, Vessel at work Still. Requesting 10 kn still warns of 4.8 kn and gives 3.262 m at frame 35. Before, a 1,221-vertex strip, FR wake none and no window. Now one window, Moves, no strip and peak 0.570. Clear and Build at 2 kn gives 1.399 m and one window as before, peak 0.151 both times.
+- **Depth alone.** At 1 m/s on the −12 to −3 m bed, with a wake supplied to the decision, the old medians were 12 and 3 m. Now routes −45 to +25 and −25 to +45 m agree at all 1,201 shared samples, also reversed. There are 36 mixed frames at 24 fps.
+- **Real Drive.** 60 m, 12 kn requested, 408 frames. The local share at 1, 25, 100 and 408 was 1, 0.28, 0 and 1. Checked the complementary keys at every frame, the wave modifier on jumps in both directions, a missing outline, muted speed keys and removing the tick. A separate two-hull test checks the neighbour's displaced water cell by cell.
+
+**Before on the left, after on the right.** Blender Cycles, four samples, same camera in each pair.
+
+![Hand keys at frame 19, the barge leaving](1026/e/hand.jpg)
+
+![The barge stopped at frame 37, foam still settling](1026/e/rest.jpg)
+
+![Sailing line at frame 35 with 10 knots requested](1026/e/line.jpg)
+
+**Seconds measured on Linux, four CPUs, Blender 5.2.3.** Frame times include setting the frame, water sync and view update. These are individual wall times. Other tests shared the machine during some runs. The missing windows had cost almost nothing. Restoring them adds real simulation work, especially on the first jump.
+
+| Operation | Before | After |
+| --- | ---: | ---: |
+| 4 m hand keys, Prepare | 0.093 | 10.363 |
+| Jump to 19, then 37, then back to 19 | 0.067 / 0.035 / 0.039 | 1.257 / 1.778 / 0.236 |
+| Sailing line at 10 kn, Build | 1.403 | 26.262 |
+| Same, jump to 35 | 0.095 | 18.183 |
+| 60 m Drive, Build | 44.870 | 55.630 |
+
+**Scope.** The Drive test uses a second moored model to retain an outline on terrain. The separate outline exclusion in 1011c point 5 remains. With no outline this task keeps a ticked ship local. Flood water inside the hull belongs to 1026a. The pictures cover the repaired departures and stop. No full movie or GPU comparison.
+
+**Checks.** 96 distinct tests passed locally across focused runs. The 86 in wake nodes, wake app, wake waves and the two moving-water hull suites took 918.77 s. The additional shared-window test, five harbour/wake tests, one Drive test and three tour checks passed separately. The guide built. The combined tour reference was regenerated. The saved-field check passed after recording 0838d's two mesh attributes `fr_wr` and `fr_wz` as derived. Local checks for tasks, groups, counts, functions, compatibility and pending version stamps gave no errors. The last push requests one [full run]. GitHub Actions status is unavailable in this workspace. The lead has the branch for review, queue and merge.
