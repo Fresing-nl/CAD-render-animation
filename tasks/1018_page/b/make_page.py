@@ -11,6 +11,8 @@ USED = set()
 def pic(name, words, wide=False):
     out = HERE / "img" / (name + ".jpg")
     im = Image.open(SRC / (name + ".png")).convert("RGB")
+    if name.startswith("par"):
+        im = im.crop((0, 110, im.width, 330))                    # the windows, not the wall round them
     im.save(out, quality=86, optimize=True, progressive=True)
     USED.add(out.name)
     w, h = im.size
@@ -31,19 +33,19 @@ def four(where):
 S = lambda *ids: [pic("s_" + i, w) for i, w in ids]
 PARTS = [
     part("street", "1. The two houses from across the street, 15 m",
-         "Eye height. The brick house and the shop house each have their own colours, dirt and rooms. Two grey pictures beside them: the bare shapes, and the same with the relief of the looks but without their colours.",
-         ("", "two", four("15") + [pic("grey", "Grey, the bare shapes (low sun)"), pic("relief", "Grey, with the relief of the looks (low sun)"), pic("above", "From above")])),
+         "Eye height. The brick house and the yellow house each have their own colours, dirt and rooms. Two grey pictures beside them: the bare shapes, and the same with the relief of the looks but without their colours.",
+         ("", "two", four("15") + [pic("dusk_15", "Dusk"), pic("grey", "Grey, the bare shapes (low sun)"), pic("relief", "Grey, with the relief of the looks (low sun)"), pic("above", "From above")])),
     part("near", "2. Close by, 3 m", "What you see from the pavement.",
-         ("", "two", [pic("day_3a", "Brick house, day"), pic("day_3b", "Shop house, day"), pic("low_3a", "Brick house, low sun"),
-                      pic("low_3b", "Shop house, low sun"), pic("rain_3a", "Brick house, rain"), pic("night_3a", "Brick house, night"), pic("relief_3a", "Brick house, grey with the relief of the looks (low sun)")])),
-    part("far", "3. Far away, 100 m", "Brick and tiles calm down with the distance and do not flicker or turn into stripes.", ("", "two", four("100"))),
+         ("", "two", [pic("day_3a", "Brick house, day"), pic("day_3b", "Yellow house, day"), pic("low_3a", "Brick house, low sun"),
+                      pic("low_3b", "Yellow house, low sun"), pic("rain_3a", "Brick house, rain"), pic("night_3a", "Brick house, night"), pic("relief_3a", "Brick house, grey with the relief of the looks (low sun)")])),
+    part("far", "3. Far away, 100 m", "Brick and tiles calm down with the distance and do not turn into stripes. These are still pictures; a moving camera is not tried yet.", ("", "two", four("100"))),
     part("age", "4. The same houses, four ages", "Nothing changes but the age: dirt under sills and gutters, moss on the shaded side, a damp foot, worn paint, repairs.",
          ("", "two", [pic("age_new", "New"), pic("age_lived", "Lived in"), pic("age_old", "Old"), pic("age_rundown", "Run down")])),
     part("others", "5. The same two houses in other looks", "Only the looks are swapped, the shapes stay.",
          ("", "two", [pic("other_1", "Brown brick and slate"), pic("other_2", "Red boards and dark metal"), pic("other_3", "Yellow brick and thatch")])),
     part("glass", "6. Glass with a room behind it",
          "There is no real room: it is worked out in the glass, and it moves rightly when the camera moves. Every window has its own curtains, plants, furniture and lamp.",
-         ("The same windows from three places", "three", [pic("par0", "From the left"), pic("par1", "Straight on"), pic("par2", "From the right")]),
+         ("The same windows from three places", "one", [pic("par0", "From the left"), pic("par1", "Straight on"), pic("par2", "From the right")]),
          ("The kinds", "three", S(("glass_home", "A home"), ("glass_office", "An office"), ("glass_shop", "A shop"), ("glass_frosted", "Frosted"), ("glass_dark", "Nothing behind it")))),
     part("roofs", "7. Roofs", "Each has three to five colours.",
          ("", "three", S(("tiles_pan", "Pan tiles"), ("tiles_mission", "Barrel tiles"), ("tiles_plain", "Plain tiles"), ("tiles_beaver", "Beaver-tail tiles"),
@@ -69,8 +71,8 @@ CSS = """:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1614);--ink:light
 .top dl{display:grid;grid-template-columns:max-content minmax(0,70ch);gap:10px 22px;margin:0}.top dt{font-weight:700;color:#ffd98f}.top dd{margin:0}
 main{padding:28px max(4vw,16px)}h2{font-size:26px;line-height:1.15;margin:0}h3{font-size:18px;margin:16px 0 8px}p{margin:0 0 12px;max-width:75ch}
 .d{border-top:2px solid var(--line);padding:22px 0 30px}.h{display:flex;gap:14px;align-items:center;cursor:pointer;margin-bottom:8px;min-height:44px}.h input{width:28px;height:28px;flex:none;accent-color:var(--brick)}
-.two,.three,.four{display:grid;gap:16px;margin-bottom:14px}.two{grid-template-columns:repeat(2,minmax(0,1fr))}.three{grid-template-columns:repeat(3,minmax(0,1fr))}.four{grid-template-columns:repeat(4,minmax(0,1fr))}
-figure{margin:0}img{display:block;width:100%;height:auto;border-radius:3px}figcaption{font-size:15px;color:var(--soft);margin-top:4px}
+.one,.two,.three,.four{display:grid;gap:16px;margin-bottom:14px}.two{grid-template-columns:repeat(2,minmax(0,1fr))}.three{grid-template-columns:repeat(3,minmax(0,1fr))}.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.one{max-width:900px}figure{margin:0}img{display:block;width:100%;height:auto;border-radius:3px}figcaption{font-size:15px;color:var(--soft);margin-top:4px}
 input[type=text]{font:16px "IBM Plex Sans",system-ui,sans-serif;padding:11px 12px;border:1px solid var(--soft);border-radius:4px;background:var(--bg);color:var(--ink);width:100%}
 :is(input,button,a):focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 #bar{position:fixed;inset:auto 0 0 0;background:#2b1a14;color:#fff;padding:10px 16px}#bar .in{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}#out{font-size:14px;max-height:4.4em;overflow:auto;overflow-wrap:anywhere}
