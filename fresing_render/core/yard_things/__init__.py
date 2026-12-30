@@ -11,7 +11,7 @@ import functools
 import importlib
 import pkgutil
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -31,7 +31,8 @@ def families() -> dict:
     for m in sorted(m.name for m in pkgutil.iter_modules(__path__)):
         rows = getattr(importlib.import_module(f"{__name__}.{m}"), "THINGS", None)
         if rows:
-            out[m] = tuple(rows)
+            # Keep the quay model distinct from the domestic hose reel.
+            out[m] = tuple(replace(t, id="quay_hose_reel") if t.id == "hose_reel" else t for t in rows)
     return out
 
 
@@ -66,6 +67,8 @@ def nearest(name: str) -> str:
 
 def ask(thing: str, size=None, colour: str = "", wear: float = 0.3, number: int = 0, **choices) -> dict:
     """A thing asked for, as a plain dict that can be kept in JSON. An unknown thing: ``KeyError``; a wrong choice: ``ValueError``."""
+    if thing == "hose_reel":  # 1015d picture scripts
+        thing = "quay_hose_reel"
     t = things()[thing]
     whole = [float(x) for x in t.size]
     if size is not None and t.least is not None:

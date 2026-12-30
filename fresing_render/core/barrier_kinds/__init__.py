@@ -122,9 +122,14 @@ def pick(country: str = "", place: str = "back", number: float = 0.5) -> str:
 
 def of_word(word: str, number: float = 0.5) -> str:
     """The kind for one of 1020d's words for a plot's boundary or its hedge ("low wall", "timber", "beech" …), "" = nothing."""
-    m = where()["words"].get(str(word).strip().lower().replace("_", " "))
-    if not m:
+    key = str(word).strip().lower().replace(" ", "_")
+    if key in ("none", ""):
         return ""
+    if key in kinds():
+        return key
+    m = where()["words"].get(key.replace("_", " "))
+    if not m:
+        raise ValueError(f"Unknown fence kind {word!r}")
     x = np.cumsum(list(m.values()))
     return list(m)[min(int(np.searchsorted(x, float(number) * x[-1], side="right")), len(m) - 1)]
 

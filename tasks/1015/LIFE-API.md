@@ -40,16 +40,35 @@ Use a `work` key from `yard_life.WORK`. The longest edge sets the row direction.
 
 ## Handover and rebuilding
 
-- Both functions return a JSON-compatible dictionary. Each item in `things` gives a plot-local `id`, `requested` and resolved `kind`, centre `place` (x,y), `turn` in degrees counterclockwise, `size` (width, depth, height), `wear` (0–1), `number`, `why`, `confidence` (sure or guess) and occupied `outline`. Local front points to −y. A bike can carry `lean` in degrees towards its back. A ball records `start` and seam angle. Stack `tiers` repeat vertically over the same position. Height confidence for known buildings is separate.
+- Both functions return a JSON-compatible dictionary. Each item in `things` gives a plot-local `id`, `requested` and resolved `kind`, centre `place` (x,y), `turn` in degrees counterclockwise, `size` (width, depth, height), `wear` (0–1), `number`, `why`, `confidence` (sure or guess) and occupied `outline`. Local front points to −y. Bikes use the lean pose. Apply only the heading when drawing one. A ball records `start` and seam angle. Stack `tiers` repeat vertically over the same position. Height confidence for known buildings is separate.
 - `zones` contain `kind` and `rings` with even-odd fill including holes. Draw surfaces first, then marks such as worn grass, then objects. Door, gate, apron, clearance, play clearance, aisle, swept and rail zones describe free space. `household` on gardens includes the primary `way`, optional `mix`, tidiness, finish budget, age in years and street choices.
 - With `available` omitted the planner uses catalogue IDs, `choices` and estimated envelopes for offline plans. Pass the object module as `available` to use [THINGS-API](https://github.com/Fresing-nl/CAD-render-animation/blob/main/tasks/1015/THINGS-API.md). It selects family variants such as sport and old bikes, tries named substitutes for missing stock and then resolves missing names through `nearest`, returns the `ask` dictionary, rotates the actual outline and reserves the free side from `info`. Alternatively pass a nonempty set of drawable IDs for a name-only preview using the planned envelopes. An empty set draws nothing. Missing requests go in `wanted`. Check `notes` for conflicts.
 - Store edits per plot. Use `edits={item["id"]: None}` to delete or `edits={item["id"]: dict(item, place=(9, 8), turn=24)}` to move. Keep the complete item including the old outline. Pass that same edit map on every rebuild. Moves that no longer fit are reported and stay suppressed. The caller owns persistence.
 
-### Catalogue versions checked
+### A whole street (1015g)
 
-The two catalogues were tested separately against garden_things at `1cc11d982` (unchanged at `6a6d0c7df`) and yard_things through `2bdf1c2d7`. Pass the matching module as `available` to obtain actual dimensions. The shape cache uses their documented rule that the same size, choices and number modulo forms share a shape. Each returned ask keeps its own wear and number.
+```python
+plan = life.street([dict(outline=outline, number=41), dict(outline=[(x+20, y) for x, y in outline], number=42)],
+                   [dict(outline=[(0,30), (80,30), (80,90), (0,90)], work="steel")],
+                   country="NL", street="Linden Lane", map_origin=(42100, 380100))
+```
 
-**For the lead before combining c and d.** With `garden_things` from `6a6d0c7df` and `yard_things` from `2bdf1c2d7` present, `garden_things.things()` scans both folders and raises `ValueError: two things are called 'hose_reel'`. See `garden_things/work.py:721` and `yard_things/quay.py:763`. Give the quay reel a distinct ID in its own task. No other worker's files were changed here.
+- Give gardens in neighbour order. Set the same `address` for front and back to share a household and its ordered bin streams. Pass projected metres at scene (0, 0) as `map_origin`. When the same local points
+  move 100 m east, subtract 100 from the origin's easting. Only seed coordinates round to 0.01 mm. For an isolated
+  `garden` without a projection, supply a persistent plot number. It uses offsets from the first corner.
+- `windows` and `doors` are lists of pairs of ground points at the jambs in the same frame as the outline. They keep
+  guesses back 1.5 m plus 20 cm for eaves. Without windows the planner protects the whole wall. A mapped shed keeps
+  its surveyed ring, so it has no rectangular ask. Its finish is in `choices`.
+- `fences` accepts lines (hedge), 1015f Barrier objects or dictionaries with points and a style or place.
+  Give matching lines for a shared edge, either direction. The first owner fixes its direction and recipe.
+  Each garden gets the free side on its own record. Draw the top-level `fences` only once, using
+  `extra_pieces.shape(terrain, life.barrier(record), plan["fence_level"])`. The detail names near, far and close
+  map to NORMAL, FAR and CLOSE. The declared width determines the two support faces. Leaves, uneven boards
+  and projecting piers can extend past them. Gates use distances along the line in metres, as in [1015f](BARRIER-API.md).
+- `gardens` uses garden_things and `yards` uses yard_things. Keep asks with their own module. The yard's old
+  `ask("hose_reel")` spelling returns the new `quay_hose_reel` ID. Household bin streams and lid colours are
+  scene estimates. GB and UK use the same palette. Check `notes` for fallback palettes.
+- [Street pictures and repeat command](../1015_page/g/README.md).
 
 ## Repeat the checks
 

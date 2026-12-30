@@ -52,10 +52,10 @@ CHOICES = {"broken_pallet": {"state": "broken", "count": 1}, "bulk_heap": {"wall
 
 
 def yard(outline, *, work="containers", number=0, amount=1, blocked=(), swept=(), rails=(),
-         edits=None, available=None, gate=None):
+         edits=None, available=None, gate=None, map_origin=(0, 0)):
     """Lay out storage parallel to the longest boundary. Supplied strips include clearance."""
     ring = _points(outline)
-    plot = _Plot(ring, number, blocked, (), edits, available, SUBSTITUTES, CHOICES)
+    plot = _Plot(ring, number, blocked, (), edits, available, SUBSTITUTES, CHOICES, map_origin)
     for kind, ways in (("rail", rails), ("swept", swept)):
         for path, width in ways:
             plot.reserve(kind, _line(_points(path), width))

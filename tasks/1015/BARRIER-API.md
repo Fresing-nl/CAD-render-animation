@@ -28,7 +28,8 @@ BK.of_map(tags, "fence")         # what a map says: fence_type, wall, material, 
 
 Places: front, side, back, field, farm, works, public, road, site. 16 countries and the plain one; `like` in `where.json` gives others a
 neighbour's row. The shares are **estimates from general knowledge**, not counted anywhere: change them in `where.json`.
-Not done here: `place_extras.style_of` and the gardens still choose their old few kinds; 1015e puts these calls in.
+1015g accepts kind IDs directly. “garden wall” means English brick and “kerb” means a low concrete edge.
+Unknown words raise ValueError. Use [the garden planner](LIFE-API.md) to share a line and keep its thickness free.
 
 ## How fine
 

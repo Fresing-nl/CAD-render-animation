@@ -40,7 +40,7 @@ width on a side always stays. Each file's things: `THINGS = (…)` in `core/yard
 | `supply_post` | 0.6 × 0.5 × 1.08 | `kind`: water, fuel | free | hard | 1,678 | 252 |
 | `quay_gangway` | 6 × 1 × 2.6 ↔ | – | free | hard | 3,404 | 300 |
 | `rail_stop` | 0.9 × 2.2 ↔ | – | free | hard | 500 | 120 |
-| `hose_reel` | 0.9 × 1.1 × 1.05 | – | free | hard | 8,320 | 300 |
+| `quay_hose_reel` | 0.9 × 1.1 × 1.05 | – | free | hard | 8,320 | 300 |
 | `fishing_net` | 2.6 × 2 × 0.8 ↔ | – | free | any | 7,210 | 32 |
 | `fish_boxes` | 0.8 × 0.45 | `count`: 6, 3, 10, 14, 20 | free | any | 4,224 | 72 |
 | `crab_pots` | 1.6 × 0.6 | `kind`: arched, round; `count`: 6, 1, 3, 10, 16 | free | any | 5,508 | 384 |

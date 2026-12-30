@@ -1,7 +1,9 @@
 {
  "places": {"front": "a garden towards the street", "side": "between two gardens", "back": "a garden's far end", "field": "round a meadow or a field", "farm": "a farm's yard", "works": "round a workshop, a yard or a depot", "public": "a school, a park, a cemetery", "road": "beside a road out of town", "site": "a building site"},
- "like": {"LU": "BE", "AT": "DE", "CH": "DE", "LI": "DE", "CZ": "PL", "SK": "PL", "HU": "PL", "SI": "IT", "HR": "IT", "GR": "ES", "CY": "ES", "MT": "IT", "FI": "SE", "IS": "NO", "EE": "PL", "LV": "PL", "LT": "PL", "RO": "PL", "BG": "PL", "CA": "US", "MX": "ES", "BR": "PT", "AR": "ES", "CL": "ES", "NZ": "AU", "KR": "JP", "TW": "JP", "ZA": "AU"},
+ "like": {"UK": "GB", "LU": "BE", "AT": "DE", "CH": "DE", "LI": "DE", "CZ": "PL", "SK": "PL", "HU": "PL", "SI": "IT", "HR": "IT", "GR": "ES", "CY": "ES", "MT": "IT", "FI": "SE", "IS": "NO", "EE": "PL", "LV": "PL", "LT": "PL", "RO": "PL", "BG": "PL", "CA": "US", "MX": "ES", "BR": "PT", "AR": "ES", "CL": "ES", "NZ": "AU", "KR": "JP", "TW": "JP", "ZA": "AU"},
  "words": {
+  "garden wall": {"brick_english": 1},
+  "kerb": {"concrete": 1},
   "timber": {"wood": 5, "boards_lying": 2, "woven": 2, "picket": 1},
   "iron": {"iron_low_wall": 3, "pales": 1},
   "mesh": {"weld_mesh": 3, "chain_link": 2},

@@ -1,5 +1,24 @@
 {
   "source": "1015p REF-things.md. Scene guesses, not measured frequencies. Dimensions and bike chances are 1015e guesses.",
+  "bins": {
+    "streams": {
+      "NL": ["rest", "green", "paper", "plastic"],
+      "GB": ["rest", "paper", "green"],
+      "IT": ["rest", "green", "plastic", "paper"],
+      "BE": ["rest", "green", "paper", "plastic"],
+      "DE": ["rest", "paper", "green", "plastic"],
+      "FR": ["rest", "plastic", "green"],
+      "DK": ["rest", "paper", "green"]
+    },
+    "like": {"IE": "GB", "US": "GB", "CA": "GB", "AU": "GB", "NZ": "GB", "LU": "BE",
+             "SE": "DK", "FI": "DK", "NO": "DK", "IS": "DK", "PL": "DE", "AT": "DE",
+             "CH": "DE", "CZ": "DE", "ES": "FR", "PT": "FR", "GR": "IT", "HR": "IT", "SI": "IT"}
+  },
+  "shed_finishes": {
+    "wood": ["pine", "larch", "silver_wood", "green", "brown", "anthracite"],
+    "metal": ["dark_green", "light_grey", "cream"],
+    "brick": ["#8e4a36", "#a5704c", "#5e4a44"]
+  },
   "ways": {
     "very tidy": {"tidy": [0.9, 1], "angle": 3, "things": ["pot", "pot", "lamp"]},
     "garden lover": {"tidy": [0.65, 0.95], "angle": 8, "things": ["raised_bed", "raised_bed", "pot", "pot", "pot", "pot", "pot", "compost_bin", "bench", "water_butt", "greenhouse", "hose_reel", "wheelbarrow"]},

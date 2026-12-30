@@ -6,7 +6,7 @@ import math
 
 import numpy as np
 
-from .base import Draw, Thing, oblong
+from .base import Draw, Thing, oblong, _turn
 
 # wheel radius, wheelbase, bottom bracket (x from the rear axle, z), seat tube angle, seat height, head tube (x from the front axle back, top z), tyre
 KINDS = {
@@ -246,12 +246,31 @@ def _bike(d: Draw, a):
             draw_bike(d, kind, a, 24)
         return
     if pose == "lean":                                               # against a wall: the bar or the saddle touches it
-        lean = 8.0
-        half = .30 * (.78 if kind == "child" else 1.0)
-        H = k["seat"][1] + .06
-        foot = a.d / 2 - (half * math.cos(math.radians(lean)) + H * math.sin(math.radians(lean)))
-        with d.at((x0, foot, 0), rx=-lean):
-            draw_bike(d, kind, a, a.rnd.uniform(-6, 10))
+        # Solve contacts in bike coordinates, also when part of a larger drawing.
+        bike = Draw(d.level, a)
+        bike.tint = d.tint
+        with bike.at((x0, 0, 0), rx=-8):
+            draw_bike(bike, kind, a, a.rnd.uniform(-6, 10))
+        # The steering changes the front contact. Pitch the whole rigid bike
+        # about Y until both tyre minima share a plane, then touch the wall.
+        rows = bike.rows
+        vertices = np.concatenate([v for _, v, *_ in rows])
+        tyres = vertices[vertices[:, 2] < .1]
+        slope = 0.
+        wheels = (tyres[tyres[:, 0] < 0], tyres[tyres[:, 0] > 0])
+        for _ in range(3):
+            rear, front = (v[np.argmin(v[:, 2] - slope * v[:, 0])] for v in wheels)
+            slope = (front[2] - rear[2]) / (front[0] - rear[0])
+        pitch = _turn(ry=math.degrees(math.atan(slope)))
+        # Far discards small parts such as a grip. Use the retained contact.
+        back = (bike.arrays()["V"] if d.far else vertices)[:, 1].max()
+        offset = (0, a.d / 2 - back, -(tyres @ pitch[2]).min())
+        rotation = d.R @ pitch
+        translation = d.t + d.R @ offset
+        for _, v, normals, *_ in rows:
+            v[:] = v @ rotation.T + translation
+            normals[:] = normals @ rotation.T
+        d.rows.extend(rows)
         return
     with d.at((x0, 0, 0), rx=6 if kind != "cargo" else 0):           # on its stand
         draw_bike(d, kind, a, 14 if kind != "cargo" else 0)
@@ -265,6 +284,12 @@ def _bike(d: Draw, a):
 
 def _bike_fits(a):
     return {**a, "size": (round(_size(a["kind"]), 2), round({"stand": .62, "lean": .62, "lie": KINDS[a["kind"]]["seat"][1] + .22}[a["pose"]], 2), a["size"][2])}
+
+
+def _bike_outline(a):
+    # The near grip can project past the tyres, especially on the cargo bike.
+    extra = (.13 if a["kind"] == "cargo" else .05) if a["pose"] == "lean" else 0.
+    return oblong(a.w, a.d + extra, 0, -extra / 2)
 
 
 def _bike_tall(a):
@@ -340,7 +365,7 @@ def _shelter(d: Draw, a):
 
 
 THINGS = (
-    Thing("bike", "Bike", _bike, (1.85, .62, 1.08), choices={"kind": tuple(KINDS), "pose": ("lean", "stand", "lie")}, forms=3, fits=_bike_fits, tall=_bike_tall, group="middle",
+    Thing("bike", "Bike", _bike, (1.85, .62, 1.08), choices={"kind": tuple(KINDS), "pose": ("lean", "stand", "lie")}, forms=3, fits=_bike_fits, outline=_bike_outline, tall=_bike_tall, group="middle",
           colours=lambda a: {"town": ("black", "navy", "dark_green", "light_blue", "cream", "red"), "child": ("red", "pink", "blue", "lime", "orange", "teal"), "sport": ("white", "red", "anthracite", "blue", "yellow"),
                              "cargo": ("black", "dark_green", "light_grey", "teal"), "electric": ("anthracite", "black", "grey", "sage"), "old": ("black", "dark_red", "dark_green", "brown")}[a["kind"]],
           at_wall=lambda a: "lean" if a["pose"] == "lean" else "free"),

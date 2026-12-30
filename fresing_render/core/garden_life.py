@@ -10,6 +10,8 @@ from pathlib import Path
 
 from manifold3d import CrossSection as Region, FillRule, JoinType, OpType
 
+from . import barrier_kinds as BK
+
 RULES = json.loads(Path(__file__).with_name("garden_life_rules.json").read_text(encoding="utf-8"))
 SIZE = RULES["size"]
 
@@ -26,6 +28,11 @@ _CHOICES.update(tools={"pose": "lie"}, ladder={"pose": "lie"}, bowl={"style": "b
 
 def _seed(*values):
     return zlib.crc32(json.dumps(values, separators=(",", ":")).encode())
+
+
+def _map_points(ring, origin):
+    # Quantise only the seed inputs. Retain the surveyed coordinates in the plan.
+    return [(round(x+origin[0], 5) or 0., round(y+origin[1], 5) or 0.) for x, y in ring]
 
 
 def _points(ring):
@@ -53,8 +60,13 @@ def _at(origin, turn, x, y):
     return origin[0] + x*c - y*s, origin[1] + x*s + y*c
 
 
+@lru_cache(maxsize=1024)
+def _rectangle(turn, w, d):
+    return Region.square((w, d), True).rotate(turn)
+
+
 def _box(p, turn, w, d):
-    return Region.square((w, d), True).rotate(turn).translate(p)
+    return _rectangle(turn, w, d).translate(p)
 
 
 def _line(points, width):
@@ -136,7 +148,7 @@ def _model(catalogue, name, size, picks, form):
 class _Plot:
     """One free-space polygon for the two layouts. Never test just corners or centres."""
 
-    def __init__(self, ring, number, blocked, paths, edits, available, substitutes=None, choices=None):
+    def __init__(self, ring, number, blocked, paths, edits, available, substitutes=None, choices=None, map_origin=(0, 0)):
         self.land = _region(ring) - _union(_region(r) for r in blocked)
         self.free = self.land
         self.edits = edits or {}
@@ -146,7 +158,7 @@ class _Plot:
         self.choices = choices or {}
         self.models = {}
         self.clearances = []
-        self.seed = _seed(number, ring)
+        self.seed = _seed(number, _map_points(ring, map_origin))
         self.out = dict(things=[], zones=[], notes=[], wanted=[])
         for points, width in paths:
             self.reserve("path", _line(_points(points), width))
@@ -155,8 +167,8 @@ class _Plot:
         if not shape.is_empty():
             self.out["zones"].append(dict(kind=kind, rings=[r.tolist() for r in shape.to_polygons()]))
 
-    def reserve(self, kind, shape):
-        self.zone(kind, shape ^ self.land)
+    def reserve(self, kind, shape, *, inside=False):
+        self.zone(kind, shape if inside else shape ^ self.land)
         self.free = self.free - shape
 
     def put(self, key, kind, p, turn, size, why, wear, *, ring=None, sure=False, moved=False, align=None):
@@ -176,6 +188,10 @@ class _Plot:
             if self.available is not None and name not in self.available:
                 name = self.catalogue.nearest(kind) if self.catalogue else _nearest(kind, self.available)
 
+        options = self.choices.get(key, self.choices.get(kind, {}))
+        if moved:
+            saved = self.edits[key]
+            options = saved.get("ask", saved.get("choices", options))
         # A map ring is authoritative, even if the nearest model is rectangular.
         ask = None
         clearance = None
@@ -188,7 +204,7 @@ class _Plot:
             if cache_key not in self.models:
                 spec = self.available[name]
                 allowed = getattr(spec, "choices", {})
-                picks = tuple((k, v) for k, v in self.choices.get(kind, {}).items() if v in allowed.get(k, ()))
+                picks = tuple((k, v) for k, v in options.items() if v in allowed.get(k, ()))
                 form = number % max(1, getattr(spec, "forms", 1))
                 self.models[cache_key] = _model(self.catalogue, name, tuple(size), picks, form)
             ask, height, local, (x, y, u, v), keep = self.models[cache_key]
@@ -214,10 +230,12 @@ class _Plot:
             thing["original_pose"] = (*p, turn)
         if ask is not None:
             thing["ask"] = dict(ask, number=number, wear=round(wear, 3), size=list(ask["size"]))
-        elif kind in self.choices:
-            thing["choices"] = self.choices[kind].copy()
+            if name == "shed" and options.get("colour"):
+                thing["ask"]["colour"] = options["colour"]
+        elif options:
+            thing["choices"] = options.copy()
         if clearance is not None:
-            self.reserve("clearance", clearance)
+            self.reserve("clearance", clearance, inside=True)
             self.clearances.append(clearance)
         self.out["things"].append(thing)
         self.free = self.free - shape
@@ -236,7 +254,7 @@ class _Plot:
                             t["wear"], ring=ring, sure=True, moved=True):
                 self.out["notes"].append(f"{key} no longer fits at the user's position")
             else:
-                for attr in ("lean", "tiers", "seam", "colour"):
+                for attr in ("tiers", "seam", "colour"):
                     if attr in t:
                         self.out["things"][-1][attr] = t[attr]
 
@@ -267,8 +285,31 @@ def _household(seed, country, home, street, tidy, way, previous, holiday):
     family = dict(way=primary, mix=mix, tidy=min(1., max(0., level)),
                   money=.55*block.random()+.45*rng.random(), age=round(block.uniform(1, 26)*rng.uniform(.1, 2)),
                   paving=block.choice(["stone", "brick", "concrete"]), collection_day=block.randrange(7),
-                  boundary_height=block.choice([1.2, 1.5, 1.8]), bins=block.randint(1, 3))
+                  boundary_height=block.choice([1.2, 1.5, 1.8]), bins=rng.randint(1, 3))
     return family, {**profile, "bike": local["bike"]}
+
+
+def _house_choices(plot, family, country):
+    """The palette belongs to the collection area, the selection to this address."""
+    bins = RULES["bins"]
+    scheme = country
+    if scheme not in bins["streams"]:
+        scheme = bins["like"].get(country, "NL")
+        palette = "UK" if scheme == "GB" else scheme
+        plot.out["notes"].append(f"Estimated bins for {country or 'unknown country'} using the {palette} palette")
+    code = "uk" if scheme == "GB" else scheme.lower()
+    rng = random.Random(_seed(plot.seed, "bins"))
+    first, *others = bins["streams"][scheme]
+    rng.shuffle(others)
+    streams = family.setdefault("bin_streams", [first, *others])
+    for i, waste in enumerate(streams):
+        plot.choices[f"wheelie_bin/{i}"] = dict(country=code, waste=waste,
+            lid="full" if rng.random() < .28*(1-family["tidy"]) else "shut")
+    rng = random.Random(_seed(plot.seed, "shed"))
+    wall = rng.choice(("wood", "wood", "wood", "metal", "brick"))
+    plot.choices["shed"] = dict(wall=wall, colour=rng.choice(RULES["shed_finishes"][wall]),
+                                roof=rng.choice(("gable", "mono", "flat")),
+                                door="open" if rng.random() < .35 else "shut")
 
 
 def _drive(plot, frontage, point, building):
@@ -347,6 +388,10 @@ def _mapped(plot, buildings, frontage):
             for attr in ("year", "height_source"):
                 if attr in b:
                     thing[attr] = b[attr]
+    return kinds
+
+
+def _drives(plot, frontage):
     for t in plot.out["things"]:
         if t["requested"] in ("garage", "carport"):
             drive = _drive(plot, frontage, t["place"], _region(t["outline"]))
@@ -354,7 +399,6 @@ def _mapped(plot, buildings, frontage):
                 plot.out["notes"].append(f"No clear drive to {t['id']}")
             else:
                 plot.reserve("drive", drive)
-    return kinds
 
 
 def _garage(plot, frontage, rng):
@@ -419,10 +463,12 @@ def _walk(space, door, gate):
     return []
 
 
-def _shed(plot, ring, door, rng, wealth):
+def _shed(plot, ring, door, rng, wealth, openings, inset):
     scale = .68 + .46*wealth
     w, d, h = SIZE["shed"]
     w, d = round(w*scale*5)/5, round(d*scale*5)/5
+    # Keep a 1.5 m strip at ground openings, including space for the eaves.
+    keep = _union(_line(segment, 3.4) for segment in openings)
     # Try both edges at each far corner, then the sides.
     corners = []
     for edge in _edges(ring):
@@ -431,10 +477,10 @@ def _shed(plot, ring, door, rng, wealth):
             along = 1 if end == edge[0] else -1
             if turn != _angle(*edge):
                 along *= -1
-            p = _at(end, turn, along*(w/2+.24), d/2+.24)
+            p = _at(end, turn, along*(w/2+inset), d/2+inset)
             corners.append((math.dist(door, p)*rng.uniform(.8, 1.2), p, turn))
     for _, p, turn in sorted(corners, reverse=True):
-        if math.dist(p, door) < 3:
+        if math.dist(p, door) < 3 or not (keep ^ _box(p, turn, w, d)).is_empty():
             continue
         apron = _box(_at(p, turn, 0, d/2+.6), turn, 1.2, 1.2)
         if _contains(plot.free, apron) and plot.put("shed", "shed", p, turn+180, (w, d, h), "far corner", rng.random()*.6):
@@ -442,29 +488,152 @@ def _shed(plot, ring, door, rng, wealth):
             return
 
 
+def _boundaries(ring, door, frontage, fences, country, season, origin):
+    """Normalise raw lines, Barrier objects and dictionary records for the same reader."""
+    if fences is None:
+        front = _near_edge(door, ring)
+        edges = _edges(ring)
+        back = max(edges, key=lambda e: math.dist(door, _mid(*e)))
+        open_edge = front if math.dist(door, _closest(door, front)) < .1 else None
+        fences = [dict(points=edge, place="back" if edge == back else "side")
+                  for edge in edges if edge != open_edge and set(edge) != set(frontage)]
+    out = []
+    for line in fences:
+        if hasattr(line, "points"):
+            row = vars(line)
+        elif isinstance(line, dict):
+            row = line
+        else:
+            row = dict(points=line, style="hedge")
+        points = _points(row["points"])
+        if len(points) < 2:
+            continue
+        coords = _map_points(points, origin)
+        number = row.get("number", _seed("fence", min(coords, coords[::-1])))
+        word = row.get("style", row.get("kind"))
+        fraction = (number % 2**32) / 2**32
+        style = BK.of_word(word, fraction) if word is not None else BK.pick(country, row.get("place", "side"), fraction)
+        if not style:
+            continue
+        spec = BK.kinds()[style]
+        gates = tuple(sorted(tuple(g) for g in row.get("gates", ())))
+        height = .15 if str(word).lower() == "kerb" else spec.high
+        out.append(dict(points=points, closed=row.get("closed", False), style=style, number=number,
+                        age=row.get("age", BK.AGE), season=row.get("season", season), gates=gates,
+                        width=row.get("width") or spec.wide, height=row.get("height", height)))
+    return out
+
+
+def _segments(fence):
+    line = fence["points"]
+    if fence["closed"]:
+        line = line + line[:1]
+    start = 0.
+    for a, b in zip(line, line[1:]):
+        length = math.dist(a, b)
+        if length > 1e-6:
+            yield a, b, start, length
+            start += length
+
+
+def _along_line(fence, distance):
+    for a, b, start, length in _segments(fence):
+        if start <= distance <= start+length:
+            return _at(a, _angle(a, b), distance-start, 0)
+    raise ValueError(f"Gate at {distance} m is outside the fence")
+
+
+def _faces(plot, boundaries, gate):
+    """Cut each continuous centre line at its gates, then offset towards this plot."""
+    supports, solids, swings = [], [], []
+    for f in boundaries:
+        sides = set()
+        half = f["width"]/2
+        for a, b, start, length in _segments(f):
+            turn = _angle(a, b)
+            mid = _mid(a, b)
+            left = not (plot.land ^ _box(_at(mid, turn, 0, .02), turn, .01, .01)).is_empty()
+            sides.add("left" if left else "right")
+            face = half if left else -half
+            q = _closest(gate, (a, b))
+            if math.dist(q, gate) < .001 and not f["gates"] and min(math.dist(q, p) for p in (a, b)) >= .55:
+                f["gates"] = ((start+math.dist(a, q), 1.1, "swing", 0.),)
+            cut = 0.
+            for centre, width, how, _ in f["gates"] + ((0., 0., "", 0.),):
+                low, high = (centre-start-width/2, centre-start+width/2) if width else (length, length)
+                if high <= 0 or low > length:
+                    continue
+                if low > cut:
+                    solids.append(_box(_at(a, turn, (cut+low)/2, 0), turn, low-cut, 2*half))
+                    if f["height"] >= .75:
+                        supports.append((_at(a, turn, cut, face), _at(a, turn, low, face),
+                                         turn if left else turn+180))
+                if width:
+                    # Keep both the passage and the posts clear, even with a shut leaf.
+                    depth = width if how == "swing" else half+.25
+                    post = BK.kinds()[f["style"]].post[1]
+                    swings.append(_box(_at(a, turn, centre-start, 0), turn, width+2*post+.1, 2*depth+.2))
+                cut = max(cut, high)
+        f["side"] = next(iter(sides)) if len(sides) == 1 else "both"
+    plot.out["fences"] = boundaries
+    occupied = _union(solids)
+    plot.free = plot.free - occupied
+    if swings:
+        plot.reserve("gate clearance", _union(swings))
+    return supports, occupied
+
+
 def garden(outline, *, door=None, gate=None, house=(), home="house", country="NL", street="", number=0,
            tidy="Usual", amount=1, way=None, buildings=(), frontage=(), blocked=(), paths=(), height=None,
            edits=None, available=None, fences=None, tap=None, collection=False, previous=(), holiday=False,
-           covered=(), downpipe=None, day=None):
+           covered=(), downpipe=None, day=None, windows=(), doors=(), season="summer", map_origin=None, household=None, shared=None):
     """Plan a garden. The caller supplies known outlines, access and prior user edits."""
     ring, house, frontage = map(_points, (outline, house, frontage))
-    plot = _Plot(ring, number, [house, *blocked], paths, edits, available,
-                 {"workbench": "bench", "bowl": "pot"}, _CHOICES)
-    seed = _seed(plot.seed, country, home, street, house)
+    country = country.upper()
+    if country == "UK":
+        country = "GB"
+    # With no projection supplied, the caller's persistent number identifies
+    # the site and the outline is relative to its first vertex.
+    origin = map_origin if map_origin is not None else ((-ring[0][0], -ring[0][1]) if ring else (0, 0))
+    plot = _Plot(ring, number, [house, *blocked], (), edits, available,
+                 {"workbench": "bench", "bowl": "pot"}, _CHOICES.copy(), origin)
+    seed = _seed(plot.seed, country, home, street, _map_points(house, origin))
     family, local = _household(seed, country, home, street, tidy, way, previous, holiday)
-    plot.out["household"] = family
+    if household is not None:
+        family = household.copy()
+    plot.out.update(household=family, fences=[], number=plot.seed)
+    _house_choices(plot, family, country)
     if plot.free.is_empty():
         plot.out["notes"].append("No garden space")
         return plot.out
     rng = random.Random(seed)
     edges = _edges(ring)
     door = tuple(door) if door is not None else _mid(*edges[0])
-    # Explicit entrances take precedence over a conflicting edit or map record.
+    boundaries = _boundaries(ring, door, frontage, fences, country, season, origin)
+    if shared is not None:
+        for i, record in enumerate(boundaries):
+            line = tuple(record["points"])
+            key = min(line, line[::-1])
+            # Own the centre line once. Only the free side changes for a neighbour.
+            if key in shared:
+                boundaries[i] = shared[key].copy()
+            else:
+                shared[key] = record
+    if gate is None:
+        gate = next((_along_line(f, g[0]) for f in boundaries for g in f["gates"]), None)
+    # Keep surveyed structures first. An obstructed entrance needs a note,
+    # not a moved or missing building. An explicit edit still supersedes its ID.
+    known = _mapped(plot, buildings, frontage)
+    for points, width in paths:
+        strip = _line(_points(points), width) ^ plot.land
+        if not _contains(plot.free, strip):
+            plot.out["notes"].append("Existing footprint obstructs a supplied path")
+        plot.reserve("path", strip ^ plot.free, inside=True)
     if gate is not None:
         plot.free = plot.free - Region.circle(.86, 16).translate(gate)
     plot.free = plot.free - Region.circle(.86, 16).translate(door)
     plot.restore()
-    known = _mapped(plot, buildings, frontage)
+    _drives(plot, frontage)
     walkable = plot.land - _union(_region(t["outline"]) for t in plot.out["things"])
     if plot.clearances:
         walkable = walkable - _union(plot.clearances)
@@ -485,17 +654,19 @@ def garden(outline, *, door=None, gate=None, house=(), home="house", country="NL
                     candidates[0])
     else:
         gate = tuple(gate)
+    supports, occupied = _faces(plot, boundaries, gate)
+    walkable = walkable - occupied
     turn = (_inward(house, _near_edge(door, house))+180 if house else _inward(ring, _near_edge(door, ring)))
     for kind, p in (("door", door), ("gate", gate)):
-        landing = Region.circle(.86, 16).translate(p) ^ plot.land
+        landing = (Region.circle(.86, 16).translate(p) ^ plot.land) - occupied
         if not _contains(walkable, landing):
             plot.out["notes"].append(f"Existing footprint obstructs {kind}")
-        plot.reserve(kind, landing ^ walkable)
+        plot.reserve(kind, landing ^ walkable, inside=True)
     # A path may share an earlier path, a driveway or a door landing.
     route = _walk(walkable, door, gate)
     paving = _line(route, .9) ^ walkable
     if route and len(paving.decompose()) == 1:
-        plot.reserve("path", paving)
+        plot.reserve("path", paving, inside=True)
     else:
         route = []
         plot.out["notes"].append("No clear path between door and gate")
@@ -504,7 +675,12 @@ def garden(outline, *, door=None, gate=None, house=(), home="house", country="NL
     if not known.intersection(("garage", "carport", "unknown")) and amount and rng.random() < local["garage"]:
         _garage(plot, frontage, rng)
     if not known.intersection(("shed", "unknown")) and amount and rng.random() < local["shed"]:
-        _shed(plot, ring, door, rng, family["money"])
+        # No survey of windows? Treat the whole house wall as glazed.
+        openings = [*windows, *doors, [door]]
+        if not windows:
+            openings.extend(_edges(house) if house else [_near_edge(door, ring)])
+        inset = .24 + max((f["width"]/2 for f in boundaries), default=0.)
+        _shed(plot, ring, door, rng, family["money"], openings, inset)
 
     paved = family["way"] == "paved and empty"
     depth = min(3.2+family["money"], math.sqrt(plot.land.area())*.44)
@@ -518,7 +694,7 @@ def garden(outline, *, door=None, gate=None, house=(), home="house", country="NL
     plot.zone("terrace", terrace)
     plot.zone("bed", beds)
     plot.zone("lawn", lawn)
-    _furnish(plot, ring, house, fences, door, gate, turn, route, lawn, terrace, rng, family, local,
+    _furnish(plot, ring, house, supports, door, gate, turn, route, lawn, terrace, rng, family, local,
              amount, height, tap, collection or day == family["collection_day"], downpipe)
     _traces(plot, lawn, beds, family["way"])
     return plot.out
@@ -542,8 +718,10 @@ def from_piece(piece, house, **options):
                 break
         else:
             options.setdefault("gate", _mid(*ends[-2:]))
+    options.setdefault("number", getattr(house.thing, "id", 0))
     options.setdefault("home", house.thing.tags.get("building", house.thing.what))
-    options.setdefault("fences", piece.edges)
+    options.setdefault("fences", [dict(points=edge, style=piece.style, height=piece.height,
+                                       season=piece.season, age=piece.age) for edge in piece.edges])
     if piece.shed:
         x, y, angle, w, d = piece.shed
         # The roof overhangs its walls by 15 cm on every side (extra_pieces._shed).
@@ -591,9 +769,11 @@ def _along(edges, width, depth, gap, rng, near=None):
         length = math.dist(a, b)
         if length < width:
             continue
+        x, y = _at(a, turn, 0, depth/2+gap)
+        dx, dy = b[0]-a[0], b[1]-a[1]
         for frac in (.02, .98, rng.random(), rng.random()):
             t = (width/2 + (length-width)*frac)/length
-            p = _at((a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t), turn, 0, depth/2+gap)
+            p = (x+dx*t, y+dy*t)
             choices.append(((math.dist(near, p) if near else 0)+rng.random(), p, turn))
     for _, p, turn in sorted(choices):
         yield p, turn
@@ -684,26 +864,24 @@ def _traces(plot, lawn, beds, way):
             plot.zone("slab", _box(p, a, 1.4, 1.) ^ (lawn + beds))
 
 
-def _furnish(plot, ring, house, fences, door, gate, turn, route, lawn, terrace, rng, family, local, amount, height, tap, collection, downpipe):
+def _furnish(plot, ring, house, supports, door, gate, turn, route, lawn, terrace, rng, family, local, amount, height, tap, collection, downpipe):
     if amount <= 0:
         return
     area = plot.land.area()
     if area >= 30 and family["way"] not in ("neglected", "half finished"):
         _dining(plot, terrace, door, turn, rng, family, amount)
-    boundary = [(a, b, _inward(ring, (a, b))) for a, b in _edges(ring)]
+    # Start along the inner face, including for things that need a gap.
+    # An open side still has a plot edge but cannot support a bike.
+    widths = {tuple(f["points"]): f["width"]/2 for f in plot.out["fences"]}
+    boundary = []
+    for a, b in _edges(ring):
+        angle = _inward(ring, (a, b))
+        inset = widths.get((a, b), widths.get((b, a), 0.))
+        boundary.append((_at(a, angle, 0, inset), _at(b, angle, 0, inset), angle))
     walls = [(a, b, _inward(house, (a, b))+180) for a, b in _edges(house)]
     if not walls:
         walls = [(*_near_edge(door, ring), turn)]
-    supports = walls.copy()
-    if fences is None:
-        supports.extend(boundary)
-    else:
-        for line in fences:
-            for a, b in zip(line, line[1:]):
-                angle = _angle(a, b)
-                for side in (angle, angle+180):
-                    if _contains(plot.land, _box(_at(_mid(a, b), side, 0, .05), side, .04, .04)):
-                        supports.append((a, b, side))
+    supports = walls + supports
     way, tidy = family["way"], family["tidy"]
     primary = RULES["ways"][way]["things"]
     secondary = RULES["ways"][family["mix"]]["things"] if family["mix"] else []
@@ -819,8 +997,42 @@ def _furnish(plot, ring, house, fences, door, gate, turn, route, lawn, terrace, 
                     groups.setdefault(kind, (p, angle-180))
                 if way == "neglected" and discarded is None:
                     discarded = p
-                if kind.endswith("_bike"):
-                    plot.out["things"][-1]["lean"] = rng.uniform(6, 12)
                 if kind in ("sandpit", "football_goal", "dog_house", "workbench", "slide"):
                     anchor, radius = p, 1.4
                 break
+
+
+def barrier(record):
+    """Make one drawable 1015f Barrier, including after a plan's JSON round trip."""
+    from .extra_pieces import Barrier
+    values = {k: v for k, v in record.items() if k != "side"}
+    values["points"] = tuple(map(tuple, values["points"]))
+    values["gates"] = tuple(map(tuple, values["gates"]))
+    return Barrier(**values, id=f"boundary {record['number']}")
+
+
+def street(plots, yards=(), *, country="NL", street="", map_origin=(0, 0), season="summer", level="near"):
+    """A row per garden in street order, and optionally work yards. Draw shared edges once.
+
+    Each row supplies the arguments to garden or yard. Use matching endpoints for
+    shared fences. The first owner supplies the style and the direction of its gates.
+    Supply the same address for front and back gardens of the same household.
+    """
+    from . import garden_things, yard_life, yard_things
+    detail = {"near": BK.NORMAL, "close": BK.CLOSE, "far": BK.FAR}[level]
+    plans, ways, shared, families = [], [], {}, {}
+    for row in plots:
+        options = dict(country=country, street=street, season=season, previous=ways[-2:])
+        options.update(row)
+        address = options.pop("address", None)
+        if address in families:
+            options["household"] = families[address]
+        options.update(map_origin=map_origin, available=garden_things, shared=shared)
+        plan = garden(**options)
+        plans.append(plan)
+        if address not in families:
+            ways.append(plan["household"]["way"])
+            if address is not None:
+                families[address] = plan["household"]
+    work = [yard_life.yard(**row, available=yard_things, map_origin=map_origin) for row in yards]
+    return dict(gardens=plans, yards=work, fences=list(shared.values()), level=level, fence_level=detail)

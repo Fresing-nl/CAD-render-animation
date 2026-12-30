@@ -53,8 +53,13 @@ def test_dining_and_play():
             x, y = t["place"]
             a = math.radians(t["turn"])
             x, y = x-math.sin(a)*t["size"][1]/2, y+math.cos(a)*t["size"][1]/2
-            assert min(abs(x), abs(y), abs(12-x), abs(18-y)) < .001
-            assert 6 <= t["lean"] <= 12
+            faces = [abs(y)]  # the back wall of the house
+            for f in p["fences"]:
+                edge = f["points"]
+                distance = math.dist((x, y), life._closest((x, y), edge))
+                faces.append(abs(distance - f["width"]/2))
+            assert min(faces) < .001
+            assert "lean" not in t and t["choices"]["pose"] == "lean"
 
 
 def test_rebuild_after_json_round_trip():

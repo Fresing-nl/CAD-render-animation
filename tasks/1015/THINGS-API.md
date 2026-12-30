@@ -3,8 +3,8 @@
 For 1015e (places them), 1015d (draws the yard's things the same way), 1020d. The names here are fixed; the table of
 things at the end is written by `~/venv/bin/python tools/garden_things_table.py --write`. All lengths in metres, all angles in degrees.
 
-For 1015e (places them), 1015d (draws the yard's things the same way), 1020d. Written before the code; names here are fixed, the table of
-things at the end is written by `python3 tools/garden_things_table.py`. All lengths in metres, all angles in degrees.
+For a yard use [yard_things](YARD-THINGS.md) for all calls, including info and drawing. The domestic reel is
+`hose_reel` and the industrial one is `quay_hose_reel`. Their readers and mesh formats differ.
 
 ## In one line
 
@@ -63,9 +63,7 @@ materials read through the instance: no mesh and no material is made for a new c
 
 The large limit is for what is full of other things: a shed with its door open and a mower inside, a rack with bikes. Most large things need 2,000 – 15,000.
 
-
-| Normal | 2,500 | 9,000 | 16,000 | from about 4 m |
-| Far | 120 | 300 | 400 | smaller than about 30 points in the picture |
+The yard's large Normal limit is 16,000 triangles.
 
 ## To draw one (1015d: the same, in `core/yard_things/`)
 
@@ -159,7 +157,7 @@ clean. **Worn or new is never in the shape** – except what only an old thing h
 
 | Id | Usual size (m) | Choices (the usual one first) | Wall | Ground | Normal | Far |
 | --- | --- | --- | --- | --- | --- | --- |
-| `wheelie_bin` | 0.58 × 0.73 × 1.07 | `kind`: big, small, four; `waste`: rest, paper, green, plastic; `country`: nl, de, be, uk, fr, dk; `lid`: shut, full, open | may | hard | 1,272 | 296 |
+| `wheelie_bin` | 0.58 × 0.73 × 1.07 | `kind`: big, small, four; `waste`: rest, paper, green, plastic; `country`: nl, de, be, it, uk, fr, dk; `lid`: shut, full, open | may | hard | 1,272 | 296 |
 | `heap` | 2 × 1.8 × 0.8 ↔ | `what`: sand, soil, gravel, rubble, chips; `spade`: no, yes | free | any | 656 | 40 |
 | `stone_pallet` | 1.2 × 0.8 × 0.5 ↔ | `what`: pavers, bricks, slabs, blocks, cobbles | free | any | 1,256 | 204 |
 | `rubble_bag` | 0.9 × 0.9 × 0.9 ↔ | `what`: rubble, sand, soil, garden | free | any | 2,772 | 226 |
@@ -193,6 +191,3 @@ clean. **Worn or new is never in the shape** – except what only an old thing h
 | `ornament` | 0.5 × 0.5 × 0.69 ↔ | `kind`: birdbath, hare, ball, sundial, windmill, fountain | free | any | 644 | 99 |
 | `dog_house` | 0.8 × 1 × 0.95 ↔ | `finish`: stained, painted | free | any | 2,616 | 172 |
 <!-- /things -->
-
-Looks by word (`G.LOOKS`): `paint`-like ones take the thing's colour, the others have their own; a new look is one line there. A thing at wear 0 is
-clean. **Worn or new is never in the shape** – except what only an old thing has (a board off), which is a choice of its own (`state`).

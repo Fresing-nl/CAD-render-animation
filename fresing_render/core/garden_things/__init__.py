@@ -1,36 +1,30 @@
-"""Things for gardens and yards, made in code (task 1015c; no Blender): sheds and garages, toys, bikes, furniture, what nobody shows.
+"""Things for gardens, made in code (task 1015c; no Blender): sheds and garages, toys, bikes, furniture, what nobody shows.
 
-One file a family with a line ``THINGS = (…)``: found by itself. A folder ``core/yard_things/`` beside this one is read the same way (1015d).
+One file a family with a line ``THINGS = (…)``: found by itself. The yard has its own Thing and mesh readers.
 How a thing is asked for: ``tasks/1015/THINGS-API.md``; how one is drawn: ``base.py``."""
 from __future__ import annotations
 
 import difflib
 import functools
 import importlib
-import os
+import pkgutil
 
 from . import base
 from .base import COLOURS, LEVELS, LIMITS, LOOKS, Info, Thing, rgb  # noqa: F401  (what callers use)
 
-FOLDERS = ("garden_things", "yard_things")
 NOT_FAMILIES = ("__init__", "base")
 
 
 @functools.lru_cache(maxsize=None)
 def things() -> dict:
     """{id: Thing} of every family, in the order of the files."""
-    core = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     out = {}
-    for folder in FOLDERS:
-        here = os.path.join(core, folder)
-        for f in sorted(os.listdir(here)) if os.path.isdir(here) else ():
-            if not f.endswith(".py") or f[:-3] in NOT_FAMILIES:
-                continue
-            m = importlib.import_module(f"{__package__.rpartition('.')[0]}.{folder}.{f[:-3]}")
-            for t in getattr(m, "THINGS", ()):
-                if t.id in out:
-                    raise ValueError(f"two things are called {t.id!r}")
-                out[t.id] = t
+    for module in sorted(m.name for m in pkgutil.iter_modules(__path__) if m.name not in NOT_FAMILIES):
+        family = importlib.import_module(f"{__name__}.{module}")
+        for t in getattr(family, "THINGS", ()):
+            if t.id in out:
+                raise ValueError(f"two things are called {t.id!r}")
+            out[t.id] = t
     return out
 
 
