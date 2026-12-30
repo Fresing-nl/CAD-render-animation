@@ -122,3 +122,19 @@ def test_blender_follows_the_moving_axles(name, pose):
                 bpy.data.meshes.remove(mesh)
         for ng in trees:
             bpy.data.node_groups.remove(ng)
+
+
+@pytest.mark.parametrize("name,seat", [
+    ("AT-40", 177.6103), ("AT-100", 280), ("AT-250", 360), ("AT-500", 468),
+    ("CC-100", 298.8971), ("CC-300", 378), ("CC-750", 504), ("CC-1600", 612),
+    ("KB-20", 90), ("KB-50", 114.6324), ("KB-100", 147.5), ("KB-200", 172.0221),
+])
+def test_original_hook_fits_below_larger_sheaves(name, seat):
+    """The rigging measures the forging. Keep its original seat and clear the rim above the shank."""
+    pytest.importorskip("OCP")
+    from fresing_render.lifting_model import hooks
+    s = hooks.spec_of(C.CLASSES[name])
+    z = hooks.sizes(s)
+    assert z.a == pytest.approx(seat, abs=.0001)
+    top = z.zc + (.30 if s.kind == "single" else .32) * z.a + .36 * z.a
+    assert top < s.axle - z.flange

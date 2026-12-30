@@ -241,6 +241,12 @@ def _reeve(scene, crane) -> dict:
     falls = falls_of(data)
     rv = RV.from_data(sp, falls)
     unreeve(scene, crane, keep_cad=True)
+    # Installing the drum table clears the bake (joints.set_table).
+    # Do that before reading the wheel frames, so the hook inverses,
+    # drum and node offsets are all bound in the same pose.
+    from . import animation
+    if not joints.in_batch(scene) and animation.has_keys(scene):
+        animation.clear_keys(scene)
     lifting._update()
     vals = lifting.values(scene, crane)
     fr = _frames(scene, crane, rig, sp, vals)
