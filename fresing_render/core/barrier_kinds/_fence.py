@@ -1,0 +1,122 @@
+"""What several fences share: posts, boards that go with the years, rails, wires (task 1015f)."""
+
+from __future__ import annotations
+
+import numpy as np
+
+from . import _kit
+
+
+def sunk(run) -> float:
+    """m a post has sunk or risen."""
+    return 0.0 if run.far else 0.055 * max(0.0, run.age - 0.35)
+
+
+def posts(run, B, thick, over, look, deep: float = 0.3, round_: bool = False, off: float = 0.0, cap: bool = False, lean: float = 1.0,
+          every=None, high=None) -> None:
+    """The posts of the fields ``B``: ``thick`` m, ``over`` m higher than the fence, ``off`` m to its right. Old ones lean."""
+    i, u = run.posts(B)
+    if every is not None:
+        i, u = i[every], u[every]
+    n = len(i)
+    a = 0.13 * lean * max(0.0, run.age - 0.4) if not run.far else 0.0
+    tilt = a * run.rng.normal(0, 0.5, n) * (1.0 + 2.0 * (run.rng.random(n) < 0.12))
+    hp = (run.h if high is None else high) + over
+    if round_:
+        way = np.stack([np.column_stack([u - tilt * 0, u * 0 - deep, u * 0 + off]), np.column_stack([u - np.sin(tilt) * hp, u * 0 + hp, u * 0 + off])], 1)
+        run.wire(B, i, way, thick / 2, look, 12 if run.close else 6 if not run.far else 4, cap=not run.far)
+        return
+    k = thick / 2
+    run.box(B, i, u - k, u + k, -deep, hp, off - k, off + k, look, turn=tilt, about=(u, np.zeros(n)), slant=tilt * hp * run.rng.uniform(-1, 1, n))
+    if cap and not run.far:                                 # a small roof on each
+        run.box(B, i, u - k - 0.012, u + k + 0.012, hp, hp + 0.022, off - k - 0.012, off + k + 0.012, look, turn=tilt, about=(u, np.zeros(n)),
+                slant=tilt * hp, bottom=True)
+
+
+def share(run, B, wide: float, gap: float, u0=0.0, u1=0.0) -> tuple:
+    """Upright pieces ``wide`` m with ``gap`` m between: (their fields, their starts, their width) over all fields."""
+    L = B.L - u0 - u1
+    n = np.maximum(1, np.round(L / (wide + gap)).astype(int))
+    i = np.repeat(B.all, n)
+    k = np.arange(len(i)) - np.repeat(np.cumsum(n) - n, n)
+    p = (L / n)[i]
+    return i, u0 + k * p + (p - p * wide / (wide + gap)) / 2, p * wide / (wide + gap)
+
+
+def fate(run, n: int, loose: float = 1.0) -> tuple:
+    """What the years did to ``n`` boards: (still there, turned by (rad), its own age or the fence's)."""
+    a = run.age
+    r = run.rng.random((3, n))
+    there = r[0] >= (0.10 * max(0.0, a - 0.5) * loose if not run.far else 0.0)
+    turn = np.where(r[1] < 0.22 * max(0.0, a - 0.45) * loose, run.rng.normal(0, 0.05, n), run.rng.normal(0, 0.003, n)) if not run.far else np.zeros(n)
+    fresh = r[2] < 0.09 * min(1.0, max(0.0, a - 0.3) * 3) * loose    # one that was put in new: it has not gone grey yet
+    return there, turn, np.where(fresh, a * 0.12, np.clip(a + run.rng.normal(0, 0.07, n) * a, 0, 1))
+
+
+def rails(run, B, heights, high, deep, look, off: float = 0.0, sag: float = 1.0, tone=None) -> None:
+    """Level rails from post to post at ``heights`` (their middles)."""
+    for v in heights:
+        n = B.n
+        drop = -0.05 * sag * max(0.0, run.age - 0.5) * run.rng.random((n, 2)) if not run.far else np.zeros((n, 2))
+        there, _t, age = fate(run, n, 0.5 * sag)
+        i = B.all[there]
+        run.box(B, i, 0.0, B.L[i], v - high / 2, v + high / 2, off - deep / 2, off + deep / 2, look, lift=drop[there], age=age[there], bottom=True,
+                tone=tone)
+
+
+def strands(run, B, heights, r, look, sag: float = 0.02, off: float = 0.0, barbs: float = 0.0) -> None:
+    """Wires from post to post; ``barbs`` m from barb to barb (0 = smooth)."""
+    k = 2 if run.far else 7 if run.close else 4
+    q = np.linspace(0, 1, k)
+    for v in heights:
+        s = (sag * (0.4 + 2.5 * run.age) * run.rng.uniform(0.6, 1.3, B.n))[:, None] * 4 * q * (1 - q) * np.minimum(B.L / 3.0, 1.5)[:, None]
+        way = np.stack([B.L[:, None] * q, v - s, np.full((B.n, k), off)], -1)
+        run.wire(B, B.all, way, r, look, tone=np.full(B.n, 0.4))
+        if barbs and not run.far:
+            n = np.maximum(1, (B.L / (barbs if run.close else 2 * barbs)).astype(int))
+            i = np.repeat(B.all, n)
+            f = (np.arange(len(i)) - np.repeat(np.cumsum(n) - n, n) + 0.5) / n[i]
+            c = np.column_stack([B.L[i] * f, v - (s.max(1)[i]) * 4 * f * (1 - f), np.full(len(i), off)])
+            for dx, dy, dz in ((0.004, 0.013, 0.010), (-0.004, 0.012, -0.011)):
+                run.wire(B, i, np.stack([c - [dx, dy, dz], c + [dx, dy, dz]], 1), 0.0011 if run.close else 0.0018, look, 3)
+
+
+def boards_up(run, B, look, wide, gap, lo, hi, w0, w1, top: str = "flat", loose: float = 1.0) -> None:
+    """Upright boards between two heights. ``top``: flat, "point" (a picket), "dog" (corners cut), "round"."""
+    i, u, b = share(run, B, wide, gap)
+    there, turn, age = fate(run, len(i), loose)
+    i, u, b, turn, age = i[there], u[there], b[there], turn[there], age[there]
+    v0, v1 = lo + run.rng.normal(0, 0.004, len(i)), hi + run.rng.normal(0, 0.004, len(i)) * (1 + 3 * run.age)
+    if top == "flat" or run.far:
+        run.box(B, i, u, u + b, v0, v1, w0, w1, look, turn=turn, about=(u + b / 2, v1 - 0.25), age=age)
+        return
+    x = {"point": [(1, -0.6), (0.5, 0.0)], "dog": [(1, -0.28), (0.74, 0.0), (0.26, 0.0)],
+         "round": [(1, -0.40), (0.86, -0.13), (0.5, 0.0), (0.14, -0.13)]}[top]
+    cut = [(0, None), (1, None), *x, (0, x[0][1])]
+    o = np.empty((len(i), len(cut), 2))
+    for k, (f, v) in enumerate(cut):
+        o[:, k, 0] = u + b * f
+        o[:, k, 1] = v0 if v is None else v1 + v * b
+    run.plate(B, i, o, w0, w1, look, turn=turn, about=(u + b / 2, v1 - 0.25), age=age)
+
+
+def boards_along(run, B, look, high, gap, lo, hi, w0, w1, over=None, loose: float = 1.0) -> None:
+    """Lying boards from post to post; ``over``: how far (m) each laps the one below (weatherboard)."""
+    n = max(1, int(round((hi - lo) / (high + gap))))
+    p = (hi - lo) / n
+    i = np.repeat(B.all, n)
+    k = np.tile(np.arange(n), B.n)
+    there, _turn, age = fate(run, len(i), loose)
+    i, k, age = i[there], k[there], age[there]
+    lift = run.rng.normal(0, 0.004, (len(i), 2)) * (1 + 3 * run.age)
+    v = lo + k * p
+    run.box(B, i, 0.004, B.L[i] - 0.004, v + gap / 2, v + p - gap / 2 + (over or 0.0), w0, w1, look, lift=lift, age=age,
+            bottom=True)
+
+
+def far_boards(run, B, lo, hi, w: float = 0.012, look: str = "bw_boards") -> None:
+    _kit.sheet(run, B, B.all, 0.0, B.L, lo, hi, look, w, True)
+    run.box(B, B.all, 0.0, B.L, hi, hi + 0.03, -0.03, 0.03, look, bottom=True)
+
+
+__all__ = ["boards_along", "boards_up", "far_boards", "fate", "posts", "rails", "share", "strands", "sunk"]

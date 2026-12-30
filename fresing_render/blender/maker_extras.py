@@ -25,6 +25,7 @@ from ..core import area_shapes as AS
 from ..core import extra_pieces as X
 from ..core import road_look as RL
 from ..core import terrain as T
+from . import barrier_looks as BL
 from . import maker_roads as MR
 from . import maker_terrain as MT
 
@@ -267,7 +268,7 @@ def _look(kind: str, new: bool = True):
     if kind in ("deck", "cement", "concrete", "quay_wall", "slab_edge"):
         return MR.concrete_material(new)
     colour = _COLOURS[kind]
-    build = _BUILD.get(kind)
+    build = _BUILD.get(kind) or BL.builder(kind)
     if build is None:
         build = MR._stone(colour, 0.85) if kind in ("coping", "cope", "kerb") else _metal(colour, 0.6 if kind != "fender" else 0.9)
     m = MR._mat(f"FR piece {kind}", build, new)
@@ -323,6 +324,9 @@ def _fill(ob, s: X.Shape, new: bool) -> bool:
     me.update(calc_edges=True)
     uv = me.uv_layers.get("UVMap") or me.uv_layers.new(name="UVMap")
     uv.data.foreach_set("uv", s.uv[s.loops].astype(np.float32).ravel())
+    if s.tint is not None:                                  # task 1015f: what a fence's, wall's or hedge's look reads per point
+        a = me.attributes.get(BL.TINT) or me.attributes.new(BL.TINT, "FLOAT_VECTOR", "POINT")
+        a.data.foreach_set("vector", np.asarray(s.tint, np.float32).ravel())
     if s.road is not None:                                 # a bridge's own street: the asphalt draws its lines from these
         r = s.road
         for name, v in ((MR.MARK, s.mark), (MR.WEAR, s.wear)):

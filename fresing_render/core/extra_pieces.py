@@ -15,6 +15,7 @@ import numpy as np
 
 from . import area_pieces as A
 from . import area_shapes as AS
+from . import barrier_kinds as BK
 from . import road_decks as D
 from . import road_look as RL
 from . import roads as R
@@ -37,14 +38,15 @@ LOOKS = (
     ("slabs", "garden path", (0.40, 0.385, 0.355)),
     ("felt", "roof of a shed", (0.075, 0.075, 0.08)),
     ("dark", "the dark in a tunnel", (0.004, 0.004, 0.005)),
+    *BK.looks(),                                             # … and what the kinds of fences, walls and hedges are made of (1015f)
 )
 LOOK_IDS = tuple(k[0] for k in LOOKS)
 _NO = {k: 100 + i for i, k in enumerate(LOOK_IDS)}          # what ``road_decks.Mesh`` counts faces by here
 _OF = {**{100 + i: k for i, k in enumerate(LOOK_IDS)}, D.MAT_CONCRETE: "deck", RL.MAT_PAINT: "steel",
        R.MAT_ASPHALT: "road", R.MAT_KERB: "road_kerb", R.MAT_WALK: "road_walk"}
-STYLES = ("hedge", "brick", "stone", "concrete", "wood")
-STYLE_WORDS = {"hedge": "hedge", "brick": "brick wall", "stone": "stone wall", "concrete": "concrete wall", "wood": "wooden fence"}
-WIDE = {"hedge": 0.6, "brick": 0.22, "stone": 0.45, "concrete": 0.18, "wood": 0.05}      # m, a barrier's own when it says 0
+STYLES = tuple(BK.kinds())                                   # task 1015f: one file a kind in ``barrier_kinds``
+STYLE_WORDS = {k.id: k.name for k in BK.kinds().values()}
+WIDE = {k.id: k.wide for k in BK.kinds().values()}           # m, a barrier's own when it says 0
 CARRIES = ("road", "path", "jetty")
 BEAM = 0.35               # m: a bridge's edge beam, outside its road
 BEAM_UP = 0.16
@@ -56,7 +58,7 @@ MOUTH_HIGH = 4.7          # m free height of a tunnel mouth
 @dataclass
 class Shape:
     """What is drawn: ``co`` (N x 3), ``uv`` (N x 2, metres), ``loops`` (faces' corners), ``total`` (corners per face), ``look``
-    (per face its number in ``looks``), ``smooth`` per face. ``mark`` / ``wear`` per point and ``road`` for a bridge's ribbon."""
+    (per face its number in ``looks``), ``smooth`` per face. ``mark`` / ``wear`` per point and ``road`` for a bridge's ribbon. ``tint`` (N x 3, None = none): what ``barrier_kinds``' looks read per point."""
     co: np.ndarray
     uv: np.ndarray
     loops: np.ndarray
@@ -67,9 +69,13 @@ class Shape:
     road: object = None
     mark: np.ndarray | None = None
     wear: np.ndarray | None = None
+    tint: np.ndarray | None = None
 
 
-def _shape(m: dict | None, road=None, smooth=("hedge",)) -> Shape | None:
+BK_LOOKS = frozenset(k for k, *_ in BK.looks())              # (their flat faces share no points: smooth shading leaves them flat)
+
+
+def _shape(m: dict | None, road=None, smooth=BK_LOOKS) -> Shape | None:
     """``roads.mesh``'s / ``road_decks.Mesh.arrays``' numbers as a ``Shape``."""
     if m is None:
         return None
@@ -82,7 +88,7 @@ def _shape(m: dict | None, road=None, smooth=("hedge",)) -> Shape | None:
     return Shape(m["co"], m["uv"], np.concatenate([q.ravel(), tr.ravel()]).astype(np.int64),
                  np.concatenate([np.full(len(q), 4), np.full(len(tr), 3)]).astype(np.int64), look, looks,
                  np.isin(look, [i for i, k in enumerate(looks) if k in smooth]), road,
-                 m.get("mark", np.zeros(n)), m.get("wear", np.zeros(n)))
+                 m.get("mark", np.zeros(n)), m.get("wear", np.zeros(n)), m["colour"] if any(k in BK_LOOKS for k in looks) else None)
 
 
 # --------------------------------------------------------------------------------------------------- shared by the pieces
@@ -444,14 +450,18 @@ def _mouth(t: T.Terrain, b: TunnelMouth) -> Shape | None:
 @T.stamp_kind("barrier")
 @dataclass
 class Barrier(A.Piece):
-    """A hedge, a wall or a wooden fence along ``points``: ``height`` over the ground, ``width`` thick (0 = usual for its
-    ``style``). ``gates`` as a wire fence has them (``area_pieces.Fence``): an opening, with a leaf where it is narrow."""
+    """A hedge, a wall or a fence along ``points``: ``style`` = its kind (``barrier_kinds``), ``height`` over the ground,
+    ``width`` thick (0 = usual for its kind). ``gates`` as a wire fence has them (``area_pieces.Fence``). ``age``: 0 new … 1
+    neglected. ``season``: summer or winter (leaves). ``number``: another one of the same kind (which board is off …)."""
     points: tuple = ()
     closed: bool = False
     style: str = "hedge"
     height: float = 1.4
     width: float = 0.0
     gates: tuple = ()
+    age: float = BK.AGE
+    season: str = "summer"
+    number: int = 0
     id: str = "hedge 1"
     order = 96
     WORDS = "wall or hedge"
@@ -464,11 +474,34 @@ class Barrier(A.Piece):
     def line(self) -> tuple:
         return self.points + (self.points[:1] if self.closed else ())
 
+    @property
+    def bank(self) -> float:
+        """m the ground is raised on its left (a retaining wall), its slope down again included."""
+        return 4.0 * self.height + 2.0 + 3.0 * self._cell if BK.kinds()[self.style].ground else 0.0
+
     def bounds(self):
-        return _bbox(self.points, 1.0)
+        return _bbox(self.points, 1.0 + self.bank)
 
     def areas(self):
-        return [_bbox(p, 1.0) for p in zip(self.line[:-1], self.line[1:])]
+        return [_bbox(p, 1.0 + self.bank) for p in zip(self.line[:-1], self.line[1:])]
+
+    def shape(self, X, Y, H):
+        """A retaining wall: the ground on its left stands as high as its top, from a grid step and a half behind it on, and
+        comes down again further off and towards its ends. Every other kind leaves the ground as it is."""
+        far = self.bank
+        if not far:
+            return H
+        d, s, side = _beside(X, Y, self.line, far)
+        near = side > 0
+        a = self.thick / 2 + 1.45 * self._cell
+        flat = a + 1.0 + self.height
+        up = np.where(near & (d >= a), 1.0 - T.smoothstep(flat, far, d), 0.0)
+        if not self.closed:
+            at = BK_line(self.line)
+            L = at[-1]
+            run = min(2.0 * self.height + 0.5, L / 3)
+            up = up * T.smoothstep(0.0, run, np.minimum(s, L - s))
+        return H + up * (self.height - 0.16)
 
     def keep(self, X, Y, reach: float = 0.0):
         d = _to_line(X, Y, self.line, self.thick + min(reach, 2.0) + 1.0)
@@ -484,12 +517,34 @@ class Barrier(A.Piece):
         fence.check()                                         # (its line and its gates follow the same rules)
         self.points, self.height, self.gates = fence.points, fence.height, fence.gates
         self.width = A._num(self.width, "How thick it is", 0.0, 5.0)
+        self.age = A._num(self.age, "How old it looks", 0.0, 1.0)
+        self.season = A._choice(self.season, "The season", BK.SEASONS)
+        self.number = int(A._num(self.number, "Its number", 0, 2 ** 31))
 
 
-def _noise(P, size: float) -> np.ndarray:
-    """-1 … 1 by place alone: the same hedge every time."""
-    v = np.sin(P[..., 0] * 12.9898 / size + P[..., 1] * 78.233 / size + P[..., 2] * 37.719 / size) * 43758.5453
-    return 2.0 * (v - np.floor(v)) - 1.0
+def BK_line(pts) -> np.ndarray:
+    q = np.asarray(pts, float)
+    return np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(q, axis=0).T))])
+
+
+def _beside(X, Y, pts, far: float):
+    """(metres to a line, metres along it to the nearest place, + 1 on its left / - 1 on its right); inf beyond ``far``."""
+    X, Y = np.asarray(X, float), np.asarray(Y, float)
+    d, s, side = np.full(X.shape, np.inf), np.zeros(X.shape), np.zeros(X.shape)
+    at = BK_line(pts)
+    for k, (a, b) in enumerate(zip(pts[:-1], pts[1:])):
+        near = (X >= min(a[0], b[0]) - far) & (X <= max(a[0], b[0]) + far) & (Y >= min(a[1], b[1]) - far) & (Y <= max(a[1], b[1]) + far)
+        if not near.any():
+            continue
+        u, v, L = _seg(X[near], Y[near], a, b)
+        q = np.hypot(u - np.clip(u, 0.0, L), v)
+        # (at a corner the nearer end is the same for both stretches: the one that looks at the point more squarely decides)
+        better = (q < d[near] - 1e-9) | ((q < d[near] + 1e-9) & (np.abs(v) > np.abs(side[near])))
+        for full, new in ((d, q), (s, at[k] + np.clip(u, 0.0, L)), (side, v)):
+            w = full[near]
+            w[better] = new[better]
+            full[near] = w
+    return d, s, np.sign(side)
 
 
 def _along(line: AS._Line, s0: float, s1: float, every: float) -> np.ndarray:
@@ -504,124 +559,10 @@ def _places(line: AS._Line, s: np.ndarray, side: float) -> np.ndarray:
     return np.array([line.place(float(v), side) for v in s])
 
 
-def _run(M, t, points, closed, style, h, wide, s0, s1) -> None:
-    """One unbroken stretch."""
-    line = AS._Line(points, closed)
-    s = _along(line, s0, s1, 0.55 if style == "hedge" else 1.5)
-    if len(s) < 2:
-        return
-    lr = {sg: _places(line, s, sg * wide / 2) for sg in (-1.0, 1.0)}
-    mid = _places(line, s, 0.0)
-    G = np.asarray(t.height(mid[:, 0], mid[:, 1]), float)
-    lo = np.minimum(*(np.asarray(t.height(p[:, 0], p[:, 1]), float) for p in lr.values()))
-    if style == "wood":
-        _boards(M, line, s, G, h)
-        return
-    if style == "hedge":
-        prof = [(-0.42, -0.08), (-0.5, 0.35), (-0.47, 0.80), (-0.30, 1.0), (0.30, 1.0), (0.47, 0.80), (0.5, 0.35), (0.42, -0.08)]
-    else:
-        prof = [(-0.5, None), (-0.5, 1.0), (0.5, 1.0), (0.5, None)]
-    rings = np.empty((len(s), len(prof), 3))
-    for j, (o, up) in enumerate(prof):
-        rings[:, j, :2] = _places(line, s, o * wide)
-        rings[:, j, 2] = lo - 0.25 if up is None else G + up * h
-    if style == "hedge":
-        q = rings.copy()
-        for k, off in enumerate((0.0, 31.7)):
-            rings[..., k] += 0.045 * _noise(q + off, 1.0)
-        rings[:, 2:6, 2] += 0.06 * _noise(q[:, 2:6] + 7.3, 1.0)
-    up = np.concatenate([[0.0], np.cumsum(np.sqrt((np.diff(rings[0], axis=0) ** 2).sum(1)))])
-    uv = np.stack([np.broadcast_to(s[:, None], rings.shape[:2]), np.broadcast_to(up[None], rings.shape[:2])], -1)
-    look = {"hedge": "hedge", "brick": "brick", "stone": "stone", "concrete": "cement"}[style]
-    if style != "hedge":
-        uv[..., 1] = rings[..., 2]                            # (courses stay level)
-    # (the line's side counts to the right: seen along it, left to right over the top is clockwise = faces out)
-    M.sweep(rings, _NO[look], uv=uv)
-    if style in ("brick", "stone"):
-        c = np.empty((len(s), 4, 3))
-        for j, (o, z) in enumerate(((-0.5, 0.0), (-0.5, 0.07), (0.5, 0.07), (0.5, 0.0))):
-            c[:, j, :2] = _places(line, s, o * (wide + 0.08))
-            c[:, j, 2] = G + h + z
-        M.sweep(c, _NO["coping"], uv=np.stack([np.broadcast_to(s[:, None], (len(s), 4)),
-                                               np.broadcast_to(np.array([0, .07, .07 + wide, .14 + wide])[None], (len(s), 4))], -1))
-
-
-def _boxes(M, C, d, w, th, lo, hi, look) -> None:
-    """Upright boxes: middles ``C`` (n x 2), directions ``d`` (n x 2), ``w`` along, ``th`` across, from ``lo`` to ``hi``."""
-    n = len(C)
-    if not n:
-        return
-    a, b = d * (w / 2), np.column_stack([-d[:, 1], d[:, 0]]) * (th / 2)
-    c = np.stack([-a - b, a - b, a + b, -a + b], 1) + C[:, None]
-    base = np.concatenate([c, np.broadcast_to(np.asarray(lo, float).reshape(-1, 1, 1), (n, 4, 1))], -1)
-    top = np.concatenate([c, np.broadcast_to(np.asarray(hi, float).reshape(-1, 1, 1), (n, 4, 1))], -1)
-    side = np.array([(0, 1), (1, 2), (2, 3), (3, 0)])
-    P, UV = [], []
-    for i, j in side:
-        P.append(np.stack([base[:, i], base[:, j], top[:, j], top[:, i]], 1))
-        wide = w if i % 2 == 0 else th
-        UV.append(np.stack([np.stack([np.zeros(n) + u * wide + np.arange(n) * 0.37, q[:, 0, 2]], -1)
-                            for u, q in ((0, base), (1, base), (1, top), (0, top))], 1))
-    P.append(top)
-    UV.append(top[..., :2])
-    P, UV = np.concatenate(P), np.concatenate(UV)
-    k = M.points(P, UV)
-    M.quads(k + np.arange(len(P) * 4).reshape(-1, 4), _NO[look])
-
-
-def _boards(M, line, s, G, h) -> None:
-    """A wooden fence: posts, two rails, upright boards."""
-    s0, s1 = float(s[0]), float(s[-1])
-    for i in range(len(line.at) - 1):
-        a, b = max(s0, line.at[i]), min(s1, line.at[i + 1])
-        if b - a < 0.1:
-            continue
-        d = np.array(line.dir(i))
-        o, f = np.array(line.pts[i]), line.at[i]
-
-        def place(v):
-            return o + d * (np.asarray(v)[:, None] - f)
-        n = max(1, int(round((b - a) / 0.14)))
-        v = a + (np.arange(n) + 0.5) * (b - a) / n
-        g = np.interp(v, s, G)
-        _boxes(M, place(v), np.tile(d, (n, 1)), 0.095, 0.02, g + 0.05, g + h, "wood")
-        m = max(1, int(math.ceil((b - a) / 2.0)))
-        v = np.linspace(a, b, m + 1)
-        g = np.interp(v, s, G)
-        q = place(v)
-        _boxes(M, q, np.tile(d, (m + 1, 1)), 0.09, 0.09, g - 0.3, g + h + 0.06, "wood")
-        nrm = np.array([-d[1], d[0]]) * 0.03
-        for z in (0.25, 0.8):
-            ring = np.empty((m + 1, 4, 3))
-            for j, (x, y) in enumerate(((-1, -1), (-1, 1), (1, 1), (1, -1))):
-                ring[:, j, :2] = q + nrm + nrm[None] * 0.7 * -x
-                ring[:, j, 2] = g + z * h + 0.035 * y
-            M.sweep(ring, _NO["wood"])
-
-
-def _barrier(t: T.Terrain, b, M=None) -> Shape | None:
-    own = M is None
-    M = M or D.Mesh()
-    line = AS._Line(b.points, b.closed)
-    s = 0.0
-    h, wide = b.height, b.thick
-    for at, w, _kind, _open in b.gates:
-        if at - w / 2 - s > 0.05:
-            _run(M, t, b.points, b.closed, b.style, h, wide, s, at - w / 2)
-        s = at + w / 2
-        d = np.array(line.dir(line.seg(at)))
-        ends = np.array([line.place(at - w / 2 - 0.1), line.place(at + w / 2 + 0.1)])
-        g = np.asarray(t.height(ends[:, 0], ends[:, 1]), float)
-        post = {"brick": ("brick", 0.4), "stone": ("stone", 0.55), "concrete": ("cement", 0.3)}.get(b.style, ("wood", 0.12))
-        _boxes(M, ends, np.tile(d, (2, 1)), post[1], post[1], g - 0.3, g + h + 0.12, post[0])
-        if w <= 1.8:                                          # a small gate, standing open
-            leaf = ends[0] + d * 0.12 + np.array([-d[1], d[0]]) * 0.5
-            n = 7
-            c = leaf[None] + np.array([-d[1], d[0]])[None] * ((np.arange(n) - (n - 1) / 2) * 0.14)[:, None]
-            _boxes(M, c, np.tile([-d[1], d[0]], (n, 1)), 0.09, 0.02, np.full(n, g[0] + 0.08), np.full(n, g[0] + min(h, 1.0)), "wood")
-    if line.length - s > 0.05:
-        _run(M, t, b.points, b.closed, b.style, h, wide, s, line.length)
-    return _shape(M.arrays()) if own else None
+def _barrier(t: T.Terrain, b, level: str = BK.NORMAL) -> Shape | None:
+    M = D.Mesh()
+    BK.draw(M, _NO, t, b.points, b.closed, b.style, b.height, b.width, b.gates, b.age, b.season, b.number, level)
+    return _shape(M.arrays())
 
 
 # ------------------------------------------------------------------------------------------------------------ the garden
@@ -706,12 +647,11 @@ def _inside(X, Y, ring) -> np.ndarray:
     return out
 
 
-def _garden(t: T.Terrain, g: Garden) -> Shape | None:
+def _garden(t: T.Terrain, g: Garden, level: str = BK.NORMAL) -> Shape | None:
     M = D.Mesh()
     if g.style != "none":
         for e in g.edges:
-            line = AS._Line(e, False)
-            _run(M, t, e, False, g.style, g.height, g.thick, 0.0, line.length)
+            BK.draw(M, _NO, t, e, False, g.style, g.height, g.thick, level=level)
     if len(g.path) > 1:
         line = AS._Line(g.path, False)
         s = _along(line, 0.0, line.length, 0.5)
@@ -783,16 +723,17 @@ def pieces(t: T.Terrain) -> list:
     return [s for s in t.stamps if isinstance(s, DRAWN)]
 
 
-def shape(t: T.Terrain, st) -> Shape | None:
-    """What a piece looks like on this ground; None when there is nothing to draw."""
+def shape(t: T.Terrain, st, level: str = BK.NORMAL) -> Shape | None:
+    """What a piece looks like on this ground; None when there is nothing to draw. ``level`` (``barrier_kinds.LEVELS``): how
+    finely a fence, a wall, a hedge or a garden's edge is drawn; the rest has one form."""
     if isinstance(st, Bridge):
         return _bridge(t, st)
     if isinstance(st, TunnelMouth):
         return _mouth(t, st)
     if isinstance(st, Barrier):
-        return _barrier(t, st)
+        return _barrier(t, st, level)
     if isinstance(st, Garden):
-        return _garden(t, st)
+        return _garden(t, st, level)
     m = AS.mesh(t, st)
     if m is None:
         return None
@@ -807,5 +748,5 @@ def words(st) -> str:
     if isinstance(st, Bridge):
         return {"road": "Bridge", "path": "Footbridge", "jetty": "Jetty"}[st.carries]
     if isinstance(st, Barrier):
-        return STYLE_WORDS[st.style].capitalize()
+        return STYLE_WORDS[st.style]
     return {"quay": "Quay", "fence": "Fence", "tunnel_mouth": "Tunnel mouth", "garden": "Garden"}.get(st.KIND, st.KIND)
