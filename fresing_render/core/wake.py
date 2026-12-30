@@ -134,7 +134,7 @@ RIM = 0.45               # the wedge's rim (``KELVIN_EDGE``) this much softer fo
 STERN = (0.95, 0.6)      # a slow vessel's second train: x length behind the bow, share of the height (by eye)
 ONSET = 0.12             # x length: over so much they grow in
 # --- the white beside her (0838d, round 2): how much of the water it covers, 0 … 1; all by eye
-LAND = 0.33              # x length behind the bow: there a fast boat's spray falls back on the water, on both sides
+LAND = 0.27              # x length behind the bow: there a fast boat's spray falls back on the water, on both sides
 BAND = (0.95, 0.75, 4.0, 0.85)   # the band's middle off her way: x hb, + x hb grown in over x hb, + share of the V's angle
 BAND_WIDE = (0.30, 0.45, 5.0, 0.12)   # its width, the same way
 BAND_FADE = (3.0, 0.45, 0.55, 0.75)   # x length: the closed white tears; its share, the lace's, its e-fold x ``foam_tau``

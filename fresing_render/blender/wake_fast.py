@@ -677,7 +677,14 @@ def spray_material() -> bpy.types.Material:
     n.inputs["Roughness"].default_value = 0.78
     level = b.ramp(q["Y"], 0.0, 1.0, *SHEET["level"])
     alpha = b.math("MULTIPLY", b.ramp(n.outputs[0], b.math("SUBTRACT", level, 0.05), b.math("ADD", level, 0.13), 0.0, 1.0),
-                   b.ramp(q["Y"], 0.45, 1.0, SHEET["white"], 0.0))
+                   b.ramp(q["Y"], 0.36, 0.80, SHEET["white"], 0.0, smooth=True))
+    # (where the sheet bends over and is seen along itself it thins out: a hard, straight line otherwise)
+    geo = b.new("ShaderNodeNewGeometry").outputs
+    along = b.math("ABSOLUTE", b.vec("DOT_PRODUCT", geo["Normal"], geo["Incoming"]))
+    alpha = b.math("MULTIPLY", alpha, b.ramp(along, 0.04, 0.45, 0.0, 1.0, smooth=True))
+    alpha = b.math("MULTIPLY", alpha, b.ramp(q["Y"], 0.04, 0.26, 0.0, 1.0))
+    # (gone before it falls back and thin where it leaves her: the water stands higher there, and a sheet that cuts into it ends
+    # in a straight line)
     foam = S._principled(t, S.sea_core.FOAM, 0.6)
     clear, mix = t.node("ShaderNodeBsdfTransparent"), t.node("ShaderNodeMixShader", Fac=alpha)
     t.link(clear.outputs[0], mix.inputs[1])
@@ -769,7 +776,10 @@ def spray_group() -> bpy.types.NodeTree:
         drop = b.new("GeometryNodeDeleteGeometry", domain="POINT")
         b.put(drop.inputs["Geometry"], join.outputs[0])
         fell = m("LESS_THAN", b.sep(b.new("GeometryNodeInputPosition").outputs[0])["Z"], -0.3)      # (it is gone by then)
-        b.put(drop.inputs["Selection"], m("MAXIMUM", m("LESS_THAN", i["Much"], 0.05), fell))
+        gone = b.new("GeometryNodeInputNamedAttribute", data_type="FLOAT_VECTOR")       # (nothing left of it there: a ray
+        gone.inputs["Name"].default_value = "fr_q"                                       # that goes through many ends black)
+        gone = m("GREATER_THAN", b.sep(next(s for s in gone.outputs if s.name == "Attribute" and s.enabled))["Y"], 0.86)
+        b.put(drop.inputs["Selection"], m("MAXIMUM", m("LESS_THAN", i["Much"], 0.05), m("MAXIMUM", fell, gone)))
         look = b.new("GeometryNodeSetMaterial")
         smooth = b.new("GeometryNodeSetShadeSmooth")
         b.put(smooth.inputs["Mesh"], drop.outputs[0])

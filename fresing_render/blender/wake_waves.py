@@ -91,11 +91,15 @@ def _write(ng, names, m) -> None:
     size = b.math("SQRT", b.new("GeometryNodeInputMeshFaceArea").outputs[0])
     can = b.math("MULTIPLY", lam, b.math("MULTIPLY_ADD", view, (1 - 2 ** CUT) / FACES, 2 ** CUT / FACES))
     share = b.math("DIVIDE", size, can)
-    carries = b.ramp(share, 1.0, 1.8, 1.0, 0.0, smooth=True)
+    carries = b.ramp(share, 0.5, 1.8, 1.0, 0.0, smooth=True)
     ad = b.math("ABSOLUTE", w["d"])
     more = b.math("MULTIPLY", size, 2.0)
     open_ = b.math("MINIMUM", 0.36, b.math("MULTIPLY_ADD", b.math("SUBTRACT", 1.0, narrow), 1.0, b.math("MULTIPLY", tp, 2.4)))
-    near = b.math("LESS_THAN", ad, b.math("ADD", more, b.math("MULTIPLY", b.math("MAXIMUM", xb, 0.0), open_)))
+    # (all the wave at a ship's bow, which stands wider than the wedge there: no face at the rim of the finer part is lifted, or
+    # it opens a crack)
+    side = b.math("MULTIPLY_ADD", b.math("MULTIPLY", ins["Half beam"], b.math("SUBTRACT", 1.0, narrow)), 1.0 + 3.0 * W.BOW[2], more)
+    side = b.math("MULTIPLY_ADD", b.math("MAXIMUM", xb, 0.0), W.BOW[3], side)
+    near = b.math("LESS_THAN", ad, b.math("MAXIMUM", side, b.math("ADD", more, b.math("MULTIPLY", b.math("MAXIMUM", xb, 0.0), open_))))
     there = wake._mul(b, near, b.math("GREATER_THAN", b.math("ADD", xb, more), 0.0), b.math("LESS_THAN", share, 2.0),
                       b.math("LESS_THAN", ad, w["reach"]), b.math("GREATER_THAN", w["U"], SLOW),
                       b.math("GREATER_THAN", b.math("ABSOLUTE", knots), W.KELVIN_NOW[0]))
