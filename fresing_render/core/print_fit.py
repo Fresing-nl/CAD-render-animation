@@ -94,6 +94,12 @@ def seat(h: Hard, near: list) -> float:
     return sum(max(0.0, (foot ^ s).volume()) for s in near) / 0.1      # (0.02 of the 0.12 is the room it was given)
 
 
+def loose_head(hard: list, sides: dict) -> str:
+    """'' or the head or nut that has nothing to lie on (``sides`` as in ``trouble``)."""
+    return next((f"{h.what} has nothing to lie on" for h in hard if h.way is not None and "pin" not in h.what
+                 and seat(h, [s for _n, s in sides[h.on]]) < SEAT), "")
+
+
 # ---- putting it together -------------------------------------------------------------------------------------------
 
 REACH = 0.3                        # mm: more room than this is not measured (looking further is 20 times as slow)

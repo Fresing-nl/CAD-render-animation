@@ -479,7 +479,7 @@ def recheck(made: list, bodies: dict) -> list:
     return out
 
 
-def bumps(made: list, bodies: dict, most: float = 1.0) -> list:
+def bumps(made: list, bodies: dict, most: float = 0.2) -> list:
     """Where the machine itself is in its own way: each joint through its range, against everything it does not sit on, and
     what it carries against what it sits on too, with the screws of the joints on it (task 1010).
     [(joint, 'at 40°')] – the CAD's own limits then reach too far for this pose of the others."""
@@ -511,6 +511,8 @@ def bumps(made: list, bodies: dict, most: float = 1.0) -> list:
                     c0, c1 = box_of(light[r])
                     if (a < c1).all() and (b > c0).all():
                         w = X ^ light[r]
+                        if not w.is_empty() and most < w.volume() < 3.0:           # a little: on the real bodies
+                            w = pj.moved(bodies[c], at.get(c, np.eye(4))) ^ bodies[r]
                         hit = max(hit, 0.0 if w.is_empty() else w.volume())
             for c, r in own:                                    # what hangs against what it hangs on
                 if c in light and r in light:
@@ -773,8 +775,12 @@ def fastened(m, whole: dict, made: list) -> str:
     hard = [pf.Hard(h.what, pj.moved(h.solid, back_), None if h.way is None else pj.moved(h.way, back_), h.on) for h in m.hard]
     said, m.first = pf.trouble(hard, sides, poses, back, {q.parent, q.child})
     if not said and q.kind == "TURN":
-        said = next((f"{h.what} has nothing to lie on" for h in hard if h.way is not None and "pin" not in h.what
-                     and pf.seat(h, [s for _n, s in sides[h.on]]) < pf.SEAT), "")
+        said = pf.loose_head(hard, sides)
+    m.no = [m.option]
+    if said:                                                    # what the other parts shut for the other ways too: in one go
+        rest = {k: [(n, s) for n, s in v if n not in (q.parent, q.child)] for k, v in sides.items()}
+        m.no += [o.name for o in m.options if o.name != m.option
+                 and pf.trouble(o.hard, rest, poses, back, {q.parent, q.child})[0]]
     return said
 
 
@@ -984,13 +990,14 @@ def work(job: dict, meshes: list, say=None, trial: bool = False, scales: bool = 
             _no_stop(row, m, whole)
         said = fastened(m, whole, made)
         if said:                                                # another way to fasten it, with everything there now
-            skips.setdefault(q.name, []).append(m.option)
+            skips.setdefault(q.name, []).extend(m.no)
             continue
         if m.first:
             on = sorted({d.link.name for d in made for b in m.first if b in (d.link.child, d.link.name) and d is not m})
             row["how"] = m.how = f"put its screw in before {' and '.join(on) or 'the others'} {'are' if len(on) > 1 else 'is'} put " \
                 f"together. {m.how[:1].upper()}{m.how[1:]}"
         good, first = put_together(m, pieces, whole)
+        row["way"] = m.way[0]
         if not good:
             stuck.append(q.name)
         elif first:

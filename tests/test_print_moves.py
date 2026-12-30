@@ -167,7 +167,8 @@ def test_another_way_to_fasten_it_is_found(wall, kind):
     link = pj.Link("Wheel", "TURN", (0, 0, 0), (0, 1, 0), 0, 1, None, None)
     m, p, c = pj.make(link, P, C, pj.Sizes(), [(2, W, 0)])
     assert m.style == "AXLE" and (m.option == kind or kind == "SCREW TURNED" and m.option.startswith("SCREW")), m.option
-    assert m.way[0] >= LOSS and least(p, c, link) > 0.17
+    back = np.linalg.inv(pj.frame(link.origin, link.axis))
+    assert pj.goes_in(link, m, pj.moved(p, back), pj.moved(c, back))[0] >= LOSS and least(p, c, link) > 0.17
     for h in m.hard:
         assert (h.solid ^ (p + c + W)).volume() < 0.02
 
@@ -216,10 +217,12 @@ def test_a_slides_head_lies_on_something_at_every_gap(gap):
     """The review measured 0 mm² at a gap of 0.40. Under ``pf.HOLD`` a washer is on the list."""
     P = mf.Manifold.cube((60, 4, 12)).translate((0, 0, 0))
     C = mf.Manifold.cube((30, 10, 12)).translate((0, 4 + gap, 0))
-    m, p, c = pj.make(pj.Link("Slide", "SLIDE", (15, 4, 6), (1, 0, 0), 0, 1, 0.0, 20.0), P, C, pj.Sizes(gap=gap))
+    link = pj.Link("Slide", "SLIDE", (15, 4, 6), (1, 0, 0), 0, 1, 0.0, 20.0)
+    m, p, c = pj.make(link, P, C, pj.Sizes(gap=gap))
+    back = np.linalg.inv(pj.frame(link.origin, link.axis))
     assert m.hold[1] >= pf.HOLD
     assert any("washer" in w for w, _n in m.bought) == (pf.bears(1.05 + gap + LOSS, pf.SMALLEST_HEAD) < pf.HOLD)
-    assert m.way[0] >= min(gap, pf.REACH) - 0.01 or gap < LOSS
+    assert pj.goes_in(link, m, pj.moved(p, back), pj.moved(c, back))[0] >= min(gap, pf.REACH) - 0.01 or gap < LOSS
 
 
 # ---- 7, 8: the test print, two colours ----------------------------------------------------------------------------
@@ -232,7 +235,7 @@ def test_the_test_print_has_the_model_s_own_holes_and_slide():
     rows = dict(print_plate.test_set(res["settings"], res["made"]))
     strip = rows["Screw test"]
     lo, hi = ps.box_of(strip)
-    for i, r in enumerate([1 + g / 2 for g in print_plate.GAPS] + [pj.TAP_R]):           # what print_joints drills
+    for i, r in enumerate([1 + pj.easy(g) for g in print_plate.GAPS] + [pj.TAP_R]):           # what print_joints drills
         x = lo[0] + 1 + 8.0 * (i + 0.5)
         y = lo[1] + 4.5
         inside = mf.Manifold.cylinder(10, r - 0.03, r - 0.03, 32).translate((x, y, lo[2] - 1))

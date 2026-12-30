@@ -117,10 +117,11 @@ class Made:
     option: str = ""                                 # the one taken
     hard: list = field(default_factory=list)         # the bought parts' bodies, in the joint's frame
     ways: list = field(default_factory=list)         # [(direction the moving side comes out, its pose)]
-    way: tuple = (1.0, None, 0)                      # (room on the way in – 0 = there is none –, direction, which of ``ways``)
+    way: tuple = (1.0, None, 0)                      # (room on the way in – 0 = there is none –, direction, which of ``ways``): ``goes_in`` of the finished pieces
     hold: tuple = ()                                 # a slide's head on its lips: (mm², the same with the printer 0.15 off)
     first: set = field(default_factory=set)          # bodies that may only be put on when its screw is in
     warn: str = ""                                   # what the user must know before he prints
+    no: list = field(default_factory=list)           # options that have no room between the finished parts
     part_turn: bool = False                          # no limits in the app, yet a full turn has no room: 45° each way
 
 
@@ -1381,6 +1382,8 @@ def _whole(link: Link, made: Made, P, C, sz: Sizes, near: list, skip) -> tuple:
         sides = {0: [(link.parent, p1)] + [(n, m) for n, m, s in near if s == 0],
                  1: [(link.child, c1)] + [(n, m) for n, m, s in near if s == 1]}
         said, made.first = pf.trouble(o.hard, sides, poses, back, {link.parent, link.child} if wait else None)
+        if not said and link.kind == "TURN":
+            said = pf.loose_head(o.hard, sides)
         if not said:
             break
         why = why or said
@@ -1404,8 +1407,6 @@ def _whole(link: Link, made: Made, P, C, sz: Sizes, near: list, skip) -> tuple:
         made.hold = pf.hold(p1, R, r, travel, play)
         if made.hold[1] < pf.HOLD:
             raise TooSmall(f"the screw's head would lie on {made.hold[1]:.1f} mm² only and pull through")
-    if made.ways:
-        made.way = goes_in(link, made, p1, c1)
     return made, p1, c1
 
 

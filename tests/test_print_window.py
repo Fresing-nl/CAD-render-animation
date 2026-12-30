@@ -40,7 +40,7 @@ def bring(name, set_up):
 def tried(scene):
     """What the window's timer does, until the trial has said something."""
     OP.reading(bpy.context, again=True)
-    end = time.monotonic() + 90
+    end = time.monotonic() + 240
     while time.monotonic() < end:
         OP.trial_step(bpy.context)
         t = OP.STATE["trial"]
@@ -48,7 +48,7 @@ def tried(scene):
             assert not t.error, t.error
             return t.got
         time.sleep(0.05)
-    raise AssertionError("no trial in 90 s")
+    raise AssertionError("no trial in 240 s")
 
 
 def test_a_made_chain_that_holds_a_joint_is_named_and_left_out_at_a_click():

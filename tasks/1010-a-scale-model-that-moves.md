@@ -41,3 +41,44 @@ Two projects with one name (1000j) · a printable running chain · other printer
 **No example that looks like a machine of the owner's work** (`CLAUDE.md` 6, `tasks/0949-…`): the review's plain ones.
 
 ## Report
+
+**Built 30 Dec 2026** (worker, Opus · effort High – right: ten findings in one chain of geometry, and the tester found nine more). All
+numbers from the 4-core web machine; **nothing here has been printed**, the real test is the gap test on the owner's H2S.
+
+**The ten findings**, each repeated first on the code before (`tests/test_print_moves.py`, red then, green now):
+
+| Finding | Before | Now |
+| --- | --- | --- |
+| 1 lost spacing · 9 less room in the files than on the sheet | not seen any more with 1006d (at most 0.006 mm) | the sheet's number is measured on the triangles as written |
+| 2 printed in place | two halves, "glue" | one thing from the joint to the bed, the check and the sheet |
+| 3 screws and nuts | no body | head, nut, a screw's end and the screwdriver are tried against every finished part over the whole way; else another length, sunk, turned round, a pin, or refused with what to buy |
+| 4 slide goes in | shut to its rib | open for body and rib, tried from both ends, room said |
+| 5 slide holds | the head on 0.4 mm² at places | at least **1.5 mm²** at the gap ± 0.15 mm (20 N – a firm tug – on PLA at a quarter of what it bears), else a washer on the list |
+| 6 made loop | silent | named before Make with the joint it holds; **Leave these chains out** |
+| 7 scale recommended | a guess | tried, with every other joint there too when there is time ("tried on its own" when not); a wheel without limits stays a full turn |
+| 8 test strip | a 6 mm peg | the model's own screw or pin holes and a short slide |
+| 10 hanging parts | left out | table and thread count |
+| beds | 3 mm between pieces | 13 mm room (a number), least first layer turned or named, bridges and hidden supports named, two colours by a choice per colour, solid pieces on beds of their own, bed names |
+
+**The four examples** (upper, tilts, slide, wheels) at 1 : 60, 75, 90: every joint called free goes together along a straight way and
+runs its travel on the written triangles, 0.15 mm tighter too. One is refused and named before Make: the wheels' idler at 1 : 90
+(5.8 mm across, needs 6.0; at 1 : 80 it moves, tried – or buy an axle).
+
+**24 exports sliced** (PrusaSlicer 2.7.2, 62 beds, one and two colours): no path conflict, nothing outside the bed. With 8 mm between
+pieces three beds of four still had conflicts, hence 13.
+
+**The independent tester** (a subagent that did not write the code) played 122 random machines, 214 joints, on the written files with
+checks of its own. It found nine faults that all my tests had passed, now mended: a block on a long rail refused for nothing; a slide's
+screw longer than its hole (9 of 12 with a washer); a tapped screw coming out below; one union that ran for ever; what a joint carries
+not tried against what it stands on; an arm with its tongue thrown away as a crumb; a false reason at a gap of 0.1; missing stops and a
+single limit unsaid; open edges in two files. Its machines are a test now (`tests/test_print_random.py`, 23 tests) and a tool
+(`tasks/1010/random_joints.py`). After the mends its program was played again by me, not by the tester: RANDOM_RESULT
+
+TIMES_TABLE
+
+**Also changed:** the 0.2 mm nozzle starts at a gap of 0.2 instead of 0.15 (at 0.15 every joint was amber); the bore round a bought pin
+is at least 0.17 mm wide each side, so it does not bind when 0.15 is lost.
+
+OPEN_POINTS
+
+RUNS
