@@ -24,6 +24,9 @@ def those(scene, root) -> list:
 
 def read(scene, root) -> tuple:
     """(the whole as one spec, which of them ``root`` is, the names of all)."""
+    from . import vehicle_rail as VR
+    if VR.is_rail(root):
+        return VR.read(scene, root)
     row = those(scene, root)
     if len(row) == 1:
         sp = B.spec(root)
@@ -84,7 +87,9 @@ def _off(scene, ob) -> None:
 
 def why_not(scene, names: list, whole: dict) -> str:
     """Why these placed vehicles cannot become the whole, in words; "" = they can. Only another paint, dirt or lamps always can."""
-    from . import drive
+    from . import drive, vehicle_rail as VR
+    if _rail(scene, names, whole):
+        return VR.why_not(scene, names, whole)
     old = [B.spec(scene.objects[n]) for n in names]
     if _same(old, whole):
         return ""
@@ -94,6 +99,12 @@ def why_not(scene, names: list, whole: dict) -> str:
     return ""
 
 
+def _rail(scene, names: list, whole: dict) -> bool:
+    """Is it a train, or does it become one (``vehicle_rail.py``)?"""
+    from . import vehicle_rail as VR
+    return C.TR.is_rail(whole) or any(VR.is_rail(scene.objects[n]) for n in names)
+
+
 def _same(old: list, whole: dict) -> bool:
     new = [sp for sp, _x in C.apart(whole)]
     return len(old) == len(new) and all(SP.shape_key(a) == SP.shape_key(b) for a, b in zip(old, new))
@@ -101,6 +112,9 @@ def _same(old: list, whole: dict) -> bool:
 
 def lost(scene, names: list, whole: dict) -> list:
     """What goes with it, said before it is done."""
+    if _rail(scene, names, whole):
+        from . import vehicle_rail
+        return vehicle_rail.lost(scene, names, whole)
     new = [sp for sp, _x in C.apart(whole)]
     out = list(B.lost([(scene.objects[n], sp) for n, sp in zip(names, new)]))
     gone = names[len(new):]
@@ -109,6 +123,9 @@ def lost(scene, names: list, whole: dict) -> list:
 
 def change(scene, names: list, whole: dict) -> tuple:
     """The placed ones (``read``'s names) become the whole; the first keeps its place -> (how many changed, words)."""
+    if _rail(scene, names, whole):
+        from . import vehicle_rail
+        return vehicle_rail.change(scene, names, whole)
     why = why_not(scene, names, whole)
     if why:
         return 0, [why]

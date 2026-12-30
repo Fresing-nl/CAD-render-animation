@@ -104,7 +104,7 @@ def field_row(layout, sp: dict, f) -> None:
 
 
 def draw_types(layout) -> None:
-    p, there = O.page(), M.groups()
+    p, there = O.page(), PG.types()
     row = layout.row(align=True)
     row.scale_y = 1.3
     for g, t in SP.GROUPS.items():
@@ -127,18 +127,33 @@ def _short(sp: dict, fs) -> str:
 def draw_many(op, context) -> None:
     layout, scene = op.layout, context.scene
     col = layout.column(align=True)
-    col.prop(op, "way", expand=True)
+    grid = col.grid_flow(row_major=True, columns=2, even_columns=True, align=True)
+    for w in M.WAYS:
+        grid.prop_enum(op, "way", w)
     why = S.why_not(scene, op.way)
     wrap(layout, context, why or {"ROAD": "They drive on the lanes of the terrain's roads",
                                   "QUEUE": "Then click the gate, and where the tail goes. On a road the queue follows its lane",
                                   "BAYS": "Then click both ends of the line the bays lie along",
-                                  "QUAY": "They stand along the back of the quay, where nothing else stands"}[op.way], icon="ERROR" if why else "INFO", alert=bool(why))
+                                  "QUAY": "They stand along the back of the quay, where nothing else stands",
+                                  "YARD": "Then click both ends of the first row; the others lie beside it",
+                                  "TRACKS": "They stand on the yard, side, port and works tracks, clear of the turnouts"}[op.way], icon="ERROR" if why else "INFO", alert=bool(why))
     col = layout.column(align=True)
     if op.way == "ROAD":
         col.prop(op, "road")
         col.prop(op, "gap")
     elif op.way == "QUEUE":
         col.prop(op, "number")
+    elif op.way in M.RAILS:
+        col.prop(op, "filled", slider=True, text="Rows taken" if op.way == "YARD" else "Tracks taken")
+        if op.way == "YARD":
+            col.prop(op, "tracks")
+            col.prop(op, "apart")
+            col.prop(op, "other_side")
+        gap(layout)
+        layout.label(text="Which wagons")
+        layout.row(align=True).prop(op, "wagons", expand=True)
+        layout.prop(op, "seed")
+        return
     else:
         col.prop(op, "filled", slider=True)
         col.prop(op, "bay")
@@ -195,6 +210,8 @@ class FRESING_PT_road_vehicles(_Panel, bpy.types.Panel):
         row = col.row(align=True)
         row.menu("FRESING_MT_veh_lamps", icon="LIGHT")
         row.operator("fresing.veh_remove", icon="TRASH")
+        row = col.row(align=True)
+        row.operator("fresing.veh_train_select", icon="RESTRICT_SELECT_OFF")
         if any(O.is_old(sp) for sp in (B.spec(r) for r in got[:50]) if sp):
             col.operator("fresing.veh_newest", icon="MODIFIER")
         there = S.sets(scene)

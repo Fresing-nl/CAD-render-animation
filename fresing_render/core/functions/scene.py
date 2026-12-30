@@ -67,6 +67,9 @@ fn(id="scene.vehicles_own", order=1476, title="Save as mine: your own vehicles, 
 fn(id="scene.vehicles_row", order=1477, title="Truck and trailer together: what fits, the bend it needs, one paint, saved as one", short="Truck + trailer",
    family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_hang", guide="truck-and-trailer", tour=("vehicle_row",),
    pccheck=("scene.vehicles_row",), since="0.2.728", workspaces=("offshore", "product", "education", "lifting"))   # task 0884m
+fn(id="scene.vehicles_train", order=1478, title="Trains: put together, at random by use, ready ones, on the rails in one click; wagons in a yard", short="Trains",
+   family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_couple", guide="trains", tour=("vehicle_train",),
+   pccheck=("scene.vehicles_train",), since="next", workspaces=("offshore", "product", "education", "lifting"))   # task 0905g
 fn(id="scene.vehicles_paint", order=1475, title="Vehicle paint: ready paints, a drum's or a tail's own colour, your logo or name", short="Vehicle paint",
    family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_paint", guide="vehicle-paint", tour=("road_vehicles",),
    pccheck=("scene.vehicles",), since="0.2.711", workspaces=("offshore", "product", "education", "lifting"))             # task 0894b

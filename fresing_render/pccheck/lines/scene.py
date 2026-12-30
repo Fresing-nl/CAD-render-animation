@@ -4655,6 +4655,23 @@ def scene_vehicles_row(ctx):
     return note
 
 
+@line("scene.vehicles_train", "Train: put together, saved as one, put down on one click, two wagons less, at random by use", "next",
+      what="On the vehicle page's rules a locomotive gets five container wagons and one in two halves; saved as one file and read back; the whole train put down twice, with "
+           "the time of the first and the second one; two wagons fewer, still coupled; a train at random for every use; rendered small (processor, draft): judge the gaps "
+           "between the vehicles and the containers on the wagons", order=2650.75)
+def scene_vehicles_train(ctx):
+    from ...blender import ops_vehicles as O, vehicle_rail as VR
+    scene = ctx.fresh(CRANE_A)
+    note = VR.trial(scene, ctx.work, (30.0, -40.0), lambda name, s: ctx.metric(f"vehicles.{name}", s, "s"))
+    _small_output(scene.fresing)
+    _update()
+    cam = O.test_camera(scene, "Train")
+    cam.location.y, cam.data.lens = cam.location.y - 40.0, 40.0          # (it stands 40 m beside the test crane)
+    _update()
+    _cpu_still(ctx, scene, "vehicles_train", "Train (processor, draft)", False)
+    return note
+
+
 @line("scene.car_parks", "Car parks: bays on a deck of your own model, a car park, a multi-storey", "0.2.686",
       what="Fresing > Surroundings maker…, Outdoor > 9 Car parks: Slots here… on the deck of an invented pontoon, a car park of 64 x 35 m, a "
            "multi-storey of three floors; a car finds its way into a bay of each (up the ramp too), the car park filled up; rendered small "

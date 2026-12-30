@@ -196,6 +196,26 @@ grey; hold the mouse over it for the reason. Pick it anyway and the truck gives 
 **Change…**: also another trailer, or none. While it drives along a path only its paint, dirt and lamps can be changed. The first time a design is
 coupled on your PC its shapes are made first, up to a minute; the bar at the bottom shows it.
 
+<a id="trains"></a>
+**Trains.** Pick the type **Trains** on top. The box at the top is the whole train, its front first, a line for each kind of vehicle.
+
+<img class="shot" src="img/vehicles_train.jpg" alt="The page with a goods train: its lines, the pictures of what can be coupled on, the choices of the wagon">
+
+- **Start** from a train under **Ready-made**, or choose under **What is it for?** – container, bulk, mixed goods, regional, intercity, work train and more – and press
+  **Random** as often as you like. A use that is greyed has no vehicles in this version yet.
+- **Click a line** to change it; the choices and the paint below are then for that one. **How many** makes the line longer or shorter; a train in one piece has buttons for its cars.
+- **Add behind it…** shows every locomotive, wagon and train. What is grey does not couple there; hold the mouse over it for the reason. **Designs** puts another in the place of the line.
+- The arrows turn a line round, **X** takes it out.
+- **Change all alike** gives your choice to every vehicle of that kind, and a paint to the whole train in one piece. **Only this one** and the arrows beside it step from wagon to wagon.
+- The words under the list say how long and heavy it is, how fast it may go and whether the locomotive can pull it.
+- **Save as mine…** keeps the whole train as one.
+
+**Place it** puts the whole train down with one click; the first vehicle hangs on the mouse. Near a railway track of the project it stands on the rails, also in a bend; **R** turns it round
+there. When the track is too short the line at the mouse says by how much. All of it is selected afterwards. To come back to it later, click one vehicle and press **Select the whole train**;
+**Change…** opens the whole train from any of its vehicles and keeps its front where it is. A wagon you move away is no longer part of it. A train does not drive along the tracks yet: that comes later.
+
+It looks right, but it is no design tool: sizes and weights are those of usual vehicles, and nobody has checked it against railway rules.
+
 **Change it later:** click the vehicle and press **Change…**. It keeps its place, its direction and its lamps; from here you can save it as yours too.
 **Another at random** changes it at once. With several selected, only what you choose on the page changes on each of them; **Give** gives them one whole
 group instead, for example all the paint, or everything. Tick **Each its own, at random** to make them all different.
@@ -214,6 +234,8 @@ Vehicles in a project stay as they were made. When a newer version of the app ha
 - **Queue at a gate** – choose how many, then click the gate and where the tail goes. On a road the queue follows its lane.
 - **In parking bays** – click both ends of a line; the bays lie beside it, square or slanting. Lamps off. What is wider than a bay stays out.
 - **On the quay** – along the back of the real quay (Background & surroundings > The real quay).
+- **Wagons in rows** – railway wagons, coupled in short groups, in rows beside each other: click both ends of the first row.
+- **Wagons on the tracks** – the same on the yard, side, port and works tracks of your project, clear of the turnouts. Choose goods wagons, container wagons, or coaches and trains.
 
 Choose which types are among them and how they are painted: as on the road, all white, one colour, or your company's brand kit. Vans in such a row have
 four different bodies per design, so you wait for them only once; colours, number plates and dirt differ on each. For another body, change that van.

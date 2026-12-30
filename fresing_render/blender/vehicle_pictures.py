@@ -56,10 +56,10 @@ def _shape_of(sp: dict, shapes: str, level: str = "light") -> dict:
 
 
 def _row(sp: dict, shapes: str) -> list:
-    """What the picture of a whole vehicle shows: itself, or a truck and what hangs behind it (task 0884m)."""
-    those = combination.apart(sp) if isinstance(sp.get("trailer"), dict) else [(sp, 0.0)]
-    vehicle_ahead.ensure([q for q, _x in those], ("light",), shapes, stop=lambda: S["stop"])
-    return [(_shape_of(q, shapes), q, x) for q, x in those]
+    """What the picture of a whole vehicle shows: itself, or a truck and what hangs behind it (task 0884m), a train."""
+    those = combination.placed(sp) if P.many(sp) else [(sp, 0.0, False)]
+    vehicle_ahead.ensure([q for q, _x, _t in those], ("light",), shapes, stop=lambda: S["stop"])
+    return [(_shape_of(q, shapes), q, x, t) for q, x, t in those]
 
 
 def make(sp: dict, base: str, shapes: str = "", plain: dict | None = None, live: bool = False) -> np.ndarray:
@@ -109,7 +109,7 @@ def _warm(those: list, base: str, parts: bool = False) -> None:
 def _quick(sp: dict, shapes: str) -> np.ndarray | None:
     """The large picture with a quarter of the work, or None when the sharp one is as quick (only its colours are new)."""
     parts = _row(sp, shapes)
-    if all(any(k[0] == 2 * P.LIVE for k in a.get("seen", ())) for a, _sp, _x in parts):
+    if all(any(k[0] == 2 * P.LIVE for k in a.get("seen", ())) for a, *_rest in parts):
         return None
     return P.draw_row(parts, P.LIVE // 2).repeat(2, 0).repeat(2, 1)
 
@@ -240,8 +240,13 @@ def logo(kit: str, colour: str) -> None:
     P.LOGOS[(kit, colour)] = px
 
 
+def _coupled(sp: dict) -> bool:
+    """Will it stand on wheels that turn (a truck with its trailer; a train stands still, 0905e2 makes it run)?"""
+    return isinstance(sp.get("trailer"), dict)
+
+
 def _warm_key(sp: dict, q: dict) -> tuple:
-    return SP.shape_key(q), len(combination.row(sp)) > 1
+    return SP.shape_key(q), _coupled(sp)
 
 
 def warm(sp: dict) -> None:
@@ -253,7 +258,7 @@ def warm(sp: dict) -> None:
         return
     S["warmed"].update(_warm_key(sp, q) for q in those)
     with _LOCK:
-        S["warm"] = (those, base, len(combination.row(sp)) > 1)
+        S["warm"] = (those, base, _coupled(sp))
         _start()
         _LOCK.notify_all()
 

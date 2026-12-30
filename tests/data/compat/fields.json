@@ -8835,13 +8835,13 @@
   },
   "FRMaker.interchange_follow": {
    "default": false,
-   "file": "blender/props.py",
+   "file": "blender/ops_maker_roads.py",
    "kind": "derived",
    "type": "BOOLEAN"
   },
   "FRMaker.interchange_form": {
    "default": "DIAMOND",
-   "file": "blender/props.py",
+   "file": "blender/ops_maker_roads.py",
    "items": {
     "CLOVERLEAF": 2,
     "DIAMOND": 0,
@@ -8852,13 +8852,13 @@
   },
   "FRMaker.interchange_height": {
    "default": 0.0,
-   "file": "blender/props.py",
+   "file": "blender/ops_maker_roads.py",
    "kind": "derived",
    "type": "FLOAT"
   },
   "FRMaker.interchange_speed": {
    "default": "S80",
-   "file": "blender/props.py",
+   "file": "blender/ops_maker_roads.py",
    "items": {
     "S100": 1,
     "S120": 2,
@@ -8869,7 +8869,7 @@
   },
   "FRMaker.interchange_turn": {
    "default": 0.0,
-   "file": "blender/props.py",
+   "file": "blender/ops_maker_roads.py",
    "kind": "derived",
    "type": "FLOAT"
   },
@@ -19053,7 +19053,9 @@
     "blender/joints.py",
     "blender/paths.py",
     "blender/same_setup.py",
-    "blender/setup_crane.py"
+    "blender/setup_crane.py",
+    "core/gear_slings.py",
+    "core/lifting_shapes.py"
    ],
    "kind": "derived"
   },
@@ -20488,6 +20490,7 @@
    "files": [
     "blender/anim_bars.py",
     "blender/models_listing.py",
+    "blender/open_check_run.py",
     "blender/sea_settings.py",
     "core/compat.py",
     "core/compat_fields.py"
@@ -21480,6 +21483,7 @@
     "blender/lamps_bench.py",
     "blender/lifting_around.py",
     "blender/lifting_deck.py",
+    "blender/lifting_ship_rows.py",
     "blender/lock.py",
     "blender/models_listing.py",
     "blender/place.py",
@@ -22096,6 +22100,7 @@
   "fr_max": {
    "files": [
     "blender/bg_workshop.py",
+    "blender/lifting_ship_rows.py",
     "blender/ship.py",
     "blender/surroundings.py",
     "blender/vessel_motion.py",
@@ -22195,6 +22200,7 @@
   "fr_min": {
    "files": [
     "blender/bg_workshop.py",
+    "blender/lifting_ship_rows.py",
     "blender/ship.py",
     "blender/surroundings.py",
     "blender/vessel_motion.py",
@@ -24597,6 +24603,7 @@
   },
   "fr_toolpath": {
    "files": [
+    "blender/gcode.py",
     "blender/toolpath.py"
    ],
    "kind": "derived"
@@ -24755,6 +24762,12 @@
     "blender/trails.py"
    ],
    "kind": "derived"
+  },
+  "fr_train": {
+   "files": [
+    "blender/vehicle_rail.py"
+   ],
+   "kind": "choice"
   },
   "fr_transporter_home": {
    "files": [
@@ -25101,6 +25114,13 @@
   "fr_v_at": {
    "files": [
     "blender/vehicle_pieces.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_v_count": {
+   "files": [
+    "blender/ops_train_page.py",
+    "blender/ui_truck_page.py"
    ],
    "kind": "derived"
   },

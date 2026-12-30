@@ -141,7 +141,7 @@ def turn_into(scene, root, sp: dict, ground=None, last: bool = True) -> dict:
         root.name = SP.title(out)
     if shift:
         root.matrix_world = root.matrix_world @ Matrix.Translation((shift, 0, 0))
-    if was_on:
+    if was_on and k1.group != "rail":                                     # (a rail vehicle stands on its track, whatever lies under that)
         stand_again(root, ground)
     return out
 
@@ -336,6 +336,10 @@ def _ways(scene, a: dict) -> dict:
     if a["way"] == "BAYS":
         p, q = a["line"]
         return {"bays": M.bays_beside(p, q, a["bay"], a["angle"], a["other_side"], a["deep"])}
+    if a["way"] in M.RAILS:
+        from ..core.vehicles import rail_stand
+        from . import rails
+        return {"tracks": rail_stand.beside(*a["line"], a["tracks"], a["apart"], a["other_side"]) if a["way"] == "YARD" else rail_stand.sidings(rails.worked(scene))}
     got = quay_place(scene)
     if got is None:
         return {"bays": []}
@@ -348,6 +352,14 @@ def why_not(scene, way: str) -> str:
     """Why vehicles cannot stand like this in this scene ("" = they can)."""
     if way == "ROAD" and not roads(scene):
         return "There is no road yet: draw one in the Outdoor tab of the Surroundings maker"
+    if way == "TRACKS":
+        from ..core.vehicles import rail_stand
+        from . import rails
+        w = rails.worked(scene)
+        if w is None:
+            return "There is no railway track in this project yet"
+        if not rail_stand.sidings(w):
+            return "No track here is for standing wagons: that takes a yard, a side track, a port or a works track"
     if way == "QUAY" and quay_place(scene) is None:
         return "There is no quay: pick Background 'Quay' with the look Real"
     return ""
@@ -405,7 +417,7 @@ def make(scene, a: dict, sid: str = "", progress=None, planned: dict | None = No
     if not sid:
         sid = next(f"v{i}" for i in range(1, 10000) if f"v{i}" not in all_sets)
     done, new, blocked = [], [], 0
-    z0 = a["z"] if a["way"] in ("QUEUE", "BAYS") else None
+    z0 = a["z"] if a["way"] in ("QUEUE", "BAYS", "YARD") else None
     with B.apart(scene, sid):
         for n, p in enumerate(puts):
             if progress is not None:
@@ -414,7 +426,11 @@ def make(scene, a: dict, sid: str = "", progress=None, planned: dict | None = No
             if a["way"] in ("BAYS", "QUAY") and not _free(ground, p, z):
                 blocked += 1
                 continue
-            root = put(scene, p.spec, p.x, p.y, p.heading, z, ground, lights=False)
+            if p.frame is not None:                                      # wagons: on the rails, or level at the height of the click
+                root = B.add(scene, p.spec, lights=False)
+                root.matrix_world = Matrix.Translation((0.0, 0.0, z0 or 0.0)) @ Matrix(p.frame.tolist())
+            else:
+                root = put(scene, p.spec, p.x, p.y, p.heading, z, ground, lights=False)
             root[BY] = json.dumps([sid, p.i, _mark(root)])
             done.append(p.i)
             new.append(root)
@@ -471,8 +487,10 @@ def remove_set(scene, sid: str) -> int:
 
 
 def set_state(scene, roots, state: str) -> None:
+    from . import vehicle_rail
     for r in roots:
         B.set_state(r, state)
+    vehicle_rail.light_again(scene, roots)
 
 
 # ---------------------------------------------------------------------------

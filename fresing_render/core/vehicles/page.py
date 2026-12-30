@@ -9,7 +9,7 @@ from __future__ import annotations
 import math
 
 from .. import ral
-from . import combination as combo, paint, spec, spots, truck_uses
+from . import combination as combo, paint, spec, spots, train_row, train_uses, truck_uses
 
 ALL = "*"                          # in ``touched``: the whole vehicle, not single choices
 SCHEME_WORDS = {                    # what each colour of a scheme is on the vehicle (``paint.numbers``)
@@ -97,8 +97,17 @@ def size_words(sp: dict) -> str:
     return f"{z.length:.2f} m long, {z.width:.2f} m wide, {z.height:.2f} m high"
 
 
+def types() -> list:
+    """The types with something to pick, in the page's order: those of ``many.groups`` and the trains, which no street or car park draws."""
+    return [g for g in spec.GROUPS if (train_row.picks() if g == "rail" else spec.kinds(g, offered=True))]
+
+
 def first(group: str) -> dict:
     """What the page starts with when a type is picked: its most common design, in the colour of its picture."""
+    if group == "rail":
+        if not train_row.picks():
+            raise ValueError("There are no trains to choose yet")
+        return (train_uses.ready() or [("", "", train_row.made(train_row.item(train_row.picks()[0][0])))])[0][2]
     k = max(spec.kinds(group, offered=True), key=lambda k: spec.designs_of(k.id)[0].weight * (k.weight or 1e-3), default=None)
     if k is None:
         raise ValueError(f"There are no {spec.GROUPS[group].lower()} to choose yet")
@@ -120,7 +129,9 @@ def designs(group: str, also: str = "") -> list:
 
 
 def has_uses(group: str) -> bool:
-    """Is there a table of what these vehicles are for (``truck_uses``)?"""
+    """Is there a table of what these vehicles are for (``truck_uses``, ``train_uses``)?"""
+    if group == "rail":
+        return True
     return any(spec.get(k) is not None and spec.get(k).group == group for k in truck_uses.kinds_built())
 
 
@@ -290,6 +301,7 @@ class Page:
         self.past: list = []                       # up to ``BACK`` steps: (whole, at, locks, touched, own)
         self._step = ""
         self._why: dict = {}                       # (why a choice does not fit, asked at every redraw)
+        self.alike = True                          # a train: what is chosen goes to every one of the same sort
 
     @property
     def sp(self) -> dict:
@@ -297,6 +309,9 @@ class Page:
 
     @sp.setter
     def sp(self, new: dict) -> None:
+        if self.train:
+            self.whole = train_row.put_in(self.whole, self.at, new, self.alike)[0]
+            return
         r = combo.row(self.whole)
         self.whole = combo.settled(combo.nest([*r[:self.at], *combo.row(new)]))
 
@@ -314,6 +329,11 @@ class Page:
     @property
     def group(self) -> str:
         return spec.get(self.sp["kind"]).group
+
+    @property
+    def train(self) -> bool:
+        """Is it a train (task 0905g), or one vehicle of one? Several placed ones that are changed at once are not."""
+        return train_row.is_rail(self.whole)
 
     @property
     def lead(self) -> str:
@@ -352,6 +372,63 @@ class Page:
         if self.one:
             return "Several vehicles are changed at once: each stays single"
         return "" if not combo.pulls(self.whole) else combo.room(self.whole)
+
+    def _train_is(self, whole: dict, at: int, said=()) -> None:
+        self._mark()
+        self.whole, self.said, self.touched = whole, list(said), {ALL: True}
+        self.at = min(max(0, at), len(self.row) - 1)
+
+    def couple(self, what: str, n: int = 1) -> bool:
+        """``n`` of this pick (``train_row.picks``) behind the line that is chosen. False: ``said`` says why it does not go there."""
+        if self.one:
+            self.said = [self.may_hang()]
+            return False
+        try:
+            new, at = train_row.add(self.whole, what, self.at, n)
+        except ValueError as exc:
+            self.said = [str(exc)]
+            return False
+        self._train_is(new, at)
+        return True
+
+    def does_not_couple(self, what: str) -> str:
+        """The sentence beside a pick that does not go behind the chosen line."""
+        k = ("couple", what)
+        if self._why.get("of") != (id(self.whole), self.at):
+            self._why = {"of": (id(self.whole), self.at), "whole": self.whole}
+        if k not in self._why:
+            try:
+                train_row.add(self.whole, what, self.at)
+                self._why[k] = ""
+            except ValueError as exc:
+                self._why[k] = str(exc)
+        return self._why[k]
+
+    def seen(self) -> dict:
+        """What the large picture shows: all of it; of a long train the chosen vehicle and its neighbours."""
+        return train_row.window(self.whole, self.at) if self.train else self.whole
+
+    def uncouple(self, at: int) -> None:
+        """This line of the train goes."""
+        new = train_row.take(self.whole, at, True)
+        if new is not self.whole:
+            self._train_is(new, self.at if self.at < at else at - 1 if at else 0)
+
+    def turn(self, at: int) -> None:
+        """This one the other way round: a train in one piece whole, else the vehicle ``at``."""
+        new = train_row.turn(self.whole, at)
+        bad = train_row._new_faults(new, self.whole)
+        if bad:
+            self.said = [bad[0]]
+            return
+        self._train_is(new, at)
+
+    def count(self, at: int, n: int) -> None:
+        """So many in this line, or a train in one piece with so many cars."""
+        new = train_row.count(self.whole, at, n)
+        a = next(a for a, b in train_row.groups(self.whole) if a <= at < b)
+        if new != self.whole:
+            self._train_is(new, a)
 
     def hang(self, at: int, trailer: dict) -> bool:
         """This trailer at that place of the row: in the place of another, or behind the last one."""
@@ -402,7 +479,12 @@ class Page:
             self._why = {"of": (id(self.whole), self.at), "whole": self.whole}      # (kept: its number stays its own)
         if k not in self._why:
             why = spec.why_not(self.sp, name, option)
-            if not why and self.at:
+            if not why and self.train and not self.one:
+                try:
+                    train_row.put_in(self.whole, self.at, spec.change(self.sp, **{name: option}), self.alike)
+                except ValueError as exc:
+                    why = str(exc)
+            elif not why and self.at:
                 try:
                     why = combo.why_not(self.whole, self.at, spec.change(self.sp, **{name: option}))
                 except ValueError as exc:
@@ -422,6 +504,15 @@ class Page:
     def _put_in(self, new: dict, said=(), step: str = "") -> bool:
         """The one that is changed becomes ``new``; what is in front of it gives way, or it is refused and all is as it was."""
         said = list(said)
+        if self.train:
+            try:
+                whole, more = train_row.put_in(self.whole, self.at, new, self.alike and not self.one)
+            except ValueError as exc:
+                self.said = [str(exc)]
+                return False
+            self._mark(step)
+            self.whole, self.said = whole, [*more, *said]
+            return True
         if self.at:
             try:
                 whole, more = combo.put_in(self.whole, self.at, new)
@@ -448,8 +539,12 @@ class Page:
             return
         self._mark()
         self.whole, self.at, self.said, self.touched, self.own = new, 0, [], {ALL: True}, ""
+        self.use = self.place = ""                                       # (each type has uses of its own)
 
     def pick_design(self, design_id: str) -> None:
+        if self.train and train_row.is_pick(design_id):
+            self._pick_rail(design_id)
+            return
         d = spec.design(design_id)
         if d is None or d.id == self.sp["design"]:
             return
@@ -473,6 +568,16 @@ class Page:
                     said = [*said, *more]
                 self._put_in(new, said)
         self.touched, self.own = {ALL: True}, ""
+
+    def _pick_rail(self, what: str) -> None:
+        """In the place of the line that is chosen; a train of one line becomes this."""
+        try:
+            new, at = (train_row.made(train_row.item(what)), 0) if self.one else train_row.swap(self.whole, self.at, what)
+        except ValueError as exc:
+            self.said = [str(exc)]
+            return
+        self._train_is(new, at)
+        self.own = ""
 
     def put(self, sp: dict, own: str = "") -> bool:
         """A whole vehicle: one of the user's own, or a ready one. Its lamps stay as they are chosen here. A trailer comes in the place of the trailer that is changed."""
@@ -506,8 +611,7 @@ class Page:
             new = {**new, "paint": {k: v for k, v in new["paint"].items() if k != "on"}}
         if "state" in choices:                                           # (one set of lamps for the row)
             self._mark(step)
-            r = [{**q, "state": new["state"]} for q in self.row]
-            self.whole, self.said = combo.nest(r), []
+            self.whole, self.said = combo.mapped(self.whole, lambda q: {**q, "state": new["state"]}), []
         elif not self._put_in(new, [*more, *said], step):
             return False
         self.touched.update({n: self.sp.get(n) for n in choices})
@@ -665,6 +769,8 @@ class Page:
     def random(self, seed: int, heading: str = "", mine=(), all_: bool = False) -> None:
         """Another one at random, but for what is locked. ``heading``: only this group. ``mine``: the user's own vehicles, for ``self.mine``. ``all_``: every
         vehicle of the row; else the one that is changed, and the others stay."""
+        if self.train and not heading and not self.one:
+            return self._random_train(seed, mine)
         if all_ and len(self.row) > 1:
             return self._random_row(seed, mine)
         if self.held(self.at):
@@ -673,15 +779,21 @@ class Page:
         if heading:
             for k in range(8):                                           # (a press that changes nothing would look broken)
                 got = {**another_group(sp, heading, seed + 7919 * k, self.locks), "state": state}
-                if got != sp and not (self.at and combo.why_not(self.whole, self.at, got)):
+                if got != sp and not (self.at and not self.train and combo.why_not(self.whole, self.at, got)):
                     new = got
                     break
             if new is None:
                 self.said = ["Nothing else fits here now: unlock something, or change it by hand"]
                 return
+            ids, was = self.ids_of(heading), self.whole
+            try:
+                self.sp = new
+            except ValueError as exc:                                    # (a train would not hold together any more)
+                self.said = [str(exc)]
+                return
+            now, self.whole = self.whole, was
             self._mark()
-            ids = self.ids_of(heading)
-            self.sp = new
+            self.whole = now
             self.touched.update({n: new.get(n) for n in ids | set(new) if new.get(n) != sp.get(n) and n not in ("made", "seed", "trailer")})
             self.said = []
             return
@@ -690,6 +802,18 @@ class Page:
         self.touched, self.own = {ALL: True}, ""                         # another vehicle: "Save over" would write it over the one before
         self.whole, self.said = whole, []
         self.at = min(at, len(self.row) - 1)
+
+    def _random_train(self, seed: int, mine) -> None:
+        """Another train, by what it is for."""
+        new = None
+        if self.mine == "ONLY" or self.mine == "HALF" and spec.draw(seed, "half mine") < .5:
+            new = another_of(mine, self.whole, seed, {"group"})
+            if new is None and self.mine == "ONLY":
+                raise ValueError("None of your own vehicles is a train: save one first with Save as mine…")
+        state = self.whole.get("state", "AUTO")
+        new = new or train_uses.random_train(seed, self.use if train_uses.use(self.use) else "")
+        self._train_is(combo.mapped(new, lambda q: {**q, "state": state}), 0)
+        self.own = ""
 
     def _random_row(self, seed: int, mine) -> None:
         if all(self.held(i) for i in range(len(self.row))):

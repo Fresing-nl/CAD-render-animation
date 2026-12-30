@@ -369,6 +369,15 @@ class TrainFrame(Frame):
         from .train_space import Layout
         return Layout(sp)
 
+    def layout(self, sp):
+        return super().layout({k: v for k, v in sp.items() if k != "train"} if "train" in sp else sp)       # (its own: the others of its train change nothing on it)
+
+    def problems(self, sp) -> list:
+        if "train" in sp:                                                                 # the whole train of the page, task 0905g
+            from . import train_row
+            return train_row.faults(sp)
+        return super().problems(sp)
+
     def faults(self, sp) -> list:
         return list(self.layout(sp).clashes)
 

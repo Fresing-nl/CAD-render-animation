@@ -5,7 +5,7 @@ drives in. The same seed gives the same vehicles on the same places; every place
 ones as they were. How high the ground is there, and how it leans, is for ``blender/ops_vehicles.py``.
 
 **The ways:** ``ROAD`` – along lanes, by the metres between two vehicles; ``QUEUE`` – nose to tail back from a gate; ``BAYS`` – in parking
-bays beside a line. A quay is a set of ready bays (``quay_rows``). Heavy vehicles take the outer lane of a road that has more than one.
+bays beside a line; ``YARD`` / ``TRACKS`` – cuts of wagons in rows, on the scene's own tracks. A quay is a set of ready bays (``quay_rows``). Heavy vehicles take the outer lane of a road that has more than one.
 """
 from __future__ import annotations
 
@@ -18,7 +18,8 @@ import numpy as np
 
 from . import paint, spec, truck_uses
 
-WAYS = {"ROAD": "Along a road", "QUEUE": "Queue at a gate", "BAYS": "In parking bays", "QUAY": "On the quay"}
+WAYS = {"ROAD": "Along a road", "QUEUE": "Queue at a gate", "BAYS": "In parking bays", "QUAY": "On the quay", "YARD": "Wagons in rows", "TRACKS": "Wagons on the tracks"}
+RAILS = ("YARD", "TRACKS")         # task 0905g: standing wagons (``rail_stand.py``)
 MOST = 500
 HEAVY = ("truck", "trailer", "machine")
 ROOM = .25                         # m between two vehicles beside each other at the least
@@ -27,7 +28,8 @@ FEW = 4                            # bodies of one type of van among many: each 
 LOOKS = 120                        # different vehicles one wish draws from: 500 each of its own shape take a minute to place and two to shuffle
 # metres; ``only``: the groups of vehicles, () = all there are but loose trailers
 DEFAULTS = {"way": "ROAD", "seed": 1, "number": 10, "gap": 40.0, "filled": .8, "bay": 3.5, "angle": 90.0, "other_side": False,
-            "only": (), "design": "", "scheme": "", "colour": "", "kit": "", "dirt": None, "line": (), "z": 0.0, "deep": 18.0, "road": ""}
+            "only": (), "design": "", "scheme": "", "colour": "", "kit": "", "dirt": None, "line": (), "z": 0.0, "deep": 18.0, "road": "",
+            "tracks": 4, "apart": 4.5, "wagons": "goods"}
 PARKED, DRIVING, WAITING = "OFF", "DRIVING", "BRAKING"
 
 
@@ -38,6 +40,7 @@ class Put:
     x: float
     y: float
     heading: float
+    frame: object = None            # its whole place, 4 x 4: on rails; None = on the ground there
 
 
 @dataclass(frozen=True)
@@ -144,11 +147,14 @@ def draw(a: dict, i: int, state: str, fits=None, only=None):
 
 def state_of(a: dict) -> str:
     """Their lamps, by how they stand."""
-    return PARKED if a["way"] in ("BAYS", "QUAY") else WAITING if a["way"] == "QUEUE" or a["gap"] <= 4 else DRIVING
+    return PARKED if a["way"] in ("BAYS", "QUAY", *RAILS) else WAITING if a["way"] == "QUEUE" or a["gap"] <= 4 else DRIVING
 
 
 def nothing(a: dict) -> str:
     """Why no vehicle can be drawn with these wishes ("" = it can)."""
+    if a["way"] in RAILS:
+        from . import train_uses
+        return "" if train_uses.CUTS.get(a["wagons"]) and train_uses.table(train_uses.CUTS[a["wagons"]][1]) else "There are no such wagons yet"
     try:
         draw(a, 0, PARKED)
     except ValueError:
@@ -307,7 +313,7 @@ def clear(puts: list, busy=()) -> tuple:
     kept, have = [], [np.asarray(b, float) for b in busy]
     box = [(b.min(0), b.max(0)) for b in have]
     for p in puts:
-        A = outline(p.x, p.y, p.heading, spec.design_of(p.spec).size(p.spec), .05)
+        A = outline(p.x, p.y, p.heading, spec.design_of(p.spec).size(p.spec), .05 if p.frame is None else -.3)      # (coupled wagons touch, in a bend their corners meet)
         lo, hi = A.min(0), A.max(0)
         if any((lo < h).all() and (hi > l).all() and touch(A, B) for (l, h), B in zip(box, have)):
             continue
@@ -318,7 +324,8 @@ def clear(puts: list, busy=()) -> tuple:
 
 
 def plan(a: dict, ways: dict, busy=(), skip=()) -> tuple:
-    """(puts, what there is to say). ``ways``: {"lanes": …} for ROAD, {"line": …} for QUEUE, {"bays": …} for BAYS and QUAY. ``skip``: places
+    """(puts, what there is to say). ``ways``: {"lanes": …} for ROAD, {"line": …} for QUEUE, {"bays": …} for BAYS and QUAY,
+    {"tracks": lines of ``rail_stand``} for wagons. ``skip``: places
     that stay as they are."""
     why = nothing(a)
     if why:
@@ -327,6 +334,9 @@ def plan(a: dict, ways: dict, busy=(), skip=()) -> tuple:
         got, words = road(a, ways.get("lanes") or [])
     elif a["way"] == "QUEUE":
         got, words = queue(a, ways["line"])
+    elif a["way"] in RAILS:
+        from . import rail_stand
+        got, words = rail_stand.wagons(a, ways.get("tracks") or [])
     else:
         got, words = bays(a, ways.get("bays") or [])
     kept, gone = clear([p for p in got if p.i not in skip], busy)

@@ -14,7 +14,7 @@ from bpy.props import BoolProperty, EnumProperty, FloatProperty, FloatVectorProp
 
 from ..core import ral
 from ..core import vehicles as core
-from ..core.vehicles import combination as C, many as M, page as PG, paint, spec as SP
+from ..core.vehicles import combination as C, many as M, page as PG, paint, spec as SP, train_uses as TU
 from ..core.words import plural
 from . import vehicle_ahead, vehicle_pictures as VP, vehicle_sets as S, vehicles as B
 from .ops_parts import _quiet_scene, wait_cursor
@@ -69,7 +69,7 @@ def ready() -> None:
                 VP.logo(str(q["paint"]["kit"]), paint.name_colour(q))
         for k in {pt.get("kit"), *([k.name for k in kits()] if (PAGE.get("show") or {}).get("what") == "logo" else ())} - {None, ""}:
             VP.logo(str(k), paint.name_colour(p.sp))
-        VP.ask(p.whole, live=True)
+        VP.ask(p.seen(), live=True)
         VP.warm(p.whole)
     from . import ops_setup
     ops_setup.redraw_all()
@@ -238,7 +238,7 @@ def open_page(roots=(), group: str = "") -> PG.Page:
         else:
             PAGE["page"], PAGE["placed"] = PG.Page(sp, [r.name for r in roots]), []
     else:
-        there = M.groups()
+        there = PG.types()
         if not there:
             raise ValueError("There are no vehicles to choose yet")
         old = page()
@@ -379,7 +379,7 @@ def _train_changed(op, context, names: list, whole: dict) -> set:
         undo_step("Change vehicle")
         op.report({"WARNING"} if said else {"INFO"}, f"{plural(n, 'vehicle')} changed" + (f". {said[0]}" if said else ""))
         return {"FINISHED"}
-    return vehicle_ahead.when_ready(op, context, [q for q, _dx in C.apart(whole)], now, plural(len(C.row(whole)), "vehicle"), parts=True)
+    return vehicle_ahead.when_ready(op, context, [q for q, _dx in C.apart(whole)], now, plural(len(C.row(whole)), "vehicle"), parts=not C.TR.is_rail(whole))
 
 
 class FRESING_OT_veh_pick(_Page, bpy.types.Operator):
@@ -394,7 +394,10 @@ class FRESING_OT_veh_pick(_Page, bpy.types.Operator):
     def description(cls, context, properties):
         if properties.group:
             g = SP.GROUPS.get(properties.group, "")
-            return f"Shows a picture of every design of {g.lower()}" if properties.group in M.groups() else f"{g}: there are none to choose yet"
+            return f"Shows a picture of every design of {g.lower()}" if properties.group in PG.types() else f"{g}: there are none to choose yet"
+        if page() is not None and page().train:
+            got = next((q for q in C.TR.picks() if q[0] == properties.design), None)
+            return f"{got[1]}. It takes the place of the line that is chosen; {got[2][:1].lower() + got[2][1:]}" if got else cls.__doc__
         d = SP.design(properties.design)
         return f"{d.title}. {d.about or 'Then set its colour and what is on it below'}" if d else cls.__doc__
 
@@ -622,6 +625,9 @@ class _Selected(_Base):
 def _another(sp: dict, locks, several: bool) -> dict:
     """One at random in its place; of several, vans take the few bodies that ``many`` has (each new one takes a while)."""
     seed, p = _new_seed(), page()
+    if C.TR.is_rail(sp):                                                 # (the same kind of vehicle in another look)
+        from ..core.vehicles import train_uses
+        return {**train_uses.dress([{"v": C.TR.bare(sp), "turned": False, "set": 0}], seed)[0]["v"], "state": sp.get("state", "AUTO")}
     if p is not None and (p.mine == "ONLY" or p.mine == "HALF" and seed % 2):
         from . import ops_truck_page
         new = PG.another_of(ops_truck_page.specs(), sp, seed, locks)
@@ -643,6 +649,13 @@ class FRESING_OT_veh_another(_Selected, bpy.types.Operator):
         locks = page().locks if page() is not None else {"group"}
         jobs, words = [], []
         rows = selected(context)
+        from . import vehicle_rail as VR
+        if rows and VR.mark(rows[0]) is not None:                        # a train: another whole one
+            whole, _at, names = VR.read(context.scene, rows[0])
+            if len(names) > 1:
+                from ..core.vehicles import train_uses
+                p = page()
+                return _train_changed(self, context, names, train_uses.random_train(_new_seed(), p.use if p is not None and p.train and train_uses.use(p.use) else ""))
         for r in rows:
             sp = B.spec(r)
             if SP.design_of(sp) is None:
@@ -759,11 +772,13 @@ def _way_items(_self, _context):
     return [("ROAD", "Along a road", "On the lanes of the terrain's roads, driving the right way; heavy vehicles keep to the outer lane"),
             ("QUEUE", "Queue at a gate", "Nose to tail, back from the place you click; on a road the queue follows its lane"),
             ("BAYS", "In parking bays", "Beside a line you draw with two clicks; lamps off"),
-            ("QUAY", "On the quay", "Parked along the back of the real quay; lamps off")]
+            ("QUAY", "On the quay", "Parked along the back of the real quay; lamps off"),
+            ("YARD", "Wagons in rows", "Railway wagons standing coupled in rows beside each other, along a line you draw with two clicks"),
+            ("TRACKS", "Wagons on the tracks", "Railway wagons left on the yard, side, port and works tracks of this project")]
 
 
 class FRESING_OT_veh_many(_Base, bpy.types.Operator):
-    """Puts many vehicles in the scene at once: along a road, as a queue at a gate, in parking bays or on the quay. Each one is its own: click it
+    """Puts many vehicles in the scene at once: along a road, as a queue at a gate, in parking bays, on the quay, or wagons in a yard. Each one is its own: click it
     later to change, move or remove it"""
     bl_idname = "fresing.veh_many"
     bl_label = "Many at once…"
@@ -788,6 +803,10 @@ class FRESING_OT_veh_many(_Base, bpy.types.Operator):
     other_side: BoolProperty(name="On the other side of the line", default=False, description="The bays lie on the right of the line instead of on its left")
     only: EnumProperty(name="Types", options={"ENUM_FLAG"}, items=[(g, t, f"{t} may be among them", "NONE", 1 << i) for i, (g, t) in enumerate(SP.GROUPS.items())],
                        default={"van", "truck", "car"}, description="Which types of vehicles are among them")
+    tracks: IntProperty(name="Rows", default=4, min=1, max=60, description="How many rows of wagons lie beside each other")
+    apart: FloatProperty(name="From row to row", default=4.5, min=3.6, max=20.0, subtype="DISTANCE", unit="LENGTH",
+                         description="From the middle of one row to the middle of the next. Tracks of a yard lie about 4.5 m apart")
+    wagons: EnumProperty(name="Wagons", items=[(k, v[0], f"{v[0]} stand there, in short cuts") for k, v in TU.CUTS.items()], default="goods", description="Which wagons stand there")
     paint: EnumProperty(name="Colours", items=[("ANY", "As on the road", "Colours as they are seen on the road, mostly white"),
                                                ("WHITE", "All white", "Every vehicle is plain white"),
                                                ("ONE", "One colour", "Every vehicle has the same colour"),
@@ -805,6 +824,7 @@ class FRESING_OT_veh_many(_Base, bpy.types.Operator):
             self.way, self.gap, self.number, self.filled, self.bay = a["way"], a["gap"], a["number"], 100 * a["filled"], a["bay"]
             self.deep, self.angle, self.other_side, self.seed = a["deep"], a["angle"], a["other_side"], a["seed"]
             self.only = set(a["only"])
+            self.tracks, self.apart, self.wagons = a["tracks"], a["apart"], a["wagons"]
             self.paint = "KIT" if a["kit"] else "ONE" if a["colour"] else "WHITE" if a["scheme"] == "white" else "ANY"
             self.colour = a["colour"] or self.colour
             self.kit = a["kit"][0] if a["kit"] else self.kit
@@ -829,6 +849,8 @@ class FRESING_OT_veh_many(_Base, bpy.types.Operator):
         ui_vehicles.draw_many(self, context)
 
     def wishes(self) -> dict:
+        if self.way in M.RAILS:
+            return M.ask(way=self.way, seed=self.seed, filled=round(self.filled / 100, 3), other_side=self.other_side, tracks=self.tracks, apart=round(self.apart, 2), wagons=self.wagons)
         kit = next((k for k in kits() if k.name == self.kit), None) if self.paint == "KIT" else None
         colour = PG.colour_of(self.colour) if self.paint == "ONE" else ""
         if self.paint == "ONE" and not colour:
@@ -850,7 +872,7 @@ class FRESING_OT_veh_many(_Base, bpy.types.Operator):
             self.report({"ERROR"}, why)
             return {"CANCELLED"}
         old = S.wishes(context.scene, self.sid) if self.sid else None
-        if a["way"] in ("QUEUE", "BAYS"):
+        if a["way"] in ("QUEUE", "BAYS", "YARD"):
             if old is None or old["way"] != a["way"] or not old["line"]:
                 from . import vehicle_hold
                 PAGE["ask"], PAGE["ask_sid"] = a, self.sid
@@ -1034,13 +1056,15 @@ def register() -> None:
                                                     description="Type a RAL number, such as 5010, or a colour as #1A2B3C"))
 
 
-    from . import ops_truck_page
+    from . import ops_train_page, ops_truck_page
     ops_truck_page.register()
+    ops_train_page.register()
 
 
 def unregister() -> None:
-    from . import ops_truck_page
+    from . import ops_train_page, ops_truck_page
     ops_truck_page.unregister()
+    ops_train_page.unregister()
     PAGE["page"], PAGE["show"] = None, None
     for name in ("fr_v_dirt", "fr_v_name", *(f"fr_v_{w}{e}" for w in COLOURS for e in ("", "_ral")), *NUMBERS):
         try:

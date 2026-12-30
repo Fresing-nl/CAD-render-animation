@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import textwrap
 
-from ..core.vehicles import combination as C, own as OW, page as PG, paint, spec as SP, truck_uses
+from ..core.vehicles import combination as C, own as OW, page as PG, paint, spec as SP, train_row as TR, train_uses, truck_uses
 from . import ops_truck_page as T, ops_vehicles as O, vehicle_pictures as VP
 from .ui import fold, wrap
 from .ui_vehicles import _menu, _short, draw_types, field_row, lock_button
@@ -25,7 +25,9 @@ def draw_page(op, context) -> None:
     O.declare_numbers(p.sp)
     width = context.region.width / max(.5, context.preferences.system.ui_scale)
     draw_types(layout)
-    if C.pulls(p.whole) and not p.one:
+    if p.train and not p.one:
+        draw_train(layout, p, width)
+    elif C.pulls(p.whole) and not p.one:
         draw_row(layout, p, width)
     layout.separator(factor=.4)
     if width > 820:
@@ -91,12 +93,81 @@ def draw_row(layout, p, width: float) -> None:
     col.label(text=f"{a}. {b}" if b else a)
 
 
+# --------------------------------------------------------------------------------------------- a train (task 0905g)
+LINES = 6                                  # lines of its list at once: the box is as high for one vehicle as for sixty
+
+
+def lines_from(p, groups: list) -> int:
+    """The first line that is shown: where it was, unless the chosen one would be out of sight."""
+    now = next(i for i, (a, b) in enumerate(groups) if a <= p.at < b)
+    at = min(max(O.PAGE.get("lines", 0), now - LINES + 1), now)
+    O.PAGE["lines"] = at = max(0, min(at, len(groups) - LINES))
+    return at
+
+
+def draw_train(layout, p, width: float) -> None:
+    """What the train is made of, front to rear, a line for each sort; buttons for the chosen line; all of it in words."""
+    groups, box = TR.groups(p.whole), layout.box()
+    at = lines_from(p, groups)
+    col = box.column(align=True)
+    head = col.row(align=True)
+    head.label(text=f"The train, front first{f': lines {at + 1} to {min(len(groups), at + LINES)} of {len(groups)}' if len(groups) > LINES else ''}")
+    step = head.row(align=True)
+    step.enabled = len(groups) > LINES
+    for icon, to in (("TRIA_UP", max(0, at - LINES)), ("TRIA_DOWN", min(len(groups) - 1, at + 2 * LINES - 1))):
+        step.operator("fresing.veh_row", text="", icon=icon).at = groups[to][0]
+    chars = max(20, int(width / 8.0))
+    for i in range(at, at + LINES):
+        r = col.row(align=True)
+        if i >= len(groups):                                              # (its place is always there)
+            r.label(text="")
+            continue
+        a, b = groups[i]
+        here = a <= p.at < b
+        r.operator("fresing.veh_row", text=TR.name_of(p.whole, a, b)[:chars], depress=here).at = a
+        r.operator("fresing.veh_turn", text="", icon="ARROW_LEFTRIGHT", depress=TR.cars(p.whole)[a]["turned"]).at = a
+        x = r.row(align=True)
+        x.enabled = len(groups) > 1
+        x.operator("fresing.veh_uncouple", text="", icon="X").at = a
+    a, b = next(g for g in groups if g[0] <= p.at < g[1])
+    s = col.split(factor=.5, align=True)
+    r = s.row(align=True)
+    got = TR.lengths(p.whole, p.at)
+    if got:
+        r.label(text="Cars")
+        for n in got:
+            r.operator("fresing.veh_cars", text=str(n), depress=n == b - a).n = n
+    else:
+        one = TR.cars(p.whole)[a]
+        r.enabled = not one["set"] or one["v"]["kind"] == "rail_wagon"
+        from bpy import context
+        r.prop(context.window_manager, "fr_v_count")
+    r = s.row(align=True)
+    show = T.shown()
+    r.operator("fresing.veh_show", text="Add behind it…", icon="ADD", depress=show["what"] == "couple").what = "couple"
+    s = col.split(factor=.5, align=True)
+    r = s.row(align=True)
+    r.operator("fresing.veh_alike", text="Change all alike", depress=p.alike).on = True
+    r.operator("fresing.veh_alike", text="Only this one", depress=not p.alike).on = False
+    r = s.row(align=True)
+    r.enabled = not p.alike
+    for icon, to in (("TRIA_LEFT", p.at - 1), ("TRIA_RIGHT", p.at + 1)):
+        q = r.row(align=True)
+        q.enabled = 0 <= to < len(p.row)
+        q.operator("fresing.veh_row", text="", icon=icon).at = max(0, to)
+    r.label(text=f"number {p.at + 1} of {len(p.row)}")
+    heavy = TR.pulls(p.whole)
+    lines = textwrap.wrap(TR.said(p.whole), max(40, int(width / 6.6)))[:2]
+    col.label(text=lines[0])
+    col.label(text=heavy or (lines[1] if len(lines) > 1 else ""), icon="ERROR" if heavy else "NONE")
+
+
 # --------------------------------------------------------------------------------------------- the vehicle as it is now
 def draw_vehicle(op, layout, p, width: float) -> None:
     sp = p.sp
     split = layout.split(factor=.64)
     pic, col = split.column(), split.column(align=True)
-    icon, of = VP.icon_id(p.whole, live=True), [q["design"] for q in p.row]
+    icon, of = VP.icon_id(p.seen(), live=True), [q["design"] for q in C.row(p.seen())]
     if icon:
         LAST.update(icon=icon, of=of)
     if LAST["icon"] and LAST["of"] == of:                      # (another design's picture beside this one's name would mislead)
@@ -104,7 +175,7 @@ def draw_vehicle(op, layout, p, width: float) -> None:
     else:
         c = pic.column()
         c.scale_y = 14.5
-        c.label(text="No picture" if VP.failed(p.whole, live=True) else "First time: drawing…", icon="IMAGE_DATA")
+        c.label(text="No picture" if VP.failed(p.seen(), live=True) else "First time: drawing…", icon="IMAGE_DATA")
     r = col.row(align=True)
     r.scale_y = 1.5
     r.operator("fresing.veh_random", icon="FILE_REFRESH").heading = ""
@@ -112,15 +183,16 @@ def draw_vehicle(op, layout, p, width: float) -> None:
     uses = PG.has_uses(p.group)
     r = col.row(align=True)
     r.enabled = uses
-    use = truck_uses.use(p.use) if p.use else None
+    use = (train_uses if p.train else truck_uses).use(p.use) if p.use else None
     r.menu("FRESING_MT_veh_uses", text=use.label if use is not None else "What is it for?")
     r = col.row(align=True)
-    r.enabled = uses
+    r.enabled = uses and not p.train
     r.menu("FRESING_MT_veh_places", text=f"Where: {truck_uses.PLACES[p.place].lower()}" if p.place in truck_uses.PLACES else "Where?")
     r = col.row(align=True)
     r.enabled = bool(T.LIST["rows"])
     r.menu("FRESING_MT_veh_mine", text=f"Random: {PG.MINE[p.mine].lower()}")
     r = col.row(align=True)
+    r.enabled = not p.train                                               # (Random keeps the type of a train, and its lines are the user's to choose)
     for name, text in (("group", "Type"), ("design", "Design")):
         r.operator("fresing.veh_lock", text=text, icon="LOCKED" if name in p.locks else "UNLOCKED", depress=name in p.locks).name = name
     col.separator()
@@ -208,7 +280,9 @@ def _cells(p, s) -> tuple:
     sp, what = p.sp, s["what"]
 
     def one(name, spec, now, press, off=False, menu=None, plain=None):
-        if spec is not None and what not in ("own", "ready"):
+        if spec is not None and TR.is_rail(spec):
+            spec = TR.window(spec, 0)                                     # (a whole goods train would be a line)
+        if spec is not None and what not in ("own", "ready", "designs", "couple"):
             spec = {**C.alone(spec), "paint": {k: v for k, v in spec["paint"].items() if k != "on"}}      # (alone: a paint for its own length)
         def draw(box, chars):
             if spec is None:
@@ -238,6 +312,19 @@ def _cells(p, s) -> tuple:
         now = p.row[at]["design"] if at < len(p.row) else ""
         return "A trailer behind it: what is grey does not fit now", \
             [one(n, q, words.get("design") == now, button("fresing.veh_hang", at=at, **words), off=bool(p.does_not_hang(at, q))) for n, q, words in R.trailers()]
+    if what in ("designs", "couple") and p.train and not p.one:
+        a, b = next(g for g in TR.groups(p.whole) if g[0] <= p.at < g[1])
+        unit = TR.cars(p.whole)[a]["set"]
+        inside = [c["v"]["design"] for c in TR.cars(p.whole)[a:b]]
+        out = []
+        for i, label, _about in TR.picks():
+            new = TR.item(i)
+            if what == "couple":
+                out.append(one(label, TR.made(new), False, button("fresing.veh_couple", what=i), off=bool(p.does_not_couple(i))))
+            else:
+                now = inside[0] == new[0]["v"]["design"] and bool(unit) == (len(new) > 1)
+                out.append(one(label, TR.made(new), now, button("fresing.veh_pick", design=i)))
+        return ("Add behind the chosen line: what is grey does not couple there" if what == "couple" else "In the place of the chosen line"), out
     if what == "designs":
         return "Designs", [one(d.title, PG.sample(d), d.id == sp["design"], button("fresing.veh_pick", design=d.id)) for d in PG.designs(p.group, sp["design"])]
     pt = sp["paint"]

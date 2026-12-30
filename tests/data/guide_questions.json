@@ -440,6 +440,8 @@
  ["save my own truck", ["own-vehicles"]],
  ["put a trailer behind my truck", ["truck-and-trailer"]],
  ["how wide a road does a truck with a trailer need", ["truck-and-trailer"]],
+ ["put a train together", ["trains"]],
+ ["wagons in a yard", ["trains", "many-vehicles"]],
  ["my logo on a truck", ["add-vehicles", "own-vehicles"]],
  ["send my truck with its logo to a colleague", ["own-vehicles"]],
  ["lift a cable from a rack with a crane", ["cable-lift"]],

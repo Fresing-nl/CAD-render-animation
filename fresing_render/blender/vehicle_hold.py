@@ -9,10 +9,10 @@ import math
 
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
-from ..core.vehicles import combination as C, many as M, picture as P, spec as SP
-from . import drive_view as V, hover, ops_vehicles as O, vehicle_ahead, vehicle_pictures as VP, vehicle_sets as S
+from ..core.vehicles import combination as C, many as M, picture as P, rail_stand as RS, spec as SP, train_row as TR
+from . import drive_view as V, hover, ops_vehicles as O, rails, vehicle_ahead, vehicle_pictures as VP, vehicle_rail as VR, vehicle_sets as S
 from .ops_parts import _Base, wait_cursor
 
 RUNNING: dict = {"hold": None}
@@ -46,6 +46,9 @@ class Hold:
 
     def __init__(self, scene, sp: dict):
         self.scene, self.sp, self.ground = scene.name, sp, S.ground_of(scene)
+        self.rail = TR.is_rail(sp)
+        self.rails = rails.worked(scene) if self.rail else None
+        self.frames, self.over = None, 0.0                                # a train: each vehicle's place, metres beyond the track's end
         self.parts = C.apart(sp)                                         # a truck and what hangs behind it: straight, in the truck's own coordinates
         self.pts = S.feet(sp)
         self.turn, self.turned = O.PAGE.get("turn", 0.0), False
@@ -72,6 +75,8 @@ class Hold:
     def aim(self, origin, direction) -> None:
         if not self.hit(origin, direction):
             return
+        if self.rail:
+            return self._aim_rail()
         x, y, z = self.at
         self.words = "Click puts it there · R turns it 15° · Esc stops"
         head = self.turn
@@ -88,7 +93,28 @@ class Hold:
         self.heading, self.place = head, (float(x), float(y))
         self.frame = S.stand(self.ground, self.pts, x, y, head, z)
 
+    def _aim_rail(self) -> None:
+        """The first vehicle hangs on the mouse, the others behind it; near a track all of them on the rails."""
+        x, y, z = self.at
+        self.heading, self.place, self.over = self.turn, (x, y), 0.0
+        got = RS.front(self.rails, self.sp, x, y, self.turn) if self.rails is not None else None
+        if got is None:
+            self.frames = VR.on_ground(self.ground, self.sp, x, y, self.turn, z)
+            self.words = "Click puts it there · R turns it 15° · Esc stops"
+        else:
+            self.frames, self.over = RS.on_track(self.rails, self.sp, *got)
+            if self.over > .05 and not self.turned:                       # it looks the way that has room for it, until R is pressed
+                other = RS.front(self.rails, self.sp, x, y, self.turn + math.pi)
+                frames, over = RS.on_track(self.rails, self.sp, *other)
+                if over < self.over:
+                    self.frames, self.over, self.heading = frames, over, self.turn + math.pi
+            self.words = "On the rails · Click puts it there · R turns it round · Esc stops" if self.over <= .05 else \
+                f"The tracks end {self.over:.0f} m too early for this train: move further on, or make it shorter · Esc stops"
+        self.frame = Matrix(self.frames[0].tolist())
+
     def rotate(self, degrees: float) -> None:
+        if self.rail and self.rails is not None and self.at is not None and RS.front(self.rails, self.sp, *self.at[:2], 0.0) is not None:
+            self.turn, degrees, self.turned = self.heading, 180.0, True
         if not self.turned and self.frame is not None:
             self.turn = self.heading
         self.turned = True
@@ -100,6 +126,9 @@ class Hold:
         from ..core.vehicles import paint
         row = [{**q, "seed": O._new_seed()} for q in C.row(self.sp)]     # another number plate, another flash
         row = [{**q, "plate": paint.plate_text(q["seed"])} if SP.get(q["kind"]).plates else q for q in row]
+        if self.rail:
+            seeds = iter([q["seed"] for q in row])
+            return C.mapped(self.sp, lambda q: {**q, "seed": next(seeds)}), *self.place, self.heading, self.at[2]
         return C.nest(row), *self.place, self.heading, self.at[2]
 
     def put(self, scene):
@@ -109,6 +138,8 @@ class Hold:
 
 def put_down(scene, what: tuple):
     """What ``Hold.what`` says, in the scene: one vehicle, or a truck with its trailers, coupled."""
+    if TR.is_rail(what[0]):
+        return VR.put(scene, *what)[0]
     if len(C.row(what[0])) == 1:
         return S.put(scene, *what)
     from . import vehicle_trains
@@ -125,7 +156,8 @@ class LineHold(Hold):
 
     def aim(self, origin, direction) -> None:
         self.hit(origin, direction)
-        first, second = ("the gate: the first one stands there", "where the tail goes") if self.ask["way"] == "QUEUE" else ("where the bays start", "where they end")
+        first, second = {"QUEUE": ("the gate: the first one stands there", "where the tail goes"),
+                         "YARD": ("where the first track begins", "where it ends")}.get(self.ask["way"], ("where the bays start", "where they end"))
         self.words = f"Click {second if self.points else first} · Esc stops"
         got = self.outlines()
         if got and self.ask["way"] == "BAYS":
@@ -140,9 +172,13 @@ class LineHold(Hold):
     def outlines(self) -> list:
         """What is drawn on the ground: the bays, or nothing."""
         q = self.points + ([self.at] if self.at is not None and len(self.points) == 1 else [])
-        if len(q) < 2 or self.ask["way"] != "BAYS":
+        if len(q) < 2 or self.ask["way"] not in ("BAYS", "YARD"):
             return []
         a = self.ask
+        if a["way"] == "YARD":
+            p, d = np.array(q[0][:2]), np.array(q[1][:2]) - np.array(q[0][:2])
+            n = np.array((-d[1], d[0])) / max(np.linalg.norm(d), 1e-6) * (-1 if a["other_side"] else 1)
+            return [[(*(p + n * (k * a["apart"] + s) + u * d), q[0][2] + .05) for u, s in ((0, -1.45), (1, -1.45), (1, 1.45), (0, 1.45))] for k in range(a["tracks"])]
         out = []
         for b in M.bays_beside(q[0][:2], q[1][:2], a["bay"], a["angle"], a["other_side"], a["deep"]):
             c, s = math.cos(b.inward), math.sin(b.inward)
@@ -254,6 +290,9 @@ class FRESING_OT_veh_place(_Modal, bpy.types.Operator):
             self.report({"INFO"}, why or "Choose a vehicle first: Add vehicle…")
             return {"CANCELLED"}
         h = Hold(context.scene, dict(p.whole))
+        if h.rail:
+            h.shape = _train_shape(h)
+            return self.begin(context, event, h)
         got = [(VP.S["shapes"].get(SP.shape_key(q) + "light"), q, dx) for q, dx in h.parts]
         if all(a is not None for a, _q, _dx in got):
             each = [(shaded(a, q), dx) for a, q, dx in got]
@@ -266,7 +305,7 @@ class FRESING_OT_veh_place(_Modal, bpy.types.Operator):
 
     def click(self, context) -> set:
         h = self.hold
-        if h.frame is None:
+        if h.frame is None or h.over > .05:                               # (a train longer than its track: the line at the mouse says so)
             return {"RUNNING_MODAL"}
         what = h.what()
 
@@ -279,16 +318,17 @@ class FRESING_OT_veh_place(_Modal, bpy.types.Operator):
                     return {"CANCELLED"}
                 for o in list(ctx.selected_objects):
                     o.select_set(False)
-                root.select_set(True)
+                for o in VR.those(ctx.scene, root) if VR.is_rail(root) else (root,):      # (a train: all of it, so Change… and Remove are for all of it)
+                    o.select_set(True)
                 ctx.view_layer.objects.active = root
             if op is not self:                                           # its shape had to be made first: this operator is over
                 from .ops_panels import undo_step
                 undo_step("Place the vehicle")
             n = len(C.row(what[0]))
-            op.report({"INFO"}, f"{root.name} stands there{', coupled to what it pulls' if n > 1 else ''}. Change… in {_where()} alters it")
+            op.report({"INFO"}, f"{root.name} stands there{', the whole train' if n > 1 and h.rail else ', coupled to what it pulls' if n > 1 else ''}. Change… in {_where()} alters it")
             return {"FINISHED"}
         row = [q for q, _dx in C.apart(what[0])]
-        return self.end(context, vehicle_ahead.when_ready(self, context, row, put, parts=len(row) > 1))
+        return self.end(context, vehicle_ahead.when_ready(self, context, row, put, parts=len(row) > 1 and not h.rail))
 
 
 class FRESING_OT_veh_line(_Modal, bpy.types.Operator):
@@ -334,6 +374,18 @@ def shaded(a: dict, sp: dict) -> tuple:
     return pos.reshape(-1, 3).astype(np.float32), np.repeat(np.c_[col, np.ones(len(col))], 3, axis=0).astype(np.float32)
 
 
+SHADED = 8                                 # vehicles of a train that are drawn with their shape while it hangs on the mouse, the others as boxes
+
+
+def _train_shape(h) -> list:
+    """[(points, colours) or None] of its vehicles, as far as their pictures were drawn."""
+    out = []
+    for q, _dx in h.parts[:SHADED]:
+        a = VP.S["shapes"].get(SP.shape_key(q) + "light")
+        out.append(shaded(a, q) if a is not None else None)
+    return out
+
+
 def _draw_on() -> None:
     if bpy.app.background or _DRAW:
         return
@@ -367,6 +419,31 @@ def box_lines(sp: dict, parts=()) -> np.ndarray:
     return np.array([c[i] for q in e for i in q] + tip, np.float32)
 
 
+def _draw_train(h, col, gpu, batch_for_shader) -> None:
+    if h.over > .05:
+        col = {**col, "line": (1.0, .25, .15, 1.0)}
+    lines = []
+    for i, ((q, _dx), m) in enumerate(zip(h.parts, h.frames)):
+        shape = h.shape[i] if h.shape and i < len(h.shape) else None
+        if shape is not None:
+            gpu.matrix.push()
+            gpu.matrix.multiply_matrix(Matrix(m.tolist()))
+            try:
+                gpu.state.depth_test_set("LESS_EQUAL")
+                gpu.state.depth_mask_set(True)
+                sh = gpu.shader.from_builtin("SMOOTH_COLOR")
+                batch_for_shader(sh, "TRIS", {"pos": shape[0], "color": shape[1]}).draw(sh)
+                gpu.state.depth_mask_set(False)
+                gpu.state.depth_test_set("NONE")
+            finally:
+                gpu.matrix.pop()
+        b = box_lines(q)
+        lines.append((b if not i else b[:24]) @ m[:3, :3].T + m[:3, 3])
+    sh = gpu.shader.from_builtin("UNIFORM_COLOR")
+    sh.uniform_float("color", (*col["line"][:3], .9))
+    batch_for_shader(sh, "LINES", {"pos": np.concatenate(lines).astype(np.float32)}).draw(sh)
+
+
 def _draw_view() -> None:
     ctx = bpy.context
     try:
@@ -377,7 +454,9 @@ def _draw_view() -> None:
         from gpu_extras.batch import batch_for_shader
         col = V._c()
         gpu.state.blend_set("ALPHA")
-        if h.frame is not None:
+        if h.frame is not None and getattr(h, "rail", False):
+            _draw_train(h, col, gpu, batch_for_shader)
+        elif h.frame is not None:
             gpu.matrix.push()
             gpu.matrix.multiply_matrix(h.frame)
             try:
