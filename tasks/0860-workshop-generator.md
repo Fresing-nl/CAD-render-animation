@@ -120,7 +120,9 @@ bank began right against a quay's back on a 1 m grid, a basin kept a hump in its
 22 ms, moving a surface 108 ms, all meshes 84 ms.
 
 **Runs:** three full runs: the hanging packs were found in the final pictures while the first one ran; the second was red in three places (the search "draw a
-yard", twice, and the railway page's test that wanted to be the last step), all from this branch and mended; the third has `main` of 30 Dec in it.
+yard", twice, and the railway page's test that wanted to be the last step), all from this branch and mended; the third (52846897393, `main` of
+30 Dec in it) is green. One piece of it was run a second time: `test_ci_precheck_0909_breaker.py` hung for 11 min closing its worker processes (99 of 99 pass
+here in 45 s; not touched by this branch).
 one; every test had passed. The combinations are now listed, none is skipped.
 
 **Sent back once by the merge train (24 Dec):** the real-app test `liftdrawing` was red (12 of 13), not through this task. Its check "the
@@ -267,7 +269,9 @@ owner's PC should be quicker; that is an expectation, Heavy `heavy.generate` wil
 
 **Model and effort:** Opus · Medium, right for it. No subagents; the second AI's review after the merge is the independent check.
 **Runs:** three full runs: the hanging packs were found in the final pictures while the first one ran; the second was red in three places (the search "draw a
-yard", twice, and the railway page's test that wanted to be the last step), all from this branch and mended; the third has `main` of 30 Dec in it.
+yard", twice, and the railway page's test that wanted to be the last step), all from this branch and mended; the third (52846897393, `main` of
+30 Dec in it) is green. One piece of it was run a second time: `test_ci_precheck_0909_breaker.py` hung for 11 min closing its worker processes (99 of 99 pass
+here in 45 s; not touched by this branch).
 stopped at its 15 minutes on a slow runner, in the middle of an ordinary import; run once more: 7.0 min, green.
 
 
@@ -335,7 +339,9 @@ quay; the sea's light foam patches in calm water beside the quay; the lamps behi
 not in this task.
 
 **Runs:** three full runs: the hanging packs were found in the final pictures while the first one ran; the second was red in three places (the search "draw a
-yard", twice, and the railway page's test that wanted to be the last step), all from this branch and mended; the third has `main` of 30 Dec in it.
+yard", twice, and the railway page's test that wanted to be the last step), all from this branch and mended; the third (52846897393, `main` of
+30 Dec in it) is green. One piece of it was run a second time: `test_ci_precheck_0909_breaker.py` hung for 11 min closing its worker processes (99 of 99 pass
+here in 45 s; not touched by this branch).
 refused the road), and for one PC-check piece on a slow machine (over 10 minutes). The second had one red job, `cameradoors`: its arrow keys in the
 camera tiles went one too far, depending on the test that ran before it (red on three other branches today). 0836g had just mended it on its branch;
 the same change is taken here. The third (52358741205) is green; two of its jobs hung while GitHub fetched
@@ -346,7 +352,7 @@ the repository, before any test, and were run once more.
 
 # 0860h, round 2 – more detail and more variety in the yard, the quay and the field
 
-**Who:** the chat of 0860h · **Model:** Opus · effort High · **Status:** running
+**Who:** the chat of 0860h · **Model:** Opus · effort High · **Status:** built, waits for the owner's OK
 **Starts from:** its own branch `claude/cool-cray-35l3tm`, `main` merged in (4 days of it: lists, `ui_maker_outdoor.py`, `core/functions/scene.py`)
 
 The owner, 30 Dec: "Not yet – more details and variability in the object could be added."
@@ -409,6 +415,8 @@ that looked like granite, tyre marks too hard, paint on gravel, fresh asphalt th
 holes, the same crate and drum side by side in the container stores, upper packs that hung in the air over a low one (now a test).
 
 **Runs:** three full runs: the hanging packs were found in the final pictures while the first one ran; the second was red in three places (the search "draw a
-yard", twice, and the railway page's test that wanted to be the last step), all from this branch and mended; the third has `main` of 30 Dec in it.
+yard", twice, and the railway page's test that wanted to be the last step), all from this branch and mended; the third (52846897393, `main` of
+30 Dec in it) is green. One piece of it was run a second time: `test_ci_precheck_0909_breaker.py` hung for 11 min closing its worker processes (99 of 99 pass
+here in 45 s; not touched by this branch).
 
 **Model:** Opus · High, right for this round.
