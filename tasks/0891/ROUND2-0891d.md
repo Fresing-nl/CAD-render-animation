@@ -17,7 +17,7 @@ No maker's name, badge, safety text or load numbers; symbols and hazard blocks a
 | Who | Files | § | Rows, first | Rows, after |
 | --- | --- | --- | --- | --- |
 | **T** – telehandlers site and turning | `machine_parts/telehandler_17.py`, `machine_looks/telehandler_site.py`, `machine_parts/tele_turning.py`, `machine_kinds/telehandlers.py`, new `machine_parts/telehandler_inside.py`; `tests/test_machine_telescopes*.py`, `test_telehandler_site.py` | 3, 4 (turning), 5, 6 (the 1 mm), 8 (site, turning) | 01, 04, 05, 06, 18, 23, 69 | 16, 17, 25 – 27, 30, 33 – 36, 38 – 45, 68, 70 – 74 |
-| **S** – the session: small, farm, heavy, and every shared file | `tele_small.py`, `tele_farm.py`, `tele_farm_old.py`, `tele_heavy.py`, `booms.py`, `_tele.py`, `shapes.py`, `machine_arm.py`, `machine_space.py`, `machine_frame.py`, new `_steer.py`, `machine_kinds/telehandlers_fixed.py`, `tools/`, the page; `tests/test_machine_telehandlers*.py`, `test_machine_frame*.py` | 8 (compact, farm, heavy), 9 | 01, 23 | 14, 15, 19, 33, 35, 37, 49 |
+| **S** – the session: small, farm, heavy, and every shared file | `tele_small.py`, `tele_farm.py`, `tele_farm_old.py`, `tele_heavy.py`, `booms.py`, `_tele.py`, `shapes.py`, `machine_arm.py`, `machine_space.py`, `machine_frame.py`, new `steering.py`, `machine_kinds/telehandlers_fixed.py`, `tools/`, the page; `tests/test_machine_telehandlers*.py`, `test_machine_frame*.py` | 8 (compact, farm, heavy), 9 | 01, 23 | 14, 15, 19, 33, 35, 37, 49 |
 | **L** – boom lifts, spiders, trailers | `lift_turntable.py`, `lift_straight.py`, `lift_bent.py`, `lift_old.py`, `fold_lift.py`, `spider.py`, `trailer_lift.py`, `machine_kinds/boom_lifts.py`, `spiders.py`; `tests/test_machine_boom_lifts*.py`, `test_machine_spiders.py` | 4 (spider, trailer), 6 (straight 20 and every other boom that has the same sum), 7, 11 | 01, 02, 03, 12 | 07, 08, 20, 22, 28, 29, 31, 32, 60 – 62, 64, 66, 67 |
 | **C** – scissor and mast lifts | `scissors.py`, `scissor_electric.py`, `scissor_old.py`, `scissor_rough.py`, `mast_lift.py`, `_people.py`, `machine_kinds/scissors.py`; `tests/test_machine_scissors.py` | 1, 2, 10, 11 (what is in `_people.py`) | 09, 12, 10, 13 | 11, 21, 24, 47, 48, 50 – 59, 63, 65, 67 |
 
@@ -28,7 +28,7 @@ No maker's name, badge, safety text or load numbers; symbols and hazard blocks a
 
 - **Steering that really pushes: `Plan.link`.** `link(x, y, r, w)` -> `Link(back, high, end, arm, rod, root)` or None, for each steered axle. The frame then makes, for every steer choice and every angle: the rod that slides
   across (node `steer_rod_f` / `_r`), a tie rod at each end (nodes `steer_link_fl` …) and the arm on each wheel's hub, their lengths kept. The axle's drawing draws only the cylinder's **barrel** (fixed), never its rod.
-  `machine_parts/_steer.py` holds the shapes and the sums. Units metres; `back` = from the axle to the rod, + = ahead; `high` = over the wheel's middle; `end` = the rod's ball from the machine's middle; `arm` = how far
+  `machine_parts/steering.py` holds the shapes and the sums. Units metres; `back` = from the axle to the rod, + = ahead; `high` = over the wheel's middle; `end` = the rod's ball from the machine's middle; `arm` = how far
   inside the wheel's middle the arm's ball sits, None = worked out so that both wheels follow; `rod` = the rod's radius; `root` = how far inside the wheel's middle the arm is bolted on.
 - **§9:** the barrel of every cylinder is hollow to its foot (`shapes.ram_tube`).
 

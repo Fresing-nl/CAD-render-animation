@@ -66,6 +66,7 @@ class Plan:
     carriage: float = 0.0               # how wide the carriage is that forks hang on, 0 = as wide as what hangs in front may be
     look: str = ""                      # the finished look these places are for ("forklift_35"): the modules that have it draw it, the others are as ever
     angle: dict = field(default_factory=dict)       # {steer: degrees}: how far this one steers, where that is less than its wheels can
+    link: Optional[Callable] = None     # link(ahead, y, r, w) -> steering.Link: the cylinder, rods and arms that turn the wheels of an axle (ahead: +1 the front one, -1 a rear one); None = the axle draws its own
     solids: tuple = ()                  # what a tool may not go into: ((x0, x1, half width – or (half width, ) = outside it: legs –, z0, z1, turns with the upper part), …)
 
 
@@ -286,7 +287,7 @@ FACTS = {
     "long": "a shape's length", "high": "its height", "wide": "its width", "thick": "its wall", "r": "its radius", "bore": "a tube's inner radius", "foot": "a cylinder's barrel: it has the lower eye",
     "eye": "a rod's eye", "points": "a hose's or chain's way", "part": "which of several", "drop": "how far it reaches down", "bend": "how far it is bent", "count": "how many", "steered": "is the axle steered",
     "driven": "is it driven", "track": "metres between the middle and the wheel", "side": "1 left, -1 right", "sizes": "more numbers, in the order the shape says",
-    "fork": "how wide the fork at its end is", "scale": "1 = drawn for a 22 t digger", "back": "how far along something sits", "up": "how far above", "ahead": "how far before", "lever": "the length of an arm on it"}
+    "fork": "how wide the fork at its end is", "scale": "1 = drawn for a 22 t digger", "back": "how far along something sits", "up": "how far above", "ahead": "how far before", "tall": "half the height of a steered hub's housing", "root": "how far out it goes to the wheel's disc", "over": "how far outside", "end": "half the length of a rod", "lever": "the length of an arm on it"}
 
 SHELF = Shelf(("machine_parts", "machine_tools", "machine_kinds"), FACTS)
 module, modules, add, drop = SHELF.get, SHELF.list, SHELF.add, SHELF.drop
