@@ -927,9 +927,8 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1019p | **Under the truck: does every line go somewhere, does every part do its work? The reading** (owner 30 Dec; findings only) | second AI | GPT-6.3 Astra · High | **done – findings** (30 Dec): `tasks/1019/REF-connections.md` | tasks/1019-under-the-truck-as-in-real-life.md |
 | 1019a | **Under the truck, everything is connected and works as in real life** (owner 30 Dec) – pictures and clip for his OK | worker | Opus · High | open – after 0896a and 0896b on `main`, and 1019p's file | tasks/1019-under-the-truck-as-in-real-life.md |
 | 1019c | **The trucks' four branches made one: 1017a, 0896a, 0896b, 0903b** (1007j) | second AI | GPT-6.3 Astra · High | **running (second AI)** – `task/1019c-trucks-in-one` | tasks/1019-under-the-truck-as-in-real-life.md |
-| 1018a | **Buildings, the core: form, kinds, styles as data** (0755 B1; no button) | worker | Opus · High | built, green, queued (30 Dec) – `claude/sleepy-lovelace-fmrxl8` | tasks/1018-buildings-of-every-kind.md |
 | 1018b | **Looks for houses: tiles, slate, render, stone, frames, a room behind the glass** (0755 B6) – pictures for his OK | worker | Opus · Medium | **goes in (30 Dec; his wish for more parts on houses: 1018i)**: one `[full run]`, queue, in its old chat – `tasks/answers/2026-12-30.md`, "Night" – `claude/modest-brahmagupta-es99dw` | tasks/1018-buildings-of-every-kind.md |
-| 1018c | **Drawing a building at three levels, the first two styles** (0755 B2) – pictures for his OK | worker | Opus · High | **goes in as the base (his answer 30 Dec: more detail → 1018j – n)**: the level "close" first, then one `[full run]`, queue after 1018a – `tasks/answers/2026-12-30.md`, "Night, second part" – `claude/sweet-einstein-tow22t` | tasks/1018-buildings-of-every-kind.md |
+| 1018c | **Drawing a building at three levels, the first two styles** (0755 B2) – pictures for his OK | worker | Opus · High | open – 1018a and its note `tasks/1018/BUILDING-API.md` are done; brief next (lead) | tasks/1018-buildings-of-every-kind.md |
 | 1018d | **Thousands of buildings in a project** (0755 B4) | worker | Opus · High | open – after 1018c and 0820c; brief later (lead) | tasks/1018-buildings-of-every-kind.md |
 | 1018e | **Buildings suited to their place, in Real place too** (0755 B3) – pictures for his OK | worker | Opus · High | open – after 1018a, c, 0863c, f; brief later (lead) | tasks/1018-buildings-of-every-kind.md |
 | 1018f | **The step Buildings on the Outdoor tab** (0755 B5) | worker | Opus · Medium | open – after 1018d, e; brief later (lead) | tasks/1018-buildings-of-every-kind.md |
@@ -1072,6 +1071,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1018a | **Buildings of every kind, the core** – 19 kinds in 3 styles (Dutch thirties, Italian old town, British thirties) with windows, doors, bays, dormers and chimneys; the same number gives the same building, hand changes stay; rows, streets, city blocks; pure Python, nothing in the app yet (drawing: 1018c); tasks/1018-buildings-of-every-kind.md | no version |
 | 1027 | **One test file stops the merge train: cut it up** (planned 2 minutes, takes 12 – 17); tasks/1027-the-train-test-that-stops-everything.md | no version |
 | 0987b | **What is queued is rendered as it was queued** (0977f, a); tasks/0982-what-the-large-reviews-found.md | 0.2.739 |
 | 0990b | **Render server: every picture arrives before anything is deleted** (0975b); tasks/0982-what-the-large-reviews-found.md | 0.2.739 |
