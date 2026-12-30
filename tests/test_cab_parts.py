@@ -60,8 +60,21 @@ def test_what_the_brief_asks_for_is_there():
 
 def test_no_part_knows_a_cab_by_name_and_no_plain_one_is_offered():
     for p in TF.modules("part"):
-        assert not {"long_round", "site"} & set(p.forms) and not p.id.startswith("plain_"), p.id
-        assert re.match(r"^[A-Z]", p.label) and set(p.fits) <= {"truck", "long", "site"}, p.id
+        assert not {"long_round", "site", "town", "long_square", "electric", "old_bonnet"} & {*p.forms, *p.fits} - {"site"} and not p.id.startswith("plain_"), p.id
+        assert re.match(r"^[A-Z]", p.label), p.id
+
+
+def test_one_shelf_for_every_cab():
+    """These parts were drawn for a cab of today: the town cab takes them too, a square or an old one has its own; and what was drawn for the other cabs fits these two."""
+    assert {"grille_blades", "low_comb", "led_matrix", "mirror_two"} <= ids("town", "grille") | ids("town", "intake") | ids("town", "headlamps") | ids("town", "mirrors")
+    for i in ("long_square", "old_bonnet", "electric"):
+        assert not {"grille_blades", "led_matrix", "mirror_two", "visor_deep"} & (ids(i, "grille") | ids(i, "headlamps") | ids(i, "mirrors") | ids(i, "visor"))
+    assert {"upright_bars", "frame_mirrors", "lamp_visor", "twin_rounds"} <= ids("site", "grille") | ids("site", "mirrors") | ids("site", "visor") | ids("site", "headlamps")
+    for i, slot, part in (("long_round", "headlamps", "twin_rounds"), ("town", "foglamps", "fog_round")):
+        assert re.match(r"^[A-Z].* m wide, its place is ", V.why_not(new(i), slot, part))
+    assert "short_visor" not in ids("long_round", "visor")                                         # (too wide for it at every size)
+    every = [p.id for p in TF.modules("part")]
+    assert len(every) == len(set(every))
 
 
 # ------------------------------------------------------------------------------------------------ every choice of a part

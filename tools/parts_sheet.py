@@ -107,7 +107,7 @@ def options(kind, slots, size=""):
 
 def views(kind, slot):
     at, to, lens, shape = VIEW[slot]
-    dz = RISE[kind].get(slot, 0.0)
+    dz = RISE.get(kind, {}).get(slot, 0.0)
     return (at[0], at[1], at[2] + dz), (to[0], to[1], to[2] + dz), lens, shape
 
 

@@ -133,7 +133,8 @@ number plates that exist nowhere.
 1. **Add vehicle…** opens a page. Pick the **type** on top, then a **design** from the pictures – or one of the **Ready-made** ones.
 2. Set its choices on the right, group by group: cab, front, axles and length, what is on the frame, the body, crane, things, wheels, paint, condition.
    Press the button of a choice and the left side shows **a picture of every option on your vehicle**; click one. The large picture follows. A greyed
-   choice does not fit with the others – its tooltip says why. **Auto** lets the app work a number out.
+   choice does not fit with the others – its tooltip says why. **Auto** lets the app work a number out. On a truck you can also change single parts of
+   the front: bumper, headlamps, fog lamps, grilles, hatch, sun visor, mirrors, steps, wheel arch edges and air deflectors, each with its own colours.
 3. Or press **Random**, as often as you like. **What is it for?** and **Where?** make it a builder's truck, one for a port, one that fits in a town …
    **Random: only …** in a group changes that group alone. The small locks keep what must stay. **Back** brings back the last ten steps.
 4. **Place it: click where it goes.** The vehicle hangs on the mouse and stands on the ground, leaning with a slope. **R** turns it 15° (Shift+R the

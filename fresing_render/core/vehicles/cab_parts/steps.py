@@ -55,7 +55,7 @@ def _aimed(p):
     return replace(p, aim=(0.0, .5, -.87))
 
 
-STEP = dict(slot="steps", asks=ASKS, fits=("truck",), wide=(.24, .60), high=(.35, .60), fields=(LIT, TRIM))
+STEP = dict(slot="steps", asks=ASKS, fits=("truck", "now"), wide=(.24, .60), high=(.35, .60), fields=(LIT, TRIM))
 MODULES = (
     Part("step_plastic", "Plastic", stairs("plastic"), **STEP, weight=2),
     Part("step_alu", "Aluminium grating", stairs("alu"), **STEP, weight=2),

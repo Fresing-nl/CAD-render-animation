@@ -139,8 +139,8 @@ def m_(o):
     return cross(o)
 
 
-UP = dict(slot="grille", asks=ASKS, fits=("truck",), wide=(1.2, 2.2), high=(.2, .6), fields=(COLOUR,))
-LOW = dict(slot="intake", asks=ASKS, fits=("truck",), wide=(1.0, 2.0), high=(.2, .6), fields=(COLOUR,))
+UP = dict(slot="grille", asks=ASKS, fits=("truck", "now"), wide=(1.2, 2.2), high=(.2, .6), fields=(COLOUR,))
+LOW = dict(slot="intake", asks=ASKS, fits=("truck", "now"), wide=(1.0, 2.0), high=(.2, .6), fields=(COLOUR,))
 E_ = (Option("black", "Shiny black", 2), Option("chrome", "Chrome blade"), Option("body", "As the cab", 2))
 SHUT = (Field("colour", "Colour", E_),)
 MODULES = (

@@ -151,7 +151,7 @@ def matrix(v):
     return d.end()
 
 
-HEAD = dict(slot="headlamps", asks=ASKS, fits=("truck",), wide=(.26, .50), high=(.24, .45))
+HEAD = dict(slot="headlamps", asks=ASKS, fits=("truck", "now"), wide=(.26, .50), high=(.24, .45))
 MODULES = (
     Part("halogen", "Halogen", halogen, **HEAD, weight=2, fields=(Field("surround", "Surround", (CLEAR, DARK)), GUARD), ahead=lambda v: 0.0, ages=("classic", "now")),
     Part("xenon", "Xenon", xenon, **HEAD, weight=2, fields=(Field("surround", "Surround", (CLEAR, DARK)), GUARD), ages=("now",)),

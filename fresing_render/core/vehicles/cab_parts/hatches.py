@@ -62,7 +62,7 @@ def shut(v):
     return d.done()
 
 
-HATCH = dict(slot="hatch", asks=ASKS, fits=("truck",), wide=(2.1, 2.6), high=(.5, 1.1), fields=(FACE,))
+HATCH = dict(slot="hatch", asks=ASKS, fits=("truck", "now"), wide=(2.1, 2.6), high=(.5, 1.1), fields=(FACE,))
 MODULES = (
     Part("hatch_smooth", "Smooth", smooth, **HATCH, weight=2),
     Part("hatch_folded", "Folded", folded, **HATCH, weight=2),

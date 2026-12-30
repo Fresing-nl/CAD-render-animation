@@ -179,3 +179,13 @@ Roof bars, bull bar, work lamps, beacons, light bars: 0887f; test each bumper wi
 2. **His own presets** are saved with 0883m's "Save as mine…": the whole vehicle, or only its parts and things to put on another.
 3. **Random** starts from the use (0883l), takes the presets that go with it, then changes a few single parts: dented or odd parts seldom and only on old ones; both sides alike; a fleet has the same front with small differences.
 4. **Prove it:** 10,000 random trucks and 5,000 vans pass a's checks; a table how often each part came; 60 + 48 pictures looked at one by one by one who did not build it: "would somebody buy it like this?"; the odd ones named and mended. Then the line-up for the owner.
+
+**To `main` (30 Dec, his OK).** Branch and `main` were four days apart; 0883c and 0883d had put parts of their own into the same slots.
+- **One shelf now.** These parts also fit the town and region cab (grilles, lower grilles, headlamps, mirrors); the parts of the town and square cab fit these two (3 grilles, 2 mirrors, 2 visors, 2 headlamps). All 33 new combinations looked at in small pictures: right. No new shape was drawn. Not offered: these parts on the square, the electric and the old cab (they have their own; visors and mirrors stood up to 12 cm out of their place).
+- **Renamed:** this task's `steel_three` is `steel_site` (0883c has a bumper of that name), `grilles.py` is `grilles_filled.py`. 0883c's lamps and short visor say how much room they need: too large for the round nose.
+- **The tool box panel** (0976g): 4 mm thick, both edges rounded by 3 mm, so nothing was left. Drawn again; `test_truck_frame.py` now asks of every piece in every size that no part of it is empty.
+- **The suction excavator (0894e)** stood with its rear platform and legs in the last wheels on trucks with two steered front axles (low frame, or larger tyres): the body did not say that its last 86 cm hang lower than the frame. It says so now (`hangs`), and the frame leaves room. Found by 1 of the 500 random trucks of `test_truck_frame.py` once the draw had the new parts in it; now 0 of 500, and 0 of 36 pairs of axles, tyres and frame heights.
+- 0903a's plain parts stay off the cabs' shelf, for all six cabs. A place with nothing but plain parts (steps of the old cab, fog lamps and lower grille of the square one) has no choice for now.
+- **Not done, seen in 0883's report:** behind the open doors of these two cabs stands a black wall; 0883c and d each name one call that mends it. It changes what one sees, and 1017 does the inside: left to 1017.
+- His page is left as he saw it.
+**Runs of this round:** @RUNS2@

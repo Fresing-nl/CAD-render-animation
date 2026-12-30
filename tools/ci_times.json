@@ -1067,6 +1067,7 @@
   "tests/test_vans_new_sizes.py": 221.4,
   "tests/test_vans_medium.py": 231.0,
   "tests/test_vans_electric.py": 199.3,
+  "tests/test_cab_parts.py": 110.0,
   "tests/test_slots.py": 383.2,
   "tests/test_slots_random.py": 435.8,
   "tests/test_moving_water_card.py": 1.5,

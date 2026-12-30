@@ -89,7 +89,7 @@ def blank(v):
     return d.done()
 
 
-FOG = dict(slot="foglamps", asks=ASKS, fits=("truck",), wide=(.16, .45), high=(.08, .26), fields=(RIM,))
+FOG = dict(slot="foglamps", asks=ASKS, fits=("truck", "now"), wide=(.16, .45), high=(.08, .26), fields=(RIM,))
 MODULES = (
     Part("fog_round", "Round", round_, **FOG, weight=2),
     Part("fog_square", "Square", square, **FOG, weight=1.5),

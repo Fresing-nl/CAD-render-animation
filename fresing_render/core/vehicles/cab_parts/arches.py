@@ -74,7 +74,7 @@ def bolted(v):
     return d.done()
 
 
-ARCH = dict(slot="arches", asks=ASKS, fits=("truck",))
+ARCH = dict(slot="arches", asks=ASKS, fits=("truck", "now"))
 MODULES = (
     Part("arch_narrow", "Narrow", narrow, **ARCH, weight=2, fields=(colours("black", "body"),)),
     Part("arch_wide", "Wide", wide, **ARCH, weight=2, beside=lambda v: .018, fields=(colours("black", "body", "grey"),)),

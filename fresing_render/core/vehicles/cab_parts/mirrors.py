@@ -114,10 +114,10 @@ def camera(v):
     return d.done()
 
 
-MIRROR = dict(slot="mirrors", asks=ASKS, fits=("truck",), fields=(CAPS,))
+MIRROR = dict(slot="mirrors", asks=ASKS, fits=("truck", "now"), fields=(CAPS,))
 MODULES = (
     Part("mirror_two", "Two heads", two, **MIRROR, weight=3),
     Part("mirror_one", "In one housing", one, **MIRROR, weight=2),
-    Part("mirror_long", "On a long arm, for wide loads", long, **MIRROR, weight=.7),
+    Part("mirror_long", "On a long arm, for wide loads", long, **{**MIRROR, "fits": ("truck", "now", "long_arm")}, weight=.7),
     Part("mirror_camera", "Cameras", camera, **MIRROR, weight=1, ages=("now", "new")),
 )

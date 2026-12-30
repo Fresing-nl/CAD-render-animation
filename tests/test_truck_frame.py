@@ -153,6 +153,7 @@ def test_a_module_keeps_its_limits_in_every_size(role, i):
             assert sum(len(p.T) for p in q.parts) <= most, (i, own, level)
             assert {p.mat for p in q.parts} <= set(looks.KEYS) and all(np.isfinite(p.V).all() for p in q.parts)
             assert L.check(q.lamps) == []
+            assert [p.name for p in q.parts if not len(p.T)] == [], (i, own, level)                        # (the tool box's panel once drew nothing: rounded by more than half its thickness)
         if role == "thing" and m.where in ("side", "under", "behind") and not m.fills:             # it stays in the room it asked for
             P = np.concatenate([p.V for p in got["near"].parts])
             if m.room(v) == 0:                                                                     # beside the cab's back, where a body would stand

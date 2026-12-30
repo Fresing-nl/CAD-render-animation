@@ -252,7 +252,7 @@ SLOTS = (
          drawn=("SUN VISOR",), open=False, room=(.10, .30), bare=True, tags=_T,
          bow=((-1.105, -.141), (-1.072, -.104), (-1.017, -.069), (-.939, -.047), (-.829, -.036), (-.663, -.023), (-.387, -.008), (0, 0), (.387, -.008), (.663, -.023), (.829, -.036), (.939, -.047), (1.017, -.069), (1.072, -.104), (1.105, -.141)),
          lean=((-.043, .007), (-.026, .004), (-.009, .001), (.008, -.002), (.025, -.005), (.042, -.008))),
-    Slot("mirrors", (1.05, 1.152, 2.51), corners(-.17, -.46, .34, .46), look="side", drawn=("MIRROR",), pair=True, on="door_fl", open=False, room=(.05, .55), tags=_T,
+    Slot("mirrors", (1.05, 1.152, 2.51), corners(-.17, -.46, .34, .46), look="side", drawn=("MIRROR",), pair=True, on="door_fl", open=False, room=(.05, .55), tags=(*_T, "long_arm"),
          bow=((-.17, 0), (0, 0), (.34, -.03)), lean=((-.46, .024), (0, 0), (.46, -.018))),
     Slot("steps", (.878, 1.21, .52), corners(-.228, -.225, .228, .225), look="side", drawn=("STEP",), pair=True, on="frame", room=(.42, .06), tags=_T),
     Slot("arches", (-.02, 1.222, .50), band(0, 0, .635, .765, 25, 121), look="side", drawn=("ARCH FLARE",), pair=True, open=False, room=(.10, .10), tags=_T),
