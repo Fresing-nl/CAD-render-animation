@@ -1,7 +1,7 @@
 """What goes with a big ship that sinks and rises (task 0890f): the water that stands on her deck and runs over its edges, her steel wet up to where the
 sea has been, timber under the load, the tugs' lines.
 
-**Which water:** the sea of the project is drawn as it is and covers the deck by itself once that is deep enough. Added are two thin things of her own –
+**Which water:** the sea of the project covers the deck, as a front that comes over her edges (``ship_flood.py``). Added are two thin things of her own –
 ``FILM`` (a sheet on the deck, over it by what ``core.ship_moves.water`` says) and ``FALLS`` (what runs down her sides) – and four numbers a picture on
 her parts that her paint reads (``ship_looks.sea_wet``). Nothing is worked out while the film plays; what it costs: ``tasks/0890/MOVES-API.md``.
 """
@@ -17,8 +17,10 @@ from . import boats as BB, transporter as T
 from .lamps import _N, _seconds
 
 WET, SHINE, SEA, RUNS = "fr_ship_wet", "fr_ship_shine", "fr_ship_sea", "fr_ship_runs"
+FLAT, HIGH = "fr_ship_flat", "fr_ship_film"      # how wet what looks up is (her deck: not before the sea has run over all of it); the water that stands in its middle (``fr_ship_deck`` is her deck's paint)
 ROPE = "FR towline"
-VERSION = 1
+SAG, LOOSE = .02, .22                    # how far a towline hangs through, of its length: pulling, let go
+VERSION = 2
 
 
 def drop(ob) -> None:
@@ -174,26 +176,56 @@ def lines(scene, item, root, load, tugs, spots, turn: float, berth) -> list:
         line = _object(scene, root, "LINE", f"Towline {i + 1}", me, i, parent=False)
         mod = line.modifiers.new(ROPE, "NODES")
         mod.node_group = _rope_group()
-        for name, v in (("Tug", tug), ("On the tug", (-.22 * float(f.length), 0.0, z)), ("Load", ob), ("On the load", tuple(float(c) for c in spot[:3])), ("Sag", .02), ("Thick", .045), ("Material", BB.material("rope"))):
+        for name, v in (("Tug", tug), ("On the tug", (-.22 * float(f.length), 0.0, z)), ("Load", ob), ("On the load", tuple(float(c) for c in spot[:3])), ("Sag", SAG), ("Thick", .045), ("Material", BB.material("rope"))):
             T.V._slot(mod, name).value = v
         out.append(line)
     return out
 
 
+def sag(line, v) -> None:
+    """How far a line hangs through, picture by picture."""
+    from . import animation
+    mod = line.modifiers.get(ROPE)
+    if mod is None or mod.node_group is None:
+        return
+    sock = T.V._slot(mod, "Sag")
+    f = np.arange(1, len(v) + 1)
+    rows = [(int(f[i]), float(v[i]), "LINEAR", "AUTO") for i in thin_keys.thin(f, v, .002)]
+    animation._write(animation._channelbag(line, "OBJECT"), sock.path_from_id("value"), 0, rows)
+
+
 # ------------------------------------------------------------------------------------------------- the water of the deck
 
-def _sheet(form, x0: float, x1: float, z: float):
+def _sheet(form, x0: float, x1: float, z: float, share):
     """The deck between x0 and x1 as a fine sheet, and the way round its open edge: port side aft to forward … -> (mesh, edge points (n, 2))"""
-    xs = np.linspace(x0 + .02, x1 - .02, max(int((x1 - x0) / 3), 8) + 1)
+    c = 33                                                              # points across
+    xs = np.linspace(x0 + .02, x1 - .02, max(int((x1 - x0) / 1.5), 8) + 1)
     half = np.array([max(float(form.edge(x)) - .03, .3) for x in xs])
-    t = np.linspace(-1, 1, 13)
-    V = np.stack([np.repeat(xs, 13), (half[:, None] * t).ravel(), np.zeros(13 * len(xs))], -1)
-    i = (np.arange(len(xs) - 1)[:, None] * 13 + np.arange(12)).ravel()
-    faces = np.stack([i, i + 13, i + 14, i + 1], -1)
+    t = np.linspace(-1, 1, c)
+    V = np.stack([np.repeat(xs, c), (half[:, None] * t).ravel(), np.zeros(c * len(xs))], -1)
+    V[:, 2] = share(V[:, 0], V[:, 1])                                   # its height is a share of what stands in the middle: the sheet is stretched upright (``keys``)
+    i = (np.arange(len(xs) - 1)[:, None] * c + np.arange(c - 1)).ravel()
+    faces = np.stack([i, i + c, i + c + 1, i + 1], -1)
     me = bpy.data.meshes.new("Water on the deck")
     me.from_pydata(V.tolist(), [], faces.tolist())
-    me.attributes.new("rest", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", (V + (0, 0, z)).astype("f4").ravel())
+    me.attributes.new("rest", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", V.astype("f4").ravel())
+    me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), bool))
     return me, np.r_[np.c_[xs[::-1], half[::-1]], np.c_[xs, -half]]
+
+
+def _share(lay, lim):
+    """How high what runs off stands at places of her deck, 1 = as in its middle (``core/ship_flood.share``)."""
+    from ..core import ship_flood as F
+    a, f = lay.areas["main"], lay.form
+    g = F.grid(f.edge, lambda x: f.side(x, 0.0), float(a.x0), float(a.x1), float(f.bow), float(lay.beam), float(lim.deck), ())
+    s = F.share(g)
+
+    def at(x, y):
+        u, v = np.clip((np.asarray(x) - g.x0) / g.dx, 0, g.nx - 1e-6), np.clip((np.asarray(y) - g.y0) / g.dx, 0, g.ny - 1e-6)
+        i, j = u.astype(int), v.astype(int)
+        u, v = u - i, v - j
+        return (s[j, i] * (1 - u) + s[j, i + 1] * u) * (1 - v) + (s[j + 1, i] * (1 - u) + s[j + 1, i + 1] * u) * v
+    return at
 
 
 def _falls(form, edge, z: float):
@@ -241,7 +273,7 @@ def material(what: str):
     b = _N(nt)
     out = b.new("ShaderNodeOutputMaterial").inputs[0]
     rest, t, runs = b.attr("GEOMETRY", "rest", "Vector"), _seconds(b), b.attr("INSTANCER", RUNS)
-    x, y, _z = b.split(rest)
+    x, y, share = b.split(rest)
     foam = b.new("ShaderNodeBsdfDiffuse")
     foam.inputs["Color"].default_value = (.80, .84, .84, 1)
     if what == "FILM":
@@ -252,25 +284,28 @@ def material(what: str):
         b.put(p.inputs[2], b.m("MULTIPLY", t, .35))
         ripple = BB._noise(b, p.outputs[0], .55, 4.0, .6)
         normal = BB._bump(b, ripple, .55, .16)
-        g = b.new("ShaderNodeBsdfAnisotropic")
-        g.inputs["Roughness"].default_value = .05
-        b.put(g.inputs["Normal"], normal)
-        see = b.new("ShaderNodeBsdfTransparent")
-        see.inputs["Color"].default_value = (.60, .74, .72, 1)
-        fr = b.new("ShaderNodeFresnel")
-        fr.inputs["IOR"].default_value = 1.33
-        b.put(fr.inputs["Normal"], normal)
-        water = b.new("ShaderNodeMixShader")
-        b.put(water.inputs[0], b.m("ADD", .04, fr.outputs[0], clamp=True))
-        nt.links.new(see.outputs[0], water.inputs[1])
-        nt.links.new(g.outputs[0], water.inputs[2])
+        from . import ship_flood
+        body = b.new("ShaderNodeBsdfPrincipled")                         # the deeper, the less of the plates is seen, as in the sea beside it
+        body.inputs["Base Color"].default_value, body.inputs["Roughness"].default_value = (.008, .045, .050, 1), .08
+        nt.links.new(normal, body.inputs["Normal"])
+        deep = b.new("ShaderNodeMixShader")
+        b.put(deep.inputs[0], b.m("SUBTRACT", 1.0, b.m("EXPONENT", b.m("MULTIPLY", b.m("MULTIPLY", share, b.attr("INSTANCER", HIGH)), -1 / ship_flood.CLEAR))))
+        nt.links.new(ship_flood.thin(b, normal), deep.inputs[1])
+        nt.links.new(body.outputs[0], deep.inputs[2])
+        water = deep.outputs[0]
+        # it draws back to her middle: a ragged edge where the last of it lies
+        depth = b.m("SUBTRACT", b.m("MULTIPLY", share, b.attr("INSTANCER", HIGH)), b.m("MULTIPLY", b.m("ABSOLUTE", b.m("SUBTRACT", ripple, .5)), .05))
         streak = BB._noise(b, b.v("MULTIPLY", p.outputs[0], (1.0, .22, 1.0)), 1.1, 6.0, .72)
-        white = b.m("MULTIPLY", b.step(streak, .55, .72), b.m("MULTIPLY", b.step(runs, .01, .30), .75))
+        white = b.m("MULTIPLY", b.step(streak, .55, .72), b.m("MULTIPLY", b.step(runs, .01, .30), .5))
         mx = b.new("ShaderNodeMixShader")
         b.put(mx.inputs[0], white)
-        nt.links.new(water.outputs[0], mx.inputs[1])
+        nt.links.new(water, mx.inputs[1])
         nt.links.new(foam.outputs[0], mx.inputs[2])
-        nt.links.new(mx.outputs[0], out)
+        clear, all_ = b.new("ShaderNodeBsdfTransparent"), b.new("ShaderNodeMixShader")
+        b.put(all_.inputs[0], b.step(depth, .004, .016))
+        nt.links.new(clear.outputs[0], all_.inputs[1])
+        nt.links.new(mx.outputs[0], all_.inputs[2])
+        nt.links.new(all_.outputs[0], out)
         return m
     # falling water: long threads that break up, faster and whiter further down
     p = b.new("ShaderNodeCombineXYZ")
@@ -310,7 +345,7 @@ def _ensure(scene, root, lay, lim) -> tuple:
         return got["FILM"], got["FALLS"]
     for o in got.values():
         drop(o)
-    film, edge = _sheet(lay.form, x0, x1, lim.deck)
+    film, edge = _sheet(lay.form, x0, x1, lim.deck, _share(lay, lim))
     falls = _falls(lay.form, edge, lim.deck)
     out = []
     for what, me in (("FILM", film), ("FALLS", falls)):
@@ -341,11 +376,11 @@ def _shown(show) -> list:
     return [(1, not bool(show[0]), "CONSTANT", "AUTO")] + [(int(f) + 1, not bool(show[f]), "CONSTANT", "AUTO") for f in np.nonzero(np.diff(show))[0] + 1]
 
 
-def keys(k, scene, item, root, lay, lim, water, S_, n: int, fps: float) -> None:
+def keys(k, scene, item, root, lay, lim, water, S_, n: int, fps: float, on_it=None) -> None:
     """The deck's water and her wet steel at every picture."""
     from mathutils import Matrix
 
-    from . import ship_moves as S
+    from . import ship_flood, ship_moves as S
     old = [o for o in S.help_of(scene, root) if o[S.HELP] in ("FILM", "FALLS")]
     runs = water is not None and item.water and water.high.max() > .02
     if runs:
@@ -355,9 +390,12 @@ def keys(k, scene, item, root, lay, lim, water, S_, n: int, fps: float) -> None:
             if T.HOME not in ob:
                 ob[T.HOME] = _home(ob)
             D = np.tile(np.eye(4), (n, 1, 1))
-            D[:, 2, 3] = h
+            if ob is film:
+                D[:, 2, 2] = np.maximum(h, 1e-3)                        # (stretched upright: her deck's middle has all of it, the edge next to none)
             k.okeys[ob.name] = [(f, Matrix(M_), i, e) for f, M_, i, e in T._thin(D)]
-        k.vkeys[film.name] = _shown(up)
+        mid = -(np.asarray(S_)[:, 2, 2] * lim.deck + np.asarray(S_)[:, 2, 3])
+        k.vkeys[film.name] = _shown(up & (mid < .6))                    # (before, the sea itself is over it)
+        _prop(film, HIGH, water.high, .002)
         k.vkeys[falls.name] = _shown(water.runs > .004)
         for ob in (film, falls):
             _prop(ob, RUNS, water.runs, .002)
@@ -365,7 +403,17 @@ def keys(k, scene, item, root, lay, lim, water, S_, n: int, fps: float) -> None:
         for o in old:
             k.vkeys[o.name] = [(1, True, "CONSTANT", "AUTO")]
     if water is None or water.wet.max() < .02 or not item.water:
+        for o in S.help_of(scene, root, "FLOOD") + S.help_of(scene, root, "SWELL"):
+            drop(o)
+        ship_flood.sync(scene)
         return
+    _g, fl, _sw = ship_flood.bake(scene, root, lay, lim, water, S_, fps, on_it)
+    deck = np.zeros(n)
+    if fl:                                                              # her deck turns dark once the sea has been all over it: before, the front is still on its way
+        on = (_g.inside > 0) & _g.main
+        met = int(min(fl[0].came[on].max(), fl[0].end))
+        deck[met - 1:] = water.shine[met - 1:]
+        deck[max(met - 1 - int(fps), 0):met] = np.linspace(0, 1, min(int(fps) + 1, met))
     level = float(root.matrix_world.translation.z)
     for ob in BB._own(root)[0]:
         if ob.type != "MESH" or not len(ob.data.vertices):
@@ -373,6 +421,7 @@ def keys(k, scene, item, root, lay, lim, water, S_, n: int, fps: float) -> None:
         ob[SEA] = level
         _prop(ob, WET, water.wet, .02)
         _prop(ob, SHINE, water.shine, .01)
+        _prop(ob, FLAT, deck, .01)
 
 
 def _home(ob) -> str:
@@ -381,17 +430,18 @@ def _home(ob) -> str:
 
 
 def dry(scene) -> None:
-    """Stop: no water on her deck, her steel dry."""
-    from . import ship_moves as S
+    """Stop: no water on her deck, her steel dry, the sea as it was."""
+    from . import ship_flood, ship_moves as S
     for it in S.items(scene):
         root = S.top_of(scene, it)
         if root is None:
             continue
         for ob in BB._own(root)[0]:
-            for q in (WET, SHINE, SEA):
+            for q in (WET, SHINE, SEA, FLAT):
                 if q in ob:
                     del ob[q]
                     ob.update_tag()
         for ob in S.help_of(scene, root):
             if ob[S.HELP] in ("FILM", "FALLS"):
                 ob.hide_render = ob.hide_viewport = True
+    ship_flood.dry(scene)

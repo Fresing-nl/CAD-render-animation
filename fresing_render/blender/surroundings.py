@@ -41,7 +41,7 @@ from . import floor_looks
 from . import ocean_floor
 from . import outdoor_looks
 from . import sea_view_cut as view_cut
-from . import underwater, wading, wading_look
+from . import ship_flood, underwater, wading, wading_look
 from . import showroom_looks
 
 COLLECTION = "FR Surroundings"
@@ -442,6 +442,7 @@ def ensure(scene, s, replace: bool = False) -> None:
     marine_looks.sync(scene)                         # task 0136: marine growth follows the sea (water level, deck)
     from . import shore_maps
     shore_maps.after_surroundings(scene)             # task 0842b: a sea that meets the terrain's ground
+    ship_flood.sync(scene)                           # task 0890f: the sea over a big ship's deck, as Build worked it out
     _edge().sync(scene)                              # task 0864a: last, everything stands where it stands
 
 
@@ -2989,6 +2990,7 @@ def _water_material(scene, state: str, foam: bool, moving: bool, wind=None, swel
         if cut:                                    # task 0081: see-through inside the cut-away box
             _add_box_cut(mat, from_below=True, nt=nt)
     underwater.detach(mat)                         # task 0841: its look from inside is put back by underwater.sync
+    ship_flood.detach(mat)                         # task 0890f: the water over a big ship's deck (put back by its sync)
     wading_look.detach(mat)                        # task 0874: the foam round machines (put back with the next picture)
     mat["fr_replayed"] = _build_tree(mat, mat.node_tree, build)
     mat["fr_env_version"] = MAT_VERSION

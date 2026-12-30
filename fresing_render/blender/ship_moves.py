@@ -14,18 +14,19 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
-from ..core import boats as B, ship_moves as M
+from ..core import boats as B, ship_flood as FL, ship_moves as M
 from ..core.boats import bake as shapes, ship_frame as F
 from . import boats as BB, build, drive as DR, transporter as T, tree_maps
 
 HELPS = "fr_ship_helps"             # on a tug, a line, the timber, the water: the ship's empty it belongs to
-HELP = "fr_ship_help"               # … and what it is: "TUG", "LINE", "CRIB", "FILM", "FALLS"
+HELP = "fr_ship_help"               # … and what it is: "TUG", "LINE", "CRIB", "FILM", "FALLS", "FLOOD", "SWELL" (ship_flood)
 _STEPS: dict = {}                   # ship's name -> what its steps asked, in time
 _PARTS: dict = {}                   # (her choices, level) -> {part: (its hinge on her, its move, what it rides on)}
 _LIMITS: dict = {}                  # her choices -> ``core.ship_moves.Limits``
 _COULD: dict = {}                   # what the ship shown in the panel can do
 STATS: dict = {}                    # what the last Build found, per ship (tests, the panel)
 GENTLE = 12.0                       # s before a float-off in which the tugs come
+SLACK = 1.6                             # s a towline hangs loose before it is let go
 AWAY = 80.0                         # m a tug goes off when its work is done
 TUGS = ("harbour_tug_pods", "tug_pods", "sea_tug", "tractor_tug", "old_harbour_tug", "work_boat")     # the first one the app has
 
@@ -507,7 +508,13 @@ def _one(k, item, root, steps, n: int, later: list, taken: dict) -> None:
                 _set(k, ob, A @ W)
         _part_keys(k, root, w_own, n)
         water = M.water(lim.deck, S, lim.free, fps) if len(sinks) else None
-        SW.keys(k, scene, item, root, lay, lim, water, S, n, fps)
+        foot = load_info.pop("foot", None)
+        def on_it(g, i):                                                # her deck as the sea finds it: timber lets it through slowly, a load that stands on the plates does not
+            if foot is None:
+                return g
+            box = [(foot["at"][0] - foot["size"][0] / 2, foot["at"][0] + foot["size"][0] / 2, foot["at"][1] - foot["size"][1] / 2, foot["at"][1] + foot["size"][1] / 2)]
+            return FL.stood(g, slow=box) if foot["gap"] > .1 else FL.stood(g, solid=box) if load_info["rides"][i] else g
+        SW.keys(k, scene, item, root, lay, lim, water, S, n, fps, on_it)
     STATS[item.name] = {"down": float(down.max()), "up": float(up.max()), "aboard": [ob.name for ob, _W, _w in gone], "gangway_off": None, "said": list(said), "deck_under": float(-(lim.deck - down).min()), **load_info}
     k.warnings += [f"'{item.name}': {t}" for t in dict.fromkeys(said)]
     if any(q["does"] in ("REACH", "LET_GO") for q in steps):
@@ -871,10 +878,12 @@ def _load(k, scene, item, root, lay, lim, steps, S, home, down, n: int, said, mu
     if np.abs(W - W[0]).max() > 1e-6 or np.abs(W[0] - np.array(ob.matrix_world, float)).max() > 1e-5:
         _set(k, ob, W)
     _tugs(k, scene, item, root, lay, steps, tows, plan, got, load, size, home, n, much, said)
-    return {"on_load": [q.name for q in along], "rides_from": M.rides_from(got["rides"]), "rides": got["rides"], "scrapes": got["scrapes"], "side": plan["side"] if plan else None, "draught": load.draught}
+    return {"on_load": [q.name for q in along], "rides_from": M.rides_from(got["rides"]), "rides": got["rides"], "scrapes": got["scrapes"], "side": plan["side"] if plan else None, "draught": load.draught,
+            "foot": {"at": tuple(spot), "size": tuple(size), "gap": float(load.bed - lim.deck)}}
 
 
 def _tugs(k, scene, item, root, lay, steps, tows, plan, got, load, size, home, n: int, much: float, said: list) -> None:
+    from . import ship_water as SW
     tugs, lines = help_of(scene, root, "TUG"), help_of(scene, root, "LINE")
     if not tugs:
         return
@@ -922,7 +931,12 @@ def _tugs(k, scene, item, root, lay, steps, tows, plan, got, load, size, home, n
         Z = np.tile(np.eye(4), (n, 1, 1))
         Z[:, 0, 0], Z[:, 0, 1], Z[:, 1, 0], Z[:, 1, 1], Z[:, 0, 3], Z[:, 1, 3] = np.cos(e), -np.sin(e), np.sin(e), np.cos(e), px, py
         _set(k, tug, home @ Z @ M.poses(np.zeros(n), wv["pitch"], wv["roll"], wv["heave"]))
+    slack = np.ones(n) * SW.SAG                                         # they let go: the lines hang down in the water before they are gone (and are picked up so)
+    for f in np.nonzero(np.diff(show.astype(int)))[0] + 1:
+        away = f - 1 - np.arange(n) if show[f - 1] else np.arange(n) - f
+        slack = np.maximum(slack, np.where((away >= 0) & (away < SLACK * fps), SW.SAG + (SW.LOOSE - SW.SAG) * M.ease(1 - away / (SLACK * fps)), 0))
     for o in lines:
+        SW.sag(o, slack)
         k.vkeys[o.name] = [(1, not bool(show[0]), "CONSTANT", "AUTO")] + [(int(f) + 1, not bool(show[f]), "CONSTANT", "AUTO") for f in np.nonzero(np.diff(show))[0] + 1]
 
 
@@ -949,7 +963,7 @@ def carried_names() -> set:
 
 def not_ground(scene) -> list:
     """Tugs, lines and the water on a deck are never ground to drive on."""
-    return [o for o in scene.objects if o.get(HELP) in ("TUG", "LINE", "FILM", "FALLS")]
+    return [o for o in scene.objects if o.get(HELP) in ("TUG", "LINE", "FILM", "FALLS", "FLOOD", "SWELL")]
 
 
 def register() -> None:

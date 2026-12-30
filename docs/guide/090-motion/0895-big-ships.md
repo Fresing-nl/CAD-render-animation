@@ -17,7 +17,7 @@ still, raise her cranes, open her hatches. 4 Motion > **Big ships** puts one dow
 4. Press **Float the load on**. Three steps come into the animation: she sinks, the load is towed in, she comes up.
 5. Press **Build & play**.
 
-You see: she goes down until the sea is over her deck. Four tugs tow the load in. She rises, the load lands on its timber, water runs off her sides, the wet steel
+You see: she goes down until the sea runs in over her edges, from both sides, and meets in the middle of her deck. Four tugs tow the load in. She rises, the load lands on its timber, water runs off her sides, the wet steel
 dries, and the tugs leave. **Float the load off** does it the other way round; both one after the other also works.
 
 **Her settings**
@@ -60,6 +60,6 @@ They are ordinary steps in 6 Animation, of the kind **Big ship**. **What** says 
 - Another load, another height of the timber or another number of tugs: change it in 4 Motion > **Big ships** and press **Build & play**.
 - The load finds its way round her house and her towers by itself, also when it lies ahead of her bow. That takes a longer tow.
 - She does not go deeper than her shape allows. A step that asks more says so in red and stops there.
-- **The water** is your own sea; the thin water on her deck and what runs over her sides are drawn along with it. Untick **Water on the deck** to leave them out.
+- **The water** is your own sea. It comes over the edge that is lowest first: with **Stern first** that is her stern. It runs round the towers and the timber, and leaves the same way back. The sea at her sides swells as she sinks and dips as she rises. Untick **Water on the deck** and the sea simply lies flat over her.
 - This is a picture, not a stability calculation. For the real thing ask a naval architect.
 - **Remove** (the minus beside the list) takes the ship, her tugs and the timber out of the scene. The load stays.

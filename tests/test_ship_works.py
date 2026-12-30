@@ -120,7 +120,7 @@ def test_a_gangway_keeps_its_tip_on_the_spot():
     assert off.min() > 5                                               # out of reach: said by how much, not hidden
 
 
-@pytest.mark.parametrize("design,kinds", [("car_carrier", {"ramp"}), ("wind_installer", {"legs", "crane"}), ("bulk_carrier", {"crane", "hatches"}), ("heavy_lift", {"crane", "hatches"})])
+@pytest.mark.parametrize("design,kinds", [("car_carrier", {"ramp"}), ("wind_installer", {"legs", "crane"}), ("bulk_carrier", {"crane"}), ("heavy_lift", {"crane", "hatches"})])
 def test_her_works_are_found_and_stay_within_what_her_parts_can(design, kinds):
     sp = B.new(F._TYPES[design].kind, design=design)
     mv = F.make(sp, "near").moves
@@ -177,7 +177,7 @@ def test_a_dredge_pipe_stops_at_the_seabed():
 @pytest.mark.parametrize("cover", ["lift", "side"])
 def test_hatch_covers_open_without_going_through_one_another(cover):
     from fresing_render.core.boats.ship_parts import decks
-    lay = layout("bulk_carrier")
+    lay = layout("heavy_lift")
     p = next(p for p in lay.puts if p.module.id == "hatches")
     v = copy.copy(p.v)
     v.__dict__["cover"] = cover

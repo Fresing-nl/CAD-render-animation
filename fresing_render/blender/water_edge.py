@@ -339,6 +339,11 @@ def unwrap(mat) -> bool:
 
 # ---------------------------------------------------------------------------------------- what stands in the sea
 
+def _tug(ob) -> bool:
+    """The hull of a tug that works at a big ship (task 0890f; the ship herself is wet by numbers of her own, ``ship_water``)."""
+    return ob.get("fr_boat_part") == "body" and ob.parent is not None and ob.parent.get("fr_ship_help") == "TUG"
+
+
 def _candidates(scene) -> list:
     """Everything shown that can stand in the sea: parts, their decals and welds, props, the quay, a deck's hull."""
     from . import build, floaters
@@ -351,7 +356,7 @@ def _candidates(scene) -> list:
         if ob.hide_render and not (built and _shows(ob)):
             continue
         if ob.get(build.PROP_KIND) not in ("part", "decal", "weld") and ob.get(su.TAG) not in ENV \
-                and not ob.get(su.PROP_TAG) and ob.get("fr_weather_target") is None:
+                and not ob.get(su.PROP_TAG) and ob.get("fr_weather_target") is None and not _tug(ob):
             continue
         if floats and su._is_still(ob, floats, memo):
             continue
@@ -433,7 +438,7 @@ def look(scene, sea) -> dict:
         on[ob.name] = {"kind": kind, "k": W.wall_factor(width, rows, ship=bool(ride) or (afloat and ob.get(_su().TAG) is not None)), "ride": ride[0] if ride else "",
                        "row": (*M[2, :3], M[2, 3] - level[2]), "own": own}
         if own or (ride and not vessel):
-            if ob.get("fr_kind") == "part" and span >= 0.3 and len(ob.data.polygons) <= MOVING_FACES:
+            if (ob.get("fr_kind") == "part" or _tug(ob)) and span >= 0.3 and len(ob.data.polygons) <= MOVING_FACES:
                 moving.append((span, ob.name))
             continue
         if not W.through(low, high, hs) or ob.get("fr_kind") in ("decal", "weld"):

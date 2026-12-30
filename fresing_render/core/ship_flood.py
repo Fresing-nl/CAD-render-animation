@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import heapq
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
@@ -23,7 +23,11 @@ QUICK = 1.0                      # the front's speed as a share of √(g h)
 FILL = 1.5                       # s: how fast the water behind the front rises to the sea's height
 THIN = .035                      # m of water right behind the front
 LEAST = .02                      # m of sea over an edge before anything runs over it
+UNEVEN = .45                     # s: tongues of the front run so far ahead and stay behind
 GONE = .012                      # m: less than this is a wet deck
+DRY = .5                         # m: the drawn sea is kept so far under plates no front has reached
+LEAN = .4                        # m/s: … and comes up to them so fast before the front, so that its line is sharp
+CALM = 1.5                       # m over her deck from which the waves run over it as outside
 RIM = .06                        # of the water that runs off, as high at her edge as in her middle
 NEVER = 1e6
 
@@ -41,6 +45,7 @@ class Grid:
     main: np.ndarray             # (…) her low deck; elsewhere her hull is closed over it
     keel: np.ndarray             # (…) m inside her waterline as she floats
     deck: float
+    slow: np.ndarray | None = None   # (…) 0 … 1 the share of its speed the front keeps there
 
     @property
     def x(self):
@@ -63,7 +68,7 @@ def grid(edge, side, x0: float, x1: float, bow: float, beam: float, deck: float,
     e, s = (np.array([float(f(v)) for v in on]) for f in (edge, side))
     past = np.minimum(x - x0, bow - x)
     # (a corner that narrows: the way to the nearest point of the edge, not straight across)
-    P = np.r_[np.c_[on, e], np.c_[np.full(9, x0), np.linspace(0, e[np.argmin(np.abs(x - x0))], 9)]]
+    P = np.r_[np.c_[on, e], np.c_[np.full(99, x0), np.linspace(0, e[np.argmin(np.abs(x - x0))], 99)]]
     X, Y = np.meshgrid(x, y[:, 0])
     near = np.sqrt(((X[..., None] - P[:, 0]) ** 2 + (Y[..., None] - P[:, 1]) ** 2).min(-1))
     within = (Y < e[None]) & (past[None] > 0)
@@ -71,8 +76,21 @@ def grid(edge, side, x0: float, x1: float, bow: float, beam: float, deck: float,
     g.keel = np.minimum(s[None] - Y, past[None])
     g.main = np.broadcast_to(x[None] < x1, g.inside.shape).copy()
     g.solid = np.zeros(g.inside.shape, bool)
-    for a, b, c, d in things:
-        g.solid |= (X >= a) & (X <= b) & (g.y[:, None] >= c) & (g.y[:, None] <= d)
+    g.slow = np.ones(g.inside.shape)
+    return stood(g, things)
+
+
+def stood(g: Grid, solid=(), slow=(), share: float = .55) -> Grid:
+    """The same deck with more on it: ``solid`` = (x0, x1, y0, y1) boxes water runs round, ``slow`` = where it runs between things (timber blocks)."""
+    g = replace(g, solid=g.solid.copy(), slow=g.slow.copy())
+    X, Y = np.meshgrid(g.x, g.y)
+    for boxes, is_solid in ((solid, True), (slow, False)):
+        for a, b, c, d in boxes:
+            q = (X >= a) & (X <= b) & (Y >= c) & (Y <= d)
+            if is_solid:
+                g.solid |= q
+            else:
+                g.slow[q] = share
     return g
 
 
@@ -94,7 +112,7 @@ def arrival(g: Grid, L, a: int, b: int, fps: float) -> np.ndarray:
     n = b - a
     # how far a front would have run by each picture at a place: a table for places along her, one for each row across would only matter when she heels
     H = np.maximum(L[a:b, 0, None, None] * x + L[a:b, 1, None, None] * y[:, None] + L[a:b, 2, None, None], 0.0)
-    way = np.cumsum(QUICK * np.sqrt(G * H), 0) / fps                       # (pictures, ny + 1, nx + 1)
+    way = np.cumsum(QUICK * g.slow * np.sqrt(G * H), 0) / fps                       # (pictures, ny + 1, nx + 1)
     T = np.full(free.shape, np.inf)
     done = ~free
     rim = free & (g.inside <= g.dx * 1.02)
@@ -140,7 +158,19 @@ def arrival(g: Grid, L, a: int, b: int, fps: float) -> np.ndarray:
             if one < T[q, p]:
                 T[q, p] = one
                 heapq.heappush(heap, (one, q, p))
-    return np.where(np.isfinite(T), T + a + 1, NEVER)
+    T = T + UNEVEN * fps * _tongues(g) * np.clip(g.inside / 6.0, 0, 1)             # (no front runs as straight as a ruler)
+    return np.where(np.isfinite(T), np.maximum(T, 0) + a + 1, NEVER)
+
+
+def _tongues(g: Grid) -> np.ndarray:
+    """−1 … 1, smooth, the same for the same deck: a few waves of 6 to 30 m across each other."""
+    X, Y = np.meshgrid(g.x, g.y)
+    rng, out = np.random.default_rng(890), np.zeros(X.shape)
+    for long in (31.0, 19.0, 13.0, 9.0, 6.5):
+        for _ in range(2):
+            a, p = rng.uniform(0, math.pi), rng.uniform(0, 2 * math.pi)
+            out += np.sin(2 * math.pi / long * (X * math.cos(a) + Y * math.sin(a)) + p)
+    return np.clip(out / 4.5, -1, 1)
 
 
 def _filled(v, known) -> np.ndarray:
@@ -176,8 +206,9 @@ def share(g: Grid) -> np.ndarray:
     return RIM + (1 - RIM) * np.clip(g.inside / most, 0, 1) ** .8
 
 
-def floods(g: Grid, S, high, fps: float) -> list:
-    """``high`` = (n,) the water that still stands in her deck's middle as she comes up (``ship_moves.water``)."""
+def floods(g: Grid, S, high, fps: float, on_it=None) -> list:
+    """``on_it(i)`` = the deck with what stands on it at the picture ``i`` (an index), when that changes.
+    ``high`` = (n,) the water that still stands in her deck's middle as she comes up (``ship_moves.water``)."""
     L = over(g, S)
     n = len(L)
     on = (g.inside > 0) & g.main
@@ -189,7 +220,8 @@ def floods(g: Grid, S, high, fps: float) -> list:
     A = np.flatnonzero(np.diff(np.r_[0, wet.astype(int), 0]))
     mid = L[:, 2] + L[:, 0] * float(g.x[on.any(0)].mean())
     for a, b in zip(A[::2], A[1::2]):
-        came = arrival(g, L, int(a), int(b), fps)
+        h = on_it(int(a)) if on_it is not None else g
+        came = arrival(h, L, int(a), int(b), fps)
         rise = int(a + np.argmax(mid[a:b]))
         while rise < b - 1 and mid[rise + 1] >= mid[rise] - 1e-4:
             rise += 1
@@ -204,30 +236,35 @@ def floods(g: Grid, S, high, fps: float) -> list:
         gone = np.where(b >= n, NEVER, np.maximum(dry, last) + 1.0)
         never = came >= NEVER
         gone = np.where(never & on, came, gone)
-        ok = on & ~g.solid
-        out.append(Flood(int(a) + 1, end + 1, rise + 1, _filled(came, ok), _filled(gone, ok)))
+        ok = on & ~h.solid & ~never
+        out.append(Flood(int(a) + 1, end + 1, rise + 1, _filled(came, ok) if ok.any() else came, _filled(gone, ok) if ok.any() else gone))
     return out
 
 
-def depth(g: Grid, fl: Flood | None, S_i, picture: float, high: float, fps: float, sea=0.0) -> np.ndarray:
-    """(ny + 1, nx + 1) metres of water on her deck at a picture, −1 = none: what the sea's nodes draw (``blender/ship_flood.py`` holds the same formula)."""
-    none = np.full(g.inside.shape, -1.0)
+def depth(g: Grid, fl: Flood | None, S_i, picture: float, high: float, fps: float, wave=0.0) -> np.ndarray:
+    """(ny + 1, nx + 1) how high the drawn sea stands over her deck (m); below 0 it is under her plates. ``wave`` = how far the sea is off its still level
+    there. ``blender/ship_flood.py`` holds the same formula as nodes: change both."""
+    L = over(g, np.asarray(S_i)[None])[0]
+    H = L[0] * g.x + L[1] * g.y[:, None] + L[2]
+    dry = np.minimum(H + wave, -DRY)
     if fl is None or not fl.begin <= picture <= fl.end:
-        return none
-    L = over(g, S_i[None])[0]
-    H = L[0] * g.x + L[1] * g.y[:, None] + L[2] + sea
+        return dry
     age = (picture - fl.came) / fps
-    d = np.maximum(H, 0) * (1 - np.exp(-np.maximum(age, 0) / FILL)) + THIN * np.clip(age / .3, 0, 1) * np.clip(H / .05, 0, 1)
-    if picture >= fl.rise:
-        d = np.maximum(d, np.maximum(H, 0) + high * share(g))
-    return np.where((age > 0) & (picture < fl.gone) & (g.inside > 0) & g.main & ~g.solid, d, none)
+    full = 1 - np.exp(-np.maximum(age, 0) / FILL)
+    if picture < fl.rise:
+        d = np.where(H > 0, H * full + THIN * np.clip(age / .3, 0, 1) * np.clip(H / .05, 0, 1), H)
+    else:
+        d = H * full + high * share(g)
+    d = d + wave * full * np.clip(H / CALM, 0, 1)
+    before = np.minimum(H + wave, np.maximum(age * LEAN, -DRY))
+    return np.where(g.main, np.where(age > 0, d, before), dry)
 
 
 def on_deck(g: Grid, fl: Flood, S, high, fps: float) -> np.ndarray:
     """(n,) m³ of water on her deck at every picture."""
-    out = np.zeros(len(S))
+    out, on = np.zeros(len(S)), (g.inside > 0) & g.main & ~g.solid
     for i in range(fl.begin - 1, min(fl.end, len(S))):
-        out[i] = np.maximum(depth(g, fl, S[i], i + 1, high[i], fps), 0).sum() * g.dx ** 2
+        out[i] = (np.maximum(depth(g, fl, S[i], i + 1, high[i], fps), 0) * on).sum() * g.dx ** 2
     return out
 
 
@@ -260,7 +297,7 @@ FAR = 55.0                       # m of sea round her that moves
 PUSH = .55                       # the share of the water she moves that shows as swell (the rest goes under her)
 LONG = 10.5                      # m/s: the long waves' speed (that of water about 11 m deep)
 MOST = .8                        # m the sea is pushed up or down at the most
-LIVES = 14.0                     # s a patch of foam lives
+LIVES = 7.0                     # s a patch of foam lives
 
 
 def swell(g: Grid, side, S, corners, water, fps: float, stern: float, bow: float, beam: float) -> Swell | None:
@@ -299,9 +336,11 @@ def swell(g: Grid, side, S, corners, water, fps: float, stern: float, bow: float
     dt = 1.0 / fps / sub
     pour = np.gradient(water) * fps
     pour = np.convolve(np.pad(pour, 4, "edge"), np.ones(9) / 9, "valid")
-    every = max(int(round(fps / 3)), 1)
+    every = max(int(round(fps / 2)), 1)
     keep: dict = {k: [] for k in ("eta", "foam", "u", "v")}
     # inside her outline: from one side to the other
+    lean = over(g, S)
+    near = np.exp(-(np.maximum(np.maximum(np.abs(Y) - half.max(), 0), np.maximum(stern - X, X - bow)).clip(0)) / 12.0)
     J = np.arange(ny + 1)
     lo = np.where(hull.any(0), np.argmax(hull, 0) - 1, 0)
     hi = np.where(hull.any(0), ny + 1 - np.argmax(hull[::-1], 0), 0)
@@ -345,10 +384,14 @@ def swell(g: Grid, side, S, corners, water, fps: float, stern: float, bow: float
         i0, j0 = px.astype(int), py.astype(int)
         fx, fy = px - i0, py - j0
         foam = ((foam[j0, i0] * (1 - fx) + foam[j0, i0 + 1] * fx) * (1 - fy) + (foam[j0 + 1, i0] * (1 - fx) + foam[j0 + 1, i0 + 1] * fx) * fy) * (1 - 1 / (LIVES * fps))
-        made = ring * (.10 * abs(v0) + 1.1 * min(abs(p) / max(float(low.sum()) * c, 1.0) / 2.5, 1.0) * low) + .5 * np.minimum(drop, 1) * min(busy, 1.0) * (water[f] > 1)
+        shallow = math.exp(-max(float(lean[f, 2]), 0.0) / 1.8)               # (over an edge deep under water nothing breaks)
+        made = ring * (.03 * abs(v0) * shallow + .30 * shallow * min(abs(p) / max(float(low.sum()) * c, 1.0) / 2.5, 1.0) * low) + .22 * (.3 + .7 * shallow) * np.minimum(drop, 1) * min(busy, 1.0) * (water[f] > 1)
         foam = np.minimum(foam + made / fps * (1 - foam), 1.0)
         if (f - a) % every == 0:
             e = MOST * np.tanh(eta / MOST) * fade
+            over_ = lean[f, 0] * X + lean[f, 1] * Y + lean[f, 2]           # beside her deck the sea stands no lower than what runs over it, no higher than her edge
+            e = np.maximum(e, -(.1 + .3 * np.abs(over_) + MOST * (1 - near)))
+            e = np.minimum(e, np.where(over_ < 0, .5 * np.abs(over_), .05 + .6 * over_) + MOST * (1 - near))
             e = np.where(hull, e[np.maximum(lo, 0), col] * (1 - s) + e[np.minimum(hi, ny), col] * s, e)
             keep["eta"].append(e)
             keep["foam"].append(foam * fade)

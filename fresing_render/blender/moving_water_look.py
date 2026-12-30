@@ -141,15 +141,15 @@ def _two(b, name: str):
     return at.outputs["Vector"]
 
 
-def _foam(b, foam, base, k=None):
+def _foam(b, foam, base, k=None, names=("fr_mix", "fr_c1", "fr_c2")):
     """``base`` (a shader) with foam over it. ``foam`` = how much, 0 … 1. The pattern lies on the water and goes where the water
     goes: carried along by two drifts in turn (``fr_c1``, ``fr_c2``), each starts afresh while the other one shows."""
     k = k or FROTH
     P = b.new("ShaderNodeNewGeometry").outputs["Position"]
-    one = b.sep(_two(b, "fr_mix"))[0]
+    one = b.sep(_two(b, names[0]))[0]
     other = b.math("SUBTRACT", 1.0, one)
-    p1 = _pattern(b, b.vec("SUBTRACT", P, _two(b, "fr_c1")), 1.0, k)
-    p2 = _pattern(b, b.vec("SUBTRACT", P, _two(b, "fr_c2")), 2.0, k)
+    p1 = _pattern(b, b.vec("SUBTRACT", P, _two(b, names[1])), 1.0, k)
+    p2 = _pattern(b, b.vec("SUBTRACT", P, _two(b, names[2])), 2.0, k)
     mean = 0.45
     both = b.acc(b.math("MULTIPLY", b.math("SUBTRACT", p1, mean), one), b.math("SUBTRACT", p2, mean), other)
     # (the middle of two patterns is flatter than either: stretched back, or the foam would pulse)

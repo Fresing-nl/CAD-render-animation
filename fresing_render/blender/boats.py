@@ -28,7 +28,7 @@ FOLDER = [None]                     # where shapes are kept; None = in the impor
 COLLECTION = "FR Boats"
 PAINT, WEAR = "fr_ship_", "fr_ship_wear"
 UNDER_TO, BOOT_TO = .06, .24        # m over the water: the underwater paint ends, the boot-top ends
-VERSION = 4                         # of the materials: raise it when they change
+VERSION = 5                         # of the materials: raise it when they change
 
 
 def _mix(b, f, x, y):

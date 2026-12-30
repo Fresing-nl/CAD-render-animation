@@ -17,7 +17,7 @@ at Build, `after_clear` puts everything back at Stop.
 that names its moving parts so gets the moves for nothing. For 0890d: the covers in `cargo_hatches.py` have to be called `hatch_<k>_…` for "Hatches open".
 For 0890e2: a suction pipe whose moving parts start with `pipe` gets "Pipe over the side".
 
-**The water on her deck** is not a simulation. The sea is the project's own (Outdoors > Sea) and simply lies over the deck while it is under. When the deck comes up
+**The water on her deck** is not a simulation. The sea is the project's own (Outdoors > Sea); `ship_flood.py` (round 2) lets it in over her edges as a front, keeps it under her plates before that and out of her hull, and moves it round her. When the deck comes up
 a thin sheet stands on it and falls as over a weir, a skirt of falling water hangs along her side, and her steel is dark and shining up to where the sea
 has been and dries slowly. Cost: 2 meshes with fewer than 20,000 faces and 2 materials; no cache, nothing to bake but keys.
 
