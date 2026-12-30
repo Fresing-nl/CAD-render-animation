@@ -35,17 +35,17 @@ turns it; for a door the number is 0 … 1, for a spin the turns of the shaft th
 | `pulley_1` … `pulley_5` | engine; turns = the sizes of the pulleys, one or two the other way round (the belt's back runs on them) | alternator, compressor, water pump, tensioners |
 | `flange` | gearbox' output = propeller shaft | gearbox, motor; `flange_front` on a transfer box |
 | `shaft_1`, `shaft_2` … | propeller shaft | one node for each piece between two joints, from the gearbox to the last axle |
-| `shaft_front` | transfer box | to the driven front axle |
+| `shaft_front`, `shaft_front_2` | transfer box | to the driven front axle nearest the box, then through to the other driven front |
 
 **Belts are drawn still**: ribs too fine to see run. Under a closed cab at Normal a combustion engine has none of its nodes (they are not drawn): ask `doors`, do not assume one.
 Engine turns from the wheels: wheel turns × axle ratio (about 2.6; site trucks 3.6 or more) × gear (12th = 1.0). Standing: 550 – 600 a minute.
 
 ## Shafts and axles (0896b)
 
-- The shafts now belong to `drivelines/shafts.py`, no longer to `chassis/axle.py`: the frame says where they start (`shafts_from`) and where every driven axle takes them (`shafts_to`, x of the axle and its height; they end `NOSE` = 0.315 m before the axle's middle,
-  0.03 lower). An axle whose differential sits elsewhere: change `NOSE` / `FRONT_NOSE` there with 0896a's owner or say it as a new fact.
-- **A driven front axle needs a higher frame.** Its differential now stands in the oil pan (4x4, 6x6): 80 – 100 mm more between axle and frame clear it, as on real ones. That is 0896b's (springs, axle sets); nothing here has to change for it.
-- Electric motors at the axle: `axle_motors` stands on the axle's middle, round 0883e's housing. A housing of another shape needs its own.
+- `drivelines/shafts.spans` takes the gearbox output, driven rear stations and driven front stations. The input faces are 315 mm from each axle centre, 15 mm up. Front faces look back and sit 200 mm to the right. A separate box behind a driven second front gets `shaft_feed` from the gearbox.
+- A frame bearing ends one fixed span. The next span includes a sliding end named with `.end`. The two pivots ride on their own flanges. The rig reads the same route through `truck_rig.suspension`.
+- On a truck, `engine=electric_axle` puts one pair on each driven rear beam. The separate `axle_motors` drawing is for a unit on display.
+- Full draws the complete engine and cooling group even for `engine_seen=outside`. Returning to Automatic uses the saved choice.
 
 ## The exhaust's pipe
 

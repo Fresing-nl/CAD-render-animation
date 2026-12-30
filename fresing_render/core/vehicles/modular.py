@@ -264,9 +264,12 @@ def model_of(p: Piece, level: str, split: bool, budget: dict) -> kit.Model:
         if not m.made:
             m.parts = kit.within(kit.light_only(m.parts) if level == "light" else m.parts, most)
         if p.share and level != FULL and p.share[LEVELS.index(level)] < 1:
-            limit = int(kit.triangles(m.parts) * p.share[LEVELS.index(level)])
+            share = p.share[LEVELS.index(level)]
+            limit = int(kit.triangles(m.parts) * share)
             if callable(budget.get("whole")):
-                m.parts = kit.within(m.parts, limit)
+                # Below half detail even the small repeated parts must share
+                # the cut. A loaded bed can have 640 boxes of 108 faces each.
+                m.parts = kit.within(m.parts, limit, least=60 if share < .5 else 150)
             else:
                 from .trains._look import thinned
                 m.parts = thinned(m.parts, limit, level)

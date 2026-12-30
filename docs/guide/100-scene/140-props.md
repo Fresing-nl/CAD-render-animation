@@ -164,6 +164,15 @@ a few minutes. The pictures of a van's choices also take a while the first time.
 film is about press **Full detail**. Then everything stands inside the cab – floor, seats, dashboard, bunk –, the panels have both their sides, and an open door shows the real cab
 behind it. What it costs stands beside the button. Vehicles that share parts share that cost, and **Automatic** takes it away again. So far only trucks have it. Under **Condition**, **Driver's door open** opens the door; under **Cab**, **Steering wheel** puts it on the right.
 
+**Under the cab.** **Full detail** also shows the whole engine, fan and coolers. Return to **Automatic** to use the setting you kept under **Condition** → **Under the cab**.
+An older truck keeps its shape at Normal until you change how it is built.
+
+**Drive.** Choose the engine, gearbox and power take-off here. On a battery truck choose **Electric motors at the axle** under **Engine** to put the motors on the driven axles.
+For a central motor, choose the electric drive in the frame. Under **Axles and length**, choose which axles drive, the reduction and the springs for the front and rear.
+The shafts move with the axles. A driven front axle needs a higher frame so its differential clears the oil pan.
+
+**Cab parts.** On the long-distance and building-site cabs you can change the bumper, headlamps, grille, hatch, visor, mirrors, steps, wheel arches and air deflectors separately.
+
 <a id="truck-doors"></a>
 **Doors and windows in a truck's body.** On a box, a refrigerated or a furniture body open **Body** and press **Add…** beside **Doors and windows**: a
 hinged, double or sliding door, a roller shutter, a hatch, a flap, a window, a vent, a lamp, a ladder, an awning or a step. It takes a free place by itself. Then set

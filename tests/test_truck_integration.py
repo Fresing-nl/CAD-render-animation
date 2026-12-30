@@ -97,6 +97,7 @@ def test_shaft_ends(axles, load):
     beams, pose = rig(sp, lay, {p.node for p in faces})
     ends = {}
     for route, sign, y in ((front, -1, -.20), (rear, 1, 0.)):
+        through = None
         for j, station in enumerate(route):
             i = station - 1
             for side in ([1, -1] if j + 1 < len(route) else [1]):
@@ -105,6 +106,12 @@ def test_shaft_ends(axles, load):
                 vertex = face.V[np.linalg.norm(face.V - pin, axis=1).argmin()]
                 assert np.linalg.norm(vertex - pin) <= .002
                 assert face.node not in ends
+                if side == 1:
+                    assert face.node.endswith(".end")
+                    if through:
+                        assert face.node == through + ".end"
+                else:
+                    through = face.node
                 ends[face.node] = (beams[i], pin, vertex)
     assert len([n for n in ends if n.endswith(".end")]) == len(front + rear)
     for f in (0, .25, .5, .75, 1):
@@ -136,14 +143,18 @@ def test_sump_to_bump_stop(load):
     down, up = lay.axle_facts()[0]["travel"]
     assert up > 0
     for z in np.linspace(-down, up, 41):
-        matrix = pose(lambda i, s, lo, hi: z if i == 0 else 0)[beams[0]]
-        assert not pan.overlap(tree(front, {"DIFFERENTIAL", "AXLE HOUSING"}, matrix)), z
+        for left, right in ((z, z), (up, z), (z, up)):
+            def lift(i, side, lo, hi):
+                return 0 if i else left if side == "L" else right
+
+            matrix = pose(lift)[beams[0]]
+            assert not pan.overlap(tree(front, {"DIFFERENTIAL", "AXLE HOUSING"}, matrix)), (left, right)
 
 
-@pytest.mark.parametrize("cab", CABS)
+@pytest.mark.parametrize("cab", [*CABS, "loaded_crane"])
 @pytest.mark.parametrize("level,limit", [("close", 300000), ("full", 1500000)])
 def test_detail_limits(cab, level, limit, tmp_path):
-    sp = V.new("truck", design=cab)
+    sp = V.random_spec(58, {"design": CABS}) if cab == "loaded_crane" else V.new("truck", design=cab)
     if cab == "truck_site":
         sp = V.change(sp, axles="8x4")
     lay = F.FRAME.layout(sp)
