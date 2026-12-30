@@ -21,3 +21,15 @@ The `compact_6m` start, at rest. All three findings inspected, three confirmed. 
 - Rear #115 at (−2.282, −0.386, 0.413) finishes 27 mm clear of the belly. The same three ends were loose with the boom at 40° and 2 m out.
 
 **Control.** Lifted #465 HOSE 80 mm. Its end at (0.631, −0.012, 0.822) now misses #466 HOSE END by 68 mm.
+
+## Cutter dredger · claude/trusting-clarke-1jattx cafa003f1
+
+49.3 m, ladder up. All 23 findings inspected. 22 confirmed, one uncertain. The boom and jib geometry is in `boats/ship_parts/cutter_booms.py`, the ladder in `cutter_ladder.py`, the stays in `boats/cutter_gear.py` and the spuds in `cutter_spuds.py`.
+
+- #276 and #301 BOOM ROPE finish in air at x = 10.576, y = ±4.352 and ±4.638, z = 7.508. All four ends are at least 98 mm clear. The four lower falls enter the solid anchor booms at x = 10.698, y = ±4.435 and ±4.555, z = 6.879.
+- Three #95 OIL PIPE ends at x = 7.252, 7.342 and 7.432, y = −3.468, z = 1.25 are 72 mm clear above the deck. Both #121 OIL HOSE ends miss the carriage at (−17.875, ±1.017, 1.761) by 58 mm. Both #133 ends miss the shelf at x = −15.104, y = 3.104 and 5.139, z = 1.21 by 38 mm.
+- #86 HOIST ROPE stops at (28.363, 0, 12.772), 48 mm clear of the frame head. Check the missing wrap to the other falls. This one could represent the simplified lead to the wheel, counted as uncertain.
+- All four #66 FRAME WIRE ends straddle their stay ears at x = 11.573, y = ±3.088 and ±3.292, z = 1.436. About 25 mm clear on each side, no pin between them.
+- Both #330 JIB ROPE falls run through #329 JIB at x = −9.459, y = 4.437 and 4.537, z = 9.374. #338 HOOK floats below #337 HOOK BLOCK at (−9.459, 4.487, 7.376). The top of the hook is more than 60 mm below the block.
+
+**Control.** Moved #95 by +80 mm along y. Its previously attached end at (7.252, 3.548, 1.25) now misses #96 PIPE CLIP by 58 mm.
