@@ -33,6 +33,22 @@ water stands: **Low**, **Mean** or **High** of the nearest tide gauge, or a leve
 today's water. Press **Make it again** after a change. Land that lies lower than the sea (a polder) is lifted to just over the
 water; the page says how much.
 
+<a id="real-place-railways"></a>
+**Railways.** With the tick **Railways** in box 4 the map's railways, trams and metros above the ground come as real tracks: rails,
+sleepers, stones, turnouts, buffers and level crossings, on dams and in cuttings where the ground asks for it. The line under the tick
+says what the map has before you press Make, for example "5 tracks (3.3 km), 1,500 V overhead line, 5 turnouts, 5 level crossings.
+Sleepers: a guess, concrete".
+
+- The map says where the tracks lie, never what they are made of. The sleepers and rails are the usual ones of the country, so they are
+  always **a guess**. The app finds the country by the place; pick another one under **Country** if its railway should look different.
+- Each track is an ordinary one of step **10 Railway tracks**: click it in the view to change its kind, its bends or its height, or to take
+  it away. See [Railway tracks](#railway-tracks).
+- **Bridges** of a railway are left open for now: the track goes on without anything under it. Tunnels are left out, and the overhead line
+  is not drawn. **What is not there, and what is a guess** names each of them.
+- Without the tick a railway is only a strip of gravel.
+
+<img src="img/real_place_rails.png" alt="Half a station made from a map: two tracks opening out into many through turnouts, houses on both sides">
+
 **What is not there, and what is a guess** at the bottom names it: bridges and tunnels are left open for now, some things the map
 has are not made, and which building heights are guesses because the map does not say them. Houses have walls and a roof but no
 windows or doors: add them on the **Workshop** tab where the camera comes close. The ground ends at the edge of the

@@ -262,11 +262,11 @@ def dry_spot(pl, water, x: float, y: float, r: float):
 def _some(n: int, what: str) -> str:
     """"1 street shorter than …", "3 streets shorter than …"."""
     if n != 1:
-        return f"{n:,} {what}"
+        return f"{n:,} " + (what.replace("railway ", "railways ", 1) if what.startswith("railway marked") else what)
     if what.startswith("the rails"):
         return what
     for many, one in (("streets ", "street "), ("buildings ", "building "), ("waters ", "water "), ("single trees ", "single tree "),
-                      ("tunnels", "tunnel"), ("fences and walls", "fence or wall")):
+                      ("tunnels", "tunnel"), ("metro tunnels", "metro tunnel"), ("pieces ", "piece "), ("fences and walls", "fence or wall")):
         if what.startswith(many):
             what = one + what[len(many):]
             break

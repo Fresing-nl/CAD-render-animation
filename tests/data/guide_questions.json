@@ -448,6 +448,8 @@
  ["lay a cable over a quadrant with a crane", ["cable-lift"]],
  ["dig a deep narrow slot with a chain", ["live-ground-slot"]],
  ["the trench falls in and becomes a wide pit", ["live-ground-slot"]],
+ ["railways of a real place", ["real-place-railways"]],
+ ["real railway from the map", ["real-place-railways"]],
  ["where does the sun stand at a real place", ["real-sun"]],
  ["paste a google maps link", ["real-sun"]],
  ["turn the north arrow", ["real-sun"]],

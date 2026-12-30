@@ -132,16 +132,53 @@ def said(scene, got) -> str:
     return "Looking at the map's railway…" if f["words"] is None else f["words"]
 
 
-def draw(col, context, ui, got) -> None:
-    col.prop(context.scene.fresing.maker, "place_rails")
-    ui.hint(col, context, said(context.scene, got))
-
-
 def country_changed(self, _context) -> None:
     """Another country has other sleepers: the words again."""
     f = _FOUND.get(self.id_data.session_uid)
     if f is not None:
         look(self.id_data, f["kept"])
+
+
+# ------------------------------------------------------------------------- the invented railway (tour, PC check, pictures)
+
+def example(scene) -> dict:
+    """The western half of an invented station made from its map as the page makes it, the machine beside its tracks."""
+    from . import ops_real_place
+    return ops_real_place.set_up_test(scene, rails=True)
+
+
+def example_camera(scene, name: str):
+    """Over the first turnouts, along the tracks to the platforms."""
+    from mathutils import Vector
+
+    from . import cameras, maker_terrain
+    t = maker_terrain.current(scene)
+    cam = cameras.add_camera(scene, "HIGH", 28.0, name)
+    at, to = (Vector((x, y, t.height(x, y) + up)) for x, y, up in EXAMPLE_VIEW)
+    cam.matrix_world = (to - at).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    cam.matrix_world.translation = at
+    return cam
+
+
+EXAMPLE_VIEW = ((-168.0, 4.0, 6.0), (-70.0, 5.0, -1.0))
+
+
+def check_example(scene) -> str:
+    """The example in words; raises when something of it is missing."""
+    from . import make_place as MP, maker_roads, maker_terrain, rails
+    w = rails.worked(scene)
+    if w is None or not MP.stands(scene):
+        raise RuntimeError("no place with a railway stands in this project")
+    n, turnouts = len(w.net.tracks), len(w.net.points)
+    if n < 8 or turnouts < 6:
+        raise RuntimeError(f"{n} tracks and {turnouts} turnouts lie there: the map has more")
+    if not maker_roads.R.roads(maker_terrain.current(scene)):
+        raise RuntimeError("the streets beside the tracks are missing")
+    if bad := MP.changes(scene):
+        raise RuntimeError("changed since it was made: " + ", ".join(bad))
+    if not any("OpenStreetMap" in x for x in MP.credit(scene)):
+        raise RuntimeError("the pictures of this place would not name OpenStreetMap")
+    return MP.made(scene)["rails"]
 
 
 MAKER_PROPS = {

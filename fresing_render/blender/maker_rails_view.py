@@ -495,6 +495,9 @@ class FRMAKER_OT_rail_point(bpy.types.Operator):
 # ------------------------------------------------------------------------------------------------------ the drawing
 
 def _shown(ctx) -> bool:
+    from . import ui_real_place
+    if ctx.scene is not None and ui_real_place.is_open(ctx.scene):         # (the page Real place: its square, not the tracks' points)
+        return False
     return maker_window.is_view(ctx) and ctx.scene is not None and ctx.scene.fresing.maker.tab == "OUTDOOR"
 
 

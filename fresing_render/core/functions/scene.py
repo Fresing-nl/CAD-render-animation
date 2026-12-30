@@ -275,6 +275,11 @@ fn(id="scene.real_place", order=1519, title="Real place: a spot on the map made 
    tour=("real_place",), pccheck=("maker.real_place",), since="next", short="Real place",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 28800, "find heights and a map of the site, model the ground, streets and buildings from them"))  # task 0863c
+fn(id="scene.real_rails", order=1519.1, title="Railways in a real place: the map's tracks, turnouts, trams and level crossings as real tracks",
+   family="scene", panel="FRESING_PT_maker_window", prop="place_rails", guide="real-place-railways",
+   tour=("real_rails",), pccheck=("maker.real_rails",), since="next", short="Real railways",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 28800, "trace every track from a map, work out its bends and turnouts and lay it on the ground"))  # task 0906b
 fn(id="scene.car_parks", order=1518.2, title="Car parks: bays, lanes, trees, lamps and barriers, multi-storeys with ramps, filled with vehicles",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.car_park_add", guide="car-parks",
    tour=("car_parks",), pccheck=("scene.car_parks",), since="0.2.686", short="Car parks",

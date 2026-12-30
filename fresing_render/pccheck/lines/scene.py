@@ -3495,6 +3495,35 @@ def maker_real_place(ctx):
     return f"{note}; made in {MP.TIMES['all']:.1f} s, longest step {MP.TIMES['longest']:.1f} s; render {info['seconds']} s"
 
 
+@line("maker.real_rails", "Real place: the railway of a station made from a map file", "next",
+      what="Fresing > Surroundings maker…, Outdoor > Real place… with the tick Railways: half an invented station that ships with the app read "
+           "from its map file (nothing is asked on the network) and made: 12 tracks, 10 turnouts; the words under the tick, the tracks the same "
+           "after saving and opening again, a track taken away named before the place is made again; rendered small (processor, draft): judge the "
+           "turnouts, the stones beside them, no ground over the sleepers", order=2597)
+def maker_real_rails(ctx):
+    import bpy
+
+    from ...blender import maker_rails, make_place as MP, place_rails as R, rails
+    scene = ctx.fresh(CRANE_A)
+    _check(scene.fresing.maker.place_rails, "the tick Railways is off in a new project")
+    t0 = time.perf_counter()
+    R.example(scene)
+    ctx.metric("real_rails.make", time.perf_counter() - t0, "s")
+    ctx.metric("real_rails.longest_step", MP.TIMES["longest"], "s")
+    note, was = R.check_example(scene), rails.text(scene)
+    blend = os.path.join(ctx.work, "real_rails.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    scene = bpy.context.scene
+    _check(R.check_example(scene) == note and rails.text(scene) == was, "the tracks are other ones after opening the project again")
+    scene.camera = R.example_camera(scene, "PC check real rails")
+    _small_output(scene.fresing)
+    info = _cpu_still(ctx, scene, "maker_real_rails", "Half a station from a map file (processor, draft)", model_check=False)
+    maker_rails.remove(scene, "t12")
+    _check("the railway tracks" in MP.changes(scene), "a track taken away is not named before the place is made again")
+    return f"{note}; made in {MP.TIMES['all']:.1f} s; render {info['seconds']} s"
+
+
 @line("maker.without_model", "Surroundings maker without a model: the place first, the machine later", "0.2.577",
       what="An empty project: a 30 x 20 m workshop made with Make the workshop (its middle on the origin), the side "
            "panel's sections that light up (5 Scene & Render, not 2 Structure), Make > Picture of the workshop alone "

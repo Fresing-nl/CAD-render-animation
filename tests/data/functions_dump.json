@@ -8588,6 +8588,40 @@
 "short": "Real place"
 },
 {
+"id": "scene.real_rails",
+"title": "Railways in a real place: the map's tracks, turnouts, trams and level crossings as real tracks",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "place_rails",
+"guide": "real-place-railways",
+"tour": [
+"real_rails"
+],
+"pccheck": [
+"maker.real_rails"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+28800,
+"trace every track from a map, work out its bends and turnouts and lay it on the ground"
+],
+"headline": false,
+"short": "Real railways"
+},
+{
 "id": "scene.sea_more",
 "title": "Sea: fetch, wave groups, crest length, swells, current, foam (More)",
 "family": "scene",

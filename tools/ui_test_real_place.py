@@ -10,11 +10,12 @@ Pictures (the whole 1920 x 1080 screen) go to $UITEST_OUT/img.
 
 META = {
     "key": "real_place",
-    "checks": 24,
+    "checks": 27,
     "run": "app",
     "about": ("Real app: Real place (task 0863c) on a 1920 x 1080 screen – a link typed, the list of servers and the yes, the "
               "check picture with its square dragged by hand, Cancel in the middle, the place made and undone, the machine "
-              "put on it with a click, a change asked about before it is replaced (ui_test_real_place.py)"),
+              "put on it with a click, a change asked about before it is replaced, a station's railway made (task 0906b) and undone "
+              "(ui_test_real_place.py)"),
 }
 
 import importlib
@@ -537,9 +538,41 @@ def s_sure():
     fres("place_keep")
     check("the page was drawn whole every time", not S["faults"], str(S["faults"][:2]))
     check("Keep it: nothing is made", not PM().busy() and not OP().state(bpy.context.scene)["sure"])
-    p = bpy.context.preferences
-    p.system.use_region_overlap = S["overlap"]
     return 0.2
+
+
+@step
+def s_rails():
+    """Task 0906b: a map with a railway, the tick on."""
+    sc = bpy.context.scene
+    check("a map without a railway says so under the tick", mod("blender.place_rails")._FOUND[sc.session_uid]["words"]
+          == "The map has no railway here.")
+    with ov("WINDOW"):
+        mod("blender.place_rails").example(sc)
+        bpy.ops.ed.undo_push(message="Station")
+    return 1.0
+
+
+@step
+def s_rails_made():
+    sc = bpy.context.scene
+    S["tracks"] = mod("blender.rails").text(sc)
+    shot("rp_7_rails")
+    words = mod("blender.place_rails").said(sc, OP().kept(sc))
+    check("the railway's words stand under the tick", words.startswith("Made: 12 tracks") and not S["faults"], words + str(S["faults"][:2]))
+    undo()
+    return 1.0
+
+
+@step
+def s_rails_undone():
+    sc = bpy.context.scene
+    gone = mod("blender.rails").text(sc)
+    undo(redo=True)
+    back = mod("blender.rails").text(bpy.context.scene)
+    check("Ctrl+Z takes the railway away, Ctrl+Shift+Z brings the same back", not gone and back == S["tracks"])
+    bpy.context.preferences.system.use_region_overlap = S["overlap"]
+    return 0.5
 
 
 @step

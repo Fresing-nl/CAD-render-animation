@@ -125,6 +125,8 @@ def label(w, x) -> str:
     if x.other:
         return f"{x.name or x.id} · {name(net, x.on)}, {name(net, x.other)}"
     to = [t for t in net.tracks if x.id in (D._node_of(t.start), D._node_of(t.end))]
+    if not x.on:                                               # a turntable lies on no track: those that end at it
+        return " · ".join([x.name or x.id] + ([", ".join(name(net, t.id) for t in to)] if to else []))
     return f"{x.name or x.id} · {name(net, x.on)}" + (f" to {name(net, to[0].id)}" if to else "")
 
 

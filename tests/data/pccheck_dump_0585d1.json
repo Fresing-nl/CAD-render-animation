@@ -6814,6 +6814,22 @@
    "code": "f27ab425159036d1"
   },
   {
+   "id": "maker.real_rails",
+   "title": "Real place: the railway of a station made from a map file",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor > Real place… with the tick Railways: half an invented station that ships with the app read from its map file (nothing is asked on the network) and made: 12 tracks, 10 turnouts; the words under the tick, the tracks the same after saving and opening again, a track taken away named before the place is made again; rendered small (processor, draft): judge the turnouts, the stones beside them, no ground over the sleepers",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_real_rails",
+   "code": "85cb8d7f503b582e"
+  },
+  {
    "id": "scene.road_interchange",
    "title": "Outdoor > Roads: a motorway with an interchange, and a bridge",
    "since": "0.2.729",
@@ -8921,6 +8937,7 @@
   "maker_plants_brush",
   "maker_presets",
   "maker_real_place",
+  "maker_real_rails",
   "maker_roofs",
   "maker_small_cranes",
   "maker_terrain",
@@ -9585,6 +9602,7 @@
    "maker.generate",
    "maker.beach",
    "maker.real_place",
+   "maker.real_rails",
    "scene.road_interchange",
    "scene.beach_waves",
    "scene.car_parks",
@@ -10251,6 +10269,7 @@
     "maker.generate",
     "maker.beach",
     "maker.real_place",
+    "maker.real_rails",
     "scene.road_interchange",
     "scene.beach_waves",
     "scene.car_parks",
@@ -10383,6 +10402,7 @@
     "tour.moving_water",
     "tour.outdoor_beach",
     "tour.real_place",
+    "tour.real_rails",
     "tour.beach_waves",
     "tour.car_parks",
     "tour.rail_tracks",
@@ -11108,6 +11128,7 @@
    "maker.generate",
    "maker.beach",
    "maker.real_place",
+   "maker.real_rails",
    "scene.road_interchange",
    "scene.beach_waves",
    "scene.car_parks",

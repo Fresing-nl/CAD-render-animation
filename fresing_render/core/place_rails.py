@@ -11,8 +11,11 @@
 
 from __future__ import annotations
 
+import re
 import zlib
 from dataclasses import replace
+
+import numpy as np
 
 from . import geo
 from . import rail_bed as RB
@@ -21,9 +24,11 @@ from . import rail_track as RT
 from . import rail_types as T
 from . import real_place as RP
 from . import real_rails as RR
+from . import real_shapes as P
+from . import real_tables as TB
 from .words import plural
 
-KINDS = ("rail", "rail_point", "rail_old", "road")      # what of a map the tracks are worked out from
+KINDS = ("rail", "rail_point", "rail_old", "road", "land")      # what of a map the tracks are worked out from
 SLEEPERS = {"timber": "wood", "us_timber": "wood", "metre_timber": "wood", "narrow": "wood", "steel": "steel"}      # the others: concrete
 
 
@@ -38,6 +43,7 @@ def laid(r: RR.Rails) -> None:
     r.net = w.net = net
     for t in net.tracks:
         w.tracks[t.id].track = t
+    w._said[:] = [replace(p, words=re.sub(r"'([^' ]+)'", lambda m: f"'{w.name(m[1])}'", p.words)) for p in w._said]
 
 
 def ready(pl, sink: float):
@@ -84,11 +90,31 @@ def found(k, country: str | None = None) -> str:
     xy = RP._xy_all(m, loc)
     for t in m.things:
         a = xy[id(t)]
-        if a and RP._meets(a, rect, 5.0):
+        if t.kind == "land":
+            if a and t.what in TB.LAND:
+                of["land"].append((t, a))
+        elif a and RP._meets(a, rect, 5.0):
             of[t.kind].append((t, a[0] if t.points is not None else a))
     if not of["rail"]:
         return ""
-    return words(RR.make(of["rail"], of["rail_point"], rect, q.lat, q.lon, country, None, of["road"], of["rail_old"]))
+    return words(RR.make(of["rail"], of["rail_point"], rect, q.lat, q.lon, country, _harbour(of["land"]), of["road"], of["rail_old"]))
+
+
+def _harbour(land: list):
+    """(x, y) -> whether that is harbour or factory land, as ``real_place`` sees it: the smaller area counts over the larger."""
+    if not any(t.what in RP.PORTS for t, _r in land):
+        return None
+    land = sorted(land, key=lambda e: (e[0].what not in TB.UNDER, -sum(abs(P.area(r)) for r in e[1])))
+
+    def at(x, y):
+        out = np.zeros(np.shape(x), bool)
+        for t, rings in land:
+            hit = np.zeros(np.shape(x), bool)
+            for r in rings:                                  # (a ring inside another is a hole)
+                hit ^= P.inside(r, x, y)
+            out = np.where(hit, t.what in RP.PORTS, out)
+        return out
+    return at
 
 
 def missing(pl) -> list:
@@ -99,6 +125,9 @@ def missing(pl) -> list:
         out.append(f"{plural(n, 'railway bridge')} left open: the track goes on, nothing carries it yet")
     if tunnels:
         out.append(f"{plural(tunnels, 'railway tunnel')} left out")
+    r = getattr(pl, "rails", None)
+    if r is not None and "overhead line" in r.summary:
+        out.append("The overhead line is not drawn yet")
     return out
 
 

@@ -410,12 +410,20 @@ def credit_lines(scene) -> list:
 TEST_MAP = "test_place.json.gz"           # tests/data/place/village.json, packed: nothing in it exists
 TEST_AT = (44.0, -30.0)                   # … in the open Atlantic
 TEST_MACHINE = (-40.0, -64.0)             # a meadow in it
+RAILS_MAP = "test_place_rails.json.gz"    # tests/data/rails/station.json, packed (task 0906b): invented too
+RAILS_AT = (-225.0, 0.0)                  # the middle of what is made of it, m from TEST_AT: turnouts, platforms, two streets
+RAILS_SIZE = (360.0, 270.0)
+RAILS_MACHINE = (-118.0, 24.0)            # the bare ground beside the tracks
 
 
-def test_kept(side: float = 300.0) -> place_store.Kept:
-    """The invented village as if it had been fetched, on gentle hills; no network."""
-    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", TEST_MAP)
-    k = place_store.from_files(place_store.Square.of(*TEST_AT, side), path)[1]
+def test_kept(side: float = 300.0, rails: bool = False) -> place_store.Kept:
+    """The invented village (``rails``: the western half of an invented station) as if it had been fetched, on gentle hills; no
+    network."""
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", RAILS_MAP if rails else TEST_MAP)
+    sq = place_store.Square.of(*TEST_AT, side)
+    if rails:
+        sq = place_store.Square.of(*geo.Local(*TEST_AT).ll(*RAILS_AT), *RAILS_SIZE)
+    k = place_store.from_files(sq, path)[1]
     a = k.square.area()
     n, m = a.shape
     y, x = np.mgrid[0:n, 0:m] * a.step - (np.array([n, m]) - 1)[:, None, None] * a.step / 2
@@ -424,16 +432,16 @@ def test_kept(side: float = 300.0) -> place_store.Kept:
     return k
 
 
-def set_up_test(scene, side: float = 300.0) -> dict:
-    """The village made as the page makes it, the machine put on its meadow. The job's result."""
-    k = test_kept(side)
-    set_at(scene, *TEST_AT)
+def set_up_test(scene, side: float = 300.0, rails: bool = False) -> dict:
+    """The village (``rails``: the railway) made as the page makes it, the machine put on its meadow. The job's result."""
+    k = test_kept(side, rails)
+    set_at(scene, k.square.lat, k.square.lon)
     set_square(scene, k.square)
     st = state(scene)
     st.update(kept=k, looked=True)
-    got = MP.make_now(scene, k.make, k.square, country(scene), None, k.credits())
+    got = MP.make_now(scene, place_rails.making(scene, k), k.square, country(scene), None, k.credits())
     if machines(scene):
-        put_at(scene, *TEST_MACHINE)
+        put_at(scene, *(RAILS_MACHINE if rails else TEST_MACHINE))
     from . import world
     from ..core import studio
     s = scene.fresing

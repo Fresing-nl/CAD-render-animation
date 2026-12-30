@@ -185,7 +185,8 @@ def _make(col, context, ui, mk, st, got, same, making, fetching) -> None:
         return
     col.enabled = not fetching
     col.prop(mk, "place_country")
-    place_rails.draw(col, context, ui, got if same else None)
+    col.prop(mk, "place_rails")
+    ui.hint(col, context, place_rails.said(scene, got if same else None))
     if same and got.coast is not None:
         row = col.row(align=True)
         row.prop(mk, "place_water", expand=True)
@@ -208,7 +209,7 @@ def _make(col, context, ui, mk, st, got, same, making, fetching) -> None:
         ui.wrap(col, context, j.error, icon="ERROR", alert=True)
     elif made:
         ui.wrap(col, context, made.get("words", ""), icon="CHECKMARK")
-        ui.hint(col, context, "Every piece can be changed: Back, then steps 2 to 8.")
+        ui.hint(col, context, "Every piece can be changed: Back, then steps 2 to 10.")
     elif not same:
         ui.hint(col, context, "First get the map of this square.")
     elif st.get("pic") is not None:
