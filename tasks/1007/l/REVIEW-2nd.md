@@ -6,12 +6,14 @@ Second AI · 30 Dec 2026 · findings only · local detached main `43b7ed3e0`. No
 
 ## Faults in order of harm
 
-1. **Make it again silently resets a garden height.** In Blender 5.2.3 make `ops_real_place.test_kept(160)` with gardens, NL, default plants. Change garden 1's hedge from 1.42 to 1.72 m with `maker_extras.change`. Read it back, press Make it again once. No warning, job done, **1.42 m**. Start another Make and change it to 2.02 m while building. No wait at handover, again 1.42. At `core/place_fit.py:340–345,379–382` 1015a stores the garden settings under pieces. At `blender/place_changes.py:121–132,147–165` 1025 replaces that whole entry with Blender flags and material assignments. Same name, same transform and same materials hide the changed shape. Both approval checks (`blender/ops_real_place.py:418–420`, `blender/make_place.py:464–470,682–690`) miss it. In reverse, a moved wall or painted face can count as a garden. Keep the stamp settings and object rows separately, including across save and Undo. An older settings-only entry contains integers where 1025 expects lists. Guard that read too. I did not open an older file.
+1. **Make it again silently resets a garden height.** In Blender 5.2.3 make `ops_real_place.test_kept(160)` with gardens, NL, default plants. Change garden 1's hedge from 1.42 to 1.72 m with `maker_extras.change`. Read it back, press Make it again once. No warning, job done, **1.42 m**. Start another Make and change it to 2.02 m while building. No wait at handover, again 1.42. At `core/place_fit.py:340–345,379–382` 1015a stores the garden settings under pieces. At `blender/place_changes.py:121–132,147–165` 1025 replaces that whole entry with Blender flags and material assignments. Same name, same transform and same materials hide the changed shape. Both approval checks (`blender/ops_real_place.py:418–420`, `blender/make_place.py:464–470,682–690`) miss it. In reverse, a moved wall or painted face can count as a garden. Keep the stamp settings and object rows separately, including across save and Undo. An older settings-only entry contains integers where 1025 expects lists. On the 160 m place I passed a settings-only place_fit.stamp as the previous record and make_place._stamp as current into place_changes.changed. It raised TypeError, an int is not subscriptable, at the kind lookup on line 160. This tests the two actual record shapes in memory. I did not open an older file.
 2. **An accepted removal can say done and draw the hedge again.** Make a 100 m empty map, one way from (−18,10) to (18,10), barrier=hedge. Catalogue it, accept a WorldSession world_take_away card for fence/w1, lay, write, then place_fit.work_out. Row 1 is laid, gone count 1, waits empty. The result still has the full 36 m mesh hedge 1. `core/world_draw.py:415–425` clears scrub. `core/real_place.py:1209–1211` has saved the line and `core/place_extras.py:1067–1092` builds it without the deletion. Control barrier=fence correctly reports a wait. Carry the map id through clipping, suppress all its spans and count success after fitting.
 3. **A hand marking can beat the AI but lose to the country pass.** Make a 7 m residential street from (−152,0) to (152,0) at 52.37 N, 4.90 E. From no marking set a hand row to centre. Ask world_set_street for edges. It correctly refuses. Write gives centre. After work_out the street says none. `core/world_draw.py:248–271` writes before `core/place_crossings.py:278–281` assigns the defaults at `core/road_look.py:933–945`. Two Dutch cycle lanes deliberately cancel that line below 9 m. Resolve this before accepting, or explain why the hand choice must wait. A second catalogue otherwise risks treating an automatic change as the user's.
 4. **Street furniture misses the actual pavement by up to 2.54 m.** On the hill village below, take after rows 1–19. I intersected a vertical through each base with that road's returned ribbon quads split into triangles. Signed base minus mesh height in metres, in order, was +0.719, +1.356, +0.473, +0.831, −0.554, +0.646, −1.892, −1.112, −0.445, +0.483, +0.863, −1.282, −2.541, −1.870, +0.630, +0.488, +0.487, +0.299, +0.960. All 19 are real at the supplied positions. Worst is Long Street/lamp/1/16 at (133,32). `core/place_street.py:607,679–694` uses the road section. `core/roads.py:1933–1938` draws on the final terrain including other stamps. Use the finished support under the foot. The check at `core/world_check.py:506–522` compares with ground, so its deltas differ a little.
 5. **The orchard gets two trunks 11 cm apart.** Village after 1, hill after 20. Compare land/way/343/fruit_tree/0/-8 at (231.813,299.997) with woods/231.871/300.085. Separation 0.106 m, both check radii 0.12 m. The patch from `core/real_place.py:1204–1236` survives the final scatter update at `core/place_fit.py:226–238`. The fruit row at `core/place_land.py:344–364` checks occupied ground, missing these individual trunks. Give mapped singles priority, replace the generic orchard scatter inside the detailed rows. This is a clash of planned and existing trees, before a second tree mesh is drawn.
 6. **The check's answer cannot go straight to the AI.** Pass the hill's wc.check list through WorldSession's documented check callback. JSON encoding the returned world_check answer raises “Object of type Finding is not JSON serializable”. Even after conversion, world_piece refuses both Church Lane/bollard/1/4 and the matching-roof row's building/05266bffa49452a1962f. `core/world_tools.py:198–205,276,358,402–408` passes the records through. `core/world_check.py:167–235` uses coordinate keys or planner ids. `core/world_names.py:769–789` uses map pieces. Send plain fields and a lookup to editable ids, including one-to-many cases. Keep an uneditable witness explicitly read-only.
+
+**A turn that both looks and counts like no edit to the AI.** On a clean copy of the same 160 m village rotate r1 about its centre by 30° in maker_site.move, no translation. Its first corner moves from (−106.810,8.855) to (−107.816,6.016). The warning knows one building and wrongly adds a bridge, quay, fence or garden. The new book still knows building/w29, centre (−102.01,5.56), area 67.2 m² and four walls. Both hand_changes and hand_notes return empty. A 2 m move does give a note. At `blender/maker_site.py:445–464` and `core/workshop_site.py:987–1008` the corners turn. `core/world_edits.py:981–998` compares centre, area and number of walls. Compare the actual ring too, ignoring cyclic start and winding. This can lose a rotated house if 1021b trusts the notes alone.
 
 ## Again, larger, moved and back
 
@@ -35,6 +37,12 @@ Saved and reopened the edited blend. Same warning, 50 gardens, same one hand row
 
 **Who wins today.** The live question protects detectable edits until explicit replacement. It cannot replay them. Hand rows cover AI choices in the layer. `core/world_edits.py:961–1000` compares catalogue fields and building outlines. Ground face colours and generated gardens have no such fields. The edit run and book were held separately for replay. The app does not yet save this layer into the blend or feed it to Make. At `blender/make_place.py:109` the job passes its maker straight to fitting. Preserve the old place and layer as a pair through acceptance, cancellation and Undo. Never treat a successful layer replay as permission to discard unrepresented edits.
 
+
+**Second pass with the paint brush.** Before the red face, dab slot 2 sand at (32,28), radius 12 m, amount 1, update the tile (`blender/maker_terrain.py:626–652`). One tile written. Now 1025 also says “the painted ground”. Still only the street hand row and house outline note. Save, reopen and all three Undos preserved the five warning groups. This time I also fitted each separate replay and read it back from a new book. The edge lines and red brick survived fitting on Again and larger. Only edge lines stood on the moved square.
+
+**One weir appears twice in the question.** In the 900 m river place click a 1 m drop 35% down Alder Brook, as at `tests/test_falls_real_place.py:70–91`. One water change, as expected. Pick WEIR. Five fall objects. The question now gives “waterfalls or rapids” twice, six bridges, quays, fences or gardens and one water colour as well as that water change. Nobody touched a garden. The same choice travels via falls and drops (`blender/make_place.py:687–690`, `core/place_fit.py:382–384`, `blender/place_changes.py:131–132,147–153`). Keep one comparison of choices. Derived water colours and fall meshes should follow it.
+
+## Where the train must join the work
 
 **Train warning.** Choosing one side wholesale loses either the caption timing for a film in pieces or the source credit for a real place. Repeat with a detached copy of that main and merge 0863c `f3de48ce5` first. The following lines refer to the first conflict marker in the unmerged file.
 
@@ -68,6 +76,56 @@ Paths below omit `fresing_render/` for the app. Repeat with `git merge --no-ff -
 **Shared files** (same order). Settle TASKS by row as above. Remaining marker starts were d 889, 0906c 849, 0850b 889/908/1085/1137, 1025 905/966, j 907/1098, 0863f and 1015a each 905, 0906b 849/910, 1021a 905/956/1086, 1020a and c each 889/910/1096/1126, b 905. At guide 41 for 1015a then 0906b keep Dutch detail, editable pieces and railway sections. At `tests/place_server.py:61,104,260` keep both fake services, URLs and routes. At `tests/test_place_fetch.py:746,790,805` distinguish whole-country from border cases and keep both failure suites. At `tests/test_make_place.py:474` keep both the grass clearance and the whole source credit checks.
 
 Under `tests/data/` combine `guide_questions.json:492` (Dutch and gardens) and `compat/fields.json:23361,9296` (photo, extras and rail fields). Regenerate references from the union. `tour_dump_0585d3.json` hits 300 hunks at 2778–10388 with 0850b and 307 at 2789–16510 with 0906b, including stop ids and indices. `functions_dump.json:8660,8704` needs far and rail. `pccheck_dump_0585d1.json:6817,6829,6838,8988,9657,10330,10470,11201` needs falls, far and rail lines plus their indices.
+
+<details>
+<summary>All 607 marker lines in tests/data/tour_dump_0585d3.json</summary>
+
+0850b — retain the far stop, the water stops and, at the rail step, the railway stops. Regenerate the following stop numbers in the combined order.
+
+    2778, 2845, 2889, 2914, 2939, 2964, 2989, 3014, 3039, 3064, 3089, 3114, 3139, 3164, 3189, 3214
+    3239, 3264, 3289, 3314, 3339, 3364, 3389, 3414, 3441, 3468, 3493, 3518, 3543, 3568, 3593, 3618
+    3643, 3668, 3693, 3720, 3745, 3770, 3795, 3820, 3845, 3870, 3895, 3920, 3945, 3970, 3995, 4020
+    4045, 4070, 4095, 4120, 4145, 4170, 4195, 4220, 4245, 4270, 4295, 4320, 4345, 4370, 4395, 4420
+    4445, 4470, 4495, 4520, 4545, 4570, 4595, 4620, 4645, 4670, 4695, 4720, 4745, 4770, 4795, 4820
+    4845, 4870, 4895, 4920, 4945, 4970, 4995, 5020, 5045, 5070, 5095, 5120, 5145, 5170, 5195, 5220
+    5245, 5270, 5295, 5320, 5345, 5370, 5395, 5420, 5445, 5470, 5495, 5520, 5545, 5570, 5595, 5620
+    5645, 5670, 5695, 5720, 5747, 5772, 5797, 5822, 5847, 5872, 5897, 5922, 5947, 5972, 5997, 6022
+    6047, 6072, 6097, 6122, 6147, 6172, 6197, 6222, 6247, 6272, 6297, 6322, 6347, 6372, 6397, 6422
+    6447, 6472, 6497, 6522, 6547, 6572, 6597, 6625, 6653, 6678, 6703, 6728, 6753, 6778, 6803, 6828
+    6853, 6878, 6903, 6928, 6953, 6980, 7007, 7032, 7057, 7082, 7107, 7132, 7157, 7182, 7207, 7232
+    7257, 7282, 7307, 7332, 7357, 7382, 7428, 7453, 7478, 7524, 7551, 7578, 7605, 7632, 7659, 7686
+    7711, 7736, 7761, 7786, 7813, 7838, 7863, 7888, 7913, 7938, 7963, 7988, 8013, 8038, 8063, 8088
+    8113, 8138, 8163, 8188, 8213, 8238, 8263, 8288, 8313, 8338, 8363, 8388, 8413, 8438, 8463, 8488
+    8513, 8538, 8563, 8588, 8613, 8638, 8663, 8688, 8713, 8738, 8763, 8788, 8813, 8838, 8863, 8888
+    8913, 8938, 8963, 8988, 9013, 9038, 9063, 9088, 9113, 9138, 9163, 9188, 9213, 9238, 9263, 9288
+    9313, 9338, 9363, 9388, 9413, 9438, 9463, 9488, 9513, 9538, 9563, 9588, 9613, 9638, 9663, 9688
+    9713, 9738, 9763, 9788, 9813, 9838, 9863, 9888, 9913, 9938, 9963, 9988, 10013, 10038, 10063, 10088
+    10113, 10138, 10163, 10188, 10213, 10238, 10263, 10288, 10313, 10338, 10363, 10388
+
+0906b — retain the far stop, the water stops and, at the rail step, the railway stops. Regenerate the following stop numbers in the combined order.
+
+    2789, 2811, 2865, 2909, 2934, 2959, 2984, 3009, 3034, 3059, 3084, 3109, 3134, 3159, 3184, 3209
+    3234, 3259, 3284, 3309, 3334, 3359, 3384, 3409, 3434, 3459, 3486, 3513, 3538, 3563, 3588, 3613
+    3638, 3663, 3688, 3713, 3738, 3765, 3790, 3815, 3840, 3865, 3890, 3915, 3940, 3965, 3990, 4015
+    4040, 4065, 4090, 4115, 4140, 4165, 4190, 4215, 4240, 4265, 4290, 4315, 4340, 4365, 4390, 4415
+    4440, 4465, 4490, 4515, 4540, 4565, 4590, 4615, 4640, 4665, 4690, 4715, 4740, 4765, 4790, 4815
+    4840, 4865, 4890, 4915, 4940, 4965, 4990, 5015, 5040, 5065, 5090, 5115, 5140, 5165, 5190, 5215
+    5240, 5265, 5290, 5315, 5340, 5365, 5390, 5415, 5440, 5465, 5490, 5515, 5540, 5565, 5590, 5615
+    5640, 5665, 5690, 5715, 5740, 5765, 5792, 5817, 5842, 5867, 5892, 5917, 5942, 5967, 5992, 6017
+    6042, 6067, 6092, 6117, 6142, 6167, 6192, 6217, 6242, 6267, 6292, 6317, 6342, 6367, 6392, 6417
+    6442, 6467, 6492, 6517, 6542, 6567, 6592, 6617, 6642, 6670, 6698, 6723, 6748, 6773, 6798, 6823
+    6848, 6873, 6898, 6923, 6948, 6973, 6998, 7025, 7052, 7077, 7102, 7127, 7152, 7177, 7202, 7227
+    7252, 7277, 7302, 7327, 7352, 7377, 7402, 7427, 7452, 7477, 7502, 7527, 7552, 7577, 7604, 7631
+    7658, 7685, 7712, 7739, 7764, 7789, 7814, 7839, 7866, 7891, 7916, 7941, 7966, 7991, 8016, 8041
+    8066, 8091, 8116, 8141, 8166, 8191, 8216, 8241, 8266, 8291, 8316, 8341, 8366, 8391, 8416, 8441
+    8466, 8491, 8516, 8541, 8566, 8591, 8616, 8641, 8666, 8691, 8716, 8741, 8766, 8791, 8816, 8841
+    8866, 8891, 8916, 8941, 8966, 8991, 9016, 9041, 9066, 9091, 9116, 9141, 9166, 9191, 9216, 9241
+    9266, 9291, 9316, 9341, 9366, 9391, 9416, 9441, 9466, 9491, 9516, 9541, 9566, 9591, 9616, 9641
+    9666, 9691, 9716, 9741, 9766, 9791, 9816, 9841, 9866, 9891, 9916, 9941, 9966, 9991, 10016, 10041
+    10066, 10091, 10116, 10141, 10166, 10191, 10216, 10241, 10266, 10291, 10316, 10341, 10366, 10391, 10416, 10441
+    14845, 16137, 16510
+
+</details>
 
 ## Eight places, every check row
 
@@ -103,6 +161,8 @@ All 800 pairs of sample eyes and directions matched. Sightings sum street counts
 
 **Who expects whom.** Dock's 5 tracks and 6 quays leave the same 31 base pieces as port. `core/world_check.py:167–270` reads workshop, streets, equipped junctions, yards and selected plants. It never walks the rail network or the list of garden, quay and bridge meshes. The street planner leaves space for existing work including rail and access (`core/place_street.py:245–293`). Land takes masks (`core/place_land.py:179–190`). Neither reservation makes a solid in the check. Conversely a gate can split a single request into several solids. Paint, marks, scatter, car parks, ditches, bays and give/stop lines are skipped. The bare asphalt is therefore still a prompt even with a car park plan. The two positive double claims were the orchard trunks and the hedge restored by extras. No evidence that every coincident plan is drawn twice. 1020f still has to apply the plans and check the result, including the access to a door after drawing the fence.
 
+**Rail clearance control.** Take every port plan centre with x between −470 and 470 and within 3 m of either new siding. Six parked vehicles, a lamp and a bollard. None remained there in dock. All 678 dock street ids existed in port. 21 disappeared and 228 of the rest changed position and turn, up to 0.133 m horizontally at West Quay/lamp/0/2. Neither plan had duplicate ids. Re-submit the eight port dictionaries as edits in dock. All eight come back under left with reason “level crossing”. Submit just turn=0 for each and both the pieces and the reasons for these ids vanish. `core/place_street.py:313–326,710–726` can apply a patch only while the original is proposed. Keep the whole record for a user's move and show blocked edits. Keep the clearance.
+
 ## Names, counts, heights and units for the join
 
 **No direct name matches.** Across the eight runs above I tried every one of 22,927 base names and 4,100 added solid names as keys in its own 1021a book. Zero hits in each set. All terrain stamp ids were unique within each run. One street can have several ways and one way several fitted streets. Industrial even has both street/w8 and street/w8@-295,10. Keep the map way plus span, fitted stamp, checker witness and layer id linked at build time (`core/world_names.py:567–627,830–913`). An object label, room id, counter or rounded coordinate alone won't follow a moved square.
@@ -133,3 +193,6 @@ Tokyo with gauge=1067 gives 1.067 m. The conversion works. The fallback differs.
 **Optional data controls, all invented.** Feed `tests/test_place_nl_detail.py:23` answers and the packed roofs from `tests/test_place_nl_roofs.py:20–26` through place_store.assemble, Kept.make, ready and fitting. Fine ground and near photo present on both. Dyke village had 40/40 roofs from data, local zero −1.399 m above datum. Dutch port had 10/10 and +3.600 m. This checks reading, separate from the six Atlantic recipes.
 
 For `tools/make_test_prorail.py` made, pack each feature list, assemble with its map, run the same Kept with rails off then on. 14 source tracks, 0 then 8 network tracks, one book piece, one base check piece and two check rows both times. Those counts refer to different things. ProRail remained in Kept.credits even with the tracks off (`core/place_store.py:947–963,971–980`, `blender/ops_real_place.py:425`). Distinguish sources kept from those shown when adding the photo and rail choices to the credit line.
+
+
+**A concrete merge choice.** At (52.757304,5.313141), side 1,000 m, tick far land, satellite, local photo and rail. Before any fetch I compared three lists. With the photo side of the clash at `blender/ops_real_place.py:140–143,184–195` I got 11 keys, missing rail_nl. The rail helper at `blender/place_rails.py:30–33` alone gave eight, missing nl_photo, far_heights, far_cover and photo. The combined `core/place_store.py:415–431` with far, photo, air and rails true gave all 12. Use that single answer for request, consent and estimate. These alternatives describe conflict resolution. No server was contacted to fetch place data.
