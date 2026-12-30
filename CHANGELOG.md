@@ -5,6 +5,11 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.731 – 30 Dec 2026 – The parts list counts pattern copies (task 1000b)
+
+- **Make > Parts list (CSV)…** counts light copies and their mass. Working copies share a row with the original part from the same file. Before and after saving you can see how many parts went in and how many were hidden or outside your selection.
+- **2 Structure** includes light copies in the total at the top.
+
 ## 0.2.730 – 30 Dec 2026 – The propellers' water (0838c) · True paint colours, and a better light to start with (0855a) · Driving into the sea: a plainer example (0949b) · Work that can no longer be lost (0983)
 
 ### The propellers' water (task 0838c)

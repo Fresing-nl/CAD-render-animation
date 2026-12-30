@@ -939,7 +939,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0999a | **Overloads that stay green: the lift's checks count the cable that hangs, a hole made narrower asks for a new check** (0998a) | second AI | GPT-6.3 Astra · High | **running (second AI)** | tasks/0999-overloads-that-stay-green.md |
 | 0999b | **Overloads that stay green: a transporter's hidden weight and a load with a modifier; Shuffle and Remove keep what the user made** (0998a) | worker (`claude/affectionate-franklin-ifbdcm`) | Opus · High | built, read by the lead: good, green (52611822480), **queued** 29 Dec – `claude/affectionate-franklin-ifbdcm` | tasks/0999-overloads-that-stay-green.md |
 | 1000a | **A take-apart never goes through steel** (0996d) | worker | Opus · High | **running** (29 Dec) – `claude/elegant-hawking-k7quiz` | tasks/1000-what-the-evening-of-29-dec-found.md |
-| 1000b | **A parts list that counts everything**: light copies (0996c) | second AI | GPT-6.3 Astra · Medium | built, read by the lead: good, green (52618843917), **queued** 29 Dec – `task/1000b-parts-list-counts` | tasks/1000-what-the-evening-of-29-dec-found.md |
 | 1000c | **What goes to a customer: e-mail clip, brochure picture** (0996e, h) | second AI | GPT-6.3 Astra · Medium | built, read by the lead: good, green (52618614568), **queued** 29 Dec – `task/1000c-what-the-customer-gets` | tasks/1000-what-the-evening-of-29-dec-found.md |
 | 1000d | **Size and room of a vehicle with its load** (0996f) | second AI | GPT-6.3 Astra · Medium | built, read by the lead: good, green (52618717656), **queued** 30 Dec – `task/1000d-size-with-load` | tasks/1000-what-the-evening-of-29-dec-found.md |
 | 1000e | **Transporter and Remove set, second lot** (0998c) | worker (0999b's chat) | Opus · High | built, full run green (52661655560, 30 Dec); **READY, waits for 0999b on `main`**, then `--queue` – `task/1000e-transporter-second-lot` | tasks/1000-what-the-evening-of-29-dec-found.md |
@@ -1003,6 +1002,8 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0994g | (no row in the list) | 0.2.731 |
+| 1000b | **A parts list that counts everything**: light copies (0996c); tasks/1000-what-the-evening-of-29-dec-found.md | 0.2.731 |
 | 0994c | (no row in the list) | 0.2.730 |
 | 0994e | (no row in the list) | 0.2.730 |
 | 0855a | **Pictures that look real with no set-up: Colours, main light and sky exposure**; tasks/0855-looks-with-no-set-up.md | 0.2.730 |
