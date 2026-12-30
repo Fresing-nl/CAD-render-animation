@@ -161,10 +161,11 @@ each single part under More.
 - **Not there:** no level crossing (0904e), no bridge: a road over a track on a high dam climbs the dam, a track fills a pond or river in (0904g); a yard ends without buffer stops
   to see (0904f2); turnouts still show plain rails (0904d). No single part (rail, sleeper) of a kind can be changed alone.
 - **No independent tester:** the brief asked for none; the second AI's review comes after the merge.
-- **Model:** Opus, High: right. **Runs:** two full runs. The first was red through this task: the PC-check line's `order=` had a decimal, which the tools that read the lists do not follow
-  (use a whole number; it had been red on the web machine too and was overlooked), and `test_idprops` took `_SHAPE["line"] = np…` for an ID property. `main` was merged for the
-  second. There two pieces were red for reasons outside the change and were run again: Blender crashed while Windows p12 installed it ("Failed to replace function free
-  in module ucrtbase.dll"), and real-app `loops` read a dragged value after a fixed second (10 / 12; 12 / 12 on the web machine).
+- **Model:** Opus, High: right. **Runs:** three full runs. 1: red through this task – the PC-check line's `order=` had a decimal, which the tools that read the lists do not follow
+  (use a whole number; it had been red on the web machine too and was overlooked), and `test_idprops` took `_SHAPE["line"] = np…` for an ID property. `main` merged for 2:
+  there Blender crashed while Windows p12 installed it ("Failed to replace function free in module ucrtbase.dll"; green on the re-run), and real-app `loops` was red
+  twice (10 / 12). Not chance: `ui_test_panel` left "knows Ctrl+click" in the user's settings, so a hint line was gone and `loops`, now packed behind it, dragged 47 px beside
+  the value. `panel` puts the setting back now (`--only panel,loops` shows it). 3: with that.
 
 # 0904d – Turnouts and crossings, all kinds, that move
 
