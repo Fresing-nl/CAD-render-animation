@@ -77,10 +77,24 @@ def part_folder(path: str) -> str:
     return os.path.splitext(path)[0]
 
 
-def summary(fmt: str, n_parts: int, n_files: int, units: str, path: str) -> str:
+def new_part_folder(path: str) -> str:
+    """Reserve a fresh directory, even if an earlier export left only one file."""
+    base = folder = part_folder(path)
+    number = 1
+    while True:
+        try:
+            os.makedirs(folder)
+            return folder
+        except FileExistsError:
+            number += 1
+            folder = f"{base} {number}"
+
+
+def summary(fmt: str, n_parts: int, n_files: int, units: str, path: str, folder: str = "") -> str:
     """The line after an export: 'Exported 37 parts as STL in mm: crane.stl'."""
     p = "part" if n_parts == 1 else "parts"
     where = os.path.basename(path)
-    if n_files > 1:
-        where = f"{n_files} files in the folder {os.path.basename(part_folder(path))}"
+    if folder or n_files > 1:
+        from .words import plural
+        where = f"{plural(n_files, 'file')} in the folder {os.path.basename(folder or part_folder(path))}"
     return f"Exported {n_parts} {p} as {TITLES[fmt]} in {units.lower()}: {where}"

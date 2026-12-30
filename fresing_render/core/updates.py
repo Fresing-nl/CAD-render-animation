@@ -324,7 +324,19 @@ def _ask_first(allowed) -> None:
         raise OfflineError(ONLINE_OFF)
 
 
-def _open(url: str, version: str, timeout: float):
+class _AskAtRedirect(urllib.request.HTTPRedirectHandler):
+    """A redirect is a request of its own (GitHub answers with two): asked before it is followed (task 0973)."""
+
+    def __init__(self, allowed):
+        self._allowed = allowed
+
+    def redirect_request(self, *args, **kwargs):
+        _ask_first(self._allowed)
+        return super().redirect_request(*args, **kwargs)
+
+
+def _open(url: str, version: str, timeout: float, allowed=None):
+    """The caller has asked ``allowed`` for this request; here it is asked for each redirect."""
     if not url:
         raise AddressError(ADDRESS_UNREADABLE)
     path = local_path(url)
@@ -333,12 +345,14 @@ def _open(url: str, version: str, timeout: float):
             return _LocalFile(path)
         except OSError as exc:
             raise urllib.error.URLError(exc) from exc
-    return urllib.request.urlopen(_request(url, version), timeout=timeout)      # noqa: S310 - update address
+    if allowed is None:
+        return urllib.request.urlopen(_request(url, version), timeout=timeout)      # noqa: S310 - update address
+    return urllib.request.build_opener(_AskAtRedirect(allowed)).open(_request(url, version), timeout=timeout)
 
 
 def fetch_json(url: str, version: str = "", timeout: float = TIMEOUT, allowed=None) -> dict:
     _ask_first(allowed)
-    with _open(url, version, timeout) as resp:
+    with _open(url, version, timeout, allowed) as resp:
         data = resp.read(5_000_000)
     return json.loads(data.decode("utf-8-sig"))
 
@@ -443,7 +457,7 @@ def download(url: str, dest: str, *, size: int = 0, sha256: str = "", version: s
     digest = hashlib.sha256()
     done = 0
     try:
-        with _open(url, version, timeout) as resp, open(part, "wb") as fh:
+        with _open(url, version, timeout, allowed) as resp, open(part, "wb") as fh:
             total = size or int(resp.headers.get("Content-Length") or 0)
             while True:
                 if should_stop and should_stop():

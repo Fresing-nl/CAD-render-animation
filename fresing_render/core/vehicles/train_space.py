@@ -524,7 +524,10 @@ class Layout:
                 t, turn = on[s.shared][0], 0.0
                 t += given.get(s.shared, t if more is None else 0.0)
             else:
-                e = "middle" if "middle" in on else min((q for q in on if q not in push), key=lambda q: abs(at[q] - s.x))
+                top = s                                               # the end it belongs to is the one its uppermost beam stands at, not the one it is nearest to
+                while top.on:
+                    top = next(q for q in self.supports if q.name == top.on)
+                e = "middle" if "middle" in on else min((q for q in on if q not in push), key=lambda q: abs(at[q] - top.x))
                 t, turn = on[e][0] / F.COUNT[self.one("under")], on[e][1]
                 if e == "middle" and s.on:                            # two under a beam share a weight that stands to one side
                     dx = s.x - at[e]
@@ -601,12 +604,20 @@ class Layout:
         inside = (a * a + p * p) / (8 * radius)
         return max(0.0, inside), max(0.0, *(self.off(e, radius) for e in ("front", "rear")))
 
-    def off(self, end: str, radius: float) -> float:
-        """How far the middle of a coupling stands to the outside of the track's middle line in a bend; to the inside is negative."""
+    def needs(self, radius: Optional[float] = None) -> float:
+        """The width of the room it takes, the track's middle line in its middle, metres: in a bend its middle goes inwards, the ends of its bodywork outwards."""
+        if radius is None:
+            return self.outline(raised=False)[0]
+        return self.outline(raised=False)[0] + 2 * max(self.swing(radius)[0], *(self.off(e, radius, self.reach[e]) for e in ("front", "rear")))
+
+    def off(self, end: str, radius: float, less: float = 0.0) -> float:
+        """How far the middle of a coupling stands to the outside of the track's middle line in a bend; to the inside is negative. ``less`` = that
+        much before the coupling's face (the bodywork's end: a buffer is narrow)."""
         at = sorted(self.pivot.values(), reverse=True)
         a = at[0] - at[-1] if len(at) > 1 else 0.0
         p = self.offsets[0] - self.offsets[-1] if self.bogies() else 0.0
         n = self.length / 2 - at[0] if end == "front" else at[-1] + self.length / 2
+        n = max(0.0, n - less)
         return n * (n + a) / (2 * radius) - p * p / (8 * radius)
 
     def outline(self, raised: bool = True) -> tuple:

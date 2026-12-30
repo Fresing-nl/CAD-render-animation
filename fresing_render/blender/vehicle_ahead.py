@@ -63,16 +63,16 @@ def folder() -> str:
     return vehicles._folder()
 
 
-def ensure(specs, levels=ahead.LEVELS, base: str | None = None, say=None, stop=lambda: False) -> bool:
-    """Make every long shape these vehicles need. ``say(share done)``; ``stop()`` True = give up (then False comes back)."""
+def ensure(specs, levels=ahead.LEVELS, base: str | None = None, say=None, stop=lambda: False, parts: bool = False) -> bool:
+    """Make every long shape these vehicles need (``parts``: with wheels that turn, for vehicles that are coupled). ``say(share done)``; ``stop()`` True = give up (then False comes back)."""
     base = folder() if base is None else base
-    if not ahead.missing(specs, base, levels):
+    if not ahead.missing(specs, base, levels, parts):
         return True
     while not _LOCK.acquire(timeout=.1):
         if stop():
             return False
     try:
-        jobs = ahead.missing(specs, base, levels)                    # (another may have made them meanwhile)
+        jobs = ahead.missing(specs, base, levels, parts)                    # (another may have made them meanwhile)
         if not jobs:
             return True
         for f in _pool(len(jobs)).run("vehicles.ahead.job", jobs, {}):
@@ -91,8 +91,8 @@ def ensure(specs, levels=ahead.LEVELS, base: str | None = None, say=None, stop=l
 class Job:
     """The making of shapes beside the app, for a button that waits for them."""
 
-    def __init__(self, specs, do, what: str):
-        self.do, self.what, self.scene = do, what, bpy.context.scene.name
+    def __init__(self, specs, do, what: str, parts: bool = False):
+        self.do, self.what, self.scene, self.parts = do, what, bpy.context.scene.name, parts
         self.share, self.stopped, self.over, self.error = 0.0, False, False, ""
         self.base = folder()
         self.specs = [dict(s) for s in specs]
@@ -101,23 +101,23 @@ class Job:
 
     def _run(self) -> None:
         try:
-            ensure(self.specs, base=self.base, say=lambda f: setattr(self, "share", f), stop=lambda: self.stopped)
+            ensure(self.specs, base=self.base, say=lambda f: setattr(self, "share", f), stop=lambda: self.stopped, parts=self.parts)
         except Exception as exc:  # noqa: BLE001 - ``do`` makes them itself, only slower
             print(f"Fresing Render: vehicles' shapes: {exc}")
         self.over = True
 
 
-def when_ready(op, context, specs, do, what: str = "vehicle") -> set:
-    jobs = ahead.missing(specs, folder())
+def when_ready(op, context, specs, do, what: str = "vehicle", parts: bool = False) -> set:
+    jobs = ahead.missing(specs, folder(), parts=parts)
     if not jobs:
         return do(op, context)
     if bpy.app.background:
-        ensure(specs)
+        ensure(specs, parts=parts)
         return do(op, context)
     if S["job"] is not None:
         op.report({"WARNING"}, "Vehicles are being made already: wait for them, or press Esc")
         return {"CANCELLED"}
-    S["job"] = Job(specs, do, what)
+    S["job"] = Job(specs, do, what, parts)
     from . import vehicle_hold
     vehicle_hold.start_soon("fresing.veh_shapes")
     op.report({"INFO"}, f"Making {plural(len(jobs), 'new shape')} first, once on this PC. Progress is in the bar at the bottom; Esc stops it")
