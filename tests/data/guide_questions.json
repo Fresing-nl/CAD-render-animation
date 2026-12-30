@@ -475,5 +475,8 @@
  ["railway track", ["railway-tracks"]],
  ["tram in a street", ["railway-tracks"]],
  ["railway turnout", ["railway-turnouts"]],
- ["shunting yard", ["railway-yard"]]
+ ["shunting yard", ["railway-yard"]],
+ ["railway bridge over a road", ["railway-bridges"]],
+ ["train goes into a tunnel", ["railway-bridges"]],
+ ["inspection pit under a train", ["railway-hall"]]
 ]

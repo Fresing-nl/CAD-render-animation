@@ -131,8 +131,17 @@ def busy(scene, tid: str, w=None):
 
 
 def _dug(t, x, y):
-    """Where a pond or river is, whatever a dam does there now."""
+    """Where a pond or river is, whatever a dam does there now, and where its banks cut into the dam beside it (the track would hang in the air)."""
     out = np.zeros(np.shape(x), bool)
+    wet = [st for st in t.stamps if st.KIND in WET and st.KIND != "lake"]
+    if wet and np.size(x):
+        X, Y = np.atleast_1d(x), np.atleast_1d(y)
+        H = t._bilinear(t.base, X, Y).astype(np.float64)
+        for st in sorted(t.stamps, key=lambda q: q.order):
+            if st.KIND not in WET:
+                H = st.shape(X, Y, H)
+        for st in wet:
+            out |= (np.asarray(st.shape(X, Y, H.copy()), float) < H - 0.25).reshape(np.shape(x))
     for st in t.stamps:
         if st.KIND in WET:
             if st.KIND == "lake":

@@ -173,6 +173,57 @@ def to_mouse(scene, base: N.Worked, work: N.Work, end: int, x: float, y: float) 
 
 
 # --------------------------------------------------------------------------------------------------------------------
+# the test tour's, the PC check's and the guide's example
+
+def example(scene) -> dict:
+    """Beside the test crane on its terrain: a line that comes out of a hill's tunnel, goes over a street on a bridge and over a hollow on a steel one."""
+    from . import ops_maker_roads as RO
+    MT.set_up_test(scene)
+    cx, cy = MT._middle(MT.current(scene))
+    MT.make_room(scene, (cx - 250.0, cy - 60.0, cx + 250.0, cy + 130.0))
+    t = MT.current(scene)
+    X, Y = t.grid(t.whole())
+    x, y = X - cx, Y - (cy + 70.0)
+    t.base += 28.0 * np.exp(-((x + 165.0) / 42.0) ** 4 - (y / 48.0) ** 4) - 7.0 * np.exp(-((x - 120.0) / 32.0) ** 4 - (y / 60.0) ** 4)
+    t.refresh_all()
+    MT.update(scene)
+    street = RO.draw(scene, "street", [(cx + 8.0, cy + 18.0), (cx + 12.0, cy + 70.0), (cx + 22.0, cy + 122.0)])
+    ids = M.draw(scene, [(cx - 245.0, cy + 70.0), (cx + 245.0, cy + 70.0)], D.Want("main"))
+    t = rails.worked(scene).tracks[ids[0]]
+    low = float(MT.current(scene).height(np.array([cx + 10.0]), np.array([cy + 70.0]))[0])
+    net = M.kept(scene)
+    up = ((0.0, low + 7.4), (t.length, low + 7.4))
+    M.apply(scene, net.put(D.replace(net.track(ids[0]), heights=up, follow=False)), ids)
+    works = [add(scene, kind, ids[0], m)[0] for kind, m in (("tunnel", 80.0), ("concrete", 255.0), ("girder", 365.0))]
+    return {"street": (street,), "line": ids, "works": works}
+
+
+def example_view(scene) -> np.ndarray:
+    """The points a camera frames to show the example's bridge and the tunnel's mouth."""
+    ps = [middle(scene, k.id) for k in M.kept(scene).works[:2]]
+    a = np.array(ps[1]) + (30.0, 0.0, 0.0)
+    b = ends(scene, M.kept(scene).works[0].id)[1]
+    return np.array([(p[0], p[1] + v, p[2] + h) for p in (a, b) for v in (-12.0, 12.0) for h in (-6.0, 6.0)])
+
+
+def check_example(scene) -> str:
+    """What the example must be, in words; raises in words when something is wrong."""
+    from ..core.words import plural
+
+    net = M.kept(scene)
+    if [k.kind for k in net.works] != ["tunnel", "concrete", "girder"]:
+        raise RuntimeError(f"{plural(len(net.works), 'bridge or tunnel')} instead of a tunnel, a concrete and a steel bridge")
+    said = problems(scene)
+    if said:
+        raise RuntimeError(said[0].words)
+    shown = RWB.objects(rails.collection(scene))
+    faces = {k.id: len(shown[k.id].data.polygons) for k in net.works if k.id in shown}
+    if len(faces) != 3 or min(faces.values()) < 300:
+        raise RuntimeError("one of the bridges or the tunnel is not drawn")
+    return ", ".join(f"{WK.KINDS[k.kind].name.lower()} {k.b - k.a:.0f} m" for k in net.works)
+
+
+# --------------------------------------------------------------------------------------------------------------------
 # a hall's doors
 
 DOOR_WIDE, DOOR_HIGH, DOOR_LEAST = 4.4, 5.4, 4.2     # m: a train passes with room to spare (its wires stay outside)

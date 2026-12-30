@@ -129,10 +129,10 @@ MAKER_PROPS = {
     "rail_work_kind": EnumProperty(name="Kind", items=_own_kinds, **_of("kind", 0), description="Another kind of bridge in the same place"),
     "rail_work_from": units_fields.shown_in(FloatProperty(
         name="From", min=0.0, max=100000.0, subtype="DISTANCE", unit="LENGTH", precision=1, **_of("from", 0.0),
-        description="Where it begins: metres along the track. Drag its end in the view for the same"), "distance"),
+        description="Where it begins, measured along the track. Drag its end in the view for the same"), "distance"),
     "rail_work_to": units_fields.shown_in(FloatProperty(
         name="To", min=0.0, max=200000.0, subtype="DISTANCE", unit="LENGTH", precision=1, **_of("to", 0.0),
-        description="Where it ends: metres along the track. Drag its end in the view for the same"), "distance"),
+        description="Where it ends, measured along the track. Drag its end in the view for the same"), "distance"),
     "rail_work_span": units_fields.shown_in(FloatProperty(
         name="Distance", min=0.0, max=1000.0, subtype="DISTANCE", unit="LENGTH", precision=1, **_of("span", 0.0),
         description="How far apart its piers, stairs, stands or rails are. Piers keep off a road or a track under the bridge. 0 takes the usual distance"), "distance"),

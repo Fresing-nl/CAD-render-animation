@@ -155,7 +155,7 @@ def river():
     tracks(5.2)
     add("truss", 0.0, look="grey")
     light(sc, "truss")
-    shot("river_eye", (46.0, -44.0, 3.4), (4.0, 0.0, 5.0), 27)
+    shot("river_eye", (36.0, -31.0, 4.4), (2.0, 0.0, 5.6), 27)
 
 
 def tunnel():
@@ -197,12 +197,12 @@ def walls():
 def walls2():
     ground(lambda x, y: 0.3 * np.sin(x / 17.0) * np.cos(y / 23.0))
     tracks(5.4)
-    add("wall", -10.0, side="right", look="concrete")
-    add("bank", 60.0, side="right", span=25.0)
+    add("wall", -60.0, side="right", look="concrete", stretch=(30.0, 140.0))
+    add("bank", 60.0, side="right", span=25.0, stretch=(146.0, 262.0))
     light(bpy.context.scene, "concrete")
     shot("wall_dam", (18.0, -30.0, 2.2), (-14.0, -4.0, 2.6), 27)
     for grey in (False, True):
-        shot("bank_dam" + "_grey" * grey, (40.0, -34.0, 2.4), (62.0, -8.0, 2.0), 27, grey)
+        shot("bank_dam" + "_grey" * grey, (34.0, -30.0, 2.2), (62.0, -6.0, 2.4), 27, grey)
 
 
 def bank():

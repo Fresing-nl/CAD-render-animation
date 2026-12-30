@@ -8484,6 +8484,74 @@
 "short": "Railway yard"
 },
 {
+"id": "scene.rail_works",
+"title": "Railway bridges, tunnels, retaining walls, drains and stairs: put on a track with one click",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.rail_work_put",
+"text": "",
+"prop": "",
+"guide": "railway-bridges",
+"tour": [
+"rail_works"
+],
+"pccheck": [
+"scene.rail_works"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+14400,
+"model the bridge with its piers and railings, or the portal and the tube, and fit the ground to it"
+],
+"headline": false,
+"short": "Railway bridges"
+},
+{
+"id": "scene.rail_hall",
+"title": "Railway track in a hall or on a quay: inspection pit, wheelset stands, doors, a port crane's rails",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.rail_doors",
+"text": "",
+"prop": "",
+"guide": "railway-hall",
+"tour": [
+"rail_works"
+],
+"pccheck": [
+"scene.rail_works"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+7200,
+"cut the pit into the floor, model its walls, lamps and stairs, the wheels and the doors"
+],
+"headline": false,
+"short": "Track in a hall"
+},
+{
 "id": "scene.moving_water",
 "title": "Moves the water: a river, pond or lake moves round a part, also while it moves",
 "family": "scene",

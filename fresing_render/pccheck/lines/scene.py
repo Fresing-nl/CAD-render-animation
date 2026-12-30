@@ -4647,6 +4647,41 @@ def scene_rail_tracks(ctx):
     return f"{note}; a point moved in {drag:.2f} s; render {info['seconds']} s"
 
 
+@line("scene.rail_works", "Railway bridges and tunnels: a tunnel, a bridge over a street, a steel bridge, one changed", "next",
+      what="Fresing > Surroundings maker…, Outdoor > 10 Railway tracks, Put it on a track through its own functions, beside the test crane on its terrain: a "
+           "tunnel through a hill, a concrete bridge over a street, a steel one over a hollow; the steel one made a lattice bridge (the time) and back; saved "
+           "and opened again; rendered small (processor, draft): judge the open tunnel mouth, no ground on the street, the track without a gap on the bridges",
+      order=2599)
+def scene_rail_works(ctx):
+    import bpy
+
+    from ...blender import cameras, maker_rail_works as K, maker_rails as M
+    scene = ctx.fresh(CRANE_A)
+    _check(hasattr(bpy.ops.fresing, "rail_work_put"), "Put it on a track is missing on the Outdoor tab")
+    t0 = time.perf_counter()
+    K.example(scene)
+    ctx.metric("rail_works.make", time.perf_counter() - t0, "s")
+    note = K.check_example(scene)
+    _update()
+    blend = os.path.join(ctx.work, "bridges.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    scene = bpy.context.scene
+    _check(K.check_example(scene) == note, "the bridges are other ones after opening the project again")
+    scene.camera = cameras.add_camera(scene, "HIGH", 35.0, "PC check bridges", points=K.example_view(scene))
+    _small_output(scene.fresing)
+    info = _cpu_still(ctx, scene, "rail_works", "A tunnel and a bridge over a street (processor, draft)", model_check=False)
+    before, wid = M.snapshot(scene), M.kept(scene).works[-1].id
+    t0 = time.perf_counter()
+    K.change(scene, wid, kind="truss")
+    took = time.perf_counter() - t0
+    ctx.metric("rail_works.change", took, "s")
+    _check(K.get(scene, wid).kind == "truss", "the steel bridge did not become a lattice bridge")
+    M.put_back(scene, before)
+    _check(K.check_example(scene) == note, "the steel bridge did not come back")
+    return f"{note}; another kind in {took:.2f} s; render {info['seconds']} s"
+
+
 @line("scene.vehicles_own", "Own vehicles: one of every type saved as a file, read back and put down; the page's picture timed", "0.2.713",
       what="A vehicle of every type is saved as Save as mine… does (in the check's own folder), read back the same, copied and renamed; one is put down "
            "from its file; the time until the page shows another colour, another grille and another body", order=2650.5)

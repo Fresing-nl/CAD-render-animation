@@ -6814,6 +6814,22 @@
    "code": "8ddc7b56eeb0baeb"
   },
   {
+   "id": "scene.rail_works",
+   "title": "Railway bridges and tunnels: a tunnel, a bridge over a street, a steel bridge, one changed",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor > 10 Railway tracks, Put it on a track through its own functions, beside the test crane on its terrain: a tunnel through a hill, a concrete bridge over a street, a steel one over a hollow; the steel one made a lattice bridge (the time) and back; saved and opened again; rendered small (processor, draft): judge the open tunnel mouth, no ground on the street, the track without a gap on the bridges",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_rail_works",
+   "code": "d29fdc86827a845b"
+  },
+  {
    "id": "app.client_pin",
    "title": "Client view with a PIN: set, a wrong PIN stays locked, the right PIN leaves, none after leaving",
    "since": "0.2.585",
@@ -8981,6 +8997,7 @@
   "scene_outdoor_look",
   "scene_props",
   "scene_rail_tracks",
+  "scene_rail_works",
   "scene_render_view",
   "scene_render_view_window",
   "scene_sales",
@@ -9500,6 +9517,7 @@
    "scene.beach_waves",
    "scene.car_parks",
    "scene.rail_tracks",
+   "scene.rail_works",
    "app.client_pin",
    "lifting.sling_table",
    "looks.words",
@@ -10161,6 +10179,7 @@
     "scene.beach_waves",
     "scene.car_parks",
     "scene.rail_tracks",
+    "scene.rail_works",
     "app.client_pin",
     "lifting.sling_table",
     "looks.words",
@@ -10290,6 +10309,7 @@
     "tour.beach_waves",
     "tour.car_parks",
     "tour.rail_tracks",
+    "tour.rail_works",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
     "tour.maker_sawtooth",
@@ -11008,6 +11028,7 @@
    "scene.beach_waves",
    "scene.car_parks",
    "scene.rail_tracks",
+   "scene.rail_works",
    "app.client_pin",
    "lifting.sling_table",
    "looks.words",

@@ -81,6 +81,19 @@ def test_a_bridge_over_a_road_lifts_the_track(scene):  # noqa: F811
     assert len(obj(scene, wid).data.polygons) > 500
 
 
+def test_over_a_river_it_reaches_past_the_banks(scene):  # noqa: F811
+    """The river's banks cut into the dam: the bridge must go on to where the dam is whole again (the track hung in the air there)."""
+    from fresing_render.blender import ops_maker_water as WA
+    t = ground(scene, lambda X, Y: 3.0 + 0.0 * X, 240.0, 160.0)
+    WA.draw_river(scene, [(0.0, -78.0), (0.0, 0.0), (0.0, 78.0)], 26.0, 2.0)
+    level(scene, 5.2)
+    wid, _s = K.add(scene, "truss", "t1", 115.0)
+    k = K.get(scene, wid)
+    s = np.concatenate([np.arange(k.a - 30.0, k.a - 1.0), np.arange(k.b + 2.0, k.b + 30.0)])
+    assert k.a < 100.0 and k.b > 130.0 and k.b - k.a < 80.0
+    assert t.height(s - 115.0, np.zeros(len(s))).min() > 5.2 - 0.75
+
+
 def test_kept_at_its_height_it_says_it_is_too_low(scene):  # noqa: F811
     ground(scene, lambda X, Y: 0.0 * X)
     RO.draw(scene, "street", [(0.0, -55.0), (0.0, 0.0), (0.0, 55.0)])
