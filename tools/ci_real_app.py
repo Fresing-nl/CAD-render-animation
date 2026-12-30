@@ -427,6 +427,8 @@ def main(argv=None) -> int:
                    "--python", launcher, "--", folder, {"pccheckheavy": "heavy", "tour": "tour"}.get(key, "full")]
             if key == "pccheckheavy":
                 env["FRESING_PCCHECK_HEAVY_SMALL"] = "1"
+                before = cmd.index("--python")
+                cmd[before:before] = ["--python", os.path.join(ROOT, "tools", "ci_pccheckheavy.py")]
             if piece:                                  # task 0583a: only this piece's lines (and the tour sets they use)
                 env["FRESING_PCCHECK_ONLY"] = ",".join(run_ids)
                 if piece.get("sets"):

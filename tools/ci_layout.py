@@ -69,6 +69,7 @@ PCC_TARGET_MIN = 7.0               # pieces of the PC check and the tour in the 
 # the run's planned length to exactly the 10 min of tests/test_ci_tools.py and every task with a new check broke it; 9.6 now,
 # one job more.
 WIN_TARGET_MIN = 7.6
+HEAVY_TARGET_MIN = 5.0             # half the 10 minute watchdog, including launcher and repeated prerequisites
 
 # pytest-xdist (task 0583 trial 2: two groups 2.3x and 2.9x faster on GitHub's 4-core runner, no test broken)
 XDIST_WORKERS = 4
@@ -431,7 +432,8 @@ def plan(target: float = TARGET_MIN, times: dict | None = None, lt: dict | None 
 
     def cut(kind: str, own: list[str], order: list[str], fixed: float = 0.0):
         work = [(i, float(pcc_lin.get(i, LINE_DEFAULT)) / 60) for i in own]
-        for b in pack(work, max(0.5, cap_line - fixed)):
+        cap = min(cap_line, HEAVY_TARGET_MIN - PCC_START) if kind == "heavy" else cap_line
+        for b in pack(work, max(0.5, cap - fixed)):
             ids = [i for i in order if i in {x for x, _ in b}]
             extra = with_requires(ids, order, req)
             m = sum(x for _, x in b) + sum(float(pcc_lin.get(i, LINE_DEFAULT)) / 60 for i in extra) + PCC_START

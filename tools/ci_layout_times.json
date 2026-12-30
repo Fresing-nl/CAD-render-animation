@@ -326,6 +326,7 @@
   "heavy.mesh": 1.4,
   "heavy.milling": 3.3,
   "heavy.milling_finish": 5.4,
+  "heavy.motorway": 124.4,
   "heavy.move_building": 5.1,
   "heavy.part_show": 1.0,
   "heavy.plants": 14.3,

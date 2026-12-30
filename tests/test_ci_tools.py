@@ -373,7 +373,12 @@ def test_pc_check_and_tour_pieces_carry_what_their_lines_need():
     p = L.plan()
     req = L.requires()
     pcs = [x for g in p["realapp"] for x in _json.loads(g["pcc"] or "[]")]
+    times = L.load()["pcc_linux"]
+    assert times.get("heavy.motorway", 0) > L.LINE_DEFAULT
     for x in pcs:
+        if x["pcc"] == "heavy":  # 1012: half the watchdog, including prerequisites and launcher
+            seconds = sum(times[i] for i in x["ids"] + x["with"])
+            assert seconds + 60 * L.PCC_START <= 300, x
         have = set(x["ids"]) | set(x["with"])
         for i in x["ids"]:
             assert set(req.get(i, [])) <= have | ({"tour.build"} if x["pcc"] == "tour" else set()), (i, x["pcc"])
@@ -391,6 +396,22 @@ def test_pc_check_and_tour_pieces_carry_what_their_lines_need():
         if w["part"] in ("p", "b"):
             only = w["only"].split(",")
             assert set(w["own"].split(",")) <= set(only) and w["lines"] == len(only)
+
+
+def test_heavy_line_rejects_twice_the_work(monkeypatch):
+    from types import SimpleNamespace
+    import ci_pccheckheavy as heavy
+    import steady
+
+    line = SimpleNamespace(id="heavy.motorway", fn=lambda ctx: ctx)
+    recorded = heavy.CPU_SECONDS[line.id]
+    ticks = iter([0, recorded, recorded, 3 * recorded])
+    monkeypatch.setattr(steady, "own_cpu", lambda: next(ticks))
+    monkeypatch.setattr(steady, "yard", lambda: steady.Y_REF)
+    run = heavy.timed(line, recorded, steady)
+    assert run("done") == "done"
+    with pytest.raises(RuntimeError, match="heavy.motorway"):
+        run("done")
 
 
 def test_real_app_pieces_run_their_lines_only(monkeypatch, tmp_path):
@@ -411,14 +432,19 @@ def test_real_app_pieces_run_their_lines_only(monkeypatch, tmp_path):
     monkeypatch.setattr(R, "install", lambda *a, **k: None)
     monkeypatch.setattr(R, "run", fake_run)
     pcc = [{"pcc": "full", "ids": ["a.one", "a.two"], "with": ["import.crane"]},
+           {"pcc": "heavy", "ids": ["heavy.motorway"], "with": []},
            {"pcc": "tour", "ids": ["tour.x"], "with": ["tour.build"], "sets": ["crane"]}]
     import json as _json
     code = R.main(["--blender", "/bin/true", "--wheels", str(tmp_path), "--out", str(tmp_path / "out"),
                    "--only", "", "--pcc", _json.dumps(pcc)])
     assert code == 0
-    assert [c[1]["FRESING_PCCHECK_ONLY"] for c in calls] == ["a.one,a.two,import.crane", "tour.x,tour.build"]
-    assert "FRESING_TOUR_SETS" not in calls[0][1] and calls[1][1]["FRESING_TOUR_SETS"] == "crane"
-    assert calls[0][0][-1] == "full" and calls[1][0][-1] == "tour"
+    assert [c[1]["FRESING_PCCHECK_ONLY"] for c in calls] == [
+        "a.one,a.two,import.crane", "heavy.motorway", "tour.x,tour.build"]
+    assert "FRESING_TOUR_SETS" not in calls[0][1] and calls[2][1]["FRESING_TOUR_SETS"] == "crane"
+    assert [cmd[-1] for cmd, _ in calls] == ["full", "heavy", "tour"]
+    for cmd, _ in calls:
+        scripts = [os.path.basename(cmd[i + 1]) for i, flag in enumerate(cmd) if flag == "--python"]
+        assert scripts == (["ci_pccheckheavy.py", "launcher.py"] if cmd[-1] == "heavy" else ["launcher.py"])
     ok, _d, _f = R.judge("pccheck", 0, "RESULT 2/2", 15, minimum=3)
     assert not ok                                                        # a piece wants all of its lines back
     assert "pccheck2" not in R.TESTS and "tour2" not in R.TESTS and not hasattr(R, "GROUPS")

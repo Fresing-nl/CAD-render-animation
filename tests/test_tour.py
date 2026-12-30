@@ -134,9 +134,9 @@ class Built:
     def __iter__(self):
         return iter((self.bpy, self.folder, self.out))
 
-    def build(self, *set_ids):
+    def build(self, *set_ids, progress=None):
         """Make these sets now (again, when made before); returns build_all's answer for them."""
-        got = tour.build_all(self.folder, "9.9.9", only=tuple(set_ids))
+        got = tour.build_all(self.folder, "9.9.9", only=tuple(set_ids), progress=progress)
         for key in ("files", "seconds", "errors"):
             self.out[key].update(got[key])
         return got
@@ -172,23 +172,13 @@ def built(tmp_path_factory):
     fresing_render.unregister()
 
 
-# Seconds per set of one whole build (web machine, 4 cores), one set a line: a new set adds its line there (task 0792:
-# a file of its own, so two tasks' sets merge by themselves – tools/shared_lists.py). A set not listed counts as the mean
-# of the listed ones.
+# Per-set budgets on steady's reference machine. One line per set so additions merge independently.
 SET_SECONDS = json.load(open(os.path.join(os.path.dirname(__file__), "data", "tour_set_seconds.json"), encoding="utf-8"))
-# What is too much (task 0792; before it one number every new set raised, 240 -> 560 s): the sets of a piece together a
-# quarter slower than they were recorded, on the yardstick of tests/steady.py. A new set brings its own seconds along.
-# Never less than SLACK seconds on top (task 0877a): a piece is a tenth of the tour now, and on a loaded runner a tenth
-# swings more than a quarter did (127 s against 85 recorded) – the slack is what a quarter of the tour had.
-SLOWER = 1.25
-SLACK = 55.0
 
 
-def _box(sets) -> float:
-    """The seconds the build of ``sets`` may take."""
-    mean = sum(SET_SECONDS.values()) / len(SET_SECONDS)
-    recorded = sum(SET_SECONDS.get(k, mean) for k in sets)
-    return max(SLOWER * recorded, recorded + SLACK)
+def _check_times(sets):
+    missing = sorted(set(sets) - SET_SECONDS.keys())
+    assert not missing, f"Record {missing} in tests/data/tour_set_seconds.json"
 
 
 # The sets that cost most in their stops' checks: they are dealt first, so the pieces come out about even.
@@ -197,8 +187,8 @@ HEAVY = {"liquid4": 120, "lifting": 100, "liquid5": 95, "multi_lift": 60}
 
 def part_sets(part: int) -> list:
     """The sets of piece ``part`` (0 … PARTS - 1): the longest first into the piece with the least so far."""
-    mean = sum(SET_SECONDS.values()) / len(SET_SECONDS)
-    weight = {k: HEAVY.get(k, 0) + SET_SECONDS.get(k, mean) + 2 * sum(st.set == k for st in tour.STOPS)
+    _check_times(tour.SETS)
+    weight = {k: HEAVY.get(k, 0) + SET_SECONDS[k] + 2 * sum(st.set == k for st in tour.STOPS)
               for k in tour.SETS}
     load, got = [0.0] * PARTS, [[] for _ in range(PARTS)]
     for k in sorted(tour.SETS, key=lambda k: (-weight[k], k)):
@@ -215,22 +205,49 @@ def test_the_pieces_take_every_set():
 
 
 def check_build(built, sets):
-    out = built.build(*sets)
+    _check_times(sets)
+    # build_all reports progress at each set's start and once at the end. Its files are in build
+    # order (hub last). Charge this thread and the STEP readers it waited for, never the wait for a core.
+    marks = []
+    out = built.build(*sets, progress=lambda *_: marks.append(steady.own_cpu()))
     assert out["errors"] == {}
     assert set(out["files"]) == set(sets)
     if tour.HUB_SET in sets:
         assert out["hub"] == tour.hub_path(built.folder, "9.9.9") and os.path.isfile(out["hub"])
-    # The box catches a set that gets much slower, not the runner's speed of the day (tasks 0371, 0583c, 0771): the clock
-    # on the yardstick; making the sets lighter is the tour lane's.
-    clock = sum(out["seconds"][k] for k in sets)
-    took = steady.scaled(clock, steady.yard())
-    assert took < _box(sets), (f"{took:.0f} s on the yardstick ({clock:.0f} s clock), box {_box(sets):.0f} s – "
-                               "tests/data/tour_set_seconds.json has each set's recorded seconds", out["seconds"])
+    assert len(marks) == len(sets) + 1
+    yard = steady.yard()
+    for i, key in enumerate(out["files"]):
+        took = steady.scaled(marks[i + 1] - marks[i], yard)
+        assert took < 2 * SET_SECONDS[key], (
+            f"{key} took {took:.2f} CPU s on the yardstick, recorded {SET_SECONDS[key]} s")
 
 
 def test_the_recorded_seconds_name_real_sets():
+    _check_times(tour.SETS)
     assert [k for k in SET_SECONDS if k not in tour.SETS] == []
     assert all(0 < v < 60 for v in SET_SECONDS.values()), "a set of a minute: make it lighter (every run builds it)"
+
+
+def test_missing_set_seconds_are_named(monkeypatch):
+    monkeypatch.delitem(SET_SECONDS, "looks")
+    with pytest.raises(AssertionError, match="looks"):
+        part_sets(0)
+
+
+def test_one_slow_set_cannot_hide_behind_a_fast_one(monkeypatch):
+    class Build:
+        def build(self, *keys, progress):
+            for i in range(len(keys) + 1):
+                progress(i, len(keys), "")
+            return {"errors": {}, "files": dict.fromkeys(keys), "seconds": dict.fromkeys(keys, 9999)}
+
+    monkeypatch.setitem(SET_SECONDS, "faces", 3)
+    monkeypatch.setattr(steady, "yard", lambda: steady.Y_REF)
+    ticks = iter([0, 1, 4, 0, 1, 7])
+    monkeypatch.setattr(steady, "own_cpu", lambda: next(ticks))
+    check_build(Build(), ["looks", "faces"])
+    with pytest.raises(AssertionError, match="faces"):
+        check_build(Build(), ["looks", "faces"])
 
 
 def check_go(built, stop_id):
