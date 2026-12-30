@@ -110,6 +110,12 @@ def sand_shots(s, lay):
     }
 
 
+def CG_(lay, _):
+    """x of the place where one steps aboard."""
+    from fresing_render.core.boats.ship_parts import pontoon_hull as PH
+    return PH._gate_at(lay.form, lay.hull_put.v)
+
+
 def cutter_shots(s, lay):
     """The same for a dredger with a cutter: low, short, all of it on her deck. ``k`` = her size, 1 for a hull of 50 m."""
     L, a, b, w, k = lay.length, lay.form.stern, lay.form.bow, lay.beam / 2, (lay.length / 50) ** .75
@@ -128,6 +134,11 @@ def cutter_shots(s, lay):
     air = "dry" if put.v.state == "dig" else "day"
     R, xb, xp, g = p.cutter, CH.block_at(p), CH.pump_place(p)[0], p.k
     sx, sy = a + p.spuds[0][0] - (.35 * p.stroke if p.stroke else 0), p.spuds[0][1]
+    bm = next((q for q in lay.puts if q.module.id == "anchor_booms" and q.at[1] > 0), None)
+    import numpy as np
+    be = np.asarray(bm.at[:3], float) + bm.module.make.__globals__["boom"](bm.v)["wheel"] if bm else (b, w, z)
+    dk = next((q for q in lay.puts if q.module.id == "cutter_deck"), None)
+    vx = dk.at[0] + dk.v.bed / 2 - .35 - 3.7 * p.pipe - .2 * p.k - 1.8 if dk else 0
     near = {
         "crown": (on(p.ladder + 2.9 * R, 3.6 * R, 1.2 * R), on(p.ladder - .15 * R, 0, -.05 * R), 46, air), "mouth": (on(p.ladder + 4.4 * R, 1.0 * R, -.9 * R), on(p.ladder, 0, -.1 * R), 50, air),
         "side_block": (on(xb + 3.6 * g, 5.4 * g, 1.6 * g), on(xb - .4 * g, 1.0 * g, 0), 44, air), "pump": (on(xp + 3.4 * g, 7.2 * g, -2.6 * g), on(xp - .8 * g, 0, -.9 * g), 44, air),
@@ -135,7 +146,9 @@ def cutter_shots(s, lay):
         "reeving": ((b + 7.5 * g, 7.5 * g, z + p.head + .6 * g), (b + 4.2 * g, 0, z + p.head - 1.6 * g), 40, "day"), "grip": ((sx - 5.2 * g, sy + 4.6 * g, z + 3.1 * g), (sx, sy, z + 1.0 * g), 42, "day"),
         "carriage": ((sx + 4.4 * g, sy + 4.2 * g, z + 2.6 * g), (sx, sy + .4 * g, z + .2 * g), 36, "day"), "float": ((a - 1.6 * g, p.pipe_at[0] - 9 * g, z + 3.2 * g), (a - 5.4 * g, p.pipe_at[0], z - 1.0 * g), 34, "day"),
         "rest": ((p.back - 1.5 * g, w + 6.5 * g, z + 4.4 * g), (p.back + .6 * g, w - .8 * g, z + 2.4 * g), 34, "day"), "mast": ((b + 5.5 * g, w + 6.5 * g, z + 3.2 * g), (b - 3.6 * g, w - .8 * g, z + 1.8 * g), 34, "day"),
-        "boom_end": ((p.back - 1.0 * g, w + 6.5 * g, z + 5.6 * g), (b - 3.1 * g - .36 * p.length, w - .8 * g, z + 1.0 * g + .15 * p.length), 40, "day"), "console": ((hx - 3.2, 1.35, hz - 1.0), (hx - .55, -.15, hz - 2.05), 20, "day"),
+        "boom_end": ((be[0] + 2.6 * g, be[1] + 4.6 * g, be[2] + .9 * g), (be[0] - .1 * g, be[1], be[2] - .7 * g), 48, "day"), "gate": ((CG_(lay, 0) + 3.4, w + 4.6, z + 2.1), (CG_(lay, 0), w, z + .1), 34, "day"),
+        "valve": ((vx + 2.6 * k, p.pipe_at[0] - 3.4 * k, z + 4.3 * k), (vx - .1, p.pipe_at[0], z + 2.95 * k), 34, "day"), "drums": ((p.back + 3.4 * g, .6 * g, z + 3.4 * g), (p.back - 2.2 * g, -.4 * g, z + .8 * g), 28, "day"),
+        "console": ((hx - 1.62, .16, hz - .92), (hx - .50, 0, hz - 1.60), 22, "day"),
         "hatch": ((hx - 3 * k, w + 7 * k, hz + 1.0 * k), (hx - 8.5 * k, .45 * w, z + .4 * k), 34, "day"),
     }
     return {

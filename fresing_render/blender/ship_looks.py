@@ -79,6 +79,14 @@ def fill(b, key: str, out) -> None:
         b.put(p.inputs["Emission Strength"], 26.0)
         link(p.outputs[0], out)
         return
+    if key.startswith("lit_"):                                          # what is drawn on a screen: it shines, as the screen does
+        c = {"lit_white": (.80, .85, .90), "lit_green": (.05, .75, .30), "lit_amber": (.95, .48, .04), "lit_red": (.95, .07, .04)}[key]
+        p = b.new("ShaderNodeBsdfPrincipled")
+        b.put(p.inputs["Base Color"], tuple(q * .3 for q in c) + (1,))
+        b.put(p.inputs["Emission Color"], (*c, 1))
+        p.inputs["Emission Strength"].default_value = 2.4
+        link(p.outputs[0], out)
+        return
     if key == "display":                                                # charts, radars, tables of numbers: each screen its own, always on
         side = b.m("ADD", y, b.m("MULTIPLY", x, .37))
         which = _cell(b, side, z, .62, 9.0)

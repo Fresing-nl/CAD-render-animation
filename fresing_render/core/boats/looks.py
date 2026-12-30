@@ -23,6 +23,7 @@ GLASS = {"glass": (.36, .42, .42), "clear": (.93, .95, .95)}
 SHIP = {"shell": "hull", "belly": "under", "topside": "hull", "upper": "house", "casing": "hull", "laydeck": "deck", "cabin": "", "timber": "", "rusty": "", "winch": "", "brow": "house",
         "display": "", "ceiling_lamp": "", "lining": "", "skin": "", "hair": "", "cloth": "", "shirt": "",
         "silver": "", "anthracite": "", "night_blue": "", "steel_blue": "", "tube_light": "",
+        "lit_white": "", "lit_green": "", "lit_amber": "", "lit_red": "",     # task 0890e3: lines, words and lamps drawn on a screen that is on
         "workgear": "crane", "workpipe": "", "worn": "", "sand": "", "muddy": "",    # task 0890e2: a crane's paint where ropes and sand wear it, a pipe that sand runs through and that drags over the ground, wet sand, the brown water over it
         "box_brown": "", "box_blue": "", "box_sky": "", "box_green": "", "box_grey": "", "box_sand": "", "box_red": "", "box_white": "", "heap_sand": "", "heap_coal": "", "heap_stone": "", "gas_white": "", "heap_grain": "", "heap_ore": ""}
 FLAT = {"worn": ((.052, .040, .032), .72),                            # (task 0890e3: steel that stands in the ground every day, an even dull brown)

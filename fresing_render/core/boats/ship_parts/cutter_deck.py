@@ -275,10 +275,10 @@ def _works(v):
     e = a - 2.4 * r - .2 * k
     parts += [D.cyl("PIPE FLANGE", "funnel", (a, yo, 0), (a, yo, .06), r * 1.45, 28), D.cyl("PIPE FLANGE", "funnel", (a, yo, .50), (a, yo, .60), r * 1.28, 28)]
     parts += [D.ring("PIPE FLANGE", "funnel", x, yo, zp, r * 1.28, .05, "body", 28) for x in np.linspace(e, -l + .1, max(2, round((e + l) / 4.5) + 1))]
-    stand_at = np.linspace(e - .7, -l + .8, max(1, round((e + l) / 4.2)))
+    stand_at = np.linspace(e - .7, -l + .8, max(1, math.ceil((e + l) / 4.6)))
     if len(stand_at) > 1 and stand_at[0] - stand_at[1] > 2.4 + 2 * r:
         parts += _valve(stand_at[0] - .45, yo, zp, r, k)
-    parts += [m for x in np.linspace(e - .7, -l + .8, max(1, round((e + l) / 4.2))) for m in G.stand(x, yo, zp, r, k)]
+    parts += [m for x in stand_at for m in G.stand(x, yo, zp, r, k)]
     return PL.trimmed(Model(S._joined(parts), many=K.gather(many)))
 
 

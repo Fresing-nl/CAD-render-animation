@@ -96,7 +96,7 @@ def _cabin(v, q, parts, many, lamps, moves):
         y = s * .58
         parts += [PL.slab("LEVER DESK", "upper", seat - .32, seat + .42, y - .13, y + .13, z + .52, z + .86, .03), PL.slab("LEVER DESK TOP", "dark", seat - .28, seat + .38, y - .10, y + .10, z + .86, z + .875, 0), PL.cyl("LEVER DESK FOOT", "steel", (seat, y, z), (seat, y, z + .52), .05, 10)]
         if not PL.plain():
-            parts += [q_ for g in (0, .18) for q_ in (PL.tube("LEVER", "steel", [(seat + .05 + g, y, z + .87), (seat + .09 + g, y, z + 1.02)], .010, 6), PL.cyl("LEVER KNOB", "black", (seat + .088 + g, y, z + 1.01), (seat + .096 + g, y, z + 1.06), .022, 10))]
+            parts += [q_ for g in (0, .18) for q_ in (PL.tube("LEVER", "steel", [(seat + .05 + g, y, z + .87), (seat + .09 + g, y, z + 1.02)], .010, 6), PL.cyl("LEVER BELLOWS", "rubber", (seat + .05 + g, y, z + .87), (seat + .058 + g, y, z + .915), .032, 12), PL.cyl("LEVER KNOB", "lining", (seat + .088 + g, y, z + 1.01), (seat + .096 + g, y, z + 1.06), .022, 10))]
     if q["n"] > 1:
         parts += [PL.slab("CUPBOARD", "timber", x0 + .12, x0 + .55, -w + .35, w - 1.5, z, z + .60, .01), PL.slab("COUCH", "seat", c - .7, c + .5, w - .72, w - .14, z + .1, z + .46, .05)]
     if not PL.plain():
@@ -126,25 +126,25 @@ def _desk(v, x, h, z) -> list:
         out += [D.beam("SCREEN CASE", "black", c - d * .02 - n * .022, c + d * (t + .02) - n * .022, w + .03, .040, (0, 1.0, 0)), flat("SCREEN", "frit", [(-.5, 0), (.5, 0), (.5, 1), (-.5, 1)][::-1], .001), D.beam("SCREEN FOOT", "gear", c - n * .03 - [0, 0, .05], c + d * .1 - n * .03, .12, .03, (0, 1.0, 0))]
         if PL.plain():
             continue
-        line = lambda name, mat, P, r=.0022: PL.tube(name, mat, [tuple(at(u, q, .003)) for u, q in P], r, 4)         # noqa: E731
-        word = lambda s, u, q, high, mat="white": H.decal(lambda e, f: (at(u + e / w, q + f / t, .002), n), H.word(s, high)[0], mat, "SCREEN WORDS", .001)      # noqa: E731
+        line = lambda name, mat, P, r=.0032: PL.tube(name, mat, [tuple(at(u, q, .003)) for u, q in P], r, 4)         # noqa: E731
+        word = lambda s, u, q, high, mat="lit_white": H.decal(lambda e, f: (at(u + e / w, q + f / t, .002), n), H.word(s, high)[0], mat, "SCREEN WORDS", .001)      # noqa: E731
         if i == 0:                                                      # from above: the fan her cutter goes over, what is done already, the ladder where it is now
             fan = lambda r, b0, b1, m=13: [(r * math.sin(b) * t / w, .06 + r * math.cos(b)) for b in np.linspace(b0, b1, m)]                                          # noqa: E731
-            out.append(flat("SCREEN CUT", "ochre", [*fan(.80, -.62, .16), *fan(.62, -.62, .16)[::-1]][::-1], .002))
-            out += [line("SCREEN FAN", "green", fan(r, -.62, .62)) for r in (.44, .62, .80)] + [line("SCREEN FAN", "green", [(0, .06), *fan(.80, b, b, 1)]) for b in (-.62, .62)] + [line("SCREEN LADDER", "white", [(0, .06), *fan(.80, .16, .16, 1)], .004)]
+            out.append(flat("SCREEN CUT", "lit_amber", [*fan(.80, -.62, .16), *fan(.62, -.62, .16)[::-1]][::-1], .002))
+            out += [line("SCREEN FAN", "lit_green", fan(r, -.62, .62)) for r in (.44, .62, .80)] + [line("SCREEN FAN", "lit_green", [(0, .06), *fan(.80, b, b, 1)]) for b in (-.62, .62)] + [line("SCREEN LADDER", "lit_white", [(0, .06), *fan(.80, .16, .16, 1)], .0055)]
             out += word("SWING", -.36, .90, .020)
         elif i == 1:                                                    # from the side: the water, her ladder, the ground in steps, how deep
             deep = plan_deep(v)
             q1 = .74 - .52 * min(1.0, deep / 25)
-            out += [line("SCREEN WATER", "steel_blue", [(-.47, .74), (.47, .74)], .003), line("SCREEN GROUND", "ochre", [(-.47, q1 - .06), (.20, q1 - .06), (.20, q1 + .08), (.34, q1 + .08), (.34, q1 + .20), (.47, q1 + .20)], .003)]
-            out += [line("SCREEN LADDER", "white", [(-.34, .78), (.16, q1)], .004), PL.cyl("SCREEN CUTTER", "red", at(.16, q1, .002), at(.16, q1, .005), .016, 12)]
+            out += [line("SCREEN WATER", "lit_green", [(-.47, .74), (.47, .74)], .0045), line("SCREEN GROUND", "lit_amber", [(-.47, q1 - .06), (.20, q1 - .06), (.20, q1 + .08), (.34, q1 + .08), (.34, q1 + .20), (.47, q1 + .20)], .0045)]
+            out += [line("SCREEN LADDER", "lit_white", [(-.34, .78), (.16, q1)], .0055), PL.cyl("SCREEN CUTTER", "lit_red", at(.16, q1, .002), at(.16, q1, .005), .016, 12)]
             out += word(f"{deep:.1f} M", .24, .86, .034) + word("DEPTH", -.36, .90, .020)
         else:                                                           # two dials and their needles, a row of lamps
             for u, b, s in ((-.25, -.5, "VACUUM"), (.25, .35, "DELIVERY")):
                 g = .30
                 arc = [(u + g * math.sin(b_) * t / w, .50 + g * math.cos(b_)) for b_ in np.linspace(-2.1, 2.1, 17)]
-                out += [line("SCREEN DIAL", "green", arc[:13]), line("SCREEN DIAL", "red", arc[12:]), line("SCREEN NEEDLE", "white", [(u, .50), (u + .85 * g * math.sin(b) * t / w, .50 + .85 * g * math.cos(b))], .003)] + word(s, u, .20, .018)
-            out += [flat("SCREEN LAMP", "yellow" if j == 4 else "green", [(e + a_, .05 + b_) for a_, b_ in ((-.045, 0), (-.045, .07), (.045, .07), (.045, 0))], .002) for j, e in enumerate(np.linspace(-.38, .38, 7))]
+                out += [line("SCREEN DIAL", "lit_green", arc[:13]), line("SCREEN DIAL", "lit_red", arc[12:]), line("SCREEN NEEDLE", "lit_white", [(u, .50), (u + .85 * g * math.sin(b) * t / w, .50 + .85 * g * math.cos(b))], .0045)] + word(s, u, .20, .018)
+            out += [flat("SCREEN LAMP", "lit_amber" if j == 4 else "lit_green", [(e + a_, .05 + b_) for a_, b_ in ((-.045, 0), (-.045, .07), (.045, .07), (.045, 0))], .002) for j, e in enumerate(np.linspace(-.38, .38, 7))]
         y = c[1]
         out += [PL.cyl("KNOB", m, (x - .56 - .10 * r, y - .12 + .05 * j, z + .955 - .025 * r), (x - .565 - .10 * r, y - .12 + .05 * j, z + .980 - .025 * r), .013, 8) for r in range(2) for j, m in enumerate(("red", "green", "white", "steel", "steel", "yellow"))]
     return out
@@ -295,7 +295,7 @@ def _why(v) -> tuple:
     return (f"A control house of {int(v.floors)} floors is too tall for a pontoon of {v.length:g} m; it takes {most}",) if v.floors > most else ()
 
 
-MODULE = House("cutter_house", "Control house behind the winches", _make, normal=2.0, fine=1.0, places=("fore", "aft", "middle"), ships=(14, 90), share=.5, weight=0, asks=("beam", "length", "name"), rooms=_rooms, size=lambda v: (2 * plan(v)["l"], v.wide, total(v)),
+MODULE = House("cutter_house", "Control house behind the winches", _make, normal=2.0, fine=1.0, places=("fore", "aft", "middle"), ships=(14, 90), share=.5, weight=0, asks=("beam", "length", "name", "digs", "cuts"), rooms=_rooms, size=lambda v: (2 * plan(v)["l"], v.wide, total(v)),
                roof=lambda v: (plan(v)["x0"] + 1.6, plan(v)["x1"] - .3, plan(v)["w"] - .3, total(v) - .10), eye=lambda v: (plan(v)["x1"], plan(v)["t"] + 1.6), high=lambda v: .45 * total(v), mass=lambda v: .13 * v.long * v.wide * total(v) + 1.5, why=_why,
                fields=(Number("floors", "Floors with the control room", 1, 4, 1, "", True, G), Number("wide", "Breadth", 2.0, 9, .1, "m", True, G), Number("long", "Length", 2.0, 11, .1, "m", True, G), Field("signs", "Day signs on its mast", (Option("yes", "Ball, diamond, ball: she works"), Option("no", "None")), True, G)),
                auto={"floors": _floors, "wide": lambda f: round(min(float(np.interp(f["length"], (16, 30, 45, 60), (2.1, 2.7, 4.4, 5.2))), f["beam"] - 2.4), 1), "long": lambda f: round(float(np.interp(f["length"], (16, 29.9, 30, 45, 60), (2.1, 2.7, 2.9, 4.5, 5.4))), 1)})

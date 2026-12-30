@@ -153,6 +153,9 @@ def pump(p, low, node) -> tuple:
     out += [F.outward(F.revolve("PUMP COVER", "gear", [(0, x - h), (.72 * r, x - h), (.62 * r, x - h - .08 * k), (.24 * r, x - h - .20 * k), (0, x - h - .20 * k)], D.few(34), "x", 25)).moved(t=(0, 0, z), node=node)]
     out += [D.cyl("PUMP BOLT", "steel", (x + h - .01, .63 * r * math.cos(a), z + .63 * r * math.sin(a)), (x + h + .10 * k, .63 * r * math.cos(a), z + .63 * r * math.sin(a)), .030 * k, 6, node) for a in np.arange(0 if PL.plain() else 12) * math.pi / 6]
     out += [D.cyl("PIPE FLANGE", W, (x + h + .24 * k, 0, z), (x + h + .34 * k, 0, z), rp * 1.34, 26, node), D.cyl("PUMP OUTLET", W, (x, .30 * k, zo), (x, .40 * k, zo), rp * 1.36, 26, node)]
+    if not PL.plain():                                                  # a cover on its side to look into it, a plug at its lowest point
+        yc = -.85 * r
+        out += [PL.slab("PUMP HATCH", "gear", x - .20 * k, x + .20 * k, yc - .055 * k, yc + .06 * k, z - .15 * k, z + .15 * k, .02, node)] + [D.cyl("PUMP BOLT", "steel", (x + g * .155 * k, yc - .10 * k, z + h_ * .105 * k), (x + g * .155 * k, yc, z + h_ * .105 * k), .022 * k, 6, node) for g in (-1, 1) for h_ in (-1, 1)]
     # its motor behind it, on a bed that hangs from the ladder's plates
     a1, rm = x - h - .20 * k, .40 * k
     a0 = a1 - 2.15 * k

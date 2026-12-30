@@ -1,6 +1,6 @@
 """The dredger with a cutter (task 0890e3): whole at every length, up and digging; her ladder reaches the depth asked for; ladder, cutter, spuds, carriage, booms and crane move free.
 
-Her files: ship_pontoon.py, cutter_gear.py, pontoon_hull.py, cutter_ladder.py, cutter_spuds.py, cutter_booms.py, cutter_house.py, cutter_deck.py, cutter_dredger.py (a lane run reads the names here)."""
+Her files: ship_pontoon.py, cutter_gear.py, cutter_head.py, reeve.py, pontoon_hull.py, cutter_ladder.py, cutter_spuds.py, cutter_booms.py, cutter_house.py, cutter_deck.py, cutter_dredger.py (a lane run reads the names here)."""
 import math
 
 import bpy  # noqa: F401  (mathutils)
@@ -8,8 +8,8 @@ import numpy as np
 import pytest
 
 from fresing_render.core import boats as B
-from fresing_render.core.boats import dredge_gear as D, ship_frame as F, ship_space
-from fresing_render.core.boats.ship_parts import cutter_ladder as CL
+from fresing_render.core.boats import cutter_gear as CG, cutter_head as CH, dredge_gear as D, reeve as RV, ship_frame as F, ship_space
+from fresing_render.core.boats.ship_parts import cutter_booms as CB, cutter_ladder as CL
 from fresing_render.core.vehicles import kit
 from test_ship_dredge import _drawn, _lay, _made, _meet, _pieces, _where
 
@@ -243,7 +243,7 @@ def test_rails_stand_at_the_opening():
 
 
 # ------------------------------------------------------------------------------------------------- round 2: what an engineer would see that cannot work
-DIG = {"ends": [["cutter_ladder", {"state": "dig", "pump": "yes"}], ["spuds", {"down": "work"}]]}
+PUMPED = {"ends": [["cutter_ladder", {"state": "dig", "pump": "yes"}], ["spuds", {"down": "work"}]]}
 
 
 def _ropes(monkeypatch, length, **own):
@@ -259,7 +259,7 @@ def _ropes(monkeypatch, length, **own):
 @pytest.mark.parametrize("length", (16.5, 33, 49.3, 58.8))
 def test_ropes_lie_round_their_wheels(length, monkeypatch):
     """No rope has a kink: it meets each wheel where it touches it. Four parts of one rope carry the ladder."""
-    for own in ({}, DIG if length >= 40 else {"ends": [["cutter_ladder", {"state": "dig"}], ["spuds", {}]]}):
+    for own in ({}, PUMPED if length >= 40 else {"ends": [["cutter_ladder", {"state": "dig"}], ["spuds", {}]]}):
         got = _ropes(monkeypatch, length, **own)
         assert {"HOIST ROPE", "SIDE WIRE", "SPUD SLING"} <= set(got) and ("BOOM ROPE" in got) == (length >= 45)
         for name, all_ in got.items():
@@ -283,13 +283,13 @@ def test_the_pump_in_the_ladder_takes_all_that_comes(monkeypatch):
     p = _lay(ME, length=58.8).form.plan
     for pumped, n in ((False, 1), (True, 2)):
         got.clear()
-        names = {q.name for q in G2.ladder(p, "ladder", "cutter", pumped)[0]}
+        names = {q.name for q in CG.ladder(p, "ladder", "cutter", pumped)[0]}
         assert len(got) == n and ("LADDER PUMP" in names) == pumped == ("PUMP MOTOR" in names)
     x = CH.pump_place(p)[0]
     fore, aft = sorted(got, key=lambda P: -P[:, 0].mean())
     assert fore[:, 0].min() > x + .2 and aft[:, 0].max() < x + .6
-    lay = _lay(ME, length=25.5, ends=[["cutter_ladder", {"pump": "yes"}], ["spuds", {}]])
-    assert any("40 m or more" in str(c) for c in lay.check()), [str(c) for c in lay.check()]
+    with pytest.raises(ValueError, match="40 m or more"):
+        _lay(ME, length=25.5, ends=[["cutter_ladder", {"pump": "yes"}], ["spuds", {}]])
 
 
 @pytest.mark.parametrize("length", (49.3, 58.8))
@@ -319,7 +319,7 @@ def test_wheels_run_on_the_rails_and_spuds_know_how_far_down():
 def test_the_floating_pipe_lies_in_the_water():
     lay = _lay(ME, length=49.3, stands=[["floating_pipe", {}]])
     p = next(q for q in lay.puts if q.module.id == "floating_pipe")
-    P, _s = BOOMS._float_line(p.v)
+    P, _s = CB._float_line(p.v)
     plan = lay.form.plan
     assert abs(P[0, 2] - plan.outlet[2]) < 1e-6 and abs(P[-1, 2] + plan.tall + .02) < 1e-6
     d = P[1] - P[0]

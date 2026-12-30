@@ -58,7 +58,7 @@ def _make(v):
     W3 = _winches(p)
     kw = W3[1][1]
     for y, size in W3:
-        parts += D.hoist_winch(xw, y, size, 1) + ([] if PL.plain() else G.laps(xw, y, size))
+        parts += D.hoist_winch(xw, y, size, 1) + ([] if PL.plain() else G.laps(xw, y, size) + G.winch_ends(xw, y, size))
     drum = lambda w: (xw, w[0], 1.12 * w[1], .80 * w[1] + .02)          # noqa: E731
     d = drum(W3[1])
     parts += G.hoist(p, (d[0], .25 * kw, d[2], d[3]), at(hold), v.wires == "yes")
@@ -160,6 +160,8 @@ def _fixed(v, q, W3) -> list:
         out += [m.moved(t=(x_, s * y_, .13 * k)) for s in (-1, 1) for m in anchor(.85 * k)] + [PL.slab("ANCHOR BLOCK", "timber", x_ + e * k - .1, x_ + e * k + .1, s * y_ - .5 * k, s * y_ + .5 * k, 0, .06, 0) for s in (-1, 1) for e in (.4, 1.4)]
     if not PL.plain():
         out += [D.tube("OIL PIPE", "steel", D.bend([(x0 + .09 * i, -y1, -.02), (x0 + .09 * i, -y1, .10), (x0 + .09 * i, y1, .10), (x0 + .09 * i, y1, -.02)], .07, 4), .028, 6) for i in range(3)] + [D.cyl("PIPE SLEEVE", "steel", (x0 + .09 * i, y, 0), (x0 + .09 * i, y, .03), .040, 10) for i in range(3) for y in (-y1, y1)]
+        if W3[2][1] >= .55:
+            out += G.valves(x0, .5 * W3[2][0], k)
         out += [PL.slab("PIPE CLIP", "steel", x0 - .05, x0 + .25, y - .03, y + .03, 0, .14, 0) for y in np.arange(-y1 + .3, y1, 1.1)]
         out += [D.tube("OIL HOSE", "rubber", [(x0 + .09, y - .3, .10), (x0 + .22, y - .3, .30), (xw - 1.0 * s, y - .2 * s, .85 * s)], .024, 5, spline=4) for y, s in W3]
         rj = G.oil_joint(p)
@@ -229,6 +231,10 @@ def _rooms(v):
         o = (r + .20) * np.array([-math.sin(d), math.cos(d)])
         out += G.strut((x0, g * y0, .42 * k), (lean, g * yh, H), r + .04, 8) + G.strut((x0 + 1.0 * k + o[0], g * y0, .42 * k + 1.0 * k + o[1]), (lean + o[0], g * yh, H + o[1]), .24, 8)
         out += [(x0 - .8 * k, x0 + .8 * k, *sorted((g * (y0 - 1.7 * r), g * (y0 + 1.7 * r))), 0, .8 * k), (back - .45 * k, back + .45 * k, *sorted((g * y0, g * (y0 + .56 * k))), 0, .6 * k)]
+    if big:
+        t = 1 - 2.15 * k / math.dist((x0, y0, .42 * k), (lean, yh, H))
+        x, z = x0 + (lean - x0) * t, .42 * k + (H - .42 * k) * t
+        out.append((x - .80, x + .16, -y0, y0, z - .16, z + 1.12))
     x, y, z = x0 + (lean - x0) * .42, y0 + (yh - y0) * .42, .42 * k + (H - .42 * k) * .42
     out.append((x - r - .30, x + r + .30, -y, y, z - r - .15, z + r))
     x = _stow_at(p)

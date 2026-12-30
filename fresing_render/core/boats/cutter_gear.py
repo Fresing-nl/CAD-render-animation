@@ -270,6 +270,7 @@ def frame(p, node="body") -> tuple:
     t = .42
     q = E([x0 + (lean - x0) * t, y0 + (yh - y0) * t, .42 * k + (H - .42 * k) * t])
     out += [D.tube("FRAME TIE", C, [q * [1, -1, 1], q], r * .80, 20, node)] + [D.cyl("FRAME COLLAR", C, q * [1, s, 1] - [0, s * (r + .02), 0], q * [1, s, 1] - [0, s * (r + .14), 0], r * 1.05, 20, node) for s in (-1, 1)]
+    out += [q.moved(node=node) for q in head_platform(p)] if p.length >= TUBE else []
     x, z, rw = lean + .10 * k, H - .72 * k, head_wheel(p)
     out += [m for y in UPPER for m in RV.sheave((x, y * k, z), (0, 1, 0), rw, HOIST, .055 * k, node)]
     ch = [(lean - .42 * k, H), (lean + .56 * k, H), (x + .30 * k, z - .20 * k), (x + .10 * k, z - .52 * k), (x - .52 * k, z - .62 * k), (x - .54 * k, z - .30 * k)]
@@ -322,6 +323,47 @@ def laps(x, y, k, laps_=15) -> list:
     q = half / laps_
     prof = [p for i in range(laps_) for p in ((r + .004, -half + 2 * i * q), (r + q * .8, -half + (2 * i + .5) * q), (r + q * .8, -half + (2 * i + 1.5) * q))]
     return [F.outward(F.revolve("WINCH ROPE", "rusty", [(r - .06, -half), *prof, (r - .06, half)], 34, "y", 25)).moved(t=(x, y, z))]
+
+
+def winch_ends(x, y, k, way=1) -> list:
+    """What else is on a winch of ``dredge_gear.hoist_winch``: a brake on the shaft's free end, ribs on the motor, the clamp that holds the rope's end at a flange."""
+    z, xm, zm = 1.12 * k, x - way * 1.05 * k, .97 * k
+    out = [across("BRAKE DISC", "steel", x, y + 1.245 * k, y + 1.285 * k, z, .44 * k, n=26), PL.slab("BRAKE CALIPER", "red", x - .17 * k, x + .17 * k, y + 1.20 * k, y + 1.355 * k, z + .27 * k, z + .52 * k, .01)]
+    out += [across("MOTOR FIN", "gear", xm, y + q * k, y + (q + .03) * k, zm, .37 * k, n=20) for q in np.linspace(-.55, .22, 6)]
+    out += [PL.slab("ROPE CLAMP", "steel", x - .13 * k, x + .13 * k, y + 1.0 * k - .002, y + 1.03 * k, z + .36 * k, z + .50 * k, .004)] + [across("CLAMP BOLT", "steel", x + g * .07 * k, y + 1.0 * k, y + 1.06 * k, z + .43 * k, .025 * k, n=8) for g in (-1, 1)]
+    return out
+
+
+def valves(x0, y, k) -> list:
+    """The block of valves that feeds the winches, over the oil pipes behind them: levers with blue handles, two gauges under hoops, a short pipe down to each line."""
+    b = .46
+    out = [PL.slab("VALVE BLOCK", "gear", x0 - .03, x0 + .21, y - b, y + b, .30, .52, .01)] + [PL.slab("VALVE FOOT", "gear", x0 - .10, x0 - .03, y + s * b - .03, y + s * b + .03, 0, .50, 0) for s in (-1, 1)]
+    out += [D.cyl("OIL PIPE", "steel", (x0 + .09 * i, y - .2 + .2 * i, .10), (x0 + .09 * i, y - .2 + .2 * i, .31), .020, 6) for i in range(3)]
+    for i, u in enumerate(np.linspace(-.36, .12, 5)):
+        t = (0, .05, 0, -.05, 0)[i]
+        out += [D.cyl("VALVE STEM", "steel", (x0 + .09, y + u, .51), (x0 + .09 + t, y + u, .70), .008, 6), D.cyl("VALVE HANDLE", "steel_blue", (x0 + .09 + t, y + u, .68), (x0 + .09 + 1.4 * t, y + u, .76), .017, 8)]
+    for u in (.27, .39):
+        out += [D.cyl("GAUGE STEM", "steel", (x0 + .09, y + u, .51), (x0 + .09, y + u, .60), .009, 6), D.cyl("GAUGE", "dark", (x0 + .07, y + u, .64), (x0 + .11, y + u, .64), .048, 16), D.cyl("GAUGE FACE", "white", (x0 + .062, y + u, .64), (x0 + .071, y + u, .64), .040, 16)]
+    return out + [D.tube("GAUGE HOOP", "steel", [(x0 + .09, y + .20, .51), (x0 + .09, y + .20, .74), (x0 + .09, y + .455, .74), (x0 + .09, y + .455, .51)], .008, 6)]
+
+
+def head_platform(p) -> list:
+    """Where the ladders on the frame's legs end: a floor of grating from leg to leg, from which one gets at the hoist's wheels; rails before and behind it, open where the rope from the drum passes."""
+    k = p.k
+    y0, yh, lean, H, r, x0, _b = frame_line(p)
+    a, b = E([x0, y0, .42 * k]), E([lean, yh, H])
+    u = (b - a) / np.linalg.norm(b - a)
+    x, y, z = (float(c) for c in b - u * 2.15 * k)
+    X0, X1, w = x - .72, x + .10, y - .80 * r
+    out = [PL.slab("HEAD FLOOR", "gear", X0, X1, -w, w, z - .05, z, 0)] + [PL.slab("HEAD FLOOR EDGE", "workgear", e - .02, e + .02, -w, w, z - .12, z + .10, 0) for e in (X0, X1)]
+    out += [PL.slab("FLOOR ARM", "workgear", X0 - .02, X1 + .02, *sorted((s * (w - .02), s * (w + .10))), z - .14, z - .05, 0) for s in (-1, 1)]
+    g = .42 * k
+    for e in (X0, X1):
+        for s in (-1, 1):
+            P = [(e, s * (w - .06), z), (e, s * g, z)]
+            out += [D.cyl("FLOOR POST", "workgear", c, (c[0], c[1], z + 1.05), .020, 8) for c in P] + [D.tube("FLOOR RAIL", "workgear", [(c[0], c[1], z + h) for c in P], .017, 6) for h in (.55, 1.05)]
+        out.append(D.tube("FLOOR CHAIN", "steel", [(e, t * g, z + .55 - .06 * (1 - t * t)) for t in np.linspace(-1, 1, 9)], .009, 5))
+    return out
 
 
 def stand(x, y, z, r, k, foot=0.0) -> list:
