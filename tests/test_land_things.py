@@ -139,3 +139,20 @@ def test_crop_instances():
     assert len(instances) == 10000 and max(instances) <= 72
     assert len(GT.shapes()) == len(asks)
     assert sum(GT.SHAPE in ob for ob in bpy.data.objects) == 2 * len(asks)
+
+
+def test_regional_gate_choices():
+    from fresing_render.core.land_things import gate_style
+
+    for fence, expected in (("timber", "five_bar"), ("iron", "rails"), ("mesh", "mesh"), ("hedge", "five_bar")):
+        assert G.ask("field_gate", style=gate_style({"fence": fence}))["style"] == expected
+
+
+def test_catalogue_and_reuse():
+    assert set(LAND) == {key for key, t in G.things().items() if ".land_things." in t.draw.__module__}
+    for key in LAND:
+        a = G.ask(key)
+        b = G.again(a, wear=1, number=G.things()[key].forms, colour="blue")
+        first, again = G.draw(a, "far"), G.draw(b, "far")
+        for field in ("T", "V", "tone", "g", "mat"):
+            assert np.array_equal(first[field], again[field]), (key, field)
