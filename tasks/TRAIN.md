@@ -27,19 +27,8 @@ task 1013b · task/1013b-round-tanks · 873bf1de2a4f87a5d2769619a393d842ccf3a8d2
 task 0989 · task/0989-places-three · b2603e8b1e84ebc1594b00bc3af84c693e4d6f12 · run 52667803358 · queued 30 Dec 12:52
 task 0987b · task/0987b-queue-keeps-what-was-queued · 252c0848fd6d37da07529bf3d22c3beb939c8d7d · run 52669209052 · queued 30 Dec 12:53
 
-## On the train
-
-train 0.2.735 · train/0.2.735 · 4f46da7efa95201946ad4ddc7d763fd404343209 · tasks 1006j, 0994a, 1000i, 1000a, 0890e2, 0892b · started 30 Dec 12:30
-task 1006j · task/1006j-quick-hand-out · eb1a2661c7a049ba4b7e8361a9b07bc72be53bd1 · run 52635999870 · queued 30 Dec 01:51
-task 0994a · task/0994ab-notice · d410ce883f7eafb4cbc35edb994c722ffa8d1362 · run 52613455909 · no version · queued 30 Dec 01:52
-task 1000i · task/1000i-five-small · 598b13bc61c2bbe1a19a3a957210f05fdd911d64 · run 52633727600 · queued 30 Dec 02:01
-task 1000a · claude/elegant-hawking-k7quiz · 6fa26185c4e180ffd56e3c54f3981f0c4d3359a6 · run 52653475177 · queued 30 Dec 02:44
-task 0890e2 · claude/relaxed-lovelace-22gc93 · 188856f1c3578337c4cdec7d4d08067a8f4d3210 · run 52655530009 · queued 30 Dec 03:02
-task 0892b · claude/focused-volta-1xodbn · 1d4f41cbab7e96ff170fd51ef2487feb64b08871 · run 52655162689 · queued 30 Dec 03:02
-
 ## Left the train
 
-- 29 Dec 18:54 train 0.2.722 landed on main: tasks 0952 (27ae44f)
 - 29 Dec 19:34 train 0.2.723 landed on main: tasks 0949a (329765a)
 - 29 Dec 20:03 train 0.2.724 landed on main: tasks 0972, 0974, 0980, 0978a, 0978b, 0928 (0a8cfa2)
 - 29 Dec 20:06 task 0966 sent back: a conflict with main in fresing_render/server/sender.py – merge main into your branch, push, queue again
@@ -69,3 +58,4 @@ task 0892b · claude/focused-volta-1xodbn · 1d4f41cbab7e96ff170fd51ef2487feb64b
 - 30 Dec 11:44 train 0.2.734 landed on main: tasks 0990a, 1003, 1000d, 1006d, 1006b, 1008 (4d110b9)
 - 30 Dec 12:28 task 0988 sent back: tests/test_0988.py::test_each_card_waits_for_its_own_answer fails on main with this task alone, and passes on main without it «AssertionError: ('The 3D page with the Film', 'The step was done, but the project does not show it yet')» (train 0.2.735, run 52734317689, search 52739378457) – merge main into your branch, fix, push, wait for green, queue again
 - 30 Dec 12:28 train 0.2.735: tasks 1006j, 0994a, 1000i, 1000a, 0890e2 wait again in front, together
+- 30 Dec 12:56 train 0.2.735 landed on main: tasks 1006j, 0994a, 1000i, 1000a, 0890e2, 0892b (a212a06)
