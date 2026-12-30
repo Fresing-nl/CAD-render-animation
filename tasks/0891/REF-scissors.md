@@ -57,3 +57,17 @@ The arms' fixed pins are at the front, the rollers run at the rear (M). Cylinder
 | `scissor_rough_13m` | 4.850 / 4.88 | 2.360 / 2.36 | 2.918 / 2.93 | 13.11 / 13.11 |
 | `scissor_rough_16m` | 4.850 / 4.88 | 2.360 / 2.36 | 3.138 / 3.15 | 16.15 / 16.15 |
 | `mast_6m` | 1.405 / 1.35 (chassis 1.35; the platform's front plate stands .06 before it, as in the drawing) | .800 / .80 | 1.980 / 1.98 | 6.02 / 6.02 |
+
+## 5 Round 2: what works with what (30 Dec)
+
+Looked at again: the photos P3 (narrow slab), P4 (rough one with legs), P5 and P6 (narrow slabs, used), the service manual R (wear pads, safety arm, brackets of the slide's rollers), the
+drawing of the 6 m mast lift in G and the walk-round F1; their links stand in `tasks/1024/d/REF.md`. New: https://www.skyjack.com/sites/default/files/techtips/2021-03/2014-Tech-Tip-RT-Scissors-Hydraulic-Powered-Extension-Decks.pdf
+(found by a search, read as the search engine's text only).
+
+* **The cable** leaves the chassis beside the lowest pins, lies on the inner face of one arm, goes round the ends of both arms at a pin (never between them) and on along the next. With an odd number of pairs it changes
+  over at the first crossing on a flat bar, so that it always ends at the platform's front pins, where the platform stays. Lengths are the ones measured over the whole travel (`machine_arm.hose`).
+* **To the end that slides**: a flat loop between the two floors, still leg outside, moving leg inside, in a tray. The bend goes half as far as the floor.
+* **Eyes** stand where the sliding floor never comes, on a strip bolted through a cross rail; one goes along with the sliding floor, on the right: the loop runs under the left.
+* **Lock**: a sprung dog through one of three holes (in, half, out).
+* **Mast**: rollers of one section touch a steel strip of the next, an angle reaches round behind them, a shoe at each section's foot; the last section has rollers all the way up,
+  because the carriage is shorter than a section.

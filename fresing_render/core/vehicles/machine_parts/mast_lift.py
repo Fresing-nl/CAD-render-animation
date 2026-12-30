@@ -12,14 +12,18 @@ import numpy as np
 from ..machine_arm import over
 from . import _lift as D
 from . import _people as P
+from . import _scissor_fit as Q
 from . import runs
+from . import scissor_cable as C
 from ._kit import Arm, Body, Line, Move, Node, Put, Ram, Rig, Run, Shape
-from ._lift import FRONT, K, SIDE, TOP, badge, bent, bolt, circle, drawn, few, rbox, revolve, rounded, signs, slab, tube
+from ._lift import FRONT, K, SIDE, TOP, badge, bent, bolt, circle, drawn, few, rbox, rounded, signs, slab, tube
+from ._people import revolve
 from .scissor_electric import BODY, BOTH, OUTR, loop, rails_far
 from .scissors import DECK, FIELDS, steered
 
 STEP, FRONT_Z, FOOT, OVERLAP = .0625, .0585, .356, .36                 # from section to section; a section's front; what they stand on; how far two stay in each other
 SHEAVE, AT, CHAIN_Y, CABLE_Y = .034, .030, .131, .146                  # the chain's wheel: its radius, its place on the section, the chain's and the cable's line
+CABLE_IN, KEEP = .26, .15                                               # the line of the cable to the end that slides out (on the right); how far that end's side sheets go on behind its floor
 BODY_MOST = (30000, 8000, 700)
 GREY = "trim"
 
@@ -51,6 +55,11 @@ def high(v) -> float:
     return max(dict(v.n)["mast"], geo(v).zf + P.HIGH)
 
 
+def cable_end(g, n) -> tuple:
+    """Where the cable over the last wheel ends on the carriage: x behind the platform's front edge, y, z over its floor."""
+    return round(g.xm - FRONT_Z + AT + SHEAVE - g.x1, 4), (1 if (n - 1) % 2 else -1) * CABLE_Y, round(FOOT + .10 - .020 - g.zf, 4)
+
+
 def rig(v, base) -> Rig:
     g, n = geo(v), work(v)[0]["pairs"]
     most = round(v.height - g.zf, 4)
@@ -62,7 +71,7 @@ def rig(v, base) -> Rig:
     puts = [Put("mast_section", {"high": g.L, "part": k, "count": n}, name(k), (back(k), 0.0, FOOT), "arm") for k in range(n)]
     slide = g.n["slide"]
     plain = {"long": round(g.x1 - g.xm - .143, 4), "wide": round(2 * g.half, 4), "ahead": slide, "count": round(v.height * 3.2808)}
-    puts += [Put("mast_deck", {**plain, "high": round(g.L * .56, 4), "sizes": (round(g.x1 - g.xm, 4), round(FOOT + .012 - g.zf, 4))}, "platform", (g.x1, 0.0, g.zf), "arm"), Put("mast_deck_out", plain, "deck_out", (g.x1, 0.0, g.zf), "arm")]
+    puts += [Put("mast_deck", {**plain, "high": round(g.L * .56, 4), "sizes": (round(g.x1 - g.xm, 4), round(FOOT + .012 - g.zf, 4), *cable_end(g, n))}, "platform", (g.x1, 0.0, g.zf), "arm"), Put("mast_deck_out", plain, "deck_out", (g.x1, 0.0, g.zf), "arm")]
     lines, top = [], FOOT + g.L
     zs, za, zb = round(top - .10, 4), round(top - .27, 4), FOOT + .10
     for k in range(1, n):                                              # the wheel on section k: from the one before it, over it, to the one after it
@@ -71,6 +80,7 @@ def rig(v, base) -> Rig:
         for i, label, y, kind, more in (("chain", "Chain", CHAIN_Y, "chain", {"wide": .013, "thick": .010}), ("mast_cable", "Cable", CABLE_Y, "hose", {"r": .0055})):
             a, w, b = (name(k - 1), (xw - SHEAVE, s * y, za)), (name(k), (xw, s * y, zs)), (name(k + 1), (xw + SHEAVE, s * y, zb))
             lines.append(Line(f"{i}_{k}", f"{label} over section {k + 1}, {t}", a[0], lambda at, p, a=a, b=b, w=w: over(tuple(at(a[0], a[1], a[0])), [(tuple(at(w[0], w[1], a[0])[[0, 2]]), SHEAVE, 1)], tuple(at(b[0], b[1], a[0]))), kind, more))
+    lines.append(C.loop_line(g.x1, g.zf, CABLE_IN, slide, -1))
     xc = round(back(0) - .032, 4)
     rams = [Ram("lift", "Lifting cylinder", (base, (xc, 0.0, FOOT + .040)), ("mast_2", (xc, 0.0, top - .050)), .021)]
     puts.append(Put("mast_head", {"long": round(back(1) - xc, 4)}, "mast_2", (xc, 0.0, top - .050), "arm"))
@@ -91,25 +101,44 @@ def section(m, v):
     else:
         o = half + [(x, -y) for x, y in half[::-1]]
         m.add(slab("MAST SECTION", "alu", o[::-1], TOP, 0, L, .0012 if m.close else 0), slab("MAST CAP", "black", rounded([(.001, .064), (.057, .064), (.057, -.064), (.001, -.064)], .006, 3), TOP, L - .001, L + .003, .001))
-        m.two(slab("MAST CAP", "black", [(.001, .062), (.023, .062), (.023, .118), (.001, .118)], TOP, L - .001, L + .003, .001))
+        m.two(slab("MAST CAP", "black", [(.001, .062), (.0105, .062), (.0105, .1092), (.023, .1092), (.023, .118), (.001, .118)], TOP, L - .001, L + .003, .001))
     m.box(0, .0585, .066, 0, L)
     if m.light:
         return
-    for z in [L - .030, L - .068] + ([.05, .09] if m.close else []):
-        m.two(revolve("MAST ROLLER", "white", [(0, .036), (.0125, .036), (.0145, .034), (.0145, 0), (0, 0)], 20 if m.close else 10, "z").moved(OUTR, (.0415, .065, z)), few(revolve("MAST PIN", "zinc", [(0, .040), (.005, .040), (.006, .038), (.006, .035), (0, .035)], 12, "z").moved(OUTR, (.0415, .065, z))))
+    last = v.part == v.count - 1
+    for z in np.arange(L - .348, .05, -.28).tolist() * last + [L - .068, L - .030]:              # (the last one's all the way up: what rides on it is shorter)
+        m.two(revolve("MAST ROLLER", "white", [(0, .034), (.0125, .034), (.0145, .032), (.0145, 0), (0, 0)], 20 if m.close else 10, "z").moved(OUTR, (.0415, .065, z)), few(revolve("MAST PIN", "zinc", [(0, .0372), (.005, .0372), (.006, .036), (.006, .033), (0, .033)], 12, "z").moved(OUTR, (.0415, .065, z))))
+    if v.part:
+        guides(m, 0.0, .15, L - .004)
+        # its heel: a shoe at its foot against the outer edge of the one behind
+        m.two(rbox("HEEL SHOE", "white", (.0375, .0100, .080), (-.0195, .1145, .065), .0015, 1), rbox("HEEL PLATE", "zinc", (.004, .012, .100), (-.0022, .1140, .065), 0, 0), few([bolt((-.020, .1195, .065 + d), (0, 1, 0), .005, washer=False) for d in (-.022, .022)]))
     if v.part == 0:
         m.two(rbox("MAST FOOT", "body", (.075, .10, .006), (.030, .175, .003), .001, 1), few(bolt((x, .20, .006), (0, 0, 1), .010) for x in (.010, .050)))
 
 
-@drawn("arm", limits=(1500, 500, 40))
+def guides(m, x, z0, z1):
+    """What the rollers of the section behind run in, on the back (``x``) of a section or the carriage: a steel strip a side the rollers press on, an angle that reaches round behind them, so
+    that neither can lean away from the other."""
+    face = .0560 - STEP                                                # the rollers' front, seen from the next section
+    m.two(rbox("GUIDE STRIP", "worn", (x - face, .026, z1 - z0), ((x + face) / 2, .083, (z0 + z1) / 2), 0, 0),
+          slab("GUIDE ANGLE", "zinc", [(face - .037, .085), (face - .037, .108), (x, .108), (x, .104), (face - .0305, .104), (face - .0305, .085)][::-1], TOP, z0, z1, 0))
+
+
+@drawn("arm", limits=(2600, 800, 40))
 def sheave(m, v):
     """The chain's wheel on the left side of a section, 0 = its middle at the section's side; the cable's groove beside it."""
     r, n = v.r, 32 if m.close else 14
     if m.light:
         m.add(revolve("CHAIN WHEEL", "blackpaint", [(0, .030), (r, .030), (r, .004), (0, .004)], 8, "z").moved(OUTR))
         return
-    m.add(rbox("WHEEL BRACKET", "zinc", (.052, .004, .10), (0, .002, .006), .001, 1), revolve("CHAIN WHEEL", "blackpaint", [(0, .034), (.010, .034), (.012, .029), (r * .62, .029), (r * .70, .033), (r + .003, .033), (r - .005, .030), (r - .005, .022), (r + .002, .019), (r - .004, .017), (r - .004, .006), (r + .003, .005), (0, .005)], n, "z").moved(OUTR),
+    m.add(rbox("WHEEL BRACKET", "zinc", (.052, .004, .10), (0, .002, .006), .001, 1), revolve("CHAIN WHEEL", "blackpaint", [(0, .034), (.010, .034), (.012, .029), (r * .62, .029), (r * .70, .033), (r + .003, .033), (r - .006, .0318), (r - .006, .0202), (r + .002, .0190), (r - .004, .017), (r - .004, .006), (r + .003, .005), (0, .005)], n, "z").moved(OUTR),
           tube("CHAIN PIN", "zinc", [(0, 0, 0), (0, .037, 0)], .007, 12 if m.close else 8))
+    # its cap, on the section that carries it: a dark hood over the wheel, 42 high, with a slot to look at the chain through
+    z0, z1, a, y1 = r - .010, r + .032, .0465, .0400
+    ring = [(-a, z0), (a, z0), (a, z1 - .012), (a - .012, z1), (-a + .012, z1), (-a, z1 - .012)]
+    shell = [(-a, z0), (-a, z1 - .012), (-a + .012, z1), (a - .012, z1), (a, z1 - .012), (a, z0), (a - .003, z0), (a - .003, z1 - .0135), (a - .0135, z1 - .003), (-a + .0135, z1 - .003), (-a + .003, z1 - .0135), (-a + .003, z0)]
+    m.add(slab("WHEEL CAP", "black", shell[::-1], SIDE, .0005, y1, 0), slab("WHEEL CAP", "black", ring, SIDE, y1 - .0005, y1 + .0025, .001, holes=[rounded([(-.0375, z0 + .009), (.0375, z0 + .009), (.0375, z0 + .031), (-.0375, z0 + .031)], .010, 4)]),
+          *(rbox("CAP TAB", "black", (.016, .0025, .018), (q * (a + .007), .0015, z0 + .012), .0005, 0) for q in (1, -1)), few([bolt((q * (a + .008), .0028, z0 + .012), (0, 1, 0), .005, washer=False) for q in (1, -1)]))
     m.add(few(rbox("WHEEL SPOKE", GREY, (.004, .002, r * 1.15), (0, .0296, 0), 0, 0).moved(R) for R in (turned(45), turned(-45))))
 
 
@@ -136,15 +165,19 @@ def head(m, v):
 
 
 # --------------------------------------------------------------------------------------------- the platform
-@drawn("arm", limits=(17000, 3600, 320))
+@drawn("arm", limits=(20000, 4400, 320))
 def deck(m, v):
     """What rides on the foremost section and the platform on it, 0 = the middle of the platform's front edge at the floor. ``sizes`` = (how far the mast's front is behind it, the carriage's foot)."""
-    L, hw, (am, zc) = v.long, v.wide / 2, v.sizes
+    L, hw, (am, zc, xk, yk, zk) = v.long, v.wide / 2, v.sizes
     xm, x0, top, mid, H = -am, -L, P.HIGH - .012, P.MID, v.high
     near = 1 if m.near else 0
     # the carriage: a profile that runs on the section's front, two posts, plates across, a cover over the middle
     m.add(slab("CARRIAGE", "alu", [(xm + .005, .118), (xm + .048, .118), (xm + .048, -.118), (xm + .005, -.118)][::-1], TOP, zc, zc + H, .002 if m.near else 0))
     m.box(xm + .005, xm + .05, .118, zc, zc + H)
+    if m.near:                                                         # it holds itself on the rollers of the last section, three of them a side at any height
+        n0 = len(m.parts)
+        guides(m, .001, zc + .004, zc + H - .004)
+        m.parts[n0:] = [p.moved(t=(xm + .004, 0, 0)) for p in m.parts[n0:]]
     m.two(rbox("CARRIAGE POST", GREY, (.050, .036, 1.62 - .41 - zc), (xm + .073, .096, (1.62 - .41 + zc) / 2), .006, near))
     m.box(xm + .05, xm + .10, .12, zc, 1.21)
     for z in (.02, .46, zc + H - .05):
@@ -184,21 +217,37 @@ def deck(m, v):
     m.two(few(bolt((xm + .104, .096, z), (1, 0, 0), .012) for z in (zt - .06, zt - .20)))
     m.two(few(bolt((x, hw, z), (0, 1, 0), .012) for x, z in ((-.070, .105), (-.070, .045), (x0 + .024, .105), (x0 + .024, .030), (-.012, -.008))))
     m.add(rbox("PAPER BOX", GREY, (.036, .215, .300), (x0 + .062, -.205, mid + .20), .010, 2), rbox("PAPER BOX LID", GREY, (.044, .225, .030), (x0 + .063, -.205, mid + .355), .008, 2))
-    P.eye(m, (x0 + .040, .20, top - .165), (1, 0, 0))
+    P.paper_mark(m, (x0 + .0801, -.205, mid + .20), (1, 0, 0))
+    # the harness eye, bolted through the middle plate of the carriage; the way the cable goes from the mast to the end that slides out
+    P.anchor(m, (xm + .106, .175, .46), (0, 0, 1), back=.008, up=(1, 0, 0))
+    P.hook_mark(m, (xm + .1062, -.175, .46), (1, 0, 0), .045)
+    Q.ways_fixed(m, hw - .058 + .022, .120, .026, mat=GREY)
+    Q.lock_strip(m, v.ahead, hw - .150)
+    m.add(tube("CABLE", "hose", bent([(xk, yk, zk), (xk, yk, -.036), (x0 + .05, yk, -.036), (x0 + .10, yk, -.012), (-.31, yk, -.012), (-.27, yk, -.034), (-.21, -CABLE_IN, -.034), (C.XG, -CABLE_IN, -.030), (C.XG, -CABLE_IN, .003)], .022, 4), .0055, 8 if m.close else 5),
+          few(rbox("CABLE CLIP", "plastic", (.018, .017, .014), (x, yk, -.0105), .002, 1) for x in (x0 + .13, x0 + .34)))
+    right(m, lambda: C.elbow(m, CABLE_IN))
     signs(m, [(f"FR {v.count}", .085, (-.30, s * hw, .060), (0, s, 0)) for s in BOTH] + [("warn", .055, (-.52, s * hw, .060), (0, s, 0)) for s in BOTH] + [("load", .075, (xm + .1045, .140, zt - .14), (1, 0, 0))])
 
 
-@drawn("arm", limits=(13000, 2800, 240))
+def right(m, draw):
+    """What ``draw`` puts on the left is put on the right instead."""
+    n0 = len(m.parts)
+    draw()
+    m.parts[n0:] = [p.mirrored() for p in m.parts[n0:]]
+
+
+@drawn("arm", limits=(17000, 3400, 260))
 def deck_out(m, v):
     """The front half that slides out with the way in and the controls, 0 = the middle of the platform's front edge at the floor."""
     hw = v.wide / 2
-    y, back, zf, top, mid, near = hw - .058, -(v.ahead + .16), .016, P.HIGH - .034, P.MID, 1 if m.near else 0
-    P.tread(m, back - .02, .028, -y - .012, y + .012, zf, pitch=.045)
-    m.two(rbox("PLATFORM SLIDE", GREY, (-back + .048, .010, .118), ((back + .008) / 2, y + .017, .061), .002, near))
+    y, back, zf, top, mid, near = hw - .058, -(v.ahead + C.TAIL), .030, P.HIGH - .034, P.MID, 1 if m.near else 0
+    P.tread(m, back, .028, -y - .012, y + .012, zf, pitch=.045)
+    Q.sheets(m, y + .022, v.ahead, .024, .120, .006, KEEP, GREY)
+    m.two(rbox("PLATFORM SLIDE", GREY, (.036, .010, .096), (.012, y + .017, .072), .002, near))
     r = .0145
     n0 = len(m.parts)
     loop(m, "RAILING", GREY, [(back + .02, y, .02), (back + .02, y, top - .15), (back + .16, y, top - r), (-.02, y, top - r)], r, .07)
-    m.add(tube("RAILING", GREY, [(back + .02, y, mid - .045), (-.02, y, mid - .045)], r * .95, 12 if m.close else 7), rbox("GATE POST", GREY, (.050, .024, P.HIGH - .012), (.004, y - .002, (P.HIGH + .012) / 2 + .006), .003, near))
+    m.add(tube("RAILING", GREY, [(back + .02, y, mid - .045), (-.02, y, mid - .045)], r * .95, 12 if m.close else 7), rbox("GATE POST", GREY, (.050, .024, P.HIGH - .022), (.004, y - .002, P.HIGH / 2 + .017), .003, near))
     m.parts += [p.mirrored() for p in m.parts[n0:]]
     face = [(-hw + .012, -.022), (hw - .012, -.022), (hw - .012, .155), (hw - .070, .155), (hw - .080, .085), (-hw + .080, .085), (-hw + .070, .155), (-hw + .012, .155)]
     m.add(slab("FRONT TOE PLATE", GREY, rounded(face, [.012, .012, .015, .015, .03, .03, .015, .015], 5) if m.near else face, FRONT, .028, .034, .0015))
@@ -219,8 +268,10 @@ def deck_out(m, v):
     m.add(revolve("KNOB", "black", [(0, .034), (.020, .034), (.025, .029), (.025, .016), (.010, .012), (.008, 0), (0, 0)], 20, "z").moved([[0, 0, 1], [1, 0, 0], [0, 1, 0]], (.029, -y, .80)))
     m.two(few(bolt((.034, hw - .030, z), (1, 0, 0), .010) for z in (.02, .125)), few(bolt((.029, y, z), (1, 0, 0), .010) for z in (top - .10, mid - .045)))
     m.add(rbox("CONTROL SHELF", GREY, (.250, .155, .005), (-.205, ys - .080, .7925), .001, 1), rbox("CONTROL SHELF", GREY, (.250, .005, .050), (-.205, ys - .0055, .770), .001, 1))
-    P.control_box(m, (-.205, ys - .085, .795), 90.0, .215, .130, .095, 1, guard="", feet=False)
-    m.add(tube("CABLE", "hose", bent([(-.30, ys - .06, .82), (-.36, ys - .03, .80), (-.375, ys - .02, .62), (-.375, ys - .012, .10), (-.42, ys - .03, zf + .007)], .035, 4), .0065, 8 if m.close else 5))
+    P.control_box(m, (-.205, ys - .085, .795), 90.0, .215, .130, .095, 1, guard="", feet=False, pendant=True)
+    m.add(tube("CABLE", "hose", bent([(-.30, ys - .06, .82), (-.36, ys - .03, .80), (-.375, ys - .02, .62), (-.375, ys - .012, .14), (-.375, ys - .035, zf + .06), (-.375, ys - .035, zf + .010)], .030, 4), .0055, 8 if m.close else 5), few(rbox("CABLE CLIP", "plastic", (.020, .018, .014), (-.375, ys - .010, z), .002, 1) for z in (.26, .46)))
+    right(m, lambda: C.tray_under(m, CABLE_IN, v.ahead, zf, sheet=.004, to=(-.375, -(ys - .035))))
+    Q.lock(m, v.ahead, hw - .150, zf, GREY)
     m.add(few(bolt((x, ys - .003, z), (0, -1, 0), .008) for x, z in ((-.07, .62), (-.07, 1.0), (back + .13, .62), (-.45, .62))))
     signs(m, [("load", .080, (-.47, ys - .0032, .80), (0, -1, 0)), ("round", .055, (-.13, ys - .0032, .98), (0, -1, 0)), ("warn", .042, (.0342, .0, .030), (1, 0, 0))])
     badge(m, (.0342, -.14, .030), (1, 0, 0), .040)
@@ -279,7 +330,7 @@ def cover(m, v, g, x0, hw, xm):
     back = [[0, 0, -1], [0, 1, 0], [1, 0, 0]]
     m.add(revolve("KNOB", "black", [(0, .030), (.016, .030), (.020, .026), (.020, .014), (.008, .010), (.006, 0), (0, 0)], 18 if m.close else 9, "z").moved(back, (c, y, z)) for y in (-.235, .235) for z in (1.10,))
     m.add(revolve("KNOB", "black", [(0, .030), (.016, .030), (.020, .026), (.020, .014), (.008, .010), (.006, 0), (0, 0)], 18 if m.close else 9, "z").moved(back, (c + .010, y, .43)) for y in (-.235, .235))
-    P.lower_controls(m, (c - .0002, 0.0, 1.03), (-1, 0, 0), .26, .19)
+    P.service_panel(m, (c - .0002, 0.0, 1.03), (-1, 0, 0), .26, .17)
     m.two(few(D.vents(((a + c) / 2 - .01, hw + .0004, .78), (0, 1, 0), (1, 0, 0), .17, .26, 8, "black")), few(bolt((a - .022, hw, z), (0, 1, 0), .009, washer=False) for z in (.62, .80, 1.00, 1.14)))
     m.add(revolve("STOP BUTTON", "gasred", [(0, .034), (.016, .034), (.021, .029), (.021, .022), (.012, .018), (.012, 0), (0, 0)], 22 if m.close else 10, "z").moved(t=(xm - .16, .27, z1 - .001)), revolve("STOP RING", "signal", [(.012, .004), (.034, .004), (.034, 0), (.012, 0)], 24 if m.close else 10, "z").moved(t=(xm - .16, .27, z1 - .001)))
     # the lamps that flash as it moves, on their brackets
@@ -298,7 +349,7 @@ def guard(m, v):
 
 
 STANDS = {"half": {"lift": .5}, "up": {"lift": 1.0}, "out": {"lift": .8, "deck": 1.0}}
-MODULES = (Arm("mast_lift", "Mast with a platform", None, asks=("arm", "face", "arm_wide", "width", "wheelbase", "rear", "nose", "under", "tyre_r", "tyre_w", "n", "look"), work=work, rig=rig, moves=(Move("lift", "Platform up", 0.0, 7.0, "m", .05), DECK), head="deck", high=high, gives=("lifts_people",), stands=STANDS, fields=FIELDS),
+MODULES = (Arm("mast_lift", "Mast with a platform", None, asks=("arm", "face", "arm_wide", "width", "wheelbase", "rear", "nose", "under", "tyre_r", "tyre_w", "n", "look"), work=work, rig=rig, moves=(Move("lift", "Platform up", 0.0, 7.0, "m", .05), DECK), head="deck", high=high, gives=("lifts_people",), stands=STANDS, fields=FIELDS, version=2),
            Body("mast_lift_base", "Driving base", base, budget=BODY_MOST, asks=BODY), Run("mast_lift_run", "Four small solid wheels", None, asks=runs.ROWS, wheels=runs.four, steers=("front",), angle={"front": 76.0}, wheel="scissor_wheel", beam=False),
-           Shape("mast_section", "Mast section", section, budget=(4200, 1100, 60), asks=("high", "part", "count")), Shape("mast_sheave", "Chain's wheel", sheave, budget=(1500, 500, 40), asks=("r",)), Shape("mast_anchor", "Chain's end", anchor, budget=(700, 260, 24), asks=("back",)), Shape("mast_head", "Cylinder's bracket", head, budget=(1200, 400, 40), asks=("long",)),
-           Shape("mast_deck", "Platform", deck, budget=(17000, 3600, 320), asks=("long", "wide", "high", "sizes", "count")), Shape("mast_deck_out", "Platform's end", deck_out, budget=(13000, 2800, 240), asks=("wide", "ahead")), Shape("mast_guard", "Pothole plates", guard, budget=(1400, 500, 60), asks=("long", "back", "wide", "up")))
+           Shape("mast_section", "Mast section", section, version=2, budget=(4200, 1100, 60), asks=("high", "part", "count")), Shape("mast_sheave", "Chain's wheel", sheave, version=2, budget=(2600, 800, 40), asks=("r",)), Shape("mast_anchor", "Chain's end", anchor, budget=(700, 260, 24), asks=("back",)), Shape("mast_head", "Cylinder's bracket", head, budget=(1200, 400, 40), asks=("long",)),
+           Shape("mast_deck", "Platform", deck, version=2, budget=(20000, 4400, 320), asks=("long", "wide", "high", "sizes", "count", "ahead")), Shape("mast_deck_out", "Platform's end", deck_out, version=2, budget=(17000, 3400, 260), asks=("wide", "ahead")), Shape("mast_guard", "Pothole plates", guard, budget=(1400, 500, 60), asks=("long", "back", "wide", "up")))
