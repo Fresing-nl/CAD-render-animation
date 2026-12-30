@@ -574,11 +574,11 @@ def r_rubble(t: H, lk, c, p, age):
     """Field stones of every size in wide mortar."""
     u, v, _ = t.uv()
     s = 1.0 / p["stone"]
-    wob = t.cloud(5.0, 5.0, 2.0, 0.6, 1.0)
-    at = t.vec(t.m("ADD", t.m("MULTIPLY", u, s * 0.8), t.m("MULTIPLY", wob, 0.7)), t.m("MULTIPLY", v, s * 1.35),
-               t.m("MULTIPLY", t.number, 211.0))
-    cell = t.n("ShaderNodeTexVoronoi", _feature="F1", Vector=at, Scale=1.0, Randomness=0.9)
-    edge = t.n("ShaderNodeTexVoronoi", _feature="DISTANCE_TO_EDGE", Vector=at, Scale=1.0, Randomness=0.9)
+    wob = t.cloud(5.0, 5.0, 1.0, 0.6, 1.0)
+    at = t.vec(t.m("ADD", t.m("MULTIPLY_ADD", t.number, 211.0, t.m("MULTIPLY", u, s * 0.8)), t.m("MULTIPLY", wob, 0.7)),
+               t.m("MULTIPLY", v, s * 1.35), 0.0)
+    cell = t.n("ShaderNodeTexVoronoi", _feature="F1", _voronoi_dimensions="2D", Vector=at, Scale=1.0, Randomness=0.9)
+    edge = t.n("ShaderNodeTexVoronoi", _feature="DISTANCE_TO_EDGE", _voronoi_dimensions="2D", Vector=at, Scale=1.0, Randomness=0.9)
     r = t.n("ShaderNodeSeparateColor", Color=cell.outputs["Color"])
     near = t.near(0.22)
     keep = t.m("MAXIMUM", near, 0.45)
@@ -692,14 +692,14 @@ def r_half_timber(t: H, lk, c, p, age):
     flip = t.m("ABSOLUTE", t.m("SUBTRACT", x, t.m("GREATER_THAN", r[1], 0.5)))
     brace = t.m("MULTIPLY", t.m("ABSOLUTE", t.m("SUBTRACT", ym, t.m("MULTIPLY", flip, s))), b / (b * b + s * s) ** 0.5)
     brace = t.m("ADD", brace, t.m("MULTIPLY", t.m("LESS_THAN", r[0], 0.68), 9.0))
-    wob = t.m("MULTIPLY", t.m("SUBTRACT", t.cloud(3.0, 3.0, 2.0, 0.6, 6.0), 0.5), 0.05)
+    wob = t.m("MULTIPLY", t.m("SUBTRACT", t.cloud(3.0, 3.0, 1.0, 0.6, 6.0), 0.5), 0.05)
     d = t.m("ADD", t.m("MINIMUM", t.m("MINIMUM", dx, rail), brace), wob)
     wood = t.rng(d, w / 2 - 0.004, w / 2 + 0.004, 1.0, 0.0)
     post = t.m("LESS_THAN", dx, w / 2)
     along = t.m("ADD", t.m("MULTIPLY", post, v), t.m("MULTIPLY", t.m("SUBTRACT", 1.0, post), u))
     across = t.m("ADD", t.m("MULTIPLY", post, u), t.m("MULTIPLY", t.m("SUBTRACT", 1.0, post), v))
     oak, _g = _wood(t, (0.24, 0.18, 0.14), along, across, r[2], age, 3.0, silver=0.3)
-    plaster = t.scale_col(lin(c), t.rng(t.cloud(2.0, 2.0, 3.0, 0.6, 2.0), 0.3, 0.7, 0.90, 1.05))
+    plaster = t.scale_col(lin(c), t.rng(t.cloud(2.0, 2.0, 1.0, 0.6, 2.0), 0.3, 0.7, 0.90, 1.05))
     col = t.mix(wood, plaster, oak)
     gap = t.m("MULTIPLY", t.rng(t.m("ABSOLUTE", t.m("SUBTRACT", d, w / 2)), 0.0, 0.010, 0.7, 0.0), t.near(0.03))
     col = t.mix(gap, col, lin((0.12, 0.10, 0.08)))

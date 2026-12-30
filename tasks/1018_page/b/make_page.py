@@ -31,11 +31,11 @@ def four(where):
 S = lambda *ids: [pic("s_" + i, w) for i, w in ids]
 PARTS = [
     part("street", "1. The two houses from across the street, 15 m",
-         "Eye height. The brick house and the shop house each have their own colours, dirt and rooms. The grey picture shows the same with every colour taken away.",
-         ("", "two", four("15") + [pic("grey", "Without colours"), pic("above", "From above")])),
+         "Eye height. The brick house and the shop house each have their own colours, dirt and rooms. Two grey pictures beside them: the bare shapes, and the same with the relief of the looks but without their colours.",
+         ("", "two", four("15") + [pic("grey", "Grey, the bare shapes (low sun)"), pic("relief", "Grey, with the relief of the looks (low sun)"), pic("above", "From above")])),
     part("near", "2. Close by, 3 m", "What you see from the pavement.",
          ("", "two", [pic("day_3a", "Brick house, day"), pic("day_3b", "Shop house, day"), pic("low_3a", "Brick house, low sun"),
-                      pic("low_3b", "Shop house, low sun"), pic("rain_3a", "Brick house, rain"), pic("night_3a", "Brick house, night")])),
+                      pic("low_3b", "Shop house, low sun"), pic("rain_3a", "Brick house, rain"), pic("night_3a", "Brick house, night"), pic("relief_3a", "Brick house, grey with the relief of the looks (low sun)")])),
     part("far", "3. Far away, 100 m", "Brick and tiles calm down with the distance and do not flicker or turn into stripes.", ("", "two", four("100"))),
     part("age", "4. The same houses, four ages", "Nothing changes but the age: dirt under sills and gutters, moss on the shaded side, a damp foot, worn paint, repairs.",
          ("", "two", [pic("age_new", "New"), pic("age_lived", "Lived in"), pic("age_old", "Old"), pic("age_rundown", "Run down")])),
@@ -51,7 +51,7 @@ PARTS = [
     part("brick", "8. Brick", "Six colours, three bonds; every colour goes with every bond.",
          ("", "three", [pic("s_brick", "Red, stretcher bond"), pic("c_brick_orange", "Orange, stretcher bond"), pic("c_brick_brown", "Brown, stretcher bond"),
                         pic("c_brick_yellow", "Yellow, stretcher bond"), pic("c_brick_grey", "Grey, stretcher bond"), pic("c_brick_dark", "Dark, stretcher bond"),
-                        pic("s_brick_flemish", "Red, Flemish bond"), pic("s_brick_english", "Red, English bond"), pic("c_brick_flemish_yellow", "Yellow, Flemish bond")])),
+                        pic("s_brick_flemish", "Red, Flemish bond"), pic("s_brick_english", "Red, English bond"), pic("c_brick_flemish_yellow", "Yellow, Flemish bond"), pic("c_brick_english_brown", "Brown, English bond")])),
     part("walls", "9. Other walls", "Render and limewash have eight and six colours; boards seven.",
          ("", "three", S(("render_smooth", "Smooth render"), ("render_rough", "Rough render"), ("limewash", "Limewash, patched"), ("stone_rubble", "Rubble stone"),
                          ("stone_ashlar", "Cut stone"), ("half_timber", "Half-timbering"), ("boards_up", "Boards, upright"), ("boards_lying", "Boards, lying"), ("curtain", "Curtain wall")))),
