@@ -354,9 +354,26 @@ def sea_level(scene) -> float | None:
         return None
     try:
         from . import surroundings as SU
-        return SU.waterline(scene)
+        return _level(SU)
     except Exception:  # noqa: BLE001
         return None
+
+
+def _level(SU) -> float | None:
+    """The sea's z from its own numbers and its parents': right after a load, while the tiles are filled, Blender has not
+    worked out where anything stands (every ``matrix_world`` is still at 0), and the ground beside a sea 6 m lower was
+    written wet all over (task 0863c)."""
+    for ob in bpy.data.objects:
+        if ob.get(SU.TAG) == "sea":
+            m, up = ob.matrix_basis.copy(), ob
+            while up is not None:
+                if len(up.constraints):
+                    return float(ob.matrix_world.translation.z)
+                if up.parent is not None:
+                    m = up.parent.matrix_basis @ up.matrix_parent_inverse @ m
+                up = up.parent
+            return float(m.translation.z)
+    return None
 
 
 def _sea_spec(scene):
@@ -409,9 +426,9 @@ def wetness(t: T.Terrain, w: W.Water, sh=None) -> np.ndarray:
     return out
 
 
-def _write_wet(scene, t: T.Terrain, wet: np.ndarray) -> int:
-    """The tiles' ``fr_wet`` where it changed (a tile with no wet point and no attribute is left without one: dry);
-    returns how many tiles were written."""
+def _write_wet(scene, t: T.Terrain, wet: np.ndarray):
+    """The tiles' ``fr_wet`` where it changed (a tile with no wet point and no attribute is left without one: dry); a
+    generator (``refresh_steps``), its result = how many tiles were written."""
     tc = MT.collection(scene)
     have = MT._tile_map(tc)
     kept = _WETS.setdefault(_key(tc), {})
@@ -438,15 +455,28 @@ def _write_wet(scene, t: T.Terrain, wet: np.ndarray) -> int:
         me.update()
         kept[tid] = a if a.any() else None
         n += 1
+        yield
     return n
 
 
 # ---------------------------------------------------------------------------------------------------- drawing
 
 def refresh(scene, new: bool = True) -> int:
+    """``refresh_steps`` in one go. Returns how many bodies were written."""
+    it = refresh_steps(scene, new)
+    while True:
+        try:
+            next(it)
+        except StopIteration as end:
+            return end.value
+
+
+def refresh_steps(scene, new: bool = True, sea=()):
     """The water as the terrain is now: every body that changed written, the others kept; the tiles' wetness where it
     changed. ``new`` False (a read after a load or an undo): no new datablock is made – a body that has no object yet
-    waits for the next change. Returns how many bodies were written."""
+    waits for the next change. A generator, a body or a tile a step (task 0863c: a real place puts its water down while
+    the window goes on; ``sea`` = (level, ``core.sea.Spec``) that place will have, or None = no sea, where the scene does
+    not say it yet); its result = how many bodies were written."""
     from . import shore_sand
     t0 = time.perf_counter()
     STATS.update(bodies=0, tiles=0, materials=0)
@@ -491,6 +521,7 @@ def refresh(scene, new: bool = True) -> int:
                         _give_material(ob, _material(scene, b, spec, rows, bft, toward, b.id in drifts))
                 drawn[b.id] = (b, out)
                 n += 1
+                yield
             if new and obs:                                  # bodies gone: their objects, meshes and materials too
                 _remove(list(obs.values()))
                 for bid in list(obs):
@@ -498,12 +529,19 @@ def refresh(scene, new: bool = True) -> int:
                     wrote.append(bid)
         for fn in AFTER_REFRESH:
             fn(scene, t, w, new)
-        wet = wetness(t, w, shore(scene, t))
+        yield
+        if sea == ():
+            sh = shore(scene, t)
+        else:
+            sh = W.shore(t, float(sea[0]), sea[1]) if sea is not None else None
+        yield
+        wet = wetness(t, w, sh)
         for fn in list(WET_ALSO):
             more = fn(scene, t)
             if more is not None:
                 wet = np.maximum(wet, more).astype(np.float32)
-        STATS["tiles"] = _write_wet(scene, t, wet)
+        yield
+        STATS["tiles"] = yield from _write_wet(scene, t, wet)
         shore_sand.write(scene, t)                               # task 0842c: the sea's own beach
     except (AttributeError, RuntimeError):         # "Writing to ID classes in this context is not allowed" (a read
         _WAITING.add(scene.name)                    # while the page draws): a timer writes it
