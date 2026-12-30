@@ -826,7 +826,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0903b | **The parts for the two truck cabs** – pictures for his OK (owner 25 Dec) | worker | Opus · High | built, `[full run]` green (26 Dec, 7fb32af8), **waits for his OK on `tasks/0903_page/b/index.html`**; then queues when 0883b and 0903a are on `main` – `claude/nice-darwin-wvpwht`; 0903d can take the parts from there | tasks/0903-change-any-part.md |
 | 0903c | **The parts for the large van** – pictures for his OK (owner 25 Dec) | worker | Opus · High | **waits for his look** (26 Dec): 13 places, 38 parts, twelve fronts – page https://claude.ai/artifact/BQfr5kNhBeNhMooukWS65h; built, `[full run]` green (26 Dec, run 51879599736), **queues when 0883e, 0887a, 0887b and 0903a are on `main`** (then `python3 tools/merge_train.py --queue --task 0903c`) – `claude/kind-lamport-3tl7ah` | tasks/0903-change-any-part.md |
 | 0903d | **Presets, and random over all parts, trucks and vans** (owner 25 Dec) | worker | Opus · Medium | open – after 0903b, c and 0883f | tasks/0903-change-any-part.md |
-| 0904c | **Tracks on the Outdoor tab: draw, join, split, a yard in one go** (owner 25 Dec) | worker | Opus · High | **running** (30 Dec, `claude/practical-ride-yhx22i`), from `main` (0629e landed in 0.2.729) | tasks/0904-railway-tracks.md |
 | 0904d | **Turnouts and crossings, all kinds, that move** – pictures and clip for his OK (owner 25 Dec) | worker | Opus · High | built, **waits for the owner's OK** on the pictures and the clip (28 Dec; https://claude.ai/artifact/64jv8W2VHtHT8oSLphNrWN) – `claude/amazing-dirac-eot1w0` | tasks/0904-railway-tracks.md |
 | 0904e | **Level crossings that close for a train** – clip for his OK (owner 25 Dec) | worker | Opus · Medium | open – after 0904c, d, and 0629e on `main` | tasks/0904-railway-tracks.md |
 | 0904f | **Above the track: overhead line and third rail** (part 1; the rest is 0904f2) – pictures and clip for his OK (owner 25 Dec) | worker | Opus · High | built, **waits for the owner's OK** on the pictures (28 Dec; https://claude.ai/artifact/T1ajSAJpJLqbEuDc9ccjKJ) – `claude/hopeful-brown-t9vzhl` | tasks/0904-railway-tracks.md |
@@ -995,6 +994,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0904c | **Railway tracks on the Outdoor tab** – step 10: drawn with clicks on the ground, a deck, a quay or a hall's floor; 34 kinds by what they are for, each with a picture; a track ended on another one makes a turnout, across it a crossing; Yard… in two clicks; points dragged, put in and deleted with no button first; ground, plants, roads and buildings give way; note tasks/0904/DRAW-API.md; tasks/0904-railway-tracks.md | train |
 | 1000d | **Size and room of a vehicle with its load** (0996f); tasks/1000-what-the-evening-of-29-dec-found.md | 0.2.734 |
 | 1006d | **A print file with no flat triangle** (1002b 5; needed by 2 Jan); tasks/1006-what-the-night-of-29-dec-found.md | 0.2.734 |
 | 1006b | **Lanes, cabs, bogies: four small ones** (1002c 4 – 6); tasks/1006-what-the-night-of-29-dec-found.md | 0.2.734 |

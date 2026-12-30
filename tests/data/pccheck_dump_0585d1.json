@@ -6798,6 +6798,22 @@
    "code": "977e92bb08bc3782"
   },
   {
+   "id": "scene.rail_tracks",
+   "title": "Railway tracks: a main line, a yard, a street across, one more point dragged",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor > 10 Railway tracks through its own functions, beside the test crane on its terrain: two tracks of a main line, a yard of four, a street that gives way; a bend put into the line and dragged (the time); saved and opened again; rendered small (processor, draft): judge the rails and turnouts, no ground over the sleepers, the street stopping at the stones",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_rail_tracks",
+   "code": "8ddc7b56eeb0baeb"
+  },
+  {
    "id": "app.client_pin",
    "title": "Client view with a PIN: set, a wrong PIN stays locked, the right PIN leaves, none after leaving",
    "since": "0.2.585",
@@ -8964,6 +8980,7 @@
   "scene_ocean_types",
   "scene_outdoor_look",
   "scene_props",
+  "scene_rail_tracks",
   "scene_render_view",
   "scene_render_view_window",
   "scene_sales",
@@ -9482,6 +9499,7 @@
    "scene.road_interchange",
    "scene.beach_waves",
    "scene.car_parks",
+   "scene.rail_tracks",
    "app.client_pin",
    "lifting.sling_table",
    "looks.words",
@@ -10142,6 +10160,7 @@
     "scene.road_interchange",
     "scene.beach_waves",
     "scene.car_parks",
+    "scene.rail_tracks",
     "app.client_pin",
     "lifting.sling_table",
     "looks.words",
@@ -10270,6 +10289,7 @@
     "tour.outdoor_beach",
     "tour.beach_waves",
     "tour.car_parks",
+    "tour.rail_tracks",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
     "tour.maker_sawtooth",
@@ -10987,6 +11007,7 @@
    "scene.road_interchange",
    "scene.beach_waves",
    "scene.car_parks",
+   "scene.rail_tracks",
    "app.client_pin",
    "lifting.sling_table",
    "looks.words",

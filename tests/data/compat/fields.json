@@ -8835,13 +8835,13 @@
   },
   "FRMaker.interchange_follow": {
    "default": false,
-   "file": "blender/props.py",
+   "file": "blender/ops_maker_roads.py",
    "kind": "derived",
    "type": "BOOLEAN"
   },
   "FRMaker.interchange_form": {
    "default": "DIAMOND",
-   "file": "blender/props.py",
+   "file": "blender/ops_maker_roads.py",
    "items": {
     "CLOVERLEAF": 2,
     "DIAMOND": 0,
@@ -8852,13 +8852,13 @@
   },
   "FRMaker.interchange_height": {
    "default": 0.0,
-   "file": "blender/props.py",
+   "file": "blender/ops_maker_roads.py",
    "kind": "derived",
    "type": "FLOAT"
   },
   "FRMaker.interchange_speed": {
    "default": "S80",
-   "file": "blender/props.py",
+   "file": "blender/ops_maker_roads.py",
    "items": {
     "S100": 1,
     "S120": 2,
@@ -8869,7 +8869,7 @@
   },
   "FRMaker.interchange_turn": {
    "default": 0.0,
-   "file": "blender/props.py",
+   "file": "blender/ops_maker_roads.py",
    "kind": "derived",
    "type": "FLOAT"
   },
@@ -9168,6 +9168,193 @@
    "kind": "choice",
    "of": "FRPlan",
    "type": "POINTER"
+  },
+  "FRMaker.rail_age": {
+   "default": "NEW",
+   "file": "blender/ops_maker_rails.py",
+   "items": {
+    "NEW": 0,
+    "SLIGHT": 1,
+    "WORN": 2
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_apart": {
+   "default": 0.0,
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.rail_country": {
+   "default": "NL",
+   "file": "blender/ops_maker_rails.py",
+   "items": {
+    "BE": 2,
+    "DE": 1,
+    "FR": 3,
+    "GB": 4,
+    "NL": 0,
+    "PLAIN": 6,
+    "US": 5
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_dirt": {
+   "default": 0.0,
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.rail_follow": {
+   "default": false,
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.rail_group": {
+   "default": "main",
+   "file": "blender/ops_maker_rails.py",
+   "items": {
+    "broad": 10,
+    "crane": 11,
+    "fast": 1,
+    "industry": 5,
+    "main": 0,
+    "metro": 7,
+    "mountain": 8,
+    "port": 4,
+    "rack": 9,
+    "side": 2,
+    "tram": 6,
+    "yard": 3
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_height": {
+   "default": 0.0,
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.rail_kind": {
+   "default": null,
+   "file": "blender/ops_maker_rails.py",
+   "items": null,
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_new_apart": {
+   "default": 0.0,
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.rail_new_count": {
+   "default": 0,
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRMaker.rail_new_group": {
+   "default": "main",
+   "file": "blender/ops_maker_rails.py",
+   "items": {
+    "broad": 10,
+    "crane": 11,
+    "fast": 1,
+    "industry": 5,
+    "main": 0,
+    "metro": 7,
+    "mountain": 8,
+    "port": 4,
+    "rack": 9,
+    "side": 2,
+    "tram": 6,
+    "yard": 3
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_new_kind": {
+   "default": null,
+   "file": "blender/ops_maker_rails.py",
+   "items": null,
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_pick": {
+   "default": "",
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRMaker.rail_point": {
+   "default": 1,
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRMaker.rail_radius": {
+   "default": 0.0,
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.rail_row": {
+   "default": null,
+   "file": "blender/ops_maker_rails.py",
+   "items": null,
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_stones": {
+   "default": "grey",
+   "file": "blender/ops_maker_rails.py",
+   "items": {
+    "basalt": 1,
+    "grey": 0,
+    "pale": 3,
+    "red": 2
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_surface": {
+   "default": "panels",
+   "file": "blender/ops_maker_rails.py",
+   "items": {
+    "asphalt": 1,
+    "panels": 0
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_use": {
+   "default": 0.0,
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.rail_weeds": {
+   "default": 0.0,
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.rail_yard_both": {
+   "default": false,
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.rail_yard_tracks": {
+   "default": 0,
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "INT"
   },
   "FRMaker.road_country": {
    "default": "PLAIN",
@@ -19053,7 +19240,9 @@
     "blender/joints.py",
     "blender/paths.py",
     "blender/same_setup.py",
-    "blender/setup_crane.py"
+    "blender/setup_crane.py",
+    "core/gear_slings.py",
+    "core/lifting_shapes.py"
    ],
    "kind": "derived"
   },
@@ -20488,6 +20677,7 @@
    "files": [
     "blender/anim_bars.py",
     "blender/models_listing.py",
+    "blender/open_check_run.py",
     "blender/sea_settings.py",
     "core/compat.py",
     "core/compat_fields.py"
@@ -21480,6 +21670,7 @@
     "blender/lamps_bench.py",
     "blender/lifting_around.py",
     "blender/lifting_deck.py",
+    "blender/lifting_ship_rows.py",
     "blender/lock.py",
     "blender/models_listing.py",
     "blender/place.py",
@@ -22096,6 +22287,7 @@
   "fr_max": {
    "files": [
     "blender/bg_workshop.py",
+    "blender/lifting_ship_rows.py",
     "blender/ship.py",
     "blender/surroundings.py",
     "blender/vessel_motion.py",
@@ -22195,6 +22387,7 @@
   "fr_min": {
    "files": [
     "blender/bg_workshop.py",
+    "blender/lifting_ship_rows.py",
     "blender/ship.py",
     "blender/surroundings.py",
     "blender/vessel_motion.py",
@@ -23053,6 +23246,12 @@
     "blender/rails.py"
    ],
    "kind": "derived"
+  },
+  "fr_rail_country": {
+   "files": [
+    "blender/maker_rails.py"
+   ],
+   "kind": "choice"
   },
   "fr_rail_key": {
    "files": [
@@ -24597,6 +24796,7 @@
   },
   "fr_toolpath": {
    "files": [
+    "blender/gcode.py",
     "blender/toolpath.py"
    ],
    "kind": "derived"

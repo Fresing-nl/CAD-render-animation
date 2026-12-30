@@ -4613,6 +4613,40 @@ def scene_vehicles(ctx):
     return f"{all_} vehicles; saved and opened again all there"
 
 
+@line("scene.rail_tracks", "Railway tracks: a main line, a yard, a street across, one more point dragged", "next",
+      what="Fresing > Surroundings maker…, Outdoor > 10 Railway tracks through its own functions, beside the test crane on its terrain: two tracks of a main "
+           "line, a yard of four, a street that gives way; a bend put into the line and dragged (the time); saved and opened again; rendered small (processor, "
+           "draft): judge the rails and turnouts, no ground over the sleepers, the street stopping at the stones", order=2599)
+def scene_rail_tracks(ctx):
+    import bpy
+
+    from ...blender import cameras, maker_rails as M
+    from ...core import rail_draw as D
+    scene = ctx.fresh(CRANE_A)
+    _check(hasattr(bpy.ops.fresing, "rail_draw"), "Draw a track is missing on the Outdoor tab")
+    t0 = time.perf_counter()
+    M.example(scene)
+    ctx.metric("rail_tracks.make", time.perf_counter() - t0, "s")
+    note = M.check_example(scene)
+    _update()
+    blend = os.path.join(ctx.work, "tracks.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    scene = bpy.context.scene
+    _check(M.check_example(scene) == note, "the tracks are other ones after opening the project again")
+    scene.camera = cameras.add_camera(scene, "HIGH", 35.0, "PC check tracks", points=M.example_view(scene))
+    _small_output(scene.fresing)
+    info = _cpu_still(ctx, scene, "rail_tracks", "A main line, a yard, a street across (processor, draft)", model_check=False)
+    t = M.worked(scene).tracks["t6"]                                    # (the yard's outermost: its far end pulled 6 m aside)
+    h = next(h for h in reversed(D.handles(M.worked(scene), "t6")) if h.what in ("point", "end"))
+    t0 = time.perf_counter()
+    M.move(scene, "t6", h, (h.x, h.y + 6.0))
+    drag = time.perf_counter() - t0
+    ctx.metric("rail_tracks.move", drag, "s")
+    _check(abs(M.worked(scene).tracks["t6"].line.at(t.length)[0][1] - h.y) > 3.0, "a dragged point did not move the track")
+    return f"{note}; a point moved in {drag:.2f} s; render {info['seconds']} s"
+
+
 @line("scene.vehicles_own", "Own vehicles: one of every type saved as a file, read back and put down; the page's picture timed", "0.2.713",
       what="A vehicle of every type is saved as Save as mine… does (in the check's own folder), read back the same, copied and renamed; one is put down "
            "from its file; the time until the page shows another colour, another grille and another body", order=2650.5)
