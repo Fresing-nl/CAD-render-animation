@@ -8,8 +8,8 @@
     once. What is left goes into a small file (``hand_over``), which the job stores as ``left-<t|r>-<piece>-<attempt>``.
   * The job "What is left over" reads those files (``--plan``) and starts the rest in NEW pieces – two or more – on other
     machines ("Linux - test suite rest 1", "Linux - real app rest 1" …). It only runs when a piece handed something over.
-  * In those (``FR_ROUND`` = 2) nothing is handed over again. A single test that ran for ``HANG_MIN`` minutes without an
-    end is a fault, and it is named (``FAILED tests/test_x.py::test_y - did not end …``). Anything else that has no time
+  * In those (``FR_ROUND`` = 2) nothing is handed over again. A single test that ran for ``HANG_MIN`` minutes (or 4 x its
+    recorded time) without an end is a fault, and it is named (``FAILED tests/test_x.py::test_y - did not end …``). Anything else that has no time
     there says ``OUT OF TIME``: the merge train takes that as a slow machine, not as a task's fault.
 
 The run is green only when every handed-over piece is among those the rest was planned from (tests.yml, the verdict).
@@ -34,7 +34,9 @@ STOP_BEFORE_MIN = 4.0          # so long before the job's own limit the tests st
 LAST_START_MIN = 4.0           # so long before that stop nothing new begins, unless it is known to be short
 SLOW = 2.0                     # a machine may be this much slower than the recorded times
 HANG_MIN = 8.0                 # one single test that runs this long hangs (the longest one takes ~4 min, ~7 on a slow machine)
+KNOWN_HANG_MIN = 5.0           # one with a recorded time: at least so long, and 4 x that time (a slow machine: up to 2 x)
 REST_MIN = 6.0                 # planned minutes of a new piece, at most
+STOOD_MIN = 2.0                # a file stopped in a test it had been in for so long is a new piece of its own
 SOFT_MIN = 2.0                 # so long before the stop a piece of the PC check is asked to end after its line
 LEFT = "left.json"
 OUT_OF_TIME = "OUT OF TIME "
@@ -82,7 +84,7 @@ def hand_over(clock: Clock, kind: str, items: list[dict], env=os.environ) -> Non
 
 def hangs(secs: float, known: float = 0.0) -> bool:
     """Has one single test run so long that it hangs? ``known``: its recorded seconds (0 = none)."""
-    return secs >= max(HANG_MIN * 60, 1.7 * known)
+    return secs >= max(HANG_MIN * 60, 1.7 * known) or bool(known) and secs >= max(KNOWN_HANG_MIN * 60, 4 * known)
 
 
 def over_words(name: str, secs: float, at: str = "") -> str:
@@ -110,7 +112,8 @@ def newest(names) -> dict[tuple[str, str], str]:
 
 def plan_suite(items: list[dict], times: dict | None = None) -> list[dict]:
     """The new pieces of the test suite: at least two when there are two files. Two files at a time; one that measures
-    time, or had been running for long, is a piece of its own."""
+    time, or had been running for long, is a piece of its own. The files a piece had begun come first: a test that hangs
+    then has the most time to show it."""
     import ci_groups
     import ci_layout
     if times is None:
@@ -126,11 +129,12 @@ def plan_suite(items: list[dict], times: dict | None = None) -> list[dict]:
             todo[f] = {"file": f, "shard": dict(s, i=list(s["i"])) if s else None, "secs": it.get("secs", 0.0)}
         else:                                         # once whole, once a part of it: whole
             todo[f]["shard"] = None
+    stood = {it["file"]: max((x.get("at_secs", 0.0) for x in items if x["file"] == it["file"])) for it in items}
     lone, rest = [], []
     for f, it in sorted(todo.items()):
         share = len(it["shard"]["i"]) / int(it["shard"]["k"]) if it["shard"] else 1.0
         m = max(float(times.get(f, ci_groups.NEW_FILE_SECS)) * share, it["secs"] / 2, 10.0) / 60
-        (lone if it["secs"] >= REST_MIN * 60 or m > REST_MIN or ci_layout.plain_reason(f) else rest).append((f, m))
+        (lone if it["secs"] >= REST_MIN * 60 or stood[f] >= STOOD_MIN * 60 or m > REST_MIN or ci_layout.plain_reason(f) else rest).append((f, m))
     cap = REST_MIN * ci_layout.DUO_SPEEDUP
     bins = [(1, b) for b in ci_layout.pack(lone, REST_MIN)]
     two = ci_layout.pack(rest, cap, floor_jobs=max(1, 2 - len(bins)))
@@ -139,7 +143,7 @@ def plan_suite(items: list[dict], times: dict | None = None) -> list[dict]:
     bins += [(ci_layout.DUO_WORKERS, b) for b in two]
     out = []
     for workers, b in bins:
-        fs = [f for f, _ in sorted(b, key=lambda x: (-x[1], x[0]))]
+        fs = [f for f, _ in sorted(b, key=lambda x: (not stood[x[0]], -x[1], x[0]))]
         shards = {f: todo[f]["shard"] for f in fs if todo[f]["shard"]}
         minutes = round(ci_layout._pytest_minutes([m for _, m in b], workers), 1)
         out.append({"files": " ".join(fs), "shards": json.dumps(shards, sort_keys=True) if shards else "", "selftest": False,
@@ -207,9 +211,18 @@ def _artifacts(run: str) -> list[dict]:
         page += 1
 
 
-def cmd_plan(run: str, env=os.environ) -> int:
+def cmd_plan(run: str, env=os.environ, sleep=time.sleep) -> int:
     import test_reach
-    every = {a["name"]: a for a in _artifacts(run)}
+    said = env.get("FR_LEFT", "").split()              # pieces that said they hand something over
+    for _ in range(12):                                # GitHub's list can be some seconds behind
+        every = {a["name"]: a for a in _artifacts(run)}
+        there = {piece for _kind, piece in newest(every)}
+        if there.issuperset(said):
+            break
+        sleep(5)
+    else:
+        print(f"::error title=What is left over::not stored: what {', '.join(sorted(set(said) - there))} handed over")
+        return 1
     names = sorted(newest(every).values())
     parts = []
     for n in names:

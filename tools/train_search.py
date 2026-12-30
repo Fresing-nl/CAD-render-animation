@@ -13,7 +13,8 @@ When a red train's failing tests are few and quick (pytest, by their recorded ti
   * it fails on main alone -> main or the test, the train's old way; it fails with nobody alone (two tasks together
     make it), with everybody alone, or only now and then -> the old way too.
 
-Nobody is sent back on one failure. A rider's job that sees a test fail runs it on plain main on the SAME machine (a slow
+One failure with a rider is enough when main's job says the test passes there (task 1022) – unless the rider's own second look says
+otherwise: its job that sees a test fail runs it on plain main on the SAME machine (a slow
 or odd runner fails there too) and then once more with the rider: fail, pass, fail. Main's job runs each test twice, and
 also on main with an empty task merged into it – the numbers a train writes (version, CHANGELOG) alone must not fail it.
 
@@ -30,6 +31,7 @@ import argparse
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import tempfile
@@ -44,8 +46,8 @@ QUICK_S = 100.0                                    # and so many seconds of them
 WORK_S = 480.0                                     # a job works so long, then says what it knows (its limit: 10 min)
 MAX_MIN = 12.0                                     # a search older than this is not waited for (no runner came)
 SAID = "== SEARCH "                                # the job's answer, one line of JSON behind it
-TEST_ID = re.compile(r"tests/[\w/.-]+\.py(?:(?:::\w+)+(?:\[[^\r\n]+\])?)?\Z")
-FAILED = re.compile(r"(?m)^(?:\S+\s+)?(?:FAILED|ERROR) (tests/[\w/.-]+\.py(?:(?:::\w+)+(?:\[.+?\](?=\s-\s|\s*$))?)?)")
+TEST_ID = re.compile(r"tests/[\w/.-]+\.py(?:(?:::\w+)+(?:\[[^\r\n]*\])?)?\Z")
+FAILED = re.compile(r"(?m)^(?:\S+\s+)?(?:FAILED|ERROR) (tests/[\w/.-]+\.py(?:(?:::\w+)+(?:\[.*?\](?=\s-\s|\s*$))?)?)")
 LONG_S = 20.0                                      # a single test over this has a time of its own (ci_status.BIG_SECS)
 SHA = re.compile(r"[0-9a-f]{40}\Z")
 EMPTY = "0000"                                     # the empty task of main's job
@@ -108,7 +110,9 @@ def verdict(batch: list[str], tests: list[str], answers: dict) -> dict:
     when main's job says it passes there (or main does not have it yet) and it is steady everywhere."""
     guilty, on_main = {}, []
     main = answers.get(MAIN, {})
-    state = lambda who, t: (answers.get(who, {}).get(t) or ["?"])[0]
+    said = lambda who, t: (answers.get(who, {}).get(t) or ["?"])[0]
+    nowhere = {t for t in tests if all(said(x, t) in ("absent", "?") for x in (MAIN, *batch))}      # nobody has run it (a name
+    state = lambda who, t: "?" if t in nowhere else said(who, t)                                     # cut wrongly from a log)
     for t in tests:
         riders = {x: state(x, t) for x in batch}
         if state(MAIN, t) == "red" or MAIN in riders.values():
@@ -157,6 +161,15 @@ class NoTime(Exception):
     pass
 
 
+TRY_S = 120.0                                      # one try of a test takes so long at most, or 4 x its recorded time
+
+
+def try_seconds(test: str) -> float:
+    """A test that has no end is red, and leaves the others their time (task 1022)."""
+    known = recorded_seconds(test)
+    return max(60.0, 4 * known) if known else TRY_S
+
+
 def words_of(out: str) -> str:
     """The test's own first error line."""
     m = re.search(r"(?m)^E\s+(\S.*)$", out) or re.search(r"(?m)^(?:FAILED|ERROR) \S+ - (.+)$", out)
@@ -166,22 +179,32 @@ def words_of(out: str) -> str:
 
 def go(tree: str, test: str, end: float) -> tuple[str, str]:
     """One run of one test in ``tree`` -> ("green" | "red" | "absent" (not there), the words)."""
-    left = end - time.monotonic()
+    left, most = end - time.monotonic(), try_seconds(test)
     if left < 5:
         raise NoTime
     env = {k: v for k, v in os.environ.items() if k not in ("GH_TOKEN", "GITHUB_TOKEN", "GITHUB_STEP_SUMMARY")}
+    p = subprocess.Popen([sys.executable, "-m", "pytest", test, "-q", "-rfE", "--tb=short", "--disable-warnings",
+                          "-p", "no:cacheprovider"], cwd=tree, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                         text=True, encoding="utf-8", errors="replace", start_new_session=True)
     try:
-        r = subprocess.run([sys.executable, "-m", "pytest", test, "-q", "-rfE", "--tb=short", "--disable-warnings",
-                            "-p", "no:cacheprovider"], cwd=tree, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                           text=True, encoding="utf-8", errors="replace", timeout=left)
+        said = p.communicate(timeout=min(left, most))[0]
     except subprocess.TimeoutExpired:
-        raise NoTime from None
-    print("\n".join("  | " + x for x in r.stdout.splitlines()[-25:]), flush=True)
-    if r.returncode in (0, 5):
-        return ("green", "") if r.returncode == 0 else ("absent", "")
-    if r.returncode == 4 and re.search(r"(?m)^ERROR: (?:not found|file or directory not found): ", r.stdout):
+        said = None
+    try:
+        os.killpg(p.pid, signal.SIGKILL)               # it and all it started
+    except OSError:
+        pass
+    if said is None:
+        p.communicate()
+        if left < most:
+            raise NoTime
+        return "red", f"it did not end in {most:.0f} s"
+    print("\n".join("  | " + x for x in said.splitlines()[-25:]), flush=True)
+    if p.returncode in (0, 5):
+        return ("green", "") if p.returncode == 0 else ("absent", "")
+    if p.returncode == 4 and re.search(r"(?m)^ERROR: (?:not found|file or directory not found): ", said):
         return "absent", ""
-    return "red", words_of(r.stdout)
+    return "red", words_of(said)
 
 
 def judge_main(trees: list[str], test: str, end: float, unstamp=lambda: None):

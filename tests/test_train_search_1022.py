@@ -4,10 +4,12 @@
 (6 minutes) two or three times, and at 8 minutes said "stopped" and nothing else – although 0979's job had seen the case
 red and main's job had seen it green. ``LOGS`` is what those four jobs printed."""
 
-SECS = 29      # until a run has recorded it (task 1022)
+SECS = 31      # until a run has recorded it (task 1022)
 import json
 import os
+import subprocess
 import sys
+import time
 
 import pytest
 
@@ -150,6 +152,31 @@ def test_a_real_pytest_runs_the_one_case(repo, capfd):
     assert {t: s for t, (s, _) in got["tests"].items()} == {new: "red", d: "red"} and not got["note"]
     printed = capfd.readouterr().out
     assert ts.answer_of(printed) == ("0602", got["tests"]) and "2 failed" not in printed
+
+
+def test_a_test_nobody_has_is_not_known_and_an_empty_case_is_a_name():
+    t = "tests/test_a.py::test_b[a]"
+    got = ts.verdict(["0601", "0602"], [t], {w: {t: ["absent", ""]} for w in ("main", "0601", "0602")})
+    assert got["unknown"] == ["main", "0601", "0602"] and not got["alone"] and got["cleared"] == []
+    new = ts.verdict(["0601", "0602"], [t], {"main": {t: ["absent", ""]}, "0601": {t: ["absent", ""]}, "0602": {t: ["red", "x"]}})
+    assert list(new["guilty"]) == ["0602"]            # a rider's own new test
+    assert ts.FAILED.findall("FAILED tests/test_a.py::test_p[] - x\n") == ["tests/test_a.py::test_p[]"]
+    assert ts.TEST_ID.match("tests/test_a.py::test_p[]")
+
+
+def test_a_test_without_an_end_leaves_the_others_their_time(tmp_path, monkeypatch):
+    """Found by an independent tester: one hanging test took the search's whole time, and what it had started lived on."""
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_h.py").write_text(
+        "import subprocess, sys\ndef test_h():\n    subprocess.run([sys.executable, '-c', 'import time; time.sleep(43.5)'])\n")
+    monkeypatch.setattr(ts, "TRY_S", 4.0)
+    state, words = ts.go(str(tmp_path), "tests/test_h.py::test_h", time.monotonic() + 100)
+    assert state == "red" and words == "it did not end in 4 s"
+    ps = subprocess.run(["ps", "-eo", "args"], capture_output=True, text=True).stdout.splitlines()
+    assert not [x for x in ps if x.endswith("-c import time; time.sleep(43.5)")]
+    monkeypatch.setattr(ts, "TRY_S", 100.0)
+    with pytest.raises(ts.NoTime):                    # the job's own time ran out: nothing is known
+        ts.go(str(tmp_path), "tests/test_h.py::test_h", time.monotonic() + 6)
 
 
 def test_the_tests_travel_as_a_list(monkeypatch):

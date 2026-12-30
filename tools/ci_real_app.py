@@ -194,10 +194,15 @@ def stated_secs(keys, tests=None, tools_dir: str | None = None) -> dict:
 
 
 
+OVER = "its time was over"
+LINE_BEGINS = re.compile(r"^\[(\d+)/\d+\] ")          # the PC check's words when a line begins (pccheck/runner.py)
+LINE_AT = {"t": 0.0}                                  # when the last one began
+
+
 def run(cmd, env, log_path, timeout, ask=None):
     """Run cmd, write all output to log_path (and echo it). Returns (exit code or None, seconds, text). ``ask`` (seconds,
     a call): what to do after so long to let it end by itself (task 1022: the PC check stops after its line)."""
-    t0 = time.time()
+    t0 = LINE_AT["t"] = time.time()
     out: list[str] = []
     with open(log_path, "w", encoding="utf-8", errors="replace") as log:
         proc = subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -205,6 +210,8 @@ def run(cmd, env, log_path, timeout, ask=None):
 
         def pump():
             for line in proc.stdout:
+                if LINE_BEGINS.match(line):
+                    LINE_AT["t"] = time.time()
                 log.write(line)
                 log.flush()
                 out.append(line)
@@ -289,6 +296,15 @@ def not_done(rows, ids) -> tuple[list[str], str, float]:
     return [i for i in ids if i not in done], cut[1] if cut else "", float(cut[2]) if cut else 0.0
 
 
+def line_begun(text: str, mode: str, ids) -> str:
+    """The PC-check line a run that said nothing more was in: its last "[3/12] …", counted in the check's order."""
+    import ci_layout
+    begun = [int(m[1]) for m in map(LINE_BEGINS.match, text.splitlines()) if m]
+    order = [i for i, _ in ci_layout.tour_stops()] if mode == "tour" else ci_layout.lines("H" if mode == "heavy" else "F")
+    todo = sorted(ids, key=lambda i: order.index(i) if i in order else -1)      # sorted keeps the piece's order for the rest
+    return todo[begun[-1] - 1] if begun and begun[-1] <= len(todo) else ""
+
+
 def judge(key: str, code, text: str, timeout_min: float, quick: bool = False, minimum: int | None = None):
     """Verdict of one test from its exit code (None = stopped at the timeout) and its output.
 
@@ -364,10 +380,11 @@ def main(argv=None) -> int:
         keys.append(f"{base}#{n}")
     import ci_rest
     clock, over = ci_rest.Clock(), []                # task 1022: what this piece has no time for goes to a new one
-    known = {}
+    known, line_known = {}, {}
     if clock.on:
         import ci_layout
-        known = ci_layout.load().get("real_app", {})
+        times = ci_layout.load()
+        known, line_known = times.get("real_app", {}), times.get("pcc_linux", {})
     secs_of = {}                                     # task 0583a: seconds per test, for ci_status.py --record
     for key in keys:
         piece = pieces.get(key)
@@ -499,8 +516,8 @@ def main(argv=None) -> int:
                 os.remove(cf)
         minutes = args.timeout_min if piece else max(args.timeout_min, LONG_MIN.get(key, 0))
         reach.before(env, part)
-        if clock.on and clock.round == 2 and not piece:
-            minutes = 60                                       # alone in a new piece: all of its time, on any machine
+        if clock.on and clock.round == 2:
+            minutes = 60                                       # in a new piece: all of its time, on any machine
         box = min(minutes * 60, max(5.0, clock.left()))        # its own limit, or the piece's stop when that comes first
         cancel = os.path.join(folder, "history", "cancel.flag")
         soft = {"ask": (max(1.0, box - ci_rest.SOFT_MIN * 60), lambda f=cancel: open(f, "w").close())} \
@@ -533,9 +550,11 @@ def main(argv=None) -> int:
             _rows, problems = ci_check_pccheck.judge(text_block, len(want), want)
             if clock.on and piece and (slow or any("cancelled by you" in r[3] for r in _rows)):      # ... nor of the lines not done
                 rest, at, at_secs = not_done(_rows, piece["ids"])
+                if not _rows:                          # it did not end by itself: the line it was in, from its own words
+                    at, at_secs = line_begun(text, piece["pcc"], run_ids), time.time() - LINE_AT["t"]
                 need = {*rest, at}
                 problems = list(fails)                         # what failed before the time was over is red at once
-                if clock.round == 2 and at and ci_rest.hangs(at_secs):
+                if clock.round == 2 and at and ci_rest.hangs(at_secs, float(line_known.get(at, 0.0))):
                     problems.append(f"{at}: did not end in {at_secs / 60:.0f} min")
                     rest = [i for i in rest if i != at]
                 if rest or not problems:
@@ -543,7 +562,7 @@ def main(argv=None) -> int:
                     if clock.round == 2:
                         print(ci_rest.over_words(part, secs, at), flush=True)
                 verdict, fails, run_ids = not problems, [], [i for i in run_ids if i not in need and _rows]
-                detail = f"its time was over: {len(piece['ids']) - len(rest)} of {len(piece['ids'])} lines done"
+                detail = f"{OVER}: {len(piece['ids']) - len(rest)} of {len(piece['ids'])} lines done"
                 want = [i for i in want if i not in need]
                 _rows = [r for r in _rows if r[0] != "SKIP not allowed"]
             ci_check_pccheck.print_line_secs(_rows, "linux")
@@ -555,7 +574,8 @@ def main(argv=None) -> int:
                 fails += problems
         reach.after(part, verdict, secs, bad_lines if run_ids else fails, run_ids, line_secs)
         rows.append((title, verdict, detail, secs, fails))
-        print(f"== {title}: {'PASS' if verdict else 'FAIL'} - {detail} ({secs:.0f} s)", flush=True)
+        word = "FAIL" if not verdict else "OUT OF TIME" if detail.startswith(OVER) else "PASS"
+        print(f"== {title}: {word} - {detail} ({secs:.0f} s)", flush=True)
 
     reach.close(os.environ.get("FR_REACH_JOB", "real app"))
     if over and clock.round == 1:
@@ -564,7 +584,7 @@ def main(argv=None) -> int:
         print("REALAPP_SECS " + json.dumps(secs_of, sort_keys=True), flush=True)
     lines = ["### Real app (Linux, virtual screen)", "", "| Test | Result | Time |", "| --- | --- | --- |"]
     for title, ok, detail, secs, _ in rows:
-        lines.append(f"| {title} | {'✅' if ok else '❌'} {detail} | {secs / 60:.1f} min |")
+        lines.append(f"| {title} | {'❌' if not ok else '⏳' if detail.startswith(OVER) else '✅'} {detail} | {secs / 60:.1f} min |")
     for title, ok, detail, secs, fails in rows:
         if fails:
             lines += ["", f"**{title}** - failing checks:", ""] + [f"- `{f[:200]}`" for f in fails[:30]]

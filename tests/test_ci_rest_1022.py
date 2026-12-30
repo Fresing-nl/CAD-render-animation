@@ -1,7 +1,7 @@
 """Task 1022: a piece that runs out of time is no red – what is done counts, new pieces do the rest, only a test that
 hangs is a fault, and it is named."""
 
-SECS = 75      # until a run has recorded it (task 1022)
+SECS = 199      # until a run has recorded it (task 1022)
 import json
 import os
 import subprocess
@@ -28,7 +28,21 @@ FILES = {"test_ok.py": "def test_a():\n    pass\n",
          "test_deaf.py": "import signal, subprocess, sys, time\ndef test_d():\n    signal.signal(signal.SIGINT, signal.SIG_IGN)\n"
                          "    subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(61.5)'])\n    time.sleep(60)\n",
          "test_catches.py": "import time\ndef test_c():\n    try:\n        time.sleep(60)\n    except KeyboardInterrupt:\n"
-                            "        assert 0, 'its own words about the stop'\n"}
+                            "        assert 0, 'its own words about the stop'\n",
+         # what an independent tester made of it (30 Dec 2026): each of these ended green, red for nothing, or without its name
+         "test_swallows.py": "import time\ndef test_e():\n    try:\n        time.sleep(60)\n    except BaseException:\n        pass\n"
+                             "def test_f():\n    pass\n",
+         "test_import.py": "import time\ntime.sleep(60)\ndef test_g():\n    pass\n",
+         "test_red_deaf.py": "import signal, time\ndef test_real():\n    assert 0, 'real'\ndef test_deaf():\n"
+                             "    signal.signal(signal.SIGINT, signal.SIG_IGN)\n    time.sleep(60)\n",
+         "test_turns.py": "import time, pytest\n@pytest.fixture(scope='module')\ndef made():\n    try:\n        time.sleep(60)\n"
+                          "    except KeyboardInterrupt:\n        raise RuntimeError('Operator bpy.ops.x failed\\n  File \"/x/tests/test_turns.py\", line 8')\n"
+                          "def test_h(made):\n    pass\ndef test_i(made):\n    pass\n",
+         "test_same_name.py": "import time\nclass TestA:\n    def test_x(self):\n        assert 0, 'real'\nclass TestB:\n"
+                              "    def test_x(self):\n        time.sleep(60)\n",
+         "test_after.py": "import time, pytest\n@pytest.fixture\ndef f():\n    yield\n    time.sleep(60)\n"
+                          "def test_j(f):\n    assert 0, 'real'\n",
+         "test_exit.py": "import os\ndef test_k():\n    os._exit(0)\ndef test_l():\n    assert 0\n"}
 
 
 def a_piece(tmp_path, names, seconds, round_=1, **env):
@@ -46,7 +60,7 @@ def a_piece(tmp_path, names, seconds, round_=1, **env):
              FR_LEFT_TO=str(tmp_path / "left"), FR_PIECE="7", FR_ROUND=str(round_), GITHUB_OUTPUT=str(out),
              PYTHONPATH=os.path.join(ROOT, "tools"), **env)
     r = subprocess.run([sys.executable, "-c", code.replace("import test_reach as tr, ci_rest\n", "import test_reach as tr, ci_rest\n"
-                        "ci_rest.LAST_START_MIN = 0.02\n" + ("ci_rest.HANG_MIN = 0.03\n" if env.get("FR_HANG") else ""))],
+                        "ci_rest.LAST_START_MIN = 0.02\ntr.KILL_S = 4.0\n" + ("ci_rest.HANG_MIN = 0.03\n" if env.get("FR_HANG") else ""))],
                        env=e, capture_output=True, text=True, timeout=100)
     left = tmp_path / "left" / ci_rest.LEFT
     return r.returncode, r.stdout + r.stderr, json.loads(left.read_text()) if left.exists() else None, (
@@ -75,11 +89,48 @@ def test_a_fault_in_a_slow_piece_is_red_at_once(tmp_path):
 
 
 def test_a_test_that_does_not_listen_is_ended_with_all_it_started(tmp_path):
-    t0 = time.time()
     code, log, left, _ = a_piece(tmp_path, ["test_deaf.py"], 5)
-    assert code == 0 and left["items"][0]["file"] == "tests/test_deaf.py" and time.time() - t0 < 50
+    assert code == 0 and left["items"][0]["file"] == "tests/test_deaf.py" and left["items"][0]["secs"] < 50      # it sleeps 60
     ps = subprocess.run(["ps", "-eo", "args"], capture_output=True, text=True).stdout.splitlines()
     assert not [x for x in ps if x.endswith("-c import time; time.sleep(61.5)")]
+
+
+@pytest.mark.parametrize("name", ["test_swallows.py", "test_turns.py", "test_import.py"])
+@pytest.mark.parametrize("round_", [1, 2])
+def test_a_file_the_clock_stopped_is_neither_green_nor_red_whatever_it_says_after_it(tmp_path, name, round_):
+    code, log, left, _ = a_piece(tmp_path, [name], 5, round_=round_)
+    assert mt.failing_names(log) == set() and code == round_ - 1, log
+    if round_ == 1:
+        assert [i["file"] for i in left["items"]] == ["tests/" + name]
+    else:
+        assert ci_rest.out_of_time(log) == ["tests/" + name]
+
+
+@pytest.mark.parametrize("name, node", [("test_swallows.py", "::test_e"), ("test_import.py", "")])
+def test_a_hang_is_named_whatever_the_process_says(tmp_path, name, node):
+    code, log, _left, _ = a_piece(tmp_path, [name], 6, round_=2, FR_HANG="1")
+    assert code == 1 and f"FAILED tests/{name}{node} - did not end in" in log
+
+
+@pytest.mark.parametrize("name, wrong", [("test_red_deaf.py", "test_real"), ("test_same_name.py", "TestA::test_x"),
+                                         ("test_after.py", "test_j")])
+def test_a_fault_before_the_stop_stays_red_when_the_process_is_killed(tmp_path, name, wrong):
+    code, log, left, _ = a_piece(tmp_path, [name], 5)
+    assert code == 1 and f"FAILED tests/{name}::{wrong} - " in log and [i["file"] for i in left["items"]] == ["tests/" + name]
+    cases = list(ET.parse(tmp_path / "x.xml").getroot().iter("testcase"))
+    assert len(cases) == 1 and cases[0].find("failure") is not None
+
+
+def test_a_process_that_ends_itself_with_0_is_red(tmp_path):
+    code, log, _left, _ = a_piece(tmp_path, ["test_exit.py"], 60)
+    assert code == 1 and "FAILED tests/test_exit.py::test_k - the test process stopped (exit code 0)" in log
+
+
+def test_what_hangs():
+    m = 60.0
+    assert ci_rest.hangs(8 * m) and not ci_rest.hangs(7 * m)                     # nothing known of it
+    assert ci_rest.hangs(5 * m, 20.0) and not ci_rest.hangs(4 * m, 20.0)         # a short one
+    assert not ci_rest.hangs(8 * m, 5 * m) and ci_rest.hangs(9 * m, 5 * m)       # a long one on a slow machine
 
 
 def test_no_time_left_begins_nothing(tmp_path):
@@ -133,6 +184,26 @@ def test_the_rest_goes_to_two_new_pieces_or_more():
     many = {f"tests/test_x{n}.py": 200.0 for n in range(12)}
     got = ci_rest.plan_suite([item(f) for f in many], many)
     assert len(got) > 3 and all(g["minutes"] <= ci_rest.REST_MIN + 1 for g in got)
+
+
+def test_a_file_a_piece_had_begun_comes_first_and_one_that_stood_still_alone():
+    t = {f"tests/test_x{n}.py": 60.0 + n for n in range(5)}
+    begun, stood = dict(item("tests/test_x0.py", 30.0), at_secs=9.0), dict(item("tests/test_x1.py", 200.0), at_secs=150.0)
+    got = [g["files"].split() for g in ci_rest.plan_suite([item(f) for f in t if f[-4] not in "01"] + [begun, stood], t)]
+    assert ["tests/test_x1.py"] in got and [g[0] for g in got if "tests/test_x0.py" in g] == ["tests/test_x0.py"]
+
+
+def test_a_list_of_github_that_is_behind_is_asked_again(monkeypatch, capsys):
+    """The piece said it handed something over; what it stored is seen some seconds later, or never: red, by its name."""
+    import test_reach
+    seen = iter([[], [], [{"name": "left-t-7-1", "id": 1}]])
+    monkeypatch.setattr(ci_rest, "_artifacts", lambda run: next(seen))
+    monkeypatch.setattr(test_reach, "download", lambda i: {ci_rest.LEFT: json.dumps(
+        {"kind": "t", "piece": "7", "items": [item("tests/test_x1.py")]})})
+    waits = []
+    assert ci_rest.cmd_plan("5", {"FR_LEFT": "7 "}, waits.append) == 0 and len(waits) == 2
+    monkeypatch.setattr(ci_rest, "_artifacts", lambda run: [])
+    assert ci_rest.cmd_plan("5", {"FR_LEFT": "7 r1"}, waits.append) == 1 and "7, r1" in capsys.readouterr().out
 
 
 def test_a_file_that_ran_long_is_a_piece_of_its_own_and_parts_come_together():
@@ -235,7 +306,7 @@ def test_a_real_app_test_that_had_failed_is_red_at_once(monkeypatch, tmp_path, c
     assert code == 1 and left is None and any(x.startswith("realapp:") for x in mt.failing_names(log))
 
 
-@pytest.mark.parametrize("key, minutes, fault", [("start", 19.0, True), ("start", 12.0, False)])
+@pytest.mark.parametrize("key, minutes, fault", [("start", 19.0, True), ("start", 12.0, True), ("ui1", 12.0, False)])
 def test_a_real_app_test_without_an_end_in_the_new_piece(monkeypatch, tmp_path, capsys, key, minutes, fault):
     code, log, left = a_real_piece(monkeypatch, tmp_path, capsys, {key: (None, "", None)}, key, round_=2, minutes=minutes)
     assert code == 1 and left is None
@@ -269,6 +340,24 @@ def test_a_pc_check_line_that_hangs_is_named_in_the_new_piece(monkeypatch, tmp_p
     plays = {"a.one": (500.0, "RESULT 3/3\n", ROWS.format(secs="500.0"))}
     code, log, left = a_real_piece(monkeypatch, tmp_path, capsys, plays, pcc=[PIECE], round_=2)
     assert code == 1 and left is None and "a.three: did not end in 8 min" in log and mt.failing_names(log)
+
+
+def test_a_pc_check_line_that_hears_nothing_is_named_too(monkeypatch, tmp_path, capsys):
+    """Blender stood still in a line and was ended: no report. Its own words say which line had begun."""
+    import ci_layout
+    import ci_real_app as R
+    ids = ci_layout.lines("F")[:3]
+    monkeypatch.setitem(R.LINE_AT, "t", time.time() - 600)
+    piece = {"pcc": "full", "ids": [ids[2], ids[0], ids[1]], "with": []}
+    plays = {ids[2]: (None, "[1/3] One …\n[ OK ] One (3 s)\n[2/3] Two …\n", None)}
+    code, log, left = a_real_piece(monkeypatch, tmp_path, capsys, plays, pcc=[piece], round_=2)
+    assert code == 1 and left is None and f"{ids[1]}: did not end in 10 min" in log and mt.failing_names(log)
+    assert ": PASS" not in log
+
+
+def test_a_piece_whose_time_was_over_is_not_called_passed(monkeypatch, tmp_path, capsys):
+    _code, log, _left = a_real_piece(monkeypatch, tmp_path, capsys, {"a.one": (None, "[1/4] One …\n", None)}, pcc=[PIECE])
+    assert "OUT OF TIME - its time was over: 0 of 4" in log and mt.stood_in(log) == [] and ci_rest.out_of_time(log) == []
 
 
 def test_the_pc_check_is_asked_to_stop_before_it_is_ended(tmp_path):
@@ -355,6 +444,42 @@ def test_a_waiting_file_needs_no_machine_of_its_own():
     assert kinds(helper + "def test_a():\n    got = {'a': ms(go)}\n    for k, v in got.items():\n        assert v < 5, k\n") == ["cpu"]
     assert kinds("def test_a():\n    all_ = []\n    for _ in range(3):\n        t = time.monotonic()\n        go()\n"
                  "        all_.append(time.monotonic() - t)\n    assert min(all_) <= 5\n") == ["clock"]
+
+
+@pytest.mark.parametrize("text, kind", [
+    ("def test_a():\n    t = pc(); go()\n    assert pc() - t < 2\n", "clock"),
+    ("def test_a():\n    t = default_timer(); go()\n    if default_timer() - t > 2: pytest.fail('slow')\n", "clock"),
+    ("def test_a():\n    t = tt.time(); go()\n    fast = tt.time() - t < 2\n    assert fast\n", "clock"),
+    ("class TestA:\n    def setup_method(self):\n        t = pc(); go(); self.took = pc() - t\n"
+     "    def test_a(self):\n        assert self.took < 2\n", "clock"),
+    ("def a(f):\n    t = pc(); f(); return pc() - t\ndef b(f):\n    return min(a(f) for _ in range(3))\n"
+     "def test_a():\n    assert b(go) < 2\n", "clock"),
+    ("class TestA(unittest.TestCase):\n    def test_a(self):\n        t = pc(); go()\n        self.assertLess(pc() - t, 2)\n", "clock"),
+    ("def made():\n    clock = time.perf_counter\n    return [1], clock\ndef test_a():\n    x, clock = made()\n    t = clock(); go()\n"
+     "    took = clock() - t\n    assert took < 2\n", "clock"),
+    ("S = {}\ndef one():\n    S['t'] = pc()\ndef test_a():\n    assert pc() - S['t'] < 2\n", "clock"),
+    ("def test_a():\n    t = pc()\n    assert scaled(pc() - t, yard()) < 2\n", "steady"),
+    ("S = {}\ndef one():\n    S['t'] = pc()\ndef test_a():\n    assert S['parts'] < 2\n", ""),
+    ("def test_a():\n    t = time.time()\n    n = made(t)\n    assert n < 5\n", ""),
+    ("def test_a():\n    now = time.time()\n    assert os.path.getmtime(p) < now\n", "")])
+def test_a_limit_by_the_clock_is_found_however_it_is_written(text, kind):
+    """What an independent tester wrote past the first version of tools/ci_timed.py; the last three are no speed limits."""
+    import ci_timed as T
+    head = ("import os, time, unittest, pytest\nimport time as tt\nfrom time import perf_counter as pc\n"
+            "from timeit import default_timer\nfrom steady import scaled, yard\n")
+    assert {k for _f, _l, k, _w in T.limits(head + text)} == ({kind} if kind else set())
+
+
+def test_a_stated_time_is_a_plain_number_that_can_be(tmp_path):
+    import ci_groups
+    (tmp_path / "tests").mkdir()
+    said = {"a": "SECS = 40      # until a run has recorded it\n", "b": "SECS = 40 * 2\n", "c": '"""\nSECS = 5\n"""\nSECS = 70\n',
+            "d": "SECS = 0\n", "e": "SECS = 999999\n"}
+    for k, v in said.items():
+        (tmp_path / "tests" / f"test_{k}.py").write_text(v)
+    (tmp_path / "times.json").write_text('{"pytest_files": {}}')
+    got = ci_groups.load_times(str(tmp_path / "times.json"), str(tmp_path))["pytest_files"]
+    assert got == {"tests/test_a.py": 40.0, "tests/test_c.py": 70.0}
 
 
 def test_steps_count_the_same_work_every_time():

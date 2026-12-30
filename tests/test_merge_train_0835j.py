@@ -381,6 +381,22 @@ def test_three_trains_in_a_row_stopped_in_the_same_test_look_for_the_task():
     assert ask("tests/test_b.py", ["0601", "0602"], landed)["back"] == []
 
 
+@pytest.mark.parametrize("name, log", [("Windows - install p3", "== Windows p3: FAIL - cables.lay: the cable is broken\n"),
+                                       ("Linux - build the installer", "SyntaxError: x\n##[error]Process completed with exit code 1.\n"),
+                                       ("Linux - test suite 5", ""), ("Linux - test suite 5", mt.UNREAD + ": HTTP 500)")])
+def test_a_slow_piece_hides_no_failure_beside_it(monkeypatch, name, log):
+    """Task 1022, found by an independent tester: only when nothing else is red do the tasks simply wait again."""
+    env = real_env(monkeypatch, [{"id": 1, "name": "Linux - test suite rest 1", "conclusion": "failure"},
+                                 {"id": 2, "name": name, "conclusion": "failure"}],
+                   {1: "OUT OF TIME tests/test_long.py - 12 min, in tests/test_long.py::t\n", 2: log})
+    text = env.failed_logs({"id": 5, "run_attempt": 1})
+    assert mt.stopped_pieces(text) and not mt.only_stopped(text)
+    both = mt.judge(["0601", "0602"], mt.failing_names(text), text, {}, {}, [], "9")
+    env = real_env(monkeypatch, [{"id": 2, "name": name, "conclusion": "failure"}], {2: log})
+    alone = env.failed_logs({"id": 5, "run_attempt": 1})
+    assert both == mt.judge(["0601", "0602"], mt.failing_names(alone), alone, {}, {}, [], "9") and both["hold"]
+
+
 def test_a_new_piece_without_time_is_a_stopped_piece_not_a_failure(monkeypatch):
     log = ("2026-12-30T18:00:00.1234567Z RED tests/test_long.py 700.0 s, 800.0 s of processor\n"
            "2026-12-30T18:00:00.1234567Z OUT OF TIME tests/test_long.py - 12 min, in tests/test_long.py::test_x\n")

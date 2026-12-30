@@ -60,7 +60,8 @@ SKIPS_ON_GITHUB = {"tests/test_web3d_keys.py", "tests/test_lifting_reach_indepen
                    "tests/test_weld_symbols_independent.py"}  # task 0766: one skip ("bounds is not called late"), always
 
 
-SECS_MARK = re.compile(r"(?m)^SECS = (\d+(?:\.\d+)?)\b")
+SECS_MARK = re.compile(r"(?m)^SECS = (\d+(?:\.\d+)?)[ \t]*(?:#.*)?$")
+MOST_SECS = 3600.0        # a file that states more, or 0, states nothing (a slip of the finger made 297 jobs)
 
 
 def load_times(path: str = TIMES, root: str = ROOT) -> dict:
@@ -73,8 +74,9 @@ def load_times(path: str = TIMES, root: str = ROOT) -> dict:
         return {}
     for f in without_time(times, root):
         with open(os.path.join(root, f), encoding="utf-8") as fh:
-            if m := SECS_MARK.search(fh.read()):
-                times.setdefault("pytest_files", {})[f] = float(m[1])
+            said = SECS_MARK.findall(fh.read())        # the last one: a docstring may show how it is written
+        if said and 0 < float(said[-1]) <= MOST_SECS:
+            times.setdefault("pytest_files", {})[f] = float(said[-1])
     return times
 
 

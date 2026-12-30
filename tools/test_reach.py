@@ -194,30 +194,35 @@ def _site() -> str:
     return sysconfig.get_paths()["purelib"]
 
 
+KILL_S = 20.0                  # so long after the Ctrl+C a test file has to write its results
+
+
 class _Stop:
     """Task 1022: ends a test file's process when the piece's time is over (tools/ci_rest.py): it says where it is, then
     Ctrl+C – pytest writes the results it has –, 20 s later the end of it and of all it started."""
 
     def __init__(self, pid: int, clock, at: str, dumps: bool):
-        self.pid, self.at_file, self.dumps, self.fired, self.at, self.at_secs = pid, at, dumps, False, "", 0.0
+        self.pid, self.at_file, self.dumps, self.sent, self.at, self.at_secs = pid, at, dumps, False, "", 0.0
+        self.red: list[dict] = []                     # what had failed before the stop (tools/ci_shard.py writes it down)
         self.lock, self.ended, self.timers = threading.Lock(), False, []
         if clock is not None and clock.on:
-            for wait, f in ((0.0, self.ask), (20.0, self.kill)):
+            for wait, f in ((0.0, self.ask), (KILL_S, self.kill)):
                 t = threading.Timer(max(0.0, clock.left()) + wait, f)
                 t.daemon = True
                 t.start()
                 self.timers.append(t)
 
-    def _send(self, sig, group: bool = False) -> None:
+    def _send(self, sig, group: bool = False) -> bool:
         with self.lock:
             if not self.ended:
                 try:
                     (os.killpg if group else os.kill)(self.pid, sig)
+                    return True
                 except OSError:
                     pass
+        return False
 
     def ask(self) -> None:
-        self.fired = True
         try:
             with open(self.at_file, encoding="utf-8") as fh:
                 self.at = fh.read().strip()
@@ -227,7 +232,12 @@ class _Stop:
         if self.dumps and self.at:                    # tools/ci_shard.py is there and listens
             self._send(signal.SIGUSR1)
             time.sleep(1.0)
-        self._send(signal.SIGINT)
+        try:
+            with open(self.at_file + ".red", encoding="utf-8") as fh:
+                self.red = [json.loads(ln) for ln in fh if ln.endswith("\n")]
+        except (OSError, ValueError):
+            pass
+        self.sent = self._send(signal.SIGINT)
 
     def where(self) -> str:
         try:
@@ -245,7 +255,7 @@ class _Stop:
             self.ended = True
         for t in self.timers:
             t.cancel()
-        if self.fired:
+        if self.sent:
             try:
                 os.killpg(self.pid, signal.SIGKILL)   # what the stopped tests had started
             except OSError:
@@ -257,35 +267,49 @@ def _shard_of(file: str) -> dict | None:
     return dict(s, i=list(s["i"]) if isinstance(s["i"], list) else [s["i"]]) if s else None
 
 
-def _name_of(case) -> str:
-    return f"{case.get('classname', '')}::{case.get('name', '')}"
+def _case(parent, node: str, why: str, text: str, secs: float = 0.0):
+    """A failed test in pytest's own form of a results file."""
+    head, bracket, params = node.partition("[")
+    names = head.split("::")
+    c = ET.SubElement(parent, "testcase", classname=".".join([names[0][:-3].replace("/", "."), *names[1:-1]]),
+                      name=(names[-1] if len(names) > 1 else "start") + bracket + params, time=f"{secs:.1f}")
+    ET.SubElement(c, "failure", message=why).text = re.sub(r"[^\t\n\r\x20-\ud7ff\ue000-\ufffd]", "?", text)
+    return f"{c.get('classname')}::{c.get('name')}"
+
+
+def _known(test: str, file: str) -> float:
+    """The recorded seconds of one test (0 = not known). One under ``ci_status.BIG_SECS`` has no time of its own: so long
+    at most, when its file is recorded."""
+    import ci_groups
+    import ci_layout
+    big = ci_layout.load().get("pytest_big", {}).get(test)
+    return float(big or (20.0 if test and file in ci_groups.load_times().get("pytest_files", {}) else 0.0))
 
 
 def _stopped(file: str, g: dict, st: _Stop, again: bool) -> dict:
-    """What a test file the clock ended says: the tests that had failed before count, the rest is left over. In a piece
-    that already does the rest (``again``) a single test without an end is a fault, by its name."""
+    """What a test file the clock ended says: only what had failed before the stop counts (``st.red``) – whatever its
+    process says after it, its exit code too: a test can swallow the Ctrl+C and end green, or turn it into an error of its
+    own. The rest is left over. In a piece that already does the rest (``again``) a test without an end is a fault, by name."""
     import ci_rest
-    cases = [c for s in g["suites"] for c in s.iter("testcase")]
-    at = st.at.partition("::")[2]
-    failed = [c for c in cases if (c.find("failure") is not None or c.find("error") is not None)
-              and not st.at.endswith("::" + c.get("name", ""))]       # the test it was in did not fail: it was ended
-    s = ET.Element("testsuite", name="pytest", tests=str(len(failed)), errors="0", failures=str(len(failed)), skipped="0", time="0")
-    s.extend(failed)
-    g.update(suites=[s] if failed else [], red=[_name_of(c) for c in failed], code=1 if failed else 0, idle=False,
-             left={"file": file, "shard": _shard_of(file), "secs": round(g["secs"], 1), "at": st.at, "at_secs": round(st.at_secs, 1)})
-    if again:
-        g["code"] = 1
-        import ci_layout
-        if ci_rest.hangs(st.at_secs, float(ci_layout.load().get("pytest_big", {}).get(st.at, 0.0))):
-            why = f"did not end in {st.at_secs / 60:.0f} min (it hangs: the piece had nothing else to wait for)"
-            g["text"] += f"\nIt stood here:\n{st.where()}\nFAILED {st.at} - {why}\n"
-            c = ET.SubElement(s, "testcase", classname=file[:-3].replace("/", "."), name=at or "start", time=f"{st.at_secs:.1f}")
-            ET.SubElement(c, "failure", message=why).text = why
-            s.set("tests", str(len(failed) + 1))
-            s.set("failures", str(len(failed) + 1))
-            g.update(suites=[s], red=g["red"] + [_name_of(c)])
-        else:
-            g["text"] += "\n" + ci_rest.over_words(file, g["secs"], st.at) + "\n"
+    secs = st.at_secs if st.at else g["secs"]          # it never came to a first test: the file itself
+    s = ET.Element("testsuite", name="pytest", errors="0", skipped="0", time="0")
+    red, text = [], ""
+    for r in {r["id"]: r for r in st.red}.values():
+        first = next((ln for ln in reversed(r["text"].splitlines()) if ln.strip()), "").strip()
+        red.append(_case(s, r["id"], first[:300], r["text"]))
+        text += f"{r['text']}\nFAILED {r['id']} - {first[:300]}\n"
+    text += "".join(f"  | {ln}\n" for ln in g["text"].splitlines()[-40:]).replace('File "', 'in "')    # pytest's own words: they
+    # name the stop as a fault (merge_train.failing_names reads them)
+    left = {"file": file, "shard": _shard_of(file), "secs": round(g["secs"], 1), "at": st.at, "at_secs": round(secs, 1)}
+    if again and ci_rest.hangs(secs, _known(st.at, file)):
+        why = f"did not end in {secs / 60:.0f} min (it hangs: the piece had nothing else to wait for)"
+        text += f"\nIt stood here:\n{st.where()}\nFAILED {st.at or file} - {why}\n"
+        red.append(_case(s, st.at or file, why, why, secs))
+    elif again:
+        text += "\n" + ci_rest.over_words(file, g["secs"], st.at) + "\n"
+    s.set("tests", str(len(red)))
+    s.set("failures", str(len(red)))
+    g.update(suites=[s] if red else [], red=red, code=1 if red or again else 0, idle=False, left=left, text=text)
     return g
 
 
@@ -323,16 +347,17 @@ def one(file: str, opts, rec_dir: str = "", root: str = ROOT, clock=None) -> dic
         except (OSError, ET.ParseError):
             suites = []
         code = 0 if p.returncode == 5 else p.returncode           # 5 = no test in this piece of the file
-        if stop.fired and code:
+        if stop.sent:
             return _stopped(file, {"file": file, "secs": secs, "cpu": ru.ru_utime + ru.ru_stime, "text": text, "suites": suites},
                             stop, clock.round == 2)
-        if code and not suites:                       # the process itself stopped: name the test it was in
+        if not suites:                                # the process itself stopped, with code 0 too: name the test it was in
+            code = code or 1
             try:
                 with open(env["FR_EACH_AT"], encoding="utf-8") as fh:
                     at = fh.read().strip()
             except OSError:
                 at = file
-            why = f"the test process stopped (exit code {code})"
+            why = f"the test process stopped (exit code {p.returncode}) and wrote no results"
             text += f"\nFAILED {at} - {why}\n"
             s = ET.Element("testsuite", name="pytest", tests="1", errors="1", failures="0", skipped="0", time=f"{secs:.3f}")
             c = ET.SubElement(s, "testcase", classname=file[:-3].replace("/", "."), name=at.partition("::")[2] or "start",

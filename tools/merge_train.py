@@ -1138,7 +1138,7 @@ def stood_in(log: str) -> list[str]:
         return sorted(found)[:3]
     begun = ""
     for title in re.findall(r"(?m)^== (.+?)\s*$", log):
-        done = re.search(r": (?:PASS|FAIL)\b", title)
+        done = re.search(r": (?:PASS|FAIL|OUT OF TIME)\b", title)
         begun = "" if done or title.startswith(("installing ", "installed ")) else title
     return ["realapp:" + _realapp_key(begun)] if begun else []
 
@@ -1244,6 +1244,12 @@ def github_words(log: str) -> str:
 def only_github(log: str) -> bool:
     """Nothing else is red: no failing test, no piece stopped, no other job that failed."""
     return bool(github_pieces(log)) and not any(ln.strip() and not ln.startswith(GITHUB) for ln in log.splitlines())
+
+
+def only_stopped(log: str) -> bool:
+    """Nothing but pieces that ran out of time (and GitHub's own trouble) is red. Task 1022: a failed job that names no
+    test – a PC-check line on Windows, the build, a log nobody can read – beside a slow piece is still a failure."""
+    return bool(stopped_pieces(log)) and not any(ln.strip() and not ln.startswith((GITHUB, STOPPED)) for ln in log.splitlines())
 
 
 def noted(job: str, notes: list) -> str:
@@ -1413,8 +1419,8 @@ def judge(batch: list[str], failing: set[str], log: str, tests: dict, changed: d
         before = [r for r in reds if r["github"] and r["at"] > passed and r["run"] != str(run_id)]
         return dict(out, stop=len(before) + 1 >= GITHUB_TRAINS)
     reds = [r for r in reds if r["run"] != str(run_id)]
-    stopped = stopped_pieces(log)
-    if stopped and not failing:
+    if only_stopped(log):
+        stopped = stopped_pieces(log)
         before = [r for r in reds if r["stuck"] and not r["tests"] and r["at"] > passed]
         if len(before) + 1 < STOPPED_TRAINS:
             return out
@@ -2167,7 +2173,7 @@ def _main_check(env, state: dict, main_sha: str, now: str, log) -> int | None:
             return 0
     if st == "red" and attempt <= GITHUB_RERUNS and not state.get("main_red"):
         text = env.failed_logs(run)
-        slow = bool(stopped_pieces(text)) and not failing_names(text)          # task 1022
+        slow = only_stopped(text)                        # task 1022
         if (only_github(text) or slow) and env.rerun_failed(run):
             log(f"main's run {run['id']} is red by " + ("pieces that ran out of time" if slow else "GitHub's own trouble")
                 + " again – re-run once more; the train waits for it.")
@@ -2570,11 +2576,10 @@ def _red(env, state, t, run, now, log) -> int:
     import train_search
     text = env.failed_logs(run)
     failing = {("realapp:" + _realapp_key(f[8:])) if f.startswith("realapp:") else f for f in failing_names(text)}
-    stopped = stopped_pieces(text)
     attempt = int(run.get("run_attempt") or 1)
     # pieces that ran out of time are tried again (task 1022: twice, wherever they stood – only those pieces run), also when
     # that was the re-run of another failure (task 0835j)
-    allowed = GITHUB_RERUNS if only_github(text) else RERUNS if only_flaky(failing) or stopped and not failing else 1
+    allowed = GITHUB_RERUNS if only_github(text) else RERUNS if only_flaky(failing) or only_stopped(text) else 1
     if attempt - 1 < allowed and t.get("reruns", 0) < allowed:
         if env.rerun_failed(run):
             def change(st):

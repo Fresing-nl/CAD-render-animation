@@ -105,8 +105,9 @@ usual time by machine, and 4 to 15 pieces a run ended over 13 minutes):
   (`left-<t|r>-<piece>-<attempt>`). What it did finish counts, a red test is red at once.
 - **The job "What is left over"** (`rest-plan`) shares the rest out over two or more new pieces ("Linux - test suite rest 1",
   "Linux - real app rest 1" …). It only runs when something was handed over. The verdict wants every handed-over file done.
-- **A test that hangs is a fault, by name:** in the second round, a file that ran 8 minutes or more *and* 1.7 x its recorded time
-  is FAILED "hangs". Anything else without time there is `OUT OF TIME <name>`: the piece is red, the train calls it a stopped piece.
+- **A test that hangs is a fault, by name:** in the second round, one test that ran 8 minutes or more *and* 1.7 x its recorded
+  time (5 minutes and 4 x, when it has one) is FAILED "did not end in …". What a stopped process says after the stop counts
+  for nothing, its exit code too; what had failed before it stays red (`ci_shard.py` writes failures down as they happen). Anything else without time there is `OUT OF TIME <name>`: the piece is red, the train calls it a stopped piece.
 
 **A slow GitHub turns nothing red** (task 0956; 28 – 29 Dec 2026, ~26 full runs at once: 360 jobs ran, hundreds waited):
 - **The Windows pieces and the build.** Quiet: they start with the build and prepare meanwhile (job `windows`, saves ~1.5

@@ -2134,7 +2134,7 @@ def test_xdist_pieces_list_their_files_longest_first_and_fit_on_four_workers():
     import json as _json
     L = _layout()
     assert "python tools/test_reach.py each" in _workflow_text()     # it starts the files in the order given (task 1022)
-    times = _json.load(open(os.path.join(ROOT, "tools", "ci_times.json"), encoding="utf-8"))
+    times = _groups().load_times()                                   # with what a new file states itself (SECS)
     secs = L.usual(times["pytest_files"], times["pytest_history"])
     big = L.usual(L.load()["pytest_big"], L.load()["_history"]["pytest_big"])
     for g in L.plan()["pytest"]:

@@ -76,6 +76,15 @@ def pytest_runtest_logstart(nodeid, location):
     _arm()                 # again for every test: pytest takes the timer off after a failed one
 
 
+def pytest_runtest_logreport(report):
+    """Task 1022: a failure is written down when it happens. After the Ctrl+C of a piece whose time is over nobody can tell
+    a fault from the stop (Blender turns the stop into an error of the operator it was in), and a killed process says nothing."""
+    at = os.environ.get("FR_EACH_AT")
+    if at and report.failed and "PYTEST_XDIST_WORKER" not in os.environ:
+        with open(at + ".red", "a", encoding="utf-8") as fh:
+            fh.write(json.dumps({"id": report.nodeid, "text": str(report.longrepr)[-6000:]}) + "\n")
+
+
 def piece_of(nodeids: list[str], k: int, alone: list[str]) -> dict[str, int]:
     """{nodeid: piece 1..k} for one file's tests, in collection order."""
     alone = [n for n in alone if n in nodeids][:k]

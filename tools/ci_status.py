@@ -549,7 +549,8 @@ def state_time(path: str, secs: float) -> None:
         text = fh.read()
     n = max(1, int(-(-secs // 1)))
     if os.path.basename(path).startswith("test_"):
-        new, k = re.subn(r"(?m)^SECS = \d+(?:\.\d+)?\b", f"SECS = {n}", text, count=1)
+        import ci_groups
+        new, k = ci_groups.SECS_MARK.subn(lambda m: m[0].replace(m[1], str(n), 1), text)
         if not k:
             body = ast.parse(text).body
             at = 0
