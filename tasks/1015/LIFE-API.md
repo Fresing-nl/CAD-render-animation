@@ -1,0 +1,9 @@
+# Who lives here · 1015e
+
+Call once for each plot. Coordinates in the place's east/north metres. A ring is a sequence of (x, y) pairs in either winding. Use a simple outer ring for the plot. Supply holes, houses and other exclusions as individual rings in `blocked`.
+
+- `garden_life.garden(outline, *, door=None, gate=None, house=(), home="house", country="NL", street="", number=0, tidy="Usual", amount=1, way=None, buildings=(), frontage=(), blocked=(), paths=(), height=None, edits=None, available=None)`. Door is the **back** door, gate the garden exit, both points. With neither supplied the house is along the first edge, gate opposite. Optional house ring. Street is a shared street key. Frontage is a pair of boundary points open to the street (required for a guessed garage). Buildings are dictionaries with kind, outline, id and optional source. Paths are (polyline, full width) pairs. Height is a function of x,y. Amount 0–2. Tidy, Usual or Messy.
+- `garden_life.from_piece(piece, house, **options)` for a 1015a Garden and real_houses.House.
+- `yard_life.yard(outline, *, work="containers", number=0, amount=1, blocked=(), swept=(), rails=(), edits=None, available=None)`. Swept ways and rails are (polyline, full width) pairs including clearance.
+- Both give a plain dict. `things` is a list of dicts with id, kind, place (x,y), turn (degrees CCW), size (width,depth,height), wear (0–1), number, why, confidence ("sure" or "guess"), outline (the occupied ring). `zones` is a list of dicts with kind and rings (even-odd fill, including holes). `wanted` lists missing kinds. `notes` lists conflicts. Garden also returns `household`.
+- Pass edits keyed by thing id, value None for a deletion, or the complete original thing with updated place and/or turn for a move. Available is the set of object names the caller can draw.

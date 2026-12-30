@@ -64,3 +64,22 @@ Everything exists already and is only not used by a real place: bridges since 06
 # 1015b – Fronts of houses (when 0820c and 0863f are on `main`)
 
 Windows, doors, sills, gutters, chimneys and house numbers on the plain buildings of a place, by kind, age and country, from a number so that it stays the same. Near: real depth; far: a picture. Ten looks for the owner to pick from first. The lead completes this brief when it can start.
+
+# 1015e – Who lives here: the placing
+
+**Who:** second AI · **Model:** GPT-6.3 Astra · High · **Branch:** `task/1015e-who-lives-here`, from 1015a's finished branch `claude/wizardly-hamilton-edl371` · **Area:** new `core/garden_life.py`, `core/garden_life_rules.json`, new `core/yard_life.py`, tests, `tasks/1015/LIFE-API.md`. **Core only,** no Blender. 1015p runs beside you and fills `tasks/1015/REF-things.md` on `main`: build on your own first numbers, marked guess, and take its ways, rules and shares over before you finish; the files of others get one line each at the very end, when 1015a and 1015c are on `main`
+
+1. **Every household is somebody:** from house, plot, country and number: who (p's eight ways and their mixes), how tidy (0 to 1), how much money, how old the garden; neighbours differ, one street has its own spread. One slider for the whole place: Tidy · Usual · Messy, one for how much stands there.
+2. **The garden is laid out** from its real outline: terrace at the back door, path to the gate, lawn, beds along the fence, shed in a far corner or at the side, drive and garage at the street. No garden in the shape of another one beside it.
+3. **Sheds and garages:** where the map or a register has one, that one, with its true outline and turned as it is; else by share. Garages at a drive that leads to a street.
+4. **Things by p's rules** (next to what, how far, how turned): bikes lean on something, toys lie where children were, chairs stand round their table, worn grass under a swing. Things may touch, never stand in each other, never block door, gate or path; round things roll to the low side.
+5. **Quays and yards** (`yard_life.py`) the same way by kind of work: rows with aisles a forklift can drive, heaps against walls, a place where things have been forgotten; swept ways and the crane's rails stay free.
+6. It hands over plain data (thing by 1015c's and d's names, place, turn, size, wear, number, why, `sure` or `guess`); a name that is not there yet gets the nearest one and stands on the list "wanted".
+7. Same number, same garden; what the user moved or deleted stays so when the place is made again. 1,000 gardens in under 5 s.
+**An independent tester** with 0863a's nasty maps and plots of 20 m² to 5,000 m². **A drawn sheet from above** (lines, no Blender): 40 gardens of one street, and three yards: a person must be able to say who lives where.
+When it is done: report, "READY FOR THE LEAD: 1015e".
+
+## Design (1015e)
+
+- One caller per plot. `core/garden_life.py` owns the shared footprint checks, deterministic household, garden and handover. `core/garden_life_rules.json` holds the editable guesses. `core/yard_life.py` lays out working yards. No saved fields or Blender changes.
+- The builder owns those files, the sheet, API note and garden and yard tests. The independent tester owns only `tests/test_life_break.py`, checking nasty maps and plots from 20 to 5,000 m² against the public contract in [LIFE-API](1015/LIFE-API.md).
