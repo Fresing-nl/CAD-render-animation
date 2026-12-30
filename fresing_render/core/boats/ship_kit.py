@@ -44,7 +44,7 @@ def side(name, mat, outline, y0, y1, node="body"):
 
 
 def guard(path, h=1.1) -> list:
-    """A rail along a path: units of two metres, the last ones overlapping where the length does not go up in them."""
+    """A rail along a path: units of two metres, the last one overlapping where the length does not go up in them."""
     if light():
         return []
     P, two, one = E(path, float), [], []
@@ -56,6 +56,8 @@ def guard(path, h=1.1) -> list:
         n = max(1, math.ceil(L / w - .02))
         t = np.minimum(np.arange(n) * w + w / 2, L - w / 2) / L
         Q = a + (b - a) * t[:, None]
+        if n > 1 and n * w > L + .02:                                  # the overlapping one 5 mm aside: two pipes in exactly one place come out striped in the sun
+            Q[-1] += E([-(b - a)[1] / L, (b - a)[0] / L, -.8]) * .005
         (two if w == PANEL else one).extend((*q, math.atan2(b[1] - a[1], b[0] - a[0])) for q in Q)
     return [("rail", {"long": w, "high": h}, got) for w, got in ((PANEL, two), (1.0, one)) if got]
 

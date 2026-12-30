@@ -18,7 +18,7 @@ from ..model import Model
 from ..ship_form import RHO, closed, painted
 from ..ship_forms import Floats, Pontoons, weigh
 from ..ship_frame import Field, Hull, Number, Option, form
-from . import semi_dress as D
+from . import offshore_crane as O, semi_dress as D
 from .heavy_gear import _laid, drum_winch
 from .heavy_hull import _box2, _name, anchor, decal, thruster_sign, word
 from .hulls import _free, _guards
@@ -196,6 +196,11 @@ def _bays(f, M, parts, many):
                 continue
             many += K.door((x - wide / 2 + 1.0, y + s * .02, z + .03), s * math.pi / 2)
             parts += [PL.slab("BAY LAMP", "tube_light", x - .7, x + .7, *sorted((y + s * 1.9, y + s * 2.1)), z + h - .12, z + h + .02, 0), PL.slab("BAY EDGE", "upper", x - wide / 2 - .16, x + wide / 2 + .16, *sorted((s * (w - .02), s * (w + .07))), z - .16, z - .02, .01)]
+            for d in () if PL.plain() else (-2.6, -1.3, 1.3, 2.6):                           # the deck's own frames show under its ceiling, each with a knee at the back wall
+                if abs(d) < wide / 2 - .3:
+                    parts.append(PL.slab("BAY WEB", "upper", x + d - .02, x + d + .02, *sorted((y - s * .01, s * (w - .35))), z + h - .30, z + h + .02, 0))
+                    parts.append(PL.slab("BAY WEB", "upper", x + d - .11, x + d + .11, *sorted((y - s * .01, s * (w - .35))), z + h - .33, z + h - .30, 0))
+                    parts.append(O._beam("BAY KNEE", (x + d, y - s * .02, z + h - .95), (x + d, y + s * .62, z + h - .31), .10, .03, "body", "upper", (0, 0, 1.0)))
             wall, b = s * math.pi / 2, y + s * .02                     # what hangs on its back wall and stands in the corners
             many += [("hung_hose", {"tone": "red" if what == "fans" else "yellow"}, [(x - wide / 2 + 2.1, b, z + 1.75, wall)]), ("sign_boards", {}, [(x + wide / 2 - 1.2, b, z + 1.5, wall)])]
             if what == "store":
@@ -465,7 +470,7 @@ def _names(f, v, tree, parts):
         for x, room in _named(f):
             parts += _name(v.name, [(h * k, F.on_side(tree, x, top - 1.0 - h * k, s)) for k in (1, .8, .6, .45, .32) if word(v.name, h * k)[1] < room][:1], word)
     for h_, text, up in ((2.4, v.name, 2.9), (1.2, v.port, 4.6)):
-        q = h_ * min(1.25, n.thick / 9)
+        q = min(2.05, h_ * min(1.25, n.thick / 9))
         parts += _name(text, [(q * k, F.on_stern(tree, 0, top - up * min(1.25, n.thick / 9) - .4)) for k in (1, .8, .6)], word)
     for x in (f.xs[0], f.xs[-1]):                                      # thrusters under here: the sign over the paint line
         for s in (-1, 1):

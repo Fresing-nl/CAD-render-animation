@@ -74,6 +74,14 @@ def _gallery(x0, x1, y, s, z, d, parts, many, way="x"):
     line = lambda name, mat, r, h, t, n: PL.tube(name, mat, [(*a(x0 + .15, r), z - h), (*a(x1 - .15, r), z - h)], t, n, caps=False)      # noqa: E731
     parts += [line("GALLERY PIPE", "steel", d - .28, .275, .07, 8), line("GALLERY PIPE", "red", d - .46, .255, .05, 7)]                  # under it, on the brackets: two pipes and a tray with cables
     parts += [O._beam("CABLE TRAY", (*a(x0 + .15, .42), z - .60), (*a(x1 - .15, .42), z - .60), .05, .24, "body", "steel", (0, 0, 1.0))]
+    flat = lambda name, mat, p0, p1, r0, r1, z0, z1: PL.slab(name, mat, *(sorted((p0, p1)) if way == "x" else sorted((y + s * r0, y + s * r1))), *(sorted((y + s * r0, y + s * r1)) if way == "x" else sorted((p0, p1))), z0, z1, 0)      # noqa: E731
+    parts.append(flat("GALLERY EDGE", "upper", x0 + .02, x1 - .02, d + .005, d + .035, z - .30, z - .015))
+    if x1 - x0 < 14:
+        return
+    for e in (x0 + .25, x1 - .25 - 3 * 1.45):                          # screens against the wind and the salt at both ends of a long one, inside the rail
+        parts.append(flat("WIND SCREEN", "clear", e, e + 3 * 1.45, d - .17, d - .155, z + .16, z + 1.98))
+        parts += [flat("WIND SCREEN POST", "upper", e + i * 1.45 - .03, e + i * 1.45 + .03, d - .20, d - .13, z, z + 2.04) for i in range(4)]
+        parts += [flat("WIND SCREEN POST", "upper", e, e + 3 * 1.45, d - .19, d - .14, h, h + .05) for h in (z + .13, z + 1.98)]
 
 
 def _entrance(x, y, parts, many):
@@ -521,7 +529,7 @@ def _row_rooms(v):
     a = v.boats * _step(v) / 2
     if v.way == "slides":
         out = 1.45 + 1.10 * v.long * math.cos(LEAN)
-        return ((-a - .3, a + .3, .9, out + .5, 0, 3.2 + v.long * math.sin(LEAN) + 2.4), (-a, a, 1.2, out, -2.05, 0))
+        return ((-a - .3, a + .3, .9, out + .5, 0, 3.2 + v.long * math.sin(LEAN) + 2.4), (-a - .1, a + .1, 1.0, out + .1, -2.05, 0))
     return ((-a - .3, a + .3, .9, BOAT + 1.75, 0, 7.3), (-a, a, 1.2, BOAT - 1.4, -2.05, 0))
 
 

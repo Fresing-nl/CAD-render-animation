@@ -119,7 +119,7 @@ def _post_crane(v):
 def _post_rooms(v):
     p = post(v)
     k = p.k
-    out = [(-2.0 * p.r, 2.0 * p.r, -2.0 * p.r, 2.0 * p.r, 0, p.H), (-4.6 * k, 4.6 * k, -4.6 * k, 4.6 * k, p.H, p.top[2] + 1.9 * k)]
+    out = [(-2.0 * p.r, 2.0 * p.r, -2.0 * p.r, 2.0 * p.r, 0, p.H), (-4.6 * k, 4.6 * k, -4.6 * k, 4.6 * k, p.H, p.top[2] + 2.6 * k)]
     if v.tower == "yes" or p.lies:
         w = p.w(.72) / 2 + .5 * k
         out += [(p.foot - .95 * k, p.foot + .95 * k, -.95 * k, .95 * k, 0, p.pin[2]), (p.foot - .3 * k, p.foot + .3 * k, -w, w, p.pin[2] - 2.4 * k, p.pin[2] + .9 * k)]
@@ -133,7 +133,7 @@ def _post_rooms(v):
     return tuple(tuple(float(e) for e in q) for q in out)
 
 
-POST = Thing("post_crane", "Lattice deck crane on a post", _post_crane, where="crane", asks=("heads",), most=3, near="fore", ships=(60, 260), over=True, weight=0, fine=1.0, normal=2.0, far="crane", size=lambda v: (4.0 * post(v).r, 4.0 * post(v).r, post(v).top[2] + 1.9 * post(v).k), rooms=_post_rooms, mass=lambda v: .9 * v.lift + 1.1 * v.reach + 4 * v.high,
+POST = Thing("post_crane", "Lattice deck crane on a post", _post_crane, where="crane", asks=("heads",), most=3, near="fore", ships=(60, 260), over=True, weight=0, fine=1.0, normal=2.0, far="crane", size=lambda v: (4.0 * post(v).r, 4.0 * post(v).r, post(v).top[2] + 2.6 * post(v).k), rooms=_post_rooms, mass=lambda v: .9 * v.lift + 1.1 * v.reach + 4 * v.high,
              high=lambda v: .9 * v.high, fields=(Field("stand", "Stands", (Option("port", "Port side"), Option("starboard", "Starboard side")), True, G), Number("x", "From the middle of the ship", -200, 200, .1, "m", True, G), Number("lift", "Lifts", 20, 200, 5, "t", True, G), Number("reach", "Boom", 20, 70, 1, "m", True, G),
                                                  Number("high", "Height of the post", 4, 20, .5, "m", True, G), Number("lifted", "Boom lifted, 0 = in its rest", 0, 80, 1, "°", True, G), Number("turned", "Turned out over the side, when lifted", 0, 180, 5, "°", True, G), Field("tower", "Post the boom rests on", (Option("yes", "Stays on deck"), Option("no", "Only while the boom lies on it")), True, G)),
              auto={"lift": lambda f: 70.0 if f["length"] > 150 else 50.0, "reach": lambda f: float(np.clip(round(.22 * f["length"]), 24, 46)), "high": lambda f: float(np.clip(.055 * f["length"], 10, 11.5)), "lifted": lambda f: 0.0, "turned": lambda f: 0.0})
