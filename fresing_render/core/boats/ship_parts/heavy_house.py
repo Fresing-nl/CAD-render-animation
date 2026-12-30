@@ -68,7 +68,16 @@ def _windows(W, v, k0):
                 shut += [((o + u * s)[0], (o + u * s)[1]) for s in np.arange(L / 2 - 6.6, L / 2 + 6.7, .9)]
             if nn[0] < .5 and L > 3 and ((aft or q == 0 or q in _galleries(v) and v.walks) if tidy else (q < 3 or not aft)):
                 shut.append(tuple((o + u * at)[:2]))
-                W.door(i, at, q * FLOOR + .04)
+                # Above the bare foredeck and aft face there is no gallery.
+                # Recess the landing within the house, with a guard at the open edge.
+                recess = not tidy and q > 0 and (aft or abs(o[1]) > b + .1 or
+                                                   (q > 1 and q not in _galleries(v)))
+                W.door(i, at, q * FLOOR + .04, 1.05 if recess else 0.)
+                if recess and not K.light():
+                    a = o + at * u + E([0, 0, q * FLOOR + .09]) - .06 * nn
+                    for dz in (.55, 1.05):
+                        W.bits.append(PL.tube("LANDING GUARD", "upper",
+                                              [a + g * u + [0, 0, dz] for g in (-.77, .77)], .025, 6))
             big = getattr(v, "panes", "small") == "large"
             W.row(i, z, k0 + 31 * i + 7 * q, shut, (.95, .82) if big else (), S.columns if tidy else S.rows, step=(2.7 if big else 2.5) if not aft else 3.4)
     return hung
@@ -117,7 +126,13 @@ def _boat_decks(v, parts, many, moves, lamps):
         parts += [PL.tube("PILLAR", "upper", [(x, s * (out - .3), 0), (x, s * (out - .3), z - .1)], .09, 6 if K.light() else 14) for x in xs]
         if K.light():
             continue
-        parts += [PL.slab("PILLAR FOOT", "upper", x - .2, x + .2, s * (out - .3) - .2, s * (out - .3) + .2, 0, .03, 0) for x in xs] + [PL.slab("DECK BEAM", "upper", x - .06, x + .06, *sorted((s * b, s * (out - .1))), z - .42, z - .12, .01) for x in xs]
+        parts += [PL.slab("PILLAR FOOT", "upper", x - .2, x + .2, s * (out - .3) - .2, s * (out - .3) + .2, 0, .03, 0) for x in xs]
+        # Leave a service opening in the web over the tray. Keep the flange
+        # and a strip of web above the cable, tying the beam into the wall.
+        for x in xs:
+            for start, end, bottom in ((b, b + .34, z - .26), (b + .34, out - .1, z - .42)):
+                parts.append(PL.slab("DECK BEAM", "upper", x - .06, x + .06,
+                                     *sorted((s * start, s * end)), bottom, z - .12, .01))
         parts += S.stairs(x1 + 1.2, s * (out - .65), 0, z, -1)
         for i in range(3):                                             # rafts, lockers, bottles, a fan
             parts += F.raft((-l + 7.0 + 1.6 * i, s * (out - 1.0), .05), 90, 1.35, .36)
