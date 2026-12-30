@@ -1250,6 +1250,7 @@ def rig(root) -> dict:
         axles.append({"name": "Front" if i == 0 else "Rear" if len(own) == 2 else f"Axle {i + 1}", "steered": a["steered"], "suspension": "SIMPLE", "sides": sides})
         if more:                                                      # a truck put together from modules: its axles, knuckles, dampers
             truck_rig.onto(axles[-1], more[i])
+    _steering_rods(sp, own, axles, uid)
     out = {"format": 1, "name": root.name, "max_steer": math.radians(40), "axles": axles}
     if meta["steer"] and "steer" in uid:
         out["steering_wheel"] = {"parts": [uid["steer"]], "at": list(meta["steer"][0]), "axis": list(meta["steer"][1]), "ratio": 16}
@@ -1260,6 +1261,22 @@ def rig(root) -> dict:
         out["hitch"] = {"at": list(hitch[1]), "part": uid["body"], "kind": HANGS[hitch[0]]}
         _trailer_rig(out, sp, meta, uid)
     return out
+
+
+def _steering_rods(sp, own: list, axles: list, uid: dict) -> None:
+    """A machine's steering (task 0891d): the arm beside each steered wheel (``knuckle_fl`` …) turns with it and does not roll, the rod across the axle and its tie rods go along."""
+    d = SP.design_of(sp)
+    lay = d.frame.layout(sp) if d is not None and d.frame is not None else None
+    rods = getattr(lay, "rods", None) or {}
+    for a, axle in zip(own, axles):
+        for s, w in a["wheels"].items():
+            mark = w.partition("_")[2]                                # wheel_fl -> fl
+            if f"knuckle_{mark}" in uid:
+                axle["sides"][s]["knuckle"] = [uid[f"knuckle_{mark}"]]
+            r = rods.get(mark[:-1])
+            if r and r[s]["tie_rod"] in uid:
+                axle["sides"][s].update(tie_rod=[uid[r[s]["tie_rod"]]], points={k: [float(x) for x in r[s][k]] for k in ("tie_in", "tie_out")})
+                axle["rack"] = {"parts": [uid[r["rack"]]]}
 
 
 def _trailer_rig(out, sp, meta, uid) -> None:

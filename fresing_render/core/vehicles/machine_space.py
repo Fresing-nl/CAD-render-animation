@@ -311,6 +311,7 @@ class Layout:
 
     def wheel_rig(self) -> Rig:
         run, nodes, puts, pushes, self.axles = self.has["run"], [], [], [], []
+        self.rods = {}                                                # the steering of each axle for a machine that drives (``blender/vehicles.rig``)
         f, t, n = self.facts, self.tyre, len(self.rows)
         mid, far = self.way_of()                                      # the machine turns about a point beside this
 
@@ -405,12 +406,16 @@ class Layout:
         half = round(q.end - q.stroke - k.r * 1.3, 3)
         puts = [Put("steer_barrel", {"half": half, "r": k.r, "back": round(q.rod, 4), "drop": round(k.high - k.beam * .8, 4), "ahead": ahead}, on, (x + ahead * q.rod, 0.0, up), "axle"),
                 Put("steer_rod", {"end": round(q.end, 4), "r": r}, own, (x + ahead * q.rod, 0.0, up), "axle")]
+        rods = self.rods[mark] = {"rack": own}
         for s in (1, -1):
             name, piv = f"steer_link_{mark}{'l' if s > 0 else 'r'}", (x + ahead * q.rod, s * q.end, up)
             t = -s * ahead * leans(0.0, 0.0)
             nodes.append(Node(name, f"Tie rod, {front}, {SIDES[s]}", own, piv, "z", link(s)))
+            hub = f"knuckle_{mark}{'l' if s > 0 else 'r'}"               # beside the wheel, not on it: it steers with it and does not roll
+            nodes.append(Node(hub, f"Steering arm, {front}, {SIDES[s]}", on, (x, s * y, z), "z", side(s)))
+            rods["LR"[s < 0]] = {"tie_rod": name, "tie_in": piv, "tie_out": (x + ahead * q.back, s * (y + q.arm), up)}
             puts += [Put("steer_tie", {"long": round(q.long, 4), "r": r}, name, piv, "axle", (1, s), (math.cos(t), -math.sin(t), 0.0, math.sin(t), math.cos(t), 0.0, 0.0, 0.0, 1.0)),
-                     Put("steer_knuckle", {"tall": k.tall, "root": k.root, "ahead": round(ahead * q.back, 4), "over": round(q.arm, 4), "high": k.high, "r": r}, f"wheel_{mark}{'l' if s > 0 else 'r'}", (x, s * y, z), "axle", (1, s))]
+                     Put("steer_knuckle", {"tall": k.tall, "root": k.root, "ahead": round(ahead * q.back, 4), "over": round(q.arm, 4), "high": k.high, "r": r}, hub, (x, s * y, z), "axle", (1, s))]
         return side, Rig([], nodes, puts)
 
     # ------------------------------------------------------------------ small things
