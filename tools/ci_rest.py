@@ -138,7 +138,7 @@ def plan_suite(items: list[dict], times: dict | None = None) -> list[dict]:
     cap = REST_MIN * ci_layout.DUO_SPEEDUP
     bins = [(1, b) for b in ci_layout.pack(lone, REST_MIN)]
     two = ci_layout.pack(rest, cap, floor_jobs=max(1, 2 - len(bins)))
-    while len(two) < len(rest) and any(ci_layout._pytest_minutes([m for _, m in b], ci_layout.DUO_WORKERS) > REST_MIN + 0.5 for b in two):
+    while any(len(b) > 1 and ci_layout._pytest_minutes([m for _, m in b], ci_layout.DUO_WORKERS) > REST_MIN + 0.5 for b in two):
         two = ci_layout.pack(rest, cap, floor_jobs=len(two) + 1)      # each of the two at a time must fit, not only the sum
     bins += [(ci_layout.DUO_WORKERS, b) for b in two]
     out = []
@@ -156,8 +156,8 @@ def plan_suite(items: list[dict], times: dict | None = None) -> list[dict]:
 
 
 def plan_real(items: list[dict], lt: dict | None = None) -> list[dict]:
-    """The new pieces of the real app: a test alone in its piece when it had begun, else packed; what is left of a piece
-    of the PC check or the test tour in two halves."""
+    """The new pieces of the real app: a test alone in its piece when it had begun, else packed; what is left of the PC
+    check, its Heavy part and the test tour put together and packed again, each at least two pieces."""
     import ci_layout
     lt = ci_layout.load() if lt is None else lt
     ra, lin = lt.get("real_app", {}), lt.get("pcc_linux", {})
@@ -169,21 +169,39 @@ def plan_real(items: list[dict], lt: dict | None = None) -> list[dict]:
     req = ci_layout.requires()
     orders = {"full": ci_layout.lines("F"), "heavy": ci_layout.lines("H")}
     stops = dict(ci_layout.tour_stops())
+    left: dict[str, list] = {}
     for it in (i for i in items if i.get("ids")):
-        kind, ids = it["pcc"], it["ids"]
-        work = [(i, float(lin.get(i, ci_layout.LINE_DEFAULT)) / 60) for i in ids]
-        for b in ci_layout.pack(work, max(REST_MIN, 0.5), floor_jobs=2):
-            order = orders.get(kind) or list(stops)
-            mine = [i for i in order if i in {x for x, _ in b}] or [x for x, _ in b]
+        left.setdefault(it["pcc"], []).extend(i for i in it["ids"] if i not in left.get(it["pcc"], ()))
+    line = lambda i: float(lin.get(i, ci_layout.LINE_DEFAULT)) / 60  # noqa: E731
+    parts = []                                        # (minutes, the piece's words for ci_real_app.py)
+    for kind, ids in left.items():
+        order = orders.get(kind) or list(stops)
+        ids = [i for i in order if i in ids] + [i for i in ids if i not in order]
+        work, of = [(i, line(i)) for i in ids], {i: [i] for i in ids}
+        if kind == "tour":                            # a set's stops share its project: together, a long set in parts
+            build = line("tour.build") / max(1, len(set(stops.values())))
+            work, of = [], {}
+            for name in dict.fromkeys(stops.get(i, "") for i in ids):
+                own = [(i, line(i)) for i in ids if stops.get(i, "") == name]
+                apart = tuple(p for p in ci_layout.TOUR_APART if {*p} <= {i for i, _ in own})
+                for k, b in enumerate(ci_layout.pack(own, REST_MIN / 2, apart=apart)):
+                    of[f"{name}#{k}"] = [i for i, _ in b]
+                    work.append((f"{name}#{k}", sum(m for _, m in b) + build))
+        where = {i: name for name, own in of.items() for i in own}
+        apart = tuple((where[a], where[b]) for a, b in ci_layout.TOUR_APART if a in where and b in where) if kind == "tour" else ()
+        for b in ci_layout.pack(work, REST_MIN, apart=apart, floor_jobs=2 if sum(m for _, m in work) > REST_MIN / 2 else 1):
+            mine = [i for i in ids if i in {x for name, _ in b for x in of[name]}]
             p = {"pcc": kind, "ids": mine, "with": ["tour.build"] if kind == "tour" else ci_layout.with_requires(mine, order, req)}
             if kind == "tour":
                 p["sets"] = sorted({stops[i] for i in mine if i in stops})
-            bins.append(([], [p]))
+            parts.append((sum(m for _, m in b) + sum(line(i) for i in p["with"] if kind != "tour") + ci_layout.PCC_START, p))
+    few = ci_layout.pack([(str(n), m) for n, (m, _) in enumerate(parts)], REST_MIN + 1, floor_jobs=min(len(parts), max(1, 2 - len(bins))))
+    minutes_of = {id(p): m for m, p in parts}
+    bins += [([], [parts[int(n)][1] for n, _ in b]) for b in few]
     out = []
     for n, (tests, pcs) in enumerate(bins, 1):
         import ci_real_app
-        minutes = round(sum(mins(k) for k in tests) + sum(
-            sum(float(lin.get(i, ci_layout.LINE_DEFAULT)) / 60 for i in p["ids"] + p["with"]) + ci_layout.PCC_START for p in pcs), 1)
+        minutes = round(sum(mins(k) for k in tests) + sum(minutes_of[id(p)] for p in pcs), 1)
         own = max((ci_real_app.LONG_MIN.get(k, 0) for k in tests), default=0)
         out.append({"tests": ",".join(tests), "pcc": json.dumps(pcs) if pcs else "", "minutes": minutes, "round": "2",
                     "what": ", ".join([f"{p['pcc']} ({len(p['ids'])} lines)" for p in pcs] + tests)[:200], "name": f"rest{n}",

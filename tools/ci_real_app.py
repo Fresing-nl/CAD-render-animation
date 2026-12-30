@@ -516,8 +516,8 @@ def main(argv=None) -> int:
                 os.remove(cf)
         minutes = args.timeout_min if piece else max(args.timeout_min, LONG_MIN.get(key, 0))
         reach.before(env, part)
-        if clock.on and clock.round == 2:
-            minutes = 60                                       # in a new piece: all of its time, on any machine
+        if clock.on and (piece or clock.round == 2):
+            minutes = 60                                       # the job's clock ends it: all of the time there is, on any machine
         box = min(minutes * 60, max(5.0, clock.left()))        # its own limit, or the piece's stop when that comes first
         cancel = os.path.join(folder, "history", "cancel.flag")
         soft = {"ask": (max(1.0, box - ci_rest.SOFT_MIN * 60), lambda f=cancel: open(f, "w").close())} \

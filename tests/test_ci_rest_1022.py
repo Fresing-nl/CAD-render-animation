@@ -230,9 +230,32 @@ def test_the_rest_of_the_real_app():
     pcs = [p for g in got for p in json.loads(g["pcc"] or "[]")]
     assert sorted(i for p in pcs if p["pcc"] == "full" for i in p["ids"]) == sorted({*full[:7], needy})
     assert sorted(i for p in pcs if p["pcc"] == "tour" for i in p["ids"]) == sorted(stops)
-    assert sum(p["pcc"] == "full" for p in pcs) == 2 and all(p["sets"] and p["with"] == ["tour.build"] for p in pcs if p["pcc"] == "tour")
+    assert len(got) >= 3 and all(p["sets"] and p["with"] == ["tour.build"] for p in pcs if p["pcc"] == "tour")
     assert all(set(req[needy]) <= set(p["ids"] + p["with"]) for p in pcs if needy in p["ids"])
     assert len({g["name"] for g in got}) == len(got)
+
+
+def test_what_many_pieces_left_is_put_together_again():
+    """The first run on GitHub made 32 new pieces of 12: every piece's left-over lines were two more, and one long file
+    among short ones gave each of them a piece of its own."""
+    full, stops = ci_layout.lines("F"), [i for i, _ in ci_layout.tour_stops()]
+    items = [{"pcc": "full", "ids": full[k: k + 3]} for k in range(0, 24, 3)] + [
+        {"pcc": "tour", "ids": stops[k: k + 2]} for k in range(0, 16, 2)] + [{"pcc": "tour", "ids": stops[:2]}]
+    lt = {"real_app": {}, "pcc_linux": {i: 10.0 for i in full + stops}}
+    got = ci_rest.plan_real(items, lt)
+    assert 2 <= len(got) <= 4 and all(g["minutes"] <= ci_rest.REST_MIN + 1.5 for g in got)
+    done = [i for g in got for p in json.loads(g["pcc"]) for i in p["ids"]]
+    assert sorted(done) == sorted(full[:24] + stops[:16])
+    t = {f"tests/test_x{n}.py": 20.0 for n in range(10)} | {"tests/test_long.py": 355.0}
+    got = ci_rest.plan_suite([item(f) for f in t], t)
+    assert len(got) == 2 and sorted(" ".join(g["files"] for g in got).split()) == sorted(t)
+
+
+def test_a_piece_of_the_pc_check_has_all_the_time_of_its_job(monkeypatch, tmp_path, capsys):
+    """The first run on GitHub: a test's own 10 minutes ended pieces that had 5 more."""
+    rows = "".join(f"[ OK ] {i} 200.0 s\n" for i in PIECE["ids"])
+    code, log, left = a_real_piece(monkeypatch, tmp_path, capsys, {"a.one": (800.0, "RESULT 4/4\n", rows)}, pcc=[PIECE])
+    assert code == 0 and left is None and ": PASS" in log
 
 
 def test_only_the_newest_attempt_of_a_piece_counts():
