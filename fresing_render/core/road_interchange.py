@@ -522,14 +522,15 @@ def fit_lift(t: T.Terrain, iv: Interchange) -> float:
         return LIFT[iv.level]
     if iv.form in ALONE:
         return 1.0
-    x = np.arange(-400.0, 401.0, 10.0)
+    x = np.arange(-700.0, 701.0, 10.0)                       # (about as far as ``fit_plane`` looks: the two must agree)
+    short = 350.0 if iv.form in SIDE_ROAD else 700.0
     wide = (D.lanes_edge(iv.lanes) + D.HARD, iv.half2 if iv.form in SIDE_ROAD else D.lanes_edge(iv.lanes2) + D.HARD)
     P, g, m = [], [], []
-    for a in (iv.turn, iv.turn + iv.angle):
+    for a, far in ((iv.turn, 700.0), (iv.turn + iv.angle, short)):
         u = np.array([math.cos(math.radians(a)), math.sin(math.radians(a))])
         p = np.array(iv.at) + x[:, None] * u
         P.append(p)
-        m.append((p[:, 0] >= t.rect[0]) & (p[:, 0] <= t.rect[2]) & (p[:, 1] >= t.rect[1]) & (p[:, 1] <= t.rect[3]))
+        m.append((np.abs(x) <= far) & (p[:, 0] >= t.rect[0]) & (p[:, 0] <= t.rect[2]) & (p[:, 1] >= t.rect[1]) & (p[:, 1] <= t.rect[3]))
         g.append(_ground(t, iv, p))
     P, g, m, x2 = np.vstack(P), np.concatenate(g), np.concatenate(m), np.tile(np.abs(x), 2)
     far = m & (x2 > 150.0)
