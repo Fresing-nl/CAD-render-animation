@@ -23,7 +23,7 @@ Its other findings went to tasks that were waiting for the same files: **1 and 2
 
 # 0958 – Truck bodies: hatch, posts and lamps (the second AI builds)
 
-**Branch:** `task/0958-body-lamps-and-hatches`. **Files:** `core/vehicles/bodies/_inside.py`, `_places.py`, `core/vehicles/kit.py` (only the thinning); their tests; `changes/0958.md`. Starts from `main` with 0893d on it, which draws these bodies again: **repeat first, some may be gone.**
+**Branch:** `task/0958-body-lamps-and-hatches`. **Files:** `core/vehicles/bodies/_inside.py`, `_places.py`, `core/vehicles/kit.py` (only the thinning); their tests; `changes/0958.md`. Starts from `main` with 0893d on it (not there yet: merge its green branch `claude/keen-gauss-cwfjim` in first), which draws these bodies again: **repeat first, some may be gone.**
 **7 •, 8 •:** a lamp makes way for a hatch and for a post, or the post for the lamp, by the smallest step; no room: it is said. **9 •:** 16 doors keep the middle distance within its limit without a door losing its shape close by.
 **Done when** also: 300 random bodies with doors, hatches, lamps and lifts: no two solids meet, every distance within its limit.
 
@@ -43,3 +43,18 @@ Not again: what stands in `tasks/0933`, `0942`, `0950`, `0954`. **Done when**, f
 ---
 
 ## Reports
+
+### 0957 – Parts library
+
+Repeated all four on `main` at `2da20828e`. Each new regression test failed before its fix.
+
+- **5.** In the crane foot M16 became M24, washers became a tapped hole, and four M30 bolts passed without warning. The hand now keeps the choices you make. The smallest hole decides clearance. The preview and placement message give both sizes, placement still works and the lesson refuses M30 in 26 mm holes. M16 and automatic M24 pass.
+- **6.** The 40 mm star measured 32.41 mm. All six were about 81% of their size. Scaled the rounded outline uniformly. Also put the ball mesh’s widest ring at the equator and measured lever length to the outside of the tip. Six star diameters, six ball diameters and four lever lengths now match.
+- **10.** Without Enter, one click gave an 800 × 800 mm bend that passed both checks. The lesson now gives Enter before L and both lengths. The three clicks give 2000 × 1000 mm. The lesson and tour reject either wrong length.
+- **11.** `RHS` turned the tube, `L 100` started a line and `right` turned the twist lock. When an example starts with the shortcut letter the hand waits for more text. Enter, a click or a pause confirms the letter alone. All 160 examples from the guide went through the hand key by key without a turn or a change of placement mode. The table now includes the hole pattern and motor shaft.
+
+**Local checks** on Linux with Blender 5.2.3 as a Python module. 562 parts tests, 280 controls and library checks, 11 lesson and tour tests and 24 guide tests passed. The guide built. Its browser check used Playwright over localhost because Chromium blocked local file URLs. The `structure.parts` PC check passed, including save, reopen and CPU render. Local precheck passed using main for the version comparison.
+
+**Open for the lead.** One branch push with `[full run]`. The GitHub Actions result needs checking. This workspace allows Git over HTTPS only for the selected repositories and has no callable Actions tool. No Windows, GPU or standalone Blender 5.2.3 UI run here. No queue.
+
+GPT-6, default effort, adequate for the four fixes. No subagents.

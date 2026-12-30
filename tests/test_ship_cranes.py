@@ -44,7 +44,7 @@ def touched(m, root, lift, turns) -> dict:
             v = p.V if p.node == root else (p.V - boom.at) @ about(boom.axis, lift).T + boom.at
             v = (v - first.at) @ about(first.axis, a).T + first.at
             for _i, j in BVHTree.FromPolygons(v.tolist(), p.T.tolist()).overlap(tree):
-                if not str(names[j]).startswith(("CRANE RING", "CRANE FLANGE", "CRANE PEDESTAL")):          # (its own ring it turns on)
+                if not str(names[j]).startswith(("CRANE RING", "CRANE FLANGE", "CRANE PEDESTAL", "CRANE POST")):          # (its own ring it turns on)
                     got.setdefault((p.name, str(names[j])), set()).add(round(float(a)))
     return got
 

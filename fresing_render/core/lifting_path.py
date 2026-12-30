@@ -32,10 +32,13 @@ RANK = {lifting.OK: 0, lifting.NOT_CHECKED: 1, lifting.AMBER: 2, lifting.RED: 3}
 BACK_RESERVE = 0.15        # share of the base the unloaded crane's CoG keeps inside it (lifting_model.charts, the makers)
 JACK_TOL = 0.02            # share of a jack's run: a jack this close to its down end counts as down
 BEAM_TOL = 0.001           # m: beams this close to the chart's spread count as out to it
-ORDER = ("C1", "C10", "SETUP", "C5", "C6", "BACK", "CLR", "C2", "C3", "C4")
+ORDER = ("C1", "C10", "SETUP", "C5", "C6", "BACK", "CLR", "C2", "C3", "C4", "C11", "C12", "C13", "C14", "C15", "C16")
 TITLES = {"C1": "Crane use", "C10": "Line pull", "SETUP": "Set-up", "C5": "Outriggers", "C6": "Tracks",
           "BACK": "Back stability", "CLR": "Clearance", "C2": "Sling legs", "C3": "Sling legs",
-          "C4": "Shackles, gear"}
+          "C4": "Shackles, gear",
+          # task 0858e: a crane that stands on a vessel (``lifting_ship_path``)
+          "C11": "Chart at sea", "C12": "Rope lean", "C13": "Winch speed", "C14": "Left at the hook",
+          "C15": "Peak weight", "C16": "Load's swing"}
 
 
 def _pct(u) -> str:
@@ -429,7 +432,8 @@ class Checks:
         lim = self.plan.limits
         if r.details.get("why"):                            # task 0833e: no rope in this lift, or another than the file's
             return grey("C10", r.details["why"])
-        row = Row("C10", TITLES["C10"], r.status, r.use, amber_at=lim.crane)
+        row = Row("C10", TITLES["C10"], r.status, r.use, amber_at=lim.crane,
+                  measure=r.value)                          # task 0962: without a maximum the largest pull is the worst
         row.value = _t(r.value)
         falls = int(r.inputs.get("falls", 1))
         if r.limit is None:
@@ -553,16 +557,20 @@ class Checks:
             row = Row(cid, TITLES.get(cid, chk.get("title", cid)), worst.get("status") or lifting.NOT_CHECKED,
                       worst.get("use"), amber_at=p.limits.rigging)
             row.value = _pct(worst["use"]) if worst.get("use") is not None else ""
-            row.limit = "WLL"
+            rating = worst.get("of") == "rating"        # task 0930b: the whole set against its own rating
+            of = "rating" if rating else "WLL"
+            row.limit = of
+            if p.rig_stale and row.status == lifting.OK:    # task 0930b: green only for what hangs there now
+                row.status = lifting.NOT_CHECKED
             what = worst.get("title") or chk.get("title", cid)
             why = leg_reason(worst, p.rig_legs)
             if worst.get("use") is not None and worst.get("side"):     # task 0833b: "Shackle A, pulled 42° sideways: …"
                 row.words = (f"{str(what).removesuffix(' WLL')}, {worst['side']} of its WLL – {_pct(worst['use'])} used, "
                              f"{_limit_words(row.status, p.limits.rigging)}.")
             elif worst.get("use") is not None and why:
-                row.words = f"{what}: {_pct(worst['use'])} of its WLL – {COLOUR[row.status]}: {why}."
+                row.words = f"{what}: {_pct(worst['use'])} of its {of} – {COLOUR[row.status]}: {why}."
             elif worst.get("use") is not None:
-                row.words = (f"{what}: {_pct(worst['use'])} of its WLL – "
+                row.words = (f"{what}: {_pct(worst['use'])} of its {of} – "
                              f"{_limit_words(row.status, p.limits.rigging)}.")
             else:
                 row.words = f"{what}: {(worst.get('message') or worst.get('words') or '').rstrip('.')}."
@@ -578,7 +586,10 @@ def leg_reason(worst: dict, legs) -> str:
     """Task 0691 (0664 row 8): why a sling leg's row is red when its use is not over 100 % – the leg hangs more than
     60° from vertical ("the leg is 66° from vertical, above 60° it is not rated"); '' when its use says it or no leg
     is that steep. ``worst``: the row's worst item (its title "Sling leg B WLL" names the leg); ``legs``: the hang's
-    legs (``name``, ``angle``)."""
+    legs (``name``, ``angle``). Task 0930b: what the hang itself wrote down as the reason (``why``: a slack sling, an end that
+    does not go through its hole) comes first, for an amber row too."""
+    if worst.get("why"):
+        return str(worst["why"]).rstrip(".")
     if worst.get("status") != lifting.RED:
         return ""
     use = worst.get("use")

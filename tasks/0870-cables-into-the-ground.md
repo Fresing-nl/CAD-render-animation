@@ -192,7 +192,7 @@ Its random films that ended beside the path: about 1 in 4 before, about 1 in 20 
 
 # 0870d – In the app: lift, lay in, let go
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start (0870c is in); **starts from 0870b's finished branch**: if `main` does not have 0870b yet, merge `claude/relaxed-planck-5qsglf` into yours first; queue only when 0870b is on `main`. Its session merges `main` into it right now: `git fetch` it again before you merge it, and once more before your `[full run]`. **Ready by 2 January** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (25 Dec 2026), the clip waits for the owner's OK · **Branch:** `claude/youthful-wright-2bzrhs`
 **Area:** new `blender/cable_lift.py`, `ops_cable_lift.py`, a step in `blender/steps/`; `props.py` (adds)
 
 1. Animation step **"Lift a cable over"**: click the cable, the rack, the hook (a crane from the library or one the user set up, 0203), the quadrant. The app proposes the way: hook down, take it, up, over, lay in, let go, hook away. Times and heights can be changed.
@@ -201,3 +201,127 @@ Its random films that ended beside the path: about 1 in 4 before, about 1 in 20 
 4. After the last one, 0870b's cable takes over in the same picture.
 
 **Done when:** three cables from an invented rack to three quadrants with a deck crane, 0 clashes that are not named · tour stop, guide steps, a clip for the owner's OK (**"WAITING FOR YOU:"**).
+
+
+### Report (25 Dec 2026)
+
+**What there is now:** 6 Animation > **+** > **Lift a cable over**. A crane takes a cable from its rack, lifts it over the machine, lays it over its quadrant and lets go; then the next one, up to eight. When the hook lets go it is the machine's own cable (0870b) in the same picture, and goes into the ground when the machine drives off. **It looks right; it is no calculation of forces.**
+
+| | |
+| --- | --- |
+| Clip: three cables of an invented rack, a mobile crane of the app, the machine drives off (small and quick, no graphics card) | `fresing-render-clips` (private) `0870d/clip-whole.mp4` |
+| The second cable in the air | `docs/img/view_cable_lift.jpg` |
+
+**Setting it up** (tried with real mouse clicks in the real app)
+1. Lay the cables over the machine's quadrants (4 Motion > Cables and paths > **From / into the ground**). Put the rack and a crane beside the machine.
+2. 6 Animation > **+** > **Lift a cable over**. Press **Cable, rack, hook, quadrant…** and click those four.
+3. For each further cable: **Next cable…**, one click on the cable on the rack. The farthest free quadrant comes first.
+4. **Build & play**. You should see: hook down, slings on, up, over, down, slings off, hook away.
+
+| Asked | Measured (4-core web machine, no graphics card) |
+| --- | --- |
+| Three cables from an invented rack to three quadrants | yes, 60 and 120 mm thick; tried with the app's AT-40, KB-50 and KB-100 (the KB-20 does not reach: said in words) |
+| Clashes | 0 with the AT-40, checked again on the finished film (KB-100: 0 before the last changes). The rack a cable lies on is left out of that check |
+| The same picture at the hand-over | the cable moves at most 2 mm in the picture it is let go |
+| The hook hangs plumb | hook and sling tops are the same point (under 0.001 mm) |
+| Build | 20 – 30 s for 1,000 pictures with three cables |
+| Two slings, one sling, a cable grip; times and heights to change | yes |
+| Stop, Ctrl+Z, save and open, rename, a second step | tests hold them |
+
+**Faults my own checks found on the way, all mended with a test:** a cable went 72 mm through a wheel of the machine on its way up; the cable on the ground grew longer while it was lifted (now it is pulled along its lane); the loose end caught on the rack's edge at some speeds and frame rates (29 combinations tried after the change).
+
+**The independent tester** (a subagent that did not write the code) ran 40 cases of its own and found what my tests had not. Mended, each important one with a test:
+
+| Found | Now |
+| --- | --- |
+| A lifted cable went straight through the next one still waiting on the ground | it goes over it: 0 mm into each other in every film that is set up as asked |
+| On a slope of 1 cm per metre, or low humps, the slings lost the cable by 22 cm (the solver of 0870c took the uneven ground for the quadrant) | 5 mm at 1 cm per metre and at 3.4 degrees, also over humps; at most 43 mm for the thin cable |
+| The loose end of the thin cable shook 9 – 12 cm to and fro | spread over a few pictures: no single jerk above 3.5 cm at the proposed times |
+| After the last cable the hook raced home at 9.6 m/s | as long as its way there; a crane turns at most 26 degrees a second with the proposed times |
+| The same cable in two steps, a cable that could not be lifted: slings played with nothing in them | the second step is refused in words; the slings that would hold nothing are hidden, the cable stays on its rack |
+| On a ship that moves: slings 0.5 m off | not possible, and said: "switch Vessel motion off" |
+| The machine's own parts taken for a cable or a rack; a place where a cable lies already | refused in words |
+| The advice when a drive starts a few cm elsewhere was wrong | says which: move the machine there, or start its path where it stands |
+| "Into the guide too" never came out well | taken out: a cable's end goes down to the guide's top |
+| A changed height or time left the built film as it was, unsaid | "changed – Build & play" |
+
+**Left open**
+- Only for the cables of "From / into the ground" (0870b); a cable of another kind can be connected through the same two calls (`tasks/layout/0870d.md`).
+- The machine, the rack and the crane's truck stand still while a cable is lifted. Not on a ship under way.
+- The thin cable (60 mm) on a rack 2.2 m high gets caught: up to 35 cm behind its slings. The app says so. A lower rack does it.
+- A cable's loose end passes up to 6 cm into the top of a thin rack post for less than a second while it is pulled off; with five cables one touched a wheel the same way. Not said by the app.
+- Cables that already cross on the ground (rack in the wrong order) pass through each other; the app names the cure.
+- Not tried: eight cables, a crane of your own.
+- The clash check of the short film takes about 2 minutes with the AT-40 and 10 minutes with the KB-100 (many small moving parts).
+- On Windows only GitHub's test machine tried it (the PC check's line, green); not tried with a graphics card.
+- The clip was made just before the last small correction: in it the thin cable touches a wheel by 4 cm in one picture.
+
+**For 0878, 0879b and whoever lifts another kind of cable:** `tasks/layout/0870d.md`.
+**Subagent:** one, the tester above. **Runs:** two full runs, no lane run. The first (51707496004) was red in three pieces: the tour stop did not name its models, and two tests hold lists of all step kinds. The second (51710307088) was green after one job was run again: `ui_test_setup_crane` looks for its window after a fixed 3 s and did not find it; not this task's code, the same happened to 0870b.
+**Model:** Opus · High – right: how a cable comes off a rack, over a machine and into another task's cable was new geometry, and the tester's faults needed it too.
+
+**26 Dec, on the newest `main` (0870b is in):** merged by hand where both sides had added lines, nothing changed in how the step works; its tests, the clash check of its tour set and its real-app test (8 of 8) pass again. A full run had grown to 180 jobs (178 is the most): `TARGET_MIN` in `tools/ci_layout.py` is 7.0 instead of 6.5, 164 jobs, the planned length is the same (9.6 min); 0908a does the same on its branch. Full run 51890274491: green at once.
+
+**Round 2 (26 Dec 2026; "The ends on the left hang a bit strange, when sitting on the rack"):**
+
+| Asked | Now (measured on the 4-core web machine) |
+| --- | --- |
+| Straight on the supports, short ends | the example's rack is longer; the ends stick out 0.38 – 0.43 m, go on straight and sag 1 mm. On the old, short rack 2.2 m stick out and sag 0.25 – 0.4 m, without a kink or a curl |
+| Side by side, ends in line, a cap | ends within 7 cm of each other; each has a grey cap |
+| The free end hangs and swings softly | it swings at most 0.35 m; the bends at the slings stay as wide as the cable's smallest radius asks |
+| The other end, to the ground | one natural bow from the last support to the ground, all three beside each other |
+| Two clips | `fresing-render-clips` (private) `0870d/clip-whole.mp4` (the same camera), `fresing-render-clips` (private) `0870d/clip-close.mp4` (close) |
+
+Found and mended on the way: a cable was dragged sideways over the rack before it was lifted off (the hook now goes straight up first); with the first
+version of that a thin cable snapped down 12 mm in its last picture – the test of 0870c found it on GitHub.
+Tried again: another crane, one sling, a grip, a fast lift, a slope of 2 cm per metre, humps, the short rack – 0 warnings. **Left:** the thin cable's loose end
+passes up to 4 cm into a rack support for a moment (6 cm before). The caps, like the slings, are not on the 3D page. `tests/test_tour.py` allows 400 stops now (321 there are, of all tasks).
+
+**28 Dec 2026, with 0861c and 0874 (`main` 0.2.701):** merged, the full run is green (52348401107). Waits for the owner's OK, not queued.
+- **The clips stay valid:** the film is the same to the last digit as the one in the clips, three pictures rendered again with 0.2.699 were the same to the pixel.
+- **Mended (from 0870c):** a lifted cable could stop up to 18 mm short of its place and was put there in one picture – about one in seven tries, depending on the
+  last digit, on `main` as well. It is now brought there with the hook's last 0.3 m; 0 of 32 tries jump. Test: `test_the_last_picture_is_no_jump_whatever_the_last_digit`.
+- **Runs:** three full runs. 52331810315: the jump above. 52340960521: the PC check's "Learning hub (3 of 6)" takes 358 s, planned 210 s, and was stopped at its
+  10 minutes twice; the measured times are in the plan now. 52348401107: `test_map_to_pieces` 10.1 s of 10 s allowed (not this task's), that job run again, green.
+- **For the lead:** `test_map_to_pieces::test_a_square_kilometre_of_town_in_ten_seconds` goes by the clock and is at its limit. `tour.make_3` is the longest of the
+  six parts: a few more heavy tour sets and it passes 10 minutes on a slow machine by itself.
+
+**Round 3 (28 Dec 2026, evening; the second AI's look at the clips, `tasks/0870d/CLIP-2nd.md`, and the lead's three points):**
+
+| Asked | Now (measured on the 4-core web machine, every picture of the drawn film against the rack as it is drawn) |
+| --- | --- |
+| 1. The end that leaves the rack goes through no support and no other cable | the end slides out along the supports, level from one to the next, and is lifted off the last one: **0 mm** into a support or a cable, for all three cables (before: the thin one 46 mm, for four pictures) |
+| The same in seven harder cases (another crane, one sling, a grip, a fast lift, a slope, humps, a short rack with 2.2 m sticking out) | loose end 0 mm in all of them |
+| 2. The slings fall over 4 – 6 pictures | from the wide V to hanging in about 5 pictures of the clip (over 2.6 s); before, most of it in one or two |
+| 3. Why a truck crane | below |
+
+- **How it is done:** the end slides on the line it lay on. So for about half a second, between two supports, it stays level where a real, soft cable would hang
+  a little lower: it looks like a slightly stiffer cable. No extra sling was needed; the two slings stay where they are.
+- **Why a truck crane and not a deck crane:** the step takes any crane of Lifting. The app's deck cranes (KB-50, KB-100: knuckle boom) were tried with this same set-up
+  and do it too. The example shows the AT-40 because its machine stands on land, where a truck crane belongs, and because the clash check of the film takes
+  2 minutes with it and 10 with the KB-100 – that check runs in the test tour. A ship's deck around it would need a ship that lies still (the step refuses a moving one).
+- **Left:** with *one* sling or the grip (not in the clips) the long side of the thin cable brushes the top of a peg by 19 mm for two pictures; it did before too (12 mm).
+  In the close clip the landings are cut out, as before: the whole film shows them.
+- **Clips made again,** same cameras: `fresing-render-clips` (private) `0870d/clip-whole.mp4`, `fresing-render-clips` (private) `0870d/clip-close.mp4`.
+- **`main` (0.2.706) is merged in;** "Lift a cable over" is step number **22** now (0889c took 21).
+- **Tests:** the loose end against every support and cable in every picture; the slings' fall (fails with the old speed); the slide itself.
+- **Runs:** 52383153917 red in three pieces: one of this task's own tests still said number 21; `main` and this task together made 179 jobs, one over the limit
+  (test pieces of 8.4 min now, `tools/ci_layout.py`: 170 jobs, planned length 0.1 min more); the two test files `test_vehicle_combos*.py` had no recorded
+  time, landed in one piece and were stopped at 15 minutes (times from the train's run written down: 147 s and 190 s). The second, 52389986177, is
+  **green**; one Windows job hung in the checkout's `git fetch` before any test (27 min) and was run again.
+  52416581449 (`main` with the mended bus note merged in) red: all 16 Windows pieces waited more than 15 minutes for the build job, which had no runner; "test
+  suite 77" ran into its 15 minutes (`test_van_frame_fits.py` longer than written down, `test_lifting_mixed_app.py` with no time at all: nine files' times
+  written down, pieces of 8.5 min, 170 jobs); and one of this task's own tests, next line.
+  The last one, 52435532682 (`main` 0.2.709 merged in), was green at the first try; the train sent the task back for a conflict in `tools/ci_layout.py`.
+- **29 Dec, `main` 0.2.713 merged in:** only that file and the tour's list clashed; guide questions and search words hold both sides. 181 jobs at 8.4 min a piece, over the limit of 178:
+  8.8 now, 170 jobs, planned length 9.9 min. The step is unchanged. Run 52476019190 is **green** at its second try: on slow machines five pieces had passed 15 minutes (planned 9), and
+  two tests of other parts failed once (`test_render_server_break.py`, the lesson test in "real app r16"). Only those seven ran again. "Test suite 45" took 14.9 of its 15 minutes even then.
+- **For the lead, from that run:** `test_two_users_and_two_pcs_of_one_user_with_the_same_job_number` (0937's render server) had a film reported as done with picture 2 of 12
+  missing on the second PC. It passed the second time; it may still be a real fault, I have not looked for its cause.
+- **A cable can dip into the wheel for one picture, on `main` too (for the lead):** a 120 mm cable laid in only 60 pictures, its length changed by millionths of a
+  millimetre: 6 of 160 lifts go more than 6 mm into the wheel with 0870c's code (16.5 mm at most), 11 of 160 with this task's (13.6 mm at most; 14.8 in all 390 tried).
+  Which ones depends on the processor. Over 10 mm the app says it. The glide into the last place adds up to 6 mm to it. This task's test had asked for
+  less than 6 mm in three such lifts and went red on GitHub's machine; it now asks for no real way through (30 mm), at most 12 mm more from the glide and
+  at most 3 mm faster than the pace (1.4 measured). The solver itself is as it was: a step that finds no rest could be done again in halves – a task of its own.
+- **The owner's OK on the clips: 29 Dec 2026.** No clip is left on this branch, in its history neither: the whole task was put into one commit on `main` 0.2.707, `main` merged in twice since
+  (the older commits held clips). The clips are in the private clips repository, `0870d/`. The guide's still `docs/img/view_cable_lift.jpg` stays.

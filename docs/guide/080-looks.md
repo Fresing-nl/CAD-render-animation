@@ -103,7 +103,8 @@ material and colour.
   2 Structure): every part in that subassembly goes into this group, also in later revisions.
 - **+** adds a group; **−** removes the selected group (its parts are sorted again by the rules).
 - Click a part in the view (with **Part** chosen in 2 Structure): a box shows its group, CAD colour
-  and CAD material, with **Move selected to group…**.
+  and CAD material, with **Move selected to group…**. When the selection includes a subassembly,
+  all its parts go into the group, including hidden ones. The message counts each placed part once.
 - **Sort parts into groups** sorts everything again with the rules. Parts you put in a group yourself
   stay there.
 

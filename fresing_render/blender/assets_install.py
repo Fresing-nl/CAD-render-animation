@@ -135,7 +135,7 @@ def swap_at_start() -> dict:
     if res.get("state") == "swapped":
         print("Fresing Render (assets):", res["line"])
         assets.forget()
-    elif res.get("state") == "damaged":
+    elif res.get("state") in ("damaged", "none", "dropped") and res.get("line"):
         print("Fresing Render (assets):", res["line"])
     elif res.get("state") == "later":
         print("Fresing Render (assets): the downloaded pack is put in place at a later start –", res.get("line"))
@@ -156,11 +156,13 @@ def check(index_url: str = "", timeout: float = core_updates.TIMEOUT) -> dict:
     why = blocked()
     if why:
         return ai.offer(None, installed(), _version(), blocked=why)
-    try:
-        data = core_updates.fetch_json(core_updates.sibling_url(url, ai.LISTING), _version(), timeout)
+    try:                                                   # (asked again before each request, a redirect too: task 0973)
+        data = core_updates.fetch_json(core_updates.sibling_url(url, ai.LISTING), _version(), timeout, allowed=online)
         listing, bad = ai.read_listing(data)
         if listing is None:
             print("Fresing Render (assets): assets.json not used –", bad)
+    except core_updates.OfflineError:
+        return ai.offer(None, installed(), _version(), blocked=TEXT_OFFLINE)
     except Exception as exc:  # noqa: BLE001 - one plain line, never a traceback
         missing = (isinstance(exc, urllib.error.HTTPError) and exc.code == 404) or \
             isinstance(getattr(exc, "reason", None), FileNotFoundError)
@@ -223,12 +225,14 @@ def _worker(listing: dict, address: str, dest: str, where: str) -> None:
         if not online():                                  # asked again right before the first byte
             raise core_updates.DownloadError(TEXT_OFFLINE)
         core_updates.download(address, dest, size=listing["bytes"], sha256=listing["sha256"], version=_version(),
-                              progress=progress, should_stop=lambda: DL.get("stop"))
+                              progress=progress, should_stop=lambda: DL.get("stop"), allowed=online)
         DL.update(phase="check", done=0, total=listing["bytes"])
         ai.stage(dest, where, listing, _version(), progress=progress, should_stop=lambda: DL.get("stop"))
         DL["staged"] = listing["version"]
     except core_updates.DownloadError as exc:
         DL["error"] = {"stopped": "", TEXT_OFFLINE: TEXT_OFFLINE}.get(str(exc), f"Download failed: {exc}")
+    except core_updates.OfflineError:
+        DL["error"] = TEXT_OFFLINE
     except ai.StageError as exc:
         DL["error"] = "" if str(exc) == "stopped" else f"The downloaded pack was not used: {exc}"
     except Exception as exc:  # noqa: BLE001

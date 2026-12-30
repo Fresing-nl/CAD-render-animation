@@ -275,29 +275,22 @@ def _print_set_changes(folder: str) -> None:
 
 
 @line("view.print_model", "File > Model for 3D printing: the crane made as a model that moves", "0.2.666",
-      what="The invented tracked machine at 1 : 150, only its crane shown: the window's words, then Make in a program of its "
-           "own – every piece closed and read back, the crane slews, lifts and bends with room on its whole way, the hook on a "
+      what="A plain crawler crane at 1 : 150: the window's words, then Make in a program of its "
+           "own – every piece closed and read back, it slews, lifts and bends with room on its whole way, the hook on a "
            "thread, 3MF, STL and the picture sheet written; a new set takes the place of the last one, and leaves it whole while a "
            "file of it is open", order=915)
 def view_print_model(ctx):
     import bpy
 
-    from ...blender import build, ops_print_model, print_model
-    scene = ctx.fresh(os.path.join(DATA, "test_print.step"))
-    crane = ("Crane slew", "Crane boom", "Crane knuckle", "Hook")
-    print_model.set_up_test_model(scene, only=crane)
-    for o in list(scene.objects):
-        up, names = o, []
-        while up is not None:
-            names.append(str(up.get(build.PROP_NAME, "")))
-            up = up.parent
-        if o.type == "MESH" and not {"CRANE.ASM", "CHASSIS FRAME", "DECK PLATE"} & set(names):
-            o.hide_set(True)
+    from ...blender import ops_print_model, print_model
+    scene = ctx.fresh(os.path.join(DATA, "test_print_crane.step"))
+    crane = print_model.set_up_test_model(scene)
     s = scene.fresing.printing
     s.folder = os.path.join(ctx.work, "print model é")
     s.title, s.scale_pick = "Test crane é", "150"
     words = ops_print_model.before_words(scene, ops_print_model.reading(bpy.context, again=True))
     _check(any("DECK PLATE" in t for t in words["thick"]), "the window does not say that the deck gets thicker")
+    _check(words["gone"] == ["20 × BOLT M24x80"], f"the window does not say that the bolts are left out: {words['gone']}")
     res = bpy.ops.fresing.print_model()
     _check(res == {"FINISHED"}, scene.fresing.last_message)
     got, folder = ops_print_model.STATE["result"], ops_print_model.STATE["folder"]
@@ -1137,7 +1130,8 @@ def scene_wake(ctx):
       what="A river with a pile and a rock in it and a wheel that drives through, all with Moves the water ticked, built "
            "and worked out: how high the water moves, how well it meets the river at its edge, the time per picture on "
            "the processor and – with a graphics card – on the card, and how far the two differ; rendered small "
-           "(processor, draft): judge foam and drops at the wheel and no line round the moving water", order=2645)
+           "(processor, draft): judge foam, drops and brown water at the wheel, the wet band on pile and rock, and no line "
+           "round the moving water", order=2645)
 def scene_moving_water(ctx):
     import bpy
 
@@ -4576,6 +4570,22 @@ def scene_vehicles_own(ctx):
     ob = B.add(scene, OW.load(path))
     _update()
     _check(ob is not None and B.spec(ob)["body"] == base["body"], "the vehicle from the file is another one")
+    return note
+
+
+@line("scene.vehicles_row", "Truck and trailer: put together, saved as one, put down coupled, the trailer changed", "0.2.728",
+      what="A truck gets a trailer on the vehicle page's rules, one paint over both; saved as one file and read back; put down coupled, with the time of the "
+           "first and the second one; another trailer behind it; rendered small (processor, draft): judge the gap between cab and trailer", order=2650.7)
+def scene_vehicles_row(ctx):
+    from ...blender import ops_vehicles as O, vehicle_trains as VT
+    scene = ctx.fresh(CRANE_A)
+    note = VT.trial(scene, ctx.work, (0.0, -40.0), lambda name, s: ctx.metric(f"vehicles.row_{name}", s, "s"))
+    _small_output(scene.fresing)
+    _update()
+    cam = O.test_camera(scene, "Truck and trailer")
+    cam.location.y, cam.data.lens = cam.location.y - 40.0, 62.0          # (they stand 40 m beside the test crane)
+    _update()
+    _cpu_still(ctx, scene, "vehicles_row", "Truck and trailer (processor, draft)", False)
     return note
 
 

@@ -8,6 +8,8 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
   window   the whole app: at start, after an import, the Help menu, joint arrows in the view:
       BLENDER_USER_RESOURCES=<user> GUIDE_SHOTS=window xvfb-run -a -s "-screen 0 1920x1200x24" \\
           blender -p 0 0 1920 1200 --app-template fresing_render --enable-event-simulate --python tools/guide_screens.py
+  cable_lift_panel / cable_lift   a crane lifts cables over a machine (task 0870d): the step's box in 6 Animation (as "panels")
+      and the second cable in the air (as "render").
   update   the update notice at the top of the Fresing tab, and the Help menu (task 0020; no model needed):
       BLENDER_USER_RESOURCES=<user> GUIDE_SHOTS=update FRESING_UPDATE_URL=file:///nothing/index.json \\
           xvfb-run -a -s "-screen 0 1920x1200x24" blender -p 0 0 1920 1200 --app-template fresing_render \\
@@ -28,6 +30,9 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
       the panel is "panel_5_screens" in the "panels" run.
 
   winch_sea  8 Lifting plan > Equipment with a crane's winch at sea (task 0858d: panel_8_winch_at_sea; as "panels").
+
+  ship_checks  8 Lifting plan > Lift path & checks of that crane, checked along its path, with the ship's six rows
+      (task 0858e: panel_8_ship_checks; as "panels").
 
   deck_cranes  8 Lifting plan > Equipment with cranes on a ship's deck (task 0858b: panel_8_deck_cranes, panel_8_a_frame;
       as "panels").
@@ -111,6 +116,7 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
       0154: Sideways, the Thrusters fold open; then Ahead with Speed and Trail: panel_5_vessel_trail).
   soil_panel    the panel 4 Motion > Live ground (panel_soil; as "panels", on the invented trencher, task 0861b).
   soil          the trencher's trench rendered (render_soil.jpg, task 0861b; as "render"); soil_look = its look in clay (0861c).
+  slot          the deep, narrow slot of the plain box on two tracks, its cable going in (render_deep_slot.jpg, task 0920; as "render").
   wading_panel  4 Motion > Drive along a path on the machine that goes into the sea, the fold In the sea open (panel_wading; as
       "panels", on test_wading.step, task 0874).
   ground_cut_panel  the panel 4 Motion > Look into the ground (panel_ground_cut; as "panels", on the invented cable
@@ -1563,7 +1569,7 @@ elif MODE == "update":
     step(w_help_menu)
     step(w_shot_help)
 
-elif MODE in ("moving_water_panel", "vehicle_presets_panel", "waycover", "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
+elif MODE in ("cable_lift_panel", "moving_water_panel", "vehicle_presets_panel", "waycover", "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
               "spools_panel", "tracks_panel", "sea_panel", "vessel_work_panel", "welds_panel", "weld_cad_panel",
               "second_end_panel", "drive_panel", "trailer_panel", "vehicle_panel", "transporter_panel", "float_panel", "parts_panel", "soil_panel",
               "wading_panel", "ground_cut_panel"):
@@ -1580,6 +1586,7 @@ elif MODE in ("moving_water_panel", "vehicle_presets_panel", "waycover", "air", 
                 "flex_chains_panel": os.path.join(DATA, "test_flex_chains_a.step"),
                 "moving_water_panel": CRANE,
                 "cables_panel": os.path.join(DATA, "test_paths_a.step"),
+                "cable_lift_panel": os.path.join(DATA, "test_ground_cables.step"),
                 "spools_panel": os.path.join(DATA, "test_spool.step"),
                 "welds_panel": os.path.join(DATA, "test_weldment.step"),
                 "weld_cad_panel": os.path.join(DATA, "test_weldment_cad_inventor.step"),
@@ -1698,6 +1705,20 @@ elif MODE in ("moving_water_panel", "vehicle_presets_panel", "waycover", "air", 
             return 1.0
         step(_cables_setup)
         _grab("panel_cables", [("FRESING_PT_cables", False, True)])
+
+    elif MODE == "cable_lift_panel":
+        # task 0870d: 6 Animation, the box of the step "Lift a cable over" with three cables
+        def _lift_setup():
+            sc, EX = bpy.context.scene, mod("blender.cable_lift_example")
+            with override():
+                rack, crane = EX.place(bpy.context)
+                got = EX.set_up_test(sc, mod("blender.build").model_roots(sc)[0], rack, crane)
+            got["animation"].blocks_index = 0
+            sc.fresing.last_message = ""
+            select_only()
+            return 1.0
+        step(_lift_setup)
+        _grab("panel_cable_lift", [("FRESING_PT_animation", False, True)])
 
     elif MODE == "sea_panel":
         # task 0081: 4 Motion > Cables and paths, the sea cable chosen, the fold "Into the sea" open, the CPS set chosen
@@ -2920,6 +2941,33 @@ elif MODE == "winch_sea":
     step(lambda: (wiggle(), 2.0)[1])
     step(lambda: (shoot_sidebar("panel_8_winch_at_sea"), 0.5)[1])
 
+elif MODE == "ship_checks":
+    # task 0858e: the same three cranes, the lift of the one with the active winch checked along its path. As "panels".
+    step(_start)
+
+    def _ship_setup():
+        X, L, LP = mod("blender.winch_sea_example"), mod("blender.lifting"), mod("blender.lifting_path")
+        L.set_understood(True)
+        sc = bpy.context.scene
+        with override():
+            names = X.set_up(sc)
+            X.limits(sc)
+            a = sc.fresing.animations.add()
+            a.name, a.fps, a.tail = "Three cranes", "25", 8.0
+            X.add_lift(sc, a, names)
+        c = L.active_crane(sc)
+        L.plan(sc).load_index = next(i for i, x in enumerate(L.plan(sc).loads) if x.hung_on == c.name)
+        LP.use_animation(sc, a.name)
+        with override():
+            LP.check(sc)
+        L.plan(sc).message = ""
+        show_only([("FRESING_PT_lifting", False, True), ("FRESING_PT_lifting_path", False, True)])
+        wiggle()
+        return 4.0
+    step(_ship_setup)
+    step(lambda: (wiggle(), 2.0)[1])
+    step(lambda: (shoot_sidebar("panel_8_ship_checks"), 0.5)[1])
+
 elif MODE == "house_panel":
     # task 0114: 5 Scene & Render > House from House Planner with the made-up sample house imported and one moment
     # baked (4 samples). Same command as "panels" (xvfb 1500x7000), with GUIDE_SHOTS=house_panel.
@@ -3202,6 +3250,29 @@ def render_ground_cut():
     path = os.path.join(OUT, "render_ground_cut.jpg")
     subprocess.run(["convert", s.last_render, "-strip", "-resize", "1100x", "-quality", "86", path], check=True)
     log("saved", "render_ground_cut", f"{os.path.getsize(path) // 1024} KB")
+
+
+def render_slot():
+    """Task 0920: the plain box on two tracks digs 4 m deep in the beach, from behind and above: straight walls, heaps, the cable (processor)."""
+    import addon_utils
+    addon_utils.enable(pkg(), default_set=True)
+    X = mod("blender.slot_example")
+    assert bpy.ops.fresing.import_step(filepath=os.path.join(DATA, X.MODEL), quality="normal") == {"FINISHED"}
+    sc = bpy.context.scene
+    s = sc.fresing
+    got = X.set_up(sc, **X.DRY)
+    mod("blender.animation").bake(sc, got["animation"])
+    mod("blender.soil").prepare(sc)
+    cam = mod("blender.cameras").add_camera(sc, "ISO", 30.0, name="Into the slot")
+    X.camera(sc, got, cam)
+    sc.frame_set(sc.frame_end)
+    sc.camera = cam
+    s.out_format, s.out_resolution, s.use_gpu, s.out_folder = "presentation", "preview", False, SCRATCH
+    mod("blender.render").apply_output(sc, s)
+    assert bpy.ops.fresing.render(quality="draft") == {"FINISHED"}
+    path = os.path.join(OUT, "render_deep_slot.jpg")
+    subprocess.run(["convert", s.last_render, "-strip", "-resize", "1100x", "-quality", "84", path], check=True)
+    log("saved", os.path.basename(path), f"{os.path.getsize(path) // 1024} KB")
 
 
 def render_operator():
@@ -3503,6 +3574,34 @@ def render_ground_cables():
     mod("blender.render").apply_output(sc, s)
     assert bpy.ops.fresing.render(quality="preview") == {"FINISHED"}
     subprocess.run(["convert", s.last_render, "-strip", "-quality", "86", os.path.join(OUT, "view_ground_cables.jpg")], check=True)
+
+
+def render_cable_lift():
+    """Task 0870d: the second cable on its way from the rack over the machine (view_cable_lift.jpg; Cycles on the processor)."""
+    import addon_utils
+    from mathutils import Vector
+    bpy.ops.wm.read_factory_settings(use_empty=False)
+    addon_utils.enable(pkg(), default_set=True)
+    assert bpy.ops.fresing.import_step(filepath=os.path.join(DATA, "test_ground_cables.step"), quality="normal") == {"FINISHED"}
+    sc = bpy.context.scene
+    s = sc.fresing
+    EX = mod("blender.cable_lift_example")
+    rack, crane = EX.place(bpy.context)
+    got = EX.set_up_test(sc, mod("blender.build").model_roots(sc)[0], rack, crane, short=True)
+    mod("blender.animation").bake(sc, got["animation"])
+    sc.frame_set(int(mod("blender.cable_lift").sets(sc)[0].rows[1].until) - 92)
+    bpy.context.view_layer.update()
+    s.background = "SKY"
+    cam = mod("blender.cameras").add_camera(sc, "ISO", 30.0, name="Guide view")
+    eye, aim = Vector((17.0, -17.0, 8.0)), Vector((4.6, -3.2, 2.9))
+    turn = (aim - eye).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    turn.translation = eye
+    cam.matrix_world = turn
+    sc.camera = cam
+    s.out_format, s.out_custom_w, s.out_custom_h, s.use_gpu, s.out_folder = "custom", 960, 540, False, SCRATCH
+    mod("blender.render").apply_output(sc, s)
+    assert bpy.ops.fresing.render(quality="preview") == {"FINISHED"}
+    subprocess.run(["convert", s.last_render, "-strip", "-quality", "86", os.path.join(OUT, "view_cable_lift.jpg")], check=True)
 
 
 def render_avoid():
@@ -3859,9 +3958,21 @@ elif MODE in ("soil", "soil_look"):
     except Exception:
         log("ERROR", traceback.format_exc())
         sys.exit(1)
+elif MODE == "slot":
+    try:
+        render_slot()
+    except Exception:
+        log("ERROR", traceback.format_exc())
+        sys.exit(1)
 elif MODE == "kinds":
     try:
         render_kinds()
+    except Exception:
+        log("ERROR", traceback.format_exc())
+        sys.exit(1)
+elif MODE == "cable_lift":
+    try:
+        render_cable_lift()
     except Exception:
         log("ERROR", traceback.format_exc())
         sys.exit(1)

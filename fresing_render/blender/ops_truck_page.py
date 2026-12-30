@@ -14,13 +14,13 @@ from bpy.props import EnumProperty, FloatProperty, FloatVectorProperty, IntPrope
 from bpy_extras.io_utils import ImportHelper
 
 from ..core import brand
-from ..core.vehicles import own as OW, page as PG, paint, spec as SP, truck_uses
+from ..core.vehicles import combination as C, own as OW, page as PG, paint, spec as SP, truck_uses
 from ..core.words import plural
 from . import locations, ops_vehicles as O, vehicle_pictures as VP
 
 CELLS = 15                               # pictures on the page at once
-LIST: dict = {"rows": [], "files": {}, "names": {}}      # rows: Own …; files: path -> ((time, size), vehicle or why not); names: folder -> (when, names)
-WHATS = ("own", "designs", "ready", "field", "body_paint", "paint", "name", "logo", "wear")
+LIST: dict = {"rows": [], "files": {}, "names": {}}      # rows: Own …; files: path -> ((time, size), its ``own.File`` or why not); names: folder -> (when, names)
+WHATS = ("own", "designs", "ready", "trailers", "field", "body_paint", "paint", "name", "logo", "wear")
 
 
 class Own:
@@ -37,6 +37,11 @@ class Own:
 
 def load(path: str) -> dict:
     """The vehicle in a file, read once per change of the file; ``OwnError`` in words."""
+    return dict(look(path).sp)
+
+
+def look(path: str) -> OW.File:
+    """All a file says, read once per change of it."""
     from .. import __version__
     try:
         st = os.stat(path)
@@ -46,13 +51,153 @@ def load(path: str) -> dict:
     got = LIST["files"].get(path)
     if got is None or got[0] != stamp or stamp is None:
         try:
-            v = OW.load(path, __version__)
+            v = OW.look(path, __version__)
         except OW.OwnError as exc:
             v = exc
         got = LIST["files"][path] = stamp, v
     if isinstance(got[1], Exception):
         raise OW.OwnError(str(got[1]))
-    return dict(got[1])
+    return got[1]
+
+
+# ---- the logo in the file (task 0968) --------------------------------------------------------------------------------------
+
+def sent_logo(kit: str) -> str:
+    """The logo of that name out of an own vehicle's file, as a picture file in the app's cache; "" = none of those read has one."""
+    got = next((f.logos[kit] for _s, f in list(LIST["files"].values()) if isinstance(f, OW.File) and isinstance(f.logos.get(kit), bytes)), None)
+    return _unpacked(got) if got else ""
+
+
+def _unpacked(data: bytes) -> str:
+    """The picture as a file, "" = the cache cannot be written."""
+    import hashlib
+    from . import vehicles
+    folder = os.path.join(vehicles._folder(), "logos")
+    path = os.path.join(folder, f"{hashlib.sha256(data).hexdigest()[:20]}.{OW.picture_type(data)}")
+    if os.path.isfile(path) and os.path.getsize(path) == len(data):
+        return path
+    tmp = f"{path}.{os.getpid()}.tmp"
+    try:
+        os.makedirs(folder, exist_ok=True)
+        with open(tmp, "wb") as f:
+            f.write(data)
+        os.replace(tmp, path)
+    except OSError as exc:
+        print("Fresing Render (vehicles): a logo could not be unpacked:", exc)
+        return ""
+    return path
+
+
+def logo_bytes(path: str, most: int = OW.LOGO_MOST) -> bytes | None:
+    """The picture as it goes along in a file: as it is, or made smaller until it takes at most ``most`` bytes. None = it cannot be read."""
+    import tempfile
+    try:
+        if os.path.getsize(path) <= most:
+            with open(path, "rb") as f:
+                data = f.read()
+            if OW.picture_type(data):
+                return data
+        img = bpy.data.images.load(path, check_existing=False)
+    except (OSError, RuntimeError):
+        return None
+    fd, tmp = tempfile.mkstemp(suffix=".png")
+    os.close(fd)
+    try:
+        w, h = img.size
+        if not w or not h:
+            return None
+        for wide in (1024, 768, 512, 384, 256, 128):
+            if max(w, h) > wide:
+                img.scale(max(1, round(w * wide / max(w, h))), max(1, round(h * wide / max(w, h))))
+            img.filepath_raw, img.file_format = tmp, "PNG"
+            img.save()
+            with open(tmp, "rb") as f:
+                data = f.read()
+            if len(data) <= most and OW.picture_type(data):
+                return data
+        return None
+    except (OSError, RuntimeError):
+        return None
+    finally:
+        bpy.data.images.remove(img)
+        os.remove(tmp)
+
+
+def logos_of(sp: dict) -> dict:
+    """{name: what goes along of it} for every logo on the vehicle (``own.save``)."""
+    from . import vehicles
+    out, names = {}, OW.kits_of(sp)
+    for n in names:
+        path = vehicles.logo_file(n)
+        kits = [brand.load_kit(f, n) for f in locations.paths("brand_kits")]
+        out[n] = logo_bytes(path, OW.LOGO_MOST // len(names)) or OW.LOST if path else OW.LOST if any(k is not None and k.logo for k in kits) else OW.WORDS
+    return out
+
+
+def _named(sp: dict) -> dict:
+    """A train's "own logo" is the first brand kit when none is chosen: in a file it has its name."""
+    from . import vehicle_marks
+    if vehicle_marks.choice(sp) != "logo" or sp["paint"].get("kit") or not O.kits():
+        return sp
+    first = next((k.name for f in locations.paths("brand_kits") for k in brand.list_kits(f)), "")
+    return {**sp, "paint": {**sp["paint"], "kit": first}} if first else sp
+
+
+def along(logos: dict) -> str:
+    """The end of the line after a save: what became of its logo."""
+    n = sum(len(v) for v in logos.values() if isinstance(v, bytes))
+    lost = [k for k, v in logos.items() if v == OW.LOST]
+    return (f". Its logo is in the file too ({max(1, round(n / 1000))} kB)" if n else "") + \
+        (f". The picture of the logo '{lost[0]}' cannot be read: whoever gets the file sees the name in letters" if lost else "")
+
+
+def has_logo(name: str) -> bool:
+    from . import vehicles
+    return bool(vehicles.logo_file(name))
+
+
+def new_kit(name: str, picture: str) -> brand.BrandKit:
+    """A brand kit of its own for a logo, never over one that is there: it gets a number then. ``ValueError`` / ``OSError``."""
+    folder = locations.save_folder("brand_kits")
+    if not folder:
+        raise ValueError(locations.no_folder_text("brand_kits"))
+    there = {k.name.casefold() for k in O.kits()} | {brand.SHIPPED_NAME.casefold()}
+    base, n = name, 2
+    while name.casefold() in there or os.path.exists(brand.kit_files(folder, name)[0]):      # ("A&B" and "A B" are one file)
+        name, n = f"{base} ({n})", n + 1
+    kit = brand.save_kit(folder, brand.BrandKit(name=name), picture)
+    locations._changed()
+    return kit
+
+
+def _same_picture(path: str, data: bytes) -> bool:
+    if logo_bytes(path) == data:
+        return True
+    other = _unpacked(data)
+    a, b = (VP._pixels(p, 256) if p else None for p in (path, other))
+    return a is not None and b is not None and a.shape == b.shape and float(abs(a - b).mean()) < .004
+
+
+def _take_logos(f: OW.File) -> tuple:
+    """The logos in a file become brand kits here, where there is none like it -> (the vehicle, its logos: under a name of their own where another logo
+    has theirs; the lines to say)."""
+    from . import vehicles
+    names, said = {}, []
+    for n, got in f.logos.items():
+        if not isinstance(got, bytes) or n not in OW.kits_of(f.sp):
+            continue
+        kit = next((k for folder in locations.paths("brand_kits") for k in (brand.load_kit(folder, n),) if k is not None and k.name.casefold() == n.casefold()), None)
+        if kit is not None and _same_picture(vehicles.logo_file(n), got):
+            continue
+        try:
+            path = _unpacked(got)
+            if not path:
+                raise ValueError("its picture could not be unpacked")
+            names[n] = new_kit(n[:60].strip() or "Logo", path).name
+            said.append(f"Its logo is your brand kit '{names[n]}' now")
+        except (ValueError, OSError) as exc:
+            said.append(f"Its logo '{n}' could not be kept as a brand kit: {exc}")
+    return OW.with_kits(f.sp, names), {names.get(n, n): v for n, v in f.logos.items()}, said
 
 
 def look_up() -> list:
@@ -65,6 +210,17 @@ def rows(group: str = "") -> list:
     """The own vehicles of a type, and the files that cannot be used, last."""
     ok = [r for r in LIST["rows"] if r.sp is not None and (not group or SP.get(r.sp["kind"]).group == group)]
     return ok + [r for r in LIST["rows"] if r.sp is None]
+
+
+def types(p) -> list:
+    """The types Mine and Ready-made show: that of the whole first – a truck with its trailer is saved as a truck –, then that of the one that is changed."""
+    return list(dict.fromkeys((p.lead, p.group)))
+
+
+def mine(p) -> list:
+    """``rows`` of the page's types."""
+    got = [r for g in types(p) for r in rows(g) if r.sp is not None]
+    return got + [r for r in LIST["rows"] if r.sp is None]
 
 
 def specs() -> list:
@@ -90,14 +246,16 @@ def changed() -> None:
 def shown() -> dict:
     """{"what": one of ``WHATS``, "arg": the choice's path, "act": SET / ADD, "at": the first picture}."""
     p, s = O.page(), O.PAGE.get("show")
+    if p is not None and s is not None and s["what"] == "trailers" and (p.one or not C.pulls(p.whole) or int(s["arg"] or 1) > len(p.row)):
+        s = None
     if s is None or p is not None and s["what"] == "field" and not _there(p.sp, s["arg"]):
-        s = O.PAGE["show"] = {"what": "own" if p is not None and any(r.sp for r in rows(p.group)) else "designs", "arg": "", "act": "SET", "at": 0}
+        s = O.PAGE["show"] = {"what": "own" if p is not None and any(r.sp for r in mine(p)) else "designs", "arg": "", "act": "SET", "at": 0}
     return s
 
 
 def _there(sp: dict, path: str) -> bool:
     name, *rest = path.split(".")
-    if SP.field_of(sp, name) is None:
+    if not hasattr(SP.field_of(sp, name), "options"):                    # (axles: pictures on a truck, a plain number on a trailer)
         return False
     return not rest or int(rest[0]) < len(PG.entries(sp, name))
 
@@ -183,6 +341,7 @@ class FRESING_OT_veh_show(O._Page, bpy.types.Operator):
         return {"own": "The vehicles you saved with Save as mine…, and your department's and company's. Click one to start from it",
                 "designs": "A picture of every design of this type",
                 "ready": "Ready vehicles that come with the app. Click one to start from it",
+                "trailers": "Shows every trailer behind this truck: all designs, the ready ones and your own. Grey: it does not fit as everything is now",
                 "field": "Shows every option of this choice as a picture, on the left. Click one there to put it on",
                 "body_paint": "Shows this vehicle in every ready paint: cab, frame and body in colours that go together. Click one to take it",
                 "paint": "Shows this vehicle in every paint scheme. Click one to paint it so",
@@ -289,21 +448,14 @@ class FRESING_OT_veh_logo_file(O._Page, bpy.types.Operator, ImportHelper):
     filter_glob: StringProperty(default="*.png;*.jpg;*.jpeg", options={"HIDDEN"})
 
     def execute(self, context):
-        folder = locations.save_folder("brand_kits")
-        name = os.path.splitext(os.path.basename(self.filepath))[0].strip() or "My logo"
-        if not folder:
+        if not locations.save_folder("brand_kits"):
             self.report({"WARNING"}, locations.no_folder_text("brand_kits"))
             return {"CANCELLED"}
-        there = {k.name.casefold() for k in O.kits()} | {brand.SHIPPED_NAME.casefold()}
-        base, n = name, 2
-        while name.casefold() in there:                                  # (never over a kit that is there)
-            name, n = f"{base} ({n})", n + 1
         try:
-            kit = brand.save_kit(folder, brand.BrandKit(name=name), self.filepath)
+            kit = new_kit(os.path.splitext(os.path.basename(self.filepath))[0].strip() or "My logo", self.filepath)
         except (ValueError, OSError) as exc:
             self.report({"ERROR"}, str(exc))
             return {"CANCELLED"}
-        locations._changed()
         O.page().logo(kit.name)
         self.report({"INFO"}, f"The logo is on it, and kept as your brand kit '{kit.name}'")
         return self.done()
@@ -326,18 +478,22 @@ class FRESING_OT_veh_put(O._Page, bpy.types.Operator):
         r = next((r for r in LIST["rows"] if r.path == properties.path), None)
         if r is not None and r.why:
             return r.why
-        return " ".join(cls.__doc__.split()) + (f". {SP.title(r.sp)} ({r.badge})" if r is not None else "")
+        return " ".join(cls.__doc__.split()) + (f". {C.title(r.sp)} ({r.badge})" if r is not None else "")
 
     def execute(self, context):
         p = O.page()
+        more = []
         try:
+            if self.path:
+                more = look(self.path).said(has_logo)
             sp = load(self.path) if self.path else next(sp for i, _n, sp in OW.ready() if i == self.ready)
         except OW.OwnError as exc:
             p.said = [str(exc)]
             return self.done()
         except StopIteration:
             return {"CANCELLED"}
-        p.put(sp, self.path)
+        if p.put(sp, self.path) and more:
+            p.said = [". ".join([*more, *p.said])]
         return self.done()
 
 
@@ -360,15 +516,23 @@ def _taken(folder: str, name: str) -> bool:
 
 
 def keep(sp: dict, name: str, folder: str = "", replace: bool = False) -> str:
-    """Saves a vehicle as the user's own -> its file. ``OwnError`` in words."""
+    """Saves a vehicle as the user's own, its logo in the file -> its file. ``OwnError`` in words."""
     from .. import __version__
     folder = folder or locations.save_folder(OW.KIND)
     if not folder:
         raise OW.OwnError(locations.no_folder_text(OW.KIND))
-    path = OW.save(sp, folder, name, __version__, replace)
+    sp = _named(sp)
+    path = OW.save(sp, folder, name, __version__, replace, logos_of(sp))
     locations.made(folder)
     changed()
     return path
+
+
+def by_itself(p) -> dict:
+    """The vehicle of the row that is changed, alone: in its own paint, a trailer on its legs."""
+    sp = C.alone({**p.sp, "paint": {k: v for k, v in p.sp["paint"].items() if k != "on"}})
+    f = SP.field_of(sp, "legs")
+    return SP.change(sp, legs="down") if f is not None and f.sort == "one" and "down" in f.ids() else sp
 
 
 class FRESING_OT_veh_save(O._Page, bpy.types.Operator):
@@ -382,6 +546,9 @@ class FRESING_OT_veh_save(O._Page, bpy.types.Operator):
     where: EnumProperty(name="Keep in", items=locations.where_items(OW.KIND),
                         description="The folder it goes into: your own, or your department's or company's when you may write to it "
                                     "(Fresing Settings > Locations)")
+    what: EnumProperty(name="Save", items=[("ALL", "Truck and trailer", "The whole combination as one: one click puts it down, coupled"),
+                                           ("ONE", "Only the one I change", "Only the vehicle whose choices the page shows now, by itself")],
+                       default="ALL", description="The whole combination, or only one of its vehicles")
     taken: EnumProperty(name="If the name exists", default="BOTH",
                         items=[("BOTH", "Keep both", "The new one gets a number behind its name"),
                                ("REPLACE", "Replace", "The vehicle saved under this name before is gone. Vehicles placed from it stay as they are")],
@@ -390,16 +557,19 @@ class FRESING_OT_veh_save(O._Page, bpy.types.Operator):
     def invoke(self, context, _event):
         from . import form_window
         p = O.page()
-        self.name = OW.name_of(p.own) if p.own else OW.good_name(SP.title(p.sp).split(",")[0])
+        self.what = "ALL"
+        self.name = OW.name_of(p.own) if p.own else OW.good_name(" + ".join(SP.title(q).split(",")[0] for q in p.row))
         self.taken = "BOTH"
 
         with context.temp_override(**(_main(context) or {})):
-            return form_window.open(self, context, width=460, height=270, title="Save as mine", confirm="Save", icon="FILE_TICK")
+            return form_window.open(self, context, width=460, height=300, title="Save as mine", confirm="Save", icon="FILE_TICK")
 
     def draw(self, context):
         from .ui import wrap
-        layout = self.layout
+        layout, p = self.layout, O.page()
         layout.prop(self, "name")
+        if p is not None and len(p.row) > 1:
+            layout.row(align=True).prop(self, "what", expand=True)
         folder = locations.where_value(self.where)
         if len(locations.save_choices(OW.KIND)) > 1:
             layout.prop(self, "where")
@@ -416,13 +586,15 @@ class FRESING_OT_veh_save(O._Page, bpy.types.Operator):
     def execute(self, context):
         p = O.page()
         try:
-            path = keep(p.sp, self.name, locations.where_value(self.where), self.taken == "REPLACE")
+            only = self.what == "ONE" and len(p.row) > 1
+            path = keep(by_itself(p) if only else p.whole, self.name, locations.where_value(self.where), self.taken == "REPLACE")
         except OW.OwnError as exc:
             self.report({"ERROR"}, str(exc))
             return {"CANCELLED"}
-        p.own = path
+        if not only:                                                     # ("Save over" writes what is on the page)
+            p.own = path
         show("own")
-        self.report({"INFO"}, f"Saved: '{OW.name_of(path)}' stands first on the page and in the Assets window")
+        self.report({"INFO"}, f"Saved: '{OW.name_of(path)}' stands first on the page and in the Assets window{along(look(path).logos)}")
         return self.done()
 
 
@@ -459,9 +631,8 @@ class FRESING_OT_veh_over(_File, bpy.types.Operator):
         return context.window_manager.invoke_confirm(self, event, title="Save over it?", message=f"'{OW.name_of(O.page().own)}' becomes what is on the page now")
 
     def execute(self, context):
-        from .. import __version__
         p = O.page()
-        return self.run(lambda: OW.save(p.sp, os.path.dirname(p.own), OW.name_of(p.own), __version__, replace=True) and f"Saved over '{OW.name_of(p.own)}'")
+        return self.run(lambda: f"Saved over '{OW.name_of(p.own)}'{along(look(keep(p.whole, OW.name_of(p.own), os.path.dirname(p.own), True)).logos)}")
 
 
 class FRESING_OT_veh_own_copy(_File, bpy.types.Operator):
@@ -536,17 +707,22 @@ class FRESING_OT_veh_own_bring(O._Base, bpy.types.Operator, ImportHelper):
             self.report({"WARNING"}, locations.no_folder_text(OW.KIND))
             return {"CANCELLED"}
         try:
-            path = OW.copy(self.filepath, folder, __version__)
+            f = OW.look(self.filepath, __version__)
+            sp, logos, said = _take_logos(f)
+            path = OW.save(sp, folder, OW.name_of(self.filepath), f.app if f.newer else __version__, logos=logos)
         except OW.OwnError as exc:
             self.report({"ERROR"}, str(exc))
             return {"CANCELLED"}
         locations.made(folder)
+        said = [*look(path).said(has_logo), *said]
         p = O.page()
         if p is not None:
-            p.put(load(path), path)
+            if p.put(load(path), path) and said:
+                p.said = [". ".join([*said, *p.said])]
             show("own")
         changed()
-        self.report({"INFO"}, f"'{OW.name_of(path)}' is one of your own vehicles now")
+        self.report({"WARNING"} if f.newer or len(said) > sum(t.startswith("Its logo is your") for t in said) else {"INFO"},
+                    ". ".join([f"'{OW.name_of(path)}' is one of your own vehicles now", *said]))
         return {"FINISHED"}
 
 
@@ -555,8 +731,8 @@ class FRESING_OT_veh_own_bring(O._Base, bpy.types.Operator, ImportHelper):
 # ---------------------------------------------------------------------------
 
 def _size(sp: dict) -> tuple:
-    z = SP.design_of(sp).size(sp)
-    return z.length, z.width, z.height
+    """Of a combination: all of it, coupled and straight."""
+    return C.size(sp)
 
 
 def item(path: str, level: str, label: str):
@@ -569,14 +745,14 @@ def item(path: str, level: str, label: str):
         big = _size(sp)
     except (OW.OwnError, OSError) as exc:
         return AP.Item(**base, icon="ERROR", description=str(exc), note=str(exc))
-    return AP.Item(**base, icon="AUTO", description=f"{SP.title(sp)}. A vehicle you saved", tags=(SP.GROUPS[SP.get(sp["kind"]).group], SP.get(sp["kind"]).title),
+    return AP.Item(**base, icon="AUTO", description=f"{C.title(sp)}. A vehicle you saved", tags=(SP.GROUPS[SP.get(sp["kind"]).group], SP.get(sp["kind"]).title),
                    size_m=big, code="own:" + SP.write(sp))
 
 
 def ready_items(licence: str) -> list:
     from ..core import asset_picker as AP
     return [AP.Item(key=f"fresing:vehicle:{i}", kind="vehicle", name=n, source="pack", source_label="Fresing", licence=licence, may_travel="yes", icon="AUTO", code=SP.write(sp),
-                    description=f"{SP.title(sp)}. Change what you like once it stands there", tags=(SP.GROUPS[SP.get(sp["kind"]).group],), size_m=_size(sp))
+                    description=f"{C.title(sp)}. Change what you like once it stands there", tags=(SP.GROUPS[SP.get(sp["kind"]).group],), size_m=_size(sp))
             for i, n, sp in OW.ready()]
 
 

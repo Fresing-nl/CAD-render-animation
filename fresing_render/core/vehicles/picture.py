@@ -15,7 +15,7 @@ from dataclasses import asdict
 import numpy as np
 
 from .. import lifting_pictures as LP
-from . import bake, lettering, looks, paint, spec, spots
+from . import bake, combination, lettering, looks, paint, spec, spots
 
 VERSION = 4                        # raise it when the drawing itself changes: the kept pictures are made again
 SIZE, LIVE = 224, 336              # pixels: one of many, and the large one of the vehicle being put together
@@ -37,6 +37,8 @@ def _logo(sp: dict):
 
 
 def key(sp: dict) -> str:
+    if isinstance(sp.get("trailer"), dict):                              # all of a combination
+        return hashlib.sha256(" ".join(f"{key(q)} {x:.3f}" for q, x in combination.apart(sp)).encode()).hexdigest()[:24]
     pt = sp.get("paint") or {}
     n = {k: [round(float(c), 3) for c in v] for k, v in paint.numbers({**sp, "dirt": 0.0}).items()}
     words = [pt.get(k) for k in ("name", "number", "ink", "shade")] if LETTERS[0] is not None else []
@@ -294,6 +296,31 @@ def draw(a: dict, sp: dict, size: int = SIZE, view=VIEW, frame=None) -> np.ndarr
     out = np.zeros((W * W, 4), np.float32)
     out[px["at"], :3] = np.clip(colours(a, sp, px) * px["lit"][:, None] + px["shine"][:, None], 0, 1)
     out[px["at"], 3] = 1
+    return LP.sizes_from(out.reshape(W, W, 4), sizes=(size,), ss=2)[size]
+
+
+def draw_row(parts, size: int = SIZE, view=VIEW) -> np.ndarray:
+    """A truck with what hangs behind it: ``parts`` = [(arrays, spec, x of its own 0 in the first one's coordinates)], each in its own paint, the nearest in front."""
+    W = size * 2
+    if len(parts) == 1:
+        return draw(*parts[0][:2], size, view)
+    off = [LP._view(np.array([[x, 0.0, 0.0]]), view)[0] for _a, _sp, x in parts]
+    lows, highs = [], []
+    for (a, _sp, _x), o in zip(parts, off):
+        q = LP._view(np.asarray(a["V"], float), view)[:, :2] + o[:2]
+        lows.append(q.min(0))
+        highs.append(q.max(0))
+    lo, hi = np.min(lows, 0), np.max(highs, 0)
+    mid, up, half = (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, max(hi - lo) / 2 * 1.06 + 1e-6
+    out, depth = np.zeros((W * W, 4), np.float32), np.full(W * W, -np.inf)
+    for (a, sp, _x), o in zip(parts, off):
+        px = seen(a, W, view, (float(mid - o[0]), float(up - o[1]), float(half)))
+        z = LP._view(px["P"], view)[:, 2] + o[2]
+        on = np.flatnonzero(z > depth[px["at"]])
+        at = px["at"][on]
+        depth[at] = z[on]
+        out[at, :3] = np.clip(colours(a, sp, px) * px["lit"][:, None] + px["shine"][:, None], 0, 1)[on]
+        out[at, 3] = 1
     return LP.sizes_from(out.reshape(W, W, 4), sizes=(size,), ss=2)[size]
 
 

@@ -2380,6 +2380,8 @@ def _attach(ob, motion, motion_world: Matrix, world: Matrix | None = None) -> No
     if not isinstance(ob.get(build.PROP_CAD_PARENT), bpy.types.Object):
         if ob.parent is None or ob.parent.get(build.PROP_KIND) in build.JOINT_KINDS:
             raise RuntimeError(f"{ob.name} has no CAD parent")
+        if build.PROP_CAD_BASIS not in ob:         # task 0884m: it came after ``ensure_bases``' one pass (a vehicle put down
+            build.set_mat(ob, build.PROP_CAD_BASIS, ob.matrix_basis)       # later): ``_detach`` would leave it at the joint's place
         ob[build.PROP_CAD_PARENT] = ob.parent
         from . import logic
         logic.drop_tree_cache()
@@ -2469,7 +2471,8 @@ def create(scene, kind: str, objs, origin, direction, name: str = "", base=None,
     """
     objs = [ob for ob in objs if ob is not None]
     # members inside other members move with them anyway
-    objs = [ob for ob in objs if not any(o is not ob and _is_cad_ancestor(o, ob) for o in objs)]
+    names = {ob.name for ob in objs}
+    objs = [ob for ob in objs if not _is_cad_ancestor(names, ob)]
     if base is None and stack and objs:
         below, reason = stack_info(scene, objs)
         if reason:
@@ -2572,9 +2575,11 @@ def _world_axis(ref, local: Matrix) -> Matrix:
 
 
 def _is_cad_ancestor(a, b) -> bool:
+    """Is a CAD parent of b the object a, or in the set of object names a?"""
+    names = a if isinstance(a, set) else None
     p = build.logical_parent(b)
     while p is not None:
-        if p is a:
+        if p is a or (names is not None and p.name in names):
             return True
         p = build.logical_parent(p)
     return False
@@ -2587,8 +2592,10 @@ def _remove_member(j, ob) -> None:
 
 
 def add_members(scene, j, objs) -> int:
-    objs = [ob for ob in objs if ob is not None and ob not in members(j)]
-    objs = [ob for ob in objs if not any(_is_cad_ancestor(o, ob) for o in members(j) + objs if o is not ob)]
+    names = {ob.name for ob in members(j)}
+    objs = [ob for ob in objs if ob is not None and ob.name not in names]
+    names.update(ob.name for ob in objs)
+    objs = [ob for ob in objs if not _is_cad_ancestor(names, ob)]
     reason = check_members(scene, objs, j.frame.parent if j.frame else None, j)
     if reason:
         raise RuntimeError(reason)

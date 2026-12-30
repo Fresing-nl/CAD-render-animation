@@ -9,6 +9,7 @@ from contextlib import contextmanager
 import bpy
 from mathutils import Matrix
 
+from ..core import lamps as core_lamps
 from . import build, lamps, logic, tree_maps, vehicles as B
 
 OWN = (B.PART, B.LOGO, lamps.GLOW, lamps.LIGHT, lamps.BEAM)
@@ -37,12 +38,33 @@ def held(objects) -> list:
     return [(o, c) for o in bpy.data.objects if len(o.constraints) and o not in mine for c in o.constraints if getattr(c, "target", None) in mine]
 
 
+def _animated(o) -> bool:
+    """User animation on a vehicle or one of its own objects. Lamps supply their own drivers even on a new vehicle."""
+    for owner in (o, o.data):
+        ad = getattr(owner, "animation_data", None)
+        if ad is None:
+            continue
+        if ad.action is not None or len(ad.nla_tracks):
+            return True
+        for curve in ad.drivers:
+            path = curve.data_path
+            if lamps.LIGHT in o:
+                if owner == o.data and path == "energy":
+                    continue
+                if path == "rotation_euler" and curve.array_index == 2 and "fmod(" in curve.driver.expression:  # beacon
+                    continue
+            if lamps.BEAM in o and path in ("hide_render", "hide_viewport", f'["{core_lamps.prop(o[lamps.BEAM])}"]'):
+                continue
+            return True
+    return False
+
+
 def carrying(roots) -> set:
-    """Those of ``roots`` that carry something of the user's, or that something of his is fixed to. One look through the project."""
+    """Those of ``roots`` that carry a load, a joint or the user's animation. One look through the project."""
     with tree_maps.operation(reads=True) as maps:
         parts = {r: split(r, maps) for r in roots}
     of = {o: r for r, (own, _others) in parts.items() for o in own}
-    return {r for r, (own, others) in parts.items() if others or any(o.get(build.PROP_KIND) in build.JOINT_KINDS for o in own)} \
+    return {r for r, (own, others) in parts.items() if others or any(o.get(build.PROP_KIND) in build.JOINT_KINDS or _animated(o) for o in own)} \
         | {of[c.target] for _o, c in held(of)}
 
 
@@ -53,7 +75,7 @@ def carrying(roots) -> set:
 def _keyed(o) -> bool:
     """Is its place keyed or driven (numbers that count from what it hangs on)?"""
     ad = o.animation_data
-    return ad is not None and any(c.data_path.startswith(MOVES) for c in (*lamps._curves(o), *ad.drivers))
+    return ad is not None and (bool(ad.nla_tracks) or any(c.data_path.startswith(MOVES) for c in (*lamps._curves(o), *ad.drivers)))
 
 
 def _carry(o):
@@ -70,7 +92,7 @@ def _free(o, at: Matrix | None, world: Matrix) -> None:
 
 
 def _on_a_stand(o, at: Matrix) -> None:
-    """Something with keys on its place: an empty where the vehicle was carries it on, so that every key means the same as before."""
+    """Keep the former parent or hold transform separate from the channels that keys and drivers rewrite each frame."""
     stand = bpy.data.objects.new(f"{o.name} stand", None)
     stand.empty_display_size = .5
     for col in o.users_collection:
@@ -116,7 +138,10 @@ def _loosen(scene, others: list, tied: list) -> list:
     for o, c, at, world in ties:
         o.constraints.remove(c)
         if at is not None:
-            _free(o, at, world)
+            if _keyed(o):
+                _on_a_stand(o, at)
+            else:
+                _free(o, at, world)
         elif o.parent is None and not _keyed(o):
             o.matrix_basis = world
     if ties:

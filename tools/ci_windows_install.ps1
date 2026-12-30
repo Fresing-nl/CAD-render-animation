@@ -26,7 +26,7 @@
     b    Install.bat once, files, PC check Heavy (scaled down) - with -PcCheckOnly only those Heavy lines (task 0583a)
   Task 0583a: part a cut into pieces that run at once, each on its own machine:
     u    the in-app update only (U1-U3 below)
-    i    Install.bat twice, then a repair stopped after each of its moves (task 0943, Check-StoppedRepair), files, icons, Fresing Render.exe, toolbox W2/W3, self-test, render kit window (no PC check)
+    i    Install.bat twice, then a repair stopped after each of its moves (task 0943, Check-StoppedRepair), the user's files in Windows PowerShell 5.1 (task 0960, Check-KeepsFiles), files, icons, Fresing Render.exe, toolbox W2/W3, self-test, render kit window (no PC check)
     p    Install.bat once (the pack from the zip next to it, as part a), files, the PC check Full's lines -PcCheckOnly
 
   In-app update (task 0020), before step 2 when -OldReleaseZip is given:
@@ -385,6 +385,33 @@ function Check-StoppedRepair {
     $script:Summary += "| A repair stopped after each of $($stops.Count) moves, then finished; an older installer's stop: $($texts.Count) files and the settings, by their SHA-256 | $(if (-not $bad) { '✅' } else { '❌ ' + ($bad -join '; ') }) | $([math]::Round($watch.Elapsed.TotalSeconds)) s |"
 }
 
+# Task 0960: the five hardest cases of tests/test_keeps_files_findings.py - the installer's and the uninstaller's own text on
+# small made-up installs, a folder unreadable for a moment, a list in use, a file saved after its copy, a pack folder that is
+# a junction - in Windows PowerShell 5.1, what Install.bat and Settings start (the Linux jobs run them in PowerShell 7)
+function Check-KeepsFiles {
+    $watch = [System.Diagnostics.Stopwatch]::StartNew()
+    $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+    $cases = @("test_1_the_uninstaller[2-2]", "test_2_the_repair_with_the_list_held", "test_3_the_repair[/portable$]",
+               "test_4_the_uninstaller", "test_link_the_installer")
+    $log = Join-Path $OutDir "keeps_files.txt"
+    Note "The five hardest cases of files of the user's own, in Windows PowerShell 5.1"
+    $pin = @(Select-String -LiteralPath (Join-Path $root "tools\requirements-dev.txt") -Pattern '^pytest==\S+')[0].Matches[0].Value
+    & python -m pip install -q --disable-pip-version-check $pin
+    $env:FRESING_PWSH = Join-Path $env:SystemRoot "System32\WindowsPowerShell\v1.0\powershell.exe"
+    Push-Location $root
+    try {
+        & python -m pytest -q --tb=short -p no:cacheprovider --basetemp (Join-Path $WorkDir "keeps") `
+            @($cases | ForEach-Object { "tests/test_keeps_files_findings.py::$_" }) *>&1 | Tee-Object -FilePath $log | ForEach-Object { Write-Host "   $_" }
+        $code = $LASTEXITCODE
+    } finally {
+        Pop-Location
+        Remove-Item Env:FRESING_PWSH -ErrorAction SilentlyContinue
+    }
+    $ok = $code -eq 0 -and (Get-Content -LiteralPath $log -Raw) -match "(?m)^$($cases.Count) passed"
+    if (-not $ok) { Problem "Files of the user's own, the five hardest cases in Windows PowerShell 5.1: failed (keeps_files.txt)" }
+    $script:Summary += "| Files of the user's own: the $($cases.Count) hardest cases in Windows PowerShell 5.1 (task 0960) | $(if ($ok) { '✅' } else { '❌' }) | $([math]::Round($watch.Elapsed.TotalSeconds)) s |"
+}
+
 $env:LOCALAPPDATA = $LocalAppData
 # task 0217: the installer writes the Toolbox folder into the user's home folder (the runner's own: changing USERPROFILE
 # for the whole test makes Windows answer "" for the Desktop folder and the installer stops); the inbox checks run with
@@ -700,6 +727,29 @@ if ($Uninstall) {
             $Summary += "| Update: old app start -> new app checked | | $secs s |"
             Check-OneShortcut "after the old build updated itself in the app"
             Check-AppsEntry "after the old build updated itself in the app" $Expect
+            # task 0973: an update stopped at the four hardest places, then the next update or Install.bat (real Blender installs)
+            if ($bat -and $zipExt -and $ver -eq $Expect) {
+                Note "An update that is stopped half-way, four times"
+                $py = Get-ChildItem -Path (Join-Path $exe.DirectoryName "*\python\bin\python.exe") | Select-Object -First 1
+                $stopArgs = @("-X", "utf8", (Join-Path $repoRoot "tools\ci_update_stops.py"), "--blender", $exe.FullName, "--user", $portable,
+                              "--older", $oldZipExt.FullName, "--this", $zipExt.FullName, "--work", (Join-Path $WorkDir "stops"))
+                $t0 = Get-Date
+                & $py.FullName @stopArgs --out (Join-Path $OutDir "update_stops.json") --leave-last | Out-Host
+                $r = Run-Bat $bat.FullName "install-after-stop" 10
+                if ($r.Code -ne 0 -or $r.Text -notmatch "Done\. Start 'Fresing Render' from the Desktop\.") { Problem "Install.bat after a stopped update failed (exit code $($r.Code)) - see install-after-stop.log" }
+                if ($r.Text -notmatch "A whole version stands again") { Problem "Install.bat did not first put right what the stopped update left" }
+                & $py.FullName @stopArgs --out (Join-Path $OutDir "update_stops_install.json") --installed | Out-Host
+                foreach ($f in "update_stops.json", "update_stops_install.json") {
+                    $f = Join-Path $OutDir $f
+                    if (-not (Test-Path -LiteralPath $f)) { Problem "the stopped updates wrote no results ($(Split-Path -Leaf $f))"; continue }
+                    foreach ($c in (Get-Content -LiteralPath $f -Raw -Encoding utf8 | ConvertFrom-Json).checks) {
+                        $Summary += "| Stopped update: $($c[0]) | $(if ($c[1]) { '✅' } else { '❌ ' + $c[2] }) | |"
+                        if (-not $c[1]) { Problem "stopped update: $($c[0]) - $($c[2])" }
+                    }
+                }
+                if (Test-Path -LiteralPath $updLog) { Get-Content -LiteralPath $updLog -Encoding utf8 | Select-Object -Last 60 | Out-Host }
+                $Summary += "| Stopped updates: four stops, the next starts and Install.bat | | $([math]::Round(((Get-Date) - $t0).TotalSeconds)) s |"
+            }
             foreach ($v in "UPDATE_TEST_EXPECT", "UPDATE_TEST_OLD", "UPDATE_TEST_URL", "UPDATE_TEST_PROJECT", "FRESING_UPDATE_RESTART") {
                 Remove-Item "Env:$v" -ErrorAction SilentlyContinue
             }
@@ -730,7 +780,7 @@ if ($Uninstall) {
             Check-OneShortcut "after Install.bat ($round)"
             if ($AssetsPin) { Check-Pack $round $r }
         }
-        if ($ok -and $Part -in @("all", "a", "i")) { Check-StoppedRepair }
+        if ($ok -and $Part -in @("all", "a", "i")) { Check-StoppedRepair; Check-KeepsFiles }
         if ($AssetsPin -and $Part -eq "b") {
             # no pack reachable at the first install; now a repair downloads it (a local server stands in for GitHub)
             $serveDir = Split-Path -Parent $AssetsZip
